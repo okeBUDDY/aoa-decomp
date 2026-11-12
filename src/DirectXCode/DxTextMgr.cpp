@@ -111,6 +111,33 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
     pSize->cx = iWidth;
 }
 
+// FUNCTION: 0x554540 ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
+void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
+{
+    if (m_pTarget == NULL || m_pImageMgr == NULL || !g_pDx7Api->m_bActive)
+        return;
+    Measure(pcItem->m_cText, &m_cFonts[pcItem->m_iFont], &pcItem->m_size);
+    if (bResize)
+        pcItem->Resize(pcItem->m_size.cx, pcItem->m_size.cy, 0);
+    CDxSurface* pcSurface = pcItem->GetFrame(0)->m_pcSurface;
+    RECT* prc = pcItem->GetFrameRect(0);
+    int iWidth = prc->right - prc->left + 1;
+    HRESULT hr = pcSurface->Fill(prc, 0);
+    if (hr != DD_OK)
+        g_cLog.Printf("Warning (CDxTextMgr::ClearTextSurface) clear failed HRESULT(%s).",
+                      DxErrorString(hr));
+    DrawString(&pcItem->m_cText, pcSurface, prc, pcItem->m_iFont, 0);
+    if (pcItem->m_size.cx <= iWidth)
+        iWidth = pcItem->m_size.cx;
+    RECT* prcTex = pcItem->GetTextureRect(0);
+    float fTexW = (float)(prcTex->right - prcTex->left + 1);
+    float fTexH = (float)(prcTex->bottom - prcTex->top + 1);
+    pcItem->m_afUV[0] = pcItem->m_afUV[2] = prc->left / fTexW;
+    pcItem->m_afUV[1] = pcItem->m_afUV[3] = prc->top / fTexH;
+    pcItem->m_afUV[2] += iWidth / fTexW;
+    pcItem->m_afUV[3] += pcItem->m_size.cy / fTexH;
+}
+
 // FUNCTION: 0x554680
 void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, RECT* prc)
 {
@@ -277,6 +304,77 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
             pcBatch->m_pcItem->Empty();
         }
     }
+}
+
+// FUNCTION: 0x553f60
+void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
+{
+    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    if (pcNode == NULL)
+        return;
+    CDxTextItem* pcItem = pcNode->m_pcItem;
+    if (!(pcItem->m_cText == pcText))
+    {
+        pcItem->m_cText = pcText ? pcText : "";
+        RenderText(pcItem, false);
+    }
+}
+
+// FUNCTION: 0x554030
+void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
+                             POINT* ppt, bool bLinear, int iAlign)
+{
+    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    if (pcNode == NULL)
+        return;
+    CDxTextItem* pcItem = pcNode->m_pcItem;
+    if (pcItem->m_iNumber != iValue)
+    {
+        pcItem->m_cText.Format("%d", iValue);
+        RenderText(pcItem, false);
+        pcItem->m_iNumber = iValue;
+    }
+    PlaceText(iLayer, pcItem, dwColor, dwUnused, ppt, bLinear, iAlign);
+}
+
+// FUNCTION: 0x5540e0
+void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor,
+                           DWORD dwUnused, POINT* ppt, bool bLinear, int iAlign)
+{
+    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    if (pcNode == NULL)
+        return;
+    if (pcText != NULL)
+    {
+        CDxTextItem* pcItem = pcNode->m_pcItem;
+        if (!(pcItem->m_cText == pcText))
+        {
+            pcItem->m_cText = pcText;
+            RenderText(pcItem, !pcItem->m_bUnk88);
+        }
+    }
+    PlaceText(iLayer, pcNode->m_pcItem, dwColor, dwUnused, ppt, bLinear, iAlign);
+}
+
+// FUNCTION: 0x5546c0
+void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int iFont,
+                             bool bClear, int iAlign)
+{
+    SIZE size;
+    Measure(pcText->Str(), &m_cFonts[iFont], &size);
+    if (bClear)
+        pcSurface->Fill(&rc, 0);
+    if (iAlign == 2)
+    {
+        if (size.cx < rc.right - rc.left + 1)
+            rc.left += (rc.right - rc.left - size.cx + 1) >> 1;
+    }
+    else if (iAlign == 1)
+    {
+        if (size.cx < rc.right - rc.left + 1)
+            rc.left = rc.right - size.cx + 1;
+    }
+    DrawString(pcText, pcSurface, &rc, iFont, 0);
 }
 
 // Template instantiations emitted in this obj (code in UtilCode\LinkList.hpp):

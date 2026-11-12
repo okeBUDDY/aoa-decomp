@@ -27,14 +27,42 @@ struct SStationLogin
     BYTE m_abUnk118[0x86];          // +0x118
 };
 
+// Packet type 0x20: report-log text for the server.
+#define PACKET_REPORT_LOG 0x20
+#pragma pack(push, 1)
+struct SReportLogMsg
+{
+    WORD  m_wLen;                   // +0x0
+    DWORD m_dwArg;                  // +0x2
+    char  m_acText[0x1f0 - 6];      // +0x6
+};
+#pragma pack(pop)
+
 class ICommListener;
 class IChatListener;
+class CGameSelf;
 
 class CAoAComm : public CComm
 {
 public:
-    virtual void Unknown1();
+    CAoAComm();                                                             // 0x486f90
+    virtual ~CAoAComm();                                                    // 0x487240
     virtual void Poll();                                                    // slot 2
+    virtual void Unknown3(const char* pcName);                              // slot 3
+    virtual void Unknown4(const char* pcName);                              // slot 4
+    virtual void Unknown5(const char* pcName);                              // slot 5
+    virtual void SetSquad(DWORD dwSquad);                                   // slot 6 (placeholder name)
+    virtual bool IsPlayerKnown(DWORD dwId, DWORD* pdwId);                   // slot 7
+    virtual void Unknown8() {}
+    virtual void Unknown9() {}
+    virtual int  Unknown10(int iA, int iB) { return 0; }                    // 0x435280
+    virtual void Unknown11() {}
+    virtual void Unknown12() {}
+    // Which of the own ships a packet came from; 0xff for an unknown sender.
+    virtual BYTE GetWhoSentServer(CSockAddr* pcFrom) = 0;                   // slot 13
+    virtual void Unknown14();                                               // 0x4889b0
+    virtual void Unknown15();                                               // 0x489750
+    virtual bool Unknown16(int iArg) { return false; }                      // 0x435290
     void AddListener(ICommListener* pListener);                             // 0x48d100
     void RemoveListener(ICommListener* pListener);                          // 0x48d240
     void AddChatListener(IChatListener* pListener);                         // 0x487470
@@ -50,29 +78,42 @@ public:
     void BeginConnect();                                                    // 0x488c70
     void EndConnect();                                                      // 0x488cb0
     void StartStation();                                                    // 0x48ba50
+    void Unknown489d10(int iA, int iB);                                     // 0x489d10
+    void Unknown488070(int iA, int iB);                                     // 0x488070 (ping thread sends it)
+    void SendToPeer(CSockAddr* pcPacket, int iArg);                         // 0x4883f0 (placeholder name)
+    void SendToPeer2(CSockAddr* pcPacket, int iA, int iB);                  // 0x488450 (placeholder name)
 
-    CVarArray<void*> m_cUnk338;             // +0x338
+    CVarArray<IChatListener*> m_cChatListeners;    // +0x338 (AddChatListener)
     int              m_iState;              // +0x34c connect result (10 = pending)
     CSockAddr        m_cPeer;               // +0x350
-    BYTE             m_abUnrecovered0[0xdc];// +0x8b8
+    BYTE             m_bySender;            // +0x8b8 GetWhoSentServer's last answer
+    BYTE             m_abUnk8b9[3];
+    CGameSelf*       m_pcSender;            // +0x8bc
+    CGameSelf*       m_pcDefaultSender;     // +0x8c0
+    BYTE             m_abUnrecovered0[0xd0];// +0x8c4
     SOCKET           m_hSocket;             // +0x994
     BYTE             m_abUnrecovered1[0xd4];// +0x998
     DWORD            m_dwTimeout;           // +0xa6c tick count
     DWORD            m_dwUnka70;            // +0xa70
-    BYTE             m_abUnrecovered2[8];   // +0xa74
+    CSockAddr*       m_pcPeerAddr;          // +0xa74 a second server address (may be NULL)
+    DWORD            m_dwUnka78;            // +0xa78
     int              m_iGameServer;         // +0xa7c
     BYTE             m_abUnrecovered3[0x18];// +0xa80
     bool             m_bConnecting;         // +0xa98
-    BYTE             m_abUnrecovered4[7];   // +0xa99
+    BYTE             m_abUnka99[3];         // +0xa99
+    class CRemoteMsgQueue* m_pcMsgQueue;    // +0xa9c the MOTD messages
     class CSquadMgr* m_pSquadMgr;           // +0xaa0
-    BYTE             m_abUnrecovered7[0x424];// +0xaa4
+    BYTE             m_abUnrecovered7[0x420];// +0xaa4
+    bool             m_bPasswordChanged;    // +0xec4 last ChangePassword reply's ok flag
+    BYTE             m_abUnkec5[3];
     CMutex           m_cMutexEc8;           // +0xec8
     BYTE             m_abUnrecovered5[0x60];// +0xecc
     CVarArray<void*> m_cUnkf2c;             // +0xf2c
     void*            m_pUnkf40;             // +0xf40
     CMutex           m_cMutexF44;           // +0xf44
     CMutex           m_cMutexF48;           // +0xf48
-    BYTE             m_abUnrecovered6[8];   // +0xf4c
+    DWORD            m_dwLastPing;          // +0xf4c tick of the last ping (CClientComm::PingThread)
+    BYTE             m_abUnrecovered6[4];   // +0xf50
 };
 
 #endif

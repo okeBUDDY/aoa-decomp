@@ -8,10 +8,10 @@
 class IChatListener
 {
 public:
-    virtual void Unknown0();
+    virtual void Unknown0();            // slot 0 (also called after a password change)
     virtual void OnChatText();
     virtual void Unknown2();
-    virtual void Unknown3();
+    virtual void StationMessageBox(const char* pcText);   // slot 3 (CAOAStationDlg 0x45f120)
     virtual void Unknown4();
     virtual void Unknown5();
 };

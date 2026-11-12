@@ -24,6 +24,12 @@ CLoginDlg::CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd)
 // Compiler-generated. The null-checked address of the CLoginUI subobject
 // (this ? this+0xd4 : 0) comes from it being a second base class.
 
+// FUNCTION: 0x4039e0 ?DoDataExchange@CLoginDlg@@UAEXPAVCDataExchange@@@Z
+void CLoginDlg::DoDataExchange(CDataExchange* pDX)
+{
+    CMyDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: 0x4039f0 ?GetMessageMap@CLoginDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CLoginDlg, CMyDialog)
     ON_WM_CLOSE()

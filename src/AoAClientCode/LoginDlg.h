@@ -33,6 +33,7 @@ public:
 
     virtual BOOL OnInitDialog();
     virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+    virtual void DoDataExchange(CDataExchange* pDX);
 
     afx_msg void OnClose();         // 0x403d00
     afx_msg void OnClickSkin(LPDISPATCH SkinObject);

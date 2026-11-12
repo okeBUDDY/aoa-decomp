@@ -118,3 +118,86 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
     *puLen = uLen;
     return pbOut;
 }
+
+// FUNCTION: 0x56c9c0
+void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
+{
+    unsigned int uLen = *puLen;
+    m_bPasses = 0;
+    m_bRatio = 1;
+    if (bCrc)
+    {
+        m_bCrc = true;
+        m_wCrc = CalcCrc16(pbBuf, uLen, 0);
+    }
+    else
+    {
+        m_bCrc = false;
+    }
+
+    unsigned int uPrev = uLen;
+    BYTE* pbCur = Pass(pbBuf, &uLen, bFlag, 0);
+    if (pbCur == NULL)
+        return;
+
+    if (uPrev < uLen - 1)
+    {
+        // compressing made it bigger: leave the data as is
+        uLen = uPrev;
+        delete [] pbCur;
+        if (bCrc)
+        {
+            *(WORD*)&pbBuf[uLen] = m_wCrc;
+            pbBuf[uLen + 2] = (BYTE)(bFlag ? COMP_FLAG : 0) + COMP_STORED + COMP_HAS_CRC;
+            *puLen = uLen + 3;
+            return;
+        }
+        pbBuf[uLen] = (BYTE)(bFlag ? COMP_FLAG : 0) + COMP_STORED;
+        *puLen = uLen + 1;
+        return;
+    }
+
+    m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+    if (!bMultiPass)
+    {
+        m_bPasses++;
+    }
+    else
+    {
+        for (;;)
+        {
+            uPrev = uLen;
+            BYTE* pbNext = Pass(pbCur, &uLen, bFlag, 0);
+            m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+            m_bPasses++;
+            if (uPrev <= uLen || m_bPasses >= 3)
+            {
+                uLen = uPrev;
+                delete [] pbNext;
+                break;
+            }
+            delete [] pbCur;
+            pbCur = pbNext;
+        }
+    }
+
+    if (bCrc)
+    {
+        memcpy(pbBuf, pbCur, uLen);
+        pbBuf[uLen + 2] = (m_bRatio << 4) + m_bPasses | COMP_HAS_CRC;
+        if (bFlag)
+            pbBuf[uLen + 2] |= COMP_FLAG;
+        *(WORD*)&pbBuf[uLen] = m_wCrc;
+        uLen += 3;
+    }
+    else
+    {
+        memcpy(pbBuf, pbCur, uLen);
+        pbBuf[uLen] = (m_bRatio << 4) + m_bPasses;
+        if (bFlag)
+            pbBuf[uLen] |= COMP_FLAG;
+        uLen++;
+    }
+    delete [] pbCur;
+    *puLen = uLen;
+}

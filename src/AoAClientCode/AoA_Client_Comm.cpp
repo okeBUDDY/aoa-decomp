@@ -1,18 +1,191 @@
 // AoA_Client_Comm.cpp: CClientComm, the client's connection to the servers.
 #include "StdAfx.h"
 #include <stddef.h>
+#include <process.h>
+#include <io.h>
+#include "AoAClient.h"
 #include "ClientComm.h"
+#include "AOAStationDlg.h"
 #include "AoAGame.h"
+#include "AoAScene.h"
+#include "../AoAIncludeCode/AoA_Notify.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/Timer.hpp"
+#include "../UtilCode/Str.hpp"
+#include "ChatListener.h"
 
 extern CTimer* g_pTimer;                            // 0x5e350c
+extern CStr g_cPassword;                            // 0x5e3880
 
 // Layout checks.
 typedef char CheckServerEntry[sizeof(SServerEntry) == 0x574 ? 1 : -1];
 typedef char CheckGameServer[sizeof(SGameServer) == 0x80 ? 1 : -1];
 typedef char CheckAoAComm[sizeof(CAoAComm) == 0xf54 ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12c0 ? 1 : -1];
+
+CClientComm* CClientComm::s_pThis;
+
+// FUNCTION: 0x432af0
+CClientComm::CClientComm()
+{
+    s_pThis = this;
+    m_bUnk1131 = true;
+    m_bToStation = true;
+    m_bUnkfd4 = true;
+    m_bUnk120c = true;
+    m_dwUnkfc0 = 0;
+    m_pUnk1124 = NULL;
+    m_pUnk1120 = NULL;
+    m_pServers = NULL;
+    m_pStationLogin = NULL;
+    m_pUnkf88 = NULL;
+    m_pUnkf5c = NULL;
+    m_pUnkf8c = NULL;
+    m_pGameServers = NULL;
+    m_dwUnk11c0 = 0;
+    m_dwUnk11c8 = 1000;
+    m_dwUnk11cc = 7000;
+    m_pUnkfa4 = NULL;
+    m_pUnk11d0 = NULL;
+    m_acUnk11d4[0] = '\0';
+    m_bUnk120d = false;
+    m_bUnk120e = false;
+    m_usStationPort = 0;
+    m_dwUnkfcc = 0;
+    m_dwUnkfd0 = 0;
+}
+
+#define SAFE_DELETE(p) { if ((p) != NULL) { delete (p); (p) = NULL; } }
+
+// FUNCTION: 0x432c30 ??_GCClientComm@@UAEPAXI@Z
+
+// The station request queue's inline destructor differs: the original copies
+// the head into a second register before deleting it (near-miss).
+// FUNCTION: 0x432c50
+CClientComm::~CClientComm()
+{
+    s_pThis = NULL;
+    m_bUnk120c = false;
+    while (m_pUnkfa4 != NULL)
+    {
+        SClientCommRec* pNext = m_pUnkfa4->m_pNext;
+        delete m_pUnkfa4;
+        m_pUnkfa4 = pNext;
+    }
+    SAFE_DELETE(m_pServers);
+    SAFE_DELETE(m_pcPeerAddr);
+    SAFE_DELETE(m_pStationLogin);
+    SAFE_DELETE(m_pUnkf88);
+    SAFE_DELETE(m_pUnkf5c);
+    SAFE_DELETE(m_pUnkf8c);
+    SAFE_DELETE(m_pUnk1124);
+    SAFE_DELETE(m_pUnk1120);
+    SAFE_DELETE(m_pGameServers);
+    SAFE_DELETE(m_pUnk11d0);
+}
+
+// Thread that sends 0x488070 every four seconds while the comm is running.
+// FUNCTION: 0x432e70
+void __cdecl CClientComm::PingThread(void* pArg)
+{
+    CClientComm* pThis = s_pThis;
+    if (pThis == NULL)
+    {
+        _endthread();
+        return;
+    }
+
+    bool* pbRunning = &pThis->m_bUnk120d;
+    *pbRunning = true;
+    g_cLog.Printf("what is 6x7?");
+    while (s_pThis != NULL && pThis->m_bUnk120c)
+    {
+        Sleep(10);
+        if (g_pTimer == NULL)
+            break;
+        if (s_pThis == NULL)
+        {
+            _endthread();
+            return;
+        }
+        if (g_pTimer->m_dwNow > pThis->m_dwLastPing + 4000)
+        {
+            pThis->Unknown488070(0, 1);
+            pThis->m_dwLastPing = g_pTimer->m_dwNow;
+        }
+    }
+    if (s_pThis != NULL)
+        *pbRunning = false;
+    _endthread();
+}
+
+// FUNCTION: 0x4333d0
+void CClientComm::Unknown3(const char* pcName)
+{
+    Send(pcName, NULL, 8, NULL);
+}
+
+// FUNCTION: 0x4333f0
+void CClientComm::Unknown4(const char* pcName)
+{
+    Send(pcName, NULL, 9, NULL);
+}
+
+// FUNCTION: 0x433410
+void CClientComm::Unknown5(const char* pcName)
+{
+    Send(pcName, NULL, 10, NULL);
+}
+
+// FUNCTION: 0x433430
+void CClientComm::SetSquad(DWORD dwSquad)
+{
+    char acBuf[16];
+    if (dwSquad != 0)
+    {
+        sprintf(acBuf, "%d", dwSquad);
+        Send(acBuf, NULL, 12, NULL);
+    }
+}
+
+// FUNCTION: 0x4338f0
+void CClientComm::GetRecvProgress(DWORD* pdwTotal, DWORD* pdwDone, DWORD* pdwRate,
+                                  DWORD* pdwA, DWORD* pdwB)
+{
+    DWORD dwSecs = (g_pTimer->Now() - m_dwRecvStart) / 1000;
+    if (dwSecs != 0)
+        *pdwRate = (g_pTimer->m_dwNow - m_dwRecvStart) / 1000 == 0 ? 0 : m_dwRecvDone / dwSecs;
+    else
+        *pdwRate = 0;
+
+    *pdwTotal = m_dwRecvTotal;
+    *pdwDone = m_dwRecvDone;
+    if (*pdwDone > *pdwTotal)
+        *pdwDone = *pdwTotal;
+    *pdwA = m_dwUnkfc0;
+    *pdwB = m_dwUnkfc4;
+    if (*pdwB > *pdwA)
+        *pdwB = *pdwA;
+}
+
+// FUNCTION: 0x4339a0
+void CClientComm::GetUnkFcc(DWORD* pdwA, DWORD* pdwB)
+{
+    *pdwA = m_dwUnkfcc;
+    *pdwB = m_dwUnkfd0;
+}
+
+// FUNCTION: 0x4339c0
+char* CClientComm::GetUnk10ee()
+{
+    strcpy(m_acUnk10ee, m_acUnk10d6);
+    for (unsigned int i = 0; i < strlen(m_acUnk10ee); i++)
+    {
+        if (m_acUnk10ee[i] == '$')
+            m_acUnk10ee[i] = ' ';
+    }
+    return m_acUnk10ee;
+}
 
 // FUNCTION: 0x433a30
 void CClientComm::SetRecvFileState(int iState)
@@ -22,9 +195,9 @@ void CClientComm::SetRecvFileState(int iState)
 }
 
 // FUNCTION: 0x433a60
-void CClientComm::SendCommand3(int iArg)
+void CClientComm::SendCommand3(const SStationReqData* pcData)
 {
-    Send(0, 0, 3, iArg);
+    Send(NULL, NULL, 3, pcData);
 }
 
 // FUNCTION: 0x433a80
@@ -96,7 +269,7 @@ int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, char cMode)
 int CClientComm::RequestGameserverConnect(int iServer)
 {
     m_iGameServer = iServer;
-    m_bUnk11d4 = false;
+    m_acUnk11d4[0] = '\0';
     CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
     pNet->m_cServer.Set(inet_addr(m_pGameServers[iServer].m_acHost),
                         m_pGameServers[iServer].m_usPort);
@@ -121,4 +294,328 @@ int CClientComm::GetState(char* pcA, char* pcB, char* pcC)
     if (pcC != NULL)
         *pcC = m_cUnkf62;
     return m_iState;
+}
+
+// FUNCTION: 0x433e00
+void CClientComm::SendInfo(const char* pcText, unsigned int uLen, DWORD dwArg)
+{
+    if (g_pGame == NULL)
+        return;
+    CGameSelf* pcSelf = g_pGame->GetSelf();
+    if (!pcSelf->IsChatEnabled())
+    {
+        g_cLog.Printf("WARNING ::SendReportLogData attempted but server not connected");
+        return;
+    }
+    if (uLen > sizeof(SReportLogMsg))
+    {
+        g_cLog.Printf("WARNING ::SendReportLogData Out of Range uData[%d]", uLen);
+        return;
+    }
+    memset(pcSelf->m_pNet->m_cServer.m_abData, 0, sizeof(SReportLogMsg));
+    SReportLogMsg* pcMsg = (SReportLogMsg*)pcSelf->m_pNet->m_cServer.m_abData;
+    pcMsg->m_dwArg = dwArg;
+    pcMsg->m_wLen = (WORD)uLen;
+    memcpy(pcMsg->m_acText, pcText, uLen);
+    CSockAddr* pcPacket = &pcSelf->m_pNet->m_cServer;
+    pcPacket->m_uSize = uLen + 6;
+    pcPacket->m_cTrailer.m_byType = PACKET_REPORT_LOG;
+    SendToPeer(pcPacket, 0);
+}
+
+// FUNCTION: 0x434d20
+bool CClientComm::IsPlayerKnown(DWORD dwId, DWORD* pdwId)
+{
+    if (m_pSquadMgr == NULL)
+    {
+        g_cLog.Printf("WARNING CClientComm::IsPlayerKnown m_pcNotify null");
+        return false;
+    }
+    SNotifyKey cKey;
+    bool bKnown = m_pSquadMgr->FindPlayer(&cKey, dwId);
+    if (pdwId != NULL)
+        *pdwId = !bKnown ? 0 : cKey.m_dwId;
+    return bKnown;
+}
+
+// FUNCTION: 0x434de0
+BYTE CClientComm::GetWhoSentServer(CSockAddr* pcFrom)
+{
+    m_bySender = 0;
+    m_pcSender = m_pcDefaultSender;
+    if (m_pcPeerAddr != NULL &&
+        pcFrom->m_cAddr.sin_addr.s_addr == m_pcPeerAddr->m_cAddr.sin_addr.s_addr &&
+        pcFrom->GetPort() == m_pcPeerAddr->GetPort())
+    {
+        m_bySender = 0;
+        return 0;
+    }
+
+    CGameNet* pcNet = g_pGame->GetSelf()->m_pNet;
+    if (pcNet->m_cServer.m_cAddr.sin_addr.s_addr == pcFrom->m_cAddr.sin_addr.s_addr &&
+        pcNet->m_cServer.GetPort() == pcFrom->GetPort())
+    {
+        if (g_pGame->GetSelf()->IsChatEnabled())
+        {
+            m_pcSender = g_pGame->GetSelf();
+            return m_bySender;
+        }
+        g_pGame->GetSelf()->m_bLostServer = true;
+        g_cLog.Printf("CAOAComm::GetWhoSentServer Back from the dead");
+        g_pScene->Unknown454d50();
+    }
+
+    if (pcFrom->m_cTrailer.m_byType < 0x1e)
+    {
+        m_bySender = 0;
+        return 0;
+    }
+    m_bySender = 0xff;
+    return 0xff;
+}
+
+// FUNCTION: 0x433ed0
+void CClientComm::Send(const char* pcName, const char* pcPassword, BYTE byType,
+                       const SStationReqData* pcData)
+{
+    if (m_pcPeerAddr != NULL)
+    {
+        SStationRequest cReq;
+        memset(&cReq, 0, sizeof(cReq));
+        if (pcName != NULL)
+            strcpy(cReq.m_acName, pcName);
+        if (pcPassword != NULL)
+            strcpy(cReq.m_acPassword, pcPassword);
+        cReq.m_byType = byType;
+        cReq.m_dwPlayerId = g_pGame->GetSelf()->m_pPlayer->m_dwId;
+        if (pcData != NULL)
+            cReq.m_cData = *pcData;
+        cReq.m_byType = byType;
+        cReq.m_byPlayerUnk97 = g_pGame->GetSelf()->m_pPlayer->m_byUnk97;
+        if (pcName != NULL)
+            strcpy(cReq.m_acName, pcName);
+        if (pcPassword != NULL)
+            strcpy(cReq.m_acPassword, pcPassword);
+        cReq.m_dwState = 1;
+        cReq.m_hSocket = socket(AF_INET, SOCK_STREAM, 0);
+        WSAAsyncSelect(cReq.m_hSocket, g_hMainWnd, WM_STATION_SOCKET,
+                       FD_READ | FD_CONNECT | FD_CLOSE);
+
+        sockaddr_in cAddr;
+        cAddr.sin_family = AF_INET;
+        cAddr.sin_port = htons(m_usStationPort);
+        cAddr.sin_addr = m_pcPeerAddr->m_cAddr.sin_addr;
+        connect(cReq.m_hSocket, (sockaddr*)&cAddr, sizeof(cAddr));
+        m_cStationReqs.Add(&cReq);
+    }
+}
+
+// FUNCTION: 0x4352a0
+void CClientComm::ReceiveYouDie()
+{
+    // The message body is one byte: the index of the own ship that gets the kill.
+    g_cLog.Printf("ordered to croak; [%d] gets credit", m_cPeer.m_abData[0]);
+    CGameSelf* pcSelf = g_pGame->GetSelf();
+    if (pcSelf->m_pcSystems == NULL)
+    {
+        g_cLog.Printf("PANIC -- CClientComm::ReceiveYouDie GetSceneObject NULL");
+        return;
+    }
+    if (m_cPeer.m_abData[0] != 0)
+        pcSelf->SetAttacker(g_pGame->m_acSelf[m_cPeer.m_abData[0]].m_dwNetId);
+    else
+        pcSelf->SetAttacker(0);
+    CShipSystem* pcShields = pcSelf->m_pcSystems->Get(4);
+    CShipSystem* pcHull = pcSelf->m_pcSystems->Get(0x15);
+    if (pcHull == NULL)
+    {
+        g_cLog.Printf("PANIC -- CClientComm::ReceiveYouDie No internal hull");
+        return;
+    }
+    if (pcShields == NULL)
+    {
+        g_cLog.Printf("PANIC -- CClientComm::ReceiveYouDie No shields");
+        return;
+    }
+    pcShields->m_fLevel = 0.01f;
+    pcHull->m_fLevel = 0.01f;
+}
+
+// FUNCTION: 0x435380 ??_GSServerEntry@@QAEPAXI@Z
+
+// The base's inline virtuals; the kept copies come from this obj's vtable
+// (emitted by the constructor above).
+// FUNCTION: 0x435280 ?Unknown10@CAoAComm@@UAEHHH@Z
+// FUNCTION: 0x435290 ?Unknown16@CAoAComm@@UAE_NH@Z
+
+// FUNCTION: 0x436a60
+void CClientComm::ReceiveMotdCount()
+{
+    m_pcMsgQueue->m_dwTotal = *(DWORD*)m_cPeer.m_abData;
+}
+
+// FUNCTION: 0x436a70
+void CClientComm::ReceiveMotdMessage()
+{
+    CStr cText(((SMotdMessage*)m_cPeer.m_abData)->m_acText);
+    m_pcMsgQueue->SetMessageHasArrived(cText);
+}
+
+// FUNCTION: 0x436b00
+void CClientComm::ReceiveEnterPrivMode()
+{
+    m_cPeer.m_abData[0x40] = 0;     // end the 0x40-character name
+    g_pGame->ProcessEnterPrivMode((SEnterPrivMode*)m_cPeer.m_abData);
+}
+
+// FUNCTION: 0x436d20
+void CClientComm::ReceiveSquadMgrActive()
+{
+    g_cAOAStationDlg.SetSquadMgrActive(m_cPeer.m_abData[0] != 0);
+}
+
+// FUNCTION: 0x436d40
+void CClientComm::ReceiveShipListMsg()
+{
+    g_pGame->m_pShips->Fn49a690(m_cPeer.m_abData);
+}
+
+// FUNCTION: 0x438420
+void CClientComm::ReceiveSquad()
+{
+    SetSquad(*(DWORD*)m_cPeer.m_abData);
+}
+
+// FUNCTION: 0x4389f0
+void CClientComm::SendRequest5()
+{
+    Send(NULL, NULL, 5, NULL);
+}
+
+// FUNCTION: 0x436b20
+void CClientComm::ReceiveUnk436b20()
+{
+    char* pcMsg = (char*)m_cPeer.m_abData;
+    _unlink("notify_state.dat");
+    _unlink("execchk.bin");
+    g_pScene->Fn455230(pcMsg, pcMsg + 0x40, pcMsg + 0x80);
+}
+
+// FUNCTION: 0x436fd0
+void CClientComm::ReceiveUnk436fd0()
+{
+    strcpy(m_acUnk11d4, (char*)m_cPeer.m_abData);
+    Unknown489d10(0, 2);
+    g_pScene->Fn450db0();
+    m_bUnk11f9 = true;
+}
+
+// FUNCTION: 0x436c40
+void CClientComm::ReceiveSquadList()
+{
+    SSquadList* pMsg = (SSquadList*)m_cPeer.m_abData;
+    CGameSelf* pcSelf = g_pGame->FindSelfById(pMsg->m_dwPlayerId);
+    if (pcSelf != NULL)
+    {
+        pcSelf->SetSquadList(pMsg->m_adwSquads, pMsg->m_iCount);
+        if (pcSelf == &g_pGame->m_acSelf[0])
+            g_pGame->GetListenerList()->OnOwnSquadList();
+    }
+    else
+    {
+        g_cLog.Printf("WARNING CClientComm::ReceiveSquadList non-existant player [0x%08x]",
+                      pMsg->m_dwPlayerId);
+    }
+}
+
+// FUNCTION: 0x436cb0
+void CClientComm::ReceiveSquadMessage()
+{
+    SSquadMessage* pMsg = (SSquadMessage*)m_cPeer.m_abData;
+    g_pGame->GetListenerList()->AddMessage(pMsg);
+    if (pMsg->m_bShowNow)
+    {
+        m_bUnk120e = true;
+        g_cAOAStationDlg.StationMessageBox(pMsg->m_acText);
+    }
+    if (pMsg->m_bNotify && !m_bUnk120e)
+    {
+        m_bUnk120e = true;
+        g_cAOAStationDlg.StationMessageBox("New squad messages, please select \"Squads\" to view them");
+    }
+}
+
+// FUNCTION: 0x436d60
+void CClientComm::ReceiveChangePassword()
+{
+    SChangePasswordReply* pMsg = (SChangePasswordReply*)m_cPeer.m_abData;
+    m_bPasswordChanged = pMsg->m_bOk != 0;
+    if (pMsg->m_bOk)
+    {
+        g_cPassword.Set(pMsg->m_acPassword);
+        g_pScene->OnConnected();
+    }
+    for (unsigned int i = 0; i < m_cChatListeners.m_uCount; i++)
+        m_cChatListeners.m_pacList[i]->Unknown0();
+}
+
+// FUNCTION: 0x438930 ?SwitchHandle@CClientComm@@QAEXPBD@Z
+void CClientComm::SwitchHandle(const char* pcHandle)
+{
+    if (m_pcPeerAddr == NULL)
+    {
+        g_cLog.Printf("CClientComm::SendSwitchToAlias station packet NULL");
+        return;
+    }
+    if (pcHandle == NULL)
+    {
+        g_cLog.Printf("CClientComm::SendSwitchToAlias null szAlias");
+        return;
+    }
+    SSwitchToAlias* pMsg = (SSwitchToAlias*)m_pcPeerAddr->m_abData;
+    memset(pMsg, 0, sizeof(SSwitchToAlias));
+    strcpy(pMsg->m_acHandle, pcHandle);
+    pMsg->m_dwRecord = g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk2e;
+    m_pcPeerAddr->m_uSize = sizeof(SSwitchToAlias);
+    m_pcPeerAddr->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
+    SendToPeer2(m_pcPeerAddr, 0, 1);
+}
+
+// FUNCTION: 0x4361f0 ?ReceiveTreatiesTo@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+void CClientComm::ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount)
+{
+    CVarArray<STreaty> cList;
+    STreaty cTreaty;
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
+        cList.Add(1, &cTreaty);
+    }
+    g_pGame->GetListenerList()->SetTreatiesTo(&cList);
+}
+
+// FUNCTION: 0x436380 ?ReceiveTreatiesFrom@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+void CClientComm::ReceiveTreatiesFrom(STreatyRec* pacRecs, unsigned int uCount)
+{
+    CVarArray<STreaty> cList;
+    STreaty cTreaty;
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
+        cList.Add(1, &cTreaty);
+    }
+    g_pGame->GetListenerList()->SetTreatiesFrom(&cList);
+}
+
+// FUNCTION: 0x4364b0 ?ReceiveTreatiesWith@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+void CClientComm::ReceiveTreatiesWith(STreatyRec* pacRecs, unsigned int uCount)
+{
+    CVarArray<STreaty> cList;
+    STreaty cTreaty;
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
+        cList.Add(1, &cTreaty);
+    }
+    g_pGame->GetListenerList()->SetTreatiesWith(&cList);
 }

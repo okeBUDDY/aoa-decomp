@@ -31,6 +31,7 @@ public:
     void SetClip(float fNear, float fFar);                  // 0x5193e0
     void SetSize(int iWidth, int iHeight, bool bUpdate);    // 0x519400
     void SetProjection(float fFov, float fNear, float fFar, bool bForce);   // 0x519460
+    float GetViewDist() { return m_fViewDist; }
 
     CDxSurface*          m_pBackBuffer;   // +0x000 always owned
     CDxSurface*          m_pTarget;       // +0x004 nothing is projected until this is set

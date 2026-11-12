@@ -116,7 +116,12 @@ struct SHitTest
 };
 
 // Receives shot events (one at a time).
-class CGunshotNotify;
+// What the gunshot manager reports to (one listener; layout unrecovered).
+class CGunshotNotify
+{
+public:
+    virtual void Unknown0();
+};
 
 class CGunshotMgr : public CSceneLink
 {

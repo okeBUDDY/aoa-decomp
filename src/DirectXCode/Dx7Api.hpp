@@ -35,27 +35,61 @@ struct SDxGlyph
 struct SDxTexFrame
 {
     DWORD m_dwHandle;                    // +0x00
+    BYTE  m_abUnrecovered[0x38];
+    CDxSurface* m_pcSurface;             // +0x3c the frame's surface
+};
+
+// A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes, vtable 0x59f57c).
+class CDxTex
+{
+public:
+    CDxTex();                            // 0x54e3f0
+    virtual ~CDxTex();
+
+    // frame by ID, 0 = the current one
+    SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
+    // source rectangle of frame dwId, 0 = the current one
+    RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
+    // makes frame dwId (0 = the current one) the stage 0 texture
+    void Select(DWORD dwId);             // 0x54e6f0
+    // resizes the texture area to cx by cy
+    void Resize(int cx, int cy, int iArg);   // 0x54eeb0
+    // whole-texture rectangle of frame dwId, 0 = the current one
+    RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
+
+    DWORD m_dwUnk04;                     // +0x04
+    DWORD m_dwUnk08;                     // +0x08
+    bool  m_bUnk0c;                      // +0x0c
+    DWORD m_adwUnk10[7];                 // +0x10
+    CVarArray<DWORD> m_cUnk2c;           // +0x2c simple copy, sized to 4 and zeroed
+    DWORD m_dwUnk40;                     // +0x40
+    DWORD m_dwUnk44;                     // +0x44
+    DWORD m_dwUnk48;                     // +0x48
+    bool  m_bUnk4c;                      // +0x4c
+    DWORD m_dwUnk50;                     // +0x50
+    DWORD m_dwUnk54;                     // +0x54
 };
 
 // A text string the manager keeps on a surface. Placeholder layout.
-class CDxTextItem
+class CDxTextItem : public CDxTex
 {
 public:
     virtual ~CDxTextItem();
 
-    // frame by ID, 0 = the current one (DxTex.cpp)
-    SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
-    // source rectangle of frame dwId, 0 = the current one (DxTex.cpp)
-    RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
-    // makes frame dwId (0 = the current one) the stage 0 texture (DxTex.cpp)
-    void Select(DWORD dwId);             // 0x54e6f0
-
-    BYTE  m_abUnrecovered[0x60];         // +0x04
-    DWORD m_adwInfo[2];                  // +0x64 returned by CDxTextMgr::GetInfo
-    DWORD m_dwUnk6c;                     // +0x6c
-    DWORD m_adwUnk70[4];                 // +0x70
+    CStr  m_cText;                       // +0x58 the string shown
+    union
+    {
+        DWORD m_adwInfo[2];              // +0x64 returned by CDxTextMgr::GetInfo
+        SIZE  m_size;                    // +0x64 measured size of m_cText
+    };
+    int   m_iFont;                       // +0x6c index into CDxTextMgr::m_cFonts
+    union
+    {
+        DWORD m_adwUnk70[4];             // +0x70
+        float m_afUV[4];                 // +0x70 texture coordinates: u0, v0, u1, v1
+    };
     unsigned int m_dwId;                 // +0x80
-    DWORD m_dwUnk84;                     // +0x84
+    int   m_iNumber;                     // +0x84 the value shown by SetNumber
     BYTE  m_bUnk88;                      // +0x88
     bool  m_bLayered;                    // +0x89 drawn from the layer lists, not batched at once
     BYTE  m_abPad8a[2];
@@ -121,6 +155,20 @@ public:
     void PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
                    POINT* ppt, bool bLinear, int iAlign);   // 0x5541e0
     DWORD CreateText(const char* pcText, int iArg1, int iArg2, int iArg3);   // 0x553e20
+    // ID of the text item for pcText, made if there is none (placeholder name)
+    DWORD FindText(const char* pcText, int iArg);   // 0x553c90
+    // changes the string of item dwId and re-renders it
+    void SetText(DWORD dwId, const char* pcText);   // 0x553f60
+    // shows iValue ("%d") in item dwId, then places it as PlaceText does
+    void PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
+                     POINT* ppt, bool bLinear, int iAlign);   // 0x554030
+    // changes the string of item dwId (if pcText is given), then places it
+    void PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor, DWORD dwUnused,
+                   POINT* ppt, bool bLinear, int iAlign);   // 0x5540e0
+    // draws pcText into rc on pcSurface (iAlign 1 = right, 2 = centred)
+    void DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int iFont, bool bClear,
+                     int iAlign);       // 0x5546c0
+    void DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int iFont, int iArg);   // 0x554780
     DWORD* GetInfo(DWORD dwId);          // 0x5534d0
     bool GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo);   // 0x553530
     void Measure(const char* pcText, int iFont, SIZE* pSize);   // 0x554480
@@ -241,6 +289,7 @@ public:
     void Clear();                        // 0x51c180
     int  SelectImage(const char* pcFile);  // 0x51c1c0
     void SetCamera(class CFrame* pcFrame, DWORD dwTime);   // 0x51c1e0
+    bool IsActive() { return m_bActive; }
 
     HWND           m_hWnd;                   // +0x004
     CLogFile*      m_pLog;                   // +0x008
@@ -270,7 +319,8 @@ public:
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
     DWORD          m_dwUnk25a4;              // +0x25a4 handed to the explosion handler (+0x20)
-    BYTE           m_abUnrecovered5[0x10];   // +0x25a8
+    DWORD          m_dwUnk25a8;              // +0x25a8
+    BYTE           m_abUnrecovered5[0xc];    // +0x25ac
     CDxImageMgr*   m_pImageMgr;              // +0x25b8
     CDxTextMgr*    m_pTextMgr;               // +0x25bc
     BYTE           m_abUnrecovered6[0x98];   // +0x25c0

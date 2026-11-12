@@ -94,8 +94,9 @@ void CVarArray<T>::Remove(long lStart, long lEnd)
         m_uFree += lRemoved;
         return;
     }
-    m_uFree += m_uCount - lStart;
+    unsigned int uRemoved = m_uCount - lStart;
     m_uCount = lStart;
+    m_uFree += uRemoved;
 }
 
 template <class T>

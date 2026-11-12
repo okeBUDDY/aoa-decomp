@@ -29,6 +29,12 @@ CWinMgr::~CWinMgr()
     m_cWins.RemoveAll();
 }
 
+// FUNCTION: 0x5143e0
+void CWinMgr::SetTarget(CDxSurface* pcTarget)
+{
+    m_pcTarget = pcTarget;
+}
+
 // FUNCTION: 0x5143f0
 CGfxWin* CWinMgr::GetActiveWin()
 {

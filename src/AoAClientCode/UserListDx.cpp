@@ -1,15 +1,16 @@
 // AoAClientCode\UserListDx.cpp: the in-game roster window (CTimeWinDx,
 // ctor 0x47dad0). Only the per-frame update is decompiled so far.
 #include "StdAfx.h"
+#define LINKLIST_DEFINE_FIND
 #include "AoAScene.h"
 #include "../DirectXCode/Dx7Api.hpp"
 
 // FUNCTION: 0x47f750
 void CTimeWinDx::Update(DWORD dwNow)
 {
-    if (m_pcList->m_bSection1Dirty)
+    if (m_cPanels.m_pacList[TIMEWIN_PANEL_FADING].m_bDirty)
         Unknown482300(dwNow);
-    if (m_pcList->m_bSection2Dirty)
+    if (m_cPanels.m_pacList[TIMEWIN_PANEL_LIST].m_bDirty)
         Unknown481ee0(dwNow);
 }
 
@@ -42,7 +43,7 @@ void CTimeWinDx::Draw(IDirect3DDevice7* piDevice)
         {
             g_pDx7Api->m_pImageMgr->SetTexture(psItem->m_dwTexture, 0, 0);
             int iVertices = psItem->m_iVertices;
-            if (m_bHighlight && m_uHighlight == i)
+            if (m_cScrollBar.m_bShown && m_uHighlight == i)
                 iVertices += 4;
             psItem->m_cList.DrawCount(piDevice, iVertices, (iVertices >> 2) * 6, 0);
         }
@@ -50,16 +51,113 @@ void CTimeWinDx::Draw(IDirect3DDevice7* piDevice)
     m_cTexture.Select(0);
     m_cBackground.Draw(piDevice, 0);
     int iVertices = 0;
-    for (unsigned int j = 0; j < 20; j++)
+    for (unsigned int j = 0; j < TIMEWIN_PANEL_COUNT; j++)
     {
-        if (m_pcList->m_asEntries[j].m_bActive)
+        if (m_cPanels.m_pacList[j].m_bShown)
         {
             iVertices += 4;
-            if (j == 10)
+            if (j == TIMEWIN_PANEL_THUMB)
                 iVertices += 8;
         }
     }
     m_cRows.DrawCount(piDevice, iVertices, (iVertices >> 2) * 6, 0);
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
+}
+
+// FUNCTION: 0x4824e0
+void CTimeWinDx::ScrollTo(SGfxScrollPos* psPos)
+{
+    int iVisible = m_iViewHeight / m_iLineHeight;
+    int iRange = (m_cLines.m_uNodeCount - iVisible) * m_iLineHeight;
+    if (iRange < 0)
+        iRange = 0;
+    int iSpan = psPos->m_iPos + (m_iTrackLength - psPos->m_iThumb) - 1;
+    int iTop;
+    if (iSpan > 0)
+        iTop = (psPos->m_iPos - m_iTrackTop) * iRange / (m_iLineHeight * iSpan);
+    else
+        iTop = 0;
+    if (m_iTopLine != iTop)
+    {
+        m_iTopLine = iTop;
+        int i = 0;
+        for (CLinkIDNode<STimeWinLine, unsigned int>* pcNode = m_cLines.m_pcFirstNode; pcNode != NULL; pcNode = pcNode->m_pcNext, i++)
+        {
+            if (i < m_iTopLine || i >= m_iTopLine + iVisible)
+                pcNode->m_pcItem->m_iText = -1;
+        }
+        Unknown4813d0();
+    }
+    Unknown481550();
+}
+
+// FUNCTION: 0x482760 ?OnNotify@CTimeWinDx@@UAEXPAUSGfxNotifySender@@PAUSGfxScrollPos@@@Z
+void CTimeWinDx::OnNotify(SGfxNotifySender* psSender, SGfxScrollPos* psPos)
+{
+    if ((psSender->m_dwTag & ~0xff) == TIMEWIN_SCROLL_TAG)
+        ScrollTo(psPos);
+}
+
+// FUNCTION: 0x47fbe0
+void CTimeWinDx::Refresh(STimeWinSource* psSource)
+{
+    if (psSource == NULL)
+        return;
+    CLinkIDNode<STimeWinLine, unsigned int>* pcNode = m_cLines.Find(psSource->m_dwId);
+    if (pcNode == NULL)
+        return;
+    STimeWinLine* psLine = pcNode->m_pcItem;
+    if (psLine->Unknown47d820(m_dwGroup))
+    {
+        CLinkIDNode<STimeWinGroup, unsigned int>* pcGroup = m_cGroups.Find(m_dwGroup);
+        STimeWinGroup* psGroup = pcGroup != NULL ? pcGroup->m_pcItem : NULL;
+        Unknown47fc70(m_dwGroup, psGroup->m_byKind);
+    }
+    Unknown4813d0();
+}
+
+// FUNCTION: 0x4819f0
+void CTimeWinDx::LayoutButtons(RECT* prc)
+{
+    if (m_cButtons.m_uCount == 0)
+        return;
+    CGfxWinBody* pcButton = &m_cButtons.m_pacList[0];
+    pcButton->SetPos(m_iUnk47c + m_iUnk474, prc->bottom - prc->top - 9);
+    pcButton->SetSize(prc->right - m_iUnk47c - prc->left - m_iUnk474 + 1, 20);
+    pcButton = &m_cButtons.m_pacList[1];
+    pcButton->SetPos(m_rcWindow.right - m_rcWindow.left - 14, -15);
+    pcButton->SetSize(30, 30);
+    pcButton = &m_cButtons.m_pacList[2];
+    pcButton->SetPos(m_iUnk47c, m_rcWindow.bottom - m_iUnk448 - m_rcWindow.top - 9);
+    pcButton->SetSize(m_iUnk474, 35);
+}
+
+// FUNCTION: 0x4823f0 ?UpdateThumb@CTimeWinDx@@QAEXXZ
+// Near-miss: our build keeps the line count in a register across the m_iThumbLength
+// store; the original reloads it.
+void CTimeWinDx::UpdateThumb()
+{
+    int iView = m_iViewHeight;
+    int iTotal = (int)m_cLines.m_uNodeCount * m_iLineHeight;
+    if (iTotal < iView)
+        iTotal = iView;
+    if (iTotal == 0)
+        return;
+    m_iThumbLength = m_iTrackLength * iView / iTotal;
+    CGfxPanel* pcThumb = &m_cPanels.m_pacList[TIMEWIN_PANEL_THUMB];
+    if (m_iThumbLength < 20)
+        m_iThumbLength = 20;
+    int iFree = m_iTrackLength - m_iThumbLength;
+    if (iFree < 0)
+        iFree = 0;
+    int iLines = (int)m_cLines.m_uNodeCount - iView / m_iLineHeight - 1;
+    int iPos;
+    if (iLines < 0 || iLines == 0)
+        iPos = 0;
+    else
+        iPos = m_iTopLine * iFree / iLines;
+    pcThumb->SetSize(pcThumb->m_rcWindow.right - pcThumb->m_rcWindow.left + 1, m_iThumbLength);
+    pcThumb->SetPos(m_rcWindow.right - m_iUnk444 - pcThumb->m_rcWindow.right - m_rcWindow.left + pcThumb->m_rcWindow.left,
+                    m_iTrackTop + iPos);
 }

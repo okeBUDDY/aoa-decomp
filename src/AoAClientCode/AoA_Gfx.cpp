@@ -1,8 +1,10 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43a0e0-0x43d240). Only the
 // constructor and destructor are here so far.
 #include "StdAfx.h"
+#include "../UtilCode/NoThrowDelete.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x43a2a0
 CAoAGfx::CAoAGfx()
@@ -27,7 +29,7 @@ CAoAGfx::CAoAGfx()
     m_bUnk26ea = true;
     m_bUnk26e9 = true;
     m_bUnk26eb = true;
-    m_bUnk26ee = true;
+    m_byOption4 = true;
     m_afUnk2b2c[0] = 1.0f;
     m_afUnk2b2c[1] = 100.0f;
     m_afUnk2b2c[2] = 0.0f;
@@ -96,3 +98,146 @@ CAoAGfx::~CAoAGfx()
 // FUNCTION: 0x41ea50 ?Remove@?$CVarArray@USGfxElem41ea50@@@@QAEXJJ@Z
 // CLinkIDList::RemoveAll (the same code for every item type, so the linker folds them all here).
 // FUNCTION: 0x5293c0 ?RemoveAll@?$CLinkIDList@VCGfxLinkItem@@I@@QAEXXZ
+
+// FUNCTION: 0x43e240
+void CAoAGfx::SetUnk26eb(bool bOn)
+{
+    m_bUnk26eb = bOn;
+}
+
+// FUNCTION: 0x43e250
+void CAoAGfx::SetOption4(bool bOn)
+{
+    if (m_byOption4 != bOn)
+        m_byOption4 = (BYTE)(g_dwDxOptions >> 1) & bOn & 1;
+}
+
+// FUNCTION: 0x43ae80
+void CAoAGfx::ResetSurfaces()
+{
+    CDx7Api::ResetSurfaces();
+    if (m_bActive)
+    {
+        m_c28b0.Reset(0, 0);
+        m_p2c88->Restore();
+    }
+}
+
+// FUNCTION: 0x43b350
+void CAoAGfx::SetShipFlag(CGameShip* pcShip, bool bOn)
+{
+    unsigned int uId = pcShip->m_dwNetId;
+    CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode;
+    for (pcNode = m_c45dc.m_pcFirstNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->m_cID == uId)
+            break;
+    }
+    if (pcNode && pcNode->m_pcItem)
+        pcNode->m_pcItem->m_bUnk10 = bOn;
+}
+
+// FUNCTION: 0x43cbe0
+void CAoAGfx::ExtendRange(float fNear, float fFar)
+{
+    if (fNear == 0.0f && fFar == 0.0f)
+        return;
+    if (m_afUnk2b2c[0] > fNear)
+        m_afUnk2b2c[0] = fNear;
+    if (m_afUnk2b2c[1] < fFar)
+        m_afUnk2b2c[1] = fFar;
+    if (m_afUnk2b2c[0] <= 0.0f || m_afUnk2b2c[0] >= 100000000.0f)
+        m_afUnk2b2c[0] = 10.0f;
+    if (m_afUnk2b2c[1] < 10010.0f)
+        m_afUnk2b2c[1] = 10010.0f;
+}
+
+// FUNCTION: 0x440f60
+void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
+{
+    static int s_iLast;     // 0x5e2f74
+    if (!m_bActive || s_iLast == iValue)
+        return;
+    s_iLast = iValue;
+    POINT pt;
+    pt.y = m_uHeight - 0x1c;
+    pt.x = 0x16;
+    m_pTextMgr->PlaceNumber(0, m_a2ca4[0].m_dw, iValue, 0xff637de7, 0x10, &pt, false, 2);
+}
+
+// Compiler-generated members emitted in this obj:
+// FUNCTION: 0x43a9c0 ??_GCAoAGfx@@UAEPAXI@Z
+// FUNCTION: 0x43a9e0 ??1CAoAGfxBase@@UAE@XZ
+// FUNCTION: 0x43a9f0 ??_GCAoAGfxBase@@UAEPAXI@Z
+// FUNCTION: 0x43a960 ??1SGfxElem4424e0@@QAE@XZ
+// FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
+// FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxElem26f4@@@@QAE@XZ
+// FUNCTION: 0x441840 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
+// FUNCTION: 0x441880 ??1?$CVarArray@USGfxPoly@@@@QAE@XZ
+// FUNCTION: 0x4418c0 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
+// FUNCTION: 0x441ce0 ?Remove@?$CVarArray@USGfxElem441ce0@@@@QAEXJJ@Z
+// FUNCTION: 0x442f70 ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
+
+// FUNCTION: 0x43e660
+void CVector::Set(float fX, float fY, float fZ)
+{
+    x = fX;
+    y = fY;
+    z = fZ;
+}
+
+// FUNCTION: 0x43faa0 ??0CVector@@QAE@ABU_D3DVECTOR@@@Z
+CVector::CVector(const D3DVECTOR& rvVec)
+    : D3DVECTOR(rvVec)
+{
+}
+
+// FUNCTION: 0x43e820
+SGfxElem4424e0* CAoAGfx::GetUnk2af0(int iIndex)
+{
+    if (iIndex >= (int)m_a2af0.m_uCount)
+        return NULL;
+    return &m_a2af0.m_pacList[iIndex];
+}
+
+// FUNCTION: 0x43cc90
+void CAoAGfx::ClearGunshotNotify()
+{
+    if (g_pcGunshots)
+        g_pcGunshots->ClearNotify(m_p2c94);
+}
+
+// FUNCTION: 0x441a90
+DWORD CAoAGfx::GetUnk25a8()
+{
+    return m_dwUnk25a8;
+}
+
+// FUNCTION: 0x43e280
+void CAoAGfx::ResetProjection()
+{
+#line 1697
+    AOA_ASSERT(IsActive());
+    CDx3DSurface* pcSurface = &m_c3DSurface;
+    pcSurface->SetProjection(g_fGfxFov, 10.0f, 65000.0f, false);
+    m_c2c10.SetViewDist(pcSurface->GetViewDist());
+    m_p45d8->m_fViewDist = pcSurface->GetViewDist();
+    m_pcStarMap->m_fViewDist = pcSurface->GetViewDist();
+}
+
+// FUNCTION: 0x43b140
+void CAoAGfx::UpdateShipName(CGameShip* pcShip)
+{
+    if (!m_bActive || pcShip == NULL)
+        return;
+    for (int i = 0; i < (int)m_a2cb8.m_uCount; i++)
+    {
+        SGfxElem465d00* pcTag = &m_a2cb8.m_pacList[i];
+        if (pcTag->m_dwShipId == pcShip->m_dwNetId)
+        {
+            if (pcShip->Unknown3())
+                pcTag->m_dwTextId = m_pTextMgr->FindText(pcShip->m_szName, 2);
+            return;
+        }
+    }
+}

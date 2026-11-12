@@ -9,6 +9,7 @@
 #include "../DirectXCode/DxFVF.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/LinkList.hpp"
+#include "../AoAIncludeCode/AoA_Gunshot.hpp"
 
 // A CVarArray that copies with memcpy from the start.
 template <class T>
@@ -20,11 +21,17 @@ public:
 
 // Element types of the arrays below. Only their identity matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
-struct SGfxElem4424e0 { DWORD m_adw[4]; };
-struct SGfxElem465d00 { DWORD m_adw[5]; };
+// A ship's name tag (m_a2cb8; CVarArray Remove 0x465d00).
+struct SGfxElem465d00
+{
+    DWORD m_dwUnk00;     // +0x00
+    DWORD m_dwShipId;    // +0x04 the ship's net id
+    DWORD m_dwTextId;    // +0x08 text item of the name
+    DWORD m_adwUnk0c[2]; // +0x0c
+};
 struct SGfxElem443260 { DWORD m_adw[6]; };
 class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
-class  CGfxElem26f4   { public: ~CGfxElem26f4(); };
+class  CGfxElem26f4   { public: ~CGfxElem26f4(); BYTE m_ab[0x4a8]; };   // 0x4a8 bytes, dtor 0x443420
 
 
 // 0x48-byte polygon: four corners, a value and a point list (ctor 0x50e130 lives
@@ -36,6 +43,17 @@ struct SGfxPoly
     SGfxElem441ce0            m_acCorner[4];   // +0x00
     DWORD                     m_dwUnk30;       // +0x30
     CVarArray<SGfxElem441ce0> m_aPoints;       // +0x34 (simple copy)
+};
+
+// 0x68-byte record of m_a2af0: three small arrays (implicit dtor 0x43a960;
+// CVarArray<SGfxElem4424e0>::Remove is 0x4424e0).
+struct SGfxElem4424e0
+{
+    DWORD                     m_dwUnk00;   // +0x00
+    CVarArray<SGfxElem41ea50> m_a04;       // +0x04
+    CVarArray<SGfxElem41ea50> m_a18;       // +0x18
+    CVarArray<SGfxElem41ea50> m_a2c;       // +0x2c
+    BYTE                      m_abUnrecovered[0x28];   // +0x40
 };
 
 // A colour whose alpha starts opaque.
@@ -52,6 +70,8 @@ public:
     ~CGfx548660();                                       // 0x548740
     virtual void Unknown0();
     virtual void Release();                              // slot 1
+    // the surface Reset (0x54a7d0 is CDxSurface::Reset; this is probably a surface)
+    bool Reset(int iArg1, int iArg2);
     BYTE m_abUnrecovered[0x164];
 };
 
@@ -60,7 +80,10 @@ class CGfx443b20                                         // 0x78 bytes
 public:
     CGfx443b20();                                        // 0x443b20
     ~CGfx443b20();                                       // 0x443b60
-    BYTE m_abUnrecovered[0x78];
+    void SetViewDist(float fDist) { m_fViewDist = fDist; m_bUnk00 = true; }
+    bool  m_bUnk00;                                      // +0x00
+    float m_fViewDist;                                   // +0x04 copy of the 3D surface's
+    BYTE  m_abUnrecovered[0x70];
 };
 
 class CGfx441f50                                         // 0x34 bytes
@@ -83,7 +106,13 @@ public:
 };
 
 // Item type of the gfx's ID lists (unrecovered).
-class CGfxLinkItem;
+// An entry keyed by a ship's net id (placeholder layout).
+class CGfxLinkItem
+{
+public:
+    BYTE m_abUnrecovered[0x10];
+    bool m_bUnk10;                                       // +0x10 set by CAoAGfx::SetShipFlag
+};
 typedef CLinkIDList<CGfxLinkItem> CGfxLinkList;     // 0x10 bytes, dtor 0x5293c0
 
 class CGfx4c4390                                         // 0x10 bytes
@@ -94,7 +123,7 @@ public:
 };
 
 // Objects the constructor creates.
-class CGfx47c2f0 { public: CGfx47c2f0(); BYTE m_ab[0x18]; };                       // 0x47c2f0
+class CGfx47c2f0 { public: CGfx47c2f0(); float m_fViewDist; BYTE m_ab[0x14]; };   // 0x47c2f0
 class CGfx50a250 { public: CGfx50a250(); CGfx50a250(const char* pcName, int iSize, int iWeight); ~CGfx50a250(); void Unknown50a430(unsigned long dwArg); BYTE m_ab[0x43c]; };  // 0x50a250 / (name, size, weight) 0x50a300 / 0x50a400 / 0x50a430
 class CGfx52fd60                                         // 0x52fd60
 {
@@ -108,10 +137,18 @@ public:
     virtual void Place(int x, int y, int iArg);         // slot 13
     BYTE m_ab[0x15c];
 };
-class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); BYTE m_ab[0x2c]; };   // 0x51ca50 / 0x51ca80, Init 0x51d630
+class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); void Restore(); BYTE m_ab[0x2c]; };   // Restore 0x51cb30   // 0x51ca50 / 0x51ca80, Init 0x51d630
 class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
 class CGfx531700 { public: CGfx531700(); virtual ~CGfx531700(); BYTE m_ab[0x74]; };    // 0x531700
-class CGfx53f800 { public: CGfx53f800(); virtual ~CGfx53f800(); BYTE m_ab[0x84]; };    // 0x53f800
+// 0x53f800; its gunshot listener base sits at +0x58
+class CGfx53f800Base { public: virtual ~CGfx53f800Base(); BYTE m_ab[0x54]; };
+class CGfx53f800 : public CGfx53f800Base, public CGunshotNotify
+{
+public:
+    CGfx53f800();
+    virtual ~CGfx53f800();
+    BYTE m_ab5c[0x28];
+};
 class CDxStarmap { public: CDxStarmap(); ~CDxStarmap(); BYTE m_ab[0x1c]; };             // 0x548380 / 0x548450
 class CGfx55de10 { public: CGfx55de10(); BYTE m_ab0[8]; CGfxLinkList m_c08; };            // 0x55de10
 
@@ -125,9 +162,9 @@ public:
         m_dwUnk30 = 0;
         m_dwUnk34 = 0;
         m_dwUnk38 = 0;
-        m_dwUnk00 = 0;
+        m_fViewDist = 0;
     }
-    DWORD                           m_dwUnk00;   // +0x00
+    float                           m_fViewDist; // +0x00
     CSimpleVarArray<SGfxElem443260> m_a04;       // +0x04
     CSimpleVarArray<SGfxElem443260> m_a18;       // +0x18
     DWORD m_dwUnk2c, m_dwUnk30, m_dwUnk34, m_dwUnk38, m_dwUnk3c;
@@ -142,20 +179,39 @@ class CAoAGfxBase : public CDx7Api
 {
 };
 
+extern float g_fGfxFov;       // 0x5c5030 75 degrees (placeholder name)
+extern DWORD g_dwDxOptions;   // 0x6077b8 bit 1 allows option 4 (placeholder name)
+
 class CAoAGfx : public CAoAGfxBase
 {
 public:
     CAoAGfx();                       // 0x43a2a0
     virtual ~CAoAGfx();              // 0x43aa10
+    virtual void ResetSurfaces();    // 0x43ae80
 
     void DrawCursor(int x, int y, int iArg);   // 0x440d90
     void SetOption4(bool bOn);                 // 0x43e250 login option bit 4 changed
+    void SetUnk26eb(bool bOn);                 // 0x43e240
     int  CheckTargetSize(int iWidth, int iHeight);  // 0x43e680 can a target window this size be drawn
     void Unknown43fac0(int iArg);              // 0x43fac0
     void DrawRadar(CDx7Api::SView* pView);                   // 0x43e310
     void DrawArena(class CArenaInfo* pcArena, CDx7Api::SView* pView);   // 0x43b390
     void AddShipLabel(class CShipSystems* pcSystems, CGameShipLabel* pcLabel);   // 0x440fd0
     void AddId(DWORD dwId);                    // 0x441090
+    void SetShipFlag(class CGameShip* pcShip, bool bOn);   // 0x43b350 (placeholder name)
+    // widens the near/far range to include fNear..fFar, then keeps it sane
+    void ExtendRange(float fNear, float fFar);   // 0x43cbe0 (placeholder name)
+    // shows iValue bottom left with the first text of m_a2ca4 (when it changes)
+    void ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue);   // 0x440f60 (placeholder name)
+    // the iIndex'th m_a2af0 record, NULL past the end
+    SGfxElem4424e0* GetUnk2af0(int iIndex);    // 0x43e820 (placeholder name)
+    // detaches m_p2c94 from the gunshot manager
+    void ClearGunshotNotify();                 // 0x43cc90 (placeholder name)
+    DWORD GetUnk25a8();                        // 0x441a90 (placeholder name)
+    // resets the projection and hands the new view distance to the parts that draw
+    void ResetProjection();                    // 0x43e280 (placeholder name)
+    // re-makes the name text of pcShip's tag, if it has one
+    void UpdateShipName(class CGameShip* pcShip);   // 0x43b140 (placeholder name)
 
     BYTE                            m_abUnrecovered0[0x58];   // +0x2660
     float                           m_afUnk26b8[3];           // +0x26b8
@@ -167,7 +223,7 @@ public:
     bool                            m_bUnk26eb;
     bool                            m_bUnk26ec;
     bool                            m_bUnk26ed;
-    bool                            m_bUnk26ee;
+    BYTE                            m_byOption4;              // +0x26ee login option bit 4, if the device allows it
     bool                            m_bUnk26ef;
     bool                            m_bUnk26f0;
     bool                            m_bUnk26f1;

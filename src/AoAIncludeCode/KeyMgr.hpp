@@ -3,8 +3,55 @@
 #ifndef KEYMGR_HPP
 #define KEYMGR_HPP
 
-class CKeyInfo;
 template<class D> class CPtrDataList;
+
+class CKeyList;   // KeyMgr.cpp
+#include "../UtilCode/Str.hpp"
+#include "../UtilCode/VarArray.hpp"
+#include "KeyInfo.hpp"
+#include "../UtilCode/PtrDList.hpp"
+
+// The joystick's hat and button state, the part of SJoyState the key
+// manager keeps (0x1c bytes).
+struct SJoyButtons
+{
+    DWORD m_adwUnk00[5];                // +0x00
+    bool  m_abHats[4];                  // +0x14
+    DWORD m_dwButtons;                  // +0x18 one bit per button
+
+    bool operator==(const SJoyButtons& r) const
+    {
+        return m_abHats[0] == r.m_abHats[0] && m_abHats[1] == r.m_abHats[1] &&
+               m_abHats[2] == r.m_abHats[2] && m_abHats[3] == r.m_abHats[3] &&
+               m_dwButtons == r.m_dwButtons;
+    }
+};
+
+// The joystick device's polled state (CJoystick::m_sState). Placeholder layout.
+struct SJoyState
+{
+    SJoyButtons m_sButtons;             // +0x00
+    BYTE m_abUnrecovered[0x98 - sizeof(SJoyButtons)];
+    long m_lX;                          // +0x98
+    long m_lY;                          // +0x9c
+    long m_lThrottle;                   // +0xa0
+    long m_lZ;                          // +0xa4
+};
+
+// What a key action calls when one of its keys goes down or up.
+class IKeyNotify
+{
+public:
+    virtual void OnKeyDown(CKeyInfo* pcKey);        // slot 0
+    virtual void OnKeyUp(CKeyInfo* pcKey);          // slot 1
+};
+
+// What a key action calls (8 bytes).
+struct SKeyNotify
+{
+    DWORD m_dwArg;                      // +0x00
+    IKeyNotify* pcNotify;               // +0x04 (member name from the assert)
+};
 
 class CKeyMgr
 {
@@ -13,21 +60,42 @@ public:
     void Restore();
     CKeyInfo* Find(const CKeyInfo& rcKey, int iFlags);
     bool IsDown(int iKey);                          // 0x4bf4e0
-    void SetJoyState(const struct SJoyState* psState);   // 0x4ba380
+    bool IsTypingChar();                            // 0x4bdda0
+    CKeyInfo* FindById(int iId);                    // 0x4bddd0
+    void SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNotify);   // 0x4bdc70
+    // names the action whose bit is set in dwMask
+    void SetActionName(DWORD dwMask, const char* pcName);   // 0x4bdd40
+    void SetJoyState(const SJoyState* psState);     // 0x4ba380
+    void Unknown4ba440(bool bSame);                 // 0x4ba440
+    // Mark the joystick-bound keys for the last character as held; returns the first.
+    CKeyInfo* Unknown4ba990();                      // 0x4ba990
+    // Press or release pcKey and tell its action's listener.
+    void OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown);    // 0x4bacc0
+    // Rebuild m_cDown from the held keys.
+    void Unknown4ba290();                           // 0x4ba290
+    void Unknown4baa60();                           // 0x4baa60
+    void Unknown4befb0();                           // 0x4befb0
 
     unsigned char             m_abUnrecovered[0x70];     // +0x00
-    CPtrDataList<CKeyInfo>*   m_pcKeys;                  // +0x70
-    unsigned char             m_abUnrecovered1[0x1068];  // +0x74
+    CKeyList*                 m_pcKeys;                  // +0x70
+    CVarArray<SKeyNotify>     m_cNotifyArray;            // +0x74
+    CVarArray<CStr>           m_cActionNames;            // +0x88
+    CPtrDataList<CKeyInfo>    m_acCharKeys[256];         // +0x9c bindings by character
+    unsigned char             m_abUnrecovered1[0x20];    // +0x109c
+    CPtrDataList<CKeyInfo>    m_cDown;                   // +0x10bc
+    CPtrDataList<CKeyInfo>    m_cHeld;                   // +0x10cc keys reported down
     unsigned char             m_byCapsLock;              // +0x10dc
     unsigned char             m_byScrollLock;            // +0x10dd
     unsigned char             m_byNumLock;               // +0x10de
-    unsigned char             m_abUnrecovered2[2];       // +0x10df
+    unsigned char             m_byUnk10df;               // +0x10df
+    unsigned char             m_byLastChar;              // +0x10e0 last character typed
     bool                      m_bUnk10e1;                // +0x10e1
-    unsigned char             m_abUnrecovered3[0x3f];    // +0x10e2
-    bool                      m_bUnk1121;                // +0x1121
-    unsigned char             m_abUnrecovered4[0x2e];    // +0x1122
+    unsigned char             m_abUnrecovered3[2];       // +0x10e2
+    CKeyInfo                  m_cJoyKey;                 // +0x10e4 the joystick as a key (hats, buttons in m_uMask)
     bool                      m_bUnk1150;                // +0x1150 set: the stick does not turn the chase view
-    unsigned char             m_abUnrecovered5[0x27];    // +0x1151
+    unsigned char             m_abUnrecovered4[3];       // +0x1151
+    SJoyButtons               m_sJoy;                    // +0x1154 last state passed to SetJoyState
+    unsigned char             m_abUnrecovered5[8];       // +0x1170
 };
 
 #endif

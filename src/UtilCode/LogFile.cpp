@@ -12,6 +12,9 @@
 // static init 0x568f70, atexit dtor 0x568f90
 CLogFile g_cLog;
 
+// The inline CMutex dtor; the exe keeps the copy from the client comm obj.
+// FUNCTION: 0x434d10 ??1CMutex@@QAE@XZ
+
 // FUNCTION: 0x568fa0
 void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir)
 {

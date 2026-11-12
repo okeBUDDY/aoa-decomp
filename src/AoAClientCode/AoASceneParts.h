@@ -302,8 +302,93 @@ public:
     DWORD m_dwArg;                   // +0x24
 };
 
+// The CGfxWin data in front of CTimeWinDx's secondary bases (0x10c bytes); the
+// member-less CGfxWin above is an older view (see GfxCode\GfxWin.hpp).
+class CGfxWinBody : public CGfxWin
+{
+public:
+    DWORD m_bShown : 1;              // +0x004
+    BYTE  m_abUnrecovered0[0x78];
+    RECT  m_rcWindow;                // +0x080
+    BYTE  m_abUnrecovered1[0x7c];
+};
+
+// What a window passes to IGfxNotify::OnNotify (placeholder layouts).
+struct SGfxNotifySender
+{
+    DWORD m_dwUnk00;
+    DWORD m_dwTag;                   // +0x04 low byte masked off when matched
+};
+struct SGfxScrollPos
+{
+    DWORD m_dwUnk00;
+    int   m_iPos;                    // +0x04 thumb position
+    DWORD m_dwUnk08;
+    int   m_iThumb;                  // +0x0c thumb length
+};
+#define TIMEWIN_SCROLL_TAG 0x67890f00
+
+// Generic notification interface (base vtable 0x59571c; slots 0 and 2-3 are
+// empty two-argument stubs, slot 1 a three-argument stub). Placeholder names.
+class IGfxNotify
+{
+public:
+    virtual void Unknown0(DWORD dwA, DWORD dwB);
+    virtual void Unknown1(DWORD dwA, DWORD dwB, DWORD dwC);
+    virtual void Unknown2(DWORD dwA, DWORD dwB);
+    // CTimeWinDx: scrolls when the sender's tag is the scroll bar's (0x482760)
+    virtual void OnNotify(SGfxNotifySender* psSender, SGfxScrollPos* psPos);
+};
+
+// One-slot interface (CTimeWinDx vtable 0x595e34, slot 0x482f20). Placeholder.
+class IGfxNotify2
+{
+public:
+    virtual void Unknown0(DWORD dwA, DWORD dwB, DWORD dwC);
+};
+
+// A child panel of the roster window (ctor 0x512bc0, vtable 0x595e08, 0x164 bytes):
+// CTimeWinDx keeps one as its scroll bar and 20 more as the roster's sections.
+// Panels fade in or out over 200 ms (0x482300).
+class CGfxPanel : public CGfxWin
+{
+public:
+    DWORD m_bShown : 1;              // +0x004 bit 0
+    DWORD m_dwUnkBits1 : 19;
+    DWORD m_bHighlight : 1;          // +0x006 bit 4: drawn in the highlight colour
+    DWORD m_dwUnkBits2 : 11;
+    BYTE  m_abUnrecovered0[0x78];
+    RECT  m_rcWindow;                // +0x080
+    BYTE  m_abUnrecovered1[0xc4];
+    DWORD m_dwVertices;              // +0x154 the panel's vertex batch (faded through 0x52c2a0)
+    DWORD m_dwFadeStart;             // +0x158 time the fade began, 0 = not started
+    bool  m_bDirty;                  // +0x15c set while a fade or rebuild is pending
+    DWORD m_bFadeOut;                // +0x160 1 after construction
+};
+
+// A text line of the roster window's lists (placeholder layout).
+struct STimeWinLine
+{
+    DWORD m_adwUnk00[2];
+    int   m_iText;                   // +0x08 -1 when scrolled out of view
+    bool Unknown47d820(DWORD dwId);  // 0x47d820
+};
+// An entry of CTimeWinDx's second ID list (placeholder layout).
+struct STimeWinGroup
+{
+    BYTE  m_abUnrecovered[0x30];
+    BYTE  m_byKind;                  // +0x30
+};
+// The object CTimeWinDx::Refresh is told about (placeholder layout).
+struct STimeWinSource
+{
+    BYTE  m_abUnrecovered[0x174];
+    DWORD m_dwId;                    // +0x174 the key into CTimeWinDx::m_cLines
+};
+
 // Windows registered with the scene's window manager.
-class CTimeWinDx : public CGfxWin
+// The roster window: vtables 0x595e7c (primary), 0x595e38 (+0x10c), 0x595e34 (+0x110).
+class CTimeWinDx : public CGfxWinBody, public IGfxNotify, public IGfxNotify2
 {
 public:
     CTimeWinDx();                    // 0x47dad0
@@ -314,6 +399,13 @@ public:
     void SetSurface(CDx3DSurface* pc3D);   // 0x480b50
     void SetChatWin(CGfxChatWin* p) { m_pcChatWin = p; }
 
+    void ScrollTo(SGfxScrollPos* psPos);     // 0x4824e0
+    void Refresh(STimeWinSource* psSource);  // 0x47fbe0
+    void UpdateThumb();              // 0x4823f0 sizes and places the scroll thumb
+    void LayoutButtons(RECT* prc);   // 0x4819f0 places m_cButtons inside prc
+    void Unknown47fc70(DWORD dwGroup, BYTE byKind);  // 0x47fc70
+    void Unknown4813d0();            // 0x4813d0
+    void Unknown481550();            // 0x481550
     void Unknown481ee0(DWORD dwNow); // 0x481ee0 rebuilds from the list's second section
     void Unknown482300(DWORD dwNow); // 0x482300 rebuilds from the list's first section
 
@@ -326,49 +418,59 @@ public:
         bool     m_bShown;           // +0x70
     };
 
-    DWORD m_bShown : 1;              // +0x004
-    BYTE  m_abUnrecovered0[0x10c];
     CDx3DSurface* m_pc3D;            // +0x114
     CGfxChatWin* m_pcChatWin;        // +0x118
     CVarArray<SItem> m_cItems;       // +0x11c
     CGfxList m_cBackground;          // +0x130
     CGfxList m_cRows;                // +0x198
-    BYTE  m_abUnrecovered1[8];
-    DWORD m_bHighlight : 1;          // +0x208
-    BYTE  m_abUnrecovered2[0x15c];
+    DWORD m_dwGroup;                 // +0x200 key into m_cGroups (3 after construction)
+    CGfxPanel m_cScrollBar;          // +0x204 (its m_bShown enables the highlight)
     unsigned int m_uHighlight;       // +0x368 item drawn 4 vertices longer
     CGfxList m_cFrame;               // +0x36c
-    BYTE  m_abUnrecovered3[4];
-    CDxTextItem m_cTexture;          // +0x3d8
-    BYTE  m_abUnrecovered4[0x490 - 0x3d8 - sizeof(CDxTextItem)];
-    struct SUserList* m_pcList;      // +0x490
-    BYTE  m_abUnrecovered5[0x60];
-};
+    int   m_iUnk3d4;                 // +0x3d4 -1 after construction
+    CDxTex m_cTexture;               // +0x3d8
+    DWORD m_dwUnk430;                // +0x430
+    bool  m_bUnk434;                 // +0x434
+    int   m_iUnk438;                 // +0x438 0x10
+    int   m_iUnk43c;                 // +0x43c 0x10
+    int   m_iUnk440;                 // +0x440 4
+    int   m_iUnk444;                 // +0x444
+    int   m_iUnk448;                 // +0x448
+    int   m_iLineHeight;             // +0x44c 10
+    int   m_iUnk450;                 // +0x450 6
+    int   m_iUnk454;                 // +0x454 8
+    int   m_iUnk458;                 // +0x458
+    int   m_iViewHeight;             // +0x45c
+    int   m_iTrackTop;               // +0x460 0x11
+    int   m_iUnk464;                 // +0x464 5
+    int   m_iTrackLength;            // +0x468
+    int   m_iThumbLength;            // +0x46c at least 20
+    int   m_iTopLine;                // +0x470 first line in view
+    int   m_iUnk474;                 // +0x474 0x80
+    int   m_iUnk478;                 // +0x478 0x10
+    int   m_iUnk47c;                 // +0x47c copied from m_iUnk440
+    bool  m_bUnk480;                 // +0x480
+    bool  m_bUnk481;                 // +0x481
+    CVarArray<CGfxPanel> m_cPanels;  // +0x484 the roster's 20 sections (dtor 0x484e80 or 0x485120)
+    CVarArray<CGfxWinBody> m_cButtons;       // +0x498 the scroll bar's three parts
+    CVarArray<DWORD> m_cUnk4ac;      // +0x4ac simple copy
+    CLinkIDList<STimeWinLine> m_cLines;      // +0x4c0 (dtor 0x5293c0)
+    CVarArray<DWORD> m_cUnk4d0;      // +0x4d0
+    CLinkIDList<STimeWinGroup> m_cGroups;    // +0x4e4 (dtor 0x5293c0)
 
-// One row of the roster data (0x164 bytes).
-struct SUserListEntry
-{
-    DWORD m_dwUnk00;
-    DWORD m_bActive : 1;             // +0x04
-    BYTE  m_abUnrecovered[0x15c];
+    virtual void OnNotify(SGfxNotifySender* psSender, SGfxScrollPos* psPos);   // 0x482760
 };
+typedef char CGfxPanelSizeCheck[sizeof(CGfxPanel) == 0x164 ? 1 : -1];
+typedef char CTimeWinDxSizeCheck[sizeof(CTimeWinDx) == 0x4f4 ? 1 : -1];
+typedef char CDxTexSizeCheck[sizeof(CDxTex) == 0x58 ? 1 : -1];
 
-// The roster data CTimeWinDx draws from: 20 rows. Two bytes that fall inside
-// rows 9 and 11 work as dirty flags the window clears after rebuilding; the
-// real row layout around them isn't known yet.
-struct SUserList
+// Sections of CTimeWinDx::m_cPanels with a role of their own.
+enum
 {
-    union
-    {
-        SUserListEntry m_asEntries[20];
-        struct
-        {
-            BYTE m_abUnrecovered0[0xde0];
-            bool m_bSection1Dirty;   // +0xde0
-            BYTE m_abUnrecovered1[0x2c7];
-            bool m_bSection2Dirty;   // +0x10a8
-        };
-    };
+    TIMEWIN_PANEL_FADING   = 9,      // faded by Unknown482300 while dirty
+    TIMEWIN_PANEL_THUMB    = 10,     // the scroll thumb (0x4823f0)
+    TIMEWIN_PANEL_LIST     = 11,     // rebuilt by Unknown481ee0 while dirty
+    TIMEWIN_PANEL_COUNT    = 20
 };
 class CPointProjWin     : public CGfxWin { public: CPointProjWin();     void SetTextMgr(CDxTextMgr* p);  /* 0x47d4b0 */  BYTE m_ab[0x184]; };  // 0x47d2e0
 class CFighterSelectWin : public CGfxWin

@@ -90,6 +90,8 @@ class CAoAScene : public CSceneIface, public CSceneObject
 public:
     CAoAScene();
     virtual ~CAoAScene();
+    void Fn455230(const char* pcA, const char* pcB, const char* pcC);   // 0x455230 (a client comm message)
+    void Fn450db0();                                                    // 0x450db0
 
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
     void UpdateTime();               // 0x44bfc0
@@ -98,6 +100,7 @@ public:
     void AddEntity(SShipState* psState);     // 0x44ef80
     void ClearMissileLock(int iArg);         // 0x4553b0
     void Update44f560();             // 0x44f560
+    void Unknown454d50();            // 0x454d50 (after the server came back)
     void Update44be00();             // 0x44be00
     CDx7Api::SView* GetViewTarget(); // 0x44aeb0
     void Release();                  // 0x44aed0 (also the windowed-mode switch)

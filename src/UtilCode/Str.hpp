@@ -10,6 +10,7 @@ class CStr
 public:
     CStr() { m_pcStr = 0; m_uLength = 0; m_uAlloc = 0; }
     CStr(const char* pcStr) { m_pcStr = 0; m_uAlloc = 0; Set(pcStr); }
+    CStr(const CStr& rcStr) { m_pcStr = 0; m_uAlloc = 0; if (this != &rcStr) Set(rcStr.m_pcStr); }
     // preallocated empty string; Reserve stays out of line here (nested inline)
     CStr(unsigned int uReserve) { m_pcStr = 0; Reserve(uReserve); }
     // empty string with room for uLen chars, allocated directly (no Reserve);

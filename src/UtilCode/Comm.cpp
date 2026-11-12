@@ -4,6 +4,8 @@
 #include <string.h>
 #include "Comm.hpp"
 #include "Compress.hpp"
+#include "SockAddr.hpp"
+#include "LogFile.hpp"
 
 // FUNCTION: 0x56beb0
 CComm::~CComm()
@@ -52,6 +54,93 @@ CComm::CComm()
     m_bStarted = true;
 }
 
+// FUNCTION: 0x56bf00
+void CComm::DumpPacket(CSockAddr* pcPacket)
+{
+    char szLine[100] = {0, 0};
+    unsigned int uSize = pcPacket->m_uSize;
+    BYTE byType = pcPacket->m_cTrailer.m_byType;
+    char* pszFrom = inet_ntoa(pcPacket->m_cAddr.sin_addr);
+    sprintf(szLine, "from[%s] type[%d] size[%ld] body:", pszFrom, byType, uSize);
+    if (pcPacket->m_uSize == 0)
+    {
+        sprintf(szLine + strlen(szLine), "NULL");
+        g_cLog.Printf(szLine);
+        return;
+    }
+    for (WORD i = 1; i < pcPacket->m_uSize; i++)
+    {
+        if (i >= PACKET_MAX_DATA)
+            break;
+        sprintf(szLine + strlen(szLine), ":%X", pcPacket->m_abData[i - 1]);
+        if (i % 20 == 0)
+        {
+            g_cLog.Printf(szLine);
+            szLine[0] = '\0';
+        }
+    }
+    if (szLine[0])
+        g_cLog.Printf(szLine);
+}
+
+// FUNCTION: 0x56c030
+void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody)
+{
+    if (!m_bStarted || pcPacket == NULL || pcPacket->m_bNoSend)
+        return;
+
+    unsigned int uSize = pcPacket->m_uSize;
+    if (uSize >= PACKET_MAX_DATA)
+    {
+        g_cLog.Printf("PANIC CComm::SendPacket attempted to send a packet of length [%d]",
+                      uSize);
+        DumpPacket(pcPacket);
+        return;
+    }
+
+    if (bKeepBody)
+    {
+        m_uSavedSize = uSize;
+        memcpy(m_abSavedBody, pcPacket->m_abData, uSize);
+    }
+
+    pcPacket->m_cTrailer.m_wCrc = CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0);
+    *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize] = pcPacket->m_cTrailer;
+    pcPacket->m_uSize += sizeof(SPacketTrailer);
+    m_pCompress->CompressInPlace(pcPacket->m_abData, &pcPacket->m_uSize, false, false, true);
+    m_pCipher->Encrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+    m_uLastSentSize = pcPacket->m_uSize;
+    sendto(s, (const char*)pcPacket->m_abData, pcPacket->m_uSize, 0,
+           (sockaddr*)&pcPacket->m_cAddr, sizeof(sockaddr_in));
+
+    if (bKeepBody)
+    {
+        pcPacket->m_uSize = m_uSavedSize;
+        memcpy(pcPacket->m_abData, m_abSavedBody, m_uSavedSize);
+    }
+}
+
+// FUNCTION: 0x56c170
+bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket)
+{
+    if (!m_bStarted)
+        return false;
+
+    pcPacket->m_uSize = recvfrom(s, (char*)pcPacket->m_abData, PACKET_MAX_DATA, 0,
+                                 (sockaddr*)&pcPacket->m_cAddr, &pcPacket->m_iAddrLen);
+    if (pcPacket->m_uSize == SOCKET_ERROR)
+        return false;
+
+    m_uLastRecvSize = pcPacket->m_uSize;
+    m_pCipher->Decrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+    m_pCompress->Decompress(pcPacket->m_abData, &pcPacket->m_uSize, PACKET_MAX_DATA);
+    pcPacket->m_uSize -= sizeof(SPacketTrailer);
+    pcPacket->m_cTrailer = *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize];
+    if (CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0) != pcPacket->m_cTrailer.m_wCrc)
+        return false;
+    return true;
+}
+
 // FUNCTION: 0x56c220
 void CComm::CloseSocket(SOCKET s)
 {
@@ -80,6 +169,12 @@ SOCKET CComm::OpenUdpSocket(unsigned short usPort, bool bBlocking)
             return 0;
     }
     return s;
+}
+
+// FUNCTION: 0x56c2e0
+bool CComm::Unknown0(int iArg)
+{
+    return false;
 }
 
 // FUNCTION: 0x56be50 ??_GCComm@@UAEPAXI@Z

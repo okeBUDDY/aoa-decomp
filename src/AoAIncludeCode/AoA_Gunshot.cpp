@@ -145,9 +145,12 @@ bool CGunshotMgr::InReach(CGunshot* pcShot, CGameShip* pcShip)
         return false;
     float fLeft = (pcShot->m_dwLifetime - pcShot->m_dwAge) * 0.001f;
     float fRange = fLeft * pcShot->m_fSpeed;
-    // the original inlines operator- but calls the _D3DVECTOR(x, y, z) ctor
-    // (0x43e660) out of line and copies the result; ours inlines both
-    D3DVECTOR vTo = pcLabel->m_cModel.m_cFrame.m_vPos - pcShot->m_vPos;
+    // the original fills a temp with CVector::Set (0x43e660, out of line) and
+    // then copies it into a second local; ours drops that copy
+    const D3DVECTOR& vPos = pcLabel->m_cModel.m_cFrame.m_vPos;
+    CVector vDiff;
+    vDiff.Set(vPos.x - pcShot->m_vPos.x, vPos.y - pcShot->m_vPos.y, vPos.z - pcShot->m_vPos.z);
+    D3DVECTOR vTo = vDiff;
     float fDist = Magnitude(vTo);
     float fAlong = DotProduct(vTo / fDist, pcShot->m_vDir) * fDist;
     pcLabel = pcShip->m_pLabel;
@@ -295,7 +298,10 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
     pcShot->m_vUp = CrossProduct(pcShot->m_vUp, pcShot->m_vRight);
     pcShot->m_vUp /= Magnitude(pcShot->m_vUp);
     pcShot->m_vAim = vAim;
-    pcShot->m_vDir = vAim * (float)pcGun->m_usSpeed;
+    float fSpeed = (float)pcGun->m_usSpeed;
+    CVector vVel;
+    vVel.Set(vAim.x * fSpeed, vAim.y * fSpeed, vAim.z * fSpeed);
+    pcShot->m_vDir = vVel;
     pcShot->m_vDir += pcShooter->m_pLabel->m_vVelocity;
     pcShot->m_fSpeed = Magnitude(pcShot->m_vDir);
     pcShot->m_vDir /= Magnitude(pcShot->m_vDir);

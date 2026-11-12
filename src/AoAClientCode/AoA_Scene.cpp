@@ -329,15 +329,7 @@ void CAoAScene::UpdateTime()
     }
 }
 
-// The joystick device (0x607c50). Placeholder layout.
-struct SJoyState
-{
-    BYTE m_abUnrecovered[0x98];
-    long m_lX;                        // +0x98
-    long m_lY;                        // +0x9c
-    long m_lThrottle;                 // +0xa0
-    long m_lZ;                        // +0xa4
-};
+// The joystick device (0x607c50). SJoyState is in KeyMgr.hpp.
 class CJoystick
 {
 public:

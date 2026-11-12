@@ -38,7 +38,7 @@ public:
     virtual void Unknown16(int, int) {}
     virtual ~CWinMgr();
 
-    void SetTarget(CDxSurface* pcTarget) { m_pcTarget = pcTarget; }
+    void SetTarget(CDxSurface* pcTarget);            // 0x5143e0
     CGfxWin* GetActiveWin();
     int  Add(CGfxWin* pcWin, bool bOwnsWin);
     void Remove(CGfxWin* pcWin);

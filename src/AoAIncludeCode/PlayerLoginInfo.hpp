@@ -8,10 +8,13 @@
 
 class CDataStream;
 
-// 64-byte record list stored in the .lgn (contents not recovered yet)
+// 64-byte record list stored in the .lgn, one per player id (mostly unrecovered)
 struct SLoginRecord64
 {
-    char m_acData[64];
+    int   m_iId;           // +0x00 player id
+    DWORD m_dwState;       // +0x04 (placeholder)
+    DWORD m_dwUnk08;       // +0x08
+    char  m_acData[52];    // +0x0c
 };
 
 // 8-byte record list stored in the .lgn (contents not recovered yet)
@@ -50,6 +53,30 @@ public:
     void Write(CDataStream& rcStream);  // 0x47b380
     bool Read(CDataStream& rcStream);   // 0x47b7b0
     void SetPlayerState(int iId, int iState);   // 0x47b230
+    DWORD GetPlayerState(int iId);              // 0x47b2c0 (placeholder name)
+    DWORD GetPlayerUnk08(int iId);              // 0x47b320 (placeholder name)
+
+    // index of iId's record, remembered in m_iId; -1 if there is none
+    int FindRecord(int iId)
+    {
+        int iIndex = m_iId;
+        int iCount = m_cRecords.m_uCount;
+        if (iIndex < 0 || iIndex >= iCount || m_cRecords.m_pacList[iIndex].m_iId != iId)
+        {
+            int iFound = -1;
+            for (iIndex = 0; iIndex < iCount; iIndex++)
+            {
+                if (m_cRecords.m_pacList[iIndex].m_iId == iId)
+                {
+                    iFound = iIndex;
+                    break;
+                }
+            }
+            iIndex = iFound;
+            m_iId = iIndex;
+        }
+        return iIndex;
+    }
 
     // flag tests as shifts of the whole word
     bool IsFlag3() const { return (m_dwFlags >> 3) & 1; }
@@ -63,7 +90,7 @@ public:
     bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
     bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
 
-    int          m_iId;                 // +0x00 (-1 after Reset)
+    int          m_iId;                 // +0x00 cached record index (-1 after Reset)
     CVarArray<SLoginRecord64> m_cRecords;   // +0x04
     int          m_i18;                 // +0x18
     unsigned int m_u1c;                 // +0x1c

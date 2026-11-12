@@ -4,6 +4,7 @@
 #define AOA_NOTIFY_HPP
 
 #include "../UtilCode/Str.hpp"
+#include "../UtilCode/LinkList.hpp"
 
 class CDataStream;
 
@@ -35,12 +36,45 @@ struct SNotifyRecord                 // 0x2c bytes
     SNotifyRecord* m_pNext;          // +0x28
 };
 
+// The leading fields of a record, as the comm code fills them before handing
+// them to CSquadMgr (0x4a14d0). Placeholder name; its ctor leaves m_bUnk14 alone.
+struct SNotifyKey
+{
+    SNotifyKey();                    // 0x4a0590
+
+    DWORD          m_dwType;         // +0x00
+    DWORD          m_dwId;           // +0x04
+    CStr           m_cName;          // +0x08
+    bool           m_bUnk14;         // +0x14
+};
+
 // UtilCode store the records are serialized in.
-class CDataHdlr
+class CDataHdlr                      // 0x178 bytes
 {
 public:
+    CDataHdlr(const char* pcFile, int iArg);            // 0x56a980
+    ~CDataHdlr();                                       // 0x56aa60
+    // Create the file when it could not be opened.
+    void Create(const char* pcFile, int iArg);          // 0x56b320
     // Entry iIndex as a new heap buffer (NULL past the end); its size goes to *puSize.
     char* GetEntry(int iIndex, unsigned int* puSize);    // 0x56b470
+
+    BYTE  m_abUnk00[0xe];
+    bool  m_bOpen;                   // +0x0e
+    BYTE  m_abUnk0f[0x70 - 0xf];
+    char  m_acFile[0x178 - 0x70];    // +0x70 the data file's name
+};
+
+// What CSquadMgr tells its listener (the station dialog's first base).
+// Placeholder names apart from AddPlayer.
+class __declspec(novtable) ISquadNotify
+{
+public:
+    virtual void AddPlayer(SNotifyRecord* pPlayer, int iIndex);     // slot 0
+    virtual void Unknown1();
+    virtual void ClearPlayers();                                    // slot 2
+    virtual void Unknown3();
+    virtual void RemoveItem(struct SSquadItem* pcItem);                        // slot 4
 };
 
 // The comm object's notify list (CClientComm::m_pSquadMgr). Name from the
@@ -48,7 +82,12 @@ public:
 class CSquadMgr
 {
 public:
-    void RemoveListener(class CAOAStationDlg* pDlg);    // 0x4a0b60
+    CSquadMgr();                                        // 0x4a08e0
+    ~CSquadMgr();                                       // 0x4a0910
+    // Open the record store (log name CAOANotify::Init).
+    void Init(const char* pcFile);                      // 0x4a0bc0
+    void SetNotify(ISquadNotify* pcNotify);     // 0x4a0b20
+    void RemoveListener(ISquadNotify* pcNotify);    // 0x4a0b60
     // Look a record up in the data handler by id.
     bool Fetch(SNotifyRecord* pcFillInfo, int iId);     // 0x4a0d20
     // Copy record iId into *pcFillInfo, from the list or else the data handler.
@@ -56,7 +95,10 @@ public:
     // Read the next stored record (the first one when bRestart).
     bool FillNext(SNotifyRecord* pcFillRecord, bool bRestart);  // 0x4a1280
     struct SArenaInfo* FindArena(int iId);              // 0x4a1470
+    // Look a player up by id (placeholder name).
+    bool FindPlayer(SNotifyKey* pcKey, DWORD dwId);     // 0x4a0f50
 
+    // Inline; the out-of-line copy is 0x4a0ba0.
     SNotifyRecord* Find(int iId)
     {
         for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
@@ -65,10 +107,23 @@ public:
         return NULL;
     }
 
+    // Delete every record in the list.
+    void ClearRecords()
+    {
+        while (m_pFirst)
+        {
+            SNotifyRecord* pNext = m_pFirst->m_pNext;
+            delete m_pFirst;
+            m_pFirst = pNext;
+        }
+    }
+
     SNotifyRecord* m_pFirst;         // +0x00
-    DWORD          m_adwUnk04[5];    // +0x04
+    CLinkIDList<struct SSquadItem> m_cItems;  // +0x04 items the listener is told about (type unknown)
+    DWORD          m_dwUnk14;        // +0x14
     CDataHdlr*     m_pcDataHdlr;     // +0x18
     int            m_iFillIndex;     // +0x1c
+    ISquadNotify*  m_pcNotify;       // +0x20 the station dialog, while it listens
 };
 
 #endif

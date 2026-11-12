@@ -8,14 +8,14 @@ CSockAddr::CSockAddr()
     m_iAddrLen = sizeof(sockaddr_in);
     m_cAddr.sin_family = AF_INET;
     m_cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    m_dwUnk494 = 0;
+    m_uSize = 0;
     memset(m_adwTime, 0, sizeof(m_adwTime));
     memset(m_auSentCount, 0, sizeof(m_auSentCount));
     memset(m_auRecvCount, 0, sizeof(m_auRecvCount));
     memset(m_auSentBytes, 0, sizeof(m_auSentBytes));
     memset(m_auRecvBytes, 0, sizeof(m_auRecvBytes));
-    memset(m_adwBuf, 0, sizeof(m_adwBuf));
-    m_bUnk564 = false;
+    memset(m_abData, 0, sizeof(m_abData));
+    m_bNoSend = false;
 }
 
 // FUNCTION: 0x56bbf0

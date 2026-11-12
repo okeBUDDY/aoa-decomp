@@ -50,6 +50,24 @@ void CPlayerLoginInfo::Reset()
     m_cRecords8.Remove(-1, -1);
 }
 
+// FUNCTION: 0x47b2c0 ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z
+DWORD CPlayerLoginInfo::GetPlayerState(int iId)
+{
+    int i = FindRecord(iId);
+    if (i < 0)
+        return 0;
+    return m_cRecords.m_pacList[i].m_dwState;
+}
+
+// FUNCTION: 0x47b320 ?GetPlayerUnk08@CPlayerLoginInfo@@QAEKH@Z
+DWORD CPlayerLoginInfo::GetPlayerUnk08(int iId)
+{
+    int i = FindRecord(iId);
+    if (i < 0)
+        return 0;
+    return m_cRecords.m_pacList[i].m_dwUnk08;
+}
+
 // FUNCTION: 0x47b380
 void CPlayerLoginInfo::Write(CDataStream& rcStream)
 {

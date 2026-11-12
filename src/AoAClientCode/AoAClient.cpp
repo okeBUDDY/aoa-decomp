@@ -28,9 +28,13 @@ void ReportLogCallback(const char* pcLine);
 
 /////////////////////////////////////////////////////////////////////////////
 
+// FUNCTION: 0x407a40 ?_GetBaseMessageMap@CAoAClientApp@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: 0x407a50 ?GetMessageMap@CAoAClientApp@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CAoAClientApp, CWinApp)
 END_MESSAGE_MAP()
 
+// FUNCTION: 0x407a30 ??1CAoAClientApp@@UAE@XZ
+// FUNCTION: 0x407a80 ??_GCAoAClientApp@@UAEPAXI@Z
 // FUNCTION: 0x407a60
 CAoAClientApp::CAoAClientApp()
 {

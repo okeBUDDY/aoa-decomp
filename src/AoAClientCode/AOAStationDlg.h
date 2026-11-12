@@ -25,8 +25,8 @@ public:
 
 // The other three bases; roles unknown. The first one's constructor stores no
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
-// Slot 0 adds one player to the list view (index -1 appends).
-class __declspec(novtable) IStationBase0 { public: virtual void AddPlayer(SNotifyRecord* pPlayer, int iIndex); };
+// The first is CSquadMgr's listener; slot 0 adds one player to the list view (index -1 appends).
+typedef ISquadNotify IStationBase0;   // AoA_Notify.hpp
 class IStationBase2 { public: virtual void Unknown0(); };
 
 class CSkinWnd                          // placeholder for the object at +0xe0
@@ -102,12 +102,27 @@ struct SStationPair
 };
 
 // Object reached through CAoAGame (0x4b1c00) that keeps a list of
-// IStationBase2 listeners.
+// IStationBase2 listeners. The game's assert calls it m_pcSquadMgr (0x130 bytes).
+class CAoAGame;
 class CGameListenerList
 {
 public:
+    CGameListenerList();                            // 0x4c56c0
+    virtual void Unknown0();
+    virtual void Unknown1();
+    virtual void Init(CAoAGame* pcGame, int iArg);  // slot 2
     void RemoveListener(IStationBase2* pListener);  // 0x4c6760
     void AddListener(IStationBase2* pListener);     // 0x4c6660
+    void SetLeader(DWORD dwSquad, DWORD dwLeader);  // 0x4c7330 (placeholder name)
+    void Refresh();                                 // 0x4c81e0 (placeholder name)
+    void AddMessage(struct SSquadMessage* pMsg);    // 0x4c7090
+    void OnOwnSquadList();                          // 0x4c8130 (placeholder name)
+    // The three treaty lists (proposals we made, proposals to us, in force).
+    void SetTreatiesTo(CVarArray<struct STreaty>* pcList);      // 0x4c8210
+    void SetTreatiesFrom(CVarArray<struct STreaty>* pcList);    // 0x4c8240
+    void SetTreatiesWith(CVarArray<struct STreaty>* pcList);    // 0x4c8270
+
+    BYTE m_abUnrecovered[0x12c];                    // +0x04
 };
 
 class CAOAStationDlg : public IStationBase0, public ICommListener,
@@ -123,6 +138,7 @@ public:
     void Activate();                    // 0x457770
     void Show();                        // 0x4577b0
     virtual void OnStationText(SStationText* pMsg, int iUnused);   // 0x4577d0 (ICommListener)
+    virtual void StationMessageBox(const char* pcText);             // 0x45f120 (IChatListener)
     void Close();                       // 0x457e00
     bool LoginArena(bool bFullScreen);  // 0x458150
     void SetListMode(int iMode);        // 0x458cc0 which players the list view shows
