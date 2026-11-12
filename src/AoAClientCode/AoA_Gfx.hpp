@@ -10,6 +10,7 @@
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/LinkList.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "../GfxCode/GdiFont.hpp"
 
 // A CVarArray that copies with memcpy from the start.
 template <class T>
@@ -124,7 +125,7 @@ public:
 
 // Objects the constructor creates.
 class CGfx47c2f0 { public: CGfx47c2f0(); float m_fViewDist; BYTE m_ab[0x14]; };   // 0x47c2f0
-class CGfx50a250 { public: CGfx50a250(); CGfx50a250(const char* pcName, int iSize, int iWeight); ~CGfx50a250(); void Unknown50a430(unsigned long dwArg); BYTE m_ab[0x43c]; };  // 0x50a250 / (name, size, weight) 0x50a300 / 0x50a400 / 0x50a430
+
 class CGfx52fd60                                         // 0x52fd60
 {
 public:
@@ -180,7 +181,6 @@ class CAoAGfxBase : public CDx7Api
 };
 
 extern float g_fGfxFov;       // 0x5c5030 75 degrees (placeholder name)
-extern DWORD g_dwDxOptions;   // 0x6077b8 bit 1 allows option 4 (placeholder name)
 
 class CAoAGfx : public CAoAGfxBase
 {

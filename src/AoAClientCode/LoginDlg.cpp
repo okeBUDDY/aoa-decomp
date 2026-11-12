@@ -2,6 +2,8 @@
 #include "StdAfx.h"
 #include "ActiveSkin.h"
 #include "LoginDlg.h"
+#include "AoAClient.h"
+#include "ClientComm.h"
 
 // Buttons behind the skin's named objects (see LoginDlgProc, LoginProc.cpp).
 #define IDC_PLAY_ONLINE         0x3f4   // "PlayOnlineButton"
@@ -93,6 +95,15 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
         SendDlgItemMessage(IDC_PLAY_ONLINE, BM_CLICK, 0, 0);
     if (SkinObject == pTutorialMode)
         SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x403d00
+void CLoginDlg::OnClose()
+{
+    g_pClientComm->m_bUnk11f9 = false;
+    EndDialog(1);
+    g_bQuit = true;
+    Hide();
 }
 
 // FUNCTION: 0x403280 ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ

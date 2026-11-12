@@ -109,7 +109,7 @@ void CAoAGfx::SetUnk26eb(bool bOn)
 void CAoAGfx::SetOption4(bool bOn)
 {
     if (m_byOption4 != bOn)
-        m_byOption4 = (BYTE)(g_dwDxOptions >> 1) & bOn & 1;
+        m_byOption4 = (BYTE)(g_cDxSettings.m_dwFlags >> 1) & bOn & 1;
 }
 
 // FUNCTION: 0x43ae80

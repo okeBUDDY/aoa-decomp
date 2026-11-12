@@ -343,6 +343,7 @@ public:
     void SetPlayerInfo(CGamePlayer* pPlayer);   // 0x49fe80
     // Bit 31 of an entry marks the active squad (CPlayer::SetSquadList).
     void SetSquadList(DWORD* padwSquads, int iCount);   // 0x49fd40
+    DWORD* GetEligibleSquadList(unsigned int* puEntries);  // 0x49fe50
 
     CGameNet*    m_pNet;                // +0x348
     DWORD        m_adwUnk34c[4];        // +0x34c

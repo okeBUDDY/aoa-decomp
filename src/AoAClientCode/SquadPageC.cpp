@@ -1,0 +1,99 @@
+// Third page of the Squads window (IDD 0xc0). The original file name is
+// unknown.
+#include "StdAfx.h"
+#include "StationChildB.h"
+#include "../UtilCode/Str.hpp"
+#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+
+#define IDC_PAGE_C_REQUESTS 0x45a
+#define IDC_PAGE_C_LIST     0x468
+#define IDC_PAGE_C_CHECK    0x46e
+#define IDC_PAGE_C_CHECK2   0x46f
+#define IDC_PAGE_C_NAME     0x476
+#define PAGE_C_NAME_LEN     0x20
+
+// FUNCTION: 0x405fe0
+CSquadPageC::CSquadPageC(CWnd* pcParent)
+    : CDialog(IDD_SQUAD_PAGE_C, pcParent)
+{
+}
+
+// FUNCTION: 0x406060 ??_GCSquadPageC@@UAEPAXI@Z
+// FUNCTION: 0x406080 ??1CSquadPageC@@UAE@XZ
+
+// FUNCTION: 0x4060d0 ?_GetBaseMessageMap@CSquadPageC@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: 0x4060e0 ?GetMessageMap@CSquadPageC@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CSquadPageC, CDialog)
+    ON_COMMAND(0x469, OnCommand469)
+    ON_COMMAND(0x46a, OnCommand46a)
+    ON_COMMAND(0x553, OnCommand553)
+    ON_COMMAND(0x46d, OnCommand46d)
+    ON_COMMAND(0x44f, OnCommand44f)
+    ON_COMMAND(0x451, OnCommand451)
+    ON_COMMAND(0x450, OnCommand450)
+    ON_COMMAND(0x453, OnCommand453)
+    ON_WM_SHOWWINDOW()
+END_MESSAGE_MAP()
+
+void CSquadPageC::OnCommand553()
+{
+}
+
+// FUNCTION: 0x4073b0
+void CSquadPageC::OnShowWindow(BOOL bShow, UINT nStatus)
+{
+    CDialog::OnShowWindow(bShow, nStatus);
+    ((CListCtrl*)GetDlgItem(IDC_PAGE_C_LIST))->DeleteAllItems();
+}
+
+// FUNCTION: 0x407210
+void CSquadPageC::SetSquad(CString strSquad)
+{
+    m_strSquad = strSquad;
+}
+
+// FUNCTION: 0x4069c0
+void CSquadPageC::OnCommand451()
+{
+    ((CListCtrl*)GetDlgItem(IDC_PAGE_C_REQUESTS))->DeleteAllItems();
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+        m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_dwUnk24);
+}
+
+// FUNCTION: 0x406690
+void CSquadPageC::OnCommand46d()
+{
+    CStr cName;
+    char acName[128];
+    GetDlgItemText(IDC_PAGE_C_NAME, acName, PAGE_C_NAME_LEN);
+    cName = acName;
+    if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK))->GetCheck())
+        m_pcSquadMgr->NameRequestChecked(cName);
+    else
+        m_pcSquadMgr->NameRequestUnchecked(cName);
+}
+
+// FUNCTION: 0x406570
+void CSquadPageC::OnCommand46a()
+{
+    if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK2))->GetCheck())
+    {
+        HWND hList = GetDlgItem(IDC_PAGE_C_LIST)->m_hWnd;
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_IMAGE;
+        int iItem = ::SendMessage(hList, LVM_GETSELECTIONMARK, 0, 0);
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = iItem;
+        sItem.iSubItem = 0;
+        ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
+        if (sItem.lParam != -1)
+        {
+            DWORD dwId = sItem.lParam;
+            CStr cHandle(g_cLoginInfo.m_cName);
+            if (m_pcSquadMgr->FindSquadById(dwId))
+                m_pcSquadMgr->PageCRequest(cHandle, m_pcSquadMgr->FindSquadById(dwId)->m_cName.Str());
+        }
+    }
+}

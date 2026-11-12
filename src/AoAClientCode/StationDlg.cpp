@@ -2,6 +2,7 @@
 #include "StdAfx.h"
 #include "ActiveSkin.h"
 #include "StationDlg.h"
+#include "StationChildB.h"
 #include "ClientComm.h"
 #include "AoAClient.h"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
@@ -479,6 +480,10 @@ void CStationDlg::OnTimer(UINT nIDEvent)
     SetWindowPos(NULL, 0, 0, rc.Width(), rc.Height() + 1, SWP_NOMOVE | SWP_NOZORDER);
     KillTimer(nIDEvent);
 }
+
+// FUNCTION: 0x40b060 ??1?$CAutoPtr@VCStationChatDlg@@@@QAE@XZ
+// AutoPtr.hpp's destructor, kept out of line for the constructor's unwind
+// funclets; the linker folds every CAutoPtr<dialog> instance into this copy.
 
 // FUNCTION: 0x4036b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // comip.h's _com_ptr_t<ISkinForm>::_QueryInterface<IUnknown*>, which the

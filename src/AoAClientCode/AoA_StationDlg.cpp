@@ -25,6 +25,12 @@ extern CTimer* g_pTimer;        // 0x5e350c
 
 CAOAStationDlg* g_pAOAStationDlg = NULL;
 
+// Its static init 0x457230 calls the constructor and registers the atexit
+// destructor in one function; ours splits them, so only the atexit destructor
+// is annotated.
+// FUNCTION: 0x457250
+CAOAStationDlg g_cAOAStationDlg;    // 0x5e36f0
+
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
 // FUNCTION: 0x4572a0
@@ -35,7 +41,7 @@ CAOAStationDlg::CAOAStationDlg()
     m_pHelper10 = new CStationHelper10;
     m_pHelper14 = new CStationHelper14;
     m_hWnd = NULL;
-    m_dwUnk3c = 0;
+    m_hPlayerList = NULL;
     m_dwUnk40 = 0;
     m_dwUnk44 = 0;
     m_dwUnk48 = 0;
@@ -148,7 +154,7 @@ void CAOAStationDlg::Shutdown()
         m_hSkinLib = NULL;
     }
     g_cAoAChatDlg.Close();
-    m_dwUnk3c = 0;
+    m_hPlayerList = NULL;
     m_dwUnk40 = 0;
     m_dwUnk44 = 0;
     m_dwUnk48 = 0;
@@ -380,12 +386,12 @@ void CAOAStationDlg::SetListMode(int iMode)
     // would not be inlined (VC6 /O2 only expands functions marked inline).
     if (iMode)
     {
-        if (iMode > 0 && iMode <= 3 && m_hWnd && m_dwUnk3c && g_pClientComm)
+        if (iMode > 0 && iMode <= 3 && m_hWnd && m_hPlayerList && g_pClientComm)
         {
             CSquadMgr* pMgr = g_pClientComm->m_pSquadMgr;
             if (pMgr)
             {
-                ::SendMessage((HWND)m_dwUnk3c, LVM_DELETEALLITEMS, 0, 0);
+                ::SendMessage(m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
                 m_bUnkfd = true;
                 for (SNotifyRecord* p = pMgr->m_pFirst; p; p = p->m_pNext)
                     AddPlayer(p, -1);
@@ -400,12 +406,12 @@ void CAOAStationDlg::SetListMode(int iMode)
 // FUNCTION: 0x458e40
 void CAOAStationDlg::FillListFromSquadMgr()
 {
-    if (m_hWnd && m_dwUnk3c && g_pClientComm)
+    if (m_hWnd && m_hPlayerList && g_pClientComm)
     {
         CSquadMgr* pMgr = g_pClientComm->m_pSquadMgr;
         if (pMgr)
         {
-            ::SendMessage((HWND)m_dwUnk3c, LVM_DELETEALLITEMS, 0, 0);
+            ::SendMessage(m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
             m_bUnkfd = true;
             for (SNotifyRecord* p = pMgr->m_pFirst; p; p = p->m_pNext)
                 AddPlayer(p, -1);
@@ -655,12 +661,12 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             CAOAStationDlg* pDlg = g_pAOAStationDlg;
             NMLISTVIEW* pList = (NMLISTVIEW*)lParam;
             if (pHdr->code == LVN_COLUMNCLICK && pList->iItem == -1 && pDlg != NULL &&
-                pDlg->m_dwUnk3c != 0)
+                pDlg->m_hPlayerList != 0)
             {
                 int iColumn = pList->iSubItem;
                 SStationPair& rcPair = pDlg->m_cPairs[iColumn];
                 rcPair.m_dwA = iColumn;
-                SendMessage((HWND)pDlg->m_dwUnk3c, LVM_SORTITEMS, (WPARAM)&rcPair,
+                SendMessage(pDlg->m_hPlayerList, LVM_SORTITEMS, (WPARAM)&rcPair,
                             (LPARAM)ComparePlayers);
                 rcPair.NextSortState(false);
                 pDlg->m_dwUnkf8 = iColumn;
@@ -918,12 +924,12 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         if (pDlg != NULL)
         {
             pDlg->m_iListMode = iId == IDC_ST_SHOW_SELECTED ? 1 : iId == IDC_ST_SHOW_ALL ? 2 : 3;
-            if (pDlg->m_hWnd && pDlg->m_dwUnk3c && g_pClientComm)
+            if (pDlg->m_hWnd && pDlg->m_hPlayerList && g_pClientComm)
             {
                 CSquadMgr* pMgr = g_pClientComm->m_pSquadMgr;
                 if (pMgr)
                 {
-                    ::SendMessage((HWND)pDlg->m_dwUnk3c, LVM_DELETEALLITEMS, 0, 0);
+                    ::SendMessage(pDlg->m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
                     pDlg->m_bUnkfd = true;
                     for (SNotifyRecord* p = pMgr->m_pFirst; p; p = p->m_pNext)
                         pDlg->AddPlayer(p, -1);
@@ -1047,17 +1053,17 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                         LVITEM cItem;
                         cItem.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
                         cItem.state = iColumn;
-                        SendMessage((HWND)pDlg->m_dwUnk3c, LVM_SETITEMSTATE, (WPARAM)-1, (LPARAM)&cItem);
+                        SendMessage(pDlg->m_hPlayerList, LVM_SETITEMSTATE, (WPARAM)-1, (LPARAM)&cItem);
                         LVFINDINFO cFind;
                         cFind.flags = LVFI_PARTIAL;
                         cFind.psz = pcText;
-                        int iItem = SendMessage((HWND)pDlg->m_dwUnk3c, LVM_FINDITEM, (WPARAM)-1, (LPARAM)&cFind);
+                        int iItem = SendMessage(pDlg->m_hPlayerList, LVM_FINDITEM, (WPARAM)-1, (LPARAM)&cFind);
                         if (iItem >= 0)
                         {
                             cItem.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
                             cItem.state = -1;
-                            SendMessage((HWND)pDlg->m_dwUnk3c, LVM_SETITEMSTATE, iItem, (LPARAM)&cItem);
-                            SendMessage((HWND)pDlg->m_dwUnk3c, LVM_ENSUREVISIBLE, iItem, 0);
+                            SendMessage(pDlg->m_hPlayerList, LVM_SETITEMSTATE, iItem, (LPARAM)&cItem);
+                            SendMessage(pDlg->m_hPlayerList, LVM_ENSUREVISIBLE, iItem, 0);
                         }
                     }
                 }
@@ -1268,13 +1274,13 @@ void CAOAStationDlg::MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight)
 // List every player the station has sent, from the comm object's store.
 void CAOAStationDlg::FillListFromStation()
 {
-    if (m_hWnd && m_dwUnk3c && g_pClientComm)
+    if (m_hWnd && m_hPlayerList && g_pClientComm)
     {
         CSquadMgr* pMgr = g_pClientComm->m_pSquadMgr;
         if (pMgr)
         {
             m_bUnkfd = true;
-            ::SendMessage((HWND)m_dwUnk3c, LVM_DELETEALLITEMS, 0, 0);
+            ::SendMessage(m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
             SNotifyRecord cRecord;
             cRecord.ClearState();
             for (bool bMore = pMgr->FillNext(&cRecord, true); bMore;
@@ -1286,4 +1292,90 @@ void CAOAStationDlg::FillListFromStation()
             m_bUnkfd = false;
         }
     }
+}
+
+// FUNCTION: 0x459060
+void CAOAStationDlg::ClearPlayers()
+{
+    if (m_hPlayerList)
+        ::SendMessage(m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
+}
+
+// FUNCTION: 0x45b970
+void CAOAStationDlg::RefreshSquadCombos()
+{
+    FillSquadCombo(m_ahSquadCombo[0]);
+    FillSquadCombo(m_ahSquadCombo[1]);
+}
+
+// FUNCTION: 0x45c1c0
+void CAOAStationDlg::OnSquadListChanged()
+{
+    ShowSquadMgr();
+}
+
+// FUNCTION: 0x45b960
+void CAOAStationDlg::SquadEvent12()
+{
+    ShowSquadMgr();
+}
+
+void CAOAStationDlg::SquadEvent13()
+{
+    ShowSquadMgr();
+}
+
+void CAOAStationDlg::SquadEvent15()
+{
+    ShowSquadMgr();
+}
+
+// FUNCTION: 0x45bac0
+void CAOAStationDlg::SquadEvent4()
+{
+    EnableWindow(m_hWnd28, TRUE);
+    ShowSquadMgr();
+}
+
+void CAOAStationDlg::SquadEvent5()
+{
+    EnableWindow(m_hWnd28, TRUE);
+    ShowSquadMgr();
+}
+
+// FUNCTION: 0x45d9c0
+BOOL CALLBACK SquadNullDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    return FALSE;
+}
+
+// FUNCTION: 0x45d9d0
+void CAOAStationDlg::OnSquadDlgDone()
+{
+    EnableWindow(m_hWnd30, TRUE);
+    EndDialog(m_hWnd30, 1);
+    ShowSquadMgr();
+}
+
+// FUNCTION: 0x45da00
+void CAOAStationDlg::OnAlreadyLeader()
+{
+    MessageBox(NULL, "You're already the leader of a squad.  You must Retire your current squad, or transfer leadership of your squad before you can create a new one.", "Squad Manager", MB_ICONINFORMATION);
+    EnableWindow(m_hWnd30, TRUE);
+}
+
+// FUNCTION: 0x45da30
+void CAOAStationDlg::OnSquadNameTaken()
+{
+    MessageBox(NULL, "That squad name exists.  Please choose another name.", "System", MB_ICONINFORMATION);
+    EnableWindow(m_hWnd30, TRUE);
+}
+
+// FUNCTION: 0x45da60
+void CAOAStationDlg::ShowSquadNameDlg()
+{
+    ShowWindow(m_hWnd30, SW_SHOW);
+    HWND hEdit = GetDlgItem(m_hWnd30, 0x473);
+    ::SendMessage(hEdit, EM_LIMITTEXT, 0x20, 0);
+    SetFocus(hEdit);
 }

@@ -1,8 +1,14 @@
-// Original file name unknown (UtilCode).
+// Original file name unknown (UtilCode). No __FILE__ string survives for it, but
+// its data (the DoDecompress messages, then the cipher key g_abCipherKey) and
+// code run on unbroken: CCompress, then CCipher (0x56d250-0x56d5f0), then small
+// helpers (StrUpper 0x56d610, GetFileLength 0x56d650, CalcCrc16 0x56d850).
 // FLAGS: /ML /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
+#include <ctype.h>
 #include "Compress.hpp"
+#include "Comm.hpp"
 
 #define COMP_WORK_SIZE 0x10000
 
@@ -200,4 +206,65 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
     }
     delete [] pbCur;
     *puLen = uLen;
+}
+
+// FUNCTION: 0x56d5d0 ?Encrypt@CCipher@@QAEXPAEI@Z
+void CCipher::Encrypt(BYTE* pbData, unsigned int uLen)
+{
+    Encrypt(pbData, uLen, g_abCipherKey);
+}
+
+// FUNCTION: 0x56d5f0 ?Decrypt@CCipher@@QAEXPAEI@Z
+void CCipher::Decrypt(BYTE* pbData, unsigned int uLen)
+{
+    Decrypt(pbData, uLen, g_abCipherKey);
+}
+
+// FUNCTION: 0x56d610
+void StrUpper(char* pcStr)
+{
+    unsigned int uLen = strlen(pcStr);
+    for (unsigned int i = 0; i < uLen; i++)
+        pcStr[i] = toupper(pcStr[i]);
+}
+
+// FUNCTION: 0x56d650
+long GetFileLength(FILE* pf)
+{
+    fpos_t posOld;
+    fpos_t posEnd;
+    fgetpos(pf, &posOld);
+    fseek(pf, 0, SEEK_END);
+    fgetpos(pf, &posEnd);
+    fsetpos(pf, &posOld);
+    return (long)posEnd;
+}
+
+// FUNCTION: 0x56d400 ?Encrypt@CCipher@@QAEXPAEIPBE@Z
+// Near-miss: same structure; the original keeps bA on the stack and the index in eax.
+void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
+{
+    if (uLen < 2)
+        return;
+    const BYTE* pbK = m_abState;
+    if (pbKey != NULL)
+        pbK = pbKey;
+    uLen--;
+    unsigned int i = 0;
+    do
+    {
+        BYTE bA = pbK[(BYTE)(i + 3)] + pbData[i];
+        BYTE bB = bA ^ (BYTE)(pbK[(BYTE)(i + 4)] + pbData[i + 1]) ^ pbK[(BYTE)i];
+        pbData[i + 1] = bB;
+        pbData[i] = pbK[(BYTE)(i + 1)] ^ bA ^ bB;
+        i++;
+    } while (i < uLen);
+    int j = uLen - 1;
+    do
+    {
+        BYTE bC = pbData[j] ^ pbK[(BYTE)(j + 2)] ^ pbData[j + 1];
+        pbData[j + 1] = bC;
+        pbData[j] = pbK[(BYTE)(j + 3)] ^ pbData[j] ^ bC;
+        j--;
+    } while (j != 0);
 }

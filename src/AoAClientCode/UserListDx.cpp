@@ -161,3 +161,40 @@ void CTimeWinDx::UpdateThumb()
     pcThumb->SetPos(m_rcWindow.right - m_iUnk444 - pcThumb->m_rcWindow.right - m_rcWindow.left + pcThumb->m_rcWindow.left,
                     m_iTrackTop + iPos);
 }
+
+// FUNCTION: 0x482300 ?Unknown482300@CTimeWinDx@@QAEXK@Z
+// Near-miss: the original moves the "not started" (uElapsed = 0) block to the
+// end of the function; neither if/else order nor an inline helper does that here.
+void CTimeWinDx::Unknown482300(DWORD dwNow)
+{
+    CGfxPanel* pcPanel = &m_cPanels.m_pacList[TIMEWIN_PANEL_FADING];
+    unsigned int uElapsed;
+    if (pcPanel->m_dwFadeStart == 0)
+        uElapsed = 0;
+    else
+    {
+        uElapsed = dwNow - pcPanel->m_dwFadeStart;
+        if (uElapsed > 200)
+            uElapsed = 200;
+    }
+    DWORD dwColor = pcPanel->m_bHighlight ? 0xff00ff : 0xffffff;
+    if (!pcPanel->m_bFadeOut)
+    {
+        if (pcPanel->m_bDirty)
+        {
+            if (uElapsed == 0)
+                pcPanel->Show(true);
+            m_cRows.SetColor(pcPanel->m_iFirstVertex, 4, (uElapsed * 255 / 200) << 24 | dwColor);
+        }
+    }
+    else if (pcPanel->m_bDirty)
+    {
+        if (uElapsed == 200)
+            pcPanel->Show(false);
+        m_cRows.SetColor(pcPanel->m_iFirstVertex, 4, ((51000 - uElapsed * 255) / 200) << 24 | dwColor);
+    }
+    if (pcPanel->m_dwFadeStart == 0)
+        pcPanel->m_dwFadeStart = dwNow;
+    if (uElapsed == 200)
+        pcPanel->m_bDirty = false;
+}

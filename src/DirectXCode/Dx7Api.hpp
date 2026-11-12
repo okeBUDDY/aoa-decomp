@@ -12,6 +12,7 @@
 #include "DxFVF.hpp"
 
 class CDxImageMgr;                       // DxImageMgr.cpp
+struct SDxTexFrame;
 class CDxTextMgr;                        // DxTextMgr.cpp
 
 class CDxImageMgr
@@ -21,6 +22,10 @@ public:
     virtual void SetTexture(DWORD dwHandle, int iArg1, int iArg2);   // slot 1
     void Restore();                      // 0x534520
     int  Select(const char* pcFile);       // 0x533f00 opens an image archive
+    // the loaded frame with handle dwHandle (placeholder name)
+    SDxTexFrame* Find(DWORD dwHandle, int iArg);    // 0x534a10
+    // makes pcFrame the texture of stage dwStage (placeholder name)
+    void Bind(SDxTexFrame* pcFrame, DWORD dwStage); // 0x534230
 };
 
 // One glyph of a font (0x18 bytes).
@@ -31,12 +36,32 @@ struct SDxGlyph
     int  m_iHeight;                      // +0x14
 };
 
-// A frame of a texture (DxTex.cpp); only the first word is read so far.
+// An entry of SDxTexFrame::m_cUses. Layout not recovered.
+struct SDxFrameUse;
+
+// A frame of a texture (DxTex.cpp).
 struct SDxTexFrame
 {
+    // binds this frame to texture stage dwStage (DxTex.cpp)
+    void Select(DWORD dwStage);
+    // drops texture dwId's use of this frame (placeholder name)
+    bool Release(DWORD dwId, int iArg);  // 0x54f640
+
     DWORD m_dwHandle;                    // +0x00
-    BYTE  m_abUnrecovered[0x38];
+    BYTE  m_abUnrecovered[0x10];         // +0x04
+    CLinkIDList<SDxFrameUse> m_cUses;    // +0x14 by texture ID (placeholder name)
+    BYTE  m_abUnrecovered24[0x10];       // +0x24
+    CDxImageMgr* m_pcMgr;                // +0x34 the manager that loaded it
+    DWORD m_dwUnk38;                     // +0x38
     CDxSurface* m_pcSurface;             // +0x3c the frame's surface
+};
+
+// A texture's entry for one frame (the item of CDxTex::m_cFrames).
+struct SDxTexFrameRef
+{
+    SDxTexFrame* m_pFrame;               // +0x00
+    DWORD m_dwUnk04;                     // +0x04
+    RECT  m_rc;                          // +0x08 source rectangle in the frame
 };
 
 // A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes, vtable 0x59f57c).
@@ -50,24 +75,37 @@ public:
     SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
     // source rectangle of frame dwId, 0 = the current one
     RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
-    // makes frame dwId (0 = the current one) the stage 0 texture
-    void Select(DWORD dwId);             // 0x54e6f0
+    // makes frame dwId (0 = the current one) the stage 0 texture and binds
+    // the handles in m_cUnk2c to stages 1 and up; always true
+    bool Select(DWORD dwId);             // 0x54e6f0
     // resizes the texture area to cx by cy
     void Resize(int cx, int cy, int iArg);   // 0x54eeb0
     // whole-texture rectangle of frame dwId, 0 = the current one
     RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
 
-    DWORD m_dwUnk04;                     // +0x04
-    DWORD m_dwUnk08;                     // +0x08
-    bool  m_bUnk0c;                      // +0x0c
-    DWORD m_adwUnk10[7];                 // +0x10
+    // sets the pixel format: uBitCount 0 takes the primary surface's while the
+    // API is active; 32-bit formats always get 8 alpha bits
+    void SetFormat(unsigned int uBitCount, unsigned int uAlphaBits);   // 0x54e840
+    // draws on pcSurface and takes its pixel format
+    void SetSurface(CDxSurface* pcSurface);   // 0x54e880
+    // whether pcSurface has this texture's format, size and kind
+    bool IsCompatible(CDxSurface* pcSurface); // 0x54e8d0
+
+    // stores val at index idx of m_cUnk2c when idx is in range
+    void SetSlot(unsigned int idx, DWORD val);   // 0x54e6d0
+
+    unsigned int m_uBitCount;            // +0x04 bits per pixel
+    unsigned int m_uAlphaBits;           // +0x08 alpha bits per pixel
+    bool  m_b3DDevice;                   // +0x0c wants a DDSCAPS_3DDEVICE surface
+    DWORD m_dwWidth;                     // +0x10 0 = any
+    DWORD m_dwHeight;                    // +0x14 0 = any
+    CDxSurface* m_pcSurface;             // +0x18 surface the texture draws on
+    CStr  m_cName;                       // +0x1c (placeholder name)
+    DWORD m_dwUnk28;                     // +0x28
     CVarArray<DWORD> m_cUnk2c;           // +0x2c simple copy, sized to 4 and zeroed
-    DWORD m_dwUnk40;                     // +0x40
-    DWORD m_dwUnk44;                     // +0x44
-    DWORD m_dwUnk48;                     // +0x48
-    bool  m_bUnk4c;                      // +0x4c
-    DWORD m_dwUnk50;                     // +0x50
-    DWORD m_dwUnk54;                     // +0x54
+    CLinkIDList<SDxTexFrameRef> m_cFrames; // +0x40 frames by ID
+    DWORD m_dwCurFrame;                  // +0x50 ID of the current frame
+    CDxImageMgr* m_pcMgr;                // +0x54 loads the frames of m_cUnk2c
 };
 
 // A text string the manager keeps on a surface. Placeholder layout.
@@ -285,7 +323,7 @@ public:
     bool InitDevice(HWND hWnd, int iDevice, int iCoopLevel); // 0x51a9f0 (1 normal, 2 exclusive)
     void SetMode(int iMode);             // 0x51b790
     void SetDisplayMode(DDSURFACEDESC2* pMode);   // 0x51b400
-    int  PageFlip(int iArg);             // 0x51ba30
+    int  PageFlip(bool bWait);           // 0x51ba30
     void Clear();                        // 0x51c180
     int  SelectImage(const char* pcFile);  // 0x51c1c0
     void SetCamera(class CFrame* pcFrame, DWORD dwTime);   // 0x51c1e0
@@ -311,7 +349,9 @@ public:
     BYTE           m_abUnrecovered4a[2];     // +0x24c6
     unsigned int   m_uWidth;                 // +0x24c8 display width
     unsigned int   m_uHeight;                // +0x24cc display height
-    BYTE           m_abUnrecovered4[0xc];    // +0x24d0
+    DWORD          m_dwUnk24d0;              // +0x24d0
+    unsigned int   m_uBitCount;              // +0x24d4 display bits per pixel
+    DWORD          m_dwUnk24d8;              // +0x24d8
     D3DVECTOR      m_vCamPos;                // +0x24dc camera position (labels scale by distance)
     // +0x24e8: the part the game hands out as its view (the scene's
     // GetViewTarget returns its address). Placeholder.
@@ -332,5 +372,50 @@ public:
 void DxLog(CDx7Api* pApi, const char* pcFormat, ...);
 
 extern CDx7Api* g_pDx7Api;               // 0x6077b0
+// Global display settings (placeholder names). The flag bits are set from the
+// device caps at 0x51bf28; only bit 1 (allows option 4) has a known use.
+struct SDxSettings
+{
+    SDxSettings()
+    {
+        memset(this, 0, sizeof(*this));
+        SetDefaults();
+    }
+    void SetDefaults()
+    {
+        m_dwUnk08 = 0;
+        m_uMaxAlphaBits = 8;
+        m_dwTexWidth = 512;
+        m_dwTexHeight = 512;
+        m_bFlag2 = 0;
+        m_bFlag3 = 1;
+        m_bFlag6 = 1;
+        m_bFlag8 = 1;
+    }
+
+    union
+    {
+        DWORD m_dwFlags;                 // +0x00
+        struct
+        {
+            DWORD m_bFlag0 : 1;
+            DWORD m_bOption4 : 1;        // allows CAoAGfx option 4
+            DWORD m_bFlag2 : 1;
+            DWORD m_bFlag3 : 1;
+            DWORD m_bFlag4 : 1;
+            DWORD m_bFlag5 : 1;
+            DWORD m_bFlag6 : 1;
+            DWORD m_bFlag7 : 1;
+            DWORD m_bFlag8 : 1;
+        };
+    };
+    unsigned int m_uMaxAlphaBits;        // +0x04 most alpha bits a texture format may have
+    DWORD m_dwUnk08;                     // +0x08
+    DWORD m_dwTexWidth;                  // +0x0c default texture size
+    DWORD m_dwTexHeight;                 // +0x10
+};
+
+// at 0x6077b8; static init 0x519760 (no atexit dtor)
+extern SDxSettings g_cDxSettings;
 
 #endif

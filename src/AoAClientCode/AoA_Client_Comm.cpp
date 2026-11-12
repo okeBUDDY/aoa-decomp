@@ -1,3 +1,5 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
+// /Ob2: only it merges the inlined ctor of s_cPosEvents and its atexit call into one static-init function (0x4379b0), and no other function here changes.
 // AoA_Client_Comm.cpp: CClientComm, the client's connection to the servers.
 #include "StdAfx.h"
 #include <stddef.h>
@@ -581,6 +583,9 @@ void CClientComm::SwitchHandle(const char* pcHandle)
     SendToPeer2(m_pcPeerAddr, 0, 1);
 }
 
+// STreaty's implicit dtor (two CStr dtors), emitted here for the treaty lists
+// FUNCTION: 0x436320 ??1STreaty@@QAE@XZ
+
 // FUNCTION: 0x4361f0 ?ReceiveTreatiesTo@CClientComm@@QAEXPAUSTreatyRec@@I@Z
 void CClientComm::ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount)
 {
@@ -619,3 +624,35 @@ void CClientComm::ReceiveTreatiesWith(STreatyRec* pacRecs, unsigned int uCount)
     }
     g_pGame->GetListenerList()->SetTreatiesWith(&cList);
 }
+
+// Scratch list of 16-byte position events that ReceivePositionUpdate 0x437a00
+// fills (count, capacity, buffer).
+struct SPosEvent
+{
+    DWORD m_adwData[4];
+};
+
+class CPosEventList
+{
+public:
+    CPosEventList()
+    {
+        m_pacEvents = NULL;
+        m_uCount = 0;
+        m_uMax = 10;
+        m_pacEvents = new SPosEvent[m_uMax];
+    }
+    ~CPosEventList()
+    {
+        delete [] m_pacEvents;
+    }
+
+    unsigned int m_uCount;      // +0x00
+    unsigned int m_uMax;        // +0x04
+    SPosEvent*   m_pacEvents;   // +0x08
+};
+
+// The static init (ctor inlined + atexit) and its atexit destructor.
+// FUNCTION: 0x4379b0
+// FUNCTION: 0x4379f0
+static CPosEventList s_cPosEvents;   // 0x5e2e98

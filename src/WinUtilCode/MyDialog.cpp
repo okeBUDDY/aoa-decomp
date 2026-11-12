@@ -258,3 +258,9 @@ void CMyDialog::SetDialogId(UINT uId)
     if (hWnd)
         ::SetWindowLong(hWnd, GWL_USERDATA, uId);
 }
+
+// FUNCTION: 0x568090
+void CMyDialog::Hide()
+{
+    ShowWindow(SW_HIDE);
+}

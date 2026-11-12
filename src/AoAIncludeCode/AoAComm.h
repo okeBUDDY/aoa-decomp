@@ -80,6 +80,7 @@ public:
     void StartStation();                                                    // 0x48ba50
     void Unknown489d10(int iA, int iB);                                     // 0x489d10
     void Unknown488070(int iA, int iB);                                     // 0x488070 (ping thread sends it)
+    void SendChangeMySquad(const char* pcHandle, const char* pcSquad);     // 0x48add0
     void SendToPeer(CSockAddr* pcPacket, int iArg);                         // 0x4883f0 (placeholder name)
     void SendToPeer2(CSockAddr* pcPacket, int iA, int iB);                  // 0x488450 (placeholder name)
 

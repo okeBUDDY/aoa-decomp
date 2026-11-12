@@ -27,7 +27,38 @@ public:
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
 // The first is CSquadMgr's listener; slot 0 adds one player to the list view (index -1 appends).
 typedef ISquadNotify IStationBase0;   // AoA_Notify.hpp
-class IStationBase2 { public: virtual void Unknown0(); };
+// The game listener list's interface (24 slots). Placeholder names; the
+// comments give the argument bytes of the base's empty default bodies.
+class IStationBase2
+{
+public:
+    virtual void SquadEvent0(int iArg);         // 4
+    virtual void OnSquadNameTaken();            // slot 1
+    virtual void OnAlreadyLeader();             // slot 2
+    virtual void OnSquadDlgDone();              // slot 3
+    virtual void SquadEvent4();
+    virtual void SquadEvent5();
+    virtual void SquadEvent6();
+    virtual void SquadEvent7();
+    virtual void SquadEvent8();
+    virtual void SquadEvent9();
+    virtual void SquadEvent10();
+    virtual void SquadEvent11();
+    virtual void SquadEvent12();
+    virtual void SquadEvent13();
+    virtual void SquadEvent14(int iArg);        // 4
+    virtual void SquadEvent15();
+    virtual void SquadEvent16(int iArg);        // 4
+    // Treaty state changes; bNotify shows a message box.
+    virtual void OnTreatyProposed(int iArg, bool bNotify);  // 8
+    virtual void OnTreatyAccepted(int iArg, bool bNotify);  // 8
+    virtual void OnTreatyCanceled(int iArg, bool bNotify);  // 8
+    // The three treaty lists changed (from SetTreatiesTo/From/With).
+    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList);      // slot 20
+    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList);    // slot 21
+    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);    // slot 22
+    virtual void SquadEvent23(int iArg1, int iArg2, int iArg3);    // 0xc
+};
 
 class CSkinWnd                          // placeholder for the object at +0xe0
 {
@@ -104,6 +135,24 @@ struct SStationPair
 // Object reached through CAoAGame (0x4b1c00) that keeps a list of
 // IStationBase2 listeners. The game's assert calls it m_pcSquadMgr (0x130 bytes).
 class CAoAGame;
+// A squad name and id, as the treaty page's squad list shows them (0x10 bytes).
+struct SSquadListEntry
+{
+    CStr  m_cName;                      // +0x00
+    DWORD m_dwId;                       // +0x0c
+};
+
+// A squad record the squad manager keeps (SquadMgr.cpp). Mostly unrecovered.
+struct SSquadData
+{
+    BYTE m_abUnk00[0x40];
+    CStr m_cName;                       // +0x40
+    CStr m_cStr4c;                      // +0x4c
+    DWORD m_dwUnk58;                    // +0x58
+    DWORD m_dwId;                       // +0x5c
+    CVarArray<DWORD> m_cMembers;        // +0x60 member player ids, the leader first
+};
+
 class CGameListenerList
 {
 public:
@@ -116,13 +165,43 @@ public:
     void SetLeader(DWORD dwSquad, DWORD dwLeader);  // 0x4c7330 (placeholder name)
     void Refresh();                                 // 0x4c81e0 (placeholder name)
     void AddMessage(struct SSquadMessage* pMsg);    // 0x4c7090
+    // Roster actions on a member, by handle (placeholder names).
+    void ExpelMember(char* pcHandle, const char* pcSquad);              // 0x4c62f0
+    void SetMemberRank(char* pcHandle, const char* pcSquad, int iRank); // 0x4c7530
     void OnOwnSquadList();                          // 0x4c8130 (placeholder name)
     // The three treaty lists (proposals we made, proposals to us, in force).
+    // Ask the server for the treaty lists of a squad (placeholder names).
+    void RequestTreaties1(const char* pcSquad);     // 0x4c7510
+    void RequestTreaties2(const char* pcSquad);     // 0x4c74d0
+    void RequestTreaties3(const char* pcSquad);     // 0x4c74f0
+    // Squad membership (placeholder names).
+    struct SSquadData* FindSquad(const char* pcSquad);              // 0x4c5dd0
+    struct SSquadData* FindSquadById(DWORD dwId);                   // 0x4c5b70
+    void RetireSquad(const char* pcSquad);                          // 0x4c62b0
+    void LeaveSquad(const char* pcHandle, const char* pcSquad);     // 0x4c62d0
+    // Page C name requests, by check box state (placeholder names).
+    void NameRequestChecked(const char* pcName);                    // 0x4c6330
+    void NameRequestUnchecked(const char* pcName);                  // 0x4c6350
+    void PageCRequest(const char* pcHandle, const char* pcSquad);   // 0x4c60c0 (placeholder name)
+    // Treaty list actions (placeholder names).
+    void TreatyAction(const char* pcSquad, char* pcOther, int iAction);  // 0x4c7470
+    void TreatyReply(const char* pcSquad, char* pcOther, int iType);     // 0x4c7490
+    void ProposeTreaty(const char* pcSquad, char* pcOther, int iType);   // 0x4c74b0
     void SetTreatiesTo(CVarArray<struct STreaty>* pcList);      // 0x4c8210
     void SetTreatiesFrom(CVarArray<struct STreaty>* pcList);    // 0x4c8240
     void SetTreatiesWith(CVarArray<struct STreaty>* pcList);    // 0x4c8270
 
-    BYTE m_abUnrecovered[0x12c];                    // +0x04
+    // Copies of the two lists (inline in the original; out-of-line COMDATs).
+    CVarArray<SStationEntry> GetMemberList();       // 0x407420
+    CVarArray<struct SSquadListEntry> GetSquadList();   // 0x4038b0
+    CVarArray<SStationEntry> GetRequestList();      // 0x407470
+    // Drop a pending request by id, telling the server (placeholder name).
+    void RemoveRequest(DWORD dwId);                 // 0x4c6ef0
+
+    BYTE m_abUnrecovered[0xf0];                     // +0x04
+    CVarArray<SStationEntry> m_cMembers;            // +0xf4
+    CVarArray<struct SSquadListEntry> m_cSquads;    // +0x108
+    CVarArray<SStationEntry> m_cRequests;           // +0x11c (page C's list)
 };
 
 class CAOAStationDlg : public IStationBase0, public ICommListener,
@@ -152,6 +231,23 @@ public:
     // corner, and optionally its height (the WM_SIZE handler keeps it there).
     void MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight);  // 0x458c00
     void ShowSquadMgr();                // 0x45bb90
+    void FillSquadCombo(HWND hCombo);   // 0x45b990
+    void ShowSquadNameDlg();            // 0x45da60
+    // The own player's squads (ids; bit 31 marks the active one).
+    DWORD* GetEligibleSquadList(unsigned int* puEntries);   // 0x45fb80
+    // ISquadNotify overrides
+    virtual void ClearPlayers();        // 0x459060
+    virtual void RefreshSquadCombos();  // 0x45b970
+    virtual void OnSquadListChanged();  // 0x45c1c0
+    // IStationBase2 overrides (entered with `this` at that base, +0x8)
+    virtual void OnSquadNameTaken();    // 0x45da30
+    virtual void OnAlreadyLeader();     // 0x45da00
+    virtual void OnSquadDlgDone();      // 0x45d9d0
+    virtual void SquadEvent4();         // 0x45bac0 (folded with SquadEvent5)
+    virtual void SquadEvent5();
+    virtual void SquadEvent12();        // 0x45b960 (folded with 13 and 15)
+    virtual void SquadEvent13();
+    virtual void SquadEvent15();
     void OnServerList(int iArg);        // 0x45b6f0
 
     CStationHelper10* m_pHelper10;      // +0x10
@@ -166,11 +262,11 @@ public:
     HWND      m_hWnd30;                 // +0x30
     HWND      m_hWnd34;                 // +0x34
     DWORD     m_dwUnk38;                // +0x38
-    DWORD     m_dwUnk3c;                // +0x3c
+    HWND      m_hPlayerList;            // +0x3c the player list view
     DWORD     m_dwUnk40;                // +0x40
     DWORD     m_dwUnk44;                // +0x44
     DWORD     m_dwUnk48;                // +0x48
-    DWORD     m_adwUnk4c[2];            // +0x4c
+    HWND      m_ahSquadCombo[2];        // +0x4c combo boxes FillSquadCombo refills
     DWORD     m_dwUnk54;                // +0x54
     HGDIOBJ   m_hFont;                  // +0x58
     CVarArray<SStationEntry> m_cEntries;    // +0x5c

@@ -5,9 +5,34 @@
 #include "Dx7Api.hpp"
 #include <stdio.h>
 
+// FUNCTION: 0x519760 _$E205
+SDxSettings g_cDxSettings;
+
 BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID pContext, HMONITOR hMonitor);
 // EnumDisplayModes callback, 0x51bb50 (static in the original; defined once matched).
 HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext);
+
+// FUNCTION: 0x5197b0
+bool CDxDll::Load()
+{
+    bool bLoaded = m_bLoaded;
+    if (!bLoaded || !m_pfnCreate)
+    {
+        m_pfnEnumerateEx = (PFN_DDENUMERATEEX)GetProcAddress(m_hDDraw, "DirectDrawEnumerateExA");
+        if (!m_pfnEnumerateEx)
+            return false;
+        m_pfnCreate = (PFN_DDCREATE)GetProcAddress(m_hDDraw, "DirectDrawCreate");
+        if (!m_pfnCreate)
+            return false;
+        m_pfnInputCreate = GetProcAddress(m_hDInput, "DirectInputCreateA");
+        if (!m_pfnInputCreate)
+            return false;
+        m_pfnCreateEx = (PFN_DDCREATEEX)GetProcAddress(m_hDDraw, "DirectDrawCreateEx");
+        bLoaded = true;
+        m_bLoaded = bLoaded;
+    }
+    return bLoaded;
+}
 
 // FUNCTION: 0x51a370
 void CDx7Api::Shutdown()
@@ -40,7 +65,7 @@ void CDx7Api::ResetSurfaces()
 {
     if (m_bActive)
     {
-        m_cPrimary.Reset(0, 0);
+        m_cPrimary.Reset(false, NULL);
         m_c3DSurface.ResetTargets();
         if (m_pImageMgr)
             m_pImageMgr->Restore();
@@ -132,10 +157,10 @@ void CDx7Api::SetMode(int iMode)
 }
 
 // FUNCTION: 0x51ba30
-int CDx7Api::PageFlip(int iArg)
+int CDx7Api::PageFlip(bool bWait)
 {
     if (m_iMode == 2)
-        return m_cPrimary.Flip(iArg);
+        return m_cPrimary.Flip(bWait);
     m_c3DSurface.Present(&m_cPrimary, 0, 0);
     return 0;
 }

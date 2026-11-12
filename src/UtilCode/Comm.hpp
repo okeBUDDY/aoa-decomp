@@ -15,11 +15,17 @@ class CCipher
 public:
     CCipher(const BYTE* pbKey) { Init(pbKey); }
     void Init(const BYTE* pbKey);           // 0x56d250
-    void Encrypt(BYTE* pbData, unsigned int uLen, int iUnk);   // 0x56d400
-    void Decrypt(BYTE* pbData, unsigned int uLen, int iUnk);   // 0x56d4f0
+    // pbKey: the key to use instead of m_abState, or NULL
+    void Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey);   // 0x56d400
+    void Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey);   // 0x56d4f0
+    // with the built-in key g_abCipherKey
+    void Encrypt(BYTE* pbData, unsigned int uLen);   // 0x56d5d0
+    void Decrypt(BYTE* pbData, unsigned int uLen);   // 0x56d5f0
 
     BYTE m_abState[256];
 };
+
+extern BYTE g_abCipherKey[256];             // 0x5e1548
 
 class CComm
 {

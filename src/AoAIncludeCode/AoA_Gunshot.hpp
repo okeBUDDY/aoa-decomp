@@ -14,6 +14,8 @@ class CGameShip;
 // A ship a shot may hit, with its score for the shot.
 struct SGunshotTarget
 {
+    SGunshotTarget() { m_pcShip = NULL; m_fScore = 0; }
+
     CGameShip* m_pcShip;                        // +0x00
     float      m_fScore;                        // +0x04
 };

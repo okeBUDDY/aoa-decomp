@@ -1,22 +1,135 @@
-// DirectDraw surface wrapper (DirectXCode\DxSurface.cpp, ~0x54a000).
-// Only what callers need so far; member names are placeholders.
+// DirectDraw surface wrapper (DirectXCode\DxSurface.cpp, 0x548660-0x54e3b0,
+// vtable 0x59f574, 0x168 bytes). Member names are placeholders.
 #ifndef DXSURFACE_HPP
 #define DXSURFACE_HPP
+
+#include "../UtilCode/Str.hpp"
+#include "../UtilCode/VarArray.hpp"
+#include <ddraw.h>
+
+// How one 8-bit colour channel packs into a pixel: keep the top uBits bits
+// and shift them up by uShift.
+struct SDxChannel
+{
+    DWORD        m_dwMask;                         // +0x00
+    unsigned int m_uBits;                          // +0x04
+    unsigned int m_uShift;                         // +0x08
+};
+
+// One DirectDraw surface of a CDxSurface (0xc4 bytes; the front buffer is
+// entry 0). Only the fields read so far are named.
+struct SDxSurfaceBuffer
+{
+    DDSURFACEDESC2       m_ddsd;                  // +0x00
+    BYTE                 m_abUnrecovered7c[9];    // +0x7c
+    bool                 m_bLocked;               // +0x85
+    BYTE                 m_abUnrecovered86[2];    // +0x86
+    IDirectDrawSurface7* piDxSurface;             // +0x88 (name from an assert)
+    IDirectDrawSurface7* m_piBackup;              // +0x8c system-memory copy used to restore it
+    SDxChannel           m_sRed;                  // +0x90
+    SDxChannel           m_sGreen;                // +0x9c
+    SDxChannel           m_sBlue;                 // +0xa8
+    SDxChannel           m_sAlpha;                // +0xb4
+    DWORD                m_dwUnkc0;               // +0xc0
+};
 
 class CDxSurface
 {
 public:
-    virtual ~CDxSurface();                        // vtable slot 0
-    virtual void Free();                          // vtable slot 1
+    CDxSurface();                                 // 0x548660
+    virtual ~CDxSurface();                        // 0x548740, vtable slot 0
+    virtual void Free();                          // 0x54a6e0, vtable slot 1
 
-    bool Reset(int iArg1, int iArg2);             // 0x54a7d0 true when the surface was lost and recreated
-    int  Flip(int iArg);                          // 0x54aa00
+    // frees the surface and sets it up as the primary 3D surface
+    void SetPrimary();                            // 0x5487e0
+    // restores lost surfaces; with bRestore (or when one was lost) reloads
+    // video-memory surfaces from their backups. *phr gets the last blt result
+    bool Reset(bool bRestore, HRESULT* phr);      // 0x54a7d0
+    // copies video-memory surface iIndex (or all, when negative) into its
+    // backup, which Reset blts back after a restore
+    void Backup(int iIndex);                      // 0x54a900
+    // flips the front buffer; bWait waits for vsync
+    HRESULT Flip(bool bWait);                     // 0x54aa00
+    // makes the surface a bump map (du/dv, 8 bits each)
+    void SetBumpMap(DWORD dwWidth, DWORD dwHeight);   // 0x548b10
+    // makes surface uIndex current and points m_pbBits at m_rcArea in it
+    void SetCurrent(unsigned int uIndex);         // 0x54aa60
+    // sets m_rcArea; on a locked surface, points m_pbBits at its top left
+    void SetArea(const RECT* prc);                // 0x54ab00
     HRESULT Fill(RECT* prc, int iArg);            // 0x54af80
+    // unlocks surface iIndex (current when negative); with m_bUnk94 a
+    // video-memory surface's backup copy is the one unlocked
+    void Unlock(int iIndex, RECT* prc);           // 0x54ace0
     void FillArea(int iArg) { Fill(&m_rcArea, iArg); }
 
-    BYTE m_abUnrecovered1[0x70];                  // +0x04
-    RECT m_rcArea;                                // +0x74 (passed to Fill)
-    BYTE m_abUnrecovered2[0xe4];                  // +0x84 (size up to CDx7Api+0x178)
+    // the surface at uIndex, or the current one when uIndex is negative
+    SDxSurfaceBuffer& GetSurface(int iIndex)
+    {
+        if (iIndex < 0)
+            iIndex = m_uCurrent;
+        return m_cSurfaceList[iIndex];
+    }
+    // bits set in the current surface's alpha mask, 0 without a surface
+    unsigned int GetAlphaBits()
+    {
+        if (!m_pcCurrent)
+            return 0;
+        unsigned int uBits = 0;
+        for (unsigned int i = 0; i < 32; i++)
+            if (m_pcCurrent->m_sAlpha.m_dwMask & (1 << i))
+                uBits++;
+        return uBits;
+    }
+    bool IsVideoMemory(int iIndex)
+    {
+        return (GetSurface(iIndex).m_ddsd.ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY) != 0;
+    }
+
+    // packs an 8-bit-per-channel ARGB colour into the current surface's format
+    void SetPixelRGBA16(int x, int y, DWORD dwColor); // 0x549d50
+    void SetPixelRGBA16(unsigned int i, DWORD dwColor); // 0x549e90
+    // pixel slot the current format can't do (DxSurface.hpp line 432)
+    void Unsupported();                           // 0x549d00
+
+    // pixel access on the locked surface, by column and row
+    void  SetPixel16(int x, int y, WORD wColor);      // 0x549d30
+    void  SetPixel24(int x, int y, DWORD dwColor);    // 0x549e00
+    void  SetPixel32(int x, int y, DWORD dwColor);    // 0x549e20
+    DWORD GetPixel16(int x, int y);                   // 0x54a070
+    DWORD GetPixel24(int x, int y);                   // 0x54a090
+    DWORD GetPixel32(int x, int y);                   // 0x54a0b0
+    // pixel access by index (row-major, m_uWidth pixels a row)
+    void  SetPixel16(unsigned int i, WORD wColor);    // 0x549e40
+    void  SetPixel24(unsigned int i, DWORD dwColor);  // 0x54a000
+    void  SetPixel32(unsigned int i, DWORD dwColor);  // 0x54a040
+
+    CStr             m_cName;                     // +0x04
+    DWORD            m_dwId;                      // +0x10 from a running counter
+    DWORD            m_dwUnk14;                   // +0x14
+    CVarArray<SDxSurfaceBuffer> m_cSurfaceList;       // +0x18
+    CVarArray<DWORD> m_cUnk2c;                    // +0x2c grows by 1
+    unsigned int     m_uCurrent;                  // +0x40 index of the current surface
+    DWORD            m_dwBackBuffer;              // +0x44 toggled by Flip
+    SDxSurfaceBuffer* m_pcCurrent;                // +0x48 the current surface
+    LONG             m_lPitch;                    // +0x4c bytes per row when locked
+    unsigned int     m_uPitchPixels;              // +0x50 pixels per row when locked
+    BYTE*            m_pbBits;                    // +0x54 locked pixels
+    DWORD            m_dwSurfWidth;               // +0x58
+    DWORD            m_dwSurfHeight;              // +0x5c
+    unsigned int     m_uBitCount;                 // +0x60 bits per pixel
+    unsigned int     m_uBytesPerPixel;            // +0x64
+    unsigned int     m_uWidth;                    // +0x68 pixels per row
+    unsigned int     m_uHeight;                   // +0x6c
+    DWORD            m_dwUnk70;                   // +0x70
+    RECT             m_rcArea;                    // +0x74 (passed to Fill)
+    RECT             m_rcSurface;                 // +0x84 whole surface
+    bool             m_bUnk94;                    // +0x94
+    bool             m_bUnk95;                    // +0x95
+    bool             m_bUnk96;                    // +0x96
+    bool             m_bLocked;                   // +0x97
+    DDSURFACEDESC2   m_ddsd;                      // +0x98 description to create from
+    DWORD            m_adwUnk114[5];              // +0x114
+    BYTE             m_abUnrecovered128[0x40];    // +0x128
 };
 
 #endif

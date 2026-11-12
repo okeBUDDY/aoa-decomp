@@ -17,6 +17,15 @@ public:
         m_pacList = NULL;
         m_bSimpleCopy = bSimpleCopy;
     }
+    CVarArray(const CVarArray& rcOther)
+    {
+        m_uCount = 0;
+        m_uFree = 0;
+        m_uGrowBy = 2;
+        m_pacList = NULL;
+        m_bSimpleCopy = false;
+        *this = rcOther;
+    }
     ~CVarArray()
     {
         Remove(-1, -1);

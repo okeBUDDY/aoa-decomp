@@ -108,11 +108,11 @@ void CGfxWinBase::Unknown33(unsigned long dwArg)
 }
 
 // FUNCTION: 0x4ee6a0
-void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, unsigned long dwArg)
+void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 {
 #line 164
     AOA_ASSERT(pcGfxWin);
-    m_pcChildMgr->Add(pcGfxWin, dwArg);
+    m_pcChildMgr->Add(pcGfxWin, bOwnsWin);
     CGfxWinBase* pcOld = pcGfxWin->m_pcParent;
     if (pcOld)
     {
@@ -137,11 +137,11 @@ void CGfxWinBase::Draw(unsigned long dwDest)
 }
 
 // FUNCTION: 0x4ee790
-void CGfxWinBase::SetKeyMgr(CKeyMgr* pcKeyMgr)
+bool CGfxWinBase::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
 #line 216
     AOA_ASSERT(pcKeyMgr);
-    m_pcChildMgr->SetKeyMgr(pcKeyMgr);
+    return m_pcChildMgr->SetKeyMgr(pcKeyMgr);
 }
 
 // FUNCTION: 0x4ee7d0
@@ -449,6 +449,44 @@ void CGfxWinBase::SendToBack()
 {
     if (m_pcMgr)
         m_pcMgr->SendToBack(this);
+}
+
+// FUNCTION: 0x4f02b0 ?CalcClientRect@CGfxWinBase@@QAEXXZ
+void CGfxWinBase::CalcClientRect()
+{
+    CopyRectFields(&m_rcClient, &m_rcFrame);
+    if (m_sUnk84.m_bOn)
+        InsetRectFields(&m_rcClient, &m_sUnk84.m_rc);
+    InsetRectFields(&m_rcClient, &m_rcPad);
+}
+
+// FUNCTION: 0x4f0390
+void CGfxWinBase::ClearChildren()
+{
+    m_pcChildMgr->RemoveAll();
+}
+
+// FUNCTION: 0x4f03a0
+void CGfxWinBase::SetLimitsX(int iMin, int iMax)
+{
+    m_iMinX = iMin;
+    m_iMaxX = iMax;
+    m_bFlags6 |= 1;
+}
+
+// FUNCTION: 0x4f03c0
+void CGfxWinBase::SetLimitsY(int iMin, int iMax)
+{
+    m_iMinY = iMin;
+    m_iMaxY = iMax;
+    m_bFlags6 |= 2;
+}
+
+// FUNCTION: 0x4f03e0
+void CGfxWinBase::SetOffset(int iX, int iY)
+{
+    m_iOffX = iX;
+    m_iOffY = iY;
 }
 
 // Inline virtuals from the header; the linker kept other objs' copies.

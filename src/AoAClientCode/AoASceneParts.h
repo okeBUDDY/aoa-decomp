@@ -353,14 +353,17 @@ public:
 class CGfxPanel : public CGfxWin
 {
 public:
-    DWORD m_bShown : 1;              // +0x004 bit 0
-    DWORD m_dwUnkBits1 : 19;
-    DWORD m_bHighlight : 1;          // +0x006 bit 4: drawn in the highlight colour
-    DWORD m_dwUnkBits2 : 11;
+    BYTE  m_bShown : 1;              // +0x004 bit 0
+    BYTE  m_byUnkBits4 : 7;
+    BYTE  m_byUnk005;
+    BYTE  m_byUnkBits6 : 4;
+    BYTE  m_bHighlight : 1;          // +0x006 bit 4: drawn in the highlight colour
+    BYTE  m_byUnkBits6b : 3;
+    BYTE  m_byUnk007;
     BYTE  m_abUnrecovered0[0x78];
     RECT  m_rcWindow;                // +0x080
     BYTE  m_abUnrecovered1[0xc4];
-    DWORD m_dwVertices;              // +0x154 the panel's vertex batch (faded through 0x52c2a0)
+    int   m_iFirstVertex;            // +0x154 the panel's vertices in CTimeWinDx::m_cRows
     DWORD m_dwFadeStart;             // +0x158 time the fade began, 0 = not started
     bool  m_bDirty;                  // +0x15c set while a fade or rebuild is pending
     DWORD m_bFadeOut;                // +0x160 1 after construction
@@ -407,7 +410,7 @@ public:
     void Unknown4813d0();            // 0x4813d0
     void Unknown481550();            // 0x481550
     void Unknown481ee0(DWORD dwNow); // 0x481ee0 rebuilds from the list's second section
-    void Unknown482300(DWORD dwNow); // 0x482300 rebuilds from the list's first section
+    void Unknown482300(DWORD dwNow); // 0x482300 fades the TIMEWIN_PANEL_FADING panel in or out
 
     // One textured quad batch (0x74 bytes).
     struct SItem

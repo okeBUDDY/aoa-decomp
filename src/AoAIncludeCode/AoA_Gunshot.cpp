@@ -236,10 +236,9 @@ void CGunshotMgr::AddTarget(CGameShip* pcShip)
         }
         if (!uFound && InReach(pcShot, pcShip))
         {
-            // the original calls Add out of line here; ours inlines it
-            unsigned int uIndex = pcShot->m_cTargets.Add(1, NULL);
-            pcShot->m_cTargets[uIndex].m_pcShip = pcShip;
-            pcShot->m_cTargets[uIndex].m_fScore = TargetScore(pcShot, pcShip);
+            SGunshotTarget* pcTarget = &pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
+            pcTarget->m_pcShip = pcShip;
+            pcTarget->m_fScore = TargetScore(pcShot, pcShip);
         }
     }
 }

@@ -37,7 +37,7 @@ struct SNotifyRecord                 // 0x2c bytes
 };
 
 // The leading fields of a record, as the comm code fills them before handing
-// them to CSquadMgr (0x4a14d0). Placeholder name; its ctor leaves m_bUnk14 alone.
+// them to CSquadMgr (0x4a14d0). Placeholder name; its ctor leaves m_bRank alone.
 struct SNotifyKey
 {
     SNotifyKey();                    // 0x4a0590
@@ -45,7 +45,7 @@ struct SNotifyKey
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04
     CStr           m_cName;          // +0x08
-    bool           m_bUnk14;         // +0x14
+    BYTE           m_bRank;          // +0x14 the player's squad rank (ESquadRank)
 };
 
 // UtilCode store the records are serialized in.
@@ -75,6 +75,9 @@ public:
     virtual void ClearPlayers();                                    // slot 2
     virtual void Unknown3();
     virtual void RemoveItem(struct SSquadItem* pcItem);                        // slot 4
+    virtual void RefreshSquadCombos();                              // slot 5
+    virtual void OnSquadListChanged();                              // slot 6
+    virtual void SquadNotify7();                                    // slot 7
 };
 
 // The comm object's notify list (CClientComm::m_pSquadMgr). Name from the

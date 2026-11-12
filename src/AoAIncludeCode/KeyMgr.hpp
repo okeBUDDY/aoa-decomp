@@ -49,6 +49,8 @@ public:
 // What a key action calls (8 bytes).
 struct SKeyNotify
 {
+    SKeyNotify() { m_dwArg = 0; pcNotify = NULL; }
+
     DWORD m_dwArg;                      // +0x00
     IKeyNotify* pcNotify;               // +0x04 (member name from the assert)
 };

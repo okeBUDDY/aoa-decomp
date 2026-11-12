@@ -236,7 +236,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     if (!m_bUnk1b4)
         m_pcGfxWinMgr->Unknown4f1f60();
     m_pcGfx->Unknown43fac0(0);
-    m_pcGfx->PageFlip(1);
+    m_pcGfx->PageFlip(true);
     g_cLog.Printf("Gfx Initialization completed.");
     g_cLog.Printf("(LoginTrace) ActivateGfxEngine()..End");
 
@@ -842,7 +842,7 @@ bool CAoAScene::Frame()
             m_dwFrameCount++;
         }
         if (m_pcGfx->m_bActive)
-            m_pcGfx->PageFlip(1);
+            m_pcGfx->PageFlip(true);
     }
     m_pWndMgr->Tick();
     return g_iSceneExit == 0;

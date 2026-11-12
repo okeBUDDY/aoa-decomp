@@ -83,6 +83,7 @@ public:
         GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
     }
     void EndEdit(WORD wId);
+    void Hide();                                                // 0x568090
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
     void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);
 

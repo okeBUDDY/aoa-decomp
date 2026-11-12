@@ -31,14 +31,8 @@ public:
     DECLARE_EVENTSINK_MAP()
 };
 
-// A modeless dialog (template 0x84) the Squads skin button opens.
-class CStationChildB : public CDialog   // sizeof 0x8c, ctor 0x404c10
-{
-public:
-    CStationChildB(CWnd* pcParent);
-    virtual ~CStationChildB();
-    DWORD m_adwUnrecovered[11];         // +0x60
-};
+// A modeless dialog (template 0x84) the Squads skin button opens (StationChildB.h).
+class CStationChildB;
 
 #define IDD_STATION_SQUADS  0x84
 
