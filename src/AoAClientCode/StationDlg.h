@@ -59,6 +59,19 @@ public:
     afx_msg void OnTimer(UINT nIDEvent);            // 0x40b000
     afx_msg void OnClickSkin(LPDISPATCH SkinObject);
 
+    // Click handlers for the skin buttons that sit over the classic controls.
+    afx_msg void OnClickListMode0();                // 0x40a370
+    afx_msg void OnClickListMode1();                // 0x40a540
+    afx_msg void OnClickListMode3();                // 0x40a6c0
+    afx_msg void OnClickAddHandle();                // 0x40ad90
+    afx_msg void OnClickBugReport();                // 0x40adc0
+    afx_msg void OnClickCommit();                   // 0x40ade0
+    afx_msg void OnClickOuterchange();              // 0x40ae00
+    afx_msg void OnClickPlay();                     // 0x40ae20
+    afx_msg void OnClickQuit();                     // 0x40ae50
+    afx_msg void OnClickChangePassword();           // 0x40ae70
+    afx_msg void OnClickProfilePassword();          // 0x40ae90
+
     // Show or hide the controls of one lobby page.
     void ShowServersPage(int nCmdShow);             // 0x40a860
     void ShowOptionsPage(int nCmdShow);             // 0x40a9c0

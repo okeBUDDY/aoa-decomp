@@ -6,6 +6,7 @@
 #define AOA_GFX_HPP
 
 #include "../DirectXCode/Dx7Api.hpp"
+#include "../DirectXCode/DxFVF.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/LinkList.hpp"
 
@@ -19,31 +20,12 @@ public:
 
 // Element types of the arrays below. Only their identity matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
-struct SGfxElem41ea50 { DWORD m_dw; };
-struct SGfxElem441c10 { DWORD m_adw[2]; };
-struct SGfxElem441ce0 { DWORD m_adw[3]; };
 struct SGfxElem4424e0 { DWORD m_adw[4]; };
 struct SGfxElem465d00 { DWORD m_adw[5]; };
 struct SGfxElem443260 { DWORD m_adw[6]; };
 class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
 class  CGfxElem26f4   { public: ~CGfxElem26f4(); };
 
-// 0x68-byte render list (ctor 0x52a5f0; its out-of-line dtor here is 0x43a960).
-class CGfxList
-{
-public:
-    CGfxList();                                          // 0x52a5f0
-    CGfxList& operator=(const CGfxList& rcOther);        // 0x52a660
-    void Setup(int iArg1, int iArg2, int iArg3, int iArg4);   // 0x52a7e0
-    void Enable(int iArg);                               // 0x52b410
-    void SetColor(int iArg1, int iArg2, DWORD dwColor);  // 0x52c2a0
-
-    DWORD                         m_dwUnk00;   // +0x00
-    CVarArray<SGfxElem41ea50>     m_a04;       // +0x04
-    CVarArray<SGfxElem441c10>     m_a18;       // +0x18
-    CVarArray<SGfxElem441ce0>     m_a2c;       // +0x2c
-    BYTE                          m_abUnrecovered[0x28];   // +0x40
-};
 
 // 0x48-byte polygon: four corners, a value and a point list (ctor 0x50e130 lives
 // in another obj; the dtor 0x443830 and operator= are compiler-generated).
@@ -114,7 +96,18 @@ public:
 // Objects the constructor creates.
 class CGfx47c2f0 { public: CGfx47c2f0(); BYTE m_ab[0x18]; };                       // 0x47c2f0
 class CGfx50a250 { public: CGfx50a250(); ~CGfx50a250(); BYTE m_ab[0x43c]; };       // 0x50a250 / 0x50a400
-class CGfx52fd60 { public: CGfx52fd60(); virtual ~CGfx52fd60(); BYTE m_ab[0x15c]; };   // 0x52fd60
+class CGfx52fd60                                         // 0x52fd60
+{
+public:
+    CGfx52fd60();
+    virtual ~CGfx52fd60();
+    virtual void Unknown1();  virtual void Unknown2();  virtual void Unknown3();
+    virtual void Unknown4();  virtual void Unknown5();  virtual void Unknown6();
+    virtual void Unknown7();  virtual void Unknown8();  virtual void Unknown9();
+    virtual void Unknown10(); virtual void Unknown11(); virtual void Unknown12();
+    virtual void Place(int x, int y, int iArg);         // slot 13
+    BYTE m_ab[0x15c];
+};
 class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); BYTE m_ab[0x2c]; };   // 0x51ca50 / 0x51ca80, Init 0x51d630
 class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
 class CGfx531700 { public: CGfx531700(); virtual ~CGfx531700(); BYTE m_ab[0x74]; };    // 0x531700
@@ -141,6 +134,7 @@ public:
 };
 
 class CWarningIndicator;
+class CGameShipLabel;
 
 // Direct3D layer as the game extends it. No members; it only gets its own
 // vtable (0x595358) and destructor.
@@ -155,6 +149,13 @@ public:
     virtual ~CAoAGfx();              // 0x43aa10
 
     void DrawCursor(int x, int y, int iArg);   // 0x440d90
+    void SetOption4(bool bOn);                 // 0x43e250 login option bit 4 changed
+    int  CheckTargetSize(int iWidth, int iHeight);  // 0x43e680 can a target window this size be drawn
+    void Unknown43fac0(int iArg);              // 0x43fac0
+    void DrawRadar(CDx7Api::SView* pView);                   // 0x43e310
+    void DrawArena(class CArenaInfo* pcArena, CDx7Api::SView* pView);   // 0x43b390
+    void AddShipLabel(class CShipSystems* pcSystems, CGameShipLabel* pcLabel);   // 0x440fd0
+    void AddId(DWORD dwId);                    // 0x441090
 
     BYTE                            m_abUnrecovered0[0x58];   // +0x2660
     float                           m_afUnk26b8[3];           // +0x26b8

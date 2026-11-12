@@ -17,9 +17,7 @@ public:
     DWORD               m_dwUnk04;                  // +0x04
     unsigned int        m_uSize;                    // +0x08 bytes read
     DWORD               m_dwUnk0c;                  // +0x0c
-    CDataStream         m_cData;                    // +0x10 file contents
-    CVarArray<char>     m_cArray20;                 // +0x20
-    CVarArray<char>     m_cArray34;                 // +0x34
+    CDataStream         m_cData;                    // +0x10 file contents (0x38 bytes)
     DWORD               m_adwUnrecovered[7];        // +0x48
 };
 

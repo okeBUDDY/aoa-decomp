@@ -7,12 +7,57 @@
 #include <string.h>
 #include "AoAAssert.hpp"
 #include "Str.hpp"
+#include "VarArray.hpp"
 
 typedef unsigned int uint32;
+
+struct SDataMark                    // 8-byte element of CDataStream's first array; fields unknown
+{
+    uint32 m_uUnk00;
+    uint32 m_uUnk04;
+};
 
 class CDataStream
 {
 public:
+    CDataStream()
+    {
+        m_szDataBuf = NULL;
+        m_cMarks.SetGrowBy(10);
+        m_cMarks.SetSimpleCopy(true);
+        m_cOffsets.SetGrowBy(10);
+        m_cOffsets.SetSimpleCopy(true);
+    }
+    ~CDataStream()
+    {
+        Free();
+    }
+    // Take ownership of a heap buffer of uSize bytes, for reading or writing.
+    void Attach(char* szBuf, uint32 uSize)
+    {
+        Clear();
+        m_szDataBuf = szBuf;
+        m_szWritePtr = szBuf;
+        m_szReadPtr = szBuf;
+        m_uBufSize = uSize;
+    }
+    void Clear()
+    {
+        m_szWritePtr = NULL;
+        m_szReadPtr = NULL;
+        m_uBufSize = 0;
+        m_cMarks.Remove(-1, -1);
+        m_cOffsets.Remove(-1, -1);
+    }
+    void Free()
+    {
+        if (m_szDataBuf)
+        {
+            delete m_szDataBuf;
+            m_szDataBuf = NULL;
+        }
+        Clear();
+    }
     void Rewind(long lByteCount)
     {
 #line 90
@@ -92,6 +137,8 @@ public:
     char*  m_szWritePtr;  // +0x04
     char*  m_szReadPtr;   // +0x08
     uint32 m_uBufSize;    // +0x0c
+    CVarArray<SDataMark> m_cMarks;      // +0x10 (roles unknown)
+    CVarArray<uint32>    m_cOffsets;    // +0x24
 };
 
 #endif

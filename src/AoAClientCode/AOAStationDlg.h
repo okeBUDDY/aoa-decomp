@@ -9,28 +9,37 @@
 
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
+#include "ChatListener.h"
+#include "../AoAIncludeCode/AoA_Notify.hpp"
 
-// Listener interface registered with the client comm object.
+struct SStationText;
+
+// Listener interface registered with the client comm object. Its only slot
+// receives station text messages. CAOAStationDlg's override (0x4577d0) is
+// entered with `this` pointing at this base (+0x4).
 class ICommListener
 {
 public:
-    virtual void OnCommEvent();
+    virtual void OnStationText(SStationText* pMsg, int iUnused);
 };
 
 // The other three bases; roles unknown. The first one's constructor stores no
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
-class __declspec(novtable) IStationBase0 { public: virtual void Unknown0(); };
+// Slot 0 adds one player to the list view (index -1 appends).
+class __declspec(novtable) IStationBase0 { public: virtual void AddPlayer(SNotifyRecord* pPlayer, int iIndex); };
 class IStationBase2 { public: virtual void Unknown0(); };
-class IStationBase3 { public: virtual void Unknown0(); };
 
-class CSkinWnd                          // placeholder for the objects at +0xdc/+0xe0
+class CSkinWnd                          // placeholder for the object at +0xe0
 {
 public:
     CSkinWnd();                         // 0x5664a0 (0xc bytes)
     void Destroy();                     // 0x566600
     void AddText(const char* pcText, int iArg1, int iArg2);    // 0x566650
+    // copy the characters [iMin, iMax) of the rich-edit text into *pcOut
+    void GetTextRange(CStr* pcOut, int iMin, int iMax);     // 0x566cf0
 
-    BYTE m_abUnrecovered[0xc];
+    HWND m_hWnd;                        // +0x00
+    BYTE m_abUnrecovered[0x8];
 };
 
 // A message from the station server carrying text (packed: the type is at +2).
@@ -44,17 +53,28 @@ struct SStationText
 };
 #pragma pack(pop)
 
-// Owned helper objects (+0x10, +0x14); roles unknown.
-class CStationHelper10
+// Common base of the two owned panels; Show is shared.
+class CStationPanel
 {
 public:
+    void Show();                        // 0x47ab80
+};
+
+// Owned helper objects (+0x10, +0x14); roles unknown.
+class CStationHelper10 : public CStationPanel
+{
+public:
+    void Open(const char* pcName, int iArg1, int iArg2);    // 0x47a7d0
     CStationHelper10();                 // 0x47a3e0
     ~CStationHelper10();                // 0x47a4d0
     BYTE m_abUnrecovered[0x28];
 };
-class CStationHelper14
+class CStationHelper14 : public CStationPanel
 {
 public:
+    void AddPage(const char* pcName, int iArg1, int iArg2); // 0x471790
+    void Select();                      // 0x471770
+    void Reset();                       // 0x4715c0
     CStationHelper14();                 // 0x4711c0
     ~CStationHelper14();                // 0x471200
     BYTE m_abUnrecovered[0x18];
@@ -72,10 +92,13 @@ struct SStationEntry
 };
 
 // Element of the list at +0xe4 (8 bytes).
+// One per list-view column: the column index handed to the sort callback
+// and the column's sort state (0 none, 1 ascending, 2 descending).
 struct SStationPair
 {
     DWORD m_dwA;
     DWORD m_dwB;
+    void NextSortState(bool bThreeState);   // 0x457260
 };
 
 // Object reached through CAoAGame (0x4b1c00) that keeps a list of
@@ -84,10 +107,11 @@ class CGameListenerList
 {
 public:
     void RemoveListener(IStationBase2* pListener);  // 0x4c6760
+    void AddListener(IStationBase2* pListener);     // 0x4c6660
 };
 
 class CAOAStationDlg : public IStationBase0, public ICommListener,
-                       public IStationBase2, public IStationBase3
+                       public IStationBase2, public IChatListener
 {
 public:
     int GetPlayerId();      // 0x45fb50 (read from the game's player object)
@@ -98,9 +122,21 @@ public:
     void Shutdown();                    // 0x4576e0
     void Activate();                    // 0x457770
     void Show();                        // 0x4577b0
-    void OnStationText(SStationText* pMsg, int iUnused);   // 0x4577d0
+    virtual void OnStationText(SStationText* pMsg, int iUnused);   // 0x4577d0 (ICommListener)
     void Close();                       // 0x457e00
     bool LoginArena(bool bFullScreen);  // 0x458150
+    void SetListMode(int iMode);        // 0x458cc0 which players the list view shows
+    void FillListFromStation();         // 0x458d40
+    void FillListFromSquadMgr();        // 0x458e40
+    void Resize();                      // 0x458970 (WM_SIZE)
+    void InitControls(HWND hDlg);       // 0x457810
+    void FillDisplayCombos();           // 0x457e80
+    void MeasureLayout();               // 0x458af0
+    // Distance of a control's top-left from the client area's bottom-right
+    // corner, and optionally its height (the WM_SIZE handler keeps it there).
+    void MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight);  // 0x458c00
+    void ShowSquadMgr();                // 0x45bb90
+    void OnServerList(int iArg);        // 0x45b6f0
 
     CStationHelper10* m_pHelper10;      // +0x10
     CStationHelper14* m_pHelper14;      // +0x14
@@ -125,15 +161,21 @@ public:
     DWORD     m_dwUnk70;                // +0x70
     DWORD     m_dwUnk74;                // +0x74
     DWORD     m_dwUnk78;                // +0x78
-    int       m_iUnk7c;                 // +0x7c
+    int       m_iListMode;              // +0x7c set by SetListMode
     int       m_iServer;                // +0x80 selected game server (-1 = none)
-    DWORD     m_adwUnk84[4];            // +0x84
-    DWORD     m_adwUnk94[14];           // +0x94
-    DWORD     m_dwUnkcc;                // +0xcc
-    DWORD     m_dwUnkd0;                // +0xd0
-    DWORD     m_dwUnkd4;                // +0xd4
-    DWORD     m_dwUnkd8;                // +0xd8
-    CSkinWnd* m_pTextWnd;               // +0xdc
+    // Layout measured by MeasureLayout on WM_INITDIALOG.
+    RECT      m_rcClient;               // +0x84
+    SIZE      m_sizeInit;               // +0x94 initial window size (WM_SIZING minimum)
+    POINT     m_ptAnchor1;              // +0x9c IDC_ST_ANCHOR1
+    POINT     m_ptMessages;             // +0xa4 IDC_ST_MESSAGE_LIST
+    POINT     m_ptChatEdit;             // +0xac IDC_ST_CHAT_EDIT
+    POINT     m_ptChatEditPos;          // +0xb4 its client position
+    POINT     m_ptAnchor2;              // +0xbc IDC_ST_ANCHOR2
+    POINT     m_ptList1;                // +0xc4 IDC_ST_LIST1
+    int       m_iChatEditHeight;        // +0xcc
+    int       m_iList1Height;           // +0xd0
+    int       m_iAnchor2Height;         // +0xd4
+    SIZE      m_sizeSkin;               // +0xd8 client size of the skin window
     CSkinWnd* m_pSkinWnd;               // +0xe0
     CVarArray<SStationPair> m_cPairs;   // +0xe4
     DWORD     m_dwUnkf8;                // +0xf8
@@ -153,19 +195,16 @@ public:
 };
 extern CAoAChatDlg g_cAoAChatDlg;       // 0x5e3808
 
-class CSquadMgr
-{
-public:
-    void RemoveListener(class CAOAStationDlg* pDlg);    // 0x4a0b60
-    struct SArenaInfo* FindArena(int iId);              // 0x4a1470
-};
 
 // A game-server/arena entry from the squad manager.
 struct SArenaInfo
 {
-    BYTE m_abUnrecovered[0x24];         // +0x00
+    DWORD m_adwUnk00[3];                // +0x00
+    CStr m_cName;                       // +0x0c
+    DWORD m_adwUnk18[3];                // +0x18
     CStr m_cBackground;                 // +0x24
     CStr m_cTerrain;                    // +0x30
+    int  m_iMinLevel;                   // +0x3c lowest player level allowed in
 };
 
 class CSound
@@ -182,5 +221,11 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
 extern CAOAStationDlg* g_pAOAStationDlg;    // 0x5e36e4
 
 #define IDC_BTN_SQUADMGR 0x464
+
+// Controls MeasureLayout anchors to the bottom-right corner. IDs 0x48e and
+// 0x48f are not in dialog 0x80's own template; their role is unknown.
+#define IDC_ST_ANCHOR1          0x48e
+#define IDC_ST_ANCHOR2          0x48f
+#define IDC_ST_LIST1            1000    // SysListView32 "List1"
 
 #endif

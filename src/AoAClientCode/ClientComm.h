@@ -57,6 +57,7 @@ class CClientComm : public CAoAComm
 {
 public:
     void RequestPassword(const char* pcEmail);                  // 0x438a00
+    void SwitchHandle(const char* pcHandle);                    // 0x438930
     void SetRecvFileState(int iState);
     void SendCommand3(int iArg);
     void SetUnkf64(const char* pcStr);
@@ -66,6 +67,7 @@ public:
     int  RequestGameserverConnect(int iServer);
     int  GetState(char* pcA, char* pcB, char* pcC);
     void Send(int iA, int iB, int iType, int iArg);             // 0x433ed0
+    void SendInfo(const char* pcText, int iLen, int iArg);      // 0x433e00
     void OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x433760 (WM_USER 0x800a)
 
     SServerEntry* FindServer(int iId)

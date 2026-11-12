@@ -43,30 +43,7 @@ public:
     BYTE m_abUnrecovered[0x13];
 };
 
-// A registration with an owner (vtable 0x59552c, dtor 0x44ae40); it detaches
-// itself from the owner when destroyed. Placeholder names.
-class CSceneLink;
-class CSceneLinkOwner
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual void Remove(CSceneLink* pcLink);    // slot 3
-
-    BYTE  m_abUnrecovered[0x34];
-    DWORD m_dwUnk38;                 // +0x38
-};
-class CSceneLink
-{
-public:
-    virtual ~CSceneLink();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual void OnDetach(DWORD dwArg);         // slot 3
-
-    CSceneLinkOwner* m_pcOwner;      // +0x04
-};
+#include "SceneLink.h"
 
 // Member at scene +0x1a4 (ctor 0x448b90).
 class CSceneNode;
@@ -77,10 +54,13 @@ public:
     ~CSceneNodeList();
 };
 
-// 0x20-byte slot, 100 of them at scene +0xe4.
+// 8-byte slot, 400 of them at scene +0xe4 (only the first 100 words are
+// cleared each frame). UpdateActiveEntityList fills one per visible ship.
+class CGameShip;
 struct SSceneSlot
 {
-    DWORD m_adw[8];
+    DWORD      m_dwUnk00;
+    CGameShip* m_pShip;              // +0x04
 };
 
 // 0x60-byte element of the scene's entry array (ctor 0x4ec6e0, dtor 0x4ec9e0).
@@ -94,7 +74,8 @@ public:
     BYTE m_abUnrecovered[0x5c];
 };
 
-// Base of the in-game window classes the window manager holds.
+// Base of the in-game window classes the window manager holds
+// (GfxCode window base, 0x511xxx).
 class CGfxWin
 {
 public:
@@ -102,8 +83,19 @@ public:
     virtual void Unknown1();
     virtual void Unknown2();
     virtual void Unknown3();
-    virtual void Unknown4();
+    virtual void Update();           // slot 4
     virtual void Draw();             // slot 5
+    virtual void Unknown6();  virtual void Unknown7();  virtual void Unknown8();
+    virtual void Unknown9();  virtual void Unknown10(); virtual void Unknown11();
+    virtual void Unknown12(); virtual void Unknown13(); virtual void Unknown14();
+    virtual void Unknown15(); virtual void Unknown16(); virtual void Unknown17();
+    virtual void Unknown18(); virtual void Unknown19(); virtual void Unknown20();
+    virtual void Unknown21(); virtual void Unknown22();
+    virtual void Activate();         // slot 23
+
+    void SetPos(int x, int y);       // 0x511440
+    void SetSize(int iWidth, int iHeight);  // 0x5116b0
+    void Show(bool bShow);           // 0x511cc0
 };
 
 // AoAClientCode\OptionsDisplay.cpp (ctor 0x478240): the in-game options menu.
@@ -112,6 +104,7 @@ class COptionsDisplay : public CGfxWin
 {
 public:
     COptionsDisplay();
+    void Setup(CDx3DSurface* pc3D);                         // 0x478ad0
     void Update(DWORD dwNow);                               // 0x511c70 (window base)
     void Prepare(void* pView);                              // 0x4795d0 (CDx7Api::m_cView)
     void Render(IDirect3DDevice7* piDevice, int iArg);      // 0x479c10
@@ -137,6 +130,9 @@ public:
     CWinMgr();
     virtual ~CWinMgr();
     void Add(CGfxWin* pcWin, int iFlags);   // 0x514400
+    void Unknown514940();            // 0x514940
+    void Unknown514960();            // 0x514960
+    void Unknown514980();            // 0x514980
     void Update(DWORD dwNow);        // 0x514650
     void Draw();                     // 0x5149a0
     void DrawOverlays();             // 0x5149c0
@@ -160,52 +156,123 @@ class CDxTgtWinSet : public CWinMgr
 public:
     CDxTgtWinSet() {}
     virtual void Unknown1();
+    virtual void Unknown2();  virtual void Unknown3();  virtual void Unknown4();
+    virtual void Unknown5();  virtual void Unknown6();  virtual void Unknown7();
+    virtual void Unknown8();  virtual void Unknown9();  virtual void Unknown10();
+    virtual void Unknown11(); virtual void Unknown12(); virtual void Unknown13();
+    virtual void Unknown14(); virtual void Unknown15(); virtual void Unknown16();
+    virtual void Unknown17();
+    virtual void Setup();            // slot 18
 
     CDxTgtWin m_acWins[3];           // +0x20
 };
 
-class CChaseView        { public: CChaseView();        BYTE m_ab[0xb8]; };    // 0x50d830
+// The chase camera (ctor 0x50d830). Placeholder layout.
+class CChaseView
+{
+public:
+    CChaseView();
+    virtual void Update(DWORD dwNow);   // slot 0
+    void TurnYaw(float fAngle, int iArg);     // 0x50d940
+    void TurnPitch(float fAngle, int iArg);   // 0x50d9a0
+    void TurnRoll(float fAngle, int iArg);    // 0x50da00
+
+    BYTE       m_abUnk04[0x40];
+    float      m_fPitch;             // +0x44
+    float      m_fYaw;               // +0x48
+    float      m_fRoll;              // +0x4c
+    D3DVECTOR* m_pvEye;              // +0x50
+    D3DVECTOR  m_vTarget;            // +0x54
+    BYTE       m_abUnk60[0x28];
+    float      m_fMinDist;           // +0x88
+    float      m_fMaxDist;           // +0x8c
+    BYTE       m_abUnk90[0x24];
+    float      m_fDist;              // +0xb4
+};
 
 class CDxSurface;
 
 // GfxCode window manager for the 2D overlays (ctor 0x4f1610).
+class CGfx52fd60;
 class CGfxWinMgr
 {
 public:
     CGfxWinMgr();
     virtual void Unknown0();
     virtual void SetTarget(CDxSurface* pcTarget);   // slot 1
+    virtual void Unknown2();
+    virtual void SetGfx(CDx7Api* pcGfx);            // slot 3
+    CGfxWin* Find(const char* pcName);              // 0x4f1b60
+    void Add4f18c0(CGfx52fd60* pcWin, int iArg);    // 0x4f18c0
+    void Unknown4f1f40();                           // 0x4f1f40
+    void Unknown4f1f60();                           // 0x4f1f60
+    void Unknown4f1f80();                           // 0x4f1f80
 
     BYTE m_ab[0x20];
 };
-class CTgtWinMgr        { public: CTgtWinMgr();        BYTE m_ab[0x5c]; };    // 0x41dff0
-// AoAIncludeCode\KeyMgr.cpp (ctor 0x4b9d30).
-class CKeyInfo;
-class CKeyMgr
+
+// A target window (0x41xxxx; placeholder).
+class CAoATgtWin
 {
 public:
-    CKeyMgr();
-    void Restore();                                  // 0x4ba240
-    CKeyInfo* Find(CKeyInfo* pcKey, int iFlags);     // 0x4bde30
-
-    BYTE m_ab[0x1178];
+    void Enable(bool bOn);           // 0x41ab20
+    void GetRect(RECT* pRect);       // 0x41de20
 };
-class CSceneEntityList  { public: CSceneEntityList();  BYTE m_ab[0x4c]; };    // 0x4c1200
-class CMissileAI        { public: CMissileAI();        BYTE m_ab[0xb0]; };    // 0x4e3e90
 
-// AoAClientCode\MentorDisplay.cpp (ctor 0x46eb00).
-class CMentorDisplay
+// The target-window manager (ctor 0x41dff0, "CAoATgtWinMgr" in its log text).
+class CAoAGame;
+class CTgtWinMgr
 {
 public:
-    CMentorDisplay();
+    CTgtWinMgr();
     virtual void Unknown0();
     virtual void Unknown1();
     virtual void Unknown2();
-    virtual void Unknown3();
-    virtual void Update();                                  // slot 4
+    virtual void SetGfx(CDx7Api* pcGfx);            // slot 3
+    void Init(int iCount, CAoAGame* pcGame, class CArenaInfo* pcArena);   // 0x41e260
+
+    CAoATgtWin* GetIndexedWin(long lIndex)
+    {
+        if (lIndex >= (long)m_cWins.GetCount())
+        {
+            g_cLog.Printf("(Error Check) CAoATgtWinMgr::GetIndexedWin: lIndex(%d) is out of range", lIndex);
+            return NULL;
+        }
+        return m_cWins[lIndex];
+    }
+
+    BYTE                    m_abUnrecovered[0x30];  // +0x04
+    CVarArray<CAoATgtWin*>  m_cWins;                // +0x34
+    BYTE                    m_abUnrecovered1[0x14]; // +0x48
+};
+#include "../AoAIncludeCode/KeyMgr.hpp"
+class CSceneEntityList  { public: CSceneEntityList();  BYTE m_ab[0x4c]; };    // 0x4c1200
+class CGameShip;
+class CGameSelf;
+class CMissileAI                     // 0x4e3e90
+{
+public:
+    CMissileAI();
+    void Track(CGameSelf* pcSelf);   // 0x4e4bb0
+    CGameShip* m_pTarget;            // +0x00 ship the missile is locked on
+    BYTE m_ab[0xac];
+};
+
+// AoAClientCode\MentorDisplay.cpp (ctor 0x46eb00).
+class CMentorDisplay : public CGfxWin
+{
+public:
+    CMentorDisplay();
+    void Setup(CDx3DSurface* pc3D);                         // 0x46f050
     void Draw(IDirect3DDevice7* piDevice, int iArg);        // 0x470000
 
-    BYTE m_ab[0xdb0];
+    BYTE m_ab[0xdac];
+    class CMentorText* m_pcText;     // +0xdb0 (sizeof 0xdb4)
+};
+class CMentorText
+{
+public:
+    void Update();                   // 0x46e850
 };
 
 // GfxCode\ExplosionHdlr.cpp (ctor 0x507920).
@@ -215,7 +282,8 @@ public:
     CExplosionHdlr();
     void SetArg(DWORD dw) { m_dwArg = dw; }
 
-    BYTE  m_abUnrecovered[0x24];
+    BYTE  m_abUnrecovered[0x20];
+    DWORD m_dwUnk20;                 // +0x20 (from CDx7Api +0x25a4)
     DWORD m_dwArg;                   // +0x24
 };
 
@@ -228,18 +296,45 @@ public:
     void Update(DWORD dwNow);        // 0x47f750
     void Draw(IDirect3DDevice7* piDevice);   // 0x483280
     void Restore();                  // 0x480eb0
+    void SetSurface(CDx3DSurface* pc3D);   // 0x480b50
     void SetChatWin(CGfxChatWin* p) { m_pcChatWin = p; }
 
     BYTE  m_abUnrecovered0[0x114];
     CGfxChatWin* m_pcChatWin;        // +0x118
     BYTE  m_abUnrecovered1[0x3d8];
 };
-class CPointProjWin     : public CGfxWin { public: CPointProjWin();     BYTE m_ab[0x184]; };  // 0x47d2e0
-class CFighterSelectWin : public CGfxWin { public: CFighterSelectWin(); BYTE m_ab[0x9f8]; };  // 0x46a340
-class CPointProjection  : public CGfxWin { public: CPointProjection();  BYTE m_ab[0x1a8]; };  // 0x47c5f0
-class CDxMslDisplay     : public CGfxWin { public: CDxMslDisplay();     BYTE m_ab[0x214]; };  // 0x539460
+class CPointProjWin     : public CGfxWin { public: CPointProjWin();     void SetTextMgr(CDxTextMgr* p);  /* 0x47d4b0 */  BYTE m_ab[0x184]; };  // 0x47d2e0
+class CFighterSelectWin : public CGfxWin
+{
+public:
+    CFighterSelectWin();
+    BYTE  m_ab[0x254];
+    float m_fJoySensitivity;         // +0x258 stick response curve (0.5 default)
+    BYTE  m_ab25c[0x7a0];
+};  // 0x46a340
+class CPointProjection  : public CGfxWin
+{
+public:
+    CPointProjection();              // 0x47c5f0
+    void Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages, CDx3DSurface* pc3D);   // 0x47c870
+    BYTE m_ab[0x1a8];
+};
+class CDxMslDisplay     : public CGfxWin
+{
+public:
+    CDxMslDisplay();                 // 0x539460
+    void Setup();                    // 0x539a00
+    void Set539c20(class CShipSystems* p);   // 0x539c20
+    BYTE m_ab[0x214];
+};
 class CDxTrails         : public CGfxWin { public: CDxTrails();         BYTE m_ab[0x948]; };  // 0x562b20
-class CDxTgtShipWin     : public CGfxWin { public: CDxTgtShipWin();     BYTE m_ab[0x2b0]; };  // 0x557db0
+class CDxTgtShipWin     : public CGfxWin
+{
+public:
+    CDxTgtShipWin();
+    void SetShip(class CShipSystems* pcSystems, class CGameShipLabel* pcLabel, int iArg);  // 0x558480
+    BYTE m_ab[0x2b0];
+};  // 0x557db0
 
 extern CDxTrails*     g_pcTrails;        // 0x5e352c
 extern CDxTgtShipWin* g_pcTgtShipWin;    // 0x5e3530

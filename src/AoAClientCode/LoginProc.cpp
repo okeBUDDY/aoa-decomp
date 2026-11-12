@@ -20,12 +20,12 @@
 #define IDC_LOGIN               0x3f4
 #define IDC_SERVER              0x3f5
 #define IDC_LOGIN_NEW           0x3f6
-#define IDC_CREATE_ACCOUNT      0x3f7
+#define IDC_TUTORIAL_MODE       0x3f7   // "TutorialModeButton": offline login
 #define IDC_SEND_PASSWORD       0x3f8
 #define IDC_PASSWORD            0x3f9
 #define IDC_QUIT                0x432
 #define IDC_STATUS              0x434
-#define IDC_ACCOUNT             0x43e
+#define IDC_CREATE_ACCOUNT      0x43e   // "CreateAccountButton"
 #define IDD_ACCOUNT             0x89
 // The password-reminder control's text also serves as the connect status line.
 #define IDC_STATUS_LINE         IDC_SEND_PASSWORD
@@ -61,7 +61,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd)
     FillFields();
 
     EnableWindow(GetDlgItem(m_hWnd, IDC_LOGIN), FALSE);
-    EnableWindow(GetDlgItem(m_hWnd, IDC_ACCOUNT), FALSE);
+    EnableWindow(GetDlgItem(m_hWnd, IDC_CREATE_ACCOUNT), FALSE);
     SetDlgItemText(m_hWnd, IDC_STATUS, "Searching for connection to Internet...");
     SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_NEW));
 
@@ -196,7 +196,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
     else
     {
         GetDlgItemText(m_hWnd, IDC_SERVER, g_acServerHost, 0x12);
-        CGameNet* pNet = g_pGame->m_pNet;
+        CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
         pNet->m_cServer.Set(inet_addr(g_acServerHost), pPrefs->m_usPort);
     }
 
@@ -451,7 +451,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             EndDialog(hWnd, 0);
             return -1;
 
-        case IDC_ACCOUNT:
+        case IDC_CREATE_ACCOUNT:
         {
             HWND hParent = GetParent(hWnd);
             if (DialogBoxParam((HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE),
@@ -485,7 +485,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             return -1;
         }
 
-        case IDC_CREATE_ACCOUNT:
+        case IDC_TUTORIAL_MODE:
             g_cLoginInfo.m_sFlags.m_bNewAccount = 1;
             // fall through
         case IDC_LOGIN_NEW:
@@ -565,7 +565,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             iSel = SendMessage(hServer, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)acHost);
             if (iSel == CB_ERR)
                 g_cLog.Printf("PANIC -- LoginDlgProc Cute, string just added, now Windows denies it exists");
-            CGameNet* pNet = g_pGame->m_pNet;
+            CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
             pNet->m_cServer.Set(inet_addr(acOverride), pPrefs->m_usPort);
         }
         else
@@ -574,13 +574,13 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             iSel = SendMessage(hServer, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)acHost);
             if (iSel == CB_ERR)
                 g_cLog.Printf("PANIC -- LoginDlgProc Cute2, string just added, now Windows denies it exists");
-            CGameNet* pNet = g_pGame->m_pNet;
+            CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
             pNet->m_cServer.Set(inet_addr(acHost), pPrefs->m_usPort);
         }
         SendMessage(hServer, CB_SETCURSEL, iSel, 0);
         SetDlgItemText(hWnd, IDC_STATUS, "Connection to Internet established...");
         EnableWindow(GetDlgItem(hWnd, IDC_LOGIN), TRUE);
-        EnableWindow(GetDlgItem(hWnd, IDC_ACCOUNT), TRUE);
+        EnableWindow(GetDlgItem(hWnd, IDC_CREATE_ACCOUNT), TRUE);
         SetFocus(GetDlgItem(hWnd, IDC_LOGIN));
         return -1;
     }

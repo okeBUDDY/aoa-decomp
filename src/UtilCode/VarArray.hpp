@@ -23,6 +23,7 @@ public:
     }
 
     void SetSimpleCopy(bool b) { m_bSimpleCopy = b; }
+    void SetGrowBy(unsigned int uGrowBy) { m_uGrowBy = uGrowBy; }
 
     // Remove elements lStart..lEnd inclusive; (-1, -1) frees everything.
     void Remove(long lStart, long lEnd);

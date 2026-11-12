@@ -49,12 +49,19 @@ public:
     void Reset();                       // 0x47afe0
     void Write(CDataStream& rcStream);  // 0x47b380
     bool Read(CDataStream& rcStream);   // 0x47b7b0
+    void SetPlayerState(int iId, int iState);   // 0x47b230
 
     // flag tests as shifts of the whole word
     bool IsFlag3() const { return (m_dwFlags >> 3) & 1; }
+    bool IsFlag4() const { return (m_dwFlags >> 4) & 1; }
+    bool IsFlag5() const { return (m_dwFlags >> 5) & 1; }
     bool IsSound() const { return (m_dwFlags >> 6) & 1; }
     bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
     bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
+    bool IsFlag11() const { return (m_dwFlags >> 11) & 1; }
+    bool IsInvertY() const { return (m_dwFlags >> 12) & 1; }
+    bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
+    bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
 
     int          m_iId;                 // +0x00 (-1 after Reset)
     CVarArray<SLoginRecord64> m_cRecords;   // +0x04

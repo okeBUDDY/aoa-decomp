@@ -35,7 +35,155 @@ public:
     T*           m_pcFirstNode;     // +0x00
     T*           m_pcLastNode;      // +0x04
     unsigned int m_uNodeCount;      // +0x08
-    bool         m_bUnk;            // +0x0c
+    bool         m_bUnk;            // +0x0c (list of data nodes: one node per item)
 };
+
+// A node holding a pointer to an item (vtable 0x59efb4 for CGfxWin items). It
+// links itself at the tail of its parent list when constructed and unlinks
+// itself when destroyed, deleting the item if it owns it. Placeholder name.
+template <class D>
+class CPtrDNode
+{
+public:
+    typedef CPtrDList< CPtrDNode<D> > CList;
+
+    CPtrDNode(CList* pcParentList, D* pcItem)
+    {
+#line 45
+        AOA_ASSERT(pcParentList);
+        m_pcParent = pcParentList;
+        m_pcNext = 0;
+        m_pcPrev = 0;
+        CPtrDNode* pcLastNode = m_pcParent->m_pcLastNode;
+        if (pcLastNode)
+        {
+            pcLastNode->m_pcNext = this;
+            m_pcPrev = pcLastNode;
+        }
+        else
+        {
+#line 58
+            AOA_ASSERT(!m_pcParent->m_pcFirstNode);
+            m_pcParent->m_pcFirstNode = this;
+        }
+        m_pcParent->m_pcLastNode = this;
+        m_pcParent->m_uNodeCount++;
+        m_pcItem = pcItem;
+        m_bOwnsItem = true;
+    }
+    virtual ~CPtrDNode()
+    {
+#line 78
+        AOA_ASSERT(m_pcParent);
+        if (m_pcNext)
+            m_pcNext->m_pcPrev = m_pcPrev;
+        if (m_pcPrev)
+            m_pcPrev->m_pcNext = m_pcNext;
+        if (m_pcItem && m_bOwnsItem)
+        {
+            delete m_pcItem;
+            m_pcItem = 0;
+        }
+        if (m_pcParent->m_pcLastNode == this)
+        {
+#line 91
+            AOA_ASSERT(m_pcNext == 0);
+            m_pcParent->m_pcLastNode = m_pcPrev;
+        }
+        if (m_pcParent->m_pcFirstNode == this)
+        {
+#line 98
+            AOA_ASSERT(m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = m_pcNext;
+        }
+#line 103
+        AOA_ASSERT(m_pcParent->m_uNodeCount > 0);
+        m_pcParent->m_uNodeCount--;
+    }
+
+    // relink this node right after pcRefNode
+    void MoveAfter(CPtrDNode* pcRefNode)
+    {
+#line 130
+        AOA_ASSERT(pcRefNode);
+        AOA_ASSERT(m_pcParent);
+        if (pcRefNode == this || pcRefNode == m_pcPrev)
+            return;
+        if (m_pcNext)
+            m_pcNext->m_pcPrev = m_pcPrev;
+        if (m_pcPrev)
+            m_pcPrev->m_pcNext = m_pcNext;
+        if (m_pcParent->m_pcLastNode == this)
+        {
+#line 146
+            AOA_ASSERT(m_pcNext == 0);
+            m_pcParent->m_pcLastNode = m_pcPrev;
+        }
+        if (m_pcParent->m_pcLastNode == pcRefNode)
+        {
+#line 153
+            AOA_ASSERT(pcRefNode->m_pcNext == 0);
+            m_pcParent->m_pcLastNode = this;
+        }
+        if (m_pcParent->m_pcFirstNode == this)
+        {
+#line 160
+            AOA_ASSERT(m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = m_pcNext;
+        }
+        CPtrDNode* pcNext = pcRefNode->m_pcNext;
+        pcRefNode->m_pcNext = this;
+        m_pcPrev = pcRefNode;
+        m_pcNext = pcNext;
+        if (pcNext)
+            pcNext->m_pcPrev = this;
+    }
+
+    CPtrDNode* m_pcPrev;            // +0x04
+    CPtrDNode* m_pcNext;            // +0x08
+    CList*     m_pcParent;          // +0x0c
+    D*         m_pcItem;            // +0x10
+    unsigned long m_dwUnk14;        // +0x14
+    bool       m_bOwnsItem;         // +0x18
+};
+
+// A list of item nodes. Placeholder name.
+template <class D>
+class CPtrDataList : public CPtrDList< CPtrDNode<D> >
+{
+public:
+    typedef CPtrDNode<D> CNode;
+
+    CNode* FindNode(D* pcItem)
+    {
+        for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->m_pcItem == pcItem)
+                return pcNode;
+        return 0;
+    }
+
+    CNode* Add(D* pcItem, bool bOwnsItem);
+};
+
+template <class D>
+CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, bool bOwnsItem)
+{
+#line 430
+    AOA_ASSERT(pcItem);
+    if (m_bUnk)
+    {
+        CNode* pcFound = FindNode(pcItem);
+        if (pcFound)
+        {
+            pcFound->m_bOwnsItem |= bOwnsItem;
+            return pcFound;
+        }
+    }
+    CNode* pcNode = new CNode(this, pcItem);
+#line 448
+    AOA_ASSERT(pcNode == m_pcLastNode);
+    pcNode->m_bOwnsItem = bOwnsItem;
+    return m_pcLastNode;
+}
 
 #endif

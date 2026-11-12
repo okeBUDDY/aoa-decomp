@@ -44,6 +44,16 @@ public:
         return m_pcStr[0] == '\0';
     }
     const char* AppendFormat(const char* pcFormat, ...);
+    void Append(const char* pcStr)
+    {
+        if (m_uAlloc - m_uLength <= strlen(pcStr))
+            Format("%s%s", Str(), pcStr);
+        else
+        {
+            strcpy(m_pcStr + m_uLength, pcStr);
+            UpdateLength();
+        }
+    }
     void Write(class CDataStream& rcStream);
     void Read(class CDataStream& rcStream);
     void Truncate(int iPos);
@@ -69,6 +79,7 @@ public:
     }
 
     CStr& operator=(const char* pcStr) { Set(pcStr); return *this; }
+    CStr& operator=(const CStr& rcStr) { if (this != &rcStr) Set(rcStr.m_pcStr); return *this; }
     operator const char*() const { return m_pcStr; }
     // never NULL: "" for an unset string
     const char* Str() const { return m_pcStr != 0 ? m_pcStr : ""; }

@@ -9,9 +9,9 @@ public:
     virtual ~CDxSurface();                        // vtable slot 0
     virtual void Free();                          // vtable slot 1
 
-    void Reset(int iArg1, int iArg2);             // 0x54a7d0
+    bool Reset(int iArg1, int iArg2);             // 0x54a7d0 true when the surface was lost and recreated
     int  Flip(int iArg);                          // 0x54aa00
-    void Fill(RECT* prc, int iArg);               // 0x54af80
+    HRESULT Fill(RECT* prc, int iArg);            // 0x54af80
     void FillArea(int iArg) { Fill(&m_rcArea, iArg); }
 
     BYTE m_abUnrecovered1[0x70];                  // +0x04

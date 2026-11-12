@@ -9,6 +9,16 @@
 
 class CPlayerLoginInfo;
 class CSceneRefresh;
+struct SShipState;
+
+// Scene +0x14c: the arena size in map units. Placeholder.
+class CSceneMap
+{
+public:
+    BYTE m_abUnrecovered[0x194];
+    int  m_iSizeX;                   // +0x194
+    int  m_iSizeY;                   // +0x198
+};
 
 // The object the game unregisters as its warning-indicator listener
 // (CAoAGame::m_pWarningNotify). It is the second base of CWarningIndicator,
@@ -28,30 +38,21 @@ class CWarningIndicator : public CWarningIndicatorBase, public CWarningNotify
 {
 public:
     CWarningIndicator();             // 0x522b70 (0x2fc bytes)
-    BYTE m_abUnrecovered[0x2a0];
+    class CGameSelf* m_pcSelf;       // +0x5c
+    BYTE m_abUnrecovered[0x29c];
 };
 
 class CAoAGfx;                       // AoA_Gfx.hpp (included at the end)
 class CDx7Api;
 
-// Window manager for the in-game windows (scene +0x180). Placeholder.
-class CGameWndMgr
+// Scene +0x160: takes the login info's float at +0x28. Placeholder.
+class CSceneScale
 {
 public:
-    CGameWndMgr();                   // 0x50e4c0
-    void OnMove(int x, int y);       // 0x50e7c0
-
-    void Tick();                     // 0x50e870
-    void SetUnk80(int i) { m_iUnk80 = i; }
-
-    BYTE m_abUnrecovered0[0x10];
-    int  m_iCursorX;                 // +0x10
-    int  m_iCursorY;                 // +0x14
-    BYTE m_abUnrecovered1[0x64];
-    bool m_bShowCursor;              // +0x7c draw the cursor over the 3D view
-    int  m_iUnk80;                   // +0x80 (the scene sets 1000)
-    BYTE m_abUnrecovered2[0x10];
+    void Set(float fValue);          // 0x4ea220
 };
+
+#include "../GfxCode/GameWndMgr.hpp"
 
 // First base: vtable only (0x5954cc, 2 slots).
 class CSceneIface
@@ -92,14 +93,22 @@ public:
 
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
     void UpdateTime();               // 0x44bfc0
-    bool ProcessInput();             // 0x44c090
+    bool UpdateActiveEntityList();   // 0x44c090 (name from its log text)
+    void ShowMessage(const char* pcText);    // 0x44eb70
+    void AddEntity(SShipState* psState);     // 0x44ef80
+    void ClearMissileLock(int iArg);         // 0x4553b0
+    void Update44f560();             // 0x44f560
+    void Update44be00();             // 0x44be00
     CDx7Api::SView* GetViewTarget(); // 0x44aeb0
     void Release();                  // 0x44aed0 (also the windowed-mode switch)
     void PrepareArena();             // 0x44e040
     void StartOffline();             // 0x44de30
     void OnConnected();              // 0x455950
     bool CheckLoginName(CStr* pcName, int iWhich);  // 0x455500
-    void EnterGraphicsMode(int iDevice, int iMode, bool bFullScreen);   // 0x44b350
+    CAoAGfx* ActivateGfxEngine(int iDevice, int iMode, bool bExclusive);  // 0x44b350
+    void InitWindows();              // 0x44fdb0
+    void Unknown454d70();            // 0x454d70
+    void Set44f140(bool bArg);       // 0x44f140
     void SetUnk455370(bool bArg);    // 0x455370
     // Loads the saved account details for pcLogin into pcInfo.
     bool LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin);   // 0x455c10
@@ -148,9 +157,12 @@ public:
     CDxTgtWinSet*     m_pcTgtWins;        // +0x138
     DWORD             m_dwUnk13c;         // +0x13c
     CGfxChatWin*      m_pcChatWin;        // +0x140
-    DWORD             m_adwUnk144[5];     // +0x144
+    DWORD             m_adwUnk144[2];     // +0x144
+    CSceneMap*        m_pcMap;            // +0x14c
+    DWORD             m_adwUnk150[2];     // +0x150
     CSceneRefresh*    m_pcRefresh;        // +0x158 polled every 1.5 s while shown
-    DWORD             m_adwUnk15c[2];     // +0x15c
+    DWORD             m_dwUnk15c;         // +0x15c
+    CSceneScale*      m_pcScale;          // +0x160
     CExplosionHdlr*   m_pcExplosions;     // +0x164
     DWORD             m_dwUnk168;         // +0x168
     CTimeWinDx*       m_pcTimeWin;        // +0x16c
@@ -182,6 +194,8 @@ public:
 };
 
 extern CAoAScene* g_pScene;          // 0x5e3524
+// Shows pcText on the scene's message line if there is a scene (0x449cd0).
+void ShowSceneMessage(const char* pcText);
 
 #include "AoA_Gfx.hpp"
 

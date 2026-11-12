@@ -70,7 +70,7 @@ int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, char cMode)
     if (pEntry == NULL)
         return 3;
 
-    CGameNet* pNet = g_pGame->m_pNet;
+    CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
     pNet->m_cServer = pEntry->m_cAddr;
     g_cLog.Printf("CClientComm::ConnectToStation [%s]", inet_ntoa(pNet->m_cServer.m_cAddr.sin_addr));
 
@@ -97,7 +97,7 @@ int CClientComm::RequestGameserverConnect(int iServer)
 {
     m_iGameServer = iServer;
     m_bUnk11d4 = false;
-    CGameNet* pNet = g_pGame->m_pNet;
+    CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
     pNet->m_cServer.Set(inet_addr(m_pGameServers[iServer].m_acHost),
                         m_pGameServers[iServer].m_usPort);
     g_cLog.Printf("CClientComm::RequestGameserverConnect %d", iServer);
@@ -107,7 +107,7 @@ int CClientComm::RequestGameserverConnect(int iServer)
     m_dwUnka70 = 0;
     m_dwTimeout = g_pTimer->m_dwNow + 10000;
     m_cMode = 0;
-    Connect(m_pStationLogin, &g_pGame->m_pNet->m_cServer, 0);
+    Connect(m_pStationLogin, &g_pGame->m_acSelf[0].m_pNet->m_cServer, 0);
     return 10;
 }
 

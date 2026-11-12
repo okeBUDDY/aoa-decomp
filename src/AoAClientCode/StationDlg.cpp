@@ -4,6 +4,7 @@
 #include "StationDlg.h"
 #include "ClientComm.h"
 #include "AoAClient.h"
+#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
 
 // FUNCTION: 0x408780
 CStationDlg::CStationDlg()
@@ -38,12 +39,106 @@ LRESULT CStationDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define IDC_HANDLE_LIST     0x3e8   // list view of the player's handles
 #define IDC_MESSAGES        0x443
 #define DISPID_SKIN_CLICK   5       // _ISkinFormEvents::Click
+#define DISPID_BUTTON_CLICK 1       // _ISkinButtonEvents::Click
+
+// Classic push buttons in the station dialog template (IDD 0x80).
+#define IDC_PLAY            0x3f4
+#define IDC_BUG_REPORT      0x3f5
+#define IDC_ADD_HANDLE      0x3f6
+#define IDC_QUIT            0x432
+#define IDC_COMMIT          0x47e
+#define IDC_CHANGE_PASSWORD 0x481
+#define IDC_OUTERCHANGE     0x49a
+
+// ActiveSkin buttons (SkinButton controls) drawn over them.
+#define IDC_SKIN_PLAY           0x509
+#define IDC_SKIN_QUIT           0x50a
+#define IDC_SKIN_BUG_REPORT     0x50b
+#define IDC_SKIN_LIST_MODE0     0x50c   // player list filter tabs
+#define IDC_SKIN_LIST_MODE1     0x50d
+#define IDC_SKIN_LIST_MODE3     0x50e
+#define IDC_SKIN_CHANGE_PASSWORD 0x52d  // options page
+#define IDC_SKIN_PROFILE_PASSWORD 0x52f // profile page
+#define IDC_SKIN_ADD_HANDLE     0x530
+#define IDC_SKIN_COMMIT         0x531
+#define IDC_SKIN_OUTERCHANGE    0x538
+
+// Controls on the three lobby pages, from the dialog template. The skin
+// controls have no caption, so most names only say what kind of control
+// they are (SkinPanel, SkinLabel) and which page they belong to.
+// Servers page
+#define IDC_SRV_PANEL1          0x514
+#define IDC_SRV_PANEL2          0x515
+#define IDC_SRV_LABEL1          0x50f
+#define IDC_SRV_LABEL2          0x510
+#define IDC_SRV_LABEL3          0x511
+#define IDC_SRV_LABEL4          0x508
+#define IDC_SHOW_ONLINE_SELECTED 0x427
+#define IDC_SHOW_ONLINE_STATION 0x42c
+#define IDC_SHOW_ONLINE_ALL     0x42a
+#define IDC_PLAYER_LIST         0x42b
+#define IDC_SRV_TEXT1           0x42e
+#define IDC_SRV_TEXT2           0x42d
+#define IDC_SRV_TEXT3           0x429
+// Options page
+#define IDC_OPT_PANEL1          0x51e
+#define IDC_OPT_PANEL2          0x523
+#define IDC_OPT_PANEL3          0x522
+#define IDC_OPT_PANEL4          0x521
+#define IDC_OPT_LABEL1          0x527
+#define IDC_OPT_LABEL2          0x528
+#define IDC_OPT_LABEL3          0x529
+#define IDC_OPT_LABEL4          0x52c
+#define IDC_OPT_LABEL5          0x52b
+#define IDC_OPT_LABEL6          0x51f
+#define IDC_OPT_LABEL7          0x520
+#define IDC_OPT_LABEL8          0x52e
+#define IDC_OPT_LABEL9          0x524
+#define IDC_OPT_LABEL10         0x525
+#define IDC_OPT_LABEL11         0x526
+#define IDC_DEVICE              0x401   // display device combo box
+#define IDC_MODE                0x402   // display mode combo box
+#define IDC_OPT_COMBO1          0x48b
+#define IDC_OPT_COMBO2          0x48c
+#define IDC_OPT_BACK            0x406   // "<-"
+#define IDC_OPT_CHECK1          0x3fc
+#define IDC_OPT_CHECK2          0x3fa
+#define IDC_OPT_CHECK3          0x3fb
+#define IDC_OPT_CHECK4          0x48a
+#define IDC_OPT_CHECK5          0x3ff
+#define IDC_OPT_CHECK6          0x400
+#define IDC_GAMMA_M2            0x423   // "-2"
+#define IDC_GAMMA_M1            0x422   // "-1"
+#define IDC_GAMMA_NORMAL        0x41f   // "Normal"
+#define IDC_GAMMA_P1            0x420   // "+1"
+#define IDC_GAMMA_P2            0x421   // "+2"
+// Profile page
+#define IDC_PRF_PANEL           0x535
+#define IDC_PRF_LABEL1          0x536
+#define IDC_PRF_LABEL2          0x537
+#define IDC_PRF_LABEL3          0x532
+#define IDC_PRF_LABEL4          0x533
+#define IDC_PRF_LABEL5          0x534
+#define IDC_PRF_COMBO1          0x442
+#define IDC_PRF_COMBO2          0x441
+#define IDC_PRF_EDIT1           0x489
+#define IDC_PRF_EDIT2           0x474
+#define IDC_PRF_EDIT3           0x475
 
 // FUNCTION: 0x408960 ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
-// The original map also has dispid-1 entries for controls 0x509-0x538
-// (handlers 0x40a370-0x40ae90), not written yet.
 BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
     ON_EVENT(CStationDlg, IDC_STATION_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE0, DISPID_BUTTON_CLICK, OnClickListMode0, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE1, DISPID_BUTTON_CLICK, OnClickListMode1, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE3, DISPID_BUTTON_CLICK, OnClickListMode3, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_ADD_HANDLE, DISPID_BUTTON_CLICK, OnClickAddHandle, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_BUG_REPORT, DISPID_BUTTON_CLICK, OnClickBugReport, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_COMMIT, DISPID_BUTTON_CLICK, OnClickCommit, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_OUTERCHANGE, DISPID_BUTTON_CLICK, OnClickOuterchange, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_PLAY, DISPID_BUTTON_CLICK, OnClickPlay, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_QUIT, DISPID_BUTTON_CLICK, OnClickQuit, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_CHANGE_PASSWORD, DISPID_BUTTON_CLICK, OnClickChangePassword, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK, OnClickProfilePassword, VTS_NONE)
 END_EVENTSINK_MAP()
 
 // FUNCTION: 0x408970
@@ -110,10 +205,251 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
         m_pcChatDlg->ShowWindow(SW_SHOW);
 }
 
+// FUNCTION: 0x40a370
+// The three list-mode tabs act as radio buttons: pick the mode, release the others.
+void CStationDlg::OnClickListMode0()
+{
+    if (g_pAOAStationDlg)
+        g_pAOAStationDlg->SetListMode(0);
+    ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
+    ISkinButtonPtr pMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
+    pMode1->put_Pressed(0);
+    ISkinButtonPtr pMode3 = GetDlgItem(IDC_SKIN_LIST_MODE3)->GetControlUnknown();
+    pMode3->put_Pressed(0);
+}
+
+// FUNCTION: 0x40a540
+void CStationDlg::OnClickListMode1()
+{
+    if (g_pAOAStationDlg)
+        g_pAOAStationDlg->SetListMode(1);
+    ISkinButtonPtr pMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
+    pMode0->put_Enabled(0);
+    ISkinButtonPtr pMode3 = GetDlgItem(IDC_SKIN_LIST_MODE3)->GetControlUnknown();
+    pMode3->put_Enabled(0);
+}
+
+// FUNCTION: 0x40a6c0
+void CStationDlg::OnClickListMode3()
+{
+    if (g_pAOAStationDlg)
+        g_pAOAStationDlg->SetListMode(3);
+    ISkinButtonPtr pMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
+    pMode1->put_Enabled(0);
+    ISkinButtonPtr pMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
+    pMode0->put_Enabled(0);
+}
+
 // FUNCTION: 0x40a840
 HBRUSH CStationDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 {
     return CDialog::OnCtlColor(pDC, pWnd, nCtlColor);
+}
+
+// FUNCTION: 0x40a860
+void CStationDlg::ShowServersPage(int nCmdShow)
+{
+    CWnd* pWnd;
+    pWnd = GetDlgItem(IDC_SRV_PANEL1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_PANEL2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_LABEL1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_LABEL2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_LABEL3);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_LABEL4);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_PLAY);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_BUG_REPORT);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_QUIT);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SHOW_ONLINE_SELECTED);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SHOW_ONLINE_STATION);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SHOW_ONLINE_ALL);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_HANDLE_LIST);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PLAYER_LIST);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_TEXT1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_TEXT2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SRV_TEXT3);
+    pWnd->ShowWindow(nCmdShow);
+}
+
+// FUNCTION: 0x40a9c0
+void CStationDlg::ShowOptionsPage(int nCmdShow)
+{
+    CWnd* pWnd;
+    pWnd = GetDlgItem(IDC_OPT_PANEL1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_PANEL2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_PANEL3);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_PANEL4);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL3);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL4);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL5);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL6);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL7);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL8);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL9);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL10);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_LABEL11);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_CHANGE_PASSWORD);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_DEVICE);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_MODE);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_COMBO1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_COMBO2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_BACK);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK3);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK4);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK5);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_OPT_CHECK6);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_GAMMA_M2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_GAMMA_M1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_GAMMA_NORMAL);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_GAMMA_P1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_GAMMA_P2);
+    pWnd->ShowWindow(nCmdShow);
+}
+
+// FUNCTION: 0x40ac50
+void CStationDlg::ShowProfilePage(int nCmdShow)
+{
+    CWnd* pWnd;
+    pWnd = GetDlgItem(IDC_PRF_PANEL);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_LABEL1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_LABEL2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_LABEL3);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_LABEL4);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_LABEL5);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_ADD_HANDLE);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_OUTERCHANGE);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_SKIN_COMMIT);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_COMBO1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_COMBO2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_EDIT1);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_EDIT2);
+    pWnd->ShowWindow(nCmdShow);
+    pWnd = GetDlgItem(IDC_PRF_EDIT3);
+    pWnd->ShowWindow(nCmdShow);
+}
+
+// FUNCTION: 0x40ad90
+void CStationDlg::OnClickAddHandle()
+{
+    if (!g_cLoginInfo.IsOffline())
+        SendDlgItemMessage(IDC_ADD_HANDLE, BM_CLICK, 0, 0);
+    else
+        MessageBox("Not Available Offline", "Ace of Angels");
+}
+
+// FUNCTION: 0x40adc0
+void CStationDlg::OnClickBugReport()
+{
+    if (!g_cLoginInfo.IsOffline())
+        SendDlgItemMessage(IDC_BUG_REPORT, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ade0
+void CStationDlg::OnClickCommit()
+{
+    if (!g_cLoginInfo.IsOffline())
+        SendDlgItemMessage(IDC_COMMIT, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ae00
+void CStationDlg::OnClickOuterchange()
+{
+    if (!g_cLoginInfo.IsOffline())
+        SendDlgItemMessage(IDC_OUTERCHANGE, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ae20
+void CStationDlg::OnClickPlay()
+{
+    m_pcChatDlg->ShowWindow(SW_HIDE);
+    SendDlgItemMessage(IDC_PLAY, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ae50
+void CStationDlg::OnClickQuit()
+{
+    SendDlgItemMessage(IDC_QUIT, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ae70
+void CStationDlg::OnClickChangePassword()
+{
+    SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x40ae90
+void CStationDlg::OnClickProfilePassword()
+{
+    ISkinButtonPtr pButton = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD)->GetControlUnknown();
+    if (!g_cLoginInfo.IsOffline())
+    {
+        SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
+        pButton->put_Pressed(1);
+    }
 }
 
 // FUNCTION: 0x40af90
