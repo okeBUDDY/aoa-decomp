@@ -16,13 +16,6 @@
 CDxTrails*     g_pcTrails;           // 0x5e352c
 
 // Frame statistics kept by the main window's obj (0x40b150).
-class CFrameStats
-{
-public:
-    void Tick(DWORD dwNow);
-
-    DWORD m_dwTime;                   // +0x00
-};
 // Resource cache (0x5e4200): loads a named resource. Placeholder.
 class CResMgr
 {
@@ -37,7 +30,6 @@ public:
 };
 
 extern CTimer*     g_pTimer;          // 0x5e350c
-extern CFrameStats g_cFrameStats;     // 0x5e2e18
 extern DWORD g_dwTickAhead;           // 0x5e35c4 now + 21 ms
 extern DWORD g_dwPlayTime;            // 0x5e35b8 ms summed over frames
 extern DWORD g_dwFps;                 // 0x5e451c
@@ -413,7 +405,7 @@ bool CAoAScene::UpdateActiveEntityList()
             cMatrix.SetPos(&vEye);
             pcLabel->m_cModel.SetMatrix(&cMatrix, 1);
             pcSelf->Update2(g_pTimer->m_dwNow);
-            m_pcGfx->SetCamera(pcLabel->GetViewFrame(g_cFrameStats.m_dwTime),
+            m_pcGfx->SetCamera(pcLabel->GetWorldFrame(),
                                g_cFrameStats.m_dwTime);
             pcTarget->Project(pcSelf, &m_pcGfx->m_cView, 0);
             if (g_pGame->m_pcArena->HasShip(pcTarget->m_dwNetId))

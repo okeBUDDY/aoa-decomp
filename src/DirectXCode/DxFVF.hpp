@@ -27,6 +27,8 @@ public:
     void SetTexCoords(int iVertex, int iStage, const DWORD* pdwMin, const DWORD* pdwMax);   // 0x52c140
     void SetColor(int iArg1, int iArg2, DWORD dwColor);  // 0x52c2a0
     void Draw(IDirect3DDevice7* piDevice, int iArg);     // 0x52c5f0
+    // draws iVertices vertices as iIndices indices (quads: 6 per 4)
+    void DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices, int iArg);   // 0x52c6c0
 
     // primitives queued since the last Empty
     unsigned int GetPrimCount()

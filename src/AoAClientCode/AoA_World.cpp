@@ -3,12 +3,79 @@
 #include "AoAScene.h"
 #include "AoAGame.h"
 #include "AoAClient.h"
+#include "AOAStationDlg.h"
+#include "ClientComm.h"
 
 // FUNCTION: 0x4aee60
 void CAoAGame::NotifyTracker(DWORD dwArg)
 {
     if (m_pcTracker)
         m_pcTracker->Notify(GetSelf(), dwArg, 0);
+}
+
+// FUNCTION: 0x4aee90
+void CAoAGame::Update()
+{
+    if (m_pcTracker)
+        m_pcTracker->Update();
+    CGameShip* pcTarget = g_pScene->m_pcMissileAI->m_pTarget;
+    if (pcTarget && pcTarget->m_iUnk1d8 == 11)
+        g_pScene->Fn4554d0(10.0f);
+    bool bDocked = GetSelf()->m_bDocked;
+    if (bDocked && !pcTarget)
+    {
+        // the body of UnDockObject, repeated here
+        CGameShip* pcObj = GetSelf();
+        if (!pcObj)
+            g_cLog.Printf("WARNING CAOAWorld::UnDockObject NULL pcObj");
+        else if (pcObj->m_bDocked)
+            pcObj->m_bDocked = false;
+        ShowSceneMessage("Undocked shields re-energized");
+        return;
+    }
+    if (pcTarget && pcTarget->m_pLabel && pcTarget->m_pLabel->m_fUnk168 < 1500.0f &&
+        pcTarget->m_iUnk1d8 == 11 && !bDocked)
+    {
+        if (GetSelf()->m_sState.m_fSpeed > 1000.0f)
+        {
+            ShowSceneMessage("You are travelling to fast to dock");
+            return;
+        }
+        DockObject(GetSelf(), pcTarget);
+        ShowSceneMessage("Docked, You may change ships without penalty");
+        GetSelf()->m_bUnk394 = false;
+        g_pSound->Fn4937e0(0x36, 0);
+        return;
+    }
+    if (pcTarget && pcTarget->m_pLabel && pcTarget->m_pLabel->m_fUnk168 < 1500.0f &&
+        pcTarget->m_iUnk1d8 == 12 && !bDocked)
+    {
+        g_pClientComm->RequestResupply(GetSelf(), pcTarget->m_szName);
+        return;
+    }
+    for (unsigned short i = 0; i < m_usLimit; i++)
+    {
+        if (m_acShips[i].m_iUnk1d8 == 11 && m_acShips[i].m_pLabel &&
+            m_acShips[i].m_pLabel->m_fUnk168 < m_fNearRange && m_acShips[i].m_iUnk1c0 == -1)
+        {
+            if (!m_acShips[i].m_bNearNotified)
+            {
+                ShowSceneMessage("Near Dock, command: /dock to resupply");
+                m_acShips[i].m_bNearNotified = true;
+            }
+        }
+        else if (m_acShips[i].m_iUnk1d8 == 12 && m_acShips[i].m_pLabel &&
+                 m_acShips[i].m_pLabel->m_fUnk168 < m_fNearRange && m_acShips[i].m_iUnk1c0 == -1)
+        {
+            if (!m_acShips[i].m_bNearNotified)
+            {
+                ShowSceneMessage("Near Resupply Center, command: /dock to Enter Station");
+                m_acShips[i].m_bNearNotified = true;
+            }
+        }
+        else
+            m_acShips[i].m_bNearNotified = false;
+    }
 }
 
 // FUNCTION: 0x4afbf0

@@ -16,6 +16,10 @@
 
 #define IDP_SOCKETS_INIT_FAILED 0x68
 
+// CStr's inline destructor (Str.hpp); the out-of-line COMDAT copy the linker
+// kept. Every EH unwind funclet that destroys a CStr calls it.
+// FUNCTION: 0x517e30 ??1CStr@@QAE@XZ
+
 extern CLogFile g_cReportLog;               // 0x5e41c8 ("report" log)
 // Log callbacks. Both have identical bodies, so the linker folded them into
 // one function at 0x448020; separate names keep the two stores as immediates.

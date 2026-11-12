@@ -62,7 +62,7 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 
 ## Status
 
-254 of 4,474 functions match, 2.4% of the code. `tools/check.py` without a file name checks everything.
+308 of 4,474 functions match, 2.9% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

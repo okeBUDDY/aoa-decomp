@@ -53,10 +53,14 @@ enum
     CONNECT_ERR20 = 20
 };
 
+class CGameSelf;
+
 class CClientComm : public CAoAComm
 {
 public:
     void RequestPassword(const char* pcEmail);                  // 0x438a00
+    void Unknown48b5f0(int iArg);                               // 0x48b5f0 (6 after a gunshot hit)
+    void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
     void SwitchHandle(const char* pcHandle);                    // 0x438930
     void SetRecvFileState(int iState);
     void SendCommand3(int iArg);

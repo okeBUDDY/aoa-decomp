@@ -41,13 +41,20 @@ public:
     void SetId(int iId) { m_iId = iId; }
     const CStr& GetName() const { return m_cName; }
 
-    unsigned long m_bVisible : 1;    // +0x04
-    unsigned long m_bUnk1 : 1;
-    unsigned long m_bWantsKeys : 1;
+    unsigned char m_bVisible : 1;    // +0x04
+    unsigned char m_bUnk1 : 1;
+    unsigned char m_bWantsKeys : 1;
+    unsigned char m_bFlags3 : 5;     // bits 3-7 not yet identified
+    unsigned char m_bFlags8 : 6;     // +0x05 bits 0-5 not yet identified
+    unsigned char m_bAutoHide : 1;   // +0x05 bit 6: hide after m_dwShowFor ms
     unsigned long m_dwUnk08;         // +0x08
     int           m_iId;             // +0x0c
     unsigned long m_dwUnk10;         // +0x10
     CStr          m_cName;           // +0x14
+    unsigned long m_dwShowFor;       // +0x20 auto-hide delay (0 = never)
+    unsigned long m_dwShownAt;       // +0x24
+    unsigned char m_abUnk28[0xb0];   // +0x28
+    CWinMgr*      m_pcChildMgr;      // +0xd8 child windows
 };
 
 // Mouse input state passed to the windows (only +0x70 is known).

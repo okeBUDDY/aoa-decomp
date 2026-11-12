@@ -61,7 +61,9 @@ public:
     DWORD m_dwUnk38;                    // +0x38 group id compared by CAoAGame::MarkPlayer
     DWORD m_dwUnk3c;                    // +0x3c counter (CAoAGame::IncPlayerUnk3c)
     DWORD m_dwUnk40;                    // +0x40 counter (CAoAGame::IncPlayerUnk40)
-    BYTE  m_abUnk44[0x43];
+    BYTE  m_abUnk44[0xa];
+    long  m_lScore;                     // +0x4e kill score (gunshot trivia adds to it)
+    BYTE  m_abUnk52[0x35];
     DWORD m_dwId;                       // +0x87
     BYTE  m_abUnk8b[0x51];
     char  m_acLogin[64];                // +0xdc
@@ -126,21 +128,38 @@ public:
     CModelFrame m_cFrame;               // +0x4c
 };
 
+template <class T, class ID> class CLinkIDNode;     // LinkList.hpp
+
+// Records gunshot hits for the HUD (two instances in CAoAGame). Placeholder.
+class CHitLog
+{
+public:
+    void Add(DWORD dwNetId, bool bArg);         // 0x495c20
+};
+
 // The object a ship hands out as its label: name and model. Placeholder.
 class CGameShipLabel
 {
 public:
     void Unknown4f9320(int iArg);              // 0x4f9320
-    CFrame* GetViewFrame(DWORD dwTime);        // 0x4f9660
+    CFrame* GetWorldFrame();                   // 0x4f9660 the model frame in world space (cached)
+    D3DVECTOR* GetWorldDir();                  // 0x4f96c0
+    D3DVECTOR* GetWorldPos();                  // 0x4f95d0
 
     BYTE       m_abUnrecovered[0x20];
     CStr       m_cName;                 // +0x20
     CShipModel m_cModel;                // +0x2c (frame position at +0xac)
     BYTE       m_abUnrecovered1[0x44];  // +0xb8
     D3DVECTOR  m_vVelocity;             // +0xfc
-    BYTE       m_abUnrecovered2[0x5c];  // +0x108
+    BYTE       m_abUnrecovered2[0x48];  // +0x108
+    bool       m_bHittable;             // +0x150 gunshots test it (always for the own ship)
+    bool       m_bLinked;               // +0x151 set on the own label's linked labels during a gunshot update
+    BYTE       m_abUnrecovered3[0x12];  // +0x152
     float      m_fUnk164;               // +0x164 (the gunshot score treats 500 as a limit)
     float      m_fUnk168;               // +0x168 distance used instead of the frame position
+    BYTE       m_abUnrecovered4[0xc8];  // +0x16c
+    // First node of a CLinkIDList of labels linked to this one (+0x234).
+    CLinkIDNode<CGameShipLabel, unsigned int>* m_pcLinkedFirst;
 };
 
 // One of a ship's systems (CShipSystems::Get). Placeholder.
@@ -166,10 +185,40 @@ public:
 #define SHIP_CTRL_LOCK_Y   0x08
 #define SHIP_CTRL_LOCK_Z   0x10
 
+// Frame timing (AoA_Scene.cpp); m_dwTime is the current frame's time.
+class CFrameStats
+{
+public:
+    void Tick(DWORD dwNow);
+
+    DWORD m_dwTime;                   // +0x00
+};
+extern CFrameStats g_cFrameStats;     // 0x5e2e18
+
+// A decaying shake (strength, rate, limit, then random offsets). Placeholder.
+struct SShake
+{
+    float m_fStrength;                  // +0x00
+    float m_fRate;                      // +0x04
+    float m_fLimit;                     // +0x08
+    float m_fOffsetX;                   // +0x0c
+    float m_fOffsetY;                   // +0x10
+};
+
+// Starts and runs shakes (global at 0x5e34e0). Placeholder.
+class CShakeMgr
+{
+public:
+    void Start(SShake* psShake, float fStrength, float fRate, float fLimit);   // 0x4902e0
+};
+extern CShakeMgr* g_pcShakeMgr;         // 0x5e34e0
+
 // The ship's flight state (+0x04). The scene queues its address.
 struct SShipState
 {
-    BYTE           m_abUnk000[0xd8];    // ship +0x004
+    BYTE           m_abUnk000[0x24];    // ship +0x004
+    float          m_fSpeed;            // ship +0x028 compared with the docking speed limit
+    BYTE           m_abUnk028[0xb0];    // ship +0x02c
     float          m_fTurnX;            // ship +0x0dc
     float          m_fTurnY;            // ship +0x0e0
     float          m_fTurnZ;            // ship +0x0e4
@@ -181,7 +230,11 @@ struct SShipState
     unsigned short m_usTurnRateY;       // ship +0x114
     WORD           m_wUnk116;
     unsigned short m_usTurnRateX;       // ship +0x118
-    BYTE           m_abUnk11a[0x5a];
+    BYTE           m_abUnk11a[6];
+    SShake         m_sShake;            // ship +0x120 hit shake
+    BYTE           m_abUnk134[0x38];
+    DWORD          m_dwLastAttacker;    // ship +0x16c net ID of the last ship that hit it
+    DWORD          m_dwLastHitTime;     // ship +0x170 frame time of the last hit
 };
 
 // A ship in the game's tables (0x348 bytes). Placeholder names.
@@ -201,6 +254,8 @@ public:
     void Project(CGameSelf* pcViewer, CDx7Api::SView* pView, int iSelf);  // 0x49e180
     void Fn49eea0(CTeam* pcSelfTeam);   // 0x49eea0 after a team change
     void Fn49f1a0(bool bArg);           // 0x49f1a0
+    void TakeDamage(float fDamage, float fScale);   // 0x49e1d0
+    void SetAttacker(DWORD dwNetId);    // 0x49ea90
 
     SShipState      m_sState;           // +0x004
     DWORD           m_dwNetId;          // +0x174 bit 31 set for the game's own ships
@@ -212,32 +267,48 @@ public:
     CShipSystems*   m_pcSystems;        // +0x188
     DWORD           m_dwUnk18c;         // +0x18c
     CGameShipLabel* m_pLabel;           // +0x190
-    BYTE            m_abUnk194[0x50];   // +0x194
+    BYTE            m_abUnk194[0x24];   // +0x194
+    bool            m_bUnk1b8;          // +0x1b8 hits on it are logged
+    BYTE            m_abUnk1b9[7];      // +0x1b9
+    int             m_iUnk1c0;          // +0x1c0 -1 for a dock or resupply center that is open
+    BYTE            m_abUnk1c4[0x14];   // +0x1c4
+    int             m_iUnk1d8;          // +0x1d8 states 8-10 ignore gunshots
+    BYTE            m_abUnk1dc[8];      // +0x1dc
     CTeam*          m_pTeam;            // +0x1e4 the team the ship is on
-    BYTE            m_abUnk1e8[5];      // +0x1e8
+    BYTE            m_abUnk1e8[4];      // +0x1e8
+    bool            m_bUnk1ec;          // +0x1ec no hit shake or damage scaling
     bool            m_bUnk1ed;          // +0x1ed always labelled
     bool            m_bUnk1ee;          // +0x1ee
     bool            m_bDead;            // +0x1ef
-    BYTE            m_abUnk1f0[0xc];    // +0x1f0
+    BYTE            m_abUnk1f0[8];      // +0x1f0
+    bool            m_bUnk1f8;          // +0x1f8 its own shots can hit it
+    BYTE            m_abUnk1f9[3];      // +0x1f9
     DWORD           m_dwPing;           // +0x1fc
     DWORD           m_dwFps;            // +0x200
     int             m_iShields;         // +0x204
-    BYTE            m_abUnk208[0x18];   // +0x208
+    BYTE            m_abUnk208[0x10];   // +0x208
+    float           m_fUnk218;          // +0x218 negative values reduce damage taken (1% per point)
+    BYTE            m_abUnk21c[4];      // +0x21c
     bool            m_bInvulnerable;    // +0x220
     BYTE            m_abUnk221[2];      // +0x221
     bool            m_bUnk223;          // +0x223
-    BYTE            m_abUnk224[0xa4];   // +0x224
+    char            m_szName[0x20];     // +0x224 (size unknown; logged by the gunshot code)
+    BYTE            m_abUnk244[0x84];   // +0x244
     DWORD           m_dwUnk2c8;         // +0x2c8
     BYTE            m_abUnk2cc[9];      // +0x2cc
     bool            m_bUnk2d5;          // +0x2d5
     bool            m_bInSafeZone;      // +0x2d6
     bool            m_bInRadiationZone; // +0x2d7
     bool            m_bInHeatZone;      // +0x2d8
-    BYTE            m_abUnk2d9[0x36];   // +0x2d9
+    BYTE            m_abUnk2d9[0x2f];   // +0x2d9
+    float           m_fBounty;          // +0x308
+    BYTE            m_abUnk30c[3];      // +0x30c
     bool            m_bPrivMode;        // +0x30f set by CAoAGame::ProcessEnterPrivMode
     BYTE            m_abUnk310[2];      // +0x310
     bool            m_bDocked;          // +0x312 cleared by CAoAGame::UnDockObject
-    BYTE            m_abUnk313[0x35];   // +0x313
+    BYTE            m_abUnk313[0x19];   // +0x313
+    bool            m_bNearNotified;    // +0x32c "Near Dock"/"Near Resupply" shown
+    BYTE            m_abUnk32d[0x1b];   // +0x32d
 };
 
 // A player record as the server sends it: a 4-byte header, then the player.
@@ -260,7 +331,9 @@ public:
     DWORD        m_adwUnk34c[4];        // +0x34c
     CGamePlayer* m_pPlayer;             // +0x35c the local player
     CGameShip*   m_pTarget;             // +0x360
-    BYTE         m_abUnk364[0x34];      // +0x364
+    BYTE         m_abUnk364[0x30];      // +0x364
+    bool         m_bUnk394;             // +0x394 cleared on docking
+    BYTE         m_abUnk395[3];
 };
 
 // The terrain object the ship list picks for a position. Placeholder.
@@ -421,6 +494,7 @@ public:
     }
     void SetupTfcGame(int bTfc);                // 0x4b0470 only logs
     void UnDockObject(CGameShip* pcObj);        // 0x4b0620
+    void DockObject(CGameSelf* pcSelf, CGameShip* pcDock);    // 0x4b0570
     CGameShip* GetTableShip(DWORD i);           // 0x4b09f0
     void SetSelfPlayerInfo(SPlayerInfoMsg* psMsg);  // 0x4b1210
     void IncPlayerUnk3c();                      // 0x4b1230
@@ -464,7 +538,9 @@ public:
     // Clears the warning-indicator listener if it is pcNotify.
     void UnregisterWarningNotify(CWarningNotify* pcNotify);   // 0x4a4850
 
-    DWORD        m_adwUnrecovered0[19];     // +0x000000
+    DWORD        m_adwUnrecovered0[17];     // +0x000000
+    long         m_lSelfShots;              // +0x000044 shots fired by the own ship (gunshot trace)
+    long         m_lWatchShots;             // +0x000048 shots fired by m_pcWatchShip
     CGameShip    m_acShips[1025];           // +0x00004c
     CGameSelf    m_acSelf[51];              // +0x0d2394 (count m_ucGameType)
     DWORD        m_dwTableShips;            // +0x0ddadc entries in m_ppShipTable
@@ -492,7 +568,8 @@ public:
     unsigned short m_usLimit;               // +0x0ddb6e (200 offline; the m_acShips count)
     DWORD        m_adwUnrecovered2[53];     // +0x0ddb70
     class CGameTracker* m_pcTracker;        // +0x0ddc44 placeholder name
-    DWORD        m_adwUnrecovered2a[2];     // +0x0ddc48
+    class CHitLog* m_pcHitLog;              // +0x0ddc48 hits by the own ship (placeholder)
+    class CHitLog* m_pcHitTakenLog;         // +0x0ddc4c hits on the own ship (placeholder)
     CGameShipList* m_pShips;                // +0x0ddc50
     CStr         m_cTerrain;                // +0x0ddc54 terrain to load
     CStr         m_cBackground;             // +0x0ddc60
@@ -502,9 +579,13 @@ public:
     CParams*     m_pParams;                 // +0x0ddc88
     DWORD        m_adwUnrecovered3[4];      // +0x0ddc8c
     CArenaInfo*  m_pcArena;                 // +0x0ddc9c
-    DWORD        m_adwUnrecovered3b[13];    // +0x0ddca0
+    DWORD        m_adwUnrecovered3b[8];     // +0x0ddca0
+    CGameShip*   m_pcWatchShip;             // +0x0ddcc0 the gunshot code logs its shots (placeholder)
+    DWORD        m_adwUnrecovered3d[4];     // +0x0ddcc4
     class CTeamView* m_pcTeamView;          // +0x0ddcd4 placeholder name
-    DWORD        m_adwUnrecovered3c[32];    // +0x0ddcd8
+    DWORD        m_adwUnrecovered3c[20];    // +0x0ddcd8
+    float        m_fNearRange;              // +0x0ddd28 "Near Dock" distance
+    DWORD        m_adwUnrecovered3e[11];    // +0x0ddd2c
     int          m_iArenaMinLevel;          // +0x0ddd58 level limit of the selected arena
     BYTE         m_abUnkddd5c[0x35];        // +0x0ddd5c
     char         m_szPlayerName[0x40];      // +0x0ddd91 handle the game was entered with

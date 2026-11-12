@@ -120,6 +120,84 @@ void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, RECT* prc)
                       DxErrorString(hr));
 }
 
+// The node with ID uId, or NULL (the list's Find, open-coded).
+template <class T>
+inline CLinkIDNode<T, unsigned int>* FindNode(CLinkIDList<T>* pcList, unsigned int uId)
+{
+    for (CLinkIDNode<T, unsigned int>* pcNode = pcList->m_pcFirstNode; pcNode != NULL;
+         pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->m_cID == uId)
+            return pcNode;
+    }
+    return NULL;
+}
+
+// FUNCTION: 0x5541e0 ?PlaceText@CDxTextMgr@@QAEXHPAVCDxTextItem@@KKPAUtagPOINT@@_NH@Z
+void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
+                           POINT* ppt, bool bLinear, int iAlign)
+{
+    RECT* prcFrame = pcItem->GetFrameRect(0);
+    int iWidth = prcFrame->right - prcFrame->left + 1;
+    if ((int)pcItem->m_adwInfo[0] < iWidth)
+        iWidth = pcItem->m_adwInfo[0];
+    int iHeight = pcItem->m_adwInfo[1];
+    RECT rc;
+    rc.left = ppt->x;
+    rc.top = ppt->y;
+    switch (iAlign)
+    {
+    case 1:
+        rc.left -= iWidth;
+        break;
+    case 2:
+        rc.left -= iWidth >> 1;
+        break;
+    }
+    rc.right = rc.left + iWidth - 1;
+    rc.bottom = rc.top + iHeight - 1;
+    if (pcItem->m_bLayered)
+    {
+        CLinkIDList<SDxTextDraw>* pcLayer = &m_cLayers[iLayer];
+        CLinkIDNode<SDxTextDraw, unsigned int>* pcNode = FindNode(pcLayer, pcItem->m_dwId);
+        if (pcNode == NULL)
+        {
+            pcNode = pcLayer->AddNode();
+            pcNode->SetNodeID(pcItem->m_dwId);
+        }
+        SDxTextDraw* psDraw = pcNode->m_pcItem;
+        psDraw->m_dwTextId = pcItem->m_dwId;
+        psDraw->m_dwColor = dwColor;
+        psDraw->m_rc.left = rc.left;
+        psDraw->m_rc.top = rc.top;
+        psDraw->m_rc.right = rc.right;
+        psDraw->m_rc.bottom = rc.bottom;
+        psDraw->m_iFilter = bLinear ? 1 : 0;
+        return;
+    }
+    int iFilter = bLinear ? 1 : 0;
+    DWORD dwTexture = pcItem->GetFrame(0)->m_dwHandle;
+    CLinkIDList<CGfxList>* pcBatches = &m_acBatches[iFilter];
+    CLinkIDNode<CGfxList, unsigned int>* pcBatch = FindNode(pcBatches, dwTexture);
+    CGfxList* pcFVF;
+    if (pcBatch == NULL || (pcFVF = pcBatch->m_pcItem) == NULL)
+    {
+        pcBatch = pcBatches->AddNode();
+        pcBatch->SetNodeID(dwTexture);
+        pcFVF = pcBatch->m_pcItem;
+        pcFVF->m_dwPrimType = D3DPT_TRIANGLELIST;
+        pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
+        pcFVF->SetTexCount(1);
+        pcFVF->Rebuild();
+#line 607
+        AOA_ASSERT(pcFVF);
+    }
+    WORD wVertex = pcFVF->Enable(1);
+    pcFVF->SetColor(wVertex, 4, dwColor);
+    pcFVF->SetPosition(wVertex, &rc, 0, 1.0f);
+    pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_adwUnk70[0], &pcItem->m_adwUnk70[2]);
+}
+
 // FUNCTION: 0x554b50
 void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 {
@@ -204,3 +282,5 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 // Template instantiations emitted in this obj (code in UtilCode\LinkList.hpp):
 // FUNCTION: 0x554e20 ?AddNode@?$CLinkIDList@VCGfxList@@I@@QAEPAV?$CLinkIDNode@VCGfxList@@I@@XZ
 // FUNCTION: 0x555150 ??_G?$CLinkIDNode@VCGfxList@@I@@UAEPAXI@Z
+// FUNCTION: 0x554f80 ?AddNode@?$CLinkIDList@USDxTextDraw@@I@@QAEPAV?$CLinkIDNode@USDxTextDraw@@I@@XZ
+// FUNCTION: 0x555280 ??_G?$CLinkIDNode@USDxTextDraw@@I@@UAEPAXI@Z

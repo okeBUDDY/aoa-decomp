@@ -95,7 +95,7 @@ public:
 
 // Objects the constructor creates.
 class CGfx47c2f0 { public: CGfx47c2f0(); BYTE m_ab[0x18]; };                       // 0x47c2f0
-class CGfx50a250 { public: CGfx50a250(); ~CGfx50a250(); BYTE m_ab[0x43c]; };       // 0x50a250 / 0x50a400
+class CGfx50a250 { public: CGfx50a250(); CGfx50a250(const char* pcName, int iSize, int iWeight); ~CGfx50a250(); void Unknown50a430(unsigned long dwArg); BYTE m_ab[0x43c]; };  // 0x50a250 / (name, size, weight) 0x50a300 / 0x50a400 / 0x50a430
 class CGfx52fd60                                         // 0x52fd60
 {
 public:

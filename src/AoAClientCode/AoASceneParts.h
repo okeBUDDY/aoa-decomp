@@ -264,9 +264,24 @@ class CMentorDisplay : public CGfxWin
 public:
     CMentorDisplay();
     void Setup(CDx3DSurface* pc3D);                         // 0x46f050
-    void Draw(IDirect3DDevice7* piDevice, int iArg);        // 0x470000
+    void Draw(IDirect3DDevice7* piDevice, bool bScene);     // 0x470000
 
-    BYTE m_ab[0xdac];
+    // The display's drawable parts (placeholder names; each class sits in the
+    // DirectXCode file named in its comment, going by nearby __FILE__ strings).
+    class CPartA { public: void Draw(IDirect3DDevice7* piDevice); BYTE m_ab[0xa8]; };   // 0x52e0f0 (DxFVFBlock?)
+    class CPartB { public: void Draw(IDirect3DDevice7* piDevice); BYTE m_ab[0x240]; };  // 0x5272f0 (DxDynamicMeshMgr?)
+    class CPartC { public: void Draw(IDirect3DDevice7* piDevice); BYTE m_ab[0x290]; };  // 0x5627c0 (DxTrails?)
+    class CPartD { public: void Draw(IDirect3DDevice7* piDevice); BYTE m_ab[0x6ec]; };  // 0x524440 (DxCenterAim?)
+
+    DWORD m_bShown : 1;              // +0x004
+    BYTE  m_abUnk008[0x10c];
+    CDx3DSurface* m_pc3D;            // +0x114
+    CPartA m_cPartA;                 // +0x118
+    DWORD  m_dwTexture;              // +0x1c0 image handle for the image manager
+    BYTE   m_abUnk1c4[0x30];
+    CPartB m_cPartB;                 // +0x1f4
+    CPartC m_cPartC;                 // +0x434
+    CPartD m_cPartD;                 // +0x6c4
     class CMentorText* m_pcText;     // +0xdb0 (sizeof 0xdb4)
 };
 class CMentorText
@@ -299,9 +314,61 @@ public:
     void SetSurface(CDx3DSurface* pc3D);   // 0x480b50
     void SetChatWin(CGfxChatWin* p) { m_pcChatWin = p; }
 
-    BYTE  m_abUnrecovered0[0x114];
+    void Unknown481ee0(DWORD dwNow); // 0x481ee0 rebuilds from the list's second section
+    void Unknown482300(DWORD dwNow); // 0x482300 rebuilds from the list's first section
+
+    // One textured quad batch (0x74 bytes).
+    struct SItem
+    {
+        DWORD    m_dwTexture;        // +0x00 image handle
+        CGfxList m_cList;            // +0x04
+        int      m_iVertices;        // +0x6c
+        bool     m_bShown;           // +0x70
+    };
+
+    DWORD m_bShown : 1;              // +0x004
+    BYTE  m_abUnrecovered0[0x10c];
+    CDx3DSurface* m_pc3D;            // +0x114
     CGfxChatWin* m_pcChatWin;        // +0x118
-    BYTE  m_abUnrecovered1[0x3d8];
+    CVarArray<SItem> m_cItems;       // +0x11c
+    CGfxList m_cBackground;          // +0x130
+    CGfxList m_cRows;                // +0x198
+    BYTE  m_abUnrecovered1[8];
+    DWORD m_bHighlight : 1;          // +0x208
+    BYTE  m_abUnrecovered2[0x15c];
+    unsigned int m_uHighlight;       // +0x368 item drawn 4 vertices longer
+    CGfxList m_cFrame;               // +0x36c
+    BYTE  m_abUnrecovered3[4];
+    CDxTextItem m_cTexture;          // +0x3d8
+    BYTE  m_abUnrecovered4[0x490 - 0x3d8 - sizeof(CDxTextItem)];
+    struct SUserList* m_pcList;      // +0x490
+    BYTE  m_abUnrecovered5[0x60];
+};
+
+// One row of the roster data (0x164 bytes).
+struct SUserListEntry
+{
+    DWORD m_dwUnk00;
+    DWORD m_bActive : 1;             // +0x04
+    BYTE  m_abUnrecovered[0x15c];
+};
+
+// The roster data CTimeWinDx draws from: 20 rows. Two bytes that fall inside
+// rows 9 and 11 work as dirty flags the window clears after rebuilding; the
+// real row layout around them isn't known yet.
+struct SUserList
+{
+    union
+    {
+        SUserListEntry m_asEntries[20];
+        struct
+        {
+            BYTE m_abUnrecovered0[0xde0];
+            bool m_bSection1Dirty;   // +0xde0
+            BYTE m_abUnrecovered1[0x2c7];
+            bool m_bSection2Dirty;   // +0x10a8
+        };
+    };
 };
 class CPointProjWin     : public CGfxWin { public: CPointProjWin();     void SetTextMgr(CDxTextMgr* p);  /* 0x47d4b0 */  BYTE m_ab[0x184]; };  // 0x47d2e0
 class CFighterSelectWin : public CGfxWin

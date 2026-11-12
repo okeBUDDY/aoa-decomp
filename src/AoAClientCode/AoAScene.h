@@ -108,6 +108,7 @@ public:
     CAoAGfx* ActivateGfxEngine(int iDevice, int iMode, bool bExclusive);  // 0x44b350
     void InitWindows();              // 0x44fdb0
     void Unknown454d70();            // 0x454d70
+    void Fn4554d0(float fArg);       // 0x4554d0 (10 while the missile target is a dock)
     void Set44f140(bool bArg);       // 0x44f140
     void SetUnk455370(bool bArg);    // 0x455370
     // Loads the saved account details for pcLogin into pcInfo.

@@ -9,13 +9,13 @@ template <class T>
 class CVarArray
 {
 public:
-    CVarArray()
+    CVarArray(bool bSimpleCopy = false)
     {
         m_uCount = 0;
         m_uFree = 0;
         m_uGrowBy = 2;
         m_pacList = NULL;
-        m_bSimpleCopy = false;
+        m_bSimpleCopy = bSimpleCopy;
     }
     ~CVarArray()
     {

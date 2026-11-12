@@ -45,12 +45,16 @@ public:
 
     // frame by ID, 0 = the current one (DxTex.cpp)
     SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
+    // source rectangle of frame dwId, 0 = the current one (DxTex.cpp)
+    RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
+    // makes frame dwId (0 = the current one) the stage 0 texture (DxTex.cpp)
+    void Select(DWORD dwId);             // 0x54e6f0
 
     BYTE  m_abUnrecovered[0x60];         // +0x04
     DWORD m_adwInfo[2];                  // +0x64 returned by CDxTextMgr::GetInfo
     DWORD m_dwUnk6c;                     // +0x6c
     DWORD m_adwUnk70[4];                 // +0x70
-    DWORD m_dwId;                        // +0x80
+    unsigned int m_dwId;                 // +0x80
     DWORD m_dwUnk84;                     // +0x84
     BYTE  m_bUnk88;                      // +0x88
     bool  m_bLayered;                    // +0x89 drawn from the layer lists, not batched at once
@@ -73,13 +77,6 @@ class CDxRenderStates
 public:
     void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);   // 0x53eff0
     BYTE m_abUnrecovered[0x2c];
-};
-
-// Texture stage state cache (Set 0x55f020).
-class CDxStageStates
-{
-public:
-    void Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue);   // 0x55f020
 };
 
 // What CDxTextMgr draws onto (SetTargets' first argument). Placeholder.
@@ -119,6 +116,10 @@ public:
     void AddLayer();                     // 0x5534c0
     void ClearTextSurface(CDxSurface* pcSurface, RECT* prc);   // 0x554680
     void Draw(IDirect3DDevice7* piDevice);   // 0x554b50
+    // Places pcItem at *ppt (iAlign 1 = right-aligned, 2 = centred): queued on
+    // layer iLayer if the item is layered, else batched straight away.
+    void PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
+                   POINT* ppt, bool bLinear, int iAlign);   // 0x5541e0
     DWORD CreateText(const char* pcText, int iArg1, int iArg2, int iArg3);   // 0x553e20
     DWORD* GetInfo(DWORD dwId);          // 0x5534d0
     bool GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo);   // 0x553530
@@ -245,8 +246,8 @@ public:
     CLogFile*      m_pLog;                   // +0x008
     IDirectDraw7*  m_piDD;                   // +0x00c
     CDxSurface     m_cPrimary;               // +0x010
-    CDx3DSurface   m_c3DSurface;             // +0x178 (0x184 bytes)
-    BYTE           m_abUnrecovered2[0x30];   // +0x2fc
+    CDx3DSurface   m_c3DSurface;             // +0x178 (0x18c bytes)
+    BYTE           m_abUnrecovered2[0x28];   // +0x304
     CDxRenderStates m_cRenderStates;         // +0x32c
     CDxDriverList  m_cDrivers;               // +0x358
     CDxModeList    m_cModes;                 // +0x49c filled by EnumModes

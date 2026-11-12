@@ -211,6 +211,10 @@ class CSound
 {
 public:
     void Init();                        // 0x493610
+    // Placeholder names: whether sound iSound at pTo is heard from pFrom, and play it.
+    bool IsAudible(int iSound, struct SShipState* pFrom, struct SShipState* pTo);   // 0x494440
+    void Play(int iSound, int iArg1, int iArg2);    // 0x493fe0
+    void Fn4937e0(int iSound, int iArg);            // 0x4937e0
 };
 extern CSound* g_pSound;                // 0x5e34f0
 

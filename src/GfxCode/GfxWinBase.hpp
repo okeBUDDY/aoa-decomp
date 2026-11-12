@@ -1,0 +1,180 @@
+// GfxCode window base class (original: D:\dv\aoa\src\GfxCode\GfxWinBase.cpp,
+// functions around 0x4ee1d0-0x4efb00, vtable 0x59eaa0, 34 slots). Every derived
+// window's destructor calls ~CGfxWinBase (96 call sites). Its manager lives in
+// GfxWinMgr.cpp. Placeholder names except where noted; this is a different
+// class from GfxWin.hpp's CGfxWin (WinBase.cpp, around 0x511100).
+#ifndef GFXWINBASE_HPP
+#define GFXWINBASE_HPP
+
+#include <string.h>
+#include "../UtilCode/Str.hpp"
+
+class CGfx50a250;
+class CGfxWinBase;
+class CKeyMgr;
+
+// Owned window part deleted through a virtual destructor (type not yet known).
+class CGfxWinPart
+{
+public:
+    virtual ~CGfxWinPart();
+    void Blit(unsigned long dwDest, POINT* ppt, RECT* prcSrc);   // 0x54b150
+    unsigned char m_abUnk04[0x91];
+    bool          m_bOpaque;         // +0x95 cleared while the window has a back colour
+};
+
+struct SGfxColor;                    // AoA_Gfx.hpp
+
+// Window rectangle with an out-of-line point test (0x4eebd0, also called from
+// WinBase.cpp).
+struct SGfxRect : public RECT
+{
+    bool Contains(int iX, int iY);                   // 0x4eebd0
+};
+
+// Window list in GfxWinMgr.cpp (ctor 0x4f1610, 0x24 bytes).
+class CGfxWinMgr
+{
+public:
+    CGfxWinMgr();                                    // 0x4f1610
+    void Add(CGfxWinBase* pcWin, unsigned long dwArg);   // 0x4f18c0
+    void Update(bool bChildDirty);                   // 0x4f1b20
+    virtual ~CGfxWinMgr();
+    virtual void Unknown1();
+    virtual void SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 2
+
+    void Remove(CGfxWinBase* pcWin);                 // 0x4f19a0
+    void Unknown4f1a50(unsigned long dwArg);         // 0x4f1a50
+    int  BringToFront(CGfxWinBase* pcWin);           // 0x4f1c40
+    void SendToBack(CGfxWinBase* pcWin);             // 0x4f1dc0
+
+    unsigned char m_abUnk04[0x1c];   // +0x04
+    CGfxWinBase*  m_pcFocus;         // +0x20 focused window
+};
+
+// 0x1c bytes, zeroed then enabled by the window constructor.
+struct SGfxWinUnk84
+{
+    SGfxWinUnk84() { memset(this, 0, sizeof(*this)); m_bOn = true; }
+    RECT          m_rc;              // border insets
+    unsigned long m_adw[2];
+    bool          m_bOn;
+};
+
+class CGfxWinBase
+{
+public:
+    CGfxWinBase();                                   // 0x4ee1d0
+    CGfxWinBase(const CStr& rcText);                 // 0x4ee300
+    virtual ~CGfxWinBase();                          // slot 0 (0x4ee2e0 deleting)
+    virtual void Init();                             // slot 1 0x4ee530
+    virtual void SetText(const char* pcText) { m_cText.Set(pcText); }   // slot 2 0x40e560
+    virtual void SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4ee790
+    virtual bool Unknown4();                         // slot 4 0x4ee870
+    virtual bool ClearDirty()                        // slot 5 0x432230
+    {
+        if (m_bDirty) m_bDirty = false;
+        return true;
+    }
+    virtual void Unknown6();                         // slot 6 0x4eea40
+    virtual void Invalidate() { m_bDirty = m_bRedraw = true; }          // slot 7 0x40e570
+    virtual void Unknown8();                         // slot 8 0x4f0400
+    virtual void Unknown9();                         // slot 9 0x4f06d0
+    virtual void SetFlag30(bool b) { m_bFlag30 = b; }                   // slot 10 0x40e580
+    virtual void SetFlag31(bool b) { m_bFlag31 = b; }                   // slot 11 0x40e590
+    virtual void SetCapsLock(bool b) { m_bCapsLock = b; }               // slot 12 0x40e5a0
+    virtual void SetScreenPos(int iX, int iY, bool bRedraw);            // slot 13 0x4ef1e0
+    virtual void MoveTo(int iX, int iY, bool bRedraw);                  // slot 14 0x4ef220
+    virtual void SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4ef400
+    virtual void SetRect(const RECT* prc);                              // slot 16 0x4ef1a0
+    virtual void Unknown17(int, int, int) {}                            // slot 17 0x53b940
+    virtual void OnChildFocus(CGfxWinBase* pcChild, bool bFocused) {}  // slot 18 0x44e7e0
+    virtual void Unknown19(int) {}                                      // slot 19 0x44e7f0
+    virtual void OnChildHidden(CGfxWinBase* pcChild) { m_bDirty = true; } // slot 20 0x40e5b0
+    virtual void Hide();                             // slot 21 0x4ef810
+    virtual void SetVisible(bool bShow) { if (bShow) Show(); else Hide(); } // slot 22 0x40e5c0
+    virtual void Show();                             // slot 23 0x4ef860
+    virtual void Focus();                            // slot 24 0x4ef880
+    virtual void Unfocus(bool bChildOnly);           // slot 25 0x4ef910
+    virtual void ToggleVisible();                    // slot 26 0x4ef9a0
+    virtual void ToggleFocus();                      // slot 27 0x4ef9b0
+    virtual void Unknown28();                        // slot 28 0x4ef9d0 (forwarded to the focused child)
+    virtual void Unknown29();                        // slot 29 0x4ef9f0
+    virtual void Unknown30();                        // slot 30 0x4efa10
+    virtual void Unknown31();                        // slot 31 0x4efa30
+    virtual void Unknown32();                        // slot 32 0x4efa90
+    virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4ee500
+
+    void AddChild(CGfxWinBase* pcWin, unsigned long dwArg);   // 0x4ee6a0
+    void Draw(unsigned long dwDest);                 // 0x4ee730
+    void Update(bool bArg);                          // 0x4ee7d0
+    void Unknown4efb50();                            // 0x4efb50
+    void Unknown4efd90();                            // 0x4efd90
+    void SetFont(const CStr& rcName, int iSize, int iWeight);   // 0x4eec10
+    void ClearBackColor();                           // 0x4ef0b0
+    void SetBackColor(const SGfxColor& rsColor);     // 0x4ef0e0
+    void SetMinSize(int iWidth, int iHeight);        // 0x4ef130
+    void SetPadding(int iX, int iY);                 // 0x4ef610
+    void SetUnk7c(int iA, int iB);                   // 0x4ef720
+    bool HitTest(int iX, int iY);                    // 0x4ef740
+    void SetTimed(bool bTimed, int iTimeout);        // 0x4ef790
+    void SaveState();                                // 0x4ef7b0
+    void BringToFront();                             // 0x4efa50
+    void SendToBack();                               // 0x4efa70
+
+    unsigned char m_bVisible : 1;    // +0x04 bit 0
+    unsigned char m_bFocused : 1;    //       bit 1
+    unsigned char m_bFlags4 : 5;     //       bits 2-6 not yet identified
+    unsigned char m_bCanFocus : 1;   //       bit 7
+    unsigned char m_bFlags5 : 4;     // +0x05 bits 0-3 not yet identified
+    unsigned char m_bRedrawOnFocus : 1; //    bit 4
+    unsigned char m_bFlags5b : 1;    //       bit 5
+    unsigned char m_bUnk5b6 : 1;     //       bit 6
+    unsigned char m_bTimed : 1;      //       bit 7
+    unsigned char m_bFlags6 : 2;     // +0x06 bits 0-1
+    unsigned char m_bChildDirty : 1; //       bit 2 children need redrawing
+    unsigned long m_dwUnk08;         // +0x08
+    RECT          m_rcSavedWin;      // +0x0c copy of m_rcWin (SaveState)
+    RECT          m_rcSavedHit;      // +0x1c copy of m_rcHit
+    bool          m_bSavedVisible;   // +0x2c
+    unsigned char m_abPad2d[3];      // +0x2d
+    bool          m_bFlag30;         // +0x30
+    bool          m_bFlag31;         // +0x31
+    bool          m_bCapsLock;       // +0x32
+    unsigned char m_bUnk33;          // +0x33
+    bool          m_bDirty;          // +0x34
+    bool          m_bRedraw;         // +0x35
+    CStr          m_cText;           // +0x38
+    unsigned long m_dwShownAt;       // +0x44
+    unsigned long m_dwTimeout;       // +0x48 2000 ms by default
+    unsigned long m_dwFocusAt;       // +0x4c
+    unsigned long m_dwBlurAt;        // +0x50
+    unsigned char m_abUnk54[0x10];   // +0x54
+    int           m_iOffX;           // +0x64
+    int           m_iOffY;           // +0x68
+    int           m_iMinWidth;       // +0x6c
+    int           m_iMinHeight;      // +0x70
+    unsigned char m_abUnk74[8];      // +0x74
+    int           m_iUnk7c;          // +0x7c
+    int           m_iUnk80;          // +0x80
+    SGfxWinUnk84  m_sUnk84;          // +0x84
+    unsigned long m_dwBackColor;     // +0xa0 ARGB
+    unsigned char m_byBackAlpha;     // +0xa4 0 = no back colour
+    CGfx50a250*   m_pcGfx;           // +0xa8
+    RECT          m_rcPad;           // +0xac inner padding
+    RECT          m_rcWin;           // +0xbc
+    RECT          m_rcClient;        // +0xcc frame minus border and padding
+    unsigned long m_dwUnkdc;         // +0xdc
+    CGfxWinPart*  m_pcSurface;       // +0xe0 owned unless the window has a parent
+    unsigned long m_dwUnke4;         // +0xe4
+    RECT          m_rcFrame;         // +0xe8
+    SGfxRect      m_rcHit;           // +0xf8
+    RECT          m_rcSrc;           // +0x108 source rect on the surface
+    CGfxWinMgr*   m_pcChildMgr;      // +0x118 owned
+    CGfxWinMgr*   m_pcMgr;           // +0x11c the list this window is in
+    CGfxWinBase*  m_pcParent;        // +0x120
+    CGfxWinBase*  m_pcListener;      // +0x124
+    unsigned long m_dwTag;           // +0x128 ('S' << 24) | low bits of this
+};
+
+#endif

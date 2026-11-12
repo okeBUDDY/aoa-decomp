@@ -13,6 +13,13 @@
 // vertical fields of view (radians).
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV);   // 0x5182b0
 
+// Texture stage state cache (Set 0x55f020).
+class CDxStageStates
+{
+public:
+    void Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue);   // 0x55f020
+};
+
 class CDx3DSurface
 {
 public:
@@ -40,6 +47,8 @@ public:
     float              m_fNear;             // +0x13c
     float              m_fFar;              // +0x140
     D3DMATRIX          m_mProjection;       // +0x144
+    DWORD              m_dwUnk184;          // +0x184
+    CDxStageStates     m_cStageStates;      // +0x188 (size not yet known)
 };
 
 #endif

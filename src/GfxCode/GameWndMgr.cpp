@@ -167,8 +167,6 @@ void CGameWndMgr::SetCenter(int x, int y)
 // FUNCTION: 0x50e870
 void CGameWndMgr::Tick()
 {
-    m_iLastX = m_iCursorX;
-    m_iLastY = m_iCursorY;
     m_bMoved = false;
     m_bChanged = false;
     m_sRight.m_bPressed = false;
@@ -176,6 +174,8 @@ void CGameWndMgr::Tick()
     m_sMiddle.m_bPressed = false;
     m_iWheel = 0;
     m_bWheelMoved = false;
+    m_iLastX = m_iCursorX;
+    m_iLastY = m_iCursorY;
     if (m_uHideDelay > 0 && m_dwButtons == 0 &&
         g_pTimer->m_dwNow - m_dwEventTime > m_uHideDelay)
         m_bShowCursor = false;
