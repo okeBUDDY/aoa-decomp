@@ -3,6 +3,10 @@
 #define KEYINFO_HPP
 
 #include "../UtilCode/VarArray.hpp"
+#include "../UtilCode/DataStream.hpp"
+
+#define KEYINFO_MAGIC   0x61438000
+#define KEYINFO_VERSION 2
 
 #define MAXKEYDESCLEN 60
 
@@ -48,7 +52,9 @@ public:
     void Press(unsigned int iTime);
     void Release(unsigned int iTime);
     void SetDescription(const CStrRef& rcText);
-    CKeyInfo& operator=(const CKeyInfo& rcOther);
+    void Write(CDataStream& rcStream);
+    void Read(CDataStream& rcStream);
+    void operator=(const CKeyInfo& rcOther);
 
     SKeyData         m_sData;      // +0x00
     unsigned int     m_uMask;      // +0x4c

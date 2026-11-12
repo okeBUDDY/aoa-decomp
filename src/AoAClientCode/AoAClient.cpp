@@ -1,0 +1,184 @@
+// Application entry: CAoAClientApp and theApp. No __FILE__ reference survives,
+// so the file name follows the AppWizard default for the AoAClient project.
+#include "StdAfx.h"
+#include "../UtilCode/LogFile.hpp"     // before anything that pulls in AoAAssert.hpp
+#include "AoAClient.h"
+#include "AoAMainWnd.h"
+#include "LoginDlg.h"
+#include "StationDlg.h"
+#include "../UtilCode/Str.hpp"
+#include "AoAScene.h"
+#include "../DirectXCode/Dx7Api.hpp"
+#include <process.h>
+#include <stdio.h>
+
+#define IDP_SOCKETS_INIT_FAILED 0x68
+
+extern CLogFile g_cReportLog;               // 0x5e41c8 ("report" log)
+// Log callbacks. Both have identical bodies, so the linker folded them into
+// one function at 0x448020; separate names keep the two stores as immediates.
+void LogCallback(const char* pcLine);
+void ReportLogCallback(const char* pcLine);
+
+/////////////////////////////////////////////////////////////////////////////
+
+BEGIN_MESSAGE_MAP(CAoAClientApp, CWinApp)
+END_MESSAGE_MAP()
+
+// FUNCTION: 0x407a60
+CAoAClientApp::CAoAClientApp()
+{
+    m_hIcon = NULL;
+}
+
+CAoAClientApp theApp;   // 0x5e2d48
+
+// FUNCTION: 0x407aa0
+BOOL CAoAClientApp::InitInstance()
+{
+    if (!AfxSocketInit())
+    {
+        AfxMessageBox(IDP_SOCKETS_INIT_FAILED);
+        return FALSE;
+    }
+
+    AfxEnableControlContainer();
+    Enable3dControls();
+    SetRegistryKey("Ace of Angels");
+
+    g_hInstance = AfxGetInstanceHandle();
+    g_bQuit = false;
+
+    g_cLog.SetFlags(5);
+    g_cLog.RotateLogs("aoa", "Logs", 3);
+    g_cLog.m_pfnCallback = LogCallback;
+    g_cLog.Printf("Entering Ace of Angels runtime client ver(%d.%d.%d).",
+                  g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
+
+    g_cReportLog.SetFlags(5);
+    g_cReportLog.RotateLogs("report", "Logs", 3);
+    g_cReportLog.m_pfnCallback = ReportLogCallback;
+
+    CStr cCmdLine(m_lpCmdLine);
+    if (cCmdLine.Compare("autologin", false))
+        g_bAutoLogin = true;
+
+    CStr cName("Ace of Angels");
+    CStr cTitle;
+    cTitle.Format("%s v%d.%d.%d", cName.Str(),
+                  g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
+
+    CAoAMainWnd* pMainWnd = new CAoAMainWnd;
+    m_pMainWnd = pMainWnd;
+    CRect rc(-1, -1, 1, 1);
+    pMainWnd->CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS), NULL,
+                       WS_POPUP | WS_SYSMENU, rc, NULL, 0, NULL);
+
+    m_hIcon = LoadIcon("AOA_ICON");
+    pMainWnd->SetIcon(m_hIcon, TRUE);
+    pMainWnd->SetIcon(m_hIcon, FALSE);
+    pMainWnd->SetWindowText(cTitle.m_pcStr);
+    pMainWnd->ShowWindow(SW_SHOW);
+    pMainWnd->SetFocus();
+    pMainWnd->UpdateWindow();
+    g_hMainWnd = pMainWnd->m_hWnd;
+
+    cTitle.Format("Ace of Angels (v%d.%d.%d Beta)",
+                  g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
+
+    g_pLoginDlg = new CLoginDlg(IDD_LOGIN, pMainWnd);
+    if (g_pLoginDlg->DoModal() && !g_bQuit)
+    {
+        g_pStationDlg = new CStationDlg;
+        g_pStationDlg->Create(IDD_STATION, pMainWnd);
+        g_pStationDlg->SetActiveWindow();
+    }
+
+    return TRUE;
+}
+
+extern bool g_bInGame;          // 0x5e3514 set when the station launches the game
+extern bool g_bGameReady;       // 0x5e37ec
+extern HWND g_hChatDlg;         // 0x5e380c
+void ShutdownClient();          // 0x448770
+
+#define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
+
+// FUNCTION: 0x407e10
+int CAoAClientApp::Run()
+{
+    LARGE_INTEGER liNow;
+    LARGE_INTEGER liLast;
+    LARGE_INTEGER liFreq;
+    if (!QueryPerformanceFrequency(&liFreq))
+        return -1;
+
+    __int64 iPeriod = liFreq.QuadPart * 10 / 1000;    // 10 ms
+    QueryPerformanceCounter(&liLast);
+
+    MSG msg;
+    while (!g_bQuit)
+    {
+        if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+        {
+            if (msg.message == WM_QUIT)
+                break;
+            if (g_pStationDlg && g_pStationDlg->m_hWnd &&
+                IsDialogMessage(g_pStationDlg->m_hWnd, &msg))
+                continue;
+            if (g_hChatDlg && IsDialogMessage(g_hChatDlg, &msg))
+                continue;
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+        }
+        else if (g_bInGame && g_bGameReady)
+        {
+            QueryPerformanceCounter(&liNow);
+            if (liNow.QuadPart - liLast.QuadPart >= iPeriod)
+            {
+                if (!g_pScene->Frame() && !g_bQuit && g_pScene)
+                {
+                    g_pScene->Release();
+                    g_pScene->Unknown4(0);
+                    SAFE_DELETE(g_pScene);
+                    g_pScene = new CAoAScene;
+                    g_pDx7Api->Setup(0, 0);
+                    ::ShowWindow(g_hMainWnd, SW_MINIMIZE);
+                    ::InvalidateRect(NULL, NULL, TRUE);
+                    g_cStationPanel.ShowPanel();
+                    g_cStationPanel.ShowPanel2();
+                    ::SetFocus(g_hMainWnd);
+                    ::SetFocus(g_cStationPanel.m_hWnd);
+                }
+                liLast = liNow;
+            }
+        }
+    }
+
+    g_cLog.Printf("(LoginTrace) ending game loop");
+
+    char szExe[32] = "";
+    char szArg1[32] = "";
+    char szArg2[32] = "";
+    sprintf(szExe, g_pScene->m_szUpdateExe);
+    sprintf(szArg1, g_pScene->m_szUpdateArg1);
+    sprintf(szArg2, g_pScene->m_szUpdateArg2);
+
+    SAFE_DELETE(g_pStationDlg);
+    if (m_hIcon)
+        DestroyIcon(m_hIcon);
+
+    g_cLog.Printf("");
+    g_cLog.Printf("AOA: Shutting Down.");
+    ShutdownClient();
+    ::ShowWindow(g_hMainWnd, SW_HIDE);
+    ::InvalidateRect(NULL, NULL, TRUE);
+    SAFE_DELETE(g_pLoginDlg);
+    if (m_pMainWnd && m_pMainWnd->m_hWnd)
+        m_pMainWnd->DestroyWindow();
+
+    if (szExe[0])
+        _execl(szExe, szExe, szArg1, szArg2, NULL);
+
+    return msg.wParam;
+}

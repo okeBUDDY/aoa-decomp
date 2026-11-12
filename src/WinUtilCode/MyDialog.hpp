@@ -1,0 +1,106 @@
+// Common dialog base (WinUtilCode\MyDialog.cpp, 0x566cf0-~0x5688a0,
+// vtable 0x59f938, sizeof 0xd4). Names of members are placeholders.
+#ifndef MYDIALOG_HPP
+#define MYDIALOG_HPP
+
+#include "../UtilCode/Str.hpp"
+#include "../UtilCode/VarArray.hpp"
+#include "../UtilCode/PtrDList.hpp"
+#include "../UtilCode/LinkList.hpp"
+
+class CMyDialog;
+
+// Identifies the control an event comes from.
+struct SCtrlEvent
+{
+    UINT  m_uDialogId;      // +0x00
+    WORD  m_wCtrlId;        // +0x04
+    DWORD m_dwData;         // +0x08 list item data, when there is an item
+};
+
+// Listener registered with a dialog; receives its control events.
+class CMyCtrl
+{
+public:
+    virtual void OnEditDone(SCtrlEvent* psEvent, CStr* pcText);                 // 0
+    virtual void OnComboSelect(SCtrlEvent* psEvent, int iSel, CStr* pcText);    // 1
+    virtual void OnButton(SCtrlEvent* psEvent, bool bChecked);                  // 2
+    virtual void OnListBoxSelect(SCtrlEvent* psEvent, int iSel);                // 3
+    virtual void OnListRClick(SCtrlEvent* psEvent, int iItem, int iSubItem);    // 4
+    virtual void OnListDblClk(SCtrlEvent* psEvent, int iItem, int iSubItem);    // 5
+    virtual void OnListFocus(SCtrlEvent* psEvent, int iItem);                   // 6
+    virtual void Unknown07();
+    virtual void OnListLabelEdit(SCtrlEvent* psEvent, int iItem, char* pcText); // 8
+    virtual void OnListStateImage(SCtrlEvent* psEvent, int iItem, UINT uImage); // 9
+    virtual void OnListBeginDrag(UINT uDialogId, NMHDR* pHdr);                  // 10
+    virtual void Unknown11();
+    virtual void Unknown12();
+    virtual bool OnDialogInit(CMyDialog* pcDialog);                             // 13
+    virtual void DialogClosed(UINT uDialogId);                                  // 14
+};
+
+// Polymorphic node type kept in m_cNodes.
+class CMyDlgNode
+{
+public:
+    virtual ~CMyDlgNode();
+};
+
+// The control being edited (see 0x5672a0). Placeholder name.
+struct SEditInfo
+{
+    SEditInfo() { m_uId = 0; }
+
+    CString m_strText;      // +0x00
+    DWORD   m_dwData;       // +0x04
+    UINT    m_uId;          // +0x08
+};
+
+class CMyDialog : public CDialog
+{
+public:
+    CMyDialog(UINT nIDTemplate, CWnd* pParentWnd);
+    CMyDialog(UINT nIDTemplate);
+    virtual ~CMyDialog();
+
+    // vtable slots after CDialog::PreInitDialog (53)
+    virtual void Create(UINT nIDTemplate, CWnd* pParentWnd);   // 54
+    virtual void SetDialogId(UINT uId);                         // 55
+    virtual BOOL IsDialogMessage(MSG* pMsg);                    // 56
+    virtual void OnResized(UINT nType, int cx, int cy);         // 57
+
+    void BeginEdit(UINT uId, DWORD dwData)
+    {
+        m_sEdit.m_dwData = dwData;
+        m_sEdit.m_uId = (WORD)uId;
+        GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
+    }
+    void EndEdit(WORD wId);
+    bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
+    void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);
+
+    virtual BOOL OnInitDialog();                                // 0x5680a0
+    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);  // 0x568100
+    virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
+    int  OnListNotify(NMHDR* pHdr);
+
+    afx_msg void OnSize(UINT nType, int cx, int cy);
+
+    int                  m_iId;           // +0x60 unique per dialog
+    UINT                 m_uDialogId;     // +0x64
+    CRect                m_rcWindow;      // +0x68 screen coordinates
+    CLinkList<CString>   m_cStrings;      // +0x78
+    bool                 m_b8c;           // +0x8c
+    bool                 m_b8d;           // +0x8d
+    int                  m_i90;           // +0x90
+    CRect                m_rcClient;      // +0x94 in parent coordinates
+    SEditInfo            m_sEdit;         // +0xa4
+    CPtrDList<CMyDlgNode> m_cNodes;       // +0xb0
+    CVarArray<CMyCtrl*>  m_cCtrls;        // +0xc0
+
+    static int s_iNextId;                 // 0x5e11a0
+
+    DECLARE_MESSAGE_MAP()
+};
+
+#endif

@@ -30,13 +30,14 @@ def file_flags(src):
     return FLAGS
 
 def compile_src(src):
+    # the source goes in relative: an absolute /home/... path would parse as a cl option
     rel = os.path.relpath(src, os.path.join(ROOT, 'src'))
     obj = os.path.join(BUILD, os.path.splitext(rel)[0] + '.obj')
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     if os.path.exists(obj) and os.path.getmtime(obj) > max(os.path.getmtime(p) for p in [src] + glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True)):
         return obj, ''
     inc = ['/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src)]
-    r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, src], capture_output=True, text=True, errors='replace')
+    r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, os.path.relpath(src)], capture_output=True, text=True, errors='replace')
     if r.returncode != 0:
         if os.path.exists(obj): os.remove(obj)
         return None, r.stdout + r.stderr
@@ -68,7 +69,7 @@ def check_file(src, verbose):
     if not anns: return []
     objf, err = compile_src(src)
     if not objf:
-        print('COMPILE ERROR', src); print(err); return [(a, 'error', 0, 0) for a, _ in anns]
+        print('COMPILE ERROR', src); print(err); return [(a, 'error', 0, -2) for a, _ in anns]
     obj = Obj(open(objf, 'rb').read(), objf)
     cands = list(dict.fromkeys(text_funcs(obj)))
     results = []
@@ -80,10 +81,12 @@ def check_file(src, verbose):
             except KeyError:
                 continue
             osz = orig_size(addr)
-            # a size mismatch counts as differing bytes (our size includes no padding)
+            # a size mismatch counts as differing bytes (our size includes no padding).
+            # Ours may be longer: Ghidra's size leaves out inline switch tables, and
+            # compare() already checked our extra bytes against the exe.
             if osz is not None: osz = (osz + 15) & ~15
-            if osz is not None and n != osz:
-                d += abs(n - osz)
+            if osz is not None and n < osz:
+                d += osz - n
             score = (d / max(n, osz or 1), d)
             if best is None or score < best[0]:
                 best = (score, name, n, d)
@@ -103,7 +106,7 @@ def main():
     for f in files:
         for addr, name, n, d in check_file(f, verbose):
             total += 1; ok += d == 0
-            status = 'OK  ' if d == 0 else ('FAIL' if d > 0 else 'NONE')
+            status = 'OK  ' if d == 0 else ('FAIL' if d > 0 else ('ERR ' if d == -2 else 'NONE'))
             print('%s %08x %5d %4s %s  [%s]' % (status, addr, n, '' if d <= 0 else d, name, os.path.relpath(f, ROOT)))
             report.append({'addr': '%08x' % addr, 'symbol': name, 'size': n, 'diff_bytes': d, 'file': os.path.relpath(f, ROOT)})
     print('\n%d/%d annotated functions match' % (ok, total))

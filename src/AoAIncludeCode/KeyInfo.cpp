@@ -138,8 +138,43 @@ void CKeyInfo::SetDescription(const CStrRef& rcText)
     }
 }
 
+// FUNCTION: 0x4b9570
+void CKeyInfo::Write(CDataStream& rcStream)
+{
+    rcStream.Write(KEYINFO_MAGIC | KEYINFO_VERSION);
+    rcStream.WriteData(&m_sData, sizeof(m_sData));
+    rcStream.Write(m_uMask);
+    rcStream.Write(m_cHats.m_uCount);
+    rcStream.WriteData(m_cHats.m_pacList, m_cHats.m_uCount);
+}
+
+// FUNCTION: 0x4b97e0
+void CKeyInfo::Read(CDataStream& rcStream)
+{
+    uint32 uHeader;
+    rcStream.Read(uHeader);
+    if ((uHeader & 0xfffff000) != KEYINFO_MAGIC)
+        rcStream.Rewind(sizeof(uHeader));
+    rcStream.ReadData(&m_sData, sizeof(m_sData));
+    uint32 uVersion = uHeader & 0xfff;
+    if (uVersion > 0)
+        rcStream.Read(m_uMask);
+    m_sData.iHeldTime = 0;
+    m_uDownTime = 0;
+    if (uVersion > 1)
+    {
+        uint32 uCount;
+        rcStream.Read(uCount);
+        if (uCount != 0)
+        {
+            m_cHats.SetSize(uCount);
+            rcStream.ReadData(m_cHats.m_pacList, m_cHats.m_uCount);
+        }
+    }
+}
+
 // FUNCTION: 0x4b9ac0
-CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther)
+void CKeyInfo::operator=(const CKeyInfo& rcOther)
 {
     if (&rcOther != this)
     {
@@ -148,8 +183,8 @@ CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther)
         m_uMask = rcOther.m_uMask;
         m_cHats = rcOther.m_cHats;
     }
-    return *this;
 }
 
-// Template instantiation emitted in this obj:
+// Template instantiations (Remove's copy in the exe comes from another obj via ICF/COMDAT):
+// FUNCTION: 0x4852d0 ?Remove@?$CVarArray@_N@@QAEXJJ@Z
 // FUNCTION: 0x4b9c10 ?Add@?$CVarArray@_N@@QAEIIPB_N@Z

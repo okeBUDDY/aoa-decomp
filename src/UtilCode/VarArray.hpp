@@ -25,20 +25,12 @@ public:
 
     void SetSimpleCopy(bool b) { m_bSimpleCopy = b; }
 
-    void Clear()
-    {
-        if (m_pacList != NULL)
-        {
-            delete [] m_pacList;
-            m_pacList = NULL;
-        }
-        m_uCount = 0;
-        m_uFree = 0;
-    }
+    // Remove elements lStart..lEnd inclusive; (-1, -1) frees everything.
+    void Remove(long lStart, long lEnd);
 
     void SetSize(unsigned int uNum)
     {
-        Clear();
+        Remove(-1, -1);
         Add(uNum, NULL);
     }
     void Zero() { memset(m_pacList, 0, m_uCount * sizeof(T)); }
@@ -48,12 +40,13 @@ public:
         m_bSimpleCopy = rcOther.m_bSimpleCopy;
         T* pacList = rcOther.m_pacList;
         unsigned int uNum = rcOther.m_uCount;
-        Clear();
+        Remove(-1, -1);
         Add(uNum, pacList);
         return *this;
     }
     T* GetList() { return m_pacList; }
     unsigned int GetCount() const { return m_uCount; }
+    T& operator[](unsigned int uIndex) { return m_pacList[uIndex]; }
 
     unsigned int Add(unsigned int uNum, const T* pcSrc);
 
@@ -63,6 +56,41 @@ public:
     T*           m_pacList;     // +0x0c
     bool         m_bSimpleCopy; // +0x10 (copy with memcpy)
 };
+
+template <class T>
+void CVarArray<T>::Remove(long lStart, long lEnd)
+{
+    if (lStart < 0)
+    {
+        if (lEnd < 0)
+        {
+            if (m_pacList != NULL)
+            {
+                delete [] m_pacList;
+                m_pacList = NULL;
+            }
+            m_uCount = 0;
+            m_uFree = 0;
+            return;
+        }
+        lStart = 0;
+    }
+    if (lEnd < (long)m_uCount - 1 && lEnd >= 0)
+    {
+        long lMove = m_uCount - lEnd - 1;
+        if (m_bSimpleCopy)
+            memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lMove * sizeof(T));
+        else
+            for (long i = 0; i < lMove; i++)
+                m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
+        long lRemoved = lEnd - lStart + 1;
+        m_uCount -= lRemoved;
+        m_uFree += lRemoved;
+        return;
+    }
+    m_uFree += m_uCount - lStart;
+    m_uCount = lStart;
+}
 
 template <class T>
 unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)

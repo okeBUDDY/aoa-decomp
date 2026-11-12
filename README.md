@@ -32,8 +32,11 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 | `tools/objdiff.py` | Diffs one obj symbol against an exe address (`-b` shows bytes) |
 | `tools/disasm.py` | Disassembles the exe at an address |
 | `tools/libmatch.py` | Finds statically linked library functions by masked signature |
+| `tools/mfcords.py` | Maps MFC42.DLL ordinals (and the exe's MFC import thunks) to decorated names, from the toolchain's `mfc42.lib`. `docs/versions/2.8.0/import_thunks.json` is its output for the exe |
+| `tools/make_lgn.py` | Writes a v13 `.lgn` player login file (and optionally `notify_state.dat`) for autologin. See `docs/AUTOLOGIN.md` |
 | `tools/filemap.py` | Lists the `__FILE__` strings and the code that references them (a rough obj map) |
 | `tools/ghidra/` | Headless Ghidra scripts (export the function list, batch decompile) |
+| `docs/AUTOLOGIN.md` | Fast client start: autologin triggers, `.lgn` byte format, prefs record, `params.aoa` |
 | `docs/versions/2.8.0/functions.txt` | Ghidra function list (address, size, name) |
 | `docs/versions/2.8.0/source_files.txt` | Map from source file to address |
 | `docs/versions/2.8.0/library_functions.txt` | CRT, MFC and comsupp functions found by signature |
@@ -59,7 +62,7 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 
 ## Status
 
-10 of 4,474 functions match, 0.1% of the code. `tools/check.py` without a file name checks everything.
+81 of 4,474 functions match, 0.7% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 
