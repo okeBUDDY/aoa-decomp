@@ -213,6 +213,7 @@ class CExplosionHdlr
 {
 public:
     CExplosionHdlr();
+    void SetArg(DWORD dw) { m_dwArg = dw; }
 
     BYTE  m_abUnrecovered[0x24];
     DWORD m_dwArg;                   // +0x24
@@ -227,6 +228,7 @@ public:
     void Update(DWORD dwNow);        // 0x47f750
     void Draw(IDirect3DDevice7* piDevice);   // 0x483280
     void Restore();                  // 0x480eb0
+    void SetChatWin(CGfxChatWin* p) { m_pcChatWin = p; }
 
     BYTE  m_abUnrecovered0[0x114];
     CGfxChatWin* m_pcChatWin;        // +0x118

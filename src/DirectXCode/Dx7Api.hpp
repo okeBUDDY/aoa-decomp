@@ -14,7 +14,7 @@ class CDxImageMgr
 {
 public:
     void Restore();                      // 0x534520
-    int  Select(int iArg);               // 0x533f00
+    int  Select(const char* pcFile);       // 0x533f00 opens an image archive
 };
 
 class CDxTextMgr
@@ -76,6 +76,7 @@ struct CDxModeList
 class CDx7Api
 {
 public:
+    CDx7Api();                           // 0x519b20
     virtual ~CDx7Api();                  // 0x51a0e0 (deleting dtor 0x51a050)
     virtual void Shutdown();             // 0x51a370
     virtual void DestroySurfaces();      // 0x51a3e0
@@ -109,7 +110,7 @@ public:
     void SetDisplayMode(DDSURFACEDESC2* pMode);   // 0x51b400
     int  PageFlip(int iArg);             // 0x51ba30
     void Clear();                        // 0x51c180
-    int  SelectImage(int iArg);          // 0x51c1c0
+    int  SelectImage(const char* pcFile);  // 0x51c1c0
 
     HWND           m_hWnd;                   // +0x004
     CLogFile*      m_pLog;                   // +0x008
@@ -119,21 +120,26 @@ public:
     BYTE           m_abUnrecovered2[0x5c];   // +0x2fc
     CDxDriverList  m_cDrivers;               // +0x358
     CDxModeList    m_cModes;                 // +0x49c filled by EnumModes
-    BYTE           m_abUnrecovered3[0x7e0];  // +0x1ce4
+    BYTE           m_abUnrecovered3[0x7dc];  // +0x1ce4
+    bool           m_bUnk24c0;               // +0x24c0
+    BYTE           m_abUnrecovered3a[3];     // +0x24c1
     bool           m_bFpuSet;                // +0x24c4
     bool           m_bActive;                // +0x24c5
     BYTE           m_abUnrecovered4a[2];     // +0x24c6
     int            m_iWidth;                 // +0x24c8 display width
     int            m_iHeight;                // +0x24cc display height
     BYTE           m_abUnrecovered4[0x18];   // +0x24d0
-    // +0x24e8: the part the game sees as its view (CAoAGfx's CViewTarget
-    // base sits at the same offset; see AoAScene.h). Placeholder.
+    // +0x24e8: the part the game hands out as its view (the scene's
+    // GetViewTarget returns its address). Placeholder.
     struct SView { BYTE m_ab[0xb4]; } m_cView;   // +0x24e8
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
     BYTE           m_abUnrecovered5[0x14];   // +0x25a4
     CDxImageMgr*   m_pImageMgr;              // +0x25b8
     CDxTextMgr*    m_pTextMgr;               // +0x25bc
+    BYTE           m_abUnrecovered6[0x98];   // +0x25c0
+    DWORD          m_dwExplosionArg;         // +0x2658 handed to the explosion handler
+    void*          m_pUnk265c;               // +0x265c
 };
 
 // Logs a formatted line through pApi's logger as "Log: %s" (0x51ba70).

@@ -187,3 +187,6 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     m_sFlags.m_bNewAccount = 0;
     return true;
 }
+
+// CVarArray<8-byte POD>::Remove, folded by the linker with every other 8-byte instance.
+// FUNCTION: 0x545fb0 ?Remove@?$CVarArray@USLoginRecord8@@@@QAEXJJ@Z

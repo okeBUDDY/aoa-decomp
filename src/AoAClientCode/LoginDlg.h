@@ -6,6 +6,7 @@
 #include "../WinUtilCode/MyDialog.hpp"
 
 #define IDD_LOGIN 0x7f
+#define IDC_LOGIN_SKIN 0x504      // ActiveSkin form control
 
 // Skinned UI the login dialog builds on itself (ctor 0x4c99b0, dtor 0x407750).
 class CLoginUI
@@ -34,8 +35,10 @@ public:
     virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
 
     afx_msg void OnClose();         // 0x403d00
+    afx_msg void OnClickSkin(LPDISPATCH SkinObject);
 
     DECLARE_MESSAGE_MAP()
+    DECLARE_EVENTSINK_MAP()
 };
 
 extern CLoginDlg* g_pLoginDlg;  // 0x5e2e14

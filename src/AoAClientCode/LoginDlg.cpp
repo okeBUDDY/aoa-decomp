@@ -1,6 +1,16 @@
 // Login dialog. The original file name is unknown.
 #include "StdAfx.h"
+#include "ActiveSkin.h"
 #include "LoginDlg.h"
+
+// Buttons behind the skin's named objects (see LoginDlgProc, LoginProc.cpp).
+#define IDC_PLAY_ONLINE         0x3f4   // "PlayOnlineButton"
+#define IDC_PLAY_OFFLINE        0x3f6   // "PlayOfflineButton"
+#define IDC_TUTORIAL_MODE       0x3f7   // "TutorialModeButton"
+#define IDC_SEND_PASSWORD       0x3f8   // "SendPasswordButton"
+#define IDC_CREATE_ACCOUNT      0x43e   // "CreateAccountButton"
+
+#define DISPID_SKIN_CLICK       5       // _ISkinFormEvents::Click
 
 // FUNCTION: 0x403900
 CLoginDlg::CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd)
@@ -38,3 +48,47 @@ BOOL CLoginDlg::OnInitDialog()
     CLoginUI::Create(290, this);
     return TRUE;
 }
+
+// FUNCTION: 0x403a90 ?GetEventSinkMap@CLoginDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+BEGIN_EVENTSINK_MAP(CLoginDlg, CMyDialog)
+    ON_EVENT(CLoginDlg, IDC_LOGIN_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
+END_EVENTSINK_MAP()
+
+// FUNCTION: 0x403aa0
+// A click on a skin object presses the dialog button it stands for.
+void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
+{
+    ISkinFormPtr pForm = GetDlgItem(IDC_LOGIN_SKIN)->GetControlUnknown();
+
+    ISkinObjectDisp* pCreateAccount;
+    ISkinObjectDisp* pSendPassword;
+    ISkinObjectDisp* pPlayOffline;
+    ISkinObjectDisp* pPlayOnline;
+    ISkinObjectDisp* pTutorialMode;
+
+    pForm->get_SkinObject(&pCreateAccount);
+    pCreateAccount->raw_FindObject(L"CreateAccountButton", &pCreateAccount);
+    pForm->get_SkinObject(&pSendPassword);
+    pSendPassword->raw_FindObject(L"SendPasswordButton", &pSendPassword);
+    pForm->get_SkinObject(&pPlayOffline);
+    pPlayOffline->raw_FindObject(L"PlayOfflineButton", &pPlayOffline);
+    pForm->get_SkinObject(&pTutorialMode);
+    pTutorialMode->raw_FindObject(L"TutorialModeButton", &pTutorialMode);
+    pForm->get_SkinObject(&pPlayOnline);
+    pPlayOnline->raw_FindObject(L"PlayOnlineButton", &pPlayOnline);
+
+    if (SkinObject == pCreateAccount)
+        SendDlgItemMessage(IDC_CREATE_ACCOUNT, BM_CLICK, 0, 0);
+    if (SkinObject == pSendPassword)
+        SendDlgItemMessage(IDC_SEND_PASSWORD, BM_CLICK, 0, 0);
+    if (SkinObject == pPlayOffline)
+        SendDlgItemMessage(IDC_PLAY_OFFLINE, BM_CLICK, 0, 0);
+    if (SkinObject == pPlayOnline)
+        SendDlgItemMessage(IDC_PLAY_ONLINE, BM_CLICK, 0, 0);
+    if (SkinObject == pTutorialMode)
+        SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0, 0);
+}
+
+// FUNCTION: 0x403280 ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ
+// comip.h's _com_ptr_t::_Release, emitted here for ISkinFormPtr. The linker
+// folds it with every other _com_ptr_t _Release/destructor (98 references).

@@ -55,7 +55,7 @@ int CClientComm::SetLoginServer(const char* pcHost, unsigned short usPort)
 }
 
 // FUNCTION: 0x433bd0
-int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, int iMode)
+int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, char cMode)
 {
     SServerEntry* pEntry;
     for (pEntry = m_pServers; pEntry != NULL; pEntry = pEntry->m_pNext)
@@ -83,11 +83,11 @@ int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, int iMode)
     *m_pStationLogin = *pLogin;
 
     SetTimeout(6000);
-    m_cMode = (char)iMode;
+    m_cMode = cMode;
     m_bConnecting = true;
     m_bToStation = true;
     m_iState = 10;
-    m_iState = Connect(m_pStationLogin, &pNet->m_cServer, iMode);
+    m_iState = Connect(m_pStationLogin, &pNet->m_cServer, cMode);
     g_cLog.Printf("CClientComm::ConnectToStation reports[%d]", m_iState);
     return m_iState;
 }

@@ -33,6 +33,26 @@ struct SGameServer
     BYTE           m_abUnrecovered1[0x0c];  // +0x74
 };
 
+// Connect results from CClientComm::ConnectToStation, RequestGameserverConnect
+// and GetState. The names follow the dialogs shown for them.
+enum
+{
+    CONNECT_OK = 0,
+    CONNECT_NO_SERVER = 3,
+    CONNECT_BAD_LOGIN = 4,
+    CONNECT_NO_LOGIN = 5,
+    CONNECT_TIMEOUT = 6,
+    CONNECT_BAD_IP = 7,
+    CONNECT_ERR8 = 8,
+    CONNECT_NO_USER = 9,        // the server needs a handle for this account
+    CONNECT_PENDING = 10,
+    CONNECT_ERR11 = 11,
+    CONNECT_ERR17 = 17,
+    CONNECT_RELOGIN = 18,       // ask for the login details again
+    CONNECT_NEW_ACCOUNT = 19,   // ask for the new account's details
+    CONNECT_ERR20 = 20
+};
+
 class CClientComm : public CAoAComm
 {
 public:
@@ -42,7 +62,7 @@ public:
     void SetUnkf64(const char* pcStr);
     void SetServerAddr(const char* pcHost, int iId);
     int  SetLoginServer(const char* pcHost, unsigned short usPort);
-    int  ConnectToStation(SStationLogin* pLogin, int iId, int iMode);
+    int  ConnectToStation(SStationLogin* pLogin, int iId, char cMode);
     int  RequestGameserverConnect(int iServer);
     int  GetState(char* pcA, char* pcB, char* pcC);
     void Send(int iA, int iB, int iType, int iArg);             // 0x433ed0
@@ -80,7 +100,9 @@ public:
     BYTE           m_abUnrecovered3[0x23];  // +0x11d5
     bool           m_bNotifyAutoLogin;      // +0x11f8 set from notify_state.dat
     bool           m_bUnk11f9;              // +0x11f9
-    BYTE           m_abUnrecovered4[0xc6];  // +0x11fa
+    BYTE           m_abUnrecovered4[0x0e];  // +0x11fa
+    in_addr        m_cNotifyAddr;           // +0x1208 server address from notify_state.dat
+    BYTE           m_abUnrecovered5[0xb4];  // +0x120c
 };
 
 extern CClientComm* g_pClientComm;                   // 0x5e3500

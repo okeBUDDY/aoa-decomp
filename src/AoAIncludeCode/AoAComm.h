@@ -12,10 +12,23 @@
 // dialog, copied by CClientComm::ConnectToStation).
 struct SStationLogin
 {
-    BYTE m_abData[0x19e];
+    char m_acName[0x14];            // +0x00 handle (e-mail for a new account)
+    char m_acPassword[0x13];        // +0x14
+    BYTE m_abUnk27[0x3b];           // +0x27
+    char m_acPassword2[0x13];       // +0x62 password of a newly created account
+    BYTE m_abUnk75[3];              // +0x75
+    bool m_bNewHandle;              // +0x78 handle chosen in the handle dialog
+    bool m_bNewAccount;             // +0x79 account details entered
+    bool m_bRelogin;                // +0x7a login details re-entered
+    BYTE m_abUnk7b[0x21];           // +0x7b
+    char m_acFirstName[0x20];       // +0x9c
+    char m_acLastName[0x20];        // +0xbc
+    char m_acEmail[0x3c];           // +0xdc
+    BYTE m_abUnk118[0x86];          // +0x118
 };
 
 class ICommListener;
+class IChatListener;
 
 class CAoAComm : public CComm
 {
@@ -24,9 +37,16 @@ public:
     virtual void Poll();                                                    // slot 2
     void AddListener(ICommListener* pListener);                             // 0x48d100
     void RemoveListener(ICommListener* pListener);                          // 0x48d240
+    void AddChatListener(IChatListener* pListener);                         // 0x487470
+    char* GetChatText();                                                    // 0x48d0f0
+    void SendChat(int iFrom, const char* pcText, int iArg);                 // 0x48cfa0
     void SetTimeout(DWORD dwMs);                                            // 0x4899a0
-    int  Connect(SStationLogin* pLogin, CSockAddr* pAddr, int iMode);       // 0x4899d0
+    int  Connect(SStationLogin* pLogin, CSockAddr* pAddr, char cMode);      // 0x4899d0
     void SetServerHost(const char* pcHost);                                 // 0x4889d0
+    void RunOffline();                                                      // 0x488a10
+    void BeginConnect();                                                    // 0x488c70
+    void EndConnect();                                                      // 0x488cb0
+    void StartStation();                                                    // 0x48ba50
 
     CVarArray<void*> m_cUnk338;             // +0x338
     int              m_iState;              // +0x34c connect result (10 = pending)

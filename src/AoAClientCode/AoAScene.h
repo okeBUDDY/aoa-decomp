@@ -5,6 +5,7 @@
 
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/PtrDList.hpp"
+#include "../DirectXCode/Dx7Api.hpp"
 
 class CPlayerLoginInfo;
 class CSceneRefresh;
@@ -15,7 +16,8 @@ class CSceneRefresh;
 class CWarningIndicatorBase
 {
 public:
-    BYTE m_abUnrecovered[0x58];
+    virtual ~CWarningIndicatorBase();
+    BYTE m_abUnrecovered[0x54];
 };
 class CWarningNotify
 {
@@ -24,48 +26,13 @@ public:
 };
 class CWarningIndicator : public CWarningIndicatorBase, public CWarningNotify
 {
-};
-
-// The game's Direct3D layer (AoA_Gfx.cpp, ctor 0x43a2a0, 0x4694 bytes; the
-// scene owns it as m_pcGfx and publishes it as g_pDx7Api). Its first base is
-// really CDx7Api (m_bCaptureMouse is CDx7Api::m_bActive, Unknown1 is
-// Shutdown), but CDx7Api's own layout still runs past +0x24e8, where this class
-// has a second base, so the two are kept apart until that is reconciled.
-class CSceneViewBase
-{
 public:
-    virtual void Unknown0();
-    virtual void Unknown1();         // called by CAoAScene::Release
-
-    void DrawCursor(int x, int y, int iArg);   // 0x440d90 (AoA_Gfx.cpp)
-
-    BYTE m_abUnrecovered0[0x24c1];   // +0x0004
-    bool m_bCaptureMouse;            // +0x24c5 confine the mouse to the window while active
-    BYTE m_abUnrecovered1[0x22];     // +0x24c6
+    CWarningIndicator();             // 0x522b70 (0x2fc bytes)
+    BYTE m_abUnrecovered[0x2a0];
 };
 
-// Second base of the Direct3D layer, at +0x24e8. Placeholder.
-class CViewTarget
-{
-public:
-    BYTE  m_abUnrecovered0[0x170];
-    DWORD m_dwExplosionArg;          // +0x2658 handed to the explosion handler
-    BYTE  m_abUnrecovered1[0x644];
-};
-
+class CAoAGfx;                       // AoA_Gfx.hpp (included at the end)
 class CDx7Api;
-
-class CAoAGfx : public CSceneViewBase, public CViewTarget
-{
-public:
-    CAoAGfx();                       // 0x43a2a0
-
-    // The same object seen as the generic Direct3D layer (see above).
-    CDx7Api* AsDx7Api() { return reinterpret_cast<CDx7Api*>(this); }
-
-    CWarningIndicator* m_pWarning;   // +0x2ca0
-    BYTE m_abUnrecovered[0x19f0];    // +0x2ca4
-};
 
 // Window manager for the in-game windows (scene +0x180). Placeholder.
 class CGameWndMgr
@@ -75,6 +42,7 @@ public:
     void OnMove(int x, int y);       // 0x50e7c0
 
     void Tick();                     // 0x50e870
+    void SetUnk80(int i) { m_iUnk80 = i; }
 
     BYTE m_abUnrecovered0[0x10];
     int  m_iCursorX;                 // +0x10
@@ -99,10 +67,9 @@ class CSceneObject
 {
 public:
     CSceneObject()
+        : m_iUnk04(0), m_pSelf(this),
+          m_dwId(((DWORD)this & 0xffffff) | 0x14000000)
     {
-        m_pSelf = this;
-        m_iUnk04 = 0;
-        m_dwId = ((DWORD)this & 0xffffff) | 0x14000000;
     }
     virtual ~CSceneObject();
     virtual void Unknown1();
@@ -126,11 +93,12 @@ public:
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
     void UpdateTime();               // 0x44bfc0
     bool ProcessInput();             // 0x44c090
-    CViewTarget* GetViewTarget();    // 0x44aeb0
+    CDx7Api::SView* GetViewTarget(); // 0x44aeb0
     void Release();                  // 0x44aed0 (also the windowed-mode switch)
     void PrepareArena();             // 0x44e040
     void StartOffline();             // 0x44de30
     void OnConnected();              // 0x455950
+    bool CheckLoginName(CStr* pcName, int iWhich);  // 0x455500
     void EnterGraphicsMode(int iDevice, int iMode, bool bFullScreen);   // 0x44b350
     void SetUnk455370(bool bArg);    // 0x455370
     // Loads the saved account details for pcLogin into pcInfo.
@@ -147,7 +115,7 @@ public:
 
     // Scene members start at +0x14 (scene offsets).
     DWORD        m_dwUnk14;               // +0x014
-    DWORD        m_adwUnk18[2];           // +0x018
+    void (CAoAScene::*m_pfnUnk18)();      // +0x018 (pointer to member, like m_pfnDraw)
     void (CAoAScene::*m_pfnDraw)();       // +0x020 draws the 3D view each frame
     DWORD        m_dwUnk28;               // +0x028
     DWORD        m_dwLastTick;            // +0x02c g_pTimer time of the last frame
@@ -214,5 +182,7 @@ public:
 };
 
 extern CAoAScene* g_pScene;          // 0x5e3524
+
+#include "AoA_Gfx.hpp"
 
 #endif

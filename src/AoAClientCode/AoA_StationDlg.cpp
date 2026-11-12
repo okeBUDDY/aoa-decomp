@@ -181,21 +181,6 @@ void CAOAStationDlg::OnStationText(SStationText* pMsg, int iUnused)
     }
 }
 
-// Connect results from CClientComm::RequestGameserverConnect / GetState.
-enum
-{
-    CONNECT_OK = 0,
-    CONNECT_NO_SERVER = 3,
-    CONNECT_BAD_LOGIN = 4,
-    CONNECT_NO_LOGIN = 5,
-    CONNECT_TIMEOUT = 6,
-    CONNECT_BAD_IP = 7,
-    CONNECT_ERR8 = 8,
-    CONNECT_NO_USER = 9,
-    CONNECT_PENDING = 10,
-    CONNECT_ERR11 = 11
-};
-
 // FUNCTION: 0x458150
 bool CAOAStationDlg::LoginArena(bool bFullScreen)
 {

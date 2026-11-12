@@ -90,6 +90,7 @@ class CAOAStationDlg : public IStationBase0, public ICommListener,
                        public IStationBase2, public IStationBase3
 {
 public:
+    int GetPlayerId();      // 0x45fb50 (read from the game's player object)
     CAOAStationDlg();                   // 0x4572a0
     ~CAOAStationDlg();                  // 0x4574b0
     void DestroyWindows();              // 0x457610

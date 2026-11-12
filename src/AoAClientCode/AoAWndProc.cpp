@@ -43,7 +43,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
             if (g_pScene != NULL && !g_bQuit)
             {
                 g_pScene->Deactivate();
-                if (g_pScene->m_pcGfx->m_bCaptureMouse)
+                if (g_pScene->m_pcGfx->m_bActive)
                 {
                     ClipCursor(NULL);
                     ReleaseCapture();
@@ -56,7 +56,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
             ShowWindow(g_hMainWnd, SW_RESTORE);
             if (g_pScene != NULL && !g_bQuit)
             {
-                if (g_pScene->m_pcGfx->m_bCaptureMouse)
+                if (g_pScene->m_pcGfx->m_bActive)
                     SetCapture(g_hMainWnd);
                 g_pScene->Activate();
                 return 0;

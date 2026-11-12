@@ -1,0 +1,222 @@
+// The game's Direct3D layer (original: ..\..\Src\AoAClientCode\AoA_Gfx.hpp;
+// AoA_Gfx.cpp, ctor 0x43a2a0, dtor 0x43aa10, sizeof 0x4694). The scene owns it
+// as m_pcGfx and publishes it as g_pDx7Api. Member and helper class names are
+// placeholders named after their offsets or constructor addresses.
+#ifndef AOA_GFX_HPP
+#define AOA_GFX_HPP
+
+#include "../DirectXCode/Dx7Api.hpp"
+#include "../UtilCode/VarArray.hpp"
+#include "../UtilCode/LinkList.hpp"
+
+// A CVarArray that copies with memcpy from the start.
+template <class T>
+class CSimpleVarArray : public CVarArray<T>
+{
+public:
+    CSimpleVarArray() { m_bSimpleCopy = true; }
+};
+
+// Element types of the arrays below. Only their identity matters so far: each
+// one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
+struct SGfxElem41ea50 { DWORD m_dw; };
+struct SGfxElem441c10 { DWORD m_adw[2]; };
+struct SGfxElem441ce0 { DWORD m_adw[3]; };
+struct SGfxElem4424e0 { DWORD m_adw[4]; };
+struct SGfxElem465d00 { DWORD m_adw[5]; };
+struct SGfxElem443260 { DWORD m_adw[6]; };
+class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
+class  CGfxElem26f4   { public: ~CGfxElem26f4(); };
+
+// 0x68-byte render list (ctor 0x52a5f0; its out-of-line dtor here is 0x43a960).
+class CGfxList
+{
+public:
+    CGfxList();                                          // 0x52a5f0
+    CGfxList& operator=(const CGfxList& rcOther);        // 0x52a660
+    void Setup(int iArg1, int iArg2, int iArg3, int iArg4);   // 0x52a7e0
+    void Enable(int iArg);                               // 0x52b410
+    void SetColor(int iArg1, int iArg2, DWORD dwColor);  // 0x52c2a0
+
+    DWORD                         m_dwUnk00;   // +0x00
+    CVarArray<SGfxElem41ea50>     m_a04;       // +0x04
+    CVarArray<SGfxElem441c10>     m_a18;       // +0x18
+    CVarArray<SGfxElem441ce0>     m_a2c;       // +0x2c
+    BYTE                          m_abUnrecovered[0x28];   // +0x40
+};
+
+// 0x48-byte polygon: four corners, a value and a point list (ctor 0x50e130 lives
+// in another obj; the dtor 0x443830 and operator= are compiler-generated).
+// CVarArray<SGfxPoly>::Remove is 0x442a90 and Add 0x442c50.
+struct SGfxPoly
+{
+    SGfxPoly();                                          // 0x50e130
+    SGfxElem441ce0            m_acCorner[4];   // +0x00
+    DWORD                     m_dwUnk30;       // +0x30
+    CVarArray<SGfxElem441ce0> m_aPoints;       // +0x34 (simple copy)
+};
+
+// A colour whose alpha starts opaque.
+struct SGfxColor
+{
+    SGfxColor() { m_ucAlpha = 0xff; }
+    BYTE m_ucRed, m_ucGreen, m_ucBlue, m_ucAlpha;
+};
+
+class CGfx548660                                         // 0x168 bytes
+{
+public:
+    CGfx548660();                                        // 0x548660
+    ~CGfx548660();                                       // 0x548740
+    virtual void Unknown0();
+    virtual void Release();                              // slot 1
+    BYTE m_abUnrecovered[0x164];
+};
+
+class CGfx443b20                                         // 0x78 bytes
+{
+public:
+    CGfx443b20();                                        // 0x443b20
+    ~CGfx443b20();                                       // 0x443b60
+    BYTE m_abUnrecovered[0x78];
+};
+
+class CGfx441f50                                         // 0x34 bytes
+{
+public:
+    ~CGfx441f50();                                       // 0x441f50
+    BYTE m_abUnrecovered[0x34];
+};
+
+class CGfx52c7c0                                         // 0x18ac bytes
+{
+public:
+    CGfx52c7c0(int iArg);                                // 0x52c7c0
+    BYTE                      m_abUnrecovered0[0x10];    // +0x00
+    CGfx441f50                m_c10;                     // +0x10
+    CVarArray<SGfxElem41ea50> m_a44;                     // +0x44
+    CVarArray<SGfxElem441c10> m_a58;                     // +0x58
+    CVarArray<SGfxElem441ce0> m_a6c;                     // +0x6c
+    BYTE                      m_abUnrecovered1[0x182c];  // +0x80
+};
+
+// Item type of the gfx's ID lists (unrecovered).
+class CGfxLinkItem;
+typedef CLinkIDList<CGfxLinkItem> CGfxLinkList;     // 0x10 bytes, dtor 0x5293c0
+
+class CGfx4c4390                                         // 0x10 bytes
+{
+public:
+    CGfx4c4390();                                        // 0x4c4390
+    BYTE m_abUnrecovered[0x10];
+};
+
+// Objects the constructor creates.
+class CGfx47c2f0 { public: CGfx47c2f0(); BYTE m_ab[0x18]; };                       // 0x47c2f0
+class CGfx50a250 { public: CGfx50a250(); ~CGfx50a250(); BYTE m_ab[0x43c]; };       // 0x50a250 / 0x50a400
+class CGfx52fd60 { public: CGfx52fd60(); virtual ~CGfx52fd60(); BYTE m_ab[0x15c]; };   // 0x52fd60
+class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); BYTE m_ab[0x2c]; };   // 0x51ca50 / 0x51ca80, Init 0x51d630
+class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
+class CGfx531700 { public: CGfx531700(); virtual ~CGfx531700(); BYTE m_ab[0x74]; };    // 0x531700
+class CGfx53f800 { public: CGfx53f800(); virtual ~CGfx53f800(); BYTE m_ab[0x84]; };    // 0x53f800
+class CDxStarmap { public: CDxStarmap(); ~CDxStarmap(); BYTE m_ab[0x1c]; };             // 0x548380 / 0x548450
+class CGfx55de10 { public: CGfx55de10(); BYTE m_ab0[8]; CGfxLinkList m_c08; };            // 0x55de10
+
+class CStarMap                                           // 0x40 bytes
+{
+public:
+    CStarMap()
+    {
+        m_dwUnk3c = 0;
+        m_dwUnk2c = 0;
+        m_dwUnk30 = 0;
+        m_dwUnk34 = 0;
+        m_dwUnk38 = 0;
+        m_dwUnk00 = 0;
+    }
+    DWORD                           m_dwUnk00;   // +0x00
+    CSimpleVarArray<SGfxElem443260> m_a04;       // +0x04
+    CSimpleVarArray<SGfxElem443260> m_a18;       // +0x18
+    DWORD m_dwUnk2c, m_dwUnk30, m_dwUnk34, m_dwUnk38, m_dwUnk3c;
+};
+
+class CWarningIndicator;
+
+// Direct3D layer as the game extends it. No members; it only gets its own
+// vtable (0x595358) and destructor.
+class CAoAGfxBase : public CDx7Api
+{
+};
+
+class CAoAGfx : public CAoAGfxBase
+{
+public:
+    CAoAGfx();                       // 0x43a2a0
+    virtual ~CAoAGfx();              // 0x43aa10
+
+    void DrawCursor(int x, int y, int iArg);   // 0x440d90
+
+    BYTE                            m_abUnrecovered0[0x58];   // +0x2660
+    float                           m_afUnk26b8[3];           // +0x26b8
+    BYTE                            m_abUnrecovered1[0x10];   // +0x26c4
+    CVarArray<CGfxElem26d4>         m_a26d4;                  // +0x26d4
+    bool                            m_bUnk26e8;               // +0x26e8
+    bool                            m_bUnk26e9;
+    bool                            m_bUnk26ea;
+    bool                            m_bUnk26eb;
+    bool                            m_bUnk26ec;
+    bool                            m_bUnk26ed;
+    bool                            m_bUnk26ee;
+    bool                            m_bUnk26ef;
+    bool                            m_bUnk26f0;
+    bool                            m_bUnk26f1;
+    bool                            m_bUnk26f2;
+    bool                            m_bUnk26f3;
+    CVarArray<CGfxElem26f4>         m_a26f4;                  // +0x26f4
+    CGfxList                        m_acLists[3];             // +0x2708
+    SGfxColor                       m_cColor;                 // +0x2840
+    DWORD                           m_dwUnk2844;              // +0x2844
+    CGfxList                        m_cList2848;              // +0x2848
+    CGfx548660                      m_c28b0;                  // +0x28b0
+    CGfxList                        m_cList2a18;              // +0x2a18
+    CGfxList                        m_cList2a80;              // +0x2a80
+    BYTE                            m_abUnrecovered2[8];      // +0x2ae8
+    CSimpleVarArray<SGfxElem4424e0> m_a2af0;                  // +0x2af0
+    CSimpleVarArray<SGfxElem41ea50> m_a2b04;                  // +0x2b04
+    CSimpleVarArray<SGfxElem41ea50> m_a2b18;                  // +0x2b18
+    float                           m_afUnk2b2c[3];           // +0x2b2c
+    DWORD                           m_dwUnk2b38;              // +0x2b38
+    BYTE                            m_abUnrecovered3[4];      // +0x2b3c
+    CGfxList                        m_cList2b40;              // +0x2b40
+    CGfxList                        m_cList2ba8;              // +0x2ba8
+    CGfx443b20                      m_c2c10;                  // +0x2c10
+    CGfx51ca50*                     m_p2c88;                  // +0x2c88
+    CGfx5561e0*                     m_p2c8c;                  // +0x2c8c
+    CGfx531700*                     m_p2c90;                  // +0x2c90
+    CGfx53f800*                     m_p2c94;                  // +0x2c94
+    CDxStarmap*                     m_pcDxStarmap;            // +0x2c98
+    CGfx52fd60*                     m_p2c9c;                  // +0x2c9c
+    CWarningIndicator*              m_pWarning;               // +0x2ca0
+    CSimpleVarArray<SGfxElem41ea50> m_a2ca4;                  // +0x2ca4
+    CSimpleVarArray<SGfxElem465d00> m_a2cb8;                  // +0x2cb8
+    DWORD                           m_dwUnk2ccc;              // +0x2ccc
+    DWORD                           m_dwUnk2cd0;              // +0x2cd0
+    DWORD                           m_dwUnk2cd4;              // +0x2cd4
+    CVarArray<SGfxPoly>             m_a2cd8;                  // +0x2cd8
+    CVarArray<CGfxList>             m_a2cec;                  // +0x2cec
+    CGfx52c7c0                      m_c2d00;                  // +0x2d00
+    DWORD                           m_dwUnk45ac;              // +0x45ac
+    CGfx55de10*                     m_p45b0;                  // +0x45b0
+    CWinMgr                         m_cWinMgr;                // +0x45b4
+    CGfx50a250*                     m_p45d4;                  // +0x45d4
+    CGfx47c2f0*                     m_p45d8;                  // +0x45d8
+    CGfxLinkList                      m_c45dc;                  // +0x45dc
+    CSimpleVarArray<SGfxElem441ce0> m_a45ec;                  // +0x45ec
+    CGfx4c4390                      m_c4600;                  // +0x4600
+    CVarArray<SGfxElem41ea50>       m_a4610;                  // +0x4610
+    CStarMap*                       m_pcStarMap;              // +0x4624
+    CGfxList                        m_cList4628;              // +0x4628
+    DWORD                           m_dwUnk4690;              // +0x4690
+};
+
+#endif

@@ -46,6 +46,13 @@ public:
     virtual ~CMyDlgNode();
 };
 
+// Payload of m_cStrings. Only the CString is known; its inline dtor is
+// emitted out of line at 0x5671e0 where the inline budget runs out.
+struct SDlgString
+{
+    CString m_strText;
+};
+
 // The control being edited (see 0x5672a0). Placeholder name.
 struct SEditInfo
 {
@@ -89,7 +96,7 @@ public:
     int                  m_iId;           // +0x60 unique per dialog
     UINT                 m_uDialogId;     // +0x64
     CRect                m_rcWindow;      // +0x68 screen coordinates
-    CLinkList<CString>   m_cStrings;      // +0x78
+    CLinkList<SDlgString> m_cStrings;      // +0x78
     bool                 m_b8c;           // +0x8c
     bool                 m_b8d;           // +0x8d
     int                  m_i90;           // +0x90

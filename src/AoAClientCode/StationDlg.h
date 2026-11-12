@@ -5,27 +5,42 @@
 #include "../WinUtilCode/MyDialog.hpp"
 #include "LoginDlg.h"
 #include "../UtilCode/AutoPtr.hpp"
+#include "ChatListener.h"
 
 #define IDD_STATION 0x80
 
-// Child windows the station dialog owns. Names are placeholders; both are
-// deleted through vtable slot 1 (their virtual destructor).
-class CStationChildA : public CWnd     // sizeof 0x6c, ctor 0x4081e0
+// Child windows the station dialog owns. Both are deleted through vtable
+// slot 1 (their virtual destructor).
+
+// Lobby chat window (IDD 0xab, StationChatDlg.cpp).
+#define IDD_STATION_CHAT    0xab
+class CStationChatDlg : public CDialog, public IChatListener, public CLoginUI   // sizeof 0x6c
 {
 public:
-    CStationChildA(CWnd* pcParent);
-    virtual ~CStationChildA();
-    DWORD m_adwUnrecovered[11];         // +0x40
+    CStationChatDlg(CWnd* pcParent);                // 0x4081e0
+    // Destructor is compiler-generated (0x408270).
+
+    virtual BOOL OnInitDialog();                    // 0x4082d0
+    virtual void OnChatText();                      // 0x408350 (IChatListener)
+
+    afx_msg void OnChangeChatEdit();                // 0x408460
+    afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);   // 0x408620
+    afx_msg void OnClickSkin(LPDISPATCH SkinObject);                    // 0x408660
+
+    DECLARE_MESSAGE_MAP()
+    DECLARE_EVENTSINK_MAP()
 };
 
-class CStationChildB        // sizeof 0x8c, ctor 0x404c10
+// A modeless dialog (template 0x84) the Squads skin button opens.
+class CStationChildB : public CDialog   // sizeof 0x8c, ctor 0x404c10
 {
 public:
     CStationChildB(CWnd* pcParent);
-    virtual void Unknown0();
     virtual ~CStationChildB();
-    DWORD m_adwUnrecovered[34];
+    DWORD m_adwUnrecovered[11];         // +0x60
 };
+
+#define IDD_STATION_SQUADS  0x84
 
 // vtable 0x593970, sizeof 0xec. CLoginUI is a second (non-polymorphic) base,
 // which is what makes the dtor null-check the address of the +0xd4 subobject.
@@ -42,11 +57,18 @@ public:
     afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);   // 0x40a840
     afx_msg void OnClose();                         // 0x40af90
     afx_msg void OnTimer(UINT nIDEvent);            // 0x40b000
+    afx_msg void OnClickSkin(LPDISPATCH SkinObject);
 
-    CAutoPtr<CStationChildA> m_pcChildA;     // +0xdc
+    // Show or hide the controls of one lobby page.
+    void ShowServersPage(int nCmdShow);             // 0x40a860
+    void ShowOptionsPage(int nCmdShow);             // 0x40a9c0
+    void ShowProfilePage(int nCmdShow);             // 0x40ac50
+
+    CAutoPtr<CStationChatDlg> m_pcChatDlg;     // +0xdc
     CAutoPtr<CStationChildB> m_pcChildB;     // +0xe4
 
     DECLARE_MESSAGE_MAP()
+    DECLARE_EVENTSINK_MAP()
 };
 
 // Station dialog message handler (AoA_StationDlg.cpp).

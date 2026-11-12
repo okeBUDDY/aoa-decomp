@@ -34,8 +34,19 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
     SetRect(&m_rcClient, 0, 0, 0, 0);
 }
 
+// Template and inline members this obj emits out of line:
+// FUNCTION: 0x5671e0 ??1SDlgString@@QAE@XZ
+// FUNCTION: 0x5683d0 ?SetKey@?$CLinkList@USDlgString@@@@UAEXABI@Z
+// FUNCTION: 0x5683e0 ??1?$CLinkList@USDlgString@@@@QAE@XZ
+
+// FUNCTION: 0x566fb0 ??1CMyDialog@@UAE@XZ
+// Near-miss (202 of 560 bytes): the original calls the payload's scalar
+// deleting dtor (0x5684f0) for the head node's data instead of inlining it,
+// and keeps a zero in edi; both look like the inline budget running out.
 CMyDialog::~CMyDialog()
 {
+    for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+        m_cCtrls[i]->DialogClosed(m_uDialogId);
 }
 
 // FUNCTION: 0x5671f0

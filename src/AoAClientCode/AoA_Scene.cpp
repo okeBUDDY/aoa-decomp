@@ -42,8 +42,7 @@ CAoAScene::CAoAScene()
     memset(m_szUpdateExe, 0, sizeof(m_szUpdateExe));
     memset(m_szUpdateArg1, 0, sizeof(m_szUpdateArg1));
     memset(m_szUpdateArg2, 0, sizeof(m_szUpdateArg2));
-    m_adwUnk18[0] = 0;
-    m_adwUnk18[1] = 0;
+    m_pfnUnk18 = NULL;
     m_pfnDraw = NULL;
     m_bUnk184 = false;
     m_cDwords.SetSimpleCopy(true);
@@ -72,7 +71,7 @@ CAoAScene::CAoAScene()
     m_pcGfx = new CAoAGfx;
 #line 510
     AOA_ASSERT(m_pcGfx);
-    g_pDx7Api = m_pcGfx->AsDx7Api();
+    g_pDx7Api = m_pcGfx;
 
     m_pcWinMgr = new CWinMgr;
     m_pcChaseView = new CChaseView;
@@ -88,10 +87,10 @@ CAoAScene::CAoAScene()
 
     m_pWndMgr = new CGameWndMgr;
     g_pcGameWndMgr = m_pWndMgr;
-    m_pWndMgr->m_iUnk80 = 1000;
+    m_pWndMgr->SetUnk80(1000);
 
     m_pcExplosions = new CExplosionHdlr;
-    m_pcExplosions->m_dwArg = m_pcGfx->m_dwExplosionArg;
+    m_pcExplosions->SetArg(m_pcGfx->m_dwExplosionArg);
 
     m_pcTimeWin = new CTimeWinDx;
     m_pcWinMgr->Add(m_pcTimeWin, 1);
@@ -112,7 +111,7 @@ CAoAScene::CAoAScene()
 
     CreateHud();
     m_pcTimeWin->Setup();
-    m_pcTimeWin->m_pcChatWin = m_pcChatWin;
+    m_pcTimeWin->SetChatWin(m_pcChatWin);
     m_bUnk1b4 = false;
     m_dwUnk18c = 0;
     m_pcEntities = new CSceneEntityList;
@@ -124,9 +123,9 @@ CAoAScene::CAoAScene()
 }
 
 // FUNCTION: 0x44aeb0
-CViewTarget* CAoAScene::GetViewTarget()
+CDx7Api::SView* CAoAScene::GetViewTarget()
 {
-    return m_pcGfx;
+    return m_pcGfx != NULL ? &m_pcGfx->m_cView : NULL;
 }
 
 // FUNCTION: 0x44aed0
@@ -135,7 +134,7 @@ void CAoAScene::Release()
     if (g_pGame != NULL)
         g_pGame->UnregisterWarningNotify(m_pcGfx->m_pWarning);
     if (m_pcGfx != NULL)
-        m_pcGfx->Unknown1();
+        m_pcGfx->Shutdown();
     SetCursor(LoadCursor(NULL, IDC_ARROW));
 }
 
@@ -176,7 +175,7 @@ bool CAoAScene::Frame()
     UpdateTime();
     m_cTimerC8.SetMenuShown(m_pcOptions->m_bShown);
     if (!m_pcOptions->m_bShown)
-        m_pcGfx->AsDx7Api()->m_pTextMgr->Unknown5534a0(0);
+        m_pcGfx->m_pTextMgr->Unknown5534a0(0);
     if (!ProcessInput())
         return false;
 
@@ -193,10 +192,10 @@ bool CAoAScene::Frame()
             m_pcOptions->Prepare(&g_pDx7Api->m_cView);
             if (g_bQuit)
                 return true;
-            IDirect3DDevice7* piDevice = m_pcGfx->AsDx7Api()->m_c3DSurface.m_pDevice;
+            IDirect3DDevice7* piDevice = m_pcGfx->m_c3DSurface.m_pDevice;
             m_pcOptions->Render(piDevice, 1);
             piDevice->BeginScene();
-            m_pcGfx->AsDx7Api()->m_pTextMgr->Draw(piDevice);
+            m_pcGfx->m_pTextMgr->Draw(piDevice);
             if (m_pWndMgr->m_bShowCursor && m_bUnk1b6)
                 m_pcGfx->DrawCursor(m_pWndMgr->m_iCursorX, m_pWndMgr->m_iCursorY, 0);
             piDevice->EndScene();
@@ -205,12 +204,12 @@ bool CAoAScene::Frame()
         {
             m_pcWinMgr->Draw();
             (this->*m_pfnDraw)();
-            if (m_pcGfx->m_bCaptureMouse)
+            if (m_pcGfx->m_bActive)
             {
                 m_pcMentor->Update();
                 if (g_bDrawGfxWins)
-                    m_pcGfxWinMgr->SetTarget(m_pcGfx->AsDx7Api()->m_c3DSurface.m_pTarget);
-                IDirect3DDevice7* piDevice = m_pcGfx->AsDx7Api()->m_c3DSurface.m_pDevice;
+                    m_pcGfxWinMgr->SetTarget(m_pcGfx->m_c3DSurface.m_pTarget);
+                IDirect3DDevice7* piDevice = m_pcGfx->m_c3DSurface.m_pDevice;
                 piDevice->BeginScene();
                 m_pcTimeWin->Update(g_pTimer->m_dwNow);
                 m_pcTimeWin->Draw(piDevice);
@@ -223,8 +222,8 @@ bool CAoAScene::Frame()
             }
             m_dwFrameCount++;
         }
-        if (m_pcGfx->m_bCaptureMouse)
-            m_pcGfx->AsDx7Api()->PageFlip(1);
+        if (m_pcGfx->m_bActive)
+            m_pcGfx->PageFlip(1);
     }
     m_pWndMgr->Tick();
     return g_iSceneExit == 0;
@@ -244,9 +243,9 @@ CSceneLink::~CSceneLink()
 void CAoAScene::Restore()
 {
     g_cLog.Printf("(LoginTrace) Restore()..Begin");
-    if (m_pcGfx != NULL && m_pcGfx->m_bCaptureMouse)
+    if (m_pcGfx != NULL && m_pcGfx->m_bActive)
     {
-        m_pcGfx->AsDx7Api()->ResetSurfaces();
+        m_pcGfx->ResetSurfaces();
         m_pcTimeWin->Restore();
     }
     m_pcKeyMgr->Restore();
@@ -272,3 +271,8 @@ void CAoAScene::Restore()
     g_cLog.Printf("[CAOAScene::Restore] completed...");
     g_cLog.Printf("(LoginTrace) Restore()..End");
 }
+
+// Template instantiations emitted in this obj. The linker folds identical
+// instances, so these addresses serve every CVarArray of a 4-byte POD type.
+// FUNCTION: 0x4837b0 ??1?$CVarArray@K@@QAE@XZ
+// FUNCTION: 0x42b590 ?Add@?$CVarArray@K@@QAEIIPBK@Z
