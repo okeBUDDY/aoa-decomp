@@ -15,23 +15,23 @@ public:
     ~CLoginUI();
     void Create(int iWidth, CWnd* pcParent);    // 0x407760
 
-    DWORD m_adwUnrecovered[2];
+    HGDIOBJ m_hBackground;          // +0x0 (deleted by the owner's OnClose)
+    DWORD   m_dwUnk04;              // +0x4
 };
 
 // Message handler shared with the account dialogs (AoA_Input_Proc.cpp?).
 // Returns -1 for messages it does not handle, 2 to close the dialog.
 LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-class CLoginDlg : public CMyDialog
+// CLoginUI is a second (non-polymorphic) base at +0xd4.
+class CLoginDlg : public CMyDialog, public CLoginUI
 {
 public:
     CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd);
-    virtual ~CLoginDlg();
+    // Destructor is compiler-generated (no vtable store at its start).
 
     virtual BOOL OnInitDialog();
     virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
-
-    CLoginUI m_cUI;                 // +0xd4
 
     afx_msg void OnClose();         // 0x403d00
 

@@ -18,5 +18,18 @@ fi
 mkdir -p "$ROOT/orig"
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/AoAClient.exe" "$ROOT/orig/" || true
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/ActiveSkin.ocx" "$ROOT/orig/" || true
+# The Xaudio SDK's headers and its C++ wrapper, which src/Xaudio/XaudioPlayer.cpp includes; they may not be copied into the repo (docs/XAUDIO.md)
+if [ ! -e "$ROOT/orig/xaudio/XaudioPlayer.cpp" ]; then
+  python3 -I - "${XAUDIO_SDK:-$LIBRARY/toolchain/xaudio/xasdk328.zip}" "$ROOT/orig/xaudio" <<'EOF'
+import os, sys, zipfile
+sdk, folder = sys.argv[1:]
+os.makedirs(folder, exist_ok=True)
+with zipfile.ZipFile(sdk) as z:
+    for name in z.namelist():
+        where, file = os.path.split(name)
+        if file and where in ('xasdk-3.2.8/include', 'xasdk-3.2.8/lib/cpp'):
+            with open(os.path.join(folder, file), 'wb') as f: f.write(z.read(name))
+EOF
+fi
 echo "c76236f5a60b63410fedb551e244b8ecec8a1f75  $ROOT/orig/AoAClient.exe" | sha1sum -c -
 echo "Now: export PATH=$TC/vc6sp4/bin:\$PATH"

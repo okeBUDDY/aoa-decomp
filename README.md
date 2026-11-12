@@ -49,20 +49,20 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
    unsigned int CKeyInfo::IsHatMapped(long lIndex) { ... }
    ```
    Template instantiations and other compiler-generated functions can carry their symbol after the address (`// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@_N@@QAEIIPB_N@Z`). Without one, the checker picks the obj function that fits the address best.
-2. Run `tools/check.py [files]`. Add `-v` to print a diff for every non-matching function.
+2. Run `tools/check.py [files]`. Add `-v` to print a diff for every non-matching function. The summary line gives the match count and the number of functions in files that failed to compile, and lists those files. The exit code is 2 if any file failed to compile, 1 if anything doesn't match, and 0 if everything matches.
 3. Relocated operands (calls, globals, strings) are masked, so only code shape is compared for now. Checking relocation targets will come once symbols are mapped.
 
 ## Binary map
 
-- `0x401000–~0x56e000`: game code, about 245 C++ objects. Obj order follows the project file, e.g. `AoA_DamageDisp.cpp` at 0x40c…, `KeyInfo.cpp` at 0x4b9…, `MyDialog.cpp` at 0x567….
-- `~0x56e000–0x583fbc`: **Xaudio MP3 SDK** from MpegTV (third-party C, async API 3.8 and sync API 4.3). It is not decompiled.
+- `0x401000–0x56dcc0`: game code, about 245 C++ objects. Obj order follows the project file, e.g. `AoA_DamageDisp.cpp` at 0x40c…, `KeyInfo.cpp` at 0x4b9…, `MyDialog.cpp` at 0x567….
+- `0x56dcc0–0x583f80`: **Xaudio MP3 SDK 3.2.8c** from MpegTV, the static `mt` library (third-party C). All 34 linked objs are byte-identical to the SDK lib; see `docs/XAUDIO.md`. It is not decompiled.
 - `0x583fbc–`: MFC import thunks, CRT startup (`WinMainCRTStartup` at 0x5845ea), `ehvecdtr`, comsupp (`_com_issue_error`), and `.text$x` EH funclets.
 - No RTTI (`/GR-`). The only type descriptors come from comsupp and Xaudio.
 - The linker folded identical functions (`/OPT:ICF`), so for example `ret 4` stubs from different objs share one address.
 
 ## Status
 
-81 of 4,474 functions match, 0.7% of the code. `tools/check.py` without a file name checks everything.
+139 of 4,474 functions match, 1.4% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

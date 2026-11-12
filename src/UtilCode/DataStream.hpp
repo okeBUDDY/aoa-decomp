@@ -6,6 +6,7 @@
 
 #include <string.h>
 #include "AoAAssert.hpp"
+#include "Str.hpp"
 
 typedef unsigned int uint32;
 
@@ -53,6 +54,38 @@ public:
         AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
         ruInt = *(uint32*)m_szReadPtr;
         m_szReadPtr += sizeof(ruInt);
+    }
+
+    void Write(float fFloat)
+    {
+#line 315
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( fFloat ) - m_szDataBuf ) < m_uBufSize);
+        *(float*)m_szWritePtr = fFloat;
+        m_szWritePtr += sizeof(fFloat);
+    }
+
+    void Write(CStr& rcStr)
+    {
+#line 474
+        AOA_ASSERT(m_szWritePtr);
+        rcStr.Write(*this);
+    }
+
+    void Read(float& rfFloat)
+    {
+#line 325
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rfFloat ));
+        rfFloat = *(float*)m_szReadPtr;
+        m_szReadPtr += sizeof(rfFloat);
+    }
+
+    void Read(CStr& rcStr)
+    {
+#line 482
+        AOA_ASSERT(m_szReadPtr);
+        rcStr.Read(*this);
     }
 
     char*  m_szDataBuf;   // +0x00

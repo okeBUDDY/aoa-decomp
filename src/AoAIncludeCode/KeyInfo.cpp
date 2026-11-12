@@ -141,7 +141,7 @@ void CKeyInfo::SetDescription(const CStrRef& rcText)
 // FUNCTION: 0x4b9570
 void CKeyInfo::Write(CDataStream& rcStream)
 {
-    rcStream.Write(KEYINFO_MAGIC | KEYINFO_VERSION);
+    rcStream.Write((uint32)(KEYINFO_MAGIC | KEYINFO_VERSION));
     rcStream.WriteData(&m_sData, sizeof(m_sData));
     rcStream.Write(m_uMask);
     rcStream.Write(m_cHats.m_uCount);

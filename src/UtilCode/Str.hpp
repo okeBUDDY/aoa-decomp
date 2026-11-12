@@ -30,6 +30,13 @@ public:
     const char* Format(const char* pcFormat, ...);
 
     // the early return is what makes VC6 materialize the second test with sete
+    // make the string empty without freeing the buffer
+    void Empty()
+    {
+        m_uLength = 0;
+        if (m_pcStr != 0)
+            m_pcStr[0] = '\0';
+    }
     bool IsEmpty() const
     {
         if (m_pcStr == NULL)

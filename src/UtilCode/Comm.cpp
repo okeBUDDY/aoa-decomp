@@ -1,5 +1,5 @@
 // Original file name unknown (UtilCode, linked just after CSockAddr).
-// FLAGS: /ML /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
+// FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 #include <stdio.h>
 #include <string.h>
 #include "Comm.hpp"
@@ -31,7 +31,8 @@ CComm::CComm()
     m_pCipher = NULL;
     m_pbUnk0c = NULL;
 
-    if (WSAStartup(MAKEWORD(1, 1), &cWsaData) != 0)
+    int iResult = WSAStartup(MAKEWORD(1, 1), &cWsaData);
+    if (iResult != 0)
         return;
 
     m_pCompress = new CCompress;

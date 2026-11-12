@@ -10,12 +10,9 @@ CLoginDlg::CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd)
 
 // FUNCTION: 0x403960 ??_GCLoginDlg@@UAEPAXI@Z
 
-// FUNCTION: 0x403980
-// Near-miss: the original null-checks the address of m_cUI before destroying
-// it (this ? this+0xd4 : 0), which a plain member does not produce.
-CLoginDlg::~CLoginDlg()
-{
-}
+// FUNCTION: 0x403980 ??1CLoginDlg@@UAE@XZ
+// Compiler-generated. The null-checked address of the CLoginUI subobject
+// (this ? this+0xd4 : 0) comes from it being a second base class.
 
 // FUNCTION: 0x4039f0 ?GetMessageMap@CLoginDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CLoginDlg, CMyDialog)
@@ -38,6 +35,6 @@ BOOL CLoginDlg::OnInitDialog()
 {
     CMyDialog::OnInitDialog();
     SetWindowPos(NULL, 0, 0, 290, 260, SWP_NOMOVE | SWP_NOZORDER);
-    m_cUI.Create(290, this);
+    CLoginUI::Create(290, this);
     return TRUE;
 }

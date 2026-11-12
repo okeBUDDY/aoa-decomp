@@ -201,7 +201,7 @@ bool SplitPath(const CStr& rcPath, CStr* pcDir, CStr* pcFile)
 // FUNCTION: 0x568e00
 void CStr::Write(CDataStream& rcStream)
 {
-    rcStream.Write(STR_MAGIC);
+    rcStream.Write((uint32)STR_MAGIC);
     rcStream.Write(m_uLength);
     if (m_pcStr != NULL)
         rcStream.WriteData(m_pcStr, m_uLength + 1);

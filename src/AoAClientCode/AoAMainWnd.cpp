@@ -78,7 +78,7 @@ void CAoAMainWnd::OnMove(int x, int y)
     GetClientRect(&rc);
     ClientToScreen(&rc);
     if (g_pDx7Api && g_pDx7Api->m_bActive && g_pDx7Api->m_iMode != 2)
-        g_pDx7Api->m_cDisplay.SetPosition(rc.left, rc.top);
+        g_pDx7Api->m_c3DSurface.SetPosition(rc.left, rc.top);
 }
 
 // FUNCTION: 0x40b3b0

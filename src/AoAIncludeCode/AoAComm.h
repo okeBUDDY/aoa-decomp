@@ -15,9 +15,15 @@ struct SStationLogin
     BYTE m_abData[0x19e];
 };
 
+class ICommListener;
+
 class CAoAComm : public CComm
 {
 public:
+    virtual void Unknown1();
+    virtual void Poll();                                                    // slot 2
+    void AddListener(ICommListener* pListener);                             // 0x48d100
+    void RemoveListener(ICommListener* pListener);                          // 0x48d240
     void SetTimeout(DWORD dwMs);                                            // 0x4899a0
     int  Connect(SStationLogin* pLogin, CSockAddr* pAddr, int iMode);       // 0x4899d0
     void SetServerHost(const char* pcHost);                                 // 0x4889d0
@@ -34,7 +40,9 @@ public:
     int              m_iGameServer;         // +0xa7c
     BYTE             m_abUnrecovered3[0x18];// +0xa80
     bool             m_bConnecting;         // +0xa98
-    BYTE             m_abUnrecovered4[0x42f];// +0xa99
+    BYTE             m_abUnrecovered4[7];   // +0xa99
+    class CSquadMgr* m_pSquadMgr;           // +0xaa0
+    BYTE             m_abUnrecovered7[0x424];// +0xaa4
     CMutex           m_cMutexEc8;           // +0xec8
     BYTE             m_abUnrecovered5[0x60];// +0xecc
     CVarArray<void*> m_cUnkf2c;             // +0xf2c

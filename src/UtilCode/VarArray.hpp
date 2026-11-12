@@ -19,8 +19,7 @@ public:
     }
     ~CVarArray()
     {
-        if (m_pacList != NULL)
-            delete [] m_pacList;
+        Remove(-1, -1);
     }
 
     void SetSimpleCopy(bool b) { m_bSimpleCopy = b; }
@@ -32,6 +31,12 @@ public:
     {
         Remove(-1, -1);
         Add(uNum, NULL);
+    }
+    // forget the elements but keep the buffer
+    void Empty()
+    {
+        m_uFree += m_uCount;
+        m_uCount = 0;
     }
     void Zero() { memset(m_pacList, 0, m_uCount * sizeof(T)); }
 

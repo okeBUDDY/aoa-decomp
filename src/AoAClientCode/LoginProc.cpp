@@ -56,7 +56,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd)
     SetDlgItemText(m_hWnd, IDC_STATUS, "Searching for connection to Internet...");
     SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_NEW));
 
-    g_pGame->m_pConfig->GetValue("STATION_RUNONPORT", &pPrefs->m_usPort);
+    g_pGame->m_pParams->GetValue("STATION_RUNONPORT", &pPrefs->m_usPort);
 
     if (g_bAutoLogin)
     {
@@ -104,11 +104,11 @@ void CAOALoginDlg::FillFields()
         if (!g_cLoginInfo.m_cPassword.IsEmpty())
             SetDlgItemText(m_hWnd, IDC_PASSWORD, g_cLoginInfo.m_cPassword.Str());
     }
-    else if (g_cLoginInfo.m_bSavePassword && !g_cLoginInfo.m_cPassword.IsEmpty())
+    else if (g_cLoginInfo.m_sFlags.m_bSavePassword && !g_cLoginInfo.m_cPassword.IsEmpty())
     {
         SetDlgItemText(m_hWnd, IDC_PASSWORD, g_cLoginInfo.m_cPassword.Str());
     }
-    CheckDlgButton(m_hWnd, IDC_SAVE_PASSWORD, g_cLoginInfo.m_bSavePassword);
+    CheckDlgButton(m_hWnd, IDC_SAVE_PASSWORD, g_cLoginInfo.m_sFlags.m_bSavePassword);
 }
 
 // FUNCTION: 0x446a20
@@ -198,7 +198,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
         }
 
         case IDC_CREATE_ACCOUNT:
-            g_cLoginInfo.m_bNewAccount = 1;
+            g_cLoginInfo.m_sFlags.m_bNewAccount = 1;
             // fall through
         case IDC_LOGIN_NEW:
             return g_cAOALoginDlg.Login(1);
@@ -225,7 +225,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             return -1;
 
         case IDC_SAVE_PASSWORD:
-            g_cLoginInfo.m_bSavePassword = IsDlgButtonChecked(hWnd, LOWORD(wParam)) == BST_CHECKED;
+            g_cLoginInfo.m_sFlags.m_bSavePassword = IsDlgButtonChecked(hWnd, LOWORD(wParam)) == BST_CHECKED;
             return -1;
 
         case IDC_SERVER:

@@ -1,31 +1,92 @@
-// Account and login details for the player (PlayerLoginInfo.cpp, ~0x47afe0).
-// Only the members the login code touches are recovered.
+// Account and login details for the player (AoAIncludeCode\PlayerLoginInfo.cpp, ~0x47afe0).
+// Saved to <name>\<name>_.lgn; see docs/AUTOLOGIN.md for the file format.
 #ifndef PLAYERLOGININFO_HPP
 #define PLAYERLOGININFO_HPP
 
 #include "../UtilCode/Str.hpp"
+#include "../UtilCode/VarArray.hpp"
+
+class CDataStream;
+
+// 64-byte record list stored in the .lgn (contents not recovered yet)
+struct SLoginRecord64
+{
+    char m_acData[64];
+};
+
+// 8-byte record list stored in the .lgn (contents not recovered yet)
+struct SLoginRecord8
+{
+    DWORD m_dwA;
+    DWORD m_dwB;
+};
+
+// Login option bits (+0xbc). Default after Reset is 0x22fb.
+struct SLoginFlags
+{
+    unsigned m_bFlag0          : 1;
+    unsigned m_bFlag1          : 1;
+    unsigned m_bFlag2          : 1;     // cleared on read
+    unsigned m_bFlag3          : 1;     // passed to the scene on entering the arena (0x455370)
+    unsigned m_bFlag4          : 1;
+    unsigned m_bFlag5          : 1;
+    unsigned m_bSound          : 1;     // init sound on entering the arena
+    unsigned m_bSavePassword   : 1;     // "remember password" box
+    unsigned m_bOffline        : 1;     // set by Login(1): local test arena, no game server
+    unsigned m_bGraphicsMode   : 1;     // switch display mode (else windowed)
+    unsigned m_bFlag10         : 1;
+    unsigned m_bFlag11         : 1;
+    unsigned m_bFlag12         : 1;
+    unsigned m_bFlag13         : 1;
+    unsigned m_bFlag14         : 1;
+    unsigned m_bNewAccount     : 1;     // set by the create-account button
+    unsigned m_uFlags16        : 16;
+};
 
 class CPlayerLoginInfo
 {
 public:
     void Reset();                       // 0x47afe0
+    void Write(CDataStream& rcStream);  // 0x47b380
+    bool Read(CDataStream& rcStream);   // 0x47b7b0
 
-    DWORD m_adwUnrecovered0[11];        // +0x00
-    CStr  m_cName;                      // +0x2c player name
-    CStr  m_cPassword;                  // +0x38
-    CStr  m_cLogin;                     // +0x44 e-mail address used to log in
-    CStr  m_cStr50;                     // +0x50
-    CStr  m_cStr5c;                     // +0x5c
-    CStr  m_cStr68;                     // +0x68
-    DWORD m_adwUnrecovered1[6];         // +0x74
-    CStr  m_cStr8c;                     // +0x8c
-    DWORD m_adwUnrecovered2[9];         // +0x98
-    unsigned m_uFlags0         : 7;     // +0xbc
-    unsigned m_bSavePassword   : 1;     //       "remember password" box
-    unsigned m_uFlags8         : 7;
-    unsigned m_bNewAccount     : 1;     //       set by the create-account button
-    unsigned m_uFlags16        : 16;
-    DWORD m_adwUnrecovered3[6];         // +0xc0
+    // flag tests as shifts of the whole word
+    bool IsFlag3() const { return (m_dwFlags >> 3) & 1; }
+    bool IsSound() const { return (m_dwFlags >> 6) & 1; }
+    bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
+    bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
+
+    int          m_iId;                 // +0x00 (-1 after Reset)
+    CVarArray<SLoginRecord64> m_cRecords;   // +0x04
+    int          m_i18;                 // +0x18
+    unsigned int m_u1c;                 // +0x1c
+    int          m_i20;                 // +0x20
+    int          m_i24;                 // +0x24
+    float        m_f28;                 // +0x28 (0.5 after Reset)
+    CStr         m_cName;               // +0x2c player name
+    CStr         m_cPassword;           // +0x38
+    CStr         m_cLogin;              // +0x44 e-mail address used to log in
+    CStr         m_cStr50;              // +0x50
+    CStr         m_cStr5c;              // +0x5c
+    CStr         m_cStr68;              // +0x68
+    CStr         m_cResolution;         // +0x74 "1024x768"
+    CStr         m_cDevice;             // +0x80 "Primary"
+    CStr         m_cStr8c;              // +0x8c "Ym Khtat"
+    CStr         m_cStr98;              // +0x98
+    DWORD        m_dwA4;                // +0xa4
+    unsigned int m_uVersionMajor;      // +0xa8 game version that wrote the file
+    unsigned int m_uVersionMinor;      // +0xac
+    unsigned int m_uVersionBuild;      // +0xb0
+    float        m_fB4;                 // +0xb4 (0.5 after Reset)
+    unsigned int m_uB8;                 // +0xb8
+    union
+    {
+        DWORD       m_dwFlags;          // +0xbc
+        SLoginFlags m_sFlags;
+    };
+    CVarArray<SLoginRecord8> m_cRecords8;   // +0xc0
+    bool         m_bD4;                 // +0xd4
+    bool         m_bD5;                 // +0xd5
 };
 
 extern CPlayerLoginInfo g_cLoginInfo;   // 0x5e3848

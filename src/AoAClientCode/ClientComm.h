@@ -46,6 +46,7 @@ public:
     int  RequestGameserverConnect(int iServer);
     int  GetState(char* pcA, char* pcB, char* pcC);
     void Send(int iA, int iB, int iType, int iArg);             // 0x433ed0
+    void OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x433760 (WM_USER 0x800a)
 
     SServerEntry* FindServer(int iId)
     {
@@ -68,13 +69,18 @@ public:
     int            m_iRecvFileState;        // +0xfb0
     BYTE           m_abUnrecovered0[0x178]; // +0xfb4
     CMutex         m_cMutex112c;            // +0x112c
-    BYTE           m_abUnrecovered1[0x8c];  // +0x1130
+    DWORD          m_dwUnk1130;             // +0x1130
+    HWND           m_hActiveWnd;            // +0x1134 set on WM_ACTIVATE
+    BYTE           m_abUnrecovered1[0x84];  // +0x1138
     SGameServer*   m_pGameServers;          // +0x11bc
     DWORD          m_dwUnk11c0;             // +0x11c0
     bool           m_bToStation;            // +0x11c4
     BYTE           m_abUnrecovered2[0x0f];  // +0x11c5
     bool           m_bUnk11d4;              // +0x11d4
-    BYTE           m_abUnrecovered3[0xeb];  // +0x11d5
+    BYTE           m_abUnrecovered3[0x23];  // +0x11d5
+    bool           m_bNotifyAutoLogin;      // +0x11f8 set from notify_state.dat
+    bool           m_bUnk11f9;              // +0x11f9
+    BYTE           m_abUnrecovered4[0xc6];  // +0x11fa
 };
 
 extern CClientComm* g_pClientComm;                   // 0x5e3500

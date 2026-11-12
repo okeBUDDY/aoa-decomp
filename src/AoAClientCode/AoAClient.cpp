@@ -1,10 +1,12 @@
 // Application entry: CAoAClientApp and theApp. No __FILE__ reference survives,
 // so the file name follows the AppWizard default for the AoAClient project.
 #include "StdAfx.h"
+#include "../UtilCode/NoThrowDelete.hpp"   // this obj saw a throw() operator delete
 #include "../UtilCode/LogFile.hpp"     // before anything that pulls in AoAAssert.hpp
 #include "AoAClient.h"
 #include "AoAMainWnd.h"
 #include "LoginDlg.h"
+#include "AOAStationDlg.h"
 #include "StationDlg.h"
 #include "../UtilCode/Str.hpp"
 #include "AoAScene.h"
@@ -87,18 +89,18 @@ BOOL CAoAClientApp::InitInstance()
                   g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
 
     g_pLoginDlg = new CLoginDlg(IDD_LOGIN, pMainWnd);
-    if (g_pLoginDlg->DoModal() && !g_bQuit)
+    int nResult = g_pLoginDlg->DoModal();
+    if (nResult && !g_bQuit)
     {
         g_pStationDlg = new CStationDlg;
-        g_pStationDlg->Create(IDD_STATION, pMainWnd);
+        static_cast<CMyDialog*>(g_pStationDlg)->Create(IDD_STATION, pMainWnd);
         g_pStationDlg->SetActiveWindow();
     }
 
     return TRUE;
 }
 
-extern bool g_bInGame;          // 0x5e3514 set when the station launches the game
-extern bool g_bGameReady;       // 0x5e37ec
+extern bool g_bAppActive;       // 0x5e3514 set by the main window proc on WM_ACTIVATEAPP
 extern HWND g_hChatDlg;         // 0x5e380c
 void ShutdownClient();          // 0x448770
 
@@ -131,7 +133,7 @@ int CAoAClientApp::Run()
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        else if (g_bInGame && g_bGameReady)
+        else if (g_bAppActive && g_cAOAStationDlg.m_bInArena)
         {
             QueryPerformanceCounter(&liNow);
             if (liNow.QuadPart - liLast.QuadPart >= iPeriod)
@@ -142,13 +144,13 @@ int CAoAClientApp::Run()
                     g_pScene->Unknown4(0);
                     SAFE_DELETE(g_pScene);
                     g_pScene = new CAoAScene;
-                    g_pDx7Api->Setup(0, 0);
+                    g_pDx7Api->Setup(NULL, NULL);
                     ::ShowWindow(g_hMainWnd, SW_MINIMIZE);
                     ::InvalidateRect(NULL, NULL, TRUE);
-                    g_cStationPanel.ShowPanel();
-                    g_cStationPanel.ShowPanel2();
+                    g_cAOAStationDlg.Activate();
+                    g_cAOAStationDlg.Show();
                     ::SetFocus(g_hMainWnd);
-                    ::SetFocus(g_cStationPanel.m_hWnd);
+                    ::SetFocus(g_cAOAStationDlg.m_hWnd);
                 }
                 liLast = liNow;
             }
