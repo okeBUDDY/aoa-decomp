@@ -1,0 +1,7 @@
+orig/
+build/
+scratch/
+__pycache__/
+*.pyc
+/ghidra/
+names/

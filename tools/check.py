@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Compile annotated sources and check each annotated function against the original exe.
+
+Annotate a function in a .cpp/.c file under src/ with a comment on the line(s) above it:
+    // FUNCTION: 0x401100
+or, to pin the obj symbol explicitly:
+    // FUNCTION: 0x401100 ?GetMessageMap@CFoo@@MBEPBUAFX_MSGMAP@@XZ
+Without a symbol the checker picks the obj function whose bytes fit that address best.
+
+usage: tools/check.py [-v] [src files...]   (default: every file under src/)
+"""
+import sys, os, re, subprocess, glob, json
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from coff import Obj
+import objdiff
+
+EXE = os.path.join(ROOT, 'orig', 'AoAClient.exe')
+BUILD = os.path.join(ROOT, 'build', 'obj')
+FLAGS = '/nologo /c /MD /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS'.split()
+ANN = re.compile(r'//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:\s+(\S+))?')
+
+def file_flags(src):
+    """extra per-file flags: a line '// FLAGS: /Ox ...' anywhere in the first 20 lines replaces the defaults"""
+    with open(src, encoding='latin1') as f:
+        for i, l in enumerate(f):
+            if i > 20: break
+            m = re.match(r'\s*//\s*FLAGS:\s*(.*)', l)
+            if m: return ['/nologo', '/c'] + m.group(1).split()
+    return FLAGS
+
+def compile_src(src):
+    rel = os.path.relpath(src, os.path.join(ROOT, 'src'))
+    obj = os.path.join(BUILD, os.path.splitext(rel)[0] + '.obj')
+    os.makedirs(os.path.dirname(obj), exist_ok=True)
+    if os.path.exists(obj) and os.path.getmtime(obj) > max(os.path.getmtime(p) for p in [src] + glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True)):
+        return obj, ''
+    inc = ['/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src)]
+    r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, src], capture_output=True, text=True, errors='replace')
+    if r.returncode != 0:
+        if os.path.exists(obj): os.remove(obj)
+        return None, r.stdout + r.stderr
+    return obj, ''
+
+def text_funcs(obj):
+    for sec in obj.sections:
+        if not sec.name.startswith('.text') or sec.name.startswith('.text$x'): continue
+        for s in sec.syms:
+            if objdiff.is_func(s):
+                yield s.name
+
+_sizes = None
+def orig_size(addr):
+    """function size in the original, from functions.txt (Ghidra export)"""
+    global _sizes
+    if _sizes is None:
+        _sizes = {}
+        for l in open(os.path.join(ROOT, 'docs', 'versions', '2.8.0', 'functions.txt')):
+            p = l.split()
+            _sizes[int(p[0], 16)] = int(p[1], 16)
+    return _sizes.get(addr)
+
+def check_file(src, verbose):
+    anns = []
+    for line in open(src, encoding='latin1'):
+        m = ANN.search(line)
+        if m: anns.append((int(m.group(1), 16), m.group(2)))
+    if not anns: return []
+    objf, err = compile_src(src)
+    if not objf:
+        print('COMPILE ERROR', src); print(err); return [(a, 'error', 0, 0) for a, _ in anns]
+    obj = Obj(open(objf, 'rb').read(), objf)
+    cands = list(dict.fromkeys(text_funcs(obj)))
+    results = []
+    for addr, sym in anns:
+        best = None
+        for name in ([sym] if sym else cands):
+            try:
+                n, d, *_ = objdiff.compare(EXE, obj, name, addr)
+            except KeyError:
+                continue
+            osz = orig_size(addr)
+            # a size mismatch counts as differing bytes (our size includes no padding)
+            if osz is not None: osz = (osz + 15) & ~15
+            if osz is not None and n != osz:
+                d += abs(n - osz)
+            score = (d / max(n, osz or 1), d)
+            if best is None or score < best[0]:
+                best = (score, name, n, d)
+        if best is None:
+            results.append((addr, sym or '?', 0, -1)); continue
+        _, name, n, d = best
+        results.append((addr, name, n, d))
+        if verbose and d:
+            subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'objdiff.py'), EXE, objf, name, '%x' % addr])
+    return results
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('-')]
+    verbose = '-v' in sys.argv
+    files = args or sorted(glob.glob(os.path.join(ROOT, 'src', '**', '*.c*'), recursive=True))
+    total = ok = 0; report = []
+    for f in files:
+        for addr, name, n, d in check_file(f, verbose):
+            total += 1; ok += d == 0
+            status = 'OK  ' if d == 0 else ('FAIL' if d > 0 else 'NONE')
+            print('%s %08x %5d %4s %s  [%s]' % (status, addr, n, '' if d <= 0 else d, name, os.path.relpath(f, ROOT)))
+            report.append({'addr': '%08x' % addr, 'symbol': name, 'size': n, 'diff_bytes': d, 'file': os.path.relpath(f, ROOT)})
+    print('\n%d/%d annotated functions match' % (ok, total))
+    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
+    json.dump(report, open(os.path.join(ROOT, 'build', 'report.json'), 'w'), indent=1)
+    return 0 if ok == total else 1
+
+if __name__ == '__main__': sys.exit(main())
