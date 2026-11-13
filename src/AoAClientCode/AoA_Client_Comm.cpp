@@ -122,19 +122,19 @@ void __cdecl CClientComm::PingThread(void* pArg)
 }
 
 // FUNCTION: 0x4333d0
-void CClientComm::Unknown3(const char* pcName)
+void CClientComm::RequestTreatiesTo(const char* pcName)
 {
     Send(pcName, NULL, 8, NULL);
 }
 
 // FUNCTION: 0x4333f0
-void CClientComm::Unknown4(const char* pcName)
+void CClientComm::RequestTreatiesFrom(const char* pcName)
 {
     Send(pcName, NULL, 9, NULL);
 }
 
 // FUNCTION: 0x433410
-void CClientComm::Unknown5(const char* pcName)
+void CClientComm::RequestTreatiesWith(const char* pcName)
 {
     Send(pcName, NULL, 10, NULL);
 }

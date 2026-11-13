@@ -1,3 +1,4 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Push button window (original: D:\dv\aoa\src\GfxCode\GfxWinBtn.cpp).
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
@@ -35,6 +36,8 @@ CGfxWinBtn::CGfxWinBtn(const CStr& rcText)
 // FUNCTION: 0x4f0af0
 void CGfxWinBtn::Init()
 {
+    m_bDragX = 0;
+    m_bDragY = 0;
     m_bFlags5 = 0;
     m_bRedrawOnFocus = 1;
     m_bEditable = 0;
@@ -90,6 +93,7 @@ bool CGfxWinBtn::ClearDirty()
     return false;
 }
 
+#pragma auto_inline(off)
 // FUNCTION: 0x4f0c70 ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@UtagRECT@@@Z
 void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, RECT rcSrc)
 {
@@ -106,7 +110,9 @@ void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, RECT rcSrc)
     }
 }
 
-// FUNCTION: 0x4f0d20
+#pragma auto_inline(on)
+
+// FUNCTION: 0x4f0d20 ?DrawDown@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawDown()
 {
     if (m_iState != BTN_STATE_DOWN || m_bRedraw)
@@ -119,7 +125,7 @@ void CGfxWinBtn::DrawDown()
     }
 }
 
-// FUNCTION: 0x4f0da0
+// FUNCTION: 0x4f0da0 ?DrawUp@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawUp()
 {
     if (m_iState != BTN_STATE_UP || m_bRedraw)
@@ -132,7 +138,7 @@ void CGfxWinBtn::DrawUp()
     }
 }
 
-// FUNCTION: 0x4f0e20
+// FUNCTION: 0x4f0e20 ?DrawHover@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawHover()
 {
     if (m_iState != BTN_STATE_HOVER || m_bRedraw)
@@ -145,7 +151,7 @@ void CGfxWinBtn::DrawHover()
     }
 }
 
-// FUNCTION: 0x4f0ea0
+// FUNCTION: 0x4f0ea0 ?DrawOff@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawOff()
 {
     if (m_iState != BTN_STATE_OFF || m_bRedraw)

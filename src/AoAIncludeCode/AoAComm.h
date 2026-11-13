@@ -48,9 +48,9 @@ public:
     CAoAComm();                                                             // 0x486f90
     virtual ~CAoAComm();                                                    // 0x487240
     virtual void Poll();                                                    // slot 2
-    virtual void Unknown3(const char* pcName);                              // slot 3
-    virtual void Unknown4(const char* pcName);                              // slot 4
-    virtual void Unknown5(const char* pcName);                              // slot 5
+    virtual void RequestTreatiesTo(const char* pcSquad);                           // slot 3
+    virtual void RequestTreatiesFrom(const char* pcSquad);                           // slot 4
+    virtual void RequestTreatiesWith(const char* pcSquad);                           // slot 5
     virtual void SetSquad(DWORD dwSquad);                                   // slot 6 (placeholder name)
     virtual bool IsPlayerKnown(DWORD dwId, DWORD* pdwId);                   // slot 7
     virtual void Unknown8() {}

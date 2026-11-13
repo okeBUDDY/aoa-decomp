@@ -151,6 +151,8 @@ struct SSquadData
     DWORD m_dwUnk58;                    // +0x58
     DWORD m_dwId;                       // +0x5c
     CVarArray<DWORD> m_cMembers;        // +0x60 member player ids, the leader first
+
+    bool HasMember(DWORD dwId);         // 0x4c5620
 };
 
 class CGameListenerList
@@ -171,18 +173,34 @@ public:
     void OnOwnSquadList();                          // 0x4c8130 (placeholder name)
     // The three treaty lists (proposals we made, proposals to us, in force).
     // Ask the server for the treaty lists of a squad (placeholder names).
-    void RequestTreaties1(const char* pcSquad);     // 0x4c7510
-    void RequestTreaties2(const char* pcSquad);     // 0x4c74d0
-    void RequestTreaties3(const char* pcSquad);     // 0x4c74f0
+    void RequestTreatiesWith(const char* pcSquad);     // 0x4c7510
+    void RequestTreatiesTo(const char* pcSquad);     // 0x4c74d0
+    void RequestTreatiesFrom(const char* pcSquad);     // 0x4c74f0
     // Squad membership (placeholder names).
     struct SSquadData* FindSquad(const char* pcSquad);              // 0x4c5dd0
     struct SSquadData* FindSquadById(DWORD dwId);                   // 0x4c5b70
     void RetireSquad(const char* pcSquad);                          // 0x4c62b0
     void LeaveSquad(const char* pcHandle, const char* pcSquad);     // 0x4c62d0
     // Page C name requests, by check box state (placeholder names).
-    void NameRequestChecked(const char* pcName);                    // 0x4c6330
-    void NameRequestUnchecked(const char* pcName);                  // 0x4c6350
-    void PageCRequest(const char* pcHandle, const char* pcSquad);   // 0x4c60c0 (placeholder name)
+    void SearchPlayerName(const char* pcName);                    // 0x4c6330
+    void SearchSquadName(const char* pcName);                  // 0x4c6350
+    void SolicitInvitation(const char* pcHandle, const char* pcSquad);   // 0x4c60c0 (placeholder name)
+    // One-line forwarders to the comm object's squad requests (SquadMgr.cpp).
+    void InviteToSquad(const char* pcHandle, const char* pcSquad);       // 0x4c6040
+    void UnInviteToSquad(const char* pcHandle, const char* pcSquad);     // 0x4c6060
+    void AcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x4c6080
+    void AcceptInvitationB(const char* pcHandle, const char* pcSquad);   // 0x4c60a0
+    void UnSolicitInvitation(const char* pcHandle, const char* pcSquad); // 0x4c60e0
+    void DenyAllInvites(const char* pcHandle, const char* pcSquad);      // 0x4c6100
+    void DenyAllInvitesB(const char* pcName);                            // 0x4c6120
+    void DenyAllInvitesC(const char* pcName);                            // 0x4c6140
+    void DenySolicitation(const char* pcHandle, const char* pcSquad);    // 0x4c6160
+    void RemovePlayerB(const char* pcName);                              // 0x4c6180
+    void RemovePlayerC(const char* pcName);                              // 0x4c61a0
+    void SetSquadLeader(const char* pcHandle, const char* pcSquad);      // 0x4c61c0
+    void PurgeSquad(const char* pcSquad);                                // 0x4c6290
+    void ChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x4c6310
+    void RequestSquadList(const char* pcName);                           // 0x4c6370
     // Treaty list actions (placeholder names).
     void TreatyAction(const char* pcSquad, char* pcOther, int iAction);  // 0x4c7470
     void TreatyReply(const char* pcSquad, char* pcOther, int iType);     // 0x4c7490

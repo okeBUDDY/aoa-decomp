@@ -5,7 +5,9 @@
 #include "Dx7Api.hpp"
 
 // A surface this file keeps; what it is for is not known yet (name placeholder).
-// at 0x607900; static init 0x54e3c0, atexit dtor 0x54e3e0
+// at 0x607900; its static init and atexit destructor:
+// FUNCTION: 0x54e3c0
+// FUNCTION: 0x54e3e0
 CDxSurface g_cDxTexSurface;
 
 // FUNCTION: 0x54e3f0

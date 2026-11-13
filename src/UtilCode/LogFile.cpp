@@ -1,5 +1,5 @@
 // Logger obj (UtilCode, follows the CStr obj). Original file name unknown.
-// FLAGS: /ML /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
+// FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +9,9 @@
 #include <direct.h>
 #include "LogFile.hpp"
 
-// static init 0x568f70, atexit dtor 0x568f90
+// The static init (ctor inlined + atexit) and its atexit destructor.
+// FUNCTION: 0x568f70
+// FUNCTION: 0x568f90
 CLogFile g_cLog;
 
 // The inline CMutex dtor; the exe keeps the copy from the client comm obj.
@@ -95,6 +97,7 @@ CLogFile::~CLogFile()
     }
 }
 
+#pragma auto_inline(off)
 // FUNCTION: 0x569330 ?OpenLog@CLogFile@@QAEXPBD@Z
 void CLogFile::OpenLog(const char* pcName)
 {
@@ -117,6 +120,8 @@ void CLogFile::OpenLog(const char* pcName)
         }
     }
 }
+
+#pragma auto_inline(on)
 
 // FUNCTION: 0x5693e0
 void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
@@ -194,6 +199,7 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
     delete [] pcNames;
 }
 
+#pragma auto_inline(off)
 // FUNCTION: 0x5697c0
 void CLogFile::SetFlags(int iFlags)
 {
@@ -216,6 +222,8 @@ void CLogFile::SetFlags(int iFlags)
     if ((iFlags & LOG_NEWHEADER) == LOG_NEWHEADER)
         m_bNewHeader = true;
 }
+
+#pragma auto_inline(on)
 
 // FUNCTION: 0x569830
 void CLogFile::Close()

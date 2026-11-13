@@ -69,9 +69,9 @@ void CSquadPageC::OnCommand46d()
     GetDlgItemText(IDC_PAGE_C_NAME, acName, PAGE_C_NAME_LEN);
     cName = acName;
     if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK))->GetCheck())
-        m_pcSquadMgr->NameRequestChecked(cName);
+        m_pcSquadMgr->SearchPlayerName(cName);
     else
-        m_pcSquadMgr->NameRequestUnchecked(cName);
+        m_pcSquadMgr->SearchSquadName(cName);
 }
 
 // FUNCTION: 0x406570
@@ -93,7 +93,7 @@ void CSquadPageC::OnCommand46a()
             DWORD dwId = sItem.lParam;
             CStr cHandle(g_cLoginInfo.m_cName);
             if (m_pcSquadMgr->FindSquadById(dwId))
-                m_pcSquadMgr->PageCRequest(cHandle, m_pcSquadMgr->FindSquadById(dwId)->m_cName.Str());
+                m_pcSquadMgr->SolicitInvitation(cHandle, m_pcSquadMgr->FindSquadById(dwId)->m_cName.Str());
         }
     }
 }

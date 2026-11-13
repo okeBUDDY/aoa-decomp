@@ -1,3 +1,4 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // CAoAGame (AoA_World.cpp). Only the functions recovered so far.
 #include "StdAfx.h"
 #include "AoAScene.h"
@@ -121,6 +122,7 @@ void CAoAGame::SetObjectTeam(CGameShip* pcShip, const STeamName* pTeam)
     }
 }
 
+#pragma auto_inline(off)
 // FUNCTION: 0x4af420
 bool CAoAGame::IsSelfShip(CGameShip* pcShip)
 {
@@ -128,6 +130,8 @@ bool CAoAGame::IsSelfShip(CGameShip* pcShip)
         return false;
     return (pcShip->m_dwNetId & 0x80000000) ? true : false;
 }
+
+#pragma auto_inline(on)
 
 // FUNCTION: 0x4b0470
 void CAoAGame::SetupTfcGame(int bTfc)
@@ -291,9 +295,8 @@ void CAoAGame::ProcessExitPrivMode(SExitPrivMode* psExit)
     }
 }
 
-// Its static init 0x4b0c90 calls the constructor and registers the atexit
-// destructor in one function; ours splits them (_$E209/_$E210), so only the
-// destructor is annotated.
+// The static init (ctor inlined + atexit) and its atexit destructor.
+// FUNCTION: 0x4b0c90
 // FUNCTION: 0x4b0cb0
 static CTeam s_cErrTeam;    // 0x5e3d58
 

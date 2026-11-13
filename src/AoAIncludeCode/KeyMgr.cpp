@@ -19,7 +19,7 @@ void CKeyMgr::Restore()
     m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & 1);
     m_byScrollLock = (unsigned char)(GetKeyState(VK_SCROLL) & 1);
     m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & 1);
-    m_bUnk10e1 = false;
+    m_byModifiers = 0;
     m_cJoyKey.m_sData.byMods = 0;
 }
 

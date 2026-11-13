@@ -9,20 +9,17 @@
 #include <string.h>
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/PtrDList.hpp"
+#include "../DirectXCode/DxSurface.hpp"
 
 class CGfx50a250;
 class CGfxWinBase;
 class CKeyMgr;
 class CGameWndMgr;
 
-// Owned window part deleted through a virtual destructor (type not yet known).
-class CGfxWinPart
+// A window's drawing surface (the DxSurface.cpp class; the name is a
+// placeholder kept for the existing symbols).
+class CGfxWinPart : public CDxSurface
 {
-public:
-    virtual ~CGfxWinPart();
-    void Blit(unsigned long dwDest, POINT* ppt, RECT* prcSrc);   // 0x54b150
-    unsigned char m_abUnk04[0x91];
-    bool          m_bOpaque;         // +0x95 cleared while the window has a back colour
 };
 
 struct SGfxColor;                    // AoA_Gfx.hpp
@@ -98,9 +95,9 @@ public:
     virtual void SetCapsLock(bool b) { m_bCapsLock = b; }               // slot 12 0x40e5a0
     virtual void SetScreenPos(int iX, int iY, bool bRedraw);            // slot 13 0x4ef1e0
     virtual void MoveTo(int iX, int iY, bool bRedraw);                  // slot 14 0x4ef220
-    virtual void SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4ef400
+    virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4ef400 true if the size changed
     virtual void SetRect(const RECT* prc);                              // slot 16 0x4ef1a0
-    virtual void Unknown17(int, int, int) {}                            // slot 17 0x53b940
+    virtual void Unknown17(CGfxWinBase* pcChild, int, int) {}           // slot 17 0x53b940
     virtual void OnChildFocus(CGfxWinBase* pcChild, bool bFocused) {}  // slot 18 0x44e7e0
     virtual void Unknown19(CGfxWinBase* pcChild) {}                   // slot 19 0x44e7f0
     virtual void OnChildHidden(CGfxWinBase* pcChild) { m_bDirty = true; } // slot 20 0x40e5b0
@@ -140,6 +137,8 @@ public:
     void SetLimitsX(int iMin, int iMax);             // 0x4f03a0
     void SetLimitsY(int iMin, int iMax);             // 0x4f03c0
     void SetOffset(int iX, int iY);                  // 0x4f03e0
+    void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
+    void SetLimited(bool bX, bool bY) { m_bLimitX = bX; m_bLimitY = bY; }
 
     unsigned char m_bVisible : 1;    // +0x04 bit 0
     unsigned char m_bFocused : 1;    //       bit 1
@@ -148,12 +147,15 @@ public:
     unsigned char m_bUnk4b5 : 1;     //       bit 5
     unsigned char m_bUnk4b6 : 1;     //       bit 6
     unsigned char m_bCanFocus : 1;   //       bit 7
-    unsigned char m_bFlags5 : 4;     // +0x05 bits 0-3 not yet identified
+    unsigned char m_bDragX : 1;      // +0x05 bit 0 drags horizontally (slider thumb)
+    unsigned char m_bDragY : 1;      //       bit 1 drags vertically
+    unsigned char m_bFlags5 : 2;     //       bits 2-3 not yet identified
     unsigned char m_bRedrawOnFocus : 1; //    bit 4
     unsigned char m_bEditable : 1;   //       bit 5 takes typed text (GfxTxtWin)
     unsigned char m_bUnk5b6 : 1;     //       bit 6
     unsigned char m_bTimed : 1;      //       bit 7
-    unsigned char m_bFlags6 : 2;     // +0x06 bit 0 X limits set, bit 1 Y limits set
+    unsigned char m_bLimitX : 1;     // +0x06 bit 0 X limits set (SetLimitsX)
+    unsigned char m_bLimitY : 1;     //       bit 1 Y limits set
     unsigned char m_bChildDirty : 1; //       bit 2 children need redrawing
     unsigned char m_bUnk6b3 : 1;     //       bit 3
     unsigned long m_dwUnk08;         // +0x08

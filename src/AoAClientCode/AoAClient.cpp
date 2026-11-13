@@ -1,3 +1,4 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Application entry: CAoAClientApp and theApp. No __FILE__ reference survives,
 // so the file name follows the AppWizard default for the AoAClient project.
 #include "StdAfx.h"
@@ -41,6 +42,8 @@ CAoAClientApp::CAoAClientApp()
     m_hIcon = NULL;
 }
 
+// FUNCTION: 0x407a00
+// FUNCTION: 0x407a20
 CAoAClientApp theApp;   // 0x5e2d48
 
 // FUNCTION: 0x407aa0

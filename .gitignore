@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 /ghidra/
 names/
+permuter/
+debug_compiled_object.o
+debug_source.c

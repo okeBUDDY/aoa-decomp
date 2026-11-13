@@ -88,7 +88,7 @@ void CSquadTreatyDlg::OnClick53d()
     char acName[128];
     GetDlgItemText(IDC_TREATY_NAME, acName, TREATY_EDIT_LEN);
     cName = acName;
-    m_pcSquadMgr->NameRequestUnchecked(cName);
+    m_pcSquadMgr->SearchSquadName(cName);
 }
 
 // FUNCTION: 0x402060
@@ -101,9 +101,9 @@ void CSquadTreatyDlg::OnTreatyProposed(int iArg, bool bNotify)
 {
     if (bNotify)
         MessageBox("Treaty has been proposed");
-    m_pcSquadMgr->RequestTreaties1(m_strSquad);
-    m_pcSquadMgr->RequestTreaties2(m_strSquad);
-    m_pcSquadMgr->RequestTreaties3(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesWith(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesTo(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
 }
 
 // FUNCTION: 0x401b20
@@ -645,9 +645,9 @@ void CSquadTreatyDlg::ShowSquad(CString strSquad)
     hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
     ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
     m_strSquad = strSquad;
-    m_pcSquadMgr->RequestTreaties1(m_strSquad);
-    m_pcSquadMgr->RequestTreaties2(m_strSquad);
-    m_pcSquadMgr->RequestTreaties3(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesWith(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesTo(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
 }
 
 // FUNCTION: 0x403270

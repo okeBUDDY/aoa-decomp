@@ -51,6 +51,42 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
    Template instantiations and other compiler-generated functions can carry their symbol after the address (`// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@_N@@QAEIIPB_N@Z`). Without one, the checker picks the obj function that fits the address best.
 2. Run `tools/check.py [files]`. Add `-v` to print a diff for every non-matching function. The summary line gives the match count and the number of functions in files that failed to compile, and lists those files. The exit code is 2 if any file failed to compile, 1 if anything doesn't match, and 0 if everything matches.
 3. Relocated operands (calls, globals, strings) are masked, so only code shape is compared for now. Checking relocation targets will come once symbols are mapped.
+4. For register-allocation and scheduling near-misses, run decomp-permuter (next section).
+
+## Permuter
+
+[decomp-permuter](https://github.com/simonlindholm/decomp-permuter) randomly rewrites a function's source (temporaries, statement order, expression shapes, loop forms and more) and keeps the versions whose compiled code is closer to the original. It isn't vendored here: clone it anywhere and point `PERMUTER` at it. The default is the folder `ext/decomp-permuter` beside the clone. It needs `pycparser` from pip and GNU `objdump`.
+
+```sh
+export PATH=$HOME/vc6/vc6sp4/bin:$PATH
+tools/perm_import.py src/GfxCode/GfxWinMgr.cpp 0x4f1660        # writes permuter/<Class__Method>_<addr>/
+python3 $PERMUTER/permuter.py permuter/CGfxWinMgr__D_CGfxWinMgr_4f1660 --debug --stack-diffs   # parse check + base score
+python3 $PERMUTER/permuter.py permuter/CGfxWinMgr__D_CGfxWinMgr_4f1660 -j4 --stack-diffs --better-only
+```
+
+**Always pass `--stack-diffs`.** The permuter's x86 settings treat every `disp(%esi)` and `disp(%ebp)` as a stack slot and ignore those offsets unless this flag is set. Without it, a function that loads two members in the wrong order scores 0.
+
+Improvements land in `permuter/<dir>/output-<score>-<n>/source.c`, which is C++ despite the name. Copy the function body back into the real file, keeping the repo's conventions, and confirm with `tools/check.py`. A score of 0 means the instruction text matches, not necessarily the bytes; check.py has the final say. `permuter/` is git-ignored.
+
+How the pieces fit:
+- **`tools/perm_import.py`** turns one annotated C++ function into the permuter's C-only input (`base.c`). The file's text before and after the function is passed through as `#pragma _permuter b64literal` lines that pycparser never sees. The C++ header becomes `PERM_IGNORE(real header {) PERM_PRETEND(Class__Method(params) {)`. The opening brace has to sit inside both, so that PERM_PRETEND's closing pragma lands inside the body where pycparser accepts it. In the body:
+  - `A::B` becomes `A__B` (and `::B` becomes `G__B`), with `#define`s for them in the hidden prelude;
+  - type names used in declarations and casts get `PERM_PRETEND` typedefs;
+  - `#line N` becomes a b64literal pragma, so assert line immediates stay right however the body is reformatted;
+  - one-line statements with new/delete, templates, references, constructor-style declarations or C++ casts are `PERM_IGNORE`d.
+
+  If `--debug` still reports a syntax error, fix `base.c` by hand with the same tools.
+- **`compile.sh` → `tools/perm_compile.py`** compiles a candidate as the original file name, with that file's `// FLAGS:` and the include paths check.py uses. It then cuts out the function by its mangled symbol (recorded at import), normalises it and wraps it as an ELF i386 object (`objcopy -I binary`), because the permuter only reads ELF.
+- **`tools/perm_norm.py`** normalises both sides the same way, and `target.o` is the original's bytes after the same normalisation:
+  - relocated fields are zeroed: COFF relocations on our side, and on the original's side imm32/disp32 operands whose value lies inside the image, since the exe has no `.reloc`;
+  - out-of-function rel32 jumps and all call displacements are zeroed;
+  - switch tables after the code are zeroed through their `jmp`;
+  - padding is dropped;
+  - the original's extent is Ghidra's size extended over any switch table.
+
+  This agrees with check.py on 733 of the 737 annotated functions. The other 4 differ only because `docs/versions/2.8.0/functions.txt` has the wrong extent.
+
+Limits: the permuter only edits the parsed body, so changes to headers, inline helpers or other functions are still manual. Statements wrapped in `PERM_IGNORE` stay where they are. A run takes about 1,000 candidates a minute with `-j4`.
 
 ## Binary map
 
@@ -62,7 +98,7 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 
 ## Status
 
-569 of 4,474 functions match, 4.7% of the code. `tools/check.py` without a file name checks everything.
+642 of 4,474 functions match, 5.1% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

@@ -247,9 +247,9 @@ public:
     CClientComm();                                              // 0x432af0
     virtual ~CClientComm();                                     // 0x432c50
     static void __cdecl PingThread(void* pArg);                 // 0x432e70
-    virtual void Unknown3(const char* pcName);                  // 0x4333d0 station request 8
-    virtual void Unknown4(const char* pcName);                  // 0x4333f0 station request 9
-    virtual void Unknown5(const char* pcName);                  // 0x433410 station request 10
+    virtual void RequestTreatiesTo(const char* pcSquad);                 // 0x4333d0 station request 8
+    virtual void RequestTreatiesFrom(const char* pcSquad);                 // 0x4333f0 station request 9
+    virtual void RequestTreatiesWith(const char* pcSquad);                 // 0x433410 station request 10
     virtual void SetSquad(DWORD dwSquad);                       // 0x433430 slot 6 (placeholder name)
     virtual bool IsPlayerKnown(DWORD dwId, DWORD* pdwId);       // 0x434d20
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom);           // 0x434de0
@@ -260,6 +260,34 @@ public:
     void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
     void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
     void SwitchHandle(const char* pcHandle);                    // 0x438930
+    // Squad station requests (names from their log strings; the B/C copies
+    // reuse another function's log string, so their purpose is unconfirmed).
+    void SendInviteToSquad(const char* pcHandle, const char* pcSquad);       // 0x48a220
+    void SendUnInviteToSquad(const char* pcHandle, const char* pcSquad);     // 0x48a2e0
+    void SendAcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x48a3a0
+    void SendAcceptInvitationB(const char* pcHandle, const char* pcSquad);   // 0x48a460
+    void SetSquadLeader(const char* pcHandle, const char* pcSquad);          // 0x48a520
+    void SendPurgeSquad(const char* pcSquad);                                // 0x48a650
+    void SendRetireSquad(const char* pcSquad);                               // 0x48a6f0
+    void SendLeaveSquad(const char* pcHandle, const char* pcSquad);          // 0x48a790
+    void SendRemovePlayerFromSquad(const char* pcHandle, const char* pcSquad);   // 0x48a850
+    void SendSolicitInvitation(const char* pcHandle, const char* pcSquad);   // 0x48a910
+    void SendUnSolicitInvitation(const char* pcHandle, const char* pcSquad); // 0x48a9d0
+    void SendDenySolicitation(const char* pcHandle, const char* pcSquad);    // 0x48aa90
+    void SendRemovePlayerFromSquadB(const char* pcName);                     // 0x48ab50
+    void SendRemovePlayerFromSquadC(const char* pcName);                     // 0x48abf0
+    void SendRequestSquadList(const char* pcName);                           // 0x48ac90
+    void SendRequestSearchOfPlayerName(const char* pcName);                  // 0x48ad30
+    void SendChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x48add0
+    void SendRequestSearchOfSquadName(const char* pcName);                   // 0x48ae90
+    void SendDenyAllInvites(const char* pcHandle, const char* pcSquad);      // 0x48b340
+    void SendDenyAllInvitesB(const char* pcName);                            // 0x48b400
+    void SendDenyAllInvitesC(const char* pcName);                            // 0x48b4a0
+    // All three log "SendProposeSquadTreaty"; the forwarders' callers tell them apart.
+    void SendTreatyAction(const char* pcSquad, char* pcOther, int iAction);  // 0x48b000
+    void SendTreatyReply(const char* pcSquad, char* pcOther, int iType);     // 0x48b0d0
+    void SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x48b1a0
+    void SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank);     // 0x48b270 sets any rank
     void SetRecvFileState(int iState);
     // Message handlers (placeholder names); the body is in m_cPeer.m_abData.
     void ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount);    // 0x4361f0 (job 8)

@@ -14,7 +14,7 @@ CDxSurface::CDxSurface()
     m_dwId = g_dwDxSurfaceCount;
     g_dwDxSurfaceCount++;
     m_bLocked = false;
-    m_bUnk95 = false;
+    m_bOpaque = false;
     m_dwBackBuffer = 0;
     m_adwUnk114[0] = 0;
     m_adwUnk114[1] = 0;

@@ -89,9 +89,9 @@ public:
     unsigned char             m_byCapsLock;              // +0x10dc
     unsigned char             m_byScrollLock;            // +0x10dd
     unsigned char             m_byNumLock;               // +0x10de
-    unsigned char             m_byUnk10df;               // +0x10df
+    char                      m_cTypedChar;              // +0x10df printable character typed this frame (0 if none)
     unsigned char             m_byLastChar;              // +0x10e0 last character typed
-    bool                      m_bUnk10e1;                // +0x10e1
+    unsigned char             m_byModifiers;             // +0x10e1 modifier bits held; text input ignores 0x10 and 0x40, and bits 1-2 with Backspace copy the previous row
     unsigned char             m_abUnrecovered3[2];       // +0x10e2
     CKeyInfo                  m_cJoyKey;                 // +0x10e4 the joystick as a key (hats, buttons in m_uMask)
     bool                      m_bUnk1150;                // +0x1150 set: the stick does not turn the chase view

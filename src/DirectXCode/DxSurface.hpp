@@ -57,6 +57,8 @@ public:
     // sets m_rcArea; on a locked surface, points m_pbBits at its top left
     void SetArea(const RECT* prc);                // 0x54ab00
     HRESULT Fill(RECT* prc, int iArg);            // 0x54af80
+    void BlendRect(RECT* prc, unsigned long dwColor);           // 0x54ad90
+    void Blit(unsigned long dwDest, POINT* ppt, RECT* prcSrc);  // 0x54b150
     // unlocks surface iIndex (current when negative); with m_bUnk94 a
     // video-memory surface's backup copy is the one unlocked
     void Unlock(int iIndex, RECT* prc);           // 0x54ace0
@@ -124,12 +126,27 @@ public:
     RECT             m_rcArea;                    // +0x74 (passed to Fill)
     RECT             m_rcSurface;                 // +0x84 whole surface
     bool             m_bUnk94;                    // +0x94
-    bool             m_bUnk95;                    // +0x95
+    bool             m_bOpaque;                   // +0x95 cleared while a window on it has a back colour
     bool             m_bUnk96;                    // +0x96
     bool             m_bLocked;                   // +0x97
     DDSURFACEDESC2   m_ddsd;                      // +0x98 description to create from
     DWORD            m_adwUnk114[5];              // +0x114
-    BYTE             m_abUnrecovered128[0x40];    // +0x128
+    // Pixel routines for the current format, picked when the surface is
+    // created (0x548f10). Called through these members, e.g. DrawHLine.
+    void  (CDxSurface::*m_pfnSetPixel)(int x, int y, DWORD dwColor);        // +0x128
+    void  (CDxSurface::*m_pfnSetPixelRGBA)(int x, int y, DWORD dwColor);    // +0x12c
+    void  (CDxSurface::*m_pfnSetPixelAt)(unsigned int i, DWORD dwColor);    // +0x130
+    void  (CDxSurface::*m_pfnSetPixelRGBAAt)(unsigned int i, DWORD dwColor); // +0x134
+    DWORD (CDxSurface::*m_pfnGetPixel)(int x, int y);                       // +0x138
+    DWORD            m_adwUnk13c[2];              // +0x13c
+    void  (CDxSurface::*m_pfnHLine)(int x, int y, int iLen, DWORD dwColor);  // +0x144
+    DWORD            m_dwUnk148;                  // +0x148
+    void  (CDxSurface::*m_pfnVLine)(int x, int y, int iLen, DWORD dwColor);  // +0x14c
+    DWORD            m_adwUnk150[6];              // +0x150
+
+    void DrawPixel(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixel)(x, y, dwColor); }
+    void DrawHLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnHLine)(x, y, iLen, dwColor); }
+    void DrawVLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnVLine)(x, y, iLen, dwColor); }
 };
 
 #endif

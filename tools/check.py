@@ -17,7 +17,7 @@ import objdiff
 
 EXE = os.path.join(ROOT, 'orig', 'AoAClient.exe')
 BUILD = os.path.join(ROOT, 'build', 'obj')
-FLAGS = '/nologo /c /MD /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS'.split()
+FLAGS = '/nologo /c /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS'.split()
 ANN = re.compile(r'//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:\s+(\S+))?')
 
 def file_flags(src):

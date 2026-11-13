@@ -5,7 +5,7 @@
 #include "Dx7Api.hpp"
 #include <stdio.h>
 
-// FUNCTION: 0x519760 _$E205
+// FUNCTION: 0x519760
 SDxSettings g_cDxSettings;
 
 BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID pContext, HMONITOR hMonitor);

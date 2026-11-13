@@ -2,7 +2,7 @@
 // its data (the DoDecompress messages, then the cipher key g_abCipherKey) and
 // code run on unbroken: CCompress, then CCipher (0x56d250-0x56d5f0), then small
 // helpers (StrUpper 0x56d610, GetFileLength 0x56d650, CalcCrc16 0x56d850).
-// FLAGS: /ML /W3 /GX /O2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
+// FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

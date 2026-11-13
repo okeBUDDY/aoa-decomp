@@ -1,3 +1,4 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The station (lobby) window logic: D:\dv\aoa\src\AoAClientCode\AoA_StationDlg.cpp.
 #include "StdAfx.h"
 #include "StationDlg.h"
@@ -25,9 +26,9 @@ extern CTimer* g_pTimer;        // 0x5e350c
 
 CAOAStationDlg* g_pAOAStationDlg = NULL;
 
-// Its static init 0x457230 calls the constructor and registers the atexit
-// destructor in one function; ours splits them, so only the atexit destructor
-// is annotated.
+// Static init 0x457230 (constructor and atexit registration in one function,
+// which needs /Ob2) and the atexit destructor 0x457250.
+// FUNCTION: 0x457230
 // FUNCTION: 0x457250
 CAOAStationDlg g_cAOAStationDlg;    // 0x5e36f0
 

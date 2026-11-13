@@ -44,7 +44,8 @@ CGfxWinBase::CGfxWinBase()
     m_dwTimeout = 2000;
     m_dwFocusAt = 0;
     m_dwBlurAt = 0;
-    m_bFlags6 = 0;
+    m_bLimitX = 0;
+    m_bLimitY = 0;
     m_dwTag = ((unsigned long)this & 0xffffff) | ('S' << 24);
     Init();
 }
@@ -68,7 +69,8 @@ CGfxWinBase::CGfxWinBase(const CStr& rcText)
     m_dwFocusAt = 0;
     m_dwBlurAt = 0;
     m_dwTimeout = 2000;
-    m_bFlags6 = 0;
+    m_bLimitX = 0;
+    m_bLimitY = 0;
     m_dwTag = ((unsigned long)this & 0xffffff) | ('S' << 24);
     Init();
     SetText(rcText.Str());
@@ -471,7 +473,7 @@ void CGfxWinBase::SetLimitsX(int iMin, int iMax)
 {
     m_iMinX = iMin;
     m_iMaxX = iMax;
-    m_bFlags6 |= 1;
+    m_bLimitX = 1;
 }
 
 // FUNCTION: 0x4f03c0
@@ -479,7 +481,7 @@ void CGfxWinBase::SetLimitsY(int iMin, int iMax)
 {
     m_iMinY = iMin;
     m_iMaxY = iMax;
-    m_bFlags6 |= 2;
+    m_bLimitY = 1;
 }
 
 // FUNCTION: 0x4f03e0
