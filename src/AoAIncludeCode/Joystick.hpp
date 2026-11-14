@@ -9,6 +9,8 @@ public:
     CJoystick();                      // 0x565690
     ~CJoystick();                     // 0x565740
     void Poll();                      // 0x565f20
+    void SetRates(unsigned int uX, unsigned int uY, unsigned int uZ, int iArg);   // 0x565b90 (placeholder name)
+    void Unknown565df0(int iArg);     // 0x565df0
 
     BYTE      m_abUnrecovered[0x1c];
     DWORD     m_dwCaps;               // +0x1c bit 0: a joystick is present

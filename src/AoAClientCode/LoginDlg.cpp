@@ -103,7 +103,7 @@ void CLoginDlg::OnClose()
     g_pClientComm->m_bUnk11f9 = false;
     EndDialog(1);
     g_bQuit = true;
-    Hide();
+    CMyDialog::OnClose();
 }
 
 // FUNCTION: 0x403280 ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ

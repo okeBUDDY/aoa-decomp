@@ -516,3 +516,7 @@ void CGunshotMgr::DoFromSelfTrivia(CGameSelf* pcSelf, CGameShip* pcTarget, float
         pPlayer->m_lScore += (long)(fScore * m_fScoreAccumFactor);
     }
 }
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x466590 ??1SHitTest@@QAE@XZ

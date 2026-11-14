@@ -131,6 +131,8 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
 // FUNCTION: 0x5672d0 ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CMyDialog, CDialog)
     ON_WM_SIZE()
+    ON_WM_CLOSE()
+    ON_WM_DRAWITEM()
 END_MESSAGE_MAP()
 
 // FUNCTION: 0x567a20
@@ -266,7 +268,36 @@ void CMyDialog::SetDialogId(UINT uId)
 }
 
 // FUNCTION: 0x568090
-void CMyDialog::Hide()
+void CMyDialog::OnClose()
 {
     ShowWindow(SW_HIDE);
 }
+
+// FUNCTION: 0x5680a0
+// Tags the window with the dialog ID, then lets every control set itself up;
+// focus goes to the default control unless one of them took it.
+BOOL CMyDialog::OnInitDialog()
+{
+    CDialog::OnInitDialog();
+    ::SetWindowLong(GetSafeHwnd(), GWL_USERDATA, m_uDialogId);
+    bool bFocusSet = false;
+    for (unsigned int i = 0; i < m_cCtrls.m_uCount; i++)
+        bFocusSet |= m_cCtrls.m_pacList[i]->OnDialogInit(this);
+    return !bFocusSet;
+}
+
+// FUNCTION: 0x568370
+// Lets every control draw its owner-drawn items, then MFC's default.
+void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
+{
+    SCtrlEvent sEvent;
+    sEvent.m_uDialogId = m_uDialogId;
+    sEvent.m_wCtrlId = (WORD)nIDCtl;
+    for (unsigned int i = 0; i < m_cCtrls.m_uCount; i++)
+        m_cCtrls.m_pacList[i]->OnDrawItem(&sEvent, lpDrawItemStruct);
+    CDialog::OnDrawItem(nIDCtl, lpDrawItemStruct);
+}
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x40d0e0 ?Reserve@CStr@@QAEXI@Z

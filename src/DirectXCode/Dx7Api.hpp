@@ -26,18 +26,57 @@ public:
     SDxTexFrame* Find(DWORD dwHandle, int iArg);    // 0x534a10
     // makes pcFrame the texture of stage dwStage (placeholder name)
     void Bind(SDxTexFrame* pcFrame, DWORD dwStage); // 0x534230
+    // finds or makes room for pcTex at the given size (placeholder name)
+    struct SDxFrameUse* Alloc(class CDxTex* pcTex, int cx, int cy, int iArg);   // 0x533cf0
 };
 
 // One glyph of a font (0x18 bytes).
 struct SDxGlyph
 {
-    BYTE m_abUnrecovered[0x10];
+    int  m_iUnk00;                       // +0x00
+    int  m_iUnk04;                       // +0x04
+    int  m_iUnk08;                       // +0x08
+    int  m_iUnk0c;                       // +0x0c
     int  m_iWidth;                       // +0x10
     int  m_iHeight;                      // +0x14
 };
 
-// An entry of SDxTexFrame::m_cUses. Layout not recovered.
-struct SDxFrameUse;
+class CDxTex;
+
+// A size or position in cells (the block names come from DxTex.cpp's asserts).
+struct SDxCells
+{
+    int cx;
+    int cy;
+    bool operator<=(const SDxCells& r) const { return cx <= r.cx && cy <= r.cy; }
+};
+
+// A block of a frame's image (SDxTexFrame::m_cUses and m_cFree): a cell
+// rectangle, and once used, the texture using it. Field names from the
+// asserts where known, placeholders otherwise.
+struct SDxFrameUse
+{
+    unsigned int uId;                    // +0x00 frame ID
+    SDxCells cBlockPos;                  // +0x04
+    SDxCells cBlockSize;                 // +0x0c
+    SDxCells cPixelSize;                 // +0x14 the requested size in pixels
+    CDxTex*  pcTex;                      // +0x1c the texture using the block
+    int      iCellSize;                  // +0x20 pixels per cell
+    CStr     cName;                      // +0x24 the texture's name
+    RECT     rcArea;                     // +0x30 pixels used
+    int      iRefs;                      // +0x40 uses left
+};
+
+// A request for a block (SDxTexFrame::AllocBlock). Placeholder layout.
+struct SDxBlockReq
+{
+    unsigned int uId;                    // +0x00 the free block to take it from
+    float    fFit;                       // +0x04 fFitX * fFitY (placeholder names)
+    float    fFitX;                      // +0x08 block width / requested width
+    float    fFitY;                      // +0x0c
+    SDxCells cBlockSize;                 // +0x10
+    SDxCells cPixelSize;                 // +0x18
+};
 
 // A frame of a texture (DxTex.cpp).
 struct SDxTexFrame
@@ -45,12 +84,31 @@ struct SDxTexFrame
     // binds this frame to texture stage dwStage (DxTex.cpp)
     void Select(DWORD dwStage);
     // drops texture dwId's use of this frame (placeholder name)
-    bool Release(DWORD dwId, int iArg);  // 0x54f640
+    // false when texture dwId does not use the frame; frees the frame on its
+    // last use, removing it from the texture first when bRemove
+    bool Release(DWORD dwId, bool bRemove);  // 0x54f640
+    void Free550950();                   // 0x550950 (placeholder name)
+    void SetMgr(CDxImageMgr* pcMgr);     // 0x54f3b0 once only
+    // names the frame; its surface gets "Texture_<name>" (placeholder name)
+    void SetName(const char* pcName);    // 0x54f420
+    // texture pcTex stopped using this frame (placeholder name)
+    void Detach(class CDxTex* pcTex, DWORD dwHandle, int iArg);   // 0x54f4c0
+
+    // whether a w by h pixel request fits block dwId (in use or free) with at
+    // most iSlack cells to spare each way (placeholder name)
+    bool Fits(DWORD dwId, int iWidth, int iHeight, int iSlack);   // 0x54f990
+    // the first free block an iWidth by iHeight pixel image fits in
+    bool FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq);  // 0x54f880 (placeholder name)
+    // takes a block of free block sReqBlock.uId for pcTex (placeholder name)
+    SDxFrameUse* AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock);  // 0x54f710
+    // the block in use by the texture named rcName (placeholder name)
+    SDxFrameUse* FindUse(const CStr& rcName);   // 0x550f60
 
     DWORD m_dwHandle;                    // +0x00
-    BYTE  m_abUnrecovered[0x10];         // +0x04
+    CStr  m_cName;                       // +0x04
+    int   m_iCellSize;                   // +0x10 pixels per cell
     CLinkIDList<SDxFrameUse> m_cUses;    // +0x14 by texture ID (placeholder name)
-    BYTE  m_abUnrecovered24[0x10];       // +0x24
+    CLinkIDList<SDxFrameUse> m_cFree;    // +0x24 unused blocks
     CDxImageMgr* m_pcMgr;                // +0x34 the manager that loaded it
     DWORD m_dwUnk38;                     // +0x38
     CDxSurface* m_pcSurface;             // +0x3c the frame's surface
@@ -59,6 +117,8 @@ struct SDxTexFrame
 // A texture's entry for one frame (the item of CDxTex::m_cFrames).
 struct SDxTexFrameRef
 {
+    SDxTexFrameRef() { m_pFrame = NULL; m_dwUnk04 = 0; }
+
     SDxTexFrame* m_pFrame;               // +0x00
     DWORD m_dwUnk04;                     // +0x04
     RECT  m_rc;                          // +0x08 source rectangle in the frame
@@ -70,6 +130,8 @@ class CDxTex
 public:
     CDxTex();                            // 0x54e3f0
     virtual ~CDxTex();
+    // the current frame got block psUse of pcFrame (placeholder name)
+    virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);   // slot 1
 
     // frame by ID, 0 = the current one
     SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
@@ -78,8 +140,8 @@ public:
     // makes frame dwId (0 = the current one) the stage 0 texture and binds
     // the handles in m_cUnk2c to stages 1 and up; always true
     bool Select(DWORD dwId);             // 0x54e6f0
-    // resizes the texture area to cx by cy
-    void Resize(int cx, int cy, int iArg);   // 0x54eeb0
+    // resizes the texture area to cx by cy; the block it got, if any
+    SDxFrameUse* Resize(int cx, int cy, int iArg);   // 0x54eeb0
     // whole-texture rectangle of frame dwId, 0 = the current one
     RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
 
@@ -91,6 +153,12 @@ public:
     // whether pcSurface has this texture's format, size and kind
     bool IsCompatible(CDxSurface* pcSurface); // 0x54e8d0
 
+    // deletes the frames with handle dwHandle (0: all), detaching them from
+    // their frame first when bDetach; clears slot 0 (placeholder name)
+    void RemoveFrames(DWORD dwHandle, bool bDetach);   // 0x54ee40
+    // adds frame psDesc->m_dwId of pFrame unless it is there (placeholder name)
+    void AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc);  // 0x54eda0
+    void DoRemoveFrames(DWORD dwHandle, bool bDetach); // its body (DxTex.cpp)
     // stores val at index idx of m_cUnk2c when idx is in range
     void SetSlot(unsigned int idx, DWORD val);   // 0x54e6d0
 
@@ -112,6 +180,7 @@ public:
 class CDxTextItem : public CDxTex
 {
 public:
+    CDxTextItem();                       // 0x5530b0
     virtual ~CDxTextItem();
 
     CStr  m_cText;                       // +0x58 the string shown
@@ -166,20 +235,27 @@ struct SDxTextInfo
     DWORD m_dwFrame;                     // +0x18 handle of the item's current frame
 };
 
-// A font (0x48 bytes): glyph metrics and the strings drawn with it.
+typedef CLinkIDNode<CDxTextItem, unsigned int> CDxTextNode;
+
+// A font (0x48 bytes): glyph metrics and the strings drawn with it. The
+// member layout follows its destructor (0x556090): two CStrs, a glyph array
+// (CVarArray Remove 0x555f70) and a CLinkIDList (LinkList.hpp asserts).
 struct SDxFont
 {
-    BYTE      m_abUnrecovered[0x1c];
+    ~SDxFont();                          // 0x556090 (empty, kept out of line)
+    CStr      m_cUnk00;                  // +0x00
+    CStr      m_cUnk0c;                  // +0x0c
+    DWORD     m_dwUnk18;                 // +0x18
     int       m_iSpacing;                // +0x1c gap between glyphs
-    BYTE      m_abUnrecovered1[0x10];
-    SDxGlyph* m_pasGlyphs;               // +0x30 128 glyphs
-    DWORD     m_dwUnk34;
-    CPtrDList< CPtrDNode<CDxTextItem> > m_cItems;   // +0x38
+    DWORD     m_dwUnk20;                 // +0x20
+    CVarArray<SDxGlyph> m_cGlyphs;       // +0x24 128 glyphs
+    CLinkIDList<CDxTextItem> m_cItems;   // +0x38
 };
 
 class CDxTextMgr
 {
 public:
+    ~CDxTextMgr();                       // 0x5533f0 (empty, kept out of line)
     void SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr);   // 0x5535f0
     void Restore();                      // 0x553c10
     void RenderText(CDxTextItem* pcItem, bool bArg);   // 0x554540
@@ -212,11 +288,11 @@ public:
     void Measure(const char* pcText, int iFont, SIZE* pSize);   // 0x554480
     void Measure(const char* pcText, SDxFont* psFont, SIZE* pSize);   // 0x5544a0
 
-    CPtrDNode<CDxTextItem>* Find(DWORD dwId)
+    CDxTextNode* Find(DWORD dwId)
     {
         for (unsigned int i = 0; i < m_cFonts.m_uCount; i++)
         {
-            for (CPtrDNode<CDxTextItem>* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
+            for (CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
                  pcNode != NULL; pcNode = pcNode->m_pcNext)
             {
                 CDxTextItem* pcItem = pcNode->m_pcItem;
@@ -269,6 +345,8 @@ public:
 // Its compiler-generated destructor is 0x51a070.
 struct CDxDriverList
 {
+    ~CDxDriverList();                        // 0x51a070 (empty, kept out of line)
+
     unsigned int m_uCount;                   // +0x000
     GUID         m_aGuids[8];                // +0x004 (zero GUID = primary driver)
     CStr         m_acNames[8];               // +0x084
@@ -355,7 +433,12 @@ public:
     D3DVECTOR      m_vCamPos;                // +0x24dc camera position (labels scale by distance)
     // +0x24e8: the part the game hands out as its view (the scene's
     // GetViewTarget returns its address). Placeholder.
-    struct SView { BYTE m_ab[0xb4]; } m_cView;   // +0x24e8
+    struct SView
+    {
+        BYTE  m_abUnk00[0x98];
+        float m_fUnk98;                 // +0x98 0 while there is nothing to draw
+        BYTE  m_abUnk9c[0x18];
+    } m_cView;                          // +0x24e8
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
     DWORD          m_dwUnk25a4;              // +0x25a4 handed to the explosion handler (+0x20)

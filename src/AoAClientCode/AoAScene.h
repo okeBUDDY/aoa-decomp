@@ -21,7 +21,7 @@ public:
 };
 
 // The object the game unregisters as its warning-indicator listener
-// (CAoAGame::m_pWarningNotify). It is the second base of CWarningIndicator,
+// (CAoAGame::m_pcWarningIndicatorNotify). It is the second base of CWarningIndicator,
 // 0x58 bytes in. Placeholders.
 class CWarningIndicatorBase
 {
@@ -32,7 +32,10 @@ public:
 class CWarningNotify
 {
 public:
-    DWORD m_dwUnrecovered;
+    virtual void Slot0();
+    virtual void Slot1();
+    // A ship came within warning range of the own ship (CAoAGame::Update4a7b40).
+    virtual void OnShipInRange(class CGameShip* pcShip);   // slot 2
 };
 class CWarningIndicator : public CWarningIndicatorBase, public CWarningNotify
 {
@@ -94,11 +97,12 @@ public:
     void Fn450db0();                                                    // 0x450db0
 
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
+    void DrawFlight();               // 0x44d690 m_pfnDraw while flying (placeholder name)
     void UpdateTime();               // 0x44bfc0
     bool UpdateActiveEntityList();   // 0x44c090 (name from its log text)
     void ShowMessage(const char* pcText);    // 0x44eb70
     void AddEntity(SShipState* psState);     // 0x44ef80
-    void ClearMissileLock(int iArg);         // 0x4553b0
+    bool ClearMissileLock(int iArg);         // 0x4553b0
     void Update44f560();             // 0x44f560
     void Unknown454d50();            // 0x454d50 (after the server came back)
     void Update44be00();             // 0x44be00
@@ -113,7 +117,12 @@ public:
     void Unknown454d70();            // 0x454d70
     void Fn4554d0(float fArg);       // 0x4554d0 (10 while the missile target is a dock)
     void Set44f140(bool bArg);       // 0x44f140
+    void SetupDamageWindow(CGameShip* pcShip);   // 0x44f600 only for the own ship
+    // hands the controls to pcShip (log "CAOAScene::InitPlayerShipControl")
+    void InitPlayerShipControl(CGameShip* pcShip);   // 0x44ee80
     void SetUnk455370(bool bArg);    // 0x455370
+    // Turning m_bUnk1b6 on stops the turn and resets the guns; off recentres the cursor.
+    void SetUnk1b6(bool bOn);        // 0x44f230
     // Loads the saved account details for pcLogin into pcInfo.
     bool LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin);   // 0x455c10
 

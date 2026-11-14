@@ -34,6 +34,11 @@ bool CDxDll::Load()
     return bLoaded;
 }
 
+// FUNCTION: 0x51a070 ??1CDxDriverList@@QAE@XZ
+CDxDriverList::~CDxDriverList()
+{
+}
+
 // FUNCTION: 0x51a370
 void CDx7Api::Shutdown()
 {

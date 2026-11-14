@@ -27,7 +27,7 @@ struct SNotifyRecord                 // 0x2c bytes
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04 matched by the lookup at 0x4a11b0
     CStr           m_cName;          // +0x08
-    bool           m_bUnk14;         // +0x14
+    BYTE           m_bRank;          // +0x14 squad rank, from SNotifyKey::m_bRank
     int            m_iUnk18;         // +0x18 (-1 when empty)
     int            m_iUnk1c;         // +0x1c
     BYTE           m_bUnk20;         // +0x20
@@ -69,6 +69,8 @@ public:
 struct SSquadItem
 {
     DWORD m_dwId;                    // +0x00
+    BYTE  m_abUnk04[0x3c];
+    bool  m_bRemoved;                // +0x40 PurgeFlaggedItems drops these (placeholder name)
 };
 
 // What CSquadMgr tells its listener (the station dialog's first base).
@@ -77,7 +79,7 @@ class __declspec(novtable) ISquadNotify
 {
 public:
     virtual void AddPlayer(SNotifyRecord* pPlayer, int iIndex);     // slot 0
-    virtual void Unknown1();
+    virtual void RemovePlayer(DWORD dwId);                          // slot 1
     virtual void ClearPlayers();                                    // slot 2
     virtual void Unknown3();
     virtual void RemoveItem(struct SSquadItem* pcItem);                        // slot 4
@@ -106,6 +108,13 @@ public:
     struct SArenaInfo* FindArena(int iId);              // 0x4a1470
     // Look a player up by id (placeholder name).
     bool FindPlayer(SNotifyKey* pcKey, DWORD dwId);     // 0x4a0f50
+    // Add a record for pcRecord at the head of the list (log name
+    // CAOANotify::AddNotificationEntry); an existing one for its id is returned.
+    SNotifyRecord* AddNotificationEntry(SNotifyKey* pcRecord);     // 0x4a14d0
+    // Drop every item marked m_bRemoved, telling the listener; only while one listens.
+    void PurgeFlaggedItems();                           // 0x4a15d0 (placeholder name)
+    // Unlink and delete every record with m_bUnk20 set, telling the listener.
+    void PurgeFlagged();                                // 0x4a1650 (placeholder name)
 
     // Inline; the out-of-line copy is 0x4a0ba0.
     SNotifyRecord* Find(int iId)

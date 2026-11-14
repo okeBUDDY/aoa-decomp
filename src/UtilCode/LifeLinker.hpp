@@ -91,6 +91,15 @@ public:
         return iCount;
     }
 
+    // the partner stored with dwData, or NULL
+    CLifeLinker* FindLink(unsigned long dwData)
+    {
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+            if (m_cLinks.m_pacList[i].m_dwData == dwData)
+                return m_cLinks.m_pacList[i].m_pcLink;
+        return NULL;
+    }
+
     // change the value stored with the link to pcLink
     void SetLinkData(CLifeLinker* pcLink, unsigned long dwData)
     {

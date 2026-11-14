@@ -287,6 +287,16 @@ struct SSquadInvite
     bool  m_bSeen;                      // +0x4c cleared when added
 };
 
+// The body of a squad note (packet 0x0e) as the squad manager fills it in;
+// the comm object copies it after its own header. 0x1d2 bytes.
+struct SSquadNotePacket
+{
+    BYTE  m_abUnk00[0xa];               // +0x000 filled in by the comm object
+    char  m_acTo[0x20];                 // +0x00a
+    char  m_acFrom[0x20];               // +0x02a
+    char  m_acText[0x188];              // +0x04a
+};
+
 struct SSquadMessage
 {
     char  m_acText[0x104];              // +0x000
@@ -334,6 +344,11 @@ public:
     void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
     void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
     void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
+    // Logs "WARNING CAOAComm::SendSpawnMentor" when self ucSelf has no peer (placeholder parameter names).
+    void SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcType, DWORD dwArg3,
+                         DWORD dwArg4, DWORD dwArg5);   // 0x48c1d0
+    // Tells self iSelf's peer that object usId changed its dormant state (placeholder).
+    void SendObjectDormant(int iSelf, unsigned short usId, int iState);   // 0x48a080
     void SwitchHandle(const char* pcHandle);                    // 0x438930
     // Squad station requests (names from their log strings; the B/C copies
     // reuse another function's log string, so their purpose is unconfirmed).
@@ -342,6 +357,7 @@ public:
     void SendAcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x48a3a0
     void SendAcceptInvitationB(const char* pcHandle, const char* pcSquad);   // 0x48a460
     void SetSquadLeader(const char* pcHandle, const char* pcSquad);          // 0x48a520
+    void SendSquadNote(struct SSquadNotePacket* psNote);                     // 0x48a5e0 packet 0x0e
     void SendPurgeSquad(const char* pcSquad);                                // 0x48a650
     void SendRetireSquad(const char* pcSquad);                               // 0x48a6f0
     void SendLeaveSquad(const char* pcHandle, const char* pcSquad);          // 0x48a790

@@ -95,6 +95,7 @@ public:
 
     void SetPos(int x, int y);       // 0x511440
     void SetSize(int iWidth, int iHeight);  // 0x5116b0
+    void SetMinSize(int iWidth, int iHeight);   // 0x511a30 (+0x50/+0x54, then resizes)
     void Show(bool bShow);           // 0x511cc0
 };
 
@@ -118,6 +119,7 @@ class CSceneRefresh
 {
 public:
     void Refresh();                  // 0x40c480
+    void SetSystems(class CShipSystems* pcSystems);   // 0x40be90 (placeholder name)
 
     DWORD m_dwUnk00;
     DWORD m_bShown : 1;              // +0x04
@@ -130,6 +132,7 @@ public:
     CWinMgr();
     virtual ~CWinMgr();
     void Add(CGfxWin* pcWin, int iFlags);   // 0x514400
+    bool OnKeys(class CKeyMgr* pcKeys);      // 0x514680 true when a window took the keys
     void Unknown514940();            // 0x514940
     void Unknown514960();            // 0x514960
     void Unknown514980();            // 0x514980
@@ -200,7 +203,7 @@ public:
     CGfxWinMgr();
     virtual void Unknown0();
     virtual void SetTarget(CDxSurface* pcTarget);   // slot 1
-    virtual void Unknown2();
+    virtual bool OnKeys(class CKeyMgr* pcKeys);     // slot 2 true when a window took the keys
     virtual void SetGfx(CDx7Api* pcGfx);            // slot 3
     CGfxWin* Find(const char* pcName);              // 0x4f1b60
     void Add4f18c0(CGfx52fd60* pcWin, int iArg);    // 0x4f18c0
@@ -308,7 +311,10 @@ class CGfxWinBody : public CGfxWin
 {
 public:
     DWORD m_bShown : 1;              // +0x004
-    BYTE  m_abUnrecovered0[0x78];
+    BYTE  m_abUnrecovered0[0x48];
+    int   m_iMinWidth;               // +0x050 (SetMinSize)
+    int   m_iMinHeight;              // +0x054
+    BYTE  m_abUnrecovered0b[0x28];
     RECT  m_rcWindow;                // +0x080
     BYTE  m_abUnrecovered1[0x7c];
 };
@@ -411,6 +417,9 @@ public:
     void Unknown481550();            // 0x481550
     void Unknown481ee0(DWORD dwNow); // 0x481ee0 rebuilds from the list's second section
     void Unknown482300(DWORD dwNow); // 0x482300 fades the TIMEWIN_PANEL_FADING panel in or out
+    void Unknown480630(int iPanel, bool bOn);   // 0x480630
+    // Turns m_bUnk434 on or off; on widens the window and shows panels 15 and 16 (placeholder name).
+    void SetUnk434(bool bOn);        // 0x47f6a0
 
     // One textured quad batch (0x74 bytes).
     struct SItem

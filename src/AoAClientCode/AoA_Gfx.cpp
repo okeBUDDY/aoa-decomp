@@ -175,6 +175,7 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x441840 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
 // FUNCTION: 0x441880 ??1?$CVarArray@USGfxPoly@@@@QAE@XZ
 // FUNCTION: 0x4418c0 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
+// FUNCTION: 0x441c10 ?Remove@?$CVarArray@USGfxElem441c10@@@@QAEXJJ@Z
 // FUNCTION: 0x441ce0 ?Remove@?$CVarArray@USGfxElem441ce0@@@@QAEXJJ@Z
 // FUNCTION: 0x442f70 ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
 
@@ -241,3 +242,12 @@ void CAoAGfx::UpdateShipName(CGameShip* pcShip)
         }
     }
 }
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x443360 ??_ECGfxElem26f4@@QAEPAXI@Z
+// FUNCTION: 0x443830 ??1SGfxPoly@@QAE@XZ
+// FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
+// FUNCTION: 0x4439b0 ?Add@?$CVarArray@USGfxElem441ce0@@@@QAEIIPBUSGfxElem441ce0@@@Z
+// FUNCTION: 0x456650 ?Remove@?$CVarArray@USGfxElem443260@@@@QAEXJJ@Z
+// FUNCTION: 0x465d00 ?Remove@?$CVarArray@USGfxElem465d00@@@@QAEXJJ@Z

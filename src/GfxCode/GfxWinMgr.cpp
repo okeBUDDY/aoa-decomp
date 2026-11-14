@@ -43,7 +43,7 @@ void CGfxWinMgr::SetGfxEngine(void* pcGfxEngine)
     m_pcGfxEngine = pcGfxEngine;
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         if (pcNode->m_pcItem)
-            pcNode->m_pcItem->Unknown32(m_pcGfxEngine);
+            pcNode->m_pcItem->SetGfxEngine(m_pcGfxEngine);
 }
 
 // FUNCTION: 0x4f18c0
@@ -61,7 +61,7 @@ void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
         }
         CGfxWinBase* pcWin = m_cWins.Add(pcGfxWin, bOwnsWin)->m_pcItem;
         if (m_pcGfxEngine)
-            pcWin->Unknown32(m_pcGfxEngine);
+            pcWin->SetGfxEngine(m_pcGfxEngine);
         pcWin->m_pcMgr = this;
     }
     else
@@ -86,7 +86,7 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
         }
         pcNode->m_bOwnsItem = false;
         delete pcNode;
-        pcGfxWin->m_dwUnkdc = 0;
+        pcGfxWin->m_pcGfxEngine = 0;
         pcGfxWin->m_pcSurface = NULL;
         pcGfxWin->m_dwUnke4 = 0;
     }

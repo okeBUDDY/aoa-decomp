@@ -58,6 +58,13 @@ public:
         }
         Clear();
     }
+    // take back the last lByteCount bytes written
+    void RewindWrite(long lByteCount)
+    {
+#line 80
+        AOA_ASSERT((m_szWritePtr - lByteCount) >= m_szDataBuf);
+        m_szWritePtr -= lByteCount;
+    }
     void Rewind(long lByteCount)
     {
 #line 90

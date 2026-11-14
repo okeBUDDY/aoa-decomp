@@ -20,6 +20,9 @@ static inline void CopyRectFields(RECT* prcDst, const RECT* prcSrc)
 static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
 static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
 
+// The implicit destructor; the linker kept an earlier obj's copy.
+// FUNCTION: 0x4103a0 ??1CGfxWinBtn@@UAE@XZ
+
 // FUNCTION: 0x4f0970
 CGfxWinBtn::CGfxWinBtn()
 {
@@ -361,3 +364,7 @@ void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const RECT* prcSrc)
     }
     m_bDirty = true;
 }
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x465b90 ?Add@?$CVarArray@UtagRECT@@@@QAEIIPBUtagRECT@@@Z

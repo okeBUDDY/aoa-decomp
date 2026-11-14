@@ -6,6 +6,13 @@
 template<class D> class CPtrDataList;
 
 class CKeyList;   // KeyMgr.cpp
+
+// A text window from the WinDropList/WinMgr neighbourhood (placeholder name).
+class CWinTextBox
+{
+public:
+    void SetText(const char* pcText);   // 0x514160
+};
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "KeyInfo.hpp"
@@ -76,7 +83,11 @@ public:
     // Rebuild m_cDown from the held keys.
     void Unknown4ba290();                           // 0x4ba290
     void Unknown4baa60();                           // 0x4baa60
-    void Unknown4befb0();                           // 0x4befb0
+    void OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x4ba580 a window key message
+    // show the held keys in the help windows (placeholder name)
+    void ShowHeldKeys();                            // 0x4befb0
+    // describe the held keys into pcText (placeholder name)
+    void DescribeHeldKeys(CStr* pcText, int iArg);  // 0x4bbd70
 
     unsigned char             m_abUnrecovered[0x70];     // +0x00
     CKeyList*                 m_pcKeys;                  // +0x70
@@ -97,7 +108,8 @@ public:
     bool                      m_bUnk1150;                // +0x1150 set: the stick does not turn the chase view
     unsigned char             m_abUnrecovered4[3];       // +0x1151
     SJoyButtons               m_sJoy;                    // +0x1154 last state passed to SetJoyState
-    unsigned char             m_abUnrecovered5[8];       // +0x1170
+    class CGfxTxtWin*         m_pcHelpWin;               // +0x1170 placeholder name
+    class CWinTextBox*        m_pcHelpBox;               // +0x1174 placeholder name
 };
 
 #endif

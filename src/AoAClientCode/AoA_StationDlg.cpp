@@ -213,7 +213,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen)
         g_pGame->m_usLimit = 200;
         CGameObj* pObj = g_pGame->GetObject(0x80000001, 0);
         pObj->SetName(g_cLoginInfo.m_cName.Str(), true);
-        g_pGame->LoadObjects(pObj, g_cLoginInfo.m_cStr8c.Str(), "AoAObjects.odb");
+        g_pGame->ChangeObjectVessel(pObj, g_cLoginInfo.m_cStr8c.Str(), "AoAObjects.odb");
         g_pGame->SetUnk4a62c0(true);
         g_pScene->StartOffline();
     }
@@ -1403,3 +1403,7 @@ void CAOAStationDlg::ShowSquadNameDlg()
     ::SendMessage(hEdit, EM_LIMITTEXT, 0x20, 0);
     SetFocus(hEdit);
 }
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x4db0a0 ?Add@?$CVarArray@USStationPair@@@@QAEIIPBUSStationPair@@@Z

@@ -9,7 +9,7 @@
 // Element types of the arrays below. Only their identity matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0).
 struct SGfxElem41ea50 { DWORD m_dw; };
-struct SGfxElem441c10 { DWORD m_adw[2]; };
+struct SGfxElem441c10 { WORD m_w; };   // 2 bytes (Remove 0x441c10 moves words)
 struct SGfxElem441ce0 { DWORD m_adw[3]; };
 
 // 0x68-byte render list (ctor 0x52a5f0; its out-of-line dtor in AoA_Gfx is 0x43a960).

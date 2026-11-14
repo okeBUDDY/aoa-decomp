@@ -9,6 +9,28 @@
 // FUNCTION: 0x5530a0
 CDxSurface g_cTextSurface;               // 0x607a68
 
+// Near miss: only scheduling differs (the original stores the vtable and the
+// three flags before it records the m_cText EH state).
+// FUNCTION: 0x5530b0
+CDxTextItem::CDxTextItem()
+{
+    m_dwId = 0;
+    m_iFont = 0;
+    m_bLayered = true;
+    m_bUnk88 = 1;
+    m_iRefs = 1;
+    m_dwWidth = 0x100;
+    m_dwHeight = 0x100;
+    SetFormat(32, 8);
+    m_dwUnk28 = 1;
+    m_iNumber = 0x7fffffff;
+}
+
+// FUNCTION: 0x5533f0 ??1CDxTextMgr@@QAE@XZ
+CDxTextMgr::~CDxTextMgr()
+{
+}
+
 // FUNCTION: 0x553c10
 void CDxTextMgr::Restore()
 {
@@ -17,7 +39,7 @@ void CDxTextMgr::Restore()
         g_cTextSurface.FillArea(0);
     for (unsigned int i = 0; i < m_cFonts.m_uCount; i++)
     {
-        for (CPtrDNode<CDxTextItem>* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
+        for (CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
              pcNode != NULL; pcNode = pcNode->m_pcNext)
             RenderText(pcNode->m_pcItem, false);
     }
@@ -39,7 +61,7 @@ void CDxTextMgr::AddLayer()
 // FUNCTION: 0x5534d0
 DWORD* CDxTextMgr::GetInfo(DWORD dwId)
 {
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return NULL;
     return pcNode->m_pcItem->m_adwInfo;
@@ -50,7 +72,7 @@ bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo)
 {
 #line 120
     AOA_ASSERT(psRetInfo);
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return false;
     CDxTextItem* pcItem = pcNode->m_pcItem;
@@ -67,7 +89,7 @@ bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo)
 // FUNCTION: 0x5543e0
 void CDxTextMgr::RemoveText(DWORD dwId)
 {
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     CDxTextItem* pcItem = pcNode->m_pcItem;
     if (pcItem->m_iRefs > 0)
         pcItem->m_iRefs--;
@@ -103,7 +125,7 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
     for (; i < uLen; i++)
     {
         unsigned char c = pcText[i];
-        SDxGlyph* psGlyph = &psFont->m_pasGlyphs[c >= 0x80 ? '*' : c];
+        SDxGlyph* psGlyph = &psFont->m_cGlyphs.m_pacList[c >= 0x80 ? '*' : c];
         if (iHeight < psGlyph->m_iHeight)
             iHeight = psGlyph->m_iHeight;
         iWidth += psGlyph->m_iWidth + psFont->m_iSpacing;
@@ -239,7 +261,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
          pcDrawNode != NULL; pcDrawNode = pcDrawNode->m_pcNext)
     {
         SDxTextDraw* psDraw = pcDrawNode->m_pcItem;
-        CPtrDNode<CDxTextItem>* pcNode = Find(psDraw->m_dwTextId);
+        CDxTextNode* pcNode = Find(psDraw->m_dwTextId);
         if (pcNode != NULL)
         {
             CDxTextItem* pcItem = pcNode->m_pcItem;
@@ -312,7 +334,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x553f60
 void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
 {
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return;
     CDxTextItem* pcItem = pcNode->m_pcItem;
@@ -327,7 +349,7 @@ void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
 void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
                              POINT* ppt, bool bLinear, int iAlign)
 {
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return;
     CDxTextItem* pcItem = pcNode->m_pcItem;
@@ -344,7 +366,7 @@ void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, 
 void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor,
                            DWORD dwUnused, POINT* ppt, bool bLinear, int iAlign)
 {
-    CPtrDNode<CDxTextItem>* pcNode = Find(dwId);
+    CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return;
     if (pcText != NULL)
@@ -385,3 +407,19 @@ void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int i
 // FUNCTION: 0x555150 ??_G?$CLinkIDNode@VCGfxList@@I@@UAEPAXI@Z
 // FUNCTION: 0x554f80 ?AddNode@?$CLinkIDList@USDxTextDraw@@I@@QAEPAV?$CLinkIDNode@USDxTextDraw@@I@@XZ
 // FUNCTION: 0x555280 ??_G?$CLinkIDNode@USDxTextDraw@@I@@UAEPAXI@Z
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x555640 ?Add@?$CVarArray@V?$CLinkIDList@USDxTextDraw@@I@@@@QAEIIPBV?$CLinkIDList@USDxTextDraw@@I@@@Z
+
+// FUNCTION: 0x556090 ??1SDxFont@@QAE@XZ
+SDxFont::~SDxFont()
+{
+}
+
+// The layer array's destructor, kept out of line from this obj.
+// FUNCTION: 0x5550d0 ??1?$CVarArray@V?$CLinkIDList@USDxTextDraw@@I@@@@QAE@XZ
+
+// The glyph array's Remove, kept out of line from this obj. Near miss: the
+// original copies each 0x18-byte glyph with six movs, ours with rep movsd.
+// FUNCTION: 0x555f70 ?Remove@?$CVarArray@USDxGlyph@@@@QAEXJJ@Z

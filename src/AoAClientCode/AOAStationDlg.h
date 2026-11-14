@@ -153,6 +153,23 @@ struct SSquadData
     CVarArray<DWORD> m_cMembers;        // +0x60 member player ids, the leader first
 
     bool HasMember(DWORD dwId);         // 0x4c5620
+    // vtable 0x59de9c slot 6: report what iWhat names to pcGenView
+    void UpdateView(struct ISquadDataView* pcGenView, int iWhat, int iArg); // 0x4c5650
+};
+
+// What a squad reports itself to (SSquadData::UpdateView). Placeholder:
+// only the slots it calls.
+struct ISquadDataView
+{
+    virtual void Unknown0();
+    virtual void Unknown1();
+    virtual void Unknown2();
+    virtual void Unknown3();
+    virtual void Unknown4();
+    virtual void Unknown5();
+    virtual void OnData(SSquadData* pcSquad, int iArg);     // slot 6
+    virtual void OnRemoved(SSquadData* pcSquad);            // slot 7
+    virtual void OnChanged(SSquadData* pcSquad);            // slot 8
 };
 
 // An invitation or a solicitation as the game keeps it (CAoAGame::AddInvite,
@@ -177,6 +194,8 @@ public:
     virtual void Unknown1();
     virtual void Init(CAoAGame* pcGame, int iArg);  // slot 2
     void RemoveListener(IStationBase2* pListener);  // 0x4c6760
+    // Opens the squad store pcFile (log name CSquadInfo::Init) and drops the invitations.
+    void InitStore(const char* pcFile);             // 0x4c5a60
     void AddListener(IStationBase2* pListener);     // 0x4c6660
     void SetLeader(DWORD dwSquad, DWORD dwLeader);  // 0x4c7330 (placeholder name)
     void Refresh();                                 // 0x4c81e0 (placeholder name)
@@ -213,6 +232,7 @@ public:
     void RemovePlayerC(const char* pcName);                              // 0x4c61a0
     void SetSquadLeader(const char* pcHandle, const char* pcSquad);      // 0x4c61c0
     void PurgeSquad(const char* pcSquad);                                // 0x4c6290
+    void SendSquadNote(const char* pcTo, const char* pcFrom, const char* pcText); // 0x4c61e0
     void ChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x4c6310
     void RequestSquadList(const char* pcName);                           // 0x4c6370
     // Treaty list actions (placeholder names).
@@ -230,7 +250,11 @@ public:
     // Drop a pending request by id, telling the server (placeholder name).
     void RemoveRequest(DWORD dwId);                 // 0x4c6ef0
 
-    BYTE m_abUnrecovered[0xc8];                     // +0x04
+    BYTE m_abUnrecovered04[0xc];                    // +0x04
+    CDataHdlr* m_pcDataHdlr;                        // +0x10 the squad store (InitStore)
+    BYTE m_abUnrecovered14[0x20];                   // +0x14
+    CVarArray<IStationBase2*> m_cListeners;         // +0x34 (AddListener/RemoveListener)
+    BYTE m_abUnrecovered48[0x84];                   // +0x48
     CVarArray<struct SInviteEntry> m_cInvites;      // +0xcc invitations to the own player
     CVarArray<struct SSolicitEntry> m_cSolicits;    // +0xe0 solicitations to the own squad
     CVarArray<SStationEntry> m_cMembers;            // +0xf4
@@ -353,9 +377,13 @@ extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
 // A game-server/arena entry from the squad manager.
 struct SArenaInfo
 {
+    // Only destroys the strings; defined out of line in AoA_Client_Comm.cpp,
+    // where the original's copy (0x436160) sits.
+    ~SArenaInfo();
+
     DWORD m_adwUnk00[3];                // +0x00
     CStr m_cName;                       // +0x0c
-    DWORD m_adwUnk18[3];                // +0x18
+    CStr m_cStr18;                      // +0x18
     CStr m_cBackground;                 // +0x24
     CStr m_cTerrain;                    // +0x30
     int  m_iMinLevel;                   // +0x3c lowest player level allowed in

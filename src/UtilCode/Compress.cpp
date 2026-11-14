@@ -268,3 +268,36 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
         j--;
     } while (j != 0);
 }
+
+// FUNCTION: 0x56d4f0 ?Decrypt@CCipher@@QAEXPAEIPBE@Z
+// Near-miss like Encrypt: the original keeps uLen in edx and the index in ecx, spilling uLen.
+void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
+{
+    if (uLen < 2)
+        return;
+    uLen--;
+    const BYTE* pbK = m_abState;
+    if (pbKey != NULL)
+        pbK = pbKey;
+    uLen--;
+    unsigned int i = 1;
+    do
+    {
+        BYTE bD = pbData[i + 1];
+        BYTE bE = pbData[i];
+        BYTE bA = bE ^ bD ^ pbK[(BYTE)(i + 3)];
+        pbData[i] = bA;
+        pbData[i + 1] = pbK[(BYTE)(i + 2)] ^ bD ^ bA;
+        i++;
+    } while (i <= uLen);
+    unsigned int j = uLen;
+    do
+    {
+        BYTE bE = pbData[j];
+        BYTE bD = pbData[j + 1];
+        BYTE bC = bD ^ (pbK[(BYTE)(j + 1)] ^ bE);
+        pbData[j] = bC - pbK[(BYTE)(j + 3)];
+        pbData[j + 1] = (pbK[(BYTE)j] ^ bD ^ bC) - pbK[(BYTE)(j + 4)];
+        j--;
+    } while (j != (unsigned int)-1);
+}

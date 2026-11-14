@@ -112,7 +112,7 @@ public:
     virtual void Unknown29();                        // slot 29 0x4ef9f0
     virtual void Unknown30();                        // slot 30 0x4efa10
     virtual void Unknown31();                        // slot 31 0x4efa30
-    virtual void Unknown32(void* pcGfxEngine);       // slot 32 0x4efa90
+    virtual void SetGfxEngine(void* pcGfxEngine);    // slot 32 0x4efa90
     virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4ee500
 
     void AddChild(CGfxWinBase* pcWin, bool bOwnsWin);   // 0x4ee6a0
@@ -182,7 +182,8 @@ public:
     int           m_iOffY;           // +0x68
     int           m_iMinWidth;       // +0x6c
     int           m_iMinHeight;      // +0x70
-    unsigned char m_abUnk74[8];      // +0x74
+    int           m_iScreenWidth;    // +0x74 display size (SetGfxEngine)
+    int           m_iScreenHeight;   // +0x78
     int           m_iUnk7c;          // +0x7c
     int           m_iUnk80;          // +0x80
     SGfxWinUnk84  m_sUnk84;          // +0x84
@@ -192,7 +193,7 @@ public:
     RECT          m_rcPad;           // +0xac inner padding
     RECT          m_rcWin;           // +0xbc
     RECT          m_rcClient;        // +0xcc frame minus border and padding
-    unsigned long m_dwUnkdc;         // +0xdc
+    void*         m_pcGfxEngine;     // +0xdc the CDx7Api (SetGfxEngine)
     CGfxWinPart*  m_pcSurface;       // +0xe0 owned unless the window has a parent
     unsigned long m_dwUnke4;         // +0xe4
     RECT          m_rcFrame;         // +0xe8

@@ -201,6 +201,8 @@ public:
     CLinkIDNode<T, ID>* Find(const ID& rcID);
     // a new node (and item) at the tail
     CLinkIDNode<T, ID>* AddNode();
+    // a new node with ID rcID (body not recovered; 0x551260 for SDxFrameUse)
+    CLinkIDNode<T, ID>* AddNode(const ID& rcID);
 
     CLinkIDNode<T, ID>* m_pcFirstNode;  // +0x00
     CLinkIDNode<T, ID>* m_pcLastNode;   // +0x04

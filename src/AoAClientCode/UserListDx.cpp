@@ -198,3 +198,25 @@ void CTimeWinDx::Unknown482300(DWORD dwNow)
     if (uElapsed == 200)
         pcPanel->m_bDirty = false;
 }
+
+// FUNCTION: 0x47f6a0 ?SetUnk434@CTimeWinDx@@QAEX_N@Z
+// Near miss: the original adds the widths in source order starting from
+// m_iMinWidth; VC6 reassociates ours (every form tried gives the same code).
+void CTimeWinDx::SetUnk434(bool bOn)
+{
+    if (m_bUnk434 != bOn)
+    {
+        CGfxPanel* pacPanels = m_cPanels.m_pacList;
+        if (bOn)
+            SetMinSize(m_iMinWidth + (pacPanels[5].m_rcWindow.right - pacPanels[5].m_rcWindow.left + 1)
+                       + (pacPanels[6].m_rcWindow.right - pacPanels[6].m_rcWindow.left + 1), m_iMinHeight);
+    }
+    m_bUnk434 = bOn;
+    if (bOn)
+    {
+        m_cPanels[16].Show(true);
+        m_cPanels[15].Show(true);
+        Unknown480630(6, m_bUnk481);
+        Unknown480630(5, m_bUnk480);
+    }
+}

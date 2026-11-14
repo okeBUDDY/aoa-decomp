@@ -97,3 +97,8 @@ void CSquadPageC::OnCommand46a()
         }
     }
 }
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x403630 ??1SStationEntry@@QAE@XZ
+// FUNCTION: 0x4073e0 ??1?$CVarArray@USStationEntry@@@@QAE@XZ

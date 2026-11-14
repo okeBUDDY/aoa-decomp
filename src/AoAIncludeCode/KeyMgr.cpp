@@ -4,6 +4,7 @@
 #include "KeyInfo.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/PtrDList.hpp"
+#include "../GfxCode/GfxTxtWin.hpp"
 
 // The key manager's key list: a data list that remembers the last node found
 // by id.
@@ -11,6 +12,12 @@ class CKeyList : public CPtrDataList<CKeyInfo>
 {
 public:
     CPtrDNode<CKeyInfo>* m_pcLastFound;  // +0x10
+
+    CPtrDNode<CKeyInfo>* FindMatch(const CKeyInfo& rcKey, unsigned char byFlags);  // 0x4bfae0
+    CPtrDNode<CKeyInfo>* FindNodeById(int iId);    // 0x4bfb40 (placeholder name)
+    CKeyInfo* FindKeyById(int iId);                // 0x4bf300 (placeholder name)
+    // refill pcList with the keys of this list (placeholder name)
+    void CopyTo(CPtrDataList<CKeyInfo>* pcList);   // 0x4bfba0
 };
 
 // FUNCTION: 0x4ba240
@@ -43,7 +50,7 @@ void CKeyMgr::SetJoyState(const SJoyState* psState)
             m_cJoyKey.SetHat(i, m_sJoy.m_abHats[i]);
         Unknown4ba440(false);
         if (m_sJoy.m_dwButtons != 0 || m_sJoy.m_abHats[0])
-            Unknown4befb0();
+            ShowHeldKeys();
     }
     else
         Unknown4ba440(true);
@@ -190,3 +197,83 @@ void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
         m_cActionNames.Add(uIndex - m_cActionNames.GetCount() + 1, NULL);
     m_cActionNames[uIndex].Set(pcName);
 }
+
+// near miss: register choice (this in ebp, byFlags in edi in the original)
+// node of the first key that Compare()s equal to rcKey under byFlags, trying
+// the last one found first; remembers the match. Placeholder name.
+// FUNCTION: 0x4befb0
+void CKeyMgr::ShowHeldKeys()
+{
+    if (m_pcHelpWin || m_pcHelpBox)
+    {
+        CStr cText(0x80);
+        DescribeHeldKeys(&cText, 0);
+        if (m_pcHelpWin)
+        {
+            m_pcHelpWin->ClearLastRow();
+            m_pcHelpWin->Printf(cText.Str());
+        }
+        if (m_pcHelpBox)
+            m_pcHelpBox->SetText(cText);
+    }
+}
+
+// FUNCTION: 0x4bf300 ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
+CKeyInfo* CKeyList::FindKeyById(int iId)
+{
+    CPtrDNode<CKeyInfo>* pcNode = FindNodeById(iId);
+    if (pcNode)
+        return pcNode->m_pcItem;
+    return NULL;
+}
+
+// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@ABVCKeyInfo@@E@Z
+CPtrDNode<CKeyInfo>* CKeyList::FindMatch(const CKeyInfo& rcKey, unsigned char byFlags)
+{
+    CKeyInfo* pcLast;
+    if (m_pcLastFound && (pcLast = m_pcLastFound->m_pcItem, pcLast->Compare(rcKey, byFlags)))
+        return m_pcLastFound;
+    CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode;
+    while (pcNode)
+    {
+        if (pcNode->m_pcItem->Compare(rcKey, byFlags))
+        {
+            m_pcLastFound = pcNode;
+            return pcNode;
+        }
+        pcNode = pcNode->m_pcNext;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@H@Z
+CPtrDNode<CKeyInfo>* CKeyList::FindNodeById(int iId)
+{
+    CKeyInfo* pcLast;
+    if (m_pcLastFound && (pcLast = m_pcLastFound->m_pcItem, pcLast->IsId(iId)))
+        return m_pcLastFound;
+    CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode;
+    while (pcNode)
+    {
+        if (pcNode->m_pcItem->IsId(iId))
+        {
+            m_pcLastFound = pcNode;
+            return pcNode;
+        }
+        pcNode = pcNode->m_pcNext;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x4bfba0
+void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
+{
+    pcList->RemoveAll();
+    for (CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        pcList->Add(pcNode->m_pcItem, false);
+}
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x45ff00 ??_ECStr@@QAEPAXI@Z
+// FUNCTION: 0x529a70 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z

@@ -142,3 +142,93 @@ bool CSquadMgr::FillNext(SNotifyRecord* pcFillRecord, bool bRestart)
     pcFillRecord->Read(cStream);
     return true;
 }
+
+// FUNCTION: 0x4a14d0
+SNotifyRecord* CSquadMgr::AddNotificationEntry(SNotifyKey* pcRecord)
+{
+    if (pcRecord == NULL)
+    {
+        g_cLog.Printf("WARNING CAOANotify::AddNotificationEntry null pcRecord");
+        return NULL;
+    }
+    SNotifyRecord* pcEntry;
+    for (pcEntry = m_pFirst; pcEntry; pcEntry = pcEntry->m_pNext)
+    {
+        if (pcEntry->m_dwId == pcRecord->m_dwId)
+        {
+            g_cLog.Printf("WARNING CAOANotify::AddNotificationEntry adding duplicate [%d]", pcRecord->m_dwId);
+            return pcEntry;
+        }
+    }
+    pcEntry = new SNotifyRecord;
+    pcEntry->m_dwType = pcRecord->m_dwType;
+    pcEntry->m_dwId = pcRecord->m_dwId;
+    pcEntry->m_cName = pcRecord->m_cName;
+    pcEntry->m_bRank = pcRecord->m_bRank;
+    pcEntry->m_bUnk20 = 0;
+    pcEntry->m_pNext = m_pFirst;
+    m_pFirst = pcEntry;
+    if (m_pcNotify)
+        m_pcNotify->AddPlayer(pcEntry, 0);
+    return pcEntry;
+}
+
+// FUNCTION: 0x4a15d0
+void CSquadMgr::PurgeFlaggedItems()
+{
+    if (!m_pcNotify)
+        return;
+    CLinkIDNode<SSquadItem, unsigned int>* pcNode = m_cItems.m_pcFirstNode;
+    while (pcNode)
+    {
+        CLinkIDNode<SSquadItem, unsigned int>* pcFlagged = NULL;
+        if (pcNode->m_pcItem->m_bRemoved)
+            pcFlagged = pcNode;
+        pcNode = pcNode->m_pcNext;
+        if (pcFlagged)
+        {
+            DWORD dwId = pcFlagged->m_pcItem->m_dwId;
+            CLinkIDNode<SSquadItem, unsigned int>* pcFound;
+            for (pcFound = m_cItems.m_pcFirstNode; pcFound; pcFound = pcFound->m_pcNext)
+                if (pcFound->m_pcItem->m_dwId == dwId)
+                    break;
+            if (pcFound)
+            {
+                if (m_pcNotify)
+                    m_pcNotify->RemoveItem(pcFound->m_pcItem);
+                if (m_dwUnk14 == (DWORD)pcFound)
+                    m_dwUnk14 = 0;
+                delete pcFound;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x4a1650 ?PurgeFlagged@CSquadMgr@@QAEXXZ
+// near miss: the original tests p again after the search loop's exit (it
+// keeps delete's null check instead); while/for/goto/do forms didn't match
+void CSquadMgr::PurgeFlagged()
+{
+    for (;;)
+    {
+        SNotifyRecord* pPrev = NULL;
+        SNotifyRecord* p;
+        for (p = m_pFirst; p; p = p->m_pNext)
+        {
+            if (p->m_bUnk20)
+                break;
+            pPrev = p;
+        }
+        if (!p)
+            return;
+        p->m_iUnk18 = -1;
+        p->m_usUnk22 = 0;
+        if (m_pcNotify)
+            m_pcNotify->RemovePlayer(p->m_dwId);
+        if (pPrev)
+            pPrev->m_pNext = p->m_pNext;
+        else
+            m_pFirst = p->m_pNext;
+        delete p;
+    }
+}

@@ -210,6 +210,7 @@ public:
     DWORD GetUnk25a8();                        // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw
     void ResetProjection();                    // 0x43e280 (placeholder name)
+    class CGameShip* GetPickedShip();          // 0x440570 (placeholder name)
     // re-makes the name text of pcShip's tag, if it has one
     void UpdateShipName(class CGameShip* pcShip);   // 0x43b140 (placeholder name)
 

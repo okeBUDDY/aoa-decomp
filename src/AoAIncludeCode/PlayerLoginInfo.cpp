@@ -11,6 +11,17 @@ extern int g_iVersionMajor;     // 0x5d16dc
 extern int g_iVersionMinor;     // 0x5d16e0
 extern int g_iVersionBuild;     // 0x5e3b40
 
+// Out-of-line CDataStream COMDATs (DataStream.hpp). Write(uint32) and
+// WriteData are the copies the linker kept from earlier objs.
+// FUNCTION: 0x451660 ?Write@CDataStream@@QAEXI@Z
+// FUNCTION: 0x449850 ?WriteData@CDataStream@@QAEXPBXI@Z
+// FUNCTION: 0x47c050 ?ReadData@CDataStream@@QAEXPAXI@Z
+// FUNCTION: 0x47c0f0 ?Read@CDataStream@@QAEXAAI@Z
+// FUNCTION: 0x47c170 ?Write@CDataStream@@QAEXM@Z
+// FUNCTION: 0x47c1f0 ?Read@CDataStream@@QAEXAAM@Z
+// FUNCTION: 0x47c270 ?Write@CDataStream@@QAEXAAVCStr@@@Z
+// FUNCTION: 0x47c2b0 ?Read@CDataStream@@QAEXAAVCStr@@@Z
+
 // The global's static init (ctor, then atexit) opens this obj. Its implicit
 // dtor is the out-of-line COMDAT at 0x455840, reached by a jmp from the thunk.
 // FUNCTION: 0x47aea0
@@ -64,6 +75,55 @@ void CPlayerLoginInfo::Reset()
     m_f28 = 0.5f;
     m_fB4 = 0.5f;
     m_cRecords8.Remove(-1, -1);
+}
+
+// Disposition names: 32-byte entries, name at +0x11 (table layout not recovered).
+struct SDispositionName
+{
+    BYTE m_abUnk00[0x11];
+    char m_acName[0x0f];        // +0x11
+};
+extern SDispositionName* g_pasDispositionNames;     // 0x5e3b54
+
+// near miss: the original computes the record address in ecx and loads eDisposition into eax
+// FUNCTION: 0x47b100 ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
+void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition)
+{
+    SLoginRecord64* pcRecord = &m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)];
+    pcRecord->m_dwState = eDisposition;
+    g_cLog.Printf("(CPlayerLoginInfo::StorePlayerDisp) uPlayerGlobalUniqueID(%d), Disposition(%s)",
+                  uPlayerGlobalUniqueID, g_pasDispositionNames[eDisposition].m_acName);
+}
+
+// FUNCTION: 0x47b1a0 ?StorePlayerBlipType@CPlayerLoginInfo@@QAEXHH@Z
+void CPlayerLoginInfo::StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipType)
+{
+    int lIndex = FindOrAddRecord(uPlayerGlobalUniqueID);
+    m_cRecords.m_pacList[lIndex].m_dwUnk08 = eBlipType;
+    g_cLog.Printf("(CPlayerLoginInfo::StorePlayerBlipType) uPlayerGlobalUniqueID(%d), EBlipType(%d)",
+                  uPlayerGlobalUniqueID, eBlipType);
+}
+
+// FUNCTION: 0x47b230 ?SetPlayerState@CPlayerLoginInfo@@QAEXHH@Z
+void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
+{
+    int lIndex = -1;
+    for (int i = 0; i < (int)m_cRecords8.m_uCount; i++)
+    {
+        if (m_cRecords8.m_pacList[i].m_dwA == (DWORD)iId)
+        {
+            lIndex = i;
+            break;
+        }
+    }
+    if (lIndex < 0)
+    {
+        lIndex = m_cRecords8.Add(1, NULL);
+        m_cRecords8.m_pacList[lIndex].m_dwA = iId;
+#line 118
+        AOA_ASSERT(lIndex >= 0);
+    }
+    m_cRecords8.m_pacList[lIndex].m_dwB = iState;
 }
 
 // FUNCTION: 0x47b2c0 ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z
@@ -222,5 +282,13 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     return true;
 }
 
+// The out-of-line Add copy for the 64-byte records (near miss: the element copy loop schedules differently).
+// FUNCTION: 0x47bec0 ?Add@?$CVarArray@USLoginRecord64@@@@QAEIIPBUSLoginRecord64@@@Z
+
 // CVarArray<8-byte POD>::Remove, folded by the linker with every other 8-byte instance.
 // FUNCTION: 0x545fb0 ?Remove@?$CVarArray@USLoginRecord8@@@@QAEXJJ@Z
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x501f70 ?Add@?$CVarArray@USLoginRecord8@@@@QAEIIPBUSLoginRecord8@@@Z
+// FUNCTION: 0x502480 ?Remove@?$CVarArray@USLoginRecord64@@@@QAEXJJ@Z

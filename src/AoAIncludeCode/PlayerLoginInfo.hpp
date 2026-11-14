@@ -11,6 +11,15 @@ class CDataStream;
 // 64-byte record list stored in the .lgn, one per player id (mostly unrecovered)
 struct SLoginRecord64
 {
+    // zeroes every field (the out-of-line Add 0x47bec0 runs it on each new element)
+    SLoginRecord64()
+    {
+        m_iId = 0;
+        m_dwState = 0;
+        m_dwUnk08 = 0;
+        memset(m_acData, 0, sizeof(m_acData));
+    }
+
     int   m_iId;           // +0x00 player id
     DWORD m_dwState;       // +0x04 (placeholder)
     DWORD m_dwUnk08;       // +0x08
@@ -20,6 +29,8 @@ struct SLoginRecord64
 // 8-byte record list stored in the .lgn (contents not recovered yet)
 struct SLoginRecord8
 {
+    SLoginRecord8() {}
+
     DWORD m_dwA;
     DWORD m_dwB;
 };
@@ -54,6 +65,8 @@ public:
     void Write(CDataStream& rcStream);  // 0x47b380
     bool Read(CDataStream& rcStream);   // 0x47b7b0
     void SetPlayerState(int iId, int iState);   // 0x47b230
+    void StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition);  // 0x47b100
+    void StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipType); // 0x47b1a0
     DWORD GetPlayerState(int iId);              // 0x47b2c0 (placeholder name)
     DWORD GetPlayerUnk08(int iId);              // 0x47b320 (placeholder name)
 
@@ -64,17 +77,44 @@ public:
         int iCount = m_cRecords.m_uCount;
         if (iIndex < 0 || iIndex >= iCount || m_cRecords.m_pacList[iIndex].m_iId != iId)
         {
-            int iFound = -1;
-            for (iIndex = 0; iIndex < iCount; iIndex++)
+            iIndex = -1;
+            for (int i = 0; i < iCount; i++)
             {
-                if (m_cRecords.m_pacList[iIndex].m_iId == iId)
+                if (m_cRecords.m_pacList[i].m_iId == iId)
                 {
-                    iFound = iIndex;
+                    iIndex = i;
                     break;
                 }
             }
-            iIndex = iFound;
-            m_iId = iIndex;
+            if (iIndex)
+                m_iId = iIndex;
+        }
+        return iIndex;
+    }
+
+    // like FindRecord, but adds a record for iId when there is none
+    int FindOrAddRecord(int iId)
+    {
+        int iIndex = m_iId;
+        int iCount = m_cRecords.m_uCount;
+        if (iIndex < 0 || iIndex >= iCount || m_cRecords.m_pacList[iIndex].m_iId != iId)
+        {
+            iIndex = -1;
+            for (int i = 0; i < iCount; i++)
+            {
+                if (m_cRecords.m_pacList[i].m_iId == iId)
+                {
+                    iIndex = i;
+                    break;
+                }
+            }
+            if (iIndex < 0)
+            {
+                iIndex = m_cRecords.Add(1, NULL);
+                m_cRecords.m_pacList[iIndex].m_iId = iId;
+            }
+            if (iIndex)
+                m_iId = iIndex;
         }
         return iIndex;
     }

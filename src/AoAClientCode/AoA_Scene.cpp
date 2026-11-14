@@ -520,7 +520,7 @@ bool CAoAScene::UpdateActiveEntityList()
         {
             for (i = 0; i < g_pGame->m_pcArena->m_ucEntries; i++)
             {
-                if (!g_pGame->m_pcArena->IsEntryValid(g_pGame->m_pcArena->GetEntry(i), 0))
+                if (!g_pGame->m_pcArena->IsTargetable(g_pGame->m_pcArena->GetEntry(i), 0))
                     g_pGame->m_pcArena->ResetEntry(1, 0, i);
             }
         }
@@ -861,3 +861,205 @@ void CAoAScene::Restore()
 // instances, so these addresses serve every CVarArray of a 4-byte POD type.
 // FUNCTION: 0x4837b0 ??1?$CVarArray@K@@QAE@XZ
 // FUNCTION: 0x42b590 ?Add@?$CVarArray@K@@QAEIIPBK@Z
+
+// FUNCTION: 0x44f230
+void CAoAScene::SetUnk1b6(bool bOn)
+{
+    bool bWas = m_bUnk1b6;
+    if (bWas == bOn)
+        return;
+    if (bOn)
+    {
+        if (!bWas)
+        {
+            g_pGame->GetSelf()->m_sState.m_fTurnX = 0;
+            g_pGame->GetSelf()->m_sState.m_fTurnY = 0;
+            g_pGame->SelectGunGroup(-1, false);
+        }
+        m_bUnk1b6 = true;
+        return;
+    }
+    if (bWas)
+        m_pWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
+    m_bUnk1b6 = false;
+}
+
+// FUNCTION: 0x44f390
+void CAoAScene::OnMouseWheel(unsigned int uDelta)
+{
+    m_pWndMgr->OnWheel((short)uDelta);
+    if (m_bUnk1b5 && !m_bUnk1b6)
+    {
+        int iWheel = m_pWndMgr->m_iWheel;
+        if (iWheel > 0)
+            g_pGame->m_pcArena->ResetEntry(1, 4, 0xff);
+        else if (iWheel < 0)
+            g_pGame->m_pcArena->ResetEntry(0, 4, 0xff);
+    }
+}
+
+// FUNCTION: 0x44f2c0
+void CAoAScene::OnMouseButton(UINT uMsg)
+{
+    m_pWndMgr->OnButton(uMsg);
+    if (m_bUnk1b5 && !m_bUnk1b6)
+    {
+        if (m_pWndMgr->m_sLeft.m_bPressed)
+        {
+            if (!ClearMissileLock(0))
+                g_pGame->SelectGunGroup(-1, true);
+        }
+        else
+            g_pGame->SelectGunGroup(-1, false);
+        if (m_pWndMgr->m_sRight.m_bPressed)
+            g_pGame->Fn4b3160(g_pGame->GetSelf());
+        if (m_pWndMgr->m_sMiddle.m_bPressed)
+        {
+            CGameShip* pcShip = m_pcGfx->GetPickedShip();
+            if (pcShip)
+            {
+                g_pGame->m_pcArena->FindWindow(pcShip->m_dwNetId);
+                g_pGame->m_pcArena->SetWindowTarget(g_pGame->m_pcArena->m_cWindow, pcShip->m_dwNetId);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x44f410
+void CAoAScene::OnMouseMove(int x, int y)
+{
+    m_pWndMgr->SetCursor(x, y);
+}
+
+static DWORD s_dwNextRosterRefresh;   // 0x5e35cc
+
+// FUNCTION: 0x44f560
+void CAoAScene::Update44f560()
+{
+    if (g_pTimer->m_dwNow >= s_dwNextRosterRefresh)
+    {
+        s_dwNextRosterRefresh = g_pTimer->m_dwNow + 2500;
+        if (m_pcTimeWin->m_bShown)
+        {
+            for (unsigned int i = 0; i < g_pGame->m_ucGameType; i++)
+            {
+                CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+                if (pcSelf->m_bUnk223)
+                    m_pcTimeWin->Refresh((STimeWinSource*)pcSelf);
+            }
+        }
+    }
+}
+
+// Flight-input flags (0x5e3904). Only the bits seen so far.
+struct SFlightInput
+{
+    DWORD m_dwUnk0 : 11;
+    DWORD m_bMouse : 1;             // bit 11 flying with the mouse
+    DWORD m_dwUnk12 : 1;
+    DWORD m_bJoystick : 1;          // bit 13 flying with the joystick
+};
+extern SFlightInput g_sFlightInput;  // 0x5e3904
+
+// FUNCTION: 0x44f140 ?Set44f140@CAoAScene@@QAEX_N@Z
+void CAoAScene::Set44f140(bool bArg)
+{
+    m_bUnk1b5 = bArg;
+    g_sFlightInput.m_bMouse = bArg;
+    g_sFlightInput.m_bJoystick = (BYTE)!bArg & (BYTE)g_cJoystick.m_dwCaps;
+    if (bArg)
+    {
+        m_bUnk1b6 = (m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10;
+        m_pWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
+        ShowMessage("Switching to flight using mouse.");
+    }
+    else
+    {
+        m_bUnk1b6 = true;
+        g_pGame->GetSelf()->m_sState.m_fTurnX = 0;
+        g_pGame->GetSelf()->m_sState.m_fTurnY = 0;
+        g_pGame->SelectGunGroup(-1, false);
+        ShowMessage("Switching to flight using joystick.");
+    }
+}
+
+// FUNCTION: 0x44f430
+void CAoAScene::OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    if (m_pfnDraw != &CAoAScene::DrawFlight)
+        return;
+    m_pcKeyMgr->OnMessage(uMsg, wParam, lParam);
+    if (m_bUnk1b5 && !m_pcOptions->m_bShown)
+        SetUnk1b6((m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10);
+    if (!m_pcWinMgr->OnKeys(m_pcKeyMgr) && !m_pcGfxWinMgr->OnKeys(m_pcKeyMgr))
+        m_pcKeyMgr->Unknown4ba990();
+    m_pcKeyMgr->Unknown4baa60();
+}
+
+// FUNCTION: 0x44ee80
+void CAoAScene::InitPlayerShipControl(CGameShip* pcShip)
+{
+#line 2715
+    AOA_ASSERT(pcShip);
+    SetupDamageWindow(pcShip);
+    g_cLog.Printf("CAOAScene::InitPlayerShipControls [%s][0x%08X]", pcShip->m_szName, pcShip->m_dwNetId);
+    if (g_cJoystick.m_dwCaps & 1)
+    {
+        g_cJoystick.SetRates(pcShip->m_sState.m_usTurnRateX, pcShip->m_sState.m_usTurnRateY,
+                             pcShip->m_sState.m_usTurnRateZ, 0xf0);
+        g_cJoystick.Unknown565df0(8);
+    }
+    g_pGame->m_dwSavedThrottle = (unsigned short)pcShip->m_sState.m_sThrottle;
+    if (!(pcShip->m_sState.m_dwControls & 0x8000))
+    {
+        DWORD dwThrottle = g_pGame->m_dwSavedThrottle;
+        g_pGame->m_bUnkddb48 = false;
+        pcShip->m_sState.m_sThrottle = (short)dwThrottle;
+    }
+    else
+        pcShip->m_sState.m_sThrottle = 30000;
+    m_iUnkFC = -1;
+}
+
+// FUNCTION: 0x44f600
+void CAoAScene::SetupDamageWindow(CGameShip* pcShip)
+{
+    if (!pcShip)
+    {
+        g_cLog.Printf("WARNING: CAOAScene:: NULL passed for pcObject");
+        return;
+    }
+    if (pcShip != g_pGame->GetSelf())
+    {
+        g_cLog.Printf("CAOAScene::SetupDamageWindow   PANIC ----- !!!!!!!!! ------- told to set up for [%s]", pcShip->m_szName);
+        return;
+    }
+    CShipSystems* pcSystems = pcShip->m_pcSystems;
+    if (!pcSystems)
+    {
+        g_cLog.Printf("WARNING: CAOAScene:: No System Manager found");
+        return;
+    }
+    g_cLog.Printf("CAOAScene::SetupDamageWindow Setting it up for [%s]", pcShip->m_szName);
+    CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode;
+    pcSystems->m_f88 = 0.1f;
+    pcSystems->m_f80 = pcSystems->m_f84 = 50.0f;
+    pcSystems->m_f8c = 0;
+    pcSystems->FindByName("Hull");
+    for (; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSystem = pcNode->m_pcItem;
+        pcSystem->m_fLevel = pcSystem->GetMax();
+        if (pcSystem->m_f70 != 0.0f)
+            pcSystem->m_b96 = true;
+    }
+    m_pcRefresh->SetSystems(pcShip->m_pcSystems);
+    if (m_pcRefresh && m_pcRefresh->m_bShown)
+        m_pcRefresh->Refresh();
+}
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x403880 ??_H@YGXPAXIHP6EX0@Z@Z
+// FUNCTION: 0x414150 ??1CKeyInfo@@QAE@XZ
+// FUNCTION: 0x44ae10 ??_GCAoAScene@@UAEPAXI@Z

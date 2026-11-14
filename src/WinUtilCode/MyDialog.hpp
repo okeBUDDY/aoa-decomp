@@ -33,7 +33,7 @@ public:
     virtual void OnListLabelEdit(SCtrlEvent* psEvent, int iItem, char* pcText); // 8
     virtual void OnListStateImage(SCtrlEvent* psEvent, int iItem, UINT uImage); // 9
     virtual void OnListBeginDrag(UINT uDialogId, NMHDR* pHdr);                  // 10
-    virtual void Unknown11();
+    virtual void OnDrawItem(SCtrlEvent* psEvent, LPDRAWITEMSTRUCT psDraw);    // 11
     virtual void Unknown12();
     virtual bool OnDialogInit(CMyDialog* pcDialog);                             // 13
     virtual void DialogClosed(UINT uDialogId);                                  // 14
@@ -78,7 +78,6 @@ public:
 
     void BeginEdit(UINT uId, DWORD dwData);
     void EndEdit(WORD wId);
-    void Hide();                                                // 0x568090
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
     void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);
 
@@ -88,6 +87,8 @@ public:
     int  OnListNotify(NMHDR* pHdr);
 
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnClose();                                     // 0x568090 hides the dialog
+    afx_msg void OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct);   // 0x568370
 
     int                  m_iId;           // +0x60 unique per dialog
     UINT                 m_uDialogId;     // +0x64

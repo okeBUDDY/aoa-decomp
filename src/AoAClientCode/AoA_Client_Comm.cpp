@@ -30,6 +30,11 @@ typedef char CheckClientComm[sizeof(CClientComm) == 0x12c0 ? 1 : -1];
 
 CClientComm* CClientComm::s_pThis;
 
+// FUNCTION: 0x436160 ??1SArenaInfo@@QAE@XZ
+SArenaInfo::~SArenaInfo()
+{
+}
+
 // FUNCTION: 0x432af0
 CClientComm::CClientComm()
 {
@@ -853,3 +858,7 @@ public:
 // FUNCTION: 0x4379b0
 // FUNCTION: 0x4379f0
 static CPosEventList s_cPosEvents;   // 0x5e2e98
+
+// Out-of-line copies of inline and template code that the linker kept
+// from this obj (or from an earlier obj with the same code):
+// FUNCTION: 0x439940 ??1?$CVarArray@USTreaty@@@@QAE@XZ

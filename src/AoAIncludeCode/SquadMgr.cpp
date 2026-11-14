@@ -2,6 +2,7 @@
 // references. Most of it is still unwritten. The squad requests are
 // one-line forwarders to the comm object.
 #include "../AoAClientCode/StdAfx.h"
+#include "../UtilCode/LogFile.hpp"
 #include "../AoAClientCode/AOAStationDlg.h"
 #include "../AoAClientCode/ClientComm.h"
 
@@ -12,6 +13,48 @@ bool SSquadData::HasMember(DWORD dwId)
         if (m_cMembers.m_pacList[i] == dwId)
             return true;
     return false;
+}
+
+// FUNCTION: 0x4c5650
+void SSquadData::UpdateView(ISquadDataView* pcGenView, int iWhat, int iArg)
+{
+#line 267
+    AOA_ASSERT(pcGenView);
+    switch (iWhat)
+    {
+    case 1:
+        pcGenView->OnData(this, iArg);
+        break;
+    case 2:
+        pcGenView->OnChanged(this);
+        break;
+    case 3:
+        pcGenView->OnRemoved(this);
+        break;
+    }
+}
+
+// FUNCTION: 0x4c5a60 ?InitStore@CGameListenerList@@QAEXPBD@Z
+void CGameListenerList::InitStore(const char* pcFile)
+{
+    if (!pcFile)
+    {
+        g_cLog.Printf("WARNING -- CSquadInfo::Init Trying szFileStore NULL");
+        return;
+    }
+    m_pcDataHdlr = new CDataHdlr(pcFile, 0);
+    if (!m_pcDataHdlr->m_bOpen)
+        m_pcDataHdlr->Create(pcFile, 1);
+    if (!m_pcDataHdlr->m_bOpen)
+    {
+        g_cLog.Printf("PANIC -- CSquadInfo::Init unable to open [%s]", pcFile);
+        if (m_pcDataHdlr)
+        {
+            delete m_pcDataHdlr;
+            m_pcDataHdlr = NULL;
+        }
+    }
+    m_cInvites.Remove(-1, -1);
 }
 
 // FUNCTION: 0x4c6040 ?InviteToSquad@CGameListenerList@@QAEXPBD0@Z
@@ -90,6 +133,17 @@ void CGameListenerList::RemovePlayerC(const char* pcName)
 void CGameListenerList::SetSquadLeader(const char* pcHandle, const char* pcSquad)
 {
     g_pClientComm->SetSquadLeader(pcHandle, pcSquad);
+}
+
+// FUNCTION: 0x4c61e0 ?SendSquadNote@CGameListenerList@@QAEXPBD00@Z
+void CGameListenerList::SendSquadNote(const char* pcTo, const char* pcFrom, const char* pcText)
+{
+    SSquadNotePacket sNote;
+    memset(&sNote, 0, sizeof(sNote));
+    strcpy(sNote.m_acTo, pcTo);
+    strcpy(sNote.m_acFrom, pcFrom);
+    strcpy(sNote.m_acText, pcText);
+    g_pClientComm->SendSquadNote(&sNote);
 }
 
 // FUNCTION: 0x4c6290 ?PurgeSquad@CGameListenerList@@QAEXPBD@Z
@@ -181,4 +235,32 @@ void CGameListenerList::RequestTreatiesWith(const char* pcSquad)
 void CGameListenerList::SetMemberRank(char* pcHandle, const char* pcSquad, int iRank)
 {
     g_pClientComm->SendMakeDeputy(pcHandle, pcSquad, iRank);
+}
+
+// FUNCTION: 0x4c6660
+void CGameListenerList::AddListener(IStationBase2* pListener)
+{
+    if (!pListener)
+        return;
+    for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+    {
+        if (m_cListeners[i] == pListener)
+            return;
+    }
+    m_cListeners.Add(1, &pListener);
+}
+
+// FUNCTION: 0x4c6760
+void CGameListenerList::RemoveListener(IStationBase2* pListener)
+{
+    if (!pListener)
+        return;
+    for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+    {
+        if (m_cListeners[i] == pListener)
+        {
+            m_cListeners.Remove(i, i);
+            return;
+        }
+    }
 }

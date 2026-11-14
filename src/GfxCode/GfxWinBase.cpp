@@ -28,7 +28,7 @@ static inline void InsetRectFields(RECT* prc, const RECT* prcBy)
 CGfxWinBase::CGfxWinBase()
 {
     m_pcChildMgr = new CGfxWinMgr;
-    m_dwUnkdc = 0;
+    m_pcGfxEngine = 0;
     m_pcSurface = NULL;
     m_dwUnke4 = 0;
     m_pcGfx = NULL;
@@ -54,7 +54,7 @@ CGfxWinBase::CGfxWinBase()
 CGfxWinBase::CGfxWinBase(const CStr& rcText)
 {
     m_pcChildMgr = new CGfxWinMgr;
-    m_dwUnkdc = 0;
+    m_pcGfxEngine = 0;
     m_pcSurface = NULL;
     m_dwUnke4 = 0;
     m_pcGfx = NULL;
@@ -437,6 +437,32 @@ void CGfxWinBase::Unknown31()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
         m_pcChildMgr->m_pcFocus->Unknown31();
+}
+
+// FUNCTION: 0x4efa90 ?SetGfxEngine@CGfxWinBase@@UAEXPAX@Z
+// Near-miss, same as SetMinSize: the original reloads the rect after the OR test.
+void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
+{
+#line 977
+    AOA_ASSERT(pcGfxEngine);
+    m_pcGfxEngine = pcGfxEngine;
+    CDx7Api* pcApi = (CDx7Api*)pcGfxEngine;
+    int iScreenHeight = pcApi->m_uHeight;
+    int iScreenWidth = pcApi->m_uWidth;
+    m_iScreenHeight = iScreenHeight;
+    m_iScreenWidth = iScreenWidth;
+    if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
+    {
+        int iWidth = m_rcWin.right - m_rcWin.left + 1;
+        int iHeight = m_rcWin.bottom - m_rcWin.top + 1;
+        if (iWidth > m_iScreenWidth)
+            iWidth = m_iScreenWidth;
+        if (iHeight > m_iScreenHeight)
+            iHeight = m_iScreenHeight;
+        SetSize(iWidth, iHeight, true);
+    }
+    m_pcChildMgr->SetGfxEngine(pcGfxEngine);
+    m_bDirty = true;
 }
 
 // FUNCTION: 0x4efa50
