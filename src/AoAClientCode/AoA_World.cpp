@@ -424,6 +424,96 @@ CGameListenerList* CAoAGame::GetListenerList()
     return m_pcSquadMgr;
 }
 
+// FUNCTION: 0x4a59c0
+void CAoAGame::NotifyView(IGenView* pcGenView, int iEvent, CGameShip* pShip)
+{
+#line 661
+    AOA_ASSERT(pcGenView);
+    switch (iEvent)
+    {
+    case 1:
+        pcGenView->OnEvent1(pShip);
+        break;
+    case 2:
+        pcGenView->OnEvent2(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 3:
+        pcGenView->OnEvent3(pShip);
+        break;
+    case 6:
+        pcGenView->OnEvent6(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 4:
+        pcGenView->OnEvent4(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 5:
+        pcGenView->OnEvent5(pShip);
+        break;
+    case 7:
+        pcGenView->OnEvent7(pShip);
+        break;
+    case 8:
+        pcGenView->OnEvent8(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 9:
+        pcGenView->OnEvent9(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 10:
+        pcGenView->OnEvent10(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 11:
+        pcGenView->OnEvent11(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 12:
+        pcGenView->OnEvent12(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 13:
+        pcGenView->OnEvent13(pShip, pShip->m_dwNetId == GetSelf()->m_dwNetId);
+        break;
+    case 14:
+        pcGenView->OnEvent14();
+        break;
+    }
+}
+
+// FUNCTION: 0x4a5e20 ?AddInvite@CAoAGame@@QAEXPAUSSquadInvite@@@Z
+void CAoAGame::AddInvite(SSquadInvite* psInvite)
+{
+    if (psInvite == NULL)
+    {
+        g_cLog.Printf("WARNING CAOAWorld::AddInvite null psInvite");
+        return;
+    }
+    psInvite->m_bSeen = false;
+    DWORD dwOld = GetListenerList()->m_cInvites.GetCount();
+    SInviteEntry sEntry;
+    sEntry.m_cName.Format("%s", psInvite->m_szName);
+    sEntry.m_dwId = psInvite->m_dwId;
+    GetListenerList()->m_cInvites.Add(1, &sEntry);
+    g_cLog.Printf("CAOAWorld::AddInvite %ld of %ld adding %s %ld oldcount[%ld] new[%ld]",
+                  psInvite->m_dwIndex, psInvite->m_dwTotal, psInvite->m_szName,
+                  psInvite->m_dwId, dwOld, GetListenerList()->m_cInvites.GetCount());
+}
+
+// FUNCTION: 0x4a6070 ?AddSolicitation@CAoAGame@@QAEXPAUSSquadInvite@@@Z
+void CAoAGame::AddSolicitation(SSquadInvite* psInvite)
+{
+    if (psInvite == NULL)
+    {
+        g_cLog.Printf("WARNING CAOAWorld::AddSolicitation null psInvite");
+        return;
+    }
+    psInvite->m_bSeen = false;
+    DWORD dwOld = GetListenerList()->m_cSolicits.GetCount();
+    SSolicitEntry sEntry;
+    sEntry.m_cName.Format("%s", psInvite->m_szName);
+    sEntry.m_dwId = psInvite->m_dwId;
+    GetListenerList()->m_cSolicits.Add(1, &sEntry);
+    g_cLog.Printf("CAOAWorld::AddSolicitation %ld of %ld adding %s %ld oldcount[%ld] new[%ld]",
+                  psInvite->m_dwIndex, psInvite->m_dwTotal, psInvite->m_szName,
+                  psInvite->m_dwId, dwOld, GetListenerList()->m_cSolicits.GetCount());
+}
+
 // FUNCTION: 0x4af4c0
 void CAoAGame::SetAllAttitudesByTeam(CTeam* pcTeam)
 {

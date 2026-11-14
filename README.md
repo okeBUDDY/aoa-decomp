@@ -29,6 +29,7 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 |---|---|
 | `src/` | Recovered source. It mirrors the original `Src\` tree: `AoAClientCode`, `AoAIncludeCode`, `DirectXCode`, `GfxCode`, `UtilCode`, … |
 | `tools/check.py` | Compiles annotated files and checks every annotated function against the exe |
+| `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code (0x401000-0x56dcc0) |
 | `tools/objdiff.py` | Diffs one obj symbol against an exe address (`-b` shows bytes) |
 | `tools/disasm.py` | Disassembles the exe at an address |
 | `tools/libmatch.py` | Finds statically linked library functions by masked signature |
@@ -61,10 +62,12 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 tools/perm_import.py src/GfxCode/GfxWinMgr.cpp 0x4f1660        # writes permuter/<Class__Method>_<addr>/
 python3 $PERMUTER/permuter.py permuter/CGfxWinMgr__D_CGfxWinMgr_4f1660 --debug --stack-diffs   # parse check + base score
-python3 $PERMUTER/permuter.py permuter/CGfxWinMgr__D_CGfxWinMgr_4f1660 -j4 --stack-diffs --better-only
+python3 $PERMUTER/permuter.py permuter/CGfxWinMgr__D_CGfxWinMgr_4f1660 -j4 --stack-diffs --no-ignore-branch-targets --better-only
 ```
 
 **Always pass `--stack-diffs`.** The permuter's x86 settings treat every `disp(%esi)` and `disp(%ebp)` as a stack slot and ignore those offsets unless this flag is set. Without it, a function that loads two members in the wrong order scores 0.
+
+**Also pass `--no-ignore-branch-targets`.** By default the permuter replaces every branch target with `<target>`, so a function that differs only in where a jump lands (a VC6 tail merge) scores 0. With the flag each wrong target costs 1. Matched functions still score 0 with it.
 
 Improvements land in `permuter/<dir>/output-<score>-<n>/source.c`, which is C++ despite the name. Copy the function body back into the real file, keeping the repo's conventions, and confirm with `tools/check.py`. A score of 0 means the instruction text matches, not necessarily the bytes; check.py has the final say. `permuter/` is git-ignored.
 
@@ -98,7 +101,7 @@ Limits: the permuter only edits the parsed body, so changes to headers, inline h
 
 ## Status
 
-642 of 4,474 functions match, 5.1% of the code. `tools/check.py` without a file name checks everything.
+721 of 4,474 functions match, 5.7% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

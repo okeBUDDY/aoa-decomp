@@ -148,7 +148,12 @@ public:
 
 // Objects the client comm owns (unknown types, named by their destructors).
 class CClientCommF88 { public: ~CClientCommF88(); };   // dtor 0x495f00
-class CClientCommF8c { public: ~CClientCommF8c(); };   // dtor 0x495a20
+class CClientCommF8c
+{
+public:
+    ~CClientCommF8c();                                      // 0x495a20
+    void SetNames(char** ppcNames, int iCount);             // 0x495aa0
+};
 class CClientComm11d0 { public: ~CClientComm11d0(); }; // dtor 0x474800
 
 // A chain of records the client comm frees on shutdown.
@@ -195,6 +200,65 @@ struct STreaty
     int  m_iKind;                       // +0x18
 };
 
+// A list of up to 28 names of 20 characters (handler 0x435c10).
+#define NAME_LIST_MAX   28
+#define NAME_LIST_LEN   20
+struct SNameList
+{
+    BYTE m_byCount;                                 // +0x00
+    char m_aacNames[NAME_LIST_MAX][NAME_LIST_LEN];  // +0x01
+};
+
+// The player record the station sends after login (handler 0x436f10).
+struct SLoginPlayerMsg
+{
+    BYTE          m_abUnk00[0x20];      // +0x00
+    SStationLogin m_sLogin;             // +0x20 also read as the CGamePlayer
+};
+
+// An object id and a flag (handler 0x436dd0).
+struct SShipFlagMsg
+{
+    DWORD m_dwNetId;                    // +0x00
+    BYTE  m_byFlag;                     // +0x04
+};
+
+// Hits by another self ship's gun as the shooter saw them (handler 0x4353c0).
+struct SWysiwygDamage
+{
+    BYTE m_byShooter;                   // +0x00 index into the self ships
+    BYTE m_byHits;                      // +0x01
+    BYTE m_byGun;                       // +0x02 gun system id
+};
+
+// The server moves a ship into an arena target window (handler 0x435ce0).
+struct STargetWindow
+{
+    DWORD m_dwTargetId;                 // +0x00 the ship put in the window
+    DWORD m_dwOwnerId;                  // +0x04 whose target it is
+    char  m_cStep;                      // +0x08 window step, signed
+    char  m_cWindow;                    // +0x09 -1 keeps the current window
+    char  m_cMode;                      // +0x0a -1 leaves the ship's mode
+};
+
+// A ship plays a sound for everyone in range (handler 0x435a40).
+#define EMIT_SOUND_MAX  0x3a
+struct SEmitSound
+{
+    DWORD          m_dwNetId;           // +0x00 the emitting ship
+    unsigned short m_usSound;           // +0x04
+};
+
+// Enables or disables a dock or resupply object (handler 0x435740).
+#define DISABLE_OBJECT_MAX_ID   0x400
+#pragma pack(push, 1)
+struct SDisableObject
+{
+    unsigned short m_usId;              // +0x00
+    long           m_lMillis;           // +0x02 <0 enables, 0 disables, else disables for this long
+};
+#pragma pack(pop)
+
 // 0x7f MotdMessage.
 struct SMotdMessage
 {
@@ -212,6 +276,17 @@ struct SSquadList
 };
 
 // 0x89: a message for the squad manager's list.
+// An invitation or solicitation from the server, one of a numbered series
+// (CAoAGame::AddInvite / AddSolicitation). Placeholder field names.
+struct SSquadInvite
+{
+    DWORD m_dwIndex;                    // +0x00 "%ld of %ld"
+    DWORD m_dwTotal;                    // +0x04
+    DWORD m_dwId;                       // +0x08
+    char  m_szName[0x40];               // +0x0c
+    bool  m_bSeen;                      // +0x4c cleared when added
+};
+
 struct SSquadMessage
 {
     char  m_acText[0x104];              // +0x000
@@ -305,6 +380,14 @@ public:
     void ReceiveSquadList();                                    // 0x436c40 (0x88)
     void ReceiveSquadMessage();                                 // 0x436cb0 (0x89)
     void ReceiveChangePassword();                               // 0x436d60 (0x8e)
+    void ReceiveNameList();                                     // 0x435c10
+    void ReceivePlayerInfo();                                   // 0x436f10
+    void ReceiveShipFlag();                                     // 0x436dd0
+    void ReceiveDisableObject();                                // 0x435740
+    void ReceiveEmitSound();                                    // 0x435a40
+    void ReceiveWYSIWIGDamage();                                // 0x4353c0
+    void ReceiveTargetWindow();                                 // 0x435ce0
+    void ReceiveObjectToTeam();                                 // 0x4358f0
     void GetRecvProgress(DWORD* pdwTotal, DWORD* pdwDone, DWORD* pdwRate,
                          DWORD* pdwA, DWORD* pdwB);             // 0x4338f0
     void GetUnkFcc(DWORD* pdwA, DWORD* pdwB);                   // 0x4339a0

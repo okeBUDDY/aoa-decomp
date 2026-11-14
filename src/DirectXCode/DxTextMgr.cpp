@@ -3,8 +3,11 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "Dx7Api.hpp"
 
-// The surface the strings are rendered onto.
-extern CDxSurface g_cTextSurface;        // 0x607a68
+// The surface the strings are rendered onto, with its static init and atexit
+// destructor.
+// FUNCTION: 0x553080
+// FUNCTION: 0x5530a0
+CDxSurface g_cTextSurface;               // 0x607a68
 
 // FUNCTION: 0x553c10
 void CDxTextMgr::Restore()

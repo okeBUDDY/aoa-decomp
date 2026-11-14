@@ -155,6 +155,20 @@ struct SSquadData
     bool HasMember(DWORD dwId);         // 0x4c5620
 };
 
+// An invitation or a solicitation as the game keeps it (CAoAGame::AddInvite,
+// AddSolicitation): the squad or player name and its id. Two types, because
+// the original has two copies of CVarArray::Add for them.
+struct SInviteEntry
+{
+    CStr  m_cName;                      // +0x00
+    DWORD m_dwId;                       // +0x0c
+};
+struct SSolicitEntry
+{
+    CStr  m_cName;                      // +0x00
+    DWORD m_dwId;                       // +0x0c
+};
+
 class CGameListenerList
 {
 public:
@@ -216,7 +230,9 @@ public:
     // Drop a pending request by id, telling the server (placeholder name).
     void RemoveRequest(DWORD dwId);                 // 0x4c6ef0
 
-    BYTE m_abUnrecovered[0xf0];                     // +0x04
+    BYTE m_abUnrecovered[0xc8];                     // +0x04
+    CVarArray<struct SInviteEntry> m_cInvites;      // +0xcc invitations to the own player
+    CVarArray<struct SSolicitEntry> m_cSolicits;    // +0xe0 solicitations to the own squad
     CVarArray<SStationEntry> m_cMembers;            // +0xf4
     CVarArray<struct SSquadListEntry> m_cSquads;    // +0x108
     CVarArray<SStationEntry> m_cRequests;           // +0x11c (page C's list)
@@ -255,6 +271,7 @@ public:
     DWORD* GetEligibleSquadList(unsigned int* puEntries);   // 0x45fb80
     // ISquadNotify overrides
     virtual void ClearPlayers();        // 0x459060
+    virtual void RemoveItem(SSquadItem* pcItem);    // 0x459860
     virtual void RefreshSquadCombos();  // 0x45b970
     virtual void OnSquadListChanged();  // 0x45c1c0
     // IStationBase2 overrides (entered with `this` at that base, +0x8)
@@ -317,13 +334,20 @@ public:
 extern CAOAStationDlg g_cAOAStationDlg;     // 0x5e36f0
 
 // The chat window object (AoAChatDlg.cpp). Placeholder.
-class CAoAChatDlg
+// The NOGFX_DIALOG chat window (vtable 0x595654). AoAChatDlg.cpp.
+class CAOAChatDlg
 {
 public:
+    CAOAChatDlg() { m_hWnd = NULL; m_hList = NULL; }
+    ~CAOAChatDlg();                     // inlined into its atexit thunk 0x461610
+    virtual void IncomingMessage(const char* pcText, int iArg);   // 0x461790
     void Close();                       // 0x461640
     void Open(HWND hParent);            // 0x461660
+
+    HWND m_hWnd;                        // +0x04 (AoAClient.cpp reads it as g_hChatDlg)
+    HWND m_hList;                       // +0x08 the message list view
 };
-extern CAoAChatDlg g_cAoAChatDlg;       // 0x5e3808
+extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
 
 
 // A game-server/arena entry from the squad manager.

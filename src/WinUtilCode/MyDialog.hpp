@@ -76,12 +76,7 @@ public:
     virtual BOOL IsDialogMessage(MSG* pMsg);                    // 56
     virtual void OnResized(UINT nType, int cx, int cy);         // 57
 
-    void BeginEdit(UINT uId, DWORD dwData)
-    {
-        m_sEdit.m_dwData = dwData;
-        m_sEdit.m_uId = (WORD)uId;
-        GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
-    }
+    void BeginEdit(UINT uId, DWORD dwData);
     void EndEdit(WORD wId);
     void Hide();                                                // 0x568090
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);

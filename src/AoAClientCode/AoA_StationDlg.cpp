@@ -154,7 +154,7 @@ void CAOAStationDlg::Shutdown()
         FreeLibrary(m_hSkinLib);
         m_hSkinLib = NULL;
     }
-    g_cAoAChatDlg.Close();
+    g_cAOAChatDlg.Close();
     m_hPlayerList = NULL;
     m_dwUnk40 = 0;
     m_dwUnk44 = 0;
@@ -334,7 +334,7 @@ connected:
         else
         {
             g_pScene->Release();
-            g_cAoAChatDlg.Open(g_hMainWnd);
+            g_cAOAChatDlg.Open(g_hMainWnd);
         }
     }
 
@@ -1300,6 +1300,29 @@ void CAOAStationDlg::ClearPlayers()
 {
     if (m_hPlayerList)
         ::SendMessage(m_hPlayerList, LVM_DELETEALLITEMS, 0, 0);
+}
+
+// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSSquadItem@@@Z
+void CAOAStationDlg::RemoveItem(SSquadItem* pcItem)
+{
+    // The original has an EH frame whose one unwind entry destroys a CStr
+    // (0x517e30) that the body never constructs; not reproduced yet.
+    if (m_hWnd)
+    {
+        if (m_iServer == (int)pcItem->m_dwId)
+            m_iServer = -1;
+        HWND hList = GetDlgItem(m_hWnd, IDC_ST_PLAYER_LIST);
+        if (hList)
+        {
+            LV_FINDINFO sFind;
+            memset(&sFind, 0, sizeof(sFind));
+            sFind.flags = LVFI_PARAM;
+            sFind.lParam = pcItem->m_dwId;
+            int iItem = ListView_FindItem(hList, -1, &sFind);
+            if (iItem >= 0)
+                ListView_DeleteItem(hList, iItem);
+        }
+    }
 }
 
 // FUNCTION: 0x45b970

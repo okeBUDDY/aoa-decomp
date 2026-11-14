@@ -11,23 +11,14 @@
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "../AoAIncludeCode/ResMgr.hpp"
+#include "../AoAIncludeCode/PrimaryRef.hpp"
+#include "../AoAIncludeCode/Joystick.hpp"
 #include <math.h>
 
 CDxTrails*     g_pcTrails;           // 0x5e352c
 
 // Frame statistics kept by the main window's obj (0x40b150).
-// Resource cache (0x5e4200): loads a named resource. Placeholder.
-class CResMgr
-{
-public:
-    void* Load(const char* pcName, int iArg);   // 0x4cf410
-};
-// Holds the primary surface for other objs (0x5e3b48). Placeholder.
-class CPrimaryRef
-{
-public:
-    void Set(CDxSurface* pcSurface);  // 0x49c1e0
-};
 
 extern CTimer*     g_pTimer;          // 0x5e350c
 extern DWORD g_dwTickAhead;           // 0x5e35c4 now + 21 ms
@@ -329,21 +320,6 @@ void CAoAScene::UpdateTime()
     }
 }
 
-// The joystick device (0x607c50). SJoyState is in KeyMgr.hpp.
-class CJoystick
-{
-public:
-    void Poll();                      // 0x565f20
-
-    BYTE      m_abUnrecovered[0x1c];
-    DWORD     m_dwCaps;               // +0x1c bit 0: a joystick is present
-    int       m_iRangeX;              // +0x20
-    int       m_iRangeY;              // +0x24
-    int       m_iRangeZ;              // +0x28
-    int       m_iRangeThrottle;       // +0x2c
-    DWORD     m_dwUnk30;
-    SJoyState m_sState;               // +0x34
-};
 extern CJoystick g_cJoystick;
 extern bool  g_bAppActive;            // 0x5e3514         // 0x607c50
 extern int   g_iJoyMode;              // 0x5e2f78 0 analog, 1 digital

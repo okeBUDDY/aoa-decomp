@@ -15,6 +15,9 @@
 #include "../UtilCode/Timer.hpp"
 #include "../UtilCode/Str.hpp"
 #include "ChatListener.h"
+#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+#include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "../AoADBaseCode/GunSystemData.hpp"
 
 extern CTimer* g_pTimer;                            // 0x5e350c
 extern CStr g_cPassword;                            // 0x5e3880
@@ -501,6 +504,200 @@ void CClientComm::ReceiveUnk436b20()
     _unlink("notify_state.dat");
     _unlink("execchk.bin");
     g_pScene->Fn455230(pcMsg, pcMsg + 0x40, pcMsg + 0x80);
+}
+
+// FUNCTION: 0x435c10
+void CClientComm::ReceiveNameList()
+{
+    char** ppcNames = new char*[NAME_LIST_MAX];
+    for (int i = 0; i < NAME_LIST_MAX; i++)
+        ppcNames[i] = new char[NAME_LIST_LEN];
+    SNameList* pMsg = (SNameList*)m_cPeer.m_abData;
+    for (i = 0; i < pMsg->m_byCount; i++)
+        strcpy(ppcNames[i], pMsg->m_aacNames[i]);
+    m_pUnkf8c->SetNames(ppcNames, pMsg->m_byCount);
+    for (i = 0; i < NAME_LIST_MAX; i++)
+        delete ppcNames[i];
+    delete ppcNames;
+}
+
+// FUNCTION: 0x436f10
+void CClientComm::ReceivePlayerInfo()
+{
+    SStationLogin* pLogin = &((SLoginPlayerMsg*)m_cPeer.m_abData)->m_sLogin;
+    g_pGame->m_acSelf[0].m_bPlayerInfoSet = false;
+    g_pGame->m_acSelf[0].SetPlayerInfo((CGamePlayer*)pLogin);
+    g_pGame->m_acSelf[0].m_bPlayerInfoSet = true;
+    strcpy(g_pGame->m_pPrefs->m_acLastLogin, pLogin->m_acName);
+    g_pGame->FreeResources();
+    if (m_pStationLogin != NULL)
+    {
+        delete m_pStationLogin;
+        m_pStationLogin = NULL;
+    }
+    m_pStationLogin = new SStationLogin;
+    *m_pStationLogin = *pLogin;
+    g_cLoginInfo.m_cName.Set(pLogin->m_acName);
+}
+
+// FUNCTION: 0x436dd0
+void CClientComm::ReceiveShipFlag()
+{
+    SShipFlagMsg* pMsg = (SShipFlagMsg*)m_cPeer.m_abData;
+    CGameShip* pcShip = g_pGame->FindShipByNetId(pMsg->m_dwNetId);
+    if (pcShip != &g_pGame->m_acSelf[0])
+        pcShip->Fn49f1a0(pMsg->m_byFlag != 0);
+}
+
+// FUNCTION: 0x435740
+void CClientComm::ReceiveDisableObject()
+{
+    SDisableObject* pMsg = (SDisableObject*)m_cPeer.m_abData;
+    if (pMsg->m_usId > DISABLE_OBJECT_MAX_ID)
+    {
+        g_cLog.Printf("WARNING ::ReceiveDisableObject Object too high [%d]", pMsg->m_usId);
+        return;
+    }
+    CGameShip* pcObj = g_pGame->GetShip(pMsg->m_usId);
+    if (pcObj == NULL)
+    {
+        g_cLog.Printf("PANIC -- CClientComm::ReceiveDisableObject O null [%d]", pMsg->m_usId);
+        return;
+    }
+    if (!pcObj->m_bUnk223)
+    {
+        g_cLog.Printf("WARNING ::ReceiveDisableObject Dormant non-active [%d]", pMsg->m_usId);
+        return;
+    }
+    if (pMsg->m_lMillis < 0)
+        pcObj->m_iUnk1c0 = -1;
+    else
+        pcObj->m_iUnk1c0 = pMsg->m_lMillis;
+
+    CStr cText;
+    switch (pcObj->m_iUnk1c0)
+    {
+    case -1:
+        cText.Format("%s enabled", pcObj->m_szName);
+        break;
+    case 0:
+        cText.Format("%s disabled", pcObj->m_szName);
+        break;
+    default:
+        cText.Format("%s disabled for %d seconds", pcObj->m_szName, pcObj->m_iUnk1c0 / 1000);
+        break;
+    }
+    ShowSceneMessage(cText.m_pcStr);
+}
+
+// FUNCTION: 0x4353c0
+void CClientComm::ReceiveWYSIWIGDamage()
+{
+    SWysiwygDamage* pMsg = (SWysiwygDamage*)m_cPeer.m_abData;
+    CGameSelf* pcShooter = &g_pcWorld->m_acSelf[pMsg->m_byShooter];
+    CHitLog* pcLog = g_pcWorld->m_pcHitTakenLog;
+    for (DWORD i = 0; i < pcLog->m_dwCount; i++)
+    {
+        if (pcLog->m_acGuns[i] == (char)pMsg->m_byGun &&
+            g_pcWorld->FindSelfByNetId(pcLog->m_adwNetIds[i]) == pcShooter)
+            return;
+    }
+    for (DWORD j = 0; j < pMsg->m_byHits; j++)
+    {
+        if (g_pSound->IsAudible(6, &g_pcWorld->GetSelf()->m_sState, &pcShooter->m_sState))
+            g_pSound->Play(6, 0, 1);
+        g_pcGunshots->ShakeShip(g_pcWorld->GetSelf());
+        if (pcShooter->m_pcSystems != NULL)
+        {
+            CShipSystem* pcSys = pcShooter->m_pcSystems->FindById(pMsg->m_byGun);
+            if (pcSys != NULL)
+            {
+                if (pcSys->IsGunSystem())
+                {
+                    CGunShipSystem* pcGun = (CGunShipSystem*)pcSys;
+                    g_pcGunshots->DoHit(pcShooter, g_pcWorld->GetSelf(), pcGun->m_usDamage, pcGun->GetDamageScale());
+                }
+                else
+                    g_cLog.Printf("WARNING CClientComm::ReceiveWYSIWIGDamage Sys not gun [%d]", pMsg->m_byGun);
+            }
+            else
+                g_cLog.Printf("WARNING CClientComm::ReceiveWYSIWIGDamage Sys null [%d]", pMsg->m_byGun);
+        }
+        else
+            g_cLog.Printf("WARNING CClientComm::ReceiveWYSIWIGDamage S null");
+    }
+}
+
+// FUNCTION: 0x435ce0
+void CClientComm::ReceiveTargetWindow()
+{
+    STargetWindow* pMsg = (STargetWindow*)m_cPeer.m_abData;
+    if (pMsg->m_cWindow != -1)
+        g_pGame->m_pcArena->m_cWindow = pMsg->m_cWindow;
+    char cWindow = g_pGame->m_pcArena->m_cWindow + pMsg->m_cStep;
+    if (cWindow < 0)
+        cWindow = g_pGame->m_pcArena->m_ucEntries - 1;
+    else if (cWindow >= (char)g_pGame->m_pcArena->m_ucEntries)
+        cWindow = 0;
+    if (pMsg->m_cStep != 0)
+        g_pGame->m_pcArena->StepWindow(pMsg->m_cStep > 0);
+    g_pGame->m_pcArena->SetWindowTarget(cWindow, pMsg->m_dwTargetId);
+    CGameSelf* pcOwner = g_pcWorld->FindSelfByNetId(pMsg->m_dwOwnerId);
+    if (pcOwner != NULL)
+    {
+        char acText[128];
+        sprintf(acText, "%s's target now in window %d", pcOwner->m_szName, cWindow + 1);
+        ShowSceneMessage(acText);
+    }
+    if (pMsg->m_cMode != -1)
+    {
+        CGameShip* pcShip = g_pGame->FindShipByNetId(pMsg->m_dwTargetId);
+        if (pcShip != NULL)
+            pcShip->SetWindowMode(pMsg->m_cMode);
+    }
+}
+
+// FUNCTION: 0x4358f0
+// near-miss: logic matches; the original spills the self count byte in the
+// FindSelfByNetId loop (ebx holds 0 for the CStr), VC6 here keeps it in edx.
+void CClientComm::ReceiveObjectToTeam()
+{
+    g_pGame->ObjectToTeam((SObjectTeam*)m_cPeer.m_abData);
+    if (g_pcWorld->GetSelf()->m_dwNetId == ((SObjectTeam*)m_cPeer.m_abData)->m_dwObjectId)
+    {
+        // the team's owner (wingleader) arrives in the request's third word
+        g_pcWorld->GetSelf()->m_pTeam->m_pcOwner = g_pcWorld->FindSelfByNetId(((SObjectTeam*)m_cPeer.m_abData)->m_dwUnk08);
+        CStr cText;
+        cText.Format("You have joined team %s", g_pcWorld->GetSelf()->m_pTeam->m_szName);
+        cText.AppendFormat("Wingleader: %s", g_pcWorld->GetSelf()->m_pTeam->m_pcOwner->m_szName);
+        ShowSceneMessage(cText.Str());
+    }
+}
+
+// FUNCTION: 0x435a40
+// near-miss: logic matches; the original keeps this in esi and g_pGame in edi,
+// VC6 swaps them here (permuter found nothing better).
+void CClientComm::ReceiveEmitSound()
+{
+    SEmitSound* pMsg = (SEmitSound*)m_cPeer.m_abData;
+    CGameShip* pcObj = g_pGame->FindShipByNetId(pMsg->m_dwNetId);
+    if (pcObj == g_pcWorld->GetSelf())
+        return;
+    if (pcObj == NULL)
+        pcObj = g_pcWorld->GetSelf();
+    else if (!pcObj->m_bUnk223)
+    {
+        g_cLog.Printf("WARNING CClientCommReceiveEmitSound trying to emit from non-active [0x%08X][%s]",
+                      pMsg->m_dwNetId, pcObj->m_szName);
+        return;
+    }
+    if (pMsg->m_usSound > EMIT_SOUND_MAX)
+    {
+        g_cLog.Printf("WARNING CClientCommReceiveEmitSound trying to play invalid sound [%d]", pMsg->m_usSound);
+        return;
+    }
+    if (g_pSound->IsAudible(10, &g_pcWorld->GetSelf()->m_sState, &pcObj->m_sState))
+        g_pSound->Play(pMsg->m_usSound, 0, 1);
 }
 
 // FUNCTION: 0x436fd0

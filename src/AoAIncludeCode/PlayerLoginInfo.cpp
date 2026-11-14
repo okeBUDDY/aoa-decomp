@@ -11,6 +11,22 @@ extern int g_iVersionMajor;     // 0x5d16dc
 extern int g_iVersionMinor;     // 0x5d16e0
 extern int g_iVersionBuild;     // 0x5e3b40
 
+// The global's static init (ctor, then atexit) opens this obj. Its implicit
+// dtor is the out-of-line COMDAT at 0x455840, reached by a jmp from the thunk.
+// FUNCTION: 0x47aea0
+// FUNCTION: 0x47aec0
+CPlayerLoginInfo g_cLoginInfo;
+
+// FUNCTION: 0x47aed0
+CPlayerLoginInfo::CPlayerLoginInfo()
+{
+    m_cRecords.SetSimpleCopy(true);
+    m_cRecords.SetGrowBy(16);
+    m_cRecords8.SetSimpleCopy(true);
+    m_cRecords8.SetGrowBy(10);
+    Reset();
+}
+
 // FUNCTION: 0x47afe0
 void CPlayerLoginInfo::Reset()
 {

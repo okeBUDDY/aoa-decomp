@@ -134,11 +134,18 @@ public:
 
 template <class T, class ID> class CLinkIDNode;     // LinkList.hpp
 
-// Records gunshot hits for the HUD (two instances in CAoAGame). Placeholder.
+// Records gunshot hits for the HUD (two instances in CAoAGame). The original's
+// log text calls it CPerceivedDamage. Up to 250 (net id, gun) entries.
+#define HITLOG_MAX  250
 class CHitLog
 {
 public:
     void Add(DWORD dwNetId, bool bArg);         // 0x495c20
+
+    DWORD m_dwCount;                    // +0x000
+    DWORD m_adwNetIds[HITLOG_MAX];      // +0x004
+    char  m_acGuns[HITLOG_MAX];         // +0x3ec gun system id per entry
+    BYTE  m_abHits[HITLOG_MAX];         // +0x4e6
 };
 
 // The object a ship hands out as its label: name and model. Placeholder.
@@ -166,23 +173,7 @@ public:
     CLinkIDNode<CGameShipLabel, unsigned int>* m_pcLinkedFirst;
 };
 
-// One of a ship's systems (CShipSystems::Get). Placeholder.
-class CShipSystem
-{
-public:
-    BYTE  m_abUnrecovered[0x88];
-    float m_fLevel;                     // +0x88 fraction left
-};
-// The systems list a ship holds at +0x188 (hull, shields, ...). Placeholder.
-class CShipSystems
-{
-public:
-    CShipSystem* Get(int iWhich);       // 0x4d9d80 (4 shields, 0x15 internal hull)
-    void Update();                      // 0x4d8600
-
-    BYTE           m_abUnrecovered[0x110];
-    unsigned short m_usMaxSpeed;        // +0x110 throttle at full stick
-};
+#include "../AoADBaseCode/AoA_ShipSystem.hpp"
 
 // Control bits in SShipState::m_dwControls.
 #define SHIP_CTRL_LOCK_X   0x04
@@ -264,6 +255,7 @@ public:
     void Fn49f1a0(bool bArg);           // 0x49f1a0
     void TakeDamage(float fDamage, float fScale);   // 0x49e1d0
     void SetAttacker(DWORD dwNetId);    // 0x49ea90
+    void SetWindowMode(int iMode);      // 0x49eda0 mode 1-5, anything else 6
 
     SShipState      m_sState;           // +0x004
     DWORD           m_dwNetId;          // +0x174 bit 31 set for the game's own ships
@@ -276,7 +268,10 @@ public:
     CShipSystems*   m_pcSystems;        // +0x188
     DWORD           m_dwUnk18c;         // +0x18c
     CGameShipLabel* m_pLabel;           // +0x190
-    BYTE            m_abUnk194[0x24];   // +0x194
+    BYTE            m_abUnk194[0x18];   // +0x194
+    int             m_iWindowSlot;      // +0x1ac 0-5, from m_iWindowMode by SetWindowMode
+    int             m_iWindowMode;      // +0x1b0
+    BYTE            m_abUnk1b4[4];      // +0x1b4
     bool            m_bUnk1b8;          // +0x1b8 hits on it are logged
     BYTE            m_abUnk1b9[7];      // +0x1b9
     int             m_iUnk1c0;          // +0x1c0 -1 for a dock or resupply center that is open
@@ -350,7 +345,9 @@ public:
     CGamePlayer* m_pPlayer;             // +0x35c the local player
     CGameShip*   m_pTarget;             // +0x360
     bool         m_bLostServer;         // +0x364 set when the server answers again ("back from the dead")
-    BYTE         m_abUnk365[0x2f];      // +0x365
+    BYTE         m_abUnk365[3];         // +0x365
+    bool         m_bPlayerInfoSet;      // +0x368 cleared while SetPlayerInfo runs (placeholder)
+    BYTE         m_abUnk369[0x2b];      // +0x369
     bool         m_bUnk394;             // +0x394 cleared on docking
     BYTE         m_abUnk395[3];
 };
@@ -364,6 +361,11 @@ public:
 };
 
 // The game's ship list (+0xddc50). Placeholder.
+#define NETID_SELF   0x80000000
+#define NETID_SHIP   0x40000000
+#define NETID_LIST   0x20000000
+#define NETID_TABLE  0x10000000
+
 class CGameShipList
 {
 public:
@@ -399,11 +401,25 @@ public:
     bool  IsVisible(CGameShip* pcShip);         // 0x4a40c0
     CGameShip* GetFocusShip();                  // 0x4a2510
     void SetSize(int x, int y) { m_iSizeX = x; m_iSizeY = y; }
+    void StepWindow(bool bForward);             // 0x4a2ef0 wraps at m_ucEntries
+    void SetWindowTarget(BYTE ucWindow, DWORD dwNetId);  // 0x4a3530
 
     DWORD m_adwUnk00[2];
     int   m_iSizeX;                     // +0x08
     int   m_iSizeY;                     // +0x0c
     BYTE  m_ucEntries;                  // +0x10
+    char  m_cWindow;                    // +0x11 the current target window
+    BYTE  m_abUnk12[2];
+    DWORD* m_pdwWindowTarget;           // +0x14 net ID shown in each target window
+    BYTE  m_abUnk18[0xc0];
+    class CTargetWindow** m_ppWindows;  // +0xd8 one per target window
+};
+
+// A target window's view (0x4c8f00's class). Placeholder.
+class CTargetWindow
+{
+public:
+    void SetSystems(CShipSystems* pcSystems);   // 0x4c8f00
 };
 
 // Owned by CAoAGame, ticked first in CAoAGame::Update. Placeholder names.
@@ -536,6 +552,33 @@ struct SNewSquadLeader
     DWORD m_dwNewLeader;                // +0x08
 };
 
+// A view the game forwards ship events to (assert text "pcGenView"). Slots 0-5
+// are not recovered; the bool arguments say whether the ship is the own one.
+class IGenView
+{
+public:
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void OnEvent1(CGameShip* pShip);                // slot 6
+    virtual void OnEvent2(CGameShip* pShip, bool bSelf);    // slot 7
+    virtual void OnEvent3(CGameShip* pShip);                // slot 8
+    virtual void OnEvent5(CGameShip* pShip);                // slot 9
+    virtual void OnEvent6(CGameShip* pShip, bool bSelf);    // slot 10
+    virtual void OnEvent4(CGameShip* pShip, bool bSelf);    // slot 11
+    virtual void OnEvent7(CGameShip* pShip);                // slot 12
+    virtual void OnEvent8(CGameShip* pShip, bool bSelf);    // slot 13
+    virtual void OnEvent9(CGameShip* pShip, bool bSelf);    // slot 14
+    virtual void OnEvent10(CGameShip* pShip, bool bSelf);   // slot 15
+    virtual void OnEvent12(CGameShip* pShip, bool bSelf);   // slot 16
+    virtual void OnEvent11(CGameShip* pShip, bool bSelf);   // slot 17
+    virtual void OnEvent13(CGameShip* pShip, bool bSelf);   // slot 18
+    virtual void OnEvent14();                               // slot 19
+};
+
 class CAoAGame
 {
 public:
@@ -560,11 +603,52 @@ public:
     CTeam* GetTeamByTeamTag(DWORD dwTag);       // 0x4b0cc0
     void Fn4b0ad0(CTeam* pcTeam, CGameShip* pcShip);    // 0x4b0ad0
     void SetAllAttitudesByTeam(CTeam* pcTeam);  // 0x4af4c0 the self ship changed team
+    CGameSelf* FindSelfByNetId(DWORD dwId)
+    {
+        if (dwId != 0 && (dwId & NETID_SELF))
+            for (DWORD i = 0; i < m_ucGameType; i++)
+                if (m_acSelf[i].m_dwNetId == dwId)
+                    return &m_acSelf[i];
+        return NULL;
+    }
     CGameSelf* FindSelf(DWORD dwId)
     {
         for (DWORD i = 0; i < m_ucGameType; i++)
             if (m_acSelf[i].m_dwNetId == dwId)
                 return &m_acSelf[i];
+        return NULL;
+    }
+    // A net id's top bits say where the object lives: self ships, the fixed
+    // ship array, the ship list, or the table of ids 0x4000 and up.
+    CGameShip* FindShipByNetId(DWORD dwId)
+    {
+        if (dwId != 0)
+        {
+            if (dwId & NETID_SELF)
+            {
+                for (DWORD i = 0; i < m_ucGameType; i++)
+                    if (m_acSelf[i].m_dwNetId == dwId)
+                        return &m_acSelf[i];
+            }
+            else if (dwId & NETID_SHIP)
+            {
+                for (DWORD i = 0; i < m_usLimit; i++)
+                    if (m_acShips[i].m_dwNetId == dwId)
+                        return &m_acShips[i];
+            }
+            else if (dwId & NETID_LIST)
+            {
+                for (CGameShip* pcShip = m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
+                    if (pcShip->m_dwNetId == dwId)
+                        return pcShip;
+            }
+            else if (dwId & NETID_TABLE)
+            {
+                for (DWORD i = 0; i < m_dwTableShips; i++)
+                    if (m_ppShipTable[i]->m_dwNetId == dwId)
+                        return m_ppShipTable[i];
+            }
+        }
         return NULL;
     }
     void SetupTfcGame(int bTfc);                // 0x4b0470 only logs
@@ -592,6 +676,9 @@ public:
     void FreeResources();                   // 0x4a7c60
     void Update();                          // 0x4aee90 (AoA_World.cpp)
     class CGameListenerList* GetListenerList();     // 0x4b1c00
+    void NotifyView(IGenView* pcGenView, int iEvent, CGameShip* pShip);  // 0x4a59c0
+    void AddInvite(struct SSquadInvite* psInvite);          // 0x4a5e20
+    void AddSolicitation(struct SSquadInvite* psInvite);    // 0x4a6070
     CGameSelf* FindSelfById(DWORD dwId);            // 0x4b2f00 (matches CGamePlayer::m_dwId)
     void SetPlayerName(const char* pcName);         // 0x4b21a0
     void SetSquadName(const char* pcName);          // 0x4b21d0

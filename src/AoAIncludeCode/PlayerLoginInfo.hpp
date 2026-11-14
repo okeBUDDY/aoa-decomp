@@ -49,6 +49,7 @@ struct SLoginFlags
 class CPlayerLoginInfo
 {
 public:
+    CPlayerLoginInfo();                 // 0x47aed0
     void Reset();                       // 0x47afe0
     void Write(CDataStream& rcStream);  // 0x47b380
     bool Read(CDataStream& rcStream);   // 0x47b7b0

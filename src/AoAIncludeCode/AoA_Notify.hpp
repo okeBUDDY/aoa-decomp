@@ -65,6 +65,12 @@ public:
     char  m_acFile[0x178 - 0x70];    // +0x70 the data file's name
 };
 
+// An item CSquadMgr tells its listener about. Only the id is known.
+struct SSquadItem
+{
+    DWORD m_dwId;                    // +0x00
+};
+
 // What CSquadMgr tells its listener (the station dialog's first base).
 // Placeholder names apart from AddPlayer.
 class __declspec(novtable) ISquadNotify

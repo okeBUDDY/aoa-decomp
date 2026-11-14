@@ -71,6 +71,12 @@ BOOL CMyDialog::IsDialogMessage(MSG* pMsg)
 }
 
 // FUNCTION: 0x5672a0 ?BeginEdit@CMyDialog@@QAEXIK@Z
+void CMyDialog::BeginEdit(UINT uId, DWORD dwData)
+{
+    m_sEdit.m_dwData = dwData;
+    m_sEdit.m_uId = (WORD)uId;
+    GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
+}
 
 // FUNCTION: 0x5672e0
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)

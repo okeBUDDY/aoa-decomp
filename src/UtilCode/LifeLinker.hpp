@@ -1,0 +1,115 @@
+// Two-way links between objects that must hear when the other one dies
+// (original: ..\..\Src\UtilCode\LifeLinker.hpp). Each side keeps a {partner,
+// data} entry for the other; destroying either side unlinks both. Only the
+// parts recovered so far; the method names are placeholders.
+#ifndef LIFELINKER_HPP
+#define LIFELINKER_HPP
+
+#include "VarArray.hpp"
+#include "AoAAssert.hpp"
+
+class CLifeLinker;
+
+// One link: the partner and the value this side stored with it.
+struct SLifeLink
+{
+    CLifeLinker*  m_pcLink;     // +0x00
+    unsigned long m_dwData;     // +0x04
+};
+
+// Vtable 0x5953ec. Slots 0-2 are empty in the base (0x403860).
+class CLifeLinker
+{
+public:
+    // a partner passes something on (Notify)
+    virtual void OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsigned long dwArg2) {}
+    // a partner went away; bLast is set when this side did not start the unlink
+    virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast) {}
+    virtual void Unknown2(unsigned long, unsigned long, unsigned long) {}
+
+    CLifeLinker()
+    {
+        m_cLinks.SetSimpleCopy(true);
+        m_dwOwnerId = ((unsigned long)this & 0xffffff) | 0x77000000;
+        m_dwUnk1c = (unsigned long)-1;
+    }
+    virtual ~CLifeLinker()
+    {
+        UnlinkAll();
+    }
+
+    // drop every link, telling both sides
+    void UnlinkAll()
+    {
+        for (int i = 0; i < (int)m_cLinks.m_uCount; i++)
+        {
+            SLifeLink* psLink = &m_cLinks.m_pacList[i];
+            if (psLink->m_pcLink)
+            {
+                OnUnlink(psLink->m_pcLink->m_dwOwnerId, psLink->m_dwData, false);
+                psLink->m_pcLink->Unlink(this, false);
+            }
+        }
+        m_cLinks.Remove(-1, -1);
+    }
+
+    // drop the link to pcLink; bBoth also drops pcLink's link back to us
+    void Unlink(CLifeLinker* pcLink, bool bBoth)
+    {
+        long lIndex = -1;
+        for (long i = 0; i < (long)m_cLinks.m_uCount; i++)
+        {
+            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+            {
+                lIndex = i;
+                break;
+            }
+        }
+#line 184
+        AOA_ASSERT(lIndex >= 0);
+        SLifeLink* psLink = &m_cLinks.m_pacList[lIndex];
+        CLifeLinker* pcPartner = psLink->m_pcLink;
+        OnUnlink(pcPartner->m_dwOwnerId, psLink->m_dwData, !bBoth);
+        if (bBoth)
+            psLink->m_pcLink->Unlink(this, false);
+        m_cLinks.Remove(lIndex, lIndex);
+    }
+
+    // pass (dwArg1, dwArg2) to every partner stored with dwData (0: all);
+    // returns how many heard it
+    int Notify(unsigned long dwData, unsigned long dwArg1, unsigned long dwArg2)
+    {
+        int iCount = 0;
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+        {
+            if (dwData == 0 || m_cLinks.m_pacList[i].m_dwData == dwData)
+            {
+                iCount++;
+                m_cLinks.m_pacList[i].m_pcLink->OnNotify(m_dwOwnerId, dwArg1, dwArg2);
+            }
+        }
+        return iCount;
+    }
+
+    // change the value stored with the link to pcLink
+    void SetLinkData(CLifeLinker* pcLink, unsigned long dwData)
+    {
+        bool bLinkFound = false;
+        for (unsigned int i = 0; i < m_cLinks.m_uCount && !bLinkFound; i++)
+        {
+            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+            {
+                bLinkFound = true;
+                m_cLinks.m_pacList[i].m_dwData = dwData;
+            }
+        }
+#line 209
+        AOA_ASSERT(bLinkFound);
+    }
+
+    CVarArray<SLifeLink> m_cLinks;      // +0x04
+    unsigned long        m_dwOwnerId;   // +0x18 passed to partners
+    unsigned long        m_dwUnk1c;     // +0x1c
+};
+
+#endif
