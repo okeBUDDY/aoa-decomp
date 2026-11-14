@@ -62,6 +62,8 @@ void CDxTex::SetSlot(unsigned int idx, DWORD val)
 }
 
 // Defined further down in the original file (its assert is at line 1133).
+// Its out-of-line copy is 0x550ee0 (?Select@SDxTexFrame@@QAEXK@Z), called from
+// other objs (0x440ee7, 0x53495c, ...); it needs a caller that does not inline it.
 inline void SDxTexFrame::Select(DWORD dwStage)
 {
 #line 1133
@@ -398,6 +400,46 @@ bool SDxTexFrame::Fits(DWORD dwId, int iWidth, int iHeight, int iSlack)
         psBlock->cBlockSize.cx - iCellsX <= iSlack && psBlock->cBlockSize.cy - iCellsY <= iSlack)
         return true;
     return false;
+}
+
+// FUNCTION: 0x54f830 ?AddUse@SDxTexFrame@@QAEHPAVCDxTex@@K@Z
+int SDxTexFrame::AddUse(CDxTex* pcTex, DWORD dwId)
+{
+    SDxFrameUse* psBlock = m_cUses.GetItem(dwId);
+    int iRefs = ++psBlock->iRefs;
+    pcTex->AddFrame(this, psBlock);
+    pcTex->m_pcMgr = m_pcMgr;
+    return iRefs;
+}
+
+// FUNCTION: 0x54fa50 ?Alloc@SDxTexFrame@@QAEPAUSDxFrameUse@@HHH@Z
+SDxFrameUse* SDxTexFrame::Alloc(int iWidth, int iHeight, int)
+{
+    SDxBlockReq sReq;
+    sReq.uId = 0;
+    sReq.fFit = 0;
+    sReq.fFitX = 0;
+    sReq.fFitY = 0;
+    if (FindBlock(iWidth, iHeight, &sReq))
+        return AllocBlock(NULL, sReq);
+    return NULL;
+}
+
+// FUNCTION: 0x54fab0 ?FreeUse@SDxTexFrame@@QAEXK@Z
+void SDxTexFrame::FreeUse(DWORD dwId)
+{
+    CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.Find(dwId);
+    if (pcNode)
+    {
+        delete pcNode;
+        Free550950();
+    }
+}
+
+// FUNCTION: 0x54faf0 ?GetUse@SDxTexFrame@@QAEPAUSDxFrameUse@@K@Z
+SDxFrameUse* SDxTexFrame::GetUse(DWORD dwId)
+{
+    return m_cUses.GetItem(dwId);
 }
 
 // The original always calls it (it is not inlined into ~CDxTex).

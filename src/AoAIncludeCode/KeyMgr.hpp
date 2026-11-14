@@ -86,15 +86,34 @@ public:
     void OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x4ba580 a window key message
     // show the held keys in the help windows (placeholder name)
     void ShowHeldKeys();                            // 0x4befb0
+    // the default key whose sDevice is sDevice, or NULL
+    CKeyInfo* FindDefaultKey(short sDevice)
+    {
+        for (CPtrDNode<CKeyInfo>* pcNode = m_cDefaultKeys.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            if (pcNode->m_pcItem->m_sData.sDevice == sDevice)
+                return pcNode->m_pcItem;
+        }
+        return NULL;
+    }
+    // Takes pcKeys as the key list and rebuilds the per-character lookups,
+    // adding any default key that pcKeys lacks.
+    void SetKeyList(CKeyList* pcKeys, int iUnused); // 0x4bea70 (placeholder name)
+    // Binds key iKeyId like the default key sDevice; false if there is none.
+    bool BindKey(short sDevice, int iKeyId);        // 0x4bef40 (placeholder name)
+    void BindKey(int iKeyId, CKeyInfo* pcDefault);  // 0x4bb530 (placeholder name)
     // describe the held keys into pcText (placeholder name)
     void DescribeHeldKeys(CStr* pcText, int iArg);  // 0x4bbd70
 
-    unsigned char             m_abUnrecovered[0x70];     // +0x00
+    unsigned char             m_abUnrecovered[0x58];     // +0x00
+    CPtrDataList<CKeyInfo>    m_cDefaultKeys;            // +0x58 built-in bindings (merged in by 0x4bea70)
+    unsigned char             m_abUnrecovered0[8];       // +0x68
     CKeyList*                 m_pcKeys;                  // +0x70
     CVarArray<SKeyNotify>     m_cNotifyArray;            // +0x74
     CVarArray<CStr>           m_cActionNames;            // +0x88
     CPtrDataList<CKeyInfo>    m_acCharKeys[256];         // +0x9c bindings by character
-    unsigned char             m_abUnrecovered1[0x20];    // +0x109c
+    CPtrDataList<CKeyInfo>    m_cAllKeys;                // +0x109c every key of m_pcKeys plus missing defaults
+    unsigned char             m_abUnrecovered1[0x10];    // +0x10ac
     CPtrDataList<CKeyInfo>    m_cDown;                   // +0x10bc
     CPtrDataList<CKeyInfo>    m_cHeld;                   // +0x10cc keys reported down
     unsigned char             m_byCapsLock;              // +0x10dc

@@ -25,17 +25,45 @@ public:
     virtual void OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsigned long dwArg2) {}
     // a partner went away; bLast is set when this side did not start the unlink
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast) {}
-    virtual void Unknown2(unsigned long, unsigned long, unsigned long) {}
+    // a partner linked to us (bLast: we did not start the link)
+    virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast) {}
 
     CLifeLinker()
     {
-        m_cLinks.SetSimpleCopy(true);
         m_dwOwnerId = ((unsigned long)this & 0xffffff) | 0x77000000;
+        m_cLinks.SetSimpleCopy(true);
         m_dwUnk1c = (unsigned long)-1;
     }
     virtual ~CLifeLinker()
     {
         UnlinkAll();
+    }
+
+    // link to pcLink, storing dwData with it (0 keeps the old value of an
+    // existing link); bBoth also links pcLink back to us. Out-of-line copy at
+    // 0x4c9250.
+    void Link(CLifeLinker* pcLink, unsigned long dwData, bool bBoth)
+    {
+#line 132
+        AOA_ASSERT(pcLink != this);
+        if (bBoth)
+            pcLink->Link(this, 0, false);
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+        {
+            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+            {
+                if (dwData)
+                    m_cLinks.m_pacList[i].m_dwData = dwData;
+                return;
+            }
+        }
+        SLifeLink sLink;
+        sLink.m_pcLink = pcLink;
+        sLink.m_dwData = 0;
+        if (dwData)
+            sLink.m_dwData = dwData;
+        m_cLinks.Add(1, &sLink);
+        OnLink(pcLink->m_dwOwnerId, dwData, !bBoth);
     }
 
     // drop every link, telling both sides

@@ -38,6 +38,15 @@ public:
         if (m_pcStr != 0)
             m_pcStr[0] = '\0';
     }
+    // free the buffer (out-of-line copy at 0x4dcf50)
+    void Free()
+    {
+        m_uLength = 0;
+        m_uAlloc = 0;
+        if (m_pcStr != 0)
+            delete m_pcStr;
+        m_pcStr = 0;
+    }
     bool IsEmpty() const
     {
         if (m_pcStr == NULL)

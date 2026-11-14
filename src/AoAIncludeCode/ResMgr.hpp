@@ -1,13 +1,21 @@
 #ifndef RESMGR_HPP
 #define RESMGR_HPP
 // Resource cache (0x5e4200): loads a named resource. Placeholder.
+#include "../UtilCode/Str.hpp"
+#include "../UtilCode/LifeLinker.hpp"
 
 // An object type from the object database. Placeholder layout.
+#define OBJCLASS_UNK5002 0x5002     // vessels of this class keep m_bUnk1d4 clear (placeholder)
 #define OBJCLASS_MISSILE 0x5003     // the attachment type of missiles (0x5000-0x5005)
 struct SObjTypeRec
 {
-    unsigned char m_abUnk000[0x108];
+    unsigned char m_abUnk000[0x58];
+    CLifeLinker   m_cLinker;        // +0x58 mount slots holding this type link here
+    unsigned char m_abUnk078[0xfc - 0x78];
+    CStr          m_cName;          // +0xfc
     int           m_iClass;         // +0x108 OBJCLASS_*
+    unsigned char m_abUnk10c[0x134 - 0x10c];
+    CStr          m_cName2;         // +0x134
 };
 
 class CResMgr

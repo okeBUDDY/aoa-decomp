@@ -344,6 +344,8 @@ public:
     void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
     void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
     void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
+    // Logs "WARNING CAOAComm::SendSetMentorMode" when self ucSelf has no peer.
+    void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, bool bOn);   // 0x48c150
     // Logs "WARNING CAOAComm::SendSpawnMentor" when self ucSelf has no peer (placeholder parameter names).
     void SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcType, DWORD dwArg3,
                          DWORD dwArg4, DWORD dwArg5);   // 0x48c1d0

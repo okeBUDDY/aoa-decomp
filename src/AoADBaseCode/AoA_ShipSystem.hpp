@@ -18,6 +18,23 @@
 
 // The definition record a system is set up from and saved to
 // (SetDefinition / GetDefinition). 0x11c bytes; the tail is unrecovered.
+// The gun part of a system record or definition (packed, 0x15 bytes).
+#pragma pack(push, 1)
+struct SGunSystemRec
+{
+    char           cGrade;          // +0x00
+    short          sHeatPerShot;    // +0x01
+    short          sCooling;        // +0x03
+    short          s106;            // +0x05
+    short          sHeatHigh;       // +0x07
+    unsigned short us118;           // +0x09
+    unsigned short usDamage;        // +0x0b
+    float          fDamageScale;    // +0x0d
+    unsigned short usRange;         // +0x11
+    unsigned short us122;           // +0x13
+};
+#pragma pack(pop)
+
 struct SShipSystemDef
 {
     int   m_iType;              // +0x00
@@ -27,11 +44,10 @@ struct SShipSystemDef
     float m_f80;                // +0x10
     float m_f74;                // +0x14
     float m_f78;                // +0x18
-    BYTE  m_abUnk1c[0x100];     // +0x1c
+    SGunSystemRec m_sGuns;      // +0x1c gun systems only
+    BYTE  m_abUnk31[0xeb];      // +0x31
 };
 
-// The gun part of a system record (CGunShipSystem::Load, 0x4dd070).
-struct SGunSystemRec;
 
 // The system record from the object database (CShipSystem::Load).
 struct SShipSystemRec
@@ -82,7 +98,6 @@ class CShipSysItem : public SShipSysItemHead, public SShipSysItemValue
 
 // Placeholder element and item types of the scene-object base's containers;
 // only their sizes matter so far.
-class CSceneObjLinkItem { public: BYTE m_abUnrecovered[0x10]; };
 
 // What a scene object reports its state to (UpdateView). Placeholder: only
 // the slots the ship systems call are named.
@@ -122,7 +137,7 @@ class CSceneObjBase
 public:
     CSceneObjBase()
     {
-        m_c28.m_bUniqueIDs = true;
+        m_cPending.m_bUniqueIDs = true;
         m_pcSelf = this;
         m_dwUnk3c = 0;
     }
@@ -178,15 +193,38 @@ public:
             m_cIndex.m_pacList[i++] = pcNode;
     }
 
-    virtual void Unknown4();                                    // slot 4 0x4b4e10
-    virtual void Unknown5();                                    // slot 5 0x4d1970
+    // Tell every view that uWhat changed. While updates are held (m_dwUnk3c)
+    // or there is no first view, remember uWhat instead (0 = everything) so
+    // it can be sent later. Inlined into its callers (ClassLinker.hpp).
+    void NotifyViews(unsigned int uWhat, int iArg)
+    {
+        if (!m_dwUnk3c && GetViewData(0))
+        {
+            for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+                UpdateView((IGenObjView*)pcNode->m_pcItem, uWhat, iArg);
+            CLinkIDNode<unsigned int, unsigned int>* pcHeld = m_cPending.Find(uWhat);
+            if (pcHeld)
+                pcHeld->DeleteNode();
+        }
+        else if (GetViewCount())
+        {
+            if (uWhat == 0)
+                m_cPending.RemoveAll();
+            if (!m_cPending.GetItem(0))
+                *m_cPending.AddNode(uWhat)->m_pcItem = uWhat;
+        }
+    }
+
+    // slot 4 0x4b4e10: field +8 of view iIndex's item, 0 without one
+    virtual unsigned long GetViewData(int iIndex);
+    virtual unsigned int GetViewCount();                        // slot 5 0x4d1970
     // slot 6 0x4b5190: report what iWhat names to pcGenView
     virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);
 
     typedef CPtrDNode<CClassView> CNode;
     CPtrDList<CNode>                      m_cViews;             // +0x04
     CVarArray<CNode*>                     m_cIndex;             // +0x14
-    CLinkIDList<CSceneObjLinkItem>        m_c28;                // +0x28
+    CLinkIDList<unsigned int>             m_cPending;           // +0x28 changes held back (ids)
     CSceneObjBase*                        m_pcSelf;             // +0x38
     unsigned long                         m_dwUnk3c;            // +0x3c
 };
@@ -205,7 +243,7 @@ class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinke
 {
 public:
     CShipSystem();
-    virtual ~CShipSystem() {}                                   // slot 0
+    virtual ~CShipSystem();                                     // slot 0
     virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg); // slot 6
     virtual bool IsGunSystem();                                 // slot 7
     virtual void Load(const SShipSystemRec* pcRec);             // slot 8
@@ -215,20 +253,23 @@ public:
     virtual void Reset();                                       // slot 12
     virtual float Unknown13(float fArg);                        // slot 13
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);  // slot 14
-    virtual void Unknown15();                                   // slot 15
-    virtual void Unknown16();                                   // slot 16
+    virtual void Write(class CDataStream* pcStream);            // slot 15 0x4d3220
+    virtual void Read(class CDataStream* pcStream);             // slot 16 0x4d35b0
     virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);       // slot 17 bAll: the ID and C4/D0 too
     virtual void Drain(float fTime, float* pfUsed, float* pfOut); // slot 18
     virtual float Charge(float fAvail);                         // slot 19 takes what it can of fAvail
     virtual void Tick(float fTime);                             // slot 20 0x4d4580
 
     void GetState(SShipSystemState* pcState);
+    bool ReadOldBlock(class CDataStream* pcStream, unsigned int uVer);  // 0x4d39f0 versions 2 and 3 (placeholder name)
     static CShipSystem* Create(const char* pszName, unsigned int eType);
     float GetMax() const { return m_fMax; }
     float GetF7c() const { return m_f7c; }
     float GetF70() const { return m_f70; }
     float GetF84() const { return m_f84; }
     float GetF78() const { return m_f78; }
+    float GetF74() const { return m_f74; }
+    float GetLevel() const { return m_fLevel; }
     void SetF7c(float f) { m_f7c = f; }
 
     float m_fMax;               // +0x6c
@@ -316,6 +357,7 @@ public:
     CDamageScaleShipSystem() { s_fScale = 1.0f; }
     virtual bool TakeDamage(float* pfPercent, float* pfScale, float* pfDamage);
     virtual void Drain(float fTime, float* pfUsed, float* pfOut);     // 0x4d65f0
+    virtual void Tick(float fTime);                                   // 0x4d66e0
 
     static float s_fScale;      // 0x5e427c reset by each new one
     float m_fD4;                // +0xd4 (Drain)
@@ -364,31 +406,76 @@ public:
 // A mount (group SHIPSYS_TYPE_MOUNTS); Z:\Src\AoADBaseCode\MountSystemData.cpp. Placeholder.
 struct SObjTypeRec;
 class CShipSystems;
-// One attachment slot of a mount (MountSystemData.cpp). Placeholder layout and names.
-class CMountSlot
+// One attachment slot of a mount (MountSystemData.cpp, vtable 0x59e5e4).
+// It is linked to the object type it holds. Placeholder names.
+class CMountShipSystem;
+enum { MOUNTSLOTID = 0x8097da7a, MOUNTSLOTVER = 0x10001 };  // the slot's data block
+enum { MOUNTLINK_TYPE = 0xa7870001 };   // the slot's link to the type it holds
+enum { MOUNTLINK_OWNER = 0xa7870002 };  // the slot's link to its mount
+class CMountSlot : public CLifeLinker
 {
 public:
+    // the type it held went away (slot 1)
+    virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);
+    CMountSlot();                       // inline in MountSystemData.cpp
+    virtual ~CMountSlot();              // 0x4de110
+    CMountShipSystem* GetMount();       // 0x4de270
+    void SetMount(CMountShipSystem* pcMount);   // 0x4de2a0 relink to pcMount
+    bool Read(class CDataStream* pcStream);     // 0x4de6b0
+    void Write(class CDataStream* pcStream);    // inline in MountSystemData.cpp
     void SetType(SObjTypeRec* psType);  // 0x4de470
+    int GetCount();                     // 0x4de620 what it can use now
     void SetCount(int iCount);          // 0x4de630
+    int AddCount(int iDelta);           // 0x4de660 returns the new count
 
-    unsigned char m_abUnk00[0x24];
+    DWORD         m_dwUnk20;            // +0x20 serial number
     bool          m_bChanged;           // +0x24
-    unsigned char m_abUnk25[0x23];
-    int           m_iCount;             // +0x48
+    int           m_iType;              // +0x28 attachment type (OBJCLASS_*)
+    CStr          m_cName;              // +0x2c
+    CStr          m_cName2;             // +0x38
+    SObjTypeRec*  m_psType;             // +0x44
+    int           m_iCount;             // +0x48 most it holds
     int           m_iUnk4c;             // +0x4c set to 1 when missiles are refilled
+    int           m_iLoaded;            // +0x50
+    bool          m_bLoaded;            // +0x54
 };
 
+typedef CLinkIDNode<CMountSlot, unsigned int> CMountSlotNode;
+
+// The original names this class CMountSystemData (IsAttachable's warning).
 class CMountShipSystem : public CShipSystem
 {
 public:
+    CMountShipSystem();                 // 0x4de9b0
+    virtual ~CMountShipSystem();        // 0x4deb30
+    virtual void Reset();               // slot 12 0x4dec40 drop the slots, back to defaults
+    virtual void Write(class CDataStream* pcStream);    // slot 15 0x4dedd0
     bool IsAttachable(int iType);       // 0x4ded40
-    // a slot of this mount that can take an attachment (placeholder name)
-    CMountSlot* FindFreeSlot(CShipSystems* pcSystems);  // 0x4df8b0
-    // the slot holding attachments of type iType (placeholder name)
+    // the slot already holding type psType (same class and names), or NULL
+    // (placeholder name)
+    CMountSlot* FindFreeSlot(SObjTypeRec* psType);  // 0x4df8b0
+    // the first slot holding attachments of type iType (0: any); GetNextSlot goes on
     CMountSlot* FindSlot(int iType);    // 0x4dfc90
+    CMountSlot* GetNextSlot();          // 0x4dfd10
+    void RemoveSlots();                 // 0x4df9a0 (placeholder name)
+    void MoveSlot(CMountSlot* pcSlot, unsigned int uIndex);  // 0x4dfac0 (placeholder name)
+    // one more of psType: counts up the slot holding it, or adds a slot (placeholder name)
+    CMountSlot* AddSlot(SObjTypeRec* psType);   // 0x4df640
+    // bCycle: send the first missile slot to the back, then keep cycling
+    // until a loaded one is first; returns it (placeholder name)
+    CMountSlot* CycleMissileSlot(bool bCycle);  // 0x4dfd50
+    bool IsChanged();                   // 0x4dfa70 the mount or any slot
+    void ClearChanged();                // 0x4dfaa0
 
-    BYTE m_abUnkD4[9];          // +0xd4
-    bool m_bUnkDD;              // +0xdd set when its missiles are refilled
+    DWORD                     m_dwUnkD4;    // +0xd4
+    DWORD                     m_dwTypes;    // +0xd8 attachment types it takes: bit 3 0x5000, 4 0x5001, 2 0x5003, 1 0x5004, 0 0x5005
+    bool                      m_bChanged;   // +0xdc
+    bool                      m_bUnkDD;     // +0xdd set when its missiles are refilled
+    int                       m_iSlotType;  // +0xe0 FindSlot/GetNextSlot filter
+    CLinkIDList<CMountSlot>   m_cSlots;     // +0xe4
+    CLinkIDNode<CMountSlot, unsigned int>* m_pcSlotIter;  // +0xf4
+    DWORD                     m_dwUnkF8;    // +0xf8
+    DWORD                     m_dwUnkFC;    // +0xfc 10000 when made
 };
 
 // CShipSystems::m_cGroups: one list per system type, made on demand.
@@ -402,10 +489,34 @@ public:
         if (uType >= m_uCount || !m_pacList[uType])
             CreateGroup(uType);
     }
+
+    // free every group list and empty both arrays (placeholder name)
+    void Reset()
+    {
+        for (unsigned int i = 0; i < m_uCount; i++)
+        {
+            CPtrDataList<CShipSystem>* pcGroup = m_pacList[i];
+            if (pcGroup)
+                delete pcGroup;
+        }
+        Remove(-1, -1);
+        m_cUnk14.Remove(-1, -1);
+        m_iUnk28 = -1;
+        if (m_bAddEmpty)
+        {
+            CPtrDataList<CShipSystem>* pcEmpty = NULL;
+            Add(1, &pcEmpty);
+        }
+    }
+
+    CVarArray<DWORD> m_cUnk14;              // +0x14 (CShipSystems +0xd0)
+    int              m_iUnk28;              // +0x28 reset to -1 with the groups
+    bool             m_bAddEmpty;           // +0x2c start again with one empty group 0
+    BYTE             m_abUnk2d[0x3];        // +0x2d
 };
 
 // The systems a ship holds at +0x188 (hull, shields, ...).
-class CShipSystems
+class CShipSystems : public CSceneObjBase
 {
 public:
     CShipSystem* Get(int iGroup);       // 0x4d9d80 first system of a group (4 shields, 0x15 internal hull), -1 for all
@@ -430,13 +541,26 @@ public:
     void SetGunState(int iGun, bool bOn);
     // copy pcSrc's systems; without bAppend drop ours first (placeholder name)
     void CopyFrom(CShipSystems* pcSrc, bool bAppend);   // 0x4d4e70
+    void RemoveAllSystems();            // 0x4d4d10 (placeholder name)
+    // every 5 s of timer time: charge, then tick, each system (placeholder name)
+    void TickSystems();                 // 0x4d5910
+    // every 30 ms: the one system that supplies power (Unknown13 != 0) feeds
+    // the others' Drain, then the spare is offered to the rest through Charge
+    // until it runs out or nobody takes more; then tick and share the pool.
+    // The argument is unused. (placeholder name)
+    void TickPower(int);                // 0x4d5aa0
+    // share fTime's worth of the pool (m_f80) among the systems that want
+    // charge, then tell the views (placeholder name)
+    void DistributeEnergy(float fTime, float fScale);   // 0x4d8a20
 
-    BYTE                              m_abUnk00[0x44];  // +0x00
+    DWORD                             m_dwUnk40;        // +0x40
     CPtrDataList<CShipSysItem>        m_cItems;         // +0x44 keyed by item ID
     DWORD                             m_dwCurItemId;    // +0x54
     CLifeLinker                       m_cLinker;        // +0x58 told of changes (1: cleared, 2: copied)
-    BYTE                              m_abUnk78[0x8];   // +0x78
-    float                             m_f80;            // +0x80 (50 for the player's ship)
+    BYTE                              m_abUnk78[0x4];   // +0x78
+    bool                              m_bUnlimited;     // +0x7c the pool is not used up
+    BYTE                              m_abUnk7d[0x3];   // +0x7d
+    float                             m_f80;            // +0x80 energy pool (50 for the player's ship)
     float                             m_f84;            // +0x84 (50)
     float                             m_f88;            // +0x88 (0.1)
     float                             m_f8c;            // +0x8c
@@ -445,14 +569,15 @@ public:
     int                               m_i98;            // +0x98
     BYTE                              m_abUnk9c[0x10];  // +0x9c
     CPtrDataList<CShipSystem>         m_cSystems;       // +0xac every system
-    CShipSysGroupArray                m_cGroups;        // +0xbc the systems of each group
-    BYTE                              m_abUnkD0[0x1c];  // +0xd0
+    CShipSysGroupArray                m_cGroups;        // +0xbc the systems of each group (0x30 bytes)
     CPtrDNode<CShipSystem>*           m_pcIter;         // +0xec Get/GetNext position
     int                               m_iIterGroup;     // +0xf0
     int                               m_iMountType;     // +0xf4 GetFirstMount/GetNextMount filter
-    DWORD                             m_dwUnkF8;        // +0xf8 zeroed with the lists
+    float                             m_fLastTick;      // +0xf8 timer ms of the last TickSystems; 0 with the lists
     const char*                       m_pcName;         // +0xfc the ship type (logged; may be NULL)
-    BYTE                              m_abUnk100[0x10]; // +0x100
+    BYTE                              m_abUnk100[8];    // +0x100
+    int                               m_iObjClass;      // +0x108 OBJCLASS_* of the vessel
+    BYTE                              m_abUnk10c[4];    // +0x10c
     unsigned short                    m_usMaxSpeed;     // +0x110 throttle at full stick
 };
 

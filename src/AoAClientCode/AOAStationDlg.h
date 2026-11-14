@@ -291,9 +291,19 @@ public:
     void ShowSquadMgr();                // 0x45bb90
     void FillSquadCombo(HWND hCombo);   // 0x45b990
     void ShowSquadNameDlg();            // 0x45da60
+    // Find dialog: register for the answer, then search by the typed name
+    void FindSquadByName();             // 0x45cff0 (placeholder name)
+    void FindPlayerByName();            // 0x45d1a0 (placeholder name)
+    // set up the find results list's one column and place the find pane (placeholder name)
+    void ShowFindPane();                // 0x45d490
+    void UpdateSquadButtons();          // 0x45dcf0 (placeholder name)
+    void InitMOTDPane(HWND hPane);      // 0x45bae0 (placeholder name)
+    void InitRosterPane(HWND hPane);    // 0x45c5f0 (placeholder name)
+    void FillSquadMembers(DWORD dwSquad);   // 0x45c720 (placeholder name)
     // The own player's squads (ids; bit 31 marks the active one).
     DWORD* GetEligibleSquadList(unsigned int* puEntries);   // 0x45fb80
     // ISquadNotify overrides
+    virtual void RemovePlayer(DWORD dwId);  // 0x459510
     virtual void ClearPlayers();        // 0x459060
     virtual void RemoveItem(SSquadItem* pcItem);    // 0x459860
     virtual void RefreshSquadCombos();  // 0x45b970
@@ -322,15 +332,15 @@ public:
     HWND      m_hWnd34;                 // +0x34
     DWORD     m_dwUnk38;                // +0x38
     HWND      m_hPlayerList;            // +0x3c the player list view
-    DWORD     m_dwUnk40;                // +0x40
-    DWORD     m_dwUnk44;                // +0x44
-    DWORD     m_dwUnk48;                // +0x48
+    HWND      m_hRosterListWnd;         // +0x40 the squad roster list view
+    HWND      m_hFindList;              // +0x44 the find pane's results list view
+    HWND      m_hMOTDListWnd;           // +0x48 the squad message-of-the-day list view
     HWND      m_ahSquadCombo[2];        // +0x4c combo boxes FillSquadCombo refills
     DWORD     m_dwUnk54;                // +0x54
     HGDIOBJ   m_hFont;                  // +0x58
     CVarArray<SStationEntry> m_cEntries;    // +0x5c
     DWORD     m_dwUnk70;                // +0x70
-    DWORD     m_dwUnk74;                // +0x74
+    class CGamePlayer* m_pPlayer;       // +0x74 the local player (set at 0x45bae0)
     DWORD     m_dwUnk78;                // +0x78
     int       m_iListMode;              // +0x7c set by SetListMode
     int       m_iServer;                // +0x80 selected game server (-1 = none)

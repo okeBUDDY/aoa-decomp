@@ -1,5 +1,6 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // CAoAGame (AoA_World.cpp). Only the functions recovered so far.
+#define LINKLIST_DEFINE_FIND
 #include "StdAfx.h"
 #include "AoAScene.h"
 #include "AoAGame.h"
@@ -603,6 +604,13 @@ void CAoAGame::SetObjectToBotTeam(CGameShip* pcShip)
     ObjectToTeam(&sRequest);
 }
 
+// FUNCTION: 0x4a9980 ?SetMentorMode@CAoAGame@@QAEX_N@Z
+void CAoAGame::SetMentorMode(bool bOn)
+{
+    if (m_acSelf[0].IsChatEnabled())
+        g_pClientComm->SendSetMentorMode(0, m_acSelf[0].m_dwNetId, bOn);
+}
+
 // FUNCTION: 0x4a99c0 ?SpawnMentor@CAoAGame@@QAEXPBD0KKK@Z
 void CAoAGame::SpawnMentor(const char* pcName, const char* pcType, DWORD dwArg3, DWORD dwArg4, DWORD dwArg5)
 {
@@ -815,6 +823,62 @@ bool CAoAGame::IsNearSelf(const D3DVECTOR* pvPos)
     if (fZ * fZ + fY * fY + fX * fX > 25000000.0f)
         return false;
     return true;
+}
+
+// FUNCTION: 0x4a6380 ?SetSelfThrottle@CAoAGame@@QAEXGF@Z
+// Near miss (12 bytes): the original stores the throttle before loading
+// m_dwUnk3c; ours schedules that store after the test.
+void CAoAGame::SetSelfThrottle(WORD wUnk10e, short sThrottle)
+{
+    m_acSelf[0].m_sState.m_wUnk10e = wUnk10e;
+    m_acSelf[0].m_sState.m_sThrottle = sThrottle;
+    NotifyViews(GAMEVIEW_SELF_CONTROLS, (int)&m_acSelf[0]);
+}
+
+// FUNCTION: 0x4a6510 ?SetSelfTurnRates@CAoAGame@@QAEXPBUSTurnRates@@@Z
+void CAoAGame::SetSelfTurnRates(const STurnRates* psRates)
+{
+    if (psRates->m_usUnkX)
+    {
+        m_acSelf[0].m_sState.m_usTurnUnkX = psRates->m_usUnkX;
+        m_acSelf[0].m_sState.m_usTurnRateX = psRates->m_usRateX;
+    }
+    if (psRates->m_usUnkZ)
+    {
+        m_acSelf[0].m_sState.m_usTurnUnkZ = psRates->m_usUnkZ;
+        m_acSelf[0].m_sState.m_usTurnRateZ = psRates->m_usRateZ;
+    }
+    if (psRates->m_usUnkY)
+    {
+        m_acSelf[0].m_sState.m_usTurnUnkY = psRates->m_usUnkY;
+        m_acSelf[0].m_sState.m_usTurnRateY = psRates->m_usRateY;
+    }
+    NotifyViews(GAMEVIEW_SELF_CONTROLS, (int)&m_acSelf[0]);
+}
+
+// FUNCTION: 0x4a9240 ?Blend4a9240@CAoAGame@@QAEMMMMMM@Z
+float CAoAGame::Blend4a9240(float fBase, float fA, float fB, float fUnused, float fWeight)
+{
+    if (fWeight == -1.0f)
+        fWeight = m_fBlendDefault;
+    float fT = fWeight / (fBase + fWeight);
+    return (fT * fA - (1.0f - fT) * fB) * m_fBlendScale;
+}
+
+// FUNCTION: 0x4a9290 ?Blend4a9290@CAoAGame@@QAEMMMMM@Z
+float CAoAGame::Blend4a9290(float fBase, float fScale, float fUnused, float fWeight)
+{
+    if (fWeight == -1.0f)
+        fWeight = m_fBlendDefault;
+    return (fBase + fWeight) / fWeight * fScale - fScale;
+}
+
+// FUNCTION: 0x4a90b0 ?OnObjectCreated@CAoAGame@@QAEXPAVCGameObj@@@Z
+void CAoAGame::OnObjectCreated(CGameObj* pcObject)
+{
+    NotifyViews(GAMEVIEW_OBJECT_CREATED, (int)pcObject);
+    if (m_pcTracker)
+        m_pcTracker->OnObjectCreated(pcObject);
 }
 
 // FUNCTION: 0x4a9460 ?RemoveShip@CAoAGame@@QAEXG@Z
@@ -1315,7 +1379,8 @@ void CAoAGame::LoadObjectMissiles(CGameShip* pcObject, const char* pcType, int i
     for (CMountShipSystem* pcMount = (CMountShipSystem*)pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcMount;
          pcMount = (CMountShipSystem*)pcSystems->GetNextMount())
     {
-        CMountSlot* pcSlot = pcMount->FindFreeSlot(pcSystems);
+        // the original passes the ship's systems here, not psType
+        CMountSlot* pcSlot = pcMount->FindFreeSlot((SObjTypeRec*)pcSystems);
         if (pcSlot)
         {
             pcSlot->SetType(psType);
@@ -1327,3 +1392,101 @@ void CAoAGame::LoadObjectMissiles(CGameShip* pcObject, const char* pcType, int i
     }
 }
 
+
+// FUNCTION: 0x4aaaf0 ?ApplyObjectVessel@CAoAGame@@QAE_NPAVCGameObj@@@Z
+// Near miss: the original calls the pending-list helpers inside NotifyViews
+// out of line (Find 0x412920, DeleteNode 0x455e40, RemoveAll 0x5293c0,
+// GetItem 0x4b5210); ours inlines them (inline budget, as in RemoveSelf and
+// RemoveObject 0x4a9490).
+bool CAoAGame::ApplyObjectVessel(CGameObj* pcObject)
+{
+    CGameShip* pcShip = (CGameShip*)pcObject;
+    NotifyViews(GAMEVIEW_OBJECT_VESSEL, (int)pcShip);
+    PrepareObject(pcShip);
+    if (pcShip == &m_acSelf[0])
+    {
+        pcShip->m_bUnk1d4 = false;
+        return true;
+    }
+    if (!m_bUnkddb00)
+    {
+        pcShip->m_bUnk1d4 = pcShip->m_pcSystems->m_iObjClass != OBJCLASS_UNK5002;
+        pcShip->SetShieldPercent(100.0f);
+    }
+    if (pcShip->m_pcSystems)
+    {
+        CShipSystem* pcShield = pcShip->m_pcSystems->FindByName("Shield");
+        if (pcShield)
+        {
+            pcShip->SetShieldPercent(pcShield->m_fLevel);
+            return true;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x4a7c90 ?GetObjectA@CAoAGame@@QAEPAVCGameObj@@K_N@Z
+CGameObj* CAoAGame::GetObject(DWORD dwId, bool bOnline)
+{
+    CGameSelf* pcSelf = AddSelf(0, dwId);
+    pcSelf->m_bLostServer = bOnline;
+    bool bOffline = !bOnline;
+    m_bUnkddb5d = bOffline;
+    m_pShips->m_bOffline = bOffline;
+    m_ucUnkddd90 = !bOffline;
+    return (CGameObj*)pcSelf;
+}
+
+// FUNCTION: 0x4a81a0 ?AddSelf@CAoAGame@@QAEPAVCGameSelf@@JK@Z
+CGameSelf* CAoAGame::AddSelf(long lIndex, DWORD dwId)
+{
+    if (!dwId)
+    {
+        if (lIndex < 0)
+        {
+            for (unsigned int i = 1; i < MAX_PLAYERS; i++)
+            {
+                if (!m_acSelf[i].m_bUnk223)
+                {
+                    lIndex = i;
+                    break;
+                }
+            }
+        }
+    }
+    else if (lIndex < 0)
+        lIndex = (unsigned short)dwId;
+    lIndex = (unsigned short)lIndex;
+    m_ucSelfSerial++;
+    DWORD dwNetId = dwId;
+    if (!dwNetId)
+        dwNetId = ((short)(m_ucSelfSerial | 0x8000) << 16) | lIndex;
+    bool bNew = true;
+    if ((unsigned short)lIndex == (unsigned short)m_acSelf[0].m_dwNetId)
+    {
+        lIndex = 0;
+        bNew = false;
+    }
+    else
+    {
+#line 2016
+        AOA_ASSERT(lIndex < MAX_PLAYERS);
+    }
+    CGameSelf* pcSelf = &m_acSelf[lIndex];
+    if (pcSelf->m_bUnk223 && lIndex)
+    {
+        g_cLog.Printf("[WARNING: AllocNewPlayer]  Player is already Active. Current tag[%x], New tag[%x]", pcSelf->m_dwNetId, dwNetId);
+        RemoveSelf((BYTE)lIndex);
+    }
+    if (bNew)
+        pcSelf->Unknown1();
+    pcSelf->m_dwNetId = dwNetId;
+    pcSelf->Unknown2();
+    if ((BYTE)pcSelf->m_dwNetId >= m_ucGameType)
+        m_ucGameType = (BYTE)pcSelf->m_dwNetId + 1;
+    if (m_pcTracker)
+        m_pcTracker->OnObjectCreated((CGameObj*)pcSelf);
+    g_cLog.Printf("[AllocNewPlayer]: New Player (wanted 0x%08X) Tag[%d][0x%08X] [%s]", dwId, lIndex, pcSelf->m_dwNetId, pcSelf->m_szName);
+    NotifyViews(GAMEVIEW_SELF_ADDED, (int)pcSelf);
+    return pcSelf;
+}

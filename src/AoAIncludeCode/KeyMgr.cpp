@@ -16,6 +16,16 @@ public:
     CPtrDNode<CKeyInfo>* FindMatch(const CKeyInfo& rcKey, unsigned char byFlags);  // 0x4bfae0
     CPtrDNode<CKeyInfo>* FindNodeById(int iId);    // 0x4bfb40 (placeholder name)
     CKeyInfo* FindKeyById(int iId);                // 0x4bf300 (placeholder name)
+    // the key whose sDevice is sDevice, or NULL
+    CKeyInfo* FindByDevice(short sDevice)
+    {
+        for (CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            if (pcNode->m_pcItem->m_sData.sDevice == sDevice)
+                return pcNode->m_pcItem;
+        }
+        return NULL;
+    }
     // refill pcList with the keys of this list (placeholder name)
     void CopyTo(CPtrDataList<CKeyInfo>* pcList);   // 0x4bfba0
 };
@@ -30,6 +40,8 @@ void CKeyMgr::Restore()
     m_cJoyKey.m_sData.byMods = 0;
 }
 
+// The original always calls this one (SetKeyList 0x4bea70 does).
+#pragma auto_inline(off)
 // FUNCTION: 0x4ba290 ?Unknown4ba290@CKeyMgr@@QAEXXZ
 void CKeyMgr::Unknown4ba290()
 {
@@ -38,6 +50,7 @@ void CKeyMgr::Unknown4ba290()
         m_cDown.Add(pcNode->m_pcItem, false);
     Unknown4ba990();
 }
+#pragma auto_inline(on)
 
 // FUNCTION: 0x4ba380 ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState)
@@ -201,6 +214,43 @@ void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
 // near miss: register choice (this in ebp, byFlags in edi in the original)
 // node of the first key that Compare()s equal to rcKey under byFlags, trying
 // the last one found first; remembers the match. Placeholder name.
+// FUNCTION: 0x4bea70 ?SetKeyList@CKeyMgr@@QAEXPAVCKeyList@@H@Z
+// Near miss: the original calls CPtrDataList::RemoveAll (0x4c0ae0) and Add
+// (0x4c0440) out of line; ours inlines RemoveAll in the 256-list loop.
+void CKeyMgr::SetKeyList(CKeyList* pcKeys, int iUnused)
+{
+    m_pcKeys = pcKeys;
+    Unknown4ba290();
+    for (int i = 0; i < 256; i++)
+        m_acCharKeys[i].RemoveAll();
+    m_cAllKeys.RemoveAll();
+    m_pcKeys->CopyTo(&m_cAllKeys);
+    CPtrDNode<CKeyInfo>* pcNode;
+    for (pcNode = m_cAllKeys.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        m_acCharKeys[(unsigned char)pcNode->m_pcItem->m_sData.cKey].Add(pcNode->m_pcItem, false);
+    for (pcNode = m_cDefaultKeys.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CKeyInfo* pcKey = pcNode->m_pcItem;
+        if (!m_pcKeys->FindByDevice(pcKey->m_sData.sDevice))
+        {
+            g_cLog.Printf("KeyMgr: inserting newer key entry(%d:%s)",
+                          (unsigned short)pcKey->m_sData.sDevice, pcKey->m_sData.acDesc);
+            CPtrDNode<CKeyInfo>* pcNew = m_cAllKeys.Add(pcKey, false);
+            m_acCharKeys[(unsigned char)pcNew->m_pcItem->m_sData.cKey].Add(pcNew->m_pcItem, false);
+        }
+    }
+}
+
+// FUNCTION: 0x4bef40 ?BindKey@CKeyMgr@@QAE_NFH@Z
+bool CKeyMgr::BindKey(short sDevice, int iKeyId)
+{
+    CKeyInfo* pcDefault = FindDefaultKey(sDevice);
+    if (!pcDefault)
+        return false;
+    BindKey(iKeyId, pcDefault);
+    return true;
+}
+
 // FUNCTION: 0x4befb0
 void CKeyMgr::ShowHeldKeys()
 {

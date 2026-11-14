@@ -103,6 +103,16 @@ struct SDxTexFrame
     SDxFrameUse* AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock);  // 0x54f710
     // the block in use by the texture named rcName (placeholder name)
     SDxFrameUse* FindUse(const CStr& rcName);   // 0x550f60
+    // texture pcTex takes another use of block dwId; the new use count
+    // (placeholder name)
+    int AddUse(class CDxTex* pcTex, DWORD dwId);   // 0x54f830
+    // a block for an iWidth by iHeight image, not tied to a texture; the
+    // third argument is unused (placeholder name)
+    SDxFrameUse* Alloc(int iWidth, int iHeight, int iUnused);   // 0x54fa50
+    // deletes block dwId whatever its use count (placeholder name)
+    void FreeUse(DWORD dwId);            // 0x54fab0
+    // block dwId in use, or NULL (placeholder name)
+    SDxFrameUse* GetUse(DWORD dwId);     // 0x54faf0
 
     DWORD m_dwHandle;                    // +0x00
     CStr  m_cName;                       // +0x04

@@ -101,7 +101,7 @@ Limits: the permuter only edits the parsed body, so changes to headers, inline h
 
 ## Status
 
-843 of 4,474 functions match, 7.2% of the code. `tools/check.py` without a file name checks everything.
+917 of 4,474 functions match, 8.4% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

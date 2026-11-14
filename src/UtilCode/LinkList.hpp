@@ -168,9 +168,89 @@ public:
         AOA_ASSERT(m_pcParent->m_uNodeCount > 0);
         m_pcParent->m_uNodeCount--;
     }
+    // move this node to just after pcRefNode (out-of-line copy at 0x4e0060)
+    void MoveAfter(CLinkIDNode* pcRefNode)
+    {
+#line 147
+        AOA_ASSERT(pcRefNode);
+        AOA_ASSERT(m_pcParent);
+        if (pcRefNode == this || pcRefNode == m_pcPrev)
+            return;
+        if (m_pcNext)
+            m_pcNext->m_pcPrev = m_pcPrev;
+        if (m_pcPrev)
+            m_pcPrev->m_pcNext = m_pcNext;
+        if (m_pcParent->m_pcLastNode == this)
+        {
+#line 163
+            AOA_ASSERT(m_pcNext == 0);
+            m_pcParent->m_pcLastNode = m_pcPrev;
+        }
+        if (m_pcParent->m_pcLastNode == pcRefNode)
+        {
+#line 170
+            AOA_ASSERT(pcRefNode->m_pcNext == 0);
+            m_pcParent->m_pcLastNode = this;
+        }
+        if (m_pcParent->m_pcFirstNode == this)
+        {
+#line 177
+            AOA_ASSERT(m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = m_pcNext;
+        }
+        CLinkIDNode* pcNext = pcRefNode->m_pcNext;
+        pcRefNode->m_pcNext = this;
+        m_pcPrev = pcRefNode;
+        m_pcNext = pcNext;
+        if (pcNext)
+            pcNext->m_pcPrev = this;
+    }
+    // move this node to just before pcRefNode
+    void MoveBefore(CLinkIDNode* pcRefNode)
+    {
+#line 196
+        AOA_ASSERT(pcRefNode);
+        AOA_ASSERT(m_pcParent);
+        if (pcRefNode == this || pcRefNode == m_pcNext)
+            return;
+        if (m_pcNext)
+            m_pcNext->m_pcPrev = m_pcPrev;
+        if (m_pcPrev)
+            m_pcPrev->m_pcNext = m_pcNext;
+        if (m_pcParent->m_pcLastNode == this)
+        {
+#line 212
+            AOA_ASSERT(m_pcNext == 0);
+            m_pcParent->m_pcLastNode = m_pcPrev;
+        }
+        if (m_pcParent->m_pcFirstNode == this)
+        {
+#line 219
+            AOA_ASSERT(m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = m_pcNext;
+        }
+        if (m_pcParent->m_pcFirstNode == pcRefNode)
+        {
+#line 226
+            AOA_ASSERT(pcRefNode->m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = this;
+        }
+        CLinkIDNode* pcPrev = pcRefNode->m_pcPrev;
+        pcRefNode->m_pcPrev = this;
+        m_pcPrev = pcPrev;
+        m_pcNext = pcRefNode;
+        if (pcPrev)
+            pcPrev->m_pcNext = this;
+    }
     virtual void SetNodeID(const ID& rcID) { m_cID = rcID; }
 
     const ID& GetNodeID() const { return m_cID; }
+    // unlink and delete this node; safe on NULL (a copy is at 0x455e40)
+    void DeleteNode()
+    {
+        if (this)
+            delete this;
+    }
 
     CLinkIDNode*        m_pcPrev;       // +0x04
     CLinkIDNode*        m_pcNext;       // +0x08
@@ -199,6 +279,33 @@ public:
     void RemoveAll();
     // node with the given ID, or NULL
     CLinkIDNode<T, ID>* Find(const ID& rcID);
+    // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
+    T* GetItem(const ID& rcID);
+    // the node at uIndex (asserted to exist)
+    CLinkIDNode<T, ID>* GetNode(unsigned int uIndex)
+    {
+        CLinkIDNode<T, ID>* pcNode = m_pcFirstNode;
+        for (unsigned int i = 0; i < uIndex; i++)
+        {
+            if (!pcNode)
+                break;
+            pcNode = pcNode->m_pcNext;
+        }
+#line 371
+        AOA_ASSERT(pcNode != NULL);
+        return pcNode;
+    }
+    // move pcNode to position uIndex
+    void MoveNode(CLinkIDNode<T, ID>* pcNode, unsigned int uIndex)
+    {
+        if (uIndex >= m_uNodeCount)
+            return;
+        CLinkIDNode<T, ID>* pcRefNode = GetNode(uIndex);
+        if (pcRefNode->m_pcNext)
+            pcNode->MoveBefore(pcRefNode);
+        else
+            pcNode->MoveAfter(pcRefNode);
+    }
     // a new node (and item) at the tail
     CLinkIDNode<T, ID>* AddNode();
     // a new node with ID rcID (body not recovered; 0x551260 for SDxFrameUse)
@@ -219,6 +326,15 @@ CLinkIDNode<T, ID>* CLinkIDList<T, ID>::Find(const ID& rcID)
         if (pcNode->m_cID == rcID)
             return pcNode;
     }
+    return NULL;
+}
+
+template <class T, class ID>
+T* CLinkIDList<T, ID>::GetItem(const ID& rcID)
+{
+    CLinkIDNode<T, ID>* pcNode = Find(rcID);
+    if (pcNode)
+        return pcNode->m_pcItem;
     return NULL;
 }
 

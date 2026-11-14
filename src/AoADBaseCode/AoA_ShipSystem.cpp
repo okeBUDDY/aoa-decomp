@@ -1,12 +1,32 @@
 // A ship's systems and the list that holds them. __FILE__ is
 // Z:\Src\AoADBaseCode\AoA_ShipSystem.cpp (0x4d247e-0x4d9f90). Most of the obj
 // is still unwritten.
+#define LINKLIST_DEFINE_FIND
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
+#include "../UtilCode/Timer.hpp"
+
+extern CTimer g_cTimer;              // 0x5e4268
 
 static DWORD s_dwNextSystemId;    // 0x5da444
+
+// FUNCTION: 0x4d2280 ?EndBlock@CDataStream@@QAEII@Z
+// Fill in the size field BeginBlock reserved with the bytes written since,
+// and drop the cell. (A CDataStream method; this obj holds the only copy.)
+// Near miss: the original loads psCell->uOff before uSize and reloads it for
+// the store; ours schedules the subtraction differently (same operations).
+uint32 CDataStream::EndBlock(uint32 uCellID)
+{
+#line 671
+    AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
+    SDataMark* psCell = &m_cResCellArray[uCellID];
+    uint32 uSize = m_szWritePtr - psCell->uOff - psCell->uSize - m_szDataBuf;
+    WriteCell(psCell, &uSize, sizeof(uSize));
+    RemoveCell(uCellID);
+    return uSize;
+}
 
 // FUNCTION: 0x4d2ca0 ??0CShipSystem@@QAE@XZ
 // FUNCTION: 0x4d2dc0 ??_GCShipSystem@@UAEPAXI@Z
@@ -15,6 +35,15 @@ static DWORD s_dwNextSystemId;    // 0x5da444
 // FUNCTION: 0x443700 ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
 // FUNCTION: 0x4d4f80 ?Notify@CLifeLinker@@QAEHKKK@Z
 // FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
+// FUNCTION: 0x4d2f00 ??_GCLifeLinker@@UAEPAXI@Z
+// FUNCTION: 0x4d63e0 ??_GCDamageScaleShipSystem@@UAEPAXI@Z
+// FUNCTION: 0x4d6b10 ??_GCShipSystemType7@@UAEPAXI@Z
+// FUNCTION: 0x4dae20 ??_GCSceneObjBase@@UAEPAXI@Z
+// FUNCTION: 0x4daec0 ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@ABK_N@Z
+CShipSystem::~CShipSystem()
+{
+}
+
 CShipSystem::CShipSystem()
 {
     m_dwUnkA0 = s_dwNextSystemId++;
@@ -83,6 +112,69 @@ void CShipSystem::Reset()
 void CShipSystem::SetEnabled(bool bEnabled)
 {
     m_bEnabled = bEnabled;
+}
+
+// The saved-system block: id, version, a size field, then the name, the
+// definition, the second name, D0, A8, the third name and the four ids.
+enum
+{
+    SHIPSYSDATAID  = 0x55da7a01,
+    SHIPSYSDATAVER = 0x40002
+};
+
+// FUNCTION: 0x4d3220 ?Write@CShipSystem@@UAEXPAVCDataStream@@@Z
+// Near miss (inline budget): the original calls BeginBlock (0x4499e0) and the
+// last four Write(uint32) (0x451660) out of line; ours inlines them all.
+void CShipSystem::Write(CDataStream* pcStream)
+{
+    pcStream->Write((uint32)SHIPSYSDATAID);
+    pcStream->Write((uint32)SHIPSYSDATAVER);
+    uint32 uMark = pcStream->BeginBlock(sizeof(uint32));
+    pcStream->Write(m_cName);
+    SShipSystemDef sDef;
+    GetDefinition(&sDef);
+    pcStream->WriteData(&sDef, sizeof(sDef));
+    pcStream->Write(m_cC4);
+    pcStream->Write((uint32)m_dwUnkD0);
+    pcStream->Write((uint32)m_bA8);
+    pcStream->Write(m_cAC);
+    pcStream->Write((uint32)m_dwB8);
+    pcStream->Write((uint32)m_dwBC);
+    pcStream->Write((uint32)m_dwC0);
+    pcStream->Write((uint32)m_dwId);
+    pcStream->EndBlock(uMark);
+}
+
+// FUNCTION: 0x4d39f0 ?ReadOldBlock@CShipSystem@@QAE_NPAVCDataStream@@I@Z
+// The body of a version 2 or 3 system block: version 3 saved the definition,
+// version 2 a whole 300-byte database record.
+bool CShipSystem::ReadOldBlock(CDataStream* pcStream, uint32 uVer)
+{
+    if (uVer == 3)
+    {
+        m_cName.Read(*pcStream);
+        SShipSystemDef sDef;
+        pcStream->ReadData(&sDef, sizeof(sDef));
+        SetDefinition(&sDef);
+        pcStream->Read(m_cC4);
+        uint32 uD0;
+        pcStream->Read(uD0);
+        m_dwUnkD0 = uD0;
+        return true;
+    }
+    else if (uVer == 2)
+    {
+        m_cName.Read(*pcStream);
+        BYTE abRec[300];
+        pcStream->ReadData(abRec, sizeof(abRec));
+        Load((const SShipSystemRec*)abRec);
+        pcStream->Read(m_cC4);
+        uint32 uD0;
+        pcStream->Read(uD0);
+        m_dwUnkD0 = uD0;
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x4d4340
@@ -154,6 +246,12 @@ void CShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
     m_f8c = fTime * m_f78;
     *pfUsed = fTime * m_f80;
     *pfOut = 0.0f;
+}
+
+// FUNCTION: 0x4d4580 ?Tick@CShipSystem@@UAEXM@Z
+void CShipSystem::Tick(float)
+{
+    NotifyViews(1, 0);
 }
 
 // FUNCTION: 0x4d46f0
@@ -305,6 +403,18 @@ float CScaledShipSystem::Unknown13(float fArg)
     return (m_fLevel / m_fMax) * (fArg * m_f74);
 }
 
+// FUNCTION: 0x4d4d10 ?RemoveAllSystems@CShipSystems@@QAEXXZ
+// Drop every system and group, then tell the linked partners (1: cleared).
+void CShipSystems::RemoveAllSystems()
+{
+    m_fLastTick = 0.0f;
+    m_cGroups.Reset();
+    m_cSystems.RemoveAll();
+    m_pcIter = NULL;
+    m_cLinker.Notify(0, 1, (unsigned long)this);
+    RecountSystems();
+}
+
 // FUNCTION: 0x4d4e70 ?CopyFrom@CShipSystems@@QAEXPAV1@_N@Z
 // Near miss: the original calls m_cSystems.RemoveAll (0x4c0ae0) and the first
 // Notify (0x4d4f80) out of line but inlines the second Notify; ours inlines all
@@ -313,7 +423,7 @@ void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
 {
     if (!bAppend)
     {
-        m_dwUnkF8 = 0;
+        m_fLastTick = 0.0f;
         m_cGroups.RemoveAllGroups();
         m_cSystems.RemoveAll();
         m_pcIter = NULL;
@@ -327,6 +437,191 @@ void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
         pcNew->CopyFrom(pcSys, true);
     }
     m_cLinker.Notify(0, 2, (unsigned long)this);
+}
+
+// FUNCTION: 0x4d5910
+void CShipSystems::TickSystems()
+{
+    float fNow = (float)g_cTimer.Now();
+    if (m_fLastTick == 0.0f)
+    {
+        m_fLastTick = fNow;
+        return;
+    }
+    float fTime = fNow - m_fLastTick;
+    if (fTime < 5000.0f)
+        return;
+    fTime *= 0.001f;
+    m_fLastTick = fNow;
+    float fIdle = 0.0f;
+    float fCharged = 0.0f;
+    CPtrDNode<CShipSystem>* pcNode;
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSys = pcNode->m_pcItem;
+        if (pcSys->m_fLevel <= 0.0f)
+            pcSys->m_f84 = 0.0f;
+        else if (pcSys->m_bEnabled)
+        {
+            float f = pcSys->Unknown13(fTime);
+            if (f != 0.0f)
+                fCharged += f;
+            else
+                fIdle += pcSys->GetF74() * fTime;
+        }
+    }
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSys = pcNode->m_pcItem;
+        if (pcSys->m_fLevel != 0.0f && pcSys->m_bEnabled)
+        {
+            float f = pcSys->Unknown13(fTime);
+            if (f != 0.0f)
+                fCharged += f;
+            else
+                fIdle += pcSys->GetF74() * fTime;
+        }
+    }
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        pcNode->m_pcItem->Tick(fTime);
+    DistributeEnergy(fTime, 1.0f);
+}
+
+// FUNCTION: 0x4d5aa0
+// Near miss: the code is the same but the frame slots of fUsed, fA, fB and
+// fDrawn are permuted (orig: fUsed +0x18, fA +0x1c, fB +0x20, fDrawn +0x24).
+// No declaration order of the locals changes VC6's slot assignment.
+void CShipSystems::TickPower(int)
+{
+    float fA;
+    float fB;
+    float fUsed = 0.0f;
+    float fWanted = 0.0f;
+    float fNow = (float)g_cTimer.Now();
+    if (m_fLastTick == 0.0f)
+    {
+        m_fLastTick = fNow;
+        return;
+    }
+    float fTime = fNow - m_fLastTick;
+    if (fTime < 30.0f)
+        return;
+    fTime *= 0.001f;
+    CShipSystem* pcSource = NULL;
+    float fSupply = 0.0f;
+    float fDrawn = 0.0f;
+    m_fLastTick = fNow;
+    CPtrDNode<CShipSystem>* pcNode;
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSys = pcNode->m_pcItem;
+        if (pcSys->m_fLevel <= 0.0f)
+            pcSys->m_f84 = 0.0f;
+        else if (pcSys->m_bEnabled)
+        {
+            float f = pcSys->Unknown13(fTime);
+            if (f != 0.0f)
+            {
+                fSupply += f;
+                pcSource = pcSys;
+            }
+            else
+            {
+                fA = 0.0f;
+                fB = 0.0f;
+                pcSys->Drain(fTime, &fA, &fB);
+                fDrawn += fTime * pcSys->m_f80;
+                if (fA > 0.0f)
+                    fUsed += fA;
+                if (fB > 0.0f)
+                    fWanted += fB;
+            }
+        }
+    }
+    if (!pcSource)
+        return;
+    pcSource->m_f80 = fDrawn / fTime;
+    float fTotal = fUsed;
+    pcSource->m_f7c = fUsed / fTime;
+    if (fWanted > 0.0f)
+    {
+        fSupply -= fUsed;
+        fWanted = 0.0f;
+        while (fSupply > 0.0f && fSupply != fWanted)
+        {
+            fWanted = fSupply;
+            for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            {
+                CShipSystem* pcSys = pcNode->m_pcItem;
+                if (pcSys->m_fLevel <= 0.0f)
+                    pcSys->m_f84 = 0.0f;
+                else if (pcSys->m_bEnabled && pcSys->m_iType != 0)
+                {
+                    if (pcSys->GetF84() >= pcSys->GetF70())
+                        pcSys->m_f84 = pcSys->GetF70();
+                    else
+                    {
+                        if (pcSys->m_f8c < pcSys->m_f90)
+                        {
+                            float f = pcSys->Charge(fSupply);
+                            fTotal += f;
+                            fSupply -= f;
+                        }
+                        if (fSupply <= 0.0f)
+                            goto done;
+                    }
+                }
+            }
+        }
+    }
+done:
+    pcSource->m_f7c = fTotal / fTime;
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        pcNode->m_pcItem->Tick(fTime);
+    DistributeEnergy(fTime, 1.0f);
+}
+
+// FUNCTION: 0x4d8a20
+void CShipSystems::DistributeEnergy(float fTime, float fScale)
+{
+    float fWanting = 0.0f;
+    CPtrDNode<CShipSystem>* pcNode;
+    for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSys = pcNode->m_pcItem;
+        if (pcSys->m_iType == 4)
+            continue;
+        if ((m_f80 > 0.0f && pcSys->m_b95) || (m_f80 > m_f8c && pcSys->m_b96))
+        {
+            fWanting += 1.0f;
+            pcSys->m_b97 = true;
+        }
+        else
+        {
+            pcSys->m_b95 = false;
+            pcSys->m_b97 = false;
+        }
+    }
+    if (fWanting > 0.0f)
+    {
+        fTime = fTime * m_f88 / fWanting * fScale;
+        for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CShipSystem* pcSys = pcNode->m_pcItem;
+            if (pcSys->m_b97 && m_f80 > 0.0f)
+            {
+                pcSys->m_fLevel = pcSys->GetLevel() + fTime;
+                if (!m_bUnlimited)
+                    m_f80 -= fTime;
+                if (pcSys->GetLevel() > pcSys->GetMax())
+                    pcSys->m_fLevel = pcSys->GetMax();
+            }
+            pcSys->m_b97 = false;
+        }
+        if (m_f80 < 0.0f)
+            m_f80 = 0.0f;
+    }
+    NotifyViews(1, 0);
 }
 
 // FUNCTION: 0x4d99d0
@@ -593,6 +888,29 @@ void CDamageScaleShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
     *pfOut = m_f90 - m_f84;
 }
 
+// FUNCTION: 0x4d66e0 ?Tick@CDamageScaleShipSystem@@UAEXM@Z
+// Turns the drawn amount into a rate; while it runs over half of m_f70 and
+// the level is not full, the level refills by the current scale.
+void CDamageScaleShipSystem::Tick(float fTime)
+{
+    if (m_f84 < m_fD4)
+        m_f84 = m_fD4;
+    float fRate = m_f84 / fTime;
+    m_f84 = fRate;
+    if (m_b99)
+        m_fLevel = m_fLevel - fTime * 0.1f;
+    if (m_f70 * 0.5f < fRate && m_fLevel < m_fMax)
+    {
+        if (s_fScale == 1.0f)
+            m_fLevel += fRate / m_f70 * s_fScale * fTime * 0.1f;
+        else if (s_fScale > 1.0f)
+            m_fLevel += s_fScale * fTime * 0.1f;
+    }
+    if (m_fLevel > m_fMax)
+        m_fLevel = m_fMax;
+    NotifyViews(1, 0);
+}
+
 // FUNCTION: 0x4d6d20
 void CShipSystemType7::Drain(float fTime, float* pfUsed, float* pfOut)
 {
@@ -649,6 +967,13 @@ void CShipSystemType8::Drain(float fTime, float* pfUsed, float* pfOut)
     m_f84 = fTime * m_f80;
     m_f8c += m_f84 - fTime * m_f78;
     *pfOut = m_f90 - m_f84;
+}
+
+// FUNCTION: 0x4d6f00 ?Tick@CShipSystemType8@@UAEXM@Z
+void CShipSystemType8::Tick(float fTime)
+{
+    m_f84 = m_f84 / fTime;
+    NotifyViews(1, 0);
 }
 
 // FUNCTION: 0x4d7170 ??_GCShipSystemType8@@UAEPAXI@Z

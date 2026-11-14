@@ -14,9 +14,12 @@ enum
     GUNCONFIGVER = 0x508c0001
 };
 
-struct SGunVec
+// The gun's own block in a saved ship (Write, Read 0x4dcbd0): id, then a
+// version word whose high half is non-zero from version 1 on.
+enum
 {
-    float x, y, z;
+    GUNDATAID  = 0x508d0000,
+    GUNDATAVER = 0x508c0003
 };
 
 class CGunShipSystem : public CShipSystem
@@ -26,15 +29,27 @@ public:
     virtual void Drain(float fTime, float* pfUsed, float* pfOut); // slot 18 0x4dc0c0
     virtual void Tick(float fTime);                             // slot 20 0x4dc1e0
     bool CheckCharged();                                        // 0x4dd370
+    bool IsReloaded();                                          // 0x4dd2f0 (placeholder name)
+    void ResetReload();                                         // 0x4dd440 (placeholder name)
+    void RandomizeReload();                                     // 0x4dd100 (placeholder name)
+    void Cool(float fCool);                                     // 0x4dd490 Drain's cooling step
+    void AddGradeName(CStr& rcName);                            // 0x4dd540 append "G250".."C850"
     CGunShipSystem();                                           // 0x4dba30
+    virtual void SetEnabled(bool bEnabled);                     // slot 10 0x4dbbd0 not while grade 0
+    virtual void Reset();                                       // slot 12 0x4dbc90
     virtual bool IsGunSystem();                                 // slot 7
     void LoadGuns(const SGunSystemRec* pcRec);                  // 0x4dd070
+    virtual void SetDefinition(const SShipSystemDef* pcDef);    // slot 9 0x4dd1b0
+    virtual void GetDefinition(SShipSystemDef* pcDef);          // slot 11 0x4dd250
     void SetGunState(int iGun, bool bOn);                       // 0x4dc3a0 iGun < 0: just the flag
     void AddGun(int lGroup);                                    // 0x4dc410
     void RemoveGun(int lGroup);                                 // 0x4dc4b0
     bool IsReady();                                             // 0x4dc330
     int GetGradeValue();                                        // 0x4dbc10 (placeholder name)
+    void SetGrade(char cGrade);                                 // 0x4dbd50 stats from the grade table
     // the gun groups to and from a saved ship (placeholder names)
+    virtual void Write(CDataStream* pcStream);                  // slot 15 0x4dc890
+    virtual void Read(CDataStream* pcStream);                   // slot 16 0x4dcbd0
     void SaveConfig(CDataStream* pcStream);                     // 0x4dc550
     bool LoadConfig(CDataStream* pcStream);                     // 0x4dc6c0 false: no gun block here
 
@@ -57,7 +72,7 @@ public:
     bool  m_bD5;                // +0xd5 latches once m_bD4 is set
     BYTE  m_abUnkD6[0x2];       // +0xd6
     DWORD m_dwOnGuns;           // +0xd8 one bit per gun group that is on
-    BYTE  m_abUnkDC[0x4];       // +0xdc
+    DWORD m_dwResetAt;          // +0xdc timer tick of the last Reset
     DWORD m_dwRefireTime;       // +0xe0 ticks between the last two full charges
     DWORD m_dwChargedAt;        // +0xe4 tick it was last full
     float m_fMissing;           // +0xe8 m_f70 - m_f84 at the last tick
@@ -69,18 +84,21 @@ public:
     short m_sHeat;              // +0x100 raised by m_sHeatPerShot per shot, cools in Drain
     short m_sHeatPerShot;       // +0x102
     short m_sCooling;           // +0x104 heat lost per second at full level
-    BYTE  m_abUnk106[0x2];      // +0x106
+    short m_s106;               // +0x106
     short m_sHeatHigh;          // +0x108 above it the gun cools at a third of the rate
-    BYTE  m_abUnk10a[0x10];     // +0x10a
+    BYTE  m_abUnk10a[0xe];      // +0x10a
+    unsigned short m_us118;     // +0x118
     unsigned short m_usDamage;  // +0x11a damage per hit
     float m_fDamageScale;       // +0x11c
     unsigned short m_usRange;   // +0x120
-    BYTE  m_abUnk122[0x6];      // +0x122
+    unsigned short m_us122;     // +0x122
+    bool  m_b124;               // +0x124
+    BYTE  m_abUnk125[0x3];      // +0x125
     CStr  m_cStr128;            // +0x128
     CStr  m_cStr134;            // +0x134
-    BYTE  m_abUnk140[0x4];      // +0x140
-    SGunVec m_v144;             // +0x144
-    SGunVec m_v150;             // +0x150
+    DWORD m_dw140;              // +0x140
+    CXYZ_f m_v144;             // +0x144
+    CXYZ_f m_v150;             // +0x150
     int   m_iGrade;             // +0x15c the gun's weight in Update is (signed char)m_iGrade / 4 + 1
     DWORD m_dw160;              // +0x160 (the factory news 0x164 bytes)
 };

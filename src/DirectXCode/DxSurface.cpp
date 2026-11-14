@@ -1001,3 +1001,24 @@ void CDxSurface::CopyFromBuffer(const void* pSrcBuf, int iBits, int iArg2, int i
         break;
     }
 }
+
+// Describes a DirectDraw pixel format into rcOut and returns its text (not yet decompiled).
+char* DescribePixelFormat(CStr* pcOut, DDPIXELFORMAT* pddpf);
+
+// FUNCTION: 0x54b880 ?EnumZBufferCallback@@YGJPAU_DDPIXELFORMAT@@PAX@Z
+// Z-buffer enumeration callback: keeps the deepest format up to 16 bits, stops at 16.
+HRESULT WINAPI EnumZBufferCallback(DDPIXELFORMAT* pddpf, void* pContext)
+{
+    if (pddpf->dwFlags == DDPF_ZBUFFER)
+    {
+        CStr cDesc(0x1000);
+        DxLog(g_pDx7Api, "EnumZBufferCallback: %s", DescribePixelFormat(&cDesc, pddpf));
+        if (pddpf->dwZBufferBitDepth <= 16)
+        {
+            *(DDPIXELFORMAT*)pContext = *pddpf;
+            if (pddpf->dwZBufferBitDepth >= 16)
+                return D3DENUMRET_CANCEL;
+        }
+    }
+    return D3DENUMRET_OK;
+}
