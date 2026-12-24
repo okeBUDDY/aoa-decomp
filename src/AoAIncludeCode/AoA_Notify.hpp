@@ -13,7 +13,7 @@ class CDataStream;
 struct SNotifyRecord                 // 0x2c bytes
 {
     SNotifyRecord();                 // 0x4a0560
-    void Read(CDataStream& rcStream);    // 0x4a05b0
+    bool Read(CDataStream& rcStream);    // 0x4a05b0
     // Reset the fields a freshly filled record must not carry over.
     void ClearState()
     {
@@ -43,6 +43,7 @@ struct SNotifyKey
 {
     SNotifyKey();                    // 0x4a0590
     DWORD GetId() const { return m_dwId; }
+    void Write(CDataStream& rcStream);  // inline in AoA_Notify.cpp
 
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04
@@ -53,7 +54,9 @@ struct SNotifyKey
 // An entry of a CDataHdlr's directory. Placeholder.
 struct SDataEntry                    // 0x118 bytes
 {
-    char  m_acName[0x118];           // +0x00 (the rest is not known)
+    char  m_acName[0x108];           // +0x00 (its length is not known)
+    DWORD m_dwSize;                  // +0x108
+    BYTE  m_abUnk10c[0xc];           // +0x10c
 };
 
 // UtilCode store the records are serialized in.
@@ -74,6 +77,8 @@ public:
     bool  GetEntryInfo(WORD usIndex, struct SDataEntry* psEntry);   // 0x56aad0 (placeholder name)
     bool  WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
                       int iArg5, int iArg6);        // 0x56ac00
+    bool  FindEntry(const char* pcName, struct SDataEntry* psEntry);     // 0x56ab20 (placeholder name)
+    void  Unknown56b6b0(const char* pcName);        // 0x56b6b0
     bool  Commit(const char* pcName, int iArg);     // 0x56b940 (placeholder name)
 
     BYTE  m_abUnk00[0xe];
@@ -85,12 +90,23 @@ public:
     char  m_acFile[0x178 - 0x70];    // +0x70 the data file's name
 };
 
-// An item CSquadMgr tells its listener about. Only the id is known.
-struct SSquadItem
+// A game-server/arena entry from the squad manager.
+struct SArenaInfo
 {
-    DWORD m_dwId;                    // +0x00
-    BYTE  m_abUnk04[0x3c];
-    bool  m_bRemoved;                // +0x40 PurgeFlaggedItems drops these (placeholder name)
+    // Only destroys the strings; defined out of line in AoA_Client_Comm.cpp,
+    // where the original's copy (0x436160) sits.
+    ~SArenaInfo();
+    SArenaInfo() {}
+
+    DWORD m_dwId;                       // +0x00 (0: the totals record)
+    unsigned short m_usUnk04;           // +0x04
+    int  m_iPlayers;                    // +0x08 players in the arena
+    CStr m_cName;                       // +0x0c
+    CStr m_cStr18;                      // +0x18
+    CStr m_cBackground;                 // +0x24
+    CStr m_cTerrain;                    // +0x30
+    int  m_iMinLevel;                   // +0x3c lowest player level allowed in
+    bool m_bRemoved;                    // +0x40 PurgeFlaggedItems drops these (placeholder name)
 };
 
 // What CSquadMgr tells its listener (the station dialog's first base).
@@ -102,8 +118,8 @@ public:
     virtual void RemovePlayer(DWORD dwId);                          // slot 1
     virtual void ClearPlayers();                                    // slot 2
     // An arena's entry changed (id 0: only the total player count).
-    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, int iArg);  // slot 3
-    virtual void RemoveItem(struct SSquadItem* pcItem);                        // slot 4
+    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, bool bNew);  // slot 3
+    virtual void RemoveItem(struct SArenaInfo* pcItem);                        // slot 4
     virtual void RefreshSquadCombos();                              // slot 5
     virtual void OnSquadListChanged();                              // slot 6
     // A block of data from the station; type 6 is the squad messages of the day.
@@ -131,23 +147,37 @@ public:
     struct SArenaInfo* NextArena(bool bRestart);        // 0x4a1450
     struct SArenaInfo* FindArena(int iId);              // 0x4a1470
     int GetTotalPlayers();                              // 0x4a14a0 (placeholder name)
-    // Look a player up by id (placeholder name).
-    bool FindPlayer(SNotifyKey* pcKey, DWORD dwId);     // 0x4a0f50
+    // Look a player up by name in the data handler (placeholder name).
+    bool FindPlayer(SNotifyKey* pcKey, const char* pcName);     // 0x4a0f50
     // Add a record for pcRecord at the head of the list (log name
     // CAOANotify::AddNotificationEntry); an existing one for its id is returned.
     SNotifyRecord* AddNotificationEntry(SNotifyKey* pcRecord);     // 0x4a14d0
     void UpdatePlayer(const char* pcName, DWORD dwId, int iRank, int iArg);    // 0x4a1990 (placeholder name)
+    // Store pcRecord in the data handler.
+    void AddFileRecord(SNotifyKey* pcRecord, int iArg);     // 0x4a16c0 (name from its log text)
+    // Set a listed player's state, telling the listener what changed (placeholder name).
+    void SetPlayerState(DWORD dwId, int iArg1, unsigned short usArg2, int iArg3, DWORD dwArg4);     // 0x4a1a30
+    // Add an arena or change its entry.
+    void SetGameServerInfo(struct SArenaInfo* psGameServer);    // 0x4a1ab0 (name from its log text)
+    // Mark every record, or take one's mark off; PurgeFlagged drops the marked (placeholder names).
+    void FlagRecords();                                 // 0x4a1b90
+    bool UnflagRecord(DWORD dwId);                      // 0x4a1bb0
+    // Mark every arena; only while a listener is set (placeholder name).
+    void FlagItems();                                   // 0x4a15b0
     // Drop every item marked m_bRemoved, telling the listener; only while one listens.
     void PurgeFlaggedItems();                           // 0x4a15d0 (placeholder name)
     // Unlink and delete every record with m_bUnk20 set, telling the listener.
     void PurgeFlagged();                                // 0x4a1650 (placeholder name)
 
-    // Inline; the out-of-line copy is 0x4a0ba0.
-    SNotifyRecord* Find(int iId)
+    // The listed record with that id, or NULL.
+    SNotifyRecord* Find(int iId);                       // 0x4a0ba0
+
+    // The node of an arena, or NULL (placeholder name; always inlined).
+    CLinkIDNode<struct SArenaInfo, unsigned int>* FindArenaNode(DWORD dwId)
     {
-        for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
-            if (p->m_dwId == (DWORD)iId)
-                return p;
+        for (CLinkIDNode<struct SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->m_pcItem->m_dwId == dwId)
+                return pcNode;
         return NULL;
     }
 
@@ -163,8 +193,8 @@ public:
     }
 
     SNotifyRecord* m_pFirst;         // +0x00
-    CLinkIDList<struct SSquadItem> m_cItems;  // +0x04 items the listener is told about (type unknown)
-    DWORD          m_dwUnk14;        // +0x14
+    CLinkIDList<struct SArenaInfo> m_cItems;  // +0x04 items the listener is told about (type unknown)
+    CLinkIDNode<struct SArenaInfo, unsigned int>* m_pcItem;   // +0x14 where NextArena is
     CDataHdlr*     m_pcDataHdlr;     // +0x18
     int            m_iFillIndex;     // +0x1c
     ISquadNotify*  m_pcNotify;       // +0x20 the station dialog, while it listens

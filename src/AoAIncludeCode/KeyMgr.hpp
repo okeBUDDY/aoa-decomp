@@ -71,6 +71,13 @@ public:
     CActionName() { Set("Undef"); }                 // 0x4c0db0
 };
 
+#ifdef AOA_SHIPSYSTEM_HPP
+// What the views on the keys link to (CLinkedView in GameView.hpp).
+class CKeyLinker : public CClassLinker<CKeyLinker>
+{
+};
+#endif
+
 class CKeyMgr
 {
 public:
@@ -112,9 +119,27 @@ public:
     bool BindKey(short sDevice, int iKeyId);        // 0x4bef40 (placeholder name)
     void BindKey(int iKeyId, CKeyInfo* pcDefault);  // 0x4bb530 (placeholder name)
     // describe the held keys into pcText (placeholder name)
-    void DescribeHeldKeys(CStr* pcText, int iArg);  // 0x4bbd70
+    // or pcKey's combination if there is one
+    void DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey);   // 0x4bbd70
+    // The parts the control settings window uses (placeholder names).
+    CKeyInfo* AddKey(const CKeyInfo& rcKey);        // 0x4bad70 NULL if there is one like it
+    int  FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound);  // 0x4bb800 how many
+    void UnmapKey(CKeyInfo* pcKey);                 // 0x4bb960
+    void RemoveKey(CKeyInfo* pcKey);                // 0x4bbb30
+    bool ParseKey(CStr* pcText, CKeyInfo* pcKey);   // 0x4bd190
+    void RestoreDefaults();                         // 0x4beb70
+#ifdef AOA_SHIPSYSTEM_HPP
+    void AddView(CClassView* pcView) { m_cLinker.AddView(pcView); }
+#endif
+    void SetHelpBox(CWinTextBox* pcBox);            // 0x4bef90
+    void ShowGroup(int iGroup);                     // 0x4bf0a0 tells the views the keys of a group
 
-    unsigned char             m_abUnrecovered[0x58];     // +0x00
+    unsigned char             m_abUnrecovered[0x18];     // +0x00
+#ifdef AOA_SHIPSYSTEM_HPP
+    CKeyLinker                m_cLinker;                 // +0x18 tells its views about the keys
+#else
+    unsigned char             m_abLinker[0x40];          // +0x18
+#endif
     CPtrDataList<CKeyInfo>    m_cDefaultKeys;            // +0x58 built-in bindings (merged in by 0x4bea70)
     unsigned char             m_abUnrecovered0[8];       // +0x68
     CKeyList*                 m_pcKeys;                  // +0x70

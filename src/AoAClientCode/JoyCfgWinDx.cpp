@@ -1,0 +1,264 @@
+// AoAClientCode\JoyCfgWinDx.cpp: the window that sets the curve of the joystick.
+#include "StdAfx.h"
+#include "JoyCfgWinDx.hpp"
+#include "AoAScene.h"
+#include "../GfxCode/GameWndMgr.hpp"
+#include "../UtilCode/AoAAssert.hpp"
+#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+
+// FUNCTION: 0x46a340 ??0CJoyCfgWin@@QAE@XZ
+CJoyCfgWin::CJoyCfgWin()
+    : CGfxWin(NULL), m_cBlock(0)
+{
+    SetName("JoyCfg Win");
+    m_dwTexture = 0;
+    m_iFrame = 0;
+    m_iBack = 0;
+    m_iTrack = 0;
+    m_iThumb = 0;
+    m_iGraphBack = 0;
+    SetCanActivate(true);
+    SetMargins(10, 10, 10, 10);
+    m_bLoadSize = false;
+    m_sGraph.SetAll(0, 0, 0, 0);
+    m_cBlock.Setup(1, 1, 0, 1);
+    m_cCurve.SetupLines(true, true);
+    m_cSlider.SetHorizontal(true);
+    m_cSlider.SetMinThumb(10);
+    m_cSlider.SetPage(1);
+    m_cSlider.SetRange(0, 100);
+    m_cSlider.AddListener(this, this);
+    Attach(this);
+    Show(false);
+    AddChild(&m_cSlider, false);
+    AddChild(&m_cTitle, false);
+    AddChild(&m_cClose, false);
+    m_cClose.AddListener(this, NULL);
+    m_cTitle.SetCanActivate(false);
+    m_cTitle.SetCanFocus(false);
+    MoveTo(400, 200);
+    SetSize(150, 100);
+    m_fCurve = 0.5f;
+    m_cSlider.SetPos(0);
+}
+
+// FUNCTION: 0x46a580 ??_GCJoyCfgWin@@UAEPAXI@Z
+// FUNCTION: 0x46a5a0 ??1CJoyCfgWin@@UAE@XZ
+
+// FUNCTION: 0x46a7a0
+void CJoyCfgWin::Setup()
+{
+#line 57
+    AOA_ASSERT(g_pDx7Api);
+    AOA_ASSERT(g_pDx7Api->IsActive());
+    m_dwTexture = g_pDx7Api->GetImageMgr()->Load("CtrlCfg1.tga", 0, 0, 0);
+
+    m_iFrame = m_cBlock.AddFrame(8, 0);
+    m_cBlock.SetColor(m_iFrame, &SWinColor(0x2e, 0x43, 0x65, 0x78));
+    m_iBack = m_cBlock.AddRects(1, 0);
+    m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31, 0x78));
+    m_cBlock.SetTex(m_iBack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+    m_iTrack = m_cBlock.AddRects(1, 0);
+    m_cBlock.SetColor(m_iTrack, &SWinColor(0x37, 0x37, 0x37, 0x32));
+    m_cBlock.SetTex(m_iTrack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+    m_iThumb = m_cBlock.AddFrame(8, 0);
+    m_iGraphBack = m_cBlock.AddRects(1, 0);
+    m_cBlock.SetColor(m_iGraphBack, &SWinColor(0, 0, 0, 0x78));
+    m_cBlock.SetTex(m_iGraphBack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+
+    SRect sTex;
+    sTex.SetPosSize(0x3e, 0x72, 13, 13);
+    m_cClose.SetBlock(&m_cBlock, NULL, &SWinPoint(128, 128));
+    m_cClose.SetState(DXBTN_DOWN, &SWinColor(0xc8, 0xc8, 0xc8, 0x78), &sTex, 0);
+    m_cClose.SetState(DXBTN_HOVER, &SWinColor(0xff, 0xff, 0xff, 0xff), &sTex, 0);
+    m_cClose.SetState(DXBTN_UP, &SWinColor(0xff, 0, 0xff, 0xff), &sTex, 0);
+
+    SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft, sRight;
+    sTopLeft.SetPosSize(0x5b, 0x4b, 5, 5);
+    sBottomLeft.SetPosSize(0x5b, 0x50, 5, -5);
+    sTopRight.SetPosSize(0x60, 0x4b, -5, 5);
+    sBottomRight.SetPosSize(0x60, 0x50, -5, -5);
+    sTop.SetPosSize(0x60, 0x4b, 16, 5);
+    sBottom.SetPosSize(0x60, 0x50, 16, -5);
+    sLeft.SetPosSize(0x5b, 0x50, 5, 16);
+    sRight.SetPosSize(0x60, 0x50, -5, 16);
+    m_cBlock.SetFrameTex(m_iFrame, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
+        &sLeft, &sRight, 128, 128);
+    sTopLeft.SetPosSize(0x5c, 0, 3, 4);
+    sBottomLeft.SetPosSize(0x5c, 0x1b, 3, 4);
+    sTopRight.SetPosSize(0x67, 0, 3, 4);
+    sBottomRight.SetPosSize(0x67, 0x1b, 3, 4);
+    sTop.SetPosSize(0x5f, 0, 8, 4);
+    sBottom.SetPosSize(0x5f, 0x1b, 8, 4);
+    sLeft.SetPosSize(0x5c, 4, 3, 23);
+    sRight.SetPosSize(0x67, 4, 3, 23);
+    m_cBlock.SetFrameTex(m_iThumb, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
+        &sLeft, &sRight, 128, 128);
+
+    m_cTitle.Setup(g_pDx7Api, m_dwTexture, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(128, 128));
+    m_cTitle.SetColors(&SWinColor(0xf7, 0xbb, 0x31), &SWinColor(0, 0, 0, 0));
+    m_cTitle.SetText("Joystick Curve:");
+    float fPos = (0.5f - g_cLoginInfo.GetJoyCurve()) * 99.0f;
+    m_cSlider.SetPos((int)(fPos * 4.0f));
+    Layout();
+}
+
+// FUNCTION: 0x46ada0
+bool CJoyCfgWin::OnKey(CKeyMgr* pcKeyMgr)
+{
+    if (!m_bActive)
+        return false;
+    bool bUsed = CGfxWin::OnKey(pcKeyMgr);
+    if (!bUsed)
+    {
+        bUsed = true;
+        switch (pcKeyMgr->m_byLastChar)
+        {
+        case VK_LEFT:
+            m_cSlider.Step(-1);
+            break;
+        case VK_RIGHT:
+            m_cSlider.Step(1);
+            break;
+        default:
+            bUsed = false;
+        }
+    }
+    return bUsed;
+}
+
+// FUNCTION: 0x46ae20
+void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
+{
+    m_cBlock.SetFrame(m_iThumb, psThumb, &SWinPoint(3, 4));
+    float fPos = iPos * 0.25f;
+    g_cLoginInfo.m_fB4 = m_fCurve = 0.5f - fPos / 99.0f;
+    UpdateCurve();
+}
+
+// FUNCTION: 0x46ae90
+void CJoyCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
+{
+    if (pcBtn == &m_cClose && bDown)
+    {
+        ShowSceneMessage("Joystick Curve display can be recalled using <F3>");
+        Show(false);
+    }
+}
+
+// FUNCTION: 0x46aed0
+void CJoyCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
+{
+    if (pcRef->m_iId == GetId())
+        Layout();
+    else if (pcRef->m_iId == m_cSlider.GetId())
+        m_cBlock.SetRect(m_iTrack, psScreen);
+}
+
+// FUNCTION: 0x46af10
+void CJoyCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
+{
+    if (pcRef->m_iId == GetId())
+    {
+        Layout();
+        SRect sRect;
+        sRect.SetPosSize(m_sInner.GetWidth() - 13, -3, 13, 13);
+        m_cClose.SetRect(&sRect);
+        sRect.left = 0;
+        sRect.right = m_sInner.GetWidth() - 1;
+        sRect.bottom = m_sInner.GetHeight() - 1;
+        sRect.top = sRect.bottom - 15;
+        m_cSlider.SetRect(&sRect);
+    }
+    else if (pcRef->m_iId == m_cSlider.GetId())
+        m_cBlock.SetRect(m_iTrack, psScreen);
+}
+
+// FUNCTION: 0x46afd0
+void CJoyCfgWin::Layout()
+{
+    m_cBlock.SetFrame(m_iFrame, &m_sScreen, &SWinPoint(5, 5));
+    SRect sBack = m_sScreen;
+    sBack.Inflate(-5, -5);
+    m_cBlock.SetRect(m_iBack, &sBack);
+    m_cTitle.SetRect(&SRect(0, -5, 100, 10));
+    m_sGraph = m_sScreen;
+    m_sGraph.Inflate(-10, -10);
+    m_sGraph.top += 12;
+    m_sGraph.bottom -= 18;
+    m_cBlock.SetRect(m_iGraphBack, &m_sGraph);
+}
+
+// FUNCTION: 0x46b0f0
+void CJoyCfgWin::UpdateCurve()
+{
+    if (m_cCurve.GetVertexCount() == 0)
+    {
+        m_cCurve.AddVertices(CURVE_POINTS, false);
+        m_cCurve.SetColor(0, 2, 0xff0f77f7);
+        m_cCurve.SetColor(CURVE_POINTS - 1, 1, 0xff0f77f7);
+        m_cCurve.SetColor(2, CURVE_POINTS - 3, 0xffb477f7);
+    }
+    float fStep = m_sGraph.GetWidth() / (float)CURVE_STEPS;
+    m_cCurve.SetVertexRHW(0, m_sGraph.right - 0.5f, m_sGraph.top - 0.5f, 0.0f, 1.0f);
+    float fX = m_sGraph.left;
+    float fLinear = (0.25f - GetCurve()) * -4.0f;
+    float fSquare = 1.0f - fLinear;
+    for (int i = 1; i < CURVE_POINTS; i++)
+    {
+        float fT = (fX - m_sGraph.left) / m_sGraph.GetWidth();
+        float fAbs = fT > 0.0f ? fT : -fT;
+        float fY = m_sGraph.bottom - (fT * fT * fSquare + fAbs * fLinear) * m_sGraph.GetHeight();
+        m_cCurve.SetVertexRHW(i, fX - 0.5f, fY - 0.5f, 0.0f, 1.0f);
+        fX += fStep;
+    }
+}
+
+// FUNCTION: 0x46b280
+void CJoyCfgWin::OnWinActivate(SWinRef* pcRef, bool bOn)
+{
+    if (pcRef->m_iId == GetId())
+    {
+        if (bOn)
+        {
+            m_cBlock.SetColor(m_iFrame, &SWinColor(0x0f, 0x77, 0xf7));
+            m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31));
+            m_cBlock.SetColor(m_iTrack, &SWinColor(0, 0, 0));
+        }
+        else
+        {
+            m_cBlock.SetColor(m_iFrame, &SWinColor(0x2e, 0x43, 0x65, 0x78));
+            m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31, 0x78));
+            m_cBlock.SetColor(m_iTrack, &SWinColor(0, 0, 0, 0x78));
+        }
+    }
+}
+
+// FUNCTION: 0x46b390
+void CJoyCfgWin::Draw()
+{
+    if (!m_bVisible)
+        return;
+    IDirect3DDevice7* piDev = g_pDx7Api->m_c3DSurface.m_pDevice;
+#line 295
+    AOA_ASSERT(piDev);
+    g_pDx7Api->GetImageMgr()->SetTexture(m_dwTexture, 0, 0);
+    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
+    pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+    pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+    pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
+    pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
+    m_cBlock.Draw(piDev);
+    m_cTitle.Draw(piDev);
+    g_pDx7Api->GetImageMgr()->Unknown534390();
+    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    m_cCurve.Draw(piDev, 0);
+    pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
+    pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
+}

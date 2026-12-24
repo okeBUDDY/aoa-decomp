@@ -237,7 +237,7 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
         pcBatch = pcBatches->AddNode();
         pcBatch->SetNodeID(dwTexture);
         pcFVF = pcBatch->m_pcItem;
-        pcFVF->m_dwPrimType = D3DPT_TRIANGLELIST;
+        pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
         pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
         pcFVF->SetTexCount(1);
         pcFVF->Rebuild();
@@ -247,7 +247,7 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
     WORD wVertex = pcFVF->Enable(1);
     pcFVF->SetColor(wVertex, 4, dwColor);
     pcFVF->SetPosition(wVertex, &rc, 0, 1.0f);
-    pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_adwUnk70[0], &pcItem->m_adwUnk70[2]);
+    pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_afUV[0], &pcItem->m_afUV[2]);
 }
 
 // FUNCTION: 0x554b50
@@ -276,7 +276,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
                     pcBatch = pcBatches->AddNode();
                     pcBatch->SetNodeID(dwTexture);
                     pcFVF = pcBatch->m_pcItem;
-                    pcFVF->m_dwPrimType = D3DPT_TRIANGLELIST;
+                    pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
                     pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
                     pcFVF->SetTexCount(1);
                     pcFVF->Rebuild();
@@ -286,7 +286,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
                 WORD wVertex = pcFVF->Enable(1);
                 pcFVF->SetColor(wVertex, 4, psDraw->m_dwColor);
                 pcFVF->SetPosition(wVertex, &psDraw->m_rc, 0, 1.0f);
-                pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_adwUnk70[0], &pcItem->m_adwUnk70[2]);
+                pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_afUV[0], &pcItem->m_afUV[2]);
             }
         }
     }
@@ -321,7 +321,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
         for (CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches->m_pcFirstNode;
              pcBatch != NULL; pcBatch = pcBatch->m_pcNext)
         {
-            if (pcBatch->m_pcItem->GetPrimCount() != 0)
+            if (pcBatch->m_pcItem->GetVertexCount() != 0)
             {
                 m_pImageMgr->SetTexture(pcBatch->m_cID, 0, 0);
                 pcBatch->m_pcItem->Draw(piDevice, 0);

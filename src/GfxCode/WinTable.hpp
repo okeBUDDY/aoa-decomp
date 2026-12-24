@@ -24,7 +24,7 @@ class CWinSlider : public CGfxWin, public IWinNotify, public IWinBtnNotify
 {
 public:
     CWinSlider();                                    // 0x5151c0
-    virtual ~CWinSlider() {}                         // 0x515350
+    virtual ~CWinSlider();                            // 0x515350
     virtual void OnSlide(int iPos, SRect* psThumb) {}       // slot 10 0x44e7e0
 
     // IWinNotify (own changes and the thumb's)
@@ -42,6 +42,10 @@ public:
     void SetPos(int iPos);                           // 0x5154f0
     void SetThumbMargins(int iLeft, int iTop, int iRight, int iBottom);   // 0x515530
     void AddListener(ISliderNotify* pcSliderNotify, IWinNotify* pcNotify);      // 0x5155b0
+    int  GetMin() const { return m_iMin; }
+    int  GetMax() const { return m_iMax; }
+    void Step(int iBy) { SetPos(m_iPos + iBy); }
+    void Grow(int iBy) { SetRange(m_iMin, m_iMax + iBy); }
     void PlaceThumb();                               // 0x5156f0 thumb from position
     void ReadThumb();                                // 0x515970 position from thumb
     // the area the thumb moves in
@@ -101,6 +105,10 @@ struct SWinTableCol
 
 struct SWinPoint
 {
+    SWinPoint() {}
+    SWinPoint(int iX, int iY) { x = iX; y = iY; }
+    void Set(int iX, int iY) { x = iX; y = iY; }
+
     int x, y;
 };
 
@@ -187,7 +195,7 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify
 {
 public:
     CWinTable(const char* pcName);                   // 0x515cd0
-    virtual ~CWinTable() {}                          // 0x44a400
+    // implicit dtor (0x44a400)
     virtual void Update();                           // slot 4 0x5164e0 draws the cells in view
     virtual CGfxWin* OnMouse(CGameWndMgr* pcMouse);  // slot 7 0x5160b0
 
@@ -220,6 +228,7 @@ public:
         SWinColor* psColor);                         // 0x517340
     void SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage, SRect* psSource,
         SWinPoint* psUnk);                           // 0x517490
+    void SetRowGap(int iGap) { m_iRowGap = iGap; }
     void RemoveRow(int iRow);                        // 0x517550
     SWinTableCell* FindCell(int iRow, int iCol);     // 0x5175f0
     unsigned long GetCellData(int iRow, int iCol);   // 0x517610

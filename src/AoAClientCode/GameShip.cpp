@@ -14,6 +14,7 @@
 #include "../AoADBaseCode/TunedSystemData.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "ClientComm.h"
+#include "../AoAAICode/AutoPilot.hpp"
 
 extern CTimer* g_pTimer;                // 0x5e350c
 extern CResMgr g_cResMgr;               // 0x5e4200
@@ -549,7 +550,7 @@ void CGameShip::Unknown1()
     m_dwUnk334 = 0;
     m_dwUnk338 = 0;
     if (m_pcUnk31c)
-        m_pcUnk31c->SetTarget(NULL, 0);
+        m_pcUnk31c->SetActive(false, NULL);
 }
 
 // FUNCTION: 0x49dd20 ?Unknown2@CGameShip@@UAEXXZ
@@ -798,11 +799,11 @@ void CGameShip::FreeUnk328()
     }
 }
 
-// FUNCTION: 0x49e8d0 ?GetUnk31c@CGameShip@@QAEPAVCShipUnk31c@@XZ
-CShipUnk31c* CGameShip::GetUnk31c()
+// FUNCTION: 0x49e8d0 ?GetUnk31c@CGameShip@@QAEPAVCAutoPilot@@XZ
+CAutoPilot* CGameShip::GetUnk31c()
 {
     if (!m_pcUnk31c)
-        m_pcUnk31c = new CShipUnk31c;
+        m_pcUnk31c = new CAutoPilot;
     return m_pcUnk31c;
 }
 

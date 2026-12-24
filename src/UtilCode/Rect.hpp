@@ -9,6 +9,13 @@ struct SRect
     int left, top, right, bottom;
 
     SRect() {}
+    SRect(int iLeft, int iTop, int iRight, int iBottom)
+    {
+        left = iLeft;
+        top = iTop;
+        bottom = iBottom;
+        right = iRight;
+    }
 
     SRect& operator=(const SRect& rs)
     {
@@ -25,6 +32,14 @@ struct SRect
         bottom = iBottom;
         right = iRight;
     }
+    // the same with the fields stored in order
+    void SetAll(int iLeft, int iTop, int iRight, int iBottom)
+    {
+        left = iLeft;
+        top = iTop;
+        right = iRight;
+        bottom = iBottom;
+    }
     void SetWidth(int iWidth) { right = left + iWidth - 1; }
     void SetHeight(int iHeight) { bottom = top + iHeight - 1; }
     int GetWidth() const { return right - left + 1; }
@@ -39,6 +54,14 @@ struct SRect
         left += iX;
         right += iX;
         top += iY;
+        bottom += iY;
+    }
+    // grows by iX and iY at each side
+    void Inflate(int iX, int iY)
+    {
+        left -= iX;
+        right += iX;
+        top -= iY;
         bottom += iY;
     }
     void SetPos(int iX, int iY)

@@ -7,11 +7,14 @@
 struct IDirect3DDevice7;
 
 // The in-game chat window (between AoAGfxChatWin.cpp and GroupCommWin.cpp).
+class CTargetFilter;
 class CGfxChatWin
 {
 public:
     void SetScrollLock(bool bOn);    // 0x425c90
     void SendText(struct SChatMsg* pMsg, const char* pcText);   // 0x423390 (placeholder name)
+    // the private chat window called pcName, or a new one (placeholder name)
+    class CPrivateChatWin* OpenPrivate(const char* pcName, int iArg, CTargetFilter* pcTarget);    // 0x422f10
 };
 
 // Member at scene +0x48: three cleared words and a destructor.
@@ -77,10 +80,10 @@ public:
 
 // Base of the in-game window classes the window manager holds
 // (GfxCode window base, 0x511xxx).
-class CGfxWin
+class CSceneWin
 {
 public:
-    virtual ~CGfxWin();
+    virtual ~CSceneWin();
     virtual void Unknown1();
     virtual void Unknown2();
     virtual void Unknown3();
@@ -102,7 +105,7 @@ public:
 
 // AoAClientCode\OptionsDisplay.cpp (ctor 0x478240): the in-game options menu.
 class CViewTarget;
-class COptionsDisplay : public CGfxWin
+class COptionsDisplay : public CSceneWin
 {
 public:
     COptionsDisplay();
@@ -132,7 +135,7 @@ class CWinMgr
 public:
     CWinMgr();
     virtual ~CWinMgr();
-    void Add(CGfxWin* pcWin, int iFlags);   // 0x514400
+    void Add(CSceneWin* pcWin, int iFlags);   // 0x514400
     bool OnKeys(class CKeyMgr* pcKeys);      // 0x514680 true when a window took the keys
     void Unknown514940();            // 0x514940
     void Unknown514960();            // 0x514960
@@ -177,15 +180,15 @@ class CDxSurface;
 
 // GfxCode window manager for the 2D overlays (ctor 0x4f1610).
 class CGfx52fd60;
-class CGfxWinMgr
+class CSceneWinMgr
 {
 public:
-    CGfxWinMgr();
+    CSceneWinMgr();
     virtual void Unknown0();
     virtual void SetTarget(CDxSurface* pcTarget);   // slot 1
     virtual bool OnKeys(class CKeyMgr* pcKeys);     // slot 2 true when a window took the keys
     virtual void SetGfx(CDx7Api* pcGfx);            // slot 3
-    CGfxWin* Find(const char* pcName);              // 0x4f1b60
+    CSceneWin* Find(const char* pcName);              // 0x4f1b60
     void Add4f18c0(CGfx52fd60* pcWin, int iArg);    // 0x4f18c0
     void Unknown4f1f40();                           // 0x4f1f40
     void Unknown4f1f60();                           // 0x4f1f60
@@ -232,17 +235,9 @@ public:
 #include "../AoAIncludeCode/MusicEngine.hpp"
 class CGameShip;
 class CGameSelf;
-class CMissileAI                     // 0x4e3e90
-{
-public:
-    CMissileAI();
-    void Track(CGameSelf* pcSelf);   // 0x4e4bb0
-    CGameShip* m_pTarget;            // +0x00 ship the missile is locked on
-    BYTE m_ab[0xac];
-};
-
+#ifndef MENTORDISPLAY_HPP                 // the whole class is in MentorDisplay.hpp
 // AoAClientCode\MentorDisplay.cpp (ctor 0x46eb00).
-class CMentorDisplay : public CGfxWin
+class CMentorDisplay : public CSceneWin
 {
 public:
     CMentorDisplay();
@@ -267,11 +262,14 @@ public:
     CPartD m_cPartD;                 // +0x6c4
     class CMentorText* m_pcText;     // +0xdb0 (sizeof 0xdb4)
 };
-class CMentorText
+#endif
+#ifndef MENTORTEXT_HPP
+class CMentorText                    // the whole class is in MentorText.hpp
 {
 public:
     void Update();                   // 0x46e850
 };
+#endif
 
 // GfxCode\ExplosionHdlr.cpp (ctor 0x507920).
 class CExplosionHdlr
@@ -281,13 +279,13 @@ public:
     void SetArg(DWORD dw) { m_dwArg = dw; }
 
     BYTE  m_abUnrecovered[0x20];
-    DWORD m_dwUnk20;                 // +0x20 (from CDx7Api +0x25a4)
+    class CDxObjMgr* m_pcObjMgr;     // +0x20 (from CDx7Api)
     DWORD m_dwArg;                   // +0x24
 };
 
 // The CGfxWin data in front of CTimeWinDx's secondary bases (0x10c bytes); the
-// member-less CGfxWin above is an older view (see GfxCode\GfxWin.hpp).
-class CGfxWinBody : public CGfxWin
+// member-less CSceneWin above is an older view of it (see GfxCode\GfxWin.hpp).
+class CGfxWinBody : public CSceneWin
 {
 public:
     DWORD m_bShown : 1;              // +0x004
@@ -336,7 +334,7 @@ public:
 // A child panel of the roster window (ctor 0x512bc0, vtable 0x595e08, 0x164 bytes):
 // CTimeWinDx keeps one as its scroll bar and 20 more as the roster's sections.
 // Panels fade in or out over 200 ms (0x482300).
-class CGfxPanel : public CGfxWin
+class CGfxPanel : public CSceneWin
 {
 public:
     BYTE  m_bShown : 1;              // +0x004 bit 0
@@ -464,8 +462,8 @@ enum
     TIMEWIN_PANEL_LIST     = 11,     // rebuilt by Unknown481ee0 while dirty
     TIMEWIN_PANEL_COUNT    = 20
 };
-class CPointProjWin     : public CGfxWin { public: CPointProjWin();     void SetTextMgr(CDxTextMgr* p);  /* 0x47d4b0 */  BYTE m_ab[0x184]; };  // 0x47d2e0
-class CFighterSelectWin : public CGfxWin
+class CPointProjWin     : public CSceneWin { public: CPointProjWin();     void SetTextMgr(CDxTextMgr* p);  /* 0x47d4b0 */  BYTE m_ab[0x184]; };  // 0x47d2e0
+class CFighterSelectWin : public CSceneWin
 {
 public:
     CFighterSelectWin();
@@ -473,14 +471,14 @@ public:
     float m_fJoySensitivity;         // +0x258 stick response curve (0.5 default)
     BYTE  m_ab25c[0x7a0];
 };  // 0x46a340
-class CPointProjection  : public CGfxWin
+class CPointProjection  : public CSceneWin
 {
 public:
     CPointProjection();              // 0x47c5f0
     void Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages, CDx3DSurface* pc3D);   // 0x47c870
     BYTE m_ab[0x1a8];
 };
-class CDxMslDisplay     : public CGfxWin
+class CDxMslDisplay     : public CSceneWin
 {
 public:
     CDxMslDisplay();                 // 0x539460
@@ -488,8 +486,8 @@ public:
     void Set539c20(class CShipSystems* p);   // 0x539c20
     BYTE m_ab[0x214];
 };
-class CDxTrails         : public CGfxWin { public: CDxTrails();         BYTE m_ab[0x948]; };  // 0x562b20
-class CDxTgtShipWin     : public CGfxWin
+class CDxTrails         : public CSceneWin { public: CDxTrails();         BYTE m_ab[0x948]; };  // 0x562b20
+class CDxTgtShipWin     : public CSceneWin
 {
 public:
     CDxTgtShipWin();

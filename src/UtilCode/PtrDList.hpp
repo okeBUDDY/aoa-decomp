@@ -25,7 +25,7 @@ public:
     void RemoveAll()
     {
         while (m_pcLastNode != NULL)
-            delete m_pcLastNode;
+            m_pcLastNode->DeleteNode();
 #line 591
         AOA_ASSERT(m_uNodeCount == 0);
         AOA_ASSERT(m_pcFirstNode == NULL);
@@ -77,6 +77,7 @@ public:
             m_dwUnk14 = *pdwNodeID;
         m_bOwnsItem = true;
     }
+    D* GetItem() { return m_pcItem; }
     CPtrDNode* GetNext() const { return m_pcNext; }
     virtual ~CPtrDNode()
     {
@@ -187,6 +188,13 @@ public:
             pcPrev->m_pcNext = this;
     }
 
+    // unlink and delete this node; safe on NULL (a copy is at 0x455e40)
+    void DeleteNode()
+    {
+        if (this)
+            delete this;
+    }
+
     CPtrDNode* m_pcPrev;            // +0x04
     CPtrDNode* m_pcNext;            // +0x08
     CList*     m_pcParent;          // +0x0c
@@ -225,6 +233,7 @@ public:
     {
         return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
     }
+    D* AddItem(D* pcItem, bool bOwnsItem) { return Add(pcItem, bOwnsItem)->m_pcItem; }
 };
 
 // add an item under a node ID; with m_bUnk set an existing node for the same

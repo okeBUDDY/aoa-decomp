@@ -215,7 +215,7 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMax
                     psHit->m_vPos = vHit;
                     psHit->m_vLocalNormal = vNormal;
                     psHit->m_vNormal = vNormal;
-                    GetWorldMatrix()->TransformVec((CVector*)&psHit->m_vNormal);
+                    GetWorldMatrix()->Transform(&psHit->m_vNormal);
                 }
                 return true;
             }

@@ -1479,7 +1479,7 @@ void CAOAStationDlg::InitControls(HWND hDlg)
     ::SendMessage(hServerList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
     CSquadMgr* pArenas = g_pClientComm->m_pSquadMgr;
     for (SArenaInfo* pcArena = pArenas->NextArena(true); pcArena; pcArena = pArenas->NextArena(false))
-        OnArenaUpdate(pcArena, 1);
+        OnArenaUpdate(pcArena, true);
 
     Button_SetCheck(GetDlgItem(m_hWnd, IDC_ST_SHOW_STATION), BST_UNCHECKED);
     Button_SetCheck(GetDlgItem(m_hWnd, IDC_ST_SHOW_ALL), BST_UNCHECKED);
@@ -1772,10 +1772,10 @@ void CAOAStationDlg::RemovePlayer(DWORD dwId)
     }
 }
 
-// FUNCTION: 0x459600 ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@H@Z
+// FUNCTION: 0x459600 ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@_N@Z
 // Show an arena's row (name, player count, second string) in the arena list,
 // adding it when new; the first one added becomes the selected server.
-void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, int iArg)
+void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, bool bNew)
 {
     if (m_hWnd)
     {
@@ -1831,8 +1831,8 @@ void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, int iArg)
     }
 }
 
-// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSSquadItem@@@Z
-void CAOAStationDlg::RemoveItem(SSquadItem* pcItem)
+// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSArenaInfo@@@Z
+void CAOAStationDlg::RemoveItem(SArenaInfo* pcItem)
 {
     if (m_hWnd)
     {

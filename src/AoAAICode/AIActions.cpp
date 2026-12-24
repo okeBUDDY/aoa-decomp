@@ -1,0 +1,248 @@
+// What an AI script can do and the events it does it on (0x4e0300-0x4e0d6f,
+// original directory D:\dv\aoa\src\AoAAICode; the file name is a guess).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include "../AoAClientCode/ClientComm.h"
+#include "../UtilCode/Random.hpp"
+#include "AIActions.hpp"
+
+extern CRandom* g_pRandom;          // 0x5e34ec
+
+// FUNCTION: 0x4e0300 ?DoAction@CActionAcquireHostile@@UAEXPAVCObjectAI@@@Z
+void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
+{
+    g_cLog.Printf("Acquiring Hostile Target");
+    if (!pcObjAI)
+    {
+        g_cLog.Printf("WARNING CActionAcquireHostile::DoAction pcObjAI null");
+        return;
+    }
+    CGameShip* pcObj = pcObjAI->m_pcShip;
+    CShipSystem* pcSystem = pcObjAI->m_pcSystem;
+    if (!pcObj)
+    {
+        g_cLog.Printf("WARNING CActionAcquireHostile::DoAction pcObj null");
+        return;
+    }
+    pcObjAI->SetTarget(NULL);
+    float fX, fY, fZ;
+    if (pcSystem)
+    {
+        CGameShipLabel* pcGfx = (CGameShipLabel*)pcSystem->LookUpLink(0x51870005);
+        if (!pcGfx)
+        {
+            g_cLog.Printf("WARNING CActionAcquireHostile::DoAction GetGfxLink returned NULL");
+            return;
+        }
+        fX = pcGfx->GetWorldPos()->x;
+        fY = pcGfx->GetWorldPos()->y;
+        fZ = pcGfx->GetWorldPos()->z;
+    }
+    else
+    {
+        fX = pcObj->m_sState.m_vPos.x;
+        fY = pcObj->m_sState.m_vPos.y;
+        fZ = pcObj->m_sState.m_vPos.z;
+    }
+    float fBest2 = m_fRange2;
+    pcObjAI->m_iTargetDist = 0;
+    int i;
+    for (i = 0; i < g_pGame->m_ucGameType; i++)
+    {
+        CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+        if (pcSelf->m_bUnk223 && pcSelf->m_pTeam != pcObj->m_pTeam && !pcSelf->m_bChaseTarget)
+        {
+            float fDZ = pcSelf->m_sState.m_vPos.z - fZ;
+            float fDY = pcSelf->m_sState.m_vPos.y - fY;
+            float fDX = pcSelf->m_sState.m_vPos.x - fX;
+            float fDist2 = fDX * fDX + fDY * fDY + fDZ * fDZ;
+            if (fDist2 < fBest2)
+            {
+                fBest2 = fDist2;
+                pcObjAI->m_iTargetDist = (int)sqrtf(fDist2);
+                pcObjAI->SetTarget(pcSelf);
+            }
+        }
+    }
+    for (i = 0; i < g_pGame->m_usLimit; i++)
+    {
+        CGameShip* pcShip = g_pGame->GetShip(i);
+        if (pcShip->m_bUnk223 && pcShip->m_pTeam != pcObj->m_pTeam && !pcShip->m_bChaseTarget &&
+            pcShip->m_bUnk2f4)
+        {
+            float fDZ = pcShip->m_sState.m_vPos.z - fZ;
+            float fDY = pcShip->m_sState.m_vPos.y - fY;
+            float fDX = pcShip->m_sState.m_vPos.x - fX;
+            float fDist2 = fDX * fDX + fDY * fDY + fDZ * fDZ;
+            if (fDist2 < fBest2)
+            {
+                fBest2 = fDist2;
+                pcObjAI->m_iTargetDist = (int)sqrtf(fDist2);
+                pcObjAI->SetTarget(pcShip);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x4e0580 ??0CActionEmit@@QAE@XZ
+CActionEmit::CActionEmit()
+{
+    m_pcString = NULL;
+    m_iEmitType = 0;
+}
+
+// FUNCTION: 0x4e05c0 ??1CActionEmit@@UAE@XZ
+CActionEmit::~CActionEmit()
+{
+    if (m_pcString)
+    {
+        delete m_pcString;
+        m_pcString = NULL;
+    }
+}
+
+// FUNCTION: 0x4e0630 ?SetStringToEmit@CActionEmit@@QAEXPBD@Z
+void CActionEmit::SetStringToEmit(const char* pcStr)
+{
+    if (!pcStr)
+    {
+        g_cLog.Printf("PANIC ::SetStringToEmit buf NULL");
+        return;
+    }
+    if (m_pcString)
+    {
+        delete m_pcString;
+        m_pcString = NULL;
+    }
+    m_pcString = new char[strlen(pcStr) + 1];
+    strcpy(m_pcString, pcStr);
+}
+
+static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText)
+{
+    g_pClientComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
+}
+
+// Near miss: only the registers of this, pcObj and i are swapped round (27 bytes).
+// FUNCTION: 0x4e06b0 ?DoAction@CActionEmit@@UAEXPAVCObjectAI@@@Z
+void CActionEmit::DoAction(CObjectAI* pcObjAI)
+{
+    if (!m_pcString)
+    {
+        g_cLog.Printf("WARNING CActionEmit::DoAction null String");
+        return;
+    }
+    if (!pcObjAI)
+    {
+        g_cLog.Printf("WARNING CActionEmit::DoAction null pcObjAI");
+        return;
+    }
+    CGameShip* pcObj = pcObjAI->m_pcShip;
+    if (!pcObj)
+    {
+        g_cLog.Printf("WARNING CActionEmit::DoAction null O");
+        return;
+    }
+    for (int i = 1; i < g_pGame->m_ucGameType; i++)
+    {
+        CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+        switch (m_iEmitType)
+        {
+        case EMIT_HOSTILE:
+        case EMIT_FRIEND:
+        case EMIT_UNFRIENDLY:
+        case EMIT_ALLIED:
+        case EMIT_NEUTRAL:
+            break;
+        case EMIT_TEAM:
+            if (pcObj->m_pTeam == pcSelf->m_pTeam)
+                Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
+            break;
+        case EMIT_NOT_TEAM:
+            if (pcObj->m_pTeam != pcSelf->m_pTeam)
+                Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
+            break;
+        case EMIT_ARENA:
+            Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
+            break;
+        case EMIT_LAST_ATTACKED:
+            if (pcObjAI->m_pcTarget && pcObjAI->m_pcTarget == pcSelf)
+                Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
+            break;
+        default:
+            g_cLog.Printf("CActionEmit::DoAction unhandled emit type [%d]", m_iEmitType);
+            break;
+        }
+    }
+}
+
+// FUNCTION: 0x4e09c0 ??0CActionGuessTargetPosition@@QAE@XZ
+CActionGuessTargetPosition::CActionGuessTargetPosition()
+{
+    m_iTarget = 0;
+    m_iAccuracy = ACCURACY_ECM;
+    m_fLastAccuracy = 0;
+}
+
+// FUNCTION: 0x4e09f0 ?DoAction@CActionGuessTargetPosition@@UAEXPAVCObjectAI@@@Z
+void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
+{
+    if (!g_pGame->m_bUnkddb00)
+        return;
+    if (!pcObjAI)
+    {
+        g_cLog.Printf("WARNING CActionGuessTargetPosition::DoAction null pcObjAI");
+        return;
+    }
+    if (!pcObjAI->m_pcShip)
+    {
+        g_cLog.Printf("WARNING CActionGuessTargetPosition::DoAction [%s] null Object Controlling", pcObjAI->m_szName);
+        return;
+    }
+    if (!pcObjAI->m_pcTarget)
+    {
+        g_cLog.Printf("WARNING CActionGuessTargetPosition::DoAction [%s] null Target Controlling", pcObjAI->m_szName);
+        return;
+    }
+    float fMiss = 1.0f - pcObjAI->GetAccuracy();
+    float fRange = g_pGame->m_fGuessRange;
+    if (m_iAccuracy == ACCURACY_RANDOM)
+        fMiss = 1.0f;
+    float fX = g_pRandom->RandUpTo(fRange) * fMiss;
+    float fY = g_pRandom->RandUpTo(fRange) * fMiss;
+    float fZ = g_pRandom->RandUpTo(fRange) * fMiss;
+    m_fLastAccuracy = pcObjAI->GetAccuracy();
+    if (g_pRandom->RandBit())
+        fX = -fX;
+    if (g_pRandom->RandBit())
+        fY = -fY;
+    if (g_pRandom->RandBit())
+        fZ = -fZ;
+    pcObjAI->SetGuess(fX, fY, fZ);
+}
+
+// FUNCTION: 0x4e0c60 ??0CActionIntercept@@QAE@XZ
+CActionIntercept::CActionIntercept()
+{
+}
+
+// FUNCTION: 0x4e0d00 ?DoAction@CActionIntercept@@UAEXPAVCObjectAI@@@Z
+void CActionIntercept::DoAction(CObjectAI* pcObjAI)
+{
+    if (!pcObjAI)
+    {
+        g_cLog.Printf("WARNING CActionIntercept::DoAction null pcObjAI");
+        return;
+    }
+    CGameShip* pcTarget = g_pGame->FindObjectByName(m_sWaypoint.m_cName.Str());
+    if (pcTarget)
+        pcObjAI->InitInterceptAI(pcTarget);
+    else
+        pcObjAI->InitInterceptAI(m_fSpeed, m_dwDelay, m_fUnk10, &m_sWaypoint);
+}
+
+// Compiled from the headers.
+// FUNCTION: 0x4e09e0 ??1CActionGuessTargetPosition@@UAE@XZ
+// FUNCTION: 0x4e0ca0 ??1CActionIntercept@@UAE@XZ
+// FUNCTION: 0x4e05a0 ??_GCActionEmit@@UAEPAXI@Z
+// FUNCTION: 0x4e0c80 ??_GCActionIntercept@@UAEPAXI@Z

@@ -101,9 +101,11 @@ public:
     void UpdateTime();               // 0x44bfc0
     bool UpdateActiveEntityList();   // 0x44c090 (name from its log text)
     void ShowMessage(const char* pcText);    // 0x44eb70
+    void ShowChat(int iFrom, class CTargetFilter* pcTarget, const char* pcText);    // 0x44ecc0 (placeholder name)
     void AddEntity(SShipState* psState);     // 0x44ef80
     bool ClearMissileLock(int iArg);         // 0x4553b0
     void Update44f560();             // 0x44f560
+    void Unknown454d20();            // 0x454d20 "Server Not Responding"
     void Unknown454d50();            // 0x454d50 (after the server came back)
     void Update44be00();             // 0x44be00
     CDx7Api::SView* GetViewTarget(); // 0x44aeb0
@@ -123,6 +125,7 @@ public:
     // hands the controls to pcShip (log "CAOAScene::InitPlayerShipControl")
     void InitPlayerShipControl(CGameShip* pcShip);   // 0x44ee80
     void SetUnk455370(bool bArg);    // 0x455370
+    void Fn453580(int iArg);         // 0x453580 (0 when the control settings close)
     // Turning m_bUnk1b6 on stops the turn and resets the guns; off recentres the cursor.
     void SetUnk1b6(bool bOn);        // 0x44f230
     // Loads the saved account details for pcLogin into pcInfo.
@@ -166,7 +169,7 @@ public:
     CVarArray<CSceneEntry> m_cEntries;    // +0x100
     CVarArray<DWORD>       m_cDwords;     // +0x114
     CAoAGfx*          m_pcGfx;            // +0x128
-    CGfxWinMgr*       m_pcGfxWinMgr;      // +0x12c
+    CSceneWinMgr*       m_pcGfxWinMgr;      // +0x12c
     CTgtWinMgr*       m_pcTgtWinMgr;      // +0x130
     CWinMgr*          m_pcWinMgr;         // +0x134
     CDxTgtWinSet*     m_pcTgtWins;        // +0x138
@@ -183,7 +186,7 @@ public:
     DWORD             m_dwUnk168;         // +0x168
     CTimeWinDx*       m_pcTimeWin;        // +0x16c
     CPointProjWin*    m_pcPointProjWin;   // +0x170
-    CMissileAI*       m_pcMissileAI;      // +0x174
+    class CAutoPilot* m_pcPilot;          // +0x174
     CMentorDisplay*   m_pcMentor;         // +0x178
     CKeyMgr*          m_pcKeyMgr;         // +0x17c
     CGameWndMgr*      m_pWndMgr;          // +0x180

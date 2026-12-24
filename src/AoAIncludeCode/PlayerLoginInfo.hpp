@@ -142,6 +142,8 @@ public:
     bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
     bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
 
+    float GetJoyCurve() const { return m_fB4; }
+
     int          m_iId;                 // +0x00 cached record index (-1 after Reset)
     CVarArray<SLoginRecord64> m_cRecords;   // +0x04
     int          m_i18;                 // +0x18
@@ -164,7 +166,7 @@ public:
     unsigned int m_uVersionMajor;      // +0xa8 game version that wrote the file
     unsigned int m_uVersionMinor;      // +0xac
     unsigned int m_uVersionBuild;      // +0xb0
-    float        m_fB4;                 // +0xb4 (0.5 after Reset)
+    float        m_fB4;                 // +0xb4 curve of the joystick (0.5 after Reset)
     unsigned int m_uB8;                 // +0xb8
     union
     {

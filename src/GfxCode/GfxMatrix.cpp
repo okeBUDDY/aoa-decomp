@@ -207,14 +207,6 @@ void CMatrix::SetPos(const D3DVECTOR* pvPos)
     m_vPos.z = pvPos->z;
 }
 
-// FUNCTION: 0x53d690 ?Transform@CFrame@@QAEXPAU_D3DVECTOR@@@Z
-void CFrame::Transform(D3DVECTOR* pvVec)
-{
-    ((CVector*)pvVec)->Set((m_vDir.x * pvVec->z + m_vUp.x * pvVec->y) + m_vRight.x * pvVec->x,
-        (m_vDir.y * pvVec->z + m_vUp.y * pvVec->y) + m_vRight.y * pvVec->x,
-        (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x);
-}
-
 // FUNCTION: 0x450cc0 ?SetFrame@CMatrix@@QAEXPAVCFrame@@@Z
 // Near miss: register choice (the exe moves this to eax) and the order of the sums' terms.
 void CMatrix::SetFrame(CFrame* pcFrame)

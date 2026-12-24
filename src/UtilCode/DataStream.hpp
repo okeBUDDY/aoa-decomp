@@ -38,23 +38,7 @@ public:
         m_cOffsets.SetSimpleCopy(true);
         m_cOffsets.SetGrowBy(10);
         if (uSize)
-        {
-            m_szDataBuf = new char[uSize];
-            m_uBufSize = uSize;
-        }
-    }
-    // the same with the buffer from Alloc (the parameters are a guess)
-    CDataStream(int iSize, bool)
-    {
-        m_szDataBuf = NULL;
-        m_szWritePtr = NULL;
-        m_szReadPtr = NULL;
-        m_uBufSize = 0;
-        m_cResCellArray.SetSimpleCopy(true);
-        m_cResCellArray.SetGrowBy(10);
-        m_cOffsets.SetSimpleCopy(true);
-        m_cOffsets.SetGrowBy(10);
-        Alloc(iSize);
+            Alloc(uSize);
     }
     ~CDataStream()
     {
@@ -240,6 +224,25 @@ public:
         AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( iInt ));
         memcpy(&iInt, m_szReadPtr, sizeof(iInt));
         m_szReadPtr += sizeof(iInt);
+    }
+
+    // the same for a byte
+    void WriteByte(unsigned char ubVal)
+    {
+#line 295
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( ubVal ) - m_szDataBuf ) < m_uBufSize);
+        *m_szWritePtr = ubVal;
+        m_szWritePtr += sizeof(ubVal);
+    }
+
+    void ReadByte(unsigned char& ubVal)
+    {
+#line 305
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ubVal ));
+        ubVal = *m_szReadPtr;
+        m_szReadPtr += sizeof(ubVal);
     }
 
     void Write(float fFloat)

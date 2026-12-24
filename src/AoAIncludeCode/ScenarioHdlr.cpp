@@ -71,7 +71,7 @@ void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission)
 {
     if (!m_pcDataHdlr)
         return;
-    CDataStream cStream(0x100000, true);
+    CDataStream cStream(0x100000);
     pcMission->Write(cStream);
     m_pcDataHdlr->WriteRecord(pcName, cStream.GetBuffer(), 1, cStream.GetWritten(), 1, 0);
 }

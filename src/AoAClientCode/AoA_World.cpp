@@ -15,6 +15,7 @@
 #include "../AoADBaseCode/TunedSystemData.hpp"
 #include "../UtilCode/Timer.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "../AoAAICode/AIScript.hpp"
 
 extern CResMgr g_cResMgr;          // 0x5e4200
 extern CTimer* g_pTimer;           // 0x5e350c
@@ -234,7 +235,7 @@ void CAoAGame::UpdateTimers()
         SAlliesTick sTick;
         sTick.m_dwUnk00 = 0;
         sTick.m_dwTime = g_pTimer->m_dwNow;
-        m_pcAllies->OnSecond(&sTick);
+        m_pcAllies->ProcessEvent(&sTick);
     }
     if (g_pTimer->m_dwNow > m_dwNextUpdate)
     {
@@ -296,7 +297,7 @@ void CAoAGame::Update()
 {
     if (m_pcTracker)
         m_pcTracker->Update();
-    CGameShip* pcTarget = g_pScene->m_pcMissileAI->m_pTarget;
+    CGameShip* pcTarget = g_pScene->m_pcPilot->m_pTarget;
     if (pcTarget && pcTarget->m_iUnk1d8 == 11)
         g_pScene->Fn4554d0(10.0f);
     bool bDocked = GetSelf()->m_bDocked;
@@ -595,16 +596,16 @@ void CAoAGame::SetMentorMode(bool bOn)
         g_pClientComm->SendSetMentorMode(0, m_acSelf[0].m_dwNetId, bOn);
 }
 
-// FUNCTION: 0x4a99c0 ?SpawnMentor@CAoAGame@@QAEXPBD0KKK@Z
-void CAoAGame::SpawnMentor(const char* pcName, const char* pcType, DWORD dwArg3, DWORD dwArg4, DWORD dwArg5)
+// FUNCTION: 0x4a99c0 ?SpawnMentor@CAoAGame@@QAEXPBD0MMM@Z
+void CAoAGame::SpawnMentor(const char* pcName, const char* pcType, float fX, float fY, float fZ)
 {
     if (GetSelf()->IsChatEnabled())
     {
-        g_pClientComm->SendSpawnMentor(0, pcName, pcType, dwArg3, dwArg4, dwArg5);
+        g_pClientComm->SendSpawnMentor(0, pcName, pcType, fX, fY, fZ);
         return;
     }
     OnEnterSafeZone(GetSelf());
-    CGameShip* pcShip = AddAI(pcType, dwArg3, dwArg4, dwArg5, NULL);
+    CGameShip* pcShip = AddAI(pcType, fX, fY, fZ, NULL);
     pcShip->m_pcOwner = GetSelf();
     pcShip->SetName(pcName, true);
     SetObjectToBotTeam(pcShip);
@@ -1029,7 +1030,7 @@ void CAoAGame::SetAllAttitudesByTeam(CTeam* pcTeam)
         CGameShip* pcShip = &m_acShips[i];
         if (pcShip->m_bUnk223 && pcShip->m_bUnk304)
         {
-            if ((!m_pcAllies->IsAllied(pcShip) || pcShip->m_iUnk1d8 == 1) &&
+            if ((!m_pcAllies->FindParams(pcShip) || pcShip->m_iUnk1d8 == 1) &&
                 pcShip->m_iUnk1d8 != 6)
                 pcShip->Fn49eea0(pcTeam);
         }
@@ -1260,7 +1261,7 @@ void CAoAGame::SetSelfShip(SSelfShipData* psData)
         pcSelf = &m_acSelf[psData->m_bySelf];
         m_fShieldShare = 0.0f;
     }
-    m_pcAllies->OnSelfShip(pcSelf);
+    m_pcAllies->RemoveObject(pcSelf);
     ChangeObjectVesselCustom(pcSelf, psData);
     if (m_fShieldShare != 0.0f && GetSelf()->m_pcSystems)
     {
@@ -1545,23 +1546,23 @@ void CAoAGame::PrepareObject(CGameShip* pcShip)
     int iClass = pcSystems->m_iObjClass;
     if (iClass == OBJCLASS_UNK5002)
     {
-        CMainAI* pcAI = new CMainAI;
-        if (!m_pcAllies->Attach(pcShip, NULL, pcAI, "gen_idle.scr", "scripts.aoa"))
+        CObjectAI* pcAI = new CObjectAI;
+        if (!m_pcAllies->ObjectToAI(pcShip, NULL, pcAI, "gen_idle.scr", "scripts.aoa"))
         {
             g_cLog.Printf("WARNING: EnumerateTurrets(%s) unable to attach main AI", pcShip->m_szName);
             delete pcAI;
             return;
         }
         pcAI->Start();
-        if (pcAI->m_pcUnk78)
-            pcAI->m_pcUnk78->SetUnk4e7a60(25000);
+        if (pcAI->m_pcTargeting)
+            pcAI->m_pcTargeting->SetUnk4e7a60(25000);
     }
     for (CShipSystem* pcSystem = pcSystems->Get(12); pcSystem; pcSystem = pcSystems->GetNext())
     {
         if (((CGunShipSystem*)pcSystem)->m_dw160 == 17)
         {
             CTurretAI* pcAI = new CTurretAI;
-            if (!m_pcAllies->Attach(pcShip, pcSystem, pcAI, "gen_turret.scr", "scripts.aoa"))
+            if (!m_pcAllies->ObjectToAI(pcShip, pcSystem, pcAI, "gen_turret.scr", "scripts.aoa"))
                 delete pcAI;
         }
     }
@@ -1697,14 +1698,14 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
         psState->m_dwControls = 0;
         pcObj->Update2(g_pTimer->GetNow());
         CDumbMissileAI* pcAI = new CDumbMissileAI;
-        if (!GetAllies()->Attach(pcObj, NULL, pcAI, "gen_missile.scr", "scripts.aoa"))
+        if (!GetAllies()->ObjectToAI(pcObj, NULL, pcAI, "gen_missile.scr", "scripts.aoa"))
         {
             g_cLog.Printf("PANIC ::ObjectToMissile Ai script handler returned NULL");
             delete pcAI;
             return;
         }
         pcAI->SetTarget(pcObjFiredAt);
-        pcAI->m_fUnk90 = psMissile->m_fUnk00 * 0.01f;
+        pcAI->m_fMaxAccuracy = psMissile->m_fUnk00 * 0.01f;
         pcAI->Launch(pcObj, pcObjFiredAt);
     }
     else
@@ -1721,8 +1722,8 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
         ScaleVector(vDir, 500.0f);
         psState->SetVelocity(vDir.x + psState->m_vUnk054.x, vDir.y + psState->m_vUnk054.y, vDir.z + psState->m_vUnk054.z);
         pcObj->Update2(g_pTimer->GetNow());
-        CHomingMissileAI* pcMissileAI = new CHomingMissileAI;
-        CObjectAI* pcAI = GetAllies()->Attach(pcObj, NULL, pcMissileAI, "gen_missile.scr", "scripts.aoa");
+        CMissileAI* pcMissileAI = new CMissileAI;
+        CObjectAI* pcAI = GetAllies()->ObjectToAI(pcObj, NULL, pcMissileAI, "gen_missile.scr", "scripts.aoa");
         if (!pcAI)
         {
             g_cLog.Printf("PANIC ::ObjectToMissile Ai script handler returned NULL");
@@ -1731,7 +1732,7 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
         }
         pcAI->SetTarget(pcObjFiredAt);
         pcMissileAI->Launch(psMissile->m_wSystemId);
-        pcAI->m_fUnk90 = psMissile->m_fUnk00 * 0.01f;
+        pcAI->m_fMaxAccuracy = psMissile->m_fUnk00 * 0.01f;
         if (m_pcWarningIndicatorNotify && pcObjFiredAt == &m_acSelf[0])
             m_pcWarningIndicatorNotify->OnMissile(pcObj, g_pTimer->GetNow());
     }
@@ -2137,7 +2138,7 @@ void CAoAGame::ReleaseShip(CGameShip* pcShip)
         if (&m_acSelf[i] != pcShip && m_acSelf[i].m_psUnk328)
             ClearNeighbours(&m_acSelf[i]);
     }
-    m_pcAllies->OnSelfShip((CGameSelf*)pcShip);
+    m_pcAllies->RemoveObject((CGameSelf*)pcShip);
     FindNewTeamLeader(pcShip->m_pTeam, pcShip);
     m_pTeams->Remove(pcShip);
     volatile bool bSelf = (pcShip->m_dwNetId & NETID_SELF) ? true : false;
@@ -2254,7 +2255,7 @@ void CAoAGame::SetShipGroup(SShipGroup* psGroup, DWORD dwArg, CGameShip* pcShip)
 // FUNCTION: 0x4a9490 ?RemoveObject@CAoAGame@@QAEXPAVCGameShip@@@Z
 void CAoAGame::RemoveObject(CGameShip* pcShip)
 {
-    if (pcShip->m_bUnk1ed || m_pcAllies->IsAllied(pcShip))
+    if (pcShip->m_bUnk1ed || m_pcAllies->FindParams(pcShip))
         NotifyViews(GAMEVIEW_OBJECT_DIED, (int)pcShip);
     NotifyViews(7, (int)pcShip);
     if (m_pcWarningIndicatorNotify && pcShip->m_bUnk1ed && pcShip->m_pcUnk2bc == GetSelf())
@@ -2459,7 +2460,7 @@ CGameSelf* CAoAGame::LoadPlayer(SLoadPlayer* psPlayer)
         return pcOld;
     }
     CGameSelf* pcSelf = AddSelf(psPlayer->m_dwNetId & 0xffff, psPlayer->m_dwNetId);
-    m_pcAllies->OnSelfShip(pcSelf);
+    m_pcAllies->RemoveObject(pcSelf);
     if (psPlayer->m_bHasPlayer)
         pcSelf->SetPlayerInfo(&psPlayer->m_cPlayer);
     pcSelf->m_sState.SetPos(psPlayer->m_fX, psPlayer->m_fY, psPlayer->m_fZ);
@@ -2502,7 +2503,7 @@ CGameShip* CAoAGame::LoadObject(SLoadObject* psObject)
     }
     else
         pcShip = AllocNewObject(OBJECT_SHIP, -1, 0);
-    m_pcAllies->OnSelfShip((CGameSelf*)pcShip);
+    m_pcAllies->RemoveObject((CGameSelf*)pcShip);
     SetObjectName(pcShip, psObject->m_szName);
     pcShip->SetUnk2c4(psObject->m_dwTime);
     pcShip->m_sState.SetPos(psObject->m_fX, psObject->m_fY, psObject->m_fZ);
@@ -2528,7 +2529,7 @@ CGameShip* CAoAGame::LoadObject(SLoadObject* psObject)
             pcShip->m_iUnk1b4 = 3;
             break;
         case 1:
-            m_pcAllies->Attach(pcShip, NULL, new CTurretAI, "gen_turret.scr", "scripts.aoa");
+            m_pcAllies->ObjectToAI(pcShip, NULL, new CTurretAI, "gen_turret.scr", "scripts.aoa");
             pcShip->m_iUnk1c0 = -1;
             pcShip->m_dwUnk1e0 = 3;
             pcShip->m_bUnk30c = true;
@@ -2580,8 +2581,8 @@ bool CAoAGame::ChangeObjectGfx(CGameShip* pcShip, const char* pcName)
     INLINE_SITES_3(pcShip)->Update2(0);
     pcGfx = pcShip->m_pLabel;
     pcShip->m_pcSystems->SetGfxObj(pcGfx);
-    if (pcShip->m_pcAI && pcGfx && pcShip->m_pcAI->m_pcUnk78)
-        pcShip->m_pcAI->m_pcUnk78->SetGfxObj(pcGfx);
+    if (pcShip->m_pcAI && pcGfx && pcShip->m_pcAI->m_pcTargeting)
+        pcShip->m_pcAI->m_pcTargeting->SetGfxObj(pcGfx);
     return true;
 }
 

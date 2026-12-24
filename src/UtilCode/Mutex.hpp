@@ -15,4 +15,14 @@ public:
     HANDLE m_hMutex;
 };
 
+// Holds a mutex while in scope (placeholder name).
+class CMutexLock
+{
+public:
+    CMutexLock(CMutex& rcMutex) : m_rcMutex(rcMutex) { m_rcMutex.Lock(); }
+    ~CMutexLock() { m_rcMutex.Unlock(); }
+
+    CMutex& m_rcMutex;
+};
+
 #endif

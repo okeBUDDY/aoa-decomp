@@ -4,6 +4,8 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
+// Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
+#include "../UtilCode/Timer.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a

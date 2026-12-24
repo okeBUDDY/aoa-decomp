@@ -213,8 +213,8 @@ public:
     virtual void AddPlayer(SNotifyRecord* pPlayer, int iWhat);     // 0x459080 iWhat: columns to update
     virtual void RemovePlayer(DWORD dwId);  // 0x459510
     virtual void ClearPlayers();        // 0x459060
-    virtual void RemoveItem(SSquadItem* pcItem);    // 0x459860
-    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, int iArg);   // 0x459600
+    virtual void RemoveItem(struct SArenaInfo* pcItem);    // 0x459860
+    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, bool bNew);   // 0x459600
     virtual void RefreshSquadCombos();  // 0x45b970
     virtual void OnSquadListChanged();  // 0x45c1c0
     virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType);   // 0x459900
@@ -326,23 +326,6 @@ public:
 extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
 
 
-// A game-server/arena entry from the squad manager.
-struct SArenaInfo
-{
-    // Only destroys the strings; defined out of line in AoA_Client_Comm.cpp,
-    // where the original's copy (0x436160) sits.
-    ~SArenaInfo();
-
-    DWORD m_dwId;                       // +0x00 (0: the totals record)
-    DWORD m_dwUnk04;                    // +0x04
-    int  m_iPlayers;                    // +0x08 players in the arena
-    CStr m_cName;                       // +0x0c
-    CStr m_cStr18;                      // +0x18
-    CStr m_cBackground;                 // +0x24
-    CStr m_cTerrain;                    // +0x30
-    int  m_iMinLevel;                   // +0x3c lowest player level allowed in
-};
-
 #include "../AoAIncludeCode/SoundNames.hpp"
 
 class CSound                                        // derives from XaudioPlayer
@@ -360,7 +343,7 @@ public:
     int  GetWritePos(int iSound);                   // 0x494800
     int  GetPlayPos(int iSound);                    // 0x494870
     void FillStream(int iSound, FILE* pFile, int iBytes, int iPos);     // 0x4948e0
-    void SetVolume(int iSound, int iVolume);        // 0x494290 (placeholder name)
+    void SetVolume(int iSound, BYTE ucVolume);      // 0x494290 (placeholder name)
     void Stop(int iSound);                          // 0x493f30 (placeholder name)
     void SetPan(int iSound, int iPan);              // 0x494370 (placeholder name)
 

@@ -230,9 +230,9 @@ void CAoAGfx::ClearGunshotNotify()
 }
 
 // FUNCTION: 0x441a90
-DWORD CAoAGfx::GetUnk25a8()
+CDxMeshMgr* CAoAGfx::GetMeshMgr()
 {
-    return m_dwUnk25a8;
+    return m_pcMeshMgr;
 }
 
 // FUNCTION: 0x43e280

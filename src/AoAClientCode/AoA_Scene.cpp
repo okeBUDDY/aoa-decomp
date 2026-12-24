@@ -15,6 +15,7 @@
 #include "../AoAIncludeCode/PrimaryRef.hpp"
 #include "../AoAIncludeCode/Joystick.hpp"
 #include <math.h>
+#include "../AoAAICode/AutoPilot.hpp"
 
 CDxTrails*     g_pcTrails;           // 0x5e352c
 
@@ -76,7 +77,7 @@ CAoAScene::CAoAScene()
     AOA_ASSERT(m_pcChaseView);
 
     m_cEntries.SetSize(4);
-    m_pcGfxWinMgr = new CGfxWinMgr;
+    m_pcGfxWinMgr = new CSceneWinMgr;
     m_pcTgtWinMgr = new CTgtWinMgr;
     m_pcTgtWins = new CDxTgtWinSet;
     m_pcKeyMgr = new CKeyMgr;
@@ -115,7 +116,7 @@ CAoAScene::CAoAScene()
     m_bUnk1b7 = false;
     m_bUnk1b8 = false;
     m_bUnk1b9 = false;
-    m_pcMissileAI = new CMissileAI;
+    m_pcPilot = new CAutoPilot;
     m_pcMentor = new CMentorDisplay;
 }
 
@@ -168,7 +169,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     g_cLog.Printf("Gfx Mode Set.");
 
     m_pcTimeWin->SetSurface(&m_pcGfx->m_c3DSurface);
-    m_pcExplosions->m_dwUnk20 = m_pcGfx->m_dwUnk25a4;
+    m_pcExplosions->m_pcObjMgr = m_pcGfx->m_pcObjMgr;
     m_pcGfxWinMgr->SetGfx(m_pcGfx);
     m_pcTgtWinMgr->SetGfx(m_pcGfx);
     m_pcTgtWinMgr->Init(3, g_pGame, g_pGame->m_pcArena);
@@ -433,7 +434,7 @@ bool CAoAScene::UpdateActiveEntityList()
                     g_fLookY = 0.0f;
                     m_pWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
                 }
-                if (m_pcMissileAI->m_pTarget != NULL)
+                if (m_pcPilot->m_pTarget != NULL)
                 {
                     CGameWndMgr* pcWnd = m_pWndMgr;
                     if (max(pcWnd->m_iCursorX, pcWnd->m_iLastX) - min(pcWnd->m_iCursorX, pcWnd->m_iLastX) > 50 ||
@@ -593,11 +594,11 @@ bool CAoAScene::UpdateActiveEntityList()
             }
         }
 
-        CGameShip* pcLock = m_pcMissileAI->m_pTarget;
+        CGameShip* pcLock = m_pcPilot->m_pTarget;
         if (pcLock != NULL)
         {
             if (pcLock->m_bUnk223 && pcLock->m_bUnk2d5)
-                m_pcMissileAI->Track(g_pGame->GetSelf());
+                m_pcPilot->Update(g_pGame->GetSelf());
             else
                 ClearMissileLock(0);
         }
@@ -676,7 +677,7 @@ bool CAoAScene::UpdateActiveEntityList()
                 fOut = -fOut;
             pcPlayer->m_sState.m_fTurnZ = g_cJoystick.m_iRangeZ * fOut;
         }
-        if (m_pcMissileAI->m_pTarget != NULL)
+        if (m_pcPilot->m_pTarget != NULL)
         {
             int iDead = g_cJoystick.m_iRangeX / 4;
             long lX = g_cJoystick.m_sState.m_lX;

@@ -44,6 +44,7 @@ class CMyDlgNode
 {
 public:
     virtual ~CMyDlgNode();
+    void DeleteNode() { delete this; }
 };
 
 // Payload of m_cStrings. Only the CString is known; its inline dtor is

@@ -107,8 +107,8 @@ fail:
             return;
         }
         float fScale = m_fScale / vTo.z;
-        psResult->m_fScreenX = vTo.x * fScale + m_fCenterX - 0.5f;
-        psResult->m_fScreenY = -(vTo.y * fScale) + m_fCenterY - 0.5f;
-        psResult->m_fScale = m_fScale;
+        psResult->m_vScreen.x = vTo.x * fScale + m_fCenterX - 0.5f;
+        psResult->m_vScreen.y = -(vTo.y * fScale) + m_fCenterY - 0.5f;
+        psResult->m_vScreen.z = m_fScale;
     }
 }

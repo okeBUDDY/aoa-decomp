@@ -47,6 +47,8 @@ public:
     }
     bool Matches(char cKey, unsigned char byMods, short sDevice);
     bool IsId(int iId);
+    int GetId() const { return m_iId; }
+    unsigned short GetAction() const { return m_sData.sDevice; }
     void SetHat(int i, bool b);
     int GetHat(int i);
     void Press(unsigned int iTime);

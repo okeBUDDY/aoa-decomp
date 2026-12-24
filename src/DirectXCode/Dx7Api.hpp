@@ -12,6 +12,15 @@
 #include "DxFVF.hpp"
 
 class CDxImageMgr;                       // DxImageMgr.cpp
+
+// The vertex lists that the quads share (DxFVFBlock.cpp). Only what the quads
+// need so far.
+class CDxQuadBlocks
+{
+public:
+    // frees block uBlock, if it is pcUser's or pcUser is NULL
+    void Remove(unsigned int uBlock, class CDxQuad* pcUser);    // 0x52e8f0
+};
 struct SDxTexFrame;
 class CDxTextMgr;                        // DxTextMgr.cpp
 
@@ -20,12 +29,19 @@ class CDxImageMgr
 public:
     virtual void Unknown0();
     virtual void SetTexture(DWORD dwHandle, int iArg1, int iArg2);   // slot 1
+    virtual void Unknown2();
+    virtual void Unknown3();
+    // loads a picture and returns its handle (placeholder name)
+    virtual DWORD Load(const char* pcFile, int iArg2, int iArg3, int iArg4);    // slot 4
     void Restore();                      // 0x534520
+    void Unknown534390();                // 0x534390 before the windows draw
     int  Select(const char* pcFile);       // 0x533f00 opens an image archive
     // the loaded frame with handle dwHandle (placeholder name)
     SDxTexFrame* Find(DWORD dwHandle, int iArg);    // 0x534a10
     // makes pcFrame the texture of stage dwStage (placeholder name)
     void Bind(SDxTexFrame* pcFrame, DWORD dwStage); // 0x534230
+    // the size of the picture pcFile, or NULL (placeholder name)
+    SIZE* FindSize(const char* pcFile);  // 0x5340d0
     // finds or makes room for pcTex at the given size (placeholder name)
     struct SDxFrameUse* Alloc(class CDxTex* pcTex, int cx, int cy, int iArg);   // 0x533cf0
 };
@@ -142,6 +158,10 @@ public:
     virtual ~CDxTex();
     // the current frame got block psUse of pcFrame (placeholder name)
     virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);   // slot 1
+    virtual void Unknown2(DWORD dwArg) {}                                  // slot 2
+    virtual void Unknown3() {}                                             // slot 3 0x403850
+    // makes the picture pcFile the texture (placeholder name)
+    virtual bool Load(const char* pcFile, bool bTiled);                    // slot 4 0x54e9c0
 
     // frame by ID, 0 = the current one
     SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
@@ -373,6 +393,18 @@ struct CDxModeList
     DWORD          m_dwFlags;                // +0x1844 (0x400: accept 16 bpp modes)
 };
 
+// The Direct3D devices of the driver. Placeholder layout.
+class CDx3DDeviceList
+{
+public:
+    D3DDEVICEDESC7* GetCurrent() { return &m_asDevices[m_iCurrent]; }
+
+    DWORD          m_dwUnk00;
+    DWORD          m_dwUnk04;
+    int            m_iCurrent;           // +0x08
+    D3DDEVICEDESC7 m_asDevices[5];       // +0x0c
+};
+
 class CDx7Api
 {
 public:
@@ -426,7 +458,7 @@ public:
     CDxRenderStates m_cRenderStates;         // +0x32c
     CDxDriverList  m_cDrivers;               // +0x358
     CDxModeList    m_cModes;                 // +0x49c filled by EnumModes
-    BYTE           m_abUnrecovered3[0x4a8];  // +0x1ce4
+    CDx3DDeviceList m_c3DDevices;            // +0x1ce4
     RECT           m_rcClip;                 // +0x218c cursor clip in exclusive mode
     int            m_iDriver;                // +0x219c index into m_cDrivers
     BYTE           m_abUnrecovered3b[0x320]; // +0x21a0
@@ -445,7 +477,8 @@ public:
     // GetViewTarget returns its address). Placeholder.
     struct SView
     {
-        BYTE  m_abUnk00[8];
+        DWORD m_dwTime;                 // +0x00 of the frame
+        DWORD m_dwUnk04;
         D3DVECTOR m_vPos;               // +0x08 of the camera
         float m_fPad14;
         D3DVECTOR m_vRight;             // +0x18 the camera's axes (a CFrame)
@@ -455,7 +488,7 @@ public:
         D3DVECTOR m_vDir;               // +0x38
         BYTE  m_abUnk44[0x54];
         float m_fUnk98;                 // +0x98 0 while there is nothing to draw
-        BYTE  m_abUnk9c[4];
+        float m_fMinCos;                // +0x9c of the widest angle that can be seen
         float m_fNearZ;                 // +0xa0 nothing nearer is drawn
         BYTE  m_abUnkA4[4];
         int   m_iCenterX;               // +0xa8 the middle of the picture
@@ -464,12 +497,17 @@ public:
     } m_cView;                          // +0x24e8
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
-    DWORD          m_dwUnk25a4;              // +0x25a4 handed to the explosion handler (+0x20)
-    DWORD          m_dwUnk25a8;              // +0x25a8
-    BYTE           m_abUnrecovered5[0xc];    // +0x25ac
+    class CDxObjMgr* m_pcObjMgr;             // +0x25a4 handed to the explosion handler (+0x20)
+    class CDxMeshMgr* GetMeshMgr() { return m_pcMeshMgr; }
+    class CDxMeshMgr* m_pcMeshMgr;           // +0x25a8
+    DWORD          m_dwUnk25ac;
+    class CDxMatMgr* m_pcMatMgr;             // +0x25b0
+    class CDxCamMgr* m_pcCamMgr;             // +0x25b4
+    CDxImageMgr* GetImageMgr() { return m_pImageMgr; }
     CDxImageMgr*   m_pImageMgr;              // +0x25b8
     CDxTextMgr*    m_pTextMgr;               // +0x25bc
-    BYTE           m_abUnrecovered6[0x98];   // +0x25c0
+    CDxQuadBlocks  m_cQuadBlocks;            // +0x25c0 (size not yet known)
+    BYTE           m_abUnrecovered6[0x97];
     DWORD          m_dwExplosionArg;         // +0x2658 handed to the explosion handler
     void*          m_pUnk265c;               // +0x265c
 };

@@ -23,6 +23,7 @@ public:
     BYTE* Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass);
     void  CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass);
     void  Decompress(BYTE* pbBuf, unsigned int* puLen, unsigned int uMax);   // 0x56cd30
+    char* Expand(char* pcBuf, unsigned int* puLen);   // 0x56cc00 a new buffer; frees pcBuf (placeholder name)
     BYTE* Pass(BYTE* pbSrc, unsigned int* puLen, bool bFlag, int iUnk);   // 0x56cea0
 
     BYTE*        m_pbUnk00;     // +0x00 1-byte allocation

@@ -58,6 +58,13 @@ public:
         else
             pcItem->SetParent(this);
     }
+    CGfxMesh* FindMesh(const char* szName)
+    {
+        for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        return NULL;
+    }
     CGfxMat* FindMat(const char* szName)
     {
         for (CGfxMatNode* pcNode = m_cMats.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)

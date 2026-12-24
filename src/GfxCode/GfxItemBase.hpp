@@ -91,6 +91,14 @@ public:
         ceTypeObj   = 16
     };
 
+    // the values of the links with a Direct3D mesh (the first is the original's)
+    enum EMeshLink
+    {
+        ceLinkGfxItemBase = 0x51870005,     // from the mesh to its item
+        ceLinkDxMesh      = 0x51870007,     // from the item to its mesh
+        ceLinkPlaceItem   = 0x5187000a      // from the mesh to the item whose place it is drawn at
+    };
+
     CGfxItemBase();                                 // 0x4f8d10
     virtual ~CGfxItemBase();                        // 0x4f8ec0, slot 3
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);  // 0x4f9370
@@ -106,6 +114,7 @@ public:
     void Copy(const CGfxItemBase& rcOther);         // 0x4f9030
     void SetName(const CStr& rcName) { if (!rcName.IsEmpty()) m_cName = rcName; }
     void SetType(EType eType);                      // 0x4f9180
+    bool IsMesh() const { return m_eType == ceTypeMesh; }
     bool IsDrawn();                                 // 0x4f9220
     void SetSizeLimits(float fMin, float fMax);     // 0x4f9250
     void SetBox(const CGfxBox& rcBox);              // 0x4f9270
@@ -121,6 +130,14 @@ public:
     void ToLocalPos(float* pfX, float* pfY, float* pfZ);   // 0x4f9840
     void SetPos(float fX, float fY, float fZ);      // 0x4f9a60
     void SetPos(const D3DVECTOR* pvPos);            // 0x4f9a90
+    // on by its velocity
+    void Move(float fTime)
+    {
+        CVector vVelocity = m_cNode.m_vVelocity;
+        CVector vMove = vVelocity * fTime;
+        CVector vPos(vMove.x + m_cNode.m_cFrame.m_vPos.x, vMove.y + m_cNode.m_cFrame.m_vPos.y, vMove.z + m_cNode.m_cFrame.m_vPos.z);
+        SetPos(&vPos);
+    }
     void SetVisible(bool bVisible);                 // 0x4f9ac0 also the mesh items under it
     // checks a size on the screen (the last one, if negative) against the limits
     void CheckSize(float fSize);                    // 0x4f9b40

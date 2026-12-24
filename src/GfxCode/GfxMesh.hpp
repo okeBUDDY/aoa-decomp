@@ -62,6 +62,16 @@ struct SMeshFace
     void Shift(int iFrom, short sDelta);    // 0x4fded0
     void Flip();                            // 0x4fdf00
 
+    // the corner that uses vertex iVertex, 3 if none does
+    int FindCorner(int iVertex) const
+    {
+        if (m_awVertex[0] == iVertex)
+            return 0;
+        if (m_awVertex[1] == iVertex)
+            return 1;
+        return m_awVertex[2] == iVertex ? 2 : 3;
+    }
+
     WORD    m_awVertex[3];          // +0x00
     WORD    m_wUnk06;
     CVector   m_vUnk08;
@@ -99,6 +109,28 @@ struct SMeshState
 };
 
 typedef CVarArray<SMeshState> CMeshStates;
+
+// the place of the state in a list, or -1
+inline int FindMeshState(CMeshStates& rcStates, DWORD dwType)
+{
+    for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+        if (rcStates.m_pacList[i].m_dwType == dwType)
+            return i;
+    return -1;
+}
+inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue)
+{
+    for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+    {
+        if (rcStates.m_pacList[i].m_dwType == dwType)
+        {
+            rcStates.m_pacList[i].m_dwValue = dwValue;
+            return;
+        }
+    }
+    SMeshState sState(dwType, dwValue);
+    rcStates.Add(1, &sState);
+}
 
 // One way to draw a mesh (0x78 bytes).
 class CMeshRenderConfig
@@ -203,6 +235,7 @@ public:
         }
         return pcConfig;
     }
+    SMeshFace* GetFace(unsigned int uFace) { return &m_cFaces.m_pacList[uFace]; }
     CMeshRenderConfig* AddConfig() { return m_cConfigs.AddNode()->m_pcItem; }
 
     CStr     m_cUnk204;

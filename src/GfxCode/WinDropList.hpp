@@ -101,6 +101,8 @@ public:
     void AddListener(IWinDropNotify* pcDropNotify);  // 0x513690
     void Layout();                                   // 0x5138a0
 
+    bool IsOpen() const { return m_pcDropTable ? m_pcDropTable->m_bVisible : false; }
+
     bool          m_bUnk118;         // +0x118
     bool          m_bUnk119;         // +0x119 open below the edit box
     bool          m_bUnk11a;         // +0x11a

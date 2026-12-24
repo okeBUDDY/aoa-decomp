@@ -5,6 +5,7 @@
 #include "../UtilCode/LifeLinker.hpp"
 
 // An object type from the object database. Placeholder layout.
+#define OBJCLASS_UNK5001 0x5001     // target windows show the systems of this class and the next (placeholder)
 #define OBJCLASS_UNK5002 0x5002     // vessels of this class keep m_bUnk1d4 clear (placeholder)
 #define OBJCLASS_POWER_POD   0x500a // what CAoAGame::PreProcessPodAttach adds to the ship
 #define OBJCLASS_GUN_POD     0x500b

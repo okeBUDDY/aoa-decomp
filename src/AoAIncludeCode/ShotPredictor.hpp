@@ -19,19 +19,18 @@ struct SShotPrediction
         SHOT_FAR
     };
 
+    SShotPrediction() : m_iResult(SHOT_NONE), m_vScreen(-1.0f, -1.0f, -1.0f), m_fTime(-1.0f) {}
     void Clear()
     {
         m_iResult = SHOT_NONE;
-        m_fScreenX = -1.0f;
-        m_fScreenY = -1.0f;
-        m_fScale = -1.0f;
+        m_vScreen.x = -1.0f;
+        m_vScreen.y = -1.0f;
+        m_vScreen.z = -1.0f;
         m_fTime = -1.0f;
     }
 
     int     m_iResult;                  // +0x00
-    float   m_fScreenX;                 // +0x04 where the point is on the screen
-    float   m_fScreenY;                 // +0x08
-    float   m_fScale;                   // +0x0c
+    CVector m_vScreen;                  // +0x04 where the point is on the screen; z is the scale
     CVector m_vPos;                     // +0x10 the point to aim at
     CVector m_vDir;                     // +0x1c from the shooter, one long
     float   m_fTime;                    // +0x28 seconds until the hit

@@ -15,6 +15,7 @@ public:
     // slot 4: no such handle; offer to create it
     virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword);
     virtual void Unknown5();
+    virtual void OnRequestFailed(BYTE byType);  // slot 6: a station request got no full answer
 };
 
 #endif

@@ -38,6 +38,28 @@ struct SReportLogMsg
 };
 #pragma pack(pop)
 
+// Things the comm object does from time to time (the names of their periods in
+// the parameter table; see CClientComm::Init).
+enum
+{
+    EVENT_CHECK_WATCHDOGS = 1,
+    EVENT_RETRY_MESSAGES = 2,
+    EVENT_UPDATE_POSITIONS = 3,
+    EVENT_ZERO_OUT_OF_RANGE = 4,
+    EVENT_RESET_COMM_STATS = 5,
+    EVENT_CLEAR_INCOMING_DAMAGE = 6,
+    EVENT_COMPUTE_EW = 7,
+    EVENT_CHECK_MISSILE_LOCKS = 8,
+    EVENT_REFRESH_WORLD_INTERNALS = 9,
+    EVENT_SEND_SCORE_INFO = 14,
+    EVENT_REQUEST_NOTIFY_LIST = 15,
+    EVENT_CLIENT_PING_STATION = 16,
+    EVENT_CHECK_BOUNTY_DIST = 20,
+    EVENT_PROPAGATE_DELAYED_FIRE = 21,
+    EVENT_REQUEST_GAME_SERVER_LIST = 23,
+    EVENT_COUNT = 26
+};
+
 class ICommListener;
 class IChatListener;
 class CGameSelf;
@@ -48,12 +70,13 @@ public:
     class CSquadMgr* GetSquadMgr() { return m_pSquadMgr; }
     CAoAComm();                                                             // 0x486f90
     virtual ~CAoAComm();                                                    // 0x487240
+    void Init(WORD wPort);                                                  // 0x4876a0 (placeholder name)
     virtual void Poll();                                                    // slot 2
     virtual void RequestTreatiesTo(const char* pcSquad);                           // slot 3
     virtual void RequestTreatiesFrom(const char* pcSquad);                           // slot 4
     virtual void RequestTreatiesWith(const char* pcSquad);                           // slot 5
     virtual void SetSquad(DWORD dwSquad);                                   // slot 6 (placeholder name)
-    virtual bool IsPlayerKnown(DWORD dwId, DWORD* pdwId);                   // slot 7
+    virtual bool IsPlayerKnown(const char* pcName, DWORD* pdwId);                   // slot 7
     virtual void Unknown8() {}
     virtual void Unknown9() {}
     virtual int  Unknown10(int iA, int iB) { return 0; }                    // 0x435280
@@ -92,9 +115,11 @@ public:
     BYTE             m_abUnk8b9[3];
     CGameSelf*       m_pcSender;            // +0x8bc
     CGameSelf*       m_pcDefaultSender;     // +0x8c0
-    BYTE             m_abUnrecovered0[0xd0];// +0x8c4
+    DWORD            m_adwNextEvent[EVENT_COUNT];   // +0x8c4 when each event is due
+    long             m_alEventPeriod[EVENT_COUNT];  // +0x92c ms, -1 for never
     SOCKET           m_hSocket;             // +0x994
-    BYTE             m_abUnrecovered1[0xd4];// +0x998
+    DWORD            m_dwUnk998;            // +0x998
+    BYTE             m_abUnrecovered1[0xd0];// +0x99c
     DWORD            m_dwTimeout;           // +0xa6c tick count
     DWORD            m_dwUnka70;            // +0xa70
     CSockAddr*       m_pcPeerAddr;          // +0xa74 a second server address (may be NULL)
@@ -105,7 +130,9 @@ public:
     BYTE             m_abUnka99[3];         // +0xa99
     class CRemoteMsgQueue* m_pcMsgQueue;    // +0xa9c the MOTD messages
     class CSquadMgr* m_pSquadMgr;           // +0xaa0
-    BYTE             m_abUnrecovered7[0x420];// +0xaa4
+    BYTE             m_abUnrecovered7[0x200];// +0xaa4
+    char             m_acChatText[0x200];   // +0xca4 GetChatText
+    char             m_acChatFrom[0x20];    // +0xea4
     bool             m_bPasswordChanged;    // +0xec4 last ChangePassword reply's ok flag
     BYTE             m_abUnkec5[3];
     CMutex           m_cMutexEc8;           // +0xec8
@@ -119,7 +146,7 @@ public:
     CMutex           m_cMutexF44;           // +0xf44
     CMutex           m_cMutexF48;           // +0xf48
     DWORD            m_dwLastPing;          // +0xf4c tick of the last ping (CClientComm::PingThread)
-    BYTE             m_abUnrecovered6[4];   // +0xf50
+    DWORD            m_dwUnkf50;            // +0xf50
 };
 
 #endif

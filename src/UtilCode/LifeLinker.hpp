@@ -15,6 +15,12 @@ struct SLifeLink
 {
     CLifeLinker*  m_pcLink;     // +0x00
     unsigned long m_dwData;     // +0x04
+
+    SLifeLink()
+    {
+        m_pcLink = NULL;
+        m_dwData = 0;
+    }
 };
 
 // Vtable 0x5953ec. Slots 0-2 are empty in the base (0x403860).
@@ -59,17 +65,16 @@ public:
         }
         SLifeLink sLink;
         sLink.m_pcLink = pcLink;
-        sLink.m_dwData = 0;
         if (dwData)
             sLink.m_dwData = dwData;
-        m_cLinks.Add(1, &sLink);
+        m_cLinks.Add(sLink);
         OnLink(pcLink->m_dwOwnerId, dwData, !bBoth);
     }
 
     // drop every link, telling both sides
     void UnlinkAll()
     {
-        for (int i = 0; i < (int)m_cLinks.m_uCount; i++)
+        for (int i = 0; i < (int)m_cLinks.GetCount(); i++)
         {
             SLifeLink* psLink = &m_cLinks.m_pacList[i];
             if (psLink->m_pcLink)
@@ -129,8 +134,26 @@ public:
         return NULL;
     }
 
-    // the original's name (assert text); the same as FindLink
-    CLifeLinker* GetLinkByData(unsigned long dwData) { return FindLink(dwData); }
+    // the same by the original's name (assert text), written out again: calling
+    // FindLink here would be an inline level too many
+    CLifeLinker* GetLinkByData(unsigned long dwData)
+    {
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+            if (m_cLinks.m_pacList[i].m_dwData == dwData)
+                return m_cLinks.m_pacList[i].m_pcLink;
+        return NULL;
+    }
+
+    // the same, never expanded inline (0x540770)
+    CLifeLinker* LookUpLink(unsigned long dwData);
+
+    bool IsLinked(CLifeLinker* pcLink)
+    {
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+                return true;
+        return false;
+    }
 
     // the value stored with the link to pcLink, or 0
     unsigned long GetLinkData(CLifeLinker* pcLink)
@@ -160,6 +183,12 @@ public:
     CVarArray<SLifeLink> m_cLinks;      // +0x04
     unsigned long        m_dwOwnerId;   // +0x18 passed to partners
     unsigned long        m_dwUnk1c;     // +0x1c
+};
+
+// The base of the Direct3D meshes and objects and of the ship systems. It adds
+// nothing but a vtable of its own (0x59dff0). Placeholder name.
+class CLifeLinkItem : public CLifeLinker
+{
 };
 
 #endif

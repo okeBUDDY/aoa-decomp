@@ -8,6 +8,9 @@
 #endif
 #include <d3d.h>
 #include "DxSurface.hpp"
+#include "../UtilCode/VarArray.hpp"
+
+struct SMeshState;
 
 // Builds a projection matrix from near/far planes and the horizontal and
 // vertical fields of view (radians).
@@ -18,6 +21,9 @@ class CDxStageStates
 {
 public:
     void Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue);   // 0x55f020
+    // every state of a list; with bReset, states set before that are not in it
+    // go back to their defaults
+    void SetAll(DWORD dwStage, CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x55ed30
 };
 
 class CDx3DSurface

@@ -164,7 +164,7 @@ void CGfxObj::UpdateCorners()
         for (int i = 0; i < ceCorners; i++)
         {
             m_avCorners[i] = m_cCorners[i];
-            pcMatrix->TransformVec(&m_avCorners[i]);
+            pcMatrix->Transform(&m_avCorners[i]);
             if (vLowest.x >= m_avCorners[i].x)
             {
                 vLowest.x = m_avCorners[i].x;

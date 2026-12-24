@@ -200,7 +200,7 @@ public:
     SGfxElem4424e0* GetUnk2af0(int iIndex);    // 0x43e820 (placeholder name)
     // detaches m_p2c94 from the gunshot manager
     void ClearGunshotNotify();                 // 0x43cc90 (placeholder name)
-    DWORD GetUnk25a8();                        // 0x441a90 (placeholder name)
+    class CDxMeshMgr* GetMeshMgr();            // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw
     void ResetProjection();                    // 0x43e280 (placeholder name)
     class CGameShip* GetPickedShip();          // 0x440570 (placeholder name)

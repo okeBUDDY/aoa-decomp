@@ -592,7 +592,7 @@ bool CGameListenerList::ReadSquad(SSquadData* psSquad, DWORD dwId)
     char* pcEntry = m_pcData->GetEntry(acName, &uSize);
     if (!pcEntry)
         return false;
-    CDataStream* pcStream = new CDataStream(0x400, true);
+    CDataStream* pcStream = new CDataStream(0x400);
     pcStream->Replace(pcEntry, uSize);
     psSquad->Read(pcStream);
     delete pcStream;
@@ -609,7 +609,7 @@ void CGameListenerList::WriteSquad(SSquadData* psSquad)
     }
     char acName[16];
     sprintf(acName, "%010ld", psSquad->GetId());
-    CDataStream* pcStream = new CDataStream(0x400, true);
+    CDataStream* pcStream = new CDataStream(0x400);
     psSquad->Write(pcStream);
 #line 837
     AOA_ASSERT(m_pcData);

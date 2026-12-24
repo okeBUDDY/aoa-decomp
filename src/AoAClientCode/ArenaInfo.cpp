@@ -3,10 +3,58 @@
 #include "StdAfx.h"
 #include "AoAScene.h"
 #include "AoAGame.h"
+#include "../AoAIncludeCode/TargetWindow.hpp"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
 #include "../UtilCode/Timer.hpp"
 
 extern CTimer* g_pTimer;                // 0x5e350c
+
+// FUNCTION: 0x4a1fc0
+CArenaInfo::CArenaInfo(BYTE ucWindows)
+    : m_cWindows(true)
+{
+    int i;
+    m_ucEntries = ucWindows;
+    m_dwTableShip = 0;
+    m_iSizeX = 0;
+    m_iSizeY = 2000000;
+    m_pdwWindowTarget = new DWORD[m_ucEntries];
+    m_pfWindowLock = new float[m_ucEntries];
+    m_pbWindowFlag = new BYTE[m_ucEntries];
+    m_cWindows.SetSize(m_ucEntries);
+    for (i = 0; i < m_ucEntries; i++)
+    {
+        m_pdwWindowTarget[i] = 0;
+        m_pfWindowLock[i] = 0;
+        m_pbWindowFlag[i] = 0;
+        CTargetWindow* pcWindow = new CTargetWindow;
+        m_cWindows[i] = pcWindow;
+        pcWindow->m_iChannel = i;
+        pcWindow->m_cFilters.AddNode()->m_pcItem->AddType(0xc, 0xffff);
+    }
+    m_pdwModeTarget = new DWORD[11];
+    for (i = 0; i < 11; i++)
+        m_pdwModeTarget[i] = 0;
+    m_cWindow = 1;
+    m_ucUnk24 = 0;
+    for (i = 0; i < 41; i++)
+        m_adwUnk28[i] = 0;
+    m_fLockScale = 100.0f;
+    m_fEcmShiftLockDegrade = 3.0f;
+    m_fMissileLockAccel = 4.0f;
+    m_fLockAccumPerSecond = 4.0f;
+}
+
+// FUNCTION: 0x4a2290
+CArenaInfo::~CArenaInfo()
+{
+    for (unsigned int i = 0; i < m_cWindows.GetCount(); i++)
+        delete m_cWindows[i];
+    delete m_pdwWindowTarget;
+    delete m_pfWindowLock;
+    delete m_pdwModeTarget;
+    delete m_pbWindowFlag;
+}
 
 // FUNCTION: 0x4a2350
 BYTE CArenaInfo::FindWindow(DWORD dwNetId)
@@ -174,7 +222,7 @@ CGameShip* CArenaInfo::TargetNextTableShip()
         m_dwTableShip = 0;
     CGameShip* pcShip = g_pGame->GetTableShip(m_dwTableShip);
     m_pdwWindowTarget[(BYTE)m_cWindow] = pcShip->m_dwNetId;
-    m_ppWindows[(BYTE)m_cWindow]->SetSystems(pcShip->m_pcSystems);
+    m_cWindows[(BYTE)m_cWindow]->SetSystems(pcShip->m_pcSystems);
     return pcShip;
 }
 
@@ -213,7 +261,7 @@ void CArenaInfo::SetWindowTarget(BYTE ucWindow, DWORD dwNetId)
     {
         m_pdwWindowTarget[ucWindow] = dwNetId;
         CGameShip* pcShip = g_pGame->FindShipByNetId(dwNetId);
-        m_ppWindows[ucWindow]->SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
+        m_cWindows[ucWindow]->SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
     }
 }
 
@@ -385,10 +433,10 @@ void CArenaInfo::SetWindowShip(BYTE ucWindow, int iMode, DWORD dwNetId)
         if (pcShip)
         {
             m_pdwModeTarget[pcShip->m_iWindowMode] = dwNetId;
-            m_ppWindows[ucWindow]->SetSystems(pcShip->m_pcSystems);
+            m_cWindows[ucWindow]->SetSystems(pcShip->m_pcSystems);
         }
         else
-            m_ppWindows[ucWindow]->SetSystems(NULL);
+            m_cWindows[ucWindow]->SetSystems(NULL);
         if (dwOld != m_pdwWindowTarget[ucWindow])
         {
             m_pfWindowLock[ucWindow] = 0;

@@ -7,8 +7,6 @@
 
 // FUNCTION: 0x5151c0 ??0CWinSlider@@QAE@XZ
 // Near miss: registers only.
-// FUNCTION: 0x515330 ??_GCWinSlider@@UAEPAXI@Z
-// FUNCTION: 0x515350 ??1CWinSlider@@UAE@XZ
 CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
 {
     m_bHorizontal = false;
@@ -35,6 +33,12 @@ CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
     m_cThumb.SetGrabCursor(true);
     Show(true);
     Attach(this);
+}
+
+// FUNCTION: 0x515330 ??_GCWinSlider@@UAEPAXI@Z
+// FUNCTION: 0x515350 ??1CWinSlider@@UAE@XZ
+CWinSlider::~CWinSlider()
+{
 }
 
 // FUNCTION: 0x515420 ?SetHorizontal@CWinSlider@@QAEX_N@Z

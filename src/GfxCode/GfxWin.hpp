@@ -24,6 +24,15 @@ struct SWinRef
 {
     int           m_iId;
     unsigned long m_dwTag;
+    CStr          m_cName;
+};
+
+// The place and visibility a window is given back later (CGfxWin::SaveState).
+struct SWinSaved
+{
+    SRect         m_sWindow;         // +0x00
+    bool          m_bVisible;        // +0x10
+    bool          m_bSet;            // +0x11
 };
 
 // Window listener: told about every change of the windows it is attached to.
@@ -55,12 +64,37 @@ public:
 struct SWinColor
 {
     SWinColor() { m_ucAlpha = 0xff; }
+    SWinColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue)
+    {
+        m_ucRed = ucRed;
+        m_ucGreen = ucGreen;
+        m_ucBlue = ucBlue;
+        m_ucAlpha = 0xff;
+    }
+    SWinColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue, unsigned char ucAlpha)
+    {
+        Set(ucRed, ucGreen, ucBlue, ucAlpha);
+    }
     void Set(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue, unsigned char ucAlpha)
     {
         m_ucRed = ucRed;
         m_ucGreen = ucGreen;
         m_ucBlue = ucBlue;
         m_ucAlpha = ucAlpha;
+    }
+    void Set(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue)
+    {
+        m_ucRed = ucRed;
+        m_ucGreen = ucGreen;
+        m_ucBlue = ucBlue;
+        m_ucAlpha = 0xff;
+    }
+    void Scale(float f)
+    {
+        m_ucRed = (unsigned char)(m_ucRed * f + 0.5f);
+        m_ucGreen = (unsigned char)(m_ucGreen * f + 0.5f);
+        m_ucBlue = (unsigned char)(m_ucBlue * f + 0.5f);
+        m_ucAlpha = (unsigned char)(m_ucAlpha * f + 0.5f);
     }
     // the alpha is not compared
     bool operator!=(const SWinColor& rs) const
@@ -150,9 +184,11 @@ public:
     }
     void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
     void SetGrabCursor(bool bOn) { m_bGrabCursor = bOn; }
+    void SetTag(unsigned long dw) { m_sRef.m_dwTag = dw; }
+    unsigned long GetTag() const { return m_sRef.m_dwTag; }
     void SetId(int iId) { m_sRef.m_iId = iId; }
     int  GetId() const { return m_sRef.m_iId; }
-    const CStr& GetName() const { return m_cName; }
+    const CStr& GetName() const { return m_sRef.m_cName; }
 
     unsigned char m_bVisible : 1;    // +0x04 bit 0
     unsigned char m_bCanFocus : 1;   //       bit 1
@@ -180,8 +216,7 @@ public:
     unsigned char m_bUnk6b7 : 1;     //       bit 7
     unsigned char m_bLoadSize : 1;   // +0x07 bit 0 Read restores the size too
     unsigned long m_uUnk08 : 7;      // +0x08
-    SWinRef       m_sRef;            // +0x0c id and tag
-    CStr          m_cName;           // +0x14
+    SWinRef       m_sRef;            // +0x0c id, tag and name (+0x14)
     unsigned long m_dwShownAt;       // +0x20 when it was shown (0 = hidden)
     unsigned long m_dwShowFor;       // +0x24 auto-hide delay
     unsigned long m_dwUnk28;         // +0x28
@@ -201,9 +236,7 @@ public:
     SRect         m_sClient;         // +0x90 inside the border, from the window's origin
     SRect         m_sInner;          // +0xa0 inside the margins
     SRect         m_sScreen;         // +0xb0
-    SRect         m_sSaved;          // +0xc0 SaveState
-    bool          m_bSavedVisible;   // +0xd0
-    bool          m_bSaved;          // +0xd1
+    SWinSaved     m_sSaved;          // +0xc0
     unsigned long m_dwUnkD4;         // +0xd4
     CWinMgr*      m_pcChildMgr;      // +0xd8 child windows, owned
     CWinMgr*      m_pcMgr;           // +0xdc the manager this window is in
@@ -231,6 +264,7 @@ public:
     void AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify);   // 0x512ed0
 
     unsigned char m_bPressed : 1;    // +0x10c
+    unsigned char m_bUnk10c1 : 1;
     unsigned long m_uUnk110 : 30;    // +0x110
     int           m_iMode;           // +0x114 0 = push button, 1 = toggle
     unsigned long m_dwUnk118;        // +0x118

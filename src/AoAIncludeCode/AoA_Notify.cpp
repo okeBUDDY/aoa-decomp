@@ -6,6 +6,8 @@
 #include "../UtilCode/DataStream.hpp"
 #include "AoA_Notify.hpp"
 
+enum { NOTIFY_DATAID = 0x806761d1, NOTIFY_VERSION = 0x10002, NOTIFY_VERSION_OLD = 0x10001 };
+
 // FUNCTION: 0x4a0560
 SNotifyRecord::SNotifyRecord()
 {
@@ -26,6 +28,48 @@ SNotifyKey::SNotifyKey()
     m_dwId = 0;
 }
 
+// FUNCTION: 0x4a05b0
+bool SNotifyRecord::Read(CDataStream& rcStream)
+{
+    uint32 uId;
+    rcStream.Read(uId);
+    if (uId != NOTIFY_DATAID)
+    {
+        rcStream.Rewind(sizeof(uId));
+        return false;
+    }
+    uint32 uVersion;
+    rcStream.Read(uVersion);
+    switch (uVersion)
+    {
+    case NOTIFY_VERSION_OLD:
+        rcStream.Read((uint32&)m_dwId);
+        rcStream.Read(m_cName);
+        rcStream.ReadData(&m_dwType, sizeof(m_dwType));
+        m_bRank = 0;
+        return true;
+    case NOTIFY_VERSION:
+        rcStream.Read((uint32&)m_dwId);
+        rcStream.Read(m_cName);
+        rcStream.ReadData(&m_dwType, sizeof(m_dwType));
+        rcStream.ReadByte(m_bRank);
+        return true;
+    default:
+        rcStream.Rewind(sizeof(uVersion));
+        return false;
+    }
+}
+
+void SNotifyKey::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)NOTIFY_DATAID);
+    rcStream.Write((uint32)NOTIFY_VERSION);
+    rcStream.Write((uint32)m_dwId);
+    rcStream.Write(m_cName);
+    rcStream.WriteData(&m_dwType, sizeof(m_dwType));
+    rcStream.WriteByte(m_bRank);
+}
+
 // FUNCTION: 0x4a08e0
 CSquadMgr::CSquadMgr()
 {
@@ -33,7 +77,7 @@ CSquadMgr::CSquadMgr()
     m_pcDataHdlr = NULL;
     m_pcNotify = NULL;
     m_iFillIndex = -1;
-    m_dwUnk14 = 0;
+    m_pcItem = 0;
 }
 
 // FUNCTION: 0x4a0910
@@ -44,10 +88,10 @@ CSquadMgr::~CSquadMgr()
     ClearRecords();
     if (m_pcNotify)
     {
-        for (CLinkIDNode<SSquadItem, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             m_pcNotify->RemoveItem(pcNode->GetItem());
     }
-    m_dwUnk14 = 0;
+    m_pcItem = 0;
     m_cItems.RemoveAll();
     if (m_pcDataHdlr)
     {
@@ -75,7 +119,14 @@ void CSquadMgr::RemoveListener(ISquadNotify* pcNotify)
     }
 }
 
-// 0x4a0ba0 is the out-of-line copy of the inline CSquadMgr::Find, kept from another obj (0x4365e0 calls it).
+// FUNCTION: 0x4a0ba0 ?Find@CSquadMgr@@QAEPAUSNotifyRecord@@H@Z
+SNotifyRecord* CSquadMgr::Find(int iId)
+{
+    for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
+        if (p->m_dwId == (DWORD)iId)
+            return p;
+    return NULL;
+}
 
 // FUNCTION: 0x4a0bc0
 void CSquadMgr::Init(const char* pcFile)
@@ -105,6 +156,62 @@ void CSquadMgr::Init(const char* pcFile)
             m_pcDataHdlr = NULL;
         }
     }
+}
+
+// FUNCTION: 0x4a0d20
+bool CSquadMgr::Fetch(SNotifyRecord* pcFillInfo, int iId)
+{
+    if (!m_pcDataHdlr)
+    {
+        g_cLog.Printf("WARNING CAOANotify::GetFileRecord 2 m_pcDataHdlr null");
+        return false;
+    }
+    char acName[16];
+    unsigned int uSize;
+    sprintf(acName, "%010ld", iId);
+    char* szBuf = m_pcDataHdlr->GetEntry(acName, &uSize);
+    if (!szBuf)
+        return false;
+    CDataStream* pcStream = new CDataStream(0x800);
+    pcStream->Replace(szBuf, uSize);
+    pcFillInfo->Read(*pcStream);
+    delete pcStream;
+    return true;
+}
+
+// Near miss: the original calls the stream's Alloc, ours expands it.
+// FUNCTION: 0x4a0f50 ?FindPlayer@CSquadMgr@@QAE_NPAUSNotifyKey@@PBD@Z
+bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
+{
+    if (!m_pcDataHdlr)
+    {
+        g_cLog.Printf("WARNING CAOANotify::GetFileRecord 2 m_pcDataHdlr null");
+        return false;
+    }
+    CDataStream* pcStream = new CDataStream(0x400);
+    bool bFound = false;
+    int i = 0;
+    SDataEntry sEntry;
+    while (m_pcDataHdlr->GetEntryInfo(i, &sEntry))
+    {
+#line 235 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+        AOA_ASSERT(m_pcDataHdlr);
+        unsigned int uSize;
+        char* szBuf = m_pcDataHdlr->GetEntry(sEntry.m_acName, &uSize);
+        if (szBuf)
+        {
+            pcStream->Replace(szBuf, uSize);
+            ((SNotifyRecord*)pcKey)->Read(*pcStream);
+            if (pcKey->m_cName.Compare(pcName, false))
+            {
+                bFound = true;
+                break;
+            }
+        }
+        i++;
+    }
+    delete pcStream;
+    return bFound;
 }
 
 // FUNCTION: 0x4a11b0
@@ -143,6 +250,37 @@ bool CSquadMgr::FillNext(SNotifyRecord* pcFillRecord, bool bRestart)
     return true;
 }
 
+// FUNCTION: 0x4a1450 ?NextArena@CSquadMgr@@QAEPAUSArenaInfo@@_N@Z
+SArenaInfo* CSquadMgr::NextArena(bool bRestart)
+{
+    m_pcItem = NULL;
+    if (bRestart)
+        m_pcItem = m_cItems.m_pcFirstNode;
+    return m_pcItem ? m_pcItem->m_pcItem : NULL;
+}
+
+// FUNCTION: 0x4a1470 ?FindArena@CSquadMgr@@QAEPAUSArenaInfo@@H@Z
+SArenaInfo* CSquadMgr::FindArena(int iId)
+{
+    for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        if (pcNode->m_pcItem->m_dwId == (DWORD)iId)
+            return pcNode->m_pcItem;
+    return NULL;
+}
+
+// FUNCTION: 0x4a14a0
+int CSquadMgr::GetTotalPlayers()
+{
+    int iPlayers = 0;
+    for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        SArenaInfo* psArena = pcNode->m_pcItem;
+        if (psArena->m_dwId != (DWORD)-1 && psArena->m_dwId != 0)
+            iPlayers += psArena->m_iPlayers;
+    }
+    return iPlayers;
+}
+
 // FUNCTION: 0x4a14d0
 SNotifyRecord* CSquadMgr::AddNotificationEntry(SNotifyKey* pcRecord)
 {
@@ -173,22 +311,30 @@ SNotifyRecord* CSquadMgr::AddNotificationEntry(SNotifyKey* pcRecord)
     return pcEntry;
 }
 
+// FUNCTION: 0x4a15b0
+void CSquadMgr::FlagItems()
+{
+    if (m_pcNotify)
+        for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            pcNode->m_pcItem->m_bRemoved = true;
+}
+
 // FUNCTION: 0x4a15d0
 void CSquadMgr::PurgeFlaggedItems()
 {
     if (!m_pcNotify)
         return;
-    CLinkIDNode<SSquadItem, unsigned int>* pcNode = m_cItems.m_pcFirstNode;
+    CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode;
     while (pcNode)
     {
-        CLinkIDNode<SSquadItem, unsigned int>* pcFlagged = NULL;
+        CLinkIDNode<SArenaInfo, unsigned int>* pcFlagged = NULL;
         if (pcNode->m_pcItem->m_bRemoved)
             pcFlagged = pcNode;
         pcNode = pcNode->m_pcNext;
         if (pcFlagged)
         {
             DWORD dwId = pcFlagged->m_pcItem->m_dwId;
-            CLinkIDNode<SSquadItem, unsigned int>* pcFound;
+            CLinkIDNode<SArenaInfo, unsigned int>* pcFound;
             for (pcFound = m_cItems.m_pcFirstNode; pcFound; pcFound = pcFound->m_pcNext)
                 if (pcFound->m_pcItem->m_dwId == dwId)
                     break;
@@ -196,8 +342,8 @@ void CSquadMgr::PurgeFlaggedItems()
             {
                 if (m_pcNotify)
                     m_pcNotify->RemoveItem(pcFound->m_pcItem);
-                if (m_dwUnk14 == (DWORD)pcFound)
-                    m_dwUnk14 = 0;
+                if (m_pcItem == pcFound)
+                    m_pcItem = 0;
                 delete pcFound;
             }
         }
@@ -232,3 +378,107 @@ void CSquadMgr::PurgeFlagged()
         delete p;
     }
 }
+
+// FUNCTION: 0x4a16c0 ?AddFileRecord@CSquadMgr@@QAEXPAUSNotifyKey@@H@Z
+void CSquadMgr::AddFileRecord(SNotifyKey* pcRecord, int iArg)
+{
+    if (!pcRecord)
+    {
+        g_cLog.Printf("WARNING CAOANotify::AddFileRecord null pcRecord");
+        return;
+    }
+    char acName[16];
+    sprintf(acName, "%010ld", pcRecord->GetId());
+    CDataStream* pcStream = new CDataStream(0x400);
+    pcRecord->Write(*pcStream);
+#line 612 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+    AOA_ASSERT(m_pcDataHdlr);
+    if (!m_pcDataHdlr->WriteRecord(acName, pcStream->GetBuffer(), 1, pcStream->GetWritten(), 1, 0))
+        g_cLog.Printf("PANIC -- CAOANotify::AddFileRecord %s did NOT write successfully 1", acName);
+    if (!m_pcDataHdlr->Commit(acName, 0))
+        g_cLog.Printf("PANIC -- CAOANotify::AddFileRecord %s did NOT write successfully 2", acName);
+    delete pcStream;
+}
+
+// FUNCTION: 0x4a1990
+void CSquadMgr::UpdatePlayer(const char* pcName, DWORD dwId, int iRank, int iArg)
+{
+    SNotifyKey sKey;
+    sKey.m_cName.Set(pcName);
+    sKey.m_dwId = dwId;
+    sKey.m_bRank = iRank;
+    AddFileRecord(&sKey, iArg);
+}
+
+// FUNCTION: 0x4a1a30
+void CSquadMgr::SetPlayerState(DWORD dwId, int iArg1, unsigned short usArg2, int iArg3, DWORD dwArg4)
+{
+    SNotifyRecord* p = Find(dwId);
+    if (p)
+    {
+        int iChanged = 0;
+        p->m_dwUnk24 = dwArg4;
+        if (p->m_iUnk18 != iArg3)
+        {
+            iChanged = 4;
+            p->m_iUnk18 = iArg3;
+        }
+        if (p->m_usUnk22 != usArg2)
+        {
+            iChanged |= 8;
+            p->m_usUnk22 = usArg2;
+        }
+        if (p->m_iUnk1c != iArg1)
+        {
+            iChanged |= 2;
+            p->m_iUnk1c = iArg1;
+        }
+        if (m_pcNotify && iChanged)
+            m_pcNotify->AddPlayer(p, iChanged);
+    }
+}
+
+// FUNCTION: 0x4a1ab0 ?SetGameServerInfo@CSquadMgr@@QAEXPAUSArenaInfo@@@Z
+void CSquadMgr::SetGameServerInfo(SArenaInfo* psGameServer)
+{
+    if (!psGameServer)
+    {
+        g_cLog.Printf("WARNING -- CAOANotify::SetGameServerInfo psGameServer NULL");
+        return;
+    }
+    CLinkIDNode<SArenaInfo, unsigned int>* pcOld = FindArenaNode(psGameServer->m_dwId);
+    CLinkIDNode<SArenaInfo, unsigned int>* pcNode = pcOld ? pcOld : m_cItems.AddNode();
+    SArenaInfo* psItem = pcNode->m_pcItem;
+    *psItem = *psGameServer;
+    psItem->m_bRemoved = false;
+    if (m_pcNotify)
+        m_pcNotify->OnArenaUpdate(psItem, pcOld == NULL);
+}
+
+// FUNCTION: 0x4a1b90
+void CSquadMgr::FlagRecords()
+{
+    for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
+        p->m_bUnk20 = 1;
+}
+
+// FUNCTION: 0x4a1bb0
+bool CSquadMgr::UnflagRecord(DWORD dwId)
+{
+    for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
+    {
+        if (p->m_dwId == dwId)
+        {
+            p->m_bUnk20 = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+// Compiled from the headers.
+// FUNCTION: 0x4a1be0 ?Rewind@CDataStream@@QAEXJ@Z
+// FUNCTION: 0x4a1c20 ?AddNode@?$CLinkIDList@USArenaInfo@@I@@QAEPAV?$CLinkIDNode@USArenaInfo@@I@@XZ
+// FUNCTION: 0x4a1d90 ??_G?$CLinkIDNode@USArenaInfo@@I@@UAEPAXI@Z
+// FUNCTION: 0x4a1ec0 ?WriteByte@CDataStream@@QAEXE@Z
+// FUNCTION: 0x4a1f40 ?ReadByte@CDataStream@@QAEXAAE@Z

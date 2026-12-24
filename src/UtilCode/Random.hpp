@@ -144,6 +144,29 @@ public:
             return (int)((iB - iA + 1) * Ran1() + iA);
         return (int)((iA - iB + 1) * Ran1() + iB);
     }
+    // the same, but Ran1 is one inline level further down and stays a call (0x507950)
+    int RandInt(int iA, int iB)
+    {
+        if (iB >= iA)
+            return (int)((iB - iA + 1) * Rand1() + iA);
+        return (int)((iA - iB + 1) * Rand1() + iB);
+    }
+    float Rand1() { return Ran1(); }
+    int RandUpTo(int iMost) { return RandInt(0, iMost); }
+    // a whole number from 1 to iMost, less iLess
+    int RandLess(int iMost, int iLess) { return RandInt(1, iMost) - iLess; }
+
+    // irbit2: one bit from a shift register
+    bool RandBit()
+    {
+        if (m_lSeed & 0x20000)
+        {
+            m_lSeed = ((m_lSeed ^ 0x13) << 1) | 1;
+            return true;
+        }
+        m_lSeed <<= 1;
+        return false;
+    }
 
     // ran1
     long  m_lIdum1;               // +0x000
@@ -158,7 +181,7 @@ public:
     int   m_iNext3;               // +0x114
     int   m_iNextp3;              // +0x118
     long  m_alMa3[56];            // +0x11c
-    // seed and psdes (ran4) state
+    // irbit2 (starts as the seed) and psdes (ran4) state
     long  m_lSeed;                // +0x1fc
     long  m_lUnk200;              // +0x200
     long  m_lIdum4;               // +0x204

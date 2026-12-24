@@ -16,6 +16,7 @@ public:
         y = fY;
         z = fZ;
     }
+    CVector(const CVector& rvVec) : D3DVECTOR(rvVec) {}
     void Clear() { Set(0, 0, 0); }
     friend CVector operator*(const CVector& rvVec, float fScale)
     {
@@ -25,6 +26,7 @@ public:
     {
         return CVector(rvA.x + rvB.x, rvA.y + rvB.y, rvA.z + rvB.z);
     }
+    friend CVector operator-(const CVector& rvVec) { return CVector(-rvVec.x, -rvVec.y, -rvVec.z); }
     friend CVector operator-(const CVector& rvA, const CVector& rvB)   // 0x44d380
     {
         return CVector(rvA.x - rvB.x, rvA.y - rvB.y, rvA.z - rvB.z);
@@ -70,6 +72,14 @@ public:
     float GetLen() const { return (float)sqrt(GetLengthSq()); }
     // and by way of Dot
     float GetLenDot() const { return sqrtf(Dot(*this)); }
+    // makes the vector one long, by way of GetLengthSq
+    void NormalizeLen()
+    {
+        float fLen = sqrtf(GetLengthSq());
+        x /= fLen;
+        y /= fLen;
+        z /= fLen;
+    }
     void DivideBy(float fScale)
     {
         x /= fScale;
@@ -131,7 +141,16 @@ public:
 class CFrame
 {
 public:
-    void Transform(D3DVECTOR* pvVec);   // 0x53d690 rotates a vector into this frame
+    // rotates a vector into this frame
+    void Transform(D3DVECTOR* pvVec)    // 0x53d690
+    {
+        float fZ = (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x;
+        float fY = (m_vDir.y * pvVec->z + m_vUp.y * pvVec->y) + m_vRight.y * pvVec->x;
+        float fX = (m_vDir.x * pvVec->z + m_vUp.x * pvVec->y) + m_vRight.x * pvVec->x;
+        pvVec->x = fX;
+        pvVec->y = fY;
+        pvVec->z = fZ;
+    }
     // the other way: turns a vector into the frame's own axes, and with bMove
     // adds the position
     void TransformBack(D3DVECTOR* pvVec, bool bMove);   // 0x4f99e0
@@ -144,12 +163,18 @@ public:
         pvVec->y = fY;
         pvVec->z = fZ;
     }
-    // rotates a vector into this frame, as Transform does
-    void TransformVec(CVector* pvVec)
+    // and moves it to the frame's position
+    void MoveTo(CVector* pvVec, float fX, float fY, float fZ)
     {
-        pvVec->Set((m_vDir.x * pvVec->z + m_vUp.x * pvVec->y) + m_vRight.x * pvVec->x,
-            (m_vDir.y * pvVec->z + m_vUp.y * pvVec->y) + m_vRight.y * pvVec->x,
-            (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x);
+        pvVec->x = fX + m_vPos.x;
+        pvVec->y = fY + m_vPos.y;
+        pvVec->z = fZ + m_vPos.z;
+    }
+    void TransformPos(CVector* pvVec)
+    {
+        MoveTo(pvVec, m_vRight.x * pvVec->x + m_vUp.x * pvVec->y + m_vDir.x * pvVec->z,
+            m_vRight.y * pvVec->x + m_vUp.y * pvVec->y + m_vDir.y * pvVec->z,
+            m_vRight.z * pvVec->x + m_vUp.z * pvVec->y + m_vDir.z * pvVec->z);
     }
     // and both for a list of vectors
     void TransformAll(CVector* pvVecs, unsigned int uNum)
@@ -170,6 +195,7 @@ public:
                 (m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z) + m_vDir.x * pvVecs[i].x);
     }
     void GetPos(D3DVECTOR* pvPos) const;    // 0x4fa3d0
+    void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d) { m_vRight = r; m_vUp = u; m_vDir = d; }
 
     D3DVECTOR m_vRight;                 // +0x00
     float     m_fPad0c;
@@ -220,8 +246,21 @@ public:
     void RotateDir(float fAngle);       // 0x50b5e0
     // the axes, and the position unless pvPos is NULL
     void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos);  // 0x41df90
-    void SetFrame(CFrame* pcFrame);     // 0x450cc0 turns the axes into pcFrame
+    // turns the axes into pcFrame; Turn is the same expanded inline
+    void SetFrame(CFrame* pcFrame);     // 0x450cc0
+    void Turn(CFrame* pcFrame)
+    {
+        pcFrame->Transform(&m_vRight);
+        pcFrame->Transform(&m_vUp);
+        pcFrame->Transform(&m_vDir);
+    }
     void SetPos(const D3DVECTOR* pvPos);   // 0x450ca0
+    void PutPos(const D3DVECTOR& rvPos)    // the same, expanded inline
+    {
+        m_vPos.x = rvPos.x;
+        m_vPos.y = rvPos.y;
+        m_vPos.z = rvPos.z;
+    }
 
     float     m_fPad3c;                 // +0x3c
 

@@ -43,7 +43,7 @@ CGfxWin::CGfxWin(const char* pcName)
     m_bLoadSize = 1;
     m_uUnk08 = 0;
     if (pcName)
-        m_cName.Set(pcName);
+        m_sRef.m_cName.Set(pcName);
     m_sRef.m_dwTag = 0;
     m_sRef.m_iId = 0;
     m_dwShownAt = 0;
@@ -65,9 +65,9 @@ CGfxWin::CGfxWin(const char* pcName)
     m_sClient = m_sWindow;
     m_sInner = m_sClient;
     m_sScreen = m_sWindow;
-    m_bSaved = false;
-    m_bSavedVisible = false;
-    m_sSaved = m_sWindow;
+    m_sSaved.m_bSet = false;
+    m_sSaved.m_bVisible = false;
+    m_sSaved.m_sWindow = m_sWindow;
     m_dwUnkD4 = 0;
     m_pcChildMgr = new CWinMgr;
     m_pcChildMgr->SetOwner(this);
@@ -136,11 +136,11 @@ void CGfxWin::AddChild(CGfxWin* pcWin, bool bOwnsWin)
 // FUNCTION: 0x511370 ?SetName@CGfxWin@@QAEXPBD@Z
 void CGfxWin::SetName(const char* pcName)
 {
-    if (pcName && strcmp(m_cName.Str(), pcName) != 0)
+    if (pcName && strcmp(m_sRef.m_cName.Str(), pcName) != 0)
     {
-        m_cName.Set(pcName);
+        m_sRef.m_cName.Set(pcName);
         for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
-            m_cNotify[i]->OnWinName(&m_sRef, &m_cName);
+            m_cNotify[i]->OnWinName(&m_sRef, &m_sRef.m_cName);
     }
 }
 #pragma auto_inline(on)
@@ -446,19 +446,19 @@ void CGfxWin::SetHover(bool bOn)
 // FUNCTION: 0x512000 ?SaveState@CGfxWin@@QAEXXZ
 void CGfxWin::SaveState()
 {
-    m_sSaved = m_sWindow;
-    m_bSavedVisible = m_bVisible;
-    m_bSaved = true;
+    m_sSaved.m_sWindow = m_sWindow;
+    m_sSaved.m_bVisible = m_bVisible;
+    m_sSaved.m_bSet = true;
 }
 
 // FUNCTION: 0x512050 ?RestoreState@CGfxWin@@QAEX_N@Z
 void CGfxWin::RestoreState(bool bShowOnly)
 {
-    if (m_bSaved)
+    if (m_sSaved.m_bSet)
     {
         if (!bShowOnly)
-            SetRect(&m_sSaved);
-        Show(m_bSavedVisible);
+            SetRect(&m_sSaved.m_sWindow);
+        Show(m_sSaved.m_bVisible);
     }
 }
 

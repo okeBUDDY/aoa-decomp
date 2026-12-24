@@ -1,0 +1,468 @@
+// What flies a ship by a script (0x4e5260-0x4e6413, original directory
+// D:\dv\aoa\src\AoAAICode).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include "../UtilCode/LogFile.hpp"
+#include "../UtilCode/Timer.hpp"
+#include "../GfxCode/GfxItemBase.hpp"
+#include "../AoAIncludeCode/Params.hpp"
+#include "../AoAIncludeCode/ShotPredictor.hpp"
+#include "AIScript.hpp"
+
+extern CTimer* g_pTimer;                // 0x5e350c
+extern CAoAGame* g_pGame;               // 0x5e34f4
+
+// FUNCTION: 0x4e5260 ?Reset@SAIParams@@QAEXXZ
+void SAIParams::Reset()
+{
+    Clear();
+}
+
+// FUNCTION: 0x4e52c0 ??0CObjectAI@@QAE@XZ
+CObjectAI::CObjectAI()
+{
+    m_bUnk288 = false;
+    m_pcNext = NULL;
+    m_pcScript = NULL;
+    m_pcShip = NULL;
+    m_bRemove = false;
+    m_bUnkdd = false;
+    m_fUnk64 = 0;
+    m_dwUnk6c = 0;
+    m_dwUnk70 = 0;
+    m_dwUnk74 = 0;
+    m_pcTarget = NULL;
+    m_fECMRatio = 0;
+    m_fAccuracy = 0;
+    m_dwUnkd4 = 0;
+    m_dwUnkd8 = 0;
+    m_iTargetDist = 0;
+    m_fUnk8c = g_pGame->m_fAIUnk8c * 0.01f;
+    m_fScanWeight = g_pGame->m_fAIScanWeight;
+    m_fFastSpeed = g_pGame->m_fAIFastSpeed;
+    m_fFastFactor = g_pGame->m_fAIFastFactor;
+    m_fMaxAccuracy = 1.0f;
+    strcpy(m_szName, "---");
+    m_iUnk08 = 0;
+    g_pGame->GetParams()->GetValue("DISTANCETOWAYPOINTENGINEHAPPY", &m_fWaypointRange);
+    m_pcPredictor = new CShotPredictor;
+    m_bUnk288 = false;
+    m_bUnk289 = true;
+    m_bOnTarget = false;
+    m_pcSystem = NULL;
+    m_vUnka4.x = 0;
+    m_vUnka4.y = 0;
+    m_vUnka4.z = 0;
+    m_fUnkb0 = 0;
+    m_vWaypoint.x = 0;
+    m_vWaypoint.y = 0;
+    m_vWaypoint.z = 0;
+    m_fUnkc0 = 0;
+    m_vGuess.x = 0;
+    m_vGuess.y = 0;
+    m_vGuess.z = 0;
+    m_pcPilot = NULL;
+    m_dwWait = 0;
+    m_fUnk298 = 0;
+    m_pcTargeting = NULL;
+    m_dwTeam = 0;
+}
+
+// FUNCTION: 0x4e5500 ??_GCObjectAI@@UAEPAXI@Z
+// FUNCTION: 0x4e5520 ??1CObjectAI@@UAE@XZ
+CObjectAI::~CObjectAI()
+{
+    if (m_pcScript)
+    {
+        delete m_pcScript;
+        m_pcScript = NULL;
+    }
+    if (m_pcPredictor)
+    {
+        delete m_pcPredictor;
+        m_pcPredictor = NULL;
+    }
+    DeletePilot();
+    if (m_pcTargeting)
+    {
+        delete m_pcTargeting;
+        m_pcTargeting = NULL;
+    }
+}
+
+// FUNCTION: 0x4e5600 ?DoTick@CObjectAI@@UAEXXZ
+void CObjectAI::DoTick()
+{
+    if (!m_pcShip)
+        return;
+    UpdateTeam();
+    if (m_pcTargeting)
+        m_pcTargeting->Update(g_pTimer->m_dwNow);
+    if (m_pcTarget)
+    {
+        // how well the target shows on the scanner
+        float fRatio = g_pGame->Blend4a9240(m_pcShip->m_sState.DistanceTo(&m_pcTarget->m_sState),
+            m_pcShip->GetUnk210(), m_pcTarget->GetUnk20c(), m_fScanWeight, -1.0f);
+        m_fECMRatio = fRatio;
+        float fMax = m_fMaxAccuracy;
+        m_fAccuracy = fMax;
+        if (fRatio < 0)
+            m_fAccuracy = fRatio * m_fUnk8c + fMax;
+        if (m_pcTarget->m_sState.m_fSpeed > m_fFastSpeed)
+            m_fAccuracy *= m_fFastFactor * m_pcTarget->m_sState.m_fSpeed;
+        if (m_fAccuracy < 0)
+            m_fAccuracy = 0;
+        if (m_fAccuracy > m_fMaxAccuracy)
+            m_fAccuracy = m_fMaxAccuracy;
+    }
+    switch (m_sParams.m_cInitialMode)
+    {
+    case 1:
+        TickMode1();
+        break;
+    case 2:
+        TickMode2();
+        break;
+    case 3:
+        TickMode3();
+        break;
+    case MODE_WAYPOINT:
+        TickWaypoint();
+        break;
+    case 5:
+        TickMode5();
+        break;
+    case MODE_IDLE:
+        TickIdle();
+        break;
+    case MODE_INTERCEPT:
+        TickIntercept();
+        break;
+    case MODE_WAIT:
+        TickWait();
+        break;
+    default:
+        g_cLog.Printf("WARNING CPlayerAI::DoTick() bad AI mode[%d]", m_sParams.m_cInitialMode);
+    }
+}
+
+// FUNCTION: 0x4e57b0 ?InitInterceptAI@CObjectAI@@QAEXPAVCGameShip@@@Z
+void CObjectAI::InitInterceptAI(CGameShip* pcTarget)
+{
+    if (!m_pcPilot)
+        m_pcPilot = new CAutoPilot;
+    m_pcPilot->SetTarget(pcTarget);
+}
+
+// FUNCTION: 0x4e5830 ?InitInterceptAI@CObjectAI@@QAEXMKMPBUSAIWaypoint@@@Z
+void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298, const SAIWaypoint* psWaypoint)
+{
+    if (!m_pcPilot)
+        m_pcPilot = new CAutoPilot;
+    m_pcPilot->SetSpeed(fSpeed);
+    m_pcPilot->SetPos(m_sIntercept.m_fX, m_sIntercept.m_fY, m_sIntercept.m_fZ);
+    m_dwWait = dwDelay;
+    m_fUnk298 = fUnk298;
+    m_sParams.m_cInitialMode = MODE_INTERCEPT;
+    m_sIntercept = *psWaypoint;
+    g_cLog.Printf("CObjectAI::InitInterceptAI %f %f %f [%s]", m_sIntercept.m_fX, m_sIntercept.m_fY,
+        m_sIntercept.m_fZ, m_sIntercept.m_cName.Str());
+}
+
+// FUNCTION: 0x4e5950 ?Start@CObjectAI@@QAEPAVCTargetingAI@@XZ
+CTargetingAI* CObjectAI::Start()
+{
+    if (m_pcTargeting)
+        return m_pcTargeting;
+    m_pcTargeting = new CTargetingAI;
+    UpdateTeam();
+    if (m_pcShip)
+        m_pcTargeting->SetGfxObj(m_pcShip->m_pLabel);
+    return m_pcTargeting;
+}
+
+// FUNCTION: 0x4e59e0 ?SetObject@CObjectAI@@UAEXPAVCGameShip@@@Z
+void CObjectAI::SetObject(CGameShip* pcShip)
+{
+    m_pcShip = pcShip;
+    UpdateTeam();
+}
+
+// FUNCTION: 0x4e59f0 ?UpdateTeam@CObjectAI@@UAE_NXZ
+bool CObjectAI::UpdateTeam()
+{
+    if (!m_pcShip || !m_pcShip->m_pTeam)
+        return false;
+    DWORD dwTeam = m_pcShip->m_pTeam->m_dwTag;
+    if (dwTeam == m_dwTeam)
+        return false;
+    if (m_pcTargeting)
+    {
+        m_pcTargeting->RemoveTeam(m_dwTeam);
+        m_pcTargeting->AddTeam(dwTeam);
+    }
+    m_dwTeam = dwTeam;
+    return true;
+}
+
+// FUNCTION: 0x4e5a40 ?SetGuess@CObjectAI@@QAEXMMM@Z
+void CObjectAI::SetGuess(float fX, float fY, float fZ)
+{
+    m_vGuess.x = fX;
+    m_vGuess.y = fY;
+    m_vGuess.z = fZ;
+}
+
+// FUNCTION: 0x4e5a70 ?SetName@CObjectAI@@QAEXPBD@Z
+void CObjectAI::SetName(const char* pcName)
+{
+    strcpy(m_szName, pcName);
+}
+
+// FUNCTION: 0x4e5aa0 ?GetThreat@CObjectAI@@QAEHPAVCGameShip@@@Z
+int CObjectAI::GetThreat(CGameShip* pcShip)
+{
+    if (!pcShip)
+        return 0;
+    if (!m_pcShip)
+        return 0;
+    int iThreat = pcShip->m_pTeam != m_pcShip->m_pTeam ? 50 : -50;
+    float fWeight = 2.0f;
+    if (!(pcShip->m_sState.m_dwControls & 0x40))
+        fWeight = 1.0f;
+    if (GetAimAtMeCos(pcShip) + 0.005 > 1.0)
+        iThreat += (int)(fWeight * 15.0f);
+    if (iThreat > 100)
+        iThreat = 100;
+    else if (iThreat < -100)
+        iThreat = -100;
+    return iThreat;
+}
+
+// Near miss: the sums come out in another order (the original keeps the x
+// difference on the FPU and starts with it).
+// FUNCTION: 0x4e5b60 ?TurnTo@CObjectAI@@QAEXPBUSAimPoint@@MM@Z
+void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
+{
+    if (!psPoint)
+        return;
+    if (!m_pcShip)
+        return;
+    SShipState& rsState = m_pcShip->m_sState;
+    float fDZ = psPoint->m_vPos.z - rsState.m_vPos.z;
+    float fDY = psPoint->m_vPos.y - rsState.m_vPos.y;
+    float fDX = psPoint->m_vPos.x - rsState.m_vPos.x;
+    float fAhead = fDX * rsState.m_aafAxis[0][2] + fDY * rsState.m_aafAxis[1][2] + fDZ * rsState.m_aafAxis[2][2];
+    float fVZ = psPoint->m_vVelocity.z - rsState.m_vUnk054.z;
+    float fVY = psPoint->m_vVelocity.y - rsState.m_vUnk054.y;
+    float fVX = psPoint->m_vVelocity.x - rsState.m_vUnk054.x;
+    float fTime = fAhead / (fSpeed - (fVX * rsState.m_aafAxis[0][2] + fVY * rsState.m_aafAxis[1][2] +
+                                      fVZ * rsState.m_aafAxis[2][2]));
+    float fX = ((fVX * rsState.m_aafAxis[0][0] + fVY * rsState.m_aafAxis[1][0] + fVZ * rsState.m_aafAxis[2][0]) * fTime +
+                (fDX * rsState.m_aafAxis[0][0] + fDY * rsState.m_aafAxis[1][0] + fDZ * rsState.m_aafAxis[2][0])) *
+               500.0f / fAhead;
+    float fY = (-(fVX * rsState.m_aafAxis[0][1] + fVY * rsState.m_aafAxis[1][1] + fVZ * rsState.m_aafAxis[2][1]) * fTime +
+                -(fDX * rsState.m_aafAxis[0][1] + fDY * rsState.m_aafAxis[1][1] + fDZ * rsState.m_aafAxis[2][1])) *
+               500.0f / fAhead;
+    float fTurnX = (float)fabs(sin(atan2(fX, fAhead))) * 6.0f;
+    float fTurnY = (float)fabs(sin(atan2(fY, fAhead))) * 6.0f;
+    float fAim = m_sParams.m_fPredictorOpenFire * 500.0f;
+    if (fAhead < 0)
+    {
+        // behind the ship: turn round as fast as possible
+        if (rsState.m_dwUnk100 == 0)
+        {
+            rsState.m_dwUnk100 = 1;
+            rsState.StopRoll();
+        }
+        fX = -fX;
+        fY = -fY;
+        fTurnX = 1.0f;
+        fTurnY = 1.0f;
+    }
+    else
+    {
+        rsState.m_dwUnk100 = 0;
+        if (fabs(fX * 0.002f) < fAim && fabs(fY * 0.002f) < fAim)
+            m_bOnTarget = true;
+        else
+            m_bOnTarget = false;
+    }
+    rsState.m_dwUnk104 = 0;
+    fTurnX *= fRate;
+    fTurnY *= fRate;
+    if (fX < 0)
+        rsState.m_fTurnX = -(rsState.m_usTurnRateX * fTurnX);
+    else
+        rsState.m_fTurnX = rsState.m_usTurnRateX * fTurnX;
+    if (fY < 0)
+        rsState.m_fTurnY = rsState.m_usTurnRateY * fTurnY;
+    else
+        rsState.m_fTurnY = -(rsState.m_usTurnRateY * fTurnY);
+}
+
+// FUNCTION: 0x4e5e40 ?AquireHostileTarget@CObjectAI@@QAEPAVCGameShip@@XZ
+CGameShip* CObjectAI::AquireHostileTarget()
+{
+    float fDist;
+    float fX, fY, fZ;
+    if (m_pcSystem)
+    {
+        CGameShipLabel* pcGfx = (CGameShipLabel*)m_pcSystem->LookUpLink(0x51870005);
+        if (!pcGfx)
+        {
+            g_cLog.Printf("WARNING ::AquireHostileTarget GetGfxLink returned NULL");
+            m_pcTarget = NULL;
+            return NULL;
+        }
+        fX = pcGfx->GetWorldPos()->x;
+        fY = pcGfx->GetWorldPos()->y;
+        fZ = pcGfx->GetWorldPos()->z;
+    }
+    else
+    {
+        fX = m_pcShip->m_sState.m_vPos.x;
+        fY = m_pcShip->m_sState.m_vPos.y;
+        fZ = m_pcShip->m_sState.m_vPos.z;
+    }
+    float fBest = m_sParams.m_fMaxAcquireRange2;
+    m_pcTarget = NULL;
+    m_iTargetDist = 0;
+    int i;
+    for (i = 0; i < g_pGame->m_ucGameType; i++)
+    {
+        CGameShip* pcShip = &g_pGame->m_acSelf[i];
+        if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget)
+        {
+            float fDZ = pcShip->m_sState.m_vPos.z - fZ;
+            float fDY = pcShip->m_sState.m_vPos.y - fY;
+            float fDX = pcShip->m_sState.m_vPos.x - fX;
+            fDist = fDX * fDX + fDY * fDY + fDZ * fDZ;
+            if (fDist < fBest)
+            {
+                fBest = fDist;
+                m_iTargetDist = (int)sqrt(fDist);
+                m_pcTarget = pcShip;
+            }
+        }
+    }
+    for (i = 0; i < g_pGame->m_usLimit; i++)
+    {
+        CGameShip* pcShip = g_pGame->GetShip(i);
+        if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget && pcShip->m_bUnk2f4)
+        {
+            float fDZ = pcShip->m_sState.m_vPos.z - fZ;
+            float fDY = pcShip->m_sState.m_vPos.y - fY;
+            float fDX = pcShip->m_sState.m_vPos.x - fX;
+            fDist = fDX * fDX + fDY * fDY + fDZ * fDZ;
+            if (fDist < fBest)
+            {
+                fBest = fDist;
+                m_iTargetDist = (int)sqrt(fDist);
+                m_pcTarget = pcShip;
+            }
+        }
+    }
+    return m_pcTarget;
+}
+
+// FUNCTION: 0x4e6060 ?ProcessEvent@CObjectAI@@UAE_NPAUSAlliesTick@@@Z
+bool CObjectAI::ProcessEvent(SAlliesTick* psEvent)
+{
+    if (m_pcScript)
+        return m_pcScript->ProcessEvent(psEvent);
+    return true;
+}
+
+// Near miss: the original loads the ship's position whole before it takes the
+// waypoint's off, z first.
+// FUNCTION: 0x4e6080 ?TickWaypoint@CObjectAI@@UAEXXZ
+void CObjectAI::TickWaypoint()
+{
+    float fX = m_pcShip->m_sState.m_vPos.x;
+    float fY = m_pcShip->m_sState.m_vPos.y;
+    float fZ = m_pcShip->m_sState.m_vPos.z;
+    fZ -= m_vWaypoint.z;
+    fY -= m_vWaypoint.y;
+    fX -= m_vWaypoint.x;
+    if ((float)sqrt(fX * fX + fY * fY + fZ * fZ) < m_fWaypointRange)
+    {
+        m_sParams.m_cInitialMode = MODE_IDLE;
+        m_pcShip->m_sState.m_dwControls &= ~1;
+        m_pcShip->m_sState.m_dwControls |= 0x80;
+    }
+    SAimPoint sPoint;
+    sPoint.m_vPos = m_vWaypoint;
+    sPoint.m_vVelocity.x = 0;
+    sPoint.m_vVelocity.y = 0;
+    sPoint.m_vVelocity.z = 0;
+    TurnTo(&sPoint, 1.0f, m_fUnkc0 * 0.86f);
+    m_pcShip->m_sState.m_dwControls |= 2;
+    m_pcShip->m_sState.m_dwControls &= ~0x40;
+    m_pcShip->m_sState.m_sThrottle = (short)m_sParams.m_fWaypointSpeed;
+    m_pcShip->m_sState.m_dwControls |= 1;
+}
+
+// FUNCTION: 0x4e61a0 ?TickIntercept@CObjectAI@@UAEXXZ
+void CObjectAI::TickIntercept()
+{
+    if (m_pcPilot && m_pcShip)
+    {
+        m_pcPilot->Update(m_pcShip);
+        if (m_pcPilot->HasArrived(100.0f))
+        {
+            g_cLog.Printf("Intercept Achieved");
+            m_dwWaitTime = g_pTimer->m_dwNow;
+            m_sParams.m_cInitialMode = MODE_WAIT;
+        }
+        return;
+    }
+    DeletePilot();
+    m_sParams.m_cInitialMode = MODE_IDLE;
+}
+
+// FUNCTION: 0x4e6220 ?TickWait@CObjectAI@@UAEXXZ
+void CObjectAI::TickWait()
+{
+    DWORD dwNow = g_pTimer->m_dwNow;
+    DWORD dwGone = dwNow - m_dwWaitTime;
+    m_dwWaitTime = dwNow;
+    if (dwGone < m_dwWait)
+    {
+        m_dwWait -= dwGone;
+        return;
+    }
+    m_sParams.m_cInitialMode = MODE_IDLE;
+    DeletePilot();
+}
+
+// FUNCTION: 0x4e6280 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGameShip@@@Z
+float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip)
+{
+    if (!m_pcShip)
+        return 0.0f;
+    if (!m_pcShip->m_pLabel)
+        return 0.0f;
+    if (!pcShip)
+        return 0.0f;
+    return GetPredictorAngleCos((CGfxItemBase*)m_pcShip->m_pLabel, (CGfxItemBase*)pcShip->m_pLabel);
+}
+
+// Near miss: vDir.x and vDir.y are loaded in the other order (4 bytes).
+// FUNCTION: 0x4e62d0 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGfxItemBase@@0@Z
+float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt)
+{
+    if (!m_pcPredictor)
+    {
+        g_cLog.Printf("WARNING CObjectAI::GetPredictorAngleCos m_pcPredictor null");
+        return 0.0f;
+    }
+    SShotPrediction sShot;
+    m_pcPredictor->Predict(&sShot, pcSelf, pcTgt, 4600.0f);
+    if (sShot.m_iResult != SShotPrediction::SHOT_NEAR && sShot.m_iResult != SShotPrediction::SHOT_INRANGE)
+        return 0.0f;
+    CVector vTo;
+    vTo.SetDiff(sShot.m_vPos, *(CVector*)&pcSelf->m_cNode.m_cFrame.m_vPos);
+    CVector vDir(*(CVector*)&pcSelf->m_cNode.m_cFrame.m_vDir);
+    return vTo.Dot(vDir.x, vDir.y, vDir.z) / (vDir.GetLength() * vTo.GetLength());
+}

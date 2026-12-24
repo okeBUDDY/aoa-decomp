@@ -289,7 +289,7 @@ public:
 // One of a ship's systems. MSVC places the bases with vtables first, so the
 // declaration order (name first) gives the original's layout and the
 // original's destruction order (life linker, scene object, then name).
-class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinker
+class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinkItem
 {
 public:
     CShipSystem();
@@ -436,7 +436,9 @@ class CShipSystemType15 : public CShipSystem
 {
 public:
     CShipSystemType15();                                        // 0x4dd720
-    BYTE m_abUnkD4[0x30];       // +0xd4
+    BYTE  m_abUnkD4[0xc];       // +0xd4
+    DWORD m_dwAccuracy;         // +0xe0 percent, how well the missile flies (placeholder name)
+    BYTE  m_abUnkE4[0x20];      // +0xe4
 };
 class CShipSystemType20 : public CShipSystem
 {

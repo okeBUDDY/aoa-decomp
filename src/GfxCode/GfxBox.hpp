@@ -31,6 +31,12 @@ public:
     void AddX(float fX);                                    // 0x4f7680
     void AddY(float fY);                                    // 0x4f7770
     void AddZ(float fZ);                                    // 0x4f7860
+    void AddPoint(float fX, float fY, float fZ)
+    {
+        AddX(fX);
+        AddY(fY);
+        AddZ(fZ);
+    }
     void AddPoint(const D3DVECTOR* pvPoint);                // 0x4f7950
     void Inflate(float fX, float fY, float fZ);             // 0x4f7b70
     void Scale(float fX, float fY, float fZ);               // 0x4f7c60
