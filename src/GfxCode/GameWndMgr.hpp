@@ -5,6 +5,7 @@
 #define GAMEWNDMGR_HPP
 
 #include "../UtilCode/PtrDList.hpp"
+#include "../UtilCode/Rect.hpp"
 
 // What changed last (m_iLastEvent).
 enum
@@ -29,6 +30,7 @@ struct SMouseButton
 };
 
 class CGameWndListener;
+class CGfxWin;
 
 class CGameWndMgr
 {
@@ -42,10 +44,11 @@ public:
     void SetCenter(int x, int y);    // 0x50e820 also moves the system cursor
     void Tick();                     // 0x50e870
 
+    bool IsOver(const SRect* psRect) { return psRect->Contains(m_iCursorX, m_iCursorY); }
     void SetUnk80(int i) { m_uHideDelay = i; }
 
     DWORD        m_dwUnk00;          // +0x00
-    DWORD        m_dwUnk04;          // +0x04
+    CGfxWin*     m_pcDragWin;        // +0x04 the 2D window being dragged
     int          m_iWheel;           // +0x08 notches this frame
     bool         m_bWheelMoved;      // +0x0c
     int          m_iCursorX;         // +0x10

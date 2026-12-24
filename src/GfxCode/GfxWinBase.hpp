@@ -137,6 +137,7 @@ public:
     void SetLimitsX(int iMin, int iMax);             // 0x4f03a0
     void SetLimitsY(int iMin, int iMax);             // 0x4f03c0
     void SetOffset(int iX, int iY);                  // 0x4f03e0
+    unsigned long GetTag() const { return m_dwTag; }
     void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
     void SetLimited(bool bX, bool bY) { m_bLimitX = bX; m_bLimitY = bY; }
 

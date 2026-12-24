@@ -74,7 +74,8 @@ public:
             SLifeLink* psLink = &m_cLinks.m_pacList[i];
             if (psLink->m_pcLink)
             {
-                OnUnlink(psLink->m_pcLink->m_dwOwnerId, psLink->m_dwData, false);
+                unsigned long dwId = psLink->m_pcLink->m_dwOwnerId;
+                OnUnlink(dwId, psLink->m_dwData, false);
                 psLink->m_pcLink->Unlink(this, false);
             }
         }
@@ -96,8 +97,8 @@ public:
 #line 184
         AOA_ASSERT(lIndex >= 0);
         SLifeLink* psLink = &m_cLinks.m_pacList[lIndex];
-        CLifeLinker* pcPartner = psLink->m_pcLink;
-        OnUnlink(pcPartner->m_dwOwnerId, psLink->m_dwData, !bBoth);
+        unsigned long dwId = psLink->m_pcLink->m_dwOwnerId;
+        OnUnlink(dwId, psLink->m_dwData, !bBoth);
         if (bBoth)
             psLink->m_pcLink->Unlink(this, false);
         m_cLinks.Remove(lIndex, lIndex);

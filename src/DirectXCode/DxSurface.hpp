@@ -7,6 +7,13 @@
 #include "../UtilCode/VarArray.hpp"
 #include <ddraw.h>
 
+// asserts whose text names members differently from here
+#define DXSURFACE_ASSERT(exp, msg, line) \
+    if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", msg, \
+        "..\\..\\Src\\DirectXCode\\DxSurface.hpp", line); exit(2); }
+
+const char* DxErrorString(HRESULT hr);            // 0x564800
+
 // How one 8-bit colour channel packs into a pixel: keep the top uBits bits
 // and shift them up by uShift.
 struct SDxChannel
@@ -99,6 +106,33 @@ public:
     // unlocks surface iIndex (current when negative); with m_bUnk94 a
     // video-memory surface's backup copy is the one unlocked
     void Unlock(int iIndex, RECT* prc);           // 0x54ace0
+    // the current surface's device context, shared by nested calls
+    HDC GetDC()
+    {
+        IDirectDrawSurface7* piSurface = m_cSurfaceList[m_uCurrent].piDxSurface;
+        DXSURFACE_ASSERT(piSurface, "m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface", 536);
+        if (!m_hCurDC)
+        {
+            HRESULT ret = piSurface->GetDC(&m_hCurDC);
+            if (ret != DD_OK)
+                g_cLog.Printf("Surface[0x%X] GetDC() failed: %s", m_cSurfaceList[m_uCurrent].piDxSurface,
+                    DxErrorString(ret));
+            DXSURFACE_ASSERT(ret == DD_OK, "ret == DD_OK", 543);
+        }
+        m_iDCCount++;
+        return m_hCurDC;
+    }
+    void ReleaseDC(HDC hDC)
+    {
+        DXSURFACE_ASSERT(m_cSurfaceList[m_uCurrent].piDxSurface,
+            "m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface", 522);
+        DXSURFACE_ASSERT(hDC == m_hCurDC, "hDC == m_hCurDC", 523);
+        if (--m_iDCCount <= 0)
+        {
+            m_cSurfaceList[m_uCurrent].piDxSurface->ReleaseDC(hDC);
+            m_hCurDC = NULL;
+        }
+    }
     void FillArea(int iArg) { Fill(&m_rcArea, iArg); }
     // sets the source colour key (dwLow..dwColor, just dwColor when dwLow is 0)
     // of surface iIndex (current when negative) and of its backup
@@ -204,7 +238,9 @@ public:
     bool             m_bUnk96;                    // +0x96
     bool             m_bLocked;                   // +0x97
     DDSURFACEDESC2   m_ddsd;                      // +0x98 description to create from
-    DWORD            m_adwUnk114[5];              // +0x114
+    HDC              m_hCurDC;                    // +0x114 (name from an assert)
+    int              m_iDCCount;                  // +0x118 GetDC calls still open
+    DWORD            m_adwUnk11c[3];              // +0x11c
     // Pixel routines for the current format, picked when the surface is
     // created (0x548f10). Called through these members, e.g. DrawHLine.
     void  (CDxSurface::*m_pfnSetPixel)(int x, int y, DWORD dwColor);        // +0x128

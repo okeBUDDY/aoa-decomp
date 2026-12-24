@@ -224,7 +224,7 @@ inline void CMountSlot::Write(CDataStream* pcStream)
 // FUNCTION: 0x4dedd0 ?Write@CMountShipSystem@@UAEXPAVCDataStream@@@Z
 // The system block, then the mount block (two fields and the slot count)
 // holding one block per slot.
-// Near miss (inline budget, 181 bytes): the original inlines the first five
+
 // Write(uint32)s and the first BeginBlock (with Add out of line), then calls
 // the slot's Write(uint32) (0x451660) and BeginBlock (0x4499e0) out of line;
 // ours still inlines the slot id write. Accessors for the count/first node and

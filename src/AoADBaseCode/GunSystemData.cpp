@@ -77,25 +77,6 @@ void CGunShipSystem::Reset()
     m_fRate = 0;
 }
 
-// One row of the gun grade table (0x24 bytes, indexed by grade 0 to 11).
-struct SGunGrade
-{
-    unsigned short usRange;     // +0x00
-    unsigned short us02;        // +0x02
-    unsigned short us04;        // +0x04
-    unsigned short usDamage;    // +0x06
-    float fDamageScale;         // +0x08
-    float f0c;                  // +0x0c
-    float f10;                  // +0x10
-    short sHeatPerShot;         // +0x14
-    short sCooling;             // +0x16
-    short s18;                  // +0x18
-    short sHeatHigh;            // +0x1a
-    char  cName;                // +0x1c index into the sound name table
-    BYTE  abPad1d[0x7];         // +0x1d
-};
-extern SGunGrade g_asGunGrades[];   // 0x5d6a24
-
 // The sound name list (an obj between ShotPredictor.cpp and SquadMgr.cpp, not
 // written; its log text calls the lookup "::GetNameByIndex").
 class CSoundNames

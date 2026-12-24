@@ -40,8 +40,8 @@ enum
 {
     CONNECT_OK = 0,
     CONNECT_NO_SERVER = 3,
-    CONNECT_BAD_LOGIN = 4,
-    CONNECT_NO_LOGIN = 5,
+    CONNECT_REFUSED = 4,
+    CONNECT_BAD_LOGIN = 5,
     CONNECT_TIMEOUT = 6,
     CONNECT_BAD_IP = 7,
     CONNECT_ERR8 = 8,
@@ -154,7 +154,7 @@ public:
     ~CClientCommF8c();                                      // 0x495a20
     void SetNames(char** ppcNames, int iCount);             // 0x495aa0
 };
-class CClientComm11d0 { public: ~CClientComm11d0(); }; // dtor 0x474800
+class COCHdlr;                  // Outerchange requests (OCHdlr.hpp)
 
 // A chain of records the client comm frees on shutdown.
 struct SClientCommRec
@@ -188,13 +188,6 @@ struct STreatyRec
 // The same treaty as the squad manager keeps it (0x1c bytes).
 struct STreaty
 {
-    void Set(const char* pcOwn, const char* pcOther, int iKind)
-    {
-        m_cOwnSquad = pcOwn;
-        m_cOtherSquad = pcOther;
-        m_iKind = iKind;
-    }
-
     CStr m_cOwnSquad;                   // +0x00
     CStr m_cOtherSquad;                 // +0x0c
     int  m_iKind;                       // +0x18
@@ -332,6 +325,7 @@ public:
     CClientComm();                                              // 0x432af0
     virtual ~CClientComm();                                     // 0x432c50
     static void __cdecl PingThread(void* pArg);                 // 0x432e70
+    void Init(WORD wPort);                                      // 0x432f30 (placeholder name)
     virtual void RequestTreatiesTo(const char* pcSquad);                 // 0x4333d0 station request 8
     virtual void RequestTreatiesFrom(const char* pcSquad);                 // 0x4333f0 station request 9
     virtual void RequestTreatiesWith(const char* pcSquad);                 // 0x433410 station request 10
@@ -344,6 +338,10 @@ public:
     void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
     void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
     void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
+    void SystemMessage(const char* szMsg, BYTE ubTo);           // 0x48b650
+    void AttentionMessage(const char* szMsg, BYTE ubTo);        // 0x48b800
+    void Fn48cea0(DWORD dwNetId, int iArg2, int iArg3, int iArg4, float fX, float fY, float fZ);  // 0x48cea0
+    void SendIHaveDied(DWORD dwKiller);                         // 0x489610 (log text "CAOAComm::SendIHaveDied")
     // Logs "WARNING CAOAComm::SendSetMentorMode" when self ucSelf has no peer.
     void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, bool bOn);   // 0x48c150
     // Logs "WARNING CAOAComm::SendSpawnMentor" when self ucSelf has no peer (placeholder parameter names).
@@ -473,7 +471,7 @@ public:
     BYTE           m_abUnk11c5[3];          // +0x11c5
     DWORD          m_dwUnk11c8;             // +0x11c8 1000
     DWORD          m_dwUnk11cc;             // +0x11cc 7000
-    CClientComm11d0* m_pUnk11d0;           // +0x11d0
+    COCHdlr* m_pcOCHdlr;                   // +0x11d0
     char           m_acUnk11d4[0x24];       // +0x11d4
     bool           m_bNotifyAutoLogin;      // +0x11f8 set from notify_state.dat
     bool           m_bUnk11f9;              // +0x11f9

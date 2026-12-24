@@ -105,7 +105,7 @@ CGfxWinBase::~CGfxWinBase()
 void CGfxWinBase::Unknown33(unsigned long dwArg)
 {
     if (m_pcGfx)
-        m_pcGfx->Unknown50a430(dwArg);
+        m_pcGfx->SetSurface((CDxSurface*)dwArg);
     m_pcChildMgr->Unknown4f1a50(dwArg);
 }
 
@@ -199,7 +199,7 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
     {
         m_pcGfx = new CGfx50a250(rcName.Str(), iSize, iWeight);
         if (m_pcSurface)
-            m_pcGfx->Unknown50a430((unsigned long)m_pcSurface);
+            m_pcGfx->SetSurface(m_pcSurface);
         m_bDirty = true;
     }
 }

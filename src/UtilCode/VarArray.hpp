@@ -28,7 +28,7 @@ public:
     }
     ~CVarArray()
     {
-        Remove(-1, -1);
+        RemoveAll();
     }
 
     void SetSimpleCopy(bool b) { m_bSimpleCopy = b; }
@@ -36,6 +36,9 @@ public:
 
     // Remove elements lStart..lEnd inclusive; (-1, -1) frees everything.
     void Remove(long lStart, long lEnd);
+    // Wrappers matter for matching: VC6 is less willing to expand a call that sits
+    // another inline level down, so a big function reached through one stays a call.
+    void RemoveAll() { Remove(-1, -1); }
 
     void SetSize(unsigned int uNum)
     {
@@ -55,7 +58,7 @@ public:
         m_bSimpleCopy = rcOther.m_bSimpleCopy;
         T* pacList = rcOther.m_pacList;
         unsigned int uNum = rcOther.m_uCount;
-        Remove(-1, -1);
+        RemoveAll();
         Add(uNum, pacList);
         return *this;
     }
@@ -64,6 +67,8 @@ public:
     T& operator[](unsigned int uIndex) { return m_pacList[uIndex]; }
 
     unsigned int Add(unsigned int uNum, const T* pcSrc);
+    // append one element
+    unsigned int Add(const T& rcItem) { return Add(1, &rcItem); }
 
     unsigned int m_uCount;      // +0x00
     unsigned int m_uFree;       // +0x04

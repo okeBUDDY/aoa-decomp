@@ -16,11 +16,11 @@ CDxSurface::CDxSurface()
     m_bLocked = false;
     m_bOpaque = false;
     m_dwBackBuffer = 0;
-    m_adwUnk114[0] = 0;
-    m_adwUnk114[1] = 0;
-    m_adwUnk114[2] = 0;
-    m_adwUnk114[3] = 0;
-    m_adwUnk114[4] = 0;
+    m_hCurDC = NULL;
+    m_iDCCount = 0;
+    m_adwUnk11c[0] = 0;
+    m_adwUnk11c[1] = 0;
+    m_adwUnk11c[2] = 0;
     m_dwUnk14 = 0;
     Free();
     m_cUnk2c.m_uGrowBy = 1;

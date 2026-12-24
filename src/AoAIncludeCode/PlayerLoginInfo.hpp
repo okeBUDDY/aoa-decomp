@@ -124,6 +124,11 @@ public:
     bool IsFlag4() const { return (m_dwFlags >> 4) & 1; }
     bool IsFlag5() const { return (m_dwFlags >> 5) & 1; }
     bool IsSound() const { return (m_dwFlags >> 6) & 1; }
+    const char* GetLogin() const { return m_cLogin.Str(); }
+    const char* GetPassword() const { return m_cPassword.Str(); }
+    bool IsSavePassword() const { return (m_dwFlags >> 7) & 1; }
+    void SetSavePassword(bool bOn) { m_sFlags.m_bSavePassword = bOn; }
+    void SetNewAccount(bool bOn) { m_sFlags.m_bNewAccount = bOn; }
     bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
     bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
     bool IsFlag11() const { return (m_dwFlags >> 11) & 1; }
@@ -138,6 +143,7 @@ public:
     int          m_i20;                 // +0x20
     int          m_i24;                 // +0x24
     float        m_f28;                 // +0x28 (0.5 after Reset)
+    const char* GetName() { return m_cName.Str(); }
     CStr         m_cName;               // +0x2c player name
     CStr         m_cPassword;           // +0x38
     CStr         m_cLogin;              // +0x44 e-mail address used to log in
@@ -165,5 +171,14 @@ public:
 };
 
 extern CPlayerLoginInfo g_cLoginInfo;   // 0x5e3848
+
+// Disposition names: 32-byte entries (table layout not recovered).
+struct SDispositionName
+{
+    BYTE m_abUnk00[0x10];
+    bool m_bUnk10;              // +0x10 ships of this mode are marked on the HUD
+    char m_acName[0x0f];        // +0x11
+};
+extern SDispositionName* g_pasDispositionNames;     // 0x5e3b54
 
 #endif

@@ -193,12 +193,23 @@ public:
             m_cIndex.m_pacList[i++] = pcNode;
     }
 
+    // whether changes go to the views at once (0x4b5240)
+    bool CanNotify()
+    {
+        if (!m_dwUnk3c)
+        {
+            if (GetViewData(0) != 0)
+                return true;
+        }
+        return false;
+    }
+
     // Tell every view that uWhat changed. While updates are held (m_dwUnk3c)
     // or there is no first view, remember uWhat instead (0 = everything) so
     // it can be sent later. Inlined into its callers (ClassLinker.hpp).
     void NotifyViews(unsigned int uWhat, int iArg)
     {
-        if (!m_dwUnk3c && GetViewData(0))
+        if (CanNotify())
         {
             for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
                 UpdateView((IGenObjView*)pcNode->m_pcItem, uWhat, iArg);
@@ -535,6 +546,14 @@ public:
     CShipSystem* FindBest(int iType, DWORD dwId, const char* pcName);
     CShipSystem* GetNthUntyped(int iIndex);
     int GetCurrentValue();
+    void TakeDamage(float fDamage, float fScale);   // 0x4da030 (placeholder name)
+    float GetF84() const { return m_f84; }
+    const char* GetTypeName() const { return m_cTypeName; }
+    // how many systems a group has
+    int GetGroupSize(unsigned int uGroup)
+    {
+        return uGroup < m_cGroups.m_uCount && m_cGroups.m_pacList[uGroup] ? m_cGroups.m_pacList[uGroup]->m_uNodeCount : 0;
+    }
     signed char GetLevelPercent();  // 0x4d8530 over the systems that aren't type 4
     void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);
     unsigned int Update();
@@ -548,7 +567,7 @@ public:
     // the others' Drain, then the spare is offered to the rest through Charge
     // until it runs out or nobody takes more; then tick and share the pool.
     // The argument is unused. (placeholder name)
-    void TickPower(int);                // 0x4d5aa0
+    void TickPower(float);              // 0x4d5aa0
     // share fTime's worth of the pool (m_f80) among the systems that want
     // charge, then tell the views (placeholder name)
     void DistributeEnergy(float fTime, float fScale);   // 0x4d8a20
@@ -574,8 +593,7 @@ public:
     int                               m_iIterGroup;     // +0xf0
     int                               m_iMountType;     // +0xf4 GetFirstMount/GetNextMount filter
     float                             m_fLastTick;      // +0xf8 timer ms of the last TickSystems; 0 with the lists
-    const char*                       m_pcName;         // +0xfc the ship type (logged; may be NULL)
-    BYTE                              m_abUnk100[8];    // +0x100
+    CStr                              m_cTypeName;      // +0xfc the ship type (logged; may be unset)
     int                               m_iObjClass;      // +0x108 OBJCLASS_* of the vessel
     BYTE                              m_abUnk10c[4];    // +0x10c
     unsigned short                    m_usMaxSpeed;     // +0x110 throttle at full stick

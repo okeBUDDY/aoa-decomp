@@ -108,7 +108,11 @@ public:
     bool             m_bPasswordChanged;    // +0xec4 last ChangePassword reply's ok flag
     BYTE             m_abUnkec5[3];
     CMutex           m_cMutexEc8;           // +0xec8
-    BYTE             m_abUnrecovered5[0x60];// +0xecc
+    BYTE             m_abUnrecovered5[0x14];// +0xecc
+    bool             m_bUnkee0;             // +0xee0 cleared while files download, set when done
+    BYTE             m_abUnkee1[0x3f];      // +0xee1
+    bool             m_bUnkf20;             // +0xf20 set by InitAppResources
+    BYTE             m_abUnkf21[0x0b];      // +0xf21
     CVarArray<void*> m_cUnkf2c;             // +0xf2c
     void*            m_pUnkf40;             // +0xf40
     CMutex           m_cMutexF44;           // +0xf44

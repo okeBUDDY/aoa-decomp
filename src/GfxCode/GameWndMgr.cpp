@@ -28,7 +28,7 @@ CGameWndMgr::CGameWndMgr()
     m_iLastEvent = 0;
     m_bShowCursor = false;
     m_uHideDelay = 0;
-    m_dwUnk04 = 0;
+    m_pcDragWin = 0;
     m_dwUnk00 = 0;
 }
 

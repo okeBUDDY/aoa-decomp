@@ -139,6 +139,33 @@ public:
         AOA_ASSERT(m_pcItem);
         m_pcParent->m_uNodeCount++;
     }
+    // the same with an ID, which the new item gets too
+    CLinkIDNode(CLinkIDList<T, ID>* pcParentList, const ID& rcID)
+    {
+#line 72
+        AOA_ASSERT(pcParentList);
+        m_pcParent = pcParentList;
+        m_pcNext = 0;
+        m_pcPrev = 0;
+        CLinkIDNode* pcLastNode = m_pcParent->m_pcLastNode;
+        if (pcLastNode)
+        {
+            pcLastNode->m_pcNext = this;
+            m_pcPrev = pcLastNode;
+        }
+        else
+        {
+#line 85
+            AOA_ASSERT(!m_pcParent->m_pcFirstNode);
+            m_pcParent->m_pcFirstNode = this;
+        }
+        m_pcParent->m_pcLastNode = this;
+        m_pcParent->m_uNodeCount++;
+        m_pcItem = new T(rcID);
+#line 95
+        AOA_ASSERT(m_pcItem);
+        m_cID = rcID;
+    }
     virtual ~CLinkIDNode()
     {
 #line 102
@@ -257,6 +284,7 @@ public:
     CLinkIDList<T, ID>* m_pcParent;     // +0x0c
     T*                  m_pcItem;       // +0x10
     ID                  m_cID;          // +0x14
+    T* GetItem() { return m_pcItem; }
 };
 
 template <class T, class ID = unsigned int>
@@ -281,9 +309,11 @@ public:
     CLinkIDNode<T, ID>* Find(const ID& rcID);
     // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
     T* GetItem(const ID& rcID);
-    // the node at uIndex (asserted to exist)
+    // the node at uIndex, or NULL past the end (a copy is at 0x47a040)
     CLinkIDNode<T, ID>* GetNode(unsigned int uIndex)
     {
+        if (uIndex >= m_uNodeCount)
+            return NULL;
         CLinkIDNode<T, ID>* pcNode = m_pcFirstNode;
         for (unsigned int i = 0; i < uIndex; i++)
         {
@@ -308,13 +338,15 @@ public:
     }
     // a new node (and item) at the tail
     CLinkIDNode<T, ID>* AddNode();
-    // a new node with ID rcID (body not recovered; 0x551260 for SDxFrameUse)
+    // a new node with ID rcID (0x513960; the body needs LINKLIST_DEFINE_ADDID)
     CLinkIDNode<T, ID>* AddNode(const ID& rcID);
 
     CLinkIDNode<T, ID>* m_pcFirstNode;  // +0x00
     CLinkIDNode<T, ID>* m_pcLastNode;   // +0x04
     unsigned int        m_uNodeCount;   // +0x08
     bool                m_bUniqueIDs;   // +0x0c
+
+    unsigned int GetCount() const { return m_uNodeCount; }
 };
 
 #ifdef LINKLIST_DEFINE_FIND
@@ -338,6 +370,23 @@ T* CLinkIDList<T, ID>::GetItem(const ID& rcID)
     return NULL;
 }
 
+#endif
+
+#ifdef LINKLIST_DEFINE_ADDID
+template <class T, class ID>
+CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode(const ID& rcID)
+{
+    if (m_bUniqueIDs)
+    {
+        CLinkIDNode<T, ID>* pcOld = Find(rcID);
+        if (pcOld)
+            delete pcOld;
+    }
+    CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this, rcID);
+#line 414
+    AOA_ASSERT(pcNode == m_pcLastNode);
+    return m_pcLastNode;
+}
 #endif
 
 template <class T, class ID>

@@ -77,7 +77,7 @@ public:
     }
     virtual ~CSceneObject();
     virtual void Unknown1();
-    virtual void Unknown2();
+    virtual void Unknown2(class CAoAGame* pcGame, DWORD dwArg);     // 0x455d10
     virtual void Unknown3();
     virtual void Unknown4(int iArg);
 
@@ -117,6 +117,8 @@ public:
     void Unknown454d70();            // 0x454d70
     void Fn4554d0(float fArg);       // 0x4554d0 (10 while the missile target is a dock)
     void Set44f140(bool bArg);       // 0x44f140
+    void Fn44f5e0();                 // 0x44f5e0
+    void Fn455320(int iArg);         // 0x455320 (6 while in a safe zone)
     void SetupDamageWindow(CGameShip* pcShip);   // 0x44f600 only for the own ship
     // hands the controls to pcShip (log "CAOAScene::InitPlayerShipControl")
     void InitPlayerShipControl(CGameShip* pcShip);   // 0x44ee80

@@ -9,6 +9,7 @@
 #include "Str.hpp"
 #include "VarArray.hpp"
 #include "XYZ.hpp"
+#include "Rect.hpp"
 
 typedef unsigned int uint32;
 
@@ -23,13 +24,22 @@ struct SDataMark
 class CDataStream
 {
 public:
-    CDataStream()
+    // uSize > 0 allocates the buffer for writing
+    CDataStream(uint32 uSize = 0)
     {
         m_szDataBuf = NULL;
-        m_cResCellArray.SetGrowBy(10);
+        m_szWritePtr = NULL;
+        m_szReadPtr = NULL;
+        m_uBufSize = 0;
         m_cResCellArray.SetSimpleCopy(true);
-        m_cOffsets.SetGrowBy(10);
+        m_cResCellArray.SetGrowBy(10);
         m_cOffsets.SetSimpleCopy(true);
+        m_cOffsets.SetGrowBy(10);
+        if (uSize)
+        {
+            m_szDataBuf = new char[uSize];
+            m_uBufSize = uSize;
+        }
     }
     ~CDataStream()
     {
@@ -43,6 +53,13 @@ public:
         m_szWritePtr = szBuf;
         m_szReadPtr = szBuf;
         m_uBufSize = uSize;
+    }
+    // the same with a check of the buffer
+    void SetBuffer(char* szBuffer, uint32 uSize)
+    {
+#line 565
+        AOA_ASSERT(szBuffer);
+        Attach(szBuffer, uSize);
     }
     void Clear()
     {
@@ -80,6 +97,43 @@ public:
         AOA_ASSERT((m_szReadPtr + lByteCount) < (m_szDataBuf + m_uBufSize));
         m_szReadPtr += lByteCount;
     }
+    // the data at lOffset from the read position, or lStartIndex bytes in
+    // (placeholder names; an out-of-line copy of the first is at 0x449800)
+    char* GetReadPtr(long lOffset)
+    {
+#line 144
+        AOA_ASSERT((uint32)(m_szReadPtr + lOffset) < (uint32)( m_szDataBuf + m_uBufSize));
+        return m_szReadPtr + lOffset;
+    }
+    char* GetBuffer(long lStartIndex = 0)
+    {
+#line 136
+        AOA_ASSERT((uint32)lStartIndex < m_uBufSize);
+        return m_szDataBuf + lStartIndex;
+    }
+    uint32 GetWritten() const { return m_szWritePtr - m_szDataBuf; }
+    // back to the start for reading, and for writing too if bWrite (0x449990)
+    void Reset(bool bWrite)
+    {
+        m_szReadPtr = m_szDataBuf;
+        if (bWrite)
+        {
+            m_szWritePtr = m_szDataBuf;
+            m_cResCellArray.Remove(-1, -1);
+            m_cOffsets.Remove(-1, -1);
+        }
+    }
+    // a new buffer of uSize bytes (0x4498f0)
+    void Alloc(uint32 uSize)
+    {
+        Free();
+        m_szDataBuf = new char[uSize];
+#line 581
+        AOA_ASSERT(m_szDataBuf);
+        m_uBufSize = uSize;
+        m_szWritePtr = m_szDataBuf;
+        m_szReadPtr = m_szDataBuf;
+    }
     // bytes left to read (placeholder name)
     uint32 GetReadLeft() const { return (uint32)(m_szDataBuf + m_uBufSize - m_szReadPtr); }
 
@@ -106,7 +160,7 @@ public:
 #line 215
         AOA_ASSERT(m_szWritePtr);
         AOA_ASSERT((uint32)(m_szWritePtr + sizeof( uInt ) - m_szDataBuf ) < m_uBufSize);
-        *(uint32*)m_szWritePtr = uInt;
+        memcpy(m_szWritePtr, &uInt, sizeof(uInt));
         m_szWritePtr += sizeof(uInt);
     }
 
@@ -115,7 +169,7 @@ public:
 #line 225
         AOA_ASSERT(m_szReadPtr);
         AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
-        ruInt = *(uint32*)m_szReadPtr;
+        memcpy(&ruInt, m_szReadPtr, sizeof(ruInt));
         m_szReadPtr += sizeof(ruInt);
     }
 
@@ -135,6 +189,24 @@ public:
         rcStr.Write(*this);
     }
 
+    void Write(const SRect& rsRect)
+    {
+#line 393
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( SRect ) - m_szDataBuf ) < m_uBufSize);
+        *(SRect*)m_szWritePtr = rsRect;
+        m_szWritePtr += sizeof(SRect);
+    }
+
+    void Read(SRect& rsRect)
+    {
+#line 404
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( SRect ));
+        rsRect = *(SRect*)m_szReadPtr;
+        m_szReadPtr += sizeof(SRect);
+    }
+
     void Write(const CXYZ_f& rcXYZ)
     {
 #line 335
@@ -150,11 +222,10 @@ public:
     {
         SDataMark sMark;
         sMark.uOff = m_szWritePtr - m_szDataBuf;
-        m_szWritePtr += uSize;
         sMark.uSize = uSize;
-        return m_cResCellArray.Add(1, &sMark);
+        m_szWritePtr += uSize;
+        return m_cResCellArray.Add(sMark);
     }
-    uint32 EndBlock(uint32 uCellID);    // 0x4d2280 (defined in AoA_ShipSystem.cpp)
 
     void RemoveCell(uint32 uCellID)
     {
@@ -162,11 +233,27 @@ public:
         AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
         m_cResCellArray.Remove(uCellID, uCellID);
     }
-    void WriteCell(SDataMark* psCell, const void* pData, uint32 uSize)
+    void WriteCell(uint32 uCellID, const void* pData, uint32 uSize)
     {
+#line 626
+        AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
+        SDataMark* psCell = &m_cResCellArray[uCellID];
 #line 629
         AOA_ASSERT((psCell->uOff + uSize) <= m_uBufSize);
         memcpy(m_szDataBuf + psCell->uOff, pData, uSize);
+    }
+
+    // Fill in the size field BeginBlock reserved with the bytes written since,
+    // and drop the cell (a copy is at 0x4d2280).
+    uint32 EndBlock(uint32 uCellID)
+    {
+#line 671
+        AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
+        SDataMark* psCell = &m_cResCellArray[uCellID];
+        uint32 uSize = m_szWritePtr - psCell->uOff - psCell->uSize - m_szDataBuf;
+        WriteCell(uCellID, &uSize, sizeof(uSize));
+        RemoveCell(uCellID);
+        return uSize;
     }
 
     void Read(float& rfFloat)

@@ -35,8 +35,9 @@ class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
 class  CGfxElem26f4   { public: ~CGfxElem26f4(); BYTE m_ab[0x4a8]; };   // 0x4a8 bytes, dtor 0x443420
 
 
-// 0x48-byte polygon: four corners, a value and a point list (ctor 0x50e130 lives
-// in another obj; the dtor 0x443830 and operator= are compiler-generated).
+// 0x48-byte polygon: four corners, a value and a point list (CGfxSpline in
+// GfxCode/GfxSpline.hpp is the same class, and its ctor 0x50e130 lives there; the
+// dtor 0x443830 and operator= are compiler-generated).
 // CVarArray<SGfxPoly>::Remove is 0x442a90 and Add 0x442c50.
 struct SGfxPoly
 {
@@ -55,13 +56,6 @@ struct SGfxElem4424e0
     CVarArray<SGfxElem41ea50> m_a18;       // +0x18
     CVarArray<SGfxElem41ea50> m_a2c;       // +0x2c
     BYTE                      m_abUnrecovered[0x28];   // +0x40
-};
-
-// A colour whose alpha starts opaque.
-struct SGfxColor
-{
-    SGfxColor() { m_ucAlpha = 0xff; }
-    BYTE m_ucRed, m_ucGreen, m_ucBlue, m_ucAlpha;
 };
 
 class CGfx548660                                         // 0x168 bytes

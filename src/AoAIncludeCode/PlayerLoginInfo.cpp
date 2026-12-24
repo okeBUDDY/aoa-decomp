@@ -77,14 +77,6 @@ void CPlayerLoginInfo::Reset()
     m_cRecords8.Remove(-1, -1);
 }
 
-// Disposition names: 32-byte entries, name at +0x11 (table layout not recovered).
-struct SDispositionName
-{
-    BYTE m_abUnk00[0x11];
-    char m_acName[0x0f];        // +0x11
-};
-extern SDispositionName* g_pasDispositionNames;     // 0x5e3b54
-
 // near miss: the original computes the record address in ecx and loads eDisposition into eax
 // FUNCTION: 0x47b100 ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition)

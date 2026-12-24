@@ -179,14 +179,6 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x441ce0 ?Remove@?$CVarArray@USGfxElem441ce0@@@@QAEXJJ@Z
 // FUNCTION: 0x442f70 ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
 
-// FUNCTION: 0x43e660
-void CVector::Set(float fX, float fY, float fZ)
-{
-    x = fX;
-    y = fY;
-    z = fZ;
-}
-
 // FUNCTION: 0x43faa0 ??0CVector@@QAE@ABU_D3DVECTOR@@@Z
 CVector::CVector(const D3DVECTOR& rvVec)
     : D3DVECTOR(rvVec)

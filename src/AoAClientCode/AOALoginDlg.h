@@ -25,7 +25,17 @@ extern CAOALoginDlg g_cAOALoginDlg;     // 0x5e2f80
 // WSAAsyncGetHostByName result buffer for the server host name.
 extern char   g_acHostEnt[MAXGETHOSTSTRUCT];    // 0x5e2f90
 extern HANDLE g_hHostLookup;                    // 0x5e3398
-extern int    g_iOfflineLogin;                  // 0x5e3394 1 while the offline login runs
+extern int    g_iUpdateState;                   // 0x5e3394 step of the resource update dialog (UPDATE_*)
+extern HWND   g_hUpdateWnd;                     // 0x5e3504 the resource update dialog while it is open
+extern bool   g_bTranslating;                   // 0x5e3390 the update dialog is unpacking sounds
+extern bool   g_bUpdateAborted;                 // 0x5e2eac set by the comm code when the download fails (placeholder name)
+
+// Steps of the resource update dialog.
+#define UPDATE_DOWNLOAD     0
+#define UPDATE_SOUND_LIST   1
+#define UPDATE_SOUNDS       2
+#define UPDATE_THUMBNAILS   3
+#define UPDATE_DONE         4
 extern char   g_acServerHost[0x1c];             // 0x5e339c server address typed in the dialog
 
 // Results of the scene's login-name checks (0x455500), mirrored into g_cLoginInfo.
@@ -42,9 +52,11 @@ extern CStr   g_cDlgPassword;                   // 0x5e34c4
 
 BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x447c90
 BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x447900 (IDD_LOGIN_ERR)
-BOOL CALLBACK OfflineDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x447130
+BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x447130 (IDD_UPDATE)
 BOOL CALLBACK HandleDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);    // 0x447b00
 BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x447b90
 BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam); // 0x447d90
+
+void BreakOutThumbnails();              // 0x447e30
 
 #endif

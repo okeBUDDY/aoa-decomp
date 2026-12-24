@@ -13,20 +13,7 @@ extern CTimer g_cTimer;              // 0x5e4268
 static DWORD s_dwNextSystemId;    // 0x5da444
 
 // FUNCTION: 0x4d2280 ?EndBlock@CDataStream@@QAEII@Z
-// Fill in the size field BeginBlock reserved with the bytes written since,
-// and drop the cell. (A CDataStream method; this obj holds the only copy.)
-// Near miss: the original loads psCell->uOff before uSize and reloads it for
-// the store; ours schedules the subtraction differently (same operations).
-uint32 CDataStream::EndBlock(uint32 uCellID)
-{
-#line 671
-    AOA_ASSERT(uCellID < m_cResCellArray.GetCount());
-    SDataMark* psCell = &m_cResCellArray[uCellID];
-    uint32 uSize = m_szWritePtr - psCell->uOff - psCell->uSize - m_szDataBuf;
-    WriteCell(psCell, &uSize, sizeof(uSize));
-    RemoveCell(uCellID);
-    return uSize;
-}
+// (inline in DataStream.hpp)
 
 // FUNCTION: 0x4d2ca0 ??0CShipSystem@@QAE@XZ
 // FUNCTION: 0x4d2dc0 ??_GCShipSystem@@UAEPAXI@Z
@@ -491,7 +478,7 @@ void CShipSystems::TickSystems()
 // Near miss: the code is the same but the frame slots of fUsed, fA, fB and
 // fDrawn are permuted (orig: fUsed +0x18, fA +0x1c, fB +0x20, fDrawn +0x24).
 // No declaration order of the locals changes VC6's slot assignment.
-void CShipSystems::TickPower(int)
+void CShipSystems::TickPower(float)
 {
     float fA;
     float fB;

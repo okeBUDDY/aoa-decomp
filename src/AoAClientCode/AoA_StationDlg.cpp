@@ -253,19 +253,19 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen)
             case CONNECT_NO_SERVER:
                 g_cLog.Printf("No server found for login [%d] [%s]", m_iServer, acServer);
                 // fall through
-            case CONNECT_BAD_LOGIN:
+            case CONNECT_REFUSED:
                 if (m_hWnd != NULL)
                     ShowWindow(m_hWnd, SW_HIDE);
-                DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMainWnd, LoginErrDlgProc, CONNECT_BAD_LOGIN);
+                DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMainWnd, LoginErrDlgProc, CONNECT_REFUSED);
                 if (m_hWnd != NULL)
                     ShowWindow(m_hWnd, SW_SHOW);
                 SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN));
                 SetDlgItemText(m_hWnd, IDC_STATUS, "Please retry again...");
                 return false;
-            case CONNECT_NO_LOGIN:
+            case CONNECT_BAD_LOGIN:
                 if (m_hWnd != NULL)
                     ShowWindow(m_hWnd, SW_HIDE);
-                DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMainWnd, LoginErrDlgProc, CONNECT_NO_LOGIN);
+                DialogBoxParam(g_hInstance, "IDD_LOGIN_ERR", g_hMainWnd, LoginErrDlgProc, CONNECT_BAD_LOGIN);
                 if (m_hWnd != NULL)
                     ShowWindow(m_hWnd, SW_SHOW);
                 SetFocus(GetDlgItem(m_hWnd, IDC_NAME));
@@ -440,26 +440,16 @@ void CAOAStationDlg::Close()
 }
 
 // FUNCTION: 0x457260 ?NextSortState@SStationPair@@QAEX_N@Z
-// Near-miss: the original keeps 0 in edx for the first compare, the bool
-// test and the final store.
 void SStationPair::NextSortState(bool bThreeState)
 {
     if (m_dwB == 0)
-    {
         m_dwB = 1;
-        return;
-    }
-    if (bThreeState)
-    {
-        if (m_dwB == 1)
-        {
-            m_dwB = 2;
-            return;
-        }
-        if (m_dwB != 2)
-            return;
-    }
-    m_dwB = 0;
+    else if (!bThreeState)
+        m_dwB = 0;
+    else if (m_dwB == 1)
+        m_dwB = 2;
+    else if (m_dwB == 2)
+        m_dwB = 0;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -500,6 +490,8 @@ void SStationPair::NextSortState(bool bThreeState)
 #define IDC_ST_ROSTER_LIST      0x45c   // squad pane: roster list
 #define IDC_ST_MOTD_CHECK       0x452
 #define IDC_ST_ROSTER_CHECK     0x453
+#define IDC_ST_ROSTER_BTN444    0x444   // roster page buttons (placeholder names)
+#define IDC_ST_ROSTER_BTN445    0x445
 #define IDC_ST_ROSTER_ANCHOR    0x470   // where the roster pane sits
 #define IDC_ST_FIND_BTN469      0x469   // find pane buttons (placeholder names)
 #define IDC_ST_FIND_BTN46A      0x46a
@@ -515,6 +507,10 @@ void SStationPair::NextSortState(bool bThreeState)
 #define IDC_ST_COMMIT           0x47e
 #define IDC_ST_CHANGE_PASSWORD  0x481
 #define IDC_ST_MESSAGE_LIST     0x485
+// Arena list controls (OnArenaUpdate; placeholder names).
+#define IDC_ST_TOTAL_PLAYERS    0x429
+#define IDC_ST_TOTAL_PLAYERS2   0x42d
+#define IDC_ST_ARENA_PLAYERS    0x42e
 #define IDC_ST_OLD_PASSWORD     0x489
 #define IDC_ST_OPTION12         0x48a
 #define IDC_ST_FLIGHT_CONTROL   0x48b
@@ -1265,21 +1261,50 @@ void CAOAStationDlg::MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight)
     POINT ptTopLeft;
     POINT ptBottomRight;
 
-    GetWindowRect(GetDlgItem(m_hWnd, iCtrl), &rc);
+    HWND hItem = GetDlgItem(m_hWnd, iCtrl);
+    GetWindowRect(hItem, &rc);
     ptTopLeft.x = rc.left;
     ptTopLeft.y = rc.top;
     ptBottomRight.x = rc.right;
     ptBottomRight.y = rc.bottom;
     ScreenToClient(m_hWnd, &ptTopLeft);
     ScreenToClient(m_hWnd, &ptBottomRight);
-    POINT ptOff;
-    ptOff.x = m_rcClient.right - ptBottomRight.x + ptTopLeft.x;
-    ptOff.y = m_rcClient.bottom - ptBottomRight.y + ptTopLeft.y;
-    *pOffset = ptOff;
+    int iX = m_rcClient.right - ptBottomRight.x + ptTopLeft.x;
+    int iY = m_rcClient.bottom - ptBottomRight.y + ptTopLeft.y;
+    pOffset->x = iX;
+    pOffset->y = iY;
     if (piHeight)
         *piHeight = rc.bottom - rc.top;
     if (iCtrl == IDC_ST_CHAT_EDIT)
         m_ptChatEditPos = ptTopLeft;
+}
+
+// FUNCTION: 0x458970 ?Resize@CAOAStationDlg@@QAEXXZ
+// WM_SIZE: keep the measured controls at their distance from the bottom-right
+// corner, and stretch the message list's one column to its new width.
+void CAOAStationDlg::Resize()
+{
+    RECT rc;
+    RECT rcList;
+
+    GetClientRect(m_hWnd, &rc);
+    int iDy = m_rcClient.top - m_rcClient.bottom + rc.bottom;
+    HWND hMessages = GetDlgItem(m_hWnd, IDC_ST_MESSAGE_LIST);
+    SetWindowPos(hMessages, NULL, 0, 0, rc.right - m_ptMessages.x,
+                 rc.bottom - m_ptMessages.y, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+    SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_ANCHOR1), NULL, 0, 0, rc.right - m_ptAnchor1.x,
+                 rc.bottom - m_ptAnchor1.y, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+    SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_CHAT_EDIT), NULL, m_ptChatEditPos.x,
+                 m_ptChatEditPos.y + iDy, rc.right - m_ptChatEdit.x, m_iChatEditHeight,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_ANCHOR2), NULL, 0, 0, rc.right - m_ptAnchor2.x,
+                 m_iAnchor2Height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+    SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_LIST1), NULL, 0, 0, rc.right - m_ptList1.x,
+                 m_iList1Height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+    SetWindowPos(m_pSkinWnd->m_hWnd, NULL, 0, 0, m_sizeSkin.cx, m_sizeSkin.cy + iDy,
+                 SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+    GetClientRect(hMessages, &rcList);
+    ListView_SetColumnWidth(hMessages, 0, rcList.right - rcList.left);
 }
 
 // FUNCTION: 0x458d40
@@ -1340,27 +1365,172 @@ void CAOAStationDlg::RemovePlayer(DWORD dwId)
     }
 }
 
-// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSSquadItem@@@Z
-void CAOAStationDlg::RemoveItem(SSquadItem* pcItem)
+// FUNCTION: 0x459600 ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@H@Z
+// Show an arena's row (name, player count, second string) in the arena list,
+// adding it when new; the first one added becomes the selected server.
+void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, int iArg)
 {
-    // The original has an EH frame whose one unwind entry destroys a CStr
-    // (0x517e30) that the body never constructs; not reproduced yet.
     if (m_hWnd)
     {
-        if (m_iServer == (int)pcItem->m_dwId)
-            m_iServer = -1;
+        if (pcArena->m_dwId == 0)
+        {
+            SetDlgItemInt(m_hWnd, IDC_ST_TOTAL_PLAYERS, pcArena->m_iPlayers, FALSE);
+            return;
+        }
         HWND hList = GetDlgItem(m_hWnd, IDC_ST_PLAYER_LIST);
         if (hList)
         {
+            CStr cText;
             LV_FINDINFO sFind;
             memset(&sFind, 0, sizeof(sFind));
             sFind.flags = LVFI_PARAM;
-            sFind.lParam = pcItem->m_dwId;
+            sFind.lParam = pcArena->m_dwId;
             int iItem = ListView_FindItem(hList, -1, &sFind);
-            if (iItem >= 0)
-                ListView_DeleteItem(hList, iItem);
+            LV_ITEM sItem;
+            memset(&sItem, 0, sizeof(sItem));
+            sItem.iSubItem = 0;
+            sItem.lParam = pcArena->m_dwId;
+            sItem.mask = LVIF_TEXT | LVIF_PARAM;
+            sItem.iItem = iItem;
+            cText = pcArena->m_cName;
+            sItem.pszText = cText.m_pcStr;
+            if (iItem < 0)
+            {
+                sItem.iItem = ListView_GetItemCount(hList);
+                sItem.iItem = ListView_InsertItem(hList, &sItem);
+                if (m_iServer < 0)
+                {
+                    ListView_SetItemState(hList, sItem.iItem, (UINT)-1, LVIS_SELECTED | LVIS_FOCUSED);
+                    m_iServer = pcArena->m_dwId;
+                }
+            }
+            else
+                ListView_SetItem(hList, &sItem);
+            if (pcArena->m_dwId == (DWORD)m_iServer)
+                SetDlgItemInt(m_hWnd, IDC_ST_ARENA_PLAYERS, pcArena->m_iPlayers, FALSE);
+            SetDlgItemInt(m_hWnd, IDC_ST_TOTAL_PLAYERS2,
+                          g_pClientComm->m_pSquadMgr->GetTotalPlayers(), FALSE);
+            sItem.mask = LVIF_TEXT;
+            sItem.iSubItem = 2;
+            cText = pcArena->m_cStr18;
+            sItem.pszText = cText.m_pcStr;
+            ListView_SetItem(hList, &sItem);
+            sItem.mask = LVIF_TEXT;
+            sItem.iSubItem = 1;
+            cText.Format("%d", pcArena->m_iPlayers);
+            sItem.pszText = cText.m_pcStr;
+            ListView_SetItem(hList, &sItem);
         }
     }
+}
+
+// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSSquadItem@@@Z
+void CAOAStationDlg::RemoveItem(SSquadItem* pcItem)
+{
+    if (m_hWnd)
+    {
+        CStr cUnused; // with the early return, this is what leaves the original's EH frame
+        if (m_iServer == (int)pcItem->m_dwId)
+            m_iServer = -1;
+        HWND hList = GetDlgItem(m_hWnd, IDC_ST_PLAYER_LIST);
+        if (!hList)
+            return;
+        LV_FINDINFO sFind;
+        memset(&sFind, 0, sizeof(sFind));
+        sFind.flags = LVFI_PARAM;
+        sFind.lParam = pcItem->m_dwId;
+        int iItem = ListView_FindItem(hList, -1, &sFind);
+        if (iItem >= 0)
+            ListView_DeleteItem(hList, iItem);
+    }
+}
+
+// FUNCTION: 0x459900 ?OnDataReceived@CAOAStationDlg@@UAEXHPBXIH@Z
+// Type 6 carries the messages of the day (0x4c0-byte records): append them to
+// <name>\\<name>.motd.
+void CAOAStationDlg::OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType)
+{
+    if (iType == 6)
+    {
+        g_cLog.Printf("CAOAStationDlg::OnDataReceived, Message Received continuing");
+        if (uSize > 0)
+            MessageBox(NULL, "You've got Messages", "Ace of Angels", MB_OK);
+        g_cLog.Printf("CAOAStationDlg::OnDataReceived, Messages contained within counting...");
+        unsigned int uCount = uSize / 0x4c0;
+        CStr cPath;
+        cPath.Format("%s\\%s.motd", g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
+        g_cLog.Printf("CAOAStationDlg::OnDataReceived, Creating/Opening File");
+        FILE* pFile = fopen(cPath.Str(), "a+");
+        g_cLog.Printf("CAOAStationDlg::OnDataReceived, Writing to File");
+        fwrite(pvData, 0x4c0, uCount, pFile);
+        g_cLog.Printf("CAOAStationDlg::OnDataReceived, Closing File");
+        fclose(pFile);
+    }
+}
+
+// The dialog the Servers button opens (IDD 0x83) is a report box: up to 490
+// characters typed into an edit, with a running count, sent to the server
+// with CClientComm::SendInfo. Control names are placeholders.
+#define IDC_RPT_SEND            0x40e
+#define IDC_RPT_CANCEL          0x40f
+#define IDC_RPT_TEXT            0x439
+#define IDC_RPT_COUNT           0x43a
+#define IDC_RPT_MAX             0x43b
+#define RPT_MAX_CHARS           490
+
+// FUNCTION: 0x45b4c0 ?ServersDlgProc@@YGHPAUHWND__@@IIJ@Z
+BOOL CALLBACK ServersDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    WORD wNotify = HIWORD(wParam);
+    switch (uMsg)
+    {
+    case WM_INITDIALOG:
+        SetDlgItemInt(hDlg, IDC_RPT_MAX, RPT_MAX_CHARS, FALSE);
+        SetDlgItemInt(hDlg, IDC_RPT_COUNT, 0, FALSE);
+        SendDlgItemMessage(hDlg, IDC_RPT_TEXT, EM_LIMITTEXT, RPT_MAX_CHARS, 0);
+        SetFocus(GetDlgItem(hDlg, IDC_RPT_TEXT));
+        break;
+    case WM_CLOSE:
+        return FALSE;
+    case WM_COMMAND:
+        switch (LOWORD(wParam))
+        {
+        case IDC_RPT_TEXT:
+            if (wNotify == EN_CHANGE)
+            {
+                int iLines = SendDlgItemMessage(hDlg, IDC_RPT_TEXT, EM_GETLINECOUNT, 0, 0);
+                int iIndex = SendDlgItemMessage(hDlg, IDC_RPT_TEXT, EM_LINEINDEX, iLines - 1, 0);
+                int iCount = SendDlgItemMessage(hDlg, IDC_RPT_TEXT, EM_LINELENGTH, iIndex, 0) + iIndex;
+                SetDlgItemInt(hDlg, IDC_RPT_COUNT, iCount, FALSE);
+            }
+            break;
+        case IDC_RPT_CANCEL:
+            if (wNotify == BN_CLICKED)
+                EndDialog(hDlg, 1);
+            break;
+        case IDC_RPT_SEND:
+            if (wNotify == BN_CLICKED)
+            {
+                CStr cText(0x200, CStr::RAW_BUFFER);
+                GetDlgItemText(hDlg, IDC_RPT_TEXT, cText.m_pcStr, 0x200);
+                cText.UpdateLength();
+                if (!cText.IsEmpty() && g_pClientComm)
+                    g_pClientComm->SendInfo(cText.m_pcStr, cText.GetLength() + 1, 2);
+                EndDialog(hDlg, 1);
+            }
+            else if (wNotify == EN_MAXTEXT)
+                Beep(100, 100);
+            break;
+        default:
+            return TRUE;
+        }
+        break;
+    case WM_SYSCOMMAND:
+        if (wParam == SC_CLOSE)
+            EndDialog(hDlg, 1);
+        break;
+    }
+    return FALSE;
 }
 
 // FUNCTION: 0x45b970
@@ -1368,6 +1538,35 @@ void CAOAStationDlg::RefreshSquadCombos()
 {
     FillSquadCombo(m_ahSquadCombo[0]);
     FillSquadCombo(m_ahSquadCombo[1]);
+}
+
+// FUNCTION: 0x45b990 ?FillSquadCombo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
+// Refill a squad combo box with the own player's squads (item data: the squad
+// id) and select the player's current one; "<No Squad>" when there are none.
+void CAOAStationDlg::FillSquadCombo(HWND hCombo)
+{
+    unsigned int uCount = 0;
+    m_pdwSquads = g_pGame->m_acSelf[0].GetEligibleSquadList(&uCount);
+    ::SendMessage(hCombo, CB_RESETCONTENT, 0, 0);
+    if (uCount == 0)
+    {
+        int iItem = ::SendMessage(hCombo, CB_INSERTSTRING, 0, (LPARAM)"<No Squad>");
+        ::SendMessage(hCombo, CB_SETITEMDATA, iItem, 0);
+        ::SendMessage(hCombo, CB_SETCURSEL, 0, 0);
+    }
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        SSquadData* pcSquad = g_pGame->GetListenerList()->FindSquadById(m_pdwSquads[i]);
+        if (pcSquad)
+        {
+            CStr cName(pcSquad->m_cName);
+            DWORD dwId = pcSquad->m_dwId;
+            int iItem = ::SendMessage(hCombo, CB_INSERTSTRING, i, (LPARAM)cName.Str());
+            ::SendMessage(hCombo, CB_SETITEMDATA, iItem, dwId);
+            if (pcSquad->m_dwId == m_pPlayer->m_dwUnk38)
+                ::SendMessage(hCombo, CB_SETCURSEL, i, 0);
+        }
+    }
 }
 
 // FUNCTION: 0x45c1c0
@@ -1409,26 +1608,53 @@ void CAOAStationDlg::ShowSquadMgr()
     if (dwSquad)
     {
         if (m_pPlayer->m_dwFlags & 4)
-            EnableDlgItem(m_hWnd28, IDC_ST_MESSAGES, TRUE);
+            {
+                HWND hItem = GetDlgItem(m_hWnd28, IDC_ST_MESSAGES);
+                EnableWindow(hItem, TRUE);
+            }
         else
-            EnableDlgItem(m_hWnd28, IDC_ST_MESSAGES, FALSE);
+            {
+                HWND hItem = GetDlgItem(m_hWnd28, IDC_ST_MESSAGES);
+                EnableWindow(hItem, FALSE);
+            }
     }
     LRESULT lCheck = ::SendMessage(GetDlgItem(m_hWnd34, IDC_ST_FIND_SQUADS), BM_GETCHECK, 0, 0);
-    CAOAStationDlg* pDlg = g_pAOAStationDlg;
     HWND hPane = m_hWnd34;
     if (lCheck == BST_CHECKED)
     {
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN469, FALSE);
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN46B, TRUE);
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN46A, TRUE);
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+            EnableWindow(hItem, FALSE);
+        }
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
+            EnableWindow(hItem, TRUE);
+        }
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
+            EnableWindow(hItem, TRUE);
+        }
     }
     else
     {
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN46A, FALSE);
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN46B, FALSE);
-        EnableDlgItem(hPane, IDC_ST_FIND_BTN469, FALSE);
+        CAOAStationDlg* pDlg = g_pAOAStationDlg;
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
+            EnableWindow(hItem, FALSE);
+        }
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
+            EnableWindow(hItem, FALSE);
+        }
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+            EnableWindow(hItem, FALSE);
+        }
         if (pDlg->m_pPlayer->m_dwFlags & 4)
-            EnableDlgItem(hPane, IDC_ST_FIND_BTN469, TRUE);
+            {
+                HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+                EnableWindow(hItem, TRUE);
+            }
     }
     UpdateSquadButtons();
     FillSquadMembers(dwSquad);
@@ -1446,6 +1672,66 @@ void CAOAStationDlg::SquadEvent5()
 {
     EnableWindow(m_hWnd28, TRUE);
     ShowSquadMgr();
+}
+
+// Ask to join the squad selected in the find pane's results list: listen for
+// the answer, then send our handle and the squad's name (placeholder name).
+// FUNCTION: 0x45cc60
+void CAOAStationDlg::JoinFoundSquad()
+{
+    LVITEM sItem;
+    DWORD dwSquad;
+    memset(&sItem, 0, sizeof(sItem));
+    sItem.mask = LVIF_IMAGE;
+    int iSel = ::SendMessage(m_hFindList, LVM_GETSELECTIONMARK, 0, 0);
+    sItem.mask = LVIF_TEXT | LVIF_PARAM;
+    sItem.iItem = iSel;
+    sItem.iSubItem = 0;
+    ::SendMessage(m_hFindList, LVM_GETITEM, 0, (LPARAM)&sItem);
+    dwSquad = sItem.lParam;
+    if (dwSquad != -1)
+    {
+        CStr cHandle(g_pGame->m_acSelf[0].m_szName);
+        SSquadData* pSquad = g_pGame->GetListenerList()->FindSquadById(dwSquad);
+        if (pSquad)
+        {
+            CStr cSquad(g_pGame->GetListenerList()->FindSquadById(dwSquad)->m_cName);
+            g_pGame->GetListenerList()->AddListener(this);
+            g_pClientComm->AddChatListener(this);
+            g_pGame->GetListenerList()->SolicitInvitation(cHandle.m_pcStr, cSquad.m_pcStr);
+        }
+    }
+}
+
+// Invite the player selected in the find pane's results list into our squad,
+// unless it is ourselves (placeholder name).
+// FUNCTION: 0x45cde0
+void CAOAStationDlg::InviteFoundPlayer()
+{
+    LVITEM sItem;
+    memset(&sItem, 0, sizeof(sItem));
+    sItem.mask = LVIF_IMAGE;
+    int iSel = ::SendMessage(m_hFindList, LVM_GETSELECTIONMARK, 0, 0);
+    sItem.mask = LVIF_TEXT | LVIF_PARAM;
+    sItem.iItem = iSel;
+    sItem.iSubItem = 0;
+    ::SendMessage(m_hFindList, LVM_GETITEM, 0, (LPARAM)&sItem);
+    int iPlayer = sItem.lParam;
+    SNotifyKey cKey;
+    if (iPlayer != -1 && g_pClientComm->m_pSquadMgr->Fetch((SNotifyRecord*)&cKey, iPlayer))
+    {
+        CStr cHandle(cKey.m_cName.m_pcStr);
+        if (g_pGame->GetListenerList()->FindSquadById(m_pPlayer->m_dwUnk38))
+        {
+            CStr cSquad(g_pGame->GetListenerList()->FindSquadById(m_pPlayer->m_dwUnk38)->m_cName);
+            if (!(cHandle == g_pGame->m_acSelf[0].m_szName))
+            {
+                g_pGame->GetListenerList()->AddListener(this);
+                g_pClientComm->AddChatListener(this);
+                g_pGame->GetListenerList()->InviteToSquad(cHandle.m_pcStr, cSquad.m_pcStr);
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x45cff0 ?FindSquadByName@CAOAStationDlg@@QAEXXZ
@@ -1521,6 +1807,67 @@ void CAOAStationDlg::InitRosterPane(HWND hPane)
     m_pPlayer = g_pGame->m_acSelf[0].m_pPlayer;
     if (m_pPlayer->m_dwFlags & 0x10)
         CheckDlgButton(hPane, IDC_ST_ROSTER_CHECK, BST_CHECKED);
+}
+
+// Squad pane, roster page (placeholder name). The check box 0x453 adds or
+// removes the own squad from a squad-manager list; which list is not known.
+// Near miss (37 bytes): the original keeps the WM_INITDIALOG path free of the
+// esi save and puts the shared return before it; the source shape for that
+// is not found yet.
+// FUNCTION: 0x45ca80
+BOOL CALLBACK RosterPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    WORD wId = LOWORD(wParam);
+    WORD wNotify = HIWORD(wParam);
+    switch (uMsg)
+    {
+    case WM_INITDIALOG:
+        if (g_pAOAStationDlg)
+            g_pAOAStationDlg->InitRosterPane(hDlg);
+        return FALSE;
+    case WM_COMMAND:
+        switch (wId)
+        {
+        case IDC_ST_ROSTER_BTN444:
+            if (wNotify == BN_CLICKED)
+            {
+                g_pAOAStationDlg->OnRosterBtn444();
+            }
+            break;
+        case IDC_ST_ROSTER_BTN445:
+            if (wNotify == BN_CLICKED)
+            {
+                g_pAOAStationDlg->OnRosterBtn445();
+            }
+            break;
+        case IDC_ST_RADIO2:
+            if (wNotify == BN_CLICKED)
+            {
+                g_pAOAStationDlg->FillSquadMembers(g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38);
+            }
+            break;
+        case IDC_ST_ROSTER_CHECK:
+            if (IsDlgButtonChecked(hDlg, wId) == BST_CHECKED)
+            {
+                if (g_pGame->GetListenerList()->FindSquadById(g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38))
+                {
+                    g_pGame->GetListenerList()->RemovePlayerB(
+                        g_pGame->GetListenerList()->FindSquadById(g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38)->m_cName.Str());
+                }
+            }
+            else
+            {
+                if (g_pGame->GetListenerList()->FindSquadById(g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38))
+                {
+                    g_pGame->GetListenerList()->RemovePlayerC(
+                        g_pGame->GetListenerList()->FindSquadById(g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38)->m_cName.Str());
+                }
+            }
+            break;
+        }
+        break;
+    }
+    return FALSE;
 }
 
 // FUNCTION: 0x45bae0

@@ -1,6 +1,7 @@
 // Window manager for 2D windows. Original: D:\dv\aoa\src\GfxCode\WinMgr.cpp.
 #include "../AoAClientCode/StdAfx.h"
 #include "WinMgr.hpp"
+#include "GameWndMgr.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 
 int CWinMgr::s_iNextId;
@@ -10,7 +11,7 @@ CWinMgr::CWinMgr()
 {
     m_pcActive = 0;
     m_pcFocus = 0;
-    m_pcTarget = 0;
+    m_pcOwner = 0;
 }
 
 // FUNCTION: 0x514200 ??_GCWinMgr@@UAEPAXI@Z
@@ -22,7 +23,7 @@ CWinMgr::~CWinMgr()
     {
         pcNode->m_pcItem->Detach(this);
         pcNode->m_pcItem->SetMgr(0);
-        pcNode->m_pcItem->SetTarget(0);
+        pcNode->m_pcItem->SetParent(0);
     }
     m_pcActive = 0;
     m_pcFocus = 0;
@@ -30,9 +31,9 @@ CWinMgr::~CWinMgr()
 }
 
 // FUNCTION: 0x5143e0
-void CWinMgr::SetTarget(CDxSurface* pcTarget)
+void CWinMgr::SetOwner(CGfxWin* pcOwner)
 {
-    m_pcTarget = pcTarget;
+    m_pcOwner = pcOwner;
 }
 
 // FUNCTION: 0x5143f0
@@ -54,11 +55,11 @@ int CWinMgr::Add(CGfxWin* pcWin, bool bOwnsWin)
     }
     pcWin->SetId(s_iNextId++);
     pcWin->Focus(false);
-    pcWin->SetTarget(m_pcTarget);
+    pcWin->SetParent(m_pcOwner);
     m_cWins.Add(pcWin, bOwnsWin);
     pcWin->SetMgr(this);
     pcWin->Attach(this);
-    return pcWin->m_iId;
+    return pcWin->GetId();
 }
 
 // FUNCTION: 0x5144a0
@@ -73,21 +74,21 @@ void CWinMgr::Remove(CGfxWin* pcWin)
     pcNode->m_pcItem->Focus(false);
     pcNode->m_pcItem->Detach(this);
     pcNode->m_pcItem->SetMgr(0);
-    pcNode->m_pcItem->SetTarget(0);
+    pcNode->m_pcItem->SetParent(0);
     pcNode->m_bOwnsItem = false;
     delete pcNode;
 }
 
 // FUNCTION: 0x514520
-void CWinMgr::Unknown514520()
+void CWinMgr::UpdateScreenRects()
 {
-    if (m_pcTarget)
+    if (m_pcOwner)
         for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            pcNode->m_pcItem->Unknown5120c0();
+            pcNode->m_pcItem->UpdateScreenRect();
 }
 
 // FUNCTION: 0x514540
-void CWinMgr::OnWinClosed(SWinRef* pcRef, bool bOn)
+void CWinMgr::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == 0)
         return;
@@ -138,7 +139,7 @@ void CWinMgr::Update(unsigned long dwNow)
 }
 
 // FUNCTION: 0x514680
-void CWinMgr::OnKey(CKeyMgr* pcKeyMgr)
+bool CWinMgr::OnKey(CKeyMgr* pcKeyMgr)
 {
 #line 213
     AOA_ASSERT(pcKeyMgr);
@@ -148,24 +149,25 @@ void CWinMgr::OnKey(CKeyMgr* pcKeyMgr)
     CNode* pcNode = m_cWins.m_pcFirstNode;
     while (pcNode && !bUsed)
     {
-        if (pcNode != m_pcActive && pcNode->m_pcItem->m_bWantsKeys)
+        if (pcNode != m_pcActive && pcNode->m_pcItem->m_bCanActivate)
             bUsed = pcNode->m_pcItem->OnKey(pcKeyMgr);
         pcNode = pcNode->m_pcNext;
     }
+    return bUsed;
 }
 
 // FUNCTION: 0x514700
-int CWinMgr::OnMouse(CMouseHdlr* pcMouseHdlr)
+CGfxWin* CWinMgr::OnMouse(CGameWndMgr* pcMouseHdlr)
 {
 #line 242
     AOA_ASSERT(pcMouseHdlr);
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     {
-        int iResult = pcNode->m_pcItem->OnMouse(pcMouseHdlr);
-        if (iResult)
-            return iResult;
+        CGfxWin* pcHit = pcNode->m_pcItem->OnMouse(pcMouseHdlr);
+        if (pcHit)
+            return pcHit;
     }
-    if (m_pcActive && pcMouseHdlr->m_bClicked)
+    if (m_pcActive && pcMouseHdlr->m_bChanged)
     {
         m_pcActive->m_pcItem->Activate(false);
         m_pcActive = 0;
@@ -178,18 +180,18 @@ void CWinMgr::BringToTop(CGfxWin* pcWin)
 {
 #line 264
     AOA_ASSERT(pcWin);
-    if (pcWin->m_iId == 0)
+    if (pcWin->GetId() == 0)
         return;
-    CNode* pcNode = FindNode(pcWin->m_iId);
+    CNode* pcNode = FindNode(pcWin->GetId());
     if (pcNode)
         pcNode->MoveAfter(m_cWins.m_pcLastNode);
 }
 
 // FUNCTION: 0x514940
-void CWinMgr::Unknown514940()
+void CWinMgr::SaveState()
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown512000();
+        pcNode->m_pcItem->SaveState();
 }
 
 // FUNCTION: 0x514960
@@ -222,17 +224,17 @@ void CWinMgr::DrawOverlays()
 }
 
 // FUNCTION: 0x5149e0
-void CWinMgr::Unknown5149e0()
+void CWinMgr::RestoreState()
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown512050(true);
+        pcNode->m_pcItem->RestoreState(true);
 }
 
 // FUNCTION: 0x514ec0
-void CWinMgr::Unknown514ec0(unsigned long dwArg)
+void CWinMgr::Unknown514ec0(bool bOn)
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown8(dwArg);
+        pcNode->m_pcItem->Unknown8(bOn);
 }
 
 // Template instances emitted with this obj (PtrDList.hpp).

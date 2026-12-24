@@ -129,23 +129,20 @@ void CSquadTreatyDlg::SquadEvent7()
     FillSquadList(cList);
 }
 
-// FUNCTION: 0x402130
+// FUNCTION: 0x402130 ?FillSquadList@CSquadTreatyDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
 void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList)
 {
     HWND hList = GetDlgItem(IDC_TREATY_LIST)->m_hWnd;
     ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
     LVITEM sItem;
-    // Near-miss: the original keeps the entry pointer in ebp and reloads
-    // SendMessage's address inside the loop.
-    SSquadListEntry* pEntry = cList.m_pacList;
-    for (unsigned int i = 0; i < cList.m_uCount; i++, pEntry++)
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
     {
         memset(&sItem, 0, sizeof(sItem));
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = pEntry->m_dwId;
-        sItem.pszText = pEntry->m_cName.m_pcStr;
+        sItem.lParam = cList.m_pacList[i].m_dwId;
+        sItem.pszText = (char*)(const char*)cList.m_pacList[i].m_cName;
         ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
         ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
     }

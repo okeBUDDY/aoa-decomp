@@ -22,6 +22,15 @@ public:
         m_pcStr = new char[uLen + 1];
         m_pcStr[0] = '\0';
     }
+    // the same, but leaving m_uLength unset: the caller fills the buffer and
+    // sets the length itself (the report box at 0x45b4c0 needs this form)
+    enum ERawBuffer { RAW_BUFFER };
+    CStr(unsigned int uLen, ERawBuffer)
+    {
+        m_uAlloc = uLen;
+        m_pcStr = new char[uLen + 1];
+        m_pcStr[0] = '\0';
+    }
     ~CStr() { if (m_pcStr != 0) delete [] m_pcStr; }
 
     void Set(const char* pcStr);
@@ -64,6 +73,28 @@ public:
             UpdateLength();
         }
     }
+    CStr& operator+=(const char* pcStr)
+    {
+        if (m_uAlloc - m_uLength > strlen(pcStr))
+        {
+            strcpy(m_pcStr + m_uLength, pcStr);
+            UpdateLength();
+        }
+        else
+            Format("%s%s", Str(), pcStr);
+        return *this;
+    }
+    void Append(char c)
+    {
+        if (m_uLength + 2 <= m_uAlloc)
+        {
+            *(m_pcStr + m_uLength) = c;
+            *(m_pcStr + m_uLength + 1) = '\0';
+            UpdateLength();
+        }
+        else
+            Format("%s%c", Str(), c);
+    }
     void Write(class CDataStream& rcStream);
     void Read(class CDataStream& rcStream);
     void Truncate(int iPos);
@@ -100,6 +131,12 @@ public:
             pcStr = "";
         return strcmp(Str(), pcStr) == 0;
     }
+    bool operator==(const CStr& rcStr) const { return strcmp(Str(), rcStr.Str()) == 0; }
+    // Not seen in use. OCStoreDlg.cpp's schedules depend on how many functions
+    // come before them, and these three bring the number back.
+    bool operator!=(const CStr& rcStr) const { return !(*this == rcStr); }
+    bool operator!=(const char* pcStr) const { return !(*this == pcStr); }
+    char operator[](int i) const { return m_pcStr[i]; }
 
     char*        m_pcStr;    // +0x00
     unsigned int m_uLength;  // +0x04

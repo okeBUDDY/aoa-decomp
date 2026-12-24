@@ -7,6 +7,7 @@
 #include <io.h>
 #include "AoAClient.h"
 #include "ClientComm.h"
+#include "OCHdlr.hpp"
 #include "AOAStationDlg.h"
 #include "AoAGame.h"
 #include "AoAScene.h"
@@ -56,7 +57,7 @@ CClientComm::CClientComm()
     m_dwUnk11c8 = 1000;
     m_dwUnk11cc = 7000;
     m_pUnkfa4 = NULL;
-    m_pUnk11d0 = NULL;
+    m_pcOCHdlr = NULL;
     m_acUnk11d4[0] = '\0';
     m_bUnk120d = false;
     m_bUnk120e = false;
@@ -91,7 +92,7 @@ CClientComm::~CClientComm()
     SAFE_DELETE(m_pUnk1124);
     SAFE_DELETE(m_pUnk1120);
     SAFE_DELETE(m_pGameServers);
-    SAFE_DELETE(m_pUnk11d0);
+    SAFE_DELETE(m_pcOCHdlr);
 }
 
 // Thread that sends 0x488070 every four seconds while the comm is running.
@@ -795,8 +796,10 @@ void CClientComm::ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount)
     STreaty cTreaty;
     for (unsigned int i = 0; i < uCount; i++)
     {
-        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
-        cList.Add(1, &cTreaty);
+        cTreaty.m_cOwnSquad = pacRecs[i].m_acOwnSquad;
+        cTreaty.m_cOtherSquad = pacRecs[i].m_acOtherSquad;
+        cTreaty.m_iKind = pacRecs[i].m_cKind;
+        cList.Add(cTreaty);
     }
     g_pGame->GetListenerList()->SetTreatiesTo(&cList);
 }
@@ -808,8 +811,10 @@ void CClientComm::ReceiveTreatiesFrom(STreatyRec* pacRecs, unsigned int uCount)
     STreaty cTreaty;
     for (unsigned int i = 0; i < uCount; i++)
     {
-        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
-        cList.Add(1, &cTreaty);
+        cTreaty.m_cOwnSquad = pacRecs[i].m_acOwnSquad;
+        cTreaty.m_cOtherSquad = pacRecs[i].m_acOtherSquad;
+        cTreaty.m_iKind = pacRecs[i].m_cKind;
+        cList.Add(cTreaty);
     }
     g_pGame->GetListenerList()->SetTreatiesFrom(&cList);
 }
@@ -821,8 +826,10 @@ void CClientComm::ReceiveTreatiesWith(STreatyRec* pacRecs, unsigned int uCount)
     STreaty cTreaty;
     for (unsigned int i = 0; i < uCount; i++)
     {
-        cTreaty.Set(pacRecs[i].m_acOwnSquad, pacRecs[i].m_acOtherSquad, pacRecs[i].m_cKind);
-        cList.Add(1, &cTreaty);
+        cTreaty.m_cOwnSquad = pacRecs[i].m_acOwnSquad;
+        cTreaty.m_cOtherSquad = pacRecs[i].m_acOtherSquad;
+        cTreaty.m_iKind = pacRecs[i].m_cKind;
+        cList.Add(cTreaty);
     }
     g_pGame->GetListenerList()->SetTreatiesWith(&cList);
 }

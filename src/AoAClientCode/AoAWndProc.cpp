@@ -3,10 +3,17 @@
 // CAoAMainWnd::WindowProc forwards here, and a return of -1 means "not handled".
 #include "StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
+#include "../UtilCode/Timer.hpp"
+#include "../UtilCode/Random.hpp"
+#include "../AoAIncludeCode/Params.hpp"
+#include "../AoAIncludeCode/Joystick.hpp"
 #include "AoAClient.h"
 #include "AoAMainWnd.h"
+#include "AoAGame.h"
+#include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "AoAScene.h"
 #include "ClientComm.h"
+#include "AOAStationDlg.h"
 
 #define WM_AOA_SOCKET   0x800a      // async socket notification for the client comm
 
@@ -118,3 +125,93 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     }
     return 0;
 }
+
+extern CTimer*   g_pTimer;          // 0x5e350c
+extern CRandom*  g_pRandom;         // 0x5e34ec
+extern CJoystick g_cJoystick;       // 0x607c50
+extern BYTE*     g_pabPadding;      // 0x5e34f8 a block of random size that shifts the heap (placeholder name)
+
+typedef char CheckGame[sizeof(CAoAGame) == 0xdde14 ? 1 : -1];
+typedef char CheckGunshotMgr[sizeof(CGunshotMgr) == 0x3c ? 1 : -1];
+typedef char CheckSound[sizeof(CSound) == 0x29c ? 1 : -1];
+typedef char CheckRandom[sizeof(CRandom) == 0x228 ? 1 : -1];
+
+// FUNCTION: 0x4483a0 ?InitAppResources@@YAXXZ
+void InitAppResources()
+{
+    g_cLog.Printf("(LoginTrace) InitAppResources()... Enter");
+    g_pTimer = new CTimer;
+    g_pScene = new CAoAScene;
+    g_pRandom = new CRandom;
+    g_pabPadding = new BYTE[g_pRandom->RandRange(500, 5000)];
+    g_pGame = new CAoAGame;
+    g_pGame->Init();
+
+    g_pcShakeMgr = new CShakeMgr;
+    CShakeMgr::SCorrection sCorrection;
+    g_pGame->GetParams()->GetValue("ROTATIONALCORRECTIONCONSTANT", &sCorrection.m_fRotation);
+    g_pGame->GetParams()->GetValue("POSITIONALCORRECTIONCONSTANT", &sCorrection.m_fPosition);
+    g_pGame->GetParams()->GetValue("MAXPOSITIONALERRORUNTILJUMP", &sCorrection.m_fMaxPosError);
+    g_pGame->GetParams()->GetValue("SKEWREDUCTIONDIVISOR", &sCorrection.m_fSkewDivisor);
+    g_pcShakeMgr->SetCorrection(sCorrection);
+
+    g_pClientComm = new CClientComm;
+    g_pClientComm->Init(0);
+    g_pClientComm->m_bUnkf20 = true;
+    g_pClientComm->AddChatListener(g_pGame);
+    g_pScene->Unknown2(g_pGame, 0);
+
+    g_pSound = new CSound(g_hInstance);
+    g_pcGunshots = new CGunshotMgr;
+    g_pcGunshots->LoadParams();
+
+    g_cJoystick.SetWindow(g_hMainWnd, g_hInstance);
+    BYTE byResult = g_cJoystick.Init(100, 10);
+    if (byResult != 1)
+        g_cLog.Printf("ERROR: Joystick initialization failed : %x", byResult);
+    else
+        g_cLog.Printf("STATUS: Joystick initialized.");
+    g_cJoystick.Unknown565830();
+    g_cLog.Printf("(LoginTrace) InitAppResources()... Exit");
+}
+
+#define SAFE_DELETE(p)  if (p) { delete p; p = NULL; }
+
+// FUNCTION: 0x448770 ?FreeAppResources@@YAXXZ
+void FreeAppResources()
+{
+    g_cLog.Printf("ENTER [FreeAppResources]");
+    ClipCursor(NULL);
+    ReleaseCapture();
+    g_cAOAStationDlg.DestroyWindows();
+    if (g_pScene)
+        g_pScene->Release();
+    g_bQuit = true;
+    if (!g_pGame)
+    {
+        g_cLog.Printf("EXIT WARNING: World is already destroyed!");
+        exit(0);
+    }
+    g_cLog.Printf("[FreeAppResources] Test 0");
+    SAFE_DELETE(g_pGame);
+    g_cLog.Printf("[FreeAppResources] Test 1");
+    SAFE_DELETE(g_pcGunshots);
+    g_cLog.Printf("[FreeAppResources] Test 2");
+    SAFE_DELETE(g_pSound);
+    g_cLog.Printf("[FreeAppResources] Test 3");
+    SAFE_DELETE(g_pClientComm);
+    g_cLog.Printf("[FreeAppResources] Test 5");
+    SAFE_DELETE(g_pcShakeMgr);
+    g_cLog.Printf("[FreeAppResources] Test 6");
+    SAFE_DELETE(g_pTimer);
+    g_cJoystick.Free();
+    g_cLog.Printf("[FreeAppResources] Test 7");
+    SAFE_DELETE(g_pScene);
+    g_cLog.Printf("[FreeAppResources] Test 8");
+    SAFE_DELETE(g_pRandom);
+    SAFE_DELETE(g_pabPadding);
+    g_cLog.Printf("EXIT [FreeAppResources]");
+}
+
+// Random.hpp's generator constructor, not expanded in InitAppResources.
+// FUNCTION: 0x448960 ??0CRandomGen@@QAE@J@Z

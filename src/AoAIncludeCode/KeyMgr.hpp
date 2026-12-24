@@ -7,12 +7,14 @@ template<class D> class CPtrDataList;
 
 class CKeyList;   // KeyMgr.cpp
 
-// A text window from the WinDropList/WinMgr neighbourhood (placeholder name).
+// The 2D edit box; GfxCode/WinDropList.hpp has the full class.
+#ifndef WINDROPLIST_HPP
 class CWinTextBox
 {
 public:
     void SetText(const char* pcText);   // 0x514160
 };
+#endif
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "KeyInfo.hpp"

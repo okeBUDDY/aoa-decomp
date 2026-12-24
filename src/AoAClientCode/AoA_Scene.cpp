@@ -357,15 +357,15 @@ bool CAoAScene::UpdateActiveEntityList()
             pcTarget->Update(m_dwFrameTime);
             m_pcChaseView->m_vTarget = pcTarget->m_pLabel->m_cModel.m_cFrame.m_vPos;
             m_pcChaseView->Update(g_pTimer->m_dwNow);
-            CMatrix cMatrix(1);
-            cMatrix.SetRotation(m_pcChaseView->m_fYaw, m_pcChaseView->m_fPitch,
-                                m_pcChaseView->m_fRoll, 0);
+            CMatrix cMatrix(true);
+            cMatrix.SetAxes(*m_pcChaseView->m_pvDir, *m_pcChaseView->m_pvRight,
+                            *m_pcChaseView->m_pvUp, NULL);
             D3DVECTOR vEye;
             if (m_iUnkC4 == 1)
-                vEye = *m_pcChaseView->m_pvEye;
+                vEye = *m_pcChaseView->m_pvPos;
             else
             {
-                vEye = *m_pcChaseView->m_pvEye - m_pcChaseView->m_vTarget;
+                vEye = *m_pcChaseView->m_pvPos - m_pcChaseView->m_vTarget;
                 pcTarget->m_pLabel->m_cModel.GetFrame()->Transform(&vEye);
                 vEye += m_pcChaseView->m_vTarget;
                 cMatrix.SetFrame(pcTarget->m_pLabel->m_cModel.GetFrame());

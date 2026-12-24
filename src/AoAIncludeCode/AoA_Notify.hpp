@@ -56,6 +56,9 @@ public:
     ~CDataHdlr();                                       // 0x56aa60
     // Create the file when it could not be opened.
     void Create(const char* pcFile, int iArg);          // 0x56b320
+    // The entry called pcName as a new heap buffer (NULL if there is none).
+    char* GetEntry(const char* pcName, unsigned int* puSize);   // 0x56b590
+    WORD  GetEntryCrc(const char* pcName);              // 0x56b880 (placeholder name)
     // Entry iIndex as a new heap buffer (NULL past the end); its size goes to *puSize.
     char* GetEntry(int iIndex, unsigned int* puSize);    // 0x56b470
 
@@ -81,11 +84,13 @@ public:
     virtual void AddPlayer(SNotifyRecord* pPlayer, int iIndex);     // slot 0
     virtual void RemovePlayer(DWORD dwId);                          // slot 1
     virtual void ClearPlayers();                                    // slot 2
-    virtual void Unknown3();
+    // An arena's entry changed (id 0: only the total player count).
+    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, int iArg);  // slot 3
     virtual void RemoveItem(struct SSquadItem* pcItem);                        // slot 4
     virtual void RefreshSquadCombos();                              // slot 5
     virtual void OnSquadListChanged();                              // slot 6
-    virtual void SquadNotify7();                                    // slot 7
+    // A block of data from the station; type 6 is the squad messages of the day.
+    virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType);   // slot 7
 };
 
 // The comm object's notify list (CClientComm::m_pSquadMgr). Name from the
@@ -106,6 +111,7 @@ public:
     // Read the next stored record (the first one when bRestart).
     bool FillNext(SNotifyRecord* pcFillRecord, bool bRestart);  // 0x4a1280
     struct SArenaInfo* FindArena(int iId);              // 0x4a1470
+    int GetTotalPlayers();                              // 0x4a14a0 (placeholder name)
     // Look a player up by id (placeholder name).
     bool FindPlayer(SNotifyKey* pcKey, DWORD dwId);     // 0x4a0f50
     // Add a record for pcRecord at the head of the list (log name

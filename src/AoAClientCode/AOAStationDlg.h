@@ -246,6 +246,7 @@ public:
     // Copies of the two lists (inline in the original; out-of-line COMDATs).
     CVarArray<SStationEntry> GetMemberList();       // 0x407420
     CVarArray<struct SSquadListEntry> GetSquadList();   // 0x4038b0
+    CVarArray<struct SSquadListEntry> GetPlayerList();  // 0x407420, the same code as GetMemberList (placeholder name)
     CVarArray<SStationEntry> GetRequestList();      // 0x407470
     // Drop a pending request by id, telling the server (placeholder name).
     void RemoveRequest(DWORD dwId);                 // 0x4c6ef0
@@ -293,6 +294,8 @@ public:
     void ShowSquadNameDlg();            // 0x45da60
     // Find dialog: register for the answer, then search by the typed name
     void FindSquadByName();             // 0x45cff0 (placeholder name)
+    void JoinFoundSquad();              // 0x45cc60 (placeholder name)
+    void InviteFoundPlayer();           // 0x45cde0 (placeholder name)
     void FindPlayerByName();            // 0x45d1a0 (placeholder name)
     // set up the find results list's one column and place the find pane (placeholder name)
     void ShowFindPane();                // 0x45d490
@@ -300,14 +303,18 @@ public:
     void InitMOTDPane(HWND hPane);      // 0x45bae0 (placeholder name)
     void InitRosterPane(HWND hPane);    // 0x45c5f0 (placeholder name)
     void FillSquadMembers(DWORD dwSquad);   // 0x45c720 (placeholder name)
+    void OnRosterBtn444();              // 0x45c1d0 (placeholder name)
+    void OnRosterBtn445();              // 0x45c3e0 (placeholder name)
     // The own player's squads (ids; bit 31 marks the active one).
     DWORD* GetEligibleSquadList(unsigned int* puEntries);   // 0x45fb80
     // ISquadNotify overrides
     virtual void RemovePlayer(DWORD dwId);  // 0x459510
     virtual void ClearPlayers();        // 0x459060
     virtual void RemoveItem(SSquadItem* pcItem);    // 0x459860
+    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, int iArg);   // 0x459600
     virtual void RefreshSquadCombos();  // 0x45b970
     virtual void OnSquadListChanged();  // 0x45c1c0
+    virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType);   // 0x459900
     // IStationBase2 overrides (entered with `this` at that base, +0x8)
     virtual void OnSquadNameTaken();    // 0x45da30
     virtual void OnAlreadyLeader();     // 0x45da00
@@ -339,7 +346,7 @@ public:
     DWORD     m_dwUnk54;                // +0x54
     HGDIOBJ   m_hFont;                  // +0x58
     CVarArray<SStationEntry> m_cEntries;    // +0x5c
-    DWORD     m_dwUnk70;                // +0x70
+    DWORD*    m_pdwSquads;              // +0x70 own squad ids (FillSquadCombo)
     class CGamePlayer* m_pPlayer;       // +0x74 the local player (set at 0x45bae0)
     DWORD     m_dwUnk78;                // +0x78
     int       m_iListMode;              // +0x7c set by SetListMode
@@ -391,7 +398,9 @@ struct SArenaInfo
     // where the original's copy (0x436160) sits.
     ~SArenaInfo();
 
-    DWORD m_adwUnk00[3];                // +0x00
+    DWORD m_dwId;                       // +0x00 (0: the totals record)
+    DWORD m_dwUnk04;                    // +0x04
+    int  m_iPlayers;                    // +0x08 players in the arena
     CStr m_cName;                       // +0x0c
     CStr m_cStr18;                      // +0x18
     CStr m_cBackground;                 // +0x24
@@ -399,14 +408,44 @@ struct SArenaInfo
     int  m_iMinLevel;                   // +0x3c lowest player level allowed in
 };
 
-class CSound
+// The sound name table. Placeholder.
+class CSoundNames
 {
 public:
+    int Find(CStr* pcName);             // 0x4c4920 its index, 0x3a when unknown
+};
+
+class CSound                                        // derives from XaudioPlayer
+{
+public:
+    CSound(HINSTANCE hInstance);        // 0x492b30
+    virtual ~CSound();
     void Init();                        // 0x493610
     // Placeholder names: whether sound iSound at pTo is heard from pFrom, and play it.
     bool IsAudible(int iSound, struct SShipState* pFrom, struct SShipState* pTo);   // 0x494440
     void Play(int iSound, int iArg1, int iArg2);    // 0x493fe0
     void Fn4937e0(int iSound, int iArg);            // 0x4937e0
+    void SetVolume(int iSound, int iVolume);        // 0x494290 (placeholder name)
+    void SetPan(int iSound, int iPan);              // 0x494370 (placeholder name)
+
+    // Check the list of unpacked sounds; false when some are missing or out of
+    // date, and then TranslateSounds unpacks them (placeholder names).
+    bool CheckSounds(const char* pcList);           // 0x492cf0
+    void TranslateSounds(const char* pcList);       // 0x492f80
+    int  GetSoundCount() { return m_iSoundCount; }
+    int  GetSoundsDone() { return m_iSoundsDone; }
+    int  GetPercent() { return m_iPercent; }
+
+    BYTE m_abUnk04[0x20];
+    class CSoundNames* m_pcNames;                   // +0x24
+    BYTE m_abUnk28[0x240 - 0x28];
+    int  m_iSoundCount;                             // +0x240 sounds to unpack
+    int  m_iSoundsDone;                             // +0x244
+    int  m_iPercent;                                // +0x248 of the current sound
+    BYTE m_abUnk24c[8];
+    char m_acSoundFile[0x40];                       // +0x254 name of the current sound
+    int  m_iUnk294;                                 // +0x294 -1 at first
+    DWORD m_dwUnk298;                               // +0x298
 };
 extern CSound* g_pSound;                // 0x5e34f0
 

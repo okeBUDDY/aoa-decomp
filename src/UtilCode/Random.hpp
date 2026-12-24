@@ -1,8 +1,10 @@
 // Random number generators from Numerical Recipes in C (ran1, ran2, ran3, psdes).
-// One global instance (g_cRandom); its ctor (0x56c2f0) seeds every generator
-// from time(). Class and member names are placeholders.
+// Two instances: g_cRandom (built at start-up) and *g_pRandom (InitAppResources).
+// Class and member names are placeholders.
 #ifndef RANDOM_HPP
 #define RANDOM_HPP
+
+#include <time.h>
 
 #define RAN_NTAB 32
 
@@ -16,10 +18,102 @@
 #define RAN_EPS   1.2e-7f
 #define RAN_RNMX  (1.0f - RAN_EPS)
 
-class CRandom
+// ran2: only the first of its two generators is run here
+#define RAN2_IM1  2147483563
+#define RAN2_IA1  40014
+#define RAN2_IQ1  53668
+#define RAN2_IQ2  52774
+#define RAN2_IR1  12211
+
+// ran3
+#define RAN3_MBIG  1000000000
+#define RAN3_MSEED 161803398
+
+// makes seeds taken within the same second differ
+static long s_lSeedCount;           // one per source file: 0x5e3510, 0x608f88
+
+// The generators and their state. That CRandom is a separate class shows in
+// InitAppResources, where the constructor call's result is not used.
+class CRandomGen
 {
 public:
-    CRandom();
+    // Seeds every generator; 0 takes the seed from the time.
+    CRandomGen(long lSeed)          // 0x448960
+    {
+        if (lSeed == 0)
+        {
+            lSeed = time(NULL) ^ (s_lSeedCount + 1234567896);
+            s_lSeedCount++;
+        }
+        lSeed &= 0x7fffffff;
+
+        int i, j;
+        long k;
+        m_lIy1 = 0;
+        m_lIdum1 = lSeed;
+        for (j = RAN_NTAB + 7; j >= 0; j--)
+        {
+            k = m_lIdum1 / RAN1_IQ;
+            m_lIdum1 = RAN1_IA * (m_lIdum1 - k * RAN1_IQ) - RAN1_IR * k;
+            if (m_lIdum1 < 0)
+                m_lIdum1 += RAN1_IM;
+            if (j < RAN_NTAB)
+                m_alIv1[j] = m_lIdum1;
+        }
+        m_lIy1 = m_alIv1[0];
+
+        m_lIy2 = 0;
+        m_lIdum2 = m_lIdum1;
+        m_lIdum2b = m_lIdum1;
+        for (j = RAN_NTAB + 7; j >= 0; j--)
+        {
+            // the original divides by IQ2 here, where ran2 has IQ1
+            k = m_lIdum2 / RAN2_IQ2;
+            m_lIdum2 = RAN2_IA1 * (m_lIdum2 - k * RAN2_IQ1) - k * RAN2_IR1;
+            if (m_lIdum2 < 0)
+                m_lIdum2 += RAN2_IM1;
+            if (j < RAN_NTAB)
+                m_alIv2[j] = m_lIdum2;
+        }
+        m_lIy2 = m_alIv2[0];
+
+        long mj = RAN3_MSEED - m_lIdum1;
+        mj %= RAN3_MBIG;
+        m_alMa3[55] = mj;
+        long mk = 1;
+        for (i = 1; i < 54; i++)
+        {
+            int ii = (21 * i) % 55;
+            m_alMa3[ii] = mk;
+            mk = mj - mk;
+            if (mk < 0)
+                mk += RAN3_MBIG;
+            mj = m_alMa3[ii];
+        }
+        for (k = 1; k <= 4; k++)
+        {
+            for (i = 1; i <= 55; i++)
+            {
+                m_alMa3[i] -= m_alMa3[1 + (i + 30) % 55];
+                if (m_alMa3[i] < 0)
+                    m_alMa3[i] += RAN3_MBIG;
+            }
+        }
+        m_iNext3 = 0;
+        m_iNextp3 = 31;
+
+        m_lSeed = lSeed;
+        m_lUnk200 = 1;
+        m_lIdum4 = lSeed;
+        m_aulC1[0] = 0xbaa96887;
+        m_aulC1[1] = 0x1e17d32c;
+        m_aulC1[2] = 0x03bcdc3c;
+        m_aulC1[3] = 0x0f33d1b2;
+        m_aulC2[0] = 0x4b0f3b58;
+        m_aulC2[1] = 0xe874f0c3;
+        m_aulC2[2] = 0x6955c5a6;
+        m_aulC2[3] = 0x55a7ca46;
+    }
 
     // uniform in [0, 1)
     float Ran1()
@@ -43,6 +137,12 @@ public:
         return (int)((float)(iRange * 2) * Ran1() - iRange);
     }
 
+    // a whole number between two bounds, given in either order
+    int RandRange(int iA, int iB)
+    {
+        return (int)(iB >= iA ? (iB - iA + 1) * Ran1() + iA : (iA - iB + 1) * Ran1() + iB);
+    }
+
     // ran1
     long  m_lIdum1;               // +0x000
     long  m_lIy1;                 // +0x004
@@ -62,6 +162,12 @@ public:
     long  m_lIdum4;               // +0x204
     unsigned long m_aulC1[4];     // +0x208
     unsigned long m_aulC2[4];     // +0x218
+};
+
+class CRandom : public CRandomGen
+{
+public:
+    CRandom(long lSeed = 0) : CRandomGen(lSeed) {}
 };
 
 extern CRandom g_cRandom;         // 0x608d60

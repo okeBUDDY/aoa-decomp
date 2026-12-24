@@ -1,68 +1,241 @@
-// GfxCode window base (functions around 0x511100-0x512100), as seen from the
-// window manager. AoASceneParts.h still has an older, member-less view that the
-// scene's allocation sizes depend on; the two get reconciled when the window
-// base itself is decompiled. Placeholder names except where log text names them.
+// GfxCode 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp, 0x510da0-
+// 0x512ba0, vtable 0x59ee50) and the button derived from it (0x512bc0-0x5131c0,
+// vtable 0x59ee78). AoASceneParts.h still has an older, member-less view that
+// the scene's allocation sizes depend on. Placeholder names except where log or
+// assert text names them.
 #ifndef GFXWIN_HPP
 #define GFXWIN_HPP
 
 #include "../UtilCode/Str.hpp"
+#include "../UtilCode/Rect.hpp"
+#include "../UtilCode/VarArray.hpp"
 
 class CDataStream;
 class CKeyMgr;
-class CMouseHdlr;
+class CGameWndMgr;
 class CWinMgr;
-class CDxSurface;
+class CGfxWin;
+class CWinBtn;
+
+struct SGfxColor;                    // AoA_Gfx.hpp
+
+// The part of a window that identifies it to its listeners (&CGfxWin::m_iId).
+struct SWinRef
+{
+    int           m_iId;
+    unsigned long m_dwTag;
+};
+
+// Window listener: told about every change of the windows it is attached to.
+// The window manager is one, and so are the 3D windows that own 2D parts.
+class IWinNotify
+{
+public:
+    virtual void OnWinName(SWinRef* pcRef, CStr* pcName) {}                          // slot 0
+    virtual void Unknown1(int, int, int) {}
+    virtual void Unknown2(int, int) {}
+    virtual void OnWinMoved(SWinRef* pcRef, SRect* psWindow) {}                      // slot 3
+    virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {}     // slot 4
+    virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {}                // slot 5
+    virtual void OnWinMargins(SWinRef* pcRef, SRect* psMargins) {}                   // slot 6
+    virtual void Unknown7(int, int) {}
+    virtual void Unknown8(int, int) {}
+    virtual void OnWinShown(SWinRef* pcRef, bool bOn) {}                             // slot 9
+    virtual void OnWinFocus(SWinRef* pcRef, bool bOn) {}                             // slot 10
+    virtual void OnWinActivate(SWinRef* pcRef, bool bOn) {}                          // slot 11
+    virtual void Unknown12(int) {}
+    virtual void Unknown13(int) {}
+    virtual void Unknown14(int) {}
+    virtual void Unknown15(int) {}
+    virtual void OnWinHover(SWinRef* pcRef, bool bOn) {}                             // slot 16
+};
+
+// 4-byte colour with an opaque default (AoA_Gfx.hpp's SGfxColor has the same
+// layout; this header stays free of the scene headers).
+struct SWinColor
+{
+    SWinColor() { m_ucAlpha = 0xff; }
+    void Set(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue, unsigned char ucAlpha)
+    {
+        m_ucRed = ucRed;
+        m_ucGreen = ucGreen;
+        m_ucBlue = ucBlue;
+        m_ucAlpha = ucAlpha;
+    }
+    // the alpha is not compared
+    bool operator!=(const SWinColor& rs) const
+    {
+        return m_ucRed != rs.m_ucRed || m_ucGreen != rs.m_ucGreen || m_ucBlue != rs.m_ucBlue;
+    }
+    unsigned char m_ucRed, m_ucGreen, m_ucBlue, m_ucAlpha;
+};
 
 class CGfxWin
 {
 public:
-    virtual ~CGfxWin();
-    virtual void Write(CDataStream* pcStream);       // slot 1
-    virtual void Unknown2();
-    virtual void Unknown3();                         // slot 3
-    virtual void Update();                           // slot 4
-    virtual void Draw();                             // slot 5 (visible windows only)
-    virtual bool OnKey(CKeyMgr* pcKeyMgr);           // slot 6
-    virtual int  OnMouse(CMouseHdlr* pcMouseHdlr);   // slot 7
-    virtual void Unknown8(unsigned long dwArg);      // slot 8
+    CGfxWin(const char* pcName);                     // 0x510da0
+    virtual ~CGfxWin();                              // 0x511020
+    virtual void Write(CDataStream* pcStream);       // slot 1 0x5126f0
+    virtual bool Read(CDataStream* pcStream, bool bSize);   // slot 2 0x5128f0
+    virtual void Unknown3();                         // slot 3 0x511410
+    virtual void Update();                           // slot 4 0x511420
+    virtual void Draw();                             // slot 5 0x511430 (visible windows only)
+    virtual bool OnKey(CKeyMgr* pcKeyMgr);           // slot 6 0x5123d0
+    virtual CGfxWin* OnMouse(CGameWndMgr* pcMouse);  // slot 7 0x5124a0
+    virtual void Unknown8(bool bOn);      // slot 8 0x511e00
+    virtual void OnChanged(bool bMoved, bool bSized) {}     // slot 9 0x44e7e0
 
-    void Attach(CWinMgr* pcMgr);                     // 0x511100
-    void Detach(CWinMgr* pcMgr);                     // 0x511240
-    void SetTarget(CDxSurface* pcTarget);            // 0x511330
+    void Attach(IWinNotify* pcNotify);               // 0x511100
+    void Detach(IWinNotify* pcNotify);               // 0x511240
+    void SetParent(CGfxWin* pcParent);               // 0x511330
+    void AddChild(CGfxWin* pcWin, bool bOwnsWin);    // 0x511350
+    void SetName(const char* pcName);                // 0x511370
     void SetMgr(CWinMgr* pcMgr);                     // 0x511400
+    bool MoveTo(int iX, int iY);                     // 0x511440 true if the window moved
+    void SetPosSize(int iX, int iY, int iWidth, int iHeight);   // 0x511620
+    void Drag(int iX, int iY);                       // 0x511650
+    bool SetSize(int iWidth, int iHeight);           // 0x5116b0 true if the size changed
+    void SetRect(const SRect* psRect);               // 0x511860
+    void SetLimits(bool bX, bool bY, const SRect* psLimits);    // 0x5118a0
+    void SetMargins(int iLeft, int iTop, int iRight, int iBottom);   // 0x511900
+    void SetMinSize(int iWidth, int iHeight);        // 0x5119e0
+    void SetMaxSize(int iWidth, int iHeight);        // 0x511a30
+    void SetCanFocus(bool bOn);                      // 0x511a80
+    void SetCanActivate(bool bOn);                   // 0x511ba0
+    void SetCanHover(bool bOn);                      // 0x511c10
+    void SetAutoHide(bool bOn, int iShowFor);        // 0x511c40
     void Tick(unsigned long dwNow);                  // 0x511c70
+    void ToggleShow();                               // 0x511cb0
     void Show(bool bShow);                           // 0x511cc0
     void Focus(bool bOn);                            // 0x511e20
     void Activate(bool bOn);                         // 0x511f30
-    void Unknown512000();                            // 0x512000
-    void Unknown512050(bool bOn);                    // 0x512050
-    void Unknown5120c0();                            // 0x5120c0
+    void SetHover(bool bOn);                         // 0x511fa0
+    void SaveState();                                // 0x512000
+    void RestoreState(bool bShowOnly);               // 0x512050
+    bool UpdateScreenRect();                         // 0x5120c0 true if the window moved on screen
+    bool HitTest(int iX, int iY);                    // 0x512390
+    void BringToTop();                               // 0x512ba0
 
-    void SetId(int iId) { m_iId = iId; }
+    void GetScreenRect(SRect* psRect)
+    {
+        if (psRect)
+        {
+            if (m_pcParent)
+            {
+                m_pcParent->GetInnerScreenRect(psRect);
+                psRect->Offset(m_sWindow.left, m_sWindow.top);
+                psRect->SetSize(m_sWindow.GetWidth(), m_sWindow.GetHeight());
+            }
+            else
+                *psRect = m_sWindow;
+        }
+    }
+    void GetInnerScreenRect(SRect* psRect);          // 0x512290 inside the margins, on screen
+    void CalcInner()
+    {
+        m_sInner = m_sClient;
+        m_sInner.left += m_sMargins.left;
+        m_sInner.top += m_sMargins.top;
+        m_sInner.right -= m_sMargins.right;
+        m_sInner.bottom -= m_sMargins.bottom;
+    }
+    void CalcClient()
+    {
+        m_sClient.SetPosSize(0, 0, m_sWindow.GetWidth(), m_sWindow.GetHeight());
+        m_sClient.left += m_sBorder.left;
+        m_sClient.top += m_sBorder.top;
+        m_sClient.right -= m_sBorder.right;
+        m_sClient.bottom -= m_sBorder.bottom;
+        CalcInner();
+    }
+    void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
+    void SetGrabCursor(bool bOn) { m_bGrabCursor = bOn; }
+    void SetId(int iId) { m_sRef.m_iId = iId; }
+    int  GetId() const { return m_sRef.m_iId; }
     const CStr& GetName() const { return m_cName; }
 
-    unsigned char m_bVisible : 1;    // +0x04
-    unsigned char m_bUnk1 : 1;
-    unsigned char m_bWantsKeys : 1;
-    unsigned char m_bFlags3 : 5;     // bits 3-7 not yet identified
-    unsigned char m_bFlags8 : 6;     // +0x05 bits 0-5 not yet identified
-    unsigned char m_bAutoHide : 1;   // +0x05 bit 6: hide after m_dwShowFor ms
-    unsigned long m_dwUnk08;         // +0x08
-    int           m_iId;             // +0x0c
-    unsigned long m_dwUnk10;         // +0x10
+    unsigned char m_bVisible : 1;    // +0x04 bit 0
+    unsigned char m_bCanFocus : 1;   //       bit 1
+    unsigned char m_bCanActivate : 1; //      bit 2 also: takes keys while inactive
+    unsigned char m_bUnk4b3 : 1;     //       bit 3
+    unsigned char m_bCanHover : 1;   //       bit 4
+    unsigned char m_bFocused : 1;    //       bit 5
+    unsigned char m_bActive : 1;     //       bit 6
+    unsigned char m_bUnk4b7 : 1;     //       bit 7
+    unsigned char m_bDragX : 1;      // +0x05 bit 0 the mouse can drag it horizontally
+    unsigned char m_bDragY : 1;      //       bit 1
+    unsigned char m_bUnk5b2 : 1;     //       bit 2
+    unsigned char m_bUnk5b3 : 1;     //       bit 3
+    unsigned char m_bUnk5b4 : 1;     //       bit 4
+    unsigned char m_bRedrawOnActivate : 1; // bit 5
+    unsigned char m_bAutoHide : 1;   //       bit 6 hide after m_dwShowFor ms
+    unsigned char m_bLimitX : 1;     //       bit 7 keep inside m_sLimits
+    unsigned char m_bLimitY : 1;     // +0x06 bit 0
+    unsigned char m_bResized : 1;    //       bit 1
+    unsigned char m_bUnk6b2 : 1;     //       bit 2
+    unsigned char m_bDirty : 1;      //       bit 3
+    unsigned char m_bHover : 1;      //       bit 4 the mouse is over it
+    unsigned char m_bGrabCursor : 1; //       bit 5 the cursor moves along when dragged
+    unsigned char m_bHoverAlone : 1; //       bit 6 takes the hover from its siblings
+    unsigned char m_bUnk6b7 : 1;     //       bit 7
+    unsigned char m_bLoadSize : 1;   // +0x07 bit 0 Read restores the size too
+    unsigned long m_uUnk08 : 7;      // +0x08
+    SWinRef       m_sRef;            // +0x0c id and tag
     CStr          m_cName;           // +0x14
-    unsigned long m_dwShowFor;       // +0x20 auto-hide delay (0 = never)
-    unsigned long m_dwShownAt;       // +0x24
-    unsigned char m_abUnk28[0xb0];   // +0x28
-    CWinMgr*      m_pcChildMgr;      // +0xd8 child windows
+    unsigned long m_dwShownAt;       // +0x20 when it was shown (0 = hidden)
+    unsigned long m_dwShowFor;       // +0x24 auto-hide delay
+    unsigned long m_dwUnk28;         // +0x28
+    unsigned long m_dwUnk2c;         // +0x2c
+    SRect         m_sLimits;         // +0x30
+    int           m_iGrabX;          // +0x40 cursor offset in the window while dragged
+    int           m_iGrabY;          // +0x44
+    int           m_iMinWidth;       // +0x48
+    int           m_iMinHeight;      // +0x4c
+    int           m_iMaxWidth;       // +0x50
+    int           m_iMaxHeight;      // +0x54
+    SRect         m_sBorder;         // +0x58
+    SWinColor     m_sColor;          // +0x68
+    SWinColor     m_sBackColor;      // +0x6c
+    SRect         m_sMargins;        // +0x70
+    SRect         m_sWindow;         // +0x80 in the parent's inner area
+    SRect         m_sClient;         // +0x90 inside the border, from the window's origin
+    SRect         m_sInner;          // +0xa0 inside the margins
+    SRect         m_sScreen;         // +0xb0
+    SRect         m_sSaved;          // +0xc0 SaveState
+    bool          m_bSavedVisible;   // +0xd0
+    bool          m_bSaved;          // +0xd1
+    unsigned long m_dwUnkD4;         // +0xd4
+    CWinMgr*      m_pcChildMgr;      // +0xd8 child windows, owned
+    CWinMgr*      m_pcMgr;           // +0xdc the manager this window is in
+    CGfxWin*      m_pcParent;        // +0xe0
+    CVarArray<IWinNotify*> m_cNotify;     // +0xe4
+    CVarArray<void*>       m_cUnkF8;      // +0xf8
 };
 
-// Mouse input state passed to the windows (only +0x70 is known).
-class CMouseHdlr
+// Button listener.
+class IWinBtnNotify
 {
 public:
-    unsigned char m_ab[0x70];
-    bool          m_bClicked;        // +0x70
+    virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}
+};
+
+class CWinBtn : public CGfxWin
+{
+public:
+    CWinBtn(const char* pcName);                     // 0x512bc0
+    virtual CGfxWin* OnMouse(CGameWndMgr* pcMouse);  // slot 7 0x512d50
+    virtual void OnPress(bool bDown, bool bInside) {}       // slot 10 0x44e7e0
+
+    void SetMode(int iMode);                         // 0x512d30
+    void Press(bool bDown, bool bInside, bool bNotify);     // 0x512e10
+    void AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify);   // 0x512ed0
+
+    unsigned char m_bPressed : 1;    // +0x10c
+    unsigned long m_uUnk110 : 30;    // +0x110
+    int           m_iMode;           // +0x114 0 = push button, 1 = toggle
+    unsigned long m_dwUnk118;        // +0x118
+    unsigned long m_dwUnk11c;        // +0x11c
+    CVarArray<IWinBtnNotify*> m_cBtnNotify;   // +0x120
 };
 
 #endif

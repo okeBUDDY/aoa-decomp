@@ -170,28 +170,7 @@ public:
     CDxTgtWin m_acWins[3];           // +0x20
 };
 
-// The chase camera (ctor 0x50d830). Placeholder layout.
-class CChaseView
-{
-public:
-    CChaseView();
-    virtual void Update(DWORD dwNow);   // slot 0
-    void TurnYaw(float fAngle, int iArg);     // 0x50d940
-    void TurnPitch(float fAngle, int iArg);   // 0x50d9a0
-    void TurnRoll(float fAngle, int iArg);    // 0x50da00
-
-    BYTE       m_abUnk04[0x40];
-    float      m_fPitch;             // +0x44
-    float      m_fYaw;               // +0x48
-    float      m_fRoll;              // +0x4c
-    D3DVECTOR* m_pvEye;              // +0x50
-    D3DVECTOR  m_vTarget;            // +0x54
-    BYTE       m_abUnk60[0x28];
-    float      m_fMinDist;           // +0x88
-    float      m_fMaxDist;           // +0x8c
-    BYTE       m_abUnk90[0x24];
-    float      m_fDist;              // +0xb4
-};
+#include "../GfxCode/ChaseView.hpp"
 
 class CDxSurface;
 

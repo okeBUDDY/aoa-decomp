@@ -5,48 +5,105 @@
 #define GDIFONT_HPP
 
 #include "../UtilCode/Str.hpp"
+#include "GfxColor.hpp"
 
-// the bytes in memory order as one dword (alpha in the top byte)
-static inline unsigned long PackColor(const unsigned char* pb)
+class CDxSurface;
+
+// The font handle. Its empty destructor shows in the font's constructors,
+// whose exception state counts one more member than the name.
+class CFontHandle
 {
-    return (pb[3] << 24) | (pb[2] << 16) | (pb[1] << 8) | pb[0];
-}
+public:
+    CFontHandle() {}
+    ~CFontHandle() {}
+    void operator=(HFONT hFont) { m_hFont = hFont; }
+    operator HFONT() const { return m_hFont; }
+
+    HFONT m_hFont;
+};
 
 class CGfx50a250
 {
 public:
     CGfx50a250();                                            // 0x50a250
-    CGfx50a250(const char* pcName, int iSize, int iWeight);  // 0x50a300
+    CGfx50a250(const char* pcName, int iSize, int iWidth);  // 0x50a300
     ~CGfx50a250();                                           // 0x50a400
-    void Unknown50a430(unsigned long dwArg);                 // 0x50a430
-    void Create(int iSize, int iWeight);                     // 0x50a4b0 (re)creates m_hFont
+    void SetSurface(CDxSurface* pcSurface);                  // 0x50a430 makes the font for its device context
+    void Free();                                             // 0x50a490
+    void Create(const CStr& rcName, int iSize, int iWidth); // 0x50a4b0 (re)creates m_hFont
 
+    // make m_hFont again if something it depends on has changed
+    void Update()
+    {
+        if (m_bRecreate || !m_hFont)
+            if (!m_cName.IsEmpty())
+                Create(m_cName, m_iSize, m_iWidth);
+    }
+    HFONT GetHandle()                                        // 0x50ab70
+    {
+        Update();
+        return m_hFont;
+    }
+    CGfx50a250& operator=(const CGfx50a250& rcFont);         // 0x50abb0
+    bool operator==(const CGfx50a250& rcFont) const
+    {
+        return rcFont.m_iWidth == m_iWidth && rcFont.m_iSize == m_iSize && strcmp(m_cName.Str(), rcFont.m_cName.Str()) == 0 &&
+            m_bBold == rcFont.m_bBold && m_bItalic == rcFont.m_bItalic && m_bUnderline == rcFont.m_bUnderline &&
+            m_bStrikeOut == rcFont.m_bStrikeOut && m_iSpacing == rcFont.m_iSpacing;
+    }
     int CharWidth(char c) const { return m_aiCharWidth[c]; }
+    void SetBold(bool b)
+    {
+        if (m_bBold != b)
+        {
+            m_bRecreate = true;
+            m_bBold = b;
+        }
+    }
     void SetColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue)
     {
-        m_abColor[0] = ucRed;
-        m_abColor[1] = ucGreen;
-        m_abColor[2] = ucBlue;
+        m_sColor.SetRGB(ucRed, ucGreen, ucBlue);
         m_bColorSet = 1;
-        m_dwColor = PackColor(m_abColor);
+        m_dwColor = m_sColor.GetRef();
     }
 
     CStr          m_cName;            // +0x00
-    HFONT         m_hFont;            // +0x0c
-    int           m_iWeight;          // +0x10
+    CFontHandle   m_hFont;            // +0x0c
+    int           m_iWidth;           // +0x10 average character width, 0 for the default
     int           m_iSize;            // +0x14
-    unsigned long m_dwUnk18;          // +0x18
+    int           m_iPixels;          // +0x18 height in pixels
     int           m_iHeight;          // +0x1c
-    unsigned long m_dwUnk20;          // +0x20
-    unsigned char m_bFlags24 : 4;     // +0x24 bits 0-3
+    int           m_iSpacing;         // +0x20 extra space between characters
+    unsigned char m_bBold : 1;        // +0x24 bit 0
+    unsigned char m_bItalic : 1;      //       bit 1
+    unsigned char m_bUnderline : 1;   //       bit 2
+    unsigned char m_bStrikeOut : 1;   //       bit 3
     unsigned char m_bColorSet : 1;    //       bit 4 m_dwColor set
     unsigned char m_abUnk25[7];       // +0x25
     bool          m_bRecreate;        // +0x2c
     unsigned char m_abPad2d[3];       // +0x2d
     int           m_aiCharWidth[256]; // +0x30 indexed by (signed) char
-    unsigned char m_abColor[4];       // +0x430 red, green, blue, alpha
+    SGfxColor     m_sColor;           // +0x430
     unsigned long m_dwColor;          // +0x434
-    unsigned long m_dwUnk438;         // +0x438
+    CDxSurface*   m_pcSurface;        // +0x438 whose device context the font is made for
+};
+
+// Selects fonts and text colours into a device context, skipping what is
+// already selected (0x450 bytes, ctor 0x50a7f0). Placeholder names.
+class CGdiText
+{
+public:
+    CGdiText();                                              // 0x50a7f0
+    void SetColor(unsigned long dwColor);                    // 0x50a820
+    void SetFont(CGfx50a250* pcFont);                        // 0x50a840
+
+    HDC           m_hDC;              // +0x000
+    unsigned long m_dwColor;          // +0x004
+    CGfx50a250    m_cFont;            // +0x008 copy of the font selected
+    CGfx50a250*   m_pcDefFont;        // +0x444 used where a font leaves something unset
+    bool          m_bUnk448;          // +0x448
+    bool          m_bChanged;         // +0x449 select the font again even if it looks the same
+    HFONT         m_hFont;            // +0x44c
 };
 
 #endif
