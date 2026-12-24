@@ -8,11 +8,12 @@
 class IChatListener
 {
 public:
-    virtual void Unknown0();            // slot 0 (also called after a password change)
+    virtual void OnPasswordChanged();   // slot 0
     virtual void OnChatText();
-    virtual void Unknown2();
+    virtual void OnHandleList(char (*pacHandles)[0x20]);  // slot 2: the account's ten handles
     virtual void StationMessageBox(const char* pcText);   // slot 3 (CAOAStationDlg 0x45f120)
-    virtual void Unknown4();
+    // slot 4: no such handle; offer to create it
+    virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword);
     virtual void Unknown5();
 };
 

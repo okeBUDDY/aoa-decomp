@@ -129,6 +129,18 @@ public:
         return NULL;
     }
 
+    // the original's name (assert text); the same as FindLink
+    CLifeLinker* GetLinkByData(unsigned long dwData) { return FindLink(dwData); }
+
+    // the value stored with the link to pcLink, or 0
+    unsigned long GetLinkData(CLifeLinker* pcLink)
+    {
+        for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+                return m_cLinks.m_pacList[i].m_dwData;
+        return 0;
+    }
+
     // change the value stored with the link to pcLink
     void SetLinkData(CLifeLinker* pcLink, unsigned long dwData)
     {

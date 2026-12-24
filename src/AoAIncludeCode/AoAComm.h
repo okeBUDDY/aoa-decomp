@@ -45,6 +45,7 @@ class CGameSelf;
 class CAoAComm : public CComm
 {
 public:
+    class CSquadMgr* GetSquadMgr() { return m_pSquadMgr; }
     CAoAComm();                                                             // 0x486f90
     virtual ~CAoAComm();                                                    // 0x487240
     virtual void Poll();                                                    // slot 2

@@ -168,9 +168,9 @@ void CArenaInfo::UpdateLocks()
 // FUNCTION: 0x4a2de0
 CGameShip* CArenaInfo::TargetNextTableShip()
 {
-    if (g_pGame->m_dwTableShips == 0)
+    if (g_pGame->m_cTableShips.m_uCount == 0)
         return NULL;
-    if (++m_dwTableShip >= g_pGame->m_dwTableShips)
+    if (++m_dwTableShip >= g_pGame->m_cTableShips.m_uCount)
         m_dwTableShip = 0;
     CGameShip* pcShip = g_pGame->GetTableShip(m_dwTableShip);
     m_pdwWindowTarget[(BYTE)m_cWindow] = pcShip->m_dwNetId;

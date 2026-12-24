@@ -1,5 +1,9 @@
 // Station (lobby) dialog. The original file name is unknown.
 #include "StdAfx.h"
+// As the standard header <new> declares it. OnInitDialog's exception states
+// need an operator delete that cannot throw, so the original included it.
+void __cdecl operator delete(void* pvMem) throw();
+
 #include "ActiveSkin.h"
 #include "StationDlg.h"
 #include "StationChildB.h"
@@ -126,6 +130,13 @@ LRESULT CStationDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define IDC_PRF_EDIT2           0x474
 #define IDC_PRF_EDIT3           0x475
 
+#define STATION_WIDTH       575
+#define STATION_HEIGHT      400
+#define LABEL_TEXT_LEN      32      // longest text the skin's labels get
+#define LISTS_BACK_COLOR    RGB(75, 75, 75)
+#define LISTS_TEXT_COLOR    RGB(0, 255, 64)
+#define STATION_TIMER       0xabcd0001
+
 // FUNCTION: 0x408960 ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
     ON_EVENT(CStationDlg, IDC_STATION_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
@@ -141,6 +152,146 @@ BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
     ON_EVENT(CStationDlg, IDC_SKIN_CHANGE_PASSWORD, DISPID_BUTTON_CLICK, OnClickChangePassword, VTS_NONE)
     ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK, OnClickProfilePassword, VTS_NONE)
 END_EVENTSINK_MAP()
+
+// FUNCTION: 0x408c80
+BOOL CStationDlg::OnInitDialog()
+{
+    SetWindowPos(NULL, 0, 0, STATION_WIDTH, STATION_HEIGHT, SWP_NOMOVE | SWP_NOZORDER);
+    RECT rcWindow;
+    GetWindowRect(&rcWindow);
+    m_pcChatDlg->CDialog::Create(IDD_STATION_CHAT, this);
+    m_pcChatDlg->SetWindowPos(NULL, rcWindow.left, rcWindow.bottom, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+    m_pcChatDlg->ShowWindow(SW_SHOW);
+    CLoginUI::Create(STATION_WIDTH, this);
+
+    ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
+    CListCtrl* pcHandles = (CListCtrl*)GetDlgItem(IDC_HANDLE_LIST);
+    ListView_SetTextBkColor(pcHandles->m_hWnd, LISTS_BACK_COLOR);
+    ListView_SetBkColor(pcHandles->m_hWnd, LISTS_BACK_COLOR);
+    ListView_SetTextColor(pcHandles->m_hWnd, LISTS_TEXT_COLOR);
+    CListCtrl* pcPlayers = (CListCtrl*)GetDlgItem(IDC_PLAYER_LIST);
+    ListView_SetTextBkColor(pcPlayers->m_hWnd, LISTS_BACK_COLOR);
+    ListView_SetBkColor(pcPlayers->m_hWnd, LISTS_BACK_COLOR);
+    ListView_SetTextColor(pcPlayers->m_hWnd, LISTS_TEXT_COLOR);
+
+    ISkinPanelPtr pSrvPanel1 = GetDlgItem(IDC_SRV_PANEL1)->GetControlUnknown();
+    pSrvPanel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinPanelPtr pSrvPanel2 = GetDlgItem(IDC_SRV_PANEL2)->GetControlUnknown();
+    pSrvPanel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSrvLabel4 = GetDlgItem(IDC_SRV_LABEL4)->GetControlUnknown();
+    pSrvLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSrvLabel1 = GetDlgItem(IDC_SRV_LABEL1)->GetControlUnknown();
+    pSrvLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSrvLabel2 = GetDlgItem(IDC_SRV_LABEL2)->GetControlUnknown();
+    pSrvLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSrvLabel3 = GetDlgItem(IDC_SRV_LABEL3)->GetControlUnknown();
+    pSrvLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pListMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
+    ISkinButtonPtr pListMode3 = GetDlgItem(IDC_SKIN_LIST_MODE3)->GetControlUnknown();
+    ISkinButtonPtr pListMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
+    pListMode1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    pListMode3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    pListMode0->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pPlay = GetDlgItem(IDC_SKIN_PLAY)->GetControlUnknown();
+    ISkinButtonPtr pBugReport = GetDlgItem(IDC_SKIN_BUG_REPORT)->GetControlUnknown();
+    ISkinButtonPtr pQuit = GetDlgItem(IDC_SKIN_QUIT)->GetControlUnknown();
+    pPlay->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    pBugReport->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    pQuit->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+
+    ISkinPanelPtr pOptPanel1 = GetDlgItem(IDC_OPT_PANEL1)->GetControlUnknown();
+    pOptPanel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel1 = GetDlgItem(IDC_OPT_LABEL1)->GetControlUnknown();
+    pOptLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel2 = GetDlgItem(IDC_OPT_LABEL2)->GetControlUnknown();
+    pOptLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel3 = GetDlgItem(IDC_OPT_LABEL3)->GetControlUnknown();
+    pOptLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel5 = GetDlgItem(IDC_OPT_LABEL5)->GetControlUnknown();
+    pOptLabel5->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel4 = GetDlgItem(IDC_OPT_LABEL4)->GetControlUnknown();
+    pOptLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pChangePassword = GetDlgItem(IDC_SKIN_CHANGE_PASSWORD)->GetControlUnknown();
+    pChangePassword->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel8 = GetDlgItem(IDC_OPT_LABEL8)->GetControlUnknown();
+    pOptLabel8->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinPanelPtr pOptPanel4 = GetDlgItem(IDC_OPT_PANEL4)->GetControlUnknown();
+    pOptPanel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel6 = GetDlgItem(IDC_OPT_LABEL6)->GetControlUnknown();
+    pOptLabel6->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel7 = GetDlgItem(IDC_OPT_LABEL7)->GetControlUnknown();
+    pOptLabel7->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinPanelPtr pOptPanel3 = GetDlgItem(IDC_OPT_PANEL3)->GetControlUnknown();
+    pOptPanel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel9 = GetDlgItem(IDC_OPT_LABEL9)->GetControlUnknown();
+    pOptLabel9->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel11 = GetDlgItem(IDC_OPT_LABEL11)->GetControlUnknown();
+    pOptLabel11->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOptLabel10 = GetDlgItem(IDC_OPT_LABEL10)->GetControlUnknown();
+    pOptLabel10->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+
+    ISkinPanelPtr pPrfPanel = GetDlgItem(IDC_PRF_PANEL)->GetControlUnknown();
+    pPrfPanel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pPrfLabel1 = GetDlgItem(IDC_PRF_LABEL1)->GetControlUnknown();
+    pPrfLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pPrfLabel2 = GetDlgItem(IDC_PRF_LABEL2)->GetControlUnknown();
+    pPrfLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pPrfLabel3 = GetDlgItem(IDC_PRF_LABEL3)->GetControlUnknown();
+    pPrfLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pPrfLabel4 = GetDlgItem(IDC_PRF_LABEL4)->GetControlUnknown();
+    pPrfLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pPrfLabel5 = GetDlgItem(IDC_PRF_LABEL5)->GetControlUnknown();
+    pPrfLabel5->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pProfilePassword = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD)->GetControlUnknown();
+    pProfilePassword->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pAddHandle = GetDlgItem(IDC_SKIN_ADD_HANDLE)->GetControlUnknown();
+    pAddHandle->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pOuterchange = GetDlgItem(IDC_SKIN_OUTERCHANGE)->GetControlUnknown();
+    pOuterchange->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pCommit = GetDlgItem(IDC_SKIN_COMMIT)->GetControlUnknown();
+    pCommit->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+
+    // The skin's text objects: the handle and the version.
+    ISkinObjectDisp* pLoginName;
+    ISkinObjectDisp* pReleaseInfo;
+    pForm->get_SkinObject(&pLoginName);
+    pLoginName->raw_FindObject(L"LoginName", &pLoginName);
+    pForm->get_SkinObject(&pReleaseInfo);
+    pReleaseInfo->raw_FindObject(L"ReleaseInfo", &pReleaseInfo);
+
+    char acText[255];
+    WCHAR awcText[LABEL_TEXT_LEN];
+    strcpy(acText, g_cLoginInfo.m_cName.Str());
+    for (unsigned int i = 0; i < LABEL_TEXT_LEN; i++)
+    {
+        if (i == LABEL_TEXT_LEN - 1)
+            awcText[i] = 0;
+        else
+            awcText[i] = acText[i];
+    }
+    pLoginName->put_Text(awcText);
+
+    CStr cVersion;
+    cVersion.Format("v%d.%d.%d Beta", g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
+    memset(awcText, 0, sizeof(awcText));
+    memset(acText, 0, sizeof(acText));
+    strcpy(acText, cVersion.Str());
+    for (i = 0; i < LABEL_TEXT_LEN; i++)
+    {
+        if (i == LABEL_TEXT_LEN - 1)
+            awcText[i] = 0;
+        else
+            awcText[i] = acText[i];
+    }
+    pReleaseInfo->put_Text(awcText);
+
+    ShowServersPage(SW_SHOW);
+    ShowOptionsPage(SW_HIDE);
+    ShowProfilePage(SW_HIDE);
+    CMyDialog::OnInitDialog();
+    SetTimer(STATION_TIMER, 5, NULL);
+    return TRUE;
+}
 
 // FUNCTION: 0x408970
 // A click on one of the skin's lobby buttons switches page or opens a window.
@@ -460,7 +611,7 @@ void CStationDlg::OnClose()
     g_pAOAStationDlg->Close();
     EndDialog(IDOK);
     g_bQuit = true;
-    DeleteObject(m_hBackground);
+    DeleteObject(m_hFont);
     m_pcChatDlg->ShowWindow(SW_HIDE);
     CMyDialog::OnClose();
 }
@@ -489,3 +640,6 @@ void CStationDlg::OnTimer(UINT nIDEvent)
 // comip.h's _com_ptr_t<ISkinForm>::_QueryInterface<IUnknown*>, which the
 // inline budget keeps out of line in OnClickSkin. The linker keeps the copy
 // from an earlier obj (the squad/roster windows at 0x401000-0x403900).
+
+// Compiled from headers in this file:
+// FUNCTION: 0x4037b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinButton@@$1?_GUID_53fa8d40_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z

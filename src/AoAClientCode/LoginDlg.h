@@ -8,7 +8,7 @@
 #define IDD_LOGIN 0x7f
 #define IDC_LOGIN_SKIN 0x504      // ActiveSkin form control
 
-// Skinned UI the login dialog builds on itself (ctor 0x4c99b0, dtor 0x407750).
+// Gives a dialog's controls the Arial font and scales them to match (ctor 0x4c99b0, dtor 0x407750).
 class CLoginUI
 {
 public:
@@ -16,8 +16,8 @@ public:
     ~CLoginUI();
     void Create(int iWidth, CWnd* pcParent);    // 0x407760
 
-    HGDIOBJ m_hBackground;          // +0x0 (deleted by the owner's OnClose)
-    DWORD   m_dwUnk04;              // +0x4
+    HGDIOBJ m_hFont;                // +0x0 (deleted by the owner's OnClose)
+    float   m_fScaleX;              // +0x4
 };
 
 // Message handler shared with the account dialogs (AoA_Input_Proc.cpp?).

@@ -361,3 +361,6 @@ SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight, const char* pc
 // The list's node code (LinkList.hpp template COMDATs).
 // FUNCTION: 0x4eabe0 ?AddNode@?$CLinkIDList@USDropItem@@I@@QAEPAV?$CLinkIDNode@USDropItem@@I@@XZ
 // FUNCTION: 0x4ead30 ??_G?$CLinkIDNode@USDropItem@@I@@UAEPAXI@Z
+
+// Compiled from headers in this file:
+// FUNCTION: 0x511010 ??1SDropItem@@QAE@XZ

@@ -222,10 +222,10 @@ void CGfxSlider::Unknown33(unsigned long dwArg)
 {
     CGfxWinBase::Unknown33(dwArg);
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    m_asColor[0].Pack(pcSurface);
-    m_asColor[1].Pack(pcSurface);
-    m_asColor[2].Pack(pcSurface);
-    m_asColor[3].Pack(pcSurface);
+    pcSurface->PackColor(&m_asColor[0]);
+    pcSurface->PackColor(&m_asColor[1]);
+    pcSurface->PackColor(&m_asColor[2]);
+    pcSurface->PackColor(&m_asColor[3]);
 }
 
 // FUNCTION: 0x4ebc00

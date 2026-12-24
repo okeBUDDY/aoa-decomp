@@ -384,3 +384,6 @@ void CWinTextBox::Clear()
     m_uCursor = 0;
     OnCursor(0);
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x44e7e0 ?OnWinHover@IWinNotify@@UAEXPAUSWinRef@@_N@Z

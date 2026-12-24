@@ -12,14 +12,6 @@
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../GfxCode/GdiFont.hpp"
 
-// A CVarArray that copies with memcpy from the start.
-template <class T>
-class CSimpleVarArray : public CVarArray<T>
-{
-public:
-    CSimpleVarArray() { m_bSimpleCopy = true; }
-};
-
 // Element types of the arrays below. Only their identity matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
 // A ship's name tag (m_a2cb8; CVarArray Remove 0x465d00).
@@ -47,15 +39,22 @@ struct SGfxPoly
     CVarArray<SGfxElem441ce0> m_aPoints;       // +0x34 (simple copy)
 };
 
-// 0x68-byte record of m_a2af0: three small arrays (implicit dtor 0x43a960;
-// CVarArray<SGfxElem4424e0>::Remove is 0x4424e0).
+// 0x68-byte record of m_a2af0: a placed image with its own use of a texture
+// frame (CVarArray<SGfxElem4424e0>::Remove is 0x4424e0 and Add 0x442660).
 struct SGfxElem4424e0
 {
-    DWORD                     m_dwUnk00;   // +0x00
-    CVarArray<SGfxElem41ea50> m_a04;       // +0x04
-    CVarArray<SGfxElem41ea50> m_a18;       // +0x18
-    CVarArray<SGfxElem41ea50> m_a2c;       // +0x2c
-    BYTE                      m_abUnrecovered[0x28];   // +0x40
+    SGfxElem4424e0();                    // 0x43a1f0
+    ~SGfxElem4424e0();                   // 0x43a220
+    void MoveTo(int iLeft, int iTop);    // 0x43a260 (placeholder name)
+
+    D3DMATRIX m_sMatrix;                 // +0x00
+    DWORD     m_dwUnk40;                 // +0x40 drawn when set
+    DWORD     m_dwTexture;               // +0x44
+    DWORD     m_dwUseId;                 // +0x48 the use to free
+    DWORD     m_dwUnk4c;
+    DWORD     m_dwUnk50;
+    DWORD     m_dwUnk54;
+    SRect     m_rcPlace;                 // +0x58
 };
 
 class CGfx548660                                         // 0x168 bytes

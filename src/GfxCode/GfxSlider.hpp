@@ -16,23 +16,6 @@ public:
     virtual void OnChange(unsigned long dwTag, int iPos) = 0;
 };
 
-// A colour and its value packed for the current surface format.
-struct SGfxPackedColor
-{
-    SGfxPackedColor() { m_dwPacked = 0; }
-    // packs m_sColor into the current format of surface pcSurface
-    void Pack(CDxSurface* pcSurface)
-    {
-        SDxSurfaceBuffer& rsBuf = pcSurface->GetSurface(-1);
-        m_dwPacked = (m_sColor.m_ucRed >> (8 - rsBuf.m_sRed.m_uBits)) << rsBuf.m_sRed.m_uShift;
-        m_dwPacked |= (m_sColor.m_ucGreen >> (8 - rsBuf.m_sGreen.m_uBits)) << rsBuf.m_sGreen.m_uShift;
-        m_dwPacked |= (m_sColor.m_ucBlue >> (8 - rsBuf.m_sBlue.m_uBits)) << rsBuf.m_sBlue.m_uShift;
-        m_dwPacked |= (m_sColor.m_ucAlpha >> (8 - rsBuf.m_sAlpha.m_uBits)) << rsBuf.m_sAlpha.m_uShift;
-    }
-    SGfxColor     m_sColor;
-    unsigned long m_dwPacked;
-};
-
 class CGfxSlider : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
 {
 public:

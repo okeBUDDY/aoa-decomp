@@ -140,7 +140,9 @@ public:
     // a whole number between two bounds, given in either order
     int RandRange(int iA, int iB)
     {
-        return (int)(iB >= iA ? (iB - iA + 1) * Ran1() + iA : (iA - iB + 1) * Ran1() + iB);
+        if (iB >= iA)
+            return (int)((iB - iA + 1) * Ran1() + iA);
+        return (int)((iA - iB + 1) * Ran1() + iB);
     }
 
     // ran1

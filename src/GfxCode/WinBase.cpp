@@ -741,3 +741,6 @@ void CWinBtn::AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify)
             return;
     m_cBtnNotify.Add(1, &pcBtnNotify);
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x410320 ??4SRect@@QAEAAU0@ABU0@@Z

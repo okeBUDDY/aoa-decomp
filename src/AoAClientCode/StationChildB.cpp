@@ -1,5 +1,6 @@
 // The Squads window (template 0x84). The original file name is unknown.
 #include "StdAfx.h"
+#include "ActiveSkin.h"
 #include "StationChildB.h"
 #include "StationDlg.h"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
@@ -8,6 +9,7 @@
 
 #define DISPID_BUTTON_CLICK 1
 #define IDC_CREATE_SQUAD    0x548
+#define IDC_PAGE_FRAME      0x549   // where the pages sit
 
 // FUNCTION: 0x404c10
 CStationChildB::CStationChildB(CWnd* pcParent)
@@ -30,6 +32,81 @@ BEGIN_MESSAGE_MAP(CStationChildB, CDialog)
     ON_CBN_SELCHANGE(IDC_SQUAD_COMBO, OnSelChangeSquad)
     ON_WM_CLOSE()
 END_MESSAGE_MAP()
+
+// FUNCTION: 0x404df0
+BOOL CStationChildB::OnInitDialog()
+{
+    if (!g_pAOAStationDlg)
+        return FALSE;
+    CDialog::OnInitDialog();
+    unsigned int uCount;
+    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    m_pdwSquads = g_pAOAStationDlg->GetEligibleSquadList(&uCount);
+    m_pcSquadMgr->AddListener(this);
+    g_pClientComm->AddChatListener(this);
+    m_dwPlayerId = g_pAOAStationDlg->GetPlayerId();
+
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinButtonPtr pLeave = GetDlgItem(0x546)->GetControlUnknown();
+    pLeave->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pRetire = GetDlgItem(0x547)->GetControlUnknown();
+    pRetire->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pCreate = GetDlgItem(IDC_CREATE_SQUAD)->GetControlUnknown();
+    pCreate->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pRoster = GetDlgItem(0x54a)->GetControlUnknown();
+    pRoster->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pTreaty = GetDlgItem(0x54b)->GetControlUnknown();
+    pTreaty->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pPageC = GetDlgItem(0x54c)->GetControlUnknown();
+    pPageC->raw_ApplySkin(pForm, NULL);
+
+    CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
+    pCombo->ResetContent();
+    if (m_pdwSquads)
+    {
+        for (unsigned int i = 0; i < uCount; i++)
+            pCombo->InsertString(i, m_pcSquadMgr->FindSquadById(m_pdwSquads[i])->GetName());
+    }
+    m_pcTreaty->Create(IDD_SQUAD_TREATY, this);
+    m_pcRoster->Create(IDD_SQUAD_ROSTER, this);
+    m_pcPageC->Create(IDD_SQUAD_PAGE_C, this);
+
+    CRect rcPage;
+    GetDlgItem(IDC_PAGE_FRAME)->GetWindowRect(&rcPage);
+    ScreenToClient(&rcPage);
+    m_pcTreaty->SetWindowPos(NULL, rcPage.left, rcPage.top, rcPage.right - rcPage.left,
+                             rcPage.bottom - rcPage.top, SWP_NOZORDER);
+    m_pcRoster->SetWindowPos(NULL, rcPage.left, rcPage.top, rcPage.right - rcPage.left,
+                             rcPage.bottom - rcPage.top, SWP_NOZORDER);
+    m_pcPageC->SetWindowPos(NULL, rcPage.left, rcPage.top, rcPage.right - rcPage.left,
+                             rcPage.bottom - rcPage.top, SWP_NOZORDER);
+
+    if (m_pdwSquads)
+    {
+        pCombo->SetCurSel(0);
+        CString strSquad;
+        pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
+        int iRank = RANK_MEMBER;
+        if (m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId)
+            iRank = RANK_SQUAD_LEADER;
+        else
+        {
+            SNotifyKey cKey;
+            if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+                iRank = cKey.m_bRank;
+        }
+        m_pcRoster->SetRank(iRank);
+        m_pcRoster->ShowSquad(strSquad);
+        m_pcTreaty->SetRank(iRank);
+        m_pcTreaty->ShowSquad(strSquad);
+        m_pcPageC->SetRank(iRank);
+        m_pcPageC->SetSquad(strSquad);
+        m_pcRoster->ShowWindow(SW_HIDE);
+        m_pcTreaty->ShowWindow(SW_HIDE);
+        m_pcPageC->ShowWindow(SW_SHOW);
+    }
+    return TRUE;
+}
 
 // FUNCTION: 0x4054a0
 void CStationChildB::SquadEvent14(int iSquadId)
@@ -54,12 +131,12 @@ void CStationChildB::SquadEvent14(int iSquadId)
                     pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
                     m_pcRoster->ShowSquad(strSquad);
                     m_pcPageC->SetSquad(strSquad);
-                    if (m_pcSquadMgr->FindSquad(strSquad)->m_cMembers.m_pacList[0] == m_dwPlayerId)
+                    if (m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId)
                         iRank = RANK_SQUAD_LEADER;
                     else
                     {
                         SNotifyKey cKey;
-                        if (g_pClientComm->m_pSquadMgr->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+                        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
                             iRank = cKey.m_bRank;
                     }
                 }
@@ -84,13 +161,13 @@ void CStationChildB::OnSelChangeSquad()
     g_pClientComm->SendChangeMySquad("", strSquad);
 
     int iRank = RANK_MEMBER;
-    if (m_pcSquadMgr->FindSquad(strSquad)->m_cMembers.m_pacList[0] == m_dwPlayerId)
+    if (m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId)
         iRank = RANK_SQUAD_LEADER;
     else
     {
         // Fetch fills only the record's leading (key) fields.
         SNotifyKey cKey;
-        if (g_pClientComm->m_pSquadMgr->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
             iRank = cKey.m_bRank;
     }
 
@@ -127,6 +204,52 @@ void CStationChildB::OnCreateSquad()
         g_pAOAStationDlg->ShowSquadNameDlg();
 }
 
+// The three page buttons: show the page, and let the other two buttons up.
+// FUNCTION: 0x4058c0
+void CStationChildB::OnClick54a()
+{
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinButtonPtr pFirst = GetDlgItem(0x54c)->GetControlUnknown();
+    pFirst->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pSecond = GetDlgItem(0x54b)->GetControlUnknown();
+    pSecond->raw_ApplySkin(pForm, NULL);
+    pFirst->put_Pressed(0);
+    pSecond->put_Pressed(0);
+    m_pcRoster->ShowWindow(SW_SHOW);
+    m_pcTreaty->ShowWindow(SW_HIDE);
+    m_pcPageC->ShowWindow(SW_HIDE);
+}
+
+// FUNCTION: 0x405a90
+void CStationChildB::OnClick54b()
+{
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinButtonPtr pFirst = GetDlgItem(0x54c)->GetControlUnknown();
+    pFirst->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pSecond = GetDlgItem(0x54a)->GetControlUnknown();
+    pSecond->raw_ApplySkin(pForm, NULL);
+    pFirst->put_Pressed(0);
+    pSecond->put_Pressed(0);
+    m_pcRoster->ShowWindow(SW_HIDE);
+    m_pcTreaty->ShowWindow(SW_SHOW);
+    m_pcPageC->ShowWindow(SW_HIDE);
+}
+
+// FUNCTION: 0x405c60
+void CStationChildB::OnClick54c()
+{
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinButtonPtr pFirst = GetDlgItem(0x54b)->GetControlUnknown();
+    pFirst->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pSecond = GetDlgItem(0x54a)->GetControlUnknown();
+    pSecond->raw_ApplySkin(pForm, NULL);
+    pFirst->put_Pressed(0);
+    pSecond->put_Pressed(0);
+    m_pcRoster->ShowWindow(SW_HIDE);
+    m_pcTreaty->ShowWindow(SW_HIDE);
+    m_pcPageC->ShowWindow(SW_SHOW);
+}
+
 // FUNCTION: 0x405e30
 void CStationChildB::OnClick546()
 {
@@ -144,8 +267,9 @@ void CStationChildB::OnClick547()
     CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
     pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
     if (MessageBox("Retire squad, are you sure?", "warning", MB_OKCANCEL) != IDCANCEL &&
-        m_pcSquadMgr->FindSquad(strSquad)->m_cMembers.m_pacList[0] == m_dwPlayerId)
+        m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId)
     {
         m_pcSquadMgr->RetireSquad(strSquad);
     }
 }
+// FUNCTION: 0x405fd0 ??C?$CAutoPtr@VCSquadPageC@@@@QBEPAVCSquadPageC@@XZ

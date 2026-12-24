@@ -68,6 +68,45 @@ public:
     void SetRate(float fRate);                                  // 0x4dc0b0
     void OnShot();                                              // 0x4dc2c0 reset the charge after a shot
 
+    // everything of its own from another gun; the original's is probably the
+    // compiler's assignment of a struct at +0xd4 (placeholder name)
+    void CopyGun(const CGunShipSystem* pcSrc)
+    {
+        m_bD4 = pcSrc->m_bD4;
+        m_bD5 = pcSrc->m_bD5;
+        m_dwOnGuns = pcSrc->m_dwOnGuns;
+        m_dwResetAt = pcSrc->m_dwResetAt;
+        m_dwRefireTime = pcSrc->m_dwRefireTime;
+        m_dwChargedAt = pcSrc->m_dwChargedAt;
+        m_fMissing = pcSrc->m_fMissing;
+        m_dwReadyAt = pcSrc->m_dwReadyAt;
+        m_dwGunMask = pcSrc->m_dwGunMask;
+        m_iF4 = pcSrc->m_iF4;
+        m_dwLastShot = pcSrc->m_dwLastShot;
+        m_fRate = pcSrc->m_fRate;
+        m_sHeat = pcSrc->m_sHeat;
+        m_sHeatPerShot = pcSrc->m_sHeatPerShot;
+        m_sCooling = pcSrc->m_sCooling;
+        m_s106 = pcSrc->m_s106;
+        m_sHeatHigh = pcSrc->m_sHeatHigh;
+        m_dw10c = pcSrc->m_dw10c;
+        m_dw110 = pcSrc->m_dw110;
+        m_dw114 = pcSrc->m_dw114;
+        m_us118 = pcSrc->m_us118;
+        m_usDamage = pcSrc->m_usDamage;
+        m_fDamageScale = pcSrc->m_fDamageScale;
+        m_usRange = pcSrc->m_usRange;
+        m_us122 = pcSrc->m_us122;
+        m_b124 = pcSrc->m_b124;
+        m_cStr128 = pcSrc->m_cStr128;
+        m_cStr134 = pcSrc->m_cStr134;
+        m_dw140 = pcSrc->m_dw140;
+        m_v144 = pcSrc->m_v144;
+        m_v150 = pcSrc->m_v150;
+        m_iGrade = pcSrc->m_iGrade;
+        m_dw160 = pcSrc->m_dw160;
+    }
+
     bool  m_bD4;                // +0xd4
     bool  m_bD5;                // +0xd5 latches once m_bD4 is set
     BYTE  m_abUnkD6[0x2];       // +0xd6
@@ -86,7 +125,10 @@ public:
     short m_sCooling;           // +0x104 heat lost per second at full level
     short m_s106;               // +0x106
     short m_sHeatHigh;          // +0x108 above it the gun cools at a third of the rate
-    BYTE  m_abUnk10a[0xe];      // +0x10a
+    BYTE  m_abUnk10a[2];        // +0x10a
+    DWORD m_dw10c;              // +0x10c
+    DWORD m_dw110;              // +0x110
+    DWORD m_dw114;              // +0x114
     unsigned short m_us118;     // +0x118
     unsigned short m_usDamage;  // +0x11a damage per hit
     float m_fDamageScale;       // +0x11c

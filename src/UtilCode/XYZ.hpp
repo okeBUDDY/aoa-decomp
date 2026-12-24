@@ -10,4 +10,10 @@ struct CXYZ_f
     void Set(float fX, float fY, float fZ) { x = fX; y = fY; z = fZ; }
 };
 
+// A colour in floats (named in the same assert text).
+struct CRGB_f
+{
+    float r, g, b;
+};
+
 #endif

@@ -23,7 +23,7 @@ extern CLogFile g_cLog;                          // 0x608d38
 #define AOA_ASSERT(exp)
 #else
 #define AOA_ASSERT(exp) \
-    if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", #exp, __FILE__, __LINE__); exit(2); }
+    if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", #exp, __FILE__, __LINE__); _exit(2); }
 #endif
 
 #endif

@@ -307,6 +307,8 @@ public:
     void RemoveAll();
     // node with the given ID, or NULL
     CLinkIDNode<T, ID>* Find(const ID& rcID);
+    // a new node with ID rcID and a copy of rcItem (placeholder name)
+    void AddItem(const ID& rcID, const T& rcItem) { *AddNode(rcID)->m_pcItem = rcItem; }
     // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
     T* GetItem(const ID& rcID);
     // the node at uIndex, or NULL past the end (a copy is at 0x47a040)
@@ -402,7 +404,7 @@ template <class T, class ID>
 void CLinkIDList<T, ID>::RemoveAll()
 {
     while (m_pcLastNode != NULL)
-        delete m_pcLastNode;
+        m_pcLastNode->DeleteNode();
 #line 478
     AOA_ASSERT(m_uNodeCount == 0);
     AOA_ASSERT(m_pcFirstNode == NULL);

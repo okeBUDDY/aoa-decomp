@@ -926,3 +926,9 @@ int CWinTable::FindRow(int iCol, unsigned long dwData)
 // FUNCTION: 0x517d00 ??_G?$CLinkIDNode@USWinTableCol@@I@@UAEPAXI@Z
 // FUNCTION: 0x517ef0 ?Remove@?$CVarArray@USWinTableDraw@@@@QAEXJJ@Z
 // FUNCTION: 0x518050 ?Add@?$CVarArray@USWinTableDraw@@@@QAEIIPBUSWinTableDraw@@@Z
+
+// Compiled from headers in this file:
+// FUNCTION: 0x403860 ?OnWinSized@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: 0x47a040 ?GetNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@I@Z
+// FUNCTION: 0x517e40 ??1SWinTableRow@@QAE@XZ
+// FUNCTION: 0x53b940 ?OnPress@CWinSlider@@UAEXPAVCWinBtn@@_N1@Z

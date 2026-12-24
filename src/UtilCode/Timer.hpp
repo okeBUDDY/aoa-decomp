@@ -9,6 +9,7 @@ class CTimer
 public:
     CTimer();
     DWORD Now();
+    DWORD GetNow() const { return m_dwNow; }
 
     DWORD m_dwPeriod;   // +0x00
     DWORD m_dwNow;      // +0x04 last GetTickCount()

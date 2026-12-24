@@ -16,6 +16,7 @@ public:
         y = fY;
         z = fZ;
     }
+    void Clear() { Set(0, 0, 0); }
     friend CVector operator*(const CVector& rvVec, float fScale)
     {
         return CVector(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
@@ -24,6 +25,91 @@ public:
     {
         return CVector(rvA.x + rvB.x, rvA.y + rvB.y, rvA.z + rvB.z);
     }
+    friend CVector operator-(const CVector& rvA, const CVector& rvB)   // 0x44d380
+    {
+        return CVector(rvA.x - rvB.x, rvA.y - rvB.y, rvA.z - rvB.z);
+    }
+    CVector& operator+=(const CVector& rvVec)    // 0x44d3e0
+    {
+        x = rvVec.x + x;
+        y = rvVec.y + y;
+        z = rvVec.z + z;
+        return *this;
+    }
+    CVector& operator*=(float fScale)
+    {
+        x *= fScale;
+        y *= fScale;
+        z *= fScale;
+        return *this;
+    }
+    CVector& operator/=(float fScale)
+    {
+        x /= fScale;
+        y /= fScale;
+        z /= fScale;
+        return *this;
+    }
+    CVector& operator-=(const CVector& rvVec)
+    {
+        x -= rvVec.x;
+        y -= rvVec.y;
+        z -= rvVec.z;
+        return *this;
+    }
+    CVector& operator*=(const CVector& rvVec)
+    {
+        x = rvVec.x * x;
+        y = rvVec.y * y;
+        z = rvVec.z * z;
+        return *this;
+    }
+    float GetLength() const { return (float)sqrt(x * x + y * y + z * z); }
+    float GetLengthSq() const { return x * x + y * y + z * z; }    // 0x41ded0
+    // the same as GetLength, by way of GetLengthSq
+    float GetLen() const { return (float)sqrt(GetLengthSq()); }
+    // and by way of Dot
+    float GetLenDot() const { return sqrtf(Dot(*this)); }
+    void DivideBy(float fScale)
+    {
+        x /= fScale;
+        y /= fScale;
+        z /= fScale;
+    }
+    // the cross product, kept in this vector
+    CVector& CrossWith(const CVector& rvVec)
+    {
+        float fX = x;
+        float fY = y;
+        x = fY * rvVec.z - rvVec.y * z;
+        y = rvVec.x * z - rvVec.z * fX;
+        z = rvVec.y * fX - rvVec.x * fY;
+        return *this;
+    }
+    // rvA - rvB (0x5009d0)
+    void SetDiff(const CVector& rvA, const CVector& rvB)
+    {
+        x = rvA.x - rvB.x;
+        y = rvA.y - rvB.y;
+        z = rvA.z - rvB.z;
+    }
+    float Dot(float fX, float fY, float fZ) const { return x * fX + y * fY + z * fZ; }
+    float Dot(const CVector& rvVec) const { return (y * rvVec.y + z * rvVec.z) + x * rvVec.x; }
+    float GetDistance(const CVector& rvVec) const   // 0x4e9f70
+    {
+        float fX = x - rvVec.x;
+        float fY = y - rvVec.y;
+        float fZ = z - rvVec.z;
+        return (float)sqrt(fX * fX + fY * fY + fZ * fZ);
+    }
+    float GetDistanceSq(const CVector& rvVec) const
+    {
+        float fX = x - rvVec.x;
+        float fY = y - rvVec.y;
+        float fZ = z - rvVec.z;
+        return fX * fX + fY * fY + fZ * fZ;
+    }
+    friend float Distance(const CVector& rvA, const CVector& rvB) { return rvA.GetDistance(rvB); }
     // makes the vector one long and returns its old length
     float Normalize()                        // 0x44dda0
     {
@@ -46,6 +132,44 @@ class CFrame
 {
 public:
     void Transform(D3DVECTOR* pvVec);   // 0x53d690 rotates a vector into this frame
+    // the other way: turns a vector into the frame's own axes, and with bMove
+    // adds the position
+    void TransformBack(D3DVECTOR* pvVec, bool bMove);   // 0x4f99e0
+    // the same without the position
+    void TransformBack(CVector* pvVec)
+    {
+        float fZ = (m_vDir.x * pvVec->x + m_vDir.y * pvVec->y) + m_vDir.z * pvVec->z;
+        float fY = (m_vUp.x * pvVec->x + m_vUp.y * pvVec->y) + m_vUp.z * pvVec->z;
+        pvVec->x = (m_vRight.y * pvVec->y + m_vRight.z * pvVec->z) + m_vRight.x * pvVec->x;
+        pvVec->y = fY;
+        pvVec->z = fZ;
+    }
+    // rotates a vector into this frame, as Transform does
+    void TransformVec(CVector* pvVec)
+    {
+        pvVec->Set((m_vDir.x * pvVec->z + m_vUp.x * pvVec->y) + m_vRight.x * pvVec->x,
+            (m_vDir.y * pvVec->z + m_vUp.y * pvVec->y) + m_vRight.y * pvVec->x,
+            (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x);
+    }
+    // and both for a list of vectors
+    void TransformAll(CVector* pvVecs, unsigned int uNum)
+    {
+        for (unsigned int i = 0; i < uNum; i++)
+        {
+            CVector& rvVec = pvVecs[i];
+            rvVec.Set((m_vDir.x * rvVec.z + m_vUp.x * rvVec.y) + m_vRight.x * rvVec.x,
+                (m_vDir.y * rvVec.z + m_vUp.y * rvVec.y) + m_vRight.y * rvVec.x,
+                (m_vDir.z * rvVec.z + m_vRight.z * rvVec.x) + m_vUp.z * rvVec.y);
+        }
+    }
+    void TransformBackAll(CVector* pvVecs, unsigned char ucNum)
+    {
+        for (unsigned int i = 0; i < ucNum; i++)
+            pvVecs[i].Set((m_vRight.x * pvVecs[i].x + m_vRight.z * pvVecs[i].z) + m_vRight.y * pvVecs[i].y,
+                (m_vUp.x * pvVecs[i].x + m_vUp.z * pvVecs[i].z) + m_vUp.y * pvVecs[i].y,
+                (m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z) + m_vDir.x * pvVecs[i].x);
+    }
+    void GetPos(D3DVECTOR* pvPos) const;    // 0x4fa3d0
 
     D3DVECTOR m_vRight;                 // +0x00
     float     m_fPad0c;
@@ -55,6 +179,26 @@ public:
     float     m_fPad2c;
     D3DVECTOR m_vPos;                   // +0x30
 };
+
+inline void CFrame::TransformBack(D3DVECTOR* pvVec, bool bMove)
+{
+    ((CVector*)pvVec)->Set(m_vRight.x * pvVec->x + m_vRight.y * pvVec->y + m_vRight.z * pvVec->z,
+        m_vUp.x * pvVec->x + m_vUp.y * pvVec->y + m_vUp.z * pvVec->z,
+        m_vDir.x * pvVec->x + m_vDir.y * pvVec->y + m_vDir.z * pvVec->z);
+    if (bMove)
+    {
+        pvVec->x += m_vPos.x;
+        pvVec->y += m_vPos.y;
+        pvVec->z += m_vPos.z;
+    }
+}
+
+inline void CFrame::GetPos(D3DVECTOR* pvPos) const
+{
+    pvPos->x = m_vPos.x;
+    pvPos->y = m_vPos.y;
+    pvPos->z = m_vPos.z;
+}
 
 // Angles are looked up in sine and cosine tables, 9000 steps to pi.
 #define MATRIX_PI          3.14159265f
@@ -94,6 +238,22 @@ public:
     CModelFrame();                             // 0x50ac70
     virtual void Update(DWORD dwNow);          // 0x50ad30, slot 0
     void CopyAxes(const CFrame& rcFrame);      // 0x50acc0
+    // the frame and how it moves; the speeding up is not copied
+    CModelFrame& operator=(const CModelFrame& rcOther)
+    {
+        *(CMatrix*)this = rcOther;
+        m_vCenter = rcOther.m_vCenter;
+        m_vSpeed.x = rcOther.m_vSpeed.x;
+        m_vSpeed.y = rcOther.m_vSpeed.y;
+        m_vSpeed.z = rcOther.m_vSpeed.z;
+        m_fDistSpeed = rcOther.m_fDistSpeed;
+        m_fMinDist = rcOther.m_fMinDist;
+        m_fMaxDist = rcOther.m_fMaxDist;
+        m_dwTime = rcOther.m_dwTime;
+        m_bOrbit = rcOther.m_bOrbit;
+        m_fDist = rcOther.m_fDist;
+        return *this;
+    }
     // turn about the right axis at fSpeed; with bAccel the speed changes by
     // fAccel per second until the frame has turned by fTarget
     void SetSpin(float fSpeed, float fAccel, bool bAccel, float fTarget);   // 0x50ad00

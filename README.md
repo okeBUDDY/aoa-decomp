@@ -30,6 +30,7 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 | `src/` | Recovered source. It mirrors the original `Src\` tree: `AoAClientCode`, `AoAIncludeCode`, `DirectXCode`, `GfxCode`, `UtilCode`, … |
 | `tools/check.py` | Compiles annotated files and checks every annotated function against the exe |
 | `tools/checkall.sh` | Clean full check, one check.py per source file in parallel (about 20 s); writes `build/check_full.log` and prints progress |
+| `tools/check_refs.py` | Checks that calls and globals in matched functions go to the right addresses, which check.py masks (run after checkall.sh; `-a` includes data) |
 | `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code (0x401000-0x56dcc0) |
 | `tools/objdiff.py` | Diffs one obj symbol against an exe address (`-b` shows bytes) |
 | `tools/disasm.py` | Disassembles the exe at an address |
@@ -102,7 +103,7 @@ Limits: the permuter only edits the parsed body, so changes to headers, inline h
 
 ## Status
 
-1,342 of 4,474 functions match, 15.4% of the code. `tools/check.py` without a file name checks everything.
+1,807 of 4,474 functions match, 25.1% of the code. `tools/check.py` without a file name checks everything.
 
 ## Legal
 

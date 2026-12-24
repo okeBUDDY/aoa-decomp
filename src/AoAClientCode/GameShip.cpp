@@ -35,7 +35,7 @@ CGameShip::CGameShip()
     m_iUnk1c4 = -1;
     m_pNext = NULL;
     m_pUnk180 = NULL;
-    m_dwUnk2ec = 0;
+    m_pcAI = 0;
     m_pcOwner = NULL;
     m_bInWarningRange = false;
     m_dwNetId = 0;
@@ -63,8 +63,8 @@ CGameShip::CGameShip()
     m_iShields = 0;
     m_dwUnk2dc = 0;
     m_dwUnk2e0 = 0;
-    m_sState.m_dwLastAttacker = 0;
-    m_sState.m_dwLastHitTime = 0;
+    m_dwLastAttacker = 0;
+    m_dwLastHitTime = 0;
     m_pcUnk2bc = NULL;
     m_bDead = false;
     m_fUnk218 = 0.0f;
@@ -194,10 +194,10 @@ void CGameShip::Update(DWORD dwFrameTime)
         m_dwUnk2c4 = 0;
         return;
     }
-    if (m_sState.m_dwLastAttacker && g_pTimer->m_dwNow - m_sState.m_dwLastHitTime > 100)
+    if (m_dwLastAttacker && g_pTimer->m_dwNow - m_dwLastHitTime > 100)
     {
-        m_sState.m_dwLastHitTime = 0;
-        m_sState.m_dwLastAttacker = 0;
+        m_dwLastHitTime = 0;
+        m_dwLastAttacker = 0;
     }
     if (m_pcUnk31c && m_pcUnk31c->m_bUnk60 && m_bUnk223 && m_bUnk2d5)
         m_pcUnk31c->Update(this);
@@ -529,7 +529,7 @@ void CGameShip::Unknown1()
     m_fUnk210 = 0.0f;
     m_bUnk198 = true;
     m_bUnk199 = false;
-    m_dwUnk2ec = 0;
+    m_pcAI = 0;
     m_dwUnk2f0 = 0;
     m_bUnk2f4 = false;
     m_fMaxShield = 1.0f;
@@ -564,6 +564,48 @@ void CGameShip::Unknown2()
         g_pGame->m_pParams->GetValue("DAMAGEALARMPERCENTLEVEL", &m_fDamageAlarm);
         m_fDamageAlarm *= 0.01f;
     }
+}
+
+// FUNCTION: 0x49dd80 ?ChangeGfxObj@CGameShip@@QAE_NPBD@Z
+bool CGameShip::ChangeGfxObj(const char* pcName)
+{
+    if (!m_pcSystems)
+    {
+        g_cLog.Printf("WARNING CObject::ChangeGfxObj SceneObj null for [%s]", pcName);
+        return false;
+    }
+    if (!pcName)
+        pcName = m_pcSystems->m_cGfxName.Str();
+    void* pvGfx = g_cResMgr.Load(pcName);
+    if (!pvGfx)
+    {
+        g_cLog.Printf("WARNING: ChangeGfxObj: [%s] not found in database", pcName);
+        return false;
+    }
+    CGameShipLabel* pcGfx = m_pLabel;
+    if (pcGfx->m_cName == pcName)
+        return false;
+    pcGfx->Reset();
+    m_pLabel->Create(pvGfx);
+    m_pcSystems->m_cGfxName = m_pLabel->m_cName;
+    for (CLinkIDNode<CGfxAttachment, unsigned int>* pcNode = m_pLabel->m_pcAttachments; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxAttachment* pcItem = pcNode->m_pcItem;
+        if (m_pcSystems->m_iObjClass == OBJCLASS_UNK5002)
+        {
+            switch (pcItem->m_iKind)
+            {
+            case 17:
+                pcItem->SetSize(3);
+                break;
+            case 4:
+                pcItem->SetSize(2);
+                break;
+            }
+        }
+        pcNode->m_pcItem->Unknown4f9320(false);
+    }
+    return true;
 }
 
 // FUNCTION: 0x49dee0 ?DoMissileImpact@CGameShip@@QAEXPAV1@@Z
@@ -1122,7 +1164,7 @@ void CGameShip::Fn49f1f0()
             if (!g_pGame->GetSelf()->m_bUnk394)
             {
                 g_pGame->GetSelf()->m_bUnk394 = true;
-                g_pGame->ApplyShipUpdate(g_pGame->GetSelf(), psData);
+                g_pGame->ChangeObjectVesselCustom(g_pGame->GetSelf(), psData);
             }
         }
         else
@@ -1375,3 +1417,6 @@ bool CGameSelf::IsChatEnabled()
 {
     return m_bLostServer;
 }
+
+// Compiled from the headers (inlines, template members and deleting destructors).
+// FUNCTION: 0x49e8a0 ??1SShipUnk328@@QAE@XZ

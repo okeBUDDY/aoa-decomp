@@ -32,8 +32,8 @@ public:
 class CWarningNotify
 {
 public:
-    virtual void Slot0();
-    virtual void Slot1();
+    virtual void OnMissile(class CGameShip* pcMissile, DWORD dwNow);    // slot 0 one was fired at the own ship (placeholder name)
+    virtual void OnShipGone(class CGameShip* pcShip);      // slot 1 (placeholder name)
     // A ship came within warning range of the own ship (CAoAGame::Update4a7b40).
     virtual void OnShipInRange(class CGameShip* pcShip);   // slot 2
 };
@@ -171,6 +171,7 @@ public:
     CWinMgr*          m_pcWinMgr;         // +0x134
     CDxTgtWinSet*     m_pcTgtWins;        // +0x138
     DWORD             m_dwUnk13c;         // +0x13c
+    CGfxChatWin* GetChatWin() { return m_pcChatWin; }
     CGfxChatWin*      m_pcChatWin;        // +0x140
     DWORD             m_adwUnk144[2];     // +0x144
     CSceneMap*        m_pcMap;            // +0x14c
@@ -187,7 +188,7 @@ public:
     CKeyMgr*          m_pcKeyMgr;         // +0x17c
     CGameWndMgr*      m_pWndMgr;          // +0x180
     bool              m_bUnk184;          // +0x184
-    CSceneEntityList* m_pcEntities;       // +0x188
+    CMusicEngine* m_pcMusic;              // +0x188
     DWORD             m_dwUnk18c;         // +0x18c
     COptionsDisplay*  m_pcOptions;        // +0x190
     CFighterSelectWin* m_pcFighterSelect; // +0x194

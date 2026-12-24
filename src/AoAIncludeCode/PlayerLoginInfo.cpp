@@ -4,6 +4,10 @@
 #include "PlayerLoginInfo.hpp"
 #include "../UtilCode/DataStream.hpp"
 
+// SetPlayerState calls CVarArray::Add (the kept copy is 0x4db0a0), which
+// VC6 would expand in line at its default depth. The setting is per file.
+#pragma inline_depth(1)
+
 #define LOGIN_INFO_MAGIC    0x7058da7a
 #define LOGIN_INFO_VERSION  0x0001000d      // high word 1, low word = format version 13
 
@@ -110,7 +114,7 @@ void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
     }
     if (lIndex < 0)
     {
-        lIndex = m_cRecords8.Add(1, NULL);
+        lIndex = m_cRecords8.AddNew(1);
         m_cRecords8.m_pacList[lIndex].m_dwA = iId;
 #line 118
         AOA_ASSERT(lIndex >= 0);
@@ -185,9 +189,9 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
         return false;
     }
 
-    uint32 uValue;
-    rcStream.Read(uValue);
-    if ((uValue & 0xffff0000) != 0x10000)
+    uint32 uVer;
+    rcStream.Read(uVer);
+    if ((uVer & 0xffff0000) != 0x10000)
         return false;
 
     rcStream.Read(m_uVersionMajor);
@@ -202,10 +206,9 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
     m_sFlags.m_bFlag2 = 0;
 
-    uint32 uVersion = uValue & 0xffff;
-    if (uVersion >= 2)
+    if ((uVer & 0xffff) >= 2)
         rcStream.Read(m_cStr8c);
-    if (uVersion >= 3)
+    if ((uVer & 0xffff) >= 3)
     {
         rcStream.Read(m_cDevice);
         rcStream.Read(m_cResolution);
@@ -216,8 +219,9 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
         m_sFlags.m_bSavePassword = 0;
         m_sFlags.m_bOffline = 0;
     }
-    if (uVersion >= 4)
+    if ((uVer & 0xffff) >= 4)
     {
+        uint32 uValue;
         rcStream.Read(uValue);
         m_i18 = uValue;
         rcStream.Read(m_u1c);
@@ -226,15 +230,15 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
         rcStream.Read(uValue);
         m_i24 = uValue;
     }
-    if (uVersion >= 5)
+    if ((uVer & 0xffff) >= 5)
         rcStream.Read(m_f28);
-    if (uVersion < 6)
+    if ((uVer & 0xffff) < 6)
         m_sFlags.m_bFlag10 = 0;
 
     m_cRecords.Empty();
-    if (uVersion >= 7)
+    if ((uVer & 0xffff) >= 7)
     {
-        uValue = 0;
+        uint32 uValue = 0;
         rcStream.Read(uValue);
         if (uValue)
         {
@@ -243,9 +247,9 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
         }
     }
     m_cRecords8.Empty();
-    if (uVersion >= 8)
+    if ((uVer & 0xffff) >= 8)
     {
-        uValue = 0;
+        uint32 uValue = 0;
         rcStream.Read(uValue);
         if (uValue)
         {
@@ -253,20 +257,20 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
             rcStream.ReadData(m_cRecords8.GetList(), m_cRecords8.GetCount() * sizeof(SLoginRecord8));
         }
     }
-    if (uVersion >= 9)
+    if ((uVer & 0xffff) >= 9)
         rcStream.Read(m_cStr98);
-    if (uVersion <= 10)
+    if ((uVer & 0xffff) <= 10)
     {
         m_sFlags.m_bFlag11 = 0;
         m_sFlags.m_bFlag12 = 0;
         m_sFlags.m_bFlag13 = 1;
         m_sFlags.m_bFlag14 = 0;
     }
-    if (uVersion >= 11)
+    if ((uVer & 0xffff) >= 11)
         rcStream.Read(m_fB4);
     else
         m_fB4 = 0.5f;
-    if (uVersion >= 13)
+    if ((uVer & 0xffff) >= 13)
         rcStream.Read(m_uB8);
     else
         m_uB8 = 0;
@@ -282,5 +286,4 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x501f70 ?Add@?$CVarArray@USLoginRecord8@@@@QAEIIPBUSLoginRecord8@@@Z
 // FUNCTION: 0x502480 ?Remove@?$CVarArray@USLoginRecord64@@@@QAEXJJ@Z

@@ -64,6 +64,13 @@ struct SKeyNotify
     IKeyNotify* pcNotify;               // +0x04 (member name from the assert)
 };
 
+// The name of an action, "Undef" until it is set (placeholder name).
+class CActionName : public CStr
+{
+public:
+    CActionName() { Set("Undef"); }                 // 0x4c0db0
+};
+
 class CKeyMgr
 {
 public:
@@ -112,7 +119,7 @@ public:
     unsigned char             m_abUnrecovered0[8];       // +0x68
     CKeyList*                 m_pcKeys;                  // +0x70
     CVarArray<SKeyNotify>     m_cNotifyArray;            // +0x74
-    CVarArray<CStr>           m_cActionNames;            // +0x88
+    CVarArray<CActionName>    m_cActionNames;            // +0x88
     CPtrDataList<CKeyInfo>    m_acCharKeys[256];         // +0x9c bindings by character
     CPtrDataList<CKeyInfo>    m_cAllKeys;                // +0x109c every key of m_pcKeys plus missing defaults
     unsigned char             m_abUnrecovered1[0x10];    // +0x10ac

@@ -1,10 +1,15 @@
 // Squad roster dialog (IDD 0xbc). The original file name is unknown.
 #include "StdAfx.h"
+#include "ActiveSkin.h"
 #include "SquadRosterDlg.h"
+#include "ClientComm.h"
+#include "../AoAIncludeCode/AoA_Notify.hpp"
 
 #define DISPID_BUTTON_CLICK 1
 #define ROSTER_HANDLE_LEN   60
 
+// Near-miss: the original builds the copy with m_bSimpleCopy already true.
+// FUNCTION: 0x4c5060 ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
 // FUNCTION: 0x403d30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
     : CDialog(IDD_SQUAD_ROSTER, pcParent)
@@ -17,6 +22,102 @@ CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
 // FUNCTION: 0x403e20 ?GetMessageMap@CSquadRosterDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CSquadRosterDlg, CDialog)
 END_MESSAGE_MAP()
+
+// FUNCTION: 0x403e30
+void CSquadRosterDlg::ShowSquad(CString strSquad)
+{
+    CVarArray<DWORD> cMembers(true);
+    HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    m_strSquad = strSquad;
+    DWORD dwSquad = m_pcSquadMgr->FindSquad(strSquad)->GetId();
+    cMembers = m_pcSquadMgr->FindSquadById(dwSquad)->GetMembers();
+
+    CStr cRank;
+    for (unsigned int i = 0; i < cMembers.m_uCount; i++)
+    {
+        SNotifyKey cKey;
+        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, cMembers.m_pacList[i]))
+        {
+            CStr cHandle(cKey.m_cName);
+            DWORD dwId = cKey.m_dwId;
+            if (dwId == m_pcSquadMgr->FindSquad(m_strSquad)->GetLeader())
+                cRank = "Squad Leader";
+            else
+                cRank = GetRankName(cKey.m_bRank);
+
+            LVITEM sItem;
+            memset(&sItem, 0, sizeof(sItem));
+            sItem.mask = LVIF_TEXT | LVIF_PARAM;
+            sItem.iItem = i;
+            sItem.iSubItem = 0;
+            sItem.lParam = cMembers.m_pacList[i];
+            sItem.pszText = cHandle.GetBuffer();
+            ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+            ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+
+            sItem.mask = LVIF_TEXT;
+            sItem.iItem = i;
+            sItem.iSubItem = 1;
+            sItem.pszText = cRank.GetBuffer();
+            ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+            ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+        }
+        else
+        {
+            g_pClientComm->SendRequestNotifyDetails(cMembers.m_pacList[i]);
+            g_cLog.Printf("CAOAStationDlg::ShowRosterWindow Did not find [%d]> %ld, requesting",
+                          i, cMembers.m_pacList[i]);
+        }
+    }
+}
+
+// FUNCTION: 0x4041a0
+BOOL CSquadRosterDlg::OnInitDialog()
+{
+    CDialog::OnInitDialog();
+    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    m_pcSquadMgr->AddListener(this);
+    g_pClientComm->AddChatListener(this);
+
+    HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
+    LVCOLUMN sColumn;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "Handle";
+    sColumn.cx = 80;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+    sColumn.pszText = "Rank";
+    sColumn.cx = 130;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
+
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinPanelPtr pPanel1 = GetDlgItem(0x550)->GetControlUnknown();
+    pPanel1->raw_ApplySkin(pForm, NULL);
+    ISkinPanelPtr pPanel2 = GetDlgItem(0x551)->GetControlUnknown();
+    pPanel2->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pExpel = GetDlgItem(0x552)->GetControlUnknown();
+    pExpel->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pSuspend = GetDlgItem(0x553)->GetControlUnknown();
+    pSuspend->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pMember = GetDlgItem(0x554)->GetControlUnknown();
+    pMember->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pFlightLeader = GetDlgItem(0x555)->GetControlUnknown();
+    pFlightLeader->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pDeputy = GetDlgItem(0x556)->GetControlUnknown();
+    pDeputy->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pExecutive = GetDlgItem(0x557)->GetControlUnknown();
+    pExecutive->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pLeader = GetDlgItem(0x558)->GetControlUnknown();
+    pLeader->raw_ApplySkin(pForm, NULL);
+
+    // As macros: three more inline calls would leave no budget for the last
+    // button pointer's destructor.
+    CListCtrl* pcList = (CListCtrl*)GetDlgItem(IDC_ROSTER_LIST);
+    ListView_SetTextBkColor(pcList->m_hWnd, SQUADS_BACK_COLOR);
+    ListView_SetBkColor(pcList->m_hWnd, SQUADS_BACK_COLOR);
+    ListView_SetTextColor(pcList->m_hWnd, SQUADS_TEXT_COLOR);
+    return TRUE;
+}
 
 // FUNCTION: 0x404770 ?GetEventSinkMap@CSquadRosterDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CSquadRosterDlg, CDialog)

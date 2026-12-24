@@ -111,7 +111,7 @@ CAoAScene::CAoAScene()
     m_pcTimeWin->SetChatWin(m_pcChatWin);
     m_bUnk1b4 = false;
     m_dwUnk18c = 0;
-    m_pcEntities = new CSceneEntityList;
+    m_pcMusic = new CMusicEngine;
     m_bUnk1b7 = false;
     m_bUnk1b8 = false;
     m_bUnk1b9 = false;
@@ -346,7 +346,7 @@ bool CAoAScene::UpdateActiveEntityList()
         CGameShip* pcTarget = pcSelf->m_pTarget;
         if (pcTarget != NULL && (!pcTarget->m_bUnk223 || pcTarget->m_bDead))
         {
-            g_pGame->SetTarget(pcSelf, NULL, 0);
+            g_pGame->SetTarget(pcSelf, NULL, false);
             pcTarget = NULL;
         }
         CArenaInfo* pcArena = g_pGame->m_pcArena;

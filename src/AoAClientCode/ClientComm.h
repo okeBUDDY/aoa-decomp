@@ -170,9 +170,14 @@ class CGameShip;
 class CRemoteMsgQueue
 {
 public:
+    CRemoteMsgQueue();                      // 0x4c2f10
+    ~CRemoteMsgQueue();                     // 0x4c2fb0
+    CStr GetMessage(int iIndex);            // 0x4c3070
     void SetMessageHasArrived(CStr cText);  // 0x4c3170
+    void Clear();
 
-    DWORD m_dwTotal;                    // +0x00
+    DWORD m_dwTotal;                    // +0x00 -1 before the first
+    CVarArray<CStr> m_cMessages;        // +0x04
 };
 
 // One squad treaty as the station sends it (TCP jobs 8, 9 and 0xa).
@@ -332,11 +337,14 @@ public:
     virtual void SetSquad(DWORD dwSquad);                       // 0x433430 slot 6 (placeholder name)
     virtual bool IsPlayerKnown(DWORD dwId, DWORD* pdwId);       // 0x434d20
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom);           // 0x434de0
+    void SendRemoveRequest(DWORD dwId);                         // 0x48af30 (placeholder name)
     void Fn48af90();                                            // 0x48af90 the own squad changed
     void RequestPassword(const char* pcEmail);                  // 0x438a00
     void Unknown48b5f0(int iArg);                               // 0x48b5f0 (6 after a gunshot hit)
     void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
     void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
+    // log text: "::SendSpecMode"
+    void SendSpecMode(BYTE bySelf, bool bOn, DWORD dwTargetId, CGameShip* pcShip);     // 0x48bcf0
     void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
     void SystemMessage(const char* szMsg, BYTE ubTo);           // 0x48b650
     void AttentionMessage(const char* szMsg, BYTE ubTo);        // 0x48b800
@@ -352,6 +360,7 @@ public:
     void SwitchHandle(const char* pcHandle);                    // 0x438930
     // Squad station requests (names from their log strings; the B/C copies
     // reuse another function's log string, so their purpose is unconfirmed).
+    void SendGetSquadRecord(DWORD dwSquad);                                  // 0x48a120
     void SendInviteToSquad(const char* pcHandle, const char* pcSquad);       // 0x48a220
     void SendUnInviteToSquad(const char* pcHandle, const char* pcSquad);     // 0x48a2e0
     void SendAcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x48a3a0
@@ -367,6 +376,8 @@ public:
     void SendDenySolicitation(const char* pcHandle, const char* pcSquad);    // 0x48aa90
     void SendRemovePlayerFromSquadB(const char* pcName);                     // 0x48ab50
     void SendRemovePlayerFromSquadC(const char* pcName);                     // 0x48abf0
+    // Ask the server for the name and rank of player dwId.
+    void SendRequestNotifyDetails(DWORD dwId);                               // 0x48c6e0
     void SendRequestSquadList(const char* pcName);                           // 0x48ac90
     void SendRequestSearchOfPlayerName(const char* pcName);                  // 0x48ad30
     void SendChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x48add0

@@ -301,3 +301,9 @@ void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
 // FUNCTION: 0x40d0e0 ?Reserve@CStr@@QAEXI@Z
+
+// Compiled from headers in this file:
+// FUNCTION: 0x403830 ?BeginModalState@CWnd@@UAEXXZ
+// FUNCTION: 0x403840 ?EndModalState@CWnd@@UAEXXZ
+// FUNCTION: 0x403850 ?AssertValid@CObject@@UBEXXZ
+// FUNCTION: 0x44e7f0 ?Dump@CObject@@UBEXAAVCDumpContext@@@Z

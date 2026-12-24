@@ -9,7 +9,15 @@ template <class T>
 class CVarArray
 {
 public:
-    CVarArray(bool bSimpleCopy = false)
+    CVarArray()
+    {
+        m_uCount = 0;
+        m_uFree = 0;
+        m_uGrowBy = 2;
+        m_pacList = NULL;
+        m_bSimpleCopy = false;
+    }
+    CVarArray(bool bSimpleCopy)
     {
         m_uCount = 0;
         m_uFree = 0;
@@ -24,7 +32,8 @@ public:
         m_uGrowBy = 2;
         m_pacList = NULL;
         m_bSimpleCopy = false;
-        *this = rcOther;
+        m_bSimpleCopy = rcOther.m_bSimpleCopy;
+        Assign(rcOther.m_uCount, rcOther.m_pacList);
     }
     ~CVarArray()
     {
@@ -45,6 +54,20 @@ public:
         Remove(-1, -1);
         Add(uNum, NULL);
     }
+    // replace the elements with a copy of uNum others (placeholder names)
+    void Set(unsigned int uNum, const T* pcSrc)
+    {
+        Remove(-1, -1);
+        Add(uNum, pcSrc);
+    }
+    // The same for the copy constructor. Set and Assign are one function in the
+    // exe, but what gets expanded shows that one of them went through RemoveAll.
+    void Assign(unsigned int uNum, const T* pcSrc)
+    {
+        RemoveAll();
+        Add(uNum, pcSrc);
+    }
+    void Fill(unsigned char ucValue) { memset(m_pacList, ucValue, m_uCount * sizeof(T)); }
     // forget the elements but keep the buffer
     void Empty()
     {
@@ -56,10 +79,7 @@ public:
     CVarArray& operator=(const CVarArray& rcOther)
     {
         m_bSimpleCopy = rcOther.m_bSimpleCopy;
-        T* pacList = rcOther.m_pacList;
-        unsigned int uNum = rcOther.m_uCount;
-        RemoveAll();
-        Add(uNum, pacList);
+        Set(rcOther.m_uCount, rcOther.m_pacList);
         return *this;
     }
     T* GetList() { return m_pacList; }
@@ -67,8 +87,13 @@ public:
     T& operator[](unsigned int uIndex) { return m_pacList[uIndex]; }
 
     unsigned int Add(unsigned int uNum, const T* pcSrc);
+    // append uNum zeroed elements
+    unsigned int AddNew(unsigned int uNum) { return Add(uNum, NULL); }
     // append one element
     unsigned int Add(const T& rcItem) { return Add(1, &rcItem); }
+
+    // Move element uFrom to place uTo, shifting the ones between.
+    void MoveItem(unsigned int uFrom, unsigned int uTo);
 
     unsigned int m_uCount;      // +0x00
     unsigned int m_uFree;       // +0x04
@@ -76,6 +101,35 @@ public:
     T*           m_pacList;     // +0x0c
     bool         m_bSimpleCopy; // +0x10 (copy with memcpy)
 };
+
+template <class T>
+void CVarArray<T>::MoveItem(unsigned int uFrom, unsigned int uTo)
+{
+    if (uFrom == uTo || m_uCount == 0)
+        return;
+    if (uFrom >= m_uCount)
+        uFrom = m_uCount - 1;
+    if (uTo >= m_uCount)
+        uTo = m_uCount - 1;
+    if (uFrom > uTo)
+    {
+        T tItem = m_pacList[uFrom];
+        for (; uFrom > uTo; uFrom--)
+            m_pacList[uFrom] = m_pacList[uFrom - 1];
+        m_pacList[uTo] = tItem;
+    }
+    else
+    {
+        unsigned int uMove = uTo - uFrom;
+        T tItem = m_pacList[uFrom];
+        if (m_bSimpleCopy && uMove > 1)
+            memcpy(&m_pacList[uFrom], &m_pacList[uFrom + 1], uMove * sizeof(T));
+        else
+            for (; uFrom < uTo; uFrom++)
+                m_pacList[uFrom] = m_pacList[uFrom + 1];
+        m_pacList[uTo] = tItem;
+    }
+}
 
 template <class T>
 void CVarArray<T>::Remove(long lStart, long lEnd)
@@ -151,5 +205,13 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)
     m_uCount += uNum;
     return m_uCount - uNum;
 }
+
+// A CVarArray that copies with memcpy from the start.
+template <class T>
+class CSimpleVarArray : public CVarArray<T>
+{
+public:
+    CSimpleVarArray() { m_bSimpleCopy = true; }
+};
 
 #endif

@@ -33,6 +33,7 @@ public:
     }
 
     T* GetFirstNode() const { return m_pcFirstNode; }
+    unsigned int GetCount() const { return m_uNodeCount; }
     T* GetLastNode() const { return m_pcLastNode; }
 
     T*           m_pcFirstNode;     // +0x00
@@ -76,6 +77,7 @@ public:
             m_dwUnk14 = *pdwNodeID;
         m_bOwnsItem = true;
     }
+    CPtrDNode* GetNext() const { return m_pcNext; }
     virtual ~CPtrDNode()
     {
 #line 78
@@ -218,6 +220,11 @@ public:
 
     CNode* Add(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem);
     CNode* Add(D* pcItem, bool bOwnsItem);
+    // Add, returning the item its node holds
+    D* AddItem(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem)
+    {
+        return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
+    }
 };
 
 // add an item under a node ID; with m_bUnk set an existing node for the same

@@ -1,0 +1,84 @@
+// A bounding box with its sphere (original:
+// D:\dv\aoa\Src\GfxCode\GfxBox.cpp, 0x4f7350-0x4f8a63). Placeholder names,
+// except pcHitPos and the file's.
+#ifndef GFXBOX_HPP
+#define GFXBOX_HPP
+
+#include <math.h>
+#include "../UtilCode/VarArray.hpp"
+#include "GfxMatrix.hpp"
+
+class CDataStream;
+
+class CGfxBox
+{
+public:
+    CGfxBox() { Reset(); }
+    void Reset();                                           // 0x4f7350
+    void Copy(const CGfxBox& rcOther)
+    {
+        m_vMin = rcOther.m_vMin;
+        m_vMax = rcOther.m_vMax;
+        Normalize();
+    }
+    void Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax);   // 0x4f7380
+    // puts the corners in order and works out the centre and the radius
+    void Normalize();                                       // 0x4f73c0
+    void GetCorners(CVarArray<CVector>& rcPoints);          // 0x4f74c0
+    // the corners of the two rectangles that cross in the middle
+    void GetCrossCorners(CVarArray<CVector>& rcPoints);     // 0x4f75a0
+    // grow the box to hold a value or a point
+    void AddX(float fX);                                    // 0x4f7680
+    void AddY(float fY);                                    // 0x4f7770
+    void AddZ(float fZ);                                    // 0x4f7860
+    void AddPoint(const D3DVECTOR* pvPoint);                // 0x4f7950
+    void Inflate(float fX, float fY, float fZ);             // 0x4f7b70
+    void Scale(float fX, float fY, float fZ);               // 0x4f7c60
+    bool Contains(float fX, float fY, float fZ);            // 0x4f7d50
+    // whether the line between two points touches the box
+    bool CrossesLine(const CVector& rvStart, const CVector& rvEnd);  // 0x4f7db0
+    // how far a ray from rvStart along rvDir goes to the box's ellipsoid, or
+    // to its sphere with bSphere; -1 when it misses or fMax is too short
+    float HitEllipsoid(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax, bool bSphere);   // 0x4f82c0
+    // the same for a sphere as wide as the largest of m_vMax
+    float HitSphere(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax);   // 0x4f8730
+    void Write(CDataStream& rcStream);                      // 0x4f8840
+    void Read(CDataStream& rcStream);                       // 0x4f8950
+
+    bool IsInside(const CVector& rvPoint) const
+    {
+        return rvPoint.x >= m_vMin.x && rvPoint.x <= m_vMax.x && rvPoint.y >= m_vMin.y && rvPoint.y <= m_vMax.y
+            && rvPoint.z >= m_vMin.z && rvPoint.z <= m_vMax.z;
+    }
+
+    // from the box's sizes, each one longer, to a length of about one
+    void DivideBySize(CVector* pvVec) const
+    {
+        pvVec->x /= m_vMax.x - m_vMin.x + 1.0f;
+        pvVec->y /= m_vMax.y - m_vMin.y + 1.0f;
+        pvVec->z /= m_vMax.z - m_vMin.z + 1.0f;
+    }
+    float GetRadius() const { return m_fRadius; }
+    const CVector& GetCenter() const { return m_vCenter; }
+    void UpdateCenter()
+    {
+        m_vCenter = m_vMax - m_vMin;
+        m_vCenter *= 0.5f;
+        m_vCenter += m_vMin;
+        m_fRadius = m_vMin.GetDistance(m_vCenter);
+    }
+
+    CVector m_vMin;         // +0x00
+    CVector m_vMax;         // +0x0c
+    union                   // +0x18
+    {
+        bool  m_abSet[4];   // x, y and z have a value; the fourth is unused
+        DWORD m_dwSet;
+    };
+    float   m_fRadius;      // +0x1c
+    CVector m_vCenter;      // +0x20
+};
+
+typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2c ? 1 : -1];
+
+#endif

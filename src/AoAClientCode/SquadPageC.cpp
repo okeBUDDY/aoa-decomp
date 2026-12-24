@@ -3,6 +3,8 @@
 #include "StdAfx.h"
 #include "StationChildB.h"
 #include "../UtilCode/Str.hpp"
+#include "ClientComm.h"
+#include "../AoAIncludeCode/AoA_Notify.hpp"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
 
 #define IDC_PAGE_C_REQUESTS 0x45a
@@ -39,6 +41,304 @@ void CSquadPageC::OnCommand553()
 {
 }
 
+// FUNCTION: 0x4060f0 ?OnInitDialog@CSquadPageC@@UAEHXZ
+BOOL CSquadPageC::OnInitDialog()
+{
+    CDialog::OnInitDialog();
+    CListCtrl* pcList = (CListCtrl*)GetDlgItem(IDC_PAGE_C_LIST);
+    pcList->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcList->SetBkColor(SQUADS_BACK_COLOR);
+    pcList->SetTextColor(SQUADS_TEXT_COLOR);
+    CListCtrl* pcRequests = (CListCtrl*)GetDlgItem(IDC_PAGE_C_REQUESTS);
+    pcRequests->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcRequests->SetBkColor(SQUADS_BACK_COLOR);
+    pcRequests->SetTextColor(SQUADS_TEXT_COLOR);
+    g_pAOAStationDlg->GetPlayerId();
+    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    m_pcSquadMgr->AddListener(this);
+    g_pClientComm->AddChatListener(this);
+
+    HWND hList = GetDlgItem(IDC_PAGE_C_LIST)->m_hWnd;
+    CButton* pcPlayers = (CButton*)GetDlgItem(IDC_PAGE_C_CHECK);
+    CButton* pcSquads = (CButton*)GetDlgItem(IDC_PAGE_C_CHECK2);
+    pcPlayers->SetCheck(1);
+    pcSquads->SetCheck(0);
+    LVCOLUMN sColumn;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "Player";
+    sColumn.cx = 150;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+
+    hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    LVCOLUMN sColumn2;
+    sColumn2.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn2.pszText = "Message";
+    sColumn2.cx = 400;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn2);
+
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        CStr cText;
+        cText = cList.m_pacList[i].m_cStr0;
+        sItem.pszText = cText.GetBuffer();
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+    return TRUE;
+}
+
+// FUNCTION: 0x4063c0
+void CSquadPageC::OnCommand469()
+{
+    if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK))->GetCheck())
+    {
+        HWND hList = GetDlgItem(IDC_PAGE_C_LIST)->m_hWnd;
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_IMAGE;
+        int iItem = ::SendMessage(hList, LVM_GETSELECTIONMARK, 0, 0);
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = iItem;
+        sItem.iSubItem = 0;
+        ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
+        DWORD dwId = sItem.lParam;
+        SNotifyKey cKey;
+        if (dwId != -1 && g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, dwId))
+        {
+            CStr cHandle(cKey.m_cName);
+            if (m_iRank == RANK_SQUAD_LEADER)
+            {
+                if (cHandle != g_cLoginInfo.m_cName)
+                    m_pcSquadMgr->InviteToSquad(cHandle, m_strSquad);
+            }
+            else
+                MessageBox("Only Squad Leaders may perform this action");
+        }
+    }
+}
+
+// FUNCTION: 0x406760 ?OnCommand44f@CSquadPageC@@QAEXXZ
+void CSquadPageC::OnCommand44f()
+{
+    HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    LVITEM sItem;
+    memset(&sItem, 0, sizeof(sItem));
+    sItem.mask = LVIF_IMAGE;
+    int iItem = ::SendMessage(hList, LVM_GETSELECTIONMARK, 0, 0);
+    sItem.mask = LVIF_TEXT | LVIF_PARAM;
+    sItem.iItem = iItem;
+    sItem.iSubItem = 0;
+    ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
+    DWORD dwId = sItem.lParam;
+    for (unsigned int j = 0; j < cList.m_uCount; j++)
+    {
+        if (cList.m_pacList[j].m_dwUnk24 == dwId)
+        {
+            switch (cList.m_pacList[j].m_dwUnk28)
+            {
+            case REQUEST_NOTE:
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            case REQUEST_INVITATION:
+                m_pcSquadMgr->AcceptInvitation(g_cLoginInfo.m_cName.Str(), cList.m_pacList[j].GetFrom());
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            case REQUEST_SOLICITATION:
+                m_pcSquadMgr->AcceptInvitationB(cList.m_pacList[j].GetFrom(), cList.m_pacList[j].GetSquad());
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            }
+        }
+    }
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        // The original stores the answered item's id in every row.
+        sItem.lParam = cList.m_pacList[iItem].m_dwUnk24;
+        CStr cText;
+        cText = cList.m_pacList[i].m_cStr0;
+        sItem.pszText = cText.GetBuffer();
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+}
+
+// FUNCTION: 0x406a80 ?OnCommand450@CSquadPageC@@QAEXXZ
+void CSquadPageC::OnCommand450()
+{
+    HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    LVITEM sItem;
+    memset(&sItem, 0, sizeof(sItem));
+    sItem.mask = LVIF_IMAGE;
+    int iItem = ::SendMessage(hList, LVM_GETSELECTIONMARK, 0, 0);
+    sItem.mask = LVIF_TEXT | LVIF_PARAM;
+    sItem.iItem = iItem;
+    sItem.iSubItem = 0;
+    ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
+    DWORD dwId = sItem.lParam;
+    for (unsigned int j = 0; j < cList.m_uCount; j++)
+    {
+        if (cList.m_pacList[j].m_dwUnk24 == dwId)
+        {
+            switch (cList.m_pacList[j].m_dwUnk28)
+            {
+            case REQUEST_NOTE:
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            case REQUEST_INVITATION:
+                m_pcSquadMgr->DenyAllInvites(g_cLoginInfo.m_cName.Str(), cList.m_pacList[j].GetFrom());
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            case REQUEST_SOLICITATION:
+                m_pcSquadMgr->DenySolicitation(cList.m_pacList[j].GetFrom(), cList.m_pacList[j].GetSquad());
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                break;
+            }
+        }
+    }
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        CStr cText;
+        cText = cList.m_pacList[i].m_cStr0;
+        sItem.pszText = cText.GetBuffer();
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+}
+
+// FUNCTION: 0x406cc0 ?OnCommand453@CSquadPageC@@QAEXXZ
+void CSquadPageC::OnCommand453()
+{
+    HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    CVarArray<DWORD> cIds(true);
+    int iItem = 0;
+    if (!(::SendMessage(hList, LVM_GETITEMSTATE, 0, LVIS_SELECTED) & LVIS_SELECTED))
+        iItem = ::SendMessage(hList, LVM_GETNEXTITEM, 0, LVNI_SELECTED);
+    LVITEM sItem;
+    while (iItem != -1)
+    {
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = iItem;
+        sItem.iSubItem = 0;
+        ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
+        DWORD dwId = sItem.lParam;
+        cIds.Add(dwId);
+        iItem = ::SendMessage(hList, LVM_GETNEXTITEM, iItem, LVNI_SELECTED);
+    }
+    for (unsigned int j = 0; j < cIds.m_uCount; j++)
+    {
+        for (unsigned int k = 0; k < cList.m_uCount; k++)
+        {
+            if (cList.m_pacList[k].m_dwUnk24 == cIds.m_pacList[j])
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[k].m_dwUnk24);
+        }
+    }
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        CStr cText;
+        cText = cList.m_pacList[i].m_cStr0;
+        sItem.pszText = cText.GetBuffer();
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+}
+
+// FUNCTION: 0x406f50
+void CSquadPageC::SquadEvent6()
+{
+    CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetPlayerList();
+    FillList(cList);
+}
+
+// FUNCTION: 0x407010 ?SquadEvent7@CSquadPageC@@UAEXXZ
+void CSquadPageC::SquadEvent7()
+{
+    CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
+    FillList(cList);
+}
+
+// FUNCTION: 0x407260 ?SquadEvent13@CSquadPageC@@UAEXXZ
+void CSquadPageC::SquadEvent13()
+{
+    HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        LVITEM sItem;
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        CStr cText;
+        cText = cList.m_pacList[i].m_cStr0;
+        sItem.pszText = cText.GetBuffer();
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+}
+
+// FUNCTION: 0x4070d0
+void CSquadPageC::FillList(CVarArray<SSquadListEntry> cList)
+{
+    HWND hList = GetDlgItem(IDC_PAGE_C_LIST)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    LVITEM sItem;
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwId;
+        sItem.pszText = (char*)(const char*)cList.m_pacList[i].m_cName;
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+    if (cList.m_uCount == 0)
+    {
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = 0;
+        sItem.iSubItem = 0;
+        sItem.lParam = -1;
+        sItem.pszText = "No Matches";
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+}
+
 // FUNCTION: 0x4073b0
 void CSquadPageC::OnShowWindow(BOOL bShow, UINT nStatus)
 {
@@ -55,7 +355,8 @@ void CSquadPageC::SetSquad(CString strSquad)
 // FUNCTION: 0x4069c0
 void CSquadPageC::OnCommand451()
 {
-    ((CListCtrl*)GetDlgItem(IDC_PAGE_C_REQUESTS))->DeleteAllItems();
+    HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
     CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
     for (unsigned int i = 0; i < cList.m_uCount; i++)
         m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_dwUnk24);
@@ -88,12 +389,12 @@ void CSquadPageC::OnCommand46a()
         sItem.iItem = iItem;
         sItem.iSubItem = 0;
         ::SendMessage(hList, LVM_GETITEM, 0, (LPARAM)&sItem);
-        if (sItem.lParam != -1)
+        DWORD dwId = sItem.lParam;
+        if (dwId != -1)
         {
-            DWORD dwId = sItem.lParam;
             CStr cHandle(g_cLoginInfo.m_cName);
             if (m_pcSquadMgr->FindSquadById(dwId))
-                m_pcSquadMgr->SolicitInvitation(cHandle, m_pcSquadMgr->FindSquadById(dwId)->m_cName.Str());
+                m_pcSquadMgr->SolicitInvitation(cHandle, m_pcSquadMgr->FindSquadById(dwId)->GetName());
         }
     }
 }
@@ -102,3 +403,5 @@ void CSquadPageC::OnCommand46a()
 // from this obj (or from an earlier obj with the same code):
 // FUNCTION: 0x403630 ??1SStationEntry@@QAE@XZ
 // FUNCTION: 0x4073e0 ??1?$CVarArray@USStationEntry@@@@QAE@XZ
+// FUNCTION: 0x407420 ?GetPlayerList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// FUNCTION: 0x407470 ?GetRequestList@CGameListenerList@@QAE?AV?$CVarArray@USStationEntry@@@@XZ

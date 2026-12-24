@@ -240,6 +240,79 @@ long GetFileLength(FILE* pf)
     return (long)posEnd;
 }
 
+static char s_acWord[0x400];        // 0x608ff4 the word found last
+
+// Finds word iWord of pcLine (words are split at white space; one in quotes may
+// hold some) and copies it to pcWord too when given. Placeholder name.
+// FUNCTION: 0x56d690 ?GetWord@@YAPADHPBDPADI@Z
+char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax)
+{
+    int iPos = 0;
+    if ((int)uMax > 0x3ff)
+        uMax = 0x3ff;
+    else if ((int)uMax <= 0)
+    {
+        if (pcWord)
+            *pcWord = '\0';
+        s_acWord[0] = '\0';
+        return s_acWord;
+    }
+
+    while (pcLine[iPos] && isspace(pcLine[iPos]))
+        iPos++;
+    for (unsigned int i = 0; i < (unsigned int)iWord; i++)
+    {
+        while (pcLine[iPos] && isspace(pcLine[iPos]))
+            iPos++;
+        if (pcLine[iPos] == '"')
+        {
+            iPos++;
+            while (pcLine[iPos] && pcLine[iPos] != '"')
+                iPos++;
+            iPos++;
+            while (pcLine[iPos] && isspace(pcLine[iPos]))
+                iPos++;
+        }
+        else
+        {
+            while (pcLine[iPos] && !isspace(pcLine[iPos]))
+                iPos++;
+        }
+        while (pcLine[iPos] && isspace(pcLine[iPos]))
+            iPos++;
+    }
+
+    int iEnd;
+    if (pcLine[iPos] == '"')
+    {
+        iPos++;
+        iEnd = iPos;
+        while (pcLine[iEnd] && pcLine[iEnd] != '"')
+            iEnd++;
+    }
+    else
+    {
+        iEnd = iPos;
+        while (pcLine[iEnd] && !isspace(pcLine[iEnd]))
+            iEnd++;
+    }
+    unsigned int uLen = iEnd - iPos;
+    if (uLen < uMax)
+    {
+        strncpy(s_acWord, &pcLine[iPos], uLen);
+        s_acWord[uLen] = '\0';
+        if (pcWord)
+            strncpy(pcWord, s_acWord, uLen + 1);
+    }
+    else
+    {
+        s_acWord[0] = '\0';
+        if (pcWord)
+            *pcWord = '\0';
+    }
+    return s_acWord;
+}
+
 // FUNCTION: 0x56d400 ?Encrypt@CCipher@@QAEXPAEIPBE@Z
 // Near-miss: same structure; the original keeps bA on the stack and the index in eax.
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)

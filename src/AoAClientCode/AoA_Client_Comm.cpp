@@ -345,7 +345,7 @@ bool CClientComm::IsPlayerKnown(DWORD dwId, DWORD* pdwId)
     SNotifyKey cKey;
     bool bKnown = m_pSquadMgr->FindPlayer(&cKey, dwId);
     if (pdwId != NULL)
-        *pdwId = !bKnown ? 0 : cKey.m_dwId;
+        *pdwId = !bKnown ? 0 : cKey.GetId();
     return bKnown;
 }
 
@@ -761,7 +761,7 @@ void CClientComm::ReceiveChangePassword()
         g_pScene->OnConnected();
     }
     for (unsigned int i = 0; i < m_cChatListeners.m_uCount; i++)
-        m_cChatListeners.m_pacList[i]->Unknown0();
+        m_cChatListeners.m_pacList[i]->OnPasswordChanged();
 }
 
 // FUNCTION: 0x438930 ?SwitchHandle@CClientComm@@QAEXPBD@Z
@@ -869,3 +869,7 @@ static CPosEventList s_cPosEvents;   // 0x5e2e98
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
 // FUNCTION: 0x439940 ??1?$CVarArray@USTreaty@@@@QAE@XZ
+
+// Compiled from headers in this file:
+// FUNCTION: 0x439e90 ?Add@?$CVarArray@USTreaty@@@@QAEIIPBUSTreaty@@@Z
+// FUNCTION: 0x4cbbd0 ??0STreaty@@QAE@XZ

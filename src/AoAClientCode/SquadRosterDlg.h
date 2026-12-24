@@ -11,6 +11,11 @@
 #define IDD_SQUAD_ROSTER    0xbc
 #define IDC_ROSTER_LIST     0x45c
 
+// What the pages of the Squads window share.
+#define IDC_SQUADS_SKIN     0x504               // ActiveSkin form control
+#define SQUADS_BACK_COLOR   RGB(0, 0, 81)       // of their lists
+#define SQUADS_TEXT_COLOR   RGB(0, 255, 64)
+
 // Member ranks (the strings come from 0x404b10).
 enum ESquadRank
 {

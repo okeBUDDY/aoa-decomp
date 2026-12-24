@@ -77,13 +77,7 @@ void CGunShipSystem::Reset()
     m_fRate = 0;
 }
 
-// The sound name list (an obj between ShotPredictor.cpp and SquadMgr.cpp, not
-// written; its log text calls the lookup "::GetNameByIndex").
-class CSoundNames
-{
-public:
-    void GetNameByIndex(int iIndex, CStr* pcStr);              // 0x4c4960
-};
+#include "../AoAIncludeCode/SoundNames.hpp"
 
 // FUNCTION: 0x4dbd50 ?SetGrade@CGunShipSystem@@QAEXD@Z
 void CGunShipSystem::SetGrade(char cGrade)
@@ -358,8 +352,7 @@ void CGunShipSystem::Read(CDataStream* pcStream)
     }
     pcStream->Read(m_v144);
     pcStream->Read(m_v150);
-    uVer &= 0xffff;
-    if (uVer >= 2)
+    if ((uVer & 0xffff) >= 2)
     {
         pcStream->Read(m_cStr128);
         pcStream->Read(m_cStr134);
@@ -369,7 +362,7 @@ void CGunShipSystem::Read(CDataStream* pcStream)
         m_cStr128.Free();
         m_cStr134.Free();
     }
-    if (uVer >= 3)
+    if ((uVer & 0xffff) >= 3)
     {
         uint32 uKind;
         pcStream->Read(uKind);

@@ -868,3 +868,6 @@ BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     }
     return FALSE;
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x4cbe40 ??1SOCRack@@QAE@XZ

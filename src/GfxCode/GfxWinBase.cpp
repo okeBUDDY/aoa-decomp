@@ -465,14 +465,14 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4efa50
+// FUNCTION: 0x4efa50 ?BringToFront@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::BringToFront()
 {
     if (m_pcMgr)
         m_pcMgr->BringToFront(this);
 }
 
-// FUNCTION: 0x4efa70
+// FUNCTION: 0x4efa70 ?SendToBack@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::SendToBack()
 {
     if (m_pcMgr)

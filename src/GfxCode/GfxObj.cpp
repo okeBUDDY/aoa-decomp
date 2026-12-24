@@ -1,0 +1,523 @@
+// 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include "../UtilCode/AoAAssert.hpp"
+#include "../UtilCode/DataStream.hpp"
+#include "GfxObj.hpp"
+
+// Mark and version of the stored form (placeholder names).
+#define GFXOBJ_DATAID       0x500010d
+#define GFXOBJ_VERSION      0x10001
+
+// FUNCTION: 0x503b00 ??0CGfxObj@@QAE@XZ
+CGfxObj::CGfxObj()
+{
+    SetType(ceTypeObj);
+    m_bCorners = false;
+    m_fTimeToMeet = 0;
+    m_fSpeed = 0;
+    m_fClosing = 0;
+    m_cCorners.SetSimpleCopy(true);
+    m_cCorners.SetSize(ceCorners);
+    m_sScreen.Set(0, 0, 0, 0);
+    m_bMeshLimits = true;
+}
+
+// FUNCTION: 0x503c50 ??_GCGfxObj@@UAEPAXI@Z
+// FUNCTION: 0x503c70 ??1CGfxObj@@UAE@XZ
+// Near miss: one lea comes two instructions later here.
+CGfxObj::~CGfxObj()
+{
+    Clear();
+}
+
+// FUNCTION: 0x504090 ?UnlinkAll@CLifeLinker@@QAEXXZ
+
+// FUNCTION: 0x5041f0 ?SetTime@CGfxObj@@UAE_NK@Z
+bool CGfxObj::SetTime(DWORD dwTime)
+{
+    m_bCorners = false;
+    m_bProjected = false;
+    bool bMoved = CGfxItemBase::SetTime(dwTime);
+    if (bMoved)
+    {
+        for (CGfxMeshNode* pcMesh = m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
+            pcMesh->m_pcItem->SetTime(dwTime);
+        for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
+            pcDummy->m_pcItem->SetTime(dwTime);
+    }
+    return bMoved;
+}
+
+// FUNCTION: 0x504260 ?Clear@CGfxObj@@QAEXXZ
+// Near miss: the exe expands Unlink in UnlinkAll (inline budget).
+void CGfxObj::Clear()
+{
+    UnlinkAll();
+    m_cMeshes.RemoveAll();
+    m_cDummies.RemoveAll();
+    m_cBoxes.RemoveAll();
+    m_cLights.RemoveAll();
+    m_cMats.RemoveAll();
+    m_cName.Set(NULL);
+}
+
+// FUNCTION: 0x504410 ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
+CGfxMesh* CGfxObj::AddMesh(const CGfxMesh& cMesh)
+{
+    CGfxMesh* pcMesh = m_cMeshes.AddNode()->m_pcItem;
+    pcMesh->CopyMesh(cMesh);
+    pcMesh->SetParent(this);
+    return pcMesh;
+}
+
+// FUNCTION: 0x504440 ?UpdateBox@CGfxObj@@QAEXXZ
+// Near miss: the exe adds the two positions in the other order.
+void CGfxObj::UpdateBox()
+{
+    CGfxBox cBox;
+    for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxMesh* pcMesh = pcNode->m_pcItem;
+        CVector vMin;
+        vMin.x = pcMesh->m_cNode.GetPos().x + pcMesh->m_cBox.m_vMin.x;
+        vMin.y = pcMesh->m_cNode.GetPos().y + pcMesh->m_cBox.m_vMin.y;
+        vMin.z = pcMesh->m_cNode.GetPos().z + pcMesh->m_cBox.m_vMin.z;
+        cBox.AddPoint(&vMin);
+        CVector vMax;
+        vMax.x = pcMesh->m_cNode.GetPos().x + pcMesh->m_cBox.m_vMax.x;
+        vMax.y = pcMesh->m_cNode.GetPos().y + pcMesh->m_cBox.m_vMax.y;
+        vMax.z = pcMesh->m_cNode.GetPos().z + pcMesh->m_cBox.m_vMax.z;
+        cBox.AddPoint(&vMax);
+    }
+    SetBox(cBox);
+    cBox.GetCorners(m_cCorners);
+    SetMargin(35.0f);
+}
+
+// FUNCTION: 0x504570 ?SetMargin@CGfxObj@@QAEXM@Z
+void CGfxObj::SetMargin(float fMargin)
+{
+    m_fMargin = fMargin;
+    m_cOuterBox.Copy(m_cBox);
+    m_cOuterBox.Inflate(fMargin, fMargin, fMargin);
+}
+
+// FUNCTION: 0x5045d0 ?UpdateView@CGfxObj@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@_N@Z
+// Near miss: one load in the loop comes later here.
+void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView, bool bCorners)
+{
+    CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode;
+    float fMin = 10000.0f;
+    float fMax = 0;
+    if (m_bMeshLimits)
+    {
+        for (; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            float fMeshMin = pcNode->m_pcItem->m_fMinSize;
+            float fMeshMax = pcNode->m_pcItem->m_fMaxSize;
+            if (fMeshMin < fMin)
+                fMin = fMeshMin;
+            if (fMeshMax > fMax)
+                fMax = fMeshMax;
+        }
+    }
+    if (fMax < fMin)
+    {
+        fMin = 5.0f;
+        fMax = 4096.0f;
+    }
+    SetSizeLimits(fMin, fMax);
+    CGfxItemBase::UpdateView(pcViewer, pView);
+    if (IsDrawn())
+    {
+        float fSize = m_fSize;
+        for (pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (m_bMeshLimits)
+                pcNode->m_pcItem->CheckSize(fSize);
+    }
+    CVector vVelocity = m_cNode.m_vVelocity;
+    m_fSpeed = vVelocity.GetLength();
+    CVector vViewer = pcViewer->m_vVelocity;
+    m_fClosing = vViewer.Dot(m_vToItem) - vVelocity.Dot(m_vToItem);
+    if (m_fClosing != 0.0f)
+    {
+        if ((double)m_fDist > m_fRadius)
+            m_fTimeToMeet = m_fEdgeDist / m_fClosing;
+        else
+            m_fTimeToMeet = m_fDist / m_fClosing;
+    }
+    else
+        m_fTimeToMeet = 1e9f;
+    if (bCorners)
+        UpdateCorners();
+}
+
+// FUNCTION: 0x5047e0 ?UpdateCorners@CGfxObj@@QAEXXZ
+// Near miss: the terms of the sums are ordered differently.
+void CGfxObj::UpdateCorners()
+{
+    if (!m_bCorners)
+    {
+        CMatrix* pcMatrix = m_cNode.GetMatrix();
+        CVector vLowest(0, 0, 0);
+        for (int i = 0; i < ceCorners; i++)
+        {
+            m_avCorners[i] = m_cCorners[i];
+            pcMatrix->TransformVec(&m_avCorners[i]);
+            if (vLowest.x >= m_avCorners[i].x)
+            {
+                vLowest.x = m_avCorners[i].x;
+                m_aiLowest[0] = i;
+            }
+            if (vLowest.y >= m_avCorners[i].y)
+            {
+                vLowest.y = m_avCorners[i].y;
+                m_aiLowest[1] = i;
+            }
+            if (vLowest.z >= m_avCorners[i].z)
+            {
+                vLowest.z = m_avCorners[i].z;
+                m_aiLowest[2] = i;
+            }
+            m_avCorners[i] += *(CVector*)&pcMatrix->m_vPos;
+        }
+        m_bCorners = true;
+    }
+}
+
+// FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
+// Near miss: the exe keeps one more vector, and the terms of the sums differ.
+void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
+{
+    if (!m_bProjected && iScale >= 1 && pcViewer)
+    {
+        if (!m_bCorners)
+            UpdateCorners();
+        CMatrix* pcView = pcViewer->GetMatrix();
+        CVector vPos = m_cNode.GetPos() - pcViewer->GetPos();
+        float fZ = pcView->m_vDir.x * vPos.x + pcView->m_vDir.y * vPos.y + pcView->m_vDir.z * vPos.z;
+        float fY = pcView->m_vUp.x * vPos.x + pcView->m_vUp.y * vPos.y + pcView->m_vUp.z * vPos.z;
+        float fX = pcView->m_vRight.x * vPos.x + pcView->m_vRight.y * vPos.y + pcView->m_vRight.z * vPos.z;
+        m_fViewX = fX;
+        m_fViewY = -fY;
+        if (fZ <= 0.0f)
+        {
+            m_sScreen.Set(0, 0, 0, 0);
+            m_sScreenPos.x = -1;
+            m_sScreenPos.y = -1;
+        }
+        else
+        {
+            CSimpleVarArray<CVector> cPoints;
+            m_cBox.GetCrossCorners(cPoints);
+            m_cNode.GetMatrix()->TransformAll(cPoints.GetList(), ceCorners);
+            pcView->TransformBackAll(cPoints.GetList(), ceCorners);
+            for (unsigned int i = 0; i < ceCorners; i++)
+            {
+                CVector& rvPoint = cPoints[i];
+                rvPoint.z += fZ;
+                float fScale = iScale / rvPoint.z;
+                rvPoint.x = (rvPoint.x + fX) * fScale;
+                rvPoint.y = -((rvPoint.y + fY) * fScale);
+            }
+            float fScale = iScale / fZ;
+            m_sScreenPos.x = (int)(m_fViewX * fScale + 0.5f) + psMiddle->x;
+            m_sScreenPos.y = (int)(m_fViewY * fScale + 0.5f) + psMiddle->y;
+            float fMinX, fMaxX, fMinY, fMaxY;
+            fMinX = fMaxX = cPoints[0].x;
+            fMinY = fMaxY = cPoints[0].y;
+            for (i = 0; i < ceCorners; i++)
+            {
+                if (fMinX > cPoints[i].x)
+                    fMinX = cPoints[i].x;
+                if (fMaxX < cPoints[i].x)
+                    fMaxX = cPoints[i].x;
+                if (fMinY > cPoints[i].y)
+                    fMinY = cPoints[i].y;
+                if (fMaxY < cPoints[i].y)
+                    fMaxY = cPoints[i].y;
+            }
+            m_sScreen.left = (int)(fMinX - 0.5f) + psMiddle->x;
+            m_sScreen.right = (int)(fMaxX + 0.5f) + psMiddle->x;
+            m_sScreen.top = (int)(fMinY - 0.5f) + psMiddle->y;
+            m_sScreen.bottom = (int)(fMaxY + 0.5f) + psMiddle->y;
+            m_iOffsetX = ((m_sScreen.right - m_sScreen.left + 1) >> 1) - m_sScreenPos.x + m_sScreen.left;
+            m_iOffsetY = ((m_sScreen.bottom - m_sScreen.top + 1) >> 1) - m_sScreenPos.y + m_sScreen.top;
+            m_bProjected = true;
+        }
+    }
+}
+
+// FUNCTION: 0x505850 ?IsAhead@CGfxObj@@QAE_NPAVCGfxItemBase@@MM@Z
+// Near miss: the floating point registers are used differently.
+bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius)
+{
+    CVector vTo;
+    vTo = pcItem->m_cNode.GetOffset(&m_cNode);
+    float fDist;
+    float fLen = fDist = vTo.GetLength();
+    if (pcItem->m_fRadius < fRadius)
+        fDist -= pcItem->m_fRadius;
+    if (fDist <= fRange)
+    {
+        if (fDist < fRadius)
+            return true;
+        CMatrix* pcMatrix = m_cNode.GetMatrix();
+        CVector vDir;
+        vDir.Set(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
+        vDir.Normalize();
+        vTo.DivideBy(fLen);
+        float fAlong = vDir.Dot(vTo);
+        if (fAlong >= 0.0f)
+        {
+            fAlong *= fDist;
+            if (fAlong <= fRange && fRadius * fRadius > fDist * fDist - fAlong * fAlong)
+                return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x505a00 ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@2@PBD@Z
+CGfxItemBase* CGfxObj::FindItem(EType eType, const char* szName)
+{
+    switch (eType)
+    {
+    case ceTypeMesh:
+    {
+        for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        break;
+    }
+    case ceTypeDummy:
+    {
+        for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        break;
+    }
+    case ceTypeLight:
+    {
+        for (CGfxLightNode* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        break;
+    }
+    case ceTypeBox:
+    {
+        for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        break;
+    }
+    }
+    return NULL;
+}
+
+// FUNCTION: 0x505b00 ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@H@Z
+CGfxItemBase* CGfxObj::FindItem(int iItemId)
+{
+    for (CGfxMeshNode* pcMesh = m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
+        if (pcMesh->m_pcItem->m_iItemId == iItemId)
+            return pcMesh->m_pcItem;
+    for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
+        if (pcDummy->m_pcItem->m_iItemId == iItemId)
+            return pcDummy->m_pcItem;
+    return NULL;
+}
+
+// FUNCTION: 0x505b50 ?Copy@CGfxObj@@QAEXABV1@@Z
+// Near miss: the exe calls DeleteNode in RemoveAll.
+void CGfxObj::Copy(const CGfxObj& rcOther)
+{
+    CGfxItemBase::Copy(rcOther);
+    m_bMeshLimits = rcOther.m_bMeshLimits;
+    m_cMats.RemoveAll();
+    for (CGfxMatNode* pcMat = rcOther.m_cMats.m_pcFirstNode; pcMat; pcMat = pcMat->m_pcNext)
+        m_cMats.AddNode()->m_pcItem->Copy(*pcMat->m_pcItem);
+    m_cBoxes.RemoveAll();
+    for (CGfxBoxNode* pcBox = rcOther.m_cBoxes.m_pcFirstNode; pcBox; pcBox = pcBox->m_pcNext)
+        *m_cBoxes.AddNode()->m_pcItem = *pcBox->m_pcItem;
+    m_cLights.RemoveAll();
+    for (CGfxLightNode* pcLight = rcOther.m_cLights.m_pcFirstNode; pcLight; pcLight = pcLight->m_pcNext)
+        *m_cLights.AddNode()->m_pcItem = *pcLight->m_pcItem;
+    m_cMeshes.RemoveAll();
+    for (CGfxMeshNode* pcMesh = rcOther.m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
+    {
+        CGfxMesh* pcNew = m_cMeshes.AddNode()->m_pcItem;
+        pcNew->CopyMesh(*pcMesh->m_pcItem);
+        pcNew->SetParent(this);
+    }
+    m_cDummies.RemoveAll();
+    for (CGfxDummyNode* pcDummy = rcOther.m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
+    {
+        CGfxDummy* pcNew = m_cDummies.AddNode()->m_pcItem;
+        pcNew->Copy(*pcDummy->m_pcItem);
+        pcNew->SetParent(this);
+    }
+    UpdateParents();
+    UpdateBox();
+}
+
+// FUNCTION: 0x505f30 ?Write@CGfxObj@@UAEXAAVCDataStream@@@Z
+void CGfxObj::Write(CDataStream& rcStream)
+{
+    CGfxItemBase::Write(rcStream);
+    rcStream.Write((uint32)GFXOBJ_DATAID);
+    rcStream.Write((uint32)GFXOBJ_VERSION);
+    rcStream.Write(m_cMats.GetCount());
+    for (CGfxMatNode* pcMat = m_cMats.m_pcFirstNode; pcMat; pcMat = pcMat->m_pcNext)
+        if (pcMat->m_pcItem)
+            pcMat->m_pcItem->Write(rcStream);
+    rcStream.Write(m_cMeshes.GetCount());
+    for (CGfxMeshNode* pcMesh = m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
+        if (pcMesh->m_pcItem)
+            pcMesh->m_pcItem->Write(rcStream);
+    rcStream.Write(m_cLights.GetCount());
+    for (CGfxLightNode* pcLight = m_cLights.m_pcFirstNode; pcLight; pcLight = pcLight->m_pcNext)
+        if (pcLight->m_pcItem)
+            pcLight->m_pcItem->Write(rcStream);
+    rcStream.Write(m_cBoxes.GetCount());
+    for (CGfxBoxNode* pcBox = m_cBoxes.m_pcFirstNode; pcBox; pcBox = pcBox->m_pcNext)
+        if (pcBox->m_pcItem)
+            pcBox->m_pcItem->Write(rcStream);
+    rcStream.Write(m_cDummies.GetCount());
+    for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
+        if (pcDummy->m_pcItem)
+            pcDummy->m_pcItem->Write(rcStream);
+}
+
+// FUNCTION: 0x506320 ?Read@CGfxObj@@UAEXAAVCDataStream@@@Z
+void CGfxObj::Read(CDataStream& rcStream)
+{
+    CGfxItemBase::Read(rcStream);
+    uint32 uID;
+    rcStream.Read(uID);
+    if (uID != GFXOBJ_DATAID)
+    {
+        rcStream.Rewind(sizeof(uID));
+        ReadOld(rcStream, 0);
+        return;
+    }
+    uint32 uVersion;
+    rcStream.Read(uVersion);
+    if (uVersion != GFXOBJ_VERSION)
+        ReadOld(rcStream, uVersion);
+    else
+        ReadOld(rcStream, 0);
+}
+
+// FUNCTION: 0x506470 ?ReadOld@CGfxObj@@QAE_NAAVCDataStream@@I@Z
+// Near miss: the exe calls DeleteNode in RemoveAll.
+bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion)
+{
+    if (uVersion)
+        return false;
+    uint32 uCount = 0;
+    uint32 i;
+    m_cMats.RemoveAll();
+    rcStream.Read(uCount);
+    for (i = 0; i < uCount; i++)
+        m_cMats.AddNode()->m_pcItem->Read(rcStream);
+    m_cMeshes.RemoveAll();
+    rcStream.Read(uCount);
+    for (i = 0; i < uCount; i++)
+    {
+        CGfxMeshNode* pcNode = m_cMeshes.AddNode();
+        pcNode->m_pcItem->Read(rcStream);
+        CGfxMesh* pcMesh = pcNode->m_pcItem;
+        CGfxMat* pcMat = FindMat(pcMesh->m_cUnk204.Str());
+        if (pcMat && pcMesh->m_pcActiveRenderConfig->m_cMat.m_cStages.GetCount() < pcMat->m_cStages.GetCount())
+            pcMesh->m_pcActiveRenderConfig->m_cMat.Copy(*pcMat);
+    }
+    UpdateBox();
+    m_cLights.RemoveAll();
+    rcStream.Read(uCount);
+    for (i = 0; i < uCount; i++)
+        m_cLights.AddNode()->m_pcItem->Read(rcStream);
+    m_cBoxes.RemoveAll();
+    rcStream.Read(uCount);
+    for (i = 0; i < uCount; i++)
+        m_cBoxes.AddNode()->m_pcItem->Read(rcStream);
+    m_cDummies.RemoveAll();
+    rcStream.Read(uCount);
+    for (i = 0; i < uCount; i++)
+        m_cDummies.AddNode()->m_pcItem->Read(rcStream);
+    CMatrix cIdentity(true);
+    cIdentity.SetIdentity();
+    m_cNode.SetMatrix(&cIdentity, true);
+    UpdateParents();
+    return true;
+}
+
+// FUNCTION: 0x506980 ?FindNode@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@CGfxKtx@@I@Z
+CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId)
+{
+    if (uId == 0xffff)
+        return NULL;
+    if (eType == CGfxKtx::ceNodeDummy)
+    {
+        for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxDummy* pcItem = pcNode->m_pcItem;
+            if (pcItem->m_cNode.m_uId == uId)
+                return pcItem;
+        }
+    }
+    else if (eType == CGfxKtx::ceNodeMesh)
+    {
+        for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxMesh* pcItem = pcNode->m_pcItem;
+            if (pcItem->m_cNode.m_uId == uId)
+                return pcItem;
+        }
+    }
+    else if (eType == CGfxKtx::ceNodeLight)
+    {
+        for (CGfxLightNode* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxLight* pcItem = pcNode->m_pcItem;
+            if (pcItem->m_cNode.m_uId == uId)
+                return pcItem;
+        }
+    }
+    else if (eType == CGfxKtx::ceNodeBox)
+    {
+        for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxBoxItem* pcItem = pcNode->m_pcItem;
+            if (pcItem->m_cNode.m_uId == uId)
+                return pcItem;
+        }
+    }
+    return NULL;
+}
+
+// FUNCTION: 0x506a20 ?UpdateParents@CGfxObj@@QAEXXZ
+// Near miss: the registers for the arguments of FindNode differ.
+void CGfxObj::UpdateParents()
+{
+    for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
+        SetParentOf(pcDummy->m_pcItem);
+    for (CGfxMeshNode* pcMesh = m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
+        SetParentOf(pcMesh->m_pcItem);
+    for (CGfxLightNode* pcLight = m_cLights.m_pcFirstNode; pcLight; pcLight = pcLight->m_pcNext)
+        SetParentOf(pcLight->m_pcItem);
+    for (CGfxBoxNode* pcBox = m_cBoxes.m_pcFirstNode; pcBox; pcBox = pcBox->m_pcNext)
+        SetParentOf(pcBox->m_pcItem);
+}
+
+// Compiled from the headers (template members):
+// FUNCTION: 0x506b00 ?AddNode@?$CLinkIDList@VCGfxMat@@I@@QAEPAV?$CLinkIDNode@VCGfxMat@@I@@XZ
+// FUNCTION: 0x506c60 ?AddNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@XZ
+// FUNCTION: 0x506e10 ?AddNode@?$CLinkIDList@VCGfxLight@@I@@QAEPAV?$CLinkIDNode@VCGfxLight@@I@@XZ
+// FUNCTION: 0x506fc0 ?AddNode@?$CLinkIDList@VCGfxMesh@@I@@QAEPAV?$CLinkIDNode@VCGfxMesh@@I@@XZ
+// FUNCTION: 0x507120 ?AddNode@?$CLinkIDList@VCGfxDummy@@I@@QAEPAV?$CLinkIDNode@VCGfxDummy@@I@@XZ
+// FUNCTION: 0x5072d0 ??_G?$CLinkIDNode@VCGfxMat@@I@@UAEPAXI@Z
+// FUNCTION: 0x507400 ??_G?$CLinkIDNode@VCGfxMesh@@I@@UAEPAXI@Z
+// FUNCTION: 0x507530 ??_G?$CLinkIDNode@VCGfxLight@@I@@UAEPAXI@Z
+// FUNCTION: 0x507660 ??_G?$CLinkIDNode@VCGfxBoxItem@@I@@UAEPAXI@Z
+// FUNCTION: 0x507790 ??_G?$CLinkIDNode@VCGfxDummy@@I@@UAEPAXI@Z

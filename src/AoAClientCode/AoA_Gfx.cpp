@@ -6,6 +6,34 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "AoAGame.h"
 
+// FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
+SGfxElem4424e0::SGfxElem4424e0()
+{
+    memset(this, 0, sizeof(*this));
+    for (int i = 0; i < 4; i++)
+        m_sMatrix.m[i][i] = 1.0f;
+}
+
+// FUNCTION: 0x43a220 ??1SGfxElem4424e0@@QAE@XZ
+SGfxElem4424e0::~SGfxElem4424e0()
+{
+    if (m_dwUseId && g_pDx7Api)
+    {
+        CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+        SDxTexFrame* psFrame = pcImageMgr->Find(m_dwTexture, 0);
+        if (psFrame)
+            psFrame->FreeUse(m_dwUseId);
+    }
+    m_dwTexture = 0;
+    m_dwUseId = 0;
+}
+
+// FUNCTION: 0x43a260 ?MoveTo@SGfxElem4424e0@@QAEXHH@Z
+void SGfxElem4424e0::MoveTo(int iLeft, int iTop)
+{
+    m_rcPlace.SetPos(iLeft, iTop);
+}
+
 // FUNCTION: 0x43a2a0
 CAoAGfx::CAoAGfx()
     : m_c2d00(0)
@@ -169,14 +197,15 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x43a9c0 ??_GCAoAGfx@@UAEPAXI@Z
 // FUNCTION: 0x43a9e0 ??1CAoAGfxBase@@UAE@XZ
 // FUNCTION: 0x43a9f0 ??_GCAoAGfxBase@@UAEPAXI@Z
-// FUNCTION: 0x43a960 ??1SGfxElem4424e0@@QAE@XZ
+// FUNCTION: 0x43a960 ??1CGfxList@@QAE@XZ
 // FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
 // FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxElem26f4@@@@QAE@XZ
-// FUNCTION: 0x441840 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
+// FUNCTION: 0x441840 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
 // FUNCTION: 0x441880 ??1?$CVarArray@USGfxPoly@@@@QAE@XZ
-// FUNCTION: 0x4418c0 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
+// FUNCTION: 0x4418c0 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
 // FUNCTION: 0x441c10 ?Remove@?$CVarArray@USGfxElem441c10@@@@QAEXJJ@Z
 // FUNCTION: 0x441ce0 ?Remove@?$CVarArray@USGfxElem441ce0@@@@QAEXJJ@Z
+// FUNCTION: 0x4424e0 ?Remove@?$CVarArray@USGfxElem4424e0@@@@QAEXJJ@Z
 // FUNCTION: 0x442f70 ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
 
 // FUNCTION: 0x43faa0 ??0CVector@@QAE@ABU_D3DVECTOR@@@Z

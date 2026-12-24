@@ -5,12 +5,13 @@
 
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
+#include "../GfxCode/GfxColor.hpp"
 #include <ddraw.h>
 
 // asserts whose text names members differently from here
 #define DXSURFACE_ASSERT(exp, msg, line) \
     if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", msg, \
-        "..\\..\\Src\\DirectXCode\\DxSurface.hpp", line); exit(2); }
+        "..\\..\\Src\\DirectXCode\\DxSurface.hpp", line); _exit(2); }
 
 const char* DxErrorString(HRESULT hr);            // 0x564800
 
@@ -159,6 +160,15 @@ public:
                (((dwColor & 0xff) >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift) |
                (((dwColor >> 24) >> (8 - rcSurf.m_sAlpha.m_uBits)) << rcSurf.m_sAlpha.m_uShift);
     }
+    // the same for a colour that keeps its packed value beside it (0x41def0)
+    void PackColor(SGfxPackedColor* psColor)
+    {
+        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uCurrent];
+        psColor->m_dwPacked = (psColor->m_sColor.m_ucRed >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift;
+        psColor->m_dwPacked |= (psColor->m_sColor.m_ucGreen >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift;
+        psColor->m_dwPacked |= (psColor->m_sColor.m_ucBlue >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift;
+        psColor->m_dwPacked |= (psColor->m_sColor.m_ucAlpha >> (8 - rcSurf.m_sAlpha.m_uBits)) << rcSurf.m_sAlpha.m_uShift;
+    }
     // copies pixels from pSrcBuf with the routine for its bits per pixel
     void CopyFromBuffer(const void* pSrcBuf, int iBits, int iArg2, int iArg3, int iArg4); // 0x54de40
 
@@ -248,7 +258,8 @@ public:
     void  (CDxSurface::*m_pfnSetPixelAt)(unsigned int i, DWORD dwColor);    // +0x130
     void  (CDxSurface::*m_pfnSetPixelRGBAAt)(unsigned int i, DWORD dwColor); // +0x134
     DWORD (CDxSurface::*m_pfnGetPixel)(int x, int y);                       // +0x138
-    DWORD            m_adwUnk13c[2];              // +0x13c
+    void  (CDxSurface::*m_pfnLine)(int x1, int y1, int x2, int y2, DWORD dwColor); // +0x13c
+    DWORD            m_dwUnk140;                  // +0x140
     void  (CDxSurface::*m_pfnHLine)(int x, int y, int iLen, DWORD dwColor);  // +0x144
     DWORD            m_dwUnk148;                  // +0x148
     void  (CDxSurface::*m_pfnVLine)(int x, int y, int iLen, DWORD dwColor);  // +0x14c
@@ -259,6 +270,7 @@ public:
     void  (CDxSurface::*m_pfnCopy32)(const void* pSrcBuf, int, int, int);  // +0x164
 
     void DrawPixel(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixel)(x, y, dwColor); }
+    void DrawLine(int x1, int y1, int x2, int y2, DWORD dwColor) { (this->*m_pfnLine)(x1, y1, x2, y2, dwColor); }
     void DrawHLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnHLine)(x, y, iLen, dwColor); }
     void DrawVLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnVLine)(x, y, iLen, dwColor); }
 };

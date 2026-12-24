@@ -45,7 +45,7 @@ CSquadMgr::~CSquadMgr()
     if (m_pcNotify)
     {
         for (CLinkIDNode<SSquadItem, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            m_pcNotify->RemoveItem(pcNode->m_pcItem);
+            m_pcNotify->RemoveItem(pcNode->GetItem());
     }
     m_dwUnk14 = 0;
     m_cItems.RemoveAll();

@@ -19,6 +19,9 @@ public:
     // read through accessors: callers copy them with fld/fstp
     float GetD4() const { return m_fD4; }
     float GetD8() const { return m_fD8; }
+    DWORD GetDC() const { return m_dwDC; }      // how long a missile lives
+    float GetF4() const { return m_fF4; }
+    int GetKind() const { return m_iKind; }
 
     float m_fD4;                // +0xd4
     float m_fD8;                // +0xd8

@@ -142,3 +142,7 @@ BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     }
     return FALSE;
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x403290 ?Remove@?$CVarArray@USSquadListEntry@@@@QAEXJJ@Z
+// FUNCTION: 0x4033c0 ?Add@?$CVarArray@USSquadListEntry@@@@QAEIIPBUSSquadListEntry@@@Z

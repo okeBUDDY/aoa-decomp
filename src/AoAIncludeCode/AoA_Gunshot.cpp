@@ -407,11 +407,11 @@ void CGunshotMgr::Update()
                 continue;
             if (!HitTest(pcShot, pcObj, pcLabel, &sHit))
                 continue;
-            pcObj->m_sState.m_dwLastHitTime = g_cFrameStats.m_dwTime;
+            pcObj->m_dwLastHitTime = g_cFrameStats.m_dwTime;
             if (g_pSound->IsAudible(6, &g_pcWorld->GetSelf()->m_sState, &pcObj->m_sState))
                 g_pSound->Play(6, 0, 1);
             pcObj->SetAttacker(pcShot->m_dwOwner);
-            pcObj->m_sState.m_dwLastAttacker = pcShot->m_dwOwner;
+            pcObj->m_dwLastAttacker = pcShot->m_dwOwner;
             if (!pcObj->m_bUnk1ec && pcObj->m_pLabel != NULL && pcObj->m_pLabel->m_fUnk164 < 1000.0f)
                 g_pcShakeMgr->Start(&pcObj->m_sState.m_sShake, 0.025f, 1.0f, 0.8f);
             float fDamage = pcShot->m_usDamage;

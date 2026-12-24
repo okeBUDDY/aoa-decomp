@@ -323,7 +323,7 @@ void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
         pcList->Add(pcNode->m_pcItem, false);
 }
 
-// Out-of-line copies of inline and template code that the linker kept
-// from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x45ff00 ??_ECStr@@QAEPAXI@Z
-// FUNCTION: 0x529a70 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
+// Compiled from the headers (inlines, template members and deleting destructors).
+// FUNCTION: 0x4929c0 ?Add@?$CVarArray@USKeyNotify@@@@QAEIIPBUSKeyNotify@@@Z
+// FUNCTION: 0x4c0bd0 ?Add@?$CVarArray@VCActionName@@@@QAEIIPBVCActionName@@@Z
+// FUNCTION: 0x4c0db0 ??0CActionName@@QAE@XZ

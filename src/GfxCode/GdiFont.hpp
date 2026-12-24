@@ -67,6 +67,8 @@ public:
         m_dwColor = m_sColor.GetRef();
     }
 
+    void ClearColor() { m_bColorSet = 0; }
+
     CStr          m_cName;            // +0x00
     CFontHandle   m_hFont;            // +0x0c
     int           m_iWidth;           // +0x10 average character width, 0 for the default

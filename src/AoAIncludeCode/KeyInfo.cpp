@@ -156,12 +156,11 @@ void CKeyInfo::Read(CDataStream& rcStream)
     if ((uHeader & 0xfffff000) != KEYINFO_MAGIC)
         rcStream.Rewind(sizeof(uHeader));
     rcStream.ReadData(&m_sData, sizeof(m_sData));
-    uint32 uVersion = uHeader & 0xfff;
-    if (uVersion > 0)
+    if ((uHeader & 0xfff) >= 1)
         rcStream.Read(m_uMask);
     m_sData.iHeldTime = 0;
     m_uDownTime = 0;
-    if (uVersion > 1)
+    if ((uHeader & 0xfff) >= 2)
     {
         uint32 uCount;
         rcStream.Read(uCount);

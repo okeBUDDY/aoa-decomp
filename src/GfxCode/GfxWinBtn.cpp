@@ -9,14 +9,6 @@
 
 extern CTimer* g_pTimer;            // 0x5e350c
 
-static inline void CopyRectFields(RECT* prcDst, const RECT* prcSrc)
-{
-    prcDst->left = prcSrc->left;
-    prcDst->top = prcSrc->top;
-    prcDst->right = prcSrc->right;
-    prcDst->bottom = prcSrc->bottom;
-}
-
 static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
 static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
 
@@ -97,19 +89,19 @@ bool CGfxWinBtn::ClearDirty()
 }
 
 #pragma auto_inline(off)
-// FUNCTION: 0x4f0c70 ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@UtagRECT@@@Z
-void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, RECT rcSrc)
+// FUNCTION: 0x4f0c70 ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@USRect@@@Z
+void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
 {
     if (pcImage)
     {
-        if (RectWidth(&m_rcClient) < RectWidth(&rcSrc))
+        if (RectWidth(&m_rcClient) < rcSrc.GetWidth())
             rcSrc.right = rcSrc.left + RectWidth(&m_rcClient) - 1;
-        if (RectHeight(&m_rcClient) < RectHeight(&rcSrc))
+        if (RectHeight(&m_rcClient) < rcSrc.GetHeight())
             rcSrc.right = rcSrc.left + RectHeight(&m_rcClient) - 1;
         POINT pt;
         pt.x = m_rcClient.left;
         pt.y = m_rcClient.top;
-        pcImage->Blit((unsigned long)m_pcSurface, &pt, &rcSrc);
+        pcImage->Blit((unsigned long)m_pcSurface, &pt, (RECT*)&rcSrc);
     }
 }
 
@@ -337,26 +329,26 @@ void CGfxWinBtn::RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* 
 }
 
 // FUNCTION: 0x4f1530
-void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const RECT* prcSrc)
+void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_DOWN] = pcImage;
-    CopyRectFields(&m_cSrcRects.m_pacList[BTN_STATE_DOWN], prcSrc);
+    m_cSrcRects.m_pacList[BTN_STATE_DOWN] = *prcSrc;
     m_bDirty = true;
 }
 
 // FUNCTION: 0x4f1570
-void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const RECT* prcSrc)
+void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_UP] = pcImage;
-    CopyRectFields(&m_cSrcRects.m_pacList[BTN_STATE_UP], prcSrc);
+    m_cSrcRects.m_pacList[BTN_STATE_UP] = *prcSrc;
     m_bDirty = true;
 }
 
 // FUNCTION: 0x4f15b0
-void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const RECT* prcSrc)
+void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_HOVER] = pcImage;
-    CopyRectFields(&m_cSrcRects.m_pacList[BTN_STATE_HOVER], prcSrc);
+    m_cSrcRects.m_pacList[BTN_STATE_HOVER] = *prcSrc;
     if (m_bHasHover != 1)
     {
         m_bHasHover = true;
@@ -367,4 +359,4 @@ void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const RECT* prcSrc)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x465b90 ?Add@?$CVarArray@UtagRECT@@@@QAEIIPBUtagRECT@@@Z
+// FUNCTION: 0x485480 ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z

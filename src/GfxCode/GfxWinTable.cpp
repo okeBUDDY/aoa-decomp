@@ -15,6 +15,7 @@ typedef int int32;
 static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
 static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
 
+// FUNCTION: 0x4f72e0 ??1SGfxTableCol@@QAE@XZ
 // FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
 // Near miss: the original calls this from AddNode; we expand it there, so no copy is made.
 // FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
@@ -561,7 +562,7 @@ bool CGfxWinTable::ClearDirty()
             cText.m_pcDefFont = GetFont();
             SGfxPackedColor sLine;
             sLine.m_sColor.Set(0x50, 0x50, 0x50, 0xff);
-            sLine.Pack(pcSurface);
+            pcSurface->PackColor(&sLine);
             for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             {
                 SGfxTableCol* psColumn = pcNode->GetItem();
@@ -896,9 +897,9 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
 void CGfxWinTable::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    m_sSelectColor.Pack(pcSurface);
-    m_sMarkColor.Pack(pcSurface);
-    m_sDisabledColor.Pack(pcSurface);
+    pcSurface->PackColor(&m_sSelectColor);
+    pcSurface->PackColor(&m_sMarkColor);
+    pcSurface->PackColor(&m_sDisabledColor);
     for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         pcNode->GetItem()->m_cHeaderFont.SetSurface((CDxSurface*)dwArg);

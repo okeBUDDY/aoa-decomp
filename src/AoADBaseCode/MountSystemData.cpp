@@ -119,11 +119,7 @@ void CMountSlot::OnUnlink(unsigned long, unsigned long, bool)
 }
 
 // FUNCTION: 0x4de6b0
-// Near miss (inline budget, like CTunedShipSystem::Read): the original calls
-// the skip path's Read/Skip (0x47c0f0, 0x4497b0) out of line and inlines the
-// rest; ours inlines everything. Moving the id/version/skip checks into an
-// inline helper (free or CDataStream member) overshoots: then the version
-// read goes out of line too.
+// Near miss: the original also calls Skip in the skipped block and expands the last Read.
 bool CMountSlot::Read(CDataStream* pcStream)
 {
     if (pcStream->GetReadLeft() < sizeof(uint32))
@@ -139,9 +135,7 @@ bool CMountSlot::Read(CDataStream* pcStream)
     pcStream->Read(uVer);
     if (uVer < MOUNTSLOTVER)
     {
-        uint32 uSkip;
-        pcStream->Read(uSkip);
-        pcStream->Skip(uSkip);
+        pcStream->SkipBlock();
         return false;
     }
     uint32 uSize;
@@ -149,9 +143,7 @@ bool CMountSlot::Read(CDataStream* pcStream)
     pcStream->Read((uint32&)m_iType);
     pcStream->Read(m_cName);
     pcStream->Read(m_cName2);
-    uint32 uCount;
-    pcStream->Read(uCount);
-    m_iCount = uCount;
+    pcStream->Read((uint32&)m_iCount);
     m_iLoaded = m_iCount;
     m_bLoaded = m_iLoaded > 0;
     m_bChanged = true;
@@ -397,3 +389,6 @@ CMountSlot* CMountShipSystem::CycleMissileSlot(bool bCycle)
         MoveSlot(pcSlot, -1);
     }
 }
+
+// The deleting destructor as called through the second base class.
+// FUNCTION: 0x4e02f0 ??_ECMountShipSystem@@WEA@AEPAXI@Z

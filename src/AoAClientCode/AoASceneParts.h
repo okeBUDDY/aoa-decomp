@@ -11,6 +11,7 @@ class CGfxChatWin
 {
 public:
     void SetScrollLock(bool bOn);    // 0x425c90
+    void SendText(struct SChatMsg* pMsg, const char* pcText);   // 0x423390 (placeholder name)
 };
 
 // Member at scene +0x48: three cleared words and a destructor.
@@ -228,7 +229,7 @@ public:
     BYTE                    m_abUnrecovered1[0x14]; // +0x48
 };
 #include "../AoAIncludeCode/KeyMgr.hpp"
-class CSceneEntityList  { public: CSceneEntityList();  BYTE m_ab[0x4c]; };    // 0x4c1200
+#include "../AoAIncludeCode/MusicEngine.hpp"
 class CGameShip;
 class CGameSelf;
 class CMissileAI                     // 0x4e3e90

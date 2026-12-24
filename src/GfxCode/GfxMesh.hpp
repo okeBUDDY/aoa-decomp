@@ -1,0 +1,227 @@
+// Meshes: vertices, triangles and the ways to draw them (original:
+// D:\dv\aoa\Src\GfxCode\GfxMesh.cpp, 0x4fded0-0x50a250). Placeholder names,
+// except m_pcActiveRenderConfig, szName and cMesh.
+#ifndef GFXMESH_HPP
+#define GFXMESH_HPP
+
+#include "../UtilCode/LinkList.hpp"
+#include "../DirectXCode/Dx3DSurface.hpp"
+#include "GfxItemBase.hpp"
+#include "GfxColor.hpp"
+#include "GfxMat.hpp"
+
+// Three axes without a position.
+class CMatrix3
+{
+public:
+    CMatrix3() { SetIdentity(); }
+    void SetIdentity()
+    {
+        memset(m_aaf, 0, sizeof(m_aaf));
+        m_aaf[0][0] = 1.0f;
+        m_aaf[1][1] = 1.0f;
+        m_aaf[2][2] = 1.0f;
+    }
+
+    float m_aaf[3][3];
+};
+
+// A place on a texture.
+struct SMeshUV
+{
+    SMeshUV() {}                    // 0x4fe1c0
+
+    float u, v;
+};
+
+struct SMeshVertex
+{
+    CVector   m_vPos;               // +0x00
+    SMeshUV   m_asUV[4];            // +0x0c
+    CVector   m_vNormal;            // +0x2c
+    SGfxColor m_sColor;             // +0x38
+    DWORD     m_dwUnk3c;
+};
+
+// The vertices of old files (0x20 bytes).
+struct SMeshOldVertex
+{
+    CVector   m_vPos;               // +0x00
+    SMeshUV   m_sUV;                // +0x0c
+    CVector   m_vNormal;            // +0x14
+};
+
+struct SMeshFace
+{
+    SMeshFace()
+    {
+        m_iLongest = 3;
+        m_vUnk08.Clear();
+    }
+    // adds sDelta to the corners from iFrom on
+    void Shift(int iFrom, short sDelta);    // 0x4fded0
+    void Flip();                            // 0x4fdf00
+
+    WORD    m_awVertex[3];          // +0x00
+    WORD    m_wUnk06;
+    CVector   m_vUnk08;
+    int     m_iLongest;             // +0x14 the longest side
+    float   m_afLength[3];          // +0x18 of the sides
+};
+
+// A triangle worked out for hit tests: its two ends of the longest side first.
+struct SMeshPlane
+{
+    CVector   m_vCorner2;           // +0x00
+    CVector   m_vCorner;            // +0x0c
+    CVector   m_vNormal;            // +0x18
+    CVector   m_vSide1;             // +0x24
+    CVector   m_vSide2;             // +0x30
+    CVector   m_vSide3;             // +0x3c
+    float     m_fLength1;           // +0x48
+    float     m_fLength2;           // +0x4c
+    float     m_fLength3;           // +0x50
+};
+
+// A Direct3D texture stage state, or a render state.
+struct SMeshState
+{
+    SMeshState() {}                 // folded with 0x4fe1c0
+    SMeshState(DWORD dwType, DWORD dwValue)
+    {
+        m_dwType = dwType;
+        m_dwValue = dwValue;
+    }
+
+    void Set(DWORD dwType, DWORD dwValue) { m_dwType = dwType; m_dwValue = dwValue; }
+    DWORD m_dwType;
+    DWORD m_dwValue;
+};
+
+typedef CVarArray<SMeshState> CMeshStates;
+
+// One way to draw a mesh (0x78 bytes).
+class CMeshRenderConfig
+{
+public:
+    CMeshRenderConfig() : m_cMat(NULL), m_cStates(true)
+    {
+        m_cStageStates.SetSize(8);
+    }
+
+    CStr    m_cName;                // +0x00
+    CGfxMat m_cMat;                 // +0x0c
+    CVarArray<CMeshStates> m_cStageStates;  // +0x50 one list for each stage
+    CMeshStates m_cStates;          // +0x64 render states
+};
+
+typedef CLinkIDNode<CMeshRenderConfig, unsigned int> CMeshConfigNode;
+
+// Something with a name (ctor 0x500500).
+class CMeshNamed
+{
+public:
+    CMeshNamed(const char* pcName = NULL)
+    {
+        if (pcName)
+            m_cName.Set(pcName);
+    }
+
+    CStr    m_cName;                // +0x00
+};
+
+// A named list of triangles in the oldest files (dtor 0x500550).
+class CMeshGroup : public CMeshNamed
+{
+public:
+    CSimpleVarArray<WORD> m_cFaces; // +0x0c
+};
+
+class CGfxMesh : public CGfxItemBase
+{
+public:
+    enum EConfig
+    {
+        ceSimpleTextured = 0,
+        ceBumpMapped     = 1
+    };
+
+    CGfxMesh(const char* pcName = NULL);                  // 0x4fdf10
+    virtual ~CGfxMesh();                            // 0x4fe2d0
+    virtual void Write(CDataStream& rcStream);      // 0x4fef80
+    virtual void Read(CDataStream& rcStream);       // 0x4ff490
+    virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x500a00
+
+    static void GetConfigName(CStr& rcName, EConfig eConfig)
+    {
+        switch (eConfig)
+        {
+        case ceSimpleTextured:
+            rcName.Set("SimpleTextured");
+            break;
+        case ceBumpMapped:
+            rcName.Set("BumpMapped");
+            break;
+        default:
+            rcName.Set("Unknown");
+        }
+    }
+    bool HasConfig(EConfig eConfig);                // 0x4fe1f0
+    void SetStageState(int iStage, DWORD dwType, DWORD dwValue);   // 0x4fe440
+    void RemoveStageState(int iStage, DWORD dwType);               // 0x4fe4e0
+    CMeshStates* GetStates();                       // 0x4fe5f0
+    // makes the config with that name the active one, a new one with bCreate;
+    // true for a new one
+    bool SetConfig(const char* szName, bool bCreate);   // 0x4fe630
+    void CopyMesh(const CGfxMesh& cMesh);           // 0x4fe6e0
+    // all but the vertices and the triangles
+    void CopyLook(const CGfxMesh& cMesh);           // 0x4fea70
+    // moves texture places just outside 0 and 1 to the edge
+    bool SnapUVs(float fTolerance);                 // 0x4fed40
+    // works out the box, the planes and m_bTiled
+    void Update();                                  // 0x4fee70
+    // the plane of a triangle, and its normal
+    void UpdatePlane(CVector* pvNormal, WORD wFace);    // 0x5005c0
+
+    bool ReadOld(CDataStream& rcStream, uint32 uVersion);   // 0x4ffdf0
+    void SetAxes(const CMatrix3& rcAxes)
+    {
+        m_cUnk228 = rcAxes;
+        m_cNode.SetAxes(rcAxes);
+    }
+
+    CMeshRenderConfig* FindConfig(const char* szName)
+    {
+        CMeshRenderConfig* pcConfig = NULL;
+        for (CMeshConfigNode* pcNode = m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            if (pcNode->m_pcItem->m_cName.Compare(szName, false))
+            {
+                pcConfig = pcNode->m_pcItem;
+                break;
+            }
+        }
+        return pcConfig;
+    }
+    CMeshRenderConfig* AddConfig() { return m_cConfigs.AddNode()->m_pcItem; }
+
+    CStr     m_cUnk204;
+    DWORD    m_dwUnk210;
+    CLinkIDList<CMeshRenderConfig, unsigned int> m_cConfigs;    // +0x214
+    CMeshRenderConfig* m_pcActiveRenderConfig;      // +0x224
+    CMatrix3 m_cUnk228;
+    CVarArray<SMeshVertex> m_cVertices;             // +0x24c
+    CVarArray<SMeshFace>   m_cFaces;                // +0x260
+    unsigned int m_uUnk274;
+    CVarArray<SMeshPlane>  m_cPlanes;               // +0x278 one for each triangle
+    DWORD    m_dwUnk28c;
+    DWORD    m_dwUnk290;
+    bool     m_bUnk294;
+    bool     m_bTiled;              // +0x295 some texture place is outside 0 to 1
+    bool     m_bUnk296;
+};
+
+typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298 && sizeof(SMeshVertex) == 0x40
+    && sizeof(SMeshFace) == 0x24 && sizeof(SMeshPlane) == 0x54 && sizeof(CMeshRenderConfig) == 0x78 ? 1 : -1];
+
+#endif

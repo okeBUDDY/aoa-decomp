@@ -445,9 +445,22 @@ public:
     // GetViewTarget returns its address). Placeholder.
     struct SView
     {
-        BYTE  m_abUnk00[0x98];
+        BYTE  m_abUnk00[8];
+        D3DVECTOR m_vPos;               // +0x08 of the camera
+        float m_fPad14;
+        D3DVECTOR m_vRight;             // +0x18 the camera's axes (a CFrame)
+        float m_fPad24;
+        D3DVECTOR m_vUp;                // +0x28
+        float m_fPad34;
+        D3DVECTOR m_vDir;               // +0x38
+        BYTE  m_abUnk44[0x54];
         float m_fUnk98;                 // +0x98 0 while there is nothing to draw
-        BYTE  m_abUnk9c[0x18];
+        BYTE  m_abUnk9c[4];
+        float m_fNearZ;                 // +0xa0 nothing nearer is drawn
+        BYTE  m_abUnkA4[4];
+        int   m_iCenterX;               // +0xa8 the middle of the picture
+        int   m_iCenterY;               // +0xac
+        BYTE  m_abUnkB0[4];
     } m_cView;                          // +0x24e8
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0

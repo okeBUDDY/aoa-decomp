@@ -214,3 +214,6 @@ void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
     if (pcNode)
         pcNode->MoveBefore(m_cWins.m_pcFirstNode);
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x4f2690 ?Add@?$CPtrDataList@VCGfxWinBase@@@@QAEPAV?$CPtrDNode@VCGfxWinBase@@@@PAVCGfxWinBase@@_N@Z

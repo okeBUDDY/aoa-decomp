@@ -12,6 +12,7 @@
 
 // Ship system type in CShipSystem::m_iType.
 #define SHIPSYS_TYPE_GUNS   0xc
+#define SHIPSYS_TYPE_MISSILE 0xf             // CTunedShipSystem
 #define SHIPSYS_TYPE_DEPRICATED16 0x10   // ceDepricated16
 #define SHIPSYS_TYPE_MOUNTS 0x14             // CMountSystemData
 #define ceSystemLast        0x1e             // number of system types
@@ -122,9 +123,10 @@ class CClassView
 public:
     virtual void Unknown0();
     virtual void Unknown1();
-    virtual void Unknown2();
+    virtual void Unknown2(void* pvLinker, unsigned long dwFlags);  // slot 2
     virtual void Unknown3();
     virtual void Unknown4(unsigned long dwFlags);              // slot 4
+    unsigned long GetViewId() const { return m_dwViewId; }
     unsigned long m_dwUnk04;    // +0x04
     unsigned long m_dwUnk08;    // +0x08
     unsigned long m_dwViewId;   // +0x0c node ID of its entry
@@ -132,16 +134,19 @@ public:
 
 // The object base a ship system shares with other scene objects (vtable
 // 0x59e004, scalar deleting dtor 0x4dae20). Placeholder name and slots.
-class CSceneObjBase
+template <class SELF>
+class CClassLinker
 {
 public:
-    CSceneObjBase()
+    typedef CPtrDNode<CClassView> CNode;
+
+    CClassLinker()
     {
-        m_cPending.m_bUniqueIDs = true;
         m_pcSelf = this;
         m_dwUnk3c = 0;
+        m_cPending.m_bUniqueIDs = true;
     }
-    virtual ~CSceneObjBase() { RemoveView(NULL); }              // slot 0
+    virtual ~CClassLinker() { RemoveView(NULL); }              // slot 0
     virtual void Unknown1(CClassView*);                         // slot 1 0x44e7f0
     virtual void Unknown2(CClassView*);                         // slot 2 0x44e7f0
 
@@ -151,12 +156,8 @@ public:
     {
         if (pcView)
         {
-            CNode* pcNode;
-            for (pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            {
-                if (pcNode->m_dwUnk14 == pcView->m_dwViewId)
-                    break;
-            }
+            unsigned long dwViewId = pcView->m_dwViewId;
+            CNode* pcNode = FindView(dwViewId);
 #line 115
             AOA_ASSERT(pcNode);
             pcView = pcNode->m_pcItem;
@@ -182,15 +183,34 @@ public:
         RebuildIndex();
     }
 
+    // link a view that is not linked yet
+    void AddView(CClassView* pcView)
+    {
+        ((CPtrDataList<CClassView>&)m_cViews).AddItem(pcView, pcView->GetViewId(), false);
+        RebuildIndex();
+        pcView->Unknown2(this, 0xffff);
+        Unknown1(pcView);
+    }
+
     // refill m_cIndex with the view nodes in list order (0x4dae80)
     void RebuildIndex()
     {
-        unsigned int uCount = m_cViews.m_uNodeCount;
-        m_cIndex.Remove(-1, -1);
-        m_cIndex.Add(uCount, NULL);
+        unsigned int uCount = m_cViews.GetCount();
+        m_cIndex.RemoveAll();
+        m_cIndex.AddNew(uCount);
         int i = 0;
+        for (CNode* pcNode = m_cViews.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+            m_cIndex[i++] = pcNode;
+    }
+
+    CNode* FindView(unsigned long dwId)
+    {
         for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            m_cIndex.m_pacList[i++] = pcNode;
+        {
+            if (pcNode->m_dwUnk14 == dwId)
+                return pcNode;
+        }
+        return NULL;
     }
 
     // whether changes go to the views at once (0x4b5240)
@@ -222,23 +242,42 @@ public:
             if (uWhat == 0)
                 m_cPending.RemoveAll();
             if (!m_cPending.GetItem(0))
-                *m_cPending.AddNode(uWhat)->m_pcItem = uWhat;
+                m_cPending.AddItem(uWhat, uWhat);
         }
     }
 
+    CClassView* GetView(int iIndex)
+    {
+        if (m_cIndex.m_uCount)
+            return m_cIndex[iIndex]->m_pcItem;
+        return NULL;
+    }
+
     // slot 4 0x4b4e10: field +8 of view iIndex's item, 0 without one
-    virtual unsigned long GetViewData(int iIndex);
+    virtual unsigned long GetViewData(int iIndex)
+    {
+        CClassView* pcView = GetView(iIndex);
+        if (pcView)
+            return pcView->m_dwUnk08;
+        return 0;
+    }
     virtual unsigned int GetViewCount();                        // slot 5 0x4d1970
     // slot 6 0x4b5190: report what iWhat names to pcGenView
-    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);
+    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
+    {
+#line 252
+        AOA_ASSERT(pcGenView);
+        pcGenView->OnUpdate(iWhat);
+    }
 
-    typedef CPtrDNode<CClassView> CNode;
     CPtrDList<CNode>                      m_cViews;             // +0x04
     CVarArray<CNode*>                     m_cIndex;             // +0x14
     CLinkIDList<unsigned int>             m_cPending;           // +0x28 changes held back (ids)
-    CSceneObjBase*                        m_pcSelf;             // +0x38
+    CClassLinker*                         m_pcSelf;             // +0x38
     unsigned long                         m_dwUnk3c;            // +0x3c
 };
+class CShipSystem;
+typedef CClassLinker<CShipSystem> CSceneObjBase;
 
 // The name a system carries, a plain base at +0x60 (FindByName).
 class CShipSysName
@@ -597,6 +636,7 @@ public:
     int                               m_iObjClass;      // +0x108 OBJCLASS_* of the vessel
     BYTE                              m_abUnk10c[4];    // +0x10c
     unsigned short                    m_usMaxSpeed;     // +0x110 throttle at full stick
+    unsigned short                    m_usUnk112;       // +0x112 how fast a missile flies
 };
 
 #endif

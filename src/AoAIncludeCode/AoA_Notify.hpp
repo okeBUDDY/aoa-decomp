@@ -24,6 +24,7 @@ struct SNotifyRecord                 // 0x2c bytes
         m_iUnk1c = 0;
     }
 
+    DWORD GetId() const { return m_dwId; }
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04 matched by the lookup at 0x4a11b0
     CStr           m_cName;          // +0x08
@@ -41,11 +42,18 @@ struct SNotifyRecord                 // 0x2c bytes
 struct SNotifyKey
 {
     SNotifyKey();                    // 0x4a0590
+    DWORD GetId() const { return m_dwId; }
 
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04
     CStr           m_cName;          // +0x08
     BYTE           m_bRank;          // +0x14 the player's squad rank (ESquadRank)
+};
+
+// An entry of a CDataHdlr's directory. Placeholder.
+struct SDataEntry                    // 0x118 bytes
+{
+    char  m_acName[0x118];           // +0x00 (the rest is not known)
 };
 
 // UtilCode store the records are serialized in.
@@ -62,9 +70,18 @@ public:
     // Entry iIndex as a new heap buffer (NULL past the end); its size goes to *puSize.
     char* GetEntry(int iIndex, unsigned int* puSize);    // 0x56b470
 
+    // The directory entry of entry iIndex; false past the end.
+    bool  GetEntryInfo(WORD usIndex, struct SDataEntry* psEntry);   // 0x56aad0 (placeholder name)
+    bool  WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
+                      int iArg5, int iArg6);        // 0x56ac00
+    bool  Commit(const char* pcName, int iArg);     // 0x56b940 (placeholder name)
+
     BYTE  m_abUnk00[0xe];
     bool  m_bOpen;                   // +0x0e
-    BYTE  m_abUnk0f[0x70 - 0xf];
+    BYTE  m_abUnk0f[0x64 - 0xf];
+    WORD  m_usEntries;               // +0x64
+    struct SDataEntry* m_pasEntries; // +0x68
+    BYTE  m_abUnk6c[4];
     char  m_acFile[0x178 - 0x70];    // +0x70 the data file's name
 };
 
@@ -110,6 +127,8 @@ public:
     bool GetRecord(SNotifyRecord* pcFillInfo, int iId); // 0x4a11b0
     // Read the next stored record (the first one when bRestart).
     bool FillNext(SNotifyRecord* pcFillRecord, bool bRestart);  // 0x4a1280
+    // The next arena entry (the first one when bRestart; placeholder name).
+    struct SArenaInfo* NextArena(bool bRestart);        // 0x4a1450
     struct SArenaInfo* FindArena(int iId);              // 0x4a1470
     int GetTotalPlayers();                              // 0x4a14a0 (placeholder name)
     // Look a player up by id (placeholder name).
@@ -117,6 +136,7 @@ public:
     // Add a record for pcRecord at the head of the list (log name
     // CAOANotify::AddNotificationEntry); an existing one for its id is returned.
     SNotifyRecord* AddNotificationEntry(SNotifyKey* pcRecord);     // 0x4a14d0
+    void UpdatePlayer(const char* pcName, DWORD dwId, int iRank, int iArg);    // 0x4a1990 (placeholder name)
     // Drop every item marked m_bRemoved, telling the listener; only while one listens.
     void PurgeFlaggedItems();                           // 0x4a15d0 (placeholder name)
     // Unlink and delete every record with m_bUnk20 set, telling the listener.

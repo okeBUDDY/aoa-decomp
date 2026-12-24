@@ -423,3 +423,7 @@ SDxFont::~SDxFont()
 // The glyph array's Remove, kept out of line from this obj. Near miss: the
 // original copies each 0x18-byte glyph with six movs, ours with rep movsd.
 // FUNCTION: 0x555f70 ?Remove@?$CVarArray@USDxGlyph@@@@QAEXJJ@Z
+
+// Compiled from headers in this file:
+// FUNCTION: 0x441aa0 ?SetNodeID@?$CLinkIDNode@USDxTextDraw@@I@@UAEXABI@Z
+// FUNCTION: 0x556080 ??0?$CLinkIDList@USDxTextDraw@@I@@QAE@XZ

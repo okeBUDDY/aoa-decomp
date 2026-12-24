@@ -10,8 +10,10 @@
 #include "VarArray.hpp"
 #include "XYZ.hpp"
 #include "Rect.hpp"
+#include "../GfxCode/GfxColor.hpp"
 
 typedef unsigned int uint32;
+typedef int int32;
 
 // A reserved cell of the stream (BeginBlock/EndBlock); the names are the
 // original's (assert text).
@@ -41,6 +43,19 @@ public:
             m_uBufSize = uSize;
         }
     }
+    // the same with the buffer from Alloc (the parameters are a guess)
+    CDataStream(int iSize, bool)
+    {
+        m_szDataBuf = NULL;
+        m_szWritePtr = NULL;
+        m_szReadPtr = NULL;
+        m_uBufSize = 0;
+        m_cResCellArray.SetSimpleCopy(true);
+        m_cResCellArray.SetGrowBy(10);
+        m_cOffsets.SetSimpleCopy(true);
+        m_cOffsets.SetGrowBy(10);
+        Alloc(iSize);
+    }
     ~CDataStream()
     {
         Free();
@@ -54,7 +69,16 @@ public:
         m_szReadPtr = szBuf;
         m_uBufSize = uSize;
     }
-    // the same with a check of the buffer
+    // give up the old buffer for szBuf (placeholder name; always inlined)
+    void Replace(char* szBuf, uint32 uSize)
+    {
+        Free();
+        m_szDataBuf = szBuf;
+        m_szWritePtr = szBuf;
+        m_szReadPtr = szBuf;
+        m_uBufSize = uSize;
+    }
+    // the same as Attach with a check of the buffer
     void SetBuffer(char* szBuffer, uint32 uSize)
     {
 #line 565
@@ -96,6 +120,13 @@ public:
 #line 98
         AOA_ASSERT((m_szReadPtr + lByteCount) < (m_szDataBuf + m_uBufSize));
         m_szReadPtr += lByteCount;
+    }
+    // skip a block whose size field comes next (placeholder name; always inlined)
+    void SkipBlock()
+    {
+        uint32 uSkip;
+        Read(uSkip);
+        Skip(uSkip);
     }
     // the data at lOffset from the read position, or lStartIndex bytes in
     // (placeholder names; an out-of-line copy of the first is at 0x449800)
@@ -173,6 +204,44 @@ public:
         m_szReadPtr += sizeof(ruInt);
     }
 
+    // Probably overloads of Write and Read for unsigned long and short; they have names of
+    // their own here so that DWORD arguments elsewhere keep going to the uint32 ones.
+    void WriteULong(unsigned long uInt)
+    {
+#line 235
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( uInt ) - m_szDataBuf ) < m_uBufSize);
+        memcpy(m_szWritePtr, &uInt, sizeof(uInt));
+        m_szWritePtr += sizeof(uInt);
+    }
+
+    void ReadULong(unsigned long& ruInt)
+    {
+#line 245
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
+        memcpy(&ruInt, m_szReadPtr, sizeof(ruInt));
+        m_szReadPtr += sizeof(ruInt);
+    }
+
+    void WriteShort(short iInt)
+    {
+#line 255
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((int32)(m_szWritePtr + sizeof( iInt ) - m_szDataBuf ) < (int32)m_uBufSize);
+        memcpy(m_szWritePtr, &iInt, sizeof(iInt));
+        m_szWritePtr += sizeof(iInt);
+    }
+
+    void ReadShort(short& iInt)
+    {
+#line 265
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( iInt ));
+        memcpy(&iInt, m_szReadPtr, sizeof(iInt));
+        m_szReadPtr += sizeof(iInt);
+    }
+
     void Write(float fFloat)
     {
 #line 315
@@ -226,6 +295,9 @@ public:
         m_szWritePtr += uSize;
         return m_cResCellArray.Add(sMark);
     }
+    // the usual 4-byte size field (placeholder name). The extra level is what keeps
+    // BeginBlock itself out of line in the systems' Write functions.
+    uint32 BeginBlock() { return BeginBlock(sizeof(uint32)); }
 
     void RemoveCell(uint32 uCellID)
     {
@@ -279,6 +351,58 @@ public:
 #line 482
         AOA_ASSERT(m_szReadPtr);
         rcStr.Read(*this);
+    }
+
+    void Write(const CRGB_f& rcRGB)
+    {
+#line 413
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( CRGB_f ) - m_szDataBuf ) < m_uBufSize);
+        *(CRGB_f*)m_szWritePtr = rcRGB;
+        m_szWritePtr += sizeof(CRGB_f);
+    }
+    void Read(CRGB_f& rcRGB)
+    {
+#line 423
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( CRGB_f ));
+        rcRGB = *(CRGB_f*)m_szReadPtr;
+        m_szReadPtr += sizeof(CRGB_f);
+    }
+
+    void Write(const SGfxColor& sObj)
+    {
+#line 432
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( sObj ) - m_szDataBuf ) < m_uBufSize);
+        *(SGfxColor*)m_szWritePtr = sObj;
+        m_szWritePtr += sizeof(sObj);
+    }
+    void Read(SGfxColor& rsRGB)
+    {
+#line 442
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( SRGB ));
+        rsRGB = *(SGfxColor*)m_szReadPtr;
+        m_szReadPtr += sizeof(SGfxColor);
+    }
+
+    // any other structure (0x4fb5b0 and 0x4fbb30 for a matrix)
+    template <class T> void WriteObj(const T& cObj)
+    {
+#line 453
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( cObj ) - m_szDataBuf ) < m_uBufSize);
+        *(T*)m_szWritePtr = cObj;
+        m_szWritePtr += sizeof(cObj);
+    }
+    template <class T> void ReadObj(T& rcObj)
+    {
+#line 462
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rcObj ));
+        rcObj = *(T*)m_szReadPtr;
+        m_szReadPtr += sizeof(rcObj);
     }
 
     char*  m_szDataBuf;   // +0x00

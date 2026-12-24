@@ -6,6 +6,7 @@
 
 #include "GfxWinBase.hpp"
 #include "../UtilCode/VarArray.hpp"
+#include "../UtilCode/Rect.hpp"
 
 class CGameWndMgr;
 
@@ -57,14 +58,14 @@ public:
     virtual void OnEnter();                          // slot 40 0x4f0fc0
     virtual void OnLeave();                          // slot 41 0x4f1000
 
-    void DrawImage(CGfxWinPart* pcImage, RECT rcSrc);   // 0x4f0c70
+    void DrawImage(CGfxWinPart* pcImage, SRect rcSrc);   // 0x4f0c70
     void Press();                                    // 0x4f1200
     void Release();                                  // 0x4f1220
     void AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify);    // 0x4f1240
     void RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify); // 0x4f13c0
-    void SetDownImage(CGfxWinPart* pcImage, const RECT* prcSrc);    // 0x4f1530
-    void SetUpImage(CGfxWinPart* pcImage, const RECT* prcSrc);      // 0x4f1570
-    void SetHoverImage(CGfxWinPart* pcImage, const RECT* prcSrc);   // 0x4f15b0
+    void SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc);    // 0x4f1530
+    void SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc);      // 0x4f1570
+    void SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc);   // 0x4f15b0
 
     unsigned char m_bDown : 1;       // +0x12c bit 0
     unsigned char m_bHover : 1;      //        bit 1
@@ -77,7 +78,7 @@ public:
     unsigned char m_abPad12d[7];     // +0x12d
     int           m_iState;          // +0x134 BTN_STATE_*
     CVarArray<CGfxWinPart*> m_cImages;   // +0x138 one per state
-    CVarArray<RECT> m_cSrcRects;     // +0x14c
+    CVarArray<SRect> m_cSrcRects;    // +0x14c
     unsigned long m_dwRepeatAt;      // +0x160
     unsigned long m_dwRepeatDelay;   // +0x164 120 ms by default
     CVarArray<IGfxBtnListener*> m_cListeners;   // +0x168

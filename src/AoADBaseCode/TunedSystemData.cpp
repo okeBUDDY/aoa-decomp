@@ -99,7 +99,7 @@ void CTunedShipSystem::Write(CDataStream* pcStream)
     CShipSystem::Write(pcStream);
     pcStream->Write((uint32)TUNEDDATAID);
     pcStream->Write((uint32)TUNEDDATAVER);
-    uint32 uMark = pcStream->BeginBlock(sizeof(uint32));
+    uint32 uMark = pcStream->BeginBlock();
     pcStream->Write(m_fD4);
     pcStream->Write(m_fD8);
     pcStream->Write((uint32)m_dwDC);
@@ -136,9 +136,7 @@ void CTunedShipSystem::Read(CDataStream* pcStream)
     pcStream->Read(uVer);
     if ((uVer & 0xffff0000) != (TUNEDDATAVER & 0xffff0000))
     {
-        uint32 uSkip;
-        pcStream->Read(uSkip);
-        pcStream->Skip(uSkip);
+        pcStream->SkipBlock();
         return;
     }
     uint32 uSize;
@@ -162,3 +160,6 @@ void CTunedShipSystem::Read(CDataStream* pcStream)
         pcStream->Read((uint32&)m_dwF8);
     }
 }
+
+// The deleting destructor as called through the second base class.
+// FUNCTION: 0x4de0e0 ??_ECTunedShipSystem@@WEA@AEPAXI@Z

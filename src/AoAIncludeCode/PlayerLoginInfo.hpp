@@ -29,8 +29,6 @@ struct SLoginRecord64
 // 8-byte record list stored in the .lgn (contents not recovered yet)
 struct SLoginRecord8
 {
-    SLoginRecord8() {}
-
     DWORD m_dwA;
     DWORD m_dwB;
 };
@@ -117,6 +115,14 @@ public:
                 m_iId = iIndex;
         }
         return iIndex;
+    }
+
+    // Index of a player's notify setting, or -1; bAdd makes a new one.
+    int FindNotify(DWORD dwId, bool bAdd);
+    DWORD GetNotify(DWORD dwId)
+    {
+        int iIndex = FindNotify(dwId, false);
+        return iIndex >= 0 ? m_cRecords8.m_pacList[iIndex].m_dwB : 0;
     }
 
     // flag tests as shifts of the whole word

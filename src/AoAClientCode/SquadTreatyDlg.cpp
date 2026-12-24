@@ -1,6 +1,7 @@
 // Squad treaties page of the Squads window (IDD 0xba). The original file
 // name is unknown.
 #include "StdAfx.h"
+#include "ActiveSkin.h"
 #include "StationChildB.h"
 #include "../UtilCode/Str.hpp"
 #include "ClientComm.h"
@@ -66,6 +67,96 @@ BEGIN_MESSAGE_MAP(CSquadTreatyDlg, CDialog)
     ON_COMMAND(ID_TREATY_40018, OnMenu40018)
     ON_COMMAND(ID_SQUAD_DETAILS, OnSquadDetails)
 END_MESSAGE_MAP()
+
+// FUNCTION: 0x401110
+BOOL CSquadTreatyDlg::OnInitDialog()
+{
+    CDialog::OnInitDialog();
+    ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
+    ISkinPanelPtr pPanel1 = GetDlgItem(0x53e)->GetControlUnknown();
+    pPanel1->raw_ApplySkin(pForm, NULL);
+    ISkinPanelPtr pPanel2 = GetDlgItem(0x53f)->GetControlUnknown();
+    pPanel2->raw_ApplySkin(pForm, NULL);
+    ISkinPanelPtr pPanel3 = GetDlgItem(0x516)->GetControlUnknown();
+    pPanel3->raw_ApplySkin(pForm, NULL);
+    ISkinPanelPtr pPanel4 = GetDlgItem(0x517)->GetControlUnknown();
+    pPanel4->raw_ApplySkin(pForm, NULL);
+
+    CListCtrl* pcSquads = (CListCtrl*)GetDlgItem(IDC_TREATY_LIST);
+    pcSquads->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcSquads->SetBkColor(SQUADS_BACK_COLOR);
+    pcSquads->SetTextColor(SQUADS_TEXT_COLOR);
+    CListCtrl* pcWith = (CListCtrl*)GetDlgItem(IDC_TREATY_SQUADS);
+    pcWith->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcWith->SetBkColor(SQUADS_BACK_COLOR);
+    pcWith->SetTextColor(SQUADS_TEXT_COLOR);
+    CListCtrl* pcTo = (CListCtrl*)GetDlgItem(IDC_TREATY_LIST3);
+    pcTo->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcTo->SetBkColor(SQUADS_BACK_COLOR);
+    pcTo->SetTextColor(SQUADS_TEXT_COLOR);
+    CListCtrl* pcFrom = (CListCtrl*)GetDlgItem(IDC_TREATY_LIST2);
+    pcFrom->SetTextBkColor(SQUADS_BACK_COLOR);
+    pcFrom->SetBkColor(SQUADS_BACK_COLOR);
+    pcFrom->SetTextColor(SQUADS_TEXT_COLOR);
+
+    ISkinButtonPtr pButton53d = GetDlgItem(0x53d)->GetControlUnknown();
+    pButton53d->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton540 = GetDlgItem(0x540)->GetControlUnknown();
+    pButton540->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton541 = GetDlgItem(0x541)->GetControlUnknown();
+    pButton541->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton542 = GetDlgItem(0x542)->GetControlUnknown();
+    pButton542->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton543 = GetDlgItem(0x543)->GetControlUnknown();
+    pButton543->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton544 = GetDlgItem(0x544)->GetControlUnknown();
+    pButton544->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton545 = GetDlgItem(0x545)->GetControlUnknown();
+    pButton545->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton547 = GetDlgItem(0x547)->GetControlUnknown();
+    pButton547->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pButton546 = GetDlgItem(0x546)->GetControlUnknown();
+    pButton546->raw_ApplySkin(pForm, NULL);
+
+    g_pAOAStationDlg->GetPlayerId();
+    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    m_pcSquadMgr->AddListener(this);
+    g_pClientComm->AddChatListener(this);
+
+    LVCOLUMN sColumn;
+    HWND hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "With";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+    sColumn.pszText = "Treaty";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
+    hList = GetDlgItem(IDC_TREATY_LIST3)->m_hWnd;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "To";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+    sColumn.pszText = "Treaty";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
+    hList = GetDlgItem(IDC_TREATY_LIST2)->m_hWnd;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "From";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+    sColumn.pszText = "Treaty";
+    sColumn.cx = 95;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
+    hList = GetDlgItem(IDC_TREATY_LIST)->m_hWnd;
+    sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    sColumn.pszText = "Squad";
+    sColumn.cx = 145;
+    ::SendMessage(hList, LVM_INSERTCOLUMN, 0, (LPARAM)&sColumn);
+
+    OnContextMenu(this, CPoint(100, 100));
+    return TRUE;
+}
 
 // FUNCTION: 0x401fb0 ?GetEventSinkMap@CSquadTreatyDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
@@ -592,7 +683,7 @@ void CSquadTreatyDlg::OnClick543()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402ef0
+// FUNCTION: 0x402ef0 ?OnClick546@CSquadTreatyDlg@@QAEXXZ
 void CSquadTreatyDlg::OnClick546()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -680,3 +771,7 @@ void CSquadTreatyDlg::OnSquadDetails()
 {
     MessageBox("Detailed Squad information is unavailable at this time", "Squad Details");
 }
+
+// Out-of-line copies of inline code from this obj:
+// FUNCTION: 0x4038b0 ?GetSquadList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// FUNCTION: 0x403730 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z

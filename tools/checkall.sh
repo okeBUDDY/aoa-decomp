@@ -8,8 +8,11 @@ command -v cl >/dev/null || { echo "cl not found: put the toolchain bin director
 cd "$(dirname "$0")/.."
 [ -n "${KEEP_OBJ:-}" ] || rm -rf build/obj
 rm -rf build/checkparts; mkdir -p build/checkparts
-find src -name '*.cpp' | sort | xargs -P "${JOBS:-$(nproc)}" -I{} sh -c \
-  'python3 tools/check.py "$1" > "build/checkparts/$(echo "$1" | tr / _).log" 2>&1 || true' _ {}
+# Files that #import a type library all write the same ActiveSkin.tlh/.tli, so they run one after another, as one job.
+imp=$(grep -rlE '#include ".*ActiveSkin\.h"|^#import' src | grep -v '/ActiveSkin\.h$' | sort)
+if grep -qv '\.cpp$' <<<"$imp"; then echo "a header includes ActiveSkin.h: checkall.sh can't tell which files import it" >&2; exit 1; fi
+{ tr '\n' ' ' <<<"$imp"; echo; find src -name '*.cpp' | sort | grep -vxF "$imp"; } | xargs -P "${JOBS:-$(nproc)}" -d '\n' -I{} sh -c \
+  'for f in $1; do python3 tools/check.py "$f" > "build/checkparts/$(echo "$f" | tr / _).log" 2>&1 || true; done' _ {}
 cat build/checkparts/*.log > build/check_full.log
 grep -E '^ERR|error C|Traceback' build/check_full.log || true
 python3 tools/progress.py

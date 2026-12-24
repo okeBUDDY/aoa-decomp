@@ -25,7 +25,12 @@ static DWORD s_dwNextSystemId;    // 0x5da444
 // FUNCTION: 0x4d2f00 ??_GCLifeLinker@@UAEPAXI@Z
 // FUNCTION: 0x4d63e0 ??_GCDamageScaleShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d6b10 ??_GCShipSystemType7@@UAEPAXI@Z
-// FUNCTION: 0x4dae20 ??_GCSceneObjBase@@UAEPAXI@Z
+// FUNCTION: 0x4dae80 ?RebuildIndex@?$CClassLinker@VCShipSystem@@@@QAEXXZ
+// FUNCTION: 0x4da850 ??1?$CClassLinker@VCShipSystem@@@@UAE@XZ
+// FUNCTION: 0x4b4c60 ?RemoveView@?$CClassLinker@VCShipSystem@@@@UAEXPAVCClassView@@@Z
+// FUNCTION: 0x4b4e10 ?GetViewData@?$CClassLinker@VCShipSystem@@@@UAEKH@Z
+// FUNCTION: 0x4b5190 ?UpdateView@?$CClassLinker@VCShipSystem@@@@UAEXPAVIGenObjView@@HH@Z
+// FUNCTION: 0x4dae20 ??_G?$CClassLinker@VCShipSystem@@@@UAEPAXI@Z
 // FUNCTION: 0x4daec0 ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@ABK_N@Z
 CShipSystem::~CShipSystem()
 {
@@ -116,7 +121,7 @@ void CShipSystem::Write(CDataStream* pcStream)
 {
     pcStream->Write((uint32)SHIPSYSDATAID);
     pcStream->Write((uint32)SHIPSYSDATAVER);
-    uint32 uMark = pcStream->BeginBlock(sizeof(uint32));
+    uint32 uMark = pcStream->BeginBlock();
     pcStream->Write(m_cName);
     SShipSystemDef sDef;
     GetDefinition(&sDef);
@@ -1140,3 +1145,10 @@ CShipSystem* CShipSystems::FindBest(int iType, DWORD dwId, const char* pcName)
         return pcBest->m_pcItem;
     return NULL;
 }
+
+// Compiled from the headers (inlines, template members and deleting destructors).
+// FUNCTION: 0x4d6400 ??1CDamageScaleShipSystem@@UAE@XZ
+// FUNCTION: 0x4d6b30 ??1CShipSystemType7@@UAE@XZ
+
+// The deleting destructor as called through the second base class.
+// FUNCTION: 0x4db950 ??_ECAbsorbShipSystem4@@WEA@AEPAXI@Z

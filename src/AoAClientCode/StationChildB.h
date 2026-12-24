@@ -78,6 +78,7 @@ public:
 
     void SetRank(int iRank);            // 0x403270 (folded with the treaty page's)
     void SetSquad(CString strSquad);    // 0x407210
+    void FillList(CVarArray<SSquadListEntry> cList);        // 0x4070d0 search results
 
     afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);    // 0x4073b0
     afx_msg void OnCommand469();        // 0x4063c0

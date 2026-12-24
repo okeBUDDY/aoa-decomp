@@ -8,6 +8,8 @@ struct SRect
 {
     int left, top, right, bottom;
 
+    SRect() {}
+
     SRect& operator=(const SRect& rs)
     {
         left = rs.left;

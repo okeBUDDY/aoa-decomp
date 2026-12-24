@@ -124,7 +124,9 @@ public:
     operator const char*() const { return m_pcStr; }
     // never NULL: "" for an unset string
     const char* Str() const { return m_pcStr != 0 ? m_pcStr : ""; }
+    char* GetBuffer() { return m_pcStr; }
     unsigned int GetLength() const { return m_uLength; }
+    unsigned int GetSize() const { return m_uAlloc; }
     bool operator==(const char* pcStr) const
     {
         if (pcStr == 0)
