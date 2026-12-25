@@ -38,10 +38,17 @@ public:
 
     void SetAxes(const CVector& rvRight, const CVector& rvUp);  // 0x53d010
     void SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax);       // 0x53d050
+    // the same, expanded inline
+    void SetPart(const SFVFUV& rsMin, const SFVFUV& rsMax)
+    {
+        m_sMinUV = rsMin;
+        m_sMaxUV = rsMax;
+        m_bPart = rsMin.u != 0.0f || rsMin.v != 0.0f || rsMax.u != 1.0f || rsMax.v != 1.0f;
+    }
     // works out size and place for a view; false when it can't be seen
     bool Update(CDx7Api::SView* psView, CFrame* pcFrame);       // 0x53d0c0
 
-    DWORD     m_dwUnk04;
+    unsigned int m_uId;             // +0x04
     DWORD     m_dwUnk08;
     CStr      m_cName;              // +0x0c
     float     m_fSpin;              // +0x18 radians a second
@@ -50,7 +57,7 @@ public:
     float     m_fMaxSize;           // +0x24
     EShape    m_eShape;             // +0x28
     unsigned int m_uBlock;          // +0x2c its part of the shared lists
-    DWORD     m_dwUnk30;
+    DWORD     m_dwTexture;          // +0x30
     bool      m_bStands;            // +0x34 the position is the lower edge's
     bool      m_bTurns;             // +0x35 towards the camera
     bool      m_bUpright;           // +0x36 as the camera is

@@ -15,7 +15,7 @@ struct SDropItem
     int           m_iIndex;          // +0x00 position when added
     unsigned long m_dwData;          // +0x04 owner's value (also the node ID)
     CStr          m_cText;           // +0x08
-    RECT          m_rc;              // +0x14 on the window surface
+    SRect         m_rc;              // +0x14 on the window surface
     int           m_iDrawState;      // +0x24 state last drawn (BTN_STATE_NONE at first)
     int           m_iState;          // +0x28 BTN_STATE_*
 };
@@ -79,12 +79,12 @@ public:
     unsigned char m_bCloseOnLeave : 1;  //     bit 3 hide when the cursor leaves, show over m_rcOpen
     unsigned char m_bCloseOnPick : 1;   //     bit 4 hide when an item is picked
     unsigned long m_dwUnk130;        // +0x130
-    RECT          m_rcOpen;          // +0x134 shows the list (window relative)
+    SRect         m_rcOpen;          // +0x134 shows the list (window relative)
     int           m_iHeight;         // +0x144 total item height
     CLinkIDList<SDropItem, unsigned int> m_cItems;   // +0x148
     CDropNode*    m_pcTopNode;       // +0x158 first item in view
     CDropNode*    m_pcHotNode;       // +0x15c item under the cursor
-    RECT          m_rcUnk160;        // +0x160
+    SRect         m_rcUnk160;        // +0x160
     IDropListNotify* m_pcNotify;     // +0x170
 };
 

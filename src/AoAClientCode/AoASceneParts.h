@@ -179,7 +179,7 @@ public:
 class CDxSurface;
 
 // GfxCode window manager for the 2D overlays (ctor 0x4f1610).
-class CGfx52fd60;
+class CDxGunHeatDisplay;
 class CSceneWinMgr
 {
 public:
@@ -189,7 +189,7 @@ public:
     virtual bool OnKeys(class CKeyMgr* pcKeys);     // slot 2 true when a window took the keys
     virtual void SetGfx(CDx7Api* pcGfx);            // slot 3
     CSceneWin* Find(const char* pcName);              // 0x4f1b60
-    void Add4f18c0(CGfx52fd60* pcWin, int iArg);    // 0x4f18c0
+    void Add4f18c0(CDxGunHeatDisplay* pcWin, int iArg);    // 0x4f18c0
     void Unknown4f1f40();                           // 0x4f1f40
     void Unknown4f1f60();                           // 0x4f1f60
     void Unknown4f1f80();                           // 0x4f1f80
@@ -486,7 +486,7 @@ public:
     void Set539c20(class CShipSystems* p);   // 0x539c20
     BYTE m_ab[0x214];
 };
-class CDxTrails         : public CSceneWin { public: CDxTrails();         BYTE m_ab[0x948]; };  // 0x562b20
+class CDxTexShow         : public CSceneWin { public: CDxTexShow();        BYTE m_ab[0x948]; };  // 0x562b20 (DxTexShow.hpp)
 class CDxTgtShipWin     : public CSceneWin
 {
 public:
@@ -495,7 +495,7 @@ public:
     BYTE m_ab[0x2b0];
 };  // 0x557db0
 
-extern CDxTrails*     g_pcTrails;        // 0x5e352c
+extern CDxTexShow*    g_pcTexShow;        // 0x5e352c
 extern CDxTgtShipWin* g_pcTgtShipWin;    // 0x5e3530
 extern CGameWndMgr*   g_pcGameWndMgr;    // 0x6077a8
 

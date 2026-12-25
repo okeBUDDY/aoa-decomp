@@ -285,6 +285,7 @@ public:
     T*                  m_pcItem;       // +0x10
     ID                  m_cID;          // +0x14
     T* GetItem() { return m_pcItem; }
+    CLinkIDNode* GetNext() const { return m_pcNext; }
 };
 
 template <class T, class ID = unsigned int>
@@ -309,6 +310,14 @@ public:
     CLinkIDNode<T, ID>* Find(const ID& rcID);
     // a new node with ID rcID and a copy of rcItem (placeholder name)
     void AddItem(const ID& rcID, const T& rcItem) { *AddNode(rcID)->m_pcItem = rcItem; }
+    // the same as Find, expanded where Find stays a call (placeholder name)
+    CLinkIDNode<T, ID>* FindNode(const ID& rcID)
+    {
+        for (CLinkIDNode<T, ID>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->m_cID == rcID)
+                return pcNode;
+        return NULL;
+    }
     // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
     T* GetItem(const ID& rcID);
     // the node at uIndex, or NULL past the end (a copy is at 0x47a040)
@@ -349,6 +358,8 @@ public:
     bool                m_bUniqueIDs;   // +0x0c
 
     unsigned int GetCount() const { return m_uNodeCount; }
+    CLinkIDNode<T, ID>* GetFirstNode() const { return m_pcFirstNode; }
+    bool HasUniqueIDs() const { return m_bUniqueIDs; }
 };
 
 #ifdef LINKLIST_DEFINE_FIND
@@ -378,7 +389,7 @@ T* CLinkIDList<T, ID>::GetItem(const ID& rcID)
 template <class T, class ID>
 CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode(const ID& rcID)
 {
-    if (m_bUniqueIDs)
+    if (HasUniqueIDs())
     {
         CLinkIDNode<T, ID>* pcOld = Find(rcID);
         if (pcOld)

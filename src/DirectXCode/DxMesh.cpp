@@ -162,7 +162,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFl
 #line 250 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
     AOA_ASSERT(rcVertexList.GetCount() > 0);
 #line 252
-    AOA_ASSERT(GetFlags());
+    AOA_ASSERT(GetContentFlags());
     if (GetStride() == 0)
         Rebuild();
     if (bReplace)
@@ -424,7 +424,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DW
         if (m_bShown && GetVertexCount() != 0)
             Draw(piDevice, dwFlags);
         if (m_cFaceLines.m_bShown || m_cVertexLines.m_bShown)
-            g_pDx7Api->m_cRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
+            g_pDx7Api->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
         if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0)
             m_cFaceLines.Draw(piDevice, 0);
         if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0)

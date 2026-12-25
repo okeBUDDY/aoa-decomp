@@ -31,6 +31,16 @@ public:
         m_pcStr = new char[uLen + 1];
         m_pcStr[0] = '\0';
     }
+    // and with m_pcStr cleared first (the object database at 0x4cf160)
+    enum EClearBuffer { CLEAR_BUFFER };
+    CStr(unsigned int uLen, EClearBuffer)
+    {
+        m_pcStr = 0;
+        m_uAlloc = uLen;
+        m_uLength = 0;
+        m_pcStr = new char[uLen + 1];
+        m_pcStr[0] = '\0';
+    }
     ~CStr() { if (m_pcStr != 0) delete [] m_pcStr; }
 
     void Set(const char* pcStr);
@@ -95,6 +105,18 @@ public:
         else
             Format("%s%c", Str(), c);
     }
+    CStr& operator+=(char c)        // 0x4cee50
+    {
+        if (m_uLength + 2 <= m_uAlloc)
+        {
+            m_pcStr[m_uLength] = c;
+            m_pcStr[m_uLength + 1] = '\0';
+            UpdateLength();
+        }
+        else
+            Format("%s%c", Str(), c);
+        return *this;
+    }
     void Write(class CDataStream& rcStream);
     void Read(class CDataStream& rcStream);
     void Truncate(int iPos);
@@ -127,23 +149,26 @@ public:
     char* GetBuffer() { return m_pcStr; }
     unsigned int GetLength() const { return m_uLength; }
     unsigned int GetSize() const { return m_uAlloc; }
-    bool operator==(const char* pcStr) const
-    {
-        if (pcStr == 0)
-            pcStr = "";
-        return strcmp(Str(), pcStr) == 0;
-    }
     bool operator==(const CStr& rcStr) const { return strcmp(Str(), rcStr.Str()) == 0; }
     // Not seen in use. OCStoreDlg.cpp's schedules depend on how many functions
     // come before them, and these three bring the number back.
     bool operator!=(const CStr& rcStr) const { return !(*this == rcStr); }
-    bool operator!=(const char* pcStr) const { return !(*this == pcStr); }
+    bool operator!=(const char* pcStr) const;
     char operator[](int i) const { return m_pcStr[i]; }
 
     char*        m_pcStr;    // +0x00
     unsigned int m_uLength;  // +0x04
     unsigned int m_uAlloc;   // +0x08 (capacity, excluding the terminator)
 };
+
+inline bool operator==(const CStr& rcLeft, const char* pcRight)     // 0x4c7870
+{
+    if (pcRight == 0)
+        pcRight = "";
+    return strcmp(rcLeft.Str(), pcRight) == 0;
+}
+
+inline bool CStr::operator!=(const char* pcStr) const { return !(*this == pcStr); }
 
 CStr operator+(const CStr& rcLeft, const char* pcRight);   // 0x528160 (COMDAT, not inlined)
 

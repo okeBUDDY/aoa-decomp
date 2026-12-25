@@ -8,9 +8,11 @@
 #include "../UtilCode/LifeLinker.hpp"
 #include "../AoADBaseCode/AoA_ShipSystem.hpp"
 #include "AutoPilot.hpp"
+#include "TargetingAI.hpp"
+#include "../AoAIncludeCode/ShotPredictor.hpp"
 
 class CAIScript;
-class CShotPredictor;
+class CGunShipSystem;
 class CGfxItemBase;
 struct SAlliesTick;
 
@@ -66,22 +68,6 @@ struct SAimPoint
 {
     D3DVECTOR m_vPos;                   // +0x00
     D3DVECTOR m_vVelocity;              // +0x0c
-};
-
-// Picks targets (TargetingAI.cpp, 0x174 bytes). Placeholder.
-class CTargetingAI : public CLifeLinker
-{
-public:
-    CTargetingAI();                             // 0x4e7210
-    virtual ~CTargetingAI();                    // 0x4e7680
-
-    void SetGfxObj(CGameShipLabel* pcGfx);      // 0x4e7860 links the ship's graphics object (placeholder name)
-    void SetUnk4e7a60(DWORD dwArg);             // 0x4e7a60
-    void AddTeam(DWORD dwTeam);                 // 0x4e7a70 (placeholder name)
-    void RemoveTeam(DWORD dwTeam);              // 0x4e7ba0 (placeholder name)
-    void Update(DWORD dwNow);                   // 0x4e7ea0 (placeholder name)
-
-    BYTE m_abUnk01c[0x174 - sizeof(CLifeLinker)];
 };
 
 // The graphics object that shows a system (the name is from log texts).
@@ -148,6 +134,7 @@ public:
     }
 
     float GetAccuracy() const { return m_fAccuracy; }
+    CTargetingAI* GetTargeting() { return m_pcTargeting; }
 
     CObjectAI*      m_pcNext;                   // +0x004
     int             m_iUnk08;                   // +0x008
@@ -156,7 +143,7 @@ public:
     SAIParams       m_sParams;                  // +0x014
     CGameShip*      m_pcShip;                   // +0x05c
     CShipSystem*    m_pcSystem;                 // +0x060 the system it controls, NULL for the ship
-    float           m_fUnk64;                   // +0x064
+    DWORD           m_dwScanTime;               // +0x064 when to look for a target again
     int             m_iTargetDist;              // +0x068
     DWORD           m_dwUnk6c;                  // +0x06c
     DWORD           m_dwUnk70;                  // +0x070
@@ -223,12 +210,80 @@ public:
     CAutoPilot m_cPilot;                        // +0x2cc
 };
 
-class CTurretAI : public CObjectAI              // 0x2e8 bytes
+// Flies a computer player's ship by robot_ai.scr (0x59e75c). Placeholder names.
+class CRobotAI : public CObjectAI               // 0x2d0 bytes
+{
+public:
+    // more of m_sParams.m_cInitialMode
+    enum { MODE_JINK = 1, MODE_RETURN_FIRE = 2, MODE_ATTACK = 3, MODE_GO_HOME = 5 };
+
+    CRobotAI();                                 // 0x4e6420
+                                                // slot 0, 0x4e6480 the compiler's own
+    virtual void DoTick();                      // 0x4e6490
+    virtual int GetKind() { return 1; }         // 0x521210 (folded)
+    virtual void TickMode1();                   // 0x4e66a0 jinking
+    virtual void TickMode3();                   // 0x4e66e0 after the target
+    virtual void TickIdle();                    // 0x4e68b0
+    virtual void TickMode2();                   // 0x4e6940 hit, before it returns fire
+    virtual void TickMode5();                   // 0x4e6a20 back to m_vUnka4
+
+    void Jink();                                // 0x4e6b10 a random turn (placeholder name)
+
+    // the self ship it is after
+    CGameSelf* GetPrey() { return m_pcShip->m_pcUnk2bc; }
+    // the engine by the distance to the target
+    void SetEngine()
+    {
+        if ((DWORD)m_iTargetDist < 4000)
+        {
+            m_pcShip->m_sState.m_dwControls &= ~1;
+            m_pcShip->m_sState.m_dwControls |= 0x20;
+        }
+        else
+        {
+            if ((DWORD)m_iTargetDist < 11000)
+                m_pcShip->m_sState.m_dwControls &= ~1;
+            else
+                m_pcShip->m_sState.m_dwControls |= 1;
+            m_pcShip->m_sState.m_dwControls &= ~0x20;
+        }
+    }
+
+    int        m_iThreat;                       // +0x2b8 of the target
+    DWORD      m_dwModeTime;                    // +0x2bc when to leave the mode
+    DWORD      m_dwDodgeTime;                   // +0x2c0 when to stop dodging
+    bool       m_bNew;                          // +0x2c4
+    float      m_fThrottle;                     // +0x2c8 the ship's own when it was new
+    CGameSelf* m_pcAssigned;                    // +0x2cc the ship to go after, NULL: any
+};
+
+// Aims and fires a turret (0x59e7b4, 0x59e7f0). A turret is an object of its
+// own, or a gun of a ship.
+class CTurretAI : public CObjectAI, public CTargetSeeker    // 0x2e8 bytes
 {
 public:
     CTurretAI();                                // 0x4e9410
+                                                // slot 0, 0x4e94c0 the compiler's own
+    virtual void DoTick();                      // slot 1, 0x4e9660
+    virtual int GetKind() { return 3; }         // slot 2, 0x4e9490
+    virtual void SetObject(CGameShip* pcShip);  // slot 3, 0x4e9cb0
+    // log text: "CTurretAI::SetTarget"; ChangeTarget is the one to call
+    virtual void SetTarget(CGameShip* pcTarget);    // slot 4, 0x4e9520
 
-    BYTE m_abUnk2b8[0x30];
+    // CTargetSeeker's
+    virtual bool ChangeTarget(CGameShip* pcTarget); // slot 1, 0x4e9550
+    virtual CGfxItemBase* GetGfx();             // slot 2, 0x4e9610
+
+    CGunShipSystem* GetGun() { return (CGunShipSystem*)m_pcSystem; }
+    // sets m_bOnTarget by how far it still has to turn: nearer than 15 km it
+    // may be up to 10 degrees off, else 2
+    void CheckAim(float fDist);
+
+    CTurnMath      m_cTurn;                     // +0x2d0
+    CShotPredictor m_cPredictor;                // +0x2d4
+    bool           m_bShipGun;                  // +0x2e4 a gun of a ship
 };
+
+typedef char CheckTurretAI[sizeof(CTurretAI) == 0x2e8 ? 1 : -1];
 
 #endif

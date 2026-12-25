@@ -8,7 +8,7 @@
 // FUNCTION: 0x53ce70 ??0CDxQuad@@QAE@XZ
 CDxQuad::CDxQuad() : m_cPlace(true)
 {
-    m_dwUnk04 = 0;
+    m_uId = 0;
     m_dwUnk08 = 0;
     m_bShown = true;
     m_uBlock = 0;

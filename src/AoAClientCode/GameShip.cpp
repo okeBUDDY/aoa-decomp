@@ -215,7 +215,7 @@ void CGameShip::Update(DWORD dwFrameTime)
         {
             if (pcSlot->m_iLoaded > 0)
             {
-                CShipSystems* pcType = (CShipSystems*)g_cResMgr.FindObjType(pcSlot->m_cName.Str());
+                CObjectSystems* pcType = (CObjectSystems*)g_cResMgr.FindObjType(pcSlot->m_cName.Str());
                 if (pcType)
                 {
                     CTunedShipSystem* pcWarhead = (CTunedShipSystem*)pcType->Get(0xf);
@@ -653,7 +653,7 @@ void CGameShip::Refill()
     CShipSystem* pcShield = m_pcSystems->FindByName("Shield");
     if (pcShield)
         pcShield->m_fLevel = pcShield->GetMax();
-    CShipSystems* pcType = (CShipSystems*)g_cResMgr.FindObjType(m_pcSystems->GetTypeName());
+    CObjectSystems* pcType = (CObjectSystems*)g_cResMgr.FindObjType(m_pcSystems->GetTypeName());
     if (pcType)
     {
         for (CShipSystem* pcMount = pcType->GetFirstMount(OBJCLASS_MISSILE); pcMount; pcMount = pcType->GetNextMount())
@@ -708,7 +708,7 @@ void CGameShip::TakeDamage(float fDamage, float fScale)
     }
     else if (m_pcSystems && this == g_pGame->GetSelf())
     {
-        m_pcSystems->TakeDamage(fDamage, fScale);
+        m_pcSystems->DoDamage(fDamage, fScale);
         CShipSystem* pcShield = m_pcSystems->FindByName("Shield");
         if (pcShield && pcShield->m_fLevel / pcShield->m_fMax < m_fDamageAlarm)
         {
@@ -722,18 +722,17 @@ void CGameShip::TakeDamage(float fDamage, float fScale)
     }
 }
 
-// near-miss: the original's inline budget keeps every Ran1 out of line
 // FUNCTION: 0x49e490 ?DoSimpleDamage@CGameShip@@QAE_NM@Z
 bool CGameShip::DoSimpleDamage(float fDamage)
 {
     float fLoss = fDamage * 0.5f;
-    if (m_iUnk1d8 == 1)
+    if (GetUnk1d8() == 1)
         fLoss *= 10.0f;
     m_fShield -= fLoss;
     if (m_bUnk30c && !g_pGame->m_bUnkddb00 && m_iUnk1c0 == -1)
         g_pClientComm->SendShipKilled(0, this);
-    if (m_fShield > 0.0f)
-        return false;
+    if (m_fShield <= 0.0f)
+    {
 
     m_fShield = m_fMaxShield;
     CStr cText;
@@ -741,7 +740,7 @@ bool CGameShip::DoSimpleDamage(float fDamage)
     switch (m_dwUnk1e0)
     {
     case 0:
-        cText.Format("%s destroyed", m_szName);
+        cText.Format("%s destroyed", GetName());
         m_bDead = true;
         if (g_pGame->m_bUnkddb00)
         {
@@ -752,19 +751,18 @@ bool CGameShip::DoSimpleDamage(float fDamage)
         break;
     case 1:
     {
-        cText.Format("%s respawned", m_szName);
-        int iZ = g_pRandom->RandRange((int)m_sState.m_vPos.z - 2000, (int)m_sState.m_vPos.z + 2000);
-        int iY = g_pRandom->RandRange((int)m_sState.m_vPos.y - 2000, (int)m_sState.m_vPos.y + 2000);
-        int iX = g_pRandom->RandRange((int)m_sState.m_vPos.x - 2000, (int)m_sState.m_vPos.x + 2000);
-        m_sState.SetPos((float)iX, (float)iY, (float)iZ);
+        cText.Format("%s respawned", GetName());
+        m_sState.SetPos((float)g_pRandom->RandRange((int)m_sState.m_vPos.x - 2000, (int)m_sState.m_vPos.x + 2000),
+                           (float)g_pRandom->RandRange((int)m_sState.m_vPos.y - 2000, (int)m_sState.m_vPos.y + 2000),
+                           (float)g_pRandom->RandRange((int)m_sState.m_vPos.z - 2000, (int)m_sState.m_vPos.z + 2000));
         break;
     }
     case 2:
-        cText.Format("%s disabled", m_szName);
+        cText.Format("%s disabled", GetName());
         g_pGame->SetObjectDormant(this, 0);
         break;
     case 3:
-        cText.Format("%s disabled timed", m_szName);
+        cText.Format("%s disabled timed", GetName());
         if (g_pGame->m_bUnkddb00 || !g_pGame->GetSelf()->IsChatEnabled())
         {
             m_iUnk1c0 = 60000;
@@ -781,6 +779,8 @@ bool CGameShip::DoSimpleDamage(float fDamage)
     }
     g_cLog.Printf((const char*)cText);
     return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x49e850 ?ToggleUnk198@CGameShip@@QAEXXZ
@@ -1170,7 +1170,7 @@ void CGameShip::Fn49f1f0()
         }
         else
         {
-            CShipSystems* pcSystems = m_pcSystems;
+            CObjectSystems* pcSystems = m_pcSystems;
             CMountShipSystem* pcMount = (CMountShipSystem*)pcSystems->GetFirstMount(OBJCLASS_MISSILE);
             bool bLoaded = false;
             for (; pcMount; pcMount = (CMountShipSystem*)pcSystems->GetNextMount())
@@ -1196,7 +1196,7 @@ void CGameShip::Fn49f1f0()
                 pcShield->m_fLevel = pcShield->GetMax();
             bRepaired = true;
         }
-        CShipSystems* pcSystems = m_pcSystems;
+        CObjectSystems* pcSystems = m_pcSystems;
         if (pcSystems)
         {
             pcSystems->m_f88 = 0.1f;

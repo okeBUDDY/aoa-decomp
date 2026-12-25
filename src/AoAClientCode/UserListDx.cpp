@@ -19,7 +19,7 @@ void CTimeWinDx::Draw(IDirect3DDevice7* piDevice)
 {
     if (!m_bShown)
         return;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);

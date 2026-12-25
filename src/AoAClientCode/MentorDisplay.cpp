@@ -122,20 +122,20 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D)
 
     SWinColor sWhite(255, 255, 255);
     sPart.SetPosSize(1, 91, 20, 14);
-    SRect sUp = sPart;
     SRect sHover = sPart;
     SRect sDown = sPart;
-    sHover.Offset(0, 17);
-    sUp.Offset(0, 34);
+    SRect sUp = sPart;
+    sDown.Offset(0, 17);
+    sHover.Offset(0, 34);
     for (unsigned int i = 0; i < m_cButtons.GetCount(); i++)
     {
         m_cButtons.GetList()[i].SetBlock(&m_cBlock, NULL, &m_sTexSize);
-        m_cButtons.GetList()[i].SetState(DXBTN_DOWN, &sWhite, &sDown, 0);
         m_cButtons.GetList()[i].SetState(DXBTN_UP, &sWhite, &sUp, 0);
         m_cButtons.GetList()[i].SetState(DXBTN_HOVER, &sWhite, &sHover, 0);
-        sDown.Offset(20, 0);
+        m_cButtons.GetList()[i].SetState(DXBTN_DOWN, &sWhite, &sDown, 0);
         sUp.Offset(20, 0);
         sHover.Offset(20, 0);
+        sDown.Offset(20, 0);
     }
     m_cTable.Setup(pc3D);
     m_cTable.AddColumn("Text", 100, 0);
@@ -331,7 +331,7 @@ void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);

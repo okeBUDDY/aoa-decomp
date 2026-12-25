@@ -53,9 +53,9 @@ void CDxTextMgr::SetLayer(int iLayer)
 }
 
 // FUNCTION: 0x5534c0
-void CDxTextMgr::AddLayer()
+int CDxTextMgr::AddLayer()
 {
-    m_cLayers.Add(1, NULL);
+    return m_cLayers.Add(1, NULL);
 }
 
 // FUNCTION: 0x5534d0
@@ -194,7 +194,7 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
     if ((int)pcItem->m_adwInfo[0] < iWidth)
         iWidth = pcItem->m_adwInfo[0];
     int iHeight = pcItem->m_adwInfo[1];
-    RECT rc;
+    SRect rc;
     rc.left = ppt->x;
     rc.top = ppt->y;
     switch (iAlign)
@@ -291,7 +291,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
         }
     }
 
-    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
     CDxStageStates* pcStage = &m_pTarget->m_cStageStates;

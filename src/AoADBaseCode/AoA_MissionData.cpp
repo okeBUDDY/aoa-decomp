@@ -2,9 +2,10 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
+// Not used here: the number of declarations decides the code of 0x4cc510 and 0x4cd050.
+#include "../UtilCode/Random.hpp"      // unused
+#include "../AoAIncludeCode/Params.hpp"      // unused
 #include "AoA_MissionData.hpp"
-// Not used here: the number of declarations decides the code of 0x4cc510.
-#include "../UtilCode/Timer.hpp"      // unused
 
 // FUNCTION: 0x4c9da0
 CMission::CMission(const char* pcName)

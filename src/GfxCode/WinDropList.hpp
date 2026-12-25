@@ -32,6 +32,7 @@ public:
     bool OnChar(unsigned char ucChar);               // 0x513ed0 false if it was not used
     void SetText(const char* pcText);                // 0x514160
     void Clear();                                    // 0x5141a0
+    void SetReadOnly(bool bOn) { m_bReadOnly = bOn; }
 
     CStr          m_cText;           // +0x10c
     unsigned int  m_uCursor;         // +0x118

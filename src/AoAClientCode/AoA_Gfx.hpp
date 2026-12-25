@@ -119,21 +119,10 @@ public:
 // Objects the constructor creates.
 class CGfx47c2f0 { public: CGfx47c2f0(); float m_fViewDist; BYTE m_ab[0x14]; };   // 0x47c2f0
 
-class CGfx52fd60                                         // 0x52fd60
-{
-public:
-    CGfx52fd60();
-    virtual ~CGfx52fd60();
-    virtual void Unknown1();  virtual void Unknown2();  virtual void Unknown3();
-    virtual void Unknown4();  virtual void Unknown5();  virtual void Unknown6();
-    virtual void Unknown7();  virtual void Unknown8();  virtual void Unknown9();
-    virtual void Unknown10(); virtual void Unknown11(); virtual void Unknown12();
-    virtual void Place(int x, int y, int iArg);         // slot 13
-    BYTE m_ab[0x15c];
-};
+class CDxGunHeatDisplay;                             // DxGunHeatDisplay.hpp
 class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); void Restore(); BYTE m_ab[0x2c]; };   // Restore 0x51cb30   // 0x51ca50 / 0x51ca80, Init 0x51d630
 class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
-class CGfx531700 { public: CGfx531700(); virtual ~CGfx531700(); BYTE m_ab[0x74]; };    // 0x531700
+class CDxGunshot;                                    // DxGunshot.hpp
 // 0x53f800; its gunshot listener base sits at +0x58
 class CGfx53f800Base { public: virtual ~CGfx53f800Base(); BYTE m_ab[0x54]; };
 class CGfx53f800 : public CGfx53f800Base, public CGunshotNotify
@@ -164,7 +153,7 @@ public:
     DWORD m_dwUnk2c, m_dwUnk30, m_dwUnk34, m_dwUnk38, m_dwUnk3c;
 };
 
-class CWarningIndicator;
+class CDxCenterAim;
 class CGameShipLabel;
 
 // Direct3D layer as the game extends it. No members; it only gets its own
@@ -243,11 +232,11 @@ public:
     CGfx443b20                      m_c2c10;                  // +0x2c10
     CGfx51ca50*                     m_p2c88;                  // +0x2c88
     CGfx5561e0*                     m_p2c8c;                  // +0x2c8c
-    CGfx531700*                     m_p2c90;                  // +0x2c90
+    CDxGunshot*                     m_p2c90;                  // +0x2c90
     CGfx53f800*                     m_p2c94;                  // +0x2c94
     CDxStarmap*                     m_pcDxStarmap;            // +0x2c98
-    CGfx52fd60*                     m_p2c9c;                  // +0x2c9c
-    CWarningIndicator*              m_pWarning;               // +0x2ca0
+    CDxGunHeatDisplay*                     m_p2c9c;                  // +0x2c9c
+    CDxCenterAim*              m_pWarning;               // +0x2ca0
     CSimpleVarArray<SGfxElem41ea50> m_a2ca4;                  // +0x2ca4
     CSimpleVarArray<SGfxElem465d00> m_a2cb8;                  // +0x2cb8
     DWORD                           m_dwUnk2ccc;              // +0x2ccc

@@ -27,6 +27,7 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 // the time of the hit solves a quadratic.
 // Not matching yet (1,216 bytes against 1,329): the original loads vVel's three
 // parts before squaring them, which pushes vTo.z out of the FPU stack.
+// Near miss: the exe has more inline calls after the aim point, which keeps CVector::Set a call there.
 // FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
@@ -44,7 +45,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     float fTime;
     float fTime1;
     float fTime2;
-    float fVel = Magnitude(vVel);
+    float fVel = vVel.GetLength();
     float fA = fSpeed * fSpeed - fVel * fVel;
     float fB = DotProduct(vTo, vVel) * 2.0f;
     float fC = -SquareMagnitude(vTo);
@@ -82,7 +83,7 @@ fail:
     vTo.z = vAim.z - rvSelf.z;
     psResult->m_vPos = vAim;
     psResult->m_vDir = vTo;
-    psResult->m_vDir /= Magnitude(psResult->m_vDir);
+    psResult->m_vDir /= psResult->m_vDir.GetLength();
     psResult->m_iResult = SShotPrediction::SHOT_FAR;
     psResult->m_fTime = fTime;
     if (fTime <= m_fMaxTime)
@@ -96,9 +97,9 @@ fail:
         if (SquareMagnitude(vVel) != 0)
         {
             vVel = *(CVector*)&pcFrame->m_vDir;
-            vVel *= Magnitude(vTo) * (1.0f / 13.0f);
+            vVel *= vTo.GetLength() * (1.0f / 13.0f);
             vTo += vVel;
-            vTo /= Magnitude(vTo);
+            vTo /= vTo.GetLength();
         }
         pcFrame->TransformBack(&vTo);
         if (vTo.z <= 0)

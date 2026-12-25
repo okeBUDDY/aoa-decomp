@@ -741,7 +741,7 @@ void CCtrlCfgWin::DuplicateKey(int iRow)
     CStr* pcDesc = (CStr*)m_cKeys.FindCell(iRow, 0);
 #line 972
     AOA_ASSERT(pcDesc);
-    cKey.SetDescription(*(CStrRef*)pcDesc);
+    cKey.SetDescription(*pcDesc);
     if (!m_pcKeyMgr->AddKey(cKey))
     {
         if (m_pcKeyMgr->Find(cKey, 0xf))
@@ -997,7 +997,7 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     if (!m_bVisible)
         return;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
     g_pDx7Api->GetImageMgr()->Unknown534390();
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);

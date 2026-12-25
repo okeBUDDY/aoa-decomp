@@ -11,16 +11,6 @@
 #include "../DirectXCode/DxWin.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 
-// A view on the key manager: told about the keys of the group on show.
-class CKeyView : public CLinkedView<CKeyLinker>
-{
-public:
-    virtual void OnKeyAdded(CKeyInfo* pcKey, int iArg) {}       // slot 6
-    virtual void OnKeyChanged(CKeyInfo* pcKey, int iArg) {}     // slot 7
-    virtual void OnKeyRemoved(CKeyInfo* pcKey) {}               // slot 8
-    virtual void OnGroup(int iGroup) {}                         // slot 9
-};
-
 // The tags of the buttons: the high word says which kind, the low word which one.
 enum
 {

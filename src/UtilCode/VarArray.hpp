@@ -74,7 +74,15 @@ public:
         m_uFree += m_uCount;
         m_uCount = 0;
     }
-    void Zero() { memset(m_pacList, 0, m_uCount * sizeof(T)); }
+    // set the bytes of elements lStart up to lEnd, by default of all of them
+    void SetBytes(unsigned char ucValue = 0, long lStart = -1, long lEnd = -1)
+    {
+        if (lStart < 0)
+            lStart = 0;
+        if (lEnd < 0 || (unsigned int)lEnd > m_uCount)
+            lEnd = m_uCount;
+        memset(m_pacList + lStart, ucValue, (lEnd - lStart) * sizeof(T));
+    }
 
     CVarArray& operator=(const CVarArray& rcOther)
     {
@@ -91,6 +99,9 @@ public:
     unsigned int AddNew(unsigned int uNum) { return Add(uNum, NULL); }
     // append one element
     unsigned int Add(const T& rcItem) { return Add(1, &rcItem); }
+
+    // append the elements of another array
+    unsigned int Append(const CVarArray& rcOther) { return Add(rcOther.m_uCount, rcOther.m_pacList); }
 
     // Move element uFrom to place uTo, shifting the ones between.
     void MoveItem(unsigned int uFrom, unsigned int uTo);

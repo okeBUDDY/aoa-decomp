@@ -2,6 +2,7 @@
 #ifndef KEYINFO_HPP
 #define KEYINFO_HPP
 
+#include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/DataStream.hpp"
 
@@ -16,26 +17,16 @@ struct SKeyData
     char           acDesc[MAXKEYDESCLEN]; // +0x00
     char           cKey;                  // +0x3c
     unsigned char  byMods;                // +0x3d
-    unsigned char  byFlags;               // +0x3e  bit0: pressed
+    unsigned char  byFlags;               // +0x3e  bit0: pressed, bit1: repeats while the stick is held
     short          sDevice;               // +0x40
     int            iHeldTime;             // +0x44
     int            iUnk48;                // +0x48
 };
 
-// Minimal view of the string class passed to SetDescription (data ptr + length).
-class CStrRef
-{
-public:
-    operator const char*() const { return m_pcStr; }
-    unsigned int GetLength() const { return m_uLength; }
-    const char*  m_pcStr;
-    unsigned int m_uLength;
-};
-
 class CKeyInfo
 {
 public:
-    CKeyInfo(short sDevice);
+    CKeyInfo(short sDevice = 0);
 
     unsigned int IsHatMapped(long lIndex);
     bool Compare(const CKeyInfo& rcOther, unsigned char byFlags);
@@ -53,10 +44,38 @@ public:
     int GetHat(int i);
     void Press(unsigned int iTime);
     void Release(unsigned int iTime);
-    void SetDescription(const CStrRef& rcText);
+    void SetDescription(const CStr& rcText);
     void Write(CDataStream& rcStream);
     void Read(CDataStream& rcStream);
-    void operator=(const CKeyInfo& rcOther);
+    // take the key and modifiers of rcOther (placeholder name)
+    void CopyBinding(const CKeyInfo& rcOther);      // 0x4b9ac0
+    // everything but the number (0x4be910)
+    CKeyInfo& operator=(const CKeyInfo& rcOther)
+    {
+        m_sData = rcOther.m_sData;
+        m_sData.iHeldTime = 0;
+        m_uDownTime = 0;
+        m_uMask = rcOther.m_uMask;
+        m_cHats = rcOther.m_cHats;
+        return *this;
+    }
+    // no key at all (placeholder name)
+    void Unmap()
+    {
+        m_sData.cKey = 0;
+        m_sData.byMods = 0;
+        m_uMask = 0;
+        for (unsigned int i = 0; i < 4; i++)
+            SetHat(i, false);
+    }
+    void SetRepeats(bool bOn)
+    {
+        if (bOn)
+            m_sData.byFlags |= 2;
+        else
+            m_sData.byFlags &= ~2;
+    }
+    bool IsDown() const { return (m_sData.byFlags & 1) != 0; }
 
     SKeyData         m_sData;      // +0x00
     unsigned int     m_uMask;      // +0x4c

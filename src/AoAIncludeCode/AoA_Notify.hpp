@@ -25,6 +25,7 @@ struct SNotifyRecord                 // 0x2c bytes
     }
 
     DWORD GetId() const { return m_dwId; }
+    bool IsName(const char* pcName) { return m_cName.Compare(pcName, false); }
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04 matched by the lookup at 0x4a11b0
     CStr           m_cName;          // +0x08
@@ -43,6 +44,7 @@ struct SNotifyKey
 {
     SNotifyKey();                    // 0x4a0590
     DWORD GetId() const { return m_dwId; }
+    bool IsName(const char* pcName) { return m_cName.Compare(pcName, false); }
     void Write(CDataStream& rcStream);  // inline in AoA_Notify.cpp
 
     DWORD          m_dwType;         // +0x00
@@ -66,9 +68,11 @@ public:
     CDataHdlr(const char* pcFile, int iArg);            // 0x56a980
     ~CDataHdlr();                                       // 0x56aa60
     // Create the file when it could not be opened.
-    void Create(const char* pcFile, int iArg);          // 0x56b320
+    bool Create(const char* pcFile, int iArg);          // 0x56b320
     // The entry called pcName as a new heap buffer (NULL if there is none).
     char* GetEntry(const char* pcName, unsigned int* puSize);   // 0x56b590
+    // the same; rcName becomes the name as it is stored (placeholder name)
+    char* GetEntry(CStr& rcName, unsigned int* puSize); // 0x56b650
     WORD  GetEntryCrc(const char* pcName);              // 0x56b880 (placeholder name)
     // Entry iIndex as a new heap buffer (NULL past the end); its size goes to *puSize.
     char* GetEntry(int iIndex, unsigned int* puSize);    // 0x56b470
@@ -87,7 +91,10 @@ public:
     WORD  m_usEntries;               // +0x64
     struct SDataEntry* m_pasEntries; // +0x68
     BYTE  m_abUnk6c[4];
-    char  m_acFile[0x178 - 0x70];    // +0x70 the data file's name
+    char  m_acFile[0x104];           // +0x70 the data file's name
+    bool  m_bUnk174;                 // +0x174
+    bool  m_bUnk175;                 // +0x175
+    bool  IsValid() const { return m_bOpen; }
 };
 
 // A game-server/arena entry from the squad manager.

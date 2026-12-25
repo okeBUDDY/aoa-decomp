@@ -5,6 +5,8 @@
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
 #include "AoAGame.h"
+#include "../DirectXCode/DxGunHeatDisplay.hpp"
+#include "../DirectXCode/DxGunshot.hpp"
 
 // FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
 SGfxElem4424e0::SGfxElem4424e0()
@@ -67,14 +69,14 @@ CAoAGfx::CAoAGfx()
     m_dwUnk4690 = 0;
     m_a2cd8.SetSize(2);
     m_a2cec.SetSize(2);
-    m_p2c9c = new CGfx52fd60;
+    m_p2c9c = new CDxGunHeatDisplay;
     m_a2cb8.m_uGrowBy = 32;
     m_a2af0.m_uGrowBy = 3;
-    m_pWarning = new CWarningIndicator;
+    m_pWarning = new CDxCenterAim;
     m_p2c88 = new CGfx51ca50;
     m_p2c88->Init(this);
     m_p2c8c = new CGfx5561e0;
-    m_p2c90 = new CGfx531700;
+    m_p2c90 = new CDxGunshot;
     m_p2c94 = new CGfx53f800;
     m_bUnk26ec = false;
     m_bUnk26ed = true;

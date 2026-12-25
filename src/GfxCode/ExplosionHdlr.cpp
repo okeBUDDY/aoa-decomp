@@ -265,3 +265,6 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
 // FUNCTION: 0x509c30 ?AddNode@?$CLinkIDList@VCExplosion@@I@@QAEPAV?$CLinkIDNode@VCExplosion@@I@@XZ
 // FUNCTION: 0x509db0 ??_G?$CLinkIDNode@VCExplosion@@I@@UAEPAXI@Z
 // FUNCTION: 0x509ee0 ??1CExplosion@@QAE@XZ
+
+// Compiled from headers in this file:
+// FUNCTION: 0x46a2d0 ?Ran1@CRandomGen@@QAEMXZ

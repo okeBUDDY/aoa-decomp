@@ -16,14 +16,57 @@ struct SMeshState;
 // vertical fields of view (radians).
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV);   // 0x5182b0
 
-// Texture stage state cache (Set 0x55f020).
+// Texture stage state cache (0x2c bytes): the device's defaults and what
+// differs from them now, by stage.
 class CDxStageStates
 {
 public:
-    void Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue);   // 0x55f020
+    CDxStageStates();                                     // 0x55ec60
+    void Init(IDirect3DDevice7* pDevice);                 // 0x55ec90
+    // a stage back to the defaults
+    void Reset(DWORD dwStage);                            // 0x55eca0
     // every state of a list; with bReset, states set before that are not in it
-    // go back to their defaults
-    void SetAll(DWORD dwStage, CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x55ed30
+    // go back to their defaults. Returns the number of changes.
+    int  SetAll(DWORD dwStage, CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x55ed30
+    // true when that changed something
+    BOOL Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue);   // 0x55f020
+    // the states for an ordinary texture, as a list
+    static void MakeList(CVarArray<struct SMeshState>* pcStates, bool bModulate, bool bLinear, bool bMip, bool bWrap);   // 0x55f180
+    // the states for a stage that only shows the diffuse color
+    static void MakePlainList(CVarArray<struct SMeshState>* pcStates, bool bAlpha);    // 0x55f620
+    // an ordinary texture, at once
+    void SetModulate(DWORD dwStage);                      // 0x55f7a0
+    void ReadDefaults();                                  // 0x55f900
+
+    int FindChanged(DWORD dwStage, DWORD dwType);
+
+    IDirect3DDevice7* m_pDevice;
+    CVarArray<CVarArray<struct SMeshState> > m_cDefaults; // +0x04 by stage
+    CVarArray<CVarArray<struct SMeshState> > m_cChanged;  // +0x18 by stage
+};
+
+// Render state cache (0x2c bytes): the device's defaults and what differs
+// from them now.
+class CDxRenderStates
+{
+public:
+    CDxRenderStates();                                    // 0x53e9f0
+    void Init(IDirect3DDevice7* pDevice);                 // 0x53ea20
+    // a new default, which is set at once
+    void SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue);    // 0x53eab0
+    // everything back to the defaults
+    void Reset();                                         // 0x53eaf0
+    // the states for blending and the alpha test, as a list
+    static void MakeList(CVarArray<struct SMeshState>* pcStates, bool bBlend, bool bAdd, float fAlphaRef);   // 0x53eb60
+    // every state of a list; with bReset, states set before that are not in it
+    // go back to their defaults. Returns the number of changes.
+    int  SetAll(CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x53ed70
+    void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);   // 0x53eff0
+    void ReadDefaults();                                  // 0x53f110
+
+    IDirect3DDevice7* m_pDevice;
+    CSimpleVarArray<struct SMeshState> m_cDefaults;       // +0x04 by state
+    CSimpleVarArray<struct SMeshState> m_cChanged;        // +0x18
 };
 
 class CDx3DSurface
@@ -55,7 +98,8 @@ public:
     float              m_fFar;              // +0x140
     D3DMATRIX          m_mProjection;       // +0x144
     DWORD              m_dwUnk184;          // +0x184
-    CDxStageStates     m_cStageStates;      // +0x188 (size not yet known)
+    CDxStageStates     m_cStageStates;      // +0x188 
+    CDxRenderStates    m_cRenderStates;     // +0x1b4
 };
 
 #endif

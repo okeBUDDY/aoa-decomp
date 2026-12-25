@@ -41,10 +41,14 @@ public:
     void OnButton(UINT uMsg);        // 0x50e640
     void OnMove(int x, int y);       // 0x50e7c0 screen origin of the client area
     void SetCursor(int x, int y);    // 0x50e7e0
+    int GetX() { return m_iCursorX; }
+    int GetY() { return m_iCursorY; }
+    int GetMoveX() { return m_iCursorX - m_iLastX; }
+    int GetMoveY() { return m_iCursorY - m_iLastY; }
     void SetCenter(int x, int y);    // 0x50e820 also moves the system cursor
     void Tick();                     // 0x50e870
 
-    bool IsOver(const SRect* psRect) { return psRect->Contains(m_iCursorX, m_iCursorY); }
+    bool IsOver(const SRect* psRect) { return psRect->Contains(GetX(), GetY()); }
     void SetUnk80(int i) { m_uHideDelay = i; }
 
     DWORD        m_dwUnk00;          // +0x00

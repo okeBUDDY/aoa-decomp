@@ -537,7 +537,6 @@ bool CGfxWin::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-// Near miss: the original calls Activate out of line from the inlined Focus.
 // FUNCTION: 0x5124a0 ?OnMouse@CGfxWin@@UAEPAV1@PAVCGameWndMgr@@@Z
 CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse)
 {
@@ -585,13 +584,12 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse)
                 pcMouse->m_pcDragWin = this;
                 if (m_bGrabCursor)
                 {
-                    m_iGrabX = pcMouse->m_iCursorX - m_sScreen.left;
-                    m_iGrabY = pcMouse->m_iCursorY - m_sScreen.top;
+                    SetGrab(pcMouse->GetX() - m_sScreen.left, pcMouse->GetY() - m_sScreen.top);
                 }
             }
             if (pcMouse->m_sButtons.m_bLeft == 1)
             {
-                Drag(pcMouse->m_iCursorX - pcMouse->m_iLastX, pcMouse->m_iCursorY - pcMouse->m_iLastY);
+                Drag(pcMouse->GetMoveX(), pcMouse->GetMoveY());
                 if (m_bGrabCursor)
                     pcMouse->SetCenter(m_iGrabX + m_sScreen.left, m_iGrabY + m_sScreen.top);
             }

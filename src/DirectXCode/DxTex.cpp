@@ -24,7 +24,7 @@ CDxTex::CDxTex()
     m_pcSurface = NULL;
     m_dwUnk28 = 0;
     m_cUnk2c.SetSize(4);
-    m_cUnk2c.Zero();
+    m_cUnk2c.SetBytes();
 }
 
 // FUNCTION: 0x54e4c0 ??_GCDxTex@@UAEPAXI@Z

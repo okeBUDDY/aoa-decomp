@@ -9,13 +9,7 @@ struct SRect
     int left, top, right, bottom;
 
     SRect() {}
-    SRect(int iLeft, int iTop, int iRight, int iBottom)
-    {
-        left = iLeft;
-        top = iTop;
-        bottom = iBottom;
-        right = iRight;
-    }
+    SRect(int iLeft, int iTop, int iRight, int iBottom) { Set(iLeft, iTop, iRight, iBottom); }
 
     SRect& operator=(const SRect& rs)
     {
@@ -44,6 +38,7 @@ struct SRect
     void SetHeight(int iHeight) { bottom = top + iHeight - 1; }
     int GetWidth() const { return right - left + 1; }
     int GetHeight() const { return bottom - top + 1; }
+    int GetRange() const { return right - left; }
     void SetSize(int iWidth, int iHeight)
     {
         right = left + iWidth - 1;
@@ -85,8 +80,7 @@ struct SRect
         right = iX + iWidth - 1;
         bottom = iY + iHeight - 1;
     }
-    // called out of line everywhere so far (0x4eebd0, which GfxWinBase.cpp still
-    // defines as SGfxRect::Contains)
+    // 0x4eebd0 (GfxWinBase.cpp)
     bool Contains(int iX, int iY) const;
 };
 

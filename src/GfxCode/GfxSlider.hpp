@@ -1,7 +1,7 @@
 // Scroll bar / slider window (original: D:\dv\aoa\src\GfxCode\GfxSlider.cpp,
 // 0x4eae60-0x4ec5c0, vtable 0x59e970, 34 slots, 0x61c bytes). Two arrow
 // buttons and a thumb button sit on a track; the value runs from m_iMin to
-// m_iMax and the owner hears about changes through ISliderNotify.
+// m_iMax and the owner hears about changes through IGfxSliderNotify.
 #ifndef GFXSLIDER_HPP
 #define GFXSLIDER_HPP
 
@@ -10,7 +10,7 @@
 #include "../DirectXCode/DxSurface.hpp"
 
 // Told when the slider value changes (with the thumb's tag).
-class ISliderNotify
+class IGfxSliderNotify
 {
 public:
     virtual void OnChange(unsigned long dwTag, int iPos) = 0;
@@ -45,12 +45,13 @@ public:
     void LayoutTrack();                              // 0x4eb520
     void SizeThumb();                                // 0x4eb6d0
     int  ThumbToPos();                               // 0x4eb820
-    void SetNotify(ISliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify);   // 0x4ebc70 the owner draws the parts
+    void SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify);   // 0x4ebc70 the owner draws the parts
     void SetVisibleParts(bool bSelf, bool bThumb, bool bDown);              // 0x4ebd40
     void SetHasHover(bool bUp, bool bThumb, bool bDown);                    // 0x4ebda0
     void SetPos(int iPos, bool bNotify);             // 0x4ebe30
     void SetRange(int iMin, int iMax);               // 0x4ebf80
     void SetMax(int iMax);                           // 0x4ebfa0
+    void SetStep(int iStep) { m_iStep = iStep; }
     void SetPage(int iPage);                         // 0x4ebfc0
     bool ThumbAtTop();                               // 0x4ec580
     bool ThumbAtBottom();                            // 0x4ec5a0
@@ -65,14 +66,16 @@ public:
     int           m_iStep;           // +0x14c arrow step
     int           m_iMinThumb;       // +0x150 17 by default
     bool          m_bVertical;       // +0x154
-    unsigned char m_abPad155[3];     // +0x155
-    ISliderNotify* m_pcNotify;       // +0x158
-    RECT          m_rcTrack;         // +0x15c between the arrows, window relative
-    RECT          m_rcTrackAbs;      // +0x16c the same on the surface
+    IGfxSliderNotify* m_pcNotify;       // +0x158
+    SRect         m_rcTrack;         // +0x15c between the arrows, window relative
+    SRect         m_rcTrackAbs;      // +0x16c the same on the surface
     CGfxWinBtn    m_cUp;             // +0x17c
     CGfxWinBtn    m_cDown;           // +0x2fc
     CGfxWinBtn    m_cThumb;          // +0x47c
-    SGfxPackedColor m_asColor[4];    // +0x5fc
+    SGfxPackedColor m_sLight;        // +0x5fc (placeholder names)
+    SGfxPackedColor m_sDark;         // +0x604
+    SGfxPackedColor m_sFill;         // +0x60c
+    SGfxPackedColor m_sEdge;         // +0x614
 };
 
 #endif

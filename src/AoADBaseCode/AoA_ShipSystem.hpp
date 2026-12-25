@@ -6,14 +6,16 @@
 
 #include "../UtilCode/PtrDList.hpp"
 #include "../UtilCode/VarArray.hpp"
+#include "../UtilCode/IndexList.hpp"
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/LinkList.hpp"
 #include "../UtilCode/LifeLinker.hpp"
+#include "../UtilCode/MultiConfig.hpp"
 
 // Ship system type in CShipSystem::m_iType.
 #define SHIPSYS_TYPE_GUNS   0xc
 #define SHIPSYS_TYPE_MISSILE 0xf             // CTunedShipSystem
-#define SHIPSYS_TYPE_DEPRICATED16 0x10   // ceDepricated16
+#define ceDepricated16 0x10   // the original's name
 #define SHIPSYS_TYPE_MOUNTS 0x14             // CMountSystemData
 #define ceSystemLast        0x1e             // number of system types
 
@@ -82,200 +84,58 @@ struct SShipSystemState
     bool  m_bEnabled;           // +0x28
 };
 
-// An item a system holds (CShipSystem::m_cItems). Placeholder: only the
-// base at +0xc is known, whose +0x14 CShipSystems::GetCurrentValue reads.
-struct SShipSysItemHead
+// How one system is set up in a configuration. Placeholder name.
+struct SSystemConfigEntry
 {
-    BYTE m_abUnk00[0xc];
+    SSystemConfigEntry()
+    {
+        m_iType = 0x1f;
+        m_iGrade = 0;
+        m_uId = 0xffff;
+    }
+    SSystemConfigEntry& operator=(const SSystemConfigEntry& rsOther)
+    {
+        m_cName = rsOther.m_cName;
+        m_f18 = rsOther.m_f18;
+        m_f1c = rsOther.m_f1c;
+        m_iType = rsOther.m_iType;
+        m_iGrade = rsOther.m_iGrade;
+        m_uId = rsOther.m_uId;
+        return *this;
+    }
+
+    CStr         m_cName;       // +0x00
+    int          m_iType;       // +0x0c SHIPSYS_TYPE_*
+    int          m_iGrade;      // +0x10 a gun's grade, 0 for others
+    unsigned int m_uId;         // +0x14 CShipSystem::m_dwId
+    float        m_f18;         // +0x18 CShipSystem::m_f7c
+    float        m_f1c;         // +0x1c CShipSystem::m_f80
 };
-struct SShipSysItemValue
+
+#define SYSTEMCONFIGID       0x333c0000     // the original's name (assert text)
+#define SYSTEMCONFIG_VERSION 0x333c0005
+
+// How a ship's systems are set up (the "WEAPONCONFIG" of a player's ship).
+// Placeholder names.
+class CSystemConfig
 {
-    BYTE m_abUnk00[0x14];
-    int  m_iValue;              // +0x14
-};
-class CShipSysItem : public SShipSysItemHead, public SShipSysItemValue
-{
+public:
+    CSystemConfig();                            // 0x4d19b0
+    void Save(CPtrDataList<class CShipSystem>& rcSystems);      // 0x4d19e0 take the settings of these systems
+    void Apply(CPtrDataList<class CShipSystem>& rcSystems);     // 0x4d1aa0 set them up, in this order
+    void Write(class CDataStream& rcStream);    // 0x4d1ef0
+    void Read(class CDataStream& rcStream);     // 0x4d23f0
+    void ReadOld(class CDataStream& rcStream, unsigned int uVer);   // 0x4d2760
+
+    CVarArray<SSystemConfigEntry> m_cEntries;   // +0x00
+    int                           m_iGunGroup;  // +0x14 the gun group in use
+    unsigned int                  m_uId;        // +0x18 its number
 };
 
 // Placeholder element and item types of the scene-object base's containers;
 // only their sizes matter so far.
 
-// What a scene object reports its state to (UpdateView). Placeholder: only
-// the slots the ship systems call are named.
-class IGenObjView
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual void Unknown3();
-    virtual void Unknown4();
-    virtual void OnUpdate(int iArg);                           // slot 5
-    virtual void OnData(const void* pvData);                   // slot 6
-    virtual void OnItem(const void* pvData);                   // slot 7
-    virtual void OnValue(int iValue);                          // slot 8
-};
-
-// A view the scene-object base keeps track of (ClassLinker.hpp). Placeholder:
-// only the slot and field its removal touches.
-class CClassView
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2(void* pvLinker, unsigned long dwFlags);  // slot 2
-    virtual void Unknown3();
-    virtual void Unknown4(unsigned long dwFlags);              // slot 4
-    unsigned long GetViewId() const { return m_dwViewId; }
-    unsigned long m_dwUnk04;    // +0x04
-    unsigned long m_dwUnk08;    // +0x08
-    unsigned long m_dwViewId;   // +0x0c node ID of its entry
-};
-
-// The object base a ship system shares with other scene objects (vtable
-// 0x59e004, scalar deleting dtor 0x4dae20). Placeholder name and slots.
-template <class SELF>
-class CClassLinker
-{
-public:
-    typedef CPtrDNode<CClassView> CNode;
-
-    CClassLinker()
-    {
-        m_pcSelf = this;
-        m_dwUnk3c = 0;
-        m_cPending.m_bUniqueIDs = true;
-    }
-    virtual ~CClassLinker() { RemoveView(NULL); }              // slot 0
-    virtual void Unknown1(CClassView*);                         // slot 1 0x44e7f0
-    virtual void Unknown2(CClassView*);                         // slot 2 0x44e7f0
-
-    // slot 3 (0x4b4c60, original ..\..\Src\UtilCode\ClassLinker.hpp):
-    // drop one view, or every view when pcView is NULL
-    virtual void RemoveView(CClassView* pcView)
-    {
-        if (pcView)
-        {
-            unsigned long dwViewId = pcView->m_dwViewId;
-            CNode* pcNode = FindView(dwViewId);
-#line 115
-            AOA_ASSERT(pcNode);
-            pcView = pcNode->m_pcItem;
-#line 118
-            AOA_ASSERT(pcView);
-            Unknown2(pcView);
-            pcView->Unknown4(0xffff);
-            delete pcNode;
-        }
-        else
-        {
-            for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            {
-                pcView = pcNode->m_pcItem;
-                if (pcView)
-                {
-                    Unknown2(pcView);
-                    pcView->Unknown4(0xffff);
-                }
-            }
-            m_cViews.RemoveAll();
-        }
-        RebuildIndex();
-    }
-
-    // link a view that is not linked yet
-    void AddView(CClassView* pcView)
-    {
-        ((CPtrDataList<CClassView>&)m_cViews).AddItem(pcView, pcView->GetViewId(), false);
-        RebuildIndex();
-        pcView->Unknown2(this, 0xffff);
-        Unknown1(pcView);
-    }
-
-    // refill m_cIndex with the view nodes in list order (0x4dae80)
-    void RebuildIndex()
-    {
-        unsigned int uCount = m_cViews.GetCount();
-        m_cIndex.RemoveAll();
-        m_cIndex.AddNew(uCount);
-        int i = 0;
-        for (CNode* pcNode = m_cViews.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
-            m_cIndex[i++] = pcNode;
-    }
-
-    CNode* FindView(unsigned long dwId)
-    {
-        for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            if (pcNode->m_dwUnk14 == dwId)
-                return pcNode;
-        }
-        return NULL;
-    }
-
-    // whether changes go to the views at once (0x4b5240)
-    bool CanNotify()
-    {
-        if (!m_dwUnk3c)
-        {
-            if (GetViewData(0) != 0)
-                return true;
-        }
-        return false;
-    }
-
-    // Tell every view that uWhat changed. While updates are held (m_dwUnk3c)
-    // or there is no first view, remember uWhat instead (0 = everything) so
-    // it can be sent later. Inlined into its callers (ClassLinker.hpp).
-    void NotifyViews(unsigned int uWhat, int iArg)
-    {
-        if (CanNotify())
-        {
-            for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-                UpdateView((IGenObjView*)pcNode->m_pcItem, uWhat, iArg);
-            CLinkIDNode<unsigned int, unsigned int>* pcHeld = m_cPending.Find(uWhat);
-            if (pcHeld)
-                pcHeld->DeleteNode();
-        }
-        else if (GetViewCount())
-        {
-            if (uWhat == 0)
-                m_cPending.RemoveAll();
-            if (!m_cPending.GetItem(0))
-                m_cPending.AddItem(uWhat, uWhat);
-        }
-    }
-
-    CClassView* GetView(int iIndex)
-    {
-        if (m_cIndex.m_uCount)
-            return m_cIndex[iIndex]->m_pcItem;
-        return NULL;
-    }
-
-    // slot 4 0x4b4e10: field +8 of view iIndex's item, 0 without one
-    virtual unsigned long GetViewData(int iIndex)
-    {
-        CClassView* pcView = GetView(iIndex);
-        if (pcView)
-            return pcView->m_dwUnk08;
-        return 0;
-    }
-    virtual unsigned int GetViewCount();                        // slot 5 0x4d1970
-    // slot 6 0x4b5190: report what iWhat names to pcGenView
-    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
-    {
-#line 252
-        AOA_ASSERT(pcGenView);
-        pcGenView->OnUpdate(iWhat);
-    }
-
-    CPtrDList<CNode>                      m_cViews;             // +0x04
-    CVarArray<CNode*>                     m_cIndex;             // +0x14
-    CLinkIDList<unsigned int>             m_cPending;           // +0x28 changes held back (ids)
-    CClassLinker*                         m_pcSelf;             // +0x38
-    unsigned long                         m_dwUnk3c;            // +0x3c
-};
+#include "../UtilCode/ClassLinker.hpp"
 class CShipSystem;
 typedef CClassLinker<CShipSystem> CSceneObjBase;
 
@@ -284,6 +144,7 @@ class CShipSysName
 {
 public:
     CStr m_cName;               // +0x00
+    const char* GetName() const { return m_cName.m_pcStr; }
 };
 
 // One of a ship's systems. MSVC places the bases with vtables first, so the
@@ -292,6 +153,9 @@ public:
 class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinkItem
 {
 public:
+
+    void SetLevel(float fLevel) { m_fLevel = fLevel; }
+    void Hit() { if (m_fLevel >= 1.0f) m_fLevel -= 1.0f; else m_fLevel = 0; }
     CShipSystem();
     virtual ~CShipSystem();                                     // slot 0
     virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg); // slot 6
@@ -311,16 +175,24 @@ public:
     virtual void Tick(float fTime);                             // slot 20 0x4d4580
 
     void GetState(SShipSystemState* pcState);
+    void GetTitle(CStr* pcTitle, bool bShort);                  // 0x4d3ca0 (placeholder name)
     bool ReadOldBlock(class CDataStream* pcStream, unsigned int uVer);  // 0x4d39f0 versions 2 and 3 (placeholder name)
+    // append what kind of system it is to rcName (placeholder name)
+    void AddTypeName(CStr& rcName, bool bShort);        // 0x4d3ca0
     static CShipSystem* Create(const char* pszName, unsigned int eType);
+    bool IsActive();                                            // 0x4f0bc0 always (placeholder name)
+    bool IsAuto() const { return m_b96; }
+    bool IsRepairing() const { return m_b95; }
     float GetMax() const { return m_fMax; }
     float GetF7c() const { return m_f7c; }
+    float GetF80() const { return m_f80; }
     float GetF70() const { return m_f70; }
     float GetF84() const { return m_f84; }
     float GetF78() const { return m_f78; }
     float GetF74() const { return m_f74; }
     float GetLevel() const { return m_fLevel; }
     void SetF7c(float f) { m_f7c = f; }
+    void SetF80(float f) { m_f80 = f; }
 
     float m_fMax;               // +0x6c
     float m_f70;                // +0x70
@@ -476,6 +348,9 @@ public:
     bool Read(class CDataStream* pcStream);     // 0x4de6b0
     void Write(class CDataStream* pcStream);    // inline in MountSystemData.cpp
     void SetType(SObjTypeRec* psType);  // 0x4de470
+    void CopyFrom(const CMountSlot* pcSrc);     // inline in MountSystemData.cpp; the type's record isn't linked
+    void SetChanged() { m_bChanged = true; }
+    void SetLoaded(int i) { m_bLoaded = i > 0; m_iLoaded = i; }
     int GetCount();                     // 0x4de620 what it can use now
     void SetCount(int iCount);          // 0x4de630
     int AddCount(int iDelta);           // 0x4de660 returns the new count
@@ -502,6 +377,8 @@ public:
     virtual ~CMountShipSystem();        // 0x4deb30
     virtual void Reset();               // slot 12 0x4dec40 drop the slots, back to defaults
     virtual void Write(class CDataStream* pcStream);    // slot 15 0x4dedd0
+    virtual void Read(class CDataStream* pcStream);     // slot 16 0x4df0e0
+    virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);   // slot 17 0x4df400
     bool IsAttachable(int iType);       // 0x4ded40
     // the slot already holding type psType (same class and names), or NULL
     // (placeholder name)
@@ -516,6 +393,7 @@ public:
     // bCycle: send the first missile slot to the back, then keep cycling
     // until a loaded one is first; returns it (placeholder name)
     CMountSlot* CycleMissileSlot(bool bCycle);  // 0x4dfd50
+    void SetChanged() { m_bChanged = true; }
     bool IsChanged();                   // 0x4dfa70 the mount or any slot
     void ClearChanged();                // 0x4dfaa0
 
@@ -531,46 +409,45 @@ public:
 };
 
 // CShipSystems::m_cGroups: one list per system type, made on demand.
-class CShipSysGroupArray : public CVarArray<CPtrDataList<CShipSystem>*>
+typedef CIndexList< CPtrDataList<CShipSystem> > CShipSysGroupArray;
+
+// The systems that damage goes to, by their places in s_aiHitSystems.
+// Placeholder names.
+struct SMainSystems
 {
-public:
-    void CreateGroup(unsigned int uType);   // 0x4db6d0 grow to uType and make its list
-    void RemoveAllGroups();                 // 0x4db820 (placeholder name)
-    void EnsureGroup(unsigned int uType)
-    {
-        if (uType >= m_uCount || !m_pacList[uType])
-            CreateGroup(uType);
-    }
+    SMainSystems() { memset(this, 0, sizeof(*this)); }
 
-    // free every group list and empty both arrays (placeholder name)
-    void Reset()
+    enum
     {
-        for (unsigned int i = 0; i < m_uCount; i++)
-        {
-            CPtrDataList<CShipSystem>* pcGroup = m_pacList[i];
-            if (pcGroup)
-                delete pcGroup;
-        }
-        Remove(-1, -1);
-        m_cUnk14.Remove(-1, -1);
-        m_iUnk28 = -1;
-        if (m_bAddEmpty)
-        {
-            CPtrDataList<CShipSystem>* pcEmpty = NULL;
-            Add(1, &pcEmpty);
-        }
-    }
-
-    CVarArray<DWORD> m_cUnk14;              // +0x14 (CShipSystems +0xd0)
-    int              m_iUnk28;              // +0x28 reset to -1 with the groups
-    bool             m_bAddEmpty;           // +0x2c start again with one empty group 0
-    BYTE             m_abUnk2d[0x3];        // +0x2d
+        ceMainScanner  = 0,     // type 6
+        ceMainMissiles = 1,     // type 8
+        ceMainGun      = 2,     // a gun, a new one for every hit
+        ceMainPower    = 3,
+        ceCount        = 10
+    };
+    CShipSystem* m_apcSystems[ceCount];
 };
 
-// The systems a ship holds at +0x188 (hull, shields, ...).
-class CShipSystems : public CSceneObjBase
+// The systems a ship holds at +0x188 (hull, shields, ...). The life linker tells
+// of changes (1: cleared, 2: copied).
+class CShipSystems : public CClassLinker<CShipSystems>, public CMultiConfig<CSystemConfig>, public CLifeLinker
 {
 public:
+    CShipSystems();                     // 0x4d4830
+    virtual ~CShipSystems();            // 0x4d4a10
+    virtual void SaveConfig(CSystemConfig* pcConfig, unsigned int uConfig);     // 0x4d8cc0
+    virtual void ApplyConfig(CSystemConfig* pcConfig, unsigned int uConfig);    // 0x4d8cf0
+    virtual void InitConfig(CSystemConfig* pcConfig, unsigned int uConfig);     // 0x4d8ee0
+    void Read(class CDataStream& rcStream);                 // 0x4d4fe0 the systems
+    // version 1 of the same; false for any other (placeholder name)
+    bool ReadOld(class CDataStream& rcStream, unsigned int uVer);   // 0x4d5440
+    void WriteWeaponConfig(class CDataStream& rcStream);    // 0x4d8fb0 (placeholder name)
+    bool ReadWeaponConfig(class CDataStream& rcStream);     // 0x4d9310 (placeholder name)
+    // put pcSystem at place iIndex of the list (placeholder name)
+    void MoveSystem(CShipSystem* pcSystem, int iIndex);     // 0x4d86a0
+    void SetCurrentValue(int iGroup);                       // 0x4d9a10 (placeholder name)
+    void LinkGfxItems(class CGfxObj* pcGfx)  ;         // 0x4d9bd0 (placeholder name)
+
     CShipSystem* Get(int iGroup);       // 0x4d9d80 first system of a group (4 shields, 0x15 internal hull), -1 for all
     CShipSystem* GetNext();             // 0x4d9de0
     // make a system of type eType named rcName and file it in its group and the full list
@@ -586,14 +463,36 @@ public:
     CShipSystem* FindGunById(DWORD dwId, int iIndex);
     CShipSystem* FindBest(int iType, DWORD dwId, const char* pcName);
     CShipSystem* GetNthUntyped(int iIndex);
+    void Clear() { RemoveAllSystems(); }
     int GetCurrentValue();
-    void TakeDamage(float fDamage, float fScale);   // 0x4da030 (placeholder name)
+    void SetGuns(bool bOn) { SetGunState(GetCurrentValue(), bOn); }
+    // make the guns go by the group in use again (placeholder name)
+    void UpdateGunGroup() { SetCurrentValue(GetCurrentValue()); }
+    void DoDamage(float fDamage, float fDetune);    // 0x4da030
+    CShipSystem* GetMain(int i) { return m_psMain->m_apcSystems[i]; }
     float GetF84() const { return m_f84; }
-    const char* GetTypeName() const { return m_cTypeName; }
     // how many systems a group has
     int GetGroupSize(unsigned int uGroup)
     {
-        return uGroup < m_cGroups.m_uCount && m_cGroups.m_pacList[uGroup] ? m_cGroups.m_pacList[uGroup]->m_uNodeCount : 0;
+        return m_cGroups.IsUsed(uGroup) ? m_cGroups[uGroup]->m_uNodeCount : 0;
+    }
+    // system uIndex of a group
+    CShipSystem* GetSystem(unsigned int uGroup, unsigned int uIndex)
+    {
+        if (m_cGroups.IsUsed(uGroup))
+        {
+            CPtrDNode<CShipSystem>* pcNode = m_cGroups[uGroup]->GetNodeAt(uIndex);
+            if (pcNode)
+                return pcNode->m_pcItem;
+        }
+        return NULL;
+    }
+    // the same by the list's own item lookup, which the turrets use (placeholder name)
+    CShipSystem* GetSystemItem(unsigned int uGroup, unsigned int uIndex)
+    {
+        if (m_cGroups.IsUsed(uGroup))
+            return m_cGroups[uGroup]->GetItemAt(uIndex);
+        return NULL;
     }
     signed char GetLevelPercent();  // 0x4d8530 over the systems that aren't type 4
     void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);
@@ -602,6 +501,8 @@ public:
     // copy pcSrc's systems; without bAppend drop ours first (placeholder name)
     void CopyFrom(CShipSystems* pcSrc, bool bAppend);   // 0x4d4e70
     void RemoveAllSystems();            // 0x4d4d10 (placeholder name)
+    // move a system to place iPos of the list (placeholder name)
+    void SetOrder(CShipSystem* pcSystem, int iPos);     // 0x4d86a0
     // every 5 s of timer time: charge, then tick, each system (placeholder name)
     void TickSystems();                 // 0x4d5910
     // every 30 ms: the one system that supplies power (Unknown13 != 0) feeds
@@ -613,11 +514,8 @@ public:
     // charge, then tell the views (placeholder name)
     void DistributeEnergy(float fTime, float fScale);   // 0x4d8a20
 
-    DWORD                             m_dwUnk40;        // +0x40
-    CPtrDataList<CShipSysItem>        m_cItems;         // +0x44 keyed by item ID
-    DWORD                             m_dwCurItemId;    // +0x54
-    CLifeLinker                       m_cLinker;        // +0x58 told of changes (1: cleared, 2: copied)
-    BYTE                              m_abUnk78[0x4];   // +0x78
+                                                        // +0x40 CMultiConfig, +0x58 CLifeLinker
+    SMainSystems*                     m_psMain;         // +0x78
     bool                              m_bUnlimited;     // +0x7c the pool is not used up
     BYTE                              m_abUnk7d[0x3];   // +0x7d
     float                             m_f80;            // +0x80 energy pool (50 for the player's ship)
@@ -627,18 +525,15 @@ public:
     unsigned int                      m_uGunRange;      // +0x90 weighted average over the ready guns (Update)
     BYTE                              m_abUnk94[0x4];   // +0x94
     int                               m_i98;            // +0x98
-    BYTE                              m_abUnk9c[0x10];  // +0x9c
+    BYTE                              m_abUnk9c[0x4];   // +0x9c
+    DWORD                             m_dwUnka0;        // +0xa0
+    BYTE                              m_abUnka4[0x8];   // +0xa4
     CPtrDataList<CShipSystem>         m_cSystems;       // +0xac every system
     CShipSysGroupArray                m_cGroups;        // +0xbc the systems of each group (0x30 bytes)
     CPtrDNode<CShipSystem>*           m_pcIter;         // +0xec Get/GetNext position
     int                               m_iIterGroup;     // +0xf0
     int                               m_iMountType;     // +0xf4 GetFirstMount/GetNextMount filter
     float                             m_fLastTick;      // +0xf8 timer ms of the last TickSystems; 0 with the lists
-    CStr                              m_cTypeName;      // +0xfc the ship type (logged; may be unset)
-    int                               m_iObjClass;      // +0x108 OBJCLASS_* of the vessel
-    BYTE                              m_abUnk10c[4];    // +0x10c
-    unsigned short                    m_usMaxSpeed;     // +0x110 throttle at full stick
-    unsigned short                    m_usUnk112;       // +0x112 how fast a missile flies
 };
 
 #endif

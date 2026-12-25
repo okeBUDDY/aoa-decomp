@@ -72,6 +72,7 @@ struct SSquadReturn
     char  m_cResult;                    // +0x01 0 when it worked
     WORD  m_usCount;                    // +0x02 entries of m_asFound
     BYTE  m_abUnk04[6];                 // +0x04
+    unsigned int GetCount() const { return m_usCount; }
     char  m_acOwnSquad[0x20];           // +0x0a treaties
     char  m_acOtherSquad[0x20];         // +0x2a
     BYTE  m_abUnk4a[0x20];              // +0x4a

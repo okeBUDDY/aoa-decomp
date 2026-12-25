@@ -53,11 +53,12 @@ public:
     void SaveConfig(CDataStream* pcStream);                     // 0x4dc550
     bool LoadConfig(CDataStream* pcStream);                     // 0x4dc6c0 false: no gun block here
 
+    int GetGrade() { return m_iGrade; }
     bool HasGun(int lGroup)
     {
 #line 165
         AOA_ASSERT(lGroup < 32);
-        return (m_dwGunMask & (1 << lGroup)) != 0;
+        return (m_dwGunMask & (1 << lGroup)) ? true : false;
     }
 
     // Read through an accessor: the original copies it with fld/fstp.

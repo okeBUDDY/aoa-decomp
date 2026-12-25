@@ -9,6 +9,7 @@
 #include "../UtilCode/Timer.hpp"
 #include "../AoAIncludeCode/KeyInfo.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
+#include "../DirectXCode/DxGunHeatDisplay.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../AoAIncludeCode/ResMgr.hpp"
@@ -17,7 +18,7 @@
 #include <math.h>
 #include "../AoAAICode/AutoPilot.hpp"
 
-CDxTrails*     g_pcTrails;           // 0x5e352c
+CDxTexShow*    g_pcTexShow;          // 0x5e352c
 
 // Frame statistics kept by the main window's obj (0x40b150).
 
@@ -102,8 +103,8 @@ CAoAScene::CAoAScene()
     m_dwUnk19c = 0;
     m_pcMslDisplay = new CDxMslDisplay;
     m_pcWinMgr->Add(m_pcMslDisplay, 1);
-    g_pcTrails = new CDxTrails;
-    m_pcWinMgr->Add(g_pcTrails, 1);
+    g_pcTexShow = new CDxTexShow;
+    m_pcWinMgr->Add(g_pcTexShow, 1);
     g_pcTgtShipWin = new CDxTgtShipWin;
     m_pcWinMgr->Add(g_pcTgtShipWin, 1);
 
@@ -180,7 +181,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     if (g_pGame->m_acSelf[0].m_pcSystems != 0)
         m_pcMslDisplay->Set539c20(g_pGame->m_acSelf[0].m_pcSystems);
     m_pcWinMgr->Unknown514980();
-    g_pcTrails->Show(false);
+    g_pcTexShow->Show(false);
     g_cPrimaryRef.Set(&m_pcGfx->m_cPrimary);
     g_cLog.Printf("Gfx mode Activated");
 
@@ -208,7 +209,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     g_cLog.Printf("(LoginTrace) initializing windows");
     InitWindows();
     m_pcGfxWinMgr->Add4f18c0(m_pcGfx->m_p2c9c, 0);
-    m_pcGfx->m_p2c9c->Place(30, 380, 1);
+    m_pcGfx->m_p2c9c->MoveTo(30, 380, true);
     m_pcGfxWinMgr->Unknown4f1f40();
     m_pcGfxWinMgr->Unknown4f1f60();
     m_pcGfxWinMgr->Find("AoA Info Win")->Activate();
@@ -258,7 +259,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     int iLen = cInfo.m_uLength + 1;
     g_pClientComm->SendInfo(cInfo.m_pcStr, iLen < 490 ? iLen : 490, 0);
 
-    CWarningIndicator* pcWarning = m_pcGfx->m_pWarning;
+    CDxCenterAim* pcWarning = m_pcGfx->m_pWarning;
     pcWarning->m_pcSelf = g_pGame->GetSelf();
     g_pGame->RegisterWarningNotify(pcWarning);
 
@@ -748,7 +749,7 @@ bool CAoAScene::UpdateActiveEntityList()
     else if (!g_pGame->m_bUnkddb48)
     {
         long lThrottle = g_cJoystick.m_sState.m_lThrottle;
-        float fMax = (float)pcMe->m_pcSystems->m_usMaxSpeed;
+        float fMax = (float)pcMe->m_pcSystems->m_sLimits.m_usMaxSpeed;
         float fRange = (float)g_cJoystick.m_iRangeThrottle;
         float fK = (30000.0f - fMax) / (fRange * fRange * fRange);
         float fPos = (int)((fRange - lThrottle) * 0.1f) * 10.0f;
@@ -1035,7 +1036,7 @@ void CAoAScene::SetupDamageWindow(CGameShip* pcShip)
         g_cLog.Printf("CAOAScene::SetupDamageWindow   PANIC ----- !!!!!!!!! ------- told to set up for [%s]", pcShip->m_szName);
         return;
     }
-    CShipSystems* pcSystems = pcShip->m_pcSystems;
+    CObjectSystems* pcSystems = pcShip->m_pcSystems;
     if (!pcSystems)
     {
         g_cLog.Printf("WARNING: CAOAScene:: No System Manager found");

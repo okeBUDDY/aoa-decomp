@@ -96,7 +96,7 @@ CAOAStationDlg::CAOAStationDlg()
     m_iList1Height = 0;
     m_iListMode = 1;
     m_cPairs.SetSize(4);
-    m_cPairs.Zero();
+    m_cPairs.SetBytes();
     m_iServer = -1;
     m_bSquadMgrActive = false;
     g_pAOAStationDlg = this;

@@ -224,6 +224,7 @@ public:
     void SetRowHeight(int iHeight);                  // 0x517190 for all rows without their own
     int  InsertRow(int iRow, const char* pcText, unsigned long dwData, SWinColor* psColor);   // 0x5171a0
     int  AddRow(const char* pcText, unsigned long dwData, SWinColor* psColor);   // 0x517270
+    int  AddLine(const char* pcText) { return AddRow(pcText, 0, NULL); }
     void SetCell(int iRow, unsigned int uCol, const char* pcText, unsigned long dwData,
         SWinColor* psColor);                         // 0x517340
     void SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage, SRect* psSource,

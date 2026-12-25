@@ -60,6 +60,7 @@ public:
 
     void DrawImage(CGfxWinPart* pcImage, SRect rcSrc);   // 0x4f0c70
     void Press();                                    // 0x4f1200
+    void SetMode(bool bRepeat, bool bToggle) { m_bRepeat = bRepeat; m_bToggle = bToggle; }
     void Release();                                  // 0x4f1220
     void AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify);    // 0x4f1240
     void RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify); // 0x4f13c0
@@ -74,8 +75,7 @@ public:
     unsigned char m_bToggle : 1;     //        bit 4
     unsigned char m_bHasHover : 1;   //        bit 5 a hover image is set
     unsigned char m_bOff : 1;        //        bit 6 drawn with the "off" image
-    unsigned char m_bUnk12c7 : 1;    //        bit 7
-    unsigned char m_abPad12d[7];     // +0x12d
+    unsigned long m_uUnk130 : 25;    // +0x130
     int           m_iState;          // +0x134 BTN_STATE_*
     CVarArray<CGfxWinPart*> m_cImages;   // +0x138 one per state
     CVarArray<SRect> m_cSrcRects;    // +0x14c

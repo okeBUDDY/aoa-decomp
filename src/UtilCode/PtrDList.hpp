@@ -35,11 +35,19 @@ public:
     T* GetFirstNode() const { return m_pcFirstNode; }
     unsigned int GetCount() const { return m_uNodeCount; }
     T* GetLastNode() const { return m_pcLastNode; }
+    bool HasUniqueIDs() const { return m_bUnk; }
 
     T*           m_pcFirstNode;     // +0x00
     T*           m_pcLastNode;      // +0x04
     unsigned int m_uNodeCount;      // +0x08
     bool         m_bUnk;            // +0x0c (list of data nodes: one node per item)
+};
+
+// The type of a node's ID; the key manager's lists specialize it (one byte).
+template <class D>
+struct CPtrNodeID
+{
+    typedef unsigned long ID;
 };
 
 // A node holding a pointer to an item (vtable 0x59efb4 for CGfxWin items). It
@@ -50,8 +58,9 @@ class CPtrDNode
 {
 public:
     typedef CPtrDList< CPtrDNode<D> > CList;
+    typedef typename CPtrNodeID<D>::ID ID;
 
-    CPtrDNode(CList* pcParentList, D* pcItem, const unsigned long* pdwNodeID = 0)
+    CPtrDNode(CList* pcParentList, D* pcItem, const ID* pdwNodeID = 0)
     {
 #line 45
         AOA_ASSERT(pcParentList);
@@ -109,8 +118,8 @@ public:
         m_pcParent->m_uNodeCount--;
     }
 
-    virtual void SetNodeID(const unsigned long& rdwNodeID) { m_dwUnk14 = rdwNodeID; }   // slot 1 0x441aa0
-    unsigned long GetNodeID() const { return m_dwUnk14; }
+    virtual void SetNodeID(const ID& rdwNodeID) { m_dwUnk14 = rdwNodeID; }   // slot 1 0x441aa0
+    ID GetNodeID() const { return m_dwUnk14; }
 
     // relink this node right after pcRefNode
     void MoveAfter(CPtrDNode* pcRefNode)
@@ -199,7 +208,7 @@ public:
     CPtrDNode* m_pcNext;            // +0x08
     CList*     m_pcParent;          // +0x0c
     D*         m_pcItem;            // +0x10
-    unsigned long m_dwUnk14;        // +0x14
+    ID         m_dwUnk14;           // +0x14
     bool       m_bOwnsItem;         // +0x18
 };
 
@@ -233,7 +242,35 @@ public:
     {
         return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
     }
+    // a new item that the list owns
+    CNode* AddNew() { return Add(new D, true); }
     D* AddItem(D* pcItem, bool bOwnsItem) { return Add(pcItem, bOwnsItem)->m_pcItem; }
+
+    // node uIndex or its item, NULL past the end (placeholder names)
+    CNode* GetNodeAt(unsigned int uIndex)       // 0x422490
+    {
+        if (uIndex >= m_uNodeCount)
+            return NULL;
+        CNode* pcNode = m_pcFirstNode;
+        for (unsigned int i = 0; i < uIndex && pcNode; i++)
+            pcNode = pcNode->m_pcNext;
+#line 351
+        AOA_ASSERT(pcNode != NULL);
+        return pcNode;
+    }
+    D* GetItemAt(unsigned int uIndex)
+    {
+        if (uIndex < m_uNodeCount)
+        {
+            CNode* pcNode = m_pcFirstNode;
+            for (unsigned int i = 0; i < uIndex && pcNode; i++)
+                pcNode = pcNode->m_pcNext;
+#line 351
+            AOA_ASSERT(pcNode != NULL);
+            return pcNode->m_pcItem;
+        }
+        return NULL;
+    }
 };
 
 // add an item under a node ID; with m_bUnk set an existing node for the same
@@ -279,6 +316,136 @@ CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, bool bOwnsItem)
     }
     CNode* pcNode = new CNode(this, pcItem);
 #line 448
+    AOA_ASSERT(pcNode == m_pcLastNode);
+    pcNode->m_bOwnsItem = bOwnsItem;
+    return m_pcLastNode;
+}
+
+// The same node with an ID of any type; the original has one template for both.
+template <class D, class ID>
+class CPtrIDNode
+{
+public:
+    typedef CPtrDList< CPtrIDNode<D, ID> > CList;
+
+    CPtrIDNode(CList* pcParentList, D* pcItem, const ID* pcID = 0)
+    {
+#line 45
+        AOA_ASSERT(pcParentList);
+        m_pcParent = pcParentList;
+        m_pcNext = 0;
+        m_pcPrev = 0;
+        CPtrIDNode* pcLastNode = m_pcParent->m_pcLastNode;
+        if (pcLastNode)
+        {
+            pcLastNode->m_pcNext = this;
+            m_pcPrev = pcLastNode;
+        }
+        else
+        {
+#line 58
+            AOA_ASSERT(!m_pcParent->m_pcFirstNode);
+            m_pcParent->m_pcFirstNode = this;
+        }
+        m_pcParent->m_pcLastNode = this;
+        m_pcParent->m_uNodeCount++;
+        m_pcItem = pcItem;
+        if (pcID)
+            m_cID = *pcID;
+        m_bOwnsItem = true;
+    }
+    D* GetItem() { return m_pcItem; }
+    CPtrIDNode* GetNext() const { return m_pcNext; }
+    virtual ~CPtrIDNode()
+    {
+#line 78
+        AOA_ASSERT(m_pcParent);
+        if (m_pcNext)
+            m_pcNext->m_pcPrev = m_pcPrev;
+        if (m_pcPrev)
+            m_pcPrev->m_pcNext = m_pcNext;
+        if (m_pcItem && m_bOwnsItem)
+        {
+            delete m_pcItem;
+            m_pcItem = 0;
+        }
+        if (m_pcParent->m_pcLastNode == this)
+        {
+#line 91
+            AOA_ASSERT(m_pcNext == 0);
+            m_pcParent->m_pcLastNode = m_pcPrev;
+        }
+        if (m_pcParent->m_pcFirstNode == this)
+        {
+#line 98
+            AOA_ASSERT(m_pcPrev == 0);
+            m_pcParent->m_pcFirstNode = m_pcNext;
+        }
+#line 103
+        AOA_ASSERT(m_pcParent->m_uNodeCount > 0);
+        m_pcParent->m_uNodeCount--;
+    }
+
+    virtual void SetNodeID(const ID& rcID) { m_cID = rcID; }
+    const ID& GetNodeID() const { return m_cID; }
+    void DeleteNode()
+    {
+        if (this)
+            delete this;
+    }
+
+    CPtrIDNode* m_pcPrev;           // +0x04
+    CPtrIDNode* m_pcNext;           // +0x08
+    CList*      m_pcParent;         // +0x0c
+    D*          m_pcItem;           // +0x10
+    ID          m_cID;              // +0x14
+    bool        m_bOwnsItem;
+};
+
+template <class D, class ID>
+class CPtrIDList : public CPtrDList< CPtrIDNode<D, ID> >
+{
+public:
+    typedef CPtrIDNode<D, ID> CNode;
+
+    CNode* FindNode(D* pcItem)
+    {
+        for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->m_pcItem == pcItem)
+                return pcNode;
+        return 0;
+    }
+    CNode* FindNodeByID(const ID& rcID)
+    {
+        for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetNodeID() == rcID)
+                return pcNode;
+        return 0;
+    }
+    CNode* Add(D* pcItem, const ID& rcID, bool bOwnsItem);
+};
+
+template <class D, class ID>
+CPtrIDNode<D, ID>* CPtrIDList<D, ID>::Add(D* pcItem, const ID& rcID, bool bOwnsItem)
+{
+    CNode* pcNode;
+#line 382
+    AOA_ASSERT(pcItem);
+    if (HasUniqueIDs())
+    {
+        pcNode = FindNode(pcItem);
+        if (pcNode)
+        {
+#line 396
+            AOA_ASSERT(pcNode->GetNodeID() == rcID);
+            return pcNode;
+        }
+        pcNode = FindNodeByID(rcID);
+        if (pcNode)
+            delete pcNode;
+    }
+    pcNode = new CNode(this, pcItem, &rcID);
+#line 415
     AOA_ASSERT(pcNode == m_pcLastNode);
     pcNode->m_bOwnsItem = bOwnsItem;
     return m_pcLastNode;

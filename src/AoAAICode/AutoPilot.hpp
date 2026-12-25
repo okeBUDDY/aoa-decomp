@@ -9,7 +9,7 @@
 
 class CGameShip;
 class CGameShipLabel;
-class CModelFrame;
+class CGfxTxtWin;
 
 // How fast to turn to face a direction.
 class CTurnMath
@@ -23,8 +23,8 @@ public:
     // Turns pcShip towards pvDir.
     void TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir);       // 0x4e1030
     // Turns a frame of a model (a turret) towards pvDir.
-    void TurnFrame(CGameShipLabel* pcGfx, const float* pfMaxRates, const D3DVECTOR* pvDir,
-                   float fX, float fY, float fZ);                   // 0x4e11a0
+    void TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
+                   CVector vVelocity);                              // 0x4e11a0
 
     float m_fAngle;                     // +0x00 still to turn, in radians
 };
@@ -38,9 +38,9 @@ public:
     // the point to fly to, off the target (in its own axes)
     void SetOffset(float fX, float fY, float fZ)
     {
-        m_fUnk40 = fX;
-        m_fUnk44 = fY;
-        m_fUnk48 = fZ;
+        m_vOffset.x = fX;
+        m_vOffset.y = fY;
+        m_vOffset.z = fZ;
     }
     void SetUnk08(bool bOn) { m_bUnk08 = bOn; }
     void SetUnk04(float fArg);                      // 0x4e3f70
@@ -49,7 +49,7 @@ public:
     void SetActive(bool bOn, CGameShip* pcShip);    // 0x4e3fd0
     void SetPos(float fX, float fY, float fZ);      // 0x4e4050 fly to a point
     bool HasArrived(float fRange);                  // 0x4e4100
-    void Steer(float fSpeed, CGameShipLabel* pcGfx, CGameShipLabel* pcTargetGfx);   // 0x4e4140
+    void Steer(CGameShipLabel* pcGfx, float fAccel, CGameShipLabel* pcTargetGfx);   // 0x4e4140
     void Update(CGameShip* pcShip);                 // 0x4e4bb0
 
     CGameShip*          m_pTarget;      // +0x00
@@ -62,29 +62,25 @@ public:
     bool                m_bUnk1c;       // +0x1c
     bool                m_bUnk1d;       // +0x1d
     bool                m_bUnk1e;       // +0x1e
-    D3DVECTOR           m_vUnk20;       // +0x20
+    CVector             m_vUnk20;       // +0x20
     float               m_fUnk2c;       // +0x2c
-    D3DVECTOR           m_vDir;         // +0x30 to turn to
+    CVector             m_vDir;         // +0x30 to turn to
     bool                m_bUnk3c;       // +0x3c
-    float               m_fUnk40;       // +0x40
-    float               m_fUnk44;       // +0x44
-    float               m_fUnk48;       // +0x48
+    CVector             m_vOffset;      // +0x40
     bool                m_bUnk4c;       // +0x4c
-    D3DVECTOR           m_vGoal;        // +0x50
+    CVector             m_vGoal;        // +0x50
     float               m_fTargetSize;  // +0x5c
     bool                m_bUnk60;       // +0x60 on
     float               m_fUnk64;       // +0x64
-    D3DVECTOR           m_vUnk68;       // +0x68 velocity to match
-    float               m_fUnk74;       // +0x74
-    float               m_fUnk78;       // +0x78
-    float               m_fUnk7c;       // +0x7c
-    float               m_fUnk80;       // +0x80
+    CVector             m_vUnk68;       // +0x68 velocity to match
+    DWORD               m_dwTime;       // +0x74 when m_vVelocity was taken
+    CVector             m_vVelocity;    // +0x78 the pilot's own
     CVarArray<CVector>  m_cGoals;       // +0x84
     int                 m_iGoal;        // +0x98
     float               m_fUnk9c;       // +0x9c
     CTurnMath           m_cTurn;        // +0xa0
-    DWORD               m_dwUnka4;      // +0xa4
-    DWORD               m_dwUnka8;      // +0xa8
+    CGfxTxtWin*         m_pcWindow;     // +0xa4 shows what the pilot works out
+    unsigned int        m_uFirstRow;    // +0xa8 of m_pcWindow
     float               m_fSpeed;       // +0xac
 };
 

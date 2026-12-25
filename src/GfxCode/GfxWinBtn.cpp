@@ -9,9 +9,6 @@
 
 extern CTimer* g_pTimer;            // 0x5e350c
 
-static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
-static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
-
 // The implicit destructor; the linker kept an earlier obj's copy.
 // FUNCTION: 0x4103a0 ??1CGfxWinBtn@@UAE@XZ
 
@@ -33,7 +30,7 @@ void CGfxWinBtn::Init()
 {
     m_bDragX = 0;
     m_bDragY = 0;
-    m_bFlags5 = 0;
+    SetUnk5(false, false);
     m_bRedrawOnFocus = 1;
     m_bEditable = 0;
     m_bUnk4b5 = 1;
@@ -52,9 +49,9 @@ void CGfxWinBtn::Init()
     m_dwRepeatAt = 0;
     m_dwRepeatDelay = 120;
     m_cImages.SetSize(BTN_STATE_NONE);
-    m_cImages.Zero();
+    m_cImages.Fill(0);
     m_cSrcRects.SetSize(BTN_STATE_NONE);
-    m_cSrcRects.Zero();
+    m_cSrcRects.Fill(0);
 }
 
 // FUNCTION: 0x4f0bc0
@@ -94,10 +91,10 @@ void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
 {
     if (pcImage)
     {
-        if (RectWidth(&m_rcClient) < rcSrc.GetWidth())
-            rcSrc.right = rcSrc.left + RectWidth(&m_rcClient) - 1;
-        if (RectHeight(&m_rcClient) < rcSrc.GetHeight())
-            rcSrc.right = rcSrc.left + RectHeight(&m_rcClient) - 1;
+        if (m_rcClient.GetWidth() < rcSrc.GetWidth())
+            rcSrc.right = rcSrc.left + m_rcClient.GetWidth() - 1;
+        if (m_rcClient.GetHeight() < rcSrc.GetHeight())
+            rcSrc.right = rcSrc.left + m_rcClient.GetHeight() - 1;
         POINT pt;
         pt.x = m_rcClient.left;
         pt.y = m_rcClient.top;
@@ -115,7 +112,7 @@ void CGfxWinBtn::DrawDown()
         if (m_cImages.m_pacList[BTN_STATE_DOWN])
             DrawImage(m_cImages.m_pacList[BTN_STATE_DOWN], m_cSrcRects.m_pacList[BTN_STATE_DOWN]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState0(m_dwTag, m_pcSurface, &m_rcClient);
+            m_pcDrawNotify->OnDrawState0(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
         m_iState = BTN_STATE_DOWN;
     }
 }
@@ -128,7 +125,7 @@ void CGfxWinBtn::DrawUp()
         if (m_cImages.m_pacList[BTN_STATE_UP])
             DrawImage(m_cImages.m_pacList[BTN_STATE_UP], m_cSrcRects.m_pacList[BTN_STATE_UP]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState1(m_dwTag, m_pcSurface, &m_rcClient);
+            m_pcDrawNotify->OnDrawState1(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
         m_iState = BTN_STATE_UP;
     }
 }
@@ -141,7 +138,7 @@ void CGfxWinBtn::DrawHover()
         if (m_cImages.m_pacList[BTN_STATE_HOVER])
             DrawImage(m_cImages.m_pacList[BTN_STATE_HOVER], m_cSrcRects.m_pacList[BTN_STATE_HOVER]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState2(m_dwTag, m_pcSurface, &m_rcClient);
+            m_pcDrawNotify->OnDrawState2(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
         m_iState = BTN_STATE_HOVER;
     }
 }
@@ -154,7 +151,7 @@ void CGfxWinBtn::DrawOff()
         if (m_cImages.m_pacList[BTN_STATE_OFF])
             DrawImage(m_cImages.m_pacList[BTN_STATE_OFF], m_cSrcRects.m_pacList[BTN_STATE_OFF]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState3(m_dwTag, m_pcSurface, &m_rcClient);
+            m_pcDrawNotify->OnDrawState3(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
         m_iState = BTN_STATE_OFF;
     }
 }

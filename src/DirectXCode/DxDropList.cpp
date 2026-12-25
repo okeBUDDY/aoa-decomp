@@ -1,0 +1,167 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
+// The Direct3D drop-down list (DirectXCode, 0x523ed0-0x52462f; no assert names
+// the file).
+#include "../AoAClientCode/StdAfx.h"
+#include "../UtilCode/AoAAssert.hpp"
+#include "DxWin.hpp"
+#include "Dx7Api.hpp"
+
+// FUNCTION: 0x523ed0 ??0CDxDropList@@QAE@XZ
+CDxDropList::CDxDropList() : m_cBlock(0)
+{
+    SetName("DxDropList");
+    m_cBlock.Setup(1, 1, 0, 1);
+    m_iFont = 5;
+    m_dwTexture = 0;
+
+    m_cEdit.SetName("DropEdit");
+    m_cEdit.SetReadOnly(true);
+    m_cEdit.SetFont(m_iFont);
+    m_cEdit.SetMargins(3, 0, 3, 0);
+    m_cEdit.Show(true);
+    m_cEdit.SetCanFocus(false);
+    m_cEdit.ShowBack(false);
+
+    m_cTable.SetName("DropTable");
+    m_cTable.Show(false);
+    m_cTable.AddColumn("Drop Item", 100, 0);
+    m_cTable.SetColumnHover(0, true);
+    m_cTable.SetColumnIndent(0, 5);
+    m_iBlock = m_cBlock.AddRects(1, 0);
+    m_cBlock.SetColor(m_iBlock, &SWinColor(0, 0, 0, 180));
+
+    AddChild(&m_cTable, false);
+    AddChild(&m_cEdit, false);
+    SetParts(&m_cTable, &m_cEdit);
+    m_iHoverBlock = m_cBlock.AddFrame(4, 0);
+    m_bHover = false;
+    m_iPictureBlock = m_cBlock.AddRects(1, 0);
+    m_cBlock.HideAll();
+    AddListener(this);
+    Show(true);
+}
+
+// FUNCTION: 0x5240e0 ??_GCDxDropList@@UAEPAXI@Z
+
+// FUNCTION: 0x524100 ?Setup@CDxDropList@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
+void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psTex, const SWinPoint* psTexSize)
+{
+    m_dwTexture = dwTexture;
+    m_cTable.Setup(&pcApi->m_c3DSurface);
+    m_cTable.SetBack(m_dwTexture, psTex, psTexSize, &SWinColor(10, 10, 10));
+    m_bUnk11b = m_dwTexture != 0;
+    m_cTable.SetColumnColor(0, &SWinColor(0x9a, 0x97, 0xb8));
+
+    m_cEdit.Setup(pcApi, m_dwTexture, psTex, psTexSize);
+    m_cEdit.SetColors(&SWinColor(0xd6, 0x56, 0x16), &SWinColor(0, 0, 0));
+    m_cEdit.SetText(m_sRef.m_cName.Str());
+
+    m_cBlock.SetFrameTex(m_iHoverBlock, psTex, psTex, psTex, psTex, psTexSize->x, psTexSize->y);
+    m_cBlock.SetColor(m_iHoverBlock, &SWinColor(255, 0, 0));
+    m_cBlock.SetTex(m_iBlock, psTex, psTexSize->x, psTexSize->y);
+}
+
+// FUNCTION: 0x524260 ?SetColor@CDxDropList@@UAEXPAUSWinColor@@@Z
+void CDxDropList::SetColor(SWinColor* psColor)
+{
+    CWinDropList::SetColor(psColor);
+    m_cBlock.SetColor(m_iPictureBlock, psColor);
+}
+
+// FUNCTION: 0x524290 ?SetFont@CDxDropList@@QAEXH@Z
+void CDxDropList::SetFont(int iFont)
+{
+    m_iFont = iFont;
+    m_cEdit.SetFont(iFont);
+}
+
+// FUNCTION: 0x5242b0 ?OnHover@CDxDropList@@UAEXHHPAUSWinTableCell@@_N@Z
+void CDxDropList::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
+{
+    if (iId == m_cTable.GetId())
+    {
+        m_bHover = bOn;
+        if (bOn)
+        {
+            SRect sRect = pcCell->m_sScreen;
+            sRect.left -= m_cTable.GetColumn(0, false)->m_iIndent;
+            SWinPoint sWidth(1, 1);
+            m_cBlock.SetFrame(m_iHoverBlock, &sRect, &sWidth);
+        }
+    }
+}
+
+// FUNCTION: 0x524340 ?OnSelect@CDxDropList@@UAEXHPAUSWinDropItem@@@Z
+void CDxDropList::OnSelect(int iId, SWinDropItem* pcItem)
+{
+    m_bHover = false;
+    SWinTableImage* psImage = m_cTable.GetCellImage(pcItem->m_uRow, 0);
+    if (psImage)
+        m_cBlock.SetTex(m_iPictureBlock, &psImage->m_sSource, psImage->m_sUnk28.x, psImage->m_sUnk28.y);
+}
+
+// FUNCTION: 0x524380 ?OnWinMargins@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
+void CDxDropList::OnWinMargins(SWinRef* pcRef, SRect* psMargins)
+{
+    if (pcRef->m_iId == GetId())
+        m_cEdit.SetMargins(psMargins->left, psMargins->top, psMargins->right, psMargins->bottom);
+}
+
+// FUNCTION: 0x5243c0 ?OnWinSized@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+void CDxDropList::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
+{
+    CWinDropList::OnWinSized(pcRef, psWindow, psScreen);
+    if (pcRef->m_iId == GetId())
+        m_cBlock.SetRect(m_iPictureBlock, psScreen);
+}
+
+// FUNCTION: 0x524400 ?OnWinScreenMoved@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
+void CDxDropList::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
+{
+    CWinDropList::OnWinScreenMoved(pcRef, psScreen);
+    if (pcRef->m_iId == GetId())
+        m_cBlock.SetRect(m_iPictureBlock, psScreen);
+}
+
+// FUNCTION: 0x524440 ?Draw@CDxDropList@@QAEXPAUIDirect3DDevice7@@@Z
+void CDxDropList::Draw(IDirect3DDevice7* piDevice)
+{
+    if (!m_bVisible)
+        return;
+
+    CDxRenderStates& rcRenderStates = g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+    rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+    rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    CDxStageStates& rcStageStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+    rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+
+    m_cBlock.HideAll();
+    if (m_bUnk11b && m_cTable.m_bVisible)
+    {
+        m_cBlock.Show(m_iBlock);
+        SRect sRect = m_sScreen;
+        sRect.bottom += m_pcDropTable->m_sWindow.GetHeight();
+        m_cBlock.SetRect(m_iBlock, &sRect);
+        m_cBlock.Draw(piDevice);
+        m_cBlock.Hide(m_iBlock);
+    }
+    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    m_cTable.Draw(piDevice);
+    if (m_cTable.m_bVisible && m_bHover)
+        m_cBlock.Show(m_iHoverBlock);
+    if (m_bUnk119)
+        m_cBlock.Show(m_iPictureBlock);
+    if (m_bUnk11a)
+    {
+        g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+        m_cEdit.Draw(piDevice);
+    }
+    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    m_cBlock.Draw(piDevice);
+}

@@ -69,6 +69,17 @@ public:
         AOA_ASSERT(szBuffer);
         Attach(szBuffer, uSize);
     }
+    // the same, giving up the old buffer (placeholder name)
+    void ReplaceBuffer(char* szBuffer, uint32 uSize)
+    {
+#line 565
+        AOA_ASSERT(szBuffer);
+        Free();
+        m_szDataBuf = szBuffer;
+        m_szWritePtr = szBuffer;
+        m_szReadPtr = szBuffer;
+        m_uBufSize = uSize;
+    }
     void Clear()
     {
         m_szWritePtr = NULL;
@@ -161,6 +172,18 @@ public:
         m_szWritePtr += uDataSize;
     }
 
+    // the characters of a string and its terminator, without its length
+    // (placeholder name)
+    void WriteString(const char* pcStr)
+    {
+        uint32 uLen = strlen(pcStr) + 1;
+#line 184
+        AOA_ASSERT(m_szWritePtr);
+        AOA_ASSERT((uint32)(m_szWritePtr + uLen - m_szDataBuf ) <= m_uBufSize);
+        memcpy(m_szWritePtr, pcStr, uLen);
+        m_szWritePtr += uLen;
+    }
+
     void ReadData(void* pData, uint32 uDataSize)
     {
 #line 195
@@ -186,6 +209,17 @@ public:
         AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( ruInt ));
         memcpy(&ruInt, m_szReadPtr, sizeof(ruInt));
         m_szReadPtr += sizeof(ruInt);
+    }
+
+    // the string at the read position, in place (placeholder name)
+    const char* ReadString()
+    {
+#line 204
+        AOA_ASSERT(m_szReadPtr);
+        const char* pcStr = m_szReadPtr;
+        uint32 uLen = strlen(pcStr) + 1;
+        m_szReadPtr += uLen;
+        return pcStr;
     }
 
     // Probably overloads of Write and Read for unsigned long and short; they have names of

@@ -127,22 +127,22 @@ class IGfxTableNotify
 {
 public:
     // a cell is about to be edited (bBegin; false refuses) or no longer is
-    virtual bool OnEdit(unsigned long dwTag, SGfxTableCell* psCell, bool bBegin, CGfxTxtWin* pcEdit) = 0;
-    virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse) = 0;
-    virtual void OnHover(unsigned long dwTag, SGfxTableCell* psCell, CGameWndMgr* pcMouse) = 0;
-    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface) = 0;
+    virtual bool OnEdit(unsigned long dwTag, SGfxTableCell* psCell, bool bBegin, CGfxTxtWin* pcEdit) { return true; }
+    virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse) {}
+    virtual void OnHover(unsigned long dwTag, SGfxTableCell* psCell, CGameWndMgr* pcMouse) {}
+    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface) {}
     // the edited text is about to be stored; false refuses
-    virtual bool OnEdited(unsigned long dwTag, SGfxTableCell* psCell, CStr* pcText) = 0;
+    virtual bool OnEdited(unsigned long dwTag, SGfxTableCell* psCell, CStr* pcText) { return true; }
     // a key was typed into the edited cell; true if pcText was changed
-    virtual bool OnEditKey(unsigned long dwTag, SGfxTableCell* psCell, CKeyMgr* pcKeyMgr, CStr* pcText) = 0;
-    virtual void OnSelect(unsigned long dwTag, int iRow, unsigned long dwData) = 0;
+    virtual bool OnEditKey(unsigned long dwTag, SGfxTableCell* psCell, CKeyMgr* pcKeyMgr, CStr* pcText) { return false; }
+    virtual void OnSelect(unsigned long dwTag, int iRow, unsigned long dwData) {}
 };
 
-class CGfxWinTable : public CGfxWinBase, public ISliderNotify, public IGfxTxtNotify
+class CGfxWinTable : public CGfxWinBase, public IGfxSliderNotify, public IGfxTxtNotify
 {
 public:
     CGfxWinTable();                                  // 0x4f2a20
-    virtual ~CGfxWinTable() {}                       // 0x4f2e50
+    virtual ~CGfxWinTable();                         // 0x4f2e50
 
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4f6640
     virtual bool Unknown4();                         // slot 4 0x4f0bc0 (folded)
@@ -158,12 +158,12 @@ public:
     virtual void Unknown31();                        // slot 31 0x4f33d0 scroll to the last row, or back
     virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4f5b70
 
-    // ISliderNotify
+    // IGfxSliderNotify
     virtual void OnChange(unsigned long dwTag, int iPos);        // 0x4f6830
     // IGfxTxtNotify: the edit window's text is done
     virtual void OnLine(unsigned long dwTag, CStr* pcText);      // 0x4f65c0
 
-    void RemoveRows();                               // 0x4f3060
+    virtual void RemoveRows();                       // slot 34 0x4f3060
     SGfxTableCol* AddColumn(const CStr& rcText, int iWidth);     // 0x4f34e0
     CGfxTableRowNode* GetRowNode(unsigned int uRow, bool bCreate);               // 0x4f3640
     CGfxTableCellNode* GetCellNode(SGfxTableRow* psRowInfo, unsigned int uColumn, bool bCreate);   // 0x4f38c0
@@ -197,6 +197,46 @@ public:
                 m_bColsChanged = true;
                 return pcNode->m_pcItem;
             }
+        return NULL;
+    }
+    void ShowHeader(bool bShow)
+    {
+        if (m_bShowHeader != bShow)
+        {
+            m_bShowHeader = bShow;
+            m_bColsChanged = true;
+            SetVisible(true);
+        }
+    }
+    void HideHeader()
+    {
+        if (m_bShowHeader)
+        {
+            m_bShowHeader = false;
+            m_bColsChanged = true;
+        }
+    }
+    // the cell, or NULL if there is none
+    SGfxTableCell* GetCell(unsigned int uColumn, unsigned int uRow)
+    {
+        SGfxTableRow* psRow = m_cRows.GetItem(uRow);
+        if (psRow)
+        {
+            CGfxTableCellNode* pcNode = GetCellNode(psRow, uColumn, false);
+            if (pcNode)
+                return pcNode->m_pcItem;
+        }
+        return NULL;
+    }
+    SGfxTableCell* GetCellAt(unsigned int uColumn, unsigned int uRow)
+    {
+        CGfxTableRowNode* pcRow = m_cRows.Find(uRow);
+        if (pcRow && pcRow->m_pcItem)
+        {
+            CGfxTableCellNode* pcNode = GetCellNode(pcRow->m_pcItem, uColumn, false);
+            if (pcNode)
+                return pcNode->m_pcItem;
+        }
         return NULL;
     }
     // the node of row iRow by its number, or NULL

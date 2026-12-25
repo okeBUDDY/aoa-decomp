@@ -81,6 +81,7 @@ public:
     virtual ~CDxSurface();                        // 0x548740, vtable slot 0
     virtual void Free();                          // 0x54a6e0, vtable slot 1
     void SetName(const char* pcName) { m_cName = pcName; }
+    CSize GetSize() { return CSize(m_dwSurfWidth, m_dwSurfHeight); }     // 0x53e580
 
     // frees the surface and sets it up as the primary 3D surface
     void SetPrimary();                            // 0x5487e0
@@ -172,6 +173,8 @@ public:
     // copies pixels from pSrcBuf with the routine for its bits per pixel
     void CopyFromBuffer(const void* pSrcBuf, int iBits, int iArg2, int iArg3, int iArg4); // 0x54de40
 
+    DWORD GetBitCounts() { return m_cSurfaceList[m_uCurrent].m_dwUnkc0; }
+
     // the surface at uIndex, or the current one when uIndex is negative
     SDxSurfaceBuffer& GetSurface(int iIndex)
     {
@@ -261,16 +264,27 @@ public:
     void  (CDxSurface::*m_pfnLine)(int x1, int y1, int x2, int y2, DWORD dwColor); // +0x13c
     DWORD            m_dwUnk140;                  // +0x140
     void  (CDxSurface::*m_pfnHLine)(int x, int y, int iLen, DWORD dwColor);  // +0x144
-    DWORD            m_dwUnk148;                  // +0x148
+    void  (CDxSurface::*m_pfnHLineRGBA)(int x, int y, int iLen, DWORD dwColor);  // +0x148
     void  (CDxSurface::*m_pfnVLine)(int x, int y, int iLen, DWORD dwColor);  // +0x14c
-    DWORD            m_adwUnk150[3];              // +0x150
+    void  (CDxSurface::*m_pfnVLineRGBA)(int x, int y, int iLen, DWORD dwColor);  // +0x150
+    // fills prc with the part it covers of a horizontal run of colours over prcAll
+    void  (CDxSurface::*m_pfnGradient)(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // +0x154
+    DWORD            m_dwUnk158;                  // +0x158
     // CopyFromBuffer's routines for 16, 24 and 32 bit sources
     void  (CDxSurface::*m_pfnCopy16)(const void* pSrcBuf, int, int, int);  // +0x15c
     void  (CDxSurface::*m_pfnCopy24)(const void* pSrcBuf, int, int, int);  // +0x160
     void  (CDxSurface::*m_pfnCopy32)(const void* pSrcBuf, int, int, int);  // +0x164
 
     void DrawPixel(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixel)(x, y, dwColor); }
+    DWORD GetPixel(int x, int y) { return (this->*m_pfnGetPixel)(x, y); }
     void DrawLine(int x1, int y1, int x2, int y2, DWORD dwColor) { (this->*m_pfnLine)(x1, y1, x2, y2, dwColor); }
+    void DrawPixelRGBA(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixelRGBA)(x, y, dwColor); }
+    void DrawHLineRGBA(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnHLineRGBA)(x, y, iLen, dwColor); }
+    void DrawVLineRGBA(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnVLineRGBA)(x, y, iLen, dwColor); }
+    void DrawGradient(RECT* prc, const SGfxColor& rsLeft, const SGfxColor& rsRight, RECT* prcAll)
+    {
+        (this->*m_pfnGradient)(prc, rsLeft.GetARGB(), rsRight.GetARGB(), prcAll);
+    }
     void DrawHLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnHLine)(x, y, iLen, dwColor); }
     void DrawVLine(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnVLine)(x, y, iLen, dwColor); }
 };

@@ -595,8 +595,8 @@ void CGfxList::SetVertexRHW(int iVertex, float fX, float fY, float fZ, float fRh
     pfPos[3] = fRhw;
 }
 
-// FUNCTION: 0x52bf60 ?SetPosition@CGfxList@@QAEXHPBUtagRECT@@MM@Z
-void CGfxList::SetPosition(int iVertex, const RECT* prc, float fZ, float fRhw)
+// FUNCTION: 0x52bf60 ?SetPosition@CGfxList@@QAEXHPBUSRect@@MM@Z
+void CGfxList::SetPosition(int iVertex, const SRect* prc, float fZ, float fRhw)
 {
 #line 1029
     AOA_ASSERT(m_cDataArray.GetCount() > 0);
@@ -627,8 +627,8 @@ void CGfxList::SetPosition(int iVertex, const RECT* prc, float fZ, float fRhw)
     *pfPos = fRhw;
 }
 
-// FUNCTION: 0x52c050 ?SetTexRect@CGfxList@@QAEXHHPBUtagRECT@@MM@Z
-void CGfxList::SetTexRect(int iVertex, int iStage, const RECT* prc, float fWidth, float fHeight)
+// FUNCTION: 0x52c050 ?SetTexRect@CGfxList@@QAEXHHPBUSRect@@MM@Z
+void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc, float fWidth, float fHeight)
 {
 #line 1064
     AOA_ASSERT(m_cDataArray.GetCount() > 0);

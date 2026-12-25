@@ -19,7 +19,7 @@ struct SShotPrediction
         SHOT_FAR
     };
 
-    SShotPrediction() : m_iResult(SHOT_NONE), m_vScreen(-1.0f, -1.0f, -1.0f), m_fTime(-1.0f) {}
+    SShotPrediction() { Clear(); }
     void Clear()
     {
         m_iResult = SHOT_NONE;

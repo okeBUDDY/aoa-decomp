@@ -74,10 +74,13 @@ public:
     void ClearLastRow();                             // 0x4edae0
     CGfxTextRow* SetRow(unsigned int uRow, const char* pcText);   // 0x4edb30
     void SetTextColor(const SGfxColor& rsColor);     // 0x4eddb0
+    void SetEditable(bool b) { m_bEditable = b; }
+    void SetFollowLast(bool b) { m_bFollowLast = b; }
     void SetNotify(IGfxTxtNotify* pcNotify);         // 0x4ede40
 
     unsigned char m_bUnk12c0 : 1;    // +0x12c bit 0
     unsigned char m_bUnk12c1 : 1;    //        bit 1
+    unsigned char m_bUnk12c2 : 1;    //        bit 2
     unsigned char m_abPad12d[7];     // +0x12d
     bool          m_bFollowLast;     // +0x134 keep the last row in view
     unsigned char m_abPad135[3];     // +0x135

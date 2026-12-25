@@ -85,7 +85,8 @@ def check_file(src, verbose):
             # a size mismatch counts as differing bytes (our size includes no padding).
             # Ours may be longer: Ghidra's size leaves out inline switch tables, and
             # compare() already checked our extra bytes against the exe.
-            if osz is not None: osz = (osz + 15) & ~15
+            # Adjustor thunks aren't padded: the exact size is right as well.
+            if osz is not None and n != osz: osz = (osz + 15) & ~15
             if osz is not None and n < osz:
                 d += osz - n
             score = (d / max(n, osz or 1), d)

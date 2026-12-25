@@ -1,5 +1,6 @@
 // 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
 #include "../AoAClientCode/StdAfx.h"
+#include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -25,7 +26,6 @@ CGfxObj::CGfxObj()
 
 // FUNCTION: 0x503c50 ??_GCGfxObj@@UAEPAXI@Z
 // FUNCTION: 0x503c70 ??1CGfxObj@@UAE@XZ
-// Near miss: one lea comes two instructions later here.
 CGfxObj::~CGfxObj()
 {
     Clear();

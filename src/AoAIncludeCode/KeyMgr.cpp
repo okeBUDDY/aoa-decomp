@@ -1,36 +1,44 @@
 // Original: AoAIncludeCode\KeyMgr.cpp (input key bindings and DirectInput state).
 #include "../AoAClientCode/StdAfx.h"
+#define LINKLIST_DEFINE_FIND
+#define LINKLIST_DEFINE_ADDID
 #include "KeyMgr.hpp"
 #include "KeyInfo.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/PtrDList.hpp"
+#include "../UtilCode/Timer.hpp"
+#include "../GfxCode/WinMgr.hpp"
+#include "../GfxCode/GameWndMgr.hpp"
 #include "../GfxCode/GfxTxtWin.hpp"
+#include "../GfxCode/GfxWinTable.hpp"
 
-// The key manager's key list: a data list that remembers the last node found
-// by id.
-class CKeyList : public CPtrDataList<CKeyInfo>
+extern CTimer* g_pTimer;
+
+// Near miss: the original expands the constructors of the last three key lists.
+// FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
+CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 {
-public:
-    CPtrDNode<CKeyInfo>* m_pcLastFound;  // +0x10
+    m_byModifiers = 0;
+    m_byUnk10e2 = 0;
+    m_pcHelpWin = NULL;
+    m_pcHelpBox = NULL;
+    m_bUnk1150 = false;
+    Restore();
+    m_byLastChar = 0;
+    m_cTypedChar = 0;
+    SetActionCount(300);
+    m_cUp.m_bUnk = true;
+    m_cDown.m_bUnk = true;
+    RestoreDefaults();
+}
 
-    CPtrDNode<CKeyInfo>* FindMatch(const CKeyInfo& rcKey, unsigned char byFlags);  // 0x4bfae0
-    CPtrDNode<CKeyInfo>* FindNodeById(int iId);    // 0x4bfb40 (placeholder name)
-    CKeyInfo* FindKeyById(int iId);                // 0x4bf300 (placeholder name)
-    // the key whose sDevice is sDevice, or NULL
-    CKeyInfo* FindByDevice(short sDevice)
-    {
-        for (CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            if (pcNode->m_pcItem->m_sData.sDevice == sDevice)
-                return pcNode->m_pcItem;
-        }
-        return NULL;
-    }
-    // refill pcList with the keys of this list (placeholder name)
-    void CopyTo(CPtrDataList<CKeyInfo>* pcList);   // 0x4bfba0
-};
+// Near miss: the same for the lists the base classes destroy.
+// FUNCTION: 0x4b9f90 ??1CKeyMgr@@UAE@XZ
+CKeyMgr::~CKeyMgr()
+{
+}
 
-// FUNCTION: 0x4ba240
+// FUNCTION: 0x4ba240 ?Restore@CKeyMgr@@QAEXXZ
 void CKeyMgr::Restore()
 {
     m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & 1);
@@ -47,11 +55,13 @@ void CKeyMgr::Unknown4ba290()
 {
     m_cDown.RemoveAll();
     for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        m_cDown.Add(pcNode->m_pcItem, false);
+        m_cUp.Add(pcNode->m_pcItem, false);
     Unknown4ba990();
 }
 #pragma auto_inline(on)
 
+// Near miss, 1 byte: the last test jumps to the other copy of the closing
+// Unknown4baa60 call.
 // FUNCTION: 0x4ba380 ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState)
 {
@@ -70,7 +80,153 @@ void CKeyMgr::SetJoyState(const SJoyState* psState)
     Unknown4baa60();
 }
 
-// FUNCTION: 0x4ba990
+// FUNCTION: 0x4ba440 ?Unknown4ba440@CKeyMgr@@QAEX_N@Z
+void CKeyMgr::Unknown4ba440(bool bSame)
+{
+    CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode();
+    if (!bSame)
+    {
+        for (; pcNode; pcNode = pcNode->GetNext())
+        {
+            CKeyInfo* pcKey = pcNode->GetItem();
+            bool bOff = !pcKey->Compare(m_cJoyKey, 6);
+            if (pcKey->m_sData.cKey == 0 && pcKey->IsDown() && bOff)
+                if (pcKey)
+                    m_cUp.AddOnce(pcKey);
+        }
+    }
+    if (m_cJoyKey.m_uMask || m_cJoyKey.IsHatMapped(-1))
+    {
+        for (pcNode = m_acCharKeys[0].GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+        {
+            CKeyInfo* pcKey = pcNode->GetItem();
+            if (pcKey->m_sData.cKey == 0 && pcKey->Compare(m_cJoyKey, 6))
+            {
+                if ((((pcKey->m_sData.byFlags >> 1) & bSame) & 1) || !(pcKey->m_sData.byFlags & 1))
+                    if (pcKey)
+                        m_cDown.AddOnce(pcKey);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x4ba580 ?OnMessage@CKeyMgr@@QAEXIIJ@Z
+void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    m_byLastChar = 0;
+    m_cTypedChar = 0;
+    if (uMsg == WM_CHAR)
+    {
+        if (!(m_byModifiers & 7))
+            m_cTypedChar = (char)wParam;
+        return;
+    }
+    MapVirtualKey(wParam, 2);
+    bool bExtended = ((DWORD)lParam >> 24) & 1;
+    if (bExtended)
+        m_byModifiers |= 0x40;
+    else
+        m_byModifiers &= ~0x40;
+    unsigned char byKey = (unsigned char)wParam;
+    if (uMsg == WM_SYSKEYUP)
+    {
+        if (byKey != VK_SHIFT)
+            m_bUnk1150 = false;
+        else
+            m_byModifiers &= ~0x10;
+        if (!(lParam & 0x20000000))
+            m_byModifiers &= ~1;
+    }
+    else if (uMsg == WM_SYSKEYDOWN)
+    {
+        if (lParam & 0x20000000)
+            m_byModifiers |= 1;
+        if (byKey == VK_SHIFT)
+            m_byModifiers |= 0x10;
+        else
+            m_bUnk1150 = true;
+    }
+    else if (uMsg == WM_KEYUP)
+    {
+        switch (byKey)
+        {
+        case VK_CAPITAL:
+            m_byCapsLock = 0;
+            break;
+        case VK_NUMLOCK:
+            m_byNumLock = 0;
+            break;
+        case VK_MENU:
+            m_byModifiers &= ~1;
+            break;
+        case VK_CONTROL:
+            if (bExtended)
+                m_byModifiers &= ~4;
+            else
+                m_byModifiers &= ~2;
+            break;
+        case VK_SHIFT:
+            m_byModifiers &= ~0x10;
+            break;
+        case VK_SCROLL:
+            m_byScrollLock = 0;
+        default:
+            m_bUnk1150 = false;
+            break;
+        }
+    }
+    else if (uMsg == WM_KEYDOWN)
+    {
+        switch (byKey)
+        {
+        case VK_MENU:
+            m_byModifiers |= 1;
+            break;
+        case VK_CONTROL:
+            if (bExtended)
+                m_byModifiers |= 4;
+            else
+                m_byModifiers |= 2;
+            break;
+        case VK_SHIFT:
+            m_byModifiers |= 0x10;
+            break;
+        case VK_CAPITAL:
+            m_byCapsLock = 1;
+            break;
+        case VK_NUMLOCK:
+            m_byNumLock = 1;
+            break;
+        case VK_SCROLL:
+            m_byScrollLock = 1;
+        default:
+            m_bUnk1150 = true;
+            break;
+        }
+    }
+    m_cJoyKey.m_sData.byMods = m_byModifiers;
+    unsigned int uRepeat = lParam & 0xff;
+    switch (byKey)
+    {
+    case VK_SHIFT:
+    case VK_CONTROL:
+    case VK_MENU:
+        if (uRepeat == 1)
+            Unknown4ba440(false);
+        break;
+    case VK_CAPITAL:
+    case VK_NUMLOCK:
+        break;
+    default:
+        m_byLastChar = byKey;
+        break;
+    }
+    m_cJoyKey.m_sData.cKey = m_byLastChar;
+    if (m_bUnk1150 && uRepeat == 1 && m_byLastChar != VK_RETURN)
+        ShowHeldKeys();
+}
+
+// FUNCTION: 0x4ba990 ?Unknown4ba990@CKeyMgr@@QAEPAVCKeyInfo@@XZ
 CKeyInfo* CKeyMgr::Unknown4ba990()
 {
     if (m_byLastChar == 0)
@@ -103,7 +259,32 @@ CKeyInfo* CKeyMgr::Unknown4ba990()
     return pcFirst;
 }
 
-// FUNCTION: 0x4bacc0
+// FUNCTION: 0x4baa60 ?Unknown4baa60@CKeyMgr@@QAEXXZ
+void CKeyMgr::Unknown4baa60()
+{
+    unsigned int uNow = g_pTimer->Now();
+    CPtrDNode<CKeyInfo>* pcNode;
+    if (!m_bUnk1150)
+    {
+        for (pcNode = m_cHeld.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+        {
+            CKeyInfo* pcKey = pcNode->GetItem();
+            if (pcKey->m_sData.cKey != 0 && pcKey->m_sData.cKey == m_cJoyKey.m_sData.cKey && pcKey->IsDown())
+                if (pcKey)
+                    m_cUp.AddOnce(pcKey);
+        }
+    }
+    for (pcNode = m_cUp.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+        OnKey(uNow, pcNode->GetItem(), false);
+    for (pcNode = m_cDown.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+        OnKey(uNow, pcNode->GetItem(), true);
+    m_byModifiers &= ~0x40;
+    m_cJoyKey.m_sData.byMods = m_byModifiers;
+    m_cUp.RemoveAll();
+    m_cDown.RemoveAll();
+}
+
+// FUNCTION: 0x4bacc0 ?OnKey@CKeyMgr@@QAEXIPAVCKeyInfo@@_N@Z
 void CKeyMgr::OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown)
 {
     IKeyNotify* pcNotify = m_cNotifyArray.m_pacList[(unsigned short)pcKey->m_sData.sDevice].pcNotify;
@@ -126,7 +307,135 @@ void CKeyMgr::OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown)
     }
 }
 
-// FUNCTION: 0x4bdda0
+// FUNCTION: 0x4bad70 ?AddKey@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@@Z
+CKeyInfo* CKeyMgr::AddKey(const CKeyInfo& rcKey)
+{
+    CKeyInfo* pcKey = m_pcKeys->AddKey(rcKey);
+    if (pcKey)
+    {
+        AddToChar(pcKey);
+        m_cAllKeys.Add(pcKey, false);
+        NotifyViews(0, (int)pcKey);
+    }
+    return pcKey;
+}
+
+// FUNCTION: 0x4bafd0 ?AddCharKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDDE@Z
+CKeyInfo* CKeyMgr::AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods)
+{
+    CKeyInfo* pcKey = m_pcKeys->AddCharKey(sAction, pcDesc, cKey, byMods);
+    if (pcKey)
+        LinkKey(pcKey);
+    return pcKey;
+}
+
+// FUNCTION: 0x4bb1a0 ?AddButtonKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDIEE@Z
+CKeyInfo* CKeyMgr::AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
+                                unsigned char byMods, unsigned char byFlags)
+{
+    CKeyInfo* pcKey = m_pcKeys->AddButtonKey(sAction, pcDesc, uMask, byMods, byFlags);
+    if (pcKey)
+        LinkJoyKey(pcKey);
+    return pcKey;
+}
+
+// FUNCTION: 0x4bb360 ?AddHatKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDH_NEE@Z
+CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+                             unsigned char byMods, unsigned char byFlags)
+{
+    CKeyInfo* pcKey = m_pcKeys->AddHatKey(sAction, pcDesc, iHat, bOn, byMods, byFlags);
+    if (pcKey)
+        LinkJoyKey(pcKey);
+    return pcKey;
+}
+
+// FUNCTION: 0x4bb530 ?BindKey@CKeyMgr@@QAEPAVCKeyInfo@@HPAV2@@Z
+CKeyInfo* CKeyMgr::BindKey(int iKeyId, CKeyInfo* pcDefault)
+{
+    CKeyInfo* pcMatchKey = FindById(iKeyId);
+#line 620
+    AOA_ASSERT(pcMatchKey);
+    unsigned char cOld = pcMatchKey->m_sData.cKey;
+    CKeyInfo* pcSame = m_pcKeys->BindKey(iKeyId, *pcDefault);
+    if (cOld != (unsigned char)pcDefault->m_sData.cKey)
+    {
+        CPtrDNode<CKeyInfo>* pcNode = m_acCharKeys[cOld].FindNode(pcMatchKey);
+        if (pcNode)
+            pcNode->DeleteNode();
+        AddChar(pcDefault->m_sData.cKey, pcMatchKey);
+    }
+    NotifyViews(1, (int)pcMatchKey);
+    return pcSame;
+}
+
+// FUNCTION: 0x4bb800 ?FindSame@CKeyMgr@@QAEHPAVCKeyInfo@@HPAV?$CVarArray@PAVCKeyInfo@@@@@Z
+int CKeyMgr::FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound)
+{
+    if (pcFound)
+        pcFound->Remove(-1, -1);
+    int iCount = 0;
+    for (CKeyNode* pcNode = m_pcKeys->GetFirstNode(); pcNode; pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->GetItem()->Compare(*pcKey, (unsigned char)iFlags))
+        {
+            iCount++;
+            if (pcFound)
+                pcFound->Add(pcNode->GetItem());
+        }
+    }
+    return iCount;
+}
+
+// FUNCTION: 0x4bb960 ?UnmapKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
+void CKeyMgr::UnmapKey(CKeyInfo* pcKey)
+{
+    if (pcKey)
+    {
+        CKeyInfo* pcFound = m_pcKeys->UnmapKey(pcKey);
+        if (pcFound)
+            NotifyViews(1, (int)pcFound);
+    }
+}
+
+// FUNCTION: 0x4bbb30 ?RemoveKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
+void CKeyMgr::RemoveKey(CKeyInfo* pcKey)
+{
+    if (pcKey)
+    {
+        CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.FindNode(pcKey);
+        if (pcNode)
+        {
+            NotifyViews(2, (int)pcNode->GetItem());
+            pcNode->DeleteNode();
+        }
+        pcNode = m_acCharKeys[(unsigned char)pcKey->m_sData.cKey].FindNode(pcKey);
+        if (pcNode)
+            pcNode->DeleteNode();
+        m_pcKeys->RemoveKey(pcKey);
+    }
+}
+
+// FUNCTION: 0x4bbca0 ?ListJoyKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
+void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
+{
+    pcTable->RemoveRows();
+    CStr cText(0x80, true);
+    int iRow = 0;
+    for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+    {
+        CKeyInfo* pcKey = pcNode->GetItem();
+        int iAction = pcKey->GetAction();
+        if (iAction >= 0x8b && iAction <= 0x90)
+        {
+            cText.Empty();
+            pcTable->SetCell(0, iRow, pcKey->m_sData.acDesc, (unsigned long)pcKey);
+            pcTable->SetRowData(iRow, (unsigned long)pcKey);
+            iRow++;
+        }
+    }
+}
+
+// FUNCTION: 0x4bdda0 ?IsTypingChar@CKeyMgr@@QAE_NXZ
 bool CKeyMgr::IsTypingChar()
 {
     if ((m_byLastChar >= 'A' && m_byLastChar <= 'Z') ||
@@ -136,10 +445,10 @@ bool CKeyMgr::IsTypingChar()
     return false;
 }
 
-// FUNCTION: 0x4bde30
+// FUNCTION: 0x4bde30 ?Find@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@H@Z
 CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
 {
-    for (CPtrDNode<CKeyInfo>* pcNode = m_pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    for (CKeyNode* pcNode = m_pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         if (pcNode->m_pcItem->Compare(rcKey, (unsigned char)iFlags))
             return pcNode->m_pcItem;
@@ -147,29 +456,10 @@ CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
     return 0;
 }
 
-// FUNCTION: 0x4bddd0
-// The comma keeps the cached item in eax before the call, as the original does.
+// FUNCTION: 0x4bddd0 ?FindById@CKeyMgr@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyMgr::FindById(int iId)
 {
-    CKeyList* pcKeys = m_pcKeys;
-    CPtrDNode<CKeyInfo>* pcNode;
-    CKeyInfo* pcLast;
-    if (pcKeys->m_pcLastFound && (pcLast = pcKeys->m_pcLastFound->m_pcItem, pcLast->IsId(iId)))
-        pcNode = pcKeys->m_pcLastFound;
-    else
-    {
-        for (pcNode = pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            if (pcNode->m_pcItem->IsId(iId))
-            {
-                pcKeys->m_pcLastFound = pcNode;
-                break;
-            }
-        }
-    }
-    if (pcNode)
-        return pcNode->m_pcItem;
-    return 0;
+    return m_pcKeys->FindKeyById(iId);
 }
 
 // FUNCTION: 0x4bdc70 ?SetNotify@CKeyMgr@@QAEXKGPAVIKeyNotify@@@Z
@@ -193,7 +483,7 @@ void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNoti
     m_cNotifyArray[uiAction].m_dwArg = dwArg;
 }
 
-// FUNCTION: 0x4bdd40
+// FUNCTION: 0x4bdd40 ?SetActionName@CKeyMgr@@QAEXKPBD@Z
 void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
 {
     unsigned int uIndex = 0;
@@ -211,34 +501,146 @@ void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
     m_cActionNames[uIndex].Set(pcName);
 }
 
-// near miss: register choice (this in ebp, byFlags in edi in the original)
-// node of the first key that Compare()s equal to rcKey under byFlags, trying
-// the last one found first; remembers the match. Placeholder name.
-// FUNCTION: 0x4bea70 ?SetKeyList@CKeyMgr@@QAEXPAVCKeyList@@H@Z
-// Near miss: the original calls CPtrDataList::RemoveAll (0x4c0ae0) and Add
-// (0x4c0440) out of line; ours inlines RemoveAll in the 256-list loop.
-void CKeyMgr::SetKeyList(CKeyList* pcKeys, int iUnused)
+#define KEYMAP_MAGIC        0x58f1d001
+#define KEYMAP_VERSION      0x58f20002
+#define KEYMAP_VERSION1     0x58f20001
+#define KEYLIST_MAGIC       0x58c1d001
+#define KEYINFO_CHUNK       0x51c50001
+
+// FUNCTION: 0x4bde70 ?Write@CKeyMgr@@QAEXAAVCDataStream@@@Z
+void CKeyMgr::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)KEYMAP_MAGIC);
+    rcStream.Write((uint32)KEYMAP_VERSION);
+    WriteConfigs(rcStream);
+}
+
+// FUNCTION: 0x4be0d0 ?Read@CKeyMgr@@QAE_NAAVCDataStream@@@Z
+bool CKeyMgr::Read(CDataStream& rcStream)
+{
+    uint32 uMagic;
+    rcStream.Read(uMagic);
+    if (uMagic != KEYMAP_MAGIC)
+    {
+        g_cLog.Printf("INVALID keymap: Bad Header [%x]", uMagic);
+        return false;
+    }
+    uint32 uVersion;
+    rcStream.Read(uVersion);
+    if (uVersion != KEYMAP_VERSION)
+    {
+        g_cLog.Printf("Invalid keymap version [%x] current [%x]", uVersion, KEYMAP_VERSION);
+        return false;
+    }
+    ReadConfigs(rcStream);
+    return true;
+}
+
+// The start of a version 1 key map.
+struct SKeyMapHeader
+{
+    uint32 m_uMagic;
+    uint32 m_uVersion;
+    int    m_iKeys;
+};
+
+// Near miss, 13 bytes: register order in the expanded MakeConfig.
+// FUNCTION: 0x4be3d0 ?ReadOld@CKeyMgr@@QAE_NAAVCDataStream@@I@Z
+bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig)
+{
+    SKeyMapHeader sHeader;
+    rcStream.ReadData(&sHeader, sizeof(sHeader));
+    if (sHeader.m_uMagic != KEYMAP_MAGIC)
+    {
+        g_cLog.Printf("INVALID keymap: Bad Header [%x]", sHeader.m_uMagic);
+        return false;
+    }
+    if (sHeader.m_uVersion != KEYMAP_VERSION1)
+    {
+        g_cLog.Printf("WRONG keymap version [%x] expecting [%x]", sHeader.m_uVersion, KEYMAP_VERSION1);
+        return false;
+    }
+    CStr cName(0x80);
+    cName.Read(rcStream);
+    Unknown4ba290();
+    ClearKeys();
+    m_pcKeys = FindConfig(uConfig);
+    if (!m_pcKeys)
+        m_pcKeys = MakeConfig(uConfig);
+    m_pcKeys->Clear();
+    CKeyInfo cKey(0);
+    for (int i = 0; i < sHeader.m_iKeys; i++)
+    {
+        uint32 uChunk;
+        rcStream.Read(uChunk);
+        if (uChunk != KEYINFO_CHUNK)
+        {
+            g_cLog.Printf("INVALID keyinfo chunk [%x]", uChunk);
+            return false;
+        }
+        cKey.Read(rcStream);
+        AddKey(cKey);
+    }
+    return true;
+}
+
+// FUNCTION: 0x4be750 ?SaveConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig)
+{
+    if (m_pcKeys != pcKeys)
+    {
+        pcKeys->Clear();
+        for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+            pcKeys->AddKey(*pcNode->GetItem());
+    }
+}
+
+// FUNCTION: 0x4bea70 ?ApplyConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+void CKeyMgr::ApplyConfig(CKeyList* pcKeys, unsigned int uConfig)
 {
     m_pcKeys = pcKeys;
-    Unknown4ba290();
-    for (int i = 0; i < 256; i++)
-        m_acCharKeys[i].RemoveAll();
-    m_cAllKeys.RemoveAll();
-    m_pcKeys->CopyTo(&m_cAllKeys);
-    CPtrDNode<CKeyInfo>* pcNode;
-    for (pcNode = m_cAllKeys.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        m_acCharKeys[(unsigned char)pcNode->m_pcItem->m_sData.cKey].Add(pcNode->m_pcItem, false);
-    for (pcNode = m_cDefaultKeys.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    LoadKeys();
+    for (CKeyNode* pcNode = m_cDefaultKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
-        CKeyInfo* pcKey = pcNode->m_pcItem;
-        if (!m_pcKeys->FindByDevice(pcKey->m_sData.sDevice))
+        CKeyInfo* pcKey = pcNode->GetItem();
+        short sDevice = pcKey->m_sData.sDevice;
+        if (!m_pcKeys->FindByDevice(sDevice))
         {
             g_cLog.Printf("KeyMgr: inserting newer key entry(%d:%s)",
-                          (unsigned short)pcKey->m_sData.sDevice, pcKey->m_sData.acDesc);
+                          (unsigned short)sDevice, pcKey->m_sData.acDesc);
             CPtrDNode<CKeyInfo>* pcNew = m_cAllKeys.Add(pcKey, false);
-            m_acCharKeys[(unsigned char)pcNew->m_pcItem->m_sData.cKey].Add(pcNew->m_pcItem, false);
+            AddToChar(pcNew->GetItem());
         }
     }
+}
+
+// FUNCTION: 0x4beb60 ?InitConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+void CKeyMgr::InitConfig(CKeyList* pcKeys, unsigned int uConfig)
+{
+    pcKeys->m_pcKeyMgr = this;
+}
+
+// FUNCTION: 0x4beb70 ?RestoreDefaults@CKeyMgr@@QAEXXZ
+void CKeyMgr::RestoreDefaults()
+{
+    m_pcKeys = GetCurConfig();
+    if (!m_pcKeys)
+        m_pcKeys = MakeConfig(0);
+    m_pcKeys->Clear();
+    m_pcKeys->CopyFrom(m_cDefaultKeys);
+    LoadKeys();
+}
+
+// FUNCTION: 0x4bedb0 ?UseDefaults@CKeyMgr@@QAEX_N@Z
+void CKeyMgr::UseDefaults(bool bDefaults)
+{
+    if (bDefaults)
+    {
+        m_pcKeys = &m_cDefaultKeys;
+        LoadKeys();
+    }
+    else
+        m_pcKeys = GetCurConfig();
 }
 
 // FUNCTION: 0x4bef40 ?BindKey@CKeyMgr@@QAE_NFH@Z
@@ -251,7 +653,14 @@ bool CKeyMgr::BindKey(short sDevice, int iKeyId)
     return true;
 }
 
-// FUNCTION: 0x4befb0
+// FUNCTION: 0x4bef90 ?SetHelpBox@CKeyMgr@@QAEXPAVCWinTextBox@@@Z
+void CKeyMgr::SetHelpBox(CWinTextBox* pcBox)
+{
+    m_pcHelpBox = pcBox;
+    ShowHeldKeys();
+}
+
+// FUNCTION: 0x4befb0 ?ShowHeldKeys@CKeyMgr@@QAEXXZ
 void CKeyMgr::ShowHeldKeys()
 {
     if (m_pcHelpWin || m_pcHelpBox)
@@ -268,62 +677,261 @@ void CKeyMgr::ShowHeldKeys()
     }
 }
 
+// Near miss, 152 bytes: the DeleteNode of the second RemoveAll stays a call.
+// FUNCTION: 0x4bf0a0 ?ShowGroup@CKeyMgr@@QAEXH@Z
+void CKeyMgr::ShowGroup(int iGroup)
+{
+    NotifyViews(3, iGroup);
+    for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+    {
+        CKeyInfo* pcKey = pcNode->GetItem();
+        if (m_cNotifyArray.m_pacList[pcKey->GetAction()].m_dwArg & iGroup)
+            NotifyViews(0, (int)pcKey);
+    }
+}
+
 // FUNCTION: 0x4bf300 ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyList::FindKeyById(int iId)
 {
-    CPtrDNode<CKeyInfo>* pcNode = FindNodeById(iId);
+    CKeyNode* pcNode = FindNodeById(iId);
+    return pcNode ? pcNode->GetItem() : NULL;
+}
+
+// FUNCTION: 0x4bf360 ?UpdateView@CKeyMgr@@UAEXPAVIGenObjView@@HH@Z
+void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
+{
+#line 2046
+    AOA_ASSERT(pcGenView);
+    CKeyView* pcView = (CKeyView*)pcGenView;
+    if (iWhat == 3)
+    {
+        pcView->OnGroup(iArg);
+        return;
+    }
+    CKeyInfo* pcKey = (CKeyInfo*)iArg;
+    switch (pcKey->GetAction())
+    {
+    // the views do not show these
+    case 0x0d: case 0x16: case 0x51: case 0x5a: case 0x62: case 0x99: case 0x9b:
+    case 0xa0: case 0xa8: case 0xa9: case 0xaa: case 0xab: case 0xac: case 0xb1:
+        return;
+    }
+    switch (iWhat)
+    {
+    case 0:
+        pcView->OnKeyAdded(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwArg);
+        break;
+    case 1:
+        pcView->OnKeyChanged(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwArg);
+        break;
+    case 2:
+        pcView->OnKeyRemoved(pcKey);
+        break;
+    default:
+        pcView->OnUpdate(iWhat);
+        break;
+    }
+}
+
+// FUNCTION: 0x4bf4e0 ?IsDown@CKeyMgr@@QAE_NH@Z
+bool CKeyMgr::IsDown(int iKey)
+{
+    for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+    {
+        if (pcNode->GetItem()->GetAction() == iKey)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x4bf510 ?AddKey@CKeyList@@QAEPAVCKeyInfo@@ABV2@@Z
+CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey)
+{
+    if (FindMatch(rcKey, 0xf))
+        return NULL;
+    CKeyNode* pcNode = AddNode();
+#line 2131
+    AOA_ASSERT(pcNode);
+    CKeyInfo* pcKey = pcNode->GetItem();
+    *pcKey = rcKey;
+    return pcKey;
+}
+
+// FUNCTION: 0x4bf600 ?AddCharKey@CKeyList@@QAEPAVCKeyInfo@@FPBDDE@Z
+CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods)
+{
+    CKeyNode* pcNode = FindBinding(cKey, byMods, sAction);
     if (pcNode)
-        return pcNode->m_pcItem;
-    return NULL;
+    {
+        g_cLog.Printf("Key is already mapped [%s]", pcNode->GetItem()->m_sData.acDesc);
+        return NULL;
+    }
+    pcNode = AddNode();
+#line 2150
+    AOA_ASSERT(pcNode);
+    CKeyInfo* pcKey = pcNode->GetItem();
+    pcKey->m_sData.sDevice = sAction;
+    pcKey->m_sData.cKey = cKey;
+    pcKey->SetDescription(CStr(pcDesc));
+    pcKey->m_sData.byMods = byMods;
+    return pcKey;
 }
 
-// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@ABVCKeyInfo@@E@Z
-CPtrDNode<CKeyInfo>* CKeyList::FindMatch(const CKeyInfo& rcKey, unsigned char byFlags)
+// FUNCTION: 0x4bf790 ?AddButtonKey@CKeyList@@QAEPAVCKeyInfo@@FPBDIEE@Z
+CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
+                                 unsigned char byMods, unsigned char byFlags)
 {
-    CKeyInfo* pcLast;
-    if (m_pcLastFound && (pcLast = m_pcLastFound->m_pcItem, pcLast->Compare(rcKey, byFlags)))
-        return m_pcLastFound;
-    CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode;
-    while (pcNode)
+    CKeyNode* pcNode = FindBinding(0, byMods, sAction);
+    if (pcNode)
     {
-        if (pcNode->m_pcItem->Compare(rcKey, byFlags))
+        g_cLog.Printf("Key is already mapped [%s]", pcNode->GetItem()->m_sData.acDesc);
+        return NULL;
+    }
+    pcNode = AddNode();
+#line 2174
+    AOA_ASSERT(pcNode);
+    CKeyInfo* pcKey = pcNode->GetItem();
+    pcKey->m_sData.sDevice = sAction;
+    pcKey->m_sData.cKey = 0;
+    pcKey->SetDescription(CStr(pcDesc));
+    pcKey->m_sData.byMods = byMods;
+    pcKey->m_uMask = uMask;
+    pcKey->SetRepeats((byFlags & 2) != 0);
+    return pcKey;
+}
+
+// FUNCTION: 0x4bf930 ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDH_NEE@Z
+CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+                              unsigned char byMods, unsigned char byFlags)
+{
+    CKeyNode* pcNode = FindBinding(0, byMods, sAction);
+    if (pcNode)
+    {
+        g_cLog.Printf("Key is already mapped [%s]", pcNode->GetItem()->m_sData.acDesc);
+        return NULL;
+    }
+    pcNode = AddNode();
+#line 2201
+    AOA_ASSERT(pcNode);
+    CKeyInfo* pcKey = pcNode->GetItem();
+    pcKey->m_sData.sDevice = sAction;
+    pcKey->m_sData.cKey = 0;
+    pcKey->SetDescription(CStr(pcDesc));
+    pcKey->m_sData.byMods = byMods;
+    pcKey->SetHat(iHat, bOn);
+    pcKey->SetRepeats((byFlags & 2) != 0);
+    return pcKey;
+}
+
+// near miss: register choice (rcKey in ebx, byFlags in edi in the original)
+// node of the first key that Compare()s equal to rcKey under byFlags, trying
+// the last one found first; remembers the match. Placeholder name.
+// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@ABVCKeyInfo@@E@Z
+CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, unsigned char byFlags)
+{
+    if (m_pcLastFound && m_pcLastFound->GetItem()->Compare(rcKey, byFlags))
+        return m_pcLastFound;
+    for (CKeyNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->GetItem()->Compare(rcKey, byFlags))
         {
             m_pcLastFound = pcNode;
             return pcNode;
         }
-        pcNode = pcNode->m_pcNext;
     }
     return 0;
 }
 
-// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@H@Z
-CPtrDNode<CKeyInfo>* CKeyList::FindNodeById(int iId)
+// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@H@Z
+CKeyNode* CKeyList::FindNodeById(int iId)
 {
-    CKeyInfo* pcLast;
-    if (m_pcLastFound && (pcLast = m_pcLastFound->m_pcItem, pcLast->IsId(iId)))
+    if (m_pcLastFound && m_pcLastFound->GetItem()->IsId(iId))
         return m_pcLastFound;
-    CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode;
-    while (pcNode)
+    for (CKeyNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        if (pcNode->m_pcItem->IsId(iId))
+        if (pcNode->GetItem()->IsId(iId))
         {
             m_pcLastFound = pcNode;
             return pcNode;
         }
-        pcNode = pcNode->m_pcNext;
     }
     return 0;
 }
 
-// FUNCTION: 0x4bfba0
+// FUNCTION: 0x4bfba0 ?CopyTo@CKeyList@@QAEXPAV?$CPtrDataList@VCKeyInfo@@@@@Z
 void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
 {
     pcList->RemoveAll();
-    for (CPtrDNode<CKeyInfo>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    for (CKeyNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcList->Add(pcNode->m_pcItem, false);
+}
+
+// FUNCTION: 0x4bfc70 ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
+void CKeyList::Read(CDataStream& rcStream)
+{
+#line 2421
+    AOA_ASSERT(m_pcKeyMgr);
+    uint32 uMagic;
+    rcStream.Read(uMagic);
+    if (uMagic != KEYLIST_MAGIC)
+    {
+        g_cLog.Printf("ERROR [KeyMap]: Invalid Data Chunk.");
+        return;
+    }
+    Clear();
+    uint32 uCount;
+    rcStream.Read(uCount);
+    CKeyMgr* pcKeyMgr = m_pcKeyMgr;
+    unsigned int i;
+    for (i = 0; i < uCount; i++)
+    {
+        CKeyNode* pcNode = AddNode();
+        CKeyInfo* pcKey = pcNode->GetItem();
+        pcKey->Read(rcStream);
+        if (!pcKeyMgr->IsActionUsed(pcKey->GetAction()))
+        {
+            g_cLog.Printf("Removing Obsolete action [%d] [%s]", pcKey->GetAction(), pcKey->m_sData.acDesc);
+            if (pcNode)
+                pcNode->DeleteNode();
+        }
+        else
+        {
+            CKeyInfo* pcDefault = pcKeyMgr->m_cDefaultKeys.FindKey(*pcKey, 0xf);
+            if (pcDefault)
+                pcKey->SetDescription(CStr(pcDefault->m_sData.acDesc));
+        }
+    }
+    unsigned int uActions = pcKeyMgr->m_cNotifyArray.GetCount();
+    for (i = 0; i < uActions; i++)
+    {
+        if (pcKeyMgr->IsActionUsed(i) && !FindByDevice((short)i))
+        {
+            CKeyInfo* pcDefault = pcKeyMgr->FindDefaultKey((short)i);
+            if (pcDefault)
+            {
+                g_cLog.Printf("Adding previously unmapped action [%d] [%s]", pcDefault->GetAction(),
+                              pcDefault->m_sData.acDesc);
+                AddKey(*pcDefault);
+            }
+        }
+    }
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
 // FUNCTION: 0x4929c0 ?Add@?$CVarArray@USKeyNotify@@@@QAEIIPBUSKeyNotify@@@Z
 // FUNCTION: 0x4c0bd0 ?Add@?$CVarArray@VCActionName@@@@QAEIIPBVCActionName@@@Z
 // FUNCTION: 0x4c0db0 ??0CActionName@@QAE@XZ
+// FUNCTION: 0x4be910 ??4CKeyInfo@@QAEAAV0@ABV0@@Z
+// FUNCTION: 0x4c0010 ?AddNode@?$CLinkIDList@VCKeyInfo@@I@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@XZ
+// FUNCTION: 0x4c0170 ??1?$CMultiConfig@VCKeyList@@I@@UAE@XZ
+// FUNCTION: 0x4c0720 ??_G?$CMultiConfig@VCKeyList@@I@@UAEPAXI@Z
+// FUNCTION: 0x4c0220 ??1?$CClassLinker@VCKeyMgr@@@@UAE@XZ
+// FUNCTION: 0x4c0740 ??_G?$CClassLinker@VCKeyMgr@@@@UAEPAXI@Z
+// FUNCTION: 0x4b9f70 ??_GCKeyMgr@@UAEPAXI@Z
+// FUNCTION: 0x4c0400 ?Set@?$CVarArray@USKeyNotify@@@@QAEXIPBUSKeyNotify@@@Z
+// FUNCTION: 0x4c0b90 ?Fill@?$CVarArray@USKeyNotify@@@@QAEXE@Z
+// FUNCTION: 0x4c08a0 ?Set@?$CVarArray@_N@@QAEXIPB_N@Z
+// FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@I@@QAE@PAV?$CLinkIDList@VCKeyInfo@@I@@@Z
+// FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@I@@UAEPAXI@Z
+// FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
+// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCKeyInfo@@@@@@QAEXXZ

@@ -51,6 +51,7 @@ public:
             m_bBold == rcFont.m_bBold && m_bItalic == rcFont.m_bItalic && m_bUnderline == rcFont.m_bUnderline &&
             m_bStrikeOut == rcFont.m_bStrikeOut && m_iSpacing == rcFont.m_iSpacing;
     }
+    bool IsValid() const { return m_hFont != NULL; }
     int CharWidth(char c) const { return m_aiCharWidth[c]; }
     void SetBold(bool b)
     {
@@ -67,6 +68,14 @@ public:
         m_dwColor = m_sColor.GetRef();
     }
 
+    void SetColor(const SGfxColor& rsColor)
+    {
+        m_bColorSet = 1;
+        m_sColor = rsColor;
+        m_dwColor = m_sColor.GetRef();
+    }
+
+    void UseColor() { m_bColorSet = 1; }
     void ClearColor() { m_bColorSet = 0; }
 
     CStr          m_cName;            // +0x00

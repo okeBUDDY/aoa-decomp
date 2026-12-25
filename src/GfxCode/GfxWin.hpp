@@ -125,6 +125,7 @@ public:
     void AddChild(CGfxWin* pcWin, bool bOwnsWin);    // 0x511350
     void SetName(const char* pcName);                // 0x511370
     void SetMgr(CWinMgr* pcMgr);                     // 0x511400
+    void SetGrab(int iX, int iY) { m_iGrabX = iX; m_iGrabY = iY; }
     bool MoveTo(int iX, int iY);                     // 0x511440 true if the window moved
     void SetPosSize(int iX, int iY, int iWidth, int iHeight);   // 0x511620
     void Drag(int iX, int iY);                       // 0x511650
@@ -183,6 +184,7 @@ public:
         CalcInner();
     }
     void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
+    void SetUnk5b(bool b2, bool b3) { m_bUnk5b2 = b2; m_bUnk5b3 = b3; }
     void SetGrabCursor(bool bOn) { m_bGrabCursor = bOn; }
     void SetTag(unsigned long dw) { m_sRef.m_dwTag = dw; }
     unsigned long GetTag() const { return m_sRef.m_dwTag; }

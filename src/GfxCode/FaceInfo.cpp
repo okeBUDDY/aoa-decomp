@@ -1,5 +1,5 @@
 // Finds the edges that two faces of a mesh share (the exe has no name for this file).
-#include <windows.h>
+#include "../AoAClientCode/StdAfx.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "FaceInfo.hpp"

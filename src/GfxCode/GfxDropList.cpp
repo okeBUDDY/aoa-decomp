@@ -5,39 +5,13 @@
 #include "GameWndMgr.hpp"
 #include "GfxDropList.hpp"
 
-static inline void OffsetRectFields(RECT* prc, int iX, int iY)
-{
-    prc->left += iX;
-    prc->right += iX;
-    prc->top += iY;
-    prc->bottom += iY;
-}
-
-static inline void SetRectPos(RECT* prc, int iX, int iY)
-{
-    int iDX = iX - prc->left;
-    int iDY = iY - prc->top;
-    OffsetRectFields(prc, iDX, iDY);
-}
-
-static inline void ZeroRect(RECT* prc)
+static inline void ZeroRect(SRect* prc)
 {
     prc->left = 0;
     prc->top = 0;
     prc->right = 0;
     prc->bottom = 0;
 }
-
-static inline void CopyRectFields(RECT* prcDst, const RECT* prcSrc)
-{
-    prcDst->left = prcSrc->left;
-    prcDst->top = prcSrc->top;
-    prcDst->right = prcSrc->right;
-    prcDst->bottom = prcSrc->bottom;
-}
-
-static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
-static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
 
 // FUNCTION: 0x4ea2e0 ??_GCGfxDropList@@UAEPAXI@Z
 // FUNCTION: 0x4ea270
@@ -52,7 +26,7 @@ void CGfxDropList::Init()
     m_pcNotify = NULL;
     m_bDragX = 0;
     m_bDragY = 0;
-    m_bFlags5 = 0;
+    SetUnk5(false, false);
     m_bRedrawOnFocus = 1;
     m_bEditable = 0;
     m_bUnk4b5 = 1;
@@ -85,7 +59,7 @@ void CGfxDropList::SetCloseOnLeave(bool bClose)
 bool CGfxDropList::Unknown4()
 {
     if (m_byBackAlpha)
-        m_pcSurface->BlendRect(&m_rcFrame, m_dwBackColor);
+        m_pcSurface->BlendRect((RECT*)&m_rcFrame, m_dwBackColor);
     return true;
 }
 
@@ -96,17 +70,17 @@ bool CGfxDropList::ClearDirty()
         return false;
     if (m_pcTopNode == NULL)
         m_pcTopNode = m_cItems.m_pcFirstNode;
-    RECT rc = m_rcClient;
+    SRect rc = m_rcClient;
     int iY = m_rcClient.top;
     CGfxWinPart* pcSurface = m_pcSurface;
     for (CDropNode* pcNode = m_pcTopNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
         SDropItem* pcItem = pcNode->m_pcItem;
         pcItem->m_rc.right = pcItem->m_rc.left - rc.left + rc.right;
-        int iNextY = RectHeight(&pcItem->m_rc) + iY;
+        int iNextY = pcItem->m_rc.GetHeight() + iY;
         if (iNextY > m_rcClient.bottom + 1)
             break;
-        SetRectPos(&pcItem->m_rc, rc.left, iY);
+        pcItem->m_rc.SetPos(rc.left, iY);
         if (m_bCanFocus)
         {
             if (pcItem->m_iState == BTN_STATE_DOWN)
@@ -349,10 +323,10 @@ SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight, const char* pc
     pcItem->m_iState = BTN_STATE_UP;
     if (iHeight >= 0)
     {
-        CopyRectFields(&pcItem->m_rc, &m_rcClient);
+        pcItem->m_rc = m_rcClient;
         pcItem->m_rc.bottom = pcItem->m_rc.top + iHeight - 1;
         m_iHeight += iHeight;
-        SetSize(RectWidth(&m_rcWin), m_iHeight, true);
+        SetSize(m_rcWin.GetWidth(), m_iHeight, true);
     }
     pcItem->m_dwData = uData;
     return pcItem;

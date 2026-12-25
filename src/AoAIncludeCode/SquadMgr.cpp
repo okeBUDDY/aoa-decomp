@@ -778,14 +778,13 @@ void CGameListenerList::DoSearchPlayerReturn(SSquadReturn* psReturn)
 }
 
 // FUNCTION: 0x4c7c90 ?DoSearchSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
-// Near-miss: ours expands the delete of the old entries, the original calls their deleting destructor.
 void CGameListenerList::DoSearchSquadReturn(SSquadReturn* psReturn)
 {
     SSquadListEntry sEntry;
     if (psReturn->m_usCount <= 10)
     {
         m_cSquads.Remove(-1, -1);
-        for (unsigned int i = 0; i < psReturn->m_usCount; i++)
+        for (unsigned int i = 0; i < psReturn->GetCount(); i++)
         {
             sEntry.m_cName = psReturn->m_asFound[i].m_acName;
             sEntry.m_dwId = psReturn->m_asFound[i].m_dwId;

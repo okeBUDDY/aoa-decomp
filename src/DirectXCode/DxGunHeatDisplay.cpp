@@ -1,0 +1,381 @@
+// FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
+// The round heat gauges of the guns (original:
+// D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include "../UtilCode/AoAAssert.hpp"
+#include "DxGunHeatDisplay.hpp"
+#include "Dx7Api.hpp"
+#include "../AoADBaseCode/AoA_ShipSystem.hpp"
+#include "../AoADBaseCode/GunSystemData.hpp"
+// Not used here: the match of ~CDxGunHeatDisplay needs a few more declarations.
+#include "DxGamma.hpp"      // unused
+
+#define GAUGE_WIDTH    22
+#define NO_GUN         (-2)
+#define TEXT_FONT      3
+#define TEXT_LENGTH    32
+#define TEXT_FLAGS     0x10
+
+static inline int Round(float f)
+{
+    return (int)(f >= 0.0f ? f + 0.5 : f - 0.5);
+}
+
+// FUNCTION: 0x52fd60 ??0CDxGunHeatDisplay@@QAE@XZ
+CDxGunHeatDisplay::CDxGunHeatDisplay()
+{
+    m_pcSystems = NULL;
+    SetUnk5(false, false);
+    m_bRedrawOnFocus = false;
+    m_bUnk6b3 = false;
+    m_cText.Set("GunDisplay");
+}
+
+// FUNCTION: 0x52fe30 ??_GCDxGunHeatDisplay@@UAEPAXI@Z
+
+// FUNCTION: 0x52fe50 ??1CDxGunHeatDisplay@@UAE@XZ
+
+// FUNCTION: 0x530050 ?OnUnlink@CDxGunHeatDisplay@@UAEXKK_N@Z
+void CDxGunHeatDisplay::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
+{
+    m_pcSystems = NULL;
+    m_cGauges.RemoveAll();
+}
+
+// one below the other from the top left of the window
+inline void CDxGunHeatDisplay::PlaceGauges()
+{
+    CVector vPos;
+    vPos = CVector((float)m_rcWin.left, (float)m_rcWin.top, 0.0f);
+    for (CLinkIDNode<CDxGunHeat, unsigned int>* pcNode = m_cGauges.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CDxGunHeat* pcGauge = pcNode->m_pcItem;
+        float fRadius = pcGauge->GetRadius();
+        pcGauge->SetPos(vPos.x + fRadius, vPos.y + fRadius);
+        vPos.y += fRadius * 2.5f;
+    }
+}
+
+// FUNCTION: 0x530110 ?MoveTo@CDxGunHeatDisplay@@UAE_NHH_N@Z
+bool CDxGunHeatDisplay::MoveTo(int iX, int iY, bool bRedraw)
+{
+    bool bMoved = CGfxWinBase::MoveTo(iX, iY, bRedraw);
+    if (bMoved)
+    {
+        PlaceGauges();
+        UpdateGauges();
+    }
+    return bMoved;
+}
+
+// FUNCTION: 0x530220 ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystems@@@Z
+void CDxGunHeatDisplay::SetSystems(CShipSystems* pcSceneObj)
+{
+#line 84 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunHeatDisplay.cpp"
+    AOA_ASSERT(pcSceneObj);
+    if (m_pcSystems)
+        Unlink(m_pcSystems, true);
+    Link(pcSceneObj, 1, true);
+    m_pcSystems = pcSceneObj;
+
+    int iHeight = 0;
+    for (CShipSystem* pcSystem = m_pcSystems->Get(-1); pcSystem; pcSystem = m_pcSystems->GetNext())
+    {
+        if (pcSystem->IsGunSystem())
+        {
+            CDxGunHeat* pcGauge = m_cGauges.AddNode()->m_pcItem;
+            iHeight += Round(pcGauge->GetRadius() * 2.5f);
+        }
+    }
+    SetSize(GAUGE_WIDTH, iHeight ? iHeight : 10, true);
+    PlaceGauges();
+    UpdateGauges();
+}
+
+// FUNCTION: 0x530500 ?UpdateGauges@CDxGunHeatDisplay@@QAEXXZ
+void CDxGunHeatDisplay::UpdateGauges()
+{
+    if (m_pcSystems)
+    {
+        CLinkIDNode<CDxGunHeat, unsigned int>* pcNode = m_cGauges.m_pcFirstNode;
+        for (CShipSystem* pcSystem = m_pcSystems->Get(-1); pcSystem && pcNode; pcSystem = m_pcSystems->GetNext())
+        {
+            if (pcSystem->IsGunSystem())
+            {
+                pcNode->m_pcItem->Update((CGunShipSystem*)pcSystem);
+                pcNode = pcNode->m_pcNext;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x530560 ?DrawGauges@CDxGunHeatDisplay@@QAEXPAUIDirect3DDevice7@@@Z
+void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice)
+{
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+    pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+    pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
+    g_pDx7Api->GetImageMgr()->Unknown534390();
+    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+    pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    for (CLinkIDNode<CDxGunHeat, unsigned int>* pcNode = m_cGauges.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        pcNode->m_pcItem->Draw(piDevice);
+    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+}
+
+// FUNCTION: 0x530630 ??0CDxGunHeat@@QAE@XZ
+CDxGunHeat::CDxGunHeat() : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(true)
+{
+    m_cDisc.Setup(true, true, false, 0);
+    m_cRing.SetupStrip(true, true, false, 0);
+    m_iHeat = -1;
+    m_iCharge = -1;
+    m_dwText = 0;
+    m_iSegments = 28;
+    m_fInner = 7.0f;
+    m_fGap = 1.0f;
+    m_fWidth = 3.0f;
+    Build();
+    m_vPos.Set(-1.0f, -1.0f, 0.0f);
+    SetPos(100.0f, 300.0f);
+}
+
+// FUNCTION: 0x530770 ??1CDxGunHeat@@QAE@XZ
+// Near miss: the exe expands the last Remove, this build the one before it.
+CDxGunHeat::~CDxGunHeat()
+{
+    if (g_pDx7Api && m_dwText)
+        g_pDx7Api->m_pTextMgr->RemoveText(m_dwText);
+    m_dwText = 0;
+}
+
+// FUNCTION: 0x5308b0 ?Build@CDxGunHeat@@QAEXXZ
+// Near miss: the exe keeps iDiscVertices in memory, which moves the other registers.
+void CDxGunHeat::Build()
+{
+    int iDiscVertices = m_iSegments + 2;
+    unsigned int uDisc = m_cDisc.AddVertices(iDiscVertices, false);
+    unsigned int uRing = m_cRing.AddVertices(m_iSegments * 2 + 2, false);
+    int iIndices = m_iSegments * 3;
+    WORD* pwIndex = m_cDisc.AddIndices(iIndices, false);
+    WORD i;
+    for (i = 0; i < iIndices; i++)
+    {
+        // each triangle starts at the center
+        WORD wCorner = i % 3;
+        if (wCorner == 0)
+            *pwIndex = 0;
+        else
+            *pwIndex = i / 3 - wCorner + 3;
+        pwIndex++;
+    }
+
+    int iQuarter = m_iSegments >> 2;
+    float fStep = 3.14159265f / (iQuarter * 2.0f);
+    m_cDiscEdge.SetSimpleCopy(true);
+    m_cDiscEdge.SetSize(iQuarter + 1);
+    m_cInnerEdge.SetSimpleCopy(true);
+    m_cInnerEdge.SetSize(iQuarter + 1);
+    m_cOuterEdge.SetSimpleCopy(true);
+    m_cOuterEdge.SetSize(iQuarter + 1);
+    float fRadius = GetRadius();
+    float fAngle = 0.0f;
+    for (i = 0; i < m_cDiscEdge.GetCount(); i++)
+    {
+        float fSin = (float)sin(fAngle);
+        float fCos = (float)cos(fAngle);
+        m_cDiscEdge[i].x = fSin * m_fInner;
+        m_cDiscEdge[i].y = fCos * m_fInner;
+        m_cInnerEdge[i].x = (m_fInner + m_fGap) * fSin;
+        m_cInnerEdge[i].y = (m_fInner + m_fGap) * fCos;
+        m_cOuterEdge[i].x = fSin * fRadius;
+        m_cOuterEdge[i].y = fCos * fRadius;
+        fAngle += fStep;
+    }
+
+    float* pfDisc = m_cDisc.GetVertex(uDisc);
+    float* pfRing = m_cRing.GetVertex(uRing);
+    WORD wDiscStride = m_cDisc.GetStride();
+    WORD wRingStride = m_cRing.GetStride();
+    for (i = 0; i < iDiscVertices; i++)
+    {
+        pfDisc[(WORD)(i * wDiscStride) + 2] = 0.0f;
+        pfDisc[(WORD)(i * wDiscStride) + 3] = 1.0f;
+    }
+    for (i = 0; i < m_cRing.GetVertexCount(); i++)
+    {
+        pfRing[(WORD)(i * wRingStride) + 2] = 0.0f;
+        pfRing[(WORD)(i * wRingStride) + 3] = 1.0f;
+    }
+}
+
+// FUNCTION: 0x530b60 ?SetPos@CDxGunHeat@@QAEXMM@Z
+// Near miss: 4 bytes, operand order of an address in the last loop.
+void CDxGunHeat::SetPos(float fX, float fY)
+{
+    if (fX == m_vPos.x && fY == m_vPos.y)
+        return;
+    m_vPos.Set(fX, fY, 0.0f);
+    if (m_dwText && g_pDx7Api)
+    {
+        POINT ptText;
+        ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
+        ptText.y = (int)m_vPos.y - 4;
+        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
+    }
+
+    float* pfDisc = m_cDisc.GetVertex(0);
+    WORD wDiscSkip = m_cDisc.GetStride() - 2;
+    WORD wRingSkip = m_cRing.GetStride() - 2;
+    WORD wQuarter = m_iSegments >> 2;
+
+    float* pfRing = m_cRing.GetVertex(0);
+#define PUT_POINT(pf, wSkip, fPointX, fPointY)  \
+    *pf++ = fPointX;                            \
+    *pf = fPointY;                              \
+    pf += wSkip + 1
+
+    int i;
+    PUT_POINT(pfDisc, wDiscSkip, m_vPos.x, m_vPos.y);
+    for (i = 0; i < wQuarter; i++)
+    {
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cOuterEdge[i].x, m_vPos.y - m_cOuterEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cInnerEdge[i].x, m_vPos.y - m_cInnerEdge[i].y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - m_cDiscEdge[i].x, m_vPos.y - m_cDiscEdge[i].y);
+    }
+    for (i = wQuarter; i > 0; i--)
+    {
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cOuterEdge[i].x, m_vPos.y + m_cOuterEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cInnerEdge[i].x, m_vPos.y + m_cInnerEdge[i].y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - m_cDiscEdge[i].x, m_vPos.y + m_cDiscEdge[i].y);
+    }
+    for (i = 0; i < wQuarter; i++)
+    {
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cOuterEdge[i].x, m_vPos.y + m_cOuterEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cInnerEdge[i].x, m_vPos.y + m_cInnerEdge[i].y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + m_cDiscEdge[i].x, m_vPos.y + m_cDiscEdge[i].y);
+    }
+    for (i = wQuarter; i > 0; i--)
+    {
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cOuterEdge[i].x, m_vPos.y - m_cOuterEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cInnerEdge[i].x, m_vPos.y - m_cInnerEdge[i].y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + m_cDiscEdge[i].x, m_vPos.y - m_cDiscEdge[i].y);
+    }
+    // the last points close the circles
+    float fRadius = GetRadius();
+    PUT_POINT(pfRing, wRingSkip, m_vPos.x, m_vPos.y - fRadius);
+    *pfRing++ = *pfDisc++ = m_vPos.x;
+    *pfRing = *pfDisc = m_vPos.y - m_fInner;
+}
+
+// FUNCTION: 0x530fb0 ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
+// Near miss: same steps, the exe keeps this in esi and the gun in edi, ours the other way round.
+void CDxGunHeat::Update(CGunShipSystem* pcGun)
+{
+    if (m_cDisc.GetVertexCount() == 0 || m_cRing.GetVertexCount() == 0)
+        return;
+
+    if ((char)pcGun->m_iGrade == 0)
+    {
+        if (m_iCharge != NO_GUN)
+        {
+            SGfxColor sGray;
+            sGray.Set(0x55, 0x55, 0x55, 0x55);
+            m_cDisc.SetAllColors(sGray);
+            sGray.Set(0x37, 0x37, 0x37, 0x37);
+            m_cRing.SetAllColors(sGray);
+        }
+        m_iCharge = NO_GUN;
+    }
+
+    CStr cGrade((unsigned int)TEXT_LENGTH);
+    pcGun->AddGradeName(cGrade);
+    if (m_dwText)
+        g_pDx7Api->m_pTextMgr->SetText(m_dwText, cGrade.m_pcStr);
+    else if (g_pDx7Api && g_pDx7Api->m_bActive)
+    {
+        m_dwText = g_pDx7Api->m_pTextMgr->CreateText(cGrade.m_pcStr, TEXT_FONT, 1, TEXT_LENGTH);
+        int iTextX = (int)(GetRadius() + m_vPos.x + 2.0f);
+        int iTextY = (int)m_vPos.y - 4;
+        POINT ptText = { iTextX, iTextY };
+        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x964870bb, TEXT_FLAGS, &ptText, false, 0);
+    }
+
+    // the ring shows how much of the charge is there
+    float fCharge = pcGun->GetF84();
+    float fFull = pcGun->GetF70();
+    int iLit = (int)(m_cRing.GetVertexCount() * fCharge / fFull);
+    DWORD* pdwColor = m_cRing.GetDiffuse(0);
+    int iStride = m_cRing.GetStride();
+    if (iLit > (int)m_cRing.GetVertexCount())
+        iLit = m_cRing.GetVertexCount();
+    for (int i = 0; i < iLit; i++)
+    {
+        if (i % 2)
+            pdwColor[(WORD)(i * iStride)] = 0x968585ad;
+        else
+            pdwColor[(WORD)(i * iStride)] = 0x505079d4;
+    }
+    for (; iLit < (int)m_cRing.GetVertexCount(); iLit++)
+    {
+        if (iLit % 2)
+            pdwColor[(WORD)(iLit * iStride)] = 0x6e8e7212;
+        else
+            pdwColor[(WORD)(iLit * iStride)] = 0x1e8e7212;
+    }
+    m_iCharge = (int)pcGun->GetF84();
+
+    // the disc shows the heat, from blue to red
+    int iHeat = pcGun->m_sHeat;
+    int iHigh = pcGun->m_sHeatHigh;
+    if (iHeat != m_iHeat && iHigh != 0)
+    {
+        if (iHeat > iHigh)
+            iHeat = iHigh;
+        int iSegment = m_iSegments * iHeat / iHigh;
+        int iWarm = pcGun->m_s106;
+        SGfxColor sSlice;
+        if (iHeat <= iWarm)
+        {
+            BYTE ucPart = iHeat * 255 / iWarm;
+            sSlice.SetRGB(ucPart, ucPart, 255 - ucPart);
+        }
+        else
+        {
+            sSlice.SetRGB(255, 255 + (iWarm - iHeat) * 255 / (iHigh - iWarm), 0);
+        }
+
+        SGfxColor sDisc;
+        sDisc.m_ucAlpha = 0x5a;
+        int iHalf = iHigh >> 1;
+        int iPart = iHeat < 0 ? 0 : iHeat;
+        if (iPart <= iHalf)
+        {
+            sDisc.SetRGB(iPart * 164 / iHalf, iPart * 162 / iHalf, 255 - iPart * 141 / iHalf);
+        }
+        else
+        {
+            iPart -= iHalf;
+            iHalf = iHigh - iHalf;
+            sDisc.SetRGB(164 + iPart * 91 / iHalf, 162 - iPart * 162 / iHalf, 114 - iPart * 114 / iHalf);
+        }
+
+        BYTE ucAlpha = iHeat * 255 / iHigh;
+        m_cDisc.SetAllColors(sDisc);
+        sSlice.m_ucAlpha = ucAlpha;
+        m_cDisc.SetColor(0, 1, sSlice.GetARGB());
+        sSlice.m_ucAlpha = 0xbe - (ucAlpha >> 2);
+        if (iSegment)
+            m_cDisc.SetColor(1, iSegment + 1, sSlice.GetARGB());
+        m_iHeat = iHeat;
+    }
+}
+
+// FUNCTION: 0x531460 ?AddNode@?$CLinkIDList@VCDxGunHeat@@I@@QAEPAV?$CLinkIDNode@VCDxGunHeat@@I@@XZ
+// FUNCTION: 0x5315c0 ??_G?$CLinkIDNode@VCDxGunHeat@@I@@UAEPAXI@Z

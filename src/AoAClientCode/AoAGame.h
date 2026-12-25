@@ -161,7 +161,7 @@ class CHitLog
 {
 public:
     void Clear();                               // 0x495c00 (placeholder name)
-    void Add(DWORD dwNetId, bool bArg);         // 0x495c20
+    void Add(DWORD dwNetId, DWORD dwSystemId);  // 0x495c20
 
     DWORD m_dwCount;                    // +0x000
     DWORD m_adwNetIds[HITLOG_MAX];      // +0x004
@@ -197,11 +197,13 @@ public:
     void Unknown4f9320(bool bArg);             // 0x4f9320
     CFrame* GetWorldFrame();                   // 0x4f9660 the model frame in world space (cached)
     D3DVECTOR* GetWorldDir();                  // 0x4f96c0
+    const CVector& GetWorldDirRef() { return *(CVector*)GetWorldDir(); }
     D3DVECTOR* GetWorldPos();                  // 0x4f95d0
     void SetPos(float fX, float fY, float fZ); // 0x4f9a60 (placeholder name)
     void SetUnk254(float fArg);                // 0x504570 also keeps the bounds' present values
 
     float GetUnk164() const { return m_fUnk164; }
+    const CVector& GetVelocityRef() const { return (const CVector&)m_vVelocity; }
     float GetUnk168() const { return m_fUnk168; }
     // The graphics object starts with a life linker.
     class CLifeLinker* GetLinker() { return (class CLifeLinker*)this; }
@@ -213,7 +215,9 @@ public:
     BYTE       m_abUnrecovered2[0x48];  // +0x108
     bool       m_bHittable;             // +0x150 gunshots test it (always for the own ship)
     bool       m_bLinked;               // +0x151 set on the own label's linked labels during a gunshot update
-    BYTE       m_abUnrecovered3[0x12];  // +0x152
+    BYTE       m_bUnk152;               // +0x152
+    bool       m_bInView;               // +0x153
+    BYTE       m_abUnrecovered3[0x10];  // +0x154
     float      m_fUnk164;               // +0x164 (the gunshot score treats 500 as a limit)
     float      m_fUnk168;               // +0x168 distance used instead of the frame position
     float      m_fUnk16c;               // +0x16c
@@ -230,7 +234,7 @@ public:
     BYTE       m_abUnrecovered6[0xc];   // +0x330 (0x33c in all)
 };
 
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
+#include "../AoADBaseCode/AoA_SceneObj.hpp"
 #include "ChatListener.h"
 
 // Control bits in SShipState::m_dwControls.
@@ -348,6 +352,12 @@ struct SShipState
         m_vUnk03c.z = fZ;
     }
     void StopTurn() { m_fTurnX = m_fTurnY = m_fTurnZ = 0.0f; }
+    void SetTurn(float fX, float fY, float fZ)
+    {
+        m_fTurnZ = fZ;
+        m_fTurnY = fY;
+        m_fTurnX = fX;
+    }
     void StopRoll()
     {
         SetUnk03c(0.0f, 0.0f, 0.0f);
@@ -495,23 +505,6 @@ struct SShipEntryList
     SShipListEntry* m_pList;            // +0x08
 };
 
-// The object data of a ship: its systems plus what the object database adds
-// (AoADBaseCode, 0x184 bytes). Placeholder.
-class CObjectSystems : public CShipSystems
-{
-public:
-    CObjectSystems(int iArg);           // 0x4d0010
-    void Reset();                       // 0x4d03c0 (placeholder name)
-    void SetGfxObj(class CGameShipLabel* pcGfx);   // 0x4d03a0 (placeholder name)
-
-    // Takes over the type's systems (placeholder name).
-    void CopyFrom(const struct SObjTypeRec* psType, int iArg);  // 0x4d0270
-
-    BYTE m_abUnk114[0x44];              // +0x114 starts with the rest of the flight limits
-    CStr m_cGfxName;                    // +0x158 the model to show
-    BYTE m_abUnk164[0x20];              // +0x164
-};
-
 // A ship in the game's tables (0x348 bytes). Placeholder names.
 class CGameShip
 {
@@ -571,6 +564,12 @@ public:
     void SetShieldPercent(float fPercent);          // 0x49f1c0 (placeholder name)
     CGameShipLabel* GetLabel() const { return m_pLabel; }
     int GetWindowMode() const { return m_iWindowMode; }
+    int GetUnk1d8() const { return m_iUnk1d8; }
+    void SetUnk1ec(bool b) { m_bUnk1ec = b; }
+    CGameShip* GetNext() const { return m_pNext; }
+    SShipState* GetState() { return &m_sState; }
+    const char* GetName() const { return m_szName; }
+    DWORD GetNetId() const { return m_dwNetId; }
     CObjectSystems* GetSystems() const { return m_pcSystems; }
 
     SShipState      m_sState;           // +0x004 copied whole to a missile (0x168 bytes)
@@ -1028,7 +1027,9 @@ public:
 struct SArenaListEntry
 {
     char m_szServer[0x20];              // +0x00 FindArenas compares it (placeholder name)
-    char m_szName[0x48];                // +0x20 "_all" stands for every arena
+    char m_szName[0x3c];                // +0x20 "_all" stands for every arena
+    DWORD m_dwId;                       // +0x5c
+    DWORD m_adwUnk60[2];
 };
 
 // A squad and its members as the station sends them (job 12).

@@ -36,11 +36,11 @@ public:
         m_dwUnk0c = 0;
     }
 
-    DWORD        m_dwUnk00;             // +0x00
+    DWORD        m_dwUnk00;             // +0x00 how many GetNext gives in a frame, 0: all
     int          m_iFirst;              // +0x04 new entries go to m_iFirst + m_iShown
     int          m_iShown;              // +0x08
-    DWORD        m_dwUnk0c;             // +0x0c
-    DWORD        m_dwUnk10;             // +0x10
+    DWORD        m_dwUnk0c;             // +0x0c how many it has given in this one
+    DWORD        m_dwUnk10;             // +0x10 the frame's time
     CVarArray<T> m_cEntries;            // +0x14
 };
 
@@ -65,6 +65,41 @@ public:
     void SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvArg);  // 0x4c3e60
     bool IsWanted(CGameShip* pcShip);                           // 0x4c3eb0
     void Fill();                                                // 0x4c3f40
+
+    void SetMost(unsigned int uMost) { m_cItems.m_dwUnk00 = uMost; }
+    void SetOthers(bool b) { m_bOthers = b; }
+    void SetSelfs(bool b) { m_bSelfs = b; }
+    void SetType1(bool b) { m_bType1 = b; }
+
+    // The next ship to look at this frame, NULL when there have been enough.
+    // Each frame goes on where the last one stopped.
+    CGameShip* GetNext(DWORD dwNow)
+    {
+        unsigned int uCount = m_cItems.m_cEntries.GetCount();
+        if (!uCount)
+            return NULL;
+        if (dwNow != m_cItems.m_dwUnk10)
+        {
+            m_cItems.m_iFirst = (m_cItems.m_iShown + m_cItems.m_iFirst) % uCount;
+            m_cItems.m_dwUnk10 = dwNow;
+            m_cItems.m_iShown = 0;
+            m_cItems.m_dwUnk0c = 0;
+        }
+        unsigned int uMost = m_cItems.m_dwUnk00 && m_cItems.m_dwUnk00 < uCount ? m_cItems.m_dwUnk00 : uCount;
+        while (m_cItems.m_dwUnk0c < uMost)
+        {
+            if (!m_cItems.m_dwUnk00 && m_cItems.m_iShown == uCount)
+                break;
+            unsigned int uIndex = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
+            m_cItems.m_iShown++;
+            if (m_cItems.m_cEntries[uIndex].m_bUnk04)
+            {
+                m_cItems.m_dwUnk0c++;
+                return m_cItems.m_cEntries[uIndex].m_pcShip;
+            }
+        }
+        return NULL;
+    }
 
     CItemArray<SEntityEntry> m_cItems;      // +0x04
     bool              m_bSelfs;             // +0x2c types 0 and 3

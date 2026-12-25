@@ -104,6 +104,7 @@ struct SMeshState
     }
 
     void Set(DWORD dwType, DWORD dwValue) { m_dwType = dwType; m_dwValue = dwValue; }
+    bool operator!=(const SMeshState& rs) const { return m_dwType != rs.m_dwType || m_dwValue != rs.m_dwValue; }
     DWORD m_dwType;
     DWORD m_dwValue;
 };
@@ -131,6 +132,19 @@ inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue)
     SMeshState sState(dwType, dwValue);
     rcStates.Add(1, &sState);
 }
+
+// Sets a state of a list, or adds it. A macro: the exe works out the value
+// after the search, and expands all of them (DxRenderStates, DxStageStates).
+#define PUT_STATE(pcStates, dwType, dwValue) \
+    do \
+    { \
+        int iPlace = FindMeshState(*pcStates, dwType); \
+        DWORD dwNew = dwValue; \
+        if (iPlace < 0) \
+            pcStates->Add(SMeshState(dwType, dwNew)); \
+        else \
+            (*pcStates)[iPlace].m_dwValue = dwNew; \
+    } while (0)
 
 // One way to draw a mesh (0x78 bytes).
 class CMeshRenderConfig

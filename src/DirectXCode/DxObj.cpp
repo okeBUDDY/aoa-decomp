@@ -236,7 +236,7 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
         if (!m_bHideBoxes)
         {
             CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
-            CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+            CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
             pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
             pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
             pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
@@ -315,12 +315,16 @@ CDxObj* CDxObjMgr::Find(const CStr& rcName)
 }
 
 // FUNCTION: 0x53c690 ?Add@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
-// Near miss: the exe calls the list's Add; we expand it.
 CDxObj* CDxObjMgr::Add(const CStr& rcName)
 {
     CDxObj* pcDxObj = AddItem(new CDxObj, true);
     pcDxObj->SetName(rcName);
-    SetMgrs(pcDxObj);
+    pcDxObj->SetSurface(m_pc3DSurface);
+    pcDxObj->SetCamMgr(m_pcCamMgr);
+    pcDxObj->SetUnkb8(m_pUnk24);
+    pcDxObj->SetMatMgr(m_pcMatMgr);
+    pcDxObj->SetImageMgr(m_pcImageMgr);
+    pcDxObj->SetMeshMgr(m_pcMeshMgr);
     return pcDxObj;
 }
 
@@ -345,7 +349,12 @@ CDxObj* CDxObjMgr::AddRef(CGfxObj* pcObj, bool bNew)
 void CDxObjMgr::Add(CDxObj* pcDxObj)
 {
     CPtrDataList<CDxObj>::Add(pcDxObj, true);
-    SetMgrs(pcDxObj);
+    pcDxObj->SetSurface(m_pc3DSurface);
+    pcDxObj->SetCamMgr(m_pcCamMgr);
+    pcDxObj->SetUnkb8(m_pUnk24);
+    pcDxObj->SetMatMgr(m_pcMatMgr);
+    pcDxObj->SetImageMgr(m_pcImageMgr);
+    pcDxObj->SetMeshMgr(m_pcMeshMgr);
 }
 
 // FUNCTION: 0x53c910 ?AddNode@?$CLinkIDList@VCDxBox@@I@@QAEPAV?$CLinkIDNode@VCDxBox@@I@@XZ

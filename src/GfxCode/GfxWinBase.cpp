@@ -8,15 +8,7 @@
 
 extern CTimer* g_pTimer;            // 0x5e350c
 
-static inline void CopyRectFields(RECT* prcDst, const RECT* prcSrc)
-{
-    prcDst->left = prcSrc->left;
-    prcDst->top = prcSrc->top;
-    prcDst->right = prcSrc->right;
-    prcDst->bottom = prcSrc->bottom;
-}
-
-static inline void InsetRectFields(RECT* prc, const RECT* prcBy)
+static inline void InsetRectFields(SRect* prc, const SRect* prcBy)
 {
     prc->left += prcBy->left;
     prc->top += prcBy->top;
@@ -135,7 +127,7 @@ void CGfxWinBase::Draw(unsigned long dwDest)
     POINT pt;
     pt.x = m_rcHit.left + m_rcSrc.left;
     pt.y = m_rcSrc.top + m_rcHit.top;
-    m_pcSurface->Blit(dwDest, &pt, &m_rcSrc);
+    m_pcSurface->Blit(dwDest, &pt, (RECT*)&m_rcSrc);
 }
 
 // FUNCTION: 0x4ee790
@@ -176,7 +168,7 @@ void CGfxWinBase::Update(bool bArg)
 }
 
 // FUNCTION: 0x4eebd0
-bool SGfxRect::Contains(int iX, int iY)
+bool SRect::Contains(int iX, int iY) const
 {
     if (iX < left)
         return false;
@@ -263,9 +255,9 @@ void CGfxWinBase::SetPadding(int iX, int iY)
 {
     m_rcPad.left = m_rcPad.right = iX;
     m_rcPad.top = m_rcPad.bottom = iY;
-    CopyRectFields(&m_rcClient, &m_rcFrame);
+    m_rcClient = m_rcFrame;
     if (m_sUnk84.m_bOn)
-        InsetRectFields(&m_rcClient, &m_sUnk84.m_rc);
+        InsetRectFields(&m_rcClient, (SRect*)&m_sUnk84.m_rc);
     InsetRectFields(&m_rcClient, &m_rcPad);
     m_bDirty = true;
 }
@@ -304,9 +296,9 @@ void CGfxWinBase::SetTimed(bool bTimed, int iTimeout)
 // FUNCTION: 0x4ef7b0
 void CGfxWinBase::SaveState()
 {
-    CopyRectFields(&m_rcSavedWin, &m_rcWin);
-    CopyRectFields(&m_rcSavedHit, &m_rcHit);
-    m_bSavedVisible = m_bVisible;
+    m_sSaved.m_rcWin = m_rcWin;
+    m_sSaved.m_rcHit = m_rcHit;
+    m_sSaved.m_bVisible = m_bVisible;
 }
 
 // FUNCTION: 0x4ef810
@@ -482,9 +474,9 @@ void CGfxWinBase::SendToBack()
 // FUNCTION: 0x4f02b0 ?CalcClientRect@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::CalcClientRect()
 {
-    CopyRectFields(&m_rcClient, &m_rcFrame);
+    m_rcClient = m_rcFrame;
     if (m_sUnk84.m_bOn)
-        InsetRectFields(&m_rcClient, &m_sUnk84.m_rc);
+        InsetRectFields(&m_rcClient, (SRect*)&m_sUnk84.m_rc);
     InsetRectFields(&m_rcClient, &m_rcPad);
 }
 
@@ -497,16 +489,16 @@ void CGfxWinBase::ClearChildren()
 // FUNCTION: 0x4f03a0
 void CGfxWinBase::SetLimitsX(int iMin, int iMax)
 {
-    m_iMinX = iMin;
-    m_iMaxX = iMax;
+    m_rcLimits.left = iMin;
+    m_rcLimits.right = iMax;
     m_bLimitX = 1;
 }
 
 // FUNCTION: 0x4f03c0
 void CGfxWinBase::SetLimitsY(int iMin, int iMax)
 {
-    m_iMinY = iMin;
-    m_iMaxY = iMax;
+    m_rcLimits.top = iMin;
+    m_rcLimits.bottom = iMax;
     m_bLimitY = 1;
 }
 

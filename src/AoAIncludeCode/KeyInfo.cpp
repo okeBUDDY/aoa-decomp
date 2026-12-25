@@ -15,7 +15,7 @@ CKeyInfo::CKeyInfo(short sDevice)
     s_iNextId++;
     m_cHats.SetSimpleCopy(true);
     m_cHats.SetSize(4);
-    m_cHats.Zero();
+    m_cHats.SetBytes();
 }
 
 // FUNCTION: 0x4b92c0
@@ -125,7 +125,7 @@ void CKeyInfo::Release(unsigned int iTime)
 }
 
 // FUNCTION: 0x4b9500
-void CKeyInfo::SetDescription(const CStrRef& rcText)
+void CKeyInfo::SetDescription(const CStr& rcText)
 {
 #line 213
     AOA_ASSERT(rcText.GetLength() < MAXKEYDESCLEN);
@@ -173,7 +173,7 @@ void CKeyInfo::Read(CDataStream& rcStream)
 }
 
 // FUNCTION: 0x4b9ac0
-void CKeyInfo::operator=(const CKeyInfo& rcOther)
+void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
 {
     if (&rcOther != this)
     {

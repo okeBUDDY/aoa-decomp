@@ -47,8 +47,7 @@ public:
     bool      m_bUnk60;                         // +0x60 fired by the own ship; score by the target's own distance
     BYTE      m_abUnk61[3];
     DWORD     m_dwOwner;                        // +0x64 net ID of the ship that fired
-    bool      m_bUnk68;                         // +0x68 passed to the hit logs
-    BYTE      m_abUnk69[3];
+    DWORD     m_dwSystemId;                     // +0x68 the gun, passed to the hit logs
     DWORD     m_dwUnk6c;                        // +0x6c from the gun (CGunSystem::Fn4dbc10)
     DWORD     m_dwMuzzleSpeed;                  // +0x70 the gun's speed
     unsigned short m_usDamage;                  // +0x74 0 once the shot is spent
@@ -76,14 +75,15 @@ class CGunSystem
 {
 public:
     DWORD Fn4dbc10();                           // 0x4dbc10 a value by gun type
+    float GetDamageScale() { return m_fDamageScale; }
 
     BYTE           m_abUnk00[0x40];
     CGfxItemRefs   m_cGfx;                      // +0x40
     BYTE           m_abUnk44[0x1c];
     const char*    m_pcName;                    // +0x60
     BYTE           m_abUnk64[0x40];
-    bool           m_bUnkA4;                    // +0xa4
-    BYTE           m_abUnkA5[0x75];
+    DWORD          m_dwId;                      // +0xa4
+    BYTE           m_abUnkA8[0x72];
     unsigned short m_usDamage;                  // +0x11a
     float          m_fDamageScale;              // +0x11c
     unsigned short m_usSpeed;                   // +0x120

@@ -12,14 +12,9 @@
 
 typedef int int32;
 
-static inline int RectWidth(const RECT* prc) { return prc->right - prc->left + 1; }
-static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 1; }
-
 // FUNCTION: 0x4f72e0 ??1SGfxTableCol@@QAE@XZ
 // FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
 // Near miss: the original calls this from AddNode; we expand it there, so no copy is made.
-// FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
-// Near miss: the original calls the array's Remove; we expand it.
 // FUNCTION: 0x4f6a20 ?AddNode@?$CLinkIDList@USGfxTableCell@@I@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@XZ
 // FUNCTION: 0x4f6ba0 ?AddNode@?$CLinkIDList@USGfxTableRow@@I@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@ABI@Z
 // Near miss: the constructor parts are scheduled differently.
@@ -30,8 +25,12 @@ static inline int RectHeight(const RECT* prc) { return prc->bottom - prc->top + 
 // Near miss: the original calls this from AddColumn; we expand it there.
 // FUNCTION: 0x4f71b0 ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
 
+// FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
+CGfxWinTable::~CGfxWinTable()
+{
+}
+
 // FUNCTION: 0x4f2a20 ??0CGfxWinTable@@QAE@XZ
-// Near miss: the original calls SGfxColor::Set in m_sUnk7e8's constructor; we expand it.
 CGfxWinTable::CGfxWinTable()
 {
     RemoveRows();
@@ -63,17 +62,14 @@ CGfxWinTable::CGfxWinTable()
     m_pcEdit->Hide();
     m_pcEdit->m_bRedrawOnFocus = false;
     m_pcEdit->SetDrag(false, false);
-    m_pcEdit->m_bFlags5 = 0;
+    m_pcEdit->SetUnk5(false, false);
     m_pcEdit->m_bUnk12c1 = false;
-    m_pcEdit->m_bEditable = true;
+    m_pcEdit->SetEditable(true);
     m_pcEdit->m_bUnk12c0 = true;
-    SGfxColor sColor;
-    sColor.SetRGB(10, 10, 10);
-    m_pcEdit->SetBackColor(sColor);
-    sColor.Set(200, 40, 0, 0xff);
-    m_pcEdit->m_bFlags4 = 0;
-    m_pcEdit->m_bFollowLast = true;
-    m_pcEdit->SetTextColor(sColor);
+    m_pcEdit->SetBackColor(SGfxColor(10, 10, 10));
+    m_pcEdit->SetUnk4(false, false);
+    m_pcEdit->SetFollowLast(true);
+    m_pcEdit->SetTextColor(SGfxColor(200, 40, 0));
     m_pcEdit->GetFont()->SetBold(true);
     m_pcEdit->SetNotify(this);
     m_sSelectColor.m_sColor.SetRGB(0x30, 0x3f, 0x3f);
@@ -83,11 +79,11 @@ CGfxWinTable::CGfxWinTable()
     m_cSlider.SetPage(1);
     m_cSlider.SetRange(0, 1);
     m_cSlider.SetVertical(true);
-    m_cSlider.m_iStep = 11;
+    m_cSlider.SetStep(11);
     m_cDirtyCols.SetGrowBy(5);
 }
 
-// FUNCTION: 0x4f3060 ?RemoveRows@CGfxWinTable@@QAEXXZ
+// FUNCTION: 0x4f3060 ?RemoveRows@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::RemoveRows()
 {
     m_cRows.RemoveAll();
@@ -441,18 +437,18 @@ void CGfxWinTable::ShowColumn(int iColumn)
 // FUNCTION: 0x4f4300 ?SetSize@CGfxWinTable@@UAE_NHH_N@Z
 bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
-    int iOldWidth = RectWidth(&m_rcWin);
-    int iOldHeight = RectHeight(&m_rcWin);
+    int iOldWidth = m_rcWin.GetWidth();
+    int iOldHeight = m_rcWin.GetHeight();
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
         return false;
     if (m_pcEdit)
         EditCell(NULL);
-    if (RectWidth(&m_rcWin) - iOldWidth || RectHeight(&m_rcWin) - iOldHeight)
+    if (m_rcWin.GetWidth() - iOldWidth || m_rcWin.GetHeight() - iOldHeight)
     {
         m_bColsChanged = true;
         CountRows();
         m_iPage = 1;
-        m_cSlider.SetPage(RectHeight(&m_rcClient));
+        m_cSlider.SetPage(m_rcClient.GetHeight());
         PlaceColumns();
     }
     return true;
@@ -1192,3 +1188,6 @@ void CGfxWinTable::SetCellColor(int iColumn, int iRow, const SGfxColor& rsColor)
         }
     }
 }
+
+// Compiled from headers in this file:
+// FUNCTION: 0x49c770 ?Set@SGfxColor@@QAEXEEEE@Z

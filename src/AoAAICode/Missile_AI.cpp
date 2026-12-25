@@ -47,7 +47,7 @@ void CMissileAI::DoTick()
     SShipState* psTarget = &m_pcTarget->m_sState;
     if (m_fThrottleRate == -1.0f)
     {
-        m_fUnk64 = 0;
+        m_dwScanTime = 0;
         m_fThrottleRate = GetMissileScale() * pcShip->m_sState.m_wUnk10e;
         m_fTurnUnk = GetMissileScale() * pcShip->m_sState.m_usTurnUnkY;
         m_fTurnRate = GetMissileScale() * pcShip->m_sState.m_usTurnRateY;

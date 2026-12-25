@@ -634,6 +634,7 @@ public:
     void FreeRecs();                                            // the list at m_pUnkfa4 (placeholder name)
     void RequestObject(BYTE bySelf, WORD wId, int iArg);        // 0x48c510 (placeholder name)
     void SendRequestStats(int iArg, BYTE bySelf);               // 0x48c580
+    void SendRequestCustomConfig(int iSelf, DWORD dwConfig, const char* pcShip);    // 0x48c880
     void ReceivePositionUpdate();                               // 0x437a00 (placeholder name)
     void SetCommParam(int iId, float fValue);                   // 0x565840 empty, shared by the linker (placeholder name)
     void ReceiveMessage();                                      // 0x437f70

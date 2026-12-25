@@ -27,7 +27,7 @@ CObjectAI::CObjectAI()
     m_pcShip = NULL;
     m_bRemove = false;
     m_bUnkdd = false;
-    m_fUnk64 = 0;
+    m_dwScanTime = 0;
     m_dwUnk6c = 0;
     m_dwUnk70 = 0;
     m_dwUnk74 = 0;
@@ -382,10 +382,8 @@ void CObjectAI::TickWaypoint()
     float fX = m_pcShip->m_sState.m_vPos.x;
     float fY = m_pcShip->m_sState.m_vPos.y;
     float fZ = m_pcShip->m_sState.m_vPos.z;
-    fZ -= m_vWaypoint.z;
-    fY -= m_vWaypoint.y;
-    fX -= m_vWaypoint.x;
-    if ((float)sqrt(fX * fX + fY * fY + fZ * fZ) < m_fWaypointRange)
+    if ((float)sqrt((fX - m_vWaypoint.x) * (fX - m_vWaypoint.x) + (fY - m_vWaypoint.y) * (fY - m_vWaypoint.y) +
+        (fZ - m_vWaypoint.z) * (fZ - m_vWaypoint.z)) < m_fWaypointRange)
     {
         m_sParams.m_cInitialMode = MODE_IDLE;
         m_pcShip->m_sState.m_dwControls &= ~1;

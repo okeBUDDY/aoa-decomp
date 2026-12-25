@@ -69,9 +69,9 @@ void CJoyCfgWin::Setup()
     SRect sTex;
     sTex.SetPosSize(0x3e, 0x72, 13, 13);
     m_cClose.SetBlock(&m_cBlock, NULL, &SWinPoint(128, 128));
-    m_cClose.SetState(DXBTN_DOWN, &SWinColor(0xc8, 0xc8, 0xc8, 0x78), &sTex, 0);
-    m_cClose.SetState(DXBTN_HOVER, &SWinColor(0xff, 0xff, 0xff, 0xff), &sTex, 0);
-    m_cClose.SetState(DXBTN_UP, &SWinColor(0xff, 0, 0xff, 0xff), &sTex, 0);
+    m_cClose.SetState(DXBTN_UP, &SWinColor(0xc8, 0xc8, 0xc8, 0x78), &sTex, 0);
+    m_cClose.SetState(DXBTN_DOWN, &SWinColor(0xff, 0xff, 0xff, 0xff), &sTex, 0);
+    m_cClose.SetState(DXBTN_HOVER, &SWinColor(0xff, 0, 0xff, 0xff), &sTex, 0);
 
     SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft, sRight;
     sTopLeft.SetPosSize(0x5b, 0x4b, 5, 5);
@@ -248,7 +248,7 @@ void CJoyCfgWin::Draw()
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);

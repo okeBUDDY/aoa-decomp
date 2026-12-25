@@ -355,7 +355,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
     int iY = pcMouse->m_iCursorY;
     CVarArray<SWinTableCol*> cCols(true);
     cCols.SetSize(GetLastColumn()->m_iIndex + 1);
-    cCols.Zero();
+    cCols.SetBytes();
     CWinTableColNode* pcColNode;
     for (pcColNode = m_cCols.m_pcFirstNode; pcColNode; pcColNode = pcColNode->m_pcNext)
         cCols[pcColNode->m_pcItem->m_iIndex] = pcColNode->m_pcItem;
@@ -466,8 +466,8 @@ void CWinTable::Update()
     CVarArray<SWinTableCol*> cCols(true);
     cDraw.SetSize(GetLastColumn()->m_iIndex + 1);
     cCols.SetSize(cDraw.GetCount());
-    cDraw.Zero();
-    cCols.Zero();
+    cDraw.SetBytes();
+    cCols.SetBytes();
     SRect sInner;
     GetInnerScreenRect(&sInner);
     int iX = sInner.left;

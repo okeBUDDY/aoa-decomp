@@ -72,12 +72,19 @@ public:
         RemoveMeshes();
         m_bContentCreated = false;
     }
+    int GetMeshCount() { return m_cMeshes.GetCount(); }
+    CDxMesh* GetMesh(int iMesh) { return m_cMeshes[iMesh]; }
     void RemoveMats()
     {
         for (int i = 0, iCount = m_cMats.GetCount(); i < iCount; i++)
             m_pcMatMgr->Remove(m_cMats[i]);
         m_cMats.RemoveAll();
     }
+    void SetCamMgr(class CDxCamMgr* pcMgr) { m_pcCamMgr = pcMgr; }
+    void SetUnkb8(void* pUnk) { m_pUnkb8 = pUnk; }
+    void SetMatMgr(CDxMatMgr* pcMgr) { m_pcMatMgr = pcMgr; }
+    void SetImageMgr(CDxImageMgr* pcMgr) { m_pcImageMgr = pcMgr; }
+    void SetMeshMgr(CDxMeshMgr* pcMgr) { m_pcMeshMgr = pcMgr; }
 
     SDxObjId              m_sId;            // +0x2c
     bool                  m_bContentCreated;    // +0x30
@@ -142,15 +149,6 @@ public:
                 m_pcCurrent = NULL;
             pcNode->DeleteNode();
         }
-    }
-    void SetMgrs(CDxObj* pcDxObj)
-    {
-        pcDxObj->SetSurface(m_pc3DSurface);
-        pcDxObj->m_pcCamMgr = m_pcCamMgr;
-        pcDxObj->m_pUnkb8 = m_pUnk24;
-        pcDxObj->m_pcMatMgr = m_pcMatMgr;
-        pcDxObj->m_pcImageMgr = m_pcImageMgr;
-        pcDxObj->m_pcMeshMgr = m_pcMeshMgr;
     }
 
     CDxObjNode*   m_pcCurrent;      // +0x10 the last one found

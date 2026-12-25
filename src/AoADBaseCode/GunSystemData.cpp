@@ -9,6 +9,8 @@
 extern CTimer* g_pTimer;            // 0x5e350c
 DWORD g_dwGunsOn;                   // 0x5e4284 gun groups switched on for every gun system
 
+// FUNCTION: 0x4dbbf0 ??_GCGunShipSystem@@UAEPAXI@Z
+
 // FUNCTION: 0x4dba30 ??0CGunShipSystem@@QAE@XZ
 CGunShipSystem::CGunShipSystem()
 {

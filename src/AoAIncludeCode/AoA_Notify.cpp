@@ -179,7 +179,6 @@ bool CSquadMgr::Fetch(SNotifyRecord* pcFillInfo, int iId)
     return true;
 }
 
-// Near miss: the original calls the stream's Alloc, ours expands it.
 // FUNCTION: 0x4a0f50 ?FindPlayer@CSquadMgr@@QAE_NPAUSNotifyKey@@PBD@Z
 bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
 {
@@ -202,7 +201,7 @@ bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
         {
             pcStream->Replace(szBuf, uSize);
             ((SNotifyRecord*)pcKey)->Read(*pcStream);
-            if (pcKey->m_cName.Compare(pcName, false))
+            if (pcKey->IsName(pcName))
             {
                 bFound = true;
                 break;

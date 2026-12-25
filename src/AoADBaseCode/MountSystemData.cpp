@@ -119,7 +119,6 @@ void CMountSlot::OnUnlink(unsigned long, unsigned long, bool)
 }
 
 // FUNCTION: 0x4de6b0
-// Near miss: the original also calls Skip in the skipped block and expands the last Read.
 bool CMountSlot::Read(CDataStream* pcStream)
 {
     if (pcStream->GetReadLeft() < sizeof(uint32))
@@ -140,13 +139,15 @@ bool CMountSlot::Read(CDataStream* pcStream)
     }
     uint32 uSize;
     pcStream->Read(uSize);
-    pcStream->Read((uint32&)m_iType);
+    uint32 uInt;
+    pcStream->Read(uInt);
+    m_iType = uInt;
     pcStream->Read(m_cName);
     pcStream->Read(m_cName2);
-    pcStream->Read((uint32&)m_iCount);
-    m_iLoaded = m_iCount;
-    m_bLoaded = m_iLoaded > 0;
-    m_bChanged = true;
+    pcStream->Read(uInt);
+    m_iCount = uInt;
+    SetLoaded(m_iCount);
+    SetChanged();
     return true;
 }
 
@@ -178,23 +179,20 @@ void CMountShipSystem::Reset()
 }
 
 // FUNCTION: 0x4ded40
-// Near miss: the original masks each bit with `and al, 1` (and loads bit 0
-// as a byte); shifts, byte casts, bitfields and `(m & bit) != 0` all give
-// `and eax, 1` here.
 bool CMountShipSystem::IsAttachable(int iType)
 {
     switch (iType)
     {
     case 0x5000:
-        return (m_dwTypes & 0x08) != 0;
+        return (m_dwTypes & 0x08) ? true : false;
     case 0x5001:
-        return (m_dwTypes & 0x10) != 0;
+        return (m_dwTypes & 0x10) ? true : false;
     case 0x5003:
-        return (m_dwTypes & 0x04) != 0;
+        return (m_dwTypes & 0x04) ? true : false;
     case 0x5004:
-        return (m_dwTypes & 0x02) != 0;
+        return (m_dwTypes & 0x02) ? true : false;
     case 0x5005:
-        return (m_dwTypes & 0x01) != 0;
+        return (m_dwTypes & 0x01) ? true : false;
     }
     g_cLog.Printf("WARNING CMountSystemData::IsAttachable unhandled [%d]", iType);
     return false;
@@ -216,12 +214,6 @@ inline void CMountSlot::Write(CDataStream* pcStream)
 // FUNCTION: 0x4dedd0 ?Write@CMountShipSystem@@UAEXPAVCDataStream@@@Z
 // The system block, then the mount block (two fields and the slot count)
 // holding one block per slot.
-
-// Write(uint32)s and the first BeginBlock (with Add out of line), then calls
-// the slot's Write(uint32) (0x451660) and BeginBlock (0x4499e0) out of line;
-// ours still inlines the slot id write. Accessors for the count/first node and
-// writing the slot fields straight into the loop did not help (the latter is
-// worse, 220).
 void CMountShipSystem::Write(CDataStream* pcStream)
 {
     CShipSystem::Write(pcStream);
@@ -234,6 +226,71 @@ void CMountShipSystem::Write(CDataStream* pcStream)
     for (CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Write(pcStream);
     pcStream->EndBlock(uMark);
+}
+
+// FUNCTION: 0x4df0e0 ?Read@CMountShipSystem@@UAEXPAVCDataStream@@@Z
+void CMountShipSystem::Read(CDataStream* pcStream)
+{
+    CShipSystem::Read(pcStream);
+    m_bA8 = true;
+    if (pcStream->GetReadLeft() < sizeof(uint32))
+        return;
+    uint32 uId;
+    pcStream->Read(uId);
+    if (uId != MOUNTSLOTID)
+    {
+        pcStream->Rewind(sizeof(uId));
+        return;
+    }
+    uint32 uVer;
+    pcStream->Read(uVer);
+    if (uVer < MOUNTSLOTVER)
+    {
+        pcStream->SkipBlock();
+        return;
+    }
+    uint32 uSize;
+    pcStream->Read(uSize);
+    pcStream->Read((uint32&)m_dwUnkD4);
+    pcStream->Read((uint32&)m_dwTypes);
+    uint32 uCount;
+    pcStream->Read(uCount);
+    for (uint32 i = 0; i < uCount; i++)
+    {
+        CMountSlot* pcSlot = m_cSlots.AddNode()->GetItem();
+        pcSlot->Read(pcStream);
+        pcSlot->SetMount(this);
+    }
+    SetChanged();
+}
+
+inline void CMountSlot::CopyFrom(const CMountSlot* pcSrc)
+{
+    m_iType = pcSrc->m_iType;
+    m_cName = pcSrc->m_cName;
+    m_cName2 = pcSrc->m_cName2;
+    m_psType = NULL;
+    m_iCount = pcSrc->m_iCount;
+    m_bLoaded = pcSrc->m_bLoaded;
+    m_iLoaded = pcSrc->m_iLoaded;
+    m_bChanged = true;
+}
+
+// FUNCTION: 0x4df400 ?CopyFrom@CMountShipSystem@@UAEXPAVCShipSystem@@_N@Z
+void CMountShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
+{
+    CShipSystem::CopyFrom(pcSrc, bAll);
+    CMountShipSystem* pcMount = (CMountShipSystem*)pcSrc;
+    m_dwUnkD4 = pcMount->m_dwUnkD4;
+    m_dwTypes = pcMount->m_dwTypes;
+    RemoveSlots();
+    for (CMountSlotNode* pcNode = pcMount->m_cSlots.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CMountSlot* pcSlot = m_cSlots.AddNode()->m_pcItem;
+        pcSlot->CopyFrom(pcNode->m_pcItem);
+        pcSlot->SetMount(this);
+    }
+    m_bChanged = true;
 }
 
 // FUNCTION: 0x4df640 ?AddSlot@CMountShipSystem@@QAEPAVCMountSlot@@PAUSObjTypeRec@@@Z
@@ -327,23 +384,18 @@ void CMountShipSystem::ClearChanged()
         pcNode->m_pcItem->m_bChanged = false;
 }
 
-// Near miss: the original tests the node at the top of a loop that runs while
-// m_pcSlotIter is NULL; ours tests the iterator first (for, while and
-// do/while, for(;;)-with-breaks and goto shapes all compile the same).
 // FUNCTION: 0x4dfc90 ?FindSlot@CMountShipSystem@@QAEPAVCMountSlot@@H@Z
 CMountSlot* CMountShipSystem::FindSlot(int iType)
 {
     m_pcSlotIter = NULL;
     m_iSlotType = iType;
-    CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
-    do
+    CMountSlotNode* pcNode = m_cSlots.m_pcFirstNode;
+    while (!m_pcSlotIter && pcNode)
     {
-        if (!pcNode)
-            break;
         if (iType == 0 || pcNode->m_pcItem->m_iType == iType)
             m_pcSlotIter = pcNode;
         pcNode = pcNode->m_pcNext;
-    } while (!m_pcSlotIter);
+    }
     return GetNextSlot();
 }
 

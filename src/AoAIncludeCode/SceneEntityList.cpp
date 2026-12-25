@@ -9,14 +9,14 @@ static CEntityListView* g_pcListView;       // 0x5e41ec
 
 // FILLER: the original's constructor holds something that takes up inlining budget here,
 // so that CSceneEntityList's constructor calls AddItem (0x4c4340) instead of expanding it.
-// What it was is unknown; six empty calls (five are not enough) stand in for it.
+// What it was is unknown; seven empty calls (six are not enough) stand in for it.
 inline void InlineFiller() {}
 
 CEntityListView::CEntityListView()
     : m_cLists(true)
 {
 #line 42 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
-    InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); AOA_ASSERT(g_pcWorld);
+    InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); AOA_ASSERT(g_pcWorld);
     g_pcWorld->AddView((CClassView*)this);
 }
 
@@ -83,7 +83,7 @@ void CEntityListView::OnEvent14()
 }
 
 // FUNCTION: 0x4c4310 ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
-// FUNCTION: 0x4c4340 ?AddItem@?$CPtrDataList@VCClassView@@@@QAEPAVCClassView@@PAV2@ABK_N@Z
+// FUNCTION: 0x4c4340 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
 // 10 bytes off: ours restores ebx and ebp after the last call, not before it.
 // FUNCTION: 0x455d10 ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAVCAoAGame@@K@Z
 // FUNCTION: 0x455e00 ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
@@ -225,4 +225,4 @@ void CSceneEntityList::RemoveAll()
 {
     m_cItems.m_cEntries.Remove(-1, -1);
 }
-// FUNCTION: 0x455e50 ?Add@?$CPtrDataList@VCClassView@@@@QAEPAV?$CPtrDNode@VCClassView@@@@PAVCClassView@@ABK_N@Z
+// FUNCTION: 0x455e50 ?Add@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@PAV?$CClassViewOf@VCAoAGame@@@@ABK_N@Z

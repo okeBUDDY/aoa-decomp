@@ -6,6 +6,7 @@
 
 #include <math.h>
 #include <d3d.h>
+#include "../UtilCode/Rect.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../GfxCode/GfxMatrix.hpp"
 #include "../GfxCode/GfxColor.hpp"
@@ -18,7 +19,12 @@ struct SGfxElem41ea50 { DWORD m_dw; };
 struct SGfxElem441c10 { WORD m_w; };
 struct SGfxElem441ce0 { DWORD m_adw[3]; };
 
-struct SFVFUV { float u, v; };
+struct SFVFUV
+{
+    SFVFUV() {}
+    SFVFUV(float fU, float fV) { u = fU; v = fV; }
+    float u, v;
+};
 
 // 0x68 bytes; its destructor (out of line in AoA_Gfx) is 0x43a960.
 class CGfxList
@@ -59,10 +65,11 @@ public:
 
     // vertex values
     void SetVertex(int iVertex, float fX, float fY, float fZ);                  // 0x52bdf0
+    void SetVertex(int iVertex, const CVector& rvPos) { SetVertex(iVertex, rvPos.x, rvPos.y, rvPos.z); }   // 0x531c40
     void SetVertices(int iVertex, unsigned int uCount, const CVector* pvPos);   // 0x52be50
     void SetVertexRHW(int iVertex, float fX, float fY, float fZ, float fRhw);   // 0x52bf00
-    void SetPosition(int iVertex, const RECT* prc, float fZ, float fRhw);       // 0x52bf60
-    void SetTexRect(int iVertex, int iStage, const RECT* prc, float fWidth, float fHeight);   // 0x52c050
+    void SetPosition(int iVertex, const SRect* prc, float fZ, float fRhw);       // 0x52bf60
+    void SetTexRect(int iVertex, int iStage, const SRect* prc, float fWidth, float fHeight);   // 0x52c050
     void SetTexCoords(int iVertex, int iStage, const float* pfMin, const float* pfMax);       // 0x52c140
     void SetVertexColor(int iVertex, DWORD dwColor);     // 0x52c220
     void SetColor(int iVertex, int iCount, DWORD dwColor);   // 0x52c2a0
@@ -79,8 +86,9 @@ public:
     {
         return m_uStride != 0 ? m_cDataArray.GetCount() / m_uStride : 0;
     }
+    unsigned int GetIndexCount() { return m_cIndices.GetCount(); }
     unsigned int GetStride() { return m_uStride; }
-    DWORD GetFlags() { return m_uFlags; }
+    DWORD GetContentFlags() { return m_uFlags; }
     // the parts of a vertex
     float* GetVertex(unsigned int uVertex) { return (float*)&m_cDataArray[m_uStride * uVertex]; }
     float* GetNormal(unsigned int uVertex) { return (float*)&m_cDataArray[m_uStride * uVertex + m_uNormalIndex]; }
@@ -90,7 +98,7 @@ public:
     // drop the vertices and free the buffers
     void Clear()
     {
-        m_cDataArray.RemoveAll();
+        m_cDataArray.Remove(-1, -1);
         m_cIndices.RemoveAll();
     }
     void Show(bool bShown) { m_bShown = bShown; }

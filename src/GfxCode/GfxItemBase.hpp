@@ -115,6 +115,9 @@ public:
     void SetName(const CStr& rcName) { if (!rcName.IsEmpty()) m_cName = rcName; }
     void SetType(EType eType);                      // 0x4f9180
     bool IsMesh() const { return m_eType == ceTypeMesh; }
+    const CVector& GetPos() { return *(CVector*)&m_cNode.m_cFrame.m_vPos; }
+    float GetRadius() const { return m_fRadius; }
+    const CVector& GetVelocity() const { return m_cNode.m_vVelocity; }
     bool IsDrawn();                                 // 0x4f9220
     void SetSizeLimits(float fMin, float fMax);     // 0x4f9250
     void SetBox(const CGfxBox& rcBox);              // 0x4f9270
@@ -205,7 +208,8 @@ class CGfxBoxItem : public CGfxItemBase
 public:
     struct SData
     {
-        DWORD m_adwUnk[7];
+        D3DVECTOR m_vTarget;        // when it is a camera
+        DWORD     m_adwUnk0c[4];
     };
 
     CGfxBoxItem(const CStr& rcName = CStr(""));               // 0x4f8a70

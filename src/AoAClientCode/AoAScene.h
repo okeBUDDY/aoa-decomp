@@ -5,7 +5,7 @@
 
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/PtrDList.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "../DirectXCode/DxCenterAim.hpp"
 
 class CPlayerLoginInfo;
 class CSceneRefresh;
@@ -18,31 +18,6 @@ public:
     BYTE m_abUnrecovered[0x194];
     int  m_iSizeX;                   // +0x194
     int  m_iSizeY;                   // +0x198
-};
-
-// The object the game unregisters as its warning-indicator listener
-// (CAoAGame::m_pcWarningIndicatorNotify). It is the second base of CWarningIndicator,
-// 0x58 bytes in. Placeholders.
-class CWarningIndicatorBase
-{
-public:
-    virtual ~CWarningIndicatorBase();
-    BYTE m_abUnrecovered[0x54];
-};
-class CWarningNotify
-{
-public:
-    virtual void OnMissile(class CGameShip* pcMissile, DWORD dwNow);    // slot 0 one was fired at the own ship (placeholder name)
-    virtual void OnShipGone(class CGameShip* pcShip);      // slot 1 (placeholder name)
-    // A ship came within warning range of the own ship (CAoAGame::Update4a7b40).
-    virtual void OnShipInRange(class CGameShip* pcShip);   // slot 2
-};
-class CWarningIndicator : public CWarningIndicatorBase, public CWarningNotify
-{
-public:
-    CWarningIndicator();             // 0x522b70 (0x2fc bytes)
-    class CGameSelf* m_pcSelf;       // +0x5c
-    BYTE m_abUnrecovered[0x29c];
 };
 
 class CAoAGfx;                       // AoA_Gfx.hpp (included at the end)

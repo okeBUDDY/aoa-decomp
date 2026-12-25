@@ -3,7 +3,12 @@
 #ifndef GFXMATRIX_HPP
 #define GFXMATRIX_HPP
 
+#define MIN_VECTOR_LEN 0.001f
+
+inline float Sqr(float f) { return f * f; }
+
 // A vector with helpers (placeholder name).
+
 class CVector : public D3DVECTOR
 {
 public:
@@ -17,6 +22,7 @@ public:
         z = fZ;
     }
     CVector(const CVector& rvVec) : D3DVECTOR(rvVec) {}
+    void SetAll(float f) { Set(f, f, f); }
     void Clear() { Set(0, 0, 0); }
     friend CVector operator*(const CVector& rvVec, float fScale)
     {
@@ -129,6 +135,32 @@ public:
         z /= fLen;
         return fLen;
     }
+    // the same, but leaves a vector of no length alone (placeholder name)
+    float NormalizeNonZero()
+    {
+        float fLen = GetLenDot();
+        if (fLen > 0.0f)
+        {
+            x /= fLen;
+            y /= fLen;
+            z /= fLen;
+        }
+        return fLen;
+    }
+    // the same, but leaves a vector that is too short alone (placeholder
+    // name); the length has to be a double
+    float NormalizeSafe()
+    {
+        double dLen = GetLength();
+        float fLen = (float)dLen;
+        if (fLen >= MIN_VECTOR_LEN)
+        {
+            x = (float)(x / dLen);
+            y = (float)(y / dLen);
+            z = (float)(z / dLen);
+        }
+        return fLen;
+    }
     void Cross(const D3DVECTOR& rvA, const D3DVECTOR& rvB)   // 0x50b3d0
     {
         x = rvA.y * rvB.z - rvA.z * rvB.y;
@@ -194,6 +226,20 @@ public:
                 (m_vUp.x * pvVecs[i].x + m_vUp.z * pvVecs[i].z) + m_vUp.y * pvVecs[i].y,
                 (m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z) + m_vDir.x * pvVecs[i].x);
     }
+    // the same as Transform, written another way
+    void Rotate(CVector* pvVec) const
+    {
+        float fZ = (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x;
+        float fY = (m_vDir.y * pvVec->z + m_vRight.y * pvVec->x) + pvVec->y * m_vUp.y;
+        pvVec->x = (m_vRight.x * pvVec->x + pvVec->z * m_vDir.x) + pvVec->y * m_vUp.x;
+        pvVec->y = fY;
+        pvVec->z = fZ;
+    }
+    void RotateAll(CVector* pvVecs, unsigned int uNum) const
+    {
+        for (unsigned int i = 0; i < uNum; i++)
+            Rotate(&pvVecs[i]);
+    }
     void GetPos(D3DVECTOR* pvPos) const;    // 0x4fa3d0
     void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d) { m_vRight = r; m_vUp = u; m_vDir = d; }
 
@@ -234,7 +280,7 @@ inline void CFrame::GetPos(D3DVECTOR* pvPos) const
 class CMatrix : public CFrame
 {
 public:
-    CMatrix(bool bIdentity);            // 0x50af10
+    CMatrix(bool bIdentity = true);            // 0x50af10
     void SetIdentity();                 // 0x50af50
     void InitTables();                  // 0x50af70
     // multiplies the matrix at pcMatrix by this one
@@ -276,6 +322,7 @@ class CModelFrame : public CMatrix
 public:
     CModelFrame();                             // 0x50ac70
     virtual void Update(DWORD dwNow);          // 0x50ad30, slot 0
+    CMatrix* GetMatrix() { return (CMatrix*)this; }
     void CopyAxes(const CFrame& rcFrame);      // 0x50acc0
     // the frame and how it moves; the speeding up is not copied
     CModelFrame& operator=(const CModelFrame& rcOther)

@@ -1,5 +1,6 @@
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
 #include "../AoAClientCode/StdAfx.h"
+#include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"

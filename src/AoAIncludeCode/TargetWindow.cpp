@@ -51,7 +51,7 @@ CTargetWindow::~CTargetWindow()
 
 // Refill the list from pcSystems with what the filters let through (placeholder name;
 // always inlined).
-inline void CTargetWindow::ListSystems(CShipSystems* pcSystems)
+inline void CTargetWindow::ListSystems(CObjectSystems* pcSystems)
 {
     m_cSystems.RemoveAll();
     for (CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -65,7 +65,7 @@ inline void CTargetWindow::ListSystems(CShipSystems* pcSystems)
 // FUNCTION: 0x4c8ce0
 void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
-    if (!m_pcSystems || m_pcSystems->m_cLinker.m_dwOwnerId != dwOwnerId)
+    if (!m_pcSystems || m_pcSystems->m_dwOwnerId != dwOwnerId)
     {
         g_cLog.Printf("Channel(%d): Remove systems link(%d)", m_iChannel, dwOwnerId);
         m_pcSystems = NULL;
@@ -78,14 +78,14 @@ void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool
 // FUNCTION: 0x4c8d50
 void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsigned long dwArg2)
 {
-    if (m_pcSystems && dwOwnerId == m_pcSystems->m_cLinker.m_dwOwnerId)
+    if (m_pcSystems && dwOwnerId == m_pcSystems->m_dwOwnerId)
     {
         switch (dwArg1)
         {
         case 2:
         {
             g_cLog.Printf("Channel(%d): update systems list(%d)", m_iChannel, dwOwnerId);
-            m_cSelected.Zero();
+            m_cSelected.Fill(0);
             ListSystems(m_pcSystems);
             break;
         }
@@ -98,7 +98,7 @@ void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsi
 }
 
 // pcSystems if it is a vessel's, else NULL (placeholder name)
-inline CShipSystems* AsVessel(CShipSystems* pcSystems)
+inline CObjectSystems* AsVessel(CObjectSystems* pcSystems)
 {
     if (pcSystems && pcSystems->m_iObjClass >= OBJCLASS_UNK5001 && pcSystems->m_iObjClass <= OBJCLASS_UNK5002)
         return pcSystems;
@@ -107,19 +107,19 @@ inline CShipSystems* AsVessel(CShipSystems* pcSystems)
 
 // Near miss: only the test at the start differs (the original keeps 0 in a register).
 // FUNCTION: 0x4c8f00
-void CTargetWindow::SetSystems(CShipSystems* pcArg)
+void CTargetWindow::SetSystems(CObjectSystems* pcArg)
 {
-    CShipSystems* pcSystems = AsVessel(pcArg);
+    CObjectSystems* pcSystems = AsVessel(pcArg);
     if (m_pcSystems != pcSystems)
     {
         if (m_pcSystems)
-            m_pcSystems->m_cLinker.Unlink(this, true);
+            m_pcSystems->Unlink(this, true);
         m_pcSystems = pcSystems;
-        m_cSelected.Zero();
+        m_cSelected.Fill(0);
         if (pcSystems)
         {
-            pcSystems->m_cLinker.Link(this, 0, true);
-            g_cLog.Printf("Channel(%d): add new systems link(%d)", m_iChannel, pcSystems->m_cLinker.m_dwOwnerId);
+            pcSystems->Link(this, 0, true);
+            g_cLog.Printf("Channel(%d): add new systems link(%d)", m_iChannel, pcSystems->m_dwOwnerId);
             ListSystems(pcSystems);
             SelectNext(true);
         }

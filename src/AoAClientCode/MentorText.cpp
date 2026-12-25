@@ -364,14 +364,14 @@ void CMentorText::ShowIntro()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Introduction");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Welcome to Ace of Angels!", 0, NULL);
-    m_pcTable->AddRow("I am Mentor- your tutorial program_", 0, NULL);
-    m_pcTable->AddRow("To make me go away- click on the X in my upper", 0, NULL);
-    m_pcTable->AddRow("right-hand corner_ To get me back- press F2 and I", 0, NULL);
-    m_pcTable->AddRow("will pick up where I left off_ To jump to the next", 0, NULL);
-    m_pcTable->AddRow("message- click on the next button or press <ENTER>", 0, NULL);
-    m_pcTable->AddRow("Try that now_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
+    m_pcTable->AddLine("Welcome to Ace of Angels!");
+    m_pcTable->AddLine("I am Mentor- your tutorial program_");
+    m_pcTable->AddLine("To make me go away- click on the X in my upper");
+    m_pcTable->AddLine("right-hand corner_ To get me back- press F2 and I");
+    m_pcTable->AddLine("will pick up where I left off_ To jump to the next");
+    m_pcTable->AddLine("message- click on the next button or press <ENTER>");
+    m_pcTable->AddLine("Try that now_");
+    m_pcTable->AddLine("");
 }
 
 // FUNCTION: 0x46c550 ?ShowBriefComm@CMentorText@@QAEXXZ
@@ -381,14 +381,14 @@ void CMentorText::ShowBriefComm()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Brief Communications");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("In the upper left hand corner you will see your", 0, NULL);
-    m_pcTable->AddRow("communications window with the rest of the", 0, NULL);
-    m_pcTable->AddRow("players_", 0, NULL);
-    m_pcTable->AddRow("Press <INSERT> to type messages or click on the", 0, NULL);
-    m_pcTable->AddRow("window_ When you hit <ENTER> your message is", 0, NULL);
-    m_pcTable->AddRow("transmitted_ We will talk more about", 0, NULL);
-    m_pcTable->AddRow("communications later_", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("In the upper left hand corner you will see your");
+    m_pcTable->AddLine("communications window with the rest of the");
+    m_pcTable->AddLine("players_");
+    m_pcTable->AddLine("Press <INSERT> to type messages or click on the");
+    m_pcTable->AddLine("window_ When you hit <ENTER> your message is");
+    m_pcTable->AddLine("transmitted_ We will talk more about");
+    m_pcTable->AddLine("communications later_");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // FUNCTION: 0x46c630 ?ShowRotating@CMentorText@@QAEXXZ
@@ -398,14 +398,14 @@ void CMentorText::ShowRotating()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Rotating your Ship");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Your joystick or arrow keys will control your", 0, NULL);
-    m_pcTable->AddRow("Yaw & Pitch_ If your joystick has twisting action it ", 0, NULL);
-    m_pcTable->AddRow("will control your Roll- or you can use the Q and E", 0, NULL);
-    m_pcTable->AddRow("keys_ Try Rotating your ship now_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click on Next to continue.", 0, NULL);
+    m_pcTable->AddLine("Your joystick or arrow keys will control your");
+    m_pcTable->AddLine("Yaw & Pitch_ If your joystick has twisting action it ");
+    m_pcTable->AddLine("will control your Roll- or you can use the Q and E");
+    m_pcTable->AddLine("keys_ Try Rotating your ship now_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click on Next to continue.");
 }
 
 // FUNCTION: 0x46c710 ?ShowThrusting@CMentorText@@QAEXXZ
@@ -414,14 +414,14 @@ void CMentorText::ShowThrusting()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Thrusting");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("I know you're ready to fly- so let's get to it_", 0, NULL);
-    m_pcTable->AddRow("Hold W a few seconds to thrust forward_ You will", 0, NULL);
-    m_pcTable->AddRow("continue to thrust while W is pressed_ Once released", 0, NULL);
-    m_pcTable->AddRow("you will keep travelling in that direction_ In this", 0, NULL);
-    m_pcTable->AddRow("way Ace of Angels flies much like a game of 3D", 0, NULL);
-    m_pcTable->AddRow("asteroids_ Your direction will not change until you", 0, NULL);
-    m_pcTable->AddRow("thrust with a new facing_ You can also thrust", 0, NULL);
-    m_pcTable->AddRow("backwards using the S key_ Reverse thrust >>>", 0, NULL);
+    m_pcTable->AddLine("I know you're ready to fly- so let's get to it_");
+    m_pcTable->AddLine("Hold W a few seconds to thrust forward_ You will");
+    m_pcTable->AddLine("continue to thrust while W is pressed_ Once released");
+    m_pcTable->AddLine("you will keep travelling in that direction_ In this");
+    m_pcTable->AddLine("way Ace of Angels flies much like a game of 3D");
+    m_pcTable->AddLine("asteroids_ Your direction will not change until you");
+    m_pcTable->AddLine("thrust with a new facing_ You can also thrust");
+    m_pcTable->AddLine("backwards using the S key_ Reverse thrust >>>");
 }
 
 // FUNCTION: 0x46c7e0 ?ShowThrusting2@CMentorText@@QAEXXZ
@@ -430,14 +430,14 @@ void CMentorText::ShowThrusting2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Thrusting");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("works the same as Forward thrust_ To come to a ", 0, NULL);
-    m_pcTable->AddRow("a stop- press and hold X_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Your fighter also has limited lateral thrust:", 0, NULL);
-    m_pcTable->AddRow("right (D)- left (A)- up (R)- and down (V)", 0, NULL);
-    m_pcTable->AddRow("Try those now_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click on Next to continue_", 0, NULL);
+    m_pcTable->AddLine("works the same as Forward thrust_ To come to a ");
+    m_pcTable->AddLine("a stop- press and hold X_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Your fighter also has limited lateral thrust:");
+    m_pcTable->AddLine("right (D)- left (A)- up (R)- and down (V)");
+    m_pcTable->AddLine("Try those now_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click on Next to continue_");
 }
 
 // FUNCTION: 0x46c8b0 ?ShowMaxSpeed@CMentorText@@QAEXXZ
@@ -446,14 +446,14 @@ void CMentorText::ShowMaxSpeed()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Maximum Speed");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Now that you are getting the hang of thrusting- I", 0, NULL);
-    m_pcTable->AddRow("need to bring up another important point_ The", 0, NULL);
-    m_pcTable->AddRow("default maximum speed for your fighter can be", 0, NULL);
-    m_pcTable->AddRow("changed! At the top to your screen is your speed", 0, NULL);
-    m_pcTable->AddRow("indicator_ Right now it shows yourtop speed on the", 0, NULL);
-    m_pcTable->AddRow("left and your current speed on the right_the blue bar", 0, NULL);
-    m_pcTable->AddRow("in between gives a visual reference for the", 0, NULL);
-    m_pcTable->AddRow("difference between the two_ By using the >>>", 0, NULL);
+    m_pcTable->AddLine("Now that you are getting the hang of thrusting- I");
+    m_pcTable->AddLine("need to bring up another important point_ The");
+    m_pcTable->AddLine("default maximum speed for your fighter can be");
+    m_pcTable->AddLine("changed! At the top to your screen is your speed");
+    m_pcTable->AddLine("indicator_ Right now it shows yourtop speed on the");
+    m_pcTable->AddLine("left and your current speed on the right_the blue bar");
+    m_pcTable->AddLine("in between gives a visual reference for the");
+    m_pcTable->AddLine("difference between the two_ By using the >>>");
 }
 
 // FUNCTION: 0x46c980 ?ShowMaxSpeed2@CMentorText@@QAEXXZ
@@ -462,17 +462,16 @@ void CMentorText::ShowMaxSpeed2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Maximum Speed");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("equals key- you can increase your top speed_ The", 0, NULL);
-    m_pcTable->AddRow("minus key will lower your top speed. As you can", 0, NULL);
-    m_pcTable->AddRow("see- you can increase your top speed by quite a", 0, NULL);
-    m_pcTable->AddRow("bit_ The max is 3000m/s! To turn off your max", 0, NULL);
-    m_pcTable->AddRow("speed governor- use the <TAB> key_ If your", 0, NULL);
-    m_pcTable->AddRow("joystick has a throttle- you can use the throttle to", 0, NULL);
-    m_pcTable->AddRow("change your max speed_", 0, NULL);
-    m_pcTable->AddRow("Click on Next to continue.", 0, NULL);
+    m_pcTable->AddLine("equals key- you can increase your top speed_ The");
+    m_pcTable->AddLine("minus key will lower your top speed. As you can");
+    m_pcTable->AddLine("see- you can increase your top speed by quite a");
+    m_pcTable->AddLine("bit_ The max is 3000m/s! To turn off your max");
+    m_pcTable->AddLine("speed governor- use the <TAB> key_ If your");
+    m_pcTable->AddLine("joystick has a throttle- you can use the throttle to");
+    m_pcTable->AddLine("change your max speed_");
+    m_pcTable->AddLine("Click on Next to continue.");
 }
 
-// near-miss: the search in the list (0x46ea10) is a call in the exe, here and in 0x46cde0
 // FUNCTION: 0x46ca50 ?ShowFirstTest@CMentorText@@QAEXXZ
 void CMentorText::ShowFirstTest()
 {
@@ -493,14 +492,14 @@ void CMentorText::ShowFirstTest()
     m_iTest = 1;
     m_pcTitle->SetText("First Test");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Now its time for a little test!", 0, NULL);
-    m_pcTable->AddRow("I will fly out into space and stop. You try to", 0, NULL);
-    m_pcTable->AddRow("bring your ship to a stop within 1000m of me", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Come and get me!", 0, NULL);
+    m_pcTable->AddLine("Now its time for a little test!");
+    m_pcTable->AddLine("I will fly out into space and stop. You try to");
+    m_pcTable->AddLine("bring your ship to a stop within 1000m of me");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Come and get me!");
 }
 
 // FUNCTION: 0x46cd00 ?ShowIntercept@CMentorText@@QAEXXZ
@@ -510,14 +509,14 @@ void CMentorText::ShowIntercept()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Using Intercept");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Now I'll show you an easier way", 0, NULL);
-    m_pcTable->AddRow("Intercept Mode gets you to your target ASAP", 0, NULL);
-    m_pcTable->AddRow("and brings you to a complete stop", 0, NULL);
-    m_pcTable->AddRow("It even adjusts your Max speed to get you", 0, NULL);
-    m_pcTable->AddRow("there quicker", 0, NULL);
-    m_pcTable->AddRow("I toggles Intercept on and off", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("Now I'll show you an easier way");
+    m_pcTable->AddLine("Intercept Mode gets you to your target ASAP");
+    m_pcTable->AddLine("and brings you to a complete stop");
+    m_pcTable->AddLine("It even adjusts your Max speed to get you");
+    m_pcTable->AddLine("there quicker");
+    m_pcTable->AddLine("I toggles Intercept on and off");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // FUNCTION: 0x46cde0 ?ShowInterceptTest@CMentorText@@QAEXXZ
@@ -539,14 +538,14 @@ void CMentorText::ShowInterceptTest()
     m_pcShip->GetUnk31c()->SetActive(true, NULL);
     m_pcTitle->SetText("Testing Intercept");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Let's try that first test again. This time", 0, NULL);
-    m_pcTable->AddRow("use Intercept mode", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Come and get me!", 0, NULL);
+    m_pcTable->AddLine("Let's try that first test again. This time");
+    m_pcTable->AddLine("use Intercept mode");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Come and get me!");
 }
 
 // FUNCTION: 0x46d090 ?ShowTargeting@CMentorText@@QAEXXZ
@@ -556,14 +555,14 @@ void CMentorText::ShowTargeting()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Targeting");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("OK. Now you know how to fly- let's talk about", 0, NULL);
-    m_pcTable->AddRow("ways to find your enemy!", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("OK. Now you know how to fly- let's talk about");
+    m_pcTable->AddLine("ways to find your enemy!");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // FUNCTION: 0x46d170 ?ShowRadar@CMentorText@@QAEXXZ
@@ -572,14 +571,14 @@ void CMentorText::ShowRadar()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("How to use your RADAR");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Your RADAR is composed of three circles.", 0, NULL);
-    m_pcTable->AddRow("The center circle is your forward 90 degree view.", 0, NULL);
-    m_pcTable->AddRow("The right circle is the rear 90 degree view.", 0, NULL);
-    m_pcTable->AddRow("The outer circle covers the other 180 degrees.", 0, NULL);
-    m_pcTable->AddRow("Those different colored dots are various targets.", 0, NULL);
-    m_pcTable->AddRow("Take a look at the target window marked '2'_", 0, NULL);
-    m_pcTable->AddRow("As you can see- you are targeting me_ The fact", 0, NULL);
-    m_pcTable->AddRow("that my name is backlit shows I am your >>>", 0, NULL);
+    m_pcTable->AddLine("Your RADAR is composed of three circles.");
+    m_pcTable->AddLine("The center circle is your forward 90 degree view.");
+    m_pcTable->AddLine("The right circle is the rear 90 degree view.");
+    m_pcTable->AddLine("The outer circle covers the other 180 degrees.");
+    m_pcTable->AddLine("Those different colored dots are various targets.");
+    m_pcTable->AddLine("Take a look at the target window marked '2'_");
+    m_pcTable->AddLine("As you can see- you are targeting me_ The fact");
+    m_pcTable->AddLine("that my name is backlit shows I am your >>>");
 }
 
 // FUNCTION: 0x46d240 ?ShowRadar2@CMentorText@@QAEXXZ
@@ -588,14 +587,14 @@ void CMentorText::ShowRadar2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("RADAR continued");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("primary target_ To the right of my name- you see", 0, NULL);
-    m_pcTable->AddRow("a red letter 'H'; that means you currently ", 0, NULL);
-    m_pcTable->AddRow("consider me hostile! Don't worry though- that is", 0, NULL);
-    m_pcTable->AddRow("the default for all player units_ To cycle through", 0, NULL);
-    m_pcTable->AddRow("all hostile targets- you can use 'h' or 'shift-h'_", 0, NULL);
-    m_pcTable->AddRow("Go ahead and cycle them now. Looking at your", 0, NULL);
-    m_pcTable->AddRow("RADAR you can see other hostile targets as red", 0, NULL);
-    m_pcTable->AddRow("dots_ The other colored dots are other >>>", 0, NULL);
+    m_pcTable->AddLine("primary target_ To the right of my name- you see");
+    m_pcTable->AddLine("a red letter 'H'; that means you currently ");
+    m_pcTable->AddLine("consider me hostile! Don't worry though- that is");
+    m_pcTable->AddLine("the default for all player units_ To cycle through");
+    m_pcTable->AddLine("all hostile targets- you can use 'h' or 'shift-h'_");
+    m_pcTable->AddLine("Go ahead and cycle them now. Looking at your");
+    m_pcTable->AddLine("RADAR you can see other hostile targets as red");
+    m_pcTable->AddLine("dots_ The other colored dots are other >>>");
 }
 
 // FUNCTION: 0x46d310 ?ShowDispositions@CMentorText@@QAEXXZ
@@ -604,14 +603,14 @@ void CMentorText::ShowDispositions()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Dispositions");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("dispositions_ Disposition is the attitude you take", 0, NULL);
-    m_pcTable->AddRow("towards a target_ The 5 main dispositions are:", 0, NULL);
-    m_pcTable->AddRow("(H)ostile [red]- a(L)lied [green]- (N)eutral [white]-", 0, NULL);
-    m_pcTable->AddRow("(F)riendly [blue]- and (U)nfriendly [yellow]_ The", 0, NULL);
-    m_pcTable->AddRow("cycle key for each disposition is the letter in ()_", 0, NULL);
-    m_pcTable->AddRow("Try cycling through each_ eg To cycle Neutrals use", 0, NULL);
-    m_pcTable->AddRow("'n' and 'shift-n'_ You can also change a target's", 0, NULL);
-    m_pcTable->AddRow("disposition_ Simply press <CTRL> and the >>>", 0, NULL);
+    m_pcTable->AddLine("dispositions_ Disposition is the attitude you take");
+    m_pcTable->AddLine("towards a target_ The 5 main dispositions are:");
+    m_pcTable->AddLine("(H)ostile [red]- a(L)lied [green]- (N)eutral [white]-");
+    m_pcTable->AddLine("(F)riendly [blue]- and (U)nfriendly [yellow]_ The");
+    m_pcTable->AddLine("cycle key for each disposition is the letter in ()_");
+    m_pcTable->AddLine("Try cycling through each_ eg To cycle Neutrals use");
+    m_pcTable->AddLine("'n' and 'shift-n'_ You can also change a target's");
+    m_pcTable->AddLine("disposition_ Simply press <CTRL> and the >>>");
 }
 
 // FUNCTION: 0x46d3e0 ?ShowDispositions2@CMentorText@@QAEXXZ
@@ -620,14 +619,14 @@ void CMentorText::ShowDispositions2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Dispositions");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("letter of the disposition you want the target to", 0, NULL);
-    m_pcTable->AddRow("become_ Note: Changing a disposition only changes", 0, NULL);
-    m_pcTable->AddRow("what you see_ If you change another ship in the", 0, NULL);
-    m_pcTable->AddRow("game from hostile to allied- that person will still", 0, NULL);
-    m_pcTable->AddRow("see you has hostile_", 0, NULL);
-    m_pcTable->AddRow("Using 'c' and 'shift-c' you can cycle which target", 0, NULL);
-    m_pcTable->AddRow("window is primary_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
+    m_pcTable->AddLine("letter of the disposition you want the target to");
+    m_pcTable->AddLine("become_ Note: Changing a disposition only changes");
+    m_pcTable->AddLine("what you see_ If you change another ship in the");
+    m_pcTable->AddLine("game from hostile to allied- that person will still");
+    m_pcTable->AddLine("see you has hostile_");
+    m_pcTable->AddLine("Using 'c' and 'shift-c' you can cycle which target");
+    m_pcTable->AddLine("window is primary_");
+    m_pcTable->AddLine("");
 }
 
 // FUNCTION: 0x46d4b0 ?ShowGuns@CMentorText@@QAEXXZ
@@ -637,14 +636,14 @@ void CMentorText::ShowGuns()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Guns");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Now I'll show you how to use your weapons_", 0, NULL);
-    m_pcTable->AddRow("Use your Joystick trigger or SPACE to fire", 0, NULL);
-    m_pcTable->AddRow("your guns and cannons_ Try that now_ Notice", 0, NULL);
-    m_pcTable->AddRow("that while you fire the circles to your left", 0, NULL);
-    m_pcTable->AddRow("change colors_ Each circle represents one of", 0, NULL);
-    m_pcTable->AddRow("your guns or cannons_ When the circle turns", 0, NULL);
-    m_pcTable->AddRow("red- it is overheated and you must wait before", 0, NULL);
-    m_pcTable->AddRow("it will fire again_ >>>", 0, NULL);
+    m_pcTable->AddLine("Now I'll show you how to use your weapons_");
+    m_pcTable->AddLine("Use your Joystick trigger or SPACE to fire");
+    m_pcTable->AddLine("your guns and cannons_ Try that now_ Notice");
+    m_pcTable->AddLine("that while you fire the circles to your left");
+    m_pcTable->AddLine("change colors_ Each circle represents one of");
+    m_pcTable->AddLine("your guns or cannons_ When the circle turns");
+    m_pcTable->AddLine("red- it is overheated and you must wait before");
+    m_pcTable->AddLine("it will fire again_ >>>");
 }
 
 // FUNCTION: 0x46d590 ?ShowMissiles@CMentorText@@QAEXXZ
@@ -653,14 +652,14 @@ void CMentorText::ShowMissiles()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Missiles");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Notice the small green text_ It tells you", 0, NULL);
-    m_pcTable->AddRow("your current missile complement_ The top", 0, NULL);
-    m_pcTable->AddRow("line shows what missile type will be fired_", 0, NULL);
-    m_pcTable->AddRow("To cycle through them- use PERIOD_ To fire", 0, NULL);
-    m_pcTable->AddRow("a missile either use Joystick button 2 or", 0, NULL);
-    m_pcTable->AddRow("'M'_ The number under the name of your target", 0, NULL);
-    m_pcTable->AddRow("shows the current missile lock_ The higher", 0, NULL);
-    m_pcTable->AddRow("the lock- the better chance your >>>", 0, NULL);
+    m_pcTable->AddLine("Notice the small green text_ It tells you");
+    m_pcTable->AddLine("your current missile complement_ The top");
+    m_pcTable->AddLine("line shows what missile type will be fired_");
+    m_pcTable->AddLine("To cycle through them- use PERIOD_ To fire");
+    m_pcTable->AddLine("a missile either use Joystick button 2 or");
+    m_pcTable->AddLine("'M'_ The number under the name of your target");
+    m_pcTable->AddLine("shows the current missile lock_ The higher");
+    m_pcTable->AddLine("the lock- the better chance your >>>");
 }
 
 // FUNCTION: 0x46d660 ?ShowMissiles2@CMentorText@@QAEXXZ
@@ -669,14 +668,14 @@ void CMentorText::ShowMissiles2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Missiles Continued");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("missile will hit the target_ The missile lock", 0, NULL);
-    m_pcTable->AddRow("is dependant of your distance- your target's", 0, NULL);
-    m_pcTable->AddRow("ECM and your ECCM_ When you fire a missile- it", 0, NULL);
-    m_pcTable->AddRow("will be fired at whatever target is set as your", 0, NULL);
-    m_pcTable->AddRow("primary target_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click next to continue", 0, NULL);
+    m_pcTable->AddLine("missile will hit the target_ The missile lock");
+    m_pcTable->AddLine("is dependant of your distance- your target's");
+    m_pcTable->AddLine("ECM and your ECCM_ When you fire a missile- it");
+    m_pcTable->AddLine("will be fired at whatever target is set as your");
+    m_pcTable->AddLine("primary target_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click next to continue");
 }
 
 // FUNCTION: 0x46d730 ?ShowLeading@CMentorText@@QAEXXZ
@@ -691,14 +690,14 @@ void CMentorText::ShowLeading()
     m_pcShip->GetUnk31c()->SetActive(true, NULL);
     m_pcTitle->SetText("Leading your Target");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("I'm going to fly around- try to keep me in", 0, NULL);
-    m_pcTable->AddRow("your sights_ Notice that while I am targeted-", 0, NULL);
-    m_pcTable->AddRow("there is a diamond with a line drawn back to my", 0, NULL);
-    m_pcTable->AddRow("ship_ This is a target's leading site_ To hit a", 0, NULL);
-    m_pcTable->AddRow("target with your guns- put your center sight over", 0, NULL);
-    m_pcTable->AddRow("the lead and fire_ Come on and try to shoot me!", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("I'm going to fly around- try to keep me in");
+    m_pcTable->AddLine("your sights_ Notice that while I am targeted-");
+    m_pcTable->AddLine("there is a diamond with a line drawn back to my");
+    m_pcTable->AddLine("ship_ This is a target's leading site_ To hit a");
+    m_pcTable->AddLine("target with your guns- put your center sight over");
+    m_pcTable->AddLine("the lead and fire_ Come on and try to shoot me!");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // FUNCTION: 0x46d890 ?ShowDamage@CMentorText@@QAEXXZ
@@ -707,14 +706,14 @@ void CMentorText::ShowDamage()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Observing Damage");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("The red bar over me shows you hit me_ If the bar", 0, NULL);
-    m_pcTable->AddRow("were purple- it would mean someone else hit me_", 0, NULL);
-    m_pcTable->AddRow("You can see the damage done to me in the graph", 0, NULL);
-    m_pcTable->AddRow("in your target window_ The green line is my", 0, NULL);
-    m_pcTable->AddRow("shield strength- and the red line is my internal", 0, NULL);
-    m_pcTable->AddRow("damage_ If your ready to test your skills- I'll", 0, NULL);
-    m_pcTable->AddRow("spawn a bot for you to spar with_", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue_", 0, NULL);
+    m_pcTable->AddLine("The red bar over me shows you hit me_ If the bar");
+    m_pcTable->AddLine("were purple- it would mean someone else hit me_");
+    m_pcTable->AddLine("You can see the damage done to me in the graph");
+    m_pcTable->AddLine("in your target window_ The green line is my");
+    m_pcTable->AddLine("shield strength- and the red line is my internal");
+    m_pcTable->AddLine("damage_ If your ready to test your skills- I'll");
+    m_pcTable->AddLine("spawn a bot for you to spar with_");
+    m_pcTable->AddLine("Click Next to continue_");
 }
 
 // FUNCTION: 0x46d960 ?ShowSparring@CMentorText@@QAEXPBD0@Z
@@ -750,14 +749,14 @@ void CMentorText::ShowMoreComm()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("More Communications");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("While there has not been anyone to talk to_", 0, NULL);
-    m_pcTable->AddRow("you can still see how it works_ Press the", 0, NULL);
-    m_pcTable->AddRow("'insert' button- or click on the Comm window", 0, NULL);
-    m_pcTable->AddRow("with your mouse to open it_ Then type normally", 0, NULL);
-    m_pcTable->AddRow("and hit <ENTER> If you activate <Scroll Lock>-", 0, NULL);
-    m_pcTable->AddRow("when you hit <ENTER> you will stay in Comm", 0, NULL);
-    m_pcTable->AddRow("mode_ This is handy for long conversations_", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("While there has not been anyone to talk to_");
+    m_pcTable->AddLine("you can still see how it works_ Press the");
+    m_pcTable->AddLine("'insert' button- or click on the Comm window");
+    m_pcTable->AddLine("with your mouse to open it_ Then type normally");
+    m_pcTable->AddLine("and hit <ENTER> If you activate <Scroll Lock>-");
+    m_pcTable->AddLine("when you hit <ENTER> you will stay in Comm");
+    m_pcTable->AddLine("mode_ This is handy for long conversations_");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // near-miss: the exe reads the window's top again, where we know it is 0
@@ -774,9 +773,11 @@ void CMentorText::ShowPrivateChat()
     {
         m_pcChatWin->Unfocus(true);
         if (!m_pcChatWin->m_rcWin.left && !m_pcChatWin->m_rcWin.top)
-            m_pcChatWin->SetScreenPos(m_pcTable->m_sScreen.left,
-                                      m_pcTable->m_sScreen.top - m_pcChatWin->m_rcWin.bottom + m_pcChatWin->m_rcWin.top - 19,
-                                      true);
+        {
+            int iX = m_pcTable->m_sScreen.left;
+            int iY = m_pcTable->m_sScreen.top - ((SRect&)m_pcChatWin->m_rcWin).GetHeight() - 18;
+            m_pcChatWin->SetScreenPos(iX, iY, true);
+        }
         CTargetFilter cTarget;
         cTarget.AddUnk4c(0);
         g_pScene->ShowChat(0, &cTarget, "Hello, If I were a real person you could reply to my private message.");
@@ -801,14 +802,14 @@ void CMentorText::ShowPrivateChat2()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Private Chat");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("sent a private message to_", 0, NULL);
-    m_pcTable->AddRow("Finally- if someone just sent a message", 0, NULL);
-    m_pcTable->AddRow("to you- you can use 'ctrl-delete' to", 0, NULL);
-    m_pcTable->AddRow("pop up a message box to send them a ", 0, NULL);
-    m_pcTable->AddRow("quick message_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click Next to continue", 0, NULL);
+    m_pcTable->AddLine("sent a private message to_");
+    m_pcTable->AddLine("Finally- if someone just sent a message");
+    m_pcTable->AddLine("to you- you can use 'ctrl-delete' to");
+    m_pcTable->AddLine("pop up a message box to send them a ");
+    m_pcTable->AddLine("quick message_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click Next to continue");
 }
 
 // FUNCTION: 0x46e000 ?ShowChangingShips@CMentorText@@QAEXXZ
@@ -818,14 +819,14 @@ void CMentorText::ShowChangingShips()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Changing Ships");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("There are a variety of different fighters", 0, NULL);
-    m_pcTable->AddRow("to fly in Ace of Angels_ To change to a", 0, NULL);
-    m_pcTable->AddRow("different fighter- press 'ESC' to bring up", 0, NULL);
-    m_pcTable->AddRow("the options menu_ Select a new fighter and", 0, NULL);
-    m_pcTable->AddRow("press Commit_ Each fighter has its strengths", 0, NULL);
-    m_pcTable->AddRow("and weaknesses_ Find the one that best suits", 0, NULL);
-    m_pcTable->AddRow("your flying style_", 0, NULL);
-    m_pcTable->AddRow("Click Next to Continue", 0, NULL);
+    m_pcTable->AddLine("There are a variety of different fighters");
+    m_pcTable->AddLine("to fly in Ace of Angels_ To change to a");
+    m_pcTable->AddLine("different fighter- press 'ESC' to bring up");
+    m_pcTable->AddLine("the options menu_ Select a new fighter and");
+    m_pcTable->AddLine("press Commit_ Each fighter has its strengths");
+    m_pcTable->AddLine("and weaknesses_ Find the one that best suits");
+    m_pcTable->AddLine("your flying style_");
+    m_pcTable->AddLine("Click Next to Continue");
 }
 
 // FUNCTION: 0x46e0e0 ?ShowKeys@CMentorText@@QAEXXZ
@@ -834,14 +835,14 @@ void CMentorText::ShowKeys()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Key Configuration");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("If you are unhappy with your Keyboard", 0, NULL);
-    m_pcTable->AddRow("configuration- it can easily be changed_", 0, NULL);
-    m_pcTable->AddRow("Press 'ESC' for the options menu and click", 0, NULL);
-    m_pcTable->AddRow("on the Controls button_ This brings up a", 0, NULL);
-    m_pcTable->AddRow("list of controls_ Click the action and type", 0, NULL);
-    m_pcTable->AddRow("a new key followed by ENTER_ That control", 0, NULL);
-    m_pcTable->AddRow("will now be changed_", 0, NULL);
-    m_pcTable->AddRow("Click on Next to Continue.", 0, NULL);
+    m_pcTable->AddLine("If you are unhappy with your Keyboard");
+    m_pcTable->AddLine("configuration- it can easily be changed_");
+    m_pcTable->AddLine("Press 'ESC' for the options menu and click");
+    m_pcTable->AddLine("on the Controls button_ This brings up a");
+    m_pcTable->AddLine("list of controls_ Click the action and type");
+    m_pcTable->AddLine("a new key followed by ENTER_ That control");
+    m_pcTable->AddLine("will now be changed_");
+    m_pcTable->AddLine("Click on Next to Continue.");
 }
 
 // FUNCTION: 0x46e1b0 ?ShowMouseFlight@CMentorText@@QAEXXZ
@@ -850,14 +851,14 @@ void CMentorText::ShowMouseFlight()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Mouse Flight");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("If you prefer_ you can fly with your mouse_", 0, NULL);
-    m_pcTable->AddRow("Press CTRL-M to toggle mouse flight mode_", 0, NULL);
-    m_pcTable->AddRow("While in mouse flight you can hold SHIFT to", 0, NULL);
-    m_pcTable->AddRow("bring back you mouse cursor for HUD management.", 0, NULL);
-    m_pcTable->AddRow("Left Button fires guns- Right button fires", 0, NULL);
-    m_pcTable->AddRow("missiles_", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Click on Next to Continue.", 0, NULL);
+    m_pcTable->AddLine("If you prefer_ you can fly with your mouse_");
+    m_pcTable->AddLine("Press CTRL-M to toggle mouse flight mode_");
+    m_pcTable->AddLine("While in mouse flight you can hold SHIFT to");
+    m_pcTable->AddLine("bring back you mouse cursor for HUD management.");
+    m_pcTable->AddLine("Left Button fires guns- Right button fires");
+    m_pcTable->AddLine("missiles_");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("Click on Next to Continue.");
 }
 
 // FUNCTION: 0x46e280 ?ShowThankYou@CMentorText@@QAEXXZ
@@ -866,14 +867,14 @@ void CMentorText::ShowThankYou()
     m_dwTime = g_pTimer->GetNow();
     m_pcTitle->SetText("Thank You");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("Thanks for running through the tutorial_", 0, NULL);
-    m_pcTable->AddRow("Please log onto Ace of Angels to fly with", 0, NULL);
-    m_pcTable->AddRow("other players and test your new skills_", 0, NULL);
-    m_pcTable->AddRow("If you ever need me- I'll be right here", 0, NULL);
-    m_pcTable->AddRow("in Tutorial mode_ Also- you can check out", 0, NULL);
-    m_pcTable->AddRow("the online flight manual at-", 0, NULL);
-    m_pcTable->AddRow("www_aceofangels_com", 0, NULL);
-    m_pcTable->AddRow("Good luck and happy hunting!", 0, NULL);
+    m_pcTable->AddLine("Thanks for running through the tutorial_");
+    m_pcTable->AddLine("Please log onto Ace of Angels to fly with");
+    m_pcTable->AddLine("other players and test your new skills_");
+    m_pcTable->AddLine("If you ever need me- I'll be right here");
+    m_pcTable->AddLine("in Tutorial mode_ Also- you can check out");
+    m_pcTable->AddLine("the online flight manual at-");
+    m_pcTable->AddLine("www_aceofangels_com");
+    m_pcTable->AddLine("Good luck and happy hunting!");
 }
 
 // FUNCTION: 0x46e350 ?OnGoalsReached@CMentorText@@QAEXXZ
@@ -886,78 +887,78 @@ void CMentorText::OnGoalsReached()
     {
     case 1:
         m_pcTable->RemoveRows(0);
-        m_pcTable->AddRow("Good Job! Let's Move On.", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("Click on Next to Continue.", 0, NULL);
+        m_pcTable->AddLine("Good Job! Let's Move On.");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("Click on Next to Continue.");
         break;
     case 2:
         m_pcTable->RemoveRows(0);
-        m_pcTable->AddRow("Wasn't that much easier?", 0, NULL);
-        m_pcTable->AddRow("Intercept makes getting across", 0, NULL);
-        m_pcTable->AddRow("large spaces an easy task_ It's", 0, NULL);
-        m_pcTable->AddRow("also useful for getting to a ", 0, NULL);
-        m_pcTable->AddRow("dogfight as quick as possible_", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("", 0, NULL);
-        m_pcTable->AddRow("Click on Next to Continue.", 0, NULL);
+        m_pcTable->AddLine("Wasn't that much easier?");
+        m_pcTable->AddLine("Intercept makes getting across");
+        m_pcTable->AddLine("large spaces an easy task_ It's");
+        m_pcTable->AddLine("also useful for getting to a ");
+        m_pcTable->AddLine("dogfight as quick as possible_");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("");
+        m_pcTable->AddLine("Click on Next to Continue.");
         break;
     case 3:
         if (g_pTimer->m_dwNow - m_dwTime < 35000)
         {
             m_pcTable->RemoveRows(0);
-            m_pcTable->AddRow("That was too easy.", 0, NULL);
-            m_pcTable->AddRow("Let's try it again with a", 0, NULL);
-            m_pcTable->AddRow("tougher opponent", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("Or Click on Next to Continue.", 0, NULL);
+            m_pcTable->AddLine("That was too easy.");
+            m_pcTable->AddLine("Let's try it again with a");
+            m_pcTable->AddLine("tougher opponent");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("Or Click on Next to Continue.");
             ShowSparring("@ce", "Vrak Stat");
             m_iTest = 4;
         }
         else
         {
             m_pcTable->RemoveRows(0);
-            m_pcTable->AddRow("Nice work! Let's Move On.", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("Click on Next to Continue-", 0, NULL);
-            m_pcTable->AddRow("or Play to repeat.", 0, NULL);
+            m_pcTable->AddLine("Nice work! Let's Move On.");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("Click on Next to Continue-");
+            m_pcTable->AddLine("or Play to repeat.");
         }
         break;
     case 4:
         if (g_pTimer->m_dwNow - m_dwTime < 15000)
         {
             m_pcTable->RemoveRows(0);
-            m_pcTable->AddRow("Congratulations!", 0, NULL);
-            m_pcTable->AddRow("It's not often that a novice", 0, NULL);
-            m_pcTable->AddRow("can take care of two ships so", 0, NULL);
-            m_pcTable->AddRow("quickly_", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("Or Click on Next to Continue.", 0, NULL);
+            m_pcTable->AddLine("Congratulations!");
+            m_pcTable->AddLine("It's not often that a novice");
+            m_pcTable->AddLine("can take care of two ships so");
+            m_pcTable->AddLine("quickly_");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("Or Click on Next to Continue.");
         }
         else
         {
             m_pcTable->RemoveRows(0);
-            m_pcTable->AddRow("That one was a little tougher.", 0, NULL);
-            m_pcTable->AddRow("make sure to stay on your toes.", 0, NULL);
-            m_pcTable->AddRow("Let's move on.", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("", 0, NULL);
-            m_pcTable->AddRow("Click on Next to Continue.", 0, NULL);
+            m_pcTable->AddLine("That one was a little tougher.");
+            m_pcTable->AddLine("make sure to stay on your toes.");
+            m_pcTable->AddLine("Let's move on.");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("");
+            m_pcTable->AddLine("Click on Next to Continue.");
         }
         break;
     }
@@ -968,14 +969,14 @@ void CMentorText::ShowHint()
 {
     m_pcTable->SetColumnColor(0, &SWinColor(0xb6, 0x93, 0x64));
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("If you are having trouble, click play to restart", 0, NULL);
-    m_pcTable->AddRow("this lesson or next to skip to the next lesson.", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
+    m_pcTable->AddLine("If you are having trouble, click play to restart");
+    m_pcTable->AddLine("this lesson or next to skip to the next lesson.");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
+    m_pcTable->AddLine("");
 }
 
 // FUNCTION: 0x46e850 ?Update@CMentorText@@QAEXXZ

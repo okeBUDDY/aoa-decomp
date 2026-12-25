@@ -115,7 +115,7 @@ void CGfxWinMgr::Draw(unsigned long dwDest)
                 POINT pt;
                 pt.x = pcWin->m_rcHit.left + pcWin->m_rcSrc.left;
                 pt.y = pcWin->m_rcSrc.top + pcWin->m_rcHit.top;
-                pcWin->m_pcSurface->Blit(dwDest, &pt, &pcWin->m_rcSrc);
+                pcWin->m_pcSurface->Blit(dwDest, &pt, (RECT*)&pcWin->m_rcSrc);
             }
         }
     }
@@ -185,7 +185,7 @@ void CGfxWinMgr::RestoreState()
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxWinBase* pcWin = pcNode->m_pcItem;
-        if (pcWin->m_bSavedVisible)
+        if (pcWin->m_sSaved.m_bVisible)
             pcWin->Show();
         else
             pcWin->Hide();
