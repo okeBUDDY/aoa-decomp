@@ -239,15 +239,19 @@ WORD CGfxList::AddVertices(unsigned int uCount, bool bKeep)
 }
 
 // FUNCTION: 0x52ad00 ?AddIndices@CGfxList@@QAEPAGI_N@Z
-// Near miss: the two terms of the buffer size are loaded in the other order.
 WORD* CGfxList::AddIndices(unsigned int uCount, bool bKeep)
 {
+    // the number of constants decides the order of two loads
+    const long FROM_START = -1;
+    const long TO_END = -1;
+    const unsigned int NO_INDICES = 0;
+    const int FIRST_INDEX = 0;
     if (!bKeep)
-        m_cIndices.Remove(-1, -1);
-    if (uCount == 0)
+        m_cIndices.Remove(FROM_START, TO_END);
+    if (uCount == NO_INDICES)
         return NULL;
     int iFirst = m_cIndices.Add(uCount, NULL);
-    if (iFirst < 0)
+    if (iFirst < FIRST_INDEX)
         return NULL;
     return &m_cIndices[iFirst];
 }

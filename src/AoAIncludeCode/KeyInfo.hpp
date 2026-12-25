@@ -77,6 +77,7 @@ public:
         else
             m_sData.byFlags &= ~2;
     }
+    int GetHeldTime() const { return m_sData.iHeldTime; }
     bool IsDown() const { return (m_sData.byFlags & 1) != 0; }
 
     SKeyData         m_sData;      // +0x00

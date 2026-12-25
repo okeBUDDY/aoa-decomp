@@ -41,6 +41,8 @@ public:
         }
         return m_cTgtWinArray[lIndex];
     }
+    CAoATgtWin* GetCurWin() { return m_cTgtWinArray[GetFocusedWin()]; }
+
     void DeleteWins()
     {
         for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)

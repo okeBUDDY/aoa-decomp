@@ -1229,6 +1229,12 @@ void CKeyMgr::ShowGroup(int iGroup)
     }
 }
 
+CKeyList::CKeyList()
+{
+    m_pcLastFound = NULL;
+    m_pcKeyMgr = NULL;
+}
+
 // FUNCTION: 0x4bf300 ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyList::FindKeyById(int iId)
 {

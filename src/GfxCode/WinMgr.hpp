@@ -33,7 +33,7 @@ public:
     void DrawOverlays();
     void RestoreState();
     void Write(CDataStream* pcStream);
-    void Read(CDataStream* pcStream);                       // 0x514bd0
+    bool Read(CDataStream* pcStream);                       // 0x514bd0
     void Unknown514ec0(bool bOn);
 
     CNode* FindNode(int iId)
@@ -41,6 +41,15 @@ public:
         for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             if (pcNode->m_pcItem->GetId() == iId)
                 return pcNode;
+        return 0;
+    }
+
+    CNode* FindName(const char* szName)
+    {
+        if (szName)
+            for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+                if (pcNode->GetItem()->m_sRef.m_cName.Compare(szName, false))
+                    return pcNode;
         return 0;
     }
 

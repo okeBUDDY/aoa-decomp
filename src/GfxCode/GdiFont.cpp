@@ -134,6 +134,8 @@ void CGdiText::SetColor(unsigned long dwColor)
     }
 }
 
+// FUNCTION: 0x50ab70 ?GetHandle@CGfx50a250@@QAEPAUHFONT__@@XZ
+// Near miss: not emitted, SetFont expands it.
 // FUNCTION: 0x50abb0 ??4CGfx50a250@@QAEAAV0@ABV0@@Z
 inline CGfx50a250& CGfx50a250::operator=(const CGfx50a250& rcFont)
 {

@@ -14,6 +14,7 @@ template <class T, class ID>
 struct SMultiConfig
 {
     SMultiConfig(const ID&) {}
+    CStr& GetName() { return m_cName; }
 
     CStr m_cName;               // +0x00
     T    m_cConfig;             // +0x0c
@@ -93,6 +94,16 @@ public:
         m_idCurConfig = iConfig;
         ApplyConfig(&psConfig->m_cConfig, iConfig);
         return true;
+    }
+    // configuration iConfig with its name, or the current one; NULL if there is none
+    CConfig* GetNamedConfig(int iConfig)
+    {
+        if (iConfig < 0)
+            iConfig = m_idCurConfig;
+        CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
+        if (pcNode && pcNode->m_pcItem)
+            return pcNode->m_pcItem;
+        return NULL;
     }
     // save this object as configuration iConfig, or as the current one
     void StoreConfig(int iConfig)

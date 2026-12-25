@@ -230,12 +230,13 @@ struct SDxTexFrame
     void Restore();                      // 0x550f20
     bool HasName(const char* pcName) { return m_cName.Compare(pcName, false); }
     const char* GetName() const { return m_cName.Str(); }
-    DWORD GetHandle() const { return m_dwHandle; }
+    DWORD GetTextureID() const { return m_dwHandle; }
     // binds this frame to texture stage dwStage (DxTex.cpp)
     void Select(DWORD dwStage);
     // drops texture dwId's use of this frame (placeholder name)
     // false when texture dwId does not use the frame; frees the frame on its
     // last use, removing it from the texture first when bRemove
+    bool IsUsedBy(const unsigned int& ruId) { return m_cUses.Find(ruId) != NULL; }
     bool Release(DWORD dwId, bool bRemove);  // 0x54f640
     void Free();                         // 0x54f1e0 its uses, blocks and surface
     void Free550950();                   // 0x550950 (placeholder name)
@@ -283,10 +284,10 @@ struct SDxTexFrame
 // A texture's entry for one frame (the item of CDxTex::m_cFrames).
 struct SDxTexFrameRef
 {
-    SDxTexFrameRef() { m_pFrame = NULL; m_dwUnk04 = 0; }
+    SDxTexFrameRef() { m_pFrame = NULL; m_uId = 0; }
 
     SDxTexFrame* m_pFrame;               // +0x00
-    DWORD m_dwUnk04;                     // +0x04
+    unsigned int m_uId;                  // +0x04
     SRect m_rc;                          // +0x08 source rectangle in the frame
 };
 
@@ -636,6 +637,8 @@ public:
     IDirectDraw7* GetDD() { return m_piDD; }
     IDirect3D7* GetD3D() { return m_c3DSurface.m_piD3D; }
     IDirect3DDevice7* GetDev() { return m_c3DSurface.m_pDevice; }
+    CDxSurface* GetTarget() { return m_c3DSurface.m_pTarget; }
+    CDxTextMgr* GetTextMgr() { return m_pTextMgr; }
 
     HWND           m_hWnd;                   // +0x004
     CLogFile*      m_pLog;                   // +0x008
@@ -712,6 +715,7 @@ public:
         bool  m_bUnkB0;
         bool  m_bUnkB1;
     } m_cView;                          // +0x24e8
+    SView* GetView() { return &m_cView; }
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
     class CDxObjMgr* GetObjMgr() { return m_pcObjMgr; }

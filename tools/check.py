@@ -37,7 +37,8 @@ def compile_src(src):
     if os.path.exists(obj) and os.path.getmtime(obj) > max(os.path.getmtime(p) for p in [src] + glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True)):
         return obj, ''
     # orig/ holds ActiveSkin.ocx for #import, orig/xaudio the Xaudio SDK's files (docs/XAUDIO.md)
-    inc = ['/I' + os.path.join(ROOT, 'orig', 'xaudio'), '/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src), '/I' + os.path.join(ROOT, 'orig')]
+    inc = ['/I' + os.path.join(ROOT, 'orig', 'xaudio'), '/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src), '/I' + os.path.join(ROOT, 'orig'),
+           '/I' + os.path.join(ROOT, 'tools', 'stlnames')]     # STL headers by their long names
     r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, os.path.relpath(src)], capture_output=True, text=True, errors='replace')
     if r.returncode != 0:
         if os.path.exists(obj): os.remove(obj)

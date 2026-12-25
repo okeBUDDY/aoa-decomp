@@ -205,7 +205,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
 
 // FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAUSView@CDx7Api@@@Z
 // Near miss: fewer calls stay out of line than in the original (the view vector's Set, Find).
-void CDxShotHit::Update(DWORD dwTime, CDx7Api::SView* psView)
+void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 {
     RemoveOld(dwTime);
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)

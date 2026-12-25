@@ -449,6 +449,12 @@ void CWinTable::SetSlider(CWinSlider* pcSlider)
     m_pcSlider->AddListener(this, NULL);
 }
 
+// has the owner draw one cell (placeholder name)
+static inline void DrawCell(ITableDrawNotify* pcNotify, int iId, SWinTableDraw* psDraw)
+{
+    pcNotify->OnDrawCell(iId, psDraw);
+}
+
 // FUNCTION: 0x5164e0 ?Update@CWinTable@@UAEXXZ
 // Near miss: registers only.
 void CWinTable::Update()
@@ -475,15 +481,15 @@ void CWinTable::Update()
         SWinTableCol* pcCol = pcColNode->m_pcItem;
         SWinTableDraw* psDraw = &cDraw[pcCol->m_iIndex];
         psDraw->m_dwUnk0c = pcCol->m_dwUnk28;
+        psDraw->m_sScreen.right = iX + pcCol->m_iWidth - 1;
         psDraw->m_psColor = &pcCol->m_sColor;
         psDraw->m_sScreen.left = pcCol->m_iIndent + iX;
-        psDraw->m_sScreen.right = iX + pcCol->m_iWidth - 1;
         cCols[pcCol->m_iIndex] = pcCol;
         iX += m_iColGap + pcCol->m_iWidth;
     }
+    int iTop = sInner.top;
     int iOldLines = m_iLines;
     m_iLines = 0;
-    int iTop = sInner.top;
     for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode; pcRowNode = pcRowNode->m_pcNext)
     {
         SWinTableRow* pcRow = pcRowNode->m_pcItem;
@@ -545,7 +551,7 @@ void CWinTable::Update()
             if (pcRow->m_bDirty || pcCell->m_uDirty)
             {
                 psDraw->m_uDirty = pcCell->m_uDirty;
-                m_pcDrawNotify->OnDrawCell(m_sRef.m_iId, psDraw);
+                DrawCell(m_pcDrawNotify, m_sRef.m_iId, psDraw);
                 pcCell->m_uDirty = 0;
             }
         }
@@ -555,7 +561,7 @@ void CWinTable::Update()
     m_pcDrawNotify->OnDrawn(m_sRef.m_iId, m_iLines);
     if (m_iLines != iOldLines)
     {
-        for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+        for (unsigned int i = 0; i < m_cTableNotify.m_uCount; i++)
             m_cTableNotify[i]->OnLinesChanged(m_sRef.m_iId, m_iLines, iOldLines);
     }
     m_uDirty = 0;

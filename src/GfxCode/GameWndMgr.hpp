@@ -40,6 +40,7 @@ struct SMouseButton
 
 class CGameWndListener;
 class CGfxWin;
+class CGfxWinBase;
 
 class CGameWndMgr
 {
@@ -59,9 +60,10 @@ public:
 
     bool IsOver(const SRect* psRect) { return psRect->Contains(GetX(), GetY()); }
     bool IsHeld(DWORD dwButtons) const { return (m_dwButtons & dwButtons) == dwButtons; }
+    void SetGrabWin(CGfxWinBase* pcWin) { m_pcGrabWin = pcWin; }
     void SetUnk80(int i) { m_uHideDelay = i; }
 
-    DWORD        m_dwUnk00;          // +0x00
+    class CGfxWinBase* m_pcGrabWin;  // +0x00 the 3D scene window that gets the mouse first (placeholder name)
     CGfxWin*     m_pcDragWin;        // +0x04 the 2D window being dragged
     int          m_iWheel;           // +0x08 notches this frame
     bool         m_bWheelMoved;      // +0x0c

@@ -60,6 +60,7 @@ public:
     }
     bool HasOption(int iBit) const { return (m_dwOptions >> iBit) & 1; }
     void Acquire();
+    long GetThrottle() { return m_lThrottle; }
     void Unacquire()
     {
         IDirectInputDevice7* piDevice = GetDevice();

@@ -78,6 +78,7 @@ public:
             return true;
         return m_pcStr[0] == '\0';
     }
+    bool IsBlank() const { return m_pcStr == NULL || m_pcStr[0] == '\0'; }
     const char* AppendFormat(const char* pcFormat, ...);
     void Append(const char* pcStr)
     {

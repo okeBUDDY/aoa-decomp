@@ -28,15 +28,6 @@ public:
 #include "AoA_Input_Proc.hpp"
 #include "SceneLink.h"
 
-// Member at scene +0x1a4 (ctor 0x448b90).
-class CSceneNode;
-class CSceneNodeList : public CPtrDList<CSceneNode>
-{
-public:
-    CSceneNodeList();
-    ~CSceneNodeList();
-};
-
 // 8-byte slot, 400 of them at scene +0xe4 (only the first 100 words are
 // cleared each frame). UpdateActiveEntityList fills one per visible ship.
 class CGameShip;

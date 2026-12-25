@@ -2,7 +2,12 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
+#include "../UtilCode/DataStream.hpp"
 #include "../UtilCode/AoAAssert.hpp"
+
+// what the saved windows begin with
+#define WINMGR_MAGIC    0x8e331600
+#define WINMGR_VERSION  0x00010001
 
 int CWinMgr::s_iNextId;
 
@@ -228,6 +233,52 @@ void CWinMgr::RestoreState()
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->RestoreState(true);
+}
+
+// FUNCTION: 0x514a00 ?Write@CWinMgr@@QAEXPAVCDataStream@@@Z
+void CWinMgr::Write(CDataStream* pcStream)
+{
+    pcStream->Write((uint32)WINMGR_MAGIC);
+    pcStream->Write((uint32)WINMGR_VERSION);
+    pcStream->Write((uint32)m_cWins.m_uNodeCount);
+    for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxWin* pcWin = pcNode->m_pcItem;
+#line 376 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+        AOA_ASSERT(pcWin->GetName().IsBlank() == false);
+        pcWin->m_sRef.m_cName.Write(*pcStream);
+        pcWin->Write(pcStream);
+    }
+}
+
+// FUNCTION: 0x514bd0 ?Read@CWinMgr@@QAE_NPAVCDataStream@@@Z
+bool CWinMgr::Read(CDataStream* pcStream)
+{
+    uint32 uMagic;
+    pcStream->Read(uMagic);
+    if (uMagic != WINMGR_MAGIC)
+    {
+        pcStream->Rewind(sizeof(uMagic));
+        return false;
+    }
+    uint32 uVersion;
+    pcStream->Read(uVersion);
+    if ((uVersion & 0xffff0000) != (WINMGR_VERSION & 0xffff0000))
+#line 397 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+        AOA_ASSERT(false);
+    uint32 uCount;
+    pcStream->Read(uCount);
+    CStr cName;
+    CGfxWin cWin(NULL);
+    for (uint32 i = 0; i < uCount; i++)
+    {
+        cName.Read(*pcStream);
+        CNode* pcNode = FindName(cName.m_pcStr);
+        if (!pcNode)
+            return false;
+        pcNode->m_pcItem->Read(pcStream, true);
+    }
+    return true;
 }
 
 // FUNCTION: 0x514ec0

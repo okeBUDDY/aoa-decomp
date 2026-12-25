@@ -29,7 +29,7 @@ CGameWndMgr::CGameWndMgr()
     m_bShowCursor = false;
     m_uHideDelay = 0;
     m_pcDragWin = 0;
-    m_dwUnk00 = 0;
+    m_pcGrabWin = 0;
 }
 
 // FUNCTION: 0x50e550

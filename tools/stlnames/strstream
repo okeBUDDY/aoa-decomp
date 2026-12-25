@@ -1,0 +1,2 @@
+// The toolchain has only the short name of this header.
+#include <strstrem>

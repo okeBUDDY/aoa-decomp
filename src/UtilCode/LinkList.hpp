@@ -396,43 +396,11 @@ public:
 };
 
 #ifdef LINKLIST_DEFINE_FIND
-template <class T, class ID>
-CLinkIDNode<T, ID>* CLinkIDList<T, ID>::Find(const ID& rcID)
-{
-    for (CLinkIDNode<T, ID>* pcNode = m_pcFirstNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
-    {
-        if (pcNode->m_cID == rcID)
-            return pcNode;
-    }
-    return NULL;
-}
-
-template <class T, class ID>
-T* CLinkIDList<T, ID>::GetItem(const ID& rcID)
-{
-    CLinkIDNode<T, ID>* pcNode = Find(rcID);
-    if (pcNode)
-        return pcNode->m_pcItem;
-    return NULL;
-}
-
+#include "LinkListFind.hpp"
 #endif
 
 #ifdef LINKLIST_DEFINE_ADDID
-template <class T, class ID>
-CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode(const ID& rcID)
-{
-    if (HasUniqueIDs())
-    {
-        CLinkIDNode<T, ID>* pcOld = Find(rcID);
-        if (pcOld)
-            pcOld->DeleteNode();
-    }
-    CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this, rcID);
-#line 414
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    return m_pcLastNode;
-}
+#include "LinkListAddNode.hpp"
 #endif
 
 template <class T, class ID>

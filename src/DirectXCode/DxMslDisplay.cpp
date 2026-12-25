@@ -99,13 +99,21 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL)
 
 // FUNCTION: 0x5396f0 ??_GCDxMslDisplay@@UAEPAXI@Z
 
+// (placeholder)
+static inline void RemoveTexture(SDxTexFrame* pcTexture)
+{
+    if (pcTexture)
+    {
+        CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+        pcImageMgr->RemoveTexture(pcTexture);
+    }
+}
+
 // FUNCTION: 0x539710 ??1CDxMslDisplay@@UAE@XZ
-// Near miss: the last CVarArray Remove is a call in the exe, expanded here (474 bytes).
 CDxMslDisplay::~CDxMslDisplay()
 {
     m_cMounts.RemoveAll();
-    if (m_pcTexture)
-        g_pDx7Api->m_pImageMgr->RemoveTexture(m_pcTexture);
+    RemoveTexture(m_pcTexture);
     if (m_pcSlotNotify)
     {
         delete m_pcSlotNotify;

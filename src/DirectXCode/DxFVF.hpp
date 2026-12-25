@@ -16,8 +16,7 @@ class CGfxBox;
 // Element types of arrays in AoA_Gfx.hpp. Only their size matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0).
 struct SGfxElem41ea50 { DWORD m_dw; };
-struct SGfxElem441c10 { WORD m_w; };
-struct SGfxElem441ce0 { DWORD m_adw[3]; };
+struct SGfxElem441ce0 { float m_fX, m_fY, m_fZ; };
 
 struct SFVFUV
 {

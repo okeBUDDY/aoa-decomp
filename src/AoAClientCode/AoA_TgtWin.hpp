@@ -59,7 +59,7 @@ public:
     virtual bool Unknown4();                                    // slot 4 0x41b390
     virtual bool ClearDirty();                                  // slot 5 0x41b5d0
     virtual void Write(CDataStream& rcStream);                  // slot 8 0x41ab50
-    virtual void Read(CDataStream& rcStream);                   // slot 9 0x41acd0
+    virtual bool Read(CDataStream& rcStream);                   // slot 9 0x41acd0
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x41c3b0
     virtual void OnChildHidden(CGfxWinBase* pcChild);           // slot 20 0x41b550
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x41d6a0
@@ -89,7 +89,8 @@ public:
     void SetLockPercent(int iPercent);                          // 0x41cdb0
     void SetTarget(CGameShip* pcTarget, bool bCurrent);         // 0x41ce00
     void SetBracket(CGfxTgtBracket* pcBracket);                 // 0x41d680
-    SRect GetViewRect() const { return m_rcView; }              // 0x41de20
+    CMatrix* GetView() { return &m_cView; }
+    SRect GetViewRect();                                        // 0x41de20
 
     // the picture for the mode the window is in
     CDxSurface* GetImage()

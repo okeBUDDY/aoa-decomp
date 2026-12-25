@@ -86,6 +86,7 @@ public:
     void SetLockPercent(int iPercent);              // 0x55cda0
     void SetCurrent(bool bCurrent);                 // 0x55ce90
     void SetTarget(CGameShip* pcTarget, bool bCurrent);     // 0x55cfb0
+    CModelFrame* GetView() { return &m_cView; }
     SRect* GetViewRect();                           // 0x55d980
 
     CDxFVFBlock      m_cBlock;                      // +0x114
@@ -148,6 +149,8 @@ public:
 
     void RemoveShip(CGameShip* pcShip);             // 0x559500
     void UpdateShip(CGameShip* pcShip);             // 0x559540
+
+    CDxTgtWin* GetWin(int iIndex) { return &m_acWins[iIndex]; }
 
     CDxTgtWin m_acWins[WIN_COUNT];                  // +0x20
 };

@@ -241,8 +241,6 @@ class CShipModel
 public:
     CFrame* GetFrame() { return &m_cFrame; }
     void SetMatrix(CMatrix* pcMatrix, int iArg);    // 0x4fafd0
-    // Draws the label for pcViewer at a scale from the view distance.
-    void DrawLabel(CShipModel* pcViewer, int iViewDist, POINT* pptCenter);  // 0x504920
 
     BYTE        m_abUnrecovered[0x4c];
     CModelFrame m_cFrame;               // +0x4c
@@ -274,7 +272,10 @@ public:
     void Unknown4f9320(bool bArg);             // 0x4f9320 the base class's
     void SetSize(int iSize);                   // 0x50fad0 (placeholder name)
 
-    BYTE       m_abUnrecovered[0x248];
+    BYTE       m_abUnrecovered[0x20];
+    CStr       m_cName;                        // +0x20
+    CShipModel m_cModel;                       // +0x2c
+    BYTE       m_abUnrecovered2[0x14c];        // +0xfc
     int        m_iKind;                        // +0x248
 };
 
@@ -291,6 +292,8 @@ public:
     // hides or shows the label (placeholder names)
     void SetVisible(int iArg);                 // 0x4f9ac0
     void Project(CShipModel* pcViewer, CDx7Api::SView* pView, int iSelf);   // 0x5045d0
+    // Draws the label for pcViewer at a scale from the view distance.
+    void DrawLabel(CShipModel* pcViewer, int iViewDist, POINT* pptCenter);  // 0x504920
     void Unknown4f9320(bool bArg);             // 0x4f9320
     CFrame* GetWorldFrame();                   // 0x4f9660 the model frame in world space (cached)
     D3DVECTOR* GetWorldDir();                  // 0x4f96c0
@@ -309,17 +312,23 @@ public:
     CStr       m_cName;                 // +0x20
     CShipModel m_cModel;                // +0x2c (frame position at +0xac)
     D3DVECTOR  m_vVelocity;             // +0xfc
-    BYTE       m_abUnrecovered2[0x48];  // +0x108
+    BYTE       m_abUnrecovered2[8];     // +0x108
+    float      m_fTail;                 // +0x110 how far behind it its trail starts (placeholder name)
+    BYTE       m_abUnrecovered9[0x3c];  // +0x114
     bool       m_bHittable;             // +0x150 gunshots test it (always for the own ship)
     bool       m_bLinked;               // +0x151 set on the own label's linked labels during a gunshot update
     BYTE       m_bUnk152;               // +0x152
     bool       m_bInView;               // +0x153
-    BYTE       m_abUnrecovered3[4];     // +0x154
+    bool       m_bInRange;              // +0x154
+    BYTE       m_abUnrecovered3[3];
     D3DVECTOR  m_vUnk158;               // +0x158 the way to it from the viewer
     float      m_fUnk164;               // +0x164 (the gunshot score treats 500 as a limit)
     float      m_fUnk168;               // +0x168 distance used instead of the frame position
     float      m_fUnk16c;               // +0x16c
-    BYTE       m_abUnrecovered4[0xc4];  // +0x170
+    BYTE       m_abUnrecovered4[8];     // +0x170
+    float      m_fDepth;                // +0x178
+    float      m_fScreenRadius;         // +0x17c in pixels (placeholder name)
+    BYTE       m_abUnrecovered10[0xb4]; // +0x180
     // First node of a CLinkIDList of labels linked to this one (+0x234).
     CLinkIDNode<CGameShipLabel, unsigned int>* m_pcLinkedFirst;
     BYTE       m_abUnrecovered5[0xc];   // +0x238
@@ -769,6 +778,8 @@ public:
     BYTE            m_abUnk1ba[2];      // +0x1ba
     DWORD           m_dwUnk1bc;         // +0x1bc
     int             m_iUnk1c0;          // +0x1c0 -1 for a dock or resupply center that is open
+    int GetUnk1c4() const { return m_iUnk1c4; }
+    CGameShip* GetFlag() const { return m_pcFlag; }
     int             m_iUnk1c4;          // +0x1c4
     int             m_iUnk1c8;          // +0x1c8
     float           m_fShield;          // +0x1cc (SetShieldPercent)
@@ -1074,6 +1085,7 @@ public:
     CGameShip* GetFocusShip();                  // 0x4a2510
     class CTargetWindow* GetWindow(BYTE ucWindow) { return m_cWindows[ucWindow]; }
     BYTE GetCurWindow() const { return m_cWindow; }
+    BYTE GetEntryCount() const { return m_ucEntries; }
     BYTE  FindWindow(DWORD dwNetId);            // 0x4a2350 0xff when no window shows it
     void SetSize(int x, int y) { m_iSizeX = x; m_iSizeY = y; }
     void StepWindow(bool bForward);             // 0x4a2ef0 wraps at m_ucEntries

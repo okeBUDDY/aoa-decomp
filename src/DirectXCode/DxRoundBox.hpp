@@ -14,12 +14,58 @@ public:
 
     // builds it around rvCenter, with wPoints points along an edge
     void Build(const CVector& rvCenter, float fSize, WORD wPoints);    // 0x51e280 (placeholder)
+
     // indices of vertices
-    WORD GetEdgeEnd(WORD wEdge);          // 0x520ea0
-    WORD GetFaceStart(WORD wFace);        // 0x520ec0
-    WORD GetFaceEnd(WORD wFace);   // 0x520ee0
-    // the six triangles of a strip between two edges
-    void AddStrip(WORD*& rpwIndex, WORD w1, WORD w2, WORD w3, WORD w4, WORD w5, WORD w6, WORD w7, WORD w8);       // 0x520f00
+    WORD GetEdgeStart(WORD wEdge) { return (WORD)((m_wPoints - 1) * wEdge + 8); }
+    WORD GetEdgeEnd(WORD wEdge)
+    {
+        return (WORD)((m_wPoints - 1) * wEdge + m_wEdgePoints + 7);
+    }
+    WORD GetFaceStart(WORD wFace)
+    {
+        return (WORD)((m_wPoints - 3) * wFace + m_wFirstFace + 24);
+    }
+    WORD GetFaceEnd(WORD wFace)
+    {
+        return (WORD)((m_wPoints - 3) * wFace + m_wFirstFace + m_wFacePoints + 23);
+    }
+    void AddStrip(WORD*& rpwIndex, WORD w1, WORD w2, WORD w3, WORD w4, WORD w5, WORD w6, WORD w7, WORD w8)
+    {
+        *rpwIndex++ = w5;
+        *rpwIndex++ = w3;
+        *rpwIndex++ = w6;
+        *rpwIndex++ = w3;
+        *rpwIndex++ = w2;
+        *rpwIndex++ = w6;
+        *rpwIndex++ = w6;
+        *rpwIndex++ = w2;
+        *rpwIndex++ = w1;
+        *rpwIndex++ = w2;
+        *rpwIndex++ = w7;
+        *rpwIndex++ = w1;
+        *rpwIndex++ = w2;
+        *rpwIndex++ = w4;
+        *rpwIndex++ = w7;
+        *rpwIndex++ = w4;
+        *rpwIndex++ = w8;
+        *rpwIndex++ = w7;
+    }
+    // the triangles between an edge and the border of a face beside it
+    void SetEdgeColor(const SGfxColor& rsColor) { SetColor(0, m_wFirstFace, rsColor.GetARGB()); }
+    void AddEdge(WORD*& rpwIndex, WORD wFrom, WORD wTo, WORD wCount)
+    {
+        for (WORD i = 0; i < wCount; i++)
+        {
+            *rpwIndex++ = wFrom;
+            *rpwIndex++ = wTo + 1;
+            *rpwIndex++ = wTo;
+            *rpwIndex++ = wFrom;
+            *rpwIndex++ = wFrom + 1;
+            *rpwIndex++ = wTo + 1;
+            wFrom++;
+            wTo++;
+        }
+    }
     void SetFaceColor(const SGfxColor& rsColor);                        // 0x521000
     // copies the points of a face from a list with uPitch dwords a row
     void SetFace(WORD wFace, const float* pfFrom, unsigned int uPitch); // 0x521040

@@ -29,29 +29,33 @@ CDxTex::CDxTex()
     m_cUnk2c.Fill(0);
 }
 
+// Takes the texture's block with ID uId, or all of them, out of a frame. The
+// same as Detach 0x54f4c0, expanded in the destructor (placeholder name).
+inline void DetachAll(SDxTexFrame* pcFrame, CDxTex* pcTex, unsigned int uId)
+{
+    CVarArray<unsigned int> cIds(true);
+    for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = pcTex->m_cFrames.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        cIds.Add(pcNode->m_pcItem->m_uId);
+    if (uId == 0)
+    {
+        for (unsigned int i = 0; i < cIds.GetCount(); i++)
+            if (pcFrame->IsUsedBy(cIds[i]))
+                pcFrame->Release(cIds[i], false);
+    }
+    else
+        pcFrame->Release(uId, false);
+}
+
 // FUNCTION: 0x54e4c0 ??_GCDxTex@@UAEPAXI@Z
 // FUNCTION: 0x54e4e0 ??1CDxTex@@UAE@XZ
-// Near miss: 425 bytes, the exe has the node in edi and tests it first, one stack slot less.
+// Near miss: 8 bytes, eax and edx rotated in the loop over the IDs.
 CDxTex::~CDxTex()
 {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
     while (pcNode != NULL)
     {
         CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNext = pcNode->m_pcNext;
-        SDxTexFrame* pcFrame = pcNode->GetItem()->m_pFrame;
-        DWORD dwId = pcNode->GetItem()->m_dwUnk04;
-        CVarArray<DWORD> cIds(true);
-        for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcOther = m_cFrames.m_pcFirstNode;
-             pcOther != NULL; pcOther = pcOther->m_pcNext)
-            cIds.Add(pcOther->GetItem()->m_dwUnk04);
-        if (dwId == 0)
-        {
-            for (unsigned int i = 0; i < cIds.GetCount(); i++)
-                if (pcFrame->m_cUses.Find(cIds[i]) != NULL)
-                    pcFrame->Release(cIds[i], 0);
-        }
-        else
-            pcFrame->Release(dwId, 0);
+        DetachAll(pcNode->m_pcItem->m_pFrame, this, pcNode->m_pcItem->m_uId);
         delete pcNode;
         pcNode = pcNext;
     }
@@ -306,7 +310,7 @@ void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
     for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
          pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
-        if (pcNode->m_pcItem->m_pFrame == pFrame && psDesc->uId == pcNode->m_pcItem->m_dwUnk04)
+        if (pcNode->m_pcItem->m_pFrame == pFrame && psDesc->uId == pcNode->m_pcItem->m_uId)
             return;
     }
     if (m_dwCurFrame == 0)
@@ -315,7 +319,7 @@ void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
     pcNew->SetNodeID(psDesc->uId);
     SDxTexFrameRef* pRef = pcNew->m_pcItem;
     pRef->m_pFrame = pFrame;
-    pRef->m_dwUnk04 = psDesc->uId;
+    pRef->m_uId = psDesc->uId;
     pRef->m_rc.SetTopLeft(psDesc->cBlockPos.cx * psDesc->iCellSize, psDesc->cBlockPos.cy * psDesc->iCellSize);
     pRef->m_rc.SetSize(psDesc->cBlockSize.cx * psDesc->iCellSize, psDesc->cBlockSize.cy * psDesc->iCellSize);
     m_cUnk2c[0] = pFrame->m_dwHandle;
@@ -335,7 +339,7 @@ inline void CDxTex::DoRemoveFrames(DWORD dwHandle, bool bDetach)
             continue;
         if (dwHandle != 0)
         {
-            if (pRef->m_dwUnk04 != dwHandle)
+            if (pRef->m_uId != dwHandle)
                 continue;
             if (m_dwCurFrame != dwHandle)
                 goto detach;
@@ -417,10 +421,10 @@ void SDxTexFrame::SetName(const char* pcName)
 // Near miss: 155 bytes, the ID in ecx, and the exe keeps Remove(-1, -1) a call in the list destructor.
 void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
 {
-    CVarArray<DWORD> cIds(true);
+    CVarArray<unsigned int> cIds(true);
     for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = pcTex->m_cFrames.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext)
-        cIds.Add(pcNode->m_pcItem->m_dwUnk04);
+        cIds.Add(pcNode->m_pcItem->m_uId);
     if (dwHandle == 0)
     {
         for (unsigned int i = 0; i < cIds.GetCount(); i++)
@@ -615,7 +619,7 @@ bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, int
 #line 746
     AOA_ASSERT(m_pcSurface);
     m_pcSurface->SetName(m_cName.Str());
-    DxLog(g_pDx7Api, "(CDxTex::AllocTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    DxLog(g_pDx7Api, "(CDxTex::AllocTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetTextureID());
     if (iBits != 32 && !iAlphaBits)
         m_pcSurface->SetFormat(lWidth, lHeight, iBits, b3DDevice);
     else
@@ -659,7 +663,7 @@ bool SDxTexFrame::CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLik
 #line 789
     AOA_ASSERT(m_pcSurface);
     m_pcSurface->SetName(m_cName.Str());
-    DxLog(g_pDx7Api, "(CDxTex::AllocCompatibleTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    DxLog(g_pDx7Api, "(CDxTex::AllocCompatibleTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetTextureID());
     if (!m_pcSurface->CreateLike(piLike, lWidth, lHeight, 1, 0))
         return false;
     m_cFree.RemoveAll();
@@ -680,7 +684,7 @@ SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeigh
 {
 #line 856
     AOA_ASSERT(szRawData);
-    DxLog(g_pDx7Api, "(CDxTex::CreateContentFromRawData) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    DxLog(g_pDx7Api, "(CDxTex::CreateContentFromRawData) Creating Texture [%s] ID(%d)", m_cName.Str(), GetTextureID());
     if (m_psKind && m_psKind->m_iKind == 1)
     {
         g_cLog.Printf("Converting to bump map dudv texture.");
@@ -724,7 +728,7 @@ SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeigh
     FindBlock(lWidth, lHeight, &sReqBlock);
     SDxFrameUse* psUse = AllocBlock(pcTex, sReqBlock);
     if (!psUse)
-        DxLog(g_pDx7Api, "ERROR (CDxTex::CreateContentFromRawData) unable to lock texture (%s) ID(%d)", m_cName.Str(), GetHandle());
+        DxLog(g_pDx7Api, "ERROR (CDxTex::CreateContentFromRawData) unable to lock texture (%s) ID(%d)", m_cName.Str(), GetTextureID());
     return psUse;
 }
 

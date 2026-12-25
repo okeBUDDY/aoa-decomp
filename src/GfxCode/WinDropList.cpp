@@ -310,6 +310,11 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
 // FUNCTION: 0x513ed0 ?OnChar@CWinTextBox@@QAE_NE@Z
 bool CWinTextBox::OnChar(unsigned char ucChar)
 {
+    const int CHAR_BACKSPACE = '\b';
+    const int CHAR_LINE_FEED = '\n';
+    const int CHAR_RETURN = '\r';
+    const int FIRST_PRINTABLE = 0x21;
+    const int LAST_PRINTABLE = 0x7e;
     bool bUsed = true;
     bool bAtEnd = m_uCursor == m_cText.m_uLength;
     char* pcText = m_cText.m_pcStr;
@@ -319,15 +324,15 @@ bool CWinTextBox::OnChar(unsigned char ucChar)
         Activate(false);
         bUsed = true;
         break;
-    case '\b':
+    case CHAR_BACKSPACE:
         if (!m_bReadOnly && m_uCursor)
         {
             m_uCursor--;
             pcText[m_uCursor] = '\0';
         }
         break;
-    case '\n':
-    case '\r':
+    case CHAR_LINE_FEED:
+    case CHAR_RETURN:
         {
             OnEnter();
             for (unsigned int i = 0; i < m_cTextNotify.GetCount(); i++)
@@ -335,7 +340,7 @@ bool CWinTextBox::OnChar(unsigned char ucChar)
         }
         break;
     default:
-        if (m_bReadOnly || ((ucChar < 0x21 || ucChar > 0x7e) && ucChar != ' '))
+        if (m_bReadOnly || ((ucChar < FIRST_PRINTABLE || ucChar > LAST_PRINTABLE) && ucChar != ' '))
             bUsed = false;
         else if (bAtEnd)
         {

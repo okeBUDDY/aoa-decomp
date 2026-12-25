@@ -113,8 +113,10 @@ void CAoATgtWin::Write(CDataStream& rcStream)
 }
 
 // Near miss: the exe compares the file id in memory and keeps this in another register.
-// FUNCTION: 0x41acd0 ?Read@CAoATgtWin@@UAEXAAVCDataStream@@@Z
-void CAoATgtWin::Read(CDataStream& rcStream)
+// The exe returns nothing here, though the function that this overrides returns a bool.
+#pragma warning(disable : 4716)
+// FUNCTION: 0x41acd0 ?Read@CAoATgtWin@@UAE_NAAVCDataStream@@@Z
+bool CAoATgtWin::Read(CDataStream& rcStream)
 {
     CGfxWinBase::Read(rcStream);
     if (rcStream.GetReadLeft() >= sizeof(uint32) && *(uint32*)rcStream.GetReadPtr(0) == TGTWIN_MAGIC)
@@ -130,6 +132,7 @@ void CAoATgtWin::Read(CDataStream& rcStream)
         }
     }
 }
+#pragma warning(default : 4716)
 
 // a frame's axes, copied out
 static inline void GetRightAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vRight.x, pcFrame->m_vRight.y, pcFrame->m_vRight.z); }
@@ -941,6 +944,12 @@ void CAoATgtWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
         pcSurface->DrawPixel(iX, prcClient->bottom - 7, dwColor);
         pcSurface->DrawHLine(iX - 1, prcClient->bottom - 6, 3, dwColor);
     }
+}
+
+// FUNCTION: 0x41de20 ?GetViewRect@CAoATgtWin@@QAE?AUSRect@@XZ
+SRect CAoATgtWin::GetViewRect()
+{
+    return m_rcView;
 }
 
 // Inline functions whose out-of-line copies ended up in this obj:

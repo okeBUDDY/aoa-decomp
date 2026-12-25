@@ -430,6 +430,8 @@ CGfxSfx::CGfxSfx()
 // FUNCTION: 0x545530 ??_GCGfxSfx@@UAEPAXI@Z
 
 
+// FUNCTION: 0x545550 ??1CGfxSfx@@UAE@XZ
+// Near miss: the exe calls Remove for the links at the end, we expand it; ebx and ebp are swapped.
 // FUNCTION: 0x545750 ?SetMgr@CGfxSfx@@QAEXPAVCGfxSfxMgr@@@Z
 void CGfxSfx::SetMgr(CGfxSfxMgr* pcMgr)
 {
@@ -476,7 +478,6 @@ void CGfxSfx::Attach(CGfxItemBase* pcGfxItem)
 }
 
 // FUNCTION: 0x545a10 ?AddEmitter@CGfxSfx@@QAEXPAVCDxSmokeEmitter@@@Z
-// Near miss: register choice and the search loop.
 void CGfxSfx::AddEmitter(CDxSmokeEmitter* pcEmitter)
 {
     if (!pcEmitter)
@@ -487,19 +488,18 @@ void CGfxSfx::AddEmitter(CDxSmokeEmitter* pcEmitter)
             return;
     m_cEmitters.Add(uId);
     pcEmitter->m_cGroup = m_cName.m_pcStr;
-    UpdateLoad();
+    OnEmittersChanged();
 }
 
 // FUNCTION: 0x545a80 ?RemoveEmitter@CGfxSfx@@QAEXI_N@Z
-// Near miss: register choice in the two searches.
 void CGfxSfx::RemoveEmitter(unsigned int uId, bool bDelete)
 {
-    for (int i = 0; i < m_cEmitters.m_uCount; i++)
+    for (int i = 0; i < m_cEmitters.GetCount(); i++)
     {
         if (m_cEmitters[i] == uId)
         {
             m_cEmitters.Remove(i, i);
-            UpdateLoad();
+            OnEmittersChanged();
             if (m_pcMgr)
             {
                 CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(uId);
@@ -515,6 +515,7 @@ void CGfxSfx::RemoveEmitter(unsigned int uId, bool bDelete)
         }
     }
 }
+
 
 // FUNCTION: 0x545be0 ?SetMatrix@CGfxSfx@@QAEXPBVCMatrix@@@Z
 void CGfxSfx::SetMatrix(const CMatrix* pcMatrix)
@@ -535,6 +536,7 @@ void CGfxSfx::SetMatrix(const CMatrix* pcMatrix)
     }
 }
 
+#pragma auto_inline(off)
 // FUNCTION: 0x545c70 ?UpdateLoad@CGfxSfx@@QAEMXZ
 float CGfxSfx::UpdateLoad()
 {
@@ -551,6 +553,7 @@ float CGfxSfx::UpdateLoad()
     return m_fLoad;
 }
 
+#pragma auto_inline(on)
 #define FX_GROUP_MAGIC      0x5609da7a
 #define FX_GROUP_VERSION    0x10000
 
@@ -634,30 +637,27 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     }
     else
     {
-        float fTurn = GetKeyValue(m_cUnk294, fAt, 0.0f);
-        m_cShape.m_cFrame.RotateUp(dwTime * 0.001f * fTurn);
+        m_cShape.m_cFrame.RotateUp(dwTime * 0.001f * GetKeyValue(m_cUnk294, fAt, 0.0f));
         psParticle->m_vUp = (const CVector&)m_cShape.m_cFrame.m_vDir;
         psParticle->m_vRight = (const CVector&)m_cShape.m_cFrame.m_vRight;
     }
     psParticle->m_fSize = sHalf.x > sHalf.y ? sHalf.x : sHalf.y;
-    WORD wFirst = m_cList.Enable(true);
+    WORD wFirst;
+    wFirst = m_cList.Enable(true);
     m_cList.SetColor(wFirst, 4, dwColor);
     CVector vPos = psParticle->m_vPos;
     CVector vRight = psParticle->m_vRight * sHalf.x;
     CVector vUp = psParticle->m_vUp * sHalf.y;
     if (!m_bUnk2b)
     {
-        vPos.x += vUp.x;
+        vPos.x = vPos.x + vUp.x;
         vPos.y += vUp.y;
         vPos.z += vUp.z;
     }
-    float fLeftZ = vPos.z - vRight.z;
-    float fLeftY = vPos.y - vRight.y;
-    float fLeftX = vPos.x - vRight.x;
-    m_cList.SetVertex(wFirst, fLeftX + vUp.x, fLeftY + vUp.y, fLeftZ + vUp.z);
-    m_cList.SetVertex(wFirst + 1, vPos.x + vRight.x + vUp.x, vPos.y + vRight.y + vUp.y, vPos.z + vRight.z + vUp.z);
-    m_cList.SetVertex(wFirst + 2, vPos.x + vRight.x - vUp.x, vPos.y + vRight.y - vUp.y, vPos.z + vRight.z - vUp.z);
-    m_cList.SetVertex(wFirst + 3, fLeftX - vUp.x, fLeftY - vUp.y, fLeftZ - vUp.z);
+    m_cList.SetVertex(wFirst, (vPos.x - vRight.x) + vUp.x, (vPos.y - vRight.y) + vUp.y, (vPos.z - vRight.z) + vUp.z);
+    m_cList.SetVertex(wFirst + 1, vPos.x + vRight.x + vUp.x, vRight.y + vPos.y + vUp.y, vRight.z + vPos.z + vUp.z);
+    m_cList.SetVertex(2 + wFirst, vRight.x + vPos.x - vUp.x, vPos.y + vRight.y - vUp.y, vPos.z + vRight.z - vUp.z);
+    m_cList.SetVertex(wFirst + 3, (vPos.x - vRight.x) - vUp.x, (vPos.y - vRight.y) - vUp.y, (vPos.z - vRight.z) - vUp.z);
     unsigned int uFrame;
     if (m_dwUnk3a0)
         uFrame = m_iTexFrames * dwAge / m_dwUnk3a0 % m_iTexFrames;
@@ -666,8 +666,8 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     unsigned int uColumn = uFrame % m_iTexColumns;
     unsigned int uRow = uFrame / m_iTexColumns;
     float fU = uColumn * m_sTexSize.x;
-    float fV = uRow * m_sTexSize.y;
-    float fU2 = fU + m_sTexSize.x;
+    float fU2 = m_sTexSize.x + fU;
+    float fV = (uFrame / m_iTexColumns) * m_sTexSize.y;
     float fV2 = fV + m_sTexSize.y;
     m_cList.SetVertexUV(wFirst, 0, fU, fV);
     m_cList.SetVertexUV(wFirst + 1, 0, fU2, fV);

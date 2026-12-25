@@ -117,6 +117,12 @@ public:
     // one use less; the mesh goes with the last
     void Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser);    // 0x538980
 
+    // the names of these three are placeholders
+    // aim the second texture of the bump mapped meshes at the light
+    void ProjectBumpTextures(const CVector* pvEye, CVector vLight, const CVector* pvUp);   // 0x538ab0
+    void SortByTexture();                           // 0x538d20 brings the meshes of one texture together
+    void Draw(IDirect3DDevice7* piDevice);          // 0x538ef0
+
     // the mesh with that name, first tried where the last one was
     CDxMeshNode* FindName(const CStr& rcName)
     {

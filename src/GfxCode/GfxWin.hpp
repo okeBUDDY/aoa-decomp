@@ -126,6 +126,7 @@ public:
     void SetName(const char* pcName);                // 0x511370
     void SetMgr(CWinMgr* pcMgr);                     // 0x511400
     void SetGrab(int iX, int iY) { m_iGrabX = iX; m_iGrabY = iY; }
+    bool IsVisible() const { return m_bVisible; }
     int GetWidth() const { return m_sWindow.GetWidth(); }
     int GetHeight() const { return m_sWindow.GetHeight(); }
     bool MoveTo(const SRect& rsRect) { return MoveTo(rsRect.left, rsRect.top); }

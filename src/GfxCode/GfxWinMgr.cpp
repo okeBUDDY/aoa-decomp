@@ -3,6 +3,7 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
+#include "../UtilCode/DataStream.hpp"
 #include "GfxWinBase.hpp"
 
 typedef CPtrDNode<CGfxWinBase> CGfxWinNode;
@@ -148,6 +149,18 @@ CGfxWinBase* CGfxWinMgr::Find(const char* pcText)
     return NULL;
 }
 
+// inside Read
+inline CGfxWinBase* CGfxWinMgr::Find(const CStr& rcName)
+{
+    for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxWinBase* pcWin = pcNode->m_pcItem;
+        if (pcWin && pcWin->m_cText == rcName)
+            return pcWin;
+    }
+    return NULL;
+}
+
 // FUNCTION: 0x4f1be0
 CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
 {
@@ -215,5 +228,61 @@ void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
         pcNode->MoveBefore(m_cWins.m_pcFirstNode);
 }
 
+// What Write puts in front of the windows' data.
+#define WINMGRSETTINGSID  0x4188561d
+#define WINMGRSETTINGSVER 1
+
+// FUNCTION: 0x4f2060 ?Write@CGfxWinMgr@@QAEXAAVCDataStream@@@Z
+void CGfxWinMgr::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)WINMGRSETTINGSID);
+    rcStream.Write((uint32)WINMGRSETTINGSVER);
+    uint32 uBlock = rcStream.BeginBlock();
+    rcStream.Write((uint32)m_cWins.GetCount());
+    for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxWinBase* pcWin = pcNode->m_pcItem;
+#line 316 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+        // AOA_ASSERT(pcWin->GetName().IsEmpty() == false), but IsEmpty is a single expression here
+        if (!((pcWin->GetName().m_pcStr == NULL || *pcWin->GetName().m_pcStr == '\0') == false))
+        {
+            g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", "pcWin->GetName().IsEmpty() == false", __FILE__, 317);
+            _exit(2);
+        }
+        pcWin->GetName().Write(rcStream);
+        pcWin->Write(rcStream);
+    }
+    rcStream.EndBlock(uBlock);
+}
+
+// FUNCTION: 0x4f2320 ?Read@CGfxWinMgr@@QAE_NAAVCDataStream@@@Z
+bool CGfxWinMgr::Read(CDataStream& rcStream)
+{
+    uint32 uId, uVer, uSize, uCount;
+    rcStream.Read(uId);
+    if (uId != WINMGRSETTINGSID)
+    {
+        rcStream.Rewind(sizeof(uId));
+        return false;
+    }
+    rcStream.Read(uVer);
+#line 338 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+    AOA_ASSERT(uVer == WINMGRSETTINGSVER);
+    rcStream.Read(uSize);
+    rcStream.Read(uCount);
+    CStr cName;
+    CGfxWinBase cSkipped;            // takes the data of windows that are gone
+    for (uint32 i = 0; i < uCount; i++)
+    {
+        cName.Read(rcStream);
+        CGfxWinBase* pcWin = Find(cName);
+        if (!pcWin)
+            pcWin = &cSkipped;
+        pcWin->Read(rcStream);
+    }
+    return true;
+}
+
 // Compiled from headers in this file:
 // FUNCTION: 0x4f2690 ?Add@?$CPtrDataList@VCGfxWinBase@@@@QAEPAV?$CPtrDNode@VCGfxWinBase@@@@PAVCGfxWinBase@@_N@Z
+// FUNCTION: 0x4f2830 ??_G?$CPtrDNode@VCGfxWinBase@@@@UAEPAXI@Z

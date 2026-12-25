@@ -601,15 +601,11 @@ CDxMeshMgr::CDxMeshMgr()
 }
 
 // FUNCTION: 0x5386e0 ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@XZ
-// Near miss: the exe calls SetMgr; we expand it.
 CDxMesh* CDxMeshMgr::Add()
 {
     CStr cName(128);
     cName.Format("Mesh%d", s_iNextName);
-    CDxMesh* pcMesh = AddNode()->m_pcItem;
-    pcMesh->SetName(cName);
-    pcMesh->SetMgr(this);
-    return pcMesh;
+    return Add(cName, false);
 }
 
 // FUNCTION: 0x5387f0 ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@ABVCStr@@_N@Z
@@ -650,6 +646,89 @@ void CDxMeshMgr::Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser)
         pcDxMesh->m_sUses.Release();
         if (pcDxMesh->m_sUses.m_iCount <= 0)
             pcNode->DeleteNode();
+    }
+}
+
+// FUNCTION: 0x538ab0 ?ProjectBumpTextures@CDxMeshMgr@@QAEXPBVCVector@@V2@0@Z
+void CDxMeshMgr::ProjectBumpTextures(const CVector* pvEye, CVector vLight, const CVector* pvUp)
+{
+    for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CDxMesh* pcMesh = pcNode->m_pcItem;
+        CGfxList* pcList = pcMesh;
+        if (pcList->m_uVertexUVCount > 1)
+        {
+            CGfxMesh* pcGfx = (CGfxMesh*)pcMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+            if (pcGfx && stricmp(pcGfx->GetActiveConfigName(), "BumpMapped") == 0)
+            {
+                CGfxItemBase* pcParent = (CGfxItemBase*)pcGfx->GetLinkByData(ceLinkItemParent);
+                if (pcGfx->IsDrawn() && (!pcParent || pcParent->m_bInView))
+                {
+                    CVector vEye;
+                    vEye = *pvEye - *(CVector*)pcGfx->GetWorldPos();
+                    pcGfx->ToLocalDir(&vEye.x, &vEye.y, &vEye.z);
+                    pcGfx->ToLocalDir(&vLight.x, &vLight.y, &vLight.z);
+                    float fLen = vEye.GetLen();
+                    vLight *= 512.0f;
+                    vLight -= vEye;
+                    vLight.NormalizeLen();
+                    vEye = -vLight * fLen;
+                    pcMesh->ProjectTexture(1, vEye, vLight, pvUp);
+                }
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x538d20 ?SortByTexture@CDxMeshMgr@@QAEXXZ
+// Near miss: the exe tests pcPrev after the move, we test pcStart before it.
+void CDxMeshMgr::SortByTexture()
+{
+    CDxMeshNode* pcNode = m_pcFirstNode;
+    while (pcNode)
+    {
+        CDxMesh* pcMesh = pcNode->m_pcItem;
+        SDxTexFrame* psFrame = pcMesh->GetFrame(0);
+        CDxMeshNode* pcBefore = pcNode->m_pcPrev;
+        CDxMeshNode* pcThis = pcNode;
+        pcNode = pcNode->m_pcNext;
+        if (psFrame)
+        {
+            // the one just before already stands right
+            CDxMeshNode* pcStart = pcBefore ? pcBefore->m_pcPrev : NULL;
+            for (CDxMeshNode* pcPrev = pcStart; pcPrev; pcPrev = pcPrev->m_pcPrev)
+            {
+                CDxMesh* pcOther = pcPrev->m_pcItem;
+                if (pcOther->GetFrame(0) == psFrame)
+                {
+                    pcThis->MoveAfter(pcPrev);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x538ef0 ?Draw@CDxMeshMgr@@QAEXPAUIDirect3DDevice7@@@Z
+void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice)
+{
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CDxMesh* pcMesh = pcNode->m_pcItem;
+        if (pcMesh->m_bUnk208 && pcMesh->m_bShown)
+        {
+            for (unsigned int i = 0; i < pcMesh->m_cLinks.m_uCount; i++)
+            {
+                CGfxMesh* pcGfx = (CGfxMesh*)pcMesh->m_cLinks[i].m_pcLink;
+                if (pcGfx->IsDrawn())
+                {
+                    if (pcGfx->m_eType == CGfxItemBase::ceTypeMesh)
+                        pcStates->SetAll(pcGfx->GetStates(), true);
+                    pcMesh->DrawPrimitive(pcGfx, piDevice, 0);
+                }
+            }
+        }
     }
 }
 

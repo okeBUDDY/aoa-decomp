@@ -41,6 +41,7 @@ public:
     void Remove(CGfxWinBase* pcGfxWin);              // 0x4f19a0
     void Unknown4f1a50(unsigned long dwSurface);     // 0x4f1a50
     CGfxWinBase* Find(const char* pcText);           // 0x4f1b60
+    CGfxWinBase* Find(const CStr& rcName);           // inline in GfxWinMgr.cpp
     CGfxWinBase* MouseHit(CGameWndMgr* pcMouseHdlr); // 0x4f1be0
     void BringToFront(CGfxWinBase* pcWin);           // 0x4f1c40
     void SendToBack(CGfxWinBase* pcWin);             // 0x4f1dc0
@@ -49,7 +50,7 @@ public:
     void RestoreState();                             // 0x4f1f80
     void RemoveAll();                                // 0x4f1fb0
     void Write(CDataStream& rcStream);               // 0x4f2060
-    void Read(CDataStream& rcStream);                // 0x4f2320
+    bool Read(CDataStream& rcStream);                // 0x4f2320
 
     CPtrDataList<CGfxWinBase> m_cWins;   // +0x04
     void*         m_pcGfxEngine;     // +0x14
@@ -63,7 +64,8 @@ struct SGfxWinUnk84
 {
     SGfxWinUnk84() { memset(this, 0, sizeof(*this)); m_bOn = true; }
     RECT          m_rc;              // border insets
-    unsigned long m_adw[2];
+    unsigned long m_dwColor;         // ARGB
+    unsigned long m_dwStyle;         // drawn when 0
     bool          m_bOn;
 };
 
@@ -94,7 +96,7 @@ public:
     virtual void Invalidate() { m_bDirty = m_bRedraw = true; }          // slot 7 0x40e570
     // the window's place and settings for the layout file
     virtual void Write(class CDataStream& rcStream);        // slot 8 0x4f0400
-    virtual void Read(class CDataStream& rcStream);         // slot 9 0x4f06d0
+    virtual bool Read(class CDataStream& rcStream);         // slot 9 0x4f06d0
     virtual void SetFlag30(bool b) { m_bFlag30 = b; }                   // slot 10 0x40e580
     virtual void SetFlag31(bool b) { m_bFlag31 = b; }                   // slot 11 0x40e590
     virtual void SetCapsLock(bool b) { m_bCapsLock = b; }               // slot 12 0x40e5a0
@@ -139,15 +141,33 @@ public:
     void SaveState();                                // 0x4ef7b0
     void BringToFront();                             // 0x4efa50
     void SendToBack();                               // 0x4efa70
-    void CalcClientRect();                           // 0x4f02b0
+    // the drawing area: the frame minus the border and the padding
+    void CalcClientRect()                            // 0x4f02b0
+    {
+        m_rcClient = m_rcFrame;
+        if (m_sUnk84.m_bOn)
+        {
+            m_rcClient.left += m_sUnk84.m_rc.left;
+            m_rcClient.top += m_sUnk84.m_rc.top;
+            m_rcClient.right -= m_sUnk84.m_rc.right;
+            m_rcClient.bottom -= m_sUnk84.m_rc.bottom;
+        }
+        m_rcClient.left += m_rcPad.left;
+        m_rcClient.top += m_rcPad.top;
+        m_rcClient.right -= m_rcPad.right;
+        m_rcClient.bottom -= m_rcPad.bottom;
+    }
     void ClearChildren();                            // 0x4f0390
     void SetLimitsX(int iMin, int iMax);             // 0x4f03a0
     void SetLimitsY(int iMin, int iMax);             // 0x4f03c0
     void SetOffset(int iX, int iY);                  // 0x4f03e0
     unsigned long GetTag() const { return m_dwTag; }
     const CStr& GetText() const { return m_cText; }
+    CStr& GetName() { return m_cText; }              // (original name) the text names the window in the layout file
     int GetWidth() const { return m_rcWin.GetWidth(); }
     int GetHeight() const { return m_rcWin.GetHeight(); }
+    // whether a point is in the window while it shows (placeholder name)
+    bool IsHit(int iX, int iY) const { return m_bVisible && m_rcHit.Contains(iX, iY); }
     bool IsVisible() const { return m_bVisible; }
     void SetTag(unsigned long dwTag) { m_dwTag = dwTag; }
     void SetUnk5(bool b2, bool b3) { m_bUnk5b2 = b2; m_bUnk5b3 = b3; }

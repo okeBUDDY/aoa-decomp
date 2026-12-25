@@ -8,7 +8,7 @@
 
 struct SShipState;
 
-// 0x78 bytes
+// 0x68 bytes
 class CGridView
 {
 public:
@@ -42,7 +42,6 @@ public:
     unsigned int m_uPoints;                              // +0x3c in view
     CSimpleVarArray<CVector> m_cUnk40;                   // +0x40
     CSimpleVarArray<CVector> m_cPoints;                  // +0x54
-    BYTE         m_abUnk68[0x10];
 };
 
 #endif

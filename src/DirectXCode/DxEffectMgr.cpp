@@ -460,6 +460,8 @@ bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion)
     return false;
 }
 
+// FUNCTION: 0x527e00 ??0CStr@@QAE@PBD@Z
+// FUNCTION: 0x5295c0 ??1?$CVarArray@USFxFile@@@@QAE@XZ
 // FUNCTION: 0x529470 ?AddNode@?$CLinkIDList@USFxSphere@@I@@QAEPAV?$CLinkIDNode@USFxSphere@@I@@XZ
 // FUNCTION: 0x529600 ??_G?$CLinkIDNode@USFxSphere@@I@@UAEPAXI@Z
 // FUNCTION: 0x529730 ?AddNode@?$CLinkIDList@VCGfxSfx@@I@@QAEPAV?$CLinkIDNode@VCGfxSfx@@I@@XZ

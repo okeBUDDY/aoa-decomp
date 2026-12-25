@@ -101,6 +101,8 @@ public:
 
     void SetSfxMgr(CGfxSfxMgr* pcSfxMgr) { m_pcSfxMgr = pcSfxMgr; }
 
+    float GetNearest() const { return m_fNearest; }
+    float GetFarthest() const { return m_fFarthest; }
     // widens the range to a sphere fDist in front of the viewer
     void AddRange(float fDist, float fRadius)
     {

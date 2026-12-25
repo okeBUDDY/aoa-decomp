@@ -310,6 +310,7 @@ public:
     void RemoveEmitter(unsigned int uId, bool bDelete);     // 0x545a80
     void SetMatrix(const CMatrix* pcMatrix);        // 0x545be0
     float UpdateLoad();                             // 0x545c70
+    void OnEmittersChanged() { UpdateLoad(); }
     bool Read(CDataStream* pcStream);               // 0x545d20
 
     CGfxSfxMgr*   m_pcMgr;                  // +0x20

@@ -44,6 +44,8 @@ struct SRect
     int GetWidth() const { return right - left + 1; }
     int GetHeight() const { return bottom - top + 1; }
     bool IsNull() const { return (left | top | right | bottom) == 0; }
+    // false while all four are 0 (placeholder name)
+    bool IsSet() const { return (bottom | right | top | left) != 0; }
     int GetRange() const { return right - left; }
     void SetSize(int iWidth, int iHeight)
     {

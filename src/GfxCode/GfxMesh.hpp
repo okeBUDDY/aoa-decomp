@@ -250,6 +250,10 @@ public:
     // makes the config with that name the active one, a new one with bCreate;
     // true for a new one
     bool SetConfig(const char* szName, bool bCreate);   // 0x4fe630
+    const char* GetActiveConfigName() const
+    {
+        return m_pcActiveRenderConfig ? m_pcActiveRenderConfig->m_cName.Str() : "";
+    }
     void CopyMesh(const CGfxMesh& cMesh);           // 0x4fe6e0
     // all but the vertices and the triangles
     void CopyLook(const CGfxMesh& cMesh);           // 0x4fea70

@@ -20,11 +20,7 @@ public:
     virtual ~CGfxTextRow() { Free(); }               // slot 0 0x4ec5f0 deleting, 0x4ec610
     virtual void Free()                              // slot 1 0x4ec690
     {
-        m_cText.m_uLength = 0;
-        m_cText.m_uAlloc = 0;
-        if (m_cText.m_pcStr)
-            delete [] m_cText.m_pcStr;
-        m_cText.m_pcStr = 0;
+        m_cText.Free();
         m_dwFlags = 0;
         m_iWidth = 0;
     }
@@ -34,6 +30,7 @@ public:
         m_iWidth = 0;
     }
 
+    CStr& GetText() { return m_cText; }
     void SetColor(unsigned long dwColor)
     {
         m_dwColor = dwColor;
@@ -78,6 +75,7 @@ public:
 
     void Clear();                                    // 0x4ecbd0
     CStr* GetLastRowText();                          // 0x4edaa0
+    CRowNode* AddRow(const unsigned long& dwID, CGfxTextRow* p) { return m_cTextRowLL.Add(p, dwID, true); }
     void ClearLastRow();                             // 0x4edae0
     CGfxTextRow* SetRow(unsigned int uRow, const char* pcText);   // 0x4edb30
     void SetTextColor(const SGfxColor& rsColor);     // 0x4eddb0
@@ -97,9 +95,8 @@ public:
     unsigned char m_bUnk12c0 : 1;    // +0x12c bit 0
     unsigned char m_bUnk12c1 : 1;    //        bit 1
     unsigned char m_bUnk12c2 : 1;    //        bit 2
-    unsigned char m_abPad12d[7];     // +0x12d
+    unsigned long m_uUnk130 : 29;    // +0x130 only ever copied
     bool          m_bFollowLast;     // +0x134 keep the last row in view
-    unsigned char m_abPad135[3];     // +0x135
     unsigned long m_dwUnk138;        // +0x138
     unsigned long m_dwUnk13c;        // +0x13c
     unsigned int  m_uMaxRows;        // +0x140 100 by default

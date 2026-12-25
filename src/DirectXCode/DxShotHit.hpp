@@ -55,7 +55,7 @@ public:
     // a shot hit pcItem; psHit says where, if that is known
     virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit* psHit);  // 0x53faa0
     // puts the flashes that can be seen in the lists
-    void Update(DWORD dwTime, CDx7Api::SView* psView);  // 0x53fe50
+    void Update(DWORD dwTime, void* pvUnused);          // 0x53fe50 (DrawArena passes its list of ships)
     void RemoveOld(DWORD dwTime);                       // 0x5407a0
     void Draw(IDirect3DDevice7* piDevice);              // 0x5408a0
 

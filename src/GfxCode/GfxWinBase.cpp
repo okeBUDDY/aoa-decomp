@@ -3,17 +3,22 @@
 #include "WinMgr.hpp"
 #include "../AoAClientCode/AoA_Gfx.hpp"
 #include "../UtilCode/Timer.hpp"
+#include "../UtilCode/Point.hpp"
+#include "../UtilCode/DataStream.hpp"
+#include "GameWndMgr.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "GfxWinBase.hpp"
 
 extern CTimer* g_pTimer;            // 0x5e350c
 
-static inline void InsetRectFields(SRect* prc, const SRect* prcBy)
+// What Write puts in front of a window's data.
+#define GFXWIN_STREAM_ID      0x5f371800
+#define GFXWIN_STREAM_VERSION 1
+
+// whether the cursor is over a window that shows (placeholder name)
+static inline bool IsUnder(const CGfxWinBase* pcWin, CGameWndMgr* pcMouse)
 {
-    prc->left += prcBy->left;
-    prc->top += prcBy->top;
-    prc->right -= prcBy->right;
-    prc->bottom -= prcBy->bottom;
+    return pcWin->IsHit(pcMouse->GetX(), pcMouse->GetY());
 }
 
 // FUNCTION: 0x4ee1d0
@@ -101,6 +106,55 @@ void CGfxWinBase::Unknown33(unsigned long dwArg)
     m_pcChildMgr->Unknown4f1a50(dwArg);
 }
 
+// Near miss: 19 bytes, one load scheduled earlier.
+// FUNCTION: 0x4ee530 ?Init@CGfxWinBase@@UAEXXZ
+void CGfxWinBase::Init()
+{
+    if (!m_pcParent && m_pcSurface)
+    {
+        delete m_pcSurface;
+        m_pcSurface = NULL;
+    }
+    m_dwUnke4 = 0;
+    m_bUnk6b3 = true;
+    m_bVisible = false;
+    m_bFocused = false;
+    m_bScrolled = false;
+    m_bUnk4b3 = true;
+    m_bUnk4b4 = true;
+    m_bUnk4b5 = true;
+    m_bUnk4b6 = false;
+    m_bCanFocus = true;
+    m_bDragX = true;
+    m_bDragY = true;
+    m_bUnk5b2 = true;
+    m_bUnk5b3 = true;
+    m_bRedrawOnFocus = true;
+    m_bEditable = false;
+    m_bFlag30 = false;
+    m_bFlag31 = false;
+    m_bCapsLock = GetKeyState(VK_CAPITAL) != 0;
+    m_bUnk33 = true;
+    m_bRedraw = true;
+    memset(&m_sUnk84, 0, sizeof(m_sUnk84));
+    m_sUnk84.m_dwColor = 0xf0f000;
+    m_sUnk84.m_bOn = false;
+    m_rcLimits.Set(0, 0, 0, 0);
+    m_iOffX = 0;
+    m_iOffY = 0;
+    ClearBackColor();
+    m_dwBackColor = 0x131313;
+    SetPadding(0, 0);
+    m_rcWin.Set(0, 0, 0, 0);
+    m_rcHit.Set(0, 0, 0, 0);
+    m_rcFrame.Set(0, 0, 0, 0);
+    m_rcClient.Set(0, 0, 0, 0);
+    SetExtent(m_sMinSize, 0, 0);
+    SetExtent(m_sScreen, 1024, 1024);
+    SetUnk7c(0, 0);
+    ClearChildren();
+}
+
 // FUNCTION: 0x4ee6a0
 void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 {
@@ -167,6 +221,104 @@ void CGfxWinBase::Update(bool bArg)
     }
 }
 
+// FUNCTION: 0x4ee870 ?Unknown4@CGfxWinBase@@UAE_NXZ
+bool CGfxWinBase::Unknown4()
+{
+    SRect rcFrame = m_rcFrame;
+    SRect rcClient = m_rcClient;
+    SRect rc;
+    if (m_sUnk84.m_bOn && m_bRedraw && m_sUnk84.m_dwStyle == 0)
+    {
+        rc = rcFrame;
+        if (m_sUnk84.m_rc.top)
+        {
+            rc.SetHeight(m_sUnk84.m_rc.top);
+            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+        }
+        if (m_sUnk84.m_rc.bottom)
+        {
+            rc.SetHeight(m_sUnk84.m_rc.bottom);
+            rc.Offset(0, rcFrame.bottom - m_sUnk84.m_rc.bottom - rcFrame.top + 1);
+            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+        }
+        rc = rcFrame;
+        if (m_sUnk84.m_rc.left)
+        {
+            rc.SetWidth(m_sUnk84.m_rc.left);
+            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+        }
+        if (m_sUnk84.m_rc.right)
+        {
+            rc.Offset(rcFrame.right - m_sUnk84.m_rc.right - rcFrame.left + 1, 0);
+            rc.SetWidth(m_sUnk84.m_rc.right);
+            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+        }
+    }
+    if (m_bFocused && m_bRedrawOnFocus && m_bCanFocus)
+    {
+        rc = rcFrame;
+        rc.bottom = rc.top;
+        m_pcSurface->BlendRect((RECT*)&rc, ~m_sUnk84.m_dwColor);
+    }
+    if (m_byBackAlpha)
+        m_pcSurface->BlendRect((RECT*)&rcClient, m_dwBackColor);
+    else if (!m_pcParent)
+        m_pcSurface->BlendRect((RECT*)&rcClient, 0);
+    return true;
+}
+
+// FUNCTION: 0x4eea40 ?Unknown6@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
+CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
+{
+    if (!m_bVisible)
+    {
+        if (pcMouse->m_pcGrabWin == this)
+            pcMouse->m_pcGrabWin = NULL;
+        return NULL;
+    }
+    if (m_bUnk33)
+        Unknown4efd90();
+    if (pcMouse->m_pcGrabWin != this && !IsUnder(this, pcMouse))
+        return m_pcChildMgr->MouseHit(pcMouse);
+    if (!pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && !m_bCanFocus)
+        return NULL;
+    CGfxWinBase* pcHit = this;
+    if (pcMouse->m_pcGrabWin != this)
+    {
+        bool bFocus = true;
+        CGfxWinBase* pcChild = m_pcChildMgr->MouseHit(pcMouse);
+        if (pcChild)
+        {
+            if (!pcChild->m_bUnk6b3)
+                bFocus = false;
+            else
+                pcHit = pcChild;
+        }
+        if (m_bUnk6b3 && bFocus && m_bVisible && pcMouse->m_sLeft.m_bPressed)
+            Focus();
+    }
+    if (pcHit == this && (m_bDragX | m_bDragY) && pcMouse->IsHeld(MOUSE_HELD_LEFT))
+    {
+        pcMouse->SetGrabWin(this);
+        MoveTo(pcMouse->GetMoveX(), pcMouse->GetMoveY(), false);
+        if (m_bLimitX)
+        {
+            int iX = m_rcWin.left + m_iOffX;
+            if (iX <= m_rcLimits.left || iX >= m_rcLimits.right)
+                pcMouse->SetCenter(m_rcHit.left + m_iOffX, pcMouse->GetY());
+        }
+        if (m_bLimitY)
+        {
+            int iY = m_rcWin.top + m_iOffY;
+            if (iY <= m_rcLimits.top || iY >= m_rcLimits.bottom)
+                pcMouse->SetCenter(pcMouse->GetX(), m_rcHit.top + m_iOffY);
+        }
+    }
+    else if (pcMouse->m_pcGrabWin == this)
+        pcMouse->SetGrabWin(NULL);
+    return pcHit;
+}
+
 // FUNCTION: 0x4eebd0
 bool SRect::Contains(int iX, int iY) const
 {
@@ -196,6 +348,56 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
     }
 }
 
+// FUNCTION: 0x4eece0 ?GetFont@CGfxWinBase@@QAEPAVCGfx50a250@@XZ
+CGfx50a250* CGfxWinBase::GetFont()
+{
+    if (!m_pcGfx)
+    {
+        if (m_pcParent)
+        {
+            CGfx50a250* pcFont = m_pcParent->GetFont();
+            m_pcGfx = new CGfx50a250(pcFont->m_cName.Str(), pcFont->GetSize(), pcFont->GetWidth());
+        }
+        else
+            m_pcGfx = new CGfx50a250("Verdana", 9, 6);
+    }
+    if (!m_pcGfx->IsValid() && m_pcSurface)
+    {
+        m_pcGfx->SetSurface(m_pcSurface);
+        m_pcGfx->Update();
+    }
+    return m_pcGfx;
+}
+
+// FUNCTION: 0x4eee20 ?SetBorder@CGfxWinBase@@QAEXHHPBUSGfxColor@@@Z
+void CGfxWinBase::SetBorder(int iX, int iY, const SGfxColor* psColor)
+{
+    if (psColor)
+        m_sUnk84.m_dwColor = psColor->GetARGB();
+    ((SRect*)&m_sUnk84.m_rc)->Set(iX, iY, iX, iY);
+    m_sUnk84.m_bOn = true;
+    m_sUnk84.m_dwStyle = 0;
+    CalcClientRect();
+    m_bRedraw = true;
+    m_bUnk33 = true;
+}
+
+// FUNCTION: 0x4eef60 ?SetBorder@CGfxWinBase@@QAEXHHHHPBUSGfxColor@@@Z
+void CGfxWinBase::SetBorder(int iLeft, int iTop, int iRight, int iBottom, const SGfxColor* psColor)
+{
+    if (psColor)
+        m_sUnk84.m_dwColor = psColor->GetARGB();
+    m_sUnk84.m_rc.left = iLeft;
+    m_sUnk84.m_rc.top = iTop;
+    m_sUnk84.m_rc.right = iRight;
+    m_sUnk84.m_rc.bottom = iBottom;
+    m_sUnk84.m_bOn = true;
+    m_sUnk84.m_dwStyle = 0;
+    CalcClientRect();
+    m_bRedraw = true;
+    m_bUnk33 = true;
+}
+
 // FUNCTION: 0x4ef0b0
 void CGfxWinBase::ClearBackColor()
 {
@@ -219,13 +421,11 @@ void CGfxWinBase::SetBackColor(const SGfxColor& rsColor)
 // FUNCTION: 0x4ef130 ?SetMinSize@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetMinSize(int iWidth, int iHeight)
 {
-    m_sMinSize.cx = iWidth;
-    m_sMinSize.cy = iHeight;
-    // near-miss: the original reloads the rect after the OR test
-    if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
+    m_sMinSize = CSize(iWidth, iHeight);
+    if (m_rcWin.IsSet())
     {
-        int iW = m_rcWin.right - m_rcWin.left + 1;
-        int iH = m_rcWin.bottom - m_rcWin.top + 1;
+        int iW = m_rcWin.GetWidth();
+        int iH = m_rcWin.GetHeight();
         if (iW < m_sMinSize.cx)
             iW = m_sMinSize.cx;
         if (iH < m_sMinSize.cy)
@@ -250,15 +450,97 @@ void CGfxWinBase::SetScreenPos(int iX, int iY, bool bRedraw)
     MoveTo(pt.x, pt.y, bRedraw);
 }
 
+// FUNCTION: 0x4ef220 ?MoveTo@CGfxWinBase@@UAE_NHH_N@Z
+bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw)
+{
+    bRedraw |= m_bUnk5b6;
+    if (!m_bDragX && !m_bDragY && !bRedraw)
+        return false;
+    iX = m_bDragX || bRedraw ? iX : 0;
+    iY = m_bDragY || bRedraw ? iY : 0;
+    if (m_bLimitX)
+    {
+        int iPos = m_rcWin.left + m_iOffX;
+        if (iPos + iX > m_rcLimits.right)
+            iX = m_rcLimits.right - m_iOffX - m_rcWin.left;
+        else if (iPos + iX < m_rcLimits.left)
+            iX = m_rcLimits.left - m_iOffX - m_rcWin.left;
+    }
+    if (m_bLimitY)
+    {
+        int iPos = m_rcWin.top + m_iOffY;
+        if (iPos + iY > m_rcLimits.bottom)
+            iY = m_rcLimits.bottom - m_iOffY - m_rcWin.top;
+        else if (iPos + iY < m_rcLimits.top)
+            iY = m_rcLimits.top - m_iOffY - m_rcWin.top;
+    }
+    if (!iX && !iY)
+        return false;
+    m_rcHit.Offset(iX, iY);
+    m_rcWin.Offset(iX, iY);
+    if (m_pcParent)
+    {
+        m_rcClient.Offset(iX, iY);
+        m_rcFrame.Offset(iX, iY);
+        m_pcParent->Invalidate();
+    }
+    if (m_pcListener && (iX || iY) && (m_bDragX || m_bDragY) && !bRedraw)
+        m_pcListener->Unknown17(this, iX, iY);
+    m_bUnk33 = true;
+    return true;
+}
+
+// FUNCTION: 0x4ef400 ?SetSize@CGfxWinBase@@UAE_NHH_N@Z
+bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw)
+{
+    if ((DWORD)iWidth < (DWORD)m_sMinSize.cx)
+    {
+        iWidth = m_sMinSize.cx;
+        bRedraw = true;
+    }
+    if ((DWORD)iHeight < (DWORD)m_sMinSize.cy)
+    {
+        iHeight = m_sMinSize.cy;
+        bRedraw = true;
+    }
+    if ((DWORD)iWidth > (DWORD)m_sScreen.cx)
+    {
+        iWidth = m_sScreen.cx;
+        bRedraw = true;
+    }
+    if ((DWORD)iHeight > (DWORD)m_sScreen.cy)
+    {
+        iHeight = m_sScreen.cy;
+        bRedraw = true;
+    }
+    if (!(m_bUnk5b6 | bRedraw))
+    {
+        if (!m_bUnk5b2 && !m_bUnk5b3)
+            return false;
+        if (!m_bUnk5b2)
+            iWidth = m_rcWin.GetWidth();
+        if (!m_bUnk5b3)
+            iHeight = m_rcWin.GetHeight();
+    }
+    if (iWidth == m_rcWin.GetWidth() && iHeight == m_rcWin.GetHeight())
+        return true;
+    m_rcWin.SetSize(iWidth, iHeight);
+    m_rcHit.SetSize(iWidth, iHeight);
+    m_rcFrame.SetSize(iWidth, iHeight);
+    CalcClientRect();
+    if (m_pcParent)
+        m_pcParent->Invalidate();
+    m_bUnk33 = true;
+    m_bRedraw = true;
+    return true;
+}
+
 // FUNCTION: 0x4ef610 ?SetPadding@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetPadding(int iX, int iY)
 {
     m_rcPad.left = m_rcPad.right = iX;
     m_rcPad.top = m_rcPad.bottom = iY;
-    m_rcClient = m_rcFrame;
-    if (m_sUnk84.m_bOn)
-        InsetRectFields(&m_rcClient, (SRect*)&m_sUnk84.m_rc);
-    InsetRectFields(&m_rcClient, &m_rcPad);
+    CalcClientRect();
     m_bDirty = true;
 }
 
@@ -432,21 +714,17 @@ void CGfxWinBase::Unknown31()
 }
 
 // FUNCTION: 0x4efa90 ?SetGfxEngine@CGfxWinBase@@UAEXPAX@Z
-// Near-miss, same as SetMinSize: the original reloads the rect after the OR test.
 void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
 {
 #line 977
     AOA_ASSERT(pcGfxEngine);
     m_pcGfxEngine = pcGfxEngine;
     CDx7Api* pcApi = (CDx7Api*)pcGfxEngine;
-    int iScreenHeight = pcApi->m_uHeight;
-    int iScreenWidth = pcApi->m_uWidth;
-    m_sScreen.cx = iScreenWidth;
-    m_sScreen.cy = iScreenHeight;
-    if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
+    SetExtent(m_sScreen, pcApi->m_uWidth, pcApi->m_uHeight);
+    if (m_rcWin.IsSet())
     {
-        int iWidth = m_rcWin.right - m_rcWin.left + 1;
-        int iHeight = m_rcWin.bottom - m_rcWin.top + 1;
+        int iWidth = m_rcWin.GetWidth();
+        int iHeight = m_rcWin.GetHeight();
         if (iWidth > m_sScreen.cx)
             iWidth = m_sScreen.cx;
         if (iHeight > m_sScreen.cy)
@@ -471,14 +749,180 @@ void CGfxWinBase::SendToBack()
         m_pcMgr->SendToBack(this);
 }
 
-// FUNCTION: 0x4f02b0 ?CalcClientRect@CGfxWinBase@@QAEXXZ
-void CGfxWinBase::CalcClientRect()
+// FUNCTION: 0x4efb50 ?Unknown4efb50@CGfxWinBase@@QAEXXZ
+void CGfxWinBase::Unknown4efb50()
 {
-    m_rcClient = m_rcFrame;
-    if (m_sUnk84.m_bOn)
-        InsetRectFields(&m_rcClient, (SRect*)&m_sUnk84.m_rc);
-    InsetRectFields(&m_rcClient, &m_rcPad);
+    if (!m_pcSurface)
+    {
+        m_bUnk33 = true;
+        m_bRedraw = true;
+        m_bDirty = true;
+        if (m_pcParent)
+        {
+            if (!m_pcListener)
+                m_pcListener = m_pcParent;
+            m_pcSurface = m_pcParent->m_pcSurface;
+            m_dwUnke4 = m_pcParent->m_dwUnke4;
+            Unknown4efd90();
+            if (m_pcSurface)
+                Unknown33((unsigned long)m_pcSurface);
+        }
+        else
+            m_pcSurface = (CGfxWinPart*)new CDxSurface;
+    }
+    if (!m_pcParent && m_rcWin.IsSet() && m_pcSurface)
+    {
+        if (m_rcWin.GetWidth() > (int)m_pcSurface->m_dwSurfWidth || m_rcWin.GetHeight() > (int)m_pcSurface->m_dwSurfHeight)
+            m_pcSurface->Free();
+        if (!m_pcSurface->m_bLocked)
+        {
+            m_pcSurface->m_cName.Set("GfxWinBaseSurface");
+            m_pcSurface->SetPlain(m_rcWin.GetWidth(), m_rcWin.GetHeight(), 0, false);
+            m_pcSurface->Allocate(1, true, false);
+            m_pcSurface->SetTransparencyColor(0, 0, 0);
+            m_pcSurface->m_bOpaque = m_byBackAlpha == 0;
+            Unknown4efd90();
+            m_pcSurface->BlendRect(NULL, 0);
+            Unknown33((unsigned long)m_pcSurface);
+        }
+        if (!m_pcSurface->m_bLocked)
+        {
+            g_cLog.Printf("ERROR [GfxWin:%s]: Unable to create render surface.", m_cText.Str());
+            m_pcSurface->Free();
+            if (m_pcSurface)
+            {
+                delete m_pcSurface;
+                m_pcSurface = NULL;
+            }
+        }
+    }
 }
+
+// Near miss: 24 bytes, reload order of the screen rect.
+// FUNCTION: 0x4efd90 ?Unknown4efd90@CGfxWinBase@@QAEXXZ
+void CGfxWinBase::Unknown4efd90()
+{
+    if (!m_pcSurface)
+        return;
+    if (m_pcParent)
+    {
+        m_rcHit.SetPos(m_pcParent->m_rcHit.left + m_pcParent->m_rcPad.left + m_pcParent->m_sUnk84.m_rc.left + m_rcWin.left,
+                       m_pcParent->m_rcHit.top + m_pcParent->m_rcPad.top + m_pcParent->m_sUnk84.m_rc.top + m_rcWin.top);
+        m_rcFrame.SetPos(m_pcParent->m_rcClient.left + m_rcWin.left, m_pcParent->m_rcClient.top + m_rcWin.top);
+        CalcClientRect();
+    }
+    if (!m_bUnk33)
+        return;
+    m_bUnk33 = false;
+    if (!m_pcParent)
+    {
+        SRect rcScreen;
+        rcScreen = ((CDx7Api*)m_pcGfxEngine)->m_rcClip;
+        m_bUnk5b6 = true;
+        if (m_rcHit.GetWidth() > rcScreen.GetWidth())
+        {
+            SetScreenPos(rcScreen.left, m_rcHit.top, false);
+            SetSize(rcScreen.GetWidth(), m_rcWin.GetHeight(), false);
+        }
+        m_rcSrc = m_rcFrame;
+        if (m_rcHit.right < rcScreen.left)
+            MoveTo(rcScreen.left - m_rcHit.right + 5, 0, false);
+        if (m_rcHit.left > rcScreen.right)
+            MoveTo(rcScreen.right - m_rcHit.left - 5, 0, false);
+        if (m_rcHit.left < rcScreen.left)
+            m_rcSrc.left += rcScreen.left - m_rcHit.left;
+        if (m_rcHit.right > rcScreen.right)
+            m_rcSrc.right += rcScreen.right - m_rcHit.right;
+        if (m_rcHit.GetHeight() > rcScreen.GetHeight())
+        {
+            SetScreenPos(m_rcHit.left, rcScreen.top, false);
+            SetSize(m_rcWin.GetWidth(), rcScreen.GetHeight(), false);
+        }
+        if (m_rcHit.bottom < rcScreen.top)
+            MoveTo(0, rcScreen.top - m_rcHit.bottom + 5, false);
+        if (m_rcHit.top > rcScreen.bottom)
+            MoveTo(0, rcScreen.bottom - m_rcHit.top - 5, false);
+        if (m_rcHit.top < rcScreen.top)
+            m_rcSrc.top += rcScreen.top - m_rcHit.top;
+        if (m_rcHit.bottom > rcScreen.bottom)
+            m_rcSrc.bottom += rcScreen.bottom - m_rcHit.bottom;
+    }
+    else
+    {
+        m_bUnk5b6 = true;
+        if (m_bUnk4b3)
+        {
+            SRect rcParent;
+            rcParent = m_pcParent->m_rcClient;
+            if (m_rcFrame.GetWidth() > rcParent.GetWidth())
+            {
+                SetScreenPos(rcParent.left, m_rcFrame.top, false);
+                SetSize(rcParent.GetWidth(), m_rcWin.GetHeight(), false);
+            }
+            if (m_rcFrame.left < rcParent.left)
+                MoveTo(rcParent.left - m_rcFrame.left, 0, false);
+            if (m_rcFrame.right > rcParent.right)
+                MoveTo(rcParent.right - m_rcFrame.right, 0, false);
+        }
+        if (m_bUnk4b4)
+        {
+            SRect rcParent;
+            rcParent = m_pcParent->m_rcClient;
+            if (m_rcFrame.GetHeight() > rcParent.GetHeight())
+            {
+                SetScreenPos(m_rcFrame.left, rcParent.top, false);
+                SetSize(m_rcWin.GetWidth(), rcParent.GetHeight(), false);
+            }
+            if (m_rcFrame.top < rcParent.top)
+                MoveTo(0, rcParent.top - m_rcFrame.top, false);
+            if (m_rcFrame.bottom > rcParent.bottom)
+                MoveTo(0, rcParent.bottom - m_rcFrame.bottom, false);
+        }
+    }
+    m_bUnk5b6 = false;
+}
+
+// Near miss: the exe calls WriteCell.
+// FUNCTION: 0x4f0400 ?Write@CGfxWinBase@@UAEXAAVCDataStream@@@Z
+void CGfxWinBase::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)GFXWIN_STREAM_ID);
+    rcStream.Write((uint32)GFXWIN_STREAM_VERSION);
+    uint32 uBlock = rcStream.BeginBlock();
+    rcStream.Write(m_rcHit);
+    rcStream.Write((uint32)m_bVisible);
+    rcStream.EndBlock(uBlock);
+}
+
+// Near miss: the exe calls the last Read.
+// FUNCTION: 0x4f06d0 ?Read@CGfxWinBase@@UAE_NAAVCDataStream@@@Z
+bool CGfxWinBase::Read(CDataStream& rcStream)
+{
+    uint32 uId, uVersion, uSize;
+    rcStream.Read(uId);
+    if (uId != GFXWIN_STREAM_ID)
+    {
+        rcStream.Rewind(sizeof(uId));
+        return false;
+    }
+    rcStream.Read(uVersion);
+    if (uVersion != GFXWIN_STREAM_VERSION)
+    {
+        rcStream.SkipBlock();
+        return false;
+    }
+    rcStream.Read(uSize);
+    SRect rcWin;
+    rcStream.Read(rcWin);
+    SetRect((RECT*)&rcWin);
+    uint32 uShown;
+    rcStream.Read(uShown);
+    SetVisible(uShown != 0);
+    return true;
+}
+
+// FUNCTION: 0x4f02b0 ?CalcClientRect@CGfxWinBase@@QAEXXZ
+// (inline in the header)
 
 // FUNCTION: 0x4f0390
 void CGfxWinBase::ClearChildren()

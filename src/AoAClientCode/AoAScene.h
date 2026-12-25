@@ -16,9 +16,10 @@ class CDx7Api;
 #include "../GfxCode/GameWndMgr.hpp"
 
 #include "AoASceneParts.h"
+#include "AoA_PrefChange.hpp"
 #include "../AoAIncludeCode/GameView.hpp"
 
-class CSceneScale;                   // the class at 0x4e9fa0 (AoA_Scene.cpp)
+class CGammaWin;                     // GammaWin.hpp
 class CGfxTxtWin;                    // GfxTxtWin.hpp
 class CGfxWinBase;                   // GfxWinBase.hpp
 class CUserListWin;                  // AoA_UsrLstWin.hpp
@@ -48,6 +49,8 @@ public:
     void DrawFlight();               // 0x44d690 m_pfnDraw while flying (placeholder name)
     void UpdateTime();               // 0x44bfc0
     bool UpdateActiveEntityList();   // 0x44c090 (name from its log text)
+    // inline in AoA_Scene.cpp: moves the view and the ships (placeholder name)
+    void UpdateShips(class CGameSelf* pcSelf, class CGameShipLabel* pcLabel);
     void ShowMessage(const char* pcText);    // 0x44eb70
     void ShowChat(int iFrom, class CTargetFilter* pcTarget, const char* pcText);    // 0x44ecc0 (placeholder name)
     void AddEntity(SShipState* psState);     // 0x44ef80
@@ -58,7 +61,7 @@ public:
     void Update44be00();             // 0x44be00
     CDx7Api::SView* GetViewTarget(); // 0x44aeb0
     void Release();                  // 0x44aed0 (also the windowed-mode switch)
-    void PrepareArena();             // 0x44e040
+    bool PrepareArena();             // 0x44e040 (log text: "SetupWorldMode")
     // log text: "SetupFlightMode"
     bool StartOffline();             // 0x44de30
     void SaveLoginInfo();            // 0x455950 (placeholder name)
@@ -79,6 +82,8 @@ public:
     void SaveKeymap(int iConfig);   // 0x453580 (name from its message; 0 when the control settings close)
     // Turning m_bUnk1b6 on stops the turn and resets the guns; off recentres the cursor.
     void SetUnk1b6(bool bOn);        // 0x44f230
+    void StoreShipSettings(int iConfig);     // inline in AoA_SceneSetup.cpp (name from its message)
+    void RecallKeymap(int iConfig);  // inline in AoA_SceneSetup.cpp (name from its log text)
     bool LoadShipSettings();         // 0x4532f0 (name from its log text)
     void Fn44f730();                 // 0x44f730 m_pfnUnk18 while flying
     void StationGameLoop();          // 0x44dde0 (name from its log text)
@@ -154,7 +159,7 @@ public:
     CGameInfoDisp*    m_pcTextPages;      // +0x154
     CDamageDisp*      m_pcRefresh;        // +0x158 polled every 1.5 s while shown
     CSquadListWin*    m_pcSquadList;      // +0x15c
-    CSceneScale*      m_pcScale;          // +0x160
+    CGammaWin*      m_pcScale;          // +0x160
     CExplosionHdlr*   m_pcExplosions;     // +0x164
     CGfxWinBase*      m_pcUnk168;         // +0x168
     CUserListDx*      m_pcUserListDx;      // +0x16c
@@ -171,7 +176,7 @@ public:
     CPointProjection* m_pcPointProj;      // +0x198
     DWORD             m_dwUnk19c;         // +0x19c
     CDxMslDisplay*    m_pcMslDisplay;     // +0x1a0
-    CSceneNodeList    m_cNodes;           // +0x1a4
+    CPrefChange       m_cPrefs;           // +0x1a4 the display settings
     bool              m_bUnk1b4;          // +0x1b4
     bool              m_bUnk1b5;          // +0x1b5
     bool              m_bUnk1b6;          // +0x1b6

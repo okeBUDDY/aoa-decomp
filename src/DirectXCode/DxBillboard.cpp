@@ -333,3 +333,6 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice)
     pcStates->Set(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
     pcStates->Set(D3DRENDERSTATE_LIGHTING, TRUE);
 }
+
+// emitted here from headers
+// FUNCTION: 0x51daf0 ??_ECDxBillboard@@WCA@AEPAXI@Z

@@ -73,11 +73,7 @@ typedef CLinkIDNode<CKeyInfo, unsigned int> CKeyNode;
 class CKeyList : public CLinkIDList<CKeyInfo>
 {
 public:
-    CKeyList()
-    {
-        m_pcLastFound = NULL;
-        m_pcKeyMgr = NULL;
-    }
+    CKeyList();                                     // folded with 0x53c350
     void Clear()
     {
         RemoveAll();
