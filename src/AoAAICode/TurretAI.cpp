@@ -103,7 +103,6 @@ inline void CTurretAI::CheckAim(float fDist)
     m_bOnTarget = fAngle < fNear * NEAR_ANGLE + (FAR_ANGLE - fNear * FAR_ANGLE) ? 1 : 0;
 }
 
-// Near miss: only the order of four instructions at the start of the scan.
 // FUNCTION: 0x4e9660 ?DoTick@CTurretAI@@UAEXXZ
 void CTurretAI::DoTick()
 {
@@ -141,7 +140,7 @@ void CTurretAI::DoTick()
     {
         DWORD dwNow = g_cFrameStats.m_dwTime;
         m_dwScanTime = dwNow + SCAN_TIME;
-        CGameShip* pcOld = CTargetSeeker::m_pcTarget;
+        CGameShip* pcOld = GetTarget();
         if (!pcGun)
             pcShip->GetDamageLevel();
         if (pcOld)
@@ -182,11 +181,11 @@ void CTurretAI::DoTick()
             if (sShot.m_iResult == SShotPrediction::SHOT_NEAR || sShot.m_iResult == SShotPrediction::SHOT_INRANGE)
             {
                 CVector vDir;
-                vDir.SetDiff(sShot.m_vPos, pcGfx->GetWorldPosRef());
+                vDir.SetDiff(sShot.m_vPos, *(CVector*)pcGfx->GetWorldPos());
                 float fDist = vDir.NormalizeSafe();
                 if (fDist >= MIN_VECTOR_LEN)
                 {
-                    ToLocal(pcShipNode->GetMatrix(), &vDir);
+                    ToLocal(&pcShipNode->m_cFrame, &vDir);
                     m_cTurn.TurnFrame((CGameShipLabel*)pcGfx, CVector(TURN_RATE, TURN_RATE, TURN_RATE), &vDir,
                                       rvTargetSpeed);
                     CheckAim(fDist);

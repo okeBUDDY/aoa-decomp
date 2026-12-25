@@ -99,10 +99,18 @@ void CFxShape::Turn(CMatrix& rcMatrix)
 }
 
 // FUNCTION: 0x547770 ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
+// Near miss: the terms of the matrix sums are ordered differently.
 void CFxShape::SetMatrix(const CMatrix* pcMatrix)
 {
     m_cMatrix = *pcMatrix;
-    UpdateWorld();
+    m_vWorldPos = m_vPos;
+    m_vWorldDir = m_vDir;
+    m_cWorld = m_cFrame;
+    CFxMatrix& rcMatrix = m_cMatrix;
+    rcMatrix.Turn(m_vWorldPos);
+    m_vWorldPos += (const CVector&)rcMatrix.m_vPos;
+    rcMatrix.TurnDir(m_vWorldDir);
+    rcMatrix.TurnAxes(m_cWorld);
 }
 
 inline float AbsF(float f) { return f > 0.0f ? f : -f; }
@@ -159,7 +167,6 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDra
 #define FX_SHAPE_VERSION        0x10000
 
 // FUNCTION: 0x5478e0 ?Read@CFxShape@@QAE_NPAVCDataStream@@@Z
-// Near miss: the last call of SetMatrix is duplicated into the branches.
 bool CFxShape::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;
@@ -181,8 +188,9 @@ bool CFxShape::Read(CDataStream* pcStream)
     pcStream->Read((CXYZ_f&)m_vPos);
     pcStream->ReadDir((CXYZ_f&)m_vDir);
     m_vDir.NormalizeLen();
+    const CVector& rvDir = m_vDir;
     m_cFrame.m_vUp = m_vDir;
-    ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, m_vDir.y);
+    ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
     ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
     pcStream->Read(m_fStrength);
     float fUnk04;
@@ -221,7 +229,8 @@ bool CFxShape::Read(CDataStream* pcStream)
 // FUNCTION: 0x547d60 ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
 
 // FUNCTION: 0x547df0 ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
-// Near miss: DeleteNode stays a call and Skip is expanded.
+// Near miss: DeleteNode stays a call and Skip is expanded; with two more inline calls between
+// the reads and RemoveAll it matches.
 bool CFxShapeList::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;

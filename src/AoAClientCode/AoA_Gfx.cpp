@@ -2,7 +2,8 @@
 // 3D view of the game, its marks, texts and head-up display.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
-// Not used here: the number of declarations decides the order of two loads in 0x441fb0.
+// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
+#include "../UtilCode/Rect.hpp"      // unused
 #include "../UtilCode/Timer.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
@@ -39,6 +40,7 @@ static CGameShip* s_pcPicked;               // 0x5e2f5c what GetPickedShip found
 static bool s_bCenterDot;                   // 0x5e2f6c a dot shows the middle of the picture
 static bool s_bOutside;                     // 0x5e2f6d the camera is behind the ship
 // FUNCTION: 0x43a0f0
+// FUNCTION: 0x43a110
 static CDxFVFBlock s_cSpaceDust(0);         // 0x5e2eb0 the grid marks
 
 // FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
@@ -71,6 +73,7 @@ void SGfxElem4424e0::MoveTo(int iLeft, int iTop)
 
 // FUNCTION: 0x43a2a0
 CAoAGfx::CAoAGfx()
+    : m_a2af0(true), m_cMarkBlock(0)
 {
     m_bUnk26ef = true;
     m_bUnk26f0 = true;
@@ -99,8 +102,8 @@ CAoAGfx::CAoAGfx()
     m_a2cd8.SetSize(2);
     m_a2cec.SetSize(2);
     m_p2c9c = new CDxGunHeatDisplay;
-    m_a2cb8.m_uGrowBy = 32;
-    m_a2af0.m_uGrowBy = 3;
+    m_a2cb8.SetGrowBy(32);
+    m_a2af0.SetGrowBy(3);
     m_pWarning = new CDxCenterAim;
     m_p2c88 = new CDxBillboardMgr;
     m_p2c88->Init(this);
@@ -128,8 +131,8 @@ CAoAGfx::CAoAGfx()
     }
     m_cList2b40.Setup(1, 1, 0, 0);
     m_cList2b40.Enable(1);
-    m_a2b04.m_uGrowBy = 5;
-    m_a2b18.m_uGrowBy = 5;
+    m_a2b04.SetGrowBy(5);
+    m_a2b18.SetGrowBy(5);
 }
 
 extern bool g_bHideMeshes;              // 0x60784c
@@ -287,8 +290,8 @@ void CAoAGfx::Init()
     {
         float fSize = n * 6.0f;
         fSize = fSize / 256.0f + 2.0f;
-        m_sMarks.m_avRight[n].Set(fSize, 0.0f, 0.0f);
-        m_sMarks.m_avUp[n].Set(0.0f, fSize, 0.0f);
+        m_sMarkSides.m_avRight[n].Set(fSize, 0.0f, 0.0f);
+        m_sMarkSides.m_avUp[n].Set(0.0f, fSize, 0.0f);
     }
     m_dwUnk45ac = m_pImageMgr->Load("spikestar.tga", false, 0, 0);
 
@@ -358,7 +361,7 @@ void CAoAGfx::Init()
         }
     }
 
-    m_sMarks.m_cBlock.Setup(true, true, false, 1);
+    m_cMarkBlock.Setup(true, true, false, 1);
     m_uIconsTextureID = m_pImageMgr->Load("iconsh1.tga", false, 0, 0);
 #line 1474
     AOA_ASSERT(m_uIconsTextureID);
@@ -369,10 +372,10 @@ void CAoAGfx::Init()
     int iTexHeight = pcIconImg->m_pcSurface->m_dwSurfHeight;
     SRect rcIcon;
     rcIcon.SetPosSize(0, 0, 16, 16);
-    m_sMarks.m_dwUnka8 = m_sMarks.m_cBlock.AddRects(5, 0);
+    m_dwMarkRects = m_cMarkBlock.AddRects(5, 0);
     for (n = 0; n < 5; n++)
-        m_sMarks.m_cBlock.SetTex(m_sMarks.m_dwUnka8 + n, &rcIcon, iTexWidth, iTexHeight);
-    m_sMarks.m_cBlock.HideAll();
+        m_cMarkBlock.SetTex(m_dwMarkRects + n, &rcIcon, iTexWidth, iTexHeight);
+    m_cMarkBlock.HideAll();
 
     // the sight: an arrow above the middle, and one at each side turned towards it
     {
@@ -556,13 +559,6 @@ void CAoAGfx::SetShipFlag(CGameShip* pcShip, bool bOn)
 }
 
 extern class CTimer* g_pTimer;           // 0x5e350c
-
-inline void CopyVector(CVector* pvTo, const D3DVECTOR& rvFrom)
-{
-    pvTo->x = rvFrom.x;
-    pvTo->y = rvFrom.y;
-    pvTo->z = rvFrom.z;
-}
 
 inline float ACosF(float f) { return (float)acos(f); }
 inline float ASinF(float f) { return (float)asin(f); }
@@ -939,7 +935,7 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
         }
     }
 
-    m_sMarks.m_cBlock.HideAll();
+    m_cMarkBlock.HideAll();
     unsigned int uFlags = 0;
     CStr cText(32);
     int iText = 0;
@@ -989,13 +985,13 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
                 DWORD dwTeam = pcObject->m_pTeam ? pcObject->m_pTeam->m_dwTag : 1;
                 int iSpace = ((char)(int)pcObject->m_fUnk21c <= -2 && dwTeam != dwSelfTeam) ? 0 : 12;
                 pcTextMgr->GetInfo(dwText);
-                int iBlock = m_sMarks.m_dwUnka8 + uFlags;
-                m_sMarks.m_cBlock.Show(iBlock);
+                int iBlock = m_dwMarkRects + uFlags;
+                m_cMarkBlock.Show(iBlock);
                 DWORD dwFlagColor = dwAlpha | 0xeeeeee;
-                m_sMarks.m_cBlock.SetColor(iBlock, dwFlagColor);
+                m_cMarkBlock.SetColor(iBlock, dwFlagColor);
 SRect rc;
 rc.SetPosSize(iX - iSpace - 5, iTextY + 12, 10, 10);
-                m_sMarks.m_cBlock.SetRect(iBlock, &rc);
+                m_cMarkBlock.SetRect(iBlock, &rc);
                 uFlags++;
                 if (iSpace > 0)
                 {
@@ -1088,7 +1084,7 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x43a960 ??1CGfxList@@QAE@XZ
 // FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
 // FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
-// FUNCTION: 0x441840 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
+// FUNCTION: 0x441840 ??1?$CVarArray@USGfxElem4424e0@@@@QAE@XZ
 // FUNCTION: 0x441880 ??1?$CVarArray@VCGfxSpline@@@@QAE@XZ
 // FUNCTION: 0x4418c0 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
 // FUNCTION: 0x441c10 ?Remove@?$CVarArray@G@@QAEXJJ@Z
@@ -1242,7 +1238,6 @@ void CAoAGfx::DrawZones()
 // FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
 // FUNCTION: 0x4435c0 ??_GCLifeLinker@@UAEPAXI@Z
 // FUNCTION: 0x4435e0 ??1CLifeLinker@@UAE@XZ
-// Near miss: the exe calls the Remove of the indices here, ours expands it.
 // FUNCTION: 0x4438c0 ??1CDxWaveCube@@QAE@XZ
 // FUNCTION: 0x441ab0 ??1?$vector@GV?$allocator@G@std@@@std@@QAE@XZ
 // FUNCTION: 0x442a90 ?Remove@?$CVarArray@VCGfxSpline@@@@QAEXJJ@Z
@@ -1320,7 +1315,6 @@ void CAoAGfx::SetupShip(CGameShip* pcShip, bool bSelf)
         m_p45b0->Add(pcShip, false, CVector(0.0f, 0.0f, pcShip->m_pLabel->m_fTail));
 }
 
-// Near miss: 3 bytes, the order of the two registers in three addresses.
 // FUNCTION: 0x43b1b0 ?RemoveShip@CAoAGfx@@QAEXPAVCGameShip@@@Z
 void CAoAGfx::RemoveShip(CGameShip* pcShip)
 {
@@ -1358,7 +1352,13 @@ void CAoAGfx::RemoveShip(CGameShip* pcShip)
     }
 }
 
-// Near miss: only CVector::Set for the camera behind the ship, which the exe calls.
+inline CVector ScaleVector(const D3DVECTOR& rv, float f) { return (const CVector&)rv * f; }
+inline HRESULT SetViewTransform(IDirect3DDevice7*& rpDevice, D3DMATRIX* psMatrix)
+{
+    return rpDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, psMatrix);
+}
+
+// Near miss: 4 bytes, two temporaries of the camera sum have each other's stack slot.
 // FUNCTION: 0x43e310
 void CAoAGfx::UpdateView(CDx7Api::SView* pView)
 {
@@ -1381,21 +1381,28 @@ void CAoAGfx::UpdateView(CDx7Api::SView* pView)
 
     CVector vPos;
     CVector vAxis;
-    CopyVector(&vPos, pView->m_vPos);
+    CVector vRight;
+    vPos.x = pView->m_vPos.x;
+    vPos.y = pView->m_vPos.y;
+    vPos.z = pView->m_vPos.z;
     m_vCamPos = vPos;
-    CopyVector(&vAxis, pView->m_cFrame.m_vDir);
+    vAxis.x = pView->m_cFrame.m_vDir.x;
+    vAxis.y = pView->m_cFrame.m_vDir.y;
+    vAxis.z = pView->m_cFrame.m_vDir.z;
     m_vCamDir = vAxis;
     if (s_bOutside)
     {
-        m_vCamPos = vPos - m_vCamDir * 420.0f + (const CVector&)pView->m_cFrame.m_vUp * 100.0f;
+        m_vCamPos = vPos - m_vCamDir * 420.0f + ScaleVector(pView->m_cFrame.m_vUp, 100.0f);
         pcSelf->m_pLabel->Unknown4f9320(true);
     }
     else
         pcSelf->m_pLabel->Unknown4f9320(false);
-    CopyVector(&vAxis, pView->m_cFrame.m_vRight);
-    m_vCamRight = vAxis;
+    vRight.x = pView->m_cFrame.m_vRight.x;
+    vRight.y = pView->m_cFrame.m_vRight.y;
+    vRight.z = pView->m_cFrame.m_vRight.z;
+    m_vCamRight = vRight;
     m_sViewMatrix = ViewMatrix(m_vCamPos, m_vCamDir, m_vCamRight, 0.0f);
-    HRESULT hr = m_c3DSurface.m_pDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &m_sViewMatrix);
+    HRESULT hr = SetViewTransform(m_c3DSurface.m_pDevice, &m_sViewMatrix);
     if (hr)
         DxReportError(hr, "WARNING: set View Transform failed!", NULL, -1);
     m_pcSfxMgr->SetMatrix(0, NULL);
@@ -1854,7 +1861,7 @@ void CAoAGfx::DrawStars(bool bScene)
             int iColor = 255 - iDist * 255 / iFar;
             CVector vCenter(pacPoint[i].x, pacPoint[i].y, fViewDist);
             s_cSpaceDust.Show(i + 1);
-            s_cSpaceDust.Set3DRect(i + 1, &vCenter, &m_sMarks.m_avRight[iColor], &m_sMarks.m_avUp[iColor]);
+            s_cSpaceDust.Set3DRect(i + 1, &vCenter, &m_sMarkSides.m_avRight[iColor], &m_sMarkSides.m_avUp[iColor]);
             s_cSpaceDust.SetColor(i + 1, m_cMarkColors[iColor].m_dw);
         }
     }
@@ -1958,7 +1965,7 @@ void CAoAGfx::DrawWorld(bool bScene)
         m_pTextMgr->Draw(piDevice);
     rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     m_pImageMgr->SetTexture(m_uIconsTextureID, NULL, 0);
-    m_sMarks.m_cBlock.Draw(piDevice);
+    m_cMarkBlock.Draw(piDevice);
     m_p2c94->Draw(piDevice);
     m_p2c90->Draw(piDevice);
     rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
@@ -2384,3 +2391,5 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
     cFile.Close();
     pcScreen->Unlock(-1, NULL);
 }
+// Near miss: the exe calls the destructor for a single object, ours is expanded.
+// FUNCTION: 0x4170b0 ??_E?$CVarArray@USMeshState@@@@QAEPAXI@Z

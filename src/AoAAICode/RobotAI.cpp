@@ -194,15 +194,20 @@ void CRobotAI::TickMode5()
     }
 }
 
-// NEAR MISS: the exe runs out of inline budget before the third RandRange, so both of its
-// Ran1 calls stay calls; here the first one is still expanded.
+// A random turn rate; the exe expands RandRange here one level further down than for X and Y.
+static inline int RandTurn(int iFrom, WORD wTo)
+{
+    return g_pRandom->RandRange(iFrom, wTo);
+}
+
+// NEAR MISS: 62 bytes: which copy of the Y rate is negated, and scratch registers after it.
 // FUNCTION: 0x4e6b10 ?Jink@CRobotAI@@QAEXXZ
 void CRobotAI::Jink()
 {
     m_dwModeTime = g_pTimer->GetNow() + m_sParams.m_iMsToNextJink;
     int iX = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateX, m_pcShip->m_sState.m_usTurnRateX);
     int iY = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateY, m_pcShip->m_sState.m_usTurnRateY);
-    int iZ = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateZ, m_pcShip->m_sState.m_usTurnRateZ);
+    int iZ = RandTurn(-m_pcShip->m_sState.m_usTurnRateZ, m_pcShip->m_sState.m_usTurnRateZ);
     m_pcShip->m_sState.SetTurn(iX * 0.3333333f, iY * 0.3333333f, iZ * 0.25f);
     m_pcShip->m_sState.m_dwControls |= g_pRandom->RandBit() ? 1 : 0x20;
 }

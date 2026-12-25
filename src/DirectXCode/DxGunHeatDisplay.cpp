@@ -2,6 +2,8 @@
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
+#include "../UtilCode/Random.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -272,7 +274,7 @@ void CDxGunHeat::SetPos(float fX, float fY)
 }
 
 // FUNCTION: 0x530fb0 ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
-// Near miss: same steps, the exe keeps this in esi and the gun in edi, ours the other way round.
+// Near miss: only stack slots differ: the exe gives sDisc a slot of its own, ours shares the one of pcGun.
 void CDxGunHeat::Update(CGunShipSystem* pcGun)
 {
     if (m_cDisc.GetVertexCount() == 0 || m_cRing.GetVertexCount() == 0)
@@ -285,8 +287,9 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
             SGfxColor sGray;
             sGray.Set(0x55, 0x55, 0x55, 0x55);
             m_cDisc.SetAllColors(sGray);
-            sGray.Set(0x37, 0x37, 0x37, 0x37);
-            m_cRing.SetAllColors(sGray);
+            SGfxColor sRing;
+            sRing.Set(0x37, 0x37, 0x37, 0x37);
+            m_cRing.SetAllColors(sRing);
         }
         m_iCharge = NO_GUN;
     }
@@ -294,37 +297,38 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     CStr cGrade((unsigned int)TEXT_LENGTH);
     pcGun->AddGradeName(cGrade);
     if (m_dwText)
-        g_pDx7Api->m_pTextMgr->SetText(m_dwText, cGrade.m_pcStr);
+        g_pDx7Api->GetTextMgr()->SetText(m_dwText, cGrade.m_pcStr);
     else if (g_pDx7Api && g_pDx7Api->m_bActive)
     {
-        m_dwText = g_pDx7Api->m_pTextMgr->CreateText(cGrade.m_pcStr, TEXT_FONT, 1, TEXT_LENGTH);
+        m_dwText = g_pDx7Api->GetTextMgr()->CreateText(cGrade.m_pcStr, TEXT_FONT, 1, TEXT_LENGTH);
         int iTextX = (int)(GetRadius() + m_vPos.x + 2.0f);
         int iTextY = (int)m_vPos.y - 4;
         POINT ptText = { iTextX, iTextY };
-        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x964870bb, TEXT_FLAGS, &ptText, false, 0);
+        g_pDx7Api->GetTextMgr()->PlaceText(0, m_dwText, NULL, 0x964870bb, TEXT_FLAGS, &ptText, false, 0);
     }
 
     // the ring shows how much of the charge is there
     float fCharge = pcGun->GetF84();
-    float fFull = pcGun->GetF70();
-    int iLit = (int)(m_cRing.GetVertexCount() * fCharge / fFull);
+    int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetF70());
     DWORD* pdwColor = m_cRing.GetDiffuse(0);
-    int iStride = m_cRing.GetStride();
+    WORD wStride = m_cRing.GetStride();
     if (iLit > (int)m_cRing.GetVertexCount())
         iLit = m_cRing.GetVertexCount();
     for (int i = 0; i < iLit; i++)
     {
+        WORD wAt = (WORD)(i * wStride);
         if (i % 2)
-            pdwColor[(WORD)(i * iStride)] = 0x968585ad;
+            pdwColor[wAt] = 0x968585ad;
         else
-            pdwColor[(WORD)(i * iStride)] = 0x505079d4;
+            pdwColor[wAt] = 0x505079d4;
     }
     for (; iLit < (int)m_cRing.GetVertexCount(); iLit++)
     {
+        WORD wAt = (WORD)(iLit * wStride);
         if (iLit % 2)
-            pdwColor[(WORD)(iLit * iStride)] = 0x6e8e7212;
+            pdwColor[wAt] = 0x6e8e7212;
         else
-            pdwColor[(WORD)(iLit * iStride)] = 0x1e8e7212;
+            pdwColor[wAt] = 0x1e8e7212;
     }
     m_iCharge = (int)pcGun->GetF84();
 
@@ -351,16 +355,21 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
         SGfxColor sDisc;
         sDisc.m_ucAlpha = 0x5a;
         int iHalf = iHigh >> 1;
-        int iPart = iHeat < 0 ? 0 : iHeat;
+        int iPart = iHeat;
+        if (iPart < 0)
+            iPart = 0;
         if (iPart <= iHalf)
         {
-            sDisc.SetRGB(iPart * 164 / iHalf, iPart * 162 / iHalf, 255 - iPart * 141 / iHalf);
+            sDisc.m_ucBlue = 255 - iPart * 141 / iHalf;
+            sDisc.m_ucGreen = iPart * 162 / iHalf;
+            sDisc.m_ucRed = iPart * 164 / iHalf;
         }
         else
         {
             iPart -= iHalf;
-            iHalf = iHigh - iHalf;
-            sDisc.SetRGB(164 + iPart * 91 / iHalf, 162 - iPart * 162 / iHalf, 114 - iPart * 114 / iHalf);
+            sDisc.m_ucBlue = 114 - iPart * 114 / (iHigh - iHalf);
+            sDisc.m_ucGreen = 162 - iPart * 162 / (iHigh - iHalf);
+            sDisc.m_ucRed = 164 + iPart * 91 / (iHigh - iHalf);
         }
 
         BYTE ucAlpha = iHeat * 255 / iHigh;
@@ -371,6 +380,7 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
         if (iSegment)
             m_cDisc.SetColor(1, iSegment + 1, sSlice.GetARGB());
         m_iHeat = iHeat;
+        return;
     }
 }
 

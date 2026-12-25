@@ -2098,11 +2098,11 @@ void CDxSurface::VLine32(int x, int y, int iLen, DWORD dwColor)
 }
 
 // FUNCTION: 0x54ca30 ?Gradient16@CDxSurface@@QAEXPAUtagRECT@@KK0@Z
-// Near miss: registers.
+// Near miss: registers; the exe also keeps a 0 in edx at the start.
 void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll)
 {
-    unsigned int uPitch = (unsigned int)m_lPitch >> 1;
     WORD* pVid = (WORD*)m_pbBits;
+    unsigned int uPitch = (unsigned int)m_lPitch >> 1;
 #line 3014
     AOA_ASSERT(pVid);
     int iWidth = prc->right - prc->left + 1;
@@ -2127,24 +2127,24 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
     BYTE ucBlue = (BYTE)dwRight;
     BYTE ucGreen = (BYTE)(dwRight >> 8);
     BYTE ucRed = (BYTE)(dwRight >> 16);
-    int iRed = ucRed - ucRed1;
-    int iGreen = ucGreen - ucGreen1;
     int iBlue = ucBlue - ucBlue1;
+    int iGreen = ucGreen - ucGreen1;
+    int iRed = ucRed - ucRed1;
     // one row, copied to all of them
     CVarArray<WORD> cRow;
     cRow.SetSize(iWidth);
     int iAll = prcAll->right - prcAll->left + 1;
     if (!iAll)
         return;
+    int iBlueStep = -iBlue;
+    int iGreenStep = -iGreen;
+    int iRedStep = -iRed;
     int iPos = iX - prcAll->left + iWidth - 1;
     int iHalf = iAll >> 1;
-    int iR = iPos * iRed + iHalf;
-    int iG = iPos * iGreen + iHalf;
     int iB = iPos * iBlue + iHalf;
+    int iG = iPos * iGreen + iHalf;
+    int iR = iPos * iRed + iHalf;
     int i = iWidth;
-    iRed = -iRed;
-    iGreen = -iGreen;
-    iBlue = -iBlue;
     do
     {
         if (iPos >= 0 && iPos <= iAll)
@@ -2153,11 +2153,12 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
             ucGreen = (BYTE)(iG / iAll + ucGreen1);
             ucBlue = (BYTE)(iB / iAll + ucBlue1);
         }
-        iR += iRed;
-        iG += iGreen;
-        iB += iBlue;
+        iR += iRedStep;
+        iG += iGreenStep;
+        iB += iBlueStep;
         iPos--;
-        cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
+        i--;
+        cRow[i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
     } while (i);
     WORD* pwDest = pVid + uPitch * iY + iX;
     int iRows = prc->bottom - prc->top + 1;
@@ -2206,7 +2207,6 @@ void CDxSurface::CopyImage16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, 
 }
 
 // FUNCTION: 0x54cfb0 ?SetImage24To16@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
-// Near miss: the row skips are worked out in another order, as in 0x54d990..
 void CDxSurface::SetImage24To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest)
 {
     int iIndex = m_uCurrent;
@@ -2219,25 +2219,25 @@ void CDxSurface::SetImage24To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
         AOA_ASSERT(psInfo->piDxSurfaceBkp);
     }
     Lock(true, iIndex, NULL);
-    BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
 #line 3194
     AOA_ASSERT(psInfo->sDDSD.lpSurface);
+    BYTE* pbSurface = (BYTE*)psInfo->sDDSD.lpSurface;
     DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
     int iWidth = prcSrc->GetWidth();
     int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
     const BYTE* pbSrc = (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 3;
-    pbDest += (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel;
-    int iSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * 3;
+    WORD* pwDest = (WORD*)(pbSurface + (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel);
+    unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(RGBTRIPLE);
     for (int y = 0; y < prcSrc->GetHeight(); y++)
     {
         for (int x = 0; x < prcSrc->GetWidth(); x++)
         {
-            *(WORD*)pbDest = (WORD)PackColor(*(const DWORD*)pbSrc | 0xff000000);
-            pbDest += 2;
+            *pwDest = (WORD)PackColor(*(const DWORD*)pbSrc | 0xff000000);
             pbSrc += 3;
+            pwDest++;
         }
-        pbDest += iDestSkip;
-        pbSrc += iSrcSkip;
+        pwDest = (WORD*)((BYTE*)pwDest + iDestSkip);
+        pbSrc += uSrcSkip;
     }
     Unlock(iIndex, NULL);
     if (IsVideoMemory(iIndex))
@@ -2250,7 +2250,6 @@ void CDxSurface::SetImage24To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
 }
 
 // FUNCTION: 0x54d2b0 ?SetImage32To24@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
-// Near miss: the row skips are worked out in another order, as in 0x54d990..
 void CDxSurface::SetImage32To24(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest)
 {
     int iIndex = m_uCurrent;
@@ -2261,25 +2260,25 @@ void CDxSurface::SetImage32To24(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
         AOA_ASSERT(psInfo->piDxSurfaceBkp);
     }
     Lock(true, iIndex, NULL);
-    BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
 #line 3292
     AOA_ASSERT(psInfo->sDDSD.lpSurface);
+    BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
     DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
     int iWidth = prcSrc->GetWidth();
     int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
     const BYTE* pbSrc = (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 4;
     pbDest += (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel;
-    int iSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * 4;
+    unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(DWORD);
     for (int y = 0; y < prcSrc->GetHeight(); y++)
     {
         for (int x = 0; x < prcSrc->GetWidth(); x++)
         {
             *(DWORD*)pbDest = (DWORD)PackColor(*(const DWORD*)pbSrc);
-            pbDest += 3;
             pbSrc += 4;
+            pbDest += 3;
         }
         pbDest += iDestSkip;
-        pbSrc += iSrcSkip;
+        pbSrc += uSrcSkip;
     }
     Unlock(iIndex, NULL);
     if (IsVideoMemory(iIndex))
@@ -2322,7 +2321,6 @@ void CDxSurface::CopyImage32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, 
 }
 
 // FUNCTION: 0x54d6d0 ?SetImage24To32@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
-// Near miss: the row skips are worked out in another order, as in 0x54d990..
 void CDxSurface::SetImage24To32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest)
 {
     int iIndex = m_uCurrent;
@@ -2333,25 +2331,25 @@ void CDxSurface::SetImage24To32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
         AOA_ASSERT(psInfo->piDxSurfaceBkp);
     }
     Lock(true, iIndex, NULL);
-    BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
 #line 3414
     AOA_ASSERT(psInfo->sDDSD.lpSurface);
+    BYTE* pbDest = (BYTE*)psInfo->sDDSD.lpSurface;
     DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
     int iWidth = prcSrc->GetWidth();
     int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
     const BYTE* pbSrc = (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 3;
     pbDest += (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel;
-    int iSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * 3;
+    unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(RGBTRIPLE);
     for (int y = 0; y < prcSrc->GetHeight(); y++)
     {
         for (int x = 0; x < prcSrc->GetWidth(); x++)
         {
             *(DWORD*)pbDest = (DWORD)PackColor(*(const DWORD*)pbSrc | 0xff000000);
-            pbDest += 4;
             pbSrc += 3;
+            pbDest += 4;
         }
         pbDest += iDestSkip;
-        pbSrc += iSrcSkip;
+        pbSrc += uSrcSkip;
     }
     Unlock(iIndex, NULL);
     if (IsVideoMemory(iIndex))
@@ -2363,9 +2361,7 @@ void CDxSurface::SetImage24To32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
     }
 }
 
-// FUNCTION: 0x54d990
-// Near miss: the original computes the source row skip as ((right + 1) * 0x3fffffff
-// + left + iSrcPitch) * 4 and keeps the counters in other stack slots.
+// FUNCTION: 0x54d990 ?SetImage32To16@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
 void CDxSurface::SetImage32To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest)
 {
     int iIndex = m_uCurrent;
@@ -2385,20 +2381,21 @@ void CDxSurface::SetImage32To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitc
     AOA_ASSERT(psInfo->sDDSD.lpSurface);
     BYTE* pbSurface = (BYTE*)psInfo->sDDSD.lpSurface;
     DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
-    int iWidth = prcSrc->right - prcSrc->left + 1;
+    int iWidth = prcSrc->GetWidth();
     int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
     const DWORD* pdwSrc = (const DWORD*)pSrcBuf + prcSrc->top * iSrcPitch + prcSrc->left;
     WORD* pwDest = (WORD*)(pbSurface + (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel);
-    int iSrcSkip = iSrcPitch - (prcSrc->right + 1 - prcSrc->left);
-    for (int y = 0; y < prcSrc->bottom - prcSrc->top + 1; y++)
+    unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(DWORD);
+    for (int y = 0; y < prcSrc->GetHeight(); y++)
     {
-        for (int x = 0; x < prcSrc->right - prcSrc->left + 1; x++)
+        for (int x = 0; x < prcSrc->GetWidth(); x++)
         {
-            *pwDest++ = (WORD)PackColor(*pdwSrc);
+            *pwDest = (WORD)PackColor(*pdwSrc);
             pdwSrc++;
+            pwDest++;
         }
         pwDest = (WORD*)((BYTE*)pwDest + iDestSkip);
-        pdwSrc += iSrcSkip;
+        pdwSrc = (const DWORD*)((const BYTE*)pdwSrc + uSrcSkip);
     }
     Unlock(iIndex, NULL);
     if (IsVideoMemory(iIndex))
@@ -2481,7 +2478,6 @@ void CDxSurface::CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcDest, 
 }
 
 // FUNCTION: 0x54ded0 ?SetImage32To4444@CDxSurface@@QAEXPBXPAUSRect@@HPAUtagPOINT@@@Z
-// Near miss: registers.
 void CDxSurface::SetImage32To4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest)
 {
     DxLog(g_pDx7Api, "(Status) entering SetImage_32to4444");
@@ -2500,7 +2496,7 @@ void CDxSurface::SetImage32To4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPi
     int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
     const DWORD* pdwSrc = (const DWORD*)pSrcBuf + prcSrc->top * iSrcPitch + prcSrc->left;
     WORD* pwDest = puiTarget + m_dwSurfWidth * pptDest->y + pptDest->x;
-    int iSrcSkip = iSrcPitch - prcSrc->GetWidth();
+    unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(DWORD);
     for (int y = 0; y < prcSrc->GetHeight(); y++)
     {
         for (int x = 0; x < prcSrc->GetWidth(); x++)
@@ -2510,7 +2506,7 @@ void CDxSurface::SetImage32To4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPi
                 | ((dwColor >> 4) & 0xf));
         }
         pwDest += iDestSkip;
-        pdwSrc += iSrcSkip;
+        pdwSrc = (const DWORD*)((const BYTE*)pdwSrc + uSrcSkip);
     }
     Unlock(iIndex, NULL);
     if (IsVideoMemory(iIndex))

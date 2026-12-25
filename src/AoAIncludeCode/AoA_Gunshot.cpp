@@ -241,7 +241,18 @@ void CGunshotMgr::AddTarget(CGameShip* pcShip)
     }
 }
 
-// Near miss: the exe keeps the last CVector::Set a call and `this` in ebx.
+// Every ship in reach of a new shot becomes one of its targets.
+inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
+{
+    if (pcShip->m_pLabel != NULL && InReach(pcShot, pcShip))
+    {
+        SGunshotTarget& rsTarget = pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
+        rsTarget.m_pcShip = pcShip;
+        rsTarget.m_fScore = TargetScore(pcShot, pcShip);
+    }
+}
+
+// NEAR MISS: 28 bytes, the operand order of two products in the second CrossWith.
 // FUNCTION: 0x491520
 void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 {
@@ -274,7 +285,8 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
     pcShot->m_dwAge = 0;
     pcShot->m_dwLastProcess = g_cFrameStats.m_dwTime;
     pcShot->m_bProcess = true;
-    CVector vAim = pcItem->GetWorldDirRef();
+    CVector vAim;
+    vAim = pcItem->GetWorldDirRef();
     if (pcGun->m_iType != 0x11)
     {
         CVector vOff;
@@ -294,47 +306,25 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
     ((CVector&)pcShot->m_vUp).CrossWith((CVector&)pcShot->m_vRight);
     ((CVector&)pcShot->m_vUp).Normalize();
     pcShot->m_vAim = vAim;
-    float fSpeed = (float)pcGun->m_usSpeed;
-    (CVector&)pcShot->m_vDir = vAim * fSpeed;
+    pcShot->m_vDir = vAim * (float)pcGun->m_usSpeed;
     CVector vShip(pcShooter->m_sState.m_vUnk054.x, pcShooter->m_sState.m_vUnk054.y, pcShooter->m_sState.m_vUnk054.z);
     ((CVector&)pcShot->m_vDir) += vShip;
-    pcShot->m_fSpeed = ((CVector&)pcShot->m_vDir).GetLength();
+    pcShot->SetSpeed(((CVector&)pcShot->m_vDir).GetLength());
     ((CVector&)pcShot->m_vDir).Normalize();
     const D3DVECTOR& rvPos = *pcItem->GetWorldPos();
-    pcShot->m_vPos = rvPos;
-    pcShot->m_vLastPos = rvPos;
-    pcShot->m_fTravel = 0.0f;
+    pcShot->SetPos(rvPos);
+    pcShot->SetTravel(0.0f);
     pcShot->m_vOrigin = pcShot->m_vPos;
 
     unsigned int i;
     for (i = 0; i < g_pcWorld->m_usLimit; i++)
-    {
-        CGameShip* pcShip = g_pcWorld->GetShip(i);
-        if (pcShip->m_pLabel != NULL && InReach(pcShot, pcShip))
-        {
-            SGunshotTarget& rsTarget = pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
-            rsTarget.m_pcShip = pcShip;
-            rsTarget.m_fScore = TargetScore(pcShot, pcShip);
-        }
-    }
+        AddTarget(pcShot, g_pcWorld->GetShip(i));
     for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
-    {
-        if (pcShip->m_pLabel != NULL && InReach(pcShot, pcShip))
-        {
-            SGunshotTarget& rsTarget = pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
-            rsTarget.m_pcShip = pcShip;
-            rsTarget.m_fScore = TargetScore(pcShot, pcShip);
-        }
-    }
+        AddTarget(pcShot, pcShip);
     for (i = 0; i < g_pcWorld->m_ucGameType; i++)
     {
         CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
-        if (pcSelf->m_pLabel != NULL && InReach(pcShot, pcSelf))
-        {
-            SGunshotTarget& rsTarget = pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
-            rsTarget.m_pcShip = pcSelf;
-            rsTarget.m_fScore = TargetScore(pcShot, pcSelf);
-        }
+        AddTarget(pcShot, pcSelf);
     }
     if (g_pcWorld->m_pcWatchShip == NULL)
         return;
@@ -351,6 +341,7 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 // FUNCTION: 0x492800 ??_G?$CLinkIDNode@VCGunshot@@I@@UAEPAXI@Z
 // FUNCTION: 0x492930 ??1CGunshot@@QAE@XZ
 
+// NEAR MISS: 42 bytes, which of the hit flags and the own ship is in ecx and which in edx at the start.
 // FUNCTION: 0x491b70
 void CGunshotMgr::Update()
 {
@@ -411,9 +402,9 @@ void CGunshotMgr::Update()
             pcObj->m_dwLastAttacker = pcShot->m_dwOwner;
             if (!pcObj->m_bUnk1ec && pcObj->m_pLabel != NULL && pcObj->m_pLabel->m_fUnk164 < 1000.0f)
                 g_pcFlightEngine->Start(&pcObj->m_sState.m_sShake, 0.025f, 1.0f, 0.8f);
-            float fDamage = pcShot->m_usDamage;
             CGameShip* pcShooter = pcShot->m_pcShooter;
             float fScale = pcShot->m_fDamageScale;
+            float fDamage = pcShot->m_usDamage;
             if (pcShooter == g_pcWorld->GetSelf())
                 DoFromSelfTrivia((CGameSelf*)pcShooter, pcObj, fDamage, fScale);
             float fMul = 1.0f;
@@ -425,14 +416,14 @@ void CGunshotMgr::Update()
             }
             fScale = fMul * fScale;
             pcObj->TakeDamage(fDamage, fScale);
-            pcObj->SetAttacker(pcShooter->m_dwNetId);
+            pcObj->SetAttacker(pcShooter->GetNetId());
             if (pcObj == g_pcWorld->GetSelf())
-                g_pcWorld->m_pcHitTakenLog->Add(pcShot->m_dwOwner, pcShot->m_dwSystemId);
+                g_pcWorld->m_pcHitTakenLog->Add(pcShot->m_dwOwner, (char)pcShot->m_dwSystemId);
             else if (pcShot->m_bUnk60)
             {
                 g_pcWorld->IncPlayerUnk40();
                 if (pcObj->m_bUnk1b8)
-                    g_pcWorld->m_pcHitLog->Add(pcObj->m_dwNetId, pcShot->m_dwSystemId);
+                    g_pcWorld->GetHitLog()->Add(pcObj->GetNetId(), (char)pcShot->m_dwSystemId);
             }
             g_pClientComm->SetNextEvent(6);
             if (pcLabel->m_fUnk164 < sHit.m_fMaxDist)
@@ -473,19 +464,20 @@ inline void CGunshotMgr::Notify(CGameShipLabel* pcLabel, CGunshot* pcShot, SGfxH
 // The item's own test, with the shot's way as copies (placeholder name).
 static inline bool TestShot(CGfxItemBase* pcItem, CGunshot* pcShot, CGfxHitTest* pcHit)
 {
+    CVector& rvPos = (CVector&)pcShot->m_vLastPos;
     float fTravel = pcShot->m_fTravel;
     CVector vAim;
     vAim.x = pcShot->m_vAim.x;
     vAim.y = pcShot->m_vAim.y;
     vAim.z = pcShot->m_vAim.z;
-    return pcItem->HitTest((CVector&)pcShot->m_vLastPos, vAim, fTravel, pcHit);
+    return pcItem->HitTest(rvPos, vAim, fTravel, pcHit);
 }
 
 // Whether a shot hits the ship on its way since the last test. Far off the
 // ship's sphere is enough; near by the shot goes through the systems it meets,
 // losing some of its strength to each, until one stops it or it meets the hull.
 // FUNCTION: 0x491fb0
-// NEAR MISS: pcShot and the hit are in ebp and edi in the exe, in esi and ebp here.
+// NEAR MISS: in the second half pcShot and the hit are in ebp and edi in the exe, in esi and ebp here.
 bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* pcLabel, CGfxHitTest* pcHit)
 {
     CGfxItemBase* pcItem = (CGfxItemBase*)pcLabel;
@@ -508,8 +500,8 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
         if (!TestShot(pcItem, pcShot, &cHit))
             return false;
         float fPercent = 0;
-        float fScale = pcShot->m_fDamageScale;
         float fDamage = pcShot->m_usDamage;
+        float fScale = pcShot->m_fDamageScale;
         if (fDamage != 0.0f)
         {
             SGfxHit* psHull = NULL;
@@ -540,10 +532,10 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
                         pcShot->m_fDamageScale = fScale;
                         Notify(pcLabel, pcShot, psHit);
                         SShipListEntry sEntry;
-                        sEntry.m_pcObj = pcShip;
-                        sEntry.m_usSystemId = (unsigned short)pcSystem->m_dwId;
-                        sEntry.m_fCracking = fScale;
+                        sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
                         sEntry.m_fDeharm = fDamage;
+                        sEntry.m_fCracking = fScale;
+                        sEntry.m_pcObj = pcShip;
                         g_pGame->AddSelfEntry(sEntry);
                         if (fPercent >= 100.0f)
                             g_cBeams.OnSystemDestroyed(pcSystem, pcGfxItem);
@@ -558,7 +550,6 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
                 pcShot->m_fDamageScale = 0;
                 return true;
             }
-            return false;
         }
     }
     return false;
@@ -598,7 +589,7 @@ void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage
             fMul = 1.0f - cMod * -0.01f;
     }
     pcTarget->TakeDamage(fDamage, fMul * fScale);
-    pcTarget->SetAttacker(pcShooter->m_dwNetId);
+    pcTarget->SetAttacker(pcShooter->GetNetId());
 }
 
 // FUNCTION: 0x4925c0

@@ -23,35 +23,22 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
     m_fScale = fScale;
 }
 
-// The shot leaves the shooter at fSpeed while the target keeps its velocity, so
-// the time of the hit solves a quadratic.
-// Not matching yet (1,216 bytes against 1,329): the original loads vVel's three
-// parts before squaring them, which pushes vTo.z out of the FPU stack.
-// Near miss: the exe has more inline calls after the aim point, which keeps CVector::Set a call there.
-// FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
-void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
+static inline void SetScaled(CVector& rvTo, const CVector& rvVec, float fScale)
 {
-#line 109 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
-    AOA_ASSERT(pcSelf);
-    AOA_ASSERT(pcTgt);
-    CVector vVel = pcTgt->m_cNode.m_vVelocity;
-    vVel -= pcSelf->m_cNode.m_vVelocity;
-    const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
-    const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
-    CVector vTo;
-    vTo.x = rvSelf.x - rvTgt.x;
-    vTo.y = rvSelf.y - rvTgt.y;
-    vTo.z = rvSelf.z - rvTgt.z;
-    float fTime;
-    float fTime1;
-    float fTime2;
-    float fVel = vVel.GetLength();
-    float fA = fSpeed * fSpeed - fVel * fVel;
-    float fB = DotProduct(vTo, vVel) * 2.0f;
-    float fC = -SquareMagnitude(vTo);
-    float fRoot = fB * fB - fC * fA * 4.0f;
+    rvTo.Set(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
+}
+
+static inline void SetScreenPart(float& rfPart, float fValue)
+{
+    rfPart = fValue;
+}
+
+// Solves the quadratic for the time of the hit: the earlier of the two times
+// that are not in the past. False if there is none.
+static inline bool SolveTime(float fRoot, float fA, float fB, float& fTime1, float& fTime2, float& fTime)
+{
     if (fRoot < 0)
-        goto fail;
+        return false;
     fRoot = (float)sqrt(fRoot);
     fTime1 = (fRoot - fB) / (fA * 2.0f);
     fTime2 = (-fB - fRoot) / (fA * 2.0f);
@@ -67,39 +54,77 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     else if (fTime2 >= 0)
         fTime = fTime2;
     else
-        goto fail;
+        return false;
+    return true;
+}
+
+// The shot leaves the shooter at fSpeed while the target keeps its velocity, so
+// the time of the hit solves a quadratic.
+// Near miss: the exits of the solving part lie elsewhere, and three sums of
+// squares are added in another order (90 of 430 instructions).
+// FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
+void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
+{
+#line 109 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
+    AOA_ASSERT(pcSelf);
+    AOA_ASSERT(pcTgt);
+    CVector vVel = pcTgt->m_cNode.m_vVelocity;
+    vVel -= pcSelf->m_cNode.m_vVelocity;
+    const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
+    const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
+    CVector vTo;
+    float fTime;
+    float fTime1;
+    float fTime2;
+    float fA;
+    float fB;
+    float fRoot;
+    {
+        CVector vDiff(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
+        float fVel = vVel.GetLenRoot();
+        fA = fSpeed * fSpeed - fVel * fVel;
+        fB = DotProduct(vDiff, vVel) * 2.0f;
+        float fC = -SquareMagnitude(vDiff);
+        fRoot = fB * fB - fC * fA * 4.0f;
+    }
+    if (!SolveTime(fRoot, fA, fB, fTime1, fTime2, fTime))
+    {
+        psResult->Clear();
+        return;
+    }
     if (fTime < 0)
     {
         g_cLog.Printf("ASSERT_WARNING: Predictor Time1(%.2f) Time2 a(%.2f) b(%.2f)", fTime, fTime1, fTime2);
-fail:
         psResult->Clear();
         return;
     }
 
-    vTo.Set(vVel.x * fTime, vVel.y * fTime, vVel.z * fTime);
-    CVector vAim(vTo.x + rvTgt.x, vTo.y + rvTgt.y, vTo.z + rvTgt.z);
+    SetScaled(vTo, vVel, fTime);
+    CVector vAim = vTo + rvTgt;
     vTo.x = vAim.x - rvSelf.x;
     vTo.y = vAim.y - rvSelf.y;
     vTo.z = vAim.z - rvSelf.z;
-    psResult->m_vPos = vAim;
-    psResult->m_vDir = vTo;
+    psResult->SetPos(vAim);
+    psResult->SetDir(vTo);
     psResult->m_vDir /= psResult->m_vDir.GetLength();
-    psResult->m_iResult = SShotPrediction::SHOT_FAR;
+    psResult->SetResult(SShotPrediction::SHOT_FAR);
     psResult->m_fTime = fTime;
     if (fTime <= m_fMaxTime)
-        psResult->m_iResult = SShotPrediction::SHOT_INRANGE;
+        psResult->SetResult(SShotPrediction::SHOT_INRANGE);
     else if (m_fMaxTime + 2.0f > fTime)
-        psResult->m_iResult = SShotPrediction::SHOT_NEAR;
+        psResult->SetResult(SShotPrediction::SHOT_NEAR);
 
     if (m_fScale != 0)
     {
         CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
         if (SquareMagnitude(vVel) != 0)
         {
-            vVel = *(CVector*)&pcFrame->m_vDir;
-            vVel *= vTo.GetLength() * (1.0f / 13.0f);
+            vVel.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
+            float fLen = vTo.GetLen();
+            fLen *= (1.0f / 13.0f);
+            vVel *= fLen;
             vTo += vVel;
-            vTo /= vTo.GetLength();
+            vTo /= vTo.GetLen();
         }
         pcFrame->TransformBack(&vTo);
         if (vTo.z <= 0)
@@ -107,9 +132,10 @@ fail:
             psResult->Clear();
             return;
         }
+        float fCenterY = m_fCenterY;
         float fScale = m_fScale / vTo.z;
-        psResult->m_vScreen.x = vTo.x * fScale + m_fCenterX - 0.5f;
-        psResult->m_vScreen.y = -(vTo.y * fScale) + m_fCenterY - 0.5f;
+        SetScreenPart(psResult->m_vScreen.x, vTo.x * fScale + m_fCenterX - 0.5f);
+        SetScreenPart(psResult->m_vScreen.y, -(vTo.y * fScale) + fCenterY - 0.5f);
         psResult->m_vScreen.z = m_fScale;
     }
 }

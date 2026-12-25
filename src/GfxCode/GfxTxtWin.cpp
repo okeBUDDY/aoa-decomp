@@ -233,7 +233,8 @@ void CGfxTxtWin::NewLine()
     m_bDirty = true;
 }
 
-// Near miss: 2 bytes, operand order of two stores.
+static inline bool IsLineEnd(char c) { return c == '\n' || c == '\r'; }
+
 // FUNCTION: 0x4ed2b0 ?Printf@CGfxTxtWin@@UAAXPBDZZ
 void CGfxTxtWin::Printf(const char* pcFormat, ...)
 {
@@ -255,7 +256,7 @@ void CGfxTxtWin::Printf(const char* pcFormat, ...)
     const int* piCharWidth = GetFont()->m_aiCharWidth;
     for (; *pc; pc++)
     {
-        if (*pc != '\n' && *pc != '\r')
+        if (!IsLineEnd(*pc))
         {
             if (*pc != '[')
             {
@@ -303,7 +304,12 @@ void CGfxTxtWin::Printf(const char* pcFormat, ...)
     m_bDirty = true;
 }
 
-// Near miss: esi and ebp swapped.
+// FUNCTION: 0x4ed540
+bool CGfxTxtWin::Unknown4()
+{
+    return CGfxWinBase::Unknown4();
+}
+
 // FUNCTION: 0x4ed550 ?ClearDirty@CGfxTxtWin@@UAE_NXZ
 bool CGfxTxtWin::ClearDirty()
 {
@@ -320,7 +326,7 @@ bool CGfxTxtWin::ClearDirty()
         int iX = rc.left + 1;
         int iY = rc.top - 1;
         int iBottom = rc.bottom - iLineHeight + 1;
-        unsigned int uWidth = rc.right - rc.left;
+        unsigned int uWidth = rc.GetWidth() - 1;
         if (iBottom < iY)
             iBottom = iY;
         const int* piCharWidth = GetFont()->m_aiCharWidth;
@@ -340,7 +346,7 @@ bool CGfxTxtWin::ClearDirty()
             for (; pcNode; pcNode = pcNode->m_pcNext)
             {
                 CGfxTextRow* pcRow = pcNode->m_pcItem;
-                const char* pcText = pcRow->m_cText.GetBuffer();
+                const char* pcText = pcRow->m_cText.m_pcStr;
                 unsigned long dwColor = (pcRow->m_dwFlags & 1) ? pcRow->m_dwColor : m_dwTextColor;
                 if (iY > iBottom)
                 {
@@ -365,7 +371,7 @@ bool CGfxTxtWin::ClearDirty()
                 }
                 else
                 {
-                    const char* pc = pcRow->m_cText.GetBuffer();
+                    const char* pc = pcRow->m_cText.m_pcStr;
                     if (m_bUnk12c2)
                     {
                         // as much of the end as fits
@@ -385,7 +391,7 @@ bool CGfxTxtWin::ClearDirty()
         {
             // the cursor
             uRowWidth += m_rcClient.left;
-            int iCurY = GetFont()->m_iSize - m_iUnk14c - iLineHeight + iY;
+            int iCurY = GetFont()->GetSize() - m_iUnk14c - iLineHeight + iY;
             if ((int)uRowWidth + 2 <= m_rcClient.right)
             {
                 switch (m_dwUnk138)

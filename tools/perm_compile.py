@@ -22,7 +22,8 @@ def main():
         cpp = os.path.join(d, os.path.basename(src))
         shutil.copy(cand, cpp)
         obj = os.path.join(d, 'out.obj')
-        inc = ['/I' + os.path.join(ROOT, 'orig', 'xaudio'), '/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src), '/I' + os.path.join(ROOT, 'orig')]
+        inc = ['/I' + os.path.join(ROOT, 'orig', 'xaudio'), '/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src), '/I' + os.path.join(ROOT, 'orig'),
+               '/I' + os.path.join(ROOT, 'tools', 'stlnames')]
         r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, os.path.relpath(cpp, ROOT)],
                            cwd=ROOT, capture_output=True, text=True, errors='replace')
         if r.returncode != 0 or not os.path.exists(obj):

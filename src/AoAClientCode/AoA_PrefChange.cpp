@@ -22,12 +22,11 @@ CPrefChange::CPrefChange()
 }
 
 // FUNCTION: 0x448ba0 ?Write@CPrefChange@@QAEXAAVCDataStream@@@Z
-// Near miss (inline budget): the original calls BeginBlock out of line.
 void CPrefChange::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)PREFCHANGEDATAID);
     rcStream.Write((uint32)PREFCHANGEDATAVER);
-    uint32 uCellID = rcStream.BeginBlock(sizeof(uint32));
+    uint32 uCellID = rcStream.BeginBlock();
     rcStream.Write((uint32)m_uNodeCount);
     for (CLinkIDNode<CDataStream, CStr>* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {

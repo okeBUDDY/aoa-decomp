@@ -36,7 +36,7 @@ public:
     void Update()
     {
         if (m_bRecreate || !m_hFont)
-            if (!m_cName.IsEmpty())
+            if (!IsStrEmpty(m_cName))
                 Create(m_cName, m_iSize, m_iWidth);
     }
     HFONT GetHandle()                                        // 0x50ab70
@@ -86,6 +86,7 @@ public:
     }
 
     void UseColor() { m_bColorSet = 1; }
+    void SetSpacing(int iSpacing) { m_iSpacing = iSpacing; }
     void ClearColor() { m_bColorSet = 0; }
 
     CStr          m_cName;            // +0x00

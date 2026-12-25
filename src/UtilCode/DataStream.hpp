@@ -342,13 +342,19 @@ public:
 
     // Reserve a uSize-byte size field and remember where it is; EndBlock
     // fills it in. Out-of-line copy at 0x4499e0.
+    // Written with a few named locals: VC6 weighs the source, and a shorter body is expanded
+    // in places where the original calls it.
     uint32 BeginBlock(uint32 uSize)
     {
         SDataMark sMark;
-        sMark.uOff = m_szWritePtr - m_szDataBuf;
+        uint32 uOff = m_szWritePtr - m_szDataBuf;
+        sMark.uOff = uOff;
         sMark.uSize = uSize;
-        m_szWritePtr += uSize;
-        return m_cResCellArray.Add(sMark);
+        char* szNext = m_szWritePtr;
+        szNext = szNext + uSize;
+        m_szWritePtr = szNext;
+        uint32 uCellID = m_cResCellArray.Add(1, &sMark);
+        return uCellID;
     }
     // the usual 4-byte size field (placeholder name). The extra level is what keeps
     // BeginBlock itself out of line in the systems' Write functions.

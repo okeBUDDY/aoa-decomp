@@ -60,6 +60,9 @@ SSquadData::SSquadData()
 {
 }
 
+// Near miss: the original's copy starts with m_bSimpleCopy = true (the by-value lists of
+// OCNameSearch.cpp need false), and loads m_uGrowBy before the count.
+// FUNCTION: 0x4c5060 ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
 // FUNCTION: 0x4c5190 ?SetName@SSquadData@@QAEXPBD@Z
 void SSquadData::SetName(const char* pcName)
 {

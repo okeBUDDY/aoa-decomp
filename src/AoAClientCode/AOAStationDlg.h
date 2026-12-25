@@ -132,6 +132,9 @@ public:
     void SetListMode(int iMode);        // 0x458cc0 which players the list view shows
     void FillListFromStation();         // 0x458d40
     void FillListFromSquadMgr();        // 0x458e40
+    void ListPlayers();                 // expanded in the two above and in the dialog procedure
+    void ShowPlayers(int iMode);
+    void StoreDisplay();
     void Resize();                      // 0x458970 (WM_SIZE)
     void InitControls(HWND hDlg);       // 0x457810
     void FillDisplayCombos();           // 0x457e80
@@ -203,6 +206,52 @@ public:
             rcPair.m_dwA = iColumn;
             ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
             m_dwUnkf8 = iColumn;
+        }
+    }
+
+    void SetServer(int iServer) { m_iServer = iServer; }
+    class CRichTextWnd* GetTextWnd() { return m_pcTextWnd; }
+
+    // WM_SIZING: the window never gets smaller than it was made.
+    void OnSizing(RECT* pRect)
+    {
+        if (pRect->right - pRect->left < m_sizeInit.cx)
+            pRect->right = pRect->left + m_sizeInit.cx;
+        if (pRect->bottom - pRect->top < m_sizeInit.cy)
+            pRect->bottom = pRect->top + m_sizeInit.cy;
+    }
+
+    // A click on a column header: sort by it and turn its order round.
+    void OnColumnClick(int iColumn)
+    {
+        if (m_hNotifyListWnd)
+        {
+            SStationPair& rcPair = m_cPairs[iColumn];
+            rcPair.m_dwA = iColumn;
+            ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
+            rcPair.NextSortState(false);
+            m_dwUnkf8 = iColumn;
+        }
+    }
+
+    // Mark a player whose coming and going is announced, and give a sample of it.
+    void SetPlayerNotify(int iId);
+
+    // Select the first player whose name (column 0) begins with a text.
+    void SelectPlayer(int iColumn, const char* pcText)
+    {
+        if (iColumn == 0)
+        {
+            ListView_SetItemState(m_hNotifyListWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+            LVFINDINFO cFind;
+            cFind.flags = LVFI_PARTIAL;
+            cFind.psz = pcText;
+            int iItem = ListView_FindItem(m_hNotifyListWnd, -1, &cFind);
+            if (iItem >= 0)
+            {
+                ListView_SetItemState(m_hNotifyListWnd, iItem, -1, LVIS_SELECTED | LVIS_FOCUSED);
+                ListView_EnsureVisible(m_hNotifyListWnd, iItem, 0);
+            }
         }
     }
 

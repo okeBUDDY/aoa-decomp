@@ -58,7 +58,7 @@ CDxTgtIcon::~CDxTgtIcon()
 }
 
 // FUNCTION: 0x556470 ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@USShipMark@@I@@PAV?$CVarArray@VCVector@@@@@Z
-// Near miss: the same but for a jump over xor eax, eax where the ship watched is unknown (four bytes, then all jumps differ) and the place of one load.
+// Near miss: the place of one load in the lead mark of the target's ring.
 void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
 {
     unsigned int i;
@@ -79,7 +79,7 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
     if (pcSelf->m_bChaseTarget)
         pcChased = pcSelf->m_pTarget;
     else
-        pcChased = NULL;
+        memset(&pcChased, 0, sizeof(pcChased));
     DWORD dwChasedId = pcChased ? pcChased->m_dwNetId : 0;
     for (CLinkIDNode<SShipMark, unsigned int>* pcNode = pcMarks->m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     {
@@ -154,27 +154,27 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
 }
 
 // FUNCTION: 0x556950 ?AddAttacker@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
-// Near miss: 31 bytes: two stores around the conversion of the number stand the other way round.
 void CDxTgtIcon::AddAttacker(SShipMark* psMark, SGfxPoint* pvPos)
 {
     CGameShip* pcShip = psMark->m_pcShip;
     float fSize = pcShip->m_pLabel->m_fUnk164 * g_pDx7Api->m_c3DSurface.m_fViewDist / (unsigned int)psMark->m_iDist;
-    if (fSize > 21.0f)
-        return;
-    if (fSize > 25.0f)
-        fSize = 25.0f;
-    else if (fSize < 12.0f)
-        fSize = 12.0f;
-    DWORD dwColor = 0xff0000 + (g_pGame->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker ? 0xff : 0);
-    WORD wFirst = g_cGfxList.Enable(true);
-    float fTop = pvPos->y - fSize - 4.0f;
-    float fY = ROUND(fTop);
-    float fX = ROUND(pvPos->x);
-    int iY = (int)fY;
-    int iX = (int)fX - 8;
-    SRect rc(iX, iY, iX + 16, iY + 3);
-    g_cGfxList.SetPosition(wFirst, &rc, 0.0f, 1.0f);
-    g_cGfxList.SetColor(wFirst, 4, dwColor | 0xff000000);
+    if (fSize <= 21.0f)
+    {
+        if (fSize > 25.0f)
+            fSize = 25.0f;
+        else if (fSize < 12.0f)
+            fSize = 12.0f;
+        DWORD dwColor = 0xff0000 + (g_pGame->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker ? 0xff : 0);
+        WORD wFirst = g_cGfxList.Enable(true);
+        float fTop = pvPos->y - fSize - 4.0f;
+        float fY = ROUND(fTop);
+        float fX = ROUND(pvPos->x);
+        int iY = (int)fY;
+        int iX = (int)fX - 8;
+        SRect rc(iX, iY, iX + 16, iY + 3);
+        g_cGfxList.SetPosition(wFirst, &rc, 0.0f, 1.0f);
+        g_cGfxList.SetColor(wFirst, 4, dwColor | 0xff000000);
+    }
 }
 
 // FUNCTION: 0x556ab0 ?AddDot@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
@@ -364,7 +364,7 @@ void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
 }
 
 // FUNCTION: 0x5573b0 ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
-// Near miss: 569 bytes: the exe works out fX * fSlope before the length and keeps it on the FPU stack.
+// Near miss: the arrow's tail: the exe keeps its first two sums in plain floats and has one stack slot less.
 void CDxTgtIcon::AddArrow(SShipMark* psMark)
 {
     CGameShipLabel* pcLabel = psMark->m_pcShip->m_pLabel;
@@ -378,7 +378,7 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     float fWidth = iWindow * 6 + 96.0f;
     float fHeight = iWindow * 6 + 69.0f;
     float fSlope = vWay.y / vWay.x;
-    float fX = sqrtf(1.0f / (fSlope * fSlope / (fHeight * fHeight) + 1.0f / (fWidth * fWidth)));
+    float fX = (float)sqrt(1.0f / (fSlope * fSlope / (fHeight * fHeight) + 1.0f / (fWidth * fWidth)));
     if (vWay.x < 0.0f)
         fX = -fX;
     CGfxList* pcTriangles = &m_cLists[ceListTriangles];
@@ -390,12 +390,12 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     pwIndices[1] = iFirst + 1;
     pwIndices[2] = iFirst + 2;
     pcTriangles->SetColor(iFirst, 3, dwColor);
-    float fY = fX * fSlope;
+    SGfxPoint vOn;
+    vOn.Set(fX, fX * fSlope);
     float fLen = sqrtf(vWay.x * vWay.x + vWay.y * vWay.y);
     SGfxPoint vStep;
-    vStep.x = vWay.x * 5.0f / fLen;
-    vStep.y = vWay.y * 5.0f / fLen;
-    vWay.Set((int)(g_pDx7Api->m_uWidth >> 1) + fX, (int)(g_pDx7Api->m_uHeight >> 1) + fY);
+    vStep.Set(vWay.x * 5.0f / fLen, vWay.y * 5.0f / fLen);
+    vWay.Set((int)(g_pDx7Api->m_uWidth >> 1) + vOn.x, (int)(g_pDx7Api->m_uHeight >> 1) + vOn.y);
     pcTriangles->SetVertexRHW(iFirst, vWay.x + vStep.x, vWay.y + vStep.y, 0.0f, 1.0f);
     pcTriangles->SetVertexRHW(iFirst + 1, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
     pcTriangles->SetVertexRHW(iFirst + 2, vWay.x - vStep.y, vWay.y + vStep.x, 0.0f, 1.0f);
@@ -406,19 +406,19 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     pwIndices = pcLines->AddIndices(4, true);
     float fTail = psMark->m_iWindow + 0.3f;
     SGfxPoint vEnd;
-    vEnd.x = vWay.x - fTail * vStep.x * 1.6f;
-    vEnd.y = vWay.y - fTail * vStep.y * 1.6f;
+    vEnd.Set(vWay.x - fTail * vStep.x * 1.6f, vWay.y - fTail * vStep.y * 1.6f);
     pcLines->SetColor(iFirst, 4, 0x33ffffff);
     pcLines->SetVertexRHW(iFirst, vWay.x, vWay.y, 0.0f, 1.0f);
-    float fLineY = vEnd.y - vStep.y;
-    float fLineX = vEnd.x - vStep.x;
-    pcLines->SetVertexRHW(iFirst + 1, fLineX, fLineY, 0.0f, 1.0f);
-    vWay.x = fLineX - vStep.y * 0.5f;
-    vWay.y = fLineY + vStep.x * 0.5f;
+    SGfxPoint vLine;
+    vLine.Set(vEnd.x - vStep.x, vEnd.y - vStep.y);
+    pcLines->SetVertexRHW(iFirst + 1, vLine.x, vLine.y, 0.0f, 1.0f);
+    vWay.Set(vLine.x, vLine.y);
+    vWay.x -= vStep.y * 0.5f;
+    vWay.y += vStep.x * 0.5f;
     pcLines->SetVertexRHW(iFirst + 2, vWay.x, vWay.y, 0.0f, 1.0f);
     pcLines->SetVertexRHW(iFirst + 3, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
     for (WORD i = 0; i < 4; i++)
-        *pwIndices++ = iFirst + i;
+        pwIndices[i] = iFirst + i;
 
     float fText = psMark->m_iWindow * 0.7f;
     POINT pt;

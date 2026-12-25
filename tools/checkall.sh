@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Clean full check with one check.py per source file, JOBS at a time (default: CPU count).
 # Writes build/check_full.log, then prints compile errors and tools/progress.py.
+# A cl.exe that died under Wine can hang: such a file is stopped after 240 s and tried once more.
 # usage: tools/checkall.sh        KEEP_OBJ=1 tools/checkall.sh reuses build/obj
 set -euo pipefail
 unset TMPDIR
@@ -12,8 +13,9 @@ rm -rf build/checkparts; mkdir -p build/checkparts
 imp=$(grep -rlE '#include ".*ActiveSkin\.h"|^#import' src | grep -v '/ActiveSkin\.h$' | sort)
 if grep -qv '\.cpp$' <<<"$imp"; then echo "a header includes ActiveSkin.h: checkall.sh can't tell which files import it" >&2; exit 1; fi
 { tr '\n' ' ' <<<"$imp"; echo; find src -name '*.cpp' | sort | grep -vxF "$imp"; } | xargs -P "${JOBS:-$(nproc)}" -d '\n' -I{} sh -c \
-  'for f in $1; do python3 tools/check.py "$f" > "build/checkparts/$(echo "$f" | tr / _).log" 2>&1 || true; done' _ {}
+  'for f in $1; do for try in 1 2; do timeout -k 5 240 python3 tools/check.py "$f" > "build/checkparts/$(echo "$f" | tr / _).log" 2>&1; [ $? -ge 124 ] || break; done; done; true' _ {}
 cat build/checkparts/*.log > build/check_full.log
 grep -E '^ERR|error C|Traceback' build/check_full.log || true
+for l in build/checkparts/*.log; do grep -q 'annotated functions match' "$l" || echo "no result: $l"; done
 python3 tools/progress.py
 if grep -q Traceback build/check_full.log; then echo 'check.py crashed on some files' >&2; exit 1; fi

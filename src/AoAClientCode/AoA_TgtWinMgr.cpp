@@ -52,7 +52,7 @@ void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtI
     m_pcSelfRef = m_pcWorld->GetSelf();
     AOA_ASSERT(m_pcSelfRef);
     AOA_ASSERT(pcTgtInfo);
-    m_pcTgtInfoRef = pcWorld->m_pcArena;
+    SetArena(pcWorld->m_pcArena);
     for (unsigned int j = 0; j < m_cTgtWinArray.GetCount(); j++)
     {
         if (m_cTgtWinArray[j])

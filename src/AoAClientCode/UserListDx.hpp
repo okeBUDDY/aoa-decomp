@@ -74,12 +74,24 @@ struct SUserEntry                                   // 0x60 bytes
     CSimpleVarArray<DWORD> m_cSegments;   // +0x4c
 };
 
+// The vertices of a column (placeholder name): copied with Assign.
+class CUserVertexList : public CVarArray<unsigned int>
+{
+public:
+    CUserVertexList& operator=(const CUserVertexList& rcOther)
+    {
+        m_bSimpleCopy = rcOther.m_bSimpleCopy;
+        Assign(rcOther.m_uCount, rcOther.m_pacList);
+        return *this;
+    }
+};
+
 // One column.
 struct SUserColumn                                  // 0x34 bytes
 {
     unsigned int m_uId;              // +0x00
     int          m_iWidth;           // +0x04
-    CVarArray<unsigned int> m_cVertices;    // +0x08 its first vertex in each body texture
+    CUserVertexList m_cVertices;     // +0x08 its first vertex in each body texture
     int          lFVFSegCount;       // +0x1c rectangles in each (original name)
     SRect        m_sTex;             // +0x20 of the first line
     bool         m_bAscending;       // +0x30
@@ -114,12 +126,6 @@ public:
 };
 
 // A window without a drawing of its own.
-class CUserBar : public CGfxWin
-{
-public:
-    CUserBar() : CGfxWin(NULL) {}
-};
-
 class CUserListDx : public CGfxWin, public IWinNotify, public IWinBtnNotify     // 0x4f4 bytes
 {
 public:
@@ -216,7 +222,7 @@ private:
     bool          m_bShowFps;        // +0x480 once m_bDetails is set
     bool          m_bShowShields;    // +0x481
     CVarArray<CUserPanel>     m_cPanels;     // +0x484
-    CVarArray<CUserBar>       m_cBars;       // +0x498 where the hidden parts come out
+    CVarArray<CGfxWin>       m_cBars;       // +0x498 where the hidden parts come out
     CVarArray<SUserFramePart> m_cFrameParts; // +0x4ac
     CLinkIDList<SUserEntry>   m_cEntries;    // +0x4c0
     CVarArray<SUserColumn>    m_cUnk4d0;     // +0x4d0

@@ -82,14 +82,12 @@ void CPlayerLoginInfo::Reset()
     m_cRecords8.Remove(-1, -1);
 }
 
-// near miss: the original computes the record address in ecx and loads eDisposition into eax
 // FUNCTION: 0x47b100 ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition)
 {
-    SLoginRecord64* pcRecord = &m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)];
-    pcRecord->m_dwState = eDisposition;
+    m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)].m_dwState = eDisposition;
     g_cLog.Printf("(CPlayerLoginInfo::StorePlayerDisp) uPlayerGlobalUniqueID(%d), Disposition(%s)",
-                  uPlayerGlobalUniqueID, g_cDispMgr.m_cInfos.m_pacList[eDisposition].m_cName);
+                  uPlayerGlobalUniqueID, g_cDispMgr.m_cInfos.m_pacList[eDisposition].m_acKey);
 }
 
 // FUNCTION: 0x47b1a0 ?StorePlayerBlipType@CPlayerLoginInfo@@QAEXHH@Z
@@ -127,18 +125,14 @@ void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
 DWORD CPlayerLoginInfo::GetPlayerState(int iId)
 {
     int i = FindRecord(iId);
-    if (i < 0)
-        return 0;
-    return m_cRecords.m_pacList[i].m_dwState;
+    return i >= 0 ? m_cRecords.m_pacList[i].m_dwState : 0;
 }
 
 // FUNCTION: 0x47b320 ?GetPlayerUnk08@CPlayerLoginInfo@@QAEKH@Z
 DWORD CPlayerLoginInfo::GetPlayerUnk08(int iId)
 {
     int i = FindRecord(iId);
-    if (i < 0)
-        return 0;
-    return m_cRecords.m_pacList[i].m_dwUnk08;
+    return i >= 0 ? m_cRecords.m_pacList[i].m_dwUnk08 : 0;
 }
 
 // FUNCTION: 0x47b380

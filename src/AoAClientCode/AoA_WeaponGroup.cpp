@@ -38,8 +38,8 @@ CWeaponGroupDisp::CWeaponGroupDisp()
     SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Description"), 100);
     psColumn->m_cFont.SetColor(0x70, 0x84, 0xc7);
     psColumn->m_cFont.Create(CStr("Small Fonts"), 8, 0);
-    psColumn->m_cFont.m_iSpacing = 1;
-    psColumn->m_iAlign = 2;
+    psColumn->m_cFont.SetSpacing(1);
+    psColumn->SetAlign(2);
     psColumn->m_bEditable = true;
     psColumn->m_iIndent = 5;
     m_cTable.SetPadding(5, 0);
@@ -99,7 +99,6 @@ void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject)
     SetGroup(pcSystems->GetCurrentValue());
 }
 
-// Near miss: 2 bytes, the order of two loads.
 // FUNCTION: 0x421060 ?SetGfxEngine@CWeaponGroupDisp@@UAEXPAX@Z
 void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
 {
@@ -107,8 +106,8 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
     m_pcImgFrame = pcImageMgr->GetSurface(pcImageMgr->LoadPicture("WeapDisp.tga", 0, 1, 0), NULL);
 #line 122
-    AOA_ASSERT(m_pcImgFrame);
-    m_pcImgFrame->SetTransparencyColor(0, 0, -1);
+    AOA_ASSERT(GetImgFrame());
+    GetImgFrame()->SetTransparencyColor(0, 0, -1);
     m_pcImgGunA = pcImageMgr->GetSurface(pcImageMgr->LoadPicture("GunIcon1.tga", 0, 1, 0), NULL);
 #line 127
     AOA_ASSERT(m_pcImgGunA);
@@ -130,7 +129,7 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     SetPoint(m_sTitlePos, 8, 0);
     m_rcTitle.SetPos(8, 12);
     m_rcTitle.SetSize(121, 12);
-    SetSize(m_pcImgFrame->GetSurfWidth(), m_pcImgFrame->GetSurfHeight(), true);
+    SetSize(GetImgFrame()->GetSurfWidth(), GetImgFrame()->GetSurfHeight(), true);
 
     SRect rcDown;
     SRect rcUp;
@@ -146,11 +145,11 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcTopLeft.SetPos(0, 0);
     m_rcTopLeft.SetSize(136, 12);
     m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
-    m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(), 23);
-    m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - 6);
+    m_rcTopRight.SetSize(GetImgFrame()->GetSurfWidth() - m_rcTopLeft.GetWidth(), 23);
+    m_rcBottomLeft.SetPos(0, GetImgFrame()->GetSurfHeight() - 6);
     m_rcBottomLeft.SetSize(136, 6);
     m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
-    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
+    m_rcBottomRight.SetSize(GetImgFrame()->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
     m_bReady = true;
     UpdateMinSize();
     SetSize(m_sMinSize.cx, 166, true);
@@ -323,13 +322,11 @@ bool CWeaponGroupDisp::ClearDirty()
     return true;
 }
 
-// Near miss: GetNodeAt is expanded here; one more inline call after UpdateBtns keeps it a call.
 // FUNCTION: 0x4221b0 ?OnSelect@CWeaponGroupDisp@@UAEXKHK@Z
 void CWeaponGroupDisp::OnSelect(unsigned long dwTag, int iRow, unsigned long dwData)
 {
     if (iRow < 32 && m_pcObject)
-        UpdateBtns(iRow);
-        return;
+        ShowGroupGuns(iRow);
 }
 
 // FUNCTION: 0x422260 ?OnPress@CWeaponGroupDisp@@UAEXK@Z

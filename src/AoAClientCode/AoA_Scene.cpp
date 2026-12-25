@@ -1191,14 +1191,13 @@ void CAoAScene::OnEvent4(CGameShip* pcShip, bool bSelf)
 }
 
 // FUNCTION: 0x44e4b0 ?OnEvent7@CAoAScene@@UAEXPAVCGameShip@@@Z
-// Near miss: the ship's vtable goes through eax in the exe, edx here (2 bytes).
 void CAoAScene::OnEvent7(CGameShip* pcShip)
 {
     m_pcGfx->RemoveShip(pcShip);
-    if (g_pGame->m_pcArena->HasShip(pcShip->m_dwNetId))
+    if (g_pGame->GetArena()->HasShip(pcShip->GetNetId()))
     {
         CArenaInfo* pcArena = g_pGame->m_pcArena;
-        pcArena->SetWindowTarget(pcArena->FindWindow(pcShip->m_dwNetId), 0);
+        pcArena->SetWindowTarget(pcArena->FindWindow(pcShip->GetNetId()), 0);
     }
     m_pcTgtWinMgr->Drop(pcShip);
     m_pcTgtWins->RemoveShip(pcShip);

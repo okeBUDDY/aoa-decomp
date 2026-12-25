@@ -157,6 +157,7 @@ public:
     void Remove(unsigned int uId);                  // 0x526760
     void Update(CDx7Api::SView* psView, CMatrix* pcMatrix);         // 0x5268a0
     void SetGroup(unsigned int uGroup) { m_uGroup = uGroup; }
+    unsigned int GetGroup() const { return m_uGroup; }
 
     DWORD        m_dwTime;          // +0x00 of the last Update
     DWORD        m_adwUnk04[6];

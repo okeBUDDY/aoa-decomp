@@ -204,15 +204,17 @@ void CVarArray<T>::Remove(long lStart, long lEnd)
             memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lMove * sizeof(T));
         else
             for (long i = 0; i < lMove; i++)
+            {
                 m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
+            }
         long lRemoved = lEnd - lStart + 1;
-        m_uCount -= lRemoved;
-        m_uFree += lRemoved;
+        m_uCount = m_uCount - lRemoved;
+        m_uFree = m_uFree + lRemoved;
         return;
     }
     unsigned int uRemoved = m_uCount - lStart;
     m_uCount = lStart;
-    m_uFree += uRemoved;
+    m_uFree = m_uFree + uRemoved;
 }
 
 template <class T>

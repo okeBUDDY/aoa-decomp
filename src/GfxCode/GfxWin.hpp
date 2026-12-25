@@ -107,7 +107,7 @@ struct SWinColor
 class CGfxWin
 {
 public:
-    CGfxWin(const char* pcName);                     // 0x510da0
+    CGfxWin(const char* pcName = NULL);                     // 0x510da0
     virtual ~CGfxWin();                              // 0x511020
     virtual void Write(CDataStream* pcStream);       // slot 1 0x5126f0
     virtual bool Read(CDataStream* pcStream, bool bSize);   // slot 2 0x5128f0

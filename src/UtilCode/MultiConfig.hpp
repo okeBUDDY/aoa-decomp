@@ -108,7 +108,7 @@ public:
     // save this object as configuration iConfig, or as the current one
     void StoreConfig(int iConfig)
     {
-        ID idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
+        int idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
         m_idCurConfig = idConfig;
         SaveConfig(GetOrMakeConfig(idConfig), idConfig);
     }

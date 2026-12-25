@@ -55,6 +55,8 @@ public:
         }
     }
 
+    void SetArena(CArenaInfo* pcArena) { m_pcTgtInfoRef = pcArena; }
+
     CAoAGfx*        m_pcGfx;                                    // +0x24
     CGameSelf*      m_pcSelfRef;                                // +0x28
     CAoAGame*       m_pcWorld;                                  // +0x2c

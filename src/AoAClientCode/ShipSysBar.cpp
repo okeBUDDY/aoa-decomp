@@ -485,7 +485,9 @@ bool CBarDividerPower::ClearDirty()
 // Compiled from the headers in this file.
 // FUNCTION: 0x4285d0 ??_GCShipSysBar@@UAEPAXI@Z
 // FUNCTION: 0x428980 ??1CShipSysBar@@UAE@XZ
-// Near miss: eax and ecx swapped in the unlinking.
+CShipSysBar::~CShipSysBar()
+{
+}
 // FUNCTION: 0x428f90 ??_GCBarDividerMax@@UAEPAXI@Z
 // FUNCTION: 0x428fb0 ??1CBarDividerMax@@UAE@XZ
 // FUNCTION: 0x429020 ??_GCBarDividerWant@@UAEPAXI@Z

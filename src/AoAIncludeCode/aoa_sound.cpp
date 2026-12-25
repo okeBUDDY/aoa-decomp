@@ -2,7 +2,7 @@
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492b30-0x494e6f).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4938c0.
-#include "../UtilCode/Timer.hpp"      // unused
+#include "../UtilCode/Compress.hpp"      // unused
 #include <stdio.h>
 #include <mmsystem.h>
 #include <dsound.h>

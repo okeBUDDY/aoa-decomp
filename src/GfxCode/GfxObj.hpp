@@ -57,7 +57,11 @@ public:
 
     void SetParentOf(CGfxItemBase* pcItem)
     {
-        CGfxItemBase* pcParent = FindNode(pcItem->m_cNode.m_eParentType, pcItem->m_cNode.m_uParentId);
+        SetParentOf(pcItem, pcItem->m_cNode.m_eParentType, pcItem->m_cNode.m_uParentId);
+    }
+    void SetParentOf(CGfxItemBase* pcItem, CGfxKtx::EType eType, uint32 uId)
+    {
+        CGfxItemBase* pcParent = FindNode(eType, uId);
         if (pcParent)
             pcItem->SetParent(pcParent);
         else

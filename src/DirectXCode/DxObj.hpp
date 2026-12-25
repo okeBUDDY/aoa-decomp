@@ -85,6 +85,8 @@ public:
     void SetMatMgr(CDxMatMgr* pcMgr) { m_pcMatMgr = pcMgr; }
     void SetImageMgr(CDxImageMgr* pcMgr) { m_pcImageMgr = pcMgr; }
     void SetMeshMgr(CDxMeshMgr* pcMgr) { m_pcMeshMgr = pcMgr; }
+    void SetCheckDrawn(bool bOn) { m_bCheckDrawn = bOn; }
+    void SetHideBoxes(bool bOn) { m_bHideBoxes = bOn; }
 
     SDxObjId              m_sId;            // +0x2c
     bool                  m_bContentCreated;    // +0x30

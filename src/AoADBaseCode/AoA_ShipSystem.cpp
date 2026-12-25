@@ -3,10 +3,8 @@
 // is still unwritten.
 #define LINKLIST_DEFINE_FIND
 #include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
 // Not used here: the number of declarations before AoA_ShipSystem.hpp decides the order of two reloads in 0x4db6d0.
-#include "../UtilCode/StrParser.hpp"      // unused
-#include "../UtilCode/Rect.hpp"      // unused
+#include "../UtilCode/XYZ.hpp"      // unused
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
 #include "../UtilCode/Timer.hpp"
@@ -31,7 +29,7 @@ static DWORD s_dwNextSystemId;    // 0x5da444
 // FUNCTION: 0x4d2de0 ??1CLifeLinkItem@@UAE@XZ
 // FUNCTION: 0x443700 ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
 // FUNCTION: 0x4d4f80 ?Notify@CLifeLinker@@QAEHKKK@Z
-// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
+// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDataList@VCClassView@@@@QAEXXZ
 // FUNCTION: 0x4d2f00 ??_GCLifeLinkItem@@UAEPAXI@Z
 // FUNCTION: 0x4d63e0 ??_GCDamageScaleShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d6b10 ??_GCShipSystemType7@@UAEPAXI@Z
@@ -763,9 +761,7 @@ void CShipSystems::RemoveAllSystems()
 
 // Near miss: register choice only (eax/ecx/edx rotated in 15 bytes).
 // FUNCTION: 0x4d4e70 ?CopyFrom@CShipSystems@@QAEXPAV1@_N@Z
-// Near miss: the original calls m_cSystems.RemoveAll (0x4c0ae0) and the first
-// Notify (0x4d4f80) out of line but inlines the second Notify; ours inlines all
-// three. Moving the clear branch into an inline helper did not help.
+// Near miss: 15 bytes, eax, ecx and edx rotated in the loop and in the Notify.
 void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
 {
     if (!bAppend)
@@ -1700,8 +1696,9 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
     return true;
 }
 
-// NEAR MISS: the original calls Find for the first configuration and expands the later calls; one
-// more inline call after NotifyViews gives nearly all of it (37 lines differ then).
+// NEAR MISS: 10 bytes (two loads swapped) are left with SetGunState(GetCurrentValue(), false), void
+// setters for m_i98 and m_iGunGroup, and FindConfig(m_idCurConfig) here and in GetCurrentValue. But
+// ApplyConfig 0x4d8cf0, which expands this function, only matches with the form below.
 // FUNCTION: 0x4d9a10 ?SetCurrentValue@CShipSystems@@QAEXH@Z
 void CShipSystems::SetCurrentValue(int iGroup)
 {

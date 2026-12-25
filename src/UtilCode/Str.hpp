@@ -92,13 +92,16 @@ public:
     }
     CStr& operator+=(const char* pcStr)
     {
-        if (m_uAlloc - m_uLength > strlen(pcStr))
+        unsigned int uLen = strlen(pcStr);
+        if (m_uAlloc - GetLength() > uLen)
         {
             strcpy(m_pcStr + m_uLength, pcStr);
             UpdateLength();
         }
         else
+        {
             Format("%s%s", Str(), pcStr);
+        }
         return *this;
     }
     CStr& operator+=(const CStr& rcStr)     // 0x4bd060
@@ -144,19 +147,24 @@ public:
     void Reserve(unsigned int uLen)
     {
         if (m_pcStr != 0)
+        {
             delete [] m_pcStr;
+        }
         m_uAlloc = uLen;
         m_uLength = 0;
         m_pcStr = new char[uLen + 1];
         m_pcStr[0] = '\0';
     }
-    // recompute m_uLength after editing the buffer in place
+    // the length of the text in the buffer (placeholder name)
+    void CountLength() { m_uLength = strlen(m_pcStr); }
+    // recompute m_uLength after editing the buffer in place; VC6 expands it only where there is
+    // room for one more inline level, so CountLength has to stay a function of its own
     void UpdateLength()
     {
-        if (m_pcStr == 0)
+        if (!m_pcStr)
             m_uLength = 0;
         else
-            m_uLength = strlen(m_pcStr);
+            CountLength();
     }
 
     // the first uLen characters of pcStr (placeholder)
@@ -166,11 +174,6 @@ public:
         memcpy(m_pcStr, pcStr, uLen);
         m_pcStr[uLen] = '\0';
         UpdateLength();
-    }
-    void ToUpper()
-    {
-        if (m_pcStr != 0)
-            _strupr(m_pcStr);
     }
 
     CStr& operator=(const char* pcStr) { Set(pcStr); return *this; }

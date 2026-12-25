@@ -104,7 +104,7 @@ public:
     // surface of its own as large as the rectangle
     void Create(SRect rc, CDxSurface* pcTarget);             // 0x518ae0
     void Destroy();                                         // 0x518a50
-    void FreeAll()
+    void FreeBackBuffer()
     {
         if (m_pBackBuffer)
         {
@@ -112,12 +112,20 @@ public:
             delete m_pBackBuffer;
             m_pBackBuffer = NULL;
         }
+    }
+    void FreeTarget()
+    {
         if (m_bOwnTarget && m_pTarget)
         {
             m_pTarget->Free();
             delete m_pTarget;
             m_pTarget = NULL;
         }
+    }
+    void FreeAll()
+    {
+        FreeBackBuffer();
+        FreeTarget();
         if (m_piD3D)
         {
             m_piD3D->Release();

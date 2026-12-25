@@ -80,7 +80,6 @@ CSquadListWin::CSquadListWin()
 // FUNCTION: 0x417750 ??_GCSquadListWin@@UAEPAXI@Z
 // FUNCTION: 0x417770 ??1CSquadDataView@@UAE@XZ
 // FUNCTION: 0x4177a0 ??_GCSquadDataView@@UAEPAXI@Z
-// Near miss: the original calls Remove for m_cDetailBtns, which is expanded here.
 // FUNCTION: 0x4177c0 ??1CSquadListWin@@UAE@XZ
 
 // FUNCTION: 0x4178d0 ?Unknown33@CSquadListWin@@UAEXK@Z
@@ -92,7 +91,6 @@ void CSquadListWin::Unknown33(unsigned long dwArg)
     m_cSmallFont.SetSurface(pcSurface);
 }
 
-// Near miss: 37 bytes, registers of the stores to m_rcBottomRight.
 // FUNCTION: 0x4179a0 ?SetGfxEngine@CSquadListWin@@UAEXPAX@Z
 void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
 {
@@ -127,9 +125,9 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(), 23);
     m_rcBottomLeft.SetOrigin(0, m_pcImgFrame->GetSurfHeight() - 18);
     m_rcBottomLeft.SetSize(115, 18);
-    m_rcBottomRight.top = m_rcBottomLeft.top;
-    m_rcBottomRight.left = m_rcBottomLeft.right + 1;
-    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 18);
+    m_rcBottomRight.SetOrigin(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
+    SRect& rrcCorner = m_rcBottomRight;
+    rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 18);
 
     SRect rc;
     rc.SetOrigin(0, 19);
@@ -350,20 +348,20 @@ void CSquadListWin::OnRelease(unsigned long dwTag)
         HideColumn(dwTag);
 }
 
-// Near miss: two instructions, the NULL of a missing cell goes through a register.
 // FUNCTION: 0x418760 ?OnClick@CSquadListWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
     if (pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
     {
         SGfxTableCell* psCell = m_cTable.GetCell(ceSquad, iRow);
+        CStr& rcName = psCell->m_cText;
         if (psCell)
         {
-            CSquadPopupWin* pcWin = (CSquadPopupWin*)m_pcMgr->Find(psCell->m_cText.Str());
+            CSquadPopupWin* pcWin = (CSquadPopupWin*)m_pcMgr->Find(rcName.Str());
             if (!pcWin)
             {
                 pcWin = new CSquadPopupWin(m_pcImgFrame);
-                pcWin->SetText(psCell->m_cText.Str());
+                pcWin->SetText(rcName.Str());
                 m_pcMgr->Add(pcWin, true);
                 pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
             }
@@ -418,7 +416,7 @@ CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface)
 // FUNCTION: 0x418bf0 ??_GCSquadPopupWin@@UAEPAXI@Z
 // FUNCTION: 0x418c10 ??1CSquadPopupWin@@UAE@XZ
 
-// Near miss: registers in the inlined UpdateMinSize.
+// Near miss: the exe loads the surface list after the index is worked out (UpdateMinSize expanded here).
 // FUNCTION: 0x418d40 ?SetText@CSquadPopupWin@@UAEXPBD@Z
 void CSquadPopupWin::SetText(const char* pcText)
 {
@@ -672,3 +670,4 @@ void CSquadPopupWin::Unknown31()
 // FUNCTION: 0x419fc0 ?Add@?$CPtrDataList@V?$CClassViewOf@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@PAV?$CClassViewOf@USSquadData@@@@ABK_N@Z
 // FUNCTION: 0x41a1a0 ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
 // FUNCTION: 0x41a2d0 ??_ECSquadListWin@@WBDM@AEPAXI@Z
+// FUNCTION: 0x41a2e0 ??_ECSquadPopupWin@@WBDE@AEPAXI@Z

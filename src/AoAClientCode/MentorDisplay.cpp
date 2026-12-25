@@ -356,6 +356,9 @@ struct SFlightInput
     DWORD m_bUnk8 : 1;
     DWORD m_dwUnk9 : 6;
     DWORD m_bUnk15 : 1;
+
+    bool GetUnk8() const { return m_bUnk8; }
+    bool GetUnk15() const { return m_bUnk15; }
 };
 extern SFlightInput g_sFlightInput;  // 0x5e3904
 
@@ -364,15 +367,21 @@ extern SFlightInput g_sFlightInput;  // 0x5e3904
 bool CMentorDisplay::OnKey(CKeyMgr* pcKeyMgr)
 {
     bool bUsed = false;
-    if (g_sFlightInput.m_bUnk15 && g_sFlightInput.m_bUnk8)
+    if (g_sFlightInput.GetUnk15() && g_sFlightInput.GetUnk8())
     {
         bUsed = CGfxWin::OnKey(pcKeyMgr);
         if (!bUsed)
         {
-            if (pcKeyMgr->m_byLastChar != VK_RETURN)
-                return false;
-            m_pcText->NextLesson();
             bUsed = true;
+            switch (pcKeyMgr->m_byLastChar)
+            {
+            case VK_RETURN:
+                m_pcText->NextLesson();
+                break;
+            default:
+                bUsed = false;
+                break;
+            }
         }
     }
     return bUsed;

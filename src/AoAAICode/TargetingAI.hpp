@@ -25,6 +25,7 @@ public:
     virtual CGfxItemBase* GetGfx() = 0;         // slot 2, what it shoots from
 
     void SetTargeting(CTargetingAI* pcTargeting);       // 0x4e9ef0
+    CGameShip* GetTarget() const { return m_pcTarget; }
 
     bool          m_bFree;                      // +0x04 waits for a target
     CGameShip*    m_pcTarget;                   // +0x08

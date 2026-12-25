@@ -156,8 +156,28 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
 
 // FUNCTION: 0x531c40 ?SetVertex@CGfxList@@QAEXHABVCVector@@@Z
 
+static inline CVector Negated(const CVector& rvVec)
+{
+    float fX = -rvVec.x;
+    float fY = -rvVec.y;
+    float fZ = -rvVec.z;
+    return CVector(fX, fY, fZ);
+}
+static inline void SetQuadColor(CGfxList* pcList, int iFirst, const SGfxColor& rsColor)
+{
+    pcList->SetColor(iFirst, 4, rsColor.GetARGB());
+}
+
+static inline void SetCornerUV(CGfxList* pcList, int iVertex, float fU, float fV) { pcList->SetVertexUV(iVertex, 0, fU, fV); }
+static inline void ShrinkQuad(CVector& rvRight, CVector& rvUp)
+{
+    rvRight *= BLOB_SHRINK;
+    rvUp *= BLOB_SHRINK;
+}
+
 // FUNCTION: 0x531c60 ?AddBlobs@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
-// Near miss: VC6 expands more of the small vector functions here than in the exe.
+// Near miss: 15 of 484 instructions differ: the order of four products in the second cross product and the place of vStep on the
+// stack, which the exe hands out after the loop's temporaries.
 void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     CGfxList* pcList = &m_cLists[ceListQuads];
@@ -170,7 +190,8 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
 
     float fDist = psInfo->fDistFromSelf;
     float fView = psView->m_fUnk98;
-    float fMinDist = fView * fWidth * 0.3125f;
+    float fMinDist = fWidth;
+    fMinDist *= fView * 0.3125f;
     if (fDist > fMinDist)
         fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, 0.5f) * (fDist / fView * 3.2f);
 
@@ -184,45 +205,54 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
     {
         CVector vRight;
         CVector vUp;
-        CVector vDir = -psInfo->vDir;
-        CFrame* pcFrame = pcSelf->m_pLabel->m_cModel.GetFrame();
-        vUp.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z);
-        vRight = vDir;
-        vRight.CrossWith(vUp);
-        vRight.NormalizeLen();
-        vUp = vRight;
-        vUp.CrossWith(vDir);
-        vUp.NormalizeLen();
+        {
+            CVector vDir = Negated(psInfo->vDir);
+            CFrame* pcFrame = pcSelf->m_pLabel->m_cModel.GetFrame();
+            vUp.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z);
+            vRight = vDir;
+            vRight.CrossWith(vUp);
+            vRight.NormalizeLen();
+            vUp = vRight;
+            vUp.CrossWith(vDir);
+            vUp.NormalizeLen();
+        }
         CVector vPos = *(CVector*)&pcShot->m_vPos;
         vUp *= fWidth;
         vRight *= fWidth;
-        CVector vBack = -*(CVector*)&pcShot->m_vAim;
-        CVector vStep;
-        fWidth *= 1.5f;
-        vStep = vBack * fWidth;
+        CVector vStep = Negated(*(CVector*)&pcShot->m_vAim);
+        vStep = vStep * (fWidth * 1.5f);
         for (int i = 0; i < MAX_BLOBS; i++)
         {
             int iFirst = pcList->Enable(true);
-            pcList->SetColor(iFirst, 4, psInfo->sColor.GetARGB());
+            SetQuadColor(pcList, iFirst, psInfo->sColor);
             pcList->SetVertex(iFirst, vPos - vRight + vUp);
             pcList->SetVertex(iFirst + 1, vPos + vRight + vUp);
             pcList->SetVertex(iFirst + 2, vPos + vRight - vUp);
             pcList->SetVertex(iFirst + 3, vPos - vRight - vUp);
-            pcList->SetVertexUV(iFirst, 0, 0, 0);
-            pcList->SetVertexUV(iFirst + 1, 0, BLOB_TEXTURE, 0);
-            pcList->SetVertexUV(iFirst + 2, 0, BLOB_TEXTURE, BLOB_TEXTURE);
-            pcList->SetVertexUV(iFirst + 3, 0, 0, BLOB_TEXTURE);
+            SetCornerUV(pcList, iFirst, 0, 0);
+            SetCornerUV(pcList, iFirst + 1, BLOB_TEXTURE, 0);
+            SetCornerUV(pcList, iFirst + 2, BLOB_TEXTURE, BLOB_TEXTURE);
+            SetCornerUV(pcList, iFirst + 3, 0, BLOB_TEXTURE);
             vPos += vStep;
-            vRight *= BLOB_SHRINK;
-            vUp *= BLOB_SHRINK;
+            ShrinkQuad(vRight, vUp);
         }
     }
 }
 
 // FUNCTION: 0x5322c0 ??XCVector@@QAEAAV0@M@Z
 
+static inline void NormalizeAxis(CVector& rvAxis) { rvAxis.NormalizeLen(); }
+// The first three corners of a quad along vBack.
+static inline void SetBeamCorners(CGfxList* pcList, int iFirst, const CVector& vPos, const CVector& vRight, const CVector& vBack)
+{
+    pcList->SetVertex(iFirst, CVector(vPos.x + vRight.x, vPos.y + vRight.y, vPos.z + vRight.z));
+    pcList->SetVertex(iFirst + 1, vPos + vRight + vBack);
+    pcList->SetVertex(iFirst + 2, vPos - vRight + vBack);
+}
+
 // FUNCTION: 0x5322f0 ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
-// Near miss: the frame is 8 bytes smaller and the last SetVertex calls are expanded.
+// Near miss: all calls and nearly all instructions agree; left are the places of the locals on the stack, the order of a few
+// loads and the first angle, which the exe keeps in a float on the stack.
 void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     float fWidth = psInfo->fWidth * 1.1f;
@@ -236,7 +266,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     if (vAim.Dot(*(CVector*)&pcFrame->m_vDir) < 0.0f)
         bFlag = false;
     // nothing can be said of a shot right beside the camera
-    float fToAhead = vTo.x * pcFrame->m_vDir.x + vTo.y * pcFrame->m_vDir.y + vTo.z * pcFrame->m_vDir.z;
+    float fToAhead = vTo.Dot(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
     float fToSide = vTo.x * pcFrame->m_vRight.x + vTo.y * pcFrame->m_vRight.y + vTo.z * pcFrame->m_vRight.z;
     if (fToAhead == 0.0f || (bFlag && fToAhead < NEAR_SHOT))
         return;
@@ -261,12 +291,14 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     if (fFromAhead == 0.0f || (!bFlag && fFromAhead < NEAR_SHOT))
         return;
 
-    float fDist = sqrtf(vTo.GetLengthSq());
+    float fDist = vTo.GetLenRoot();
     if (fDist < MIN_VECTOR_LEN)
         return;
-    vTo.DivideBy(fDist);
+    vTo.x /= fDist;
+    vTo.y /= fDist;
+    vTo.z /= fDist;
     vFrom.NormalizeLen();
-    float fToCos = Abs(vTo.x * vAim.x + vTo.y * vAim.y + vTo.z * vAim.z);
+    float fToCos = Abs(vTo.Dot(vAim.x, vAim.y, vAim.z));
     float fFromCos = Abs(vFrom.x * vAim.x + vFrom.y * vAim.y + vFrom.z * vAim.z);
     DWORD dwColor = psInfo->dwColor;
     DWORD dwEndColor = psInfo->dwEndColor;
@@ -274,24 +306,23 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     CVector vRight;
     CVector vUp;
     CVector vBack;
-    float fToAngle = acosf(fToCos);
-    float fAngle = fToAngle - acosf(fFromCos);
+    float fAngle = (float)(acos(fToCos) - acos(fFromCos));
     bFlag = true;
     if (Abs(fAngle) >= MIN_BEAM_ANGLE && fFromCos >= 0.0f)
     {
         vRight.Cross(vAim, vFrom);
-        vRight.NormalizeLen();
+        NormalizeAxis(vRight);
         vUp.Cross(vRight, pcFrame->m_vDir);
-        vUp.NormalizeLen();
+        NormalizeAxis(vUp);
         vBack = -*(CVector*)&pcShot->m_vAim;
     }
     else
     {
         bFlag = false;
         vRight.Cross(vAim, pcFrame->m_vRight);
-        vRight.NormalizeLen();
+        NormalizeAxis(vRight);
         vUp.Cross(vRight, pcFrame->m_vDir);
-        vUp.NormalizeLen();
+        NormalizeAxis(vUp);
         vBack = -*(CVector*)&pcShot->m_vAim;
     }
 
@@ -306,8 +337,10 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
 
     if (fFromAhead <= 11.0f)
         fLength -= NEAR_SHOT - fFromAhead + 1.0f;
-    SRect rcTip(0, 0, 55, 55);
-    SRect rcBeam(0, 100, -(int)(fBright * -255.0f) - 1, 155);
+    SRect rcTip;
+    rcTip.SetPosSize(0, 0, 56, 56);
+    SRect rcBeam;
+    rcBeam.SetPosSize(0, 100, -(int)(fBright * -255.0f), 56);
     vRight *= fWidth;
     vUp *= fWidth;
     vBack *= fLength;
@@ -327,9 +360,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     if (bFlag)
     {
         int iFirst = pcList->Enable(true);
-        pcList->SetVertex(iFirst, vPos + vRight);
-        pcList->SetVertex(iFirst + 1, vPos + vRight + vBack);
-        pcList->SetVertex(iFirst + 2, vPos - vRight + vBack);
+        SetBeamCorners(pcList, iFirst, vPos, vRight, vBack);
         pcList->SetVertex(iFirst + 3, vPos - vRight);
         pcList->SetColor(iFirst, 1, dwColor);
         pcList->SetColor(iFirst + 1, 2, dwEndColor);

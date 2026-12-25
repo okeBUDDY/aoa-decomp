@@ -77,16 +77,13 @@ struct SGfxElem4424e0
     SRect     m_rcPlace;                 // +0x58
 };
 
-// The blocks that show what is at the points of the grid, one of 256
-// brightnesses each (0x18ac bytes). Placeholder.
-struct SGridMarks
+// Half the width and height of the grid's marks, by brightness. Placeholder.
+struct SMarkSides
 {
-    SGridMarks() : m_cBlock(0) {}
+    SMarkSides() {}
 
-    CDxFVFBlock m_cBlock;                                // +0x00
-    DWORD       m_dwUnka8;                               // +0xa8
-    CVector     m_avRight[256];                          // +0xac by brightness
-    CVector     m_avUp[256];                             // +0xcac
+    CVector m_avRight[256];              // +0x000
+    CVector m_avUp[256];                 // +0xc00
 };
 
 // What the screen shows of a ship, keyed by its net id. SShipMark in
@@ -262,7 +259,7 @@ public:
     CGfxList                        m_cList2a80;              // +0x2a80
     float                           m_fUnk2ae8;               // +0x2ae8 how much smaller than 800 the picture is, in percent
     DWORD                           m_uIconsTextureID;        // +0x2aec (original name)
-    CSimpleVarArray<SGfxElem4424e0> m_a2af0;                  // +0x2af0
+    CVarArray<SGfxElem4424e0>       m_a2af0;                  // +0x2af0
     CSimpleVarArray<SGfxElem41ea50> m_a2b04;                  // +0x2b04
     CSimpleVarArray<SGfxElem41ea50> m_a2b18;                  // +0x2b18
     float                           m_afUnk2b2c[2];           // +0x2b2c
@@ -287,7 +284,10 @@ public:
     DWORD                           m_dwUnk2cd4;              // +0x2cd4
     CVarArray<CGfxSpline>           m_a2cd8;                  // +0x2cd8
     CVarArray<CGfxList>             m_a2cec;                  // +0x2cec
-    SGridMarks                      m_sMarks;                 // +0x2d00
+    // the blocks that show what is at the points of the grid, one of 256 brightnesses each
+    CDxFVFBlock                     m_cMarkBlock;             // +0x2d00
+    DWORD                           m_dwMarkRects;            // +0x2da8
+    SMarkSides                      m_sMarkSides;             // +0x2dac
     DWORD                           m_dwUnk45ac;              // +0x45ac
     CDxTrails*                      m_p45b0;                  // +0x45b0
     CWinMgr                         m_cWinMgr;                // +0x45b4

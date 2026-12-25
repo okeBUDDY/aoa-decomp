@@ -109,7 +109,8 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile)
                 CDataStream cData;
                 cData.Attach(pcData, uSize);
                 unsigned int uIndex;
-                SFxFile* psFile = FindFile(sEntry.m_acName, &uIndex);
+                SFxFile* psFound = FindFile(sEntry.m_acName, &uIndex);
+                SFxFile* psFile = psFound;
                 if (!psFile)
                 {
                     uIndex = m_cFiles.Add(1, NULL);
@@ -466,7 +467,7 @@ bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion)
 // FUNCTION: 0x529600 ??_G?$CLinkIDNode@USFxSphere@@I@@UAEPAXI@Z
 // FUNCTION: 0x529730 ?AddNode@?$CLinkIDList@VCGfxSfx@@I@@QAEPAV?$CLinkIDNode@VCGfxSfx@@I@@XZ
 // FUNCTION: 0x529890 ??_G?$CLinkIDNode@VCGfxSfx@@I@@UAEPAXI@Z
-// FUNCTION: 0x5299c0 ??0?$CPtrDNode@VCDxSmokeEmitter@@@@QAE@PAV?$CPtrDList@V?$CPtrDNode@VCDxSmokeEmitter@@@@@@PAVCDxSmokeEmitter@@PBK@Z
+// FUNCTION: 0x5299c0 ??0?$CPtrDNode@VCDxSmokeEmitter@@@@QAE@PAV?$CPtrDataList@VCDxSmokeEmitter@@@@PAVCDxSmokeEmitter@@PBK@Z
 // FUNCTION: 0x529a70 ??_G?$CPtrDNode@VCDxSmokeEmitter@@@@UAEPAXI@Z
 // FUNCTION: 0x529bb0 ??0?$CLinkIDNode@VCGfxSfx@@I@@QAE@PAV?$CLinkIDList@VCGfxSfx@@I@@@Z
 // FUNCTION: 0x529cd0 ?Remove@?$CVarArray@VCDxSmokeEmitter@@@@QAEXJJ@Z

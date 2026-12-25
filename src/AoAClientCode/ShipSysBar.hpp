@@ -122,7 +122,7 @@ public:
 
     CShipSysBar();                                              // 0x4284e0
     CShipSysBar(const CStr& rcName, CShipSystem* pcSystem);     // 0x4285f0
-    virtual ~CShipSysBar() {}                                   // 0x428980
+    virtual ~CShipSysBar();                                     // 0x428980
     virtual bool Unknown4();                                    // slot 4 0x4295b0 draws the ground
     virtual bool ClearDirty();                                  // slot 5 0x4298f0 draws the bar
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42a1a0

@@ -14,15 +14,12 @@ typedef int int32;
 
 // FUNCTION: 0x4f72e0 ??1SGfxTableCol@@QAE@XZ
 // FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
-// Near miss: the original calls this from AddNode; we expand it there, so no copy is made.
 // FUNCTION: 0x4f6a20 ?AddNode@?$CLinkIDList@USGfxTableCell@@I@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@XZ
 // FUNCTION: 0x4f6ba0 ?AddNode@?$CLinkIDList@USGfxTableRow@@I@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@ABI@Z
-// Near miss: the constructor parts are scheduled differently.
 // FUNCTION: 0x4f6d40 ??_G?$CLinkIDNode@USGfxTableCell@@I@@UAEPAXI@Z
 // FUNCTION: 0x4f6e70 ??_G?$CLinkIDNode@USGfxTableRow@@I@@UAEPAXI@Z
 // FUNCTION: 0x4f6fa0 ??1SGfxTableRow@@QAE@XZ
 // FUNCTION: 0x4f7050 ?AddNode@?$CLinkIDList@USGfxTableCol@@I@@QAEPAV?$CLinkIDNode@USGfxTableCol@@I@@XZ
-// Near miss: the original calls this from AddColumn; we expand it there.
 // FUNCTION: 0x4f71b0 ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
 
 // FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ

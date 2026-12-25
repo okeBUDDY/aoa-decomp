@@ -57,12 +57,13 @@ struct SRect
         left = iX;
         top = iY;
     }
-    void Offset(int iX, int iY)
+    SRect& Offset(int iX, int iY)
     {
         left += iX;
         right += iX;
         top += iY;
         bottom += iY;
+        return *this;
     }
     // grows by iX and iY at each side
     void Inflate(int iX, int iY)

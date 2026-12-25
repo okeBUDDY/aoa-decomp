@@ -360,7 +360,6 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
 }
 
 // FUNCTION: 0x554540 ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
-// Near miss: 266 bytes, the exe keeps this in a stack slot and the surface in ebp.
 void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
 {
     if (m_pTarget == NULL || m_pImageMgr == NULL || !g_pDx7Api->m_bActive)
@@ -368,7 +367,8 @@ void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
     Measure(pcItem->m_cText, &m_cFonts[pcItem->m_iFont], &pcItem->m_size);
     if (bResize)
         pcItem->Resize(pcItem->m_size.cx, pcItem->m_size.cy, 0);
-    CDxSurface* pcSurface = pcItem->GetFrame(0)->m_pcSurface;
+    SDxTexFrame* psFrame = pcItem->GetFrame(0);
+    CDxSurface* pcSurface = psFrame->m_pcSurface;
     RECT* prc = pcItem->GetFrameRect(0);
     int iWidth = prc->right - prc->left + 1;
     HRESULT hr = pcSurface->Fill(prc, 0);

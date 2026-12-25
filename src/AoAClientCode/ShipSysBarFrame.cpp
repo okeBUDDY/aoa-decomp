@@ -173,32 +173,31 @@ void CShipSysBarFrame::Setup()
 }
 
 // FUNCTION: 0x42cd20 ?InitParts@CShipSysBarFrame@@UAEXXZ
-// Near miss: the colour array of the "Order" text is set up in place in the exe.
 void CShipSysBarFrame::InitParts()
 {
+    const int iNameSize = 32;
+    const int iNamePadX = 3, iNamePadY = 1, iOrderPadX = 2, iOrderPadY = 0;
     CShipSysText* pcText = new CShipSysText("Name");
     SetPart(cePartName, pcText);
-    CStr cName(32);
+    CStr cName(iNameSize);
     GetLinkToBase()->GetTitle(&cName, true);
     pcText->Printf("%s", cName.Str());
-    pcText->SetPadding(3, 1);
+    pcText->SetPadding(iNamePadX, iNamePadY);
     CShipSysBar* pcBar = new CShipSysBar("Stats", GetLinkToBase());
     pcBar->InitDividers();
     pcBar->SetPowerBar(m_pcPowerBar);
     SetPart(cePartBar, pcBar);
     pcText = new CShipSysText("Order");
     SetPart(cePartOrder, pcText);
-    pcText->SetPadding(2, 0);
+    pcText->SetPadding(iOrderPadX, iOrderPadY);
     pcText->SetRow(0, "-");
     CShipSysArrowBtn* pcBtn = new CShipSysArrowBtn("Order Up Btn", true);
     SetPart(cePartUp, pcBtn);
-    pcBtn->SetToggle(false);
-    pcBtn->SetRepeat(true);
+    pcBtn->SetMode(true, false);
     pcBtn->Hide();
     pcBtn = new CShipSysArrowBtn("Order Down Btn", false);
     SetPart(cePartDown, pcBtn);
-    pcBtn->SetToggle(false);
-    pcBtn->SetRepeat(true);
+    pcBtn->SetMode(true, false);
     pcBtn->Hide();
     for (int i = 0; i < ceNumParts; i++)
     {

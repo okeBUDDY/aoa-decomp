@@ -10,8 +10,7 @@
 #include "../UtilCode/Timer.hpp"
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
-// Not used here: the number of declarations decides the order of two reloads in 0x4d1aa0.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/AutoPtr.hpp"      // unused
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 
@@ -189,11 +188,10 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
     return false;
 }
 
-// Near miss, 13 bytes: the original keeps both tag strings in one stack slot.
+// Near miss, 13 bytes: the original keeps both tag strings in one stack slot. VC6 does
+// that when a third string follows them, even one that leaves no code: an unused CStr
+// before `return true` makes it match. What the original had there is not known.
 // FUNCTION: 0x4d0ea0
-// Near miss: the original keeps both CStr temporaries in the same stack slot. Ours
-// does that only for the ones that another destructible object follows, even
-// one in dead code: with `if (0) rcStream.Write(CStr(""));` 10 bytes differ.
 bool CObjectSystems::WriteConfig(CDataStream& rcStream)
 {
     rcStream.Write(CStr("VESSEL"));

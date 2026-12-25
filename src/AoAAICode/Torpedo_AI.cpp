@@ -20,7 +20,6 @@ CTorpedoAI::CTorpedoAI()
     m_dwLifeTime = 0;
 }
 
-// Near miss: at the end the exe calls the Remove of the hits, ours expands it (96 bytes).
 // FUNCTION: 0x5685e0 ?Launch@CTorpedoAI@@QAEXPAVCGameShip@@0@Z
 void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
 {
@@ -32,7 +31,7 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
     CTunedShipSystem* pcSystem = (CTunedShipSystem*)pcTorpedo->m_pcSystems->Get(ceSystem);
     if (!pcSystem)
         return;
-    if (pcSystem->m_dwFC == ceFuseDistance)
+    if (pcSystem->GetFC() == ceFuseDistance)
     {
         CGfxItemBase* pcGfx = (CGfxItemBase*)pcTorpedo->m_pLabel;
         CGfxItemBase* pcTargetGfx = (CGfxItemBase*)pcTarget->m_pLabel;
@@ -56,7 +55,7 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
         m_bAtTarget = false;
         m_dwLifeTime = iTime + ceMissTime;
     }
-    else if (pcSystem->m_dwFC == ceFuseTime)
+    else if (pcSystem->GetFC() == ceFuseTime)
     {
         m_dwLaunched = g_cFrameStats.m_dwTime;
         m_bUnk2bc = false;

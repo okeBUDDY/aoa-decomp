@@ -44,6 +44,7 @@ public:
     bool IsId(int iId);
     unsigned char GetChar() const { return m_sData.cKey; }
     void SetChar(unsigned char c) { m_sData.cKey = c; }
+    void SetMods(unsigned char byMods) { m_sData.byMods = byMods; }
     int GetId() const { return m_iId; }
     unsigned short GetAction() const { return m_sData.sDevice; }
     void SetHat(int i, unsigned char byDirs);     // the directions as bits: 1 up, 4 right, 0x10 down, 0x40 left

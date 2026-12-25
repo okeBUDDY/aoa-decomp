@@ -30,22 +30,8 @@ inline const CVector& GetMax(const CGfxBox& rcBox) { return *(CVector*)&rcBox.m_
 inline unsigned int GetWidth(CDx7Api* pcApi) { return pcApi->m_uWidth; }
 inline unsigned int GetHeight(CDx7Api* pcApi) { return pcApi->m_uHeight; }
 
-// makes the vector one long, by way of GetLen
-inline void NormalizeBy(CVector& rvVec)
-{
-    float fLen = rvVec.GetLen();
-    rvVec.x /= fLen;
-    rvVec.y /= fLen;
-    rvVec.z /= fLen;
-}
-
-inline void PutPos(CMatrix& rcMatrix, float fX, float fY, float fZ)
-{
-    CVector vPos(fX, fY, fZ);
-    rcMatrix.m_vPos.x = vPos.x;
-    rcMatrix.m_vPos.y = vPos.y;
-    rcMatrix.m_vPos.z = vPos.z;
-}
+// makes the vector one long
+inline void NormalizeBy(CVector& rvVec) { rvVec.NormalizeLen(); }
 
 // adds a string's text, as CStr::Append does, but by the string's own length
 inline void AppendStr(CStr& rcTo, const CStr& rcStr)
@@ -65,20 +51,19 @@ inline void AppendStr(CStr& rcTo, const CStr& rcStr)
 
 // sorts names, not minding the case
 // FUNCTION: 0x465f70 ?SortNames@@YAXAAV?$CVarArray@VCStr@@@@@Z
-// Near miss: the original keeps i in the parameter's place on the stack.
 void SortNames(CVarArray<CStr>& rcNames)
 {
-    for (int i = 0; i + 1 < (int)rcNames.GetCount(); i++)
+    for (int i = 1; i < (int)rcNames.GetCount(); i++)
     {
-        for (int j = i; j >= 0; j--)
-            if (_stricmp(rcNames[i + 1].Str(), rcNames[j].Str()) >= 0)
+        for (int j = i - 1; j >= 0; j--)
+            if (_stricmp(rcNames[i].Str(), rcNames[j].Str()) >= 0)
                 break;
         j++;
-        if (j != i)
+        if (j != i - 1)
         {
             CStr cTemp(rcNames[j]);
-            rcNames[j] = rcNames[i + 1];
-            rcNames[i + 1] = cTemp;
+            rcNames[j] = rcNames[i];
+            rcNames[i] = cTemp;
         }
     }
 }
@@ -113,7 +98,6 @@ void CFighterItem::CreateWin(int iKind, DWORD dwTag, CFighterSelectWin* pcParent
 }
 
 // FUNCTION: 0x466280 ??0CFighterSelectWin@@QAE@XZ
-// Near miss: the original loads the hit test's flags after the stores before it.
 CFighterSelectWin::CFighterSelectWin()
     : CGfxWin(NULL), m_cTexts(true), m_cBlock(0)
 {
@@ -128,7 +112,7 @@ CFighterSelectWin::CFighterSelectWin()
     m_cMeshes.SetSize(2);
     m_cHitTest.m_bUnk10 = true;
     m_iPage = 1;
-    m_cHitTest.m_dwUnk0c |= 1;
+    m_cHitTest.SetUnk0c0(true);
     m_cBlock.Setup(1, 1, 0, 1);
     m_iTrack = m_cBlock.AddRects(1, 0);
     m_cBlock.SetColor(m_iTrack, 0xff000000);
@@ -210,8 +194,6 @@ inline DWORD MakeColor(int iAlpha, int iRed, int iGreen, int iBlue)
 }
 
 // FUNCTION: 0x466b50 ?Setup@CFighterSelectWin@@QAEXPAVCDx3DSurface@@@Z
-// Near miss: the original calls GetLengthSq three times; we expand it. The registers of the
-// floor's loops and the size of the frame differ too.
 void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -229,7 +211,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     CGfxBoxItem* pcCamera = &cCamera;
 #line 258
     AOA_ASSERT(pcCamera);
-    float fDist = ((int)m_pc3D->m_pTarget->m_dwSurfWidth >> 1) / (float)tan(1.5707963705062866 / 2);
+    float fDist = ((int)m_pc3D->m_pTarget->GetSurfWidth() >> 1) / (float)tan(1.5707963705062866 / 2);
     CVector vDir;
     vDir = -pcCamera->GetPos();
     NormalizeBy(vDir);
@@ -241,7 +223,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     NormalizeBy(vUp);
     m_cView.SetView(&vDir, &vUp, &vRight);
     m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y, pcCamera->GetPos().z);
-    m_cView.m_vTarget = pcCamera->m_sData.m_vTarget;
+    m_cView.SetTarget(pcCamera->m_sData.m_vTarget);
     m_cView.Update(100);
     m_fScale = fDist / pcCamera->GetPos().z;
 
@@ -260,20 +242,22 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
             pcItem->m_iKind = CFighterItem::ceKindLines;
             pcDxMesh->Setup(false, true, false, 1);
             pcDxMesh->BuildEdges(pcMesh, false);
-            int iLines = pcDxMesh->GetVertexCount() / 9 / 2;
             int iVertex = 0;
+            int iLines = pcDxMesh->GetVertexCount() / 9 / 2;
             for (int i = 0; i < iLines; i++)
             {
                 int iColor = i * (120 / iLines);
-                pcDxMesh->SetColor(iVertex, 7, MakeColor(0xff, iColor, iColor, iColor));
+                DWORD dwColor = MakeColor(0xff, iColor, iColor, iColor);
+                pcDxMesh->SetColor(iVertex, 7, dwColor);
                 pcDxMesh->SetColor(iVertex + 7, 2, 0);
                 iVertex += 9;
             }
             for (i = 0; i < iLines; i++)
             {
                 int iColor = i * (120 / iLines);
-                iColor = 120 - iColor;
-                pcDxMesh->SetColor(iVertex, 7, MakeColor(0xff, iColor, iColor, iColor));
+                DWORD dwColor = 120 - iColor;
+                dwColor = MakeColor(0xff, dwColor, dwColor, dwColor);
+                pcDxMesh->SetColor(iVertex, 7, dwColor);
                 pcDxMesh->SetColor(iVertex + 7, 2, 0);
                 iVertex += 9;
             }
@@ -302,7 +286,10 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
             Project(&sRect, pcMesh, &pcCamera->GetPos(), fDist);
             m_sListSize.Set(sRect.GetWidth(), sRect.GetHeight());
             m_cFighters.SetRect((RECT*)&sRect);
-            m_sNamePos.Set(m_cFighters.m_rcWin.left + ((SRect*)&m_cFighters.m_rcWin)->GetWidth() + 42, m_cFighters.m_rcWin.top - 21);
+            SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.top);
+            sPos.x += ((SRect*)&m_cFighters.m_rcWin)->GetWidth() + 42;
+            sPos.y -= 21;
+            m_sNamePos.Set(sPos.x, sPos.y);
         }
         else if (pcMesh->m_cName.Compare("ConfigList", false))
         {
@@ -339,7 +326,8 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     {
         // the heading above the fighters
         SRect sRect;
-        sRect.SetPosSize(m_cFighters.m_rcWin.left - (int)(m_fScale * -22.0f), m_cFighters.m_rcWin.top - (int)(m_fScale * 30.0f),
+        SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.top);
+        sRect.SetPosSize(sPos.x - (int)(m_fScale * -22.0f), sPos.y - (int)(m_fScale * 30.0f),
             (int)(m_fScale * 80.0f), (int)(m_fScale * 27.0f));
         pcTextMesh->SetPosition(0, &sRect, 0, 1.0f);
         sRect.SetPosSize(0, 0xbf, 80, 27);
@@ -398,19 +386,18 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     CFighterItem* pcItem = m_cItems.AddNode()->GetItem();
     pcItem->CreateWin(CFighterItem::ceKindButton, FIGHTERTAG_BUTTON | FIGHTERBTN_SELECT, this);
     pcItem->m_pcWin->Show(true);
-    {
-        SRect sRect;
-        sRect.SetPosSize(m_cFighters.m_rcWin.left - (int)(m_fScale * -22.0f), m_cFighters.m_rcWin.bottom - (int)(m_fScale * -2.0f),
-            (int)(m_fScale * 88.0f), (int)(m_fScale * 36.0f));
-        pcItem->m_uTextureID = m_uTextureID;
-        pcItem->m_cMesh.Setup(true, true, false, 1);
-        pcItem->m_cMesh.Enable(true);
-        pcItem->m_cMesh.SetColor(0, 4, 0xffffffff);
-        pcItem->m_pcWin->SetRect(&sRect);
-        sRect.SetPosSize(0x64, 0xce, 88, 36);
-        pcItem->m_cMesh.SetTexRect(0, 0, &sRect, 256.0f, 256.0f);
-        pcItem->m_cMesh.m_bUseTextures = false;
-    }
+    SRect sRect;
+    SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.bottom);
+    sRect.SetPosSize(sPos.x - (int)(m_fScale * -22.0f), sPos.y - (int)(m_fScale * -2.0f),
+        (int)(m_fScale * 88.0f), (int)(m_fScale * 36.0f));
+    pcItem->m_uTextureID = m_uTextureID;
+    pcItem->m_cMesh.Setup(true, true, false, 1);
+    pcItem->m_cMesh.Enable(true);
+    pcItem->m_cMesh.SetColor(0, 4, 0xffffffff);
+    pcItem->m_pcWin->SetRect(&sRect);
+    sRect.SetPosSize(0x64, 0xce, 88, 36);
+    pcItem->m_cMesh.SetTexRect(0, 0, &sRect, 256.0f, 256.0f);
+    pcItem->m_cMesh.m_bUseTextures = false;
 
     CDxTextMgr* pcText = g_pDx7Api->m_pTextMgr;
     m_iTextLayer = 1;
@@ -612,8 +599,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 }
 
 // FUNCTION: 0x468c50 ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
-// Near miss: with PutPos as a member of CMatrix only 110 bytes differ (loads in
-// another order), but then the store page's functions no longer match.
+// Near miss: 38 bytes, ecx and edx are swapped where the texts' places are worked out.
 void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
 {
     if (!g_pDx7Api || !g_pDx7Api->IsActive())
@@ -661,16 +647,16 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_pcDxObj = pcObjMgr->AddRef(m_pcShowGfxObj, true);
     m_pcDxObj->m_bUseMatrix = false;
     m_pcDxObj->Show(false);
-    m_pcDxObj->m_bCheckDrawn = false;
-    m_pcDxObj->m_bHideBoxes = true;
+    m_pcDxObj->SetCheckDrawn(false);
+    m_pcDxObj->SetHideBoxes(true);
 
     m_cFrontFrame.SetIdentity();
     float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.166667f;
-    PutPos(m_cFrontFrame, m_vFrontPos.x, fFrontLift + m_vFrontPos.y, m_vFrontPos.z);
+    m_cFrontFrame.PutPos(m_vFrontPos.x, fFrontLift + m_vFrontPos.y, m_vFrontPos.z);
     m_cFrontFrame.m_vSpeed.y = -0.62831855f;
     m_cBackFrame.SetIdentity();
     float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.333333f;
-    PutPos(m_cBackFrame, m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
+    m_cBackFrame.PutPos(m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
     m_cBackFrame.RotateUp(3.1415927f);
     m_cBackFrame.Update(0);
     m_cBackFrame.m_vSpeed.y = -0.62831855f;
@@ -678,7 +664,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     CDxMesh* pcEdges = &m_cMeshes[0];
     pcEdges->Clear();
     pcEdges->Setup(false, true, false, 1);
-    pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.m_pcFirstNode->m_pcItem, false);
+    pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(), false);
     pcEdges->SetAllColors(SGfxColor(0x87, 0x99, 0x72));
     pcEdges->m_bUseMatrix = false;
     pcEdges->m_bUseTextures = false;
@@ -687,7 +673,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     pcEdges = &m_cMeshes[1];
     pcEdges->Clear();
     pcEdges->Setup(false, true, false, 0);
-    pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.m_pcFirstNode->m_pcItem, false);
+    pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(), false);
     pcEdges->SetAllColors(SGfxColor(0, 0x80, 0x80));
     pcEdges->m_bUseMatrix = false;
 

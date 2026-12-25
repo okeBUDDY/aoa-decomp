@@ -12,10 +12,9 @@ void CHitLog::Clear()
         m_adwNetIds[i] = 0;
 }
 
-// FUNCTION: 0x495c20 ?Add@CHitLog@@QAEXKK@Z
-void CHitLog::Add(DWORD dwNetId, DWORD dwSystemId)
+// FUNCTION: 0x495c20 ?Add@CHitLog@@QAEXKD@Z
+void CHitLog::Add(DWORD dwNetId, char cGun)
 {
-    char cGun = (char)dwSystemId;
     for (DWORD i = 0; i < m_dwCount; i++)
     {
         if (m_adwNetIds[i] == dwNetId && m_acGuns[i] == cGun)

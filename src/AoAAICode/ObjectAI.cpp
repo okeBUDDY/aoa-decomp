@@ -239,8 +239,6 @@ int CObjectAI::GetThreat(CGameShip* pcShip)
     return iThreat;
 }
 
-// Near miss: the sums come out in another order (the original keeps the x
-// difference on the FPU and starts with it).
 // FUNCTION: 0x4e5b60 ?TurnTo@CObjectAI@@QAEXPBUSAimPoint@@MM@Z
 void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
 {
@@ -249,21 +247,21 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
     if (!m_pcShip)
         return;
     SShipState& rsState = m_pcShip->m_sState;
-    float fDZ = psPoint->m_vPos.z - rsState.m_vPos.z;
+    float fDZ = psPoint->GetPosZ() - rsState.m_vPos.z;
     float fDY = psPoint->m_vPos.y - rsState.m_vPos.y;
     float fDX = psPoint->m_vPos.x - rsState.m_vPos.x;
     float fAhead = fDX * rsState.m_aafAxis[0][2] + fDY * rsState.m_aafAxis[1][2] + fDZ * rsState.m_aafAxis[2][2];
     float fVZ = psPoint->m_vVelocity.z - rsState.m_vUnk054.z;
     float fVY = psPoint->m_vVelocity.y - rsState.m_vUnk054.y;
     float fVX = psPoint->m_vVelocity.x - rsState.m_vUnk054.x;
-    float fTime = fAhead / (fSpeed - (fVX * rsState.m_aafAxis[0][2] + fVY * rsState.m_aafAxis[1][2] +
-                                      fVZ * rsState.m_aafAxis[2][2]));
-    float fX = ((fVX * rsState.m_aafAxis[0][0] + fVY * rsState.m_aafAxis[1][0] + fVZ * rsState.m_aafAxis[2][0]) * fTime +
-                (fDX * rsState.m_aafAxis[0][0] + fDY * rsState.m_aafAxis[1][0] + fDZ * rsState.m_aafAxis[2][0])) *
-               500.0f / fAhead;
-    float fY = (-(fVX * rsState.m_aafAxis[0][1] + fVY * rsState.m_aafAxis[1][1] + fVZ * rsState.m_aafAxis[2][1]) * fTime +
-                -(fDX * rsState.m_aafAxis[0][1] + fDY * rsState.m_aafAxis[1][1] + fDZ * rsState.m_aafAxis[2][1])) *
-               500.0f / fAhead;
+    float fTime = fAhead / (fSpeed -
+                   ((fVX * rsState.m_aafAxis[0][2] + fVY * rsState.m_aafAxis[1][2]) + fVZ * rsState.m_aafAxis[2][2]));
+    float fX = (((fVY * rsState.m_aafAxis[1][0] + fVZ * rsState.m_aafAxis[2][0]) + fVX * rsState.m_aafAxis[0][0]) * fTime +
+               ((fDX * rsState.m_aafAxis[0][0] + fDY * rsState.m_aafAxis[1][0]) + fDZ * rsState.m_aafAxis[2][0]))
+               * 500.0f / fAhead;
+    float fY = ((-((fVY * rsState.m_aafAxis[1][1] + fVZ * rsState.m_aafAxis[2][1]) + fVX * rsState.m_aafAxis[0][1])) * fTime +
+               (-((fDY * rsState.m_aafAxis[1][1] + fDZ * rsState.m_aafAxis[2][1]) + fDX * rsState.m_aafAxis[0][1])))
+               * 500.0f / fAhead;
     float fTurnX = (float)fabs(sin(atan2(fX, fAhead))) * 6.0f;
     float fTurnY = (float)fabs(sin(atan2(fY, fAhead))) * 6.0f;
     float fAim = m_sParams.m_fPredictorOpenFire * 500.0f;
@@ -446,7 +444,7 @@ float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip)
     return GetPredictorAngleCos((CGfxItemBase*)m_pcShip->m_pLabel, (CGfxItemBase*)pcShip->m_pLabel);
 }
 
-// Near miss: vDir.x and vDir.y are loaded in the other order (4 bytes).
+// Near miss: 4 bytes, the order of two loads and of one product in the dot product.
 // FUNCTION: 0x4e62d0 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGfxItemBase@@0@Z
 float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt)
 {

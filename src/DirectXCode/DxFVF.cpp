@@ -790,7 +790,6 @@ void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)
 }
 
 // FUNCTION: 0x52c6c0 ?DrawCount@CGfxList@@QAEXPAUIDirect3DDevice7@@HHK@Z
-// Near miss: the exe keeps dwFlags in eax, ours in ebx.
 void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices, DWORD dwFlags)
 {
     if (iVertices < 0 || iVertices > (int)GetVertexCount())
@@ -805,7 +804,7 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices
     if (iIndices != 0)
     {
         hr = piDevice->DrawIndexedPrimitive(m_ePrimType, m_uFlags, m_cDataArray.m_pacList, iVertices,
-            m_cIndices.GetList(), iIndices, dwFlags);
+            m_cIndices.m_pacList, iIndices, dwFlags);
         g_dwFrameStatA += iIndices / 3;
     }
     else

@@ -2262,6 +2262,11 @@ void CClientComm::TCPRead(SOCKET hSocket)
     }
 }
 
+// FUNCTION: 0x403870
+void IChatListener::OnRequestDone(SStationReqNode sNode)
+{
+}
+
 // FUNCTION: 0x4397c0 ?ShutdownTCPBySocket@CClientComm@@QAEXI@Z
 void CClientComm::ShutdownTCPBySocket(SOCKET hSocket)
 {
@@ -2473,6 +2478,7 @@ void CClientComm::ReceiveMissileImpact()
     pcMissile->DoMissileImpact(pcTarget);
 }
 
+// Near miss: 18 bytes, the exe works out both halves of the `&` condition; we fold the first.
 // FUNCTION: 0x437f70 ?ReceiveMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMessage()
 {
@@ -2498,13 +2504,13 @@ void CClientComm::ReceiveMessage()
                 else if (pcSelf != NULL && pcSelf->m_bUnk223)
                 {
                     cFilter.SetFlag20(true);
-                    g_pScene->ShowChat(pcSelf->m_dwNetId, &cFilter, psMsg->m_acText);
+                    g_pScene->ShowChat(pcSelf->GetNetId(), &cFilter, psMsg->m_acText);
                 }
             }
             break;
         }
     }
-    else if (((psMsg->m_wTo & MESSAGE_KIND) == 0) & ((psMsg->m_wTo & ~MESSAGE_KIND) != 0))
+    else if (((psMsg->m_wTo & MESSAGE_KIND) == 0) & ((psMsg->m_wTo & 0xfff0) != 0))
     {
         CGameSelf* pcSelf = g_pGame->GetSelfByIndex(psMsg->m_byFrom);
         if (pcSelf == NULL || !pcSelf->m_bUnk223)
@@ -2514,7 +2520,7 @@ void CClientComm::ReceiveMessage()
         {
             if (pcSelf->m_iWindowMode == 1 || pcSelf->m_iWindowMode == 5)
                 g_pSound->Play(7, 0, 1);
-            cFilter.AddUnk4c(pcSelf->m_dwNetId);
+            cFilter.AddUnk4c(pcSelf->GetNetId());
         }
         if (psMsg->m_wTo & MESSAGE_TEAM)
         {
@@ -2528,7 +2534,7 @@ void CClientComm::ReceiveMessage()
                 g_pSound->Play(7, 0, 1);
             cFilter.AddUnk38(iMode);
         }
-        g_pScene->ShowChat(pcSelf->m_dwNetId, &cFilter, psMsg->m_acText);
+        g_pScene->ShowChat(pcSelf->GetNetId(), &cFilter, psMsg->m_acText);
     }
 }
 

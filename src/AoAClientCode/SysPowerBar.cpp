@@ -378,3 +378,4 @@ bool CPowerDividerRange::ClearDirty()
 
 // emitted here from headers
 // FUNCTION: 0x432ae0 ??_ECSysPowerBar@@WBCM@AEPAXI@Z
+// FUNCTION: 0x430e20 ??1CSysPowerBar@@UAE@XZ

@@ -40,7 +40,6 @@ CGfxTgtBracket::~CGfxTgtBracket()
 }
 
 // FUNCTION: 0x50b9f0 ?Update@CGfxTgtBracket@@UAEXXZ
-// Near miss: the same code; registers and the order of some loads differ after the size is worked out.
 void CGfxTgtBracket::Update()
 {
     if (m_bUnk48)
@@ -50,7 +49,7 @@ void CGfxTgtBracket::Update()
     float fSize = m_pcTarget->m_fUnk164;
     fSize += fSize;
     int iNear = (int)(fSize * (m_pcGfx->m_uWidth / 2) / (int)m_pcTarget->m_fUnk168) + 10;
-    int iFar = m_iMinSize + 5;
+    int iFar = GetMinSize() + 5;
     int iDist = (int)m_pcTarget->m_fUnk16c;
     if (iDist > m_iFarDist)
         m_bNear = false;
@@ -59,26 +58,27 @@ void CGfxTgtBracket::Update()
     int iSize = (iFar - iNear) * (iDist - 500) / 7500 + iNear;
     if (iSize > m_iMaxSize)
         iSize = m_iMaxSize;
-    if (iSize < m_iMinSize)
-        iSize = m_iMinSize;
+    if (iSize < GetMinSize())
+        iSize = GetMinSize();
     iSize |= 1;
     m_rcBox.SetSize(iSize, iSize);
     m_rcBox.SetPos(m_ptCenter.x - (iSize >> 1), m_ptCenter.y - (iSize >> 1));
 
-    m_iSideGap = m_pcTarget->m_rcText.GetWidth() - iSize - 30;
+    SRect& rcText = m_pcTarget->m_rcText;
+    m_iSideGap = rcText.GetWidth() - iSize - 30;
     if (m_iSideGap < 0)
         m_iSideGap = 0;
     else if (m_iSideGap > iSize)
         m_iSideGap = iSize;
     m_iSideGap >>= 1;
-    int iHigh = m_iMaxSize - m_iMinSize - 15;
-    int iLow = m_iMinSize - 7;
+    int iHigh = m_iMaxSize - GetMinSize() - 15;
+    int iLow = GetMinSize() - 7;
     m_iSideHeight = (iSize - 2) >> 1;
     if (m_iSideHeight > iHigh)
         m_iSideHeight = iHigh;
     if (m_iSideHeight < iLow)
         m_iSideHeight = iLow;
-    m_iStep = iSize / (m_iMinSize >> 1);
+    m_iStep = iSize / (GetMinSize() >> 1);
     m_iTopWidth = (m_iSideHeight + 4) | 1;
 
     int iWidth = m_rcBox.GetWidth() + m_iSideGap * 2 + 2;
@@ -91,7 +91,7 @@ void CGfxTgtBracket::Update()
 
     int iUp = m_iStep - 2;
     int iMore = 1;
-    if (m_iTopWidth > m_iMinSize)
+    if (m_iTopWidth > GetMinSize())
         iMore = 2;
     m_rcBottom.left = m_rcTop.left - iMore - 1;
     m_rcBottom.right = m_rcTop.right + iMore + 1;
@@ -350,12 +350,11 @@ void CGfxTgtBracket::DrawArrows(CDxSurface* pcSurface)
     }
 }
 
-static inline void DiagA(CDxSurface* s, int x, int y, int n, DWORD c) { s->DrawLine(x, y, x + n, y + n, c); }
-static inline void DiagB(CDxSurface* s, int x, int y, int n, DWORD c) { s->DrawLine(x, y, x + n, y - n, c); }
-static inline void DiagC(CDxSurface* s, int x, int y, int n, DWORD c) { s->DrawLine(x, y, x - n, y + n, c); }
-static inline void DiagD(CDxSurface* s, int x, int y, int n, DWORD c) { s->DrawLine(x, y, x - n, y - n, c); }
+static inline void DiagA(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x + n, y + n, c); }
+static inline void DiagB(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x + n, y - n, c); }
+static inline void DiagC(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x - n, y + n, c); }
+static inline void DiagD(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x - n, y - n, c); }
 // FUNCTION: 0x50cc50 ?DrawLock@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: registers differ: the exe keeps left + 1 in ebp where we keep top + 1.
 void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
 {
     CAoAGfx* pcGfx = m_pcGfx;
@@ -371,7 +370,8 @@ void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
         int iLen = 2;
         if (pcGfx->m_uWidth <= 800)
             iLen = 1;
-        DiagA(pcSurface, rc.left + 1, rc.top + 1, iLen, dwColor);
+        int iLeft = rc.left + 1;
+        DiagA(pcSurface, iLeft, rc.top + 1, iLen, dwColor);
         DiagA(pcSurface, rc.left + 1, rc.top, iLen, dwColor);
         DiagA(pcSurface, rc.left, rc.top + 1, iLen, dwColor);
         DiagB(pcSurface, rc.left + 1, rc.bottom - 1, iLen, dwColor);
@@ -450,15 +450,14 @@ void CGfxTgtBracket::DrawAttacker(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x50d180 ?SetGfx@CGfxTgtBracket@@QAEXPAVCAoAGfx@@@Z
-// Near miss: 9 instructions, pcGfx in eax instead of ecx.
 void CGfxTgtBracket::SetGfx(CAoAGfx* pcGfx)
 {
 #line 682
     AOA_ASSERT(pcGfx);
     m_pcGfx = pcGfx;
     AOA_ASSERT(pcGfx->IsActive());
-    m_iMaxSize = pcGfx->m_uHeight / 8;
-    m_iMinSize = pcGfx->m_uHeight / 32;
+    m_iMaxSize = pcGfx->GetHeight() / 8;
+    m_iMinSize = pcGfx->GetHeight() / 32;
     m_acFont[0].Create("Tahoma", 8, 0);
     m_acFont[0].m_iSpacing = 1;
     m_acFont[1].Create("Small Fonts", 7, 0);

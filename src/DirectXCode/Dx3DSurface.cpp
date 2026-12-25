@@ -37,7 +37,6 @@ CDx3DSurface::CDx3DSurface()
 // FUNCTION: 0x518840 ??1CDxStageStates@@QAE@XZ
 
 // FUNCTION: 0x5188e0 ??1CDx3DSurface@@QAE@XZ
-// Near miss: the exe calls Remove for the last list, which is expanded here..
 CDx3DSurface::~CDx3DSurface()
 {
     FreeAll();
@@ -68,7 +67,6 @@ static inline float ValueOr(const float& rfValue, float fDefault)
 }
 
 // FUNCTION: 0x518ae0 ?Create@CDx3DSurface@@QAEXUSRect@@PAVCDxSurface@@@Z
-// Near miss: the depth test loads m_dwRenderDepths into a register of its own in the exe..
 void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
 {
 #line 106 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
@@ -116,7 +114,8 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
         psDesc = &m_sDeviceEnum.cDescArray[m_sDeviceEnum.m_iHal];
         m_psHal = psDesc;
     }
-    m_dwRenderDepths = psDesc->dwDeviceRenderBitDepth;
+    DWORD dwDepths = psDesc->dwDeviceRenderBitDepth;
+    m_dwRenderDepths = dwDepths;
     m_dwZDepths = psDesc->dwDeviceZBufferBitDepth;
 
     int iZBits = 0;

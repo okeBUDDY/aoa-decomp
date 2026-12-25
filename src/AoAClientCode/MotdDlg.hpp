@@ -46,11 +46,7 @@ public:
     void Request();                                     // 0x471770 ask the server for new ones
     void Open(const char* pcTitle, HWND hParent, int iArg);     // 0x471790
     void OnInitDialog(HWND hWnd);                       // 0x4717d0
-    void Show()                                         // 0x47ab80 (shared by several dialogs)
-    {
-        if (m_hWnd)
-            ShowWindow(m_hWnd, SW_SHOW);
-    }
+    void Show();                                        // 0x47ab80 (shared by several dialogs)
 
     HWND          m_hWnd;               // +0x04
     CMotdTextDlg* m_pcTextDlg;          // +0x08

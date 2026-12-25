@@ -83,8 +83,12 @@ CDxImageMgr::~CDxImageMgr()
     RemoveTextures();
 }
 
+static inline bool HasSize(CDxTex* pcTex)
+{
+    return pcTex->m_dwWidth || pcTex->m_dwHeight;
+}
+
 // FUNCTION: 0x5333f0 ?AddTex@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTex@@HHH_N@Z
-// Near miss: 511 bytes, i and pcTexView swap registers (edi, ebx), the last size block is laid out the other way round.
 SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, bool bNew)
 {
 #line 73
@@ -121,12 +125,14 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
     unsigned int uTex = 0;
     if (!bNew)
     {
-        for (i = 1; i < m_cTexList.GetCount(); i++)
+        i = 1;
+        while (i < m_cTexList.GetCount())
         {
             SDxTexFrame* pcOld = m_cTexList[i];
 #line 112
             AOA_ASSERT(m_cTexList[i]);
-            if (pcTexView->IsCompatible(pcOld->m_pcSurface))
+            CDxSurface* pcSurface = pcOld->m_pcSurface;
+            if (pcTexView->IsCompatible(pcSurface))
             {
                 SDxBlockReq sTry;
                 if (pcOld->FindBlock(cx, cy, &sTry))
@@ -136,6 +142,8 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
                     break;
                 }
             }
+            if (++i >= m_cTexList.GetCount())
+                break;
         }
     }
 
@@ -148,10 +156,8 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         SDxTexSize cSize;
         cSize.lx = cx;
         cSize.ly = cy;
-        if (pcTexView->m_dwWidth || pcTexView->m_dwHeight)
-        {
+        if (HasSize(pcTexView))
             cSize = *(SDxTexSize*)&pcTexView->m_dwWidth;
-        }
         else if (!bNew)
         {
             cSize.lx = cMaxSize.lx < 512 ? cMaxSize.lx : 512;
@@ -167,7 +173,11 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         sBlock.Reset();
         bOK = pcTex->FindBlock(cx, cy, &sBlock);
         if (!bOK)
-            bOK = pcTex->FindBlock(pcTex->m_pcSurface->m_dwSurfWidth, pcTex->m_pcSurface->m_dwSurfHeight, &sBlock);
+        {
+            DWORD dwWidth = pcTex->m_pcSurface->m_dwSurfWidth;
+            DWORD dwHeight = pcTex->m_pcSurface->m_dwSurfHeight;
+            bOK = pcTex->FindBlock(dwWidth, dwHeight, &sBlock);
+        }
 #line 171
         AOA_ASSERT(bOK == true);
     }

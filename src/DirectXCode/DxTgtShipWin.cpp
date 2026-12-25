@@ -87,7 +87,9 @@ static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs, unsigned int uN
 }
 
 // FUNCTION: 0x558050 ?Update@CDxTgtShipWin@@UAEXXZ
-// Near miss: the exe calls CVarArray's operator= for the copy of the points and Remove at the end, and orders a few products differently.
+// Near miss: the exe calls Remove at the end and builds cPoints with a constructor that takes the list and the simple copy flag and calls
+// operator=. With that constructor in VarArray.hpp and one more inline call behind the block 94 bytes are left, but the constructor
+// makes ten other functions flip.
 void CDxTgtShipWin::Update()
 {
     if (!m_bVisible)
@@ -104,8 +106,8 @@ void CDxTgtShipWin::Update()
     else
     {
         vPos = m_vDir * m_fDist;
+        m_cPlace.PutPos(vPos + (CVector&)psView->m_vPos);
         pcPlace = &m_cPlace;
-        pcPlace->PutPos(vPos + (CVector&)psView->m_vPos);
     }
     m_cMeshes.Update(psView, pcPlace);
     m_cMarks.Update(psView, pcPlace);

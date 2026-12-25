@@ -97,7 +97,7 @@ public:
     // moves the explosions on and removes the old ones; the view is of the last frame
     void Update(CDx7Api::SView* psView);                // 0x507dd0
     // breaks some triangles off pcFrom; gives the first new piece
-    CDebrisNode* Break(CExplosion* pcExplosion, CGfxObj* pcFrom, const CVector& rvPos, int iMode);   // 0x508520
+    CDebrisNode* Break(CGfxObj* pcFrom, CExplosion* pcExplosion, const CVector& rvPos, int iMode);   // 0x508520
 
     void SetSfxMgr(CGfxSfxMgr* pcSfxMgr) { m_pcSfxMgr = pcSfxMgr; }
 

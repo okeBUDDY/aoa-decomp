@@ -35,6 +35,7 @@ public:
     virtual void DrawLock(CDxSurface* pcSurface);               // 0x50cc50
 
     void SetGfx(CAoAGfx* pcGfx);                                // 0x50d180
+    int GetMinSize() const { return m_iMinSize; }
     void SetSelf(CGameShipLabel* pcSelf);                       // 0x50d540
     void SetTarget(CGameShipLabel* pcTarget);                   // 0x50d560
     void SetName(const char* pcName);                           // 0x50d580

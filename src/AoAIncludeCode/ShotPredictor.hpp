@@ -24,8 +24,13 @@ struct SShotPrediction
     {
         m_iResult = SHOT_NONE;
         m_vScreen.SetAll(-1.0f);
-        m_fTime = -1.0f;
+        SetTime(-1.0f);
     }
+
+    void SetResult(int iResult) { m_iResult = iResult; }
+    void SetTime(float fTime) { m_fTime = fTime; }
+    void SetPos(const CVector& rvPos) { m_vPos = rvPos; }
+    void SetDir(const CVector& rvDir) { m_vDir = rvDir; }
 
     int     m_iResult;                  // +0x00
     CVector m_vScreen;                  // +0x04 where the point is on the screen; z is the scale

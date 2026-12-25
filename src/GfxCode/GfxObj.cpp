@@ -76,23 +76,26 @@ CGfxMesh* CGfxObj::AddMesh(const CGfxMesh& cMesh)
     return pcMesh;
 }
 
+static inline void Sum(CVector& rvSum, const CVector& rvA, const CVector& rvB)
+{
+    rvSum.x = rvA.x + rvB.x;
+    rvSum.y = rvA.y + rvB.y;
+    rvSum.z = rvA.z + rvB.z;
+}
+
 // FUNCTION: 0x504440 ?UpdateBox@CGfxObj@@QAEXXZ
-// Near miss: the exe adds the two positions in the other order.
 void CGfxObj::UpdateBox()
 {
     CGfxBox cBox;
     for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxMesh* pcMesh = pcNode->m_pcItem;
+        const CGfxBox& rcBox = pcMesh->m_cBox;
         CVector vMin;
-        vMin.x = pcMesh->m_cNode.GetPos().x + pcMesh->m_cBox.m_vMin.x;
-        vMin.y = pcMesh->m_cNode.GetPos().y + pcMesh->m_cBox.m_vMin.y;
-        vMin.z = pcMesh->m_cNode.GetPos().z + pcMesh->m_cBox.m_vMin.z;
+        Sum(vMin, pcMesh->m_cNode.GetPos(), rcBox.m_vMin);
         cBox.AddPoint(&vMin);
         CVector vMax;
-        vMax.x = pcMesh->m_cNode.GetPos().x + pcMesh->m_cBox.m_vMax.x;
-        vMax.y = pcMesh->m_cNode.GetPos().y + pcMesh->m_cBox.m_vMax.y;
-        vMax.z = pcMesh->m_cNode.GetPos().z + pcMesh->m_cBox.m_vMax.z;
+        Sum(vMax, pcMesh->m_cNode.GetPos(), rcBox.m_vMax);
         cBox.AddPoint(&vMax);
     }
     SetBox(cBox);
@@ -192,7 +195,7 @@ void CGfxObj::UpdateCorners()
 }
 
 // FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
-// Near miss: the exe keeps one more vector, and the terms of the sums differ.
+// Near miss: the exe keeps only x of the view position in the vector, and the terms of the matrix sums differ.
 void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 {
     if (!m_bProjected && iScale >= 1 && pcViewer)
@@ -201,12 +204,13 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             UpdateCorners();
         CMatrix* pcView = pcViewer->GetMatrix();
         CVector vPos = m_cNode.GetPos() - pcViewer->GetPos();
-        float fZ = pcView->m_vDir.x * vPos.x + pcView->m_vDir.y * vPos.y + pcView->m_vDir.z * vPos.z;
-        float fY = pcView->m_vUp.x * vPos.x + pcView->m_vUp.y * vPos.y + pcView->m_vUp.z * vPos.z;
-        float fX = pcView->m_vRight.x * vPos.x + pcView->m_vRight.y * vPos.y + pcView->m_vRight.z * vPos.z;
-        m_fViewX = fX;
-        m_fViewY = -fY;
-        if (fZ <= 0.0f)
+        CVector vView;
+        vView.z = vPos.Dot((const CVector&)pcView->m_vDir);
+        vView.y = ((const CVector&)pcView->m_vUp).Dot(vPos);
+        vView.x = vPos.x * pcView->m_vRight.x + vPos.y * pcView->m_vRight.y + vPos.z * pcView->m_vRight.z;
+        m_fViewX = vView.x;
+        m_fViewY = -vView.y;
+        if (vView.z <= 0.0f)
         {
             m_sScreen.Set(0, 0, 0, 0);
             m_sScreenPos.x = -1;
@@ -221,12 +225,12 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             for (unsigned int i = 0; i < ceCorners; i++)
             {
                 CVector& rvPoint = cPoints[i];
-                rvPoint.z += fZ;
+                rvPoint.z += vView.z;
                 float fScale = iScale / rvPoint.z;
-                rvPoint.x = (rvPoint.x + fX) * fScale;
-                rvPoint.y = -((rvPoint.y + fY) * fScale);
+                rvPoint.x = (rvPoint.x + vView.x) * fScale;
+                rvPoint.y = -((rvPoint.y + vView.y) * fScale);
             }
-            float fScale = iScale / fZ;
+            float fScale = iScale / vView.z;
             m_sScreenPos.x = (int)(m_fViewX * fScale + 0.5f) + psMiddle->x;
             m_sScreenPos.y = (int)(m_fViewY * fScale + 0.5f) + psMiddle->y;
             float fMinX, fMaxX, fMinY, fMaxY;
@@ -674,46 +678,63 @@ void CGfxObj::Read(CDataStream& rcStream)
 }
 
 // FUNCTION: 0x506470 ?ReadOld@CGfxObj@@QAE_NAAVCDataStream@@I@Z
-// Near miss: the exe calls DeleteNode in RemoveAll.
+// Near miss: in the loop of the meshes ebx and ebp are swapped.
 bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
-    if (uVersion)
-        return false;
-    uint32 uCount = 0;
-    uint32 i;
-    m_cMats.RemoveAll();
-    rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++)
-        m_cMats.AddNode()->m_pcItem->Read(rcStream);
-    m_cMeshes.RemoveAll();
-    rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++)
+    if (uVersion == 0)
     {
-        CGfxMeshNode* pcNode = m_cMeshes.AddNode();
-        pcNode->m_pcItem->Read(rcStream);
-        CGfxMesh* pcMesh = pcNode->m_pcItem;
-        CGfxMat* pcMat = FindMat(pcMesh->m_cUnk204.Str());
-        if (pcMat && pcMesh->m_pcActiveRenderConfig->m_cMat.m_cStages.GetCount() < pcMat->m_cStages.GetCount())
-            pcMesh->m_pcActiveRenderConfig->m_cMat.Copy(*pcMat);
+        uint32 uCount;
+        uint32 i;
+        m_cMats.RemoveAll();
+        rcStream.Read(uCount);
+        for (i = 0; i < uCount; i++)
+        {
+            CGfxMatNode* pcNode = m_cMats.AddNode();
+            pcNode->GetItem()->Read(rcStream);
+        }
+        m_cMeshes.RemoveAll();
+        rcStream.Read(uCount);
+        for (i = 0; i < uCount; i++)
+        {
+            CGfxMeshNode* pcNode = m_cMeshes.AddNode();
+            pcNode->GetItem()->Read(rcStream);
+            CGfxMesh* pcMesh = pcNode->GetItem();
+            CGfxMat* pcMat = FindMat(pcMesh->m_cUnk204.Str());
+            if (pcMat && pcMat->m_cStages.GetCount() > pcMesh->m_pcActiveRenderConfig->m_cMat.m_cStages.GetCount())
+            {
+                CGfxMat& rcMat = pcMesh->m_pcActiveRenderConfig->m_cMat;
+                rcMat.Copy(*pcMat);
+            }
+        }
+        UpdateBox();
+        m_cLights.RemoveAll();
+        rcStream.Read(uCount);
+        for (i = 0; i < uCount; i++)
+        {
+            CGfxLightNode* pcNode = m_cLights.AddNode();
+            pcNode->GetItem()->Read(rcStream);
+        }
+        m_cBoxes.RemoveAll();
+        rcStream.Read(uCount);
+        for (i = 0; i < uCount; i++)
+        {
+            CGfxBoxNode* pcNode = m_cBoxes.AddNode();
+            pcNode->GetItem()->Read(rcStream);
+        }
+        m_cDummies.RemoveAll();
+        rcStream.Read(uCount);
+        for (i = 0; i < uCount; i++)
+        {
+            CGfxDummyNode* pcNode = m_cDummies.AddNode();
+            pcNode->GetItem()->Read(rcStream);
+        }
+        CMatrix cIdentity(true);
+        cIdentity.SetIdentity();
+        m_cNode.SetMatrix(&cIdentity, true);
+        UpdateParents();
+        return true;
     }
-    UpdateBox();
-    m_cLights.RemoveAll();
-    rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++)
-        m_cLights.AddNode()->m_pcItem->Read(rcStream);
-    m_cBoxes.RemoveAll();
-    rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++)
-        m_cBoxes.AddNode()->m_pcItem->Read(rcStream);
-    m_cDummies.RemoveAll();
-    rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++)
-        m_cDummies.AddNode()->m_pcItem->Read(rcStream);
-    CMatrix cIdentity(true);
-    cIdentity.SetIdentity();
-    m_cNode.SetMatrix(&cIdentity, true);
-    UpdateParents();
-    return true;
+    return false;
 }
 
 // FUNCTION: 0x506980 ?FindNode@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@CGfxKtx@@I@Z
@@ -761,7 +782,6 @@ CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId)
 }
 
 // FUNCTION: 0x506a20 ?UpdateParents@CGfxObj@@QAEXXZ
-// Near miss: the registers for the arguments of FindNode differ.
 void CGfxObj::UpdateParents()
 {
     for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)

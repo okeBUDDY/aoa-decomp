@@ -45,6 +45,13 @@ struct SCtrlBtn                                     // 0x14 bytes
 // A button in the row under the mouse.
 struct SCtrlRowBtn                                  // 0x10 bytes
 {
+    // the first of its two rectangles in the block; the icon is the second
+    void SetRects(int iFirst)
+    {
+        m_iBack = iFirst;
+        m_iIcon = iFirst + 1;
+    }
+
     int      m_iBack;                   // +0x00
     int      m_iIcon;                   // +0x04
     int      m_iIndex;                  // +0x08 CTRLROW_*

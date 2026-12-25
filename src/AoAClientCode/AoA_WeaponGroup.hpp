@@ -44,6 +44,7 @@ public:
     void SelectGroup(int iGroup);                               // 0x4223e0
     void SetGroup(int iGroup);                                  // 0x422400
 
+    CDxSurface* GetImgFrame() const { return m_pcImgFrame; }
     CShipSystems* GetSystems() { return (CShipSystems*)m_pcObject->m_pcSystems; }
     CGunShipSystem* GetGun(unsigned int uGun)
     {
@@ -90,6 +91,22 @@ public:
             {
                 CGunShipSystem* pcGun = GetGun(pcSystems, i);
                 SetGunOn(i, pcGun && pcGun->HasGun(iGroup));
+            }
+        }
+    }
+    // the same for the group just picked (the exe expands less of this copy)
+    void ShowGroupGuns(int iGroup)
+    {
+        if (m_pcObject)
+        {
+            CShipSystems* pcSystems = GetSystems();
+            for (int i = 0; i < m_iGuns; i++)
+            {
+                CGunShipSystem* pcGun = GetGun(pcSystems, i);
+                if (pcGun && pcGun->HasGun(iGroup))
+                    m_cBtns[i].Press();
+                else
+                    m_cBtns[i].Release();
             }
         }
     }

@@ -84,6 +84,30 @@ public:
         }
     }
 
+    void SetReleaseOff(bool b) { m_bReleaseOff = b; }
+
+    // written out in the original: the list 0x40f060 needs the base copied this way
+    CGfxWinBtn& operator=(const CGfxWinBtn& rcOther)
+    {
+        *(CGfxWinBase*)this = rcOther;
+        m_bDown = rcOther.m_bDown;
+        m_bHover = rcOther.m_bHover;
+        m_bRepeat = rcOther.m_bRepeat;
+        m_bReleaseOff = rcOther.m_bReleaseOff;
+        m_bToggle = rcOther.m_bToggle;
+        m_bHasHover = rcOther.m_bHasHover;
+        m_bOff = rcOther.m_bOff;
+        m_uUnk130 = rcOther.m_uUnk130;
+        m_iState = rcOther.m_iState;
+        m_cImages = rcOther.m_cImages;
+        m_cSrcRects = rcOther.m_cSrcRects;
+        m_dwRepeatAt = rcOther.m_dwRepeatAt;
+        m_dwRepeatDelay = rcOther.m_dwRepeatDelay;
+        m_cListeners = rcOther.m_cListeners;
+        m_pcDrawNotify = rcOther.m_pcDrawNotify;
+        return *this;
+    }
+
     unsigned char m_bDown : 1;       // +0x12c bit 0
     unsigned char m_bHover : 1;      //        bit 1
     unsigned char m_bRepeat : 1;     //        bit 2 presses again while held

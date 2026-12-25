@@ -20,6 +20,7 @@ public:
     float GetD4() const { return m_fD4; }
     float GetD8() const { return m_fD8; }
     DWORD GetDC() const { return m_dwDC; }      // how long a missile lives
+    DWORD GetFC() const { return m_dwFC; }      // what sets a torpedo's fuse
     float GetF4() const { return m_fF4; }
     int GetKind() const { return m_iKind; }
 

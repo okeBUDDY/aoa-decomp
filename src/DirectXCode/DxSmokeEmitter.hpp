@@ -77,6 +77,9 @@ inline float GetKeyValue(const CFxKeys& rcKeys, float fAt, float fNone)
     return fNone;
 }
 
+inline DWORD GetARGB(const SGfxColor& rsColor) { return rsColor.GetARGB(); }
+inline DWORD GetARGB(const SFxColorKey& rsKey) { return rsKey.m_sColor.GetARGB(); }
+
 // the colour of rcKeys at fAt, for Direct3D
 inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt)
 {
@@ -85,13 +88,13 @@ inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt)
         if (rcKeys.m_pacList[i].m_fAt >= fAt)
         {
             const SFxColorKey* psNext = &rcKeys.m_pacList[i];
-            SFxColorKey sKey(i > 0 ? psNext[-1] : *psNext);
-            sKey.m_fAt = psNext->m_fAt;
-            float fPrevAt = i > 0 ? psNext[-1].m_fAt : sKey.m_fAt;
-            if (fPrevAt == sKey.m_fAt)
-                return sKey.m_sColor.GetARGB();
-            sKey.m_sColor.Blend(psNext->m_sColor, 1.0f - (fAt - fPrevAt) / (sKey.m_fAt - fPrevAt));
-            return sKey.m_sColor.GetARGB();
+            SGfxColor sColor = i > 0 ? psNext[-1].m_sColor : psNext->m_sColor;
+            float fNextAt = psNext->m_fAt;
+            float fPrevAt = i > 0 ? psNext[-1].m_fAt : fNextAt;
+            if (fPrevAt == fNextAt)
+                return GetARGB(*psNext);
+            sColor.Blend(psNext->m_sColor, 1.0f - (fAt - fPrevAt) / (fNextAt - fPrevAt));
+            return GetARGB(sColor);
         }
     }
     if (rcKeys.m_uCount)
@@ -201,8 +204,10 @@ public:
     CFxShapeList();                                 // 0x5386c0
     CFxShape* AddShape()
     {
-        CFxShape* pcShape = AddNode()->m_pcItem;
-        pcShape->SetId(s_uNextShape++);
+        CLinkIDNode<CFxShape, unsigned int>* pcNode = AddNode();
+        CFxShape* pcShape = pcNode->m_pcItem;
+        unsigned int uId = s_uNextShape++;
+        pcShape->SetId(uId);
         return pcShape;
     }
     CFxShape* GetFirst() { m_pcCurrent = m_pcFirstNode; return GetNext(); }

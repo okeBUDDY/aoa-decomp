@@ -22,8 +22,7 @@ inline bool IsKeyChar(unsigned char c)
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
 }
 
-// Near miss: the original expands the constructors of the last three key lists. With the key events
-// as plain lists of keys, and Restore written out here, only the last of them stays a call.
+// NEAR MISS: 9 bytes: the original loads this for RestoreDefaults one instruction later.
 // FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
 CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 {
@@ -54,7 +53,7 @@ void CKeyMgr::Restore()
     m_byScrollLock = (unsigned char)(GetKeyState(VK_SCROLL) & 1);
     m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & 1);
     m_byModifiers = 0;
-    m_cJoyKey.m_sData.byMods = 0;
+    m_cJoyKey.SetMods(0);
 }
 
 // The original always calls this one (SetKeyList 0x4bea70 does).
@@ -444,10 +443,7 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
     }
 }
 
-// Describe pcKey, or the keys held now if it is 0. Near miss: the calls and texts are the same,
-// but the original takes the free space before the length where CStr += (4bd100) is expanded (with the
-// text's length in a local and a getter for the free space it does here too), and the
-// original stops expanding it four keys earlier (from "Enter" on).
+// Describe pcKey, or the keys held now if it is 0.
 // FUNCTION: 0x4bbd70 ?DescribeHeldKeys@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
 {
@@ -675,7 +671,7 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
     }
     if (dwButtons)
     {
-        if (byKey && !pcText->IsEmpty())
+        if (byKey && !IsStrEmpty(*pcText))
             *pcText += " + ";
         CStr cButton(0x10);
         bool bAny = false;
@@ -693,7 +689,7 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
     }
     if (bHats)
     {
-        if ((byKey || dwButtons) && !pcText->IsEmpty())
+        if ((byKey || dwButtons) && !IsStrEmpty(*pcText))
             *pcText += " + ";
         for (unsigned int i = 0; i < 4; i++)
         {
@@ -725,8 +721,14 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
     return true;
 }
 
-// Near miss: one inline call site too few near the end (a destructor of the warning exit is
-// expanded), and the original keeps the word number in eax into the loop.
+static inline void MakeUpper(CStr& rcText)
+{
+    if (rcText.m_pcStr != 0)
+        _strupr(rcText.m_pcStr);
+}
+
+// NEAR MISS: two spots. One small inline call too few just before cWord.Empty() (a destructor of the
+// warning exit is expanded), and the original has the word number in eax when the loop begins.
 // FUNCTION: 0x4bd190 ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
 {
@@ -744,7 +746,7 @@ bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
     {
         unsigned char byKey;
         cParser.GetWord(cWord, i);
-        cWord.ToUpper();
+        MakeUpper(cWord);
         if (cWord.Compare("Alt", false))
             pcKey->m_sData.byMods |= 1;
         else if (cWord.Compare("Shift", false))
@@ -1217,7 +1219,6 @@ void CKeyMgr::ShowHeldKeys()
     }
 }
 
-// Near miss, 152 bytes: the DeleteNode of the second RemoveAll stays a call.
 // FUNCTION: 0x4bf0a0 ?ShowGroup@CKeyMgr@@QAEXH@Z
 void CKeyMgr::ShowGroup(int iGroup)
 {
@@ -1440,8 +1441,7 @@ void CKeyList::Read(CDataStream& rcStream)
         if (!pcKeyMgr->IsActionUsed(pcKey->GetAction()))
         {
             g_cLog.Printf("Removing Obsolete action [%d] [%s]", pcKey->GetAction(), pcKey->m_sData.acDesc);
-            if (pcNode)
-                pcNode->DeleteNode();
+            RemoveKey(pcNode);
         }
         else
         {
@@ -1485,7 +1485,7 @@ void CKeyList::Read(CDataStream& rcStream)
 // FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@I@@QAE@PAV?$CLinkIDList@VCKeyInfo@@I@@@Z
 // FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@I@@UAEPAXI@Z
 // FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
-// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCKeyInfo@@@@@@QAEXXZ
+// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDataList@VCKeyInfo@@@@QAEXXZ
 // FUNCTION: 0x4c05e0 ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
 // FUNCTION: 0x4c0760 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
 // FUNCTION: 0x4c0e00 ??_ECKeyMgr@@WBI@AEPAXI@Z

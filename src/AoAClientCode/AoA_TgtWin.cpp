@@ -646,13 +646,13 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     CShipSystem* pcSystem = g_pGame->m_pcArena->m_cWindows[(BYTE)m_iWindow]->GetSystem();
     if (pcSystem)
     {
-        if (m_cSystem != pcSystem->m_cName)
+        if (!(m_cSystem == pcSystem->m_cName))
         {
             m_cSystem = pcSystem->m_cName;
             m_bSystemDirty = true;
         }
     }
-    else if (m_cSystem != *m_pcTarget->GetSystems()->GetTypeNamePtr())
+    else if (!(m_cSystem == *m_pcTarget->GetSystems()->GetTypeNamePtr()))
     {
         m_cSystem = *m_pcTarget->GetSystems()->GetTypeNamePtr();
         m_bSystemDirty = true;
@@ -693,7 +693,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
     else
         cText = "---";
-    if (m_sTime.m_cText != cText)
+    if (!(m_sTime.m_cText == cText))
     {
         m_sTime.m_cText = cText;
         m_sTime.m_bDirty = true;
@@ -714,7 +714,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         else
             cText = "<";
     }
-    if (m_sSpeed.m_cText != cText)
+    if (!(m_sSpeed.m_cText == cText))
     {
         m_sSpeed.m_cText = cText;
         m_sSpeed.m_bDirty = true;
@@ -726,7 +726,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         cText.Format("%d", (int)f);
     else
         cText = "na";
-    if (m_sClosing.m_cText != cText)
+    if (!(m_sClosing.m_cText == cText))
     {
         m_sClosing.m_cText = cText;
         m_sClosing.m_bDirty = true;
@@ -737,14 +737,14 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         cText.Format("%d", (int)f / 10);
     else
         cText = ">9999999";
-    if (m_sDistance.m_cText != cText)
+    if (!(m_sDistance.m_cText == cText))
     {
         m_sDistance.m_cText = cText;
         m_sDistance.m_bDirty = true;
     }
 
     cText.Format("%3d", (signed char)m_pcTarget->m_fUnk21c);
-    if (m_sDamage.m_cText != cText)
+    if (!(m_sDamage.m_cText == cText))
     {
         m_sDamage.m_cText = cText;
         m_sDamage.m_bDirty = true;
@@ -755,7 +755,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         cText.Format("%5d", iBounty);
     else
         cText = " > ";
-    if (m_sBounty.m_cText != cText)
+    if (!(m_sBounty.m_cText == cText))
     {
         m_sBounty.m_cText = cText;
         m_sBounty.m_bDirty = true;

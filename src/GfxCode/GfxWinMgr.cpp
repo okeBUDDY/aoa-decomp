@@ -243,8 +243,8 @@ void CGfxWinMgr::Write(CDataStream& rcStream)
     {
         CGfxWinBase* pcWin = pcNode->m_pcItem;
 #line 316 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
-        // AOA_ASSERT(pcWin->GetName().IsEmpty() == false), but IsEmpty is a single expression here
-        if (!((pcWin->GetName().m_pcStr == NULL || *pcWin->GetName().m_pcStr == '\0') == false))
+        // AOA_ASSERT(pcWin->GetName().IsEmpty() == false), but with the test as a single expression
+        if (!(pcWin->GetName().IsBlank() == false))
         {
             g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", "pcWin->GetName().IsEmpty() == false", __FILE__, 317);
             _exit(2);

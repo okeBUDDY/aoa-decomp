@@ -783,15 +783,21 @@ static inline unsigned int CountBits(DWORD dwMask)
 }
 
 // Tries out what the drivers do not tell about their textures.
+// the display's bits per pixel (placeholder name)
+static inline unsigned int GetDisplayBits(const CDx7Api* pcApi)
+{
+    return pcApi->m_uBitCount;
+}
+
 // FUNCTION: 0x51bbd0 ?TestCaps@CDx7Api@@QAEXPAUIDirect3DDevice7@@@Z
-// Near miss: this and the zero have swapped registers (ebx and ebp)..
 void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
 {
     HRESULT hr;
     CDxSurface cSurface;
     cSurface.SetName("GfxCapsTestSurface");
     cSurface.SetFormat(256, 256, m_uBitCount, false);
-    if (cSurface.Allocate(1, false, true))
+    bool bVideo = cSurface.Allocate(1, false, true);
+    if (bVideo)
     {
         g_cLog.Printf("(Status) Texture Caps test surface created.");
         if (cSurface.IsVideoMemory(-1))
@@ -805,7 +811,7 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
                     g_cLog.Printf("(Status) Forcing video memory textures to use 3DDevice caps.");
                     g_cDxSettings.m_bFlag2 = 1;
                     cSurface.Free();
-                    cSurface.SetFormat(256, 256, m_uBitCount, false);
+                    cSurface.SetFormat(256, 256, GetDisplayBits(this), false);
                     cSurface.Allocate(1, false, true);
                 }
             }
@@ -817,7 +823,8 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
                 g_cDxSettings.m_bFlag3 = 0;
             }
             cSurface.SetAlphaFormat(128, 128, 8, true);
-            if (cSurface.Allocate(1, false, false))
+            bool bCreated = cSurface.Allocate(1, false, false);
+            if (bCreated)
             {
                 DDBLTFX sFx;
                 memset(&sFx, 0, sizeof(sFx));

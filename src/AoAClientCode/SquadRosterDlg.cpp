@@ -8,8 +8,6 @@
 #define DISPID_BUTTON_CLICK 1
 #define ROSTER_HANDLE_LEN   60
 
-// Near-miss: the original builds the copy with m_bSimpleCopy already true.
-// FUNCTION: 0x4c5060 ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
 // FUNCTION: 0x403d30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
     : CDialog(IDD_SQUAD_ROSTER, pcParent)

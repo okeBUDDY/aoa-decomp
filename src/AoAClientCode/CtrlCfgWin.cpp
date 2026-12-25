@@ -197,9 +197,10 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         SRect sRect = pcOld->m_sWindow;
         sRect.top++;
         pcOld->SetRect(&sRect);
-        sRect = psBtn->m_pcBtn->m_sWindow;
+        pcOld = psBtn->m_pcBtn;
+        sRect = pcOld->m_sWindow;
         sRect.top--;
-        psBtn->m_pcBtn->SetRect(&sRect);
+        pcOld->SetRect(&sRect);
         m_cBlock.BringToFront(psBtn->m_iBlock);
         SWinColor sColor(0x46, 0x46, 0x46);
         for (int i = 0; i < (int)m_cGroups.GetCount(); i++)
@@ -215,9 +216,8 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     {
         int iBtn = pcBtn->GetTag() & 0xffff;
         SCtrlBtn* psBtn = &m_cActions[iBtn];
-        switch (iBtn)
+        if (iBtn == CTRLACTION_SAVE)
         {
-        case CTRLACTION_SAVE:
             if (bDown)
             {
                 m_cStatus.RemoveRows(0);
@@ -229,8 +229,9 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
             }
             else
                 m_cText.SetColor(psBtn->m_iLine, bInside ? &m_sHintColor : &m_sOffColor);
-            break;
-        case CTRLACTION_DEFAULTS:
+        }
+        else if (iBtn == CTRLACTION_DEFAULTS)
+        {
             if (bDown)
             {
                 m_cStatus.RemoveRows(0);
@@ -240,7 +241,6 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
             }
             else
                 m_cText.SetColor(psBtn->m_iLine, bInside ? &m_sHintColor : &m_sOffColor);
-            break;
         }
     }
     else if (bDown)
@@ -445,6 +445,7 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr*
     }
 }
 
+// Near miss: 1 byte, the operand order of one lea (the right edge of the "Restore Defaults" button).
 // FUNCTION: 0x4639a0 ?Setup@CCtrlCfgWin@@QAEXPAVCDx3DSurface@@@Z
 void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
 {
@@ -458,7 +459,8 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
 
     int iWidth = pc3D->m_pTarget->m_dwSurfWidth;
     int iHeight = pc3D->m_pTarget->m_dwSurfHeight;
-    int iBottom = iWidth * 250 / 1024;
+    SRect sKeys;
+    sKeys.bottom = iWidth * 250 / 1024;
     int iActionWidth = iWidth * 535 / 1024;
 
     SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft, sRight;
@@ -467,18 +469,16 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     sTopRight.SetPosSize(8, 0, -8, 8);
     sBottomRight.SetPosSize(8, 0x4a, -8, 8);
     sTop.SetPosSize(9, 0, 64, 8);
-    sLeft.SetPosSize(0, 9, 8, 64);
     sBottom.SetPosSize(9, 8, 64, -8);
+    sLeft.SetPosSize(0, 9, 8, 64);
     sRight.SetPosSize(8, 9, -8, 64);
     m_iFrame = m_cBlock.AddFrame(8, 0);
     m_cBlock.SetFrameTex(m_iFrame, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
         &sLeft, &sRight, 128, 128);
 
     SRect sRect;
-    sRect.left = 2;
-    sRect.top = 0x5e;
-    sRect.right = iWidth - 0x15;
-    sRect.bottom = iHeight - iBottom - 0x56;
+    sKeys.Set(2, 0x5e, iWidth - 0x15, iHeight - sKeys.bottom - 0x56);
+    sRect = sKeys;
     m_uRows = (sRect.bottom - 13) / 30;
     sRect.bottom = m_uRows * 30 + 0x68;
     m_cKeys.SetMargins(8, 8, 8, 8);
@@ -517,13 +517,11 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     sRight.SetPosSize(0x47, 0x26, 9, 31);
     m_cBlock.SetFrameTex(psBtn->m_iBlock, &sMiddle, &sLeft, &sRight, 128, 128);
     psBtn->m_iLine = m_cText.Add("Restore Defaults", 0, 5, NULL, &m_sOffColor);
-    SWinPoint* psSize = m_cText.GetSize(psBtn->m_iLine);
-    int iBtnWidth = m_cText.GetSize(psBtn->m_iLine)->x + 28;
+    SWinPoint sSize;
+    sSize.Set(m_cText.GetSize(psBtn->m_iLine)->x, m_cText.GetSize(psBtn->m_iLine)->y);
+    int iBtnWidth = sSize.x + 28;
     psBtn->m_iWidth = iBtnWidth;
-    sRect.top = m_cKeys.m_sWindow.bottom + 10;
-    sRect.left = m_cKeys.m_sWindow.right - iBtnWidth - 15;
-    sRect.bottom = sRect.top + 30;
-    sRect.SetWidth(iBtnWidth);
+    sRect.SetPosSize(m_cKeys.m_sWindow.right - iBtnWidth - 15, m_cKeys.m_sWindow.bottom + 10, iBtnWidth, 31);
     psBtn->m_pcBtn->SetRect(&sRect);
     m_cBlock.SetFrame(psBtn->m_iBlock, &sRect, &SWinPoint(9, 9));
     sRect.left += 14;
@@ -534,13 +532,10 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     psBtn->m_iBlock = m_cBlock.AddFrame(3, 0);
     m_cBlock.SetFrameTex(psBtn->m_iBlock, &sMiddle, &sLeft, &sRight, 128, 128);
     psBtn->m_iLine = m_cText.Add("Save Changes", 0, 5, NULL, &m_sOffColor);
-    psSize = m_cText.GetSize(psBtn->m_iLine);
-    iBtnWidth = m_cText.GetSize(psBtn->m_iLine)->x + 28;
+    sSize.Set(m_cText.GetSize(psBtn->m_iLine)->x, m_cText.GetSize(psBtn->m_iLine)->y);
+    iBtnWidth = sSize.x + 28;
     psBtn->m_iWidth = iBtnWidth;
-    sRect.top = sRect.bottom + 5;
-    sRect.left = m_cKeys.m_sWindow.right - iBtnWidth - 15;
-    sRect.bottom = sRect.top + 30;
-    sRect.SetWidth(iBtnWidth);
+    sRect.SetPosSize(m_cKeys.m_sWindow.right - iBtnWidth - 15, sRect.bottom + 5, iBtnWidth, 31);
     psBtn->m_pcBtn->SetRect(&sRect);
     m_cBlock.SetFrame(psBtn->m_iBlock, &sRect, &SWinPoint(9, 9));
     sRect.left += 14;
@@ -553,36 +548,32 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     sTex1.SetPosSize(10, 10, 31, 24);
     sTex2.SetPosSize(0x28, 10, -29, 24);
     sTex3.SetPosSize(0x2a, 10, 10, 24);
+    int iLeftBack = m_iRowBacks;
+    int iMidBack = m_iRowBacks + m_uRows;
+    int iRightBack = m_iRowBacks + m_uRows * 2;
     unsigned int i;
     for (i = 0; i < m_uRows; i++)
     {
-        m_cBlock.SetTex(m_iRowBacks + i, &sTex1, 128, 128);
-        m_cBlock.SetTex(m_iRowBacks + m_uRows + i, &sTex2, 128, 128);
-        m_cBlock.SetTex(m_iRowBacks + m_uRows * 2 + i, &sTex3, 128, 128);
+        m_cBlock.SetTex(iLeftBack + i, &sTex1, 128, 128);
+        m_cBlock.SetTex(iMidBack + i, &sTex2, 128, 128);
+        m_cBlock.SetTex(iRightBack + i, &sTex3, 128, 128);
     }
 
-    int iTop = iWidth * 27 >> 10;
-    sRect.left = iWidth * 38 >> 10;
-    sRect.right = sRect.left + 99;
-    sRect.top = iTop;
-    sRect.bottom = sRect.top + 23;
+    sRect.SetPosSize(iWidth * 38 >> 10, iWidth * 27 >> 10, 100, 24);
     m_cText.Add("Actions", 0, 4, &sRect, &m_sTextColor);
     sRect.top = sRect.bottom;
     sRect.bottom += 16;
     sRect.right = sRect.left + 256;
     m_cText.Add("(description of event triggered by input)", 0, 2, &sRect, &SWinColor(0x40, 0x40, 0x53));
-    sRect.left = (iWidth * 19 >> 10) + m_cKeys.m_sScreen.left + iActionWidth + 13;
-    sRect.right = sRect.left + 99;
-    sRect.top = iTop;
-    sRect.bottom = sRect.top + 23;
+    sRect.SetPosSize((iWidth * 19 >> 10) + m_cKeys.m_sScreen.left + iActionWidth + 13, iWidth * 27 >> 10, 100, 24);
     m_cText.Add("Triggers", 0, 4, &sRect, &m_sTextColor);
     sRect.top = sRect.bottom;
     sRect.bottom += 16;
     sRect.right = sRect.left + 256;
     m_cText.Add("(input combination keys/joystick)", 0, 2, &sRect, &SWinColor(0x40, 0x40, 0x53));
 
-    m_cKeys.AddColumn("Action", iActionWidth, 0);
     int iIndent = iWidth * 12 >> 10;
+    m_cKeys.AddColumn("Action", iActionWidth, 0);
     m_cKeys.SetColumnIndent(0, iIndent);
     m_cKeys.SetColumnColor(0, &SWinColor(0xbe, 0xc8, 0xb2));
     m_cKeys.AddColumn("Trigger", m_cKeys.m_sInner.right - m_cKeys.m_sInner.left - iActionWidth - 69, 1);
@@ -627,8 +618,7 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     for (i = 0; i < m_cRowBtns.GetCount(); i++)
     {
         SCtrlRowBtn* psRowBtn = &m_cRowBtns[i];
-        psRowBtn->m_iBack = m_cBtnBlock.AddRects(2, 0);
-        psRowBtn->m_iIcon = psRowBtn->m_iBack + 1;
+        psRowBtn->SetRects(m_cBtnBlock.AddRects(2, 0));
         psRowBtn->m_iIndex = i;
         psRowBtn->m_pcBtn = new CWinBtn(NULL);
         AddChild(psRowBtn->m_pcBtn, true);
@@ -657,10 +647,10 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
     int iTexY = 0x4e;
     if (iBtn > 0)
     {
-        iOn = 0;
         iTexX = 0x3c;
         iTexY = 0x55;
         sColor.Set(0x46, 0x46, 0x46);
+        iOn = 0;
     }
     SRect sLeft, sTop, sRight, sBottom;
     sLeft.SetPosSize(9, iTexY, 76, 6);
@@ -828,32 +818,27 @@ void CCtrlCfgWin::RestoreKey(int iRow)
 // FUNCTION: 0x4653a0 ?Layout@CCtrlCfgWin@@QAEXXZ
 void CCtrlCfgWin::Layout()
 {
+    SRect sTrigger, sButtons;
     SRect sScreen = m_cKeys.m_sScreen;
     m_cBlock.SetFrame(m_iFrame, &sScreen, &SWinPoint(8, 8));
     SWinTableCol* pcCol = m_cKeys.GetColumn(0, false);
     if (pcCol)
     {
         SRect sRow = sScreen;
-        sRow.left += 8;
-        sRow.top += 8;
-        sRow.right = sRow.left + pcCol->m_iWidth - 13;
-        sRow.bottom = sRow.top + 24;
+        sRow.Offset(8, 8);
+        sRow.SetSize(pcCol->m_iWidth - 12, 25);
         int iBack1 = m_iRowBacks;
         int iBack2 = m_iRowBacks + m_uRows;
         int iBack3 = m_iRowBacks + m_uRows * 2;
         for (unsigned int i = 0; i < m_uRows; i++)
         {
-            SRect sTrigger;
+            sTrigger = sRow;
+            sButtons = sRow;
             sTrigger.left = sRow.right + 10;
-            sTrigger.top = sRow.top;
             sTrigger.right = sScreen.right - 68;
-            sTrigger.bottom = sRow.bottom;
-            SRect sButtons;
             sButtons.left = sTrigger.right + 1;
-            sButtons.top = sRow.top;
-            sButtons.bottom = sRow.bottom;
-            m_cBlock.SetRect(iBack1 + i, &sRow);
             sButtons.right = sScreen.right - 8;
+            m_cBlock.SetRect(iBack1 + i, &sRow);
             m_cBlock.SetRect(iBack2 + i, &sTrigger);
             m_cBlock.SetRect(iBack3 + i, &sButtons);
             sRow.top += 30;
@@ -916,24 +901,19 @@ void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines)
 {
     if (iLines >= iOldLines)
         return;
-    int i = iLines;
     if (iId == m_cKeys.GetId())
     {
-        do
+        for (int i = iLines; i < iOldLines; i++)
         {
             unsigned long dwId = (i << 16) | CTRLTEXT_KEY;
             m_cText.RemoveId(dwId);
             m_cText.RemoveId(dwId | 1);
-            i++;
-        } while (i < iOldLines);
+        }
     }
     else if (iId == m_cStatus.GetId())
     {
-        do
-        {
+        for (int i = iLines; i < iOldLines; i++)
             m_cText.RemoveId(i | CTRLBTN_GROUP);
-            i++;
-        } while (i < iOldLines);
     }
 }
 

@@ -66,6 +66,8 @@ struct SAIWaypoint
 // A point that moves.
 struct SAimPoint
 {
+    float GetPosZ() const { return m_vPos.z; }
+
     D3DVECTOR m_vPos;                   // +0x00
     D3DVECTOR m_vVelocity;              // +0x0c
 };
@@ -217,6 +219,7 @@ public:
 class CMissileAI : public CObjectAI             // 0x37c bytes
 {
 public:
+    int GetGfxItemId() const { return m_iGfxItemId; }
     CMissileAI();                               // 0x4e4d40
     virtual ~CMissileAI();                      // 0x4e4e40
     virtual void DoTick();                      // 0x4e4eb0

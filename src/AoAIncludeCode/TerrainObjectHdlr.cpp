@@ -207,9 +207,11 @@ void CGameShipList::Clear()
             g_pGame->GetShip(i)->m_bDead = true;
 }
 
-// NEAR MISS: this stays in esi here (ebp in the exe), and ~CStrParser calls both
-// Removes, where the exe has the words' one expanded. The exe has the turns of the
-// vectors in place, with two more inline calls somewhere.
+static inline bool IsPassable(const CGfxDummy* pcDummy) { return pcDummy->m_sFlags.m_bUnk0; }
+static inline CGfxItemBase::EType GetItemType(const CGfxItemBase* pcItem) { return pcItem->m_eType; }
+
+// NEAR MISS: only registers differ: this is in esi here (ebp in the exe), where the exe
+// keeps a zero for the whole function, and pcMatrix in ebp (ebx).
 // FUNCTION: 0x498630 ?SetTerrain@CGameShipList@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
 void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
 {
@@ -255,7 +257,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
         case DUMMY_UNK8:
             break;
         case DUMMY_OBJECT:
-            sInfo.m_iType = pcDummy->m_sFlags.m_bUnk0 ? TERRAIN_UNK3 : TERRAIN_NONE;
+            sInfo.m_iType = IsPassable(pcDummy) ? TERRAIN_UNK3 : TERRAIN_NONE;
             cParser.SetText(pcDummy->m_cName.Str());
             cParser.GetWord(cName, 0);
             if (cName.GetLength())
@@ -271,13 +273,13 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
                     }
                 }
             }
-            pcShip = AddObject("AoAObjects.odb", cName.m_pcStr, &sInfo, false);
+            pcShip = AddObject("AoAObjects.odb", cName.GetBuffer(), &sInfo, false);
             if (pcShip)
             {
                 if (cParser.GetWordCount() > 1)
                     pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1), 1);
                 else
-                    pcShip->SetName(pcDummy->m_cName.m_pcStr, 1);
+                    pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
                 cName.MakeLower();
                 cName.Find("astr");
                 CGfxObj* pcObj = (CGfxObj*)pcShip->m_pLabel;
@@ -286,7 +288,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             }
             else
             {
-                CGfxItemBase* pcObj = (CGfxItemBase*)g_cResMgr.Load(cName.m_pcStr);
+                CGfxItemBase* pcObj = (CGfxItemBase*)g_cResMgr.Load(cName.GetBuffer());
                 if (pcObj)
                     SetTerrain(pcObj, pcDummy->GetWorldMatrix());
             }
@@ -295,7 +297,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             sInfo.m_iType = TERRAIN_UNK3;
             pcShip = AddObject("AoAObjects.odb", "Buoy", &sInfo, false);
             if (pcShip)
-                pcShip->SetName(pcDummy->m_cName.m_pcStr, 1);
+                pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
             break;
         case DUMMY_TURRET:
             sInfo.m_iType = TERRAIN_TURRET;
@@ -310,16 +312,16 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             default:
                 continue;
             }
-            pcShip = AddObject("AoAObjects.odb", cName.m_pcStr, &sInfo, false);
+            pcShip = AddObject("AoAObjects.odb", cName.GetBuffer(), &sInfo, false);
             if (pcShip)
-                pcShip->SetName(pcDummy->m_cName.m_pcStr, 1);
+                pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
             break;
         case DUMMY_FLAG:
             sInfo.m_iType = TERRAIN_FLAG;
             pcShip = AddObject("AoAObjects.odb", "Flag", &sInfo, false);
             if (pcShip)
             {
-                pcShip->SetName(pcDummy->m_cName.m_pcStr, 1);
+                pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
                 pcShip->m_sState.m_fTurnX = (float)g_pRandom->RandInt(20, 60);
             }
             break;
@@ -357,7 +359,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
     {
         CGfxDummy* pcDummy = pcNode->GetItem();
         CGfxItemBase* pcParent = (CGfxItemBase*)pcDummy->FindLink(ceLinkItemParent);
-        if (pcParent && pcParent->m_eType == CGfxItemBase::ceTypeDummy)
+        if (pcParent && GetItemType(pcParent) == CGfxItemBase::ceTypeDummy)
         {
             CGameShip* pcShip = cShips.FindItemByID(pcDummy);
             CGameShip* pcParentShip = cShips.FindItemByID((CGfxDummy*)pcParent);

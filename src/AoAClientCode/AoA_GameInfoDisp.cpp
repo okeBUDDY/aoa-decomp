@@ -1,22 +1,24 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game. Placeholder names except where the header says otherwise.
 #include "StdAfx.h"
+// Not used here: the number of declarations decides the order of two reloads in 0x412da0.
+#include "../UtilCode/LogFile.hpp"      // unused
+#include "../UtilCode/AutoPtr.hpp"      // unused
+// Not used here: the number of declarations decides the order of two loads in 0x412da0.
+#include "../UtilCode/ClassLinker.hpp"      // unused
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
+#include "../UtilCode/Point.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../UtilCode/DataFile.hpp"
-// Not used here: the number of declarations decides the order of two loads in 0x412da0.
-#include "../UtilCode/Mutex.hpp"      // unused
 #include "../UtilCode/StrParser.hpp"
 
-// Near miss: where the constructor writes its exception state, two instructions apart (40 bytes).
 // FUNCTION: 0x410b20 ??0CGameInfoDisp@@QAE@XZ
 CGameInfoDisp::CGameInfoDisp()
-    : m_pcImgFrame(NULL)
 {
-    m_sPicSize.cx = 0;
-    m_sPicSize.cy = 0;
+    m_pcImgFrame = NULL;
     m_bReady = false;
+    SetExtent(m_sPicSize, 0, 0);
     m_iPage = -1;
     ClearBackColor();
     m_cPages.SetSize(ceNumPages);
@@ -53,7 +55,15 @@ CGameInfoDisp::CGameInfoDisp()
     SetPage(cePageNotes);
 }
 
-// Near miss: the picture is read again after m_sPicSize, and the last sum adds in another order.
+// both sides of the picture at once
+static inline void GetSurfSize(CDxSurface* pcSurface, SIZE& rsSize)
+{
+    int iHeight = pcSurface->m_dwSurfHeight;
+    int iWidth = pcSurface->m_dwSurfWidth;
+    rsSize.cx = iWidth;
+    rsSize.cy = iHeight;
+}
+
 // FUNCTION: 0x411190 ?SetGfxEngine@CGameInfoDisp@@UAEXPAX@Z
 void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
 {
@@ -63,7 +73,7 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
 #line 79
     AOA_ASSERT(m_pcImgFrame);
     m_pcImgFrame->SetTransparencyColor(0, 0, -1);
-    m_sPicSize = m_pcImgFrame->GetSize();
+    GetSurfSize(m_pcImgFrame, m_sPicSize);
     SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
 
     m_rcGround.SetPos(3, 7);
@@ -85,7 +95,8 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - 6);
     m_rcBottomLeft.SetSize(100, 6);
     m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
-    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
+    SRect& rrcCorner = m_rcBottomRight;
+    rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
 
     m_cPageList.SetRect((RECT*)&m_rcList);
     m_cPageList.AddItem(cePageNotes, m_rcList.GetHeight(), "Notes");
@@ -96,7 +107,6 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
     SetSize(310, 400, true);
 }
 
-// Near miss: the two loads of &m_cPages[i] (9 bytes).
 // FUNCTION: 0x411550 ?SetSize@CGameInfoDisp@@UAE_NHH_N@Z
 bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
@@ -171,7 +181,11 @@ bool CGameInfoDisp::Unknown4()
     return true;
 }
 
-// Near miss: the text pointer has a stack slot in the original.
+static inline void DrawTextAt(HDC hDC, int iX, int iY, const char* pcText, int iLen)
+{
+    TextOut(hDC, iX, iY, pcText, iLen);
+}
+
 // FUNCTION: 0x411940 ?ClearDirty@CGameInfoDisp@@UAE_NXZ
 bool CGameInfoDisp::ClearDirty()
 {
@@ -184,11 +198,12 @@ bool CGameInfoDisp::ClearDirty()
             SetBkMode(hDC, TRANSPARENT);
             CGdiText cText;
             cText.m_hDC = hDC;
-            cText.m_pcDefFont = GetFont();
+            CGfx50a250* pcFont = GetFont();
+            cText.m_pcDefFont = pcFont;
             cText.SetFont(GetFont());
             cText.SetColor(0xffff6d28);
             SDropItem* pcItem = m_cPageList.m_cItems.FindItem(m_iPage);
-            TextOut(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
+            DrawTextAt(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
             pcSurface->ReleaseDC(hDC);
         }
         m_bDirty = false;
@@ -302,7 +317,6 @@ void CGameInfoDisp::LoadPage(const char* pcFile, int iPage)
         m_cPages[iPage].SetCell(0, i, cParser.GetWord(cText, i).Str(), 0);
 }
 
-// Near miss: iRow++ comes after the push (3 bytes).
 // FUNCTION: 0x412760 ?SetPageText@CGameInfoDisp@@QAEXPBDH@Z
 void CGameInfoDisp::SetPageText(const char* pcText, int iPage)
 {
@@ -319,8 +333,8 @@ void CGameInfoDisp::SetPageText(const char* pcText, int iPage)
             ;
         // on to the end of the word
         if (pcText[i] != '\n')
-            for (int j = 0; !isspace(pcText[uPos]) && j < 20; j++)
-                uPos++;
+            for (int j = 0; !isspace(pcText[uPos]) && j < 20; j++, uPos++)
+                ;
         char acLine[256];
         memset(acLine, 0, sizeof(acLine));
         strncpy(acLine, pcText + uStart, uPos - uStart);
@@ -361,7 +375,7 @@ void CGameInfoDisp::Unknown31()
 // FUNCTION: 0x412940 ?Remove@?$CVarArray@VCGfxWinTable@@@@QAEXJJ@Z
 // Near miss: two loads swapped (4 bytes); depends on the number of declarations.
 // FUNCTION: 0x412da0 ?Add@?$CVarArray@VCGfxWinTable@@@@QAEIIPBVCGfxWinTable@@@Z
-// FUNCTION: 0x4131d0 ?Offset@SRect@@QAEXHH@Z
+// FUNCTION: 0x4131d0 ?Offset@SRect@@QAEAAU1@HH@Z
 // FUNCTION: 0x413200 ??4CGfxWinTable@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x4136a0 ??_ECGfxWinTable@@UAEPAXI@Z
 // FUNCTION: 0x413700 ??4CGfxSlider@@QAEAAV0@ABV0@@Z

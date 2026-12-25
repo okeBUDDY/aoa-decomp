@@ -36,11 +36,17 @@ enum
 };
 
 // Vector helpers of this file, with the terms in order (placeholder names)
-static inline float DotXyz(const CVector& rvA, const CVector& rvB)
+static inline float DotXyz(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
 {
     return rvA.x * rvB.x + rvA.y * rvB.y + rvA.z * rvB.z;
 }
-static inline float GetLenXyz(const CVector& rvVec) { return sqrtf(DotXyz(rvVec, rvVec)); }
+#define SQ(a)           ((a) * (a))
+#define CROSS(r, a, b)                          \
+    (r).x = (b).z * (a).y - (b).y * (a).z;      \
+    (r).y = (b).x * (a).z - (b).z * (a).x;      \
+    (r).z = (b).y * (a).x - (b).x * (a).y
+
+static inline float GetLenXyz(const D3DVECTOR& rvVec) { return sqrtf(SQ(rvVec.x) + (SQ(rvVec.y) + SQ(rvVec.z))); }
 
 // What a ship's state keeps from its position on. (The original works on the axes
 // through a pointer to something before them; which part of the state is a guess.)
@@ -82,14 +88,14 @@ static float s_fSlidePart = 0.2f;       // 0x5ceb4c of the acceleration, to the 
 
 #define ABS(v)          ((v) > 0.0f ? (v) : -(v))
 
-static inline bool Same(const CVector& rvA, const CVector& rvB)
+static inline bool Same(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
 {
     if (rvA.x == rvB.x && rvA.y == rvB.y && rvA.z == rvB.z)
         return true;
     return false;
 }
 
-static inline bool Differs(const CVector& rvA, const CVector& rvB)
+static inline bool Differs(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
 {
     return !Same(rvA, rvB);
 }
@@ -107,8 +113,8 @@ static inline float LengthSquared(float fX, float fY, float fZ)
 // Moves a ship on to the present: its speed by the controls, or toward the speed that
 // the server gave, then its position, its turning and its attitude.
 // FUNCTION: 0x48d430 ?ProcessKinetics@CFlightEngine@@QAEXPAUSShipState@@M_NM@Z
-// NEAR MISS: a few dozen bytes short; the exe keeps bBraked and one dead cross product in memory and loads some products in
-// another order.
+// NEAR MISS: the exe loads the factors of some products in the other order and keeps vAlong.y in memory
+// (its frame is 12 bytes larger for that).
 void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode, float fDist)
 {
     if (fPing > 900.0f)
@@ -146,14 +152,24 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     float fAccel = psState->m_wUnk10e * fTime * psState->m_fUnk06c * psState->m_sUnk144.m_f00;
     float fMaxSpeed = (unsigned short)psState->m_sThrottle;
     float fLimit = fMaxSpeed;
-    CVector vVel, vDir, vRight, vUp, vMove, vOrth, vTwist;
-    vVel.Set(psState->m_vUnk054.x, psState->m_vUnk054.y, psState->m_vUnk054.z);
-    vDir.Set(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
-    vRight.Set(psState->m_vRight.x, psState->m_vRight.y, psState->m_vRight.z);
-    vUp.Cross(vDir, vRight);
+    D3DVECTOR vVel(psState->m_vUnk054.x, psState->m_vUnk054.y, psState->m_vUnk054.z);
+    D3DVECTOR vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
+    D3DVECTOR vRight(psState->m_vRight.x, psState->m_vRight.y, psState->m_vRight.z);
+    D3DVECTOR vUp, vMove, vOrth;
+    CROSS(vUp, vDir, vRight);
     float fSpeed = GetLenXyz(vVel);
     float fSlide = s_fSlidePart * fAccel;
     float fStep, fDot, fPart, fLength, fSide, fMoveSq, fOrthSq;
+    float fMoveSqAhead;
+    float fOrthSqAhead;
+    float fDotAhead;
+    float fDotGoal;
+    float fSideGoal;
+    float fLengthAhead;
+    float fLengthGoal;
+    float fLengthPos;
+    float fPartPos;
+    float fPartTurn;
     bool bMoved = false;
     bool bTurned = false;
     bool bBraked = false;
@@ -161,7 +177,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     if ((dwControls & CONTROL_BRAKE) || (dwControls & CONTROL_TOO_FAST))
     {
         bBraked = true;
-        float fSpeedSq = vVel.Dot(vVel);
+        float fSpeedSq = DotXyz(vVel, vVel);
         if (fSpeedSq != 0.0f)
         {
             float fNow = fSpeedSq <= 0.0f ? 0.0f : (float)sqrt(fSpeedSq);
@@ -193,41 +209,45 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         vMove.x = 0.0f;
         vMove.y = 0.0f;
         vMove.z = 0.0f;
-        vTwist.x = 0.0f;
-        vTwist.y = 0.0f;
-        vTwist.z = 0.0f;
+        vOrth.x = 0.0f;
+        vOrth.y = 0.0f;
+        vOrth.z = 0.0f;
         if (dwControls & CONTROL_LEFT)
         {
             bMove = bStrafe = true;
-            vMove = -vRight;
-            vTwist.Set(vUp.x, vUp.y, vUp.z);
+            vMove.x = -vRight.x;
+            vMove.y = -vRight.y;
+            vMove.z = -vRight.z;
+            vOrth.x = vUp.x;
+            vOrth.y = vUp.y;
+            vOrth.z = vUp.z;
         }
         if (dwControls & CONTROL_RIGHT)
         {
             bMove = bStrafe = true;
             vMove += vRight;
-            vTwist.x += vUp.x;
-            vTwist.y += vUp.y;
-            vTwist.z += vUp.z;
+            vOrth.x += vUp.x;
+            vOrth.y += vUp.y;
+            vOrth.z += vUp.z;
         }
         if (dwControls & CONTROL_UP)
         {
             bMove = bStrafe = true;
             vMove += vUp;
-            vTwist.x += vRight.x;
-            vTwist.y += vRight.y;
-            vTwist.z += vRight.z;
+            vOrth.x += vRight.x;
+            vOrth.y += vRight.y;
+            vOrth.z += vRight.z;
         }
         if (dwControls & CONTROL_DOWN)
         {
             bMove = bStrafe = true;
             vMove -= vUp;
-            vTwist.x += vRight.x;
-            vTwist.y += vRight.y;
-            vTwist.z += vRight.z;
+            vOrth.x += vRight.x;
+            vOrth.y += vRight.y;
+            vOrth.z += vRight.z;
         }
-        fMoveSq = vMove.Dot(vMove);
-        fOrthSq = vTwist.Dot(vTwist);
+        fMoveSq = DotXyz(vMove, vMove);
+        fOrthSq = DotXyz(vOrth, vOrth);
         if (bMove && (fMoveSq < 0.001f || fOrthSq < 0.001f))
             bMove = false;
         bMoved = bMove;
@@ -243,26 +263,23 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             if (fOrthSq > 0.0f)
             {
                 fLength = (float)sqrt(fOrthSq);
-                vTwist /= fLength;
+                vOrth /= fLength;
             }
             else
                 g_cLog.Printf("PANIC-- CFlightEngine::2.ProcessKinetics fOrthUpSqMag [%f]", fOrthSq);
             if (fSpeed != 0.0f)
             {
-                CVector vAlong;
-                vAlong.x = vVel.x / fSpeed;
-                vAlong.y = vVel.y / fSpeed;
-                vAlong.z = vVel.z / fSpeed;
-                vRight.Cross(vAlong, vMove);
-                fLength = GetLenXyz(vRight);
+                D3DVECTOR vAlong;
+                vAlong = vVel / fSpeed;
+                D3DVECTOR vAside;
+                CROSS(vAside, vAlong, vMove);
+                fLength = GetLenXyz(vAside);
                 if (fLength != 0.0f)
                 {
-                    vTwist.x = vRight.x / fLength;
-                    vTwist.y = vRight.y / fLength;
-                    vTwist.z = vRight.z / fLength;
+                    vOrth = vAside / fLength;
                 }
             }
-            fDot = vMove.Dot(vVel);
+            fDot = DotXyz(vMove, vVel);
             fStep = fSlide;
             if (ABS(fDot + fSlide) > fMaxSpeed)
             {
@@ -324,68 +341,68 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
                     fLimit = psState->m_fSpeed;
             }
         }
-        fMoveSq = vMove.Dot(vMove);
-        fOrthSq = vOrth.Dot(vOrth);
-        if (bMove && (fMoveSq < 0.001f || fOrthSq < 0.001f))
+        fMoveSqAhead = DotXyz(vMove, vMove);
+        fOrthSqAhead = DotXyz(vOrth, vOrth);
+        if (bMove && (fMoveSqAhead < 0.001f || fOrthSqAhead < 0.001f))
             bMove = false;
         bMoved |= bMove;
         if (bMove)
         {
-            if (fMoveSq > 0.0f)
+            if (fMoveSqAhead > 0.0f)
             {
-                fLength = (float)sqrt(fMoveSq);
-                vMove /= fLength;
+                fLengthAhead = (float)sqrt(fMoveSqAhead);
+                vMove /= fLengthAhead;
             }
             else
-                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fMovAxisSqMag [%f]", fMoveSq);
-            if (fOrthSq > 0.0f)
+                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fMovAxisSqMag [%f]", fMoveSqAhead);
+            if (fOrthSqAhead > 0.0f)
             {
-                fLength = (float)sqrt(fOrthSq);
-                vOrth /= fLength;
+                fLengthAhead = (float)sqrt(fOrthSqAhead);
+                vOrth /= fLengthAhead;
             }
             else
-                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fOrthUpSqMag [%f]", fOrthSq);
+                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fOrthUpSqMag [%f]", fOrthSqAhead);
             if (fSpeed != 0.0f)
             {
-                CVector vAlong;
-                vAlong.x = vVel.x / fSpeed;
-                vAlong.y = vVel.y / fSpeed;
-                vAlong.z = vVel.z / fSpeed;
-                vDir.Cross(vAlong, vMove);
-                fLength = GetLenXyz(vDir);
-                if (fLength != 0.0f)
+                D3DVECTOR vAlong;
+                vAlong = vVel / fSpeed;
+                D3DVECTOR vAside;
+                CROSS(vAside, vAlong, vMove);
+                fLengthAhead = GetLenXyz(vAside);
+                if (fLengthAhead != 0.0f)
                 {
-                    vOrth = vDir / fLength;
+                    vOrth = vAside / fLengthAhead;
                 }
             }
-            vDir.Cross(vOrth, vMove);
-            fLength = GetLenXyz(vDir);
-            vDir /= fLength;
-            fDot = vMove.Dot(vVel);
-            float fRest = fSpeed * fSpeed - fDot * fDot;
+            D3DVECTOR vDrift;
+            CROSS(vDrift, vOrth, vMove);
+            fLengthAhead = GetLenXyz(vDrift);
+            vDrift /= fLengthAhead;
+            fDotAhead = DotXyz(vMove, vVel);
+            float fRest = fSpeed * fSpeed - fDotAhead * fDotAhead;
             fSide = 0.0f;
             if (fRest > 0.0f)
                 fSide = (float)sqrt(fRest);
             float fTurn = fSide >= fAccel ? fAccel : fSide;
             if (fTurn != 0.0f && !bStrafe)
             {
-                if (vDir.Dot(vVel) <= 0.0f)
+                if (DotXyz(vDrift, vVel) <= 0.0f)
                 {
-                    vVel += vDir * fTurn;
+                    vVel += vDrift * fTurn;
                 }
                 else
                 {
-                    vVel -= vDir * fTurn;
+                    vVel -= vDrift * fTurn;
                 }
             }
             fStep = fAccel;
-            if (ABS(fDot + fAccel) > fLimit)
+            if (ABS(fDotAhead + fAccel) > fLimit)
             {
-                if (ABS(fDot) > fLimit)
+                if (ABS(fDotAhead) > fLimit)
                     fStep = -fAccel;
                 else
-                    fStep = fLimit - ABS(fDot);
-                if (fDot < 0.0f)
+                    fStep = fLimit - ABS(fDotAhead);
+                if (fDotAhead < 0.0f)
                     fStep = -fStep;
             }
             vVel += vMove * fStep;
@@ -402,13 +419,14 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     }
 
     // toward the speed that the server gave
-    CVector vNow, vGoal;
-    vNow.Set(psState->m_vUnk054.x, psState->m_vUnk054.y, psState->m_vUnk054.z);
-    vGoal.Set(psState->m_vUnk0e8.x, psState->m_vUnk0e8.y, psState->m_vUnk0e8.z);
-    bool bChange = Differs(vNow, vGoal);
+    vVel.x = psState->m_vUnk054.x;
+    vVel.y = psState->m_vUnk054.y;
+    vVel.z = psState->m_vUnk054.z;
+    D3DVECTOR vGoal(psState->m_vUnk0e8.x, psState->m_vUnk0e8.y, psState->m_vUnk0e8.z);
+    bool bChange = Differs(vVel, vGoal);
     if (bChange && !bBraked)
     {
-        float fNow = GetLenXyz(vNow);
+        float fNow = GetLenXyz(vVel);
         float fGoal = GetLenXyz(vGoal);
         if (fGoal != 0.0f)
         {
@@ -416,40 +434,39 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         }
         else if (fNow != 0.0f)
         {
-            vGoal = vNow / fNow;
+            vGoal = vVel / fNow;
         }
-        vDir.Cross(vNow, vGoal);
-        fLength = GetLenXyz(vDir);
-        CVector vAcross;
-        vAcross.x = vDir.x / fLength;
-        vAcross.y = vDir.y / fLength;
-        vAcross.z = vDir.z / fLength;
-        vDir.Cross(vAcross, vGoal);
-        fLength = GetLenXyz(vDir);
-        vDir /= fLength;
-        fDot = vGoal.Dot(vNow);
-        float fRest = fNow * fNow - fDot * fDot;
-        fSide = 0.0f;
-        if (fRest > 0.0f && ABS(fDot - fNow) > 0.01f)
-            fSide = (float)sqrt(fRest);
-        float fTurn = fSide >= fAccel ? fAccel : fSide;
+        D3DVECTOR vNormal;
+        CROSS(vNormal, vVel, vGoal);
+        fLengthGoal = GetLenXyz(vNormal);
+        vOrth = vNormal / fLengthGoal;
+        D3DVECTOR vDrift;
+        CROSS(vDrift, vOrth, vGoal);
+        fLengthGoal = GetLenXyz(vDrift);
+        vDrift /= fLengthGoal;
+        fDotGoal = DotXyz(vGoal, vVel);
+        float fRest = fNow * fNow - fDotGoal * fDotGoal;
+        fSideGoal = 0.0f;
+        if (fRest > 0.0f && ABS(fDotGoal - fNow) > 0.01f)
+            fSideGoal = (float)sqrt(fRest);
+        float fTurn = fSideGoal >= fAccel ? fAccel : fSideGoal;
         if (fTurn != 0.0f && fGoal > 0.0f)
         {
-            if (vDir.Dot(vNow) <= 0.0f)
+            if (DotXyz(vDrift, vVel) <= 0.0f)
             {
-                vNow += vDir * fTurn;
+                vVel += vDrift * fTurn;
             }
             else
             {
-                vNow -= vDir * fTurn;
+                vVel -= vDrift * fTurn;
             }
         }
         if (fGoal > fLimit)
             fGoal = fLimit;
         fStep = fAccel;
-        if (ABS(fDot + fAccel) > fGoal)
+        if (ABS(fDotGoal + fAccel) > fGoal)
         {
-            fStep = ABS(fDot);
+            fStep = ABS(fDotGoal);
             if (fStep > fGoal)
             {
                 if (fStep > fAccel)
@@ -458,7 +475,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             }
             else
                 fStep = fGoal - fStep;
-            if (fDot < 0.0f)
+            if (fDotGoal < 0.0f)
                 fStep = -fStep;
         }
         if (fStep == 0.0f && fTurn == 0.0f)
@@ -469,15 +486,15 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         }
         else
         {
-            vNow += vGoal * fStep;
-            psState->m_vUnk054.x = vNow.x;
-            psState->m_vUnk054.y = vNow.y;
-            psState->m_vUnk054.z = vNow.z;
+            vVel += vGoal * fStep;
+            psState->m_vUnk054.x = vVel.x;
+            psState->m_vUnk054.y = vVel.y;
+            psState->m_vUnk054.z = vVel.z;
         }
     }
     if (bTurned || bChange || bBraked)
     {
-        psState->m_fSpeed = GetLenXyz(vNow);
+        psState->m_fSpeed = GetLenXyz(vVel);
         psState->m_dwUnk02c = 1;
     }
 
@@ -501,13 +518,13 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     }
     if (!bMode)
     {
-        fLength = LengthSquared(psState->m_vPos.x - psState->m_vUnk070.x, psState->m_vPos.y - psState->m_vUnk070.y,
+        fLengthPos = LengthSquared(psState->m_vPos.x - psState->m_vUnk070.x, psState->m_vPos.y - psState->m_vUnk070.y,
             psState->m_vPos.z - psState->m_vUnk070.z);
-        if (fLength > 0.0f)
+        if (fLengthPos > 0.0f)
         {
-            fLength = (float)sqrt(fLength);
-            fPart = (1.0f - fPing) * m_fPosition;
-            if ((fDist > 0.0f && fLength > fDist * 0.35 + 500.0) || fLength > m_fMaxPosError)
+            fLengthPos = (float)sqrt(fLengthPos);
+            fPartPos = (1.0f - fPing) * m_fPosition;
+            if ((fDist > 0.0f && fLengthPos > fDist * 0.35 + 500.0) || fLengthPos > m_fMaxPosError)
             {
                 psState->m_vPos.x = psState->m_vUnk070.x;
                 psState->m_vPos.y = psState->m_vUnk070.y;
@@ -516,11 +533,11 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             else
             {
                 if (psState->m_vPos.x != psState->m_vUnk070.x)
-                    psState->m_vPos.x += (psState->m_vUnk070.x - psState->m_vPos.x) * fPart;
+                    psState->m_vPos.x += (psState->m_vUnk070.x - psState->m_vPos.x) * fPartPos;
                 if (psState->m_vPos.y != psState->m_vUnk070.y)
-                    psState->m_vPos.y += (psState->m_vUnk070.y - psState->m_vPos.y) * fPart;
+                    psState->m_vPos.y += (psState->m_vUnk070.y - psState->m_vPos.y) * fPartPos;
                 if (psState->m_vPos.z != psState->m_vUnk070.z)
-                    psState->m_vPos.z += (psState->m_vUnk070.z - psState->m_vPos.z) * fPart;
+                    psState->m_vPos.z += (psState->m_vUnk070.z - psState->m_vPos.z) * fPartPos;
             }
         }
     }
@@ -541,40 +558,38 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
 
     if (psState->m_dwUnk104 < dwNow && !(dwControls & CONTROL_KEEP_TURN))
     {
-        float fRate;
-        fRate = psState->m_usTurnUnkX;
-        if ((float)fabs(psState->m_vUnk03c.x - psState->m_fTurnX) < fRate * fTime)
+        float fRateX = psState->m_usTurnUnkX;
+        if ((float)fabs(psState->m_vUnk03c.x - psState->m_fTurnX) < fRateX * fTime)
             psState->m_vUnk03c.x = psState->m_fTurnX;
         else if (psState->m_vUnk03c.x > psState->m_fTurnX)
-            psState->m_vUnk03c.x -= fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.x -= fRateX * psState->m_fUnk06c * fTime;
         else
-            psState->m_vUnk03c.x += fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.x += fRateX * psState->m_fUnk06c * fTime;
 
-        fRate = psState->m_usTurnUnkY;
-        if ((float)fabs(psState->m_vUnk03c.y - psState->m_fTurnY) < fRate * fTime)
+        float fRateY = psState->m_usTurnUnkY;
+        if ((float)fabs(psState->m_vUnk03c.y - psState->m_fTurnY) < fRateY * fTime)
             psState->m_vUnk03c.y = psState->m_fTurnY;
         else if (psState->m_vUnk03c.y > psState->m_fTurnY)
-            psState->m_vUnk03c.y -= fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.y -= fRateY * psState->m_fUnk06c * fTime;
         else
-            psState->m_vUnk03c.y += fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.y += fRateY * psState->m_fUnk06c * fTime;
 
-        fRate = psState->m_usTurnUnkZ;
-        if ((float)fabs(psState->m_vUnk03c.z - psState->m_fTurnZ) < fRate * fTime)
+        float fRateZ = psState->m_usTurnUnkZ;
+        if ((float)fabs(psState->m_vUnk03c.z - psState->m_fTurnZ) < fRateZ * fTime)
             psState->m_vUnk03c.z = psState->m_fTurnZ;
         else if (psState->m_vUnk03c.z > psState->m_fTurnZ)
-            psState->m_vUnk03c.z -= fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.z -= fRateZ * psState->m_fUnk06c * fTime;
         else
-            psState->m_vUnk03c.z += fRate * psState->m_fUnk06c * fTime;
+            psState->m_vUnk03c.z += fRateZ * psState->m_fUnk06c * fTime;
     }
 
     float fScale = fTime * TURN_STEP;
-    CVector vSide, vNose;
-    vSide.x = 1.0f;
-    vSide.y = 0.0f;
-    vSide.z = 0.0f;
-    vNose.x = 0.0f;
-    vNose.y = 0.0f;
-    vNose.z = 1.0f;
+    float fSideX = 1.0f;
+    float fSideY = 0.0f;
+    float fSideZ = 0.0f;
+    float fNoseX = 0.0f;
+    float fNoseY = 0.0f;
+    float fNoseZ = 1.0f;
     float fYaw = fScale * psState->m_vUnk03c.x * psState->m_sUnk144.m_f04;
     float fPitch = fScale * psState->m_vUnk03c.y * psState->m_sUnk144.m_f04;
     float fRoll = fScale * psState->m_vUnk03c.z * psState->m_sUnk144.m_f04;
@@ -640,16 +655,16 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     {
         bTurn = true;
         fA = -fRoll;
-        vSide.x = (float)cos(fA);
-        vSide.y = (float)sin(fA);
+        fSideX = (float)cos(fA);
+        fSideY = (float)sin(fA);
     }
     if (fYaw != 0.0f)
     {
         bTurn = true;
-        vNose.z = (float)cos(fYaw);
-        vNose.x = (float)sin(fYaw);
-        vSide.z = -(vNose.x * vSide.x);
-        vSide.x = vNose.z * vSide.x;
+        fNoseZ = (float)cos(fYaw);
+        fNoseX = (float)sin(fYaw);
+        fSideZ = -(fNoseX * fSideX);
+        fSideX = fNoseZ * fSideX;
     }
     if (fPitch != 0.0f)
     {
@@ -657,54 +672,51 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         fA = -fPitch;
         fCos = (float)cos(fA);
         fSin = (float)sin(fA);
-        fOld = vSide.y;
-        vSide.y = fCos * vSide.y - fSin * vSide.z;
-        vSide.z = fSin * fOld + fCos * vSide.z;
-        vNose.y = -(fSin * vNose.z);
-        vNose.z = fCos * vNose.z;
+        fOld = fSideY;
+        fSideY = fCos * fSideY - fSin * fSideZ;
+        fSideZ = fSin * fOld + fCos * fSideZ;
+        fNoseY = -(fSin * fNoseZ);
+        fNoseZ = fCos * fNoseZ;
     }
 
     bool bApart = memcmp(psState->m_aafAxis, psState->m_aafUnk094, sizeof(psState->m_aafAxis)) != 0;
     SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
     if (bApart)
     {
-        fPart = m_fRotation;
-        psMotion->m_aafAxis[0][0] += (psMotion->m_aafUnk094[0][0] - psMotion->m_aafAxis[0][0]) * fPart;
-        psMotion->m_aafAxis[1][0] += (psMotion->m_aafUnk094[1][0] - psMotion->m_aafAxis[1][0]) * fPart;
-        psMotion->m_aafAxis[2][0] += (psMotion->m_aafUnk094[2][0] - psMotion->m_aafAxis[2][0]) * fPart;
-        psMotion->m_aafAxis[0][1] += (psMotion->m_aafUnk094[0][1] - psMotion->m_aafAxis[0][1]) * fPart;
-        psMotion->m_aafAxis[1][1] += (psMotion->m_aafUnk094[1][1] - psMotion->m_aafAxis[1][1]) * fPart;
-        psMotion->m_aafAxis[2][1] += (psMotion->m_aafUnk094[2][1] - psMotion->m_aafAxis[2][1]) * fPart;
-        psMotion->m_aafAxis[0][2] += (psMotion->m_aafUnk094[0][2] - psMotion->m_aafAxis[0][2]) * fPart;
-        psMotion->m_aafAxis[1][2] += (psMotion->m_aafUnk094[1][2] - psMotion->m_aafAxis[1][2]) * fPart;
-        psMotion->m_aafAxis[2][2] += (psMotion->m_aafUnk094[2][2] - psMotion->m_aafAxis[2][2]) * fPart;
+        fPartTurn = m_fRotation;
+        psMotion->m_aafAxis[0][0] += (psMotion->m_aafUnk094[0][0] - psMotion->m_aafAxis[0][0]) * fPartTurn;
+        psMotion->m_aafAxis[1][0] += (psMotion->m_aafUnk094[1][0] - psMotion->m_aafAxis[1][0]) * fPartTurn;
+        psMotion->m_aafAxis[2][0] += (psMotion->m_aafUnk094[2][0] - psMotion->m_aafAxis[2][0]) * fPartTurn;
+        psMotion->m_aafAxis[0][1] += (psMotion->m_aafUnk094[0][1] - psMotion->m_aafAxis[0][1]) * fPartTurn;
+        psMotion->m_aafAxis[1][1] += (psMotion->m_aafUnk094[1][1] - psMotion->m_aafAxis[1][1]) * fPartTurn;
+        psMotion->m_aafAxis[2][1] += (psMotion->m_aafUnk094[2][1] - psMotion->m_aafAxis[2][1]) * fPartTurn;
+        psMotion->m_aafAxis[0][2] += (psMotion->m_aafUnk094[0][2] - psMotion->m_aafAxis[0][2]) * fPartTurn;
+        psMotion->m_aafAxis[1][2] += (psMotion->m_aafUnk094[1][2] - psMotion->m_aafAxis[1][2]) * fPartTurn;
+        psMotion->m_aafAxis[2][2] += (psMotion->m_aafUnk094[2][2] - psMotion->m_aafAxis[2][2]) * fPartTurn;
     }
     if (bTurn || bApart)
     {
-        psState->m_vRight.x = vSide.x * psMotion->m_aafAxis[0][0] + vSide.y * psMotion->m_aafAxis[0][1] + vSide.z * psMotion->m_aafAxis[0][2];
-        psState->m_vRight.y = vSide.x * psMotion->m_aafAxis[1][0] + vSide.y * psMotion->m_aafAxis[1][1] + vSide.z * psMotion->m_aafAxis[1][2];
-        psState->m_vRight.z = vSide.x * psMotion->m_aafAxis[2][0] + vSide.y * psMotion->m_aafAxis[2][1] + vSide.z * psMotion->m_aafAxis[2][2];
-        psState->m_vDir.x = vNose.x * psMotion->m_aafAxis[0][0] + vNose.y * psMotion->m_aafAxis[0][1] + vNose.z * psMotion->m_aafAxis[0][2];
-        psState->m_vDir.y = vNose.x * psMotion->m_aafAxis[1][0] + vNose.y * psMotion->m_aafAxis[1][1] + vNose.z * psMotion->m_aafAxis[1][2];
-        psState->m_vDir.z = vNose.x * psMotion->m_aafAxis[2][0] + vNose.y * psMotion->m_aafAxis[2][1] + vNose.z * psMotion->m_aafAxis[2][2];
+        psState->m_vRight.x = fSideX * psMotion->m_aafAxis[0][0] + fSideY * psMotion->m_aafAxis[0][1] + fSideZ * psMotion->m_aafAxis[0][2];
+        psState->m_vRight.y = fSideX * psMotion->m_aafAxis[1][0] + fSideY * psMotion->m_aafAxis[1][1] + fSideZ * psMotion->m_aafAxis[1][2];
+        psState->m_vRight.z = fSideX * psMotion->m_aafAxis[2][0] + fSideY * psMotion->m_aafAxis[2][1] + fSideZ * psMotion->m_aafAxis[2][2];
+        psState->m_vDir.x = fNoseX * psMotion->m_aafAxis[0][0] + fNoseY * psMotion->m_aafAxis[0][1] + fNoseZ * psMotion->m_aafAxis[0][2];
+        psState->m_vDir.y = fNoseX * psMotion->m_aafAxis[1][0] + fNoseY * psMotion->m_aafAxis[1][1] + fNoseZ * psMotion->m_aafAxis[1][2];
+        psState->m_vDir.z = fNoseX * psMotion->m_aafAxis[2][0] + fNoseY * psMotion->m_aafAxis[2][1] + fNoseZ * psMotion->m_aafAxis[2][2];
         FixAxes(psState);
-        psState->m_vUnk07c.x = vSide.x * psMotion->m_aafUnk094[0][0] + vSide.y * psMotion->m_aafUnk094[0][1] + vSide.z * psMotion->m_aafUnk094[0][2];
-        psState->m_vUnk07c.y = vSide.x * psMotion->m_aafUnk094[1][0] + vSide.y * psMotion->m_aafUnk094[1][1] + vSide.z * psMotion->m_aafUnk094[1][2];
-        psState->m_vUnk07c.z = vSide.x * psMotion->m_aafUnk094[2][0] + vSide.y * psMotion->m_aafUnk094[2][1] + vSide.z * psMotion->m_aafUnk094[2][2];
-        psState->m_vUnk088.x = vNose.x * psMotion->m_aafUnk094[0][0] + vNose.y * psMotion->m_aafUnk094[0][1] + vNose.z * psMotion->m_aafUnk094[0][2];
-        psState->m_vUnk088.y = vNose.x * psMotion->m_aafUnk094[1][0] + vNose.y * psMotion->m_aafUnk094[1][1] + vNose.z * psMotion->m_aafUnk094[1][2];
-        psState->m_vUnk088.z = vNose.x * psMotion->m_aafUnk094[2][0] + vNose.y * psMotion->m_aafUnk094[2][1] + vNose.z * psMotion->m_aafUnk094[2][2];
+        psState->m_vUnk07c.x = fSideX * psMotion->m_aafUnk094[0][0] + fSideY * psMotion->m_aafUnk094[0][1] + fSideZ * psMotion->m_aafUnk094[0][2];
+        psState->m_vUnk07c.y = fSideX * psMotion->m_aafUnk094[1][0] + fSideY * psMotion->m_aafUnk094[1][1] + fSideZ * psMotion->m_aafUnk094[1][2];
+        psState->m_vUnk07c.z = fSideX * psMotion->m_aafUnk094[2][0] + fSideY * psMotion->m_aafUnk094[2][1] + fSideZ * psMotion->m_aafUnk094[2][2];
+        psState->m_vUnk088.x = fNoseX * psMotion->m_aafUnk094[0][0] + fNoseY * psMotion->m_aafUnk094[0][1] + fNoseZ * psMotion->m_aafUnk094[0][2];
+        psState->m_vUnk088.y = fNoseX * psMotion->m_aafUnk094[1][0] + fNoseY * psMotion->m_aafUnk094[1][1] + fNoseZ * psMotion->m_aafUnk094[1][2];
+        psState->m_vUnk088.z = fNoseX * psMotion->m_aafUnk094[2][0] + fNoseY * psMotion->m_aafUnk094[2][1] + fNoseZ * psMotion->m_aafUnk094[2][2];
         FixAxes094(psState);
     }
 }
 
 // Moves the ship on by a time in milliseconds: position, turn rates, shake and attitude.
-// NEAR MISS: the original keeps fDirZ in the slot of psState and the turn step elsewhere.
 // FUNCTION: 0x48f2f0 ?Fn48f2f0@CFlightEngine@@QAEXPAUSShipState@@M@Z
 void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 {
-    float fDiff, fStep;
-
     fTime *= 0.001f;
     float fMove = psState->m_vUnk054.x * fTime;
     psState->m_vPos.x += fMove;
@@ -715,42 +727,42 @@ void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
     fMove = psState->m_vUnk054.z * fTime;
     psState->m_vPos.z += fMove;
     psState->m_vUnk070.z += fMove;
-    float fRightZ = 0.0f;
     float fRightX = 1.0f;
     float fRightY = 0.0f;
+    float fRightZ = 0.0f;
+    float fDirX = 0.0f;
     float fDirY = 0.0f;
     float fDirZ = 1.0f;
-    float fDirX = 0.0f;
 
-    fDiff = psState->m_vUnk03c.x - psState->m_fTurnX;
-    fDiff = fDiff > 0.0f ? fDiff : -fDiff;
-    fStep = psState->m_usTurnUnkX * fTime;
-    if (fDiff < fStep)
+    float fDiffX = psState->m_vUnk03c.x - psState->m_fTurnX;
+    fDiffX = fDiffX > 0.0f ? fDiffX : -fDiffX;
+    float fStepX = psState->m_usTurnUnkX * fTime;
+    if (fDiffX < fStepX)
         psState->m_vUnk03c.x = psState->m_fTurnX;
     else if (psState->m_vUnk03c.x > psState->m_fTurnX)
-        psState->m_vUnk03c.x -= fStep;
+        psState->m_vUnk03c.x -= fStepX;
     else
-        psState->m_vUnk03c.x += fStep;
+        psState->m_vUnk03c.x += fStepX;
 
-    fDiff = psState->m_vUnk03c.y - psState->m_fTurnY;
-    fDiff = fDiff > 0.0f ? fDiff : -fDiff;
-    fStep = psState->m_usTurnUnkY * fTime;
-    if (fDiff < fStep)
+    float fDiffY = psState->m_vUnk03c.y - psState->m_fTurnY;
+    fDiffY = fDiffY > 0.0f ? fDiffY : -fDiffY;
+    float fStepY = psState->m_usTurnUnkY * fTime;
+    if (fDiffY < fStepY)
         psState->m_vUnk03c.y = psState->m_fTurnY;
     else if (psState->m_vUnk03c.y > psState->m_fTurnY)
-        psState->m_vUnk03c.y -= fStep;
+        psState->m_vUnk03c.y -= fStepY;
     else
-        psState->m_vUnk03c.y += fStep;
+        psState->m_vUnk03c.y += fStepY;
 
-    fDiff = psState->m_vUnk03c.z - psState->m_fTurnZ;
-    fDiff = fDiff > 0.0f ? fDiff : -fDiff;
-    fStep = psState->m_usTurnUnkZ * fTime;
-    if (fDiff < fStep)
+    float fDiffZ = psState->m_vUnk03c.z - psState->m_fTurnZ;
+    fDiffZ = fDiffZ > 0.0f ? fDiffZ : -fDiffZ;
+    float fStepZ = psState->m_usTurnUnkZ * fTime;
+    if (fDiffZ < fStepZ)
         psState->m_vUnk03c.z = psState->m_fTurnZ;
     else if (psState->m_vUnk03c.z > psState->m_fTurnZ)
-        psState->m_vUnk03c.z -= fStep;
+        psState->m_vUnk03c.z -= fStepZ;
     else
-        psState->m_vUnk03c.z += fStep;
+        psState->m_vUnk03c.z += fStepZ;
 
     float fScale = fTime * TURN_STEP;
     float fPitch = fScale * psState->m_vUnk03c.y;
@@ -836,12 +848,12 @@ void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
         fDirZ = fCos * fDirZ;
     }
 
-    psState->m_vUnk07c.x = (fRightZ * psState->m_aafUnk094[0][2] + fRightX * psState->m_aafUnk094[0][0]) + fRightY * psState->m_aafUnk094[0][1];
-    psState->m_vUnk07c.y = (fRightZ * psState->m_aafUnk094[1][2] + fRightX * psState->m_aafUnk094[1][0]) + fRightY * psState->m_aafUnk094[1][1];
-    psState->m_vUnk07c.z = (fRightZ * psState->m_aafUnk094[2][2] + fRightX * psState->m_aafUnk094[2][0]) + fRightY * psState->m_aafUnk094[2][1];
-    psState->m_vUnk088.x = (fDirZ * psState->m_aafUnk094[0][2] + fDirX * psState->m_aafUnk094[0][0]) + fDirY * psState->m_aafUnk094[0][1];
-    psState->m_vUnk088.y = (fDirZ * psState->m_aafUnk094[1][2] + fDirX * psState->m_aafUnk094[1][0]) + fDirY * psState->m_aafUnk094[1][1];
-    psState->m_vUnk088.z = (fDirZ * psState->m_aafUnk094[2][2] + fDirX * psState->m_aafUnk094[2][0]) + fDirY * psState->m_aafUnk094[2][1];
+    psState->m_vUnk07c.x = fRightX * psState->m_aafUnk094[0][0] + fRightY * psState->m_aafUnk094[0][1] + fRightZ * psState->m_aafUnk094[0][2];
+    psState->m_vUnk07c.y = fRightX * psState->m_aafUnk094[1][0] + fRightY * psState->m_aafUnk094[1][1] + fRightZ * psState->m_aafUnk094[1][2];
+    psState->m_vUnk07c.z = fRightX * psState->m_aafUnk094[2][0] + fRightY * psState->m_aafUnk094[2][1] + fRightZ * psState->m_aafUnk094[2][2];
+    psState->m_vUnk088.x = fDirX * psState->m_aafUnk094[0][0] + fDirY * psState->m_aafUnk094[0][1] + fDirZ * psState->m_aafUnk094[0][2];
+    psState->m_vUnk088.y = fDirX * psState->m_aafUnk094[1][0] + fDirY * psState->m_aafUnk094[1][1] + fDirZ * psState->m_aafUnk094[1][2];
+    psState->m_vUnk088.z = fDirX * psState->m_aafUnk094[2][0] + fDirY * psState->m_aafUnk094[2][1] + fDirZ * psState->m_aafUnk094[2][2];
     Update48fef0(psState);
 }
 

@@ -137,6 +137,13 @@ void CMotdDlg::Request()
     g_pClientComm->Send(NULL, NULL, 6, NULL);
 }
 
+// The linker merged this with COuterchangeDlg::Show at 0x47ab80.
+void CMotdDlg::Show()
+{
+    if (m_hWnd)
+        ShowWindow(m_hWnd, SW_SHOW);
+}
+
 // FUNCTION: 0x471790 ?Open@CMotdDlg@@QAEXPBDPAUHWND__@@H@Z
 void CMotdDlg::Open(const char* pcTitle, HWND hParent, int iArg)
 {

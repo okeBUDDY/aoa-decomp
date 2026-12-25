@@ -181,10 +181,20 @@ void CCollisions::Update()
 
 // NEAR MISS: the exe calls GetLengthSq for vDir, and has pcObj in ebp and its model in ebx (here
 // the other way round).
+// Makes a vector one long, unless it has no length, and returns the old length.
+static inline float NormalizeVec(CVector& rvVec)
+{
+    float fLen = rvVec.GetLen();
+    if (fLen > 0.0f)
+        rvVec.DivideBy(fLen);
+    return fLen;
+}
+
+// NEAR MISS: pcObj and pcObjGfx are in ebp and ebx in the exe, the other way round here.
 // FUNCTION: 0x4b6610 ?UpdateMissiles@CCollisions@@QAEXXZ
 void CCollisions::UpdateMissiles()
 {
-    if (g_pGame->m_bUnkddb00)
+    if (g_pGame->IsUnkddb00())
         return;
     for (CPtrDNode<SCollisionObj>* pcNode = m_cMissiles.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
@@ -203,15 +213,13 @@ void CCollisions::UpdateMissiles()
             const CVector& rvPos = pcGfx->GetPos();
             CVector vDir;
             vDir.SetDiff(rvPos, psMissile->m_vLastPos);
-            float fMoved = vDir.GetLen();
-            if (fMoved > 0.0f)
-                vDir.DivideBy(fMoved);
+            float fMoved = NormalizeVec(vDir);
             for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode(); pcNode2; pcNode2 = pcNode2->GetNext())
             {
-                CGameShip* pcObj = pcNode2->GetItem()->m_pcObj;
+                CGameShip* pcObj = pcNode2->m_pcItem->m_pcObj;
                 if (!pcObj || pcObj->m_bUnk222 || pcObj->m_bChaseTarget || pcObj->m_bDead || !pcObj->m_bUnk2d9 || !pcObj->m_bUnk2d5)
                     continue;
-                if (pcObj->m_bUnk1ed && pcMissile->m_pcOwner == pcObj->m_pcOwner)
+                if (pcObj->m_bUnk1ed && pcObj->m_pcOwner == pcMissile->m_pcOwner)
                     continue;
                 CGfxObj* pcObjGfx = (CGfxObj*)pcObj->m_pLabel;
                 if (!pcObjGfx || pcMissile->m_pcOwner == pcObj)
@@ -271,7 +279,7 @@ void CCollisions::UpdateMissiles()
                     }
                     if (pcObj == pcMissile->m_pcUnk2bc)
                     {
-                        CGfxItemBase* pcItem = pcObjGfx->FindItem(pcAI->m_iGfxItemId);
+                        CGfxItemBase* pcItem = pcObjGfx->FindItem(pcAI->GetGfxItemId());
                         if (pcItem)
                         {
                             if (pcItem->GetWorldPosRef().GetDistance(rvPos) - pcItem->GetRadius() <= fRange)
@@ -492,12 +500,20 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
 
 // NEAR MISS: the exe keeps the call of Set for vVelT, takes vNewS' length by way of a dot
 // product of its three parts, and has vVelS * (2 * fMassS) the other way round.
+// A ship's velocity.
+static inline CVector GetVel(const SShipState& rs)
+{
+    return CVector(rs.m_vUnk054.x, rs.m_vUnk054.y, rs.m_vUnk054.z);
+}
+
+// NEAR MISS: 29 bytes, the stack slots of fMassS, fSpeed and fOldSpeed; the exe needs one less.
 // FUNCTION: 0x4b79a0 ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal)
 {
     SShipState* psStateS = &pcObjS->m_sState;
-    CVector vVelS(psStateS->m_vUnk054.x, psStateS->m_vUnk054.y, psStateS->m_vUnk054.z);
-    CVector vVelT(pcObjT->m_sState.m_vUnk054.x, pcObjT->m_sState.m_vUnk054.y, pcObjT->m_sState.m_vUnk054.z);
+    CVector vVelS;
+    vVelS.Set(psStateS->m_vUnk054.x, psStateS->m_vUnk054.y, psStateS->m_vUnk054.z);
+    CVector vVelT = GetVel(pcObjT->m_sState);
 #define GetSceneObj GetSystems
 #line 796
     AOA_ASSERT(pcObjS->GetSceneObj());
@@ -514,7 +530,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     }
     if (g_pTimer->m_dwNow - s_dwLastShieldTime < 100 && s_pcLastShield == pcObjT)
         return;
-    float fSpeed = vVelS.GetLenDot();
+    float fSpeed = vVelS.GetLenRoot();
     g_cLog.Printf("(Time(%d) Shield Collision V(%.2f) pos(%.1f %.1f %.1f) Normal(%.1f %.1f %.1f)", g_pTimer->m_dwNow,
         fSpeed, psStateS->m_vPos.x, psStateS->m_vPos.y, psStateS->m_vPos.z, pvNormal->x, pvNormal->y, pvNormal->z);
     s_pcLastShield = pcObjT;
@@ -525,11 +541,12 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     vNewT /= fMassS + fMassT;
     vNewS = vVelT + vNewT - vVelS;
     vNewS *= 0.6f;
-    float fNewSpeed = vNewS.GetLenDot();
-    if (fNewSpeed < 580.0f)
+    float fOldSpeed = fSpeed;
+    fSpeed = vNewS.GetLenRoot();
+    if (fSpeed < 580.0f)
         vNewS = *pvNormal * 580.0f;
-    else if (fNewSpeed < 1200.0f)
-        vNewS *= 1200.0f / fNewSpeed;
+    else if (fSpeed < 1200.0f)
+        vNewS *= 1200.0f / fSpeed;
     CVector vNormal = *pvNormal;
     float fDot = vNewS.Dot(*pvNormal);
     if (fDot < 0.0f)
@@ -540,7 +557,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     vNormal *= fDot + fDot;
     vNewS = vNormal - vNewS;
     vNormal = *pvNormal;
-    vNormal *= Ramp(fSpeed, 150.0f, 1.0f, 10.0f);
+    vNormal *= Ramp(fOldSpeed, 150.0f, 1.0f, 10.0f);
     psStateS->SetPos(vNormal.x + psStateS->m_vPos.x, vNormal.y + psStateS->m_vPos.y, vNormal.z + psStateS->m_vPos.z);
     psStateS->m_dwUnk104 = g_pTimer->m_dwNow + COLLISION_TIME;
     psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
@@ -874,5 +891,5 @@ void CCollisions::CollideWithCaptureFlag(CGameShip* pcObj, CGameShip* pcFlag)
     }
 }
 
-// FUNCTION: 0x4b8c90 ??0?$CPtrDNode@USCollisionObj@@@@QAE@PAV?$CPtrDList@V?$CPtrDNode@USCollisionObj@@@@@@PAUSCollisionObj@@PBK@Z
+// FUNCTION: 0x4b8c90 ??0?$CPtrDNode@USCollisionObj@@@@QAE@PAV?$CPtrDataList@USCollisionObj@@@@PAUSCollisionObj@@PBK@Z
 // FUNCTION: 0x4b8d40 ??_G?$CPtrDNode@USCollisionObj@@@@UAEPAXI@Z

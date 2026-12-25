@@ -55,10 +55,10 @@ CDamageDisp::CDamageDisp()
     m_cBtns.SetSize(ceNumBtns);
     for (i = 0; i < m_cBtns.GetCount(); i++)
     {
-        AddChild(&m_cBtns[i], false);
-        m_cBtns[i].AddListener(this, NULL);
-        m_cBtns[i].SetMode(false, true);
-        m_cBtns[i].Press();
+        AddChild(&m_cBtns.m_pacList[i], false);
+        m_cBtns.m_pacList[i].AddListener(this, NULL);
+        m_cBtns.m_pacList[i].SetMode(false, true);
+        m_cBtns.m_pacList[i].Press();
     }
     m_cBtns[ceBtnDetails].Release();
 
@@ -815,7 +815,6 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x40ea70 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@PAV?$CClassViewOf@VCShipSystems@@@@ABK_N@Z
 // FUNCTION: 0x40ec50 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@UAEPAXI@Z
 // FUNCTION: 0x40ed80 ?Remove@?$CVarArray@VCGfxWinBtn@@@@QAEXJJ@Z
-// Near miss: the copy of m_cImages is a call here, the original expands it.
 // FUNCTION: 0x40f060 ?Add@?$CVarArray@VCGfxWinBtn@@@@QAEIIPBVCGfxWinBtn@@@Z
 // FUNCTION: 0x40f4e0 ?Remove@?$CVarArray@VCGfxSlider@@@@QAEXJJ@Z
 // FUNCTION: 0x40f8e0 ?Add@?$CVarArray@VCGfxSlider@@@@QAEIIPBVCGfxSlider@@@Z
@@ -825,6 +824,7 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x410460 ??_ECGfxSlider@@UAEPAXI@Z
 // FUNCTION: 0x4108d0 ??4?$CVarArray@USRect@@@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x410920 ?Set@?$CVarArray@PAVCGfxWinPart@@@@QAEXIPBQAVCGfxWinPart@@@Z
+// FUNCTION: 0x410a40 ?Set@?$CVarArray@USRect@@@@QAEXIPBUSRect@@@Z
 // FUNCTION: 0x410a80 ??_ECDamageDisp@@WBCM@AEPAXI@Z
 
 // emitted here from headers

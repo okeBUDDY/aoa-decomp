@@ -14,7 +14,8 @@ public:
     virtual void StationMessageBox(const char* pcText);   // slot 3 (CAOAStationDlg 0x45f120)
     // slot 4: no such handle; offer to create it
     virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword);
-    virtual void Unknown5();
+    // slot 5: empty everywhere; takes 0x19c bytes, the size of a queued request (placeholder name)
+    virtual void OnRequestDone(struct SStationReqNode sNode);
     virtual void OnRequestFailed(BYTE byType);  // slot 6: a station request got no full answer
 };
 

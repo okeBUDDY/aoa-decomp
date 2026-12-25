@@ -72,14 +72,13 @@ void CGfx50a250::Free()
 }
 
 // FUNCTION: 0x50a4b0 ?Create@CGfx50a250@@QAEXABVCStr@@HH@Z
-// Near miss: 2 bytes, base and index registers swapped where the surface's vtable of GetDC/ReleaseDC is indexed.
 void CGfx50a250::Create(const CStr& rcName, int iSize, int iWidth)
 {
     Free();
     m_cName = rcName;
     m_iWidth = iWidth;
     m_iSize = iSize;
-    m_iHeight = iSize + 3;
+    m_iHeight = m_iSize + 3;
     m_iPixels = MulDiv(iSize, 96, 72);
     memset(m_aiCharWidth, 0, sizeof(m_aiCharWidth));
     if (m_pcSurface)
@@ -138,7 +137,6 @@ void CGdiText::SetColor(unsigned long dwColor)
 }
 
 // FUNCTION: 0x50ab70 ?GetHandle@CGfx50a250@@QAEPAUHFONT__@@XZ
-// Near miss: not emitted, SetFont expands it.
 // FUNCTION: 0x50abb0 ??4CGfx50a250@@QAEAAV0@ABV0@@Z
 inline CGfx50a250& CGfx50a250::operator=(const CGfx50a250& rcFont)
 {

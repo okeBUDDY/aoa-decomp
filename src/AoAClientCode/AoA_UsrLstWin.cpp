@@ -87,7 +87,8 @@ void CUserListWin::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sGroundColor);
 }
 
-// Near miss: CStr::Reserve is expanded here and a call in the original; about 10 inline calls are missing after it.
+// Near miss: CStr::Reserve is expanded here and a call in the original; about ten inline calls are missing after it.
+// With them only the address of the disposition record in SetCell(ceDisposition, ..) differs (60 bytes).
 // FUNCTION: 0x41f370 ?AddPlayer@CUserListWin@@QAEXPAVCGameSelf@@@Z
 void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
 {
@@ -96,8 +97,8 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
     if (pcPlayer->m_dwNetId == g_pGame->GetSelf()->m_dwNetId)
         ShowDetails(pcPlayer);
     m_cPlayers.AddItem(pcPlayer, pcPlayer->GetNetId(), false);
-    m_cTable.SetCell(ceName, m_uRow, pcPlayer->m_szName, pcPlayer->m_dwNetId);
-    m_cTable.SetRowData(m_uRow, pcPlayer->m_dwNetId);
+    m_cTable.SetCell(ceName, m_uRow, pcPlayer->m_szName, pcPlayer->GetNetId());
+    m_cTable.SetRowData(m_uRow, pcPlayer->GetNetId());
 
     CStr cText((unsigned int)32);
     if (pcPlayer->m_pPlayer)
@@ -115,15 +116,16 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
     SGfxTableCell* psCell = m_cTable.SetCell(ceDisposition, m_uRow, g_cDispMgr.m_cInfos[iMode].m_acKey, iMode);
     psCell->m_sColor = g_cDispMgr.m_cInfos[iMode].m_asColors[0].m_sColor;
     m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cUnk2b0.Str(), 0);
-    DWORD dwTeam = 0;
     if (pcPlayer->m_pTeam)
     {
         cText.Format("%s", pcPlayer->m_pTeam->m_szName);
-        dwTeam = pcPlayer->m_pTeam->m_dwTag;
+        m_cTable.SetCell(ceTeam, m_uRow, cText.m_pcStr, pcPlayer->m_pTeam->m_dwTag);
     }
     else
+    {
         cText.Format(" ");
-    m_cTable.SetCell(ceTeam, m_uRow, cText.m_pcStr, dwTeam);
+        m_cTable.SetCell(ceTeam, m_uRow, cText.m_pcStr, 0);
+    }
     cText.Format("%d", pcPlayer->m_dwPing);
     m_cTable.SetCell(cePing, m_uRow, cText.m_pcStr, 0);
     if (m_bDetails)

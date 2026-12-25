@@ -456,7 +456,7 @@ static inline void DrawCell(ITableDrawNotify* pcNotify, int iId, SWinTableDraw* 
 }
 
 // FUNCTION: 0x5164e0 ?Update@CWinTable@@UAEXXZ
-// Near miss: registers only.
+// Near miss: a few registers.
 void CWinTable::Update()
 {
     if (GetColumnCount() == 0 || !m_pcDrawNotify)
@@ -478,12 +478,13 @@ void CWinTable::Update()
     int iX = sInner.left;
     for (CWinTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode; pcColNode = pcColNode->m_pcNext)
     {
-        SWinTableCol* pcCol = pcColNode->m_pcItem;
+        SWinTableCol* pcItem = pcColNode->m_pcItem;
+        SWinTableCol* pcCol = pcItem;
         SWinTableDraw* psDraw = &cDraw[pcCol->m_iIndex];
         psDraw->m_dwUnk0c = pcCol->m_dwUnk28;
-        psDraw->m_sScreen.right = iX + pcCol->m_iWidth - 1;
         psDraw->m_psColor = &pcCol->m_sColor;
         psDraw->m_sScreen.left = pcCol->m_iIndent + iX;
+        psDraw->m_sScreen.right = iX + pcCol->m_iWidth - 1;
         cCols[pcCol->m_iIndex] = pcCol;
         iX += m_iColGap + pcCol->m_iWidth;
     }
@@ -533,8 +534,9 @@ void CWinTable::Update()
                 {
                     pcCell->m_bHoverChanged = false;
                     pcCell->m_uDirty |= TABLE_DIRTY_COLOR;
+                    SWinTableCol* pcCol = cCols[pcCell->m_iCol];
                     if (pcCell == m_pcHoverCell)
-                        psDraw->m_psColor = &cCols[pcCell->m_iCol]->m_sHoverColor;
+                        psDraw->m_psColor = &pcCol->m_sHoverColor;
                 }
                 if (pcCell != m_pcHoverCell)
                 {
@@ -551,18 +553,18 @@ void CWinTable::Update()
             if (pcRow->m_bDirty || pcCell->m_uDirty)
             {
                 psDraw->m_uDirty = pcCell->m_uDirty;
-                DrawCell(m_pcDrawNotify, m_sRef.m_iId, psDraw);
+                DrawCell(m_pcDrawNotify, GetId(), psDraw);
                 pcCell->m_uDirty = 0;
             }
         }
-        pcRow->m_bDirty = false;
         iTop = iBottom + m_iRowGap + 1;
+        pcRow->m_bDirty = false;
     }
-    m_pcDrawNotify->OnDrawn(m_sRef.m_iId, m_iLines);
+    m_pcDrawNotify->OnDrawn(GetId(), m_iLines);
     if (m_iLines != iOldLines)
     {
         for (unsigned int i = 0; i < m_cTableNotify.m_uCount; i++)
-            m_cTableNotify[i]->OnLinesChanged(m_sRef.m_iId, m_iLines, iOldLines);
+            m_cTableNotify[i]->OnLinesChanged(GetId(), m_iLines, iOldLines);
     }
     m_uDirty = 0;
 }

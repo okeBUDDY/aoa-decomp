@@ -48,6 +48,9 @@ CJoyCfgWin::CJoyCfgWin()
 // FUNCTION: 0x46a7a0
 void CJoyCfgWin::Setup()
 {
+    const int iTexWidth = 128, iTexHeight = 128;                        // CtrlCfg1.tga
+    const int iFrameX = 0x5b, iFrameY = 0x4b, iSide = 5, iEdge = 16;    // the frame's parts in it
+    const int iThumbX = 0x5c, iThumbSide = 3, iThumbCap = 4;            // and the thumb's
 #line 57
     AOA_ASSERT(g_pDx7Api);
     AOA_ASSERT(g_pDx7Api->IsActive());
@@ -57,45 +60,45 @@ void CJoyCfgWin::Setup()
     m_cBlock.SetColor(m_iFrame, &SWinColor(0x2e, 0x43, 0x65, 0x78));
     m_iBack = m_cBlock.AddRects(1, 0);
     m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31, 0x78));
-    m_cBlock.SetTex(m_iBack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+    m_cBlock.SetTex(m_iBack, &SRect(0x70, 0x70, 0x7f, 0x7f), iTexWidth, iTexHeight);
     m_iTrack = m_cBlock.AddRects(1, 0);
     m_cBlock.SetColor(m_iTrack, &SWinColor(0x37, 0x37, 0x37, 0x32));
-    m_cBlock.SetTex(m_iTrack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+    m_cBlock.SetTex(m_iTrack, &SRect(0x70, 0x70, 0x7f, 0x7f), iTexWidth, iTexHeight);
     m_iThumb = m_cBlock.AddFrame(8, 0);
     m_iGraphBack = m_cBlock.AddRects(1, 0);
     m_cBlock.SetColor(m_iGraphBack, &SWinColor(0, 0, 0, 0x78));
-    m_cBlock.SetTex(m_iGraphBack, &SRect(0x70, 0x70, 0x7f, 0x7f), 128, 128);
+    m_cBlock.SetTex(m_iGraphBack, &SRect(0x70, 0x70, 0x7f, 0x7f), iTexWidth, iTexHeight);
 
     SRect sTex;
     sTex.SetPosSize(0x3e, 0x72, 13, 13);
-    m_cClose.SetBlock(&m_cBlock, NULL, &SWinPoint(128, 128));
+    m_cClose.SetBlock(&m_cBlock, NULL, &SWinPoint(iTexWidth, iTexHeight));
     m_cClose.SetState(DXBTN_UP, &SWinColor(0xc8, 0xc8, 0xc8, 0x78), &sTex, 0);
     m_cClose.SetState(DXBTN_DOWN, &SWinColor(0xff, 0xff, 0xff, 0xff), &sTex, 0);
     m_cClose.SetState(DXBTN_HOVER, &SWinColor(0xff, 0, 0xff, 0xff), &sTex, 0);
 
     SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft, sRight;
-    sTopLeft.SetPosSize(0x5b, 0x4b, 5, 5);
-    sBottomLeft.SetPosSize(0x5b, 0x50, 5, -5);
-    sTopRight.SetPosSize(0x60, 0x4b, -5, 5);
-    sBottomRight.SetPosSize(0x60, 0x50, -5, -5);
-    sTop.SetPosSize(0x60, 0x4b, 16, 5);
-    sBottom.SetPosSize(0x60, 0x50, 16, -5);
-    sLeft.SetPosSize(0x5b, 0x50, 5, 16);
-    sRight.SetPosSize(0x60, 0x50, -5, 16);
+    sTopLeft.SetPosSize(iFrameX, iFrameY, iSide, iSide);
+    sBottomLeft.SetPosSize(iFrameX, iFrameY + iSide, iSide, -iSide);
+    sTopRight.SetPosSize(iFrameX + iSide, iFrameY, -iSide, iSide);
+    sBottomRight.SetPosSize(iFrameX + iSide, iFrameY + iSide, -iSide, -iSide);
+    sTop.SetPosSize(iFrameX + iSide, iFrameY, iEdge, iSide);
+    sBottom.SetPosSize(iFrameX + iSide, iFrameY + iSide, iEdge, -iSide);
+    sLeft.SetPosSize(iFrameX, iFrameY + iSide, iSide, iEdge);
+    sRight.SetPosSize(iFrameX + iSide, iFrameY + iSide, -iSide, iEdge);
     m_cBlock.SetFrameTex(m_iFrame, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
-        &sLeft, &sRight, 128, 128);
-    sTopLeft.SetPosSize(0x5c, 0, 3, 4);
-    sBottomLeft.SetPosSize(0x5c, 0x1b, 3, 4);
-    sTopRight.SetPosSize(0x67, 0, 3, 4);
-    sBottomRight.SetPosSize(0x67, 0x1b, 3, 4);
-    sTop.SetPosSize(0x5f, 0, 8, 4);
-    sBottom.SetPosSize(0x5f, 0x1b, 8, 4);
-    sLeft.SetPosSize(0x5c, 4, 3, 23);
-    sRight.SetPosSize(0x67, 4, 3, 23);
+        &sLeft, &sRight, iTexWidth, iTexHeight);
+    sTopLeft.SetPosSize(iThumbX, 0, iThumbSide, iThumbCap);
+    sBottomLeft.SetPosSize(iThumbX, iThumbCap + 23, iThumbSide, iThumbCap);
+    sTopRight.SetPosSize(iThumbX + iThumbSide + 8, 0, iThumbSide, iThumbCap);
+    sBottomRight.SetPosSize(iThumbX + iThumbSide + 8, iThumbCap + 23, iThumbSide, iThumbCap);
+    sTop.SetPosSize(iThumbX + iThumbSide, 0, 8, iThumbCap);
+    sBottom.SetPosSize(iThumbX + iThumbSide, iThumbCap + 23, 8, iThumbCap);
+    sLeft.SetPosSize(iThumbX, iThumbCap, iThumbSide, 23);
+    sRight.SetPosSize(iThumbX + iThumbSide + 8, iThumbCap, iThumbSide, 23);
     m_cBlock.SetFrameTex(m_iThumb, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
-        &sLeft, &sRight, 128, 128);
+        &sLeft, &sRight, iTexWidth, iTexHeight);
 
-    m_cTitle.Setup(g_pDx7Api, m_dwTexture, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(128, 128));
+    m_cTitle.Setup(g_pDx7Api, m_dwTexture, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(iTexWidth, iTexHeight));
     m_cTitle.SetColors(&SWinColor(0xf7, 0xbb, 0x31), &SWinColor(0, 0, 0, 0));
     m_cTitle.SetText("Joystick Curve:");
     float fPos = (0.5f - g_cLoginInfo.GetJoyCurve()) * 99.0f;

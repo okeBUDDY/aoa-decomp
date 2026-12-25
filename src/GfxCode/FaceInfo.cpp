@@ -10,6 +10,15 @@
 static CRandomGen s_cRandom(0);     // 0x5e42f0 not used
 
 // FUNCTION: 0x503230 ?FindCorner@SMeshFace@@QBEHH@Z
+int SMeshFace::FindCorner(int iVertex) const
+{
+    if (m_awVertex[0] == iVertex)
+        return 0;
+    if (m_awVertex[1] == iVertex)
+        return 1;
+    return m_awVertex[2] == iVertex ? 2 : 3;
+}
+
 // FUNCTION: 0x503830 ?Set@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
 // FUNCTION: 0x503870 ?Set@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
 

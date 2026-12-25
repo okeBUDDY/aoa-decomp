@@ -66,13 +66,13 @@ extern SFlightInput g_sFlightInput;      // 0x5e3904
 extern bool g_bLoginCheck1;            // 0x5e34d1
 
 // FUNCTION: 0x44fdb0 ?Initialize@CAoAScene@@QAE_NXZ
-// NEAR MISS: 36 bytes, the registers while the "AoA Info Win" is centred.
+// NEAR MISS: 20 bytes, the order of four loads while the "AoA Info Win" is centred.
 bool CAoAScene::Initialize()
 {
     g_cLog.Printf("ENTER [CAOAScene::Initialize]");
     m_cVersion.Format("Ace of Angels v%d.%d.%d\n", g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
-    m_rcVersion.SetPos(m_pcGfx->m_uWidth - 201, m_pcGfx->GetHeight() - m_pcGfx->GetAppFont()->m_iSize);
-    m_rcVersion.SetSize(200, m_pcGfx->GetAppFont()->m_iSize);
+    m_rcVersion.SetPos(m_pcGfx->m_uWidth - 201, m_pcGfx->GetHeight() - m_pcGfx->GetAppFont()->GetSize());
+    m_rcVersion.SetSize(200, m_pcGfx->GetAppFont()->GetSize());
     if (m_pcSquadList)
         g_pGame->GetListenerList()->AddListener(m_pcSquadList);
     for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
@@ -801,7 +801,7 @@ bool CAoAScene::SaveShipSettings()
         g_cLog.Printf("ERROR: Invalid empty ship name.");
         return false;
     }
-    if (g_cLoginInfo.m_cName.IsEmpty())
+    if (IsStrEmpty(g_cLoginInfo.m_cName))
     {
         g_cLog.Printf("ERROR: Invalid empty player name.");
         return false;
@@ -963,8 +963,6 @@ inline void CAoAScene::RecallKeymap(int iConfig)
 }
 
 // FUNCTION: 0x453be0 ?OnKeyDown@CAoAScene@@UAEXPAVCKeyInfo@@@Z
-// NEAR MISS: the exe has the destructor of the text expanded in RecallKeymap(2), where
-// ours is a call; one more inline call somewhere before it would do that.
 void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
 {
     int iHeld = pcKey->m_sData.iHeldTime;
@@ -1027,7 +1025,7 @@ void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
     case 0xad:
         g_pGame->UnDockObject(g_pGame->GetSelf());
         SetPilotTarget(g_pGame->m_pcArena->GetFocusShip());
-        if (g_pGame->m_pcArena->GetFocusShip() && g_pGame->m_pcArena->GetFocusShip()->m_iUnk1d8 == 0xb)
+        if (g_pGame->m_pcArena->GetFocusShip() && g_pGame->GetArena()->GetFocusShip()->m_iUnk1d8 == 0xb)
             m_pcPilot->SetUnk04(100.0f);
         else
             m_pcPilot->SetUnk04(5000.0f);
@@ -1228,7 +1226,7 @@ Held:
         if (pcShip)
         {
             g_pGame->m_pcArena->FindWindow(pcShip->m_dwNetId);
-            g_pGame->m_pcArena->SetWindowTarget(g_pGame->GetArena()->GetCurWindow(), pcShip->m_dwNetId);
+            g_pGame->m_pcArena->SetWindowTarget(g_pGame->m_pcArena->GetCurWindow(), pcShip->m_dwNetId);
         }
     }
     CGfxWinBase* pcActive = m_pcGfxWinMgr->m_pcFocus;
@@ -1237,7 +1235,7 @@ Held:
         switch (pcKey->GetAction())
         {
         case 0x68:
-            g_cLog.Printf("ActiveWin(%s)", pcActive->GetText().Str());
+            g_cLog.Printf("ActiveWin(%s)", pcActive->m_cText.Str());
             pcActive->Unfocus(true);
             break;
         case 0x69:
@@ -1428,8 +1426,7 @@ void CAoAScene::SetUnk455370(bool bArg)
 static bool s_bHadControl2;              // 0x5e35d1 bit 1 of the own ship's controls before the pilot flew
 
 // Makes the pilot fly to pcTarget, or gives the controls back; returns whether it flew.
-// NEAR MISS: 29 bytes; the original copies the velocity through eax, ecx and edx (ours
-// through the FPU) and has g_pGame in ecx and the state in edx (ours the other way round).
+// NEAR MISS: 6 bytes; the original has g_pGame in ecx and the state in edx (ours the other way round).
 // FUNCTION: 0x4553b0 ?SetPilotTarget@CAoAScene@@QAE_NPAVCGameShip@@@Z
 bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
 {
@@ -1452,8 +1449,9 @@ bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
         psState->m_dwControls &= ~2;
     psState->m_dwControls &= ~0x8d;
     m_pcPilot->SetTarget(NULL);
-    const D3DVECTOR& rv = psState->GetVelocity();
-    psState->SetUnk0e8(rv.x, rv.y, rv.z);
+    psState->m_vUnk0e8.x = psState->m_vUnk054.x;
+    psState->m_vUnk0e8.y = psState->m_vUnk054.y;
+    psState->m_vUnk0e8.z = psState->m_vUnk054.z;
     if (!(psState->m_dwControls & 0x8000))
     {
         g_pGame->m_dwLockedThrottle = 30000;

@@ -65,14 +65,7 @@ struct SMeshFace
     void Flip();                            // 0x4fdf00
 
     // the corner that uses vertex iVertex, 3 if none does
-    int FindCorner(int iVertex) const
-    {
-        if (m_awVertex[0] == iVertex)
-            return 0;
-        if (m_awVertex[1] == iVertex)
-            return 1;
-        return m_awVertex[2] == iVertex ? 2 : 3;
-    }
+    int FindCorner(int iVertex) const;      // 0x503230 (FaceInfo.cpp)
     // the indices are checked (asserts in FaceInfo.hpp)
     WORD GetVertex(unsigned int uIndex) const
     {
@@ -285,6 +278,7 @@ public:
         return pcConfig;
     }
     SMeshFace* GetFace(unsigned int uFace) { return &m_cFaces.m_pacList[uFace]; }
+    void SetActiveConfig(CMeshRenderConfig* pcConfig) { m_pcActiveRenderConfig = pcConfig; }
     CMeshRenderConfig* AddConfig() { return m_cConfigs.AddNode()->m_pcItem; }
 
     CStr     m_cUnk204;

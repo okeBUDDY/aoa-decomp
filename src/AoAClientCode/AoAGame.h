@@ -256,7 +256,7 @@ class CHitLog
 public:
     CHitLog() { Clear(); }
     void Clear();                               // 0x495c00 (placeholder name)
-    void Add(DWORD dwNetId, DWORD dwSystemId);  // 0x495c20
+    void Add(DWORD dwNetId, char cGun);         // 0x495c20
 
     DWORD m_dwCount;                    // +0x000
     DWORD m_adwNetIds[HITLOG_MAX];      // +0x004
@@ -772,12 +772,16 @@ public:
     int GetOtherTeamSlot() const { return m_iOtherTeamSlot; }
     int GetUnk1d8() const { return m_iUnk1d8; }
     void SetUnk1ec(bool b) { m_bUnk1ec = b; }
+    void SetUnk1b4(int i) { m_iUnk1b4 = i; }
+    void SetOwnTeamSlot(int iSlot) { m_iOwnTeamSlot = iSlot; }
+    void SetOtherTeamSlot(int iSlot) { m_iOtherTeamSlot = iSlot; }
     CGameShip* GetNext() const { return m_pNext; }
     SShipState* GetState() { return &m_sState; }
     const char* GetName() const { return m_szName; }
     DWORD GetNetId() const { return m_dwNetId; }
     CTeam* GetTeam() const { return m_pTeam; }
     CObjectSystems* GetSystems() const { return m_pcSystems; }
+    SShipUnk328* GetUnk328() const { return m_psUnk328; }
 
     SShipState      m_sState;           // +0x004 copied whole to a missile (0x168 bytes)
     DWORD           m_dwLastAttacker;   // +0x16c net ID of the last ship that hit it
@@ -1178,6 +1182,13 @@ struct SObjectTeam
     bool  m_bFound;                     // +0x2c cleared by ObjectToTeam
     bool  m_bUnk2d;                     // +0x2d
     BYTE  m_abPad2e[2];
+
+    void SetObject(DWORD dwObjectId) { m_dwObjectId = dwObjectId; }
+    void SetTeam(const char* pcTeam, DWORD dwTag)
+    {
+        m_dwTeamTag = dwTag;
+        strcpy(m_szTeam, pcTeam);
+    }
 };
 
 // A team name with its tag, as passed to SetObjectTeam.
@@ -1467,6 +1478,8 @@ struct SLoadPlayer
 // The packet that LoadObject takes (placeholder name).
 struct SLoadObject
 {
+    DWORD GetNetId() const { return m_dwNetId; }
+
     char        m_szVesselName[0x20];       // +0x00
     char        m_szDataBaseName[0x20];     // +0x20
     char        m_szName[0x20];             // +0x40
@@ -1813,6 +1826,23 @@ public:
     class CAIScriptHdlr* GetAllies() { return m_pcAllies; }
     BYTE GetSelfCount() { return m_ucGameType; }
     WORD GetShipCount() { return m_usLimit; }
+    // the index of the first object that is not in use, lIndex if all are
+    long FindFreeObject(long lIndex)
+    {
+        for (unsigned int i = 1; i < MAX_OBJECTS; i++)
+        {
+            if (!m_acShips[i].m_bUnk223 && !m_acShips[i].m_bUnk1ec)
+                return i;
+        }
+        return lIndex;
+    }
+    // m_usLimit goes past the index of pcShip
+    void CountObject(CGameShip* pcShip)
+    {
+        unsigned short usIndex = (unsigned short)pcShip->m_dwNetId;
+        if ((unsigned short)(usIndex & 0xfff) >= m_usLimit)
+            m_usLimit = usIndex + 1;
+    }
     // The same through the accessors: other callers have this form (placeholder name).
     CGameShip* FindObject(DWORD dwId)
     {
@@ -2038,6 +2068,8 @@ public:
 
     // Reached as g_pcWorld->GetSelf()->GetPeer() (assert text in LoginArena).
     CGameSelf* GetSelf() { return &m_acSelf[0]; }
+    CHitLog* GetHitLog() const { return m_pcHitLog; }
+    bool IsUnkddb00() const { return m_bUnkddb00; }
     // The own index stands for the first (placeholder name).
     CGameSelf* GetSelfByIndex(BYTE byIndex)
     {
@@ -2048,6 +2080,8 @@ public:
     class CDeathStats* GetDeathStats() { return m_pcDeathStats; }
     DWORD GetSelfTag() { return GetSelf()->m_dwNetId; }
     CParams* GetParams() { return m_pParams; }
+    CWarningNotify* GetWarningNotify() const { return m_pcWarningIndicatorNotify; }
+    CSpawnObjectHdlr* GetSpawnHdlr() const { return m_pcSpawnHdlr; }
     // Ids 0x4000 and up live in a separate table.
     CGameShip* GetShip(unsigned int uId)
     {
@@ -2095,6 +2129,7 @@ public:
     BYTE         m_abUnkddb49[3];           // +0x0ddb49
     class CAIScriptHdlr* GetScripts() { return m_pcAllies; }
     class CArenaInfo* GetArena() { return m_pcArena; }
+    bool IsLocalMissions() const { return m_bUnkddb5d; }
     class CAIScriptHdlr* m_pcAllies;          // +0x0ddb4c placeholder name
     class CScenarioHdlr* m_pcMissions;      // +0x0ddb50 placeholder name
     CTeamList*   m_pTeams;                  // +0x0ddb54
@@ -2163,6 +2198,7 @@ public:
     bool         m_bArenaListSet;           // +0x0ddd54
     bool         m_bAllArenas;              // +0x0ddd55 the list holds "_all"
     BYTE         m_abUnkddd56[2];           // +0x0ddd56
+    void SetArenaMinLevel(int iLevel) { m_iArenaMinLevel = iLevel; }
     int          m_iArenaMinLevel;          // +0x0ddd58 level limit of the selected arena
     DWORD        m_dwUnkddd5c;              // +0x0ddd5c
     int          m_iTargetingAIs;           // +0x0ddd60 server param "TargettingAIProcessCountPerFrame"

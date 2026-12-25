@@ -28,6 +28,7 @@ public:
     void TurnPitch(float fSpeed, float fLimit);      // 0x50d9a0
     void TurnRoll(float fSpeed, float fLimit);       // 0x50da00
     void SetEye(float fX, float fY, float fZ);       // 0x50da60 stops following the target
+    void SetTarget(const D3DVECTOR& rvTarget) { m_vTarget = rvTarget; }
     void SetDist(float fDist, bool bFollow);         // 0x50da90
     void SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp, const D3DVECTOR* pvRight);   // 0x50db10
     void AddMove(int iAxis, float fSpeed, float fLimit, DWORD dwWait);   // 0x50db60

@@ -28,7 +28,7 @@ struct SStarPoint
 class CStarMap                                      // 0x40 bytes
 {
 public:
-    CStarMap()
+    CStarMap() : m_cStars(true), m_cPoints(true)
     {
         m_psState = NULL;
         m_iWidth = 0;
@@ -41,8 +41,8 @@ public:
     void MakeStars();                               // 0x47cc10
 
     float                       m_fViewDist;        // +0x00
-    CSimpleVarArray<SStar>      m_cStars;           // +0x04
-    CSimpleVarArray<SStarPoint> m_cPoints;          // +0x18
+    CVarArray<SStar>            m_cStars;           // +0x04
+    CVarArray<SStarPoint>       m_cPoints;          // +0x18
     int                         m_iWidth;           // +0x2c
     int                         m_iHeight;          // +0x30
     int                         m_iCenterX;         // +0x34

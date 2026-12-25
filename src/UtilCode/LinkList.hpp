@@ -279,8 +279,7 @@ public:
     // unlink and delete this node; safe on NULL (a copy is at 0x455e40)
     void DeleteNode()
     {
-        if (this)
-            delete this;
+        delete this;
     }
 
     CLinkIDNode*        m_pcPrev;       // +0x04
@@ -420,7 +419,9 @@ template <class T, class ID>
 void CLinkIDList<T, ID>::RemoveAll()
 {
     while (m_pcLastNode != NULL)
+    {
         m_pcLastNode->DeleteNode();
+    }
 #line 478
     AOA_ASSERT(m_uNodeCount == 0);
     AOA_ASSERT(m_pcFirstNode == NULL);

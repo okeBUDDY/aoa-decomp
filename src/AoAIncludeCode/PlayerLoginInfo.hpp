@@ -73,21 +73,20 @@ public:
     {
         int iIndex = m_iId;
         int iCount = m_cRecords.m_uCount;
-        if (iIndex < 0 || iIndex >= iCount || m_cRecords.m_pacList[iIndex].m_iId != iId)
+        if (iIndex >= 0 && iIndex < iCount && m_cRecords.m_pacList[iIndex].m_iId == iId)
+            return iIndex;
+        int iFound = -1;
+        for (int i = 0; i < iCount; i++)
         {
-            iIndex = -1;
-            for (int i = 0; i < iCount; i++)
+            if (m_cRecords.m_pacList[i].m_iId == iId)
             {
-                if (m_cRecords.m_pacList[i].m_iId == iId)
-                {
-                    iIndex = i;
-                    break;
-                }
+                iFound = i;
+                break;
             }
-            if (iIndex)
-                m_iId = iIndex;
         }
-        return iIndex;
+        if (iFound)
+            m_iId = iFound;
+        return iFound;
     }
 
     // like FindRecord, but adds a record for iId when there is none
@@ -95,26 +94,25 @@ public:
     {
         int iIndex = m_iId;
         int iCount = m_cRecords.m_uCount;
-        if (iIndex < 0 || iIndex >= iCount || m_cRecords.m_pacList[iIndex].m_iId != iId)
+        if (iIndex >= 0 && iIndex < iCount && m_cRecords.m_pacList[iIndex].m_iId == iId)
+            return iIndex;
+        int iFound = -1;
+        for (int i = 0; i < iCount; i++)
         {
-            iIndex = -1;
-            for (int i = 0; i < iCount; i++)
+            if (m_cRecords.m_pacList[i].m_iId == iId)
             {
-                if (m_cRecords.m_pacList[i].m_iId == iId)
-                {
-                    iIndex = i;
-                    break;
-                }
+                iFound = i;
+                break;
             }
-            if (iIndex < 0)
-            {
-                iIndex = m_cRecords.Add(1, NULL);
-                m_cRecords.m_pacList[iIndex].m_iId = iId;
-            }
-            if (iIndex)
-                m_iId = iIndex;
         }
-        return iIndex;
+        if (iFound < 0)
+        {
+            iFound = m_cRecords.Add(1, NULL);
+            m_cRecords.m_pacList[iFound].m_iId = iId;
+        }
+        if (iFound)
+            m_iId = iFound;
+        return iFound;
     }
 
     // Index of a player's notify setting, or -1; bAdd makes a new one.
@@ -136,12 +134,21 @@ public:
     bool IsSavePassword() const { return (m_dwFlags >> 7) & 1; }
     void SetSavePassword(bool bOn) { m_sFlags.m_bSavePassword = bOn; }
     void SetNewAccount(bool bOn) { m_sFlags.m_bNewAccount = bOn; }
+    void SetSound(bool bOn) { m_sFlags.m_bSound = bOn; }
+    void SetFlag3(bool bOn) { m_sFlags.m_bFlag3 = bOn; }
+    void SetFlag4(bool bOn) { m_sFlags.m_bFlag4 = bOn; }
+    void SetFlag10(bool bOn) { m_sFlags.m_bFlag10 = bOn; }
+    void SetFlag11(bool bOn) { m_sFlags.m_bFlag11 = bOn; }
+    void SetJoystick(bool bOn) { m_sFlags.m_bFlag13 = bOn; }
+    void SetInvertY(bool bOn) { m_sFlags.m_bFlag12 = bOn; }
+    void SetJoyThrottleTrim(bool bOn) { m_sFlags.m_bFlag14 = bOn; }
     bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
     bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
     bool IsFlag11() const { return (m_dwFlags >> 11) & 1; }
     bool IsInvertY() const { return (m_dwFlags >> 12) & 1; }
     bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
     bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
+    bool IsNewAccount() const { return (m_dwFlags >> 15) & 1; }
 
     float GetJoyCurve() const { return m_fB4; }
 

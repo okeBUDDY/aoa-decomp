@@ -128,6 +128,12 @@ public:
         return NULL;
     }
     // Add a key; NULL if there is one like it.
+    // take a key off the list (placeholder name)
+    void RemoveKey(CKeyNode* pcNode)
+    {
+        if (pcNode)
+            delete pcNode;
+    }
     CKeyInfo* AddKey(const CKeyInfo& rcKey);        // 0x4bf510
     CKeyInfo* AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods);   // 0x4bf600
     CKeyInfo* AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,

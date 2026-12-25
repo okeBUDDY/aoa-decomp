@@ -25,6 +25,10 @@ struct SGunshotTarget
 class CGunshot
 {
 public:
+    void SetPos(const D3DVECTOR& rvPos) { m_vPos = rvPos; m_vLastPos = rvPos; }
+    void SetTravel(float fTravel) { m_fTravel = fTravel; }
+    void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
+
     CGunshot() : m_cSkipIds(true)
     {
         m_pcShooter = NULL;
@@ -140,6 +144,7 @@ public:
     // A new shot from pcGun on pcShooter, with every ship in reach as a target.
     void Add(CGameShip* pcShooter, CGunSystem* pcGun);     // 0x491520
     float TargetScore(CGunshot* pcShot, CGameShip* pcShip);   // 0x491000
+    void AddTarget(CGunshot*& pcShot, CGameShip* pcShip);
     bool InReach(CGunshot* pcShot, CGameShip* pcShip);        // 0x491110
     void Advance(DWORD dwTime);                 // 0x4913f0
     void Update();                              // 0x491b70

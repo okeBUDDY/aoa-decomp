@@ -237,10 +237,21 @@ inline void NormalizeBy(CVector& rvVec)
     rvVec.z /= fLen;
 }
 
+// the same with the squares added in the other order
+inline void NormalizeByZyx(CVector& rvVec)
+{
+    float fLen = (float)sqrt(rvVec.z * rvVec.z + rvVec.y * rvVec.y + rvVec.x * rvVec.x);
+    rvVec.x /= fLen;
+    rvVec.y /= fLen;
+    rvVec.z /= fLen;
+}
+
 inline CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
 {
     CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode = pcObj->m_cBoxes.GetNode(uIndex);
-    return pcNode ? pcNode->GetItem() : NULL;
+    if (pcNode)
+        return pcNode->GetItem();
+    return NULL;
 }
 
 // FUNCTION: 0x478ad0 ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
@@ -253,7 +264,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("optionsdisplay");
 #line 369 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
     AOA_ASSERT(pcGfxObj);
-    float fDist = ((int)m_pc3D->m_pTarget->m_dwSurfWidth >> 1) / (float)tan(1.5707963705062866 / 2);
+    float fDist = ((int)m_pc3D->m_pTarget->GetSurfWidth() >> 1) / (float)tan(1.5707963705062866 / 2);
     SRect sBack;
     sBack.SetPosSize(0, 0, pc3D->m_pTarget->m_dwSurfWidth, pc3D->m_pTarget->m_dwSurfHeight);
     m_cBack.Enable(true);
@@ -265,18 +276,18 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     // the camera that the 3D object was made for
     CGfxBoxItem* pcCamera = GetBox(pcGfxObj, 0);
     AOA_ASSERT(pcCamera);
-    CVector vTo = *(CVector*)&pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
-    CVector vDir = vTo;
-    NormalizeBy(vDir);
+    CVector vDir;
+    vDir = *(CVector*)&pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
+    NormalizeByZyx(vDir);
     CVector vRight;
     vRight.Cross(CVector(0, 1.0f, 0), vDir);
-    NormalizeBy(vRight);
+    NormalizeByZyx(vRight);
     CVector vUp;
     vUp.Cross(vDir, vRight);
     NormalizeBy(vUp);
     m_cView.SetView(&vDir, &vUp, &vRight);
     m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y, pcCamera->GetPos().z);
-    m_cView.m_vTarget = pcCamera->m_sData.m_vTarget;
+    m_cView.SetTarget(pcCamera->m_sData.m_vTarget);
     m_cView.Update(100);
     m_fScale = fDist / pcCamera->GetPos().z;
 
@@ -289,17 +300,17 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
         pcMesh->m_bVisible = true;
         if (pcMesh->m_cName.CompareWild("B_", false))
         {
-            CGfxMesh* pcCopy = m_cGfxObj.AddMesh(*pcMesh);
-            pcCopy->RemoveStageState(0, 0);
-            pcCopy->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcCopy->SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-            pcCopy->SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+            pcMesh = m_cGfxObj.AddMesh(*pcMesh);
+            pcMesh->RemoveStageState(0, 0);
+            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+            pcMesh->SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+            pcMesh->SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
             pcDxMesh->Setup(false, true, false, 1);
-            pcDxMesh->SetName(pcCopy->m_cName);
-            pcDxMesh->Build(pcCopy, false);
+            pcDxMesh->SetName(pcMesh->m_cName);
+            pcDxMesh->Build(pcMesh, false);
             CGfxList* pcList = pcDxMesh;
             pcList->SetAllColors(SGfxColor(0xff, 0xff, 0xff));
-            pcItem->m_cFrame = pcCopy->m_cNode.m_cFrame;
+            pcItem->m_cFrame = pcMesh->m_cNode.m_cFrame;
             if (pcMesh->m_cName.Compare("B_Quit", false))
                 OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_QUIT, "OD_Quit", pcMesh);
             else if (pcMesh->m_cName.CompareWild("B_Contr", false))
@@ -578,10 +589,8 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
 
 // Compiled from the headers in this file.
 // FUNCTION: 0x477eb0 ??_GCOptionsMsgWin@@UAEPAXI@Z
-// Near miss: the original calls Remove for the third array of m_cFrame; we expand it.
 // FUNCTION: 0x477ed0 ??1COptionsMsgWin@@UAE@XZ
 // FUNCTION: 0x478050 ??1COptionsItem@@QAE@XZ
-// Near miss: the same for the first array of m_cBack.
 // FUNCTION: 0x4784d0 ??1COptionsDisplay@@UAE@XZ
 // FUNCTION: 0x4784b0 ??_GCOptionsDisplay@@UAEPAXI@Z
 // FUNCTION: 0x466600 ??1CFighterView@@QAE@XZ

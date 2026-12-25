@@ -4,6 +4,8 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
+// Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
+#include "../UtilCode/Timer.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -157,7 +159,7 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
     m_bTiled = cMesh.m_bTiled;
     m_bUnk294 = cMesh.m_bUnk294;
     m_cConfigs.RemoveAll();
-    m_pcActiveRenderConfig = NULL;
+    SetActiveConfig(NULL);
 #line 397 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
     AOA_ASSERT(cMesh.m_pcActiveRenderConfig);
     for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -168,7 +170,7 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
         pcConfig->m_cStates = pcNode->GetItem()->m_cStates;
         pcConfig->m_cMat.Copy(pcNode->GetItem()->m_cMat);
         if (pcConfig->m_cName == cMesh.m_pcActiveRenderConfig->m_cName)
-            m_pcActiveRenderConfig = pcConfig;
+            SetActiveConfig(pcConfig);
     }
 #line 410
     AOA_ASSERT(m_pcActiveRenderConfig);
@@ -782,8 +784,11 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
     return false;
 }
 
+// The product of two vectors, z last.
+static inline float DotFlatFirst(const CVector& a, const CVector& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }
+
 // FUNCTION: 0x501280 ?Touches@CGfxMesh@@QAE_NPAPAVCVector@@0HPAUSGfxTouch@@@Z
-// Near miss: the terms of a few sums are ordered differently..
+// Near miss: the first two terms of a few sums are swapped.
 bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch* psTouch)
 {
     CVector avDir[4];
@@ -803,13 +808,13 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
     }
     CVector vWay = *apvTo[3] - *apvFrom[3];
     avDir[3] = vWay;
-    afLen[3] = sqrtf(vWay.Dot(vWay));
+    afLen[3] = sqrtf(Sqr(vWay.y) + Sqr(vWay.z) + Sqr(vWay.x));
 
     for (int iFace = 0; iFace < iFaces; iFace++)
     {
         SMeshPlane* psPlane = &m_cPlanes.m_pacList[iFace];
         const CVector& rvNormal = psPlane->m_vNormal;
-        if (afLen[3] == 0.0f || vWay.Dot(rvNormal) < 0.0f)
+        if (afLen[3] == 0.0f || rvNormal.Dot(vWay) < 0.0f)
         {
             CVector vSide1 = psPlane->m_vSide1;
             CVector vSide2 = psPlane->m_vSide2;
@@ -820,7 +825,7 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
             for (int iLine = 0; iLine < iLines; iLine++)
             {
                 CVector vStart = avRel[iLine] - psPlane->m_vCorner;
-                float fDist = vStart.x * rvNormal.x + vStart.y * rvNormal.y + vStart.z * rvNormal.z;
+                float fDist = (vStart.x * rvNormal.x + vStart.y * rvNormal.y) + vStart.z * rvNormal.z;
                 if (Abs(fDist) > afLen[iLine])
                     continue;
                 CVector vDown = rvNormal;
@@ -844,17 +849,17 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
                 if (fLength2 * fLength2 < fAlong2)
                 {
                     CVector vRel2 = vHit - psPlane->m_vCorner2;
-                    float fAlong3 = vRel2.Dot(vSide3);
+                    float fAlong3 = vSide3.Dot(vRel2);
                     if (fAlong3 < 0.0f || fLength3 * fLength3 < fAlong3)
                         continue;
                     float fBack = -vRel2.Dot(vSide1);
-                    float fCos = (fBack / fLength1 + fAlong3 / fLength3) / sqrtf(vRel2.Dot(vRel2)) - 1.0f;
+                    float fCos = (fBack / fLength1 + fAlong3 / fLength3) / sqrtf(DotFlatFirst(vRel2, vRel2)) - 1.0f;
                     CVector vBack(-vSide1.x, -vSide1.y, -vSide1.z);
                     float fCorner = vBack.Dot(vSide3) / (fLength1 * fLength3);
                     if (fCos < fCorner || fCos > 1.0)
                         continue;
                 }
-                float fCos = (fAlong1 / fLength1 + fAlong2 / fLength2) / sqrtf(vRel.Dot(vRel)) - 1.0f;
+                float fCos = (fAlong1 / fLength1 + fAlong2 / fLength2) / sqrtf(DotFlatFirst(vRel, vRel)) - 1.0f;
                 float fCorner = vSide2.Dot(vSide1) / (fLength1 * fLength2);
                 if (fCos < fCorner || fCos > 1.0)
                     continue;

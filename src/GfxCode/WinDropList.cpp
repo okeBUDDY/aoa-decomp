@@ -306,7 +306,6 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
 }
 
 #pragma auto_inline(off)
-// Near miss (3 bytes): operand order of the string pointer and length in Append(char).
 // FUNCTION: 0x513ed0 ?OnChar@CWinTextBox@@QAE_NE@Z
 bool CWinTextBox::OnChar(unsigned char ucChar)
 {

@@ -270,12 +270,16 @@ void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
 }
 
 // FUNCTION: 0x53a340 ?Place@CDxMslDisplay@@QAEXXZ
-// Near miss: registers of the screen rect (648 bytes).
 void CDxMslDisplay::Place()
 {
     if (!m_pcSystems || !m_iLineBlocks)
         return;
-SRect rcMount;rcMount.SetPosSize(0, 1, 15, 14);SRect rcLine(m_sScreen.left, m_sScreen.top + 1, m_sScreen.left + 14, m_sScreen.top + 14);    const SRect& rcHookTex = m_cTexBlocks[BLOCK_HOOK]->rcArea;
+    SRect rcMount;
+    rcMount.SetPosSize(0, 1, 15, 14);
+    SRect rcLine;
+    rcLine = rcMount;
+    rcLine.Offset(m_sScreen.left, m_sScreen.top);
+    const SRect& rcHookTex = m_cTexBlocks[BLOCK_HOOK]->rcArea;
     int iHookWidth = rcHookTex.GetWidth();
     int iHookHeight = rcHookTex.GetHeight();
     int iHookY = (15 - iHookHeight) >> 1;
@@ -286,8 +290,14 @@ SRect rcMount;rcMount.SetPosSize(0, 1, 15, 14);SRect rcLine(m_sScreen.left, m_sS
     {
         CBtnNode* pcBtnNode = pcNode->GetItem()->m_cBtns.m_pcFirstNode;
         CDxWinBtn* pcMountBtn = pcBtnNode->GetItem();
-        SRect rcName(rcSlot.left + 6, rcSlot.top + 3, rcSlot.right, rcSlot.bottom);
-        SRect rcCount(rcSlot.left + 77, rcSlot.top + 3, rcSlot.right, rcSlot.bottom);
+        SRect rcName;
+        rcName = rcSlot;
+        rcName.left += 6;
+        rcName.top += 3;
+        SRect rcCount;
+        rcCount = rcSlot;
+        rcCount.left += 77;
+        rcCount.top += 3;
         int iHeight = 0;
         for (pcBtnNode = pcBtnNode->m_pcNext; pcBtnNode; pcBtnNode = pcBtnNode->m_pcNext)
         {
@@ -318,7 +328,8 @@ SRect rcMount;rcMount.SetPosSize(0, 1, 15, 14);SRect rcLine(m_sScreen.left, m_sS
         pcMountBtn->SetRect(&rcMount);
         rcLine.top = m_sScreen.top + rcMount.bottom + 1;
         SRect rcHook;
-        rcHook.SetPosSize(m_sScreen.left + 15, rcMount.top + m_sScreen.top + iHookY, iHookWidth, iHookHeight);
+        rcHook.SetOrigin(m_sScreen.left + 15, rcMount.top + m_sScreen.top + iHookY);
+        rcHook.SetSize(iHookWidth, iHookHeight);
         rcMount.Offset(0, iHeight - iMiddle + 5);
         rcLine.bottom = m_sScreen.top + rcMount.top - 1;
         rcSlot.Offset(0, 5);

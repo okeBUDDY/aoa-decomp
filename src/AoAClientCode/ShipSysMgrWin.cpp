@@ -312,7 +312,7 @@ void CShipSysMgrWin::Layout()
 }
 
 // FUNCTION: 0x42fa60 ?Unknown4@CShipSysMgrWin@@UAE_NXZ
-// Near miss: only the IsEmpty of the font's Update is expanded in the exe and a call here.
+// Near miss: 5 bytes, two address sums and the order of two subtractions.
 bool CShipSysMgrWin::Unknown4()
 {
     CGfxWinBase::Unknown4();
@@ -351,7 +351,7 @@ bool CShipSysMgrWin::Unknown4()
     m_pcSurface->DrawVLineRGBA(iX - 3, 4, 2, m_cColors[2].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[1].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX - 1, 2, 5, m_cColors[1].GetARGB());
-    iWidth = ((SRect&)m_rcFrame).GetWidth() - iX;
+    iWidth = m_rcFrame.right - m_rcFrame.left - iX + 1;
     m_pcSurface->DrawHLineRGBA(iX - 1, 7, iWidth - 1, m_cColors[1].GetARGB());
     m_pcSurface->DrawHLineRGBA(iX, 8, iWidth, m_cColors[1].GetARGB());
     return true;

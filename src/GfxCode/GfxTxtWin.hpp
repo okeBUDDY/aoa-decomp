@@ -63,6 +63,7 @@ public:
 
     virtual void Init();                             // slot 1 0x4ecb40
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4ecd80
+    virtual bool Unknown4();                         // slot 4 0x4ed540
     virtual bool ClearDirty();                       // slot 5 0x4ed550
     virtual void Unknown28();                        // slot 28 0x4edcd0 scroll up a row
     virtual void Unknown29();                        // slot 29 0x4edd10 scroll down a row

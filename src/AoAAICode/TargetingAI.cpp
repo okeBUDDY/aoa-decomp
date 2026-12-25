@@ -1,8 +1,6 @@
 // Picks targets for a ship's turrets (0x4e6db0-0x4e9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations before AoAGame.h decides the order of two reloads in 0x4e7860.
-#include "../UtilCode/Rect.hpp"      // unused
 #include <math.h>
 #include "../AoAClientCode/AoAGame.h"
 #include "../GfxCode/GfxItemBase.hpp"
@@ -172,7 +170,7 @@ void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker)
     }
 }
 
-// NEAR MISS: the exe keeps the counter's Add a call.
+// NEAR MISS: 2 bytes, the order of two loads in the second GetNext.
 // FUNCTION: 0x4e7ea0 ?Update@CTargetingAI@@QAEXK@Z
 // FUNCTION: 0x4e8120 ?Remove@?$CUpdateCounter@VCUpdateUser@@@@QAEXPAVCUpdateUser@@@Z
 // FUNCTION: 0x4e8240 ?IsTurn@?$CUpdateCounter@VCUpdateUser@@@@QAE_NPAVCUpdateUser@@K@Z
@@ -452,7 +450,6 @@ void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld)
     }
 }
 
-// NEAR MISS: one byte, the operands of an address the other way round.
 // FUNCTION: 0x4e9020 ?IsBlocked@CTargetingAI@@QAE_NPAVCGfxItemBase@@ABVCVector@@1M0@Z
 // FUNCTION: 0x4e9180 ?FreeToken@?$CUpdateCounter@VCUpdateUser@@@@AAEXI@Z
 bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart, const CVector& rvDir, float fDist,
@@ -466,8 +463,7 @@ bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart, con
         return true;
     for (unsigned int i = 0; i < m_cObstacles.GetCount(); i++)
     {
-        CGameShip* pcShip = m_cObstacles.m_pacList[i].m_pcShip;
-        CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pLabel;
+        CGfxItemBase* pcGfx = (CGfxItemBase*)m_cObstacles.GetList()[i].m_pcShip->m_pLabel;
         if (pcGfx && pcGfx != pcTarget && pcGfx->HitTest(rvStart, rvDir, fDist, &cTest))
             return true;
     }

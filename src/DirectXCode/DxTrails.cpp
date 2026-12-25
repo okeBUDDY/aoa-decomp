@@ -95,8 +95,17 @@ void CDxTrails::Release(CGameShip* pcShip)
     }
 }
 
+// goes on to the next vertex in each of the three
+static inline void NextVertex(CVector*& rpvPos, DWORD*& rpdwColor, float*& rpfUV, unsigned int uStride)
+{
+    rpvPos = (CVector*)((float*)rpvPos + uStride);
+    rpdwColor += uStride;
+    rpfUV += uStride;
+}
+
 // FUNCTION: 0x55e090 ?Update@CDxTrails@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: CStr::Reserve is a call in the exe and expanded here; other registers.
+// Near miss: the calls are the same; in the loop the exe writes both vertices before it moves on to the next place, ours keeps a copy of
+// the old place, and other registers follow from that.
 void CDxTrails::Update(CDx7Api::SView* psView)
 {
     for (CTrailNode* pcNode = m_cTrails.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -137,13 +146,11 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                 SLinePathPoint* psFirst = psInfo->m_cPath.GetAt(iFirst);
                 float fLength = 0;
                 SLinePathPoint* psPoint = psInfo->m_cPath.GetNext();
-                *pvPos = psFirst->m_vPos - psPoint->m_vDir * TRAIL_BEHIND;
-                pvPos = (CVector*)((float*)pvPos + uStride);
+                *pvPos = psFirst->m_vPos - CVector(psPoint->m_vDir.x * TRAIL_BEHIND, psPoint->m_vDir.y * TRAIL_BEHIND, psPoint->m_vDir.z * TRAIL_BEHIND);
                 *pdwColor = 0;
-                pdwColor += uStride;
                 pfUV[0] = 0;
                 pfUV[1] = 0.5f;
-                pfUV += uStride;
+                NextVertex(pvPos, pdwColor, pfUV, uStride);
                 CStr cText((unsigned int)1024);
                 while (psPoint)
                 {
@@ -166,19 +173,15 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                     DWORD dwColor = (dwAlpha << 24) | 0xffffff;
                     vSide *= fWidth;
                     *pvPos = psPoint->m_vPos - vSide;
-                    pvPos = (CVector*)((float*)pvPos + uStride);
                     *pdwColor = dwColor;
-                    pdwColor += uStride;
                     pfUV[0] = fLength;
                     pfUV[1] = 0.1953125f;
-                    pfUV += uStride;
+                    NextVertex(pvPos, pdwColor, pfUV, uStride);
                     *pvPos = psPoint->m_vPos + vSide;
-                    pvPos = (CVector*)((float*)pvPos + uStride);
                     *pdwColor = dwColor;
-                    pdwColor += uStride;
                     pfUV[0] = fLength;
                     pfUV[1] = 0.8046875f;
-                    pfUV += uStride;
+                    NextVertex(pvPos, pdwColor, pfUV, uStride);
                     fLength += psPoint->m_fLength * 0.00125f;
                     psPoint = psInfo->m_cPath.GetNext();
                 }

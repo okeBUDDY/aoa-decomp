@@ -531,7 +531,6 @@ void CGfxChatWin::OnLine(unsigned long dwTag, CStr* pcText)
     }
 }
 
-// Near miss: the original does not skip the test of a NULL psItem.
 // FUNCTION: 0x424220 ?OnClick@CGfxChatWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
@@ -754,7 +753,6 @@ void CGfxChatWin::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sGroundColor);
 }
 
-// Near miss: two swapped loads.
 // FUNCTION: 0x425260 ?SetSize@CGfxChatWin@@UAE_NHH_N@Z
 bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
@@ -1095,7 +1093,6 @@ void CGfxChatWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 }
 
 // FUNCTION: 0x426270 ?Remove@?$CVarArray@VCStr@@@@QAEXJJ@Z
-// Near miss: CVarArray<CStr>::Remove is a call in the original.
 // FUNCTION: 0x426380 ??1CTargetFilter@@QAE@XZ
 
 // FUNCTION: 0x426420 ?SetUnkad8@CGfxChatWin@@QAEX_N@Z

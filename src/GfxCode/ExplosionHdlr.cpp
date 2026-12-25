@@ -176,7 +176,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
             && dwSinceStart < pcExplosion->m_dwBreakTime + dwFrom)
         {
             CVector vZero(0.0f, 0.0f, 0.0f);
-            for (CDebrisNode* pcNew = Break(pcExplosion, &pcExplosion->m_cObj, vZero, 2); pcNew;
+            for (CDebrisNode* pcNew = Break(&pcExplosion->m_cObj, pcExplosion, vZero, 2); pcNew;
                 pcNew = pcNew->m_pcNext)
             {
                 SDebrisElement* psDebrisElement = pcNew->m_pcItem;
@@ -266,16 +266,22 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
 // one of the pieces' axes, not yet one long
 #define DEBRIS_RANDOM ((float)g_pRandom->RandRange(-100, 100))
 
-// adds the two triangles between an edge and its copy uBase vertices on
-#define DEBRIS_ADD_FACE(pcNewFace, wA, wB, wC) \
-    pcNewFace->m_awVertex[0] = wA; \
-    pcNewFace->m_awVertex[1] = wB; \
-    pcNewFace->m_awVertex[2] = wC
+static inline void PutCorner(SMeshFace* pcFace, int iCorner, WORD wVertex) { pcFace->m_awVertex[iCorner] = wVertex; }
+static inline WORD GetCorner(const SMeshFace* psFace, int iCorner) { return psFace->m_awVertex[iCorner]; }
+static inline void SetUnk208(CDxMesh* pcMesh, bool b) { pcMesh->m_bUnk208 = b; }
+static inline void SetUseMatrix(CDxMesh* pcMesh, bool b) { pcMesh->m_bUseMatrix = b; }
+static inline void CopyMatrix(const CMatrix* pcFrom, CModelFrame* pcTo) { *(CMatrix*)pcTo = *pcFrom; }
+static inline void AddScaled(CVector& rvVec, const CVector& rvDir, float fScale)
+{
+    rvVec.x += rvDir.x * fScale;
+    rvVec.y += rvDir.y * fScale;
+    rvVec.z += rvDir.z * fScale;
+}
 
-// FUNCTION: 0x508520 ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCExplosion@@PAVCGfxObj@@ABVCVector@@H@Z
-// Near miss: the exe calls CVector::Set, GetLengthSq, FindCorner and the arrays' Set, which
-// are expanded here; a few dozen more inline calls behind them would make them calls.
-CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, const CVector& rvPos, int iMode)
+// FUNCTION: 0x508520 ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCGfxObj@@PAVCExplosion@@ABVCVector@@H@Z
+// Near miss: 12 of 1,570 instructions differ in kind, where the speed of a piece is worked out. The rest are places on the stack and the
+// order of the operands inside the two cross products.
+CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, const CVector& rvPos, int iMode)
 {
     if (!g_pRandom)
         return NULL;
@@ -285,10 +291,10 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
     for (CGfxMeshNode* pcMeshNode = pcFrom->m_cMeshes.m_pcFirstNode; pcMeshNode; pcMeshNode = pcMeshNode->m_pcNext)
     {
         CGfxMesh* pcMesh = pcMeshNode->m_pcItem;
-        CSimpleVarArray<SMeshVertex> cVertices;
-        CSimpleVarArray<SMeshFace> cFaces;
-        cFaces = *(CSimpleVarArray<SMeshFace>*)&pcMesh->m_cFaces;
-        cVertices = *(CSimpleVarArray<SMeshVertex>*)&pcMesh->m_cVertices;
+        CVarArray<SMeshVertex> cVertices(true);
+        CVarArray<SMeshFace> cFaces(true);
+        cFaces = pcMesh->m_cFaces;
+        cVertices = pcMesh->m_cVertices;
         while (uPieces < iMode && uTries < iMode)
         {
             // the piece is what lies in a random beam from rvPos on
@@ -315,9 +321,9 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
             vUp.CrossWith(vSide);
             vUp.NormalizeLen();
 
-            CSimpleVarArray<SMeshFace> cNewFaces;
+            CVarArray<SMeshFace> cNewFaces(true);
             cNewFaces.SetGrowBy(cFaces.m_uCount);
-            CSimpleVarArray<DWORD> cIndices;
+            CVarArray<DWORD> cIndices(true);
             cIndices.SetGrowBy(cFaces.m_uCount * 3);
             float fDist = (float)g_pRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
             for (unsigned int i = 0; i < cVertices.m_uCount; i++)
@@ -358,9 +364,9 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
             }
 
             // only the vertices that the piece uses
-            CSimpleVarArray<SMeshVertex> cNewVertices;
+            CVarArray<SMeshVertex> cNewVertices(true);
             cNewVertices.SetGrowBy(uNewFaces * 3);
-            CSimpleVarArray<bool> cUsed;
+            CVarArray<bool> cUsed(true);
             cUsed.SetSize(cIndices.m_uCount);
             cUsed.Fill(0);
             CGfxBox cBox;
@@ -402,24 +408,26 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
             psDebrisElement->pcDxMesh = g_pDx7Api->GetMeshMgr()->Add();
 #line 654
             AOA_ASSERT(psDebrisElement->pcDxMesh);
-            psDebrisElement->pcDxMesh->m_bUnk208 = true;
-            psDebrisElement->pcDxMesh->m_bUseMatrix = true;
+            SetUnk208(psDebrisElement->pcDxMesh, true);
+            SetUseMatrix(psDebrisElement->pcDxMesh, true);
             psDebrisElement->m_cMesh.CopyLook(*pcMesh);
             psDebrisElement->pcDxMesh->SetPlaceItem(&psDebrisElement->m_cMesh);
             psDebrisElement->pcDxMesh->Link(&psDebrisElement->m_cMesh, CGfxItemBase::ceLinkGfxItemBase, true);
             psDebrisElement->m_cMesh.SetLinkData(psDebrisElement->pcDxMesh, CGfxItemBase::ceLinkDxMesh);
             psDebrisElement->m_cMesh.m_bVisible = true;
-            *(CMatrix*)&psDebrisElement->m_cMesh.m_cNode.m_cFrame = *pcMesh->GetWorldMatrix();
+            CopyMatrix(pcMesh->GetWorldMatrix(), &psDebrisElement->m_cMesh.m_cNode.m_cFrame);
             CGfxMat* pcMat = pcExplosion->m_cObj.FindMat(pcMesh->m_cUnk204.Str());
             if (pcMat)
                 psDebrisElement->pcDxMesh->SetMaterial(pcMat);
             pcMesh->GetWorldMatrix()->Transform(&vDir);
             psDebrisElement->m_vSpeed = pcExplosion->m_cObj.m_cNode.m_vVelocity * 0.9f;
             psDebrisElement->m_vDir = vDir;
-            psDebrisElement->m_fSpeed = (float)(DWORD)(g_pRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) + pcExplosion->m_dwDebris);
+            unsigned int uSpeed = g_pRandom->RandRange(0, pcExplosion->m_dwDebris >> 1);
+            uSpeed += pcExplosion->m_dwDebris;
+            psDebrisElement->m_fSpeed = (float)uSpeed;
 
             CGfxMatStage* pcStage = psDebrisElement->m_cMesh.m_pcActiveRenderConfig->m_cMat.GetStage(0);
-            if (pcStage && !pcStage->IsFree())
+            if (pcStage && !pcStage->m_cName.IsEmpty())
             {
                 psDebrisElement->m_cMesh.RemoveStageState(0, 0);
                 psDebrisElement->m_cMesh.RemoveStageState(1, 0);
@@ -453,37 +461,50 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
                 WORD wBase = (WORD)cNewVertices.m_uCount;
                 for (unsigned int uFace = 0; uFace < uFaces; uFace++)
                 {
-                    if (cEdges[uFace].IsAllShared())
+                    SFaceEdges& rsEdges = cEdges[uFace];
+                    if (rsEdges.IsAllShared())
                         continue;
-                    WORD w0 = cNewFaces[uFace].m_awVertex[0];
-                    WORD w1 = cNewFaces[uFace].m_awVertex[1];
-                    WORD w2 = cNewFaces[uFace].m_awVertex[2];
-                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge01])
+                    if (!rsEdges.m_abShared[SFaceEdges::ceEdge01])
                     {
                         SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
 #line 747
                         AOA_ASSERT(pcNewFace);
-                        DEBRIS_ADD_FACE(pcNewFace, w0, w0 + wBase, w1);
+                        SMeshFace* psFace = &cNewFaces[uFace];
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 0));
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 0) + wBase);
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 1));
                         pcNewFace++;
-                        DEBRIS_ADD_FACE(pcNewFace, w0 + wBase, w1 + wBase, w1);
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 0) + wBase);
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 1) + wBase);
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 1));
                     }
-                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge02])
+                    if (!rsEdges.m_abShared[SFaceEdges::ceEdge02])
                     {
                         SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
 #line 770
                         AOA_ASSERT(pcNewFace);
-                        DEBRIS_ADD_FACE(pcNewFace, w0, w2, w0 + wBase);
+                        SMeshFace* psFace = &cNewFaces[uFace];
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 0));
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 2));
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 0) + wBase);
                         pcNewFace++;
-                        DEBRIS_ADD_FACE(pcNewFace, w0 + wBase, w2, w2 + wBase);
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 0) + wBase);
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 2));
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 2) + wBase);
                     }
-                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge12])
+                    if (!rsEdges.m_abShared[SFaceEdges::ceEdge12])
                     {
                         SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
 #line 793
                         AOA_ASSERT(pcNewFace);
-                        DEBRIS_ADD_FACE(pcNewFace, w1, w1 + wBase, w2);
+                        SMeshFace* psFace = &cNewFaces[uFace];
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 1));
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 1) + wBase);
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 2));
                         pcNewFace++;
-                        DEBRIS_ADD_FACE(pcNewFace, w1 + wBase, w2 + wBase, w2);
+                        PutCorner(pcNewFace, 0, GetCorner(psFace, 1) + wBase);
+                        PutCorner(pcNewFace, 1, GetCorner(psFace, 2) + wBase);
+                        PutCorner(pcNewFace, 2, GetCorner(psFace, 2));
                     }
                 }
             }
@@ -496,9 +517,7 @@ CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, con
             float fThick = -pcExplosion->m_fUnk370;
             for (n = 0; n < uBase; n++)
             {
-                cNewVertices[n].m_vPos.x += vDir.x * fThick;
-                cNewVertices[n].m_vPos.y += vDir.y * fThick;
-                cNewVertices[n].m_vPos.z += vDir.z * fThick;
+                AddScaled(cNewVertices[n].m_vPos, vDir, fThick);
             }
             psDebrisElement->pcDxMesh->AddVertices(cNewVertices, true, false);
             psDebrisElement->pcDxMesh->SetColor(uBase, uBase, 0xff00ff00);

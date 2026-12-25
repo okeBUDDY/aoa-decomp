@@ -132,28 +132,37 @@ void CDxMesh::ToD3DMatrix(D3DMATRIX* psOut, const CMatrix* pcMatrix)
     psOut->_44 = pcMatrix->m_fPad3c;
 }
 
+// the three axes of a matrix (placeholder names, these two are expanded)
+static inline void GetAxes(const CMatrix* pcMatrix, CVector& rvRight, CVector& rvUp, CVector& rvDir)
+{
+    rvRight.Set(pcMatrix->m_vRight.x, pcMatrix->m_vRight.y, pcMatrix->m_vRight.z);
+    rvUp.Set(pcMatrix->m_vUp.x, pcMatrix->m_vUp.y, pcMatrix->m_vUp.z);
+    rvDir.Set(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
+}
+static inline void SetColumn(D3DMATRIX* psOut, int iColumn, const CVector& rvVec)
+{
+    psOut->m[0][iColumn] = rvVec.x;
+    psOut->m[1][iColumn] = rvVec.y;
+    psOut->m[2][iColumn] = rvVec.z;
+}
+
 // FUNCTION: 0x536d90 ?ToD3DInverse@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
-// Near miss: the exe calls CVector::Set for the third axis; we expand it.
+// Near miss: the exe pops esi 22 instructions earlier.
 void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
 {
-    CVector vRight(pcMatrix->m_vRight.x, pcMatrix->m_vRight.y, pcMatrix->m_vRight.z);
-    CVector vUp(pcMatrix->m_vUp.x, pcMatrix->m_vUp.y, pcMatrix->m_vUp.z);
-    CVector vDir(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
-    psOut->_11 = vRight.x;
-    psOut->_21 = vRight.y;
-    psOut->_31 = vRight.z;
-    psOut->_12 = vUp.x;
-    psOut->_22 = vUp.y;
-    psOut->_32 = vUp.z;
+    CVector vRight;
+    CVector vUp;
+    CVector vDir;
+    GetAxes(pcMatrix, vRight, vUp, vDir);
+    SetColumn(psOut, 0, vRight);
+    SetColumn(psOut, 1, vUp);
     psOut->_13 = vDir.x;
     psOut->_23 = vDir.y;
     psOut->_33 = vDir.z;
-    float fX = pcMatrix->m_vPos.x;
-    float fY = pcMatrix->m_vPos.y;
-    float fZ = pcMatrix->m_vPos.z;
-    psOut->_41 = -(fX * vRight.x + fY * vRight.y + fZ * vRight.z);
-    psOut->_42 = -(fX * vUp.x + fY * vUp.y + fZ * vUp.z);
-    psOut->_43 = -(fX * vDir.x + fY * vDir.y + fZ * vDir.z);
+    CVector vPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
+    psOut->_41 = -vPos.Dot(vRight);
+    psOut->_42 = -vPos.Dot(vUp);
+    psOut->_43 = -vPos.Dot(vDir);
 }
 
 // FUNCTION: 0x536e80 ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z
@@ -260,7 +269,7 @@ void CDxMesh::MakeFaceLines()
         MakeFaceCenters();
         for (unsigned int i = 0; i < uIndices; i++)
             *puiIndexData++ = (WORD)i;
-        float fLength = pcBase->m_cBox.GetRadius() * 0.1f + 10.0f;
+        float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
         for (unsigned int uFace = 0; uFace < pcBase->m_cPlanes.GetCount(); uFace++)
         {
             CVector* pvCenter = &m_cFaceCenters[uFace];
@@ -319,7 +328,7 @@ void CDxMesh::MakeVertexLines()
         AOA_ASSERT(puiIndexData);
         for (unsigned int i = 0; i < uIndices; i++)
             *puiIndexData++ = (WORD)i;
-        float fLength = pcBase->m_cBox.GetRadius() * 0.1f + 10.0f;
+        float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
         for (unsigned int uVertex = 0; uVertex < pcBase->m_cVertices.GetCount(); uVertex++)
         {
             float* pfPos = m_cVertexLines.GetVertex(uVertex * 2);
@@ -680,8 +689,13 @@ void CDxMeshMgr::ProjectBumpTextures(const CVector* pvEye, CVector vLight, const
     }
 }
 
+// the node before pcNode (placeholder name)
+static inline CDxMeshNode* GetPrev(CDxMeshNode* pcNode)
+{
+    return pcNode->m_pcPrev;
+}
+
 // FUNCTION: 0x538d20 ?SortByTexture@CDxMeshMgr@@QAEXXZ
-// Near miss: the exe tests pcPrev after the move, we test pcStart before it.
 void CDxMeshMgr::SortByTexture()
 {
     CDxMeshNode* pcNode = m_pcFirstNode;
@@ -695,7 +709,7 @@ void CDxMeshMgr::SortByTexture()
         if (psFrame)
         {
             // the one just before already stands right
-            CDxMeshNode* pcStart = pcBefore ? pcBefore->m_pcPrev : NULL;
+            CDxMeshNode* pcStart = pcBefore ? GetPrev(pcBefore) : NULL;
             for (CDxMeshNode* pcPrev = pcStart; pcPrev; pcPrev = pcPrev->m_pcPrev)
             {
                 CDxMesh* pcOther = pcPrev->m_pcItem;

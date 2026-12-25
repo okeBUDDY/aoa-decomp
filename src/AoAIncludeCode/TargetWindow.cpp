@@ -44,7 +44,9 @@ CTargetWindow::CTargetWindow()
     m_pcSystems = NULL;
 }
 
-// FUNCTION: 0x4c8ab0
+// NEAR MISS: 322 bytes: a list or link call too many is expanded. It matches with one more named
+// local in CLifeLinker::UnlinkAll or CPtrDataList::RemoveAll, which 0x4d4a10 does not allow.
+// FUNCTION: 0x4c8ab0 ??1CTargetWindow@@UAE@XZ
 CTargetWindow::~CTargetWindow()
 {
 }

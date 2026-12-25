@@ -139,10 +139,10 @@ public:
     virtual void OnRelease(unsigned long dwTag) { Hide(); }     // 0x419de0
 
     // how much wider the name is than the picture has room for
-    int GetExtraWidth() { return m_rcName.right - m_iNameRoom - m_rcName.left + 1; }
+    int GetExtraWidth() { return m_rcName.GetWidth() - m_iNameRoom; }
     void UpdateMinSize()                                        // 0x419e00
     {
-        if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uCurrent].piDxSurface)
+        if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uCurrent].piDxSurface)
             return;
         int iWidth = 96;
         int iExtra = GetExtraWidth();

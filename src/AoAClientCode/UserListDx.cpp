@@ -149,7 +149,6 @@ CUserListDx::CUserListDx() : CGfxWin(NULL)
 }
 
 // FUNCTION: 0x47de20 ??_GCUserListDx@@UAEPAXI@Z
-// Near miss: the exe calls the destructor of m_cBody's elements, ours expands it.
 // FUNCTION: 0x47de40 ??1CUserListDx@@UAE@XZ
 CUserListDx::~CUserListDx()
 {
@@ -382,7 +381,7 @@ void CUserListDx::Setup()
     m_cBars.SetSize(3);
     for (i = 0; i < m_cBars.GetCount(); i++)
     {
-        CUserBar* pcBar = &m_cBars.m_pacList[i];
+        CGfxWin* pcBar = &m_cBars.m_pacList[i];
         AddChild(pcBar, false);
         pcBar->SetDrag(false, false);
         pcBar->SetUnk5b(false, false);
@@ -1140,6 +1139,7 @@ void CUserListDx::AdjustBodySize()
 }
 
 // Near miss: the order of the two terms in list + offset, and argument registers.
+// Near miss: one register copy; with six more named locals only a "mov edi, ecx" is left.
 // FUNCTION: 0x4813d0 ?DrawTexts@CUserListDx@@AAEXXZ
 void CUserListDx::DrawTexts()
 {
@@ -1154,10 +1154,10 @@ void CUserListDx::DrawTexts()
     int iLeft = m_lBodyHeight / m_iLineHeight;
     for (unsigned int i = 0; i < m_cBody.GetCount(); i++)
     {
-        if (!m_cBody[i].m_bShown)
+        SBodySeg& rsSeg = m_cBody[i];
+        if (!rsSeg.m_bShown)
             continue;
-        DWORD dwTexture = m_cBody[i].m_dwTexture;
-        CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(dwTexture, NULL);
+        CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(rsSeg.m_dwTexture, NULL);
 #line 0x5f5 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
         AOA_ASSERT(pcTextTexture);
         int iLines = iLeft;
@@ -1285,7 +1285,7 @@ void CUserListDx::LayoutBars(SRect* psWindow)
 {
     if (m_cBars.GetCount() == 0)
         return;
-    CUserBar* pcBar = &m_cBars[0];
+    CGfxWin* pcBar = &m_cBars[0];
     pcBar->MoveTo(m_iColumnsLeft + m_iColumnsWidth, psWindow->bottom - psWindow->top - 9);
     pcBar->SetSize(psWindow->right - m_iColumnsLeft - psWindow->left - m_iColumnsWidth + 1, 20);
     pcBar = &m_cBars[1];
@@ -1462,7 +1462,6 @@ void CUserListDx::FadeClose(DWORD dwNow)
         pcPanel->m_bFading = false;
 }
 
-// Near miss: a store of m_iSliderLength behind the compare.
 // FUNCTION: 0x4823f0 ?UpdateSlider@CUserListDx@@AAEXXZ
 void CUserListDx::UpdateSlider()
 {
@@ -1884,8 +1883,8 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x483c80 ?Add@?$CVarArray@USBodySeg@CUserListDx@@@@QAEIIPBUSBodySeg@CUserListDx@@@Z
 // FUNCTION: 0x483ed0 ?Remove@?$CVarArray@VCUserPanel@@@@QAEXJJ@Z
 // FUNCTION: 0x484160 ?Add@?$CVarArray@VCUserPanel@@@@QAEIIPBVCUserPanel@@@Z
-// FUNCTION: 0x484580 ?Remove@?$CVarArray@VCUserBar@@@@QAEXJJ@Z
-// FUNCTION: 0x4849e0 ?Add@?$CVarArray@VCUserBar@@@@QAEIIPBVCUserBar@@@Z
+// FUNCTION: 0x484580 ?Remove@?$CVarArray@VCGfxWin@@@@QAEXJJ@Z
+// FUNCTION: 0x4849e0 ?Add@?$CVarArray@VCGfxWin@@@@QAEIIPBVCGfxWin@@@Z
 // FUNCTION: 0x484e80 ?Remove@?$CVarArray@USUserFramePart@@@@QAEXJJ@Z
 // FUNCTION: 0x484f80 ?Add@?$CVarArray@USUserFramePart@@@@QAEIIPBUSUserFramePart@@@Z
 // FUNCTION: 0x485120 ?Remove@?$CVarArray@USUserColumn@@@@QAEXJJ@Z
@@ -1896,5 +1895,6 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x485660 ??0SBodySeg@CUserListDx@@QAE@XZ
 // FUNCTION: 0x485670 ??1SBodySeg@CUserListDx@@QAE@XZ
 // FUNCTION: 0x485700 ??_ECUserPanel@@UAEPAXI@Z
-// FUNCTION: 0x485760 ??_ECUserBar@@UAEPAXI@Z
+// FUNCTION: 0x485760 ??_ECGfxWin@@UAEPAXI@Z
 // FUNCTION: 0x47ddb0 ??1CUserPanel@@UAE@XZ
+// FUNCTION: 0x4857c0 ??_FCGfxWin@@QAEXXZ

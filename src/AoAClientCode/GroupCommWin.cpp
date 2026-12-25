@@ -559,8 +559,10 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
                 SGfxTableCell* psItem = m_cTable.CellAt(ceName, iRow);
 #line 687
                 AOA_ASSERT(psItem);
-                cTarget.AddUnk4c(psItem->m_dwData);
-                cName = psItem->m_cText;
+                DWORD dwId = psItem->m_dwData;
+                cTarget.AddUnk4c(dwId);
+                CStr& rcText = psItem->m_cText;
+                cName = rcText;
             }
         }
         else if (iColumn == ceType)
@@ -576,14 +578,16 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
                 }
             }
         }
-        if (cTarget.m_dwFlags && strcmp(cName.Str(), m_cText.Str()) != 0)
-        {
-            CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
+        if (cTarget.m_dwFlags)
+            if (strcmp(cName.Str(), m_cText.Str()) != 0)
+            {
+                CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
 #line 708
-            AOA_ASSERT(pcGenChatWin);
-            CPrivateChatWin* pcWin = pcGenChatWin->OpenPrivate(cName.GetBuffer(), 0, &cTarget);
-            pcWin->Focus();
-            pcWin->Place(pcMouse);
-        }
+                AOA_ASSERT(pcGenChatWin);
+                const char* pcName = cName.GetBuffer();
+                CPrivateChatWin* pcWin = pcGenChatWin->OpenPrivate(pcName, 0, &cTarget);
+                pcWin->Focus();
+                pcWin->Place(pcMouse);
+            }
     }
 }

@@ -490,16 +490,16 @@ void CRangeDisplay::Unknown33(unsigned long dwArg)
         pcSurface->PackColor(&m_cColors[i]);
 }
 
-// Near miss: registers and stack slots.
 // FUNCTION: 0x4166c0 ?DrawShips@CRangeDisplay@@QAEXXZ
 void CRangeDisplay::DrawShips()
 {
     m_adwCounts.Fill(0);
     int iHalf = (m_rcBar.GetWidth() | 2) >> 1;
     int iHeight = m_rcBar.bottom - m_rcBar.top;
+    int iSelfs = g_pGame->m_ucGameType;
     int iMid = (m_rcBar.GetWidth() >> 1) + m_rcBar.left;
     int i;
-    int iSelfs = g_pGame->m_ucGameType;
+    int iRange;
     for (i = 1; i < iSelfs; i++)
     {
         CGameShip* pcShip = &g_pGame->m_acSelf[i];
@@ -511,7 +511,11 @@ void CRangeDisplay::DrawShips()
         CGameShipLabel* pcLabel = pcShip->m_pLabel;
         if (!pcLabel || !g_cDispMgr.m_cInfos.m_pacList[iMode].m_bShown)
             continue;
-        int iPos = GetRangePos((int)pcLabel->m_fUnk168 / 10, iHeight);
+        iRange = (int)pcLabel->m_fUnk168 / 10;
+        if (iRange > m_iMaxRange)
+            iRange = m_iMaxRange;
+        double dDiff = sqrt((double)iRange) - sqrt((double)m_iMaxRange);
+        int iPos = (int)((dDiff * dDiff) * iHeight / m_iMaxRange);
         m_adwCounts[iPos]++;
         int iCount = m_adwCounts[iPos];
         int iX = iCount & ~1;
@@ -530,7 +534,11 @@ void CRangeDisplay::DrawShips()
         CGameShipLabel* pcLabel = pcShip->m_pLabel;
         if (!pcLabel || !g_cDispMgr.m_cInfos.m_pacList[iMode].m_bShown)
             continue;
-        int iPos = GetRangePos((int)pcLabel->m_fUnk168 / 10, iHeight);
+        iRange = (int)pcLabel->m_fUnk168 / 10;
+        if (iRange > m_iMaxRange)
+            iRange = m_iMaxRange;
+        double dDiff = sqrt((double)iRange) - sqrt((double)m_iMaxRange);
+        int iPos = (int)((dDiff * dDiff) * iHeight / m_iMaxRange);
         m_adwCounts[iPos]++;
         int iCount = m_adwCounts[iPos];
         int iX = iCount & ~1;

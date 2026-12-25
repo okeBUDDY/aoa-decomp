@@ -50,6 +50,8 @@ struct SGfxTableCol
         m_sHoverColor.Set(0xf5, 0x85, 0, 0);
     }
 
+    void SetAlign(int iAlign) { m_iAlign = iAlign; }
+
     int           lColumn;           // +0x000
     int           m_iWidth;          // +0x004
     int           m_iIndent;         // +0x008 kept free at both sides
@@ -205,8 +207,8 @@ public:
         {
             m_bShowHeader = bShow;
             m_bColsChanged = true;
-            SetVisible(true);
         }
+        SetVisible(true);
     }
     void HideHeader()
     {

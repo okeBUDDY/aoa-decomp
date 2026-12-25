@@ -101,7 +101,7 @@ public:
     };
 
     CSysPowerBar();                                             // 0x430cf0
-    virtual ~CSysPowerBar() {}                                  // 0x430e20
+    // implicit destructor 0x430e20
     virtual bool Unknown4();                                    // slot 4 0x431b50 draws the ground
     virtual bool ClearDirty() { return CGfxWinBase::ClearDirty(); }     // slot 5 0x432230
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x431a80

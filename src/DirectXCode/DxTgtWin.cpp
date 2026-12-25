@@ -259,8 +259,13 @@ void CDxTgtWin::OnSelect(int iId, SWinDropItem* pcItem)
         m_pcTarget->m_iUnk1b4 = pcItem->m_dwData;
 }
 
+// puts rc where rcAt lies on the window's rect psScreen
+static inline void PlaceIn(SRect& rc, const SRect* psScreen, const SRect& rcAt)
+{
+    rc.SetPosSize(psScreen->left + rcAt.left, psScreen->top + rcAt.top, rcAt.GetWidth(), rcAt.GetHeight());
+}
+
 // FUNCTION: 0x55a050 ?Place@CDxTgtWin@@QAEXPAUSRect@@@Z
-// Near miss: the text loop loads the rect in another order, 8 bytes more stack.
 void CDxTgtWin::Place(SRect* psScreen)
 {
     SRect rc;
@@ -279,8 +284,7 @@ void CDxTgtWin::Place(SRect* psScreen)
     for (unsigned int i = 0; i < m_cTexts.GetCount(); i++)
     {
         STgtText& rsText = m_cTexts[i];
-        rc.SetPosSize(psScreen->left + rsText.m_sRect.left, psScreen->top + rsText.m_sRect.top,
-            rsText.m_sRect.GetWidth(), rsText.m_sRect.GetHeight());
+        PlaceIn(rc, psScreen, rsText.m_sRect);
         m_cBlock.SetRect(rsText.m_iBlock, &rc);
     }
 }
@@ -405,7 +409,8 @@ static inline void ReadRect(CStrParser& rcParser, unsigned int uWord, SRect* psR
     rcParser.GetWord(cText, uWord + 1);
     psRect->top = atoi(cText.Str());
     rcParser.GetWord(cText, uWord + 2);
-    psRect->SetWidth(atoi(cText.Str()));
+    int iWidth = atoi(cText.Str());
+    psRect->right = psRect->left + iWidth - 1;
     rcParser.GetWord(cText, uWord + 3);
     psRect->SetHeight(atoi(cText.Str()));
 }
@@ -424,11 +429,11 @@ static inline void ReadColor(CStrParser& rcParser, unsigned int uWord, SGfxColor
 }
 
 // FUNCTION: 0x55a800 ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
-// Near miss: the word buffers take other stack slots.
+// Near miss: about ten single instructions, mostly other scratch registers.
 void CDxTgtWin::LoadConfig(const char* pcFile)
 {
     CDataFile cFile(pcFile, 9);
-    if (!cFile.m_bLoaded)
+    if (cFile.m_bLoaded == false)
         return;
     CStrParser cParser;
     cParser.SetSeparators(" :,\t\n");
@@ -488,11 +493,15 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
             ReadColor(cParser, i + 1, &m_sTitleColor.m_sColor);
     }
 
-    m_aiShields.SetSize(m_rcGraph.GetWidth() * 2);
-    m_aiDamage.SetSize(m_rcGraph.GetWidth() * 2);
+    unsigned int uSize = m_rcGraph.GetWidth() * 2;
+    m_aiShields.Remove(-1, -1);
+    m_aiShields.Add(uSize, NULL);
+    uSize = m_rcGraph.GetWidth() * 2;
+    m_aiDamage.Remove(-1, -1);
+    m_aiDamage.Add(uSize, NULL);
     if (ms_pcTexture)
     {
-        if (m_pcGraphBlock)
+        if (m_pcGraphBlock != NULL)
             ms_pcTexture->FreeUse(m_pcGraphBlock->GetId());
         for (i = 0; i < m_cTexts.GetCount(); i++)
             if (m_cTexts[i].psTexBlock)
@@ -502,8 +511,9 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
     CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
 #line 611
     AOA_ASSERT(pcFontSurface);
-    IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
-    if (!ms_pcTexture)
+    IDirectDrawSurface7* piLike;
+    piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
+    if (ms_pcTexture == NULL)
         ms_pcTexture = pcImageMgr->AllocCompatibleTexture(TEXTURE_SIZE, TEXTURE_SIZE, piLike);
     m_cGraph.Free();
     m_cGraph.CreateLike(piLike, m_rcGraph.GetWidth(), m_rcGraph.GetHeight(), false, true);
@@ -526,7 +536,8 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
         rcTex.SetPosSize(psUpdateInfo->psTexBlock->rcArea.left, psUpdateInfo->psTexBlock->rcArea.top,
             psUpdateInfo->m_sRect.GetWidth(), psUpdateInfo->m_sRect.GetHeight());
         m_cBlock.SetTex(psUpdateInfo->m_iBlock, &rcTex, TEXTURE_SIZE, TEXTURE_SIZE);
-        g_pcGfx->m_pTextMgr->DrawString(&CStr("100"), ms_pcTexture->m_pcSurface,
+        CStr cText("100");
+        g_pcGfx->GetTextMgr()->DrawString(&cText, ms_pcTexture->m_pcSurface,
             (RECT*)&psUpdateInfo->psTexBlock->rcArea, psUpdateInfo->m_iFont, 1);
     }
     m_cShapeList.SetRect(&m_rcIcon);
@@ -536,14 +547,13 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
 // FUNCTION: 0x55c350 ?SetPosSize@SRect@@QAEXHHHH@Z
 
 // FUNCTION: 0x55c380 ?LoadSkin@CDxTgtWin@@QAEXPBD@Z
-// Near miss: 4 bytes of stack.
 void CDxTgtWin::LoadSkin(const char* pcFile)
 {
     CDxSurface* pcTgtSurface = ms_pcTexture->m_pcSurface;
 #line 654
     AOA_ASSERT(pcTgtSurface);
-    IDirectDrawSurface7* piLike = pcTgtSurface->m_cSurfaceList[0].piDxSurface;
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    IDirectDrawSurface7* piLike = pcTgtSurface->m_cSurfaceList[0].piDxSurface;
     DWORD uSkinImageID = pcImageMgr->LoadSurface(pcFile, false, piLike);
 #line 658
     AOA_ASSERT(uSkinImageID);
@@ -562,11 +572,13 @@ void CDxTgtWin::LoadSkin(const char* pcFile)
     rcTex.SetArea(ms_psSkinTextureBlock->rcArea.left, ms_psSkinTextureBlock->rcArea.top, iWidth, iHeight);
     if (m_iSkinBlock)
         m_cBlock.SetTex(m_iSkinBlock, &rcTex, pcTgtSurface->GetSurfWidth(), pcTgtSurface->GetSurfHeight());
-    POINT pt;
-    SetPoint(pt, ms_psSkinTextureBlock->rcArea.left, ms_psSkinTextureBlock->rcArea.top);
-    HRESULT hr = pcSkinSurface->Blit(pcTgtSurface, &pt, NULL);
-    if (hr < 0)
-        g_cLog.Printf("ERROR: Unable to load DxTgtWin skin image (%s)", DxErrorString(hr));
+    {
+        POINT pt;
+        SetPoint(pt, ms_psSkinTextureBlock->rcArea.left, ms_psSkinTextureBlock->rcArea.top);
+        HRESULT hr = pcSkinSurface->Blit(pcTgtSurface, &pt, NULL);
+        if (hr < 0)
+            g_cLog.Printf("ERROR: Unable to load DxTgtWin skin image (%s)", DxErrorString(hr));
+    }
 }
 
 // a frame's axes, copied out
@@ -589,31 +601,14 @@ void CDxTgtWin::UpdateView()
         return;
     CGameShipLabel* pcSelf = g_pGame->m_acSelf[0].GetLabel();
     CVector vDir = (CVector&)pcLabel->m_vUnk158;
-    CVector vRight(0, 1.0f, 0);
-    CVector vUp;
-    float fDot = Abs(vDir.Dot(vRight));
+    CVector vUp(0, 1.0f, 0);
+    CVector vRight;
+    float fDot = Abs(vDir.Dot(vUp));
     if (fDot > 0.7071f)
     {
-        GetRightAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vUp);
-        vRight = vDir;
-        vRight.CrossWith(vUp);
-        if (IsZero(vRight))
-        {
-            CVector vAxis;
-            GetDirAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vAxis);
-            vRight = vDir;
-            vRight.CrossWith(vAxis);
-        }
-        vRight.NormalizeLen();
-        vUp = vRight;
-        vUp.CrossWith(vDir);
-        vUp.NormalizeLen();
-    }
-    else
-    {
-        GetUpAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vRight);
-        vUp = vRight;
-        vUp.CrossWith(vDir);
+        GetRightAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vRight);
+        vUp = vDir;
+        vUp.CrossWith(vRight);
         if (IsZero(vUp))
         {
             CVector vAxis;
@@ -622,9 +617,26 @@ void CDxTgtWin::UpdateView()
             vUp.CrossWith(vAxis);
         }
         vUp.NormalizeLen();
-        vRight = vDir;
-        vRight.CrossWith(vUp);
+        vRight = vUp;
+        vRight.CrossWith(vDir);
         vRight.NormalizeLen();
+    }
+    else
+    {
+        GetUpAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vUp);
+        vRight = vUp;
+        vRight.CrossWith(vDir);
+        if (IsZero(vRight))
+        {
+            CVector vAxis;
+            GetDirAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vAxis);
+            vRight = vDir;
+            vRight.CrossWith(vAxis);
+        }
+        vRight.NormalizeLen();
+        vUp = vDir;
+        vUp.CrossWith(vRight);
+        vUp.NormalizeLen();
     }
     float fDist = (float)((m_rcView.GetWidth() >> 1) / tan(0.261799387799149) * pcLabel->m_fUnk164 * 0.8f /
         (m_rcView.GetWidth() >> 1));
@@ -635,7 +647,6 @@ void CDxTgtWin::UpdateView()
 }
 
 // FUNCTION: 0x55ca70 ?UpdateGraph@CDxTgtWin@@QAEXXZ
-// Near miss: order of the last stores.
 // Three times a second another point of the target's shields and damage.
 void CDxTgtWin::UpdateGraph()
 {
@@ -675,7 +686,10 @@ void CDxTgtWin::UpdateGraph()
             memcpy(&m_aiDamage[0], &m_aiDamage[iWidth], iWidth * sizeof(int));
         }
     }
-    HRESULT hr = m_cGraph.Blit(ms_pcTexture->m_pcSurface, &CPoint(m_pcGraphBlock->rcArea.left, m_pcGraphBlock->rcArea.top), NULL);
+    POINT pt;
+    SetPoint(pt, m_pcGraphBlock->rcArea.left, m_pcGraphBlock->rcArea.top);
+    CDxSurface* pcSurface = ms_pcTexture->m_pcSurface;
+    HRESULT hr = m_cGraph.Blit(pcSurface, &pt, NULL);
     if (hr < 0)
         g_cLog.Printf("ERROR: Unable to copy shield composition image to DxTgtWin (%s)", DxErrorString(hr));
 }
@@ -819,7 +833,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
                 cText.Format("%.1f", f);
             else
                 cText.Format("%d", (int)f);
-            if (cText.GetLength() > 2 && f > 9.0f)
+            if (cText.m_uLength > 2 && f > 9.0f)
                 psText->m_dwUnk1c -= 12;
         }
     }
@@ -833,7 +847,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     if (f < 9999.0f && f > -9999.0f)
     {
         cText.Format("%d", (int)f);
-        if (cText.GetLength() > 3)
+        if (cText.m_uLength > 3)
             psText->m_dwUnk1c -= 9;
     }
     else

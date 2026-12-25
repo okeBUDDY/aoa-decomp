@@ -67,8 +67,12 @@ def c_header(header):
     h = re.sub(r'\)\s*const\b', ')', h)
     h = h.replace('&', '*')
     m = re.match(r'(.*?)(\w+)::(~?)(\w+)\s*\((.*)\)\s*$', h)
-    if not m:
-        return h.replace('::', '__'), None
+    if not m:                                    # a free function
+        m = re.match(r'(.*?)(\w+)\s*\((.*)\)\s*$', h)
+        if not m:
+            return h.replace('::', '__'), None
+        ret = re.sub(r'\b(static|inline|CALLBACK|WINAPI|__cdecl|__stdcall)\b', '', m.group(1)).strip() or 'void'
+        return '%s %s(%s)' % (ret, m.group(2), m.group(3).strip() or 'void'), m.group(2)
     ret, cls, tilde, meth, params = m.groups()
     ret = ret.strip() or 'void'
     for kw in ('virtual', 'static', 'inline'):
@@ -118,7 +122,7 @@ HWND HDC HFONT HICON HBITMAP HINSTANCE HMODULE HANDLE HRESULT LRESULT WPARAM LPA
 RECT POINT SIZE LPRECT LPPOINT LPCSTR LPSTR LPCTSTR LPTSTR LPVOID LPCVOID MSG
 LARGE_INTEGER CString CRect CPoint CSize CWnd CDialog CComboBox CListCtrl CButton'''.split())
 
-KEYWORDS = set('''return else case goto sizeof delete new const unsigned signed int char short
+KEYWORDS = set('''break continue default return else case goto sizeof delete new const unsigned signed int char short
 long float double void struct union enum static volatile register if while for do switch
 this true false NULL'''.split())
 

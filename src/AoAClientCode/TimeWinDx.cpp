@@ -32,7 +32,6 @@ CPointProjWin::CPointProjWin() : CGfxWin(NULL)
 
 // FUNCTION: 0x47d3a0 ??_GCPointProjWin@@UAEPAXI@Z
 
-// Near miss: the exe keeps the first Remove of the list a call.
 // FUNCTION: 0x47d3c0 ??1CPointProjWin@@UAE@XZ
 CPointProjWin::~CPointProjWin()
 {

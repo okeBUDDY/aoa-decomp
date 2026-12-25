@@ -80,6 +80,8 @@ public:
     float GetLengthSq() const { return x * x + y * y + z * z; }    // 0x41ded0
     // the same as GetLength, by way of GetLengthSq
     float GetLen() const { return (float)sqrt(GetLengthSq()); }
+    // and by way of both sqrtf and GetLengthSq
+    float GetLenRoot() const { return sqrtf(GetLengthSq()); }
     // and by way of Dot
     float GetLenDot() const { return sqrtf(Dot(*this)); }
     // makes the vector one long, by way of GetLengthSq
@@ -323,6 +325,13 @@ public:
         m_vPos.x = rvPos.x;
         m_vPos.y = rvPos.y;
         m_vPos.z = rvPos.z;
+    }
+    void PutPos(float fX, float fY, float fZ)
+    {
+        CVector vPos(fX, fY, fZ);
+        m_vPos.x = vPos.x;
+        m_vPos.y = vPos.y;
+        m_vPos.z = vPos.z;
     }
 
     float     m_fPad3c;                 // +0x3c

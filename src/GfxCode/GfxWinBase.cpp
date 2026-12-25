@@ -798,7 +798,6 @@ void CGfxWinBase::Unknown4efb50()
     }
 }
 
-// Near miss: 24 bytes, reload order of the screen rect.
 // FUNCTION: 0x4efd90 ?Unknown4efd90@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::Unknown4efd90()
 {
@@ -833,7 +832,7 @@ void CGfxWinBase::Unknown4efd90()
             m_rcSrc.left += rcScreen.left - m_rcHit.left;
         if (m_rcHit.right > rcScreen.right)
             m_rcSrc.right += rcScreen.right - m_rcHit.right;
-        if (m_rcHit.GetHeight() > rcScreen.GetHeight())
+        if ((m_rcHit.bottom - m_rcHit.top + 1) > (rcScreen.bottom - rcScreen.top + 1))
         {
             SetScreenPos(m_rcHit.left, rcScreen.top, false);
             SetSize(m_rcWin.GetWidth(), rcScreen.GetHeight(), false);
@@ -882,7 +881,6 @@ void CGfxWinBase::Unknown4efd90()
     m_bUnk5b6 = false;
 }
 
-// Near miss: the exe calls WriteCell.
 // FUNCTION: 0x4f0400 ?Write@CGfxWinBase@@UAEXAAVCDataStream@@@Z
 void CGfxWinBase::Write(CDataStream& rcStream)
 {

@@ -522,7 +522,6 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy)
 }
 
 // FUNCTION: 0x526410 ?AddMesh@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxList@@PAVCMatrix@@PBDKPBV?$CVarArray@USMeshState@@@@I3@Z
-// Near miss: the exe expands the constructor of the states in SDxFVFLook.
 CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, const char* pcName, DWORD dwTexture,
                                            const CMeshStates* pcStageStates, unsigned int uStages, const CMeshStates* pcStates)
 {
@@ -537,14 +536,14 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, 
         cName.Format("ResDyn_%d", uId);
     pcNew->m_cName.Set(cName.m_pcStr);
     pcNew->AddLOD(pcMesh, pcMatrix, true);
-    if (m_uGroup == 0)
+    if (GetGroup() == 0)
         m_uGroup = g_pDx7Api->m_cQuadBlocks.AddGroup();
 
     SDxFVFLook sLook;
     sLook.m_bUnk10 = true;
     sLook.m_dwFVF = pcMesh->GetContentFlags();
     sLook.m_dwTexture = pcNew->m_dwTexture;
-    sLook.m_iGroup = m_uGroup;
+    sLook.m_iGroup = GetGroup();
     for (unsigned int i = 0; i < uStages; i++)
         (CMeshStates&)sLook.m_acStageStates[i] = pcStageStates[i];
     (CMeshStates&)sLook.m_cStates = *pcStates;
@@ -563,8 +562,20 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Get(unsigned int uId)
     return m_cMeshes.IsUsed(uId) ? m_cMeshes.m_cPtrList[uId] : NULL;
 }
 
+// CIndexList::Delete with the place by reference; as a member it changes four functions of
+// other files, which depend on the number of declarations (placeholder name)
+template <class T>
+static inline void DeleteAt(CIndexList<T>& rcList, const unsigned int& uSlot)
+{
+    if (rcList.IsUsed(uSlot))
+    {
+        delete rcList.m_cPtrList[uSlot];
+        rcList.m_cPtrList[uSlot] = NULL;
+        rcList.PutFree(uSlot);
+    }
+}
+
 // FUNCTION: 0x526760 ?Remove@CDxDynamicMeshMgr@@QAEXI@Z
-// Near miss: two loads swapped in the expanded Add of the free places.
 void CDxDynamicMeshMgr::Remove(unsigned int uId)
 {
     if (m_cMeshes.IsUsed(uId))
@@ -572,7 +583,7 @@ void CDxDynamicMeshMgr::Remove(unsigned int uId)
         CDxDynamicMesh* pcMesh = m_cMeshes.m_cPtrList[uId];
         if (pcMesh != NULL)
             g_pDx7Api->m_cQuadBlocks.Remove(pcMesh->m_uBlock, pcMesh);
-        m_cMeshes.Delete(uId);
+        DeleteAt(m_cMeshes, uId);
         m_bChanged = true;
     }
 }

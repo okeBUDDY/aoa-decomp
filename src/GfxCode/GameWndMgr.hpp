@@ -94,7 +94,7 @@ public:
     int          m_iLastEvent;       // +0x78
     bool         m_bShowCursor;      // +0x7c draw the cursor over the 3D view
     unsigned int m_uHideDelay;       // +0x80 hide the cursor after this many idle ms (the scene sets 1000)
-    CPtrDList< CPtrDNode<CGameWndListener> > m_cListeners;  // +0x84
+    CPtrDataList<CGameWndListener> m_cListeners;  // +0x84
 };
 
 #endif

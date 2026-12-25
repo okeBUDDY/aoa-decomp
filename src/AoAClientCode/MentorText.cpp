@@ -32,7 +32,7 @@ CMentorText::~CMentorText()
     if (m_pcGoals)
     {
         // through the plain list, so that its destructor expands here
-        delete (CPtrDList< CPtrDNode<CMentorGoal> >*)m_pcGoals;
+        delete (CPtrDataList<CMentorGoal>*)m_pcGoals;
         m_pcGoals = NULL;
     }
 }
@@ -1011,5 +1011,5 @@ void CMentorText::Update()
 // Compiled from the headers in this file.
 // FUNCTION: 0x46e8e0 ??_G?$CPtrDNode@VCMentorGoal@@@@UAEPAXI@Z
 // FUNCTION: 0x46ea10 ?FindNode@?$CPtrDataList@VCMentorGoal@@@@QAEPAV?$CPtrDNode@VCMentorGoal@@@@PAVCMentorGoal@@@Z
-// FUNCTION: 0x46ea30 ??0?$CPtrDNode@VCMentorGoal@@@@QAE@PAV?$CPtrDList@V?$CPtrDNode@VCMentorGoal@@@@@@PAVCMentorGoal@@PBK@Z
+// FUNCTION: 0x46ea30 ??0?$CPtrDNode@VCMentorGoal@@@@QAE@PAV?$CPtrDataList@VCMentorGoal@@@@PAVCMentorGoal@@PBK@Z
 // FUNCTION: 0x46eae0 ?SetPos@CMentorStopGoal@@QAEXVCVector@@@Z

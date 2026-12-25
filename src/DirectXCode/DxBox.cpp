@@ -21,14 +21,20 @@ CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true)
 // FUNCTION: 0x51dc30 ??1CDxBox@@UAE@XZ
 // (written by the compiler)
 
+// Copies a list by way of Assign (placeholder name).
+static inline void CopyList(CVarArray<short>& rcTo, const CVarArray<short>& rcFrom)
+{
+    rcTo.m_bSimpleCopy = rcFrom.m_bSimpleCopy;
+    rcTo.Assign(rcFrom.m_uCount, rcFrom.m_pacList);
+}
+
 // FUNCTION: 0x51dd60 ??4CDxBox@@QAEAAV0@ABV0@@Z
-// Near miss: the exe calls Remove for m_cPairs; we expand it.
 CDxBox& CDxBox::operator=(const CDxBox& rcOther)
 {
     m_cName = rcOther.m_cName;
     m_cVertices = rcOther.m_cVertices;
     m_cLines = rcOther.m_cLines;
-    m_cPairs = rcOther.m_cPairs;
+    CopyList(m_cPairs, rcOther.m_cPairs);
     m_bShowAxes = rcOther.m_bShowAxes;
     m_cAxes = rcOther.m_cAxes;
     m_iType = rcOther.m_iType;

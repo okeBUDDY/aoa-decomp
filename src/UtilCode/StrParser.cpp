@@ -24,7 +24,6 @@ void CStrParser::SetText(const char* pcText)
 }
 
 // FUNCTION: 0x569d40 ?Parse@CStrParser@@QAEXXZ
-// Near miss: 3 bytes, the operand order of the address of the new word.
 void CStrParser::Parse()
 {
     if (!m_bChanged)
@@ -54,7 +53,8 @@ void CStrParser::Parse()
         {
             pcWord++;
             pcEnd = pcWord;
-            if (*pcEnd && *pcEnd != m_cClose)
+            bool bGroup = *pcEnd && *pcEnd != m_cClose;
+            if (bGroup)
             {
                 int iLevel = 1;
                 do

@@ -50,6 +50,8 @@ struct CPtrNodeID
     typedef unsigned long ID;
 };
 
+template <class D> class CPtrDataList;
+
 // A node holding a pointer to an item (vtable 0x59efb4 for CGfxWin items). It
 // links itself at the tail of its parent list when constructed and unlinks
 // itself when destroyed, deleting the item if it owns it. Placeholder name.
@@ -57,7 +59,7 @@ template <class D>
 class CPtrDNode
 {
 public:
-    typedef CPtrDList< CPtrDNode<D> > CList;
+    typedef CPtrDataList<D> CList;
     typedef typename CPtrNodeID<D>::ID ID;
 
     CPtrDNode(CList* pcParentList, D* pcItem, const ID* pdwNodeID = 0)
@@ -214,10 +216,38 @@ public:
 
 // A list of item nodes. Placeholder name.
 template <class D>
-class CPtrDataList : public CPtrDList< CPtrDNode<D> >
+class CPtrDataList
 {
 public:
     typedef CPtrDNode<D> CNode;
+
+    CPtrDataList()
+    {
+        m_pcLastNode = NULL;
+        m_pcFirstNode = NULL;
+        m_uNodeCount = 0;
+        m_bUnk = false;
+    }
+    ~CPtrDataList()
+    {
+        RemoveAll();
+    }
+
+    // delete every node (each node unlinks itself in its virtual dtor)
+    void RemoveAll()
+    {
+        while (m_pcLastNode != NULL)
+            m_pcLastNode->DeleteNode();
+#line 591
+        AOA_ASSERT(m_uNodeCount == 0);
+        AOA_ASSERT(m_pcFirstNode == NULL);
+        AOA_ASSERT(m_pcLastNode == NULL);
+    }
+
+    CNode* GetFirstNode() const { return m_pcFirstNode; }
+    unsigned int GetCount() const { return m_uNodeCount; }
+    CNode* GetLastNode() const { return m_pcLastNode; }
+    bool HasUniqueIDs() const { return m_bUnk; }
 
     void SetUnique(bool b) { m_bUnk = b; }
     CNode* FindNode(D* pcItem)
@@ -272,6 +302,11 @@ public:
         }
         return NULL;
     }
+
+    CNode*           m_pcFirstNode;     // +0x00
+    CNode*           m_pcLastNode;      // +0x04
+    unsigned int m_uNodeCount;      // +0x08
+    bool         m_bUnk;            // +0x0c (list of data nodes: one node per item)
 };
 
 // add an item under a node ID; with m_bUnk set an existing node for the same
