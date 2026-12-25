@@ -1472,8 +1472,6 @@ bool CAoAScene::IsPilotOn()
     return m_pcPilot->m_pTarget ? true : false;
 }
 
-// NEAR MISS: one string destructor more is a call in ours, in each of two copies of
-// ~CPlayerLoginInfo.
 // FUNCTION: 0x455500 ?CheckLoginName@CAoAScene@@QAE_NABVCStr@@_N@Z
 bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 {
@@ -1506,7 +1504,6 @@ bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 // Compiled from the headers.
 // FUNCTION: 0x455840 ??1CPlayerLoginInfo@@QAE@XZ
 
-// NEAR MISS: the second array constructor of the stream is a call in ours.
 // FUNCTION: 0x455950 ?SaveLoginInfo@CAoAScene@@QAEXXZ
 void CAoAScene::SaveLoginInfo()
 {

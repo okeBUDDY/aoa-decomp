@@ -233,7 +233,6 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr>
 {
 public:
     CKeyMgr();                                      // 0x4b9d30
-    virtual ~CKeyMgr();                             // 0x4b9f90
     virtual void SaveConfig(CKeyList* pcKeys, unsigned int uConfig);    // 0x4be750
     // Takes pcKeys as the key list and rebuilds the per-character lookups,
     // adding any default key that pcKeys lacks.

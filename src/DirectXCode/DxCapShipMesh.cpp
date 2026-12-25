@@ -75,7 +75,6 @@ CDxCapShipMesh::~CDxCapShipMesh()
 }
 
 // FUNCTION: 0x5214c0 ?Unknown7@CDxCapShipMesh@@UAEXK@Z
-// Near miss: 9 bytes, the order of one addition and the compare of fNear with 1.
 void CDxCapShipMesh::Unknown7(DWORD dwView)
 {
     CDx7Api::SView* psView = (CDx7Api::SView*)dwView;
@@ -104,7 +103,8 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
         CGfxItemBase*& rpcOwn = (CGfxItemBase*&)g_pGame->m_acSelf[0].m_pLabel;
         const CVector& rvOwnPos = rpcOwn->GetWorldPosRef();
         CGfxItemBase* pcOwn = rpcOwn;
-        CVector vDir = pcOwn->m_cNode.m_vVelocity;
+        CVector vDir;
+        vDir = pcOwn->m_cNode.m_vVelocity;
         float fSpeed = vDir.NormalizeNonZero();
         CGfxHitTest sSel;
         sSel.m_bUnk10 = false;
@@ -115,23 +115,22 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
             SGfxHit& rsHit = sSel.m_cHits[0];
 #line 112 "D:\\dv\\aoa\\src\\DirectXCode\\DxCapShipMesh.cpp"
             CAPSHIP_ASSERT(rsHit.m_pcItem, "sSel.m_cHitItemList[0].pcGfxItem");
-            const CVector& rvHit = (const CVector&)rsHit.m_vPos;
+            const CVector* pvHit = (const CVector*)&rsHit.m_vPos;
+            const CVector& rvHit = *pvHit;
             CVector vHit = m_pcObj->GetPos() + rvHit;
             float fDist = rvOwnPos.GetDistance(vHit);
             float fNear;
             if (fDist >= 1000.0f)
             {
                 if (fSpeed + 0.4f != 0.0f)
-                {
                     fNear = (fDist - 1000.0f) / fRange;
-                    if (1.0f < fNear)
-                        fNear = 1.0f;
-                }
                 else
                     fNear = 0.6f;
+                if (fNear > 1.0f)
+                    fNear = 1.0f;
             }
             else
-                {
+            {
                 fNear = fDist * 0.001f;
                 fNear *= 0.4f;
             }

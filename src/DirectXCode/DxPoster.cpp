@@ -51,19 +51,19 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool 
 }
 
 // FUNCTION: 0x53df20 ?Add@CDxPoster@@QAEPAVCDxQuad@@PBD0K@Z
-// Near miss: 8 bytes, three registers rotated from the push of pcName on.
 CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnused)
 {
     unsigned int uSlot;
     CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
     uSlot++;
     pcQuad->m_uId = uSlot;
-    pcQuad->m_cName.Set(pcName);
+    pcQuad->m_cName = pcName;
     m_cOrder.Add(SSortItem(0, uSlot));
     SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
 #line 429 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
     AOA_ASSERT(psGroup);
-    pcQuad->m_dwTexture = psGroup->m_dwTexture;
+    DWORD dwTexture = psGroup->m_dwTexture;
+    pcQuad->m_dwTexture = dwTexture;
 
     SDxFVFLook sLook;
     sLook.m_bUnk10 = true;
@@ -91,7 +91,8 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     SDxPosterGroup* psGroup = FindGroup(0, pcDummy->m_cUnk224.Str(), true);
 #line 457 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
     AOA_ASSERT(psGroup);
-    pcQuad->m_dwTexture = psGroup->m_dwTexture;
+    DWORD dwTexture = psGroup->m_dwTexture;
+    pcQuad->m_dwTexture = dwTexture;
     SDxTexFrame* pcFrame = GetFrame(psGroup->m_dwTexture);
     if (pcFrame != NULL)
     {

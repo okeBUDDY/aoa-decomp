@@ -180,6 +180,9 @@ public:
     DWORD     m_dwUnk598;                   // +0x598
     SNetFireState* m_psFire;                // +0x59c
 
+    void SetServer(const CSockAddr& rcServer) { m_cServer = rcServer; }
+    const char* GetServerHost() { return inet_ntoa(m_cServer.m_cAddr.sin_addr); }
+    unsigned short GetServerPort() { return ntohs(m_cServer.m_cAddr.sin_port); }
     void SetTimeout(DWORD dwTime);          // 0x4c24e0
 
     DWORD     m_dwUnk5a0;                   // +0x5a0
@@ -784,6 +787,7 @@ public:
     DWORD GetNetId() const { return m_dwNetId; }
     CTeam* GetTeam() const { return m_pTeam; }
     CObjectSystems* GetSystems() const { return m_pcSystems; }
+    DWORD GetUnk2c8() const { return m_dwUnk2c8; }
     SShipUnk328* GetUnk328() const { return m_psUnk328; }
     bool IsUnk222() const { return m_bUnk222; }
     bool IsUnk2d9() const { return m_bUnk2d9; }
@@ -1692,8 +1696,12 @@ struct CGrowList
             memcpy(m_pList, pOld, m_uCount * sizeof(T));
             delete[] pOld;
         }
-        for (unsigned int i = m_uCount; i > uPos; i--)
-            m_pList[i] = m_pList[i - 1];
+        unsigned int i = m_uCount;
+        if (uPos < m_uCount)
+        {
+            for (; i > uPos; i--)
+                m_pList[i] = m_pList[i - 1];
+        }
         m_pList[i] = rcItem;
         m_uCount++;
     }

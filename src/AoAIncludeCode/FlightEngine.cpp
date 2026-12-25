@@ -862,45 +862,38 @@ void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 // FUNCTION: 0x48fba0 ?Update48fba0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fba0(SShipState* psState)
 {
-    float fA;
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
     float fSin2, fCos2;                 // about Y: the nose goes to X = 0
     float fSin3, fCos3;                 // about Z: the right side goes to Y = 0
     float fAbsY = (float)fabs(psState->m_vDir.y);
     float fAbsZ = (float)fabs(psState->m_vDir.z);
-    if (psState->m_vDir.y == 0.0f)
+    if (0.0f == psState->m_vDir.y)
     {
         fSin1 = 0.0f;
-        if (psState->m_vDir.z < 0.0f)
+        if (0.0f > psState->m_vDir.z)
             fCos1 = -1.0f;
         else
             fCos1 = 1.0f;
     }
-    else if (psState->m_vDir.z == 0.0f)
+    else if (0.0f == psState->m_vDir.z)
     {
         fCos1 = 0.0f;
-        if (psState->m_vDir.y > 0.0f)
+        if (0.0f < psState->m_vDir.y)
             fSin1 = 1.0f;
         else
             fSin1 = -1.0f;
     }
-    else if (psState->m_vDir.y > 0.0f)
+    else if (0.0f < psState->m_vDir.y)
     {
-        fA = (float)atan2(fAbsY, fAbsZ);
+        float fA = (float)atan2(fAbsY, fAbsZ);
         fSin1 = (float)sin(fA);
-        if (psState->m_vDir.z > 0.0f)
-            fCos1 = (float)cos(fA);
-        else
-            fCos1 = -(float)cos(fA);
+        fCos1 = 0.0f < psState->m_vDir.z ? (float)cos(fA) : (float)-cos(fA);
     }
     else
     {
-        fA = (float)atan2(fAbsY, fAbsZ);
+        float fA = (float)atan2(fAbsY, fAbsZ);
         fSin1 = -(float)sin(fA);
-        if (psState->m_vDir.z < 0.0f)
-            fCos1 = -(float)cos(fA);
-        else
-            fCos1 = (float)cos(fA);
+        fCos1 = 0.0f > psState->m_vDir.z ? (float)-cos(fA) : (float)cos(fA);
     }
 
     float fX = psState->m_vDir.x;
@@ -921,7 +914,7 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsX, fAbsZ);
+            float fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = -(float)sin(fA);
             fCos2 = (float)cos(fA);
         }
@@ -935,7 +928,7 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsX, fAbsZ);
+            float fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = (float)sin(fA);
             fCos2 = (float)cos(fA);
         }
@@ -962,12 +955,9 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsY, fAbsX);
+            float fA = (float)atan2(fAbsY, fAbsX);
             fSin3 = -(float)sin(fA);
-            if (fX < 0.0f)
-                fCos3 = -(float)cos(fA);
-            else
-                fCos3 = (float)cos(fA);
+            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
         }
     }
     else
@@ -979,12 +969,9 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsY, fAbsX);
+            float fA = (float)atan2(fAbsY, fAbsX);
             fSin3 = (float)sin(fA);
-            if (fX < 0.0f)
-                fCos3 = -(float)cos(fA);
-            else
-                fCos3 = (float)cos(fA);
+            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
         }
     }
 
@@ -1004,7 +991,6 @@ void CFlightEngine::Update48fba0(SShipState* psState)
 // FUNCTION: 0x48fef0 ?Update48fef0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fef0(SShipState* psState)
 {
-    float fA;
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
     float fSin2, fCos2;                 // about Y: the nose goes to X = 0
     float fSin3, fCos3;                 // about Z: the right side goes to Y = 0
@@ -1028,21 +1014,15 @@ void CFlightEngine::Update48fef0(SShipState* psState)
     }
     else if (psState->m_vUnk088.y > 0.0f)
     {
-        fA = (float)atan2(fAbsY, fAbsZ);
+        float fA = (float)atan2(fAbsY, fAbsZ);
         fSin1 = (float)sin(fA);
-        if (psState->m_vUnk088.z > 0.0f)
-            fCos1 = (float)cos(fA);
-        else
-            fCos1 = -(float)cos(fA);
+        fCos1 = psState->m_vUnk088.z > 0.0f ? (float)cos(fA) : (float)-cos(fA);
     }
     else
     {
-        fA = (float)atan2(fAbsY, fAbsZ);
+        float fA = (float)atan2(fAbsY, fAbsZ);
         fSin1 = -(float)sin(fA);
-        if (psState->m_vUnk088.z < 0.0f)
-            fCos1 = -(float)cos(fA);
-        else
-            fCos1 = (float)cos(fA);
+        fCos1 = psState->m_vUnk088.z < 0.0f ? (float)-cos(fA) : (float)cos(fA);
     }
 
     float fX = psState->m_vUnk088.x;
@@ -1063,7 +1043,7 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsX, fAbsZ);
+            float fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = -(float)sin(fA);
             fCos2 = (float)cos(fA);
         }
@@ -1077,7 +1057,7 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsX, fAbsZ);
+            float fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = (float)sin(fA);
             fCos2 = (float)cos(fA);
         }
@@ -1104,12 +1084,9 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsY, fAbsX);
+            float fA = (float)atan2(fAbsY, fAbsX);
             fSin3 = -(float)sin(fA);
-            if (fX < 0.0f)
-                fCos3 = -(float)cos(fA);
-            else
-                fCos3 = (float)cos(fA);
+            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
         }
     }
     else
@@ -1121,12 +1098,9 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            fA = (float)atan2(fAbsY, fAbsX);
+            float fA = (float)atan2(fAbsY, fAbsX);
             fSin3 = (float)sin(fA);
-            if (fX < 0.0f)
-                fCos3 = -(float)cos(fA);
-            else
-                fCos3 = (float)cos(fA);
+            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
         }
     }
 

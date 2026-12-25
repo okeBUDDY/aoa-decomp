@@ -398,7 +398,6 @@ bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
 
-// Near miss: registers only, from m_rcBar.SetSize on.
 // FUNCTION: 0x415e70 ?SetGfxEngine@CRangeDisplay@@UAEXPAX@Z
 void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
 {
@@ -429,7 +428,7 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
         pcImage->Free();
         return;
     }
-    SetSize(pcImage->m_dwSurfWidth, pcImage->m_dwSurfHeight, true);
+    SetSize(pcImage->GetSurfWidth(), pcImage->GetSurfHeight(), true);
     pcImage->SetTransparencyColor(0, 0, 0);
     m_rcBar.SetPos(3, 5);
     m_rcBar.SetSize(14, 68);
@@ -449,7 +448,7 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
     pcBtn->SetDrag(false, true);
     pcBtn->SetHasHover(true);
     pcBtn->Show();
-    m_iFarPos = pcBtn->m_rcWin.top + pcBtn->m_iOffY;
+    m_iFarPos = pcBtn->m_rcWin.GetTop() + pcBtn->m_iOffY;
 
     pcBtn = m_apcBtns[ceNear];
     pcBtn->SetLimitsY(m_rcBtns.top + 7, m_rcBtns.bottom);
@@ -457,14 +456,15 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
     pcBtn->SetScreenPos(m_rcBtns.left, m_rcBtns.top + GetRangePos(m_iNear, m_rcBtns.GetHeight()), true);
     pcBtn->AddListener(this, this);
     pcBtn->SetListener(this);
-    pcBtn->SetUnk6b3(true);
     pcBtn->SetDrag(false, true);
+    pcBtn->SetUnk6b3(true);
     pcBtn->SetHasHover(true);
     pcBtn->SetSize(m_rcBtns.GetWidth(), 7, true);
     pcBtn->Show();
-    m_iNearPos = pcBtn->m_rcWin.top + pcBtn->m_iOffY;
+    m_iNearPos = pcBtn->m_rcWin.GetTop() + pcBtn->m_iOffY;
 
-    m_dwText = ((CDx7Api*)pcGfxEngine)->m_pTextMgr->CreateText("200000", 3, 0, 0);
+    CDxTextMgr* pcTextMgr = ((CDx7Api*)pcGfxEngine)->m_pTextMgr;
+    m_dwText = pcTextMgr->CreateText("200000", 3, 0, 0);
     Unknown17(NULL, 0, 0);
 }
 

@@ -1,6 +1,7 @@
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
 // DxShotHit.cpp, 0x53f210-0x540cd9).
 #include "../AoAClientCode/StdAfx.h"
+#include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #define LINKLIST_DEFINE_FIND
@@ -203,7 +204,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
     AddHit();
 }
 
-// FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAUSView@CDx7Api@@@Z
+// FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAX@Z
 // Near miss: fewer calls stay out of line than in the original (the view vector's Set, Find).
 void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 {

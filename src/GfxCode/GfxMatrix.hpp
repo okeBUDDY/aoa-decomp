@@ -76,7 +76,7 @@ public:
         z = rvVec.z * z;
         return *this;
     }
-    float GetLength() const { return (float)sqrt(x * x + y * y + z * z); }
+    float GetLength() const { return (float)sqrt((float)(x * x) + (float)(y * y) + (float)(z * z)); }
     float GetLengthSq() const { return x * x + y * y + z * z; }    // 0x41ded0
     // the same as GetLength, by way of GetLengthSq
     float GetLen() const { return (float)sqrt(GetLengthSq()); }
@@ -192,6 +192,14 @@ public:
     // the other way: turns a vector into the frame's own axes, and with bMove
     // adds the position
     void TransformBack(D3DVECTOR* pvVec, bool bMove);   // 0x4f99e0
+    void TurnBack(CVector* pvVec)
+    {
+        float fZ = (m_vDir.y * pvVec->y + m_vDir.z * pvVec->z) + m_vDir.x * pvVec->x;
+        float fY = (m_vUp.y * pvVec->y + m_vUp.z * pvVec->z) + m_vUp.x * pvVec->x;
+        pvVec->x = (m_vRight.y * pvVec->y + m_vRight.z * pvVec->z) + m_vRight.x * pvVec->x;
+        pvVec->y = fY;
+        pvVec->z = fZ;
+    }
     // the same without the position
     void TransformBack(CVector* pvVec)
     {
@@ -259,9 +267,9 @@ public:
     // the same as Transform, written another way
     void Rotate(CVector* pvVec) const
     {
-        float fZ = (m_vDir.z * pvVec->z + m_vUp.z * pvVec->y) + m_vRight.z * pvVec->x;
-        float fY = (m_vDir.y * pvVec->z + m_vRight.y * pvVec->x) + pvVec->y * m_vUp.y;
-        pvVec->x = (m_vRight.x * pvVec->x + pvVec->z * m_vDir.x) + pvVec->y * m_vUp.x;
+        float fZ = (m_vDir.z * pvVec->z) + (m_vUp.z * pvVec->y) + (m_vRight.z * pvVec->x);
+        float fY = (m_vDir.y * pvVec->z) + (m_vRight.y * pvVec->x) + (pvVec->y * m_vUp.y);
+        pvVec->x = (m_vRight.x * pvVec->x) + (pvVec->z * m_vDir.x) + (pvVec->y * m_vUp.x);
         pvVec->y = fY;
         pvVec->z = fZ;
     }
@@ -271,7 +279,18 @@ public:
             Rotate(&pvVecs[i]);
     }
     void GetPos(D3DVECTOR* pvPos) const;    // 0x4fa3d0
-    void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d) { m_vRight = r; m_vUp = u; m_vDir = d; }
+    void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d)
+    {
+        m_vRight.x = r.x;
+        m_vRight.y = r.y;
+        m_vRight.z = r.z;
+        m_vUp.x = u.x;
+        m_vUp.y = u.y;
+        m_vUp.z = u.z;
+        m_vDir.x = d.x;
+        m_vDir.y = d.y;
+        m_vDir.z = d.z;
+    }
 
     D3DVECTOR m_vRight;                 // +0x00
     float     m_fPad0c;
@@ -284,9 +303,11 @@ public:
 
 inline void CFrame::TransformBack(D3DVECTOR* pvVec, bool bMove)
 {
-    ((CVector*)pvVec)->Set(m_vRight.x * pvVec->x + m_vRight.y * pvVec->y + m_vRight.z * pvVec->z,
-        m_vUp.x * pvVec->x + m_vUp.y * pvVec->y + m_vUp.z * pvVec->z,
-        m_vDir.x * pvVec->x + m_vDir.y * pvVec->y + m_vDir.z * pvVec->z);
+    float fZ = (m_vDir.x * pvVec->x) + (m_vDir.y * pvVec->y) + (m_vDir.z * pvVec->z);
+    float fY = (m_vUp.x * pvVec->x) + (m_vUp.y * pvVec->y) + (m_vUp.z * pvVec->z);
+    pvVec->x = (m_vRight.x * pvVec->x) + (m_vRight.y * pvVec->y) + (m_vRight.z * pvVec->z);
+    pvVec->y = fY;
+    pvVec->z = fZ;
     if (bMove)
     {
         pvVec->x += m_vPos.x;

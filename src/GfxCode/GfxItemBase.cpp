@@ -125,7 +125,6 @@ void CGfxItemBase::SetSizeLimits(float fMin, float fMax)
 }
 
 // FUNCTION: 0x4f9270 ?SetBox@CGfxItemBase@@QAEXABVCGfxBox@@@Z
-// Near miss: only the place of one `mov ecx, esi` differs.
 void CGfxItemBase::SetBox(const CGfxBox& rcBox)
 {
     m_cBox = rcBox;
@@ -460,8 +459,9 @@ void CGfxItemBase::Read(CDataStream& rcStream)
     AOA_ASSERT(uID == 0x5F3BA5E0);
     uint32 uVersion;
     rcStream.Read(uVersion);
-#line 670
-    AOA_ASSERT(!(uVersion & 1) || (uVersion & 0xffff0000) == 0x10000);
+#line 669
+    if ((uVersion & 1) && (uVersion & 0xffff0000) != 0x10000)
+        AOA_ASSERT(false);
     uint32 uMinor = uVersion & 0xffff;
     if (uMinor >= 1)
     {

@@ -89,7 +89,6 @@ void CMissileAI::DoTick()
     m_cPilot.Update(pcShip);
 }
 
-// Near miss: esi and eax change places in the second search for the link (5 bytes).
 // FUNCTION: 0x4e5110 ?Launch@CMissileAI@@QAEXK@Z
 void CMissileAI::Launch(DWORD dwSystemId)
 {

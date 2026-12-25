@@ -1005,7 +1005,6 @@ void CGfxChatWin::ToggleScrollLock()
     SetScrollLock(!m_bScrollLock);
 }
 
-// Near miss: the original works iX - 1 out twice.
 // FUNCTION: 0x425dc0 ?OnDrawState0@CGfxChatWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxChatWin::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -1014,21 +1013,22 @@ void CGfxChatWin::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
         return;
     if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarDark.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->top + 2, 3, m_sBarDark.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sBarDark.m_dwPacked);
     }
     else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->bottom - 2, 3, m_sBarDark.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3, m_sBarDark.m_dwPacked);
     }
 }
 
-// Near miss: as OnDrawState0.
 // FUNCTION: 0x425ed0 ?OnDrawState2@CGfxChatWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxChatWin::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -1045,21 +1045,22 @@ void CGfxChatWin::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
     }
     else if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarColor.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarColor.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarLight.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->top + 2, 3, m_sBarLight.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sBarLight.m_dwPacked);
     }
     else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarLight.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->bottom - 2, 3, m_sBarLight.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3, m_sBarLight.m_dwPacked);
     }
 }
 
-// Near miss: registers, as OnDrawState0.
 // FUNCTION: 0x426080 ?OnDrawState1@CGfxChatWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxChatWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -1076,19 +1077,21 @@ void CGfxChatWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
     }
     else if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarColor.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->top + 2, 3, m_sBarColor.m_dwPacked);
-        pcSurface->DrawHLine(iX - 2, prcClient->bottom, 5, m_sBarColor.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sBarColor.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 2, prcClient->bottom, 5, m_sBarColor.m_dwPacked);
     }
     else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag())
     {
+        int iMid = prcClient->left + 2;
         pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
         pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
-        pcSurface->DrawHLine(iX - 1, prcClient->bottom - 2, 3, m_sBarColor.m_dwPacked);
-        pcSurface->DrawHLine(iX - 2, prcClient->top, 5, m_sBarColor.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3, m_sBarColor.m_dwPacked);
+        pcSurface->DrawHLine(iMid - 2, prcClient->top, 5, m_sBarColor.m_dwPacked);
     }
 }
 

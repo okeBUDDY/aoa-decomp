@@ -95,7 +95,7 @@ public:
     float       m_fUnk244;
     DWORD       m_dwUnk248;
     CVarArray<CDummyStates> m_cStageStates;  // +0x24c one list for each texture stage
-    CSimpleVarArray<SDummyState> m_cStates;  // +0x260 render states
+    CVarArray<SDummyState> m_cStates;  // +0x260 render states
     SUnk274     m_sUnk274;
 };
 

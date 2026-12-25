@@ -161,9 +161,8 @@ public:
             return;
         UpdateMinSize();
         m_cTable.GetColumn(0);
-        int iHeight = m_cTable.m_iRowsHeight;
-        iHeight -= m_rcTable.GetHeight();
-        iHeight += ((SRect&)m_rcWin).GetHeight() + 5;
+        int iRows = m_cTable.m_iRowsHeight;
+        int iHeight = GetHeight() - m_rcTable.GetHeight() + iRows + 5;
         SetSize(m_sMinSize.cx, iHeight, true);
     }
     void DrawPart(CDxSurface* pcSurface, int iX, int iY, SRect& rrcPart)

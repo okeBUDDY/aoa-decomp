@@ -122,6 +122,7 @@ public:
     CLinkIDList<CExplosion, unsigned int> m_cExplosions;    // +0x08
     DWORD    m_dwTime;              // +0x18 of the last update
     DWORD    m_dwUnk1c;
+    void SetObjMgr(CDxObjMgr* pcObjMgr) { m_pcObjMgr = pcObjMgr; }
     CDxObjMgr*  m_pcObjMgr;         // +0x20
     CGfxSfxMgr* m_pcSfxMgr;         // +0x24
 };

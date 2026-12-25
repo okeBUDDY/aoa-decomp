@@ -129,8 +129,35 @@ inline float DotBack(const CVector& rvA, const CVector& rvB)
     return rvA.z * rvB.z + rvA.y * rvB.y + rvA.x * rvB.x;
 }
 
-// Near miss: the same steps, but the original keeps fLead on the FPU to the end
-// and orders some of the sums differently.
+inline float Dot(const CVector& rvA, const CVector& rvB)
+{
+    return (rvA.x * rvB.x + rvA.y * rvB.y) + rvA.z * rvB.z;
+}
+
+// Turns a vector from the axes of a frame into the world.
+inline void ToWorld(const CFrame& rcAxes, CVector& rv)
+{
+    float fZ = (rcAxes.m_vRight.z * rv.x + rcAxes.m_vUp.z * rv.y) + rcAxes.m_vDir.z * rv.z;
+    float fY = (rcAxes.m_vRight.y * rv.x + rcAxes.m_vDir.y * rv.z) + rcAxes.m_vUp.y * rv.y;
+    rv.x = (rcAxes.m_vRight.x * rv.x + rcAxes.m_vDir.x * rv.z) + rcAxes.m_vUp.x * rv.y;
+    rv.y = fY;
+    rv.z = fZ;
+}
+
+inline void ToWorld(const CFrame* pcAxes, CVector* pv)
+{
+    float fZ = pcAxes->m_vRight.z * pv->x + pcAxes->m_vUp.z * pv->y + pcAxes->m_vDir.z * pv->z;
+    float fY = pcAxes->m_vRight.y * pv->x + pcAxes->m_vUp.y * pv->y + pcAxes->m_vDir.y * pv->z;
+    float fX = pcAxes->m_vRight.x * pv->x + pcAxes->m_vUp.x * pv->y + pcAxes->m_vDir.x * pv->z;
+    pv->x = fX;
+    pv->y = fY;
+    pv->z = fZ;
+}
+
+// NEAR MISS: 74 bytes. The products of the cross product and of the first
+// ToWorld have their operands the other way round (they are sorted by the
+// optimizer's numbers, which wrap at 1024 right there), and eax, ecx, edx are
+// one turn off from the next way point on.
 // FUNCTION: 0x4e4140 ?Steer@CAutoPilot@@QAEXPAVCGameShipLabel@@M0@Z
 void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel* pcTargetLabel)
 {
@@ -143,15 +170,12 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         m_vVelocity = ((CGfxItemBase*)pcGfxLabel)->m_cNode.m_vVelocity;
         m_dwTime = g_pTimer->GetNow();
     }
-    CVector vTarget;
-    vTarget.x = 0;
-    vTarget.y = 0;
-    vTarget.z = 0;
+    CVector vTarget(0, 0, 0);
     if (pcTarget)
         vTarget = pcTarget->m_cNode.m_vVelocity;
     float fSpeed = sqrtf(m_vVelocity.GetLengthSq());
     CVector vOffset = m_vOffset;
-    float fTargetSpeed = (float)sqrt(vTarget.x * vTarget.x + vTarget.y * vTarget.y + vTarget.z * vTarget.z);
+    float fTargetSpeed = sqrtf(DotBack(vTarget, vTarget));
     if (pcTarget)
     {
         if (fTargetSpeed != 0.0f)
@@ -164,10 +188,10 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
             cAxes.m_vUp.y = cAxes.m_vDir.z;
             cAxes.m_vUp.z = -cAxes.m_vDir.y;
             ((CVector*)&cAxes.m_vRight)->Cross(cAxes.m_vUp, cAxes.m_vDir);
-            cAxes.Transform(&vOffset);
+            ToWorld(cAxes, vOffset);
         }
         else
-            pcTarget->m_cNode.GetMatrix()->Transform(&vOffset);
+            ToWorld(pcTarget->m_cNode.GetMatrix(), &vOffset);
         m_vUnk20.SetDiff(pcTarget->m_cNode.GetPos(), ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
     }
     else
@@ -190,36 +214,30 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
     if (fTargetSpeed != 0.0f && m_bUnk4c)
     {
         // meet the target on its way
-        CVector vBack = -m_vUnk20;
-        float fAlong = (vBack.x * vTarget.x + vBack.y * vTarget.y + vBack.z * vTarget.z) / fTargetSpeed;
+        CVector vBack;
+        vBack = -m_vUnk20;
+        float fAlong = Dot(vBack, vTarget) / fTargetSpeed;
         float fSq = fDist * fDist - fAlong * fAlong;
         if (fSq > 0.0f)
             fOffWay = (float)sqrt(fSq);
         else
             fOffWay = 0.0f;
         float fScale = fAlong / fTargetSpeed;
-        float fZ = vTarget.z * fScale;
-        float fY = vTarget.y * fScale;
-        float fX = vTarget.x * fScale;
-        fZ += m_vUnk20.z;
-        fY += m_vUnk20.y;
-        fX += m_vUnk20.x;
+        CVector vWay = vTarget * fScale + m_vUnk20;
+        float fX = vWay.x;
+        float fY = vWay.y;
+        float fZ = vWay.z;
         float fClosing;
         if (fOffWay != 0.0f)
-            fClosing = (fY * m_vVelocity.y + fZ * m_vVelocity.z + fX * m_vVelocity.x) / fOffWay;
+            fClosing = ((fY * m_vVelocity.y + fZ * m_vVelocity.z) + fX * m_vVelocity.x) / fOffWay;
         else
             fClosing = fSpeed;
         fLead = SolveQuadratic(fAccel * 0.5f, fClosing, -fOffWay) * 2.0f;
         if (fLead >= 0.4f)
         {
-            fZ = vTarget.z * fLead;
-            fY = vTarget.y * fLead;
-            fX = vTarget.x * fLead;
+            CVector vLead = vTarget * fLead;
             fFactor = 1.0f - (float)exp(fOffWay * -0.000125f);
-            fZ *= fFactor;
-            fY *= fFactor;
-            fX *= fFactor;
-            m_vUnk20 += CVector(fX, fY, fZ);
+            m_vUnk20 += vLead * fFactor;
         }
     }
     float fLen = sqrtf(m_vUnk20.GetLengthSq());
@@ -258,7 +276,7 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
     else
         fEta = -1.0f;
     m_fUnk14 = fEta;
-    float fBrake = fRelStop * fRelStop * fAccel * 0.125f + fRelStop * fClose * 0.5f;
+    float fBrake = (float)(fRelStop * fRelStop) * fAccel * 0.125f + fRelStop * fClose * 0.5f;
     if (m_fUnk64 > 10.0f)
     {
         if (fEta > 0.0f && fEta < fMatchTime)
@@ -300,15 +318,15 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         unsigned int uRow = m_uFirstRow;
         CStr cText;
         cText.Format("A(%d) B(%d) M(%d)", m_bUnk1d, m_bUnk3c, m_bUnk1e);
-        m_pcWindow->SetRow(uRow++, cText.Str());
+        m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("Eti(%.1f) Match(%.1f) Meet(%.1f)", m_fUnk14, fMatchTime, fRelStop);
-        m_pcWindow->SetRow(uRow++, cText.Str());
+        m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fUnk10 * 0.1f, fClose * 0.1f, fFactor);
-        m_pcWindow->SetRow(uRow++, cText.Str());
+        m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fUnk0c * 0.1f, fOffWay * 0.1f, fBrake * 0.1f);
-        m_pcWindow->SetRow(uRow++, cText.Str());
+        m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed * 0.1f, fTargetSpeed * 0.1f, fMatchTime);
-        m_pcWindow->SetRow(uRow, cText.Str());
+        m_pcWindow->SetRow(uRow, cText.m_pcStr);
     }
     m_fUnk9c = fTargetSpeed;
 }

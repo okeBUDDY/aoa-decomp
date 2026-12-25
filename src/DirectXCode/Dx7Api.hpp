@@ -74,7 +74,7 @@ public:
     virtual DWORD LoadSurface(const char* pcFile, bool bReload, IDirectDrawSurface7* piLike);  // slot 2 0x5347d0 (original: LoadPlainImage)
     virtual DWORD LoadPicture(const char* pcFile, bool bReload, bool bSystem, bool b3DDevice); // slot 3 0x534700 its number
     // loads a picture as a texture and returns its handle
-    virtual DWORD Load(const char* pcFile, bool bReload, int iArg3, int iArg4);    // slot 4 0x5345b0
+    virtual DWORD Load(const char* pcFile, bool bReload, bool bSystem, bool b3DDevice);    // slot 4 0x5345b0
     virtual CDxSurface* GetTextureSurface(DWORD dwHandle, const char* pcName);     // slot 5 0x5349a0
     virtual int Unknown6();              // slot 6 0x5349c0 not to be called
     virtual void ForgetCurrent();        // slot 7 0x5349f0
@@ -93,7 +93,7 @@ public:
     // the same like the surface of the texts
     SDxTexFrame* NewFrame(int cx, int cy);  // 0x533790 (original: AllocTextCompatibleTexture)
     // the texture with that name, made of the picture at pcData if there is one
-    SDxTexFrame* LoadTexture(const char* pcName, const char* pcData, int iArg3, int iArg4);   // 0x533880
+    SDxTexFrame* LoadTexture(const char* pcName, const char* pcData, bool bSystem, bool b3DDevice);   // 0x533880
     SDxTexFrame* AddTexture();                      // 0x533a60 with a name of its own
     SDxTexFrame* AddTexture(const char* szName);    // 0x533af0
     // finds or makes room for pcTex at the given size
@@ -156,6 +156,7 @@ struct SDxTexSize
 {
     long lx;
     long ly;
+    void Set(long lX, long lY) { lx = lX; ly = lY; }
     bool IsSmaller(DWORD dwSize) const { return (DWORD)lx < dwSize || (DWORD)ly < dwSize; }
 };
 extern SDxTexSize g_sMaxTexSize;        // 0x6077c4
@@ -219,11 +220,11 @@ struct SDxTexFrame
     SDxTexFrame();                       // 0x54ef80
     ~SDxTexFrame();                      // 0x54efc0
     // a surface for it with that format (placeholder name)
-    bool Create(int lWidth, int lHeight, int iBits, int iAlphaBits, int iArg5, bool b3DDevice, int iArg7);   // 0x54fb20
+    bool Create(int lWidth, int lHeight, int iBits, int iAlphaBits, bool bSystem, bool b3DDevice, bool bArg7);   // 0x54fb20
     // a surface for it like piLike (placeholder name)
     bool CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLike, int iArg4);   // 0x54ff70
     // fills it with a picture (placeholder name)
-    SDxFrameUse* SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, int iArg5, int iArg6, CDxTex* pcTex);   // 0x550300
+    SDxFrameUse* SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, bool bSystem, bool b3DDevice, CDxTex* pcTex);   // 0x550300
     // makes the surface a du/dv bump map of the picture, or the picture again
     // (placeholder name)
     void SetBumpMap(bool bBumpMap);      // 0x550780
@@ -320,7 +321,7 @@ public:
     // whole-texture rectangle of frame dwId, 0 = the current one
     RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
 
-    void SetSize(DWORD dwWidth, DWORD dwHeight) { m_dwWidth = dwWidth; m_dwHeight = dwHeight; }
+    void SetSize(DWORD dwWidth, DWORD dwHeight) { m_cSize.Set(dwWidth, dwHeight); }
     void SetBits(unsigned int uBitCount, unsigned int uAlphaBits) { m_uBitCount = uBitCount; m_uAlphaBits = uAlphaBits; }
     // sets the pixel format: uBitCount 0 takes the primary surface's while the
     // API is active; 32-bit formats always get 8 alpha bits
@@ -342,8 +343,7 @@ public:
     unsigned int m_uBitCount;            // +0x04 bits per pixel
     unsigned int m_uAlphaBits;           // +0x08 alpha bits per pixel
     bool  m_b3DDevice;                   // +0x0c wants a DDSCAPS_3DDEVICE surface
-    DWORD m_dwWidth;                     // +0x10 0 = any
-    DWORD m_dwHeight;                    // +0x14 0 = any
+    SDxTexSize m_cSize;                  // +0x10 0 = any
     CDxSurface* m_pcSurface;             // +0x18 surface the texture draws on
     CStr  m_cName;                       // +0x1c (placeholder name)
     DWORD m_dwUnk28;                     // +0x28
@@ -632,7 +632,11 @@ public:
     void SetCamera(class CFrame* pcFrame, DWORD dwTime);   // 0x51c1e0
     bool IsActive() { return m_bActive; }
     unsigned int GetWidth() { return m_uWidth; }
+    int GetDriverCount() { return m_cDrivers.m_uCount; }
+    const char* GetDriverName() { return m_cDrivers.m_acNames[m_iDriver].Str(); }
+    const char* GetDriverDesc() { return m_cDrivers.m_acDescs[m_iDriver].Str(); }
     unsigned int GetHeight() { return m_uHeight; }
+    float GetViewDist() { return m_c3DSurface.m_fViewDist; }
     bool IsInit() { return m_piDD != NULL; }     // (original name)
     IDirectDraw7* GetDD() { return m_piDD; }
     IDirect3D7* GetD3D() { return m_c3DSurface.m_piD3D; }
@@ -749,11 +753,11 @@ struct SDxSettings
     void SetDefaults()
     {
         m_dwUnk08 = 0;
+        m_bFlag2 = 0;
+        m_bFlag3 = 1;
         m_uMaxAlphaBits = 8;
         m_dwTexWidth = 512;
         m_dwTexHeight = 512;
-        m_bFlag2 = 0;
-        m_bFlag3 = 1;
         m_bFlag6 = 1;
         m_bFlag8 = 1;
     }

@@ -10,7 +10,6 @@
 unsigned int CDxBillboardMgr::s_uNextId = 1;
 
 // FUNCTION: 0x51c2a0 ??0CDxBillboard@@QAE@I@Z
-// Near miss: one store (m_dwUnk1fc) is a few instructions later than in the exe.
 // FUNCTION: 0x51c450 ??_GCDxBillboard@@UAEPAXI@Z
 // FUNCTION: 0x51c470 ??1CDxBillboard@@UAE@XZ
 CDxBillboard::CDxBillboard(unsigned int uId)
@@ -34,7 +33,8 @@ CDxBillboard::CDxBillboard(unsigned int uId)
     m_cUnk1d4.SetSize(8);
     m_cUnk1e8.SetSimpleCopy(true);
     m_cUnk1e8.SetSize(8);
-    SetUnk1fc(0);
+    DWORD& rdwUnk1fc = m_dwUnk1fc;
+    rdwUnk1fc = 0;
     Set3DDevice(true);
     m_cList.Setup(false, true, false, 1);
     m_cList.Enable(true);
@@ -204,8 +204,14 @@ void CDxBillboardMgr::Sort()
     }
 }
 
+// the item's up axis (placeholder name)
+static inline CVector GetUp(CGfxItemBase* pcItem)
+{
+    const D3DVECTOR& rvUp = pcItem->m_cNode.GetMatrix()->m_vUp;
+    return CVector(rvUp.x, rvUp.y, rvUp.z);
+}
+
 // FUNCTION: 0x51d0c0 ?Update@CDxBillboardMgr@@QAEXPAVCGfxItemBase@@@Z
-// Near miss: ebp and edi are swapped, and the block for too far items comes at the end.
 void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
 {
 #line 381 "D:\\dv\\aoa\\src\\DirectXCode\\DxBillboard.cpp"
@@ -234,21 +240,26 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
         }
         {
             float fRadius = pcItem->m_fRadius;
+            pcBillboard->m_vDir = -pcItem->m_vToItem;
             CVector& rvToViewer = pcBillboard->m_vDir;
-            rvToViewer = -pcItem->m_vToItem;
             pcBillboard->SetDist(pcItem->m_fDist);
             pcBillboard->SetEdgeDist(pcItem->m_fEdgeDist);
             pcBillboard->m_vPos = pcItem->GetPos();
             float fSize;
-            if (pcBillboard->m_fDist < 100.0f || pcBillboard->m_fEdgeDist > 900000.0f ||
+            if (pcBillboard->m_fDist < 100.0f || pcBillboard->m_fEdgeDist > 900000.0f)
+            {
+                pcBillboard->m_bVisible = false;
+                continue;
+            }
+            if (
                 (fSize = m_pcGfxRef->m_c3DSurface.GetViewDist() * fRadius / pcBillboard->m_fDist) < 2.0f)
             {
                 pcBillboard->m_bVisible = false;
                 continue;
             }
-            const D3DVECTOR& rvDir = pcItem->m_cNode.m_cFrame.GetMatrix()->m_vDir;
+            const D3DVECTOR& rvDir = pcItem->m_cNode.GetMatrix()->m_vDir;
             CVector vItemDir(rvDir.x, rvDir.y, rvDir.z);
-            const D3DVECTOR& rvRight = pcItem->m_cNode.m_cFrame.GetMatrix()->m_vRight;
+            const D3DVECTOR& rvRight = pcItem->m_cNode.GetMatrix()->m_vRight;
             CVector vItemRight(rvRight.x, rvRight.y, rvRight.z);
             float fTurnDir = (float)acos(vItemDir.Dot(rvToViewer.x, rvToViewer.y, rvToViewer.z)) * fRadius;
             float fTurnRight = (float)(acos(vItemRight.Dot(rvToViewer.x, rvToViewer.y, rvToViewer.z)) * fRadius);
@@ -256,8 +267,7 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
                 CGfxItemBase::Abs(pcBillboard->m_fTurnDir - fTurnDir) > 29.0f ||
                 CGfxItemBase::Abs(pcBillboard->m_fSize - fSize) > 4.0f)
             {
-                const D3DVECTOR& rvUp = pcCamera->m_cNode.m_cFrame.GetMatrix()->m_vUp;
-                CVector vCameraUp(rvUp.x, rvUp.y, rvUp.z);
+                CVector vCameraUp = GetUp(pcCamera);
                 CVector vDir = pcItem->m_vToItem;
                 CVector vRight = vCameraUp;
                 vRight.CrossWith(vDir);
@@ -282,7 +292,8 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
                 dwShade = 150;
             else
                 dwShade = (100000 - dwDist) * 105 / 38000 + 150;
-            pcBillboard->m_cList.SetColor(0, 4, RGBA_MAKE((BYTE)dwShade, (BYTE)dwShade, (BYTE)dwShade, 0xff));
+            dwShade &= 0xff;
+            pcBillboard->m_cList.SetColor(0, 4, RGBA_MAKE(dwShade, dwShade, dwShade, 0xff));
             m_iVisible++;
         }
     }

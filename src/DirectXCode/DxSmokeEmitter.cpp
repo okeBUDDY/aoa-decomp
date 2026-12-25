@@ -555,7 +555,7 @@ float CGfxSfx::UpdateLoad()
         CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
         if (pcEmitter)
         {
-            float fHeight = pcEmitter->m_cHeights.m_uCount ? pcEmitter->m_cHeights[pcEmitter->m_cHeights.m_uCount - 1].m_fValue : 1.0f;
+            float fHeight = pcEmitter->m_cHeights.m_uCount ? pcEmitter->m_cHeights[pcEmitter->m_cHeights.m_uCount - 1].m_fValue : 0.0f;
             m_fLoad += pcEmitter->m_dwLifetime * pcEmitter->m_cShape.m_fStrength + fHeight * 0.5f;
         }
     }

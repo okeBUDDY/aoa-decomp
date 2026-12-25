@@ -22,7 +22,6 @@ inline bool IsKeyChar(unsigned char c)
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
 }
 
-// NEAR MISS: 9 bytes: the original loads this for RestoreDefaults one instruction later.
 // FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
 CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 {
@@ -35,16 +34,15 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0)
     m_byLastChar = 0;
     m_cTypedChar = 0;
     SetActionCount(300);
-    m_cUp.m_bUnk = true;
-    m_cDown.m_bUnk = true;
+    CKeyEvents& rcUp = m_cUp;
+    CKeyEvents& rcDown = m_cDown;
+    rcUp.m_bUnk = true;
+    rcDown.m_bUnk = true;
     RestoreDefaults();
 }
 
-// Near miss: the same for the lists the base classes destroy.
+// The compiler makes the destructor: it does not set the vtables again.
 // FUNCTION: 0x4b9f90 ??1CKeyMgr@@UAE@XZ
-CKeyMgr::~CKeyMgr()
-{
-}
 
 // FUNCTION: 0x4ba240 ?Restore@CKeyMgr@@QAEXXZ
 void CKeyMgr::Restore()

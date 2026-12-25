@@ -31,6 +31,8 @@ public:
     }
 
     CStr& GetText() { return m_cText; }
+    void SetWidth(int iWidth) { m_iWidth = iWidth; }
+    void AddWidth(int iWidth) { m_iWidth += iWidth; }
     void SetColor(unsigned long dwColor)
     {
         m_dwColor = dwColor;
@@ -80,6 +82,11 @@ public:
     void ClearLastRow();                             // 0x4edae0
     CGfxTextRow* SetRow(unsigned int uRow, const char* pcText);   // 0x4edb30
     void SetTextColor(const SGfxColor& rsColor);     // 0x4eddb0
+    void SetTopRow(CRowNode* pcNode) { m_pcTopRow = pcNode; }
+    void SetCursor(unsigned int uCursor) { m_uCursor = uCursor; }
+    void SetDirty() { m_bDirty = true; }
+    static void ReserveRow(CRowNode* pcNode) { pcNode->m_pcItem->GetText().Reserve(0x400); }
+    void SetSavedTop(CRowNode* pcNode) { m_pcSavedTop = pcNode; }
     void SetEditable(bool b) { m_bEditable = b; }
     void SetFollowLast(bool b) { m_bFollowLast = b; }
     void SetUnk14c(int iValue) { m_iUnk14c = iValue; }

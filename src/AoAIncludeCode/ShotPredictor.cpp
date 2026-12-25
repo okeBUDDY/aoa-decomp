@@ -25,16 +25,15 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
-// NEAR MISS: 27 instructions; vVel and vTo have each other's place on the stack (in the exe vTo
-// and the temporary of the first product are one variable), and the squares of vDiff another order.
+// NEAR MISS: 27 bytes: the order of two squares and of two loads.
 // FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
 #line 109 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
     AOA_ASSERT(pcSelf);
     AOA_ASSERT(pcTgt);
-    CVector vVel = pcTgt->m_cNode.m_vVelocity;
-    vVel -= pcSelf->m_cNode.m_vVelocity;
+    CVector vVel(pcTgt->m_cNode.m_vVelocity);
+    vVel.D3DVECTOR::operator-=(pcSelf->m_cNode.m_vVelocity);
     const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
     const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
     float fTime;
@@ -44,11 +43,14 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     float fB;
     float fRoot;
     {
-        CVector vDiff(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
+        float fDx = rvSelf.x - rvTgt.x;
+        float fDy = rvSelf.y - rvTgt.y;
+        float fDz = rvSelf.z - rvTgt.z;
+        CVector vDiff(fDx, fDy, fDz);
         float fVel = vVel.GetLenRoot();
         fA = fSpeed * fSpeed - fVel * fVel;
-        fB = DotProduct(vVel, vDiff) * 2.0f;
-        float fC = -SquareMagnitude(vDiff);
+        fB = vDiff.Dot(vVel) * 2.0f;
+        float fC = -vDiff.GetLengthSq();
         fRoot = fB * fB - fC * fA * 4.0f;
     }
     if (fRoot < 0)
@@ -83,7 +85,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     }
 
     CVector vAim = vVel * fTime + rvTgt;
-    CVector vTo(vAim.x - rvSelf.x, vAim.y - rvSelf.y, vAim.z - rvSelf.z);
+    CVector vTo((vAim.x - rvSelf.x), vAim.y - rvSelf.y, vAim.z - rvSelf.z);
     psResult->SetPos(vAim);
     psResult->SetDir(vTo);
     psResult->m_vDir /= psResult->m_vDir.GetLength();
@@ -99,11 +101,11 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
         CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
         if (SquareMagnitude(vVel) != 0)
         {
-            vVel.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
+            CVector vDir(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
             float fLen = vTo.GetLen();
             fLen *= (1.0f / 13.0f);
-            vVel *= fLen;
-            vTo += vVel;
+            vDir *= fLen;
+            vTo += vDir;
             vTo.NormalizeLen();
         }
         pcFrame->TransformBack(&vTo);

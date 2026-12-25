@@ -120,11 +120,15 @@ template <class T>
 void CUpdateCounter<T>::Remove(T* pcUser)
 {
     unsigned int uIndex = pcUser->m_uIndex;
-    if (HasToken(uIndex) && pcUser == m_cTokens[uIndex]->m_pcUser)
+    if (HasToken(uIndex))
     {
-        if (m_uFirst >= uIndex)
-            m_uFirst = uIndex + 1;
-        FreeToken(uIndex);
+        SToken* pToken = m_cTokens[uIndex];
+        if (pcUser == pToken->m_pcUser)
+        {
+            if (m_uFirst >= uIndex)
+                m_uFirst = uIndex + 1;
+            FreeToken(uIndex);
+        }
     }
 }
 

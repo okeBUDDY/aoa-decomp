@@ -189,7 +189,7 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
         return;
     CDxSurface* pcTarget = m_pc3D->m_pTarget;
     CFighterView* pcView = &m_cView;
-    float fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
+    double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
     float fDist = fMiddleX / (float)tan(1.5707963705062866 / 2);
     CVector vMin = pvBox[0] - *(CVector*)pcView->m_pvPos;
     CVector vMax = pvBox[1] - *(CVector*)pcView->m_pvPos;
@@ -216,7 +216,7 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
         psRect->left = (int)vMin.x;
         psRect->right = (int)vMax.x;
     }
-    if (vMin.y > vMax.y)
+    if (vMax.y < vMin.y)
     {
         psRect->top = (int)vMax.y;
         psRect->bottom = (int)vMin.y;

@@ -275,7 +275,11 @@ public:
     }
     // a new item that the list owns
     CNode* AddNew() { return Add(new D, true); }
-    D* AddItem(D* pcItem, bool bOwnsItem) { return Add(pcItem, bOwnsItem)->m_pcItem; }
+    D* AddItem(D* pcItem, bool bOwnsItem)       // 0x4c97d0; the local keeps it a call there
+    {
+        CNode* pcNode = Add(pcItem, bOwnsItem);
+        return pcNode->m_pcItem;
+    }
 
     // node uIndex or its item, NULL past the end (placeholder names)
     CNode* GetNodeAt(unsigned int uIndex)       // 0x422490

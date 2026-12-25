@@ -1758,7 +1758,13 @@ static inline CShipModel* GetModel(CGameShipLabel* pcLabel)
     return &pcLabel->m_cModel;
 }
 
-// Near miss (7 bytes): eax and ecx are swapped at cName.Format and at the owner's time.
+static inline void SubtractPing(SShipState* psState, DWORD dwPing)
+{
+    psState->m_dwTime -= dwPing / 2;
+}
+
+// NEAR MISS: 25 bytes, only pcObjFiredAt (esi in the exe) and pcType (edi) trade registers. Both have the same priority,
+// and the one first used later is served first.
 // FUNCTION: 0x4a6be0 ?ObjectToMissile@CAoAGame@@QAEXPAVCGameShip@@PAUSObjectMissile@@@Z
 void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
 {
@@ -1805,8 +1811,7 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
     pcObj->m_bUnk1ed = true;
     pcObj->SetUnk2c4(pcMissile->GetDC());
     CStr cName;
-    int iNetId = (WORD)pcObj->m_dwNetId;
-    cName.Format("M%04d (%s)", iNetId, pcObjFiredAt->m_szName);
+    cName.Format("M%04d (%s)", (WORD)pcObj->m_dwNetId, pcObjFiredAt->m_szName);
     SetObjectName(pcObj, cName);
     if (pcObjFiredAt == &m_acSelf[0])
         pcObj->SetWindowMode(4);
@@ -1830,11 +1835,11 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
     {
         psState->m_dwTime = g_pTimer->GetNow();
         if (pcObjFiredFrom->Unknown3())
-            psState->m_dwTime -= pcObjFiredFrom->m_dwPing / 2;
+            SubtractPing(psState, pcObjFiredFrom->m_dwPing);
     }
     else
         psState->m_dwTime = pcObjFiredFrom->m_sState.m_dwTime;
-    CShipSystem* pcMount = pcObjFiredFrom->m_pcSystems->FindByName(psMissile->m_szSystemName);
+    CShipSystem* pcMount = pcObjFiredFrom->GetSystems()->FindByName(psMissile->m_szSystemName);
     CGameShipLabel* pcGfx;
     CGameShipLabel* pcLabel;
     if (pcMount && (pcGfx = GetSystemGfx(pcMount)) != NULL)
@@ -2482,7 +2487,7 @@ void CAoAGame::PickStartPos(CGameShip* pcShip)
     } while (bTaken);
 }
 
-// Near miss: 56 instructions, from the order of the group list growth at the end.
+// NEAR MISS: 48 of 512 bytes: the loop that moves the list items reads [ecx-4] behind its lea in the original.
 // FUNCTION: 0x4b1fa0 ?StartMission@CAoAGame@@QAEXPAVCMission@@@Z
 void CAoAGame::StartMission(CMission* pcMission)
 {
@@ -2493,14 +2498,15 @@ void CAoAGame::StartMission(CMission* pcMission)
     for (unsigned int i = 0; i < pcMission->m_cGroups.m_uCount; i++)
     {
         SMissionGroup* psGroup = &pcMission->m_cGroups.m_pacList[i];
-        switch (psGroup->m_iType)
+        switch (pcMission->m_cGroups[i].m_iType)
         {
         case MISSIONGROUP_PLAYERS:
             if (!m_bUnkddb00 && !GetSelf()->m_dwUnk320)
             {
-                for (unsigned int j = 0; j < psGroup->m_cMembers.m_uCount; j++)
+                CVarArray<SMissionMember>& rcMembers = psGroup->m_cMembers;
+                for (unsigned int j = 0; j < rcMembers.m_uCount; j++)
                 {
-                    if (strcmp(psGroup->m_cMembers.m_pacList[j].m_cName.Str(), GetSelf()->GetPlayer()->m_szName) == 0)
+                    if (strcmp(rcMembers.m_pacList[j].m_cName.Str(), GetSelf()->GetPlayer()->m_szName) == 0)
                         LoadMissionGroupPlayerMembers(GetSelf(), m_pcMission, psGroup);
                 }
             }

@@ -14,7 +14,7 @@ CGfxLinePath::CGfxLinePath()
     m_cPoints.SetSimpleCopy(true);
     m_cPoints.SetGrowBy(100);
     m_iLast = 0;
-    m_fMinCos = (float)cos(5.0f * 3.14159265f / 180.0f);
+    m_fMinCos = (float)cos(5.0f * 0.0174532925f);
     m_fUnk20 = 1.0f;
     m_fUnk24 = 10.0f;
     m_dwMaxSpan = 500;

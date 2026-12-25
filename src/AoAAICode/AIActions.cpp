@@ -123,7 +123,6 @@ static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText)
     g_pClientComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
 }
 
-// Near miss: only the registers of this, pcObj and i are swapped round (27 bytes).
 // FUNCTION: 0x4e06b0 ?DoAction@CActionEmit@@UAEXPAVCObjectAI@@@Z
 void CActionEmit::DoAction(CObjectAI* pcObjAI)
 {

@@ -85,7 +85,7 @@ CDxImageMgr::~CDxImageMgr()
 
 static inline bool HasSize(CDxTex* pcTex)
 {
-    return pcTex->m_dwWidth || pcTex->m_dwHeight;
+    return pcTex->m_cSize.lx || pcTex->m_cSize.ly;
 }
 
 // FUNCTION: 0x5333f0 ?AddTex@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTex@@HHH_N@Z
@@ -157,7 +157,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         cSize.lx = cx;
         cSize.ly = cy;
         if (HasSize(pcTexView))
-            cSize = *(SDxTexSize*)&pcTexView->m_dwWidth;
+            cSize = pcTexView->m_cSize;
         else if (!bNew)
         {
             cSize.lx = cMaxSize.lx < 512 ? cMaxSize.lx : 512;
@@ -217,8 +217,8 @@ SDxTexFrame* CDxImageMgr::NewFrame(int cx, int cy)
     return pcTex;
 }
 
-// FUNCTION: 0x533880 ?LoadTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@PBD0HH@Z
-SDxTexFrame* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, int iArg3, int iArg4)
+// FUNCTION: 0x533880 ?LoadTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@PBD0_N1@Z
+SDxTexFrame* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, bool bSystem, bool b3DDevice)
 {
     SDxImageInfo* psInfo = FindImage(m_cImages, pcName);
     if (!psInfo && pcData)
@@ -238,7 +238,7 @@ SDxTexFrame* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, in
     if (!pcTex)
         pcTex = AddTexture(pcName);
     if (psInfo && psInfo->m_pcPixels)
-        pcTex->SetImage(psInfo->m_pcPixels, psInfo->cTgaInfo.m_iWidth, psInfo->cTgaInfo.m_iHeight, psInfo->cTgaInfo.m_iBits, iArg3, iArg4, NULL);
+        pcTex->SetImage(psInfo->m_pcPixels, psInfo->cTgaInfo.m_iWidth, psInfo->cTgaInfo.m_iHeight, psInfo->cTgaInfo.m_iBits, bSystem, b3DDevice, NULL);
     return pcTex;
 }
 
@@ -419,8 +419,8 @@ void CDxImageMgr::Unbind(SDxTexFrame* pcTex)
             m_cStages[i] = NULL;
 }
 
-// FUNCTION: 0x5345b0 ?Load@CDxImageMgr@@UAEKPBD_NHH@Z
-DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, int iArg3, int iArg4)
+// FUNCTION: 0x5345b0 ?Load@CDxImageMgr@@UAEKPBD_N11@Z
+DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, bool bSystem, bool b3DDevice)
 {
     CStr cName(pcFile);
     if (cName.Compare("Space4.tga", false) && g_sMaxTexSize.IsSmaller(512))
@@ -434,7 +434,7 @@ DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, int iArg3, int iArg4)
         g_cLog.Printf("Error (Load Texture) file not found(%s)", pcName);
         return 0;
     }
-    pcTex = LoadTexture(pcName, NULL, iArg3, iArg4);
+    pcTex = LoadTexture(pcName, NULL, bSystem, b3DDevice);
     return pcTex ? pcTex->m_dwHandle : 0;
 }
 

@@ -499,7 +499,7 @@ bool CPrivateChatWin::Unknown4()
         pt.y = m_rcBarPlace.bottom - rc.GetHeight();
         m_pcImgFrame->Blit(pcSurface, &pt, &rc);
         iPos = rc.GetHeight() + m_rcBarPlace.top;
-        iLen = m_rcBarPlace.GetHeight() - 2 * rc.GetHeight();
+        iLen = m_rcBarPlace.bottom - m_rcBarPlace.top + 1 - (rc.GetHeight() << 1);
         int iEnd = m_rcFrame.right;
         for (i = iEnd - 9; i <= iEnd; i++)
             pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));

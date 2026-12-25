@@ -2,8 +2,8 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
-// Not used here: the number of declarations decides the order of two loads in 0x4cc510.
-#include "../UtilCode/IndexList.hpp"   // unused
+// Not used here: the number of declarations decides the code of 0x4cc510 and 0x4cd050.
+#include "../UtilCode/LinkList.hpp"      // unused
 #include "AoA_MissionData.hpp"
 
 // FUNCTION: 0x4c9da0

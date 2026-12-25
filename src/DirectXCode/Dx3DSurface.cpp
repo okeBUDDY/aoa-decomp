@@ -284,7 +284,6 @@ void CDx3DSurface::SetSize(int iWidth, int iHeight, bool bUpdate)
 }
 
 // FUNCTION: 0x519460 ?SetProjection@CDx3DSurface@@QAEXMMM_N@Z
-// Near miss: the exe stores m_fFar later, once the angle is loaded..
 void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar, bool bForce)
 {
     if (m_pTarget == NULL)
@@ -294,11 +293,10 @@ void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar, bool bForc
 
     m_fFov = fFov;
     m_fNear = fNear;
-    m_fFar = fFar;
-
     int iHalfW = m_iWidth / 2;
     int iHalfH = m_iHeight / 2;
     m_fViewDist = iHalfW / (float)tan(fFov * 0.5f);
+    m_fFar = fFar;
     float fFovV = 2.0f * (float)atan(iHalfH / m_fViewDist);
 
     m_mProjection = ProjectionMatrix(fNear, fFar, fFov, fFovV);

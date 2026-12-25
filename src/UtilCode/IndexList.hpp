@@ -57,7 +57,7 @@ public:
     // makes an object, with bAtEnd in a new place; its place goes to puSlot
     T* AddNew(unsigned int* puSlot, bool bAtEnd = false)
     {
-        unsigned int uSlot;
+        DWORD uSlot;
         if (!bAtEnd && m_cFree.m_uCount != 0)
         {
             unsigned int uLast = m_cFree.m_uCount - 1;
@@ -98,7 +98,7 @@ public:
         {
             unsigned int uOld = m_cPtrList.m_uCount;
             m_cPtrList.Add(uSlot - uOld + 1, NULL);
-            for (unsigned int i = uOld; i < uSlot; i++)
+            for (DWORD i = uOld; i < uSlot; i++)
             {
                 m_cPtrList[i] = NULL;
                 m_cFree.Add(i);
@@ -111,8 +111,8 @@ public:
     }
     // whether there is an object in the place
     bool IsUsed(unsigned int uSlot) { return uSlot < m_cPtrList.GetCount() && m_cPtrList.m_pacList[uSlot]; }
-    void PutFree(const unsigned int& uSlot) { m_cFree.Add(uSlot); }
-    void Delete(unsigned int uSlot)
+    void PutFree(const DWORD& uSlot) { m_cFree.Add(uSlot); }
+    void Delete(DWORD uSlot)
     {
         if (IsUsed(uSlot))
         {
@@ -155,7 +155,7 @@ public:
     }
 
     CVarArray<T*>           m_cPtrList;       // +0x00
-    CVarArray<unsigned int> m_cFree;        // +0x14 places without an object
+    CVarArray<DWORD>        m_cFree;        // +0x14 places without an object
     unsigned int            m_uCurrent;     // +0x28 where the walk is
     bool                    m_bNoFirst;     // +0x2c place 0 is never used
 };

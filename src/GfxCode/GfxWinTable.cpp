@@ -13,7 +13,6 @@
 typedef int int32;
 
 // FUNCTION: 0x4f72e0 ??1SGfxTableCol@@QAE@XZ
-// FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
 // FUNCTION: 0x4f6a20 ?AddNode@?$CLinkIDList@USGfxTableCell@@I@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@XZ
 // FUNCTION: 0x4f6ba0 ?AddNode@?$CLinkIDList@USGfxTableRow@@I@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@ABI@Z
 // FUNCTION: 0x4f6d40 ??_G?$CLinkIDNode@USGfxTableCell@@I@@UAEPAXI@Z
@@ -21,6 +20,31 @@ typedef int int32;
 // FUNCTION: 0x4f6fa0 ??1SGfxTableRow@@QAE@XZ
 // FUNCTION: 0x4f7050 ?AddNode@?$CLinkIDList@USGfxTableCol@@I@@QAEPAV?$CLinkIDNode@USGfxTableCol@@I@@XZ
 // FUNCTION: 0x4f71b0 ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
+
+// FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
+SGfxTableCol::SGfxTableCol()
+{
+    lColumn = 0;
+    m_iWidth = 0;
+    m_iIndent = 0;
+    m_iHeaderHeight = 0;
+    m_dwUnk1c = 0;
+    m_iHeaderAlign = TABLE_ALIGN_LEFT;
+    m_iAlign = TABLE_ALIGN_LEFT;
+    m_bHidden = false;
+    m_bUnk20b1 = false;
+    m_bUnk20b2 = false;
+    m_bEditable = false;
+    m_bNoFill = false;
+    m_bHover = false;
+    m_bOwnerDraw = false;
+    m_bFocusEdit = true;
+    m_rcScreen.left = 0;
+    m_rcScreen.top = 0;
+    m_rcScreen.right = 0;
+    m_rcScreen.bottom = 0;
+    m_sHoverColor.Set(0xf5, 0x85, 0, 0);
+}
 
 // FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ
 // FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
@@ -169,7 +193,6 @@ void CGfxWinTable::Unknown30()
 }
 
 // FUNCTION: 0x4f33d0 ?Unknown31@CGfxWinTable@@UAEXXZ
-// Near miss: ebx is saved at another place.
 void CGfxWinTable::Unknown31()
 {
     if (m_pcTopRow && m_cRows.m_pcLastNode)
@@ -194,8 +217,9 @@ void CGfxWinTable::Unknown31()
             if (pcNode)
                 pcNode = pcNode->m_pcNext;
             if (!pcNode)
-                pcNode = m_cRows.m_pcFirstNode;
-            m_pcTopRow = pcNode;
+                m_pcTopRow = m_cRows.m_pcFirstNode;
+            else
+                m_pcTopRow = pcNode;
         }
         PlaceRows();
         CountRows();
@@ -205,24 +229,23 @@ void CGfxWinTable::Unknown31()
 }
 
 // FUNCTION: 0x4f34e0 ?AddColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@ABVCStr@@H@Z
-// Near miss: AddNode is expanded (see 0x4f7050).
 SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth)
 {
     int iColumn = m_cCols.m_uNodeCount;
-    SGfxTableCol* psColumn = m_cCols.AddNode()->m_pcItem;
+    SGfxTableCol* psColumn = m_cCols.AddItem();
     psColumn->lColumn = iColumn;
     psColumn->m_cText = rcText;
     if (iWidth >= 0)
         psColumn->m_iWidth = iWidth;
     if (m_pcSurface)
     {
-        psColumn->m_cHeaderFont.SetSurface(m_pcSurface);
-        psColumn->m_cFont.SetSurface(m_pcSurface);
+        psColumn->m_cHeaderFont.SetSurface(GetSurface());
+        psColumn->m_cFont.SetSurface(GetSurface());
     }
     psColumn->m_cHeaderFont.SetColor(0x7c, 0x81, 0x8a);
     psColumn->m_cHeaderFont.SetBold(true);
-    psColumn->m_cHeaderFont.Create("Tahoma", GetFont()->m_iSize + 1, GetFont()->m_iWidth + 1);
-    m_bColsChanged = true;
+    psColumn->m_cHeaderFont.Create("Tahoma", GetFont()->GetSize() + 1, GetFont()->GetWidth() + 1);
+    SetColsChanged();
     return psColumn;
 }
 
@@ -453,7 +476,6 @@ bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: 0x4f4410 ?PlaceColumns@CGfxWinTable@@QAEXXZ
-// Near miss: ebx and ebp are swapped.
 void CGfxWinTable::PlaceColumns()
 {
     int iX = m_rcClient.left;
@@ -464,7 +486,11 @@ void CGfxWinTable::PlaceColumns()
         SGfxTableCol* psColumn = pcNode->GetItem();
         if (!psColumn->m_bHidden)
         {
-            psColumn->m_rcScreen.SetArea(iX, iTop, psColumn->m_iWidth, iHeight);
+            SRect& rrcPlace = psColumn->m_rcScreen;
+            rrcPlace.left = iX;
+            rrcPlace.top = iTop;
+            rrcPlace.right = iX + psColumn->m_iWidth - 1;
+            rrcPlace.bottom = iTop + iHeight - 1;
             iX += psColumn->m_iWidth + m_iColGap;
         }
         else
@@ -760,8 +786,18 @@ bool CGfxWinTable::ClearDirty()
     return true;
 }
 
+// The height of a text in a rectangle (placeholder name).
+inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop, int iRight, int iBottom, UINT uFormat)
+{
+    RECT rc;
+    rc.left = iLeft;
+    rc.top = iTop;
+    rc.right = iRight;
+    rc.bottom = iBottom;
+    return DrawText(hDC, rcText, rcText.GetLength(), &rc, uFormat);
+}
 // FUNCTION: 0x4f5450 ?MeasureHeader@CGfxWinTable@@QAEHXZ
-// Near miss: the order the text rectangle is filled in for DrawText.
+// Near miss: 2 lines, two registers loaded again in the other order behind the loop.
 int CGfxWinTable::MeasureHeader()
 {
     CGfxWinPart* pcSurface = m_pcSurface;
@@ -799,13 +835,7 @@ int CGfxWinTable::MeasureHeader()
                     uFormat |= DT_CENTER;
                     break;
                 }
-                RECT rcText;
-                rcText.left = rc.left;
-                rcText.top = rc.top;
-                rcText.bottom = iBottom;
-                rcText.right = rc.right;
-                psColumn->m_iHeaderHeight = DrawText(hDC, psColumn->m_cText, psColumn->m_cText.GetLength(),
-                    &rcText, uFormat);
+                psColumn->m_iHeaderHeight = MeasureText(hDC, psColumn->m_cText, rc.left, rc.top, rc.right, iBottom, uFormat);
                 TEXTMETRIC tm;
                 GetTextMetrics(hDC, &tm);
                 psColumn->m_iHeaderHeight -= tm.tmDescent;
@@ -971,9 +1001,10 @@ void CGfxWinTable::SelectRow(int iRow)
 }
 
 // FUNCTION: 0x4f5ff0 ?EditCell@CGfxWinTable@@QAEXPAUSGfxTableCell@@@Z
-// Near miss: ebx and ebp are swapped.
+// Near miss: one temporary too few in front of the last OnEdit.
 void CGfxWinTable::EditCell(SGfxTableCell* psCell)
 {
+    CGfxTxtWin* pcEdit;
     if (psCell && psCell->m_bEditable)
     {
         if (psCell == m_psEditCell)
@@ -998,11 +1029,17 @@ void CGfxWinTable::EditCell(SGfxTableCell* psCell)
             m_pcEdit->Show();
             return;
         }
+        m_psEditCell = NULL;
+        pcEdit = m_pcEdit;
     }
-    else if (m_pcNotify && m_psEditCell && m_pcEdit)
-        m_pcNotify->OnEdit(m_dwTag, m_psEditCell, false, m_pcEdit);
-    m_psEditCell = NULL;
-    m_pcEdit->Hide();
+    else
+    {
+        if (m_pcNotify && m_psEditCell && m_pcEdit)
+            m_pcNotify->OnEdit(m_dwTag, m_psEditCell, false, m_pcEdit);
+        m_psEditCell = NULL;
+        pcEdit = m_pcEdit;
+    }
+    pcEdit->Hide();
 }
 
 // Is the point in the rectangle?
@@ -1062,7 +1099,7 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
                                 {
                                     psCell = pcCellNode->m_pcItem;
                                     if (psCell && !psCell->m_bEnabled)
-                                        return pcWin;
+                                        goto Done;
                                 }
                                 break;
                             }
@@ -1071,7 +1108,7 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
                     }
                     if (bClick)
                     {
-                        if (m_pcSelected != pcNode)
+                        if (pcNode != m_pcSelected)
                             Select(pcNode);
                         else if (psCell)
                             EditCell(psCell);
@@ -1100,6 +1137,7 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
             }
         }
     }
+Done:
     return pcWin;
 }
 

@@ -1350,15 +1350,15 @@ int CClientComm::ReceiveAckConnect()
         return 0;
     }
     g_pGame->GetSelf()->m_pNet->Touch();
-#define ACK_MSG ((SAckConnect*)m_cPeer.m_abData)
-    DWORD dwNetId = ACK_MSG->m_dwNetId;
-    BYTE byType = ACK_MSG->m_byType;
-    BYTE byIndex = ACK_MSG->m_byIndex;
-    int iResult = ACK_MSG->m_iResult;
-    m_cUnkf61 = ACK_MSG->m_cUnk0a;
-    m_cUnkf62 = ACK_MSG->m_cUnk0b;
-    m_bUnkf63 = ACK_MSG->m_byUnk0c;
-    SStationLogin* psLogin = &ACK_MSG->m_sLogin;
+    SAckConnect* psMsg = (SAckConnect*)m_cPeer.m_abData;
+    int iResult = psMsg->m_iResult;
+    BYTE byType = psMsg->m_byType;
+    BYTE byIndex = psMsg->m_byIndex;
+    DWORD dwNetId = psMsg->m_dwNetId;
+    m_cUnkf61 = psMsg->m_cUnk0a;
+    m_cUnkf62 = psMsg->m_cUnk0b;
+    m_bUnkf63 = psMsg->m_byUnk0c;
+    SStationLogin* psLogin = &psMsg->m_sLogin;
     if (m_pStationLogin != NULL)
     {
         delete m_pStationLogin;
@@ -1373,17 +1373,17 @@ int CClientComm::ReceiveAckConnect()
     if (iResult == CONNECT_OK || iResult == 15)
     {
         m_iState = CONNECT_OK;
-        pcSelf->m_pNet->m_cServer = m_cPeer;
-        g_cLog.Printf("::ReceiveAckConnect [%s][%d]", inet_ntoa(pcSelf->m_pNet->m_cServer.m_cAddr.sin_addr),
-                      ntohs(pcSelf->m_pNet->m_cServer.m_cAddr.sin_port));
+        pcSelf->m_pNet->SetServer(m_cPeer);
+        g_cLog.Printf("::ReceiveAckConnect [%s][%d]", pcSelf->m_pNet->GetServerHost(),
+                      pcSelf->m_pNet->GetServerPort());
         switch (byType)
         {
         case 1:
             {
                 pcSelf->m_bPlayerInfoSet = false;
-                pcSelf->SetPlayerInfo((CGamePlayer*)ACK_MSG->m_sLogin.m_acName);
+                pcSelf->SetPlayerInfo((CGamePlayer*)psMsg->m_sLogin.m_acName);
                 pcSelf->m_bPlayerInfoSet = true;
-#define ACK_PLAYER ((CGamePlayer*)&ACK_MSG->m_sLogin)
+#define ACK_PLAYER ((CGamePlayer*)&psMsg->m_sLogin)
                 g_cLog.Printf("STATUS FLAGS: 0x%08X", ACK_PLAYER->m_dwFlags);
                 if (ACK_PLAYER->m_dwUnk38 != 0)
                 {
@@ -2111,7 +2111,7 @@ void CClientComm::TCPRead(SOCKET hSocket)
             memcpy(psReq->m_pcData + psReq->m_uReceived, pcData, iLen);
             psReq->m_uReceived += iLen;
             if (psReq->m_uReceived < psReq->m_uSize)
-                return;
+                break;
             psReq->m_bDone = true;
             CCompress cCompress;
             psReq->m_pcData = cCompress.Expand(psReq->m_pcData, &psReq->m_uSize);
@@ -2158,7 +2158,7 @@ void CClientComm::TCPRead(SOCKET hSocket)
                 break;
             case 11:
                 ReceiveOnlineGameInfo((SOnlinePlayer*)psReq->m_pcData, psReq->m_uSize / sizeof(SOnlinePlayer));
-                break;
+                // fall through
             case 12:
                 {
                     unsigned int uCount = (psReq->m_uSize - sizeof(SSquadInfo)) / sizeof(SSquadInfoMember);
@@ -2198,7 +2198,7 @@ void CClientComm::TCPRead(SOCKET hSocket)
                         g_cLog.Printf("Content-Length: %d", lSize);
                         m_dwRecvTotal = lSize;
                     }
-                    m_dwRecvStart = g_pTimer->m_dwNow;
+                    SetRecvStart(g_pTimer->m_dwNow);
                     if (i < iLen - 4)
                     {
                         m_iRecvFileState = 2;
@@ -2236,7 +2236,7 @@ void CClientComm::TCPRead(SOCKET hSocket)
                 g_cLog.Printf("PANIC ::DoWMCommand could not open fil %s", m_acLocalFile);
                 ShutdownTCPBySocket(hSocket);
                 m_uDownloadErrors++;
-                return;
+                break;
             }
             fwrite(pcData, iLen, 1, pFile);
             fclose(pFile);
@@ -2247,7 +2247,7 @@ void CClientComm::TCPRead(SOCKET hSocket)
             {
                 if ((int)(m_dwUnkfc4 * 1000.0f / m_dwUnkfc0) % 20 == 0)
                     RefreshUpdateWnd();
-                return;
+                break;
             }
             ShutdownTCPBySocket(hSocket);
             psReq->m_bDone = true;

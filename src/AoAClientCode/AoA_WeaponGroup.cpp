@@ -279,7 +279,7 @@ void CWeaponGroupDisp::DrawGuns()
     {
         int iGunX = i * m_iGunWidth + ptStart.x;
         DWORD dwColor;
-        if (m_cBtns[i].m_bDown)
+        if (m_cBtns.GetList()[i].m_bDown)
             dwColor = m_sOnColor.m_dwPacked;
         else
             dwColor = m_sWireColor.m_dwPacked;

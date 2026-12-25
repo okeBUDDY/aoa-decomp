@@ -3,7 +3,7 @@
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
-#include "../UtilCode/Mutex.hpp"      // unused
+#include "../UtilCode/Random.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -275,7 +275,6 @@ void CDxGunHeat::SetPos(float fX, float fY)
 }
 
 // FUNCTION: 0x530fb0 ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
-// Near miss: only stack slots differ: the exe gives sDisc a slot of its own, ours shares the one of pcGun.
 void CDxGunHeat::Update(CGunShipSystem* pcGun)
 {
     if (m_cDisc.GetVertexCount() == 0 || m_cRing.GetVertexCount() == 0)
@@ -285,12 +284,8 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     {
         if (m_iCharge != NO_GUN)
         {
-            SGfxColor sGray;
-            sGray.Set(0x55, 0x55, 0x55, 0x55);
-            m_cDisc.SetAllColors(sGray);
-            SGfxColor sRing;
-            sRing.Set(0x37, 0x37, 0x37, 0x37);
-            m_cRing.SetAllColors(sRing);
+            m_cDisc.SetAllColors(SGfxColor(0x55, 0x55, 0x55, 0x55));
+            m_cRing.SetAllColors(SGfxColor(0x37, 0x37, 0x37, 0x37));
         }
         m_iCharge = NO_GUN;
     }
@@ -334,6 +329,7 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     m_iCharge = (int)pcGun->GetF84();
 
     // the disc shows the heat, from blue to red
+    PALETTEENTRY sDisc;
     int iHeat = pcGun->m_sHeat;
     int iHigh = pcGun->m_sHeatHigh;
     if (iHeat != m_iHeat && iHigh != 0)
@@ -353,28 +349,27 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
             sSlice.SetRGB(255, 255 + (iWarm - iHeat) * 255 / (iHigh - iWarm), 0);
         }
 
-        SGfxColor sDisc;
-        sDisc.m_ucAlpha = 0x5a;
+        sDisc.peFlags = 0x5a;
         int iHalf = iHigh >> 1;
         int iPart = iHeat;
         if (iPart < 0)
             iPart = 0;
         if (iPart <= iHalf)
         {
-            sDisc.m_ucBlue = 255 - iPart * 141 / iHalf;
-            sDisc.m_ucGreen = iPart * 162 / iHalf;
-            sDisc.m_ucRed = iPart * 164 / iHalf;
+            sDisc.peBlue = 255 - iPart * 141 / iHalf;
+            sDisc.peGreen = iPart * 162 / iHalf;
+            sDisc.peRed = iPart * 164 / iHalf;
         }
         else
         {
             iPart -= iHalf;
-            sDisc.m_ucBlue = 114 - iPart * 114 / (iHigh - iHalf);
-            sDisc.m_ucGreen = 162 - iPart * 162 / (iHigh - iHalf);
-            sDisc.m_ucRed = 164 + iPart * 91 / (iHigh - iHalf);
+            sDisc.peBlue = 114 - iPart * 114 / (iHigh - iHalf);
+            sDisc.peGreen = 162 - iPart * 162 / (iHigh - iHalf);
+            sDisc.peRed = 164 + iPart * 91 / (iHigh - iHalf);
         }
 
         BYTE ucAlpha = iHeat * 255 / iHigh;
-        m_cDisc.SetAllColors(sDisc);
+        m_cDisc.SetAllColors((SGfxColor&)sDisc);
         sSlice.m_ucAlpha = ucAlpha;
         m_cDisc.SetColor(0, 1, sSlice.GetARGB());
         sSlice.m_ucAlpha = 0xbe - (ucAlpha >> 2);

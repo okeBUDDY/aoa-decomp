@@ -123,7 +123,9 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     }
     m_vDir.Cross(m_vRight, m_vUp);
     m_vDir.NormalizeLen();
-    m_cPlace.SetAxes3(m_vRight, m_vUp, m_vDir);
+    m_cPlace.m_vRight = m_vRight;
+    m_cPlace.m_vUp = m_vUp;
+    m_cPlace.m_vDir = m_vDir;
     if (!m_bTurns)
     {
         m_cPlace.Turn(pcFrame);

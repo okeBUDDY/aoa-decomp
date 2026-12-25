@@ -51,7 +51,7 @@ void CGameWndMgr::OnButton(UINT uMsg)
     switch (uMsg)
     {
     case WM_LBUTTONDBLCLK:
-        m_sButtons.m_bDouble = 1;
+        m_sButtons.SetDouble(1);
         m_sLeft.m_iX = m_iCursorX;
         m_sLeft.m_bDown = true;
         m_sLeft.m_bPressed = true;
@@ -62,7 +62,7 @@ void CGameWndMgr::OnButton(UINT uMsg)
         m_dwEventTime = dwNow;
         break;
     case WM_LBUTTONDOWN:
-        m_sButtons.m_bLeft = 1;
+        m_sButtons.SetLeft(1);
         m_sLeft.m_iX = m_iCursorX;
         m_sLeft.m_bDown = true;
         m_sLeft.m_bPressed = true;
@@ -73,30 +73,30 @@ void CGameWndMgr::OnButton(UINT uMsg)
         m_dwEventTime = dwNow;
         break;
     case WM_RBUTTONDOWN:
-        m_sButtons.m_bRight = 1;
+        m_sButtons.SetRight(1);
         m_sRight.m_iX = m_iCursorX;
-        m_sRight.m_iY = m_iCursorY;
         m_sRight.m_bDown = true;
         m_sRight.m_bPressed = true;
+        m_sRight.m_iY = m_iCursorY;
         dwNow = g_pTimer->m_dwNow;
         m_iLastEvent = MOUSE_EVENT_RIGHT;
         m_sRight.m_dwDownTime = dwNow;
         m_dwEventTime = dwNow;
         break;
     case WM_MBUTTONDOWN:
-        m_sButtons.m_bMiddle = 1;
+        m_sButtons.SetMiddle(1);
         m_sMiddle.m_iX = m_iCursorX;
-        m_sMiddle.m_iY = m_iCursorY;
         m_sMiddle.m_bDown = true;
         m_sMiddle.m_bPressed = true;
+        m_sMiddle.m_iY = m_iCursorY;
         dwNow = g_pTimer->m_dwNow;
         m_iLastEvent = MOUSE_EVENT_MIDDLE;
         m_sMiddle.m_dwDownTime = dwNow;
         m_dwEventTime = dwNow;
         break;
     case WM_LBUTTONUP:
-        m_sButtons.m_bLeft = 0;
-        m_sButtons.m_bDouble = 0;
+        m_sButtons.SetLeft(0);
+        m_sButtons.SetDouble(0);
         m_sLeft.m_bDown = false;
         dwNow = g_pTimer->m_dwNow;
         m_iLastEvent = MOUSE_EVENT_LEFT;
@@ -104,7 +104,7 @@ void CGameWndMgr::OnButton(UINT uMsg)
         m_dwEventTime = dwNow;
         break;
     case WM_RBUTTONUP:
-        m_sButtons.m_bRight = 0;
+        m_sButtons.SetRight(0);
         m_sRight.m_bDown = false;
         dwNow = g_pTimer->m_dwNow;
         m_iLastEvent = MOUSE_EVENT_RIGHT;
@@ -112,7 +112,7 @@ void CGameWndMgr::OnButton(UINT uMsg)
         m_dwEventTime = dwNow;
         break;
     case WM_MBUTTONUP:
-        m_sButtons.m_bMiddle = 0;
+        m_sButtons.SetMiddle(0);
         m_sMiddle.m_bDown = false;
         dwNow = g_pTimer->m_dwNow;
         m_iLastEvent = MOUSE_EVENT_MIDDLE;

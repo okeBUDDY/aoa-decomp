@@ -279,7 +279,11 @@ public:
     }
     SMeshFace* GetFace(unsigned int uFace) { return &m_cFaces.m_pacList[uFace]; }
     void SetActiveConfig(CMeshRenderConfig* pcConfig) { m_pcActiveRenderConfig = pcConfig; }
-    CMeshRenderConfig* AddConfig() { return m_cConfigs.AddNode()->m_pcItem; }
+    CMeshRenderConfig* AddConfig()
+    {
+        CLinkIDNode<CMeshRenderConfig, unsigned int>* pcNode = m_cConfigs.AddNode();
+        return pcNode->m_pcItem;
+    }
 
     CStr     m_cUnk204;
     DWORD    m_dwUnk210;

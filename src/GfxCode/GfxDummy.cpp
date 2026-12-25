@@ -1,6 +1,5 @@
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
 #include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -12,6 +11,7 @@
 
 // FUNCTION: 0x50ed30 ??0CGfxDummy@@QAE@ABVCStr@@@Z
 CGfxDummy::CGfxDummy(const CStr& rcName)
+    : m_cStates(true)
 {
     SetType(ceTypeDummy);
     m_dwUnk208 = 1;
@@ -100,8 +100,9 @@ void CGfxDummy::Read(CDataStream& rcStream)
     rcStream.Skip(sizeof(uint32));
     uint32 uVersion;
     rcStream.Read(uVersion);
-#line 417 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
-    AOA_ASSERT((uVersion & 0xffff0000) == 0x10000);
+#line 416 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
+    if ((uVersion & 0xffff0000) != 0x10000)
+        AOA_ASSERT(false);
     uint32 uMinor = uVersion & 0xffff;
     if (uMinor >= 1)
     {

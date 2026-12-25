@@ -544,7 +544,7 @@ bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// Near miss: register choices, and one stack store of iExtra less.
+// Near miss: 17 lines around the line under the name; iExtra stays in a register, the exe stores it.
 // FUNCTION: 0x419720 ?Unknown4@CSquadPopupWin@@UAE_NXZ
 bool CSquadPopupWin::Unknown4()
 {
@@ -563,17 +563,17 @@ bool CSquadPopupWin::Unknown4()
     else
         m_cTable.ClearBackColor();
 
-    int iBottom = -m_rcBottomLeft.GetHeight() + ((SRect&)m_rcWin).GetHeight();
+    int iBottom = -m_rcBottomLeft.GetHeight() + GetHeight();
     DrawPart(pcSurface, 0, 0, m_rcTopLeft);
     DrawPart(pcSurface, 0, iBottom, m_rcBottomLeft);
-    int iRight = ((SRect&)m_rcWin).GetWidth() - m_rcTopRight.GetWidth();
+    int iRight = GetWidth() - m_rcTopRight.GetWidth();
     DrawPart(pcSurface, iRight, 0, m_rcTopRight);
     DrawPart(pcSurface, iRight, iBottom, m_rcBottomRight);
 
     // the edges between the corners go on with the last pixels of the corners
     int i;
     int iPos, iLen;
-    iLen = ((SRect&)m_rcWin).GetWidth() - m_rcTopRight.GetWidth() - m_rcTopLeft.GetWidth();
+    iLen = GetWidth() - m_rcTopRight.GetWidth() - m_rcTopLeft.GetWidth();
     iPos = m_rcTopLeft.GetWidth();
     for (i = 0; i < 6; i++)
         pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
@@ -582,10 +582,10 @@ bool CSquadPopupWin::Unknown4()
     {
         // the line under the name
         SRect rc;
-        rc.left = m_rcName.left + m_rcTopLeft.left + 5;
-        rc.right = m_iNameRoom + m_rcTopLeft.left;
-        rc.top = m_rcTopLeft.top;
         rc.bottom = m_rcTopLeft.bottom;
+        rc.right = m_iNameRoom + m_rcTopLeft.left;
+        rc.left = m_rcName.left + m_rcTopLeft.left + 5;
+        rc.top = m_rcTopLeft.top;
         POINT pt;
         pt.x = m_rcName.left + iExtra + 5;
         pt.y = 0;

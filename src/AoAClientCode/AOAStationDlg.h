@@ -138,6 +138,7 @@ public:
     void Resize();                      // 0x458970 (WM_SIZE)
     void InitControls(HWND hDlg);       // 0x457810
     void FillDisplayCombos();           // 0x457e80
+    void InitMessages(HWND hWnd);
     void MeasureLayout();               // 0x458af0
     // Distance of a control's top-left from the client area's bottom-right
     // corner, and optionally its height (the WM_SIZE handler keeps it there).

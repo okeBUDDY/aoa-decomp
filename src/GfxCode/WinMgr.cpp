@@ -244,8 +244,10 @@ void CWinMgr::Write(CDataStream* pcStream)
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxWin* pcWin = pcNode->m_pcItem;
+#define IsEmpty IsBlank
 #line 376 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
-        AOA_ASSERT(pcWin->GetName().IsBlank() == false);
+        AOA_ASSERT(pcWin->GetName().IsEmpty() == false);
+#undef IsEmpty
         pcWin->m_sRef.m_cName.Write(*pcStream);
         pcWin->Write(pcStream);
     }

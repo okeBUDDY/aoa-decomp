@@ -59,6 +59,14 @@ public:
     bool        m_bInUse;                // +0x4a5
 };
 
+// The size of a placed image.
+struct SElemSize
+{
+    void Set(int iWidth, int iHeight) { cx = iWidth; cy = iHeight; }
+    int cx;
+    int cy;
+};
+
 // 0x68-byte record of m_a2af0: a placed image with its own use of a texture
 // frame (CVarArray<SGfxElem4424e0>::Remove is 0x4424e0 and Add 0x442660).
 struct SGfxElem4424e0
@@ -72,8 +80,7 @@ struct SGfxElem4424e0
     DWORD     uTextureID;                // +0x44 (original name)
     DWORD     m_dwUseId;                 // +0x48 the use to free
     DWORD     m_dwUnk4c;
-    DWORD     m_dwUnk50;
-    DWORD     m_dwUnk54;
+    SElemSize m_sSize;                   // +0x50
     SRect     m_rcPlace;                 // +0x58
 };
 
@@ -237,6 +244,7 @@ public:
     CVector                         m_vCamRight;              // +0x26b8
     BYTE                            m_abUnrecovered1[0x10];   // +0x26c4
     CVarArray<CGfxElem26d4>         m_a26d4;                  // +0x26d4
+    void SetUnk26e8(bool bOn) { m_bUnk26e8 = bOn; }
     bool                            m_bUnk26e8;               // +0x26e8
     bool                            m_bUnk26e9;
     bool                            m_bUnk26ea;
@@ -275,6 +283,7 @@ public:
     CDxGunshot*                     m_p2c90;                  // +0x2c90
     CDxShotHit*                     m_p2c94;                  // +0x2c94
     CDxStarmap*                     m_pcDxStarmap;            // +0x2c98
+    CDxGunHeatDisplay* GetGunHeatDisplay() { return m_p2c9c; }
     CDxGunHeatDisplay*                     m_p2c9c;                  // +0x2c9c
     CDxCenterAim*              m_pWarning;               // +0x2ca0
     CSimpleVarArray<SGfxElem41ea50> m_a2ca4;                  // +0x2ca4
@@ -294,7 +303,7 @@ public:
     CGfx50a250*                     m_pcAppFont;            // +0x45d4
     CPointProjector*                m_pcProjector;            // +0x45d8
     CGfxLinkList                      m_c45dc;                  // +0x45dc
-    CSimpleVarArray<SGfxElem441ce0> m_a45ec;                  // +0x45ec
+    CSimpleVarArray<CVector>        m_a45ec;                  // +0x45ec the places of the marked ships on the screen
     CShotPredictor                  m_cPredictor;                 // +0x4600
     CVarArray<SGfxElem41ea50>       m_cMarkColors;            // +0x4610 by brightness
     CStarMap*                       m_pcStarMap;              // +0x4624

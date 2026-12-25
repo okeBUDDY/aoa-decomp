@@ -10,6 +10,24 @@
 #define LIST_VERTICES 0x1000
 #define LIST_INDICES  0x2800
 
+// Lists of ids copy with memcpy from the start (compare SquadMgr.hpp).
+inline CVarArray<DWORD>::CVarArray()
+{
+    m_uCount = 0;
+    m_uFree = 0;
+    m_uGrowBy = 2;
+    m_pacList = NULL;
+    m_bSimpleCopy = true;
+}
+
+// The exe makes the list of free blocks without an argument.
+inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true)
+{
+    m_cPtrList.SetGrowBy(32);
+    m_cFree.SetGrowBy(32);
+    m_uCurrent = (unsigned int)-1;
+}
+
 // FUNCTION: 0x52e210
 // FUNCTION: 0x52e240
 CVarArray<SDxDrawStats> CDxFVFGroupMgr::s_cStats(true);
@@ -270,7 +288,6 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
 
 // FUNCTION: 0x52f0e0 ??1?$CIndexList@USDxFVFItem@@@@QAE@XZ
 // FUNCTION: 0x52f230 ?AddNew@?$CIndexList@USDxFVFItem@@@@QAEPAUSDxFVFItem@@PAI_N@Z
-// Near miss: the exe calls CSimpleVarArray's constructor for m_cFree; with that type here the constructor 0x52e290 no longer matches.
 // FUNCTION: 0x52f3c0 ??1?$CIndexList@USDxFVFLook@@@@QAE@XZ
 // FUNCTION: 0x52f490 ?AddNew@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@PAI_N@Z
 // FUNCTION: 0x52f5f0 ?GetNext@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@XZ

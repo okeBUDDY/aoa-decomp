@@ -112,13 +112,10 @@ void CAoATgtWin::Write(CDataStream& rcStream)
     rcStream.Write((uint32)m_bView);
 }
 
-// Near miss: the exe compares the file id in memory and keeps this in another register.
-// The exe returns nothing here, though the function that this overrides returns a bool.
-#pragma warning(disable : 4716)
 // FUNCTION: 0x41acd0 ?Read@CAoATgtWin@@UAE_NAAVCDataStream@@@Z
 bool CAoATgtWin::Read(CDataStream& rcStream)
 {
-    CGfxWinBase::Read(rcStream);
+    bool bRet = CGfxWinBase::Read(rcStream);
     if (rcStream.GetReadLeft() >= sizeof(uint32) && *(uint32*)rcStream.GetReadPtr(0) == TGTWIN_MAGIC)
     {
         rcStream.Skip(sizeof(uint32));
@@ -131,8 +128,8 @@ bool CAoATgtWin::Read(CDataStream& rcStream)
             m_bView = uView != 0;
         }
     }
+    return bRet;
 }
-#pragma warning(default : 4716)
 
 // a frame's axes, copied out
 static inline void GetRightAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vRight.x, pcFrame->m_vRight.y, pcFrame->m_vRight.z); }

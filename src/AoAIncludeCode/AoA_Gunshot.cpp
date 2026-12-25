@@ -252,7 +252,8 @@ inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
     }
 }
 
-// NEAR MISS: 28 bytes, the operand order of two products in the second CrossWith.
+// NEAR MISS: ten instructions: one product of the second CrossWith (one more expression before it
+// turns it round) and where the zero of the first loop's i stands among the position's copies.
 // FUNCTION: 0x491520
 void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 {

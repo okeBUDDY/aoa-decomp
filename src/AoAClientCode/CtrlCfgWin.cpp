@@ -662,9 +662,10 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
     sRight.SetPosSize(iTexX, 10, 6, 24);
     sBottom.SetPosSize(iTexX + 6, 10, -6, 24);
     m_cBlock.SetFrameTex(psBtn->m_iBlock, &sLeft, &sTop, &sRight, &sBottom, 128, 128);
-    psBtn->m_iLine = m_cText.Add(pcText, 0, 0, NULL, &sColor);
+    int iLine = m_cText.Add(pcText, 0, 0, NULL, &sColor);
+    psBtn->m_iLine = iLine;
+    SWinPoint* psSize = m_cText.GetSize(iLine);
     psBtn->m_iWidth = 80;
-    SWinPoint* psSize = m_cText.GetSize(psBtn->m_iLine);
     if (psSize)
         psBtn->m_iWidth = psSize->x + 16;
     SRect sRect;

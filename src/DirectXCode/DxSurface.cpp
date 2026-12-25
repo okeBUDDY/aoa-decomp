@@ -484,9 +484,10 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup
 // file), emitted out of line because the pixel-op table takes its address.
 void CDxSurface::Unsupported()
 {
-#line 432
+#line 432 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.hpp"
     AOA_ASSERT(false);
 }
+#line 505 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
 
 // FUNCTION: 0x549d30 ?SetPixel16@CDxSurface@@QAEXHHK@Z
 void CDxSurface::SetPixel16(int x, int y, DWORD dwColor)
@@ -765,14 +766,8 @@ void CDxSurface::Free()
     m_uWidth = 0;
     m_uHeight = 0;
     m_dwUnk70 = 0;
-    m_rcArea.left = 0;
-    m_rcArea.top = 0;
-    m_rcArea.right = 0;
-    m_rcArea.bottom = 0;
-    m_rcSurface.left = 0;
-    m_rcSurface.top = 0;
-    m_rcSurface.right = 0;
-    m_rcSurface.bottom = 0;
+    m_rcArea.SetAll(0, 0, 0, 0);
+    m_rcSurface.SetAll(0, 0, 0, 0);
     m_bUnk94 = false;
     m_bUnk96 = false;
     m_bLocked = false;
@@ -822,31 +817,32 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
 void CDxSurface::Backup(int iIndex)
 {
     unsigned int uFirst, uLast;
-    if (iIndex < 0)
+    if (iIndex >= 0)
+        uFirst = uLast = iIndex;
+    else
     {
         uFirst = 0;
         uLast = m_cSurfaceList.m_uCount - 1;
     }
-    else
-        uFirst = uLast = iIndex;
     for (unsigned int i = uFirst; i <= uLast; i++)
     {
+        SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
         if (IsVideoMemory(i))
         {
-            SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
-            if (!psInfo->piDxSurfaceBkp)
+            if (psInfo->piDxSurfaceBkp)
             {
-                DxLog(g_pDx7Api, "Missing Backup Surface. size(%d, %d)",
-                      m_dwSurfWidth, m_dwSurfHeight);
-            }
-            else
-            {
-                RECT rc = *(RECT*)&m_rcSurface;
+                SRect rcAll;
+                rcAll = m_rcSurface;
+                SRect rc;
+                rc = rcAll;
                 POINT sPos;
                 sPos.x = 0;
                 sPos.y = 0;
-                DxBltFast(psInfo->piDxSurfaceBkp, &sPos, psInfo->piDxSurface, &rc);
+                DxBltFast(psInfo->piDxSurfaceBkp, &sPos, psInfo->piDxSurface, (RECT*)&rc);
             }
+            else
+                DxLog(g_pDx7Api, "Missing Backup Surface. size(%d, %d)",
+                      m_dwSurfWidth, m_dwSurfHeight);
         }
     }
 }
@@ -1043,7 +1039,7 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
             DxLog(g_pDx7Api, "(Error) File(%s) Line(%d) INVALID RECT TgtPos(%d %d) SrcRect(%d %d %d %d)",
                   __FILE__, __LINE__, psPos->x, psPos->y,
                   psRect->left, psRect->top, psRect->right, psRect->bottom);
-            return DDERR_INVALIDRECT;
+            return hr;
         }
 #line 1353
         DxLog(g_pDx7Api, "(Error) File(%s) Line(%d) HRESULT(%s) ", __FILE__, __LINE__, DxErrorString(hr));
@@ -1060,14 +1056,20 @@ HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc)
     SRect rc;
     if (prc)
     {
-        rc = *prc;
+        SRect rcPart;
+        rcPart = *prc;
+        rc = rcPart;
         rc.left += m_rcArea.left;
         rc.top += m_rcArea.top;
         rc.right += m_rcArea.left;
         rc.bottom += m_rcArea.top;
     }
     else
-        rc = m_rcArea;
+    {
+        SRect rcAll;
+        rcAll = m_rcArea;
+        rc = rcAll;
+    }
     rc.right++;
     rc.bottom++;
     HRESULT hr = pcDest->m_cSurfaceList[pcDest->m_uCurrent].piDxSurface->BltFast(ppt->x, ppt->y,
@@ -1139,8 +1141,6 @@ void CDxSurface::SetTransparencyColor(DWORD dwColor, DWORD dwLow, int iIndex)
 }
 
 // FUNCTION: 0x54b460 ?InitPixelMaskInfo@CDxSurface@@QAEXH@Z
-// Near miss (113 bytes): the original schedules each channel's next mask load
-// above the previous channel's m_uBits/m_uShift stores; ours stores first.
 void CDxSurface::InitPixelMaskInfo(int iIndex)
 {
     SDxSurfaceBuffer& rcBuf = m_cSurfaceList[iIndex];
@@ -1157,10 +1157,19 @@ void CDxSurface::InitPixelMaskInfo(int iIndex)
     rcBuf.m_sGreen.m_dwMask = psFormat->dwGBitMask;
     rcBuf.m_sBlue.m_dwMask = psFormat->dwBBitMask;
     rcBuf.m_sAlpha.m_dwMask = psFormat->dwRGBAlphaBitMask;
-    rcBuf.m_sRed.CalcShiftBits();
-    rcBuf.m_sGreen.CalcShiftBits();
-    rcBuf.m_sBlue.CalcShiftBits();
-    rcBuf.m_sAlpha.CalcShiftBits();
+    unsigned int uBits, uShift;
+    CalcShiftBits(rcBuf.m_sRed.m_dwMask, uBits, uShift);
+    rcBuf.m_sRed.m_uBits = uBits;
+    rcBuf.m_sRed.m_uShift = uShift;
+    CalcShiftBits(rcBuf.m_sGreen.m_dwMask, uBits, uShift);
+    rcBuf.m_sGreen.m_uBits = uBits;
+    rcBuf.m_sGreen.m_uShift = uShift;
+    CalcShiftBits(rcBuf.m_sBlue.m_dwMask, uBits, uShift);
+    rcBuf.m_sBlue.m_uBits = uBits;
+    rcBuf.m_sBlue.m_uShift = uShift;
+    CalcShiftBits(rcBuf.m_sAlpha.m_dwMask, uBits, uShift);
+    rcBuf.m_sAlpha.m_uBits = uBits;
+    rcBuf.m_sAlpha.m_uShift = uShift;
     rcBuf.m_dwUnkc0 = (((rcBuf.m_sAlpha.m_uBits << 4 | rcBuf.m_sRed.m_uBits) << 4
                         | rcBuf.m_sGreen.m_uBits) << 4) | rcBuf.m_sBlue.m_uBits;
 }

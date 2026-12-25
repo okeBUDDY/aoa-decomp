@@ -135,8 +135,12 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                     {
                         unsigned int uDisp = g_cDispMgr.Find(*pc);
                         if (uDisp)
+                        {
                             psMsg->m_cTarget.AddUnk38(uDisp);
-                        pc++;
+                            pc++;
+                        }
+                        else
+                            pc++;
                     }
                     if (*pc == ':')
                         pc++;

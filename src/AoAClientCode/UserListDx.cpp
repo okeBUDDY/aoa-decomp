@@ -3,7 +3,6 @@
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4849e0.
 #include "../UtilCode/Timer.hpp"      // unused
-#include "../UtilCode/Compress.hpp"      // unused
 #define LINKLIST_DEFINE_FIND
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -68,17 +67,17 @@ bool SUserEntry::Update(unsigned int uColumn)
             }
             break;
         case USERCOL_DISPOSITION:
-            cText.Set(g_cDispMgr.m_cInfos[m_pcShip->m_iWindowMode].m_acKey);
+            cText = g_cDispMgr.m_cInfos[m_pcShip->m_iWindowMode].m_acKey;
             pcText = cText.m_pcStr;
             break;
         case USERCOL_TEAM:
-            if (m_pcShip->m_pTeam)
-                pcText = m_pcShip->m_pTeam->m_szName;
-            else
+            if (!m_pcShip->m_pTeam)
             {
                 cText.Set("---");
                 pcText = cText.m_pcStr;
             }
+            else
+                pcText = m_pcShip->m_pTeam->m_szName;
             break;
         case USERCOL_PING:
             cText.Format("%d", m_pcShip->m_dwPing);
@@ -113,7 +112,6 @@ bool SUserEntry::Update(unsigned int uColumn)
 
 // FUNCTION: 0x47da90 ??0CUserPanel@@QAE@XZ
 
-// Near miss: store order in the members.
 // FUNCTION: 0x47dad0 ??0CUserListDx@@QAE@XZ
 CUserListDx::CUserListDx() : CGfxWin(NULL)
 {
@@ -122,8 +120,7 @@ CUserListDx::CUserListDx() : CGfxWin(NULL)
     m_pc3D = NULL;
     m_pcChatWin = NULL;
     m_uSourceSurfaceID = 0;
-    m_iCornerWidth = 16;
-    m_iCornerHeight = 16;
+    m_sCorner.Set(16, 16);
     m_iBorder = 4;
     m_iMarginRight = 0;
     m_iMarginBottom = 0;
@@ -143,11 +140,10 @@ CUserListDx::CUserListDx() : CGfxWin(NULL)
     m_cBackground.Setup(true, true, false, 1);
     m_cPanelList.Setup(true, true, false, 1);
     m_cBackFrame.Setup(true, true, false, 0);
-    m_iHoverSeg = -1;
     m_iBackFrame = -1;
-    m_iColumnsWidth = 128;
-    m_iColumnsHeight = 16;
+    m_sColumns.Set(128, 16);
     m_iColumnsLeft = m_iBorder + 3;
+    m_iHoverSeg = -1;
     m_bShowFps = false;
     m_bShowShields = false;
 }
@@ -178,18 +174,18 @@ void CUserListDx::Setup()
         switch (i)
         {
         case 0:
-            psPart->m_sTex.SetPosSize(100, 19, pcThis->m_iCornerWidth, pcThis->m_iCornerHeight);
+            psPart->m_sTex.SetPosSize(100, 19, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
             break;
         case 1:
-            psPart->m_sTex.SetPosSize(127 - m_iCornerWidth, 19, m_iCornerWidth, m_iCornerHeight);
+            psPart->m_sTex.SetPosSize(127 - m_sCorner.m_iWidth, 19, m_sCorner.m_iWidth, m_sCorner.m_iHeight);
             break;
         case 2:
         case 9:
-            psPart->m_sTex.SetPosSize(127 - pcThis->m_iCornerWidth, 73 - pcThis->m_iCornerHeight, pcThis->m_iCornerWidth, pcThis->m_iCornerHeight);
+            psPart->m_sTex.SetPosSize(127 - pcThis->m_sCorner.m_iWidth, 73 - pcThis->m_sCorner.m_iHeight, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
             break;
         case 3:
         case 8:
-            psPart->m_sTex.SetPosSize(100, 73 - pcThis->m_iCornerHeight, pcThis->m_iCornerWidth, pcThis->m_iCornerHeight);
+            psPart->m_sTex.SetPosSize(100, 73 - pcThis->m_sCorner.m_iHeight, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
             break;
         case 4:
             psPart->m_sTex.SetPosSize(100, 27, pcThis->m_iBorder, 38);
@@ -469,7 +465,6 @@ bool CUserListDx::Read(CDataStream* pcStream, bool bSize)
 static CLinkIDNode<SUserEntry, unsigned int>* s_pcHoverNode = NULL;     // 0x5e3924
 static unsigned int s_uHoverColumn = USERCOL_COUNT;                     // 0x5cd0cc
 
-// Near miss: register choice.
 // FUNCTION: 0x47f2c0 ?OnMouse@CUserListDx@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
 {
@@ -485,14 +480,14 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
             CPrivateChatWin* pcChat = NULL;
             if (uColumn == USERCOL_NAME)
             {
-                pcChat = m_pcChatWin->OpenPrivate(psEntry->m_cTexts[USERCOL_NAME].m_pcStr, true, NULL);
+                pcChat = m_pcChatWin->OpenPrivate(psEntry->m_cTexts[USERCOL_NAME], true, NULL);
                 pcChat->m_cTarget.AddUnk4c(psEntry->m_pcShip->m_dwNetId);
             }
             else if (uColumn == USERCOL_DISPOSITION)
             {
                 CStr cName;
                 int iDisp = psEntry->m_pcShip->m_iWindowMode;
-                cName.Format("Disp-%c", g_cDispMgr.m_cInfos[iDisp].m_acKey[0]);
+                cName.Format("Disp-%c", g_cDispMgr.m_cInfos.m_pacList[iDisp].m_acKey[0]);
                 pcChat = m_pcChatWin->OpenPrivate(cName.m_pcStr, true, NULL);
                 pcChat->m_cTarget.AddUnk38(iDisp);
             }
@@ -503,7 +498,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
                     CStr cName;
                     cName.Format("Team %s", psEntry->m_cTexts[USERCOL_TEAM].Str());
                     pcChat = m_pcChatWin->OpenPrivate(cName.m_pcStr, true, NULL);
-                    pcChat->m_cTarget.AddId(psEntry->m_pcShip->m_pTeam->m_dwTag);
+                    pcChat->m_cTarget.AddId(psEntry->m_pcShip->GetTeam()->m_dwTag);
                 }
             }
             if (pcChat)
@@ -512,7 +507,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
                 if (pcChat->m_rcWin.left == 0 && pcChat->m_rcWin.top == 0)
                 {
                     int iX = m_sScreen.left;
-                    int iY = m_sScreen.top + pcChat->m_rcWin.top - pcChat->m_rcWin.bottom - 3;
+                    int iY = m_sScreen.top - ((SRect&)pcChat->m_rcWin).GetHeight() - 2;
                     int iMax = (int)m_pc3D->m_pTarget->m_dwSurfHeight;
                     if (iY < iMax / 3)
                     {
@@ -542,8 +537,9 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
                 pcPanel->SetRect(&sCell);
                 pcPanel->Show(true);
                 SBodySeg* psSeg = &m_cBody[m_iHoverSeg];
-                psSeg->m_cList.SetTexRect(psSeg->m_iVertices, 0, &pcPanel->m_sTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
-                psSeg->m_cList.SetColor(psSeg->m_iVertices, 4, 0xff7fc5ed);
+                int iVertices = psSeg->m_iVertices;
+                psSeg->m_cList.SetTexRect(iVertices, 0, &pcPanel->m_sTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+                psSeg->m_cList.SetColor(iVertices, 4, 0xff7fc5ed);
                 s_pcHoverNode = pcNode;
                 s_uHoverColumn = uColumn;
             }
@@ -675,8 +671,13 @@ void CUserListDx::Refresh(CGameShip* pShip)
     DrawTexts();
 }
 
+// compares two texts, upper and lower case being the same
+static inline int CompareNoCase(const CStr& rcLeft, const CStr& rcRight)
+{
+    return _stricmp(rcLeft.Str(), rcRight.Str());
+}
+
 // The player's own line stays the first.
-// Near miss: registers and block layout, the same calls are expanded.
 // FUNCTION: 0x47fc70 ?Sort@CUserListDx@@AAEXI_N@Z
 void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
 {
@@ -684,25 +685,28 @@ void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
     m_uSortColumn = uColumn;
     if (!pcFirst)
         return;
-    CLinkIDNode<SUserEntry, unsigned int>* pcStart = pcFirst->m_pcNext;
-    if (!pcStart)
+    CLinkIDNode<SUserEntry, unsigned int>* pcStart;
+    if (!pcFirst->m_pcNext)
         return;
+    pcStart = pcFirst->m_pcNext;
     if (uColumn == USERCOL_TEAM || uColumn == USERCOL_DISPOSITION)
     {
         // those with the same team or disposition follow it
         CStr& rcText = pcFirst->m_pcItem->m_cTexts[uColumn];
         CLinkIDNode<SUserEntry, unsigned int>* pcLast = pcFirst;
-        while (pcStart)
+        CLinkIDNode<SUserEntry, unsigned int>* pcScan = pcStart;
+        while (pcScan)
         {
-            CLinkIDNode<SUserEntry, unsigned int>* pcNode = pcStart;
-            pcStart = pcStart->m_pcNext;
-            if (strcmp(pcNode->m_pcItem->m_cTexts[uColumn].Str(), rcText.Str()) == 0)
+            CLinkIDNode<SUserEntry, unsigned int>* pcNode = pcScan;
+            pcScan = pcScan->m_pcNext;
+            if (pcNode->m_pcItem->m_cTexts[uColumn] == rcText)
             {
                 pcNode->MoveAfter(pcLast);
                 pcLast = pcNode;
             }
         }
-        pcStart = pcLast ? pcLast->m_pcNext : NULL;
+        CLinkIDNode<SUserEntry, unsigned int>* pcAfter = pcLast ? pcLast->m_pcNext : NULL;
+        pcStart = pcAfter;
     }
     if (!pcStart)
         return;
@@ -714,7 +718,7 @@ void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
             CLinkIDNode<SUserEntry, unsigned int>* pcPos = pcNext;
             while (pcPos != pcStart)
             {
-                if (_stricmp(pcNext->m_pcItem->m_cTexts[uColumn].Str(), pcPos->m_pcPrev->m_pcItem->m_cTexts[uColumn].Str()) >= 0)
+                if (CompareNoCase(pcNext->m_pcItem->m_cTexts[uColumn], pcPos->m_pcPrev->m_pcItem->m_cTexts[uColumn]) >= 0)
                     break;
                 pcPos = pcPos->m_pcPrev;
             }
@@ -731,7 +735,7 @@ void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
             CLinkIDNode<SUserEntry, unsigned int>* pcPos = pcNext;
             while (pcPos != pcStart)
             {
-                if (_stricmp(pcNext->m_pcItem->m_cTexts[uColumn].Str(), pcPos->m_pcPrev->m_pcItem->m_cTexts[uColumn].Str()) <= 0)
+                if (CompareNoCase(pcNext->m_pcItem->m_cTexts[uColumn], pcPos->m_pcPrev->m_pcItem->m_cTexts[uColumn]) <= 0)
                     break;
                 pcPos = pcPos->m_pcPrev;
             }
@@ -858,7 +862,7 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn)
         return;
     if (!bOn)
     {
-        if (m_sWindow.GetWidth() - pcPanel->m_sWindow.GetWidth() < m_iColumnsLeft + m_iColumnsWidth + m_iMarginRight + m_iBorder + 6)
+        if (m_sWindow.GetWidth() - pcPanel->m_sWindow.GetWidth() < m_iColumnsLeft + m_sColumns.m_iWidth + m_iMarginRight + m_iBorder + 6)
         {
             ShowSceneMessage("Unable to reduce User List size (size restriction).");
             return;
@@ -1291,14 +1295,14 @@ void CUserListDx::LayoutBars(SRect* psWindow)
     if (m_cBars.GetCount() == 0)
         return;
     CGfxWin* pcBar = &m_cBars[0];
-    pcBar->MoveTo(m_iColumnsLeft + m_iColumnsWidth, psWindow->bottom - psWindow->top - 9);
-    pcBar->SetSize(psWindow->right - m_iColumnsLeft - psWindow->left - m_iColumnsWidth + 1, 20);
+    pcBar->MoveTo(m_iColumnsLeft + m_sColumns.m_iWidth, psWindow->bottom - psWindow->top - 9);
+    pcBar->SetSize(psWindow->right - m_iColumnsLeft - psWindow->left - m_sColumns.m_iWidth + 1, 20);
     pcBar = &m_cBars[1];
     pcBar->MoveTo(m_sWindow.right - m_sWindow.left - 14, -15);
     pcBar->SetSize(30, 30);
     pcBar = &m_cBars[2];
     pcBar->MoveTo(m_iColumnsLeft, m_sWindow.bottom - m_iMarginBottom - m_sWindow.top - 9);
-    pcBar->SetSize(m_iColumnsWidth, 35);
+    pcBar->SetSize(m_sColumns.m_iWidth, 35);
 }
 
 // Near miss: iRight and iWidth trade places between ebp and the stack.
@@ -1311,7 +1315,7 @@ void CUserListDx::LayoutFrame(SRect* psScreen)
 #line 0x6be "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(m_lBodyHeight);
     SRect sCorner;
-    sCorner.SetPosSize(psScreen->left, psScreen->top, m_iCornerWidth, m_iCornerHeight);
+    sCorner.SetPosSize(psScreen->left, psScreen->top, m_sCorner.m_iWidth, m_sCorner.m_iHeight);
     int iRight = iWidth;
     iRight -= sCorner.GetWidth();
     int iBottom = iHeight;
@@ -1376,13 +1380,13 @@ void CUserListDx::FadeColumns(DWORD dwNow)
     int iTop = m_sWindow.bottom - m_iMarginBottom - m_sWindow.top + 1;
     unsigned int uHeight = pcFirst->m_sWindow.GetHeight();
     int iButtonTop = iTop - uHeight;
-    iTop -= m_iColumnsHeight;
+    iTop -= m_sColumns.m_iHeight;
     unsigned int uAlpha;
     unsigned int i;
     if (!pcFirst->m_bFadeOut)
     {
         unsigned int uDown = uHeight * uElapsed / 200;
-        iTop += m_iColumnsHeight * uElapsed / 200;
+        iTop += m_sColumns.m_iHeight * uElapsed / 200;
         uAlpha = uElapsed * 255 / 200;
         for (i = USERPANEL_FIRST_COLUMN; i <= USERPANEL_LAST_COLUMN; i++)
         {
@@ -1403,7 +1407,7 @@ void CUserListDx::FadeColumns(DWORD dwNow)
     else
     {
         unsigned int uDown = uHeight * (200 - uElapsed) / 200;
-        iTop += m_iColumnsHeight * (200 - uElapsed) / 200;
+        iTop += m_sColumns.m_iHeight * (200 - uElapsed) / 200;
         uAlpha = (200 * 255 - uElapsed * 255) / 200;
         for (i = USERPANEL_FIRST_COLUMN; i <= USERPANEL_LAST_COLUMN; i++)
         {
@@ -1424,9 +1428,9 @@ void CUserListDx::FadeColumns(DWORD dwNow)
 
     // the frame below the window
     SRect sCorner, sRect, sMiddle;
-    sCorner.SetPosSize(m_sScreen.left + m_iColumnsLeft, m_sScreen.top + iTop, m_iCornerWidth, m_iCornerHeight);
-    sMiddle.SetPosSize(sCorner.left + m_iCornerWidth, sCorner.bottom - m_iBorder + 1, m_iColumnsWidth - m_iCornerWidth * 2, m_iBorder);
-    int iMove = m_iColumnsWidth - sCorner.GetWidth();
+    sCorner.SetPosSize(m_sScreen.left + m_iColumnsLeft, m_sScreen.top + iTop, m_sCorner.m_iWidth, m_sCorner.m_iHeight);
+    sMiddle.SetPosSize(sCorner.left + m_sCorner.m_iWidth, sCorner.bottom - m_iBorder + 1, m_sColumns.m_iWidth - m_sCorner.m_iWidth * 2, m_iBorder);
+    int iMove = m_sColumns.m_iWidth - sCorner.GetWidth();
     m_cBackground.SetPosition(m_cFrameParts[8].m_iVertex, &sCorner, 0, 1.0f);
     sRect = sCorner;
     sRect.Offset(iMove, 0);
@@ -1686,7 +1690,7 @@ void CUserListDx::OnWinHover(SWinRef* pcRef, bool bOn)
 }
 
 // Shown panels come first in the vertex list.
-// Near miss: the exe has one shared tail for m_iColumnsWidth.
+// Near miss: the exe has one shared tail for m_sColumns.m_iWidth.
 // FUNCTION: 0x482d20 ?OnWinShown@CUserListDx@@UAEXPAUSWinRef@@_N@Z
 void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
 {
@@ -1722,7 +1726,7 @@ void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
             if (dwKind == USERTAG_COLUMN)
             {
                 if (uIndex == USERPANEL_SLIDER + USERCOL_SHIELDS || uIndex == USERPANEL_SLIDER + USERCOL_FPS)
-                    m_iColumnsWidth += pcPanel->m_sWindow.GetWidth();
+                    m_sColumns.m_iWidth += pcPanel->m_sWindow.GetWidth();
                 LayoutBars(&m_sWindow);
             }
         }
@@ -1742,7 +1746,7 @@ void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
             if (dwKind == USERTAG_COLUMN)
             {
                 if (uIndex == USERPANEL_SLIDER + USERCOL_SHIELDS || uIndex == USERPANEL_SLIDER + USERCOL_FPS)
-                    m_iColumnsWidth -= pcPanel->m_sWindow.GetWidth();
+                    m_sColumns.m_iWidth -= pcPanel->m_sWindow.GetWidth();
                 LayoutBars(&m_sWindow);
             }
         }

@@ -372,8 +372,6 @@ bool CObjectAI::ProcessEvent(SAlliesTick* psEvent)
     return true;
 }
 
-// Near miss: the original loads the ship's position whole before it takes the
-// waypoint's off, z first.
 // FUNCTION: 0x4e6080 ?TickWaypoint@CObjectAI@@UAEXXZ
 void CObjectAI::TickWaypoint()
 {

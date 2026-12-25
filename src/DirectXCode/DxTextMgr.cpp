@@ -24,8 +24,7 @@ CDxTextItem::CDxTextItem()
     m_bLayered = true;
     m_bUnk88 = 1;
     m_iRefs = 1;
-    m_dwWidth = 0x100;
-    m_dwHeight = 0x100;
+    m_cSize.Set(0x100, 0x100);
     SetFormat(32, 8);
     m_dwUnk28 = 1;
     m_iNumber = 0x7fffffff;
@@ -338,16 +337,13 @@ void CDxTextMgr::Measure(const char* pcText, int iFont, SIZE* pSize)
 }
 
 // FUNCTION: 0x5544a0 ?Measure@CDxTextMgr@@QAEXPBDPAUSDxFont@@PAUtagSIZE@@@Z
-// Near miss: 149 bytes, the exe keeps the glyph array and the spacing in stack slots.
 void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
 {
-    unsigned int i = 0;
     unsigned int uLen = pcText ? strlen(pcText) : 0;
-    int iWidth = 0;
-    int iHeight = 0;
+    int iHeight = 0, iWidth = 0;
     pSize->cx = 0;
     pSize->cy = 0;
-    for (; i < uLen; i++)
+    for (unsigned int i = 0; i < uLen; i++)
     {
         unsigned char c = pcText[i];
         SDxGlyph* psGlyph = &psFont->m_cGlyphs.m_pacList[c >= 0x80 ? '*' : c];
@@ -676,7 +672,7 @@ void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
     CDxTextItem* pcItem = pcNode->m_pcItem;
     if (!(pcItem->m_cText == pcText))
     {
-        pcItem->m_cText = pcText ? pcText : "";
+        pcItem->m_cText = pcText ? pcText : " ";
         RenderText(pcItem, false);
     }
 }

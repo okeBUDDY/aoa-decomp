@@ -5,13 +5,13 @@
 #include "StrParser.hpp"
 
 // FUNCTION: 0x569b00 ??0CStrParser@@QAE@XZ
-CStrParser::CStrParser()
+CStrParser::CStrParser() : m_cUnk34(true)
 {
     Init();
 }
 
 // FUNCTION: 0x569bc0 ??0CStrParser@@QAE@PBD@Z
-CStrParser::CStrParser(const char* pcText)
+CStrParser::CStrParser(const char* pcText) : m_cUnk34(true)
 {
     Init();
     PutText(pcText);

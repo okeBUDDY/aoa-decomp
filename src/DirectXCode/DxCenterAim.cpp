@@ -17,7 +17,6 @@ static inline int Width(const SRect& rc) { return rc.right - rc.left + 1; }
 static inline int Height(const SRect& rc) { return rc.bottom - rc.top + 1; }
 
 // FUNCTION: 0x522b70 ??0CDxCenterAim@@QAE@XZ
-// Near miss: 10 bytes, the exe clears m_pcShip before m_bLit.
 CDxCenterAim::CDxCenterAim()
 {
     m_pc3D = NULL;

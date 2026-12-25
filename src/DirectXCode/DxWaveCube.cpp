@@ -18,6 +18,14 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ
     return (float)sqrt(fXX + fYY + fZZ);
 }
 
+// the length of a line on a side
+inline float GetSideLength(float fX, float fY)
+{
+    float fXX = fX * fX;
+    float fYY = fY * fY;
+    return (float)sqrt(fXX + fYY);
+}
+
 inline void SetUV(SFVFUV& r, float f) { r.u = f; r.v = f; }
 inline void SetPair(SFVFUV& r, float u, float v) { r.u = u; r.v = v; }
 inline void SetPair(SIZE& r, long u, long v) { r.cx = u; r.cy = v; }
@@ -229,7 +237,7 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
 }
 
 // FUNCTION: 0x560e10 ?UpdateWavy@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: the exe frees m_cOrder's buffer inline and keeps more on the stack.
+// Near miss: the exe squares the distances fTop and fBottom inside the inner loop (0x78 bytes of locals), VC6 moves them out here.
 void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
 {
     int iColumns = m_sSegments.cx + 1;
@@ -264,7 +272,8 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     afDist[1] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
     afDist[4] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
     afDist[5] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
-    m_cOrder.SetSize(ceFaceCount);
+    m_cOrder.Remove(-1, -1);
+    m_cOrder.Add(ceFaceCount, NULL);
     unsigned int i;
     for (i = 0; i < ceFaceCount; i++)
         m_cOrder[i] = i;
@@ -272,11 +281,12 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     {
         for (unsigned int j = i + 1; j < ceFaceCount; j++)
         {
-            if (afDist[m_cOrder[j]] > afDist[m_cOrder[i]])
+            DWORD dwFace = m_cOrder[j];
+            if (afDist[dwFace] > afDist[m_cOrder[i]])
             {
-                DWORD dwFace = m_cOrder[i];
-                m_cOrder[i] = m_cOrder[j];
-                m_cOrder[j] = dwFace;
+                DWORD dwOther = m_cOrder[i];
+                m_cOrder[i] = dwFace;
+                m_cOrder[j] = dwOther;
             }
         }
     }
@@ -287,19 +297,23 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     int iHalfColumns = (m_sSegments.cx + 2) / 2;
     int iHalfRows = (m_sSegments.cy + 2) / 2;
     int iX, iY, iFace;
+    float fMiddle;
+    int iAxis = 0;
     for (iY = 0; iY < iHalfRows; iY++)
     {
+        int iBottom = m_sSegments.cy - iY;
         for (iX = iY; iX < iHalfColumns; iX++)
         {
+            int iRight = m_sSegments.cx - iX;
             float afWave[4];
             float fLeft = iX * fStep;
-            float fRight = (m_sSegments.cx - iX) * fStep;
+            float fRight = iRight * fStep;
             float fTop = iY * fStep;
-            float fBottom = (m_sSegments.cy - iY) * fStep;
-            afWave[0] = sqrtf(fLeft * fLeft + fTop * fTop);
-            afWave[1] = sqrtf(fRight * fRight + fTop * fTop);
-            afWave[2] = sqrtf(fRight * fRight + fBottom * fBottom);
-            afWave[3] = sqrtf(fLeft * fLeft + fBottom * fBottom);
+            float fBottom = iBottom * fStep;
+            afWave[0] = GetSideLength(fLeft, fTop);
+            afWave[1] = GetSideLength(fRight, fTop);
+            afWave[2] = GetSideLength(fRight, fBottom);
+            afWave[3] = GetSideLength(fLeft, fBottom);
             float fWave = 0.0f;
             for (int iCorner = 0; iCorner < 4; iCorner++)
             {
@@ -313,8 +327,6 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
             {
                 float fSide = m_sSize.u * 0.5f;
                 float fMove = fWave;
-                float fMiddle;
-                int iAxis;
                 switch (iFace)
                 {
                 case 0:
@@ -332,25 +344,26 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
                     iAxis = 2;
                     break;
                 case 5:
-                    fSide = m_sSize.v * -0.5f;
                     fMove = -fWave;
+                    fSide = m_sSize.v * -0.5f;
                 case 4:
                     fMiddle = m_vCenter.y;
                     iAxis = 1;
                     break;
                 }
-                float fAt = fMiddle + fSide + fMove;
+                float fAt = fMiddle + fMove;
+                fAt += fSide;
                 float* pfPoints = (float*)m_acFaces[iFace].m_cDataArray.m_pacList;
                 pfPoints[(iY * iColumns + iX) * iStride + iAxis] = fAt;
-                pfPoints[(iY * iColumns + m_sSegments.cx - iX) * iStride + iAxis] = fAt;
-                pfPoints[((m_sSegments.cy - iY) * iColumns + m_sSegments.cx - iX) * iStride + iAxis] = fAt;
-                pfPoints[((m_sSegments.cy - iY) * iColumns + iX) * iStride + iAxis] = fAt;
+                pfPoints[(iY * iColumns + iRight) * iStride + iAxis] = fAt;
+                pfPoints[(iBottom * iColumns + iRight) * iStride + iAxis] = fAt;
+                pfPoints[(iBottom * iColumns + iX) * iStride + iAxis] = fAt;
                 if (iX != iY)
                 {
                     pfPoints[(iX * iColumns + iY) * iStride + iAxis] = fAt;
-                    pfPoints[(iX * iColumns + m_sSegments.cy - iY) * iStride + iAxis] = fAt;
-                    pfPoints[((m_sSegments.cx - iX) * iColumns + m_sSegments.cy - iY) * iStride + iAxis] = fAt;
-                    pfPoints[((m_sSegments.cx - iX) * iColumns + iY) * iStride + iAxis] = fAt;
+                    pfPoints[(iX * iColumns + iBottom) * iStride + iAxis] = fAt;
+                    pfPoints[(iRight * iColumns + iBottom) * iStride + iAxis] = fAt;
+                    pfPoints[(iRight * iColumns + iY) * iStride + iAxis] = fAt;
                 }
             }
         }
@@ -417,42 +430,42 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     m_cEdges.SetFaceVertex(6, pfFace + iBottomRight);
 
     // a wave is easier to see the farther it stands out
-    for (iFace = 0; iFace < ceFaceCount; iFace++)
+    fHalf = m_sSize.u * 0.5f;
+    for (unsigned int uFace = 0; uFace < ceFaceCount; uFace++)
     {
-        float fSide = m_sSize.u * 0.5f;
+        float fSide = fHalf;
         float fMiddle;
-        int iAxis;
-        switch (iFace)
+        switch (uFace)
         {
         case 0:
-            fSide = -fSide;
+            fSide = -fHalf;
         case 1:
             fMiddle = m_vCenter.x;
             iAxis = 0;
             break;
         case 3:
-            fSide = -fSide;
+            fSide = -fHalf;
         case 2:
             fMiddle = m_vCenter.z;
             iAxis = 2;
             break;
         case 5:
-            fSide = -fSide;
+            fSide = -fHalf;
         case 4:
             fMiddle = m_vCenter.y;
             iAxis = 1;
             break;
         }
-        DWORD* pdwColor = m_acFaces[iFace].GetDiffuse(0);
-        float* pfPoint = m_acFaces[iFace].GetVertex(0) + iAxis;
+        DWORD* pdwColor = m_acFaces[uFace].GetDiffuse(0);
+        float* pfPoint = m_acFaces[uFace].GetVertex(0) + iAxis;
         for (iY = 0; iY <= m_sSegments.cy; iY++)
         {
             for (iX = 0; iX <= m_sSegments.cx; iX++)
             {
                 float fOut = *pfPoint - fMiddle - fSide;
-                if (fOut > 0.0f)
+                if (fOut <= 0.0f)
                     fOut = -fOut;
-                *pdwColor = dwAlpha | (BYTE)(90 - (int)(fOut * -1.71875f));
+                *pdwColor = dwAlpha | ((90 - (int)(fOut * -1.7187499f)) & 0xff);
                 pdwColor += iStride;
                 pfPoint += iStride;
             }

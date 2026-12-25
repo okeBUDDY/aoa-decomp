@@ -15,6 +15,14 @@
 
 class CGameSelf;
 
+// The smallest size of the window.
+struct SMinSize
+{
+    void Set(unsigned int uNewWidth, unsigned int uNewHeight) { uWidth = uNewWidth; uHeight = uNewHeight; }
+    unsigned int uWidth;
+    unsigned int uHeight;
+};
+
 class CUserListWin : public CGfxWinBase, public IGfxBtnListener, public IGfxTableNotify     // 0xa1c bytes
 {
 public:
@@ -73,7 +81,7 @@ public:
             UpdateMinSize();
             SGfxTableCol* psColumn = m_cTable.GetColumn(ceName);
             int iHeight = m_rcWin.GetHeight();
-            SetSize(m_uMinWidth + psColumn->m_iWidth - 65, iHeight, true);
+            SetSize(m_sMinSize.uWidth + psColumn->m_iWidth - 65, iHeight, true);
         }
     }
     void ShowColumn(int iColumn)
@@ -121,8 +129,7 @@ public:
     SRect                   m_rcTable;          // +0x9d4 on the window
     SRect                   m_rcScroll;         // +0x9e4 on the window
     SRect                   m_rcSide;           // +0x9f4
-    unsigned int            m_uMinWidth;        // +0xa04
-    unsigned int            m_uMinHeight;       // +0xa08
+    SMinSize                m_sMinSize;         // +0xa04
     bool                    m_bReady;           // +0xa0c
     SGfxPackedColor         m_sGroundColor;     // +0xa0d
     CDxSurface*             m_pcImgFrame;       // +0xa18 the picture

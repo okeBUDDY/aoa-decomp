@@ -94,7 +94,6 @@ CTargetingAI::CTargetingAI()
     m_cObstacleList.Fill();
 }
 
-// NEAR MISS: 9 bytes, two scratch registers.
 // FUNCTION: 0x4e76a0 ??1CTargetingAI@@UAE@XZ
 CTargetingAI::~CTargetingAI()
 {
@@ -187,7 +186,7 @@ void CTargetingAI::Update(DWORD dwNow)
     m_iRadius = (int)pcGfx->GetRadius();
     if ((DWORD)m_iRadius < m_dwMinRadius)
         m_iRadius = m_dwMinRadius;
-    m_dwMaxGap = m_dwRange - (int)(pcGfx->GetVelocity().GetLength() * -3.0f) + m_iRadius;
+    m_dwMaxGap = m_dwRange - (int)(pcGfx->GetVelocity().GetLen() * -3.0f) + m_iRadius;
     SetPos(*(CVector*)pcGfx->GetWorldPos());
     CGameShip* pcShip;
     while ((pcShip = m_cTargetList.GetNext(dwNow)) != NULL)
@@ -382,7 +381,6 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
     return NULL;
 }
 
-// NEAR MISS: the start's copy is finished before the subtraction begins.
 // FUNCTION: 0x4e8d90 ?CanHit@CTargetingAI@@QAE_NPAVCGfxItemBase@@PAVCGameShip@@_N@Z
 bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip, bool bLeave)
 {

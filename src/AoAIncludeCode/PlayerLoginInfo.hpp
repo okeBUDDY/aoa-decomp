@@ -158,6 +158,7 @@ public:
     unsigned int m_u1c;                 // +0x1c
     int          m_i20;                 // +0x20
     int          m_i24;                 // +0x24
+    float GetF28() const { return m_f28; }
     float        m_f28;                 // +0x28 (0.5 after Reset)
     const CStr& GetNameStr() const { return m_cName; }
     const char* GetName() { return m_cName.Str(); }

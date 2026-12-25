@@ -66,18 +66,13 @@ void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir)
     m_fAngle = (float)acos(((const CVector*)pvDir)->Dot(*(const CVector*)&pcNode->GetMatrix()->m_vDir));
 }
 
-inline float Length(float fX, float fY, float fZ)
-{
-    return (float)sqrt(fX * fX + fY * fY + fZ * fZ);
-}
-
 inline float GetTurretScale()
 {
     return g_pGame->m_fTurretOcv;
 }
 
-// Near miss: the original works out the length of vVelocity and never uses
-// it; ours leaves it out, which moves the stack slots.
+// NEAR MISS: 25 of 864 bytes: the squares in the length of vVelocity are added in
+// the order x, z, y in the original. The scaled vVelocity is never used there either.
 // FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGameShipLabel@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
 void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                           CVector vVelocity)
@@ -85,17 +80,19 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
     if (!pcGfx)
         return;
     CModelFrame& rcFrame = ((CGfxItemBase*)pcGfx)->m_cNode.m_cFrame;
-    float fLen = Length(vVelocity.x, vVelocity.y, vVelocity.z);
+    float fLen = vVelocity.GetLenRoot();
+    if (fLen > 0.0f)
+        vVelocity.DivideBy(fLen);
     CVector vDir = *(const CVector*)pvDir;
     CVector vCross;
 
     // about the up axis
     vCross.Cross(rcFrame.m_vUp, vDir);
-    fLen = Length(vCross.x, vCross.y, vCross.z);
+    fLen = vCross.GetLenRoot();
     vCross.DivideBy(fLen);
     float fSide = vDir.Dot(*(CVector*)&rcFrame.m_vRight);
     float fAhead = vDir.Dot(*(CVector*)&rcFrame.m_vDir);
-    float fAngle = (float)acos(vCross.Dot(*(CVector*)&rcFrame.m_vRight));
+    float fAngle = (float)acos(((CVector*)&rcFrame.m_vRight)->Dot(vCross));
     m_fAngle = (float)acos(fAhead);
     float fRate = rvMaxRates.y;
     float fSpeed = rcFrame.m_vSpeed.y;
@@ -117,16 +114,16 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
 
     // about the right axis
     vCross.Cross(vDir, rcFrame.m_vRight);
-    fLen = Length(vCross.x, vCross.y, vCross.z);
+    fLen = vCross.GetLenRoot();
     vCross.DivideBy(fLen);
     fSide = vDir.Dot(*(CVector*)&rcFrame.m_vUp);
-    fAngle = (float)acos(vCross.Dot(*(CVector*)&rcFrame.m_vUp));
+    fAngle = (float)acos(((CVector*)&rcFrame.m_vUp)->Dot(vCross));
     fRate = rvMaxRates.x;
-    fSpeed = rcFrame.m_vSpeed.x;
+    float fSpeed2 = rcFrame.m_vSpeed.x;
     if (fAngle >= MIN_TURN_ANGLE)
     {
-        if (fSpeed != 0.0f)
-            fTime = Abs(fAngle / fSpeed);
+        if (fSpeed2 != 0.0f)
+            fTime = Abs(fAngle / fSpeed2);
         else
             fTime = 999.0f;
     }

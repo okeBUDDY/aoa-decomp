@@ -88,12 +88,11 @@ void CSysPowerBar::InitDividers()
 }
 
 // FUNCTION: 0x431440 ?SetPowerRange@CSysPowerBar@@QAEXMM@Z
-// Near miss: the two stores are scheduled later.
 void CSysPowerBar::SetPowerRange(float fMin, float fMax)
 {
     bool bMoved = false;
-    m_fVisMax = fMax;
     m_fVisMin = fMin;
+    m_fVisMax = fMax;
     int iPos = ToPos(m_fVisMax);
     if (m_cPos[ceVisMax] != iPos)
     {

@@ -26,29 +26,7 @@ enum
 // One column (0x8d8 bytes).
 struct SGfxTableCol
 {
-    SGfxTableCol()                                   // 0x4f2960
-    {
-        lColumn = 0;
-        m_iWidth = 0;
-        m_iIndent = 0;
-        m_iHeaderHeight = 0;
-        m_dwUnk1c = 0;
-        m_iHeaderAlign = TABLE_ALIGN_LEFT;
-        m_iAlign = TABLE_ALIGN_LEFT;
-        m_bHidden = false;
-        m_bUnk20b1 = false;
-        m_bUnk20b2 = false;
-        m_bEditable = false;
-        m_bNoFill = false;
-        m_bHover = false;
-        m_bOwnerDraw = false;
-        m_bFocusEdit = true;
-        m_rcScreen.left = 0;
-        m_rcScreen.top = 0;
-        m_rcScreen.right = 0;
-        m_rcScreen.bottom = 0;
-        m_sHoverColor.Set(0xf5, 0x85, 0, 0);
-    }
+    SGfxTableCol();                                  // 0x4f2960
 
     void SetAlign(int iAlign) { m_iAlign = iAlign; }
 
@@ -166,6 +144,8 @@ public:
     virtual void OnLine(unsigned long dwTag, CStr* pcText);      // 0x4f65c0
 
     virtual void RemoveRows();                       // slot 34 0x4f3060
+    CDxSurface* GetSurface() { return m_pcSurface; }
+    void SetColsChanged() { m_bColsChanged = true; }
     SGfxTableCol* AddColumn(const CStr& rcText, int iWidth);     // 0x4f34e0
     CGfxTableRowNode* GetRowNode(unsigned int uRow, bool bCreate);               // 0x4f3640
     CGfxTableCellNode* GetCellNode(SGfxTableRow* psRowInfo, unsigned int uColumn, bool bCreate);   // 0x4f38c0

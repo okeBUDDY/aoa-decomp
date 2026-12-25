@@ -202,6 +202,14 @@ CObjectAI* CAIScriptHdlr::ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem, C
     return pcAI;
 }
 
+// A name that begins with '~' ends the list of events.
+inline int CAIScriptHdlr::CheckEvent(int iEvent)
+{
+    if (*s_apcEvents[iEvent] == '~')
+        return Fail(SCRIPT_UNKNOWN_EVENT);
+    return SCRIPT_OK;
+}
+
 inline int CAIScriptHdlr::ParseEvent()
 {
     int iError;
@@ -209,19 +217,17 @@ inline int CAIScriptHdlr::ParseEvent()
     if ((iError = NextWord()) != SCRIPT_OK)
         return Fail(iError);
     int iEvent = FindKeyword(s_apcEvents);
-    if (*s_apcEvents[iEvent] == '~')
+    if ((iError = CheckEvent(iEvent)) == SCRIPT_OK)
     {
-        m_iError = SCRIPT_UNKNOWN_EVENT;
-        return SCRIPT_UNKNOWN_EVENT;
+        if (iEvent == EVENT_TIME)
+            return ParseTimeEvent();
+        else
+        {
+            g_cLog.Printf("::ParseEvent unhandled %s", m_szWord);
+            return Fail(SCRIPT_UNHANDLED_EVENT);
+        }
     }
-    switch (iEvent)
-    {
-    case EVENT_TIME:
-        return ParseTimeEvent();
-    }
-    g_cLog.Printf("::ParseEvent unhandled %s", m_szWord);
-    m_iError = SCRIPT_UNHANDLED_EVENT;
-    return SCRIPT_UNHANDLED_EVENT;
+    return iError;
 }
 
 inline int CAIScriptHdlr::ParseTerrain()
@@ -239,8 +245,6 @@ inline int CAIScriptHdlr::ParseTerrain()
     return SCRIPT_OK;
 }
 
-// Near miss: the original's error exits sit after the loop, each storing the
-// error twice.
 // FUNCTION: 0x4e1d40 ?NewAIScript@CAIScriptHdlr@@QAEPAVCAIScript@@PBD0PAUSAIParams@@@Z
 CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript, const char* pcDatabase, SAIParams* psParams)
 {

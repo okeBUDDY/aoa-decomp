@@ -12,7 +12,7 @@
 // FUNCTION: 0x54e3e0
 CDxSurface g_cDxTexSurface;
 
-// FUNCTION: 0x54e3f0
+// FUNCTION: 0x54e3f0 ??0CDxTex@@QAE@XZ
 CDxTex::CDxTex()
     : m_cUnk2c(true)
 {
@@ -21,8 +21,7 @@ CDxTex::CDxTex()
     m_uBitCount = 0;
     m_b3DDevice = false;
     m_uAlphaBits = 0;
-    m_dwWidth = 0;
-    m_dwHeight = 0;
+    m_cSize.Set(0, 0);
     m_pcSurface = NULL;
     m_dwUnk28 = 0;
     m_cUnk2c.SetSize(4);
@@ -153,12 +152,11 @@ bool CDxTex::IsCompatible(CDxSurface* pcSurface)
     }
 check:
     unsigned int uSurfAlpha = pcSurface->GetAlphaBits();
-    bool bSize = !m_dwWidth || !m_dwHeight ||
-        (m_dwWidth == pcSurface->m_dwSurfWidth && m_dwHeight == pcSurface->m_dwSurfHeight);
-    if (uBitCount == pcSurface->m_uBitCount && uAlphaBits == uSurfAlpha && bSize &&
-        pcSurface->m_dwUnk14 == m_dwUnk28)
-        return true;
-    return false;
+    bool bAlpha = uAlphaBits == uSurfAlpha;
+    bool bBits = uBitCount == pcSurface->m_uBitCount;
+    bool bSize = !m_cSize.lx || !m_cSize.ly ||
+        ((DWORD)m_cSize.lx == pcSurface->m_dwSurfWidth && (DWORD)m_cSize.ly == pcSurface->m_dwSurfHeight);
+    return bBits && bAlpha && bSize && pcSurface->m_dwUnk14 == m_dwUnk28;
 }
 
 // FUNCTION: 0x54e800
@@ -192,7 +190,7 @@ SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
 }
 
 // FUNCTION: 0x54e9c0 ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
-// Near miss: 592 bytes, same calls, the exe keeps 0 in ebx and spills &m_cFrames.
+// Near miss: 622 bytes, same calls and stack; the exe keeps 0 in ebx and uId in the place of a parameter.
 SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
 {
     CDxImageMgr* pcMgr = m_pcMgr;
@@ -238,7 +236,8 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
                       pcFile, iWidth, iHeight);
         return NULL;
     }
-    SDxTexFrame* pcTex = GetFrame(psUse->GetId());
+    unsigned int uId = psUse->GetId();
+    SDxTexFrame* pcTex = GetFrame(uId);
 #line 292
     AOA_ASSERT(pcTex);
     CDxSurface* pcSurface = pcTex->m_pcSurface;
@@ -254,7 +253,8 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
         else
             pcFill = pcSurface;
         CPoint ptDest(psUse->GetArea().left, psUse->GetArea().top);
-        SRect rcAll(0, 0, psInfo->cTgaInfo.GetWidth() - 1, psInfo->cTgaInfo.GetHeight() - 1);
+        SRect rcAll;
+        rcAll.SetPosSize(0, 0, psInfo->cTgaInfo.GetWidth(), psInfo->cTgaInfo.GetHeight());
         if (psUse->GetRefs() <= 1)
             pcFill->CopyFromBuffer(psInfo->GetPixels(), iBits, &rcAll, rcAll.GetWidth(), &ptDest);
         if (pcFill != pcSurface)
@@ -264,7 +264,7 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
         }
     }
     DxLog(g_pDx7Api, "Load Texture.. (%20s) (%d %d %d) Format(%x) : Tex(%s) Block(%d) Rect(%d %d %d %d)",
-          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), psUse->GetId(),
+          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), uId,
           psUse->GetArea().left, psUse->GetArea().top, psUse->GetArea().right, psUse->GetArea().bottom);
     return psUse;
 }
@@ -483,6 +483,7 @@ bool SDxTexFrame::FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq)
     for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cFree.m_pcFirstNode;
          pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
+        bool bFound = false;
         int iCellsX = (m_iCellSize - 1 + iWidth) / m_iCellSize;
         int iCellsY = (m_iCellSize - 1 + iHeight) / m_iCellSize;
         SDxFrameUse* psAvailBlock = pcNode->m_pcItem;
@@ -499,9 +500,11 @@ bool SDxTexFrame::FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq)
                 sReqBlock.fFitY = fFitY;
                 sReqBlock.cBlockSize.cx = iCellsX;
                 sReqBlock.cBlockSize.cy = iCellsY;
-                break;
+                bFound = true;
             }
         }
+        if (bFound)
+            break;
     }
     if (sReqBlock.uId == 0)
         return false;
@@ -595,8 +598,8 @@ inline bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
 // The asserts' name for the cell size.
 #define m_lBlockPixelSize m_iCellSize
 
-// FUNCTION: 0x54fb20 ?Create@SDxTexFrame@@QAE_NHHHHH_NH@Z
-bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, int iArg5, bool b3DDevice, int iArg7)
+// FUNCTION: 0x54fb20 ?Create@SDxTexFrame@@QAE_NHHHH_N00@Z
+bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, bool bSystem, bool b3DDevice, bool bArg7)
 {
 #define g_pcGfx g_pDx7Api
 #line 738
@@ -624,7 +627,7 @@ bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, int
             iAlphaBits = 8;
         m_pcSurface->SetAlphaFormat(lWidth, lHeight, iAlphaBits, b3DDevice);
     }
-    bool bOK = m_pcSurface->Allocate(1, iArg5, iArg7);
+    bool bOK = m_pcSurface->Allocate(1, bSystem, bArg7);
     if (!bOK)
         return false;
     m_cFree.RemoveAll();
@@ -675,8 +678,8 @@ bool SDxTexFrame::CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLik
     return true;
 }
 
-// FUNCTION: 0x550300 ?SetImage@SDxTexFrame@@QAEPAUSDxFrameUse@@PBDHHHHHPAVCDxTex@@@Z
-SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, int iArg5, int iArg6, CDxTex* pcTex)
+// FUNCTION: 0x550300 ?SetImage@SDxTexFrame@@QAEPAUSDxFrameUse@@PBDHHH_N1PAVCDxTex@@@Z
+SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, bool bSystem, bool b3DDevice, CDxTex* pcTex)
 {
 #line 856
     AOA_ASSERT(szRawData);
@@ -695,7 +698,7 @@ SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeigh
         }
         m_pcSurface = new CDxSurface;
         m_pcSurface->SetName(m_cName.Str());
-        bool bOK = m_pcSurface->CreateFrom(szRawData, iWidth, iHeight, iBits, iArg5, iArg6);
+        bool bOK = m_pcSurface->CreateFrom(szRawData, iWidth, iHeight, iBits, bSystem, b3DDevice);
         if (m_cName.Compare("Space4.tga", false) && !bOK && m_pcMgr)
         {
             SDxImageInfo* psInfo = m_pcMgr->FindSize("Space4-2.tga");
@@ -705,7 +708,7 @@ SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeigh
             iBits = psInfo->cTgaInfo.m_iBits;
             iHeight = psInfo->cTgaInfo.m_iHeight;
             iWidth = psInfo->cTgaInfo.m_iWidth;
-            return SetImage(psInfo->m_pcPixels, iWidth, iHeight, iBits, iArg5, iArg6, pcTex);
+            return SetImage(psInfo->m_pcPixels, iWidth, iHeight, iBits, bSystem, b3DDevice, pcTex);
         }
     }
     m_cFree.RemoveAll();

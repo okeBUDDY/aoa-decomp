@@ -5,6 +5,7 @@
 #ifndef DXCENTERAIM_HPP
 #define DXCENTERAIM_HPP
 
+#include "../UtilCode/Point.hpp"
 #include "../UtilCode/PtrDList.hpp"
 #include "../UtilCode/Rect.hpp"
 #include "Dx7Api.hpp"
@@ -36,17 +37,16 @@ public:
     {
         SWarning()
         {
-            m_bLit = false;
             m_pcShip = NULL;
-            m_ptDest.x = 0;
-            m_ptDest.y = 0;
+            m_bLit = false;
+            SetPoint(m_ptDest, 0, 0);
             m_dwTime = 0;
             m_uBlink = 0;
         }
         // the light when it is off is beside it in the picture
         void GetOffRect(SRect* prc)
         {
-prc->SetArea(m_ptDest.x, m_ptDest.y, m_rcLit.GetWidth(), m_rcLit.GetHeight());
+            prc->SetArea(m_ptDest.x, m_ptDest.y, m_rcLit.GetWidth(), m_rcLit.GetHeight());
         }
 
         SRect        m_rcLit;               // +0x00 in the picture

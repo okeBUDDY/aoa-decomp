@@ -51,13 +51,13 @@ void CDxMesh::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 }
 
 // FUNCTION: 0x536920 ?OnFrameAlloc@CDxMesh@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
-// Near miss: the exe reads left and top from memory for the offsets; we keep copies.
+// Near miss: the exe loads psUse one step earlier, and swaps one address sum.
 void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 {
     float fWidth = (float)(int)pcFrame->m_pcSurface->m_dwSurfWidth;
     float fHeight = (float)(int)pcFrame->m_pcSurface->m_dwSurfHeight;
-    float fScaleU = (psUse->rcArea.right - psUse->rcArea.left + 1) / fWidth;
-    float fScaleV = (psUse->rcArea.bottom - psUse->rcArea.top + 1) / fHeight;
+    float fScaleU = psUse->rcArea.GetWidth() / fWidth;
+    float fScaleV = psUse->rcArea.GetHeight() / fHeight;
     float fU = psUse->rcArea.left / fWidth;
     float fV = psUse->rcArea.top / fHeight;
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -65,9 +65,11 @@ void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
     {
         float* pfUV = (float*)(m_cDataArray.GetList() + m_uTex1Index);
         unsigned int uStep = m_uStride - 2;
-        for (unsigned int i = 0; i < pcBase->m_cVertices.GetCount(); i++)
+        unsigned int i = 0;
+        while (i < pcBase->m_cVertices.GetCount())
         {
             const SMeshUV& rsUV = pcBase->m_cVertices[i].m_asUV[0];
+            i++;
             *pfUV++ = fScaleU * rsUV.u + fU;
             *pfUV++ = (1.0f - rsUV.v) * fScaleV + fV;
             pfUV += uStep;
@@ -171,7 +173,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFl
 #line 250 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
     AOA_ASSERT(rcVertexList.GetCount() > 0);
 #line 252
-    AOA_ASSERT(GetContentFlags());
+    AOA_ASSERT(GetFlags());
     if (GetStride() == 0)
         Rebuild();
     if (bReplace)
@@ -552,7 +554,7 @@ void CDxMesh::SetFacingEdges(const CVector& rvDir)
 }
 
 // FUNCTION: 0x538380 ?ProjectTexture@CDxMesh@@QAEXIABVCVector@@0PBV2@@Z
-// Near miss: ebx and ebp are swapped.
+// Near miss: the exe loads the list into ecx and copies it to esi, 5 instructions.
 void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const CVector& rvDir, const CVector* pvUp)
 {
     if (uStage < m_uVertexUVCount)
@@ -578,9 +580,9 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const
             vRight.NormalizeLen();
         }
         CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
-        float fSize = pcBase->m_fRadius * 2;
-        DWORD* pdwPos = m_cDataArray.GetList();
         float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2];
+        DWORD* pdwPos = m_cDataArray.GetList();
+        float fSize = pcBase->m_fRadius * 2;
         unsigned int uStride = m_uStride;
         for (unsigned int i = 0; i < GetVertexCount(); i++)
         {

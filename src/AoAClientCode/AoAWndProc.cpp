@@ -99,7 +99,12 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         return 0;
 
     case WM_MOUSEMOVE:
-        g_pScene->OnMouseMove(LOWORD(lParam), HIWORD(lParam));
+    {
+        POINT pt;
+        pt.x = LOWORD(lParam);
+        pt.y = HIWORD(lParam);
+        g_pScene->OnMouseMove(pt.x, pt.y);
+    }
         return 0;
 
     case WM_LBUTTONDOWN:

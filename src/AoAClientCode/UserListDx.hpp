@@ -131,6 +131,15 @@ public:
     BOOL  m_bFadeOut;                // +0x160
 };
 
+// A width and a height that are set together (placeholder name).
+struct SUserSize
+{
+    void Set(int iWidth, int iHeight) { m_iWidth = iWidth; m_iHeight = iHeight; }
+
+    int m_iWidth;
+    int m_iHeight;
+};
+
 // A window without a drawing of its own.
 class CUserListDx : public CGfxWin, public IWinNotify, public IWinBtnNotify     // 0x4f4 bytes
 {
@@ -207,8 +216,7 @@ private:
     CDxTex        m_cTexture;        // +0x3d8
     DWORD         m_uSourceSurfaceID;    // +0x430 (original name)
     bool          m_bDetails;        // +0x434
-    int           m_iCornerWidth;    // +0x438
-    int           m_iCornerHeight;   // +0x43c
+    SUserSize     m_sCorner;         // +0x438
     int           m_iBorder;         // +0x440
     int           m_iMarginRight;    // +0x444
     int           m_iMarginBottom;   // +0x448
@@ -222,8 +230,7 @@ private:
     int           m_iTrackLength;    // +0x468
     int           m_iSliderLength;   // +0x46c
     int           m_iTopLine;        // +0x470 the first line in view
-    int           m_iColumnsWidth;   // +0x474 of the buttons that show columns
-    int           m_iColumnsHeight;  // +0x478
+    SUserSize     m_sColumns;        // +0x474 of the buttons that show columns
     int           m_iColumnsLeft;    // +0x47c
     bool          m_bShowFps;        // +0x480 once m_bDetails is set
     bool          m_bShowShields;    // +0x481

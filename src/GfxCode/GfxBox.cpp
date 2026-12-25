@@ -31,25 +31,26 @@ void CGfxBox::Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax)
 }
 
 // FUNCTION: 0x4f73c0 ?Normalize@CGfxBox@@QAEXXZ
-// Near miss: the exe sets the four flags before it makes room on the stack.
 void CGfxBox::Normalize()
 {
-    m_dwSet = 0x01010101;
+    float fTemp;
+    for (unsigned int i = 0; i < 4; i++)
+        m_abSet[i] = true;
     if (m_vMax.x < m_vMin.x)
     {
-        float fTemp = m_vMin.x;
+        fTemp = m_vMin.x;
         m_vMin.x = m_vMax.x;
         m_vMax.x = fTemp;
     }
     if (m_vMax.y < m_vMin.y)
     {
-        float fTemp = m_vMin.y;
+        fTemp = m_vMin.y;
         m_vMin.y = m_vMax.y;
         m_vMax.y = fTemp;
     }
     if (m_vMax.z < m_vMin.z)
     {
-        float fTemp = m_vMin.z;
+        fTemp = m_vMin.z;
         m_vMin.z = m_vMax.z;
         m_vMax.z = fTemp;
     }

@@ -62,7 +62,7 @@ void CFxShape::Scale(float fScale)
 // how far ahead a point beside the axis is on the edge of a cone
 static inline float GetConeDist(float fX, float fY, float fAngle)
 {
-    return sqrtf(fX * fX + fY * fY) / (float)tan(fAngle * 0.5f);
+    return sqrtf(fX * fX + fY * fY) / (float)tan(fAngle * (3.1415926f / 180.0f));
 }
 
 // FUNCTION: 0x546c50 ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z

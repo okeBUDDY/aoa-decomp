@@ -469,8 +469,8 @@ extern bool g_bUpdateAborted;           // 0x5e2eac
 #pragma pack(push, 1)
 struct SAckConnect
 {
-    BYTE          m_byType;             // +0x00 0 = game server, 1 = station
-    BYTE          m_byIndex;            // +0x01
+    BYTE          m_byIndex;            // +0x00
+    BYTE          m_byType;             // +0x01 0 = game server, 1 = station
     DWORD         m_dwNetId;            // +0x02 the own ship's
     int           m_iResult;            // +0x06 CONNECT_*
     char          m_cUnk0a;             // +0x0a
@@ -598,6 +598,7 @@ public:
     int  ReceiveAckConnect();                                   // 0x434f00
     void ReceiveSpawnPowerup();                                 // 0x4355d0
     void ReceiveGameserverList(SGameServer* psEntries, unsigned int uCount);    // 0x435f30
+    void SetRecvStart(DWORD dwNow) { m_dwRecvStart = dwNow; }
     void ReceiveOnlineGameInfo(struct SOnlinePlayer* psPlayers, unsigned int uCount);   // 0x4365e0
     void ReceiveDownloadList(const char* pcHost, SDownload* psFiles, unsigned int uCount);  // 0x436790 (placeholder name)
     void ReceiveChatText();                                     // 0x436b60 (placeholder name)

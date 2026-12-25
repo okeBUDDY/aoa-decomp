@@ -10,7 +10,8 @@ inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType)
 {
     if (dwStage >= m_cChanged.m_uCount)
         return -1;
-    return FindMeshState(m_cChanged[dwStage], dwType);
+    CMeshStates& rcChanged = m_cChanged[dwStage];
+    return FindMeshState(rcChanged, dwType);
 }
 
 // FUNCTION: 0x55ec60 ??0CDxStageStates@@QAE@XZ
@@ -43,15 +44,14 @@ void CDxStageStates::Reset(DWORD dwStage)
 }
 
 // FUNCTION: 0x55ed30 ?SetAll@CDxStageStates@@QAEHKPAV?$CVarArray@USMeshState@@@@_N@Z
-// Near miss: the slots of this, iChanges and the list offset are in another order.
 int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates, bool bReset)
 {
     int iPlace = 0;
     if (m_pDevice == NULL || dwStage >= m_cDefaults.m_uCount)
         return 0;
+    int iChanges = 0;
     CMeshStates& rcDefaults = m_cDefaults[dwStage];
     CMeshStates& rcChanged = m_cChanged[dwStage];
-    int iChanges = 0;
     if (bReset)
     {
         unsigned int uCount = rcChanged.m_uCount;

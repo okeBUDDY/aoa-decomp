@@ -1,8 +1,5 @@
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x4ed550.
-#include "../UtilCode/Random.hpp"      // unused
-#include "../UtilCode/XYZ.hpp"      // unused
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "WinMgr.hpp"
@@ -25,7 +22,7 @@ CGfxTxtWin::CGfxTxtWin()
 {
     m_pcTopRow = 0;
     m_pcNotify = 0;
-    m_pcSavedTop = 0;
+    SetSavedTop(0);
     m_iCharExtra = 0;
     m_bFollowLast = false;
     Init();
@@ -36,7 +33,7 @@ CGfxTxtWin::CGfxTxtWin(const CStr& rcText) : CGfxWinBase(rcText)
 {
     m_pcTopRow = 0;
     m_pcNotify = 0;
-    m_pcSavedTop = 0;
+    SetSavedTop(0);
     m_iCharExtra = 0;
     m_bFollowLast = false;
     Init();
@@ -75,7 +72,7 @@ inline void CGfxTxtWin::Clear()
     m_cTextRowLL.RemoveAll();
     CRowNode* pcNode = AddRow(0, new CGfxTextRow);
     pcNode->m_pcItem->GetText().Reserve(0x400);
-    m_pcSavedTop = m_pcTopRow = m_cTextRowLL.m_pcFirstNode;
+    SetSavedTop(m_pcTopRow = m_cTextRowLL.m_pcFirstNode);
 }
 
 // FUNCTION: 0x4ecae0 ?Unknown33@CGfxTxtWin@@UAEXK@Z
@@ -202,7 +199,6 @@ bool CGfxTxtWin::AddChar(char c)
     return false;
 }
 
-// Near miss: the exe calls the last Reserve, ours is expanded.
 // FUNCTION: 0x4ecfe0 ?NewLine@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::NewLine()
 {
@@ -216,7 +212,7 @@ void CGfxTxtWin::NewLine()
     if (m_dwRowCount + 1 < m_uMaxRows)
     {
         m_dwRowCount++;
-        AddRow(m_dwRowCount, new CGfxTextRow)->m_pcItem->GetText().Reserve(0x400);
+        ReserveRow(AddRow(m_dwRowCount, new CGfxTextRow));
     }
     else
     {
@@ -224,15 +220,15 @@ void CGfxTxtWin::NewLine()
 #line 314
         AOA_ASSERT(pcNewRow);
         if (m_pcTopRow == pcNewRow && pcNewRow->m_pcNext)
-            m_pcTopRow = pcNewRow->m_pcNext;
+            SetTopRow(pcNewRow->m_pcNext);
         pcNewRow->MoveAfter(m_cTextRowLL.GetLastNode());
         pcNewRow->SetNodeID(m_dwRowCount);
         pcNewRow->m_pcItem->Clear();
     }
     if (!m_bScrolled && m_bFollowLast)
-        m_pcTopRow = m_cTextRowLL.GetLastNode();
-    m_uCursor = 0;
-    m_bDirty = true;
+        SetTopRow(m_cTextRowLL.GetLastNode());
+    SetCursor(0);
+    SetDirty();
 }
 
 static inline bool IsLineEnd(char c) { return c == '\n' || c == '\r'; }
@@ -434,12 +430,11 @@ void CGfxTxtWin::ClearLastRow()
     m_uCursor = 0;
 }
 
-// Near miss: the exe calls the last Reserve and keeps this on the stack.
 // FUNCTION: 0x4edb30 ?SetRow@CGfxTxtWin@@QAEPAVCGfxTextRow@@IPBD@Z
 CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText)
 {
     CGfxTextRow* pcRow;
-    if (uRow < m_cTextRowLL.GetCount())
+    if (m_cTextRowLL.GetCount() > uRow)
     {
         CRowNode* pcNode = m_cTextRowLL.FindNodeByID(uRow);
         pcRow = pcNode ? pcNode->m_pcItem : NULL;
@@ -451,21 +446,21 @@ CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText)
         AOA_ASSERT(uEmptyRowCount < ceMaxChangeRowDiff);
         for (unsigned int i = 0; i < uEmptyRowCount; i++)
         {
-            AddRow(++m_dwRowCount, new CGfxTextRow)->m_pcItem->GetText().Reserve(0x400);
+            ReserveRow(AddRow(++m_dwRowCount, new CGfxTextRow));
         }
         pcRow = m_cTextRowLL.GetLastNode()->m_pcItem;
     }
     if (pcText)
     {
         pcRow->GetText().Set(pcText);
-        pcRow->m_iWidth = 0;
+        pcRow->SetWidth(0);
         const int* piCharWidth = GetFont()->m_aiCharWidth;
         for (const char* pc = pcText; *pc; pc++)
-            pcRow->m_iWidth += piCharWidth[*pc];
-        m_uCursor = pcRow->GetText().GetLength();
+            pcRow->AddWidth(piCharWidth[*pc]);
+        SetCursor(pcRow->GetText().GetLength());
     }
     if (uRow >= m_pcTopRow->GetNodeID())
-        m_bDirty = true;
+        SetDirty();
     return pcRow;
 }
 
@@ -473,7 +468,7 @@ CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText)
 void CGfxTxtWin::Unknown28()
 {
     if (!m_bScrolled)
-        m_pcSavedTop = m_pcTopRow;
+        SetSavedTop(m_pcTopRow);
     CRowNode* pcTop = m_pcTopRow;
     if (pcTop && pcTop->m_pcPrev)
     {
@@ -505,7 +500,7 @@ void CGfxTxtWin::Unknown29()
 void CGfxTxtWin::Unknown30()
 {
     if (!m_bScrolled)
-        m_pcSavedTop = m_pcTopRow;
+        SetSavedTop(m_pcTopRow);
     if (m_pcTopRow && m_pcTopRow->m_pcPrev)
     {
         m_bDirty = true;

@@ -78,12 +78,17 @@ public:
     union
     {
         DWORD    m_dwButtons;        // +0x30 buttons held
-        struct
+        struct SButtons
         {
             unsigned m_bLeft   : 1;
             unsigned m_bMiddle : 1;
             unsigned m_bRight  : 1;
             unsigned m_bDouble : 1;  // left button double-clicked
+
+            void SetLeft(unsigned b) { m_bLeft = b; }
+            void SetMiddle(unsigned b) { m_bMiddle = b; }
+            void SetRight(unsigned b) { m_bRight = b; }
+            void SetDouble(unsigned b) { m_bDouble = b; }
         } m_sButtons;
     };
     SMouseButton m_sLeft;            // +0x34

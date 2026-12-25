@@ -61,24 +61,24 @@ void CShipSysBar::InitDividers()
         CBarDivider* pcDivider;
         switch (i)
         {
-        case ceDivMin:
-            pcDivider = new CBarDividerMin;
-            AddDivider(pcDivider);
-            break;
-        case ceDivMax:
-            pcDivider = new CBarDividerMax;
-            AddDivider(pcDivider);
-            break;
-        case ceDivWant:
-            pcDivider = new CBarDividerWant;
-            AddDivider(pcDivider);
-            break;
         case ceDivLevel:
             pcDivider = new CBarDividerLevel;
             AddDivider(pcDivider);
             break;
         case ceDivPower:
             pcDivider = new CBarDividerPower;
+            AddDivider(pcDivider);
+            break;
+        case ceDivWant:
+            pcDivider = new CBarDividerWant;
+            AddDivider(pcDivider);
+            break;
+        case ceDivMin:
+            pcDivider = new CBarDividerMin;
+            AddDivider(pcDivider);
+            break;
+        case ceDivMax:
+            pcDivider = new CBarDividerMax;
             AddDivider(pcDivider);
             break;
         default:
@@ -385,8 +385,8 @@ CBarDivider::~CBarDivider()
 {
 }
 
-// FUNCTION: 0x42a5f0 ?ClearDirty@CBarDividerMax@@UAE_NXZ
-bool CBarDividerMax::ClearDirty()
+// FUNCTION: 0x42a5f0 ?ClearDirty@CBarDividerPower@@UAE_NXZ
+bool CBarDividerPower::ClearDirty()
 {
     if (!m_bDirty)
         return false;
@@ -427,8 +427,8 @@ bool CBarDividerWant::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42a930 ?ClearDirty@CBarDividerMin@@UAE_NXZ
-bool CBarDividerMin::ClearDirty()
+// FUNCTION: 0x42a930 ?ClearDirty@CBarDividerLevel@@UAE_NXZ
+bool CBarDividerLevel::ClearDirty()
 {
     if (!m_bDirty)
         return false;
@@ -439,8 +439,8 @@ bool CBarDividerMin::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42a9c0 ?ClearDirty@CBarDividerLevel@@UAE_NXZ
-bool CBarDividerLevel::ClearDirty()
+// FUNCTION: 0x42a9c0 ?ClearDirty@CBarDividerMin@@UAE_NXZ
+bool CBarDividerMin::ClearDirty()
 {
     if (!m_bDirty)
         return false;
@@ -463,8 +463,8 @@ bool CBarDividerLevel::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42ab20 ?ClearDirty@CBarDividerPower@@UAE_NXZ
-bool CBarDividerPower::ClearDirty()
+// FUNCTION: 0x42ab20 ?ClearDirty@CBarDividerMax@@UAE_NXZ
+bool CBarDividerMax::ClearDirty()
 {
     if (!m_bDirty)
         return false;

@@ -450,7 +450,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
     cDummy.SetUpright(true);
     SGfxColor sColor;
     sColor.Set(255, 255, 255, 160);
-    cDummy.m_sColor = sColor;
+    cDummy.SetColor(sColor);
     for (unsigned int i = 0; i < ceWindowCount; i++)
     {
         SRect rc;
@@ -469,7 +469,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
         pcQuad->SetPos(0.0f, 0.0f, 0.0f);
         pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
         pcQuad->SetSize(128.0f, 128.0f);
-        pcQuad->m_fSpin = -PI_ABOUT / 6.0f;
+        pcQuad->SetSpin(-PI_ABOUT / 6.0f);
         pcQuad->SetSizeRange(21.0f, 90.0f);
 
         rc.SetPosSize(0, RING_PART_SIZE, RING_PART_SIZE, RING_PART_SIZE);
@@ -478,7 +478,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
         pcQuad->SetPos(0.0f, 0.0f, 0.0f);
         pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
         pcQuad->SetSize(128.0f, 128.0f);
-        pcQuad->m_fSpin = -PI_ABOUT / 3.0f;
+        pcQuad->SetSpin(-PI_ABOUT / 3.0f);
         pcQuad->SetSizeRange(30.0f, 160.0f);
     }
 }

@@ -23,38 +23,34 @@ struct SDxChannel
     DWORD        m_dwMask;                         // +0x00
     unsigned int m_uBits;                          // +0x04
     unsigned int m_uShift;                         // +0x08
-
-    // sets m_uShift to the lowest set bit of m_dwMask and m_uBits to the
-    // run of set bits from there (both 0 for an empty mask)
-    void CalcShiftBits()
-    {
-        unsigned int uShift, uBits;
-        DWORD dwMask = m_dwMask;
-        if (!dwMask)
-        {
-            uBits = 0;
-            uShift = 0;
-        }
-        else
-        {
-            DWORD dwBit = 1;
-            uShift = 0;
-            while (!(dwMask & dwBit))
-            {
-                dwBit <<= 1;
-                uShift++;
-            }
-            uBits = 0;
-            while (dwMask & dwBit)
-            {
-                dwBit <<= 1;
-                uBits++;
-            }
-        }
-        m_uBits = uBits;
-        m_uShift = uShift;
-    }
 };
+
+// Sets uShift to the lowest set bit of dwMask and uBits to the run of set bits
+// from there (both 0 for an empty mask).
+inline void CalcShiftBits(DWORD dwMask, unsigned int& uBits, unsigned int& uShift)
+{
+    if (!dwMask)
+    {
+        uBits = 0;
+        uShift = 0;
+    }
+    else
+    {
+        DWORD dwBit = 1;
+        uShift = 0;
+        while (!(dwMask & dwBit))
+        {
+            dwBit <<= 1;
+            uShift++;
+        }
+        uBits = 0;
+        while (dwMask & dwBit)
+        {
+            dwBit <<= 1;
+            uBits++;
+        }
+    }
+}
 
 // One DirectDraw surface of a CDxSurface (0xc4 bytes; the front buffer is
 // entry 0). Only the fields read so far are named.
@@ -85,6 +81,8 @@ public:
     void SetName(const char* pcName) { m_cName = pcName; }
     bool HasName(const char* pcName) { return m_cName.Compare(pcName, false); }
     DWORD GetSurfWidth() const { return m_dwSurfWidth; }
+    unsigned int GetPixelBits() const { return m_uBitCount; }
+    unsigned int GetPixelBytes() const { return m_uBytesPerPixel; }
     DWORD GetSurfHeight() const { return m_dwSurfHeight; }
     CSize GetSize() { return CSize(m_dwSurfWidth, m_dwSurfHeight); }     // 0x53e580
 

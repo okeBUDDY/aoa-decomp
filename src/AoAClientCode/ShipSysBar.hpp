@@ -39,10 +39,10 @@ public:
 };
 
 // The markers of a bar.
-class CBarDividerMin : public CBarDivider                       // vtable 0x594acc
+class CBarDividerLevel : public CBarDivider                       // vtable 0x594acc
 {
 public:
-    CBarDividerMin()
+    CBarDividerLevel()
     {
         m_cColors.Set(2, NULL);
         m_cColors[0].SetRGB(0xa0, 0x17, 0x0d);
@@ -50,10 +50,10 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a930
 };
-class CBarDividerMax : public CBarDivider                       // vtable 0x594a44
+class CBarDividerPower : public CBarDivider                       // vtable 0x594a44
 {
 public:
-    CBarDividerMax()
+    CBarDividerPower()
     {
         m_cColors.Set(5, NULL);
         m_cColors[0].SetRGB(0xca, 0xa6, 0x3a);
@@ -78,10 +78,10 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a790
 };
-class CBarDividerLevel : public CBarDivider                     // vtable 0x594934
+class CBarDividerMin : public CBarDivider                     // vtable 0x594934
 {
 public:
-    CBarDividerLevel()
+    CBarDividerMin()
     {
         m_cColors.Set(3, NULL);
         m_cColors[0].SetRGB(0x70, 0x70, 0x70);
@@ -91,10 +91,10 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a9c0
 };
-class CBarDividerPower : public CBarDivider                     // vtable 0x5948ac
+class CBarDividerMax : public CBarDivider                     // vtable 0x5948ac
 {
 public:
-    CBarDividerPower()
+    CBarDividerMax()
     {
         m_cColors.Set(3, NULL);
         m_cColors[0].SetRGB(0x70, 0x70, 0x70);
@@ -151,7 +151,7 @@ public:
     void SetLimits(float fMin, float fMax) { m_fMin = fMin; m_fMax = fMax; }
     int ToPos(float fValue)
     {
-        return (int)((m_rcClient.right - m_rcClient.left) * ((fValue - m_fMin) / (m_fMax - m_fMin)) + 0.5);
+        return (int)(((SRect&)m_rcClient).GetRange() * ((fValue - m_fMin) / (m_fMax - m_fMin)) + 0.5);
     }
     // cuts a line down to the bar; false if nothing of it is left
     bool ClipLine(int& riX, int& riLen)

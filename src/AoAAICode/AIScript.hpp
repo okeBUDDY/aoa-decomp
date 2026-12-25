@@ -162,6 +162,7 @@ public:
     // log text: "::ParseEvent"
     int ParseEvent();
     int ParseTerrain();
+    int CheckEvent(int iEvent);
 
     // The raw word with what follows it on the line, up to a comment.
     const char* GetRestOfLine()

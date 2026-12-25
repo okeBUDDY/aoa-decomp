@@ -2,6 +2,7 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
+#include "../UtilCode/Point.hpp"
 #include "Dx7Api.hpp"
 #include "DxCam.hpp"
 #include "DxErrorString.hpp"
@@ -158,8 +159,7 @@ CDx7Api::CDx7Api()
     m_bActive = false;
     m_bFpuSet = true;
     CDx3DSurface* pc3DSurface = &m_c3DSurface;
-    m_ptCenter.x = 0;
-    m_ptCenter.y = 0;
+    SetPoint(m_ptCenter, 0, 0);
     m_bCenter = false;
     m_cModes.SetMax(1600, 1200);
     pc3DSurface->SetFov(1.5707964f);
@@ -587,7 +587,6 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel)
 }
 
 // FUNCTION: 0x51b400 ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
-// Near miss: the exe reads the bit count and pixel size straight from this, and works out the last rectangle and its middle in other registers..
 void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD)
 {
     g_cLog.Printf("(LoginTrace) SetDisplayMode()..Begin");
@@ -615,20 +614,18 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD)
     }
     g_cLog.Printf("(LoginTrace) Creating primary surface count(%d)", iSurfaces);
     CDxSurface* pcPrimary = &m_cPrimary;
-    pcPrimary->Free();
+    m_cPrimary.Free();
     pcPrimary->SetPrimary();
     pcPrimary->Allocate(iSurfaces, false, false);
     pcPrimary->SetCurrent(iSurfaces - 1);
     m_uWidth = m_cPrimary.GetSurfWidth();
     m_uHeight = m_cPrimary.GetSurfHeight();
     m_dwPitch = pcPrimary->m_cSurfaceList[0].sDDSD.lPitch;
-    m_uBitCount = pcPrimary->m_uBitCount;
-    m_uBytesPerPixel = pcPrimary->m_uBytesPerPixel;
+    m_uBitCount = m_cPrimary.GetPixelBits();
+    m_uBytesPerPixel = m_cPrimary.GetPixelBytes();
     m_rcClip.SetPos(0, 0);
-    m_rcClip.SetWidth(m_uWidth);
-    m_rcClip.SetHeight(m_uHeight);
-    m_ptCenter.x = m_rcClip.right >> 1;
-    m_ptCenter.y = m_rcClip.bottom >> 1;
+    m_rcClip.SetSize(GetWidth(), GetHeight());
+    SetPoint(m_ptCenter, m_rcClip.right >> 1, m_rcClip.bottom >> 1);
     m_bCenter = true;
     m_bActive = true;
     DxLog(this, "Gfx Mode Setup completed");

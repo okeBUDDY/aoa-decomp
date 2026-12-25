@@ -198,7 +198,7 @@ void CGfxObj::UpdateCorners()
 }
 
 // FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
-// Near miss: the exe keeps only x of the view position in the vector, and the terms of the matrix sums differ.
+// Near miss: the order of the matrix sums in the two loops, and one add behind the last _ftol.
 void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 {
     if (!m_bProjected && iScale >= 1 && pcViewer)
@@ -207,13 +207,13 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             UpdateCorners();
         CMatrix* pcView = pcViewer->GetMatrix();
         CVector vPos = m_cNode.GetPos() - pcViewer->GetPos();
+        float fPosZ = ((vPos.x * pcView->m_vDir.x) + (vPos.y * pcView->m_vDir.y)) + (vPos.z * pcView->m_vDir.z);
+        float fPosY = ((vPos.y * pcView->m_vUp.y) + (vPos.z * pcView->m_vUp.z)) + (vPos.x * pcView->m_vUp.x);
         CVector vView;
-        vView.z = vPos.Dot((const CVector&)pcView->m_vDir);
-        vView.y = ((const CVector&)pcView->m_vUp).Dot(vPos);
-        vView.x = vPos.x * pcView->m_vRight.x + vPos.y * pcView->m_vRight.y + vPos.z * pcView->m_vRight.z;
+        vView.x = ((vPos.x * pcView->m_vRight.x) + (vPos.y * pcView->m_vRight.y)) + (vPos.z * pcView->m_vRight.z);
         m_fViewX = vView.x;
-        m_fViewY = -vView.y;
-        if (vView.z <= 0.0f)
+        m_fViewY = -fPosY;
+        if (fPosZ <= 0.0f)
         {
             m_sScreen.Set(0, 0, 0, 0);
             m_sScreenPos.x = -1;
@@ -228,14 +228,14 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             for (unsigned int i = 0; i < ceCorners; i++)
             {
                 CVector& rvPoint = cPoints[i];
-                rvPoint.z += vView.z;
+                rvPoint.z += fPosZ;
                 float fScale = iScale / rvPoint.z;
                 rvPoint.x = (rvPoint.x + vView.x) * fScale;
-                rvPoint.y = -((rvPoint.y + vView.y) * fScale);
+                rvPoint.y = -((rvPoint.y + fPosY) * fScale);
             }
-            float fScale = iScale / vView.z;
-            m_sScreenPos.x = (int)(m_fViewX * fScale + 0.5f) + psMiddle->x;
-            m_sScreenPos.y = (int)(m_fViewY * fScale + 0.5f) + psMiddle->y;
+            float fScale = iScale / fPosZ;
+            m_sScreenPos.x = (int)((m_fViewX * fScale) + 0.5f) + psMiddle->x;
+            m_sScreenPos.y = (int)((m_fViewY * fScale) + 0.5f) + psMiddle->y;
             float fMinX, fMaxX, fMinY, fMaxY;
             fMinX = fMaxX = cPoints[0].x;
             fMinY = fMaxY = cPoints[0].y;
@@ -254,8 +254,8 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             m_sScreen.right = (int)(fMaxX + 0.5f) + psMiddle->x;
             m_sScreen.top = (int)(fMinY - 0.5f) + psMiddle->y;
             m_sScreen.bottom = (int)(fMaxY + 0.5f) + psMiddle->y;
-            m_iOffsetX = ((m_sScreen.right - m_sScreen.left + 1) >> 1) - m_sScreenPos.x + m_sScreen.left;
-            m_iOffsetY = ((m_sScreen.bottom - m_sScreen.top + 1) >> 1) - m_sScreenPos.y + m_sScreen.top;
+            m_iOffsetX = (m_sScreen.GetWidth() >> 1) - m_sScreenPos.x + m_sScreen.left;
+            m_iOffsetY = (m_sScreen.GetHeight() >> 1) - m_sScreenPos.y + m_sScreen.top;
             m_bProjected = true;
         }
     }
@@ -277,7 +277,6 @@ static inline void Turn(CFrame* pcFrame, CVector* pvVec)
 }
 
 // FUNCTION: 0x504d30 ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
-// Near miss: two instructions of a sum are ordered differently..
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* psSel)
 {
 #line 565
@@ -330,7 +329,7 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
         CVarArray<SGfxHit>& rcHits = psSel->m_cHits;
         // the nearest first
         int i = 0;
-        int iHits = psSel->m_cHits.GetCount();
+        int iHits = psSel->m_cHits.m_uCount;
         for (; i < iHits; )
         {
             int iTo = i;
@@ -365,8 +364,8 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
             SGfxHit& rsHit = psSel->m_cHits[i];
             if (rsHit.m_bUnk04)
             {
-                rsHit.m_vNormal = rsHit.m_vLocalNormal;
-                Turn(pcFrame, (CVector*)&rsHit.m_vNormal);
+                (CVector&)rsHit.m_vNormal = (CVector&)rsHit.m_vLocalNormal;
+                pcFrame->Rotate((CVector*)&rsHit.m_vNormal);
                 *(CVector*)&rsHit.m_vPos += rsHit.m_pcItem->GetPos();
             }
         }
@@ -520,25 +519,46 @@ bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
     return false;
 }
 
+// the direction a matrix looks in
+static inline CVector GetDirection(CMatrix* pcMatrix)
+{
+    return CVector(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
+}
+// the dot product, z first
+static inline float DotFromZ(const CVector& rvA, const CVector& rvB)
+{
+    float fY = rvB.y;
+    float fZ = rvB.z;
+    float fDot = rvA.z * fZ;
+    fDot += rvA.y * fY;
+    fDot += rvA.x * rvB.x;
+    return fDot;
+}
+
 // FUNCTION: 0x505850 ?IsAhead@CGfxObj@@QAE_NPAVCGfxItemBase@@MM@Z
-// Near miss: the floating point registers are used differently.
 bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius)
 {
     CVector vTo;
     vTo = pcItem->m_cNode.GetOffset(&m_cNode);
-    float fDist;
-    float fLen = fDist = vTo.GetLength();
+    double dLength = sqrt(vTo.GetLengthSq());
+    float fLen = (float)dLength;
+    float fDist = (float)dLength;
     if (pcItem->m_fRadius < fRadius)
-        fDist -= pcItem->m_fRadius;
+    {
+        float fItemRadius = pcItem->m_fRadius;
+        fDist -= fItemRadius;
+    }
     if (fDist <= fRange)
     {
         if (fDist < fRadius)
             return true;
-        CMatrix* pcMatrix = m_cNode.GetMatrix();
-        CVector vDir(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
+        CVector vDir = GetDirection(m_cNode.GetMatrix());
         vDir.Normalize();
-        vTo.DivideBy(fLen);
-        float fAlong = vDir.Dot(vTo);
+        double dLen = fLen;
+        vTo.x = (float)(vTo.x / dLen);
+        vTo.y = (float)(vTo.y / dLen);
+        vTo.z = (float)(vTo.z / dLen);
+        float fAlong = DotFromZ(vDir, vTo);
         if (fAlong >= 0.0f)
         {
             fAlong *= fDist;

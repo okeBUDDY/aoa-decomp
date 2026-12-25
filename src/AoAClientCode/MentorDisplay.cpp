@@ -257,7 +257,6 @@ void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// Near miss: 9 lines, the order of the two registers in four address sums and where 0x1f0 is loaded.
 // FUNCTION: 0x46fbe0 ?Layout@CMentorDisplay@@QAEXXZ
 void CMentorDisplay::Layout()
 {
@@ -266,7 +265,7 @@ void CMentorDisplay::Layout()
     sPlace.SetPosSize(sWin.left, sWin.top, m_sTopLeft.x, m_sTopLeft.y);
     m_cBlock.SetRect(m_iTop, &sPlace);
     sPlace.left = sPlace.right + 1;
-    sPlace.SetWidth(sWin.GetWidth() - m_sTopLeft.x - m_sTopRight.x);
+    sPlace.SetWidth(sWin.right - sWin.left + 1 - m_sTopLeft.x - m_sTopRight.x);
     sPlace.SetHeight(m_sTopLeft.y);
     m_cBlock.SetRect(m_iTop + 1, &sPlace);
     sPlace.left = sPlace.right + 1;
@@ -295,7 +294,7 @@ void CMentorDisplay::Layout()
     sPlace.bottom -= 3;
     m_cBlock.SetRect(m_iBack, &sPlace);
 
-    sPlace.SetAll(0, m_sTopLeft.y, m_sInner.right - m_sInner.left, m_sInner.bottom - m_sInner.top - m_sBottomEnd.y);
+    sPlace.SetPosSize(0, m_sTopLeft.y, m_sInner.GetWidth(), m_sInner.GetHeight() - m_sBottomEnd.y - m_sTopLeft.y);
     m_cTable.SetMargins(10, 10, 10, 7);
     m_cTable.SetRect(&sPlace);
 

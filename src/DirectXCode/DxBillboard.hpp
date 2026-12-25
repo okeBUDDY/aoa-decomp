@@ -40,7 +40,6 @@ public:
     void SetEdgeDist(float fEdgeDist) { m_fEdgeDist = fEdgeDist; }
     void SetVisible(bool bVisible) { m_bVisible = bVisible; }
     void Set3DDevice(bool b) { m_b3DDevice = b; }
-    void SetUnk1fc(DWORD dw) { m_dwUnk1fc = dw; }
     CGfxItemBase* GetGfxItem() { return (CGfxItemBase*)FindLink(ceLinkItem); }
 
     CVector           m_vDir;           // +0x78 to the viewer

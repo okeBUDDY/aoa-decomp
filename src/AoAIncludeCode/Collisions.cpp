@@ -72,7 +72,7 @@ void CCollisions::OnObjectGone(CGameShip* pcShip)
 #define LINK_ITEM_SYSTEM    0x51870004  // from a model item to its system
 #define LINK_SYSTEM_ITEM    0x51870005  // and back
 
-// NEAR MISS: the same code; the exe reads the frame time into eax a little later, which moves a few lines.
+// NEAR MISS: the same code; the frame time is in eax in the exe, in ecx here, where VC6 can load it earlier.
 // FUNCTION: 0x4b6080 ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update()
 {
@@ -387,8 +387,6 @@ void CCollisions::Track(CGameShip* pcShip, CGameShip* pcSelf, const CVector* pvV
     psState->SetVelocity(vVelocity.x, vVelocity.y, vVelocity.z);
 }
 
-// NEAR MISS: the same code, but the exe keeps iMax and -iMax on the stack and copies them for
-// each RandRange.
 // FUNCTION: 0x4b6f50 ?Notify@CCollisions@@QAEXPAVCGameShip@@0M@Z
 void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
 {
@@ -398,10 +396,10 @@ void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
     if (fHit != 0.0f)
     {
         g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, 0.5f);
-        int iMax = (int)(((float)psState->m_usTurnUnkX + psState->m_usTurnUnkY + psState->m_usTurnUnkZ) * fHit * 0.5f);
-        psState->m_vUnk03c.x = (float)g_pRandom->RandRange(-iMax, iMax);
-        psState->m_vUnk03c.y = (float)g_pRandom->RandRange(-iMax, iMax);
-        psState->m_vUnk03c.z = (float)g_pRandom->RandRange(-iMax, iMax);
+        float fMax = ((float)psState->m_usTurnUnkX + psState->m_usTurnUnkY + psState->m_usTurnUnkZ) * fHit * 0.5f;
+        psState->m_vUnk03c.x = (float)g_pRandom->RandRange(-(int)fMax, (int)fMax);
+        psState->m_vUnk03c.y = (float)g_pRandom->RandRange(-(int)fMax, (int)fMax);
+        psState->m_vUnk03c.z = (float)g_pRandom->RandRange(-(int)fMax, (int)fMax);
     }
     if (g_pSound->IsAudible(5, &g_pGame->GetSelf()->m_sState, psState))
         g_pSound->Play(5, 0, 1);
@@ -511,7 +509,7 @@ static inline CVector GetVel(const SShipState& rs)
     return CVector(rs.m_vUnk054.x, rs.m_vUnk054.y, rs.m_vUnk054.z);
 }
 
-// NEAR MISS: 29 bytes, the stack slots of fMassS, fSpeed and fOldSpeed; the exe needs one less.
+// NEAR MISS: 6 bytes, vNewT.z is loaded two instructions earlier in the exe when vNewT is copied before the division.
 // FUNCTION: 0x4b79a0 ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal)
 {

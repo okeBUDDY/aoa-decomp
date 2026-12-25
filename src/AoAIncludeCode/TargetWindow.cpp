@@ -44,8 +44,6 @@ CTargetWindow::CTargetWindow()
     m_pcSystems = NULL;
 }
 
-// NEAR MISS: 322 bytes: a list or link call too many is expanded. It matches with one more named
-// local in CLifeLinker::UnlinkAll or CPtrDataList::RemoveAll, which 0x4d4a10 does not allow.
 // FUNCTION: 0x4c8ab0 ??1CTargetWindow@@UAE@XZ
 CTargetWindow::~CTargetWindow()
 {
@@ -102,12 +100,11 @@ void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsi
 // pcSystems if it is a vessel's, else NULL (placeholder name)
 inline CObjectSystems* AsVessel(CObjectSystems* pcSystems)
 {
-    if (pcSystems && pcSystems->m_iObjClass >= OBJCLASS_UNK5001 && pcSystems->m_iObjClass <= OBJCLASS_UNK5002)
-        return pcSystems;
+    if (pcSystems)
+        return pcSystems->m_iObjClass >= OBJCLASS_UNK5001 && pcSystems->m_iObjClass <= OBJCLASS_UNK5002 ? pcSystems : NULL;
     return NULL;
 }
 
-// Near miss: only the test at the start differs (the original keeps 0 in a register).
 // FUNCTION: 0x4c8f00
 void CTargetWindow::SetSystems(CObjectSystems* pcArg)
 {

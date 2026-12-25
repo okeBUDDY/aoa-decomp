@@ -90,7 +90,10 @@ public:
         if (iRange > m_iMaxRange)
             iRange = m_iMaxRange;
         double dDiff = sqrt((double)iRange) - sqrt((double)m_iMaxRange);
-        return (int)((dDiff * dDiff) * iHeight / m_iMaxRange);
+        dDiff *= dDiff;
+        dDiff *= iHeight;
+        dDiff /= m_iMaxRange;
+        return (int)dDiff;
     }
     // and the range at a place
     int GetPosRange(int iPos, int iHeight)

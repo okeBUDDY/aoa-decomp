@@ -38,7 +38,7 @@ public:
     char             m_cOpen;       // +0x1b quotes around a word with separators in it
     char             m_cClose;      // +0x1c
     CSimpleVarArray<SWord> m_cWords;    // +0x20
-    CSimpleVarArray<bool>  m_cUnk34;    // +0x34
+    CVarArray<bool>        m_cUnk34;    // +0x34
 
 private:
     void Clear()

@@ -41,6 +41,7 @@ struct SRect
     }
     void SetWidth(int iWidth) { right = left + iWidth - 1; }
     void SetHeight(int iHeight) { bottom = top + iHeight - 1; }
+    int GetTop() const { return top; }
     int GetWidth() const { return right - left + 1; }
     int GetHeight() const { return bottom - top + 1; }
     bool IsNull() const { return (left | top | right | bottom) == 0; }

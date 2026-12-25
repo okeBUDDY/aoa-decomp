@@ -4,8 +4,6 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
-// Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
-#include "../UtilCode/Timer.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -345,9 +343,10 @@ static inline void SetNew(CVarArray<T>& rcList, uint32 uNum)
     rcList.Set(uNum, NULL);
 }
 
-static inline void SetStates(CMeshStates& rcStates, uint32 uNum, const SMeshState* pasStates)
+// empties the states of one stage and makes room for others
+static inline void SetNewStates(CMeshRenderConfig* pcConfig, uint32 uStage, uint32 uNum)
 {
-    rcStates.Set(uNum, pasStates);
+    pcConfig->m_cStageStates[uStage].Set(uNum, NULL);
 }
 
 static inline void ReadStage(CGfxMatStage* pcStage, CDataStream& rcStream)
@@ -356,7 +355,7 @@ static inline void ReadStage(CGfxMatStage* pcStage, CDataStream& rcStream)
 }
 
 // FUNCTION: 0x4ff490 ?Read@CGfxMesh@@UAEXAAVCDataStream@@@Z
-// Near miss: about 30 instructions, the loads around the loop over the old vertices and the constructor of cColors.
+// Near miss: 30 instructions, the registers of the loop over the old vertices.
 void CGfxMesh::Read(CDataStream& rcStream)
 {
     CGfxItemBase::Read(rcStream);
@@ -394,7 +393,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             rcStream.ReadData(cOld.m_pacList, cOld.GetCount() * sizeof(SMeshOldVertex));
             for (uint32 i = 0; i < uVertices; i++)
             {
-                SMeshOldVertex* psOld = &cOld.m_pacList[i];
+                SMeshOldVertex* psOld = &cOld[i];
                 SMeshVertex* psVertex = &m_cVertices[i];
                 psVertex->m_vPos = psOld->m_vPos;
                 psVertex->m_vNormal = psOld->m_vNormal;
@@ -432,7 +431,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             rcStream.Read(uStates);
             if (uStates)
             {
-                SetNew(pcConfig->m_cStageStates.m_pacList[i], uStates);
+                SetNewStates(pcConfig, i, uStates);
                 CMeshStates& rcStates = pcConfig->m_cStageStates.m_pacList[i];
                 rcStream.ReadData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
             }
@@ -451,7 +450,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
         {
             uint32 uStates;
             rcStream.Read(uStates);
-            SetStates(pcConfig->m_cStates, uStates, (SMeshState*)rcStream.GetReadPtr(0));
+            pcConfig->m_cStates.Set(uStates, (SMeshState*)rcStream.GetReadPtr(0));
             rcStream.Skip(pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
         }
     }
@@ -469,7 +468,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             rcStream.Read(uTemp);
             if (uTemp)
             {
-                cColors.SetSize(uTemp);
+                SetNew(cColors, uTemp);
                 rcStream.ReadData(cColors.m_pacList, cColors.GetCount() * sizeof(DWORD));
                 for (uint32 i = 0; i < uTemp; i++)
                     m_cVertices.m_pacList[i].m_sColor = cColors.m_pacList[i];
@@ -811,7 +810,7 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
     {
         avRel[i] = *apvFrom[i] - m_cNode.GetPos();
         avDir[i] = *apvTo[i] - *apvFrom[i];
-        afLen[i] = avDir[i].GetLength();
+        afLen[i] = avDir[i].GetLen();
         avDir[i].DivideBy(afLen[i]);
         if (afLen[i] <= 0.0f)
             return false;

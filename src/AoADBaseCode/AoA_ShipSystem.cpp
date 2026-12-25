@@ -4,7 +4,7 @@
 #define LINKLIST_DEFINE_FIND
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations before AoA_ShipSystem.hpp decides the order of two reloads in 0x4db6d0.
-#include "../UtilCode/XYZ.hpp"      // unused
+#include "../UtilCode/Rect.hpp"      // unused
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
 #include "../UtilCode/Timer.hpp"
@@ -21,8 +21,6 @@ static DWORD s_dwNextSystemId = 1;    // 0x5da444
 // FUNCTION: 0x4d2280 ?EndBlock@CDataStream@@QAEII@Z
 // (inline in DataStream.hpp)
 
-// NEAR MISS: in the exe +0xa0 and +0xc4..+0xd0 are members with constructors of their own (a
-// number that counts up, an item's name with its type 0), which run before the vtables are set.
 // FUNCTION: 0x4d2ca0 ??0CShipSystem@@QAE@XZ
 // FUNCTION: 0x4d2dc0 ??_GCShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d2f30 ??1CShipSystem@@UAE@XZ
@@ -735,7 +733,6 @@ CShipSystems::CShipSystems()
     Init();
 }
 
-// Near miss: the original keeps the list deletions grouped and addresses m_cSystems by lea.
 // FUNCTION: 0x4d4a10 ??1CShipSystems@@UAE@XZ
 CShipSystems::~CShipSystems()
 {
@@ -1193,8 +1190,6 @@ CShipSystem* CShipSystems::GetNext()
     return m_pcIter ? m_pcIter->GetItem() : NULL;
 }
 
-// Near miss: the original reloads m_cGroups[SHIPSYS_TYPE_GUNS] after the null test
-// (the same group-pointer reload as Get and SetGunState).
 // FUNCTION: 0x4d5800
 CShipSystem* CShipSystems::AddSystemDef(const CStr& rcName, const SShipSystemDef* pcDef)
 {

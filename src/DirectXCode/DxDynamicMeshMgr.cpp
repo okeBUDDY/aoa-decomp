@@ -261,7 +261,7 @@ void CDxDynamicMesh::Rebuild()
 }
 
 // FUNCTION: 0x525470 ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
-// Near miss: 28 bytes, operand order in the cosine test and one load in the length sum.
+// Near miss: 14 bytes, the order of the two factors of x in fCos.
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     if (!s_cCounter.IsTurn(m_cUser.m_pcUser, psView->m_dwTime))
@@ -327,7 +327,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     else
         vToCamera -= (const CVector&)m_cFrame.m_vPos;
     CVector vDir = vToCamera;
-    float fLen = sqrtf((vDir.x * vDir.x + vDir.z * vDir.z) + vDir.y * vDir.y);
+    float fLen = sqrtf((float)(vDir.x * vDir.x) + (float)(vDir.z * vDir.z) + (float)(vDir.y * vDir.y));
     if (fLen != 0.0f)
         vDir /= fLen;
     if (vDir.Dot(m_vSortDir) < 0.7071f)

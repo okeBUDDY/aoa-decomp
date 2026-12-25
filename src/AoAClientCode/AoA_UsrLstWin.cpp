@@ -10,7 +10,6 @@
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
 
-// Near miss: only the store of the exception state and `mov ecx, esi` of the first call come later in the exe.
 // FUNCTION: 0x41eb10 ??0CUserListWin@@QAE@XZ
 CUserListWin::CUserListWin()
 {
@@ -19,8 +18,7 @@ CUserListWin::CUserListWin()
     m_dwUnk978 = 0;
     m_bDetails = false;
     m_bReady = false;
-    m_uMinWidth = 0;
-    m_uMinHeight = 0;
+    m_sMinSize.Set(0, 0);
     m_iColsWidth = 50;
     ClearBackColor();
     SetFont(CStr("Verdana"), 8, 5);
@@ -178,8 +176,8 @@ void CUserListWin::UpdateMinSize()
     int iWidth = m_rcWin.GetRange() + m_iColsWidth - m_cTable.m_rcClient.GetRange() + iMargins;
     if (iWidth < (int)m_pcImgFrame->m_dwSurfWidth)
         iWidth = m_pcImgFrame->m_dwSurfWidth;
-    m_uMinWidth = iWidth;
-    m_uMinHeight = m_pcImgFrame->m_dwSurfHeight;
+    m_sMinSize.uWidth = iWidth;
+    m_sMinSize.uHeight = m_pcImgFrame->m_dwSurfHeight;
 }
 
 // FUNCTION: 0x41f910 ?SetSize@CUserListWin@@UAE_NHH_N@Z
@@ -187,10 +185,10 @@ bool CUserListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
     int iOldHeight = m_rcWin.GetHeight();
-    if (iWidth < m_uMinWidth)
-        iWidth = m_uMinWidth;
-    if (iHeight < m_uMinHeight)
-        iHeight = m_uMinHeight;
+    if (iWidth < m_sMinSize.uWidth)
+        iWidth = m_sMinSize.uWidth;
+    if (iHeight < m_sMinSize.uHeight)
+        iHeight = m_sMinSize.uHeight;
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
         return false;
     if (m_bReady)

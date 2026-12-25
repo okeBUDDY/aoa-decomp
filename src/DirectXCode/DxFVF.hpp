@@ -13,10 +13,8 @@
 
 class CGfxBox;
 
-// Element types of arrays in AoA_Gfx.hpp. Only their size matters so far: each
-// one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0).
+// Element type of an array in AoA_Gfx.hpp. Only its size matters so far.
 struct SGfxElem41ea50 { DWORD m_dw; };
-struct SGfxElem441ce0 { float m_fX, m_fY, m_fZ; };
 
 struct SFVFUV
 {
@@ -87,6 +85,7 @@ public:
     }
     unsigned int GetIndexCount() { return m_cIndices.GetCount(); }
     unsigned int GetStride() { return m_uStride; }
+    DWORD GetFlags() { return m_uFlags; }
     DWORD GetContentFlags() { return m_uFlags; }
     // the parts of a vertex
     float* GetVertex(unsigned int uVertex) { return (float*)&m_cDataArray[m_uStride * uVertex]; }

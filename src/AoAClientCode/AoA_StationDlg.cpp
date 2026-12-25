@@ -614,9 +614,27 @@ static inline bool IsItemChecked(UINT uState)
     return (uState >> 13) & 1;
 }
 
-// Near miss: the cases, their code and the stack slots agree. From the
-// "detect hardware" case on eax, ecx and edx take turns in another order, and
-// the original loads its -1 before the message switch.
+// Sets up the message list and its one column.
+inline void CAOAStationDlg::InitMessages(HWND hWnd)
+{
+    m_hMessageList = GetDlgItem(hWnd, IDC_ST_MESSAGE_LIST);
+    if (!g_pGame->m_acSelf[0].IsChatEnabled())
+    {
+        EnableControl(hWnd, IDC_ST_MESSAGE_LIST, FALSE);
+        EnableControl(hWnd, IDC_ST_CHAT_EDIT, FALSE);
+    }
+    RECT rc;
+    GetClientRect(m_hMessageList, &rc);
+    LVCOLUMN cColumn;
+    cColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+    cColumn.iSubItem = 0;
+    cColumn.pszText = "Message";
+    cColumn.cx = rc.right - rc.left;
+    ListView_InsertColumn(m_hMessageList, 0, &cColumn);
+}
+
+// Near miss: only the -1 differs. The original loads it into ebp before the
+// message switch, ours at the top of the WM_NOTIFY case, the one that uses it.
 // FUNCTION: 0x459a50 ?StationDlgProc@@YGJPAUHWND__@@IIJ@Z
 LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -637,21 +655,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         if (g_pAOAStationDlg != NULL)
         {
             g_pAOAStationDlg->InitControls(hWnd);
-            CAOAStationDlg* pDlg = g_pAOAStationDlg;
-            pDlg->m_hMessageList = GetDlgItem(hWnd, IDC_ST_MESSAGE_LIST);
-            if (!g_pGame->m_acSelf[0].IsChatEnabled())
-            {
-                EnableControl(hWnd, IDC_ST_MESSAGE_LIST, FALSE);
-                EnableControl(hWnd, IDC_ST_CHAT_EDIT, FALSE);
-            }
-            RECT rc;
-            GetClientRect(pDlg->m_hMessageList, &rc);
-            LVCOLUMN cColumn;
-            cColumn.mask = LVCF_WIDTH | LVCF_TEXT;
-            cColumn.cx = rc.right - rc.left;
-            cColumn.iSubItem = 0;
-            cColumn.pszText = "Message";
-            ListView_InsertColumn(pDlg->m_hMessageList, 0, &cColumn);
+            g_pAOAStationDlg->InitMessages(hWnd);
         }
         g_hDeviceCombo = GetDlgItem(hWnd, IDC_DEVICE);
         g_hModeCombo = GetDlgItem(hWnd, IDC_MODE);
@@ -760,13 +764,6 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         g_pAOAStationDlg->Shutdown();
         return STATION_DEFAULT;
 
-    case WM_DESTROY:
-        if (g_pAOAStationDlg == NULL)
-            return STATION_DEFAULT;
-        g_pAOAStationDlg->StoreDisplay();
-        g_pAOAStationDlg->Shutdown();
-        return STATION_DEFAULT;
-
     case WM_SIZING:
         if (g_pAOAStationDlg != NULL)
             g_pAOAStationDlg->OnSizing((RECT*)lParam);
@@ -806,7 +803,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 EnableWindow(g_hModeCombo, TRUE);
                 pGfx->FillDeviceCombo(g_hDeviceCombo, 0);
                 SetDlgItemText(hWnd, IDC_STATUS, "Initializing device...");
-                if (!pGfx->InitDevice(g_hMainWnd, 0, true))
+                HWND hMain = g_hMainWnd;
+                if (!pGfx->InitDevice(hMain, 0, true))
                 {
                     MessageBox(hWnd, "Enable to inititalize DirectX. Please send aoa.log,\nGfxDx6.log and "
                                      "Report.log files from game directory\nto support@aceofangels.com.",
@@ -817,7 +815,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 CStr cMode(g_cLoginInfo.m_cResolution.m_pcStr);
                 pGfx->FillModeCombo(g_hModeCombo, &cMode);
                 SetDlgItemText(hWnd, IDC_STATUS, "Select Display characteristics");
-                return 0;
+                break;
             }
             break;
 
@@ -999,9 +997,10 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 if (strcmp(cNew.Str(), cConfirm.Str()) != 0)
                 {
                     MessageBox(hWnd, "You seemed to have mistyped your new password.", "Try Again", MB_OK);
-                    return 0;
+                    break;
                 }
-                g_pClientComm->ChangePassword(g_pGame->m_acSelf[0].m_pPlayer->m_dwId, cOld.m_pcStr, cNew.m_pcStr);
+                CGamePlayer* pPlayer = g_pGame->m_acSelf[0].m_pPlayer;
+                g_pClientComm->ChangePassword(pPlayer->m_dwId, cOld.m_pcStr, cNew.m_pcStr);
                 CAOAStationDlg* pDlg = g_pAOAStationDlg;
                 g_pGame->GetListenerList()->AddListener(pDlg);
                 g_pClientComm->AddChatListener(pDlg);
@@ -1009,7 +1008,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 EnableControl(hWnd, IDC_ST_NEW_PASSWORD, FALSE);
                 EnableControl(hWnd, IDC_ST_CONFIRM_PASSWORD, FALSE);
                 EnableControl(hWnd, IDC_ST_COMMIT, FALSE);
-                return 0;
+                break;
             }
             break;
 
@@ -1241,6 +1240,14 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             return STATION_DEFAULT;
         }
         return 0;
+
+    case WM_DESTROY:
+        if (g_pAOAStationDlg == NULL)
+            return STATION_DEFAULT;
+        g_pAOAStationDlg->StoreDisplay();
+        g_pAOAStationDlg->Shutdown();
+        return STATION_DEFAULT;
+
     }
     return STATION_DEFAULT;
 }
@@ -1983,10 +1990,45 @@ void CAOAStationDlg::SquadEvent15()
     ShowSquadMgr();
 }
 
+inline void EnableFindButtons(HWND hPane)
+{
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+        EnableWindow(hItem, FALSE);
+    }
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
+        EnableWindow(hItem, TRUE);
+    }
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
+        EnableWindow(hItem, TRUE);
+    }
+}
+
+inline void DisableFindButtons(HWND hPane)
+{
+    CAOAStationDlg* pDlg = g_pAOAStationDlg;
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
+        EnableWindow(hItem, FALSE);
+    }
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
+        EnableWindow(hItem, FALSE);
+    }
+    {
+        HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+        EnableWindow(hItem, FALSE);
+    }
+    if (pDlg->m_pPlayer->m_dwFlags & 4)
+        {
+            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
+            EnableWindow(hItem, TRUE);
+        }
+}
+
 // FUNCTION: 0x45bb90 ?ShowSquadMgr@CAOAStationDlg@@QAEXXZ
-// Near-miss (174 bytes): the original pushes the enable flag after the
-// GetDlgItem call and keeps EnableWindow in ebp; the if/else on the leader
-// bit with the same call in both arms gives its byte test and branch shape.
 void CAOAStationDlg::ShowSquadMgr()
 {
     FillSquadCombo(m_ahSquadCombo[0]);
@@ -2006,42 +2048,13 @@ void CAOAStationDlg::ShowSquadMgr()
             }
     }
     LRESULT lCheck = ::SendMessage(GetDlgItem(m_hWnd34, IDC_ST_FIND_SQUADS), BM_GETCHECK, 0, 0);
-    HWND hPane = m_hWnd34;
     if (lCheck == BST_CHECKED)
     {
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
-            EnableWindow(hItem, FALSE);
-        }
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
-            EnableWindow(hItem, TRUE);
-        }
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
-            EnableWindow(hItem, TRUE);
-        }
+        EnableFindButtons(m_hWnd34);
     }
     else
     {
-        CAOAStationDlg* pDlg = g_pAOAStationDlg;
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46A);
-            EnableWindow(hItem, FALSE);
-        }
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN46B);
-            EnableWindow(hItem, FALSE);
-        }
-        {
-            HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
-            EnableWindow(hItem, FALSE);
-        }
-        if (pDlg->m_pPlayer->m_dwFlags & 4)
-            {
-                HWND hItem = GetDlgItem(hPane, IDC_ST_FIND_BTN469);
-                EnableWindow(hItem, TRUE);
-            }
+        DisableFindButtons(m_hWnd34);
     }
     UpdateSquadButtons();
     FillSquadMembers(dwSquad);
@@ -3243,7 +3256,7 @@ BOOL CALLBACK OptionsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             break;
         case IDC_ST_OPTION14:
-            switch (wNotify)
+            switch (HIWORD(wParam))
             {
             case IDC_ST_GAMMA_P1:
                 g_cLoginInfo.m_f28 = 0.532f;
@@ -3264,8 +3277,9 @@ BOOL CALLBACK OptionsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
             case CBN_SELCHANGE:
             {
                 int iItem = SendDlgItemMessage(hDlg, IDC_ST_OPTION14, CB_GETCURSEL, 0, 0);
-                bool bOn = SendDlgItemMessage(hDlg, IDC_ST_OPTION14, CB_GETITEMDATA, iItem, 0) == 1;
-                g_cLoginInfo.m_sFlags.m_bFlag14 = bOn;
+                g_cLoginInfo.m_sFlags.m_bFlag14 =
+                    SendDlgItemMessage(hDlg, IDC_ST_OPTION14, CB_GETITEMDATA, iItem, 0) == 1 ? true : false;
+
                 return FALSE;
             }
             case IDC_ST_GAMMA_P2:

@@ -250,16 +250,18 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
         g_cLog.Printf("CAOAScene::ActivateGfxEngine Loading [%s]", g_pGame->m_cTerrain.Str());
         g_bTerrainLoaded = true;
     }
-    m_pcGfx->m_bUnk26e8 = g_cLoginInfo.IsFlag5();
+    m_pcGfx->SetUnk26e8(g_cLoginInfo.IsFlag5());
     if (bExclusive)
     {
         g_cLog.Printf("(LoginTrace) initializing device in EXCLUSIVE mode");
-        m_pcGfx->InitDevice(g_hMainWnd, iDevice, 2);
+        CAoAGfx* pcGfx = m_pcGfx;
+        pcGfx->InitDevice(g_hMainWnd, iDevice, 2);
     }
     else
     {
         g_cLog.Printf("(LoginTrace) initializing device in NORMAL mode");
-        m_pcGfx->InitDevice(g_hMainWnd, iDevice, 1);
+        CAoAGfx* pcGfx = m_pcGfx;
+        pcGfx->InitDevice(g_hMainWnd, iDevice, 1);
     }
     g_cLog.Printf("(LoginTrace) setting display mode (%d)", iMode);
     g_pClientComm->Poll();
@@ -267,14 +269,14 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     g_cLog.Printf("Gfx Mode Set.");
 
     m_pcUserListDx->SetSurface(&m_pcGfx->m_c3DSurface);
-    m_pcExplosions->m_pcObjMgr = m_pcGfx->m_pcObjMgr;
+    m_pcExplosions->SetObjMgr(m_pcGfx->GetObjMgr());
     m_pcGfxWinMgr->SetGfxEngine(m_pcGfx);
     m_pcTgtWinMgr->SetGfxEngine(m_pcGfx);
-    m_pcTgtWinMgr->Init(3, g_pGame, g_pGame->m_pcArena);
+    m_pcTgtWinMgr->Init(3, g_pGame, g_pGame->GetArena());
     m_pcTgtWins->Setup();
-    m_pcPointProj->Setup(m_pcGfx->m_pTextMgr, m_pcGfx->m_pImageMgr, &m_pcGfx->m_c3DSurface);
+    m_pcPointProj->Setup(m_pcGfx->GetTextMgr(), m_pcGfx->GetImageMgr(), &m_pcGfx->m_c3DSurface);
     m_pcMslDisplay->Setup();
-    m_pcMslDisplay->MoveTo(1, m_pcGfx->m_uHeight - 200);
+    m_pcMslDisplay->MoveTo(1, m_pcGfx->GetHeight() - 200);
     if (g_pGame->m_acSelf[0].m_pcSystems != 0)
         m_pcMslDisplay->SetSystems(g_pGame->m_acSelf[0].m_pcSystems);
     m_pcWinMgr->Unknown514980();
@@ -284,8 +286,14 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 
     if (bExclusive)
     {
-        SRect rc = m_pcGfx->m_rcClip;
-        ClipCursor((RECT*)&rc);
+        SRect& rcClip = m_pcGfx->m_rcClip;
+        int iLeft = rcClip.left, iTop = rcClip.top, iRight = rcClip.right, iBottom = rcClip.bottom;
+        RECT rc;
+        rc.left = iLeft;
+        rc.top = iTop;
+        rc.right = iRight;
+        rc.bottom = iBottom;
+        ClipCursor(&rc);
     }
     m_pWndMgr->SetCenter(m_pcGfx->m_uWidth / 2, m_pcGfx->m_uHeight / 2);
     m_pcUserListDx->MoveTo(100, 100);
@@ -295,7 +303,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     COptionsDisplay* pcOptions = m_pcOptions;
     m_pcWinMgr->Add(pcOptions, false);
     pcOptions->MoveTo(0, 0);
-    pcOptions->SetSize(m_pcGfx->m_uWidth, m_pcGfx->m_uHeight);
+    pcOptions->SetSize(m_pcGfx->GetWidth(), m_pcGfx->GetHeight());
     m_pcOptions->Setup(&m_pcGfx->m_c3DSurface);
     m_pcWinMgr->Add(m_pcMentor, false);
     m_pcMentor->Setup(&m_pcGfx->m_c3DSurface);
@@ -305,19 +313,17 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 
     g_cLog.Printf("(LoginTrace) initializing windows");
     Initialize();
-    m_pcGfxWinMgr->Add(m_pcGfx->m_p2c9c, false);
-    m_pcGfx->m_p2c9c->MoveTo(30, 380, true);
+    m_pcGfxWinMgr->Add(m_pcGfx->GetGunHeatDisplay(), false);
+    m_pcGfx->GetGunHeatDisplay()->SetScreenPos(30, 380, true);
     m_pcGfxWinMgr->SaveState();
     m_pcGfxWinMgr->HideAll();
     m_pcGfxWinMgr->Find("AoA Info Win")->Show();
-    m_pcGfxWinMgr->Draw((unsigned long)m_pcGfx->m_c3DSurface.m_pTarget);
+    m_pcGfxWinMgr->Draw((unsigned long)m_pcGfx->GetTarget());
     m_pcGfxWinMgr->RestoreState();
     m_pcOptions->Show(false);
 
-    float f = g_cLoginInfo.m_f28;
-    m_pcScale->Set(f);
-    f = g_pDx7Api->m_c3DSurface.m_fViewDist;
-    g_pcGunshots->SetProjPlane(f);
+    m_pcScale->Set(g_cLoginInfo.GetF28());
+    g_pcGunshots->SetProjPlane(g_pDx7Api->GetViewDist());
     LoadSettings();
     m_pcWinMgr->SaveState();
     if (!m_bUnk1b4)
@@ -330,28 +336,28 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     g_cLog.Printf("Gfx Initialization completed.");
     g_cLog.Printf("(LoginTrace) ActivateGfxEngine()..End");
 
-    m_cDwords[0] = m_pcGfx->m_pTextMgr->CreateText("Bounty: 999999", 0, 0, 0);
-    m_cDwords[1] = m_pcGfx->m_pTextMgr->CreateText("Flag: 999.99", 0, 0, 0);
-    m_cDwords[2] = m_pcGfx->m_pTextMgr->CreateText("Intercept Mode", 3, 0, 0);
-    m_cDwords[3] = m_pcGfx->m_pTextMgr->CreateText("<NO DAM>", 0, 0, 0);
-    m_cDwords[4] = m_pcGfx->m_pTextMgr->CreateText("Vector Lock Engaged", 2, 0, 0);
-    m_pcPointProjWin->SetTextMgr(m_pcGfx->m_pTextMgr);
+    m_cDwords[0] = m_pcGfx->GetTextMgr()->CreateText("Bounty: 999999", 0, 0, 0);
+    m_cDwords[1] = m_pcGfx->GetTextMgr()->CreateText("Flag: 999.99", 0, 0, 0);
+    m_cDwords[2] = m_pcGfx->GetTextMgr()->CreateText("Intercept Mode", 3, 0, 0);
+    m_cDwords[3] = m_pcGfx->GetTextMgr()->CreateText("<NO DAM>", 0, 0, 0);
+    m_cDwords[4] = m_pcGfx->GetTextMgr()->CreateText("Vector Lock Engaged", 2, 0, 0);
+    m_pcPointProjWin->SetTextMgr(m_pcGfx->GetTextMgr());
 
     unsigned int i;
     for (i = 0; i < 3; i++)
     {
         CAoATgtWin* pcWin = m_pcTgtWinMgr->GetIndexedWin(i);
         SRect rc = pcWin->GetViewRect();
-        if (!m_pcGfx->AddPreRenderItem(rc.right - rc.left + 1, rc.bottom - rc.top + 1))
+        if (!m_pcGfx->AddPreRenderItem(rc.GetWidth(), rc.GetHeight()))
             pcWin->Enable(false);
     }
 
     g_cLog.Printf("(LoginTrace) creating view objects");
     CStr cInfo;
     cInfo.Format("(Gfx Info) Display(%s) Desc(%s) Count(%d)",
-                 m_pcGfx->m_cDrivers.m_acNames[m_pcGfx->m_iDriver].Str(),
-                 m_pcGfx->m_cDrivers.m_acDescs[m_pcGfx->m_iDriver].Str(),
-                 m_pcGfx->m_cDrivers.m_uCount);
+                 m_pcGfx->GetDriverName(),
+                 m_pcGfx->GetDriverDesc(),
+                 m_pcGfx->GetDriverCount());
     int iLen = cInfo.m_uLength + 1;
     g_pClientComm->SendInfo(cInfo.m_pcStr, iLen < 490 ? iLen : 490, 0);
 
@@ -386,7 +392,10 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     for (SGameIdNode* pNode = g_pGame->m_pIdList->m_pFirst; pNode != NULL; pNode = pNode->m_pNext)
         m_pcGfx->AddZone(pNode->m_pcBox);
     Set44f140(g_cLoginInfo.IsFlag11());
-    m_pcMentor->Show(g_cLoginInfo.m_sFlags.m_bNewAccount);
+    if (g_cLoginInfo.IsNewAccount())
+        m_pcMentor->Show(true);
+    else
+        m_pcMentor->Show(false);
     return m_pcGfx;
 }
 
@@ -562,7 +571,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     pcSelf->m_dwPing = pcSelf->m_pNet->GetPing();
     CDx7Api::SView* pView = &m_pcGfx->m_cView;
     pcSelf->Project(pcSelf, pView, 1);
-    CShipSystem* pcShields = pcSelf->m_pcSystems->Get(4);
+    CShipSystem* pcShields = pcSelf->GetSystems()->Get(4);
     if (pcShields != NULL)
         pcSelf->m_iShields = (int)pcShields->m_fLevel;
 
@@ -612,7 +621,8 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     {
         for (i = 0; i < g_pGame->m_pcArena->m_ucEntries; i++)
         {
-            if (!g_pGame->m_pcArena->IsTargetable(g_pGame->m_pcArena->GetEntry(i), 0))
+            CArenaInfo* pcInfo = g_pGame->m_pcArena;
+            if (!pcInfo->IsTargetable(pcInfo->GetEntry(i), 0))
                 g_pGame->m_pcArena->ResetEntry(1, 0, i);
         }
     }
@@ -626,7 +636,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
         else if (pcShields2 == NULL)
             g_cLog.Printf("WARNING -- CAOAScene::UpdateActiveEntityList No shields 2");
         else if (pcHull->m_fLevel <= 0.5f)
-            g_pGame->Eject(pcSelf, g_pGame->Lookup439e30(pcSelf->m_dwUnk2c8));
+            g_pGame->Eject(pcSelf, g_pGame->Lookup439e30(pcSelf->GetUnk2c8()));
     }
     pcSelf->m_pcSystems->Update();
 
@@ -660,26 +670,25 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     for (i = 0; i <= iLimit; i++)
     {
         CGameShip* pcShip = g_pGame->GetShipAt(i);
-        if (pcShip->m_bUnk223 && pcShip != pcTarget)
+        if (!pcShip->m_bUnk223 || pcShip == pcTarget)
+            continue;
+        if (pcShip->m_bDead)
+            g_pGame->RemoveShip((unsigned short)pcShip->m_dwNetId);
+        else
         {
-            if (pcShip->m_bDead)
-                g_pGame->RemoveShip((unsigned short)pcShip->m_dwNetId);
-            else
+            DWORD dwId = pcShip->m_dwNetId;
+            pcShip->Update(m_dwFrameTime);
+            if (pcShip->m_bUnk223)
             {
-                DWORD dwId = pcShip->m_dwNetId;
-                pcShip->Update(m_dwFrameTime);
-                if (pcShip->m_bUnk223)
+                pcShip->Project(pcSelf, pView, 0);
+                if (g_pGame->m_pcArena->HasShip(dwId) || pcShip->m_bUnk1ed)
+                    pcShip->m_pLabel->DrawLabel(pcModel,
+                        (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f), &m_pcGfx->m_ptCenter);
+                if (pcShip->m_pLabel != NULL && pcArena->IsVisible(pcShip))
                 {
-                    pcShip->Project(pcSelf, pView, 0);
-                    if (g_pGame->m_pcArena->HasShip(dwId) || pcShip->m_bUnk1ed)
-                        pcShip->m_pLabel->DrawLabel(pcModel,
-                            (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f), &m_pcGfx->m_ptCenter);
-                    if (pcShip->m_pLabel != NULL && pcArena->IsVisible(pcShip))
-                    {
-                        m_pacSlots[m_dwUnkE8].m_pShip = pcShip;
-                        AddEntity(&pcShip->m_sState);
-                        m_dwUnkE8++;
-                    }
+                    m_pacSlots[m_dwUnkE8].m_pShip = pcShip;
+                    AddEntity(&pcShip->m_sState);
+                    m_dwUnkE8++;
                 }
             }
         }
@@ -711,9 +720,9 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// NEAR MISS: 1,893 bytes, only registers: in the loop over the target windows the exe keeps the arena in edi and
-// the counter in ebx (pcSelf outranks the counter there: one more use of it than ours), and between that loop
-// and Eject() it hands out one temporary more.
+// NEAR MISS: 976 bytes, only the joystick part: the exe keeps the constant 0 in ebp through all of it and reads the
+// login flags again; ours gives 0 up in the analog branch and keeps the flags. With UpdateShips written out here
+// that part matches, but then the small calls in it are expanded.
 // FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {

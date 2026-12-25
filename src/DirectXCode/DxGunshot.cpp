@@ -12,7 +12,7 @@
 #define TEXTURE_SIZE       256.0f
 #define MAX_SHOT_DIST      150000.0f
 #define MIN_OTHER_AHEAD    140.0f       // nearer shots of other ships are left out
-#define MIN_SHOT_COS       0.6246950f
+#define MIN_SHOT_COS       0.62469506f
 #define GROW_TIME          50           // ms until a shot has its full length
 #define FAR_SHOT_DIST      22000.0f     // where a shot is half as wide as it should be
 #define MIN_SHOT_WIDTH     0.8f         // in pixels
@@ -175,9 +175,17 @@ static inline void ShrinkQuad(CVector& rvRight, CVector& rvUp)
     rvUp *= BLOB_SHRINK;
 }
 
+// NormalizeLen with each part written as a quotient
+static inline void ScaleToUnit(CVector& rvVec)
+{
+    float fLen = sqrtf(rvVec.GetLengthSq());
+    rvVec.x = rvVec.x / fLen;
+    rvVec.y = rvVec.y / fLen;
+    rvVec.z = rvVec.z / fLen;
+}
+
 // FUNCTION: 0x531c60 ?AddBlobs@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
-// Near miss: 15 of 484 instructions differ: the order of four products in the second cross product and the place of vStep on the
-// stack, which the exe hands out after the loop's temporaries.
+// Near miss: 12 of 484 instructions differ, only in the stack places of vStep and of two temporaries in the loop.
 void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     CGfxList* pcList = &m_cLists[ceListQuads];
@@ -206,7 +214,8 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
         CVector vRight;
         CVector vUp;
         {
-            CVector vDir = Negated(psInfo->vDir);
+            CVector vDir;
+            vDir = Negated(psInfo->vDir);
             CFrame* pcFrame = pcSelf->m_pLabel->m_cModel.GetFrame();
             vUp.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z);
             vRight = vDir;
@@ -214,13 +223,13 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
             vRight.NormalizeLen();
             vUp = vRight;
             vUp.CrossWith(vDir);
-            vUp.NormalizeLen();
+            ScaleToUnit(vUp);
         }
         CVector vPos = *(CVector*)&pcShot->m_vPos;
         vUp *= fWidth;
         vRight *= fWidth;
-        CVector vStep = Negated(*(CVector*)&pcShot->m_vAim);
-        vStep = vStep * (fWidth * 1.5f);
+        CVector vStep;
+        vStep = Negated(*(CVector*)&pcShot->m_vAim) * (fWidth * 1.5f);
         for (int i = 0; i < MAX_BLOBS; i++)
         {
             int iFirst = pcList->Enable(true);
