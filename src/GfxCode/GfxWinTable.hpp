@@ -168,8 +168,8 @@ public:
     CGfxTableRowNode* GetRowNode(unsigned int uRow, bool bCreate);               // 0x4f3640
     CGfxTableCellNode* GetCellNode(SGfxTableRow* psRowInfo, unsigned int uColumn, bool bCreate);   // 0x4f38c0
     SGfxTableCol* GetColumn(int iColumn);            // 0x4f3ba0
-    void SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData);        // 0x4f3bd0
-    void AddRow(int iColumn, const char* pcText, unsigned long dwData);          // 0x4f3e60
+    SGfxTableCell* SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData);  // 0x4f3bd0
+    SGfxTableCell* AddRow(int iColumn, const char* pcText, unsigned long dwData);    // 0x4f3e60
     void HideColumn(const CStr& rcText);             // 0x4f4100
     void HideColumn(int iColumn);                    // 0x4f41b0
     void ShowColumn(const CStr& rcText);             // 0x4f4200
@@ -216,6 +216,21 @@ public:
             m_bColsChanged = true;
         }
     }
+    void SetHeaderShown(bool bShow)
+    {
+        if (m_bShowHeader != bShow)
+        {
+            m_bShowHeader = bShow;
+            m_bColsChanged = true;
+        }
+    }
+    CGfxSlider& GetSlider() { return m_cSlider; }
+    void SetFollowLast(bool b) { m_bFollowLast = b; }
+    void SetRowGap(int iGap)
+    {
+        m_iRowGap = iGap;
+        Invalidate();
+    }
     // the cell, or NULL if there is none
     SGfxTableCell* GetCell(unsigned int uColumn, unsigned int uRow)
     {
@@ -239,6 +254,23 @@ public:
         }
         return NULL;
     }
+    // the same by way of the cell's node
+    CGfxTableCellNode* FindCellNode(unsigned int uColumn, unsigned int uRow)     // 0x420830
+    {
+        CGfxTableRowNode* pcRow = m_cRows.FindNode(uRow);
+        if (pcRow && pcRow->m_pcItem)
+            return GetCellNode(pcRow->m_pcItem, uColumn, false);
+        return NULL;
+    }
+    SGfxTableCell* FindCell(unsigned int uColumn, unsigned int uRow)
+    {
+        CGfxTableCellNode* pcNode = FindCellNode(uColumn, uRow);
+        return pcNode ? pcNode->m_pcItem : NULL;
+    }
+    SGfxTableCell* CellAt(int iColumn, int iRow) { return FindCell(iColumn, iRow); }
+    int GetRowCount() const { return m_cRows.m_uNodeCount; }
+    // the number of the selected row, 0 without one
+    int GetSelectedRow() const { return m_pcSelected ? m_pcSelected->m_pcItem->lRow : 0; }
     // the node of row iRow by its number, or NULL
     CGfxTableRowNode* FindRow(int iRow)
     {

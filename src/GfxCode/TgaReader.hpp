@@ -28,6 +28,7 @@ class CTgaInfo
 {
 public:
     CTgaInfo();                                             // 0x50e8c0
+    ~CTgaInfo();                                            // 0x448020 (empty, folded)
     void Reset();                                           // 0x50e8e0
     // copies the pixels to pcDest with the top row first
     void CopyPixels(char* pcDest, const char* pcPixels);    // 0x50e900
@@ -35,6 +36,9 @@ public:
     // returns its size in bytes
     int Load(char*& rszTgaBuf, const char* pcFile);         // 0x50ec00
     bool IsValidHeader() const { return m_bHdrOk; }
+    int GetWidth() const { return m_iWidth; }
+    int GetHeight() const { return m_iHeight; }
+    int GetBits() const { return m_iBits; }
 
     // returns the header's size, or 0 when the image type isn't supported
     int ReadHeader(const char* pcFile)

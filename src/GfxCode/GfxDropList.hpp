@@ -26,21 +26,21 @@ typedef CLinkIDNode<SDropItem, unsigned int> CDropNode;
 class IDropListNotify
 {
 public:
-    virtual void OnHover(unsigned long dwTag, SDropItem* pcItem) = 0;      // -> hover
-    virtual void OnLeave(unsigned long dwTag, SDropItem* pcItem) = 0;      // down/hover -> up
-    virtual void OnDown(unsigned long dwTag, SDropItem* pcItem) = 0;       // -> down
-    virtual void OnUp(unsigned long dwTag, SDropItem* pcItem) = 0;         // -> up
-    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) = 0;
-    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) = 0;
-    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) = 0;
-    virtual void OnDrawOff(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) = 0;
+    virtual void OnHover(unsigned long dwTag, SDropItem* pcItem) {}      // -> hover
+    virtual void OnLeave(unsigned long dwTag, SDropItem* pcItem) {}      // down/hover -> up
+    virtual void OnDown(unsigned long dwTag, SDropItem* pcItem) {}       // -> down
+    virtual void OnUp(unsigned long dwTag, SDropItem* pcItem) {}         // -> up
+    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
+    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
+    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
+    virtual void OnDrawOff(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
 };
 
 class CGfxDropList : public CGfxWinBase
 {
 public:
     CGfxDropList();                                  // 0x4ea270
-    virtual ~CGfxDropList() {}                       // 0x410f40 (0x4ea2e0 deleting)
+    // implicit destructor 0x410f40 (0x4ea2e0 deleting)
     virtual void Init();                             // slot 1 0x4ea300
     virtual bool Unknown4();                         // slot 4 0x4ea3c0 fills the back colour
     virtual bool ClearDirty();                       // slot 5 0x4ea3f0 lays out and draws the items
@@ -71,6 +71,16 @@ public:
             m_pcHotNode = NULL;
         }
     }
+    void SetHoverItems(bool bHover)
+    {
+        if (m_bHoverItems != bHover)
+        {
+            m_bHoverItems = bHover;
+            m_bDirty = true;
+        }
+    }
+    void SetOpenRect(const SRect& rrc) { m_rcOpen = rrc; }
+    void SetCloseOnPick(bool bClose) { m_bCloseOnPick = bClose; }
     SDropItem* AddItem(unsigned int uData, int iHeight, const char* pcText);   // 0x4eab10
 
     unsigned char m_bPressOnly : 1;  // +0x12c bit 0 only a press (not a held button) selects

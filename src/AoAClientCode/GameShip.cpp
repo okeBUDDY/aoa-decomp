@@ -15,6 +15,8 @@
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "ClientComm.h"
 #include "../AoAAICode/AutoPilot.hpp"
+#include "../AoAIncludeCode/ZoneHandler.hpp"
+#include "../GfxCode/GfxItemBase.hpp"
 
 extern CTimer* g_pTimer;                // 0x5e350c
 extern CResMgr g_cResMgr;               // 0x5e4200
@@ -42,7 +44,7 @@ CGameShip::CGameShip()
     m_dwNetId = 0;
     m_psTerrainExtra = NULL;
     m_pTeam = NULL;
-    m_dwUnk1e8 = 0;
+    m_pcParent = NULL;
     m_bChaseTarget = false;
     m_bUnk185 = false;
     m_bUnk2e4 = true;
@@ -62,8 +64,8 @@ CGameShip::CGameShip()
     m_dwFps = 0;
     m_dwPing = 0;
     m_iShields = 0;
-    m_dwUnk2dc = 0;
-    m_dwUnk2e0 = 0;
+    m_pcLastFlag = 0;
+    m_dwFlagTime = 0;
     m_dwLastAttacker = 0;
     m_dwLastHitTime = 0;
     m_pcUnk2bc = NULL;
@@ -91,7 +93,7 @@ CGameShip::CGameShip()
     m_pdwUnk178 = NULL;
     m_bUnk1d4 = true;
     m_bUnk310 = false;
-    m_dwUnk314 = 0;
+    m_pcFlag = NULL;
     m_iUnk318 = 0;
     m_pcUnk31c = NULL;
     m_dwUnk320 = 0;
@@ -242,6 +244,61 @@ void CGameShip::Update(DWORD dwFrameTime)
     else
         Unknown6();
     Update2(g_pTimer->m_dwNow);
+}
+
+// Takes the ship's place from its graphics when the camera follows its target,
+// else hands it over, and moves the graphics on to dwTime.
+// FUNCTION: 0x49d910 ?Update2@CGameShip@@QAEXK@Z
+void CGameShip::Update2(DWORD dwTime)
+{
+    if (m_bChaseTarget)
+    {
+        CFrame* pcFrame = m_pLabel->m_cModel.GetFrame();
+        m_sState.m_aafAxis[0][0] = pcFrame->m_vRight.x;
+        m_sState.m_aafAxis[1][0] = pcFrame->m_vRight.y;
+        m_sState.m_aafAxis[2][0] = pcFrame->m_vRight.z;
+        m_sState.m_vRight.x = m_sState.m_aafAxis[0][0];
+        m_sState.m_vRight.y = m_sState.m_aafAxis[1][0];
+        m_sState.m_vRight.z = m_sState.m_aafAxis[2][0];
+        m_sState.m_aafAxis[0][1] = pcFrame->m_vUp.x;
+        m_sState.m_aafAxis[1][1] = pcFrame->m_vUp.y;
+        m_sState.m_aafAxis[2][1] = pcFrame->m_vUp.z;
+        m_sState.m_vUp.x = m_sState.m_aafAxis[0][1];
+        m_sState.m_vUp.y = m_sState.m_aafAxis[1][1];
+        m_sState.m_vUp.z = m_sState.m_aafAxis[2][1];
+        m_sState.m_aafAxis[0][2] = pcFrame->m_vDir.x;
+        m_sState.m_aafAxis[1][2] = pcFrame->m_vDir.y;
+        m_sState.m_aafAxis[2][2] = pcFrame->m_vDir.z;
+        m_sState.m_vDir.x = m_sState.m_aafAxis[0][2];
+        m_sState.m_vDir.y = m_sState.m_aafAxis[1][2];
+        m_sState.m_vDir.z = m_sState.m_aafAxis[2][2];
+        D3DVECTOR vPos;
+        pcFrame->GetPos(&vPos);
+        m_sState.m_vPos.x = vPos.x;
+        m_sState.m_vPos.y = vPos.y;
+        m_sState.m_vPos.z = vPos.z;
+    }
+    else
+    {
+        CMatrix cMatrix;
+        cMatrix.m_vRight.x = m_sState.m_aafAxis[0][0];
+        cMatrix.m_vRight.y = m_sState.m_aafAxis[1][0];
+        cMatrix.m_vRight.z = m_sState.m_aafAxis[2][0];
+        cMatrix.m_fPad0c = 0.0f;
+        cMatrix.m_vUp.x = m_sState.m_aafAxis[0][1];
+        cMatrix.m_vUp.y = m_sState.m_aafAxis[1][1];
+        cMatrix.m_vUp.z = m_sState.m_aafAxis[2][1];
+        cMatrix.m_fPad1c = 0.0f;
+        cMatrix.m_vDir.x = m_sState.m_aafAxis[0][2];
+        cMatrix.m_vDir.y = m_sState.m_aafAxis[1][2];
+        cMatrix.m_vDir.z = m_sState.m_aafAxis[2][2];
+        cMatrix.m_fPad2c = 0.0f;
+        ((CVector&)cMatrix.m_vPos).Set(m_sState.m_vPos.x, m_sState.m_vPos.y, m_sState.m_vPos.z);
+        cMatrix.m_fPad3c = 1.0f;
+        ((CGfxKtx*)&m_pLabel->m_cModel)->SetMatrix(&cMatrix, true);
+        ((CVector&)m_pLabel->m_vVelocity).Set(m_sState.m_vUnk054.x, m_sState.m_vUnk054.y, m_sState.m_vUnk054.z);
+    }
+    ((CGfxItemBase*)m_pLabel)->SetTime(dwTime);
 }
 
 // FUNCTION: 0x49d070 ?Fn49d070@CGameShip@@QAEXK@Z
@@ -479,8 +536,8 @@ void CGameShip::Unknown1()
     m_dwUnk2c4 = 0;
     m_fBounty = 0.0f;
     m_bUnk304 = true;
-    m_dwUnk2dc = 0;
-    m_dwUnk2e0 = 0;
+    m_pcLastFlag = 0;
+    m_dwFlagTime = 0;
     m_iUnk1c4 = -1;
     m_iUnk1c8 = -1;
     if (m_psTerrainExtra)
@@ -489,7 +546,7 @@ void CGameShip::Unknown1()
         m_psTerrainExtra = NULL;
     }
     m_dwNetId = 0;
-    m_dwUnk1e8 = 0;
+    m_pcParent = NULL;
     m_pTeam = NULL;
     m_bChaseTarget = false;
     m_bUnk185 = false;
@@ -539,16 +596,16 @@ void CGameShip::Unknown1()
     m_iOwnTeamSlot = 0;
     m_iOtherTeamSlot = 1;
     m_bUnk310 = false;
-    m_dwUnk314 = 0;
+    m_pcFlag = NULL;
     m_iUnk318 = 0;
     m_cSquadName.Empty();
     m_bUnk311 = false;
     m_bDocked = false;
     m_dwUnk1a8 = 0;
     m_bNearNotified = false;
-    m_dwUnk330 = 0;
-    m_dwUnk334 = 0;
-    m_dwUnk338 = 0;
+    m_fSpacing = 0.0f;
+    m_iFormation = 0;
+    m_iFormationSlot = 0;
     if (m_pcUnk31c)
         m_pcUnk31c->SetActive(false, NULL);
 }
@@ -1226,7 +1283,7 @@ void CGameShip::Fn49f1f0()
 CGameSelf::CGameSelf()
 {
     m_pvUnk34c = NULL;
-    m_bUnk354 = false;
+    m_ucLastSender = 0;
     m_pPlayer = NULL;
     m_pNet = NULL;
     m_fUnk358 = 10000.0f;

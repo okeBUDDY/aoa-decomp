@@ -7,7 +7,7 @@
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/PtrDList.hpp"
 #include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "../UtilCode/Point.hpp"
 #include "../GfxCode/GfxColor.hpp"
 #include "../GfxCode/WinMgr.hpp"
 #include "../GfxCode/GfxWinTable.hpp"
@@ -96,7 +96,7 @@ public:
     virtual void Unknown28();                                   // slot 28 0x40d480
     virtual void Unknown29();                                   // slot 29 0x40d4b0
     virtual void Unknown30();                                   // slot 30 0x40d4e0
-    virtual void Unknown31() { CGfxWinBase::Unknown31(); }      // slot 31 0x418250
+    virtual void Unknown31();                                   // slot 31 0x418250
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x40c900
     virtual void Unknown33(unsigned long dwArg);                // slot 33 0x40c2f0
 
@@ -145,13 +145,21 @@ public:
         m_cTable.HideColumn(iColumn);
         AdjustWindowSize(false);
     }
+    void SetColumnVisible(int iColumn, bool bShow)
+    {
+        if (bShow)
+            m_cTable.ShowColumn(iColumn);
+        else
+            m_cTable.HideColumn(iColumn);
+        AdjustWindowSize(false);
+    }
     // a part of the picture at a place on pcSurface
     void DrawPart(CDxSurface* pcSurface, int iX, int iY, SRect& rrcPart)
     {
         POINT pt;
         pt.x = iX;
         pt.y = iY;
-        m_pcImgFrame->Blit((unsigned long)pcSurface, &pt, (RECT*)&rrcPart);
+        m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rrcPart);
     }
     void DrawDetails(bool bAutoMark);                           // 0x40d830
 

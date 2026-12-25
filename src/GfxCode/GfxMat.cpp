@@ -3,6 +3,7 @@
 #include "../UtilCode/AoAAssert.hpp"
 // Not used here: the number of declarations before VarArray.hpp decides the block order in 0x4fda70.
 #include "../UtilCode/Random.hpp"      // unused
+#include "../AoAIncludeCode/Params.hpp"      // unused
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMat.hpp"
 

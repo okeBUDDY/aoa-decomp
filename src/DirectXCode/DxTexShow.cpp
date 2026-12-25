@@ -128,7 +128,7 @@ void CDxTexShow::Unknown3()
     m_cPrev.SetBlock(&m_cBlock, m_pcFrame, &(SWinPoint&)CSize(m_pcFrame->GetSize()));
 
     SDxFrameUse* psUse = m_pcFrame->Alloc(16, 16, 0);
-    m_pcFrame->m_pcSurface->BlendRect(&psUse->rcArea, COLOR_GRAY);
+    m_pcFrame->m_pcSurface->BlendRect((RECT*)&psUse->rcArea, COLOR_GRAY);
     m_cNext.SetState(DXBTN_UP, NULL, (SRect*)&psUse->rcArea, NULL);
     m_cPrev.SetState(DXBTN_UP, NULL, (SRect*)&psUse->rcArea, NULL);
     SRect sTex = *(SRect*)&psUse->rcArea;

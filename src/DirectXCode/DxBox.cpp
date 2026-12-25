@@ -19,7 +19,6 @@ CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true)
 
 // FUNCTION: 0x51dc10 ??_GCDxBox@@UAEPAXI@Z
 // FUNCTION: 0x51dc30 ??1CDxBox@@UAE@XZ
-// Near miss: the exe calls Remove for m_cVertices; we expand it.
 // (written by the compiler)
 
 // FUNCTION: 0x51dd60 ??4CDxBox@@QAEAAV0@ABV0@@Z
@@ -121,10 +120,10 @@ void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor)
     for (unsigned int i = 0; i < 8; i++)
     {
         const D3DVECTOR& rvCorner = avCorners[i];
-        m_cVertices[i].x = rvCorner.x;
-        m_cVertices[i].y = rvCorner.y;
-        m_cVertices[i].z = rvCorner.z;
-        m_cVertices[i].color = dwColor;
+        m_cVertices[i].m_vPos.x = rvCorner.x;
+        m_cVertices[i].m_vPos.y = rvCorner.y;
+        m_cVertices[i].m_vPos.z = rvCorner.z;
+        m_cVertices[i].m_dwDiffuse = dwColor;
     }
     SetAxes(pcBox);
 }
@@ -133,7 +132,7 @@ void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor)
 void CDxBox::SetColor(DWORD dwColor)
 {
     for (unsigned int i = 0; i < m_cVertices.GetCount(); i++)
-        m_cVertices[i].color = dwColor;
+        m_cVertices[i].m_dwDiffuse = dwColor;
 }
 
 // FUNCTION: 0x51e190 ?Draw@CDxBox@@QAEXPAUIDirect3DDevice7@@_N@Z
@@ -149,8 +148,8 @@ void CDxBox::Draw(IDirect3DDevice7* piDevice, bool bPlace)
         m_cAxes.Draw(piDevice, 0);
     if (m_cLines.GetCount())
         piDevice->DrawIndexedPrimitive(D3DPT_LINESTRIP, D3DFVF_LVERTEX, m_cVertices.GetList(), m_cVertices.GetCount(),
-                                       m_cLines.GetList(), m_cLines.GetCount(), 0);
+                                       (LPWORD)m_cLines.GetList(), m_cLines.GetCount(), 0);
     if (m_cPairs.GetCount())
         piDevice->DrawIndexedPrimitive(D3DPT_LINELIST, D3DFVF_LVERTEX, m_cVertices.GetList(), m_cVertices.GetCount(),
-                                       m_cPairs.GetList(), m_cPairs.GetCount(), 0);
+                                       (LPWORD)m_cPairs.GetList(), m_cPairs.GetCount(), 0);
 }

@@ -90,6 +90,7 @@ public:
     void AddListener(ICommListener* pListener);                             // 0x48d100
     void RemoveListener(ICommListener* pListener);                          // 0x48d240
     void AddChatListener(IChatListener* pListener);                         // 0x487470
+    void RemoveChatListener(IChatListener* pListener);                      // 0x4875b0
     void UpdateAccount(const char* pcName, const char* pcPassword, int iArg);   // 0x48c2c0
     void CancelAccount(struct SAccountInfo* pInfo);                         // 0x48c4c0
     void ChangePassword(DWORD dwId, const char* pcOld, const char* pcNew);  // 0x48ce00

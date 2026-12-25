@@ -28,6 +28,10 @@ public:
     {
         return CVector(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
     }
+    friend CVector operator*(float fScale, const CVector& rvVec)       // 0x41de50
+    {
+        return CVector(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
+    }
     friend CVector operator+(const CVector& rvA, const CVector& rvB)   // 0x44d350
     {
         return CVector(rvA.x + rvB.x, rvA.y + rvB.y, rvA.z + rvB.z);
@@ -196,7 +200,7 @@ public:
         pvVec->z = fZ;
     }
     // and moves it to the frame's position
-    void MoveTo(CVector* pvVec, float fX, float fY, float fZ)
+    void MoveTo(CVector* pvVec, float fX, float fY, float fZ) const
     {
         pvVec->x = fX + m_vPos.x;
         pvVec->y = fY + m_vPos.y;
@@ -207,6 +211,19 @@ public:
         MoveTo(pvVec, m_vRight.x * pvVec->x + m_vUp.x * pvVec->y + m_vDir.x * pvVec->z,
             m_vRight.y * pvVec->x + m_vUp.y * pvVec->y + m_vDir.y * pvVec->z,
             m_vRight.z * pvVec->x + m_vUp.z * pvVec->y + m_vDir.z * pvVec->z);
+    }
+    // the same as Transform and TransformPos, for a copy of the vector (placeholder names)
+    void TurnVec(CVector* pvVec) const
+    {
+        pvVec->Set((m_vRight.x * pvVec->x + m_vUp.x * pvVec->y) + m_vDir.x * pvVec->z,
+            (m_vRight.y * pvVec->x + m_vUp.y * pvVec->y) + m_vDir.y * pvVec->z,
+            (m_vRight.z * pvVec->x + m_vDir.z * pvVec->z) + m_vUp.z * pvVec->y);
+    }
+    void TurnAndMove(CVector* pvVec) const
+    {
+        MoveTo(pvVec, (m_vUp.x * pvVec->y + m_vRight.x * pvVec->x) + m_vDir.x * pvVec->z,
+            (m_vRight.y * pvVec->x + m_vDir.y * pvVec->z) + m_vUp.y * pvVec->y,
+            (m_vUp.z * pvVec->y + m_vDir.z * pvVec->z) + m_vRight.z * pvVec->x);
     }
     // and both for a list of vectors
     void TransformAll(CVector* pvVecs, unsigned int uNum)

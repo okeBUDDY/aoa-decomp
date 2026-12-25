@@ -1,0 +1,107 @@
+// AoAClientCode\AoA_InfoWin.cpp: a window that shows a picture from hud.aoa.
+// Placeholder names.
+#include "StdAfx.h"
+#include "AoA_InfoWin.hpp"
+#include "../AoAIncludeCode/AoA_Notify.hpp"
+
+// FUNCTION: 0x413b90 _$E209
+// FUNCTION: 0x413bc0 _$E207
+static CStr s_acImageNames[CInfoWin::ceNumImages] = { "aoa.tga" };      // 0x5e2e48
+
+// FUNCTION: 0x413be0 ??0CInfoWin@@QAE@XZ
+// FUNCTION: 0x413cc0 ??_GCInfoWin@@UAEPAXI@Z
+CInfoWin::CInfoWin()
+{
+    m_apcImages.SetGrowBy(1);
+    m_apcImages.SetSize(ceNumImages);
+    int iCount = m_apcImages.GetCount();
+    for (int i = 0; i < iCount; i++)
+        m_apcImages[i] = new CDxSurface;
+    SetTimed(true, 3000);
+}
+
+// FUNCTION: 0x413ce0 ??1CInfoWin@@UAE@XZ
+CInfoWin::~CInfoWin()
+{
+    int iCount = m_apcImages.GetCount();
+    for (int i = 0; i < iCount; i++)
+    {
+        if (m_apcImages[i])
+        {
+            delete m_apcImages[i];
+            m_apcImages[i] = NULL;
+        }
+    }
+}
+
+// FUNCTION: 0x413d90 ?Unknown4@CInfoWin@@UAE_NXZ
+bool CInfoWin::Unknown4()
+{
+    m_pcSurface->FillArea(0);
+    return true;
+}
+
+// FUNCTION: 0x413db0 ?ClearDirty@CInfoWin@@UAE_NXZ
+bool CInfoWin::ClearDirty()
+{
+    if (m_bDirty)
+    {
+        CDxSurface* pcImage = m_apcImages[0];
+        if (pcImage->m_bLocked)
+        {
+            POINT pt;
+            pt.x = m_rcClient.left;
+            pt.y = m_rcClient.top;
+            pcImage->Blit(m_pcSurface, &pt, NULL);
+        }
+        m_bDirty = false;
+    }
+    return true;
+}
+
+// FUNCTION: 0x413e10 ?SetSize@CInfoWin@@UAE_NHH_N@Z
+bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw)
+{
+    CDxSurface* pcImage = m_apcImages[0];
+    if (pcImage && pcImage->m_bLocked)
+    {
+        iWidth = pcImage->m_dwSurfWidth + m_sUnk84.m_rc.right + m_sUnk84.m_rc.left;
+        iHeight = pcImage->m_dwSurfHeight + m_sUnk84.m_rc.bottom + m_sUnk84.m_rc.top;
+    }
+    return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+}
+
+// FUNCTION: 0x413e80 ?SetGfxEngine@CInfoWin@@UAEXPAX@Z
+void CInfoWin::SetGfxEngine(void* pcGfxEngine)
+{
+    if (m_pcGfxEngine)
+        return;
+    CGfxWinBase::SetGfxEngine(pcGfxEngine);
+    CStr cFile("hud.aoa");
+    CDataHdlr cData(cFile.m_pcStr, 0);
+    if (!cData.IsValid())
+    {
+        g_cLog.Printf("ERROR[%s]: unable to locate <%s>", "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp", cFile.Str());
+        return;
+    }
+    char* pcData = cData.GetEntry(s_acImageNames[0].Str(), NULL);
+    if (!pcData)
+    {
+        g_cLog.Printf("ERROR[%s]: unable to locate [%s] from [%s]", "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp",
+            s_acImageNames[0].Str(), cFile.Str());
+        return;
+    }
+    CDxSurface* pcImage = m_apcImages[0];
+    pcImage->SetName(s_acImageNames[0].Str());
+    bool bLoaded = pcImage->LoadFile((const char*)pcData, true, false);
+    delete pcData;
+    if (!bLoaded)
+    {
+        g_cLog.Printf("ERROR[%s]: unable to create target win frame", "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp");
+        pcImage->Free();
+        return;
+    }
+    SetSize(pcImage->m_dwSurfWidth, pcImage->m_dwSurfHeight, true);
+    pcImage->SetTransparencyColor(0, 0, 0);
+    pcImage->m_bOpaque = false;
+}

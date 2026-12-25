@@ -89,9 +89,9 @@ bool CKeyInfo::IsId(int iId)
 }
 
 // FUNCTION: 0x4b9470
-void CKeyInfo::SetHat(int i, bool b)
+void CKeyInfo::SetHat(int i, unsigned char byDirs)
 {
-    m_cHats.m_pacList[i] = b;
+    m_cHats.m_pacList[i] = byDirs;
 }
 
 // FUNCTION: 0x4b9490
@@ -185,5 +185,5 @@ void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
 }
 
 // Template instantiations (Remove's copy in the exe comes from another obj via ICF/COMDAT):
-// FUNCTION: 0x4852d0 ?Remove@?$CVarArray@_N@@QAEXJJ@Z
-// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@_N@@QAEIIPB_N@Z
+// FUNCTION: 0x4852d0 ?Remove@?$CVarArray@E@@QAEXJJ@Z
+// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@E@@QAEIIPBE@Z

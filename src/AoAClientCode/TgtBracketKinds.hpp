@@ -5,6 +5,11 @@
 
 #include "../GfxCode/GfxTgtBracket.hpp"
 
+// the ring, as CGfxTgtBracket draws it (vtable 0x594450)
+class CTgtBracketRing : public CGfxTgtBracket
+{
+};
+
 // "[ ]" with pointed ends (vtable 0x594418)
 class CTgtBracketSquare : public CGfxTgtBracket
 {

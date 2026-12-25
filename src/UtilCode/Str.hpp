@@ -66,6 +66,12 @@ public:
             delete m_pcStr;
         m_pcStr = 0;
     }
+    // all letters small (placeholder name)
+    void MakeLower()
+    {
+        if (m_pcStr != 0)
+            _strlwr(m_pcStr);
+    }
     bool IsEmpty() const
     {
         if (m_pcStr == NULL)
@@ -92,6 +98,17 @@ public:
         }
         else
             Format("%s%s", Str(), pcStr);
+        return *this;
+    }
+    CStr& operator+=(const CStr& rcStr)     // 0x4bd060
+    {
+        if (m_uAlloc - m_uLength > rcStr.m_uLength)
+        {
+            strcpy(m_pcStr + m_uLength, rcStr.Str());
+            UpdateLength();
+        }
+        else
+            Format("%s%s", (m_pcStr != 0 ? m_pcStr : ""), rcStr.Str());
         return *this;
     }
     void Append(char c)
@@ -139,6 +156,20 @@ public:
             m_uLength = 0;
         else
             m_uLength = strlen(m_pcStr);
+    }
+
+    // the first uLen characters of pcStr (placeholder)
+    void Set(const char* pcStr, unsigned int uLen)
+    {
+        Reserve(uLen + 1);
+        memcpy(m_pcStr, pcStr, uLen);
+        m_pcStr[uLen] = '\0';
+        UpdateLength();
+    }
+    void ToUpper()
+    {
+        if (m_pcStr != 0)
+            _strupr(m_pcStr);
     }
 
     CStr& operator=(const char* pcStr) { Set(pcStr); return *this; }

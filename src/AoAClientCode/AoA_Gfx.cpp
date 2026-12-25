@@ -7,6 +7,7 @@
 #include "AoAGame.h"
 #include "../DirectXCode/DxGunHeatDisplay.hpp"
 #include "../DirectXCode/DxGunshot.hpp"
+#include "../DirectXCode/DxBillboard.hpp"
 
 // FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
 SGfxElem4424e0::SGfxElem4424e0()
@@ -73,13 +74,13 @@ CAoAGfx::CAoAGfx()
     m_a2cb8.m_uGrowBy = 32;
     m_a2af0.m_uGrowBy = 3;
     m_pWarning = new CDxCenterAim;
-    m_p2c88 = new CGfx51ca50;
+    m_p2c88 = new CDxBillboardMgr;
     m_p2c88->Init(this);
     m_p2c8c = new CGfx5561e0;
     m_p2c90 = new CDxGunshot;
     m_p2c94 = new CGfx53f800;
-    m_bUnk26ec = false;
-    m_bUnk26ed = true;
+    m_bZones = false;
+    m_bShowZones = true;
     SelectImage("hud.aoa");
     SelectImage("textures.aoa");
     SelectImage("terrain.aoa");
@@ -201,7 +202,7 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x43a9f0 ??_GCAoAGfxBase@@UAEPAXI@Z
 // FUNCTION: 0x43a960 ??1CGfxList@@QAE@XZ
 // FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
-// FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxElem26f4@@@@QAE@XZ
+// FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
 // FUNCTION: 0x441840 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
 // FUNCTION: 0x441880 ??1?$CVarArray@USGfxPoly@@@@QAE@XZ
 // FUNCTION: 0x4418c0 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
@@ -266,9 +267,92 @@ void CAoAGfx::UpdateShipName(CGameShip* pcShip)
     }
 }
 
+// The flight input flags (0x5e3904).
+struct SFlightInput
+{
+    DWORD m_dwUnk0 : 10;
+    DWORD m_bSimpleZones : 1;       // bit 10 draw the zones as frames
+};
+extern SFlightInput g_sFlightInput;  // 0x5e3904
+
+D3DMATRIX IdentityMatrix();                                             // 0x518260
+
+// FUNCTION: 0x441090 ?AddZone@CAoAGfx@@QAEXPBVCGfxBox@@@Z
+void CAoAGfx::AddZone(const CGfxBox* pcBox)
+{
+    if (!m_bActive)
+        return;
+    for (unsigned int i = 0; i < m_aZones.GetCount(); i++)
+    {
+        const CVector& rvMin = m_aZones[i].m_cBox.m_vMin;
+        const CVector& rvMax = m_aZones[i].m_cBox.m_vMax;
+        if (rvMin.x == pcBox->m_vMin.x && rvMin.y == pcBox->m_vMin.y && rvMin.z == pcBox->m_vMin.z
+            && rvMax.x == pcBox->m_vMax.x && rvMax.y == pcBox->m_vMax.y && rvMax.z == pcBox->m_vMax.z)
+            return;
+    }
+
+    CGfxZone& rcZone = m_aZones[m_aZones.AddNew(1)];
+    rcZone.m_cBox = *pcBox;
+    rcZone.m_bInUse = true;
+    if ((BYTE)g_sFlightInput.m_bSimpleZones)
+    {
+        rcZone.m_bFrame = true;
+        rcZone.m_cFrame.SetBox(&rcZone.m_cBox, 0xff0000ff);
+        rcZone.m_cCube.InitSimple(&rcZone.m_cBox);
+        rcZone.m_cCube.LoadTexture();
+    }
+    else
+    {
+        rcZone.m_bFrame = false;
+        rcZone.m_cCube.InitWavy(&rcZone.m_cBox);
+        rcZone.m_cCube.LoadTexture();
+    }
+    m_bZones = true;
+}
+
+// FUNCTION: 0x4411f0 ?DrawZones@CAoAGfx@@QAEXXZ
+// Near miss: 191 bytes, only which registers hold this, the device and the loop's values.
+void CAoAGfx::DrawZones()
+{
+    if (!m_bZones || !m_bShowZones)
+        return;
+
+    m_pImageMgr->Unknown534390();
+    IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+    piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
+    CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
+    if ((BYTE)g_sFlightInput.m_bSimpleZones)
+        rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    else
+    {
+        rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    }
+    rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    for (unsigned int i = 0; i < m_aZones.GetCount(); i++)
+    {
+        m_pImageMgr->Unknown534390();
+        CGfxZone& rcZone = m_aZones[i];
+        if (rcZone.m_bInUse)
+        {
+            if (rcZone.m_bFrame)
+                rcZone.m_cFrame.Draw(piDevice, false);
+            else
+                rcZone.m_cCube.Draw(piDevice);
+        }
+    }
+}
+
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x443360 ??_ECGfxElem26f4@@QAEPAXI@Z
+// FUNCTION: 0x441fb0 ?Add@?$CVarArray@VCGfxZone@@@@QAEIIPBVCGfxZone@@@Z
+// FUNCTION: 0x442490 ??4CGfxBox@@QAEAAV0@ABV0@@Z
+// FUNCTION: 0x443950 ??4CDxRoundBox@@QAEAAV0@ABV0@@Z
+// FUNCTION: 0x4433c0 ??0CGfxZone@@QAE@XZ
+// FUNCTION: 0x443420 ??1CGfxZone@@QAE@XZ
+// FUNCTION: 0x443360 ??_ECGfxZone@@QAEPAXI@Z
 // FUNCTION: 0x443830 ??1SGfxPoly@@QAE@XZ
 // FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
 // FUNCTION: 0x4439b0 ?Add@?$CVarArray@USGfxElem441ce0@@@@QAEIIPBUSGfxElem441ce0@@@Z

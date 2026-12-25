@@ -36,6 +36,8 @@ public:
     void Show(unsigned int uQuad, bool bShown);                 // 0x53e630
     void Update(CDx7Api::SView* psView, CFrame* pcFrame);       // 0x53e670
 
+    void Draw(IDirect3DDevice7* piDevice, DWORD dwFlags);       // 0x565840 empty, the shared lists draw them
+
     CVarArray<SDxPosterGroup> m_cGroups;    // +0x00
     DWORD               m_dwFrame;          // +0x14 of the last Update
     CVector             m_vUnk18;

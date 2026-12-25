@@ -181,6 +181,15 @@ public:
     DWORD           m_dwTeam;                   // +0x2b4
 };
 
+// Only does what its script says (vtable 0x59dcd0). Placeholder name.
+class CScriptedAI : public CObjectAI            // 0x2b8 bytes
+{
+public:
+    virtual ~CScriptedAI() {}
+    virtual void DoTick() { CObjectAI::DoTick(); }  // 0x4e3b10
+    virtual int GetKind() { return 6; }         // 0x4b5270
+};
+
 // Flies a missile that keeps going straight; its constructor is 0x568560. Placeholder.
 class CDumbMissileAI : public CObjectAI         // 0x2c8 bytes
 {

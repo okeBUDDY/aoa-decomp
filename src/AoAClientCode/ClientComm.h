@@ -181,16 +181,25 @@ struct SPositionStatus
     short       m_sShields;         // +0x6
     signed char m_cDamageLevel;     // +0x8
 };
+// Whom a ship is after, and how much (never set; placeholder names).
+struct STargetShares
+{
+    DWORD m_adwIds[3];              // +0x00
+    DWORD m_dwTarget;               // +0x0c the one marked with bit 7
+    DWORD m_adwShares[1];           // +0x10 by self index
+};
 struct SPositionData
 {
     struct SShipState*     m_psState;       // +0x00
-    DWORD                  m_dwUnk04;       // +0x04
+    STargetShares*         m_psTargets;     // +0x04
     class CHitLog*         m_pcHitLog;      // +0x08
     SPositionStatus*       m_psStatus;      // +0x0c
     struct SShotStats*     m_psStats;       // +0x10
     class CGameShip*       m_pcShip;        // +0x14
     struct SShipEntryList* m_pcEntries;     // +0x18
-    DWORD                  m_adwUnk1c[3];   // +0x1c
+    BYTE*                  m_pubHostiles;   // +0x1c 1 for each player that is hostile (name from a log text)
+    BYTE*                  m_pubAllied;     // +0x20 5 for allies (name from a log text)
+    int                    m_iPlayers;      // +0x24 the last index of both
     char                   m_cEcm;          // +0x28
     char                   m_cEccm;         // +0x29
     bool                   m_bHasChecksum;  // +0x2a
@@ -208,8 +217,19 @@ public:
     ~CClientCommF88();              // 0x495f00
     void Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psData, struct SNetFireState* psFire);  // 0x495f10
     int  Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags);     // 0x497b90 returns the length
-    DWORD m_adwUnk00[2];
+    DWORD* m_pdwBuffer;             // +0x00
+    DWORD  m_dwSize;                // +0x04 how many
 };
+// A file that stands in for an entry of a data file (placeholder layout).
+struct SNameEntry
+{
+    SNameEntry() { m_psNext = NULL; }
+
+    char        m_szFile[0x40];     // +0x00
+    char        m_szEntry[0x40];    // +0x40
+    SNameEntry* m_psNext;           // +0x80
+};
+// The game's data files, and the files that stand in for their entries.
 class CClientCommF8c
 {
 public:
@@ -217,8 +237,23 @@ public:
     ~CClientCommF8c();                                      // 0x495a20
     void SetNames(char** ppcNames, int iCount);             // 0x495aa0
     void AddName(const char* pcEntry, const char* pcFile);  // 0x495b80 (placeholder name)
+    void FreeNames()
+    {
+        if (m_ppcNames)
+        {
+            for (int i = 0; i < m_iCount; i++)
+            {
+                delete[] m_ppcNames[i];
+                m_ppcNames[i] = NULL;
+            }
+            delete[] m_ppcNames;
+            m_ppcNames = NULL;
+        }
+    }
 
-    DWORD m_adwUnk00[3];
+    char**      m_ppcNames;         // +0x00
+    int         m_iCount;           // +0x04
+    SNameEntry* m_psFirst;          // +0x08
 };
 class COCHdlr;                  // Outerchange requests (OCHdlr.hpp)
 
@@ -272,6 +307,43 @@ struct SNameList
     BYTE m_byCount;                                 // +0x00
     char m_aacNames[NAME_LIST_MAX][NAME_LIST_LEN];  // +0x01
 };
+
+// A chat line and the players it goes to (message 0x21; placeholder names).
+#pragma pack(push, 1)
+struct SChatLineMsg                 // 0x126 bytes
+{
+    SChatLineMsg()
+    {
+        m_ucUnk0 = 0;
+        m_usTargets = 0;
+        m_wFlags = 0;
+        m_ucUnk125 = 0;
+        memset(m_adwTargets, 0, sizeof(m_adwTargets));
+        memset(m_acText, 0, sizeof(m_acText));
+    }
+    // one bit for each player (self index)
+    void AddTarget(BYTE ucSelf) { m_adwTargets[ucSelf / 32] |= 1 << (ucSelf % 32); }
+
+    BYTE           m_ucUnk0;            // +0x00
+    unsigned short m_usTargets;         // +0x01
+    union
+    {
+        WORD       m_wFlags;            // +0x03
+        struct
+        {
+            WORD   m_bAll      : 1;     // to everyone
+            WORD   m_bUnk2     : 3;
+            WORD   m_bPlayers  : 1;     // to the players of m_adwTargets, picked by name,
+            WORD   m_bTeams    : 1;     // by team,
+            WORD   m_bDisps    : 1;     // by disposition
+            WORD   m_bSquads   : 1;
+        };
+    };
+    DWORD          m_adwTargets[8];     // +0x05
+    char           m_acText[0x100];     // +0x25
+    BYTE           m_ucUnk125;          // +0x125
+};
+#pragma pack(pop)
 
 // The player record the station sends after login (handler 0x436f10).
 struct SLoginPlayerMsg
@@ -490,6 +562,11 @@ public:
     void SystemMessage(const char* szMsg, BYTE ubTo);           // 0x48b650
     void AttentionMessage(const char* szMsg, BYTE ubTo);        // 0x48b800
     void Fn48cea0(DWORD dwNetId, int iArg2, int iArg3, int iArg4, float fX, float fY, float fZ);  // 0x48cea0
+    void SendImpactMissile(BYTE ucSelf, CGameShip* pcMissile, CGameShip* pcObj, bool bTarget);   // 0x488230
+    void SendHitPowerup(DWORD dwNetId);                         // 0x488680
+    void SendHitFlag(BYTE ucSelf, DWORD dwNetId, bool bOn, DWORD dwSelfId);     // 0x4896a0
+    void SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT, const struct _D3DVECTOR* pvVelocity);   // 0x489c80
+    void SendEmitSound(BYTE ucSelf, DWORD dwNetId, unsigned short usSound);     // 0x489fd0
     void SendIHaveDied(DWORD dwKiller);                         // 0x489610 (log text "CAOAComm::SendIHaveDied")
     // Logs "WARNING CAOAComm::SendSetMentorMode" when self ucSelf has no peer.
     void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, bool bOn);   // 0x48c150
@@ -646,6 +723,13 @@ public:
     void Unknown48c660(int iA, int iB, class CGamePlayer* pcPlayer);              // 0x48c660
     void Unknown48b630(int iEvent);                             // 0x48b630
     void Unknown48c950();                                       // 0x48c950
+    // Tells a connected self ship's client of pcShip.
+    // Tells it which turrets work now, and for whom (placeholder name).
+    // whether the terrain is loaded, to the server or to every player (placeholder name)
+    void SendTerrainLoaded(bool bLoaded);       // 0x488700
+    void SendChatLine(SChatLineMsg* psMsg, BYTE ucSelf);     // 0x48b540 (placeholder name)
+    void SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, bool bActive, class CTeam* pcTeam);  // 0x48bb40
+    bool SendLoadObject(BYTE ucSelf, class CGameShip* pcShip, DWORD dwArg);   // 0x48cb40
     void SendPositionUpdate();                                  // 0x437dc0 (placeholder name)
     void RequestNewShipLoad(const char* pcShip);                // 0x488180
     // Keeps the download of the station's files going.

@@ -76,6 +76,13 @@ public:
     void SetTextColor(const SGfxColor& rsColor);     // 0x4eddb0
     void SetEditable(bool b) { m_bEditable = b; }
     void SetFollowLast(bool b) { m_bFollowLast = b; }
+    void SetUnk12c0(bool b) { m_bUnk12c0 = b; }
+    void SetUnk12c2(bool b) { m_bUnk12c2 = b; }
+    void SetUnk138(unsigned long dwValue)
+    {
+        m_dwUnk138 = dwValue;
+        m_bDirty = true;
+    }
     void SetNotify(IGfxTxtNotify* pcNotify);         // 0x4ede40
 
     unsigned char m_bUnk12c0 : 1;    // +0x12c bit 0

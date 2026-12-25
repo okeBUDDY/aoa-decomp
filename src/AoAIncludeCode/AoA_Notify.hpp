@@ -65,7 +65,7 @@ struct SDataEntry                    // 0x118 bytes
 class CDataHdlr                      // 0x178 bytes
 {
 public:
-    CDataHdlr(const char* pcFile, int iArg);            // 0x56a980
+    CDataHdlr(const char* pcFile = NULL, int iArg = 0);            // 0x56a980
     ~CDataHdlr();                                       // 0x56aa60
     // Create the file when it could not be opened.
     bool Create(const char* pcFile, int iArg);          // 0x56b320
@@ -84,10 +84,13 @@ public:
     bool  FindEntry(const char* pcName, struct SDataEntry* psEntry);     // 0x56ab20 (placeholder name)
     void  Unknown56b6b0(const char* pcName);        // 0x56b6b0
     bool  Commit(const char* pcName, int iArg);     // 0x56b940 (placeholder name)
+    // whether there is an entry pcName; its size goes to *puSize (the same function, placeholder name)
+    bool  GetEntrySize(const char* pcName, unsigned int* puSize);   // 0x56b940
 
     BYTE  m_abUnk00[0xe];
     bool  m_bOpen;                   // +0x0e
-    BYTE  m_abUnk0f[0x64 - 0xf];
+    BYTE  m_abUnk0f[5];
+    char  m_acError[0x50];           // +0x14 what went wrong (placeholder name)
     WORD  m_usEntries;               // +0x64
     struct SDataEntry* m_pasEntries; // +0x68
     BYTE  m_abUnk6c[4];
@@ -95,6 +98,7 @@ public:
     bool  m_bUnk174;                 // +0x174
     bool  m_bUnk175;                 // +0x175
     bool  IsValid() const { return m_bOpen; }
+    void  SetUnk174(bool b) { m_bUnk174 = b; }
 };
 
 // A game-server/arena entry from the squad manager.

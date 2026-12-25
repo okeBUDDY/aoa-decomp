@@ -54,20 +54,20 @@ struct SMissionGoal
     DWORD          m_dwUnk74;                   // +0x74
 };
 
-// 0x3c bytes.
+// A point that a group flies to (0x3c bytes).
 struct SMissionUnk94
 {
     CStr  m_cName;                              // +0x00
     CStr  m_cUnk0c;                             // +0x0c
-    DWORD m_dwUnk18;                            // +0x18
-    DWORD m_dwUnk1c;                            // +0x1c
-    DWORD m_dwUnk20;                            // +0x20
+    DWORD m_dwX;                                // +0x18 signed
+    DWORD m_dwY;                                // +0x1c
+    DWORD m_dwZ;                                // +0x20
     DWORD m_dwUnk24;                            // +0x24
-    DWORD m_dwUnk28;                            // +0x28
+    DWORD m_dwSpeed;                            // +0x28 0: as fast as it can
     DWORD m_dwUnk2c;                            // +0x2c
     DWORD m_dwUnk30;                            // +0x30 these three are not in the file
-    DWORD m_dwUnk34;                            // +0x34
-    DWORD m_dwUnk38;                            // +0x38
+    float m_fSwitchDist;                        // +0x34 how near the ship has to come (placeholder name)
+    float m_fLastDist;                          // +0x38
 };
 
 enum { MISSIONGROUP_PLAYERS = 0, MISSIONGROUP_SQUAD = 1, MISSIONGROUP_BOTS = 2 };
@@ -75,7 +75,7 @@ enum { MISSIONGROUP_PLAYERS = 0, MISSIONGROUP_SQUAD = 1, MISSIONGROUP_BOTS = 2 }
 // A group of ships (0xc0 bytes).
 struct SMissionGroup
 {
-    SMissionGroup() { m_dwUnkbc = 0; }
+    SMissionGroup() { m_pcLeader = NULL; }
 
     CStr                     m_cName;           // +0x00
     CStr                     m_cTeam;           // +0x0c
@@ -92,7 +92,7 @@ struct SMissionGroup
     CVarArray<SMissionGoal>  m_cGoals;          // +0x80
     CVarArray<SMissionUnk94> m_cUnk94;          // +0x94
     CVarArray<CGameShip*>    m_cShips;          // +0xa8
-    DWORD                    m_dwUnkbc;         // +0xbc
+    CGameShip*               m_pcLeader;        // +0xbc (placeholder name)
 };
 
 // 0x18 bytes; not in the file.

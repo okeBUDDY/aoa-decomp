@@ -221,7 +221,7 @@ void CDx7Api::Clear()
 }
 
 // FUNCTION: 0x51c1c0
-int CDx7Api::SelectImage(const char* pcFile)
+void CDx7Api::SelectImage(const char* pcFile)
 {
-    return m_pImageMgr->Select(pcFile);
+    m_pImageMgr->Select(pcFile);
 }

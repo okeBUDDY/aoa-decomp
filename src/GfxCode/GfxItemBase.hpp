@@ -63,7 +63,15 @@ public:
     bool               m_bUnk02;
     float              m_fMaxDist;  // +0x04
     float              m_fRadius;   // +0x08 of the ray
-    DWORD              m_dwUnk0c;
+    union
+    {
+        DWORD          m_dwUnk0c;
+        struct
+        {
+            DWORD      m_bUnk0c0 : 1;
+            DWORD      m_bUnk0c1 : 1;
+        };
+    };
     bool               m_bUnk10;
     CVarArray<SGfxHit> m_cHits;     // +0x14
     CVarArray<DWORD>   m_cSkipIds;  // +0x28
@@ -127,6 +135,7 @@ public:
     D3DVECTOR* GetWorldPos();                       // 0x4f95d0
     const CVector& GetWorldPosRef() { return *(CVector*)GetWorldPos(); }
     CMatrix* GetWorldMatrix();                      // 0x4f9660
+    CGfxItemBase* GetTopParent();                   // 0x4b8f90 the outermost item (placeholder name)
     D3DVECTOR* GetWorldDir();                       // 0x4f96c0
     // from the world's axes to the item's: a direction, and a point
     void ToLocalDir(float* pfX, float* pfY, float* pfZ);   // 0x4f9790

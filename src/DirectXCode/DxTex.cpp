@@ -1,8 +1,10 @@
 // DirectXCode\DxTex.cpp: textures made of frames. Only the small functions
 // are here so far.
 #define LINKLIST_DEFINE_FIND
+#define LINKLIST_DEFINE_ADDID
 #include "../AoAClientCode/StdAfx.h"
 #include "Dx7Api.hpp"
+#include "DxImageInfo.hpp"
 
 // A surface this file keeps; what it is for is not known yet (name placeholder).
 // at 0x607900; its static init and atexit destructor:
@@ -24,11 +26,12 @@ CDxTex::CDxTex()
     m_pcSurface = NULL;
     m_dwUnk28 = 0;
     m_cUnk2c.SetSize(4);
-    m_cUnk2c.SetBytes();
+    m_cUnk2c.Fill(0);
 }
 
 // FUNCTION: 0x54e4c0 ??_GCDxTex@@UAEPAXI@Z
 // FUNCTION: 0x54e4e0 ??1CDxTex@@UAE@XZ
+// Near miss: 425 bytes, the exe has the node in edi and tests it first, one stack slot less.
 CDxTex::~CDxTex()
 {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
@@ -40,7 +43,7 @@ CDxTex::~CDxTex()
         CVarArray<DWORD> cIds(true);
         for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcOther = m_cFrames.m_pcFirstNode;
              pcOther != NULL; pcOther = pcOther->m_pcNext)
-            cIds.Add(1, &pcOther->m_pcItem->m_dwUnk04);
+            cIds.Add(pcOther->m_pcItem->m_dwUnk04);
         if (dwId == 0)
         {
             for (unsigned int i = 0; i < cIds.GetCount(); i++)
@@ -62,9 +65,8 @@ void CDxTex::SetSlot(unsigned int idx, DWORD val)
 }
 
 // Defined further down in the original file (its assert is at line 1133).
-// Its out-of-line copy is 0x550ee0 (?Select@SDxTexFrame@@QAEXK@Z), called from
-// other objs (0x440ee7, 0x53495c, ...); it needs a caller that does not inline it.
-inline void SDxTexFrame::Select(DWORD dwStage)
+// FUNCTION: 0x550ee0 ?Select@SDxTexFrame@@QAEXK@Z
+void SDxTexFrame::Select(DWORD dwStage)
 {
 #line 1133
     AOA_ASSERT(m_pcMgr);
@@ -186,6 +188,84 @@ SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
     return psUse;
 }
 
+// FUNCTION: 0x54e9c0 ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
+// Near miss: 592 bytes, same calls, the exe keeps 0 in ebx and spills &m_cFrames.
+SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
+{
+    CDxImageMgr* pcMgr = m_pcMgr;
+    if (!pcMgr)
+        pcMgr = g_pDx7Api->m_pImageMgr;
+    DxLog(g_pDx7Api, "Loading.. (%20s)", pcFile);
+    SDxImageInfo* psInfo = pcMgr->FindSize(pcFile);
+    if (!psInfo)
+    {
+        g_cLog.Printf("WARNING (CDxTexView::SetTexture) Unable to locate texture data (%s)", pcFile);
+        return NULL;
+    }
+    m_cName = pcFile;
+    int iWidth = psInfo->cTgaInfo.GetWidth();
+    int iBits = psInfo->cTgaInfo.GetBits();
+    int iHeight = psInfo->cTgaInfo.GetHeight();
+    if (m_uBitCount == 0)
+    {
+        if (iBits != 16 && iBits != 24)
+        {
+            if (iBits != 32)
+            {
+                g_cLog.Printf("WARNING (CDxTexView::SetTexture) Invalid TGA bit size (%s)", pcFile);
+                return NULL;
+            }
+            SetBits(16, 4);
+        }
+        else
+        {
+            SetBits(16, 0);
+        }
+        m_b3DDevice = false;
+    }
+    if (!bTiled)
+    {
+        SetSize(g_sMaxTexSize.lx, g_sMaxTexSize.ly);
+    }
+    DoRemoveFrames(0, true);
+    SDxFrameUse* psUse = Resize(iWidth, iHeight, bTiled ? 1 : 0);
+    if (!psUse)
+    {
+        g_cLog.Printf("WARNING (CDxTexView::SetTexture) Unable to allocated texture block (%s: %d %d)",
+                      pcFile, iWidth, iHeight);
+        return NULL;
+    }
+    SDxTexFrame* pcTex = GetFrame(psUse->GetId());
+#line 292
+    AOA_ASSERT(pcTex);
+    CDxSurface* pcSurface = pcTex->m_pcSurface;
+    if (psUse->GetRefs() <= 1)
+    {
+        CDxSurface* pcFill;
+        if (pcSurface->GetBitCounts() == 0x565)
+        {
+            if (!g_cDxTexSurface.m_bLocked)
+                g_cDxTexSurface.CreateLike(pcSurface->m_cSurfaceList[pcSurface->m_uCurrent].piDxSurface, 512, 512, 0, 1);
+            pcFill = &g_cDxTexSurface;
+        }
+        else
+            pcFill = pcSurface;
+        CPoint ptDest(psUse->GetArea().left, psUse->GetArea().top);
+        SRect rcAll(0, 0, psInfo->cTgaInfo.GetWidth() - 1, psInfo->cTgaInfo.GetHeight() - 1);
+        if (psUse->GetRefs() <= 1)
+            pcFill->CopyFromBuffer(psInfo->GetPixels(), iBits, &rcAll, rcAll.GetWidth(), &ptDest);
+        if (pcFill != pcSurface)
+        {
+            CPoint ptFrom(psUse->GetArea().left, psUse->GetArea().top);
+            pcFill->Blit(pcSurface, &ptFrom, &psUse->rcArea);
+        }
+    }
+    DxLog(g_pDx7Api, "Load Texture.. (%20s) (%d %d %d) Format(%x) : Tex(%s) Block(%d) Rect(%d %d %d %d)",
+          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), psUse->GetId(),
+          psUse->GetArea().left, psUse->GetArea().top, psUse->GetArea().right, psUse->GetArea().bottom);
+    return psUse;
+}
+
 // FUNCTION: 0x54ece0
 RECT* CDxTex::GetFrameRect(DWORD dwId)
 {
@@ -194,7 +274,7 @@ RECT* CDxTex::GetFrameRect(DWORD dwId)
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.Find(dwId);
 #line 364
     AOA_ASSERT(pcNode);
-    return &pcNode->m_pcItem->m_rc;
+    return (RECT*)&pcNode->m_pcItem->m_rc;
 }
 
 // FUNCTION: 0x54ed40
@@ -205,12 +285,12 @@ RECT* CDxTex::GetTextureRect(DWORD dwId)
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.Find(dwId);
 #line 374
     AOA_ASSERT(pcNode);
-    return &pcNode->m_pcItem->m_pFrame->m_pcSurface->m_rcArea;
+    return (RECT*)&pcNode->m_pcItem->m_pFrame->m_pcSurface->m_rcArea;
 }
 
 // Fills a RECT from a corner and a size; the original's helper is inlined
 // (its name is unknown).
-inline void SetRectInline(RECT* prc, int iLeft, int iTop, int iWidth, int iHeight)
+inline void SetRectInline(SRect* prc, int iLeft, int iTop, int iWidth, int iHeight)
 {
     prc->left = iLeft;
     prc->top = iTop;
@@ -236,12 +316,8 @@ void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
     SDxTexFrameRef* pRef = pcNew->m_pcItem;
     pRef->m_pFrame = pFrame;
     pRef->m_dwUnk04 = psDesc->uId;
-    int iLeft = psDesc->cBlockPos.cx * psDesc->iCellSize;
-    int iTop = psDesc->cBlockPos.cy * psDesc->iCellSize;
-    pRef->m_rc.left = iLeft;
-    pRef->m_rc.top = iTop;
-    pRef->m_rc.right = psDesc->cBlockSize.cx * psDesc->iCellSize + iLeft - 1;
-    pRef->m_rc.bottom = pRef->m_rc.top + psDesc->cBlockSize.cy * psDesc->iCellSize - 1;
+    pRef->m_rc.SetTopLeft(psDesc->cBlockPos.cx * psDesc->iCellSize, psDesc->cBlockPos.cy * psDesc->iCellSize);
+    pRef->m_rc.SetSize(psDesc->cBlockSize.cx * psDesc->iCellSize, psDesc->cBlockSize.cy * psDesc->iCellSize);
     m_cUnk2c[0] = pFrame->m_dwHandle;
 }
 
@@ -268,7 +344,7 @@ inline void CDxTex::DoRemoveFrames(DWORD dwHandle, bool bDetach)
     detach:
         if (bDetach)
             pRef->m_pFrame->Detach(this, dwHandle, 0);
-        delete pcNode;
+        pcNode->DeleteNode();
     }
     m_cUnk2c[0] = 0;
 }
@@ -277,6 +353,43 @@ inline void CDxTex::DoRemoveFrames(DWORD dwHandle, bool bDetach)
 void CDxTex::RemoveFrames(DWORD dwHandle, bool bDetach)
 {
     DoRemoveFrames(dwHandle, bDetach);
+}
+
+// FUNCTION: 0x54ef80 ??0SDxTexFrame@@QAE@XZ
+SDxTexFrame::SDxTexFrame()
+{
+    m_dwHandle = 0;
+    m_pcMgr = NULL;
+    m_pcSurface = NULL;
+    m_psKind = NULL;
+    m_bBumpMap = false;
+    m_iCellSize = 16;
+}
+
+// FUNCTION: 0x54efc0 ??1SDxTexFrame@@QAE@XZ
+// Near miss: 314 bytes, this in edi, and the exe expands DeleteNode in the second list destructor.
+SDxTexFrame::~SDxTexFrame()
+{
+    Free();
+}
+
+// FUNCTION: 0x54f1e0 ?Free@SDxTexFrame@@QAEXXZ
+void SDxTexFrame::Free()
+{
+    for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
+         pcNode = pcNode->m_pcNext)
+    {
+        SDxFrameUse* psUse = pcNode->m_pcItem;
+        if (psUse->pcTex)
+            psUse->pcTex->DoRemoveFrames(psUse->uId, false);
+    }
+    m_cUses.RemoveAll();
+    m_cFree.RemoveAll();
+    if (m_pcSurface)
+    {
+        delete m_pcSurface;
+        m_pcSurface = NULL;
+    }
 }
 
 // FUNCTION: 0x54f3b0
@@ -300,12 +413,30 @@ void SDxTexFrame::SetName(const char* pcName)
     }
 }
 
+// FUNCTION: 0x54f4c0 ?Detach@SDxTexFrame@@QAEXPAVCDxTex@@K_N@Z
+// Near miss: 155 bytes, the ID in ecx, and the exe keeps Remove(-1, -1) a call in the list destructor.
+void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
+{
+    CVarArray<DWORD> cIds(true);
+    for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = pcTex->m_cFrames.m_pcFirstNode; pcNode;
+         pcNode = pcNode->m_pcNext)
+        cIds.Add(pcNode->m_pcItem->m_dwUnk04);
+    if (dwHandle == 0)
+    {
+        for (unsigned int i = 0; i < cIds.GetCount(); i++)
+            if (m_cUses.Find(cIds[i]) != NULL)
+                Release(cIds[i], bRemove);
+    }
+    else
+        Release(dwHandle, bRemove);
+}
+
 // The next block ID (0x5dede4).
 static unsigned int s_uNextBlockId;
 
 // Near miss (3 bytes): the original keeps the pixel height in ebx (the free
 // block's register), ours in edx.
-// FUNCTION: 0x54f710
+// FUNCTION: 0x54f710 ?AllocBlock@SDxTexFrame@@QAEPAUSDxFrameUse@@PAVCDxTex@@ABUSDxBlockReq@@@Z
 SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock)
 {
     CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cFree.Find(sReqBlock.uId);
@@ -442,8 +573,6 @@ SDxFrameUse* SDxTexFrame::GetUse(DWORD dwId)
     return m_cUses.GetItem(dwId);
 }
 
-// The original always calls it (it is not inlined into ~CDxTex).
-#pragma auto_inline(off)
 // FUNCTION: 0x54f640 ?Release@SDxTexFrame@@QAE_NK_N@Z
 bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
 {
@@ -462,7 +591,339 @@ bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
     }
     return true;
 }
-#pragma auto_inline(on)
+
+// The asserts' name for the cell size.
+#define m_lBlockPixelSize m_iCellSize
+
+// FUNCTION: 0x54fb20 ?Create@SDxTexFrame@@QAE_NHHHHH_NH@Z
+bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, int iArg5, bool b3DDevice, int iArg7)
+{
+#define g_pcGfx g_pDx7Api
+#line 738
+    AOA_ASSERT(g_pcGfx);
+    CDx3DSurface* pcTarget = &g_pcGfx->m_c3DSurface;
+#line 740
+    AOA_ASSERT(pcTarget);
+    if (m_pcSurface)
+    {
+        delete m_pcSurface;
+        m_pcSurface = NULL;
+    }
+#line 744
+    AOA_ASSERT(g_pcGfx);
+    m_pcSurface = new CDxSurface;
+#line 746
+    AOA_ASSERT(m_pcSurface);
+    m_pcSurface->SetName(m_cName.Str());
+    DxLog(g_pDx7Api, "(CDxTex::AllocTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    if (iBits != 32 && !iAlphaBits)
+        m_pcSurface->SetFormat(lWidth, lHeight, iBits, b3DDevice);
+    else
+    {
+        if (!iAlphaBits)
+            iAlphaBits = 8;
+        m_pcSurface->SetAlphaFormat(lWidth, lHeight, iAlphaBits, b3DDevice);
+    }
+    bool bOK = m_pcSurface->Allocate(1, iArg5, iArg7);
+    if (!bOK)
+        return false;
+    m_cFree.RemoveAll();
+    m_cUses.RemoveAll();
+    SDxFrameUse* psBlock = m_cFree.AddItem(s_uNextBlockId++);
+    psBlock->cBlockPos.Set(0, 0);
+#line 766
+    AOA_ASSERT((lWidth % m_lBlockPixelSize) == 0);
+    AOA_ASSERT((lHeight % m_lBlockPixelSize) == 0);
+    psBlock->cBlockSize.Set(lWidth / m_iCellSize, lHeight / m_iCellSize);
+    psBlock->cPixelSize.Set(lWidth, lHeight);
+    psBlock->rcArea.SetPosSize(0, 0, lWidth, lHeight);
+    return true;
+}
+
+// FUNCTION: 0x54ff70 ?CreateLike@SDxTexFrame@@QAE_NHHPAUIDirectDrawSurface7@@H@Z
+bool SDxTexFrame::CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLike, int)
+{
+#line 781
+    AOA_ASSERT(g_pcGfx);
+    CDx3DSurface* pcTarget = &g_pcGfx->m_c3DSurface;
+#line 783
+    AOA_ASSERT(pcTarget);
+    if (m_pcSurface)
+    {
+        delete m_pcSurface;
+        m_pcSurface = NULL;
+    }
+#line 787
+    AOA_ASSERT(g_pcGfx);
+    m_pcSurface = new CDxSurface;
+#line 789
+    AOA_ASSERT(m_pcSurface);
+    m_pcSurface->SetName(m_cName.Str());
+    DxLog(g_pDx7Api, "(CDxTex::AllocCompatibleTexture) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    if (!m_pcSurface->CreateLike(piLike, lWidth, lHeight, 1, 0))
+        return false;
+    m_cFree.RemoveAll();
+    m_cUses.RemoveAll();
+    SDxFrameUse* psBlock = m_cFree.AddItem(s_uNextBlockId++);
+    psBlock->cBlockPos.Set(0, 0);
+#line 803
+    AOA_ASSERT((lWidth % m_lBlockPixelSize) == 0);
+    AOA_ASSERT((lHeight % m_lBlockPixelSize) == 0);
+    psBlock->cBlockSize.Set(lWidth / m_iCellSize, lHeight / m_iCellSize);
+    psBlock->cPixelSize.Set(lWidth, lHeight);
+    psBlock->rcArea.SetPosSize(0, 0, lWidth, lHeight);
+    return true;
+}
+
+// FUNCTION: 0x550300 ?SetImage@SDxTexFrame@@QAEPAUSDxFrameUse@@PBDHHHHHPAVCDxTex@@@Z
+SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, int iArg5, int iArg6, CDxTex* pcTex)
+{
+#line 856
+    AOA_ASSERT(szRawData);
+    DxLog(g_pDx7Api, "(CDxTex::CreateContentFromRawData) Creating Texture [%s] ID(%d)", m_cName.Str(), GetHandle());
+    if (m_psKind && m_psKind->m_iKind == 1)
+    {
+        g_cLog.Printf("Converting to bump map dudv texture.");
+        SetBumpMap(true);
+    }
+    else
+    {
+        if (m_pcSurface)
+        {
+            delete m_pcSurface;
+            m_pcSurface = NULL;
+        }
+        m_pcSurface = new CDxSurface;
+        m_pcSurface->SetName(m_cName.Str());
+        bool bOK = m_pcSurface->CreateFrom(szRawData, iWidth, iHeight, iBits, iArg5, iArg6);
+        if (m_cName.Compare("Space4.tga", false) && !bOK && m_pcMgr)
+        {
+            SDxImageInfo* psInfo = m_pcMgr->FindSize("Space4-2.tga");
+            if (!psInfo)
+                return NULL;
+            SetName("Space4-2.tga");
+            iBits = psInfo->cTgaInfo.m_iBits;
+            iHeight = psInfo->cTgaInfo.m_iHeight;
+            iWidth = psInfo->cTgaInfo.m_iWidth;
+            return SetImage(psInfo->m_pcPixels, iWidth, iHeight, iBits, iArg5, iArg6, pcTex);
+        }
+    }
+    m_cFree.RemoveAll();
+    m_cUses.RemoveAll();
+    SDxFrameUse* psBlock = m_cFree.AddItem(s_uNextBlockId++);
+    psBlock->cBlockPos.Set(0, 0);
+    int lWidth = m_pcSurface->m_dwSurfWidth;
+    int lHeight = m_pcSurface->m_dwSurfHeight;
+#line 898
+    AOA_ASSERT((lWidth % m_lBlockPixelSize) == 0);
+    AOA_ASSERT((lHeight % m_lBlockPixelSize) == 0);
+    psBlock->cBlockSize.Set(lWidth / m_iCellSize, lHeight / m_iCellSize);
+    psBlock->cPixelSize.Set(lWidth, lHeight);
+    psBlock->rcArea.SetPosSize(0, 0, lWidth, lHeight);
+    SDxBlockReq sReqBlock;
+    FindBlock(lWidth, lHeight, &sReqBlock);
+    SDxFrameUse* psUse = AllocBlock(pcTex, sReqBlock);
+    if (!psUse)
+        DxLog(g_pDx7Api, "ERROR (CDxTex::CreateContentFromRawData) unable to lock texture (%s) ID(%d)", m_cName.Str(), GetHandle());
+    return psUse;
+}
+
+// FUNCTION: 0x550780 ?SetBumpMap@SDxTexFrame@@QAEX_N@Z
+void SDxTexFrame::SetBumpMap(bool bBumpMap)
+{
+    SDxImageInfo* psData = m_pcMgr->FindSize(m_cName.Str());
+#line 920
+    AOA_ASSERT(psData);
+    if (bBumpMap == true)
+    {
+        if (m_bBumpMap || psData->cTgaInfo.GetBits() != 24)
+            return;
+        if (psData->GetPixels())
+        {
+            CDxSurface* pcNew = new CDxSurface;
+            pcNew->SetName(m_cName.Str());
+            int iWidth = psData->cTgaInfo.GetWidth();
+            int iHeight = psData->cTgaInfo.GetHeight();
+            pcNew->SetBumpMap(iWidth, iHeight);
+            if (pcNew->Allocate(1, 0, 0))
+            {
+                pcNew->FillBumpMap(psData->GetPixels(), iWidth, iHeight, 0);
+                if (m_pcSurface)
+                {
+                    delete m_pcSurface;
+                    m_pcSurface = NULL;
+                }
+                m_pcSurface = pcNew;
+                m_bBumpMap = true;
+            }
+        }
+    }
+    else
+    {
+        if (!m_bBumpMap)
+            return;
+        CDxSurface* pcNew = new CDxSurface;
+        pcNew->SetName(m_cName.Str());
+        if (pcNew->CreateFrom(psData->m_pcPixels, psData->cTgaInfo.GetWidth(), psData->cTgaInfo.GetHeight(),
+                              psData->cTgaInfo.GetBits(), 0, 0))
+        {
+            if (m_pcSurface)
+            {
+                delete m_pcSurface;
+                m_pcSurface = NULL;
+            }
+            m_pcSurface = pcNew;
+            m_bBumpMap = false;
+        }
+    }
+    if (m_pcMgr)
+        m_pcMgr->Unbind(this);
+}
+
+// Works out the free blocks again: the rectangles of cells no use covers.
+// FUNCTION: 0x550950 ?Free550950@SDxTexFrame@@QAEXXZ
+// Near miss: 1180 bytes, same blocks, other registers.
+void SDxTexFrame::Free550950()
+{
+    m_cFree.RemoveAll();
+    int iDone = 0;
+    int iCols = (int)m_pcSurface->m_dwSurfWidth / m_iCellSize;
+    int iRows = (int)m_pcSurface->m_dwSurfHeight / m_iCellSize;
+    int iTotal = iRows * iCols;
+    // 0 = in use, 1 = free, 2 = free and in a block already
+    CVarArray<CVarArray<char> > cGrid;
+    cGrid.SetSize(iRows);
+    for (unsigned int i = 0; i < cGrid.GetCount(); i++)
+    {
+        cGrid[i].SetSize(iCols);
+        cGrid[i].Fill(1);
+    }
+    for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
+         pcNode = pcNode->m_pcNext)
+    {
+        SDxFrameUse* psUse = pcNode->m_pcItem;
+        for (int y = psUse->cBlockPos.cy; y < psUse->cBlockPos.cy + psUse->cBlockSize.cy; y++)
+        {
+            for (int x = psUse->cBlockPos.cx; x < psUse->cBlockPos.cx + psUse->cBlockSize.cx; x++)
+            {
+                char& rcCell = cGrid[y][x];
+                if (rcCell == 1)
+                    iDone++;
+                rcCell = 0;
+            }
+        }
+    }
+    if (iTotal <= 1)
+        return;
+    for (unsigned int uRow = 0; uRow < cGrid.GetCount(); uRow++)
+    {
+        CVarArray<char>& rcRow = cGrid[uRow];
+        for (int x = 0; x < (int)rcRow.GetCount(); x++)
+        {
+            char& rcCell = rcRow[x];
+            if (rcCell)
+            {
+                int iTop = uRow;
+                int iWidth = 1;
+                int iHeight = 1;
+                bool bNew = false;
+                if (rcCell == 1)
+                    iDone++;
+                rcCell = 2;
+                int i;
+                for (i = x + 1; i < (int)rcRow.GetCount(); i++)
+                {
+                    char& rcNext = rcRow[i];
+                    if (!rcNext)
+                        break;
+                    iWidth++;
+                    if (rcNext == 1)
+                    {
+                        iDone++;
+                        bNew = true;
+                    }
+                    rcNext = 2;
+                }
+                int y;
+                for (y = uRow + 1; y < (int)cGrid.GetCount(); y++)
+                {
+                    int iFree = 0;
+                    bool bAny = false;
+                    for (i = x; i < x + iWidth; i++)
+                    {
+                        if (!cGrid[y][i])
+                            break;
+                        iFree++;
+                        if (cGrid[y][i] == 1)
+                            bAny = true;
+                    }
+                    if (iFree != iWidth)
+                        break;
+                    iHeight++;
+                    bNew |= bAny;
+                    for (i = x; i < x + iWidth; i++)
+                    {
+                        char& rcNext = cGrid[y][i];
+                        if (rcNext == 1)
+                            iDone++;
+                        rcNext = 2;
+                    }
+                    if (!bAny)
+                        break;
+                }
+                for (y = uRow - 1; y >= 0; y--)
+                {
+                    int iFree = 0;
+                    bool bAny = false;
+                    for (i = x; i < x + iWidth; i++)
+                    {
+                        if (!cGrid[y][i])
+                            break;
+                        iFree++;
+                        if (cGrid[y][i] == 1)
+                            bAny = true;
+                    }
+                    if (iFree != iWidth)
+                        break;
+                    iHeight++;
+                    iTop--;
+                    bNew |= bAny;
+                    for (i = x; i < x + iWidth; i++)
+                    {
+                        char& rcNext = cGrid[y][i];
+                        if (rcNext == 1)
+                            iDone++;
+                        rcNext = 2;
+                    }
+                    if (!bAny)
+                        break;
+                }
+                if (bNew)
+                {
+                    SDxFrameUse* psBlock = m_cFree.AddItem(s_uNextBlockId++);
+                    psBlock->cBlockPos.Set(x, iTop);
+                    psBlock->cBlockSize.Set(iWidth, iHeight);
+                }
+            }
+            if (iDone >= iTotal)
+                return;
+        }
+    }
+}
+
+// FUNCTION: 0x550f20 ?Restore@SDxTexFrame@@QAEXXZ
+void SDxTexFrame::Restore()
+{
+    if (!m_pcSurface)
+        return;
+    m_pcSurface->Reset(false, NULL);
+    for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
+         pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->m_pcItem->pcTex)
+            pcNode->m_pcItem->pcTex->Unknown3();
+    }
+}
 
 // Template code the linker kept from this obj:
 // Near miss (1 byte): the original tests rcName's pointer in ebp, before the
@@ -481,3 +942,9 @@ SDxFrameUse* SDxTexFrame::FindUse(const CStr& rcName)
 
 // FUNCTION: 0x550fe0 ?AddNode@?$CLinkIDList@USDxTexFrameRef@@I@@QAEPAV?$CLinkIDNode@USDxTexFrameRef@@I@@XZ
 // FUNCTION: 0x551130 ??_G?$CLinkIDNode@USDxTexFrameRef@@I@@UAEPAXI@Z
+// FUNCTION: 0x551260 ?AddNode@?$CLinkIDList@USDxFrameUse@@I@@QAEPAV?$CLinkIDNode@USDxFrameUse@@I@@ABI@Z
+// FUNCTION: 0x551400 ??_G?$CLinkIDNode@USDxFrameUse@@I@@UAEPAXI@Z
+// FUNCTION: 0x551530 ??1SDxFrameUse@@QAE@XZ
+// FUNCTION: 0x551540 ??0?$CLinkIDNode@USDxFrameUse@@I@@QAE@PAV?$CLinkIDList@USDxFrameUse@@I@@ABI@Z
+// FUNCTION: 0x551640 ?Remove@?$CVarArray@V?$CVarArray@D@@@@QAEXJJ@Z
+// FUNCTION: 0x5517a0 ?Add@?$CVarArray@V?$CVarArray@D@@@@QAEIIPBV?$CVarArray@D@@@Z

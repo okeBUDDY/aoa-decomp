@@ -98,7 +98,7 @@ void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
         POINT pt;
         pt.x = m_rcClient.left;
         pt.y = m_rcClient.top;
-        pcImage->Blit((unsigned long)m_pcSurface, &pt, (RECT*)&rcSrc);
+        pcImage->Blit(m_pcSurface, &pt, (SRect*)&rcSrc);
     }
 }
 

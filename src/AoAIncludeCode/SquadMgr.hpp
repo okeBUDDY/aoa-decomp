@@ -14,7 +14,7 @@
 // A squad the squad manager keeps, linked to the windows that show it.
 struct SSquadData : public CClassLinker<SSquadData>
 {
-    SSquadData() : m_cMembers(true) {}                     // 0x4c4fd0
+    SSquadData();                       // 0x4c4fd0
     void SetName(const char* pcName);   // 0x4c5190 (placeholder name)
     void SetText(const char* pcText)    // (placeholder name)
     {
@@ -85,19 +85,15 @@ struct SSquadReturn
 };
 #pragma pack(pop)
 
-// What a squad reports itself to (SSquadData::UpdateView). Placeholder:
-// only the slots it calls.
-struct ISquadDataView
+// A view on a squad: what the squad reports itself to (SSquadData::UpdateView).
+// The meaning of slot 9 is unknown.
+class CSquadDataView : public CLinkedView<SSquadData>           // vtable 0x5941c8
 {
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual void Unknown3();
-    virtual void Unknown4();
-    virtual void Unknown5();
-    virtual void OnData(SSquadData* pcSquad, int iArg);     // slot 6
-    virtual void OnRemoved(SSquadData* pcSquad);            // slot 7
-    virtual void OnChanged(SSquadData* pcSquad);            // slot 8
+public:
+    virtual void OnData(SSquadData* pcSquad, int iArg) {}       // slot 6
+    virtual void OnRemoved(SSquadData* pcSquad) {}              // slot 7
+    virtual void OnChanged(SSquadData* pcSquad) {}              // slot 8
+    virtual void Unknown9(SSquadData* pcSquad, int iArg) {}     // slot 9
 };
 
 // An invitation or a solicitation as the game keeps it (CAoAGame::AddInvite,

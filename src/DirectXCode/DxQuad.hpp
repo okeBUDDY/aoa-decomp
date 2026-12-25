@@ -38,6 +38,11 @@ public:
 
     void SetAxes(const CVector& rvRight, const CVector& rvUp);  // 0x53d010
     void SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax);       // 0x53d050
+    void SetSize(float fWidth, float fHeight)
+    {
+        m_fWidth = fWidth;
+        m_fHeight = fHeight;
+    }
     // the same, expanded inline
     void SetPart(const SFVFUV& rsMin, const SFVFUV& rsMax)
     {

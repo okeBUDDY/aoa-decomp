@@ -1,8 +1,10 @@
 // The tutorial behind the mentor display. The texts have '_' and '-' where one
 // expects '.' and ',': that is how they are in the exe.
 #include "StdAfx.h"
+#include "../UtilCode/LogFile.hpp"
 #include "MentorText.hpp"
 #include "AoAScene.h"
+#include "AoAGfxChatWin.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "../UtilCode/Timer.hpp"
 #include "../AoAAICode/AutoPilot.hpp"

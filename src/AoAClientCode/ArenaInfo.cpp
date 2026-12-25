@@ -6,6 +6,7 @@
 #include "../AoAIncludeCode/TargetWindow.hpp"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
 #include "../UtilCode/Timer.hpp"
+#include "../AoAIncludeCode/AoA_DispMgr.hpp"
 
 extern CTimer* g_pTimer;                // 0x5e350c
 
@@ -124,7 +125,7 @@ void CArenaInfo::MakeTarget(int iMode, BYTE ucWindow)
     m_pdwModeTarget[iMode] = dwNetId;
     CGameNet* pNet = g_pGame->GetSelf()->m_pNet;
     if (pNet && pNet->m_psFire)
-        pNet->m_psFire->m_dwUnkf8 = 0;
+        pNet->m_psFire->m_adwNext[UPDATE_TARGETS] = 0;
     pcShip->SetWindowMode(iMode);
     pcShip->m_bUnk304 = false;
 }
@@ -588,7 +589,7 @@ bool CArenaInfo::IsVisible(CGameShip* pcShip)
     {
         CGameShipLabel* pcLabel = pcShip->m_pLabel;
         DWORD dwDistance = (DWORD)pcLabel->m_fUnk168;
-        bool bMarked = pcShip->m_iWindowMode && g_pasDispositionNames[pcShip->m_iWindowMode].m_bUnk10;
+        bool bMarked = pcShip->m_iWindowMode && g_cDispMgr.m_cInfos.m_pacList[pcShip->m_iWindowMode].m_bShown;
         bool bNear = dwDistance >= (DWORD)m_iSizeX && dwDistance <= (DWORD)m_iSizeY;
         if (bNear)
         {

@@ -1,0 +1,175 @@
+// Splits a line typed into a chat window into whom it goes to and its text
+// (0x49ffc0; the original's file is unknown). The forms are "/command", "@command",
+// "\\text" to all, "\p name: text" or "\p: text" to a player, "\s ..." to a squad,
+// and "\letters text" to the players of those dispositions.
+#include "../AoAClientCode/StdAfx.h"
+#include "../AoAClientCode/AoAGame.h"
+#include "../AoAClientCode/ChatMsg.h"
+#include "AoA_DispMgr.hpp"
+
+inline bool IsAlnum(BYTE c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+}
+
+enum { CHAT_TO_PLAYER = 1, CHAT_TO_SQUAD = 2 };
+
+// NEAR MISS: the exe puts the shared "if (pcName && pcEnd)" block before the branch that
+// finds a name, and keeps pc in ebp.
+// FUNCTION: 0x49ffc0 ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
+bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
+{
+    int iTo = 0;
+    const char* pc = pcText;
+    if (!pc)
+    {
+        psMsg->m_bUnk84 = true;
+        psMsg->m_cUnk78 = "No Msg";
+        return false;
+    }
+    const char* pcName = NULL;
+    const char* pcEnd = NULL;
+    psMsg->m_iUnk60 = 0;
+    psMsg->m_iUnk64 = 0;
+    while (*pc == ' ' && *pc)
+        pc++;
+    if (!*pc)
+        return false;
+    if (*pc != '@' && *pc != '/')
+    {
+        if (*pc == '\\')
+        {
+            pc++;
+            if (*pc == '\\')
+            {
+                pc++;
+                psMsg->m_cTarget.SetFlag20(true);
+            }
+            else
+            {
+                while (*pc == ' ' && *pc)
+                    pc++;
+                if (!*pc)
+                    goto Fail;
+                const char* pcNext = pc + 1;
+                if (!*pcNext)
+                    goto Fail;
+                if (!IsAlnum(*pcNext))
+                {
+                    switch (*pc)
+                    {
+                    case 'P':
+                    case 'p':
+                        iTo = CHAT_TO_PLAYER;
+                        break;
+                    case 'S':
+                    case 's':
+                        iTo = CHAT_TO_SQUAD;
+                        break;
+                    }
+                }
+                if (iTo)
+                {
+                    while (!IsAlnum(*pcNext) && *pcNext && *pcNext != ':')
+                        pcNext++;
+                    if (!*pcNext)
+                        goto Fail;
+                    pc = pcNext + 1;
+                    if (!*pc)
+                        goto Fail;
+                    if (*pcNext == ':')
+                    {
+                        if (!g_pGame)
+                            return false;
+                        if (iTo == CHAT_TO_PLAYER)
+                        {
+                            // the player who wrote last
+                            BYTE ucSelf = g_pGame->m_acSelf[0].m_ucLastSender;
+                            if (!ucSelf)
+                                return false;
+                            CGameSelf* pcSelf = &g_pGame->m_acSelf[ucSelf];
+                            if (!pcSelf || !pcSelf->m_bUnk223)
+                                goto Fail;
+                            psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
+                            pcName = pcSelf->m_szName;
+                            pcEnd = pcName + strlen(pcName) + 1;
+                        }
+                    }
+                    else
+                    {
+                        pcName = pcNext;
+                        const char* pcColon = pcNext;
+                        while (*pcColon != ':' && *pcColon)
+                            pcColon++;
+                        if (!*pcColon)
+                            goto Fail;
+                        pc = pcColon + 1;
+                        if (!*pc)
+                            goto Fail;
+                        pcEnd = pcColon--;
+                        while (*pcColon == ' ')
+                            pcEnd = pcColon--;
+                        if (iTo == CHAT_TO_PLAYER)
+                        {
+                            if (!g_pGame)
+                                return false;
+                            CStr cName;
+                            cName.Set(pcName, pcEnd - pcName);
+                            g_cLog.Printf("Seek Name [%s]", cName.Str());
+                            CGameSelf* pcSelf = g_pGame->FindSelfByName(cName, true);
+                            if (!pcSelf)
+                            {
+                                psMsg->m_bUnk84 = true;
+                                psMsg->m_cUnk78 = "Player Not Found";
+                                return false;
+                            }
+                            psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
+                        }
+                    }
+                    if (pcName && pcEnd)
+                        psMsg->m_cUnk68.Set(pcName, pcEnd - pcName);
+                }
+                else
+                {
+                    while (IsAlnum(*pc))
+                    {
+                        unsigned int uDisp = g_cDispMgr.Find(*pc);
+                        if (uDisp)
+                            psMsg->m_cTarget.AddUnk38(uDisp);
+                        pc++;
+                    }
+                    if (*pc == ':')
+                        pc++;
+                    if (!*pc)
+                        goto Fail;
+                    if (!pc[1])
+                        goto Fail;
+                    if (!psMsg->m_cTarget.m_cUnk38.m_uCount)
+                        goto Fail;
+                }
+            }
+        }
+        else if (!psMsg->m_cTarget.HasConditions(1))
+            psMsg->m_cTarget.SetFlag20(true);
+    }
+    else
+    {
+        psMsg->m_cTarget.SetFlag10(true);
+        pc++;
+        while (*pc == ' ' && *pc)
+            pc++;
+        if (!*pc)
+            return false;
+        while (IsAlnum(*pc) && *pc)
+            pc++;
+        while (*pc == ' ' && *pc)
+            pc++;
+    }
+    while (*pc == ' ' && *pc)
+        pc++;
+    psMsg->m_iUnk60 = pc - pcText;
+    psMsg->m_iUnk64 = strlen(pc) + 1;
+    return true;
+Fail:
+    return false;
+}

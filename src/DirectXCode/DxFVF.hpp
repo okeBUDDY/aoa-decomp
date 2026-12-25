@@ -95,12 +95,21 @@ public:
     DWORD* GetDiffuse(unsigned int uVertex) { return &m_cDataArray[m_uStride * uVertex + m_uDiffuseIndex]; }
     DWORD* GetSpecular(unsigned int uVertex) { return &m_cDataArray[m_uStride * uVertex + m_uSpecularIndex]; }
     float* GetUV(unsigned int uVertex) { return (float*)&m_cDataArray[m_uStride * uVertex + m_uTex1Index]; }
-    // drop the vertices and free the buffers
-    void Clear()
+    // drop the vertices; bFree frees the buffers too
+    void Clear(bool bFree)              // 0x543080
     {
-        m_cDataArray.Remove(-1, -1);
-        m_cIndices.RemoveAll();
+        if (bFree)
+        {
+            m_cDataArray.Remove(-1, -1);
+            m_cIndices.Remove(-1, -1);
+        }
+        else
+        {
+            m_cDataArray.Empty();
+            m_cIndices.Empty();
+        }
     }
+    void Reset() { Clear(true); }
     void Show(bool bShown) { m_bShown = bShown; }
     // drop the vertices but keep the buffers
     void Empty()

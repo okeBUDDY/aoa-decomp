@@ -15,11 +15,12 @@ class CGfxBox
 public:
     CGfxBox() { Reset(); }
     void Reset();                                           // 0x4f7350
-    void Copy(const CGfxBox& rcOther)
+    CGfxBox& operator=(const CGfxBox& rcOther)            // 0x442490
     {
         m_vMin = rcOther.m_vMin;
         m_vMax = rcOther.m_vMax;
         Normalize();
+        return *this;
     }
     void Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax);   // 0x4f7380
     // puts the corners in order and works out the centre and the radius

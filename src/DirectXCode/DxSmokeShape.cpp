@@ -1,0 +1,254 @@
+// The shapes of the .sfx effects: where particles start and what pushes them
+// (DirectXCode, 0x5466e0-0x54837f; no assert names the file).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include <d3d.h>
+#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "DxSmokeEmitter.hpp"
+
+extern CRandom* g_pRandom;          // 0x5e34ec
+
+// FUNCTION: 0x5466e0 ??0CFxShape@@QAE@XZ
+CFxShape::CFxShape() : m_cKeys(true)
+{
+    m_vPos.Clear();
+    m_vDir.Set(0.0f, 1.0f, 0.0f);
+    m_vSpeed.Clear();
+    m_fStrength = 1.0f;
+    m_vUnk04.SetAll(1.0f);
+    m_vUnk10.Clear();
+    m_vUnk1c.SetAll(30.0f);
+    m_vUnk28.Set(1.0f, 1.0f, 0.2f);
+    m_vWorldDir = m_vDir;
+    m_vWorldPos = m_vPos;
+    m_cMatrix.SetIdentity();
+    m_cFrame.SetIdentity();
+    m_cWorld.SetIdentity();
+    m_cKeys.Add(SFxKey(0.0f, 1.0f));
+}
+
+// FUNCTION: 0x546950 ??4CFxShape@@QAEXABV0@@Z
+void CFxShape::operator=(const CFxShape& rcOther)
+{
+    m_fStrength = rcOther.m_fStrength;
+    m_vUnk04 = rcOther.m_vUnk04;
+    m_vUnk10 = rcOther.m_vUnk10;
+    m_vUnk1c = rcOther.m_vUnk1c;
+    m_vUnk28 = rcOther.m_vUnk28;
+    m_vSpeed = rcOther.m_vSpeed;
+    m_cMatrix = rcOther.m_cMatrix;
+    m_cFrame = rcOther.m_cFrame;
+    m_cWorld = rcOther.m_cWorld;
+    m_vPos = rcOther.m_vPos;
+    m_vDir = rcOther.m_vDir;
+    m_cKeys = rcOther.m_cKeys;
+    UpdateWorld();
+}
+
+// FUNCTION: 0x546b70 ?Scale@CFxShape@@QAEXM@Z
+void CFxShape::Scale(float fScale)
+{
+    m_fStrength *= fScale;
+    m_vUnk04 *= fScale;
+    m_vUnk10 *= fScale;
+    m_vUnk1c *= fScale;
+    m_vSpeed *= fScale;
+    m_vPos *= fScale;
+    for (unsigned int i = 0; i < m_cKeys.m_uCount; i++)
+        m_cKeys[i].m_fValue *= fScale;
+}
+
+// FUNCTION: 0x546c50 ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
+void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
+{
+    float fA = g_pRandom->Ran1() - 0.5f;
+    float fB = g_pRandom->Ran1() - 0.5f;
+    float fDist = sqrtf(fB * fB + fA * fA) / (float)tan(fAngle * 0.5f);
+    CVector vSide;
+    vSide.x = -m_vWorldDir.x;
+    vSide.y = m_vWorldDir.z;
+    vSide.z = m_vWorldDir.y;
+    CVector vUp;
+    vUp.Cross(m_vWorldDir, vSide);
+    psParticle->m_vDir = vUp * fB + (vSide * fA + m_vWorldDir * fDist);
+    psParticle->m_vDir.Normalize();
+}
+
+// FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
+void CFxShape::SetPos(float fX, float fY, float fZ)
+{
+    m_vPos.Set(fX, fY, fZ);
+    UpdateWorld();
+}
+
+// FUNCTION: 0x547480 ?SetDir@CFxShape@@QAEXMMM@Z
+void CFxShape::SetDir(float fX, float fY, float fZ)
+{
+    m_vDir.Set(fX, fY, fZ);
+    m_vDir.Normalize();
+    UpdateWorld();
+}
+
+// FUNCTION: 0x5475f0 ?Turn@CFxShape@@QAEXAAVCMatrix@@@Z
+void CFxShape::Turn(CMatrix& rcMatrix)
+{
+    ((CFxMatrix&)rcMatrix).TurnDir(m_vDir);
+    ((CFxMatrix&)rcMatrix).TurnAxes(m_cFrame);
+    UpdateWorld();
+}
+
+// FUNCTION: 0x547770 ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
+void CFxShape::SetMatrix(const CMatrix* pcMatrix)
+{
+    m_cMatrix = *pcMatrix;
+    UpdateWorld();
+}
+
+inline float AbsF(float f) { return f > 0.0f ? f : -f; }
+
+// FUNCTION: 0x546ee0 ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
+bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag)
+{
+    m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
+    if (m_fStrength == 0.0f || (m_vUnk10.x > m_vUnk1c.x || m_vUnk10.y > m_vUnk1c.y || m_vUnk10.z > m_vUnk1c.z))
+        return false;
+    g_pRandom->Ran1();
+    float fDistX = AbsF(psParticle->m_vPos.x - m_vWorldPos.x);
+    float fDistY = AbsF(psParticle->m_vPos.y - m_vWorldPos.y);
+    float fDistZ = AbsF(psParticle->m_vPos.z - m_vWorldPos.z);
+    float fX = 1.0f;
+    if (m_vUnk04.x != 0.0f && fDistX >= m_vUnk10.x)
+        fX = 1.0f - (fDistX - m_vUnk10.x) * m_vUnk04.x / (m_vUnk1c.x - m_vUnk10.x);
+    float fY = 1.0f;
+    if (m_vUnk04.y != 0.0f && fDistY >= m_vUnk10.y)
+        fY = 1.0f - (fDistY - m_vUnk10.y) * m_vUnk04.y / (m_vUnk1c.y - m_vUnk10.y);
+    float fZ = 1.0f;
+    if (m_vUnk04.z != 0.0f && fDistZ >= m_vUnk10.z)
+        fZ = 1.0f - (fDistZ - m_vUnk10.z) * m_vUnk04.z / (m_vUnk1c.z - m_vUnk10.z);
+    if (fX < 0.0f)
+        fX = 0.0f;
+    if (fY < 0.0f)
+        fY = 0.0f;
+    if (fZ < 0.0f)
+        fZ = 0.0f;
+    float fOldX = fX;
+    float fOldY = fY;
+    fX *= fZ * fY;
+    fY *= fOldX * fZ;
+    fZ *= fOldY * fOldX;
+    if (fX == 0.0f && fY == 0.0f && fZ == 0.0f)
+        return false;
+    CVector vPush = psParticle->m_vDir;
+    float fScale = dwTime * m_fStrength * 0.001f;
+    fScale *= fDrag;
+    vPush.x *= fScale * fX;
+    vPush.y *= fScale * fY;
+    vPush.z *= fScale * fZ;
+    if (dwTime)
+    {
+        psParticle->m_vPos += vPush;
+        psParticle->m_vDir = vPush;
+        psParticle->m_vDir.Normalize();
+    }
+    return true;
+}
+
+#define FX_SHAPE_MAGIC          0x80d1da7a
+#define FX_SHAPE_LIST_MAGIC     0x8d85da7a
+#define FX_SHAPE_VERSION        0x10000
+
+// FUNCTION: 0x5478e0 ?Read@CFxShape@@QAE_NPAVCDataStream@@@Z
+// Near miss: the last call of SetMatrix is duplicated into the branches.
+bool CFxShape::Read(CDataStream* pcStream)
+{
+    unsigned int uMagic;
+    pcStream->Read(uMagic);
+    if (uMagic != FX_SHAPE_MAGIC)
+    {
+        pcStream->Rewind(sizeof(uMagic));
+        return false;
+    }
+    unsigned int uVersion;
+    pcStream->Read(uVersion);
+    if ((uVersion & 0xffff0000) != FX_SHAPE_VERSION)
+    {
+        pcStream->SkipBlock();
+        return false;
+    }
+    unsigned int uSize;
+    pcStream->Read(uSize);
+    pcStream->Read((CXYZ_f&)m_vPos);
+    pcStream->ReadDir((CXYZ_f&)m_vDir);
+    m_vDir.NormalizeLen();
+    m_cFrame.m_vUp = m_vDir;
+    ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, m_vDir.y);
+    ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
+    pcStream->Read(m_fStrength);
+    float fUnk04;
+    pcStream->Read(fUnk04);
+    if (fUnk04 != 0.0f)
+        m_vUnk04.SetAll(fUnk04);
+    pcStream->Read((CXYZ_f&)m_vUnk10);
+    pcStream->Read((CXYZ_f&)m_vUnk1c);
+    pcStream->Read((CXYZ_f&)m_vUnk28);
+    unsigned int uMinor = uVersion & 0xffff;
+    if (uMinor >= 2)
+        pcStream->Read(m_cName);
+    if (uMinor >= 3)
+        pcStream->Read((CXYZ_f&)m_vUnk04);
+    if (uMinor >= 4)
+    {
+        unsigned int uCount;
+        pcStream->Read(uCount);
+        if (uCount)
+        {
+            m_cKeys.Set(uCount, NULL);
+            pcStream->ReadData(m_cKeys.m_pacList, m_cKeys.m_uCount * sizeof(SFxKey));
+        }
+        else
+            m_cKeys.RemoveAll();
+    }
+    else
+    {
+        m_cKeys.Empty();
+        m_cKeys.Add(SFxKey(0.0f, m_fStrength));
+    }
+    SetMatrix(&m_cMatrix);
+    return true;
+}
+
+// FUNCTION: 0x547d60 ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
+
+// FUNCTION: 0x547df0 ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
+// Near miss: DeleteNode stays a call and Skip is expanded.
+bool CFxShapeList::Read(CDataStream* pcStream)
+{
+    unsigned int uMagic;
+    pcStream->Read(uMagic);
+    if (uMagic != FX_SHAPE_LIST_MAGIC)
+    {
+        pcStream->Rewind(sizeof(uMagic));
+        return false;
+    }
+    unsigned int uVersion;
+    pcStream->Read(uVersion);
+    if ((uVersion & 0xffff0000) != FX_SHAPE_VERSION)
+    {
+        pcStream->SkipBlock();
+        return false;
+    }
+    unsigned int uSize;
+    pcStream->Read(uSize);
+    unsigned int uCount;
+    pcStream->Read(uCount);
+    RemoveAll();
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        AddShape()->Read(pcStream);
+    }
+    return true;
+}
+
+// FUNCTION: 0x5480f0 ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
+
+// FUNCTION: 0x548250 ??_G?$CLinkIDNode@VCFxShape@@I@@UAEPAXI@Z

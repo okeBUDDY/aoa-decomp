@@ -54,6 +54,12 @@ inline void SSquadData::Write(CDataStream* pcStream)
         pcStream->Write((uint32)m_cMembers[i]);
 }
 
+// FUNCTION: 0x4c4fd0 ??0SSquadData@@QAE@XZ
+SSquadData::SSquadData()
+    : m_cMembers(true)
+{
+}
+
 // FUNCTION: 0x4c5190 ?SetName@SSquadData@@QAEXPBD@Z
 void SSquadData::SetName(const char* pcName)
 {
@@ -101,7 +107,7 @@ bool SSquadData::HasMember(DWORD dwId)
 // FUNCTION: 0x4c5650
 void SSquadData::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
 {
-    ISquadDataView* pcView = (ISquadDataView*)pcGenView;
+    CSquadDataView* pcView = (CSquadDataView*)(CClassView*)pcGenView;
 #line 267
     AOA_ASSERT(pcGenView);
     switch (iWhat)
@@ -891,7 +897,6 @@ void CGameListenerList::SetTreatiesWith(CVarArray<STreaty>* pcList)
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
-// FUNCTION: 0x4c4fd0 ??0SSquadData@@QAE@XZ
 // FUNCTION: 0x4c5040 ??_GSSquadData@@UAEPAXI@Z
 // FUNCTION: 0x4b1550 ??1SSquadData@@UAE@XZ
 // FUNCTION: 0x4c57f0 ??_GCGameListenerList@@UAEPAXI@Z

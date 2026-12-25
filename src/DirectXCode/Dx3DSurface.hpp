@@ -39,6 +39,8 @@ public:
     void ReadDefaults();                                  // 0x55f900
 
     int FindChanged(DWORD dwStage, DWORD dwType);
+    // the state as it is now, or its default (needs GfxMesh.hpp; placeholder name)
+    bool Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue);
 
     IDirect3DDevice7* m_pDevice;
     CVarArray<CVarArray<struct SMeshState> > m_cDefaults; // +0x04 by stage
@@ -80,12 +82,14 @@ public:
     void SetClip(float fNear, float fFar);                  // 0x5193e0
     void SetSize(int iWidth, int iHeight, bool bUpdate);    // 0x519400
     void SetProjection(float fFov, float fNear, float fFar, bool bForce);   // 0x519460
+    IDirect3D7* GetD3D() { return m_piD3D; }
+    IDirect3DDevice7* GetDevice() { return m_pDevice; }
     float GetViewDist() { return m_fViewDist; }
 
     CDxSurface*          m_pBackBuffer;   // +0x000 always owned
     CDxSurface*          m_pTarget;       // +0x004 nothing is projected until this is set
     bool                 m_bOwnTarget;    // +0x008
-    IDirectDrawSurface7* m_pZBuffer;      // +0x00c
+    IDirect3D7*          m_piD3D;         // +0x00c
     IDirect3DDevice7*  m_pDevice;           // +0x010
     BYTE               m_abUnrecovered[0x110];  // +0x014
     int                m_iX;                // +0x124 client-area origin on screen

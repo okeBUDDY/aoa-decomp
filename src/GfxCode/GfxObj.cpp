@@ -99,7 +99,7 @@ void CGfxObj::UpdateBox()
 void CGfxObj::SetMargin(float fMargin)
 {
     m_fMargin = fMargin;
-    m_cOuterBox.Copy(m_cBox);
+    m_cOuterBox = m_cBox;
     m_cOuterBox.Inflate(fMargin, fMargin, fMargin);
 }
 

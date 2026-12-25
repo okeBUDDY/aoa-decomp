@@ -77,6 +77,7 @@ public:
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x4c8ce0
     void SetSystems(CObjectSystems* pcSystems);     // 0x4c8f00
     void ListSystems(CObjectSystems* pcSystems);  // inline in TargetWindow.cpp
+    CShipSystem* GetSystem();                   // 0x4c97c0 the first of m_cSystems
     // select the next system and move it to the front of the list
     CShipSystem* SelectNext(bool bUnused);      // 0x4c9320
 

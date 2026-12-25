@@ -4,18 +4,9 @@
 #ifndef AOASCENEPARTS_H
 #define AOASCENEPARTS_H
 
-struct IDirect3DDevice7;
+class CGfxChatWin;                     // AoAGfxChatWin.hpp
 
-// The in-game chat window (between AoAGfxChatWin.cpp and GroupCommWin.cpp).
-class CTargetFilter;
-class CGfxChatWin
-{
-public:
-    void SetScrollLock(bool bOn);    // 0x425c90
-    void SendText(struct SChatMsg* pMsg, const char* pcText);   // 0x423390 (placeholder name)
-    // the private chat window called pcName, or a new one (placeholder name)
-    class CPrivateChatWin* OpenPrivate(const char* pcName, int iArg, CTargetFilter* pcTarget);    // 0x422f10
-};
+struct IDirect3DDevice7;
 
 // Member at scene +0x48: three cleared words and a destructor.
 class CSceneList
@@ -63,7 +54,8 @@ public:
 class CGameShip;
 struct SSceneSlot
 {
-    DWORD      m_dwUnk00;
+    WORD       m_wX;                 // +0x00 its place in the radar window
+    WORD       m_wY;                 // +0x02
     CGameShip* m_pShip;              // +0x04
 };
 
@@ -101,6 +93,18 @@ public:
     void SetSize(int iWidth, int iHeight);  // 0x5116b0
     void SetMinSize(int iWidth, int iHeight);   // 0x511a30 (+0x50/+0x54, then resizes)
     void Show(bool bShow);           // 0x511cc0
+};
+
+// A window with pages of text; F1 shows and hides it. Placeholder names.
+class CTextPagesWin : public CSceneWin
+{
+public:
+    virtual void Unknown24();
+    virtual void Unknown25();
+    virtual void ToggleVisible();    // slot 26
+
+    void ShowPage(int iPage);        // 0x4123e0
+    void SetPageText(const char* pcText, int iPage);    // 0x412760
 };
 
 // AoAClientCode\OptionsDisplay.cpp (ctor 0x478240): the in-game options menu.

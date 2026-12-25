@@ -2,6 +2,7 @@
 #include "../AoAClientCode/StdAfx.h"
 #include <d3d.h>
 #include "DxObj.hpp"
+#include "DxImageInfo.hpp"
 
 extern bool g_bHideMeshes;          // 0x60784c
 
@@ -142,11 +143,11 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
                 CGfxMatStage* pcStage = pcMat->GetStage(0);
                 if (pcStage)
                 {
-                    SIZE* psSize = g_pDx7Api->m_pImageMgr->FindSize(pcStage->m_cName.m_pcStr);
-                    if (psSize)
+                    SDxImageInfo* psInfo = g_pDx7Api->m_pImageMgr->FindSize(pcStage->m_cName.m_pcStr);
+                    if (psInfo)
                     {
-                        int cx = psSize->cx;
-                        int cy = psSize->cy;
+                        int cx = psInfo->cTgaInfo.m_iWidth;
+                        int cy = psInfo->cTgaInfo.m_iHeight;
                         bool bTiled = pcMesh->m_bTiled;
                         if (cx < 128 || cy < 128)
                             pcDxMesh->m_dwUnk28 = 3;

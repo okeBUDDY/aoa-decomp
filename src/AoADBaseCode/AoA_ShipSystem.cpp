@@ -4,6 +4,9 @@
 #define LINKLIST_DEFINE_FIND
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
+// Not used here: the number of declarations before AoA_ShipSystem.hpp decides the order of two reloads in 0x4db6d0.
+#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Compress.hpp"      // unused
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
 #include "../UtilCode/Timer.hpp"

@@ -18,10 +18,10 @@ void CDx3DSurface::Destroy()
         delete m_pTarget;
         m_pTarget = NULL;
     }
-    if (m_pZBuffer)
+    if (m_piD3D)
     {
-        m_pZBuffer->Release();
-        m_pZBuffer = NULL;
+        m_piD3D->Release();
+        m_piD3D = NULL;
     }
 }
 

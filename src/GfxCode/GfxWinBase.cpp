@@ -127,7 +127,7 @@ void CGfxWinBase::Draw(unsigned long dwDest)
     POINT pt;
     pt.x = m_rcHit.left + m_rcSrc.left;
     pt.y = m_rcSrc.top + m_rcHit.top;
-    m_pcSurface->Blit(dwDest, &pt, (RECT*)&m_rcSrc);
+    m_pcSurface->Blit((CDxSurface*)dwDest, &pt, (SRect*)&m_rcSrc);
 }
 
 // FUNCTION: 0x4ee790
@@ -219,17 +219,17 @@ void CGfxWinBase::SetBackColor(const SGfxColor& rsColor)
 // FUNCTION: 0x4ef130 ?SetMinSize@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetMinSize(int iWidth, int iHeight)
 {
-    m_iMinWidth = iWidth;
-    m_iMinHeight = iHeight;
+    m_sMinSize.cx = iWidth;
+    m_sMinSize.cy = iHeight;
     // near-miss: the original reloads the rect after the OR test
     if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
     {
         int iW = m_rcWin.right - m_rcWin.left + 1;
         int iH = m_rcWin.bottom - m_rcWin.top + 1;
-        if (iW < m_iMinWidth)
-            iW = m_iMinWidth;
-        if (iH < m_iMinHeight)
-            iH = m_iMinHeight;
+        if (iW < m_sMinSize.cx)
+            iW = m_sMinSize.cx;
+        if (iH < m_sMinSize.cy)
+            iH = m_sMinSize.cy;
         SetSize(iW, iH, true);
     }
 }
@@ -265,8 +265,8 @@ void CGfxWinBase::SetPadding(int iX, int iY)
 // FUNCTION: 0x4ef720
 void CGfxWinBase::SetUnk7c(int iA, int iB)
 {
-    m_iUnk7c = iA;
-    m_iUnk80 = iB;
+    m_sUnk7c.cx = iA;
+    m_sUnk7c.cy = iB;
 }
 
 // FUNCTION: 0x4ef740
@@ -441,16 +441,16 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
     CDx7Api* pcApi = (CDx7Api*)pcGfxEngine;
     int iScreenHeight = pcApi->m_uHeight;
     int iScreenWidth = pcApi->m_uWidth;
-    m_iScreenHeight = iScreenHeight;
-    m_iScreenWidth = iScreenWidth;
+    m_sScreen.cy = iScreenHeight;
+    m_sScreen.cx = iScreenWidth;
     if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
     {
         int iWidth = m_rcWin.right - m_rcWin.left + 1;
         int iHeight = m_rcWin.bottom - m_rcWin.top + 1;
-        if (iWidth > m_iScreenWidth)
-            iWidth = m_iScreenWidth;
-        if (iHeight > m_iScreenHeight)
-            iHeight = m_iScreenHeight;
+        if (iWidth > m_sScreen.cx)
+            iWidth = m_sScreen.cx;
+        if (iHeight > m_sScreen.cy)
+            iHeight = m_sScreen.cy;
         SetSize(iWidth, iHeight, true);
     }
     m_pcChildMgr->SetGfxEngine(pcGfxEngine);

@@ -74,6 +74,7 @@ class CGfxSfx
 public:
     BYTE         m_abUnk00[0x34];
     unsigned int m_uId;             // +0x34
+    void Attach(class CGfxItemBase* pcGfxItem);     // 0x545840 its emitters follow the item (placeholder name)
 };
 class CGfxSfxMgr
 {

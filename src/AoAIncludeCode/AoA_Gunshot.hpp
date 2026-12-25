@@ -97,9 +97,11 @@ public:
 class CBeamHdlr
 {
 public:
-    void Fire(CGunSystem* pcGun, class CGameShipLabel* pcItem);  // 0x4b8f10
+    void Fire(CGunSystem* pcGun, class CGfxItemBase* pcItem);  // 0x4b8f10
     // a system's level reached 0 (placeholder name)
-    void OnSystemDestroyed(class CShipSystem* pcSystem, class CLifeLinker* pcLink);  // 0x4b8e80
+    void OnSystemDestroyed(class CShipSystem* pcSystem, class CGfxItemBase* pcItem);  // 0x4b8e80
+    // a missile hit a system; does nothing (0x402060, folded; placeholder name)
+    void OnMissileHit(class CShipSystem* pcWarhead, class CGfxItemBase* pcMissile, class CGfxItemBase* pcTarget, class CGfxItemBase* pcItem);
 };
 extern CBeamHdlr g_cBeams;                      // 0x5e3da4
 

@@ -4,7 +4,7 @@
 #include "../UtilCode/LogFile.hpp"
 #include "SoundNames.hpp"
 
-static const char* s_apcSoundNames[SOUND_NAMES] =   // 0x5d97e0
+const char* g_apcSoundNames[] =   // 0x5d97e0
 {
     "switch1.wav", "alarm1.wav", "missilefire1.wav", "missilealarm1.wav",
     "off1.wav", "collide2.wav", "impact1.wav", "beep1.wav",
@@ -19,14 +19,14 @@ static const char* s_apcSoundNames[SOUND_NAMES] =   // 0x5d97e0
     "gamegame.wav", "warp1.wav", "hitflag.wav", "alshorn.wav",
     "shipexplode.wav", "enginehit1.wav", "capture_pickup.wav", "all_your_base.wav",
     "ha_ha_ha.wav", "chess2.wav", "playgame.wav", "logoff.wav",
-    "act_of_god.wav", "ash.wav", "docking.wav", "gasup.wav"
+    "act_of_god.wav", "ash.wav", "docking.wav", "gasup.wav", ""
 };
 
 // FUNCTION: 0x4c4920 ?Find@CSoundNames@@QAEHPAVCStr@@@Z
 int CSoundNames::Find(CStr* pcName)
 {
     for (int i = 0; i < SOUND_NAMES; i++)
-        if (pcName->Compare(s_apcSoundNames[i], true))
+        if (pcName->Compare(g_apcSoundNames[i], true))
             return i;
     return SOUND_UNKNOWN;
 }
@@ -41,5 +41,5 @@ void CSoundNames::GetNameByIndex(int iIndex, CStr* pcStr)
     }
     pcStr->Free();
     if (iIndex > 0 && iIndex < SOUND_NAMES)
-        pcStr->Set(s_apcSoundNames[iIndex]);
+        pcStr->Set(g_apcSoundNames[iIndex]);
 }

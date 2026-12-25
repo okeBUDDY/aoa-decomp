@@ -320,6 +320,12 @@ public:
     }
     // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
     T* GetItem(const ID& rcID);
+    // the same as GetItem, expanded where that stays a call (placeholder name)
+    T* FindItem(const ID& rcID)
+    {
+        CLinkIDNode<T, ID>* pcNode = Find(rcID);
+        return pcNode ? pcNode->m_pcItem : NULL;
+    }
     // the node at uIndex, or NULL past the end (a copy is at 0x47a040)
     CLinkIDNode<T, ID>* GetNode(unsigned int uIndex)
     {
@@ -336,6 +342,14 @@ public:
         AOA_ASSERT(pcNode != NULL);
         return pcNode;
     }
+    // the item of the node at uIndex, or NULL
+    T* GetItemAt(unsigned int uIndex)
+    {
+        CLinkIDNode<T, ID>* pcNode = GetNode(uIndex);
+        if (pcNode)
+            return pcNode->m_pcItem;
+        return NULL;
+    }
     // move pcNode to position uIndex
     void MoveNode(CLinkIDNode<T, ID>* pcNode, unsigned int uIndex)
     {
@@ -347,6 +361,8 @@ public:
         else
             pcNode->MoveAfter(pcRefNode);
     }
+    // the item of a new node with ID rcID
+    T* AddItem(const ID& rcID) { return AddNode(rcID)->GetItem(); }
     // a new node (and item) at the tail
     CLinkIDNode<T, ID>* AddNode();
     // a new node with ID rcID (0x513960; the body needs LINKLIST_DEFINE_ADDID)
@@ -393,7 +409,7 @@ CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode(const ID& rcID)
     {
         CLinkIDNode<T, ID>* pcOld = Find(rcID);
         if (pcOld)
-            delete pcOld;
+            pcOld->DeleteNode();
     }
     CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this, rcID);
 #line 414

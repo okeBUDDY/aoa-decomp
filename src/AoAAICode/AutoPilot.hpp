@@ -34,6 +34,7 @@ class CAutoPilot
 public:
     CAutoPilot();                       // 0x4e3e90
 
+    float GetUnk0c() const { return m_fUnk0c; }
     void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
     // the point to fly to, off the target (in its own axes)
     void SetOffset(float fX, float fY, float fZ)

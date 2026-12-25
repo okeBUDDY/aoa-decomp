@@ -184,6 +184,7 @@ public:
     bool IsAuto() const { return m_b96; }
     bool IsRepairing() const { return m_b95; }
     float GetMax() const { return m_fMax; }
+    DWORD GetId() const { return m_dwId; }
     float GetF7c() const { return m_f7c; }
     float GetF80() const { return m_f80; }
     float GetF70() const { return m_f70; }
@@ -308,9 +309,17 @@ class CShipSystemType15 : public CShipSystem
 {
 public:
     CShipSystemType15();                                        // 0x4dd720
-    BYTE  m_abUnkD4[0xc];       // +0xd4
+    float GetCracking() const { return m_fCracking; }
+    float GetDeharm() const { return m_fDeharm; }
+    void SetCracking(float f) { m_fCracking = f; }
+    void SetDeharm(float f) { m_fDeharm = f; }
+    float m_fCracking;          // +0xd4 its damage (names from a log text)
+    float m_fDeharm;            // +0xd8
+    BYTE  m_abUnkDC[4];
     DWORD m_dwAccuracy;         // +0xe0 percent, how well the missile flies (placeholder name)
-    BYTE  m_abUnkE4[0x20];      // +0xe4
+    BYTE  m_abUnkE4[8];         // +0xe4
+    DWORD m_dwRange;            // +0xec how near it has to be to go off (placeholder name)
+    BYTE  m_abUnkF0[0x14];
 };
 class CShipSystemType20 : public CShipSystem
 {
@@ -479,7 +488,7 @@ public:
     // system uIndex of a group
     CShipSystem* GetSystem(unsigned int uGroup, unsigned int uIndex)
     {
-        if (m_cGroups.IsUsed(uGroup))
+        if (m_cGroups.IsUsed(uGroup) == true)
         {
             CPtrDNode<CShipSystem>* pcNode = m_cGroups[uGroup]->GetNodeAt(uIndex);
             if (pcNode)

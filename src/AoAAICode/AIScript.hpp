@@ -226,7 +226,7 @@ public:
     char         m_szRawWord[0x100];        // +0x118 as written
     CStr         m_cWord;                   // +0x218 as written
     CAIScript*   m_pcCurrentScript;         // +0x224
-    DWORD        m_dwUnk228;                // +0x228
+    class CAoAGame* m_pcGame;               // +0x228
     char*        m_pcText;                  // +0x22c
     int          m_iError;                  // +0x230
     unsigned int m_uTextPos;                // +0x234

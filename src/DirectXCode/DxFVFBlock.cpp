@@ -30,7 +30,7 @@ CDxFVFBlock::CDxFVFBlock(int iArg)
 void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTexCount)
 {
     m_cBlocks.DeleteAll();
-    m_cVertices.Clear();
+    m_cVertices.Clear(true);
     m_uIndices = 0;
     m_uVertices = 0;
     m_cVertices.Setup(bRHW, bDiffuse, bNormal, uTexCount);

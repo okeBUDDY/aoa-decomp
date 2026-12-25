@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <string.h>
 #include "PlayerLoginInfo.hpp"
+#include "AoA_DispMgr.hpp"
 #include "../UtilCode/DataStream.hpp"
 
 // SetPlayerState calls CVarArray::Add (the kept copy is 0x4db0a0), which
@@ -88,7 +89,7 @@ void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDispositi
     SLoginRecord64* pcRecord = &m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)];
     pcRecord->m_dwState = eDisposition;
     g_cLog.Printf("(CPlayerLoginInfo::StorePlayerDisp) uPlayerGlobalUniqueID(%d), Disposition(%s)",
-                  uPlayerGlobalUniqueID, g_pasDispositionNames[eDisposition].m_acName);
+                  uPlayerGlobalUniqueID, g_cDispMgr.m_cInfos.m_pacList[eDisposition].m_cName);
 }
 
 // FUNCTION: 0x47b1a0 ?StorePlayerBlipType@CPlayerLoginInfo@@QAEXHH@Z

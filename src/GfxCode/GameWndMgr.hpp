@@ -16,6 +16,15 @@ enum
     MOUSE_EVENT_MIDDLE = 3
 };
 
+// The bits of m_dwButtons.
+enum
+{
+    MOUSE_HELD_LEFT   = 1,
+    MOUSE_HELD_MIDDLE = 2,
+    MOUSE_HELD_RIGHT  = 4,
+    MOUSE_HELD_DOUBLE = 8            // left button double-clicked
+};
+
 // One mouse button's state.
 struct SMouseButton
 {
@@ -49,6 +58,7 @@ public:
     void Tick();                     // 0x50e870
 
     bool IsOver(const SRect* psRect) { return psRect->Contains(GetX(), GetY()); }
+    bool IsHeld(DWORD dwButtons) const { return (m_dwButtons & dwButtons) == dwButtons; }
     void SetUnk80(int i) { m_uHideDelay = i; }
 
     DWORD        m_dwUnk00;          // +0x00

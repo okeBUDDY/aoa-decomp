@@ -38,9 +38,11 @@ public:
     }
     bool Matches(char cKey, unsigned char byMods, short sDevice);
     bool IsId(int iId);
+    unsigned char GetChar() const { return m_sData.cKey; }
+    void SetChar(unsigned char c) { m_sData.cKey = c; }
     int GetId() const { return m_iId; }
     unsigned short GetAction() const { return m_sData.sDevice; }
-    void SetHat(int i, bool b);
+    void SetHat(int i, unsigned char byDirs);     // the directions as bits: 1 up, 4 right, 0x10 down, 0x40 left
     int GetHat(int i);
     void Press(unsigned int iTime);
     void Release(unsigned int iTime);
@@ -66,7 +68,7 @@ public:
         m_sData.byMods = 0;
         m_uMask = 0;
         for (unsigned int i = 0; i < 4; i++)
-            SetHat(i, false);
+            SetHat(i, 0);
     }
     void SetRepeats(bool bOn)
     {
@@ -79,7 +81,7 @@ public:
 
     SKeyData         m_sData;      // +0x00
     unsigned int     m_uMask;      // +0x4c
-    CVarArray<bool>  m_cHats;      // +0x50
+    CVarArray<unsigned char> m_cHats;  // +0x50 the directions of each hat switch
     int              m_iId;        // +0x64
     unsigned int     m_uDownTime;  // +0x68
 

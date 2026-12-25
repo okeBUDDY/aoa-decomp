@@ -180,13 +180,4 @@ public:
 
 extern CPlayerLoginInfo g_cLoginInfo;   // 0x5e3848
 
-// Disposition names: 32-byte entries (table layout not recovered).
-struct SDispositionName
-{
-    BYTE m_abUnk00[0x10];
-    bool m_bUnk10;              // +0x10 ships of this mode are marked on the HUD
-    char m_acName[0x0f];        // +0x11
-};
-extern SDispositionName* g_pasDispositionNames;     // 0x5e3b54
-
 #endif

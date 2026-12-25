@@ -33,14 +33,14 @@ struct SJoyButtons
     SJoyButtons()
     {
         memset(this, 0, sizeof(*this));
-        m_abHats[0] = false;
-        m_abHats[1] = false;
-        m_abHats[2] = false;
-        m_abHats[3] = false;
+        m_abHats[0] = 0;
+        m_abHats[1] = 0;
+        m_abHats[2] = 0;
+        m_abHats[3] = 0;
     }
 
     DWORD m_adwUnk00[5];                // +0x00
-    bool  m_abHats[4];                  // +0x14
+    BYTE  m_abHats[4];                  // +0x14
     DWORD m_dwButtons;                  // +0x18 one bit per button
 
     bool operator==(const SJoyButtons& r) const
@@ -156,7 +156,7 @@ public:
     CKeyInfo* AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods);   // 0x4bf600
     CKeyInfo* AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                            unsigned char byMods, unsigned char byFlags);    // 0x4bf790
-    CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+    CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                         unsigned char byMods, unsigned char byFlags);       // 0x4bf930
     // Bind key iId like rcKey; the key that was bound so before, or NULL.
     CKeyInfo* BindKey(int iId, const CKeyInfo& rcKey)
@@ -180,7 +180,7 @@ public:
         pcKey->m_sData.byMods = 0;
         pcKey->m_uMask = 0;
         for (unsigned int i = 0; i < 4; i++)
-            pcKey->SetHat(i, false);
+            pcKey->SetHat(i, 0);
         return pcKey;
     }
     void RemoveKey(CKeyInfo* pcKey)
@@ -329,13 +329,13 @@ public:
     CKeyInfo* BindKey(int iKeyId, CKeyInfo* pcDefault);     // 0x4bb530 (placeholder name)
     // describe the held keys into pcText (placeholder name)
     // or pcKey's combination if there is one
-    void DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey);   // 0x4bbd70
+    bool DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey);   // 0x4bbd70
     // The parts the control settings window uses (placeholder names).
     CKeyInfo* AddKey(const CKeyInfo& rcKey);        // 0x4bad70 NULL if there is one like it
     CKeyInfo* AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods);   // 0x4bafd0
     CKeyInfo* AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                            unsigned char byMods, unsigned char byFlags);    // 0x4bb1a0
-    CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+    CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                         unsigned char byMods, unsigned char byFlags);       // 0x4bb360
     void ListJoyKeys(class CGfxWinTable* pcTable);  // 0x4bbca0 the actions 0x8b to 0x90
     int  FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound);  // 0x4bb800 how many

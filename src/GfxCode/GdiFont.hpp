@@ -61,6 +61,14 @@ public:
             m_bBold = b;
         }
     }
+    void SetItalic(bool b)
+    {
+        if (m_bItalic != b)
+        {
+            m_bItalic = b;
+            m_bRecreate = true;
+        }
+    }
     void SetColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue)
     {
         m_sColor.SetRGB(ucRed, ucGreen, ucBlue);
@@ -70,11 +78,12 @@ public:
 
     void SetColor(const SGfxColor& rsColor)
     {
-        m_bColorSet = 1;
         m_sColor = rsColor;
+        m_bColorSet = 1;
         m_dwColor = m_sColor.GetRef();
     }
 
+    int GetWidth() const { return m_iWidth; }
     void UseColor() { m_bColorSet = 1; }
     void ClearColor() { m_bColorSet = 0; }
 

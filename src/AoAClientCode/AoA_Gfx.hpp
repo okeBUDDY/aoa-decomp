@@ -7,6 +7,8 @@
 
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../DirectXCode/DxFVF.hpp"
+#include "../DirectXCode/DxWaveCube.hpp"
+#include "../DirectXCode/DxBox.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../UtilCode/LinkList.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
@@ -24,7 +26,17 @@ struct SGfxElem465d00
 };
 struct SGfxElem443260 { DWORD m_adw[6]; };
 class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
-class  CGfxElem26f4   { public: ~CGfxElem26f4(); BYTE m_ab[0x4a8]; };   // 0x4a8 bytes, dtor 0x443420
+// A zone of the arena as it is drawn: a cube with waves, or an edged frame.
+class CGfxZone                                           // 0x4a8 bytes
+{
+public:
+    // implicit ctor (0x4433c0) and dtor (0x443420)
+    CGfxBox     m_cBox;                  // +0x00
+    CDxWaveCube m_cCube;                 // +0x2c
+    CDxBox m_cFrame;                // +0x38c
+    bool        m_bFrame;                // +0x4a4 draw the frame, not the cube
+    bool        m_bInUse;                // +0x4a5
+};
 
 
 // 0x48-byte polygon: four corners, a value and a point list (CGfxSpline in
@@ -120,7 +132,7 @@ public:
 class CGfx47c2f0 { public: CGfx47c2f0(); float m_fViewDist; BYTE m_ab[0x14]; };   // 0x47c2f0
 
 class CDxGunHeatDisplay;                             // DxGunHeatDisplay.hpp
-class CGfx51ca50 { public: CGfx51ca50(); ~CGfx51ca50(); void Init(class CAoAGfx* pcGfx); void Restore(); BYTE m_ab[0x2c]; };   // Restore 0x51cb30   // 0x51ca50 / 0x51ca80, Init 0x51d630
+class CDxBillboardMgr;                               // DxBillboard.hpp
 class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
 class CDxGunshot;                                    // DxGunshot.hpp
 // 0x53f800; its gunshot listener base sits at +0x58
@@ -179,7 +191,8 @@ public:
     void DrawRadar(CDx7Api::SView* pView);                   // 0x43e310
     void DrawArena(class CArenaInfo* pcArena, CDx7Api::SView* pView);   // 0x43b390
     void AddShipLabel(class CShipSystems* pcSystems, CGameShipLabel* pcLabel);   // 0x440fd0
-    void AddId(DWORD dwId);                    // 0x441090
+    void AddZone(const CGfxBox* pcBox);        // 0x441090 (placeholder name)
+    void DrawZones();                          // 0x4411f0 (placeholder name)
     void SetShipFlag(class CGameShip* pcShip, bool bOn);   // 0x43b350 (placeholder name)
     // widens the near/far range to include fNear..fFar, then keeps it sane
     void ExtendRange(float fNear, float fFar);   // 0x43cbe0 (placeholder name)
@@ -204,15 +217,15 @@ public:
     bool                            m_bUnk26e9;
     bool                            m_bUnk26ea;
     bool                            m_bUnk26eb;
-    bool                            m_bUnk26ec;
-    bool                            m_bUnk26ed;
+    bool                            m_bZones;                 // +0x26ec there are some
+    bool                            m_bShowZones;             // +0x26ed
     BYTE                            m_byOption4;              // +0x26ee login option bit 4, if the device allows it
     bool                            m_bUnk26ef;
     bool                            m_bUnk26f0;
     bool                            m_bUnk26f1;
     bool                            m_bUnk26f2;
     bool                            m_bUnk26f3;
-    CVarArray<CGfxElem26f4>         m_a26f4;                  // +0x26f4
+    CVarArray<CGfxZone>             m_aZones;                 // +0x26f4
     CGfxList                        m_acLists[3];             // +0x2708
     SGfxColor                       m_cColor;                 // +0x2840
     DWORD                           m_dwUnk2844;              // +0x2844
@@ -230,7 +243,7 @@ public:
     CGfxList                        m_cList2b40;              // +0x2b40
     CGfxList                        m_cList2ba8;              // +0x2ba8
     CGfx443b20                      m_c2c10;                  // +0x2c10
-    CGfx51ca50*                     m_p2c88;                  // +0x2c88
+    CDxBillboardMgr*                m_p2c88;                  // +0x2c88
     CGfx5561e0*                     m_p2c8c;                  // +0x2c8c
     CDxGunshot*                     m_p2c90;                  // +0x2c90
     CGfx53f800*                     m_p2c94;                  // +0x2c94

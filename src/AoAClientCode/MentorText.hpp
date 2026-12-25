@@ -10,6 +10,7 @@
 #include "../UtilCode/XYZ.hpp"
 #include "../AoAIncludeCode/TargetFilter.hpp"
 #include "AoAGame.h"
+class CPrivateChatWin;                 // GroupCommWin.hpp
 
 class CDataStream;
 
@@ -51,14 +52,6 @@ public:
 
     const char* m_pcName;               // +0x0c the ship's name
     bool        m_bUnk10;               // +0x10
-};
-
-// A chat window with one other player (GfxCode window, AoAGfxChatWin.cpp).
-class CPrivateChatWin : public CGfxWinBase
-{
-public:
-    BYTE          m_abUnk12c[0xadc - 0x12c];
-    CTargetFilter m_cTarget;            // +0xadc whom the lines go to
 };
 
 // The kinds of lesson, by title.

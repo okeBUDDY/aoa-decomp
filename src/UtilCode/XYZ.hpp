@@ -10,6 +10,13 @@ struct CXYZ_f
     void Set(float fX, float fY, float fZ) { x = fX; y = fY; z = fZ; }
 };
 
+// Two floats that are read from a file together. Placeholder name.
+struct SFloatPair
+{
+    void Set(float fX, float fY) { x = fX; y = fY; }
+    float x, y;
+};
+
 // A colour in floats (named in the same assert text).
 struct CRGB_f
 {

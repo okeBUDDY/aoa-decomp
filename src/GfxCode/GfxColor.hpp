@@ -48,6 +48,7 @@ struct SGfxColor
     unsigned long GetARGB() const { return (((((m_ucAlpha << 8) | m_ucRed) << 8) | m_ucGreen) << 8) | m_ucBlue; }
     // red in the low byte, as GDI wants it
     unsigned long GetRef() const { return (((((m_ucAlpha << 8) | m_ucBlue) << 8) | m_ucGreen) << 8) | m_ucRed; }
+    void Blend(const SGfxColor& rsOther, float f);      // 0x543c70 mixes in rsOther, all of it at f 0
     BYTE m_ucRed, m_ucGreen, m_ucBlue, m_ucAlpha;
 };
 
@@ -55,7 +56,9 @@ struct SGfxColor
 typedef SGfxColor SRGB;
 
 // A colour with its value in a surface's pixel format beside it, set by
-// CDxSurface::PackColor. Placeholder name.
+// CDxSurface::PackColor. Placeholder name. Packed: the user list keeps one at
+// an odd offset.
+#pragma pack(push, 1)
 struct SGfxPackedColor
 {
     SGfxPackedColor() { m_dwPacked = 0; }
@@ -64,5 +67,6 @@ struct SGfxPackedColor
     SGfxColor     m_sColor;    // +0x00
     unsigned long m_dwPacked;  // +0x04
 };
+#pragma pack(pop)
 
 #endif

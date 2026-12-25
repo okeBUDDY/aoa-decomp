@@ -68,6 +68,35 @@ public:
         Add(uNum, pcSrc);
     }
     void Fill(unsigned char ucValue) { memset(m_pacList, ucValue, m_uCount * sizeof(T)); }
+    // moves an element to another place, the ones between make room
+    // (placeholder name)
+    void Move(unsigned int uFrom, unsigned int uTo)
+    {
+        if (m_uCount == 0)
+            return;
+        if (uFrom >= m_uCount)
+            uFrom = m_uCount - 1;
+        if (uTo >= m_uCount)
+            uTo = m_uCount - 1;
+        if (uFrom > uTo)
+        {
+            T cItem = m_pacList[uFrom];
+            for (unsigned int i = uFrom; i > uTo; i--)
+                m_pacList[i] = m_pacList[i - 1];
+            m_pacList[uTo] = cItem;
+        }
+        else
+        {
+            T cItem = m_pacList[uFrom];
+            unsigned int uNum = uTo - uFrom;
+            if (m_bSimpleCopy && uNum > 1)
+                memcpy(m_pacList + uFrom, m_pacList + uFrom + 1, uNum * sizeof(T));
+            else
+                for (unsigned int i = uFrom; i < uTo; i++)
+                    m_pacList[i] = m_pacList[i + 1];
+            m_pacList[uTo] = cItem;
+        }
+    }
     // forget the elements but keep the buffer
     void Empty()
     {
@@ -97,6 +126,14 @@ public:
     unsigned int Add(unsigned int uNum, const T* pcSrc);
     // append uNum zeroed elements
     unsigned int AddNew(unsigned int uNum) { return Add(uNum, NULL); }
+    // append one zeroed element; its index goes to *puIndex, if given
+    T& AddNewItem(unsigned int* puIndex)
+    {
+        unsigned int uIndex = Add(1, NULL);
+        if (puIndex)
+            *puIndex = uIndex;
+        return m_pacList[uIndex];
+    }
     // append one element
     unsigned int Add(const T& rcItem) { return Add(1, &rcItem); }
 

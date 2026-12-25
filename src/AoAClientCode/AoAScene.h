@@ -153,7 +153,8 @@ public:
     CGfxChatWin*      m_pcChatWin;        // +0x140
     DWORD             m_adwUnk144[2];     // +0x144
     CSceneMap*        m_pcMap;            // +0x14c
-    DWORD             m_adwUnk150[2];     // +0x150
+    DWORD             m_dwUnk150;         // +0x150
+    CTextPagesWin*    m_pcTextPages;      // +0x154
     CSceneRefresh*    m_pcRefresh;        // +0x158 polled every 1.5 s while shown
     DWORD             m_dwUnk15c;         // +0x15c
     CSceneScale*      m_pcScale;          // +0x160

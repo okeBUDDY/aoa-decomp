@@ -327,46 +327,7 @@ extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
 
 
 #include "../AoAIncludeCode/SoundNames.hpp"
-
-class CSound                                        // derives from XaudioPlayer
-{
-public:
-    CSound(HINSTANCE hInstance);        // 0x492b30
-    virtual ~CSound();
-    void Init();                        // 0x493610
-    // Placeholder names: whether sound iSound at pTo is heard from pFrom, and play it.
-    bool IsAudible(int iSound, struct SShipState* pFrom, struct SShipState* pTo);   // 0x494440
-    void Play(int iSound, int iArg1, int iArg2);    // 0x493fe0
-    void Fn4937e0(int iSound, int iArg);            // 0x4937e0
-    // A sound streamed from a file (placeholder names but the first).
-    void CreateStreamBuffer(int iSound, struct SWaveHeader* psHeader, int iBytes);  // 0x493740
-    int  GetWritePos(int iSound);                   // 0x494800
-    int  GetPlayPos(int iSound);                    // 0x494870
-    void FillStream(int iSound, FILE* pFile, int iBytes, int iPos);     // 0x4948e0
-    void SetVolume(int iSound, BYTE ucVolume);      // 0x494290 (placeholder name)
-    void Stop(int iSound);                          // 0x493f30 (placeholder name)
-    void SetPan(int iSound, int iPan);              // 0x494370 (placeholder name)
-
-    // Check the list of unpacked sounds; false when some are missing or out of
-    // date, and then TranslateSounds unpacks them (placeholder names).
-    bool CheckSounds(const char* pcList);           // 0x492cf0
-    void TranslateSounds(const char* pcList);       // 0x492f80
-    int  GetSoundCount() { return m_iSoundCount; }
-    int  GetSoundsDone() { return m_iSoundsDone; }
-    int  GetPercent() { return m_iPercent; }
-
-    BYTE m_abUnk04[0x20];
-    class CSoundNames* m_pcNames;                   // +0x24
-    BYTE m_abUnk28[0x240 - 0x28];
-    int  m_iSoundCount;                             // +0x240 sounds to unpack
-    int  m_iSoundsDone;                             // +0x244
-    int  m_iPercent;                                // +0x248 of the current sound
-    BYTE m_abUnk24c[8];
-    char m_acSoundFile[0x40];                       // +0x254 name of the current sound
-    int  m_iUnk294;                                 // +0x294 -1 at first
-    DWORD m_dwUnk298;                               // +0x298
-};
-extern CSound* g_pSound;                // 0x5e34f0
+#include "../AoAIncludeCode/aoa_sound.hpp"
 
 // Dialog procedure of IDD_LOGIN_ERR; lParam is the error code.
 BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x447900

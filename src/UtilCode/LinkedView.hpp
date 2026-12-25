@@ -25,9 +25,9 @@ public:
             m_pcLinker->RemoveView((CClassView*)this);
         }
     }
-    void NotifyUnlinked() { CClassLinker<LINKER>* pcSelf = m_pcLinker->m_pcSelf; OnUnlinked(pcSelf); }
-    virtual void OnLinked(CClassLinker<LINKER>* pcSelf) {}      // slot 1 0x44e7f0
-    virtual void SetLinker(LINKER* pcLinkBase, DWORD dwFlags)   // slot 2 0x455d10
+    void NotifyUnlinked() { LINKER* pcSelf = m_pcLinker->m_pcSelf; OnUnlinked(pcSelf); }
+    virtual void OnLinked(LINKER* pcSelf) {}      // slot 1 0x44e7f0
+    virtual void SetLinker(CClassLinker<LINKER>* pcLinkBase, DWORD dwFlags)   // slot 2 0x455d10
     {
 #line 346
         AOA_ASSERT(pcLinkBase);
@@ -42,7 +42,7 @@ public:
         }
         OnLinked(m_pcLinker->m_pcSelf);
     }
-    virtual void OnUnlinked(CClassLinker<LINKER>* pcSelf) {}    // slot 3 0x44e7f0
+    virtual void OnUnlinked(LINKER* pcSelf) {}    // slot 3 0x44e7f0
     virtual void Unlink(DWORD dwFlags)                          // slot 4 0x40e380
     {
         if (m_pcLinker)
@@ -56,7 +56,7 @@ public:
     }
     virtual void OnUpdate(int iWhat) {}                         // slot 5 0x44e7f0
 
-    LINKER*      m_pcLinker;            // +0x04
+    CClassLinker<LINKER>* m_pcLinker;   // +0x04
     CLinkedView* m_pcSelf;              // +0x08
     DWORD        m_dwViewId;            // +0x0c
 };

@@ -6,7 +6,7 @@
 #include "OCStoreDlg.hpp"
 // Not used here: the number of declarations before OnStoreMissiles, 0x4768a0 and OnStoreGuns
 // decides the order of two register reloads.
-#include "OCBankDlg.hpp"
+#include "OCNameSearch.hpp"
 
 #define IDC_OC_QUANTITY     0x473
 #define IDC_OC_DESCRIPTION  0x474

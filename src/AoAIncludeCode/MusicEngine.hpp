@@ -6,13 +6,7 @@
 
 #include <stdio.h>
 
-// The start of a .wav file.
-struct SWaveHeader
-{
-    BYTE  m_abUnk00[0x1c];
-    int   m_iBytesPerSec;               // +0x1c
-    BYTE  m_abUnk20[0xc];
-};
+#include "aoa_sound.hpp"
 
 class CMusicEngine
 {

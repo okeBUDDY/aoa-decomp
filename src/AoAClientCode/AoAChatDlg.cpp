@@ -1,9 +1,11 @@
 // The NOGFX_DIALOG chat window: D:\dv\aoa\src\AoAClientCode\AoAChatDlg.cpp.
 // It stands in for the game's own chat window when there are no graphics.
 #include "StdAfx.h"
+#include "../UtilCode/LogFile.hpp"
 #include "AOAStationDlg.h"
 #include "AoAClient.h"
 #include "AoAScene.h"
+#include "AoAGfxChatWin.hpp"
 #include "AoASceneParts.h"
 #include "ChatMsg.h"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"

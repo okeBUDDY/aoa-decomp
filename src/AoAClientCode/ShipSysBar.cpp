@@ -501,7 +501,7 @@ bool CBarDividerPower::ClearDirty()
 // FUNCTION: 0x42a580 ??1CBarDivider@@UAE@XZ
 // FUNCTION: 0x42abe0 ?SetRGB@SGfxColor@@QAEXEEE@Z
 // FUNCTION: 0x42ac00 ?GetARGB@SGfxColor@@QBEKXZ
-// FUNCTION: 0x42ac20 ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAVCShipSystem@@K@Z
+// FUNCTION: 0x42ac20 ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAV?$CClassLinker@VCShipSystem@@@@K@Z
 // FUNCTION: 0x42ad10 ?Set@?$CVarArray@USGfxColor@@@@QAEXIPBUSGfxColor@@@Z
 // FUNCTION: 0x42ad50 ??_G?$CLinkedView@VCShipSystem@@@@UAEPAXI@Z
 // FUNCTION: 0x42ad90 ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z

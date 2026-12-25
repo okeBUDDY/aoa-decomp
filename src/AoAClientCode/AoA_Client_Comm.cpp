@@ -954,7 +954,7 @@ inline void CClientComm::ReceiveCollision()
 
 inline void CClientComm::ReceiveMissileLaunch()
 {
-    g_pGame->OnReceiveMissileLaunch((SMissileLaunch*)m_cPeer.m_abData);
+    g_pGame->OnReceiveMissileLaunch((SObjectMissile*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveConnectRequest()
@@ -1322,7 +1322,7 @@ void CClientComm::Send(const char* pcName, const char* pcPassword, BYTE byType,
         if (pcData != NULL)
             cReq.m_cData = *pcData;
         cReq.m_byType = byType;
-        cReq.m_byPlayerUnk97 = g_pGame->GetSelf()->m_pPlayer->m_byUnk97;
+        cReq.m_byPlayerUnk97 = (BYTE)g_pGame->GetSelf()->m_pPlayer->m_dwUnk97;
         if (pcName != NULL)
             strcpy(cReq.m_acName, pcName);
         if (pcPassword != NULL)

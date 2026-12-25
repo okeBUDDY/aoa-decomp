@@ -16,12 +16,15 @@ struct SChatMsg                         // 0x88 bytes
     }
 
     CTargetFilter m_cTarget;            // +0x00
-    int  m_iUnk60;                      // +0x60
-    int  m_iUnk64;                      // +0x64
-    CStr m_cUnk68;                      // +0x68
-    int  m_iUnk74;                      // +0x74
-    CStr m_cUnk78;                      // +0x78
-    bool m_bUnk84;                      // +0x84
+    int  m_iUnk60;                      // +0x60 where the text starts in the line
+    int  m_iUnk64;                      // +0x64 size of the text
+    CStr m_cUnk68;                      // +0x68 name of the player it goes to
+    int  m_iUnk74;                      // +0x74 how many players it goes to
+    CStr m_cUnk78;                      // +0x78 what is wrong with it
+    bool m_bUnk84;                      // +0x84 m_cUnk78 is set
 };
+
+// splits a typed line; false if it can't be sent (placeholder name)
+bool ParseChatLine(const char* pcText, SChatMsg* psMsg);    // 0x49ffc0
 
 #endif

@@ -7,12 +7,19 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/PtrDList.hpp"
 #include "../UtilCode/Timer.hpp"
+#include "../UtilCode/StrParser.hpp"
 #include "../GfxCode/WinMgr.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
 #include "../GfxCode/GfxTxtWin.hpp"
 #include "../GfxCode/GfxWinTable.hpp"
 
 extern CTimer* g_pTimer;
+
+// whether a character is the virtual key code of its own key
+inline bool IsKeyChar(unsigned char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
+}
 
 // Near miss: the original expands the constructors of the last three key lists.
 // FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
@@ -339,11 +346,11 @@ CKeyInfo* CKeyMgr::AddButtonKey(short sAction, const char* pcDesc, unsigned int 
     return pcKey;
 }
 
-// FUNCTION: 0x4bb360 ?AddHatKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDH_NEE@Z
-CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+// FUNCTION: 0x4bb360 ?AddHatKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDHEEE@Z
+CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                              unsigned char byMods, unsigned char byFlags)
 {
-    CKeyInfo* pcKey = m_pcKeys->AddHatKey(sAction, pcDesc, iHat, bOn, byMods, byFlags);
+    CKeyInfo* pcKey = m_pcKeys->AddHatKey(sAction, pcDesc, iHat, byDirs, byMods, byFlags);
     if (pcKey)
         LinkJoyKey(pcKey);
     return pcKey;
@@ -433,6 +440,537 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
             iRow++;
         }
     }
+}
+
+// Describe pcKey, or the keys held now if it is 0. Near miss: the calls and texts are the same,
+// but the original takes the free space before the length where CStr += (4bd100) is expanded, and the
+// original stops expanding it four keys earlier (from "Enter" on).
+// FUNCTION: 0x4bbd70 ?DescribeHeldKeys@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
+bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
+{
+    unsigned char byKey = 0;
+    unsigned char byMods;
+    unsigned int dwButtons;
+    bool bHats = false;
+    if (pcKey)
+    {
+        dwButtons = pcKey->m_uMask;
+        byMods = pcKey->m_sData.byMods;
+        bHats = pcKey->IsHatMapped(-1) > 0;
+        if (dwButtons == 0 && !bHats)
+            byKey = pcKey->GetChar();
+    }
+    else
+    {
+        dwButtons = m_sJoy.m_dwButtons;
+        byMods = m_byModifiers;
+        for (unsigned int i = 0; i < 4; i++)
+            bHats |= m_sJoy.m_abHats[i] != 0;
+        if (dwButtons == 0 && !bHats)
+        {
+            if (m_bUnk1150)
+                byKey = m_byLastChar;
+            else
+                byKey = 0;
+        }
+    }
+    switch (byKey)
+    {
+    case 0:
+        if (dwButtons != 0 || bHats)
+            break;
+    case VK_SHIFT:
+    case VK_CONTROL:
+    case VK_MENU:
+    case VK_CAPITAL:
+    case VK_NUMLOCK:
+        return false;
+    }
+    if (byMods & 1)
+        *pcText += "Alt + ";
+    if (byMods & 0x10)
+        *pcText += "Shift + ";
+    if ((byMods & 2) && (byMods & 4))
+        *pcText += "Ctrl + ";
+    else if (byMods & 2)
+        *pcText += "LCtrl + ";
+    else if (byMods & 4)
+        *pcText += "RCtrl + ";
+    if (byKey)
+    {
+        if (IsKeyChar(byKey))
+            pcText->Format("%s%c", pcText->Str(), byKey);
+        else if (byKey >= VK_F1 && byKey <= VK_F24)
+            pcText->Format("%sF%d", pcText->Str(), byKey - VK_F1 + 1);
+        else if (byKey >= VK_NUMPAD0 && byKey <= VK_NUMPAD9)
+            pcText->Format("%sNum_%d", pcText->Str(), byKey - VK_NUMPAD0);
+        else if (byMods & 0x40)
+        {
+            switch (byKey)
+            {
+            case VK_DIVIDE:
+                *pcText += "Num_/";
+                break;
+            case VK_RWIN:
+                *pcText += "RWin";
+                break;
+            case VK_LWIN:
+                *pcText += "LWin";
+                break;
+            case VK_APPS:
+                *pcText = "AppMenu";
+                break;
+            case VK_PRIOR:
+                *pcText += "PageUp";
+                break;
+            case VK_NEXT:
+                *pcText += "PageDown";
+                break;
+            case VK_END:
+                *pcText += "End";
+                break;
+            case VK_HOME:
+                *pcText += "Home";
+                break;
+            case VK_LEFT:
+                *pcText += "Left_Arrow";
+                break;
+            case VK_UP:
+                *pcText += "Up_Arrow";
+                break;
+            case VK_RIGHT:
+                *pcText += "Right_Arrow";
+                break;
+            case VK_DOWN:
+                *pcText += "Down_Arrow";
+                break;
+            case VK_RETURN:
+                *pcText += "Num_Enter";
+                break;
+            case VK_INSERT:
+                *pcText += "Insert";
+                break;
+            case VK_DELETE:
+                *pcText += "Delete";
+                break;
+            default:
+                *pcText += "*eUnk*";
+                return false;
+            }
+        }
+        else
+        {
+            switch (byKey)
+            {
+            case VK_ESCAPE:
+                *pcText += "ESC";
+                break;
+            case VK_PAUSE:
+                *pcText += "Pause";
+                break;
+            case VK_SCROLL:
+                *pcText += "Scroll_Lock";
+                break;
+            case 0xc0:
+                *pcText += "~";
+                break;
+            case 0xbd:
+                *pcText += "-";
+                break;
+            case 0xbb:
+                *pcText += "=";
+                break;
+            case 0xdc:
+                *pcText += "\\";
+                break;
+            case VK_BACK:
+                *pcText += "Backspace";
+                break;
+            case VK_TAB:
+                *pcText += "Tab";
+                break;
+            case 0xdb:
+                *pcText += "[";
+                break;
+            case 0xdd:
+                *pcText += "]";
+                break;
+            case 0xba:
+                *pcText += ";";
+                break;
+            case 0xde:
+                *pcText += "'";
+                break;
+            case VK_RETURN:
+                *pcText += "Enter";
+                break;
+            case 0xbc:
+                *pcText += ",";
+                break;
+            case 0xbe:
+                *pcText += ".";
+                break;
+            case 0xbf:
+                *pcText += "/";
+                break;
+            case VK_SPACE:
+                *pcText += "Spacebar";
+                break;
+            case VK_PRINT:
+                *pcText += "PrintScrn";
+                break;
+            case VK_MULTIPLY:
+                *pcText += "Num_*";
+                break;
+            case VK_SUBTRACT:
+                *pcText += "Num_-";
+                break;
+            case VK_ADD:
+                *pcText += "Num_+";
+                break;
+            case VK_HOME:
+                *pcText += "Num_Home";
+                break;
+            case VK_UP:
+                *pcText += "Num_Up_Arrow";
+                break;
+            case VK_PRIOR:
+                *pcText += "Num_PageUp";
+                break;
+            case VK_LEFT:
+                *pcText += "Num_Left_Arrow";
+                break;
+            case VK_CLEAR:
+                *pcText += "Num_Empty";
+                break;
+            case VK_RIGHT:
+                *pcText += "Num_Right_Arrow";
+                break;
+            case VK_END:
+                *pcText += "Num_End";
+                break;
+            case VK_DOWN:
+                *pcText += "Num_Down_Arrow";
+                break;
+            case VK_NEXT:
+                *pcText += "Num_PageDown";
+                break;
+            case VK_INSERT:
+                *pcText += "Num_Insert";
+                break;
+            case VK_DELETE:
+                *pcText += "Num_Delete";
+                break;
+            case VK_DECIMAL:
+                *pcText += "Num_.";
+                break;
+            default:
+                *pcText += "*Unk*";
+                return false;
+            }
+        }
+    }
+    if (dwButtons)
+    {
+        if (byKey && !pcText->IsEmpty())
+            *pcText += " + ";
+        CStr cButton(0x10);
+        bool bAny = false;
+        for (int i = 0; i < 32; i++)
+        {
+            if (dwButtons & (1 << i))
+            {
+                if (bAny)
+                    *pcText += " + ";
+                cButton.Format("Btn%d", i + 1);
+                *pcText += cButton;
+                bAny = true;
+            }
+        }
+    }
+    if (bHats)
+    {
+        if ((byKey || dwButtons) && !pcText->IsEmpty())
+            *pcText += " + ";
+        for (unsigned int i = 0; i < 4; i++)
+        {
+            int iDirs = pcKey ? pcKey->GetHat(i) : m_sJoy.m_abHats[i];
+            CStr cHat;
+            cHat.Format("Hat%d-", i);
+            if (iDirs & 1)
+            {
+                *pcText += cHat;
+                *pcText += "Up";
+            }
+            else if (iDirs & 4)
+            {
+                *pcText += cHat;
+                *pcText += "Right";
+            }
+            else if (iDirs & 0x10)
+            {
+                *pcText += cHat;
+                *pcText += "Down";
+            }
+            else if (iDirs & 0x40)
+            {
+                *pcText += cHat;
+                *pcText += "Left";
+            }
+        }
+    }
+    return true;
+}
+
+// Near miss: one inline call site too few near the end (a destructor of the warning exit is
+// expanded), and the original keeps the word number in eax into the loop.
+// FUNCTION: 0x4bd190 ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
+bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
+{
+    CStrParser cParser;
+    cParser.SetSeparators("+ \n");
+    cParser.SetText(pcText->Str());
+    pcKey->m_sData.cKey = 0;
+    pcKey->m_uMask = 0;
+    pcKey->m_sData.byMods = 0;
+    if (cParser.GetWordCount() == 0)
+        return false;
+    g_cLog.Printf("TextToKey: Input[%s]", pcText->Str());
+    CStr cWord(0x20);
+    for (unsigned int i = 0; i < cParser.GetWordCount(); i++)
+    {
+        unsigned char byKey;
+        cParser.GetWord(cWord, i);
+        cWord.ToUpper();
+        if (cWord.Compare("Alt", false))
+            pcKey->m_sData.byMods |= 1;
+        else if (cWord.Compare("Shift", false))
+            pcKey->m_sData.byMods |= 0x10;
+        else if (cWord.Compare("Ctrl", false))
+            pcKey->m_sData.byMods |= 6;
+        else if (cWord.Compare("LCtrl", false))
+            pcKey->m_sData.byMods |= 2;
+        else if (cWord.Compare("RCtrl", false))
+            pcKey->m_sData.byMods |= 4;
+        else if (cWord.GetLength() == 1 && IsKeyChar(byKey = cWord.Str()[0]))
+            pcKey->SetChar(byKey);
+        else if (cWord.GetLength() <= 3 && ((byKey = cWord.Str()[0]) == 'F' || byKey == 'f') &&
+                 (byKey = (unsigned char)atoi(cWord.Str() + 1)) < 24 && byKey > 0)
+            pcKey->SetChar(byKey + VK_F1 - 1);
+        else
+        {
+            if (cWord.CompareWild("Num_*", false))
+            {
+                char cKey = cWord.Str()[4];
+                byKey = (unsigned char)atoi(cWord.Str() + 4);
+                if (byKey == 0)
+                {
+                    if (cKey == '0')
+                    {
+                        pcKey->SetChar(VK_NUMPAD0);
+                        continue;
+                    }
+                }
+                else if (byKey <= 9)
+                {
+                    pcKey->SetChar(byKey + VK_NUMPAD0);
+                    continue;
+                }
+                if (cKey == '/')
+                {
+                    pcKey->SetChar(VK_DIVIDE);
+                    pcKey->m_sData.byMods |= 0x40;
+                    continue;
+                }
+                if (cWord.Compare("Num_Enter", false))
+                {
+                    pcKey->SetChar(VK_RETURN);
+                    pcKey->m_sData.byMods |= 0x40;
+                    continue;
+                }
+            }
+            if (cWord.Compare("RWin", false))
+            {
+                pcKey->SetChar(VK_RWIN);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("LWin", false))
+            {
+                pcKey->SetChar(VK_LWIN);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("AppMenu", false))
+            {
+                pcKey->SetChar(VK_APPS);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("PageUp", false))
+            {
+                pcKey->SetChar(VK_PRIOR);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("PageDown", false))
+            {
+                pcKey->SetChar(VK_NEXT);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("End", false))
+            {
+                pcKey->SetChar(VK_END);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Home", false))
+            {
+                pcKey->SetChar(VK_HOME);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Left_Arrow", false))
+            {
+                pcKey->SetChar(VK_LEFT);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Up_Arrow", false))
+            {
+                pcKey->SetChar(VK_UP);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Right_Arrow", false))
+            {
+                pcKey->SetChar(VK_RIGHT);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Down_Arrow", false))
+            {
+                pcKey->SetChar(VK_DOWN);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Num_Enter", false))
+            {
+                pcKey->SetChar(VK_RETURN);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Insert", false))
+            {
+                pcKey->SetChar(VK_INSERT);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("Delete", false))
+            {
+                pcKey->SetChar(VK_DELETE);
+                pcKey->m_sData.byMods |= 0x40;
+            }
+            else if (cWord.Compare("ESC", false))
+                pcKey->SetChar(VK_ESCAPE);
+            else if (cWord.Compare("Pause", false))
+                pcKey->SetChar(VK_PAUSE);
+            else if (cWord.Compare("Scroll_Lock", false))
+                pcKey->SetChar(VK_SCROLL);
+            else if (cWord.Compare("~", false))
+                pcKey->SetChar(0xc0);
+            else if (cWord.Compare("-", false))
+                pcKey->SetChar(0xbd);
+            else if (cWord.Compare("=", false))
+                pcKey->SetChar(0xbb);
+            else if (cWord.Compare("\\", false))
+                pcKey->SetChar(0xdc);
+            else if (cWord.Compare("Backspace", false))
+                pcKey->SetChar(VK_BACK);
+            else if (cWord.Compare("Tab", false))
+                pcKey->SetChar(VK_TAB);
+            else if (cWord.Compare("[", false))
+                pcKey->SetChar(0xdb);
+            else if (cWord.Compare("]", false))
+                pcKey->SetChar(0xdd);
+            else if (cWord.Compare(";", false))
+                pcKey->SetChar(0xba);
+            else if (cWord.Compare("'", false))
+                pcKey->SetChar(0xde);
+            else if (cWord.Compare("Enter", false))
+                pcKey->SetChar(VK_RETURN);
+            else if (cWord.Compare(",", false))
+                pcKey->SetChar(0xbc);
+            else if (cWord.Compare(".", false))
+                pcKey->SetChar(0xbe);
+            else if (cWord.Compare("/", false))
+                pcKey->SetChar(0xbf);
+            else if (cWord.Compare("Spacebar", false))
+                pcKey->SetChar(VK_SPACE);
+            else if (cWord.Compare("PrintScrn", false))
+                pcKey->SetChar(VK_PRINT);
+            else if (cWord.Compare("Num_*", false))
+                pcKey->SetChar(VK_MULTIPLY);
+            else if (cWord.Compare("Num_-", false))
+                pcKey->SetChar(VK_SUBTRACT);
+            else if (cWord.Compare("Num_", false))
+                pcKey->SetChar(VK_ADD);
+            else if (cWord.Compare("Num_Home", false))
+                pcKey->SetChar(VK_HOME);
+            else if (cWord.Compare("Num_Up_Arrow", false))
+                pcKey->SetChar(VK_UP);
+            else if (cWord.Compare("Num_PageUp", false))
+                pcKey->SetChar(VK_PRIOR);
+            else if (cWord.Compare("Num_Left_Arrow", false))
+                pcKey->SetChar(VK_LEFT);
+            else if (cWord.Compare("Num_Empty", false))
+                pcKey->SetChar(VK_CLEAR);
+            else if (cWord.Compare("Num_Right_Arrow", false))
+                pcKey->SetChar(VK_RIGHT);
+            else if (cWord.Compare("Num_End", false))
+                pcKey->SetChar(VK_END);
+            else if (cWord.Compare("Num_Down_Arrow", false))
+                pcKey->SetChar(VK_DOWN);
+            else if (cWord.Compare("Num_PageDown", false))
+                pcKey->SetChar(VK_NEXT);
+            else if (cWord.Compare("Num_Insert", false))
+                pcKey->SetChar(VK_INSERT);
+            else if (cWord.Compare("Num_Delete", false))
+                pcKey->SetChar(VK_DELETE);
+            else if (cWord.Compare("Num_.", false))
+                pcKey->SetChar(VK_DECIMAL);
+            else
+            {
+                if (cWord.CompareWild("Btn*", false))
+                {
+                    byKey = (unsigned char)atoi(cWord.Str() + 3);
+                    if (byKey > 0 && byKey <= 32)
+                    {
+                        pcKey->m_uMask = pcKey->m_uMask | (1 << (byKey - 1));
+                        continue;
+                    }
+                }
+                if (cWord.CompareWild("Hat*", false))
+                {
+                    int iHat = cWord.Str()[3] - '0';
+                    if (cWord.Str()[5] == 'R')
+                    {
+                        pcKey->SetHat(iHat, 4);
+                        continue;
+                    }
+                    if (cWord.Str()[5] == 'L')
+                    {
+                        pcKey->SetHat(iHat, 0x40);
+                        continue;
+                    }
+                    if (cWord.Str()[5] == 'U')
+                    {
+                        pcKey->SetHat(iHat, 1);
+                        continue;
+                    }
+                    if (cWord.Str()[5] == 'D')
+                    {
+                        pcKey->SetHat(iHat, 0x10);
+                        continue;
+                    }
+                }
+                g_cLog.Printf("WARNING: Unknown KeyText [%s]", pcText->Str());
+                return false;
+            }
+        }
+    }
+    cWord.Empty();
+    DescribeHeldKeys(&cWord, pcKey);
+    g_cLog.Printf("TextToKey: Output[%s] [%x]", cWord.Str(), pcKey->GetChar());
+    return true;
 }
 
 // FUNCTION: 0x4bdda0 ?IsTypingChar@CKeyMgr@@QAE_NXZ
@@ -800,8 +1338,8 @@ CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int
     return pcKey;
 }
 
-// FUNCTION: 0x4bf930 ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDH_NEE@Z
-CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, bool bOn,
+// FUNCTION: 0x4bf930 ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDHEEE@Z
+CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                               unsigned char byMods, unsigned char byFlags)
 {
     CKeyNode* pcNode = FindBinding(0, byMods, sAction);
@@ -818,7 +1356,7 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, bool 
     pcKey->m_sData.cKey = 0;
     pcKey->SetDescription(CStr(pcDesc));
     pcKey->m_sData.byMods = byMods;
-    pcKey->SetHat(iHat, bOn);
+    pcKey->SetHat(iHat, byDirs);
     pcKey->SetRepeats((byFlags & 2) != 0);
     return pcKey;
 }
@@ -928,9 +1466,11 @@ void CKeyList::Read(CDataStream& rcStream)
 // FUNCTION: 0x4c0220 ??1?$CClassLinker@VCKeyMgr@@@@UAE@XZ
 // FUNCTION: 0x4c0740 ??_G?$CClassLinker@VCKeyMgr@@@@UAEPAXI@Z
 // FUNCTION: 0x4b9f70 ??_GCKeyMgr@@UAEPAXI@Z
+// FUNCTION: 0x4bd060 ??YCStr@@QAEAAV0@ABV0@@Z
+// FUNCTION: 0x4bd100 ??YCStr@@QAEAAV0@PBD@Z
 // FUNCTION: 0x4c0400 ?Set@?$CVarArray@USKeyNotify@@@@QAEXIPBUSKeyNotify@@@Z
 // FUNCTION: 0x4c0b90 ?Fill@?$CVarArray@USKeyNotify@@@@QAEXE@Z
-// FUNCTION: 0x4c08a0 ?Set@?$CVarArray@_N@@QAEXIPB_N@Z
+// FUNCTION: 0x4c08a0 ?Set@?$CVarArray@E@@QAEXIPBE@Z
 // FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@I@@QAE@PAV?$CLinkIDList@VCKeyInfo@@I@@@Z
 // FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@I@@UAEPAXI@Z
 // FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z

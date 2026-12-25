@@ -69,7 +69,7 @@ void CGfxItemBase::Copy(const CGfxItemBase& rcOther)
     if (m_cName.IsEmpty())
         m_cName = rcOther.m_cName;
     m_cNode.Copy(rcOther.m_cNode);
-    m_cBox.Copy(rcOther.m_cBox);
+    m_cBox = rcOther.m_cBox;
     m_eType = rcOther.m_eType;
     m_fRadius = rcOther.m_fRadius;
     m_bEnabled = rcOther.m_bEnabled;
@@ -128,7 +128,7 @@ void CGfxItemBase::SetSizeLimits(float fMin, float fMax)
 // Near miss: only the place of one `mov ecx, esi` differs.
 void CGfxItemBase::SetBox(const CGfxBox& rcBox)
 {
-    m_cBox.Copy(rcBox);
+    m_cBox = rcBox;
     if (m_eType == ceTypeObj)
         m_fRadius = m_cBox.GetRadius() + m_cBox.GetCenter().GetLength();
     else

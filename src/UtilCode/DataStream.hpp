@@ -382,6 +382,24 @@ public:
         rcXYZ = *(CXYZ_f*)m_szReadPtr;
         m_szReadPtr += sizeof(CXYZ_f);
     }
+    // a pair of floats (likewise)
+    void ReadPair(SFloatPair& rcObj)
+    {
+#line 364
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rcObj ));
+        rcObj = *(SFloatPair*)m_szReadPtr;
+        m_szReadPtr += sizeof(rcObj);
+    }
+    // a direction (an overload of Read for a class of its own in the original)
+    void ReadDir(CXYZ_f& rcObj)
+    {
+#line 383
+        AOA_ASSERT(m_szReadPtr);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rcObj ));
+        rcObj = *(CXYZ_f*)m_szReadPtr;
+        m_szReadPtr += sizeof(rcObj);
+    }
 
     void Read(CStr& rcStr)
     {

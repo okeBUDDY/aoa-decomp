@@ -110,7 +110,7 @@ void CDxWinText::Update()
         m_psTexBlock = m_pcFrame->Alloc(m_sTextSize.x, m_sTextSize.y, 0);
 #line 131 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBox.cpp"
     AOA_ASSERT(m_psTexBlock);
-    RECT rcText = m_psTexBlock->rcArea;
+    RECT rcText = *(RECT*)&m_psTexBlock->rcArea;
     rcText.right = rcText.left + m_sTextSize.x - 1;
     rcText.bottom = rcText.top + m_sTextSize.y - 1;
     if (!m_cText.IsEmpty())

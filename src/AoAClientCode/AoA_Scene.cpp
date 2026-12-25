@@ -1,7 +1,9 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Scene.cpp (ctor 0x44a730 onward).
 // Only the small functions are here so far.
 #include "StdAfx.h"
+#include "../UtilCode/LogFile.hpp"
 #include "AoAScene.h"
+#include "AoAGfxChatWin.hpp"
 #include "AoAGame.h"
 #include "AoAClient.h"
 #include "ClientComm.h"
@@ -13,10 +15,11 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../AoAIncludeCode/ResMgr.hpp"
-#include "../AoAIncludeCode/PrimaryRef.hpp"
+#include "../AoAIncludeCode/AoA_DispMgr.hpp"
 #include "../AoAIncludeCode/Joystick.hpp"
 #include <math.h>
 #include "../AoAAICode/AutoPilot.hpp"
+#include "../AoAIncludeCode/ZoneHandler.hpp"
 
 CDxTexShow*    g_pcTexShow;          // 0x5e352c
 
@@ -31,7 +34,6 @@ extern bool  g_bDrawGfxWins;          // 0x5c6d8c
 extern DWORD g_dwFrameStatA;          // 0x60781c cleared each frame
 extern DWORD g_dwFrameStatB;          // 0x607820
 extern CResMgr     g_cResMgr;         // 0x5e4200
-extern CPrimaryRef g_cPrimaryRef;     // 0x5e3b48
 extern bool  g_bTerrainLoaded;        // 0x5e35c0
 CDxTgtShipWin* g_pcTgtShipWin;       // 0x5e3530
 
@@ -149,7 +151,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     {
         const char* pcTerrain = g_pGame->m_cTerrain.Str();
         CGameShipList* pcShips = g_pGame->m_pShips;
-        pcShips->SetTerrain(g_cResMgr.Load(pcTerrain, 0));
+        pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcTerrain), NULL);
         g_cLog.Printf("CAOAScene::ActivateGfxEngine Loading [%s]", g_pGame->m_cTerrain.Str());
         g_bTerrainLoaded = true;
     }
@@ -182,7 +184,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
         m_pcMslDisplay->Set539c20(g_pGame->m_acSelf[0].m_pcSystems);
     m_pcWinMgr->Unknown514980();
     g_pcTexShow->Show(false);
-    g_cPrimaryRef.Set(&m_pcGfx->m_cPrimary);
+    g_cDispMgr.PackColors(&m_pcGfx->m_cPrimary);
     g_cLog.Printf("Gfx mode Activated");
 
     if (bExclusive)
@@ -288,7 +290,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 
     g_cLog.Printf("(LoginTrace) initializing interfaces");
     for (SGameIdNode* pNode = g_pGame->m_pIdList->m_pFirst; pNode != NULL; pNode = pNode->m_pNext)
-        m_pcGfx->AddId(pNode->m_dwId);
+        m_pcGfx->AddZone(pNode->m_pcBox);
     Set44f140(g_cLoginInfo.IsFlag11());
     m_pcMentor->Show(g_cLoginInfo.m_sFlags.m_bNewAccount);
     return m_pcGfx;

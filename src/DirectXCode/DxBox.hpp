@@ -11,6 +11,18 @@
 #include "../GfxCode/GfxItemBase.hpp"
 #include "../GfxCode/GfxBox.hpp"
 
+// A vertex as D3DLVERTEX, with a destructor of its own (the exe calls Remove
+// for a list of them).
+struct SDxLitVertex                                 // 0x20 bytes
+{
+    ~SDxLitVertex() {}
+    CVector m_vPos;                 // +0x00
+    DWORD   m_dwReserved;
+    DWORD   m_dwDiffuse;            // +0x10
+    DWORD   m_dwSpecular;
+    SFVFUV  m_sUV;                  // +0x18
+};
+
 class CDxBox : public CGfxNamed, public CLifeLinker
 {
 public:
@@ -32,9 +44,11 @@ public:
     }
 
     int                     m_iType;        // +0x2c
-    CVarArray<D3DLVERTEX> m_cVertices;    // +0x30
-    CVarArray<WORD>         m_cLines;       // +0x44 a line strip
-    CVarArray<WORD>         m_cPairs;       // +0x58 single lines
+    CVarArray<SDxLitVertex> m_cVertices;    // +0x30
+    // no WORDs, which the lists of m_cAxes have, as the destructor of an owner
+    // (0x443420) shows
+    CVarArray<short>        m_cLines;       // +0x44 a line strip
+    CVarArray<short>        m_cPairs;       // +0x58 single lines
     bool                    m_bShowAxes;    // +0x6c
     CGfxList                m_cAxes;        // +0x70
     CMatrix                 m_cPlace;       // +0xd8

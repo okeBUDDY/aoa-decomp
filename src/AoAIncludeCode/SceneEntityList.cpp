@@ -85,7 +85,7 @@ void CEntityListView::OnEvent14()
 // FUNCTION: 0x4c4310 ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
 // FUNCTION: 0x4c4340 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
 // 10 bytes off: ours restores ebx and ebp after the last call, not before it.
-// FUNCTION: 0x455d10 ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAVCAoAGame@@K@Z
+// FUNCTION: 0x455d10 ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAV?$CClassLinker@VCAoAGame@@@@K@Z
 // FUNCTION: 0x455e00 ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
 // FUNCTION: 0x40e380 ?Unlink@?$CLinkedView@VCAoAGame@@@@UAEXK@Z
 // FUNCTION: 0x4c3be0 ??0CSceneEntityList@@QAE@_N@Z

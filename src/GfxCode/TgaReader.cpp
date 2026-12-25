@@ -18,6 +18,11 @@ CTgaInfo::CTgaInfo()
     m_bHdrOk = false;
 }
 
+// 0x448020 (empty, folded)
+CTgaInfo::~CTgaInfo()
+{
+}
+
 // FUNCTION: 0x50e8e0 ?Reset@CTgaInfo@@QAEXXZ
 void CTgaInfo::Reset()
 {

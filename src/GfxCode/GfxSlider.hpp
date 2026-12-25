@@ -44,6 +44,11 @@ public:
     void SetDownSize(int iSize);                     // 0x4eb450
     void LayoutTrack();                              // 0x4eb520
     void SizeThumb();                                // 0x4eb6d0
+    void SetMinThumb(int iSize)
+    {
+        m_iMinThumb = iSize;
+        SizeThumb();
+    }
     int  ThumbToPos();                               // 0x4eb820
     void SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify);   // 0x4ebc70 the owner draws the parts
     void SetVisibleParts(bool bSelf, bool bThumb, bool bDown);              // 0x4ebd40

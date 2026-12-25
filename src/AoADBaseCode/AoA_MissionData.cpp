@@ -3,8 +3,8 @@
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
 // Not used here: the number of declarations decides the code of 0x4cc510 and 0x4cd050.
-#include "../UtilCode/Random.hpp"      // unused
-#include "../AoAIncludeCode/Params.hpp"      // unused
+#include "../UtilCode/Timer.hpp"      // unused
+#include "../UtilCode/LifeLinker.hpp"      // unused
 #include "AoA_MissionData.hpp"
 
 // FUNCTION: 0x4c9da0
@@ -81,11 +81,11 @@ void CMission::Write(CDataStream& rcStream)
         {
             rcStream.Write(m_cGroups.GetList()[i].m_cUnk94[k].m_cName);
             rcStream.Write(m_cGroups.GetList()[i].m_cUnk94[k].m_cUnk0c);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk18);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk1c);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk20);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwX);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwY);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwZ);
             rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk24);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk28);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwSpeed);
             rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk2c);
         }
     }
@@ -173,11 +173,11 @@ void CMission::Read(CDataStream& rcStream)
             {
                 rcStream.Read(sUnk94.m_cName);
                 rcStream.Read(sUnk94.m_cUnk0c);
-                rcStream.ReadULong(sUnk94.m_dwUnk18);
-                rcStream.ReadULong(sUnk94.m_dwUnk1c);
-                rcStream.ReadULong(sUnk94.m_dwUnk20);
+                rcStream.ReadULong(sUnk94.m_dwX);
+                rcStream.ReadULong(sUnk94.m_dwY);
+                rcStream.ReadULong(sUnk94.m_dwZ);
                 rcStream.ReadULong(sUnk94.m_dwUnk24);
-                rcStream.ReadULong(sUnk94.m_dwUnk28);
+                rcStream.ReadULong(sUnk94.m_dwSpeed);
                 rcStream.ReadULong(sUnk94.m_dwUnk2c);
                 sGroup.m_cUnk94.Add(1, &sUnk94);
             }

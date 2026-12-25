@@ -422,7 +422,13 @@ public:
                 return pcNode;
         return 0;
     }
+    D* FindItemByID(const ID& rcID)
+    {
+        CNode* pcNode = FindNodeByID(rcID);
+        return pcNode ? pcNode->m_pcItem : NULL;
+    }
     CNode* Add(D* pcItem, const ID& rcID, bool bOwnsItem);
+    CNode* Add(D* pcItem, bool bOwnsItem);
 };
 
 template <class D, class ID>
@@ -446,6 +452,27 @@ CPtrIDNode<D, ID>* CPtrIDList<D, ID>::Add(D* pcItem, const ID& rcID, bool bOwnsI
     }
     pcNode = new CNode(this, pcItem, &rcID);
 #line 415
+    AOA_ASSERT(pcNode == m_pcLastNode);
+    pcNode->m_bOwnsItem = bOwnsItem;
+    return m_pcLastNode;
+}
+
+template <class D, class ID>
+CPtrIDNode<D, ID>* CPtrIDList<D, ID>::Add(D* pcItem, bool bOwnsItem)
+{
+#line 430
+    AOA_ASSERT(pcItem);
+    if (m_bUnk)
+    {
+        CNode* pcFound = FindNode(pcItem);
+        if (pcFound)
+        {
+            pcFound->m_bOwnsItem |= bOwnsItem;
+            return pcFound;
+        }
+    }
+    CNode* pcNode = new CNode(this, pcItem);
+#line 448
     AOA_ASSERT(pcNode == m_pcLastNode);
     pcNode->m_bOwnsItem = bOwnsItem;
     return m_pcLastNode;

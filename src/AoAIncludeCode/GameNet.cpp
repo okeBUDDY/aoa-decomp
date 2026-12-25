@@ -40,7 +40,7 @@ void CGameNet::StartFire(DWORD dwArg)
 {
     if (!m_psFire)
         m_psFire = new SNetFireState;
-    m_psFire->m_dwUnk210 = dwArg;
+    m_psFire->m_pdwIntervals = (DWORD*)dwArg;
 }
 
 // FUNCTION: 0x4c24e0 ?SetTimeout@CGameNet@@QAEXK@Z

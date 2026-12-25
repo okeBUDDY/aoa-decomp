@@ -285,7 +285,7 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
         vAim += vOff;
     }
     else
-        g_cBeams.Fire(pcGun, pcItem);
+        g_cBeams.Fire(pcGun, (CGfxItemBase*)pcItem);
     ((CVector&)pcShot->m_vRight).Set(0.0f, 1.0f, 0.0f);
     vAim.Normalize();
     ((CVector&)pcShot->m_vRight).CrossWith(vAim);

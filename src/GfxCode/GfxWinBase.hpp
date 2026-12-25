@@ -90,8 +90,9 @@ public:
     }
     virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);   // slot 6 0x4eea40
     virtual void Invalidate() { m_bDirty = m_bRedraw = true; }          // slot 7 0x40e570
-    virtual void Unknown8();                         // slot 8 0x4f0400
-    virtual void Unknown9();                         // slot 9 0x4f06d0
+    // the window's place and settings for the layout file
+    virtual void Write(class CDataStream& rcStream);        // slot 8 0x4f0400
+    virtual void Read(class CDataStream& rcStream);         // slot 9 0x4f06d0
     virtual void SetFlag30(bool b) { m_bFlag30 = b; }                   // slot 10 0x40e580
     virtual void SetFlag31(bool b) { m_bFlag31 = b; }                   // slot 11 0x40e590
     virtual void SetCapsLock(bool b) { m_bCapsLock = b; }               // slot 12 0x40e5a0
@@ -146,7 +147,11 @@ public:
     void SetUnk5(bool b2, bool b3) { m_bUnk5b2 = b2; m_bUnk5b3 = b3; }
     void SetUnk4(bool b3, bool b4) { m_bUnk4b3 = b3; m_bUnk4b4 = b4; }
     void SetCanFocus(bool b) { m_bCanFocus = b; }
+    void SetRedrawOnFocus(bool b) { m_bRedrawOnFocus = b; }
     void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
+    void SetUnk6b3(bool b) { m_bUnk6b3 = b; }
+    void SetUnk4b6(bool b) { m_bUnk4b6 = b; }
+    void SetListener(CGfxWinBase* pcListener) { m_pcListener = pcListener; }
     void SetLimited(bool bX, bool bY) { m_bLimitX = bX; m_bLimitY = bY; }
 
     unsigned char m_bVisible : 1;    // +0x04 bit 0
@@ -183,14 +188,11 @@ public:
     unsigned long m_dwFocusAt;       // +0x4c
     unsigned long m_dwBlurAt;        // +0x50
     SRect         m_rcLimits;        // +0x54 (SetLimitsX, SetLimitsY)
-    int           m_iOffX;           // +0x64
+    int           m_iOffX;           // +0x64 (SetOffset)
     int           m_iOffY;           // +0x68
-    int           m_iMinWidth;       // +0x6c
-    int           m_iMinHeight;      // +0x70
-    int           m_iScreenWidth;    // +0x74 display size (SetGfxEngine)
-    int           m_iScreenHeight;   // +0x78
-    int           m_iUnk7c;          // +0x7c
-    int           m_iUnk80;          // +0x80
+    SIZE          m_sMinSize;        // +0x6c
+    SIZE          m_sScreen;         // +0x74 display size (SetGfxEngine)
+    SIZE          m_sUnk7c;          // +0x7c
     SGfxWinUnk84  m_sUnk84;          // +0x84
     unsigned long m_dwBackColor;     // +0xa0 ARGB
     unsigned char m_byBackAlpha;     // +0xa4 0 = no back colour

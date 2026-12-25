@@ -336,9 +336,8 @@ SGfxTableCol* CGfxWinTable::GetColumn(int iColumn)
     return NULL;
 }
 
-// FUNCTION: 0x4f3bd0 ?SetCell@CGfxWinTable@@QAEXHIPBDK@Z
-// Near miss: one scratch register at the end.
-void CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData)
+// FUNCTION: 0x4f3bd0 ?SetCell@CGfxWinTable@@QAEPAUSGfxTableCell@@HIPBDK@Z
+SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData)
 {
     CGfxTableRowNode* pcRowNode = GetRowNode(uRow, true);
     if (!m_pcTopRow)
@@ -357,11 +356,11 @@ void CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, u
         InvalidateColumn(iColumn);
     }
     psItem->m_dwData = dwData;
+    return psItem;
 }
 
-// FUNCTION: 0x4f3e60 ?AddRow@CGfxWinTable@@QAEXHPBDK@Z
-// Near miss: one scratch register at the end.
-void CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
+// FUNCTION: 0x4f3e60 ?AddRow@CGfxWinTable@@QAEPAUSGfxTableCell@@HPBDK@Z
+SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
 {
     int iRow = 0;
     if (m_cRows.m_pcLastNode)
@@ -384,6 +383,7 @@ void CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
         InvalidateColumn(iColumn);
     }
     psItem->m_dwData = dwData;
+    return psItem;
 }
 
 // FUNCTION: 0x4f4100 ?HideColumn@CGfxWinTable@@QAEXABVCStr@@@Z

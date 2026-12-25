@@ -14,20 +14,20 @@ class CGameWndMgr;
 class IGfxBtnListener
 {
 public:
-    virtual void OnPress(unsigned long dwTag) = 0;
-    virtual void OnRelease(unsigned long dwTag) = 0;
-    virtual void OnEnter(unsigned long dwTag) = 0;
-    virtual void OnLeave(unsigned long dwTag) = 0;
+    virtual void OnPress(unsigned long dwTag) {}
+    virtual void OnRelease(unsigned long dwTag) {}
+    virtual void OnEnter(unsigned long dwTag) {}
+    virtual void OnLeave(unsigned long dwTag) {}
 };
 
 // Draws over the button after its image (at most one per button).
 class IGfxBtnDrawNotify
 {
 public:
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) = 0;
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) = 0;
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) = 0;
-    virtual void OnDrawState3(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) = 0;
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState3(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
 };
 
 enum
@@ -62,11 +62,27 @@ public:
     void Press();                                    // 0x4f1200
     void SetMode(bool bRepeat, bool bToggle) { m_bRepeat = bRepeat; m_bToggle = bToggle; }
     void Release();                                  // 0x4f1220
+    void Toggle()
+    {
+        if (m_bDown)
+            Release();
+        else
+            Press();
+    }
     void AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify);    // 0x4f1240
     void RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify); // 0x4f13c0
     void SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc);    // 0x4f1530
     void SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc);      // 0x4f1570
     void SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc);   // 0x4f15b0
+
+    void SetHasHover(bool b)
+    {
+        if (m_bHasHover != b)
+        {
+            m_bHasHover = b;
+            m_bDirty = true;
+        }
+    }
 
     unsigned char m_bDown : 1;       // +0x12c bit 0
     unsigned char m_bHover : 1;      //        bit 1

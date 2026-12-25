@@ -29,9 +29,9 @@ CDxMesh::~CDxMesh()
 // Near miss: the exe also calls the last Remove; we expand it.
 void CDxMesh::Clear()
 {
-    m_cFaceLines.Clear();
-    m_cVertexLines.Clear();
-    CGfxList::Clear();
+    m_cFaceLines.Clear(true);
+    m_cVertexLines.Clear(true);
+    CGfxList::Clear(true);
     m_cBox.Reset();
     UnlinkAll();
     RemoveMaterial();
@@ -86,7 +86,7 @@ CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther)
     m_bUseMatrix = rcOther.m_bUseMatrix;
     m_bUnk20b = rcOther.m_bUnk20b;
     m_bUseTextures = rcOther.m_bUseTextures;
-    m_cBox.Copy(rcOther.m_cBox);
+    m_cBox = rcOther.m_cBox;
     return *this;
 }
 

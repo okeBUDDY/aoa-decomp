@@ -13,6 +13,7 @@ class CParams
 {
 public:
     CParams();                                                  // 0x4c1f60
+    ~CParams();                                                 // 0x448020 (empty, folded)
     void Init(const char* pcFile);                              // 0x4c1f70
     bool GetIndexedLookup(const char* pcName, int* piIndex);    // 0x4c2240
     bool GetValue(const char* pcName, int* piValue);            // 0x4c2100

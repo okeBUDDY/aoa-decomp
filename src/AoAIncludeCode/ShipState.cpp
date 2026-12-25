@@ -2,6 +2,9 @@
 // unknown).
 #include "../AoAClientCode/StdAfx.h"
 #include "../AoAClientCode/AoAGame.h"
+#include "../UtilCode/Timer.hpp"
+
+extern CTimer* g_pTimer;           // 0x5e350c
 #include <math.h>
 
 // FUNCTION: 0x4c0e10 ??0SShipState@@QAE@XZ
@@ -18,10 +21,10 @@ void SShipState::Reset()
     m_sShake.m_fLimit = 0.0f;
     m_sShake.m_fOffsetX = 0.0f;
     m_sShake.m_fOffsetY = 0.0f;
-    m_adwUnk134[0] = 0;
-    m_adwUnk134[1] = 0;
-    m_adwUnk134[2] = 0;
-    m_adwUnk134[3] = 0;
+    m_sShake.m_fOffsetZ = 0.0f;
+    m_sShake.m_fSwingX = 0.0f;
+    m_sShake.m_fSwingY = 0.0f;
+    m_sShake.m_fSwingZ = 0.0f;
     m_vRight.x = 1.0f;
     m_vRight.y = 0.0f;
     m_vRight.z = 0.0f;
@@ -91,6 +94,12 @@ void SShipState::Reset()
     memset(&m_sThrottle, 0, 0x14);
     m_sUnk144.Reset();
     m_dwUnk02c = 1;
+}
+
+// FUNCTION: 0x4c0fd0 ?KeepControls@SShipState@@QAEXXZ
+void SShipState::KeepControls()
+{
+    m_dwControlsEnd = g_pTimer->m_dwNow + 3000;
 }
 
 // FUNCTION: 0x4c0ff0 ?SetPos@SShipState@@QAEXMMM@Z

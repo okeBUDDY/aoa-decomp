@@ -66,6 +66,9 @@ public:
 
     bool GetFlagD4();                                           // 0x4dc370
     void SetFlagD4(bool b);                                     // 0x4dc380
+    // the rate it fires at now, 0 when it is too hot (placeholder name)
+    float GetSentRate() { return m_bD5 && m_sHeat < m_sHeatHigh ? m_fRate : 0.0f; }
+    float GetLastRate() { return m_fSentRate; }
     void SetRate(float fRate);                                  // 0x4dc0b0
     void OnShot();                                              // 0x4dc2c0 reset the charge after a shot
 
@@ -101,7 +104,7 @@ public:
         m_b124 = pcSrc->m_b124;
         m_cStr128 = pcSrc->m_cStr128;
         m_cStr134 = pcSrc->m_cStr134;
-        m_dw140 = pcSrc->m_dw140;
+        m_fSentRate = pcSrc->m_fSentRate;
         m_v144 = pcSrc->m_v144;
         m_v150 = pcSrc->m_v150;
         m_iGrade = pcSrc->m_iGrade;
@@ -139,7 +142,7 @@ public:
     BYTE  m_abUnk125[0x3];      // +0x125
     CStr  m_cStr128;            // +0x128
     CStr  m_cStr134;            // +0x134
-    DWORD m_dw140;              // +0x140
+    float m_fSentRate;          // +0x140 the rate the server was last told
     CXYZ_f m_v144;             // +0x144
     CXYZ_f m_v150;             // +0x150
     int   m_iGrade;             // +0x15c the gun's weight in Update is (signed char)m_iGrade / 4 + 1

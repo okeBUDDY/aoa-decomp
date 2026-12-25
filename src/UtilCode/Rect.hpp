@@ -34,6 +34,11 @@ struct SRect
         right = iRight;
         bottom = iBottom;
     }
+    void SetTopLeft(int iX, int iY)
+    {
+        left = iX;
+        top = iY;
+    }
     void SetWidth(int iWidth) { right = left + iWidth - 1; }
     void SetHeight(int iHeight) { bottom = top + iHeight - 1; }
     int GetWidth() const { return right - left + 1; }
@@ -43,6 +48,11 @@ struct SRect
     {
         right = left + iWidth - 1;
         bottom = top + iHeight - 1;
+    }
+    void SetOrigin(int iX, int iY)
+    {
+        left = iX;
+        top = iY;
     }
     void Offset(int iX, int iY)
     {
@@ -82,6 +92,7 @@ struct SRect
     }
     // 0x4eebd0 (GfxWinBase.cpp)
     bool Contains(int iX, int iY) const;
+    bool Contains(const struct tagPOINT& rpt) const;     // Point.hpp
 };
 
 #endif

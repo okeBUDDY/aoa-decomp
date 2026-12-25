@@ -2,6 +2,8 @@
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
+#include "../UtilCode/Random.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -9,7 +11,7 @@
 #include "../AoADBaseCode/AoA_ShipSystem.hpp"
 #include "../AoADBaseCode/GunSystemData.hpp"
 // Not used here: the match of ~CDxGunHeatDisplay needs a few more declarations.
-#include "DxGamma.hpp"      // unused
+#include "DxTexShow.hpp"      // unused
 
 #define GAUGE_WIDTH    22
 #define NO_GUN         (-2)

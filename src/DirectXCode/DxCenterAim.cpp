@@ -59,7 +59,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     POINT ptDest;
     ptDest.x = rcBlock.left;
     ptDest.y = rcBlock.top;
-    pcImageSurface->Blit((DWORD)pcTextureSurface, &ptDest, (RECT*)&rcImage);
+    pcImageSurface->Blit(pcTextureSurface, &ptDest, &rcImage);
 
     // the pictures are made for a screen 800 wide
     int iScreenWidth = pc3D->m_pTarget->m_dwSurfWidth;
@@ -119,7 +119,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
         m_rcLock.top = 128;
         m_rcLock.right = rcBlock.right - rcBlock.left;
         m_rcLock.bottom = rcBlock.bottom - rcBlock.top + 128;
-        pcImageSurface->Blit((DWORD)pcTextureSurface, &m_ptLock, (RECT*)&m_rcLock);
+        pcImageSurface->Blit(pcTextureSurface, &m_ptLock, &m_rcLock);
     }
 
     g_cLog.Printf("(CDxCenterAim) initializing missile lock mesh...");
@@ -151,7 +151,7 @@ void CDxCenterAim::Unknown3()
 
     SRect rcImage(0, 0, 127, 79);
     SRect rcBlock = *(SRect*)GetFrameRect(0);
-    pcImageSurface->Blit((DWORD)pcTextureSurface, (POINT*)&rcBlock, (RECT*)&rcImage);
+    pcImageSurface->Blit(pcTextureSurface, (POINT*)&rcBlock, &rcImage);
 }
 
 // FUNCTION: 0x523660 ?Update@CDxCenterAim@@QAEXXZ
@@ -175,14 +175,14 @@ void CDxCenterAim::Update()
             continue;
         if (bLit)
         {
-            pcImageSurface->Blit((DWORD)pcTextureSurface, &rsWarning.m_ptDest, (RECT*)&rsWarning.m_rcLit);
+            pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rsWarning.m_rcLit);
             rsWarning.m_bLit = true;
         }
         else
         {
             SRect rcOff;
             rsWarning.GetOffRect(&rcOff);
-            pcImageSurface->Blit((DWORD)pcTextureSurface, &rsWarning.m_ptDest, (RECT*)&rcOff);
+            pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rcOff);
             rsWarning.m_bLit = false;
             // it is lit longer the farther away the missile is
             unsigned int uDist = (unsigned int)rsWarning.m_pcShip->m_pLabel->m_fUnk168;
@@ -202,7 +202,7 @@ void CDxCenterAim::Update()
             continue;
         if (uTime & 1)
         {
-            pcImageSurface->Blit((DWORD)pcTextureSurface, &rsWarning.m_ptDest, (RECT*)&rsWarning.m_rcLit);
+            pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rsWarning.m_rcLit);
             rsWarning.m_bLit = true;
         }
         else if (rsWarning.m_bLit)
@@ -213,7 +213,7 @@ void CDxCenterAim::Update()
             rsWarning.m_bLit = false;
             SRect rcOff;
             rsWarning.GetOffRect(&rcOff);
-            pcImageSurface->Blit((DWORD)pcTextureSurface, &rsWarning.m_ptDest, (RECT*)&rcOff);
+            pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rcOff);
         }
     }
 
@@ -224,7 +224,7 @@ void CDxCenterAim::Update()
         SRect rcImage = m_rcLock;
         rcImage.top += iRow;
         rcImage.bottom += iRow;
-        pcImageSurface->Blit((DWORD)pcLockSurface, &m_ptLock, (RECT*)&rcImage);
+        pcImageSurface->Blit(pcLockSurface, &m_ptLock, &rcImage);
         s_iLockShown = g_iMissileLock;
     }
 }
@@ -298,7 +298,7 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip)
             CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
             SRect rcOff;
             psWarning->GetOffRect(&rcOff);
-            pcImageSurface->Blit((DWORD)pcTextureSurface, &psWarning->m_ptDest, (RECT*)&rcOff);
+            pcImageSurface->Blit(pcTextureSurface, &psWarning->m_ptDest, &rcOff);
             psWarning->m_bLit = false;
             break;
         }

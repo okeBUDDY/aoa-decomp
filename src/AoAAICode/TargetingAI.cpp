@@ -1,8 +1,6 @@
 // Picks targets for a ship's turrets (0x4e6db0-0x4e9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations before AoAGame.h decides the order of two reloads in 0x4e7860.
-#include "../UtilCode/Random.hpp"      // unused
 #include <math.h>
 #include "../AoAClientCode/AoAGame.h"
 #include "../GfxCode/GfxItemBase.hpp"

@@ -69,7 +69,7 @@ void CGunShipSystem::Reset()
     m_dw160 = 0xc;
     m_dwLastShot = (DWORD)-1;
     m_sHeat = 0;
-    m_dw140 = 0;
+    m_fSentRate = 0;
     m_dwResetAt = g_pTimer->m_dwNow;
     m_cStr128.Free();
     m_cStr134.Free();
