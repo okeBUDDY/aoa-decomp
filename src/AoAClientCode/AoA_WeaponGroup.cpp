@@ -9,10 +9,10 @@
 #include "../GfxCode/GameWndMgr.hpp"
 #include "../GfxCode/GdiFont.hpp"
 
-// Near miss: SGfxColor::GetRef is expanded here and a call in the original.
 // FUNCTION: 0x420870 ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp()
 {
+    CWeaponGroupDisp* pcThis = this;
     m_pcObject = NULL;
     m_iTopHeight = 0;
     m_iTableHeight = 0;
@@ -44,7 +44,7 @@ CWeaponGroupDisp::CWeaponGroupDisp()
     psColumn->m_iIndent = 5;
     m_cTable.SetPadding(5, 0);
     m_cTable.SetRowGap(2);
-    m_cTable.SetNotify(this);
+    m_cTable.SetNotify(pcThis);
     m_cTable.Show();
     m_bReady = false;
 
@@ -106,7 +106,7 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
     m_pcImgFrame = pcImageMgr->GetSurface(pcImageMgr->LoadPicture("WeapDisp.tga", 0, 1, 0), NULL);
 #line 122
-    AOA_ASSERT(GetImgFrame());
+    AOA_ASSERT(m_pcImgFrame);
     GetImgFrame()->SetTransparencyColor(0, 0, -1);
     m_pcImgGunA = pcImageMgr->GetSurface(pcImageMgr->LoadPicture("GunIcon1.tga", 0, 1, 0), NULL);
 #line 127

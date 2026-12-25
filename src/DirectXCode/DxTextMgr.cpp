@@ -1,5 +1,7 @@
 // DirectXCode\DxTextMgr.cpp: text strings drawn from bitmap fonts.
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x555820.
+#include "../UtilCode/Random.hpp"      // unused
 #include "Dx7Api.hpp"
 #include "DxImageMgr.hpp"
 #include "DxErrorString.hpp"
@@ -529,7 +531,6 @@ void CDxTextMgr::DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int 
 }
 
 // FUNCTION: 0x5549f0 ?TrimGlyph@CDxTextMgr@@QAEXPAVCDxSurface@@PAUtagRECT@@1@Z
-// Near miss: 77 bytes, only the tail: the exe loads iMaxY into ecx again.
 void CDxTextMgr::TrimGlyph(CDxSurface* pcSurface, RECT* prcCell, RECT* prcGlyph)
 {
     int iMinX = prcCell->right;
@@ -552,7 +553,7 @@ void CDxTextMgr::TrimGlyph(CDxSurface* pcSurface, RECT* prcCell, RECT* prcGlyph)
     }
     else if (pcSurface->m_uBitCount <= 16)
         dwMask &= 0xffff;
-    for (int y = iMaxY; y <= prcCell->bottom; y++)
+    for (int y = prcCell->top; y <= prcCell->bottom; y++)
     {
         for (int x = prcCell->left; x <= prcCell->right; x++)
         {

@@ -3,7 +3,7 @@
 #include "MyDialog.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 
-int CMyDialog::s_iNextId;
+int CMyDialog::s_iNextId = 1;
 
 // FUNCTION: 0x566d90
 CMyDialog::CMyDialog(UINT nIDTemplate)
@@ -408,8 +408,8 @@ inline int TrackBarPos(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETPOS, 0, 0)
 inline int TrackBarMin(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0, 0); }
 inline int TrackBarMax(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0, 0); }
 
-// FUNCTION: 0x568100 ?WindowProc@CMyDialog@@UAEJIIJ@Z
-LRESULT CMyDialog::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+// FUNCTION: 0x568100 ?DefWindowProcA@CMyDialog@@UAEJIIJ@Z
+LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
     {
@@ -452,7 +452,7 @@ LRESULT CMyDialog::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
         }
         break;
     }
-    return CDialog::WindowProc(message, wParam, lParam);
+    return CDialog::DefWindowProc(message, wParam, lParam);
 }
 
 // FUNCTION: 0x568370

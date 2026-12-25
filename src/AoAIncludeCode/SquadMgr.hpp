@@ -11,6 +11,31 @@
 #include "../AoAClientCode/AoAGame.h"
 #include "GameView.hpp"
 
+// Lists of ids copy with memcpy from the start.
+inline CVarArray<DWORD>::CVarArray()
+{
+    m_uCount = 0;
+    m_uFree = 0;
+    m_uGrowBy = 2;
+    m_pacList = NULL;
+    m_bSimpleCopy = true;
+}
+
+inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
+    : m_bSimpleCopy(false)
+{
+    m_uCount = 0;
+    m_uFree = 0;
+    m_uGrowBy = 2;
+    m_pacList = NULL;
+    m_bSimpleCopy = true;
+    m_bSimpleCopy = rcOther.m_bSimpleCopy;
+    Assign(rcOther.m_uCount, rcOther.m_pacList);
+}
+
+// (placeholder name) one inline level more than CStr's own assignment
+inline void CopyText(CStr& rcTo, const CStr& rcFrom) { rcTo = rcFrom; }
+
 // A squad the squad manager keeps, linked to the windows that show it.
 struct SSquadData : public CClassLinker<SSquadData>
 {
@@ -37,6 +62,16 @@ struct SSquadData : public CClassLinker<SSquadData>
     CVarArray<DWORD> m_cMembers;        // +0x60 member player ids, the leader first
 
     const char* GetName() { return m_cName.Str(); }
+    SSquadData& operator=(const SSquadData& rcOther)
+    {
+        *(CClassLinker<SSquadData>*)this = rcOther;
+        CopyText(m_cName, rcOther.m_cName);
+        CopyText(m_cStr4c, rcOther.m_cStr4c);
+        m_dwUnk58 = rcOther.m_dwUnk58;
+        m_dwId = rcOther.m_dwId;
+        m_cMembers = rcOther.m_cMembers;
+        return *this;
+    }
     DWORD GetId() { return m_dwId; }
     void SetId(DWORD dwId) { m_dwId = dwId; }
     DWORD GetLeader() { return m_cMembers.m_pacList[0]; }

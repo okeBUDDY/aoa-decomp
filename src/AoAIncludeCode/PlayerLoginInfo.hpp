@@ -16,7 +16,7 @@ struct SLoginRecord64
     {
         m_iId = 0;
         m_dwState = 0;
-        m_dwUnk08 = 0;
+        m_dwUnk08 = m_dwState;
         memset(m_acData, 0, sizeof(m_acData));
     }
 

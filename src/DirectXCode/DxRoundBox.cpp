@@ -9,14 +9,12 @@ CDxRoundBox::CDxRoundBox()
     Setup(false, true, false, 0);
 }
 
-// FUNCTION: 0x51e280 ?Build@CDxRoundBox@@QAEXABVCVector@@MG@Z
-// Near miss: 349 bytes; the stack slots of fMax, fStep and their differences are swapped, and we call GetEdgeEnd and GetFaceEnd three times more than the exe.
-void CDxRoundBox::Build(const CVector& rvCenter, float fSize, WORD wPoints)
+// FUNCTION: 0x51e280 ?Build@CDxRoundBox@@QAEXABVCVector@@MH@Z
+void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints)
 {
     Clear(true);
-    WORD wRow = wPoints;
-    m_wPoints = wRow;
-    wRow++;
+    m_wPoints = (WORD)iPoints;
+    WORD wRow = m_wPoints + 1;
     m_wEdgePoints = wRow - 2;
     m_wFacePoints = wRow - 4;
     m_wFirstFace = m_wEdgePoints * 12 + 8;
@@ -24,9 +22,9 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, WORD wPoints)
     AddVertices(m_wFirstFace + m_wFaceVertices, false);
     m_cIndices.Fill(0);
     SetEdgeColor(SGfxColor(10, 35, 93));
+    float fMax = fSize * 0.5f;
     m_vCenter = rvCenter;
 
-    float fMax = fSize * 0.5f;
     float fStep = fSize / m_wPoints;
     CVector vStepX(fStep, 0.0f, 0.0f);
     CVector vStepY(0.0f, fStep, 0.0f);
@@ -35,14 +33,15 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, WORD wPoints)
     CVector vPos;
     unsigned int i;
 
+    float fMin = -fMax;
     // the corners
-    SetVertex(0, -fMax, -fMax, -fMax);
-    SetVertex(1, -fMax, -fMax, fMax);
-    SetVertex(2, -fMax, fMax, -fMax);
-    SetVertex(3, -fMax, fMax, fMax);
-    SetVertex(4, fMax, -fMax, -fMax);
-    SetVertex(5, fMax, -fMax, fMax);
-    SetVertex(6, fMax, fMax, -fMax);
+    SetVertex(0, fMin, fMin, fMin);
+    SetVertex(1, fMin, fMin, fMax);
+    SetVertex(2, fMin, fMax, fMin);
+    SetVertex(3, fMin, fMax, fMax);
+    SetVertex(4, fMax, fMin, fMin);
+    SetVertex(5, fMax, fMin, fMax);
+    SetVertex(6, fMax, fMax, fMin);
     DWORD* pdwVertex = &m_cDataArray.m_pacList[m_uStride * 8];
     unsigned int uStride = m_uStride;
     SetVertex(7, fMax, fMax, fMax);
@@ -71,77 +70,80 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, WORD wPoints)
             switch (uLine)
             {
             case 0:
-                vPos.Set(-fMax, -fMax, -fMax);
-                break;
-            case 1:
-                vPos.Set(-fMax, -fMax, fMax);
-                break;
-            case 2:
-                vPos.Set(-fMax, fMax, -fMax);
-                break;
-            case 3:
-                vPos.Set(-fMax, fMax, fMax);
+                vPos.Set(fMin, fMin, fMin);
                 break;
             case 4:
-                vPos.Set(-fMax, -fMax, -fMax);
-                break;
-            case 5:
-                vPos.Set(-fMax, -fMax, fMax);
-                break;
-            case 6:
-                vPos.Set(fMax, -fMax, -fMax);
-                break;
-            case 7:
-                vPos.Set(fMax, -fMax, fMax);
+                vPos.Set(fMin, fMin, fMin);
                 break;
             case 8:
-                vPos.Set(-fMax, -fMax, -fMax);
+                vPos.Set(fMin, fMin, fMin);
                 break;
-            case 9:
-                vPos.Set(fMax, -fMax, -fMax);
+            case 1:
+                vPos.Set(fMin, fMin, fMax);
+                break;
+            case 5:
+                vPos.Set(fMin, fMin, fMax);
+                break;
+            case 2:
+                vPos.Set(fMin, fMax, fMin);
                 break;
             case 10:
-                vPos.Set(-fMax, fMax, -fMax);
+                vPos.Set(fMin, fMax, fMin);
+                break;
+            case 3:
+                vPos.Set(fMin, fMax, fMax);
+                break;
+            case 6:
+                vPos.Set(fMax, fMin, fMin);
+                break;
+            case 9:
+                vPos.Set(fMax, fMin, fMin);
+                break;
+            case 7:
+                vPos.Set(fMax, fMin, fMax);
                 break;
             case 11:
-                vPos.Set(fMax, fMax, -fMax);
+                vPos.Set(fMax, fMax, fMin);
                 break;
             }
-            vPos.x += pvStep->x;
- vPos.y += pvStep->y;
- vPos.z += pvStep->z;
+            vPos.x = vPos.x + pvStep->x;
+            vPos.y = vPos.y + pvStep->y;
+            vPos.z = vPos.z + pvStep->z;
         }
         *(CVector*)pdwVertex = vPos;
         pdwVertex += uStride;
-        vPos += *pvStep;
+        vPos.x = vPos.x + pvStep->x;
+        vPos.y = vPos.y + pvStep->y;
+        vPos.z = vPos.z + pvStep->z;
     }
 
     // the corners of the faces, one step in from the edges
     int iVertex = m_wFirstFace;
     pdwVertex = &m_cDataArray.m_pacList[(m_wFirstFace + 24) * m_uStride];
-    SetVertex(iVertex++, fStep - fMax, fStep - fMax, -fMax);
-    SetVertex(iVertex++, fStep - fMax, -fMax, fStep - fMax);
-    SetVertex(iVertex++, fStep - fMax, -fMax, fMax - fStep);
-    SetVertex(iVertex++, fStep - fMax, fStep - fMax, fMax);
-    SetVertex(iVertex++, fMax - fStep, fStep - fMax, -fMax);
-    SetVertex(iVertex++, fMax - fStep, -fMax, fStep - fMax);
-    SetVertex(iVertex++, fMax - fStep, -fMax, fMax - fStep);
-    SetVertex(iVertex++, fMax - fStep, fStep - fMax, fMax);
-    SetVertex(iVertex++, fStep - fMax, fMax - fStep, -fMax);
-    SetVertex(iVertex++, fStep - fMax, fMax, fStep - fMax);
-    SetVertex(iVertex++, fStep - fMax, fMax, fMax - fStep);
-    SetVertex(iVertex++, fStep - fMax, fMax - fStep, fMax);
-    SetVertex(iVertex++, fMax - fStep, fMax - fStep, -fMax);
-    SetVertex(iVertex++, fMax - fStep, fMax, fStep - fMax);
+    fSize = fStep - fMax;       // from here on the lower corner of a face
+    SetVertex(iVertex++, fSize, fSize, fMin);
+    SetVertex(iVertex++, fSize, fMin, fSize);
+    SetVertex(iVertex++, fSize, fMin, fMax - fStep);
+    SetVertex(iVertex++, fSize, fSize, fMax);
+    SetVertex(iVertex++, fMax - fStep, fSize, fMin);
+    SetVertex(iVertex++, fMax - fStep, fMin, fSize);
+    SetVertex(iVertex++, fMax - fStep, fMin, fMax - fStep);
+    SetVertex(iVertex++, fMax - fStep, fSize, fMax);
+    SetVertex(iVertex++, fSize, fMax - fStep, fMin);
+    SetVertex(iVertex++, fSize, fMax, fSize);
+    SetVertex(iVertex++, fSize, fMax, fMax - fStep);
+    SetVertex(iVertex++, fSize, fMax - fStep, fMax);
+    SetVertex(iVertex++, fMax - fStep, fMax - fStep, fMin);
+    SetVertex(iVertex++, fMax - fStep, fMax, fSize);
     SetVertex(iVertex++, fMax - fStep, fMax, fMax - fStep);
     SetVertex(iVertex++, fMax - fStep, fMax - fStep, fMax);
-    SetVertex(iVertex++, -fMax, fStep - fMax, fStep - fMax);
-    SetVertex(iVertex++, -fMax, fStep - fMax, fMax - fStep);
-    SetVertex(iVertex++, fMax, fStep - fMax, fStep - fMax);
-    SetVertex(iVertex++, fMax, fStep - fMax, fMax - fStep);
-    SetVertex(iVertex++, -fMax, fMax - fStep, fStep - fMax);
-    SetVertex(iVertex++, -fMax, fMax - fStep, fMax - fStep);
-    SetVertex(iVertex++, fMax, fMax - fStep, fStep - fMax);
+    SetVertex(iVertex++, fMin, fSize, fSize);
+    SetVertex(iVertex++, fMin, fSize, fMax - fStep);
+    SetVertex(iVertex++, fMax, fSize, fSize);
+    SetVertex(iVertex++, fMax, fSize, fMax - fStep);
+    SetVertex(iVertex++, fMin, fMax - fStep, fSize);
+    SetVertex(iVertex++, fMin, fMax - fStep, fMax - fStep);
+    SetVertex(iVertex++, fMax, fMax - fStep, fSize);
     SetVertex(iVertex++, fMax, fMax - fStep, fMax - fStep);
 
     // and their borders
@@ -168,90 +170,95 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, WORD wPoints)
             switch (uLine)
             {
             case 0:
-                vPos.Set(fStep - fMax, fStep - fMax, -fMax);
+                vPos.Set(fSize, fSize, fMin);
                 break;
             case 1:
-                vPos.Set(fStep - fMax, -fMax, fStep - fMax);
+                vPos.Set(fSize, fMin, fSize);
                 break;
             case 2:
-                vPos.Set(fStep - fMax, -fMax, fMax - fStep);
+                vPos.Set(fSize, fMin, fMax - fStep);
                 break;
             case 3:
-                vPos.Set(fStep - fMax, fStep - fMax, fMax);
+                vPos.Set(fSize, fSize, fMax);
                 break;
             case 4:
-                vPos.Set(fStep - fMax, fMax - fStep, -fMax);
+                vPos.Set(fSize, fMax - fStep, fMin);
                 break;
             case 5:
-                vPos.Set(fStep - fMax, fMax, fStep - fMax);
+                vPos.Set(fSize, fMax, fSize);
                 break;
             case 6:
-                vPos.Set(fStep - fMax, fMax, fMax - fStep);
+                vPos.Set(fSize, fMax, fMax - fStep);
                 break;
             case 7:
-                vPos.Set(fStep - fMax, fMax - fStep, fMax);
+                vPos.Set(fSize, fMax - fStep, fMax);
                 break;
             case 8:
-                vPos.Set(fStep - fMax, fStep - fMax, -fMax);
+                vPos.Set(fSize, fSize, fMin);
                 break;
             case 9:
-                vPos.Set(-fMax, fStep - fMax, fStep - fMax);
+                vPos.Set(fMin, fSize, fSize);
                 break;
             case 10:
-                vPos.Set(-fMax, fStep - fMax, fMax - fStep);
+                vPos.Set(fMin, fSize, fMax - fStep);
                 break;
             case 11:
-                vPos.Set(fStep - fMax, fStep - fMax, fMax);
+                vPos.Set(fSize, fSize, fMax);
                 break;
             case 12:
-                vPos.Set(fMax - fStep, fStep - fMax, -fMax);
+                vPos.Set(fMax - fStep, fSize, fMin);
                 break;
             case 13:
-                vPos.Set(fMax, fStep - fMax, fStep - fMax);
+                vPos.Set(fMax, fSize, fSize);
                 break;
             case 14:
-                vPos.Set(fMax, fStep - fMax, fMax - fStep);
+                vPos.Set(fMax, fSize, fMax - fStep);
                 break;
             case 15:
-                vPos.Set(fMax - fStep, fStep - fMax, fMax);
+                vPos.Set(fMax - fStep, fSize, fMax);
                 break;
             case 16:
-                vPos.Set(fStep - fMax, -fMax, fStep - fMax);
+                vPos.Set(fSize, fMin, fSize);
                 break;
             case 17:
-                vPos.Set(-fMax, fStep - fMax, fStep - fMax);
+                vPos.Set(fMin, fSize, fSize);
                 break;
             case 18:
-                vPos.Set(-fMax, fMax - fStep, fStep - fMax);
+                vPos.Set(fMin, fMax - fStep, fSize);
                 break;
             case 19:
-                vPos.Set(fStep - fMax, fMax, fStep - fMax);
+                vPos.Set(fSize, fMax, fSize);
                 break;
             case 20:
-                vPos.Set(fMax - fStep, -fMax, fStep - fMax);
+                vPos.Set(fMax - fStep, fMin, fSize);
                 break;
             case 21:
-                vPos.Set(fMax, fStep - fMax, fStep - fMax);
+                vPos.Set(fMax, fSize, fSize);
                 break;
             case 22:
-                vPos.Set(fMax, fMax - fStep, fStep - fMax);
+                vPos.Set(fMax, fMax - fStep, fSize);
                 break;
             case 23:
-                vPos.Set(fMax - fStep, fMax, fStep - fMax);
+                vPos.Set(fMax - fStep, fMax, fSize);
                 break;
             }
-            vPos += *pvStep;
+            vPos.x = vPos.x + pvStep->x;
+            vPos.y = vPos.y + pvStep->y;
+            vPos.z = vPos.z + pvStep->z;
         }
         *(CVector*)pdwVertex = vPos;
         pdwVertex += uStride;
-        vPos += *pvStep;
+        vPos.x = vPos.x + pvStep->x;
+        vPos.y = vPos.y + pvStep->y;
+        vPos.z = vPos.z + pvStep->z;
     }
 
     pdwVertex = m_cDataArray.m_pacList;
     for (i = 0; i < GetVertexCount(); i++)
     {
         CVector* pvPos = (CVector*)pdwVertex;
-        pvPos->x += m_vCenter.x;
+        float fX = pvPos->x;
+        pvPos->x = fX + m_vCenter.x;
         pvPos->y += m_vCenter.y;
         pvPos->z += m_vCenter.z;
         pdwVertex += uStride;

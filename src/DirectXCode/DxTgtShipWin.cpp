@@ -150,7 +150,9 @@ void CDxTgtShipWin::Update()
 }
 
 // FUNCTION: 0x558480 ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystems@@PAVCGfxObj@@_N@Z
-// Near miss: nearly all differences are stack offsets (4 bytes less) and CVector::Set, which the exe calls in the second loop too.
+// Near miss: six more inline calls at the end (a probe), fPart * iHeight in a local of its own and
+// m_pcLabel in a local before the last test leave 10 instructions: the exe keeps the first iHeight
+// in the stack slot of the second one, we read it from g_pDx7Api again.
 void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcLabel, bool bAgain)
 {
     if (m_pcSystems && !m_bVisible)

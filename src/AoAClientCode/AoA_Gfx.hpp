@@ -200,7 +200,7 @@ public:
     SGfxElem4424e0* GetUnk2af0(int iIndex);    // 0x43e820 (placeholder name)
     void CaptureScreenImage(const char* pcFile);   // 0x441300 as a TGA file
     // detaches m_p2c94 from the gunshot manager
-    void ClearGunshotNotify();                 // 0x43cc90 (placeholder name)
+    virtual void Shutdown();                   // 0x43cc90 (does not call the base)
     virtual void Init();                       // 0x43ccc0
     class CDxMeshMgr* GetMeshMgr();            // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw

@@ -3,9 +3,6 @@
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x412da0.
 #include "../UtilCode/LogFile.hpp"      // unused
-#include "../UtilCode/AutoPtr.hpp"      // unused
-// Not used here: the number of declarations decides the order of two loads in 0x412da0.
-#include "../UtilCode/ClassLinker.hpp"      // unused
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
 #include "../UtilCode/Point.hpp"

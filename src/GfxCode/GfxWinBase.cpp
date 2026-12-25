@@ -29,7 +29,7 @@ CGfxWinBase::CGfxWinBase()
     m_pcSurface = NULL;
     m_dwUnke4 = 0;
     m_pcGfx = NULL;
-    m_pcMgr = NULL;
+    m_pcWinMgr = NULL;
     m_pcParent = NULL;
     m_pcListener = NULL;
     m_bFlag30 = false;
@@ -55,7 +55,7 @@ CGfxWinBase::CGfxWinBase(const CStr& rcText)
     m_pcSurface = NULL;
     m_dwUnke4 = 0;
     m_pcGfx = NULL;
-    m_pcMgr = NULL;
+    m_pcWinMgr = NULL;
     m_pcParent = NULL;
     m_pcListener = NULL;
     m_bFlag30 = false;
@@ -82,8 +82,8 @@ CGfxWinBase::~CGfxWinBase()
         m_pcSurface = NULL;
     }
     Unfocus(false);
-    if (m_pcMgr)
-        m_pcMgr->Remove(this);
+    if (m_pcWinMgr)
+        m_pcWinMgr->Remove(this);
     if (m_pcGfx)
     {
         delete m_pcGfx;
@@ -94,7 +94,7 @@ CGfxWinBase::~CGfxWinBase()
         delete m_pcChildMgr;
         m_pcChildMgr = NULL;
     }
-    m_pcMgr = NULL;
+    m_pcWinMgr = NULL;
     m_pcListener = NULL;
 }
 
@@ -106,7 +106,6 @@ void CGfxWinBase::Unknown33(unsigned long dwArg)
     m_pcChildMgr->Unknown4f1a50(dwArg);
 }
 
-// Near miss: 19 bytes, one load scheduled earlier.
 // FUNCTION: 0x4ee530 ?Init@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Init()
 {
@@ -140,8 +139,7 @@ void CGfxWinBase::Init()
     m_sUnk84.m_dwColor = 0xf0f000;
     m_sUnk84.m_bOn = false;
     m_rcLimits.Set(0, 0, 0, 0);
-    m_iOffX = 0;
-    m_iOffY = 0;
+    SetPoint((POINT&)m_iOffX, 0, 0);    // as one point; two members in the class, see operator= 0x4104c0
     ClearBackColor();
     m_dwBackColor = 0x131313;
     SetPadding(0, 0);
@@ -625,15 +623,15 @@ void CGfxWinBase::Focus()
             m_dwFocusAt = g_pTimer->m_dwNow;
         if (m_bRedrawOnFocus)
             m_bRedraw = true;
-        if (m_pcMgr)
+        if (m_pcWinMgr)
         {
-            CGfxWinBase* pcOld = m_pcMgr->m_pcFocus;
+            CGfxWinBase* pcOld = m_pcWinMgr->m_pcFocus;
             if (pcOld && pcOld != this)
                 pcOld->Unfocus(false);
-            m_pcMgr->m_pcFocus = this;
+            m_pcWinMgr->m_pcFocus = this;
         }
-        if (m_pcMgr)
-            m_pcMgr->BringToFront(this);
+        if (m_pcWinMgr)
+            m_pcWinMgr->BringToFront(this);
         if (m_pcListener)
             m_pcListener->OnChildFocus(this, m_bFocused);
     }
@@ -652,8 +650,8 @@ void CGfxWinBase::Unfocus(bool bChildOnly)
     if (m_bFocused)
     {
         m_bFocused = false;
-        if (m_pcMgr)
-            m_pcMgr->m_pcFocus = NULL;
+        if (m_pcWinMgr)
+            m_pcWinMgr->m_pcFocus = NULL;
         if (g_pTimer)
             m_dwBlurAt = g_pTimer->m_dwNow;
         if (m_bVisible)
@@ -738,15 +736,15 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
 // FUNCTION: 0x4efa50 ?BringToFront@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::BringToFront()
 {
-    if (m_pcMgr)
-        m_pcMgr->BringToFront(this);
+    if (m_pcWinMgr)
+        m_pcWinMgr->BringToFront(this);
 }
 
 // FUNCTION: 0x4efa70 ?SendToBack@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::SendToBack()
 {
-    if (m_pcMgr)
-        m_pcMgr->SendToBack(this);
+    if (m_pcWinMgr)
+        m_pcWinMgr->SendToBack(this);
 }
 
 // FUNCTION: 0x4efb50 ?Unknown4efb50@CGfxWinBase@@QAEXXZ
@@ -892,7 +890,18 @@ void CGfxWinBase::Write(CDataStream& rcStream)
     rcStream.EndBlock(uBlock);
 }
 
-// Near miss: the exe calls the last Read.
+// Skips the data of another version, returns its size with the size field (placeholder name).
+// CDataStream::SkipBlock is too short here: the exe calls the last Read below.
+static inline uint32 SkipData(CDataStream& rcStream)
+{
+    uint32 uSize;
+    rcStream.Read(uSize);
+    long lSize = (long)uSize;
+    rcStream.Skip(lSize);
+    uint32 uSkipped = uSize + sizeof(uSize);
+    return uSkipped;
+}
+
 // FUNCTION: 0x4f06d0 ?Read@CGfxWinBase@@UAE_NAAVCDataStream@@@Z
 bool CGfxWinBase::Read(CDataStream& rcStream)
 {
@@ -906,7 +915,7 @@ bool CGfxWinBase::Read(CDataStream& rcStream)
     rcStream.Read(uVersion);
     if (uVersion != GFXWIN_STREAM_VERSION)
     {
-        rcStream.SkipBlock();
+        SkipData(rcStream);
         return false;
     }
     rcStream.Read(uSize);

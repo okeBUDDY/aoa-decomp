@@ -12,22 +12,22 @@ class CDxRoundBox : public CGfxList
 public:
     CDxRoundBox();                                                           // 0x51e230
 
-    // builds it around rvCenter, with wPoints points along an edge
-    void Build(const CVector& rvCenter, float fSize, WORD wPoints);    // 0x51e280 (placeholder)
+    // builds it around rvCenter, with iPoints points along an edge
+    void Build(const CVector& rvCenter, float fSize, int iPoints);    // 0x51e280 (placeholder)
 
     // indices of vertices
-    WORD GetEdgeStart(WORD wEdge) { return (WORD)((m_wPoints - 1) * wEdge + 8); }
+    WORD GetEdgeStart(WORD wEdge) { return (m_wPoints - 1) * wEdge + 8; }
     WORD GetEdgeEnd(WORD wEdge)
     {
-        return (WORD)((m_wPoints - 1) * wEdge + m_wEdgePoints + 7);
+        return (m_wPoints - 1) * wEdge + m_wEdgePoints + 7;
     }
     WORD GetFaceStart(WORD wFace)
     {
-        return (WORD)((m_wPoints - 3) * wFace + m_wFirstFace + 24);
+        return (m_wPoints - 3) * wFace + m_wFirstFace + 24;
     }
     WORD GetFaceEnd(WORD wFace)
     {
-        return (WORD)((m_wPoints - 3) * wFace + m_wFirstFace + m_wFacePoints + 23);
+        return (m_wPoints - 3) * wFace + m_wFirstFace + m_wFacePoints + 23;
     }
     void AddStrip(WORD*& rpwIndex, WORD w1, WORD w2, WORD w3, WORD w4, WORD w5, WORD w6, WORD w7, WORD w8)
     {
@@ -54,7 +54,8 @@ public:
     void SetEdgeColor(const SGfxColor& rsColor) { SetColor(0, m_wFirstFace, rsColor.GetARGB()); }
     void AddEdge(WORD*& rpwIndex, WORD wFrom, WORD wTo, WORD wCount)
     {
-        for (WORD i = 0; i < wCount; i++)
+        WORD i = 0;
+        while (i < wCount)
         {
             *rpwIndex++ = wFrom;
             *rpwIndex++ = wTo + 1;
@@ -64,6 +65,7 @@ public:
             *rpwIndex++ = wTo + 1;
             wFrom++;
             wTo++;
+            i++;
         }
     }
     void SetFaceColor(const SGfxColor& rsColor);                        // 0x521000

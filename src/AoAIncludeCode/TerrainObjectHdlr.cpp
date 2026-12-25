@@ -210,8 +210,6 @@ void CGameShipList::Clear()
 static inline bool IsPassable(const CGfxDummy* pcDummy) { return pcDummy->m_sFlags.m_bUnk0; }
 static inline CGfxItemBase::EType GetItemType(const CGfxItemBase* pcItem) { return pcItem->m_eType; }
 
-// NEAR MISS: only registers differ: this is in esi here (ebp in the exe), where the exe
-// keeps a zero for the whole function, and pcMatrix in ebp (ebx).
 // FUNCTION: 0x498630 ?SetTerrain@CGameShipList@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
 void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
 {
@@ -248,7 +246,9 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             pcMatrix->TurnVec(&vRight);
             pcMatrix->TurnAndMove(&vPos);
         }
-        sInfo.m_vPos = vPos;
+        sInfo.m_vPos.x = vPos.x;
+        sInfo.m_vPos.y = vPos.y;
+        sInfo.m_vPos.z = vPos.z;
         sInfo.m_vDir = vDir;
         sInfo.m_vRight = vRight;
         switch (pcDummy->m_dwUnk208)
@@ -326,12 +326,12 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             }
             break;
         case DUMMY_WARPGATE:
-            if (m_bUnk18)
+            if (IsUnk18())
             {
                 CGfxItemBase* pcTo = (CGfxItemBase*)pcDummy->FindLink(ceLinkItemParent);
                 if (pcTo)
                 {
-                    sInfo.m_vUnk34 = *pcTo->GetWorldPos();
+                    sInfo.SetUnk34(*pcTo->GetWorldPos());
                     sInfo.m_iType = TERRAIN_WARPGATE;
                     pcShip = AddObject("AoAObjects.odb", "WarpGate", &sInfo, false);
                     cParser.SetText(pcDummy->m_cName.Str());
@@ -373,7 +373,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
         AddArenaObjects();
         BuildGroups();
         m_bUnk19 = false;
-        if (!g_pGame->m_bUnkddb00)
+        if (!g_pGame->IsUnkddb00())
             g_pClientComm->SendTerrainLoaded(true);
     }
 }

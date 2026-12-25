@@ -41,6 +41,7 @@ struct STgtWinText
 
     void SetX(int iX) { m_iX = iX; }
     void MoveX(int iX) { m_iX += iX; }
+    void SetDirty(bool bDirty) { m_bDirty = bDirty; }
     CStr m_cText;                       // +0x00
     int  m_iX;                          // +0x0c
     bool m_bDirty;                      // +0x10
@@ -164,6 +165,8 @@ public:
     CVarArray<int>  m_aiDamage;                                 // +0xb24
     int             m_iGraphPos;                                // +0xb38 the next of them
     DWORD           m_dwGraphTime;                              // +0xb3c
+
+    CGfxSlider& GetLockSlider() { return m_cLockSlider; }
 };
 
 #endif

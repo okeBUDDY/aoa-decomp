@@ -37,7 +37,6 @@ CCompress::~CCompress()
     }
 }
 
-// Near miss: 374 bytes, pbOut has another parameter's stack slot.
 // FUNCTION: 0x56c6f0
 BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
@@ -59,26 +58,28 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
 
     if (uPrev < uLen - 1)
     {
-        // compressing made it bigger: store the data as is
         uLen = uPrev;
         if (bCrc)
         {
             delete [] pbCur;
-            BYTE* pbOut = new BYTE[uLen + 3];
-            memcpy(pbOut, pbSrc, uLen);
+            pbCur = new BYTE[uLen + 3];
+            memcpy(pbCur, pbSrc, uLen);
             delete [] pbSrc;
-            *(WORD*)&pbOut[uLen] = m_wCrc;
-            pbOut[uLen + 2] = bFlag ? COMP_FLAG + COMP_STORED + COMP_HAS_CRC : COMP_STORED + COMP_HAS_CRC;
-            *puLen = uLen + 3;
-            return pbOut;
+            *(WORD*)&pbCur[uLen] = m_wCrc;
+            pbCur[uLen + 2] = bFlag ? COMP_FLAG + COMP_STORED + COMP_HAS_CRC : COMP_STORED + COMP_HAS_CRC;
+            uLen += 3;
         }
-        delete [] pbCur;
-        BYTE* pbOut = new BYTE[uLen + 1];
-        memcpy(pbOut, pbSrc, uLen);
-        delete [] pbSrc;
-        pbOut[uLen] = bFlag ? COMP_FLAG + COMP_STORED : COMP_STORED;
-        *puLen = uLen + 1;
-        return pbOut;
+        else
+        {
+            delete [] pbCur;
+            pbCur = new BYTE[uLen + 1];
+            memcpy(pbCur, pbSrc, uLen);
+            delete [] pbSrc;
+            pbCur[uLen] = bFlag ? COMP_FLAG + COMP_STORED : COMP_STORED;
+            uLen++;
+        }
+        *puLen = uLen;
+        return pbCur;
     }
 
     delete [] pbSrc;
@@ -131,7 +132,6 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
     return pbOut;
 }
 
-// Near miss: 8 bytes, eax and ecx the other way around at the two short exits.
 // FUNCTION: 0x56c9c0
 void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
@@ -162,11 +162,14 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
         {
             *(WORD*)&pbBuf[uLen] = m_wCrc;
             pbBuf[uLen + 2] = bFlag ? COMP_FLAG + COMP_STORED + COMP_HAS_CRC : COMP_STORED + COMP_HAS_CRC;
-            *puLen = uLen + 3;
-            return;
+            uLen += 3;
         }
+        else
+        {
         pbBuf[uLen] = bFlag ? COMP_FLAG + COMP_STORED : COMP_STORED;
-        *puLen = uLen + 1;
+        uLen++;
+        }
+        *puLen = uLen;
         return;
     }
 

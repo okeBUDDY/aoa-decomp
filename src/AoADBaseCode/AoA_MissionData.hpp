@@ -76,6 +76,29 @@ enum { MISSIONGROUP_PLAYERS = 0, MISSIONGROUP_SQUAD = 1, MISSIONGROUP_BOTS = 2 }
 struct SMissionGroup
 {
     SMissionGroup() { m_pcLeader = NULL; }
+    // (placeholder name) one inline level more than CStr's own assignment
+    static void CopyText(CStr& rcTo, const CStr& rcFrom) { rcTo = rcFrom; }
+    int GetType() const { return m_iType; }
+    SMissionGroup& operator=(const SMissionGroup& rcOther)
+    {
+        CopyText(m_cName, rcOther.m_cName);
+        CopyText(m_cTeam, rcOther.m_cTeam);
+        CopyText(m_cUnk18, rcOther.m_cUnk18);
+        CopyText(m_cUnk24, rcOther.m_cUnk24);
+        m_dwUnk30 = rcOther.m_dwUnk30;
+        m_iType = rcOther.GetType();
+        m_dwUnk38 = rcOther.m_dwUnk38;
+        CopyText(m_cUnk3c, rcOther.m_cUnk3c);
+        CopyText(m_cUnk48, rcOther.m_cUnk48);
+        CopyText(m_cUnk54, rcOther.m_cUnk54);
+        CopyText(m_cUnk60, rcOther.m_cUnk60);
+        m_cMembers = rcOther.m_cMembers;
+        m_cGoals = rcOther.m_cGoals;
+        m_cUnk94 = rcOther.m_cUnk94;
+        m_cShips = rcOther.m_cShips;
+        m_pcLeader = rcOther.m_pcLeader;
+        return *this;
+    }
 
     CStr                     m_cName;           // +0x00
     CStr                     m_cTeam;           // +0x0c

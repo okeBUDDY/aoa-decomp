@@ -119,7 +119,7 @@ void CSquadPageC::OnCommand469()
                     m_pcSquadMgr->InviteToSquad(cHandle, m_strSquad);
             }
             else
-                MessageBox("Only Squad Leaders may perform this action");
+                MessageBox("Only Squad Leaders may perform this function");
         }
     }
 }

@@ -2,7 +2,7 @@
 #include <string.h>
 #include "KeyInfo.hpp"
 
-int CKeyInfo::s_iNextId;
+int CKeyInfo::s_iNextId = 1;
 
 // FUNCTION: 0x4b9200
 CKeyInfo::CKeyInfo(short sDevice)

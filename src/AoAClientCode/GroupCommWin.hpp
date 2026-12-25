@@ -66,6 +66,11 @@ public:
         ceRowName = 8
     };
 
+    SGfxTableCol* AddCol(const CStr& rcName, int iChars)
+    {
+        int iWidth = GetFont()->m_iWidth;
+        return m_cTable.AddColumn(rcName, iWidth * iChars);
+    }
     CPrivateChatWin();                                          // 0x426430
     virtual ~CPrivateChatWin() {}                               // 0x426a10
     virtual void SetText(const char* pcText);                   // slot 2 0x426b40

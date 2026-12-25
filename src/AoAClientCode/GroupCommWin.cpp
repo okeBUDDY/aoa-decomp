@@ -10,6 +10,7 @@
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
 #include "../UtilCode/AoAAssert.hpp"
+#include "../UtilCode/Point.hpp"
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
 {
@@ -17,7 +18,6 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
         SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
-// Near miss: register order from the button loop on.
 // FUNCTION: 0x426430 ??0CPrivateChatWin@@QAE@XZ
 CPrivateChatWin::CPrivateChatWin()
 {
@@ -70,21 +70,21 @@ CPrivateChatWin::CPrivateChatWin()
     {
         AddChild(&m_cBtns.m_pacList[i], false);
         m_cBtns.GetList()[i].AddListener(this, NULL);
-        m_cBtns.GetList()[i].SetMode(false, true);
+        m_cBtns[i].SetMode(false, true);
         m_cBtns[i].SetHasHover(true);
     }
     m_cBtns[ceBtnClose].SetMode(false, false);
 
-    SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Name"), GetFont()->m_iWidth * 11);
+    SGfxTableCol* psColumn = AddCol(CStr("Name"), 11);
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Disp"), GetFont()->m_iWidth * 2);
+    psColumn = AddCol(CStr("Disp"), 2);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     psColumn->m_bHover = true;
     psColumn->m_bHidden = true;
-    psColumn = m_cTable.AddColumn(CStr("Type"), GetFont()->m_iWidth * 2);
+    psColumn = AddCol(CStr("Type"), 2);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Msg"), GetFont()->m_iWidth * 30);
+    psColumn = AddCol(CStr("Msg"), 30);
     psColumn->m_iIndent = 1;
 
     m_cTitleFont.Create(CStr("Verdana"), 9, 6);
@@ -453,8 +453,7 @@ bool CPrivateChatWin::Unknown4()
         rc.left = m_rcTitle.left + 5;
         rc.right = rc.left + m_iTitleWidth;
         POINT pt;
-        pt.x = rc.left + iExtra;
-        pt.y = rc.top;
+        SetPoint(pt, rc.left + iExtra, rc.top);
         m_pcImgFrame->Blit(pcSurface, &pt, &rc);
         int iTitleLen = pt.x - rc.left;
         for (i = rc.top; i <= rc.bottom; i++)
@@ -492,8 +491,7 @@ bool CPrivateChatWin::Unknown4()
         // the frame of the scroll bar: its two ends, and the last pixels of the
         // upper one between them
         POINT pt;
-        pt.x = m_rcBarPlace.left;
-        pt.y = m_rcBarPlace.top;
+        SetPoint(pt, m_rcBarPlace.left, m_rcBarPlace.top);
         SRect rc = m_rcBar;
         rc.bottom = rc.top + 5;
         m_pcImgFrame->Blit(pcSurface, &pt, &rc);
@@ -581,7 +579,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
         if (cTarget.m_dwFlags)
             if (strcmp(cName.Str(), m_cText.Str()) != 0)
             {
-                CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
+                CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcWinMgr->Find("Chat Window");
 #line 708
                 AOA_ASSERT(pcGenChatWin);
                 const char* pcName = cName.GetBuffer();

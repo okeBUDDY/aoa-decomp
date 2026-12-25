@@ -2,13 +2,12 @@
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492b30-0x494e6f).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4938c0.
-#include "../UtilCode/Compress.hpp"      // unused
+#include "../UtilCode/Timer.hpp"      // unused
 #include <stdio.h>
 #include <mmsystem.h>
 #include <dsound.h>
 #include "../UtilCode/LogFile.hpp"
 // Not used here: the number of declarations decides the order of two loads in 0x4938c0.
-#include "../UtilCode/StrParser.hpp"      // unused
 #include "../UtilCode/Random.hpp"
 #include "../UtilCode/DataFile.hpp"
 #include "../AoAClientCode/AoAGame.h"
@@ -631,7 +630,6 @@ void CSound::SetPan(int iSound, char cPan)
     }
 }
 
-// NEAR MISS: 0x494440 differs in how the bool from IsPlaying is kept (the exe stores it in dwStatus's slot).
 // FUNCTION: 0x494440 ?IsAudible@CSound@@QAE_NHPAUSShipState@@0@Z
 bool CSound::IsAudible(int iSound, SShipState* pFrom, SShipState* pTo)
 {
@@ -645,21 +643,31 @@ bool CSound::IsAudible(int iSound, SShipState* pFrom, SShipState* pTo)
         iVolume = -2;
     else
         iVolume = (int)((1.0f - fDistance * (1.0f / 40000.0f)) * 9998.0f - 10000.0f);
-    long lOldVolume = 0;
-    if (!IsLayered(iSound))
-        s_apBuffers[iSound]->GetVolume(&lOldVolume);
-    if (IsLayered(iSound))
     {
-        if (m_iLayer < 0 && FindLayer(iSound, iVolume) == -1)
-            return false;
-    }
-    else
-    {
-        if (IsPlaying(iSound) && iVolume < lOldVolume)
-            return false;
-        s_apBuffers[iSound]->SetVolume(0);
-        s_apBuffers[iSound]->Stop();
-        s_apBuffers[iSound]->SetVolume(iVolume);
+        long lOldVolume = 0;
+        if (!IsLayered(iSound))
+            s_apBuffers[iSound]->GetVolume(&lOldVolume);
+        if (IsLayered(iSound))
+        {
+            if (m_iLayer < 0 && FindLayer(iSound, iVolume) == -1)
+                return false;
+        }
+        else
+        {
+            DWORD dwStatus;
+            if (IsReady(iSound) && !IsLayered(iSound))
+            {
+#line 1214
+                s_hResult = s_apBuffers[iSound]->GetStatus(&dwStatus);
+                if (s_hResult != DS_OK)
+                    LogError(s_hResult, SOUND_FILE, 1214);
+                else if (((BYTE&)dwStatus &= DSBSTATUS_PLAYING) && iVolume < lOldVolume)
+                    return false;
+            }
+            s_apBuffers[iSound]->SetVolume(0);
+            s_apBuffers[iSound]->Stop();
+            s_apBuffers[iSound]->SetVolume(iVolume);
+        }
     }
     float fTempX = (pTo->m_vPos.x - pFrom->m_vPos.x) * pFrom->m_aafAxis[0][0]
         + (pTo->m_vPos.y - pFrom->m_vPos.y) * pFrom->m_aafAxis[1][0]
@@ -782,21 +790,6 @@ void CSound::FillStream(int iSound, FILE* pFile, int iBytes, int iPos)
         fread(pvData2, dwBytes2, 1, pFile);
 #line 1199
     CHECK_SOUND(s_apBuffers[iSound]->Unlock(pvData1, dwBytes1, pvData2, dwBytes2));
-}
-
-bool CSound::IsPlaying(int iSound)
-{
-    if (!IsReady(iSound) || IsLayered(iSound))
-        return false;
-    DWORD dwStatus;
-#line 1214
-    s_hResult = s_apBuffers[iSound]->GetStatus(&dwStatus);
-    if (s_hResult != DS_OK)
-    {
-        LogError(s_hResult, SOUND_FILE, 1214);
-        return false;
-    }
-    return (dwStatus & DSBSTATUS_PLAYING) != 0;
 }
 
 // FUNCTION: 0x4949f0 ?LogError@CSound@@QAEXJPBDH@Z

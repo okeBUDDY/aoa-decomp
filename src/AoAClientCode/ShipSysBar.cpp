@@ -50,7 +50,6 @@ void CShipSysBar::Setup()
 }
 
 // FUNCTION: 0x428b10 ?InitDividers@CShipSysBar@@UAEXXZ
-// Near miss: the exe calls ~CStr at the end, ours expands it.
 void CShipSysBar::InitDividers()
 {
     m_cDividerList.Set(ceNumDivs, NULL);
@@ -97,9 +96,9 @@ void CShipSysBar::InitDividers()
         pcDivider->SetLimitsX(0, 1000);
     }
     m_cDividerList[ceDivPower]->SetDrag(true, false);
-    m_cDividerList[ceDivPower]->m_bCanFocus = true;
+    SetDivFocus(ceDivPower, true);
     m_cDividerList[ceDivWant]->SetDrag(true, false);
-    m_cDividerList[ceDivWant]->m_bCanFocus = true;
+    SetDivFocus(ceDivWant, true);
     m_cDividerList[ceDivLevel]->SetMinX(0);
 }
 
@@ -124,7 +123,6 @@ void CShipSysBar::OnUpdate(int iWhat)
 }
 
 // FUNCTION: 0x4292e0 ?OnState@CShipSysBar@@UAEXPAUSShipSystemState@@@Z
-// Near miss: one fdivp is scheduled later.
 void CShipSysBar::OnState(SShipSystemState* psState)
 {
     if (!m_bVisible)
@@ -366,7 +364,7 @@ void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
     }
     else
     {
-        g_cLog.Printf("[%s] Unknown moved [%s] (%d,%d)", m_cText.Str(), pcChild->m_cText.Str(), iX, iY);
+        g_cLog.Printf("[%s] Unknown moved [%s] (%d, %d)", m_cText.Str(), pcChild->m_cText.Str(), iX, iY);
 #line 653 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
         AOA_ASSERT(0);
     }

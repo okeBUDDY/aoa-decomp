@@ -52,7 +52,7 @@ void CIgnoreList::Remove(const char* pcName)
 void CIgnoreList::Load(const char* pcFile)
 {
     char acName[0x40];
-    FILE* pFile = fopen(pcFile, "rt");
+    FILE* pFile = fopen(pcFile, "r");
     if (!pFile)
     {
         g_cLog.Printf("WARNING ::ReadInIgnoreList could not open [%s]", pcFile);
@@ -67,7 +67,7 @@ void CIgnoreList::Load(const char* pcFile)
 // FUNCTION: 0x495920 ?Save@CIgnoreList@@QAEXPBD@Z
 void CIgnoreList::Save(const char* pcFile)
 {
-    FILE* pFile = fopen(pcFile, "wt");
+    FILE* pFile = fopen(pcFile, "wb");
     if (!pFile)
     {
         g_cLog.Printf("WARNING ::WriteOutIgnoreList could not open [%s]", pcFile);

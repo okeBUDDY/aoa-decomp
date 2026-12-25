@@ -162,9 +162,9 @@ void CDxFVFGroupMgr::SetGroupFrame(unsigned int uGroup, CMatrix* pcMatrix)
 }
 
 // FUNCTION: 0x52ec20 ?UpdateAndRender@CDxFVFGroupMgr@@QAEXPAUIDirect3DDevice7@@@Z
-// Near miss: the exe keeps pdwOrder in a stack place of its own before the loop.
 void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
 {
+    WORD uVCount;
     CMatrix cIdentity(true);
     m_iGroup = 0;
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, (D3DMATRIX*)&cIdentity);
@@ -177,7 +177,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
         unsigned int u = 0;
         WORD wVertex = 0;
         WORD wIndex = 0;
-        WORD uVCount = 0;
+        uVCount = 0;
         WORD uICount = 0;
         WORD wFirstVertex = 0;
         WORD wFirstIndex = 0;

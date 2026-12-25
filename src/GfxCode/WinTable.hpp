@@ -263,7 +263,12 @@ public:
     void NotifyHover(int iRow, SWinTableCell* pcCell, bool bOn)
     {
         for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
-            m_cTableNotify[i]->OnHover(m_sRef.m_iId, iRow, pcCell, bOn);
+            m_cTableNotify[i]->OnHover(GetId(), iRow, pcCell, bOn);
+    }
+    void NotifyLeave(int iRow)
+    {
+        for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+            m_cTableNotify[i]->OnHover(GetId(), iRow, m_pcHoverCell, false);
     }
 
     CLinkIDList<SWinTableCol, unsigned int> m_cCols;     // +0x114

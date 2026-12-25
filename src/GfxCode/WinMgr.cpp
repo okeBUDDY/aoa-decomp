@@ -9,7 +9,7 @@
 #define WINMGR_MAGIC    0x8e331600
 #define WINMGR_VERSION  0x00010001
 
-int CWinMgr::s_iNextId;
+int CWinMgr::s_iNextId = 1;
 
 // FUNCTION: 0x5141e0
 CWinMgr::CWinMgr()

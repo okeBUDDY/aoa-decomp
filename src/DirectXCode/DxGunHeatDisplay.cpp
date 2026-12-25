@@ -3,7 +3,7 @@
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Mutex.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -215,23 +215,24 @@ void CDxGunHeat::Build()
 }
 
 // FUNCTION: 0x530b60 ?SetPos@CDxGunHeat@@QAEXMM@Z
-// Near miss: 4 bytes, operand order of an address in the last loop.
+// pcThis makes no code of its own; it only moves the compiler's numbering, which settles one address sum in the last loop.
 void CDxGunHeat::SetPos(float fX, float fY)
 {
-    if (fX == m_vPos.x && fY == m_vPos.y)
+    CDxGunHeat* pcThis = this;
+    if (fX == m_vPos.x && fY == pcThis->m_vPos.y)
         return;
     m_vPos.Set(fX, fY, 0.0f);
-    if (m_dwText && g_pDx7Api)
+    if (pcThis->m_dwText && g_pDx7Api)
     {
         POINT ptText;
         ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
-        ptText.y = (int)m_vPos.y - 4;
-        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
+        ptText.y = (int)pcThis->m_vPos.y - 4;
+        g_pDx7Api->m_pTextMgr->PlaceText(0, pcThis->m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
     }
 
     float* pfDisc = m_cDisc.GetVertex(0);
     WORD wDiscSkip = m_cDisc.GetStride() - 2;
-    WORD wRingSkip = m_cRing.GetStride() - 2;
+    WORD wRingSkip = pcThis->m_cRing.GetStride() - 2;
     WORD wQuarter = m_iSegments >> 2;
 
     float* pfRing = m_cRing.GetVertex(0);
@@ -241,10 +242,10 @@ void CDxGunHeat::SetPos(float fX, float fY)
     pf += wSkip + 1
 
     int i;
-    PUT_POINT(pfDisc, wDiscSkip, m_vPos.x, m_vPos.y);
+    PUT_POINT(pfDisc, wDiscSkip, m_vPos.x, pcThis->m_vPos.y);
     for (i = 0; i < wQuarter; i++)
     {
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cOuterEdge[i].x, m_vPos.y - m_cOuterEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, pcThis->m_vPos.x - m_cOuterEdge[i].x, m_vPos.y - pcThis->m_cOuterEdge[i].y);
         PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cInnerEdge[i].x, m_vPos.y - m_cInnerEdge[i].y);
         PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - m_cDiscEdge[i].x, m_vPos.y - m_cDiscEdge[i].y);
     }

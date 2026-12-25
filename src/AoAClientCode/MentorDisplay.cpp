@@ -257,6 +257,7 @@ void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
+// Near miss: 9 lines, the order of the two registers in four address sums and where 0x1f0 is loaded.
 // FUNCTION: 0x46fbe0 ?Layout@CMentorDisplay@@QAEXXZ
 void CMentorDisplay::Layout()
 {
@@ -294,7 +295,7 @@ void CMentorDisplay::Layout()
     sPlace.bottom -= 3;
     m_cBlock.SetRect(m_iBack, &sPlace);
 
-    sPlace.Set(0, m_sTopLeft.y, m_sInner.right - m_sInner.left, m_sInner.bottom - m_sInner.top - m_sBottomEnd.y);
+    sPlace.SetAll(0, m_sTopLeft.y, m_sInner.right - m_sInner.left, m_sInner.bottom - m_sInner.top - m_sBottomEnd.y);
     m_cTable.SetMargins(10, 10, 10, 7);
     m_cTable.SetRect(&sPlace);
 

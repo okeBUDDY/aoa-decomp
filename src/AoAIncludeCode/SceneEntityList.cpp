@@ -7,16 +7,11 @@
 
 static CEntityListView* g_pcListView;       // 0x5e41ec
 
-// FILLER: the original's constructor holds something that takes up inlining budget here,
-// so that CSceneEntityList's constructor calls AddItem (0x4c4340) instead of expanding it.
-// What it was is unknown; seven empty calls (six are not enough) stand in for it.
-inline void InlineFiller() {}
-
 CEntityListView::CEntityListView()
     : m_cLists(true)
 {
 #line 42 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
-    InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); InlineFiller(); AOA_ASSERT(g_pcWorld);
+    AOA_ASSERT(g_pcWorld);
     g_pcWorld->AddView((CClassView*)this);
 }
 

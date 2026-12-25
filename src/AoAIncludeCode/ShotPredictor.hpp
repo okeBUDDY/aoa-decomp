@@ -26,6 +26,12 @@ struct SShotPrediction
         m_vScreen.SetAll(-1.0f);
         SetTime(-1.0f);
     }
+    void SetMiss()                      // (placeholder name) the same as Clear, without its setters
+    {
+        m_iResult = SHOT_NONE;
+        m_vScreen.Set(-1.0f, -1.0f, -1.0f);
+        m_fTime = -1.0f;
+    }
 
     void SetResult(int iResult) { m_iResult = iResult; }
     void SetTime(float fTime) { m_fTime = fTime; }

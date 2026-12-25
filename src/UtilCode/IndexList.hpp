@@ -139,17 +139,13 @@ public:
         }
         return NULL;
     }
-    void DeleteItems()
+    void DeleteAll()
     {
         for (unsigned int i = 0; i < m_cPtrList.m_uCount; i++)
             if (m_cPtrList[i] != NULL)
                 delete m_cPtrList[i];
-    }
-    void DeleteAll()
-    {
-        DeleteItems();
         m_cPtrList.Remove(-1, -1);
-        m_cFree.RemoveAll();
+        m_cFree.Remove(-1, -1);
         m_uCurrent = (unsigned int)-1;
         if (m_bNoFirst)
         {

@@ -59,6 +59,8 @@ class CDxGunHeatDisplay : public CGfxWinBase, public CLifeLinker    // 0x160 byt
 public:
     CDxGunHeatDisplay();                                        // 0x52fd60
     // implicit dtor (0x52fe50)
+    virtual bool Unknown4() { return CGfxWinBase::Unknown4(); }       // slot 4 0x4ed540
+    virtual bool ClearDirty() { return CGfxWinBase::ClearDirty(); }   // slot 5 0x4ea110
     virtual bool MoveTo(int iX, int iY, bool bRedraw);          // 0x530110
     // the ship went away
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x530050

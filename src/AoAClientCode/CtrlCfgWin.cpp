@@ -1,6 +1,8 @@
 // AoAClientCode\CtrlCfgWin.cpp: the window that shows and changes what the keys
 // and the joystick do.
 #include "StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x462b80.
+#include "../UtilCode/Random.hpp"      // unused
 #include "CtrlCfgWin.hpp"
 #include "AoAScene.h"
 #include "../DirectXCode/DxSurface.hpp"
@@ -33,7 +35,8 @@ CCtrlCfgWin::CCtrlCfgWin()
     m_cBlock.Setup(1, 1, 0, 1);
     m_cBtnBlock.Setup(1, 1, 0, 1);
     SetCanActivate(true);
-    Attach(this);
+    CCtrlCfgWin* pcThis = this;
+    Attach(pcThis);
     m_cKeys.SetName("Key Table");
     AddChild(&m_cKeys, false);
     m_cKeys.MoveTo(100, 100);
@@ -436,7 +439,7 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr*
             m_pcKeyMgr->SetHelpBox(&m_cEdit);
             if (m_bShowHint)
             {
-                m_cStatus.SetCell(0, 0, "Hint: You must hit the <Enter> key to apply a change or <Esc> to discard it.", 0, &m_sWarnColor);
+                m_cStatus.SetCell(0, 0, "Hint: You must hit the <Enter> key to apply a change or <Esc> to discard a change.", 0, &m_sWarnColor);
                 m_bShowHint = false;
             }
         }
@@ -445,7 +448,6 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr*
     }
 }
 
-// Near miss: 1 byte, the operand order of one lea (the right edge of the "Restore Defaults" button).
 // FUNCTION: 0x4639a0 ?Setup@CCtrlCfgWin@@QAEXPAVCDx3DSurface@@@Z
 void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
 {
@@ -521,7 +523,9 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     sSize.Set(m_cText.GetSize(psBtn->m_iLine)->x, m_cText.GetSize(psBtn->m_iLine)->y);
     int iBtnWidth = sSize.x + 28;
     psBtn->m_iWidth = iBtnWidth;
-    sRect.SetPosSize(m_cKeys.m_sWindow.right - iBtnWidth - 15, m_cKeys.m_sWindow.bottom + 10, iBtnWidth, 31);
+    // an old variable takes the left edge: a new one would swap the operands of the width sum
+    iBlock = m_cKeys.m_sWindow.right - iBtnWidth - 15;
+    sRect.SetPosSize(iBlock, m_cKeys.m_sWindow.bottom + 10, iBtnWidth, 31);
     psBtn->m_pcBtn->SetRect(&sRect);
     m_cBlock.SetFrame(psBtn->m_iBlock, &sRect, &SWinPoint(9, 9));
     sRect.left += 14;
@@ -765,7 +769,7 @@ void CCtrlCfgWin::DeleteKey(int iRow)
             m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
         }
         else
-            m_cStatus.SetCell(0, 0, "Cannot remove only key (at least one Action must exist for each item).", 0, &m_sTextColor);
+            m_cStatus.SetCell(0, 0, "Cannot remove only key (at least one Action must exist for each item)", 0, &m_sTextColor);
         m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
     }
 }

@@ -6,19 +6,15 @@
 #include "../UtilCode/AoAAssert.hpp"
 
 // FUNCTION: 0x5151c0 ??0CWinSlider@@QAE@XZ
-// Near miss: registers only.
 CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
 {
     m_bHorizontal = false;
     m_iMin = 0;
-    m_iMinThumb = 20;
     m_iMax = 0;
     m_iPos = 0;
     m_iPage = 0;
-    m_sThumbMargins.left = 0;
-    m_sThumbMargins.top = 0;
-    m_sThumbMargins.right = 0;
-    m_sThumbMargins.bottom = 0;
+    m_iMinThumb = 20;
+    m_sThumbMargins.SetAll(0, 0, 0, 0);
     m_bDragX = 0;
     m_bDragY = 0;
     m_bUnk5b2 = 0;
@@ -344,14 +340,14 @@ SWinTableImage* CWinTable::GetCellImage(int iRow, int iCol)
 }
 
 // FUNCTION: 0x5160b0 ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
-// Near miss: registers only.
+// Near miss: the original loads the wheel notches into a register first (8 lines).
 CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
     if (!m_bVisible)
         return pcHit;
-    int iX = pcMouse->m_iCursorX;
-    int iY = pcMouse->m_iCursorY;
+    int iX = pcMouse->GetX();
+    int iY = pcMouse->GetY();
     CVarArray<SWinTableCol*> cCols(true);
     cCols.SetSize(GetLastColumn()->m_iIndex + 1);
     cCols.SetBytes();
@@ -360,7 +356,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
         cCols[pcColNode->m_pcItem->m_iIndex] = pcColNode->m_pcItem;
     bool bOver = HitTest(iX, iY);
     if (m_pcSlider && bOver && pcMouse->m_bWheelMoved)
-        m_pcSlider->SetPos(m_pcSlider->m_iPos + pcMouse->m_iWheel * (m_iLines / -3));
+        m_pcSlider->Step(pcMouse->m_iWheel * (m_iLines / -3));
     if (bOver && pcMouse->m_bShowCursor)
     {
         iX -= m_sScreen.left;
@@ -387,19 +383,18 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
             int iTop = m_sInner.top;
             for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode; pcRowNode = pcRowNode->m_pcNext)
             {
-                int iHeight = pcRowNode->m_pcItem->m_iHeight;
-                if (iHeight <= 0)
-                    iHeight = m_iRowHeight;
+                SWinTableRow* psRow = pcRowNode->m_pcItem;
+                int iHeight = psRow->m_iHeight > 0 ? psRow->m_iHeight : m_iRowHeight;
                 if (iY >= iTop && iY < iHeight + iTop)
                 {
-                    SWinTableCell* pcCell = pcRowNode->m_pcItem->GetCell(iCol, false);
+                    SWinTableCell* pcCell = psRow->GetCell(iCol, false);
                     if (pcCell != m_pcHoverCell)
                     {
                         if (m_pcHoverCell)
                         {
                             if (cCols[m_pcHoverCell->m_iCol]->m_bHover)
                                 m_pcHoverCell->m_bHoverChanged = true;
-                            NotifyHover(-1, m_pcHoverCell, false);
+                            NotifyLeave(-1);
                         }
                         if (pcCell)
                         {
@@ -411,7 +406,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
                     if (pcMouse->m_bChanged)
                     {
                         for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
-                            m_cTableNotify[i]->OnClick(m_sRef.m_iId, iLine, pcCell, pcMouse);
+                            m_cTableNotify[i]->OnClick(GetId(), iLine, pcCell, pcMouse);
                     }
                     m_pcHoverCell = pcCell;
                     break;
@@ -432,7 +427,7 @@ Leave:
         if (!bOver && m_bMouseOver)
             iRow = -2;
         if (m_pcHoverCell || (!bOver && m_bMouseOver))
-            NotifyHover(iRow, m_pcHoverCell, false);
+            NotifyLeave(iRow);
     }
     m_pcHoverCell = NULL;
 Done:
@@ -456,7 +451,6 @@ static inline void DrawCell(ITableDrawNotify* pcNotify, int iId, SWinTableDraw* 
 }
 
 // FUNCTION: 0x5164e0 ?Update@CWinTable@@UAEXXZ
-// Near miss: a few registers.
 void CWinTable::Update()
 {
     if (GetColumnCount() == 0 || !m_pcDrawNotify)
@@ -475,7 +469,8 @@ void CWinTable::Update()
     cCols.SetBytes();
     SRect sInner;
     GetInnerScreenRect(&sInner);
-    int iX = sInner.left;
+    // the left edge of the next column, later the bottom edge of the row
+    int iEdge = sInner.left;
     for (CWinTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode; pcColNode = pcColNode->m_pcNext)
     {
         SWinTableCol* pcItem = pcColNode->m_pcItem;
@@ -483,10 +478,10 @@ void CWinTable::Update()
         SWinTableDraw* psDraw = &cDraw[pcCol->m_iIndex];
         psDraw->m_dwUnk0c = pcCol->m_dwUnk28;
         psDraw->m_psColor = &pcCol->m_sColor;
-        psDraw->m_sScreen.left = pcCol->m_iIndent + iX;
-        psDraw->m_sScreen.right = iX + pcCol->m_iWidth - 1;
+        psDraw->m_sScreen.left = pcCol->m_iIndent + iEdge;
+        psDraw->m_sScreen.right = iEdge + pcCol->m_iWidth - 1;
         cCols[pcCol->m_iIndex] = pcCol;
-        iX += m_iColGap + pcCol->m_iWidth;
+        iEdge += m_iColGap + pcCol->m_iWidth;
     }
     int iTop = sInner.top;
     int iOldLines = m_iLines;
@@ -494,19 +489,18 @@ void CWinTable::Update()
     for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode; pcRowNode = pcRowNode->m_pcNext)
     {
         SWinTableRow* pcRow = pcRowNode->m_pcItem;
-        int iBottom;
         if (pcRow->m_iHeight > 0)
-            iBottom = pcRow->m_iHeight + iTop - 1;
+            iEdge = pcRow->m_iHeight + iTop - 1;
         else
-            iBottom = m_iRowHeight + iTop - 1;
-        if (iBottom > m_sScreen.bottom)
+            iEdge = m_iRowHeight + iTop - 1;
+        if (iEdge > m_sScreen.bottom)
             break;
         for (CWinTableCellNode* pcNode = pcRow->m_cCells.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
             SWinTableCell* pcCell = pcNode->m_pcItem;
             SWinTableDraw* psDraw = &cDraw[pcCell->m_iCol];
             psDraw->m_sScreen.top = iTop;
-            psDraw->m_sScreen.bottom = iBottom;
+            psDraw->m_sScreen.bottom = iEdge;
             psDraw->m_pcCell = pcCell;
             psDraw->m_dwData = pcCell->m_dwData;
             psDraw->m_iRow = pcCell->m_pcRow->m_iIndex;
@@ -557,7 +551,7 @@ void CWinTable::Update()
                 pcCell->m_uDirty = 0;
             }
         }
-        iTop = iBottom + m_iRowGap + 1;
+        iTop = iEdge + m_iRowGap + 1;
         pcRow->m_bDirty = false;
     }
     m_pcDrawNotify->OnDrawn(GetId(), m_iLines);

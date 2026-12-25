@@ -109,7 +109,7 @@ int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst)
 }
 
 // FUNCTION: 0x5107c0 ?AddPoint@CGfxLinePath@@QAEPAUSLinePathPoint@@ABVCVector@@K@Z
-// Near miss: 19 instructions, where y and z of a vector are loaded again or kept.
+// vDir.y is written through a reference in the last two places; the exe reads it back from memory there.
 SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
 {
     if (dwTime - m_dwLastTrim > m_dwMaxAge / 2)
@@ -156,6 +156,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
     SLinePathPoint* psNew;
     DWORD dwBefore;
     float fCos;
+    float& rfY = vDir.y;
     if (m_iLast != 0)
     {
 #line 300 "D:\\dv\\aoa\\src\\GfxCode\\GfxLinePath.cpp"
@@ -178,7 +179,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
             dwBefore = psStart->m_dwTime;
             float fX = rvPos.x - psStart->m_vPos.x;
             vDir.x = fX;
-            vDir.y = rvPos.y - psStart->m_vPos.y;
+            rfY = rvPos.y - psStart->m_vPos.y;
             vDir.z = rvPos.z - psStart->m_vPos.z;
             fMagnitude = vDir.GetLenDot();
 #line 339
@@ -195,7 +196,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
         psNew->m_dwTime = dwTime;
         float fX = rvPos.x - psLast->m_vPos.x;
         vDir.x = fX;
-        vDir.y = rvPos.y - psLast->m_vPos.y;
+        rfY = rvPos.y - psLast->m_vPos.y;
         vDir.z = rvPos.z - psLast->m_vPos.z;
         fMagnitude = vDir.GetLenDot();
 #line 356

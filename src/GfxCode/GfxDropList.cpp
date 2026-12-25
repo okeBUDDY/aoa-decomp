@@ -227,7 +227,7 @@ void CGfxDropList::Hide()
 // FUNCTION: 0x4ea860 ?Unknown6@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
 {
-    bool bHit = HitTest(pcMouse->m_iCursorX, pcMouse->m_iCursorY);
+    bool bHit = HitTest(pcMouse->GetX(), pcMouse->GetY());
     if (!m_bVisible || CGfxWinBase::Unknown6(pcMouse) != NULL)
     {
         if (bHit)
@@ -242,8 +242,8 @@ CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
         return NULL;
     }
 
-    int iX = pcMouse->m_iCursorX - m_rcHit.left;
-    int iY = pcMouse->m_iCursorY - m_rcHit.top;
+    int iX = pcMouse->GetX() - m_rcHit.left;
+    int iY = pcMouse->GetY() - m_rcHit.top;
     if (m_bCloseOnLeave && iX >= m_rcOpen.left && iX <= m_rcOpen.right &&
         iY >= m_rcOpen.top && iY <= m_rcOpen.bottom && !m_bVisible)
         Show();
@@ -274,9 +274,9 @@ CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
     else if (m_pcHotNode && m_pcHotNode->m_pcItem->m_iState == BTN_STATE_DOWN)
         return this;
 
-    iY = pcMouse->m_iCursorY;           // reusing iY is closer (decomp-permuter): 6 -> 4 bytes off
+    iY = pcMouse->GetY();
     SDropItem* pcHit = NULL;
-    CDropNode* pcNode = NodeAt(pcMouse->m_iCursorX, iY);
+    CDropNode* pcNode = NodeAt(pcMouse->GetX(), iY);
     if (pcNode)
         pcHit = pcNode->m_pcItem;
     if (pcNode != m_pcHotNode)

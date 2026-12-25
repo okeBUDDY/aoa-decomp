@@ -228,7 +228,6 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFl
 }
 
 // FUNCTION: 0x5371e0 ?AddFaces@CDxMesh@@QAEIAAV?$CVarArray@USMeshFace@@@@G_N@Z
-// Near miss: one add is scheduled an instruction later in the exe.
 unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList, WORD wFirstVertex, bool bReplace)
 {
     unsigned int uFaces = rcFaceList.GetCount();
@@ -240,9 +239,10 @@ unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList, WORD wFirstVert
     AOA_ASSERT(puiIndexData);
     for (unsigned int i = 0; i < uFaces; i++)
     {
-        puiIndexData[i * 3] = rcFaceList[i].m_awVertex[0] + wFirstVertex;
-        puiIndexData[i * 3 + 1] = rcFaceList[i].m_awVertex[1] + wFirstVertex;
-        puiIndexData[i * 3 + 2] = rcFaceList[i].m_awVertex[2] + wFirstVertex;
+        WORD* puiDest = &puiIndexData[i * 3];
+        puiDest[0] = rcFaceList[i].m_awVertex[0] + wFirstVertex;
+        puiDest[1] = rcFaceList[i].m_awVertex[1] + wFirstVertex;
+        puiDest[2] = rcFaceList[i].m_awVertex[2] + wFirstVertex;
     }
     return uFirst;
 }
@@ -268,13 +268,14 @@ void CDxMesh::MakeFaceLines()
         AOA_ASSERT(puiIndexData);
         MakeFaceCenters();
         for (unsigned int i = 0; i < uIndices; i++)
-            *puiIndexData++ = (WORD)i;
+            puiIndexData[i] = (WORD)i;
         float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
         for (unsigned int uFace = 0; uFace < pcBase->m_cPlanes.GetCount(); uFace++)
         {
+            unsigned int uFirst = uFace << 1;
             CVector* pvCenter = &m_cFaceCenters[uFace];
-            float* pfPos = m_cFaceLines.GetVertex(uFace * 2);
-            DWORD* pdwColor = m_cFaceLines.GetDiffuse(uFace * 2);
+            float* pfPos = m_cFaceLines.GetVertex(uFirst);
+            DWORD* pdwColor = m_cFaceLines.GetDiffuse(uFirst);
             *(CVector*)pfPos = *pvCenter;
             *pdwColor = 0x11ff;
             pfPos += uStride;
@@ -326,13 +327,14 @@ void CDxMesh::MakeVertexLines()
         WORD* puiIndexData = m_cVertexLines.AddIndices(uIndices, false);
 #line 545
         AOA_ASSERT(puiIndexData);
-        for (unsigned int i = 0; i < uIndices; i++)
-            *puiIndexData++ = (WORD)i;
+        for (unsigned int i = 0; i < uIndices; i++, puiIndexData++)
+            *puiIndexData = (WORD)i;
         float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
         for (unsigned int uVertex = 0; uVertex < pcBase->m_cVertices.GetCount(); uVertex++)
         {
-            float* pfPos = m_cVertexLines.GetVertex(uVertex * 2);
-            DWORD* pdwColor = m_cVertexLines.GetDiffuse(uVertex * 2);
+            unsigned int uFirst = uVertex << 1;
+            float* pfPos = m_cVertexLines.GetVertex(uFirst);
+            DWORD* pdwColor = m_cVertexLines.GetDiffuse(uFirst);
             CVector vPos = pcBase->m_cVertices[uVertex].m_vPos;
             *(CVector*)pfPos = vPos;
             *pdwColor = 0xff1100;
@@ -448,13 +450,7 @@ void CDxMesh::SetGfxItem(CGfxItemBase* pcItem)
     pcItem->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
 }
 
-static inline bool HasTextureOp(const D3DDEVICEDESC7& rsDevice, DWORD dwOp)
-{
-    return (rsDevice.dwTextureOpCaps & dwOp) != 0;
-}
-
 // FUNCTION: 0x537e50 ?Build@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
-// Near miss: the exe tests the caps with and + test, we with shr + test.
 void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
 {
 #line 760 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
@@ -495,12 +491,12 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
         int iState = FindMeshState(rcStates, D3DTSS_COLOROP);
         if (iState >= 0)
         {
-            if (rcStates[iState].m_dwValue == D3DTOP_ADDSIGNED && !HasTextureOp(*psDevice, D3DTEXOPCAPS_ADDSIGNED))
+            if (rcStates[iState].m_dwValue == D3DTOP_ADDSIGNED && 0 == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADDSIGNED))
             {
                 g_cLog.Printf("Status: Replacing unsupported texture state with safe value.");
                 SetMeshState(rcStates, rcStates[iState].m_dwType, D3DTOP_MODULATE);
             }
-            if (rcStates[iState].m_dwValue == D3DTOP_ADD && !HasTextureOp(*psDevice, D3DTEXOPCAPS_ADD))
+            if (rcStates[iState].m_dwValue == D3DTOP_ADD && 0 == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADD))
             {
                 g_cLog.Printf("Status: Replacing unsupported texture state with safe value.");
                 SetMeshState(rcStates, rcStates[iState].m_dwType, D3DTOP_MODULATE);
@@ -510,7 +506,6 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
 }
 
 // FUNCTION: 0x5380e0 ?BuildEdges@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
-// Near miss: the face's address is added the other way round, 3 instructions.
 void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat)
 {
 #line 840
@@ -529,9 +524,10 @@ void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat)
             ClearTex();
     }
     AddVertices(pcMesh->m_cVertices, true, true);
-    for (unsigned int i = 0; i < pcMesh->m_cFaces.GetCount(); i++)
+    CVarArray<SMeshFace>& rcFaces = pcMesh->m_cFaces;
+    for (unsigned int i = 0; i < rcFaces.GetCount(); i++)
     {
-        AddFaceEdges(pcMesh->m_cFaces[i]);
+        AddFaceEdges(rcFaces[i]);
     }
 }
 

@@ -9,9 +9,9 @@
 #include "../GfxCode/GameWndMgr.hpp"
 
 // FUNCTION: 0x40b3c0 ??0CDamageDisp@@QAE@XZ
-// Near miss: only the constructor of m_cSystems is a call here.
 CDamageDisp::CDamageDisp()
 {
+    CDamageDisp* pcThis = this;
     m_pcImgFrame = NULL;
     m_bReady = false;
     m_iColsWidth = 50;
@@ -25,7 +25,7 @@ CDamageDisp::CDamageDisp()
     m_sGroundColor.m_sColor.SetRGB(0x18, 0x1b, 0x26);
     m_cTable.SetText("DamageTable");
     m_cTable.SetBackColor(SGfxColor(10, 10, 10));
-    m_cTable.HideHeader();
+    pcThis->m_cTable.HideHeader();
     m_cTable.SetPadding(2, 0);
     m_cTable.m_bWordWrap = false;
     m_cTable.SetNotify(this);
@@ -56,7 +56,7 @@ CDamageDisp::CDamageDisp()
     for (i = 0; i < m_cBtns.GetCount(); i++)
     {
         AddChild(&m_cBtns.m_pacList[i], false);
-        m_cBtns.m_pacList[i].AddListener(this, NULL);
+        m_cBtns.m_pacList[i].AddListener(pcThis, NULL);
         m_cBtns.m_pacList[i].SetMode(false, true);
         m_cBtns.m_pacList[i].Press();
     }

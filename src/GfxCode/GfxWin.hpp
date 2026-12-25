@@ -125,14 +125,14 @@ public:
     void AddChild(CGfxWin* pcWin, bool bOwnsWin);    // 0x511350
     void SetName(const char* pcName);                // 0x511370
     void SetMgr(CWinMgr* pcMgr);                     // 0x511400
-    void SetGrab(int iX, int iY) { m_iGrabX = iX; m_iGrabY = iY; }
+    void SetGrab(int iX, int iY) { m_sGrab.x = iX; m_sGrab.y = iY; }
     bool IsVisible() const { return m_bVisible; }
     int GetWidth() const { return m_sWindow.GetWidth(); }
     int GetHeight() const { return m_sWindow.GetHeight(); }
     bool MoveTo(const SRect& rsRect) { return MoveTo(rsRect.left, rsRect.top); }
     bool MoveTo(int iX, int iY);                     // 0x511440 true if the window moved
     void SetPosSize(int iX, int iY, int iWidth, int iHeight);   // 0x511620
-    void Drag(int iX, int iY);                       // 0x511650
+    bool Drag(int iX, int iY);                       // 0x511650 true if the window moved
     bool SetSize(int iWidth, int iHeight);           // 0x5116b0 true if the size changed
     void SetRect(const SRect* psRect);               // 0x511860
     void SetLimits(bool bX, bool bY, const SRect* psLimits);    // 0x5118a0
@@ -228,12 +228,9 @@ public:
     unsigned long m_dwUnk28;         // +0x28
     unsigned long m_dwUnk2c;         // +0x2c
     SRect         m_sLimits;         // +0x30
-    int           m_iGrabX;          // +0x40 cursor offset in the window while dragged
-    int           m_iGrabY;          // +0x44
-    int           m_iMinWidth;       // +0x48
-    int           m_iMinHeight;      // +0x4c
-    int           m_iMaxWidth;       // +0x50
-    int           m_iMaxHeight;      // +0x54
+    POINT         m_sGrab;           // +0x40 cursor offset in the window while dragged
+    SIZE          m_sMinSize;        // +0x48
+    SIZE          m_sMaxSize;        // +0x50
     SRect         m_sBorder;         // +0x58
     SWinColor     m_sColor;          // +0x68
     SWinColor     m_sBackColor;      // +0x6c
@@ -258,6 +255,13 @@ public:
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}
 };
 
+// Two values of a button that nothing in the exe reads (roles unknown).
+struct SWinBtnTimes
+{
+    unsigned long m_dwUnk0;
+    unsigned long m_dwUnk4;          // 120 at first
+};
+
 class CWinBtn : public CGfxWin
 {
 public:
@@ -273,8 +277,7 @@ public:
     unsigned char m_bUnk10c1 : 1;
     unsigned long m_uUnk110 : 30;    // +0x110
     int           m_iMode;           // +0x114 0 = push button, 1 = toggle
-    unsigned long m_dwUnk118;        // +0x118
-    unsigned long m_dwUnk11c;        // +0x11c
+    SWinBtnTimes  m_sTimes;          // +0x118
     CVarArray<IWinBtnNotify*> m_cBtnNotify;   // +0x120
 };
 

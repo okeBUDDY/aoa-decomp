@@ -589,14 +589,16 @@ static inline float Abs(float f) { return f > 0 ? f : -f; }
 static inline bool IsZero(const CVector& rvVec) { return rvVec.x == 0 && rvVec.y == 0 && rvVec.z == 0; }
 
 // FUNCTION: 0x55c540 ?UpdateView@CDxTgtWin@@QAEXXZ
-// Near miss: the last NormalizeLen is expanded in the exe.
+// Near miss: 28 bytes, only the order of the factors in the cross products (the exe has the x parts in line with y and z).
 // Looks along the way to the target, turned so that the own ship's up is up.
 void CDxTgtWin::UpdateView()
 {
     m_dwViewCount++;
     if (!m_bView || !m_pcTarget)
         return;
-    CGameShipLabel* pcLabel = m_pcTarget->GetLabel();
+    CGameShipLabel* pcLabel = NULL;
+    if (m_pcTarget)
+        pcLabel = m_pcTarget->GetLabel();
     if (!pcLabel)
         return;
     CGameShipLabel* pcSelf = g_pGame->m_acSelf[0].GetLabel();
@@ -606,13 +608,15 @@ void CDxTgtWin::UpdateView()
     float fDot = Abs(vDir.Dot(vUp));
     if (fDot > 0.7071f)
     {
-        GetRightAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vRight);
+        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        GetRightAxis(pcFrame, vRight);
         vUp = vDir;
         vUp.CrossWith(vRight);
-        if (IsZero(vUp))
+        if (IsZero(vUp) == true)
         {
             CVector vAxis;
-            GetDirAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vAxis);
+            pcFrame = pcSelf->m_cModel.GetFrame();
+            GetDirAxis(pcFrame, vAxis);
             vUp = vDir;
             vUp.CrossWith(vAxis);
         }
@@ -623,13 +627,15 @@ void CDxTgtWin::UpdateView()
     }
     else
     {
-        GetUpAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vUp);
+        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        GetUpAxis(pcFrame, vUp);
         vRight = vUp;
         vRight.CrossWith(vDir);
-        if (IsZero(vRight))
+        if (IsZero(vRight) == true)
         {
             CVector vAxis;
-            GetDirAxis(pcSelf->m_cModel.m_cFrame.GetMatrix(), vAxis);
+            pcFrame = pcSelf->m_cModel.GetFrame();
+            GetDirAxis(pcFrame, vAxis);
             vRight = vDir;
             vRight.CrossWith(vAxis);
         }
@@ -638,8 +644,9 @@ void CDxTgtWin::UpdateView()
         vUp.CrossWith(vRight);
         vUp.NormalizeLen();
     }
-    float fDist = (float)((m_rcView.GetWidth() >> 1) / tan(0.261799387799149) * pcLabel->m_fUnk164 * 0.8f /
-        (m_rcView.GetWidth() >> 1));
+    float fTan = (float)tan(0.261799387799149);
+    float fHalf = (float)(m_rcView.GetWidth() >> 1);
+    float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcLabel->m_fUnk164 * 0.8f / fHalf;
     CVector vPos = (CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
     vPos -= fDist * vDir;
     m_bViewDirty = true;

@@ -273,7 +273,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     return true;
 }
 
-// The out-of-line Add copy for the 64-byte records (near miss: the element copy loop schedules differently).
+// The out-of-line Add copy for the 64-byte records.
 // FUNCTION: 0x47bec0 ?Add@?$CVarArray@USLoginRecord64@@@@QAEIIPBUSLoginRecord64@@@Z
 
 // CVarArray<8-byte POD>::Remove, folded by the linker with every other 8-byte instance.

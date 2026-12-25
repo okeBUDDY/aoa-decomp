@@ -62,6 +62,21 @@ public:
         }
     }
 
+    // the numbers of the rows from pcNode on, and of their systems
+    void NumberRows(CPtrDNode<CShipSysBarFrame>* pcNode)
+    {
+        int i = 0;
+        for (; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CShipSystem* pcSystem = pcNode->m_pcItem->GetLinkToBase();
+            if (pcSystem)
+            {
+                m_pcSystems->MoveSystem(pcSystem, i);
+                pcNode->m_pcItem->SetOrder(i++);
+            }
+        }
+    }
+
     CVarArray<SGfxColor> m_cColors;     // +0x12c
     CGfx50a250*      m_pcTitleFont;     // +0x140 (the original's name)
     CPtrDataList<CShipSysBarFrame> m_cFrames;   // +0x144 owns them, in the player's order

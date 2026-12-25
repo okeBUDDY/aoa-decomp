@@ -312,24 +312,24 @@ public:
 // add an item under a node ID; with m_bUnk set an existing node for the same
 // ID is replaced
 template <class D>
-CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem)
+CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, const unsigned long& rcID, bool bOwnsItem)
 {
 #line 382
     AOA_ASSERT(pcItem);
     if (m_bUnk)
     {
-        CNode* pcFound = FindNode(pcItem);
-        if (pcFound)
+        CNode* pcNode = FindNode(pcItem);
+        if (pcNode)
         {
 #line 396
-            AOA_ASSERT(pcFound->GetNodeID() == rdwNodeID);
-            return pcFound;
+            AOA_ASSERT(pcNode->GetNodeID() == rcID);
+            return pcNode;
         }
-        CNode* pcOld = FindNodeByID(rdwNodeID);
+        CNode* pcOld = FindNodeByID(rcID);
         if (pcOld)
             delete pcOld;
     }
-    CNode* pcNode = new CNode(this, pcItem, &rdwNodeID);
+    CNode* pcNode = new CNode(this, pcItem, &rcID);
 #line 415
     AOA_ASSERT(pcNode == m_pcLastNode);
     pcNode->m_bOwnsItem = bOwnsItem;

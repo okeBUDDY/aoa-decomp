@@ -59,20 +59,24 @@ void CFxShape::Scale(float fScale)
         m_cKeys[i].m_fValue *= fScale;
 }
 
+// how far ahead a point beside the axis is on the edge of a cone
+static inline float GetConeDist(float fX, float fY, float fAngle)
+{
+    return sqrtf(fX * fX + fY * fY) / (float)tan(fAngle * 0.5f);
+}
+
 // FUNCTION: 0x546c50 ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 {
     float fA = g_pRandom->Ran1() - 0.5f;
     float fB = g_pRandom->Ran1() - 0.5f;
-    float fDist = sqrtf(fB * fB + fA * fA) / (float)tan(fAngle * 0.5f);
-    CVector vSide;
-    vSide.x = -m_vWorldDir.x;
-    vSide.y = m_vWorldDir.z;
-    vSide.z = m_vWorldDir.y;
+    CVector& rvDir = psParticle->m_vDir;
+    float fDist = GetConeDist(fB, fA, fAngle);
+    CVector vSide(-m_vWorldDir.x, m_vWorldDir.z, m_vWorldDir.y);
     CVector vUp;
     vUp.Cross(m_vWorldDir, vSide);
-    psParticle->m_vDir = vUp * fB + (vSide * fA + m_vWorldDir * fDist);
-    psParticle->m_vDir.Normalize();
+    rvDir = m_vWorldDir * fDist + vSide * fA + vUp * fB;
+    rvDir.Normalize();
 }
 
 // FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
@@ -228,9 +232,19 @@ bool CFxShape::Read(CDataStream* pcStream)
 
 // FUNCTION: 0x547d60 ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
 
+// reads the version; skips the rest of the block if it isn't ours (placeholder name)
+static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion)
+{
+    pcStream->Read(ruVersion);
+    if ((ruVersion & 0xffff0000) != FX_SHAPE_VERSION)
+    {
+        pcStream->SkipBlock();
+        return false;
+    }
+    return true;
+}
+
 // FUNCTION: 0x547df0 ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
-// Near miss: DeleteNode stays a call and Skip is expanded; with two more inline calls between
-// the reads and RemoveAll it matches.
 bool CFxShapeList::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;
@@ -241,12 +255,8 @@ bool CFxShapeList::Read(CDataStream* pcStream)
         return false;
     }
     unsigned int uVersion;
-    pcStream->Read(uVersion);
-    if ((uVersion & 0xffff0000) != FX_SHAPE_VERSION)
-    {
-        pcStream->SkipBlock();
+    if (!ReadVersion(pcStream, uVersion))
         return false;
-    }
     unsigned int uSize;
     pcStream->Read(uSize);
     unsigned int uCount;

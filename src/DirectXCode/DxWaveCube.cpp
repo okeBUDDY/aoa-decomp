@@ -12,7 +12,10 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ
     float fDX = rvPos.x - fX;
     float fDY = rvPos.y - fY;
     float fDZ = rvPos.z - fZ;
-    return (float)sqrt(fDX * fDX + fDY * fDY + fDZ * fDZ);
+    float fXX = fDX * fDX;
+    float fYY = fDY * fDY;
+    float fZZ = fDZ * fDZ;
+    return (float)sqrt(fXX + fYY + fZZ);
 }
 
 inline void SetUV(SFVFUV& r, float f) { r.u = f; r.v = f; }
@@ -71,7 +74,6 @@ void CDxWaveCube::Update(CDx7Api::SView* psView)
 }
 
 // FUNCTION: 0x5600b0 ?InitSimple@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
-// Near miss: which of the last CVector constructors keep Set a call.
 void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
 {
     m_eType = ceTypeSimple;
@@ -89,12 +91,12 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
     m_vCenter = (pcBox->m_vMax - pcBox->m_vMin) * 0.5f + pcBox->m_vMin;
     m_sSize.u -= fEdge;
     m_sSize.v -= fEdge;
-    m_acFaces[0].AddGrid(CVector(pcBox->m_vMin.x, m_vCenter.y, m_vCenter.z), CVector(0.0f, 0.0f, -1.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
+    m_acFaces[0].AddGrid(CVector(pcBox->GetMin().x, m_vCenter.y, m_vCenter.z), CVector(0.0f, 0.0f, -1.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
     m_acFaces[1].AddGrid(CVector(pcBox->m_vMax.x, m_vCenter.y, m_vCenter.z), CVector(0.0f, 0.0f, 1.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
     m_acFaces[2].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->m_vMax.z), CVector(-1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
-    m_acFaces[3].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->m_vMin.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
+    m_acFaces[3].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->GetMin().z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
     m_acFaces[4].AddGrid(CVector(m_vCenter.x, pcBox->m_vMax.y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 1.0f), m_sSize, m_sSegments);
-    m_acFaces[5].AddGrid(CVector(m_vCenter.x, pcBox->m_vMin.y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize, m_sSegments);
+    m_acFaces[5].AddGrid(CVector(m_vCenter.x, pcBox->GetMin().y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize, m_sSegments);
     m_sSize.u += fEdge;
     m_sSize.v += fEdge;
     m_cBox = *pcBox;
@@ -128,7 +130,6 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
 }
 
 // FUNCTION: 0x560600 ?UpdateSimple@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: 27 bytes, where the arguments of m_cOrder's Remove are pushed.
 void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
 {
     if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime)
@@ -181,7 +182,6 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
 }
 
 // FUNCTION: 0x5608f0 ?InitWavy@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
-// Near miss: which of the last CVector constructors keep Set a call.
 void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
 {
     m_eType = ceTypeWavy;
@@ -203,30 +203,28 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
     m_acFaces[0].AddGrid(CVector(pcBox->m_vMin.x, m_vCenter.y, m_vCenter.z), CVector(0.0f, 0.0f, -1.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
     m_acFaces[1].AddGrid(CVector(pcBox->m_vMax.x, m_vCenter.y, m_vCenter.z), CVector(0.0f, 0.0f, 1.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
     m_acFaces[2].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->m_vMax.z), CVector(-1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
-    m_acFaces[3].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->m_vMin.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
-    m_acFaces[4].AddGrid(CVector(m_vCenter.x, pcBox->m_vMax.y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 1.0f), m_sSize, m_sSegments);
+    m_acFaces[3].AddGrid(CVector(m_vCenter.x, m_vCenter.y, pcBox->GetMin().z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f), m_sSize, m_sSegments);
+    m_acFaces[4].AddGrid(CVector(m_vCenter.x, pcBox->GetMax().y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 1.0f), m_sSize, m_sSegments);
     m_acFaces[5].AddGrid(CVector(m_vCenter.x, pcBox->m_vMin.y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize, m_sSegments);
     m_sSize.u += fEdge;
     m_sSize.v += fEdge;
     float fSegments = m_sSegments.cx + 1.0f;
     for (i = 0; i < ceFaceCount; i++)
     {
-        CGfxList& rcFace = GetFace(i);
-        float* pfUV = rcFace.GetUV(0);
-        unsigned int uStride = rcFace.GetStride();
+        float* pfUV = GetFace(i).GetUV(0);
+        unsigned int uStride = GetFace(i).GetStride();
         for (int iY = 0; iY <= m_sSegments.cy; iY++)
         {
             float fV = iY * 3.0f / fSegments;
             for (int iX = 0; iX <= m_sSegments.cx; iX++)
             {
-                pfUV[1] = fV;
-                pfUV[0] = iX * 3.0f / fSegments;
+                SetPair(*(SFVFUV*)pfUV, iX * 3.0f / fSegments, fV);
                 pfUV += uStride;
             }
         }
     }
     m_cBox = *pcBox;
-    m_cEdges.Build(m_vCenter, m_sSize.u, (WORD)(m_sSegments.cx + 2));
+    m_cEdges.Build(m_vCenter, m_sSize.u, m_sSegments.cx + 2);
     m_dwTime = 0;
 }
 

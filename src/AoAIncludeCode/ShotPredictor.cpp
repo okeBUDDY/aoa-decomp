@@ -23,45 +23,10 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
     m_fScale = fScale;
 }
 
-static inline void SetScaled(CVector& rvTo, const CVector& rvVec, float fScale)
-{
-    rvTo.Set(rvVec.x * fScale, rvVec.y * fScale, rvVec.z * fScale);
-}
-
-static inline void SetScreenPart(float& rfPart, float fValue)
-{
-    rfPart = fValue;
-}
-
-// Solves the quadratic for the time of the hit: the earlier of the two times
-// that are not in the past. False if there is none.
-static inline bool SolveTime(float fRoot, float fA, float fB, float& fTime1, float& fTime2, float& fTime)
-{
-    if (fRoot < 0)
-        return false;
-    fRoot = (float)sqrt(fRoot);
-    fTime1 = (fRoot - fB) / (fA * 2.0f);
-    fTime2 = (-fB - fRoot) / (fA * 2.0f);
-    if (fTime1 >= 0 && fTime2 >= 0)
-    {
-        if (fTime1 < fTime2)
-            fTime = fTime1;
-        else
-            fTime = fTime2;
-    }
-    else if (fTime1 >= 0)
-        fTime = fTime1;
-    else if (fTime2 >= 0)
-        fTime = fTime2;
-    else
-        return false;
-    return true;
-}
-
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
-// Near miss: the exits of the solving part lie elsewhere, and three sums of
-// squares are added in another order (90 of 430 instructions).
+// NEAR MISS: 27 instructions; vVel and vTo have each other's place on the stack (in the exe vTo
+// and the temporary of the first product are one variable), and the squares of vDiff another order.
 // FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
@@ -72,7 +37,6 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     vVel -= pcSelf->m_cNode.m_vVelocity;
     const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
     const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
-    CVector vTo;
     float fTime;
     float fTime1;
     float fTime2;
@@ -83,27 +47,43 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
         CVector vDiff(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
         float fVel = vVel.GetLenRoot();
         fA = fSpeed * fSpeed - fVel * fVel;
-        fB = DotProduct(vDiff, vVel) * 2.0f;
+        fB = DotProduct(vVel, vDiff) * 2.0f;
         float fC = -SquareMagnitude(vDiff);
         fRoot = fB * fB - fC * fA * 4.0f;
     }
-    if (!SolveTime(fRoot, fA, fB, fTime1, fTime2, fTime))
+    if (fRoot < 0)
     {
-        psResult->Clear();
+        psResult->SetMiss();
         return;
     }
+    fRoot = (float)sqrt(fRoot);
+    fTime1 = (fRoot - fB) / (fA * 2.0f);
+    fTime2 = (-fB - fRoot) / (fA * 2.0f);
+    if (fTime1 < 0 && fTime2 < 0)
+    {
+        psResult->SetMiss();
+        return;
+    }
+    if (fTime1 >= 0 && fTime2 >= 0)
+    {
+        if (fTime1 < fTime2)
+            fTime = fTime1;
+        else
+            fTime = fTime2;
+    }
+    else if (fTime2 < 0)
+        fTime = fTime1;
+    else
+        fTime = fTime2;
     if (fTime < 0)
     {
         g_cLog.Printf("ASSERT_WARNING: Predictor Time1(%.2f) Time2 a(%.2f) b(%.2f)", fTime, fTime1, fTime2);
-        psResult->Clear();
+        psResult->SetMiss();
         return;
     }
 
-    SetScaled(vTo, vVel, fTime);
-    CVector vAim = vTo + rvTgt;
-    vTo.x = vAim.x - rvSelf.x;
-    vTo.y = vAim.y - rvSelf.y;
-    vTo.z = vAim.z - rvSelf.z;
+    CVector vAim = vVel * fTime + rvTgt;
+    CVector vTo(vAim.x - rvSelf.x, vAim.y - rvSelf.y, vAim.z - rvSelf.z);
     psResult->SetPos(vAim);
     psResult->SetDir(vTo);
     psResult->m_vDir /= psResult->m_vDir.GetLength();
@@ -124,18 +104,19 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
             fLen *= (1.0f / 13.0f);
             vVel *= fLen;
             vTo += vVel;
-            vTo /= vTo.GetLen();
+            vTo.NormalizeLen();
         }
         pcFrame->TransformBack(&vTo);
         if (vTo.z <= 0)
         {
-            psResult->Clear();
+            psResult->SetMiss();
             return;
         }
         float fCenterY = m_fCenterY;
         float fScale = m_fScale / vTo.z;
-        SetScreenPart(psResult->m_vScreen.x, vTo.x * fScale + m_fCenterX - 0.5f);
-        SetScreenPart(psResult->m_vScreen.y, -(vTo.y * fScale) + fCenterY - 0.5f);
+        psResult->m_vScreen.x = vTo.x * fScale + m_fCenterX - 0.5f;
+        float fY = -(vTo.y * fScale);
+        psResult->m_vScreen.y = fY + fCenterY - 0.5f;
         psResult->m_vScreen.z = m_fScale;
     }
 }

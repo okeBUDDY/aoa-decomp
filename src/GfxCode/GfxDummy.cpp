@@ -155,6 +155,18 @@ void CGfxDummy::SetShape(DWORD dwShape)
     OnBoxChanged(m_cBox);
 }
 
+// where it was hit, and the normal there in the dummy's own axes
+static inline void SetHitPos(SGfxHit* psHit, const CVector& rvPos)
+{
+    psHit->m_vPos = rvPos;
+}
+
+static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal)
+{
+    psHit->m_vLocalNormal = rvNormal;
+    psHit->m_vNormal = rvNormal;
+}
+
 // FUNCTION: 0x50faf0 ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 // Near miss: a few instructions are ordered differently.
 bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
@@ -213,9 +225,8 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMax
                 if (pcTest->m_bSpheres)
                 {
                     psHit->m_bUnk04 = true;
-                    psHit->m_vPos = vHit;
-                    psHit->m_vLocalNormal = vNormal;
-                    psHit->m_vNormal = vNormal;
+                    SetHitPos(psHit, vHit);
+                    SetHitNormal(psHit, vNormal);
                     GetWorldMatrix()->Transform(&psHit->m_vNormal);
                 }
                 return true;

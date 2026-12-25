@@ -67,6 +67,8 @@ public:
     }
     float GetRadius() const { return m_fRadius; }
     const CVector& GetCenter() const { return m_vCenter; }
+    const CVector& GetMin() const { return m_vMin; }
+    const CVector& GetMax() const { return m_vMax; }
     void UpdateCenter()
     {
         m_vCenter = m_vMax - m_vMin;

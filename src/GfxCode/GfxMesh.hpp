@@ -255,7 +255,7 @@ public:
     // works out the box, the planes and m_bTiled
     void Update();                                  // 0x4fee70
     // the plane of a triangle, and its normal
-    void UpdatePlane(CVector* pvNormal, WORD wFace);    // 0x5005c0
+    CVector UpdatePlane(WORD wFace);    // 0x5005c0
 
     bool ReadOld(CDataStream& rcStream, uint32 uVersion);   // 0x4ffdf0
     void SetAxes(const CMatrix3& rcAxes)

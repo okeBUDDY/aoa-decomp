@@ -7,7 +7,7 @@
 #include "../UtilCode/Random.hpp"
 
 extern CTimer* g_pTimer;            // 0x5e350c
-DWORD g_dwGunsOn;                   // 0x5e4284 gun groups switched on for every gun system
+DWORD g_dwGunsFiring;                   // 0x5e4284 which guns are firing, one bit per gun or gun group
 
 // FUNCTION: 0x4dbbf0 ??_GCGunShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4dd710 ??_ECGunShipSystem@@WEA@AEPAXI@Z
@@ -291,7 +291,7 @@ void CGunShipSystem::AddGun(int lGroup)
 #line 328
     AOA_ASSERT(lGroup < 32);
     m_dwGunMask |= 1 << lGroup;
-    if (g_dwGunsOn & (1 << lGroup))
+    if (g_dwGunsFiring & (1 << lGroup))
         SetGunState(lGroup, true);
 }
 
@@ -301,7 +301,7 @@ void CGunShipSystem::RemoveGun(int lGroup)
 #line 338
     AOA_ASSERT(lGroup < 32);
     m_dwGunMask &= ~(1 << lGroup);
-    if (g_dwGunsOn & (1 << lGroup))
+    if (g_dwGunsFiring & (1 << lGroup))
         SetGunState(lGroup, false);
 }
 

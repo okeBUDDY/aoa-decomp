@@ -194,20 +194,21 @@ void CRobotAI::TickMode5()
     }
 }
 
-// A random turn rate; the exe expands RandRange here one level further down than for X and Y.
-static inline int RandTurn(int iFrom, WORD wTo)
+// A random roll rate (placeholder name).
+static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip)
 {
-    return g_pRandom->RandRange(iFrom, wTo);
+    int iMin = -pcShip->m_sState.m_usTurnRateZ;
+    return pcRandom->RandRange(iMin, pcShip->m_sState.m_usTurnRateZ);
 }
 
-// NEAR MISS: 62 bytes: which copy of the Y rate is negated, and scratch registers after it.
 // FUNCTION: 0x4e6b10 ?Jink@CRobotAI@@QAEXXZ
 void CRobotAI::Jink()
 {
     m_dwModeTime = g_pTimer->GetNow() + m_sParams.m_iMsToNextJink;
     int iX = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateX, m_pcShip->m_sState.m_usTurnRateX);
-    int iY = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateY, m_pcShip->m_sState.m_usTurnRateY);
-    int iZ = RandTurn(-m_pcShip->m_sState.m_usTurnRateZ, m_pcShip->m_sState.m_usTurnRateZ);
-    m_pcShip->m_sState.SetTurn(iX * 0.3333333f, iY * 0.3333333f, iZ * 0.25f);
+    int iMinY = -m_pcShip->m_sState.m_usTurnRateY;
+    int iY = g_pRandom->RandRange(iMinY, m_pcShip->m_sState.m_usTurnRateY);
+    int iZ = RandRoll(g_pRandom, m_pcShip);
+    m_pcShip->m_sState.SetTurn(iX * 0.33333334f, iY * 0.33333334f, iZ * 0.25f);
     m_pcShip->m_sState.m_dwControls |= g_pRandom->RandBit() ? 1 : 0x20;
 }

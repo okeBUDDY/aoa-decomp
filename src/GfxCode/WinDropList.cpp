@@ -9,25 +9,18 @@
 
 #define KEY_ESCAPE_SHIFTED  0x91     // what KeyMgr reports for the second cancel key
 
-// Near miss: ours computes the listener pointer for Attach earlier.
 // FUNCTION: 0x513010 ??0CWinDropList@@QAE@XZ
 // FUNCTION: 0x513150 ??_GCWinDropList@@UAEPAXI@Z
 CWinDropList::CWinDropList() : CGfxWin(NULL), m_cDropNotify(true)
 {
-    m_bUnk118 = true;
     m_bDragX = 0;
     m_bDragY = 0;
     m_bUnk5b2 = 0;
     m_bUnk5b3 = 0;
-    m_sUnk11c.left = 0;
-    m_sUnk11c.top = 0;
-    m_sUnk11c.right = 0;
-    m_sUnk11c.bottom = 0;
+    m_bUnk118 = true;
+    m_sUnk11c.SetAll(0, 0, 0, 0);
     m_iDropHeight = 10;
-    m_sTextMargins.left = 0;
-    m_sTextMargins.top = 0;
-    m_sTextMargins.right = 0;
-    m_sTextMargins.bottom = 0;
+    m_sTextMargins.SetAll(0, 0, 0, 0);
     m_bUnk11a = true;
     m_bUnk11b = false;
     m_bUnk119 = false;
@@ -356,14 +349,13 @@ bool CWinTextBox::OnChar(unsigned char ucChar)
 }
 #pragma auto_inline(on)
 
-// Near miss (4 bytes): eax and edx swapped in the listener loop.
 // FUNCTION: 0x5140e0 ?OnMouse@CWinTextBox@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinTextBox::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
     if (!m_bVisible)
         return pcHit;
-    if (HitTest(pcMouse->m_iCursorX, pcMouse->m_iCursorY) && pcMouse->m_bChanged)
+    if (HitTest(pcMouse->GetX(), pcMouse->GetY()) && pcMouse->m_bChanged)
     {
         for (unsigned int i = 0; i < m_cTextNotify.GetCount(); i++)
             m_cTextNotify[i]->OnMouse(&m_sRef, pcMouse);

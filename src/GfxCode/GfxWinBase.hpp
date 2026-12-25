@@ -26,7 +26,7 @@ class CGfxWinPart : public CDxSurface
 struct SGfxColor;                    // AoA_Gfx.hpp
 
 // Window list in GfxWinMgr.cpp (ctor 0x4f1610, 0x24 bytes, vtable 0x59ebd0).
-// Each window is in at most one list (CGfxWinBase::m_pcMgr).
+// Each window is in at most one list (CGfxWinBase::m_pcWinMgr).
 class CGfxWinMgr
 {
 public:
@@ -233,7 +233,7 @@ public:
     SRect         m_rcHit;           // +0xf8
     SRect         m_rcSrc;           // +0x108 source rect on the surface
     CGfxWinMgr*   m_pcChildMgr;      // +0x118 owned
-    CGfxWinMgr*   m_pcMgr;           // +0x11c the list this window is in
+    CGfxWinMgr*   m_pcWinMgr;           // +0x11c the list this window is in
     CGfxWinBase*  m_pcParent;        // +0x120
     CGfxWinBase*  m_pcListener;      // +0x124
     unsigned long m_dwTag;           // +0x128 ('S' << 24) | low bits of this

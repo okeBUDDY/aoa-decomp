@@ -274,28 +274,20 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: 0x42f960 ?Layout@CShipSysMgrWin@@QAEXXZ
-// Near miss: the exe keeps the list node in a register and spills this; we do the opposite.
+// Near miss: the exe reads the first row before it compares the lists, and swaps ebx and ebp.
 void CShipSysMgrWin::Layout()
 {
     if (!m_pcSystems)
         return;
     CPtrDNode<CShipSysBarFrame>* pcNode = m_pcCurList->m_pcFirstNode;
-    int i = 0;
     if (m_pcCurList == &m_cFrames)
     {
-        for (; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            CShipSystem* pcSystem = pcNode->m_pcItem->GetLinkToBase();
-            if (pcSystem)
-            {
-                m_pcSystems->SetOrder(pcSystem, i);
-                pcNode->m_pcItem->SetOrder(i++);
-            }
-        }
+        NumberRows(pcNode);
     }
+    pcNode = m_pcCurList->m_pcFirstNode;
     int iY = ceTitleHeight;
     int iBottom = ((SRect&)m_rcClient).GetHeight();
-    for (pcNode = m_pcCurList->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    for (; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSysBarFrame* pcBar = pcNode->m_pcItem;
 #line 432
@@ -312,9 +304,9 @@ void CShipSysMgrWin::Layout()
 }
 
 // FUNCTION: 0x42fa60 ?Unknown4@CShipSysMgrWin@@UAE_NXZ
-// Near miss: 5 bytes, two address sums and the order of two subtractions.
 bool CShipSysMgrWin::Unknown4()
 {
+    CShipSysMgrWin* pcThis = this;
     CGfxWinBase::Unknown4();
     int iX = m_rcFrame.left + 36;
     int iWidth = iX - m_rcFrame.left + 1;
@@ -334,7 +326,7 @@ bool CShipSysMgrWin::Unknown4()
     CGfx50a250* pcFont = m_pcTitleFont;
     pcFont->Update();
     HFONT hFont = pcFont->m_hFont;
-    HDC hDC = m_pcSurface->GetDC();
+    HDC hDC = pcThis->m_pcSurface->GetDC();
     SetBkMode(hDC, TRANSPARENT);
     SelectObject(hDC, hFont);
     SetTextColor(hDC, m_cColors[3].GetRef() & 0xffffff);
@@ -351,7 +343,7 @@ bool CShipSysMgrWin::Unknown4()
     m_pcSurface->DrawVLineRGBA(iX - 3, 4, 2, m_cColors[2].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[1].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX - 1, 2, 5, m_cColors[1].GetARGB());
-    iWidth = m_rcFrame.right - m_rcFrame.left - iX + 1;
+    iWidth = ((SRect&)m_rcFrame).GetRange() - iX + 1;
     m_pcSurface->DrawHLineRGBA(iX - 1, 7, iWidth - 1, m_cColors[1].GetARGB());
     m_pcSurface->DrawHLineRGBA(iX, 8, iWidth, m_cColors[1].GetARGB());
     return true;

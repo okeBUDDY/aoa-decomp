@@ -22,7 +22,7 @@ CGfxWinMgr::CGfxWinMgr()
 CGfxWinMgr::~CGfxWinMgr()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->GetItem()->m_pcMgr = NULL;
+        pcNode->GetItem()->m_pcWinMgr = NULL;
     m_cWins.RemoveAll();
 }
 
@@ -54,16 +54,16 @@ void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
     AOA_ASSERT(pcGfxWin);
     if (!m_cWins.FindNode(pcGfxWin))
     {
-        if (pcGfxWin->m_pcMgr)
+        if (pcGfxWin->m_pcWinMgr)
         {
 #line 94
-            AOA_ASSERT(pcGfxWin->m_pcMgr != this);
-            pcGfxWin->m_pcMgr->Remove(pcGfxWin);
+            AOA_ASSERT(pcGfxWin->m_pcWinMgr != this);
+            pcGfxWin->m_pcWinMgr->Remove(pcGfxWin);
         }
         CGfxWinBase* pcWin = m_cWins.Add(pcGfxWin, bOwnsWin)->m_pcItem;
         if (m_pcGfxEngine)
             pcWin->SetGfxEngine(m_pcGfxEngine);
-        pcWin->m_pcMgr = this;
+        pcWin->m_pcWinMgr = this;
     }
     else
     {
@@ -80,10 +80,10 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
     CGfxWinNode* pcNode = m_cWins.FindNode(pcGfxWin);
     if (pcNode)
     {
-        if (pcGfxWin->m_pcMgr)
+        if (pcGfxWin->m_pcWinMgr)
         {
 #line 122
-            AOA_ASSERT(pcGfxWin->m_pcMgr == this);
+            AOA_ASSERT(pcGfxWin->m_pcWinMgr == this);
         }
         pcNode->m_bOwnsItem = false;
         delete pcNode;
@@ -94,10 +94,10 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
 }
 
 // FUNCTION: 0x4f1a50
-void CGfxWinMgr::Unknown4f1a50(unsigned long dwSurface)
+void CGfxWinMgr::Unknown4f1a50(unsigned long pcSurface)
 {
 #line 135
-    AOA_ASSERT(dwSurface);
+    AOA_ASSERT(pcSurface);
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Unknown4efb50();
 }

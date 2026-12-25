@@ -6,7 +6,7 @@
 
 extern bool g_bHideMeshes;          // 0x60784c
 
-int SDxObjId::s_iNextId = 0;
+int SDxObjId::s_iNextId = 1;
 
 // FUNCTION: 0x53b5b0 ??0CDxObj@@QAE@XZ
 // FUNCTION: 0x53b6e0 ??0CLifeLinker@@QAE@XZ

@@ -274,9 +274,8 @@ void CGfxMesh::Update()
     }
     SetBox(cBox);
     m_cPlanes.SetSize(m_cFaces.m_uCount);
-    CVector vNormal;
     for (i = 0; i < m_cFaces.m_uCount; i++)
-        UpdatePlane(&vNormal, i);
+        UpdatePlane(i);
 }
 
 // Writes a name, one inline level above CDataStream::Write.
@@ -590,14 +589,26 @@ static inline void SetSide(CVector& rvSide, const CVector& rvTo, const CVector& 
     rvSide.SetDiff(rvTo, rvFrom);
 }
 
-static inline void CopyNormal(CVector* pvTo, const CVector& rvNormal)
+static inline void SetCorner(CVector& rvCorner, const CVector& rvPos)
 {
-    *pvTo = rvNormal;
+    rvCorner = rvPos;
 }
 
-// FUNCTION: 0x5005c0 ?UpdatePlane@CGfxMesh@@QAEXPAVCVector@@G@Z
-// Near miss: the exe calls CVector::Set for Clear and one more GetLengthSq, which expand here.
-void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
+// the lengths of a face's sides, and which one is the longest
+static inline void MeasureSides(SMeshFace* psFace, const CVector& rvA, const CVector& rvB, const CVector& rvC)
+{
+    psFace->m_afLength[0] = Distance(rvA, rvB);
+    psFace->m_afLength[1] = Distance(rvC, rvB);
+    psFace->m_afLength[2] = Distance(rvA, rvC);
+    psFace->m_iLongest = 0;
+    if (psFace->m_afLength[1] > psFace->m_afLength[0])
+        psFace->m_iLongest = 1;
+    if (psFace->m_afLength[2] > psFace->m_afLength[psFace->m_iLongest])
+        psFace->m_iLongest = 2;
+}
+
+// FUNCTION: 0x5005c0 ?UpdatePlane@CGfxMesh@@QAE?AVCVector@@G@Z
+CVector CGfxMesh::UpdatePlane(WORD wFace)
 {
     SMeshFace* psFace = &m_cFaces.m_pacList[wFace];
     CVector vA;
@@ -606,41 +617,35 @@ void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
     vA = m_cVertices.m_pacList[psFace->m_awVertex[0]].m_vPos;
     vB = m_cVertices.m_pacList[psFace->m_awVertex[1]].m_vPos;
     vC = m_cVertices.m_pacList[psFace->m_awVertex[2]].m_vPos;
-    psFace->m_afLength[0] = Distance(vA, vB);
-    psFace->m_afLength[1] = Distance(vC, vB);
-    psFace->m_afLength[2] = Distance(vA, vC);
-    psFace->m_iLongest = 0;
-    if (psFace->m_afLength[1] > psFace->m_afLength[0])
-        psFace->m_iLongest = 1;
-    if (psFace->m_afLength[2] > psFace->m_afLength[psFace->m_iLongest])
-        psFace->m_iLongest = 2;
+    MeasureSides(psFace, vA, vB, vC);
     psFace->m_vUnk08.Clear();
     int iLongest = psFace->m_iLongest;
     SMeshPlane* psPlane = &m_cPlanes.m_pacList[wFace];
-    psPlane->m_vNormal = vC - vB;
-    psPlane->m_vNormal.CrossWith(vA - vB);
-    psPlane->m_vNormal.NormalizeLen();
+    CVector& rvNormal = psPlane->m_vNormal;
+    rvNormal = vC - vB;
+    rvNormal.CrossWith(vA - vB);
+    rvNormal.NormalizeLen();
     switch (iLongest)
     {
     case 0:
-        psPlane->m_vCorner = vA;
+        SetCorner(psPlane->m_vCorner, vA);
         psPlane->m_vSide1.SetDiff(vB, vA);
         psPlane->m_vSide2.SetDiff(vC, vA);
-        psPlane->m_vCorner2 = vC;
+        SetCorner(psPlane->m_vCorner2, vC);
         psPlane->m_vSide3.SetDiff(vB, vC);
         break;
     case 1:
-        psPlane->m_vCorner = vC;
+        SetCorner(psPlane->m_vCorner, vC);
         psPlane->m_vSide1.SetDiff(vB, vC);
         psPlane->m_vSide2.SetDiff(vA, vC);
-        psPlane->m_vCorner2 = vA;
+        SetCorner(psPlane->m_vCorner2, vA);
         psPlane->m_vSide3.SetDiff(vB, vA);
         break;
     case 2:
-        psPlane->m_vCorner = vA;
+        SetCorner(psPlane->m_vCorner, vA);
         psPlane->m_vSide1.SetDiff(vC, vA);
         SetSide(psPlane->m_vSide2, vB, vA);
-        psPlane->m_vCorner2 = vB;
+        SetCorner(psPlane->m_vCorner2, vB);
         SetSide(psPlane->m_vSide3, vC, vB);
         break;
     default:
@@ -648,7 +653,7 @@ void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
         AOA_ASSERT(false);
     }
     SetLengths(psPlane);
-    CopyNormal(pvNormal, psPlane->m_vNormal);
+    return rvNormal;
 }
 
 // the same as CVector::Dot, added up in the order that the compiler likes
@@ -787,8 +792,13 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
 // The product of two vectors, z last.
 static inline float DotFlatFirst(const CVector& a, const CVector& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }
 
+static inline float GetWayLen(const CVector& rvWay)
+{
+    return sqrtf(rvWay.x * rvWay.x + rvWay.y * rvWay.y + rvWay.z * rvWay.z);
+}
+
 // FUNCTION: 0x501280 ?Touches@CGfxMesh@@QAE_NPAPAVCVector@@0HPAUSGfxTouch@@@Z
-// Near miss: the first two terms of a few sums are swapped.
+// Near miss: 8 bytes; in vRel.Dot(vSide1) and vRel2.Dot(vSide1) the exe adds z before y.
 bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch* psTouch)
 {
     CVector avDir[4];
@@ -796,7 +806,7 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
     CVector avRel[4];
 
     psTouch->m_bHasNormal = false;
-    int iFaces = m_cFaces.m_uCount;
+    int iFaces = m_cFaces.GetCount();
     for (int i = 0; i < iLines; i++)
     {
         avRel[i] = *apvFrom[i] - m_cNode.GetPos();
@@ -806,9 +816,9 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
         if (afLen[i] <= 0.0f)
             return false;
     }
-    CVector vWay = *apvTo[3] - *apvFrom[3];
-    avDir[3] = vWay;
-    afLen[3] = sqrtf(Sqr(vWay.y) + Sqr(vWay.z) + Sqr(vWay.x));
+    avDir[3] = *apvTo[3] - *apvFrom[3];
+    CVector vWay = avDir[3];
+    afLen[3] = GetWayLen(vWay);
 
     for (int iFace = 0; iFace < iFaces; iFace++)
     {
@@ -816,9 +826,10 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
         const CVector& rvNormal = psPlane->m_vNormal;
         if (afLen[3] == 0.0f || rvNormal.Dot(vWay) < 0.0f)
         {
-            CVector vSide1 = psPlane->m_vSide1;
-            CVector vSide2 = psPlane->m_vSide2;
-            CVector vSide3 = psPlane->m_vSide3;
+            CVector vSide1, vSide2, vSide3;
+            vSide1 = psPlane->m_vSide1;
+            vSide2 = psPlane->m_vSide2;
+            vSide3 = psPlane->m_vSide3;
             float fLength2 = psPlane->m_fLength2;
             float fLength3 = psPlane->m_fLength3;
             float fLength1 = psPlane->m_fLength1;
@@ -839,7 +850,8 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
                 CVector vHit = avDir[iLine];
                 vHit *= fWay;
                 vHit += avRel[iLine];
-                CVector vRel = vHit - psPlane->m_vCorner;
+                CVector vRel;
+                vRel = vHit - psPlane->m_vCorner;
                 float fAlong1 = vRel.Dot(vSide1);
                 if (fAlong1 < 0.0f || fLength1 * fLength1 < fAlong1)
                     continue;
@@ -848,7 +860,8 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
                     continue;
                 if (fLength2 * fLength2 < fAlong2)
                 {
-                    CVector vRel2 = vHit - psPlane->m_vCorner2;
+                    CVector vRel2;
+                    vRel2 = vHit - psPlane->m_vCorner2;
                     float fAlong3 = vSide3.Dot(vRel2);
                     if (fAlong3 < 0.0f || fLength3 * fLength3 < fAlong3)
                         continue;

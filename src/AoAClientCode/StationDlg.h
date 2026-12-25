@@ -44,7 +44,8 @@ public:
     CStationDlg();
     // Destructor is compiler-generated (no vtable store at its start).
 
-    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+    virtual LRESULT DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+    virtual void DoDataExchange(CDataExchange* pDX);    // 0x4039e0 (folded with CLoginDlg's)
     virtual BOOL OnInitDialog();                    // 0x408c80
     virtual void OnSetFont(CFont* pFont);           // 0x40afe0
 

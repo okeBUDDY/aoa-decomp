@@ -19,10 +19,7 @@ CMentorKillGoal::CMentorKillGoal()
 // FUNCTION: 0x47c510
 bool CMentorStopGoal::IsReached(CGameSelf* pcSelf)
 {
-    if (m_cPos.x + m_fRadius >= pcSelf->m_sState.m_vPos.x && m_cPos.x - m_fRadius <= pcSelf->m_sState.m_vPos.x
-        && m_cPos.y + m_fRadius >= pcSelf->m_sState.m_vPos.y && m_cPos.y - m_fRadius <= pcSelf->m_sState.m_vPos.y
-        && m_cPos.z + m_fRadius >= pcSelf->m_sState.m_vPos.z && m_cPos.z - m_fRadius <= pcSelf->m_sState.m_vPos.z
-        && (m_fMaxSpeed == -1.0f || pcSelf->m_sState.m_fSpeed == m_fMaxSpeed))
+    if (pcSelf->m_sState.m_vPos.x <= m_cPos.x + m_fRadius && pcSelf->m_sState.m_vPos.x >= m_cPos.x - m_fRadius && pcSelf->m_sState.m_vPos.y <= m_cPos.y + m_fRadius && pcSelf->m_sState.m_vPos.y >= m_cPos.y - m_fRadius && pcSelf->m_sState.m_vPos.z <= m_cPos.z + m_fRadius && pcSelf->m_sState.m_vPos.z >= m_cPos.z - m_fRadius && (m_fMaxSpeed == -1.0f || pcSelf->m_sState.m_fSpeed == m_fMaxSpeed))
         return true;
     return false;
 }

@@ -143,7 +143,7 @@ public:
     int          m_iWakeups;              // +0x0f8 how many want it
     int          m_iUnkFC;                // +0x0fc
     CVarArray<CGfxTxtWin>  m_cEntries;    // +0x100
-    CVarArray<DWORD>       m_cDwords;     // +0x114
+    CVarArray<unsigned int> m_cDwords;    // +0x114 text ids
     CAoAGfx*          m_pcGfx;            // +0x128
     CGfxWinMgr*       m_pcGfxWinMgr;      // +0x12c
     CTgtWinMgr*       m_pcTgtWinMgr;      // +0x130

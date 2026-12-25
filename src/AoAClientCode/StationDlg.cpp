@@ -24,6 +24,11 @@ CStationDlg::CStationDlg()
 // FUNCTION: 0x408870 ??1CStationDlg@@UAE@XZ
 // Compiler-generated: an implicit destructor has no vtable store at its start.
 
+void CStationDlg::DoDataExchange(CDataExchange* pDX)
+{
+    CMyDialog::DoDataExchange(pDX);
+}
+
 // FUNCTION: 0x408910 ?GetMessageMap@CStationDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CStationDlg, CMyDialog)
     ON_WM_CTLCOLOR()
@@ -32,11 +37,11 @@ BEGIN_MESSAGE_MAP(CStationDlg, CMyDialog)
 END_MESSAGE_MAP()
 
 // FUNCTION: 0x408920
-LRESULT CStationDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = StationDlgProc(m_hWnd, message, wParam, lParam);
     if (lResult == -1)
-        lResult = CMyDialog::WindowProc(message, wParam, lParam);
+        lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
     return lResult;
 }
 

@@ -29,12 +29,18 @@ class CItemArray
 public:
     CItemArray() : m_cEntries(true)
     {
-        m_dwUnk00 = 0;
+        SetMost(0);
         m_iFirst = 0;
-        m_iShown = 0;
-        m_dwUnk10 = 0;
-        m_dwUnk0c = 0;
+        SetShown(0);
+        SetTime(0);
+        SetGiven(0);
     }
+
+    void  SetMost(DWORD dwMost) { m_dwUnk00 = dwMost; }
+    DWORD GetTime() const { return m_dwUnk10; }
+    void  SetTime(DWORD dwNow) { m_dwUnk10 = dwNow; }
+    void  SetShown(int iShown) { m_iShown = iShown; }
+    void  SetGiven(DWORD dwGiven) { m_dwUnk0c = dwGiven; }
 
     DWORD        m_dwUnk00;             // +0x00 how many GetNext gives in a frame, 0: all
     int          m_iFirst;              // +0x04 new entries go to m_iFirst + m_iShown
@@ -66,7 +72,7 @@ public:
     bool IsWanted(CGameShip* pcShip);                           // 0x4c3eb0
     void Fill();                                                // 0x4c3f40
 
-    void SetMost(unsigned int uMost) { m_cItems.m_dwUnk00 = uMost; }
+    void SetMost(unsigned int uMost) { m_cItems.SetMost(uMost); }
     void SetOthers(bool b) { m_bOthers = b; }
     void SetSelfs(bool b) { m_bSelfs = b; }
     void SetType1(bool b) { m_bType1 = b; }
@@ -78,12 +84,13 @@ public:
         unsigned int uCount = m_cItems.m_cEntries.GetCount();
         if (!uCount)
             return NULL;
-        if (dwNow != m_cItems.m_dwUnk10)
+        if (dwNow != m_cItems.GetTime())
         {
-            m_cItems.m_iFirst = (m_cItems.m_iShown + m_cItems.m_iFirst) % uCount;
-            m_cItems.m_dwUnk10 = dwNow;
-            m_cItems.m_iShown = 0;
-            m_cItems.m_dwUnk0c = 0;
+            unsigned int uFirst = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
+            m_cItems.SetTime(dwNow);
+            m_cItems.SetShown(0);
+            m_cItems.SetGiven(0);
+            m_cItems.m_iFirst = uFirst;
         }
         unsigned int uMost = m_cItems.m_dwUnk00 && m_cItems.m_dwUnk00 < uCount ? m_cItems.m_dwUnk00 : uCount;
         while (m_cItems.m_dwUnk0c < uMost)

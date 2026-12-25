@@ -40,7 +40,7 @@ struct SGunSystemRec
 
 struct SShipSystemDef
 {
-    int   m_iType;              // +0x00
+    int   eSystemType;          // +0x00 (original name)
     float m_fMax;               // +0x04
     float m_f70;                // +0x08
     float m_f7c;                // +0x0c
@@ -143,6 +143,7 @@ typedef CClassLinker<CShipSystem> CSceneObjBase;
 class CShipSysName
 {
 public:
+    CShipSysName(const char* pcName = NULL) { if (pcName) m_cName.Set(pcName); }
     CStr m_cName;               // +0x00
     const CStr& GetName() const { return m_cName; }
 };
@@ -157,6 +158,15 @@ enum
 // One of a ship's systems. MSVC places the bases with vtables first, so the
 // declaration order (name first) gives the original's layout and the
 // original's destruction order (life linker, scene object, then name).
+// The model item that a system is, by name and type (placeholder names).
+struct SSystemItem
+{
+    CStr  m_cName;              // +0x00
+    DWORD m_dwType;             // +0x0c 0 for a dummy
+
+    SSystemItem() { m_dwType = 0; }
+};
+
 class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinkItem
 {
 public:
@@ -182,6 +192,7 @@ public:
     virtual float Charge(float fAvail);                         // slot 19 takes what it can of fAvail
     virtual void Tick(float fTime);                             // slot 20 0x4d4580
 
+    void Init() { Reset(); }
     void GetState(SShipSystemState* pcState);
     void GetTitle(CStr* pcTitle, bool bShort);                  // 0x4d3ca0 (placeholder name)
     bool ReadOldBlock(class CDataStream* pcStream, unsigned int uVer);  // 0x4d39f0 versions 2 and 3 (placeholder name)
@@ -227,8 +238,7 @@ public:
     DWORD m_dwB8;               // +0xb8
     DWORD m_dwBC;               // +0xbc
     DWORD m_dwC0;               // +0xc0
-    CStr  m_cC4;                // +0xc4
-    DWORD m_dwUnkD0;            // +0xd0 (the factory news 0xd4 bytes for a plain system)
+    SSystemItem m_sItem;        // +0xc4 (the factory news 0xd4 bytes for a plain system)
 };
 
 // A system whose slot 13 scales by the level left and that takes no charge
@@ -300,6 +310,7 @@ class CShipSystemType7 : public CShipSystem
 public:
     CShipSystemType7() { m_fCap = 0; }
     virtual void Drain(float fTime, float* pfUsed, float* pfOut);     // 0x4d6d20
+    virtual void Tick(float fTime);                                   // 0x4d6f00 (folded with CShipSystemType8's)
 
     float m_fCap;               // +0xd4 most m_f90 gets a second
 };
@@ -319,6 +330,7 @@ public:
     CShipSystemType15();                                        // 0x4dd720
     float GetCracking() const { return m_fCracking; }
     float GetDeharm() const { return m_fDeharm; }
+    DWORD GetRange() const { return m_dwRange; }
     void SetCracking(float f) { m_fCracking = f; }
     void SetDeharm(float f) { m_fDeharm = f; }
     float m_fCracking;          // +0xd4 its damage (names from a log text)
@@ -506,7 +518,11 @@ public:
         m_uGunRange = 0;
     }
     int GetCurrentValue();
-    void SetGuns(bool bOn) { SetGunState(GetCurrentValue(), bOn); }
+    void SetGuns(bool bOn)
+    {
+        int iGroup = GetCurrentValue();
+        SetGunState(iGroup, bOn);
+    }
     // make the guns go by the group in use again (placeholder name)
     void UpdateGunGroup() { SetCurrentValue(GetCurrentValue()); }
     void DoDamage(float fDamage, float fDetune);    // 0x4da030

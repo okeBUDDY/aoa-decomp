@@ -46,6 +46,8 @@ struct SNotifyKey
     DWORD GetId() const { return m_dwId; }
     bool IsName(const char* pcName) { return m_cName.Compare(pcName, false); }
     void Write(CDataStream& rcStream);  // inline in AoA_Notify.cpp
+    void SetId(DWORD dwId) { m_dwId = dwId; }
+    void SetRank(BYTE bRank) { m_bRank = bRank; }
 
     DWORD          m_dwType;         // +0x00
     DWORD          m_dwId;           // +0x04

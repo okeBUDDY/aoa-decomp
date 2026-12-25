@@ -7,7 +7,6 @@
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
 
-// Near miss: register choices around the "Disp" column.
 // FUNCTION: 0x417110 ??0CSquadListWin@@QAE@XZ
 CSquadListWin::CSquadListWin()
 {
@@ -54,13 +53,13 @@ CSquadListWin::CSquadListWin()
     SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Icon"), 32);
     m_cBtns[ceBtnIcon].SetTag(psColumn->lColumn);
     psColumn->m_bOwnerDraw = true;
-    psColumn = m_cTable.AddColumn(CStr("Squad"), GetFont()->m_iWidth * 12);
+    psColumn = AddCol(CStr("Squad"), 12);
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Disp"), GetFont()->m_iWidth * 2);
+    psColumn = AddCol(CStr("Disp"), 2);
     m_cBtns[ceBtnDisposition].SetTag(psColumn->lColumn);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     psColumn->m_iIndent = 1;
-    psColumn = m_cTable.AddColumn(CStr("Score"), GetFont()->m_iWidth * 10);
+    psColumn = AddCol(CStr("Score"), 10);
     m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
     psColumn->m_iIndent = 1;
     psColumn->m_bOwnerDraw = true;
@@ -357,12 +356,12 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWnd
         CStr& rcName = psCell->m_cText;
         if (psCell)
         {
-            CSquadPopupWin* pcWin = (CSquadPopupWin*)m_pcMgr->Find(rcName.Str());
+            CSquadPopupWin* pcWin = (CSquadPopupWin*)m_pcWinMgr->Find(rcName.Str());
             if (!pcWin)
             {
                 pcWin = new CSquadPopupWin(m_pcImgFrame);
                 pcWin->SetText(rcName.Str());
-                m_pcMgr->Add(pcWin, true);
+                m_pcWinMgr->Add(pcWin, true);
                 pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
             }
             else
@@ -506,7 +505,7 @@ CGfxWinBase* CSquadPopupWin::Unknown6(CGameWndMgr* pcMouse)
         pt.Offset(-m_rcWin.left, -m_rcWin.top);
         if (m_rcName.Contains(pt))
         {
-            CGfxChatWin* pcChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
+            CGfxChatWin* pcChatWin = (CGfxChatWin*)m_pcWinMgr->Find("Chat Window");
             if (pcChatWin)
             {
                 CPrivateChatWin* pcGroupWin = pcChatWin->OpenPrivate(m_cText.Str(), 0, NULL);

@@ -2,8 +2,6 @@
 // 3D view of the game, its marks, texts and head-up display.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
-// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
-#include "../UtilCode/Rect.hpp"      // unused
 #include "../UtilCode/Timer.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
@@ -30,6 +28,7 @@
 #include "../AoAIncludeCode/AoA_DispMgr.hpp"
 #include "../UtilCode/DataFile.hpp"
 #include "../DirectXCode/DxErrorString.hpp"
+#include "../AoAIncludeCode/SoundNames.hpp"     // unused, for the number of declarations (0x441fb0)
 #include <math.h>
 #include <vector>
 
@@ -227,11 +226,7 @@ void CAoAGfx::Init()
     float fCenterX = (float)(int)(m_uWidth >> 1);
     float fCenterY = (float)(int)(m_uHeight >> 1);
     CGfxSpline* pcCurve = &m_a2cd8.m_pacList[0];
-    pcCurve->m_vStart.Set(fCenterX - 150.0f, fCenterY, 0.0f);
-    pcCurve->SetEnd(fCenterX + 150.0f, fCenterY, 0.0f);
-    pcCurve->m_vStartDir.Set(0.0f, -450.0f, 0.0f);
-    pcCurve->SetEndDir(0.0f, 450.0f, 0.0f);
-    pcCurve->m_iSteps = 11;
+    pcCurve->SetArc(fCenterX, fCenterY, 150.0f, 450.0f, 11);
     CVarArray<CVector>* pcPoints = pcCurve->Build();
     unsigned int uPoints = pcPoints->GetCount();
     CGfxList& rcLine = m_a2cec.m_pacList[0];
@@ -1107,7 +1102,7 @@ SGfxElem4424e0* CAoAGfx::GetUnk2af0(int iIndex)
 }
 
 // FUNCTION: 0x43cc90
-void CAoAGfx::ClearGunshotNotify()
+void CAoAGfx::Shutdown()
 {
     if (g_pcGunshots)
         g_pcGunshots->ClearNotify(m_p2c94);
@@ -1435,7 +1430,7 @@ SGfxElem4424e0* CAoAGfx::AddPreRenderItem(int cx, int cy)
         else
         {
             psFrame->Free();
-            DxLog(this, "Status (AddPreRenderItem) Unable to allocate render surface in video memory. ");
+            DxLog(this, "Status (AddPreRenderItem) Unable to allocate render surface in video memory.");
             return NULL;
         }
     }

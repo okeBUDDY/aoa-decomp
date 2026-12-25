@@ -5,6 +5,7 @@
 #include "../GfxCode/GameWndMgr.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+#define g_pcGfx g_pDx7Api       // its name in the asserts of the original
 
 // FUNCTION: 0x46a340 ??0CJoyCfgWin@@QAE@XZ
 CJoyCfgWin::CJoyCfgWin()
@@ -52,8 +53,8 @@ void CJoyCfgWin::Setup()
     const int iFrameX = 0x5b, iFrameY = 0x4b, iSide = 5, iEdge = 16;    // the frame's parts in it
     const int iThumbX = 0x5c, iThumbSide = 3, iThumbCap = 4;            // and the thumb's
 #line 57
-    AOA_ASSERT(g_pDx7Api);
-    AOA_ASSERT(g_pDx7Api->IsActive());
+    AOA_ASSERT(g_pcGfx);
+    AOA_ASSERT(g_pcGfx->IsActive());
     m_dwTexture = g_pDx7Api->GetImageMgr()->Load("CtrlCfg1.tga", 0, 0, 0);
 
     m_iFrame = m_cBlock.AddFrame(8, 0);

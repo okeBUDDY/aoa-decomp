@@ -152,29 +152,32 @@ void CGfxBox::AddPoint(const D3DVECTOR* pvPoint)
 }
 
 // FUNCTION: 0x4f7b70 ?Inflate@CGfxBox@@QAEXMMM@Z
-// Near miss: the exe pops esi before the last sums and loads one pair the other
-// way round.
 void CGfxBox::Inflate(float fX, float fY, float fZ)
 {
     m_vMin.x -= fX;
     m_vMin.y -= fY;
     m_vMin.z -= fZ;
-    m_vMax.x += fX;
-    m_vMax.y += fY;
-    m_vMax.z += fZ;
+    float fNewX = m_vMax.x + fX;
+    m_vMax.x = fNewX;
+    float fNewY = m_vMax.y + fY;
+    m_vMax.y = fNewY;
+    float fNewZ = m_vMax.z + fZ;
+    m_vMax.z = fNewZ;
     UpdateCenter();
 }
 
 // FUNCTION: 0x4f7c60 ?Scale@CGfxBox@@QAEXMMM@Z
-// Near miss: as Inflate.
 void CGfxBox::Scale(float fX, float fY, float fZ)
 {
     m_vMin.x *= fX;
     m_vMin.y *= fY;
     m_vMin.z *= fZ;
-    m_vMax.x *= fX;
-    m_vMax.y *= fY;
-    m_vMax.z *= fZ;
+    float fNewX = m_vMax.x * fX;
+    m_vMax.x = fNewX;
+    float fNewY = m_vMax.y * fY;
+    m_vMax.y = fNewY;
+    float fNewZ = m_vMax.z * fZ;
+    m_vMax.z = fNewZ;
     UpdateCenter();
 }
 

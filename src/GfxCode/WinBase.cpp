@@ -6,15 +6,14 @@
 #include "../UtilCode/DataStream.hpp"
 #include "../UtilCode/Timer.hpp"
 #include "../UtilCode/AoAAssert.hpp"
+#include "../UtilCode/Point.hpp"
 
 extern CTimer* g_pTimer;             // 0x5e350c
 
 #define WIN_STREAM_ID       0x7317ba2e
 #define WIN_STREAM_VERSION  0x00010001
 
-// Near miss: ours takes the address of m_cName early (lea ecx) and reuses it.
 // FUNCTION: 0x510da0 ??0CGfxWin@@QAE@PBD@Z
-// Near miss: 31 bytes, the load of 1024 for the largest size stands eight instructions later in the exe.
 CGfxWin::CGfxWin(const char* pcName)
 {
     m_uUnk08 = 0;
@@ -52,12 +51,10 @@ CGfxWin::CGfxWin(const char* pcName)
     m_dwUnk28 = 0;
     m_dwUnk2c = 0;
     m_sLimits.SetPosSize(0, 0, 1024, 768);
-    m_iGrabX = 0;
-    m_iGrabY = 0;
-    m_iMinWidth = 0;
-    m_iMinHeight = 0;
-    m_iMaxWidth = 1024;
-    m_iMaxHeight = 1024;
+    m_sGrab.x = 0;
+    m_sGrab.y = 0;
+    SetExtent(m_sMinSize, 0, 0);
+    SetExtent(m_sMaxSize, 1024, 1024);
     m_sBorder.Set(0, 0, 0, 0);
     m_sColor.Set(0, 0, 0, 0xff);
     m_sBackColor.Set(0xff, 0xff, 0xff, 0xff);
@@ -211,40 +208,40 @@ void CGfxWin::SetPosSize(int iX, int iY, int iWidth, int iHeight)
 }
 
 #pragma auto_inline(off)
-// Near miss: register choice only (bMoved in bl, original al).
-// FUNCTION: 0x511650 ?Drag@CGfxWin@@QAEXHH@Z
-void CGfxWin::Drag(int iX, int iY)
+// FUNCTION: 0x511650 ?Drag@CGfxWin@@QAE_NHH@Z
+bool CGfxWin::Drag(int iX, int iY)
 {
     bool bMoved = false;
     if (m_bCanFocus)
     {
-        iX += m_sWindow.left;
-        iY += m_sWindow.top;
+        int iNewX = m_sWindow.left + iX;
+        int iNewY = m_sWindow.top + iY;
         if (!m_bDragX)
-            iX = m_sWindow.left;
-        else if (m_sWindow.left != iX)
+            iNewX = m_sWindow.left;
+        else if (m_sWindow.left != iNewX)
             bMoved = true;
         if (!m_bDragY)
-            iY = m_sWindow.top;
-        else if (m_sWindow.top != iY)
+            iNewY = m_sWindow.top;
+        else if (m_sWindow.top != iNewY)
             bMoved = true;
         if (bMoved)
-            MoveTo(iX, iY);
+            bMoved = MoveTo(iNewX, iNewY);
     }
+    return bMoved;
 }
 #pragma auto_inline(on)
 
 // FUNCTION: 0x5116b0 ?SetSize@CGfxWin@@QAE_NHH@Z
 bool CGfxWin::SetSize(int iWidth, int iHeight)
 {
-    if (iWidth < m_iMinWidth)
-        iWidth = m_iMinWidth;
-    if (iWidth > m_iMaxWidth)
-        iWidth = m_iMaxWidth;
-    if (iHeight < m_iMinHeight)
-        iHeight = m_iMinHeight;
-    if (iHeight > m_iMaxHeight)
-        iHeight = m_iMaxHeight;
+    if (iWidth < m_sMinSize.cx)
+        iWidth = m_sMinSize.cx;
+    if (iWidth > m_sMaxSize.cx)
+        iWidth = m_sMaxSize.cx;
+    if (iHeight < m_sMinSize.cy)
+        iHeight = m_sMinSize.cy;
+    if (iHeight > m_sMaxSize.cy)
+        iHeight = m_sMaxSize.cy;
     bool bChanged = false;
     if (m_sWindow.GetWidth() != iWidth)
         bChanged = true;
@@ -294,10 +291,10 @@ void CGfxWin::SetMargins(int iLeft, int iTop, int iRight, int iBottom)
 // FUNCTION: 0x5119e0 ?SetMinSize@CGfxWin@@QAEXHH@Z
 void CGfxWin::SetMinSize(int iWidth, int iHeight)
 {
-    if (m_iMinWidth != iWidth || m_iMinHeight != iHeight)
+    if (m_sMinSize.cx != iWidth || m_sMinSize.cy != iHeight)
     {
-        m_iMinWidth = iWidth;
-        m_iMinHeight = iHeight;
+        m_sMinSize.cx = iWidth;
+        m_sMinSize.cy = iHeight;
         SetSize(m_sWindow.GetWidth(), m_sWindow.GetHeight());
     }
 }
@@ -305,10 +302,10 @@ void CGfxWin::SetMinSize(int iWidth, int iHeight)
 // FUNCTION: 0x511a30 ?SetMaxSize@CGfxWin@@QAEXHH@Z
 void CGfxWin::SetMaxSize(int iWidth, int iHeight)
 {
-    if (m_iMaxWidth != iWidth || m_iMaxHeight != iHeight)
+    if (m_sMaxSize.cx != iWidth || m_sMaxSize.cy != iHeight)
     {
-        m_iMaxWidth = iWidth;
-        m_iMaxHeight = iHeight;
+        m_sMaxSize.cx = iWidth;
+        m_sMaxSize.cy = iHeight;
         SetSize(m_sWindow.GetWidth(), m_sWindow.GetHeight());
     }
 }
@@ -592,7 +589,7 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse)
             {
                 Drag(pcMouse->GetMoveX(), pcMouse->GetMoveY());
                 if (m_bGrabCursor)
-                    pcMouse->SetCenter(m_iGrabX + m_sScreen.left, m_iGrabY + m_sScreen.top);
+                    pcMouse->SetCenter(m_sGrab.x + m_sScreen.left, m_sGrab.y + m_sScreen.top);
             }
             return this;
         }
@@ -663,8 +660,8 @@ CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)
     Show(true);
     SetCanHover(true);
     m_iMode = 0;
-    m_dwUnk118 = 0;
-    m_dwUnk11c = 120;
+    m_sTimes.m_dwUnk0 = 0;
+    m_sTimes.m_dwUnk4 = 120;
     m_cBtnNotify.SetSimpleCopy(true);
 }
 
@@ -685,7 +682,7 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse)
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
     if (pcMouse->m_bChanged)
     {
-        bool bInside = HitTest(pcMouse->m_iCursorX, pcMouse->m_iCursorY);
+        bool bInside = HitTest(pcMouse->GetX(), pcMouse->GetY());
         if (m_iMode == 0)
         {
             if (pcHit && pcMouse->m_sButtons.m_bLeft == 1)

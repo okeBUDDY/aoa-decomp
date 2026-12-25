@@ -3,17 +3,17 @@
 #ifndef AOAMAINWND_H
 #define AOAMAINWND_H
 
-class CAoAMainWnd : public CWnd
+class CMainFrame : public CWnd
 {
-    DECLARE_DYNAMIC(CAoAMainWnd)
+    DECLARE_DYNAMIC(CMainFrame)
 public:
-    CAoAMainWnd();     // adds no data members (sizeof == sizeof(CWnd) == 0x40)
-    virtual ~CAoAMainWnd();
+    CMainFrame();     // adds no data members (sizeof == sizeof(CWnd) == 0x40)
+    virtual ~CMainFrame();
 
     virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
 
 protected:
-    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+    virtual LRESULT DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam);
 
     afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
     afx_msg void OnSetFocus(CWnd* pOldWnd);

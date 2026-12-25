@@ -1005,91 +1005,100 @@ void CGfxWinTable::EditCell(SGfxTableCell* psCell)
     m_pcEdit->Hide();
 }
 
+// Is the point in the rectangle?
+static inline bool IsInside(const SRect& rc, int iX, int iY)
+{
+    return iX >= rc.left && iX <= rc.right && iY >= rc.top && iY <= rc.bottom;
+}
+
+// Near miss: the click part stands behind the search for the column in the original, in front of its last part here.
 // FUNCTION: 0x4f61d0 ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
-// Near miss: registers and stack slots differ.
 CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
 {
     CGfxWinBase* pcWin = CGfxWinBase::Unknown6(pcMouse);
     SGfxTableCell* psCell = NULL;
     SGfxTableCol* psHitColumn = NULL;
-    if (pcWin && pcWin != this)
-        return pcWin;
-    int iY = pcMouse->m_iCursorY - m_rcHit.top - m_rcPad.top - m_sUnk84.m_rc.top;
-    int iX = pcMouse->m_iCursorX - m_rcHit.left - m_rcPad.left - m_sUnk84.m_rc.left;
-    SRect rc = *(SRect*)&m_rcClient;
-    rc.Offset(-rc.left, -rc.top);
-    if (iX < rc.left || iX > rc.right || iY < rc.top || iY > rc.bottom)
+    if (pcWin == NULL || pcWin == this)
     {
-        if (m_psHoverCell)
+        int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sUnk84.m_rc.top;
+        int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sUnk84.m_rc.left;
+        SRect rc = *(SRect*)&m_rcClient;
+        rc.Offset(-rc.left, -rc.top);
+        if (!IsInside(rc, iX, iY))
         {
-            m_bDirty = true;
-            m_psHoverCell = NULL;
-        }
-        if (pcMouse->m_bChanged && m_pcSelected)
-            Select(NULL);
-        return pcWin;
-    }
-    bool bClick = pcMouse->m_sLeft.m_bPressed != 0;
-    int iRowY = m_iHeaderHeight + m_iRowGap;
-    for (CGfxTableRowNode* pcNode = m_pcTopRow; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        SGfxTableRow* psRow = pcNode->GetItem();
-#line 1390
-        AOA_ASSERT(psRow);
-        if (iY <= iRowY + psRow->m_iHeight)
-        {
-            int iColX = rc.left;
-            for (CGfxTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode && iColX <= iX;
-                pcColNode = pcColNode->m_pcNext)
-            {
-                SGfxTableCol* psColumn = pcColNode->m_pcItem;
-#line 1402
-                AOA_ASSERT(psColumn);
-                if (!psColumn->m_bHidden)
-                {
-                    if (iX < iColX + psColumn->m_iWidth)
-                    {
-                        psHitColumn = psColumn;
-                        CGfxTableCellNode* pcCellNode = GetCellNode(psRow, psColumn->lColumn, false);
-                        if (pcCellNode)
-                        {
-                            psCell = pcCellNode->m_pcItem;
-                            if (psCell && !psCell->m_bEnabled)
-                                return pcWin;
-                        }
-                        break;
-                    }
-                    iColX += psColumn->m_iWidth + m_iColGap;
-                }
-            }
-            if (bClick)
-            {
-                if (m_pcSelected != pcNode)
-                    Select(pcNode);
-                else if (psCell)
-                    EditCell(psCell);
-                if (psHitColumn && psHitColumn->m_bHover && m_pcNotify)
-                    m_pcNotify->OnClick(m_dwTag, psHitColumn->lColumn, psRow->lRow, pcMouse);
-            }
-            if (m_bHover)
-            {
-                if (psHitColumn && psHitColumn->m_bHover)
-                {
-                    if (m_psHoverCell != psCell)
-                        m_bDirty = true;
-                    m_psHoverCell = psCell;
-                    if (m_pcNotify && psCell)
-                        m_pcNotify->OnHover(m_dwTag, psCell, pcMouse);
-                }
-            }
-            else if (m_psHoverCell)
+            if (m_psHoverCell)
             {
                 m_bDirty = true;
                 m_psHoverCell = NULL;
             }
-            return pcWin;
+            if (pcMouse->m_bChanged && m_pcSelected)
+                Select(NULL);
         }
-        iRowY += psRow->m_iHeight + m_iRowGap;
+        else
+        {
+            bool bClick = pcMouse->m_sLeft.m_bPressed != 0;
+            int iRowY = m_iHeaderHeight + m_iRowGap;
+            for (CGfxTableRowNode* pcNode = m_pcTopRow; pcNode; pcNode = pcNode->m_pcNext)
+            {
+                SGfxTableRow* psRow = pcNode->GetItem();
+#line 1390
+                AOA_ASSERT(psRow);
+                if (iY <= iRowY + psRow->m_iHeight)
+                {
+                    int iColX = rc.left;
+                    for (CGfxTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode && iColX <= iX;
+                        pcColNode = pcColNode->m_pcNext)
+                    {
+                        SGfxTableCol* psColumn = pcColNode->m_pcItem;
+#line 1402
+                        AOA_ASSERT(psColumn);
+                        if (!psColumn->m_bHidden)
+                        {
+                            if (iX < iColX + psColumn->m_iWidth)
+                            {
+                                psHitColumn = psColumn;
+                                CGfxTableCellNode* pcCellNode = GetCellNode(psRow, psColumn->lColumn, false);
+                                if (pcCellNode)
+                                {
+                                    psCell = pcCellNode->m_pcItem;
+                                    if (psCell && !psCell->m_bEnabled)
+                                        return pcWin;
+                                }
+                                break;
+                            }
+                            iColX += psColumn->m_iWidth + m_iColGap;
+                        }
+                    }
+                    if (bClick)
+                    {
+                        if (m_pcSelected != pcNode)
+                            Select(pcNode);
+                        else if (psCell)
+                            EditCell(psCell);
+                        if (psHitColumn && psHitColumn->m_bHover && m_pcNotify)
+                            m_pcNotify->OnClick(m_dwTag, psHitColumn->lColumn, psRow->lRow, pcMouse);
+                    }
+                    if (m_bHover)
+                    {
+                        if (psHitColumn && psHitColumn->m_bHover)
+                        {
+                            if (m_psHoverCell != psCell)
+                                m_bDirty = true;
+                            m_psHoverCell = psCell;
+                            if (m_pcNotify && psCell)
+                                m_pcNotify->OnHover(m_dwTag, psCell, pcMouse);
+                        }
+                    }
+                    else if (m_psHoverCell)
+                    {
+                        m_bDirty = true;
+                        m_psHoverCell = NULL;
+                    }
+                    break;
+                }
+                iRowY += psRow->m_iHeight + m_iRowGap;
+            }
+        }
     }
     return pcWin;
 }

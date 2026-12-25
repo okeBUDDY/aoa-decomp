@@ -66,7 +66,7 @@ public:
     float             m_fSize;          // +0x1cc on the screen, when last drawn
     bool              m_bVisible;       // +0x1d0
     CSimpleVarArray<CVector> m_cUnk1d4;
-    CSimpleVarArray<CVector> m_cUnk1e8;
+    CVarArray<CVector> m_cUnk1e8;
     DWORD             m_dwUnk1fc;
     float             m_fTurnRight;     // +0x200 how far it was turned when last drawn
     float             m_fTurnDir;       // +0x204

@@ -66,13 +66,13 @@ extern SFlightInput g_sFlightInput;      // 0x5e3904
 extern bool g_bLoginCheck1;            // 0x5e34d1
 
 // FUNCTION: 0x44fdb0 ?Initialize@CAoAScene@@QAE_NXZ
-// NEAR MISS: 20 bytes, the order of four loads while the "AoA Info Win" is centred.
 bool CAoAScene::Initialize()
 {
     g_cLog.Printf("ENTER [CAOAScene::Initialize]");
     m_cVersion.Format("Ace of Angels v%d.%d.%d\n", g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
-    m_rcVersion.SetPos(m_pcGfx->m_uWidth - 201, m_pcGfx->GetHeight() - m_pcGfx->GetAppFont()->GetSize());
-    m_rcVersion.SetSize(200, m_pcGfx->GetAppFont()->GetSize());
+    CAoAScene* pcThis = this;
+    pcThis->m_rcVersion.SetPos(pcThis->m_pcGfx->m_uWidth - 201, pcThis->m_pcGfx->GetHeight() - pcThis->m_pcGfx->GetAppFont()->GetSize());
+    pcThis->m_rcVersion.SetSize(200, pcThis->m_pcGfx->GetAppFont()->GetSize());
     if (m_pcSquadList)
         g_pGame->GetListenerList()->AddListener(m_pcSquadList);
     for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
@@ -323,7 +323,7 @@ void CAoAScene::SaveSettings()
         CDataStream* pcStream;
         GetConfigName(cName, "Win");
         pcStream = m_cPrefs.GetStream(cName, true);
-#line 3843
+#line 3843 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
         AOA_ASSERT(pcStream);
         pcStream->Alloc(0x10000);
         m_pcGfxWinMgr->Write(*pcStream);
@@ -848,7 +848,7 @@ bool CAoAScene::LoadShipSettings()
         return false;
     }
     CStr cPath;
-#line 4416
+#line 4416 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
     AOA_ASSERT(g_pcWorld);
     cPath.Format("%s\\%s.shs", g_cLoginInfo.GetName(), pcSystems->GetTypeNamePtr()->Str());
     CDataFile cFile(cPath.m_pcStr, FILE_READ | FILE_BINARY | FILE_LOAD);
@@ -909,7 +909,7 @@ bool CAoAScene::LoadKeymaps()
         return false;
     }
     CStr cPath;
-#line 4513
+#line 4513 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
     AOA_ASSERT(g_pcWorld);
     cPath.Format("%s\\%s.kmp", g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
     CDataFile cFile;

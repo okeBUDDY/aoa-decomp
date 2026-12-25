@@ -60,7 +60,7 @@ public:
     {
         m_pcSelf = (SELF*)this;
         m_dwUnk3c = 0;
-        m_cPending.m_bUniqueIDs = true;
+        m_cPending.SetUnique(true);
     }
     virtual ~CClassLinker() { RemoveView(NULL); }              // slot 0
     virtual void Unknown1(CClassView*);                         // slot 1 0x44e7f0

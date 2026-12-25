@@ -81,7 +81,7 @@ BOOL CAoAClientApp::InitInstance()
     cTitle.Format("%s v%d.%d.%d", cName.Str(),
                   g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
 
-    CAoAMainWnd* pMainWnd = new CAoAMainWnd;
+    CMainFrame* pMainWnd = new CMainFrame;
     m_pMainWnd = pMainWnd;
     CRect rc(-1, -1, 1, 1);
     pMainWnd->CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS), NULL,

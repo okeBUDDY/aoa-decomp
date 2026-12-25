@@ -187,6 +187,8 @@ bool CMountShipSystem::IsAttachable(int iType)
         return (m_dwTypes & 0x08) ? true : false;
     case 0x5001:
         return (m_dwTypes & 0x10) ? true : false;
+    case 0x5002:
+        return false;
     case 0x5003:
         return (m_dwTypes & 0x04) ? true : false;
     case 0x5004:

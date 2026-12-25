@@ -727,8 +727,7 @@ static inline void MakeUpper(CStr& rcText)
         _strupr(rcText.m_pcStr);
 }
 
-// NEAR MISS: two spots. One small inline call too few just before cWord.Empty() (a destructor of the
-// warning exit is expanded), and the original has the word number in eax when the loop begins.
+// NEAR MISS: 1 byte; the exe stores the first i = 0 from eax (uWord), ours from edi (a zero kept there).
 // FUNCTION: 0x4bd190 ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
 {
@@ -742,10 +741,12 @@ bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
         return false;
     g_cLog.Printf("TextToKey: Input[%s]", pcText->Str());
     CStr cWord(0x20);
-    for (unsigned int i = 0; i < cParser.GetWordCount(); i++)
+    unsigned int i = 0;
+    unsigned int uWord = 0;
+    for (; i < cParser.GetWordCount(); uWord = ++i)
     {
         unsigned char byKey;
-        cParser.GetWord(cWord, i);
+        cParser.GetWord(cWord, uWord);
         MakeUpper(cWord);
         if (cWord.Compare("Alt", false))
             pcKey->m_sData.byMods |= 1;
@@ -1370,17 +1371,16 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsig
     return pcKey;
 }
 
-// near miss: register choice (rcKey in ebx, byFlags in edi in the original)
-// node of the first key that Compare()s equal to rcKey under byFlags, trying
+// node of the first key that Compare()s equal to rcKey under iFlags, trying
 // the last one found first; remembers the match. Placeholder name.
-// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@ABVCKeyInfo@@E@Z
-CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, unsigned char byFlags)
+// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@ABVCKeyInfo@@H@Z
+CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags)
 {
-    if (m_pcLastFound && m_pcLastFound->GetItem()->Compare(rcKey, byFlags))
+    if (m_pcLastFound && m_pcLastFound->GetItem()->Compare(rcKey, (unsigned char)iFlags))
         return m_pcLastFound;
     for (CKeyNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        if (pcNode->GetItem()->Compare(rcKey, byFlags))
+        if (pcNode->GetItem()->Compare(rcKey, (unsigned char)iFlags))
         {
             m_pcLastFound = pcNode;
             return pcNode;

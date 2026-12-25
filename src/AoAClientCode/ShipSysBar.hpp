@@ -151,7 +151,7 @@ public:
     void SetLimits(float fMin, float fMax) { m_fMin = fMin; m_fMax = fMax; }
     int ToPos(float fValue)
     {
-        return (int)((fValue - m_fMin) / (m_fMax - m_fMin) * (m_rcClient.right - m_rcClient.left) + 0.5);
+        return (int)((m_rcClient.right - m_rcClient.left) * ((fValue - m_fMin) / (m_fMax - m_fMin)) + 0.5);
     }
     // cuts a line down to the bar; false if nothing of it is left
     bool ClipLine(int& riX, int& riLen)
@@ -184,6 +184,7 @@ public:
     void SetPowerBar(CShipSysBar* pcBar) { m_pcPowerBar = pcBar; }
     CBarDivider* AddDivider() { return m_cDividers.AddNew()->GetItem(); }
     void AddDivider(CBarDivider* pcDivider) { m_cDividers.Add(pcDivider, true); }
+    void SetDivFocus(int iDiv, bool b) { m_cDividerList[iDiv]->m_bCanFocus = b; }
     bool IsInside(int iX) { return iX <= m_rcClient.right && iX >= m_rcClient.left; }
 
     CVarArray<CBarDivider*> m_cDividerList;     // +0x13c (the original's name)

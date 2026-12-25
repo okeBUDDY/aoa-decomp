@@ -69,9 +69,9 @@ struct SUserEntry                                   // 0x60 bytes
     int               m_iLine;       // +0x08 in its body texture, -1 when it isn't in one
     int               m_iSegment;    // +0x0c that texture
     CVarArray<CStr>   m_cTexts;      // +0x10 one for each column, like the rest
-    CSimpleVarArray<bool>  m_cChanged;    // +0x24
-    CSimpleVarArray<SRect> m_cRects;      // +0x38 in the texture
-    CSimpleVarArray<DWORD> m_cSegments;   // +0x4c
+    CVarArray<bool>  m_cChanged;    // +0x24
+    CVarArray<SRect> m_cRects;      // +0x38 in the texture
+    CVarArray<DWORD> m_cSegments;   // +0x4c
 };
 
 // The vertices of a column (placeholder name): copied with Assign.
@@ -105,22 +105,28 @@ struct SUserFramePart                               // 0x14 bytes
     int   m_iVertex;                 // +0x10
 };
 
+// What the user list draws for a panel.
+struct SUserPanelQuad                               // 0x8 bytes
+{
+    int   m_iVertex;                 // +0x00 its first one
+    DWORD m_dwFadeStart;             // +0x04 0 = not started
+};
+
 // A header button or one of the other parts that can be pressed.
 class CUserPanel : public CWinBtn                   // 0x164 bytes, vtable 0x595e08
 {
 public:
     CUserPanel() : CWinBtn(NULL)                    // 0x47da90
     {
-        m_iVertex = 0;
-        m_dwFadeStart = 0;
+        m_sQuad.m_iVertex = 0;
+        m_sQuad.m_dwFadeStart = 0;
         m_bFading = false;
         m_bFadeOut = TRUE;
     }
 
     SRect m_sUnk134;                 // +0x134
     SRect m_sTex;                    // +0x144
-    int   m_iVertex;                 // +0x154 its first one
-    DWORD m_dwFadeStart;             // +0x158 0 = not started
+    SUserPanelQuad m_sQuad;          // +0x154
     bool  m_bFading;                 // +0x15c
     BOOL  m_bFadeOut;                // +0x160
 };

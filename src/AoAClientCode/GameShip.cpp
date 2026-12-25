@@ -346,8 +346,6 @@ void CGameShip::Fn49d070(DWORD dwArg)
     }
 }
 
-// near-miss: the gun count's zero case is not threaded past its test in the original
-// NEAR MISS: 19 bytes: ecx and edx, or eax and ecx, swapped in the calls of the shot code.
 // FUNCTION: 0x49d180 ?TriggerPCGunshots@CGameShip@@QAEXXZ
 void CGameShip::TriggerPCGunshots()
 {
@@ -364,7 +362,7 @@ void CGameShip::TriggerPCGunshots()
                 g_pcGunshots->Add(this, (CGunSystem*)pcGun);
                 if (pcGun->m_cStr128.GetLength() == 0)
                     pcGun->SetGrade((char)pcGun->m_iGrade);
-                int iSound = g_pSound->m_pcNames->Find(&pcGun->m_cStr128);
+                int iSound = g_pSound->GetNames()->Find(&pcGun->m_cStr128);
                 g_pSound->SetVolume(iSound, 0xe7);
                 g_pSound->SetPan(iSound, 0);
                 g_pSound->Play(iSound, 0, 1);
@@ -408,8 +406,7 @@ void CGameShip::TriggerPCGunshots()
             {
                 if ((char)pcGun->m_iGrade && pcGun->CheckCharged() && pcGun->m_dw160 != 0x11)
                 {
-                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iStep * iGun;
-                    iGun++;
+                    pcGun->SetLastShot(g_pTimer->m_dwNow + iStep * iGun++);
                 }
             }
         }
@@ -420,7 +417,7 @@ void CGameShip::TriggerPCGunshots()
             g_pcGunshots->Add(this, (CGunSystem*)pcBest);
             if (pcBest->m_cStr128.GetLength() == 0)
                 pcBest->SetGrade((char)pcBest->m_iGrade);
-            int iSound = g_pSound->m_pcNames->Find(&pcBest->m_cStr128);
+            int iSound = g_pSound->GetNames()->Find(&pcBest->m_cStr128);
             g_pSound->SetVolume(iSound, 0xe7);
             g_pSound->SetPan(iSound, 0);
             g_pSound->Play(iSound, 0, 1);
@@ -441,7 +438,7 @@ void CGameShip::TriggerPCGunshots()
                 g_pcGunshots->Add(this, (CGunSystem*)pcGun);
                 if (pcGun->m_cStr128.GetLength() == 0)
                     pcGun->SetGrade((char)pcGun->m_iGrade);
-                int iSound = g_pSound->m_pcNames->Find(&pcGun->m_cStr128);
+                int iSound = g_pSound->GetNames()->Find(&pcGun->m_cStr128);
                 g_pSound->SetVolume(iSound, 0xe7);
                 g_pSound->SetPan(iSound, 0);
                 g_pSound->Play(iSound, 0, 1);
@@ -452,7 +449,6 @@ void CGameShip::TriggerPCGunshots()
     }
 }
 
-// near-miss: same as TriggerPCGunshots
 // FUNCTION: 0x49d5e0 ?TriggerGunshots@CGameShip@@QAEXXZ
 void CGameShip::TriggerGunshots()
 {
@@ -504,8 +500,7 @@ void CGameShip::TriggerGunshots()
                     g_pcGunshots->Add(this, (CGunSystem*)pcGun);
                     if (g_pSound->IsAudible(g_asGunGrades[iGrade].cName, &g_pGame->GetSelf()->m_sState, &m_sState))
                         g_pSound->Play(g_asGunGrades[iGrade].cName, 0, 1);
-                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iStep * iGun;
-                    iGun++;
+                    pcGun->SetLastShot(g_pTimer->m_dwNow + iStep * iGun++);
                 }
             }
         }
@@ -965,10 +960,10 @@ void CGameShip::SetName(const char* pcName, int iNotify)
 
 inline double Distance(const D3DVECTOR& vA, const D3DVECTOR& vB)
 {
-    return sqrt((vA.x - vB.x) * (vA.x - vB.x) + (vA.y - vB.y) * (vA.y - vB.y) + (vA.z - vB.z) * (vA.z - vB.z));
+    return sqrt((float)((vA.x - vB.x) * (vA.x - vB.x)) + (float)((vA.y - vB.y) * (vA.y - vB.y)) +
+                (float)((vA.z - vB.z) * (vA.z - vB.z)));
 }
 
-// near-miss (7 bytes): the float argument's push is scheduled one slot later in the original
 // FUNCTION: 0x49eba0 ?Fn49eba0@CGameShip@@QAEXXZ
 void CGameShip::Fn49eba0()
 {
@@ -1149,7 +1144,6 @@ void CGameShip::SetShieldPercent(float fPercent)
         m_fMaxShield = fPercent;
 }
 
-// near-miss (16 bytes): same push scheduling as Fn49eba0
 // FUNCTION: 0x49f1f0 ?Fn49f1f0@CGameShip@@QAEXXZ
 void CGameShip::Fn49f1f0()
 {

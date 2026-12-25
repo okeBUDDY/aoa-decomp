@@ -79,7 +79,7 @@ public:
         RemoveAll();
         m_pcLastFound = NULL;
     }
-    CKeyNode* FindMatch(const CKeyInfo& rcKey, unsigned char byFlags);  // 0x4bfae0
+    CKeyNode* FindMatch(const CKeyInfo& rcKey, int iFlags);  // 0x4bfae0
     CKeyNode* FindNodeById(int iId);                // 0x4bfb40
     CKeyInfo* FindKeyById(int iId);                 // 0x4bf300
     // the key bound to cKey and byMods for an action, or NULL
@@ -303,11 +303,12 @@ public:
     }
     void AddToChar(CKeyInfo* pcKey) { AddChar(pcKey->m_sData.cKey, pcKey); }
     void AddChar(unsigned char cChar, CKeyInfo* pcKey) { m_acCharKeys[cChar].Add(pcKey, false); }
+    void ClearNotify() { m_cNotifyArray.Fill(0); }
     // make room for uActions actions that tell nobody
     void SetActionCount(unsigned int uActions)
     {
         m_cNotifyArray.Set(uActions, NULL);
-        m_cNotifyArray.Fill(0);
+        ClearNotify();
     }
     // file a new key and tell the views
     void LinkKey(CKeyInfo* pcKey)

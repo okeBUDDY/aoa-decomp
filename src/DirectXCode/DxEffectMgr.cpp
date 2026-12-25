@@ -188,7 +188,7 @@ CStr operator+(const CStr& rcLeft, const char* pcRight)
 }
 
 // FUNCTION: 0x528280 ?Load@CGfxSfxMgr@@QAE_NPAUSFxFile@@PAVCDataStream@@_N@Z
-// Near miss: which copies are expanded.
+// Near miss: 123 bytes, the registers of the temporaries are two turns behind from the copy loop on.
 bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
 {
     CGfxSfxMgr cMgr;
@@ -199,19 +199,20 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
         uCount = cMgr.m_cEmitters.GetCount();
         if (uCount)
         {
-            unsigned int i = psFile->m_cEmitters.Add(uCount, NULL);
+            CVarArray<CDxSmokeEmitter>& rcList = psFile->m_cEmitters;
+            unsigned int i = rcList.Add(uCount, NULL);
             for (CDxSmokeEmitter* pcEmitter = cMgr.GetFirstEmitter(); pcEmitter; pcEmitter = cMgr.GetNextEmitter(), i++)
             {
-                CDxSmokeEmitter& rcEmitter = psFile->m_cEmitters[i];
+                CDxSmokeEmitter& rcEmitter = rcList[i];
                 rcEmitter = *pcEmitter;
                 if (bThermal)
                     rcEmitter.m_uThermal = 1;
                 float fScale = m_fScale;
                 if (fScale != 1.0f)
                     rcEmitter.Scale(fScale);
-                if (pcEmitter->m_cTexture.IsEmpty())
+                if (IsStrEmpty(pcEmitter->m_cTexture))
                     g_cLog.Printf("Cache effect(%s) has no texture defined", psFile->m_cName.Str());
-                if (!pcEmitter->m_cTexture.IsEmpty())
+                if (!IsStrEmpty(pcEmitter->m_cTexture))
                 {
                     if (!g_pDx7Api->m_pImageMgr->Find(0, pcEmitter->m_cTexture.Str()))
                         g_pDx7Api->m_pImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0, 0);
@@ -222,8 +223,32 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
     return uCount != 0;
 }
 
+// Helpers of CGfxSfxMgr::Add (placeholder names).
+static inline void SetAxesOf(CMatrix& rcMatrix, const CVector& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR& rvDir)
+{
+    rcMatrix.m_vRight.x = rvRight.x;
+    rcMatrix.m_vRight.y = rvRight.y;
+    rcMatrix.m_vRight.z = rvRight.z;
+    rcMatrix.m_vUp = rvUp;
+    rcMatrix.m_vDir = rvDir;
+}
+
+static inline void CopyEmitter(CDxSmokeEmitter* pcEmitter, const CDxSmokeEmitter& rcFrom)
+{
+    *pcEmitter = rcFrom;
+}
+
+static inline void MoveEmitter(CDxSmokeEmitter* pcEmitter, const CVector& rvMove)
+{
+    pcEmitter->m_cShape.SetPos(rvMove + pcEmitter->m_cShape.GetPos());
+}
+
+static inline void TurnEmitter(CDxSmokeEmitter* pcEmitter, CMatrix& rcMatrix)
+{
+    pcEmitter->m_cShape.Turn(rcMatrix);
+}
+
 // FUNCTION: 0x528590 ?Add@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDPBVCVector@@I11@Z
-// Near miss: which vector calls are expanded.
 CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int uId, const CVector* pvDir, const CVector* pvUp)
 {
     CMatrix cMatrix;
@@ -233,7 +258,7 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
         CVector vRight;
         vRight.Cross(*pvDir, *pvUp);
         vRight.Normalize();
-        cMatrix.SetAxes3(vRight, *pvDir, *pvUp);
+        SetAxesOf(cMatrix, vRight, *pvDir, *pvUp);
     }
     SFxFile* psFile = FindFile(pcFile);
     if (!psFile)
@@ -245,12 +270,12 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
         if (!pcGroup)
             pcGroup = AddGroup(pcFile, uId);
     }
-    for (unsigned int i = 0; i < psFile->m_cEmitters.m_uCount; i++)
+    for (unsigned int i = 0; i < psFile->m_cEmitters.GetCount(); i++)
     {
         CDxSmokeEmitter* pcEmitter = AddEmitter(uId);
-        *pcEmitter = psFile->m_cEmitters[i];
-        pcEmitter->m_cShape.SetPos(*pvPos + pcEmitter->m_cShape.GetPos());
-        pcEmitter->m_cShape.Turn(cMatrix);
+        CopyEmitter(pcEmitter, psFile->m_cEmitters[i]);
+        MoveEmitter(pcEmitter, *pvPos);
+        TurnEmitter(pcEmitter, cMatrix);
     }
     return pcGroup;
 }

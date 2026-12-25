@@ -8,6 +8,7 @@
 #include "../AoAIncludeCode/AoA_DispMgr.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
+#include "../UtilCode/Point.hpp"
 
 // FUNCTION: 0x4145c0 ??0CRadarDisplay@@QAE@XZ
 // FUNCTION: 0x414990 ??_GCRadarDisplay@@UAEPAXI@Z
@@ -163,11 +164,9 @@ void CRadarDisplay::DrawShips()
 {
     CDxSurface* pcImage = m_pcImgFrame;
     POINT pt;
-    pt.x = m_rcFront.left;
-    pt.y = m_rcFront.top;
+    SetPoint(pt, m_rcFront.left, m_rcFront.top);
     pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcFront);
-    pt.x = m_rcSide.left;
-    pt.y = m_rcSide.top;
+    SetPoint(pt, m_rcSide.left, m_rcSide.top);
     pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcSide);
 
     DWORD dwCount = g_pScene->m_dwUnkE8;
@@ -549,7 +548,6 @@ void CRangeDisplay::DrawShips()
     }
 }
 
-// Near miss: registers in the second half.
 // FUNCTION: 0x4169a0 ?OnDrawState0@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRangeDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -579,7 +577,7 @@ void CRangeDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RE
         pcSurface->DrawPixel(iX + 1, iY, m_cColors[ceNearEdge].m_dwPacked);
         pcSurface->DrawPixel(iX + 2, iY, m_cColors[ceNearEdge].m_dwPacked);
         pcSurface->DrawPixel(iX, iY + 1, m_cColors[ceNearEdge].m_dwPacked);
-        pcSurface->DrawPixel(iX, iY + 2, m_cColors[ceNearEdge].m_dwPacked);
+        pcSurface->DrawPixel(iX + 1, iY + 2, m_cColors[ceNearEdge].m_dwPacked);
         pcSurface->DrawPixel(iX + 2, iY + 3, m_cColors[ceNearEdge].m_dwPacked);
         pcSurface->DrawPixel(iX + 3, iY + 1, m_cColors[ceNearEdge].m_dwPacked);
         pcSurface->DrawPixel(iX + 3, iY + 2, m_cColors[ceNearEdge].m_dwPacked);
@@ -595,7 +593,6 @@ void CRangeDisplay::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     OnDrawState0(dwTag, pcSurface, prcClient);
 }
 
-// Near miss: as OnDrawState0.
 // FUNCTION: 0x416c60 ?OnDrawState1@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRangeDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -625,7 +622,7 @@ void CRangeDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RE
         pcSurface->DrawPixel(iX + 1, iY, m_cColors[ceNearLine].m_dwPacked);
         pcSurface->DrawPixel(iX + 2, iY, m_cColors[ceNearLine].m_dwPacked);
         pcSurface->DrawPixel(iX, iY + 1, m_cColors[ceNearLine].m_dwPacked);
-        pcSurface->DrawPixel(iX, iY + 2, m_cColors[ceNearLine].m_dwPacked);
+        pcSurface->DrawPixel(iX + 1, iY + 2, m_cColors[ceNearLine].m_dwPacked);
         pcSurface->DrawPixel(iX + 2, iY + 3, m_cColors[ceNearLine].m_dwPacked);
         pcSurface->DrawPixel(iX + 3, iY + 1, m_cColors[ceNearLine].m_dwPacked);
         pcSurface->DrawPixel(iX + 3, iY + 2, m_cColors[ceNearLine].m_dwPacked);

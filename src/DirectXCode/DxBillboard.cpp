@@ -13,9 +13,8 @@ unsigned int CDxBillboardMgr::s_uNextId = 1;
 // Near miss: one store (m_dwUnk1fc) is a few instructions later than in the exe.
 // FUNCTION: 0x51c450 ??_GCDxBillboard@@UAEPAXI@Z
 // FUNCTION: 0x51c470 ??1CDxBillboard@@UAE@XZ
-// Near miss: one push is before a lea instead of after it.
 CDxBillboard::CDxBillboard(unsigned int uId)
-    : m_uId(uId)
+    : m_uId(uId), m_cUnk1e8(true)
 {
     m_pcMgr = NULL;
     m_fDist = 0;

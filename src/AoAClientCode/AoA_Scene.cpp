@@ -456,7 +456,8 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
             vEye = *m_pcChaseView->m_pvPos;
         else
         {
-            vEye = *m_pcChaseView->m_pvPos - m_pcChaseView->m_vTarget;
+            const D3DVECTOR& rvPos = *m_pcChaseView->m_pvPos;
+            vEye = rvPos - m_pcChaseView->m_vTarget;
             pcTarget->m_pLabel->m_cModel.GetFrame()->Transform(&vEye);
             vEye += m_pcChaseView->m_vTarget;
             cMatrix.SetFrame(pcTarget->m_pLabel->m_cModel.GetFrame());
@@ -552,8 +553,8 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
                 y = m_pWndMgr->m_iCursorY + ROUND(iDriftY);
             m_pWndMgr->SetCenter(x, y);
         }
-        m_pcGfx->SetCamera(pcSelf->m_pLabel->m_cModel.GetFrame(), g_cFrameStats.m_dwTime);
-        pcSelf->m_pLabel->Unknown4f9320(0);
+        m_pcGfx->SetCamera(pcLabel->m_cModel.GetFrame(), g_cFrameStats.m_dwTime);
+        pcLabel->Unknown4f9320(0);
     }
 
     CShipModel* pcModel = &pcLabel->m_cModel;
@@ -611,8 +612,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     {
         for (i = 0; i < g_pGame->m_pcArena->m_ucEntries; i++)
         {
-            CArenaInfo* pcCurArena = g_pGame->m_pcArena;
-            if (!pcCurArena->IsTargetable(pcCurArena->GetEntry(i), 0))
+            if (!g_pGame->m_pcArena->IsTargetable(g_pGame->m_pcArena->GetEntry(i), 0))
                 g_pGame->m_pcArena->ResetEntry(1, 0, i);
         }
     }
@@ -711,8 +711,9 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// NEAR MISS: the exe keeps pcLabel in one local to the end of the steering part and
-// works out the throttle factor before the conversion; everything else agrees.
+// NEAR MISS: 1,893 bytes, only registers: in the loop over the target windows the exe keeps the arena in edi and
+// the counter in ebx (pcSelf outranks the counter there: one more use of it than ours), and between that loop
+// and Eject() it hands out one temporary more.
 // FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {
@@ -859,8 +860,8 @@ bool CAoAScene::UpdateActiveEntityList()
         float fMax = (float)psLimits->m_usMaxSpeed;
         float fRange = (float)g_cJoystick.m_iRangeThrottle;
         float fK = (30000.0f - fMax) / (fRange * fRange * fRange);
-        float fPos = (int)((fRange - g_cJoystick.GetThrottle()) * 0.1f) * 10.0f;
-        float fThrottle = fMax + fPos * fPos * fPos * fK;
+        fRange = (int)((fRange - g_cJoystick.GetThrottle()) * 0.1f) * 10.0f;
+        float fThrottle = fMax + (fRange * fRange * fRange) * fK;
         double dThrottle = fThrottle >= 0.0f ? fThrottle + 0.5 : fThrottle - 0.5;
         if (m_iUnkFC >= 0 && m_iUnkFC != g_cJoystick.GetThrottle())
             pcMe->m_sState.m_sThrottle = (short)dThrottle;
@@ -969,7 +970,7 @@ void CAoAScene::Restore()
 // Template instantiations emitted in this obj. The linker folds identical
 // instances, so these addresses serve every CVarArray of a 4-byte POD type.
 // FUNCTION: 0x4837b0 ??1?$CVarArray@K@@QAE@XZ
-// FUNCTION: 0x42b590 ?Add@?$CVarArray@K@@QAEIIPBK@Z
+// FUNCTION: 0x42b590 ?Add@?$CVarArray@I@@QAEIIPBI@Z
 
 // FUNCTION: 0x44f230
 void CAoAScene::SetUnk1b6(bool bOn)
@@ -1331,27 +1332,27 @@ void CAoAScene::OnEvent13(CGameShip* pcShip, bool bSelf)
 }
 
 // FUNCTION: 0x44ee80
-void CAoAScene::InitPlayerShipControl(CGameShip* pcShip)
+void CAoAScene::InitPlayerShipControl(CGameShip* pcObject)
 {
 #line 2715
-    AOA_ASSERT(pcShip);
-    SetupDamageWindow(pcShip);
-    g_cLog.Printf("CAOAScene::InitPlayerShipControls [%s][0x%08X]", pcShip->m_szName, pcShip->m_dwNetId);
+    AOA_ASSERT(pcObject);
+    SetupDamageWindow(pcObject);
+    g_cLog.Printf("CAOAScene::InitPlayerShipControls [%s][0x%08X]", pcObject->m_szName, pcObject->m_dwNetId);
     if (g_cJoystick.m_dwOptions & 1)
     {
-        g_cJoystick.SetRange(pcShip->m_sState.m_usTurnRateX, pcShip->m_sState.m_usTurnRateY,
-                             pcShip->m_sState.m_usTurnRateZ, 0xf0);
+        g_cJoystick.SetRange(pcObject->m_sState.m_usTurnRateX, pcObject->m_sState.m_usTurnRateY,
+                             pcObject->m_sState.m_usTurnRateZ, 0xf0);
         g_cJoystick.SetDeadZone(8);
     }
-    g_pGame->m_dwSavedThrottle = (unsigned short)pcShip->m_sState.m_sThrottle;
-    if (!(pcShip->m_sState.m_dwControls & 0x8000))
+    g_pGame->m_dwSavedThrottle = (unsigned short)pcObject->m_sState.m_sThrottle;
+    if (!(pcObject->m_sState.m_dwControls & 0x8000))
     {
         DWORD dwThrottle = g_pGame->m_dwSavedThrottle;
         g_pGame->m_bUnkddb48 = false;
-        pcShip->m_sState.m_sThrottle = (short)dwThrottle;
+        pcObject->m_sState.m_sThrottle = (short)dwThrottle;
     }
     else
-        pcShip->m_sState.m_sThrottle = 30000;
+        pcObject->m_sState.m_sThrottle = 30000;
     m_iUnkFC = -1;
 }
 
@@ -1525,7 +1526,7 @@ struct SScreenPoint : public POINT
     SScreenPoint(int iX, int iY) { x = iX; y = iY; }
 };
 
-// NEAR MISS: 76 of 1793 bytes; the order of a few loads around the two window loops and of the last fsqrt.
+// NEAR MISS: 13 of 1793 bytes.
 // FUNCTION: 0x44d690 ?DrawFlight@CAoAScene@@QAEXXZ
 void CAoAScene::DrawFlight()
 {
@@ -1561,7 +1562,8 @@ void CAoAScene::DrawFlight()
                 else if (pcWin && pcWin->m_bView && pcWin->m_bViewDirty && pcWin->m_pcTarget && pcWin->IsVisible())
                 {
                     SRect rcView = pcWin->GetViewRect();
-                    psView->m_pcItem = (CGfxItemBase*)pcWin->m_pcTarget->GetLabel();
+                    CGameShip* pcTarget = pcWin->m_pcTarget;
+                    psView->m_pcItem = (CGfxItemBase*)pcTarget->GetLabel();
                     CDxMesh::ToD3DInverse(&psView->m_sMatrix, pcWin->GetView());
                     psView->MoveTo(pcWin->m_rcHit.left + rcView.left, pcWin->m_rcHit.top + rcView.top);
                 }
@@ -1580,7 +1582,8 @@ void CAoAScene::DrawFlight()
                 else if (pcWin && pcWin->m_bView && pcWin->m_bViewDirty && pcWin->m_pcTarget && pcWin->IsVisible())
                 {
                     SRect* prcView = pcWin->GetViewRect();
-                    psView->m_pcItem = (CGfxItemBase*)pcWin->m_pcTarget->m_pLabel;
+                    CGameShip* pcTarget = pcWin->m_pcTarget;
+                    psView->m_pcItem = (CGfxItemBase*)pcTarget->GetLabel();
                     CDxMesh::ToD3DInverse(&psView->m_sMatrix, pcWin->GetView());
                     psView->MoveTo(pcWin->m_sScreen.left + prcView->left, pcWin->m_sScreen.top + prcView->top);
                 }
@@ -1628,7 +1631,7 @@ void CAoAScene::DrawFlight()
         m_pcMslDisplay->Update();
         m_pcMslDisplay->Draw();
         m_pcGfx->DrawHud(0);
-        m_pcUserListDx->Update(g_pTimer->m_dwNow);
+        m_pcUserListDx->Update(g_pTimer->GetNow());
         m_pcUserListDx->Draw(piDevice);
         m_pcOptions->Render(piDevice, 0);
         if (!m_bUnk1ba)
@@ -1669,7 +1672,7 @@ void CAoAScene::AddEntity(SShipState* psState)
     fAngle = SCAN_ABS(fAngle);
     float fRadius;
     if (fZ >= 0.0f)
-        fRadius = (fAngle / 1.5707963f) * m_cInput.m_sFrontRadius;
+        fRadius = (fAngle / 1.5707964f) * m_cInput.m_sFrontRadius;
     else if (fAngle < 0.78539816f)
     {
         fRadius = (fAngle / 0.78539816f) * m_cInput.m_sSideRadius;

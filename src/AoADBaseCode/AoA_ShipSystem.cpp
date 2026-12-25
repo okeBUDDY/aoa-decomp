@@ -16,7 +16,7 @@ extern CTimer g_cTimer;              // 0x5e4268
 
 extern CRandom* g_pRandom;          // 0x5e34ec
 
-static DWORD s_dwNextSystemId;    // 0x5da444
+static DWORD s_dwNextSystemId = 1;    // 0x5da444
 
 // FUNCTION: 0x4d2280 ?EndBlock@CDataStream@@QAEII@Z
 // (inline in DataStream.hpp)
@@ -169,9 +169,9 @@ CShipSystem::~CShipSystem()
 }
 
 CShipSystem::CShipSystem()
+    : m_dwUnkA0(s_dwNextSystemId++)
 {
-    m_dwUnkA0 = s_dwNextSystemId++;
-    Reset();
+    Init();
     m_dwId = m_dwUnkA0;
 }
 
@@ -197,8 +197,8 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
     SetDefinition(&cDef);
     if (bAll)
     {
-        m_cC4 = pcSrc->m_cC4;
-        m_dwUnkD0 = pcSrc->m_dwUnkD0;
+        m_sItem.m_cName = pcSrc->m_sItem.m_cName;
+        m_sItem.m_dwType = pcSrc->m_sItem.m_dwType;
     }
 }
 
@@ -258,8 +258,8 @@ void CShipSystem::Write(CDataStream* pcStream)
     SShipSystemDef sDef;
     GetDefinition(&sDef);
     pcStream->WriteData(&sDef, sizeof(sDef));
-    pcStream->Write(m_cC4);
-    pcStream->Write((uint32)m_dwUnkD0);
+    pcStream->Write(m_sItem.m_cName);
+    pcStream->Write((uint32)m_sItem.m_dwType);
     pcStream->Write((uint32)m_bA8);
     pcStream->Write(m_cAC);
     pcStream->Write((uint32)m_dwB8);
@@ -292,15 +292,15 @@ void CShipSystem::Read(CDataStream* pcStream)
         m_cName.Read(*pcStream);
         SShipSystemDef sProperties;
         pcStream->ReadData(&sProperties, sizeof(sProperties));
-        if (sProperties.m_iType == 0xd || sProperties.m_iType == 0xe || sProperties.m_iType == 0x11)
-            sProperties.m_iType = SHIPSYS_TYPE_GUNS;
+        if (sProperties.eSystemType == 0xd || sProperties.eSystemType == 0xe || sProperties.eSystemType == 0x11)
+            sProperties.eSystemType = SHIPSYS_TYPE_GUNS;
 #line 514
-        AOA_ASSERT(sProperties.m_iType != ceDepricated16);
+        AOA_ASSERT(sProperties.eSystemType != ceDepricated16);
         SetDefinition(&sProperties);
-        pcStream->Read(m_cC4);
+        pcStream->Read(m_sItem.m_cName);
         uint32 uD0;
         pcStream->Read(uD0);
-        m_dwUnkD0 = uD0;
+        m_sItem.m_dwType = uD0;
         uint32 uValue;
         pcStream->Read(uValue);
         m_bA8 = uValue != 0;
@@ -325,10 +325,10 @@ bool CShipSystem::ReadOldBlock(CDataStream* pcStream, uint32 uVer)
         SShipSystemDef sDef;
         pcStream->ReadData(&sDef, sizeof(sDef));
         SetDefinition(&sDef);
-        pcStream->Read(m_cC4);
+        pcStream->Read(m_sItem.m_cName);
         uint32 uD0;
         pcStream->Read(uD0);
-        m_dwUnkD0 = uD0;
+        m_sItem.m_dwType = uD0;
         return true;
     }
     else if (uVer == 2)
@@ -337,10 +337,10 @@ bool CShipSystem::ReadOldBlock(CDataStream* pcStream, uint32 uVer)
         BYTE abRec[300];
         pcStream->ReadData(abRec, sizeof(abRec));
         Load((const SShipSystemRec*)abRec);
-        pcStream->Read(m_cC4);
+        pcStream->Read(m_sItem.m_cName);
         uint32 uD0;
         pcStream->Read(uD0);
-        m_dwUnkD0 = uD0;
+        m_sItem.m_dwType = uD0;
         return true;
     }
     return false;
@@ -501,7 +501,7 @@ void CShipSystem::SetDefinition(const SShipSystemDef* pcDef)
     m_f80 = pcDef->m_f80;
     m_f74 = pcDef->m_f74;
     m_f78 = pcDef->m_f78;
-    m_iType = pcDef->m_iType;
+    m_iType = pcDef->eSystemType;
     m_fLevel = m_fMax;
 }
 
@@ -530,7 +530,7 @@ void CShipSystem::GetDefinition(SShipSystemDef* pcDef)
     pcDef->m_f80 = m_f80;
     pcDef->m_f74 = m_f74;
     pcDef->m_f78 = m_f78;
-    pcDef->m_iType = m_iType;
+    pcDef->eSystemType = m_iType;
 }
 
 // FUNCTION: 0x4d4430
@@ -759,9 +759,9 @@ void CShipSystems::RemoveAllSystems()
     RecountSystems();
 }
 
-// Near miss: register choice only (eax/ecx/edx rotated in 15 bytes).
 // FUNCTION: 0x4d4e70 ?CopyFrom@CShipSystems@@QAEXPAV1@_N@Z
-// Near miss: 15 bytes, eax, ecx and edx rotated in the loop and in the Notify.
+// Near miss: 15 bytes, eax, ecx and edx rotated in the loop and in the Notify. In the exe pcSrc is a variable of its own, not a temporary:
+// any second use of it gives all registers, but none was found that makes no code.
 void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
 {
     if (!bAppend)
@@ -838,7 +838,7 @@ bool CShipSystems::ReadOld(CDataStream& rcStream, uint32 uVer)
             rcStream.ReadData(&sDef, sizeof(sDef));
             CShipSystem* pcSystem = FindByName(cName);
             if (!pcSystem)
-                pcSystem = AddSystem(cName, sDef.m_iType);
+                pcSystem = AddSystem(cName, sDef.eSystemType);
             pcSystem->SetDefinition(&sDef);
             if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->GetGrade() == 0 &&
                 m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
@@ -900,15 +900,12 @@ void CShipSystems::TickSystems()
 }
 
 // FUNCTION: 0x4d5aa0
-// Near miss: the code is the same but the frame slots of fUsed, fA, fB and
-// fDrawn are permuted (orig: fUsed +0x18, fA +0x1c, fB +0x20, fDrawn +0x24).
-// No declaration order of the locals changes VC6's slot assignment.
 void CShipSystems::TickPower(float)
 {
     float fA;
     float fB;
-    float fWanted = 0.0f;
     float fUsed = 0.0f;
+    float fWanted = 0.0f;
     float fNow = (float)g_cTimer.Now();
     if (m_fLastTick == 0.0f)
     {
@@ -939,8 +936,8 @@ void CShipSystems::TickPower(float)
             }
             else
             {
-                fB = 0.0f;
                 fA = 0.0f;
+                fB = 0.0f;
                 pcSys->Drain(fTime, &fA, &fB);
                 fDrawn += fTime * pcSys->m_f80;
                 if (fA > 0.0f)
@@ -958,10 +955,10 @@ void CShipSystems::TickPower(float)
     if (fWanted > 0.0f)
     {
         fSupply -= fUsed;
-        fWanted = 0.0f;
-        while (fSupply > 0.0f && fSupply != fWanted)
+        float fLast = 0.0f;
+        while (fSupply > 0.0f && fSupply != fLast)
         {
-            fWanted = fSupply;
+            fLast = fSupply;
             for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             {
                 CShipSystem* pcSys = pcNode->m_pcItem;
@@ -1039,7 +1036,7 @@ void CShipSystems::DistributeEnergy(float fTime, float fScale)
 // FUNCTION: 0x4d99d0
 int CShipSystems::GetCurrentValue()
 {
-    CSystemConfig* pcConfig = GetCurConfig();
+    CSystemConfig* pcConfig = GetConfig(m_idCurConfig);
     if (pcConfig)
         return pcConfig->m_iGunGroup;
     return m_i98 < 0 ? 0 : m_i98;
@@ -1154,10 +1151,16 @@ CShipSystem* CShipSystems::GetNthUntyped(int iIndex)
     return NULL;
 }
 
+// (placeholder name) CIndexList::IsUsed in one step; SetCurrentValue has room for HasGun only this way
+static inline bool HasGuns(CIndexList<CPtrDataList<CShipSystem> >& rcGroups)
+{
+    return SHIPSYS_TYPE_GUNS < rcGroups.m_cPtrList.m_uCount && rcGroups.GetSlot(SHIPSYS_TYPE_GUNS);
+}
+
 // FUNCTION: 0x4d9940 ?SetGunState@CShipSystems@@QAEXH_N@Z
 void CShipSystems::SetGunState(int iGun, bool bOn)
 {
-    if (m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+    if (HasGuns(m_cGroups))
     {
         for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[SHIPSYS_TYPE_GUNS]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
@@ -1195,7 +1198,7 @@ CShipSystem* CShipSystems::GetNext()
 // FUNCTION: 0x4d5800
 CShipSystem* CShipSystems::AddSystemDef(const CStr& rcName, const SShipSystemDef* pcDef)
 {
-    CShipSystem* pcSystem = AddSystem(rcName, pcDef->m_iType);
+    CShipSystem* pcSystem = AddSystem(rcName, pcDef->eSystemType);
     pcSystem->SetDefinition(pcDef);
     if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->GetGrade() == 0 &&
         m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
@@ -1378,6 +1381,12 @@ void CShipSystemType8::Drain(float fTime, float* pfUsed, float* pfOut)
     *pfOut = m_f90 - m_f84;
 }
 
+void CShipSystemType7::Tick(float fTime)
+{
+    m_f84 = m_f84 / fTime;
+    NotifyViews(1, 0);
+}
+
 // FUNCTION: 0x4d6f00 ?Tick@CShipSystemType8@@UAEXM@Z
 void CShipSystemType8::Tick(float fTime)
 {
@@ -1513,7 +1522,7 @@ signed char CShipSystems::GetLevelPercent()
         CShipSystem* pcSystem = pcNode->m_pcItem;
         SShipSystemDef cDef;
         pcSystem->GetDefinition(&cDef);
-        if (cDef.m_iType != 4)
+        if (cDef.eSystemType != 4)
         {
             fCount += 1.0f;
             // read into locals first: that loads the member before the sum
@@ -1696,15 +1705,13 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
     return true;
 }
 
-// NEAR MISS: 10 bytes (two loads swapped) are left with SetGunState(GetCurrentValue(), false), void
-// setters for m_i98 and m_iGunGroup, and FindConfig(m_idCurConfig) here and in GetCurrentValue. But
-// ApplyConfig 0x4d8cf0, which expands this function, only matches with the form below.
 // FUNCTION: 0x4d9a10 ?SetCurrentValue@CShipSystems@@QAEXH@Z
 void CShipSystems::SetCurrentValue(int iGroup)
 {
     SetGuns(false);
     m_i98 = iGroup;
-    CSystemConfig* pcConfig = GetCurConfig();
+    const unsigned int& ruConfig = m_idCurConfig;
+    CSystemConfig* pcConfig = GetConfig(ruConfig);
     if (pcConfig)
         pcConfig->m_iGunGroup = iGroup;
     NotifyViews(3, 0);
@@ -1719,28 +1726,28 @@ inline void CShipSystem::LinkItem(CGfxItemBase* pcItem)
             pcItem->SetLinkData(this, ceLinkItemSystem);
 }
 // FUNCTION: 0x4d9bd0 ?LinkGfxItems@CShipSystems@@QAEXPAVCGfxObj@@@Z
-// Link each system to the item of the model that its m_cC4 names.
+// Link each system to the item of the model that its m_sItem.m_cName names.
 void CShipSystems::LinkGfxItems(CGfxObj* pcGfx)
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSystem* pcSystem = pcNode->m_pcItem;
-        if (pcSystem->m_cC4.IsEmpty())
+        if (pcSystem->m_sItem.m_cName.IsEmpty())
             continue;
         CGfxItemBase* pcItem;
-        if (pcSystem->m_dwUnkD0 == 0)
-            pcItem = pcGfx->FindItem(CGfxItemBase::ceTypeDummy, pcSystem->m_cC4.Str());
+        if (pcSystem->m_sItem.m_dwType == 0)
+            pcItem = pcGfx->FindItem(CGfxItemBase::ceTypeDummy, pcSystem->m_sItem.m_cName.Str());
         else
-            pcItem = pcGfx->FindItem((CGfxItemBase::EType)pcSystem->m_dwUnkD0, pcSystem->m_cC4.Str());
+            pcItem = pcGfx->FindItem((CGfxItemBase::EType)pcSystem->m_sItem.m_dwType, pcSystem->m_sItem.m_cName.Str());
         if (pcItem)
         {
             pcSystem->LinkItem(pcItem);
-            pcSystem->m_cC4 = pcItem->m_cName;
-            pcSystem->m_dwUnkD0 = pcItem->m_eType;
+            pcSystem->m_sItem.m_cName = pcItem->m_cName;
+            pcSystem->m_sItem.m_dwType = pcItem->m_eType;
         }
         else
         {
-            g_cLog.Printf("WARNING: [%s] link for sys [%s] NOT FOUND!", pcSystem->m_cC4.Str(), pcSystem->m_cName.Str());
+            g_cLog.Printf("WARNING: [%s] link for sys [%s] NOT FOUND!", pcSystem->m_sItem.m_cName.Str(), pcSystem->m_cName.Str());
         }
     }
 }

@@ -156,7 +156,6 @@ void CDxMslDisplay::Setup()
 }
 
 // FUNCTION: 0x539c20 ?SetSystems@CDxMslDisplay@@QAEXPAVCObjectSystems@@@Z
-// Near miss: two sums of a count and an index are loaded in another order (403 bytes).
 void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
 {
 #line 178
@@ -204,17 +203,17 @@ void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
         psMount->m_iSlots = 0;
         for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot(), psMount->m_iSlots++)
         {
-            CDxWinBtn* pcSlotBtn = psMount->m_cBtns.AddItem();
-            pcSlotBtn->SetTag((DWORD)pcSlot);
-            pcSlotBtn->SetMode(1);
-            AddChild(pcSlotBtn, false);
-            pcSlotBtn->AddListener(m_pcSlotNotify, NULL);
-            pcSlotBtn->SetBlock(&m_cBlock, NULL, &sTexSize);
+            pcBtn = psMount->m_cBtns.AddItem();
+            pcBtn->SetTag((DWORD)pcSlot);
+            pcBtn->SetMode(1);
+            AddChild(pcBtn, false);
+            pcBtn->AddListener(m_pcSlotNotify, NULL);
+            pcBtn->SetBlock(&m_cBlock, NULL, &sTexSize);
             rcTex = m_cTexBlocks[BLOCK_SLOT]->rcArea;
             rcTex.SetHeight(17);
-            pcSlotBtn->SetState(DXBTN_UP, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+            pcBtn->SetState(DXBTN_UP, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
             rcTex.Offset(0, 17);
-            pcSlotBtn->SetState(DXBTN_DOWN, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+            pcBtn->SetState(DXBTN_DOWN, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
             CDxWinText* pcText = psMount->m_cNames.AddItem();
             AddChild(pcText, false);
             pcText->SetBlock(&m_cBlock, m_pcTexture);

@@ -32,7 +32,7 @@ public:
     // Destructor is compiler-generated (no vtable store at its start).
 
     virtual BOOL OnInitDialog();
-    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+    virtual LRESULT DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam);
     virtual void DoDataExchange(CDataExchange* pDX);
 
     afx_msg void OnClose();         // 0x403d00

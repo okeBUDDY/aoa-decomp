@@ -197,7 +197,7 @@ CGfxWinBase* CGfxWinBtn::Unknown6(CGameWndMgr* pcMouse)
 {
     if (CGfxWinBase::Unknown6(pcMouse) == NULL)
     {
-        if (!HitTest(pcMouse->m_iCursorX, pcMouse->m_iCursorY))
+        if (!HitTest(pcMouse->GetX(), pcMouse->GetY()))
         {
             if (m_bDown && !m_bToggle)
             {

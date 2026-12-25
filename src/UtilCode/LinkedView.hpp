@@ -29,7 +29,7 @@ public:
     virtual void OnLinked(LINKER* pcSelf) {}      // slot 1 0x44e7f0
     virtual void SetLinker(CClassLinker<LINKER>* pcLinkBase, DWORD dwFlags)   // slot 2 0x455d10
     {
-#line 346
+#line 346 "ClassLinker.hpp"
         AOA_ASSERT(pcLinkBase);
         if (m_pcLinker)
             m_pcLinker->RemoveView((CClassView*)this);

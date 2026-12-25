@@ -11,6 +11,15 @@ class CGfxSpline
 public:
     CGfxSpline();                                        // 0x50e130
     // fills m_cPoints with the ends and m_iSteps points between them
+    void SetSteps(int iSteps) { m_iSteps = iSteps; }
+    void SetArc(float fX, float fY, float fWidth, float fBend, int iSteps)
+    {
+        m_vStart.Set(fX - fWidth, fY, 0.0f);
+        SetEnd(fX + fWidth, fY, 0.0f);
+        m_vStartDir.Set(0.0f, -fBend, 0.0f);
+        SetEndDir(0.0f, fBend, 0.0f);
+        SetSteps(iSteps);
+    }
     void SetEnd(float fX, float fY, float fZ) { m_vEnd.Set(fX, fY, fZ); }
     void SetEndDir(float fX, float fY, float fZ) { m_vEndDir.Set(fX, fY, fZ); }
     CVarArray<CVector>* Build();                         // 0x50e150

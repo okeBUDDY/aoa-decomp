@@ -204,7 +204,7 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList, CT
         if (!pcWin)
         {
             pcWin = new CPrivateChatWin;
-            m_pcMgr->Add(pcWin, true);
+            m_pcWinMgr->Add(pcWin, true);
             m_cPrivates.Add(pcWin);
             pcWin->SetSending(true);
 #line 254
@@ -833,12 +833,6 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
                 case 'G':
                     Printf("@setgfx ");
                     break;
-                case 'P':
-                    if (bEmpty)
-                        Printf("@setpos ");
-                    else
-                        Printf("setpos ");
-                    break;
                 case 'R':
                     if (bEmpty)
                         Printf("@resetship ");
@@ -850,6 +844,12 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
                         Printf("@setship ");
                     else
                         Printf("setship ");
+                    break;
+                case 'P':
+                    if (bEmpty)
+                        Printf("@setpos ");
+                    else
+                        Printf("setpos ");
                     break;
                 case 'T':
                     Printf("@team");

@@ -441,7 +441,6 @@ CGfxSfx::CGfxSfx()
 
 
 // FUNCTION: 0x545550 ??1CGfxSfx@@UAE@XZ
-// Near miss: the exe calls Remove for the links at the end, we expand it; ebx and ebp are swapped.
 // FUNCTION: 0x545750 ?SetMgr@CGfxSfx@@QAEXPAVCGfxSfxMgr@@@Z
 void CGfxSfx::SetMgr(CGfxSfxMgr* pcMgr)
 {

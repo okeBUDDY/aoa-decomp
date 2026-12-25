@@ -56,12 +56,9 @@ inline void SSquadData::Write(CDataStream* pcStream)
 
 // FUNCTION: 0x4c4fd0 ??0SSquadData@@QAE@XZ
 SSquadData::SSquadData()
-    : m_cMembers(true)
 {
 }
 
-// Near miss: the original's copy starts with m_bSimpleCopy = true (the by-value lists of
-// OCNameSearch.cpp need false), and loads m_uGrowBy before the count.
 // FUNCTION: 0x4c5060 ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
 // FUNCTION: 0x4c5190 ?SetName@SSquadData@@QAEXPBD@Z
 void SSquadData::SetName(const char* pcName)
@@ -172,8 +169,8 @@ void CGameListenerList::InitStore(const char* pcFile)
 SSquadData* CGameListenerList::FindSquadById(DWORD dwId)
 {
     for (CLinkIDNode<SSquadData, unsigned int>* pcNode = m_cSquadData.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        if (pcNode->GetItem()->m_dwId == dwId)
-            return pcNode->GetItem();
+        if (pcNode->GetItem()->GetId() == dwId)
+            return pcNode->m_pcItem;
     SSquadData cSquad;
     g_pClientComm->SendGetSquadRecord(dwId);
     if (ReadSquad(&cSquad, dwId))
@@ -207,7 +204,6 @@ SSquadData* CGameListenerList::FindSquad(const char* pcSquad)
 }
 
 // FUNCTION: 0x4c5e90 ?AddSquad@CGameListenerList@@QAEPAUSSquadData@@PAU2@@Z
-// Near-miss: ours expands three assignments that the original calls.
 SSquadData* CGameListenerList::AddSquad(SSquadData* psNew)
 {
     for (CLinkIDNode<SSquadData, unsigned int>* pcNode = m_cSquadData.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -218,7 +214,7 @@ SSquadData* CGameListenerList::AddSquad(SSquadData* psNew)
             return pcNode->GetItem();
         }
     }
-    SSquadData* pcSquad = m_cSquadData.AddNode()->m_pcItem;
+    SSquadData* pcSquad = m_cSquadData.AddNode()->GetItem();
 #line 482
     AOA_ASSERT(pcSquad);
     *pcSquad = *psNew;
@@ -693,7 +689,6 @@ void CGameListenerList::SetLeader(DWORD dwSquad, DWORD dwLeader)
 }
 
 // FUNCTION: 0x4c7550 ?DoGetSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
-// Near-miss: ours expands the SSquadData constructor inside FindSquadById, the original calls it.
 void CGameListenerList::DoGetSquadReturn(SSquadReturn* psReturn)
 {
     if (psReturn->m_cResult)
@@ -711,7 +706,7 @@ void CGameListenerList::DoGetSquadReturn(SSquadReturn* psReturn)
     WriteSquad(psSquad);
     delete psSquad;
     sprintf(m_acError, "Squad [%s] updated", sRecord.m_acName);
-    if (g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk38 == sRecord.m_dwId)
+    if (g_pGame->GetSelf()->GetPlayer()->GetSquad() == sRecord.m_dwId)
         g_pClientComm->SendRequestSquadList(sRecord.m_acName);
     g_pClientComm->SetSquad(sRecord.m_dwId);
 }

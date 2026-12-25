@@ -671,7 +671,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     *pdwLen = pbOut - pbStart;
 }
 
-// NEAR MISS: 7 bytes: two stack slots are swapped, and the index order of the allied loop.
+// NEAR MISS: 6 bytes: two stack slots are swapped (the exe counts pbStart before the temporaries with two uses).
 // FUNCTION: 0x497b90 ?Decode@CClientCommF88@@QAEHPAEPAUSPositionData@@K@Z
 int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
 {
@@ -693,10 +693,11 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
         pbData += 4;
         psState->m_vUnk070.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk070.z = *(float*)pbData;
+        D3DVECTOR & rvPos = psState->m_vUnk070;
+        rvPos.z = *(float*)pbData;
         pbData += 4;
         if (pcShip->m_bUnk310)
-            psState->SetPos(psState->m_vUnk070.x, psState->m_vUnk070.y, psState->m_vUnk070.z);
+            psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
     }
     if (dwFlags & 0x1)
     {

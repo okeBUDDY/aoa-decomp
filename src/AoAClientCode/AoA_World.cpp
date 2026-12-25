@@ -3,6 +3,8 @@
 #define LINKLIST_DEFINE_FIND
 #define LINKLIST_DEFINE_ADDID
 #include "StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x4b0860.
+#include "../UtilCode/Str.hpp"      // unused
 #include "AoAScene.h"
 #include "AoAGame.h"
 #include "../UtilCode/Random.hpp"
@@ -96,7 +98,7 @@ void CAoAGame::RechargeShip(CGameShip* pcShip)
 }
 
 // Which of the own ship's guns are firing, one bit per gun.
-DWORD g_dwGunsFiring;              // 0x5e4284
+extern DWORD g_dwGunsFiring;       // 0x5e4284 (GunSystemData.cpp)
 
 // Stores the own ship's control bits; when the fire bit is off the peer's
 // firing state is reset and the server told.
@@ -3012,7 +3014,7 @@ CAoAGame::CAoAGame()
     }
     m_cUnkddc30.m_uGrowBy = 20;
     strcpy(m_szObjectFile, "AoAObjects.odb");
-    strcpy(m_szUnkddbe0, "");
+    strcpy(m_szUnkddbe0, "ym");
     m_psQueuedState = NULL;
     m_pcIgnoreList = NULL;
     m_pIdList = NULL;
@@ -4338,7 +4340,7 @@ inline void CAoAGame::SwitchToNewScene(const char* pcScene)
     pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcScene), NULL);
 }
 
-// NEAR MISS: 5 of 15,264 bytes: NAV keeps x in another stack slot, and MISSIONJOIN has eax and
+// NEAR MISS: 3 of 15,264 bytes: MISSIONJOIN has eax and
 // ecx swapped in the address of the group.
 // FUNCTION: 0x4ab250 ?ProcessAsCommand@CAoAGame@@QAEXPBD@Z
 void CAoAGame::ProcessAsCommand(const char* pcText)
@@ -4357,7 +4359,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     if (strlen(acLine + 1) < 2)
         return;
     int iLen = strlen(GetWord(0, acLine + 1, NULL, 0x400));
-    int iCount = 0;
+    int iFound = 0;
     if (!GetSelf()->GetPlayer())
     {
         g_cLog.Printf("WARNING CAOAWorld::ProcessAsCommand self player info null");
@@ -4370,21 +4372,21 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
         if (strncmp(g_asCommands[i].m_szName, GetWord(0, acLine + 1, NULL, 0x400), iLen) == 0 &&
             CanUse(g_asCommands[i].m_dwLevel))
         {
-            aiFound[iCount++] = i;
-            if (iCount >= MAX_CANDIDATES)
+            aiFound[iFound++] = i;
+            if (iFound >= MAX_CANDIDATES)
                 break;
         }
     }
-    if (!iCount)
+    if (!iFound)
     {
         g_pClientComm->SendRemoteCommand(acLine + 1, m_szUnkddb7c, 0);
         return;
     }
-    if (iCount > 1)
+    if (iFound > 1)
     {
         char acMessage[256];
         sprintf(acMessage, "\"%s\" ambiguous, candidates are:", GetWord(0, acLine + 1, NULL, 0x400));
-        for (i = 0; i < iCount; i++)
+        for (i = 0; i < iFound; i++)
         {
             strcat(acMessage, " ");
             strcat(acMessage, g_asCommands[aiFound[i]].m_szName);
@@ -4402,37 +4404,37 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     char acText[MAX_ARG_LEN];
     int aiArgs[MAX_ARGS];
     float afArgs[MAX_ARGS];
-    float fOld;
+    float fValue;
     i = strlen(GetWord(0, acLine + 1, NULL, 0x400)) + 1;
     while (i < (int)strlen(acLine) && isspace(acLine[i]))
         i++;
     strcpy(acText, acLine + i);
-    iCount = 0;
+    int iArgs = 0;
     memset(aiArgs, MAX_ARGS, sizeof(aiArgs));
     memset(afArgs, MAX_ARGS, sizeof(afArgs));
     if (*GetWord(0, acLine + 1, acArg0, MAX_ARG_LEN - 1))
     {
         aiArgs[0] = atoi(acArg0);
         afArgs[0] = (float)atof(acArg0);
-        iCount = 1;
+        iArgs = 1;
     }
     if (*GetWord(1, acLine + 1, acArg1, MAX_ARG_LEN - 1))
     {
         aiArgs[1] = atoi(acArg1);
         afArgs[1] = (float)atof(acArg1);
-        iCount = 2;
+        iArgs = 2;
     }
     if (*GetWord(2, acLine + 1, acArg2, MAX_ARG_LEN - 1))
     {
         aiArgs[2] = atoi(acArg2);
         afArgs[2] = (float)atof(acArg2);
-        iCount = 3;
+        iArgs = 3;
     }
     if (*GetWord(3, acLine + 1, acArg3, MAX_ARG_LEN - 1))
     {
         aiArgs[3] = atoi(acArg3);
         afArgs[3] = (float)atof(acArg3);
-        iCount = 4;
+        iArgs = 4;
     }
     char acUpper[100];
     CGameShip* pcShip = NULL;
@@ -4485,12 +4487,12 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     switch (aiFound[0])
     {
     case CMD_REMOTEPASSWORD:
-        if (iCount >= 2)
+        if (iArgs >= 2)
         {
             strcpy(m_szUnkddb7c, acText);
             g_pClientComm->SendRemotePassword(0, m_szUnkddb7c, 0, 0);
         }
-        else if (iCount == 1)
+        else if (iArgs == 1)
             g_pClientComm->SendRemoteLogout(0, 0);
         break;
     case CMD_RESETCOMM:
@@ -4576,10 +4578,10 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_ASAFE:
         if (m_bTrackTerrain)
         {
-            fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fValue = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 2, true);
-            GetSelf()->m_sState.m_vUnk070.x = fOld;
+            GetSelf()->m_sState.m_vUnk070.x = fValue;
         }
         break;
     case CMD_ATURRET:
@@ -4605,19 +4607,19 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_AHEAT:
         if (m_bTrackTerrain)
         {
-            fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fValue = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 4, true);
-            GetSelf()->m_sState.m_vUnk070.x = fOld;
+            GetSelf()->m_sState.m_vUnk070.x = fValue;
         }
         break;
     case CMD_ARAD:
         if (m_bTrackTerrain)
         {
-            fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fValue = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 5, true);
-            GetSelf()->m_sState.m_vUnk070.x = fOld;
+            GetSelf()->m_sState.m_vUnk070.x = fValue;
         }
         break;
     case CMD_RELT:
@@ -5177,14 +5179,14 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
             ShowSceneMessage("You are already docked");
         else
         {
-            float fNearest = 0.0f;
+            fValue = 0.0f;
             CGameShip* pcDock = NULL;
             for (i = 0; i < GetShipCount(); i++)
             {
                 if ((m_acShips[i].m_iUnk1d8 == TERRAIN_DOCK || m_acShips[i].m_iUnk1d8 == TERRAIN_CUBE) && m_acShips[i].m_iUnk1c0 == -1 &&
-                    m_acShips[i].m_pLabel && (fNearest == 0.0f || m_acShips[i].m_pLabel->m_fUnk168 < fNearest))
+                    m_acShips[i].m_pLabel && (fValue == 0.0f || m_acShips[i].m_pLabel->m_fUnk168 < fValue))
                 {
-                    fNearest = m_acShips[i].m_pLabel->m_fUnk168;
+                    fValue = m_acShips[i].m_pLabel->m_fUnk168;
                     pcDock = &m_acShips[i];
                 }
             }

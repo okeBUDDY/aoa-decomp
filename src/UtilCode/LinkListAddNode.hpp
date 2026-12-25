@@ -13,7 +13,7 @@ CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode(const ID& rcID)
             pcOld->DeleteNode();
     }
     CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this, rcID);
-#line 414
+#line 414 "LinkList.hpp"
     AOA_ASSERT(pcNode == m_pcLastNode);
     return m_pcLastNode;
 }

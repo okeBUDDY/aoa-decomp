@@ -26,24 +26,24 @@ void CFrameStats::Tick(DWORD dwNow)
     m_dwRateFrames = m_dwFrames;
 }
 
-// FUNCTION: 0x40b1b0 ?_GetBaseClass@CAoAMainWnd@@KGPAUCRuntimeClass@@XZ
-// FUNCTION: 0x40b1c0 ?GetRuntimeClass@CAoAMainWnd@@UBEPAUCRuntimeClass@@XZ
-IMPLEMENT_DYNAMIC(CAoAMainWnd, CWnd)
+// FUNCTION: 0x40b1b0 ?_GetBaseClass@CMainFrame@@KGPAUCRuntimeClass@@XZ
+// FUNCTION: 0x40b1c0 ?GetRuntimeClass@CMainFrame@@UBEPAUCRuntimeClass@@XZ
+IMPLEMENT_DYNAMIC(CMainFrame, CWnd)
 
 // FUNCTION: 0x40b1f0
-CAoAMainWnd::CAoAMainWnd()
+CMainFrame::CMainFrame()
 {
 }
 
-// FUNCTION: 0x40b210 ??_GCAoAMainWnd@@UAEPAXI@Z
-// FUNCTION: 0x40b230 ??1CAoAMainWnd@@UAE@XZ
-CAoAMainWnd::~CAoAMainWnd()
+// FUNCTION: 0x40b210 ??_GCMainFrame@@UAEPAXI@Z
+// FUNCTION: 0x40b230 ??1CMainFrame@@UAE@XZ
+CMainFrame::~CMainFrame()
 {
 }
 
-// FUNCTION: 0x40b1d0 ?_GetBaseMessageMap@CAoAMainWnd@@KGPBUAFX_MSGMAP@@XZ
-// FUNCTION: 0x40b1e0 ?GetMessageMap@CAoAMainWnd@@MBEPBUAFX_MSGMAP@@XZ
-BEGIN_MESSAGE_MAP(CAoAMainWnd, CWnd)
+// FUNCTION: 0x40b1d0 ?_GetBaseMessageMap@CMainFrame@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: 0x40b1e0 ?GetMessageMap@CMainFrame@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CMainFrame, CWnd)
     ON_WM_CREATE()
     ON_WM_SETFOCUS()
     ON_WM_SIZE()
@@ -51,7 +51,7 @@ BEGIN_MESSAGE_MAP(CAoAMainWnd, CWnd)
 END_MESSAGE_MAP()
 
 // FUNCTION: 0x40b240
-int CAoAMainWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
+int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {
     if (CWnd::OnCreate(lpCreateStruct) == -1)
         return -1;
@@ -68,7 +68,7 @@ int CAoAMainWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 }
 
 // FUNCTION: 0x40b2c0
-BOOL CAoAMainWnd::PreCreateWindow(CREATESTRUCT& cs)
+BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
     if (!CWnd::PreCreateWindow(cs))
         return FALSE;
@@ -76,7 +76,7 @@ BOOL CAoAMainWnd::PreCreateWindow(CREATESTRUCT& cs)
 }
 
 // FUNCTION: 0x40b2e0
-LRESULT CAoAMainWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = AoAWndProc(m_hWnd, message, wParam, lParam);
     if (lResult == -1)
@@ -85,7 +85,7 @@ LRESULT CAoAMainWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 }
 
 // FUNCTION: 0x40b320
-void CAoAMainWnd::OnSize(UINT nType, int cx, int cy)
+void CMainFrame::OnSize(UINT nType, int cx, int cy)
 {
     CWnd::OnSize(nType, cx, cy);
     CRect rc;
@@ -93,7 +93,7 @@ void CAoAMainWnd::OnSize(UINT nType, int cx, int cy)
 }
 
 // FUNCTION: 0x40b350
-void CAoAMainWnd::OnMove(int x, int y)
+void CMainFrame::OnMove(int x, int y)
 {
     CWnd::OnMove(x, y);
     CRect rc;
@@ -104,7 +104,7 @@ void CAoAMainWnd::OnMove(int x, int y)
 }
 
 // FUNCTION: 0x40b3b0
-void CAoAMainWnd::OnSetFocus(CWnd* pOldWnd)
+void CMainFrame::OnSetFocus(CWnd* pOldWnd)
 {
     CWnd::OnSetFocus(pOldWnd);
 }

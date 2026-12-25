@@ -205,7 +205,6 @@ int CResMgr::GetType(CStr& rcName)
     return iType;
 }
 
-// Near miss: ours tests the item of the node it found instead of the node.
 // FUNCTION: 0x4ceb20 ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@VCStr@@@Z
 CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
 {
@@ -213,17 +212,15 @@ CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
     for (pcNode = m_cHandlers.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         if (cFile.Compare(pcNode->GetItem()->m_acFile, false))
             break;
-    CDataHdlr* pcDataHdlr = NULL;
     if (pcNode)
-        pcDataHdlr = pcNode->m_pcItem;
-    if (pcDataHdlr)
-        return pcDataHdlr;
-    pcDataHdlr = new CDataHdlr(NULL, 0);
+        return pcNode->m_pcItem;
+    CDataHdlr* pcDataHdlr = new CDataHdlr(NULL, 0);
 #line 491 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
     AOA_ASSERT(pcDataHdlr);
     pcDataHdlr->m_bCaseSensitive = false;
     pcDataHdlr->m_bWild = true;
-    if (!pcDataHdlr->Create(cFile, 0))
+    bool bOk = pcDataHdlr->Create(cFile, 0);
+    if (!bOk)
     {
         g_cLog.Printf("[GetDataHdlr] unable to find data file [%s]", cFile.Str());
         return NULL;

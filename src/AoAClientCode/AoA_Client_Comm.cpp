@@ -495,7 +495,7 @@ int CClientComm::RequestGameserverConnect(int iServer)
     m_acUnk11d4[0] = '\0';
     CGameNet* pNet = g_pGame->m_acSelf[0].m_pNet;
     pNet->m_cServer.Set(inet_addr(m_pGameServers[iServer].m_acHost),
-                        m_pGameServers[iServer].m_usPort);
+                        m_pGameServers[iServer].GetPort());
     g_cLog.Printf("CClientComm::RequestGameserverConnect %d", iServer);
     m_bConnecting = true;
     m_bToStation = false;
@@ -666,7 +666,7 @@ struct SShipReset
 };
 struct SUnknown3f
 {
-    DWORD m_dw0, m_dw4;
+    float m_f0, m_f4;
 };
 struct SPlaySound
 {
@@ -709,8 +709,8 @@ struct SSquadPlayer
 };
 #pragma pack(pop)
 
-static DWORD s_dwUnk5ceb44;         // 0x5ceb44 nothing reads these two
-static DWORD s_dwUnk5ceb48;         // 0x5ceb48
+static float s_fUnk5ceb44 = 1.0f;         // 0x5ceb44 nothing reads these two
+static float s_fUnk5ceb48 = 1.0f;         // 0x5ceb48
 
 inline void CClientComm::ReceiveLoadObject()
 {
@@ -827,8 +827,8 @@ inline void CClientComm::ReceiveHangUp()
 
 inline void CClientComm::ReceiveUnknown3f()
 {
-    s_dwUnk5ceb44 = ((SUnknown3f*)m_cPeer.m_abData)->m_dw0;
-    s_dwUnk5ceb48 = ((SUnknown3f*)m_cPeer.m_abData)->m_dw4;
+    s_fUnk5ceb44 = ((SUnknown3f*)m_cPeer.m_abData)->m_f0;
+    s_fUnk5ceb48 = ((SUnknown3f*)m_cPeer.m_abData)->m_f4;
 }
 
 inline void CClientComm::ReceivePlaySound()
@@ -1712,18 +1712,16 @@ void CClientComm::ReceiveTargetWindow()
 }
 
 // FUNCTION: 0x4358f0
-// near-miss: logic matches; the original spills the self count byte in the
-// FindSelfByNetId loop (ebx holds 0 for the CStr), VC6 here keeps it in edx.
 void CClientComm::ReceiveObjectToTeam()
 {
     g_pGame->ObjectToTeam((SObjectTeam*)m_cPeer.m_abData);
-    if (g_pcWorld->GetSelf()->m_dwNetId == ((SObjectTeam*)m_cPeer.m_abData)->m_dwObjectId)
+    if (g_pcWorld->GetSelf()->GetNetId() == ((SObjectTeam*)m_cPeer.m_abData)->m_dwObjectId)
     {
         // the team's owner (wingleader) arrives in the request's third word
-        g_pcWorld->GetSelf()->m_pTeam->m_pcOwner = g_pcWorld->FindSelfByNetId(((SObjectTeam*)m_cPeer.m_abData)->m_dwUnk08);
+        g_pcWorld->GetSelf()->GetTeam()->m_pcOwner = g_pcWorld->FindPlayer(((SObjectTeam*)m_cPeer.m_abData)->m_dwUnk08);
         CStr cText;
-        cText.Format("You have joined team %s", g_pcWorld->GetSelf()->m_pTeam->m_szName);
-        cText.AppendFormat("Wingleader: %s", g_pcWorld->GetSelf()->m_pTeam->m_pcOwner->m_szName);
+        cText.Format("You have joined team %s ", g_pcWorld->GetSelf()->GetTeam()->m_szName);
+        cText.AppendFormat(" Wingleader: %s", g_pcWorld->GetSelf()->GetTeam()->m_pcOwner->m_szName);
         ShowSceneMessage(cText.Str());
     }
 }
@@ -1834,8 +1832,8 @@ void CClientComm::ReceiveOnlineGameInfo(SOnlinePlayer* psPlayers, unsigned int u
                 if (!m_pSquadMgr->Fetch((SNotifyRecord*)&cKey, psPlayers[i].m_dwId))
                 {
                     cKey.m_cName = psPlayers[i].m_acName;
-                    cKey.m_dwId = psPlayers[i].m_dwId;
-                    cKey.m_bRank = psPlayers[i].m_byRank;
+                    cKey.SetId(psPlayers[i].m_dwId);
+                    cKey.SetRank(psPlayers[i].m_byRank);
                 }
                 m_pSquadMgr->AddNotificationEntry(&cKey);
             }
@@ -1983,12 +1981,13 @@ void CClientComm::SwitchHandle(const char* pcHandle)
         return;
     }
     SSwitchToAlias* pMsg = (SSwitchToAlias*)m_pcPeerAddr->m_abData;
-    m_pcPeerAddr->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
     memset(pMsg, 0, sizeof(SSwitchToAlias));
     strcpy(pMsg->m_acHandle, pcHandle);
     pMsg->m_dwRecord = g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk2e;
-    m_pcPeerAddr->m_uSize = sizeof(SSwitchToAlias);
-    SendRetry(m_pcPeerAddr, 0, true);
+    CSockAddr* pcPacket = m_pcPeerAddr;
+    pcPacket->m_uSize = sizeof(SSwitchToAlias);
+    pcPacket->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
+    SendRetry(pcPacket, 0, true);
 }
 
 // STreaty's implicit dtor (two CStr dtors), emitted here for the treaty lists

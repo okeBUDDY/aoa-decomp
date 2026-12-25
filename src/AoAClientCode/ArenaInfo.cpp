@@ -264,7 +264,13 @@ void CArenaInfo::SetWindowTarget(BYTE ucWindow, DWORD dwNetId)
     }
 }
 
-// near-miss: ucSlot and m_ucUnk24 are in swapped registers, as in SetSlotTarget
+// limits a slot or group number (placeholder name)
+static inline void ClampByte(BYTE& rucValue, int iMax)
+{
+    if (rucValue >= iMax)
+        rucValue = iMax;
+}
+
 // FUNCTION: 0x4a2fb0
 void CArenaInfo::RecallSlotTarget(BYTE ucSlot, BYTE ucWindow)
 {
@@ -275,10 +281,8 @@ void CArenaInfo::RecallSlotTarget(BYTE ucSlot, BYTE ucWindow)
         ucIndex = m_cWindow;
     if (ucIndex >= m_ucEntries)
         ucIndex = m_ucEntries - 1;
-    if (ucSlot >= 10)
-        ucSlot = 10;
-    if (m_ucUnk24 >= 4)
-        m_ucUnk24 = 4;
+    ClampByte(ucSlot, 10);
+    ClampByte(m_ucUnk24, 4);
     DWORD* pdwTarget = &m_adwUnk28[(m_ucUnk24 + 1) * (ucSlot + 1)];
     if (g_pGame->FindShipByNetId(*pdwTarget))
         SetWindowShip(ucIndex, 0, *pdwTarget);
@@ -327,8 +331,6 @@ void CArenaInfo::SetWindowFlag(char cOn, BYTE ucWindow)
 }
 
 // FUNCTION: 0x4a2f30
-// near-miss: 20 bytes, the original keeps the index in ebx and loads the
-// window index before ucSlot; operand order and temporaries did not help
 void CArenaInfo::SetSlotTarget(BYTE ucSlot, BYTE ucWindow)
 {
     BYTE ucIndex = ucWindow;
@@ -338,10 +340,8 @@ void CArenaInfo::SetSlotTarget(BYTE ucSlot, BYTE ucWindow)
         ucIndex = m_cWindow;
     if (ucIndex >= m_ucEntries)
         ucIndex = m_ucEntries - 1;
-    if (ucSlot >= 10)
-        ucSlot = 10;
-    if (m_ucUnk24 >= 4)
-        m_ucUnk24 = 4;
+    ClampByte(ucSlot, 10);
+    ClampByte(m_ucUnk24, 4);
     m_adwUnk28[(m_ucUnk24 + 1) * (ucSlot + 1)] = m_pdwWindowTarget[ucIndex];
 }
 

@@ -9,7 +9,7 @@ extern CLogFile g_cReportLog;            // 0x5e41c8
 
 // running count of surfaces made; each takes the next value as its ID
 // at 0x5de490
-DWORD g_dwDxSurfaceCount;
+DWORD g_dwDxSurfaceCount = 1;
 
 // FUNCTION: 0x548660
 CDxSurface::CDxSurface()
@@ -873,7 +873,7 @@ void CDxSurface::SetCurrent(unsigned int uIndex)
 #line 1060
     AOA_ASSERT(uIndex < m_cSurfaceList.GetCount());
     m_uCurrent = uIndex;
-    m_pcCurrent = &m_cSurfaceList[uIndex];
+    m_pcCurrent = &m_cSurfaceList[m_uCurrent];
     m_lPitch = m_cSurfaceList[uIndex].sDDSD.lPitch;
     m_uPitchPixels = m_lPitch / (m_pcCurrent->sDDSD.ddpfPixelFormat.dwRGBBitCount >> 3);
     m_pbBits = (BYTE*)m_cSurfaceList[uIndex].sDDSD.lpSurface;
@@ -884,10 +884,7 @@ void CDxSurface::SetCurrent(unsigned int uIndex)
 // FUNCTION: 0x54ab00 ?SetArea@CDxSurface@@QAEXPBUtagRECT@@@Z
 void CDxSurface::SetArea(const RECT* prc)
 {
-    m_rcArea.left = prc->left;
-    m_rcArea.top = prc->top;
-    m_rcArea.right = prc->right;
-    m_rcArea.bottom = prc->bottom;
+    m_rcArea = *(const SRect*)prc;
     if (m_bLocked)
         m_pbBits = (BYTE*)m_cSurfaceList[m_uCurrent].sDDSD.lpSurface
             + m_lPitch * m_rcArea.top + m_rcArea.left * m_uBytesPerPixel;
@@ -1173,16 +1170,13 @@ void CDxSurface::InitPixelMaskInfo(int iIndex)
 // left (up) from there. Both are clipped to the surface.
 
 // FUNCTION: 0x54b620 ?EnumTextureCallback@@YGJPAU_DDPIXELFORMAT@@PAX@Z
-// Near miss: the original tests the RGB flag a second time (test eax, eax; je)..
 HRESULT CALLBACK EnumTextureCallback(DDPIXELFORMAT* psFormat, void* pvSearch)
 {
     if (psFormat->dwFlags & (DDPF_ALPHAPIXELS | DDPF_ALPHA))
         return DDENUMRET_OK;
     if (psFormat->dwRGBBitCount <= 8)
         return DDENUMRET_OK;
-    DWORD dwRGB = psFormat->dwFlags & DDPF_RGB;
-    if (!dwRGB)
-        return DDENUMRET_OK;
+    DWORD dwRGB = psFormat->dwFlags & DDPF_RGB ? psFormat->dwFlags & DDPF_RGB : 0;
     if (dwRGB)
     {
         CStr cDesc(0x1000);
@@ -1200,7 +1194,6 @@ HRESULT CALLBACK EnumTextureCallback(DDPIXELFORMAT* psFormat, void* pvSearch)
 }
 
 // FUNCTION: 0x54b6e0 ?EnumSurfaceCallback@@YGJPAUIDirectDrawSurface7@@PAU_DDSURFACEDESC2@@PAX@Z
-// Near miss: the original tests the RGB flag a second time (test eax, eax; je)..
 HRESULT CALLBACK EnumSurfaceCallback(IDirectDrawSurface7* piSurface, DDSURFACEDESC2* psDesc, void* pvSearch)
 {
     SDxFormatSearch* psSearch = (SDxFormatSearch*)pvSearch;
@@ -1210,9 +1203,7 @@ HRESULT CALLBACK EnumSurfaceCallback(IDirectDrawSurface7* piSurface, DDSURFACEDE
         return DDENUMRET_OK;
     if (psDesc->ddpfPixelFormat.dwRGBBitCount <= 8)
         return DDENUMRET_OK;
-    DWORD dwRGB = psDesc->ddpfPixelFormat.dwFlags & DDPF_RGB;
-    if (!dwRGB)
-        return DDENUMRET_OK;
+    DWORD dwRGB = psDesc->ddpfPixelFormat.dwFlags & DDPF_RGB ? psDesc->ddpfPixelFormat.dwFlags & DDPF_RGB : 0;
     if (dwRGB)
     {
         if (!psSearch->sDesc.ddpfPixelFormat.dwRGBBitCount || (psDesc->ddpfPixelFormat.dwRGBBitCount >= psSearch->uBits
@@ -1268,7 +1259,6 @@ HRESULT CALLBACK EnumAlphaTextureCallback(DDPIXELFORMAT* psFormat, void* pvSearc
 // Lines from (x1, y1) to (x2, y2), both drawn (Bresenham), for m_pfnLine.
 
 // FUNCTION: 0x54b980 ?Line16@CDxSurface@@QAEXHHHHK@Z
-// Near miss: iEnd and iBoth in each other's stack slot..
 void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor)
 {
     WORD* pwBits = (WORD*)m_pbBits;
@@ -1287,6 +1277,7 @@ void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor)
         bSame = true;
     int iAbsY = abs(iDY);
     int iAbsX = abs(iDX);
+    int iBoth;
     if (iAbsX > iAbsY)
     {
         int x, y, iEnd;
@@ -1304,7 +1295,7 @@ void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsY;
         int iError = iOne - iAbsX;
-        int iBoth = 2 * (iAbsY - iAbsX);
+        iBoth = 2 * (iAbsY - iAbsX);
         if (bSame)
         {
             while (x <= iEnd)
@@ -1353,7 +1344,7 @@ void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsX;
         int iError = iOne - iAbsY;
-        int iBoth = 2 * (iAbsX - iAbsY);
+        iBoth = 2 * (iAbsX - iAbsY);
         if (bSame)
         {
             while (y <= iEnd)
@@ -1388,7 +1379,6 @@ void CDxSurface::Line16(int x1, int y1, int x2, int y2, DWORD dwColor)
 }
 
 // FUNCTION: 0x54bb70 ?LineRGBA16@CDxSurface@@QAEXHHHHK@Z
-// Near miss: iEnd, iOne and iBoth in other stack slots..
 void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor)
 {
     WORD* pwBits = (WORD*)m_pbBits;
@@ -1412,6 +1402,7 @@ void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor)
         bSame = true;
     int iAbsY = abs(iDY);
     int iAbsX = abs(iDX);
+    int iBoth;
     if (iAbsX > iAbsY)
     {
         int x, y, iEnd;
@@ -1429,7 +1420,7 @@ void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsY;
         int iError = iOne - iAbsX;
-        int iBoth = 2 * (iAbsY - iAbsX);
+        iBoth = 2 * (iAbsY - iAbsX);
         if (bSame)
         {
             while (x <= iEnd)
@@ -1478,7 +1469,7 @@ void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsX;
         int iError = iOne - iAbsY;
-        int iBoth = 2 * (iAbsX - iAbsY);
+        iBoth = 2 * (iAbsX - iAbsY);
         if (bSame)
         {
             while (y <= iEnd)
@@ -1630,7 +1621,6 @@ void CDxSurface::Line24(int x1, int y1, int x2, int y2, DWORD dwColor)
 }
 
 // FUNCTION: 0x54c000 ?Line32@CDxSurface@@QAEXHHHHK@Z
-// Near miss: iEnd and iBoth in each other's stack slot..
 void CDxSurface::Line32(int x1, int y1, int x2, int y2, DWORD dwColor)
 {
     DWORD* pdwBits = (DWORD*)m_pbBits;
@@ -1649,6 +1639,7 @@ void CDxSurface::Line32(int x1, int y1, int x2, int y2, DWORD dwColor)
         bSame = true;
     int iAbsY = abs(iDY);
     int iAbsX = abs(iDX);
+    int iBoth;
     if (iAbsX > iAbsY)
     {
         int x, y, iEnd;
@@ -1666,7 +1657,7 @@ void CDxSurface::Line32(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsY;
         int iError = iOne - iAbsX;
-        int iBoth = 2 * (iAbsY - iAbsX);
+        iBoth = 2 * (iAbsY - iAbsX);
         if (bSame)
         {
             while (x <= iEnd)
@@ -1715,7 +1706,7 @@ void CDxSurface::Line32(int x1, int y1, int x2, int y2, DWORD dwColor)
         }
         int iOne = 2 * iAbsX;
         int iError = iOne - iAbsY;
-        int iBoth = 2 * (iAbsX - iAbsY);
+        iBoth = 2 * (iAbsX - iAbsY);
         if (bSame)
         {
             while (y <= iEnd)
@@ -1859,10 +1850,10 @@ void CDxSurface::HLine24(int x, int y, int iLen, DWORD dwColor)
             iLen = m_dwSurfWidth - x;
         if (iLen <= 0)
             return;
-        BYTE* p = pVid + x * 3 + lPitch * y;
-        BYTE* pEnd = p + iLen * 3;
-        for (; p < pEnd; p += 3)
-            *(DWORD*)p = dwColor;
+        pVid += x * 3 + lPitch * y;
+        BYTE* pEnd = pVid + iLen * 3;
+        for (; pVid < pEnd; pVid += 3)
+            *(DWORD*)pVid = dwColor;
     }
     else
     {
@@ -1875,8 +1866,8 @@ void CDxSurface::HLine24(int x, int y, int iLen, DWORD dwColor)
         }
         if (iLen >= 0)
             return;
-        BYTE* pEnd = pVid + x * 3 + lPitch * y;
-        for (BYTE* p = pEnd + iLen * 3 + 1; p <= pEnd; p += 3)
+        pVid += x * 3 + lPitch * y;
+        for (BYTE* p = pVid + iLen * 3 + 1; p <= pVid; p += 3)
             *(DWORD*)p = dwColor;
     }
 }
@@ -2033,10 +2024,10 @@ void CDxSurface::VLine24(int x, int y, int iLen, DWORD dwColor)
             iLen = m_dwSurfHeight - y;
         if (iLen <= 0)
             return;
-        BYTE* p = pVid + x * 3 + lPitch * y;
-        BYTE* pEnd = p + lPitch * iLen;
-        for (; p < pEnd; p += lPitch)
-            *(DWORD*)p = dwColor;
+        pVid += x * 3 + lPitch * y;
+        BYTE* pEnd = pVid + lPitch * iLen;
+        for (; pVid < pEnd; pVid += lPitch)
+            *(DWORD*)pVid = dwColor;
     }
     else
     {
@@ -2049,8 +2040,8 @@ void CDxSurface::VLine24(int x, int y, int iLen, DWORD dwColor)
         }
         if (iLen >= 0)
             return;
-        BYTE* pEnd = pVid + x * 3 + lPitch * y;
-        for (BYTE* p = pEnd + (iLen + 1) * lPitch; p <= pEnd; p += lPitch)
+        pVid += x * 3 + lPitch * y;
+        for (BYTE* p = pVid + (iLen + 1) * lPitch; p <= pVid; p += lPitch)
             *(DWORD*)p = dwColor;
     }
 }

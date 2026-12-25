@@ -151,7 +151,8 @@ public:
     void ReadFile(FILE*& rpFile, uint32 uSize)
     {
         Alloc(uSize + 1);
-        AdvanceWrite(fread(m_szWritePtr, 1, uSize, rpFile));
+        FILE* pFile = rpFile;
+        AdvanceWrite(fread(m_szWritePtr, 1, uSize, pFile));
         char cEnd = '\0';
         WriteData(&cEnd, sizeof(cEnd));
     }
@@ -297,13 +298,13 @@ public:
         m_szReadPtr += sizeof(ubVal);
     }
 
-    void Write(float fFloat)
+    void Write(float fNum)
     {
 #line 315
         AOA_ASSERT(m_szWritePtr);
-        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( fFloat ) - m_szDataBuf ) < m_uBufSize);
-        *(float*)m_szWritePtr = fFloat;
-        m_szWritePtr += sizeof(fFloat);
+        AOA_ASSERT((uint32)(m_szWritePtr + sizeof( fNum ) - m_szDataBuf ) < m_uBufSize);
+        *(float*)m_szWritePtr = fNum;
+        m_szWritePtr += sizeof(fNum);
     }
 
     void Write(CStr& rcStr)
@@ -389,13 +390,13 @@ public:
         return uSize;
     }
 
-    void Read(float& rfFloat)
+    void Read(float& rfNum)
     {
 #line 325
         AOA_ASSERT(m_szReadPtr);
-        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rfFloat ));
-        rfFloat = *(float*)m_szReadPtr;
-        m_szReadPtr += sizeof(rfFloat);
+        AOA_ASSERT((uint32)( m_szDataBuf + m_uBufSize - m_szReadPtr ) >= sizeof( rfNum ));
+        rfNum = *(float*)m_szReadPtr;
+        m_szReadPtr += sizeof(rfNum);
     }
 
     void Read(CXYZ_f& rcXYZ)

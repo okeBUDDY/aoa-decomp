@@ -461,23 +461,11 @@ inline void CGunshotMgr::Notify(CGameShipLabel* pcLabel, CGunshot* pcShot, SGfxH
         m_pcNotify->OnHit(g_cFrameStats.m_dwTime, (CGfxItemBase*)pcLabel, pcShot, psHit);
 }
 
-// The item's own test, with the shot's way as copies (placeholder name).
-static inline bool TestShot(CGfxItemBase* pcItem, CGunshot* pcShot, CGfxHitTest* pcHit)
-{
-    CVector& rvPos = (CVector&)pcShot->m_vLastPos;
-    float fTravel = pcShot->m_fTravel;
-    CVector vAim;
-    vAim.x = pcShot->m_vAim.x;
-    vAim.y = pcShot->m_vAim.y;
-    vAim.z = pcShot->m_vAim.z;
-    return pcItem->HitTest(rvPos, vAim, fTravel, pcHit);
-}
-
 // Whether a shot hits the ship on its way since the last test. Far off the
 // ship's sphere is enough; near by the shot goes through the systems it meets,
 // losing some of its strength to each, until one stops it or it meets the hull.
 // FUNCTION: 0x491fb0
-// NEAR MISS: in the second half pcShot and the hit are in ebp and edi in the exe, in esi and ebp here.
+// NEAR MISS: 51 bytes: pcShot is in ebp from the second test on in the exe, in esi here.
 bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* pcLabel, CGfxHitTest* pcHit)
 {
     CGfxItemBase* pcItem = (CGfxItemBase*)pcLabel;
@@ -497,7 +485,17 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
         cHit.m_bSpheres = true;
         cHit.m_bUnk10 = false;
         cHit.m_cSkipIds = pcShot->m_cSkipIds;
-        if (!TestShot(pcItem, pcShot, &cHit))
+        bool bTouch;
+        {
+            CVector& rvPos = (CVector&)pcShot->m_vLastPos;
+            float fTravel = pcShot->m_fTravel;
+            CVector vAim;
+            vAim.x = pcShot->m_vAim.x;
+            vAim.y = pcShot->m_vAim.y;
+            vAim.z = pcShot->m_vAim.z;
+            bTouch = pcItem->HitTest(rvPos, vAim, fTravel, &cHit);
+        }
+        if (bTouch == false)
             return false;
         float fPercent = 0;
         float fDamage = pcShot->m_usDamage;
@@ -508,48 +506,51 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
             for (unsigned int i = 0; i < cHit.m_cHits.GetCount(); i++)
             {
                 SGfxHit* psHit = &cHit.m_cHits[i];
-                CGfxItemBase* pcGfxItem = psHit->m_pcItem;
+                CGfxItemBase* pcGfxItem = cHit.m_cHits[i].m_pcItem;
 #line 865
                 AOA_ASSERT(pcGfxItem);
                 pcShot->m_cSkipIds.Add((DWORD&)pcGfxItem);
                 if (pcGfxItem->m_eType == CGfxItemBase::ceTypeMesh)
                 {
                     psHull = psHit;
-                    continue;
                 }
-                CShipSystem* pcSystem = GetItemSystem(pcGfxItem);
-                if (pcSystem && pcSystem->m_fLevel > 0.0f)
+                else
                 {
-                    if (pcSystem->m_iType == 4 && psHull)
-                        break;
-                    if (pcSystem->TakeDamage(&fPercent, &fDamage, &fScale))
+                    CShipSystem* pcSystem = (CShipSystem*)(CLifeLinkItem*)pcGfxItem->FindLink(ceLinkItemSystem);
+                    if (pcSystem != NULL && pcSystem->m_fLevel > 0.0f)
                     {
-                        if (fDamage < 0.0f)
-                            fDamage = 0;
-                        if (fScale < 0.0f)
-                            fScale = 0;
-                        pcShot->m_usDamage = (unsigned short)fDamage;
-                        pcShot->m_fDamageScale = fScale;
-                        Notify(pcLabel, pcShot, psHit);
-                        SShipListEntry sEntry;
-                        sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
-                        sEntry.m_fDeharm = fDamage;
-                        sEntry.m_fCracking = fScale;
-                        sEntry.m_pcObj = pcShip;
-                        g_pGame->AddSelfEntry(sEntry);
-                        if (fPercent >= 100.0f)
-                            g_cBeams.OnSystemDestroyed(pcSystem, pcGfxItem);
-                        return true;
+                        if (pcSystem->m_iType == 4 && psHull != NULL)
+                            break;
+                        if (pcSystem->TakeDamage(&fPercent, &fDamage, &fScale))
+                        {
+                            if (fDamage < 0.0f)
+                                fDamage = 0;
+                            if (fScale < 0.0f)
+                                fScale = 0;
+                            pcShot->m_usDamage = (unsigned short)fDamage;
+                            pcShot->m_fDamageScale = fScale;
+                            Notify(pcLabel, pcShot, psHit);
+                            SShipListEntry sEntry;
+                            sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
+                            sEntry.m_fCracking = fDamage;
+                            sEntry.m_fDeharm = fScale;
+                            sEntry.m_pcObj = pcShip;
+                            g_pGame->AddSelfEntry(sEntry);
+                            if (fPercent >= 100.0f)
+                                g_cBeams.OnSystemDestroyed(pcSystem, pcGfxItem);
+                            return true;
+                        }
                     }
                 }
             }
-            if (psHull)
+            if (psHull != NULL)
             {
                 Notify(pcLabel, pcShot, psHull);
                 pcShot->m_usDamage = 0;
                 pcShot->m_fDamageScale = 0;
                 return true;
             }
+            return false;
         }
     }
     return false;

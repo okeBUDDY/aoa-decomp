@@ -90,7 +90,7 @@ public:
 
     virtual void DoDataExchange(CDataExchange* pDX);            // empty, folded into 0x4010f0
     virtual BOOL OnInitDialog();                                // 0x5680a0
-    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);  // 0x568100
+    virtual LRESULT DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam);  // 0x568100
     virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);       // 0x567900
     virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
     int  OnListNotify(NMHDR* pHdr);

@@ -193,7 +193,7 @@ void CSysPowerBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
     }
     else
     {
-        g_cLog.Printf("[%s] Unregistered moved [0x%x] [%s]  (%d,%d)", m_cText.Str(), pcChild, pcChild->m_cText.Str(), iX, iY);
+        g_cLog.Printf("[%s] Unregistered moved [0x%x] [%s]  (%d, %d)", m_cText.Str(), pcChild, pcChild->m_cText.Str(), iX, iY);
 #line 464
         AOA_ASSERT(0);
     }

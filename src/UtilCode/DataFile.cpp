@@ -65,7 +65,7 @@ int CDataFile::Load(const char* pcPath, int iMode)
     m_iMode = iMode;
     m_cPath.Set(pcPath);
     if ((iMode & FILE_READ) && (iMode & FILE_WRITE))
-        cMode = "r+";
+        cMode = "w+";
     else if (iMode & FILE_READ)
         cMode = "r";
     else if (iMode & FILE_WRITE)

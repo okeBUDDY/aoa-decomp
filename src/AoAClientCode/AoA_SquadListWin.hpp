@@ -39,6 +39,11 @@ public:
         ceNumBtns
     };
 
+    SGfxTableCol* AddCol(const CStr& rcName, int iChars)
+    {
+        int iWidth = GetFont()->m_iWidth;
+        return m_cTable.AddColumn(rcName, iWidth * iChars);
+    }
     CSquadListWin();                                            // 0x417110
     virtual ~CSquadListWin() {}                                 // 0x4177c0
     virtual bool Unknown4();                                    // slot 4 0x418280 draws the frame

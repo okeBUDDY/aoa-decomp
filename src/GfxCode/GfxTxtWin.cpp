@@ -1,5 +1,8 @@
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x4ed550.
+#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/XYZ.hpp"      // unused
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "WinMgr.hpp"
@@ -17,7 +20,6 @@ enum { ceMaxChangeRowDiff = 5 };
 // FUNCTION: 0x4edec0 ?Add@?$CPtrDataList@VCGfxTextRow@@@@QAEPAV?$CPtrDNode@VCGfxTextRow@@@@PAVCGfxTextRow@@ABK_N@Z
 // FUNCTION: 0x4ee0a0 ??_G?$CPtrDNode@VCGfxTextRow@@@@UAEPAXI@Z
 
-// Near miss: 3 bytes, mov/lea before a Reserve call.
 // FUNCTION: 0x4ec6e0 ??0CGfxTxtWin@@QAE@XZ
 CGfxTxtWin::CGfxTxtWin()
 {
@@ -29,7 +31,6 @@ CGfxTxtWin::CGfxTxtWin()
     Init();
 }
 
-// Near miss: 3 bytes, like the constructor above.
 // FUNCTION: 0x4ec860 ??0CGfxTxtWin@@QAE@ABVCStr@@@Z
 CGfxTxtWin::CGfxTxtWin(const CStr& rcText) : CGfxWinBase(rcText)
 {
@@ -72,7 +73,8 @@ inline void CGfxTxtWin::Clear()
     m_uCursor = 0;
     m_dwRowCount = 0;
     m_cTextRowLL.RemoveAll();
-    AddRow(0, new CGfxTextRow)->m_pcItem->GetText().Reserve(0x400);
+    CRowNode* pcNode = AddRow(0, new CGfxTextRow);
+    pcNode->m_pcItem->GetText().Reserve(0x400);
     m_pcSavedTop = m_pcTopRow = m_cTextRowLL.m_pcFirstNode;
 }
 

@@ -146,7 +146,7 @@ void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos, float fRange
         {
             DWORD dwLess = (DWORD)(((CVector*)pfPos)->GetDistanceSq(*pvPos) * dwAlpha / fRangeSq);
             DWORD dwNew = dwLess > dwAlpha ? 0 : dwAlpha - dwLess;
-            *pdwColor = *pdwMeshColor = (dwNew << 24) | dwColor;
+            *pdwMeshColor = *pdwColor = (dwNew << 24) | dwColor;
             pdwMeshColor += m_uStride;
             pdwColor += m_uStride;
             pfPos += m_uStride;

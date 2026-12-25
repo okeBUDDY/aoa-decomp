@@ -77,9 +77,15 @@ public:
     CGfxMat* FindMat(const char* szName)
     {
         for (CGfxMatNode* pcNode = m_cMats.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->m_pcItem->m_cName.Compare(szName, false))
-                return pcNode->m_pcItem;
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->GetItem();
         return NULL;
+    }
+    bool HasMeshLimits() const
+    {
+        if (m_bMeshLimits)
+            return true;
+        return false;
     }
 
     CLinkIDList<CGfxMat, unsigned int>     m_cMats;     // +0x204

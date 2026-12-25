@@ -10,7 +10,7 @@
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../GfxCode/GameWndMgr.hpp"
 
-// Near miss: register order around the column setup.
+// Near miss: only the store of the exception state and `mov ecx, esi` of the first call come later in the exe.
 // FUNCTION: 0x41eb10 ??0CUserListWin@@QAE@XZ
 CUserListWin::CUserListWin()
 {
@@ -47,32 +47,32 @@ CUserListWin::CUserListWin()
         m_cBtns[i].Press();
     }
 
-    SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Name"), GetFont()->m_iWidth * 15);
+    SGfxTableCol* psColumn = AddCol(CStr("Name"), 15);
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Rating"), GetFont()->m_iWidth * 9);
+    psColumn = AddCol(CStr("Rating"), 9);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
-    psColumn = m_cTable.AddColumn(CStr("Win/Loss"), GetFont()->m_iWidth * 11);
+    psColumn = AddCol(CStr("Win/Loss"), 11);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
-    psColumn = m_cTable.AddColumn(CStr("Disp"), GetFont()->m_iWidth * 6);
+    psColumn = AddCol(CStr("Disp"), 6);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Team"), GetFont()->m_iWidth * 8);
+    psColumn = AddCol(CStr("Team"), 8);
     psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
     psColumn->m_bHover = true;
-    psColumn = m_cTable.AddColumn(CStr("Shield"), GetFont()->m_iWidth * 8);
+    psColumn = AddCol(CStr("Shield"), 8);
     psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
     psColumn->m_bHidden = true;
-    psColumn = m_cTable.AddColumn(CStr("Ping"), GetFont()->m_iWidth * 7);
+    psColumn = AddCol(CStr("Ping"), 7);
     psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
     psColumn->m_iIndent = 4;
     m_cBtns[ceBtnPing].SetTag(psColumn->lColumn);
-    psColumn = m_cTable.AddColumn(CStr("FPS"), GetFont()->m_iWidth * 5);
+    psColumn = AddCol(CStr("FPS"), 5);
     psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
     psColumn->m_iIndent = 1;
     psColumn->m_bHidden = true;
-    psColumn = m_cTable.AddColumn(CStr("Ship"), GetFont()->m_iWidth * 14);
+    psColumn = AddCol(CStr("Ship"), 14);
     m_cBtns[ceBtnShip].SetTag(psColumn->lColumn);
 }
 
@@ -369,7 +369,7 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndM
 {
     if (dwTag == m_cTable.GetTag() && pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
     {
-        CGfxChatWin* pcChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
+        CGfxChatWin* pcChatWin = (CGfxChatWin*)m_pcWinMgr->Find("Chat Window");
 #line 502
         AOA_ASSERT(pcChatWin);
         SGfxTableCell* psCell = m_cTable.CellAt(iColumn, iRow);

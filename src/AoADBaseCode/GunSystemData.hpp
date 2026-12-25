@@ -82,6 +82,7 @@ public:
     void OnShot();                                              // 0x4dc2c0 reset the charge after a shot
 
     // everything of its own from another gun; the original's is probably the
+    void SetLastShot(DWORD dwAt) { m_dwLastShot = dwAt; }
     // compiler's assignment of a struct at +0xd4 (placeholder name)
     void CopyGun(const CGunShipSystem* pcSrc)
     {

@@ -76,7 +76,7 @@ public:
     {
         for (int i = 0; i < (int)m_cLinks.GetCount(); i++)
         {
-            SLifeLink* psLink = &m_cLinks.m_pacList[i];
+            SLifeLink* psLink = &m_cLinks[i];
             if (psLink->m_pcLink)
             {
                 unsigned long dwId = psLink->m_pcLink->m_dwOwnerId;

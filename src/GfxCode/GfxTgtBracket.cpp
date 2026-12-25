@@ -173,7 +173,6 @@ void CGfxTgtBracket::DrawTopMark(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x50c050 ?DrawTop@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: the exe copies the top into a second register (edi, then ebp); here it stays in one.
 void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface)
 {
     SRect rcAll;
@@ -183,9 +182,7 @@ void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface)
     {
         DWORD dwColor = m_sDark.m_dwPacked;
         SRect rc;
-        rc.left = m_rcTop.left;
-        rc.right = m_rcTop.right;
-        rc.top = m_rcTop.top;
+        rc = m_rcTop;
         pcSurface->DrawHLine(rc.left, rc.top, m_iTopWidth, dwColor);
         pcSurface->DrawPixel(rc.left - 1, rc.top + 1, dwColor);
         pcSurface->DrawPixel(rc.right + 1, rc.top + 1, dwColor);
@@ -251,22 +248,24 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x50c570 ?DrawLead@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: registers differ up to the first line; the exe loads both colours before it picks one.
 void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface)
 {
     int iSize = 15;
     if (m_pcGfx->m_uWidth > 800)
         iSize = 17;
-    SRect rc;
-    rc.SetArea(m_ptLead.x, m_ptLead.y, iSize, iSize);
+    SRect rc(0, 0, iSize - 1, iSize - 1);
+    rc.SetPos(m_ptLead.x, m_ptLead.y);
     iSize >>= 1;
     rc.Offset(-iSize, -iSize);
-    DWORD dwColor = m_iUnkc8 < 0 ? m_sMain.m_dwPacked : m_sDark.m_dwPacked;
+    DWORD dwDark = m_sDark.m_dwPacked;
+    DWORD dwColor = m_sMain.m_dwPacked;
+    if (m_iUnkc8 >= 0)
+        dwColor = dwDark;
     if (rc.left >= 3 && rc.right <= m_pcGfx->m_rcClip.right - 3 && rc.top >= 3 && rc.bottom <= m_pcGfx->m_rcClip.bottom - 3)
     {
         if (m_ptCenter.x >= m_pcGfx->m_rcClip.left && m_ptCenter.x <= m_pcGfx->m_rcClip.right &&
             m_ptCenter.y >= m_pcGfx->m_rcClip.top && m_ptCenter.y <= m_pcGfx->m_rcClip.bottom)
-            pcSurface->DrawLine(m_ptLead.x, m_ptLead.y, m_ptCenter.x, m_ptCenter.y, m_sDark.m_dwPacked);
+            pcSurface->DrawLine(m_ptLead.x, m_ptLead.y, m_ptCenter.x, m_ptCenter.y, dwDark);
         pcSurface->DrawLine(rc.left, m_ptLead.y - 1, m_ptLead.x - 1, rc.top, dwColor);
         pcSurface->DrawLine(rc.left, m_ptLead.y + 1, m_ptLead.x - 1, rc.bottom, dwColor);
         pcSurface->DrawLine(rc.right, m_ptLead.y - 1, m_ptLead.x + 1, rc.top, dwColor);
@@ -313,7 +312,6 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x50c9f0 ?DrawArrows@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: the exe keeps x + i in a stack slot; here it is worked out again for each call.
 void CGfxTgtBracket::DrawArrows(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -341,11 +339,10 @@ void CGfxTgtBracket::DrawArrows(CDxSurface* pcSurface)
         pcSurface->DrawVLine(x2, m_ptCenter.y - iEnd + 2, iEnd * 2 - 3, dwColor);
         for (i = iEnd; i < ((m_iStep + 2) >> 2) + iEnd; i++)
         {
-            pcSurface->DrawVLine(x2, m_ptCenter.y - i, 2, dwColor);
-            pcSurface->DrawVLine(x2, m_ptCenter.y + i, -2, dwColor);
-            pcSurface->DrawVLine(x2 + 1, m_ptCenter.y - i, 2, dwColor);
-            pcSurface->DrawVLine(x2 + 1, m_ptCenter.y + i, -2, dwColor);
-            x2++;
+            pcSurface->DrawVLine(x + i, m_ptCenter.y - i, 2, dwColor);
+            pcSurface->DrawVLine(x + i, m_ptCenter.y + i, -2, dwColor);
+            pcSurface->DrawVLine(x + i + 1, m_ptCenter.y - i, 2, dwColor);
+            pcSurface->DrawVLine(x + i + 1, m_ptCenter.y + i, -2, dwColor);
         }
     }
 }

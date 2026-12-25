@@ -230,6 +230,7 @@ public:
     int GetRating() { return (int)m_fRating; }
     int GetKills() { return (int)m_iKills; }
     DWORD GetAccess() { return m_dwUnk97; }
+    DWORD GetSquad() { return m_dwUnk38; }
     int GetDeaths() { return (int)m_iDeaths; }
     BYTE  m_abUnk11c[0x82];             // +0x11c (0x19e in all)
 };
@@ -604,6 +605,8 @@ struct SShipUnk194
 // Extra data of a terrain object (CGameShip::SetTerrainExtraInfo). Placeholder.
 struct STerrainExtraInfo
 {
+    void SetUnk34(const D3DVECTOR& rvPos) { m_vUnk34 = rvPos; }
+
     D3DVECTOR m_vPos;                   // +0x00
     D3DVECTOR m_vDir;                   // +0x0c
     D3DVECTOR m_vRight;                 // +0x18
@@ -664,8 +667,8 @@ struct SShipListEntry                   // a hit on a system that the server is 
 {
     class CGameShip* m_pcObj;           // +0x00 (placeholder names)
     unsigned short   m_usSystemId;      // +0x04
-    float            m_fCracking;       // +0x08
-    float            m_fDeharm;         // +0x0c
+    float            m_fDeharm;         // +0x08
+    float            m_fCracking;       // +0x0c
 };
 struct SShipEntryList
 {
@@ -782,6 +785,10 @@ public:
     CTeam* GetTeam() const { return m_pTeam; }
     CObjectSystems* GetSystems() const { return m_pcSystems; }
     SShipUnk328* GetUnk328() const { return m_psUnk328; }
+    bool IsUnk222() const { return m_bUnk222; }
+    bool IsUnk2d9() const { return m_bUnk2d9; }
+    bool IsChaseTarget() const { return m_bChaseTarget; }
+    CGameSelf* GetOwner() const { return m_pcOwner; }
 
     SShipState      m_sState;           // +0x004 copied whole to a missile (0x168 bytes)
     DWORD           m_dwLastAttacker;   // +0x16c net ID of the last ship that hit it
@@ -1078,6 +1085,7 @@ public:
         }
     }
     DWORD NewId() { return m_dwNextId++; }
+    bool IsUnk18() const { return m_bUnk18; }
 
     CGameShip* m_pFirst;                // +0x00
     bool       m_bOffline;              // +0x04 set by CAoAGame::GetObject
@@ -1778,7 +1786,9 @@ public:
     // The same through the accessors: some callers have this form (placeholder name).
     CGameSelf* FindPlayer(DWORD dwId)
     {
-        if (dwId != 0 && (dwId & NETID_SELF))
+        if (dwId == 0)
+            return NULL;
+        if (dwId & NETID_SELF)
             for (DWORD i = 0; i < GetSelfCount(); i++)
                 if (m_acSelf[i].GetNetId() == dwId)
                     return &m_acSelf[i];

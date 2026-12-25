@@ -38,11 +38,11 @@ BEGIN_MESSAGE_MAP(CLoginDlg, CMyDialog)
 END_MESSAGE_MAP()
 
 // FUNCTION: 0x403a00
-LRESULT CLoginDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = LoginDlgProc(m_hWnd, message, wParam, lParam);
     if (lResult == -1)
-        lResult = CMyDialog::WindowProc(message, wParam, lParam);
+        lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
     if (lResult == 2)
         EndDialog(1);
     return lResult;

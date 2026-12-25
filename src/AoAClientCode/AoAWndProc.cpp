@@ -1,6 +1,6 @@
 // The game window procedure. The original file name is unknown: the code sits
 // between AoA_Input_Proc.cpp and AoA_PrefChange.cpp, after the login procs.
-// CAoAMainWnd::WindowProc forwards here, and a return of -1 means "not handled".
+// CMainFrame::DefWindowProc forwards here, and a return of -1 means "not handled".
 #include "StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/Timer.hpp"

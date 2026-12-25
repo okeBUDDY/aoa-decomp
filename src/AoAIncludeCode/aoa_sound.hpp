@@ -75,7 +75,7 @@ public:
     int  GetPlayPos(int iSound);                    // 0x494870
     // log text: "StreamChunkFromFile"
     void FillStream(int iSound, FILE* pFile, int iBytes, int iPos);     // 0x4948e0
-    bool IsPlaying(int iSound);                     // (inlined, placeholder name)
+    CSoundNames* GetNames() { return m_pcNames; }
     void LogError(HRESULT hResult, const char* pcFile, int iLine);      // 0x4949f0 (placeholder name)
     void OpenData();                                // 0x494c00 (placeholder name)
 

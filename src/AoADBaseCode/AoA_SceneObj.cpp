@@ -10,7 +10,8 @@
 #include "../UtilCode/Timer.hpp"
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
-#include "../UtilCode/AutoPtr.hpp"      // unused
+// Not used here: the number of declarations decides the order of two reloads in 0x4d1aa0.
+#include "../UtilCode/Random.hpp"      // unused
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 

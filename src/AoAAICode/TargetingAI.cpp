@@ -170,7 +170,6 @@ void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker)
     }
 }
 
-// NEAR MISS: 2 bytes, the order of two loads in the second GetNext.
 // FUNCTION: 0x4e7ea0 ?Update@CTargetingAI@@QAEXK@Z
 // FUNCTION: 0x4e8120 ?Remove@?$CUpdateCounter@VCUpdateUser@@@@QAEXPAVCUpdateUser@@@Z
 // FUNCTION: 0x4e8240 ?IsTurn@?$CUpdateCounter@VCUpdateUser@@@@QAE_NPAVCUpdateUser@@K@Z
@@ -238,7 +237,7 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip)
             int iDist = (int)vDiff.GetLenDot();
             int iGap = ABS(iDist - m_iRadius - iRadius);
             float fSpeed = ((CVector&)pcGfx->m_cNode.m_vVelocity).Dot(vDiff);
-            float fTime = fSpeed != 0.0f ? -(iDist / fSpeed) : 1e7f;
+            float fTime = fSpeed != 0.0f ? -(iDist / fSpeed) : 9999999.0f;
             if ((DWORD)iGap < m_dwMaxGap || fTime < 3.0f)
             {
                 for (i = 0; i < m_cTargets.GetCount(); i++)
@@ -331,20 +330,19 @@ inline float LengthSq(float fX, float fY, float fZ)
 }
 
 // makes a vector one long and returns its old length
-inline float Normalize(float& rfX, float& rfY, float& rfZ)
+inline float Normalize(CVector& rvVec)
 {
-    double dSq = LengthSq(rfX, rfY, rfZ);
-    float fLen = (float)sqrt(dSq);
+    float fLen = sqrtf(rvVec.x * rvVec.x + rvVec.y * rvVec.y + rvVec.z * rvVec.z);
     if (fLen > 0.0f)
     {
-        rfX /= fLen;
-        rfY /= fLen;
-        rfZ /= fLen;
+        rvVec.x /= fLen;
+        rvVec.y /= fLen;
+        rvVec.z /= fLen;
     }
     return fLen;
 }
 
-// NEAR MISS: registers, from the start on.
+// NEAR MISS: only ebx and esi are swapped, the zero of the whole function shares a register with i in the exe.
 // FUNCTION: 0x4e8a70 ?FindSeeker@CTargetingAI@@QAEPAVCTargetSeeker@@PAVCGfxItemBase@@@Z
 CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
 {
@@ -365,7 +363,7 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
             rvDir.SetDiff(rvTarget, pcSeeker->GetGfx()->GetWorldPosRef());
             SSortItem& rsItem = AddItem(cByDist, NULL);
             rsItem.m_dwData = i;
-            rsItem.m_dwKey = (int)Normalize(cDirs[i].x, cDirs[i].y, cDirs[i].z);
+            rsItem.m_dwKey = (int)Normalize(cDirs[i]);
         }
     }
     cByDist.Sort();
@@ -375,7 +373,8 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
         SSortItem& rsItem = cByDist[*pdwOrder];
         unsigned int uSeeker = rsItem.m_dwData;
         CTargetSeeker* pcSeeker = m_cSeekers[uSeeker];
-        CVector vStart = pcSeeker->GetGfx()->GetWorldPosRef();
+        CVector vStart;
+        vStart = pcSeeker->GetGfx()->GetWorldPosRef();
         vStart -= cDirs[uSeeker] * 10.0f;
         if (!IsBlocked(pcTarget, vStart, cDirs[uSeeker], (float)rsItem.m_dwKey, pcSelf))
             return pcSeeker;
@@ -387,6 +386,7 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
 // FUNCTION: 0x4e8d90 ?CanHit@CTargetingAI@@QAE_NPAVCGfxItemBase@@PAVCGameShip@@_N@Z
 bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip, bool bLeave)
 {
+    CVector vStart;
     CGfxItemBase* pcSelf = (CGfxItemBase*)GetLinkByData(0x51870005);
     bool bOther = pcFrom != pcSelf;
     STargetShip* psTarget = NULL;
@@ -404,7 +404,7 @@ bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip, bool bLeave)
                 else
                 {
                     int iRadius = (int)pcGfx->m_fRadius;
-                    CVector vStart = pcFrom->GetWorldPosRef();
+                    vStart = pcFrom->GetWorldPosRef();
                     CVector vDir;
                     vDir.SetDiff(pcGfx->m_cNode.GetPos(), vStart);
                     float fDist = vDir.NormalizeNonZero();

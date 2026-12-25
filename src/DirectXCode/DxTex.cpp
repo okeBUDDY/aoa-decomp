@@ -39,7 +39,7 @@ inline void DetachAll(SDxTexFrame* pcFrame, CDxTex* pcTex, unsigned int uId)
     if (uId == 0)
     {
         for (unsigned int i = 0; i < cIds.GetCount(); i++)
-            if (pcFrame->IsUsedBy(cIds[i]))
+            if (pcFrame->IsUsedBy(cIds.GetList()[i]))
                 pcFrame->Release(cIds[i], false);
     }
     else
@@ -48,7 +48,6 @@ inline void DetachAll(SDxTexFrame* pcFrame, CDxTex* pcTex, unsigned int uId)
 
 // FUNCTION: 0x54e4c0 ??_GCDxTex@@UAEPAXI@Z
 // FUNCTION: 0x54e4e0 ??1CDxTex@@UAE@XZ
-// Near miss: 8 bytes, eax and edx rotated in the loop over the IDs.
 CDxTex::~CDxTex()
 {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
@@ -418,10 +417,9 @@ void SDxTexFrame::SetName(const char* pcName)
 }
 
 // FUNCTION: 0x54f4c0 ?Detach@SDxTexFrame@@QAEXPAVCDxTex@@K_N@Z
-// Near miss: 155 bytes, the ID in ecx, and the exe keeps Remove(-1, -1) a call in the list destructor.
 void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
 {
-    CVarArray<unsigned int> cIds(true);
+    CSimpleVarArray<unsigned int> cIds;
     for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = pcTex->m_cFrames.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext)
         cIds.Add(pcNode->m_pcItem->m_uId);
@@ -436,7 +434,7 @@ void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
 }
 
 // The next block ID (0x5dede4).
-static unsigned int s_uNextBlockId;
+static unsigned int s_uNextBlockId = 1;
 
 // FUNCTION: 0x54f710 ?AllocBlock@SDxTexFrame@@QAEPAUSDxFrameUse@@PAVCDxTex@@ABUSDxBlockReq@@@Z
 SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock)
@@ -575,18 +573,19 @@ SDxFrameUse* SDxTexFrame::GetUse(DWORD dwId)
 }
 
 // FUNCTION: 0x54f640 ?Release@SDxTexFrame@@QAE_NK_N@Z
-bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
+inline bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
 {
     CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.Find(dwId);
     if (pcNode == NULL)
         return false;
     SDxFrameUse* pUse = pcNode->m_pcItem;
-    if (--pUse->iRefs < 0)
+    pUse->iRefs--;
+    if (pUse->iRefs < 0)
         pUse->iRefs = 0;
     if (pUse->iRefs <= 0)
     {
-        if (bRemove && pcNode->m_pcItem->pcTex)
-            pcNode->m_pcItem->pcTex->DoRemoveFrames(dwId, false);
+        if (bRemove && pcNode->GetItem()->pcTex != NULL)
+            pcNode->GetItem()->pcTex->DoRemoveFrames(dwId, false);
         delete pcNode;
         Free550950();
     }

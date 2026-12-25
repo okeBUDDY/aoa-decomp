@@ -33,6 +33,7 @@ struct SGameServer
     char           m_acBackground[0x20];    // +0x40
     char           m_acHost[0x12];          // +0x60
     unsigned short m_usPort;                // +0x72
+    unsigned short GetPort() const { return m_usPort; }
     DWORD          m_dwPlayers;             // +0x74
     BYTE           m_byIndex;               // +0x78 its place in m_pGameServers
     BYTE           m_abUnk79[3];

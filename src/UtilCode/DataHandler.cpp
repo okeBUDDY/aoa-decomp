@@ -228,7 +228,7 @@ bool CDataHdlr::ReadDirectory()
     {
         m_bOpen = false;
         m_iError = 2;
-        sprintf(m_acError, "Wrong archive version,want[v%X.%02X] read [v%X.%02X]",
+        sprintf(m_acError, "Wrong archive version, want[v%X.%02X] read [v%X.%02X]",
                 DATA_VERSION >> 8, DATA_VERSION & 0xff, HIBYTE(m_wVersion), LOBYTE(m_wVersion));
         return false;
     }

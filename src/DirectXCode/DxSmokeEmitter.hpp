@@ -437,7 +437,7 @@ public:
     {
         for (unsigned int i = 0; i < m_cFiles.m_uCount; i++)
         {
-            if (m_cFiles.GetList()[i].m_cName.Compare(pcName, false))
+            if (m_cFiles[i].m_cName.Compare(pcName, false))
             {
                 if (puIndex)
                     *puIndex = i;
