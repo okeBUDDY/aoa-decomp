@@ -1246,7 +1246,6 @@ void CAoAGame::ProcessHitFlag(SHitFlag* psHit)
     }
 }
 
-// NEAR MISS: the original keeps psTransfer and -1 in registers and pcFlag in memory; the rest agrees.
 // FUNCTION: 0x4b0010 ?ProcessTransferFlag@CAoAGame@@QAEXPAUSTransferFlag@@@Z
 void CAoAGame::ProcessTransferFlag(STransferFlag* psTransfer)
 {
@@ -1843,7 +1842,7 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
         psState->m_wUnk10e = 0;
         psState->m_dwControls = 0;
         pcObj->Update2(g_pTimer->GetNow());
-        CDumbMissileAI* pcAI = new CDumbMissileAI;
+        CTorpedoAI* pcAI = new CTorpedoAI;
         if (!GetAllies()->ObjectToAI(pcObj, NULL, pcAI, "gen_missile.scr", "scripts.aoa"))
         {
             g_cLog.Printf("PANIC ::ObjectToMissile Ai script handler returned NULL");
@@ -2108,8 +2107,8 @@ CVarArray<SArenaListEntry>* CAoAGame::FindArenas(CStr& rcServer)
     m_cFoundArenas.Empty();
     for (unsigned int i = 0; i < m_cArenaList.m_uCount; i++)
     {
-        if (rcServer.Compare(m_cArenaList.m_pacList[i].m_szServer, true))
-            m_cFoundArenas.Add(1, &m_cArenaList.m_pacList[i]);
+        if (rcServer.Compare(m_cArenaList[i].m_szServer, true))
+            m_cFoundArenas.Add(m_cArenaList[i]);
     }
     return m_cFoundArenas.m_uCount ? &m_cFoundArenas : NULL;
 }
@@ -3445,6 +3444,7 @@ void CAoAGame::SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers, uns
     "/ Total Hyrunian Victory  Quinzaratt 80%% + Damaged"
 
 // NEAR MISS: the same code; the exe has this in ebp and psGroup in ebx.
+// NEAR MISS: 19 bytes: in the inlined SetObjectTeam the exe stores the tag and the id after the strlen.
 // FUNCTION: 0x4b24f0 ?LoadMissionGroupPlayerMembers@CAoAGame@@QAEXPAVCGameSelf@@PAVCMission@@PAUSMissionGroup@@@Z
 void CAoAGame::LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMission, SMissionGroup* psGroup)
 {
@@ -3457,17 +3457,18 @@ void CAoAGame::LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMiss
     sData.m_pcMission = m_pcMission;
     sData.m_psGroup = psGroup;
     pcSelf->SetUnk328(&sData);
-    CTeam* pcTeam = m_pTeams->Find(psGroup->m_cTeam.m_pcStr);
+    CTeam* pcTeam = m_pTeams->Find(psGroup->m_cTeam.GetBuffer());
     if (pcTeam)
-        SetObjectTeam(pcSelf, (STeamName*)pcTeam);
-    if (psGroup->m_cUnk94.m_uCount == 0)
+        SetObjectTeam(pcSelf, pcTeam->m_szName, pcTeam->m_dwTag);
+    if (psGroup->m_cUnk94.GetCount() == 0)
         g_cLog.Printf("WARNING CAOAWorld::LoadMissionGroupPlayerMembers no waypoints [%s]", psGroup->m_cName.Str());
     else
         pcSelf->m_sState.SetPos((float)(int)psGroup->m_cUnk94.m_pacList[0].m_dwX,
                                 (float)(int)psGroup->m_cUnk94.m_pacList[0].m_dwY,
-                                (float)(int)psGroup->m_cUnk94.m_pacList[0].m_dwZ);
+                                (float)(int)psGroup->m_cUnk94.GetList()[0].m_dwZ);
     m_pcMission->AddShip(pcSelf, psGroup->m_cName.Str());
-    SetShipGroup((SShipGroup*)psGroup, pcMission->m_dwUnk24, pcSelf);
+    int iMission = pcMission->m_dwUnk24;
+    SetShipGroup((SShipGroup*)psGroup, iMission, pcSelf);
     if (pcSelf == GetSelf())
     {
         CGameInfoDisp* pcWin = g_pScene->m_pcTextPages;
@@ -4310,10 +4311,12 @@ inline void CAoAGame::SwitchToNewScene(const char* pcScene)
     pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcScene), NULL);
 }
 
-// NEAR MISS: 1,044 of 14,920 bytes. The code is the same but for two spots: the
+// NEAR MISS: 515 of 14,920 bytes. The code is the same but for two spots: the
 // exe has "You have not been invited to any squads" in ACCEPTINVITE and jumps
 // there from DENYINVITE (here the other way round), which shifts the code between
-// them by a few bytes, and MISSIONJOIN takes the group's address in ecx.
+// them by a few bytes, and NAV keeps x in another stack slot. A break after the
+// message in DENYINVITE fixes the first, but then SQUADINVITE keeps its own copy
+// of "You are not the squad leader".
 // FUNCTION: 0x4ab250 ?ProcessAsCommand@CAoAGame@@QAEXPBD@Z
 void CAoAGame::ProcessAsCommand(const char* pcText)
 {
@@ -4376,6 +4379,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     char acText[MAX_ARG_LEN];
     int aiArgs[MAX_ARGS];
     float afArgs[MAX_ARGS];
+    float fOld;
     i = strlen(GetWord(0, acLine + 1, NULL, 0x400)) + 1;
     while (i < (int)strlen(acLine) && isspace(acLine[i]))
         i++;
@@ -4549,7 +4553,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_ASAFE:
         if (m_bTrackTerrain)
         {
-            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fOld = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 2, true);
             GetSelf()->m_sState.m_vUnk070.x = fOld;
@@ -4578,7 +4582,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_AHEAT:
         if (m_bTrackTerrain)
         {
-            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fOld = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 4, true);
             GetSelf()->m_sState.m_vUnk070.x = fOld;
@@ -4587,7 +4591,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_ARAD:
         if (m_bTrackTerrain)
         {
-            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            fOld = GetSelf()->m_sState.m_vUnk070.x;
             GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
             m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 5, true);
             GetSelf()->m_sState.m_vUnk070.x = fOld;
@@ -4765,17 +4769,17 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
             }
             else
             {
-            for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
-            {
-                if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+                for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
                 {
-                    GetListenerList()->AcceptInvitation(GetSelf()->m_szName, acText);
-                    goto done;
+                    if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+                    {
+                        GetListenerList()->AcceptInvitation(GetSelf()->m_szName, acText);
+                        goto done;
+                    }
                 }
-            }
-            cText.Format("You have not been invited to squad [%s]", acText);
-            ShowSceneMessage(cText.Str());
-            g_cLog.Printf(cText.Str());
+                cText.Format("You have not been invited to squad [%s]", acText);
+                ShowSceneMessage(cText.Str());
+                g_cLog.Printf(cText.Str());
             }
         }
         else
@@ -4789,17 +4793,17 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
         }
         else
         {
-        for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
-        {
-            if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+            for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
             {
-                GetListenerList()->DenyAllInvites(GetSelf()->m_szName, acText);
-                goto done;
+                if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+                {
+                    GetListenerList()->DenyAllInvites(GetSelf()->m_szName, acText);
+                    goto done;
+                }
             }
-        }
-        cText.Format("You have not been invited to squad [%s]", acText);
-        ShowSceneMessage(cText.Str());
-        g_cLog.Printf(cText.Str());
+            cText.Format("You have not been invited to squad [%s]", acText);
+            ShowSceneMessage(cText.Str());
+            g_cLog.Printf(cText.Str());
         }
         break;
     case CMD_SQUADDENYALLINVITES:
@@ -5232,7 +5236,7 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
                 if (m_cMissions.m_pList[i]->m_cGroups[j].m_cName.Compare(acText, true))
                 {
                     g_cLog.Printf("JOINMISSION- joining group [%s]", acText);
-                    LoadMissionGroupPlayerMembers(GetSelf(), m_cMissions.m_pList[i], &m_cMissions.m_pList[i]->m_cGroups[j]);
+                    LoadMissionGroupPlayerMembers(GetSelf(), m_cMissions.m_pList[i], &m_cMissions.m_pList[i]->m_cGroups.GetList()[j]);
                     i = m_cMissions.m_uCount;
                     break;
                 }

@@ -419,13 +419,14 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
         g_cLog.Printf("ERROR (CCollisions::DoCollisionReflections) m1, m2 = 0");
         return;
     }
+    const float fBounce = 0.8f;     // the speed that is left
     CVector vNewS;
     CVector vNewT;
     vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
     vNewT /= fMassS + fMassT;
     vNewS = vVelT + vNewT - vVelS;
-    vNewS *= 0.8f;
-    vNewT *= 0.8f;
+    vNewS *= fBounce;
+    vNewT *= fBounce;
     int iTime = COLLISION_TIME;
     float fSpeed = vVelS.GetLen();
     float fHit = 0.0f;

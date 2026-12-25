@@ -1,8 +1,30 @@
-// Main frame window (0x40b1b0-0x40b3b8). No __FILE__ reference survives, so the
+// Main frame window and the frame statistics (0x40b120-0x40b3b8). No __FILE__ reference survives, so the
 // file name is a placeholder.
 #include "StdAfx.h"
 #include "AoAMainWnd.h"
+#include "AoAGame.h"
 #include "../DirectXCode/Dx7Api.hpp"
+
+// FUNCTION: 0x40b120
+CFrameStats g_cFrameStats;              // 0x5e2e18
+
+// FUNCTION: 0x40b150 ?Tick@CFrameStats@@QAEXK@Z
+void CFrameStats::Tick(DWORD dwNow)
+{
+    if (dwNow == m_dwTime)
+        return;
+    if (m_dwTime)
+        m_dwDelta = dwNow - m_dwTime;
+    m_dwTime = dwNow;
+    m_dwTotal += m_dwDelta;
+    m_dwFrames++;
+    if (m_dwDelta == 0)
+        return;
+    if (m_dwRateTime)
+        m_dwRate = (m_dwFrames - m_dwRateFrames) / (dwNow - m_dwRateTime);
+    m_dwRateTime = dwNow;
+    m_dwRateFrames = m_dwFrames;
+}
 
 // FUNCTION: 0x40b1b0 ?_GetBaseClass@CAoAMainWnd@@KGPAUCRuntimeClass@@XZ
 // FUNCTION: 0x40b1c0 ?GetRuntimeClass@CAoAMainWnd@@UBEPAUCRuntimeClass@@XZ

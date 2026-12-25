@@ -190,14 +190,27 @@ public:
     virtual int GetKind() { return 6; }         // 0x4b5270
 };
 
-// Flies a missile that keeps going straight; its constructor is 0x568560. Placeholder.
-class CDumbMissileAI : public CObjectAI         // 0x2c8 bytes
+// Flies a torpedo, which keeps going straight until its fuse goes off (0x59fa24; the
+// name is from a log text, the members are placeholders).
+class CTorpedoAI : public CObjectAI             // 0x2c8 bytes
 {
 public:
-    CDumbMissileAI();                           // 0x568560
-    void Launch(CGameShip* pcMissile, CGameShip* pcTarget);     // 0x5685e0
+    // CTunedShipSystem::m_dwFC of the torpedo's system
+    enum EFuse { ceFuseDistance = 1, ceFuseTime = 2 };
+    enum { ceSystem = 0xf, ceMissTime = 5000 };
 
-    BYTE m_abUnk2b8[0x10];
+    CTorpedoAI();                               // 0x568560
+    virtual ~CTorpedoAI() {}                    // 0x5685d0
+    virtual void DoTick();                      // 0x5687e0
+    virtual int GetKind() { return 7; }         // 0x5685a0
+
+    void Launch(CGameShip* pcTorpedo, CGameShip* pcTarget);     // 0x5685e0
+
+    DWORD m_dwLaunched;                         // +0x2b8 when, 0: not yet
+    bool  m_bUnk2bc;                            // +0x2bc
+    bool  m_bAtTarget;                          // +0x2bd
+    DWORD m_dwFlightTime;                       // +0x2c0 ms to the target
+    DWORD m_dwLifeTime;                         // +0x2c4 ms until it is gone
 };
 
 // Flies a missile after its target (0x59e6d0; D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).

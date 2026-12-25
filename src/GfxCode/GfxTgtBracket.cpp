@@ -82,12 +82,12 @@ void CGfxTgtBracket::Update()
     m_iTopWidth = (m_iSideHeight + 4) | 1;
 
     int iWidth = m_rcBox.GetWidth() + m_iSideGap * 2 + 2;
-    m_rcSides.SetSize(iWidth, m_iSideHeight);
+    m_rcSides.SetWidth(iWidth);
+    m_rcSides.SetHeight(m_iSideHeight);
     m_rcSides.SetPos(m_ptCenter.x - (iWidth >> 1), m_ptCenter.y - (m_iSideHeight >> 1));
 
-    int iTop = m_rcBox.top + m_iStep;
     int iHalf = m_iTopWidth >> 1;
-    m_rcTop.Set(m_ptCenter.x - iHalf, iTop, m_ptCenter.x + iHalf, iTop + 2);
+    m_rcTop.Set(m_ptCenter.x - iHalf, (m_rcBox.top + m_iStep), m_ptCenter.x + iHalf, (m_rcBox.top + m_iStep) + 2);
 
     int iUp = m_iStep - 2;
     int iMore = 1;

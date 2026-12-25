@@ -5,8 +5,8 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 // Not used here: the number of declarations before AoA_ShipSystem.hpp decides the order of two reloads in 0x4db6d0.
-#include "../UtilCode/Random.hpp"      // unused
 #include "../UtilCode/StrParser.hpp"      // unused
+#include "../UtilCode/Rect.hpp"      // unused
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
 #include "../UtilCode/Timer.hpp"
@@ -23,14 +23,16 @@ static DWORD s_dwNextSystemId;    // 0x5da444
 // FUNCTION: 0x4d2280 ?EndBlock@CDataStream@@QAEII@Z
 // (inline in DataStream.hpp)
 
+// NEAR MISS: in the exe +0xa0 and +0xc4..+0xd0 are members with constructors of their own (a
+// number that counts up, an item's name with its type 0), which run before the vtables are set.
 // FUNCTION: 0x4d2ca0 ??0CShipSystem@@QAE@XZ
 // FUNCTION: 0x4d2dc0 ??_GCShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d2f30 ??1CShipSystem@@UAE@XZ
-// FUNCTION: 0x4d2de0 ??1CLifeLinker@@UAE@XZ
+// FUNCTION: 0x4d2de0 ??1CLifeLinkItem@@UAE@XZ
 // FUNCTION: 0x443700 ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
 // FUNCTION: 0x4d4f80 ?Notify@CLifeLinker@@QAEHKKK@Z
 // FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
-// FUNCTION: 0x4d2f00 ??_GCLifeLinker@@UAEPAXI@Z
+// FUNCTION: 0x4d2f00 ??_GCLifeLinkItem@@UAEPAXI@Z
 // FUNCTION: 0x4d63e0 ??_GCDamageScaleShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d6b10 ??_GCShipSystemType7@@UAEPAXI@Z
 // FUNCTION: 0x4dae80 ?RebuildIndex@?$CClassLinker@VCShipSystem@@@@QAEXXZ
@@ -1069,12 +1071,8 @@ CShipSystem* CShipSystems::FindById(DWORD dwId)
     return NULL;
 }
 
-// Near miss: the original saves its registers after the early return.
-// FUNCTION: 0x4d8600 ?Update@CShipSystems@@QAEIXZ
-unsigned int CShipSystems::Update()
+inline unsigned int CShipSystems::CalcGunRange()
 {
-    if (!m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
-        return 0;
     unsigned int uSum = 0;
     int iWeight = 0;
     for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[SHIPSYS_TYPE_GUNS]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -1090,6 +1088,13 @@ unsigned int CShipSystems::Update()
     if (iWeight)
         return m_uGunRange = (uSum + (iWeight >> 1)) / iWeight;
     return m_uGunRange;
+}
+// FUNCTION: 0x4d8600 ?Update@CShipSystems@@QAEIXZ
+unsigned int CShipSystems::Update()
+{
+    if (!m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+        return 0;
+    return CalcGunRange();
 }
 
 // FUNCTION: 0x4d5e10
@@ -1566,8 +1571,21 @@ CShipSystem* CShipSystems::FindBest(int iType, DWORD dwId, const char* pcName)
 // FUNCTION: 0x4d6400 ??1CDamageScaleShipSystem@@UAE@XZ
 // FUNCTION: 0x4d6b30 ??1CShipSystemType7@@UAE@XZ
 
-// The deleting destructor as called through the second base class.
+// The deleting destructor as called through the second base class (for CShipSystems also the third).
 // FUNCTION: 0x4db950 ??_ECAbsorbShipSystem4@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db960 ??_ECRateShipSystem@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db970 ??_ECAbsorbShipSystem3@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db980 ??_ECShipSystemType7@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db990 ??_ECAbsorbShipSystem2@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9a0 ??_ECShipSystemType8@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9b0 ??_ECScaledShipSystem2@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9c0 ??_ECAbsorbShipSystem5@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9d0 ??_ECShipSystem@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9e0 ??_ECShipSystems@@WEA@AEPAXI@Z
+// FUNCTION: 0x4db9f0 ??_ECShipSystems@@WFI@AEPAXI@Z
+// FUNCTION: 0x4dba00 ??_ECAbsorbShipSystem@@WEA@AEPAXI@Z
+// FUNCTION: 0x4dba10 ??_ECScaledShipSystem@@WEA@AEPAXI@Z
+// FUNCTION: 0x4dba20 ??_ECDamageScaleShipSystem@@WEA@AEPAXI@Z
 
 // FUNCTION: 0x4d86a0
 void CShipSystems::MoveSystem(CShipSystem* pcSystem, int iIndex)
@@ -1695,7 +1713,14 @@ void CShipSystems::SetCurrentValue(int iGroup)
     NotifyViews(3, 0);
 }
 
-// Near miss: Link, Unlink and SetLinkData stay calls in the original.
+inline void CShipSystem::LinkItem(CGfxItemBase* pcItem)
+{
+            CLifeLinker* pcOld = FindLink(ceLinkSystemItem);
+            if (pcOld)
+                Unlink(pcOld, true);
+            Link(pcItem, ceLinkSystemItem, true);
+            pcItem->SetLinkData(this, ceLinkItemSystem);
+}
 // FUNCTION: 0x4d9bd0 ?LinkGfxItems@CShipSystems@@QAEXPAVCGfxObj@@@Z
 // Link each system to the item of the model that its m_cC4 names.
 void CShipSystems::LinkGfxItems(CGfxObj* pcGfx)
@@ -1712,11 +1737,7 @@ void CShipSystems::LinkGfxItems(CGfxObj* pcGfx)
             pcItem = pcGfx->FindItem((CGfxItemBase::EType)pcSystem->m_dwUnkD0, pcSystem->m_cC4.Str());
         if (pcItem)
         {
-            CLifeLinker* pcOld = pcSystem->FindLink(ceLinkSystemItem);
-            if (pcOld)
-                pcSystem->Unlink(pcOld, true);
-            pcSystem->Link(pcItem, ceLinkSystemItem, true);
-            pcItem->SetLinkData(pcSystem, ceLinkItemSystem);
+            pcSystem->LinkItem(pcItem);
             pcSystem->m_cC4 = pcItem->m_cName;
             pcSystem->m_dwUnkD0 = pcItem->m_eType;
         }
@@ -1747,8 +1768,6 @@ static const int s_aiHitSystems[5][5] =
     { 0, 4, 8, 3, 5 }
 };
 
-// Near miss: the calls are the original's, but its Get() leaves a NULL in the register
-// that is tested again (as in GetNextMount), and this and uBleed swap ebx and ebp.
 // FUNCTION: 0x4da030 ?DoDamage@CShipSystems@@QAEXMM@Z
 void CShipSystems::DoDamage(float fDamage, float fDetune)
 {
@@ -1775,7 +1794,7 @@ void CShipSystems::DoDamage(float fDamage, float fDetune)
     if (pcShield->GetLevel() < fDetune && fDamage != 0.0f)
     {
         uBleed += (unsigned char)g_pRandom->RandUpTo((int)((fDetune - pcShield->GetLevel()) * 0.05f));
-        g_cLog.Printf("Bleed term- %.3f", fDamage * fDamage * 0.125f / pcShield->GetLevel());
+        g_cLog.Printf("Bleed term- %.3f", pcShield->GetLevel() / (fDamage * fDamage * 0.125f));
     }
     g_cLog.Printf("[%.1f crack, %.1f shield] %d bleed", fDamage, pcShield->GetLevel(), uBleed);
 

@@ -45,7 +45,7 @@ struct SDamageState                                             // 0x14 bytes
         m_iState = ceNone;
         m_bAuto = false;
         m_bRepair = false;
-        m_sColor.Set(0, 0, 0, 0xff);
+        m_sColor.SetRGB(0, 0, 0);
     }
 
     float     m_fDamage;                // +0x00 part of it that is lost
@@ -118,6 +118,11 @@ public:
     // IGfxSliderNotify
     virtual void OnChange(unsigned long dwTag, int iPos);       // 0x40e0e0
 
+    // small helpers of SetObject (placeholder names)
+    static void SetRow(CPtrDNode<CShipSystem>* pcNode, DWORD dwRow) { pcNode->SetNodeID(dwRow); }
+    void AddState(CShipSystem* pcSystem) { m_cStates.AddNode(pcSystem); }
+    void SetMax(int iMax) { m_iMax = iMax; }
+    void SetAuto(int iAuto) { m_iAuto = iAuto; }
     void SetObject(CObjectSystems* pcObj);                      // 0x40be90
     void UpdateSystems();                                       // 0x40c480
     void UpdateSystem(CShipSystem* pcSystem);                   // 0x40c4b0

@@ -1,6 +1,8 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship. Placeholder names except where the header says otherwise.
 #include "StdAfx.h"
+#define LINKLIST_DEFINE_FIND
+#define LINKLIST_DEFINE_ADDID
 #include "AoA_DamageDisp.hpp"
 #include "../AoADBaseCode/GunSystemData.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
@@ -100,7 +102,6 @@ CDamageDisp::CDamageDisp()
 }
 
 // FUNCTION: 0x40be90 ?SetObject@CDamageDisp@@QAEXPAVCObjectSystems@@@Z
-// Near miss: DeleteNode is expanded in the two RemoveAll, and one more stack slot.
 void CDamageDisp::SetObject(CObjectSystems* pcObj)
 {
     m_cSystems.RemoveAll();
@@ -133,18 +134,18 @@ void CDamageDisp::SetObject(CObjectSystems* pcObj)
             {
                 CPtrDNode<CShipSystem>* pcNew = m_cSystems.Add(pcNode->GetItem(), false);
                 unsigned int uRow = m_cTable.m_cRows.m_uNodeCount;
-                pcNew->SetNodeID(uRow);
-                m_cStates.AddNode(pcNode->GetItem());
+                SetRow(pcNew, uRow);
+                AddState(pcNode->GetItem());
                 m_cTable.SetCell(ceSystem, uRow, pcSystem->GetName(), pcSystem->m_dwUnkA0);
                 m_cTable.SetRowData(uRow, pcSystem->m_dwUnkA0);
             }
             break;
         }
     }
-    m_iMax = (int)pcObj->m_f84;
+    SetMax((int)pcObj->m_f84);
     for (unsigned int i = 0; i < m_cSliders.GetCount(); i++)
         m_cSliders[i].SetRange(0, m_iMax);
-    m_iAuto = m_iMax * 20 / 100;
+    SetAuto(m_iMax * 20 / 100);
     m_cSliders[ceAutoPoint].SetPos(m_iAuto, false);
     m_cSliders[ceCurrentPoint].SetPos((int)pcObj->m_f80, false);
 
@@ -365,9 +366,9 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(), 23);
     m_rcBottomLeft.SetOrigin(0, m_pcImgFrame->GetSurfHeight() - 18);
     m_rcBottomLeft.SetSize(150, 18);
-    m_rcBottomRight.top = m_rcBottomLeft.top;
-    m_rcBottomRight.left = m_rcBottomLeft.right + 1;
-    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 18);
+    m_rcBottomRight.SetOrigin(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
+    SRect& rrcCorner = m_rcBottomRight;
+    rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 18);
 
     SRect rc;
     rc.SetOrigin(0, 18);
@@ -808,6 +809,9 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x40e910 ?OnEdit@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@_NPAVCGfxTxtWin@@@Z
 // FUNCTION: 0x40e920 ?OnEdited@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCStr@@@Z
 // FUNCTION: 0x40e930 ?OnEditKey@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCKeyMgr@@PAVCStr@@@Z
+// FUNCTION: 0x40e750 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CClassViewOf@VCShipSystems@@@@PAV2@ABK_N@Z
+// FUNCTION: 0x40e770 ?AddNode@?$CLinkIDList@USDamageState@@PAVCShipSystem@@@@QAEPAV?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@ABQAVCShipSystem@@@Z
+// FUNCTION: 0x40e940 ??_G?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@UAEPAXI@Z
 // FUNCTION: 0x40ea70 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@PAV?$CClassViewOf@VCShipSystems@@@@ABK_N@Z
 // FUNCTION: 0x40ec50 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@UAEPAXI@Z
 // FUNCTION: 0x40ed80 ?Remove@?$CVarArray@VCGfxWinBtn@@@@QAEXJJ@Z

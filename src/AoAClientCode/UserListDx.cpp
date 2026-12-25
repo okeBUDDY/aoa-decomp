@@ -1467,13 +1467,13 @@ void CUserListDx::FadeClose(DWORD dwNow)
 void CUserListDx::UpdateSlider()
 {
     int iTotal = m_iLineHeight * m_cEntries.m_uNodeCount;
-int iView = m_lBodyHeight;
+    int iView = m_lBodyHeight;
     if (iTotal < iView)
         iTotal = iView;
     if (iTotal == 0)
         return;
-    m_iSliderLength = m_iTrackLength * iView / iTotal;
     CUserPanel* pcSlider = &m_cPanels[USERPANEL_SLIDER];
+    m_iSliderLength = m_iTrackLength * iView / iTotal;
     if (m_iSliderLength < 20)
         m_iSliderLength = 20;
     int iFree = m_iTrackLength - m_iSliderLength;
@@ -1897,3 +1897,4 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x485670 ??1SBodySeg@CUserListDx@@QAE@XZ
 // FUNCTION: 0x485700 ??_ECUserPanel@@UAEPAXI@Z
 // FUNCTION: 0x485760 ??_ECUserBar@@UAEPAXI@Z
+// FUNCTION: 0x47ddb0 ??1CUserPanel@@UAE@XZ

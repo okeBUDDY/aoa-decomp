@@ -818,3 +818,4 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices
 #line 1345
         DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
 }
+// FUNCTION: 0x502c70 ?Add@?$CVarArray@G@@QAEIIPBG@Z

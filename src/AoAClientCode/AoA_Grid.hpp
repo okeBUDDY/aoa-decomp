@@ -19,6 +19,7 @@ public:
     void SetWidth(int iWidth);                           // 0x443c80
     void SetHeight(int iHeight);                         // 0x443ca0
     CVector* FindPoints();                               // 0x443cc0 screen place and depth of each
+    void SetView(SShipState* psView) { m_psView = psView; m_bChanged = true; }
     void SetViewDist(float fDist) { m_fViewDist = fDist; m_bChanged = true; }
     void AllocPoints()                                   // placeholder name
     {

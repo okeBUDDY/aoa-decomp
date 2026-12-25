@@ -13,6 +13,7 @@
 #include "../UtilCode/LinkList.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../GfxCode/GdiFont.hpp"
+#include "../GfxCode/GfxSpline.hpp"
 #include "../GfxCode/WinMgr.hpp"
 #include "AoA_Grid.hpp"
 #include "../UtilCode/AoAAssert.hpp"
@@ -56,19 +57,6 @@ public:
     CDxBox m_cFrame;                // +0x38c
     bool        m_bFrame;                // +0x4a4 draw the frame, not the cube
     bool        m_bInUse;                // +0x4a5
-};
-
-
-// 0x48-byte polygon: four corners, a value and a point list (CGfxSpline in
-// GfxCode/GfxSpline.hpp is the same class, and its ctor 0x50e130 lives there; the
-// dtor 0x443830 and operator= are compiler-generated).
-// CVarArray<SGfxPoly>::Remove is 0x442a90 and Add 0x442c50.
-struct SGfxPoly
-{
-    SGfxPoly();                                          // 0x50e130
-    SGfxElem441ce0            m_acCorner[4];   // +0x00
-    DWORD                     m_dwUnk30;       // +0x30
-    CVarArray<SGfxElem441ce0> m_aPoints;       // +0x34 (simple copy)
 };
 
 // 0x68-byte record of m_a2af0: a placed image with its own use of a texture
@@ -216,6 +204,7 @@ public:
     void CaptureScreenImage(const char* pcFile);   // 0x441300 as a TGA file
     // detaches m_p2c94 from the gunshot manager
     void ClearGunshotNotify();                 // 0x43cc90 (placeholder name)
+    virtual void Init();                       // 0x43ccc0
     class CDxMeshMgr* GetMeshMgr();            // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw
     void ResetProjection();                    // 0x43e280 (placeholder name)
@@ -271,8 +260,8 @@ public:
     CDxSurface                      m_c28b0;                  // +0x28b0
     CGfxList                        m_cList2a18;              // +0x2a18
     CGfxList                        m_cList2a80;              // +0x2a80
-    BYTE                            m_abUnrecovered2[4];      // +0x2ae8
-    DWORD                           m_dwUnk2aec;              // +0x2aec a texture
+    float                           m_fUnk2ae8;               // +0x2ae8 how much smaller than 800 the picture is, in percent
+    DWORD                           m_uIconsTextureID;        // +0x2aec (original name)
     CSimpleVarArray<SGfxElem4424e0> m_a2af0;                  // +0x2af0
     CSimpleVarArray<SGfxElem41ea50> m_a2b04;                  // +0x2b04
     CSimpleVarArray<SGfxElem41ea50> m_a2b18;                  // +0x2b18
@@ -296,7 +285,7 @@ public:
     DWORD                           m_dwUnk2ccc;              // +0x2ccc
     DWORD                           m_dwUnk2cd0;              // +0x2cd0
     DWORD                           m_dwUnk2cd4;              // +0x2cd4
-    CVarArray<SGfxPoly>             m_a2cd8;                  // +0x2cd8
+    CVarArray<CGfxSpline>           m_a2cd8;                  // +0x2cd8
     CVarArray<CGfxList>             m_a2cec;                  // +0x2cec
     SGridMarks                      m_sMarks;                 // +0x2d00
     DWORD                           m_dwUnk45ac;              // +0x45ac

@@ -671,3 +671,4 @@ void CSquadPopupWin::Unknown31()
 // FUNCTION: 0x419f80 ??_G?$CLinkedView@USSquadData@@@@UAEPAXI@Z
 // FUNCTION: 0x419fc0 ?Add@?$CPtrDataList@V?$CClassViewOf@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@PAV?$CClassViewOf@USSquadData@@@@ABK_N@Z
 // FUNCTION: 0x41a1a0 ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
+// FUNCTION: 0x41a2d0 ??_ECSquadListWin@@WBDM@AEPAXI@Z

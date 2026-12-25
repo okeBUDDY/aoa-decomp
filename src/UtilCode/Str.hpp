@@ -174,7 +174,12 @@ public:
     }
 
     CStr& operator=(const char* pcStr) { Set(pcStr); return *this; }
-    CStr& operator=(const CStr& rcStr) { if (this != &rcStr) Set(rcStr.m_pcStr); return *this; }
+    void operator=(const CStr& rcStr)                                                 // 0x410300
+    {
+        if (this == &rcStr)
+            return;
+        Set(rcStr.m_pcStr);
+    }
     operator const char*() const { return m_pcStr; }
     // never NULL: "" for an unset string
     const char* Str() const { return m_pcStr != 0 ? m_pcStr : ""; }
@@ -196,8 +201,7 @@ public:
     }
     bool operator==(const CStr& rcStr) const { return strcmp(Str(), rcStr.Str()) == 0; }
     // Not seen in use. OCStoreDlg.cpp's schedules depend on how many functions
-    // come before them, and these three bring the number back.
-    bool operator!=(const CStr& rcStr) const { return !(*this == rcStr); }
+    // come before them, and these bring the number back.
     bool operator!=(const char* pcStr) const;
     char operator[](int i) const { return m_pcStr[i]; }
 
@@ -214,6 +218,15 @@ inline bool operator==(const CStr& rcLeft, const char* pcRight)     // 0x4c7870
 }
 
 inline bool CStr::operator!=(const char* pcStr) const { return !(*this == pcStr); }
+
+// IsEmpty as a free function (placeholder name): it takes one inline level less than the member,
+// which CheckLoginName and SaveLoginInfo of the scene need.
+inline bool IsStrEmpty(const CStr& rcStr)
+{
+    if (rcStr.m_pcStr)
+        return rcStr.m_pcStr[0] == '\0';
+    return true;
+}
 
 CStr operator+(const CStr& rcLeft, const char* pcRight);   // 0x528160 (COMDAT, not inlined)
 

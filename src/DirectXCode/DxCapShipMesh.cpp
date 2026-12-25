@@ -151,9 +151,13 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
     }
 }
 
+static inline void PlaceMesh(CDxDynamicMesh* pcMesh, CModelFrame* pcFrame, bool bNow)
+{
+    pcMesh->SetFrame(pcFrame, bNow);
+}
+
 // FUNCTION: 0x5218b0 ?WarnCollision@CDxCapShipMesh@@QAEXPAVCGfxItemBase@@PBVCVector@@M@Z
-// Near miss: registers from the test of m_iWarningItem on, and one buffer
-// clear that the exe keeps a call.
+// Near miss: 10 bytes, the two scratch registers around SetSize and PlaceMesh.
 void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, float fNear)
 {
     if (!pcItem || pcItem->m_eType != CGfxItemBase::ceTypeDummy)
@@ -183,7 +187,7 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, f
     if (GetWarningItem() != pcItem->m_iItemId)
     {
         pcMesh->SetSize(&pcItem->m_cBox, false);
-        pcMesh->SetFrame(&pcItem->m_cNode.m_cFrame, true);
+        PlaceMesh(pcMesh, &pcItem->m_cNode.m_cFrame, true);
         ShowSceneMessage("Shield collision warning");
     }
     m_sWarning.m_vHit = *pvPos;
@@ -193,7 +197,7 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, f
     m_sWarning.m_fLight = 1.0f - fNear;
     m_iWarningItem = pcItem->m_iItemId;
     SGfxColor sColor = MakeRed((BYTE)(m_sWarning.m_fLight * 120.0f));
-    pcMesh->SetFading(sColor.GetARGB(), pvPos, pcItem->m_fRadius * 0.25f);
+    pcMesh->SetFading(sColor.GetARGB(), pvPos, pcItem->GetRadius() * 0.25f);
     pcMesh->m_bOn = true;
 }
 

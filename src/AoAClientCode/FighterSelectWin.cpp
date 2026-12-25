@@ -968,3 +968,4 @@ void CFighterView::Update(DWORD dwNow)
 // FUNCTION: 0x469e50 ??0?$CLinkIDNode@VCFighterItem@@I@@QAE@PAV?$CLinkIDList@VCFighterItem@@I@@@Z
 // FUNCTION: 0x46a090 ?Add@?$CVarArray@VCDxMesh@@@@QAEIIPBVCDxMesh@@@Z
 // FUNCTION: 0x46a270 ??_ECDxMesh@@UAEPAXI@Z
+// FUNCTION: 0x466570 ??_GCFighterSelectWin@@UAEPAXI@Z

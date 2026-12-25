@@ -41,6 +41,14 @@ public:
     void LoadGuns(const SGunSystemRec* pcRec);                  // 0x4dd070
     virtual void SetDefinition(const SShipSystemDef* pcDef);    // slot 9 0x4dd1b0
     virtual void GetDefinition(SShipSystemDef* pcDef);          // slot 11 0x4dd250
+    // sets or clears one bit of a mask (placeholder name)
+    static void SetBit(DWORD& rdwMask, int iBit, bool bOn)
+    {
+        if (bOn)
+            rdwMask |= 1 << iBit;
+        else
+            rdwMask &= ~(1 << iBit);
+    }
     void SetGunState(int iGun, bool bOn);                       // 0x4dc3a0 iGun < 0: just the flag
     void AddGun(int lGroup);                                    // 0x4dc410
     void RemoveGun(int lGroup);                                 // 0x4dc4b0

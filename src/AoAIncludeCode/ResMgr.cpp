@@ -211,9 +211,11 @@ CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
 {
     CPtrIDNode<CDataHdlr, CStr>* pcNode;
     for (pcNode = m_cHandlers.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        if (cFile.Compare(pcNode->m_pcItem->m_acFile, false))
+        if (cFile.Compare(pcNode->GetItem()->m_acFile, false))
             break;
-    CDataHdlr* pcDataHdlr = pcNode ? pcNode->m_pcItem : NULL;
+    CDataHdlr* pcDataHdlr = NULL;
+    if (pcNode)
+        pcDataHdlr = pcNode->m_pcItem;
     if (pcDataHdlr)
         return pcDataHdlr;
     pcDataHdlr = new CDataHdlr(NULL, 0);

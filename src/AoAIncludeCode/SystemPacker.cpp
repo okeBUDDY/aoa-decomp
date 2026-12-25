@@ -41,7 +41,8 @@ static inline bool IsDue(int i)
 {
     if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pTimer->GetNow())
     {
-        g_psSent->m_adwNext[i] = g_pTimer->GetNow() + g_pdwIntervals[i];
+        DWORD dwNow = g_pTimer->GetNow();
+        g_psSent->m_adwNext[i] = dwNow + g_pdwIntervals[i];
         g_psSent->m_adwSent[i]++;
         return true;
     }
@@ -58,7 +59,6 @@ static inline bool IsDue(int i)
         pbOut += 4; \
     }
 
-// NEAR MISS: 2 of 7,292 bytes: the add in the aim point's IsDue has its operands the other way.
 // FUNCTION: 0x495f10 ?Encode@CClientCommF88@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
 void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psData, SNetFireState* psFire)
 {

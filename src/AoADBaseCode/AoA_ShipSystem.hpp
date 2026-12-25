@@ -163,6 +163,7 @@ public:
 
     void SetLevel(float fLevel) { m_fLevel = fLevel; }
     void Hit() { if (m_fLevel >= 1.0f) m_fLevel -= 1.0f; else m_fLevel = 0; }
+    void LinkItem(class CGfxItemBase* pcItem);   // inline in LinkGfxItems (placeholder name)
     CShipSystem();
     virtual ~CShipSystem();                                     // slot 0
     virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg); // slot 6
@@ -536,7 +537,8 @@ public:
     }
     signed char GetLevelPercent();  // 0x4d8530 over the systems that aren't type 4
     void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);
-    unsigned int Update();
+    unsigned int Update();                 // 0x4d8600 the average range of the ready guns, 0 without guns
+    unsigned int CalcGunRange();            // inline in Update (placeholder name)
     void SetGunState(int iGun, bool bOn);
     // copy pcSrc's systems; without bAppend drop ours first (placeholder name)
     void CopyFrom(CShipSystems* pcSrc, bool bAppend);   // 0x4d4e70

@@ -347,6 +347,7 @@ void CGameShip::Fn49d070(DWORD dwArg)
 }
 
 // near-miss: the gun count's zero case is not threaded past its test in the original
+// NEAR MISS: 19 bytes: ecx and edx, or eax and ecx, swapped in the calls of the shot code.
 // FUNCTION: 0x49d180 ?TriggerPCGunshots@CGameShip@@QAEXXZ
 void CGameShip::TriggerPCGunshots()
 {
@@ -402,13 +403,13 @@ void CGameShip::TriggerPCGunshots()
                 iStep = (int)(1000.0f / pcBest->GetRate() / uGuns);
             else
                 iStep = 200;
-            int iDelay = iStep;
+            int iGun = 1;
             for (pcGun = (CGunShipSystem*)m_pcSystems->Get(0xc); pcGun; pcGun = (CGunShipSystem*)m_pcSystems->GetNext())
             {
                 if ((char)pcGun->m_iGrade && pcGun->CheckCharged() && pcGun->m_dw160 != 0x11)
                 {
-                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iDelay;
-                    iDelay += iStep;
+                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iStep * iGun;
+                    iGun++;
                 }
             }
         }
@@ -493,7 +494,7 @@ void CGameShip::TriggerGunshots()
                 iStep = (int)(1000.0f / pcGun->GetRate() / uGuns);
             else
                 iStep = 200;
-            int iDelay = iStep;
+            int iGun = 1;
             for (pcGun = (CGunShipSystem*)m_pcSystems->Get(0xc); pcGun; pcGun = (CGunShipSystem*)m_pcSystems->GetNext())
             {
                 if ((char)pcGun->m_iGrade && pcGun->IsReloaded())
@@ -503,8 +504,8 @@ void CGameShip::TriggerGunshots()
                     g_pcGunshots->Add(this, (CGunSystem*)pcGun);
                     if (g_pSound->IsAudible(g_asGunGrades[iGrade].cName, &g_pGame->GetSelf()->m_sState, &m_sState))
                         g_pSound->Play(g_asGunGrades[iGrade].cName, 0, 1);
-                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iDelay;
-                    iDelay += iStep;
+                    pcGun->m_dwLastShot = g_pTimer->m_dwNow + iStep * iGun;
+                    iGun++;
                 }
             }
         }

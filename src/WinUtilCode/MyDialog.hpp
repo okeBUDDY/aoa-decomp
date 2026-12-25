@@ -80,11 +80,15 @@ public:
     virtual void OnResized(UINT nType, int cx, int cy);         // 57
 
     UINT GetDialogId() const { return m_uDialogId; }
+    void OnEditCommand(UINT uId, UINT uCode);
+    void OnEditKillFocus(UINT uId) { EndEdit((WORD)uId); }
+    void OnEditFocus(UINT uId) { BeginEdit(uId, 0); }
     void BeginEdit(UINT uId, DWORD dwData);
     void EndEdit(WORD wId);
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
     void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);
 
+    virtual void DoDataExchange(CDataExchange* pDX);            // empty, folded into 0x4010f0
     virtual BOOL OnInitDialog();                                // 0x5680a0
     virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);  // 0x568100
     virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);       // 0x567900

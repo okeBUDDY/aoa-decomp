@@ -6,18 +6,13 @@
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
 
+#include "../AoAClientCode/StarMap.hpp"
+
 class CDx3DSurface;
 
 class CDxStarmap                                    // 0x1c bytes
 {
 public:
-    // one star (16 bytes)
-    struct SStar
-    {
-        CVector m_vPos;                 // +0x00
-        DWORD   m_dwColor;              // +0x0c
-    };
-
     CDxStarmap();                                   // 0x548380
     ~CDxStarmap();                                  // 0x548450
     void SetTarget(CDx3DSurface* pcTarget);         // 0x548490
@@ -37,6 +32,6 @@ public:
     CVarArray<CGfxList> m_cLists;       // +0x08
 };
 
-typedef char CDxStarmapSizeCheck[sizeof(CDxStarmap) == 0x1c && sizeof(CDxStarmap::SStar) == 0x10 ? 1 : -1];
+typedef char CDxStarmapSizeCheck[sizeof(CDxStarmap) == 0x1c && sizeof(SStar) == 0x10 ? 1 : -1];
 
 #endif

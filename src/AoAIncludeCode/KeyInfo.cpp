@@ -179,7 +179,7 @@ void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
     {
         m_sData.cKey = rcOther.m_sData.cKey;
         m_sData.byMods = rcOther.m_sData.byMods;
-        m_uMask = rcOther.m_uMask;
+        SetMask(rcOther.GetMask());
         m_cHats = rcOther.m_cHats;
     }
 }

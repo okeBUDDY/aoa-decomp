@@ -7,9 +7,11 @@
 #include "../UtilCode/DataStream.hpp"
 #include "../GfxCode/GfxItemBase.hpp"
 #include "../AoAIncludeCode/ResMgr.hpp"
+#include "../UtilCode/Timer.hpp"
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
 // Not used here: the number of declarations decides the order of two reloads in 0x4d1aa0.
+#include "../UtilCode/Random.hpp"      // unused
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 
@@ -393,6 +395,9 @@ bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float
     return bHit;
 }
 
+// FUNCTION: 0x4d19a0
+CTimer g_cTimer;                     // 0x5e4268
+
 // FUNCTION: 0x4d19b0
 CSystemConfig::CSystemConfig()
 {
@@ -501,3 +506,4 @@ void CSystemConfig::Write(CDataStream& rcStream)
 // emitted here from headers
 // FUNCTION: 0x456a40 ?MakeConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAVCSystemConfig@@I@Z
 // FUNCTION: 0x4d1980 ??_ECObjectSystems@@WEA@AEPAXI@Z
+// FUNCTION: 0x4d1990 ??_ECObjectSystems@@WFI@AEPAXI@Z

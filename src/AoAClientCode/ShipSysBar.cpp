@@ -225,7 +225,6 @@ bool CShipSysBar::Unknown4()
 }
 
 // FUNCTION: 0x4298f0 ?ClearDirty@CShipSysBar@@UAE_NXZ
-// Near miss: two registers swapped where sAll is filled.
 bool CShipSysBar::ClearDirty()
 {
     if (m_bDirty)
@@ -237,7 +236,7 @@ bool CShipSysBar::ClearDirty()
         int iLen = m_cPos[ceDivMin];
         if (ClipLine(iX, iLen))
         {
-            m_pcSurface->DrawHLineRGBA(iX, iY, iLen, m_cColors[8].GetARGB());
+            m_pcSurface->DrawHLineRGBA(iX, iY, iLen, m_cColors.m_pacList[8].GetARGB());
             m_pcSurface->DrawHLineRGBA(iX, iY + 1, iLen, m_cColors[8].GetARGB());
             iY = m_rcClient.bottom - 3;
             m_pcSurface->DrawHLineRGBA(iX, iY, iLen, m_cColors[8].GetARGB());
@@ -292,8 +291,8 @@ bool CShipSysBar::ClearDirty()
             m_pcSurface->DrawHLineRGBA(iX, iY, iLen, m_cColors[10].GetARGB());
             m_pcSurface->DrawHLineRGBA(iX, m_rcFrame.bottom - 6, iLen, m_cColors[10].GetARGB());
         }
-        iHeight = InnerHeight() - 10;
         iY++;
+        iHeight = InnerHeight() - 10;
         SRect sAll;
         sAll.Set(m_rcClient.left + 2, iY, m_cPos[ceDivPower] + m_rcClient.left, iHeight + iY - 1);
         sRect = sAll;
@@ -507,6 +506,9 @@ bool CBarDividerPower::ClearDirty()
 // FUNCTION: 0x42ad90 ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z
 // FUNCTION: 0x42af30 ?AddNew@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@XZ
 // FUNCTION: 0x42b150 ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
+// FUNCTION: 0x42b460 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
+// FUNCTION: 0x42b7f0 ??_GCShipSysView@@UAEPAXI@Z
+// FUNCTION: 0x42b810 ??1CShipSysView@@UAE@XZ
 // FUNCTION: 0x42b6b0 ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
 // FUNCTION: 0x42b280 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
 

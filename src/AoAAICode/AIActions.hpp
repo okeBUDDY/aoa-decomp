@@ -69,6 +69,13 @@ public:
 
     void SetWaypoint(const SAIWaypoint& rsWaypoint) { m_sWaypoint = rsWaypoint; }
 
+    void SetTimes(float fSpeed, float fDelay, float fUnk10)
+    {
+        m_fSpeed = fSpeed;
+        m_dwDelay = (DWORD)(fDelay * 0.001f);
+        m_fUnk10 = fUnk10;
+    }
+
     float       m_fSpeed;                   // +0x08
     DWORD       m_dwDelay;                  // +0x0c
     float       m_fUnk10;                   // +0x10

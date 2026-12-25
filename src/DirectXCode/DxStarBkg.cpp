@@ -59,7 +59,7 @@ void CDxStarmap::Draw(IDirect3DDevice7* piDevice)
         m_cLists[ceListStars].DrawCount(piDevice, m_iStarCount, -1, 0);
 }
 
-// FUNCTION: 0x548580 ?SetStars@CDxStarmap@@QAEXAAV?$CVarArray@USStar@CDxStarmap@@@@@Z
+// FUNCTION: 0x548580 ?SetStars@CDxStarmap@@QAEXAAV?$CVarArray@USStar@@@@@Z
 void CDxStarmap::SetStars(CVarArray<SStar>& cStarList)
 {
 #line 73

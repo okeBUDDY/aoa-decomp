@@ -4,6 +4,9 @@
 #include "../DirectXCode/DxSurface.hpp"
 #include "GdiFont.hpp"
 
+// FUNCTION: 0x410300 ??4CStr@@QAEXABV0@@Z
+// (inline in Str.hpp)
+
 // FUNCTION: 0x50a250 ??0CGfx50a250@@QAE@XZ
 CGfx50a250::CGfx50a250()
 {

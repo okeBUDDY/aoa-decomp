@@ -79,12 +79,10 @@ CGameShip* CArenaInfo::GetEntry(BYTE ucWindow)
     return g_pGame->FindShipByNetId(m_pdwWindowTarget[ucIndex]);
 }
 
-// near-miss: the original tests the net id twice (FindShipByNetId's own check stays);
-// `> 0` here is 1 byte off (jbe)
 // FUNCTION: 0x4a2510 ?GetFocusShip@CArenaInfo@@QAEPAVCGameShip@@XZ
 CGameShip* CArenaInfo::GetFocusShip()
 {
-    if ((BYTE)m_cWindow <= m_ucEntries && m_pdwWindowTarget[(BYTE)m_cWindow] > 0)
+    if ((BYTE)m_cWindow <= m_ucEntries && m_pdwWindowTarget[(BYTE)m_cWindow] != 0)
     {
         CGameShip* pcShip = g_pGame->FindShipByNetId(m_pdwWindowTarget[(BYTE)m_cWindow]);
         return IsTargetable(pcShip, 0) ? pcShip : NULL;

@@ -131,7 +131,6 @@ void CTargetFilter::SetFlag80(bool bOn)
         m_bFlag80 = 0;
 }
 
-// 2 bytes off: CVarArray::Add loads m_uGrowBy and m_uCount in the other order.
 // FUNCTION: 0x4c2960 ?AddId@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddId(DWORD dwId)
 {
@@ -139,14 +138,16 @@ void CTargetFilter::AddId(DWORD dwId)
         m_cIds.RemoveAll();
     else
     {
-        for (unsigned int i = 0; i < m_cIds.m_uCount; i++)
+        unsigned int uNum = m_cIds.m_uCount;
+        for (unsigned int i = 0; i < uNum; i++)
         {
-            if (m_cIds.m_pacList[i] == dwId)
+            DWORD dwItem = m_cIds.m_pacList[i];
+            if (dwItem == dwId)
                 return;
         }
     }
     m_bIds = 1;
-    m_cIds.Add(dwId);
+    unsigned int uIndex = m_cIds.Add(dwId);
 }
 
 // FUNCTION: 0x4c2a90 ?AddName@CTargetFilter@@QAEXABVCStr@@@Z
@@ -167,7 +168,6 @@ void CTargetFilter::AddName(const CStr& rcName)
     m_cNames.Add(rcName);
 }
 
-// 2 bytes off: CVarArray::Add loads m_uGrowBy and m_uCount in the other order.
 // FUNCTION: 0x4c2b70 ?AddUnk38@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddUnk38(DWORD dwValue)
 {
@@ -176,9 +176,11 @@ void CTargetFilter::AddUnk38(DWORD dwValue)
         m_cUnk38.RemoveAll();
     else if (IsUnk38On())
     {
-        for (unsigned int i = 0; i < m_cUnk38.m_uCount; i++)
+        unsigned int uNum = m_cUnk38.m_uCount;
+        for (unsigned int i = 0; i < uNum; i++)
         {
-            if (m_cUnk38.m_pacList[i] == dwValue)
+            DWORD dwItem = m_cUnk38.m_pacList[i];
+            if (dwItem == dwValue)
                 return;
         }
     }
@@ -186,7 +188,6 @@ void CTargetFilter::AddUnk38(DWORD dwValue)
     m_cUnk38.Add(dwValue);
 }
 
-// 2 bytes off: CVarArray::Add loads m_uGrowBy and m_uCount in the other order.
 // FUNCTION: 0x4c2cb0 ?AddUnk4c@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddUnk4c(DWORD dwValue)
 {
@@ -194,14 +195,16 @@ void CTargetFilter::AddUnk4c(DWORD dwValue)
         m_cUnk4c.RemoveAll();
     else
     {
-        for (unsigned int i = 0; i < m_cUnk4c.m_uCount; i++)
+        unsigned int uNum = m_cUnk4c.m_uCount;
+        for (unsigned int i = 0; i < uNum; i++)
         {
-            if (m_cUnk4c.m_pacList[i] == dwValue)
+            DWORD dwItem = m_cUnk4c.m_pacList[i];
+            if (dwItem == dwValue)
                 return;
         }
     }
     m_bUnk4c = 1;
-    m_cUnk4c.Add(dwValue);
+    unsigned int uIndex = m_cUnk4c.Add(dwValue);
 }
 
 // FUNCTION: 0x4c2de0 ?HasUnk4c@CTargetFilter@@QAE_NK@Z

@@ -5,6 +5,8 @@
 #include "AoA_GameInfoDisp.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../UtilCode/DataFile.hpp"
+// Not used here: the number of declarations decides the order of two loads in 0x412da0.
+#include "../UtilCode/Mutex.hpp"      // unused
 #include "../UtilCode/StrParser.hpp"
 
 // Near miss: where the constructor writes its exception state, two instructions apart (40 bytes).
@@ -121,7 +123,7 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_cPageList.m_rcOpen.SetAll(0, 0, m_rcList.right - m_rcList.left, m_rcList.bottom - m_rcList.top);
         for (unsigned int i = 0; i < m_cPages.GetCount(); i++)
         {
-            CGfxWinTable& rcPage = m_cPages[i];
+            CGfxWinTable& rcPage = m_cPages.GetList()[i];
             rcPage.SetSize(m_rcPage.GetWidth(), m_rcPage.GetHeight(), true);
             rcPage.SetColumnWidth(0, rcPage.m_rcClient.GetWidth());
             rcPage.m_cSlider.SetRect((RECT*)&m_rcScroll);

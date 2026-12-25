@@ -357,10 +357,25 @@ public:
 class CFrameStats
 {
 public:
-    void Tick(DWORD dwNow);
+    CFrameStats()
+    {
+        m_dwTime = 0;
+        m_dwDelta = 0;
+        m_dwFrames = 0;
+        m_dwTotal = 0;
+        m_dwRate = 1;
+        m_dwRateTime = 0;
+        m_dwRateFrames = 0;
+    }
+    void Tick(DWORD dwNow);           // 0x40b150
 
     DWORD m_dwTime;                   // +0x00
     DWORD m_dwDelta;                  // +0x04 since the last frame
+    DWORD m_dwFrames;                 // +0x08
+    DWORD m_dwTotal;                  // +0x0c all deltas together
+    DWORD m_dwRate;                   // +0x10 frames per millisecond since the last one
+    DWORD m_dwRateTime;               // +0x14
+    DWORD m_dwRateFrames;             // +0x18
 };
 extern CFrameStats g_cFrameStats;     // 0x5e2e18
 
@@ -498,6 +513,19 @@ struct SShipState
     const D3DVECTOR& GetPos() const { return m_vPos; }
     const D3DVECTOR& GetVelocity() const { return m_vUnk054; }
     void StopTurn() { m_fTurnX = m_fTurnY = m_fTurnZ = 0.0f; }
+    // turns at a rate in the units of GetTurnRate (placeholder names)
+    void SetTurnRateX(float fRate)
+    {
+        float fTurn = fRate * 5.6868f;
+        m_fTurnX = fTurn;
+        m_dwControls |= 4;
+    }
+    void SetTurnRateY(float fRate)
+    {
+        float fTurn = fRate * 5.6868f;
+        m_fTurnY = fTurn;
+        m_dwControls |= 8;
+    }
     void SetTurn(float fX, float fY, float fZ)
     {
         m_fTurnZ = fZ;
@@ -1754,32 +1782,31 @@ public:
     // ship array, the ship list, or the table of ids 0x4000 and up.
     CGameShip* FindShipByNetId(DWORD dwId)
     {
-        if (dwId != 0)
+        if (dwId == 0)
+            return NULL;
+        if (dwId & NETID_SELF)
         {
-            if (dwId & NETID_SELF)
-            {
-                for (DWORD i = 0; i < m_ucGameType; i++)
-                    if (m_acSelf[i].m_dwNetId == dwId)
-                        return &m_acSelf[i];
-            }
-            else if (dwId & NETID_SHIP)
-            {
-                for (DWORD i = 0; i < m_usLimit; i++)
-                    if (m_acShips[i].m_dwNetId == dwId)
-                        return &m_acShips[i];
-            }
-            else if (dwId & NETID_LIST)
-            {
-                for (CGameShip* pcShip = m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
-                    if (pcShip->m_dwNetId == dwId)
-                        return pcShip;
-            }
-            else if (dwId & NETID_TABLE)
-            {
-                for (DWORD i = 0; i < m_cTableShips.m_uCount; i++)
-                    if (m_cTableShips.m_pacList[i]->m_dwNetId == dwId)
-                        return m_cTableShips.m_pacList[i];
-            }
+            for (DWORD i = 0; i < m_ucGameType; i++)
+                if (m_acSelf[i].m_dwNetId == dwId)
+                    return &m_acSelf[i];
+        }
+        else if (dwId & NETID_SHIP)
+        {
+            for (DWORD i = 0; i < m_usLimit; i++)
+                if (m_acShips[i].m_dwNetId == dwId)
+                    return &m_acShips[i];
+        }
+        else if (dwId & NETID_LIST)
+        {
+            for (CGameShip* pcShip = m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
+                if (pcShip->m_dwNetId == dwId)
+                    return pcShip;
+        }
+        else if (dwId & NETID_TABLE)
+        {
+            for (DWORD i = 0; i < m_cTableShips.m_uCount; i++)
+                if (m_cTableShips.m_pacList[i]->m_dwNetId == dwId)
+                    return m_cTableShips.m_pacList[i];
         }
         return NULL;
     }

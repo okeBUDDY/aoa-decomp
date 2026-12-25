@@ -32,8 +32,12 @@ public:
     bool Compare(const CKeyInfo& rcOther, unsigned char byFlags);
     static bool ModsMatch(unsigned char byWant, unsigned char byHave)
     {
-        if ((byWant & 6) && (byHave & 6) == 6)
-            byHave &= (byWant | 0xf9);
+        if (byWant & 6)
+        {
+            if ((byHave & 6) == 6)
+                byHave &= (byWant | 0xf9);
+            return byWant == byHave;
+        }
         return byWant == byHave;
     }
     bool Matches(char cKey, unsigned char byMods, short sDevice);
@@ -57,7 +61,7 @@ public:
         m_sData = rcOther.m_sData;
         m_sData.iHeldTime = 0;
         m_uDownTime = 0;
-        m_uMask = rcOther.m_uMask;
+        SetMask(rcOther.GetMask());
         m_cHats = rcOther.m_cHats;
         return *this;
     }
@@ -77,6 +81,8 @@ public:
         else
             m_sData.byFlags &= ~2;
     }
+    unsigned int GetMask() const { return m_uMask; }
+    void SetMask(unsigned int uMask) { m_uMask = uMask; }
     int GetHeldTime() const { return m_sData.iHeldTime; }
     bool IsDown() const { return (m_sData.byFlags & 1) != 0; }
 

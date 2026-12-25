@@ -96,12 +96,11 @@ CTargetingAI::CTargetingAI()
     m_cObstacleList.Fill();
 }
 
-// NEAR MISS: the exe keeps the last Remove(-1, -1) a call.
+// NEAR MISS: 9 bytes, two scratch registers.
 // FUNCTION: 0x4e76a0 ??1CTargetingAI@@UAE@XZ
 CTargetingAI::~CTargetingAI()
 {
-    for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
-        m_cSeekers[i]->m_pcTargeting = NULL;
+    DropSeekers();
 }
 
 // FUNCTION: 0x4e7860 ?SetGfxObj@CTargetingAI@@QAEXPAVCGameShipLabel@@@Z

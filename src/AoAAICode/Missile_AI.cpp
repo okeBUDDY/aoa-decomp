@@ -96,7 +96,7 @@ void CMissileAI::Launch(DWORD dwSystemId)
     CGameShip* pcTgtObj = m_pcTarget;
     if (!pcTgtObj)
         return;
-    CShipSystem* pcSystem = pcTgtObj->m_pcSystems->FindById(dwSystemId);
+    CShipSystem* pcSystem = pcTgtObj->GetSystems()->FindById(dwSystemId);
     if (pcSystem && GetGfxLink(pcSystem))
     {
         m_dwSystemId = dwSystemId;

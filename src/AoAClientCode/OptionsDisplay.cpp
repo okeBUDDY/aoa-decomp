@@ -584,6 +584,8 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
 // Near miss: the same for the first array of m_cBack.
 // FUNCTION: 0x4784d0 ??1COptionsDisplay@@UAE@XZ
 // FUNCTION: 0x4784b0 ??_GCOptionsDisplay@@UAEPAXI@Z
+// FUNCTION: 0x466600 ??1CFighterView@@QAE@XZ
+// FUNCTION: 0x469ab0 ??1?$CVarArray@VCDxMesh@@@@QAE@XZ
 // FUNCTION: 0x47a040 ?GetNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@I@Z
 // FUNCTION: 0x47a0a0 ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
 // FUNCTION: 0x47a240 ??_G?$CLinkIDNode@VCOptionsItem@@I@@UAEPAXI@Z

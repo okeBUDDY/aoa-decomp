@@ -68,9 +68,9 @@ CPrivateChatWin::CPrivateChatWin()
     m_cBtns.SetSize(ceNumBtns);
     for (unsigned int i = 0; i < m_cBtns.GetCount(); i++)
     {
-        AddChild(&m_cBtns[i], false);
-        m_cBtns[i].AddListener(this, NULL);
-        m_cBtns[i].SetMode(false, true);
+        AddChild(&m_cBtns.m_pacList[i], false);
+        m_cBtns.GetList()[i].AddListener(this, NULL);
+        m_cBtns.GetList()[i].SetMode(false, true);
         m_cBtns[i].SetHasHover(true);
     }
     m_cBtns[ceBtnClose].SetMode(false, false);

@@ -20,6 +20,32 @@ public:
 
     virtual void SetKey(const unsigned int& ruKey) { m_uKey = ruKey; }
 
+    void FreeData()
+    {
+        if (m_pcData != NULL)
+        {
+            delete m_pcData;
+            m_pcData = NULL;
+        }
+    }
+    void DeleteAll()
+    {
+    // head node: delete every other node, from the tail back
+    CLinkList* pcHead = GetHead();
+    CLinkList* pcNode = GetTail();
+    while (pcNode->m_pcPrev != NULL)
+    {
+        pcNode = pcNode->m_pcPrev;
+        if (pcNode->m_pcNext != pcHead && pcNode->m_pcNext != NULL)
+        {
+            delete pcNode->m_pcNext;
+            pcNode->m_pcNext = NULL;
+        }
+    }
+    pcNode->m_pcNext = NULL;
+    pcNode->m_pcPrev = NULL;
+    pcNode->FreeData();
+    }
     CLinkList* GetHead()
     {
         CLinkList* pcNode = this;
@@ -54,25 +80,7 @@ CLinkList<T>::~CLinkList()
 {
     if (m_pcPrev == NULL)
     {
-        // head node: delete every other node, from the tail back
-        CLinkList* pcHead = GetHead();
-        CLinkList* pcNode = GetTail();
-        while (pcNode->m_pcPrev != NULL)
-        {
-            pcNode = pcNode->m_pcPrev;
-            if (pcNode->m_pcNext != pcHead && pcNode->m_pcNext != NULL)
-            {
-                delete pcNode->m_pcNext;
-                pcNode->m_pcNext = NULL;
-            }
-        }
-        pcNode->m_pcNext = NULL;
-        pcNode->m_pcPrev = NULL;
-        if (pcNode->m_pcData != NULL)
-        {
-            delete pcNode->m_pcData;
-            pcNode->m_pcData = NULL;
-        }
+        DeleteAll();
     }
     else
     {
@@ -91,14 +99,10 @@ CLinkList<T>::~CLinkList()
 template <class T>
 CLinkList<T>* CLinkList<T>::Find(const unsigned int& ruKey)
 {
-    CLinkList* pcNode = this;
-    while (pcNode->m_pcPrev != NULL)
-        pcNode = pcNode->m_pcPrev;
-    while (pcNode != NULL)
+    for (CLinkList* pcNode = GetHead(); pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
         if (pcNode->m_uKey == ruKey)
             return pcNode;
-        pcNode = pcNode->m_pcNext;
     }
     return NULL;
 }

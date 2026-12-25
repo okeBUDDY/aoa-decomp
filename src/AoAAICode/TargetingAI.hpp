@@ -51,6 +51,11 @@ public:
     CTargetingAI();                             // 0x4e7210
     virtual ~CTargetingAI();                    // slot 3, 0x4e76a0
 
+    void DropSeekers()                          // the seekers forget us (placeholder name)
+    {
+        for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
+            m_cSeekers[i]->m_pcTargeting = NULL;
+    }
     void SetGfxObj(CGameShipLabel* pcGfx);      // 0x4e7860 links the ship's graphics object
     void SetOffset(const CVector* pvOffset);    // 0x4e7a00 how far a seeker is from the ship's middle
     void SetRange(DWORD dwRange);               // 0x4e7a60

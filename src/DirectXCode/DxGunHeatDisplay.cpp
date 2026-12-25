@@ -8,9 +8,6 @@
 #include "Dx7Api.hpp"
 #include "../AoADBaseCode/AoA_ShipSystem.hpp"
 #include "../AoADBaseCode/GunSystemData.hpp"
-// Not used here: the match of ~CDxGunHeatDisplay needs a few more declarations.
-#include "DxTexShow.hpp"      // unused
-
 #define GAUGE_WIDTH    22
 #define NO_GUN         (-2)
 #define TEXT_FONT      3

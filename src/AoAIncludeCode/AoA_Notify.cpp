@@ -350,32 +350,32 @@ void CSquadMgr::PurgeFlaggedItems()
 }
 
 // FUNCTION: 0x4a1650 ?PurgeFlagged@CSquadMgr@@QAEXXZ
-// near miss: the original tests p again after the search loop's exit (it
-// keeps delete's null check instead); while/for/goto/do forms didn't match
 void CSquadMgr::PurgeFlagged()
 {
-    for (;;)
+    bool bFound;
+    do
     {
+        bFound = false;
         SNotifyRecord* pPrev = NULL;
-        SNotifyRecord* p;
-        for (p = m_pFirst; p; p = p->m_pNext)
+        for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
         {
             if (p->m_bUnk20)
+            {
+                p->m_iUnk18 = -1;
+                p->m_usUnk22 = 0;
+                if (m_pcNotify)
+                    m_pcNotify->RemovePlayer(p->m_dwId);
+                if (pPrev)
+                    pPrev->m_pNext = p->m_pNext;
+                else
+                    m_pFirst = p->m_pNext;
+                delete p;
+                bFound = true;
                 break;
+            }
             pPrev = p;
         }
-        if (!p)
-            return;
-        p->m_iUnk18 = -1;
-        p->m_usUnk22 = 0;
-        if (m_pcNotify)
-            m_pcNotify->RemovePlayer(p->m_dwId);
-        if (pPrev)
-            pPrev->m_pNext = p->m_pNext;
-        else
-            m_pFirst = p->m_pNext;
-        delete p;
-    }
+    } while (bFound);
 }
 
 // FUNCTION: 0x4a16c0 ?AddFileRecord@CSquadMgr@@QAEXPAUSNotifyKey@@H@Z

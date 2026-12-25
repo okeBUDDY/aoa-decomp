@@ -786,11 +786,13 @@ bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_rcEdit.Offset(0, iY);
         m_rcGround.right += iX;
         m_rcGround.bottom += iY;
-        m_cTable.m_cSlider.SetRect((RECT*)&m_rcSlider);
+        CGfxSlider& rcSlider = m_cTable.m_cSlider;
+        rcSlider.SetRect((RECT*)&m_rcSlider);
     }
     m_cTable.SetRect((RECT*)&m_rcTable);
     SGfxTableCol* psColumn = m_cTable.GetColumn("Messages");
-    m_cTable.SetColumnWidth(psColumn->lColumn, m_cTable.m_rcClient.GetWidth() - m_iFixedWidth);
+    int iTextWidth = m_cTable.m_rcClient.GetWidth() - m_iFixedWidth;
+    m_cTable.SetColumnWidth(psColumn->lColumn, iTextWidth);
     CGfxTxtWin* pcEdit = m_cEdits[0];
     pcEdit->SetScreenPos(m_rcEdit.left - m_sUnk84.m_rc.left, m_rcEdit.top - m_sUnk84.m_rc.top, true);
     pcEdit->SetSize(m_rcEdit.GetWidth(), m_rcEdit.GetHeight(), true);

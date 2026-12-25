@@ -429,7 +429,6 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
 }
 
 // FUNCTION: 0x5577b0 ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
-// Near miss: 75 bytes: the exe calls CStr's operator= once and expands the last ~CStr, and one push stands three instructions later.
 void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
 {
 #line 775 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtIcon.cpp"
@@ -446,7 +445,7 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
     CDxRenderStates::MakeList((CVarArray<SMeshState>*)&cDummy.m_cStates, true, true, 0.0f);
     cDummy.SetState(D3DRENDERSTATE_ZENABLE, FALSE);
     cDummy.SetState(D3DRENDERSTATE_LIGHTING, FALSE);
-    cDummy.m_cUnk224 = CStr(RING_TEXTURE);
+    cDummy.SetImage(RING_TEXTURE);
     cDummy.SetTurns(true);
     cDummy.SetUpright(true);
     SGfxColor sColor;
@@ -461,8 +460,8 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
         pcQuad->SetPos(0.0f, 0.0f, 0.0f);
         pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
         pcQuad->SetSize(128.0f, 128.0f);
-        pcQuad->m_fSpin = PI_ABOUT / 6.0f;
         pcQuad->SetSizeRange(30.0f, 160.0f);
+        pcQuad->SetSpin(PI_ABOUT / 6.0f);
 
         rc.SetPosSize(RING_PART_SIZE, 0, RING_PART_SIZE, RING_PART_SIZE);
         cDummy.SetSource(rc);

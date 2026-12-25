@@ -306,7 +306,8 @@ void CAoAScene::Quit()
 inline void CAoAScene::GetConfigName(CStr& rcName, const char* pcWindows)
 {
     rcName.Empty();
-    if (m_pcGfx && m_pcGfx->m_bActive && pcWindows)
+    CAoAGfx* pcGfx = m_pcGfx;
+    if (pcGfx && pcGfx->m_bActive && pcWindows)
     {
         rcName.Format("Hud%s_%dx%d", pcWindows, m_pcGfx->GetWidth(), m_pcGfx->GetHeight());
         g_cLog.Printf("ConfigName (%s)", rcName.Str());
@@ -1478,11 +1479,11 @@ bool CAoAScene::IsPilotOn()
 // FUNCTION: 0x455500 ?CheckLoginName@CAoAScene@@QAE_NABVCStr@@_N@Z
 bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 {
-    if (rcName.IsEmpty() || rcName == "---")
+    if (IsStrEmpty(rcName) || rcName == "---")
         return false;
     CDataFile cFile;
     CStr cPath;
-    if (!rcName.IsEmpty())
+    if (!IsStrEmpty(rcName))
     {
         cPath.Format("%s\\%s_.lgn", rcName.Str(), rcName.Str());
         cFile.Open(cPath.m_pcStr, FILE_READ | FILE_BINARY);
@@ -1511,7 +1512,7 @@ bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 // FUNCTION: 0x455950 ?SaveLoginInfo@CAoAScene@@QAEXXZ
 void CAoAScene::SaveLoginInfo()
 {
-    if (g_cLoginInfo.GetLoginStr().IsEmpty() || g_cLoginInfo.GetLoginStr() == "---")
+    if (IsStrEmpty(g_cLoginInfo.GetLoginStr()) || g_cLoginInfo.GetLoginStr() == "---")
         return;
     CreateDirectory(g_cLoginInfo.GetLogin(), NULL);
     CDataFile cFile;

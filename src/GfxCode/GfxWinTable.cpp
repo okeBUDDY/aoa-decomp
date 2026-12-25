@@ -25,6 +25,7 @@ typedef int int32;
 // Near miss: the original calls this from AddColumn; we expand it there.
 // FUNCTION: 0x4f71b0 ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
 
+// FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ
 // FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
 CGfxWinTable::~CGfxWinTable()
 {

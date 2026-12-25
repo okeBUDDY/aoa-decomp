@@ -438,8 +438,6 @@ void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
 // The next block ID (0x5dede4).
 static unsigned int s_uNextBlockId;
 
-// Near miss (3 bytes): the original keeps the pixel height in ebx (the free
-// block's register), ours in edx.
 // FUNCTION: 0x54f710 ?AllocBlock@SDxTexFrame@@QAEPAUSDxFrameUse@@PAVCDxTex@@ABUSDxBlockReq@@@Z
 SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock)
 {
@@ -455,10 +453,9 @@ SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock
     psBlock->cBlockSize = sReqBlock.cBlockSize;
     psBlock->cPixelSize = sReqBlock.cPixelSize;
     int iCellSize = m_iCellSize;
-    int iTop = psBlock->cBlockPos.cy * iCellSize;
-    int iLeft = psBlock->cBlockPos.cx * iCellSize;
     psBlock->iCellSize = iCellSize;
-    SetRectInline(&psBlock->rcArea, iLeft, iTop, sReqBlock.cPixelSize.cx, sReqBlock.cPixelSize.cy);
+    SetRectInline(&psBlock->rcArea, psBlock->cBlockPos.cx * iCellSize,
+        psBlock->cBlockPos.cy * iCellSize, sReqBlock.cPixelSize.cx, sReqBlock.cPixelSize.cy);
     psBlock->pcTex = pcTex;
     if (pcTex)
     {

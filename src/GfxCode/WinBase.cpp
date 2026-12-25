@@ -14,8 +14,10 @@ extern CTimer* g_pTimer;             // 0x5e350c
 
 // Near miss: ours takes the address of m_cName early (lea ecx) and reuses it.
 // FUNCTION: 0x510da0 ??0CGfxWin@@QAE@PBD@Z
+// Near miss: 31 bytes, the load of 1024 for the largest size stands eight instructions later in the exe.
 CGfxWin::CGfxWin(const char* pcName)
 {
+    m_uUnk08 = 0;
     m_bVisible = 0;
     m_bCanFocus = 1;
     m_bCanActivate = 0;
@@ -41,9 +43,8 @@ CGfxWin::CGfxWin(const char* pcName)
     m_bHoverAlone = 1;
     m_bUnk6b7 = 1;
     m_bLoadSize = 1;
-    m_uUnk08 = 0;
     if (pcName)
-        m_sRef.m_cName.Set(pcName);
+        m_sRef.m_cName = pcName;
     m_sRef.m_dwTag = 0;
     m_sRef.m_iId = 0;
     m_dwShownAt = 0;

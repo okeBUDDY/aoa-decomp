@@ -230,7 +230,7 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         m_byLastChar = byKey;
         break;
     }
-    m_cJoyKey.m_sData.cKey = m_byLastChar;
+    m_cJoyKey.SetChar(m_byLastChar);
     if (m_bUnk1150 && uRepeat == 1 && m_byLastChar != VK_RETURN)
         ShowHeldKeys();
 }
@@ -445,7 +445,8 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
 }
 
 // Describe pcKey, or the keys held now if it is 0. Near miss: the calls and texts are the same,
-// but the original takes the free space before the length where CStr += (4bd100) is expanded, and the
+// but the original takes the free space before the length where CStr += (4bd100) is expanded (with the
+// text's length in a local and a getter for the free space it does here too), and the
 // original stops expanding it four keys earlier (from "Enter" on).
 // FUNCTION: 0x4bbd70 ?DescribeHeldKeys@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)

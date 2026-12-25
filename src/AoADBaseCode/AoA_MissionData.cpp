@@ -3,7 +3,7 @@
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
 // Not used here: the number of declarations decides the order of two loads in 0x4cc510.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/IndexList.hpp"   // unused
 #include "AoA_MissionData.hpp"
 
 // FUNCTION: 0x4c9da0

@@ -3,12 +3,16 @@
 
 Game code is every function in docs/versions/2.8.0/functions.txt inside 0x401000-0x56dcc0
 (the game objs; the Xaudio SDK starts at 0x56dcc0, the CRT follows it, and MFC
-is a DLL). The matched set is read from a check.py log (lines starting "OK").
+is a DLL). A function's size runs to the next function's start, without the
+padding, so its jump tables count too. The sizes in docs/versions/2.8.0/functions.txt are
+Ghidra's; they leave out tables and stop early in some functions. The matched set is read from a check.py log (lines starting "OK").
 
 usage: tools/progress.py [check.log]     (default: build/check_full.log)
        tools/check.py | tee build/check_full.log; tools/progress.py
 """
 import sys, os, re
+
+import check, objdiff
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME_LO, GAME_HI = 0x401000, 0x56dcc0
@@ -23,6 +27,10 @@ def main():
             a = int(p[0], 16)
             if GAME_LO <= a < GAME_HI:
                 game[a] = int(p[1], 16)
+    img, base = objdiff.exe_image(check.EXE)
+    starts = sorted(game) + [GAME_HI]
+    for a, end in zip(starts, starts[1:]):
+        game[a] = len(img[a - base:end - base].rstrip(b'\x90\xcc'))
     total_bytes = sum(game.values())
     ok = {}
     written = set()
@@ -33,8 +41,8 @@ def main():
         a = int(m.group(2), 16)
         written.add(a)
         if m.group(1) == 'OK  ':
-            # size from the original's function table, so folded/ICF copies count once
-            ok[a] = game.get(a, int(m.group(3)))
+            # never more than what was compared (that size is rounded up to 16)
+            ok[a] = min(game.get(a, 0), int(m.group(3)))
     ok_bytes = sum(ok.values())
     print('%d/%d written functions match; %d of %d game functions (%.1f%%), '
           '%d of %d game code bytes (%.1f%%)' % (

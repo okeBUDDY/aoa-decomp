@@ -51,20 +51,17 @@ float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead, c
     return fResult;
 }
 
-// Near miss: two loads are scheduled elsewhere (15 bytes).
 // FUNCTION: 0x4e1030 ?TurnShip@CTurnMath@@QAEXPAVCGameShip@@PBU_D3DVECTOR@@@Z
 void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir)
 {
     if (!pcShip)
         return;
-    pcShip->m_sState.m_fTurnX = GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vRight,
+    pcShip->m_sState.SetTurnRateX(GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vRight,
         pcShip->m_sState.m_vUnk03c.x / TURN_UNITS, pcShip->m_sState.m_usTurnUnkX / TURN_UNITS,
-        pcShip->m_sState.m_usTurnRateX / TURN_UNITS) * TURN_UNITS;
-    pcShip->m_sState.m_dwControls |= 4;
-    pcShip->m_sState.m_fTurnY = GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vUp,
+        pcShip->m_sState.m_usTurnRateX / TURN_UNITS));
+    pcShip->m_sState.SetTurnRateY(GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vUp,
         pcShip->m_sState.m_vUnk03c.y / TURN_UNITS, pcShip->m_sState.m_usTurnUnkY / TURN_UNITS,
-        pcShip->m_sState.m_usTurnRateY / TURN_UNITS) * TURN_UNITS;
-    pcShip->m_sState.m_dwControls |= 8;
+        pcShip->m_sState.m_usTurnRateY / TURN_UNITS));
     CGfxKtx* pcNode = &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode;
     m_fAngle = (float)acos(((const CVector*)pvDir)->Dot(*(const CVector*)&pcNode->GetMatrix()->m_vDir));
 }

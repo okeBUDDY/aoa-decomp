@@ -55,6 +55,26 @@ struct SShipMotion
     float     m_aafAxis[3][3];
 };
 
+// FUNCTION: 0x48d3e0
+CFlightEngine::CFlightEngine()
+{
+    m_fRotation = 0.1f;
+    m_fPosition = 0.02f;
+    m_fMaxPosError = 4500.0f;
+    m_fSkewDivisor = 4.0f;
+    m_bUnk1c = false;
+    m_bUnk1d = false;
+}
+
+// FUNCTION: 0x48d410
+void CFlightEngine::SetCorrection(SCorrection sCorrection)
+{
+    m_fRotation = sCorrection.m_fRotation;
+    m_fPosition = sCorrection.m_fPosition;
+    m_fMaxPosError = sCorrection.m_fMaxPosError;
+    m_fSkewDivisor = sCorrection.m_fSkewDivisor;
+}
+
 extern float g_fDriftX;                 // 0x5e3934
 extern float g_fDriftY;                 // 0x5e3938
 

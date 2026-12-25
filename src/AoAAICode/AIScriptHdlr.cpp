@@ -843,9 +843,19 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent)
     return SCRIPT_OK;
 }
 
-// Near miss: the original calls SAIWaypoint's operator= (0x4e3ae0), ours
-// expands it inline; the rest is the same. With six more inline calls after
-// the second SetWaypoint both match, so the original sets more here by accessors.
+// Aim at the waypoint, or at one that only has the name (placeholder name).
+inline void SetPoint(CActionIntercept* pcAction, SScriptWaypoint* psWaypoint, const CStr& cName)
+{
+    if (psWaypoint)
+        pcAction->SetWaypoint(*psWaypoint);
+    else
+    {
+        SAIWaypoint sWaypoint;
+        sWaypoint.m_cName = cName;
+        pcAction->SetWaypoint(sWaypoint);
+    }
+}
+// FUNCTION: 0x4e3ae0 ??4SAIWaypoint@@QAEAAU0@ABU0@@Z
 // FUNCTION: 0x4e3870 ?ParseInterceptAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseInterceptAction(CTimeEvent* pcEvent)
 {
@@ -872,17 +882,8 @@ int CAIScriptHdlr::ParseInterceptAction(CTimeEvent* pcEvent)
     CActionIntercept* pcAction = new CActionIntercept;
     if (!pcAction)
         return SCRIPT_NULL;
-    if (psWaypoint)
-        pcAction->SetWaypoint(*psWaypoint);
-    else
-    {
-        SAIWaypoint sWaypoint;
-        sWaypoint.m_cName = cName;
-        pcAction->SetWaypoint(sWaypoint);
-    }
-    pcAction->m_fSpeed = fSpeed;
-    pcAction->m_dwDelay = (DWORD)(fDelay * 0.001f);
-    pcAction->m_fUnk10 = fUnk10;
+    SetPoint(pcAction, psWaypoint, cName);
+    pcAction->SetTimes(fSpeed, fDelay, fUnk10);
     pcEvent->AddAction(pcAction);
     return SCRIPT_OK;
 }

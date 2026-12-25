@@ -277,32 +277,46 @@ void CGfxMesh::Update()
         UpdatePlane(&vNormal, i);
 }
 
+// Writes a name, one inline level above CDataStream::Write.
+static inline void WriteName(CDataStream& rcStream, CStr& rcName)
+{
+    rcStream.Write(rcName);
+}
+
+static inline int CompareNames(CMeshRenderConfig* pcConfigA, CMeshRenderConfig* pcConfigB)
+{
+    return strcmp(pcConfigA->m_cName.Str(), pcConfigB->m_cName.Str());
+}
+
 // FUNCTION: 0x4fef80 ?Write@CGfxMesh@@UAEXAAVCDataStream@@@Z
-// Near miss: the exe expands one more WriteData and one less Write(CStr&).
 void CGfxMesh::Write(CDataStream& rcStream)
 {
+    const uint32 uVertexSize = sizeof(SMeshVertex);
+    const uint32 uFaceSize = sizeof(SMeshFace);
     CGfxItemBase::Write(rcStream);
-    rcStream.Write((uint32)GFXMESH_DATAID);
-    rcStream.Write((uint32)GFXMESH_VERSION);
+    const uint32 uDataID = GFXMESH_DATAID;
+    const uint32 uVersion = GFXMESH_VERSION;
+    rcStream.Write(uDataID);
+    rcStream.Write(uVersion);
     rcStream.WriteData(&m_cUnk228, sizeof(m_cUnk228));
     rcStream.Write(m_cUnk204);
     rcStream.Write(m_cVertices.GetCount());
     rcStream.Write(m_cFaces.GetCount());
-    rcStream.WriteData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
-    rcStream.WriteData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
-    rcStream.Write(m_cConfigs.m_uNodeCount);
+    rcStream.WriteData(m_cVertices.m_pacList, m_cVertices.GetCount() * uVertexSize);
+    rcStream.WriteData(m_cFaces.m_pacList, m_cFaces.GetCount() * uFaceSize);
+    rcStream.Write(m_cConfigs.GetCount());
     for (CMeshConfigNode* pcNode = m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        CMeshRenderConfig* pcConfig = pcNode->m_pcItem;
-        rcStream.Write(pcConfig->m_cName);
-        rcStream.Write((uint32)(strcmp(m_pcActiveRenderConfig->m_cName.Str(), pcConfig->m_cName.Str()) == 0));
+        CMeshRenderConfig* pcConfig = pcNode->GetItem();
+        WriteName(rcStream, pcConfig->m_cName);
+        rcStream.Write((uint32)(CompareNames(m_pcActiveRenderConfig, pcConfig) == 0));
         rcStream.Write(pcConfig->m_cStageStates.GetCount());
         for (uint32 i = 0; i < pcConfig->m_cStageStates.GetCount(); i++)
         {
             rcStream.Write(pcConfig->m_cStageStates.m_pacList[i].GetCount());
-            CMeshStates& rcStates = pcConfig->m_cStageStates.m_pacList[i];
-            if (rcStates.GetCount())
-                rcStream.WriteData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
+            if (pcConfig->m_cStageStates.m_pacList[i].GetCount())
+                rcStream.WriteData(pcConfig->m_cStageStates.m_pacList[i].m_pacList,
+                    pcConfig->m_cStageStates.m_pacList[i].GetCount() * sizeof(SMeshState));
         }
         pcConfig->m_cMat.Write(rcStream);
         rcStream.Write(pcConfig->m_cStates.GetCount());
@@ -313,8 +327,35 @@ void CGfxMesh::Write(CDataStream& rcStream)
     rcStream.Write(m_uUnk274);
 }
 
+static inline void ReadName(CDataStream& rcStream, CStr& rcName)
+{
+    rcStream.Read(rcName);
+}
+
+static inline void RemoveConfigs(CGfxMesh* pcMesh)
+{
+    pcMesh->m_cConfigs.RemoveAll();
+}
+
+// uNum zeroed elements in place of the old ones
+template <class T>
+static inline void SetNew(CVarArray<T>& rcList, uint32 uNum)
+{
+    rcList.Set(uNum, NULL);
+}
+
+static inline void SetStates(CMeshStates& rcStates, uint32 uNum, const SMeshState* pasStates)
+{
+    rcStates.Set(uNum, pasStates);
+}
+
+static inline void ReadStage(CGfxMatStage* pcStage, CDataStream& rcStream)
+{
+    pcStage->Read(rcStream);
+}
+
 // FUNCTION: 0x4ff490 ?Read@CGfxMesh@@UAEXAAVCDataStream@@@Z
-// Near miss: other calls are expanded (inline budget).
+// Near miss: about 30 instructions, the loads around the loop over the old vertices and the constructor of cColors.
 void CGfxMesh::Read(CDataStream& rcStream)
 {
     CGfxItemBase::Read(rcStream);
@@ -347,70 +388,69 @@ void CGfxMesh::Read(CDataStream& rcStream)
             rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
         else
         {
-            CSimpleVarArray<SMeshOldVertex> cOld;
+            CVarArray<SMeshOldVertex> cOld(true);
             cOld.SetSize(uVertices);
             rcStream.ReadData(cOld.m_pacList, cOld.GetCount() * sizeof(SMeshOldVertex));
             for (uint32 i = 0; i < uVertices; i++)
             {
                 SMeshOldVertex* psOld = &cOld.m_pacList[i];
-                SMeshVertex* psVertex = &m_cVertices.m_pacList[i];
+                SMeshVertex* psVertex = &m_cVertices[i];
                 psVertex->m_vPos = psOld->m_vPos;
                 psVertex->m_vNormal = psOld->m_vNormal;
-                psVertex->m_asUV[0].u = psOld->m_sUV.u;
-                psVertex->m_asUV[0].v = psOld->m_sUV.v;
+                psVertex->m_asUV[0] = psOld->m_sUV;
             }
         }
     }
     else
-        m_cVertices.RemoveAll();
+        m_cVertices.Remove(-1, -1);
     if (uFaces)
     {
         m_cFaces.SetSize(uFaces);
         rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
     }
     else
-        m_cFaces.RemoveAll();
-    m_cConfigs.RemoveAll();
+        m_cFaces.Remove(-1, -1);
+    RemoveConfigs(this);
     m_pcActiveRenderConfig = NULL;
     uint32 uConfigs;
     rcStream.Read(uConfigs);
-    for (; uConfigs; uConfigs--)
+    for (; uConfigs > 0; uConfigs--)
     {
-        CMeshRenderConfig* pcConfig = m_cConfigs.AddNode()->m_pcItem;
-        rcStream.Read(pcConfig->m_cName);
+        CMeshRenderConfig* pcConfig = m_cConfigs.AddItem();
+        ReadName(rcStream, pcConfig->m_cName);
         uint32 uActive = 0;
         rcStream.Read(uActive);
         if (uActive == 1)
             m_pcActiveRenderConfig = pcConfig;
         uint32 uStages = 0;
         rcStream.Read(uStages);
-        pcConfig->m_cStageStates.Set(uStages, NULL);
+        SetNew(pcConfig->m_cStageStates, uStages);
         for (uint32 i = 0; i < uStages; i++)
         {
             uint32 uStates = 0;
             rcStream.Read(uStates);
             if (uStates)
             {
-                pcConfig->m_cStageStates.m_pacList[i].Set(uStates, NULL);
+                SetNew(pcConfig->m_cStageStates.m_pacList[i], uStates);
                 CMeshStates& rcStates = pcConfig->m_cStageStates.m_pacList[i];
                 rcStream.ReadData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
             }
         }
-        if (uMinor >= 4)
-            pcConfig->m_cMat.Read(rcStream);
-        else
+        if (uMinor <= 3)
         {
             uint32 uMatStages;
             rcStream.Read(uMatStages);
             pcConfig->m_cMat.RemoveStages();
             for (uint32 i = 0; i < uMatStages; i++)
-                pcConfig->m_cMat.SetStage(NULL, -1)->Read(rcStream);
+                ReadStage(pcConfig->m_cMat.SetStage(NULL, -1), rcStream);
         }
+        else
+            pcConfig->m_cMat.Read(rcStream);
         if (uMinor >= 5)
         {
             uint32 uStates;
             rcStream.Read(uStates);
-            pcConfig->m_cStates.Set(uStates, (SMeshState*)rcStream.GetReadPtr(0));
+            SetStates(pcConfig->m_cStates, uStates, (SMeshState*)rcStream.GetReadPtr(0));
             rcStream.Skip(pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
         }
     }
@@ -428,7 +468,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             rcStream.Read(uTemp);
             if (uTemp)
             {
-                cColors.Set(uTemp, NULL);
+                cColors.SetSize(uTemp);
                 rcStream.ReadData(cColors.m_pacList, cColors.GetCount() * sizeof(DWORD));
                 for (uint32 i = 0; i < uTemp; i++)
                     m_cVertices.m_pacList[i].m_sColor = cColors.m_pacList[i];
@@ -444,8 +484,21 @@ void CGfxMesh::Read(CDataStream& rcStream)
 
 // FUNCTION: 0x4ffdc0 ??4SGfxColor@@QAEAAU0@K@Z
 
+static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream)
+{
+    rcGroup.m_cName.Read(rcStream);
+    uint32 uCount;
+    rcStream.Read(uCount);
+    rcGroup.m_cFaces.Set(uCount, NULL);
+    rcStream.ReadData(rcGroup.m_cFaces.m_pacList, rcGroup.m_cFaces.GetCount() * sizeof(WORD));
+}
+
+static inline void CopyName(CStr& rcTo, const CStr& rcFrom)
+{
+    rcTo = rcFrom;
+}
+
 // FUNCTION: 0x4ffdf0 ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
-// Near miss: other calls are expanded (inline budget).
 bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion == 0)
@@ -464,13 +517,9 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
         for (uint32 i = 0; i < uGroups; i++)
         {
             CMeshGroup cGroup;
-            cGroup.m_cName.Read(rcStream);
-            uint32 uCount;
-            rcStream.Read(uCount);
-            cGroup.m_cFaces.Set(uCount, NULL);
-            rcStream.ReadData(cGroup.m_cFaces.m_pacList, cGroup.m_cFaces.GetCount() * sizeof(WORD));
+            ReadGroup(cGroup, rcStream);
             if (i == 0)
-                m_cUnk204 = cGroup.m_cName;
+                CopyName(m_cUnk204, cGroup.m_cName);
         }
         CMatrix cMatrix(true);
         cMatrix.SetIdentity();
@@ -491,12 +540,13 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
         rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
         rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
         m_cConfigs.RemoveAll();
-        m_pcActiveRenderConfig = m_cConfigs.AddNode()->m_pcItem;
+        CMeshConfigNode* pcNode = m_cConfigs.AddNode();
+        m_pcActiveRenderConfig = pcNode->m_pcItem;
         m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
         rcStream.Read(uTemp);
         m_pcActiveRenderConfig->m_cMat.RemoveStages();
         for (uint32 i = 0; i < uTemp; i++)
-            m_pcActiveRenderConfig->m_cMat.SetStage(NULL, -1)->Read(rcStream);
+            ReadStage(m_pcActiveRenderConfig->m_cMat.SetStage(NULL, -1), rcStream);
         uint32 uStages;
         rcStream.Read(uStages);
         m_pcActiveRenderConfig->m_cStageStates.Set(uStages, NULL);
@@ -507,8 +557,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
             if (uStates)
             {
                 m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].Set(uStates, NULL);
-                CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[i];
-                rcStream.ReadData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
+                rcStream.ReadData(m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].m_pacList, m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].GetCount() * sizeof(SMeshState));
             }
         }
         Update();
@@ -522,8 +571,30 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
 // FUNCTION: 0x500500 ??0CMeshNamed@@QAE@PBD@Z
 // FUNCTION: 0x500550 ??1CMeshGroup@@QAE@XZ
 
+static inline void SetLength(float& rfLength, float fLength)
+{
+    rfLength = fLength;
+}
+
+static inline void SetLengths(SMeshPlane* psPlane)
+{
+    SetLength(psPlane->m_fLength1, psPlane->m_vSide1.GetLen());
+    SetLength(psPlane->m_fLength2, psPlane->m_vSide2.GetLen());
+    SetLength(psPlane->m_fLength3, psPlane->m_vSide3.GetLen());
+}
+
+static inline void SetSide(CVector& rvSide, const CVector& rvTo, const CVector& rvFrom)
+{
+    rvSide.SetDiff(rvTo, rvFrom);
+}
+
+static inline void CopyNormal(CVector* pvTo, const CVector& rvNormal)
+{
+    *pvTo = rvNormal;
+}
+
 // FUNCTION: 0x5005c0 ?UpdatePlane@CGfxMesh@@QAEXPAVCVector@@G@Z
-// Near miss: the exe calls Set, GetLengthSq and two SetDiff that expand here.
+// Near miss: the exe calls CVector::Set for Clear and one more GetLengthSq, which expand here.
 void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
 {
     SMeshFace* psFace = &m_cFaces.m_pacList[wFace];
@@ -546,7 +617,7 @@ void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
     SMeshPlane* psPlane = &m_cPlanes.m_pacList[wFace];
     psPlane->m_vNormal = vC - vB;
     psPlane->m_vNormal.CrossWith(vA - vB);
-    psPlane->m_vNormal.DivideBy(psPlane->m_vNormal.GetLen());
+    psPlane->m_vNormal.NormalizeLen();
     switch (iLongest)
     {
     case 0:
@@ -566,18 +637,16 @@ void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
     case 2:
         psPlane->m_vCorner = vA;
         psPlane->m_vSide1.SetDiff(vC, vA);
-        psPlane->m_vSide2.SetDiff(vB, vA);
+        SetSide(psPlane->m_vSide2, vB, vA);
         psPlane->m_vCorner2 = vB;
-        psPlane->m_vSide3.SetDiff(vC, vB);
+        SetSide(psPlane->m_vSide3, vC, vB);
         break;
     default:
 #line 1393 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
         AOA_ASSERT(false);
     }
-    psPlane->m_fLength1 = psPlane->m_vSide1.GetLen();
-    psPlane->m_fLength2 = psPlane->m_vSide2.GetLen();
-    psPlane->m_fLength3 = psPlane->m_vSide3.GetLen();
-    *pvNormal = psPlane->m_vNormal;
+    SetLengths(psPlane);
+    CopyNormal(pvNormal, psPlane->m_vNormal);
 }
 
 // the same as CVector::Dot, added up in the order that the compiler likes
@@ -587,8 +656,14 @@ static inline float DotOf(const CVector& rvA, const CVector& rvB)
 }
 
 // FUNCTION: 0x5009d0 ?SetDiff@CVector@@QAEXABV1@0@Z
+// DotOf with the terms added in another order
+static inline float DotXZY(const CVector& rvA, const CVector& rvB)
+{
+    return (rvA.x * rvB.x + rvA.z * rvB.z) + rvA.y * rvB.y;
+}
+
 // FUNCTION: 0x500a00 ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
-// Near miss: the terms of a few sums are ordered differently..
+// Near miss: the same instructions, in another order in three places (TransformBack, the hit of a list, Normalize).
 bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vStart = rvStart;
@@ -609,7 +684,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
     }
     if (pcTest->m_bList)
     {
-        SGfxHit* psHit = pcTest->m_cHits.m_pacList;
+        SGfxHit* psHit = &pcTest->m_cHits[0];
         CVector vPos = vDir * sqrtf(psHit->m_fDist) + vStart;
         psHit->m_vPos = vPos;
         psHit->m_pcItem = this;
@@ -680,7 +755,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
                 float fAlong3 = DotOf(vRel2, psPlane->m_vSide3);
                 if (fAlong3 < 0.0f || fLength3 * fLength3 < fAlong3)
                     continue;
-                float fBack = -vRel2.Dot(psPlane->m_vSide1);
+                float fBack = -DotXZY(vRel2, psPlane->m_vSide1);
                 float fCos = (fBack / fLength1 + fAlong3 / fLength3) / sqrtf(DotOf(vRel2, vRel2)) - 1.0f;
                 CVector vBack;
                 vBack.Set(-psPlane->m_vSide1.x, -psPlane->m_vSide1.y, -psPlane->m_vSide1.z);
@@ -689,7 +764,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
                     continue;
             }
             float fCos = (fAlong2 / fLength2 + fAlong1 / fLength1) / sqrtf(DotOf(vRel, vRel)) - 1.0f;
-            float fCorner = psPlane->m_vSide1.Dot(psPlane->m_vSide2) / (fLength2 * fLength1);
+            float fCorner = DotXZY(psPlane->m_vSide2, psPlane->m_vSide1) / (fLength2 * fLength1);
             if (fCos < fCorner || fCos > 1.0)
                 continue;
             SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
@@ -815,6 +890,5 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
 // FUNCTION: 0x502ad0 ?Add@?$CVarArray@USMeshPlane@@@@QAEIIPBUSMeshPlane@@@Z
 // FUNCTION: 0x5019d0 ?Set@?$CVarArray@USMeshState@@@@QAEXIPBUSMeshState@@@Z
 // FUNCTION: 0x501a10 ?Set@?$CVarArray@V?$CVarArray@USMeshState@@@@@@QAEXIPBV?$CVarArray@USMeshState@@@@@Z
-// FUNCTION: 0x502c70 ?Add@?$CVarArray@G@@QAEIIPBG@Z
 // FUNCTION: 0x502db0 ?Remove@?$CVarArray@USMeshOldVertex@@@@QAEXJJ@Z
 // FUNCTION: 0x502ea0 ?Add@?$CVarArray@USMeshOldVertex@@@@QAEIIPBUSMeshOldVertex@@@Z

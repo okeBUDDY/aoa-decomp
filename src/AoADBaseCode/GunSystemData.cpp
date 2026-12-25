@@ -10,6 +10,7 @@ extern CTimer* g_pTimer;            // 0x5e350c
 DWORD g_dwGunsOn;                   // 0x5e4284 gun groups switched on for every gun system
 
 // FUNCTION: 0x4dbbf0 ??_GCGunShipSystem@@UAEPAXI@Z
+// FUNCTION: 0x4dd710 ??_ECGunShipSystem@@WEA@AEPAXI@Z
 
 // FUNCTION: 0x4dba30 ??0CGunShipSystem@@QAE@XZ
 CGunShipSystem::CGunShipSystem()
@@ -275,10 +276,7 @@ void CGunShipSystem::SetGunState(int iGun, bool bOn)
 {
     if (iGun >= 0)
     {
-        if (bOn)
-            m_dwOnGuns |= 1 << iGun;
-        else
-            m_dwOnGuns &= ~(1 << iGun);
+        SetBit(m_dwOnGuns, iGun, bOn);
         SetFlagD4(m_dwOnGuns != 0);
     }
     else
@@ -288,8 +286,6 @@ void CGunShipSystem::SetGunState(int iGun, bool bOn)
 }
 
 // FUNCTION: 0x4dc410
-// Near miss: the inlined SetGunState keeps an extra copy of the new mask
-// (mov esi, ecx) before testing it; the standalone one matches.
 void CGunShipSystem::AddGun(int lGroup)
 {
 #line 328

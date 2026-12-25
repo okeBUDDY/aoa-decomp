@@ -3022,7 +3022,7 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg)
         sName.mask = LVIF_TEXT;
         sName.iItem = i;
         sName.iSubItem = 0;
-        CStr cText(cNames.m_pacList[i]);
+        CStr cText(cNames.GetList()[i]);
         sName.pszText = cText.m_pcStr;
         ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sName);
         ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sName);
@@ -3031,7 +3031,7 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg)
         sValue.mask = LVIF_TEXT;
         sValue.iItem = i;
         sValue.iSubItem = 1;
-        cText = cValues.m_pacList[i];
+        cText = cValues.GetList()[i];
         sValue.pszText = cText.m_pcStr;
         ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sValue);
         ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sValue);
@@ -3171,6 +3171,13 @@ void CAOAStationDlg::OnHandleList(char (*pacHandles)[0x20])
     if (g_pGame->m_acSelf[0].m_pPlayer->m_szName[0] && bFound)
         strcpy(acSelect, g_pGame->m_acSelf[0].m_pPlayer->m_szName);
     ::SendMessage(hCombo, CB_SELECTSTRING, -1, (LPARAM)acSelect);
+}
+
+// FUNCTION: 0x45f120
+void CAOAStationDlg::StationMessageBox(const char* pcText)
+{
+    if (!g_pScene->m_bUnk1b4)
+        MessageBox(m_hWnd, pcText, "Message", MB_OK);
 }
 
 // FUNCTION: 0x45f150

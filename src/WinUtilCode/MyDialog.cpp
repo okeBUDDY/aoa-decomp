@@ -37,16 +37,15 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
 // Template and inline members this obj emits out of line:
 // FUNCTION: 0x5671e0 ??1SDlgString@@QAE@XZ
 // FUNCTION: 0x5683d0 ?SetKey@?$CLinkList@USDlgString@@@@UAEXABI@Z
+// FUNCTION: 0x5684c0 ?Find@?$CLinkList@USDlgString@@@@QAEPAV1@ABI@Z
+// FUNCTION: 0x5684f0 ??_GSDlgString@@QAEPAXI@Z
 // FUNCTION: 0x5683e0 ??1?$CLinkList@USDlgString@@@@QAE@XZ
 
 // FUNCTION: 0x566fb0 ??1CMyDialog@@UAE@XZ
-// Near-miss (202 of 560 bytes): the original calls the payload's scalar
-// deleting dtor (0x5684f0) for the head node's data instead of inlining it,
-// and keeps a zero in edi; both look like the inline budget running out.
 CMyDialog::~CMyDialog()
 {
     for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
-        m_cCtrls[i]->DialogClosed(m_uDialogId);
+        m_cCtrls[i]->DialogClosed(GetDialogId());
 }
 
 // FUNCTION: 0x5671f0
@@ -78,7 +77,20 @@ void CMyDialog::BeginEdit(UINT uId, DWORD dwData)
     GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
 }
 
-// Near miss: CLinkList::Find 0x5684c0 and BeginEdit are calls here in the original.
+inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode)
+{
+    m_cStrings.Get((WORD)uId);
+    switch (LOWORD(uCode))
+    {
+    case EN_SETFOCUS:
+        OnEditFocus(uId);
+        break;
+    case EN_KILLFOCUS:
+        OnEditKillFocus(uId);
+        break;
+    }
+}
+
 // FUNCTION: 0x5672e0
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
 {
@@ -121,16 +133,7 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
     }
     if (cClass == "Edit")
     {
-        m_cStrings.Get((WORD)uId);
-        switch (LOWORD(uCode))
-        {
-        case EN_SETFOCUS:
-            BeginEdit(uId, 0);
-            break;
-        case EN_KILLFOCUS:
-            EndEdit((WORD)uId);
-            break;
-        }
+        OnEditCommand(uId, uCode);
         return true;
     }
     return false;
@@ -380,6 +383,11 @@ void CMyDialog::SetDialogId(UINT uId)
 void CMyDialog::OnClose()
 {
     ShowWindow(SW_HIDE);
+}
+
+void CMyDialog::DoDataExchange(CDataExchange* pDX)
+{
+    CDialog::DoDataExchange(pDX);
 }
 
 // FUNCTION: 0x5680a0

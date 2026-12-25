@@ -7,6 +7,12 @@
 #define TEMPLATE_CHAR_WIDTH     14.0f
 #define TEMPLATE_CHAR_ASCENT    13.0f
 
+// FUNCTION: 0x407750
+CLoginUI::~CLoginUI()
+{
+    ::DeleteObject(m_hFont);
+}
+
 // FUNCTION: 0x407760
 void CLoginUI::Create(int iWidth, CWnd* pcParent)
 {

@@ -295,9 +295,6 @@ void CMountShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 
 // FUNCTION: 0x4df640 ?AddSlot@CMountShipSystem@@QAEPAVCMountSlot@@PAUSObjTypeRec@@@Z
 // FUNCTION: 0x4dfea0 ?AddNode@?$CLinkIDList@VCMountSlot@@I@@QAEPAV?$CLinkIDNode@VCMountSlot@@I@@XZ
-// Near miss (AddSlot, register allocation): the original keeps `this` on the
-// stack and walks the slots in ecx (reloading psType each pass); ours keeps
-// &m_cSlots on the stack. Same calls and layout otherwise.
 CMountSlot* CMountShipSystem::AddSlot(SObjTypeRec* psType)
 {
     CMountSlot* pcSlot = FindFreeSlot(psType);
@@ -308,7 +305,8 @@ CMountSlot* CMountShipSystem::AddSlot(SObjTypeRec* psType)
         m_bChanged = true;
         return pcSlot;
     }
-    pcSlot = m_cSlots.AddNode()->m_pcItem;
+    CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.AddNode();
+    pcSlot = pcNode->m_pcItem;
     pcSlot->SetMount(this);
     pcSlot->SetType(psType);
     m_bChanged = true;

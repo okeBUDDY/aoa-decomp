@@ -1,9 +1,8 @@
-// D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43a0e0-0x43d240). Only the
-// constructor and destructor are here so far.
+// D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43a0e0-0x443cbf): the
+// 3D view of the game, its marks, texts and head-up display.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
-// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
-#include "../UtilCode/Mutex.hpp"      // unused
+// Not used here: the number of declarations decides the order of two loads in 0x441fb0.
 #include "../UtilCode/Timer.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
@@ -133,6 +132,12 @@ CAoAGfx::CAoAGfx()
     m_a2b18.m_uGrowBy = 5;
 }
 
+extern bool g_bHideMeshes;              // 0x60784c
+extern CLogFile g_cReportLog;           // 0x5e41c8
+extern CResMgr g_cResMgr;               // 0x5e4200
+extern const float g_fPi;               // 0x59f0b8
+#define SIGHT_ANGLE (34.0f * 3.1415926f / 180.0f)
+
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
 // FUNCTION: 0x43aa10
@@ -158,6 +163,359 @@ CAoAGfx::~CAoAGfx()
 // FUNCTION: 0x41ea50 ?Remove@?$CVarArray@USGfxElem41ea50@@@@QAEXJJ@Z
 // CLinkIDList::RemoveAll (the same code for every item type, so the linker folds them all here).
 // FUNCTION: 0x5293c0 ?RemoveAll@?$CLinkIDList@VCGfxLinkItem@@I@@QAEXXZ
+
+static inline void SetLightColor(CRGB_f& rsColor, float fGrey)
+{
+    rsColor.r = fGrey;
+    rsColor.g = fGrey;
+    rsColor.b = fGrey;
+}
+
+// Makes everything that needs the 3D device (original log name: On3dGfxInitialized).
+// Near miss: 284 of 1,514 lines. The exe calls CVector::Set 0x43e660 for the end of the
+// curve and its direction, and keeps the text manager of the tag loop in a register.
+// FUNCTION: 0x43ccc0 ?Init@CAoAGfx@@UAEXXZ
+void CAoAGfx::Init()
+{
+    g_cReportLog.Printf("Entering On3dGfxInitialized()");
+    g_cLog.Printf("D3d Init");
+    CDx7Api::Init();
+    g_bHideMeshes = true;
+    CDx3DSurface* pc3DSurface = &m_c3DSurface;
+    CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
+    pc3DSurface->SetProjection(g_fGfxFov, 10.0f, 65000.0f, false);
+    m_p2c8c->SetTarget(pc3DSurface);
+    m_p2c90->SetTarget(pc3DSurface);
+    m_p2c94->SetTarget(pc3DSurface);
+    g_pcGunshots->SetNotify(m_p2c94);
+    m_cPredictor.SetView((float)(int)GetWidth(), (float)(int)GetHeight(), pc3DSurface->GetViewDist());
+    m_c2c10.SetViewDist(pc3DSurface->GetViewDist());
+    m_pcProjector->m_fViewDist = pc3DSurface->GetViewDist();
+    m_pcStarMap->m_fViewDist = pc3DSurface->GetViewDist();
+    m_p45b0->LoadTexture();
+    rcRenderStates.SetDefault(D3DRENDERSTATE_AMBIENT, 0xff4f4f4f);
+
+    CDxLight* pcLight = m_pcLightMgr->Add("SceneLight 1");
+    pcLight->m_dwLightType = 2;
+    pcLight->SetPos(0.0f, 0.0f, 0.0f);
+    pcLight->m_sData.m_vTarget = CVector(-45.0f, 45.0f, -45.0f);
+    SetLightColor(pcLight->m_cColor, 0.9f);
+    pcLight->Apply();
+
+    pcLight = m_pcLightMgr->Add("SceneLight 2");
+    pcLight->m_dwLightType = 2;
+    pcLight->SetPos(0.0f, 0.0f, 0.0f);
+    pcLight->m_sData.m_vTarget = CVector(45.0f, -45.0f, 45.0f);
+    SetLightColor(pcLight->m_cColor, 0.9f);
+    pcLight->Apply();
+
+    pcLight = m_pcLightMgr->Add("Self Spotlight");
+    m_dwLight = pcLight->m_dwIndex;
+    pcLight->m_dwLightType = 1;
+    pcLight->SetPos(0.0f, 0.0f, 0.0f);
+    pcLight->m_sData.m_vTarget = CVector(0.0f, 0.0f, 1.0f);
+    SetLightColor(pcLight->m_cColor, 0.34f);
+    pcLight->m_sData.m_fInner = g_fPi / 7.0f;
+    pcLight->m_sData.m_fOuter = g_fPi / 5.0f;
+    pcLight->m_sData.m_fRange = 1200.0f;
+    pcLight->m_sUnk234.Set(0.3f, 0.3f, 0.3f, 0.2f);
+    pcLight->Apply();
+
+    float fCenterX = (float)(int)(m_uWidth >> 1);
+    float fCenterY = (float)(int)(m_uHeight >> 1);
+    CGfxSpline* pcCurve = &m_a2cd8.m_pacList[0];
+    pcCurve->m_vStart.Set(fCenterX - 150.0f, fCenterY, 0.0f);
+    pcCurve->SetEnd(fCenterX + 150.0f, fCenterY, 0.0f);
+    pcCurve->m_vStartDir.Set(0.0f, -450.0f, 0.0f);
+    pcCurve->SetEndDir(0.0f, 450.0f, 0.0f);
+    pcCurve->m_iSteps = 11;
+    CVarArray<CVector>* pcPoints = pcCurve->Build();
+    unsigned int uPoints = pcPoints->GetCount();
+    CGfxList& rcLine = m_a2cec.m_pacList[0];
+    rcLine.SetupLines(false, true);
+    rcLine.AddVertices(uPoints, false);
+    rcLine.SetVertices(0, uPoints, pcPoints->m_pacList);
+    unsigned int uIndices = uPoints * 2 - 2;
+    WORD* pwIndex = rcLine.AddIndices(uIndices, false);
+    for (WORD w = 0; w < uIndices; w++)
+        *pwIndex++ = (w >> 1) + w % 2;
+    rcLine.SetAllColors(SGfxColor(50, 50, 50, 120));
+
+    g_cLog.Printf("Initializing Test FVF RHW object with 3d redner texture.");
+    m_c28b0.SetZBuffer(g_sMaxTexSize.lx, g_sMaxTexSize.ly, 16);
+    if (!m_c28b0.Allocate(1, false, false) || !m_c28b0.IsVideoMemory(-1))
+    {
+        g_cReportLog.Printf("Unable to create texture z-buffer");
+        m_c28b0.Free();
+    }
+    ClearPicture(false);
+    m_fUnk2ae8 = (float)((800 - (int)m_uWidth) * 100) / (int)m_uWidth;
+
+    m_cMarkColors.m_uGrowBy = 1;
+    m_cMarkColors.SetSize(256);
+    for (unsigned int uShade = 0; uShade < 256; uShade++)
+    {
+        SGfxColor sColor;
+        sColor.m_ucRed = (BYTE)(uShade * 189 / 255);
+        sColor.m_ucGreen = (BYTE)(uShade * 213 / 255);
+        sColor.m_ucBlue = (BYTE)(uShade * 173 / 255);
+        if (uShade < 40)
+            sColor.m_ucAlpha = (BYTE)(uShade * 180 / 40);
+        else if (uShade > 225)
+            sColor.m_ucAlpha = (BYTE)(180 - (uShade - 225) * 180 / 30);
+        else
+            sColor.m_ucAlpha = 180;
+        m_cMarkColors.m_pacList[uShade].m_dw = sColor.GetARGB();
+    }
+
+    m_pcAppFont->SetSurface(&m_cPrimary);
+    m_pcAppFont->Create("Verdana", 9, 0);
+    m_pWarning->Setup(pc3DSurface);
+#line 1336
+    AOA_ASSERT(m_pcAppFont);
+    m_c2c10.SetWidth(m_rcClip.GetWidth());
+    m_c2c10.SetHeight(m_rcClip.GetHeight());
+    m_c2c10.SetInterval(1600);
+    m_c2c10.SetGranularity(10);
+    m_c2c10.SetView(g_pGame->GetSelf()->GetState());
+    s_cSpaceDust.Setup(false, true, false, 1);
+    int iBlock = s_cSpaceDust.Add3DRects(m_c2c10.m_uMaxPoints);
+    unsigned int n;
+    for (n = 0; n < m_c2c10.m_uMaxPoints; n++)
+        s_cSpaceDust.SetTex(iBlock + n, (const float*)&SFVFUV(0.0f, 0.0f), (const float*)&SFVFUV(1.0f, 1.0f));
+    for (n = 0; n < 256; n++)
+    {
+        float fSize = n * 6.0f;
+        fSize = fSize / 256.0f + 2.0f;
+        m_sMarks.m_avRight[n].Set(fSize, 0.0f, 0.0f);
+        m_sMarks.m_avUp[n].Set(0.0f, fSize, 0.0f);
+    }
+    m_dwUnk45ac = m_pImageMgr->Load("spikestar.tga", false, 0, 0);
+
+    m_pcProjector->SetSize(pc3DSurface->m_pTarget->m_dwSurfWidth, pc3DSurface->m_pTarget->m_dwSurfHeight);
+    m_pcProjector->m_psK = g_pGame->GetSelf()->GetState();
+    m_pcStarMap->SetSize(m_rcClip.GetWidth(), m_rcClip.GetHeight());
+    m_pcStarMap->m_psState = g_pGame->GetSelf()->GetState();
+    m_pcStarMap->MakeStars();
+    m_pcDxStarmap->SetTarget(pc3DSurface);
+    m_pcDxStarmap->SetStars(m_pcStarMap->m_cStars);
+
+    CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load(g_pGame->m_cBackground.Str());
+    g_cLog.Printf("CAOAGfx::On3dGfxInitialized Loading [%s]", g_pGame->m_cBackground.Str());
+#line 1380
+    AOA_ASSERT(pcGfxObj);
+    CDxObj* pcDxObj = m_pcObjMgr->Add("DxSpaceBkgd");
+#line 1382
+    AOA_ASSERT(pcDxObj);
+    pcDxObj->SetGfxObj(pcGfxObj);
+    pcDxObj->Show(false);
+    pcDxObj->m_bCheckDrawn = false;
+
+    m_dwUnk2844 = m_pImageMgr->Load("Cursor1.tga", false, 0, 0);
+    SDxTexFrame* pcTexture = m_pImageMgr->Find(m_dwUnk2844, NULL);
+#line 1389
+    AOA_ASSERT(pcTexture);
+    CDxSurface* pcCursorSurface = pcTexture->m_pcSurface;
+#line 1391
+    AOA_ASSERT(pcCursorSurface);
+    pcCursorSurface->SetTransparencyColor(0, 0, -1);
+    m_cList2848.Setup(true, false, false, 1);
+    m_cList2848.Enable(true);
+    m_rcCursor.SetPosSize(0, 0, 8, 11);
+    m_cList2848.SetTexRect(0, 0, &m_rcCursor, (float)(int)pcCursorSurface->m_dwSurfWidth, (float)(int)pcCursorSurface->m_dwSurfHeight);
+
+    DxLog(this, "Min Tex Size [%d %d] Max [%d %d]", pc3DSurface->m_sCaps.dwMinTextureWidth, pc3DSurface->m_sCaps.dwMinTextureHeight,
+        pc3DSurface->m_sCaps.dwMaxTextureWidth, pc3DSurface->m_sCaps.dwMaxTextureHeight);
+    g_cLog.Printf("Setting Texture Params.");
+    m_c3DSurface.m_cStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_DITHERENABLE, TRUE);
+    m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_SPECULARENABLE, FALSE);
+    if (!m_bUnk24c0)
+        m_bUnk26e8 = false;
+
+    m_a2ca4.SetSize(4);
+    m_a2ca4[0].m_dw = m_pTextMgr->CreateText("199", 1, true, 0);
+    m_a2ca4[1].m_dw = m_pTextMgr->CreateText("Fps", 1, true, 0);
+    CPoint pt(22, m_uHeight - 12);
+    m_pTextMgr->PlaceText(0, m_a2ca4[1].m_dw, NULL, 0xffffff00, 12, &pt, true, 2);
+    m_a2ca4[2].m_dw = m_pTextMgr->CreateText("Ship Name", 0, true, 128);
+    pt.x = m_uWidth - 10;
+    pt.y = m_uHeight - 16;
+    m_pTextMgr->PlaceText(0, m_a2ca4[2].m_dw, NULL, 0xffffff00, 18, &pt, true, 1);
+    m_a2ca4[3].m_dw = m_pTextMgr->CreateText("Shield", 0, true, 0);
+
+    CDxTextMgr* pcTextMgr = m_pTextMgr;
+    for (n = 0; n < m_a2cb8.GetCount(); n++)
+    {
+        SGfxElem465d00* pcTag = &m_a2cb8[n];
+        if (pcTag->m_pcItem)
+        {
+            if (pcTag->m_pcItem->m_pcShip->Unknown3())
+                pcTag->SetText(pcTextMgr->FindText(pcTag->m_pcItem->m_pcShip->m_szName, 2));
+            else
+                pcTag->SetText(0);
+            pcTag->ClearOtherTexts();
+        }
+    }
+
+    m_sMarks.m_cBlock.Setup(true, true, false, 1);
+    m_uIconsTextureID = m_pImageMgr->Load("iconsh1.tga", false, 0, 0);
+#line 1474
+    AOA_ASSERT(m_uIconsTextureID);
+    SDxTexFrame* pcIconImg = m_pImageMgr->Find(m_uIconsTextureID, NULL);
+#line 1477
+    AOA_ASSERT(pcIconImg);
+    int iTexWidth = pcIconImg->m_pcSurface->m_dwSurfWidth;
+    int iTexHeight = pcIconImg->m_pcSurface->m_dwSurfHeight;
+    SRect rcIcon;
+    rcIcon.SetPosSize(0, 0, 16, 16);
+    m_sMarks.m_dwUnka8 = m_sMarks.m_cBlock.AddRects(5, 0);
+    for (n = 0; n < 5; n++)
+        m_sMarks.m_cBlock.SetTex(m_sMarks.m_dwUnka8 + n, &rcIcon, iTexWidth, iTexHeight);
+    m_sMarks.m_cBlock.HideAll();
+
+    // the sight: an arrow above the middle, and one at each side turned towards it
+    {
+        int iX = m_uWidth >> 1;
+        int iY = m_uHeight >> 1;
+        SRect rc(iX - 19, iY - 45, iX + 19, iY - 34);
+        m_cList2a18.Setup(true, true, false, 0);
+        m_cList2a18.AddVertices(4, false);
+        WORD* pw = m_cList2a18.AddIndices(6, false);
+        *pw++ = 0;
+        *pw++ = 1;
+        *pw++ = 2;
+        *pw++ = 0;
+        *pw++ = 2;
+        *pw++ = 3;
+        float fX = (float)iX;
+        m_cList2a18.SetVertexRHW(0, fX, (float)rc.bottom, 0.0f, 1.0f);
+        float fTop = (float)rc.top;
+        m_cList2a18.SetVertexRHW(1, (float)rc.left, fTop, 0.0f, 1.0f);
+        m_cList2a18.SetVertexRHW(2, fX, fTop - 2.0f, 0.0f, 1.0f);
+        m_cList2a18.SetVertexRHW(3, (float)rc.right, fTop, 0.0f, 1.0f);
+        m_cList2a18.SetColor(0, 1, 0x33f6443c);
+        m_cList2a18.SetColor(1, 3, 0xb4f6443c);
+
+        float fSideX = fX + 63.0f;
+        float fSideY = iY + 13.0f;
+        float fHalf = rc.GetWidth() * 0.5f;
+        fHalf *= 0.8f;
+        float fLength = rc.GetHeight() * 0.9f;
+        float fSin = (float)sin(SIGHT_ANGLE);
+        float fHalfSin = fSin * fHalf;
+        float fCos = (float)cos(SIGHT_ANGLE);
+        float fHalfCos = fCos * fHalf;
+        fCos *= fLength;
+        fSin *= fLength;
+        WORD wFirst = m_cList2a18.AddVertices(4, true);
+        pw = m_cList2a18.AddIndices(6, true);
+        *pw++ = wFirst;
+        *pw++ = wFirst + 1;
+        *pw++ = wFirst + 2;
+        *pw++ = wFirst;
+        *pw++ = wFirst + 2;
+        *pw++ = wFirst + 3;
+        m_cList2a18.SetVertexRHW(wFirst, fSideX, fSideY, 0.0f, 1.0f);
+        float fY = fSin + fSideY;
+        float fY1 = fY - fHalfCos;
+        m_cList2a18.SetVertexRHW(wFirst + 1, fCos + fHalfSin + fSideX, fY1, 0.0f, 1.0f);
+        float fY2 = fY + 1.0f;
+        float fEndX = fCos + fSideX;
+        m_cList2a18.SetVertexRHW(wFirst + 2, fEndX + 1.0f, fY2, 0.0f, 1.0f);
+        float fY3 = fSin + fHalfCos + fSideY;
+        m_cList2a18.SetVertexRHW(wFirst + 3, fEndX - fHalfSin, fY3, 0.0f, 1.0f);
+        m_cList2a18.SetColor(wFirst, 1, 0x33f6443c);
+        m_cList2a18.SetColor(wFirst + 1, 3, 0xb4f6443c);
+
+        wFirst = m_cList2a18.AddVertices(4, true);
+        pw = m_cList2a18.AddIndices(6, true);
+        fSideX = fX - 63.0f;
+        *pw++ = wFirst;
+        *pw++ = wFirst + 3;
+        *pw++ = wFirst + 2;
+        *pw++ = wFirst;
+        *pw++ = wFirst + 2;
+        *pw++ = wFirst + 1;
+        m_cList2a18.SetVertexRHW(wFirst, fSideX, fSideY, 0.0f, 1.0f);
+        fEndX = fSideX - fCos;
+        m_cList2a18.SetVertexRHW(wFirst + 1, fEndX - fHalfSin, fY1, 0.0f, 1.0f);
+        m_cList2a18.SetVertexRHW(wFirst + 2, fEndX - 1.0f, fY2, 0.0f, 1.0f);
+        m_cList2a18.SetVertexRHW(wFirst + 3, fEndX + fHalfSin, fY3, 0.0f, 1.0f);
+        m_cList2a18.SetColor(wFirst, 1, 0x33f6443c);
+        m_cList2a18.SetColor(wFirst + 1, 3, 0xb4f6443c);
+    }
+
+    m_cList2a80.Setup(true, true, false, 3);
+    m_cList2a80.Enable(false);
+    SRect rcPicture;
+    rcPicture.SetPosSize(m_uWidth - 266, 100, 256, 256);
+    m_cList2a80.SetPosition(0, &rcPicture, 0.0f, 1.0f);
+    m_cList2a80.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f), (const float*)&SFVFUV(1.0f, 1.0f));
+    m_cList2a80.SetAllColors(SGfxColor(255, 255, 255, 255));
+
+    m_cList4628.Setup(true, true, false, 0);
+    CGfxObj* pcCrossHair = (CGfxObj*)g_cResMgr.Load("crosshair1");
+    if (pcCrossHair)
+    {
+        CGfxMesh* pcMesh = pcCrossHair->FindMesh("Center");
+        if (pcMesh)
+        {
+            unsigned int uVertices = pcMesh->m_cVertices.GetCount();
+            WORD wFirst = m_cList4628.AddVertices(uVertices, true);
+            WORD* pw = m_cList4628.AddIndices(pcMesh->m_cFaces.GetCount() * 3, true);
+            float* pf = m_cList4628.GetVertex(wFirst);
+            int iSkip = m_cList4628.GetStride() - 4;
+            float fX = (float)(int)(m_uWidth >> 1);
+            float fY = (float)(int)(m_uHeight >> 1);
+            unsigned int u;
+            for (u = 0; u < uVertices; u++)
+            {
+                *pf++ = pcMesh->m_cVertices.m_pacList[u].m_vPos.x * 2.5f + fX;
+                *pf++ = fY - pcMesh->m_cVertices.m_pacList[u].m_vPos.z * 2.5f;
+                *pf++ = 0.0f;
+                *pf++ = 1.0f;
+                pf += iSkip;
+            }
+            for (u = 0; u < pcMesh->m_cFaces.GetCount(); u++)
+            {
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[0] + wFirst;
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[1] + wFirst;
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[2] + wFirst;
+            }
+            m_cList4628.SetColor(wFirst, uVertices >> 1, 0x5a2f3f5f);
+            m_cList4628.SetColor(wFirst + (uVertices >> 1), uVertices >> 1, 0xff7c9bda);
+        }
+        pcMesh = pcCrossHair->FindMesh("Frame");
+        if (pcMesh)
+        {
+            WORD wFirst = m_cList4628.AddVertices(pcMesh->m_cVertices.GetCount(), true);
+            WORD* pw = m_cList4628.AddIndices(pcMesh->m_cFaces.GetCount() * 3, true);
+            float* pf = m_cList4628.GetVertex(wFirst);
+            int iSkip = m_cList4628.GetStride() - 4;
+            float fX = (float)(int)(m_uWidth >> 1);
+            float fY = (float)(int)(m_uHeight >> 1);
+            unsigned int u;
+            for (u = 0; u < pcMesh->m_cVertices.GetCount(); u++)
+            {
+                *pf++ = pcMesh->m_cVertices.m_pacList[u].m_vPos.x * 2.5f + fX;
+                *pf++ = fY - pcMesh->m_cVertices.m_pacList[u].m_vPos.z * 2.5f;
+                *pf++ = 0.0f;
+                *pf++ = 1.0f;
+                pf += iSkip;
+            }
+            for (u = 0; u < pcMesh->m_cFaces.GetCount(); u++)
+            {
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[0] + wFirst;
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[1] + wFirst;
+                *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[2] + wFirst;
+            }
+            m_cList4628.SetColor(wFirst, pcMesh->m_cVertices.GetCount(), 0xb42f3f5f);
+        }
+    }
+    m_cWinMgr.Unknown514980();
+    g_cReportLog.Printf("Exiting On3dGfxInitialized()");
+}
 
 // FUNCTION: 0x43e240
 void CAoAGfx::SetUnk26eb(bool bOn)
@@ -562,7 +920,7 @@ inline int DistToAlpha(int iDist)
 }
 
 // Near miss: the first string is made in place, the exe calls CStr::Reserve; registers.
-// FUNCTION: 0x43c260
+// FUNCTION: 0x43c260 ?DrawShipTexts@CAoAGfx@@QAEXPAVCArenaInfo@@@Z
 void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
 {
     CTeam* pcTeam = g_pGame->GetSelf()->m_pTeam;
@@ -731,7 +1089,7 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
 // FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
 // FUNCTION: 0x441840 ??1?$CSimpleVarArray@USGfxElem4424e0@@@@QAE@XZ
-// FUNCTION: 0x441880 ??1?$CVarArray@USGfxPoly@@@@QAE@XZ
+// FUNCTION: 0x441880 ??1?$CVarArray@VCGfxSpline@@@@QAE@XZ
 // FUNCTION: 0x4418c0 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
 // FUNCTION: 0x441c10 ?Remove@?$CVarArray@G@@QAEXJJ@Z
 // FUNCTION: 0x441ce0 ?Remove@?$CVarArray@USGfxElem441ce0@@@@QAEXJJ@Z
@@ -880,8 +1238,15 @@ void CAoAGfx::DrawZones()
 // FUNCTION: 0x4433c0 ??0CGfxZone@@QAE@XZ
 // FUNCTION: 0x443420 ??1CGfxZone@@QAE@XZ
 // FUNCTION: 0x443360 ??_ECGfxZone@@QAEPAXI@Z
-// FUNCTION: 0x443830 ??1SGfxPoly@@QAE@XZ
+// FUNCTION: 0x443830 ??1CGfxSpline@@QAE@XZ
 // FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
+// FUNCTION: 0x4435c0 ??_GCLifeLinker@@UAEPAXI@Z
+// FUNCTION: 0x4435e0 ??1CLifeLinker@@UAE@XZ
+// Near miss: the exe calls the Remove of the indices here, ours expands it.
+// FUNCTION: 0x4438c0 ??1CDxWaveCube@@QAE@XZ
+// FUNCTION: 0x441ab0 ??1?$vector@GV?$allocator@G@std@@@std@@QAE@XZ
+// FUNCTION: 0x442a90 ?Remove@?$CVarArray@VCGfxSpline@@@@QAEXJJ@Z
+// FUNCTION: 0x442c50 ?Add@?$CVarArray@VCGfxSpline@@@@QAEIIPBVCGfxSpline@@@Z
 // FUNCTION: 0x4439b0 ?Add@?$CVarArray@USGfxElem441ce0@@@@QAEIIPBUSGfxElem441ce0@@@Z
 // FUNCTION: 0x441900 ?AddNode@?$CLinkIDList@VCGfxLinkItem@@I@@QAEPAV?$CLinkIDNode@VCGfxLinkItem@@I@@XZ
 // FUNCTION: 0x441ae0 ??_G?$CLinkIDNode@VCGfxLinkItem@@I@@UAEPAXI@Z
@@ -964,7 +1329,7 @@ void CAoAGfx::RemoveShip(CGameShip* pcShip)
     CDxTextMgr* pcTextMgr = m_pTextMgr;
     for (int i = 0; i < (int)m_a2cb8.m_uCount; i++)
     {
-        if (m_a2cb8[i].m_dwShipId == pcShip->m_dwNetId)
+        if (m_a2cb8.GetList()[i].m_dwShipId == pcShip->m_dwNetId)
         {
             SGfxElem465d00* pcTag = &m_a2cb8[i];
             if (pcTag->m_dwTextId)
@@ -1592,7 +1957,7 @@ void CAoAGfx::DrawWorld(bool bScene)
     if (m_bUnk26ef)
         m_pTextMgr->Draw(piDevice);
     rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-    m_pImageMgr->SetTexture(m_dwUnk2aec, NULL, 0);
+    m_pImageMgr->SetTexture(m_uIconsTextureID, NULL, 0);
     m_sMarks.m_cBlock.Draw(piDevice);
     m_p2c94->Draw(piDevice);
     m_p2c90->Draw(piDevice);
@@ -1605,12 +1970,13 @@ void CAoAGfx::DrawWorld(bool bScene)
 }
 
 // Near miss: the exe subtracts z from itself, so its best distance is in memory.
+static inline float MarkDepth(const CVector& rv) { return rv.z; }
 // FUNCTION: 0x440470 ?FindShipAt@CAoAGfx@@QAEPAVCGameShip@@HH@Z
 CGameShip* CAoAGfx::FindShipAt(int iX, int iY)
 {
-    float fPenalty = 0.0f;
-    float fBest = 1e10f;
     CGameShip* pcBest = NULL;
+    float fBest = 1e10f;
+    float fPenalty = 0.0f;
     for (CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode = m_c45dc.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxLinkItem* pcItem = pcNode->m_pcItem;
@@ -1624,7 +1990,7 @@ CGameShip* CAoAGfx::FindShipAt(int iX, int iY)
             CVector vDiff;
             vDiff.x = rvPoint.x - iX;
             vDiff.y = rvPoint.y - iY;
-            vDiff.z = rvPoint.z - rvPoint.z;
+            vDiff.z = rvPoint.z - MarkDepth(((const CVector&)m_a45ec[pcItem->m_iPoint]));
             float fDist = vDiff.GetLength();
             if (fDist + fPenalty < fBest && fDist < fRadius)
             {

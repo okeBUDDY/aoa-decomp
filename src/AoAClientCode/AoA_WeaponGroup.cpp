@@ -61,6 +61,7 @@ CWeaponGroupDisp::CWeaponGroupDisp()
 }
 
 // FUNCTION: 0x420c90 ??_GCWeaponGroupDisp@@UAEPAXI@Z
+// FUNCTION: 0x4224f0 ??_ECWeaponGroupDisp@@WBDI@AEPAXI@Z
 // FUNCTION: 0x420cb0 ??1CWeaponGroupDisp@@UAE@XZ
 
 // FUNCTION: 0x420d60 ?LinkToObject@CWeaponGroupDisp@@QAEXPAVCGameShip@@@Z
