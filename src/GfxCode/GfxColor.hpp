@@ -16,6 +16,7 @@ struct SGfxColor
         m_ucBlue = ucBlue;
         m_ucAlpha = 0xff;
     }
+    SGfxColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue, BYTE ucAlpha) { Set(ucRed, ucGreen, ucBlue, ucAlpha); }
     // from a Direct3D colour (alpha on top; 0x4ffdc0)
     SGfxColor& operator=(DWORD dwColor)
     {

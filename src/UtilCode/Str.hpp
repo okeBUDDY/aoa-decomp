@@ -102,7 +102,7 @@ public:
     }
     CStr& operator+=(const CStr& rcStr)     // 0x4bd060
     {
-        if (m_uAlloc - m_uLength > rcStr.m_uLength)
+        if (m_uAlloc - m_uLength > rcStr.GetLength())
         {
             strcpy(m_pcStr + m_uLength, rcStr.Str());
             UpdateLength();
@@ -180,6 +180,19 @@ public:
     char* GetBuffer() { return m_pcStr; }
     unsigned int GetLength() const { return m_uLength; }
     unsigned int GetSize() const { return m_uAlloc; }
+    // the length with the terminator (the name is from assert texts)
+    unsigned int GetASCIILength() const { return m_uLength + 1; }
+    // a copy in pcText, which has to be long enough (placeholder name)
+    void GetASCII(char* pcText) const
+    {
+        if (pcText)
+        {
+            if (m_pcStr)
+                strcpy(pcText, m_pcStr);
+            else
+                pcText[0] = '\0';
+        }
+    }
     bool operator==(const CStr& rcStr) const { return strcmp(Str(), rcStr.Str()) == 0; }
     // Not seen in use. OCStoreDlg.cpp's schedules depend on how many functions
     // come before them, and these three bring the number back.

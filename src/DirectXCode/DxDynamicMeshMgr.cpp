@@ -131,9 +131,9 @@ void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos, float fRange
     if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0)
         return;
     float* pfPos = (float*)m_cVertices.GetList();
-    DWORD* pdwColor = &m_cVertices[m_cLODList[0].cMesh.m_uDiffuseIndex];
     DWORD dwAlpha = dwColor >> 24;
     float fRangeSq = fRange * fRange;
+    DWORD* pdwColor = &m_cVertices[m_cLODList[0].cMesh.m_uDiffuseIndex];
     for (unsigned int i = 0; i < m_cLODList.GetCount(); i++)
     {
         SLOD* psLOD = &m_cLODList[i];
@@ -286,7 +286,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
         SLOD* psLOD = &m_cLODList[i];
         bool bShown = false;
         float fSize = (m_fRadius + m_fRadius) * psView->m_fUnk98 / m_fDist;
-        float fCos = (psView->m_vDir.z * m_vDir.z + m_vDir.x * psView->m_vDir.x) + psView->m_vDir.y * m_vDir.y;
+        float fCos = (psView->m_cFrame.m_vDir.z * m_vDir.z + m_vDir.x * psView->m_cFrame.m_vDir.x) + psView->m_cFrame.m_vDir.y * m_vDir.y;
         bool bInRange = fSize >= psLOD->m_fMinSize && fSize < psLOD->m_fMaxSize;
         if (fCos > 0.5f)
         {

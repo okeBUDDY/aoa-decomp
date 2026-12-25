@@ -549,67 +549,8 @@ public:
     virtual void SetSquad(DWORD dwSquad);                       // 0x433430 slot 6 (placeholder name)
     virtual bool IsPlayerKnown(const char* pcName, DWORD* pdwId);       // 0x434d20
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom);           // 0x434de0
-    void SendRemoveRequest(DWORD dwId);                         // 0x48af30 (placeholder name)
-    void Fn48af90();                                            // 0x48af90 the own squad changed
     void RequestPassword(const char* pcEmail);                  // 0x438a00
-    void Unknown48b5f0(int iArg);                               // 0x48b5f0 (6 after a gunshot hit)
-    void RequestResupply(CGameSelf* pcSelf, const char* pcCenter);   // 0x48c3e0 (placeholder name)
-    void SendShipRemoved(BYTE ucSelf, unsigned short usShip);           // 0x48b980 (placeholder name)
-    // log text: "::SendSpecMode"
-    void SendSpecMode(BYTE bySelf, bool bOn, DWORD dwTargetId, CGameShip* pcShip);     // 0x48bcf0
-    void SendShipKilled(int iArg, CGameShip* pcShip);           // 0x48bc80 (placeholder name)
-    void Unknown48c780(int iServer, int iArg);                  // 0x48c780 (after a game server's ack)
-    void SystemMessage(const char* szMsg, BYTE ubTo);           // 0x48b650
-    void AttentionMessage(const char* szMsg, BYTE ubTo);        // 0x48b800
-    void Fn48cea0(DWORD dwNetId, int iArg2, int iArg3, int iArg4, float fX, float fY, float fZ);  // 0x48cea0
-    void SendImpactMissile(BYTE ucSelf, CGameShip* pcMissile, CGameShip* pcObj, bool bTarget);   // 0x488230
-    void SendHitPowerup(DWORD dwNetId);                         // 0x488680
-    void SendHitFlag(BYTE ucSelf, DWORD dwNetId, bool bOn, DWORD dwSelfId);     // 0x4896a0
-    void SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT, const struct _D3DVECTOR* pvVelocity);   // 0x489c80
-    void SendEmitSound(BYTE ucSelf, DWORD dwNetId, unsigned short usSound);     // 0x489fd0
-    void SendIHaveDied(DWORD dwKiller);                         // 0x489610 (log text "CAOAComm::SendIHaveDied")
-    // Logs "WARNING CAOAComm::SendSetMentorMode" when self ucSelf has no peer.
-    void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, bool bOn);   // 0x48c150
-    // Logs "WARNING CAOAComm::SendSpawnMentor" when self ucSelf has no peer (placeholder parameter names).
-    void SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcType, float fX,
-                         float fY, float fZ);   // 0x48c1d0
-    // Tells self iSelf's peer that object usId changed its dormant state (placeholder).
-    void SendObjectDormant(int iSelf, unsigned short usId, int iState);   // 0x48a080
-    // log text: "::SendDirectMessage"; pcText goes to self iSelf's peer
-    void SendDirectMessage(int iSelf, DWORD dwFromId, DWORD dwUnk18, CStr* pcText);    // 0x48c090
     void SwitchHandle(const char* pcHandle);                    // 0x438930
-    // Squad station requests (names from their log strings; the B/C copies
-    // reuse another function's log string, so their purpose is unconfirmed).
-    void SendGetSquadRecord(DWORD dwSquad);                                  // 0x48a120
-    void SendInviteToSquad(const char* pcHandle, const char* pcSquad);       // 0x48a220
-    void SendUnInviteToSquad(const char* pcHandle, const char* pcSquad);     // 0x48a2e0
-    void SendAcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x48a3a0
-    void SendAcceptInvitationB(const char* pcHandle, const char* pcSquad);   // 0x48a460
-    void SetSquadLeader(const char* pcHandle, const char* pcSquad);          // 0x48a520
-    void SendSquadNote(struct SSquadNotePacket* psNote);                     // 0x48a5e0 packet 0x0e
-    void SendPurgeSquad(const char* pcSquad);                                // 0x48a650
-    void SendRetireSquad(const char* pcSquad);                               // 0x48a6f0
-    void SendLeaveSquad(const char* pcHandle, const char* pcSquad);          // 0x48a790
-    void SendRemovePlayerFromSquad(const char* pcHandle, const char* pcSquad);   // 0x48a850
-    void SendSolicitInvitation(const char* pcHandle, const char* pcSquad);   // 0x48a910
-    void SendUnSolicitInvitation(const char* pcHandle, const char* pcSquad); // 0x48a9d0
-    void SendDenySolicitation(const char* pcHandle, const char* pcSquad);    // 0x48aa90
-    void SendRemovePlayerFromSquadB(const char* pcName);                     // 0x48ab50
-    void SendRemovePlayerFromSquadC(const char* pcName);                     // 0x48abf0
-    // Ask the server for the name and rank of player dwId.
-    void SendRequestNotifyDetails(DWORD dwId);                               // 0x48c6e0
-    void SendRequestSquadList(const char* pcName);                           // 0x48ac90
-    void SendRequestSearchOfPlayerName(const char* pcName);                  // 0x48ad30
-    void SendChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x48add0
-    void SendRequestSearchOfSquadName(const char* pcName);                   // 0x48ae90
-    void SendDenyAllInvites(const char* pcHandle, const char* pcSquad);      // 0x48b340
-    void SendDenyAllInvitesB(const char* pcName);                            // 0x48b400
-    void SendDenyAllInvitesC(const char* pcName);                            // 0x48b4a0
-    // All three log "SendProposeSquadTreaty"; the forwarders' callers tell them apart.
-    void SendTreatyAction(const char* pcSquad, char* pcOther, int iAction);  // 0x48b000
-    void SendTreatyReply(const char* pcSquad, char* pcOther, int iType);     // 0x48b0d0
-    void SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x48b1a0
-    void SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank);     // 0x48b270 sets any rank
     void SetRecvFileState(int iState);
     // Message handlers (placeholder names); the body is in m_cPeer.m_abData.
     void ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount);    // 0x4361f0 (job 8)
@@ -709,29 +650,12 @@ public:
     void ReceiveTfcGame();
     void ReceiveSquadTransfer();
     void FreeRecs();                                            // the list at m_pUnkfa4 (placeholder name)
-    void RequestObject(BYTE bySelf, WORD wId, int iArg);        // 0x48c510 (placeholder name)
-    void SendRequestStats(int iArg, BYTE bySelf);               // 0x48c580
-    void SendRequestCustomConfig(int iSelf, DWORD dwConfig, const char* pcShip);    // 0x48c880
     void ReceivePositionUpdate();                               // 0x437a00 (placeholder name)
     void SetCommParam(int iId, float fValue);                   // 0x565840 empty, shared by the linker (placeholder name)
     void ReceiveMessage();                                      // 0x437f70
     void ReceiveLoadPlayer();                                   // 0x438300 (placeholder name)
     void TranslateDownloadedResource();                         // 0x438430
-    void Unknown48c7e0(int iArg, int iSelf);                    // 0x48c7e0
-    void Unknown48cf0();                                        // 0x488cf0
-    void Unknown489860();                                       // 0x489860
-    void Unknown48c660(int iA, int iB, class CGamePlayer* pcPlayer);              // 0x48c660
-    void Unknown48b630(int iEvent);                             // 0x48b630
-    void Unknown48c950();                                       // 0x48c950
-    // Tells a connected self ship's client of pcShip.
-    // Tells it which turrets work now, and for whom (placeholder name).
-    // whether the terrain is loaded, to the server or to every player (placeholder name)
-    void SendTerrainLoaded(bool bLoaded);       // 0x488700
-    void SendChatLine(SChatLineMsg* psMsg, BYTE ucSelf);     // 0x48b540 (placeholder name)
-    void SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, bool bActive, class CTeam* pcTeam);  // 0x48bb40
-    bool SendLoadObject(BYTE ucSelf, class CGameShip* pcShip, DWORD dwArg);   // 0x48cb40
     void SendPositionUpdate();                                  // 0x437dc0 (placeholder name)
-    void RequestNewShipLoad(const char* pcShip);                // 0x488180
     // Keeps the download of the station's files going.
     void HousekeepResourceSync()
     {

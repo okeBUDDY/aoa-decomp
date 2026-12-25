@@ -8,6 +8,7 @@
 #include "../UtilCode/LinkList.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "../AoAClientCode/SceneLink.h"
+#include "../GfxCode/GfxItemBase.hpp"
 
 class CGameShip;
 
@@ -24,7 +25,7 @@ struct SGunshotTarget
 class CGunshot
 {
 public:
-    CGunshot() : m_cUnk90(true)
+    CGunshot() : m_cSkipIds(true)
     {
         m_pcShooter = NULL;
         m_iUnk88 = 0;
@@ -59,7 +60,7 @@ public:
     BYTE      m_abUnk85[3];
     int       m_iUnk88;                         // +0x88 from the gun
     CGameShip* m_pcShooter;                     // +0x8c
-    CVarArray<DWORD> m_cUnk90;                  // +0x90 (element type unknown)
+    CVarArray<DWORD> m_cSkipIds;                // +0x90 the items it went through
     CVarArray<SGunshotTarget> m_cTargets;       // +0xa4 ships in reach
 };
 
@@ -97,6 +98,7 @@ public:
 class CBeamHdlr
 {
 public:
+    CBeamHdlr() {}
     void Fire(CGunSystem* pcGun, class CGfxItemBase* pcItem);  // 0x4b8f10
     // a system's level reached 0 (placeholder name)
     void OnSystemDestroyed(class CShipSystem* pcSystem, class CGfxItemBase* pcItem);  // 0x4b8e80
@@ -105,28 +107,14 @@ public:
 };
 extern CBeamHdlr g_cBeams;                      // 0x5e3da4
 
-// A hit query (ctor 0x4f8c90, GfxCode; placeholder name and fields).
-struct SHitTest
-{
-    SHitTest();                                 // 0x4f8c90
-
-    bool  m_bActive;                            // +0x00
-    bool  m_bLabelled;                          // +0x01 the target is always labelled
-    bool  m_bUnk02;                             // +0x02
-    float m_fMaxRadius;                         // +0x04 smaller targets stop the shot
-    float m_fScore;                             // +0x08
-    DWORD m_dwFlags;                            // +0x0c
-    bool  m_bUnk10;                             // +0x10
-    CVarArray<DWORD> m_cUnk14;                  // +0x14 (element types unknown)
-    CVarArray<DWORD> m_cUnk28;                  // +0x28
-};
-
 // Receives shot events (one at a time).
 // What the gunshot manager reports to (one listener; layout unrecovered).
+class CGfxItemBase;
 class CGunshotNotify
 {
 public:
-    virtual void Unknown0();
+    // a shot hit pcItem (placeholder name)
+    virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, struct SGfxHit* psHit) = 0;
 };
 
 class CGunshotMgr : public CSceneLink
@@ -142,7 +130,7 @@ public:
     void ApplyProjPlane(float fProjPlane)
     {
         m_fProjPlane = fProjPlane;
-        m_fProjScale = 3500.0f / fProjPlane;
+        m_fProjScale = 3500.0f / m_fProjPlane;
     }
     // ship events (vtable slots 12, 13 and 15)
     void OnShipRemoved(CGameShip* pcShip);      // 0x490d60
@@ -155,7 +143,8 @@ public:
     bool InReach(CGunshot* pcShot, CGameShip* pcShip);        // 0x491110
     void Advance(DWORD dwTime);                 // 0x4913f0
     void Update();                              // 0x491b70
-    bool HitTest(CGunshot* pcShot, CGameShip* pcShip, class CGameShipLabel* pcLabel, SHitTest* psHit);   // 0x491fb0
+    bool HitTest(CGunshot* pcShot, CGameShip* pcShip, class CGameShipLabel* pcLabel, CGfxHitTest* pcHit);   // 0x491fb0
+    void Notify(class CGameShipLabel* pcLabel, CGunshot* pcShot, SGfxHit* psHit);  // inline in AoA_Gunshot.cpp
     // Shakes a ship that was hit, unless it is far off or exempt.
     void ShakeShip(CGameShip* pcShip);          // 0x492470
     // Applies a hit by pcShooter on pcTarget.

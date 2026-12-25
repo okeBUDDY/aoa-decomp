@@ -152,10 +152,10 @@ void __cdecl CClientComm::PingThread(void* pArg)
             _endthread();
             return;
         }
-        if (g_pTimer->m_dwNow > pThis->m_dwLastPing + 4000)
+        if (g_pTimer->m_dwNow > pThis->m_dwLastSend + 4000)
         {
-            pThis->Unknown488070(0, 1);
-            pThis->m_dwLastPing = g_pTimer->m_dwNow;
+            pThis->SendKeepAlive(0, 1);
+            pThis->m_dwLastSend = g_pTimer->m_dwNow;
         }
     }
     if (s_pThis != NULL)
@@ -208,7 +208,7 @@ void CClientComm::Init(WORD wPort)
     g_pGame->GetParams()->GetValue("CLIENTWATCHDOG", &m_lWatchdog);
     g_pGame->GetParams()->GetValue("CLIENTGRACE", &m_lGrace);
     for (unsigned int i = 0; i < EVENT_COUNT; i++)
-        Unknown48b5f0(i);
+        SetNextEvent(i);
     g_pGame->GetParams()->GetValue("STATION_TCPJOBPORT", &m_usStationPort);
     m_pServers = NULL;
     m_iState = CONNECT_PENDING;
@@ -544,7 +544,7 @@ void CClientComm::SendInfo(const char* pcText, unsigned int uLen, DWORD dwArg)
     CSockAddr* pcPacket = &pcSelf->m_pNet->m_cServer;
     pcPacket->m_uSize = uLen + 6;
     pcPacket->m_cTrailer.m_byType = PACKET_REPORT_LOG;
-    SendToPeer(pcPacket, 0);
+    SendToPeer(pcPacket, false);
 }
 
 // What the client does with each packet of a game or station server (the names
@@ -910,7 +910,7 @@ inline void CClientComm::ReceiveHTTPStartTransfer()
 inline void CClientComm::ReceiveAyeAye()
 {
     ShowSceneMessage("Aye Aye, sir!");
-    g_pGame->Fn4b3160(g_pGame->GetSelf());
+    g_pGame->LaunchActiveMissiles(g_pGame->GetSelf());
     g_pGame->m_pcArena->StepWindow(true);
 }
 
@@ -937,7 +937,7 @@ inline void CClientComm::ReceiveUpdateStoredPlayer()
 
 inline void CClientComm::ReceiveSafeZone()
 {
-    g_pScene->Fn455320(*(int*)m_cPeer.m_abData);
+    g_pScene->SetMusicMood(*(int*)m_cPeer.m_abData);
 }
 
 inline void CClientComm::ReceiveCollision()
@@ -1395,7 +1395,7 @@ int CClientComm::ReceiveAckConnect()
                     g_cLog.Printf("No squad");
                 g_cLog.Printf("::ReceiveAckConnect Got Stationserver ack");
                 for (int i = 0; i < EVENT_COUNT; i++)
-                    Unknown48b5f0(i);
+                    SetNextEvent(i);
                 if (m_pcPeerAddr != NULL)
                 {
                     delete m_pcPeerAddr;
@@ -1407,13 +1407,13 @@ int CClientComm::ReceiveAckConnect()
             break;
         case 0:
             {
-                Unknown48c780(m_iGameServer, 1);
+                SendReportAttemptGameserverConnect(m_iGameServer, 1);
                 g_cLog.Printf("::ReceiveAckConnect Got gameserver ack me[%d]:[0x%08X]", byIndex, dwNetId);
                 for (int i = 0; i < EVENT_COUNT; i++)
-                    Unknown48b5f0(i);
+                    SetNextEvent(i);
                 g_pGame->GetParams()->GetValue("FLIGHTLOOPWATCHDOGTIMEOUT", &m_lFlightWatchdog);
                 m_lFlightWatchdog += g_pTimer->Now();
-                pcSelf->m_pNet->StartFire(m_dwUnk998);
+                pcSelf->m_pNet->StartFire((DWORD)m_apiIntervals[0]);
             }
             break;
         default:
@@ -1462,7 +1462,7 @@ void CClientComm::ReceiveYouDie()
 // The base's inline virtuals; the kept copies come from this obj's vtable
 // (emitted by the constructor above).
 // FUNCTION: 0x435280 ?Unknown10@CAoAComm@@UAEHHH@Z
-// FUNCTION: 0x435290 ?Unknown16@CAoAComm@@UAE_NH@Z
+// FUNCTION: 0x435290 ?IsBanned@CAoAComm@@UAE_NK@Z
 
 // FUNCTION: 0x436a60
 void CClientComm::ReceiveMotdCount()
@@ -1758,8 +1758,8 @@ void CClientComm::ReceiveEmitSound()
 void CClientComm::ReceiveUnk436fd0()
 {
     strcpy(m_acUnk11d4, (char*)m_cPeer.m_abData);
-    Unknown489d10(0, 2);
-    g_pScene->Fn450db0();
+    SendImQuitting(0, 2);
+    g_pScene->Quit();
     m_bUnk11f9 = true;
 }
 
@@ -1963,7 +1963,7 @@ void CClientComm::ReceiveChangePassword()
     if (pMsg->m_bOk)
     {
         g_cPassword.Set(pMsg->m_acPassword);
-        g_pScene->OnConnected();
+        g_pScene->SaveLoginInfo();
     }
     for (unsigned int i = 0; i < m_cChatListeners.m_uCount; i++)
         m_cChatListeners.m_pacList[i]->OnPasswordChanged();
@@ -1983,12 +1983,12 @@ void CClientComm::SwitchHandle(const char* pcHandle)
         return;
     }
     SSwitchToAlias* pMsg = (SSwitchToAlias*)m_pcPeerAddr->m_abData;
+    m_pcPeerAddr->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
     memset(pMsg, 0, sizeof(SSwitchToAlias));
     strcpy(pMsg->m_acHandle, pcHandle);
     pMsg->m_dwRecord = g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk2e;
     m_pcPeerAddr->m_uSize = sizeof(SSwitchToAlias);
-    m_pcPeerAddr->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
-    SendToPeer2(m_pcPeerAddr, 0, 1);
+    SendRetry(m_pcPeerAddr, 0, true);
 }
 
 // STreaty's implicit dtor (two CStr dtors), emitted here for the treaty lists
@@ -2333,7 +2333,7 @@ void CClientComm::Poll()
     {
         if (m_adwNextEvent[i] >= dwNow)
             continue;
-        Unknown48b5f0(i);
+        SetNextEvent(i);
         switch (i)
         {
         case EVENT_CHECK_WATCHDOGS:
@@ -2348,14 +2348,14 @@ void CClientComm::Poll()
             }
             break;
         case EVENT_RETRY_MESSAGES:
-            Unknown48cf0();
+            RetryMessages();
             break;
         case EVENT_UPDATE_POSITIONS:
             if (g_pGame->GetSelf()->IsChatEnabled() && g_pScene->m_bUnk1b4)
                 SendPositionUpdate();
             break;
         case EVENT_ZERO_OUT_OF_RANGE:
-            Unknown489860();
+            ZeroOutOfRange();
             break;
         case EVENT_CLEAR_INCOMING_DAMAGE:
             if (g_pGame->m_pcHitTakenLog != NULL)
@@ -2389,8 +2389,8 @@ void CClientComm::Poll()
                 Send(NULL, NULL, 4, NULL);
             break;
         case EVENT_SEND_SCORE_INFO:
-            Unknown48c660(0, 0, g_pGame->GetSelf()->m_pPlayer);
-            Unknown48b630(i);
+            SendPlayerInfo(0, 0, g_pGame->GetSelf()->m_pPlayer);
+            ClearEvent(i);
             break;
         case EVENT_REQUEST_NOTIFY_LIST:
             if (!g_pScene->m_bUnk1b4 && m_iRecvFileState == 4)
@@ -2429,7 +2429,7 @@ void CClientComm::Poll()
             }
             break;
         case EVENT_CLIENT_PING_STATION:
-            Unknown48c950();
+            SendStationPing();
             break;
         case EVENT_REQUEST_GAME_SERVER_LIST:
             if (!g_pScene->m_bUnk1b4 && m_iRecvFileState == 4)
@@ -2553,7 +2553,7 @@ void CClientComm::ReceiveLoadPlayer()
         Unknown565840(0, 4);
     }
     if (psMsg->m_ucUnk1f1 != 0)
-        Unknown48c7e0(0, (BYTE)pcSelf->m_dwNetId);
+        SendRequestCustomConfigByPlayer(0, (BYTE)pcSelf->m_dwNetId);
 }
 
 // FUNCTION: 0x438430 ?TranslateDownloadedResource@CClientComm@@QAEXXZ
@@ -2594,7 +2594,7 @@ void CClientComm::TranslateDownloadedResource()
                     m_acLocalFile[i] = ' ';
             }
             cFile.WriteRecord(m_acLocalFile, pcData, uSize, 1, 1, 0);
-            cFile.Unknown56b6b0(m_acLocalFile);
+            cFile.UpdateCrc(m_acLocalFile);
             delete pcData;
         }
         else
@@ -2664,7 +2664,7 @@ void CClientComm::RequestPassword(const char* pcEmail)
     cAddr.m_abData[0x3c] = 0;
     cAddr.m_uSize = 0x3d;
     cAddr.m_cTrailer.m_byType = PACKET_REQUEST_PASSWORD;
-    SendToPeer(&cAddr, 0);
+    SendToPeer(&cAddr, false);
 }
 
 // Whether a file on the station's download list is missing here or out of date.
@@ -2885,8 +2885,8 @@ void CClientComm::ReceivePositionUpdate()
         }
         if (psMsg->m_dwFlags & POSITION_TURNS)
         {
-            g_pcShakeMgr->Update48fef0(psState);
-            g_pcShakeMgr->Fn48f2f0(psState, fTime);
+            g_pcFlightEngine->Update48fef0(psState);
+            g_pcFlightEngine->Fn48f2f0(psState, fTime);
         }
         psMsg = (SPositionUpdate*)(psMsg->m_abData + iLen);
         uDone += iLen + 8;
@@ -2933,7 +2933,7 @@ void CClientComm::SendPositionUpdate()
         psMsg->m_wTime = POSITION_SELF;
         pcPacket->m_uSize = dwLen + 8;
         pcPacket->m_cTrailer.m_byType = PACKET_POSITION_UPDATE;
-        SendToPeer(pcPacket, 0);
+        SendToPeer(pcPacket, false);
     }
 }
 

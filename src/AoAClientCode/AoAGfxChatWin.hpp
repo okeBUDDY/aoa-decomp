@@ -69,13 +69,6 @@ public:
     void ToggleScrollLock();                                    // 0x425d20
     void SetUnkad8(bool b);                                     // 0x426420
 
-    CPrivateChatWin* FindSame(CTargetFilter* pcTarget)
-    {
-        for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++)
-            if (m_cPrivates[i]->m_cTarget.IsSame(pcTarget, 0xff))
-                return m_cPrivates[i];
-        return NULL;
-    }
     void KeepFocus(bool bKeep)
     {
         m_bKeepFocus = bKeep;

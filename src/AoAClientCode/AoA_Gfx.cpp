@@ -2,12 +2,18 @@
 // constructor and destructor are here so far.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
+// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
+#include "../UtilCode/Timer.hpp"      // unused
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
 #include "AoAGame.h"
 #include "../DirectXCode/DxGunHeatDisplay.hpp"
 #include "../DirectXCode/DxGunshot.hpp"
+#include "../DirectXCode/DxShotHit.hpp"
+#include "../DirectXCode/DxStarBkg.hpp"
+#include "../DirectXCode/DxTgtIcon.hpp"
 #include "../DirectXCode/DxBillboard.hpp"
+#include "../DirectXCode/DxTrails.hpp"
 
 // FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
 SGfxElem4424e0::SGfxElem4424e0()
@@ -53,8 +59,8 @@ CAoAGfx::CAoAGfx()
     m_dwUnk2ccc = 0;
     m_dwUnk2cd0 = 0;
     m_dwUnk2cd4 = 0;
-    m_p45d8 = new CGfx47c2f0;
-    m_p45d4 = new CGfx50a250;
+    m_pcProjector = new CPointProjector;
+    m_pcAppFont = new CGfx50a250;
     m_bUnk24c0 = true;
     m_bUnk26e8 = true;
     m_bUnk26ea = true;
@@ -76,9 +82,9 @@ CAoAGfx::CAoAGfx()
     m_pWarning = new CDxCenterAim;
     m_p2c88 = new CDxBillboardMgr;
     m_p2c88->Init(this);
-    m_p2c8c = new CGfx5561e0;
+    m_p2c8c = new CDxTgtIcon;
     m_p2c90 = new CDxGunshot;
-    m_p2c94 = new CGfx53f800;
+    m_p2c94 = new CDxShotHit;
     m_bZones = false;
     m_bShowZones = true;
     SelectImage("hud.aoa");
@@ -91,7 +97,7 @@ CAoAGfx::CAoAGfx()
     m_pcDxStarmap = new CDxStarmap;
 #line 220
     AOA_ASSERT(m_pcDxStarmap);
-    m_p45b0 = new CGfx55de10;
+    m_p45b0 = new CDxTrails;
     for (int i = 0; i < 3; i++)
     {
         m_acLists[i].Setup(1, 1, 0, 1);
@@ -111,8 +117,8 @@ CAoAGfx::~CAoAGfx()
 {
     m_c28b0.Release();
     SAFE_DELETE(m_p45b0);
-    SAFE_DELETE(m_p45d4);
-    SAFE_DELETE(m_p45d8);
+    SAFE_DELETE(m_pcAppFont);
+    SAFE_DELETE(m_pcProjector);
     SAFE_DELETE(m_pcDxStarmap);
     SAFE_DELETE(m_pcStarMap);
     SAFE_DELETE(m_p2c94);
@@ -246,7 +252,7 @@ void CAoAGfx::ResetProjection()
     CDx3DSurface* pcSurface = &m_c3DSurface;
     pcSurface->SetProjection(g_fGfxFov, 10.0f, 65000.0f, false);
     m_c2c10.SetViewDist(pcSurface->GetViewDist());
-    m_p45d8->m_fViewDist = pcSurface->GetViewDist();
+    m_pcProjector->m_fViewDist = pcSurface->GetViewDist();
     m_pcStarMap->m_fViewDist = pcSurface->GetViewDist();
 }
 
@@ -356,5 +362,4 @@ void CAoAGfx::DrawZones()
 // FUNCTION: 0x443830 ??1SGfxPoly@@QAE@XZ
 // FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
 // FUNCTION: 0x4439b0 ?Add@?$CVarArray@USGfxElem441ce0@@@@QAEIIPBUSGfxElem441ce0@@@Z
-// FUNCTION: 0x456650 ?Remove@?$CVarArray@USGfxElem443260@@@@QAEXJJ@Z
 // FUNCTION: 0x465d00 ?Remove@?$CVarArray@USGfxElem465d00@@@@QAEXJJ@Z

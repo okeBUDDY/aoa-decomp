@@ -259,13 +259,13 @@ public:
     {
         CGfxTableRowNode* pcRow = m_cRows.FindNode(uRow);
         if (pcRow && pcRow->m_pcItem)
-            return GetCellNode(pcRow->m_pcItem, uColumn, false);
+            return GetCellNode(pcRow->GetItem(), uColumn, false);
         return NULL;
     }
     SGfxTableCell* FindCell(unsigned int uColumn, unsigned int uRow)
     {
         CGfxTableCellNode* pcNode = FindCellNode(uColumn, uRow);
-        return pcNode ? pcNode->m_pcItem : NULL;
+        return pcNode ? pcNode->GetItem() : NULL;
     }
     SGfxTableCell* CellAt(int iColumn, int iRow) { return FindCell(iColumn, iRow); }
     int GetRowCount() const { return m_cRows.m_uNodeCount; }

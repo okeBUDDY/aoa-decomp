@@ -38,12 +38,12 @@ CDxTex::~CDxTex()
     while (pcNode != NULL)
     {
         CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNext = pcNode->m_pcNext;
-        SDxTexFrame* pcFrame = pcNode->m_pcItem->m_pFrame;
-        DWORD dwId = pcNode->m_pcItem->m_dwUnk04;
+        SDxTexFrame* pcFrame = pcNode->GetItem()->m_pFrame;
+        DWORD dwId = pcNode->GetItem()->m_dwUnk04;
         CVarArray<DWORD> cIds(true);
         for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcOther = m_cFrames.m_pcFirstNode;
              pcOther != NULL; pcOther = pcOther->m_pcNext)
-            cIds.Add(pcOther->m_pcItem->m_dwUnk04);
+            cIds.Add(pcOther->GetItem()->m_dwUnk04);
         if (dwId == 0)
         {
             for (unsigned int i = 0; i < cIds.GetCount(); i++)

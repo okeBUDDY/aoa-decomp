@@ -15,6 +15,12 @@ struct SMeshState;
 // Builds a projection matrix from near/far planes and the horizontal and
 // vertical fields of view (radians).
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV);   // 0x5182b0
+D3DMATRIX IdentityMatrix();                                             // 0x518260
+D3DMATRIX TranslateMatrix(const float fX, const float fY, const float fZ);      // 0x5185d0
+D3DMATRIX ScaleMatrix(const float fScale);                              // 0x518640
+D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB);   // 0x5186b0
+// Builds a view matrix from the position, two of the axes and a roll (radians).
+D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const float fRoll);   // 0x518350
 
 // Texture stage state cache (0x2c bytes): the device's defaults and what
 // differs from them now, by stage.
@@ -67,16 +73,60 @@ public:
     void ReadDefaults();                                  // 0x53f110
 
     IDirect3DDevice7* m_pDevice;
-    CSimpleVarArray<struct SMeshState> m_cDefaults;       // +0x04 by state
-    CSimpleVarArray<struct SMeshState> m_cChanged;        // +0x18
+    CVarArray<struct SMeshState> m_cDefaults;       // +0x04 by state
+    CVarArray<struct SMeshState> m_cChanged;        // +0x18
+};
+
+// The Direct3D devices found by EnumDevices.
+struct SDx3DDeviceEnum
+{
+    SDx3DDeviceEnum()
+    {
+        cDescArray.SetSimpleCopy(true);
+        m_iHal = -1;
+    }
+    void Reset()
+    {
+        cDescArray.Remove(-1, -1);
+        m_iHal = -1;
+    }
+
+    int m_iHal;                                 // +0x00 the hardware one, or -1
+    CVarArray<D3DDEVICEDESC7> cDescArray; // +0x04 (original name)
 };
 
 class CDx3DSurface
 {
 public:
+    CDx3DSurface();                                         // 0x518750
+    ~CDx3DSurface();                                        // 0x5188e0
+    // makes the device and its Z-buffer, to draw on pcTarget or else on a
+    // surface of its own as large as the rectangle
+    void Create(SRect rc, CDxSurface* pcTarget);             // 0x518ae0
     void Destroy();                                         // 0x518a50
+    void FreeAll()
+    {
+        if (m_pBackBuffer)
+        {
+            m_pBackBuffer->Free();
+            delete m_pBackBuffer;
+            m_pBackBuffer = NULL;
+        }
+        if (m_bOwnTarget && m_pTarget)
+        {
+            m_pTarget->Free();
+            delete m_pTarget;
+            m_pTarget = NULL;
+        }
+        if (m_piD3D)
+        {
+            m_piD3D->Release();
+            m_piD3D = NULL;
+        }
+    }
+    static HRESULT CALLBACK EnumDevice(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC7 psDesc, LPVOID pArg);   // 0x5191e0
     void ResetTargets();                                    // 0x518ab0
-    int  Present(CDxSurface* pDest, int iArg1, int iArg2);  // 0x519570
+    int  Present(CDxSurface* pDest, int iX, int iY);  // 0x519570
     void SetPosition(int iX, int iY);                       // 0x5193a0
     void SetFov(float fFov);                                // 0x5193c0
     void SetClip(float fNear, float fFar);                  // 0x5193e0
@@ -91,7 +141,11 @@ public:
     bool                 m_bOwnTarget;    // +0x008
     IDirect3D7*          m_piD3D;         // +0x00c
     IDirect3DDevice7*  m_pDevice;           // +0x010
-    BYTE               m_abUnrecovered[0x110];  // +0x014
+    SDx3DDeviceEnum    m_sDeviceEnum;       // +0x014 (original name)
+    D3DDEVICEDESC7     m_sCaps;             // +0x02c of the device in use
+    D3DDEVICEDESC7*    m_psHal;             // +0x118 the hardware's, NULL without
+    DWORD              m_dwRenderDepths;    // +0x11c DDBD_ flags
+    DWORD              m_dwZDepths;         // +0x120
     int                m_iX;                // +0x124 client-area origin on screen
     int                m_iY;                // +0x128
     int                m_iWidth;            // +0x12c
@@ -101,7 +155,7 @@ public:
     float              m_fNear;             // +0x13c
     float              m_fFar;              // +0x140
     D3DMATRIX          m_mProjection;       // +0x144
-    DWORD              m_dwUnk184;          // +0x184
+    bool               m_bUnk184;           // +0x184
     CDxStageStates     m_cStageStates;      // +0x188 
     CDxRenderStates    m_cRenderStates;     // +0x1b4
 };

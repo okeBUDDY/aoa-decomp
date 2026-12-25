@@ -11,10 +11,10 @@ CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
 {
     m_bHorizontal = false;
     m_iMin = 0;
+    m_iMinThumb = 20;
     m_iMax = 0;
     m_iPos = 0;
     m_iPage = 0;
-    m_iMinThumb = 20;
     m_sThumbMargins.left = 0;
     m_sThumbMargins.top = 0;
     m_sThumbMargins.right = 0;
@@ -286,13 +286,12 @@ CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true)
 }
 
 // FUNCTION: 0x515e60 ?AddListener@CWinTable@@QAEXPAVITableNotify@@PAVIWinNotify@@@Z
-// Near miss: registers only.
 void CWinTable::AddListener(ITableNotify* pcTableNotify, IWinNotify* pcNotify)
 {
     if (pcNotify)
         Attach(pcNotify);
     int iFound = -1;
-    for (int i = 0; i < (int)m_cTableNotify.GetCount(); i++)
+    for (int i = 0; i < (int)m_cTableNotify.m_uCount; i++)
     {
         if (m_cTableNotify[i] == pcTableNotify)
         {

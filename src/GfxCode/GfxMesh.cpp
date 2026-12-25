@@ -4,6 +4,8 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
+// Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
+#include "../UtilCode/Mutex.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -76,7 +78,7 @@ void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue)
 #line 251 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
     AOA_ASSERT(m_pcActiveRenderConfig);
     CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
-    for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+    for (unsigned int i = 0; i < rcStates.GetCount(); i++)
     {
         if (rcStates.m_pacList[i].m_dwType == dwType)
         {
@@ -94,7 +96,7 @@ void CGfxMesh::RemoveStageState(int iStage, DWORD dwType)
     CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
     if (dwType != 0)
     {
-        for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+        for (unsigned int i = 0; i < rcStates.GetCount(); i++)
         {
             if (rcStates.m_pacList[i].m_dwType == dwType)
             {
@@ -116,7 +118,6 @@ CMeshStates* CGfxMesh::GetStates()
 }
 
 // FUNCTION: 0x4fe630 ?SetConfig@CGfxMesh@@QAE_NPBD_N@Z
-// Near miss: ebx and ebp are swapped.
 bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
 {
 #line 321 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
@@ -124,9 +125,9 @@ bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
     CMeshRenderConfig* pcConfig = NULL;
     for (CMeshConfigNode* pcNode = m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        if (pcNode->m_pcItem->m_cName.Compare(szName, false))
+        if (pcNode->GetItem()->m_cName.Compare(szName, false))
         {
-            pcConfig = pcNode->m_pcItem;
+            pcConfig = pcNode->GetItem();
             break;
         }
     }
@@ -145,7 +146,6 @@ bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
 }
 
 // FUNCTION: 0x4fe6e0 ?CopyMesh@CGfxMesh@@QAEXABV1@@Z
-// Near miss: the exe calls DeleteNode in RemoveAll.
 void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
 {
     Copy(cMesh);
@@ -164,11 +164,11 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
     AOA_ASSERT(cMesh.m_pcActiveRenderConfig);
     for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        CMeshRenderConfig* pcConfig = m_cConfigs.AddNode()->m_pcItem;
-        pcConfig->m_cName = pcNode->m_pcItem->m_cName;
-        pcConfig->m_cStageStates = pcNode->m_pcItem->m_cStageStates;
-        pcConfig->m_cStates = pcNode->m_pcItem->m_cStates;
-        pcConfig->m_cMat.Copy(pcNode->m_pcItem->m_cMat);
+        CMeshRenderConfig* pcConfig = m_cConfigs.AddNode()->GetItem();
+        pcConfig->m_cName = pcNode->GetItem()->m_cName;
+        pcConfig->m_cStageStates = pcNode->GetItem()->m_cStageStates;
+        pcConfig->m_cStates = pcNode->GetItem()->m_cStates;
+        pcConfig->m_cMat.Copy(pcNode->GetItem()->m_cMat);
         if (pcConfig->m_cName == cMesh.m_pcActiveRenderConfig->m_cName)
             m_pcActiveRenderConfig = pcConfig;
     }
@@ -216,7 +216,7 @@ bool CGfxMesh::SnapUVs(float fTolerance)
     bool bSnapped = false;
     float fMax = fTolerance + 1.0f;
     float fMin = -fTolerance;
-    unsigned int uVertices = m_cVertices.m_uCount;
+    unsigned int uVertices = m_cVertices.GetCount();
     for (unsigned int i = 0; i < uVertices; i++)
     {
         bool bChanged = false;
@@ -288,27 +288,27 @@ void CGfxMesh::Write(CDataStream& rcStream)
     rcStream.Write((uint32)GFXMESH_VERSION);
     rcStream.WriteData(&m_cUnk228, sizeof(m_cUnk228));
     rcStream.Write(m_cUnk204);
-    rcStream.Write(m_cVertices.m_uCount);
-    rcStream.Write(m_cFaces.m_uCount);
-    rcStream.WriteData(m_cVertices.m_pacList, m_cVertices.m_uCount * sizeof(SMeshVertex));
-    rcStream.WriteData(m_cFaces.m_pacList, m_cFaces.m_uCount * sizeof(SMeshFace));
+    rcStream.Write(m_cVertices.GetCount());
+    rcStream.Write(m_cFaces.GetCount());
+    rcStream.WriteData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
+    rcStream.WriteData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
     rcStream.Write(m_cConfigs.m_uNodeCount);
     for (CMeshConfigNode* pcNode = m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CMeshRenderConfig* pcConfig = pcNode->m_pcItem;
         rcStream.Write(pcConfig->m_cName);
         rcStream.Write((uint32)(strcmp(m_pcActiveRenderConfig->m_cName.Str(), pcConfig->m_cName.Str()) == 0));
-        rcStream.Write(pcConfig->m_cStageStates.m_uCount);
-        for (uint32 i = 0; i < pcConfig->m_cStageStates.m_uCount; i++)
+        rcStream.Write(pcConfig->m_cStageStates.GetCount());
+        for (uint32 i = 0; i < pcConfig->m_cStageStates.GetCount(); i++)
         {
-            rcStream.Write(pcConfig->m_cStageStates.m_pacList[i].m_uCount);
+            rcStream.Write(pcConfig->m_cStageStates.m_pacList[i].GetCount());
             CMeshStates& rcStates = pcConfig->m_cStageStates.m_pacList[i];
-            if (rcStates.m_uCount)
-                rcStream.WriteData(rcStates.m_pacList, rcStates.m_uCount * sizeof(SMeshState));
+            if (rcStates.GetCount())
+                rcStream.WriteData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
         }
         pcConfig->m_cMat.Write(rcStream);
-        rcStream.Write(pcConfig->m_cStates.m_uCount);
-        rcStream.WriteData(pcConfig->m_cStates.m_pacList, pcConfig->m_cStates.m_uCount * sizeof(SMeshState));
+        rcStream.Write(pcConfig->m_cStates.GetCount());
+        rcStream.WriteData(pcConfig->m_cStates.m_pacList, pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
     }
     rcStream.Write((uint32)m_dwUnk210);
     rcStream.Write((uint32)m_bUnk296);
@@ -346,12 +346,12 @@ void CGfxMesh::Read(CDataStream& rcStream)
     {
         m_cVertices.SetSize(uVertices);
         if (uMinor >= 3)
-            rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.m_uCount * sizeof(SMeshVertex));
+            rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
         else
         {
             CSimpleVarArray<SMeshOldVertex> cOld;
             cOld.SetSize(uVertices);
-            rcStream.ReadData(cOld.m_pacList, cOld.m_uCount * sizeof(SMeshOldVertex));
+            rcStream.ReadData(cOld.m_pacList, cOld.GetCount() * sizeof(SMeshOldVertex));
             for (uint32 i = 0; i < uVertices; i++)
             {
                 SMeshOldVertex* psOld = &cOld.m_pacList[i];
@@ -368,7 +368,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
     if (uFaces)
     {
         m_cFaces.SetSize(uFaces);
-        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.m_uCount * sizeof(SMeshFace));
+        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
     }
     else
         m_cFaces.RemoveAll();
@@ -395,7 +395,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             {
                 pcConfig->m_cStageStates.m_pacList[i].Set(uStates, NULL);
                 CMeshStates& rcStates = pcConfig->m_cStageStates.m_pacList[i];
-                rcStream.ReadData(rcStates.m_pacList, rcStates.m_uCount * sizeof(SMeshState));
+                rcStream.ReadData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
             }
         }
         if (uMinor >= 4)
@@ -413,7 +413,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             uint32 uStates;
             rcStream.Read(uStates);
             pcConfig->m_cStates.Set(uStates, (SMeshState*)rcStream.GetReadPtr(0));
-            rcStream.Skip(pcConfig->m_cStates.m_uCount * sizeof(SMeshState));
+            rcStream.Skip(pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
         }
     }
     if (!m_pcActiveRenderConfig)
@@ -431,7 +431,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             if (uTemp)
             {
                 cColors.Set(uTemp, NULL);
-                rcStream.ReadData(cColors.m_pacList, cColors.m_uCount * sizeof(DWORD));
+                rcStream.ReadData(cColors.m_pacList, cColors.GetCount() * sizeof(DWORD));
                 for (uint32 i = 0; i < uTemp; i++)
                     m_cVertices.m_pacList[i].m_sColor = cColors.m_pacList[i];
             }
@@ -461,8 +461,8 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
         m_cFaces.SetSize(uTemp);
         uint32 uGroups;
         rcStream.Read(uGroups);
-        rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.m_uCount * sizeof(SMeshVertex));
-        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.m_uCount * sizeof(SMeshFace));
+        rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
+        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
         for (uint32 i = 0; i < uGroups; i++)
         {
             CMeshGroup cGroup;
@@ -470,7 +470,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
             uint32 uCount;
             rcStream.Read(uCount);
             cGroup.m_cFaces.Set(uCount, NULL);
-            rcStream.ReadData(cGroup.m_cFaces.m_pacList, cGroup.m_cFaces.m_uCount * sizeof(WORD));
+            rcStream.ReadData(cGroup.m_cFaces.m_pacList, cGroup.m_cFaces.GetCount() * sizeof(WORD));
             if (i == 0)
                 m_cUnk204 = cGroup.m_cName;
         }
@@ -490,8 +490,8 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
         m_cVertices.SetSize(uTemp);
         rcStream.Read(uTemp);
         m_cFaces.SetSize(uTemp);
-        rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.m_uCount * sizeof(SMeshVertex));
-        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.m_uCount * sizeof(SMeshFace));
+        rcStream.ReadData(m_cVertices.m_pacList, m_cVertices.GetCount() * sizeof(SMeshVertex));
+        rcStream.ReadData(m_cFaces.m_pacList, m_cFaces.GetCount() * sizeof(SMeshFace));
         m_cConfigs.RemoveAll();
         m_pcActiveRenderConfig = m_cConfigs.AddNode()->m_pcItem;
         m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
@@ -510,7 +510,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
             {
                 m_pcActiveRenderConfig->m_cStageStates.m_pacList[i].Set(uStates, NULL);
                 CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[i];
-                rcStream.ReadData(rcStates.m_pacList, rcStates.m_uCount * sizeof(SMeshState));
+                rcStream.ReadData(rcStates.m_pacList, rcStates.GetCount() * sizeof(SMeshState));
             }
         }
         Update();
@@ -581,6 +581,224 @@ void CGfxMesh::UpdatePlane(CVector* pvNormal, WORD wFace)
     psPlane->m_fLength3 = psPlane->m_vSide3.GetLen();
     *pvNormal = psPlane->m_vNormal;
 }
+
+// the same as CVector::Dot, added up in the order that the compiler likes
+static inline float DotOf(const CVector& rvA, const CVector& rvB)
+{
+    return rvA.x * rvB.x + rvA.y * rvB.y + rvA.z * rvB.z;
+}
+
+// FUNCTION: 0x5009d0 ?SetDiff@CVector@@QAEXABV1@0@Z
+// FUNCTION: 0x500a00 ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// Near miss: the terms of a few sums are ordered differently..
+bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
+{
+    CVector vStart = rvStart;
+    CVector vDir = rvDir;
+    ToLocalPos(&vStart.x, &vStart.y, &vStart.z);
+    GetWorldMatrix()->TransformBack(&vDir, false);
+    if (!CGfxItemBase::HitTest(vStart, vDir, fMaxDist, pcTest))
+        return false;
+    if (pcTest->m_bUnk02)
+    {
+        CVector vHit;
+        if (m_cBox.HitEllipsoid(&vHit, vStart, vDir, fMaxDist, true) == 0.0f)
+            return false;
+        SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
+        psHit->m_vPos = vHit;
+        psHit->m_pcItem = this;
+        return true;
+    }
+    if (pcTest->m_bList)
+    {
+        SGfxHit* psHit = pcTest->m_cHits.m_pacList;
+        CVector vPos = vDir * sqrtf(psHit->m_fDist) + vStart;
+        psHit->m_vPos = vPos;
+        psHit->m_pcItem = this;
+        return true;
+    }
+
+    CVector vFrom;
+    CVector vTo;
+    vFrom = vStart;
+    vTo = vDir * fMaxDist + vStart;
+    float fRadius = pcTest->m_fRadius;
+    if (fRadius != 0.0f)
+    {
+        CGfxBox cBox(m_cBox);
+        cBox.Inflate(fRadius, fRadius, fRadius);
+        if (!cBox.CrossesLine(vTo, vFrom))
+            return false;
+    }
+    else if (!m_cBox.CrossesLine(vTo, vFrom))
+        return false;
+    if (m_fRadius < pcTest->m_fMaxDist)
+    {
+        SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
+        psHit->m_pcItem = this;
+        // (z is not squared in the original)
+        psHit->m_fDist = vStart.x * vStart.x + vStart.y * vStart.y + vStart.z + vStart.z - m_fRadius;
+        return true;
+    }
+
+    vDir.SetDiff(vTo, vFrom);
+    float fLen = vDir.Normalize();
+    for (int i = 0; i < (int)m_cFaces.m_uCount; i++)
+    {
+        SMeshPlane* psPlane = &m_cPlanes.m_pacList[i];
+        const CVector& rvNormal = psPlane->m_vNormal;
+        if (DotOf(vDir, rvNormal) < 0.0f)
+        {
+            CVector vRel;
+            float fLength1 = psPlane->m_fLength1;
+            float fLength2 = psPlane->m_fLength2;
+            float fLength3 = psPlane->m_fLength3;
+            vRel.SetDiff(vFrom, psPlane->m_vCorner);
+            float fDist = vRel.Dot(rvNormal);
+            if (Abs(fDist) > fLen)
+                continue;
+            CVector vDown = rvNormal;
+            vDown *= -fDist;
+            float fDown = DotOf(vDown, vDir);
+            if (fDown <= 0.0f)
+                continue;
+            fDist = fDist / (fDown / fDist);
+            if (fDist > fLen)
+                continue;
+            CVector vHit = vDir;
+            vHit *= fDist;
+            vHit += vFrom;
+            vRel.SetDiff(vHit, psPlane->m_vCorner);
+            float fAlong1 = DotOf(psPlane->m_vSide1, vRel);
+            if (fAlong1 < 0.0f || fLength1 * fLength1 < fAlong1)
+                continue;
+            float fAlong2 = DotOf(vRel, psPlane->m_vSide2);
+            if (fAlong2 < 0.0f)
+                continue;
+            if (fLength2 * fLength2 < fAlong2)
+            {
+                CVector vRel2;
+                vRel2.SetDiff(vHit, psPlane->m_vCorner2);
+                float fAlong3 = DotOf(vRel2, psPlane->m_vSide3);
+                if (fAlong3 < 0.0f || fLength3 * fLength3 < fAlong3)
+                    continue;
+                float fBack = -vRel2.Dot(psPlane->m_vSide1);
+                float fCos = (fBack / fLength1 + fAlong3 / fLength3) / sqrtf(DotOf(vRel2, vRel2)) - 1.0f;
+                CVector vBack;
+                vBack.Set(-psPlane->m_vSide1.x, -psPlane->m_vSide1.y, -psPlane->m_vSide1.z);
+                float fCorner = DotOf(vBack, psPlane->m_vSide3) / (fLength3 * fLength1);
+                if (fCos < fCorner || fCos > 1.0)
+                    continue;
+            }
+            float fCos = (fAlong2 / fLength2 + fAlong1 / fLength1) / sqrtf(DotOf(vRel, vRel)) - 1.0f;
+            float fCorner = psPlane->m_vSide1.Dot(psPlane->m_vSide2) / (fLength2 * fLength1);
+            if (fCos < fCorner || fCos > 1.0)
+                continue;
+            SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
+            psHit->m_pcItem = this;
+            psHit->m_fDist = fDist;
+            if (pcTest->m_bSpheres)
+            {
+                psHit->m_bUnk04 = true;
+                psHit->m_vLocalNormal = rvNormal;
+                psHit->m_vPos = vHit;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x501280 ?Touches@CGfxMesh@@QAE_NPAPAVCVector@@0HPAUSGfxTouch@@@Z
+// Near miss: the terms of a few sums are ordered differently..
+bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch* psTouch)
+{
+    CVector avDir[4];
+    float afLen[4];
+    CVector avRel[4];
+
+    psTouch->m_bHasNormal = false;
+    int iFaces = m_cFaces.m_uCount;
+    for (int i = 0; i < iLines; i++)
+    {
+        avRel[i] = *apvFrom[i] - m_cNode.GetPos();
+        avDir[i] = *apvTo[i] - *apvFrom[i];
+        afLen[i] = avDir[i].GetLength();
+        avDir[i].DivideBy(afLen[i]);
+        if (afLen[i] <= 0.0f)
+            return false;
+    }
+    CVector vWay = *apvTo[3] - *apvFrom[3];
+    avDir[3] = vWay;
+    afLen[3] = sqrtf(vWay.Dot(vWay));
+
+    for (int iFace = 0; iFace < iFaces; iFace++)
+    {
+        SMeshPlane* psPlane = &m_cPlanes.m_pacList[iFace];
+        const CVector& rvNormal = psPlane->m_vNormal;
+        if (afLen[3] == 0.0f || vWay.Dot(rvNormal) < 0.0f)
+        {
+            CVector vSide1 = psPlane->m_vSide1;
+            CVector vSide2 = psPlane->m_vSide2;
+            CVector vSide3 = psPlane->m_vSide3;
+            float fLength2 = psPlane->m_fLength2;
+            float fLength3 = psPlane->m_fLength3;
+            float fLength1 = psPlane->m_fLength1;
+            for (int iLine = 0; iLine < iLines; iLine++)
+            {
+                CVector vStart = avRel[iLine] - psPlane->m_vCorner;
+                float fDist = vStart.x * rvNormal.x + vStart.y * rvNormal.y + vStart.z * rvNormal.z;
+                if (Abs(fDist) > afLen[iLine])
+                    continue;
+                CVector vDown = rvNormal;
+                vDown *= -fDist;
+                float fDown = vDown.Dot(avDir[iLine]);
+                if (fDown < 0.0f)
+                    continue;
+                float fWay = fDist / (fDown / fDist);
+                if (fWay > afLen[iLine])
+                    continue;
+                CVector vHit = avDir[iLine];
+                vHit *= fWay;
+                vHit += avRel[iLine];
+                CVector vRel = vHit - psPlane->m_vCorner;
+                float fAlong1 = vRel.Dot(vSide1);
+                if (fAlong1 < 0.0f || fLength1 * fLength1 < fAlong1)
+                    continue;
+                float fAlong2 = vRel.Dot(vSide2);
+                if (fAlong2 < 0.0f)
+                    continue;
+                if (fLength2 * fLength2 < fAlong2)
+                {
+                    CVector vRel2 = vHit - psPlane->m_vCorner2;
+                    float fAlong3 = vRel2.Dot(vSide3);
+                    if (fAlong3 < 0.0f || fLength3 * fLength3 < fAlong3)
+                        continue;
+                    float fBack = -vRel2.Dot(vSide1);
+                    float fCos = (fBack / fLength1 + fAlong3 / fLength3) / sqrtf(vRel2.Dot(vRel2)) - 1.0f;
+                    CVector vBack(-vSide1.x, -vSide1.y, -vSide1.z);
+                    float fCorner = vBack.Dot(vSide3) / (fLength1 * fLength3);
+                    if (fCos < fCorner || fCos > 1.0)
+                        continue;
+                }
+                float fCos = (fAlong1 / fLength1 + fAlong2 / fLength2) / sqrtf(vRel.Dot(vRel)) - 1.0f;
+                float fCorner = vSide2.Dot(vSide1) / (fLength1 * fLength2);
+                if (fCos < fCorner || fCos > 1.0)
+                    continue;
+                if (psTouch->m_bNormal)
+                {
+                    psTouch->m_bHasNormal = true;
+                    psTouch->m_vPos = vHit;
+                    psTouch->m_vLocalNormal = rvNormal;
+                }
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x501a70 ?Set@?$CVarArray@G@@QAEXIPBG@Z
 
 // Compiled from the headers (template members):
 // FUNCTION: 0x501bb0 ?AddNode@?$CLinkIDList@VCMeshRenderConfig@@I@@QAEPAV?$CLinkIDNode@VCMeshRenderConfig@@I@@XZ

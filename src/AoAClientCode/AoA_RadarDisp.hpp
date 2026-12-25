@@ -33,6 +33,10 @@ public:
     virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4155f0
     virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4156a0
 
+    void SetArena(CArenaInfo* pcArena) { m_pcArena = pcArena; }
+    int GetUnk1c8() const { return m_iUnk1c8; }
+    int GetSideRadius() const { return m_iSideRadius; }
+    int GetUnk1d0() const { return m_iUnk1d0; }
     void UpdateBtns();                                          // 0x414a60
     void DrawShips();                                           // 0x415220
 

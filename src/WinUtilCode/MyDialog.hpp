@@ -29,12 +29,12 @@ public:
     virtual void OnListRClick(SCtrlEvent* psEvent, int iItem, int iSubItem);    // 4
     virtual void OnListDblClk(SCtrlEvent* psEvent, int iItem, int iSubItem);    // 5
     virtual void OnListFocus(SCtrlEvent* psEvent, int iItem);                   // 6
-    virtual void Unknown07();
+    virtual void OnDialogShown(UINT uDialogId, bool bShown);                      // 7
     virtual void OnListLabelEdit(SCtrlEvent* psEvent, int iItem, char* pcText); // 8
     virtual void OnListStateImage(SCtrlEvent* psEvent, int iItem, UINT uImage); // 9
     virtual void OnListBeginDrag(UINT uDialogId, NMHDR* pHdr);                  // 10
     virtual void OnDrawItem(SCtrlEvent* psEvent, LPDRAWITEMSTRUCT psDraw);    // 11
-    virtual void Unknown12();
+    virtual void OnTrackBar(SCtrlEvent* psEvent, UINT uCode, int iPos, int iMin, int iMax);   // 12
     virtual bool OnDialogInit(CMyDialog* pcDialog);                             // 13
     virtual void DialogClosed(UINT uDialogId);                                  // 14
 };
@@ -59,6 +59,8 @@ struct SEditInfo
 {
     SEditInfo() { m_uId = 0; }
 
+    WORD GetId() const { return (WORD)m_uId; }
+
     CString m_strText;      // +0x00
     DWORD   m_dwData;       // +0x04
     UINT    m_uId;          // +0x08
@@ -77,6 +79,7 @@ public:
     virtual BOOL IsDialogMessage(MSG* pMsg);                    // 56
     virtual void OnResized(UINT nType, int cx, int cy);         // 57
 
+    UINT GetDialogId() const { return m_uDialogId; }
     void BeginEdit(UINT uId, DWORD dwData);
     void EndEdit(WORD wId);
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
@@ -84,6 +87,7 @@ public:
 
     virtual BOOL OnInitDialog();                                // 0x5680a0
     virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);  // 0x568100
+    virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);       // 0x567900
     virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
     int  OnListNotify(NMHDR* pHdr);
 

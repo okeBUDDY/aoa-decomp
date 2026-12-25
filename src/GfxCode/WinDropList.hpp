@@ -76,7 +76,7 @@ class CWinDropList : public CGfxWin, public ITableNotify, public IWinNotify, pub
 {
 public:
     CWinDropList();                                  // 0x513010
-    virtual ~CWinDropList() {}                       // 0x449fb0
+    // implicit dtor (0x449fb0)
     virtual void Update();                           // slot 4 0x513430
     virtual CGfxWin* OnMouse(CGameWndMgr* pcMouse);  // slot 7 0x513170
     virtual void SetColor(SWinColor* psColor);       // slot 10 0x513410
@@ -94,7 +94,7 @@ public:
     void SetTextMargins(int iLeft, int iTop, int iRight, int iBottom);           // 0x513300
     void Select(int iRow, SWinTableCell* pcCell);    // 0x513350
     void SetRowHeight(int iHeight);                  // 0x513440
-    void AddItem(unsigned long dwData, int iHeight, const char* pcText);         // 0x513480
+    SWinDropItem* AddItem(unsigned long dwData, int iHeight, const char* pcText);         // 0x513480
     void SetItem(unsigned int uRow, unsigned long dwData, const char* pcText, SWinColor* psColor);    // 0x513520
     void SetText(const char* pcText);                // 0x5135e0
     void ShowDrop(bool bShow);                       // 0x513620

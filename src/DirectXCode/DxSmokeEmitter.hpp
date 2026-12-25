@@ -379,7 +379,7 @@ public:
     CGfxSfx* FindGroup(unsigned int uId)
     {
         for (CLinkIDNode<CGfxSfx, unsigned int>* pcNode = m_cGroups.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->m_pcItem->m_uId == uId)
+            if (pcNode->GetItem()->m_uId == uId)
                 return pcNode->m_pcItem;
         return NULL;
     }
@@ -451,12 +451,12 @@ public:
     CDxSmokeEmitter* GetFirstEmitter()
     {
         m_pcCurEmitter = m_cEmitters.m_pcFirstNode;
-        return m_pcCurEmitter ? m_pcCurEmitter->m_pcItem : NULL;
+        return m_pcCurEmitter ? m_pcCurEmitter->GetItem() : NULL;
     }
     CDxSmokeEmitter* GetNextEmitter()
     {
         m_pcCurEmitter = m_pcCurEmitter ? m_pcCurEmitter->m_pcNext : NULL;
-        return m_pcCurEmitter ? m_pcCurEmitter->m_pcItem : NULL;
+        return m_pcCurEmitter ? m_pcCurEmitter->GetItem() : NULL;
     }
 
     CPtrDataList<CDxSmokeEmitter>        m_cEmitters;       // +0x04

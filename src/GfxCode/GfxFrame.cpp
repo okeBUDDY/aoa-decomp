@@ -5,7 +5,6 @@
 #include "GfxMatrix.hpp"
 
 // FUNCTION: 0x50ac70 ??0CModelFrame@@QAE@XZ
-// Near miss: the store of 1000.0f to m_fMaxDist comes before the last four stores in the exe, after them here.
 CModelFrame::CModelFrame()
     : CMatrix(true)
 {
@@ -19,8 +18,7 @@ CModelFrame::CModelFrame()
     m_fDist = 0.0f;
     m_fDistSpeed = 0.0f;
     m_bOrbit = false;
-    m_fMinDist = 0.0f;
-    m_fMaxDist = 1000.0f;
+    m_sRange.Set(0.0f, 1000.0f);
     m_fAccel = 0.0f;
     m_fTarget = 0.0f;
     m_fTurned = 0.0f;
@@ -90,10 +88,10 @@ void CModelFrame::Update(DWORD dwNow)
     if (m_fDistSpeed != 0.0f)
     {
         m_fDist += fTime * m_fDistSpeed;
-        if (m_fDist < m_fMinDist)
-            m_fDist = m_fMinDist;
-        if (m_fDist > m_fMaxDist)
-            m_fDist = m_fMaxDist;
+        if (m_fDist < m_sRange.m_fMin)
+            m_fDist = m_sRange.m_fMin;
+        if (m_fDist > m_sRange.m_fMax)
+            m_fDist = m_sRange.m_fMax;
     }
     if (m_bOrbit)
     {

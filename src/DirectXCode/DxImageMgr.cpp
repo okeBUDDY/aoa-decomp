@@ -6,32 +6,13 @@
 #include "DxImageInfo.hpp"
 #include "../GfxCode/GfxMesh.hpp"
 #include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "DxImageMgr.hpp"
 
 unsigned int CDxImageMgr::s_uNextTexture;
 
 // Its out-of-line copy is 0x410a90, from an earlier obj.
 // FUNCTION: 0x410a90 ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z
 // Near miss: 6 bytes, the exe loads the item in eax and adds 4 with lea.
-inline CLinkIDNode<CDxSurface, unsigned int>* CDxImageMgr::FindSurface(DWORD dwId, const char* pcName)
-{
-    if (m_pcCurSurface)
-    {
-        if (dwId && m_pcCurSurface->m_pcItem->m_dwId == dwId)
-            return m_pcCurSurface;
-        if (pcName && m_pcCurSurface->m_pcItem->m_cName.Compare(pcName, false))
-            return m_pcCurSurface;
-    }
-    for (CLinkIDNode<CDxSurface, unsigned int>* pcNode = m_cSurfaces.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        if ((dwId && pcNode->m_pcItem->m_dwId == dwId) || (pcName && pcNode->m_pcItem->m_cName.Compare(pcName, false)))
-        {
-            m_pcCurSurface = pcNode;
-            return pcNode;
-        }
-    }
-    return NULL;
-}
-
 inline bool CDxStageStates::Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue)
 {
     int iPlace = FindMeshState(m_cChanged[dwStage], dwType);
@@ -182,7 +163,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         else
             bOK = pcTex->Create(cSize.lx, cSize.ly, iBits, pcTexView->m_uAlphaBits, 0, pcTexView->m_b3DDevice, 0);
         pcTex->m_pcSurface->m_dwUnk14 = pcTexView->m_dwUnk28;
-        pcTexView->Unknown2((DWORD)pcTex);
+        pcTexView->Unknown2(pcTex);
         sBlock.Reset();
         bOK = pcTex->FindBlock(cx, cy, &sBlock);
         if (!bOK)
@@ -308,14 +289,13 @@ SDxFrameUse* CDxImageMgr::Alloc(CDxTex* pcView, int cx, int cy, int iArg)
 }
 
 // FUNCTION: 0x533db0 ?RemoveTexture@CDxImageMgr@@QAEXPAUSDxTexFrame@@@Z
-// Near miss: 2 bytes, operand order of an add in CVarArray::Add.
 void CDxImageMgr::RemoveTexture(SDxTexFrame* pcTex)
 {
     if (!pcTex)
         return;
     Unbind(pcTex);
     unsigned int uSlot = pcTex->m_dwHandle;
-    if (uSlot < m_cTexList.GetCount())
+    if (uSlot < m_cTexList.m_uCount)
     {
         Unbind(pcTex);
         delete pcTex;
@@ -340,7 +320,7 @@ void CDxImageMgr::Select(const char* szFilename)
     CLinkIDNode<CDataHdlr, CStr>* pcNode = m_cArchives.AddNode();
     pcNode->SetNodeID(cName);
     CDataHdlr* pcArchive = pcNode->m_pcItem;
-    pcArchive->SetUnk174(false);
+    pcArchive->SetCaseSensitive(false);
     pcArchive->Create(szFilename, 0);
 }
 

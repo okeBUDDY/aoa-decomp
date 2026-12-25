@@ -66,6 +66,7 @@ public:
 
     bool GetFlagD4();                                           // 0x4dc370
     void SetFlagD4(bool b);                                     // 0x4dc380
+    float GetRate() { return m_fRate; }
     // the rate it fires at now, 0 when it is too hot (placeholder name)
     float GetSentRate() { return m_bD5 && m_sHeat < m_sHeatHigh ? m_fRate : 0.0f; }
     float GetLastRate() { return m_fSentRate; }

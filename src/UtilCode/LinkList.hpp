@@ -299,6 +299,7 @@ public:
         m_uNodeCount = 0;
         m_bUniqueIDs = false;
     }
+    void SetUnique(bool b) { m_bUniqueIDs = b; }
     ~CLinkIDList()
     {
         RemoveAll();
@@ -342,6 +343,20 @@ public:
         AOA_ASSERT(pcNode != NULL);
         return pcNode;
     }
+    // the same for a uIndex that the caller has checked
+    CLinkIDNode<T, ID>* GetNodeAt(unsigned int uIndex)
+    {
+        CLinkIDNode<T, ID>* pcNode = m_pcFirstNode;
+        for (unsigned int i = 0; i < uIndex; i++)
+        {
+            if (!pcNode)
+                break;
+            pcNode = pcNode->m_pcNext;
+        }
+#line 371
+        AOA_ASSERT(pcNode != NULL);
+        return pcNode;
+    }
     // the item of the node at uIndex, or NULL
     T* GetItemAt(unsigned int uIndex)
     {
@@ -363,6 +378,8 @@ public:
     }
     // the item of a new node with ID rcID
     T* AddItem(const ID& rcID) { return AddNode(rcID)->GetItem(); }
+    // the item of a new node
+    T* AddItem() { return AddNode()->GetItem(); }
     // a new node (and item) at the tail
     CLinkIDNode<T, ID>* AddNode();
     // a new node with ID rcID (0x513960; the body needs LINKLIST_DEFINE_ADDID)

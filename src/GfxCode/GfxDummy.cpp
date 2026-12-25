@@ -16,7 +16,7 @@ CGfxDummy::CGfxDummy(const CStr& rcName)
     SetType(ceTypeDummy);
     m_dwUnk208 = 1;
     m_dwUnk20c = 0;
-    memset(&m_dwUnk210, 0, sizeof(m_dwUnk210));
+    memset(&m_sFlags, 0, sizeof(m_sFlags));
     m_dwUnk214 = 0;
     m_dwShape = ceShapeBox;
     m_sSrc.Set(0, 0, 0, 0);
@@ -43,7 +43,7 @@ void CGfxDummy::CopyData(const CGfxDummy& rcOther)
 {
     m_dwUnk208 = rcOther.m_dwUnk208;
     m_dwUnk20c = rcOther.m_dwUnk20c;
-    m_dwUnk210 = rcOther.m_dwUnk210;
+    m_sFlags = rcOther.m_sFlags;
     m_cUnk218 = rcOther.m_cUnk218;
     m_cUnk224 = rcOther.m_cUnk224;
     m_sSrc = rcOther.m_sSrc;
@@ -64,7 +64,7 @@ void CGfxDummy::Write(CDataStream& rcStream)
     rcStream.Write((uint32)GFXDUMMY_VERSION);
     rcStream.Write((uint32)m_dwUnk208);
     rcStream.Write((uint32)m_dwUnk20c);
-    rcStream.WriteData(&m_dwUnk210, sizeof(m_dwUnk210));
+    rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
     rcStream.Write(m_cUnk218);
     rcStream.Write(m_cUnk224);
     rcStream.Write(m_sSrc);
@@ -109,7 +109,7 @@ void CGfxDummy::Read(CDataStream& rcStream)
         rcStream.Read(uTemp);
         m_dwUnk208 = uTemp;
         rcStream.Read((uint32&)m_dwUnk20c);
-        rcStream.ReadData(&m_dwUnk210, sizeof(m_dwUnk210));
+        rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
     }
     if (uMinor >= 2)
     {

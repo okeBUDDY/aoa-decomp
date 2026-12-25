@@ -14,7 +14,6 @@
 #include "../DirectXCode/DxSurface.hpp"
 
 class CGameSelf;
-class CGameSelf;
 
 class CUserListWin : public CGfxWinBase, public IGfxBtnListener, public IGfxTableNotify     // 0xa1c bytes
 {

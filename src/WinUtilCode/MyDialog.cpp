@@ -78,6 +78,7 @@ void CMyDialog::BeginEdit(UINT uId, DWORD dwData)
     GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
 }
 
+// Near miss: CLinkList::Find 0x5684c0 and BeginEdit are calls here in the original.
 // FUNCTION: 0x5672e0
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
 {
@@ -90,7 +91,7 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
     if (cClass == "Button")
     {
         sEvent.m_wCtrlId = (WORD)uId;
-        sEvent.m_uDialogId = m_uDialogId;
+        sEvent.m_uDialogId = GetDialogId();
         bool bChecked = IsDlgButtonChecked((WORD)uId) == 1;
         if ((WORD)uCode == BN_CLICKED)
         {
@@ -107,25 +108,101 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
     if (cClass == "ListBox")
     {
         sEvent.m_wCtrlId = (WORD)uId;
-        sEvent.m_uDialogId = m_uDialogId;
+        sEvent.m_uDialogId = GetDialogId();
         CListBox* pcList = (CListBox*)CWnd::FromHandle(hWnd);
-        if (LOWORD(uCode) == LBN_SELCHANGE)
+        switch (LOWORD(uCode))
         {
+        case LBN_SELCHANGE:
             for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
                 m_cCtrls[i]->OnListBoxSelect(&sEvent, pcList->GetCurSel());
+            break;
         }
         return true;
     }
     if (cClass == "Edit")
     {
         m_cStrings.Get((WORD)uId);
-        if ((WORD)uCode == EN_SETFOCUS)
+        switch (LOWORD(uCode))
+        {
+        case EN_SETFOCUS:
             BeginEdit(uId, 0);
-        else if ((WORD)uCode == EN_KILLFOCUS)
+            break;
+        case EN_KILLFOCUS:
             EndEdit((WORD)uId);
+            break;
+        }
         return true;
     }
     return false;
+}
+
+// FUNCTION: 0x567650 ?EndEdit@CMyDialog@@QAEXG@Z
+// Tells the listeners what an edit box holds now and selects its text.
+void CMyDialog::EndEdit(WORD wId)
+{
+    CWnd* pcWnd = GetDlgItem(wId);
+    if (!pcWnd)
+        return;
+    HWND hWnd = pcWnd->m_hWnd;
+    if (!::IsWindow(hWnd))
+        return;
+    CStr cClass(64u);
+    ::GetClassName(hWnd, cClass.m_pcStr, cClass.m_uAlloc);
+    if (cClass == "Button")
+    {
+    }
+    else if (cClass == "ComboBox")
+    {
+    }
+    else if (cClass == "ListBox")
+    {
+    }
+    else if (cClass == "Edit")
+    {
+        CStr cText(256u);
+        SCtrlEvent sEvent;
+        sEvent.m_wCtrlId = wId;
+        sEvent.m_uDialogId = GetDialogId();
+        GetDlgItemText(wId, cText.m_pcStr, cText.m_uAlloc);
+        for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+            m_cCtrls[i]->OnEditDone(&sEvent, &cText);
+        if (!::IsWindow(hWnd))
+            return;
+        ((CEdit*)pcWnd)->SetSel(0, -1, TRUE);
+    }
+}
+
+// FUNCTION: 0x567900 ?OnCommand@CMyDialog@@UAEHIJ@Z
+// Enter takes over the edited text, Escape puts the old text back.
+BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam)
+{
+    UINT uId = LOWORD(wParam);
+    UINT uCode = HIWORD(wParam);
+    m_cStrings.Get(uId);
+    HWND hWnd = (HWND)lParam;
+    OnCtrlCommand(hWnd, uId, uCode);
+    if (!hWnd)
+    {
+        if (wParam == IDOK)
+        {
+            EndEdit(m_sEdit.GetId());
+            BeginEdit(m_sEdit.GetId(), (DWORD)hWnd);
+            return FALSE;
+        }
+        if (wParam == IDCANCEL)
+        {
+            if (GetDlgItem(m_sEdit.m_uId))
+                SetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
+            m_sEdit.m_uId = 0;
+            m_b8c = false;
+            m_b8d = true;
+            GetParent()->SetFocus();
+            return FALSE;
+        }
+    }
+    if (!::IsWindow(hWnd))
+        return FALSE;
+    return CWnd::OnCommand(wParam, lParam);
 }
 
 // FUNCTION: 0x5672d0 ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
@@ -161,6 +238,38 @@ BOOL CMyDialog::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
     return CWnd::OnNotify(wParam, lParam, pResult);
 }
 
+// FUNCTION: 0x567bc0 ?OnComboCommand@CMyDialog@@QAEXGGPAUHWND__@@@Z
+// A new choice in a combo box goes to the listeners and, as a WM_NOTIFY with
+// the text, to the parent.
+void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd)
+{
+    SCtrlEvent sEvent;
+    sEvent.m_wCtrlId = wId;
+    sEvent.m_uDialogId = GetDialogId();
+    CComboBox* pcCombo = (CComboBox*)CWnd::FromHandle(hWnd);
+    CStr cText(256u);
+    switch (wCode)
+    {
+    case CBN_SELCHANGE:
+        {
+            int iSel = pcCombo->GetCurSel();
+            if (iSel != CB_ERR)
+            {
+                pcCombo->GetLBText(iSel, cText.m_pcStr);
+                sEvent.m_dwData = pcCombo->GetItemData(iSel);
+                for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+                    m_cCtrls[i]->OnComboSelect(&sEvent, iSel, &cText);
+                NMHDR sHdr;
+                sHdr.hwndFrom = GetSafeHwnd();
+                sHdr.code = EN_CHANGE;
+                sHdr.idFrom = (UINT)cText.m_pcStr;
+                GetParent()->SendMessage(WM_NOTIFY, wId, (LPARAM)&sHdr);
+            }
+        }
+        break;
+    }
+}
+
 // FUNCTION: 0x567d10
 int CMyDialog::OnListNotify(NMHDR* pHdr)
 {
@@ -170,7 +279,7 @@ int CMyDialog::OnListNotify(NMHDR* pHdr)
 
     SCtrlEvent sEvent;
     sEvent.m_wCtrlId = (WORD)pHdr->idFrom;
-    sEvent.m_uDialogId = m_uDialogId;
+    sEvent.m_uDialogId = GetDialogId();
     sEvent.m_dwData = 0;
     UINT i;
 
@@ -286,12 +395,64 @@ BOOL CMyDialog::OnInitDialog()
     return !bFocusSet;
 }
 
+// What a trackbar holds (placeholder names).
+inline int TrackBarPos(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETPOS, 0, 0); }
+inline int TrackBarMin(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0, 0); }
+inline int TrackBarMax(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0, 0); }
+
+// FUNCTION: 0x568100 ?WindowProc@CMyDialog@@UAEJIIJ@Z
+LRESULT CMyDialog::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_DESTROY:
+        {
+            for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+                m_cCtrls[i]->DialogClosed(m_uDialogId);
+            m_cCtrls.Remove(-1, -1);
+        }
+        break;
+    case WM_MOVE:
+    case WM_SIZE:
+        ::GetWindowRect(m_hWnd, &m_rcClient);
+        if (GetParent())
+            GetParent()->ScreenToClient(&m_rcClient);
+        break;
+    case WM_SHOWWINDOW:
+        {
+            for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+                m_cCtrls[i]->OnDialogShown(m_uDialogId, wParam != 0);
+        }
+        break;
+    case WM_HSCROLL:
+        {
+            UINT uCode = LOWORD(wParam);
+            HWND hWnd = (HWND)lParam;
+            SCtrlEvent sEvent;
+            sEvent.m_uDialogId = GetDialogId();
+            sEvent.m_wCtrlId = (WORD)::GetWindowLong(hWnd, GWL_ID);
+            CStr cClass(64u);
+            ::GetClassName(hWnd, cClass.m_pcStr, cClass.m_uAlloc);
+            if (cClass == "msctls_trackbar32")
+            {
+                int iPos = TrackBarPos(hWnd);
+                int iMin = TrackBarMin(hWnd);
+                int iMax = TrackBarMax((HWND)lParam);
+                for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+                    m_cCtrls[i]->OnTrackBar(&sEvent, uCode, iPos, iMin, iMax);
+            }
+        }
+        break;
+    }
+    return CDialog::WindowProc(message, wParam, lParam);
+}
+
 // FUNCTION: 0x568370
 // Lets every control draw its owner-drawn items, then MFC's default.
 void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 {
     SCtrlEvent sEvent;
-    sEvent.m_uDialogId = m_uDialogId;
+    sEvent.m_uDialogId = GetDialogId();
     sEvent.m_wCtrlId = (WORD)nIDCtl;
     for (unsigned int i = 0; i < m_cCtrls.m_uCount; i++)
         m_cCtrls.m_pacList[i]->OnDrawItem(&sEvent, lpDrawItemStruct);

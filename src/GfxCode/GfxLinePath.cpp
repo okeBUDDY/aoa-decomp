@@ -32,7 +32,7 @@ void CGfxLinePath::SetLimits(float fBend, DWORD dwMaxSpan)
 // FUNCTION: 0x5102b0 ?Clear@CGfxLinePath@@QAEXXZ
 void CGfxLinePath::Clear()
 {
-    m_dwUnk28 = 0;
+    m_iCur = 0;
     m_iLast = 0;
     m_cPoints.Empty();
 }

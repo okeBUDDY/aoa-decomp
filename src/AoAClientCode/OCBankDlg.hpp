@@ -22,6 +22,7 @@ public:
     void Create(HINSTANCE hInstance, HWND hParent, int iArg);   // 0x471a90
     void OnInitDialog(HWND hWnd);                       // 0x471b40
     void Hide();                                        // 0x472040
+    void Show();                                        // 0x47ab80 (shared by several dialogs)
 
     HWND           m_hWnd;              // +0x04
     HWND           m_hHistoryList;      // +0x08

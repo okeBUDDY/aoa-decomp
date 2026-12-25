@@ -271,7 +271,7 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
             if (m_fUnk64 < 1000.0f && m_iGoal < (int)m_cGoals.m_uCount - 1)
             {
                 m_iGoal++;
-                m_vGoal = m_cGoals.m_pacList[m_iGoal];
+                m_vGoal = m_cGoals[m_iGoal];
             }
         }
     }

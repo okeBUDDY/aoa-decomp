@@ -17,7 +17,7 @@
 #include "ZoneHandler.hpp"
 
 extern CTimer* g_pTimer;           // 0x5e350c
-extern CShakeMgr* g_pcShakeMgr;    // 0x5e34e0
+extern CFlightEngine* g_pcFlightEngine;    // 0x5e34e0
 extern CResMgr g_cResMgr;          // 0x5e4200
 
 extern CRandom* g_pRandom;         // 0x5e34ec
@@ -255,7 +255,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
         case DUMMY_UNK8:
             break;
         case DUMMY_OBJECT:
-            sInfo.m_iType = (BYTE)pcDummy->m_dwUnk210 & 1 ? TERRAIN_UNK3 : TERRAIN_NONE;
+            sInfo.m_iType = pcDummy->m_sFlags.m_bUnk0 ? TERRAIN_UNK3 : TERRAIN_NONE;
             cParser.SetText(pcDummy->m_cName.Str());
             cParser.GetWord(cName, 0);
             if (cName.GetLength())
@@ -614,8 +614,8 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
         pcShip->m_sState.SetPos(psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z);
         pcShip->m_sState.SetDirRight(psInfo->m_vDir.x, psInfo->m_vDir.y, psInfo->m_vDir.z,
                                      psInfo->m_vRight.x, psInfo->m_vRight.y, psInfo->m_vRight.z);
-        g_pcShakeMgr->Update48fba0(&pcShip->m_sState);
-        g_pcShakeMgr->Update48fef0(&pcShip->m_sState);
+        g_pcFlightEngine->Update48fba0(&pcShip->m_sState);
+        g_pcFlightEngine->Update48fef0(&pcShip->m_sState);
         pcShip->m_sState.m_vUnk070.x = psInfo->m_fSize;
         pcShip->m_sState.m_dwUnk100 = psInfo->m_dwUnk28;
         pcShip->SetTerrainType(psInfo->m_iType);
@@ -694,8 +694,8 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
         pcShip->m_sState.m_vUnk070.y = psInfo->m_vUnk34.y;
         pcShip->m_sState.m_vUnk070.z = psInfo->m_vUnk34.z;
     }
-    g_pcShakeMgr->Update48fba0(&pcShip->m_sState);
-    g_pcShakeMgr->Update48fef0(&pcShip->m_sState);
+    g_pcFlightEngine->Update48fba0(&pcShip->m_sState);
+    g_pcFlightEngine->Update48fef0(&pcShip->m_sState);
     pcShip->m_bUnk1ec = true;
     pcShip->m_bUnk2e4 = false;
     pcShip->SetTerrainType(psInfo->m_iType);
@@ -922,8 +922,8 @@ void CGameShipList::Fn49a690(const BYTE* pbMsg)
                 psState->SetRoll(psData[i].m_fTurnZ, psData[i].m_fTurnY, psData[i].m_fTurnX);
                 psState->SetDirRight(psData[i].m_vDir.x, psData[i].m_vDir.y, psData[i].m_vDir.z,
                                      psData[i].m_vRight.x, psData[i].m_vRight.y, psData[i].m_vRight.z);
-                g_pcShakeMgr->Update48fba0(psState);
-                g_pcShakeMgr->Update48fef0(psState);
+                g_pcFlightEngine->Update48fba0(psState);
+                g_pcFlightEngine->Update48fef0(psState);
                 break;
             }
         }

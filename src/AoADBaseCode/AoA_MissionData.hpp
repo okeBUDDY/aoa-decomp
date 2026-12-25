@@ -120,9 +120,9 @@ public:
         m_dwUnk24 = 0;
         m_sUnk28 = 1;
         m_sUnk2a = 1;
-        m_cUnk2c.Set("");
-        m_cUnk38.Set("");
-        m_cUnk44.Set("");
+        m_cUnk2c = "";
+        m_cUnk38 = "";
+        m_cUnk44 = "";
         m_cLists.Empty();
         m_cGroups.Empty();
         m_cShips.Empty();

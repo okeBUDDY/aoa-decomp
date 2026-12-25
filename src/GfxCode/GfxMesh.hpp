@@ -53,6 +53,8 @@ struct SMeshOldVertex
 
 struct SMeshFace
 {
+    enum EIndex { ceIndexINVALID = 3 };
+
     SMeshFace()
     {
         m_iLongest = 3;
@@ -70,6 +72,19 @@ struct SMeshFace
         if (m_awVertex[1] == iVertex)
             return 1;
         return m_awVertex[2] == iVertex ? 2 : 3;
+    }
+    // the indices are checked (asserts in FaceInfo.hpp)
+    WORD GetVertex(unsigned int uIndex) const
+    {
+#line 246 "D:\\dv\\aoa\\src\\GfxCode\\FaceInfo.hpp"
+        AOA_ASSERT(uIndex < ceIndexINVALID);
+        return m_awVertex[uIndex];
+    }
+    void SetVertex(unsigned int uIndex, WORD wVertex)
+    {
+#line 253 "D:\\dv\\aoa\\src\\GfxCode\\FaceInfo.hpp"
+        AOA_ASSERT(uIndex < ceIndexINVALID);
+        m_awVertex[uIndex] = wVertex;
     }
 
     WORD    m_awVertex[3];          // +0x00
@@ -183,6 +198,18 @@ public:
     CSimpleVarArray<WORD> m_cFaces; // +0x0c
 };
 
+// How two objects touch (CGfxObj::Touches; placeholder names).
+struct SGfxTouch
+{
+    SGfxTouch() { m_bNormal = true; }
+
+    bool      m_bNormal;                // +0x00 the normal is wanted
+    bool      m_bHasNormal;             // +0x01 and was found
+    CVector   m_vLocalNormal;           // +0x04 in the axes of the object that was hit
+    CVector   m_vNormal;                // +0x10
+    CVector   m_vPos;                   // +0x1c from that object
+};
+
 class CGfxMesh : public CGfxItemBase
 {
 public:
@@ -197,6 +224,10 @@ public:
     virtual void Write(CDataStream& rcStream);      // 0x4fef80
     virtual void Read(CDataStream& rcStream);       // 0x4ff490
     virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x500a00
+
+    // whether one of iLines lines, given by their ends, goes through a triangle;
+    // the fourth is a way that is travelled (placeholder name)
+    bool Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch* psTouch);   // 0x501280
 
     static void GetConfigName(CStr& rcName, EConfig eConfig)
     {

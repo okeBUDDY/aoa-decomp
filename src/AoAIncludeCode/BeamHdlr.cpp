@@ -10,6 +10,9 @@
 #define TURRET_SYSTEM   0xc     // CShipSystem::m_iType
 #define CANNON_GRADE    500     // smaller guns have no effect of their own
 
+// FUNCTION: 0x4b8e70
+CBeamHdlr g_cBeams;                             // 0x5e3da4
+
 // FUNCTION: 0x4b8f90 ?GetTopParent@CGfxItemBase@@QAEPAV1@XZ
 inline CGfxItemBase* CGfxItemBase::GetTopParent()
 {
@@ -25,7 +28,7 @@ void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem)
         return;
     CMatrix* pcMatrix = pcItem->m_cNode.GetMatrix();
     pcItem = pcItem->GetTopParent();
-    CGfxSfxMgr* pcSfxMgr = (CGfxSfxMgr*)g_pDx7Api->m_dwExplosionArg;
+    CGfxSfxMgr* pcSfxMgr = g_pDx7Api->m_pcSfxMgr;
     if (pcSystem->m_iType == TURRET_SYSTEM)
     {
         g_cLog.Printf("Loading turret explosion effect");
@@ -47,7 +50,7 @@ void CBeamHdlr::Fire(CGunSystem* pcGun, CGfxItemBase* pcItem)
     {
         CMatrix* pcMatrix = pcItem->GetWorldMatrix();
         int iItemId = pcTop->m_iItemId;
-        CGfxSfxMgr* pcSfxMgr = (CGfxSfxMgr*)g_pDx7Api->m_dwExplosionArg;
+        CGfxSfxMgr* pcSfxMgr = g_pDx7Api->m_pcSfxMgr;
         CGfxSfx* pcSfx = pcSfxMgr->Add("CannonFire01.sfx", (CVector*)&pcItem->m_cNode.GetPos(), iItemId, (CVector*)&pcMatrix->m_vDir, (CVector*)&pcMatrix->m_vUp);
         if (pcSfx)
             pcSfx->Attach(pcTop);

@@ -11,6 +11,7 @@
 #include "../GfxCode/WinMgr.hpp"
 #include "AoAGame.h"
 #include "../DirectXCode/DxWin.hpp"
+#include "../DirectXCode/DxLight.hpp"
 #include "../DirectXCode/DxMesh.hpp"
 #include "../DirectXCode/DxObj.hpp"
 #include "../GfxCode/GfxObj.hpp"
@@ -18,18 +19,6 @@
 #include "../GfxCode/ChaseView.hpp"
 
 class CFighterSelectWin;
-
-// A light of the 3D scene and its place in the device (0x5352b0, vtable 0x59f3e8).
-class CDxLight : public CGfxLight                   // 0x2b4 bytes
-{
-public:
-    CDxLight();                                     // 0x5352b0
-    virtual ~CDxLight();                            // 0x535380
-
-    unsigned long m_dwIndex;            // +0x244
-    bool          m_bOn;                // +0x248
-    D3DLIGHT7     m_sLight;             // +0x24c
-};
 
 // A chase camera that keeps its view matrix (vtable 0x59581c).
 class CFighterView : public CChaseView              // 0xf8 bytes

@@ -43,6 +43,7 @@ struct SRect
     void SetHeight(int iHeight) { bottom = top + iHeight - 1; }
     int GetWidth() const { return right - left + 1; }
     int GetHeight() const { return bottom - top + 1; }
+    bool IsNull() const { return (left | top | right | bottom) == 0; }
     int GetRange() const { return right - left; }
     void SetSize(int iWidth, int iHeight)
     {

@@ -441,8 +441,8 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
     CDx7Api* pcApi = (CDx7Api*)pcGfxEngine;
     int iScreenHeight = pcApi->m_uHeight;
     int iScreenWidth = pcApi->m_uWidth;
-    m_sScreen.cy = iScreenHeight;
     m_sScreen.cx = iScreenWidth;
+    m_sScreen.cy = iScreenHeight;
     if (m_rcWin.bottom | m_rcWin.right | m_rcWin.top | m_rcWin.left)
     {
         int iWidth = m_rcWin.right - m_rcWin.left + 1;

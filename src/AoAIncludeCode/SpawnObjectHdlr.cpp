@@ -27,9 +27,9 @@ void CSpawnObjectHdlr::RemoveAll()
     }
 }
 
-// FUNCTION: 0x4c4a20 ?Add@CSpawnObjectHdlr@@QAEXPAVCGameShip@@PBD1KKKK@Z
-void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char* pcType, DWORD dwUnk44,
-                           DWORD dwUnk48, DWORD dwUnk4c, DWORD dwInterval)
+// FUNCTION: 0x4c4a20 ?Add@CSpawnObjectHdlr@@QAEXPAVCGameShip@@PBD1MMMK@Z
+void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char* pcType, float fX,
+                           float fY, float fZ, DWORD dwInterval)
 {
     SSpawner* psSpawner = NULL;
     if (pcSpawner)
@@ -47,9 +47,9 @@ void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char*
     SSpawnedObject* psObject = new SSpawnedObject;
     strcpy(psObject->m_acName, pcName);
     strcpy(psObject->m_acType, pcType);
-    psObject->m_dwUnk44 = dwUnk44;
-    psObject->m_dwUnk48 = dwUnk48;
-    psObject->m_dwUnk4c = dwUnk4c;
+    psObject->m_fX = fX;
+    psObject->m_fY = fY;
+    psObject->m_fZ = fZ;
     psObject->m_pcNext = psSpawner->m_pcObjects;
     psSpawner->m_pcObjects = psObject;
 }

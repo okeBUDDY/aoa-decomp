@@ -332,6 +332,19 @@ public:
     static bool  s_bTables;                // 0x6077a4 the tables are filled in
 };
 
+// How near and how far something can be from a point.
+struct SDistRange
+{
+    void Set(float fMin, float fMax)
+    {
+        m_fMin = fMin;
+        m_fMax = fMax;
+    }
+
+    float m_fMin;
+    float m_fMax;
+};
+
 // The frame a model carries. It can spin about its axes, speeding up or
 // slowing down about the first, and orbit a point (0x84 bytes).
 class CModelFrame : public CMatrix
@@ -350,8 +363,7 @@ public:
         m_vSpeed.y = rcOther.m_vSpeed.y;
         m_vSpeed.z = rcOther.m_vSpeed.z;
         m_fDistSpeed = rcOther.m_fDistSpeed;
-        m_fMinDist = rcOther.m_fMinDist;
-        m_fMaxDist = rcOther.m_fMaxDist;
+        m_sRange = rcOther.m_sRange;
         m_dwTime = rcOther.m_dwTime;
         m_bOrbit = rcOther.m_bOrbit;
         m_fDist = rcOther.m_fDist;
@@ -368,8 +380,7 @@ public:
     float     m_fTurned;                // +0x64
     bool      m_bAccel;                 // +0x68
     float     m_fDistSpeed;             // +0x6c
-    float     m_fMinDist;               // +0x70
-    float     m_fMaxDist;               // +0x74
+    SDistRange m_sRange;                // +0x70
     DWORD     m_dwTime;                 // +0x78 of the last Update
     bool      m_bOrbit;                 // +0x7c
     float     m_fDist;                  // +0x80 from m_vCenter

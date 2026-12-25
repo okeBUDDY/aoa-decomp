@@ -1,0 +1,521 @@
+// The marks around the targets in the view (original:
+// D:\dv\aoa\src\DirectXCode\DxTgtIcon.cpp, 0x5561e0-0x557da2).
+#include "../AoAClientCode/StdAfx.h"
+#include <math.h>
+#include "../UtilCode/AoAAssert.hpp"
+#include "../AoAClientCode/AoAGame.h"
+#include "../AoAIncludeCode/AoA_DispMgr.hpp"
+#include "../AoAIncludeCode/TargetWindow.hpp"
+#include "../GfxCode/GfxMesh.hpp"
+#include "../GfxCode/GfxDummy.hpp"
+#include "DxTgtIcon.hpp"
+
+extern CGfxList g_cGfxList;             // 0x607bd0
+
+#define ICON_TEXTURE        "TgtIcons.tga"
+#define ICON_TEXTURE_SIZE   256.0f
+#define RING_TEXTURE        "ring128.tga"
+#define RING_PART_SIZE      58          // a ring's picture has a part for each quad
+#define PI_ABOUT            3.14f
+#define CLASS_SHIP          0x5002      // CObjectSystems::m_iObjClass
+#define LEAD_COLOR          0xb4ff8000
+#define LINE_FAR_COLOR      0x69373737
+#define LINE_NEAR_COLOR     0xcd9b9b9b
+#define FOCUS_COLOR         0xffa9ff98
+#define NEAR_LEAD           20.0f       // a lead this close to its mark fades
+
+#define ROUND(x)    ((float)((x) >= 0.0f ? (x) + 0.5 : (x) - 0.5))
+
+static inline float Distance(const CVector& rvVec, float fOtherX, float fOtherY, float fOtherZ)
+{
+    float fX = rvVec.x - fOtherX;
+    float fY = rvVec.y - fOtherY;
+    float fZ = rvVec.z - fOtherZ;
+    return sqrtf(fX * fX + fY * fY + fZ * fZ);
+}
+
+// FUNCTION: 0x5561e0 ??0CDxTgtIcon@@QAE@XZ
+CDxTgtIcon::CDxTgtIcon()
+{
+    m_pcTarget = NULL;
+    m_dwUnk118 = 0;
+    m_dwUnk11c = 0;
+    m_arcMarks[0].SetAll(0, 0, 0, 0);
+    m_arcMarks[1].SetAll(0, 0, 0, 0);
+    m_arcMarks[2].SetAll(0, 0, 0, 0);
+    m_cLists.SetSize(ceListCount);
+    m_cLists[ceListLines].SetupLines(false, true);
+    m_cLists[ceListTriangles].Setup(true, true, false, 1);
+    m_cLists[ceListIcons].Setup(true, true, false, 1);
+    g_cGfxList.Setup(true, true, false, 0);
+}
+
+// FUNCTION: 0x556360 ?Clear@SShotPrediction@@QAEXXZ
+// FUNCTION: 0x556380 ??_GCDxTgtIcon@@UAEPAXI@Z
+// FUNCTION: 0x5563a0 ??1CDxTgtIcon@@UAE@XZ
+CDxTgtIcon::~CDxTgtIcon()
+{
+}
+
+// FUNCTION: 0x556470 ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@USShipMark@@I@@PAV?$CVarArray@VCVector@@@@@Z
+// Near miss: the same but for a jump over xor eax, eax where the ship watched is unknown (four bytes, then all jumps differ) and the place of one load.
+void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
+{
+    unsigned int i;
+    for (i = 0; i < m_cLists.GetCount(); i++)
+        m_cLists[i].Empty();
+    g_cGfxList.Empty();
+    if (m_cTexts.GetCount() == 0)
+    {
+        m_cTexts.SetSize(ceWindowCount);
+        for (i = 0; i < m_cTexts.GetCount(); i++)
+        {
+            CDxTextMgr* pcMgr = g_pDx7Api->m_pTextMgr;
+            m_cTexts[i] = pcMgr->CreateText("0", 0, 0, 16);
+        }
+    }
+    CGameSelf* pcSelf = g_pGame->GetSelf();
+    CGameShip* pcChased;
+    if (pcSelf->m_bChaseTarget)
+        pcChased = pcSelf->m_pTarget;
+    else
+        pcChased = NULL;
+    DWORD dwChasedId = pcChased ? pcChased->m_dwNetId : 0;
+    for (CLinkIDNode<SShipMark, unsigned int>* pcNode = pcMarks->m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
+    {
+        SShipMark* psMark = pcNode->m_pcItem;
+        if (psMark->m_bInView)
+        {
+            SGfxPoint vPos;
+            if (psMark->m_iWindow >= 0)
+            {
+                SRect* prc = &m_arcMarks[psMark->m_iWindow];
+                if (!psMark->m_pcItem->GetScreenRect(prc, &vPos, &g_pDx7Api->m_cView))
+                    continue;
+                prc->left -= 18;
+                prc->right += 18;
+                prc->top--;
+                prc->bottom++;
+            }
+            else
+            {
+                CVector* pvPoint = &(*pcPoints)[psMark->m_iPoint];
+                vPos.x = pvPoint->x;
+                vPos.y = pvPoint->y;
+            }
+            if (psMark->m_bDot)
+                AddDot(psMark, &vPos);
+            if (psMark->m_iWindow >= 0 && dwChasedId == 0)
+                AddBrackets(psMark, &vPos);
+            if (psMark->m_sLead.m_iResult != SShotPrediction::SHOT_NONE && dwChasedId == 0)
+                AddLead(psMark, &vPos);
+            if (psMark->m_pcShip->m_dwLastAttacker)
+                AddAttacker(psMark, &vPos);
+        }
+        if (psMark->m_iWindow >= 0 && psMark->m_pcShip->m_dwNetId != dwChasedId)
+            AddArrow(psMark);
+    }
+    CArenaInfo* pcArena = g_pGame->m_pcArena;
+    for (i = 0; i < ceWindowCount; i++)
+    {
+        CGameShip* pcShip = pcArena->GetEntry((BYTE)i);
+        bool bShown = false;
+        if (pcShip && pcShip->m_pcSystems->m_iObjClass == CLASS_SHIP)
+        {
+            CShipSystem* pcSystem = pcArena->m_cWindows[(BYTE)i]->GetSystem();
+            if (pcSystem)
+            {
+                CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+                if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy)
+                {
+                    CGameSelf* pcOwn = g_pGame->GetSelf();
+                    CDx7Api::SView* psView = &g_pDx7Api->m_cView;
+                    m_acRings[i].Update(psView, (CFrame*)pcItem->GetWorldMatrix());
+                    m_asLeads[i].Clear();
+                    CGfxItemBase* pcOwnItem = (CGfxItemBase*)pcOwn->m_pLabel;
+                    m_cPredictor.Predict(&m_asLeads[i], pcOwnItem, pcItem, (float)((CShipSystems*)pcOwn->m_pcSystems)->Update());
+                    CVector vPos = *(CVector*)pcItem->GetWorldPos();
+                    vPos -= *(CVector*)&g_pDx7Api->m_cView.m_vPos;
+                    ((CFrame*)&g_pDx7Api->m_cView.m_cFrame.m_vRight)->TransformBack(&vPos);
+                    float fZoom = m_pcTarget->m_fViewDist / vPos.z;
+                    vPos.x *= fZoom;
+                    vPos.y *= fZoom;
+                    vPos.x += (int)m_pcTarget->m_pTarget->m_dwSurfWidth >> 1;
+                    vPos.y = ((int)m_pcTarget->m_pTarget->m_dwSurfHeight >> 1) - vPos.y;
+                    AddLead(&m_asLeads[i], i, LEAD_COLOR, (SGfxPoint*)&vPos);
+                    bShown = true;
+                }
+            }
+        }
+        m_acRings[i].Show(0, bShown);
+        m_acRings[i].Show(1, bShown);
+        m_acRings[i].Show(2, bShown);
+    }
+}
+
+// FUNCTION: 0x556950 ?AddAttacker@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+// Near miss: 31 bytes: two stores around the conversion of the number stand the other way round.
+void CDxTgtIcon::AddAttacker(SShipMark* psMark, SGfxPoint* pvPos)
+{
+    CGameShip* pcShip = psMark->m_pcShip;
+    float fSize = pcShip->m_pLabel->m_fUnk164 * g_pDx7Api->m_c3DSurface.m_fViewDist / (unsigned int)psMark->m_iDist;
+    if (fSize > 21.0f)
+        return;
+    if (fSize > 25.0f)
+        fSize = 25.0f;
+    else if (fSize < 12.0f)
+        fSize = 12.0f;
+    DWORD dwColor = 0xff0000 + (g_pGame->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker ? 0xff : 0);
+    WORD wFirst = g_cGfxList.Enable(true);
+    float fTop = pvPos->y - fSize - 4.0f;
+    float fY = ROUND(fTop);
+    float fX = ROUND(pvPos->x);
+    int iY = (int)fY;
+    int iX = (int)fX - 8;
+    SRect rc(iX, iY, iX + 16, iY + 3);
+    g_cGfxList.SetPosition(wFirst, &rc, 0.0f, 1.0f);
+    g_cGfxList.SetColor(wFirst, 4, dwColor | 0xff000000);
+}
+
+// FUNCTION: 0x556ab0 ?AddDot@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+void CDxTgtIcon::AddDot(SShipMark* psMark, SGfxPoint* pvPos)
+{
+    CGfxList* pcIcons = &m_cLists[ceListIcons];
+    int iFirst = pcIcons->AddVertices(4, true);
+    WORD* pwIndices = pcIcons->AddIndices(6, true);
+    SGfxColor sColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor;
+    pcIcons->SetColor(iFirst, 4, sColor.GetARGB());
+    pwIndices[0] = iFirst;
+    pwIndices[1] = iFirst + 1;
+    pwIndices[2] = iFirst + 3;
+    pwIndices[3] = iFirst + 3;
+    pwIndices[4] = iFirst + 1;
+    pwIndices[5] = iFirst + 2;
+    SRect rcFrom;
+    rcFrom.SetOrigin(psMark->m_pcShip->m_iUnk1b4 * 10 - 10, 0);
+    rcFrom.SetSize(10, 10);
+    pcIcons->SetTexRect(iFirst, 0, &rcFrom, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
+    int iX = (int)pvPos->x;
+    SRect rc;
+    rc.left = iX - 5;
+    int iY = (int)pvPos->y;
+    rc.top = iY - 5;
+    rc.bottom = iY + 5;
+    rc.right = iX + 5;
+    pcIcons->SetPosition(iFirst, &rc, 0.0f, 1.0f);
+}
+
+// FUNCTION: 0x556c00 ?AddLead@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+void CDxTgtIcon::AddLead(SShipMark* psMark, SGfxPoint* pvPos)
+{
+    if (psMark->m_pcItem && psMark->m_pcItem->m_eType == CGfxItemBase::ceTypeDummy)
+        return;
+    if (psMark->m_sLead.m_iResult == SShotPrediction::SHOT_NONE || psMark->m_sLead.m_iResult == SShotPrediction::SHOT_FAR)
+        return;
+    if (psMark->m_iWindow < 0 || psMark->m_iWindow >= 5)
+        return;
+    CGfxList* pcIcons = &m_cLists[ceListIcons];
+    for (unsigned int i = 0; i < 2; i++)
+    {
+        WORD wFirst = pcIcons->Enable(true);
+        bool bNear = psMark->m_sLead.m_iResult == SShotPrediction::SHOT_NEAR;
+        SGfxColor sColor;
+        if (psMark->m_pcShip->m_dwLastAttacker)
+            sColor.SetRGB(255, 0, 0);
+        else if (i)
+            sColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[bNear ? 1 : 0].m_sColor;
+        else if (psMark->m_sLead.m_iResult == SShotPrediction::SHOT_NEAR)
+            sColor.SetRGB(100, 100, 100);
+        else
+            sColor.SetRGB(200, 200, 140);
+        if (Distance(psMark->m_sLead.m_vScreen, pvPos->x, pvPos->y, psMark->m_sLead.m_vScreen.z) < NEAR_LEAD)
+            sColor.m_ucAlpha = 50;
+        else
+            sColor.m_ucAlpha = bNear ? 150 : 200;
+        pcIcons->SetColor(wFirst, 4, sColor.GetARGB());
+        SRect rcFrom;
+        int iLeft = i * 16;
+        if (psMark->m_iWindow >= 0)
+            iLeft += psMark->m_iWindow * 32;
+        rcFrom.SetAll(iLeft, 16, iLeft + 15, 31);
+        pcIcons->SetTexRect(wFirst, 0, &rcFrom, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
+        int iY = (int)psMark->m_sLead.m_vScreen.y - 8;
+        int iX = (int)psMark->m_sLead.m_vScreen.x - 8;
+        SRect rc;
+        rc.SetAll(iX, iY, iX + 15, iY + 15);
+        pcIcons->SetPosition(wFirst, &rc, 0.0f, 1.0f);
+    }
+    CGfxList* pcLines = &m_cLists[ceListLines];
+    int iLine = pcLines->AddVertices(2, true);
+    WORD* pwIndices = pcLines->AddIndices(2, true);
+    pwIndices[0] = iLine;
+    pwIndices[1] = iLine + 1;
+    pcLines->SetColor(iLine + 1, 1, LINE_FAR_COLOR);
+    pcLines->SetColor(iLine, 1, LINE_NEAR_COLOR);
+    pcLines->SetVertexRHW(iLine, pvPos->x, pvPos->y, 0.0f, 1.0f);
+    pcLines->SetVertexRHW(iLine + 1, psMark->m_sLead.m_vScreen.x, psMark->m_sLead.m_vScreen.y, 0.0f, 1.0f);
+}
+
+// FUNCTION: 0x556ea0 ?AddLead@CDxTgtIcon@@QAEXPAUSShotPrediction@@HKPAUSGfxPoint@@@Z
+void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor, SGfxPoint* pvPos)
+{
+    if (psLead->m_iResult == SShotPrediction::SHOT_NONE || psLead->m_iResult == SShotPrediction::SHOT_FAR)
+        return;
+    CGfxList* pcIcons = &m_cLists[ceListIcons];
+    for (unsigned int i = 0; i < 2; i++)
+    {
+        WORD wFirst = pcIcons->Enable(true);
+        if (Distance(psLead->m_vScreen, pvPos->x, pvPos->y, psLead->m_vScreen.z) < NEAR_LEAD)
+            dwColor |= 0x32000000;
+        else if (psLead->m_iResult == SShotPrediction::SHOT_NEAR)
+            dwColor |= 0x96000000;
+        pcIcons->SetColor(wFirst, 4, dwColor);
+        SRect rcFrom;
+        rcFrom.left = iWindow * 32 + i * 16;
+        rcFrom.right = rcFrom.left + 15;
+        rcFrom.top = 16;
+        rcFrom.bottom = 31;
+        pcIcons->SetTexRect(wFirst, 0, &rcFrom, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
+        int iY = (int)psLead->m_vScreen.y - 8;
+        int iX = (int)psLead->m_vScreen.x - 8;
+        SRect rc;
+        rc.SetAll(iX, iY, iX + 15, iY + 15);
+        pcIcons->SetPosition(wFirst, &rc, 0.0f, 1.0f);
+    }
+    CGfxList* pcLines = &m_cLists[ceListLines];
+    int iLine = pcLines->AddVertices(2, true);
+    WORD* pwIndices = pcLines->AddIndices(2, true);
+    pwIndices[0] = iLine;
+    pwIndices[1] = iLine + 1;
+    pcLines->SetColor(iLine + 1, 1, LINE_FAR_COLOR);
+    pcLines->SetColor(iLine, 1, LINE_NEAR_COLOR);
+    pcLines->SetVertexRHW(iLine, pvPos->x, pvPos->y, 0.0f, 1.0f);
+    pcLines->SetVertexRHW(iLine + 1, psLead->m_vScreen.x, psLead->m_vScreen.y, 0.0f, 1.0f);
+}
+
+// FUNCTION: 0x557080 ?AddBrackets@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
+{
+    CGfxItemBase* pcItem = psMark->m_pcItem;
+    if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy)
+        return;
+    if (psMark->m_iWindow < 0 || psMark->m_iWindow >= 4)
+        return;
+    CGfxList* pcIcons = &m_cLists[ceListIcons];
+    DWORD dwColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB();
+    SRect& rrcMark = m_arcMarks[psMark->m_iWindow];
+    int iWindow = psMark->m_iWindow;
+    if (pcItem != (CGfxItemBase*)psMark->m_pcShip->m_pLabel)
+        iWindow = 4;
+    iWindow++;
+    if (rrcMark.bottom - pvPos->y < 10.0f)
+        rrcMark.bottom = (int)pvPos->y + 10;
+    SRect rcFrom, rc;
+    for (WORD i = 0; i < 2; i++)
+    {
+        WORD wFirst = pcIcons->Enable(true);
+        pcIcons->SetColor(wFirst, 4, dwColor);
+        if (i == 0)
+        {
+            rcFrom.SetAll(0, iWindow * 32, 15, iWindow * 32 + 31);
+            int iY = (int)pvPos->y - 16;
+            rc.left = rrcMark.left;
+            rc.right = rc.left + 15;
+            rc.top = iY;
+            rc.bottom = iY + 31;
+        }
+        else if (i == 1)
+        {
+            rcFrom.SetAll(16, iWindow * 32, -1, iWindow * 32 + 31);
+            int iY = (int)pvPos->y - 16;
+            int iLeft = rrcMark.right - 16;
+            rc.left = rrcMark.right - 16;
+            rc.right = rc.left + 15;
+            rc.top = iY;
+            rc.bottom = iY + 31;
+        }
+        pcIcons->SetTexRect(wFirst, 0, &rcFrom, ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE);
+        pcIcons->SetPosition(wFirst, &rc, 0.0f, 1.0f);
+    }
+    if (psMark->m_bFocus)
+    {
+        rrcMark.bottom += 7;
+        CGfxList* pcTriangles = &m_cLists[ceListTriangles];
+        int iFirst = pcTriangles->AddVertices(6, true);
+        WORD* pwIndices = pcTriangles->AddIndices(6, true);
+        for (WORD i = 0; i < 6; i++)
+            pwIndices[i] = iFirst + i;
+        pcTriangles->SetColor(iFirst, 6, FOCUS_COLOR);
+        CVector vAt;
+        vAt.x = (float)(rrcMark.right - 14);
+        vAt.y = pvPos->y;
+        pcTriangles->SetVertexRHW(iFirst, vAt.x, vAt.y, 0.0f, 1.0f);
+        vAt.x += 4.0f;
+        float fTop = vAt.y - 4.0f;
+        pcTriangles->SetVertexRHW(iFirst + 1, vAt.x, fTop, 0.0f, 1.0f);
+        float fBottom = vAt.y + 4.0f;
+        pcTriangles->SetVertexRHW(iFirst + 2, vAt.x, fBottom, 0.0f, 1.0f);
+        vAt.x = (float)(rrcMark.left + 14);
+        pcTriangles->SetVertexRHW(iFirst + 3, vAt.x, vAt.y, 0.0f, 1.0f);
+        vAt.x -= 4.0f;
+        pcTriangles->SetVertexRHW(iFirst + 4, vAt.x, fBottom, 0.0f, 1.0f);
+        pcTriangles->SetVertexRHW(iFirst + 5, vAt.x, fTop, 0.0f, 1.0f);
+    }
+}
+
+// FUNCTION: 0x5573b0 ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
+// Near miss: 569 bytes: the exe works out fX * fSlope before the length and keeps it on the FPU stack.
+void CDxTgtIcon::AddArrow(SShipMark* psMark)
+{
+    CGameShipLabel* pcLabel = psMark->m_pcShip->m_pLabel;
+    int iWindow = psMark->m_iWindow;
+    if (iWindow < 0 || iWindow >= ceWindowCount)
+        return;
+    if (((CGfxItemBase*)pcLabel)->m_fEdgeCos >= 0.8f)
+        return;
+    // on an ellipse around the middle, a wider one for each window
+    SGfxPoint vWay = *(SGfxPoint*)&pcLabel->m_fScreenX;
+    float fWidth = iWindow * 6 + 96.0f;
+    float fHeight = iWindow * 6 + 69.0f;
+    float fSlope = vWay.y / vWay.x;
+    float fX = sqrtf(1.0f / (fSlope * fSlope / (fHeight * fHeight) + 1.0f / (fWidth * fWidth)));
+    if (vWay.x < 0.0f)
+        fX = -fX;
+    CGfxList* pcTriangles = &m_cLists[ceListTriangles];
+    int iFirst = pcTriangles->AddVertices(3, true);
+    WORD* pwIndices = pcTriangles->AddIndices(3, true);
+    DWORD dwColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB();
+    dwColor = (dwColor & 0xffffff) | 0x88000000;
+    pwIndices[0] = iFirst;
+    pwIndices[1] = iFirst + 1;
+    pwIndices[2] = iFirst + 2;
+    pcTriangles->SetColor(iFirst, 3, dwColor);
+    float fY = fX * fSlope;
+    float fLen = sqrtf(vWay.x * vWay.x + vWay.y * vWay.y);
+    SGfxPoint vStep;
+    vStep.x = vWay.x * 5.0f / fLen;
+    vStep.y = vWay.y * 5.0f / fLen;
+    vWay.Set((int)(g_pDx7Api->m_uWidth >> 1) + fX, (int)(g_pDx7Api->m_uHeight >> 1) + fY);
+    pcTriangles->SetVertexRHW(iFirst, vWay.x + vStep.x, vWay.y + vStep.y, 0.0f, 1.0f);
+    pcTriangles->SetVertexRHW(iFirst + 1, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
+    pcTriangles->SetVertexRHW(iFirst + 2, vWay.x - vStep.y, vWay.y + vStep.x, 0.0f, 1.0f);
+
+    // its tail, a line for the window's number
+    CGfxList* pcLines = &m_cLists[ceListLines];
+    iFirst = pcLines->AddVertices(4, true);
+    pwIndices = pcLines->AddIndices(4, true);
+    float fTail = psMark->m_iWindow + 0.3f;
+    SGfxPoint vEnd;
+    vEnd.x = vWay.x - fTail * vStep.x * 1.6f;
+    vEnd.y = vWay.y - fTail * vStep.y * 1.6f;
+    pcLines->SetColor(iFirst, 4, 0x33ffffff);
+    pcLines->SetVertexRHW(iFirst, vWay.x, vWay.y, 0.0f, 1.0f);
+    float fLineY = vEnd.y - vStep.y;
+    float fLineX = vEnd.x - vStep.x;
+    pcLines->SetVertexRHW(iFirst + 1, fLineX, fLineY, 0.0f, 1.0f);
+    vWay.x = fLineX - vStep.y * 0.5f;
+    vWay.y = fLineY + vStep.x * 0.5f;
+    pcLines->SetVertexRHW(iFirst + 2, vWay.x, vWay.y, 0.0f, 1.0f);
+    pcLines->SetVertexRHW(iFirst + 3, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
+    for (WORD i = 0; i < 4; i++)
+        *pwIndices++ = iFirst + i;
+
+    float fText = psMark->m_iWindow * 0.7f;
+    POINT pt;
+    pt.x = (int)(fText * vStep.x + vEnd.x) - 5;
+    pt.y = (int)(fText * vStep.y + vEnd.y) - 8;
+    g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1, dwColor | 0xff000000,
+        16, &pt, true, 0);
+}
+
+// FUNCTION: 0x5577b0 ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
+// Near miss: 75 bytes: the exe calls CStr's operator= once and expands the last ~CStr, and one push stands three instructions later.
+void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
+{
+#line 775 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtIcon.cpp"
+    AOA_ASSERT(pcTarget);
+    m_pcTarget = pcTarget;
+    Load(ICON_TEXTURE, true);
+    float fViewDist = pcTarget->m_fViewDist;
+    int iHeight = pcTarget->m_pTarget->m_dwSurfHeight;
+    int iWidth = pcTarget->m_pTarget->m_dwSurfWidth;
+    m_cPredictor.SetView((float)iWidth, (float)iHeight, fViewDist);
+
+    CGfxDummy cDummy;
+    CDxStageStates::MakeList((CVarArray<SMeshState>*)&cDummy.m_cStageStates[0], true, true, true, true);
+    CDxRenderStates::MakeList((CVarArray<SMeshState>*)&cDummy.m_cStates, true, true, 0.0f);
+    cDummy.SetState(D3DRENDERSTATE_ZENABLE, FALSE);
+    cDummy.SetState(D3DRENDERSTATE_LIGHTING, FALSE);
+    cDummy.m_cUnk224 = CStr(RING_TEXTURE);
+    cDummy.SetTurns(true);
+    cDummy.SetUpright(true);
+    SGfxColor sColor;
+    sColor.Set(255, 255, 255, 160);
+    cDummy.m_sColor = sColor;
+    for (unsigned int i = 0; i < ceWindowCount; i++)
+    {
+        SRect rc;
+        rc.SetPosSize(0, 0, RING_PART_SIZE, RING_PART_SIZE);
+        cDummy.SetSource(rc);
+        CDxQuad* pcQuad = m_acRings[i].AddDummy(&cDummy);
+        pcQuad->SetPos(0.0f, 0.0f, 0.0f);
+        pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
+        pcQuad->SetSize(128.0f, 128.0f);
+        pcQuad->m_fSpin = PI_ABOUT / 6.0f;
+        pcQuad->SetSizeRange(30.0f, 160.0f);
+
+        rc.SetPosSize(RING_PART_SIZE, 0, RING_PART_SIZE, RING_PART_SIZE);
+        cDummy.SetSource(rc);
+        pcQuad = m_acRings[i].AddDummy(&cDummy);
+        pcQuad->SetPos(0.0f, 0.0f, 0.0f);
+        pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
+        pcQuad->SetSize(128.0f, 128.0f);
+        pcQuad->m_fSpin = -PI_ABOUT / 6.0f;
+        pcQuad->SetSizeRange(21.0f, 90.0f);
+
+        rc.SetPosSize(0, RING_PART_SIZE, RING_PART_SIZE, RING_PART_SIZE);
+        cDummy.SetSource(rc);
+        pcQuad = m_acRings[i].AddDummy(&cDummy);
+        pcQuad->SetPos(0.0f, 0.0f, 0.0f);
+        pcQuad->SetAxes(CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 1.0f, 0.0f));
+        pcQuad->SetSize(128.0f, 128.0f);
+        pcQuad->m_fSpin = -PI_ABOUT / 3.0f;
+        pcQuad->SetSizeRange(30.0f, 160.0f);
+    }
+}
+
+// FUNCTION: 0x557c60 ?Draw@CDxTgtIcon@@QAEXPAUIDirect3DDevice7@@@Z
+void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice)
+{
+    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+    pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
+    pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
+    pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+    g_pDx7Api->m_pImageMgr->Unknown534390();
+    g_cGfxList.DrawCount(piDevice, -1, 0, (DWORD)-1);
+    for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
+    {
+        CGfxList* pcList = &m_cLists[i];
+        if (pcList->GetVertexCount())
+        {
+            if (i == ceListIcons)
+            {
+                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+                pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+                pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+                pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+                pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+                pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+                Select(0);
+            }
+            else
+            {
+                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+                pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+            }
+            pcList->Draw(piDevice, 0);
+        }
+    }
+}

@@ -125,8 +125,8 @@ void CWinDropList::SetRowHeight(int iHeight)
     m_pcDropTable->SetRowHeight(iHeight);
 }
 
-// FUNCTION: 0x513480 ?AddItem@CWinDropList@@QAEXKHPBD@Z
-void CWinDropList::AddItem(unsigned long dwData, int iHeight, const char* pcText)
+// FUNCTION: 0x513480 ?AddItem@CWinDropList@@QAEPAUSWinDropItem@@KHPBD@Z
+SWinDropItem* CWinDropList::AddItem(unsigned long dwData, int iHeight, const char* pcText)
 {
 #line 130
     AOA_ASSERT(m_pcDropTable);
@@ -134,7 +134,9 @@ void CWinDropList::AddItem(unsigned long dwData, int iHeight, const char* pcText
     if (iHeight)
         m_pcDropTable->SetRowHeight(iRow, iHeight);
     CLinkIDNode<SWinDropItem, unsigned int>* pcNode = m_cItems.AddNode(iRow);
-    pcNode->m_pcItem->Init(dwData);
+    SWinDropItem* pcItem = pcNode->m_pcItem;
+    pcItem->Init(dwData);
+    return pcItem;
 }
 
 // FUNCTION: 0x513520 ?SetItem@CWinDropList@@QAEXIKPBDPAUSWinColor@@@Z

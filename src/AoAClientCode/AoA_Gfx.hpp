@@ -13,6 +13,11 @@
 #include "../UtilCode/LinkList.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../GfxCode/GdiFont.hpp"
+#include "../GfxCode/WinMgr.hpp"
+#include "AoA_Grid.hpp"
+#include "../UtilCode/AoAAssert.hpp"
+#include "PointProjector.hpp"
+#include "StarMap.hpp"
 
 // Element types of the arrays below. Only their identity matters so far: each
 // one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
@@ -24,7 +29,6 @@ struct SGfxElem465d00
     DWORD m_dwTextId;    // +0x08 text item of the name
     DWORD m_adwUnk0c[2]; // +0x0c
 };
-struct SGfxElem443260 { DWORD m_adw[6]; };
 class  CGfxElem26d4   { public: virtual ~CGfxElem26d4(); };
 // A zone of the arena as it is drawn: a cube with waves, or an edged frame.
 class CGfxZone                                           // 0x4a8 bytes
@@ -81,17 +85,6 @@ public:
     BYTE m_abUnrecovered[0x164];
 };
 
-class CGfx443b20                                         // 0x78 bytes
-{
-public:
-    CGfx443b20();                                        // 0x443b20
-    ~CGfx443b20();                                       // 0x443b60
-    void SetViewDist(float fDist) { m_fViewDist = fDist; m_bUnk00 = true; }
-    bool  m_bUnk00;                                      // +0x00
-    float m_fViewDist;                                   // +0x04 copy of the 3D surface's
-    BYTE  m_abUnrecovered[0x70];
-};
-
 class CGfx441f50                                         // 0x34 bytes
 {
 public:
@@ -129,41 +122,14 @@ public:
 };
 
 // Objects the constructor creates.
-class CGfx47c2f0 { public: CGfx47c2f0(); float m_fViewDist; BYTE m_ab[0x14]; };   // 0x47c2f0
 
 class CDxGunHeatDisplay;                             // DxGunHeatDisplay.hpp
 class CDxBillboardMgr;                               // DxBillboard.hpp
-class CGfx5561e0 { public: CGfx5561e0(); virtual ~CGfx5561e0(); BYTE m_ab[0x340]; };   // 0x5561e0
+class CDxTgtIcon;                                    // DxTgtIcon.hpp
 class CDxGunshot;                                    // DxGunshot.hpp
-// 0x53f800; its gunshot listener base sits at +0x58
-class CGfx53f800Base { public: virtual ~CGfx53f800Base(); BYTE m_ab[0x54]; };
-class CGfx53f800 : public CGfx53f800Base, public CGunshotNotify
-{
-public:
-    CGfx53f800();
-    virtual ~CGfx53f800();
-    BYTE m_ab5c[0x28];
-};
-class CDxStarmap { public: CDxStarmap(); ~CDxStarmap(); BYTE m_ab[0x1c]; };             // 0x548380 / 0x548450
-class CGfx55de10 { public: CGfx55de10(); BYTE m_ab0[8]; CGfxLinkList m_c08; };            // 0x55de10
-
-class CStarMap                                           // 0x40 bytes
-{
-public:
-    CStarMap()
-    {
-        m_dwUnk3c = 0;
-        m_dwUnk2c = 0;
-        m_dwUnk30 = 0;
-        m_dwUnk34 = 0;
-        m_dwUnk38 = 0;
-        m_fViewDist = 0;
-    }
-    float                           m_fViewDist; // +0x00
-    CSimpleVarArray<SGfxElem443260> m_a04;       // +0x04
-    CSimpleVarArray<SGfxElem443260> m_a18;       // +0x18
-    DWORD m_dwUnk2c, m_dwUnk30, m_dwUnk34, m_dwUnk38, m_dwUnk3c;
-};
+class CDxShotHit;                                    // DxShotHit.hpp
+class CDxStarmap;                                    // DxStarBkg.hpp
+class CDxTrails;                                        // DxTrails.hpp
 
 class CDxCenterAim;
 class CGameShipLabel;
@@ -182,6 +148,13 @@ public:
     CAoAGfx();                       // 0x43a2a0
     virtual ~CAoAGfx();              // 0x43aa10
     virtual void ResetSurfaces();    // 0x43ae80
+
+    CGfx50a250* GetAppFont()
+    {
+#line 162
+        AOA_ASSERT(m_pcAppFont);
+        return m_pcAppFont;
+    }
 
     void DrawCursor(int x, int y, int iArg);   // 0x440d90
     void SetOption4(bool bOn);                 // 0x43e250 login option bit 4 changed
@@ -208,6 +181,10 @@ public:
     class CGameShip* GetPickedShip();          // 0x440570 (placeholder name)
     // re-makes the name text of pcShip's tag, if it has one
     void UpdateShipName(class CGameShip* pcShip);   // 0x43b140 (placeholder name)
+    // the ships it draws (placeholder names)
+    void AddShip(class CGameShip* pcShip);                  // 0x43aeb0
+    void SetupShip(class CGameShip* pcShip, bool bSelf);    // 0x43afe0
+    void RemoveShip(class CGameShip* pcShip);               // 0x43b1b0
 
     BYTE                            m_abUnrecovered0[0x58];   // +0x2660
     float                           m_afUnk26b8[3];           // +0x26b8
@@ -242,11 +219,11 @@ public:
     BYTE                            m_abUnrecovered3[4];      // +0x2b3c
     CGfxList                        m_cList2b40;              // +0x2b40
     CGfxList                        m_cList2ba8;              // +0x2ba8
-    CGfx443b20                      m_c2c10;                  // +0x2c10
+    CGridView                       m_c2c10;                  // +0x2c10
     CDxBillboardMgr*                m_p2c88;                  // +0x2c88
-    CGfx5561e0*                     m_p2c8c;                  // +0x2c8c
+    CDxTgtIcon*                     m_p2c8c;                  // +0x2c8c
     CDxGunshot*                     m_p2c90;                  // +0x2c90
-    CGfx53f800*                     m_p2c94;                  // +0x2c94
+    CDxShotHit*                     m_p2c94;                  // +0x2c94
     CDxStarmap*                     m_pcDxStarmap;            // +0x2c98
     CDxGunHeatDisplay*                     m_p2c9c;                  // +0x2c9c
     CDxCenterAim*              m_pWarning;               // +0x2ca0
@@ -259,10 +236,10 @@ public:
     CVarArray<CGfxList>             m_a2cec;                  // +0x2cec
     CGfx52c7c0                      m_c2d00;                  // +0x2d00
     DWORD                           m_dwUnk45ac;              // +0x45ac
-    CGfx55de10*                     m_p45b0;                  // +0x45b0
+    CDxTrails*                      m_p45b0;                  // +0x45b0
     CWinMgr                         m_cWinMgr;                // +0x45b4
-    CGfx50a250*                     m_p45d4;                  // +0x45d4
-    CGfx47c2f0*                     m_p45d8;                  // +0x45d8
+    CGfx50a250*                     m_pcAppFont;            // +0x45d4
+    CPointProjector*                m_pcProjector;            // +0x45d8
     CGfxLinkList                      m_c45dc;                  // +0x45dc
     CSimpleVarArray<SGfxElem441ce0> m_a45ec;                  // +0x45ec
     CGfx4c4390                      m_c4600;                  // +0x4600

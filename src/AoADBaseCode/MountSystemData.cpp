@@ -347,6 +347,7 @@ void CMountShipSystem::RemoveSlots()
 // Out-of-line CDataStream::BeginBlock copy (Write calls it once its inline budget is spent).
 // FUNCTION: 0x4499e0 ?BeginBlock@CDataStream@@QAEII@Z
 // FUNCTION: 0x4e01c0 ??_G?$CLinkIDNode@VCMountSlot@@I@@UAEPAXI@Z
+#pragma auto_inline(off)    // the original calls it
 void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
 {
     if (!pcSlot || !m_cSlots.m_uNodeCount)
@@ -362,6 +363,7 @@ void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
         }
     }
 }
+#pragma auto_inline(on)
 
 // FUNCTION: 0x4dfa70
 bool CMountShipSystem::IsChanged()
@@ -405,18 +407,15 @@ CMountSlot* CMountShipSystem::GetNextSlot()
     CMountSlot* pcSlot = NULL;
     if (m_pcSlotIter)
     {
-        pcSlot = m_pcSlotIter->m_pcItem;
+        pcSlot = m_pcSlotIter->GetItem();
         m_pcSlotIter = m_pcSlotIter->m_pcNext;
-        while (m_pcSlotIter && m_iSlotType && m_pcSlotIter->m_pcItem->m_iType != m_iSlotType)
+        while (m_pcSlotIter && m_iSlotType && m_pcSlotIter->GetItem()->m_iType != m_iSlotType)
             m_pcSlotIter = m_pcSlotIter->m_pcNext;
     }
     return pcSlot;
 }
 
 // FUNCTION: 0x4dfd50 ?CycleMissileSlot@CMountShipSystem@@QAEPAVCMountSlot@@_N@Z
-// Near miss (inline budget, 488 bytes): the original inlines both FindSlots
-// (with GetNextSlot) but calls MoveSlot (0x4dfac0) out of line; ours inlines
-// MoveSlot too. The logic matches the original's.
 CMountSlot* CMountShipSystem::CycleMissileSlot(bool bCycle)
 {
     if (!bCycle)

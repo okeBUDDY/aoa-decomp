@@ -1,7 +1,10 @@
-// DirectXCode\DxTextMgr.cpp: text strings drawn from bitmap fonts. Only the
-// small functions are here so far.
+// DirectXCode\DxTextMgr.cpp: text strings drawn from bitmap fonts.
 #include "../AoAClientCode/StdAfx.h"
 #include "Dx7Api.hpp"
+#include "DxImageMgr.hpp"
+#include "DxErrorString.hpp"
+
+DWORD CDxTextMgr::s_dwNextId = 1;
 
 // The surface the strings are rendered onto, with its static init and atexit
 // destructor.
@@ -11,7 +14,7 @@ CDxSurface g_cTextSurface;               // 0x607a68
 
 // Near miss: only scheduling differs (the original stores the vtable and the
 // three flags before it records the m_cText EH state).
-// FUNCTION: 0x5530b0
+// FUNCTION: 0x5530b0 ??0CDxTextItem@@QAE@XZ
 CDxTextItem::CDxTextItem()
 {
     m_dwId = 0;
@@ -26,9 +29,230 @@ CDxTextItem::CDxTextItem()
     m_iNumber = 0x7fffffff;
 }
 
+// FUNCTION: 0x553150 ??_GCDxTextItem@@UAEPAXI@Z
+// FUNCTION: 0x553170 ??1CDxTextItem@@UAE@XZ
+
+// FUNCTION: 0x5531d0 ?Unknown2@CDxTextItem@@UAEXPAUSDxTexFrame@@@Z
+void CDxTextItem::Unknown2(SDxTexFrame* pcFrame)
+{
+    pcFrame->m_pcSurface->FillArea(0);
+}
+
+// FUNCTION: 0x5531f0 ??0CDxTextMgr@@QAE@XZ
+CDxTextMgr::CDxTextMgr()
+{
+    m_pTarget = NULL;
+    m_pImageMgr = NULL;
+    m_cFonts.SetSize(8);
+    for (unsigned int i = 0; i <= 3; i++)
+        m_cFonts[i].m_cFile.Format("aoatext%d.tga", i / 2 + 1);
+    m_cFonts[0].m_cName = "Bank Gothic";
+    m_cFonts[1].m_cName = "LCD";
+    m_cFonts[2].m_cName = "Small Aliased";
+    m_cFonts[3].m_cName = "Smallest";
+    m_cFonts[4].m_cName = "LargeSans";
+    m_cFonts[4].m_cFile = "largetext.tga";
+    m_cFonts[5].m_cName = "MediumSans";
+    m_cFonts[5].m_cFile = "newtext.tga";
+    m_cFonts[6].m_cName = "RussellSquare";
+    m_cFonts[6].m_cFile = "newtext.tga";
+    m_cFonts[7].m_cName = "Lucinda Medium";
+    m_cFonts[7].m_cFile = "aoatext3.tga";
+    m_dwUnk20 = 0;
+    m_dwUnk24 = 0;
+    m_dwUnk28 = 0xffffff00;
+    m_dwUnk2c = 0xffff6400;
+    m_cLayers.SetSize(1);
+    m_iLayer = 0;
+}
+
 // FUNCTION: 0x5533f0 ??1CDxTextMgr@@QAE@XZ
 CDxTextMgr::~CDxTextMgr()
 {
+}
+
+// FUNCTION: 0x5535f0 ?SetTargets@CDxTextMgr@@QAEXPAUSDxTextTarget@@PAVCDxImageMgr@@@Z
+// Near miss: written, other registers from the start on.
+void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
+{
+    m_pTarget = pTarget;
+    m_pImageMgr = pImageMgr;
+    if (m_pTarget == NULL || m_pImageMgr == NULL)
+        return;
+    int iLeft = 16;
+    CDxTextItem cItem;
+    cItem.Resize(256, 256, 0);
+    CDxSurface* pcCompatibleSurface = cItem.GetFrame(0)->m_pcSurface;
+#line 152
+    AOA_ASSERT(pcCompatibleSurface);
+    CStr cDesc(1024);
+    DxLog(g_pDx7Api, "(Text Status) Compatible Surface (%s) (0x%x)",
+          DxSurfaceString(&cDesc, &pcCompatibleSurface->m_cSurfaceList[0].sDDSD),
+          pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface);
+    g_cTextSurface.SetName("TextBlank");
+    g_cTextSurface.CreateLike(
+        pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface,
+        ((SRect*)cItem.GetTextureRect(0))->GetWidth(), ((SRect*)cItem.GetTextureRect(0))->GetHeight(),
+        false, true);
+    g_cTextSurface.FillArea(0);
+
+    int iCellWidth = 0;
+    int iCellHeight = 0;
+    unsigned int i;
+    for (i = 0; i < m_cFonts.m_uCount; i++)
+    {
+        if (i <= 3)
+        {
+            iCellHeight = 16;
+            iCellWidth = 16;
+            iLeft = (i & 1) * 96 + 16;
+        }
+        else if (i == 4)
+        {
+            iCellWidth = 32;
+            iCellHeight = 21;
+            iLeft = 0;
+        }
+        else if (i >= 5)
+        {
+            iCellHeight = 16;
+            iCellWidth = 16;
+            iLeft = ((i - 1) & 1) * 96;
+        }
+        SDxFont& rsFont = m_cFonts[i];
+        rsFont.m_dwSurface = m_pImageMgr->LoadSurface(rsFont.m_cFile, false,
+            pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface);
+        switch (i)
+        {
+        case 2:
+            rsFont.m_iSpacing = 0;
+            rsFont.m_dwUnk20 = 0;
+            break;
+        case 3:
+            rsFont.m_iSpacing = 2;
+            rsFont.m_dwUnk20 = 0;
+            break;
+        default:
+            rsFont.m_iSpacing = 1;
+            rsFont.m_dwUnk20 = 0;
+            break;
+        }
+        CDxSurface* pcTextSurface = m_pImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
+#line 206
+        AOA_ASSERT(pcTextSurface);
+        if (!pcTextSurface->Lock(false, -1, NULL))
+            continue;
+        SRect rcCell;
+        rcCell.SetPosSize(iLeft, 0, iCellWidth, iCellHeight);
+        BYTE ucRows = 256 / iCellHeight;
+        int iColumns = 96 / ucRows;
+        BYTE ucNext = '!';
+        BYTE ucFirst, ucLast;
+        for (BYTE ucColumn = 0; ucColumn < iColumns; ucColumn++)
+        {
+            rcCell.SetPos(iLeft, 0);
+            if (i <= 3)
+            {
+                switch (ucColumn)
+                {
+                case 0: ucFirst = 0x21; ucLast = 0x30; break;
+                case 1: ucFirst = 0x31; ucLast = 0x3f; break;
+                case 2: ucFirst = 0x40; ucLast = 0x4f; break;
+                case 3: ucFirst = 0x50; ucLast = 0x5f; break;
+                case 4: ucFirst = 0x60; ucLast = 0x6f; break;
+                case 5: ucFirst = 0x70; ucLast = 0x7e; break;
+                }
+            }
+            else
+            {
+                ucFirst = ucNext;
+                ucLast = ucNext + ucRows - 1;
+            }
+            for (int c = ucFirst; c <= ucLast; c++)
+            {
+                SDxGlyph& rsGlyph = rsFont.m_cGlyphs[c];
+                TrimGlyph(pcTextSurface, (RECT*)&rcCell, (RECT*)&rsGlyph.m_rc);
+                rsGlyph.m_iHeight = rsGlyph.m_rc.GetHeight();
+                rsGlyph.m_iWidth = rsGlyph.m_rc.GetWidth();
+                rcCell.top += iCellHeight;
+                rcCell.bottom += iCellHeight;
+            }
+            iLeft += iCellWidth;
+            ucNext += ucRows;
+        }
+        SDxGlyph& rsSpace = rsFont.m_cGlyphs[' '];
+        rsSpace.m_iWidth = 3;
+        rsSpace.m_iHeight = iCellHeight;
+        rsSpace.m_rc.SetArea(255 - iCellWidth, 255 - iCellHeight, rsSpace.m_iWidth, rsSpace.m_iHeight);
+        pcTextSurface->Unlock(-1, NULL);
+    }
+    for (i = 0; i < m_cFonts.m_uCount; i++)
+    {
+        CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
+        CDxSurface* pcCompatibleSurface = m_pImageMgr->GetSurface(m_cFonts[i].m_dwSurface, NULL);
+#line 272
+        AOA_ASSERT(pcCompatibleSurface);
+        for (; pcNode != NULL; pcNode = pcNode->m_pcNext)
+            pcNode->m_pcItem->SetSurface(pcCompatibleSurface);
+    }
+}
+
+// FUNCTION: 0x553c90 ?FindTextA@CDxTextMgr@@QAEKPBDH@Z
+DWORD CDxTextMgr::FindText(const char* pcText, int iFont)
+{
+    for (CDxTextNode* pcNode = m_cFonts[iFont].m_cItems.m_pcFirstNode; pcNode != NULL;
+         pcNode = pcNode->m_pcNext)
+    {
+        if (!pcNode->m_pcItem->m_bUnk88 && pcText && pcNode->m_pcItem->m_cText == pcText)
+            break;
+    }
+    if (pcNode)
+    {
+        pcNode->m_pcItem->m_iRefs++;
+        return pcNode->m_pcItem->m_dwId;
+    }
+    CDxTextItem* pcItem = NewItem(iFont);
+    pcItem->m_iFont = iFont;
+    pcItem->m_bUnk88 = false;
+    pcItem->m_bLayered = false;
+    pcItem->m_iRefs = 1;
+    if (m_pTarget)
+        pcItem->SetSurface(m_pImageMgr->GetSurface(m_cFonts[iFont].m_dwSurface, NULL));
+    pcItem->m_cText = pcText;
+    RenderText(pcItem, true);
+    pcItem->GetFrameRect(0);
+    return pcItem->m_dwId;
+}
+
+// FUNCTION: 0x553e20 ?CreateText@CDxTextMgr@@QAEKPBDH_NH@Z
+DWORD CDxTextMgr::CreateText(const char* pcText, int iFont, bool bLayered, int iWidth)
+{
+    CDxTextItem* pcItem = NewItem(iFont);
+    pcItem->m_iFont = iFont;
+    pcItem->m_bLayered = bLayered;
+    pcItem->m_bUnk88 = true;
+    pcItem->m_iRefs = 1;
+    SIZE* pSize = &pcItem->m_size;
+    if (pcText)
+    {
+        pcItem->m_cText = pcText;
+        Measure(pcText, &m_cFonts[iFont], pSize);
+        if (iWidth > pSize->cx)
+            pSize->cx = iWidth;
+    }
+    else
+    {
+        Measure("Q", &m_cFonts[iFont], pSize);
+        pSize->cx = iWidth;
+    }
+    if (m_pTarget)
+    {
+        pcItem->SetSurface(m_pImageMgr->GetSurface(m_cFonts[iFont].m_dwSurface, NULL));
+        pcItem->Resize(pSize->cx, pSize->cy, 0);
+    }
+    if (pcText)
+        RenderText(pcItem, false);
+    return pcItem->m_dwId;
 }
 
 // FUNCTION: 0x553c10
@@ -58,16 +282,16 @@ int CDxTextMgr::AddLayer()
     return m_cLayers.Add(1, NULL);
 }
 
-// FUNCTION: 0x5534d0
+// FUNCTION: 0x5534d0 ?GetInfo@CDxTextMgr@@QAEPAKK@Z
 DWORD* CDxTextMgr::GetInfo(DWORD dwId)
 {
     CDxTextNode* pcNode = Find(dwId);
     if (pcNode == NULL)
         return NULL;
-    return pcNode->m_pcItem->m_adwInfo;
+    return (DWORD*)&pcNode->m_pcItem->m_size;
 }
 
-// FUNCTION: 0x553530
+// FUNCTION: 0x553530 ?GetTextInfo@CDxTextMgr@@QAE_NKPAUSDxTextInfo@@@Z
 bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo)
 {
 #line 120
@@ -76,17 +300,15 @@ bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo)
     if (pcNode == NULL)
         return false;
     CDxTextItem* pcItem = pcNode->m_pcItem;
-    psRetInfo->m_adwInfo[0] = pcItem->m_adwInfo[0];
-    psRetInfo->m_adwInfo[1] = pcItem->m_adwInfo[1];
-    psRetInfo->m_adwUnk08[0] = pcItem->m_adwUnk70[0];
-    psRetInfo->m_adwUnk08[1] = pcItem->m_adwUnk70[1];
-    psRetInfo->m_adwUnk08[2] = pcItem->m_adwUnk70[2];
-    psRetInfo->m_adwUnk08[3] = pcItem->m_adwUnk70[3];
+    psRetInfo->m_adwInfo[0] = pcItem->m_size.cx;
+    psRetInfo->m_adwInfo[1] = pcItem->m_size.cy;
+    psRetInfo->m_sMinUV = pcItem->m_sMinUV;
+    psRetInfo->m_sMaxUV = pcItem->m_sMaxUV;
     psRetInfo->m_dwFrame = pcItem->GetFrame(0)->m_dwHandle;
     return true;
 }
 
-// FUNCTION: 0x5543e0
+// FUNCTION: 0x5543e0 ?RemoveText@CDxTextMgr@@QAEXK@Z
 void CDxTextMgr::RemoveText(DWORD dwId)
 {
     CDxTextNode* pcNode = Find(dwId);
@@ -114,6 +336,7 @@ void CDxTextMgr::Measure(const char* pcText, int iFont, SIZE* pSize)
 }
 
 // FUNCTION: 0x5544a0 ?Measure@CDxTextMgr@@QAEXPBDPAUSDxFont@@PAUtagSIZE@@@Z
+// Near miss: 149 bytes, the exe keeps the glyph array and the spacing in stack slots.
 void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
 {
     unsigned int i = 0;
@@ -137,6 +360,7 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
 }
 
 // FUNCTION: 0x554540 ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
+// Near miss: 266 bytes, the exe keeps this in a stack slot and the surface in ebp.
 void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
 {
     if (m_pTarget == NULL || m_pImageMgr == NULL || !g_pDx7Api->m_bActive)
@@ -152,15 +376,16 @@ void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
         g_cLog.Printf("Warning (CDxTextMgr::ClearTextSurface) clear failed HRESULT(%s).",
                       DxErrorString(hr));
     DrawString(&pcItem->m_cText, pcSurface, prc, pcItem->m_iFont, 0);
-    if (pcItem->m_size.cx <= iWidth)
-        iWidth = pcItem->m_size.cx;
+    int iUsed = iWidth;
+    if (iWidth >= pcItem->m_size.cx)
+        iUsed = pcItem->m_size.cx;
     RECT* prcTex = pcItem->GetTextureRect(0);
     float fTexW = (float)(prcTex->right - prcTex->left + 1);
     float fTexH = (float)(prcTex->bottom - prcTex->top + 1);
-    pcItem->m_afUV[0] = pcItem->m_afUV[2] = prc->left / fTexW;
-    pcItem->m_afUV[1] = pcItem->m_afUV[3] = prc->top / fTexH;
-    pcItem->m_afUV[2] += iWidth / fTexW;
-    pcItem->m_afUV[3] += pcItem->m_size.cy / fTexH;
+    pcItem->m_sMaxUV.u = pcItem->m_sMinUV.u = prc->left / fTexW;
+    pcItem->m_sMaxUV.v = pcItem->m_sMinUV.v = prc->top / fTexH;
+    pcItem->m_sMaxUV.u += iUsed / fTexW;
+    pcItem->m_sMaxUV.v += pcItem->m_size.cy / fTexH;
 }
 
 // FUNCTION: 0x554680
@@ -172,17 +397,23 @@ void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, RECT* prc)
                       DxErrorString(hr));
 }
 
-// The node with ID uId, or NULL (the list's Find, open-coded).
-template <class T>
-inline CLinkIDNode<T, unsigned int>* FindNode(CLinkIDList<T>* pcList, unsigned int uId)
+// the batch of the texture dwTexture, made if there is none
+static inline CGfxList* GetBatch(CLinkIDList<CGfxList>* pcBatches, int iFilter, CDxTextItem* pcItem)
 {
-    for (CLinkIDNode<T, unsigned int>* pcNode = pcList->m_pcFirstNode; pcNode != NULL;
-         pcNode = pcNode->m_pcNext)
+    unsigned int dwTexture = pcItem->GetFrame(0)->m_dwHandle;
+    CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches[iFilter].FindNode(dwTexture);
+    CGfxList* pcFVF;
+    if (pcBatch == NULL || (pcFVF = pcBatch->m_pcItem) == NULL)
     {
-        if (pcNode->m_cID == uId)
-            return pcNode;
+        pcBatch = pcBatches[iFilter].AddNode();
+        pcBatch->SetNodeID(dwTexture);
+        pcFVF = pcBatch->m_pcItem;
+        pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
+        pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
+        pcFVF->SetTexCount(1);
+        pcFVF->Rebuild();
     }
-    return NULL;
+    return pcFVF;
 }
 
 // FUNCTION: 0x5541e0 ?PlaceText@CDxTextMgr@@QAEXHPAVCDxTextItem@@KKPAUtagPOINT@@_NH@Z
@@ -191,12 +422,11 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
 {
     RECT* prcFrame = pcItem->GetFrameRect(0);
     int iWidth = prcFrame->right - prcFrame->left + 1;
-    if ((int)pcItem->m_adwInfo[0] < iWidth)
-        iWidth = pcItem->m_adwInfo[0];
-    int iHeight = pcItem->m_adwInfo[1];
+    if (pcItem->m_size.cx < iWidth)
+        iWidth = pcItem->m_size.cx;
     SRect rc;
-    rc.left = ppt->x;
-    rc.top = ppt->y;
+    rc.SetOrigin(ppt->x, ppt->y);
+    int iHeight = pcItem->m_size.cy;
     switch (iAlign)
     {
     case 1:
@@ -210,11 +440,10 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
     rc.bottom = rc.top + iHeight - 1;
     if (pcItem->m_bLayered)
     {
-        CLinkIDList<SDxTextDraw>* pcLayer = &m_cLayers[iLayer];
-        CLinkIDNode<SDxTextDraw, unsigned int>* pcNode = FindNode(pcLayer, pcItem->m_dwId);
+        CLinkIDNode<SDxTextDraw, unsigned int>* pcNode = m_cLayers[iLayer].FindNode(pcItem->m_dwId);
         if (pcNode == NULL)
         {
-            pcNode = pcLayer->AddNode();
+            pcNode = m_cLayers[iLayer].AddNode();
             pcNode->SetNodeID(pcItem->m_dwId);
         }
         SDxTextDraw* psDraw = pcNode->m_pcItem;
@@ -227,30 +456,150 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
         psDraw->m_iFilter = bLinear ? 1 : 0;
         return;
     }
-    int iFilter = bLinear ? 1 : 0;
-    DWORD dwTexture = pcItem->GetFrame(0)->m_dwHandle;
-    CLinkIDList<CGfxList>* pcBatches = &m_acBatches[iFilter];
-    CLinkIDNode<CGfxList, unsigned int>* pcBatch = FindNode(pcBatches, dwTexture);
+    CGfxList* pcFVF = GetBatch(m_acBatches, bLinear ? 1 : 0, pcItem);
+#line 607
+    AOA_ASSERT(pcFVF);
+    int wVertex = pcFVF->Enable(1);
+    pcFVF->SetColor(wVertex, 4, dwColor);
+    pcFVF->SetPosition(wVertex, &rc, 0, 1.0f);
+    pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_sMinUV.u, &pcItem->m_sMaxUV.u);
+}
+
+// FUNCTION: 0x554780 ?DrawString@CDxTextMgr@@QAEXPAVCStr@@PAVCDxSurface@@PAUtagRECT@@H_N@Z
+void CDxTextMgr::DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int iFont, bool bClear)
+{
+    if (pcSurface == NULL || m_pImageMgr == NULL)
+        return;
+    SDxFont* psFont = &m_cFonts[iFont];
+    CDxSurface* pcFontSurface = m_pImageMgr->GetSurface(psFont->m_dwSurface, NULL);
+    if (pcFontSurface == NULL)
+        return;
+    if (bClear)
+    {
+        CSize cSize(prc->right - prc->left + 1, prc->bottom - prc->top + 1);
+        if (cSize.cx == 0 || cSize.cy == 0)
+        {
+            g_cLog.Printf("Error (ComposeTextTexture) String(%s) invalid tgtrect(%d %d %d %d)",
+                          pcText->Str(), prc->left, prc->top, prc->right, prc->bottom);
+            return;
+        }
+        HRESULT hr = pcSurface->Fill(prc, 0);
+        if (hr != DD_OK)
+            g_cLog.Printf("(Warning) Text texture background erase blt failed HRESULT(%s). TgtPos(%d %d)",
+                          DxErrorString(hr), prc->left, prc->right);
+    }
+    int iWidth = prc->right - prc->left + 1;
+    const char* pcChars = pcText->Str();
+    POINT pt;
+    pt.x = prc->left;
+    pt.y = prc->top;
+    int iHeight = prc->bottom - prc->top + 1;
+    bool bCut = false;
+    int iDotWidth = psFont->m_cGlyphs['.'].m_iWidth;
+    int iLast = pcText->GetLength() - 1;
+    int i = 0;
+    while (!bCut)
+    {
+        if (i > iLast)
+            break;
+        unsigned char c = pcChars[i];
+        SDxGlyph* psGlyph = &psFont->m_cGlyphs[c >= 0x80 ? '*' : c];
+        int iGlyphWidth = psGlyph->m_iWidth;
+        int iX = pt.x - prc->left;
+        if (iX + iGlyphWidth > iWidth)
+        {
+            if (iX + iDotWidth > iWidth)
+                return;
+            bCut = true;
+            psGlyph = &psFont->m_cGlyphs['.'];
+        }
+        SRect rcSource;
+        rcSource = psGlyph->m_rc;
+        if (psGlyph->m_iHeight > iHeight)
+            rcSource.bottom = rcSource.top + iHeight - 1;
+        rcSource.bottom &= ~1;
+        HRESULT hr = pcFontSurface->Blit(pcSurface, &pt, &rcSource);
+        if (hr != DD_OK)
+            g_cLog.Printf("(Warning) BltFastToSurface for Text construction failed HRESULT(%s) lFillHeight(%d) (%c) Rect(%d %d %d %d) btm(%d)",
+                          DxErrorString(hr), iHeight, pcChars[i], rcSource.left, rcSource.top,
+                          rcSource.right, rcSource.bottom, psGlyph->m_rc.bottom);
+        pt.x += iGlyphWidth + psFont->m_iSpacing;
+        i++;
+    }
+}
+
+// FUNCTION: 0x5549f0 ?TrimGlyph@CDxTextMgr@@QAEXPAVCDxSurface@@PAUtagRECT@@1@Z
+// Near miss: 77 bytes, only the tail: the exe loads iMaxY into ecx again.
+void CDxTextMgr::TrimGlyph(CDxSurface* pcSurface, RECT* prcCell, RECT* prcGlyph)
+{
+    int iMinX = prcCell->right;
+    int iMinY = prcCell->bottom;
+    int iMaxX = prcCell->left;
+    int iMaxY = prcCell->top;
+    DWORD dwMask = ~pcSurface->GetSurface(-1).m_sAlpha.m_dwMask;
+    if (pcSurface->GetSurface(-1).m_sAlpha.m_dwMask == 0)
+    {
+        if (pcSurface->m_uBitCount == 32)
+            dwMask = 0xffffff;
+        else
+        {
+            DWORD dwBitCounts = pcSurface->GetSurface(-1).m_dwUnkc0;
+            if (dwBitCounts == 0x4444)
+                dwMask = 0xfff;
+            else if (dwBitCounts == 0x1555)
+                dwMask = 0xefff;
+        }
+    }
+    else if (pcSurface->m_uBitCount <= 16)
+        dwMask &= 0xffff;
+    for (int y = iMaxY; y <= prcCell->bottom; y++)
+    {
+        for (int x = prcCell->left; x <= prcCell->right; x++)
+        {
+            if (pcSurface->GetPixel(x, y) & dwMask)
+            {
+                if (x < iMinX)
+                    iMinX = x;
+                if (x > iMaxX)
+                    iMaxX = x;
+                if (y < iMinY)
+                    iMinY = y;
+                if (y > iMaxY)
+                    iMaxY = y;
+            }
+        }
+    }
+    if (iMinX > iMaxX)
+    {
+        int iSwap = iMinX;
+        iMinX = iMaxX;
+        iMaxX = iSwap;
+    }
+    if (iMaxY < prcCell->bottom)
+        iMaxY = prcCell->bottom;
+    ((SRect*)prcGlyph)->Set(iMinX, prcCell->top, iMaxX, iMaxY);
+}
+
+// the same for Draw, where the list's Find stays a call
+static inline CGfxList* GetDrawBatch(CLinkIDList<CGfxList>* pcBatches, int iFilter, unsigned int dwTex)
+{
+    unsigned int dwTexture = dwTex;
+    CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches[iFilter].Find(dwTexture);
     CGfxList* pcFVF;
     if (pcBatch == NULL || (pcFVF = pcBatch->m_pcItem) == NULL)
     {
-        pcBatch = pcBatches->AddNode();
+        pcBatch = pcBatches[iFilter].AddNode();
         pcBatch->SetNodeID(dwTexture);
         pcFVF = pcBatch->m_pcItem;
         pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
         pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
         pcFVF->SetTexCount(1);
         pcFVF->Rebuild();
-#line 607
-        AOA_ASSERT(pcFVF);
     }
-    WORD wVertex = pcFVF->Enable(1);
-    pcFVF->SetColor(wVertex, 4, dwColor);
-    pcFVF->SetPosition(wVertex, &rc, 0, 1.0f);
-    pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_afUV[0], &pcItem->m_afUV[2]);
+    return pcFVF;
 }
 
-// FUNCTION: 0x554b50
+// FUNCTION: 0x554b50 ?Draw@CDxTextMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_pImageMgr == NULL)
@@ -267,26 +616,13 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
             CDxTextItem* pcItem = pcNode->m_pcItem;
             if (pcItem->m_bLayered)
             {
-                DWORD dwTexture = pcItem->GetFrame(0)->m_dwHandle;
-                CLinkIDList<CGfxList>* pcBatches = &m_acBatches[psDraw->m_iFilter];
-                CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches->Find(dwTexture);
-                CGfxList* pcFVF;
-                if (pcBatch == NULL || (pcFVF = pcBatch->m_pcItem) == NULL)
-                {
-                    pcBatch = pcBatches->AddNode();
-                    pcBatch->SetNodeID(dwTexture);
-                    pcFVF = pcBatch->m_pcItem;
-                    pcFVF->m_ePrimType = D3DPT_TRIANGLELIST;
-                    pcFVF->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE);
-                    pcFVF->SetTexCount(1);
-                    pcFVF->Rebuild();
+                CGfxList* pcFVF = GetDrawBatch(m_acBatches, psDraw->m_iFilter, pcItem->GetTexID());
 #line 999
-                    AOA_ASSERT(pcFVF);
-                }
-                WORD wVertex = pcFVF->Enable(1);
+                AOA_ASSERT(pcFVF);
+                int wVertex = pcFVF->Enable(1);
                 pcFVF->SetColor(wVertex, 4, psDraw->m_dwColor);
                 pcFVF->SetPosition(wVertex, &psDraw->m_rc, 0, 1.0f);
-                pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_afUV[0], &pcItem->m_afUV[2]);
+                pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_sMinUV.u, &pcItem->m_sMaxUV.u);
             }
         }
     }
@@ -304,8 +640,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 
     for (unsigned int i = 0; i < 2; i++)
     {
-        CLinkIDList<CGfxList>* pcBatches = &m_acBatches[i];
-        if (pcBatches->m_uNodeCount == 0)
+        if (m_acBatches[i].m_uNodeCount == 0)
             continue;
         switch (i)
         {
@@ -318,7 +653,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
             pcStage->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
             break;
         }
-        for (CLinkIDNode<CGfxList, unsigned int>* pcBatch = pcBatches->m_pcFirstNode;
+        for (CLinkIDNode<CGfxList, unsigned int>* pcBatch = m_acBatches[i].m_pcFirstNode;
              pcBatch != NULL; pcBatch = pcBatch->m_pcNext)
         {
             if (pcBatch->m_pcItem->GetVertexCount() != 0)
@@ -331,7 +666,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
     }
 }
 
-// FUNCTION: 0x553f60
+// FUNCTION: 0x553f60 ?SetText@CDxTextMgr@@QAEXKPBD@Z
 void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
 {
     CDxTextNode* pcNode = Find(dwId);
@@ -345,7 +680,7 @@ void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
     }
 }
 
-// FUNCTION: 0x554030
+// FUNCTION: 0x554030 ?PlaceNumber@CDxTextMgr@@QAEXHKHKKPAUtagPOINT@@_NH@Z
 void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
                              POINT* ppt, bool bLinear, int iAlign)
 {
@@ -362,7 +697,7 @@ void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, 
     PlaceText(iLayer, pcItem, dwColor, dwUnused, ppt, bLinear, iAlign);
 }
 
-// FUNCTION: 0x5540e0
+// FUNCTION: 0x5540e0 ?PlaceText@CDxTextMgr@@QAEXHKPBDKKPAUtagPOINT@@_NH@Z
 void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor,
                            DWORD dwUnused, POINT* ppt, bool bLinear, int iAlign)
 {
@@ -403,6 +738,13 @@ void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int i
 }
 
 // Template instantiations emitted in this obj (code in UtilCode\LinkList.hpp):
+// FUNCTION: 0x5553b0 ?AddNode@?$CLinkIDList@VCDxTextItem@@I@@QAEPAV?$CLinkIDNode@VCDxTextItem@@I@@XZ
+// FUNCTION: 0x5559f0 ?Add@?$CVarArray@USDxGlyph@@@@QAEIIPBUSDxGlyph@@@Z
+// FUNCTION: 0x555820 ?Remove@?$CVarArray@USDxFont@@@@QAEXJJ@Z
+// FUNCTION: 0x555ba0 ?Add@?$CVarArray@USDxFont@@@@QAEIIPBUSDxFont@@@Z
+// FUNCTION: 0x555ec0 ??0SDxFont@@QAE@XZ
+// FUNCTION: 0x555110 ??1?$CVarArray@USDxFont@@@@QAE@XZ
+// FUNCTION: 0x555510 ??_G?$CLinkIDNode@VCDxTextItem@@I@@UAEPAXI@Z
 // FUNCTION: 0x554e20 ?AddNode@?$CLinkIDList@VCGfxList@@I@@QAEPAV?$CLinkIDNode@VCGfxList@@I@@XZ
 // FUNCTION: 0x555150 ??_G?$CLinkIDNode@VCGfxList@@I@@UAEPAXI@Z
 // FUNCTION: 0x554f80 ?AddNode@?$CLinkIDList@USDxTextDraw@@I@@QAEPAV?$CLinkIDNode@USDxTextDraw@@I@@XZ
@@ -420,8 +762,7 @@ SDxFont::~SDxFont()
 // The layer array's destructor, kept out of line from this obj.
 // FUNCTION: 0x5550d0 ??1?$CVarArray@V?$CLinkIDList@USDxTextDraw@@I@@@@QAE@XZ
 
-// The glyph array's Remove, kept out of line from this obj. Near miss: the
-// original copies each 0x18-byte glyph with six movs, ours with rep movsd.
+// The glyph array's Remove, kept out of line from this obj.
 // FUNCTION: 0x555f70 ?Remove@?$CVarArray@USDxGlyph@@@@QAEXJJ@Z
 
 // Compiled from headers in this file:

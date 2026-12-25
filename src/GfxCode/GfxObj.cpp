@@ -10,6 +10,11 @@
 #define GFXOBJ_DATAID       0x500010d
 #define GFXOBJ_VERSION      0x10001
 
+// An object with a larger box is hit where its triangles are (placeholder name).
+#define GFXOBJ_BIG          500.0f
+
+extern DWORD g_dwFps;               // 0x5e451c
+
 // FUNCTION: 0x503b00 ??0CGfxObj@@QAE@XZ
 CGfxObj::CGfxObj()
 {
@@ -247,6 +252,265 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             m_bProjected = true;
         }
     }
+}
+
+static inline void SwapHits(CVarArray<SGfxHit>& rcHits, int iA, int iB)
+{
+    SGfxHit sHit = rcHits[iA];
+    rcHits[iA] = rcHits[iB];
+    rcHits[iB] = sHit;
+}
+
+// from the frame's axes to the ones that it is given in
+static inline void Turn(CFrame* pcFrame, CVector* pvVec)
+{
+    pvVec->Set((pcFrame->m_vDir.x * pvVec->z + pcFrame->m_vUp.x * pvVec->y) + pcFrame->m_vRight.x * pvVec->x,
+        (pcFrame->m_vRight.y * pvVec->x + pcFrame->m_vDir.y * pvVec->z) + pcFrame->m_vUp.y * pvVec->y,
+        (pcFrame->m_vRight.z * pvVec->x + pcFrame->m_vDir.z * pvVec->z) + pcFrame->m_vUp.z * pvVec->y);
+}
+
+// FUNCTION: 0x504d30 ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// Near miss: two instructions of a sum are ordered differently..
+bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* psSel)
+{
+#line 565
+    AOA_ASSERT(psSel);
+    psSel->m_cHits.RemoveAll();
+    if (fMaxDist < 0.001f)
+        return false;
+    if (psSel->m_bList)
+    {
+        CVector vStart = rvStart;
+        CVector vDir = rvDir;
+        ToLocalPos(&vStart.x, &vStart.y, &vStart.z);
+        CMatrix* pcMatrix = GetWorldMatrix();
+        pcMatrix->TransformBack(&vDir, false);
+        return CGfxItemBase::HitTest(vStart, vDir, fMaxDist, psSel);
+    }
+
+    bool bHit = false;
+    SGfxHit sHit;
+    if (psSel->GetUnk0c0())
+    {
+        for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxMesh* pcMesh = pcNode->m_pcItem;
+            if (!psSel->IsSkipped((DWORD)pcMesh) && pcMesh->m_bSizeOk && pcMesh->m_bEnabled
+                && pcMesh->HitTest(rvStart, rvDir, fMaxDist, psSel))
+            {
+                bHit = true;
+                if (psSel->m_bUnk10)
+                    break;
+            }
+        }
+    }
+    if (psSel->GetUnk0c1() && !(bHit & psSel->m_bUnk10))
+    {
+        for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CGfxDummy* pcDummy = pcNode->m_pcItem;
+            if (!psSel->IsSkipped((DWORD)pcDummy) && pcDummy->HitTest(rvStart, rvDir, fMaxDist, psSel))
+            {
+                bHit = true;
+                if (psSel->m_bUnk10)
+                    break;
+            }
+        }
+    }
+    if (bHit)
+    {
+        CFrame* pcFrame = m_cNode.GetMatrix();
+        CVarArray<SGfxHit>& rcHits = psSel->m_cHits;
+        // the nearest first
+        int i = 0;
+        int iHits = psSel->m_cHits.GetCount();
+        for (; i < iHits; )
+        {
+            int iTo = i;
+            for (int j = i + 1; j < iHits; j++)
+            {
+                if (rcHits[iTo].m_fDist > rcHits[iTo + 1].m_fDist)
+                    iTo++;
+                else
+                    break;
+            }
+            if (iTo != i)
+            {
+                sHit = rcHits[iTo];
+                rcHits[iTo] = rcHits[i];
+                rcHits[i] = sHit;
+                continue;
+            }
+            for (j = 0; j < iHits; j++)
+            {
+                if (rcHits[j].m_fDist > rcHits[i].m_fDist)
+                {
+                    sHit = rcHits[j];
+                    rcHits[j] = rcHits[i];
+                    rcHits[i] = sHit;
+                    break;
+                }
+            }
+            i++;
+        }
+        for (i = 0; i < iHits; i++)
+        {
+            SGfxHit& rsHit = psSel->m_cHits[i];
+            if (rsHit.m_bUnk04)
+            {
+                rsHit.m_vNormal = rsHit.m_vLocalNormal;
+                Turn(pcFrame, (CVector*)&rsHit.m_vNormal);
+                *(CVector*)&rsHit.m_vPos += rsHit.m_pcItem->GetPos();
+            }
+        }
+    }
+    return bHit;
+}
+
+// FUNCTION: 0x505130 ?Touches@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
+bool CGfxObj::Touches(CGfxObj* pcOther, SGfxTouch* psTouch)
+{
+    psTouch->m_bHasNormal = false;
+    if (pcOther->GetPos().GetDistance(GetPos()) - (pcOther->m_fRadius + m_fRadius) > 0.0f)
+        return false;
+    UpdateCorners();
+    pcOther->UpdateCorners();
+    if (pcOther->m_cBox.m_fRadius <= GFXOBJ_BIG && m_cBox.m_fRadius <= GFXOBJ_BIG)
+    {
+        // whether the ranges overlap on each axis
+        bool abHit[3] = { false, false, false };
+        CVector* apvLow[3];
+        CVector* apvHigh[3];
+        for (int i = 0; i < 3; i++)
+        {
+            int iLow = m_aiLowest[i];
+            int iHigh = iLow & 1 ? iLow - 1 : iLow + 1;
+            int iOtherLow = pcOther->m_aiLowest[i];
+            int iOtherHigh = iOtherLow & 1 ? iOtherLow - 1 : iOtherLow + 1;
+            apvLow[i] = &m_avCorners[iLow];
+            apvHigh[i] = &m_avCorners[iHigh];
+            CVector* pvLow = &pcOther->m_avCorners[iOtherLow];
+            CVector* pvHigh = &pcOther->m_avCorners[iOtherHigh];
+            if (i == 0)
+            {
+                if (pvHigh->x > apvLow[i]->x && pvHigh->x < apvHigh[i]->x)
+                    abHit[0] = true;
+                else if (apvHigh[i]->x > pvLow->x && apvHigh[i]->x < pvHigh->x)
+                    abHit[0] = true;
+            }
+            else if (i == 1)
+            {
+                if (pvHigh->y > apvLow[i]->y && pvHigh->y < apvHigh[i]->y)
+                    abHit[1] = true;
+                else if (apvHigh[i]->y > pvLow->y && apvHigh[i]->y < pvHigh->y)
+                    abHit[1] = true;
+            }
+            else if (i == 2)
+            {
+                if (pvHigh->z > apvLow[i]->z && pvHigh->z < apvHigh[i]->z
+                    || apvHigh[i]->z > pvLow->z && apvHigh[i]->z < pvHigh->z)
+                    abHit[2] = true;
+            }
+            if (abHit[i] != true)
+                return false;
+        }
+        return true;
+    }
+    if (pcOther->m_cBox.m_fRadius > GFXOBJ_BIG)
+        return TouchesMeshes(pcOther, psTouch);
+    if (m_cBox.m_fRadius > GFXOBJ_BIG)
+        return pcOther->TouchesMeshes(this, psTouch);
+    return true;
+}
+
+// FUNCTION: 0x505390 ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
+// Near miss: GetLengthSq is expanded and the locals are placed differently..
+bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
+{
+    CFrame* pcFrame = pcOther->m_cNode.GetMatrix();
+    CVector vRel = GetPos() - pcOther->GetPos();
+    pcFrame->TransformBack(&vRel, false);
+    vRel.x = -vRel.x;
+    vRel.y = -vRel.y;
+
+    // the box in the other object's axes, two of them turned round
+    CVector avCorners[ceCorners];
+    float fLowX = 0;
+    float fLowY = 0;
+    float fLowZ = 0;
+    int aiLowest[3];
+    for (int i = 0; i < ceCorners; i++)
+    {
+        avCorners[i] = m_avCorners[i];
+        avCorners[i].x -= GetPos().x;
+        avCorners[i].y -= GetPos().y;
+        avCorners[i].z -= GetPos().z;
+        pcFrame->TransformBack(&avCorners[i], false);
+        if (fLowX > avCorners[i].x)
+        {
+            fLowX = avCorners[i].x;
+            aiLowest[0] = i;
+        }
+        if (fLowY > avCorners[i].y)
+        {
+            fLowY = avCorners[i].y;
+            aiLowest[1] = i;
+        }
+        if (fLowZ > avCorners[i].z)
+        {
+            fLowZ = avCorners[i].z;
+            aiLowest[2] = i;
+        }
+        avCorners[i].x = -(avCorners[i].x + vRel.x);
+        avCorners[i].y = -(avCorners[i].y + vRel.y);
+        avCorners[i].z = avCorners[i].z + vRel.z;
+    }
+
+    // three edges, and the way of the middle until the next frame
+    CVector* apvFrom[4];
+    CVector* apvTo[4];
+    for (i = 0; i < 3; i++)
+    {
+        int iLow = aiLowest[i];
+        int iHigh = iLow & 1 ? iLow - 1 : iLow + 1;
+        apvFrom[i] = &avCorners[iLow];
+        apvTo[i] = &avCorners[iHigh];
+    }
+    CVector vMiddle;
+    vMiddle = *apvTo[0] - *apvFrom[0];
+    vMiddle *= 0.5f;
+    vMiddle += *apvFrom[0];
+    apvFrom[3] = &vMiddle;
+    CVector vWay = GetVelocity();
+    float fSpeed = sqrtf(vWay.GetLengthSq());
+    float fWay = fSpeed;
+    if (fSpeed == 0.0f)
+        fSpeed = 1.0f;
+    fWay /= g_dwFps + 1;
+    CVector vEnd = vMiddle;
+    apvTo[3] = &vEnd;
+    pcFrame->TransformBack(&vWay, false);
+    vWay /= fSpeed;
+    vWay *= fWay;
+    vEnd += vWay;
+    int iLines = 3;
+    if (fWay > m_fRadius)
+        iLines = 4;
+
+    for (CGfxMeshNode* pcNode = pcOther->m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxMesh* pcMesh = pcNode->m_pcItem;
+        if (pcMesh->m_bSizeOk && pcMesh->m_bEnabled && pcMesh->Touches(apvFrom, apvTo, iLines, psTouch) == true)
+        {
+            if (psTouch->m_bNormal)
+            {
+                psTouch->m_vNormal = psTouch->m_vLocalNormal;
+                Turn(pcFrame, &psTouch->m_vNormal);
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 // FUNCTION: 0x505850 ?IsAhead@CGfxObj@@QAE_NPAVCGfxItemBase@@MM@Z

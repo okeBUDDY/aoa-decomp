@@ -21,8 +21,8 @@ CDxQuad::CDxQuad() : m_cPlace(true)
     m_bTurns = true;
     m_bUpright = false;
     m_bVisible = false;
-    m_fWidth = 10.0f;
-    m_fHeight = 10.0f;
+    m_sSize.m_fWidth = 10.0f;
+    m_sSize.m_fHeight = 10.0f;
     m_vPos.Set(0.0f, 0.0f, 0.0f);
     m_vRight.Set(-1.0f, 0.0f, 0.0f);
     m_vUp.Set(0.0f, 0.0f, 1.0f);
@@ -77,26 +77,26 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     }
     m_vToQuad.DivideBy(m_fDist);
 
-    m_fDrawnWidth = m_fWidth;
-    m_fDrawnHeight = m_fHeight;
-    float fSize = m_fWidth > m_fHeight ? m_fWidth : m_fHeight;
+    m_fDrawnWidth = m_sSize.m_fWidth;
+    m_fDrawnHeight = m_sSize.m_fHeight;
+    float fSize = m_sSize.m_fWidth > m_sSize.m_fHeight ? m_sSize.m_fWidth : m_sSize.m_fHeight;
     float fScreenSize = fSize * psView->m_fUnk98 / m_fDist;
     if (fScreenSize < m_fMinSize)
     {
-        m_fDrawnWidth = m_fWidth * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
-        m_fDrawnHeight = m_fHeight * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnWidth = m_sSize.m_fWidth * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnHeight = m_sSize.m_fHeight * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
         fSize = m_fMinSize;
     }
     else if (fScreenSize > m_fMaxSize)
     {
-        m_fDrawnWidth = m_fWidth * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
-        m_fDrawnHeight = m_fHeight * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnWidth = m_sSize.m_fWidth * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnHeight = m_sSize.m_fHeight * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
         fSize = m_fMaxSize;
     }
 
     if (!(fSize > 10.0f && m_bPart))
     {
-        float fCos = m_vToQuad.Dot(psView->m_vDir.x, psView->m_vDir.y, psView->m_vDir.z);
+        float fCos = m_vToQuad.Dot(psView->m_cFrame.m_vDir.x, psView->m_cFrame.m_vDir.y, psView->m_cFrame.m_vDir.z);
         if (fCos <= 0.5f)
         {
             m_bVisible = false;
@@ -113,7 +113,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 
     if (m_bUpright)
     {
-        m_vUp.Cross(m_vToQuad, psView->m_vRight);
+        m_vUp.Cross(m_vToQuad, psView->m_cFrame.m_vRight);
         m_vUp.NormalizeLen();
     }
     if (m_bTurns)
@@ -131,7 +131,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     if (m_fSpin != 0.0f)
     {
         m_cPlace.RotateDir(m_fAngle);
-        m_fAngle += psView->m_dwUnk04 * 0.001f * m_fSpin;
+        m_fAngle += psView->m_dwElapsed * 0.001f * m_fSpin;
         if (m_fAngle >= MATRIX_PI * 2)
             m_fAngle -= MATRIX_PI * 2;
     }

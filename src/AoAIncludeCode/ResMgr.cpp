@@ -219,8 +219,8 @@ CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
     pcDataHdlr = new CDataHdlr(NULL, 0);
 #line 491 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
     AOA_ASSERT(pcDataHdlr);
-    pcDataHdlr->m_bUnk174 = false;
-    pcDataHdlr->m_bUnk175 = true;
+    pcDataHdlr->m_bCaseSensitive = false;
+    pcDataHdlr->m_bWild = true;
     if (!pcDataHdlr->Create(cFile, 0))
     {
         g_cLog.Printf("[GetDataHdlr] unable to find data file [%s]", cFile.Str());

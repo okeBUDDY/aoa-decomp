@@ -53,6 +53,7 @@ public:
     void SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify);   // 0x4ebc70 the owner draws the parts
     void SetVisibleParts(bool bSelf, bool bThumb, bool bDown);              // 0x4ebd40
     void SetHasHover(bool bUp, bool bThumb, bool bDown);                    // 0x4ebda0
+    void SetHasHover(bool b) { SetHasHover(b, b, b); }
     void SetPos(int iPos, bool bNotify);             // 0x4ebe30
     void SetRange(int iMin, int iMax);               // 0x4ebf80
     void SetMax(int iMax);                           // 0x4ebfa0

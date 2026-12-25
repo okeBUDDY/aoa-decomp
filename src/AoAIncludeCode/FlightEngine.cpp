@@ -1,4 +1,4 @@
-// CShakeMgr, which also predicts how ships move (0x48d430-0x490b00; the original's
+// CFlightEngine, which also predicts how ships move (0x48d430-0x490b00; the original's
 // file and names are unknown).
 #include "../AoAClientCode/StdAfx.h"
 #include <math.h>
@@ -86,10 +86,10 @@ static inline float LengthSquared(float fX, float fY, float fZ)
 
 // Moves a ship on to the present: its speed by the controls, or toward the speed that
 // the server gave, then its position, its turning and its attitude.
-// FUNCTION: 0x48d430 ?Predict@CShakeMgr@@QAEXPAUSShipState@@M_NM@Z
+// FUNCTION: 0x48d430 ?ProcessKinetics@CFlightEngine@@QAEXPAUSShipState@@M_NM@Z
 // NEAR MISS: a few dozen bytes short; the exe keeps bBraked and one dead cross product in memory and loads some products in
 // another order.
-void CShakeMgr::Predict(SShipState* psState, float fPing, bool bMode, float fDist)
+void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode, float fDist)
 {
     if (fPing > 900.0f)
         fPing = 0.9f;
@@ -680,8 +680,8 @@ void CShakeMgr::Predict(SShipState* psState, float fPing, bool bMode, float fDis
 
 // Moves the ship on by a time in milliseconds: position, turn rates, shake and attitude.
 // NEAR MISS: the original keeps fDirZ in the slot of psState and the turn step elsewhere.
-// FUNCTION: 0x48f2f0 ?Fn48f2f0@CShakeMgr@@QAEXPAUSShipState@@M@Z
-void CShakeMgr::Fn48f2f0(SShipState* psState, float fTime)
+// FUNCTION: 0x48f2f0 ?Fn48f2f0@CFlightEngine@@QAEXPAUSShipState@@M@Z
+void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 {
     float fDiff, fStep;
 
@@ -827,8 +827,8 @@ void CShakeMgr::Fn48f2f0(SShipState* psState, float fTime)
 
 // Works out the attitude matrix from the ship's nose and right side.
 // NEAR MISS: the original keeps the first and last sine in FPU registers, this the cosines.
-// FUNCTION: 0x48fba0 ?Update48fba0@CShakeMgr@@QAEXPAUSShipState@@@Z
-void CShakeMgr::Update48fba0(SShipState* psState)
+// FUNCTION: 0x48fba0 ?Update48fba0@CFlightEngine@@QAEXPAUSShipState@@@Z
+void CFlightEngine::Update48fba0(SShipState* psState)
 {
     float fA;
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
@@ -969,8 +969,8 @@ void CShakeMgr::Update48fba0(SShipState* psState)
 
 // The same for the nose and right side of a moment ago.
 // NEAR MISS: the original keeps the first and last sine in FPU registers, this the cosines.
-// FUNCTION: 0x48fef0 ?Update48fef0@CShakeMgr@@QAEXPAUSShipState@@@Z
-void CShakeMgr::Update48fef0(SShipState* psState)
+// FUNCTION: 0x48fef0 ?Update48fef0@CFlightEngine@@QAEXPAUSShipState@@@Z
+void CFlightEngine::Update48fef0(SShipState* psState)
 {
     float fA;
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
@@ -1110,8 +1110,8 @@ void CShakeMgr::Update48fef0(SShipState* psState)
 }
 
 // Starts a shake, or makes one that runs stronger.
-// FUNCTION: 0x4902e0 ?Start@CShakeMgr@@QAEXPAUSShake@@MMM@Z
-void CShakeMgr::Start(SShake* psShake, float fStrength, float fRate, float fLimit)
+// FUNCTION: 0x4902e0 ?Start@CFlightEngine@@QAEXPAUSShake@@MMM@Z
+void CFlightEngine::Start(SShake* psShake, float fStrength, float fRate, float fLimit)
 {
     if (psShake->m_fStrength > 0.0f)
     {
@@ -1134,16 +1134,16 @@ void CShakeMgr::Start(SShake* psShake, float fStrength, float fRate, float fLimi
 }
 
 // The cosine of the angle between the noses of two ships.
-// FUNCTION: 0x490530 ?Aim@CShakeMgr@@QAEMPAUSShipState@@0@Z
-float CShakeMgr::Aim(SShipState* psFrom, SShipState* psTo)
+// FUNCTION: 0x490530 ?Aim@CFlightEngine@@QAEMPAUSShipState@@0@Z
+float CFlightEngine::Aim(SShipState* psFrom, SShipState* psTo)
 {
     return psFrom->m_vDir.x * psTo->m_vDir.x + psFrom->m_vDir.y * psTo->m_vDir.y + psFrom->m_vDir.z * psTo->m_vDir.z;
 }
 
 // Works out the attitude from the nose and the right side, and makes the axes
 // one long and square to each other.
-// FUNCTION: 0x490560 ?FixAxes@CShakeMgr@@SAXPAUSShipState@@@Z
-void CShakeMgr::FixAxes(SShipState* psState)
+// FUNCTION: 0x490560 ?FixAxes@CFlightEngine@@SAXPAUSShipState@@@Z
+void CFlightEngine::FixAxes(SShipState* psState)
 {
     float fLength;
     SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
@@ -1191,8 +1191,8 @@ void CShakeMgr::FixAxes(SShipState* psState)
     }
 }
 
-// FUNCTION: 0x4907d0 ?FixAxes094@CShakeMgr@@SAXPAUSShipState@@@Z
-void CShakeMgr::FixAxes094(SShipState* psState)
+// FUNCTION: 0x4907d0 ?FixAxes094@CFlightEngine@@SAXPAUSShipState@@@Z
+void CFlightEngine::FixAxes094(SShipState* psState)
 {
     float fLength;
     SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;

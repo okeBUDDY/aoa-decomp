@@ -22,9 +22,9 @@ class CGameShip;
 class CGfxTgtBracket;
 
 // A text of the window: what it shows, where, and whether that has changed.
-struct STgtText
+struct STgtWinText
 {
-    STgtText() { m_iX = 0; m_bDirty = false; }
+    STgtWinText() { m_iX = 0; m_bDirty = false; }
     void SetText(const CStr& rcText)
     {
         if (m_cText != rcText)
@@ -139,12 +139,12 @@ public:
     DWORD           m_dwViewCount;                              // +0x8a4
     CStr            m_cSystem;                                  // +0x8a8 the system aimed at, else the ship's type
     int             m_iDisposition;                             // +0x8b4
-    STgtText        m_sTime;                                    // +0x8b8
-    STgtText        m_sDistance;                                // +0x8cc
-    STgtText        m_sSpeed;                                   // +0x8e0
-    STgtText        m_sClosing;                                 // +0x8f4
-    STgtText        m_sDamage;                                  // +0x908
-    STgtText        m_sBounty;                                  // +0x91c
+    STgtWinText        m_sTime;                                    // +0x8b8
+    STgtWinText        m_sDistance;                                // +0x8cc
+    STgtWinText        m_sSpeed;                                   // +0x8e0
+    STgtWinText        m_sClosing;                                 // +0x8f4
+    STgtWinText        m_sDamage;                                  // +0x908
+    STgtWinText        m_sBounty;                                  // +0x91c
     SGfxPackedColor m_sText;                                    // +0x930
     SGfxPackedColor m_sGrid;                                    // +0x938
     SGfxPackedColor m_sUnk940;                                  // +0x940
@@ -153,7 +153,7 @@ public:
     SGfxPackedColor m_sFocusText;                               // +0x958
     CVarArray<SGfxPackedColor> m_cColors;                       // +0x960
     int             m_iShape;                                   // +0x974 the ship's m_iUnk1b4
-    STgtText        m_sUnk978;                                  // +0x978
+    STgtWinText        m_sUnk978;                                  // +0x978
     CGfxDropList    m_cShapeList;                               // +0x98c
     CGfxTgtBracket* m_pcBracket;                                // +0xb00
     CGameShip*      m_pcTarget;                                 // +0xb04

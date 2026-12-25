@@ -82,7 +82,6 @@ CAIScriptHdlr::~CAIScriptHdlr()
     }
 }
 
-// Near miss: the original calls DeleteRemoved, ours expands it inline.
 // FUNCTION: 0x4e1a30 ?Update@CAIScriptHdlr@@QAEXH@Z
 void CAIScriptHdlr::Update(int iArg)
 {
@@ -92,6 +91,7 @@ void CAIScriptHdlr::Update(int iArg)
 }
 
 // FUNCTION: 0x4e1a60 ?DeleteRemoved@CAIScriptHdlr@@QAEXXZ
+#pragma auto_inline(off)    // the original calls it
 void CAIScriptHdlr::DeleteRemoved()
 {
     bool bDeleted;
@@ -119,6 +119,7 @@ void CAIScriptHdlr::DeleteRemoved()
         }
     } while (bDeleted);
 }
+#pragma auto_inline(on)
 
 // FUNCTION: 0x4e1ab0 ?FindAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@@Z
 CObjectAI* CAIScriptHdlr::FindAI(CGameShip* pcShip)
@@ -843,7 +844,8 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent)
 }
 
 // Near miss: the original calls SAIWaypoint's operator= (0x4e3ae0), ours
-// expands it inline; the rest is the same.
+// expands it inline; the rest is the same. With six more inline calls after
+// the second SetWaypoint both match, so the original sets more here by accessors.
 // FUNCTION: 0x4e3870 ?ParseInterceptAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseInterceptAction(CTimeEvent* pcEvent)
 {

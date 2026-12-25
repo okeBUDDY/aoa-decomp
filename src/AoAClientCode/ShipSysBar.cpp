@@ -509,3 +509,6 @@ bool CBarDividerPower::ClearDirty()
 // FUNCTION: 0x42b150 ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
 // FUNCTION: 0x42b6b0 ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
 // FUNCTION: 0x42b280 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
+
+// emitted here from headers
+// FUNCTION: 0x42b7e0 ??_ECShipSysBar@@WBCM@AEPAXI@Z

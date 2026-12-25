@@ -1,6 +1,7 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The Direct3D drop-down list (DirectXCode, 0x523ed0-0x52462f; no assert names
 // the file).
+#include "../UtilCode/NoThrowDelete.hpp"
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxWin.hpp"
@@ -165,3 +166,10 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
     g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     m_cBlock.Draw(piDevice);
 }
+// FUNCTION: 0x449d80 ??1CDxDropList@@UAE@XZ
+// FUNCTION: 0x449fb0 ??1CWinDropList@@UAE@XZ
+// FUNCTION: 0x44a0d0 ??1CDxWinTable@@UAE@XZ
+// Near miss: this in edi, where ours has esi.
+// FUNCTION: 0x44a400 ??1CWinTable@@UAE@XZ
+// FUNCTION: 0x44a5d0 ??1CDxTextBlock@@QAE@XZ
+// FUNCTION: 0x44a6e0 ??1CWinTextBox@@UAE@XZ

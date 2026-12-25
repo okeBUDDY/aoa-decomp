@@ -219,6 +219,7 @@ class CPtrDataList : public CPtrDList< CPtrDNode<D> >
 public:
     typedef CPtrDNode<D> CNode;
 
+    void SetUnique(bool b) { m_bUnk = b; }
     CNode* FindNode(D* pcItem)
     {
         for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)

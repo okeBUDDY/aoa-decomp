@@ -2,7 +2,16 @@
 #include "../AoAClientCode/StdAfx.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "../UtilCode/Random.hpp"
 #include "FaceInfo.hpp"
+
+// Its initializer is the inlined constructor.
+// FUNCTION: 0x503000
+static CRandomGen s_cRandom(0);     // 0x5e42f0 not used
+
+// FUNCTION: 0x503230 ?FindCorner@SMeshFace@@QBEHH@Z
+// FUNCTION: 0x503830 ?Set@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
+// FUNCTION: 0x503870 ?Set@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
 
 // FUNCTION: 0x5038b0 ?Remove@?$CVarArray@USFaceEdges@@@@QAEXJJ@Z
 // FUNCTION: 0x5039a0 ?Add@?$CVarArray@USFaceEdges@@@@QAEIIPBUSFaceEdges@@@Z

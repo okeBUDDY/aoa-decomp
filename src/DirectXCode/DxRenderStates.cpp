@@ -7,6 +7,7 @@
 
 // FUNCTION: 0x53e9f0 ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates()
+    : m_cDefaults(true), m_cChanged(true)
 {
     m_pDevice = NULL;
 }
@@ -132,7 +133,7 @@ void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue)
 // FUNCTION: 0x53f110 ?ReadDefaults@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::ReadDefaults()
 {
-    CSimpleVarArray<SMeshState>& rcDef = m_cDefaults;
+    CVarArray<SMeshState>& rcDef = m_cDefaults;
     rcDef.SetSize(153);
     memset(rcDef.GetList(), 0, rcDef.GetCount() * sizeof(SMeshState));
     CStr cUnused1;

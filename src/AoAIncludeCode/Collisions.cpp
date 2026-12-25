@@ -14,19 +14,13 @@
 #include "../AoAClientCode/ClientComm.h"
 #include "AoA_Gunshot.hpp"
 #include "Collisions.hpp"
+#include "FlagPlace.hpp"
 #include "Params.hpp"
 #include "ResMgr.hpp"
 
 extern CTimer* g_pTimer;           // 0x5e350c
 extern CRandom* g_pRandom;         // 0x5e34ec
 
-// The flags of a race and where they are, ending with "~" (placeholder names).
-struct SFlagPlace
-{
-    char      m_szName[0x20];
-    D3DVECTOR m_vPos;
-};
-extern SFlagPlace g_asFlags[];     // 0x5cd620
 
 // FUNCTION: 0x4b5b60 ??0CCollisions@@QAE@XZ
 CCollisions::CCollisions()
@@ -145,10 +139,10 @@ void CCollisions::Update()
                 if (pcSystems->m_iObjClass == OBJCLASS_UNK5002)
                 {
                     CVector vPos = pcGfx->GetWorldPosRef();
-                    float fRadius = pcGfx->m_fRadius;
                     CGfxHitTest cTest;
                     cTest.m_bUnk0c1 = true;
                     cTest.m_bUnk0c0 = false;
+                    float fRadius = pcGfx->m_fRadius;
                     cTest.m_bSpheres = true;
                     for (CShipSystem* pcSystem = pcSystems->Get(SHIPSYS_SHIELD); pcSystem; pcSystem = pcSystems->GetNext())
                     {
@@ -393,7 +387,7 @@ void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
     SShipState* psState = &pcObj->m_sState;
     if (fHit != 0.0f)
     {
-        g_pcShakeMgr->Start(&psState->m_sShake, fHit, fHit, 0.5f);
+        g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, 0.5f);
         int iMax = (int)(((float)psState->m_usTurnUnkX + psState->m_usTurnUnkY + psState->m_usTurnUnkZ) * fHit * 0.5f);
         psState->m_vUnk03c.x = (float)g_pRandom->RandRange(-iMax, iMax);
         psState->m_vUnk03c.y = (float)g_pRandom->RandRange(-iMax, iMax);
@@ -403,8 +397,7 @@ void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
         g_pSound->Play(5, 0, 1);
 }
 
-// NEAR MISS (10 lines): the exe scales the last axis of vVelT by the mass difference in
-// place, here the difference is loaded again.
+// NEAR MISS (9 bytes): two pairs of loads are the other way round.
 // FUNCTION: 0x4b7280 ?DoCollisionReflections@CCollisions@@QAEXPAVCGameShip@@0PAUSGfxTouch@@@Z
 void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, SGfxTouch* psTouch)
 {
@@ -428,7 +421,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
     }
     CVector vNewS;
     CVector vNewT;
-    vNewT = vVelS * (2 * fMassS) - vVelT * (fMassS - fMassT);
+    vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
     vNewT /= fMassS + fMassT;
     vNewS = vVelT + vNewT - vVelS;
     vNewS *= 0.8f;
@@ -496,7 +489,8 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
     Notify(pcObjS, pcObjT, fHit);
 }
 
-// NEAR MISS: the exe keeps the call of Set for vVelT.
+// NEAR MISS: the exe keeps the call of Set for vVelT, takes vNewS' length by way of a dot
+// product of its three parts, and has vVelS * (2 * fMassS) the other way round.
 // FUNCTION: 0x4b79a0 ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal)
 {
@@ -526,7 +520,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     s_dwLastShieldTime = g_pTimer->m_dwNow;
     CVector vNewS;
     CVector vNewT;
-    vNewT = vVelS * (2 * fMassS) - vVelT * (fMassS - fMassT);
+    vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
     vNewT /= fMassS + fMassT;
     vNewS = vVelT + vNewT - vVelS;
     vNewS *= 0.6f;

@@ -9,6 +9,8 @@
 #include <ctype.h>
 #include "Compress.hpp"
 #include "Comm.hpp"
+#include "LogFile.hpp"
+#include "Random.hpp"
 
 #define COMP_WORK_SIZE 0x10000
 
@@ -35,21 +37,25 @@ CCompress::~CCompress()
     }
 }
 
+// Near miss: 374 bytes, pbOut has another parameter's stack slot.
 // FUNCTION: 0x56c6f0
 BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
-    unsigned int uLen = *puLen;
-    if (uLen == 0)
+    unsigned int uPrev = *puLen;
+    unsigned int uLen = uPrev;
+    if (uPrev == 0)
         return pbSrc;
 
     m_bPasses = 0;
     m_bRatio = 1;
     m_bCrc = true;
     if (bCrc)
+    {
         m_wCrc = CalcCrc16(pbSrc, uLen, 0);
+        uPrev = uLen;
+    }
 
-    unsigned int uPrev = uLen;
-    BYTE* pbCur = Pass(pbSrc, &uLen, bFlag, 0);
+    BYTE* pbCur = Pass(pbSrc, &uLen, bFlag, false);
 
     if (uPrev < uLen - 1)
     {
@@ -62,7 +68,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
             memcpy(pbOut, pbSrc, uLen);
             delete [] pbSrc;
             *(WORD*)&pbOut[uLen] = m_wCrc;
-            pbOut[uLen + 2] = (bFlag ? COMP_FLAG : 0) + COMP_STORED + COMP_HAS_CRC;
+            pbOut[uLen + 2] = bFlag ? COMP_FLAG + COMP_STORED + COMP_HAS_CRC : COMP_STORED + COMP_HAS_CRC;
             *puLen = uLen + 3;
             return pbOut;
         }
@@ -70,7 +76,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
         BYTE* pbOut = new BYTE[uLen + 1];
         memcpy(pbOut, pbSrc, uLen);
         delete [] pbSrc;
-        pbOut[uLen] = (bFlag ? COMP_FLAG : 0) + COMP_STORED;
+        pbOut[uLen] = bFlag ? COMP_FLAG + COMP_STORED : COMP_STORED;
         *puLen = uLen + 1;
         return pbOut;
     }
@@ -86,7 +92,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
         for (;;)
         {
             uPrev = uLen;
-            BYTE* pbNext = Pass(pbCur, &uLen, bFlag, 0);
+            BYTE* pbNext = Pass(pbCur, &uLen, bFlag, false);
             m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
             m_bPasses++;
             if (uPrev <= uLen || m_bPasses >= 3)
@@ -125,6 +131,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
     return pbOut;
 }
 
+// Near miss: 8 bytes, eax and ecx the other way around at the two short exits.
 // FUNCTION: 0x56c9c0
 void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
@@ -142,7 +149,7 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
     }
 
     unsigned int uPrev = uLen;
-    BYTE* pbCur = Pass(pbBuf, &uLen, bFlag, 0);
+    BYTE* pbCur = Pass(pbBuf, &uLen, bFlag, false);
     if (pbCur == NULL)
         return;
 
@@ -154,11 +161,11 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
         if (bCrc)
         {
             *(WORD*)&pbBuf[uLen] = m_wCrc;
-            pbBuf[uLen + 2] = (BYTE)(bFlag ? COMP_FLAG : 0) + COMP_STORED + COMP_HAS_CRC;
+            pbBuf[uLen + 2] = bFlag ? COMP_FLAG + COMP_STORED + COMP_HAS_CRC : COMP_STORED + COMP_HAS_CRC;
             *puLen = uLen + 3;
             return;
         }
-        pbBuf[uLen] = (BYTE)(bFlag ? COMP_FLAG : 0) + COMP_STORED;
+        pbBuf[uLen] = bFlag ? COMP_FLAG + COMP_STORED : COMP_STORED;
         *puLen = uLen + 1;
         return;
     }
@@ -173,7 +180,7 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
         for (;;)
         {
             uPrev = uLen;
-            BYTE* pbNext = Pass(pbCur, &uLen, bFlag, 0);
+            BYTE* pbNext = Pass(pbCur, &uLen, bFlag, false);
             m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
             m_bPasses++;
             if (uPrev <= uLen || m_bPasses >= 3)
@@ -206,6 +213,273 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
     }
     delete [] pbCur;
     *puLen = uLen;
+}
+
+// FUNCTION: 0x56cc00
+char* CCompress::Expand(char* pcBuf, unsigned int* puLen)
+{
+    unsigned int uLen = *puLen;
+    SCompTrailer* psTrailer = (SCompTrailer*)&pcBuf[uLen - 1];
+    m_bRatio = psTrailer->uRatio;
+    m_bPasses = psTrailer->uPasses;
+    m_bFlag = psTrailer->bFlag;
+    m_bCrc = psTrailer->bCrc;
+    uLen--;
+    if (m_bCrc)
+    {
+        m_wCrc = ((WORD*)psTrailer)[-1];
+        uLen -= 2;
+    }
+    if (m_bPasses)
+    {
+        BYTE* pbData = DoDecompress((BYTE*)pcBuf, &uLen, m_bFlag, m_bRatio, true);
+        for (BYTE i = 1; i < m_bPasses; i++)
+            pbData = DoDecompress(pbData, &uLen, m_bFlag, m_bRatio, true);
+        pcBuf = new char[uLen];
+        memcpy(pcBuf, pbData, uLen);
+        delete [] pbData;
+    }
+    if (m_bCrc && CalcCrc16((BYTE*)pcBuf, uLen, 0) != m_wCrc)
+    {
+        m_bCrc = false;
+        *puLen = uLen;
+        return pcBuf;
+    }
+    *puLen = uLen;
+    return pcBuf;
+}
+
+// FUNCTION: 0x56cd30
+void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen, unsigned int uMax)
+{
+    unsigned int uLen = *puLen;
+    SCompTrailer* psTrailer = (SCompTrailer*)&pbBuf[uLen - 1];
+    m_bRatio = psTrailer->uRatio;
+    m_bPasses = psTrailer->uPasses;
+    m_bFlag = psTrailer->bFlag;
+    m_bCrc = psTrailer->bCrc;
+    uLen--;
+    if (m_bCrc)
+    {
+        m_wCrc = ((WORD*)psTrailer)[-1];
+        uLen -= 2;
+    }
+    BYTE* pbData = new BYTE[uLen + 1];
+    memcpy(pbData, pbBuf, uLen);
+    if (m_bPasses)
+    {
+        pbData = DoDecompress(pbData, &uLen, m_bFlag, m_bRatio, true);
+        if (uLen >= uMax)
+        {
+            delete [] pbData;
+            m_bCrc = false;
+            return;
+        }
+        for (BYTE i = 1; i < m_bPasses; i++)
+        {
+            pbData = DoDecompress(pbData, &uLen, m_bFlag, m_bRatio, true);
+            if (uLen >= uMax)
+                break;
+        }
+    }
+    if (uLen >= uMax)
+    {
+        delete [] pbData;
+        m_bCrc = false;
+        return;
+    }
+    memcpy(pbBuf, pbData, uLen);
+    if (m_bCrc && CalcCrc16(pbData, uLen, 0) != m_wCrc)
+        m_bCrc = false;
+    delete [] pbData;
+    *puLen = uLen;
+}
+
+// The Predictor scheme of RFC 1978: a table remembers which byte came last after
+// the bytes before it; a flag bit says that it was right again.
+// FUNCTION: 0x56cea0
+BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bFree)
+{
+    BYTE* pbOut = new BYTE[*puLen + (*puLen + 7) / 8];
+    BYTE* pbDest = pbOut;
+    BYTE* pbIn = pbSrc;
+    if (bFlag)
+    {
+        memset(m_pbWork, 0, 0x100);
+        m_wHash = 0;
+        while (*puLen)
+        {
+            BYTE* pbFlags = pbOut++;
+            int iFlags = 0;
+            int iMask = 1;
+            for (unsigned int i = 0; i < 8; i++, iMask <<= 1)
+            {
+                if (*puLen == 0)
+                    break;
+                if (m_pbWork[m_wHash] == *pbIn)
+                    iFlags |= iMask;
+                else
+                {
+                    m_pbWork[m_wHash] = *pbIn;
+                    *pbOut++ = *pbIn;
+                }
+                m_wHash = (BYTE)((m_wHash << 2) ^ *pbIn);
+                pbIn++;
+                (*puLen)--;
+            }
+            *pbFlags = iFlags;
+        }
+    }
+    else
+    {
+        memset(m_pbWork, 0, COMP_WORK_SIZE);
+        m_wHash = 0;
+        while (*puLen)
+        {
+            BYTE* pbFlags = pbOut++;
+            int iFlags = 0;
+            int iMask = 1;
+            for (unsigned int i = 0; i < 8; i++, iMask <<= 1)
+            {
+                if (*puLen == 0)
+                    break;
+                if (m_pbWork[m_wHash] == *pbIn)
+                    iFlags |= iMask;
+                else
+                {
+                    m_pbWork[m_wHash] = *pbIn;
+                    *pbOut++ = *pbIn;
+                }
+                m_wHash = (m_wHash << 4) ^ *pbIn;
+                pbIn++;
+                (*puLen)--;
+            }
+            *pbFlags = iFlags;
+        }
+    }
+    *puLen = pbOut - pbDest;
+    if (bFree)
+        delete [] pbSrc;
+    return pbDest;
+}
+
+// FUNCTION: 0x56d030
+BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, BYTE bRatio, bool bFree)
+{
+    int iFlags;
+    BYTE* pbIn = pbSrc;
+    int iMax = (bRatio + 1) * *puLen + 1;
+    BYTE* pbOut = new BYTE[iMax];
+    BYTE* pbDest = pbOut;
+    m_wHash = 0;
+    if (bFlag)
+    {
+        memset(m_pbWork, 0, 0x100);
+        for (;;)
+        {
+            iFlags = *pbIn++;
+            int iMask = 1;
+            for (unsigned int i = 0; i < 8; i++, iMask <<= 1)
+            {
+                if (iFlags & iMask)
+                    *pbOut = m_pbWork[m_wHash];
+                else
+                {
+                    if (--*puLen == 0)
+                    {
+                        *puLen = pbOut - pbDest;
+                        if (bFree)
+                            delete [] pbSrc;
+                        return pbDest;
+                    }
+                    m_pbWork[m_wHash] = *pbIn++;
+                    *pbOut = pbIn[-1];
+                }
+                m_wHash = (BYTE)((m_wHash << 2) ^ *pbOut);
+                pbOut++;
+                if (pbOut - pbDest >= iMax)
+                {
+                    g_cLog.Printf("PANIC!!! CCompress::DoDecompress Trying to overflow! <1>");
+                    *puLen = pbOut - pbDest;
+                    if (bFree)
+                        delete [] pbSrc;
+                    return pbDest;
+                }
+            }
+            if (--*puLen == 0)
+            {
+                *puLen = pbOut - pbDest;
+                if (bFree)
+                    delete [] pbSrc;
+                return pbDest;
+            }
+        }
+    }
+    else
+    {
+        memset(m_pbWork, 0, COMP_WORK_SIZE);
+        for (;;)
+        {
+            iFlags = *pbIn++;
+            int iMask = 1;
+            for (unsigned int i = 0; i < 8; i++, iMask <<= 1)
+            {
+                if (iFlags & iMask)
+                    *pbOut = m_pbWork[m_wHash];
+                else
+                {
+                    if (--*puLen == 0)
+                    {
+                        *puLen = pbOut - pbDest;
+                        if (bFree)
+                            delete [] pbSrc;
+                        return pbDest;
+                    }
+                    m_pbWork[m_wHash] = *pbIn++;
+                    *pbOut = pbIn[-1];
+                }
+                m_wHash = (m_wHash << 4) ^ *pbOut;
+                pbOut++;
+                if (pbOut - pbDest >= iMax)
+                {
+                    g_cLog.Printf("PANIC!!! CCompress::DoDecompress Trying to overflow! <2>");
+                    *puLen = pbOut - pbDest;
+                    if (bFree)
+                        delete [] pbSrc;
+                    return pbDest;
+                }
+            }
+            if (--*puLen == 0)
+            {
+                *puLen = pbOut - pbDest;
+                if (bFree)
+                    delete [] pbSrc;
+                return pbDest;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x56d250 ?Init@CCipher@@QAEXPBE@Z
+void CCipher::Init(const BYTE* pbKey)
+{
+    if (pbKey == NULL)
+    {
+        // every value once, shuffled
+        CRandom cRandom;
+        int i;
+        for (i = 0; i < 256; i++)
+            m_abState[i] = i;
+        for (i = 0; i < 256; i++)
+        {
+            BYTE bOther = cRandom.RandRange(i, 255);
+            BYTE bSave = m_abState[i];
+            m_abState[i] = m_abState[bOther];
+            m_abState[bOther] = bSave;
+        }
+    }
+    else
+        memcpy(m_abState, pbKey, sizeof(m_abState));
 }
 
 // FUNCTION: 0x56d5d0 ?Encrypt@CCipher@@QAEXPAEI@Z

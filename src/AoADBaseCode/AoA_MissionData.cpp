@@ -3,8 +3,7 @@
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
 // Not used here: the number of declarations decides the code of 0x4cc510 and 0x4cd050.
-#include "../UtilCode/Timer.hpp"      // unused
-#include "../UtilCode/LifeLinker.hpp"      // unused
+#include "../AoAIncludeCode/KeyInfo.hpp"      // unused
 #include "AoA_MissionData.hpp"
 
 // FUNCTION: 0x4c9da0
@@ -234,3 +233,7 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 // FUNCTION: 0x4cdd20 ?Set@?$CVarArray@USMissionMember@@@@QAEXIPBUSMissionMember@@@Z
 // FUNCTION: 0x4cdd80 ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
 // FUNCTION: 0x4cdde0 ?Set@?$CVarArray@USMissionUnk94@@@@QAEXIPBUSMissionUnk94@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x445a80 ??0SMissionMember@@QAE@XZ
+// FUNCTION: 0x4e1910 ??1SMissionUnk84@@QAE@XZ

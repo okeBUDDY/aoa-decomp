@@ -99,8 +99,8 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
         pcQuad->SetPart(SFVFUV(pcDummy->m_sSrc.left / (float)sSize.cx, pcDummy->m_sSrc.top / (float)sSize.cy),
             SFVFUV((pcDummy->m_sSrc.right + 1) / (float)sSize.cx, (pcDummy->m_sSrc.bottom + 1) / (float)sSize.cy));
     }
-    pcQuad->m_bTurns = (pcDummy->m_dwUnk210 >> 2) & 1;
-    pcQuad->m_bUpright = (pcDummy->m_dwUnk210 >> 1) & 1;
+    pcQuad->m_bTurns = pcDummy->m_sFlags.m_bTurns;
+    pcQuad->m_bUpright = pcDummy->m_sFlags.m_bUpright;
     pcQuad->m_sColor = pcDummy->m_sColor;
 
     SDxFVFLook sLook;

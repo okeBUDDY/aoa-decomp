@@ -130,6 +130,7 @@ public:
     bool IsFlag4() const { return (m_dwFlags >> 4) & 1; }
     bool IsFlag5() const { return (m_dwFlags >> 5) & 1; }
     bool IsSound() const { return (m_dwFlags >> 6) & 1; }
+    const CStr& GetLoginStr() const { return m_cLogin; }
     const char* GetLogin() const { return m_cLogin.Str(); }
     const char* GetPassword() const { return m_cPassword.Str(); }
     bool IsSavePassword() const { return (m_dwFlags >> 7) & 1; }
@@ -151,6 +152,7 @@ public:
     int          m_i20;                 // +0x20
     int          m_i24;                 // +0x24
     float        m_f28;                 // +0x28 (0.5 after Reset)
+    const CStr& GetNameStr() const { return m_cName; }
     const char* GetName() { return m_cName.Str(); }
     CStr         m_cName;               // +0x2c player name
     CStr         m_cPassword;           // +0x38

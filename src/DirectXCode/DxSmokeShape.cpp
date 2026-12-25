@@ -11,11 +11,12 @@ extern CRandom* g_pRandom;          // 0x5e34ec
 // FUNCTION: 0x5466e0 ??0CFxShape@@QAE@XZ
 CFxShape::CFxShape() : m_cKeys(true)
 {
+    const float fDefault = 1.0f;
     m_vPos.Clear();
     m_vDir.Set(0.0f, 1.0f, 0.0f);
     m_vSpeed.Clear();
-    m_fStrength = 1.0f;
-    m_vUnk04.SetAll(1.0f);
+    m_fStrength = fDefault;
+    m_vUnk04.SetAll(fDefault);
     m_vUnk10.Clear();
     m_vUnk1c.SetAll(30.0f);
     m_vUnk28.Set(1.0f, 1.0f, 0.2f);
@@ -252,3 +253,7 @@ bool CFxShapeList::Read(CDataStream* pcStream)
 // FUNCTION: 0x5480f0 ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
 
 // FUNCTION: 0x548250 ??_G?$CLinkIDNode@VCFxShape@@I@@UAEPAXI@Z
+
+// emitted here from headers
+// FUNCTION: 0x41ded0 ?GetLengthSq@CVector@@QBEMXZ
+// FUNCTION: 0x5413c0 ??1CFxShape@@QAE@XZ

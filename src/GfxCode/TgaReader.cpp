@@ -135,3 +135,6 @@ int CTgaInfo::Load(char*& rszTgaBuf, const char* pcFile)
     CopyPixels(rszTgaBuf, pcPixels);
     return m_iSize;
 }
+
+// emitted here from headers
+// FUNCTION: 0x448020 ??1CTgaInfo@@QAE@XZ

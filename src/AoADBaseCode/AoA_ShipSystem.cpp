@@ -6,7 +6,7 @@
 #include "../UtilCode/LogFile.hpp"
 // Not used here: the number of declarations before AoA_ShipSystem.hpp decides the order of two reloads in 0x4db6d0.
 #include "../UtilCode/Random.hpp"      // unused
-#include "../UtilCode/Compress.hpp"      // unused
+#include "../UtilCode/StrParser.hpp"      // unused
 #include "AoA_ShipSystem.hpp"
 #include "GunSystemData.hpp"
 #include "../UtilCode/Timer.hpp"
@@ -729,24 +729,10 @@ enum
     WEAPONCONFIGVER          = 0x10002
 };
 
-// Near miss: the exception state moves on one store later than in the original.
 // FUNCTION: 0x4d4830 ??0CShipSystems@@QAE@XZ
 CShipSystems::CShipSystems()
 {
-    m_bUnlimited = true;
-    m_fLastTick = 0;
-    m_cSystems.m_bUnk = true;
-    m_f80 = 0;
-    m_f84 = 0;
-    m_f88 = 0;
-    m_f8c = 0;
-    m_iIterGroup = 0x1f;
-    m_iMountType = -1;
-    m_pcIter = NULL;
-    m_i98 = -1;
-    m_dwUnka0 = 0;
-    m_psMain = new SMainSystems;
-    m_uGunRange = 0;
+    Init();
 }
 
 // Near miss: the original keeps the list deletions grouped and addresses m_cSystems by lea.
@@ -923,8 +909,8 @@ void CShipSystems::TickPower(float)
 {
     float fA;
     float fB;
-    float fUsed = 0.0f;
     float fWanted = 0.0f;
+    float fUsed = 0.0f;
     float fNow = (float)g_cTimer.Now();
     if (m_fLastTick == 0.0f)
     {
@@ -955,8 +941,8 @@ void CShipSystems::TickPower(float)
             }
             else
             {
-                fA = 0.0f;
                 fB = 0.0f;
+                fA = 0.0f;
                 pcSys->Drain(fTime, &fA, &fB);
                 fDrawn += fTime * pcSys->m_f80;
                 if (fA > 0.0f)
@@ -1186,16 +1172,12 @@ CShipSystem* CShipSystems::Get(int iGroup)
 {
     m_iIterGroup = iGroup;
     if (iGroup == -1)
-        m_pcIter = m_cSystems.m_pcFirstNode;
+        m_pcIter = m_cSystems.GetFirstNode();
     else if (m_cGroups.IsUsed(iGroup) == true)
-        m_pcIter = m_cGroups[iGroup]->m_pcFirstNode;
+        m_pcIter = m_cGroups[iGroup]->GetFirstNode();
     else
         m_pcIter = NULL;
-    CShipSystem* pcSystem;
-    if (m_pcIter)
-        pcSystem = m_pcIter->m_pcItem;
-    else
-        pcSystem = NULL;
+    CShipSystem* pcSystem = m_pcIter ? m_pcIter->GetItem() : NULL;
     return pcSystem;
 }
 
@@ -1203,13 +1185,8 @@ CShipSystem* CShipSystems::Get(int iGroup)
 CShipSystem* CShipSystems::GetNext()
 {
     if (m_pcIter)
-        m_pcIter = m_pcIter->m_pcNext;
-    CShipSystem* pcSystem;
-    if (m_pcIter)
-        pcSystem = m_pcIter->m_pcItem;
-    else
-        pcSystem = NULL;
-    return pcSystem;
+        m_pcIter = m_pcIter->GetNext();
+    return m_pcIter ? m_pcIter->GetItem() : NULL;
 }
 
 // Near miss: the original reloads m_cGroups[SHIPSYS_TYPE_GUNS] after the null test
@@ -1245,7 +1222,6 @@ CShipSystem* CShipSystems::AddSystem(const CStr& rcName, int eType)
     return pcSystem;
 }
 
-// Near miss: Get()'s result is copied from eax before the test, as in GetNextMount.
 // FUNCTION: 0x4d9e10 ?GetFirstMount@CShipSystems@@QAEPAVCShipSystem@@H@Z
 CShipSystem* CShipSystems::GetFirstMount(int iType)
 {
@@ -1256,8 +1232,6 @@ CShipSystem* CShipSystems::GetFirstMount(int iType)
     return pcSystem;
 }
 
-// Near miss: the original materialises GetNext()'s NULL into eax and copies it to esi
-// before the loop test; ours threads the jump past it.
 // FUNCTION: 0x4d9f00 ?GetNextMount@CShipSystems@@QAEPAVCShipSystem@@XZ
 CShipSystem* CShipSystems::GetNextMount()
 {
@@ -1708,7 +1682,8 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
     return true;
 }
 
-// Near miss: the original calls Find for the first configuration and expands the later calls.
+// NEAR MISS: the original calls Find for the first configuration and expands the later calls; one
+// more inline call after NotifyViews gives nearly all of it (37 lines differ then).
 // FUNCTION: 0x4d9a10 ?SetCurrentValue@CShipSystems@@QAEXH@Z
 void CShipSystems::SetCurrentValue(int iGroup)
 {
@@ -1719,13 +1694,6 @@ void CShipSystems::SetCurrentValue(int iGroup)
         pcConfig->m_iGunGroup = iGroup;
     NotifyViews(3, 0);
 }
-
-// The values of the links between a system and the model item it is.
-enum
-{
-    ceLinkSystemItem = 0x51870005,      // from the system to its item
-    ceLinkItemSystem = 0x51870004       // from the item to its system
-};
 
 // Near miss: Link, Unlink and SetLinkData stay calls in the original.
 // FUNCTION: 0x4d9bd0 ?LinkGfxItems@CShipSystems@@QAEXPAVCGfxObj@@@Z
@@ -1892,3 +1860,6 @@ void CShipSystems::RecountSystems()
     m_psMain->m_apcSystems[5] = Get(9);
     m_psMain->m_apcSystems[9] = Get(0x15);
 }
+
+// emitted here from headers
+// FUNCTION: 0x4c7870 ??8@YA_NABVCStr@@PBD@Z

@@ -8,13 +8,12 @@
 #define ABS(val)  ((val) > 0.0f ? (val) : -(val))
 
 // FUNCTION: 0x50d830 ??0CChaseView@@QAE@XZ
-// Near miss: the exe keeps the stores of constants (vtable, limits, 1000.0f) in source order; here they sink to the end, as in CModelFrame.
 CChaseView::CChaseView()
     : CMatrix(true), m_cMoves(true)
 {
     m_pvRight = &m_vRight;
-    m_pvDir = &m_vDir;
     m_pvUp = &m_vUp;
+    m_pvDir = &m_vDir;
     m_pvPos = &m_vPos;
     m_dwTime = 0;
     m_fPitchSpeed = 0.0f;
@@ -32,8 +31,7 @@ CChaseView::CChaseView()
     m_fDist = 0.0f;
     m_fDistSpeed = 0.0f;
     m_bFollow = false;
-    m_fMinDist = 0.0f;
-    m_fMaxDist = 1000.0f;
+    m_sRange.Set(0.0f, 1000.0f);
     m_iMove = 0;
     m_bLoop = false;
 }
@@ -99,15 +97,15 @@ void CChaseView::SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp, const D3
 }
 
 // FUNCTION: 0x50db60 ?AddMove@CChaseView@@QAEXHMMK@Z
-// Near miss: 2 bytes, m_uGrowBy and m_uCount loaded in the other order inside CVarArray::Add.
 void CChaseView::AddMove(int iAxis, float fSpeed, float fLimit, DWORD dwWait)
 {
+    const float fNone = 0.0f;
     m_cMoves.Add(1, NULL);
     SChaseMove* psMove = &m_cMoves[m_cMoves.m_uCount - 1];
     psMove->m_iAxis = iAxis;
     psMove->m_fSpeed = fSpeed;
-    psMove->m_fLimit = fSpeed < 0.0f ? -ABS(fLimit) : ABS(fLimit);
-    psMove->m_fTurned = 0.0f;
+    psMove->m_fLimit = fSpeed < fNone ? -ABS(fLimit) : ABS(fLimit);
+    psMove->m_fTurned = fNone;
     psMove->m_dwWait = dwWait;
     psMove->m_bDone = false;
 }
@@ -207,10 +205,10 @@ void CChaseView::Update(DWORD dwNow)
     if (m_fDistSpeed != 0.0f)
     {
         m_fDist += fTime * m_fDistSpeed;
-        if (m_fDist < m_fMinDist)
-            m_fDist = m_fMinDist;
-        if (m_fDist > m_fMaxDist)
-            m_fDist = m_fMaxDist;
+        if (m_fDist < m_sRange.m_fMin)
+            m_fDist = m_sRange.m_fMin;
+        if (m_fDist > m_sRange.m_fMax)
+            m_fDist = m_sRange.m_fMax;
     }
     if (m_bFollow)
         Follow();

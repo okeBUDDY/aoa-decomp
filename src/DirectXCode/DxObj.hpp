@@ -81,7 +81,7 @@ public:
         m_cMats.RemoveAll();
     }
     void SetCamMgr(class CDxCamMgr* pcMgr) { m_pcCamMgr = pcMgr; }
-    void SetUnkb8(void* pUnk) { m_pUnkb8 = pUnk; }
+    void SetLightMgr(class CDxLightMgr* pcMgr) { m_pcLightMgr = pcMgr; }
     void SetMatMgr(CDxMatMgr* pcMgr) { m_pcMatMgr = pcMgr; }
     void SetImageMgr(CDxImageMgr* pcMgr) { m_pcImageMgr = pcMgr; }
     void SetMeshMgr(CDxMeshMgr* pcMgr) { m_pcMeshMgr = pcMgr; }
@@ -103,7 +103,7 @@ public:
     CDxMeshMgr*           m_pcMeshMgr;      // +0xac
     CDxMatMgr*            m_pcMatMgr;       // +0xb0
     class CDxCamMgr*      m_pcCamMgr;       // +0xb4
-    void*                 m_pUnkb8;
+    class CDxLightMgr*    m_pcLightMgr;
     CDxImageMgr*          m_pcImageMgr;     // +0xbc
 };
 
@@ -112,8 +112,8 @@ typedef CPtrDNode<CDxObj> CDxObjNode;
 class CDxObjMgr : public CPtrDataList<CDxObj>
 {
 public:
-    CDxObjMgr() { m_pcCurrent = NULL; m_pc3DSurface = NULL; }   // 0x53c350
-    ~CDxObjMgr() {}                                 // 0x53c370
+    CDxObjMgr();                                    // 0x53c350
+    ~CDxObjMgr();                                   // 0x53c370
 
     void SetSurface(CDx3DSurface* pcSurface);       // 0x53c420
     void RemoveUnused();                            // 0x53c450 those without a model
@@ -156,7 +156,7 @@ public:
     CDxMeshMgr*   m_pcMeshMgr;      // +0x18
     CDxMatMgr*    m_pcMatMgr;       // +0x1c
     class CDxCamMgr* m_pcCamMgr;    // +0x20
-    void*         m_pUnk24;
+    class CDxLightMgr* m_pcLightMgr;    // +0x24
     CDxImageMgr*  m_pcImageMgr;     // +0x28
 };
 

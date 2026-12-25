@@ -23,9 +23,7 @@ struct SShotPrediction
     void Clear()
     {
         m_iResult = SHOT_NONE;
-        m_vScreen.x = -1.0f;
-        m_vScreen.y = -1.0f;
-        m_vScreen.z = -1.0f;
+        m_vScreen.SetAll(-1.0f);
         m_fTime = -1.0f;
     }
 

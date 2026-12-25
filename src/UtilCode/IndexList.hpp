@@ -19,7 +19,7 @@ public:
     }
     ~CIndexList()
     {
-        for (unsigned int i = 0; i < m_cPtrList.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cPtrList.GetCount(); i++)
             if (m_cPtrList[i] != NULL)
                 delete m_cPtrList[i];
     }

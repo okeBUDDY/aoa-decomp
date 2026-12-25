@@ -34,6 +34,13 @@ public:
         m_iWidth = 0;
     }
 
+    void SetColor(unsigned long dwColor)
+    {
+        m_dwColor = dwColor;
+        SetBit(m_dwFlags, 1);
+    }
+    static void SetBit(unsigned long& rdwFlags, unsigned long dwBit) { rdwFlags |= dwBit; }
+
     unsigned long m_dwFlags;         // +0x04 bit 0 m_dwColor is set
     int           m_iWidth;          // +0x08 in pixels
     CStr          m_cText;           // +0x0c
@@ -76,6 +83,8 @@ public:
     void SetTextColor(const SGfxColor& rsColor);     // 0x4eddb0
     void SetEditable(bool b) { m_bEditable = b; }
     void SetFollowLast(bool b) { m_bFollowLast = b; }
+    void SetUnk14c(int iValue) { m_iUnk14c = iValue; }
+    void SetUnk12c1(bool b) { m_bUnk12c1 = b; }
     void SetUnk12c0(bool b) { m_bUnk12c0 = b; }
     void SetUnk12c2(bool b) { m_bUnk12c2 = b; }
     void SetUnk138(unsigned long dwValue)

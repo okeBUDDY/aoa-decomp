@@ -643,3 +643,6 @@ void CStationDlg::OnTimer(UINT nIDEvent)
 
 // Compiled from headers in this file:
 // FUNCTION: 0x4037b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinButton@@$1?_GUID_53fa8d40_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x40b080 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinLabel@@$1?_GUID_53fa8d49_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z

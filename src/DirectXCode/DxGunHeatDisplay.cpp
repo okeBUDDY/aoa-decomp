@@ -3,7 +3,7 @@
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Mutex.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -381,3 +381,6 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
 
 // FUNCTION: 0x531460 ?AddNode@?$CLinkIDList@VCDxGunHeat@@I@@QAEPAV?$CLinkIDNode@VCDxGunHeat@@I@@XZ
 // FUNCTION: 0x5315c0 ??_G?$CLinkIDNode@VCDxGunHeat@@I@@UAEPAXI@Z
+
+// emitted here from headers
+// FUNCTION: 0x5316f0 ??_ECDxGunHeatDisplay@@WBCM@AEPAXI@Z

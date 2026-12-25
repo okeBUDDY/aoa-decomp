@@ -17,9 +17,12 @@ public:
             m_fUnk14 = 1.0f;
         }
 
-        DWORD m_adwUnk[5];
+        D3DVECTOR m_vTarget;            // +0x00 what it shines at
+        float m_fRange;                 // +0x0c
+        DWORD m_dwUnk10;
         float m_fUnk14;
-        DWORD m_adwUnk18[2];
+        float m_fInner;                 // +0x18 the angles of its cone, in degrees
+        float m_fOuter;                 // +0x1c
     };
     struct SUnk234
     {

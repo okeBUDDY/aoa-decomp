@@ -80,6 +80,8 @@ public:
     CShipSystem* GetSystem();                   // 0x4c97c0 the first of m_cSystems
     // select the next system and move it to the front of the list
     CShipSystem* SelectNext(bool bUnused);      // 0x4c9320
+    // the same for a system of the list; false if it isn't there (placeholder name)
+    bool Select(CShipSystem* pcSystem);         // 0x4c9580
 
     CObjectSystems*           m_pcSystems;      // +0x4c
     CPtrDataList<CShipSystem> m_cSystems;       // +0x50 the ones that pass the filters

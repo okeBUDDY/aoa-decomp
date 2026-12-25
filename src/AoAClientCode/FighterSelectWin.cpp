@@ -176,8 +176,8 @@ void CFighterSelectWin::Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVE
     float fMax = fScale / vMax.z;
     vMax.x *= fMax;
     vMax.y *= fMax;
-    float fMiddleX = (float)(int)(GetWidth(g_pDx7Api) >> 1);
-    float fMiddleY = (float)(int)(GetHeight(g_pDx7Api) >> 1);
+    float fMiddleX = (float)(int)(::GetWidth(g_pDx7Api) >> 1);
+    float fMiddleY = (float)(int)(::GetHeight(g_pDx7Api) >> 1);
     vMax.x = fMiddleX + vMax.x;
     vMin.x = fMiddleX + vMin.x;
     vMax.y = fMiddleY - vMax.y;

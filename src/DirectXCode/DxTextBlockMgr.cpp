@@ -70,7 +70,7 @@ int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont, const S
         CDxFVFBlock* pcBlock = &m_cBlocks[psWord->m_uBlock];
         psWord->m_iRect = pcBlock->AddRects(1, 0);
         pcBlock->SetColor(psWord->m_iRect, &psLine->m_sColor);
-        pcBlock->SetTex(psWord->m_iRect, &psWord->m_sInfo.m_afUV[0], &psWord->m_sInfo.m_afUV[2]);
+        pcBlock->SetTex(psWord->m_iRect, &psWord->m_sInfo.m_sMinUV.u, &psWord->m_sInfo.m_sMaxUV.u);
     }
     PlaceWords(psLine);
     return psLine->m_iLine;

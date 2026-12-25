@@ -21,7 +21,7 @@ CGfxWinMgr::CGfxWinMgr()
 CGfxWinMgr::~CGfxWinMgr()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->m_pcMgr = NULL;
+        pcNode->GetItem()->m_pcMgr = NULL;
     m_cWins.RemoveAll();
 }
 

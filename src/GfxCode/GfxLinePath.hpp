@@ -32,12 +32,41 @@ public:
     int GetCountSince(DWORD dwTime, int* piFirst);
     SLinePathPoint* AddPoint(const CVector& rvPos, DWORD dwTime);
 
+    // walking the points; NULL past either end
+    SLinePathPoint* GetCur() { return m_iCur < (int)m_cPoints.GetCount() ? &m_cPoints[m_iCur] : NULL; }
+    SLinePathPoint* GetAt(int iIndex)
+    {
+        if (iIndex >= (int)m_cPoints.GetCount())
+            return NULL;
+        m_iCur = iIndex;
+        return &m_cPoints[iIndex];
+    }
+    SLinePathPoint* GetLast()
+    {
+        if (m_cPoints.GetCount() == 0)
+            return NULL;
+        m_iCur = m_cPoints.GetCount() - 1;
+        return &m_cPoints[m_iCur];
+    }
+    SLinePathPoint* GetNext()
+    {
+        m_iCur++;
+        return GetCur();
+    }
+    SLinePathPoint* GetPrev()
+    {
+        if (m_iCur <= 0 || m_iCur >= (int)m_cPoints.GetCount())
+            return NULL;
+        m_iCur--;
+        return &m_cPoints[m_iCur];
+    }
+
     CVarArray<SLinePathPoint> m_cPoints;  // +0x04
     int   m_iLast;                  // +0x18
     float m_fMinCos;                // +0x1c a sharper bend starts a new line
     float m_fUnk20;
     float m_fUnk24;
-    DWORD m_dwUnk28;
+    int   m_iCur;                   // +0x28 the point that GetNext and GetPrev go on from
     DWORD m_dwMaxSpan;              // +0x2c a longer line is ended
     DWORD m_dwMaxAge;               // +0x30 older points are removed
     DWORD m_dwLastTrim;             // +0x34 when they last were

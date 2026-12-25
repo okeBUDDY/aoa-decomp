@@ -10,7 +10,6 @@
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
 // Not used here: the number of declarations decides the order of two reloads in 0x4d1aa0.
-#include "../UtilCode/Compress.hpp"      // unused
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 
@@ -498,3 +497,7 @@ void CSystemConfig::Write(CDataStream& rcStream)
     rcStream.Write((uint32)m_iGunGroup);
     rcStream.EndBlock(uBlock);
 }
+
+// emitted here from headers
+// FUNCTION: 0x456a40 ?MakeConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAVCSystemConfig@@I@Z
+// FUNCTION: 0x4d1980 ??_ECObjectSystems@@WEA@AEPAXI@Z

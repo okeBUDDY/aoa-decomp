@@ -3,6 +3,10 @@
 #include "../AoAClientCode/StdAfx.h"
 #include "../AoAClientCode/AoAGame.h"
 
+// Not used by anything (placeholder name).
+// FUNCTION: 0x4c10c0
+SShipUnk144 g_sTurnFactor;                      // 0x5e3da8
+
 // FUNCTION: 0x4c1100 ??0SShipUnk144@@QAE@XZ
 SShipUnk144::SShipUnk144()
 {

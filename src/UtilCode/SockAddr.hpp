@@ -27,6 +27,10 @@ public:
     void AddSent(unsigned int uBytes);
     void Set(unsigned long ulAddr, unsigned short usPort);
     unsigned short GetPort() { return ntohs(m_cAddr.sin_port); }
+    DWORD GetAddr() { return m_cAddr.sin_addr.s_addr; }
+    void SetSize(unsigned int uSize) { m_uSize = uSize; }
+    void SetType(BYTE byType) { m_cTrailer.m_byType = byType; }
+    char* GetHost() { return inet_ntoa(m_cAddr.sin_addr); }
 
     sockaddr_in  m_cAddr;                           // +0x000
     int          m_iAddrLen;                        // +0x010 sizeof(sockaddr_in)

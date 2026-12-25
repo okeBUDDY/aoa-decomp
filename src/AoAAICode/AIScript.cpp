@@ -148,3 +148,6 @@ void CAIScript::RemoveEvent(CAIEvent* pcEvent)
         pcCur = pcCur->m_pcNext;
     }
 }
+
+// Compiled from the headers.
+// FUNCTION: 0x4e1910 ??1SScriptWaypoint@@QAE@XZ

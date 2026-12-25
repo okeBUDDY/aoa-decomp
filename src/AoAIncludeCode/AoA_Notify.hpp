@@ -53,53 +53,7 @@ struct SNotifyKey
     BYTE           m_bRank;          // +0x14 the player's squad rank (ESquadRank)
 };
 
-// An entry of a CDataHdlr's directory. Placeholder.
-struct SDataEntry                    // 0x118 bytes
-{
-    char  m_acName[0x108];           // +0x00 (its length is not known)
-    DWORD m_dwSize;                  // +0x108
-    BYTE  m_abUnk10c[0xc];           // +0x10c
-};
-
-// UtilCode store the records are serialized in.
-class CDataHdlr                      // 0x178 bytes
-{
-public:
-    CDataHdlr(const char* pcFile = NULL, int iArg = 0);            // 0x56a980
-    ~CDataHdlr();                                       // 0x56aa60
-    // Create the file when it could not be opened.
-    bool Create(const char* pcFile, int iArg);          // 0x56b320
-    // The entry called pcName as a new heap buffer (NULL if there is none).
-    char* GetEntry(const char* pcName, unsigned int* puSize);   // 0x56b590
-    // the same; rcName becomes the name as it is stored (placeholder name)
-    char* GetEntry(CStr& rcName, unsigned int* puSize); // 0x56b650
-    WORD  GetEntryCrc(const char* pcName);              // 0x56b880 (placeholder name)
-    // Entry iIndex as a new heap buffer (NULL past the end); its size goes to *puSize.
-    char* GetEntry(int iIndex, unsigned int* puSize);    // 0x56b470
-
-    // The directory entry of entry iIndex; false past the end.
-    bool  GetEntryInfo(WORD usIndex, struct SDataEntry* psEntry);   // 0x56aad0 (placeholder name)
-    bool  WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
-                      int iArg5, int iArg6);        // 0x56ac00
-    bool  FindEntry(const char* pcName, struct SDataEntry* psEntry);     // 0x56ab20 (placeholder name)
-    void  Unknown56b6b0(const char* pcName);        // 0x56b6b0
-    bool  Commit(const char* pcName, int iArg);     // 0x56b940 (placeholder name)
-    // whether there is an entry pcName; its size goes to *puSize (the same function, placeholder name)
-    bool  GetEntrySize(const char* pcName, unsigned int* puSize);   // 0x56b940
-
-    BYTE  m_abUnk00[0xe];
-    bool  m_bOpen;                   // +0x0e
-    BYTE  m_abUnk0f[5];
-    char  m_acError[0x50];           // +0x14 what went wrong (placeholder name)
-    WORD  m_usEntries;               // +0x64
-    struct SDataEntry* m_pasEntries; // +0x68
-    BYTE  m_abUnk6c[4];
-    char  m_acFile[0x104];           // +0x70 the data file's name
-    bool  m_bUnk174;                 // +0x174
-    bool  m_bUnk175;                 // +0x175
-    bool  IsValid() const { return m_bOpen; }
-    void  SetUnk174(bool b) { m_bUnk174 = b; }
-};
+#include "../UtilCode/DataHandler.hpp"
 
 // A game-server/arena entry from the squad manager.
 struct SArenaInfo

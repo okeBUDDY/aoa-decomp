@@ -656,3 +656,6 @@ void CDxMeshMgr::Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser)
 // FUNCTION: 0x538f80 ?AddNode@?$CLinkIDList@VCDxMesh@@I@@QAEPAV?$CLinkIDNode@VCDxMesh@@I@@XZ
 // FUNCTION: 0x5390e0 ??_G?$CLinkIDNode@VCDxMesh@@I@@UAEPAXI@Z
 // FUNCTION: 0x539210 ??0?$CLinkIDNode@VCDxMesh@@I@@QAE@PAV?$CLinkIDList@VCDxMesh@@I@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x539330 ??_ECDxMesh@@WCA@AEPAXI@Z

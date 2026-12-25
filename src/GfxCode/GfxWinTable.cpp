@@ -340,7 +340,7 @@ SGfxTableCol* CGfxWinTable::GetColumn(int iColumn)
 SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData)
 {
     CGfxTableRowNode* pcRowNode = GetRowNode(uRow, true);
-    if (!m_pcTopRow)
+    if (m_pcTopRow == NULL)
         m_pcTopRow = pcRowNode;
 #line 439
     AOA_ASSERT(pcRowNode);
@@ -363,7 +363,7 @@ SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char*
 SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
 {
     int iRow = 0;
-    if (m_cRows.m_pcLastNode)
+    if (m_cRows.m_pcLastNode != NULL)
         iRow = m_cRows.m_pcLastNode->GetItem()->lRow + 1;
     CGfxTableRowNode* pcNewNode = m_cRows.AddNode(iRow);
 #line 468
@@ -804,8 +804,8 @@ int CGfxWinTable::MeasureHeader()
                 RECT rcText;
                 rcText.left = rc.left;
                 rcText.top = rc.top;
-                rcText.right = rc.right;
                 rcText.bottom = iBottom;
+                rcText.right = rc.right;
                 psColumn->m_iHeaderHeight = DrawText(hDC, psColumn->m_cText, psColumn->m_cText.GetLength(),
                     &rcText, uFormat);
                 TEXTMETRIC tm;
@@ -889,7 +889,6 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
 }
 
 // FUNCTION: 0x4f5b70 ?Unknown33@CGfxWinTable@@UAEXK@Z
-// Near miss: one scratch register in the last SetMax.
 void CGfxWinTable::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -904,7 +903,7 @@ void CGfxWinTable::Unknown33(unsigned long dwArg)
     MeasureHeader();
     m_iRowsHeight = 0;
     for (CGfxTableRowNode* pcRowNode = m_cRows.m_pcFirstNode; pcRowNode; pcRowNode = pcRowNode->m_pcNext)
-        m_iRowsHeight += MeasureRow(pcRowNode->m_pcItem);
+        m_iRowsHeight += MeasureRow(pcRowNode->GetItem());
     UpdateRange();
 }
 

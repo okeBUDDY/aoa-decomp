@@ -149,7 +149,7 @@ public:
         if (CanNotify())
         {
             for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-                UpdateView((IGenObjView*)pcNode->m_pcItem, uWhat, iArg);
+                UpdateView((IGenObjView*)pcNode->GetItem(), uWhat, iArg);
             CLinkIDNode<unsigned int, unsigned int>* pcHeld = m_cPending.Find(uWhat);
             if (pcHeld)
                 pcHeld->DeleteNode();
@@ -165,9 +165,7 @@ public:
 
     CClassView* GetView(int iIndex)
     {
-        if (m_cIndex.m_uCount)
-            return m_cIndex[iIndex]->m_pcItem;
-        return NULL;
+        return m_cIndex.GetCount() ? m_cIndex[iIndex]->GetItem() : NULL;
     }
 
     // slot 4 0x4b4e10: field +8 of view iIndex's item, 0 without one

@@ -6,6 +6,7 @@
 #include "../UtilCode/DataStream.hpp"
 #include "../UtilCode/Random.hpp"
 #include "../DirectXCode/DxObj.hpp"
+#include "FaceInfo.hpp"
 #include "ExplosionHdlr.hpp"
 
 extern CRandom* g_pRandom;          // 0x5e34ec
@@ -163,7 +164,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
         const D3DVECTOR* pvPos = pcExplosion->m_cObj.GetWorldPos();
         float fRadius = pcExplosion->m_cObj.m_fRadius;
         CVector vToObj(pvPos->x - psView->m_vPos.x, pvPos->y - psView->m_vPos.y, pvPos->z - psView->m_vPos.z);
-        float fDist = (vToObj.y * psView->m_vDir.y + vToObj.z * psView->m_vDir.z) + vToObj.x * psView->m_vDir.x;
+        float fDist = (vToObj.y * psView->m_cFrame.m_vDir.y + vToObj.z * psView->m_cFrame.m_vDir.z) + vToObj.x * psView->m_cFrame.m_vDir.x;
         AddRange(fDist, fRadius);
 
         m_pcSfxMgr->SetMatrix(pcExplosion->m_cObj.m_iItemId, pcFrame);
@@ -231,7 +232,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
             psDebrisElement->m_cMesh.SetTime(psView->m_dwTime);
 
             CVector vToDebris(vNew.x - psView->m_vPos.x, vNew.y - psView->m_vPos.y, vNew.z - psView->m_vPos.z);
-            fDist = (vToDebris.x * psView->m_vDir.x + vToDebris.z * psView->m_vDir.z) + vToDebris.y * psView->m_vDir.y;
+            fDist = (vToDebris.x * psView->m_cFrame.m_vDir.x + vToDebris.z * psView->m_cFrame.m_vDir.z) + vToDebris.y * psView->m_cFrame.m_vDir.y;
             AddRange(fDist, fRadius);
 
             if (psDebrisElement->m_uEffectId != 0)
@@ -261,6 +262,268 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
     if (m_fNearest < 0.0f || m_fNearest >= 1e8f)
         m_fNearest = 0.0f;
 }
+
+// one of the pieces' axes, not yet one long
+#define DEBRIS_RANDOM ((float)g_pRandom->RandRange(-100, 100))
+
+// adds the two triangles between an edge and its copy uBase vertices on
+#define DEBRIS_ADD_FACE(pcNewFace, wA, wB, wC) \
+    pcNewFace->m_awVertex[0] = wA; \
+    pcNewFace->m_awVertex[1] = wB; \
+    pcNewFace->m_awVertex[2] = wC
+
+// FUNCTION: 0x508520 ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCExplosion@@PAVCGfxObj@@ABVCVector@@H@Z
+// Near miss: the exe calls CVector::Set, GetLengthSq, FindCorner and the arrays' Set, which
+// are expanded here; a few dozen more inline calls behind them would make them calls.
+CDebrisNode* CExplosionHdlr::Break(CExplosion* pcExplosion, CGfxObj* pcFrom, const CVector& rvPos, int iMode)
+{
+    if (!g_pRandom)
+        return NULL;
+    unsigned int uPieces = 0;
+    unsigned int uTries = 0;
+    CDebrisNode* pcFirst = NULL;
+    for (CGfxMeshNode* pcMeshNode = pcFrom->m_cMeshes.m_pcFirstNode; pcMeshNode; pcMeshNode = pcMeshNode->m_pcNext)
+    {
+        CGfxMesh* pcMesh = pcMeshNode->m_pcItem;
+        CSimpleVarArray<SMeshVertex> cVertices;
+        CSimpleVarArray<SMeshFace> cFaces;
+        cFaces = *(CSimpleVarArray<SMeshFace>*)&pcMesh->m_cFaces;
+        cVertices = *(CSimpleVarArray<SMeshVertex>*)&pcMesh->m_cVertices;
+        while (uPieces < iMode && uTries < iMode)
+        {
+            // the piece is what lies in a random beam from rvPos on
+            CVector vDir(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
+            float fLen = vDir.GetLen();
+            if (fLen < 0.01f)
+            {
+                uTries++;
+                continue;
+            }
+            vDir.DivideBy(fLen);
+            CVector vUp(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
+            fLen = vUp.GetLen();
+            if (fLen < 0.01f)
+            {
+                uTries++;
+                continue;
+            }
+            vUp.DivideBy(fLen);
+            CVector vSide = vUp;
+            vSide.CrossWith(vDir);
+            vSide.NormalizeLen();
+            vUp = vDir;
+            vUp.CrossWith(vSide);
+            vUp.NormalizeLen();
+
+            CSimpleVarArray<SMeshFace> cNewFaces;
+            cNewFaces.SetGrowBy(cFaces.m_uCount);
+            CSimpleVarArray<DWORD> cIndices;
+            cIndices.SetGrowBy(cFaces.m_uCount * 3);
+            float fDist = (float)g_pRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
+            for (unsigned int i = 0; i < cVertices.m_uCount; i++)
+            {
+                CVector vRel;
+                vRel.SetDiff(cVertices[i].m_vPos, rvPos);
+                if (vRel.Dot(vDir) < fDist)
+                    continue;
+                float fSide = vRel.Dot(vSide);
+                if (fSide > 22.0f || fSide < -22.0f)
+                    continue;
+                float fUp = vRel.Dot(vUp);
+                if (fUp > 18.0f || fUp < -18.0f)
+                    continue;
+                // its triangles move over to the piece
+                unsigned int uCount = cFaces.m_uCount;
+                int iFace = 0;
+                for (unsigned int j = 0; j < uCount; j++)
+                {
+                    SMeshFace& rsFace = cFaces[iFace];
+                    if (rsFace.FindCorner(i) != 3)
+                    {
+                        cNewFaces.Add(rsFace);
+                        for (unsigned int k = 0; k < 3; k++)
+                            cIndices.Add((DWORD)rsFace.GetVertex(k));
+                        cFaces.Remove(iFace, iFace);
+                    }
+                    else
+                        iFace++;
+                }
+            }
+
+            unsigned int uNewFaces = cNewFaces.m_uCount;
+            if (uNewFaces < 5)
+            {
+                uTries++;
+                continue;
+            }
+
+            // only the vertices that the piece uses
+            CSimpleVarArray<SMeshVertex> cNewVertices;
+            cNewVertices.SetGrowBy(uNewFaces * 3);
+            CSimpleVarArray<bool> cUsed;
+            cUsed.SetSize(cIndices.m_uCount);
+            cUsed.Fill(0);
+            CGfxBox cBox;
+            for (unsigned int n = 0; n < cIndices.m_uCount; n++)
+            {
+                if (cUsed[n])
+                    continue;
+                unsigned int uOld = cIndices[n];
+                if (uOld == cNewVertices.m_uCount)
+                {
+                    cNewVertices.Add(cVertices[uOld]);
+                    if (cNewVertices.m_uCount == 1)
+                        cBox.Set(&cVertices[uOld].m_vPos, &cVertices[uOld].m_vPos);
+                    else
+                        cBox.AddPoint(&cVertices[uOld].m_vPos);
+                    for (unsigned int k = n; k < cIndices.m_uCount; k++)
+                        if (cIndices[k] == uOld && !cUsed[k])
+                            cUsed[k] = true;
+                }
+                else
+                {
+                    unsigned int uNew = cNewVertices.Add(cVertices[uOld]);
+                    for (unsigned int k = n; k < cIndices.m_uCount; k++)
+                    {
+                        if (cIndices[k] == uOld && !cUsed[k])
+                        {
+                            cIndices[k] = uNew;
+                            cUsed[k] = true;
+                        }
+                    }
+                }
+            }
+
+            CDebrisNode* pcNode = pcExplosion->m_cDebris.AddNode();
+            if (!pcFirst)
+                pcFirst = pcNode;
+            SDebrisElement* psDebrisElement = pcNode->m_pcItem;
+            psDebrisElement->m_vEffect = cBox.m_vCenter;
+            psDebrisElement->pcDxMesh = g_pDx7Api->GetMeshMgr()->Add();
+#line 654
+            AOA_ASSERT(psDebrisElement->pcDxMesh);
+            psDebrisElement->pcDxMesh->m_bUnk208 = true;
+            psDebrisElement->pcDxMesh->m_bUseMatrix = true;
+            psDebrisElement->m_cMesh.CopyLook(*pcMesh);
+            psDebrisElement->pcDxMesh->SetPlaceItem(&psDebrisElement->m_cMesh);
+            psDebrisElement->pcDxMesh->Link(&psDebrisElement->m_cMesh, CGfxItemBase::ceLinkGfxItemBase, true);
+            psDebrisElement->m_cMesh.SetLinkData(psDebrisElement->pcDxMesh, CGfxItemBase::ceLinkDxMesh);
+            psDebrisElement->m_cMesh.m_bVisible = true;
+            *(CMatrix*)&psDebrisElement->m_cMesh.m_cNode.m_cFrame = *pcMesh->GetWorldMatrix();
+            CGfxMat* pcMat = pcExplosion->m_cObj.FindMat(pcMesh->m_cUnk204.Str());
+            if (pcMat)
+                psDebrisElement->pcDxMesh->SetMaterial(pcMat);
+            pcMesh->GetWorldMatrix()->Transform(&vDir);
+            psDebrisElement->m_vSpeed = pcExplosion->m_cObj.m_cNode.m_vVelocity * 0.9f;
+            psDebrisElement->m_vDir = vDir;
+            psDebrisElement->m_fSpeed = (float)(DWORD)(g_pRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) + pcExplosion->m_dwDebris);
+
+            CGfxMatStage* pcStage = psDebrisElement->m_cMesh.m_pcActiveRenderConfig->m_cMat.GetStage(0);
+            if (pcStage && !pcStage->IsFree())
+            {
+                psDebrisElement->m_cMesh.RemoveStageState(0, 0);
+                psDebrisElement->m_cMesh.RemoveStageState(1, 0);
+                psDebrisElement->m_cMesh.RemoveStageState(2, 0);
+                psDebrisElement->m_cMesh.SetStageState(0, 1, 4);
+                psDebrisElement->m_cMesh.SetStageState(0, 2, 2);
+                psDebrisElement->m_cMesh.SetStageState(0, 3, 0);
+                psDebrisElement->pcDxMesh->Setup(false, true, true, 1);
+            }
+            else
+            {
+                psDebrisElement->m_cMesh.RemoveStageState(1, 0);
+                psDebrisElement->m_cMesh.RemoveStageState(2, 0);
+                psDebrisElement->m_cMesh.SetStageState(0, 1, 1);
+                psDebrisElement->pcDxMesh->Setup(false, true, true, 0);
+            }
+            psDebrisElement->pcDxMesh->AddVertices(cNewVertices, true, false);
+            if (psDebrisElement->pcDxMesh->m_uVertexUVCount)
+                psDebrisElement->pcDxMesh->SetAllColors(SGfxColor(0xff, 0xff, 0xff));
+            for (n = 0; n < cIndices.m_uCount; n++)
+                cNewFaces[n / 3].SetVertex(n % 3, (WORD)cIndices[n]);
+            psDebrisElement->pcDxMesh->AddFaces(cNewFaces, 0, false);
+
+            if (pcExplosion->m_fUnk370 > 2.0f)
+            {
+                // it gets a back, and sides along the edges that no other
+                // triangle shares
+                CVarArray<SFaceEdges> cEdges;
+                FindSharedEdges(cEdges, cNewVertices, cNewFaces, 0.01f);
+                unsigned int uFaces = cNewFaces.m_uCount;
+                WORD wBase = (WORD)cNewVertices.m_uCount;
+                for (unsigned int uFace = 0; uFace < uFaces; uFace++)
+                {
+                    if (cEdges[uFace].IsAllShared())
+                        continue;
+                    WORD w0 = cNewFaces[uFace].m_awVertex[0];
+                    WORD w1 = cNewFaces[uFace].m_awVertex[1];
+                    WORD w2 = cNewFaces[uFace].m_awVertex[2];
+                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge01])
+                    {
+                        SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+#line 747
+                        AOA_ASSERT(pcNewFace);
+                        DEBRIS_ADD_FACE(pcNewFace, w0, w0 + wBase, w1);
+                        pcNewFace++;
+                        DEBRIS_ADD_FACE(pcNewFace, w0 + wBase, w1 + wBase, w1);
+                    }
+                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge02])
+                    {
+                        SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+#line 770
+                        AOA_ASSERT(pcNewFace);
+                        DEBRIS_ADD_FACE(pcNewFace, w0, w2, w0 + wBase);
+                        pcNewFace++;
+                        DEBRIS_ADD_FACE(pcNewFace, w0 + wBase, w2, w2 + wBase);
+                    }
+                    if (!cEdges[uFace].m_abShared[SFaceEdges::ceEdge12])
+                    {
+                        SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+#line 793
+                        AOA_ASSERT(pcNewFace);
+                        DEBRIS_ADD_FACE(pcNewFace, w1, w1 + wBase, w2);
+                        pcNewFace++;
+                        DEBRIS_ADD_FACE(pcNewFace, w1 + wBase, w2 + wBase, w2);
+                    }
+                }
+            }
+            unsigned int uBase = cNewVertices.m_uCount;
+            for (n = 0; n < uNewFaces; n++)
+            {
+                cNewFaces[n].Shift(0, (short)uBase);
+                cNewFaces[n].Flip();
+            }
+            float fThick = -pcExplosion->m_fUnk370;
+            for (n = 0; n < uBase; n++)
+            {
+                cNewVertices[n].m_vPos.x += vDir.x * fThick;
+                cNewVertices[n].m_vPos.y += vDir.y * fThick;
+                cNewVertices[n].m_vPos.z += vDir.z * fThick;
+            }
+            psDebrisElement->pcDxMesh->AddVertices(cNewVertices, true, false);
+            psDebrisElement->pcDxMesh->SetColor(uBase, uBase, 0xff00ff00);
+            psDebrisElement->pcDxMesh->AddFaces(cNewFaces, 0, false);
+            uPieces++;
+        }
+        if (uPieces)
+        {
+            pcMesh->m_cFaces = cFaces;
+            CDxMesh* pcDxMesh = (CDxMesh*)pcMesh->FindLink(CGfxItemBase::ceLinkDxMesh);
+            if (pcDxMesh)
+            {
+                if (cFaces.m_uCount)
+                    pcDxMesh->AddFaces(cFaces, 0, true);
+                else
+                    pcDxMesh->Show(false);
+            }
+        }
+    }
+    return pcFirst;
+}
+
+// FUNCTION: 0x509c10 ??0SMeshFace@@QAE@XZ
+// FUNCTION: 0x509fe0 ??0?$CLinkIDNode@USDebrisElement@@I@@QAE@PAV?$CLinkIDList@USDebrisElement@@I@@@Z
+// FUNCTION: 0x50a120 ??_G?$CLinkIDNode@USDebrisElement@@I@@UAEPAXI@Z
 
 // FUNCTION: 0x509c30 ?AddNode@?$CLinkIDList@VCExplosion@@I@@QAEPAV?$CLinkIDNode@VCExplosion@@I@@XZ
 // FUNCTION: 0x509db0 ??_G?$CLinkIDNode@VCExplosion@@I@@UAEPAXI@Z

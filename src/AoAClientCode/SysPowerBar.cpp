@@ -92,8 +92,8 @@ void CSysPowerBar::InitDividers()
 void CSysPowerBar::SetPowerRange(float fMin, float fMax)
 {
     bool bMoved = false;
-    m_fVisMin = fMin;
     m_fVisMax = fMax;
+    m_fVisMin = fMin;
     int iPos = ToPos(m_fVisMax);
     if (m_cPos[ceVisMax] != iPos)
     {
@@ -373,3 +373,6 @@ bool CPowerDividerRange::ClearDirty()
 // FUNCTION: 0x431410 ??_GCPowerDividerMost@@UAEPAXI@Z
 // FUNCTION: 0x431430 ??1CPowerDividerMost@@UAE@XZ
 // FUNCTION: 0x432230 ?ClearDirty@CSysPowerBar@@UAE_NXZ
+
+// emitted here from headers
+// FUNCTION: 0x432ae0 ??_ECSysPowerBar@@WBCM@AEPAXI@Z

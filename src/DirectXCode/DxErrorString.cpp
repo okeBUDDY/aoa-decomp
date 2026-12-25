@@ -476,3 +476,6 @@ const char* DxErrorString(HRESULT hr)
     }
     return "DIRECT DRAW Unknown return code";
 }
+
+// emitted here from headers
+// FUNCTION: 0x4532d0 ?UpdateLength@CStr@@QAEXXZ

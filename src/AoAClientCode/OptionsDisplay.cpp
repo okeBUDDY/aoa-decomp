@@ -216,7 +216,7 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
         psRect->left = (int)vMin.x;
         psRect->right = (int)vMax.x;
     }
-    if (vMax.y < vMin.y)
+    if (vMin.y > vMax.y)
     {
         psRect->top = (int)vMax.y;
         psRect->bottom = (int)vMin.y;
@@ -588,3 +588,4 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
 // FUNCTION: 0x47a0a0 ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
 // FUNCTION: 0x47a240 ??_G?$CLinkIDNode@VCOptionsItem@@I@@UAEPAXI@Z
 // FUNCTION: 0x47a370 ?FindNode@COptionsDisplay@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@KPBD@Z
+// FUNCTION: 0x456650 ?Remove@?$CVarArray@USChaseMove@@@@QAEXJJ@Z

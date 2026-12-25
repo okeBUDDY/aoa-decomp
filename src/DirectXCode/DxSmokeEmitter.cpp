@@ -29,8 +29,8 @@ CDxSmokeEmitter::CDxSmokeEmitter(int iKind) : m_cRenderStates(true), m_cWidths(t
     m_dwLastTime = 0;
     m_dwUnk330 = 0;
     m_dwLifetime = 15000;
-    m_dwStart = 0;
     m_iDelay = 0;
+    m_dwStart = 0;
     m_iStartDelay = 0;
     m_iDelayRange = 0;
     m_sSize.Set(1.5f, 3.0f);
@@ -250,8 +250,8 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         psNew->m_vDir = m_cShape.m_vDir;
         m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
         psNew->m_vSpeed = m_cShape.m_vSpeed;
-        psNew->m_vRight = (const CVector&)psView->m_vRight;
-        psNew->m_vUp = (const CVector&)psView->m_vUp;
+        psNew->m_vRight = (const CVector&)psView->m_cFrame.m_vRight;
+        psNew->m_vUp = (const CVector&)psView->m_cFrame.m_vUp;
     }
     if (m_dwLastTime && dwTime < 15)
         return false;
@@ -277,8 +277,8 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
             psNew->m_vDir = m_cShape.m_vDir;
             m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
             psNew->m_vSpeed = vMove / fSeconds;
-            psNew->m_vRight = (const CVector&)psView->m_vRight;
-            psNew->m_vUp = (const CVector&)psView->m_vUp;
+            psNew->m_vRight = (const CVector&)psView->m_cFrame.m_vRight;
+            psNew->m_vUp = (const CVector&)psView->m_cFrame.m_vUp;
             vPos += vStep;
         }
     }
@@ -607,7 +607,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
         return false;
     vDir /= fDist;
     float fSize = sHalf.x > sHalf.y ? sHalf.x : sHalf.y;
-    float fCos = (vDir.x * psView->m_vDir.x + vDir.y * psView->m_vDir.y + vDir.z * psView->m_vDir.z) / vDir.GetLength();
+    float fCos = (vDir.x * psView->m_cFrame.m_vDir.x + vDir.y * psView->m_cFrame.m_vDir.y + vDir.z * psView->m_cFrame.m_vDir.z) / vDir.GetLength();
     if (fCos <= 0.5f)
         return false;
     if (fSize * psView->m_fUnk98 / fDist > 5.0f)
@@ -617,13 +617,13 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     if (m_bUnk3a7)
     {
         // along its path
-        float fRight = psParticle->m_vDir.x * psView->m_vRight.x + psParticle->m_vDir.y * psView->m_vRight.y + psParticle->m_vDir.z * psView->m_vRight.z;
-        float fUp = psParticle->m_vDir.x * psView->m_vUp.x + psParticle->m_vDir.y * psView->m_vUp.y + psParticle->m_vDir.z * psView->m_vUp.z;
+        float fRight = psParticle->m_vDir.x * psView->m_cFrame.m_vRight.x + psParticle->m_vDir.y * psView->m_cFrame.m_vRight.y + psParticle->m_vDir.z * psView->m_cFrame.m_vRight.z;
+        float fUp = psParticle->m_vDir.x * psView->m_cFrame.m_vUp.x + psParticle->m_vDir.y * psView->m_cFrame.m_vUp.y + psParticle->m_vDir.z * psView->m_cFrame.m_vUp.z;
         fStretch *= fStretch;
         fStretch *= fStretch;
         fUp += (1.0f - fUp) * (fStretch > 0.0f ? fStretch : -fStretch);
         CVector vUp;
-        vUp = (CVector&)psView->m_vRight * fRight + (CVector&)psView->m_vUp * fUp;
+        vUp = (CVector&)psView->m_cFrame.m_vRight * fRight + (CVector&)psView->m_cFrame.m_vUp * fUp;
         float fLen = vUp.GetLength();
         if (fLen != 0.0f)
             vUp /= fLen;

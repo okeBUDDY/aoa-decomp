@@ -21,9 +21,9 @@ CWinMgr::~CWinMgr()
     m_pcFocus = 0;
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        pcNode->m_pcItem->Detach(this);
-        pcNode->m_pcItem->SetMgr(0);
-        pcNode->m_pcItem->SetParent(0);
+        pcNode->GetItem()->Detach(this);
+        pcNode->GetItem()->SetMgr(0);
+        pcNode->GetItem()->SetParent(0);
     }
     m_pcActive = 0;
     m_pcFocus = 0;

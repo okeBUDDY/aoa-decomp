@@ -822,3 +822,8 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x4108d0 ??4?$CVarArray@USRect@@@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x410920 ?Set@?$CVarArray@PAVCGfxWinPart@@@@QAEXIPBQAVCGfxWinPart@@@Z
 // FUNCTION: 0x410a80 ??_ECDamageDisp@@WBCM@AEPAXI@Z
+
+// emitted here from headers
+// FUNCTION: 0x4104c0 ??4CGfxWinBase@@QAEAAV0@ABV0@@Z
+// FUNCTION: 0x410890 ??4SGfxWinState@@QAEAAU0@ABU0@@Z
+// FUNCTION: 0x485390 ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z

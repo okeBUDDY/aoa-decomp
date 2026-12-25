@@ -142,7 +142,7 @@ static inline void DrawRight(CDxSurface* pcSurface, int x, int y, DWORD dwColor)
 // Near miss: one stack slot fewer and two registers swapped in the right half.
 void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     SRect rc = m_rcSides;
     int iCut = rc.GetHeight() / 2 - 7;
     rc.top += iCut;
@@ -162,7 +162,7 @@ void CGfxTgtBracket::DrawTopMark(CDxSurface* pcSurface)
 {
     SRect rc;
     rc.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcTop.top + 5);
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
         pcSurface->DrawVLine(m_ptCenter.x, rc.top + 1, 3, m_sDark.m_dwPacked);
@@ -178,7 +178,7 @@ void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface)
 {
     SRect rcAll;
     rcAll.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcBottom.bottom);
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     if (IS_INSIDE(rcClip, rcAll.left, rcAll.top, rcAll.right, rcAll.bottom))
     {
         DWORD dwColor = m_sDark.m_dwPacked;
@@ -316,7 +316,7 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface)
 // Near miss: the exe keeps x + i in a stack slot; here it is worked out again for each call.
 void CGfxTgtBracket::DrawArrows(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     const SRect& rcBox = m_rcBox;
     if (IS_INSIDE(rcClip, rcBox.left, rcBox.top, rcBox.right, rcBox.bottom))
     {
@@ -389,7 +389,7 @@ void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
 // FUNCTION: 0x50cee0 ?DrawCorners@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawCorners(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     const SRect& rcBox = m_rcBox;
     if (IS_INSIDE(rcClip, rcBox.left, rcBox.top, rcBox.right, rcBox.bottom))
     {
@@ -410,7 +410,7 @@ void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;
     rc.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcBottom.bottom);
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
         DWORD dwColor = m_sTeam.m_dwPacked;
@@ -431,7 +431,7 @@ void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
 // FUNCTION: 0x50d0e0 ?DrawAttacker@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawAttacker(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     SRect rc;
     rc.Set(m_rcTop.left, m_rcTop.top - 4, m_rcTop.right, m_rcTop.top - 2);
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
@@ -504,11 +504,10 @@ void CGfxTgtBracket::SetTeamColor(const SGfxColor* psColor)
 }
 
 // FUNCTION: 0x50d6c0 ?DrawSample@CGfxTgtBracket@@UAEXPAVCDxSurface@@PAUSRect@@@Z
-// Near miss: 16 instructions at the start, order and registers of the loads from prcArea.
 void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
-    DWORD dwColor = m_sTeam.m_dwPacked;
     SRect rc = *prcArea;
+    DWORD dwColor = m_sTeam.m_dwPacked;
     int x = rc.left + ((prcArea->right - prcArea->left - 8) >> 1);
     int y = prcArea->top + (prcArea->GetHeight() >> 1);
     DrawLeft(pcSurface, x, y, dwColor);

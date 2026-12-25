@@ -2,6 +2,7 @@
 #include "../AoAClientCode/StdAfx.h"
 #define LINKLIST_DEFINE_FIND
 #define LINKLIST_DEFINE_ADDID
+#include "../GfxCode/WinDropList.hpp"
 #include "KeyMgr.hpp"
 #include "KeyInfo.hpp"
 #include "../UtilCode/AoAAssert.hpp"
@@ -21,7 +22,8 @@ inline bool IsKeyChar(unsigned char c)
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
 }
 
-// Near miss: the original expands the constructors of the last three key lists.
+// Near miss: the original expands the constructors of the last three key lists. With the key events
+// as plain lists of keys, and Restore written out here, only the last of them stays a call.
 // FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
 CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 {
@@ -72,9 +74,9 @@ void CKeyMgr::Unknown4ba290()
 // FUNCTION: 0x4ba380 ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState)
 {
-    if (!(m_sJoy == psState->m_sButtons))
+    if (!(m_sJoy == *psState))
     {
-        m_sJoy = psState->m_sButtons;
+        m_sJoy = *psState;
         m_cJoyKey.m_uMask = m_sJoy.m_dwButtons;
         for (unsigned int i = 0; i < 4; i++)
             m_cJoyKey.SetHat(i, m_sJoy.m_abHats[i]);
@@ -327,8 +329,8 @@ CKeyInfo* CKeyMgr::AddKey(const CKeyInfo& rcKey)
     return pcKey;
 }
 
-// FUNCTION: 0x4bafd0 ?AddCharKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDDE@Z
-CKeyInfo* CKeyMgr::AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods)
+// FUNCTION: 0x4bafd0 ?AddCharKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDEE@Z
+CKeyInfo* CKeyMgr::AddCharKey(short sAction, const char* pcDesc, unsigned char cKey, unsigned char byMods)
 {
     CKeyInfo* pcKey = m_pcKeys->AddCharKey(sAction, pcDesc, cKey, byMods);
     if (pcKey)
@@ -1082,7 +1084,6 @@ struct SKeyMapHeader
     int    m_iKeys;
 };
 
-// Near miss, 13 bytes: register order in the expanded MakeConfig.
 // FUNCTION: 0x4be3d0 ?ReadOld@CKeyMgr@@QAE_NAAVCDataStream@@I@Z
 bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig)
 {
@@ -1166,7 +1167,7 @@ void CKeyMgr::RestoreDefaults()
         m_pcKeys = MakeConfig(0);
     m_pcKeys->Clear();
     m_pcKeys->CopyFrom(m_cDefaultKeys);
-    LoadKeys();
+    ReloadKeys();
 }
 
 // FUNCTION: 0x4bedb0 ?UseDefaults@CKeyMgr@@QAEX_N@Z
@@ -1175,7 +1176,7 @@ void CKeyMgr::UseDefaults(bool bDefaults)
     if (bDefaults)
     {
         m_pcKeys = &m_cDefaultKeys;
-        LoadKeys();
+        ReloadKeys();
     }
     else
         m_pcKeys = GetCurConfig();
@@ -1396,6 +1397,8 @@ CKeyNode* CKeyList::FindNodeById(int iId)
     return 0;
 }
 
+// The original always calls this one.
+#pragma auto_inline(off)
 // FUNCTION: 0x4bfba0 ?CopyTo@CKeyList@@QAEXPAV?$CPtrDataList@VCKeyInfo@@@@@Z
 void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
 {
@@ -1404,6 +1407,7 @@ void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
         pcList->Add(pcNode->m_pcItem, false);
 }
 
+#pragma auto_inline(on)
 // FUNCTION: 0x4bfc70 ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
 void CKeyList::Read(CDataStream& rcStream)
 {
@@ -1475,3 +1479,6 @@ void CKeyList::Read(CDataStream& rcStream)
 // FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@I@@UAEPAXI@Z
 // FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
 // FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCKeyInfo@@@@@@QAEXXZ
+// FUNCTION: 0x4c05e0 ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
+// FUNCTION: 0x4c0760 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
+// FUNCTION: 0x4c0e00 ??_ECKeyMgr@@WBI@AEPAXI@Z

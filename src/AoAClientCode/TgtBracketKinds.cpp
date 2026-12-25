@@ -12,7 +12,7 @@
 // FUNCTION: 0x45ff60 ?DrawSides@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     const SRect& rcSides = m_rcSides;
     DWORD dwColor = m_sTeam.m_dwPacked;
     if (IS_INSIDE(rcClip, rcSides.left, rcSides.top, rcSides.right, rcSides.bottom))
@@ -106,17 +106,16 @@ void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x460550 ?DrawBottom@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
-// Near miss: 7 instructions near the first DrawVLine: edx and ecx swapped, two stores earlier or later.
 void CTgtBracketSquare::DrawBottom(CDxSurface* pcSurface)
 {
     const POINT& ptCenter = m_ptCenter;
     SRect rc;
     rc.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcBottom.bottom);
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
-        int y = rc.bottom - 3;
         DWORD dwColor = m_sTeam.m_dwPacked;
+        int y = rc.bottom - 3;
         int iWidth = m_rcBox.bottom - rc.bottom;
         iWidth += (m_iStep >> 1) - (iWidth >> 1) + 3;
         int iLen = (iWidth >> 1) + 1;
@@ -154,7 +153,7 @@ void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 // Near miss: iBase and iTip have each other's stack slot, and the right half's loop works out rc.right - i in each round.
 void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface)
 {
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     SRect rc = m_rcSides;
     DWORD dwColor = m_sTeam.m_dwPacked;
     const POINT& ptCenter = m_ptCenter;
@@ -286,7 +285,7 @@ void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;
     rc.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcBottom.bottom);
-    const RECT& rcClip = m_pcGfx->m_rcClip;
+    const SRect& rcClip = m_pcGfx->m_rcClip;
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
         int y = rc.bottom - 3;

@@ -37,10 +37,9 @@ CGfxSfxMgr::~CGfxSfxMgr()
 }
 
 // FUNCTION: 0x527740 ?AddEmitter@CGfxSfxMgr@@QAEPAVCDxSmokeEmitter@@I@Z
-// Near miss: which list calls are expanded.
 CDxSmokeEmitter* CGfxSfxMgr::AddEmitter(unsigned int uGroup)
 {
-    CDxSmokeEmitter* pcEmitter = m_cEmitters.Add(new CDxSmokeEmitter(m_iKind), true)->m_pcItem;
+    CDxSmokeEmitter* pcEmitter = m_cEmitters.Add(new CDxSmokeEmitter(m_iKind), true)->GetItem();
     pcEmitter->SetId(s_uNextEmitter++);
     CStr cName;
     cName.Format("Emitter-%d", pcEmitter->GetId());

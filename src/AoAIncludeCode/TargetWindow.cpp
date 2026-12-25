@@ -158,6 +158,31 @@ CShipSystem* CTargetWindow::SelectNext(bool bUnused)
     return NULL;
 }
 
+// FUNCTION: 0x4c97c0
+CShipSystem* CTargetWindow::GetSystem()
+{
+    CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
+    return pcNode ? pcNode->m_pcItem : NULL;
+}
+
+// FUNCTION: 0x4c9580
+bool CTargetWindow::Select(CShipSystem* pcSystem)
+{
+    if (m_pcSystems)
+    {
+        CPtrDNode<CShipSystem>* pcNode = m_cSystems.FindNode(pcSystem);
+        if (pcNode)
+        {
+            if (pcNode->m_pcPrev)       // to the front
+                pcNode->MoveBefore(m_cSystems.m_pcFirstNode);
+            m_cSelected.MoveItem(m_cSelected.GetCount(), 0);
+            m_cSelected[0] = pcSystem->m_dwUnkA0;
+            return true;
+        }
+    }
+    return false;
+}
+
 // Compiled from the headers.
 // FUNCTION: 0x4c8810 ??_GCSystemFilters@@UAEPAXI@Z
 // FUNCTION: 0x4c8830 ??1CSystemFilters@@UAE@XZ
@@ -165,3 +190,6 @@ CShipSystem* CTargetWindow::SelectNext(bool bUnused)
 // FUNCTION: 0x4c9250 ?Link@CLifeLinker@@QAEXPAV1@K_N@Z
 // FUNCTION: 0x4c97d0 ?AddItem@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@PAV2@_N@Z
 // FUNCTION: 0x4c97f0 ?Add@?$CVarArray@USSystemTypeMask@@@@QAEIIPBUSSystemTypeMask@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x4c9930 ??_ECTargetWindow@@WCM@AEPAXI@Z

@@ -32,6 +32,15 @@ public:
     void ToggleWindows();                                       // 0x41e670
     void Update();                                              // 0x41e6b0
 
+    CAoATgtWin* GetIndexedWin(long lIndex)
+    {
+        if (lIndex >= (long)m_cTgtWinArray.GetCount())
+        {
+            g_cLog.Printf("(Error Check) CAoATgtWinMgr::GetIndexedWin: lIndex(%d) is out of range", lIndex);
+            return NULL;
+        }
+        return m_cTgtWinArray[lIndex];
+    }
     void DeleteWins()
     {
         for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)

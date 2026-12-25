@@ -8,68 +8,41 @@
 #include "../DirectXCode/DxCenterAim.hpp"
 
 class CPlayerLoginInfo;
-class CSceneRefresh;
 struct SShipState;
-
-// Scene +0x14c: the arena size in map units. Placeholder.
-class CSceneMap
-{
-public:
-    BYTE m_abUnrecovered[0x194];
-    int  m_iSizeX;                   // +0x194
-    int  m_iSizeY;                   // +0x198
-};
 
 class CAoAGfx;                       // AoA_Gfx.hpp (included at the end)
 class CDx7Api;
 
-// Scene +0x160: takes the login info's float at +0x28. Placeholder.
-class CSceneScale
-{
-public:
-    void Set(float fValue);          // 0x4ea220
-};
-
 #include "../GfxCode/GameWndMgr.hpp"
 
-// First base: vtable only (0x5954cc, 2 slots).
-class CSceneIface
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-};
-
-// Second base at +4 (vtable 0x59547c, 22 slots). Owns the virtual destructor,
-// so deleting a scene goes through this subobject.
-class CSceneObject
-{
-public:
-    CSceneObject()
-        : m_iUnk04(0), m_pSelf(this),
-          m_dwId(((DWORD)this & 0xffffff) | 0x14000000)
-    {
-    }
-    virtual ~CSceneObject();
-    virtual void Unknown1();
-    virtual void Unknown2(class CAoAGame* pcGame, DWORD dwArg);     // 0x455d10
-    virtual void Unknown3();
-    virtual void Unknown4(int iArg);
-
-    int           m_iUnk04;          // +0x04 (from the subobject)
-    CSceneObject* m_pSelf;           // +0x08
-    DWORD         m_dwId;            // +0x0c (address bits | 0x14000000)
-};
-
 #include "AoASceneParts.h"
+#include "../AoAIncludeCode/GameView.hpp"
 
-class CAoAScene : public CSceneIface, public CSceneObject
+class CSceneScale;                   // the class at 0x4e9fa0 (AoA_Scene.cpp)
+class CGfxTxtWin;                    // GfxTxtWin.hpp
+class CGfxWinBase;                   // GfxWinBase.hpp
+class CUserListWin;                  // AoA_UsrLstWin.hpp
+class CSquadListWin;                 // AoA_SquadListWin.hpp
+class CShipSysMgrWin;                // ShipSysMgrWin.hpp
+class CWeaponGroupDisp;              // AoA_WeaponGroup.hpp
+
+// It acts on the keys and is told about the game's ships.
+class CAoAScene : public IKeyNotify, public CGameView
 {
 public:
     CAoAScene();
     virtual ~CAoAScene();
     void Fn455230(const char* pcA, const char* pcB, const char* pcC);   // 0x455230 (a client comm message)
-    void Fn450db0();                                                    // 0x450db0
+    void Quit();                     // 0x450db0 starts the updater if there is an update (placeholder name)
+    void EndGame();                  // inline in AoA_SceneSetup.cpp (placeholder name)
+    void SaveSettings();             // 0x450f00 where the windows are (placeholder name)
+    bool RecallShipSettings(int iConfig);   // 0x452d50 (name from its log text)
+    bool SaveShipSettings();         // 0x452e80 (placeholder name)
+    CKeyMgr* GetKeyMgr() { return m_pcKeyMgr; }
+    bool SaveKeymaps();              // 0x453680 (placeholder name)
+    bool LoadKeymaps();              // 0x4539d0 (placeholder name)
+    // the name of the settings of a set of windows, for the size of the display
+    void GetConfigName(CStr& rcName, const char* pcWindows);    // inline in AoA_SceneSetup.cpp
 
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
     void DrawFlight();               // 0x44d690 m_pfnDraw while flying (placeholder name)
@@ -78,7 +51,7 @@ public:
     void ShowMessage(const char* pcText);    // 0x44eb70
     void ShowChat(int iFrom, class CTargetFilter* pcTarget, const char* pcText);    // 0x44ecc0 (placeholder name)
     void AddEntity(SShipState* psState);     // 0x44ef80
-    bool ClearMissileLock(int iArg);         // 0x4553b0
+    bool SetPilotTarget(CGameShip* pcTarget);    // 0x4553b0 (placeholder name)
     void Update44f560();             // 0x44f560
     void Unknown454d20();            // 0x454d20 "Server Not Responding"
     void Unknown454d50();            // 0x454d50 (after the server came back)
@@ -86,23 +59,45 @@ public:
     CDx7Api::SView* GetViewTarget(); // 0x44aeb0
     void Release();                  // 0x44aed0 (also the windowed-mode switch)
     void PrepareArena();             // 0x44e040
-    void StartOffline();             // 0x44de30
-    void OnConnected();              // 0x455950
-    bool CheckLoginName(CStr* pcName, int iWhich);  // 0x455500
+    // log text: "SetupFlightMode"
+    bool StartOffline();             // 0x44de30
+    void SaveLoginInfo();            // 0x455950 (placeholder name)
+    // whether rcName has no login file, or with bVersion one that an older version wrote
+    bool CheckLoginName(const CStr& rcName, bool bVersion);  // 0x455500 (placeholder name)
     CAoAGfx* ActivateGfxEngine(int iDevice, int iMode, bool bExclusive);  // 0x44b350
-    void InitWindows();              // 0x44fdb0
-    void Unknown454d70();            // 0x454d70
+    bool Initialize();               // 0x44fdb0 (name from its log text)
+    void LoadSettings();            // 0x454d70
+    bool IsPilotOn();                // 0x4554f0 the autopilot flies (placeholder name)
     void Fn4554d0(float fArg);       // 0x4554d0 (10 while the missile target is a dock)
     void Set44f140(bool bArg);       // 0x44f140
     void Fn44f5e0();                 // 0x44f5e0
-    void Fn455320(int iArg);         // 0x455320 (6 while in a safe zone)
+    void SetMusicMood(int iMood);    // 0x455320 (name from its log text; 6 while in a safe zone)
     void SetupDamageWindow(CGameShip* pcShip);   // 0x44f600 only for the own ship
     // hands the controls to pcShip (log "CAOAScene::InitPlayerShipControl")
     void InitPlayerShipControl(CGameShip* pcShip);   // 0x44ee80
     void SetUnk455370(bool bArg);    // 0x455370
-    void Fn453580(int iArg);         // 0x453580 (0 when the control settings close)
+    void SaveKeymap(int iConfig);   // 0x453580 (name from its message; 0 when the control settings close)
     // Turning m_bUnk1b6 on stops the turn and resets the guns; off recentres the cursor.
     void SetUnk1b6(bool bOn);        // 0x44f230
+    bool LoadShipSettings();         // 0x4532f0 (name from its log text)
+    void Fn44f730();                 // 0x44f730 m_pfnUnk18 while flying
+    void StationGameLoop();          // 0x44dde0 (name from its log text)
+
+    virtual void OnKeyDown(CKeyInfo* pcKey);                    // 0x453be0
+    virtual void OnKeyUp(CKeyInfo* pcKey);                      // 0x452b00
+    // the game's ships; "leaving scene", "initializing player vessel" and so on in the log
+    virtual void OnEvent1(CGameShip* pcShip);                   // 0x44e370
+    virtual void OnEvent2(CGameShip* pcShip, bool bSelf);       // 0x44e390
+    virtual void OnEvent6(CGameShip* pcShip, bool bSelf);       // 0x44e3d0
+    virtual void OnEvent4(CGameShip* pcShip, bool bSelf);       // 0x44e400
+    virtual void OnEvent7(CGameShip* pcShip);                   // 0x44e4b0
+    virtual void OnEvent8(CGameShip* pcShip, bool bSelf);       // 0x44e550
+    virtual void OnEvent9(CGameShip* pcShip, bool bSelf);       // 0x44e640
+    virtual void OnEvent10(CGameShip* pcShip, bool bSelf);      // 0x44e800
+    virtual void OnEvent12(CGameShip* pcShip, bool bSelf);      // 0x44e990 "OnKtxParamChange"
+    virtual void OnEvent11(CGameShip* pcShip, bool bSelf);      // 0x44e840
+    virtual void OnEvent13(CGameShip* pcShip, bool bSelf);      // 0x44e9d0
+
     // Loads the saved account details for pcLogin into pcInfo.
     bool LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin);   // 0x455c10
 
@@ -112,8 +107,9 @@ public:
     void OnMouseWheel(unsigned int uDelta);  // 0x44f390
     void OnMouseMove(int x, int y);  // 0x44f410
     void OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x44f430
-    void Deactivate();               // 0x454c30
-    void Activate();                 // 0x454cc0
+    // the timer that keeps the scene going while the window is not active
+    void StartWakeupTimer();         // 0x454c30 (placeholder name)
+    void EndWakeupTimer();           // 0x454cc0 (name from its log text)
 
     // Scene members start at +0x14 (scene offsets).
     DWORD        m_dwUnk14;               // +0x014
@@ -127,40 +123,41 @@ public:
     DWORD        m_dwFpsTime;             // +0x03c when m_dwFps was last worked out
     DWORD        m_dwFpsFrames;           // +0x040 m_dwFrameCount at that time
     DWORD        m_dwRefreshTime;         // +0x044 last m_pcRefresh poll
-    CSceneList   m_cList48;               // +0x048
-    DWORD        m_adwUnk54[4];           // +0x054
+    CStr         m_cVersion;              // +0x048 "Ace of Angels v2.8.0"
+    SRect        m_rcVersion;             // +0x054 its place at the bottom right
     char         m_szUpdateExe[32];       // +0x064 program to run on exit (updater)
     char         m_szUpdateArg1[32];      // +0x084
     char         m_szUpdateArg2[32];      // +0x0a4
     int          m_iUnkC4;                // +0x0c4
-    CSceneTimer  m_cTimerC8;              // +0x0c8
+    CInputProc   m_cInput;                // +0x0c8
     SSceneSlot*  m_pacSlots;              // +0x0e4 100 slots
     DWORD        m_dwUnkE8;               // +0x0e8
     CChaseView*  m_pcChaseView;           // +0x0ec
     int          m_iUnkF0;                // +0x0f0
-    DWORD        m_dwUnkF4;               // +0x0f4
-    DWORD        m_dwUnkF8;               // +0x0f8
+    UINT         m_uWakeupTimer;          // +0x0f4 the main window's timer
+    int          m_iWakeups;              // +0x0f8 how many want it
     int          m_iUnkFC;                // +0x0fc
-    CVarArray<CSceneEntry> m_cEntries;    // +0x100
+    CVarArray<CGfxTxtWin>  m_cEntries;    // +0x100
     CVarArray<DWORD>       m_cDwords;     // +0x114
     CAoAGfx*          m_pcGfx;            // +0x128
-    CSceneWinMgr*       m_pcGfxWinMgr;      // +0x12c
+    CGfxWinMgr*       m_pcGfxWinMgr;      // +0x12c
     CTgtWinMgr*       m_pcTgtWinMgr;      // +0x130
     CWinMgr*          m_pcWinMgr;         // +0x134
     CDxTgtWinSet*     m_pcTgtWins;        // +0x138
-    DWORD             m_dwUnk13c;         // +0x13c
+    CUserListWin*     m_pcUserList;       // +0x13c
     CGfxChatWin* GetChatWin() { return m_pcChatWin; }
     CGfxChatWin*      m_pcChatWin;        // +0x140
-    DWORD             m_adwUnk144[2];     // +0x144
-    CSceneMap*        m_pcMap;            // +0x14c
-    DWORD             m_dwUnk150;         // +0x150
-    CTextPagesWin*    m_pcTextPages;      // +0x154
-    CSceneRefresh*    m_pcRefresh;        // +0x158 polled every 1.5 s while shown
-    DWORD             m_dwUnk15c;         // +0x15c
+    CShipSysMgrWin*   m_pcShipSysWin;     // +0x144
+    CRadarDisplay*    m_pcRadar;          // +0x148
+    CRangeDisplay*    m_pcMap;            // +0x14c
+    CWeaponGroupDisp* m_pcWeaponGroups;   // +0x150
+    CGameInfoDisp*    m_pcTextPages;      // +0x154
+    CDamageDisp*      m_pcRefresh;        // +0x158 polled every 1.5 s while shown
+    CSquadListWin*    m_pcSquadList;      // +0x15c
     CSceneScale*      m_pcScale;          // +0x160
     CExplosionHdlr*   m_pcExplosions;     // +0x164
-    DWORD             m_dwUnk168;         // +0x168
-    CTimeWinDx*       m_pcTimeWin;        // +0x16c
+    CGfxWinBase*      m_pcUnk168;         // +0x168
+    CUserListDx*      m_pcUserListDx;      // +0x16c
     CPointProjWin*    m_pcPointProjWin;   // +0x170
     class CAutoPilot* m_pcPilot;          // +0x174
     CMentorDisplay*   m_pcMentor;         // +0x178
@@ -170,7 +167,7 @@ public:
     CMusicEngine* m_pcMusic;              // +0x188
     DWORD             m_dwUnk18c;         // +0x18c
     COptionsDisplay*  m_pcOptions;        // +0x190
-    CFighterSelectWin* m_pcFighterSelect; // +0x194
+    CJoyCfgWin*       m_pcJoyWin;         // +0x194
     CPointProjection* m_pcPointProj;      // +0x198
     DWORD             m_dwUnk19c;         // +0x19c
     CDxMslDisplay*    m_pcMslDisplay;     // +0x1a0
@@ -184,13 +181,17 @@ public:
     bool              m_bUnk1ba;          // +0x1ba
     DWORD             m_dwUnk1bc;         // +0x1bc
 
-    void CreateViews();              // 0x452380
+    void SetDefaultKeys();           // 0x451910 (placeholder name)
+    void CreateViews();              // 0x452380 asks for the keys
     void CreateHud();                // 0x44f950
+    void ResetHudDisplays();         // 0x450410 (name from its log text)
 };
 
 extern CAoAScene* g_pScene;          // 0x5e3524
 // Shows pcText on the scene's message line if there is a scene (0x449cd0).
 void ShowSceneMessage(const char* pcText);
+// 0x449cf0 the timer of CAoAScene::StartWakeupTimer
+VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime);
 
 #include "AoA_Gfx.hpp"
 

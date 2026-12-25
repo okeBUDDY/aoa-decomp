@@ -609,3 +609,7 @@ bool CArenaInfo::IsVisible(CGameShip* pcShip)
     }
     return false;
 }
+
+// Compiled from the headers.
+// FUNCTION: 0x4a4240 ??_G?$CLinkIDNode@VCSystemFilter@@I@@UAEPAXI@Z
+// FUNCTION: 0x4a4370 ??1CSystemFilter@@QAE@XZ

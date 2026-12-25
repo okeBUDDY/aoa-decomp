@@ -99,6 +99,8 @@ public:
     // breaks some triangles off pcFrom; gives the first new piece
     CDebrisNode* Break(CExplosion* pcExplosion, CGfxObj* pcFrom, const CVector& rvPos, int iMode);   // 0x508520
 
+    void SetSfxMgr(CGfxSfxMgr* pcSfxMgr) { m_pcSfxMgr = pcSfxMgr; }
+
     // widens the range to a sphere fDist in front of the viewer
     void AddRange(float fDist, float fRadius)
     {

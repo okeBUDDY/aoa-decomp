@@ -3,14 +3,7 @@
 #ifndef KEYMGR_HPP
 #define KEYMGR_HPP
 
-// The 2D edit box; GfxCode/WinDropList.hpp has the full class.
-#ifndef WINDROPLIST_HPP
-class CWinTextBox
-{
-public:
-    void SetText(const char* pcText);   // 0x514160
-};
-#endif
+class CWinTextBox;                   // GfxCode/WinDropList.hpp
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "KeyInfo.hpp"
@@ -26,11 +19,11 @@ struct CPtrNodeID<CKeyInfo>
     typedef unsigned char ID;
 };
 
-// The joystick's hat and button state, the part of SJoyState the key
-// manager keeps (0x1c bytes).
-struct SJoyButtons
+// The joystick's position, hat and button state (CJoystick::m_sState; the key
+// manager keeps a copy).
+struct SJoyState
 {
-    SJoyButtons()
+    SJoyState()
     {
         memset(this, 0, sizeof(*this));
         m_abHats[0] = 0;
@@ -39,11 +32,15 @@ struct SJoyButtons
         m_abHats[3] = 0;
     }
 
-    DWORD m_adwUnk00[5];                // +0x00
-    BYTE  m_abHats[4];                  // +0x14
+    long  m_lX;                         // +0x00
+    long  m_lY;                         // +0x04
+    long  m_lZ;                         // +0x08 the twist axis
+    long  m_lThrottle;                  // +0x0c
+    DWORD m_dwUnk10;
+    BYTE  m_abHats[4];                  // +0x14 one bit per eighth of a turn, 0 = centred
     DWORD m_dwButtons;                  // +0x18 one bit per button
 
-    bool operator==(const SJoyButtons& r) const
+    bool operator==(const SJoyState& r) const
     {
         return m_abHats[0] == r.m_abHats[0] && m_abHats[1] == r.m_abHats[1] &&
                m_abHats[2] == r.m_abHats[2] && m_abHats[3] == r.m_abHats[3] &&
@@ -51,24 +48,7 @@ struct SJoyButtons
     }
 };
 
-// The joystick device's polled state (CJoystick::m_sState). Placeholder layout.
-struct SJoyState
-{
-    SJoyButtons m_sButtons;             // +0x00
-    BYTE m_abUnrecovered[0x98 - sizeof(SJoyButtons)];
-    long m_lX;                          // +0x98
-    long m_lY;                          // +0x9c
-    long m_lThrottle;                   // +0xa0
-    long m_lZ;                          // +0xa4
-};
-
-// What a key action calls when one of its keys goes down or up.
-class IKeyNotify
-{
-public:
-    virtual void OnKeyDown(CKeyInfo* pcKey);        // slot 0
-    virtual void OnKeyUp(CKeyInfo* pcKey);          // slot 1
-};
+#include "KeyNotify.hpp"
 
 // What a key action calls (8 bytes).
 struct SKeyNotify
@@ -286,6 +266,25 @@ public:
     // use the default keys, or those of the configuration in use again (placeholder name)
     void UseDefaults(bool bDefaults);               // 0x4bedb0
     // Rebuild the lookups from the key list.
+    // the same as Unknown4ba290, expanded
+    void ReleaseKeys()
+    {
+        m_cDown.RemoveAll();
+        for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            m_cUp.Add(pcNode->m_pcItem, false);
+        Unknown4ba990();
+    }
+    // the same as LoadKeys: RestoreDefaults and UseDefaults have it expanded this way
+    void ReloadKeys()
+    {
+        ReleaseKeys();
+        for (int i = 0; i < 256; i++)
+            m_acCharKeys[i].RemoveAll();
+        m_cAllKeys.RemoveAll();
+        m_pcKeys->CopyTo(&m_cAllKeys);
+        for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
+            AddToChar(pcNode->GetItem());
+    }
     void LoadKeys()
     {
         Unknown4ba290();
@@ -332,7 +331,7 @@ public:
     bool DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey);   // 0x4bbd70
     // The parts the control settings window uses (placeholder names).
     CKeyInfo* AddKey(const CKeyInfo& rcKey);        // 0x4bad70 NULL if there is one like it
-    CKeyInfo* AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods);   // 0x4bafd0
+    CKeyInfo* AddCharKey(short sAction, const char* pcDesc, unsigned char cKey, unsigned char byMods);   // 0x4bafd0
     CKeyInfo* AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                            unsigned char byMods, unsigned char byFlags);    // 0x4bb1a0
     CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
@@ -366,9 +365,9 @@ public:
     CKeyInfo                  m_cJoyKey;                 // +0x10e4 the joystick as a key (hats, buttons in m_uMask)
     bool                      m_bUnk1150;                // +0x1150 set: the stick does not turn the chase view
     unsigned char             m_abUnrecovered4[3];       // +0x1151
-    SJoyButtons               m_sJoy;                    // +0x1154 last state passed to SetJoyState
+    SJoyState               m_sJoy;                    // +0x1154 last state passed to SetJoyState
     class CGfxTxtWin*         m_pcHelpWin;               // +0x1170 placeholder name
-    class CWinTextBox*        m_pcHelpBox;               // +0x1174 placeholder name
+    CWinTextBox*              m_pcHelpBox;               // +0x1174 placeholder name
 };
 
 #endif

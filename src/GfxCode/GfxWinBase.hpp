@@ -48,6 +48,8 @@ public:
     void HideAll();                                  // 0x4f1f60
     void RestoreState();                             // 0x4f1f80
     void RemoveAll();                                // 0x4f1fb0
+    void Write(CDataStream& rcStream);               // 0x4f2060
+    void Read(CDataStream& rcStream);                // 0x4f2320
 
     CPtrDataList<CGfxWinBase> m_cWins;   // +0x04
     void*         m_pcGfxEngine;     // +0x14
@@ -143,6 +145,10 @@ public:
     void SetLimitsY(int iMin, int iMax);             // 0x4f03c0
     void SetOffset(int iX, int iY);                  // 0x4f03e0
     unsigned long GetTag() const { return m_dwTag; }
+    const CStr& GetText() const { return m_cText; }
+    int GetWidth() const { return m_rcWin.GetWidth(); }
+    int GetHeight() const { return m_rcWin.GetHeight(); }
+    bool IsVisible() const { return m_bVisible; }
     void SetTag(unsigned long dwTag) { m_dwTag = dwTag; }
     void SetUnk5(bool b2, bool b3) { m_bUnk5b2 = b2; m_bUnk5b3 = b3; }
     void SetUnk4(bool b3, bool b4) { m_bUnk4b3 = b3; m_bUnk4b4 = b4; }

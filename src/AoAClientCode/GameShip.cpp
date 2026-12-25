@@ -189,7 +189,7 @@ void CGameShip::SetTerrainType(int iType)
 void CGameShip::Update(DWORD dwFrameTime)
 {
     if (m_bInSafeZone)
-        g_pScene->Fn455320(6);
+        g_pScene->SetMusicMood(6);
     m_dwUnk1bc = dwFrameTime;
     if (m_dwUnk2c4 && m_dwUnk2c4 < g_pTimer->m_dwNow)
     {
@@ -396,10 +396,10 @@ void CGameShip::TriggerPCGunshots()
         if (!m_bUnk199)
         {
             m_bUnk199 = true;
-            int iGuns = m_pcSystems->GetGroupSize(0xc);
+            unsigned int uGuns = m_pcSystems->GetGroupSize(0xc);
             int iStep;
-            if (iGuns && pcBest->m_fRate != 0.0f)
-                iStep = (int)(1000.0f / pcBest->m_fRate / iGuns);
+            if (uGuns && pcBest->GetRate() != 0.0f)
+                iStep = (int)(1000.0f / pcBest->GetRate() / uGuns);
             else
                 iStep = 200;
             int iDelay = iStep;
@@ -487,10 +487,10 @@ void CGameShip::TriggerGunshots()
         if (pcGun && !m_bUnk199)
         {
             m_bUnk199 = true;
-            int iGuns = m_pcSystems->GetGroupSize(0xc);
+            unsigned int uGuns = m_pcSystems->GetGroupSize(0xc);
             int iStep;
-            if (iGuns && pcGun->m_fRate != 0.0f)
-                iStep = (int)(1000.0f / pcGun->m_fRate / iGuns);
+            if (uGuns && pcGun->GetRate() != 0.0f)
+                iStep = (int)(1000.0f / pcGun->GetRate() / uGuns);
             else
                 iStep = 200;
             int iDelay = iStep;
@@ -683,7 +683,7 @@ void CGameShip::DoMissileImpact(CGameShip* pcObj)
     if (!pcObj->m_bUnk223)
         return;
     if (pcObj->m_pLabel->m_fUnk164 < 1000.0f)
-        g_pcShakeMgr->Start(&pcObj->m_sState.m_sShake, 0.3f, 1.0f, 0.5f);
+        g_pcFlightEngine->Start(&pcObj->m_sState.m_sShake, 0.3f, 1.0f, 0.5f);
     if (m_pcOwner)
         pcObj->SetAttacker(m_pcOwner->m_dwNetId);
     else
@@ -803,13 +803,13 @@ bool CGameShip::DoSimpleDamage(float fDamage)
         {
             for (i = 1; i < 50; i++)
                 if (g_pGame->m_acSelf[i].m_bUnk223)
-                    g_pClientComm->SendShipRemoved(i, (unsigned short)m_dwNetId);
+                    g_pClientComm->SendRemoveObject(i, (unsigned short)m_dwNetId);
         }
         break;
     case 1:
     {
         cText.Format("%s respawned", GetName());
-        m_sState.SetPos((float)g_pRandom->RandRange((int)m_sState.m_vPos.x - 2000, (int)m_sState.m_vPos.x + 2000),
+        GetState()->SetPos((float)g_pRandom->RandRange((int)m_sState.m_vPos.x - 2000, (int)m_sState.m_vPos.x + 2000),
                            (float)g_pRandom->RandRange((int)m_sState.m_vPos.y - 2000, (int)m_sState.m_vPos.y + 2000),
                            (float)g_pRandom->RandRange((int)m_sState.m_vPos.z - 2000, (int)m_sState.m_vPos.z + 2000));
         break;
@@ -825,7 +825,7 @@ bool CGameShip::DoSimpleDamage(float fDamage)
             m_iUnk1c0 = 60000;
             for (i = 1; i < 50; i++)
                 if (g_pGame->m_acSelf[i].m_bUnk223)
-                    g_pClientComm->SendObjectDormant(i, (unsigned short)m_dwNetId, 60000);
+                    g_pClientComm->SendDisableObject(i, (unsigned short)m_dwNetId, 60000);
         }
         break;
     case 4:
@@ -1097,7 +1097,7 @@ void CGameShip::Unknown5()
             DWORD dwPing = m_dwPing;
             if (!dwPing)
                 dwPing = g_pGame->GetSelf()->m_dwPing;
-            g_pcShakeMgr->Predict(&m_sState, (float)dwPing, 0, -1.0f);
+            g_pcFlightEngine->ProcessKinetics(&m_sState, (float)dwPing, 0, -1.0f);
             break;
         }
         case 2:
@@ -1113,23 +1113,23 @@ void CGameShip::Unknown5()
     else if (m_bUnk1ed)
     {
         if (g_pGame->m_bUnkddb00)
-            g_pcShakeMgr->Predict(&m_sState, (float)g_pGame->GetSelf()->m_dwPing, 0, -1.0f);
+            g_pcFlightEngine->ProcessKinetics(&m_sState, (float)g_pGame->GetSelf()->m_dwPing, 0, -1.0f);
         else
-            g_pcShakeMgr->Predict(&m_sState, (float)g_pGame->GetSelf()->m_dwPing, 1, -1.0f);
+            g_pcFlightEngine->ProcessKinetics(&m_sState, (float)g_pGame->GetSelf()->m_dwPing, 1, -1.0f);
     }
     else if (m_pLabel)
     {
         DWORD dwPing = m_dwPing;
         if (!dwPing)
             dwPing = g_pGame->GetSelf()->m_dwPing;
-        g_pcShakeMgr->Predict(&m_sState, (float)dwPing, 0, m_pLabel->GetUnk168());
+        g_pcFlightEngine->ProcessKinetics(&m_sState, (float)dwPing, 0, m_pLabel->GetUnk168());
     }
     else
     {
         DWORD dwPing = m_dwPing;
         if (!dwPing)
             dwPing = g_pGame->GetSelf()->m_dwPing;
-        g_pcShakeMgr->Predict(&m_sState, (float)dwPing, 0, -1.0f);
+        g_pcFlightEngine->ProcessKinetics(&m_sState, (float)dwPing, 0, -1.0f);
     }
 }
 
@@ -1178,7 +1178,7 @@ void CGameShip::Fn49f1f0()
     }
     if (m_bUnk221)
         m_sState.SetVelocity(0, 0, 0);
-    g_pcShakeMgr->Predict(&m_sState, (float)m_dwPing, 0, -1.0f);
+    g_pcFlightEngine->ProcessKinetics(&m_sState, (float)m_dwPing, 0, -1.0f);
     CShipSystem* pcEngine = m_pcSystems->Get(1);
     if (pcEngine)
     {
@@ -1202,10 +1202,10 @@ void CGameShip::Fn49f1f0()
     }
     if ((m_sState.m_dwControls & 0x40000) && g_pGame->m_pcArena->GetFocusShip())
     {
-        g_pcShakeMgr->Aim(&m_sState, &m_sState);
+        g_pcFlightEngine->Aim(&m_sState, &m_sState);
         CArenaInfo* pcArena = g_pGame->m_pcArena;
-        g_pcShakeMgr->Aim(&pcArena->GetFocusShip()->m_sState, &pcArena->GetFocusShip()->m_sState);
-        g_pcShakeMgr->Aim(&m_sState, &g_pGame->m_pcArena->GetFocusShip()->m_sState);
+        g_pcFlightEngine->Aim(&pcArena->GetFocusShip()->m_sState, &pcArena->GetFocusShip()->m_sState);
+        g_pcFlightEngine->Aim(&m_sState, &g_pGame->m_pcArena->GetFocusShip()->m_sState);
         m_sState.m_vUnk0e8.x = g_pGame->m_pcArena->GetFocusShip()->m_sState.m_vUnk0e8.x;
         m_sState.m_vUnk0e8.y = g_pGame->m_pcArena->GetFocusShip()->m_sState.m_vUnk0e8.y;
         m_sState.m_vUnk0e8.z = g_pGame->m_pcArena->GetFocusShip()->m_sState.m_vUnk0e8.z;
@@ -1478,3 +1478,4 @@ bool CGameSelf::IsChatEnabled()
 
 // Compiled from the headers (inlines, template members and deleting destructors).
 // FUNCTION: 0x49e8a0 ??1SShipUnk328@@QAE@XZ
+// FUNCTION: 0x49ffa0 ??1SShipEntryList@@QAE@XZ

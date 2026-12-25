@@ -54,8 +54,7 @@ public:
     float      m_fYawTurned;         // +0x7c
     float      m_fRollTurned;        // +0x80
     float      m_fDistSpeed;         // +0x84
-    float      m_fMinDist;           // +0x88
-    float      m_fMaxDist;           // +0x8c
+    SDistRange m_sRange;             // +0x88
     DWORD      m_dwTime;             // +0x90 of the last Update
     DWORD      m_dwWaited;           // +0x94 since the current move was done
     CVarArray<SChaseMove> m_cMoves;  // +0x98

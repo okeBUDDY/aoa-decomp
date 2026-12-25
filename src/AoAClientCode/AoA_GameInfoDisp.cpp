@@ -2,22 +2,21 @@
 // game. Placeholder names except where the header says otherwise.
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x412da0.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Timer.hpp"      // unused
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../UtilCode/DataFile.hpp"
 #include "../UtilCode/StrParser.hpp"
-#include "AoA_InfoWin.hpp"
 
 // Near miss: where the constructor writes its exception state, two instructions apart (40 bytes).
 // FUNCTION: 0x410b20 ??0CGameInfoDisp@@QAE@XZ
 CGameInfoDisp::CGameInfoDisp()
     : m_pcImgFrame(NULL)
 {
-    m_bReady = false;
     m_sPicSize.cx = 0;
     m_sPicSize.cy = 0;
+    m_bReady = false;
     m_iPage = -1;
     ClearBackColor();
     m_cPages.SetSize(ceNumPages);

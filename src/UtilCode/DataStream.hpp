@@ -4,6 +4,7 @@
 #ifndef DATASTREAM_HPP
 #define DATASTREAM_HPP
 
+#include <stdio.h>
 #include <string.h>
 #include "AoAAssert.hpp"
 #include "Str.hpp"
@@ -95,7 +96,15 @@ public:
             delete m_szDataBuf;
             m_szDataBuf = NULL;
         }
+#ifndef DATASTREAM_FLAT_FREE
         Clear();
+#else                                 // written out, for a file that needs this form (AoA_SceneSetup.cpp)
+        m_szWritePtr = NULL;
+        m_szReadPtr = NULL;
+        m_uBufSize = 0;
+        m_cResCellArray.Remove(-1, -1);
+        m_cOffsets.Remove(-1, -1);
+#endif
     }
     // take back the last lByteCount bytes written
     void RewindWrite(long lByteCount)
@@ -136,6 +145,15 @@ public:
 #line 136
         AOA_ASSERT((uint32)lStartIndex < m_uBufSize);
         return m_szDataBuf + lStartIndex;
+    }
+    void AdvanceWrite(uint32 uBytes) { m_szWritePtr += uBytes; }
+    // the whole of an open file, uSize bytes, with a '\0' behind it (placeholder name)
+    void ReadFile(FILE*& rpFile, uint32 uSize)
+    {
+        Alloc(uSize + 1);
+        AdvanceWrite(fread(m_szWritePtr, 1, uSize, rpFile));
+        char cEnd = '\0';
+        WriteData(&cEnd, sizeof(cEnd));
     }
     uint32 GetWritten() const { return m_szWritePtr - m_szDataBuf; }
     // back to the start for reading, and for writing too if bWrite (0x449990)

@@ -10,18 +10,9 @@
 #include "../UtilCode/Str.hpp"
 #include "../UtilCode/VarArray.hpp"
 #include "ChatListener.h"
+#include "../WinUtilCode/RichTextWnd.hpp"
 #include "../AoAIncludeCode/AoA_Notify.hpp"
-
-struct SStationText;
-
-// Listener interface registered with the client comm object. Its only slot
-// receives station text messages. CAOAStationDlg's override (0x4577d0) is
-// entered with `this` pointing at this base (+0x4).
-class ICommListener
-{
-public:
-    virtual void OnStationText(SStationText* pMsg, int iUnused);
-};
+#include "../AoAIncludeCode/CommListener.hpp"
 
 // The other three bases; roles unknown. The first one's constructor stores no
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
@@ -60,22 +51,6 @@ public:
     virtual void SquadEvent23(int iArg1, int iArg2, int iArg3);    // 0xc
 };
 
-class CSkinWnd                          // placeholder for the object at +0xe0
-{
-public:
-    CSkinWnd();                         // 0x5664a0 (0xc bytes)
-    void Create(HWND hParent);          // 0x5664c0
-    void Destroy();                     // 0x566600
-    void Move(int iX, int iY, int iWidth, int iHeight);         // 0x566620
-    void AddText(const char* pcText, int iArg1, int iArg2);    // 0x566650
-    void AddLink(const char* pcText);   // 0x5667f0 (placeholder name)
-    // copy the characters [iMin, iMax) of the rich-edit text into *pcOut
-    void GetTextRange(CStr* pcOut, int iMin, int iMax);     // 0x566cf0
-
-    HWND m_hWnd;                        // +0x00
-    BYTE m_abUnrecovered[0x8];
-};
-
 // A message from the station server carrying text (packed: the type is at +2).
 #define MAX_STATION_TEXT 0x1f0
 #pragma pack(push, 1)
@@ -87,32 +62,8 @@ struct SStationText
 };
 #pragma pack(pop)
 
-// Common base of the two owned panels; Show is shared.
-class CStationPanel
-{
-public:
-    void Show();                        // 0x47ab80
-};
-
-// Owned helper objects (+0x10, +0x14); roles unknown.
-class CStationHelper10 : public CStationPanel
-{
-public:
-    void Open(const char* pcName, int iArg1, int iArg2);    // 0x47a7d0
-    CStationHelper10();                 // 0x47a3e0
-    ~CStationHelper10();                // 0x47a4d0
-    BYTE m_abUnrecovered[0x28];
-};
-class CStationHelper14 : public CStationPanel
-{
-public:
-    void AddPage(const char* pcName, int iArg1, int iArg2); // 0x471790
-    void Select();                      // 0x471770
-    void Reset();                       // 0x4715c0
-    CStationHelper14();                 // 0x4711c0
-    ~CStationHelper14();                // 0x471200
-    BYTE m_abUnrecovered[0x18];
-};
+class COuterchangeDlg;                  // OuterchangeDlg.hpp
+class CMotdDlg;                         // MotdDlg.hpp
 
 // Element of the list at +0x5c: three strings and two words (0x2c bytes).
 // Its destructor is the COMDAT at 0x403630.
@@ -174,7 +125,7 @@ public:
     void Shutdown();                    // 0x4576e0
     void Activate();                    // 0x457770
     void Show();                        // 0x4577b0
-    virtual void OnStationText(SStationText* pMsg, int iUnused);   // 0x4577d0 (ICommListener)
+    virtual void OnStationText(SStationText* pMsg, CGamePlayer* pcFrom);   // 0x4577d0 (ICommListener)
     virtual void StationMessageBox(const char* pcText);             // 0x45f120 (IChatListener)
     void Close();                       // 0x457e00
     bool LoginArena(bool bFullScreen);  // 0x458150
@@ -255,8 +206,8 @@ public:
         }
     }
 
-    CStationHelper10* m_pHelper10;      // +0x10
-    CStationHelper14* m_pHelper14;      // +0x14
+    COuterchangeDlg* m_pcOuterchangeDlg;    // +0x10
+    CMotdDlg* m_pcMotdDlg;              // +0x14
     bool      m_bHasNotifyAlert;        // +0x18 NotifyAlert.wav is there
     bool      m_bHasNotifySound;        // +0x19 NotifySound.wav is there
     HMODULE   m_hSkinLib;               // +0x1c
@@ -293,7 +244,7 @@ public:
     int       m_iList1Height;           // +0xd0
     int       m_iAnchor2Height;         // +0xd4
     SIZE      m_sizeSkin;               // +0xd8 client size of the skin window
-    CSkinWnd* m_pSkinWnd;               // +0xe0
+    CRichTextWnd* m_pcTextWnd;               // +0xe0
     CVarArray<SStationPair> m_cPairs;   // +0xe4
     DWORD     m_dwUnkf8;                // +0xf8
     bool      m_bInArena;               // +0xfc set by LoginArena 0x458150, cleared by Activate

@@ -79,6 +79,23 @@
 
 #define WM_UPDATE               0x8000      // step the resource update dialog
 
+// FUNCTION: 0x445960
+// FUNCTION: 0x445980
+CAOALoginDlg g_cAOALoginDlg;
+
+// FUNCTION: 0x4459c0
+// FUNCTION: 0x4459e0
+// FUNCTION: 0x4459f0 ??1SDlgAccount@@QAE@XZ
+// FUNCTION: 0x445a80 ??0SDlgAccount@@QAE@XZ
+SDlgAccount g_sDlgAccount;
+
+// Steps the resource update dialog (placeholder name).
+// FUNCTION: 0x445ab0 ?RefreshUpdateWnd@@YAXXZ
+void RefreshUpdateWnd()
+{
+    SendMessage(g_hUpdateWnd, WM_UPDATE, 1, 0);
+}
+
 // FUNCTION: 0x445ad0
 void CAOALoginDlg::SetLoginWnd(HWND hWnd)
 {
@@ -182,8 +199,8 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
     pPrefs->m_cServerAddr.s_addr = inet_addr(g_acServerHost);
 
     g_cLoginInfo.m_sFlags.m_bOffline = bOffline;
-    g_bLoginCheck0 = g_pScene->CheckLoginName(&g_cLoginInfo.m_cName, 0);
-    g_bLoginCheck1 = g_pScene->CheckLoginName(&g_cLoginInfo.m_cName, 1);
+    g_bLoginCheck0 = g_pScene->CheckLoginName(g_cLoginInfo.m_cName, false);
+    g_bLoginCheck1 = g_pScene->CheckLoginName(g_cLoginInfo.m_cName, true);
     g_cLoginInfo.m_bD4 = g_bLoginCheck0;
     g_cLoginInfo.m_bD5 = g_bLoginCheck1;
 
@@ -195,7 +212,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
     g_cLoginInfo.m_cPassword = acPassword;
 
     g_pGame->FreeResources();
-    g_pScene->OnConnected();
+    g_pScene->SaveLoginInfo();
 
     if (bOffline)
     {
@@ -328,7 +345,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                     SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Handle may not contain '@'");
                     return -1;
                 }
-                g_cDlgLogin = cLogin.m_acEmail;
+                g_sDlgAccount.m_cLogin = cLogin.m_acEmail;
                 cLogin.m_bNewHandle = true;
                 strcpy(cLogin.m_acFirstName, "D-First");
                 strcpy(cLogin.m_acLastName, "D-Last");
@@ -369,8 +386,8 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             return -1;
 
         case CONNECT_NEW_ACCOUNT:
-            g_cDlgPassword.Empty();
-            g_cDlgLogin = cLogin.m_acEmail;
+            g_sDlgAccount.m_cPassword.Empty();
+            g_sDlgAccount.m_cLogin = cLogin.m_acEmail;
             cLogin.m_bRelogin = false;
             if (DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_NEW_ACCOUNT), g_hMainWnd, NewAccountDlgProc, 0) != 1)
             {
@@ -379,15 +396,15 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 ShowWindow(m_hWnd, SW_RESTORE);
                 return -1;
             }
-            strcpy(cLogin.m_acFirstName, g_cDlgFirstName.Str());
-            strcpy(cLogin.m_acLastName, g_cDlgLastName.Str());
+            strcpy(cLogin.m_acFirstName, g_sDlgAccount.m_cFirstName.Str());
+            strcpy(cLogin.m_acLastName, g_sDlgAccount.m_cLastName.Str());
             cMode = 1;
             cLogin.m_bNewAccount = true;
             break;
 
         case CONNECT_RELOGIN:
-            g_cDlgLogin.Empty();
-            g_cDlgPassword.Empty();
+            g_sDlgAccount.m_cLogin.Empty();
+            g_sDlgAccount.m_cPassword.Empty();
             strcpy(cLogin.m_acName, cLogin.m_acEmail);
             if (!DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_RELOGIN), g_hMainWnd, ReloginDlgProc, 0))
             {
@@ -400,17 +417,17 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             }
             cMode = 1;
             cLogin.m_bRelogin = true;
-            strcpy(cLogin.m_acEmail, g_cDlgLogin.Str());
-            strcpy(cLogin.m_acPassword2, g_cDlgPassword.Str());
+            strcpy(cLogin.m_acEmail, g_sDlgAccount.m_cLogin.Str());
+            strcpy(cLogin.m_acPassword2, g_sDlgAccount.m_cPassword.Str());
             break;
 
         case CONNECT_OK:
-            g_pScene->OnConnected();
+            g_pScene->SaveLoginInfo();
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Connection established...");
             g_cLog.Printf("server [%d]", iServer);
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Syncronizing Resources( please wait )");
             ShowWindow(m_hWnd, SW_HIDE);
-            g_pScene->Deactivate();
+            g_pScene->StartWakeupTimer();
             g_iUpdateState = UPDATE_DOWNLOAD;
             if (!g_pClientComm->m_bNotifyAutoLogin)
                 DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_UPDATE), g_hMainWnd, ResourceUpdateDlgProc, 0);
@@ -894,9 +911,9 @@ BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDC_ACCOUNT_OK:
             GetDlgItemText(hWnd, IDC_RELOGIN_EMAIL, acText, 250);
-            g_cDlgLogin.Set(acText);
+            g_sDlgAccount.m_cLogin.Set(acText);
             GetDlgItemText(hWnd, IDC_PASSWORD, acText, 250);
-            g_cDlgPassword.Set(acText);
+            g_sDlgAccount.m_cPassword.Set(acText);
             EndDialog(hWnd, 1);
             break;
         case IDC_ACCOUNT_CANCEL:
@@ -976,7 +993,7 @@ BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         return -1;
 
     case WM_INITDIALOG:
-        SetDlgItemText(hWnd, IDC_NEW_ACCOUNT_EMAIL, g_cDlgLogin.Str());
+        SetDlgItemText(hWnd, IDC_NEW_ACCOUNT_EMAIL, g_sDlgAccount.m_cLogin.Str());
         SetFocus(GetDlgItem(hWnd, IDC_NEW_ACCOUNT_FOCUS));
         return FALSE;
     }

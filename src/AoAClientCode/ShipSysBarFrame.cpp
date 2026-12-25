@@ -373,3 +373,6 @@ void CShipSysBarFrame::SetOrder(int iOrder)
 // FUNCTION: 0x42c380 ??_GCShipSysText@@UAEPAXI@Z
 // FUNCTION: 0x42c880 ??_GCShipSysBarFrame@@UAEPAXI@Z
 // FUNCTION: 0x42eeb0 ?DrawHover@CShipSysArrowBtn@@UAEXXZ
+
+// emitted here from headers
+// FUNCTION: 0x42da30 ??_ECShipSysBarFrame@@WBCM@AEPAXI@Z

@@ -262,3 +262,7 @@ void CJoyCfgWin::Draw()
     pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
 }
+
+// emitted here from headers
+// FUNCTION: 0x456740 ?Remove@?$CVarArray@VCDxFVFBlock@@@@QAEXJJ@Z
+// FUNCTION: 0x456930 ??4?$CIndexList@USBlock@CDxFVFBlock@@@@QAEXABV0@@Z

@@ -72,6 +72,11 @@ public:
     void Update(CDx7Api::SView* psView, CFrame* pcFrame);       // 0x525470
 
     bool IsDrawn() const { return m_bOn && m_bVisible; }
+    void SetScaling(EScale eScale)
+    {
+        m_iScale = eScale;
+        m_bMoved = true;
+    }
     void SetLODSizes(unsigned int uLOD, float fMinSize, float fMaxSize)
     {
         m_cLODList[uLOD].m_fMinSize = fMinSize;

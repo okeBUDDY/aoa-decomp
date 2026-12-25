@@ -49,7 +49,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         {
             if (g_pScene != NULL && !g_bQuit)
             {
-                g_pScene->Deactivate();
+                g_pScene->StartWakeupTimer();
                 if (g_pScene->m_pcGfx->m_bActive)
                 {
                     ClipCursor(NULL);
@@ -65,7 +65,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
             {
                 if (g_pScene->m_pcGfx->m_bActive)
                     SetCapture(g_hMainWnd);
-                g_pScene->Activate();
+                g_pScene->EndWakeupTimer();
                 return 0;
             }
         }
@@ -147,31 +147,31 @@ void InitAppResources()
     g_pGame = new CAoAGame;
     g_pGame->Init();
 
-    g_pcShakeMgr = new CShakeMgr;
-    CShakeMgr::SCorrection sCorrection;
+    g_pcFlightEngine = new CFlightEngine;
+    CFlightEngine::SCorrection sCorrection;
     g_pGame->GetParams()->GetValue("ROTATIONALCORRECTIONCONSTANT", &sCorrection.m_fRotation);
     g_pGame->GetParams()->GetValue("POSITIONALCORRECTIONCONSTANT", &sCorrection.m_fPosition);
     g_pGame->GetParams()->GetValue("MAXPOSITIONALERRORUNTILJUMP", &sCorrection.m_fMaxPosError);
     g_pGame->GetParams()->GetValue("SKEWREDUCTIONDIVISOR", &sCorrection.m_fSkewDivisor);
-    g_pcShakeMgr->SetCorrection(sCorrection);
+    g_pcFlightEngine->SetCorrection(sCorrection);
 
     g_pClientComm = new CClientComm;
     g_pClientComm->Init(0);
     g_pClientComm->m_bUnkf20 = true;
     g_pClientComm->AddChatListener(g_pGame);
-    g_pScene->Unknown2(g_pGame, 0);
+    g_pScene->SetLinker(g_pGame, 0);
 
     g_pSound = new CSound(g_hInstance);
     g_pcGunshots = new CGunshotMgr;
     g_pcGunshots->LoadParams();
 
     g_cJoystick.SetWindow(g_hMainWnd, g_hInstance);
-    BYTE byResult = g_cJoystick.Init(100, 10);
+    bool byResult = g_cJoystick.Init(100, 10);
     if (byResult != 1)
         g_cLog.Printf("ERROR: Joystick initialization failed : %x", byResult);
     else
         g_cLog.Printf("STATUS: Joystick initialized.");
-    g_cJoystick.Unknown565830();
+    g_cJoystick.Enable();
     g_cLog.Printf("(LoginTrace) InitAppResources()... Exit");
 }
 
@@ -201,7 +201,7 @@ void FreeAppResources()
     g_cLog.Printf("[FreeAppResources] Test 3");
     SAFE_DELETE(g_pClientComm);
     g_cLog.Printf("[FreeAppResources] Test 5");
-    SAFE_DELETE(g_pcShakeMgr);
+    SAFE_DELETE(g_pcFlightEngine);
     g_cLog.Printf("[FreeAppResources] Test 6");
     SAFE_DELETE(g_pTimer);
     g_cJoystick.Free();

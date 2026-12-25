@@ -26,7 +26,7 @@ public:
     if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", msg, __FILE__, __LINE__); _exit(2); }
 
 inline CGameShipLabel* ToLabel(CGfxObj* pcObj) { return (CGameShipLabel*)pcObj; }
-inline CGfxSfxMgr* GetSfxMgr() { return (CGfxSfxMgr*)g_pDx7Api->m_dwExplosionArg; }
+inline CGfxSfxMgr* GetSfxMgr() { return g_pDx7Api->m_pcSfxMgr; }
 inline const CVector* GetHitPos(const SGfxHit* psHit) { return (const CVector*)&psHit->m_vPos; }
 inline CDxShipSfx* AddSfx(CGfxSfxMgr* pcMgr, const char* pcFile, const CVector* pvPos, int iItemId, const CVector* pvDir, const CVector* pvUp)
 {
@@ -226,7 +226,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
     pcObj->GetWorldMatrix();
     pcObj->GetWorldPos();
     CVector vNormal = (const CVector&)psHit->m_vLocalNormal;
-    CVector vRight = (const CVector&)g_pDx7Api->m_cView.m_vRight;
+    CVector vRight = (const CVector&)g_pDx7Api->m_cView.m_cFrame.m_vRight;
     CVector vUp;
     vUp.Cross(vRight, vNormal);
     vUp.NormalizeLen();
@@ -351,3 +351,7 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFl
 
 // FUNCTION: 0x5229a0 ?GetItemAt@?$CLinkIDList@VCGfxMesh@@I@@QAEPAVCGfxMesh@@I@Z
 // FUNCTION: 0x522a00 ?Add@?$CVarArray@USShield@CDxCapShipMesh@@@@QAEIIPBUSShield@CDxCapShipMesh@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x43a120 ??1CDxFVFBlock@@QAE@XZ
+// FUNCTION: 0x441f50 ??1?$CIndexList@USBlock@CDxFVFBlock@@@@QAE@XZ

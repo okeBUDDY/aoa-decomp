@@ -16,10 +16,14 @@
 #include "../UtilCode/Timer.hpp"
 #include "../AoAIncludeCode/AoA_Gunshot.hpp"
 #include "../AoAAICode/AIScript.hpp"
+#include "../AoAAICode/ObjectAI.hpp"
 #include "../AoAIncludeCode/Collisions.hpp"
 #include "../AoAIncludeCode/TargetFilter.hpp"
+#include "../AoAIncludeCode/TargetWindow.hpp"
 #include "../AoAIncludeCode/ZoneHandler.hpp"
 #include "ChatMsg.h"
+#include "SquadTest.hpp"
+#include "AoA_GameInfoDisp.hpp"
 
 extern CResMgr g_cResMgr;          // 0x5e4200
 extern CTimer* g_pTimer;           // 0x5e350c
@@ -54,7 +58,7 @@ void CAoAGame::SetObjectDormant(CGameShip* pcObj, int iState)
         for (int i = 1; i < m_ucGameType; i++)
         {
             if (m_acSelf[i].IsChatEnabled())
-                g_pClientComm->SendObjectDormant(i, (unsigned short)pcObj->m_dwNetId, iState);
+                g_pClientComm->SendDisableObject(i, (unsigned short)pcObj->m_dwNetId, iState);
         }
     }
     else
@@ -103,7 +107,7 @@ static inline void SetSelfControls(CGameSelf* pcSelf, DWORD dwBits)
     {
         pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_ANY] = 0;
         pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_CONTROLS] = 0;
-        g_pClientComm->Unknown48b5f0(3);
+        g_pClientComm->SetNextEvent(3);
     }
 }
 
@@ -134,7 +138,7 @@ void CAoAGame::SetSelfGunState(int iGun, bool bOn)
     else
         pcSelf->m_sState.m_dwControls &= ~0x20040;
     if (bOn)
-        g_pClientComm->Unknown48b5f0(0x15);
+        g_pClientComm->SetNextEvent(0x15);
 }
 
 // FUNCTION: 0x4b0660 ?SetArenaList@CAoAGame@@QAEXPAUSArenaListEntry@@I@Z
@@ -333,7 +337,7 @@ void CAoAGame::Update()
     if (pcTarget && pcTarget->m_pLabel && pcTarget->m_pLabel->m_fUnk168 < 1500.0f &&
         pcTarget->m_iUnk1d8 == 12 && !bDocked)
     {
-        g_pClientComm->RequestResupply(GetSelf(), pcTarget->m_szName);
+        g_pClientComm->SendQuitToStation(GetSelf(), pcTarget->m_szName);
         return;
     }
     for (unsigned short i = 0; i < m_usLimit; i++)
@@ -475,7 +479,7 @@ void CAoAGame::DockObject(CGameSelf* pcSelf, CGameShip* pcDock)
     case 11:
         break;
     case 12:
-        g_pClientComm->RequestResupply(pcSelf, pcDock->m_szName);
+        g_pClientComm->SendQuitToStation(pcSelf, pcDock->m_szName);
         break;
     default:
         g_cLog.Printf("CAOAWorld::DockObject Docking with unknown object [0x%08X:%s]:%d",
@@ -1055,7 +1059,7 @@ void CAoAGame::OnEnterSafeZone(CGameSelf* pcSelf)
             if (m_bUnkddb00)
             {
                 for (BYTE j = 1; j < m_ucGameType; j++)
-                    g_pClientComm->SendShipRemoved(j, i);
+                    g_pClientComm->SendRemoveObject(j, i);
             }
             else
                 g_pClientComm->SendShipKilled(0, pcShip);
@@ -1209,14 +1213,14 @@ void CAoAGame::ProcessHitFlag(SHitFlag* psHit)
         pcHolder->m_iUnk1c4 = m_lCarryFlagTime;
         break;
     case 10:
-        if (g_pSound->IsAudible(0x2e, &GetSelf()->m_sState, &pcFlag->m_sState))
+        if (g_pSound->IsAudible(0x2e, &m_acSelf[0].m_sState, &pcFlag->m_sState))
             g_pSound->Play(0x2e, 0, 1);
-        if (pcFlag->m_pTeam != pcHolder->m_pTeam)
+        if (pcFlag->GetTeam() != pcHolder->GetTeam())
         {
             cText.Format("[%s] Picked up by [%s]", pcFlag->m_szName, pcHolder->m_szName);
             ShowSceneMessage(cText.Str());
             pcHolder->m_pcFlag = pcFlag;
-            if (pcFlag->m_pTeam == m_apcFlags[1]->m_pTeam)
+            if (pcFlag->GetTeam() == m_apcFlags[1]->m_pTeam)
                 m_apcFlagCarriers[1] = pcHolder;
             else if (pcFlag == m_apcFlags[0])
                 m_apcFlagCarriers[0] = pcHolder;
@@ -1340,7 +1344,7 @@ void CAoAGame::PlayerSquadTransfer(SPlayerSquadTransfer* psPlayerSquadTransfer)
         }
     }
     if (psPlayerSquadTransfer->m_dwPlayer == GetSelf()->m_pPlayer->m_dwId)
-        g_pClientComm->Fn48af90();
+        g_pClientComm->SendRequestSquadListByPlayer();
 }
 
 // FUNCTION: 0x4b1e80 ?LoadMission@CAoAGame@@QAEXPBDK@Z
@@ -2031,7 +2035,7 @@ void CAoAGame::DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller)
             if (g_pSound->IsAudible(0x2c, &GetSelf()->m_sState, &pcKilled->m_sState))
                 g_pSound->Play(0x2c, 0, 1);
             if (fDist < 3000.0f)
-                g_pcShakeMgr->Start(&GetSelf()->m_sState.m_sShake, (1.0f - fDist * 0.0002f) * 0.15f, 0.9f, 0.3f);
+                g_pcFlightEngine->Start(&GetSelf()->m_sState.m_sShake, (1.0f - fDist * 0.0002f) * 0.15f, 0.9f, 0.3f);
         }
     }
     if (pcKilled->m_iUnk1c0 != -1)
@@ -2295,7 +2299,7 @@ void CAoAGame::ReleaseShip(CGameShip* pcShip)
         pcShip->m_iUnk1c4 = -1;
         SetObjectToBotTeam(pcOther);
         PickStartPos(pcOther);
-        g_pClientComm->Fn48cea0(pcOther->m_dwNetId, 0, 1, 1, pcOther->m_sState.m_vPos.x, pcOther->m_sState.m_vPos.y,
+        g_pClientComm->SendTransferFlag(pcOther->m_dwNetId, 0, 1, 1, pcOther->m_sState.m_vPos.x, pcOther->m_sState.m_vPos.y,
                                 pcOther->m_sState.m_vPos.z);
     }
     for (char c = 0; c < m_ucGameType; c++)
@@ -2948,7 +2952,7 @@ CAoAGame::CAoAGame()
     m_vBeforeSpec.x = 0.0f;
     m_vBeforeSpec.y = 0.0f;
     m_vBeforeSpec.z = 0.0f;
-    m_dwUnkddb40 = 30000;
+    m_dwLockedThrottle = 30000;
     m_dwSavedThrottle = 0;
     m_pcWarningIndicatorNotify = NULL;
     m_ppcNames = NULL;
@@ -2985,10 +2989,10 @@ CAoAGame::CAoAGame()
     m_cUnkddc30.m_uGrowBy = 20;
     strcpy(m_szObjectFile, "AoAObjects.odb");
     strcpy(m_szUnkddbe0, "");
-    m_dwUnkddc74 = 0;
+    m_psQueuedState = NULL;
     m_pcIgnoreList = NULL;
     m_pIdList = NULL;
-    m_dwUnkddc70 = 0;
+    m_psFlight = 0;
     m_pcAllies = NULL;
     m_bUnkddb00 = false;
     m_pcArena = NULL;
@@ -3138,7 +3142,7 @@ void CAoAGame::Init()
     }
     if (!m_pIdList)
         m_pIdList = new SGameIdList;
-    m_dwUnkddc70 = 0;
+    m_psFlight = 0;
     if (!m_pcAllies)
     {
         m_pcAllies = new CAIScriptHdlr;
@@ -3192,8 +3196,6 @@ inline void CAoAGame::FreeNames()
     }
 }
 
-// NEAR MISS: the same code; from NotifyViews on, the exe picks eax, ecx and edx one step further on.
-// Expanding a few of the deletes from a template leaves the member destructors' RemoveAll as calls.
 // FUNCTION: 0x4a5450 ??1CAoAGame@@UAE@XZ
 CAoAGame::~CAoAGame()
 {
@@ -3203,8 +3205,8 @@ CAoAGame::~CAoAGame()
     FreeNames();
     for (unsigned int i = 0; i < m_cTableShips.m_uCount; i++)
     {
-        RemoveObject(m_cTableShips.m_pacList[i]);
-        delete m_cTableShips.m_pacList[i];
+        RemoveObject(m_cTableShips[i]);
+        delete m_cTableShips[i];
     }
     m_cTableShips.RemoveAll();
     for (i = 0; i < m_cMissions.m_uCount; i++)
@@ -3468,7 +3470,7 @@ void CAoAGame::LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMiss
     SetShipGroup((SShipGroup*)psGroup, pcMission->m_dwUnk24, pcSelf);
     if (pcSelf == GetSelf())
     {
-        CTextPagesWin* pcWin = g_pScene->m_pcTextPages;
+        CGameInfoDisp* pcWin = g_pScene->m_pcTextPages;
         char* pcText = new char[64000];
         strcpy(pcText, "-- PRESS F1 TO TOGGLE THIS SCREEN --\n\n");
         strcat(pcText, MISSION_TEXT);
@@ -3515,7 +3517,6 @@ static const double s_adFormations[3][30][3] =
     },
 };
 
-// NEAR MISS: the exe loads the numbers of the formation table before the spacing.
 // FUNCTION: 0x4b28f0 ?Update4b28f0@CAoAGame@@QAEXPAVCMission@@PAVCGameShip@@@Z
 void CAoAGame::Update4b28f0(CMission* pcMission, CGameShip* pcShip)
 {
@@ -3536,9 +3537,9 @@ void CAoAGame::Update4b28f0(CMission* pcMission, CGameShip* pcShip)
     if (iFormation && psData->m_psGroup->m_pcLeader && psData->m_psGroup->m_pcLeader != pcShip)
     {
         pcPilot->SetTarget(psData->m_psGroup->m_pcLeader);
-        pcPilot->SetOffset((float)(s_adFormations[iFormation][iSlot][0] * fSpacing),
-                           (float)(s_adFormations[iFormation][iSlot][1] * fSpacing),
-                           (float)(s_adFormations[iFormation][iSlot][2] * fSpacing));
+        pcPilot->SetOffset((float)s_adFormations[iFormation][iSlot][0] * fSpacing,
+                           (float)s_adFormations[iFormation][iSlot][1] * fSpacing,
+                           (float)s_adFormations[iFormation][iSlot][2] * fSpacing);
         return;
     }
     if (psData->m_iUnk0c == -1)
@@ -3585,14 +3586,13 @@ void CAoAGame::Update4b28f0(CMission* pcMission, CGameShip* pcShip)
         psData->m_psGroup->m_cUnk94[psData->m_iUnk0c - 1].m_fLastDist = pcPilot->GetUnk0c();
 }
 
-// NEAR MISS: the same code; after the leader's name the exe picks ecx, edx and eax one step further on.
 // FUNCTION: 0x4b47e0 ?Fn4b47e0@CAoAGame@@QAEXPAUSWingTarget@@@Z
 void CAoAGame::Fn4b47e0(SWingTarget* psTarget)
 {
     CTargetFilter cFilter;
     cFilter.SetFlag20(true);
     if (GetSelf()->GetTeam()->GetOwner())
-        g_cLog.Printf("My WingLeader is %s", GetSelf()->GetTeam()->GetOwner()->GetName());
+        g_cLog.Printf("My WingLeader is %s", GetSelf()->GetTeam()->m_pcOwner->GetName());
     else
         g_cLog.Printf("My WingLeader is NULL");
     if (FindPlayer(psTarget->m_dwFrom))
@@ -3616,6 +3616,214 @@ void CAoAGame::Fn4b47e0(SWingTarget* psTarget)
     }
     else
         g_pScene->ShowChat(psTarget->m_dwFrom, &cFilter, "I'm not your leader, but do what I say anyway");
+}
+
+// NEAR MISS: two bools have their places on the stack swapped.
+// FUNCTION: 0x4b3160 ?LaunchActiveMissiles@CAoAGame@@QAEIPAVCGameShip@@@Z
+// Fires a missile from each mount that is ready at the ship's target. Returns
+// how many were fired.
+unsigned int CAoAGame::LaunchActiveMissiles(CGameShip* pcShip)
+{
+    unsigned int uTotal = 0;
+    if (!pcShip || !pcShip->GetLabel())
+        return 0;
+    if (pcShip->m_bInSafeZone)
+    {
+        ShowSceneMessage("Cannot launch from safezone");
+        return 0;
+    }
+    if (pcShip->m_bChaseTarget)
+        return 0;
+    CArenaInfo* pcArena;
+    pcArena = m_pcArena;
+    bool bSelf = pcShip == GetSelf();
+    CGameShip* pcTgt;
+    if (bSelf)
+        pcTgt = pcArena->GetFocusShip();
+    else
+        pcTgt = pcShip->m_pcUnk2bc;
+    if (!pcTgt)
+    {
+        g_cLog.Printf("CAOAWorld::LaunchActiveMissiles NULL target");
+        return 0;
+    }
+    if (!pcTgt->GetLabel())
+    {
+        g_cLog.Printf("WARNING CAOAWorld::LaunchActiveMissiles NULL pcTgt->GetGfxObj()");
+        return 0;
+    }
+    CShipSystem* pcTgtSystem = NULL;
+    if (bSelf)
+    {
+        if (pcTgt->m_iWindowMode == 1 || pcTgt->m_iWindowMode == 5)
+        {
+            ShowSceneMessage("Cannot launch at Friendly/Allied");
+            return 0;
+        }
+        pcTgtSystem = pcArena->GetWindow(pcArena->GetCurWindow())->GetSystem();
+    }
+    if (pcShip == GetSelf() && !pcTgt->GetLabel()->m_bInView)
+    {
+        ShowSceneMessage("Target not visibile");
+        return 0;
+    }
+    CObjectSystems* pcSystems = pcShip->m_pcSystems;
+    pcSystems->GetFirstMount(OBJCLASS_MISSILE);
+    if (!pcSystems->HasMissiles())
+    {
+        g_cLog.Printf("WARNING (CAOAWorld::LaunchActiveMissiles) detecting NO active missile. Selecting first available...");
+        if (!pcSystems->ReloadMissile())
+        {
+            g_cLog.Printf("WARNING (CAOAWorld::LaunchActiveMissiles) launchable missiles is NOT available.");
+            return 0;
+        }
+    }
+    SFireMissile sFire;
+    bool bMore = false;
+    CMountShipSystem* pcMount;
+    for (pcMount = (CMountShipSystem*)pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcMount;
+         pcMount = (CMountShipSystem*)pcSystems->GetNextMount())
+    {
+        if (!pcMount->m_bUnkDD)
+            continue;
+        int iLaunched = 0;
+        for (CMountSlot* pcAttachment = pcMount->FindSlot(OBJCLASS_MISSILE); pcAttachment;
+             pcAttachment = pcMount->GetNextSlot())
+        {
+            SObjTypeRec* psType = g_cResMgr.FindObjType(pcAttachment->m_cName.Str());
+            if (!psType)
+            {
+                g_cLog.Printf("WARNING: CAOAWorld::LaunchActiveMissiles Invalid missile(%s) type", pcAttachment->m_cName.Str());
+                continue;
+            }
+            int iCount = pcAttachment->GetCount();
+            if (iCount > 1)
+            {
+                g_cLog.Printf("WARNING CAOAWorld::LaunchActiveMissiles <!1> not meant to happen yet, had [%d]", iCount);
+                iCount = 1;
+            }
+            unsigned int uNewTotal = uTotal + iCount;
+            if (uNewTotal >= 0x10)
+            {
+                g_cLog.Printf("WARNING CAOAWorld::LaunchActiveMissiles Total missile launch count[%ld] exceeds max limit[%d]", uNewTotal, 0x10);
+                continue;
+            }
+            if (iCount == 0)
+            {
+                g_cLog.Printf("WARNING CAOAWorld::LaunchActiveMissiles launch count[%d] from attachment(%s) available(%d)",
+                              iCount, pcAttachment->m_cName.Str(), pcAttachment->GetLoaded());
+                continue;
+            }
+            CShipSystemType15* pcMissile = (CShipSystemType15*)psType->GetSystems()->Get(0xf);
+            if (!pcMissile)
+            {
+                g_cLog.Printf("WARNING CAOAWorld::LaunchActiveMissiles pcMissile null");
+                continue;
+            }
+            DWORD dwReady = pcMount->GetLaunchTime() + pcMount->GetReloadTime();
+            if (bSelf)
+            {
+                if (pcMount->m_dwUnkF8 && dwReady > g_pTimer->m_dwNow)
+                {
+                    g_pSound->Play(0x11, false, true);
+                    CStr cText;
+                    cText.Format("Rack has not recycled [%.1f seconds remain]", (dwReady - g_pTimer->m_dwNow) * 0.001f);
+                    ShowSceneMessage(cText);
+                    continue;
+                }
+                DWORD dwNeeded = pcMissile->m_dwAccuracy;
+                if (pcArena->GetPercentLock(0xff) < dwNeeded)
+                {
+                    g_pSound->Play(0x11, false, true);
+                    ShowSceneMessage("Insufficient missile lock level");
+                    continue;
+                }
+                CGameShipLabel* pcGfx = pcTgt->GetLabel();
+                if (pcTgtSystem && GetGfxLink(pcTgtSystem))
+                    pcGfx = GetGfxLink(pcTgtSystem);
+                if (pcGfx)
+                {
+                    D3DVECTOR* pvFrom = pcShip->GetLabel()->GetWorldPos();
+                    D3DVECTOR* pvTo = pcGfx->GetWorldPos();
+                    float fX = pvTo->x - pvFrom->x;
+                    float fY = pvTo->y - pvFrom->y;
+                    float fZ = pvTo->z - pvFrom->z;
+                    int iDist = (int)sqrtf(fX * fX + fY * fY + fZ * fZ);
+                    iDist -= (int)pcGfx->m_fUnk164;
+                    if (iDist < (int)(m_fMinLaunchDist != 0.0f ? m_fMinLaunchDist : (float)pcMissile->m_dwMinRange))
+                    {
+                        g_pSound->Play(0x11, false, true);
+                        ShowSceneMessage("Too close for missile launch");
+                        continue;
+                    }
+                }
+                sFire.m_fUnk00 = pcArena->GetPercentLock(0xff);
+            }
+            else
+                sFire.m_fUnk00 = 100.0f;
+            sFire.m_dwTarget = pcTgt->m_dwNetId;
+            sFire.m_dwOwner = pcShip->m_dwNetId;
+            sFire.m_iCount = iCount;
+#line 9045
+            AOA_ASSERT(pcAttachment->GetName().GetASCIILength() <= SFireMissile::ceMaxNameSize);
+            pcAttachment->GetName().GetASCII(sFire.m_szVesselName);
+#line 9048
+            AOA_ASSERT(pcMount->GetName().GetASCIILength() <= SFireMissile::ceMaxNameSize);
+            pcMount->GetName().GetASCII(sFire.m_szSystemName);
+            if (!pcShip->m_bInvulnerable || m_iLaunchCount)
+            {
+                if (!(pcAttachment->AddCount(-iCount) > 0 || pcMount->CycleMissileSlot(true)))
+                    pcMount->m_bUnkDD = false;
+                else
+                    bMore = true;
+            }
+            if (pcTgtSystem)
+            {
+                if (pcTgtSystem->m_dwId > 0x1000)
+                {
+                    g_cLog.Printf("WARNING (LaunchActiveMissiles) Tgt(%s) sel system ID is too high (%d)", pcTgt->m_szName, pcTgtSystem->m_dwId);
+                    sFire.m_wSystemId = 0;
+                }
+                sFire.m_wSystemId = (WORD)pcTgtSystem->m_dwId;
+            }
+            else
+                sFire.m_wSystemId = 0;
+            memset(sFire.m_adwIds, 0, sizeof(sFire.m_adwIds));
+            if (bSelf && pcShip->IsChatEnabled())
+                g_pClientComm->SendFireMissile(&sFire, 0);
+            else
+                OnReceiveMissileLaunch(&sFire);
+            iLaunched += iCount;
+            uTotal = uNewTotal;
+        }
+        if (iLaunched)
+            pcMount->m_dwUnkF8 = g_pTimer->m_dwNow;
+    }
+    if (!bMore)
+    {
+        // nothing is ready any more: arm the first slot that still has some
+        for (pcMount = (CMountShipSystem*)pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcMount && !bMore;
+             pcMount = (CMountShipSystem*)pcSystems->GetNextMount())
+        {
+            for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot())
+            {
+                if (pcSlot->m_iLoaded)
+                {
+                    pcMount->m_bUnkDD = true;
+                    pcSlot->m_iUnk4c = 1;
+                    pcSlot->m_bChanged = true;
+                    bMore = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (bSelf && uTotal)
+    {
+        pcArena->SetPercentLock(0.0f, 0xff);
+        pcArena->SetWindowFlag(0, 0xff);
+    }
+    return uTotal;
 }
 
 // FUNCTION: 0x4b39c0 ?OnReceiveMissileLaunch@CAoAGame@@QAEXPAUSObjectMissile@@@Z
@@ -3875,3 +4083,1179 @@ bool CAoAGame::ProcessUserCommand(const char* pcText, SChatMsg* psMsg)
     g_pClientComm->SendChatLine(&sLine, 0);
     return true;
 }
+
+// The commands that ProcessAsCommand knows, in the order of the CMD_ values.
+// Players may shorten them. They need at least m_dwLevel as their account's level.
+struct SAsCommand
+{
+    char  m_szName[0x20];               // +0x00
+    DWORD m_dwLevel;                    // +0x20
+};
+enum
+{
+    CMD_REMOTEPASSWORD,
+    CMD_RESETCOMM,
+    CMD_NODAM,
+    CMD_ADAM,
+    CMD_EDITT,
+    CMD_APLAIN,
+    CMD_READT,
+    CMD_DELT,
+    CMD_WRITET,
+    CMD_ALIGNT,
+    CMD_CLEART,
+    CMD_QT,
+    CMD_AGUN,
+    CMD_CLEARGUN,
+    CMD_ANAME,
+    CMD_TURNT,
+    CMD_ASAFE,
+    CMD_ATURRET,
+    CMD_AOBJ,
+    CMD_DEATHT,
+    CMD_AHEAT,
+    CMD_ARAD,
+    CMD_ST,
+    CMD_RELT,
+    CMD_MUTE,
+    CMD_IGNORE,
+    CMD_APOWERUP,
+    CMD_AWARP,
+    CMD_ALINK,
+    CMD_AFLAG,
+    CMD_AUTO,
+    CMD_SQUADCREATE,
+    CMD_SQUADINVITE,
+    CMD_SQUADUNINVITE,
+    CMD_SQUADDISBAND,
+    CMD_SQUADACCEPTINVITE,
+    CMD_SQUADDENYINVITE,
+    CMD_SQUADDENYALLINVITES,
+    CMD_SQUADUNDENYALLINVITES,
+    CMD_SQUADDENYSOLICITATION,
+    CMD_SQUADDENYALLSOLICITATIONS,
+    CMD_SQUADUNDENYALLSOLICITATIONS,
+    CMD_SQUADSETLEADER,
+    CMD_SQUADLEAVE,
+    CMD_SQUADKICK,
+    CMD_SQUADACCEPTSOLICIT,
+    CMD_SQUADSOLICITINVITE,
+    CMD_SQUADUNSOLICITINVITE,
+    CMD_WAYPOINT,
+    CMD_SCRIPTLOAD,
+    CMD_MYSC,
+    CMD_MSET,
+    CMD_SQUADJOIN,
+    CMD_SCTEST,
+    CMD_MOOD,
+    CMD_MUSICVOL,
+    CMD_LOCALAI,
+    CMD_NOMOVE,
+    CMD_MOTD,
+    CMD_OBJAT,
+    CMD_GETMOTDLIST,
+    CMD_DELETEMOTD,
+    CMD_ADDMOTD,
+    CMD_RENUMBERMOTD,
+    CMD_SHOTTRACK,
+    CMD_SQUADDELETE,
+    CMD_SQUADLIST,
+    CMD_SQUADRETIRE,
+    CMD_SQUADPURGE,
+    CMD_LOCALSTAT,
+    CMD_MP3,
+    CMD_CLIP,
+    CMD_DOCK,
+    CMD_SCENE,
+    CMD_MDOCK,
+    CMD_MWARP,
+    CMD_MTRAN,
+    CMD_DMARK,
+    CMD_NAV,
+    CMD_NEXT,
+    CMD_TESTSQUADS,
+    CMD_NEWSCENE,
+    CMD_GETROSTER,
+    CMD_MISSIONJOIN,
+    CMD_MISSIONLIST,
+    CMD_MISSIONLOAD,
+};
+static SAsCommand g_asCommands[] =     // 0x5d2028 (placeholder name)
+{
+    { "REMOTEPASSWORD", 2 },
+    { "RESETCOMM", 2 },
+    { "NODAM", 2 },
+    { "ADAM", 0 },
+    { "EDITT", 3 },
+    { "APLAIN", 0 },
+    { "READT", 0 },
+    { "DELT", 0 },
+    { "WRITET", 0 },
+    { "ALIGNT", 0 },
+    { "CLEART", 0 },
+    { "QT", 0 },
+    { "AGUN", 0 },
+    { "CLEARGUN", 0 },
+    { "ANAME", 0 },
+    { "TURNT", 0 },
+    { "ASAFE", 0 },
+    { "ATURRET", 0 },
+    { "AOBJ", 0 },
+    { "DEATHT", 0 },
+    { "AHEAT", 0 },
+    { "ARAD", 0 },
+    { "ST", 0 },
+    { "RELT", 0 },
+    { "MUTE", 0 },
+    { "IGNORE", 0 },
+    { "APOWERUP", 0 },
+    { "AWARP", 0 },
+    { "ALINK", 0 },
+    { "AFLAG", 0 },
+    { "AUTO", 0 },
+    { "SQUADCREATE", 2 },
+    { "SQUADINVITE", 2 },
+    { "SQUADUNINVITE", 2 },
+    { "SQUADDISBAND", 2 },
+    { "SQUADACCEPTINVITE", 2 },
+    { "SQUADDENYINVITE", 2 },
+    { "SQUADDENYALLINVITES", 2 },
+    { "SQUADUNDENYALLINVITES", 2 },
+    { "SQUADDENYSOLICITATION", 2 },
+    { "SQUADDENYALLSOLICITATIONS", 2 },
+    { "SQUADUNDENYALLSOLICITATIONS", 2 },
+    { "SQUADSETLEADER", 2 },
+    { "SQUADLEAVE", 2 },
+    { "SQUADKICK", 2 },
+    { "SQUADACCEPTSOLICIT", 2 },
+    { "SQUADSOLICITINVITE", 2 },
+    { "SQUADUNSOLICITINVITE", 2 },
+    { "WAYPOINT", 2 },
+    { "SCRIPTLOAD", 2 },
+    { "MYSC", 3 },
+    { "MSET", 3 },
+    { "SQUADJOIN", 2 },
+    { "SCTEST", 4 },
+    { "MOOD", 0 },
+    { "MUSICVOL", 0 },
+    { "LOCALAI", 0 },
+    { "NOMOVE", 3 },
+    { "MOTD", 0 },
+    { "OBJAT", 4 },
+    { "GETMOTDLIST", 3 },
+    { "DELETEMOTD", 3 },
+    { "ADDMOTD", 3 },
+    { "RENUMBERMOTD", 3 },
+    { "SHOTTRACK", 3 },
+    { "SQUADDELETE", 2 },
+    { "SQUADLIST", 2 },
+    { "SQUADRETIRE", 1 },
+    { "SQUADPURGE", 3 },
+    { "LOCALSTAT", 2 },
+    { "MP3", 0 },
+    { "CLIP", 3 },
+    { "DOCK", 0 },
+    { "SCENE", 4 },
+    { "MDOCK", 4 },
+    { "MWARP", 4 },
+    { "MTRAN", 4 },
+    { "DMARK", 4 },
+    { "NAV", 4 },
+    { "NEXT", 4 },
+    { "TESTSQUADS", 4 },
+    { "NEWSCENE", 4 },
+    { "GETROSTER", 4 },
+    { "MISSIONJOIN", 0 },
+    { "MISSIONLIST", 0 },
+    { "MISSIONLOAD", 0 },
+    { "nul", 0 },
+};
+char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax);   // 0x56d690
+#define MAX_CANDIDATES 10
+#define MAX_ARGS       4
+#define MAX_ARG_LEN    120
+
+// Marks a place in the target window (the log texts' name).
+inline void CAoAGame::AddTargetOnlyObject(const char* pcVessel, const char* pcName, float fX, float fY, float fZ)
+{
+    if (!pcVessel || !pcName)
+    {
+        g_cLog.Printf("WARNING CAOAWorld::AddTargetOnlyObject null name");
+        return;
+    }
+    CGameShip* pcShip = AllocNewObject(OBJECT_TARGET, m_cTableShips.GetCount(), 0);
+    if (!pcShip)
+    {
+        g_cLog.Printf("WARNING CAOAWorld::AddTargetOnlyObject Could not get Object [%s][%s]", pcName, pcVessel);
+        return;
+    }
+    ChangeObjectGfx(pcShip, pcVessel);
+    pcShip->m_sState.SetPos(fX, fY, fZ);
+    g_cLog.Printf("CAOAWorld::AddTargetOnlyObject [%s][%s]:0x%08X", pcName, pcVessel, pcShip->GetNetId());
+}
+
+// Loads other terrain (the log texts' name).
+inline void CAoAGame::SwitchToNewScene(const char* pcScene)
+{
+    if (!pcScene)
+        return;
+    g_cLog.Printf("CAOAWorld::SwitchToNewScene Switching to scene- %s", pcScene);
+    CGameShipList* pcShips = m_pShips;
+    if (!pcShips)
+    {
+        g_cLog.Printf("CAOAWorld::SwitchToNewScene Null terrain handler");
+        return;
+    }
+    pcShips->Clear();
+    pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcScene), NULL);
+}
+
+// NEAR MISS: 1,044 of 14,920 bytes. The code is the same but for two spots: the
+// exe has "You have not been invited to any squads" in ACCEPTINVITE and jumps
+// there from DENYINVITE (here the other way round), which shifts the code between
+// them by a few bytes, and MISSIONJOIN takes the group's address in ecx.
+// FUNCTION: 0x4ab250 ?ProcessAsCommand@CAoAGame@@QAEXPBD@Z
+void CAoAGame::ProcessAsCommand(const char* pcText)
+{
+    char acLine[256];
+    memset(acLine, 0, sizeof(acLine));
+    strcpy(acLine, pcText);
+    if (acLine[0] != '@' && acLine[0] != '/')
+    {
+        g_cLog.Printf("[WARNING: ProcessAsCommand] [%s] missing '@' or '/'", acLine);
+        return;
+    }
+    int i;
+    for (i = 1; acLine[i] != ' ' && acLine[i] != '\0'; i++)
+        acLine[i] = toupper(acLine[i]);
+    if (strlen(acLine + 1) < 2)
+        return;
+    int iLen = strlen(GetWord(0, acLine + 1, NULL, 0x400));
+    int iCount = 0;
+    if (!GetSelf()->GetPlayer())
+    {
+        g_cLog.Printf("WARNING CAOAWorld::ProcessAsCommand self player info null");
+        return;
+    }
+    g_cLog.Printf("CAOAWorld::ProcessAsCommand [%s] len[%d] max<%d>", acLine + 1, iLen, MAX_CANDIDATES);
+    int aiFound[MAX_CANDIDATES];
+    for (i = 0; strcmp(g_asCommands[i].m_szName, "nul") != 0; i++)
+    {
+        if (strncmp(g_asCommands[i].m_szName, GetWord(0, acLine + 1, NULL, 0x400), iLen) == 0 &&
+            CanUse(g_asCommands[i].m_dwLevel))
+        {
+            aiFound[iCount++] = i;
+            if (iCount >= MAX_CANDIDATES)
+                break;
+        }
+    }
+    if (!iCount)
+    {
+        g_pClientComm->SendRemoteCommand(acLine + 1, m_szUnkddb7c, 0);
+        return;
+    }
+    if (iCount > 1)
+    {
+        char acMessage[256];
+        sprintf(acMessage, "\"%s\" ambiguous, candidates are:", GetWord(0, acLine + 1, NULL, 0x400));
+        for (i = 0; i < iCount; i++)
+        {
+            strcat(acMessage, " ");
+            strcat(acMessage, g_asCommands[aiFound[i]].m_szName);
+        }
+        CTargetFilter cFilter;
+        cFilter.SetFlag40(true);
+        g_pScene->ShowChat(0, &cFilter, acMessage);
+        return;
+    }
+    // the command itself counts as the first argument
+    char acArg0[MAX_ARG_LEN] = "";
+    char acArg1[MAX_ARG_LEN] = "";
+    char acArg2[MAX_ARG_LEN] = "";
+    char acArg3[MAX_ARG_LEN] = "";
+    char acText[MAX_ARG_LEN];
+    int aiArgs[MAX_ARGS];
+    float afArgs[MAX_ARGS];
+    i = strlen(GetWord(0, acLine + 1, NULL, 0x400)) + 1;
+    while (i < (int)strlen(acLine) && isspace(acLine[i]))
+        i++;
+    strcpy(acText, acLine + i);
+    iCount = 0;
+    memset(aiArgs, MAX_ARGS, sizeof(aiArgs));
+    memset(afArgs, MAX_ARGS, sizeof(afArgs));
+    if (*GetWord(0, acLine + 1, acArg0, MAX_ARG_LEN - 1))
+    {
+        aiArgs[0] = atoi(acArg0);
+        afArgs[0] = (float)atof(acArg0);
+        iCount = 1;
+    }
+    if (*GetWord(1, acLine + 1, acArg1, MAX_ARG_LEN - 1))
+    {
+        aiArgs[1] = atoi(acArg1);
+        afArgs[1] = (float)atof(acArg1);
+        iCount = 2;
+    }
+    if (*GetWord(2, acLine + 1, acArg2, MAX_ARG_LEN - 1))
+    {
+        aiArgs[2] = atoi(acArg2);
+        afArgs[2] = (float)atof(acArg2);
+        iCount = 3;
+    }
+    if (*GetWord(3, acLine + 1, acArg3, MAX_ARG_LEN - 1))
+    {
+        aiArgs[3] = atoi(acArg3);
+        afArgs[3] = (float)atof(acArg3);
+        iCount = 4;
+    }
+    char acUpper[100];
+    CGameShip* pcShip = NULL;
+    for (i = 0; i < (int)strlen(acArg1); i++)
+        acUpper[i] = toupper(acArg1[i]);
+    acUpper[i] = '\0';
+    if (i)
+    {
+        int j;
+        for (j = 0; j < GetSelfCount(); j++)
+        {
+            if (m_acSelf[j].m_bUnk223 && strncmp(m_acSelf[j].m_szUpperName, acUpper, i) == 0)
+            {
+                pcShip = &m_acSelf[j];
+                break;
+            }
+        }
+        if (!pcShip)
+        {
+            for (j = 0; j < MAX_OBJECTS; j++)
+                if (GetShip(j)->m_bUnk223 && strncmp(GetShip(j)->m_szUpperName, acUpper, i) == 0)
+                    break;
+        }
+    }
+    CGameShip* pcShip2 = NULL;
+    for (i = 0; i < (int)strlen(acArg2); i++)
+        acUpper[i] = toupper(acArg2[i]);
+    acUpper[i] = '\0';
+    if (i)
+    {
+        int j;
+        for (j = 0; j < GetSelfCount(); j++)
+        {
+            if (m_acSelf[j].m_bUnk223 && strncmp(m_acSelf[j].m_szUpperName, acUpper, i) == 0)
+            {
+                pcShip2 = &m_acSelf[j];
+                break;
+            }
+        }
+        if (!pcShip2)
+        {
+            for (j = 0; j <= MAX_OBJECTS; j++)
+                if (GetShip(j)->m_bUnk223 && strncmp(GetShip(j)->m_szUpperName, acUpper, i) == 0)
+                    break;
+        }
+    }
+    CStr cText;
+    SSquadData* pcSquad;
+    FILE* pFile;
+    switch (aiFound[0])
+    {
+    case CMD_REMOTEPASSWORD:
+        if (iCount >= 2)
+        {
+            strcpy(m_szUnkddb7c, acText);
+            g_pClientComm->SendRemotePassword(0, m_szUnkddb7c, 0, 0);
+        }
+        else if (iCount == 1)
+            g_pClientComm->SendRemoteLogout(0, 0);
+        break;
+    case CMD_RESETCOMM:
+        g_cLog.Printf("Resetting comm Stats");
+        break;
+    case CMD_NODAM:
+        ToggleInvulnerable();
+        break;
+    case CMD_ADAM:
+        if (m_bTrackTerrain)
+            m_pShips->SetDamage(&GetSelf()->m_sState, aiArgs[0]);
+        break;
+    case CMD_EDITT:
+        if (m_bTrackTerrain)
+        {
+            m_bTrackTerrain = false;
+            g_pcFlightEngine->m_fSkewDivisor = 4.0f;
+            ShowSceneMessage("you are no longer in edit mode");
+        }
+        else if (!m_bUnkddb5d && GetSelf()->GetPlayer()->GetAccess() <= 2)
+            ShowSceneMessage("edit mode not allowed -management");
+        else
+        {
+            m_bTrackTerrain = true;
+            g_pcFlightEngine->m_fSkewDivisor = 1.0f;
+            ShowSceneMessage("you are in edit mode");
+        }
+        break;
+    case CMD_APLAIN:
+        if (m_bTrackTerrain)
+        {
+            g_cLog.Printf("Loading terrain object [%s]", acText);
+            m_pShips->AddObjectAt("AoAObjects.odb", acText, &GetSelf()->m_sState, 0, true);
+        }
+        break;
+    case CMD_READT:
+        g_cLog.Printf("Reading terrain map from file [%s]", acText);
+        m_pShips->ReadTerrain(acText);
+        break;
+    case CMD_DELT:
+        if (m_bTrackTerrain)
+            m_pShips->Destroy(&GetSelf()->m_sState);
+        break;
+    case CMD_WRITET:
+        if (m_bTrackTerrain)
+            m_pShips->WriteTerrain(acText);
+        break;
+    case CMD_ALIGNT:
+        if (m_bTrackTerrain)
+            m_pShips->Align(&GetSelf()->m_sState);
+        break;
+    case CMD_CLEART:
+        if (m_bTrackTerrain)
+        {
+            g_cLog.Printf("Clearing terrain");
+            m_pShips->Clear();
+        }
+        break;
+    case CMD_QT:
+        if (m_bTrackTerrain)
+        {
+            CGameShip* pcTerrain = m_pShips->FindTerrain(&GetSelf()->m_sState);
+            if (pcTerrain)
+            {
+                g_cLog.Printf("[%s] queued", pcTerrain->m_szName);
+                m_psQueuedState = &pcTerrain->m_sState;
+            }
+            else
+                g_cLog.Printf("No object found");
+        }
+        break;
+    case CMD_ANAME:
+        if (m_bTrackTerrain)
+            m_pShips->SetName(&GetSelf()->m_sState, acText);
+        break;
+    case CMD_TURNT:
+        if (m_bTrackTerrain)
+        {
+            g_cLog.Printf("Setting type of terrain to %d", aiArgs[0]);
+            m_pShips->SetTurnRate(&GetSelf()->m_sState, aiArgs[0]);
+        }
+        break;
+    case CMD_ASAFE:
+        if (m_bTrackTerrain)
+        {
+            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
+            m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 2, true);
+            GetSelf()->m_sState.m_vUnk070.x = fOld;
+        }
+        break;
+    case CMD_ATURRET:
+        if (m_bTrackTerrain)
+        {
+            g_cLog.Printf("Loading turret [%s] gun[%d] turn[%d]", acArg0, aiArgs[1], aiArgs[2]);
+            CGameShip* pcTurret = m_pShips->AddObjectAt("AoAObjects.odb", "TurretA", &GetSelf()->m_sState, 1, true);
+            SetObjectName(pcTurret, acArg0);
+            m_pShips->SetTurnRate(&GetSelf()->m_sState, aiArgs[2]);
+        }
+        break;
+    case CMD_AOBJ:
+        if (m_bTrackTerrain)
+        {
+            g_cLog.Printf("Loading terrain object [%s]", acText);
+            m_pShips->AddObjectAt("AoAObjects.odb", acText, &GetSelf()->m_sState, 3, true);
+        }
+        break;
+    case CMD_DEATHT:
+        if (m_bTrackTerrain)
+            m_pShips->SetDeathType(&GetSelf()->m_sState, aiArgs[0]);
+        break;
+    case CMD_AHEAT:
+        if (m_bTrackTerrain)
+        {
+            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
+            m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 4, true);
+            GetSelf()->m_sState.m_vUnk070.x = fOld;
+        }
+        break;
+    case CMD_ARAD:
+        if (m_bTrackTerrain)
+        {
+            float fOld = GetSelf()->m_sState.m_vUnk070.x;
+            GetSelf()->m_sState.m_vUnk070.x = afArgs[1];
+            m_pShips->AddObjectAt("AoAObjects.odb", acArg0, &GetSelf()->m_sState, 5, true);
+            GetSelf()->m_sState.m_vUnk070.x = fOld;
+        }
+        break;
+    case CMD_RELT:
+        g_cLog.Printf("Object released");
+        m_psFlight = NULL;
+        break;
+    case CMD_MUTE:
+        if (m_bUnkddc6c)
+        {
+            m_bUnkddc6c = false;
+            g_pSound->SetMuted(true);
+        }
+        else
+        {
+            m_bUnkddc6c = true;
+            g_pSound->SetMuted(false);
+        }
+        break;
+    case CMD_IGNORE:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (m_pcIgnoreList->IsIgnored(acText))
+            {
+                m_pcIgnoreList->Remove(acText);
+                cText.Format("[%s] removed from ignore list", acText);
+                ShowSceneMessage(cText.Str());
+            }
+            else
+            {
+                m_pcIgnoreList->Add(acText);
+                cText.Format("[%s] added to ignore list", acText);
+                ShowSceneMessage(cText.Str());
+            }
+            m_pcIgnoreList->Save("ignore.txt");
+        }
+        else
+            ShowSceneMessage("Please specify a player to ignore");
+        break;
+    case CMD_AUTO:
+        if (m_pcAllies->FindParams(GetSelf()))
+        {
+            m_pcAllies->RemoveObject(GetSelf());
+            m_bUnkddb5c = false;
+        }
+        else
+        {
+            m_pcAllies->ObjectToAI(GetSelf(), NULL, new CRobotAI, "robot_ai.scr", "scripts.aoa");
+            m_bUnkddb5c = true;
+        }
+        break;
+    case CMD_SQUADCREATE:
+        GetListenerList()->SendSquadNote(GetSelf()->m_szName, acText, "---");
+        break;
+    case CMD_SQUADINVITE:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!GetSelf()->GetPlayer()->m_dwUnk38)
+            {
+                ShowSceneMessage("You are not in a squad");
+                g_cLog.Printf("You are not in a squad");
+            }
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+            {
+                g_cLog.Printf("PANIC -- CAOAWorld::ProcessAsCommand SQUADINVITE could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+                ShowSceneMessage("Squad not in database <panic>");
+                g_cLog.Printf("Squad not in database <panic>");
+            }
+            else
+                GetListenerList()->InviteToSquad(acText, pcSquad->m_cName.Str());
+        }
+        else
+            ShowSceneMessage("Please specify a player to invite");
+        break;
+    case CMD_SQUADUNINVITE:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!GetSelf()->GetPlayer()->m_dwUnk38)
+            {
+                ShowSceneMessage("You are not in a squad");
+                g_cLog.Printf("You are not in a squad");
+            }
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+            {
+                g_cLog.Printf("PANIC -- CAOAWorld::ProcessAsCommand SQUADUNINVITE could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+                ShowSceneMessage("Squad not in database <panic>");
+                g_cLog.Printf("Squad not in database <panic>");
+            }
+            else
+                GetListenerList()->UnInviteToSquad(acText, pcSquad->m_cName.Str());
+        }
+        else
+            ShowSceneMessage("Please specify a player to Un-invite");
+        break;
+    case CMD_SQUADDELETE:
+    case CMD_SQUADRETIRE:
+    case CMD_SQUADDISBAND:
+        if (!GetSelf()->GetPlayer()->m_dwUnk38)
+        {
+            ShowSceneMessage("You are not in a squad");
+            g_cLog.Printf("You are not in a squad");
+        }
+        if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+        {
+            ShowSceneMessage("You are not the squad leader");
+            g_cLog.Printf("You are not the squad leader");
+            break;
+        }
+        pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+        if (!pcSquad)
+        {
+            g_cLog.Printf("PANIC -- CAOAWorld::ProcessAsCommand SQUADDISBAND could not get squad [%ld] for [%s]",
+                          GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            ShowSceneMessage("Squad not in database <panic>");
+            g_cLog.Printf("Squad not in database <panic>");
+        }
+        else
+            GetListenerList()->RetireSquad(pcSquad->m_cName.Str());
+        break;
+    case CMD_SQUADPURGE:
+        if (!GetSelf()->GetPlayer()->m_dwUnk38)
+        {
+            ShowSceneMessage("You are not in a squad");
+            g_cLog.Printf("You are not in a squad");
+        }
+        if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+        {
+            ShowSceneMessage("You are not the squad leader");
+            g_cLog.Printf("You are not the squad leader");
+            break;
+        }
+        pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+        if (!pcSquad)
+        {
+            g_cLog.Printf("PANIC -- CAOAWorld::ProcessAsCommand SQUADPURGE could not get squad [%ld] for [%s]",
+                          GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            ShowSceneMessage("Squad not in database <panic>");
+            g_cLog.Printf("Squad not in database <panic>");
+        }
+        else
+            GetListenerList()->PurgeSquad(pcSquad->m_cName.Str());
+        break;
+    case CMD_SQUADJOIN:
+    case CMD_SQUADACCEPTINVITE:
+        if (strlen(acText))
+        {
+            if (!GetListenerList()->m_cInvites.GetCount())
+            {
+                ShowSceneMessage("You have not been invited to any squads");
+                g_cLog.Printf("You have not been invited to any squads");
+            }
+            else
+            {
+            for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
+            {
+                if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+                {
+                    GetListenerList()->AcceptInvitation(GetSelf()->m_szName, acText);
+                    goto done;
+                }
+            }
+            cText.Format("You have not been invited to squad [%s]", acText);
+            ShowSceneMessage(cText.Str());
+            g_cLog.Printf(cText.Str());
+            }
+        }
+        else
+            ShowSceneMessage("Please specify a squad to accept invite to");
+        break;
+    case CMD_SQUADDENYINVITE:
+        if (!GetListenerList()->m_cInvites.GetCount())
+        {
+            ShowSceneMessage("You have not been invited to any squads");
+            g_cLog.Printf("You have not been invited to any squads");
+        }
+        else
+        {
+        for (i = 0; i < (int)GetListenerList()->m_cInvites.GetCount(); i++)
+        {
+            if (GetListenerList()->m_cInvites[i].m_cName.CompareWild(acText, false))
+            {
+                GetListenerList()->DenyAllInvites(GetSelf()->m_szName, acText);
+                goto done;
+            }
+        }
+        cText.Format("You have not been invited to squad [%s]", acText);
+        ShowSceneMessage(cText.Str());
+        g_cLog.Printf(cText.Str());
+        }
+        break;
+    case CMD_SQUADDENYALLINVITES:
+        GetListenerList()->DenyAllInvitesB(GetSelf()->m_szName);
+        break;
+    case CMD_SQUADUNDENYALLINVITES:
+        GetListenerList()->DenyAllInvitesC(GetSelf()->m_szName);
+        break;
+    case CMD_SQUADDENYSOLICITATION:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            if (!GetListenerList()->m_cSolicits.GetCount())
+            {
+                ShowSceneMessage("Your squad has not been solicted by any players");
+                g_cLog.Printf("Your squad has not been solicted by any players");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+                g_cLog.Printf("PANIC -- 4 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            else
+            {
+                for (i = 0; i < (int)GetListenerList()->m_cSolicits.GetCount(); i++)
+                {
+                    if (GetListenerList()->m_cSolicits[i].m_cName.CompareWild(acText, false))
+                    {
+                        GetListenerList()->DenySolicitation(acText, pcSquad->m_cName.Str());
+                        goto done;
+                    }
+                }
+            }
+            cText.Format("You have not been solicited by %s", acText);
+            ShowSceneMessage(cText.Str());
+            g_cLog.Printf(cText.Str());
+        }
+        else
+            ShowSceneMessage("Please specify the player who's solicitation you wish to deny");
+        break;
+    case CMD_SQUADDENYALLSOLICITATIONS:
+        if (!GetSelf()->GetPlayer()->m_dwUnk38)
+        {
+            ShowSceneMessage("You are not in a squad");
+            g_cLog.Printf("You are not in a squad");
+        }
+        if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+        {
+            ShowSceneMessage("You are not the squad leader");
+            g_cLog.Printf("You are not the squad leader");
+            break;
+        }
+        pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+        if (!pcSquad)
+        {
+            g_cLog.Printf("PANIC -- 5 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                          GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+        }
+        else
+            GetListenerList()->RemovePlayerB(pcSquad->m_cName.Str());
+        break;
+    case CMD_SQUADUNDENYALLSOLICITATIONS:
+        if (!GetSelf()->GetPlayer()->m_dwUnk38)
+        {
+            ShowSceneMessage("You are not in a squad");
+            g_cLog.Printf("You are not in a squad");
+        }
+        if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+        {
+            ShowSceneMessage("You are not the squad leader");
+            g_cLog.Printf("You are not the squad leader");
+            break;
+        }
+        pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+        if (!pcSquad)
+        {
+            g_cLog.Printf("PANIC -- 2 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                          GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+        }
+        else
+            GetListenerList()->RemovePlayerC(pcSquad->m_cName.Str());
+        break;
+    case CMD_SQUADSETLEADER:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!GetSelf()->GetPlayer()->m_dwUnk38)
+            {
+                ShowSceneMessage("You are not in a squad");
+                g_cLog.Printf("You are not in a squad");
+            }
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+            {
+                g_cLog.Printf("PANIC -- 2 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            }
+            else
+                GetListenerList()->SetSquadLeader(acText, pcSquad->m_cName.Str());
+        }
+        else
+            ShowSceneMessage("Please specify a player to be the new leader");
+        break;
+    case CMD_SQUADLEAVE:
+        if (!GetSelf()->GetPlayer()->m_dwUnk38)
+        {
+            ShowSceneMessage("You are not in a squad");
+            g_cLog.Printf("You are not in a squad");
+            break;
+        }
+        pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+        if (!pcSquad)
+        {
+            g_cLog.Printf("PANIC -- 2 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                          GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+        }
+        else
+            GetListenerList()->LeaveSquad(GetSelf()->m_szName, pcSquad->m_cName.Str());
+        break;
+    case CMD_SQUADKICK:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!GetSelf()->GetPlayer()->m_dwUnk38)
+            {
+                ShowSceneMessage("You are not in a squad");
+                g_cLog.Printf("You are not in a squad");
+            }
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+            {
+                g_cLog.Printf("PANIC -- 3 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            }
+            else
+                GetListenerList()->ExpelMember(acText, pcSquad->m_cName.Str());
+        }
+        else
+            ShowSceneMessage("Please specifiy a player to kick");
+        break;
+    case CMD_SQUADACCEPTSOLICIT:
+        if (strlen(acText))
+        {
+            if (pcShip)
+                strcpy(acText, pcShip->m_szName);
+            if (!GetSelf()->GetPlayer()->m_dwUnk38)
+            {
+                ShowSceneMessage("You are not in a squad");
+                g_cLog.Printf("You are not in a squad");
+            }
+            if (!(GetSelf()->GetPlayer()->m_dwFlags & 4))
+            {
+                ShowSceneMessage("You are not the squad leader");
+                g_cLog.Printf("You are not the squad leader");
+                break;
+            }
+            pcSquad = GetListenerList()->FindSquadById(GetSelf()->GetPlayer()->m_dwUnk38);
+            if (!pcSquad)
+            {
+                g_cLog.Printf("PANIC -- 4 CAOAWorld::ProcessAsCommand could not get squad [%ld] for [%s]",
+                              GetSelf()->GetPlayer()->m_dwUnk38, GetSelf()->m_szName);
+            }
+            else
+                GetListenerList()->AcceptInvitationB(acText, pcSquad->m_cName.Str());
+        }
+        else
+            ShowSceneMessage("Please specifiy a player to accept");
+        break;
+    case CMD_SQUADSOLICITINVITE:
+        if (strlen(acText))
+        {
+            GetListenerList()->SolicitInvitation(GetSelf()->m_szName, acText);
+        }
+        else
+            ShowSceneMessage("Please specifiy a squad to solicit");
+        break;
+    case CMD_SQUADUNSOLICITINVITE:
+        if (strlen(acText))
+        {
+            GetListenerList()->UnSolicitInvitation(GetSelf()->m_szName, acText);
+        }
+        else
+            ShowSceneMessage("Please specifiy a squad to un-solicit");
+        break;
+    case CMD_WAYPOINT:
+        pFile = fopen("arena1_waypoints.txt", "a");
+        if (pFile)
+        {
+            fprintf(pFile, "%s %f %f %f\n", acText, GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+                    GetSelf()->m_sState.m_vPos.z);
+            fclose(pFile);
+        }
+        break;
+    case CMD_MSET:
+        i = atoi(acArg0);
+        g_cLog.Printf("going to try and give %d %s's to myself", i, acText);
+        LoadObjectMissiles(GetSelf(), acText, i);
+        break;
+    case CMD_MOOD:
+        i = atoi(acText);
+        g_cLog.Printf("Setting mood [%d]", i);
+        g_pScene->SetMusicMood(i);
+        break;
+    case CMD_MUSICVOL:
+        i = atoi(acText);
+        g_cLog.Printf("Setting music volume [%d]", i);
+        g_pSound->SetVolume(0x38, i);
+        break;
+    case CMD_LOCALAI:
+        AddAI(acText, GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+              GetSelf()->m_sState.m_vPos.z + 1000.0f, NULL);
+        break;
+    case CMD_NOMOVE:
+        if (GetSelf()->m_bUnk221)
+        {
+            GetSelf()->m_bUnk221 = false;
+            ShowSceneMessage("you are no longer immobile");
+        }
+        else
+        {
+            GetSelf()->m_bUnk221 = true;
+            ShowSceneMessage("you are immobile");
+        }
+        break;
+    case CMD_MOTD:
+        if ((int)g_pClientComm->m_pcMsgQueue->m_dwTotal > 0)
+        {
+            sprintf(acArg0, "%d of %d messages received", g_pClientComm->m_pcMsgQueue->m_cMessages.GetCount(),
+                    g_pClientComm->m_pcMsgQueue->m_dwTotal);
+            ShowSceneMessage(acArg0);
+            for (i = 0; i < (int)g_pClientComm->GetMsgQueue()->m_cMessages.GetCount(); i++)
+            {
+                CTargetFilter cFilter;
+                cFilter.SetFlag40(true);
+                g_pScene->ShowChat(0, &cFilter, g_pClientComm->GetMsgQueue()->GetMessage(i).Str());
+            }
+        }
+        else
+        {
+            CTargetFilter cFilter;
+            cFilter.SetFlag40(true);
+            g_pScene->ShowChat(0, &cFilter, "no messages");
+        }
+        break;
+    case CMD_OBJAT:
+        {
+            SLoadObject sObject;
+            memset(&sObject, 0, sizeof(sObject));
+            strcpy(sObject.m_szVesselName, acArg1);
+            strcpy(sObject.m_szDataBaseName, "AoAObjects.odb");
+            strcpy(sObject.m_szName, "TurretTest");
+            sObject.m_fX = GetSelf()->m_sState.m_vPos.x;
+            sObject.m_fY = GetSelf()->m_sState.m_vPos.y;
+            sObject.m_fZ = GetSelf()->m_sState.m_vPos.z + 2000.0f;
+            LoadObject(&sObject);
+        }
+        break;
+    case CMD_GETMOTDLIST:
+        g_pClientComm->SendGetMOTDList();
+        break;
+    case CMD_DELETEMOTD:
+        i = atoi(acText);
+        if (i)
+            g_pClientComm->SendDeleteMOTD(i);
+        else
+            ShowSceneMessage("Invalid MOTD Index");
+        break;
+    case CMD_ADDMOTD:
+        g_pClientComm->SendAddMOTD(acText);
+        break;
+    case CMD_RENUMBERMOTD:
+        g_pClientComm->SendRenumberMOTD();
+        break;
+    case CMD_SHOTTRACK:
+        if (pcShip)
+        {
+            m_pcWatchShip = pcShip;
+            m_lSelfShots = 0;
+            m_lWatchShots = 0;
+            cText.Format("Shot tracking [%s]", pcShip->m_szName);
+            ShowSceneMessage(cText.Str());
+        }
+        else
+        {
+            m_pcWatchShip = NULL;
+            ShowSceneMessage("Shot track disabled");
+        }
+        break;
+    case CMD_SQUADLIST:
+        if (strlen(acText))
+        {
+            GetListenerList()->RequestSquadList(acText);
+        }
+        else
+            ShowSceneMessage("Please specifiy a squad to list");
+        break;
+    case CMD_LOCALSTAT:
+        if (pcShip)
+        {
+            cText.Format("{L} %s: 0x%08X [x%.1f 0x%08X]", pcShip->m_szName, pcShip->GetNetId(),
+                         pcShip->m_sState.m_vPos.x, *(DWORD*)&pcShip->m_sState.m_vPos.x);
+            ShowSceneMessage(cText.Str());
+        }
+        break;
+    case CMD_MP3:
+        g_pSound->InputOpen(acText);
+        g_pSound->XaudioPlayer::Play();
+        break;
+    case CMD_CLIP:
+        if (GetSelf()->m_bUnk222)
+        {
+            GetSelf()->m_bUnk222 = false;
+            ShowSceneMessage("you are no longer clipping");
+        }
+        else
+        {
+            GetSelf()->m_bUnk222 = true;
+            ShowSceneMessage("you are clipping");
+        }
+        break;
+    case CMD_DOCK:
+        if (GetSelf()->m_bDocked)
+            ShowSceneMessage("You are already docked");
+        else
+        {
+            float fNearest = 0.0f;
+            CGameShip* pcDock = NULL;
+            for (i = 0; i < GetShipCount(); i++)
+            {
+                if ((m_acShips[i].m_iUnk1d8 == TERRAIN_DOCK || m_acShips[i].m_iUnk1d8 == TERRAIN_CUBE) && m_acShips[i].m_iUnk1c0 == -1 &&
+                    m_acShips[i].m_pLabel && (fNearest == 0.0f || m_acShips[i].m_pLabel->m_fUnk168 < fNearest))
+                {
+                    fNearest = m_acShips[i].m_pLabel->m_fUnk168;
+                    pcDock = &m_acShips[i];
+                }
+            }
+            if (pcDock)
+                g_pScene->SetPilotTarget(pcDock);
+        }
+        break;
+    case CMD_SCENE:
+        cText.Format("[%d] objects", GetShipCount());
+        ShowSceneMessage(cText);
+        break;
+    case CMD_MDOCK:
+        pFile = fopen("docks.dat", "a");
+        if (pFile)
+        {
+            fprintf(pFile, "{ %.0f, %.0f, %.0f, %ff, %ff, %ff, %ff, %ff, %ff, \"%s\" },\n",
+                    GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+                    GetSelf()->m_sState.m_vPos.z, GetSelf()->m_sState.m_vDir.x,
+                    GetSelf()->m_sState.m_vDir.y, GetSelf()->m_sState.m_vDir.z, GetSelf()->m_sState.m_vRight.x,
+                    GetSelf()->m_sState.m_vRight.y, GetSelf()->m_sState.m_vRight.z, acText);
+            fclose(pFile);
+        }
+        else
+            g_cLog.Printf("Could not open the dock file");
+        break;
+    case CMD_MWARP:
+        pFile = fopen("warps.dat", "a");
+        if (pFile)
+        {
+            fprintf(pFile, "{ %.0f, %.0f, %.0f, %.0f, %.0f, %.0f, \"%s\" },\n", m_fMarkX, m_fMarkY, m_fMarkZ,
+                    GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+                    GetSelf()->m_sState.m_vPos.z, acText);
+            fclose(pFile);
+        }
+        else
+            g_cLog.Printf("Could not open the warps file");
+        break;
+    case CMD_MTRAN:
+        pFile = fopen("trans.dat", "a");
+        if (pFile)
+        {
+            fprintf(pFile, "{ %.0f, %.0f, %.0f, \"%s\" },\n", GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+                    GetSelf()->m_sState.m_vPos.z, acText);
+            fclose(pFile);
+        }
+        else
+            g_cLog.Printf("Could not open the dock file");
+        break;
+    case CMD_DMARK:
+        m_fMarkX = GetSelf()->m_sState.m_vPos.x;
+        m_fMarkY = GetSelf()->m_sState.m_vPos.y;
+        m_fMarkZ = GetSelf()->m_sState.m_vPos.z;
+        ShowSceneMessage("Mark Dropped");
+        break;
+    case CMD_NAV:
+        AddTargetOnlyObject("Buoy", acText, GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
+                            GetSelf()->m_sState.m_vPos.z);
+        break;
+    case CMD_NEXT:
+        m_pcArena->TargetNextTableShip();
+        break;
+    case CMD_TESTSQUADS:
+        (new CTestSquads)->Run();
+        break;
+    case CMD_NEWSCENE:
+        SwitchToNewScene("test");
+        break;
+    case CMD_GETROSTER:
+        g_pClientComm->SetSquad(aiArgs[1]);
+        break;
+    case CMD_MISSIONJOIN:
+        for (i = 0; i < (int)m_cMissions.m_uCount; i++)
+        {
+            for (int j = 0; j < (int)m_cMissions.m_pList[i]->m_cGroups.GetCount(); j++)
+            {
+                if (m_cMissions.m_pList[i]->m_cGroups[j].m_cName.Compare(acText, true))
+                {
+                    g_cLog.Printf("JOINMISSION- joining group [%s]", acText);
+                    LoadMissionGroupPlayerMembers(GetSelf(), m_cMissions.m_pList[i], &m_cMissions.m_pList[i]->m_cGroups[j]);
+                    i = m_cMissions.m_uCount;
+                    break;
+                }
+            }
+        }
+        break;
+    case CMD_MISSIONLIST:
+        {
+            CTargetFilter cFilter;
+            cFilter.SetFlag20(true);
+            g_pScene->ShowChat(0, &cFilter, m_pcMissions->GetNameList());
+        }
+        break;
+    case CMD_MISSIONLOAD:
+        g_cLog.Printf("%s", m_bUnkddb00 ? "true" : "false");
+        if (m_bUnkddb5d)
+            LoadMission(acText, 0);
+        else
+            g_pClientComm->SendRemoteCommand(acLine + 1, m_szUnkddb7c, 0);
+        break;
+    }
+done:;
+}
+
+// Compiled from the headers.
+// FUNCTION: 0x4e3b10 ?DoTick@CScriptedAI@@UAEXXZ

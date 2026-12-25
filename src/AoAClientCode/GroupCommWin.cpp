@@ -11,6 +11,12 @@
 #include "../GfxCode/GameWndMgr.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 
+inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
+{
+    if (m_rcWin.left == 0 && m_rcWin.top == 0)
+        SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+}
+
 // Near miss: register order from the button loop on.
 // FUNCTION: 0x426430 ??0CPrivateChatWin@@QAE@XZ
 CPrivateChatWin::CPrivateChatWin()
@@ -538,7 +544,6 @@ void CPrivateChatWin::OnRelease(unsigned long dwTag)
     }
 }
 
-// Near miss: FindCellNode is expanded the second time; one more inline call after it keeps the call.
 // FUNCTION: 0x4281f0 ?OnClick@CPrivateChatWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
@@ -564,7 +569,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
             {
                 SGfxTableCell* psItem = m_cTable.CellAt(ceType, iRow);
                 DWORD dwMode = psItem->m_dwData;
-                if (dwMode)
+                if (dwMode != 0)
                 {
                     cTarget.AddUnk38(dwMode);
                     cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwMode].m_acKey[0]);
@@ -576,10 +581,9 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
             CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcMgr->Find("Chat Window");
 #line 708
             AOA_ASSERT(pcGenChatWin);
-            CPrivateChatWin* pcWin = pcGenChatWin->OpenPrivate(cName.m_pcStr, 0, &cTarget);
+            CPrivateChatWin* pcWin = pcGenChatWin->OpenPrivate(cName.GetBuffer(), 0, &cTarget);
             pcWin->Focus();
-            if (pcWin->m_rcWin.left == 0 && pcWin->m_rcWin.top == 0)
-                pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+            pcWin->Place(pcMouse);
         }
     }
 }

@@ -340,9 +340,9 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SV
         CVarArray<CVector> cPoints(true);
         m_cBox.GetCorners(cPoints);
         OnBoxChanged(m_cBox);
-        GetWorldMatrix()->TransformAll(cPoints.m_pacList, cPoints.m_uCount);
-        CFrame* pcFrame = (CFrame*)&pView->m_vRight;
-        pcFrame->TransformBackAll(cPoints.m_pacList, cPoints.m_uCount);
+        GetWorldMatrix()->TransformAll(&cPoints[0], cPoints.m_uCount);
+        CFrame* pcFrame = (CFrame*)&pView->m_cFrame.m_vRight;
+        pcFrame->TransformBackAll(&cPoints[0], cPoints.m_uCount);
         float fCenterX = (float)pView->m_iCenterX;
         float fCenterY = (float)pView->m_iCenterY;
         float fScale = pView->m_fUnk98;

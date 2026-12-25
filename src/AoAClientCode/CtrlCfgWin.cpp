@@ -221,7 +221,7 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
             if (bDown)
             {
                 m_cStatus.RemoveRows(0);
-                g_pScene->Fn453580(0);
+                g_pScene->SaveKeymap(0);
                 m_cText.SetColor(psBtn->m_iLine, &SWinColor(0, 0xff, 0));
                 CStr cText;
                 cText.Format("Keymap saved (.\\%s\\%s.kmp)...", g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
@@ -332,7 +332,7 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
             }
         }
         else if (pcKeyMgr->m_byLastChar == 0x1b)
-            g_pScene->Fn453580(0);
+            g_pScene->SaveKeymap(0);
     }
     return bUsed;
 }
@@ -669,8 +669,8 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
     sBottom.SetPosSize(iTexX + 6, 10, -6, 24);
     m_cBlock.SetFrameTex(psBtn->m_iBlock, &sLeft, &sTop, &sRight, &sBottom, 128, 128);
     psBtn->m_iLine = m_cText.Add(pcText, 0, 0, NULL, &sColor);
-    SWinPoint* psSize = m_cText.GetSize(psBtn->m_iLine);
     psBtn->m_iWidth = 80;
+    SWinPoint* psSize = m_cText.GetSize(psBtn->m_iLine);
     if (psSize)
         psBtn->m_iWidth = psSize->x + 16;
     SRect sRect;
@@ -851,9 +851,9 @@ void CCtrlCfgWin::Layout()
             SRect sButtons;
             sButtons.left = sTrigger.right + 1;
             sButtons.top = sRow.top;
-            sButtons.right = sScreen.right - 8;
             sButtons.bottom = sRow.bottom;
             m_cBlock.SetRect(iBack1 + i, &sRow);
+            sButtons.right = sScreen.right - 8;
             m_cBlock.SetRect(iBack2 + i, &sTrigger);
             m_cBlock.SetRect(iBack3 + i, &sButtons);
             sRow.top += 30;
@@ -1027,3 +1027,7 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 // FUNCTION: 0x465b90 ?Add@?$CVarArray@USCtrlRowBtn@@@@QAEIIPBUSCtrlRowBtn@@@Z
 // FUNCTION: 0x465d00 ?Remove@?$CVarArray@USCtrlBtn@@@@QAEXJJ@Z
 // FUNCTION: 0x465df0 ?Add@?$CVarArray@USCtrlBtn@@@@QAEIIPBUSCtrlBtn@@@Z
+
+// emitted here from headers
+// FUNCTION: 0x443260 ?Remove@?$CVarArray@USCtrlRowBtn@@@@QAEXJJ@Z
+// FUNCTION: 0x465f60 ??_ECCtrlCfgWin@@WBBI@AEPAXI@Z

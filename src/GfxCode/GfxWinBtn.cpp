@@ -286,8 +286,8 @@ void CGfxWinBtn::AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcD
     if (pcListener)
     {
         bool bFound = false;
-        for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
-            if (m_cListeners.m_pacList[i] == pcListener)
+        for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+            if (m_cListeners[i] == pcListener)
                 bFound = true;
         if (!bFound)
             m_cListeners.Add(1, &pcListener);

@@ -10,6 +10,25 @@
 class CAOALoginDlg
 {
 public:
+    CAOALoginDlg()
+    {
+        m_hWnd = NULL;
+        m_hBitmap = NULL;
+        m_hDC = NULL;
+    }
+    ~CAOALoginDlg()
+    {
+        if (m_hDC != NULL)
+        {
+            DeleteDC(m_hDC);
+            m_hDC = NULL;
+        }
+        if (m_hBitmap != NULL)
+        {
+            DeleteObject(m_hBitmap);
+            m_hBitmap = NULL;
+        }
+    }
     void    SetLoginWnd(HWND hWnd);     // 0x445ad0 (WM_INITDIALOG)
     void    FillFields();               // 0x445d50
     LRESULT LoginToStation(bool bOffline);  // 0x445e00 ("CAOALoginDlg::LoginToStation")
@@ -43,10 +62,14 @@ extern bool   g_bLoginCheck0;                   // 0x5e34d0
 extern bool   g_bLoginCheck1;                   // 0x5e34d1
 
 // Filled in by the account dialogs that LoginToStation opens.
-extern CStr   g_cDlgFirstName;                  // 0x5e34a0
-extern CStr   g_cDlgLastName;                   // 0x5e34ac
-extern CStr   g_cDlgLogin;                      // 0x5e34b8
-extern CStr   g_cDlgPassword;                   // 0x5e34c4
+struct SDlgAccount
+{
+    CStr m_cFirstName;                          // +0x00
+    CStr m_cLastName;                           // +0x0c
+    CStr m_cLogin;                              // +0x18
+    CStr m_cPassword;                           // +0x24
+};
+extern SDlgAccount g_sDlgAccount;               // 0x5e34a0
 
 #define WM_HOSTLOOKUP   0x800b          // async host lookup finished
 

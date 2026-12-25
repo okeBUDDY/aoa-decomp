@@ -12,6 +12,7 @@
 #include "../UtilCode/LinkList.hpp"
 #include "DxFVF.hpp"
 #include "DxTextInfo.hpp"
+#include "../GfxCode/GfxMatrix.hpp"
 
 class CDxImageMgr;                       // DxImageMgr.cpp
 
@@ -107,6 +108,7 @@ public:
     void Bind(SDxTexFrame* pcFrame, DWORD dwStage); // 0x534230
     void Unknown534390();                // 0x534390 no texture any more; before the windows draw
     void Restore();                      // 0x534520
+    void SetTextSurface(DWORD dwNumber) { m_dwTextSurface = dwNumber; }
     void ClearStages() { m_cStages.Fill(0); }
     void Unbind(SDxTexFrame* pcTex);     // 0x534580 pcTex is going away
     // the texture with that handle, or else with that name (original: GetTexture)
@@ -133,10 +135,7 @@ typedef char CDxImageMgrSizeCheck[sizeof(CDxImageMgr) == 0x88 ? 1 : -1];
 // One glyph of a font (0x18 bytes).
 struct SDxGlyph
 {
-    int  m_iUnk00;                       // +0x00
-    int  m_iUnk04;                       // +0x04
-    int  m_iUnk08;                       // +0x08
-    int  m_iUnk0c;                       // +0x0c
+    SRect m_rc;                          // +0x00 its place in the font's picture
     int  m_iWidth;                       // +0x10
     int  m_iHeight;                      // +0x14
 };
@@ -299,7 +298,7 @@ public:
     virtual ~CDxTex();
     // the current frame got block psUse of pcFrame (placeholder name)
     virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);   // slot 1
-    virtual void Unknown2(DWORD dwArg) {}                                  // slot 2
+    virtual void Unknown2(SDxTexFrame* pcFrame) {}                                  // slot 2
     virtual void Unknown3() {}                                             // slot 3 0x403850
     // makes the picture pcFile the texture; its block, or NULL (placeholder name)
     virtual SDxFrameUse* Load(const char* pcFile, bool bTiled);                    // slot 4 0x54e9c0
@@ -358,20 +357,13 @@ class CDxTextItem : public CDxTex
 {
 public:
     CDxTextItem();                       // 0x5530b0
-    virtual ~CDxTextItem();
+    virtual void Unknown2(SDxTexFrame* pcFrame);   // slot 2 0x5531d0 clears the frame
 
     CStr  m_cText;                       // +0x58 the string shown
-    union
-    {
-        DWORD m_adwInfo[2];              // +0x64 returned by CDxTextMgr::GetInfo
-        SIZE  m_size;                    // +0x64 measured size of m_cText
-    };
+    CSize m_size;                        // +0x64 measured size of m_cText, returned by CDxTextMgr::GetInfo
     int   m_iFont;                       // +0x6c index into CDxTextMgr::m_cFonts
-    union
-    {
-        DWORD m_adwUnk70[4];             // +0x70
-        float m_afUV[4];                 // +0x70 texture coordinates: u0, v0, u1, v1
-    };
+    SFVFUV m_sMinUV;                     // +0x70 its corners in the texture
+    SFVFUV m_sMaxUV;                     // +0x78
     unsigned int m_dwId;                 // +0x80
     int   m_iNumber;                     // +0x84 the value shown by SetNumber
     BYTE  m_bUnk88;                      // +0x88
@@ -403,19 +395,28 @@ typedef CLinkIDNode<CDxTextItem, unsigned int> CDxTextNode;
 // (CVarArray Remove 0x555f70) and a CLinkIDList (LinkList.hpp asserts).
 struct SDxFont
 {
+    SDxFont()                            // 0x555ec0
+    {
+        m_dwSurface = 0;
+        m_cGlyphs.SetSimpleCopy(true);
+        m_cGlyphs.SetSize(255);
+        m_iSpacing = 0;
+        m_dwUnk20 = 0;
+    }
     ~SDxFont();                          // 0x556090 (empty, kept out of line)
-    CStr      m_cUnk00;                  // +0x00
-    CStr      m_cUnk0c;                  // +0x0c
-    DWORD     m_dwUnk18;                 // +0x18
+    CStr      m_cFile;                   // +0x00 its picture
+    CStr      m_cName;                   // +0x0c
+    DWORD     m_dwSurface;               // +0x18 number of the picture's surface
     int       m_iSpacing;                // +0x1c gap between glyphs
     DWORD     m_dwUnk20;                 // +0x20
-    CVarArray<SDxGlyph> m_cGlyphs;       // +0x24 128 glyphs
+    CVarArray<SDxGlyph> m_cGlyphs;       // +0x24 255 glyphs
     CLinkIDList<CDxTextItem> m_cItems;   // +0x38
 };
 
 class CDxTextMgr
 {
 public:
+    CDxTextMgr();                        // 0x5531f0
     ~CDxTextMgr();                       // 0x5533f0 (empty, kept out of line)
     void SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr);   // 0x5535f0
     void Restore();                      // 0x553c10
@@ -429,11 +430,13 @@ public:
     // layer iLayer if the item is layered, else batched straight away.
     void PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
                    POINT* ppt, bool bLinear, int iAlign);   // 0x5541e0
-    DWORD CreateText(const char* pcText, int iArg1, int iArg2, int iArg3);   // 0x553e20
+    DWORD CreateText(const char* pcText, int iFont, bool bLayered, int iWidth);   // 0x553e20
     // ID of the text item for pcText, made if there is none (placeholder name)
-    DWORD FindText(const char* pcText, int iArg);   // 0x553c90
+    DWORD FindText(const char* pcText, int iFont);   // 0x553c90
     // changes the string of item dwId and re-renders it
     void SetText(DWORD dwId, const char* pcText);   // 0x553f60
+    // the part of prcCell that has ink; always from its top to its bottom
+    void TrimGlyph(CDxSurface* pcSurface, RECT* prcCell, RECT* prcGlyph);   // 0x5549f0
     // shows iValue ("%d") in item dwId, then places it as PlaceText does
     void PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
                      POINT* ppt, bool bLinear, int iAlign);   // 0x554030
@@ -443,13 +446,24 @@ public:
     // draws pcText into rc on pcSurface (iAlign 1 = right, 2 = centred)
     void DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int iFont, bool bClear,
                      int iAlign);       // 0x5546c0
-    void DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int iFont, int iArg);   // 0x554780
+    // the same into *prc from the left; "." ends a text that is too long
+    void DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int iFont, bool bClear);   // 0x554780
     DWORD* GetInfo(DWORD dwId);          // 0x5534d0
     bool GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo);   // 0x553530
     void Measure(const char* pcText, int iFont, SIZE* pSize);   // 0x554480
     void Measure(const char* pcText, SDxFont* psFont, SIZE* pSize);   // 0x5544a0
 
-    CDxTextNode* Find(DWORD dwId)
+    // a new item with a number of its own
+    CDxTextItem* NewItem(int iFont)
+    {
+        CDxTextItem* pcItem = m_cFonts[iFont].m_cItems.AddNode()->GetItem();
+        pcItem->m_dwId = s_dwNextId;
+        s_dwNextId++;
+        pcItem->SetFormat(32, 8);
+        return pcItem;
+    }
+    // the item with ID dwId, or with the text pcText
+    CDxTextNode* Find(DWORD dwId, const char* pcText = NULL)
     {
         for (unsigned int i = 0; i < m_cFonts.m_uCount; i++)
         {
@@ -459,13 +473,22 @@ public:
                 CDxTextItem* pcItem = pcNode->m_pcItem;
                 if (dwId != 0 && pcItem->m_dwId == dwId)
                     return pcNode;
+                if (pcText && pcItem->m_cText == pcText)
+                    return pcNode;
             }
         }
         return NULL;
     }
 
+    DWORD GetFontSurface(int iFont) { return m_cFonts[iFont].m_dwSurface; }
+
+    static DWORD         s_dwNextId;     // 0x5df19c
+
     CLinkIDList<CGfxList> m_acBatches[2];   // +0x00 vertex batches by texture, one list per filter
-    BYTE                 m_abUnrecovered[0x10];   // +0x20
+    DWORD                m_dwUnk20;      // +0x20
+    DWORD                m_dwUnk24;      // +0x24
+    DWORD                m_dwUnk28;      // +0x28 a colour
+    DWORD                m_dwUnk2c;      // +0x2c a colour
     CVarArray< CLinkIDList<SDxTextDraw> > m_cLayers;   // +0x30
     int                  m_iLayer;       // +0x44
     SDxTextTarget*       m_pTarget;      // +0x48
@@ -488,6 +511,26 @@ typedef HRESULT (WINAPI* PFN_DDCREATEEX)(GUID*, LPVOID*, REFIID, IUnknown*);
 class CDxDll
 {
 public:
+    CDxDll()
+    {
+        m_bLoaded = false;
+        m_pfnEnumerateEx = NULL;
+        m_pfnCreate = NULL;
+        m_pfnCreateEx = NULL;
+        m_pfnInputCreate = NULL;
+        m_iVersionMinor = 0;
+        m_iVersionMajor = 0;
+        m_hDDraw = LoadLibrary("ddraw.dll");
+        m_hDInput = LoadLibrary("dinput.dll");
+        Load();
+    }
+    ~CDxDll()
+    {
+        if (m_hDInput)
+            FreeLibrary(m_hDInput);
+        if (m_hDDraw)
+            FreeLibrary(m_hDDraw);
+    }
     bool Load();                             // 0x5197b0
     bool DetectVersion();                    // 0x519830
 
@@ -506,8 +549,6 @@ public:
 // Its compiler-generated destructor is 0x51a070.
 struct CDxDriverList
 {
-    ~CDxDriverList();                        // 0x51a070 (empty, kept out of line)
-
     unsigned int m_uCount;                   // +0x000
     GUID         m_aGuids[8];                // +0x004 (zero GUID = primary driver)
     CStr         m_acNames[8];               // +0x084
@@ -519,9 +560,11 @@ struct CDxModeList
 {
     unsigned int   m_uCount;                 // +0x0000
     DDSURFACEDESC2 m_aModes[50];             // +0x0004
+    void SetMax(DWORD dwWidth, DWORD dwHeight) { m_dwMaxWidth = dwWidth; m_dwMaxHeight = dwHeight; }
     DWORD          m_dwMaxWidth;             // +0x183c
     DWORD          m_dwMaxHeight;            // +0x1840
-    DWORD          m_dwFlags;                // +0x1844 (0x400: accept 16 bpp modes)
+    DWORD          m_dwFlags;                // +0x1844 the depths the device draws in (DDBD_)
+    DWORD          m_dwZDepths;              // +0x1848 and those of its Z-buffers
 };
 
 // The Direct3D devices of the driver. Placeholder layout.
@@ -530,10 +573,16 @@ class CDx3DDeviceList
 public:
     D3DDEVICEDESC7* GetCurrent() { return &m_asDevices[m_iCurrent]; }
 
-    DWORD          m_dwUnk00;
-    DWORD          m_dwUnk04;
-    int            m_iCurrent;           // +0x08
-    D3DDEVICEDESC7 m_asDevices[5];       // +0x0c
+    unsigned int   m_uCount;             // +0x00
+    int            m_iCurrent;           // +0x04 the last one with hardware behind it
+    D3DDEVICEDESC7 m_asDevices[5];       // +0x08
+};
+
+// Bytes of one kind of video memory.
+struct SDxMemory
+{
+    DWORD m_dwTotal;
+    DWORD m_dwFree;
 };
 
 class CDx7Api
@@ -571,6 +620,8 @@ public:
     void EnumModes();                    // 0x51a7e0
     void FillDeviceCombo(HWND hCombo, int iSel);        // 0x51a640
     void FillModeCombo(HWND hCombo, CStr* pcSel);       // 0x51a830
+    void ReadMemory();                   // 0x51b810
+    void TestCaps(IDirect3DDevice7* piDevice);   // 0x51bbd0 sets g_cDxSettings
     bool InitDevice(HWND hWnd, int iDevice, int iCoopLevel); // 0x51a9f0 (1 normal, 2 exclusive)
     void SetMode(int iMode);             // 0x51b790
     void SetDisplayMode(DDSURFACEDESC2* pMode);   // 0x51b400
@@ -579,6 +630,9 @@ public:
     void SelectImage(const char* pcFile);  // 0x51c1c0
     void SetCamera(class CFrame* pcFrame, DWORD dwTime);   // 0x51c1e0
     bool IsActive() { return m_bActive; }
+    unsigned int GetWidth() { return m_uWidth; }
+    unsigned int GetHeight() { return m_uHeight; }
+    bool IsInit() { return m_piDD != NULL; }     // (original name)
     IDirectDraw7* GetDD() { return m_piDD; }
     IDirect3D7* GetD3D() { return m_c3DSurface.m_piD3D; }
     IDirect3DDevice7* GetDev() { return m_c3DSurface.m_pDevice; }
@@ -590,42 +644,73 @@ public:
     CDx3DSurface   m_c3DSurface;             // +0x178 (0x1e0 bytes)
     CDxDriverList  m_cDrivers;               // +0x358
     CDxModeList    m_cModes;                 // +0x49c filled by EnumModes
-    CDx3DDeviceList m_c3DDevices;            // +0x1ce4
-    RECT           m_rcClip;                 // +0x218c cursor clip in exclusive mode
+    CDx3DDeviceList m_c3DDevices;            // +0x1ce8
+    SRect          m_rcClip;                 // +0x218c cursor clip in exclusive mode
     int            m_iDriver;                // +0x219c index into m_cDrivers
-    BYTE           m_abUnrecovered3b[0x320]; // +0x21a0
+    int            m_iModeSel;               // +0x21a0 the mode's line in the combo box
+    DDCAPS         m_sHalCaps;               // +0x21a4
+    DDCAPS         m_sHelCaps;               // +0x2320
+    bool           m_b3DCaps;                // +0x249c the driver can do 3D
+    SDxMemory      m_sTexMemory;             // +0x24a0 as it was after start
+    SDxMemory      m_sZMemory;               // +0x24a8
+    SDxMemory      m_sVideoMemory;           // +0x24b0
+    SDxMemory      m_sAlphaMemory;           // +0x24b8
     bool           m_bUnk24c0;               // +0x24c0
-    BYTE           m_abUnrecovered3a[3];     // +0x24c1
+    WORD           m_wOldFpuControl;         // +0x24c2 put back at the end
     bool           m_bFpuSet;                // +0x24c4
     bool           m_bActive;                // +0x24c5
-    BYTE           m_abUnrecovered4a[2];     // +0x24c6
     unsigned int   m_uWidth;                 // +0x24c8 display width
     unsigned int   m_uHeight;                // +0x24cc display height
-    DWORD          m_dwUnk24d0;              // +0x24d0
+    DWORD          m_dwPitch;                // +0x24d0 bytes per row
     unsigned int   m_uBitCount;              // +0x24d4 display bits per pixel
-    DWORD          m_dwUnk24d8;              // +0x24d8
-    D3DVECTOR      m_vCamPos;                // +0x24dc camera position (labels scale by distance)
+    DWORD          m_uBytesPerPixel;         // +0x24d8
+    POINT          m_ptCenter;               // +0x24dc the middle of the picture
+    bool           m_bCenter;                // +0x24e4 it was set, and nothing is made yet
     // +0x24e8: the part the game hands out as its view (the scene's
     // GetViewTarget returns its address). Placeholder.
     struct SView
     {
+        SView()
+        {
+            m_dwTime = 0;
+            m_bUnkB0 = true;
+            m_bUnkB1 = true;
+        }
+        CMatrix* GetMatrix() { return m_cFrame.GetMatrix(); }
+        void SetViewDist(float fDist) { m_fUnk98 = fDist; }
+        void SetNearZ(float fNear) { m_fNearZ = fNear; }
+        void SetCenter(int iX, int iY)
+        {
+            m_iCenterX = iX;
+            m_iCenterY = iY;
+        }
+        void SetTime(DWORD dwTime)
+        {
+            if (m_dwTime)
+            {
+                DWORD dwLast = m_dwTime;
+                m_dwTime = dwTime;
+                m_dwElapsed = dwTime - dwLast;
+            }
+            else
+            {
+                m_dwElapsed = 0;
+                m_dwTime = dwTime;
+            }
+        }
+
         DWORD m_dwTime;                 // +0x00 of the frame
-        DWORD m_dwUnk04;
+        DWORD m_dwElapsed;              // +0x04 since the one before
         D3DVECTOR m_vPos;               // +0x08 of the camera
-        float m_fPad14;
-        D3DVECTOR m_vRight;             // +0x18 the camera's axes (a CFrame)
-        float m_fPad24;
-        D3DVECTOR m_vUp;                // +0x28
-        float m_fPad34;
-        D3DVECTOR m_vDir;               // +0x38
-        BYTE  m_abUnk44[0x54];
+        CModelFrame m_cFrame;           // +0x14 its axes
         float m_fUnk98;                 // +0x98 0 while there is nothing to draw
         float m_fMinCos;                // +0x9c of the widest angle that can be seen
         float m_fNearZ;                 // +0xa0 nothing nearer is drawn
         BYTE  m_abUnkA4[4];
         int   m_iCenterX;               // +0xa8 the middle of the picture
         int   m_iCenterY;               // +0xac
-        BYTE  m_abUnkB0[4];
+        bool  m_bUnkB0;
+        bool  m_bUnkB1;
     } m_cView;                          // +0x24e8
     int            m_iMode;                  // +0x259c (2 = fullscreen?)
     CDxDll*        m_pDll;                   // +0x25a0
@@ -633,14 +718,14 @@ public:
     class CDxObjMgr* m_pcObjMgr;             // +0x25a4 handed to the explosion handler (+0x20)
     class CDxMeshMgr* GetMeshMgr() { return m_pcMeshMgr; }
     class CDxMeshMgr* m_pcMeshMgr;           // +0x25a8
-    DWORD          m_dwUnk25ac;
+    class CDxLightMgr* m_pcLightMgr;         // +0x25ac
     class CDxMatMgr* m_pcMatMgr;             // +0x25b0
     class CDxCamMgr* m_pcCamMgr;             // +0x25b4
     CDxImageMgr* GetImageMgr() { return m_pImageMgr; }
     CDxImageMgr*   m_pImageMgr;              // +0x25b8
     CDxTextMgr*    m_pTextMgr;               // +0x25bc
     CDxFVFGroupMgr m_cQuadBlocks;            // +0x25c0
-    DWORD          m_dwExplosionArg;         // +0x2658 handed to the explosion handler
+    class CGfxSfxMgr* m_pcSfxMgr;            // +0x2658 handed to the explosion handler
     class CDxGamma* m_pcGamma;               // +0x265c
 };
 

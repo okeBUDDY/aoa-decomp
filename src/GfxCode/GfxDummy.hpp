@@ -29,6 +29,15 @@ public:
         ceShapeEllipsoid = 2,
         ceShapeMaxSphere = 3        // as wide as the box's largest side
     };
+    // how its picture is placed
+    struct SFlags
+    {
+        DWORD m_bUnk0 : 1;
+        DWORD m_bUpright : 1;       // as the camera is
+        DWORD m_bTurns : 1;         // towards the camera
+        DWORD m_uUnk3 : 29;
+    };
+
     enum { ceTSSCount = 3 };        // the original's name
 
     // meaning unknown; not stored
@@ -51,11 +60,33 @@ public:
     void SetShape(DWORD dwShape);                   // 0x50fad0
     virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x50faf0
     virtual void OnBoxChanged(CGfxBox& rcBox) {}    // 0x4010f0
+    void SetImage(const CStr& rcName) { m_cUnk224 = rcName; }
+    void SetTurns(bool b) { m_sFlags.m_bTurns = b; }
+    void SetUpright(bool b) { m_sFlags.m_bUpright = b; }
+    void SetSource(const SRect& rs) { m_sSrc = rs; }
+    void SetColor(const SGfxColor& rsColor) { m_sColor = rsColor; }
+
+    // a render state for its picture
+    void SetState(DWORD dwType, DWORD dwValue)
+    {
+        for (unsigned int i = 0; i < m_cStates.GetCount(); i++)
+        {
+            if (m_cStates[i].m_dwType == dwType)
+            {
+                m_cStates[i].m_dwValue = dwValue;
+                return;
+            }
+        }
+        SDummyState sState;
+        sState.m_dwType = dwType;
+        sState.m_dwValue = dwValue;
+        m_cStates.Add(1, &sState);
+    }
 
     DWORD       m_dwShape;          // +0x204 EShape
     DWORD       m_dwUnk208;
     DWORD       m_dwUnk20c;
-    DWORD       m_dwUnk210;
+    SFlags      m_sFlags;           // +0x210
     DWORD       m_dwUnk214;
     CStr        m_cUnk218;
     CStr        m_cUnk224;

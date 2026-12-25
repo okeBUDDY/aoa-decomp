@@ -193,6 +193,12 @@ void COCBankDlg::Hide()
         ShowWindow(m_hWnd, SW_HIDE);
 }
 
+void COCBankDlg::Show()
+{
+    if (m_hWnd)
+        ShowWindow(m_hWnd, SW_SHOW);
+}
+
 // FUNCTION: 0x472060 ?BankDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {

@@ -33,6 +33,7 @@ public:
     void DrawOverlays();
     void RestoreState();
     void Write(CDataStream* pcStream);
+    void Read(CDataStream* pcStream);                       // 0x514bd0
     void Unknown514ec0(bool bOn);
 
     CNode* FindNode(int iId)

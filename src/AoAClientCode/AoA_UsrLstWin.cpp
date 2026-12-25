@@ -160,12 +160,12 @@ void CUserListWin::ShowDetails(CGameSelf* pcSelf)
     }
 }
 
-// Near miss: 4 bytes, the order of two loads.
 // FUNCTION: 0x41f860 ?UpdateMinSize@CUserListWin@@QAEXXZ
 void CUserListWin::UpdateMinSize()
 {
     if (!m_pcImgFrame)
         return;
+    const int iMargins = 65;
     m_iColsWidth = 0;
     for (unsigned int i = 0; i < m_cTable.m_cCols.GetCount(); i++)
     {
@@ -173,7 +173,7 @@ void CUserListWin::UpdateMinSize()
         if (!psColumn->m_bHidden && i != ceName)
             m_iColsWidth += psColumn->m_iWidth;
     }
-    int iWidth = m_rcWin.GetRange() + m_iColsWidth - m_cTable.m_rcClient.GetRange() + 65;
+    int iWidth = m_rcWin.GetRange() + m_iColsWidth - m_cTable.m_rcClient.GetRange() + iMargins;
     if (iWidth < (int)m_pcImgFrame->m_dwSurfWidth)
         iWidth = m_pcImgFrame->m_dwSurfWidth;
     m_uMinWidth = iWidth;
@@ -240,10 +240,12 @@ void CUserListWin::Unknown31()
         m_bScrolled = false;
 }
 
-// Near miss: 6 bytes, the order of two loads.
 // FUNCTION: 0x41fb20 ?SetGfxEngine@CUserListWin@@UAEXPAX@Z
 void CUserListWin::SetGfxEngine(void* pcGfxEngine)
 {
+    const int iLeftWidth = 105;
+    const int iBottomHeight = 7;
+    const int iBtnSize = 16;
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
     CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
     m_pcImgFrame = pcImageMgr->GetSurface(pcImageMgr->LoadPicture("UserList.tga", 0, 1, 0), NULL);
@@ -264,17 +266,17 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine)
     m_cTable.SetRect((RECT*)&m_rcTable);
 
     m_rcTopLeft.SetPos(0, 0);
-    m_rcTopLeft.SetSize(105, 12);
+    m_rcTopLeft.SetSize(iLeftWidth, 12);
     m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
     m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(), 21);
-    m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - 7);
-    m_rcBottomLeft.SetSize(105, 7);
+    m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - iBottomHeight);
+    m_rcBottomLeft.SetSize(iLeftWidth, iBottomHeight);
     m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
-    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 7);
+    m_rcBottomRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), iBottomHeight);
 
     SRect rc;
     rc.SetOrigin(0, 18);
-    rc.SetSize(16, 16);
+    rc.SetSize(iBtnSize, iBtnSize);
     SRect rcDown;
     for (unsigned int i = 0; i < m_cBtns.GetCount(); i++)
     {

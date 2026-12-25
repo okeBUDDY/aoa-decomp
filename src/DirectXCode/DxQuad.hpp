@@ -30,6 +30,18 @@ public:
         cePyramid   = 1         // with its top 25 units along m_vDir
     };
 
+    struct SSize
+    {
+        void Set(float fWidth, float fHeight)
+        {
+            m_fWidth = fWidth;
+            m_fHeight = fHeight;
+        }
+
+        float m_fWidth;
+        float m_fHeight;
+    };
+
     bool IsDrawn() const { return m_bShown && m_bVisible; }
     CDxQuad();                                      // 0x53ce70
     virtual ~CDxQuad();                             // 0x53cf90
@@ -40,9 +52,16 @@ public:
     void SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax);       // 0x53d050
     void SetSize(float fWidth, float fHeight)
     {
-        m_fWidth = fWidth;
-        m_fHeight = fHeight;
+        m_sSize.Set(fWidth, fHeight);
     }
+    void SetSizeRange(float fMin, float fMax)
+    {
+        m_fMinSize = fMin;
+        m_fMaxSize = fMax;
+    }
+    void SetSpin(float f) { m_fSpin = f; }
+    void SetPos(float fX, float fY, float fZ) { m_vPos.Set(fX, fY, fZ); }
+    void SetColor(const SGfxColor& rsColor) { m_sColor = rsColor; }
     // the same, expanded inline
     void SetPart(const SFVFUV& rsMin, const SFVFUV& rsMax)
     {
@@ -66,8 +85,7 @@ public:
     bool      m_bStands;            // +0x34 the position is the lower edge's
     bool      m_bTurns;             // +0x35 towards the camera
     bool      m_bUpright;           // +0x36 as the camera is
-    float     m_fWidth;             // +0x38
-    float     m_fHeight;            // +0x3c
+    SSize     m_sSize;              // +0x38
     CVector   m_vPos;               // +0x40
     CVector   m_vRight;             // +0x4c
     CVector   m_vUp;                // +0x58

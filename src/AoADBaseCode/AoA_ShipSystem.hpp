@@ -144,7 +144,14 @@ class CShipSysName
 {
 public:
     CStr m_cName;               // +0x00
-    const char* GetName() const { return m_cName.m_pcStr; }
+    const CStr& GetName() const { return m_cName; }
+};
+
+// The values of the links between a system and the model item it is.
+enum
+{
+    ceLinkSystemItem = 0x51870005,      // from the system to its item
+    ceLinkItemSystem = 0x51870004       // from the item to its system
 };
 
 // One of a ship's systems. MSVC places the bases with vtables first, so the
@@ -317,7 +324,8 @@ public:
     float m_fDeharm;            // +0xd8
     BYTE  m_abUnkDC[4];
     DWORD m_dwAccuracy;         // +0xe0 percent, how well the missile flies (placeholder name)
-    BYTE  m_abUnkE4[8];         // +0xe4
+    BYTE  m_abUnkE4[4];
+    DWORD m_dwMinRange;         // +0xe8 not fired at anything nearer (placeholder name)
     DWORD m_dwRange;            // +0xec how near it has to be to go off (placeholder name)
     BYTE  m_abUnkF0[0x14];
 };
@@ -358,8 +366,10 @@ public:
     void Write(class CDataStream* pcStream);    // inline in MountSystemData.cpp
     void SetType(SObjTypeRec* psType);  // 0x4de470
     void CopyFrom(const CMountSlot* pcSrc);     // inline in MountSystemData.cpp; the type's record isn't linked
+    const CStr& GetName() const { return m_cName; }
     void SetChanged() { m_bChanged = true; }
     void SetLoaded(int i) { m_bLoaded = i > 0; m_iLoaded = i; }
+    int GetLoaded() const { return m_iLoaded; }
     int GetCount();                     // 0x4de620 what it can use now
     void SetCount(int iCount);          // 0x4de630
     int AddCount(int iDelta);           // 0x4de660 returns the new count
@@ -403,6 +413,7 @@ public:
     // until a loaded one is first; returns it (placeholder name)
     CMountSlot* CycleMissileSlot(bool bCycle);  // 0x4dfd50
     void SetChanged() { m_bChanged = true; }
+    void SetUnkDD(bool b) { m_bUnkDD = b; }
     bool IsChanged();                   // 0x4dfa70 the mount or any slot
     void ClearChanged();                // 0x4dfaa0
 
@@ -413,8 +424,10 @@ public:
     int                       m_iSlotType;  // +0xe0 FindSlot/GetNextSlot filter
     CLinkIDList<CMountSlot>   m_cSlots;     // +0xe4
     CLinkIDNode<CMountSlot, unsigned int>* m_pcSlotIter;  // +0xf4
-    DWORD                     m_dwUnkF8;    // +0xf8
-    DWORD                     m_dwUnkFC;    // +0xfc 10000 when made
+    DWORD GetLaunchTime() const { return m_dwUnkF8; }
+    DWORD GetReloadTime() const { return m_dwUnkFC; }
+    DWORD                     m_dwUnkF8;    // +0xf8 time of the last launch
+    DWORD                     m_dwUnkFC;    // +0xfc ms until the next one, 10000 when made
 };
 
 // CShipSystems::m_cGroups: one list per system type, made on demand.
@@ -473,6 +486,24 @@ public:
     CShipSystem* FindBest(int iType, DWORD dwId, const char* pcName);
     CShipSystem* GetNthUntyped(int iIndex);
     void Clear() { RemoveAllSystems(); }
+    // the constructor's defaults (placeholder name)
+    void Init()
+    {
+        m_bUnlimited = true;
+        m_fLastTick = 0;
+        m_cSystems.SetUnique(true);
+        m_f80 = 0;
+        m_f84 = 0;
+        m_f88 = 0;
+        m_f8c = 0;
+        m_iIterGroup = 0x1f;
+        m_iMountType = -1;
+        m_pcIter = NULL;
+        m_i98 = -1;
+        m_dwUnka0 = 0;
+        m_psMain = new SMainSystems;
+        m_uGunRange = 0;
+    }
     int GetCurrentValue();
     void SetGuns(bool bOn) { SetGunState(GetCurrentValue(), bOn); }
     // make the guns go by the group in use again (placeholder name)
@@ -481,9 +512,9 @@ public:
     CShipSystem* GetMain(int i) { return m_psMain->m_apcSystems[i]; }
     float GetF84() const { return m_f84; }
     // how many systems a group has
-    int GetGroupSize(unsigned int uGroup)
+    unsigned int GetGroupSize(unsigned int uGroup)
     {
-        return m_cGroups.IsUsed(uGroup) ? m_cGroups[uGroup]->m_uNodeCount : 0;
+        return m_cGroups.IsUsed(uGroup) ? m_cGroups[uGroup]->GetCount() : 0;
     }
     // system uIndex of a group
     CShipSystem* GetSystem(unsigned int uGroup, unsigned int uIndex)

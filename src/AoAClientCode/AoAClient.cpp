@@ -152,7 +152,7 @@ int CAoAClientApp::Run()
                 if (!g_pScene->Frame() && !g_bQuit && g_pScene)
                 {
                     g_pScene->Release();
-                    g_pScene->Unknown4(0);
+                    g_pScene->Unlink(0);
                     SAFE_DELETE(g_pScene);
                     g_pScene = new CAoAScene;
                     g_pDx7Api->Setup(NULL, NULL);

@@ -6,6 +6,8 @@
 #include "AoAGame.h"
 #include "AoAClient.h"
 #include "AoAScene.h"
+#include "OuterchangeDlg.hpp"
+#include "MotdDlg.hpp"
 #include "../AoAIncludeCode/PlayerLoginInfo.hpp"
 #include "../DirectXCode/Dx7Api.hpp"
 #include "../UtilCode/Timer.hpp"
@@ -62,9 +64,9 @@ CAOAStationDlg g_cAOAStationDlg;    // 0x5e36f0
 CAOAStationDlg::CAOAStationDlg()
 {
     m_hSkinLib = NULL;
-    m_pSkinWnd = new CSkinWnd;
-    m_pHelper10 = new CStationHelper10;
-    m_pHelper14 = new CStationHelper14;
+    m_pcTextWnd = new CRichTextWnd;
+    m_pcOuterchangeDlg = new COuterchangeDlg;
+    m_pcMotdDlg = new CMotdDlg;
     m_hWnd = NULL;
     m_hNotifyListWnd = NULL;
     m_hRosterListWnd = NULL;
@@ -109,9 +111,9 @@ CAOAStationDlg::~CAOAStationDlg()
         g_pClientComm->GetSquadMgr()->RemoveListener(this);
     if (g_pGame != NULL && g_pGame->GetListenerList() != NULL)
         g_pGame->GetListenerList()->RemoveListener(this);
-    SAFE_DELETE(m_pSkinWnd);
-    SAFE_DELETE(m_pHelper10);
-    SAFE_DELETE(m_pHelper14);
+    SAFE_DELETE(m_pcTextWnd);
+    SAFE_DELETE(m_pcOuterchangeDlg);
+    SAFE_DELETE(m_pcMotdDlg);
     DestroyWindows();
 }
 
@@ -171,8 +173,8 @@ void CAOAStationDlg::Shutdown()
         if (g_pClientComm != NULL)
             g_pClientComm->RemoveListener(this);
     }
-    if (m_pSkinWnd != NULL)
-        m_pSkinWnd->Destroy();
+    if (m_pcTextWnd != NULL)
+        m_pcTextWnd->Destroy();
     if (m_hSkinLib != NULL)
     {
         FreeLibrary(m_hSkinLib);
@@ -205,13 +207,13 @@ void CAOAStationDlg::Show()
 }
 
 // FUNCTION: 0x4577d0
-void CAOAStationDlg::OnStationText(SStationText* pMsg, int iUnused)
+void CAOAStationDlg::OnStationText(SStationText* pMsg, CGamePlayer* pcFrom)
 {
-    if (m_pSkinWnd != NULL && pMsg->m_sValid != 0 && pMsg->m_iType == 3)
+    if (m_pcTextWnd != NULL && pMsg->m_sValid != 0 && pMsg->m_iType == 3)
     {
         char* pcText = pMsg->m_acText;
         pcText[MAX_STATION_TEXT] = '\0';
-        m_pSkinWnd->AddText(pcText, 0, 0);
+        m_pcTextWnd->AddText(pcText, 0, 0);
     }
 }
 
@@ -270,7 +272,7 @@ bool CAOAStationDlg::LoginArena(bool bFullScreen)
             switch (iResult)
             {
             case CONNECT_OK:
-                g_pScene->OnConnected();
+                g_pScene->SaveLoginInfo();
                 SetDlgItemText(m_hWnd, IDC_STATUS, "Connection established...");
                 g_pClientComm->SetUnkf64(g_cLoginInfo.m_cStr8c.Str());
                 goto connected;
@@ -382,7 +384,7 @@ connected:
         GetDlgItemText(m_hWnd, IDC_MODE, acText, 255);
         g_cLoginInfo.m_cResolution.Set(acText);
         g_pGame->FreeResources();
-        g_pScene->OnConnected();
+        g_pScene->SaveLoginInfo();
     }
 
     if (!bFullScreen)
@@ -459,7 +461,7 @@ void CAOAStationDlg::Close()
         GetDlgItemText(m_hWnd, IDC_MODE, acText, 255);
         g_cLoginInfo.m_cResolution.Set(acText);
         g_pGame->FreeResources();
-        g_pScene->OnConnected();
+        g_pScene->SaveLoginInfo();
     }
 }
 
@@ -582,24 +584,9 @@ BOOL CALLBACK AddHandleDlgProc(HWND, UINT, WPARAM, LPARAM);    // 0x45f690
 BOOL CALLBACK OuterchangeDlgProc(HWND, UINT, WPARAM, LPARAM);  // 0x45f8f0
 int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);   // 0x458ea0
 
-// What the account form collects (0xe4 bytes; the strings' names are guesses).
-struct SAccountInfo
-{
-    char m_acText0[0x40];               // +0x00 IDC_ACCOUNT_TEXT0
-    char m_acText1[0x40];               // +0x40
-    char m_acText2[0x40];               // +0x80
-    bool m_bCheck0;                     // +0xc0
-    bool m_bCheck1;                     // +0xc1
-    char m_acProcessor[0x20];           // +0xc2
-    char m_acVideoCard[0x20];           // +0xe2
-};
 extern SAccountInfo g_sAccountInfo;     // 0x5e35e0
+#include "AOALoginDlg.h"
 extern DWORD g_dwInputCaps;             // 0x607c6c bit 0: a joystick is present
-extern CStr g_cDlgFirstName;            // 0x5e34a0
-extern CStr g_cDlgLogin;                // 0x5e34b8
-extern CStr g_cDlgPassword;             // 0x5e34c4
-extern CStr g_cDlgFirstName;            // 0x5e34a0
-extern CStr g_cDlgPassword;             // 0x5e34c4
 
 int  g_iStationRadio;                   // 0x5e36e8
 HWND g_hStationCtl;                     // 0x5e37f0 control of the last WM_COMMAND
@@ -675,8 +662,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             iSel = 2 - (g_cLoginInfo.m_sFlags.m_bFlag11 != 0);
         SendDlgItemMessage(hWnd, IDC_ST_FLIGHT_CONTROL, CB_SETCURSEL, iSel, 0);
         g_pAOAStationDlg->MeasureLayout();
-        g_pAOAStationDlg->m_pHelper14->AddPage("Messages", 0, 0);
-        g_pAOAStationDlg->m_pHelper14->Select();
+        g_pAOAStationDlg->m_pcMotdDlg->Open("Messages", 0, 0);
+        g_pAOAStationDlg->m_pcMotdDlg->Request();
         return STATION_DEFAULT;
     }
 
@@ -691,7 +678,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             GetDlgItemText(g_pAOAStationDlg->m_hWnd, IDC_MODE, acText, 255);
             g_cLoginInfo.m_cResolution.Set(acText);
             g_pGame->FreeResources();
-            g_pScene->OnConnected();
+            g_pScene->SaveLoginInfo();
         }
         g_pAOAStationDlg->Shutdown();
         return STATION_DEFAULT;
@@ -714,7 +701,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         {
             ENLINK* pLink = (ENLINK*)lParam;
             CStr cLink;
-            g_pAOAStationDlg->m_pSkinWnd->GetTextRange(&cLink, pLink->chrg.cpMin, pLink->chrg.cpMax);
+            g_pAOAStationDlg->m_pcTextWnd->GetTextRange(&cLink, pLink->chrg.cpMin, pLink->chrg.cpMax);
             WCHAR awUrl[128];
             MultiByteToWideChar(CP_ACP, 0, "http://www.aceofangels.com/manual/manualframes.html",
                                 -1, awUrl, 128);
@@ -869,12 +856,12 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         break;
 
     case IDC_ST_ADD_HANDLE:
-        g_cDlgLogin.Set(g_pGame->m_acSelf[0].m_pPlayer->m_acLogin);
+        g_sDlgAccount.m_cLogin.Set(g_pGame->m_acSelf[0].m_pPlayer->m_acLogin);
         if (DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_ST_ADD_HANDLE), g_hMainWnd,
                            AddHandleDlgProc, 0) == 1)
         {
-            g_cLog.Printf("StationDlgProc [%s][%s]", g_cDlgFirstName.Str(), g_cDlgPassword.Str());
-            g_pClientComm->UpdateAccount(g_cDlgFirstName.m_pcStr, g_cDlgPassword.m_pcStr, 0);
+            g_cLog.Printf("StationDlgProc [%s][%s]", g_sDlgAccount.m_cFirstName.Str(), g_sDlgAccount.m_cPassword.Str());
+            g_pClientComm->UpdateAccount(g_sDlgAccount.m_cFirstName.m_pcStr, g_sDlgAccount.m_cPassword.m_pcStr, 0);
             return 0;
         }
         break;
@@ -1033,7 +1020,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 GetDlgItemText(pDlg->m_hWnd, IDC_MODE, acText, 255);
                 g_cLoginInfo.m_cResolution.Set(acText);
                 g_pGame->FreeResources();
-                g_pScene->OnConnected();
+                g_pScene->SaveLoginInfo();
             }
             EndDialog(hWnd, 1);
             g_bQuit = true;
@@ -1063,8 +1050,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     case IDC_ST_MESSAGES:
         if (sNotify == BN_CLICKED && g_pAOAStationDlg != NULL)
         {
-            g_pAOAStationDlg->m_pHelper14->Reset();
-            g_pAOAStationDlg->m_pHelper14->Show();
+            g_pAOAStationDlg->m_pcMotdDlg->ListMessages();
+            g_pAOAStationDlg->m_pcMotdDlg->Show();
             return 0;
         }
         break;
@@ -1270,8 +1257,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             }
             else if (g_pAOAStationDlg != NULL)
             {
-                g_pAOAStationDlg->m_pHelper10->Open("El Outerchango", 0, 0);
-                g_pAOAStationDlg->m_pHelper10->Show();
+                g_pAOAStationDlg->m_pcOuterchangeDlg->Open("El Outerchango", 0, 0);
+                g_pAOAStationDlg->m_pcOuterchangeDlg->Show();
                 return 0;
             }
         }
@@ -1311,7 +1298,7 @@ void CAOAStationDlg::MeasureLayout()
     MeasureAnchor(IDC_ST_ANCHOR2, &m_ptAnchor2, &m_iAnchor2Height);
     MeasureAnchor(IDC_ST_LIST1, &m_ptList1, &m_iList1Height);
     MeasureAnchor(IDC_ST_LIST1, &m_ptList1, &m_iList1Height);
-    GetClientRect(m_pSkinWnd->m_hWnd, &rcSkin);
+    GetClientRect(m_pcTextWnd->m_hWnd, &rcSkin);
     m_sizeSkin.cx = rcSkin.right - rcSkin.left;
     m_sizeSkin.cy = rcSkin.bottom - rcSkin.top;
 }
@@ -1363,7 +1350,7 @@ void CAOAStationDlg::Resize()
                  m_iAnchor2Height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
     SetWindowPos(GetDlgItem(m_hWnd, IDC_ST_LIST1), NULL, 0, 0, rc.right - m_ptList1.x,
                  m_iList1Height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
-    SetWindowPos(m_pSkinWnd->m_hWnd, NULL, 0, 0, m_sizeSkin.cx, m_sizeSkin.cy + iDy,
+    SetWindowPos(m_pcTextWnd->m_hWnd, NULL, 0, 0, m_sizeSkin.cx, m_sizeSkin.cy + iDy,
                  SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
     GetClientRect(hMessages, &rcList);
     ListView_SetColumnWidth(hMessages, 0, rcList.right - rcList.left);
@@ -1405,7 +1392,7 @@ void CAOAStationDlg::InitControls(HWND hDlg)
     m_hWnd2c = CreateDialog(GetWindowInstance(m_hWnd28), MAKEINTRESOURCE(IDD_ST_NULL_PANE), m_hWnd28, SquadNullDlgProc);
     m_hWnd30 = CreateDialog(GetWindowInstance(m_hWnd28), MAKEINTRESOURCE(IDD_ST_NOTE_PANE), m_hWnd28, SquadNoteDlgProc);
     m_hSkinLib = LoadLibrary("riched20.dll");
-    m_pSkinWnd->Create(m_hWnd);
+    m_pcTextWnd->Create(m_hWnd);
 
     FILE* pFile = fopen("NotifyAlert.wav", "rb");
     m_bHasNotifyAlert = pFile != NULL;
@@ -1422,11 +1409,11 @@ void CAOAStationDlg::InitControls(HWND hDlg)
     POINT ptBottomRight = { rc.right, rc.bottom };
     ScreenToClient(m_hWnd, &ptTopLeft);
     ScreenToClient(m_hWnd, &ptBottomRight);
-    m_pSkinWnd->Move(ptTopLeft.x, ptTopLeft.y,
+    m_pcTextWnd->Move(ptTopLeft.x, ptTopLeft.y,
                      ptBottomRight.x - ptTopLeft.x, ptBottomRight.y - ptTopLeft.y);
-    m_pSkinWnd->AddText("Welcome to Ace of Angels.\n", 0, 0);
-    m_pSkinWnd->AddText("Click here for the updated ", 0, 0);
-    m_pSkinWnd->AddLink("Game Manual.\n");
+    m_pcTextWnd->AddText("Welcome to Ace of Angels.\n", 0, 0);
+    m_pcTextWnd->AddText("Click here for the updated ", 0, 0);
+    m_pcTextWnd->AddLink("Game Manual.\n");
 
     if (g_pClientComm)
         g_pClientComm->AddListener(this);
@@ -3353,7 +3340,7 @@ BOOL CALLBACK NewHandleDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
     switch (uMsg)
     {
     case WM_INITDIALOG:
-        SetDlgItemText(hDlg, IDC_ST_CHAT_EDIT, g_cDlgLogin.Str());
+        SetDlgItemText(hDlg, IDC_ST_CHAT_EDIT, g_sDlgAccount.m_cLogin.Str());
         return FALSE;
     case WM_COMMAND:
         switch (LOWORD(wParam))
@@ -3363,9 +3350,9 @@ BOOL CALLBACK NewHandleDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
             return FALSE;
         case IDC_HANDLE_CREATE:
             GetDlgItemText(hDlg, IDC_ST_HANDLE, acText, 250);
-            g_cDlgFirstName.Set(acText);
+            g_sDlgAccount.m_cFirstName.Set(acText);
             GetDlgItemText(hDlg, IDC_ST_CONFIRM_PASSWORD, acText, 250);
-            g_cDlgPassword.Set(acText);
+            g_sDlgAccount.m_cPassword.Set(acText);
             EndDialog(hDlg, 1);
             return FALSE;
         }

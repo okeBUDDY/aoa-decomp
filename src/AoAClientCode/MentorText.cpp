@@ -44,8 +44,8 @@ void CMentorText::Setup()
     InitOrder();
     m_pcShip = g_pGame->AddBotShip("Mentor", "ym'khtat", "AOAObjects.odb", 0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-    g_pcShakeMgr->Update48fba0(&m_pcShip->m_sState);
-    g_pcShakeMgr->Update48fef0(&m_pcShip->m_sState);
+    g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
+    g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
     m_pcShip->Fn49f1a0(m_bShown);
     if (m_bShown)
         g_pGame->m_pcArena->SetTarget(m_pcShip, 0xff);
@@ -236,17 +236,17 @@ void CMentorText::ResetShips()
     m_pcShip->m_sState.SetPos(0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
     g_pGame->GetSelf()->m_sState.SetAxes(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    g_pcShakeMgr->Update48fba0(&m_pcShip->m_sState);
-    g_pcShakeMgr->Update48fef0(&m_pcShip->m_sState);
-    g_pcShakeMgr->Update48fba0(&g_pGame->GetSelf()->m_sState);
-    g_pcShakeMgr->Update48fef0(&g_pGame->GetSelf()->m_sState);
+    g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
+    g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
+    g_pcFlightEngine->Update48fba0(&g_pGame->GetSelf()->m_sState);
+    g_pcFlightEngine->Update48fef0(&g_pGame->GetSelf()->m_sState);
     g_pGame->m_pcArena->SetTarget(m_pcShip, 0xff);
     m_pcShip->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.SetUnk0e8(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.StopRoll();
     m_pcShip->m_sState.StopTurn();
     m_pcShip->GetUnk31c()->SetActive(false, m_pcShip);
-    g_pScene->ClearMissileLock(0);
+    g_pScene->SetPilotTarget(0);
     m_pcGoals->RemoveAll();
     if (g_pGame->FindObjectByName("@ce"))
         g_pGame->FindObjectByName("@ce")->m_bDead = true;

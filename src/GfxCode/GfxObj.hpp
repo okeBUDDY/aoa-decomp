@@ -17,18 +17,6 @@ typedef CLinkIDNode<CGfxLight, unsigned int>   CGfxLightNode;
 typedef CLinkIDNode<CGfxMesh, unsigned int>    CGfxMeshNode;
 typedef CLinkIDNode<CGfxDummy, unsigned int>   CGfxDummyNode;
 
-// How two objects touch (CGfxObj::Touches; placeholder names).
-struct SGfxTouch
-{
-    SGfxTouch() { m_bNormal = true; }
-
-    bool      m_bNormal;                // +0x00 the normal is wanted
-    bool      m_bHasNormal;             // +0x01 and was found
-    BYTE      m_abUnk02[0xe];
-    D3DVECTOR m_vNormal;                // +0x10
-    BYTE      m_abUnk1c[0xc];
-};
-
 class CGfxObj : public CGfxItemBase
 {
 public:
@@ -51,6 +39,9 @@ public:
     virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x504d30
     // whether the objects' boxes, or a big one's meshes, touch (placeholder name)
     bool Touches(CGfxObj* pcOther, SGfxTouch* psTouch);     // 0x505130
+    // the same for a big object: whether this one's box, or its way until the
+    // next frame, goes through a triangle of pcOther (placeholder name)
+    bool TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch);   // 0x505390
     // whether pcItem is within fRange in front of the object, at most fRadius
     // to the side
     bool IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius);    // 0x505850

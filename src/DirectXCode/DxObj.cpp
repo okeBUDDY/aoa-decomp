@@ -29,7 +29,7 @@ CDxObj::CDxObj()
     m_pcMeshMgr = NULL;
     m_pcMatMgr = NULL;
     m_pcCamMgr = NULL;
-    m_pUnkb8 = NULL;
+    m_pcLightMgr = NULL;
     m_pcImageMgr = NULL;
     m_pc3DSurface = NULL;
 }
@@ -257,6 +257,18 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
     }
 }
 
+// FUNCTION: 0x53c350 ??0CDxObjMgr@@QAE@XZ
+CDxObjMgr::CDxObjMgr()
+{
+    m_pcCurrent = NULL;
+    m_pc3DSurface = NULL;
+}
+
+// FUNCTION: 0x53c370 ??1CDxObjMgr@@QAE@XZ
+CDxObjMgr::~CDxObjMgr()
+{
+}
+
 // FUNCTION: 0x53c420 ?SetSurface@CDxObjMgr@@QAEXPAVCDx3DSurface@@@Z
 void CDxObjMgr::SetSurface(CDx3DSurface* pcSurface)
 {
@@ -322,7 +334,7 @@ CDxObj* CDxObjMgr::Add(const CStr& rcName)
     pcDxObj->SetName(rcName);
     pcDxObj->SetSurface(m_pc3DSurface);
     pcDxObj->SetCamMgr(m_pcCamMgr);
-    pcDxObj->SetUnkb8(m_pUnk24);
+    pcDxObj->SetLightMgr(m_pcLightMgr);
     pcDxObj->SetMatMgr(m_pcMatMgr);
     pcDxObj->SetImageMgr(m_pcImageMgr);
     pcDxObj->SetMeshMgr(m_pcMeshMgr);
@@ -352,7 +364,7 @@ void CDxObjMgr::Add(CDxObj* pcDxObj)
     CPtrDataList<CDxObj>::Add(pcDxObj, true);
     pcDxObj->SetSurface(m_pc3DSurface);
     pcDxObj->SetCamMgr(m_pcCamMgr);
-    pcDxObj->SetUnkb8(m_pUnk24);
+    pcDxObj->SetLightMgr(m_pcLightMgr);
     pcDxObj->SetMatMgr(m_pcMatMgr);
     pcDxObj->SetImageMgr(m_pcImageMgr);
     pcDxObj->SetMeshMgr(m_pcMeshMgr);

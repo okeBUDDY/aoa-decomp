@@ -56,6 +56,19 @@ public:
         psMat->emissive.a = fScale * psMat->diffuse.a;
         m_bChanged = true;
     }
+    static void SetValue(D3DCOLORVALUE& rs, float r, float g, float b, float a)
+    {
+        rs.r = r;
+        rs.g = g;
+        rs.b = b;
+        rs.a = a;
+    }
+    void SetBlack()
+    {
+        SetValue(m_sMat.diffuse, 0.0f, 0.0f, 0.0f, 0.0f);
+        SetValue(m_sMat.ambient, 0.0f, 0.0f, 0.0f, 0.0f);
+        m_bChanged = true;
+    }
     // an opaque gray
     void SetGray(BYTE ucGray)
     {

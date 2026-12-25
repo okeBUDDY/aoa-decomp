@@ -57,6 +57,10 @@ class CGfxHitTest
 public:
     CGfxHitTest();                  // 0x4f8c90
     bool IsSkipped(DWORD dwId);     // 0x4f8ce0
+    bool GetUnk0c0() const { return m_bUnk0c0; }
+    bool GetUnk0c1() const { return m_bUnk0c1; }
+    void SetUnk0c0(bool b) { m_bUnk0c0 = b; }
+    void SetUnk0c1(bool b) { m_bUnk0c1 = b; }
 
     bool               m_bSpheres;  // +0x00 the bounding spheres are enough
     bool               m_bList;     // +0x01 fill in m_cHits

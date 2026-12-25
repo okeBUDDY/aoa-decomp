@@ -155,11 +155,11 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI)
         case EMIT_NEUTRAL:
             break;
         case EMIT_TEAM:
-            if (pcObj->m_pTeam == pcSelf->m_pTeam)
+            if (pcObj->GetTeam() == pcSelf->m_pTeam)
                 Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
             break;
         case EMIT_NOT_TEAM:
-            if (pcObj->m_pTeam != pcSelf->m_pTeam)
+            if (pcObj->GetTeam() != pcSelf->GetTeam())
                 Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
             break;
         case EMIT_ARENA:
@@ -246,3 +246,4 @@ void CActionIntercept::DoAction(CObjectAI* pcObjAI)
 // FUNCTION: 0x4e0ca0 ??1CActionIntercept@@UAE@XZ
 // FUNCTION: 0x4e05a0 ??_GCActionEmit@@UAEPAXI@Z
 // FUNCTION: 0x4e0c80 ??_GCActionIntercept@@UAEPAXI@Z
+// FUNCTION: 0x4e3850 ??_GCActionGuessTargetPosition@@UAEPAXI@Z

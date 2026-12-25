@@ -114,6 +114,7 @@ public:
 
     CGfxWinTable        m_cTable;       // +0x138 "Squad Table"
     CGfxTxtWin          m_cEdit;        // +0x950 "GroupCommEditWin"
+    void Place(class CGameWndMgr* pcMouse);
     int                 m_iUnkac4;      // +0xac4
     CVarArray<CGfxWinBtn> m_cBtns;      // +0xac8
     CTargetFilter       m_cTarget;      // +0xadc whom the lines go to

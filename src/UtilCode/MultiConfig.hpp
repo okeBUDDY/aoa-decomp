@@ -28,7 +28,7 @@ public:
 
     CMultiConfig()
     {
-        m_cConfigs.m_bUniqueIDs = true;
+        m_cConfigs.SetUnique(true);
         m_idCurConfig = 0;
     }
     virtual ~CMultiConfig() {}                                  // slot 0
@@ -61,11 +61,45 @@ public:
         T* pcConfig = FindConfig(idConfig);
         if (!pcConfig)
         {
-            pcConfig = &m_cConfigs.AddNode(idConfig)->m_pcItem->m_cConfig;
+            CConfigNode* pcNode = m_cConfigs.AddNode(idConfig);
+            CConfig* psConfig = pcNode->GetItem();
+            pcConfig = &psConfig->m_cConfig;
             m_idCurConfig = idConfig;
             InitConfig(pcConfig, idConfig);
         }
         return pcConfig;
+    }
+    // the same as MakeConfig, with GetConfig: StoreConfig needs this one (placeholder name)
+    T* GetOrMakeConfig(ID idConfig)
+    {
+        T* pcConfig = GetConfig(idConfig);
+        if (!pcConfig)
+        {
+            pcConfig = &m_cConfigs.AddNode(idConfig)->GetItem()->m_cConfig;
+            m_idCurConfig = idConfig;
+            InitConfig(pcConfig, idConfig);
+        }
+        return pcConfig;
+    }
+    // put configuration iConfig in use, the current one again if it is negative
+    bool RecallConfig(int iConfig)
+    {
+        if (iConfig < 0)
+            iConfig = m_idCurConfig;
+        CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
+        CConfig* psConfig = pcNode ? pcNode->m_pcItem : NULL;
+        if (!psConfig)
+            return false;
+        m_idCurConfig = iConfig;
+        ApplyConfig(&psConfig->m_cConfig, iConfig);
+        return true;
+    }
+    // save this object as configuration iConfig, or as the current one
+    void StoreConfig(int iConfig)
+    {
+        ID idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
+        m_idCurConfig = idConfig;
+        SaveConfig(GetOrMakeConfig(idConfig), idConfig);
     }
     bool WriteConfigs(CDataStream& rcStream)
     {
