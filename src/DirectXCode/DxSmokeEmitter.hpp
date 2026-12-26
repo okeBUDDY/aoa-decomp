@@ -69,12 +69,11 @@ inline float GetKeyValue(const CFxKeys& rcKeys, float fAt, float fNone)
             float fPrev = i > 0 ? rcKeys.m_pacList[i - 1].m_fValue : fNext;
             if (fAt == fPrevAt)
                 return fPrev;
-            return (fNext - fPrev) * (fAt - fPrevAt) / (fNextAt - fPrevAt) + fPrev;
+            float fValue = (fNext - fPrev) * (fAt - fPrevAt) / (fNextAt - fPrevAt) + fPrev;
+            return fValue;
         }
     }
-    if (rcKeys.m_uCount)
-        return rcKeys.m_pacList[rcKeys.m_uCount - 1].m_fValue;
-    return fNone;
+    return rcKeys.GetCount() ? rcKeys.m_pacList[rcKeys.m_uCount - 1].m_fValue : fNone;
 }
 
 inline DWORD GetARGB(const SGfxColor& rsColor) { return rsColor.GetARGB(); }

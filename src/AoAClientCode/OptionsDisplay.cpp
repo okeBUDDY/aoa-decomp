@@ -253,7 +253,6 @@ inline CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
 }
 
 // FUNCTION: 0x478ad0 ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
-// Near miss: the frame has 12 bytes more, and registers and the order of a few loads differ.
 void COptionsDisplay::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -294,9 +293,10 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     {
         CGfxMesh* pcMesh = pcNode->GetItem();
         COptionsItem* pcItem = AddItem();
-        CDxMesh* pcDxMesh = &pcItem->m_cMesh;
+        CDxMesh* pcDxMesh = &pcItem->GetMesh();
         pcMesh->m_bVisible = true;
-        if (pcMesh->m_cName.CompareWild("B_", false))
+        bool bBtn = pcMesh->m_cName.CompareWild("B_", false);
+        if (bBtn)
         {
             pcMesh = m_cGfxObj.AddMesh(*pcMesh);
             pcMesh->RemoveStageState(0, 0);

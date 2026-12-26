@@ -70,8 +70,6 @@ void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 }
 
 // FUNCTION: 0x51c770 ?PlaceCorners@CDxBillboard@@QAEXXZ
-// NEAR MISS: 14 bytes. Three pairs of factors are loaded in another order: the exe has two expressions more in front of
-// the third corner (brackets around two products of the second one give the order, but cut the sums too early).
 void CDxBillboard::PlaceCorners()
 {
     const CVector& rvRight = m_vRight;
@@ -84,15 +82,16 @@ void CDxBillboard::PlaceCorners()
     rvCorner1.x = m_fTop * rvUp.x + m_fRight * rvRight.x;
     rvCorner1.y = m_fTop * rvUp.y + m_fRight * rvRight.y;
     rvCorner1.z = m_fTop * rvUp.z + m_fRight * rvRight.z;
-    CVector& rvCorner2 = m_avCorners[2];
+    unsigned int i = 2;
+    CVector& rvCorner2 = m_avCorners[i];
     rvCorner2.x = m_fBottom * rvUp.x + m_fRight * rvRight.x;
     rvCorner2.y = m_fBottom * rvUp.y + m_fRight * rvRight.y;
     rvCorner2.z = m_fBottom * rvUp.z + m_fRight * rvRight.z;
-    CVector& rvCorner3 = m_avCorners[3];
-    rvCorner3.x = m_fBottom * rvUp.x + m_fLeft * rvRight.x;
-    rvCorner3.y = m_fBottom * rvUp.y + m_fLeft * rvRight.y;
-    rvCorner3.z = m_fBottom * rvUp.z + m_fLeft * rvRight.z;
-    for (unsigned int i = 0; i < 4; i++)
+    i++;
+    m_avCorners[i].x = m_fBottom * rvUp.x + m_fLeft * rvRight.x;
+    m_avCorners[i].y = m_fBottom * rvUp.y + m_fLeft * rvRight.y;
+    m_avCorners[i].z = m_fBottom * rvUp.z + m_fLeft * rvRight.z;
+    for (i = 0; i < 4; i++)
     {
         m_cList.SetVertex(i, m_avCorners[i] + m_vPos);
     }

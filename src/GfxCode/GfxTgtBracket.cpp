@@ -103,10 +103,12 @@ void CGfxTgtBracket::Update()
 #define IS_INSIDE(rcClip, iLeft, iTop, iRight, iBottom) \
     ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && (iBottom) <= (rcClip).bottom)
 
-// a "(" with its middle at x, y
-static inline void DrawLeft(CDxSurface* pcSurface, int x, int y, DWORD dwColor)
+// a "(" with its middle at pt
+static inline void DrawLeft(CDxSurface* pcSurface, POINT pt, DWORD dwColor)
 {
     int i;
+    int x = pt.x;
+    int y = pt.y;
     for (i = 5; i < 8; i++)
         pcSurface->DrawHLine(x + i, y - i, 2, dwColor);
     int x2 = x + 5;
@@ -120,11 +122,12 @@ static inline void DrawLeft(CDxSurface* pcSurface, int x, int y, DWORD dwColor)
         pcSurface->DrawHLine(x + i, y + i, 2, dwColor);
 }
 
-// a ")" with its middle at x, y
-static inline void DrawRight(CDxSurface* pcSurface, int x, int y, DWORD dwColor)
+// a ")" with its middle at x and the height of pt
+static inline void DrawRight(CDxSurface* pcSurface, int x, const POINT& pt, DWORD dwColor)
 {
     int i;
     int x2 = x - 4;
+    int y = pt.y;
     for (i = 0; i < 3; i++)
         pcSurface->DrawHLine(x2 - 1 - i, y - 5 - i, -2, dwColor);
     pcSurface->DrawPixel(x2, y - 4, dwColor);
@@ -134,12 +137,18 @@ static inline void DrawRight(CDxSurface* pcSurface, int x, int y, DWORD dwColor)
         pcSurface->DrawHLine(x2, y + i, 5 - i, dwColor);
     int y2 = y + 5;
     pcSurface->DrawPixel(x2, y2 - 1, dwColor);
-    for (i = 0; i < 3; i++)
-        pcSurface->DrawHLine(x2 - 1 - i, y2 + i, -2, dwColor);
+    int y3 = y2;
+    int x3 = x2 - 1;
+    for (i = 3; i > 0; i--)
+    {
+        pcSurface->DrawHLine(x3, y3, -2, dwColor);
+        y3++;
+        x3--;
+    }
 }
 
 // FUNCTION: 0x50bd10 ?DrawSides@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: one stack slot fewer and two registers swapped in the right half.
+// Near miss: two pairs of loads in the middle loops of the right half.
 void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -152,8 +161,11 @@ void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
         DWORD dwColor = m_sTeam.m_dwPacked;
-        DrawLeft(pcSurface, rc.left, m_ptCenter.y, dwColor);
-        DrawRight(pcSurface, rc.right, m_ptCenter.y, dwColor);
+        POINT pt;
+        pt.x = rc.left;
+        pt.y = m_ptCenter.y;
+        DrawLeft(pcSurface, pt, dwColor);
+        DrawRight(pcSurface, rc.right, m_ptCenter, dwColor);
     }
 }
 
@@ -502,7 +514,8 @@ void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
     SRect rc = *prcArea;
     DWORD dwColor = m_sTeam.m_dwPacked;
-    int x = rc.left + ((prcArea->right - prcArea->left - 8) >> 1);
-    int y = prcArea->top + (prcArea->GetHeight() >> 1);
-    DrawLeft(pcSurface, x, y, dwColor);
+    POINT pt;
+    pt.x = rc.left + ((prcArea->right - prcArea->left - 8) >> 1);
+    pt.y = prcArea->top + (prcArea->GetHeight() >> 1);
+    DrawLeft(pcSurface, pt, dwColor);
 }

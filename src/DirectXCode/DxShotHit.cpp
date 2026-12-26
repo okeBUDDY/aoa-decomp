@@ -228,13 +228,25 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
     AddHit();
 }
 
+// the picture of the flash at a time
+inline int GetHitFrame(DWORD dwTime, DWORD dwStart)
+{
+    return (dwTime * HIT_FRAMES - dwStart * HIT_FRAMES) / HIT_FRAME_TIME;
+}
+
+// where a ship is
+inline const CVector& GetShipPos(const CGameShipLabel* pcLabel)
+{
+    return (const CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+}
+
 // FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAX@Z
-// Near miss: the first loop and the order of operands: the original makes at least 6 more intermediate values (RULES.md, section 6).
 void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 {
     RemoveOld(dwTime);
-    for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
-        m_cLists[i].Empty();
+    CVarArray<CGfxList>& rcLists = m_cLists;
+    for (unsigned int i = 0; i < rcLists.GetCount(); i++)
+        rcLists.m_pacList[i].Empty();
     CGameShipLabel* pcSelf = g_pGame->GetSelf()->m_pLabel;
     if (!pcSelf)
         return;
@@ -250,19 +262,20 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
         CGfxList* pcLines = &m_cLists[ceListLines];
         CGfxList* pcQuads = &m_cLists[ceListQuads];
         CVarArray<CVector> cPos(pcHits->m_cPos, true);
-        pcItem->m_cNode.GetMatrix()->TransformAll(cPos.GetList(), cPos.GetCount());
+        pcItem->m_cNode.GetMatrix()->TransformAll(&cPos[0], cPos.GetCount());
         CVarArray<CVector> cRights(pcHits->m_cRights, false);
         CVarArray<CVector> cUps(pcHits->m_cUps, false);
         CVarArray<CVector> cNormals(pcHits->m_cNormals, false);
         pcItem->m_cNode.GetMatrix()->TransformAll(cRights.GetList(), cRights.GetCount());
-        pcItem->m_cNode.GetMatrix()->TransformAll(cUps.GetList(), cUps.GetCount());
+        pcItem->m_cNode.GetMatrix()->TransformAll(&cUps[0], cUps.m_uCount);
         pcItem->m_cNode.GetMatrix()->TransformAll(cNormals.GetList(), cNormals.GetCount());
         for (unsigned int j = 0; j < cPos.GetCount(); j++)
         {
-            MoveBy(cPos[j], pcItem->GetPos());
-            CVector& rvPos = cPos[j];
+            MoveBy(cPos.GetList()[j], pcItem->GetPos());
+            CVector& rvPos = cPos.GetList()[j];
             const CGameShipLabel* pcLabel = g_pGame->GetSelf()->m_pLabel;
-            CVector vTo = cPos[j] - (const CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+            const CVector& rvSelf = GetShipPos(pcLabel);
+            CVector vTo = cPos.m_pacList[j] - rvSelf;
             CVector vDir;
             vDir = vTo;
             float fDist = vDir.GetLen();
@@ -272,35 +285,39 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
             float fCos = vAhead.Dot(vDir);
             if (fCos < MIN_HIT_COS)
                 continue;
-            int iFirst = pcQuads->Enable(true);
-            pcQuads->SetColor(iFirst, 4, 0xffffffff);
+            unsigned int uFirst = pcQuads->Enable(true);
+            DWORD dwColor = 0xffffffff;
+            pcQuads->SetColor(uFirst, 4, dwColor);
             const CVector& rvRight = cRights[j];
             const CVector& rvUp = cUps[j];
-            int iFrame = (dwTime * HIT_FRAMES - pcHits->m_cStarts[j] * HIT_FRAMES) / HIT_FRAME_TIME;
+            int iFrame = GetHitFrame(dwTime, pcHits->m_cStarts[j]);
             float fSize = (iFrame * (1.0f / HIT_FRAMES)) * GROWTH + MIN_SIZE;
-            pcQuads->SetVertex(iFirst, (rvRight.x - rvUp.x) * fSize + rvPos.x, (rvRight.y - rvUp.y) * fSize + rvPos.y,
+            pcQuads->SetVertex(uFirst, (rvRight.x - rvUp.x) * fSize + rvPos.x, (rvRight.y - rvUp.y) * fSize + rvPos.y,
                 (rvRight.z - rvUp.z) * fSize + rvPos.z);
-            pcQuads->SetVertex(iFirst + 1, (rvUp.x + rvRight.x) * fSize + rvPos.x, (rvUp.y + rvRight.y) * fSize + rvPos.y,
+            int iNext = uFirst + 1;
+            pcQuads->SetVertex(iNext, (rvUp.x + rvRight.x) * fSize + rvPos.x, (rvUp.y + rvRight.y) * fSize + rvPos.y,
                 (rvUp.z + rvRight.z) * fSize + rvPos.z);
-            pcQuads->SetVertex(iFirst + 2, (rvUp.x - rvRight.x) * fSize + rvPos.x, (rvUp.y - rvRight.y) * fSize + rvPos.y,
+            pcQuads->SetVertex(uFirst + 2, (rvUp.x - rvRight.x) * fSize + rvPos.x, (rvUp.y - rvRight.y) * fSize + rvPos.y,
                 (rvUp.z - rvRight.z) * fSize + rvPos.z);
-            pcQuads->SetVertex(iFirst + 3, rvPos.x - (rvUp.x + rvRight.x) * fSize, rvPos.y - (rvUp.y + rvRight.y) * fSize,
+            pcQuads->SetVertex(uFirst + 3, rvPos.x - (rvUp.x + rvRight.x) * fSize, rvPos.y - (rvUp.y + rvRight.y) * fSize,
                 rvPos.z - (rvUp.z + rvRight.z) * fSize);
             int iColumn = iFrame % FRAME_COLUMNS;
             int iRow = iFrame / FRAME_COLUMNS;
             float fU = iColumn * FRAME_SIZE;
             float fV = iRow * FRAME_SIZE;
             SFVFUV sEnd(fU + FRAME_SIZE, fV + FRAME_SIZE);
-            pcQuads->SetVertexUV(iFirst, 0, fU, fV);
-            pcQuads->SetVertexUV(iFirst + 1, 0, sEnd.u, fV);
-            pcQuads->SetVertexUV(iFirst + 2, 0, sEnd.u, sEnd.v);
-            pcQuads->SetVertexUV(iFirst + 3, 0, fU, sEnd.v);
+            pcQuads->SetVertexUV(uFirst, 0, fU, fV);
+            pcQuads->SetVertexUV(iNext, 0, sEnd.u, fV);
+            pcQuads->SetVertexUV(uFirst + 2, 0, sEnd.u, sEnd.v);
+            pcQuads->SetVertexUV(uFirst + 3, 0, fU, sEnd.v);
             MoveBack(pcHits->m_cPos[j], pcHits->m_cNormals[j] * HIT_SINK);
-            int iLine = pcLines->AddVertices(2, true);
-            pcLines->SetVertexColor(iLine, 0xffffffff);
-            pcLines->SetVertexColor(iLine + 1, 0x88c1aee1);
-            pcLines->SetVertex(iLine, rvPos);
-            pcLines->SetVertex(iLine + 1, cNormals[j] * (float)iFrame + rvPos);
+            unsigned int uLine = pcLines->AddVertices(2, true);
+            pcLines->SetVertexColor(uLine, 0xffffffff);
+            iNext = uLine + 1;
+            pcLines->SetVertexColor(iNext, 0x88c1aee1);
+            pcLines->SetVertex(uLine, rvPos);
+            const CVector& rvNormal = cNormals[j];
+            pcLines->SetVertex(iNext, rvNormal * (float)iFrame + rvPos);
         }
     }
 }

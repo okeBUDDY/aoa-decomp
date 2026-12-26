@@ -1125,6 +1125,7 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 // FUNCTION: 0x43a9c0 ??_GCAoAGfx@@UAEPAXI@Z
 // FUNCTION: 0x43a9e0 ??1CAoAGfxBase@@UAE@XZ
 // FUNCTION: 0x43a9f0 ??_GCAoAGfxBase@@UAEPAXI@Z
+// FUNCTION: 0x43a120 ??1CDxFVFBlock@@QAE@XZ
 // FUNCTION: 0x43a960 ??1CGfxList@@QAE@XZ
 // FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
 // FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
@@ -1404,7 +1405,6 @@ inline HRESULT SetViewTransform(IDirect3DDevice7*& rpDevice, D3DMATRIX* psMatrix
     return rpDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, psMatrix);
 }
 
-// Near miss: 4 bytes, two temporaries of the camera sum have each other's stack slot.
 // FUNCTION: 0x43e310
 void CAoAGfx::UpdateView(CDx7Api::SView* pView)
 {
@@ -1438,7 +1438,13 @@ void CAoAGfx::UpdateView(CDx7Api::SView* pView)
     m_vCamDir = vAxis;
     if (s_bOutside)
     {
-        m_vCamPos = vPos - m_vCamDir * 420.0f + ScaleVector(pView->m_cFrame.m_vUp, 100.0f);
+        CVector vUp = ScaleVector(pView->m_cFrame.m_vUp, 100.0f);
+        CVector vBack = vPos - m_vCamDir * 420.0f;
+        CVector vCam;
+        vCam.x = vUp.x + vBack.x;
+        vCam.y = vUp.y + vBack.y;
+        vCam.z = vUp.z + vBack.z;
+        m_vCamPos = vCam;
         pcSelf->m_pLabel->Unknown4f9320(true);
     }
     else
@@ -1509,12 +1515,50 @@ SGfxElem4424e0* CAoAGfx::AddPreRenderItem(int cx, int cy)
 static bool s_bKeepDrawnTex;                // 0x5e2f64 s_dwDrawnTex stays as it is
 static DWORD s_dwDrawnTex;                  // 0x5e2f60 the texture of the last billboard drawn
 
+// Small steps of the function below, each expanded inline there (placeholder names).
+inline CMatrix* GetItemFrame(CGfxItemBase* pcGfxObj) { return &pcGfxObj->m_cNode.m_cFrame; }
+inline void GetBillboardItem(CDxBillboard* pcBillboard, CGfxItemBase*& rpcGfxObj)
+{
+    rpcGfxObj = (CGfxItemBase*)pcBillboard->FindLink(CDxBillboard::ceLinkItem);
+}
+// like CMatrix::TransformBackAll, with each product in brackets
+inline void TransformBack(CMatrix* pcMatrix, CVector* pvVecs, unsigned char ucNum)
+{
+    for (unsigned int i = 0; i < ucNum; i++)
+    {
+        CVector& rvVec = pvVecs[i];
+        float fZ = (pcMatrix->m_vDir.x * rvVec.x) + (pcMatrix->m_vDir.y * rvVec.y) + (pcMatrix->m_vDir.z * rvVec.z);
+        float fY = (pcMatrix->m_vUp.x * rvVec.x) + (pcMatrix->m_vUp.y * rvVec.y) + (pcMatrix->m_vUp.z * rvVec.z);
+        rvVec.x = (pcMatrix->m_vRight.x * rvVec.x) + (pcMatrix->m_vRight.y * rvVec.y) + (pcMatrix->m_vRight.z * rvVec.z);
+        rvVec.y = fY;
+        rvVec.z = fZ;
+    }
+}
+inline bool IsCheckDrawn(CDxObj* pcDxObj) { return pcDxObj->m_bCheckDrawn; }
+inline bool IsHideMeshes(CDxObj* pcDxObj) { return pcDxObj->m_bHideMeshes; }
+inline void SetHideMeshes(CDxObj* pcDxObj, bool bHide) { pcDxObj->m_bHideMeshes = bHide; }
+inline void SetDrawnTex(DWORD dwHandle) { s_dwDrawnTex = dwHandle; }
+// The whole of a surface area as the view, and an area made smaller on all sides (placeholder names).
+inline void SetView(D3DVIEWPORT7& rsView, int iX, int iY, int iHeight, int iWidth)
+{
+    rsView.dwX = iX;
+    rsView.dwY = iY;
+    rsView.dwWidth = iWidth;
+    rsView.dwHeight = iHeight;
+    rsView.dvMinZ = 0.0f;
+    rsView.dvMaxZ = 1.0f;
+}
+inline void Shrink(SRect& rrc, int iX, int iY)
+{
+    rrc.left += iX;
+    rrc.right -= iX;
+    rrc.top += iY;
+    rrc.bottom -= iY;
+}
+
 // Draws the next pre-rendered item on its texture, and then the far-away items
 // that need a new picture on the textures of their billboards, until that has
 // taken long enough.
-// Near miss: 270 of 1,293 lines: the original keeps the bottom of the drawn
-// area in ecx and its top on the stack; the rest follows from that, from the
-// order of a few products and from the places of the locals.
 // FUNCTION: 0x43e850 ?UpdateRenderElements@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::UpdateRenderElements(bool bScene)
 {
@@ -1557,6 +1601,7 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
     rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    D3DMATRIX sMatrix;
     IDirectDrawSurface7* piTarget = NULL;
     SDxTexFrame* pcTex = m_pImageMgr->Find(m_dwUnk2b34, 0);
     if (!pcTex)
@@ -1622,13 +1667,13 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
             CDxObj* pcDxObj = (CDxObj*)pcItem->FindLink(CGfxItemBase::ceLinkDxMesh);
             if (pcDxObj)
             {
-                bool bCheckDrawn = pcDxObj->m_bCheckDrawn;
-                bool bHideMeshes = pcDxObj->m_bHideMeshes;
-                pcDxObj->m_bHideMeshes = false;
+                bool bCheckDrawn = IsCheckDrawn(pcDxObj);
+                bool bHideMeshes = IsHideMeshes(pcDxObj);
+                SetHideMeshes(pcDxObj, false);
                 pcDxObj->SetCheckDrawn(false);
                 pcDxObj->Draw(piDevice, (CGfxObj*)pcItem, 0);
-                pcDxObj->m_bCheckDrawn = bCheckDrawn;
-                pcDxObj->m_bHideMeshes = bHideMeshes;
+                pcDxObj->SetCheckDrawn(bCheckDrawn);
+                SetHideMeshes(pcDxObj, bHideMeshes);
             }
             else
                 g_cLog.Printf("Error (Texture Render) Unable to find DxObj for (%s:%d).", pcItem->m_cName.Str(), pcItem->m_cLinks.GetCount());
@@ -1650,17 +1695,18 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
             cUnused.SetSize(8);
             unsigned int uDrawn = 0;
             DWORD dwStart = g_pTimer->Now();
-            do
+            for (; pcBillboard; pcBillboard = m_p2c88->GetNext())
             {
-                CGfxItemBase* pcGfxObj = pcBillboard->GetGfxItem();
+                CGfxItemBase* pcGfxObj;
+                GetBillboardItem(pcBillboard, pcGfxObj);
 #line 2138
                 AOA_ASSERT(pcGfxObj);
                 float fDist = pcGfxObj->m_fDist;
                 float fRadius = pcGfxObj->m_fRadius;
                 pcGfxObj->m_cBox.GetCorners(cCorners);
-                CMatrix* pcMatrix = &pcGfxObj->m_cNode.m_cFrame;
-                pcMatrix->TransformAll(cCorners.m_pacList, 8);
-                pcBillboard->m_cMatrix.TransformBackAll(cCorners.m_pacList, 8);
+                GetItemFrame(pcGfxObj)->TransformAll(cCorners.GetList(), 8);
+                CMatrix* pcMatrix = &pcBillboard->m_cMatrix;
+                TransformBack(pcMatrix, cCorners.m_pacList, 8);
                 for (int i = 0; i < 8; i++)
                 {
                     const CVector& rvCorner = cCorners.m_pacList[i];
@@ -1737,8 +1783,7 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
                     }
                     const SRect& rcFrame = *(const SRect*)pcBillboard->GetFrameRect(0);
                     pcBillboard->GetTextureRect(0);
-                    SRect rcArea;
-                    rcArea = rcFrame;
+                    SRect rcArea = rcFrame;
                     sView.dwX = rcArea.left;
                     sView.dwY = rcArea.top;
                     sView.dwWidth = rcArea.GetWidth();
@@ -1757,46 +1802,38 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
                     m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
                     int iY = (rcArea.GetHeight() - iHeight + 2) >> 1;
                     int iX = (rcArea.GetWidth() - iWidth + 2) >> 1;
-                    rcArea.left += iX;
-                    rcArea.right -= iX;
-                    rcArea.top += iY;
-                    rcArea.bottom -= iY;
-                    sView.dwX = rcArea.left;
-                    sView.dwY = rcArea.top;
-                    sView.dwWidth = rcArea.GetWidth();
-                    sView.dwHeight = rcArea.GetHeight();
-                    sView.dvMinZ = 0.0f;
-                    sView.dvMaxZ = 1.0f;
+                    Shrink(rcArea, iX, iY);
+                    SetView(sView, rcArea.left, rcArea.top, rcArea.GetHeight(), rcArea.GetWidth());
                     piDevice->SetViewport(&sView);
                     float fFov = (float)(atan((float)(sView.dwWidth >> 1) / fViewDist) * 2.0);
                     rc3DSurface.SetSize(rcArea.GetWidth(), rcArea.GetHeight(), false);
-                    rc3DSurface.SetProjection(fFov, pcGfxObj->m_fEdgeDist - fRadius, fRadius + fDist, false);
+                    float fEdge = pcGfxObj->m_fEdgeDist;
+                    rc3DSurface.SetProjection(fFov, fEdge - fRadius, fRadius + fDist, false);
                     SRect rcTex = rcItem;
                     rcTex.Offset(rcArea.left + (rcArea.GetWidth() >> 1), rcArea.top + (rcArea.GetHeight() >> 1));
-                    D3DMATRIX sMatrix;
                     sMatrix = ViewMatrix(CVector(pcCamera->GetPos().x, pcCamera->GetPos().y, pcCamera->GetPos().z),
                         CVector(-pcBillboard->m_vDir.x, -pcBillboard->m_vDir.y, -pcBillboard->m_vDir.z),
                         CVector(pcBillboard->m_vRight.x, pcBillboard->m_vRight.y, pcBillboard->m_vRight.z), 0.0f);
-                    piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &sMatrix);
+                    SetViewTransform(piDevice, &sMatrix);
                     CDxObj* pcDxObj = (CDxObj*)pcGfxObj->FindLink(CGfxItemBase::ceLinkDxMesh);
 #line 2321
                     AOA_ASSERT(pcDxObj);
                     pcDxObj->SetCheckDrawn(false);
-                    pcDxObj->m_bHideMeshes = false;
-                    pcDxObj->Draw(piDevice, (CGfxObj*)pcGfxObj, 0);
+                    SetHideMeshes(pcDxObj, false);
+                    pcDxObj->Draw(piDevice, (CGfxObj*)pcGfxObj, NULL);
                     pcDxObj->m_bCheckDrawn = true;
                     pcDxObj->m_bHideMeshes = true;
                     if (!s_bKeepDrawnTex)
-                        s_dwDrawnTex = pcTex->m_dwHandle;
+                        SetDrawnTex(pcTex->m_dwHandle);
                     pcBillboard->m_bRedraw = false;
                     uDrawn++;
                     pcBillboard->SetArea(&rcItem, fViewDist, &rcTex);
                     DWORD dwElapsed = g_pTimer->Now() - dwStart;
-                    if (uDrawn > 2 && dwElapsed > 12)
+                    bool bEnd = uDrawn > 2 && dwElapsed > 12;
+                    if (bEnd)
                         break;
                 }
-                pcBillboard = m_p2c88->GetNext();
-            } while (pcBillboard);
+            }
         }
     }
 Done:
@@ -1880,10 +1917,10 @@ void CAoAGfx::DrawBackground(bool bScene)
     rcRenderStates.Set(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
 }
 
-// Near miss: 15 bytes, the order in which x and y are loaded.
 // FUNCTION: 0x43fdb0
 void CAoAGfx::DrawStars(bool bScene)
 {
+    CVector vCenter;
     unsigned int uPoints = 0;
     m_cList2ba8.Empty();
     float fViewDist = m_c3DSurface.GetViewDist();
@@ -1903,7 +1940,7 @@ void CAoAGfx::DrawStars(bool bScene)
             if (iDist > iFar)
                 iDist = iFar;
             int iColor = 255 - iDist * 255 / iFar;
-            CVector vCenter(pacPoint[i].x, pacPoint[i].y, fViewDist);
+            vCenter.Set(pacPoint[i].x, pacPoint[i].y, fViewDist);
             s_cSpaceDust.Show(i + 1);
             s_cSpaceDust.Set3DRect(i + 1, &vCenter, &m_sMarkSides.m_avRight[iColor], &m_sMarkSides.m_avUp[iColor]);
             s_cSpaceDust.SetColor(i + 1, m_cMarkColors[iColor].m_dw);

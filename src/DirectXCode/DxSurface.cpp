@@ -1,5 +1,7 @@
 // DirectXCode\DxSurface.cpp: the DirectDraw surface wrapper.
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of two reloads in 0x548f10.
+#include "../UtilCode/Mutex.hpp"      // unused
 #include <ddraw.h>
 #include "Dx7Api.hpp"
 #include "../GfxCode/TgaReader.hpp"
@@ -955,12 +957,11 @@ void CDxSurface::Unlock(int iIndex, RECT* prc)
 #pragma auto_inline(on)
 
 // FUNCTION: 0x54ad90 ?BlendRect@CDxSurface@@QAEJPAUtagRECT@@K@Z
-// Near miss: the exe keeps piSurface in memory, so it has to weigh less than hr.
 HRESULT CDxSurface::BlendRect(RECT* prc, DWORD dwColor)
 {
     HRESULT hr = E_NOTIMPL;
     SDxSurfaceBuffer& rcBuf = m_cSurfaceList[m_uCurrent];
-    if (IsVideoMemory(m_uCurrent) && !g_cDxSettings.m_bFlag3)
+    if (IsVideoMemory(-1) && !g_cDxSettings.m_bFlag3)
         return hr;
     IDirectDrawSurface7* piSurface;
     if (rcBuf.piDxSurfaceBkp && IsVideoMemory(m_uCurrent))
@@ -2113,7 +2114,6 @@ void CDxSurface::VLine32(int x, int y, int iLen, DWORD dwColor)
 }
 
 // FUNCTION: 0x54ca30 ?Gradient16@CDxSurface@@QAEXPAUtagRECT@@KK0@Z
-// Near miss: 68 bytes, stack places: the exe sets i before iBlue is used for the last time.
 void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll)
 {
     WORD* pVid = (WORD*)m_pbBits;
@@ -2153,14 +2153,14 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
     int iAll = prcAll->right - prcAll->left + 1;
     if (!iAll)
         return;
+    int iPos = iX - prcAll->left + iWidth - 1;
+    unsigned int i = iWidth;
+    int iHalf = iAll >> 1;
+    int iRedStep = -iRed;
     int iBlueStep = -iBlue;
     int iGreenStep = -iGreen;
-    int iRedStep = -iRed;
-    int iPos = iX - prcAll->left + iWidth - 1;
-    int iHalf = iAll >> 1;
     int iB = iPos * iBlue + iHalf;
     int iG = iPos * iGreen + iHalf;
-    int i = iWidth;
     int iR = iPos * iRed + iHalf;
     do
     {
@@ -2170,9 +2170,9 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
             ucGreen = (BYTE)(iG / iAll + ucGreen1);
             ucBlue = (BYTE)(iB / iAll + ucBlue1);
         }
+        iPos--;
         iR += iRedStep;
         iG += iGreenStep;
-        iPos--;
         iB += iBlueStep;
         cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
     } while (i);

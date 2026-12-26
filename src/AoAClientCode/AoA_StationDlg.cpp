@@ -60,6 +60,18 @@ CAOAStationDlg g_cAOAStationDlg;    // 0x5e36f0
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
+inline void ClearPoint(POINT& rpt)
+{
+    rpt.x = 0;
+    rpt.y = 0;
+}
+
+inline void ClearSize(SIZE& rsize)
+{
+    rsize.cx = 0;
+    rsize.cy = 0;
+}
+
 // FUNCTION: 0x4572a0
 CAOAStationDlg::CAOAStationDlg()
 {
@@ -78,22 +90,14 @@ CAOAStationDlg::CAOAStationDlg()
     m_bUnkfd = false;
     m_bHasNotifyAlert = false;
     m_bHasNotifySound = false;
-    m_sizeInit.cx = 0;
-    m_sizeInit.cy = 0;
-    m_ptAnchor1.x = 0;
-    m_ptAnchor1.y = 0;
-    m_ptMessages.x = 0;
-    m_ptMessages.y = 0;
-    m_ptChatEdit.x = 0;
-    m_ptChatEdit.y = 0;
-    m_ptChatEditPos.x = 0;
-    m_ptChatEditPos.y = 0;
-    m_ptAnchor2.x = 0;
-    m_ptAnchor2.y = 0;
-    m_ptList1.x = 0;
-    m_ptList1.y = 0;
-    m_sizeSkin.cx = 0;
-    m_sizeSkin.cy = 0;
+    ClearSize(m_sizeInit);
+    ClearPoint(m_ptAnchor1);
+    ClearPoint(m_ptMessages);
+    ClearPoint(m_ptChatEdit);
+    ClearPoint(m_ptChatEditPos);
+    ClearPoint(m_ptAnchor2);
+    ClearPoint(m_ptList1);
+    ClearSize(m_sizeSkin);
     m_iChatEditHeight = 0;
     m_iList1Height = 0;
     m_iListMode = 1;

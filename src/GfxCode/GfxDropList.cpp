@@ -63,23 +63,29 @@ bool CGfxDropList::Unknown4()
     return true;
 }
 
-// NEAR MISS: registers only (rc.left is in ebp and iNextY in eax in the exe).
+// the first node, or NULL when the list is empty
+static inline CDropNode* FirstNode(CLinkIDList<SDropItem, unsigned int>& rcList)
+{
+    return rcList.m_pcFirstNode ? rcList.m_pcFirstNode : NULL;
+}
+
 // FUNCTION: 0x4ea3f0 ?ClearDirty@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::ClearDirty()
 {
     if (!m_bDirty)
         return false;
     if (m_pcTopNode == NULL)
-        m_pcTopNode = m_cItems.m_pcFirstNode;
+        m_pcTopNode = FirstNode(m_cItems);
     SRect rc = m_rcClient;
     int iY = m_rcClient.top;
     CGfxWinPart* pcSurface = m_pcSurface;
     for (CDropNode* pcNode = m_pcTopNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
         SDropItem* pcItem = pcNode->m_pcItem;
-        pcItem->m_rc.SetWidth(rc.GetWidth());
-        int iNextY = pcItem->m_rc.GetHeight() + iY;
-        if (iNextY > m_rcClient.bottom + 1)
+        int iWidth = rc.GetWidth();
+        pcItem->m_rc.SetWidth(iWidth);
+        int iHeight = pcItem->m_rc.GetHeight();
+        if (iHeight + iY > m_rcClient.bottom + 1)
             break;
         pcItem->m_rc.SetPos(rc.left, iY);
         if (m_bCanFocus)
@@ -98,7 +104,7 @@ bool CGfxDropList::ClearDirty()
             else
                 DrawUp(pcItem, pcSurface);
         }
-        iY = iNextY;
+        iY += iHeight;
     }
     m_bDirty = false;
     return false;

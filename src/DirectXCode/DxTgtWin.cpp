@@ -401,39 +401,47 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx)
 static inline SDxFont& GetFont(CDxTextMgr* pcTextMgr, int iFont) { return pcTextMgr->m_cFonts[iFont]; }
 static inline DWORD GetFontSurface(const SDxFont& rsFont) { return rsFont.m_dwSurface; }
 
+// A text as atoi takes it (placeholder name).
+static inline const char* GetText(const CStr& rcText) { return rcText.Str(); }
+
 // A rectangle as left, top, width and height, and a colour, from the words from
-// iWord on (placeholder names).
-static inline void ReadRect(CStrParser& rcParser, unsigned int uWord, SRect* psRect)
+// iWord on (placeholder names). The operand order of all 14 rectangles depends
+// on how many variables ReadRect takes, the calls behind them on its length.
+static inline void ReadRect(CStrParser& rcParser, int iWord, SRect* psRect)
 {
     CStr cText((unsigned int)64);
-    rcParser.GetWord(cText, uWord);
-    psRect->left = atoi(cText.Str());
-    rcParser.GetWord(cText, uWord + 1);
-    psRect->top = atoi(cText.Str());
-    rcParser.GetWord(cText, uWord + 2);
-    int iWidth = atoi(cText.Str());
-    psRect->right = psRect->left + iWidth - 1;
-    rcParser.GetWord(cText, uWord + 3);
-    psRect->SetHeight(atoi(cText.Str()));
+    {
+        rcParser.GetWord(cText, iWord);
+        psRect->left = (long)atoi(cText.Str());
+    }
+    {
+        rcParser.GetWord(cText, iWord + 1);
+        psRect->top = (long)atoi(cText.Str());
+    }
+    {
+        rcParser.GetWord(cText, iWord + 2);
+        psRect->SetWidth((long)atoi(cText.Str()));
+    }
+    {
+        rcParser.GetWord(cText, iWord + 3);
+        psRect->SetHeight((long)atoi(cText.Str()));
+    }
 }
 
 static inline void ReadColor(CStrParser& rcParser, unsigned int uWord, SGfxColor* psColor)
 {
     CStr cText((unsigned int)64);
     rcParser.GetWord(cText, uWord);
-    psColor->m_ucRed = atoi(cText.Str());
+    psColor->m_ucRed = atoi(GetText(cText));
     rcParser.GetWord(cText, uWord + 1);
-    psColor->m_ucGreen = atoi(cText.Str());
+    psColor->m_ucGreen = atoi(GetText(cText));
     rcParser.GetWord(cText, uWord + 2);
-    psColor->m_ucBlue = atoi(cText.Str());
+    psColor->m_ucBlue = atoi(GetText(cText));
     rcParser.GetWord(cText, uWord + 3);
-    psColor->m_ucAlpha = atoi(cText.Str());
+    psColor->m_ucAlpha = atoi(GetText(cText));
 }
 
 // FUNCTION: 0x55a800 ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
-// Near miss: the operand order of five lea, one load and the address of a text;
-// 160 to 384 more numbers for temporaries before the first one would put the
-// lea and the load right.
 void CDxTgtWin::LoadConfig(const char* pcFile)
 {
     CDataFile cFile(pcFile, 9);
@@ -497,12 +505,12 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
             ReadColor(cParser, i + 1, &m_sTitleColor.m_sColor);
     }
 
-    unsigned int uSize = m_rcGraph.GetWidth() * 2;
+    uCount = m_rcGraph.GetWidth() * 2;
     m_aiShields.Remove(-1, -1);
-    m_aiShields.Add(uSize, NULL);
-    uSize = m_rcGraph.GetWidth() * 2;
+    m_aiShields.Add(uCount, NULL);
+    uCount = m_rcGraph.GetWidth() * 2;
     m_aiDamage.Remove(-1, -1);
-    m_aiDamage.Add(uSize, NULL);
+    m_aiDamage.Add(uCount, NULL);
     if (ms_pcTexture)
     {
         if (m_pcGraphBlock != NULL)

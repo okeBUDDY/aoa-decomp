@@ -77,7 +77,7 @@ struct CDirVector : public CVector
 {
     float MakeUnit()
     {
-        float fLen = sqrtf((float)(y * y) + x * x + z * z);
+        float fLen = (float)sqrt((float)(y * y) + x * x + z * z);
         x /= fLen;
         y /= fLen;
         z /= fLen;
@@ -85,8 +85,16 @@ struct CDirVector : public CVector
     }
 };
 
-// NEAR MISS: the same instructions, ten of them in another order: the frame time is
-// loaded later in the exe (into eax), and so is the address of cTest before its constructor.
+static inline void MoveBack(CVector& rvPos, const CVector& rvWay)
+{
+    rvPos.x -= rvWay.x;
+    rvPos.y -= rvWay.y;
+    rvPos.z -= rvWay.z;
+}
+
+// NEAR MISS: the same instructions, five of them elsewhere: the frame time is loaded later in the exe, because it goes to eax
+// (ecx here): it, or fRadius, was a variable for the compiler there and not a temporary. The address of cTest is loaded one
+// place later, too. The accessor g_cFrameStats.GetDelta() gives eax, but then pcGfx and pcOther change registers.
 // FUNCTION: 0x4b6080 ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update()
 {
@@ -168,8 +176,8 @@ void CCollisions::Update()
                             CDirVector vDir;
                             vDir.SetDiff(rvShield, vPos);
                             vDir.MakeUnit();
-                            float fBack = sqrtf(pcGfx->GetVelocity().GetLengthSq()) * (g_cFrameStats.m_dwDelta * 0.001f) + 10.0f;
-                            vPos -= vDir * fBack;
+                            float fBack = 10.0f + sqrtf(pcGfx->GetVelocity().GetLengthSq()) * (g_cFrameStats.m_dwDelta * 0.001f);
+                            MoveBack(vPos, vDir * fBack);
                             if (pcItem->HitTest(vPos, vDir, fBack + fRadius, &cTest))
                             {
                                 if (cTest.m_cHits[0].m_bUnk04)
@@ -520,15 +528,18 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
     Notify(pcObjS, pcObjT, fHit);
 }
 
-// NEAR MISS: the exe keeps the call of Set for vVelT, takes vNewS' length by way of a dot
-// product of its three parts, and has vVelS * (2 * fMassS) the other way round.
 // A ship's velocity.
 static inline CVector GetVel(const SShipState& rs)
 {
     return CVector(rs.m_vUnk054.x, rs.m_vUnk054.y, rs.m_vUnk054.z);
 }
 
-// NEAR MISS: 6 bytes, vNewT.z is loaded two instructions earlier in the exe when vNewT is copied before the division.
+// The difference of two vectors, its x rounded to a float (placeholder name).
+static inline CVector Subtract(const CVector& rvA, const CVector& rvB)
+{
+    return CVector((float)(rvA.x - rvB.x), rvA.y - rvB.y, rvA.z - rvB.z);
+}
+
 // FUNCTION: 0x4b79a0 ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal)
 {
@@ -561,7 +572,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     CVector vNewT;
     vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
     vNewT /= fMassS + fMassT;
-    vNewS = vVelT + vNewT - vVelS;
+    vNewS = Subtract(vVelT + vNewT, vVelS);
     vNewS *= 0.6f;
     float fOldSpeed = fSpeed;
     fSpeed = vNewS.GetLenRoot();

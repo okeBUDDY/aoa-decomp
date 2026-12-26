@@ -213,7 +213,6 @@ void CWinDropList::OnMouse(SWinRef* pcRef, CGameWndMgr* pcMouse)
         ShowDrop(true);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x5138a0 ?Layout@CWinDropList@@QAEXXZ
 void CWinDropList::Layout()
 {
@@ -229,7 +228,6 @@ void CWinDropList::Layout()
         m_pcDropTable->SetColumnWidth(0, sRect.GetWidth());
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x513960 ?AddNode@?$CLinkIDList@USWinDropItem@@I@@QAEPAV?$CLinkIDNode@USWinDropItem@@I@@ABI@Z
 // FUNCTION: 0x513af0 ??_G?$CLinkIDNode@USWinDropItem@@I@@UAEPAXI@Z
@@ -303,7 +301,6 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x513ed0 ?OnChar@CWinTextBox@@QAE_NE@Z
 bool CWinTextBox::OnChar(unsigned char ucChar)
 {
@@ -352,7 +349,6 @@ bool CWinTextBox::OnChar(unsigned char ucChar)
         OnText(&m_cText);
     return bUsed;
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x5140e0 ?OnMouse@CWinTextBox@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinTextBox::OnMouse(CGameWndMgr* pcMouse)

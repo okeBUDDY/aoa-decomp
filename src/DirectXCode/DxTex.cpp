@@ -160,11 +160,11 @@ check:
 }
 
 // FUNCTION: 0x54e800
-SDxTexFrame* CDxTex::GetFrame(DWORD dwId)
+SDxTexFrame* CDxTex::GetFrame(unsigned int uId)
 {
-    if (dwId == 0)
-        dwId = m_dwCurFrame;
-    CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.Find(dwId);
+    if (uId == 0)
+        uId = m_dwCurFrame;
+    CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.Find(uId);
     if (pcNode && pcNode->m_pcItem)
         return pcNode->m_pcItem->m_pFrame;
     return 0;
@@ -190,7 +190,6 @@ SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
 }
 
 // FUNCTION: 0x54e9c0 ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
-// Near miss: 595 bytes, same calls; the exe keeps 0 in ebx, so the list's address moves to a stack slot.
 SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
 {
     CDxImageMgr* pcMgr = m_pcMgr;
@@ -209,20 +208,24 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
     int iHeight = psInfo->cTgaInfo.GetHeight();
     if (m_uBitCount == 0)
     {
-        if (iBits != 16 && iBits != 24)
+        switch (iBits)
         {
-            if (iBits != 32)
-            {
+        case 16:
+            SetBits(16, 0);
+            m_b3DDevice = false;
+            break;
+        case 24:
+            SetBits(16, 0);
+            m_b3DDevice = false;
+            break;
+        case 32:
+            SetBits(16, 4);
+            m_b3DDevice = false;
+            break;
+        default:
                 g_cLog.Printf("WARNING (CDxTexView::SetTexture) Invalid TGA bit size (%s)", pcFile);
                 return NULL;
-            }
-            SetBits(16, 4);
         }
-        else
-        {
-            SetBits(16, 0);
-        }
-        m_b3DDevice = false;
     }
     if (!bTiled)
     {
@@ -263,7 +266,7 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
         }
     }
     DxLog(g_pDx7Api, "Load Texture.. (%20s) (%d %d %d) Format(%x) : Tex(%s) Block(%d) Rect(%d %d %d %d)",
-          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), psUse->GetId(),
+          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), psUse->uId,
           psUse->GetArea().left, psUse->GetArea().top, psUse->GetArea().right, psUse->GetArea().bottom);
     return psUse;
 }

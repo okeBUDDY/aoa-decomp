@@ -5,7 +5,7 @@
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
 // Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Compress.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -696,16 +696,15 @@ static inline float DotXYZ(const CVector& rvA, const CVector& rvB)
 // turns a direction back out of a matrix
 static inline void TurnBack(const CMatrix* pcMatrix, CVector& rvVec)
 {
-    float fZ = (pcMatrix->m_vDir.y * rvVec.y) + (pcMatrix->m_vDir.z * rvVec.z) + (pcMatrix->m_vDir.x * rvVec.x);
-    float fY = (pcMatrix->m_vUp.y * rvVec.y + (pcMatrix->m_vUp.z * rvVec.z)) + (pcMatrix->m_vUp.x * rvVec.x);
-    float fX = (pcMatrix->m_vRight.y * rvVec.y + (pcMatrix->m_vRight.z * rvVec.z)) + (pcMatrix->m_vRight.x * rvVec.x);
-    rvVec.x = fX;
-    rvVec.y = fY;
-    rvVec.z = fZ;
+    float fX = rvVec.x;
+    float fY = rvVec.y;
+    float fZ = rvVec.z;
+    rvVec.Set((pcMatrix->m_vRight.x * fX) + (pcMatrix->m_vRight.y * fY) + (pcMatrix->m_vRight.z * fZ),
+              (pcMatrix->m_vUp.x * fX) + (pcMatrix->m_vUp.y * fY) + (pcMatrix->m_vUp.z * fZ),
+              (pcMatrix->m_vDir.x * fX) + (pcMatrix->m_vDir.y * fY) + (pcMatrix->m_vDir.z * fZ));
 }
 
 // FUNCTION: 0x500a00 ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
-// Near miss: two products of TurnBack change places, and a push comes one instruction late.
 bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vStart = rvStart;
@@ -714,7 +713,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
     TurnBack((CMatrix*)GetWorldMatrix(), vDir);
     if (!CGfxItemBase::HitTest(vStart, vDir, fMaxDist, pcTest))
         return false;
-    if (pcTest->m_bUnk02)
+    if (pcTest->GetUnk02())
     {
         CVector vHit;
         if (m_cBox.HitEllipsoid(&vHit, vStart, vDir, fMaxDist, true) == 0.0f)
@@ -724,7 +723,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
         psHit->m_pcItem = this;
         return true;
     }
-    if (pcTest->m_bList)
+    if (pcTest->IsList())
     {
         SGfxHit* psHit = &pcTest->m_cHits[0];
         float fRoot = sqrtf(psHit->m_fDist);
@@ -820,7 +819,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
             SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
             psHit->m_pcItem = this;
             psHit->m_fDist = fDist;
-            if (pcTest->m_bSpheres)
+            if (pcTest->IsSpheres())
             {
                 psHit->m_bUnk04 = true;
                 psHit->m_vLocalNormal = rvNormal;

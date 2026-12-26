@@ -623,7 +623,6 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 }
 
 // FUNCTION: 0x56d4f0 ?Decrypt@CCipher@@QAEXPAEIPBE@Z
-// Near miss: in the second loop the exe works out pbK[] ^ pbData[i] first and then puts pbData[i + 1] to it.
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 {
     if (uLen < 2)
@@ -642,12 +641,12 @@ void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
         pbData[i] = bA;
         pbData[i + 1] = pbK[(BYTE)(i + 2)] ^ bOld ^ bA;
         i++;
-    } while (i <= (uLen - 1));
+    } while (uLen - 1 >= i);
     i = uLen - 1;
     do
     {
         bA = pbData[i + 1];
-        bOld = pbData[i + 1];
+        bOld = bA;
         bA ^= pbData[i] ^ pbK[(BYTE)(i + 1)];
         pbData[i] = bA - pbK[(BYTE)(i + 3)];
         pbData[i + 1] = (pbK[(BYTE)i] ^ bOld ^ bA) - pbK[(BYTE)(i + 4)];

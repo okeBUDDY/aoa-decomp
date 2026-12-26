@@ -59,9 +59,18 @@ void CDxQuad::SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax)
 }
 
 
+static inline void SetRight(CMatrix& rcMatrix, const D3DVECTOR& rvRight) { rcMatrix.m_vRight = rvRight; }
+static inline void SetUp(CMatrix& rcMatrix, const D3DVECTOR& rvUp) { rcMatrix.m_vUp = rvUp; }
+static inline void SetDir(CMatrix& rcMatrix, const D3DVECTOR& rvDir) { rcMatrix.m_vDir = rvDir; }
+static inline void SetCross(CVector& rvOut, const D3DVECTOR& rvA, const D3DVECTOR& rvB)
+{
+    rvOut.x = rvA.y * rvB.z - rvA.z * rvB.y;
+    rvOut.y = rvA.z * rvB.x - rvA.x * rvB.z;
+    rvOut.z = rvA.x * rvB.y - rvA.y * rvB.x;
+}
+
 // FUNCTION: 0x53d0c0 ?Update@CDxQuad@@QAE_NPAUSView@CDx7Api@@PAVCFrame@@@Z
-// Near miss: the order of some products in the cross products and in SetFrame, and how the copies
-// of the three axes are addressed.
+// Near miss: only the order of the operands where m_cPlace.Turn expands CFrame::Transform.
 bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     CVector* pvPos = &m_vPos;
@@ -106,7 +115,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
             return false;
         }
         if (fScreenSize > 10.0f)
-            fCos = cosf(acosf(fCos) - asinf(fSize * 0.5f / m_fDist));
+            fCos = cosf((float)acos(fCos) - asinf(fSize * 0.5f / m_fDist));
         if (fCos != 0.0f && fCos < psView->m_fMinCos)
         {
             m_bVisible = false;
@@ -121,14 +130,14 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     }
     if (m_bTurns)
     {
-        m_vRight.Cross(m_vUp, m_vToQuad);
+        SetCross(m_vRight, m_vUp, m_vToQuad);
         m_vRight.NormalizeLen();
     }
     m_vDir.Cross(m_vRight, m_vUp);
     m_vDir.NormalizeLen();
-    m_cPlace.m_vRight = m_vRight;
-    m_cPlace.m_vUp = m_vUp;
-    m_cPlace.m_vDir = m_vDir;
+    SetRight(m_cPlace, m_vRight);
+    SetUp(m_cPlace, m_vUp);
+    SetDir(m_cPlace, m_vDir);
     if (!m_bTurns)
     {
         m_cPlace.Turn(pcFrame);

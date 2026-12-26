@@ -12,7 +12,6 @@ unsigned int CDxImageMgr::s_uNextTexture;
 
 // Its out-of-line copy is 0x410a90, from an earlier obj.
 // FUNCTION: 0x410a90 ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z
-// Near miss: 6 bytes, the exe loads the item in eax and adds 4 with lea.
 inline bool CDxStageStates::Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue)
 {
     int iPlace = FindMeshState(m_cChanged[dwStage], dwType);
@@ -251,7 +250,7 @@ SDxTexFrame* CDxImageMgr::AddTexture()
 }
 
 // FUNCTION: 0x533af0 ?AddTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@PBD@Z
-// Near miss: 200 bytes, the new texture is kept on the stack as well and rows are shifted by it.
+// Near miss: 200 bytes, the exe stores pcTex on the stack once behind the new, ours in both of its branches.
 SDxTexFrame* CDxImageMgr::AddTexture(const char* szName)
 {
 #define GetTexture Find

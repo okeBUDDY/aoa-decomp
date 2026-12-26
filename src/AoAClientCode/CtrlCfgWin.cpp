@@ -825,15 +825,17 @@ void CCtrlCfgWin::RestoreKey(int iRow)
 // FUNCTION: 0x4653a0 ?Layout@CCtrlCfgWin@@QAEXXZ
 void CCtrlCfgWin::Layout()
 {
-    SRect sTrigger, sButtons;
+    SRect sRow, sTrigger, sButtons;
     SRect sScreen = m_cKeys.m_sScreen;
     m_cBlock.SetFrame(m_iFrame, &sScreen, &SWinPoint(8, 8));
     SWinTableCol* pcCol = m_cKeys.GetColumn(0, false);
     if (pcCol)
     {
-        SRect sRow = sScreen;
-        sRow.Offset(8, 8);
-        sRow.SetSize(pcCol->m_iWidth - 12, 25);
+        (RECT&)sRow = (RECT&)sScreen;
+        sRow.left += 8;
+        sRow.SetWidth(pcCol->m_iWidth - 12);
+        sRow.top += 8;
+        sRow.SetHeight(25);
         int iBack1 = m_iRowBacks;
         int iBack2 = m_iRowBacks + m_uRows;
         int iBack3 = m_iRowBacks + m_uRows * 2;

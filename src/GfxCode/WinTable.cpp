@@ -224,7 +224,6 @@ void CWinSlider::OnWinMargins(SWinRef* pcRef, SRect* psMargins)
         PlaceThumb();
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x515b20 ?GetCell@SWinTableRow@@QAEPAUSWinTableCell@@H_N@Z
 SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate)
 {
@@ -252,7 +251,6 @@ SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate)
     pcCell->m_bEnabled = true;
     return pcNew ? pcNew->m_pcItem : NULL;
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x515cd0 ??0CWinTable@@QAE@PBD@Z
 // FUNCTION: 0x515e40 ??_GCWinTable@@UAEPAXI@Z

@@ -228,11 +228,22 @@ public:
     int            m_iBlock;            // +0x140
 };
 
+// A colour that is copied as one number (placeholder names).
+struct SDxBtnColor : public SWinColor
+{
+    unsigned long GetValue() const { return *(const unsigned long*)this; }
+    SDxBtnColor& operator=(const SDxBtnColor& rs)
+    {
+        *(unsigned long*)this = rs.GetValue();
+        return *this;
+    }
+};
+
 // How a button looks in one of its states (DXBTN_*).
 struct SDxBtnState                                  // 0x1c bytes
 {
-    SWinColor     m_sColor;             // +0x00
-    SWinColor     m_sTextColor;         // +0x04
+    SDxBtnColor   m_sColor;             // +0x00
+    SDxBtnColor   m_sTextColor;         // +0x04
     SRect         m_sTex;               // +0x08
     bool          m_bTex;               // +0x18 m_sTex is set
     bool          m_bColor;             // +0x19 m_sColor is set

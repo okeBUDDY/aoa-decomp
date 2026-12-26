@@ -44,50 +44,51 @@ void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x460160 ?DrawLead@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
-// Near miss: the exe has a smaller frame and works out rc.left + i in each round; the drawing calls are the same.
 void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface)
 {
     int iSize = 15;
     if (m_pcGfx->m_uWidth > 800)
         iSize = 17;
-    SRect rc;
-    rc.SetArea(m_ptLead.x, m_ptLead.y, iSize, iSize + 2);
+    SRect rc(0, 0, iSize - 1, iSize + 1);
+    int xL = m_ptLead.x;
+    int yL = m_ptLead.y;
+    rc.Offset(xL, yL);
     iSize >>= 1;
     rc.Offset(-iSize, -1 - iSize);
     if (rc.left >= 3 && rc.right <= m_pcGfx->m_rcClip.right - 3 && rc.top >= 3 && rc.bottom <= m_pcGfx->m_rcClip.bottom - 3)
     {
-        const POINT& ptLead = m_ptLead;
-        DWORD dwTeam = m_sTeam.m_dwPacked;
         DWORD dwColor = m_sMain.m_dwPacked;
+        DWORD dwDark = m_sDark.m_dwPacked;
+        DWORD dwTeam = m_sTeam.m_dwPacked;
         if (m_iUnkc8 >= 0)
-            dwColor = m_sDark.m_dwPacked;
+            dwColor = dwDark;
         POINT ptCenter = m_ptCenter;
         if (ptCenter.x >= m_pcGfx->m_rcClip.left && ptCenter.x <= m_pcGfx->m_rcClip.right &&
             ptCenter.y >= m_pcGfx->m_rcClip.top && ptCenter.y <= m_pcGfx->m_rcClip.bottom)
-            pcSurface->DrawLine(ptLead.x, ptLead.y, ptCenter.x, ptCenter.y, m_sDark.m_dwPacked);
-        pcSurface->DrawPixel(ptLead.x, ptLead.y, dwColor);
-        pcSurface->DrawPixel(rc.left + 2, ptLead.y, dwTeam);
-        pcSurface->DrawPixel(rc.right - 2, ptLead.y, dwTeam);
+            pcSurface->DrawLine(m_ptLead.x, m_ptLead.y, ptCenter.x, ptCenter.y, dwDark);
+        pcSurface->DrawPixel(m_ptLead.x, m_ptLead.y, dwColor);
+        pcSurface->DrawPixel(rc.left + 2, m_ptLead.y, dwTeam);
+        pcSurface->DrawPixel(rc.right - 2, m_ptLead.y, dwTeam);
         int i;
         for (i = 0; i < 2; i++)
         {
-            pcSurface->DrawPixel(rc.left + i, ptLead.y + i - 2, dwTeam);
-            pcSurface->DrawPixel(rc.left + i, ptLead.y - i + 2, dwTeam);
-            pcSurface->DrawPixel(rc.right - i, ptLead.y + i - 2, dwTeam);
-            pcSurface->DrawPixel(rc.right - i, ptLead.y - i + 2, dwTeam);
+            pcSurface->DrawPixel(rc.left + i, m_ptLead.y + i - 2, dwTeam);
+            pcSurface->DrawPixel(rc.left + i, m_ptLead.y - i + 2, dwTeam);
+            pcSurface->DrawPixel(rc.right - i, m_ptLead.y + i - 2, dwTeam);
+            pcSurface->DrawPixel(rc.right - i, m_ptLead.y - i + 2, dwTeam);
         }
         pcSurface->DrawHLine(rc.left + 3, rc.top + 2, 4, dwColor);
         pcSurface->DrawHLine(rc.right - 3, rc.top + 2, -4, dwColor);
         pcSurface->DrawHLine(rc.left + 3, rc.bottom - 2, 4, dwColor);
         pcSurface->DrawHLine(rc.right - 3, rc.bottom - 2, -4, dwColor);
-        pcSurface->DrawVLine(ptLead.x, rc.top, 2, dwTeam);
-        pcSurface->DrawPixel(ptLead.x - 1, rc.top + 3, dwColor);
-        pcSurface->DrawPixel(ptLead.x + 1, rc.top + 3, dwColor);
-        pcSurface->DrawHLine(ptLead.x - 1, rc.top + 4, 3, dwColor);
-        pcSurface->DrawVLine(ptLead.x, rc.bottom, -2, dwTeam);
-        pcSurface->DrawPixel(ptLead.x - 1, rc.bottom - 3, dwColor);
-        pcSurface->DrawPixel(ptLead.x + 1, rc.bottom - 3, dwColor);
-        pcSurface->DrawHLine(ptLead.x - 1, rc.bottom - 4, 3, dwColor);
+        pcSurface->DrawVLine(m_ptLead.x, rc.top, 2, dwTeam);
+        pcSurface->DrawPixel(m_ptLead.x - 1, rc.top + 3, dwColor);
+        pcSurface->DrawPixel(m_ptLead.x + 1, rc.top + 3, dwColor);
+        pcSurface->DrawHLine(m_ptLead.x - 1, rc.top + 4, 3, dwColor);
+        pcSurface->DrawVLine(m_ptLead.x, rc.bottom, -2, dwTeam);
+        pcSurface->DrawPixel(m_ptLead.x - 1, rc.bottom - 3, dwColor);
+        pcSurface->DrawPixel(m_ptLead.x + 1, rc.bottom - 3, dwColor);
+        pcSurface->DrawHLine(m_ptLead.x - 1, rc.bottom - 4, 3, dwColor);
         for (i = 1; i < 3; i++)
         {
             pcSurface->DrawPixel(rc.left - i + 3, rc.top + i + 2, dwColor);
@@ -98,9 +99,9 @@ void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface)
         if (m_bAttacker && m_bAttackerSelf)
         {
             DWORD dwAttack = m_sAttackSelf.m_dwPacked;
-            pcSurface->DrawHLine(ptLead.x - 1, ptLead.y, 3, dwAttack);
-            pcSurface->DrawHLine(ptLead.x - 1, ptLead.y - 1, 3, dwAttack);
-            pcSurface->DrawHLine(ptLead.x - 1, ptLead.y + 1, 3, dwAttack);
+            pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y, 3, dwAttack);
+            pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y - 1, 3, dwAttack);
+            pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y + 1, 3, dwAttack);
         }
     }
 }
@@ -305,14 +306,15 @@ void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x4613c0 ?DrawSample@CTgtBracketArrow@@UAEXPAVCDxSurface@@PAUSRect@@@Z
-// Near miss: the exe counts i upwards in the loop; here it is replaced by the x and y counters.
 void CTgtBracketArrow::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
     DWORD dwColor = m_sTeam.m_dwPacked;
-    int x = prcArea->left + ((prcArea->right - prcArea->left - 7) >> 1);
-    int iBase = (prcArea->bottom - prcArea->top - 3) >> 1;
+    int iTop = prcArea->top;
+    int iBase = (prcArea->bottom - iTop - 3) >> 1;
     int iHalf = iBase >> 1;
-    int y = prcArea->top + (prcArea->GetHeight() >> 1);
+    int iUp = iHalf + 5;
+    int x = prcArea->left + ((prcArea->GetWidth() - 8) >> 1);
+    int y = prcArea->top + ((prcArea->bottom - prcArea->top + 1) >> 1);
     pcSurface->DrawVLine(x, y - iHalf + 1, iBase - 2, dwColor);
     pcSurface->DrawVLine(x + 1, y - iHalf, iBase, dwColor);
     for (int i = 0; i < 4; i++)
@@ -322,16 +324,16 @@ void CTgtBracketArrow::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
     }
     pcSurface->DrawHLine(x + 2, y, 4, dwColor);
     int iTip = y - prcArea->top - iHalf - 6;
-    int iUp = iHalf + 5;
     int iEnd = iTip + iUp - 1;
-    pcSurface->DrawVLine(x + 4 + 2, y - iUp, -iTip, dwColor);
-    pcSurface->DrawPixel(x + 4 + 3, y - iEnd, dwColor);
-    pcSurface->DrawPixel(x + 4 + 4, y - iEnd + 1, dwColor);
-    pcSurface->DrawVLine(x + 4 + 2, y + iUp, iTip, dwColor);
-    pcSurface->DrawPixel(x + 4 + 3, y + iEnd, dwColor);
-    pcSurface->DrawPixel(x + 4 + 4, y + iEnd - 1, dwColor);
-    pcSurface->DrawVLine(x + 4, y - iHalf - 2, 3, dwColor);
+    int xT = x + 4;
+    pcSurface->DrawVLine(xT + 2, y - iUp, -iTip, dwColor);
+    pcSurface->DrawPixel(xT + 3, y - iEnd, dwColor);
+    pcSurface->DrawPixel(xT + 4, y - iEnd + 1, dwColor);
+    pcSurface->DrawVLine(xT + 2, y + iUp, iTip, dwColor);
+    pcSurface->DrawPixel(xT + 3, y + iEnd, dwColor);
+    pcSurface->DrawPixel(xT + 4, y + iEnd - 1, dwColor);
+    pcSurface->DrawVLine(xT, y - iHalf - 2, 3, dwColor);
     pcSurface->DrawVLine(x + 5, y - iHalf - 3, 4, dwColor);
-    pcSurface->DrawVLine(x + 4, y + iHalf + 2, -3, dwColor);
+    pcSurface->DrawVLine(xT, y + iHalf + 2, -3, dwColor);
     pcSurface->DrawVLine(x + 5, y + iHalf + 3, -4, dwColor);
 }

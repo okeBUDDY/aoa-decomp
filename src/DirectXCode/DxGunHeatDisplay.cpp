@@ -154,11 +154,10 @@ CDxGunHeat::~CDxGunHeat()
 }
 
 // FUNCTION: 0x5308b0 ?Build@CDxGunHeat@@QAEXXZ
-// Near miss: the exe keeps iDiscVertices in memory, which moves the other registers.
 void CDxGunHeat::Build()
 {
     int iDiscVertices = m_iSegments + 2;
-    unsigned int uDisc = m_cDisc.AddVertices(iDiscVertices, false);
+    unsigned int uDisc = m_cDisc.AddVertices(m_iSegments + 2, false);
     unsigned int uRing = m_cRing.AddVertices(m_iSegments * 2 + 2, false);
     int iIndices = m_iSegments * 3;
     WORD* pwIndex = m_cDisc.AddIndices(iIndices, false);
@@ -168,10 +167,9 @@ void CDxGunHeat::Build()
         // each triangle starts at the center
         WORD wCorner = i % 3;
         if (wCorner == 0)
-            *pwIndex = 0;
+            *pwIndex++ = 0;
         else
-            *pwIndex = i / 3 - wCorner + 3;
-        pwIndex++;
+            *pwIndex++ = i / 3 - wCorner + 3;
     }
 
     int iQuarter = m_iSegments >> 2;

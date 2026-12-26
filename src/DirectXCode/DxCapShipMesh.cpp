@@ -49,6 +49,13 @@ inline SGfxColor MakeRed(BYTE ucAlpha) { return MakeColor(0xff, 0, 0, ucAlpha); 
 
 inline CMeshStates& ToMeshStates(CDummyStates& rcStates) { return (CMeshStates&)rcStates; }
 
+// Not in the exe: nothing there adds a part any more, so the linker dropped it. The clean-up states of the destructor
+// 0x521240 show that a function above it needed ~CGfxList; that it was this one is a guess.
+CDxCapShipMesh::SPart::SPart()
+{
+    m_cList.Setup(false, true, false, 1);
+}
+
 // FUNCTION: 0x5210f0 ??0CDxCapShipMesh@@QAE@XZ
 CDxCapShipMesh::CDxCapShipMesh()
     : m_cBlock(0)
@@ -69,8 +76,6 @@ int CDxCapShipMesh::Unknown5()
 
 // FUNCTION: 0x521220 ??_GCDxCapShipMesh@@UAEPAXI@Z
 // FUNCTION: 0x521240 ??1CDxCapShipMesh@@UAE@XZ
-// NEAR MISS: matches as soon as anything above needs a copy of ~CGfxList of its own (then its clean-up states go); the exe
-// has no such function left, so it was one that the linker dropped, or one we do not know.
 CDxCapShipMesh::~CDxCapShipMesh()
 {
 }
@@ -365,5 +370,4 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFl
 // FUNCTION: 0x522a00 ?Add@?$CVarArray@USShield@CDxCapShipMesh@@@@QAEIIPBUSShield@CDxCapShipMesh@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x43a120 ??1CDxFVFBlock@@QAE@XZ
 // FUNCTION: 0x441f50 ??1?$CIndexList@USBlock@CDxFVFBlock@@@@QAE@XZ

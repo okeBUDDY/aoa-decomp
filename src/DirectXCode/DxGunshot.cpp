@@ -312,6 +312,25 @@ static inline float DotXy(const CVector& rvA, const CVector& rvB)
     return (rvA.x * rvB.x + rvA.y * rvB.y) + rvA.z * rvB.z;
 }
 
+// the first vector by its parts, as locals or handed over one by one
+static inline float DotParts(const CVector& rvA, const CVector& rvB)
+{
+    float fX = rvA.x;
+    float fY = rvA.y;
+    float fZ = rvA.z;
+    return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
+}
+
+static inline float DotProduct(float fZ, float fY, float fX, const CVector& rvB)
+{
+    return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
+}
+
+static inline float DotAhead(float fY, float fZ, float fX, const CVector& rvB)
+{
+    return (fX * rvB.x + fZ * rvB.z) + fY * rvB.y;
+}
+
 static inline float GetSpeed(const CGunshot* pcShot)
 {
     return (float)pcShot->m_dwMuzzleSpeed;
@@ -338,7 +357,6 @@ static inline void SetCorners(CGfxList* pcList, int iFirst, const CVector& vPos,
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 // FUNCTION: 0x5322f0 ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
-// Near miss, 13 bytes: the exe adds the z product before the y one in vToCam.x and loads fWidth before fView for fMinDist.
 void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     float fWidth = psInfo->fWidth * 1.1f;
@@ -353,12 +371,12 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     }
     bool bFlag = true;
     float fView = psView->m_fUnk98;
-    if (DotPlain(vAim, *(CVector*)&pcFrame->m_vDir) < 0.0f)
+    if (DotParts(vAim, *(CVector*)&pcFrame->m_vDir) < 0.0f)
         bFlag = false;
     // nothing can be said of a shot right beside the camera
-    float fToAhead = DotXz(vTo, *(CVector*)&pcFrame->m_vDir);
+    float fToAhead = DotAhead(pcFrame->m_vDir.y, pcFrame->m_vDir.z, pcFrame->m_vDir.x, vTo);
     CVector vToCam;
-    vToCam.x = vTo.Dot(*(CVector*)&pcFrame->m_vRight);
+    vToCam.x = DotProduct(pcFrame->m_vRight.z, pcFrame->m_vRight.y, pcFrame->m_vRight.x, vTo);
     if (fToAhead == 0.0f || (bFlag && fToAhead < NEAR_SHOT))
         return;
 
@@ -421,7 +439,8 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
         vBack = -*(CVector*)&pcShot->m_vAim;
     }
 
-    float fMinDist = fView * fWidth * 0.5f;
+    float fFullWidth = fWidth;
+    float fMinDist = fView * fFullWidth * 0.5f;
     if (fDist > fMinDist)
         fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, 0.5f) * (fDist / fView * 2.0f);
     if (fView * fWidth / fDist < MIN_SHOT_WIDTH)

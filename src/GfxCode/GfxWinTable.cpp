@@ -550,9 +550,18 @@ static inline void PlaceRect(SRect& rrc, int iX, int iY)
     rrc.Offset(iDX, iDY);
 }
 
+// A copy as the Windows struct (placeholder name).
+inline RECT ToRect(const SRect& rrc)
+{
+    RECT rc;
+    rc.left = rrc.left;
+    rc.top = rrc.top;
+    rc.right = rrc.right;
+    rc.bottom = rrc.bottom;
+    return rc;
+}
+
 // FUNCTION: 0x4f46b0 ?ClearDirty@CGfxWinTable@@UAE_NXZ
-// Near miss: same code but for the second uFormat, which the original keeps in memory (in one place with dwRGB, set by
-// m_bWordWrap ? DT_WORDBREAK : 0), and the order in which rcText is copied; the stack slots follow from that.
 bool CGfxWinTable::ClearDirty()
 {
     if (m_bDirty || m_cDirtyCols.GetCount())
@@ -577,7 +586,15 @@ bool CGfxWinTable::ClearDirty()
                     pcSurface->Fill((RECT*)&pcNode->GetItem()->m_rcScreen, 0);
             }
         }
-        if (m_bShowHeader && (m_bColsChanged || m_bRedraw))
+        if (!m_bShowHeader || (!m_bColsChanged && !m_bRedraw))
+        {
+            rc.top = m_iRowGap + m_iHeaderHeight + rcClient.top;
+            hDC = pcSurface->GetDC();
+            SetBkMode(hDC, TRANSPARENT);
+            cText.m_hDC = hDC;
+            cText.m_pcDefFont = GetFont();
+        }
+        else
         {
             int iHeight = MeasureHeader();
             SRect rcHeader = rcClient;
@@ -606,7 +623,8 @@ bool CGfxWinTable::ClearDirty()
                     if (rc.right > m_rcClient.right)
                         rc.right = m_rcClient.right;
                     rc.top = m_iHeaderText - psColumn->m_iHeaderHeight + rcClient.top;
-                    pcSurface->DrawHLine(rc.left + 1, rcClient.top + m_iHeaderHeight - 1, rc.right - rc.left - 1, sLine.m_dwPacked);
+                    int iLineWidth = rc.right - rc.left - 1;
+                    pcSurface->DrawHLine(rc.left + 1, rcClient.top + m_iHeaderHeight - 1, iLineWidth, sLine.m_dwPacked);
                     cText.SetFont(&psColumn->m_cHeaderFont);
                     UINT uFormat = DT_WORDBREAK;
                     switch (psColumn->m_iHeaderAlign)
@@ -621,20 +639,13 @@ bool CGfxWinTable::ClearDirty()
                         uFormat |= DT_CENTER;
                         break;
                     }
-                    SRect rcText;
-                    rcText = rc;
-                    DrawText(hDC, psColumn->m_cText, psColumn->m_cText.GetLength(), (RECT*)&rcText, uFormat);
+                    RECT rcText = ToRect(rc);
+                    int iLength = psColumn->m_cText.GetLength();
+                    const char* pcText = psColumn->m_cText;
+                    DrawText(hDC, pcText, iLength, &rcText, uFormat);
                     rc.left += m_iColGap - psColumn->m_iIndent + psColumn->m_iWidth;
                 }
             }
-        }
-        else
-        {
-            rc.top = m_iRowGap + m_iHeaderHeight + rcClient.top;
-            hDC = pcSurface->GetDC();
-            SetBkMode(hDC, TRANSPARENT);
-            cText.m_hDC = hDC;
-            cText.m_pcDefFont = GetFont();
         }
         int iLeft = rcClient.left;
         int iTop = m_iHeaderHeight + rcClient.top + m_iRowGap;
@@ -657,7 +668,8 @@ bool CGfxWinTable::ClearDirty()
                 if (!psColumn->m_bHidden)
                 {
                     rc.SetWidth(psColumn->m_iWidth);
-                    rc.left += psColumn->m_iIndent;
+                    int iIndent = psColumn->m_iIndent;
+                    rc.left += iIndent;
                     rc.right -= psColumn->m_iIndent;
                     if (rc.left < rcClient.left || rc.right < rcClient.left || rc.left > m_rcClient.right)
                         continue;
@@ -690,9 +702,7 @@ bool CGfxWinTable::ClearDirty()
                             if (dwRGB)
                                 cText.SetColor(m_sDisabledColor.m_sColor.GetRef());
                         }
-                        UINT uFormat = 0;
-                        if (m_bWordWrap)
-                            uFormat |= DT_WORDBREAK;
+                        UINT uFormat = m_bWordWrap ? DT_WORDBREAK : 0;
                         switch (psColumn->m_iAlign)
                         {
                         case TABLE_ALIGN_LEFT:
@@ -705,9 +715,8 @@ bool CGfxWinTable::ClearDirty()
                             uFormat |= DT_CENTER;
                             break;
                         }
-                        SRect rcText;
-                        rcText = rc;
-                        int iHeight = DrawText(hDC, psCell->m_cText, psCell->m_cText.GetLength(), (RECT*)&rcText, uFormat);
+                        RECT rcText = ToRect(rc);
+                        int iHeight = DrawText(hDC, psCell->m_cText, psCell->m_cText.GetLength(), &rcText, uFormat);
                         if (iRowHeight < iHeight)
                             iRowHeight = iHeight;
                     }
@@ -757,7 +766,8 @@ bool CGfxWinTable::ClearDirty()
                 if (!psColumn->m_bHidden)
                 {
                     rc.SetWidth(psColumn->m_iWidth);
-                    rc.left += psColumn->m_iIndent;
+                    int iIndent = psColumn->m_iIndent;
+                    rc.left += iIndent;
                     rc.right -= psColumn->m_iIndent;
                     if (rc.left < rcClient.left || rc.right < rcClient.left || rc.left > m_rcClient.right)
                         continue;

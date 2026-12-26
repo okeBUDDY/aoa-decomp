@@ -141,7 +141,6 @@ HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC
 // FUNCTION: 0x51a070 ??1CDxDriverList@@QAE@XZ
 
 // FUNCTION: 0x519b20 ??0CDx7Api@@QAE@XZ
-// Near miss: two addresses are worked out a few instructions earlier than in the exe..
 CDx7Api::CDx7Api()
 {
     m_piDD = NULL;
@@ -542,8 +541,8 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel)
     cParser.SetSeparators(" ");
     cParser.SetText(m_cDrivers.m_acDescs[iDevice].Str());
     g_cDxSettings.m_dwUnk08 = 0;
-    m_cModes.m_dwMaxWidth = 1024;
-    m_cModes.m_dwMaxHeight = 768;
+    m_cModes.m_sMax.cx = 1024;
+    m_cModes.m_sMax.cy = 768;
     g_cDxSettings.m_bOption4 = 1;
 
     IDirect3D7* piD3D = NULL;
@@ -759,8 +758,8 @@ HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext)
     CDxModeList* pList = (CDxModeList*)pContext;
     if ((pList->m_dwFlags & 0x400) &&
         pDesc->ddpfPixelFormat.dwRGBBitCount == 16 &&
-        pDesc->dwWidth <= pList->m_dwMaxWidth &&
-        pDesc->dwHeight <= pList->m_dwMaxHeight &&
+        pDesc->dwWidth <= (DWORD)pList->m_sMax.cx &&
+        pDesc->dwHeight <= (DWORD)pList->m_sMax.cy &&
         pDesc->dwWidth >= 640 && pDesc->dwHeight >= 480 &&
         (pDesc->dwRefreshRate == 0 || pDesc->dwRefreshRate >= 70))
     {

@@ -72,8 +72,47 @@ CDxTextMgr::~CDxTextMgr()
 {
 }
 
+// the DirectDraw surface that is in use of pcSurface's
+inline IDirectDrawSurface7* GetDxSurface(CDxSurface* pcSurface)
+{
+    return pcSurface->m_cSurfaceList[pcSurface->m_uCurrent].piDxSurface;
+}
+
+inline DWORD GetSurfaceNumber(SDxFont& rsFont)
+{
+    return rsFont.m_dwSurface;
+}
+
+inline void SetSpacing(SDxFont* psFont, int iSpacing, DWORD dwUnk20)
+{
+    psFont->m_iSpacing = iSpacing;
+    psFont->m_dwUnk20 = dwUnk20;
+}
+
+// the space between the letters of font number uFont
+inline void SetFontSpacing(SDxFont& rsFont, unsigned int uFont)
+{
+    switch ((int)uFont)
+    {
+    case 2:
+        SetSpacing(&rsFont, 0, 0);
+        return;
+    case 3:
+        rsFont.m_iSpacing = 2;
+        rsFont.m_dwUnk20 = 0;
+        return;
+    }
+    rsFont.m_iSpacing = 1;
+    rsFont.m_dwUnk20 = 0;
+}
+
+// width and height of a glyph as one pair
+inline SDxCells& GetGlyphSize(SDxGlyph& rsGlyph)
+{
+    return *(SDxCells*)&rsGlyph.m_iWidth;
+}
+
 // FUNCTION: 0x5535f0 ?SetTargets@CDxTextMgr@@QAEXPAUSDxTextTarget@@PAVCDxImageMgr@@@Z
-// Near miss: written, other registers from the start on.
 void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
 {
     m_pTarget = pTarget;
@@ -89,18 +128,18 @@ void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
     CStr cDesc(1024);
     DxLog(g_pDx7Api, "(Text Status) Compatible Surface (%s) (0x%x)",
           DxSurfaceString(&cDesc, &pcCompatibleSurface->m_cSurfaceList[0].sDDSD),
-          pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface);
+          GetDxSurface(pcCompatibleSurface));
     g_cTextSurface.SetName("TextBlank");
+    int iWidth = ((SRect*)cItem.GetTextureRect(0))->GetWidth();
+    int iHeight = ((SRect*)cItem.GetTextureRect(0))->GetHeight();
     g_cTextSurface.CreateLike(
-        pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface,
-        ((SRect*)cItem.GetTextureRect(0))->GetWidth(), ((SRect*)cItem.GetTextureRect(0))->GetHeight(),
-        false, true);
+        GetDxSurface(pcCompatibleSurface), iWidth, iHeight, false, true);
     g_cTextSurface.FillArea(0);
 
     int iCellWidth = 0;
     int iCellHeight = 0;
     unsigned int i;
-    for (i = 0; i < m_cFonts.m_uCount; i++)
+    for (i = 0; i < m_cFonts.GetCount(); i++)
     {
         if (i <= 3)
         {
@@ -121,24 +160,10 @@ void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
             iLeft = ((i - 1) & 1) * 96;
         }
         SDxFont& rsFont = m_cFonts[i];
-        rsFont.m_dwSurface = m_pImageMgr->LoadSurface(rsFont.m_cFile, false,
-            pcCompatibleSurface->m_cSurfaceList[pcCompatibleSurface->m_uCurrent].piDxSurface);
-        switch (i)
-        {
-        case 2:
-            rsFont.m_iSpacing = 0;
-            rsFont.m_dwUnk20 = 0;
-            break;
-        case 3:
-            rsFont.m_iSpacing = 2;
-            rsFont.m_dwUnk20 = 0;
-            break;
-        default:
-            rsFont.m_iSpacing = 1;
-            rsFont.m_dwUnk20 = 0;
-            break;
-        }
-        CDxSurface* pcTextSurface = m_pImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
+        m_cFonts[i].m_dwSurface = m_pImageMgr->LoadSurface(rsFont.m_cFile, false,
+            GetDxSurface(pcCompatibleSurface));
+        SetFontSpacing(rsFont, i);
+        CDxSurface* pcTextSurface = m_pImageMgr->GetSurface(GetSurfaceNumber(rsFont), NULL);
 #line 206
         AOA_ASSERT(pcTextSurface);
         if (!pcTextSurface->Lock(false, -1, NULL))
@@ -147,50 +172,53 @@ void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
         rcCell.SetPosSize(iLeft, 0, iCellWidth, iCellHeight);
         BYTE ucRows = 256 / iCellHeight;
         int iColumns = 96 / ucRows;
-        BYTE ucNext = '!';
         BYTE ucFirst, ucLast;
-        for (BYTE ucColumn = 0; ucColumn < iColumns; ucColumn++)
+        BYTE ucColumn = 0;
+        if (iColumns > 0)
         {
-            rcCell.SetPos(iLeft, 0);
-            if (i <= 3)
+            BYTE ucNext = '!';
+            for (; ucColumn < iColumns; ucColumn++, ucNext += ucRows)
             {
-                switch (ucColumn)
+                rcCell.SetPos(iLeft, 0);
+                if (i <= 3)
                 {
-                case 0: ucFirst = 0x21; ucLast = 0x30; break;
-                case 1: ucFirst = 0x31; ucLast = 0x3f; break;
-                case 2: ucFirst = 0x40; ucLast = 0x4f; break;
-                case 3: ucFirst = 0x50; ucLast = 0x5f; break;
-                case 4: ucFirst = 0x60; ucLast = 0x6f; break;
-                case 5: ucFirst = 0x70; ucLast = 0x7e; break;
+                    switch (ucColumn)
+                    {
+                    case 0: ucFirst = 0x21; ucLast = 0x30; break;
+                    case 1: ucFirst = 0x31; ucLast = 0x3f; break;
+                    case 2: ucFirst = 0x40; ucLast = 0x4f; break;
+                    case 3: ucFirst = 0x50; ucLast = 0x5f; break;
+                    case 4: ucFirst = 0x60; ucLast = 0x6f; break;
+                    case 5: ucFirst = 0x70; ucLast = 0x7e; break;
+                    }
                 }
+                else
+                {
+                    ucFirst = ucNext;
+                    ucLast = ucNext + ucRows - 1;
+                }
+                for (BYTE c = ucFirst; c <= ucLast; c++)
+                {
+                    SDxGlyph& rsGlyph = rsFont.m_cGlyphs[c];
+                    TrimGlyph(pcTextSurface, (RECT*)&rcCell, (RECT*)&rsGlyph.m_rc);
+                    GetGlyphSize(rsGlyph).Set(rsGlyph.m_rc.GetWidth(), rsGlyph.m_rc.GetHeight());
+                    rcCell.top += iCellHeight;
+                    rcCell.bottom += iCellHeight;
+                }
+                iLeft += iCellWidth;
             }
-            else
-            {
-                ucFirst = ucNext;
-                ucLast = ucNext + ucRows - 1;
-            }
-            for (int c = ucFirst; c <= ucLast; c++)
-            {
-                SDxGlyph& rsGlyph = rsFont.m_cGlyphs[c];
-                TrimGlyph(pcTextSurface, (RECT*)&rcCell, (RECT*)&rsGlyph.m_rc);
-                rsGlyph.m_iHeight = rsGlyph.m_rc.GetHeight();
-                rsGlyph.m_iWidth = rsGlyph.m_rc.GetWidth();
-                rcCell.top += iCellHeight;
-                rcCell.bottom += iCellHeight;
-            }
-            iLeft += iCellWidth;
-            ucNext += ucRows;
         }
         SDxGlyph& rsSpace = rsFont.m_cGlyphs[' '];
-        rsSpace.m_iWidth = 3;
-        rsSpace.m_iHeight = iCellHeight;
-        rsSpace.m_rc.SetArea(255 - iCellWidth, 255 - iCellHeight, rsSpace.m_iWidth, rsSpace.m_iHeight);
+        GetGlyphSize(rsSpace).Set(3, iCellHeight);
+        rsSpace.m_rc.SetOrigin(255 - iCellWidth, 255 - iCellHeight);
+        rsSpace.m_rc.SetSize(rsSpace.m_iWidth, rsSpace.m_iHeight);
         pcTextSurface->Unlock(-1, NULL);
     }
     for (i = 0; i < m_cFonts.m_uCount; i++)
     {
         CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
-        CDxSurface* pcCompatibleSurface = m_pImageMgr->GetSurface(m_cFonts[i].m_dwSurface, NULL);
+        SDxFont& rsFont = m_cFonts[i];
+        CDxSurface* pcCompatibleSurface = m_pImageMgr->GetSurface(GetSurfaceNumber(rsFont), NULL);
 #line 272
         AOA_ASSERT(pcCompatibleSurface);
         for (; pcNode != NULL; pcNode = pcNode->m_pcNext)

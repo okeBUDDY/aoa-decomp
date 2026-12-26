@@ -207,13 +207,22 @@ void CMatrix::SetPos(const D3DVECTOR* pvPos)
     m_vPos.z = pvPos->z;
 }
 
-// FUNCTION: 0x450cc0 ?SetFrame@CMatrix@@QAEXPAVCFrame@@@Z
-// Near miss: register choice (the exe moves this to eax) and the order of the sums' terms.
-void CMatrix::SetFrame(CFrame* pcFrame)
+inline void CFrame::TurnAxis(D3DVECTOR& rvAxis)
 {
-    pcFrame->Transform(&m_vRight);
-    pcFrame->Transform(&m_vUp);
-    pcFrame->Transform(&m_vDir);
+    float fZ = (m_vDir.z * rvAxis.z) + (rvAxis.x * m_vRight.z) + (rvAxis.y * m_vUp.z);
+    float fY = (m_vDir.y * rvAxis.z) + (rvAxis.x * m_vRight.y) + (rvAxis.y * m_vUp.y);
+    rvAxis.x = (m_vDir.x * rvAxis.z) + (rvAxis.x * m_vRight.x) + (rvAxis.y * m_vUp.x);
+    rvAxis.y = fY;
+    rvAxis.z = fZ;
+}
+
+// FUNCTION: 0x450cc0 ?SetFrame@CMatrix@@QAEAAV1@PAVCFrame@@@Z
+CMatrix& CMatrix::SetFrame(CFrame* pcFrame)
+{
+    pcFrame->TurnAxis(m_vRight);
+    pcFrame->TurnAxis(m_vUp);
+    pcFrame->TurnAxis(m_vDir);
+    return *this;
 }
 
 // FUNCTION: 0x44d350 ?AddVectors@@YA?AVCVector@@ABV1@0@Z

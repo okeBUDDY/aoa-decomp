@@ -1,7 +1,7 @@
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
 #include "StdAfx.h"
-#include "MentorDisplay.hpp"
 #include "AoAScene.h"
+#include "MentorDisplay.hpp"
 #include "../DirectXCode/DxSurface.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "../UtilCode/AoAAssert.hpp"

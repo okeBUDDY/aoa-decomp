@@ -136,12 +136,23 @@ void CDxMesh::ToD3DMatrix(D3DMATRIX* psOut, const CMatrix* pcMatrix)
     psOut->_44 = pcMatrix->m_fPad3c;
 }
 
-// the three axes of a matrix (placeholder names, these two are expanded)
+// the three axes of a matrix (placeholder names, these four are expanded)
 static inline void GetAxes(const CMatrix* pcMatrix, CVector& rvRight, CVector& rvUp, CVector& rvDir)
 {
     rvRight.Set(pcMatrix->m_vRight.x, pcMatrix->m_vRight.y, pcMatrix->m_vRight.z);
     rvUp.Set(pcMatrix->m_vUp.x, pcMatrix->m_vUp.y, pcMatrix->m_vUp.z);
     rvDir.Set(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
+}
+static inline void GetPosition(const CMatrix* pcMatrix, CVector& rvPos)
+{
+    rvPos.x = pcMatrix->m_vPos.x;
+    rvPos.y = pcMatrix->m_vPos.y;
+    rvPos.z = pcMatrix->m_vPos.z;
+}
+// one axis by its parts, last part first
+static inline float DotProduct(float fZ, float fY, float fX, const CVector& rvB)
+{
+    return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
 }
 static inline void SetColumn(D3DMATRIX* psOut, int iColumn, const CVector& rvVec)
 {
@@ -151,7 +162,6 @@ static inline void SetColumn(D3DMATRIX* psOut, int iColumn, const CVector& rvVec
 }
 
 // FUNCTION: 0x536d90 ?ToD3DInverse@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
-// Near miss: the exe pops esi 22 instructions earlier.
 void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
 {
     CVector vRight;
@@ -159,14 +169,17 @@ void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
     CVector vDir;
     GetAxes(pcMatrix, vRight, vUp, vDir);
     SetColumn(psOut, 0, vRight);
-    SetColumn(psOut, 1, vUp);
+    psOut->_12 = vUp.x;
+    psOut->_22 = vUp.y;
+    psOut->_32 = vUp.z;
     psOut->_13 = vDir.x;
     psOut->_23 = vDir.y;
     psOut->_33 = vDir.z;
-    CVector vPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
-    psOut->_41 = -vPos.Dot(vRight);
-    psOut->_42 = -vPos.Dot(vUp);
-    psOut->_43 = -vPos.Dot(vDir);
+    CVector vPos;
+    GetPosition(pcMatrix, vPos);
+    psOut->_41 = -DotProduct(vRight.z, vRight.y, vRight.x, vPos);
+    psOut->_42 = -DotProduct(vUp.z, vUp.y, vUp.x, vPos);
+    psOut->_43 = -DotProduct(vDir.z, vDir.y, vDir.x, vPos);
 }
 
 // FUNCTION: 0x536e80 ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z

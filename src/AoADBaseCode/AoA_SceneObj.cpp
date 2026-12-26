@@ -10,8 +10,6 @@
 #include "../UtilCode/Timer.hpp"
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
-// Not used here: the number of declarations decides the order of two reloads in 0x4d1aa0.
-#include "../UtilCode/Random.hpp"      // unused
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 
@@ -189,10 +187,7 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
     return false;
 }
 
-// Near miss, 13 bytes: the original keeps both tag strings in one stack slot. VC6 does
-// that when a third string follows them, even one that leaves no code: an unused CStr
-// before `return true` makes it match. What the original had there is not known.
-// FUNCTION: 0x4d0ea0
+// FUNCTION: 0x4d0ea0 ?WriteConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
 bool CObjectSystems::WriteConfig(CDataStream& rcStream)
 {
     rcStream.Write(CStr("VESSEL"));
@@ -203,6 +198,8 @@ bool CObjectSystems::WriteConfig(CDataStream& rcStream)
     {
         rcStream.WriteString("WEAPONCONFIG");
         WriteWeapons(rcStream);
+        // The exe's frame proves an unused CStr behind the two tags, but not where it stood.
+        CStr cTag;
         return true;
     }
     return false;

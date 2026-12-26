@@ -207,7 +207,6 @@ void CGfxWin::SetPosSize(int iX, int iY, int iWidth, int iHeight)
     SetSize(iWidth, iHeight);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511650 ?Drag@CGfxWin@@QAE_NHH@Z
 bool CGfxWin::Drag(int iX, int iY)
 {
@@ -229,7 +228,6 @@ bool CGfxWin::Drag(int iX, int iY)
     }
     return bMoved;
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x5116b0 ?SetSize@CGfxWin@@QAE_NHH@Z
 bool CGfxWin::SetSize(int iWidth, int iHeight)
@@ -359,7 +357,6 @@ void CGfxWin::ToggleShow()
     Show(!m_bVisible);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511cc0 ?Show@CGfxWin@@QAEX_N@Z
 void CGfxWin::Show(bool bShow)
 {
@@ -384,7 +381,6 @@ void CGfxWin::Show(bool bShow)
             m_cNotify[i]->OnWinShown(&m_sRef, m_bVisible);
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x511e00 ?Unknown8@CGfxWin@@UAEX_N@Z
 void CGfxWin::Unknown8(bool bOn)
@@ -660,8 +656,8 @@ CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)
     Show(true);
     SetCanHover(true);
     m_iMode = 0;
-    m_sTimes.m_dwUnk0 = 0;
-    m_sTimes.m_dwUnk4 = 120;
+    m_dwUnk118 = 0;
+    m_dwUnk11c = 120;
     m_cBtnNotify.SetSimpleCopy(true);
 }
 

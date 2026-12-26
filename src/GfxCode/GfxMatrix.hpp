@@ -214,6 +214,7 @@ public:
             m_vRight.y * pvVec->x + m_vUp.y * pvVec->y + m_vDir.y * pvVec->z,
             m_vRight.z * pvVec->x + m_vUp.z * pvVec->y + m_vDir.z * pvVec->z);
     }
+    void TurnAxis(D3DVECTOR& rvAxis);   // the same for one axis of a matrix, inline in GfxMatrix.cpp (placeholder name)
     // the same as Transform and TransformPos, for a copy of the vector (placeholder names)
     void TurnVec(CVector* pvVec) const
     {
@@ -255,11 +256,12 @@ public:
     {
         for (unsigned int i = 0; i < ucNum; i++)
         {
-            float fZ = m_vDir.x * pvVecs[i].x + m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z;
-            float fY = m_vUp.x * pvVecs[i].x + m_vUp.y * pvVecs[i].y + m_vUp.z * pvVecs[i].z;
-            pvVecs[i].x = m_vRight.x * pvVecs[i].x + m_vRight.y * pvVecs[i].y + m_vRight.z * pvVecs[i].z;
-            pvVecs[i].y = fY;
-            pvVecs[i].z = fZ;
+            CVector& rvVec = pvVecs[i];
+            float fZ = (m_vDir.x * rvVec.x) + (m_vDir.y * rvVec.y) + (m_vDir.z * rvVec.z);
+            float fY = (m_vUp.x * rvVec.x) + (m_vUp.y * rvVec.y) + (m_vUp.z * rvVec.z);
+            rvVec.x = (m_vRight.x * rvVec.x) + (m_vRight.y * rvVec.y) + (m_vRight.z * rvVec.z);
+            rvVec.y = fY;
+            rvVec.z = fZ;
         }
     }
     // the same as Transform, written another way
@@ -342,7 +344,7 @@ public:
     // the axes, and the position unless pvPos is NULL
     void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos);  // 0x41df90
     // turns the axes into pcFrame; Turn is the same expanded inline
-    void SetFrame(CFrame* pcFrame);     // 0x450cc0
+    CMatrix& SetFrame(CFrame* pcFrame);     // 0x450cc0
     void Turn(CFrame* pcFrame)
     {
         pcFrame->Transform(&m_vRight);

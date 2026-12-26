@@ -306,7 +306,7 @@ public:
     virtual SDxFrameUse* Load(const char* pcFile, bool bTiled);                    // slot 4 0x54e9c0
 
     // frame by ID, 0 = the current one
-    SDxTexFrame* GetFrame(DWORD dwId);   // 0x54e800
+    SDxTexFrame* GetFrame(unsigned int uId);   // 0x54e800
     SDxTexFrame* GetTexRef() { return GetFrame(0); }
     DWORD GetTexID() { return GetFrame(0)->m_dwHandle; }
     const char* GetTexName() { return GetFrame(0)->m_cName.Str(); }
@@ -561,9 +561,13 @@ struct CDxModeList
 {
     unsigned int   m_uCount;                 // +0x0000
     DDSURFACEDESC2 m_aModes[50];             // +0x0004
-    void SetMax(DWORD dwWidth, DWORD dwHeight) { m_dwMaxWidth = dwWidth; m_dwMaxHeight = dwHeight; }
-    DWORD          m_dwMaxWidth;             // +0x183c
-    DWORD          m_dwMaxHeight;            // +0x1840
+    void SetMax(int iWidth, int iHeight)
+    {
+        SIZE& rsMax = m_sMax;
+        rsMax.cx = iWidth;
+        rsMax.cy = iHeight;
+    }
+    SIZE           m_sMax;                   // +0x183c the largest mode taken
     DWORD          m_dwFlags;                // +0x1844 the depths the device draws in (DDBD_)
     DWORD          m_dwZDepths;              // +0x1848 and those of its Z-buffers
 };

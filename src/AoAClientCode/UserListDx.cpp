@@ -2,7 +2,7 @@
 // UserListDx.cpp, 0x47d6e0-0x483414).
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4849e0.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/Timer.hpp"      // unused
 #define LINKLIST_DEFINE_FIND
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -31,16 +31,20 @@ SUserEntry::SUserEntry() : m_cChanged(true), m_cRects(true), m_cSegments(true)
     m_iSegment = -1;
 }
 
-// Near miss: the exe reads pPlayer again once, where the ways behind the comparison meet; ours does it on each of them.
+inline int SUserEntry::GetShields() const
+{
+    return GetShip()->GetShields();
+}
+
 // FUNCTION: 0x47d820 ?Update@SUserEntry@@QAE_NI@Z
 bool SUserEntry::Update(unsigned int uColumn)
 {
-    if (!m_pcShip)
+    if (!GetShip())
         return false;
     bool bChanged = false;
     CStr cText;
     CGamePlayer* pPlayer;
-    if (m_pcShip->Unknown3())
+    if (GetShip()->Unknown3())
         pPlayer = ((CGameSelf*)m_pcShip)->m_pPlayer;
     else
         pPlayer = NULL;
@@ -56,7 +60,7 @@ bool SUserEntry::Update(unsigned int uColumn)
             if (pPlayer)
             {
                 cText.Format("%d/%d", pPlayer->m_iKills, pPlayer->m_iDeaths);
-                pcText = cText.m_pcStr;
+                pcText = cText;
             }
             else
                 pcText = NULL;
@@ -65,35 +69,35 @@ bool SUserEntry::Update(unsigned int uColumn)
             if (pPlayer)
             {
                 cText.Format("%d", pPlayer->m_lScore);
-                pcText = cText.m_pcStr;
+                pcText = cText;
             }
             else
                 pcText = NULL;
             break;
         case USERCOL_DISPOSITION:
             cText = g_cDispMgr.m_cInfos[m_pcShip->GetWindowMode()].m_acKey;
-            pcText = cText.m_pcStr;
+            pcText = cText;
             break;
         case USERCOL_TEAM:
-            if (m_pcShip->m_pTeam)
+            if (m_pcShip->GetTeam())
             {
-                pcText = m_pcShip->m_pTeam->m_szName;
+                pcText = m_pcShip->GetTeam()->m_szName;
                 break;
             }
             cText = "---";
-            pcText = cText.m_pcStr;
+            pcText = cText;
             break;
         case USERCOL_PING:
             cText.Format("%d", m_pcShip->GetPingTime());
-            pcText = cText.m_pcStr;
+            pcText = cText;
             break;
         case USERCOL_FPS:
             cText.Format("%d", m_pcShip->GetFps());
-            pcText = cText.m_pcStr;
+            pcText = cText;
             break;
         case USERCOL_SHIELDS:
-            cText.Format("%d", m_pcShip->GetShields());
-            pcText = cText.m_pcStr;
+            cText.Format("%d", GetShields());
+            pcText = cText;
             break;
         case USERCOL_SQUAD:
             pcText = m_pcShip->m_cSquadName.Str();

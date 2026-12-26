@@ -45,6 +45,8 @@ public:
     // something with vertices of its own that is drawn with the ship
     struct SPart
     {
+        SPart();
+
         DWORD    m_adwUnk00[3];
         CGfxList m_cList;               // +0x0c
     };

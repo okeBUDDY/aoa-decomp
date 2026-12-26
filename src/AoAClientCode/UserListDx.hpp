@@ -64,6 +64,9 @@ struct SUserEntry                                   // 0x60 bytes
     // new texts for the ship's data; whether the one of column uColumn changed
     bool Update(unsigned int uColumn);              // 0x47d820
 
+    CGameShip* GetShip() const { return m_pcShip; }
+    int GetShields() const;                         // inline in UserListDx.cpp
+
     CGameShip*        m_pcShip;      // +0x00
     bool              m_bIsSelf;     // +0x04
     int               m_iLine;       // +0x08 in its body texture, -1 when it isn't in one

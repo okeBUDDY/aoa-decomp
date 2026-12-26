@@ -476,12 +476,25 @@ void CFighterSelectWin::Update(DWORD* pdwNow)
 inline void TurnIntoFrame(CModelFrame& rcFrame, CVector* pvVec)
 {
     pvVec->Set((rcFrame.m_vRight.x * pvVec->x) + ((rcFrame.m_vRight.y * pvVec->y) + (rcFrame.m_vRight.z * pvVec->z)),
-        ((rcFrame.m_vUp.x * pvVec->x) + (rcFrame.m_vUp.z * pvVec->z)) + (rcFrame.m_vUp.y * pvVec->y),
-        (float)(rcFrame.m_vDir.x * pvVec->x) + (float)(rcFrame.m_vDir.y * pvVec->y) + (float)(rcFrame.m_vDir.z * pvVec->z));
+        ((rcFrame.m_vUp.x * pvVec->x) + rcFrame.m_vUp.z * pvVec->z) + (rcFrame.m_vUp.y * pvVec->y),
+        rcFrame.m_vDir.y * pvVec->y + (rcFrame.m_vDir.x * pvVec->x) + rcFrame.m_vDir.z * pvVec->z);
+}
+
+// where a point lies seen from another
+inline void SetOffset(CVector& rvOut, const CVector& rvPoint, const CVector& rvFrom)
+{
+    rvOut.x = rvPoint.x - rvFrom.x;
+    rvOut.y = rvPoint.y - rvFrom.y;
+    rvOut.z = rvPoint.z - rvFrom.z;
+}
+
+// how far away the eye is
+inline float GetEyeDistance(const CVector& rvEye)
+{
+    return sqrtf((float)(rvEye.x * rvEye.x) + rvEye.y * rvEye.y + rvEye.z * rvEye.z);
 }
 
 // FUNCTION: 0x4681b0 ?Draw@CFighterSelectWin@@QAEXPAUIDirect3DDevice7@@_N@Z
-// Near miss: the order of the products that turn vEye, and one Dot's factors, the other way round.
 void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_bVisible)
@@ -508,6 +521,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     if (m_pcDxObj)
     {
         float fDist;
+        int i;
         bool bSpots = ((CGfxList*)m_pcDxObj->m_cMeshes[0])->m_uVertexUVCount > 1;
         if (bSpots)
         {
@@ -515,16 +529,16 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
             vEye.x = m_cView.m_vPos.x;
             vEye.y = m_cView.m_vPos.y;
             vEye.z = m_cView.m_vPos.z;
-            vEye.SetDiff(vEye, *(CVector*)&m_cFrontFrame.m_vPos);
+            SetOffset(vEye, vEye, *(CVector*)&m_cFrontFrame.m_vPos);
             CVector vDir = *(CVector*)m_cView.m_pvDir;
             TurnIntoFrame(m_cFrontFrame, &vEye);
             TurnIntoFrame(m_cFrontFrame, &vDir);
-            fDist = vEye.GetLength();
+            fDist = vEye.GetLenRoot();
             vDir *= 512.0f;
             vDir -= vEye;
             vDir.Normalize();
             vEye = -vDir * fDist;
-            for (int i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
+            for (i = 0; i < (int)m_pcDxObj->m_cMeshes.m_uCount; i++)
                 m_pcDxObj->m_cMeshes[i]->ProjectTexture(1, vEye, vDir, (CVector*)m_cView.m_pvRight);
         }
         float fRadius = m_pcShowGfxObj->m_fRadius;
@@ -540,17 +554,17 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
             vEye.x = m_cView.m_vPos.x;
             vEye.y = m_cView.m_vPos.y;
             vEye.z = m_cView.m_vPos.z;
-            vEye.SetDiff(vEye, *(CVector*)&m_cBackFrame.m_vPos);
+            SetOffset(vEye, vEye, *(CVector*)&m_cBackFrame.m_vPos);
             CVector vDir = *(CVector*)m_cView.m_pvDir;
             TurnIntoFrame(m_cBackFrame, &vEye);
             TurnIntoFrame(m_cBackFrame, &vDir);
-            fDist = vEye.GetLength();
+            fDist = GetEyeDistance(vEye);
             vDir *= 512.0f;
             vDir -= vEye;
             vDir.Normalize();
             vEye = -vDir * fDist;
-            for (int i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
-                m_pcDxObj->m_cMeshes[i]->ProjectTexture(1, vEye, vDir, (CVector*)m_cView.m_pvRight);
+            for (i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
+                m_pcDxObj->m_cMeshes.m_pacList[i]->ProjectTexture(1, vEye, vDir, (CVector*)m_cView.m_pvRight);
         }
         CDxMesh::ToD3DMatrix(&sMatrix, &m_cBackFrame);
         sMatrix = MultiplyMatrix(sMatrix, ScaleMatrix(0.75f));

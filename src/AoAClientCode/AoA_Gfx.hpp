@@ -153,7 +153,7 @@ class CAoAGfxBase : public CDx7Api
 };
 
 // how fast the field of view changes, radians a millisecond
-#define GFX_FOV_SPEED 0.000872665f
+#define GFX_FOV_SPEED ((float)(3.14159265 * 50.0 / 180.0 / 1000.0))   // 50 degrees a second
 
 extern float g_fGfxFov;       // 0x5c5030 75 degrees (placeholder name)
 

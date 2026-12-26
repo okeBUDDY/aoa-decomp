@@ -75,7 +75,7 @@ void CDxWinBtn::SetState(int iState, const SWinColor* psColor, const SRect* psTe
     int iNow = GetState();
     if (psColor)
     {
-        m_asStates[iState].m_sColor = *psColor;
+        (SWinColor&)m_asStates[iState].m_sColor = *psColor;
         if (iState == iNow)
             m_pcBlock->SetColor(m_iBlock, &m_asStates[iNow].m_sColor);
     }
@@ -87,7 +87,7 @@ void CDxWinBtn::SetState(int iState, const SWinColor* psColor, const SRect* psTe
     }
     if (psTextColor)
     {
-        m_asStates[iState].m_sTextColor = *psTextColor;
+        (SWinColor&)m_asStates[iState].m_sTextColor = *psTextColor;
         m_cText.SetColor(&m_asStates[iNow].m_sTextColor);
     }
     m_asStates[iState].m_bColor = psColor != NULL;

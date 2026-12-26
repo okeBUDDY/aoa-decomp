@@ -326,52 +326,25 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
     m_bViewed = true;
 }
 
-// turns all points by a matrix, and back
-static inline void TurnPoints(CVector* pvVecs, const CMatrix* pcMatrix, unsigned int uNum)
-{
-    for (unsigned int i = 0; i < uNum; i++)
-    {
-        CVector& rvVec = pvVecs[i];
-        float fZ = (pcMatrix->m_vDir.z * rvVec.z + pcMatrix->m_vRight.z * rvVec.x) + (pcMatrix->m_vUp.z * rvVec.y);
-        float fY = (pcMatrix->m_vUp.y * rvVec.y + (pcMatrix->m_vDir.y * rvVec.z)) + pcMatrix->m_vRight.y * rvVec.x;
-        float fX = (pcMatrix->m_vUp.x * rvVec.y + (pcMatrix->m_vDir.x * rvVec.z)) + pcMatrix->m_vRight.x * rvVec.x;
-        rvVec.Set(fX, fY, fZ);
-    }
-}
-static inline void TurnPointsBack(const CMatrix* pcMatrix, CVector* pvVecs, unsigned char ucNum)
-{
-    for (unsigned int i = 0; i < ucNum; i++)
-    {
-        CVector& rvVec = pvVecs[i];
-        float fZ = (pcMatrix->m_vDir.z * rvVec.z + (pcMatrix->m_vDir.y * rvVec.y)) + rvVec.x * pcMatrix->m_vDir.x;
-        float fY = (pcMatrix->m_vUp.z * rvVec.z + (pcMatrix->m_vUp.x * rvVec.x)) + (pcMatrix->m_vUp.y * rvVec.y);
-        float fX = (pcMatrix->m_vRight.z * rvVec.z + (pcMatrix->m_vRight.x * rvVec.x)) + pcMatrix->m_vRight.y * rvVec.y;
-        rvVec.x = fX;
-        rvVec.y = fY;
-        rvVec.z = fZ;
-    }
-}
-
 // FUNCTION: 0x4f9f20 ?GetScreenRect@CGfxItemBase@@QAE_NPAUSRect@@PAUSGfxPoint@@PAUSView@CDx7Api@@@Z
-// Near miss: 8 bytes, the two factors of one product in the first loop over the corners.
 bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SView* pView)
 {
 #line 460 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
     AOA_ASSERT(psRect);
     if (!m_bScreen)
     {
-        m_bScreen = true;
+        bool& rbScreen = m_bScreen;     // stored through a reference: that decides the order of factors below
+        rbScreen = true;
         CVarArray<CVector> cPoints(true);
         m_cBox.GetCorners(cPoints);
         OnBoxChanged(m_cBox);
-        TurnPoints(&cPoints[0], (CMatrix*)GetWorldMatrix(), cPoints.m_uCount);
-        CFrame* pcFrame = (CFrame*)&pView->m_cFrame.m_vRight;
-        TurnPointsBack((CMatrix*)pcFrame, &cPoints[0], cPoints.m_uCount);
+        GetWorldMatrix()->TransformAll(&cPoints[0], cPoints.GetCount());
+        ((CMatrix*)&pView->m_cFrame.m_vRight)->TransformBackAll(cPoints.m_pacList, cPoints.GetCount());
         float fCenterX = (float)pView->m_iCenterX;
         float fCenterY = (float)pView->m_iCenterY;
         float fScale = pView->m_fUnk98;
         CVector vPos = GetWorldPosRef() - *(CVector*)&pView->m_vPos;
-        pcFrame->TransformBack(&vPos);
+        ((CFrame*)&pView->m_cFrame.m_vRight)->TransformBack(&vPos, false);
         if (vPos.z < pView->m_fNearZ)
         {
             m_vScreen.x = -1.0f;

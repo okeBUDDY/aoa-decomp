@@ -485,7 +485,7 @@ void CAoAComm::RemoveChatListener(IChatListener* pListener)
     }
 }
 
-// Near miss: the loop's two pointers are set in the other order (9 bytes).
+// Near miss: 3 bytes, the register in which piRange moves on (edx in the exe, ecx here).
 // FUNCTION: 0x4876a0 ?Init@CAoAComm@@QAEXG@Z
 void CAoAComm::Init(WORD wPort)
 {
@@ -515,6 +515,7 @@ void CAoAComm::Init(WORD wPort)
     const int* piRange = s_aaaiIntervals[0][0];
     for (i = 0; i < UPDATE_RANGES; i++, piRange += INTERVAL_COLUMNS)
     {
+        const int* paiRow = s_aaaiIntervals[0][i];
         float fRange = (float)*piRange;
         m_afRangeSquare[i] = fRange * fRange;
         m_apiIntervals[i] = new int[UPDATE_COUNT];
@@ -525,40 +526,40 @@ void CAoAComm::Init(WORD wPort)
         memset(m_apiIntervals2[i], 0, UPDATE_COUNT * sizeof(int));
         memset(m_apiIntervals3[i], 0, UPDATE_COUNT * sizeof(int));
         memset(m_apiIntervals4[i], 0, UPDATE_COUNT * sizeof(int));
-        m_apiIntervals[i][UPDATE_TURN_Z] = s_aaaiIntervals[0][i][1];
-        m_apiIntervals[i][UPDATE_TURN_Y] = s_aaaiIntervals[0][i][2];
-        m_apiIntervals[i][UPDATE_TURN_X] = s_aaaiIntervals[0][i][3];
-        m_apiIntervals[i][UPDATE_UNK3C_Z] = s_aaaiIntervals[0][i][4];
-        m_apiIntervals[i][UPDATE_UNK3C_Y] = s_aaaiIntervals[0][i][5];
-        m_apiIntervals[i][UPDATE_UNK3C_X] = s_aaaiIntervals[0][i][6];
-        m_apiIntervals[i][UPDATE_UNK48_Z] = s_aaaiIntervals[0][i][7];
-        m_apiIntervals[i][UPDATE_UNK48_Y] = s_aaaiIntervals[0][i][8];
-        m_apiIntervals[i][UPDATE_UNK48_X] = s_aaaiIntervals[0][i][9];
-        m_apiIntervals[i][UPDATE_ALL] = s_aaaiIntervals[0][i][10];
-        m_apiIntervals[i][UPDATE_CONTROLS] = s_aaaiIntervals[0][i][11];
-        m_apiIntervals[i][UPDATE_UNKE8] = s_aaaiIntervals[0][i][12];
-        m_apiIntervals[i][UPDATE_VELOCITY] = s_aaaiIntervals[0][i][13];
-        m_apiIntervals[i][UPDATE_UNK60] = s_aaaiIntervals[0][i][14];
-        m_apiIntervals[i][UPDATE_POSITION] = s_aaaiIntervals[0][i][15];
-        m_apiIntervals[i][UPDATE_AXES] = s_aaaiIntervals[0][i][16];
-        m_apiIntervals[i][UPDATE_RIGHT] = s_aaaiIntervals[0][i][17];
-        m_apiIntervals[i][UPDATE_ANY] = s_aaaiIntervals[0][i][18];
-        m_apiIntervals[i][UPDATE_FULL] = s_aaaiIntervals[0][i][19];
-        m_apiIntervals[i][UPDATE_GUNS] = s_aaaiIntervals[0][i][20];
-        m_apiIntervals[i][UPDATE_GUESS] = s_aaaiIntervals[0][i][21];
-        m_apiIntervals[i][UPDATE_TARGETS] = s_aaaiIntervals[0][i][22];
-        m_apiIntervals[i][UPDATE_THROTTLE] = s_aaaiIntervals[0][i][23];
-        m_apiIntervals[i][UPDATE_HITS] = s_aaaiIntervals[0][i][24];
-        m_apiIntervals[i][UPDATE_PING] = s_aaaiIntervals[0][i][25];
-        m_apiIntervals[i][UPDATE_FPS] = s_aaaiIntervals[0][i][26];
-        m_apiIntervals[i][UPDATE_SHIELDS] = s_aaaiIntervals[0][i][27];
-        m_apiIntervals[i][UPDATE_DAMAGE] = s_aaaiIntervals[0][i][28];
-        m_apiIntervals[i][UPDATE_ECM] = s_aaaiIntervals[0][i][29];
-        m_apiIntervals[i][UPDATE_CHECKSUM] = s_aaaiIntervals[0][i][30];
-        m_apiIntervals[i][UPDATE_SCORE] = s_aaaiIntervals[0][i][31];
-        m_apiIntervals[i][UPDATE_STATS] = s_aaaiIntervals[0][i][32];
-        m_apiIntervals[i][UPDATE_UNK42] = s_aaaiIntervals[0][i][33];
-        m_apiIntervals[i][UPDATE_ALLIED] = s_aaaiIntervals[0][i][34];
+        m_apiIntervals[i][UPDATE_TURN_Z] = paiRow[1];
+        m_apiIntervals[i][UPDATE_TURN_Y] = paiRow[2];
+        m_apiIntervals[i][UPDATE_TURN_X] = paiRow[3];
+        m_apiIntervals[i][UPDATE_UNK3C_Z] = paiRow[4];
+        m_apiIntervals[i][UPDATE_UNK3C_Y] = paiRow[5];
+        m_apiIntervals[i][UPDATE_UNK3C_X] = paiRow[6];
+        m_apiIntervals[i][UPDATE_UNK48_Z] = paiRow[7];
+        m_apiIntervals[i][UPDATE_UNK48_Y] = paiRow[8];
+        m_apiIntervals[i][UPDATE_UNK48_X] = paiRow[9];
+        m_apiIntervals[i][UPDATE_ALL] = paiRow[10];
+        m_apiIntervals[i][UPDATE_CONTROLS] = paiRow[11];
+        m_apiIntervals[i][UPDATE_UNKE8] = paiRow[12];
+        m_apiIntervals[i][UPDATE_VELOCITY] = paiRow[13];
+        m_apiIntervals[i][UPDATE_UNK60] = paiRow[14];
+        m_apiIntervals[i][UPDATE_POSITION] = paiRow[15];
+        m_apiIntervals[i][UPDATE_AXES] = paiRow[16];
+        m_apiIntervals[i][UPDATE_RIGHT] = paiRow[17];
+        m_apiIntervals[i][UPDATE_ANY] = paiRow[18];
+        m_apiIntervals[i][UPDATE_FULL] = paiRow[19];
+        m_apiIntervals[i][UPDATE_GUNS] = paiRow[20];
+        m_apiIntervals[i][UPDATE_GUESS] = paiRow[21];
+        m_apiIntervals[i][UPDATE_TARGETS] = paiRow[22];
+        m_apiIntervals[i][UPDATE_THROTTLE] = paiRow[23];
+        m_apiIntervals[i][UPDATE_HITS] = paiRow[24];
+        m_apiIntervals[i][UPDATE_PING] = paiRow[25];
+        m_apiIntervals[i][UPDATE_FPS] = paiRow[26];
+        m_apiIntervals[i][UPDATE_SHIELDS] = paiRow[27];
+        m_apiIntervals[i][UPDATE_DAMAGE] = paiRow[28];
+        m_apiIntervals[i][UPDATE_ECM] = paiRow[29];
+        m_apiIntervals[i][UPDATE_CHECKSUM] = paiRow[30];
+        m_apiIntervals[i][UPDATE_SCORE] = paiRow[31];
+        m_apiIntervals[i][UPDATE_STATS] = paiRow[32];
+        m_apiIntervals[i][UPDATE_UNK42] = paiRow[33];
+        m_apiIntervals[i][UPDATE_ALLIED] = paiRow[34];
         m_apiIntervals2[i][UPDATE_TURN_Z] = s_aaaiIntervals[1][i][1];
         m_apiIntervals2[i][UPDATE_TURN_Y] = s_aaaiIntervals[1][i][2];
         m_apiIntervals2[i][UPDATE_TURN_X] = s_aaaiIntervals[1][i][3];

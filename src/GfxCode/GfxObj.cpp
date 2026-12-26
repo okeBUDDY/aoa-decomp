@@ -242,11 +242,11 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
         {
             CSimpleVarArray<CVector> cPoints;
             m_cBox.GetCrossCorners(cPoints);
-            m_cNode.GetMatrix()->TransformAll(cPoints.GetList(), ceCorners);
-            pcView->TransformBackAll(cPoints.GetList(), ceCorners);
+            m_cNode.GetMatrix()->TransformAll(&cPoints[0], ceCorners);
+            pcView->TransformBackAll(cPoints.m_pacList, ceCorners);
             for (unsigned int i = 0; i < ceCorners; i++)
             {
-                CVector& rvPoint = cPoints[i];
+                CVector& rvPoint = cPoints.m_pacList[i];
                 rvPoint.z += fPosZ;
                 float fScale = iScale / rvPoint.z;
                 rvPoint.x = (rvPoint.x + vView.x) * fScale;
@@ -461,7 +461,6 @@ static inline void TurnNormal(const CMatrix* pcMatrix, CVector* pvVec)
 static inline float GetFrameWay(float fSpeed) { return fSpeed / (g_dwFps + 1); }
 
 // FUNCTION: 0x505390 ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
-// Near miss (8 bytes): only the stack places of fLowX, fLowY and one temporary.
 bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
 {
     CFrame* pcFrame = pcOther->m_cNode.GetMatrix();
@@ -474,28 +473,26 @@ bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
     int aiLowest[3];
     CVector avCorners[ceCorners];
     CVector vWay;
-    float fLowY = 0;
-    float fLowZ = 0;
-    float fLowX = 0;
+    CVector vLow(0, 0, 0);
     for (int i = 0; i < ceCorners; i++)
     {
         CVector& rvCorner = avCorners[i];
         rvCorner = m_avCorners[i];
         rvCorner.SetDiff(rvCorner, GetPos());
         pcFrame->TransformBack(&rvCorner, false);
-        if (fLowX > rvCorner.x)
+        if (vLow.x > rvCorner.x)
         {
             aiLowest[0] = i;
-            fLowX = rvCorner.x;
+            vLow.x = rvCorner.x;
         }
-        if (fLowY > rvCorner.y)
+        if (vLow.y > rvCorner.y)
         {
             aiLowest[1] = i;
-            fLowY = rvCorner.y;
+            vLow.y = rvCorner.y;
         }
-        if (fLowZ > rvCorner.z)
+        if (vLow.z > rvCorner.z)
         {
-            fLowZ = rvCorner.z;
+            vLow.z = rvCorner.z;
             aiLowest[2] = i;
         }
         rvCorner += vRel;

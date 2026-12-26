@@ -38,8 +38,8 @@ int SMeshFace::FindCorner(int iVertex) const
     return GetIndex(*this, 2) == iVertex ? 2 : 3;
 }
 
-// FUNCTION: 0x503830 ?Set@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
-// FUNCTION: 0x503870 ?Set@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
+// FUNCTION: 0x503830 ?Assign@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
+// FUNCTION: 0x503870 ?Assign@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
 
 // FUNCTION: 0x5038b0 ?Remove@?$CVarArray@USFaceEdges@@@@QAEXJJ@Z
 // FUNCTION: 0x5039a0 ?Add@?$CVarArray@USFaceEdges@@@@QAEIIPBUSFaceEdges@@@Z

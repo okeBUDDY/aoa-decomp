@@ -200,8 +200,6 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
     }
 }
 
-// the ctors Create inlines call it, so keep it out of line
-#pragma auto_inline(off)
 // FUNCTION: 0x4d3180
 void CShipSystem::Reset()
 {
@@ -228,7 +226,6 @@ void CShipSystem::Reset()
     m_b98 = false;
     m_b99 = false;
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x4d3210
 void CShipSystem::SetEnabled(bool bEnabled)
