@@ -402,7 +402,6 @@ void CGfxTgtBracket::DrawCorners(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x50cfd0 ?DrawBottom@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: the exe works out y - i in every round; here it becomes a counter of its own.
 void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;

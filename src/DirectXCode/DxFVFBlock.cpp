@@ -247,11 +247,10 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
         if (psBlock->uRectCount == 8)
         {
             SRect sRect;
-            WORD wVertex = psBlock->m_uFirstVertex;
-            int iWidth = psRect->right - 2 * psWidth->x - psRect->left + 1;
-            int iHeight = psRect->bottom - 2 * psWidth->y - psRect->top + 1;
-            // the corners
+            int iWidth = (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
+            int iHeight = psRect->GetHeight() - 2 * psWidth->y;
             sRect.SetArea(psRect->left, psRect->top, psWidth->x, psWidth->y);
+            WORD wVertex = psBlock->m_uFirstVertex;
             m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
             wVertex += VERTICES_PER_RECT;
             sRect.SetArea(psRect->left, psRect->top + psWidth->y + iHeight, psWidth->x, psWidth->y);
@@ -270,7 +269,7 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
             sRect.SetArea(psRect->left + psWidth->x, psRect->top + psWidth->y + iHeight, iWidth, psWidth->y);
             m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
             wVertex += VERTICES_PER_RECT;
-            sRect.SetArea(psRect->left, psRect->top + psWidth->y, psWidth->x, iHeight);
+            sRect.SetPosSize(psRect->left, psRect->top + psWidth->y, psWidth->x, iHeight);
             m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
             wVertex += VERTICES_PER_RECT;
             sRect.SetArea(psRect->left + psWidth->x + iWidth, psRect->top + psWidth->y, psWidth->x, iHeight);
@@ -279,9 +278,9 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
         else if (psBlock->uRectCount == 4)
         {
             SRect sRect;
+            int iWidth = (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
+            int iHeight = psRect->GetHeight();
             WORD wVertex = psBlock->m_uFirstVertex;
-            int iWidth = psRect->right - 2 * psWidth->x - psRect->left + 1;
-            int iHeight = psRect->bottom - psRect->top + 1;
             sRect.SetArea(psRect->left + psWidth->x, psRect->top, iWidth, psWidth->y);
             m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
             wVertex += VERTICES_PER_RECT;
@@ -297,9 +296,9 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
         else if (psBlock->uRectCount == 3)
         {
             SRect sRect;
+            int iWidth = (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
+            int iHeight = psRect->GetHeight();
             WORD wVertex = psBlock->m_uFirstVertex;
-            int iWidth = psRect->right - 2 * psWidth->x - psRect->left + 1;
-            int iHeight = psRect->bottom - psRect->top + 1;
             sRect.SetArea(psRect->left + psWidth->x, psRect->top, iWidth, iHeight);
             m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
             wVertex += VERTICES_PER_RECT;

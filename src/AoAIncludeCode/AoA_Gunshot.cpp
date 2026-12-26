@@ -252,8 +252,6 @@ inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
     }
 }
 
-// NEAR MISS: six instructions: where the zero of the first loop's i stands among the
-// position's copies.
 // FUNCTION: 0x491520
 void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 {
@@ -310,7 +308,7 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
     pcShot->m_vDir = vAim * (float)pcGun->m_usSpeed;
     CVector vShip(pcShooter->m_sState.m_vUnk054.x, pcShooter->m_sState.m_vUnk054.y, pcShooter->m_sState.m_vUnk054.z);
     ((CVector&)pcShot->m_vDir) += vShip;
-    pcShot->SetSpeed(((CVector&)pcShot->m_vDir).GetLength());
+    pcShot->m_fSpeed = ((CVector&)pcShot->m_vDir).GetLenRoot();
     ((CVector&)pcShot->m_vDir).Normalize();
     const D3DVECTOR& rvPos = *pcItem->GetWorldPos();
     pcShot->SetPos(rvPos);

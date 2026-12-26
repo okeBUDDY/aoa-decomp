@@ -58,7 +58,7 @@ public:
     WORD Enable(bool bKeep);                             // 0x52b410 a rectangle
     WORD AddFrame(bool bKeep);                           // 0x52b4f0 a bevelled one
     void SetFramePosition(int iVertex, const RECT* prc, float fBevel, float fZ, float fRhw);   // 0x52b620
-    WORD AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const SIZE& rcSegments);   // 0x52b740
+    WORD AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const struct SDxTexSize& rcSegments);   // 0x52b740
 
     // vertex values
     void SetVertex(int iVertex, float fX, float fY, float fZ);                  // 0x52bdf0

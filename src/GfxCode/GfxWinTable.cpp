@@ -1006,10 +1006,8 @@ void CGfxWinTable::SelectRow(int iRow)
 }
 
 // FUNCTION: 0x4f5ff0 ?EditCell@CGfxWinTable@@QAEXPAUSGfxTableCell@@@Z
-// Near miss: one temporary too few in front of the last OnEdit.
 void CGfxWinTable::EditCell(SGfxTableCell* psCell)
 {
-    CGfxTxtWin* pcEdit;
     if (psCell && psCell->m_bEditable)
     {
         if (psCell == m_psEditCell)
@@ -1023,7 +1021,10 @@ void CGfxWinTable::EditCell(SGfxTableCell* psCell)
             rc.right = m_rcClient.right;
         rc.Offset(-m_rcClient.left, -m_rcClient.top);
         m_pcEdit->SetRect((RECT*)&rc);
-        if (!m_pcNotify || !m_pcEdit || m_pcNotify->OnEdit(GetTag(), psCell, true, m_pcEdit))
+        bool bOk = true;
+        if (m_pcNotify && m_pcEdit)
+            bOk = m_pcNotify->OnEdit(GetTag(), psCell, true, m_pcEdit);
+        if (bOk)
         {
             m_pcEdit->ClearLastRow();
             if (!psCell->m_cText.IsEmpty())
@@ -1035,16 +1036,15 @@ void CGfxWinTable::EditCell(SGfxTableCell* psCell)
             return;
         }
         m_psEditCell = NULL;
-        pcEdit = m_pcEdit;
+        m_pcEdit->Hide();
     }
     else
     {
         if (m_pcNotify && m_psEditCell && m_pcEdit)
             m_pcNotify->OnEdit(m_dwTag, m_psEditCell, false, m_pcEdit);
         m_psEditCell = NULL;
-        pcEdit = m_pcEdit;
+        m_pcEdit->Hide();
     }
-    pcEdit->Hide();
 }
 
 // Is the point in the rectangle?

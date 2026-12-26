@@ -591,7 +591,6 @@ char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax)
 }
 
 // FUNCTION: 0x56d400 ?Encrypt@CCipher@@QAEXPAEIPBE@Z
-// Near-miss: same structure; the original keeps bA on the stack and the index in eax.
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 {
     if (uLen < 2)
@@ -600,27 +599,31 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
     if (pbKey != NULL)
         pbK = pbKey;
     uLen--;
+    BYTE bA, bOld;
     unsigned int i = 0;
     do
     {
-        BYTE bA = pbK[(BYTE)(i + 3)] + pbData[i];
-        BYTE bB = bA ^ (BYTE)(pbK[(BYTE)(i + 4)] + pbData[i + 1]) ^ pbK[(BYTE)i];
-        pbData[i + 1] = bB;
-        pbData[i] = pbK[(BYTE)(i + 1)] ^ bA ^ bB;
+        bA = pbK[(BYTE)(i + 3)] + pbData[i];
+        bOld = bA;
+        bA ^= (pbK[(BYTE)(i + 4)] + pbData[i + 1]) ^ pbK[(BYTE)i];
+        pbData[i + 1] = bA;
+        pbData[i] = pbK[(BYTE)(i + 1)] ^ bOld ^ bA;
         i++;
     } while (i < uLen);
     int j = uLen - 1;
     do
     {
-        BYTE bC = pbData[j] ^ pbK[(BYTE)(j + 2)] ^ pbData[j + 1];
-        pbData[j + 1] = bC;
-        pbData[j] = pbK[(BYTE)(j + 3)] ^ pbData[j] ^ bC;
+        bA = pbData[j];
+        bOld = bA;
+        bA ^= pbK[(BYTE)(j + 2)] ^ pbData[j + 1];
+        pbData[j + 1] = bA;
+        pbData[j] = pbK[(BYTE)(j + 3)] ^ bOld ^ bA;
         j--;
     } while (j != 0);
 }
 
 // FUNCTION: 0x56d4f0 ?Decrypt@CCipher@@QAEXPAEIPBE@Z
-// Near-miss like Encrypt: the original keeps uLen in edx and the index in ecx, spilling uLen.
+// Near miss: in the second loop the exe works out pbK[] ^ pbData[i] first and then puts pbData[i + 1] to it.
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 {
     if (uLen < 2)
@@ -629,25 +632,25 @@ void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
     const BYTE* pbK = m_abState;
     if (pbKey != NULL)
         pbK = pbKey;
-    uLen--;
+    BYTE bA, bOld;
     unsigned int i = 1;
     do
     {
-        BYTE bD = pbData[i + 1];
-        BYTE bE = pbData[i];
-        BYTE bA = bE ^ bD ^ pbK[(BYTE)(i + 3)];
+        bA = pbData[i + 1];
+        bOld = bA;
+        bA ^= pbData[i] ^ pbK[(BYTE)(i + 3)];
         pbData[i] = bA;
-        pbData[i + 1] = pbK[(BYTE)(i + 2)] ^ bD ^ bA;
+        pbData[i + 1] = pbK[(BYTE)(i + 2)] ^ bOld ^ bA;
         i++;
-    } while (i <= uLen);
-    unsigned int j = uLen;
+    } while (i <= (uLen - 1));
+    i = uLen - 1;
     do
     {
-        BYTE bE = pbData[j];
-        BYTE bD = pbData[j + 1];
-        BYTE bC = bD ^ (pbK[(BYTE)(j + 1)] ^ bE);
-        pbData[j] = bC - pbK[(BYTE)(j + 3)];
-        pbData[j + 1] = (pbK[(BYTE)j] ^ bD ^ bC) - pbK[(BYTE)(j + 4)];
-        j--;
-    } while (j != (unsigned int)-1);
+        bA = pbData[i + 1];
+        bOld = pbData[i + 1];
+        bA ^= pbData[i] ^ pbK[(BYTE)(i + 1)];
+        pbData[i] = bA - pbK[(BYTE)(i + 3)];
+        pbData[i + 1] = (pbK[(BYTE)i] ^ bOld ^ bA) - pbK[(BYTE)(i + 4)];
+        i--;
+    } while (i != -1);
 }

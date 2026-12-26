@@ -660,7 +660,7 @@ void CGameListenerList::RemoveRequest(DWORD dwId)
 }
 
 // FUNCTION: 0x4c7090 ?AddMessage@CGameListenerList@@QAEXPAUSSquadMessage@@@Z
-// Near-miss: registers; the original keeps MoveItem's second index in the parameter slot.
+// Near miss: registers only; in MoveItem's first loop the byte offset lives in ebx and the count on the stack.
 void CGameListenerList::AddMessage(SSquadMessage* pMsg)
 {
     SStationEntry sEntry;
@@ -669,7 +669,8 @@ void CGameListenerList::AddMessage(SSquadMessage* pMsg)
     sEntry.m_cStr18 = pMsg->m_acArgB;
     sEntry.m_dwUnk24 = pMsg->m_dwId;
     sEntry.m_dwUnk28 = pMsg->m_byType;
-    m_cRequests.MoveItem(m_cRequests.Add(sEntry), 0);
+    unsigned int uNew = m_cRequests.Add(sEntry);
+    m_cRequests.MoveItem(uNew, 0);
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
         m_cListeners[i]->SquadEvent13();
 }

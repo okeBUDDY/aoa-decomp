@@ -170,7 +170,5 @@ SWinPoint* CDxTextBlock::GetSize(int iLine)
 // FUNCTION: 0x552370 ?Remove@?$CVarArray@USWord@CDxTextBlock@@@@QAEXJJ@Z
 // FUNCTION: 0x5524d0 ?Add@?$CVarArray@USWord@CDxTextBlock@@@@QAEIIPBUSWord@CDxTextBlock@@@Z
 // FUNCTION: 0x552740 ?Add@?$CVarArray@VCDxFVFBlock@@@@QAEIIPBVCDxFVFBlock@@@Z
-// NEAR MISS: the exe calls CIndexList::operator= (0x456930) in both copy loops, ours expands it. It matches as soon as
-// that operator is larger than 387 for the compiler's inline budget (ours 229); no wording of that size is known.
 // (0x456930 is CIndexList<CDxFVFBlock::SBlock>::operator=)
 // FUNCTION: 0x5529d0 ??_FCDxFVFBlock@@QAEXXZ

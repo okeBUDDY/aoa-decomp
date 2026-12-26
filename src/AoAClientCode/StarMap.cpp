@@ -8,6 +8,7 @@ extern CRandom* g_pRandom;                          // 0x5e34ec
 
 #define STAR_COUNT  3000
 #define STAR_DIST   10000
+#define SQ(a)       ((a) * (a))
 
 // FUNCTION: 0x47cbe0 ?SetSize@CStarMap@@QAEXHH@Z
 void CStarMap::SetSize(int iWidth, int iHeight)
@@ -18,11 +19,11 @@ void CStarMap::SetSize(int iWidth, int iHeight)
     m_iCenterY = iHeight / 2;
 }
 
-// Near miss: 4 bytes, the order of the terms of an index.
 // FUNCTION: 0x47cc10 ?MakeStars@CStarMap@@QAEXXZ
 void CStarMap::MakeStars()
 {
     float fX, fY, fZ, fLeft;
+    int iFlip;
     m_cStars.SetSize(STAR_COUNT);
     m_cPoints.SetSize(STAR_COUNT);
     int iAxis = 0;
@@ -35,11 +36,12 @@ void CStarMap::MakeStars()
             {
                 fX = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fY = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fLeft = (float)STAR_DIST * STAR_DIST - fX * fX - fY * fY;
+                fLeft = (float)STAR_DIST * STAR_DIST - SQ(fX) - SQ(fY);
             }
             while (fLeft < 0);
             fZ = sqrt(fLeft);
-            if (g_pRandom->RandUpTo(1) == 1)
+            iFlip = g_pRandom->RandUpTo(1);
+            if (iFlip == 1)
                 fZ = -fZ;
             break;
         case 1:
@@ -47,11 +49,12 @@ void CStarMap::MakeStars()
             {
                 fX = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fZ = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fLeft = (float)STAR_DIST * STAR_DIST - fX * fX - fZ * fZ;
+                fLeft = (float)STAR_DIST * STAR_DIST - SQ(fX) - SQ(fZ);
             }
             while (fLeft < 0);
             fY = sqrt(fLeft);
-            if (g_pRandom->RandUpTo(1) == 1)
+            iFlip = g_pRandom->RandUpTo(1);
+            if (iFlip == 1)
                 fY = -fY;
             break;
         case 2:
@@ -59,11 +62,12 @@ void CStarMap::MakeStars()
             {
                 fZ = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fY = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fLeft = (float)STAR_DIST * STAR_DIST - fZ * fZ - fY * fY;
+                fLeft = (float)STAR_DIST * STAR_DIST - SQ(fZ) - SQ(fY);
             }
             while (fLeft < 0);
             fX = sqrt(fLeft);
-            if (g_pRandom->RandUpTo(1) == 1)
+            iFlip = g_pRandom->RandUpTo(1);
+            if (iFlip == 1)
                 fX = -fX;
             iAxis = 0;
             break;

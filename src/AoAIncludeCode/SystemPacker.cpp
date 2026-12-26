@@ -39,9 +39,9 @@ static DWORD* g_pdwIntervals;           // 0x5e3b34
 // Whether part i may be sent now; if so its next time is set and it is counted.
 static inline bool IsDue(int i)
 {
-    if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pTimer->GetNow())
+    if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pTimer->m_dwNow)
     {
-        DWORD dwNow = g_pTimer->GetNow();
+        DWORD dwNow = g_pTimer->m_dwNow;
         g_psSent->m_adwNext[i] = dwNow + g_pdwIntervals[i];
         g_psSent->m_adwSent[i]++;
         return true;

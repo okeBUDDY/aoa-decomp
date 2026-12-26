@@ -69,7 +69,8 @@ int CDxCapShipMesh::Unknown5()
 
 // FUNCTION: 0x521220 ??_GCDxCapShipMesh@@UAEPAXI@Z
 // FUNCTION: 0x521240 ??1CDxCapShipMesh@@UAE@XZ
-// Near miss: the list in m_cBlock is taken apart one level less deep in the exe.
+// NEAR MISS: matches as soon as anything above needs a copy of ~CGfxList of its own (then its clean-up states go); the exe
+// has no such function left, so it was one that the linker dropped, or one we do not know.
 CDxCapShipMesh::~CDxCapShipMesh()
 {
 }
@@ -259,8 +260,19 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
         pcSfx->Follow(pcObj);
 }
 
+// Helpers of BuildDummies; which calls VC6 expands there hangs on their number.
+inline CGfxMesh* GetMeshAt(CGfxObj* pcObj, unsigned int u) { return pcObj->m_cMeshes.GetItemAt(u); }
+inline void SetMeshScale(CDxDynamicMesh* pcMesh, int iScale)
+{
+    pcMesh->m_iScale = iScale;
+    pcMesh->m_bMoved = true;
+}
+inline void SetQuadPos(CDxQuad* pcQuad, const CVector& rvPos) { pcQuad->m_vPos = rvPos; }
+inline CMatrix* GetDummyFrame(CGfxDummy* pcDummy) { return &pcDummy->m_cNode.m_cFrame; }
+inline const CGfxBox* GetDummyBox(const CGfxDummy* pcDummy) { return &pcDummy->m_cBox; }
+inline CStr& GetDummyFile(CGfxDummy* pcDummy) { return pcDummy->m_cUnk218; }
+
 // FUNCTION: 0x522180 ?BuildDummies@CDxCapShipMesh@@QAEXXZ
-// Near miss: the exe keeps GetItemAt (0x5229a0) a call and holds 0 in ebp.
 void CDxCapShipMesh::BuildDummies()
 {
     if (!m_pcSystems)
@@ -268,42 +280,42 @@ void CDxCapShipMesh::BuildDummies()
     for (CLinkIDNode<CGfxDummy, unsigned int>* pcNode = m_pcObj->m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxDummy* pcDummy = pcNode->m_pcItem;
-        if (!pcDummy)
-            continue;
-        if (pcDummy->m_dwUnk248 == ceDummyShield)
+        if (pcDummy)
         {
-            CGfxDummy cDummy;
-            CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0]), true);
-            CMeshStates& rcStates = (CMeshStates&)cDummy.m_cStates;
-            SetMeshState(rcStates, D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-            SetMeshState(rcStates, D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-            SetMeshState(rcStates, D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-            SetMeshState(rcStates, D3DRENDERSTATE_LIGHTING, FALSE);
-            cDummy.m_sColor = MakeColor(0x2d, 0x55, 0x9f, 0x32);
-            SetMeshState(rcStates, D3DRENDERSTATE_ZENABLE, TRUE);
-            SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-            cDummy.m_dwUnk214 = CDxDynamicMesh::ceScaleFull;
-            CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("shieldsphere");
-#line 492
-            AOA_ASSERT(pcGfxObj);
-            CDxDynamicMesh* pcMesh = m_cMeshMgr.Add(pcGfxObj->m_cMeshes.GetItemAt(0), &cDummy);
-            unsigned int uShield = 0;
-            SShield& rsShield = m_cShields.AddNewItem(&uShield);
-            rsShield.m_pcMesh = pcMesh;
-            rsShield.m_fRadius = pcDummy->m_fRadius;
-            rsShield.m_fRange = rsShield.m_fRadius * (1.0f / 6.0f);
-            pcDummy->m_dwUnk14c = uShield;
-            pcMesh->m_bOn = true;
-            pcMesh->SetSize(&pcDummy->m_cBox, false);
-            pcMesh->SetFrame(&pcDummy->m_cNode.m_cFrame, true);
-        }
-        if (pcDummy->m_dwUnk208 == ceDummyObj)
-        {
-            if (!pcDummy->m_cUnk218.IsEmpty())
+            if (pcDummy->m_dwUnk248 == ceDummyShield)
             {
-                CGfxObj* pcObj = (CGfxObj*)g_cResMgr.Load(pcDummy->m_cUnk218.Str());
-                if (pcObj)
+                CGfxDummy cDummy;
+                CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0]), true);
+                CMeshStates& rcStates = (CMeshStates&)cDummy.m_cStates;
+                SetMeshState(rcStates, D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+                SetMeshState(rcStates, D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+                SetMeshState(rcStates, D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+                SetMeshState(rcStates, D3DRENDERSTATE_LIGHTING, FALSE);
+                cDummy.m_sColor = MakeColor(0x2d, 0x55, 0x9f, 0x32);
+                SetMeshState(rcStates, D3DRENDERSTATE_ZENABLE, TRUE);
+                SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+                cDummy.m_dwUnk214 = CDxDynamicMesh::ceScaleFull;
+                CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("shieldsphere");
+#line 492
+                AOA_ASSERT(pcGfxObj);
+                CDxDynamicMesh* pcMesh = m_cMeshMgr.Add(GetMeshAt(pcGfxObj, 0), &cDummy);
+                unsigned int uShield = 0;
+                SShield& rsShield = m_cShields.AddNewItem(&uShield);
+                rsShield.m_pcMesh = pcMesh;
+                rsShield.m_fRadius = pcDummy->m_fRadius;
+                rsShield.m_fRange = rsShield.m_fRadius * (1.0f / 6.0f);
+                pcDummy->m_dwUnk14c = uShield;
+                pcMesh->m_bOn = true;
+                pcMesh->SetSize(GetDummyBox(pcDummy), false);
+                pcMesh->SetFrame(GetDummyFrame(pcDummy), true);
+            }
+            if (pcDummy->m_dwUnk208 == ceDummyObj)
+            {
+                if (!GetDummyFile(pcDummy).IsEmpty())
                 {
+                    CGfxObj* pcObj = (CGfxObj*)g_cResMgr.Load(GetDummyFile(pcDummy).Str());
+                    if (!pcObj)
+                        continue;
                     SetMeshState(ToMeshStates(pcDummy->m_cStageStates[0]), D3DTSS_COLOROP, D3DTOP_MODULATE);
                     SetMeshState((CMeshStates&)pcDummy->m_cStates, D3DRENDERSTATE_LIGHTING, TRUE);
                     pcDummy->m_sColor = MakeColor(0xff, 0xff, 0xff, 0xff);
@@ -316,20 +328,22 @@ void CDxCapShipMesh::BuildDummies()
                         pcDxObj->Show(false);
                     }
                     CDxDynamicMesh* pcMesh = m_cMeshMgr.Add(pcObj, pcDummy);
-                    pcMesh->m_iScale = pcDummy->m_dwUnk214;
-                    pcMesh->m_bMoved = true;
+                    SetMeshScale(pcMesh, pcDummy->m_dwUnk214);
                     pcMesh->SetColor(0xffffffff);
-                    pcMesh->SetFrame(&pcDummy->m_cNode.m_cFrame, false);
-                    pcMesh->SetSize(&pcDummy->m_cBox, true);
+                    pcMesh->SetFrame(GetDummyFrame(pcDummy), false);
+                    pcMesh->SetSize(GetDummyBox(pcDummy), true);
                 }
-            }
-            else
-            {
-                CDxQuad* pcQuad = m_cPoster.AddDummy(pcDummy);
-                pcQuad->m_vPos = pcDummy->GetPos();
-                pcQuad->SetSize(pcDummy->m_cBox.m_vMax.x - pcDummy->m_cBox.m_vMin.x + 1.0f,
-                    pcDummy->m_cBox.m_vMax.y - pcDummy->m_cBox.m_vMin.y + 1.0f);
-                pcQuad->SetAxes(-(const CVector&)pcDummy->m_cNode.m_cFrame.m_vRight, (const CVector&)pcDummy->m_cNode.m_cFrame.m_vUp);
+                else
+                {
+                    CDxQuad* pcQuad = m_cPoster.AddDummy(pcDummy);
+                    SetQuadPos(pcQuad, pcDummy->GetPos());
+                    float fWidth = pcDummy->m_cBox.m_vMax.x - pcDummy->m_cBox.m_vMin.x + 1.0f;
+                    float fHeight = pcDummy->m_cBox.m_vMax.y - pcDummy->m_cBox.m_vMin.y + 1.0f;
+                    pcQuad->SetSize(fWidth, fHeight);
+                    CVector vRight;
+                    vRight = -(const CVector&)pcDummy->m_cNode.m_cFrame.m_vRight;
+                    pcQuad->SetAxes(vRight, (const CVector&)pcDummy->m_cNode.m_cFrame.m_vUp);
+                }
             }
         }
     }

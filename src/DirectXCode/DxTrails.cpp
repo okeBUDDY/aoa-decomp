@@ -103,9 +103,9 @@ static inline void NextVertex(CVector*& rpvPos, DWORD*& rpdwColor, float*& rpfUV
     rpfUV += uStride;
 }
 
+static inline void SetPoint(float* pfPos, const CVector& rvPos) { *(CVector*)pfPos = rvPos; }
+
 // FUNCTION: 0x55e090 ?Update@CDxTrails@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: the calls are the same; in the loop the exe writes both vertices before it moves on to the next place, ours keeps a copy of
-// the old place, and other registers follow from that.
 void CDxTrails::Update(CDx7Api::SView* psView)
 {
     for (CTrailNode* pcNode = m_cTrails.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -146,7 +146,7 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                 SLinePathPoint* psFirst = psInfo->m_cPath.GetAt(iFirst);
                 float fLength = 0;
                 SLinePathPoint* psPoint = psInfo->m_cPath.GetNext();
-                *pvPos = psFirst->m_vPos - CVector(psPoint->m_vDir.x * TRAIL_BEHIND, psPoint->m_vDir.y * TRAIL_BEHIND, psPoint->m_vDir.z * TRAIL_BEHIND);
+                SetPoint((float*)pvPos, psFirst->m_vPos - CVector(psPoint->m_vDir.x * TRAIL_BEHIND, psPoint->m_vDir.y * TRAIL_BEHIND, psPoint->m_vDir.z * TRAIL_BEHIND));
                 *pdwColor = 0;
                 pfUV[0] = 0;
                 pfUV[1] = 0.5f;
@@ -170,19 +170,19 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                     else
                         fWidth = 1.0f;
                     fWidth += (255 - dwAlpha) * (30.0f / 255.0f);
-                    DWORD dwColor = (dwAlpha << 24) | 0xffffff;
                     vSide *= fWidth;
-                    *pvPos = psPoint->m_vPos - vSide;
-                    *pdwColor = dwColor;
+                    SetPoint((float*)pvPos, psPoint->m_vPos - vSide);
+                    *pdwColor = (dwAlpha << 24) | 0xffffff;
                     pfUV[0] = fLength;
                     pfUV[1] = 0.1953125f;
                     NextVertex(pvPos, pdwColor, pfUV, uStride);
-                    *pvPos = psPoint->m_vPos + vSide;
-                    *pdwColor = dwColor;
+                    SetPoint((float*)pvPos, psPoint->m_vPos + vSide);
+                    *pdwColor = (dwAlpha << 24) | 0xffffff;
                     pfUV[0] = fLength;
                     pfUV[1] = 0.8046875f;
                     NextVertex(pvPos, pdwColor, pfUV, uStride);
-                    fLength += psPoint->m_fLength * 0.00125f;
+                    float fStep = psPoint->m_fLength;
+                    fLength += fStep * 0.00125f;
                     psPoint = psInfo->m_cPath.GetNext();
                 }
             }
@@ -195,11 +195,12 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                     DWORD dwAge = psView->m_dwTime - psPoint->m_dwTime;
                     if (dwAge > dwLife)
                         dwAge = dwLife;
+                    DWORD dwFadeStart = dwLife - LINE_FADE;
                     DWORD dwFade;
-                    if (dwAge < dwLife - LINE_FADE)
+                    if (dwAge < dwFadeStart)
                         dwFade = 0;
                     else
-                        dwFade = dwAge - (dwLife - LINE_FADE);
+                        dwFade = dwAge - dwFadeStart;
                     DWORD dwAlpha = (160 - dwFade * 160 / LINE_FADE) << 24;
                     if (psPrev)
                         psInfo->m_cLines.AddLine(&psPrev->m_vPos, dwAlpha | 0x696969, &psPoint->m_vPos, (psInfo->m_dwColor & 0xffffff) | dwAlpha);
@@ -208,7 +209,8 @@ void CDxTrails::Update(CDx7Api::SView* psView)
                 }
             }
         }
-        psInfo->SetLast(vPos, psView->m_dwTime);
+        psInfo->m_vLast = vPos;
+        psInfo->m_dwLastTime = psView->m_dwTime;
     }
     SetLastTime(psView->m_dwTime);
 }

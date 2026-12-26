@@ -233,8 +233,11 @@ void CDxSurface::SetZBuffer(int iWidth, int iHeight, int iBits)
     }
 }
 
+// reports the cause in the report log before the assert ends the program
+#define DX_ASSERT_LOG(exp, args) \
+    if (!(exp)) { g_cReportLog.Printf args; g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", #exp, __FILE__, __LINE__); _exit(2); }
+
 // FUNCTION: 0x548f10 ?Allocate@CDxSurface@@QAE_NI_N0@Z
-// Near miss: the backup error block sits after the first loop instead of the second, and i * size is added the other way round in the second.
 bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup)
 {
 #define m_bConfigInit m_bUnk96
@@ -252,12 +255,15 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup
         m_ddsd.dwBackBufferCount = uSurfaceCount - 1;
         m_ddsd.dwFlags |= DDSD_BACKBUFFERCOUNT;
         if (!(m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) || g_pcGfx->m_iMode == 2)
-            m_ddsd.ddsCaps.dwCaps |= DDSCAPS_COMPLEX | DDSCAPS_FLIP;
+        {
+            m_ddsd.ddsCaps.dwCaps |= DDSCAPS_COMPLEX;
+            m_ddsd.ddsCaps.dwCaps |= DDSCAPS_FLIP;
+        }
     }
     CStr cDesc(0x1000);
     m_cSurfaceList.SetSize(uSurfaceCount);
     m_cSurfaceList.Fill(0);
-    SDxSurfaceBuffer* psInfo = &m_cSurfaceList[0];
+    SDxSurfaceBuffer* psInfo = m_cSurfaceList.m_pacList;
     HRESULT hr;
     do
     {
@@ -356,13 +362,8 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup
                 sDesc.ddpfPixelFormat = psInfo->sDDSD.ddpfPixelFormat;
                 psInfo->piDxSurfaceBkp = NULL;
                 HRESULT ret = piDD->CreateSurface(&sDesc, &psInfo->piDxSurfaceBkp, NULL);
-                if (ret)
-                {
-                    g_cReportLog.Printf("(Error) CreateSurface Backup failed : (%s) (%s)", DxErrorString(ret),
-                        DxSurfaceString(&cDesc, &sDesc));
-                }
 #line 504
-                AOA_ASSERT(ret == DD_OK);
+                DX_ASSERT_LOG(ret == DD_OK, ("(Error) CreateSurface Backup failed : (%s) (%s)", DxErrorString(ret), DxSurfaceString(&cDesc, &sDesc)));
                 DxLog(g_pDx7Api, "Bkp Surface Created[%d]: [%s]", i, DxSurfaceString(&cDesc, &sDesc));
             }
         }
@@ -954,7 +955,7 @@ void CDxSurface::Unlock(int iIndex, RECT* prc)
 #pragma auto_inline(on)
 
 // FUNCTION: 0x54ad90 ?BlendRect@CDxSurface@@QAEJPAUtagRECT@@K@Z
-// Near miss: the original loads all of the rectangle before adding the area's corner..
+// Near miss: the exe keeps piSurface in memory, so it has to weigh less than hr.
 HRESULT CDxSurface::BlendRect(RECT* prc, DWORD dwColor)
 {
     HRESULT hr = E_NOTIMPL;
@@ -968,23 +969,28 @@ HRESULT CDxSurface::BlendRect(RECT* prc, DWORD dwColor)
         piSurface = rcBuf.piDxSurface;
     if (piSurface)
     {
-        SRect rc;
+        SRect rcFrom;
+        RECT rc;
         if (prc)
         {
-            rc = *(SRect*)prc;
+            rcFrom = *(SRect*)prc;
+            rc = *(RECT*)&rcFrom;
             rc.left += m_rcArea.left;
             rc.top += m_rcArea.top;
             rc.right += m_rcArea.left;
             rc.bottom += m_rcArea.top;
         }
         else
-            rc = m_rcArea;
+        {
+            rcFrom = m_rcArea;
+            rc = *(RECT*)&rcFrom;
+        }
         rc.right++;
         rc.bottom++;
         DDBLTFX sFx;
         sFx.dwSize = sizeof(sFx);
         sFx.dwFillColor = PackColor(dwColor);
-        hr = piSurface->Blt((RECT*)&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
+        hr = piSurface->Blt(&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
         if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING)
         {
 #line 1271
@@ -1005,17 +1011,19 @@ HRESULT CDxSurface::Fill(RECT* prc, int iArg)
     IDirectDrawSurface7* piSurface = rcBuf.piDxSurface;
     if (piSurface)
     {
+        DWORD dwFill = iArg;
         DDBLTFX sFx;
+        SRect rc;
         sFx.dwSize = sizeof(sFx);
-        RECT rc = *prc;
+        rc = *(SRect*)prc;
         rc.left += m_rcArea.left;
         rc.right += m_rcArea.left;
         rc.top += m_rcArea.top;
         rc.bottom += m_rcArea.top;
         rc.right++;
         rc.bottom++;
-        sFx.dwFillColor = iArg;
-        hr = piSurface->Blt(&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
+        sFx.dwFillColor = dwFill;
+        hr = piSurface->Blt((RECT*)&rc, NULL, NULL, DDBLT_COLORFILL, &sFx);
         if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING)
         {
 #line 1324
@@ -1052,17 +1060,16 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
 }
 
 // FUNCTION: 0x54b150 ?Blit@CDxSurface@@QAEJPAV1@PAUtagPOINT@@PAUSRect@@@Z
-// Near miss: the original loads all of the rectangle before adding the area's corner..
 HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc)
 {
     SDxSurfaceBuffer& rcBuf = m_cSurfaceList[m_uCurrent];
     DWORD dwKey = rcBuf.m_bColorKey && m_bOpaque ? DDBLTFAST_SRCCOLORKEY : DDBLTFAST_NOCOLORKEY;
-    SRect rc;
+    SRect rcFrom;
+    RECT rc;
     if (prc)
     {
-        SRect rcPart;
-        rcPart = *prc;
-        rc = rcPart;
+        rcFrom = *prc;
+        rc = *(RECT*)&rcFrom;
         rc.left += m_rcArea.left;
         rc.top += m_rcArea.top;
         rc.right += m_rcArea.left;
@@ -1070,14 +1077,13 @@ HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc)
     }
     else
     {
-        SRect rcAll;
-        rcAll = m_rcArea;
-        rc = rcAll;
+        rcFrom = m_rcArea;
+        rc = *(RECT*)&rcFrom;
     }
-    rc.right++;
     rc.bottom++;
+    rc.right++;
     HRESULT hr = pcDest->m_cSurfaceList[pcDest->m_uCurrent].piDxSurface->BltFast(ppt->x, ppt->y,
-        rcBuf.piDxSurface, (RECT*)&rc, dwKey);
+        rcBuf.piDxSurface, &rc, dwKey);
     if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING)
     {
         if (hr == DDERR_INVALIDRECT)
@@ -1101,17 +1107,22 @@ HRESULT CDxSurface::BltTo(IDirectDrawSurface7* piDest, RECT* prcDest, int iIndex
     memset(&sFx, 0, sizeof(sFx));
     sFx.dwSize = sizeof(sFx);
     SDxSurfaceBuffer& rcBuf = m_cSurfaceList[iIndex];
+    SRect rcFrom;
     RECT rc;
     if (prcSrc)
     {
-        rc = *prcSrc;
+        rcFrom = *(SRect*)prcSrc;
+        rc = *(RECT*)&rcFrom;
         rc.left += m_rcArea.left;
         rc.top += m_rcArea.top;
         rc.right += m_rcArea.left;
         rc.bottom += m_rcArea.top;
     }
     else
-        rc = *(RECT*)&m_rcArea;
+    {
+        rcFrom = m_rcArea;
+        rc = *(RECT*)&rcFrom;
+    }
     prcDest->right++;
     prcDest->bottom++;
     rc.right++;

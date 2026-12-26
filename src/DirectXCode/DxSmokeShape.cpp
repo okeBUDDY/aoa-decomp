@@ -41,7 +41,8 @@ void CFxShape::operator=(const CFxShape& rcOther)
     m_cFrame = rcOther.m_cFrame;
     m_cWorld = rcOther.m_cWorld;
     m_vPos = rcOther.m_vPos;
-    m_vDir = rcOther.m_vDir;
+    CVector& rvDir = m_vDir;
+    rvDir = rcOther.m_vDir;
     m_cKeys = rcOther.m_cKeys;
     UpdateWorld();
 }

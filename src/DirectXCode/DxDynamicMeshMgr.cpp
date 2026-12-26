@@ -169,8 +169,24 @@ void CDxDynamicMesh::SetFrame(CMatrix* pcMatrix, bool bNow)
     }
 }
 
+// the length of the line through a box of this size (placeholder name)
+static inline float GetSpaceDiagonal(float fX, float fY, float fZ)
+{
+    float fSq = fX * fX + fY * fY + fZ * fZ;
+    return (float)sqrt(fSq);
+}
+
+static inline void MovePoints(CVector* pvPoints, unsigned int uCount, const D3DVECTOR& rvMove)
+{
+    for (unsigned int i = 0; i < uCount; i++)
+    {
+        pvPoints[i].x += rvMove.x;
+        pvPoints[i].y += rvMove.y;
+        pvPoints[i].z += rvMove.z;
+    }
+}
+
 // FUNCTION: 0x524ee0 ?UpdateVertices@CDxDynamicMesh@@AAEXXZ
-// Near miss: the exe keeps the scale in memory.
 void CDxDynamicMesh::UpdateVertices()
 {
     if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0 || !m_bOn)
@@ -183,11 +199,13 @@ void CDxDynamicMesh::UpdateVertices()
         vScale = m_vScale;
         break;
     case ceScaleUniform:
-        if (m_vScale.x < m_vScale.y)
-            vScale.SetAll(m_vScale.x);
-        else
-            vScale.SetAll(m_vScale.y);
+    {
+        float fScale = m_vScale.x < m_vScale.y ? m_vScale.x : m_vScale.y;
+        vScale.x = fScale;
+        vScale.y = fScale;
+        vScale.z = fScale;
         break;
+    }
     case ceScaleNone:
         vScale.Set(1.0f, 1.0f, 1.0f);
         break;
@@ -195,7 +213,7 @@ void CDxDynamicMesh::UpdateVertices()
     float fX = (m_cBox.m_vMax.x - m_cBox.m_vMin.x + 1.0f) * vScale.x;
     float fY = (m_cBox.m_vMax.y - m_cBox.m_vMin.y + 1.0f) * vScale.y;
     float fZ = (m_cBox.m_vMax.z - m_cBox.m_vMin.z + 1.0f) * vScale.z;
-    m_fRadius = sqrtf(fX * fX + fY * fY + fZ * fZ);
+    m_fRadius = GetSpaceDiagonal(fX, fY, fZ);
 
     float* pfTo = (float*)m_cVertices.GetList();
     for (unsigned int i = 0; i < m_cLODList.GetCount(); i++)
@@ -208,10 +226,21 @@ void CDxDynamicMesh::UpdateVertices()
         while (pfTo < pfEnd)
         {
             pfTo[0] = vScale.x * pfFrom[0];
-            pfTo[1] = vScale.y * pfFrom[1];
-            pfTo[2] = vScale.z * pfFrom[2];
-            m_cFrame.Rotate((CVector*)pfTo);
-            *(CVector*)pfTo += (const CVector&)m_cFrame.m_vPos;
+            pfTo[1] = (vScale.y * pfFrom[1]);
+            float fSZ = vScale.z * pfFrom[2];
+            pfTo[2] = fSZ;
+            float fZ = (m_cFrame.m_vUp.z * pfTo[1]);
+            fZ += (m_cFrame.m_vRight.z * pfTo[0]);
+            fZ += (m_cFrame.m_vDir.z * fSZ);
+            float fY = (m_cFrame.m_vUp.y * pfTo[1]);
+            fY += (m_cFrame.m_vRight.y * pfTo[0]);
+            fY += m_cFrame.m_vDir.y * fSZ;
+            pfTo[0] = (float)((float)(m_cFrame.m_vUp.x * pfTo[1]) + m_cFrame.m_vRight.x * pfTo[0] + (m_cFrame.m_vDir.x * fSZ));
+            pfTo[1] = fY;
+            pfTo[2] = fZ;
+            pfTo[0] += m_cFrame.m_vPos.x;
+            pfTo[1] += m_cFrame.m_vPos.y;
+            pfTo[2] += m_cFrame.m_vPos.z;
             pfTo += m_uStride;
             pfFrom += m_uStride;
         }
@@ -221,8 +250,7 @@ void CDxDynamicMesh::UpdateVertices()
     {
         unsigned int uCount = m_cCenters.GetCount();
         m_cFrame.RotateAll(m_cCenters.GetList(), uCount);
-        for (unsigned int i = 0; i < uCount; i++)
-            m_cCenters[i] += (const CVector&)m_cFrame.m_vPos;
+        MovePoints(m_cCenters.GetList(), uCount, m_cFrame.m_vPos);
         m_cSort.SetSize(uCount);
     }
     m_bMoved = false;
@@ -258,7 +286,6 @@ void CDxDynamicMesh::Rebuild()
 }
 
 // FUNCTION: 0x525470 ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
-// Near miss: 14 bytes, the order of the two factors of x in fCos.
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     if (!s_cCounter.IsTurn(m_cUser.m_pcUser, psView->m_dwTime))
@@ -282,13 +309,13 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     {
         SLOD* psLOD = &m_cLODList[i];
         bool bShown = false;
-        float fSize = (m_fRadius + m_fRadius) * psView->m_fUnk98 / m_fDist;
-        float fCos = (psView->m_cFrame.m_vDir.z * m_vDir.z + m_vDir.x * psView->m_cFrame.m_vDir.x) + psView->m_cFrame.m_vDir.y * m_vDir.y;
+        float fSize = ((float)((m_fRadius + m_fRadius)) * psView->m_fUnk98 / m_fDist);
+        float fCos = ((float)(psView->m_cFrame.m_vDir.z * m_vDir.z) + m_vDir.x * psView->m_cFrame.m_vDir.x) + psView->m_cFrame.m_vDir.y * m_vDir.y;
         bool bInRange = fSize >= psLOD->m_fMinSize && fSize < psLOD->m_fMaxSize;
         if (fCos > 0.5f)
         {
             if (fSize > 10.0f)
-                fCos = (float)cos((float)acos(fCos) - (float)asin(m_fRadius / m_fDist));
+                fCos = ((float)cos((float)acos(fCos) - (float)asin(m_fRadius / m_fDist)));
             if (fCos >= 0.0f && fCos >= psView->m_fMinCos && (uCount <= 1 || bInRange))
                 bShown = true;
         }
@@ -324,7 +351,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     else
         vToCamera -= (const CVector&)m_cFrame.m_vPos;
     CVector vDir = vToCamera;
-    float fLen = sqrtf((float)(vDir.x * vDir.x) + (float)(vDir.z * vDir.z) + (float)(vDir.y * vDir.y));
+    float fLen = (float)sqrt(vDir.z * vDir.z + (vDir.x * vDir.x) + vDir.y * vDir.y);
     if (fLen != 0.0f)
         vDir /= fLen;
     if (vDir.Dot(m_vSortDir) < 0.7071f)

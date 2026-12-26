@@ -340,7 +340,6 @@ SWinTableImage* CWinTable::GetCellImage(int iRow, int iCol)
 }
 
 // FUNCTION: 0x5160b0 ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
-// Near miss: the original loads the wheel notches into a register first (8 lines).
 CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
@@ -356,7 +355,11 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
         cCols[pcColNode->m_pcItem->m_iIndex] = pcColNode->m_pcItem;
     bool bOver = HitTest(iX, iY);
     if (m_pcSlider && bOver && pcMouse->m_bWheelMoved)
-        m_pcSlider->Step(pcMouse->m_iWheel * (m_iLines / -3));
+    {
+        int iWheel = pcMouse->m_iWheel;
+        CWinSlider* pcSlider = m_pcSlider;
+        pcSlider->Step(iWheel * (m_iLines / -3));
+    }
     if (bOver && pcMouse->m_bShowCursor)
     {
         iX -= m_sScreen.left;
@@ -378,7 +381,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
             }
         }
         int iLine = 0;
-        if (iCol >= 0)
+        if (iCol >= 0 && m_pcTopRow)
         {
             int iTop = m_sInner.top;
             for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode; pcRowNode = pcRowNode->m_pcNext)

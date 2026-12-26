@@ -343,7 +343,6 @@ inline float Normalize(CVector& rvVec)
     return fLen;
 }
 
-// NEAR MISS: only ebx and esi are swapped, the zero of the whole function shares a register with i in the exe.
 // FUNCTION: 0x4e8a70 ?FindSeeker@CTargetingAI@@QAEPAVCTargetSeeker@@PAVCGfxItemBase@@@Z
 CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
 {
@@ -369,9 +368,9 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
     }
     cByDist.Sort();
     const DWORD* pdwOrder = cByDist.m_pdwOrder;
-    for (i = 0; i < cByDist.GetCount(); i++, pdwOrder++)
+    for (i = 0; i < cByDist.GetCount(); i++)
     {
-        SSortItem& rsItem = cByDist[*pdwOrder];
+        SSortItem& rsItem = cByDist[pdwOrder[i]];
         unsigned int uSeeker = rsItem.m_dwData;
         CTargetSeeker* pcSeeker = m_cSeekers[uSeeker];
         CVector vStart;

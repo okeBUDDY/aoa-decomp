@@ -14,8 +14,25 @@ inline bool IsAlnum(BYTE c)
 
 enum { CHAT_TO_PLAYER = 1, CHAT_TO_SQUAD = 2 };
 
-// NEAR MISS: with "\\s:" the exe still tests pcName, so it stores both NULLs at the start; ours knows the result there. The
-// shared "return false" stands behind "Player Not Found" in the exe, and the last Set uses other registers.
+// the first uLen characters of pcText; like CStr::Set, but it reads the size back from the string
+inline void AllocPart(CStr& rcStr, unsigned int uLen)
+{
+    if (rcStr.m_pcStr != 0)
+        delete [] rcStr.m_pcStr;
+    rcStr.m_uAlloc = uLen;
+    rcStr.m_uLength = 0;
+    rcStr.m_pcStr = new char[rcStr.m_uAlloc + 1];
+    rcStr.m_pcStr[0] = '\0';
+}
+
+inline void SetPart(CStr& rcStr, const char* pcText, unsigned int uLen)
+{
+    AllocPart(rcStr, uLen + 1);
+    memcpy(rcStr.m_pcStr, pcText, uLen);
+    rcStr.m_pcStr[uLen] = '\0';
+    rcStr.UpdateLength();
+}
+
 // FUNCTION: 0x49ffc0 ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
 bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
 {
@@ -94,6 +111,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             pcName = pcSelf->m_szName;
                             pcEnd = pcName + strlen(pcName) + 1;
                         }
+                        pc = pcNext + 1;
                     }
                     else
                     {
@@ -121,9 +139,9 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             {
                                 psMsg->m_bUnk84 = true;
                                 psMsg->m_cUnk78 = "Player Not Found";
-                                return false;
+                                goto Fail;
                             }
-                            psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
+                            psMsg->m_cTarget.AddUnk4c(pcSelf->GetNetId());
                         }
                     }
                 }
@@ -142,17 +160,11 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                     }
                     if (*pc == ':')
                         pc++;
-                    if (!*pc)
-                        goto Fail;
-                    if (!pc[1])
-                        goto Fail;
-                    if (psMsg->m_cTarget.m_cUnk38.m_uCount)
-                        ;
-                    else
-                        goto Fail;
+                    if (!*pc || !pc[1] || !psMsg->m_cTarget.m_cUnk38.m_uCount)
+                        return false;
                 }
                 if (pcName && pcEnd)
-                    psMsg->m_cUnk68.Set(pcName, pcEnd - pcName);
+                    SetPart(psMsg->m_cUnk68, pcName, pcEnd - pcName);
             }
         }
         else if (!psMsg->m_cTarget.HasConditions(1))

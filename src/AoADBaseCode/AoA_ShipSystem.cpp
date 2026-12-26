@@ -27,7 +27,7 @@ static DWORD s_dwNextSystemId = 1;    // 0x5da444
 // FUNCTION: 0x4d2de0 ??1CLifeLinkItem@@UAE@XZ
 // FUNCTION: 0x443700 ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
 // FUNCTION: 0x4d4f80 ?Notify@CLifeLinker@@QAEHKKK@Z
-// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDataList@VCClassView@@@@QAEXXZ
+// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDataList@VCShipSystem@@@@QAEXXZ
 // FUNCTION: 0x4d2f00 ??_GCLifeLinkItem@@UAEPAXI@Z
 // FUNCTION: 0x4d63e0 ??_GCDamageScaleShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4d6b10 ??_GCShipSystemType7@@UAEPAXI@Z
@@ -754,9 +754,13 @@ void CShipSystems::RemoveAllSystems()
     RecountSystems();
 }
 
+// Adds a system that has no definition yet (placeholder name).
+static inline CShipSystem* MakeSystem(CShipSystems* pcSystems, const CStr& rcName, int eType)
+{
+    return pcSystems->AddSystem(rcName, eType);
+}
+
 // FUNCTION: 0x4d4e70 ?CopyFrom@CShipSystems@@QAEXPAV1@_N@Z
-// Near miss: 15 bytes, eax, ecx and edx rotated in the loop and in the Notify. In the exe pcSrc is a variable of its own, not a temporary:
-// any second use of it gives all registers, but none was found that makes no code.
 void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
 {
     if (!bAppend)
@@ -764,7 +768,7 @@ void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
     for (CPtrDNode<CShipSystem>* pcNode = pcSrc->m_cSystems.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
         CShipSystem* pcSys = pcNode->GetItem();
-        CShipSystem* pcNew = AddSystem(CStr(""), pcSys->m_iType);
+        CShipSystem* pcNew = MakeSystem(this, CStr(""), pcSys->m_iType);
         pcNew->CopyFrom(pcSys, true);
     }
     Notify(0, 2, (unsigned long)this);

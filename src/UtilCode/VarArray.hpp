@@ -174,8 +174,8 @@ void CVarArray<T>::MoveItem(unsigned int uFrom, unsigned int uTo)
     if (uFrom > uTo)
     {
         T tItem = m_pacList[uFrom];
-        for (; uFrom > uTo; uFrom--)
-            m_pacList[uFrom] = m_pacList[uFrom - 1];
+        while (uFrom > uTo)
+            m_pacList[uFrom--] = m_pacList[uFrom - 1];
         m_pacList[uTo] = tItem;
     }
     else
@@ -185,8 +185,8 @@ void CVarArray<T>::MoveItem(unsigned int uFrom, unsigned int uTo)
         if (m_bSimpleCopy && uMove > 1)
             memcpy(&m_pacList[uFrom], &m_pacList[uFrom + 1], uMove * sizeof(T));
         else
-            for (; uFrom < uTo; uFrom++)
-                m_pacList[uFrom] = m_pacList[uFrom + 1];
+            while (uFrom < uTo)
+                m_pacList[uFrom++] = m_pacList[uFrom + 1];
         m_pacList[uTo] = tItem;
     }
 }
@@ -219,14 +219,14 @@ void CVarArray<T>::Remove(long lStart, long lEnd)
             {
                 m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
             }
-        long lRemoved = lEnd - lStart + 1;
+        long lRemoved = lEnd + 1 - lStart;
         m_uCount = m_uCount - lRemoved;
         m_uFree = m_uFree + lRemoved;
         return;
     }
-    unsigned int uRemoved = m_uCount - lStart;
+    long lRemoved = (long)m_uCount - lStart;
     m_uCount = lStart;
-    m_uFree = m_uFree + uRemoved;
+    m_uFree = m_uFree + lRemoved;
 }
 
 template <class T>

@@ -53,18 +53,24 @@ bool CGfxObj::SetTime(DWORD dwTime)
     return bMoved;
 }
 
+static inline void ClearName(CStr& rcName) { rcName.Set(NULL); }
+
+// empties the lists of parts
+static inline void ClearLists(CGfxObj* pcObj)
+{
+    pcObj->m_cMeshes.RemoveAll();
+    pcObj->m_cDummies.RemoveAll();
+    pcObj->m_cBoxes.RemoveAll();
+    pcObj->m_cLights.RemoveAll();
+    pcObj->m_cMats.RemoveAll();
+}
+
 // FUNCTION: 0x504260 ?Clear@CGfxObj@@QAEXXZ
-// Near miss: 0 bytes with UnlinkAll written out here (its last call as RemoveAll), one more
-// inline level around the last four RemoveAll, and 10 empty inline calls at the end (a probe).
 void CGfxObj::Clear()
 {
     UnlinkAll();
-    m_cMeshes.RemoveAll();
-    m_cDummies.RemoveAll();
-    m_cBoxes.RemoveAll();
-    m_cLights.RemoveAll();
-    m_cMats.RemoveAll();
-    m_cName.Set(NULL);
+    ClearLists(this);
+    ClearName(m_cName);
 }
 
 // FUNCTION: 0x504410 ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
@@ -163,41 +169,55 @@ void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView, bool bCorners
         UpdateCorners();
 }
 
+// turns a vector into the world, without the position
+static inline void TurnVector(CMatrix* pcMatrix, CVector& rvVec)
+{
+    float fZ = (pcMatrix->m_vRight.z * rvVec.x + (pcMatrix->m_vDir.z * rvVec.z)) + (pcMatrix->m_vUp.z * rvVec.y);
+    float fY = (pcMatrix->m_vRight.y * rvVec.x + pcMatrix->m_vDir.y * rvVec.z) + pcMatrix->m_vUp.y * rvVec.y;
+    float fX = (pcMatrix->m_vDir.x * rvVec.z + pcMatrix->m_vUp.x * rvVec.y) + (pcMatrix->m_vRight.x * rvVec.x);
+    rvVec.x = fX;
+    rvVec.y = fY;
+    rvVec.z = fZ;
+}
+
+static inline void MoveVector(CVector* pvVec, const CVector& rvWay)
+{
+    *pvVec += rvWay;
+}
+
 // FUNCTION: 0x5047e0 ?UpdateCorners@CGfxObj@@QAEXXZ
-// Near miss: the terms of the sums are ordered differently.
 void CGfxObj::UpdateCorners()
 {
-    if (!m_bCorners)
+    if (m_bCorners)
+        return;
+    CMatrix& rcMatrix = *m_cNode.GetMatrix();
+    CMatrix* pcMatrix = &rcMatrix;
+    CVector vLowest(0, 0, 0);
+    for (int i = 0; i < ceCorners; i++)
     {
-        CMatrix* pcMatrix = m_cNode.GetMatrix();
-        CVector vLowest(0, 0, 0);
-        for (int i = 0; i < ceCorners; i++)
+        m_avCorners[i] = m_cCorners[i];
+        TurnVector(pcMatrix, m_avCorners[i]);
+        if (vLowest.x >= m_avCorners[i].x)
         {
-            m_avCorners[i] = m_cCorners[i];
-            pcMatrix->Transform(&m_avCorners[i]);
-            if (vLowest.x >= m_avCorners[i].x)
-            {
-                vLowest.x = m_avCorners[i].x;
-                m_aiLowest[0] = i;
-            }
-            if (vLowest.y >= m_avCorners[i].y)
-            {
-                vLowest.y = m_avCorners[i].y;
-                m_aiLowest[1] = i;
-            }
-            if (vLowest.z >= m_avCorners[i].z)
-            {
-                vLowest.z = m_avCorners[i].z;
-                m_aiLowest[2] = i;
-            }
-            m_avCorners[i] += *(CVector*)&pcMatrix->m_vPos;
+            vLowest.x = m_avCorners[i].x;
+            m_aiLowest[0] = i;
         }
-        m_bCorners = true;
+        if (vLowest.y >= m_avCorners[i].y)
+        {
+            vLowest.y = m_avCorners[i].y;
+            m_aiLowest[1] = i;
+        }
+        if (vLowest.z >= m_avCorners[i].z)
+        {
+            vLowest.z = m_avCorners[i].z;
+            m_aiLowest[2] = i;
+        }
+        MoveVector(&m_avCorners[i], *(CVector*)&pcMatrix->m_vPos);
     }
+    m_bCorners = true;
 }
 
 // FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
-// Near miss: the order of three products in the first sum of TransformBackAll.
 void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 {
     if (!m_bProjected && iScale >= 1 && pcViewer)
@@ -207,11 +227,10 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
         CMatrix* pcView = pcViewer->GetMatrix();
         CVector vPos = m_cNode.GetPos() - pcViewer->GetPos();
         CVector vView = vPos;
-        CVector* pvView = &vView;
-        pcView->TransformBack(pvView, false);
+        pcView->TransformBack(&vView, false);
+        m_fViewX = vView.x;
         float fPosY = vView.y;
         float fPosZ = vView.z;
-        m_fViewX = vView.x;
         m_fViewY = -fPosY;
         if (fPosZ <= 0.0f)
         {
@@ -269,13 +288,6 @@ static inline void SwapHits(CVarArray<SGfxHit>& rcHits, int iA, int iB)
 }
 
 // from the frame's axes to the ones that it is given in
-static inline void Turn(CFrame* pcFrame, CVector* pvVec)
-{
-    pvVec->Set((pcFrame->m_vDir.x * pvVec->z + pcFrame->m_vUp.x * pvVec->y) + pcFrame->m_vRight.x * pvVec->x,
-        (pcFrame->m_vRight.y * pvVec->x + pcFrame->m_vDir.y * pvVec->z) + pcFrame->m_vUp.y * pvVec->y,
-        (pcFrame->m_vRight.z * pvVec->x + pcFrame->m_vDir.z * pvVec->z) + pcFrame->m_vUp.z * pvVec->y);
-}
-
 // FUNCTION: 0x504d30 ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* psSel)
 {
@@ -429,8 +441,27 @@ bool CGfxObj::Touches(CGfxObj* pcOther, SGfxTouch* psTouch)
     return true;
 }
 
+// the two flags a mesh needs before a hit counts
+static inline bool IsSizeOk(const CGfxMesh* pcMesh) { return pcMesh->m_bSizeOk; }
+static inline bool IsEnabled(const CGfxMesh* pcMesh) { return pcMesh->m_bEnabled; }
+
+static inline CLinkIDList<CGfxMesh, unsigned int>* GetMeshes(CGfxObj* pcObj) { return &pcObj->m_cMeshes; }
+
+static inline void TurnNormal(const CMatrix* pcMatrix, CVector* pvVec)
+{
+    float fZ = ((pcMatrix->m_vDir.z * pvVec->z) + pcMatrix->m_vRight.z * pvVec->x) + pcMatrix->m_vUp.z * pvVec->y;
+    float fY = (pcMatrix->m_vDir.y * pvVec->z + pcMatrix->m_vUp.y * pvVec->y) + pcMatrix->m_vRight.y * pvVec->x;
+    float fX = (pcMatrix->m_vDir.x * pvVec->z + pcMatrix->m_vUp.x * pvVec->y) + pcMatrix->m_vRight.x * pvVec->x;
+    pvVec->x = fX;
+    pvVec->y = fY;
+    pvVec->z = fZ;
+}
+
+// the way of one frame at that speed
+static inline float GetFrameWay(float fSpeed) { return fSpeed / (g_dwFps + 1); }
+
 // FUNCTION: 0x505390 ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
-// Near miss: GetLengthSq is expanded and the locals are placed differently..
+// Near miss (8 bytes): only the stack places of fLowX, fLowY and one temporary.
 bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
 {
     CFrame* pcFrame = pcOther->m_cNode.GetMatrix();
@@ -440,83 +471,87 @@ bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
     vRel.y = -vRel.y;
 
     // the box in the other object's axes, two of them turned round
+    int aiLowest[3];
     CVector avCorners[ceCorners];
-    float fLowX = 0;
+    CVector vWay;
     float fLowY = 0;
     float fLowZ = 0;
-    int aiLowest[3];
+    float fLowX = 0;
     for (int i = 0; i < ceCorners; i++)
     {
-        avCorners[i] = m_avCorners[i];
-        avCorners[i].x -= GetPos().x;
-        avCorners[i].y -= GetPos().y;
-        avCorners[i].z -= GetPos().z;
-        pcFrame->TransformBack(&avCorners[i], false);
-        if (fLowX > avCorners[i].x)
+        CVector& rvCorner = avCorners[i];
+        rvCorner = m_avCorners[i];
+        rvCorner.SetDiff(rvCorner, GetPos());
+        pcFrame->TransformBack(&rvCorner, false);
+        if (fLowX > rvCorner.x)
         {
-            fLowX = avCorners[i].x;
             aiLowest[0] = i;
+            fLowX = rvCorner.x;
         }
-        if (fLowY > avCorners[i].y)
+        if (fLowY > rvCorner.y)
         {
-            fLowY = avCorners[i].y;
             aiLowest[1] = i;
+            fLowY = rvCorner.y;
         }
-        if (fLowZ > avCorners[i].z)
+        if (fLowZ > rvCorner.z)
         {
-            fLowZ = avCorners[i].z;
+            fLowZ = rvCorner.z;
             aiLowest[2] = i;
         }
-        avCorners[i].x = -(avCorners[i].x + vRel.x);
-        avCorners[i].y = -(avCorners[i].y + vRel.y);
-        avCorners[i].z = avCorners[i].z + vRel.z;
+        rvCorner += vRel;
+        rvCorner.x = -rvCorner.x;
+        rvCorner.y = -rvCorner.y;
     }
 
     // three edges, and the way of the middle until the next frame
-    CVector* apvFrom[4];
     CVector* apvTo[4];
+    CVector* apvFrom[4];
     for (i = 0; i < 3; i++)
     {
-        int iLow = aiLowest[i];
-        int iHigh = iLow & 1 ? iLow - 1 : iLow + 1;
-        apvFrom[i] = &avCorners[iLow];
+        int iHigh = aiLowest[i] & 1 ? aiLowest[i] - 1 : aiLowest[i] + 1;
+        apvFrom[i] = &avCorners[aiLowest[i]];
         apvTo[i] = &avCorners[iHigh];
     }
-    CVector vMiddle;
-    vMiddle = *apvTo[0] - *apvFrom[0];
-    vMiddle *= 0.5f;
-    vMiddle += *apvFrom[0];
-    apvFrom[3] = &vMiddle;
-    CVector vWay = GetVelocity();
-    float fSpeed = sqrtf(vWay.GetLengthSq());
-    float fWay = fSpeed;
-    if (fSpeed == 0.0f)
+    CVector avMiddle[2];
+    int iLines = 3;
+    avMiddle[0] = *apvTo[0] - *apvFrom[0];
+    avMiddle[0] *= 0.5f;
+    avMiddle[0] += *apvFrom[0];
+    apvFrom[3] = avMiddle;
+    vWay = GetVelocity();
+    float fWay = vWay.GetLen();
+    float fSpeed = fWay;
+    if (fWay == 0.0f)
         fSpeed = 1.0f;
-    fWay /= g_dwFps + 1;
-    CVector vEnd = vMiddle;
-    apvTo[3] = &vEnd;
+    fWay = GetFrameWay(fWay);
+    avMiddle[1] = avMiddle[0];
+    apvTo[3] = &avMiddle[1];
     pcFrame->TransformBack(&vWay, false);
     vWay /= fSpeed;
     vWay *= fWay;
-    vEnd += vWay;
-    int iLines = 3;
-    if (fWay > m_fRadius)
+    apvTo[3]->x += vWay.x;
+    apvTo[3]->y += vWay.y;
+    apvTo[3]->z += vWay.z;
+    if (fWay > GetRadius())
         iLines = 4;
 
-    for (CGfxMeshNode* pcNode = pcOther->m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    bool bRet = false;
+    for (CGfxMeshNode* pcNode = GetMeshes(pcOther)->GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
-        CGfxMesh* pcMesh = pcNode->m_pcItem;
-        if (pcMesh->m_bSizeOk && pcMesh->m_bEnabled && pcMesh->Touches(apvFrom, apvTo, iLines, psTouch) == true)
+        CGfxMesh* pcMesh = pcNode->GetItem();
+        if (IsSizeOk(pcMesh) && IsEnabled(pcMesh) && pcMesh->Touches(apvFrom, apvTo, iLines, psTouch) == true)
         {
+            bRet = true;
             if (psTouch->m_bNormal)
             {
-                psTouch->m_vNormal = psTouch->m_vLocalNormal;
-                Turn(pcFrame, &psTouch->m_vNormal);
+                CVector& rvNormal = psTouch->m_vNormal;
+                rvNormal = psTouch->m_vLocalNormal;
+                TurnNormal((CMatrix*)pcFrame, &rvNormal);
             }
-            return true;
+            break;
         }
     }
-    return false;
+    return bRet;
 }
 
 // the direction a matrix looks in

@@ -29,7 +29,6 @@ CGfxDummy::CGfxDummy(const CStr& rcName)
 
 // FUNCTION: 0x50eea0 ??_GCGfxDummy@@UAEPAXI@Z
 // FUNCTION: 0x50eec0 ??1CGfxDummy@@UAE@XZ
-// Near miss: the exe calls Remove for m_cStageStates.
 
 // FUNCTION: 0x50ef60 ?Copy@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::Copy(const CGfxDummy& rcOther)
@@ -169,7 +168,6 @@ static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal)
 }
 
 // FUNCTION: 0x50faf0 ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
-// Near miss: a few instructions are ordered differently.
 bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vStart = rvStart;

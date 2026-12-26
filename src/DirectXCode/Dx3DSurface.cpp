@@ -305,17 +305,24 @@ void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar, bool bForc
         pDevice->SetTransform(D3DTRANSFORMSTATE_PROJECTION, &m_mProjection);
 }
 
+static inline SRect CopyOf(const SRect& rcFrom)
+{
+    SRect rc;
+    rc = rcFrom;
+    return rc;
+}
+
 // FUNCTION: 0x519570 ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
-// Near miss: the exe copies the whole rectangle to the stack before it changes it..
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY)
 {
     if (pDest->m_cSurfaceList[0].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)
     {
-        SRect rc(pDest->m_rcArea.left, pDest->m_rcArea.top, pDest->m_rcArea.right, pDest->m_rcArea.bottom);
+        const SRect& rcTarget = m_pTarget->m_rcArea;
+        SRect rc = CopyOf(pDest->m_rcArea);
         rc.left += m_iX;
-        rc.right = m_pTarget->m_rcArea.right - m_pTarget->m_rcArea.left + rc.left;
+        rc.right = rc.left + (rcTarget.right - rcTarget.left);
         rc.top += m_iY;
-        rc.bottom = m_pTarget->m_rcArea.bottom - m_pTarget->m_rcArea.top + rc.top;
+        rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
         return m_pTarget->BltTo(pDest->m_cSurfaceList[0].piDxSurface, (RECT*)&rc, 0, NULL);
     }
     else

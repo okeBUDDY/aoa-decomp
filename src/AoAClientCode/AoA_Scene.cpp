@@ -557,8 +557,8 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
         pcSelf->Update(m_dwFrameTime);
         if (m_bUnk1b5 && !m_bUnk1b6 && !bKeys && (g_fLookY > 0.0f || g_fLookX > 0.0f))
         {
-            int iDriftX = ROUND(tan(g_fDriftX) * 512.0f);
-            int iDriftY = ROUND(tan(g_fDriftY) * 512.0f);
+            int iDriftX = ROUND(tanf(g_fDriftX) * 512.0f);
+            int iDriftY = ROUND(tanf(g_fDriftY) * 512.0f);
             if (g_cLoginInfo.IsInvertY())
                 iDriftY = -iDriftY;
             g_fLookX -= iDriftX;
@@ -732,9 +732,9 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// NEAR MISS: 14 bytes, only registers: dwControls is in ebx and lPos in edx in the exe, here in edx and edi (their
-// priorities are 7 and 6, one less for dwControls would do). The joystick flag has to come from the other
-// declaration of the login flags; with one declaration for all three reads the zero loses ebp to the flags.
+// NEAR MISS: 10 bytes, only registers: dwControls is in ebx and lPos in edx in the exe, here in edx and edi. dwControls
+// weighs 7 and lPos 6 (weights.py). With m_fTurnY stored in both ways of IsInvertY() the weights turn, but then the 0
+// loses ebp; a second test of lPos around the store of m_fTurnX brings it back (0 bytes on a copy, both ways the same).
 // FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {
@@ -1537,37 +1537,43 @@ struct SScreenPoint : public POINT
     SScreenPoint(int iX, int iY) { x = iX; y = iY; }
 };
 
-// NEAR MISS: 11 bytes: the last sum of the length at the end stands behind the shift of the division by 10, and fsqrt
-// behind its sign shift (470 forms of the vector, the length and both arguments).
+// The length with y and z squared and added first (placeholder name)
+struct CShipVector : public CVector
+{
+    CShipVector(float fX, float fY, float fZ) : CVector(fX, fY, fZ) {}
+    float GetSquare() const { return (x * x) + ((float)(y * y) + (float)(z * z)); }
+    float GetLen() const { return sqrtf(GetSquare()); }
+};
+
 // FUNCTION: 0x44d690 ?DrawFlight@CAoAScene@@QAEXXZ
 void CAoAScene::DrawFlight()
 {
     if (g_pGame->GetSelf()->m_bInSafeZone)
     {
-        for (int i = 0; i < g_pGame->m_pcArena->GetEntryCount(); i++)
-            g_pGame->m_pcArena->SetPercentLock(0.0f, i);
+        for (int i = 0; i < g_pGame->GetArena()->GetEntryCount(); i++)
+            g_pGame->GetArena()->SetPercentLock(0.0f, i);
     }
     else
-        g_pGame->m_pcArena->UpdateLocks();
+        g_pGame->GetArena()->UpdateLocks();
 
-    if (m_bUnk1ba)
-        m_pcTgtWinMgr->Update();
+    if (IsUnk1ba())
+        GetTgtWinMgr()->Update();
     else
         m_pcTgtWins->Update();
 
     if (!m_pcGfx->IsActive())
         m_pcGfx->GetTrails()->Update(g_pDx7Api->GetView());
 
-    if (m_pcGfx->IsActive() && !m_pcOptions->m_bVisible)
+    if (m_pcGfx->IsActive() && !m_pcOptions->IsVisible())
     {
         IDirect3DDevice7* piDevice = m_pcGfx->GetDev();
         // the pictures of the target windows
         unsigned int i;
-        if (m_bUnk1ba)
+        if (IsUnk1ba())
         {
             for (i = 0; i < 3; i++)
             {
-                CAoATgtWin* pcWin = m_pcTgtWinMgr->GetIndexedWin(i);
+                CAoATgtWin* pcWin = GetTgtWinMgr()->GetIndexedWin(i);
                 SGfxElem4424e0* psView = m_pcGfx->GetUnk2af0(i);
                 if (!psView)
                     pcWin->Enable(false);
@@ -1632,34 +1638,34 @@ void CAoAScene::DrawFlight()
             g_pDx7Api->GetTextMgr()->PlaceText(0, m_cDwords[3], NULL, 0xffff0000, 16, &SScreenPoint(m_pcGfx->m_uWidth >> 1, (m_pcGfx->m_uHeight >> 1) - 100), false, 2);
         }
 
-        m_pcPointProjWin->Update(g_pTimer->GetNow());
+        GetPointProjWin()->Update(g_pTimer->GetNow());
         m_pcGfx->ClearPicture(m_pcGfx->GetUnk26e8());
         piDevice->BeginScene();
-        if (m_pcGfx->m_bUnk26e8)
+        if (m_pcGfx->GetUnk26e8())
             m_pcGfx->DrawBackground(0);
         m_pcGfx->DrawStars(0);
         m_pcGfx->DrawWorld(0);
-        m_pcPointProj->Draw(piDevice, 0);
-        m_pcMslDisplay->Update();
-        m_pcMslDisplay->Draw();
+        GetPointProj()->Draw(piDevice, 0);
+        GetMslDisplay()->Update();
+        GetMslDisplay()->Draw();
         m_pcGfx->DrawHud(0);
-        m_pcUserListDx->Update(g_pTimer->GetNow());
-        m_pcUserListDx->Draw(piDevice);
+        GetUserListDx()->Update(g_pTimer->GetNow());
+        GetUserListDx()->Draw(piDevice);
         m_pcOptions->Render(piDevice, 0);
-        if (!m_bUnk1ba)
+        if (!IsUnk1ba())
             m_pcTgtWins->Draw();
         m_pcGfx->DrawPreRendered(0);
-        if (!g_bDrawGfxWins && m_pWndMgr->m_bShowCursor && m_bUnk1b6)
-            m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
+        if (!g_bDrawGfxWins && GetWndMgr()->m_bShowCursor && m_bUnk1b6)
+            m_pcGfx->DrawCursor(GetWndMgr()->GetX(), GetWndMgr()->GetY(), 0);
         piDevice->EndScene();
-        m_pcShipSysWin->Unknown430750(NULL);
-        if (g_bDrawGfxWins && m_bUnk1ba)
-            m_pcTgtWinMgr->Draw((unsigned long)m_pcGfx->GetTarget());
+        GetShipSysWin()->Unknown430750(NULL);
+        if (g_bDrawGfxWins && IsUnk1ba())
+            GetTgtWinMgr()->Draw((unsigned long)m_pcGfx->GetTarget());
     }
 
     CGameShip* pcSelf = g_pGame->GetSelf();
-    CVector vVel(pcSelf->m_sState.m_vUnk054.x, pcSelf->m_sState.m_vUnk054.y, pcSelf->m_sState.m_vUnk054.z);
-    m_pcPointProj->SetSpeed((int)(vVel.GetLenDot() * 0.1f),
+    CShipVector vVel(pcSelf->m_sState.GetVelocity().x, pcSelf->m_sState.GetVelocity().y, pcSelf->m_sState.GetVelocity().z);
+    GetPointProj()->SetSpeed((int)(vVel.GetLen() * 0.1f),
                             (WORD)pcSelf->m_sState.m_sThrottle / 10);
 }
 

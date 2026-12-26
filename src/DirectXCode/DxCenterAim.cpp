@@ -26,7 +26,6 @@ CDxCenterAim::CDxCenterAim()
 
 // FUNCTION: 0x522c70 ??1CDxCenterAim@@UAE@XZ
 // FUNCTION: 0x522e00 ?Setup@CDxCenterAim@@QAEXPAVCDx3DSurface@@@Z
-// Near miss: register allocation; the code is right.
 void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -38,8 +37,8 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 #line 43 "D:\\dv\\aoa\\src\\DirectXCode\\DxCenterAim.cpp"
     AOA_ASSERT(pcTextureSurface);
 
-    m_dwImage = g_pDx7Api->GetImageMgr()->LoadSurface("CenterAim.tga", 0,
-        pcTextureSurface->GetSurface(0).piDxSurface);
+    IDirectDrawSurface7* piSurface = pcTextureSurface->GetSurface(0).piDxSurface;
+    m_dwImage = g_pDx7Api->GetImageMgr()->LoadSurface("CenterAim.tga", 0, piSurface);
     CDxSurface* pcImageSurface = g_pDx7Api->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 49
     AOA_ASSERT(pcImageSurface);
@@ -54,10 +53,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     rcBlock.bottom = rcBlock.top + 79;
 
     g_cLog.Printf("(CDxCenterAim) initializing texture...");
-    POINT ptDest;
-    ptDest.x = rcBlock.left;
-    ptDest.y = rcBlock.top;
-    pcImageSurface->Blit(pcTextureSurface, &ptDest, &rcImage);
+    pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top), &rcImage);
 
     // the pictures are made for a screen 800 wide
     int iScreenWidth = pc3D->m_pTarget->m_dwSurfWidth;
@@ -65,34 +61,28 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     int iWidth = rcBlock.GetWidth() * iScreenWidth / 800;
     int iHeight = rcBlock.GetHeight() * iScreenWidth / 800;
     SRect rcScreen;
-    rcScreen.left = (iScreenWidth - iWidth) >> 1;
-    rcScreen.top = (iScreenHeight - iHeight) >> 1;
-    rcScreen.SetSize(iWidth, iHeight);
+    rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1, (iScreenHeight - iHeight) >> 1, iWidth, iHeight);
     m_cAimMesh.Setup(true, true, false, 1);
     m_cAimMesh.Enable(true);
     m_cAimMesh.SetPosition(0, &rcScreen, 0.0f, 1.0f);
-    m_cAimMesh.SetTexRect(0, 0, &rcBlock, (float)Width(pcTextureSurface->m_rcArea),
-        (float)Height(pcTextureSurface->m_rcArea));
+    const SRect& rcArea = pcTextureSurface->m_rcArea;
+    m_cAimMesh.SetTexRect(0, 0, &rcBlock, (float)rcArea.GetWidth(), (float)rcArea.GetHeight());
     m_cAimMesh.SetColor(0, 4, 0xffffffff);
 
-    m_asMissiles[0].m_rcLit.Set(0, 8, 33, 49);
-    m_asMissiles[1].m_rcLit.Set(94, 8, 127, 49);
-    m_asMissiles[2].m_rcLit.Set(72, 51, 118, 79);
-    m_asMissiles[3].m_rcLit.Set(9, 51, 55, 79);
-    m_asShips[0].m_rcLit.Set(43, 26, 56, 39);
-    m_asShips[1].m_rcLit.Set(71, 26, 84, 39);
-    m_asShips[2].m_rcLit.Set(43, 40, 56, 53);
-    m_asShips[3].m_rcLit.Set(71, 40, 84, 53);
+    m_asMissiles[0].m_rcLit.SetPosSize(0, 8, 34, 42);
+    m_asMissiles[1].m_rcLit.SetPosSize(94, 8, 34, 42);
+    m_asMissiles[2].m_rcLit.SetPosSize(72, 51, 47, 29);
+    m_asMissiles[3].m_rcLit.SetPosSize(9, 51, 47, 29);
+    m_asShips[0].m_rcLit.SetPosSize(43, 26, 14, 14);
+    m_asShips[1].m_rcLit.SetPosSize(71, 26, 14, 14);
+    m_asShips[2].m_rcLit.SetPosSize(43, 40, 14, 14);
+    m_asShips[3].m_rcLit.SetPosSize(71, 40, 14, 14);
     for (int i = 0; i < MAX_WARNINGS; i++)
     {
-        m_asMissiles[i].m_ptDest.x = m_asMissiles[i].m_rcLit.left + rcBlock.left;
-        m_asMissiles[i].m_ptDest.y = m_asMissiles[i].m_rcLit.top + rcBlock.top;
-        m_asShips[i].m_ptDest.x = m_asShips[i].m_rcLit.left + rcBlock.left;
-        m_asShips[i].m_ptDest.y = m_asShips[i].m_rcLit.top + rcBlock.top;
-        m_asMissiles[i].m_rcLit.left += 128;
-        m_asMissiles[i].m_rcLit.right += 128;
-        m_asShips[i].m_rcLit.left += 128;
-        m_asShips[i].m_rcLit.right += 128;
+        SetPoint(m_asMissiles[i].m_ptDest, m_asMissiles[i].m_rcLit.left + rcBlock.left, m_asMissiles[i].m_rcLit.top + rcBlock.top);
+        SetPoint(m_asShips[i].m_ptDest, m_asShips[i].m_rcLit.left + rcBlock.left, m_asShips[i].m_rcLit.top + rcBlock.top);
+        m_asMissiles[i].m_rcLit.Offset(128, 0);
+        m_asShips[i].m_rcLit.Offset(128, 0);
     }
 
     g_cLog.Printf("(CDxCenterAim) initializing missile lock texture...");
@@ -100,25 +90,25 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     g_pDx7Api->GetImageMgr()->AddTex(&m_cLockTexView, 128, 128, 32, true);
 #line 110
     AOA_ASSERT(m_cLockTexView.GetTexRef());
-    {
-        CDxSurface* pcTextureSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
+    pcTextureSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
 #line 112
-        AOA_ASSERT(pcTextureSurface);
-        rcBlock = *(SRect*)m_cLockTexView.GetFrameRect(0);
-        g_cLog.Printf("(CDxCenterAim) TextureID(%d) BlockID(%d) BlockRect(%d %d %d %d) ExtentSize(%d %d)",
-            m_cLockTexView.GetTexID(), m_cLockTexView.GetBlockID(),
-            rcBlock.left, rcBlock.top, rcBlock.right, rcBlock.bottom,
-            Width(*m_cLockTexView.GetTextureRect(0)), Height(*m_cLockTexView.GetTextureRect(0)));
-        rcBlock.right = rcBlock.left + 49;
-        rcBlock.bottom = rcBlock.top + 7;
-        m_ptLock.x = rcBlock.left;
-        m_ptLock.y = rcBlock.top;
-        m_rcLock.left = 0;
-        m_rcLock.top = 128;
-        m_rcLock.right = rcBlock.right - rcBlock.left;
-        m_rcLock.bottom = rcBlock.bottom - rcBlock.top + 128;
-        pcImageSurface->Blit(pcTextureSurface, &m_ptLock, &m_rcLock);
-    }
+    AOA_ASSERT(pcTextureSurface);
+    rcBlock = *(SRect*)m_cLockTexView.GetFrameRect(0);
+    g_cLog.Printf("(CDxCenterAim) TextureID(%d) BlockID(%d) BlockRect(%d %d %d %d) ExtentSize(%d %d)",
+        m_cLockTexView.GetTexID(), m_cLockTexView.GetBlockID(),
+        rcBlock.left, rcBlock.top, rcBlock.right, rcBlock.bottom,
+        Width(*m_cLockTexView.GetTextureRect(0)), Height(*m_cLockTexView.GetTextureRect(0)));
+    rcBlock.right = rcBlock.left + 49;
+    rcBlock.bottom = rcBlock.top + 7;
+    POINT& rptLock = m_ptLock;
+    rptLock.x = rcBlock.left;
+    rptLock.y = rcBlock.top;
+    SRect& rrcLock = m_rcLock;
+    rrcLock.left = 0;
+    rrcLock.top = 128;
+    rrcLock.right = rcBlock.right - rcBlock.left;
+    rrcLock.bottom = rcBlock.bottom - rcBlock.top + 128;
+    pcImageSurface->Blit(pcTextureSurface, &rptLock, &rrcLock);
 
     g_cLog.Printf("(CDxCenterAim) initializing missile lock mesh...");
     m_cLockMesh.Setup(true, true, false, 1);
@@ -126,18 +116,14 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     int iBelow = (iHeight >> 1) - 5;
     iWidth = rcBlock.GetWidth() * iScreenWidth / 800;
     iHeight = rcBlock.GetHeight() * iScreenWidth / 800;
-    rcScreen.left = (iScreenWidth - iWidth) >> 1;
-    rcScreen.top = ((iScreenHeight - iHeight) >> 1) + iBelow;
-    rcScreen.SetSize(iWidth, iHeight);
+    rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1, ((iScreenHeight - iHeight) >> 1) + iBelow, iWidth, iHeight);
     m_cLockMesh.SetPosition(iVertex, &rcScreen, 0.0f, 1.0f);
-    m_cLockMesh.SetTexRect(0, 0, &rcBlock, (float)Width(pcTextureSurface->m_rcArea),
-        (float)Height(pcTextureSurface->m_rcArea));
+    m_cLockMesh.SetTexRect(0, 0, &rcBlock, (float)rcArea.GetWidth(), (float)rcArea.GetHeight());
     m_cLockMesh.SetColor(iVertex, 4, 0xffff0000);
     g_cLog.Printf("(CDxCenterAim) done...");
 }
 
 // FUNCTION: 0x523570 ?Unknown3@CDxCenterAim@@UAEXXZ
-// Near miss: the exe has rcBlock below rcImage on the stack.
 void CDxCenterAim::Unknown3()
 {
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
@@ -147,9 +133,10 @@ void CDxCenterAim::Unknown3()
 #line 149
     AOA_ASSERT(pcImageSurface);
 
-    SRect rcImage(0, 0, 127, 79);
-    SRect rcBlock = *(SRect*)GetFrameRect(0);
-    pcImageSurface->Blit(pcTextureSurface, (POINT*)&rcBlock, &rcImage);
+    SRect rcImage;
+    rcImage.Set(0, 0, 127, 79);
+    RECT rcBlock = *GetFrameRect(0);
+    pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top), &rcImage);
 }
 
 // FUNCTION: 0x523660 ?Update@CDxCenterAim@@QAEXXZ

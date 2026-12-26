@@ -58,12 +58,14 @@ void CDxQuad::SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax)
     m_bPart = rsMin.u != 0.0f || rsMin.v != 0.0f || rsMax.u != 1.0f || rsMax.v != 1.0f;
 }
 
+
 // FUNCTION: 0x53d0c0 ?Update@CDxQuad@@QAE_NPAUSView@CDx7Api@@PAVCFrame@@@Z
 // Near miss: the order of some products in the cross products and in SetFrame, and how the copies
 // of the three axes are addressed.
 bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
-    CVector vPos = m_vPos;
+    CVector* pvPos = &m_vPos;
+    CVector vPos = *pvPos;
     if (pcFrame)
         pcFrame->TransformPos(&vPos);
     m_cPlace.PutPos(vPos);
@@ -76,6 +78,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
         return false;
     }
     m_vToQuad.DivideBy(m_fDist);
+    const D3DVECTOR& rvRight = psView->m_cFrame.m_vRight;
 
     m_fDrawnWidth = m_sSize.m_fWidth;
     m_fDrawnHeight = m_sSize.m_fHeight;
@@ -113,7 +116,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 
     if (m_bUpright)
     {
-        m_vUp.Cross(m_vToQuad, psView->m_cFrame.m_vRight);
+        m_vUp.Cross(m_vToQuad, rvRight);
         m_vUp.NormalizeLen();
     }
     if (m_bTurns)
@@ -133,7 +136,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     if (m_fSpin != 0.0f)
     {
         m_cPlace.RotateDir(m_fAngle);
-        m_fAngle += psView->m_dwElapsed * 0.001f * m_fSpin;
+        m_fAngle += m_fSpin * (psView->m_dwElapsed * 0.001f);
         if (m_fAngle >= MATRIX_PI * 2)
             m_fAngle -= MATRIX_PI * 2;
     }

@@ -70,23 +70,28 @@ void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 }
 
 // FUNCTION: 0x51c770 ?PlaceCorners@CDxBillboard@@QAEXXZ
-// NEAR MISS: the factors of the products are loaded in another order. With m_fLeft to m_fBottom read through one
-// reference and m_vRight and m_vUp through another in front of it, only three pairs differ (12 lines).
+// NEAR MISS: 14 bytes. Three pairs of factors are loaded in another order: the exe has two expressions more in front of
+// the third corner (brackets around two products of the second one give the order, but cut the sums too early).
 void CDxBillboard::PlaceCorners()
 {
-    CVector* pvCorners = m_avCorners;
-    pvCorners[0].x = m_fLeft * m_vRight.x + m_fTop * m_vUp.x;
-    pvCorners[0].y = m_fLeft * m_vRight.y + m_fTop * m_vUp.y;
-    pvCorners[0].z = m_fLeft * m_vRight.z + m_fTop * m_vUp.z;
-    pvCorners[1].x = m_fRight * m_vRight.x + m_fTop * m_vUp.x;
-    pvCorners[1].y = m_fRight * m_vRight.y + m_fTop * m_vUp.y;
-    pvCorners[1].z = m_fRight * m_vRight.z + m_fTop * m_vUp.z;
-    pvCorners[2].x = m_fRight * m_vRight.x + m_fBottom * m_vUp.x;
-    pvCorners[2].y = m_fRight * m_vRight.y + m_fBottom * m_vUp.y;
-    pvCorners[2].z = m_fRight * m_vRight.z + m_fBottom * m_vUp.z;
-    pvCorners[3].x = m_fLeft * m_vRight.x + m_fBottom * m_vUp.x;
-    pvCorners[3].y = m_fLeft * m_vRight.y + m_fBottom * m_vUp.y;
-    pvCorners[3].z = m_fLeft * m_vRight.z + m_fBottom * m_vUp.z;
+    const CVector& rvRight = m_vRight;
+    const CVector& rvUp = m_vUp;
+    CVector& rvCorner0 = m_avCorners[0];
+    rvCorner0.x = m_fTop * rvUp.x + m_fLeft * rvRight.x;
+    rvCorner0.y = m_fTop * rvUp.y + m_fLeft * rvRight.y;
+    rvCorner0.z = m_fTop * rvUp.z + m_fLeft * rvRight.z;
+    CVector& rvCorner1 = m_avCorners[1];
+    rvCorner1.x = m_fTop * rvUp.x + m_fRight * rvRight.x;
+    rvCorner1.y = m_fTop * rvUp.y + m_fRight * rvRight.y;
+    rvCorner1.z = m_fTop * rvUp.z + m_fRight * rvRight.z;
+    CVector& rvCorner2 = m_avCorners[2];
+    rvCorner2.x = m_fBottom * rvUp.x + m_fRight * rvRight.x;
+    rvCorner2.y = m_fBottom * rvUp.y + m_fRight * rvRight.y;
+    rvCorner2.z = m_fBottom * rvUp.z + m_fRight * rvRight.z;
+    CVector& rvCorner3 = m_avCorners[3];
+    rvCorner3.x = m_fBottom * rvUp.x + m_fLeft * rvRight.x;
+    rvCorner3.y = m_fBottom * rvUp.y + m_fLeft * rvRight.y;
+    rvCorner3.z = m_fBottom * rvUp.z + m_fLeft * rvRight.z;
     for (unsigned int i = 0; i < 4; i++)
     {
         m_cList.SetVertex(i, m_avCorners[i] + m_vPos);

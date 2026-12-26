@@ -169,7 +169,6 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x449d80 ??1CDxDropList@@UAE@XZ
 // FUNCTION: 0x449fb0 ??1CWinDropList@@UAE@XZ
 // FUNCTION: 0x44a0d0 ??1CDxWinTable@@UAE@XZ
-// Near miss: this in edi, where ours has esi.
 // FUNCTION: 0x44a400 ??1CWinTable@@UAE@XZ
 // FUNCTION: 0x44a5d0 ??1CDxTextBlock@@QAE@XZ
 // FUNCTION: 0x44a6e0 ??1CWinTextBox@@UAE@XZ

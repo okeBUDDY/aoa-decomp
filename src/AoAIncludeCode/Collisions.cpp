@@ -205,7 +205,6 @@ static inline float NormalizeVec(CVector& rvVec)
     return fLen;
 }
 
-// NEAR MISS: only the order in which three registers are loaded again after the inner loop.
 // FUNCTION: 0x4b6610 ?UpdateMissiles@CCollisions@@QAEXXZ
 void CCollisions::UpdateMissiles()
 {
@@ -227,7 +226,7 @@ void CCollisions::UpdateMissiles()
         {
             const CVector& rvPos = pcGfx->GetPos();
             CVector vDir;
-            vDir.SetDiff(rvPos, psMissile->m_vLastPos);
+            vDir.SetDiff(pcGfx->GetPos(), psMissile->m_vLastPos);
             float fMoved = NormalizeVec(vDir);
             for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode(); pcNode2; pcNode2 = pcNode2->GetNext())
             {
@@ -349,11 +348,17 @@ void CCollisions::UpdateMissiles()
                 {
                     pcObj->SetAttacker(pcMissile->GetNetId());
                     if (pcObj->m_bUnk1d4)
+                    {
                         pcObj->DoSimpleDamage(pcWarhead->GetCracking());
-                    g_cLog.Printf("::CollideMissile Offline collision");
+                        g_cLog.Printf("::CollideMissile Offline collision");
+                    }
+                    else
+                        g_cLog.Printf("::CollideMissile Offline collision");
                     pcMissile->DoMissileImpact(pcObj);
+                    pcMissile->m_bDead = true;
                 }
-                pcMissile->m_bDead = true;
+                else
+                    pcMissile->m_bDead = true;
             }
             psMissile->m_vLastPos = rvPos;
             psMissile->m_dwLastTime = g_cFrameStats.m_dwTime;

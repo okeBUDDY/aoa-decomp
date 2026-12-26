@@ -148,9 +148,11 @@ public:
     int RandInt(int iA, int iB)
     {
         if (iB >= iA)
-            return (int)((iB - iA + 1) * Rand1() + iA);
-        return (int)((iA - iB + 1) * Rand1() + iB);
+            return RandFrom(iB - iA + 1, iA);
+        return RandFrom(iA - iB + 1, iB);
     }
+    // one of iCount whole numbers from iFirst on
+    int RandFrom(int iCount, int iFirst) { return (int)(iCount * Rand1() + iFirst); }
     float Rand1() { return Ran1(); }
     int RandUpTo(int iMost) { return RandInt(0, iMost); }
     // a whole number from 1 to iMost, less iLess

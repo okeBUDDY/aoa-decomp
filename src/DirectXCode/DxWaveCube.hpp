@@ -57,7 +57,7 @@ public:
     int           m_eType;              // +0x04
     CGfxList      m_acFaces[ceFaceCount];   // +0x08
     DWORD         m_dwTime;             // +0x278 of the last update
-    SIZE          m_sSegments;          // +0x27c of a side
+    SDxTexSize    m_sSegments;          // +0x27c of a side
     SFVFUV        m_sSize;              // +0x284 of a side
     unsigned int  m_uAlpha;             // +0x28c
     CDxRoundBox        m_cEdges;             // +0x290 the rounded edges of the wavy one

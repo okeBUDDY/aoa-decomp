@@ -178,8 +178,6 @@ void CAOALoginDlg::FillFields()
 // FUNCTION: 0x445e00
 // Login button handler: connects to the station server and loops until the
 // server accepts the login or the user gives up. Returns 2 to end the dialog.
-// Near-miss (27 of 910 instructions): all that is left is which of the
-// "set the status line and return" tails VC6 merges with each other.
 LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
 {
     g_cLog.Printf("(LoginTrace) LoginToStation(%d)", bOffline);
@@ -269,6 +267,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
         }
         g_pClientComm->EndConnect();
 
+        bool bFailed = false;
         switch (iResult)
         {
         case CONNECT_PENDING:
@@ -285,7 +284,8 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             ShowWindow(m_hWnd, SW_RESTORE);
             SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN));
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Please try again...");
-            return -1;
+            bFailed = true;
+            break;
 
         case CONNECT_BAD_LOGIN:
             ShowWindow(m_hWnd, SW_HIDE);
@@ -293,7 +293,8 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             ShowWindow(m_hWnd, SW_RESTORE);
             SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_EMAIL));
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Enter login information.");
-            return -1;
+            bFailed = true;
+            break;
 
         case CONNECT_ERR20:
             ShowWindow(m_hWnd, SW_HIDE);
@@ -301,7 +302,8 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             ShowWindow(m_hWnd, SW_RESTORE);
             SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_EMAIL));
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Enter login information.");
-            return -1;
+            bFailed = true;
+            break;
 
         case CONNECT_TIMEOUT:
         case CONNECT_BAD_IP:
@@ -311,13 +313,13 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             ShowWindow(m_hWnd, SW_RESTORE);
             SetFocus(GetDlgItem(m_hWnd, IDC_SERVER));
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Invalid server IP.");
-            return -1;
+            goto Fail;
 
         case CONNECT_ERR8:
             ShowWindow(m_hWnd, SW_HIDE);
             DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_ERR8);
             ShowWindow(m_hWnd, SW_RESTORE);
-            return -1;
+            goto Fail;
 
         case CONNECT_NO_USER:
         {
@@ -335,7 +337,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 {
                     MessageBox(m_hWnd, "Please specify a password", "Status", 0);
                     ShowWindow(m_hWnd, SW_RESTORE);
-                    return -1;
+                    goto Fail;
                 }
                 if (!DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_HANDLE), g_hMainWnd, HandleDlgProc, 0))
                 {
@@ -343,7 +345,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                     DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_NEW_ACCOUNT);
                     ShowWindow(m_hWnd, SW_RESTORE);
                     SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Handle may not contain '@'");
-                    return -1;
+                    goto Fail;
                 }
                 g_sDlgAccount.m_cLogin = cLogin.m_acEmail;
                 cLogin.m_bNewHandle = true;
@@ -361,7 +363,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_NEW_ACCOUNT);
                 ShowWindow(m_hWnd, SW_RESTORE);
                 SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Cannot continue without valid login.");
-                return -1;
+                goto Fail;
             }
             else
             {
@@ -369,7 +371,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_NEW_ACCOUNT);
                 ShowWindow(m_hWnd, SW_RESTORE);
                 SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Handle may not contain '@'");
-                return -1;
+                goto Fail;
             }
         }
 
@@ -377,13 +379,13 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             ShowWindow(m_hWnd, SW_HIDE);
             DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_ERR11);
             ShowWindow(m_hWnd, SW_RESTORE);
-            return -1;
+            goto Fail;
 
         case CONNECT_ERR17:
             ShowWindow(m_hWnd, SW_HIDE);
             DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_ERR17);
             ShowWindow(m_hWnd, SW_RESTORE);
-            return -1;
+            goto Fail;
 
         case CONNECT_NEW_ACCOUNT:
             g_sDlgAccount.m_cPassword.Empty();
@@ -394,7 +396,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 ShowWindow(m_hWnd, SW_HIDE);
                 DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMainWnd, LoginErrDlgProc, CONNECT_NEW_ACCOUNT);
                 ShowWindow(m_hWnd, SW_RESTORE);
-                return -1;
+                goto Fail;
             }
             strcpy(cLogin.m_acFirstName, g_sDlgAccount.m_cFirstName.Str());
             strcpy(cLogin.m_acLastName, g_sDlgAccount.m_cLastName.Str());
@@ -413,7 +415,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
                 ShowWindow(m_hWnd, SW_RESTORE);
                 SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_EMAIL));
                 SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Enter login information.");
-                return -1;
+                goto Fail;
             }
             cMode = 1;
             cLogin.m_bRelogin = true;
@@ -438,12 +440,16 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             g_cLog.Printf("unhandled connect result [%d]", iResult);
             break;
         }
+        if (bFailed)
+            return -1;
     }
 Connected:
     ;
     }
     g_pGame->FreeResources();
     return 2;
+Fail:
+    return -1;
 }
 
 // FUNCTION: 0x446a20

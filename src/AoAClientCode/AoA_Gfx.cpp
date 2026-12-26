@@ -2,6 +2,8 @@
 // 3D view of the game, its marks, texts and head-up display.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
+// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
+#include "../UtilCode/XYZ.hpp"      // unused
 #include "../UtilCode/Timer.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
@@ -28,7 +30,7 @@
 #include "../AoAIncludeCode/AoA_DispMgr.hpp"
 #include "../UtilCode/DataFile.hpp"
 #include "../DirectXCode/DxErrorString.hpp"
-#include "../AoAIncludeCode/SoundNames.hpp"     // unused, for the number of declarations (0x441fb0)
+#include "../AoAIncludeCode/aoa_sound.hpp"     // unused, for the number of declarations (0x441fb0)
 #include <math.h>
 #include <vector>
 
@@ -564,8 +566,6 @@ void CAoAGfx::SetShipFlag(CGameShip* pcShip, bool bOn)
 
 extern class CTimer* g_pTimer;           // 0x5e350c
 
-inline float ACosF(float f) { return (float)acos(f); }
-inline float ASinF(float f) { return (float)asin(f); }
 // a mix of two colours; the amounts add up to 255
 inline BYTE BlendByte(unsigned int uColor, unsigned int uAmount, unsigned int uOther, unsigned int uOtherAmount)
 {
@@ -579,8 +579,20 @@ inline void GetAhead(const CFrame* pcFrame, CVector* pvAhead)
     pvAhead->NormalizeLen();
 }
 
-// Near miss: 118 of 1,052 lines. The exe loads the list of dispositions before the index into it, and
-// from there on its registers are one place further.
+// Near miss: 19 of 1,052 lines. In the loop over the zones and behind DrawShipTexts the exe is one place
+// further in handing out eax, ecx and edx.
+inline CGameShipList* GetShips(CAoAGame* pcGame) { return pcGame->m_pShips; }
+inline bool IsInView(CGameShipLabel* pcGfxObj) { return pcGfxObj->m_bInView; }
+
+inline CVector GetDiff(const CVector& rvA, const CVector& rvB)
+{
+    CVector vDiff;
+    vDiff.x = rvA.x - rvB.x;
+    vDiff.y = rvA.y - rvB.y;
+    vDiff.z = rvA.z - rvB.z;
+    return vDiff;
+}
+
 // FUNCTION: 0x43b390
 void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
 {
@@ -654,8 +666,8 @@ void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
         pcItem->m_iDist = (int)pcGfxObj->m_fUnk168;
         int iMode = pcItem->m_pcShip->m_iWindowMode;
         bool bShown = g_cDispMgr.m_cInfos[iMode].m_bShown;
-        bInRange = (unsigned int)pcItem->m_iDist >= (unsigned int)pcArena->m_iSizeX && (unsigned int)pcItem->m_iDist <= (unsigned int)pcArena->m_iSizeY;
-        bool bNear = (unsigned int)pcItem->m_iDist < (unsigned int)(pcArena->m_iSizeY - pcArena->m_iSizeX) >> 3;
+        bInRange = (unsigned int)pcItem->m_iDist >= (unsigned int)pcArena->GetSizeX() && (unsigned int)pcItem->m_iDist <= (unsigned int)pcArena->GetSizeY();
+        bool bNear = (unsigned int)pcItem->m_iDist < ((unsigned int)pcArena->GetSizeY() - (unsigned int)pcArena->GetSizeX()) >> 3;
         if (!pcItem->m_bUnk10 && !(bInRange && (bShown || bNear)) && pcItem->m_iWindow < 0)
         {
             pcItem->m_bMarked = false;
@@ -779,15 +791,15 @@ void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
     if (m_a45ec.GetCount())
     {
         m_pcProjector->m_psK = &g_pGame->GetSelf()->m_sState;
-        m_pcProjector->Project(m_a45ec.m_pacList, m_a45ec.GetCount(), true);
+        m_pcProjector->Project(m_a45ec.GetList(), m_a45ec.GetCount(), true);
     }
 
-    CGameShip* pcFirst = g_pGame->m_pShips->m_pFirst;
+    CGameShip* pcFirst = GetShips(g_pGame)->m_pFirst;
     CGameShip* pcShip = pcFirst;
     while (pcShip)
     {
         CGameShipLabel* pcGfxObj = pcShip->m_pLabel;
-        if (pcGfxObj && pcGfxObj->m_bInView && pcGfxObj->m_bInRange)
+        if (pcGfxObj && IsInView(pcGfxObj) && pcGfxObj->m_bInRange)
         {
             float fRadius = pcGfxObj->m_fUnk164;
             float fTop = pcGfxObj->m_fDepth;
@@ -797,25 +809,27 @@ void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
             if (pcGfxObj->m_fDepth - fRadius < m_afUnk2b2c[0])
                 m_afUnk2b2c[0] = pcGfxObj->m_fDepth - fRadius;
         }
-        CGameShip* pcNext = pcShip->m_pNext;
-        if (pcNext == pcFirst)
+        if (pcShip->m_pNext == pcFirst)
             break;
-        pcShip = pcNext;
+        pcShip = pcShip->m_pNext;
     }
 
     for (unsigned int i = 0; i < m_aZones.GetCount(); i++)
     {
-        CGfxZone* pcZone = &m_aZones[i];
         CGameShipLabel* pcSelfGfx = pcSelf->m_pLabel;
-        CVector vTo;
-        vTo.SetDiff(m_aZones[i].m_cBox.m_vCenter, (const CVector&)pcSelfGfx->m_cModel.m_cFrame.m_vPos);
-        float fAhead = vAhead.Dot(vTo);
-        float fDist = vTo.GetLenRoot();
-        float fRadius = pcZone->m_cBox.m_fRadius * 1.1f;
-        pcZone->m_bInUse = false;
+        CVector vTo = GetDiff(m_aZones[i].m_cBox.m_vCenter, (const CVector&)pcSelfGfx->m_cModel.m_cFrame.m_vPos);
+        float fAhead = vTo.x * vAhead.x + vTo.y * vAhead.y + vTo.z * vAhead.z;
+        float fDistSq = vTo.x * vTo.x;
+        fDistSq += vTo.z * vTo.z;
+        fDistSq += vTo.y * vTo.y;
+        float fDist = sqrtf(fDistSq);
+        float fRadius = m_aZones[i].m_cBox.m_fRadius * 1.1f;
+        m_aZones[i].m_bInUse = false;
         if (fDist < 70000.0f)
         {
-            if (ACosF(fAhead / fDist) - ASinF(fRadius / fDist) <= 0.89605206f)
+            float fAngle = (float)acos(fAhead / fDist);
+            fAngle -= (float)asin(fRadius / fDist);
+            if (fAngle <= 0.89605206f)
             {
                 m_aZones[i].m_bInUse = true;
                 if (fAhead - fRadius < m_afUnk2b2c[0])
@@ -831,20 +845,21 @@ void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
     if (m_afUnk2b2c[1] < 10010.0f)
         m_afUnk2b2c[1] = 10010.0f;
     m_p2c8c->Update((CShipMarkList*)&m_c45dc, &m_a45ec);
-    m_p2c90->Update(g_pGame->GetSelf(), g_pcGunshots->m_cShots.m_pcFirstNode, pView);
-    m_p2c94->Update(g_pTimer->m_dwNow, &m_c45dc);
+    m_p2c90->Update(g_pGame->GetSelf(), g_pcGunshots->m_cShots.GetFirstNode(), pView);
+    m_p2c94->Update(g_pTimer->GetNow(), &m_c45dc);
     DrawShipTexts(pcArena);
 
+    CAoAGame* pcGame = g_pGame;
+    CGameSelf* pcShown = pcGame->GetSelf();
     CStr cText;
-    CGameSelf* pcShown = g_pGame->GetSelf();
-    CObjectSystems* pcSystems = pcShown->m_pcSystems;
+    CObjectSystems* pcSystems = pcGame->GetSelf()->m_pcSystems;
     if (!pcSystems)
         return;
     if (pcSelf->m_bChaseTarget)
     {
-        CStr cSpectating(64, true);
+        CStr cSpectating(64, CStr::CLEAR_BUFFER);
         cSpectating.Format("Spectating %s", pcSelf->m_pTarget ? pcSelf->m_pTarget->m_szName : "none");
-        m_pTextMgr->SetText(m_a2ca4[2].m_dw, cSpectating.m_pcStr);
+        GetTextMgr()->SetText(m_a2ca4[2].m_dw, cSpectating.m_pcStr);
     }
     else
         m_pTextMgr->SetText(m_a2ca4[2].m_dw, pcSystems->GetTypeName());
@@ -938,7 +953,11 @@ inline int DistToAlpha(int iDist)
     return 90;
 }
 
-// Near miss: 93 of 645 lines; ebx and edi trade places through the whole loop, and the turn of eax, ecx and edx is two off before it.
+// (as methods in AoA_Gfx.hpp these two turn 0x4813d0, 0x4b0860 and 0x4ed550)
+inline CGameShip* GetShip(CGfxLinkItem* pcItem) { return pcItem->m_pcShip; }
+inline int GetWindow(CGfxLinkItem* pcItem) { return pcItem->m_iWindow; }
+
+// Near miss: 109 of 645 lines; ebx and edi trade places through the whole loop: pcItem and pcGfxObj weigh the same, and so do the two colours.
 // FUNCTION: 0x43c260 ?DrawShipTexts@CAoAGfx@@QAEXPAVCArenaInfo@@@Z
 void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
 {
@@ -953,7 +972,7 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
         {
             if (m_a45ec[pcItem->m_iPoint].z <= 0.0f)
                 pcItem->m_bMarked = false;
-            else if (pcItem->m_pcShip->m_pLabel == NULL)
+            else if (GetShip(pcItem)->m_pLabel == NULL)
                 return;
         }
     }
@@ -975,14 +994,15 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
         CGameShipLabel* pcGfxObj = pcObject->m_pLabel;
 #line 982
         AOA_ASSERT(pcGfxObj);
-        int iHalf = (int)(pcGfxObj->m_rcText.GetHeight() * 0.454545f);
+        int iHalf = (int)((pcGfxObj->m_rcText.bottom - pcGfxObj->m_rcText.top + 1) * 0.45454545f);
         CVector* pvPoint = &m_a45ec[pcItem->m_iPoint];
         int iX = (int)pvPoint->x;
         int iY = (int)pvPoint->y;
-        if (pcItem->m_iWindow >= 0)
+        if (GetWindow(pcItem) >= 0)
         {
-            if (iHalf < m_p2c8c->m_arcMarks[pcItem->m_iWindow].bottom - iY)
-                iHalf = m_p2c8c->m_arcMarks[pcItem->m_iWindow].bottom - iY;
+            int iWindow = pcItem->m_iWindow;
+            if (iHalf < m_p2c8c->m_arcMarks[iWindow].bottom - iY)
+                iHalf = m_p2c8c->m_arcMarks[iWindow].bottom - iY;
         }
         else if (iHalf < 7)
             iHalf = 7;
@@ -991,10 +1011,10 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
         SGfxElem465d00* pcTag = GetShipTag(pcObject->GetNetId());
         if (!pcTag)
             continue;
-        DWORD dwColor = g_cDispMgr.m_cInfos[iMode].m_asColors[0].m_sColor.GetARGB() & 0xffffff;
-        DWORD dwAlpha = DistToAlpha(iDist);
-        dwAlpha <<= 24;
-        dwColor |= dwAlpha;
+        DWORD dwRGB = g_cDispMgr.m_cInfos[iMode].m_asColors[0].m_sColor.GetARGB() & 0xffffff;
+        DWORD dwColor = dwRGB;
+        int iAlpha = DistToAlpha(iDist);
+        dwColor |= iAlpha << 24;
 
         if (pcItem->m_bNamed)
         {
@@ -1002,7 +1022,7 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
             if (!dwText)
                 dwText = NextText(iText, pcTextMgr);
             CPoint pt(iX, iY + iHalf);
-            int iTextY = pt.y;
+            int iTextY = iY + iHalf;
             pcTextMgr->PlaceText(0, dwText, pcItem->m_pcShip->m_szName, dwColor, 0x10, &pt, false, 2);
             if (pcObject->m_pcFlag && uFlags < 5)
             {
@@ -1011,10 +1031,10 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
                 pcTextMgr->GetInfo(dwText);
                 int iBlock = m_dwMarkRects + uFlags;
                 m_cMarkBlock.Show(iBlock);
-                DWORD dwFlagColor = dwAlpha | 0xeeeeee;
+                DWORD dwFlagColor = (iAlpha << 24) | 0xeeeeee;
                 m_cMarkBlock.SetColor(iBlock, dwFlagColor);
-SRect rc;
-rc.SetPosSize(iX - iSpace - 5, iTextY + 12, 10, 10);
+                SRect rc;
+                rc.SetPosSize(iX - iSpace - 5, iTextY + 12, 10, 10);
                 m_cMarkBlock.SetRect(iBlock, &rc);
                 uFlags++;
                 if (iSpace > 0)
@@ -1041,7 +1061,7 @@ rc.SetPosSize(iX - iSpace - 5, iTextY + 12, 10, 10);
             pcTextMgr->PlaceText(0, dwText, NULL, dwColor, 0x10, &pt, false, 2);
         }
 
-        if (pcItem->m_iWindow >= 0 && pcItem->m_bShowDist)
+        if (GetWindow(pcItem) >= 0 && pcItem->m_bShowDist)
         {
             float fTime = pcGfxObj->m_fUnk32c;
             if (fTime < 9999.0f && fTime >= 0.0f && (unsigned int)pcItem->m_iDist > (unsigned int)(int)pcGfxObj->m_fUnk164)
@@ -1513,8 +1533,8 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
             return;
     }
 
-    IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
     CDx3DSurface& rc3DSurface = m_c3DSurface;
+    IDirect3DDevice7* piDevice = rc3DSurface.m_pDevice;
     CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
     rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, TRUE);
     rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
@@ -1635,8 +1655,8 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
                 CGfxItemBase* pcGfxObj = pcBillboard->GetGfxItem();
 #line 2138
                 AOA_ASSERT(pcGfxObj);
-                float fRadius = pcGfxObj->m_fRadius;
                 float fDist = pcGfxObj->m_fDist;
+                float fRadius = pcGfxObj->m_fRadius;
                 pcGfxObj->m_cBox.GetCorners(cCorners);
                 CMatrix* pcMatrix = &pcGfxObj->m_cNode.m_cFrame;
                 pcMatrix->TransformAll(cCorners.m_pacList, 8);
@@ -1649,8 +1669,8 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
                     cScreen.m_pacList[i].y = -(rvCorner.y * fScale);
                 }
                 float fMinX, fMaxX, fMinY, fMaxY;
-                fMinX = fMaxX = cScreen.m_pacList[0].x;
-                fMinY = fMaxY = cScreen.m_pacList[0].y;
+                fMaxX = fMinX = cScreen.m_pacList[0].x;
+                fMaxY = fMinY = cScreen.m_pacList[0].y;
                 float fMax = max(fMinX, fMinY);
                 for (int j = 0; j < 8; j++)
                 {
@@ -1674,10 +1694,7 @@ void CAoAGfx::UpdateRenderElements(bool bScene)
                         fMax = ABS(fMinY);
                 }
                 SRect rcItem;
-                int iY = (int)(fMinY - 0.5f);
-                rcItem.SetOrigin((int)(fMinX - 0.5f), iY);
-                rcItem.SetWidth((int)(fMaxX - fMinX + 0.5f));
-                rcItem.SetHeight((int)(fMaxY - fMinY + 0.5f));
+                rcItem.SetPosSize((int)(fMinX - 0.5f), (int)(fMinY - 0.5f), (int)(fMaxX - fMinX + 0.5f), (int)(fMaxY - fMinY + 0.5f));
                 int iHalfWidth = max(ABS(rcItem.right), ABS(rcItem.left));
                 int iHalfHeight = max(ABS(rcItem.top), ABS(rcItem.bottom));
                 int iWidth = iHalfWidth * 2 + 2;
@@ -2329,7 +2346,6 @@ struct STgaHeader                                       // 0x12 bytes
 // a 5-6-5 pixel as 5-5-5
 inline WORD To555(WORD wPixel) { return ((wPixel >> 1) & 0x7fe0) | (wPixel & 0x1f); }
 
-// Near miss: registers, and which values stay on the stack.
 // FUNCTION: 0x441300 ?CaptureScreenImage@CAoAGfx@@QAEXPBD@Z
 void CAoAGfx::CaptureScreenImage(const char* pcFile)
 {
@@ -2375,8 +2391,8 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
         g_cLog.Printf("(Error::CaptureScreenImage) unable to create output file(%s).", pcFile);
         return;
     }
-    WORD* pwPixels = (WORD*)pcScreen->Lock(true, -1, NULL);
-    if (!pwPixels)
+    char* pcPixels = (char*)pcScreen->Lock(true, -1, NULL);
+    if (!pcPixels)
     {
         g_cLog.Printf("(Error::CaptureScreenImage) unable to lock surface.");
         return;
@@ -2391,6 +2407,7 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
             int iRow = sHeader.m_wWidth * (sHeader.m_byBits >> 3);
             int iSkip = (pcScreen->GetSurface(-1).sDDSD.lPitch - iRow) / sizeof(WORD);
             std::vector<WORD> cRow(sHeader.m_wWidth);
+            WORD* pwPixels = (WORD*)pcPixels;
             for (unsigned int y = 0; y < sHeader.m_wHeight; y++)
             {
                 for (unsigned int x = 0; x < sHeader.m_wWidth; x++)
@@ -2401,8 +2418,8 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
         }
         else
         {
-            const char* pcRow = (const char*)pwPixels;
             int iRow = sHeader.m_wWidth * (sHeader.m_byBits >> 3);
+            const char* pcRow = pcPixels;
             for (unsigned int y = 0; y < sHeader.m_wHeight; y++)
             {
                 cFile.Write(pcRow, iRow);
@@ -2417,6 +2434,7 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
         unsigned int uBytes = pcScreen->m_uBytesPerPixel;
         if (uFormat == 0x565)
         {
+            WORD* pwPixels = (WORD*)pcPixels;
             unsigned int uPixels = sHeader.m_wHeight * sHeader.m_wWidth * uBytes / sizeof(WORD);
             std::vector<WORD> cPixels(uPixels);
             // (every pixel gets the first one's color)
@@ -2425,10 +2443,9 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
             cFile.Write((const char*)&cPixels[0], uPixels * sizeof(WORD));
         }
         else
-            cFile.Write((const char*)pwPixels, sHeader.m_wHeight * sHeader.m_wWidth * uBytes);
+            cFile.Write(pcPixels, sHeader.m_wHeight * sHeader.m_wWidth * uBytes);
     }
     cFile.Close();
     pcScreen->Unlock(-1, NULL);
 }
-// Near miss: the exe calls the destructor for a single object, ours is expanded.
-// FUNCTION: 0x4170b0 ??_E?$CVarArray@USMeshState@@@@QAEPAXI@Z
+// FUNCTION: 0x4170b0 ??_ECMeshStageStates@@QAEPAXI@Z

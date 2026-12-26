@@ -4364,9 +4364,6 @@ inline void CAoAGame::SwitchToNewScene(const char* pcScene)
     pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcScene), NULL);
 }
 
-// NEAR MISS: 3 of 15,264 bytes: MISSIONJOIN has eax and
-// ecx swapped in the address of the group: index first, then the list, and the index added to the list. 400 forms of
-// the sum and of the compare in front of it give either this or an add from memory.
 // FUNCTION: 0x4ab250 ?ProcessAsCommand@CAoAGame@@QAEXPBD@Z
 void CAoAGame::ProcessAsCommand(const char* pcText)
 {
@@ -5285,12 +5282,12 @@ void CAoAGame::ProcessAsCommand(const char* pcText)
     case CMD_MISSIONJOIN:
         for (i = 0; i < (int)m_cMissions.m_uCount; i++)
         {
-            for (int j = 0; j < (int)m_cMissions.m_pList[i]->m_cGroups.GetCount(); j++)
+            for (iFound = 0; iFound < (int)m_cMissions.m_pList[i]->m_cGroups.GetCount(); iFound++)
             {
-                if (m_cMissions.m_pList[i]->m_cGroups[j].m_cName.Compare(acText, true))
+                if (m_cMissions.m_pList[i]->m_cGroups[iFound].m_cName.Compare(acText, true))
                 {
                     g_cLog.Printf("JOINMISSION- joining group [%s]", acText);
-                    LoadMissionGroupPlayerMembers(GetSelf(), m_cMissions.m_pList[i], &m_cMissions.m_pList[i]->m_cGroups.GetList()[j]);
+                    LoadMissionGroupPlayerMembers(GetSelf(), m_cMissions.m_pList[i], &m_cMissions.m_pList[i]->m_cGroups[iFound]);
                     i = m_cMissions.m_uCount;
                     break;
                 }

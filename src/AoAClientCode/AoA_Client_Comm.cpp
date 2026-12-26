@@ -128,39 +128,39 @@ CClientComm::~CClientComm()
     SAFE_DELETE(m_pcOCHdlr);
 }
 
-// Thread that sends 0x488070 every four seconds while the comm is running.
-// FUNCTION: 0x432e70
-void __cdecl CClientComm::PingThread(void* pArg)
+inline void CClientComm::SendPings()
 {
-    CClientComm* pThis = s_pThis;
-    if (pThis == NULL)
-    {
-        _endthread();
-        return;
-    }
-
-    bool* pbRunning = &pThis->m_bUnk120d;
+    bool* pbRunning = &s_pThis->m_bUnk120d;
     *pbRunning = true;
     g_cLog.Printf("what is 6x7?");
-    while (s_pThis != NULL && pThis->m_bUnk120c)
+    while (s_pThis != NULL && m_bUnk120c)
     {
         Sleep(10);
         if (g_pTimer == NULL)
             break;
         if (s_pThis == NULL)
-        {
-            _endthread();
             return;
-        }
-        if (g_pTimer->m_dwNow > pThis->m_dwLastSend + 4000)
+        if (g_pTimer->m_dwNow > m_dwLastSend + 4000)
         {
-            pThis->SendKeepAlive(0, 1);
-            pThis->m_dwLastSend = g_pTimer->m_dwNow;
+            SendKeepAlive(0, 1);
+            m_dwLastSend = g_pTimer->m_dwNow;
         }
     }
     if (s_pThis != NULL)
         *pbRunning = false;
-    _endthread();
+}
+
+// Thread that sends 0x488070 every four seconds while the comm is running.
+// FUNCTION: 0x432e70
+void __cdecl CClientComm::PingThread(void* pArg)
+{
+    if (s_pThis != NULL)
+    {
+        s_pThis->SendPings();
+        _endthread();
+    }
+    else
+        _endthread();
 }
 
 // FUNCTION: 0x432f30
@@ -316,7 +316,11 @@ void CClientComm::DownloadFile(const char* pcFile, const char* pcHost, const cha
     {
         g_cLog.Printf("PANIC ::DownloadFile Got Connect Error %d on resource get", m_dwConnectError);
         if (gethostbyname(pcHost) == NULL)
+        {
             g_cLog.Printf("PANIC ::DownloadFile could not resolve host to IP [%s]", pcHost);
+            RETRY_DOWNLOAD();
+            return;
+        }
         RETRY_DOWNLOAD();
         return;
     }
@@ -2474,7 +2478,12 @@ void CClientComm::ReceiveMissileImpact()
     pcMissile->DoMissileImpact(pcTarget);
 }
 
-// Near miss: 18 bytes, the exe works out both halves of the `&` condition; we fold the first.
+// Whether a message that is sent to wTo comes from a player: no kind of its own, but a target, team or window.
+static inline bool IsPlayerMessage(WORD wTo)
+{
+    return ((wTo & MESSAGE_KIND) == 0) & ((wTo & 0xfff0) != 0);
+}
+
 // FUNCTION: 0x437f70 ?ReceiveMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMessage()
 {
@@ -2506,7 +2515,7 @@ void CClientComm::ReceiveMessage()
             break;
         }
     }
-    else if (((psMsg->m_wTo & MESSAGE_KIND) == 0) & ((psMsg->m_wTo & 0xfff0) != 0))
+    else if (IsPlayerMessage(psMsg->m_wTo))
     {
         CGameSelf* pcSelf = g_pGame->GetSelfByIndex(psMsg->m_byFrom);
         if (pcSelf == NULL || !pcSelf->m_bUnk223)
@@ -2515,20 +2524,29 @@ void CClientComm::ReceiveMessage()
         if (psMsg->m_wTo & MESSAGE_TARGET)
         {
             if (pcSelf->m_iWindowMode == 1 || pcSelf->m_iWindowMode == 5)
+            {
                 g_pSound->Play(7, 0, 1);
-            cFilter.AddUnk4c(pcSelf->GetNetId());
+                cFilter.AddUnk4c(pcSelf->GetNetId());
+            }
+            else
+                cFilter.AddUnk4c(pcSelf->GetNetId());
         }
         if (psMsg->m_wTo & MESSAGE_TEAM)
         {
             g_pSound->Play(7, 0, 1);
-            cFilter.AddId(g_pGame->GetSelf()->m_pTeam->m_dwTag);
+            CTeam* pTeam = g_pGame->GetSelf()->m_pTeam;
+            cFilter.AddId(pTeam->m_dwTag);
         }
         if (psMsg->m_wTo & MESSAGE_WINDOW)
         {
             int iMode = pcSelf->m_iWindowMode;
             if (iMode == 1 || iMode == 5)
+            {
                 g_pSound->Play(7, 0, 1);
-            cFilter.AddUnk38(iMode);
+                cFilter.AddUnk38(iMode);
+            }
+            else
+                cFilter.AddUnk38(iMode);
         }
         g_pScene->ShowChat(pcSelf->GetNetId(), &cFilter, psMsg->m_acText);
     }

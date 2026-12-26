@@ -26,7 +26,6 @@ CDxMesh::~CDxMesh()
 }
 
 // FUNCTION: 0x536790 ?Clear@CDxMesh@@QAEXXZ
-// Near miss: the exe also calls the last Remove; we expand it.
 void CDxMesh::Clear()
 {
     m_cFaceLines.Clear(true);
@@ -51,15 +50,18 @@ void CDxMesh::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 }
 
 // FUNCTION: 0x536920 ?OnFrameAlloc@CDxMesh@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
-// Near miss: the exe loads psUse one step earlier, and swaps one address sum.
 void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 {
     float fWidth = (float)(int)pcFrame->m_pcSurface->m_dwSurfWidth;
+    int iWidth = psUse->rcArea.GetWidth();
     float fHeight = (float)(int)pcFrame->m_pcSurface->m_dwSurfHeight;
-    float fScaleU = psUse->rcArea.GetWidth() / fWidth;
-    float fScaleV = psUse->rcArea.GetHeight() / fHeight;
-    float fU = psUse->rcArea.left / fWidth;
-    float fV = psUse->rcArea.top / fHeight;
+    float fScaleU = iWidth / fWidth;
+    int iHeight = psUse->rcArea.GetHeight();
+    float fScaleV = iHeight / fHeight;
+    float fU = psUse->rcArea.left;
+    fU /= fWidth;
+    float fV = psUse->rcArea.top;
+    fV /= fHeight;
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
     if (pcBase && !pcBase->m_bTiled)
     {
@@ -250,7 +252,6 @@ unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList, WORD wFirstVert
 }
 
 // FUNCTION: 0x5372b0 ?MakeFaceLines@CDxMesh@@QAEXXZ
-// Near miss: the exe works out uFace * 2 first; we fold the 2 into the address.
 void CDxMesh::MakeFaceLines()
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -271,11 +272,11 @@ void CDxMesh::MakeFaceLines()
         MakeFaceCenters();
         for (unsigned int i = 0; i < uIndices; i++)
             puiIndexData[i] = (WORD)i;
-        float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
+        float fLength = (pcBase->m_cBox.m_fRadius * 0.1f) + 10.0f;
         for (unsigned int uFace = 0; uFace < pcBase->m_cPlanes.GetCount(); uFace++)
         {
-            unsigned int uFirst = uFace << 1;
             CVector* pvCenter = &m_cFaceCenters[uFace];
+            unsigned int uFirst = uFace << 1;
             float* pfPos = m_cFaceLines.GetVertex(uFirst);
             DWORD* pdwColor = m_cFaceLines.GetDiffuse(uFirst);
             *(CVector*)pfPos = *pvCenter;
@@ -311,7 +312,6 @@ void CDxMesh::MakeFaceCenters()
 }
 
 // FUNCTION: 0x537630 ?MakeVertexLines@CDxMesh@@QAEXXZ
-// Near miss: as 0x5372b0 (uVertex * 2).
 void CDxMesh::MakeVertexLines()
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -533,22 +533,29 @@ void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat)
     }
 }
 
+// a dot product, y first
+static inline float DotFromY(const CVector* pvA, const CVector& rvB)
+{
+    float fDot = pvA->y * rvB.y;
+    fDot = fDot + pvA->z * rvB.z;
+    fDot = fDot + pvA->x * rvB.x;
+    return fDot;
+}
+
 // FUNCTION: 0x538230 ?SetFacingEdges@CDxMesh@@QAEXABVCVector@@@Z
-// Near miss: the same, and two loop variables have each other's stack slot.
 void CDxMesh::SetFacingEdges(const CVector& rvDir)
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
     if (pcBase)
     {
+        CVarArray<SMeshPlane>& rcPlanes = pcBase->m_cPlanes;
         m_cIndices.Empty();
         m_ePrimType = D3DPT_LINELIST;
         for (unsigned int i = 0; i < pcBase->m_cFaces.GetCount(); i++)
         {
             SMeshFace& rsFace = pcBase->m_cFaces[i];
-            if (pcBase->m_cPlanes[i].m_vNormal.Dot(rvDir.x, rvDir.y, rvDir.z) < 0.0f)
-            {
+            if (DotFromY(&rvDir, rcPlanes[i].m_vNormal) < 0.0f)
                 AddFaceEdges(rsFace);
-            }
         }
     }
 }

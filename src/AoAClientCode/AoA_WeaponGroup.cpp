@@ -265,8 +265,12 @@ bool CWeaponGroupDisp::Unknown4()
 // the length of a line that reaches one pixel past both points
 static inline int GetSpan(const POINT& ptA, const POINT& ptB) { return ptB.x - ptA.x + 3; }
 
-// Near miss: 8 bytes, two registers swapped at the start: the button list and half the width
-// are kept in ecx and eax in the exe, the other way round here.
+static inline void MovePoint(POINT& rpt, int iX, int iY)
+{
+    rpt.x += iX;
+    rpt.y += iY;
+}
+
 // FUNCTION: 0x421cf0 ?DrawGuns@CWeaponGroupDisp@@QAEXXZ
 void CWeaponGroupDisp::DrawGuns()
 {
@@ -274,10 +278,11 @@ void CWeaponGroupDisp::DrawGuns()
         return;
     CDxSurface* pcSurface = m_pcSurface;
     POINT ptStart, ptEnd;
-    ptStart.x = m_cBtns[0].m_rcWin.left + (m_iGunWidth >> 1);
-    ptStart.y = m_cBtns[0].m_rcWin.bottom + 8;
-    ptEnd.x = m_cBtns[m_iGuns - 1].m_rcWin.left + (m_iGunWidth >> 1);
-    ptEnd.y = ptStart.y;
+    int iHalf = m_iGunWidth >> 1;
+    SetPoint(ptStart, m_cBtns[0].m_rcWin.left, m_cBtns[0].m_rcWin.bottom);
+    MovePoint(ptStart, iHalf, 8);
+    SetPoint(ptEnd, m_cBtns[m_iGuns - 1].m_rcWin.left, ptStart.y);
+    MovePoint(ptEnd, iHalf, 0);
     int i;
     for (i = 0; i < m_iGuns; i++)
     {

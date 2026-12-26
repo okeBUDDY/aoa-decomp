@@ -542,6 +542,7 @@ public:
     CClientComm();                                              // 0x432af0
     virtual ~CClientComm();                                     // 0x432c50
     static void __cdecl PingThread(void* pArg);                 // 0x432e70
+    void SendPings();                                           // the work of PingThread, expanded there (placeholder name)
     void Init(WORD wPort);                                      // 0x432f30 (placeholder name)
     virtual void Poll();                                        // 0x437110
     virtual void RequestTreatiesTo(const char* pcSquad);                 // 0x4333d0 station request 8

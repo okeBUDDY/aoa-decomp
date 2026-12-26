@@ -917,14 +917,15 @@ void CDx7Api::SelectImage(const char* pcFile)
 
 
 // FUNCTION: 0x51c1e0 ?SetCamera@CDx7Api@@QAEXPAVCFrame@@K@Z
-// Near miss: one load is scheduled earlier in the exe..
 void CDx7Api::SetCamera(CFrame* pcFrame, DWORD dwTime)
 {
     *m_cView.GetMatrix() = *(CMatrix*)pcFrame;
     m_cView.m_vPos = pcFrame->m_vPos;
-    m_cView.SetViewDist(m_c3DSurface.GetViewDist());
-    m_cView.SetNearZ(m_c3DSurface.m_fNear);
-    m_cView.m_fMinCos = cosf(m_c3DSurface.m_fFov);
+    float fNear = m_c3DSurface.m_fNear;
+    m_cView.m_fUnk98 = m_c3DSurface.GetViewDist();
+    m_cView.m_fNearZ = fNear;
+    float fMinCos = cosf(m_c3DSurface.m_fFov);
+    m_cView.m_fMinCos = fMinCos;
     m_cView.SetCenter(m_uWidth / 2, m_uHeight / 2);
     m_cView.m_dwElapsed = m_cView.m_dwTime ? dwTime - m_cView.m_dwTime : 0;
     m_cView.m_dwTime = dwTime;

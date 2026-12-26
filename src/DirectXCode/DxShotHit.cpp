@@ -79,8 +79,8 @@ inline CVector& CrossWith(CVector& rvA, const CVector& rvVec)
     float fX = rvA.x;
     float fY = rvA.y;
     rvA.x = fY * rvVec.z - rvA.z * rvVec.y;
-    rvA.y = rvVec.x * rvA.z - rvVec.z * fX;
-    rvA.z = rvVec.y * fX - rvVec.x * fY;
+    rvA.y = (rvVec.x * rvA.z) - rvVec.z * fX;
+    rvA.z = (fX * rvVec.y) - (fY * rvVec.x);
     return rvA;
 }
 
@@ -106,7 +106,6 @@ CItemHits::CItemHits(CGfxItemBase* pcItem) : m_cPos(true), m_dwItemType(pcItem->
 
 // FUNCTION: 0x53f3e0 ??_GCItemHits@@UAEPAXI@Z
 // FUNCTION: 0x53f400 ??1CItemHits@@UAE@XZ
-// Near miss: the original drops the exception states of the last two lists.
 
 // FUNCTION: 0x53f520 ?OnUnlink@CItemHits@@UAEXKK_N@Z
 void CItemHits::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
@@ -178,10 +177,11 @@ void CDxShotHit::SetTarget(CDx3DSurface* pcTarget)
 }
 
 // FUNCTION: 0x53faa0 ?OnHit@CDxShotHit@@UAEXKPAVCGfxItemBase@@PAVCGunshot@@PAUSGfxHit@@@Z
-// Near miss: two registers and the cross product's first row.
+// Near miss: two registers in the first lines: this in edi, the mesh in ebx.
 void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit* psHit)
 {
-    if (pcItem->m_fEdgeDist > MAX_HIT_DIST)
+    float fEdgeDist = pcItem->m_fEdgeDist;
+    if (fEdgeDist > MAX_HIT_DIST)
         return;
     if (psHit->m_pcItem)
     {

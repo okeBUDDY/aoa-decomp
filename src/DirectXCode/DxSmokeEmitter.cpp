@@ -228,8 +228,18 @@ static inline void Look(SFxParticle* psNew, CDx7Api::SView* psView)
     psNew->m_vUp = (const CVector&)psView->m_cFrame.m_vUp;
 }
 
+static inline CFxShape* GetFirstShape(CFxShapeList& l) { return l.GetFirst(); }
+static inline CFxShape* GetNextShape(CFxShapeList& l) { return l.GetNext(); }
+static inline float GetViewDist(const CVector& v) { return v.GetLen(); }
+static inline float GetAgePart(SFxParticle* p) { return (float)p->m_dwAge / p->m_dwLifetime; }
+static inline void CopyParticle(SFxParticle* p, const SFxParticle& r) { *p = r; }
+static inline void MoveParticle(CVarArray<SFxParticle>& l, int a, int b) { l.MoveItem(a, b); }
+static inline void SetPlace(CVector& r, const CVector& v) { r = v; }
+static inline bool IsTooOld(const SFxParticle& r) { return r.m_dwAge > r.m_dwLifetime; }
+static inline void RemoveParticle(CVarArray<SFxParticle>& l, unsigned int u) { l.Remove(u, u); }
+
 // FUNCTION: 0x541ed0 ?Update@CDxSmokeEmitter@@QAE_NPAUSView@CDx7Api@@@Z
-// Near miss: GetLengthSq and the loop's GetNext are calls in the exe.
+// Near miss: the calls are right; registers and stack places differ from the second third on.
 bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
 {
     if (!m_cGroup.IsEmpty() && !m_bPlaced)
@@ -241,14 +251,11 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         Restart();
         m_dwStart = psView->m_dwTime;
     }
-    if (m_dwDuration && m_dwAge >= m_dwDuration && m_cParticles.m_uCount == 0)
+    if (m_dwDuration && m_dwAge >= m_dwDuration && m_cParticles.GetCount() == 0)
         m_bDone = true;
     if (dwNow - m_dwStart < (DWORD)m_iStartDelay)
         return true;
-    if (m_dwLastTime)
-        dwTime -= m_dwLastTime;
-    else
-        dwTime = 0;
+    dwTime = m_dwLastTime ? dwNow - m_dwLastTime : 0;
     float fSeconds = dwTime * 0.001f;
     float fAt = (float)m_dwAge / m_dwDuration;
     if (dwTime == 0 && !m_bSingle)
@@ -257,7 +264,8 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         SFxParticle* psNew = &m_cParticles[uNew];
         psNew->m_vPos = m_cShape.m_vWorldPos;
         psNew->m_dwAge = 0;
-        psNew->m_fSize = m_sSize.y * 0.5f;
+        float fSize = m_sSize.y * 0.5f;
+        psNew->m_fSize = fSize;
         psNew->m_dwLifetime = m_dwLifetime;
         psNew->m_vDir = m_cShape.m_vDir;
         m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
@@ -269,13 +277,16 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
     if (dwTime > 250)
         dwTime = 250;
     float fFollow = GetKeyValue(m_cFollows, 0.0f, 0.0f);
-    CVector vMove = m_cShape.m_vWorldPos - m_vLastPos;
-    float fRate = GetKeyValue(m_cRates, (1.0f - fFollow) * vMove.GetLength() / fSeconds, 0.0f);
-    DWORD dwNew = (DWORD)((dwTime + m_dwUnk330) * fRate * 0.001f);
+    const CVector& rvPos = m_cShape.m_vWorldPos;
+    CVector vMove = rvPos - m_vLastPos;
+    float fWay = (1.0f - fFollow) * vMove.GetLength() / fSeconds;
+    float fRate = GetKeyValue(m_cRates, fWay, 0.0f);
+    float fSpan = (float)(dwTime + m_dwUnk330);
+    DWORD dwNew = (DWORD)(fSpan * fRate * 0.001f);
     if (!m_bSingle && dwNew && m_dwAge < m_dwDuration)
     {
         // new ones along the way since the last picture
-        CVector vStep = vMove / (float)dwNew;
+        CVector vStep = vMove / dwNew;
         CVector vPos = m_vLastPos + vStep;
         DWORD dwFirst = m_cParticles.AddNew(dwNew);
         for (DWORD i = 0; i < dwNew; i++)
@@ -283,7 +294,8 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
             SFxParticle* psNew = &m_cParticles[dwFirst + i];
             psNew->m_vPos = vPos;
             psNew->m_dwAge = 0;
-            psNew->m_fSize = m_sSize.y * 0.5f;
+            float fSize = m_sSize.y * 0.5f;
+            psNew->m_fSize = fSize;
             psNew->m_dwLifetime = m_dwLifetime;
             psNew->m_vDir = m_cShape.m_vDir;
             m_cShape.Spread(psNew, GetKeyValue(m_cSpreads, fAt, 0.0f));
@@ -293,25 +305,25 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         }
     }
     CVector vView;
-    vView.SetDiff(m_cShape.m_vWorldPos, (const CVector&)psView->m_vPos);
+    vView.SetDiff(rvPos, (const CVector&)psView->m_vPos);
     float fStretch = vView.Dot(m_cShape.m_vWorldDir) > 0.0f ? vView.Dot(m_cShape.m_vWorldDir) : -vView.Dot(m_cShape.m_vWorldDir);
-    float fDist = vView.GetLen();
+    float fDist = GetViewDist(vView);
     if (fDist < 0.01f)
         return false;
     fStretch /= fDist;
     m_dwUnk380 = 0;
     m_cList.Clear(false);
-    if (m_cParticles.m_uCount)
+    if (m_cParticles.GetCount())
     {
         if (!m_bSingle)
         {
-            for (int i = 0; i < (int)m_cParticles.m_uCount; i++)
+            for (int i = 0; i < (int)m_cParticles.GetCount(); i++)
             {
                 SFxParticle* psParticle = &m_cParticles[i];
                 CVector vPush;
                 if (m_bPushed)
                     vPush = m_cShape.m_vDir * GetKeyValue(m_cShape.m_cKeys, 0.0f, 0.0f);
-                float fAge = (float)psParticle->m_dwAge / psParticle->m_dwLifetime;
+                float fAge = GetAgePart(psParticle);
                 float fSpeed = GetKeyValue(m_cDrags, fAge, 0.0f);
                 if (fSpeed != 0.0f && psParticle->m_dwAge > 0)
                     psParticle->m_vPos += psParticle->m_vSpeed * (fSpeed * fSeconds);
@@ -325,14 +337,14 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
                     if (pcGroup)
                     {
                         CFxShapeList& rcShapes = pcGroup->m_cShapes;
-                        for (CFxShape* pcShape = rcShapes.GetFirst(); pcShape; pcShape = rcShapes.GetNext())
+                        for (CFxShape* pcShape = GetFirstShape(rcShapes); pcShape; pcShape = GetNextShape(rcShapes))
                             if (pcShape->Push(dwTime, 0.0f, psParticle, 1.0f) && m_bPushed)
                                 vPush += pcShape->m_vDir * GetKeyValue(pcShape->m_cKeys, 0.0f, 0.0f);
                     }
                 }
             }
             // close the gaps between them, or mark the ones that are too near
-            int iCount = m_cParticles.m_uCount;
+            int iCount = m_cParticles.GetCount();
             int iAdded = 0;
             for (int j = 0; j < iCount; j++)
             {
@@ -352,11 +364,11 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
                         {
                             unsigned int uNew = m_cParticles.AddNew(1);
                             SFxParticle* psNew = &m_cParticles[uNew];
-                            *psNew = m_cParticles[iAdded + j + 1];
+                            CopyParticle(psNew, m_cParticles[iAdded + j + 1]);
                             psNew->m_dwLifetime = m_dwLifetime;
                             CVector vGap = m_cParticles[iAdded + j].m_vPos - psNew->m_vPos;
                             psNew->m_vPos += vGap * 0.5f;
-                            m_cParticles.MoveItem(uNew, iAdded + j + 1);
+                            MoveParticle(m_cParticles, uNew, iAdded + j + 1);
                             iAdded++;
                         }
                     }
@@ -368,16 +380,16 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         float fFade = 1.0f;
         if (m_pcMgr)
             fFade = m_pcMgr->GetFade(&m_cShape.m_vPos) * m_fUnk384 + (1.0f - m_fUnk384);
-        for (int i = m_cParticles.m_uCount - 1; i >= 0; i--)
+        for (int i = m_cParticles.GetCount() - 1; i >= 0; i--)
             if (AddQuad(psView, &m_cParticles[i], m_dwUnk380, m_bSingle ? 0 : dwTime, fFade, fStretch))
                 m_dwUnk380 += 4;
         if (!m_bSingle)
         {
             unsigned int uAt = 0;
-            for (unsigned int uLeft = m_cParticles.m_uCount; uLeft > 0; uLeft--)
+            for (unsigned int uLeft = m_cParticles.GetCount(); uLeft > 0; uLeft--)
             {
-                if (m_cParticles[uAt].m_dwAge > m_cParticles[uAt].m_dwLifetime)
-                    m_cParticles.Remove(uAt, uAt);
+                if (IsTooOld(m_cParticles[uAt]))
+                    RemoveParticle(m_cParticles, uAt);
                 else
                     uAt++;
             }
@@ -390,7 +402,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
         m_dwLastTime = dwNow;
         m_dwAge += dwTime;
     }
-    m_vLastPos = m_cShape.m_vWorldPos;
+    SetPlace(m_vLastPos, m_cShape.m_vWorldPos);
     return true;
 }
 

@@ -277,23 +277,19 @@ bool CPowerDividerMost::ClearDirty()
 }
 
 // FUNCTION: 0x432250 ?ClearDirty@CPowerDividerUsed@@UAE_NXZ
-// Near miss: the exe keeps rc.left + 1 in a register for the second and third line.
 bool CPowerDividerUsed::ClearDirty()
 {
     if (!m_bDirty)
         return false;
     SRect rc;
-    rc.left = m_rcFrame.left + m_iOffX - 2;
-    rc.top = m_rcFrame.bottom - 3;
-    rc.right = rc.left + 1;
-    rc.bottom = rc.top + 3;
-    if (rc.right <= m_pcParent->m_rcClient.right && rc.left >= m_pcParent->m_rcClient.left)
+    rc = SRect(m_rcFrame.left + m_iOffX - 2, m_rcFrame.bottom - 3, m_rcFrame.left + m_iOffX - 2, m_rcFrame.bottom - 3);
+    rc.SetHeight(4);
+    if (rc.right + 1 <= m_pcParent->m_rcClient.right && rc.left >= m_pcParent->m_rcClient.left)
     {
         m_pcSurface->DrawHLineRGBA(rc.left, rc.bottom, 5, m_cColors[3].GetARGB());
         m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 1, 3, m_cColors[2].GetARGB());
         m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 2, 3, m_cColors[1].GetARGB());
-        rc.left += 2;
-        m_pcSurface->DrawVLineRGBA(rc.left, rc.top, 2, m_cColors[0].GetARGB());
+        m_pcSurface->DrawVLineRGBA(rc.left + 2, rc.top, 2, m_cColors[0].GetARGB());
     }
     m_bDirty = false;
     return false;
@@ -335,7 +331,6 @@ bool CPowerDividerVisMin::ClearDirty()
 }
 
 // FUNCTION: 0x432740 ?ClearDirty@CPowerDividerVisMax@@UAE_NXZ
-// Near miss: the exe works out iX - 1 a second time after the two lines.
 bool CPowerDividerVisMax::ClearDirty()
 {
     if (!m_bDirty)

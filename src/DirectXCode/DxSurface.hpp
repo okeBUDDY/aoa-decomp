@@ -99,7 +99,8 @@ public:
     // from now on the description asks for system memory
     void SetSystemMemory()
     {
-        m_ddsd.ddsCaps.dwCaps &= ~(DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM);
+        m_ddsd.ddsCaps.dwCaps &= ~DDSCAPS_VIDEOMEMORY;
+        m_ddsd.ddsCaps.dwCaps &= ~DDSCAPS_LOCALVIDMEM;
         m_ddsd.ddsCaps.dwCaps |= DDSCAPS_SYSTEMMEMORY;
     }
     // makes the surface a bump map (du/dv, 8 bits each)

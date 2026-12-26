@@ -40,7 +40,6 @@ CDxFVFGroupMgr::CDxFVFGroupMgr()
 }
 
 // FUNCTION: 0x52e3a0 ??1CDxFVFGroupMgr@@QAE@XZ
-// Near miss: the exe calls the last Remove of the first list, this build expands it.
 CDxFVFGroupMgr::~CDxFVFGroupMgr()
 {
 }

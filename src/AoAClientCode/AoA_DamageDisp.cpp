@@ -316,7 +316,6 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
 }
 
 // FUNCTION: 0x40c900 ?SetGfxEngine@CDamageDisp@@UAEXPAX@Z
-// Near miss: 37 bytes, registers of the stores to m_rcBottomRight.
 void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -582,7 +581,6 @@ bool CDamageDisp::Unknown4()
 }
 
 // FUNCTION: 0x40d830 ?DrawDetails@CDamageDisp@@QAEX_N@Z
-// Near miss: 11 bytes, two stack slots swapped.
 void CDamageDisp::DrawDetails(bool bAutoMark)
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -599,17 +597,16 @@ void CDamageDisp::DrawDetails(bool bAutoMark)
     SRect rc = m_rcCurrentSlider;
     rc.Inflate(-1, -1);
     int iPos = m_cSliders[ceCurrentPoint].GetThumbPos();
-    dwColor = m_cColors[3].m_dwPacked;
-    pcSurface->DrawHLine(rc.left, rc.top + 1, iPos - rc.left + 1, dwColor);
+    pcSurface->DrawHLine(rc.left, rc.top + 1, iPos - rc.left + 1, m_cColors[3].m_dwPacked);
     pcSurface->DrawVLineRGBA(iPos, rc.top, rc.GetHeight(), 0xff0000);
     if (bAutoMark)
     {
         int iX = m_cSliders[ceAutoPoint].GetThumbPos();
         int iY = m_rcCurrentSlider.bottom;
-        DWORD dwMark = m_cColors[0].m_dwPacked;
-        pcSurface->DrawPixel(iX, iY, dwMark);
-        pcSurface->DrawHLine(iX, iY + 1, -2, dwMark);
-        pcSurface->DrawHLine(iX, iY + 2, -3, dwMark);
+        dwColor = m_cColors[0].m_dwPacked;
+        pcSurface->DrawPixel(iX, iY, dwColor);
+        pcSurface->DrawHLine(iX, iY + 1, -2, dwColor);
+        pcSurface->DrawHLine(iX, iY + 2, -3, dwColor);
     }
 
     HDC hDC = pcSurface->GetDC();
@@ -618,11 +615,12 @@ void CDamageDisp::DrawDetails(bool bAutoMark)
     cFont.m_hDC = hDC;
     cFont.SetFont(&m_cSmallFont);
     CStr cText(32);
-    cText.Format("%d", m_cSliders[ceCurrentPoint].m_iPos);
+    int iValue = m_cSliders[ceCurrentPoint].m_iPos;
+    cText.Format("%d", iValue);
     RECT rcText;
     rcText.left = m_rcCurrentSlider.right + 2;
-    rcText.right = rcText.left + 7;
     rcText.top = m_rcCurrentSlider.top;
+    rcText.right = rcText.left + 7;
     rcText.bottom = m_rcCurrentSlider.bottom;
     DrawText(hDC, cText, cText.GetLength(), &rcText, DT_SINGLELINE | DT_VCENTER | DT_NOCLIP);
     cText.Format("%d", m_iAuto);

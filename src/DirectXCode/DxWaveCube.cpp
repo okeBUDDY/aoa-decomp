@@ -5,7 +5,7 @@
 #include <d3d.h>
 #include "DxWaveCube.hpp"
 
-#define PI 3.1415926f
+#define PI 3.14159265f
 
 inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ)
 {
@@ -18,17 +18,9 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ
     return (float)sqrt(fXX + fYY + fZZ);
 }
 
-// the length of a line on a side
-inline float GetSideLength(float fX, float fY)
-{
-    float fXX = fX * fX;
-    float fYY = fY * fY;
-    return (float)sqrt(fXX + fYY);
-}
-
 inline void SetUV(SFVFUV& r, float f) { r.u = f; r.v = f; }
 inline void SetPair(SFVFUV& r, float u, float v) { r.u = u; r.v = v; }
-inline void SetPair(SIZE& r, long u, long v) { r.cx = u; r.cy = v; }
+inline void SetPair(SDxTexSize& r, long u, long v) { r.lx = u; r.ly = v; }
 inline SGfxColor MakeCubeColor(BYTE ucAlpha)
 {
     SGfxColor sColor;
@@ -44,8 +36,8 @@ CDxWaveCube::CDxWaveCube()
 {
     m_sSize.u = 1000.0f;
     m_sSize.v = 1000.0f;
-    m_sSegments.cx = 23;
-    m_sSegments.cy = 23;
+    m_sSegments.lx = 23;
+    m_sSegments.ly = 23;
     m_cOrder.SetSimpleCopy(true);
     m_cOrder.SetGrowBy(ceFaceCount);
     m_uAlpha = 0;
@@ -116,16 +108,16 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
     }
     if (GetFace(0).HasTex())
     {
-        float fSegments = m_sSegments.cx + 1.0f;
+        float fSegments = m_sSegments.lx + 1.0f;
         for (i = 0; i < ceFaceCount; i++)
         {
             CGfxList& rcFace = GetFace(i);
             float* pfUV = rcFace.GetUV(0);
             unsigned int uStride = rcFace.GetStride();
-            for (int iY = 0; iY <= m_sSegments.cy; iY++)
+            for (int iY = 0; iY <= m_sSegments.ly; iY++)
             {
                 float fV = iY * 3.0f / fSegments;
-                for (int iX = 0; iX <= m_sSegments.cx; iX++)
+                for (int iX = 0; iX <= m_sSegments.lx; iX++)
                 {
                     pfUV[1] = fV;
                     pfUV[0] = iX * 3.0f / fSegments;
@@ -168,11 +160,12 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
     {
         for (unsigned int j = i + 1; j < ceFaceCount; j++)
         {
-            DWORD dwFace = m_cOrder[j];
-            if (afDist[dwFace] > afDist[m_cOrder[i]])
+            SDxFaceIndex* psOrder = m_cOrder.GetList();
+            DWORD dwFace = psOrder[j];
+            if (afDist[dwFace] > afDist[psOrder[i]])
             {
-                DWORD dwOther = m_cOrder[i];
-                m_cOrder[i] = dwFace;
+                DWORD dwOther = psOrder[i];
+                psOrder[i] = dwFace;
                 m_cOrder[j] = dwOther;
             }
         }
@@ -204,7 +197,7 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
         m_acFaces[i].Setup(false, true, false, 1);
         m_acFaces[i].Clear(true);
     }
-    float fEdge = m_sSize.u * 2.0f / m_sSegments.cx;
+    float fEdge = m_sSize.u * 2.0f / m_sSegments.lx;
     m_vCenter = (pcBox->m_vMax - pcBox->m_vMin) * 0.5f + pcBox->m_vMin;
     m_sSize.u -= fEdge;
     m_sSize.v -= fEdge;
@@ -216,15 +209,15 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
     m_acFaces[5].AddGrid(CVector(m_vCenter.x, pcBox->m_vMin.y, m_vCenter.z), CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize, m_sSegments);
     m_sSize.u += fEdge;
     m_sSize.v += fEdge;
-    float fSegments = m_sSegments.cx + 1.0f;
+    float fSegments = m_sSegments.lx + 1.0f;
     for (i = 0; i < ceFaceCount; i++)
     {
         float* pfUV = GetFace(i).GetUV(0);
         unsigned int uStride = GetFace(i).GetStride();
-        for (int iY = 0; iY <= m_sSegments.cy; iY++)
+        for (int iY = 0; iY <= m_sSegments.ly; iY++)
         {
             float fV = iY * 3.0f / fSegments;
-            for (int iX = 0; iX <= m_sSegments.cx; iX++)
+            for (int iX = 0; iX <= m_sSegments.lx; iX++)
             {
                 SetPair(*(SFVFUV*)pfUV, iX * 3.0f / fSegments, fV);
                 pfUV += uStride;
@@ -232,17 +225,16 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
         }
     }
     m_cBox = *pcBox;
-    m_cEdges.Build(m_vCenter, m_sSize.u, m_sSegments.cx + 2);
+    m_cEdges.Build(m_vCenter, m_sSize.u, m_sSegments.lx + 2);
     m_dwTime = 0;
 }
 
 // FUNCTION: 0x560e10 ?UpdateWavy@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: the exe squares the distances fTop and fBottom inside the inner loop (0x78 bytes of locals), VC6 moves them out here.
 void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
 {
-    int iColumns = m_sSegments.cx + 1;
-    int iRows = m_sSegments.cy + 1;
-    float fStep = m_sSize.u / m_sSegments.cx;
+    int iColumns = m_sSegments.lx + 1;
+    int iRows = m_sSegments.ly + 1;
+    float fStep = m_sSize.u / m_sSegments.lx;
     float fPhase = (psView->m_dwTime % ceWaveTime) * (1.0f / ceWaveTime);
     fPhase *= 2.0f * PI;
     if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime)
@@ -260,9 +252,11 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
         dwAlpha = ceMaxAlpha - uDist * ceMaxAlpha / uRange;
     dwAlpha <<= 24;
     m_dwTime = psView->m_dwTime;
-    SGfxColor sColor;
-    sColor.Set(0x0a, 0x23, 0x5d, (BYTE)(dwAlpha >> 24));
-    m_cEdges.SetFaceColor(sColor);
+    {
+        SGfxColor sColor;
+        sColor.Set(0x0a, 0x23, 0x5d, (BYTE)(dwAlpha >> 24));
+        m_cEdges.SetFaceColor(sColor);
+    }
 
     float fHalf = m_sSize.u * 0.5f;
     float afDist[ceFaceCount];
@@ -281,11 +275,12 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     {
         for (unsigned int j = i + 1; j < ceFaceCount; j++)
         {
-            DWORD dwFace = m_cOrder[j];
-            if (afDist[dwFace] > afDist[m_cOrder[i]])
+            SDxFaceIndex* psOrder = m_cOrder.GetList();
+            DWORD dwFace = psOrder[j];
+            if (afDist[dwFace] > afDist[psOrder[i]])
             {
-                DWORD dwOther = m_cOrder[i];
-                m_cOrder[i] = dwFace;
+                DWORD dwOther = psOrder[i];
+                psOrder[i] = dwFace;
                 m_cOrder[j] = dwOther;
             }
         }
@@ -294,26 +289,29 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     // the waves run from the corners; a side looks the same from all eight
     // halves of its quarters
     float fReach = m_sSize.u * 0.8f;
-    int iHalfColumns = (m_sSegments.cx + 2) / 2;
-    int iHalfRows = (m_sSegments.cy + 2) / 2;
+    int iHalfColumns = (m_sSegments.lx + 2) / 2;
+    int iHalfRows = (m_sSegments.ly + 2) / 2;
     int iX, iY, iFace;
     float fMiddle;
     int iAxis = 0;
     for (iY = 0; iY < iHalfRows; iY++)
     {
-        int iBottom = m_sSegments.cy - iY;
+        int iBottom = m_sSegments.ly - iY;
         for (iX = iY; iX < iHalfColumns; iX++)
         {
-            int iRight = m_sSegments.cx - iX;
+            int iRight = m_sSegments.lx - iX;
             float afWave[4];
-            float fLeft = iX * fStep;
-            float fRight = iRight * fStep;
-            float fTop = iY * fStep;
-            float fBottom = iBottom * fStep;
-            afWave[0] = GetSideLength(fLeft, fTop);
-            afWave[1] = GetSideLength(fRight, fTop);
-            afWave[2] = GetSideLength(fRight, fBottom);
-            afWave[3] = GetSideLength(fLeft, fBottom);
+            float fX = iX * fStep;
+            float fY = iY * fStep;
+            float fYY = fY * fY;
+            afWave[0] = (float)sqrt(fX * fX + fYY);
+            fX = iRight * fStep;
+            afWave[1] = (float)sqrt(fX * fX + fYY);
+            fY = iBottom * fStep;
+            fYY = fY * fY;
+            afWave[2] = (float)sqrt(fX * fX + fYY);
+            fX = iX * fStep;
+            afWave[3] = (float)sqrt(fX * fX + fYY);
             float fWave = 0.0f;
             for (int iCorner = 0; iCorner < 4; iCorner++)
             {
@@ -333,27 +331,27 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
                     fSide = -fSide;
                     fMove = -fWave;
                 case 1:
-                    fMiddle = m_vCenter.x;
                     iAxis = 0;
+                    fMiddle = m_vCenter.x;
                     break;
                 case 3:
                     fSide = -fSide;
                     fMove = -fWave;
                 case 2:
-                    fMiddle = m_vCenter.z;
                     iAxis = 2;
+                    fMiddle = m_vCenter.z;
                     break;
                 case 5:
                     fMove = -fWave;
                     fSide = m_sSize.v * -0.5f;
                 case 4:
-                    fMiddle = m_vCenter.y;
                     iAxis = 1;
+                    fMiddle = m_vCenter.y;
                     break;
                 }
+                float* pfPoints = (float*)m_acFaces[iFace].m_cDataArray.m_pacList;
                 float fAt = fMiddle + fMove;
                 fAt += fSide;
-                float* pfPoints = (float*)m_acFaces[iFace].m_cDataArray.m_pacList;
                 pfPoints[(iY * iColumns + iX) * iStride + iAxis] = fAt;
                 pfPoints[(iY * iColumns + iRight) * iStride + iAxis] = fAt;
                 pfPoints[(iBottom * iColumns + iRight) * iStride + iAxis] = fAt;
@@ -371,63 +369,65 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
 
     // the rounded edges follow the borders of the sides
     int iRow = iColumns * iStride;
-    int iTopRight = (iColumns - 1) * iStride;
-    int iBottomLeft = (iRows - 1) * iStride * iColumns;
-    int iBottomRight = (iRows * iColumns - 1) * iStride;
+    enum { TOP_RIGHT = 1, BOTTOM_LEFT = 2, BOTTOM_RIGHT = 3 };   // TOP_LEFT, 0, is the first point itself
+    int aiCorner[4];
+    aiCorner[TOP_RIGHT] = (iColumns - 1) * iStride;
+    aiCorner[BOTTOM_LEFT] = (iRows - 1) * iStride * iColumns;
+    aiCorner[BOTTOM_RIGHT] = (iRows * iColumns - 1) * iStride;
     const float* pfFace = m_acFaces[3].GetVertex(0);
-    m_cEdges.SetFace(0, pfFace + iBottomLeft + iStride, iStride);
+    m_cEdges.SetFace(0, pfFace + aiCorner[BOTTOM_LEFT] + iStride, iStride);
     m_cEdges.SetFace(4, pfFace + iStride, iStride);
-    m_cEdges.SetFace(8, pfFace + iBottomLeft - iRow, -iRow);
-    m_cEdges.SetFace(12, pfFace + iBottomRight - iRow, -iRow);
+    m_cEdges.SetFace(8, pfFace + aiCorner[BOTTOM_LEFT] - iRow, -iRow);
+    m_cEdges.SetFace(12, pfFace + aiCorner[BOTTOM_RIGHT] - iRow, -iRow);
     m_cEdges.SetFaceVertex(8, pfFace);
-    m_cEdges.SetFaceVertex(12, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(0, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(4, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(12, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(0, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(4, pfFace + aiCorner[BOTTOM_RIGHT]);
     pfFace = m_acFaces[2].GetVertex(0);
-    m_cEdges.SetFace(3, pfFace + iBottomRight - iStride, -iStride);
-    m_cEdges.SetFace(7, pfFace + iTopRight - iStride, -iStride);
-    m_cEdges.SetFace(15, pfFace + iBottomLeft - iRow, -iRow);
-    m_cEdges.SetFace(11, pfFace + iBottomRight - iRow, -iRow);
+    m_cEdges.SetFace(3, pfFace + aiCorner[BOTTOM_RIGHT] - iStride, -iStride);
+    m_cEdges.SetFace(7, pfFace + aiCorner[TOP_RIGHT] - iStride, -iStride);
+    m_cEdges.SetFace(15, pfFace + aiCorner[BOTTOM_LEFT] - iRow, -iRow);
+    m_cEdges.SetFace(11, pfFace + aiCorner[BOTTOM_RIGHT] - iRow, -iRow);
     m_cEdges.SetFaceVertex(15, pfFace);
-    m_cEdges.SetFaceVertex(11, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(7, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(3, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(11, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(7, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(3, pfFace + aiCorner[BOTTOM_RIGHT]);
     pfFace = m_acFaces[0].GetVertex(0);
-    m_cEdges.SetFace(17, pfFace + iBottomRight - iStride, -iStride);
-    m_cEdges.SetFace(18, pfFace + iTopRight - iStride, -iStride);
-    m_cEdges.SetFace(10, pfFace + iBottomLeft - iRow, -iRow);
-    m_cEdges.SetFace(9, pfFace + iBottomRight - iRow, -iRow);
+    m_cEdges.SetFace(17, pfFace + aiCorner[BOTTOM_RIGHT] - iStride, -iStride);
+    m_cEdges.SetFace(18, pfFace + aiCorner[TOP_RIGHT] - iStride, -iStride);
+    m_cEdges.SetFace(10, pfFace + aiCorner[BOTTOM_LEFT] - iRow, -iRow);
+    m_cEdges.SetFace(9, pfFace + aiCorner[BOTTOM_RIGHT] - iRow, -iRow);
     m_cEdges.SetFaceVertex(21, pfFace);
-    m_cEdges.SetFaceVertex(20, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(17, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(16, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(20, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(17, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(16, pfFace + aiCorner[BOTTOM_RIGHT]);
     pfFace = m_acFaces[1].GetVertex(0);
-    m_cEdges.SetFace(21, pfFace + iBottomLeft + iStride, iStride);
+    m_cEdges.SetFace(21, pfFace + aiCorner[BOTTOM_LEFT] + iStride, iStride);
     m_cEdges.SetFace(22, pfFace + iStride, iStride);
-    m_cEdges.SetFace(13, pfFace + iBottomLeft - iRow, -iRow);
-    m_cEdges.SetFace(14, pfFace + iBottomRight - iRow, -iRow);
+    m_cEdges.SetFace(13, pfFace + aiCorner[BOTTOM_LEFT] - iRow, -iRow);
+    m_cEdges.SetFace(14, pfFace + aiCorner[BOTTOM_RIGHT] - iRow, -iRow);
     m_cEdges.SetFaceVertex(22, pfFace);
-    m_cEdges.SetFaceVertex(23, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(18, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(19, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(23, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(18, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(19, pfFace + aiCorner[BOTTOM_RIGHT]);
     pfFace = m_acFaces[4].GetVertex(0);
-    m_cEdges.SetFace(5, pfFace + iBottomLeft + iStride, iStride);
+    m_cEdges.SetFace(5, pfFace + aiCorner[BOTTOM_LEFT] + iStride, iStride);
     m_cEdges.SetFace(6, pfFace + iStride, iStride);
-    m_cEdges.SetFace(19, pfFace + iBottomLeft - iRow, -iRow);
-    m_cEdges.SetFace(23, pfFace + iBottomRight - iRow, -iRow);
+    m_cEdges.SetFace(19, pfFace + aiCorner[BOTTOM_LEFT] - iRow, -iRow);
+    m_cEdges.SetFace(23, pfFace + aiCorner[BOTTOM_RIGHT] - iRow, -iRow);
     m_cEdges.SetFaceVertex(10, pfFace);
-    m_cEdges.SetFaceVertex(14, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(9, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(13, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(14, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(9, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(13, pfFace + aiCorner[BOTTOM_RIGHT]);
     pfFace = m_acFaces[5].GetVertex(0);
-    m_cEdges.SetFace(2, pfFace + iBottomLeft, iStride);
+    m_cEdges.SetFace(2, pfFace + aiCorner[BOTTOM_LEFT], iStride);
     m_cEdges.SetFace(1, pfFace, iStride);
     m_cEdges.SetFace(16, pfFace + iRow, iRow);
-    m_cEdges.SetFace(20, pfFace + iTopRight + iRow, iRow);
+    m_cEdges.SetFace(20, pfFace + aiCorner[TOP_RIGHT] + iRow, iRow);
     m_cEdges.SetFaceVertex(1, pfFace);
-    m_cEdges.SetFaceVertex(5, pfFace + iTopRight);
-    m_cEdges.SetFaceVertex(2, pfFace + iBottomLeft);
-    m_cEdges.SetFaceVertex(6, pfFace + iBottomRight);
+    m_cEdges.SetFaceVertex(5, pfFace + aiCorner[TOP_RIGHT]);
+    m_cEdges.SetFaceVertex(2, pfFace + aiCorner[BOTTOM_LEFT]);
+    m_cEdges.SetFaceVertex(6, pfFace + aiCorner[BOTTOM_RIGHT]);
 
     // a wave is easier to see the farther it stands out
     fHalf = m_sSize.u * 0.5f;
@@ -440,27 +440,27 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
         case 0:
             fSide = -fHalf;
         case 1:
-            fMiddle = m_vCenter.x;
             iAxis = 0;
+            fMiddle = m_vCenter.x;
             break;
         case 3:
             fSide = -fHalf;
         case 2:
-            fMiddle = m_vCenter.z;
             iAxis = 2;
+            fMiddle = m_vCenter.z;
             break;
         case 5:
             fSide = -fHalf;
         case 4:
-            fMiddle = m_vCenter.y;
             iAxis = 1;
+            fMiddle = m_vCenter.y;
             break;
         }
         DWORD* pdwColor = m_acFaces[uFace].GetDiffuse(0);
         float* pfPoint = m_acFaces[uFace].GetVertex(0) + iAxis;
-        for (iY = 0; iY <= m_sSegments.cy; iY++)
+        for (iY = 0; iY <= m_sSegments.ly; iY++)
         {
-            for (iX = 0; iX <= m_sSegments.cx; iX++)
+            for (iX = 0; iX <= m_sSegments.lx; iX++)
             {
                 float fOut = *pfPoint - fMiddle - fSide;
                 if (fOut <= 0.0f)

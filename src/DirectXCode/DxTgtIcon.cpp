@@ -58,7 +58,6 @@ CDxTgtIcon::~CDxTgtIcon()
 }
 
 // FUNCTION: 0x556470 ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@USShipMark@@I@@PAV?$CVarArray@VCVector@@@@@Z
-// Near miss: the place of one load in the lead mark of the target's ring.
 void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
 {
     unsigned int i;
@@ -363,8 +362,8 @@ void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
     }
 }
 
+
 // FUNCTION: 0x5573b0 ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
-// Near miss: the arrow's tail: the exe keeps its first two sums in plain floats and has one stack slot less.
 void CDxTgtIcon::AddArrow(SShipMark* psMark)
 {
     CGameShipLabel* pcLabel = psMark->m_pcShip->m_pLabel;
@@ -373,59 +372,75 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
         return;
     if (((CGfxItemBase*)pcLabel)->m_fEdgeCos >= 0.8f)
         return;
-    // on an ellipse around the middle, a wider one for each window
-    SGfxPoint vWay = *(SGfxPoint*)&pcLabel->m_fScreenX;
-    float fWidth = iWindow * 6 + 96.0f;
-    float fHeight = iWindow * 6 + 69.0f;
-    float fSlope = vWay.y / vWay.x;
-    float fX = (float)sqrt(1.0f / (fSlope * fSlope / (fHeight * fHeight) + 1.0f / (fWidth * fWidth)));
-    if (vWay.x < 0.0f)
-        fX = -fX;
-    CGfxList* pcTriangles = &m_cLists[ceListTriangles];
-    int iFirst = pcTriangles->AddVertices(3, true);
-    WORD* pwIndices = pcTriangles->AddIndices(3, true);
-    DWORD dwColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB();
-    dwColor = (dwColor & 0xffffff) | 0x88000000;
-    pwIndices[0] = iFirst;
-    pwIndices[1] = iFirst + 1;
-    pwIndices[2] = iFirst + 2;
-    pcTriangles->SetColor(iFirst, 3, dwColor);
-    SGfxPoint vOn;
-    vOn.Set(fX, fX * fSlope);
-    float fLen = sqrtf(vWay.x * vWay.x + vWay.y * vWay.y);
     SGfxPoint vStep;
-    vStep.Set(vWay.x * 5.0f / fLen, vWay.y * 5.0f / fLen);
-    vWay.Set((int)(g_pDx7Api->m_uWidth >> 1) + vOn.x, (int)(g_pDx7Api->m_uHeight >> 1) + vOn.y);
-    pcTriangles->SetVertexRHW(iFirst, vWay.x + vStep.x, vWay.y + vStep.y, 0.0f, 1.0f);
-    pcTriangles->SetVertexRHW(iFirst + 1, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
-    pcTriangles->SetVertexRHW(iFirst + 2, vWay.x - vStep.y, vWay.y + vStep.x, 0.0f, 1.0f);
-
-    // its tail, a line for the window's number
-    CGfxList* pcLines = &m_cLists[ceListLines];
-    iFirst = pcLines->AddVertices(4, true);
-    pwIndices = pcLines->AddIndices(4, true);
-    float fTail = psMark->m_iWindow + 0.3f;
     SGfxPoint vEnd;
-    vEnd.Set(vWay.x - fTail * vStep.x * 1.6f, vWay.y - fTail * vStep.y * 1.6f);
-    pcLines->SetColor(iFirst, 4, 0x33ffffff);
-    pcLines->SetVertexRHW(iFirst, vWay.x, vWay.y, 0.0f, 1.0f);
-    SGfxPoint vLine;
-    vLine.Set(vEnd.x - vStep.x, vEnd.y - vStep.y);
-    pcLines->SetVertexRHW(iFirst + 1, vLine.x, vLine.y, 0.0f, 1.0f);
-    vWay.Set(vLine.x, vLine.y);
-    vWay.x -= vStep.y * 0.5f;
-    vWay.y += vStep.x * 0.5f;
-    pcLines->SetVertexRHW(iFirst + 2, vWay.x, vWay.y, 0.0f, 1.0f);
-    pcLines->SetVertexRHW(iFirst + 3, vWay.x + vStep.y, vWay.y - vStep.x, 0.0f, 1.0f);
-    for (WORD i = 0; i < 4; i++)
-        pwIndices[i] = iFirst + i;
-
-    float fText = psMark->m_iWindow * 0.7f;
-    POINT pt;
-    pt.x = (int)(fText * vStep.x + vEnd.x) - 5;
-    pt.y = (int)(fText * vStep.y + vEnd.y) - 8;
-    g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1, dwColor | 0xff000000,
-        16, &pt, true, 0);
+    int iFirst;
+    WORD* pwIndices;
+    CGfxList* pcLines;
+    SGfxPoint vOn;
+    DWORD dwColor;
+    CGfxList* pcTriangles;
+    {
+        // on an ellipse around the middle, a wider one for each window
+        SGfxPoint vWay;
+        vWay = *(SGfxPoint*)&pcLabel->m_fScreenX;
+        float fWidth = iWindow * 6 + 96.0f;
+        float fHeight = iWindow * 6 + 69.0f;
+        float fSlope = vWay.y / vWay.x;
+        float fX = (float)sqrt(1.0f / (fSlope * fSlope / (fHeight * fHeight) + 1.0f / (fWidth * fWidth)));
+        if (vWay.x < 0.0f)
+            fX = -fX;
+        pcTriangles = &m_cLists[ceListTriangles];
+        iFirst = pcTriangles->AddVertices(3, true);
+        pwIndices = pcTriangles->AddIndices(3, true);
+        dwColor = g_cDispMgr.m_cInfos[psMark->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB();
+        dwColor = (dwColor & 0xffffff) | 0x88000000;
+        pwIndices[0] = iFirst;
+        pwIndices[1] = iFirst + 1;
+        pwIndices[2] = iFirst + 2;
+        pcTriangles->SetColor(iFirst, 3, dwColor);
+        vOn.x = fX;
+        vOn.y = fX * fSlope;
+        float fLen = sqrtf((vWay.x * vWay.x) + (vWay.y * vWay.y));
+        vStep.Set(vWay.x * 5.0f / fLen, vWay.y * 5.0f / fLen);
+    }
+    {
+        // the arrow, in the ship's color
+        CVector vMid;
+        vMid.x = (int)(g_pDx7Api->m_uWidth >> 1) + vOn.x;
+        vMid.y = (int)(g_pDx7Api->m_uHeight >> 1) + vOn.y;
+        pcTriangles->SetVertexRHW(iFirst, vMid.x + vStep.x, vMid.y + vStep.y, 0.0f, 1.0f);
+        pcTriangles->SetVertexRHW(iFirst + 1, vMid.x + vStep.y, vMid.y - vStep.x, 0.0f, 1.0f);
+        pcTriangles->SetVertexRHW(iFirst + 2, vMid.x - vStep.y, vMid.y + vStep.x, 0.0f, 1.0f);
+        // its tail, a line for the window's number
+        pcLines = &m_cLists[ceListLines];
+        iFirst = pcLines->AddVertices(4, true);
+        pwIndices = pcLines->AddIndices(4, true);
+        float fTail = psMark->m_iWindow + 0.3f;
+        vEnd.Set(vMid.x - (fTail * vStep.x * 1.6f), vMid.y - (fTail * vStep.y * 1.6f));
+        pcLines->SetColor(iFirst, 4, 0x33ffffff);
+        pcLines->SetVertexRHW(iFirst, vMid.x, vMid.y, 0.0f, 1.0f);
+        pcLines->SetVertexRHW(iFirst + 1, vEnd.x - vStep.x, vEnd.y - vStep.y, 0.0f, 1.0f);
+    }
+    {
+        // the end of the tail, a cross line
+        SGfxPoint vTail;
+        vTail.Set(vEnd.x - vStep.x, vEnd.y - vStep.y);
+        vTail.x -= vStep.y * 0.5f;
+        vTail.y += vStep.x * 0.5f;
+        pcLines->SetVertexRHW(iFirst + 2, vTail.x, vTail.y, 0.0f, 1.0f);
+        pcLines->SetVertexRHW(iFirst + 3, vTail.x + vStep.y, vTail.y - vStep.x, 0.0f, 1.0f);
+        for (WORD i = 0; i < 4; i++)
+            pwIndices[i] = iFirst + i;
+    }
+    {
+        float fText = psMark->m_iWindow * 0.7f;
+        POINT pt;
+        pt.x = (int)(fText * vStep.x + vEnd.x) - 5;
+        pt.y = (int)(fText * vStep.y + vEnd.y) - 8;
+        g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1, dwColor | 0xff000000,
+            16, &pt, true, 0);
+    }
 }
 
 // FUNCTION: 0x5577b0 ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z

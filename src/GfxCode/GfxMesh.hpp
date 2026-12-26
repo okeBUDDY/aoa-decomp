@@ -119,6 +119,19 @@ struct SMeshState
 
 typedef CVarArray<SMeshState> CMeshStates;
 
+// The states of one stage of a mesh: a list that copies with memcpy from the start.
+class CMeshStageStates : public CVarArray<SMeshState>
+{
+public:
+    CMeshStageStates() { m_bSimpleCopy = true; }
+    CMeshStageStates& operator=(const CMeshStageStates& rcOther)
+    {
+        m_bSimpleCopy = rcOther.m_bSimpleCopy;
+        Set(rcOther.m_uCount, rcOther.m_pacList);
+        return *this;
+    }
+};
+
 // the place of the state in a list, or -1
 inline int FindMeshState(CMeshStates& rcStates, DWORD dwType)
 {
@@ -130,15 +143,12 @@ inline int FindMeshState(CMeshStates& rcStates, DWORD dwType)
 inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue)
 {
     for (unsigned int i = 0; i < rcStates.m_uCount; i++)
-    {
         if (rcStates.m_pacList[i].m_dwType == dwType)
         {
             rcStates.m_pacList[i].m_dwValue = dwValue;
             return;
         }
-    }
-    SMeshState sState(dwType, dwValue);
-    rcStates.Add(1, &sState);
+    rcStates.Add(SMeshState(dwType, dwValue));
 }
 
 // Sets a state of a list, or adds it. A macro: the exe works out the value
@@ -165,7 +175,7 @@ public:
 
     CStr    m_cName;                // +0x00
     CGfxMat m_cMat;                 // +0x0c
-    CVarArray<CMeshStates> m_cStageStates;  // +0x50 one list for each stage
+    CVarArray<CMeshStageStates> m_cStageStates;  // +0x50 one list for each stage
     CMeshStates m_cStates;          // +0x64 render states
 };
 

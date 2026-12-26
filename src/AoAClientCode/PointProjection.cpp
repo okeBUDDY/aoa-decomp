@@ -106,7 +106,6 @@ CPointProjection::CPointProjection() : CGfxWin(NULL)
 }
 
 // FUNCTION: 0x47c780 ??_GCPointProjection@@UAEPAXI@Z
-// Near miss: the exe keeps the first Remove of the list a call.
 // FUNCTION: 0x47c7a0 ??1CPointProjection@@UAE@XZ
 
 // FUNCTION: 0x47c840 ?Read@CPointProjection@@UAE_NPAVCDataStream@@_N@Z

@@ -369,7 +369,6 @@ SDxTexFrame::SDxTexFrame()
 }
 
 // FUNCTION: 0x54efc0 ??1SDxTexFrame@@QAE@XZ
-// Near miss: 314 bytes, this in edi, and the exe expands DeleteNode in the second list destructor.
 SDxTexFrame::~SDxTexFrame()
 {
     Free();
@@ -381,9 +380,8 @@ void SDxTexFrame::Free()
     for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext)
     {
-        SDxFrameUse* psUse = pcNode->m_pcItem;
-        if (psUse->pcTex)
-            psUse->pcTex->DoRemoveFrames(psUse->uId, false);
+        if (pcNode->GetItem()->pcTex)
+            pcNode->GetItem()->pcTex->DoRemoveFrames(pcNode->GetItem()->uId, false);
     }
     m_cUses.RemoveAll();
     m_cFree.RemoveAll();

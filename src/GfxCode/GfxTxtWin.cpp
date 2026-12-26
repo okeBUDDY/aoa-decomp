@@ -1,8 +1,7 @@
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4ed550.
-#include "../UtilCode/Random.hpp"      // unused
-#include "../UtilCode/XYZ.hpp"      // unused
+#include "../UtilCode/Compress.hpp"      // unused
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "WinMgr.hpp"
@@ -148,12 +147,14 @@ bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return bHandled;
 }
 
-// Near miss: pcRow and its text swap ebx and ebp.
+// Near miss: pcRow and its text swap ebx and ebp, and the exe loads the 1 for
+// m_bDirty and the 1 it returns separately.
 // FUNCTION: 0x4ece90 ?AddChar@CGfxTxtWin@@UAE_ND@Z
 bool CGfxTxtWin::AddChar(char c)
 {
     CGfxTextRow* pcRow = m_cTextRowLL.GetLastNode()->m_pcItem;
     char* pcText = pcRow->GetText().GetBuffer();
+    bool bHandled = true;
     const int* piCharWidth = GetFont()->m_aiCharWidth;
     m_uCursor = strlen(pcText);
     switch (c)
@@ -165,8 +166,7 @@ bool CGfxTxtWin::AddChar(char c)
             pcRow->m_iWidth -= piCharWidth[pcText[m_uCursor]];
             pcText[m_uCursor] = 0;
         }
-        m_bDirty = true;
-        return true;
+        break;
     case ' ':
         if (m_bEditable)
         {
@@ -174,18 +174,16 @@ bool CGfxTxtWin::AddChar(char c)
             m_uCursor++;
             pcRow->m_iWidth += piCharWidth[' '];
             pcText[m_uCursor] = 0;
-            m_bDirty = true;
-            return true;
         }
+        else
+            bHandled = false;
         break;
     case '\n':
     case '\r':
         if (m_bEditable)
-        {
             NewLine();
-            m_bDirty = true;
-            return true;
-        }
+        else
+            bHandled = false;
         break;
     default:
         if (c >= '!' && c <= '~' && m_bEditable)
@@ -194,12 +192,14 @@ bool CGfxTxtWin::AddChar(char c)
             m_uCursor++;
             pcText[m_uCursor] = 0;
             pcRow->m_iWidth += piCharWidth[c];
-            m_bDirty = true;
-            return true;
         }
+        else
+            bHandled = false;
         break;
     }
-    return false;
+    if (bHandled)
+        m_bDirty = true;
+    return bHandled;
 }
 
 // FUNCTION: 0x4ecfe0 ?NewLine@CGfxTxtWin@@UAEXXZ

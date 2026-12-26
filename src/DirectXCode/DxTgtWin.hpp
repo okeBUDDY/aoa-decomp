@@ -31,7 +31,7 @@ struct STgtText                                     // 0x34 bytes
     }
     void SetText(const CStr& rcText)
     {
-        if (m_cText != rcText)
+        if (!(m_cText == rcText))
         {
             m_cText = rcText;
             m_bDirty = true;

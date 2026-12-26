@@ -150,7 +150,6 @@ void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 }
 
 // FUNCTION: 0x4607b0 ?DrawSides@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
-// Near miss: iBase and iTip have each other's stack slot, and the right half's loop works out rc.right - i in each round.
 void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -280,7 +279,6 @@ void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface)
 }
 
 // FUNCTION: 0x461220 ?DrawBottom@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
-// Near miss: 1 byte, the operand order of one lea (iHeight first in the exe).
 void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;
@@ -291,7 +289,8 @@ void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
         int y = rc.bottom - 3;
         DWORD dwColor = m_sTeam.m_dwPacked;
         int iHeight = m_rcBox.bottom - rc.bottom;
-        int iWidth = (m_iStep >> 1) - (iHeight >> 1) + iHeight + 3;
+        rc.left = (m_iStep >> 1) - (iHeight >> 1);
+        int iWidth = rc.left + iHeight + 3;
         int iLen = (iWidth >> 1) + 1;
         pcSurface->DrawVLine(m_ptCenter.x - iWidth, y, -iLen, dwColor);
         pcSurface->DrawHLine(m_ptCenter.x - iWidth + 1, y, iLen - 2, dwColor);

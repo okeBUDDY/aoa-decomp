@@ -3,7 +3,7 @@
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
 #include "../AoAClientCode/StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
-#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/XYZ.hpp"      // unused
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
@@ -146,7 +146,6 @@ CDxGunHeat::CDxGunHeat() : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(t
 }
 
 // FUNCTION: 0x530770 ??1CDxGunHeat@@QAE@XZ
-// Near miss: the exe expands the last Remove, this build the one before it.
 CDxGunHeat::~CDxGunHeat()
 {
     if (g_pDx7Api && m_dwText)

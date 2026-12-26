@@ -118,7 +118,7 @@ BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dw
 }
 
 // FUNCTION: 0x55f180 ?MakeList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N111@Z
-// Near miss: we keep D3DTA_DIFFUSE (0) in ebx for the last ALPHAARG2.
+// NEAR MISS: we keep D3DTA_DIFFUSE (0) in ebx for the last ALPHAARG2 (1,500 forms of the last block and of the macro tried).
 void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, bool bLinear, bool bMip, bool bWrap)
 {
     if (bModulate)

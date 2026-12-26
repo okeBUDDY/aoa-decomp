@@ -306,80 +306,96 @@ bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd)
     return IsInside(rvStart) || IsInside(rvEnd);
 }
 
+// Helpers of HitEllipsoid. The brackets around single products matter: each one is
+// an expression more for VC6 and turns the order of the sums.
+inline float GetHalfSize(float fMin, float fMax) { return (fMax - fMin + 1.0f) * 0.5f; }
+
+inline void ScaleVec(CVector& rvOut, const CVector& rvVec, float fX, float fY, float fZ)
+{
+    rvOut.Set((rvVec.x * fX), rvVec.y * fY, rvVec.z * fZ);
+}
+inline float DotXY(const CVector& rvA, const CVector& rvB)
+{
+    return (rvA.x * rvB.x + (rvA.y * rvB.y)) + rvA.z * rvB.z;
+}
+
 // FUNCTION: 0x4f82c0 ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
-// Near miss: the exe keeps more of the sums in memory and calls CVector::Set
-// for the vector from the centre.
 float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax, bool bSphere)
 {
 #line 397 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
     AOA_ASSERT(pcHitPos);
-    float fSizeX = (m_vMax.x - m_vMin.x + 1.0f) * 0.5f;
-    float fSizeY = (m_vMax.y - m_vMin.y + 1.0f) * 0.5f;
-    float fSizeZ = (m_vMax.z - m_vMin.z + 1.0f) * 0.5f;
-    float fRatio = m_fRadius / fSizeZ;
-    float fX = 1.0f / (fSizeX * fSizeX);
-    float fY = 1.0f / (fSizeY * fSizeY);
-    float fZ = 1.0f / (fSizeZ * fSizeZ);
+    // first half the size along each axis, then one by its square
+    float fX = GetHalfSize(m_vMin.x, m_vMax.x);
+    float fY = GetHalfSize(m_vMin.y, m_vMax.y);
+    float fZ = GetHalfSize(m_vMin.z, m_vMax.z);
+    float fRatio = (GetRadius() / fZ);
+    fX = 1.0f / (fX * fX);
+    fY = 1.0f / (fY * fY);
+    fZ = 1.0f / (fZ * fZ);
     if (bSphere)
     {
         fRatio *= fRatio;
-        fX /= fRatio;
-        fY /= fRatio;
-        fZ /= fRatio;
+        fX = fX / fRatio;
+        fY = fY / fRatio;
+        fZ = fZ / fRatio;
     }
     // a quadratic equation for the distance: fA * t * t + 2 * fB * t + fC = 0
     CVector vRel;
-    vRel = rvStart - m_vCenter;
-    float fDirX = fX * rvDir.x;
-    float fDirY = fY * rvDir.y;
-    float fDirZ = fZ * rvDir.z;
-    float fRelX = vRel.x * fX;
-    float fRelY = vRel.y * fY;
-    float fRelZ = vRel.z * fZ;
-    float fA = fDirX * rvDir.x + fDirY * rvDir.y + fDirZ * rvDir.z;
-    float fB = fRelX * rvDir.x + fRelY * rvDir.y + fRelZ * rvDir.z;
+    vRel = rvStart - GetCenter();
+    float afHit[2];
+    CVector vScaledDir;
+    ScaleVec(vScaledDir, rvDir, fX, fY, fZ);
+    CVector vScaledRel;
+    ScaleVec(vScaledRel, vRel, fX, fY, fZ);
+    float fA = DotXY(vScaledDir, rvDir);
+    float fB = DotXY(vScaledRel, rvDir);
     float fDist = -1.0f;
-    float fC = vRel.x * fRelX + vRel.y * fRelY + vRel.z * fRelZ - 1.0f;
+    float fC = vRel.Dot(vScaledRel) - 1.0f;
     float fRoot = fB * fB - fC * fA;
     if (fRoot < 0.0f)
         return -1.0f;
     if (fRoot > 0.0f)
     {
-        fRoot = (float)sqrt(fRoot);
+        fRoot = sqrtf(fRoot);
         float fScale = 1.0f / fA;
         float fNear = (-fB - fRoot) * fScale;
         float fFar = (fRoot - fB) * fScale;
-        if (fNear >= 0.0f)
+        afHit[0] = fNear;
+        afHit[1] = fFar;
+        if (afHit[0] >= 0.0f)
         {
-            if (fNear < fFar)
+            if (afHit[0] < afHit[1])
             {
-                if (fNear > fMax)
+                if (afHit[0] > fMax)
                     return -1.0f;
-                *pcHitPos = rvStart + rvDir * fNear;
-                return fNear;
+                *pcHitPos = rvStart + rvDir * afHit[0];
+                fDist = afHit[0];
             }
-            if (fFar > fMax)
-                return -1.0f;
-            *pcHitPos = rvStart + rvDir * fFar;
-            return fFar;
+            else
+            {
+                if (afHit[1] > fMax)
+                    return -1.0f;
+                *pcHitPos = rvStart + rvDir * afHit[1];
+                fDist = afHit[1];
+            }
         }
-        if (fFar >= 0.0f)
+        else if (afHit[1] >= 0.0f)
         {
-            if (fFar > fMax)
+            if (afHit[1] > fMax)
                 return -1.0f;
-            *pcHitPos = rvStart + rvDir * fFar;
-            return fFar;
+            *pcHitPos = rvStart + rvDir * afHit[1];
+            fDist = afHit[1];
         }
     }
     else
     {
-        float fHit = -(fB / fA);
-        if (fHit >= 0.0f)
+        afHit[0] = -(fB / fA);
+        if (afHit[0] >= 0.0f)
         {
-            if (fHit > fMax)
+            if (afHit[0] > fMax)
                 return -1.0f;
-            *pcHitPos = rvStart + rvDir * fHit;
-            fDist = fHit;
+            *pcHitPos = rvStart + rvDir * afHit[0];
+            fDist = afHit[0];
         }
     }
     return fDist;

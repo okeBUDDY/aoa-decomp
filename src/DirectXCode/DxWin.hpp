@@ -77,6 +77,19 @@ public:
     bool Show(int iBlock);                          // 0x52ddb0
     void Draw(IDirect3DDevice7* piDevice);          // 0x52e0f0
 
+    void SetBlocks(const CIndexList<SBlock>& rcBlocks) { m_cBlocks = rcBlocks; }
+    void SetVertices(const CGfxList& rcVertices) { m_cVertices = rcVertices; }
+    void operator=(const CDxFVFBlock& rcOther)
+    {
+        m_bUnk00 = rcOther.m_bUnk00;
+        m_uIndices = rcOther.m_uIndices;
+        m_uVertices = rcOther.m_uVertices;
+        m_dwUnk08 = rcOther.m_dwUnk08;
+        m_iUnk0c = rcOther.m_iUnk0c;
+        SetBlocks(rcOther.m_cBlocks);
+        SetVertices(rcOther.m_cVertices);
+    }
+
     bool               m_bUnk00;        // +0x00 hiding moves the vertices too
     unsigned short     m_uIndices;      // +0x02 of the blocks that are shown
     unsigned short     m_uVertices;     // +0x04

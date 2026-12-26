@@ -135,8 +135,6 @@ const char* CStr::Format(const char* pcFormat, ...)
     return m_pcStr;
 }
 
-// Near miss: the last m_pcStr is read again after the length is counted, as if the length were stored through a reference
-// (that gives 10 bytes), but the original reads it before the store.
 // FUNCTION: 0x568b40 ?AppendFormat@CStr@@QAAPBDPBDZZ
 const char* CStr::AppendFormat(const char* pcFormat, ...)
 {
@@ -148,6 +146,7 @@ const char* CStr::AppendFormat(const char* pcFormat, ...)
     if (m_uAlloc - uOldLen > uAddLen)
     {
         strcpy(m_pcStr + m_uLength, s_acFormatBuf);
+        UpdateLength();
     }
     else if (uOldLen != 0)
     {
@@ -161,13 +160,12 @@ const char* CStr::AppendFormat(const char* pcFormat, ...)
         m_pcStr[0] = '\0';
         strcpy(m_pcStr, pcSave);
         strcpy(m_pcStr + uOldLen, s_acFormatBuf);
+        UpdateLength();
     }
     else
     {
         Set(s_acFormatBuf);
-        return m_pcStr;
     }
-    UpdateLength();
     return m_pcStr;
 }
 

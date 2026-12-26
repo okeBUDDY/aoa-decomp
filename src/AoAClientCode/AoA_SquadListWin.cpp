@@ -415,7 +415,6 @@ CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface)
 // FUNCTION: 0x418bf0 ??_GCSquadPopupWin@@UAEPAXI@Z
 // FUNCTION: 0x418c10 ??1CSquadPopupWin@@UAE@XZ
 
-// Near miss: the exe loads the surface list after the index is worked out (UpdateMinSize expanded here).
 // FUNCTION: 0x418d40 ?SetText@CSquadPopupWin@@UAEXPBD@Z
 void CSquadPopupWin::SetText(const char* pcText)
 {
@@ -436,7 +435,8 @@ void CSquadPopupWin::SetText(const char* pcText)
         DrawText(hDC, m_cText.Str(), m_cText.GetLength(), (RECT*)&rc, DT_CALCRECT | DT_SINGLELINE | DT_NOCLIP);
         m_rcName.right = rc.right;
         pcSurface->ReleaseDC(hDC);
-        if (m_rcName.GetWidth() - m_iNameRoom > 0)
+        int iWidth = m_rcName.GetRange();
+        if (iWidth + 1 - m_iNameRoom > 0)
             UpdateMinSize();
     }
 }
@@ -544,7 +544,8 @@ bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// Near miss: 17 lines around the line under the name; iExtra stays in a register, the exe stores it.
+inline void SetX(POINT& rpt, int iX) { rpt.x = iX; }
+
 // FUNCTION: 0x419720 ?Unknown4@CSquadPopupWin@@UAE_NXZ
 bool CSquadPopupWin::Unknown4()
 {
@@ -577,22 +578,22 @@ bool CSquadPopupWin::Unknown4()
     iPos = m_rcTopLeft.GetWidth();
     for (i = 0; i < 6; i++)
         pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
-    int iExtra = GetExtraWidth();
+    int iExtra = m_rcName.GetWidth() - m_iNameRoom;
     if (iExtra > 0)
     {
         // the line under the name
         SRect rc;
-        rc.bottom = m_rcTopLeft.bottom;
-        rc.right = m_iNameRoom + m_rcTopLeft.left;
-        rc.left = m_rcName.left + m_rcTopLeft.left + 5;
-        rc.top = m_rcTopLeft.top;
         POINT pt;
-        pt.x = m_rcName.left + iExtra + 5;
+        rc.top = m_rcTopLeft.top;
+        rc.bottom = m_rcTopLeft.bottom;
+        rc.left = m_rcName.left + m_rcTopLeft.left + 5;
+        rc.right = rc.left + m_iNameRoom;
+        SetX(pt, m_rcName.left + iExtra + 5);
         pt.y = 0;
         m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rc);
-        int iWidth = pt.x - rc.left;
+        iExtra = pt.x - rc.left;
         for (i = pt.y; i < pt.y + rc.GetHeight(); i++)
-            pcSurface->DrawHLine(pt.x, i, iWidth, pcSurface->GetPixel(rc.left - 1, i));
+            pcSurface->DrawHLine(pt.x, i, iExtra, pcSurface->GetPixel(rc.left - 1, i));
     }
     {
         int iEnd = m_rcBottomLeft.GetHeight() + iBottom;

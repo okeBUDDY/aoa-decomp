@@ -1,8 +1,6 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game. Placeholder names except where the header says otherwise.
 #include "StdAfx.h"
-// Not used here: the number of declarations decides the order of two reloads in 0x412da0.
-#include "../UtilCode/LogFile.hpp"      // unused
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
 #include "../UtilCode/Point.hpp"
@@ -366,11 +364,9 @@ void CGameInfoDisp::Unknown31()
 // FUNCTION: 0x410f20 ??_GCGameInfoDisp@@UAEPAXI@Z
 // FUNCTION: 0x410f40 ??1CGfxDropList@@UAE@XZ
 // FUNCTION: 0x411040 ??1CGameInfoDisp@@UAE@XZ
-// Near miss: one push out of order (5 bytes).
 // FUNCTION: 0x4126d0 ??1CStrParser@@QAE@XZ
 // FUNCTION: 0x412900 ?GetRef@SGfxColor@@QBEKXZ
 // FUNCTION: 0x412940 ?Remove@?$CVarArray@VCGfxWinTable@@@@QAEXJJ@Z
-// Near miss: two loads swapped (4 bytes); depends on the number of declarations.
 // FUNCTION: 0x412da0 ?Add@?$CVarArray@VCGfxWinTable@@@@QAEIIPBVCGfxWinTable@@@Z
 // FUNCTION: 0x4131d0 ?Offset@SRect@@QAEAAU1@HH@Z
 // FUNCTION: 0x413200 ??4CGfxWinTable@@QAEAAV0@ABV0@@Z

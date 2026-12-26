@@ -475,8 +475,8 @@ void CFighterSelectWin::Update(DWORD* pdwNow)
 // turns a vector from the world into the frame's own axes
 inline void TurnIntoFrame(CModelFrame& rcFrame, CVector* pvVec)
 {
-    pvVec->Set((rcFrame.m_vRight.z * pvVec->z + rcFrame.m_vRight.y * pvVec->y) + rcFrame.m_vRight.x * pvVec->x,
-        (float)(rcFrame.m_vUp.x * pvVec->x) + (float)(rcFrame.m_vUp.z * pvVec->z) + (float)(rcFrame.m_vUp.y * pvVec->y),
+    pvVec->Set((rcFrame.m_vRight.x * pvVec->x) + ((rcFrame.m_vRight.y * pvVec->y) + (rcFrame.m_vRight.z * pvVec->z)),
+        ((rcFrame.m_vUp.x * pvVec->x) + (rcFrame.m_vUp.z * pvVec->z)) + (rcFrame.m_vUp.y * pvVec->y),
         (float)(rcFrame.m_vDir.x * pvVec->x) + (float)(rcFrame.m_vDir.y * pvVec->y) + (float)(rcFrame.m_vDir.z * pvVec->z));
 }
 
@@ -589,7 +589,6 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 }
 
 // FUNCTION: 0x468c50 ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
-// Near miss: 38 bytes, ecx and edx are swapped where the texts' places are worked out.
 void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
 {
     if (!g_pDx7Api || !g_pDx7Api->IsActive())
@@ -631,7 +630,8 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_cName = psType->m_cName;
     if (m_pcDxObj)
         pcObjMgr->Remove(m_pcDxObj);
-    m_pcShowGfxObj = (CGfxObj*)g_cResMgr.Load(psType->m_cModel.Str());
+    const char* pcModel = psType->m_cModel.Str();
+    m_pcShowGfxObj = (CGfxObj*)g_cResMgr.Load(pcModel);
 #line 962
     AOA_ASSERT(m_pcShowGfxObj);
     m_pcDxObj = pcObjMgr->AddRef(m_pcShowGfxObj, true);
@@ -641,11 +641,11 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_pcDxObj->SetHideBoxes(true);
 
     m_cFrontFrame.SetIdentity();
-    float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.166667f;
+    float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.16666667f;
     m_cFrontFrame.PlaceAt(m_vFrontPos.x, fFrontLift + m_vFrontPos.y, m_vFrontPos.z);
     m_cFrontFrame.m_vSpeed.y = -0.62831855f;
     m_cBackFrame.SetIdentity();
-    float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.333333f;
+    float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.33333334f;
     m_cBackFrame.PlaceAt(m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
     m_cBackFrame.RotateUp(3.1415927f);
     m_cBackFrame.Update(0);
@@ -660,12 +660,12 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     pcEdges->m_bUseTextures = false;
     for (int i = 0; i < pcEdges->GetVertexCount(); i++)
         pcEdges->SetVertexUV(i, 0, 0.72265625f, 0.078125f);
-    pcEdges = &m_cMeshes[1];
-    pcEdges->Clear();
-    pcEdges->Setup(false, true, false, 0);
-    pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(), false);
-    pcEdges->SetAllColors(SGfxColor(0, 0x80, 0x80));
-    pcEdges->m_bUseMatrix = false;
+    CDxMesh* pcInner = &m_cMeshes[1];
+    pcInner->Clear();
+    pcInner->Setup(false, true, false, 0);
+    pcInner->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(), false);
+    pcInner->SetAllColors(SGfxColor(0, 0x80, 0x80));
+    pcInner->m_bUseMatrix = false;
 
     m_cEdgeView.Reset();
     m_cEdgeView.RotateUp(3.1415927f);
@@ -689,7 +689,8 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     pcText->SetText(m_cTexts[FIGHTERTEXT_MODEL], psType->m_cName2.Str());
     if (!psType->m_cName2.IsEmpty())
     {
-        switch (psType->m_cName2.Str()[0])
+        char cClass = psType->m_cName2.Str()[0];
+        switch (cClass)
         {
         case 'A':
             pcText->SetText(m_cTexts[FIGHTERTEXT_TYPE], "Attack Fighter");
@@ -787,22 +788,18 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     AOA_ASSERT(pcTagPOCSize);
     int* pcTagConfigSize = (int*)pcText->GetInfo(m_cTexts[FIGHTERTEXT_TAGCONFIG]);
     AOA_ASSERT(pcTagConfigSize);
-    int iX = pcNameSize[0];
-    if (iX < pcTagNationSize[0])
-        iX = pcTagNationSize[0];
-    if (iX < pcTagPOCSize[0])
-        iX = pcTagPOCSize[0];
-    if (iX < pcTagConfigSize[0])
-        iX = pcTagConfigSize[0];
-    int iY = m_sNamePos.y + 25;
-    iX = m_sNamePos.x + iX + 10;
-    m_sTitlePos.Set(m_sNamePos.x, iY);
-    iY += 35;
-    m_sTagNationPos.Set(m_sNamePos.x, iY);
-    iY += 25;
-    m_sTagMakerPos.Set(m_sNamePos.x, iY);
-    iY += 25;
-    m_sTagConfigPos.Set(m_sNamePos.x, iY);
+    int iWide = pcNameSize[0];
+    if (iWide < pcTagNationSize[0])
+        iWide = pcTagNationSize[0];
+    if (iWide < pcTagPOCSize[0])
+        iWide = pcTagPOCSize[0];
+    if (iWide < pcTagConfigSize[0])
+        iWide = pcTagConfigSize[0];
+    int iX = m_sNamePos.x + iWide + 10;
+    m_sTitlePos.Set(m_sNamePos.x, m_sNamePos.y + 25);
+    m_sTagNationPos.Set(m_sNamePos.x, m_sTitlePos.y + 35);
+    m_sTagMakerPos.Set(m_sNamePos.x, m_sTagNationPos.y + 25);
+    m_sTagConfigPos.Set(m_sNamePos.x, m_sTagMakerPos.y + 25);
     m_sNationPos.Set(m_sNamePos.x + pcTagNationSize[0] + 10, m_sTagNationPos.y);
     m_sMakerPos.Set(iX, m_sTagMakerPos.y);
     m_sConfigPos.Set(m_sNamePos.x + pcTagConfigSize[0] + 10, m_sTagConfigPos.y);

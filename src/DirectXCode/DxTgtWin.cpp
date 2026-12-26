@@ -152,7 +152,6 @@ CDxTgtWin::CDxTgtWin() : CGfxWin(NULL)
 }
 
 // FUNCTION: 0x559890 ??1CDxTgtWin@@UAE@XZ
-// Near miss: the exe calls CVarArray<STgtText>::Remove 0x55d9d0 where ours is expanded.
 CDxTgtWin::~CDxTgtWin()
 {
 }
@@ -734,14 +733,14 @@ void CDxTgtWin::SetCurrent(bool bCurrent)
     }
 }
 
-// (placeholder name)
-static inline void SetBlockColor(CDxFVFBlock* pcBlock, int iBlock, const SWinColor* psColor)
+// a block in the colour of a disposition (placeholder name)
+static inline void SetBlockColor(CDxFVFBlock* pcBlock, int iBlock, int iDisposition)
 {
-    pcBlock->SetColor(iBlock, psColor);
+    pcBlock->SetColor(iBlock, (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[0].m_sColor);
 }
 
 // FUNCTION: 0x55cfb0 ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
-// Near miss: registers from the arena window's system on.
+// Near miss: the exe works out iDisposition * sizeof(SDispInfo) once for the key's text and again for its colour.
 void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 {
     m_bViewDirty = false;
@@ -770,15 +769,15 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_iGraphPos = m_rcGraph.GetWidth();
         m_cTexts[ceTextName].m_bDirty = true;
     }
-    if (!m_pcTarget)
+    if (m_pcTarget == NULL)
         return;
 
     int iDisposition = m_pcTarget->m_iWindowMode;
     UpdateView();
-    CShipSystem* pcSystem = g_pGame->m_pcArena->m_cWindows[(BYTE)m_iWindow]->GetSystem();
+    CShipSystem* pcSystem = g_pGame->GetArena()->GetWindow(m_iWindow)->GetSystem();
     if (pcSystem)
     {
-        if (m_cTexts[ceTextSystem].m_cText != pcSystem->m_cName)
+        if (!(m_cTexts[ceTextSystem].m_cText == pcSystem->m_cName))
         {
             m_cTexts[ceTextSystem].m_cText = pcSystem->m_cName;
             m_cTexts[ceTextSystem].m_bDirty = true;
@@ -786,16 +785,17 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
     else
     {
-        if (m_cTexts[ceTextSystem].m_cText != m_pcTarget->GetSystems()->m_cTypeName)
+        if (!(m_cTexts[ceTextSystem].m_cText == m_pcTarget->GetSystems()->m_cTypeName))
         {
             m_cTexts[ceTextSystem].m_cText = m_pcTarget->GetSystems()->m_cTypeName;
             m_cTexts[ceTextSystem].m_bDirty = true;
         }
     }
-    if (m_pcTarget->m_iUnk1b4 != m_iShape)
+    int iShape = m_pcTarget->m_iUnk1b4;
+    if (m_iShape != iShape)
     {
+        m_iShape = iShape;
         m_bShapeDirty = true;
-        m_iShape = m_pcTarget->m_iUnk1b4;
     }
     if (iDisposition != m_iDisposition)
     {
@@ -803,7 +803,8 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_cTexts[ceTextName].m_bDirty = true;
         m_bShapeDirty = true;
         m_cTexts[ceTextKey].m_bDirty = true;
-        SWinColor* psColor = (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[0].m_sColor;
+        SDispInfo* psNew = &g_cDispMgr.m_cInfos[iDisposition];
+        SWinColor* psColor = (SWinColor*)&psNew->m_asColors[0].m_sColor;
         m_cShapeList.SetColor(psColor);
         m_cBlock.SetColor(m_cTexts[ceTextKey].m_iBlock, psColor);
         if (bCurrent)
@@ -822,8 +823,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     m_cTexts[ceTextName].SetText(CStr(m_pcTarget->GetName()));
     m_cTexts[ceTextKey].SetText(CStr(g_cDispMgr.m_cInfos[iDisposition].m_acKey));
     if (m_cTexts[ceTextKey].m_bDirty)
-        SetBlockColor(&m_cBlock, m_cTexts[ceTextKey].m_iBlock, (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[0].m_sColor);
-
+        SetBlockColor(&m_cBlock, m_cTexts[ceTextKey].m_iBlock, iDisposition);
     STgtText* psText = &m_cTexts[ceTextTime];
     float f = pcLabel->m_fUnk32c;
     psText->m_dwUnk1c = 12;

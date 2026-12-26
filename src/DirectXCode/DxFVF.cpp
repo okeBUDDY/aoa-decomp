@@ -491,59 +491,65 @@ void CGfxList::SetFramePosition(int iVertex, const RECT* prc, float fBevel, floa
 
 // a rectangle of rcSegments quads around rvCenter, wound so that the
 // diagonals make a star
-// FUNCTION: 0x52b740 ?AddGrid@CGfxList@@QAEGABVCVector@@00ABUSFVFUV@@ABUtagSIZE@@@Z
-// Near miss: same calls and loops, but the exe keeps the row size in a local and
-// needs 8 more bytes of frame.
-WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const SIZE& cSegments)
+// FUNCTION: 0x52b740 ?AddGrid@CGfxList@@QAEGABVCVector@@00ABUSFVFUV@@ABUSDxTexSize@@@Z
+WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const SDxTexSize& cSegments)
 {
 #line 891
-    AOA_ASSERT(cSegments.cx >= 1 && cSegments.cy >= 1);
-    int iVertices = (cSegments.cy + 1) * (cSegments.cx + 1);
+    AOA_ASSERT(cSegments.lx >= 1 && cSegments.ly >= 1);
+    int iVertices = (cSegments.ly + 1) * (cSegments.lx + 1);
 #line 896
     AOA_ASSERT(m_uStride);
-    WORD wFirst = m_cDataArray.Add(m_uStride * iVertices, NULL);
+    CVarArray<DWORD>& rcData = m_cDataArray;
+    WORD wFirst = rcData.Add(m_uStride * iVertices, NULL);
     int iFirst = wFirst / (int)m_uStride;
-    SetColor(iFirst, iVertices, 0xb42d4d81);
+    DWORD dwColor = 0xb42d4d81;
+    SetColor(iFirst, iVertices, dwColor);
 
     SFVFUV sPart = rsSize;
-    sPart.u *= 0.5f;
-    sPart.v *= 0.5f;
+    sPart.u = (sPart.u * 0.5f);
+    sPart.v = sPart.v * 0.5f;
     CVector vRow = -rvRight * sPart.u + rvUp * sPart.v + rvCenter;
-    sPart.u = rsSize.u / cSegments.cx;
-    sPart.v = rsSize.v / cSegments.cy;
+    sPart.u = (rsSize.u / cSegments.lx);
+    sPart.v = rsSize.v / cSegments.ly;
     CVector vStepX = rvRight * sPart.u;
     CVector vStepY = -rvUp * sPart.v;
 
-    unsigned int uStride = m_uStride;
-    unsigned int uColumns = cSegments.cx + 1;
-    float* pfRow = (float*)&m_cDataArray[iFirst * uStride];
+    unsigned int uColumns = cSegments.lx + 1;
+    int uStride = m_uStride;
+    float* pfRow = (float*)&rcData[iFirst * uStride];
+    int uRow = uStride * uColumns;
     int iRow;
-    for (iRow = 0; iRow <= cSegments.cy; iRow++)
+    for (iRow = 0; iRow <= cSegments.ly; iRow++)
     {
-        CVector vPos = vRow + vStepY * (float)iRow;
-        float* pfPos = pfRow;
+        float* pfPos = &pfRow[iRow * uRow];
+        float fRow = (float)iRow;
+        CVector vPos = vRow + vStepY * fRow;
         for (unsigned int i = 0; i < uColumns; i++)
         {
-            *(CVector*)pfPos = vPos;
+            CVector* pvPos = (CVector*)pfPos;
+            *pvPos = vPos;
             pfPos += uStride;
-            vPos += vStepX;
+            vPos.x = vPos.x + vStepX.x, vPos.y += vStepX.y, vPos.z += vStepX.z;
         }
-        pfRow += uStride * uColumns;
     }
 
-    int iColumns = cSegments.cx + 1;
-    int iRows = cSegments.cy + 1 - 1;
-    int iIndex = m_cIndices.Add((iColumns * 6 - 6) * iRows, NULL);
-    for (iRow = 0; iRow < iRows; iRow++)
+    int iColumns = cSegments.lx + 1;
+    const int& riRows = cSegments.ly + 1;
+    int iBands = riRows - 1;
+    int iIndices = (iColumns * 6 - 6) * iBands;
+    int iIndex = m_cIndices.Add(iIndices, NULL);
+    for (iRow = 0; iRow < iBands; iRow++)
     {
-        bool bFlip = iRow > cSegments.cy >> 1;
-        WORD wRow = iRow * iColumns;
+        int iMiddle = cSegments.ly >> 1;
+        bool bFlip = iRow > iMiddle;
+        WORD wRow = iColumns * iRow;
         for (short sVertex = wRow; sVertex < wRow - 1 + iColumns; sVertex++)
         {
             m_cIndices[iIndex++] = sVertex;
             m_cIndices[iIndex++] = sVertex + 1;
-            if (sVertex - wRow == cSegments.cx >> 1)
-                bFlip = !bFlip;
+            int iColumn = sVertex - wRow;
+            if (iColumn == cSegments.lx >> 1)
+                bFlip = bFlip == false;
             if (bFlip)
             {
                 m_cIndices[iIndex++] = sVertex + iColumns + 1;

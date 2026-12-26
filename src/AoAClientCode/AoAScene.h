@@ -116,6 +116,16 @@ public:
     void StartWakeupTimer();         // 0x454c30 (placeholder name)
     void EndWakeupTimer();           // 0x454cc0 (name from its log text)
 
+    // the windows and displays that the scene owns (placeholder names)
+    CTgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
+    CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
+    CUserListDx* GetUserListDx() { return m_pcUserListDx; }
+    CPointProjWin* GetPointProjWin() { return m_pcPointProjWin; }
+    CGameWndMgr* GetWndMgr() { return m_pWndMgr; }
+    CPointProjection* GetPointProj() { return m_pcPointProj; }
+    CDxMslDisplay* GetMslDisplay() { return m_pcMslDisplay; }
+    bool IsUnk1ba() const { return m_bUnk1ba; }
+
     // Scene members start at +0x14 (scene offsets).
     DWORD        m_dwUnk14;               // +0x014
     void (CAoAScene::*m_pfnUnk18)();      // +0x018 (pointer to member, like m_pfnDraw)
