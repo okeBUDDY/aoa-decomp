@@ -173,7 +173,7 @@ bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr)
 
 inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
 {
-    float fZ = (pcFrame->m_vDir.x * pvVec->x + pcFrame->m_vDir.y * pvVec->y) + pcFrame->m_vDir.z * pvVec->z;
+    float fZ = (pcFrame->m_vDir.x * pvVec->x + (float)(pcFrame->m_vDir.y * pvVec->y)) + pcFrame->m_vDir.z * pvVec->z;
     float fY = (pcFrame->m_vUp.x * pvVec->x + pcFrame->m_vUp.y * pvVec->y) + pcFrame->m_vUp.z * pvVec->z;
     pvVec->x = (pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z) + pcFrame->m_vRight.x * pvVec->x;
     pvVec->y = fY;
@@ -181,18 +181,16 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
 }
 
 // FUNCTION: 0x4788c0 ?Project@COptionsDisplay@@QAEXPBVCVector@@PAUSRect@@@Z
-// Near miss: the last sums stay on the FPU stack in another order, and two registers are
-// swapped.
 void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
 {
     if (!m_pc3D || !psRect)
         return;
     CDxSurface* pcTarget = m_pc3D->m_pTarget;
-    CFighterView* pcView = &m_cView;
     double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
     float fDist = fMiddleX / (float)tan(1.5707963705062866 / 2);
-    CVector vMin = pvBox[0] - *(CVector*)pcView->m_pvPos;
-    CVector vMax = pvBox[1] - *(CVector*)pcView->m_pvPos;
+    CVector vMin = pvBox[0] - *(CVector*)m_cView.m_pvPos;
+    CVector vMax = pvBox[1] - *(CVector*)m_cView.m_pvPos;
+    CFighterView* pcView = &m_cView;
     ToFrame(pcView, &vMin);
     ToFrame(pcView, &vMax);
     float fMin = fDist / vMin.z;
@@ -202,7 +200,7 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
     vMax.x *= fMax;
     vMax.y *= fMax;
     float fMiddleY = (float)((int)pcTarget->m_dwSurfHeight >> 1);
-    vMax.x = fMiddleX + vMax.x;
+    vMax.x = (float)fMiddleX + vMax.x;
     vMin.x = fMiddleX + vMin.x;
     vMax.y = fMiddleY - vMax.y;
     vMin.y = fMiddleY - vMin.y;
@@ -278,13 +276,13 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     AOA_ASSERT(pcCamera);
     CVector vDir;
     vDir = *(CVector*)&pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
-    NormalizeByZyx(vDir);
+    vDir.NormalizeLen();
     CVector vRight;
     vRight.Cross(CVector(0, 1.0f, 0), vDir);
-    NormalizeByZyx(vRight);
+    vRight.NormalizeLen();
     CVector vUp;
     vUp.Cross(vDir, vRight);
-    NormalizeBy(vUp);
+    vUp.NormalizeLen();
     m_cView.SetView(&vDir, &vUp, &vRight);
     m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y, pcCamera->GetPos().z);
     m_cView.SetTarget(pcCamera->m_sData.m_vTarget);

@@ -192,14 +192,6 @@ public:
     // the other way: turns a vector into the frame's own axes, and with bMove
     // adds the position
     void TransformBack(D3DVECTOR* pvVec, bool bMove);   // 0x4f99e0
-    void TurnBack(CVector* pvVec)
-    {
-        float fZ = (m_vDir.y * pvVec->y + m_vDir.z * pvVec->z) + m_vDir.x * pvVec->x;
-        float fY = (m_vUp.y * pvVec->y + m_vUp.z * pvVec->z) + m_vUp.x * pvVec->x;
-        pvVec->x = (m_vRight.y * pvVec->y + m_vRight.z * pvVec->z) + m_vRight.x * pvVec->x;
-        pvVec->y = fY;
-        pvVec->z = fZ;
-    }
     // the same without the position
     void TransformBack(CVector* pvVec)
     {
@@ -252,17 +244,23 @@ public:
         for (unsigned int i = 0; i < uNum; i++)
         {
             CVector& rvVec = pvVecs[i];
-            rvVec.Set((m_vDir.x * rvVec.z + m_vUp.x * rvVec.y) + m_vRight.x * rvVec.x,
-                (m_vDir.y * rvVec.z + m_vUp.y * rvVec.y) + m_vRight.y * rvVec.x,
-                (m_vDir.z * rvVec.z + m_vRight.z * rvVec.x) + m_vUp.z * rvVec.y);
+            float fZ = (m_vRight.z * rvVec.x) + (m_vUp.z * rvVec.y) + (m_vDir.z * rvVec.z);
+            float fY = (m_vRight.y * rvVec.x) + (m_vUp.y * rvVec.y) + (m_vDir.y * rvVec.z);
+            rvVec.x = (m_vRight.x * rvVec.x) + (m_vUp.x * rvVec.y) + (m_vDir.x * rvVec.z);
+            rvVec.y = fY;
+            rvVec.z = fZ;
         }
     }
     void TransformBackAll(CVector* pvVecs, unsigned char ucNum)
     {
         for (unsigned int i = 0; i < ucNum; i++)
-            pvVecs[i].Set((m_vRight.x * pvVecs[i].x + m_vRight.z * pvVecs[i].z) + m_vRight.y * pvVecs[i].y,
-                (m_vUp.x * pvVecs[i].x + m_vUp.z * pvVecs[i].z) + m_vUp.y * pvVecs[i].y,
-                (m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z) + m_vDir.x * pvVecs[i].x);
+        {
+            float fZ = m_vDir.x * pvVecs[i].x + m_vDir.y * pvVecs[i].y + m_vDir.z * pvVecs[i].z;
+            float fY = m_vUp.x * pvVecs[i].x + m_vUp.y * pvVecs[i].y + m_vUp.z * pvVecs[i].z;
+            pvVecs[i].x = m_vRight.x * pvVecs[i].x + m_vRight.y * pvVecs[i].y + m_vRight.z * pvVecs[i].z;
+            pvVecs[i].y = fY;
+            pvVecs[i].z = fZ;
+        }
     }
     // the same as Transform, written another way
     void Rotate(CVector* pvVec) const
@@ -358,12 +356,18 @@ public:
         m_vPos.y = rvPos.y;
         m_vPos.z = rvPos.z;
     }
-    void PutPos(float fX, float fY, float fZ)
+    void PlaceAt(float fX, float fY, float fZ)      // the same through a vector
     {
         CVector vPos(fX, fY, fZ);
         m_vPos.x = vPos.x;
         m_vPos.y = vPos.y;
         m_vPos.z = vPos.z;
+    }
+    void PutPos(float fX, float fY, float fZ)
+    {
+        m_vPos.x = fX;
+        m_vPos.y = fY;
+        m_vPos.z = fZ;
     }
 
     float     m_fPad3c;                 // +0x3c

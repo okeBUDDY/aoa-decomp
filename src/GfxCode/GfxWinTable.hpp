@@ -65,6 +65,7 @@ struct SGfxTableCell
         m_bEditable = false;
         m_bEnabled = true;
     }
+    void SetColor(const SGfxColor& rsColor) { m_sColor = rsColor; }
 
     int           lColumn;           // +0x00
     int           lRow;              // +0x04
@@ -144,6 +145,7 @@ public:
     virtual void OnLine(unsigned long dwTag, CStr* pcText);      // 0x4f65c0
 
     virtual void RemoveRows();                       // slot 34 0x4f3060
+    bool PickCell(SGfxTableRow* psRow, int iColX, int iX, SGfxTableCol*& rpsCol, SGfxTableCell*& rpsCell);
     CDxSurface* GetSurface() { return m_pcSurface; }
     void SetColsChanged() { m_bColsChanged = true; }
     SGfxTableCol* AddColumn(const CStr& rcText, int iWidth);     // 0x4f34e0

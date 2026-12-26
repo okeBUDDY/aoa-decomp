@@ -1,5 +1,6 @@
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
 // DxShotHit.cpp, 0x53f210-0x540cd9).
+#define VARARRAY_DEFINE_COPY_AS
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
@@ -37,6 +38,29 @@ inline T Interpolate(T x, T x1, T y1, T x2, T y2)
 inline void GetAxis(CVector* pvAxis, const D3DVECTOR& rvVec)
 {
     pvAxis->Set(rvVec.x, rvVec.y, rvVec.z);
+}
+
+// the way a frame looks
+inline CVector GetViewDir(const CFrame* pcFrame)
+{
+    CVector vDir;
+    GetAxis(&vDir, pcFrame->m_vDir);
+    return vDir;
+}
+
+// moves a point
+inline void MoveBy(CVector& rvPos, const CVector& rvWay)
+{
+    rvPos.x = rvWay.x + rvPos.x;
+    rvPos.y = rvWay.y + rvPos.y;
+    rvPos.z = rvWay.z + rvPos.z;
+}
+
+inline void MoveBack(CVector& rvPos, const CVector& rvWay)
+{
+    rvPos.x = rvPos.x - rvWay.x;
+    rvPos.y = rvPos.y - rvWay.y;
+    rvPos.z = rvPos.z - rvWay.z;
 }
 
 // turns a vector into a frame's own axes
@@ -205,7 +229,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
 }
 
 // FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAX@Z
-// Near miss: fewer calls stay out of line than in the original (the view vector's Set, Find).
+// Near miss: the first loop and the order of operands: the original makes at least 6 more intermediate values (RULES.md, section 6).
 void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 {
     RemoveOld(dwTime);
@@ -215,44 +239,45 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
     if (!pcSelf)
         return;
     CFrame* pcView = pcSelf->m_cModel.GetFrame();
-    CVector vAhead;
-    GetAxis(&vAhead, pcView->m_vDir);
+    CVector vAhead = GetViewDir(pcView);
     for (CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     {
-        CGfxItemBase* pcItem = (CGfxItemBase*)pcNode->m_pcItem->LookUpLink(pcNode->m_pcItem->m_dwItemType);
+        CItemHits* pcFound = pcNode->GetItem();
+        CGfxItemBase* pcItem = (CGfxItemBase*)pcFound->LookUpLink(pcFound->m_dwItemType);
         CItemHits* pcHits = FindHits(pcItem);
         if (!pcHits || !pcItem->m_bInView)
             continue;
         CGfxList* pcLines = &m_cLists[ceListLines];
         CGfxList* pcQuads = &m_cLists[ceListQuads];
-        CVarArray<CVector> cPos(pcHits->m_cPos);
-        ((CFrame*)&pcItem->m_cNode.m_cFrame)->TransformAll(cPos.m_pacList, cPos.m_uCount);
-        CVarArray<CVector> cRights(pcHits->m_cRights);
-        CVarArray<CVector> cUps(pcHits->m_cUps);
-        CVarArray<CVector> cNormals(pcHits->m_cNormals);
-        ((CFrame*)&pcItem->m_cNode.m_cFrame)->TransformAll(cRights.m_pacList, cRights.m_uCount);
-        ((CFrame*)&pcItem->m_cNode.m_cFrame)->TransformAll(cUps.m_pacList, cUps.m_uCount);
-        ((CFrame*)&pcItem->m_cNode.m_cFrame)->TransformAll(cNormals.m_pacList, cNormals.m_uCount);
-        for (unsigned int j = 0; j < cPos.m_uCount; j++)
+        CVarArray<CVector> cPos(pcHits->m_cPos, true);
+        pcItem->m_cNode.GetMatrix()->TransformAll(cPos.GetList(), cPos.GetCount());
+        CVarArray<CVector> cRights(pcHits->m_cRights, false);
+        CVarArray<CVector> cUps(pcHits->m_cUps, false);
+        CVarArray<CVector> cNormals(pcHits->m_cNormals, false);
+        pcItem->m_cNode.GetMatrix()->TransformAll(cRights.GetList(), cRights.GetCount());
+        pcItem->m_cNode.GetMatrix()->TransformAll(cUps.GetList(), cUps.GetCount());
+        pcItem->m_cNode.GetMatrix()->TransformAll(cNormals.GetList(), cNormals.GetCount());
+        for (unsigned int j = 0; j < cPos.GetCount(); j++)
         {
-            cPos[j] += pcItem->GetPos();
+            MoveBy(cPos[j], pcItem->GetPos());
             CVector& rvPos = cPos[j];
-            CVector vTo = rvPos - (const CVector&)g_pGame->GetSelf()->m_pLabel->m_cModel.m_cFrame.m_vPos;
-            CVector vDir = vTo;
-            float fDist = vTo.GetLength();
+            const CGameShipLabel* pcLabel = g_pGame->GetSelf()->m_pLabel;
+            CVector vTo = cPos[j] - (const CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+            CVector vDir;
+            vDir = vTo;
+            float fDist = vDir.GetLen();
             if (fDist > MAX_DRAW_DIST)
                 continue;
             vDir /= fDist;
-            if (vDir.x * vAhead.x + vDir.y * vAhead.y + vDir.z * vAhead.z < MIN_HIT_COS)
+            float fCos = vAhead.Dot(vDir);
+            if (fCos < MIN_HIT_COS)
                 continue;
             int iFirst = pcQuads->Enable(true);
             pcQuads->SetColor(iFirst, 4, 0xffffffff);
             const CVector& rvRight = cRights[j];
             const CVector& rvUp = cUps[j];
-            DWORD dwStart = pcHits->m_cStarts[j];
-            int iFrame = Interpolate<DWORD>(dwTime, dwStart, 0, dwStart + HIT_FRAME_TIME, HIT_FRAMES);
-            float fFrame = (float)iFrame;
-            float fSize = fFrame * (1.0f / HIT_FRAMES) * GROWTH + MIN_SIZE;
+            int iFrame = (dwTime * HIT_FRAMES - pcHits->m_cStarts[j] * HIT_FRAMES) / HIT_FRAME_TIME;
+            float fSize = (iFrame * (1.0f / HIT_FRAMES)) * GROWTH + MIN_SIZE;
             pcQuads->SetVertex(iFirst, (rvRight.x - rvUp.x) * fSize + rvPos.x, (rvRight.y - rvUp.y) * fSize + rvPos.y,
                 (rvRight.z - rvUp.z) * fSize + rvPos.z);
             pcQuads->SetVertex(iFirst + 1, (rvUp.x + rvRight.x) * fSize + rvPos.x, (rvUp.y + rvRight.y) * fSize + rvPos.y,
@@ -261,21 +286,21 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
                 (rvUp.z - rvRight.z) * fSize + rvPos.z);
             pcQuads->SetVertex(iFirst + 3, rvPos.x - (rvUp.x + rvRight.x) * fSize, rvPos.y - (rvUp.y + rvRight.y) * fSize,
                 rvPos.z - (rvUp.z + rvRight.z) * fSize);
-            float fU = (iFrame % FRAME_COLUMNS) * FRAME_SIZE;
-            float fV = (iFrame / FRAME_COLUMNS) * FRAME_SIZE;
-            float fU2 = fU + FRAME_SIZE;
-            float fV2 = fV + FRAME_SIZE;
+            int iColumn = iFrame % FRAME_COLUMNS;
+            int iRow = iFrame / FRAME_COLUMNS;
+            float fU = iColumn * FRAME_SIZE;
+            float fV = iRow * FRAME_SIZE;
+            SFVFUV sEnd(fU + FRAME_SIZE, fV + FRAME_SIZE);
             pcQuads->SetVertexUV(iFirst, 0, fU, fV);
-            pcQuads->SetVertexUV(iFirst + 1, 0, fU2, fV);
-            pcQuads->SetVertexUV(iFirst + 2, 0, fU2, fV2);
-            pcQuads->SetVertexUV(iFirst + 3, 0, fU, fV2);
-            pcHits->m_cPos[j] -= pcHits->m_cNormals[j] * HIT_SINK;
+            pcQuads->SetVertexUV(iFirst + 1, 0, sEnd.u, fV);
+            pcQuads->SetVertexUV(iFirst + 2, 0, sEnd.u, sEnd.v);
+            pcQuads->SetVertexUV(iFirst + 3, 0, fU, sEnd.v);
+            MoveBack(pcHits->m_cPos[j], pcHits->m_cNormals[j] * HIT_SINK);
             int iLine = pcLines->AddVertices(2, true);
             pcLines->SetVertexColor(iLine, 0xffffffff);
             pcLines->SetVertexColor(iLine + 1, 0x88c1aee1);
-            pcLines->SetVertex(iLine, rvPos.x, rvPos.y, rvPos.z);
-            pcLines->SetVertex(iLine + 1, cNormals[j].x * fFrame + rvPos.x, cNormals[j].y * fFrame + rvPos.y,
-                cNormals[j].z * fFrame + rvPos.z);
+            pcLines->SetVertex(iLine, rvPos);
+            pcLines->SetVertex(iLine + 1, cNormals[j] * (float)iFrame + rvPos);
         }
     }
 }

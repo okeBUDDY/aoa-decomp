@@ -394,6 +394,8 @@ void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
                     bShow = pcCell->m_iCol == 1 && bOn;
                     break;
                 case CTRLROW_DELETE:
+                    bShow = pcCell->m_iCol == 0 && bOn;
+                    break;
                 case CTRLROW_DUPLICATE:
                     bShow = pcCell->m_iCol == 0 && bOn;
                     break;

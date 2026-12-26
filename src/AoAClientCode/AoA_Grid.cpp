@@ -62,7 +62,6 @@ struct SGridPos
     long x, y, z;
 };
 
-// Near miss: a store of the half height and half width one instruction later.
 // FUNCTION: 0x443cc0 ?FindPoints@CGridView@@QAEPAVCVector@@XZ
 CVector* CGridView::FindPoints()
 {
@@ -107,10 +106,10 @@ CVector* CGridView::FindPoints()
                 float fDepth = fX * f13 + fY * f23 + fZ * f33;
                 if (fDepth > 0.0f)
                 {
-                    float fScreenY = ((fZ * f32 + fY * f22) + fX * f12) * m_fViewDist / fDepth;
+                    float fScreenY = ((fZ * f32) + (fY * f22) + (fX * f12)) * m_fViewDist / fDepth;
                     if (fScreenY > -m_iHalfHeight && fScreenY < m_iHalfHeight)
                     {
-                        float fScreenX = ((fZ * f31 + fY * f21) + fX * f11) * m_fViewDist / fDepth;
+                        float fScreenX = ((fZ * f31) + (fY * f21) + (fX * f11)) * m_fViewDist / fDepth;
                         if (fScreenX > -m_iHalfWidth && fScreenX < m_iHalfWidth)
                             m_cPoints[m_uPoints++].Set(fScreenX, fScreenY, fDepth);
                     }

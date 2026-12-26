@@ -19,7 +19,7 @@ public:
     virtual void OnUpdate(int iWhat) = 0;                       // slot 5
     virtual void OnState(SShipSystemState* psState) = 0;        // slot 6
 
-    CShipSystem* GetLinkToBase() { return m_pcLinker ? (CShipSystem*)m_pcLinker->m_pcSelf : NULL; }
+    CShipSystem* GetLinkToBase() { return m_pcLinker ? m_pcLinker->GetSelf() : NULL; }
 };
 
 // A marker on a bar, drawn in a few colours (vtable 0x594b54).

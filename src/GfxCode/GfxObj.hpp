@@ -95,7 +95,7 @@ public:
     CLinkIDList<CGfxDummy, unsigned int>   m_cDummies;  // +0x244
     float   m_fMargin;              // +0x254 of the next one
     CGfxBox m_cOuterBox;            // +0x258
-    CSimpleVarArray<CVector> m_cCorners;    // +0x284 of the box
+    CVarArray<CVector> m_cCorners;          // +0x284 of the box
     CVector m_avCorners[ceCorners]; // +0x298 the same in the world
     int     m_aiLowest[3];          // +0x2f8 the corners with the lowest x, y and z
     SRect   m_sScreen;              // +0x304

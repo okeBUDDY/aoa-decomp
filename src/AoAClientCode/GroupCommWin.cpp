@@ -498,8 +498,10 @@ bool CPrivateChatWin::Unknown4()
         rc.Offset(0, m_rcBar.GetHeight() - rc.GetHeight());
         pt.y = m_rcBarPlace.bottom - rc.GetHeight();
         m_pcImgFrame->Blit(pcSurface, &pt, &rc);
-        iPos = rc.GetHeight() + m_rcBarPlace.top;
-        iLen = m_rcBarPlace.bottom - m_rcBarPlace.top + 1 - (rc.GetHeight() << 1);
+        iPos = m_rcBarPlace.top;
+        iPos += rc.GetHeight();
+        iLen = m_rcBarPlace.GetHeight();
+        iLen -= rc.GetHeight() << 1;
         int iEnd = m_rcFrame.right;
         for (i = iEnd - 9; i <= iEnd; i++)
             pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));

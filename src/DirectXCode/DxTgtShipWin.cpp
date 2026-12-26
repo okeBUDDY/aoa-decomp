@@ -1,4 +1,5 @@
 // See DxTgtShipWin.hpp.
+#define VARARRAY_DEFINE_COPY_AS
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
 #include "../UtilCode/LogFile.hpp"
@@ -48,48 +49,23 @@ void CDxTgtShipWin::Unknown3()
 
 // Turn vectors into the frame, and back into its own axes. CFrame has the same
 // helpers with other orders of the sums (placeholder names).
-static inline void TurnAll(CFrame* pcFrame, CVector* pvVecs, unsigned int uNum)
+// Turns vectors the other way round, and moves them to the frame's position if wanted.
+static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs, unsigned int uNum, bool bMove)
 {
     for (unsigned int i = 0; i < uNum; i++)
     {
-        CVector& rvVec = pvVecs[i];
-        float fZ = pcFrame->m_vRight.z * rvVec.x + pcFrame->m_vUp.z * rvVec.y + pcFrame->m_vDir.z * rvVec.z;
-        float fY = pcFrame->m_vRight.y * rvVec.x + pcFrame->m_vUp.y * rvVec.y + pcFrame->m_vDir.y * rvVec.z;
-        float fX = pcFrame->m_vRight.x * rvVec.x + pcFrame->m_vUp.x * rvVec.y + pcFrame->m_vDir.x * rvVec.z;
-        rvVec.x = fX;
-        rvVec.y = fY;
-        rvVec.z = fZ;
-    }
-}
-
-static inline void TurnBack(CFrame* pcFrame, CVector* pvVec)
-{
-    float fZ = pcFrame->m_vDir.x * pvVec->x + pcFrame->m_vDir.y * pvVec->y + pcFrame->m_vDir.z * pvVec->z;
-    float fY = pcFrame->m_vUp.x * pvVec->x + pcFrame->m_vUp.y * pvVec->y + pcFrame->m_vUp.z * pvVec->z;
-    float fX = pcFrame->m_vRight.x * pvVec->x + pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z;
-    pvVec->x = fX;
-    pvVec->y = fY;
-    pvVec->z = fZ;
-}
-
-static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs, unsigned int uNum)
-{
-    for (unsigned int i = 0; i < uNum; i++)
-    {
-        CVector& rvVec = pvVecs[i];
-        float fZ = pcFrame->m_vDir.x * rvVec.x + pcFrame->m_vDir.y * rvVec.y + pcFrame->m_vDir.z * rvVec.z;
-        float fY = pcFrame->m_vUp.x * rvVec.x + pcFrame->m_vUp.y * rvVec.y + pcFrame->m_vUp.z * rvVec.z;
-        float fX = pcFrame->m_vRight.x * rvVec.x + pcFrame->m_vRight.y * rvVec.y + pcFrame->m_vRight.z * rvVec.z;
-        rvVec.x = fX;
-        rvVec.y = fY;
-        rvVec.z = fZ;
+        float fZ = (pcFrame->m_vDir.x * pvVecs[i].x) + (pcFrame->m_vDir.y * pvVecs[i].y) + (pcFrame->m_vDir.z * pvVecs[i].z);
+        float fY = (pcFrame->m_vUp.x * pvVecs[i].x) + (pcFrame->m_vUp.y * pvVecs[i].y) + (pcFrame->m_vUp.z * pvVecs[i].z);
+        pvVecs[i].x = (pcFrame->m_vRight.x * pvVecs[i].x) + (pcFrame->m_vRight.y * pvVecs[i].y) + (pcFrame->m_vRight.z * pvVecs[i].z);
+        pvVecs[i].y = fY;
+        pvVecs[i].z = fZ;
+        if (bMove)
+            pvVecs[i] += *(CVector*)&pcFrame->m_vPos;
     }
 }
 
 // FUNCTION: 0x558050 ?Update@CDxTgtShipWin@@UAEXXZ
-// Near miss: the exe calls Remove at the end and builds cPoints with a constructor that takes the list and the simple copy flag and calls
-// operator=. With that constructor in VarArray.hpp and one more inline call behind the block 94 bytes are left, but the constructor
-// makes ten other functions flip.
+// Near miss: 28 bytes, the order of a few products in the two turning loops.
 void CDxTgtShipWin::Update()
 {
     if (!m_bVisible)
@@ -113,16 +89,15 @@ void CDxTgtShipWin::Update()
     m_cMarks.Update(psView, pcPlace);
     CArenaInfo* pcArena = g_pGame->m_pcArena;
     BYTE ucWindow = pcArena->m_cWindow;
-    CTargetWindow* pcWindow = pcArena->m_cWindows[ucWindow];
+    CTargetWindow* pcWindow = pcArena->GetWindow(ucWindow);
     if (m_cPoints.GetCount())
     {
-        float fViewDist = g_pDx7Api->m_c3DSurface.m_fViewDist;
-        CVarArray<CVector> cPoints(true);
-        cPoints = m_cPoints;
+        float fViewDist = g_pDx7Api->GetViewDist();
+        CVarArray<CVector> cPoints(m_cPoints, true);
         CFrame* pcView = (CFrame*)&psView->m_cFrame.m_vRight;
-        TurnAll(pcPlace, cPoints.GetList(), cPoints.GetCount());
-        TurnBackAll(pcView, cPoints.GetList(), cPoints.GetCount());
-        TurnBack(pcView, &vPos);
+        pcPlace->TransformAll(cPoints.GetList(), cPoints.GetCount());
+        TurnBackAll(pcView, cPoints.GetList(), cPoints.GetCount(), false);
+        pcView->TransformBack(&vPos, false);
         int iBest = -1;
         float fBest = fViewDist * fViewDist;
         for (unsigned int i = 0; i < cPoints.GetCount(); i++)
@@ -130,7 +105,7 @@ void CDxTgtShipWin::Update()
             float fZoom = fViewDist / (vPos.z + cPoints[i].z);
             float fX = (vPos.x + cPoints[i].x) * fZoom;
             float fY = (vPos.y + cPoints[i].y) * fZoom;
-            float fDist = fX * fX + fY * fY;
+            float fDist = (fX * fX) + (fY * fY);
             if (fDist < fBest && fDist < PICK_DIST)
             {
                 fBest = fDist;
@@ -141,9 +116,9 @@ void CDxTgtShipWin::Update()
         {
             pcWindow->Select(m_cPicks[iBest].m_pcSystem);
             if (m_iPick >= 0 && m_cPicks[m_iPick].m_pcQuad)
-                m_cPicks[m_iPick].m_pcQuad->m_sColor = SGfxColor(255, 0, 0);
+                m_cPicks[m_iPick].m_pcQuad->SetColor(SGfxColor(255, 0, 0));
             if (m_cPicks[iBest].m_pcQuad)
-                m_cPicks[iBest].m_pcQuad->m_sColor = SGfxColor(255, 255, 255);
+                m_cPicks[iBest].m_pcQuad->SetColor(SGfxColor(255, 255, 255));
             m_iPick = iBest;
         }
     }

@@ -362,7 +362,7 @@ CGfx50a250* CGfxWinBase::GetFont()
     if (!m_pcGfx->IsValid() && m_pcSurface)
     {
         m_pcGfx->SetSurface(m_pcSurface);
-        m_pcGfx->Update();
+        m_pcGfx->GetHandle();
     }
     return m_pcGfx;
 }

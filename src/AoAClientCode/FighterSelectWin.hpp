@@ -147,6 +147,36 @@ public:
     // the rectangle on the screen that covers an item's box as seen from pvEye
     void Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVECTOR* pvEye, float fScale);    // 0x4668c0
 
+    // the items and the text block on top of them
+    void DrawItems(IDirect3DDevice7* piDevice, CDxRenderStates* pcStates, CDxStageStates* pcStages)
+    {
+        pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+        pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+        for (CFighterItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CFighterItem* pcItem = pcNode->GetItem();
+            if (pcItem->m_bShown)
+            {
+                if (pcItem->m_iKind == CFighterItem::ceKindLines)
+                    pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+                if (pcItem->m_uTextureID)
+                {
+                    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+                    pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+                }
+                else
+                    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+                pcItem->m_cMesh.DrawPrimitive(NULL, piDevice, 0);
+                if (pcItem->m_iKind == CFighterItem::ceKindLines)
+                    pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+            }
+        }
+        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        m_cBlock.Draw(piDevice);
+    }
     CFighterItem* AddItem() { return m_cItems.AddNode()->GetItem(); }
     // the item with a tag, or NULL
     CFighterItem* FindItem(DWORD dwTag)

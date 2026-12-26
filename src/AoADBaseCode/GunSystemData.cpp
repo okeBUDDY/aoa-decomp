@@ -321,12 +321,6 @@ void CGunShipSystem::Write(CDataStream* pcStream)
 }
 
 // FUNCTION: 0x4dcbd0 ?Read@CGunShipSystem@@UAEXPAVCDataStream@@@Z
-// Near miss (148 bytes): the original inlines only the first CStr read and
-// calls CDataStream::Read(CStr&) (0x47c2b0) and Read(uint32&) (0x47c0f0) out
-// of line for the second string and the gun kind (inline budget); it also
-// keeps this in ebx and the id/version in edi, where ours swaps them.
-// Gun blocks before version 1 are skipped; the names arrived in version 2 and
-// the gun kind in version 3 (older ones derive it from the grade).
 void CGunShipSystem::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);

@@ -35,6 +35,18 @@ public:
         m_bSimpleCopy = rcOther.m_bSimpleCopy;
         Assign(rcOther.m_uCount, rcOther.m_pacList);
     }
+#ifdef VARARRAY_DEFINE_COPY_AS
+    // a copy with a flag of its own (only where it is used: one declaration more flips functions elsewhere)
+    CVarArray(const CVarArray& rcOther, bool bSimpleCopy)
+    {
+        m_uCount = 0;
+        m_uFree = 0;
+        m_uGrowBy = 2;
+        m_pacList = NULL;
+        m_bSimpleCopy = bSimpleCopy;
+        *this = rcOther;
+    }
+#endif
     ~CVarArray()
     {
         RemoveAll();

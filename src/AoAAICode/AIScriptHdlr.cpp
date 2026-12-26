@@ -477,7 +477,8 @@ int CAIScriptHdlr::ParseActions(CTimeEvent* pcEvent)
     }
 }
 
-// Near miss: only the order of the last two exits differs.
+// NEAR MISS: 47 bytes: the exe has the second return Fail(iError) in front of the return
+// SCRIPT_OK. 80 structures (breaks, nested ifs, the switch in a function) did not give it.
 // FUNCTION: 0x4e2750 ?ParseParams@CAIScriptHdlr@@QAEHPAUSAIParams@@@Z
 int CAIScriptHdlr::ParseParams(SAIParams* psParams)
 {

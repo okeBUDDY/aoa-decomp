@@ -71,8 +71,15 @@ inline float GetTurretScale()
     return g_pGame->m_fTurretOcv;
 }
 
-// NEAR MISS: 25 of 864 bytes: the squares in the length of vVelocity are added in
-// the order x, z, y in the original. The scaled vVelocity is never used there either.
+// The length with the first square apart (placeholder name)
+struct CWayVector : public CVector
+{
+    float GetSquare() const { return (float)(x * x) + y * y + z * z; }
+    float GetLen() const { return sqrtf(GetSquare()); }
+};
+
+// NEAR MISS: the load of pvDir comes two instructions too late, everything else is the
+// original's. The scaled vVelocity is never used there either.
 // FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGameShipLabel@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
 void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                           CVector vVelocity)
@@ -80,7 +87,7 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
     if (!pcGfx)
         return;
     CModelFrame& rcFrame = ((CGfxItemBase*)pcGfx)->m_cNode.m_cFrame;
-    float fLen = vVelocity.GetLenRoot();
+    float fLen = ((CWayVector&)vVelocity).GetLen();
     if (fLen > 0.0f)
         vVelocity.DivideBy(fLen);
     CVector vDir = *(const CVector*)pvDir;

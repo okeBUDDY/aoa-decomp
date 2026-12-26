@@ -1984,10 +1984,7 @@ void CClientComm::SwitchHandle(const char* pcHandle)
     memset(pMsg, 0, sizeof(SSwitchToAlias));
     strcpy(pMsg->m_acHandle, pcHandle);
     pMsg->m_dwRecord = g_pGame->m_acSelf[0].m_pPlayer->m_dwUnk2e;
-    CSockAddr* pcPacket = m_pcPeerAddr;
-    pcPacket->m_uSize = sizeof(SSwitchToAlias);
-    pcPacket->m_cTrailer.m_byType = PACKET_SWITCH_TO_ALIAS;
-    SendRetry(pcPacket, 0, true);
+    SendRetry(m_pcPeerAddr, sizeof(SSwitchToAlias), PACKET_SWITCH_TO_ALIAS, 0, true);
 }
 
 // STreaty's implicit dtor (two CStr dtors), emitted here for the treaty lists
@@ -2858,7 +2855,7 @@ void CClientComm::ReceivePositionUpdate()
         {
             if (pcSelf == NULL)
                 g_cLog.Printf("WARNING ::ReceivePositionUpdate got a score checksum but null pcPlayer");
-            else if (sData.m_wChecksum != g_pGame->GetDeathStats()->GetChecksum(pcSelf->GetPlayer()))
+            else if (sData.m_wChecksum != g_pGame->m_pcDeathStats->GetChecksum(pcSelf->GetPlayer()))
                 SendRequestStats(0, (BYTE)pcSelf->m_dwNetId);
         }
         if (sData.m_cEcm)

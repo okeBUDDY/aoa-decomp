@@ -4,7 +4,7 @@
 #ifndef UPDATECOUNTER_HPP
 #define UPDATECOUNTER_HPP
 
-#include "VarArray.hpp"
+#include "IndexList.hpp"
 #include "AoAAssert.hpp"
 
 template <class T>
@@ -14,36 +14,25 @@ public:
     // What the counter keeps of a user.
     struct SToken
     {
+        void SetUser(T* pcUser) { m_pcUser = pcUser; }
+
         T* m_pcUser;          // +0x00
     };
 
     CUpdateCounter(unsigned int uPerFrame)          // 0x4e6dd0
-        : m_cTokens(true), m_cFree(true)
     {
-        m_cTokens.SetGrowBy(32);
-        m_cFree.SetGrowBy(32);
-        m_iCurrent = -1;
         m_uPerFrame = uPerFrame;
         m_uFirst = 0;
         m_uEnd = 0;
         m_dwNow = 0;
         m_uUpdated = 0;
     }
-    ~CUpdateCounter()                               // 0x4e6e40
-    {
-        for (unsigned int i = 0; i < m_cTokens.GetCount(); i++)
-            if (m_cTokens[i])
-                delete m_cTokens[i];
-    }
 
     unsigned int Add(T* pcUser);          // 0x4e7580
     void Remove(T* pcUser);               // 0x4e8120
     bool IsTurn(T* pcUser, DWORD dwNow);  // 0x4e8240
 
-    CVarArray<SToken*>      m_cTokens;      // +0x00
-    CVarArray<DWORD>        m_cFree;        // +0x14 places without a token
-    int                     m_iCurrent;     // +0x28 of GetFirst and GetNext
-    DWORD                   m_dwUnk2c;      // +0x2c
+    CIndexList<SToken>      m_cTokens;      // +0x00
     unsigned int            m_uPerFrame;    // +0x30
     unsigned int            m_uFirst;       // +0x34 the places whose turn it is
     unsigned int            m_uEnd;         // +0x38
@@ -51,68 +40,20 @@ public:
     unsigned int            m_uUpdated;     // +0x40 how many took it
 
 private:
-    bool HasToken(unsigned int uIndex)              // 0x422470 (folded)
-    {
-        return uIndex < m_cTokens.GetCount() && m_cTokens[uIndex];
-    }
-    SToken* GetNext()
-    {
-        for (unsigned int i = m_iCurrent + 1; i < m_cTokens.GetCount(); i++)
-        {
-            if (m_cTokens[i])
-            {
-                m_iCurrent = i;
-                return m_cTokens[i];
-            }
-        }
-        return NULL;
-    }
-    SToken* GetFirst()
-    {
-        m_iCurrent = -1;
-        return GetNext();
-    }
-    unsigned int PopFree()
-    {
-        unsigned int uLast = m_cFree.GetCount() - 1;
-        unsigned int uIndex = m_cFree[uLast];
-        m_cFree.Remove(uLast, uLast);
-        return uIndex;
-    }
-    SToken* NewToken(unsigned int* puIndex)
-    {
-        unsigned int uIndex;
-        if (m_cFree.GetCount())
-            uIndex = PopFree();
-        else
-            uIndex = m_cTokens.Add(NULL);
-        m_cTokens[uIndex] = new SToken;
-        if (puIndex)
-            *puIndex = uIndex;
-        return m_cTokens[uIndex];
-    }
-    void FreeToken(unsigned int uIndex)             // 0x4e9180
-    {
-        if (HasToken(uIndex))
-        {
-            delete m_cTokens[uIndex];
-            m_cTokens[uIndex] = NULL;
-            m_cFree.Add(uIndex);
-        }
-    }
+    void FreeToken(unsigned int uIndex) { m_cTokens.Delete(uIndex); }
 };
 
 template <class T>
 unsigned int CUpdateCounter<T>::Add(T* pcUser)
 {
-    for (SToken* pToken = GetFirst(); pToken; pToken = GetNext())
+    for (SToken* pToken = m_cTokens.GetFirst(); pToken; pToken = m_cTokens.GetNext())
         if (pcUser == pToken->m_pcUser)
-            return m_iCurrent;
+            return m_cTokens.m_uCurrent;
     unsigned int uIndex = 0;
-    SToken* pNewToken = NewToken(&uIndex);
+    SToken* pNewToken = m_cTokens.AddNew(&uIndex);
 #line 155
     AOA_ASSERT(pNewToken);
-    pNewToken->m_pcUser = pcUser;
+    pNewToken->SetUser(pcUser);
     return uIndex;
 }
 
@@ -120,7 +61,7 @@ template <class T>
 void CUpdateCounter<T>::Remove(T* pcUser)
 {
     unsigned int uIndex = pcUser->m_uIndex;
-    if (HasToken(uIndex))
+    if (m_cTokens.IsUsed(uIndex))
     {
         SToken* pToken = m_cTokens[uIndex];
         if (pcUser == pToken->m_pcUser)
@@ -137,7 +78,7 @@ bool CUpdateCounter<T>::IsTurn(T* pcUser, DWORD dwNow)
 {
     if (dwNow != m_dwNow)
     {
-        unsigned int uCount = m_cTokens.GetCount();
+        unsigned int uCount = m_cTokens.m_cPtrList.GetCount();
         m_dwNow = dwNow;
         m_uUpdated = 0;
         for (m_uFirst = m_uEnd; m_uFirst < uCount; m_uFirst++)
@@ -147,7 +88,7 @@ bool CUpdateCounter<T>::IsTurn(T* pcUser, DWORD dwNow)
             m_uFirst = 0;
         unsigned int uFound = 0;
         for (unsigned int i = m_uFirst; i < uCount && uFound < m_uPerFrame; i++)
-            if (m_cTokens.GetList()[i])
+            if (m_cTokens.m_cPtrList.GetList()[i])
                 uFound++;
         m_uEnd = i;
     }

@@ -1330,7 +1330,8 @@ void CAoAScene::Unknown454d50()
 }
 
 // Puts the windows and displays back as SaveSettings left them.
-// NEAR MISS: the original reads m_bActive twice, ours once (6 instructions, 16 bytes).
+// NEAR MISS: the original reads m_bActive twice, ours once (6 instructions, 16 bytes). 1,900 forms of both tests, of Empty and
+// of what stands between them did not change that.
 // FUNCTION: 0x454d70 ?LoadSettings@CAoAScene@@QAEXXZ
 void CAoAScene::LoadSettings()
 {
@@ -1426,7 +1427,6 @@ void CAoAScene::SetUnk455370(bool bArg)
 static bool s_bHadControl2;              // 0x5e35d1 bit 1 of the own ship's controls before the pilot flew
 
 // Makes the pilot fly to pcTarget, or gives the controls back; returns whether it flew.
-// NEAR MISS: 6 bytes; the original has g_pGame in ecx and the state in edx (ours the other way round).
 // FUNCTION: 0x4553b0 ?SetPilotTarget@CAoAScene@@QAE_NPAVCGameShip@@@Z
 bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
 {
@@ -1440,22 +1440,24 @@ bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
             g_pGame->m_dwSavedThrottle = (WORD)psState->m_sThrottle;
         s_bHadControl2 = (psState->m_dwControls >> 1) & 1;
         m_pcPilot->SetTarget(pcTarget);
-        return bWasOn;
     }
-    SShipState* psState = g_pGame->GetSelf()->GetState();
-    if (s_bHadControl2)
-        psState->m_dwControls |= 2;
     else
-        psState->m_dwControls &= ~2;
-    psState->m_dwControls &= ~0x8d;
-    m_pcPilot->SetTarget(NULL);
-    psState->m_vUnk0e8.x = psState->m_vUnk054.x;
-    psState->m_vUnk0e8.y = psState->m_vUnk054.y;
-    psState->m_vUnk0e8.z = psState->m_vUnk054.z;
-    if (!(psState->m_dwControls & 0x8000))
     {
-        g_pGame->m_dwLockedThrottle = 30000;
-        psState->m_sThrottle = (short)g_pGame->UnlockThrottle();
+        SShipState* psState = g_pGame->GetSelf()->GetState();
+        if (s_bHadControl2)
+            psState->m_dwControls |= 2;
+        else
+            psState->m_dwControls &= ~2;
+        psState->m_dwControls &= ~0x8d;
+        m_pcPilot->SetTarget(NULL);
+        psState->m_vUnk0e8.x = psState->m_vUnk054.x;
+        psState->m_vUnk0e8.y = psState->m_vUnk054.y;
+        psState->m_vUnk0e8.z = psState->m_vUnk054.z;
+        if (!(psState->m_dwControls & 0x8000))
+        {
+            g_pGame->m_dwLockedThrottle = 30000;
+            psState->m_sThrottle = (short)g_pGame->UnlockThrottle();
+        }
     }
     return bWasOn;
 }

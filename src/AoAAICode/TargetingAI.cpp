@@ -1,6 +1,8 @@
 // Picks targets for a ship's turrets (0x4e6db0-0x4e9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations before AoAGame.h decides the order of two reloads in 0x4e7860.
+#include "../UtilCode/Rect.hpp"      // unused
 #include <math.h>
 #include "../AoAClientCode/AoAGame.h"
 #include "../GfxCode/GfxItemBase.hpp"
@@ -449,7 +451,7 @@ void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld)
 }
 
 // FUNCTION: 0x4e9020 ?IsBlocked@CTargetingAI@@QAE_NPAVCGfxItemBase@@ABVCVector@@1M0@Z
-// FUNCTION: 0x4e9180 ?FreeToken@?$CUpdateCounter@VCUpdateUser@@@@AAEXI@Z
+// FUNCTION: 0x4e9180 ?Delete@?$CIndexList@USToken@?$CUpdateCounter@VCUpdateUser@@@@@@QAEXK@Z
 bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart, const CVector& rvDir, float fDist,
                              CGfxItemBase* pcSelf)
 {

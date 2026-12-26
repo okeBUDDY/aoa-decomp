@@ -252,8 +252,8 @@ inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
     }
 }
 
-// NEAR MISS: ten instructions: one product of the second CrossWith (one more expression before it
-// turns it round) and where the zero of the first loop's i stands among the position's copies.
+// NEAR MISS: six instructions: where the zero of the first loop's i stands among the
+// position's copies.
 // FUNCTION: 0x491520
 void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 {
@@ -292,7 +292,7 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
     {
         CVector vOff;
         vOff.x = -pcItem->m_cModel.m_cFrame.m_vPos.x;
-        vOff.y = -pcItem->m_cModel.m_cFrame.m_vPos.y;
+        vOff.y = -(float)(pcItem->m_cModel.m_cFrame.m_vPos.y);
         vOff.z = 5000.0f - pcItem->m_cModel.m_cFrame.m_vPos.z;
         pcItem->GetWorldFrame()->Transform(&vOff);
         vAim += vOff;
@@ -342,22 +342,21 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystem* pcGun)
 // FUNCTION: 0x492800 ??_G?$CLinkIDNode@VCGunshot@@I@@UAEPAXI@Z
 // FUNCTION: 0x492930 ??1CGunshot@@QAE@XZ
 
-// NEAR MISS: 42 bytes, which of the hit flags and the own ship is in ecx and which in edx at the start.
 // FUNCTION: 0x491b70
 void CGunshotMgr::Update()
 {
     CGfxHitTest sHit;
-    CGameSelf* pcSelf = g_pcWorld->GetSelf();
     sHit.m_bUnk0c0 = true;
     sHit.m_fRadius = 0.0f;
     sHit.m_fMaxDist = 500.0f;
     sHit.m_bSpheres = true;
     sHit.m_bUnk10 = true;
+    CGameSelf* pcSelf = g_pcWorld->GetSelf();
     if (pcSelf != NULL && pcSelf->m_pLabel != NULL)
     {
         for (CLinkIDNode<CGameShipLabel, unsigned int>* pcLink = pcSelf->m_pLabel->m_pcLinkedFirst;
              pcLink != NULL; pcLink = pcLink->m_pcNext)
-            pcLink->m_pcItem->m_bLinked = true;
+            pcLink->m_pcItem->SetLinked(true);
     }
     CLinkIDNode<CGunshot, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
     while (pcNode != NULL)
@@ -378,7 +377,7 @@ void CGunshotMgr::Update()
             CGameShipLabel* pcLabel = pcObj->m_pLabel;
             if (pcLabel == NULL)
                 continue;
-            if (pcObj->m_dwNetId == pcShot->m_dwOwner && !pcObj->m_bUnk1f8)
+            if (pcObj->GetNetId() == pcShot->m_dwOwner && !pcObj->m_bUnk1f8)
                 continue;
             if (pcObj != pcSelf && !pcLabel->m_bHittable)
                 continue;
@@ -446,7 +445,7 @@ void CGunshotMgr::Update()
     {
         for (CLinkIDNode<CGameShipLabel, unsigned int>* pcLink = pcSelf->m_pLabel->m_pcLinkedFirst;
              pcLink != NULL; pcLink = pcLink->m_pcNext)
-            pcLink->m_pcItem->m_bLinked = false;
+            pcLink->m_pcItem->SetLinked(false);
     }
 }
 
@@ -467,6 +466,8 @@ inline void CGunshotMgr::Notify(CGameShipLabel* pcLabel, CGunshot* pcShot, SGfxH
 // losing some of its strength to each, until one stops it or it meets the hull.
 // FUNCTION: 0x491fb0
 // NEAR MISS: 51 bytes: pcShot is in ebp from the second test on in the exe, in esi here.
+// It weighs less there: a block ends between the copy of the list and the test (a probe with a
+// test at that place gives the right registers), but no wording found leaves no code.
 bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* pcLabel, CGfxHitTest* pcHit)
 {
     CGfxItemBase* pcItem = (CGfxItemBase*)pcLabel;

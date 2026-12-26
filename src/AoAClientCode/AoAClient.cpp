@@ -149,7 +149,8 @@ int CAoAClientApp::Run()
             QueryPerformanceCounter(&liNow);
             if (liNow.QuadPart - liLast.QuadPart >= iPeriod)
             {
-                if (!g_pScene->Frame() && !g_bQuit && g_pScene)
+                bool bOk = g_pScene->Frame();
+                if (!bOk && !g_bQuit && g_pScene)
                 {
                     g_pScene->Release();
                     g_pScene->Unlink(0);
@@ -168,11 +169,12 @@ int CAoAClientApp::Run()
         }
     }
 
+    int iRet = msg.wParam;
     g_cLog.Printf("(LoginTrace) ending game loop");
 
-    char szExe[32] = "";
-    char szArg1[32] = "";
-    char szArg2[32] = "";
+    char szExe[32] = {0};
+    char szArg1[32] = {0};
+    char szArg2[32] = {0};
     sprintf(szExe, g_pScene->m_szUpdateExe);
     sprintf(szArg1, g_pScene->m_szUpdateArg1);
     sprintf(szArg2, g_pScene->m_szUpdateArg2);
@@ -193,5 +195,5 @@ int CAoAClientApp::Run()
     if (szExe[0])
         _execl(szExe, szExe, szArg1, szArg2, NULL);
 
-    return msg.wParam;
+    return iRet;
 }

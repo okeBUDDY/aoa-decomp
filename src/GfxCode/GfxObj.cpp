@@ -1,6 +1,5 @@
 // 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
 #include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
 #include <math.h>
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -16,7 +15,7 @@
 extern DWORD g_dwFps;               // 0x5e451c
 
 // FUNCTION: 0x503b00 ??0CGfxObj@@QAE@XZ
-CGfxObj::CGfxObj()
+CGfxObj::CGfxObj() : m_cCorners(true)
 {
     SetType(ceTypeObj);
     m_bCorners = false;
@@ -198,7 +197,7 @@ void CGfxObj::UpdateCorners()
 }
 
 // FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
-// Near miss: the order of the matrix sums in the two loops, and one add behind the last _ftol.
+// Near miss: the order of three products in the first sum of TransformBackAll.
 void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 {
     if (!m_bProjected && iScale >= 1 && pcViewer)
@@ -207,10 +206,11 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
             UpdateCorners();
         CMatrix* pcView = pcViewer->GetMatrix();
         CVector vPos = m_cNode.GetPos() - pcViewer->GetPos();
-        float fPosZ = ((vPos.x * pcView->m_vDir.x) + (vPos.y * pcView->m_vDir.y)) + (vPos.z * pcView->m_vDir.z);
-        float fPosY = ((vPos.y * pcView->m_vUp.y) + (vPos.z * pcView->m_vUp.z)) + (vPos.x * pcView->m_vUp.x);
-        CVector vView;
-        vView.x = ((vPos.x * pcView->m_vRight.x) + (vPos.y * pcView->m_vRight.y)) + (vPos.z * pcView->m_vRight.z);
+        CVector vView = vPos;
+        CVector* pvView = &vView;
+        pcView->TransformBack(pvView, false);
+        float fPosY = vView.y;
+        float fPosZ = vView.z;
         m_fViewX = vView.x;
         m_fViewY = -fPosY;
         if (fPosZ <= 0.0f)

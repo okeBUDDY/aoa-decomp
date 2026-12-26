@@ -215,3 +215,9 @@ void CMatrix::SetFrame(CFrame* pcFrame)
     pcFrame->Transform(&m_vUp);
     pcFrame->Transform(&m_vDir);
 }
+
+// FUNCTION: 0x44d350 ?AddVectors@@YA?AVCVector@@ABV1@0@Z
+CVector AddVectors(const CVector& rvA, const CVector& rvB)
+{
+    return CVector(rvA.x + rvB.x, rvA.y + rvB.y, rvA.z + rvB.z);
+}

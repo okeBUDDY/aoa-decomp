@@ -159,16 +159,15 @@ inline CGfx50a250& CGfx50a250::operator=(const CGfx50a250& rcFont)
 }
 
 // FUNCTION: 0x50a840 ?SetFont@CGdiText@@QAEXPAVCGfx50a250@@@Z
-// Near miss: the exe expands the first GetHandle in full and calls the second; we expand both around a called Update.
 void CGdiText::SetFont(CGfx50a250* pcFont)
 {
     if (pcFont->m_bColorSet)
         SetColor(pcFont->m_dwColor);
-    if (m_pcDefFont && (pcFont->m_cName.IsEmpty() || *m_pcDefFont == *pcFont))
+    if (m_pcDefFont && (IsStrEmpty(pcFont->m_cName) || *m_pcDefFont == *pcFont))
     {
         if (!pcFont->m_bColorSet)
             SetColor(m_pcDefFont->m_dwColor);
-        if (!m_pcDefFont || m_pcDefFont->m_cName.IsEmpty())
+        if (!m_pcDefFont || IsStrEmpty(m_pcDefFont->m_cName))
             return;
         if (*m_pcDefFont == m_cFont && !m_bChanged)
             return;
@@ -182,7 +181,7 @@ void CGdiText::SetFont(CGfx50a250* pcFont)
         m_cFont = *pcFont;
         m_hFont = pcFont->GetHandle();
     }
-    SelectObject(m_hDC, m_hFont);
-    SetTextCharacterExtra(m_hDC, m_cFont.m_iSpacing);
+    SelectObject(m_hDC, GetFontHandle());
+    SetTextCharacterExtra(m_hDC, m_cFont.GetSpacing());
     m_bChanged = false;
 }

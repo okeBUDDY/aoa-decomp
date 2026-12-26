@@ -1179,7 +1179,6 @@ void CAoAGame::ShiftScore(DWORD dwId, long lShift)
                   pcSelf->m_pPlayer->m_lScore);
 }
 
-// NEAR MISS: 474 bytes: zero stays in ebx here, the original reloads it and has this there.
 // FUNCTION: 0x4af660 ?ProcessHitFlag@CAoAGame@@QAEXPAUSHitFlag@@@Z
 void CAoAGame::ProcessHitFlag(SHitFlag* psHit)
 {
@@ -1196,6 +1195,7 @@ void CAoAGame::ProcessHitFlag(SHitFlag* psHit)
         return;
     }
     CStr cText;
+    long lTime;
     switch (pcFlag->m_iUnk1d8)
     {
     case 9:
@@ -1210,7 +1210,8 @@ void CAoAGame::ProcessHitFlag(SHitFlag* psHit)
         else
             pcFlag->SetWindowMode(2);
         pcHolder->m_pcFlag = pcFlag;
-        pcHolder->m_iUnk1c4 = m_lCarryFlagTime;
+        lTime = m_lCarryFlagTime;
+        pcHolder->m_iUnk1c4 = lTime;
         break;
     case 10:
         if (g_pSound->IsAudible(0x2e, &m_acSelf[0].m_sState, &pcFlag->m_sState))
@@ -1763,8 +1764,18 @@ static inline void SubtractPing(SShipState* psState, DWORD dwPing)
     psState->m_dwTime -= dwPing / 2;
 }
 
-// NEAR MISS: 25 bytes, only pcObjFiredAt (esi in the exe) and pcType (edi) trade registers. Both have the same priority,
-// and the one first used later is served first.
+// The length as this function works it out: x first, rounded to float.
+struct CLaunchVector : public CVector
+{
+    void MakeUnit()
+    {
+        float fLen = (float)sqrt((float)(x * x) + y * y + z * z);
+        x /= fLen;
+        y /= fLen;
+        z /= fLen;
+    }
+};
+
 // FUNCTION: 0x4a6be0 ?ObjectToMissile@CAoAGame@@QAEXPAVCGameShip@@PAUSObjectMissile@@@Z
 void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
 {
@@ -1898,7 +1909,7 @@ void CAoAGame::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile)
         psState->m_vUnk060.y = vDir.y;
         psState->m_vUnk060.z = vDir.z;
         vDir.Set(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
-        vDir.Normalize();
+        ((CLaunchVector&)vDir).MakeUnit();
         ScaleVector(vDir, 500.0f);
         psState->SetVelocity(vDir.x + psState->m_vUnk054.x, vDir.y + psState->m_vUnk054.y, vDir.z + psState->m_vUnk054.z);
         pcObj->Update2(g_pTimer->GetNow());
@@ -2488,6 +2499,7 @@ void CAoAGame::PickStartPos(CGameShip* pcShip)
 }
 
 // NEAR MISS: 48 of 512 bytes: the loop that moves the list items reads [ecx-4] behind its lea in the original.
+// Counting down before the item is moved comes nearest (3 lines, but the address in two steps); 600 forms tried.
 // FUNCTION: 0x4b1fa0 ?StartMission@CAoAGame@@QAEXPAVCMission@@@Z
 void CAoAGame::StartMission(CMission* pcMission)
 {
@@ -3476,7 +3488,6 @@ void CAoAGame::SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers, uns
     "DamagedModerate Zethi Defeat / Moderate Hyrunian Victory  Quinzaratt 70%% DamagedTotal Zethi Defeat " \
     "/ Total Hyrunian Victory  Quinzaratt 80%% + Damaged"
 
-// NEAR MISS: 18 bytes: the order of the loads and stores in the inlined SetObjectTeam.
 // FUNCTION: 0x4b24f0 ?LoadMissionGroupPlayerMembers@CAoAGame@@QAEXPAVCGameSelf@@PAVCMission@@PAUSMissionGroup@@@Z
 void CAoAGame::LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMission, SMissionGroup* psGroup)
 {
@@ -3491,7 +3502,14 @@ void CAoAGame::LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMiss
     pcSelf->SetUnk328(&sData);
     CTeam* pcTeam = m_pTeams->Find(psGroup->m_cTeam.GetBuffer());
     if (pcTeam)
-        SetObjectTeam(pcSelf, pcTeam->m_szName, pcTeam->m_dwTag);
+    {
+        SObjectTeam sRequest;
+        sRequest.SetObject(pcSelf->m_dwNetId);
+        sRequest.m_dwTeamTag = pcTeam->m_dwTag;
+        strcpy(sRequest.m_szTeam, pcTeam->m_szName);
+        sRequest.m_bUnk2d = true;
+        ObjectToTeam(&sRequest);
+    }
     if (psGroup->m_cUnk94.GetCount() == 0)
         g_cLog.Printf("WARNING CAOAWorld::LoadMissionGroupPlayerMembers no waypoints [%s]", psGroup->m_cName.Str());
     else
@@ -4347,7 +4365,8 @@ inline void CAoAGame::SwitchToNewScene(const char* pcScene)
 }
 
 // NEAR MISS: 3 of 15,264 bytes: MISSIONJOIN has eax and
-// ecx swapped in the address of the group.
+// ecx swapped in the address of the group: index first, then the list, and the index added to the list. 400 forms of
+// the sum and of the compare in front of it give either this or an add from memory.
 // FUNCTION: 0x4ab250 ?ProcessAsCommand@CAoAGame@@QAEXPBD@Z
 void CAoAGame::ProcessAsCommand(const char* pcText)
 {

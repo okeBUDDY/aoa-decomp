@@ -245,8 +245,6 @@ enum
 };
 
 // FUNCTION: 0x4d3220 ?Write@CShipSystem@@UAEXPAVCDataStream@@@Z
-// Near miss (inline budget): the original calls BeginBlock (0x4499e0) and the
-// last four Write(uint32) (0x451660) out of line; ours inlines them all.
 void CShipSystem::Write(CDataStream* pcStream)
 {
     pcStream->Write((uint32)SHIPSYSTEMDATA_ID);

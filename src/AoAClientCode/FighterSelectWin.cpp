@@ -129,7 +129,6 @@ CFighterSelectWin::CFighterSelectWin()
 }
 
 // FUNCTION: 0x466630 ??1CFighterSelectWin@@UAE@XZ
-// Near miss: the original calls Remove for the hits and expands the items' DeleteNode.
 CFighterSelectWin::~CFighterSelectWin()
 {
 }
@@ -138,13 +137,12 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
 {
     float fZ = (pcFrame->m_vDir.x * pvVec->x + pcFrame->m_vDir.y * pvVec->y) + pcFrame->m_vDir.z * pvVec->z;
     float fY = (pcFrame->m_vUp.x * pvVec->x + pcFrame->m_vUp.y * pvVec->y) + pcFrame->m_vUp.z * pvVec->z;
-    pvVec->x = (pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z) + pcFrame->m_vRight.x * pvVec->x;
+    pvVec->x = pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z + pcFrame->m_vRight.x * pvVec->x;
     pvVec->y = fY;
     pvVec->z = fZ;
 }
 
 // FUNCTION: 0x4668c0 ?Project@CFighterSelectWin@@QAEXPAUSRect@@PAVCGfxItemBase@@PBU_D3DVECTOR@@M@Z
-// Near miss: one store comes a place earlier here.
 void CFighterSelectWin::Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVECTOR* pvEye, float fScale)
 {
     CVector vMin = GetMin(pcItem->m_cBox) - *(CVector*)pvEye;
@@ -474,9 +472,16 @@ void CFighterSelectWin::Update(DWORD* pdwNow)
     m_cMeshes[0].SetFacingEdges(*(CVector*)m_cEdgeView.m_pvDir);
 }
 
+// turns a vector from the world into the frame's own axes
+inline void TurnIntoFrame(CModelFrame& rcFrame, CVector* pvVec)
+{
+    pvVec->Set((rcFrame.m_vRight.z * pvVec->z + rcFrame.m_vRight.y * pvVec->y) + rcFrame.m_vRight.x * pvVec->x,
+        (float)(rcFrame.m_vUp.x * pvVec->x) + (float)(rcFrame.m_vUp.z * pvVec->z) + (float)(rcFrame.m_vUp.y * pvVec->y),
+        (float)(rcFrame.m_vDir.x * pvVec->x) + (float)(rcFrame.m_vDir.y * pvVec->y) + (float)(rcFrame.m_vDir.z * pvVec->z));
+}
+
 // FUNCTION: 0x4681b0 ?Draw@CFighterSelectWin@@QAEXPAUIDirect3DDevice7@@_N@Z
-// Near miss: the original calls CVector::Set for the light's place and one more Dot; we expand
-// them.
+// Near miss: the order of the products that turn vEye, and one Dot's factors, the other way round.
 void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_bVisible)
@@ -498,52 +503,32 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cView.GetView());
     if (bScene)
         piDevice->BeginScene();
-    pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
-    for (CFighterItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        CFighterItem* pcItem = pcNode->GetItem();
-        if (pcItem->m_bShown)
-        {
-            if (pcItem->m_iKind == CFighterItem::ceKindLines)
-                pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-            if (pcItem->m_uTextureID)
-            {
-                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-                pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-            }
-            else
-                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-            pcItem->m_cMesh.DrawPrimitive(NULL, piDevice, 0);
-            if (pcItem->m_iKind == CFighterItem::ceKindLines)
-                pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-        }
-    }
-    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    m_cBlock.Draw(piDevice);
+    DrawItems(piDevice, pcStates, pcStages);
 
     if (m_pcDxObj)
     {
+        float fDist;
         bool bSpots = ((CGfxList*)m_pcDxObj->m_cMeshes[0])->m_uVertexUVCount > 1;
         if (bSpots)
         {
-            CVector vEye(m_cView.m_vPos.x, m_cView.m_vPos.y, m_cView.m_vPos.z);
-            vEye -= *(CVector*)&m_cFrontFrame.m_vPos;
-            m_cFrontFrame.TransformBack(&vEye);
+            CVector vEye;
+            vEye.x = m_cView.m_vPos.x;
+            vEye.y = m_cView.m_vPos.y;
+            vEye.z = m_cView.m_vPos.z;
+            vEye.SetDiff(vEye, *(CVector*)&m_cFrontFrame.m_vPos);
             CVector vDir = *(CVector*)m_cView.m_pvDir;
-            m_cFrontFrame.TransformBack(&vDir);
-            float fDist = vEye.GetLength();
+            TurnIntoFrame(m_cFrontFrame, &vEye);
+            TurnIntoFrame(m_cFrontFrame, &vDir);
+            fDist = vEye.GetLength();
             vDir *= 512.0f;
             vDir -= vEye;
-            NormalizeBy(vDir);
+            vDir.Normalize();
             vEye = -vDir * fDist;
             for (int i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
                 m_pcDxObj->m_cMeshes[i]->ProjectTexture(1, vEye, vDir, (CVector*)m_cView.m_pvRight);
         }
-        float fScale = 165.0f / m_pcShowGfxObj->m_fRadius;
+        float fRadius = m_pcShowGfxObj->m_fRadius;
+        float fScale = 165.0f / fRadius;
         D3DMATRIX sMatrix;
         CDxMesh::ToD3DMatrix(&sMatrix, &m_cFrontFrame);
         sMatrix = MultiplyMatrix(sMatrix, ScaleMatrix(fScale * 1.2f));
@@ -551,15 +536,18 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
         m_pcDxObj->Draw(piDevice, m_pcShowGfxObj, 0);
         if (bSpots)
         {
-            CVector vEye(m_cView.m_vPos.x, m_cView.m_vPos.y, m_cView.m_vPos.z);
-            vEye -= *(CVector*)&m_cBackFrame.m_vPos;
-            m_cBackFrame.TransformBack(&vEye);
+            CVector vEye;
+            vEye.x = m_cView.m_vPos.x;
+            vEye.y = m_cView.m_vPos.y;
+            vEye.z = m_cView.m_vPos.z;
+            vEye.SetDiff(vEye, *(CVector*)&m_cBackFrame.m_vPos);
             CVector vDir = *(CVector*)m_cView.m_pvDir;
-            m_cBackFrame.TransformBack(&vDir);
-            float fDist = vEye.GetLength();
+            TurnIntoFrame(m_cBackFrame, &vEye);
+            TurnIntoFrame(m_cBackFrame, &vDir);
+            fDist = vEye.GetLength();
             vDir *= 512.0f;
             vDir -= vEye;
-            NormalizeBy(vDir);
+            vDir.Normalize();
             vEye = -vDir * fDist;
             for (int i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
                 m_pcDxObj->m_cMeshes[i]->ProjectTexture(1, vEye, vDir, (CVector*)m_cView.m_pvRight);
@@ -576,7 +564,9 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     D3DVIEWPORT7 sView = sOldView;
     sView.dwX = m_sNamePos.x - (int)(m_fScale * -50.0f);
     sView.dwY = m_sTagMakerPos.y + 25;
-    sView.dwWidth = sView.dwHeight = (int)(m_fScale * 180.0f);
+    int iSize = (int)(m_fScale * 180.0f);
+    sView.dwWidth = iSize;
+    sView.dwHeight = iSize;
     sView.dvMinZ = 0;
     sView.dvMaxZ = 1.0f;
     piDevice->SetViewport(&sView);
@@ -652,11 +642,11 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
 
     m_cFrontFrame.SetIdentity();
     float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.166667f;
-    m_cFrontFrame.PutPos(m_vFrontPos.x, fFrontLift + m_vFrontPos.y, m_vFrontPos.z);
+    m_cFrontFrame.PlaceAt(m_vFrontPos.x, fFrontLift + m_vFrontPos.y, m_vFrontPos.z);
     m_cFrontFrame.m_vSpeed.y = -0.62831855f;
     m_cBackFrame.SetIdentity();
     float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.333333f;
-    m_cBackFrame.PutPos(m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
+    m_cBackFrame.PlaceAt(m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
     m_cBackFrame.RotateUp(3.1415927f);
     m_cBackFrame.Update(0);
     m_cBackFrame.m_vSpeed.y = -0.62831855f;

@@ -72,7 +72,21 @@ void CCollisions::OnObjectGone(CGameShip* pcShip)
 #define LINK_ITEM_SYSTEM    0x51870004  // from a model item to its system
 #define LINK_SYSTEM_ITEM    0x51870005  // and back
 
-// NEAR MISS: the same code; the frame time is in eax in the exe, in ecx here, where VC6 can load it earlier.
+// a direction; its squares are added up in another order than in CVector::Normalize
+struct CDirVector : public CVector
+{
+    float MakeUnit()
+    {
+        float fLen = sqrtf((float)(y * y) + x * x + z * z);
+        x /= fLen;
+        y /= fLen;
+        z /= fLen;
+        return fLen;
+    }
+};
+
+// NEAR MISS: the same instructions, ten of them in another order: the frame time is
+// loaded later in the exe (into eax), and so is the address of cTest before its constructor.
 // FUNCTION: 0x4b6080 ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update()
 {
@@ -151,9 +165,9 @@ void CCollisions::Update()
                         if (pcItem && pcSystem->m_fLevel > 0.0f)
                         {
                             const CVector& rvShield = pcItem->GetWorldPosRef();
-                            CVector vDir;
+                            CDirVector vDir;
                             vDir.SetDiff(rvShield, vPos);
-                            vDir.Normalize();
+                            vDir.MakeUnit();
                             float fBack = sqrtf(pcGfx->GetVelocity().GetLengthSq()) * (g_cFrameStats.m_dwDelta * 0.001f) + 10.0f;
                             vPos -= vDir * fBack;
                             if (pcItem->HitTest(vPos, vDir, fBack + fRadius, &cTest))

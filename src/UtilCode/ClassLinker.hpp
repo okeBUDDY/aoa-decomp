@@ -141,6 +141,8 @@ public:
         return false;
     }
 
+    SELF* GetSelf() { return m_pcSelf; }
+
     // Tell every view that uWhat changed. While updates are held (m_dwUnk3c)
     // or there is no first view, remember uWhat instead (0 = everything) so
     // it can be sent later. Inlined into its callers (ClassLinker.hpp).

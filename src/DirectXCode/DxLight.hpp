@@ -35,6 +35,8 @@ public:
             g_pDx7Api->GetDev()->LightEnable(m_dwIndex, m_bOn);
     }
 
+    unsigned long GetIndex() const { return m_dwIndex; }
+
     unsigned long m_dwIndex;            // +0x244
     bool          m_bOn;                // +0x248
     SLight7       m_sLight;             // +0x24c

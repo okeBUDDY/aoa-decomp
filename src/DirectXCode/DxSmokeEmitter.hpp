@@ -124,24 +124,53 @@ struct SMatrixRow
     float     m_fW;
 };
 
-// The matrix of a shape's group. It turns vectors like CFrame::Transform, but
-// the sums are written without brackets.
+// the rows of a frame
+enum EFrameAxis { ceAxisRight, ceAxisUp, ceAxisDir, ceFrameAxes };
+
+// The matrix of a shape's group (the names of its methods are placeholders).
 class CFxMatrix : public CMatrix
 {
 public:
     void operator=(const CMatrix& rcOther) { *(CMatrix*)this = rcOther; }
-    void Turn(CVector& rvVec)
+    // turns a vector into this frame, like CFrame::Transform (0x53d690)
+    void Rotate(CVector* pvVec)
     {
-        rvVec.Set(m_vRight.x * rvVec.x + m_vUp.x * rvVec.y + m_vDir.x * rvVec.z,
-            m_vRight.y * rvVec.x + m_vUp.y * rvVec.y + m_vDir.y * rvVec.z,
-            m_vRight.z * rvVec.x + m_vUp.z * rvVec.y + m_vDir.z * rvVec.z);
+        float fZ = (m_vRight.z * pvVec->x) + (m_vUp.z * pvVec->y) + (m_vDir.z * pvVec->z);
+        float fY = (m_vRight.y * pvVec->x) + (m_vUp.y * pvVec->y) + (m_vDir.y * pvVec->z);
+        pvVec->x = (m_vRight.x * pvVec->x) + (m_vUp.x * pvVec->y) + (m_vDir.x * pvVec->z);
+        pvVec->y = fY;
+        pvVec->z = fZ;
     }
-    void TurnDir(CVector& rvDir) { Transform(&rvDir); }
-    void TurnAxes(CMatrix& rcFrame)
+    void Move(CVector* pvVec)
     {
-        for (int i = 0; i < 3; i++)
-            Transform(&((SMatrixRow*)&rcFrame)[i].m_vAxis);
+        pvVec->x += m_vPos.x;
+        pvVec->y += m_vPos.y;
+        pvVec->z += m_vPos.z;
     }
+    // the same, and with bMove also moves it to the frame's position
+    void Transform(CVector* pvVec, bool bMove)
+    {
+        Rotate(pvVec);
+        if (bMove)
+            Move(pvVec);
+    }
+    void TransformDir(CVector* pvDir) { Transform(pvDir, false); }
+    // the same as Transform, with the move in one go
+    void TransformAxis(CVector* pvAxis, bool bMove)
+    {
+        Rotate(pvAxis);
+        if (bMove)
+            pvAxis->Set(pvAxis->x + m_vPos.x, pvAxis->y + m_vPos.y, pvAxis->z + m_vPos.z);
+    }
+    // Rotate with the sums in other brackets
+    void TurnAxis(CVector& rvAxis)
+    {
+        CVector* pvAxis = &rvAxis;
+        pvAxis->Set((m_vUp.x * pvAxis->y + m_vDir.x * pvAxis->z) + m_vRight.x * pvAxis->x,
+                    (m_vUp.y * pvAxis->y + m_vDir.y * pvAxis->z) + m_vRight.y * pvAxis->x,
+                    (m_vUp.z * pvAxis->y + m_vDir.z * pvAxis->z) + m_vRight.z * pvAxis->x);
+    }
+    void TurnAxis(CVector* pvAxis) { TurnAxis(*pvAxis); }
 };
 
 // Where the particles start, and what pushes them on their way: a frame with
@@ -172,11 +201,14 @@ public:
         m_vWorldPos = m_vPos;
         m_vWorldDir = m_vDir;
         m_cWorld = m_cFrame;
-        CFxMatrix& rcMatrix = m_cMatrix;
-        rcMatrix.Turn(m_vWorldPos);
-        m_vWorldPos += (const CVector&)rcMatrix.m_vPos;
-        rcMatrix.TurnDir(m_vWorldDir);
-        rcMatrix.TurnAxes(m_cWorld);
+        m_cMatrix.Rotate(&m_vWorldPos);
+        m_cMatrix.Move(&m_vWorldPos);
+        m_cMatrix.TransformDir(&m_vWorldDir);
+        for (int i = 0; i < ceFrameAxes; i++)
+        {
+            CVector* pvAxis = (CVector*)&((SMatrixRow*)&m_cWorld)[i].m_vAxis;
+            m_cMatrix.TransformAxis(pvAxis, false);
+        }
     }
 
     float   m_fStrength;                    // +0x000
@@ -223,7 +255,8 @@ class CDxSmokeEmitter                       // 0x3a8 bytes
 public:
     CDxSmokeEmitter(int iKind = 0);                 // 0x540ce0
     ~CDxSmokeEmitter();                             // 0x541440
-    void operator=(const CDxSmokeEmitter& rcOther); // 0x541640
+    void operator=(const CDxSmokeEmitter& rcOther) { Assign(rcOther); }
+    void Assign(const CDxSmokeEmitter& rcOther);    // 0x541640
     CStr& GetName() { return m_cName; }
     void SetName(const char* pcName) { m_cName = pcName; }
     void SetId(unsigned int uId) { m_uId = uId; }

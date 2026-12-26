@@ -72,11 +72,11 @@ public:
     // an opaque gray
     void SetGray(BYTE ucGray)
     {
-        float fGray = ucGray * (1.0f / 255.0f);
-        m_sMat.diffuse.a = 1.0f;
-        m_sMat.diffuse.r = fGray;
-        m_sMat.diffuse.g = fGray;
-        m_sMat.diffuse.b = fGray;
+        D3DCOLORVALUE& sDiffuse = m_sMat.diffuse;
+        sDiffuse.a = 1.0f;
+        sDiffuse.r = ucGray * (1.0f / 255.0f);
+        sDiffuse.g = ucGray * (1.0f / 255.0f);
+        sDiffuse.b = ucGray * (1.0f / 255.0f);
         m_bChanged = true;
     }
     // makes it the device's material, unless it is already and bForce is off

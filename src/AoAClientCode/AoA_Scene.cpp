@@ -439,6 +439,18 @@ static float s_fChaseDist;            // 0x5e35c8
 #define ABS(v) ((v) > 0 ? (v) : -(v))
 #define ROUND(f) ((int)((f) >= 0 ? (f) + 0.5 : (f) - 0.5))
 
+// Flight-input flags (0x5e3904). Only the bits seen so far.
+struct SFlightInput
+{
+    DWORD m_dwUnk0 : 11;
+    DWORD m_bMouse : 1;             // bit 11 flying with the mouse
+    DWORD m_dwUnk12 : 1;
+    DWORD m_bJoystick : 1;          // bit 13 flying with the joystick
+
+    bool IsJoystick() const { return m_bJoystick; }
+};
+extern SFlightInput g_sFlightInput;  // 0x5e3904
+
 // Moves the view and the ships, and lists the ships in sight.
 inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
 {
@@ -720,9 +732,9 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// NEAR MISS: 976 bytes, only the joystick part: the exe keeps the constant 0 in ebp through all of it and reads the
-// login flags again; ours gives 0 up in the analog branch and keeps the flags. With UpdateShips written out here
-// that part matches, but then the small calls in it are expanded.
+// NEAR MISS: 14 bytes, only registers: dwControls is in ebx and lPos in edx in the exe, here in edx and edi (their
+// priorities are 7 and 6, one less for dwControls would do). The joystick flag has to come from the other
+// declaration of the login flags; with one declaration for all three reads the zero loses ebp to the flags.
 // FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {
@@ -751,7 +763,7 @@ bool CAoAScene::UpdateActiveEntityList()
         return true;
     if (g_pGame->m_bUnkddb5c)
         return true;
-    if (!g_cLoginInfo.IsJoystick())
+    if (!g_sFlightInput.IsJoystick())
         return true;
 
     CGameSelf* pcPlayer = g_pGame->GetSelf();
@@ -911,7 +923,7 @@ bool CAoAScene::Frame()
             piDevice->BeginScene();
             m_pcGfx->m_pTextMgr->Draw(piDevice);
             if (m_pWndMgr->m_bShowCursor && m_bUnk1b6)
-                m_pcGfx->DrawCursor(m_pWndMgr->m_iCursorX, m_pWndMgr->m_iCursorY, 0);
+                m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
             piDevice->EndScene();
         }
         else
@@ -931,7 +943,7 @@ bool CAoAScene::Frame()
                 m_pcWinMgr->DrawOverlays();
                 m_pcMentor->Draw(piDevice, 0);
                 if (m_pWndMgr->m_bShowCursor && m_bUnk1b6)
-                    m_pcGfx->DrawCursor(m_pWndMgr->m_iCursorX, m_pWndMgr->m_iCursorY, 0);
+                    m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
                 piDevice->EndScene();
             }
             m_dwFrameCount++;
@@ -1069,16 +1081,6 @@ void CAoAScene::Update44f560()
         }
     }
 }
-
-// Flight-input flags (0x5e3904). Only the bits seen so far.
-struct SFlightInput
-{
-    DWORD m_dwUnk0 : 11;
-    DWORD m_bMouse : 1;             // bit 11 flying with the mouse
-    DWORD m_dwUnk12 : 1;
-    DWORD m_bJoystick : 1;          // bit 13 flying with the joystick
-};
-extern SFlightInput g_sFlightInput;  // 0x5e3904
 
 // FUNCTION: 0x44f140 ?Set44f140@CAoAScene@@QAEX_N@Z
 void CAoAScene::Set44f140(bool bArg)
@@ -1535,7 +1537,8 @@ struct SScreenPoint : public POINT
     SScreenPoint(int iX, int iY) { x = iX; y = iY; }
 };
 
-// NEAR MISS: 13 of 1793 bytes.
+// NEAR MISS: 11 bytes: the last sum of the length at the end stands behind the shift of the division by 10, and fsqrt
+// behind its sign shift (470 forms of the vector, the length and both arguments).
 // FUNCTION: 0x44d690 ?DrawFlight@CAoAScene@@QAEXXZ
 void CAoAScene::DrawFlight()
 {
@@ -1647,7 +1650,7 @@ void CAoAScene::DrawFlight()
             m_pcTgtWins->Draw();
         m_pcGfx->DrawPreRendered(0);
         if (!g_bDrawGfxWins && m_pWndMgr->m_bShowCursor && m_bUnk1b6)
-            m_pcGfx->DrawCursor(m_pWndMgr->m_iCursorX, m_pWndMgr->m_iCursorY, 0);
+            m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
         piDevice->EndScene();
         m_pcShipSysWin->Unknown430750(NULL);
         if (g_bDrawGfxWins && m_bUnk1ba)

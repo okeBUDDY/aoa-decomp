@@ -89,83 +89,119 @@ CGfxSfx* CGfxSfxMgr::Find(const char* pcName, unsigned int uId)
     return NULL;
 }
 
+static inline void LoadSmokeImage(const char* pcFile)
+{
+    if (g_pDx7Api && g_pDx7Api->m_bActive)
+        g_pDx7Api->m_pImageMgr->Load(pcFile, false, 0, 0);
+}
+
+static inline CDataStream* GetData(CDataFile& rcFile) { return &rcFile.m_cData; }
+static inline void ClearFindData(WIN32_FIND_DATA& rsFind) { memset(&rsFind, 0, sizeof(rsFind)); }
+
+// a new entry with a name; its index goes to *puIndex
+static inline SFxFile* AddFile(CGfxSfxMgr* pcMgr, const char* pcName, unsigned int* puIndex)
+{
+    *puIndex = pcMgr->m_cFiles.Add(1, NULL);
+    SFxFile* psFile = &pcMgr->m_cFiles[*puIndex];
+    psFile->m_cName = pcName;
+    return psFile;
+}
+
+static inline void RemoveFile(CGfxSfxMgr* pcMgr, unsigned int uIndex) { pcMgr->m_cFiles.Remove(uIndex, uIndex); }
+
+// reads an entry of the archive; false if it is empty
+static inline bool ReadEntry(CDataHdlr& rcArchive, SDataEntry* psEntry, unsigned int* puSize, char** ppcData)
+{
+    char* pcData = rcArchive.GetEntry(psEntry->m_acName, puSize);
+    *ppcData = pcData;
+    if (pcData == NULL)
+        return false;
+    return true;
+}
+
+// names a file after its entry in the archive
+static inline void SetFileName(SFxFile* psFile, SDataEntry& rsEntry)
+{
+    const char* pcName = rsEntry.m_acName;
+    CStr& rcName = psFile->m_cName;
+    rcName = pcName;
+}
+
 // FUNCTION: 0x527a60 ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
-// Near miss: which archive calls are expanded.
 bool CGfxSfxMgr::LoadArchive(const char* pcFile)
 {
     CDataHdlr cArchive;
     if (!cArchive.Create(pcFile, 0))
         return false;
-    unsigned int uNum = cArchive.m_usEntries;
+    const WORD& rusEntries = cArchive.m_usEntries;
+    unsigned int uNum = rusEntries;
     for (unsigned int i = 0; i < uNum; i++)
     {
         SDataEntry sEntry;
         if (cArchive.GetEntryInfo(i, &sEntry))
         {
             unsigned int uSize;
-            char* pcData = cArchive.GetEntry(sEntry.m_acName, &uSize);
-            if (pcData)
+            char* pcData;
+            if (ReadEntry(cArchive, &sEntry, &uSize, &pcData))
             {
                 CDataStream cData;
                 cData.Attach(pcData, uSize);
                 unsigned int uIndex;
-                SFxFile* psFound = FindFile(sEntry.m_acName, &uIndex);
-                SFxFile* psFile = psFound;
+                unsigned int* puIndex = &uIndex;
+                SFxFile* psFile = FindFile(sEntry.m_acName, puIndex);
                 if (!psFile)
                 {
                     uIndex = m_cFiles.Add(1, NULL);
                     psFile = &m_cFiles[uIndex];
-                    psFile->m_cName = sEntry.m_acName;
+                    SetFileName(psFile, sEntry);
                 }
                 if (!Load(psFile, &cData, false))
-                    m_cFiles.Remove(uIndex, uIndex);
+                    RemoveFile(this, uIndex);
             }
         }
     }
     CStr cDir;
-    SplitPath(CStr(pcFile), &cDir, NULL);
+    {
+        CStr cFile(pcFile);
+        SplitPath(cFile, &cDir, NULL);
+    }
     cDir += "fx\\";
     return LoadDir(cDir);
 }
 
 // FUNCTION: 0x527e20 ?LoadDir@CGfxSfxMgr@@QAE_NPBD@Z
-// Near miss: which file calls are expanded.
 bool CGfxSfxMgr::LoadDir(const char* pcDir)
 {
-    if (g_pDx7Api && g_pDx7Api->m_bActive)
-        g_pDx7Api->m_pImageMgr->Load("SmokeFx3b.tga", false, 0, 0);
+    LoadSmokeImage("SmokeFx3b.tga");
     CStr cDir(pcDir);
-    if (cDir.m_uLength)
+    if (cDir.GetLength())
     {
-        char cLast = cDir.Str()[cDir.m_uLength - 1];
+        char cLast = cDir.Str()[cDir.GetLength() - 1];
         if (cLast != '\\' && cLast != '/')
             cDir += '\\';
     }
     WIN32_FIND_DATA sFind;
-    memset(&sFind, 0, sizeof(sFind));
+    ClearFindData(sFind);
     CDataFile cFile;
     HANDLE hFind = FindFirstFile(cDir + "*.sfx", &sFind);
-    BOOL bMore = hFind != INVALID_HANDLE_VALUE;
+    BOOL bMore = (bool)(hFind != INVALID_HANDLE_VALUE);
     while (bMore)
     {
         cFile.Open(cDir + sFind.cFileName, 5);
-        if (cFile.m_bLoaded)
+        if (cFile.IsLoaded())
         {
             unsigned int uIndex;
             SFxFile* psFile = FindFile(sFind.cFileName, &uIndex);
             if (!psFile)
-            {
-                psFile = &m_cFiles.AddNewItem(&uIndex);
-                psFile->m_cName = sFind.cFileName;
-            }
-            if (Load(psFile, &cFile.m_cData, false))
+                psFile = AddFile(this, sFind.cFileName, &uIndex);
+            if (Load(psFile, GetData(cFile), false))
             {
                 cFile.Open(cDir + "thermal\\" + sFind.cFileName, 5);
-                if (cFile.m_bLoaded)
-                    Load(psFile, &cFile.m_cData, true);
+                if (cFile.IsLoaded())
+                    Load(psFile, GetData(cFile), true);
             }
             else
-                m_cFiles.Remove(uIndex, uIndex);
+                RemoveFile(this, uIndex);
         }
         bMore = FindNextFile(hFind, &sFind);
     }
@@ -188,7 +224,6 @@ CStr operator+(const CStr& rcLeft, const char* pcRight)
 }
 
 // FUNCTION: 0x528280 ?Load@CGfxSfxMgr@@QAE_NPAUSFxFile@@PAVCDataStream@@_N@Z
-// Near miss: 123 bytes, the registers of the temporaries are two turns behind from the copy loop on.
 bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
 {
     CGfxSfxMgr cMgr;

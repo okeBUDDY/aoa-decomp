@@ -121,8 +121,8 @@ unsigned int CDispMgr::Find(char cKey)
     return DISP_NONE;
 }
 
-// NEAR MISS: only the first case's registers differ (the exe computes iY - 1 again for the four dark pixels);
-// the later cases use the scratch registers in another order because of it.
+// The lines of kinds 1 and 4 are placed by their end and their length: with plain iX - 1 and iX - 2 VC6 keeps those values for
+// the pixels, where the exe works them out again.
 // FUNCTION: 0x49bd40 ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
 void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int iX, int iY)
 {
@@ -138,13 +138,16 @@ void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int 
         pcSurface->DrawPixel(iX, iY, dwColor);
         break;
     case 1:
-        pcSurface->DrawVLine(iX, iY - 1, 3, dwColor);
-        pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
+    {
+        int iLen = 3;
+        pcSurface->DrawVLine(iX, iY + 2 - iLen, iLen, dwColor);
+        pcSurface->DrawHLine(iX + 2 - iLen, iY, iLen, dwColor);
         pcSurface->DrawPixel(iX - 1, iY - 1, dwDark);
         pcSurface->DrawPixel(iX + 1, iY - 1, dwDark);
         pcSurface->DrawPixel(iX - 1, iY + 1, dwDark);
         pcSurface->DrawPixel(iX + 1, iY + 1, dwDark);
         break;
+    }
     case 8:
         pcSurface->DrawPixel(iX, iY, dwColor);
         pcSurface->DrawPixel(iX, iY - 1, dwColor);
@@ -185,13 +188,16 @@ void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int 
         pcSurface->DrawHLine(iX - 2, iY, 5, dwColor);
         break;
     case 4:
+    {
+        int iLen = 5;
         pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
         pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
         pcSurface->DrawPixel(iX, iY - 2, dwColor);
-        pcSurface->DrawVLine(iX - 2, iY, 2, dwColor);
+        pcSurface->DrawVLine(iX + 3 - iLen, iY, 2, dwColor);
         pcSurface->DrawVLine(iX + 2, iY, 2, dwColor);
-        pcSurface->DrawHLine(iX - 2, iY + 2, 5, dwColor);
+        pcSurface->DrawHLine(iX + 3 - iLen, iY + 2, iLen, dwColor);
         break;
+    }
     case 5:
         pcSurface->DrawVLine(iX - 2, iY - 1, 3, dwColor);
         pcSurface->DrawVLine(iX + 2, iY - 1, 3, dwColor);

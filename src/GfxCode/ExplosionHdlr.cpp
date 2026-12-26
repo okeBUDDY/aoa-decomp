@@ -68,7 +68,7 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
 
     if (m_pcSfxMgr)
     {
-        CGfxSfx* pcSfx = m_pcSfxMgr->Start("Fighter Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
+        CGfxSfx* pcSfx = StartSfx("Fighter Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
         if (pcSfx)
             pcExplosion->m_uEffectId = pcSfx->m_uId;
     }
@@ -101,7 +101,7 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime)
 
     if (m_pcSfxMgr)
     {
-        CGfxSfx* pcSfx = m_pcSfxMgr->Start("TurretMine Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
+        CGfxSfx* pcSfx = StartSfx("TurretMine Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
         if (pcSfx)
             pcExplosion->m_uEffectId = pcSfx->m_uId;
     }
@@ -138,24 +138,22 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime)
 
     if (m_pcSfxMgr)
     {
-        CGfxSfx* pcSfx = m_pcSfxMgr->Start("Missile Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
+        CGfxSfx* pcSfx = StartSfx("Missile Explode_1.sfx", pcExplosion->m_cObj.m_iItemId);
         if (pcSfx)
             pcExplosion->m_uEffectId = pcSfx->m_uId;
     }
 }
 
 // FUNCTION: 0x507dd0 ?Update@CExplosionHdlr@@QAEXPAUSView@CDx7Api@@@Z
-// Near miss: the exe's frame is 8 bytes larger, it sets the new position through a
-// reference without a null check, and it loads the matrix and vector parts in another order.
 void CExplosionHdlr::Update(CDx7Api::SView* psView)
 {
     DWORD dwElapsed = m_dwTime > 0 ? psView->m_dwTime - m_dwTime : 0;
     if (dwElapsed == 0 && m_dwTime != 0)
         return;
-    float fTime = dwElapsed * 0.001f;
     m_dwTime = psView->m_dwTime;
     m_fNearest = 1e9f;
     m_fFarthest = 0.0f;
+    float fTime = dwElapsed * 0.001f;
 
     CExplosionNode* pcNode;
     for (pcNode = m_cExplosions.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -167,9 +165,12 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
         int iAge = psView->m_dwTime - pcExplosion->m_dwDelay - pcExplosion->m_dwStart;
 
         const D3DVECTOR* pvPos = pcExplosion->m_cObj.GetWorldPos();
-        float fRadius = pcExplosion->m_cObj.m_fRadius;
-        CVector vToObj(pvPos->x - psView->m_vPos.x, pvPos->y - psView->m_vPos.y, pvPos->z - psView->m_vPos.z);
+        CVector vToObj;
+        vToObj.x = pvPos->x - psView->m_vPos.x;
+        vToObj.y = pvPos->y - psView->m_vPos.y;
+        vToObj.z = pvPos->z - psView->m_vPos.z;
         float fDist = (vToObj.y * psView->m_cFrame.m_vDir.y + vToObj.z * psView->m_cFrame.m_vDir.z) + vToObj.x * psView->m_cFrame.m_vDir.x;
+        float fRadius = pcExplosion->m_cObj.m_fRadius;
         AddRange(fDist, fRadius);
 
         m_pcSfxMgr->SetMatrix(pcExplosion->m_cObj.m_iItemId, pcFrame);
@@ -180,8 +181,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
         if (psView->m_dwTime - pcExplosion->m_dwLastTime < 300 && dwSinceStart > dwFrom
             && dwSinceStart < pcExplosion->m_dwBreakTime + dwFrom)
         {
-            CVector vZero(0.0f, 0.0f, 0.0f);
-            for (CDebrisNode* pcNew = Break(&pcExplosion->m_cObj, pcExplosion, vZero, 2); pcNew;
+            for (CDebrisNode* pcNew = Break(&pcExplosion->m_cObj, pcExplosion, CVector(0.0f, 0.0f, 0.0f), 2); pcNew;
                 pcNew = pcNew->m_pcNext)
             {
                 SDebrisElement* psDebrisElement = pcNew->m_pcItem;
@@ -190,13 +190,13 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
                 switch (pcExplosion->m_eKind)
                 {
                 case CExplosion::ceFighter:
-                    pcTrail = m_pcSfxMgr->Start("Fighter Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
+                    pcTrail = StartSfx("Fighter Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
                     break;
                 case CExplosion::ceMine:
-                    pcTrail = m_pcSfxMgr->Start("TurretMine Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
+                    pcTrail = StartSfx("TurretMine Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
                     break;
                 case CExplosion::ceMissile:
-                    pcTrail = m_pcSfxMgr->Start("Missile Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
+                    pcTrail = StartSfx("Missile Debris Trail_1.sfx", psDebrisElement->m_cMesh.m_iItemId);
                     break;
                 }
                 psDebrisElement->m_uEffectId = pcTrail ? pcTrail->m_uId : 0;
@@ -230,14 +230,11 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
             CVector vSpeed(vOwn.x + psDebrisElement->m_vSpeed.x, vOwn.y + psDebrisElement->m_vSpeed.y, vOwn.z + psDebrisElement->m_vSpeed.z);
             CVector vStep(vSpeed.x * fTime, vSpeed.y * fTime, vSpeed.z * fTime);
             CVector vNew(vStep.x + pcDebrisFrame->m_vPos.x, vStep.y + pcDebrisFrame->m_vPos.y, vStep.z + pcDebrisFrame->m_vPos.z);
-            CMatrix& rcMatrix = psDebrisElement->m_cMesh.m_cNode.m_cFrame;
-            rcMatrix.m_vPos.x = vNew.x;
-            rcMatrix.m_vPos.y = vNew.y;
-            rcMatrix.m_vPos.z = vNew.z;
+            pcDebrisFrame->PutPos(vNew.x, vNew.y, vNew.z);
             psDebrisElement->m_cMesh.SetTime(psView->m_dwTime);
 
             CVector vToDebris(vNew.x - psView->m_vPos.x, vNew.y - psView->m_vPos.y, vNew.z - psView->m_vPos.z);
-            fDist = (vToDebris.x * psView->m_cFrame.m_vDir.x + vToDebris.z * psView->m_cFrame.m_vDir.z) + vToDebris.y * psView->m_cFrame.m_vDir.y;
+            fDist = ((vToDebris.x * psView->m_cFrame.m_vDir.x) + vToDebris.z * psView->m_cFrame.m_vDir.z) + vToDebris.y * psView->m_cFrame.m_vDir.y;
             AddRange(fDist, fRadius);
 
             if (psDebrisElement->m_uEffectId != 0)

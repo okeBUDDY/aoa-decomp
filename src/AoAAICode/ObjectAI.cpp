@@ -442,7 +442,12 @@ float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip)
     return GetPredictorAngleCos((CGfxItemBase*)m_pcShip->m_pLabel, (CGfxItemBase*)pcShip->m_pLabel);
 }
 
-// Near miss: 4 bytes, the order of two loads and of one product in the dot product.
+// The dot product with the first vector passed by value (placeholder name)
+static inline float DotCopy(D3DVECTOR vA, const D3DVECTOR& rvB)
+{
+    return (float)(vA.y * rvB.y) + vA.x * rvB.x + vA.z * rvB.z;
+}
+
 // FUNCTION: 0x4e62d0 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGfxItemBase@@0@Z
 float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt)
 {
@@ -458,5 +463,5 @@ float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt)
     CVector vTo;
     vTo.SetDiff(sShot.m_vPos, *(CVector*)&pcSelf->m_cNode.m_cFrame.m_vPos);
     CVector vDir(*(CVector*)&pcSelf->m_cNode.m_cFrame.m_vDir);
-    return vTo.Dot(vDir.x, vDir.y, vDir.z) / (vDir.GetLength() * vTo.GetLength());
+    return DotCopy(vTo, vDir) / (vDir.GetLength() * vTo.GetLength());
 }

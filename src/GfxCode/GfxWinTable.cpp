@@ -1,10 +1,11 @@
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x4f61d0.
+#include "../UtilCode/Timer.hpp"      // unused
 #define LINKLIST_DEFINE_ADDID
 #define LINKLIST_DEFINE_FIND
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
-#include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
 #include "../AoAIncludeCode/KeyMgr.hpp"
 #include "../AoAClientCode/AoA_Gfx.hpp"
@@ -541,8 +542,17 @@ void CGfxWinTable::InvalidateColumn(int iColumn)
     }
 }
 
+// Moves a rectangle to a place, its size stays.
+static inline void PlaceRect(SRect& rrc, int iX, int iY)
+{
+    int iDX = iX - rrc.left;
+    int iDY = iY - rrc.top;
+    rrc.Offset(iDX, iDY);
+}
+
 // FUNCTION: 0x4f46b0 ?ClearDirty@CGfxWinTable@@UAE_NXZ
-// Near miss: same code; stack slots and a few registers differ.
+// Near miss: same code but for the second uFormat, which the original keeps in memory (in one place with dwRGB, set by
+// m_bWordWrap ? DT_WORDBREAK : 0), and the order in which rcText is copied; the stack slots follow from that.
 bool CGfxWinTable::ClearDirty()
 {
     if (m_bDirty || m_cDirtyCols.GetCount())
@@ -550,8 +560,8 @@ bool CGfxWinTable::ClearDirty()
         GetFont()->GetHandle();
         CGfxWinPart* pcSurface = m_pcSurface;
         HDC hDC;
-        CGdiText cText;
         SRect& rcClient = *(SRect*)&m_rcClient;
+        CGdiText cText;
         SRect rc = rcClient;
         for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
@@ -611,12 +621,9 @@ bool CGfxWinTable::ClearDirty()
                         uFormat |= DT_CENTER;
                         break;
                     }
-                    RECT rcText;
-                    rcText.left = rc.left;
-                    rcText.top = rc.top;
-                    rcText.right = rc.right;
-                    rcText.bottom = rc.bottom;
-                    DrawText(hDC, psColumn->m_cText, psColumn->m_cText.GetLength(), &rcText, uFormat);
+                    SRect rcText;
+                    rcText = rc;
+                    DrawText(hDC, psColumn->m_cText, psColumn->m_cText.GetLength(), (RECT*)&rcText, uFormat);
                     rc.left += m_iColGap - psColumn->m_iIndent + psColumn->m_iWidth;
                 }
             }
@@ -637,7 +644,7 @@ bool CGfxWinTable::ClearDirty()
         for (pcRow = m_pcTopRow; pcRow; pcRow = pcRow->m_pcNext)
         {
             SGfxTableRow* psRow = pcRow->GetItem();
-            psRow->m_rcScreen.SetPos(rcClient.left, rc.top);
+            PlaceRect(psRow->m_rcScreen, rcClient.left, rc.top);
             if (psRow->m_iHeight + rc.top > rcClient.bottom)
                 break;
             int iRowHeight = psRow->m_iHeight;
@@ -661,24 +668,25 @@ bool CGfxWinTable::ClearDirty()
                         psCell->m_rcScreen = rc;
                         psCell->m_rcScreen.SetHeight(psRow->m_iHeight + 1);
                         cText.SetFont(&psColumn->m_cFont);
+                        UINT dwRGB;
                         if (psCell->m_bEnabled)
                         {
                             if (m_psHoverCell == psCell)
                             {
-                                UINT dwRGB = psColumn->m_sHoverColor.GetARGB() & 0xffffff;
+                                dwRGB = psColumn->m_sHoverColor.GetARGB() & 0xffffff;
                                 if (dwRGB)
                                     cText.SetColor(psColumn->m_sHoverColor.GetRef());
                             }
                             else
                             {
-                                UINT dwRGB = psCell->m_sColor.GetARGB() & 0xffffff;
+                                dwRGB = psCell->m_sColor.GetARGB() & 0xffffff;
                                 if (dwRGB)
                                     cText.SetColor(psCell->m_sColor.GetRef());
                             }
                         }
                         else
                         {
-                            UINT dwRGB = m_sDisabledColor.m_sColor.GetARGB() & 0xffffff;
+                            dwRGB = m_sDisabledColor.m_sColor.GetARGB() & 0xffffff;
                             if (dwRGB)
                                 cText.SetColor(m_sDisabledColor.m_sColor.GetRef());
                         }
@@ -697,12 +705,9 @@ bool CGfxWinTable::ClearDirty()
                             uFormat |= DT_CENTER;
                             break;
                         }
-                        RECT rcText;
-                        rcText.left = rc.left;
-                        rcText.top = rc.top;
-                        rcText.right = rc.right;
-                        rcText.bottom = rc.bottom;
-                        int iHeight = DrawText(hDC, psCell->m_cText, psCell->m_cText.GetLength(), &rcText, uFormat);
+                        SRect rcText;
+                        rcText = rc;
+                        int iHeight = DrawText(hDC, psCell->m_cText, psCell->m_cText.GetLength(), (RECT*)&rcText, uFormat);
                         if (iRowHeight < iHeight)
                             iRowHeight = iHeight;
                     }
@@ -713,7 +718,7 @@ bool CGfxWinTable::ClearDirty()
                 if (!pcCellNode)
                     break;
             }
-            if (m_pcSelected == pcRow && m_bRedrawOnFocus)
+            if (pcRow == m_pcSelected && m_bRedrawOnFocus)
             {
                 int iBottom = rc.top + iRowHeight;
                 pcSurface->DrawHLine(rcClient.left, rc.top, rcClient.right - rcClient.left + 1, m_sSelectColor.m_dwPacked);
@@ -797,13 +802,13 @@ inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop, int iRi
     return DrawText(hDC, rcText, rcText.GetLength(), &rc, uFormat);
 }
 // FUNCTION: 0x4f5450 ?MeasureHeader@CGfxWinTable@@QAEHXZ
-// Near miss: 2 lines, two registers loaded again in the other order behind the loop.
 int CGfxWinTable::MeasureHeader()
 {
+    HDC hDC = NULL;
     CGfxWinPart* pcSurface = m_pcSurface;
     if (m_bColsChanged && pcSurface)
     {
-        HDC hDC = pcSurface->GetDC();
+        hDC = pcSurface->GetDC();
         m_iHeaderText = 0;
         m_iHeaderHeight = 0;
         if (m_bShowHeader)
@@ -1048,7 +1053,34 @@ static inline bool IsInside(const SRect& rc, int iX, int iY)
     return iX >= rc.left && iX <= rc.right && iY >= rc.top && iY <= rc.bottom;
 }
 
-// Near miss: the click part stands behind the search for the column in the original, in front of its last part here.
+// Finds the column at iX in psRow, from the left edge iColX on, and its cell; false for a cell that is off (placeholder name).
+inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX, SGfxTableCol*& rpsCol, SGfxTableCell*& rpsCell)
+{
+    for (CGfxTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode && iColX <= iX; pcColNode = pcColNode->m_pcNext)
+    {
+        SGfxTableCol* psColumn = pcColNode->m_pcItem;
+#line 1402
+        AOA_ASSERT(psColumn);
+        if (!psColumn->m_bHidden)
+        {
+            if (iX < iColX + psColumn->m_iWidth)
+            {
+                rpsCol = psColumn;
+                CGfxTableCellNode* pcCellNode = GetCellNode(psRow, psColumn->lColumn, false);
+                if (pcCellNode)
+                {
+                    rpsCell = pcCellNode->m_pcItem;
+                    if (rpsCell)
+                        return rpsCell->m_bEnabled;
+                }
+                break;
+            }
+            iColX += psColumn->m_iWidth + m_iColGap;
+        }
+    }
+    return true;
+}
+
 // FUNCTION: 0x4f61d0 ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
 {
@@ -1082,33 +1114,11 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
                 AOA_ASSERT(psRow);
                 if (iY <= iRowY + psRow->m_iHeight)
                 {
-                    int iColX = rc.left;
-                    for (CGfxTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode && iColX <= iX;
-                        pcColNode = pcColNode->m_pcNext)
-                    {
-                        SGfxTableCol* psColumn = pcColNode->m_pcItem;
-#line 1402
-                        AOA_ASSERT(psColumn);
-                        if (!psColumn->m_bHidden)
-                        {
-                            if (iX < iColX + psColumn->m_iWidth)
-                            {
-                                psHitColumn = psColumn;
-                                CGfxTableCellNode* pcCellNode = GetCellNode(psRow, psColumn->lColumn, false);
-                                if (pcCellNode)
-                                {
-                                    psCell = pcCellNode->m_pcItem;
-                                    if (psCell && !psCell->m_bEnabled)
-                                        goto Done;
-                                }
-                                break;
-                            }
-                            iColX += psColumn->m_iWidth + m_iColGap;
-                        }
-                    }
+                    if (!PickCell(psRow, rc.left, iX, psHitColumn, psCell))
+                        break;
                     if (bClick)
                     {
-                        if (pcNode != m_pcSelected)
+                        if (m_pcSelected != pcNode)
                             Select(pcNode);
                         else if (psCell)
                             EditCell(psCell);
@@ -1137,7 +1147,6 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
             }
         }
     }
-Done:
     return pcWin;
 }
 

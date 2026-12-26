@@ -21,6 +21,7 @@ public:
     CVector* FindPoints();                               // 0x443cc0 screen place and depth of each
     void SetView(SShipState* psView) { m_psView = psView; m_bChanged = true; }
     void SetViewDist(float fDist) { m_fViewDist = fDist; m_bChanged = true; }
+    unsigned int GetMaxPoints() const { return m_uMaxPoints; }
     void AllocPoints()                                   // placeholder name
     {
         m_cUnk40.SetSize(m_uMaxPoints);

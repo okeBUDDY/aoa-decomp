@@ -136,11 +136,15 @@ static inline void GetRightAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.S
 static inline void GetUpAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z); }
 static inline void GetDirAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z); }
 static inline float Abs(float f) { return f > 0 ? f : -f; }
-static inline bool IsZero(const CVector& rvVec) { return rvVec.x == 0 && rvVec.y == 0 && rvVec.z == 0; }
+static inline bool IsZero(float f) { return f == 0; }
+// how far away something of that size fills the view
+static inline float GetViewDist(int iWidth, float fSize, float fHalf)
+{
+    float fTan = (float)tan(0.261799387799149f);
+    return (iWidth >> 1) / fTan * fSize * 0.8f / fHalf;
+}
 
-// Near miss: the exe works out the address of the own ship's frame again each time.
 // FUNCTION: 0x41ae50 ?UpdateView@CAoATgtWin@@QAEXXZ
-// Near miss: 28 bytes, only the order of the factors in the cross products, as in 0x55c540.
 // Looks along the way to the target, turned so that the own ship's up is up.
 void CAoATgtWin::UpdateView()
 {
@@ -156,14 +160,14 @@ void CAoATgtWin::UpdateView()
     CVector vDir = (CVector&)pcLabel->m_vUnk158;
     CVector vUp(0, 1.0f, 0);
     CVector vRight;
-    float fDot = Abs(vDir.Dot(vUp));
+    float fDot = Abs(vUp.Dot(vDir));
     if (fDot > 0.7071f)
     {
         CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
         GetRightAxis(pcFrame, vRight);
         vUp = vDir;
         vUp.CrossWith(vRight);
-        if (IsZero(vUp) == true)
+        if (IsZero(vUp.x) && IsZero(vUp.y) && IsZero(vUp.z))
         {
             pcFrame = pcSelf->m_cModel.GetFrame();
             CVector vAxis;
@@ -182,7 +186,7 @@ void CAoATgtWin::UpdateView()
         GetUpAxis(pcFrame, vUp);
         vRight = vUp;
         vRight.CrossWith(vDir);
-        if (IsZero(vRight) == true)
+        if (IsZero(vRight.x) && IsZero(vRight.y) && IsZero(vRight.z))
         {
             pcFrame = pcSelf->m_cModel.GetFrame();
             CVector vAxis;
@@ -195,9 +199,8 @@ void CAoATgtWin::UpdateView()
         vUp.CrossWith(vRight);
         vUp.NormalizeLen();
     }
-    float fTan = (float)tan(0.261799387799149);
     float fHalf = (float)(m_rcView.GetWidth() >> 1);
-    float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcLabel->m_fUnk164 * 0.8f / fHalf;
+    float fDist = GetViewDist(m_rcView.GetWidth(), pcLabel->m_fUnk164, fHalf);
     CVector vPos = (CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
     vPos -= fDist * vDir;
     m_bViewDirty = true;
@@ -264,7 +267,9 @@ void CAoATgtWin::OnChildHidden(CGfxWinBase* pcChild)
 
 static inline RECT ToRect(const SRect& rs) { RECT r = { rs.left, rs.top, rs.right, rs.bottom }; return r; }
 
-// Near miss: the exe adds the disposition record's address up first and tests the first button's state as `not dl; test dl, 1`.
+// the lock button is not pressed
+static inline bool IsUp(CGfxWinBtn& rcBtn) { return !rcBtn.m_bDown; }
+
 // FUNCTION: 0x41b5d0 ?ClearDirty@CAoATgtWin@@UAE_NXZ
 bool CAoATgtWin::ClearDirty()
 {
@@ -299,8 +304,9 @@ bool CAoATgtWin::ClearDirty()
         m_pcSurface->Fill((RECT*)&m_rcDamage, 0);
     if (m_bLockDirty)
     {
-        RECT rc = { 47, 34, 72, 44 };
-        m_pcSurface->Fill(&rc, 0);
+        SRect rc;
+        rc.SetAll(47, 34, 72, 44);
+        m_pcSurface->Fill((RECT*)&rc, 0);
         if (m_cBtns[0].m_bDown)
             DrawLock();
     }
@@ -319,10 +325,9 @@ bool CAoATgtWin::ClearDirty()
     if (m_pcTarget && bText && m_pcTarget->GetLabel())
     {
         int iDisposition = m_pcTarget->GetWindowMode();
-        DWORD dwColor = g_cDispMgr.m_cInfos.GetList()[iDisposition].m_asColors[0].m_sColor.GetRef();
+        DWORD dwColor = g_cDispMgr.m_cInfos.GetList()[m_pcTarget->GetWindowMode()].m_asColors[0].m_sColor.GetRef();
         CGfx50a250* pcFont = GetFont();
-        pcFont->Update();
-        HFONT hFont = pcFont->m_hFont;
+        HFONT hFont = pcFont->GetHandle();
         HDC hDC = m_pcSurface->GetDC();
         SetBkMode(hDC, TRANSPARENT);
         SelectObject(hDC, hFont);
@@ -344,13 +349,14 @@ bool CAoATgtWin::ClearDirty()
             TextOut(hDC, m_rcName.left + 2, m_rcName.top, cText, cText.GetLength());
         }
         SetTextColor(hDC, m_sText.m_sColor.GetRef() & 0xffffff);
-        if (m_bSystemDirty && !m_cBtns[0].m_bDown)
+        if (m_bSystemDirty && IsUp(m_cBtns[0]))
             TextOut(hDC, m_rcSystem.left, m_rcSystem.top, m_cSystem, m_cSystem.GetLength());
         if (m_bLockDirty)
         {
             if (m_cBtns[0].m_bDown)
             {
-                cText.Format("%d", m_cLockSlider.m_iPos);
+                int iPos = m_cLockSlider.m_iPos;
+                cText.Format("%d", iPos);
                 TextOut(hDC, m_rcLock.right + 6, m_rcLock.top - 4, cText, cText.GetLength());
             }
             else
@@ -374,7 +380,7 @@ bool CAoATgtWin::ClearDirty()
             TextOut(hDC, m_rcBounty.left + 2, m_rcBounty.top - 1, m_sBounty.m_cText, m_sBounty.m_cText.GetLength());
         if (m_bDispositionDirty)
         {
-            const char* pcName = g_cDispMgr.m_cInfos.GetList()[iDisposition].m_acKey;
+            const char* pcName = g_cDispMgr.m_cInfos[iDisposition].m_acKey;
             SetTextColor(hDC, dwColor & 0xffffff);
             int iX = m_rcDisposition.left;
             if (GetFont()->m_aiCharWidth[*pcName] < 8)
@@ -598,7 +604,6 @@ void CAoATgtWin::SetLockPercent(int iPercent)
     }
 }
 
-// Near miss: registers from the arena's window lookup on.
 // FUNCTION: 0x41ce00 ?SetTarget@CAoATgtWin@@QAEXPAVCGameShip@@_N@Z
 void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 {
@@ -650,7 +655,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     CGameShipLabel* pcLabel = m_pcTarget->GetLabel();
     if (!pcLabel)
         return;
-    CShipSystem* pcSystem = g_pGame->m_pcArena->m_cWindows[(BYTE)m_iWindow]->GetSystem();
+    CShipSystem* pcSystem = g_pGame->GetArena()->GetWindow(m_iWindow)->GetSystem();
     if (pcSystem)
     {
         if (!(m_cSystem == pcSystem->m_cName))
@@ -679,8 +684,8 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
 
     CStr cText((unsigned int)64);
-    m_sTime.SetX(m_rcTime.left + 12);
     float f = pcLabel->m_fUnk32c;
+    m_sTime.m_iX = m_rcTime.left + 12;
     if (f < 9999.0f && f >= 0)
     {
         if (pcLabel->m_fUnk164 > pcLabel->m_fUnk168)
@@ -707,7 +712,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
 
     f = pcLabel->m_fUnk334 * 0.1f;
-    m_sSpeed.SetX(m_rcSpeed.left + 9);
+    m_sSpeed.m_iX = m_rcSpeed.left + 9;
     if (f < 9999.0f && f > -9999.0f)
     {
         cText.Format("%d", (int)f);
@@ -727,7 +732,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_sSpeed.SetDirty(true);
     }
 
-    m_sClosing.SetX(m_rcClosing.left + 2);
+    m_sClosing.m_iX = m_rcClosing.left + 2;
     f = pcLabel->m_fUnk330 * 0.1f;
     if (f < 9999.0f)
         cText.Format("%d", (int)f);

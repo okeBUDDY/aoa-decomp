@@ -64,7 +64,6 @@ bool CPointProjWin::Read(CDataStream* pcStream, bool bSize)
     return CGfxWin::Read(pcStream, false);
 }
 
-// Near miss: iFlightY is spilled into another dead slot (2 bytes).
 // FUNCTION: 0x47d540 ?Update@CPointProjWin@@QAEXK@Z
 void CPointProjWin::Update(DWORD dwNow)
 {
@@ -82,7 +81,7 @@ void CPointProjWin::Update(DWORD dwNow)
     sPos.y = iY;
     m_pcTextMgr->PlaceText(0, m_dwClockText, cText.m_pcStr, 0xffffff00, 16, &sPos, false, 2);
     DWORD dwTime = dwNow - m_dwStart;
-    int iFlightY = iY + 15;
+    sPos.x = iY + 15;       // kept there for the second line's place
     DWORD dwHours = dwTime / MS_HOUR;
     dwTime -= dwHours * MS_HOUR;
     DWORD dwMinutes = dwTime / MS_MINUTE;
@@ -91,6 +90,6 @@ void CPointProjWin::Update(DWORD dwNow)
     cText.Format("%.2d : %.2d : %.2d", dwHours, dwMinutes, dwSeconds);
     POINT sFlightPos;
     sFlightPos.x = iX;
-    sFlightPos.y = iFlightY;
+    sFlightPos.y = sPos.x;
     m_pcTextMgr->PlaceText(0, m_dwFlightText, cText.m_pcStr, 0xff00ff00, 16, &sFlightPos, false, 2);
 }

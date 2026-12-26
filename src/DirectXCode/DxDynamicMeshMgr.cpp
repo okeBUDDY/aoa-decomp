@@ -39,7 +39,6 @@ CDxDynamicMesh::CDxDynamicMesh()
 
 // FUNCTION: 0x524870 ??_GCDxDynamicMesh@@UAEPAXI@Z
 // FUNCTION: 0x524890 ??1CDxDynamicMesh@@UAE@XZ
-// Near miss: the exe calls the Remove of the versions, ours expands it.
 CDxDynamicMesh::~CDxDynamicMesh()
 {
     if (g_pDx7Api != NULL && m_uBlock != 0)
@@ -47,7 +46,6 @@ CDxDynamicMesh::~CDxDynamicMesh()
 }
 
 // FUNCTION: 0x5249f0 ?AddLOD@CDxDynamicMesh@@QAEIPAVCGfxList@@PAVCMatrix@@_N@Z
-// Near miss: 16 bytes, the order of the x and y products in Rotate.
 unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix, bool bShown)
 {
     WORD wVertices = (WORD)pcMesh->GetVertexCount();
@@ -125,7 +123,6 @@ void CDxDynamicMesh::SetColor(DWORD dwColor)
 }
 
 // FUNCTION: 0x524d00 ?SetFading@CDxDynamicMesh@@QAEXKPBVCVector@@M@Z
-// Near miss: register allocation in the loop.
 void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos, float fRange)
 {
     if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0)
@@ -600,12 +597,9 @@ void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix)
 }
 
 // FUNCTION: 0x526940 ??1CUpdateUserPtr@@QAE@XZ
-// Near miss: 2 bytes, two loads swapped in the expanded Add of the free list.
 // FUNCTION: 0x526a90 ??1?$CVarArray@USLOD@CDxDynamicMesh@@@@QAE@XZ
 // FUNCTION: 0x526ad0 ?Remove@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEXJJ@Z
-// Near miss: only emitted once 0x524890 calls it.
 // FUNCTION: 0x526c40 ?Add@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEIIPBUSLOD@CDxDynamicMesh@@@Z
 // FUNCTION: 0x526e90 ??1?$CIndexList@VCDxDynamicMesh@@@@QAE@XZ
 // FUNCTION: 0x526f20 ??0SLOD@CDxDynamicMesh@@QAE@XZ
 // FUNCTION: 0x526f30 ??1SLOD@CDxDynamicMesh@@QAE@XZ
-// Near miss: the exe calls the Remove of the centers, ours expands it.

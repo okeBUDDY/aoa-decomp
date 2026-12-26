@@ -46,7 +46,32 @@ static inline float DotXyz(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
     (r).y = (b).x * (a).z - (b).z * (a).x;      \
     (r).z = (b).y * (a).x - (b).x * (a).y
 
+// The same with the second vector's factors first, and with the parts in the order x, z, y
+#define CROSS_BA(r, a, b)                       \
+    (r).x = (b).z * (a).y - (a).z * (b).y;      \
+    (r).y = (b).x * (a).z - (a).x * (b).z;      \
+    (r).z = (b).y * (a).x - (a).y * (b).x
+
+#define CROSS_XZY(r, a, b)                      \
+    (r).x = (a).y * (b).z - (b).y * (a).z;      \
+    (r).z = (a).x * (b).y - (b).x * (a).y;      \
+    (r).y = (a).z * (b).x - (b).z * (a).x
+
 static inline float GetLenXyz(const D3DVECTOR& rvVec) { return sqrtf(SQ(rvVec.x) + (SQ(rvVec.y) + SQ(rvVec.z))); }
+
+// The same sums with the parts apart: the original starts the sum with x (placeholder names)
+static inline float DotX(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
+{
+    return (float)(rvA.x * rvB.x) + rvA.y * rvB.y + rvA.z * rvB.z;
+}
+
+static inline float DotXyz2(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
+{
+    return (float)(rvA.x * rvB.x) + (float)(rvA.y * rvB.y) + (float)(rvA.z * rvB.z);
+}
+
+static inline float GetLenX(const D3DVECTOR& rvVec) { return sqrtf(DotX(rvVec, rvVec)); }
+static inline float GetLenXzy(const D3DVECTOR& rvVec) { return sqrtf((SQ(rvVec.x) + SQ(rvVec.z)) + SQ(rvVec.y)); }
 
 // What a ship's state keeps from its position on. (The original works on the axes
 // through a pointer to something before them; which part of the state is a guess.)
@@ -102,7 +127,7 @@ static inline bool Differs(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
 
 static inline float Length(float fX, float fY, float fZ)
 {
-    return (float)sqrt(fX * fX + fY * fY + fZ * fZ);
+    return (float)sqrt(SQ(fX) + (SQ(fZ) + SQ(fY)));
 }
 
 static inline float LengthSquared(float fX, float fY, float fZ)
@@ -113,8 +138,8 @@ static inline float LengthSquared(float fX, float fY, float fZ)
 // Moves a ship on to the present: its speed by the controls, or toward the speed that
 // the server gave, then its position, its turning and its attitude.
 // FUNCTION: 0x48d430 ?ProcessKinetics@CFlightEngine@@QAEXPAUSShipState@@M_NM@Z
-// NEAR MISS: the exe loads the factors of some products in the other order and keeps vAlong.y in memory
-// (its frame is 12 bytes larger for that).
+// NEAR MISS: the frame is right; the exe numbers vDir.y last of the first vectors, which turns the factors of
+// the first cross product, and keeps vAlong.y in memory. fPart, fNow and fOrthSq serve several blocks there.
 void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode, float fDist)
 {
     if (fPing > 900.0f)
@@ -149,19 +174,29 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         && psState->m_sShake.m_fStrength == 0.0f)
         return;
 
-    float fAccel = psState->m_wUnk10e * fTime * psState->m_fUnk06c * psState->m_sUnk144.m_f00;
+    float fAccel = ((psState->m_wUnk10e * fTime) * psState->m_fUnk06c) * psState->m_sUnk144.m_f00;
     float fMaxSpeed = (unsigned short)psState->m_sThrottle;
-    float fLimit = fMaxSpeed;
     D3DVECTOR vVel(psState->m_vUnk054.x, psState->m_vUnk054.y, psState->m_vUnk054.z);
     D3DVECTOR vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
     D3DVECTOR vRight(psState->m_vRight.x, psState->m_vRight.y, psState->m_vRight.z);
     D3DVECTOR vUp, vMove, vOrth;
-    CROSS(vUp, vDir, vRight);
+    CROSS_BA(vUp, vDir, vRight);
     float fSpeed = GetLenXyz(vVel);
     float fSlide = s_fSlidePart * fAccel;
-    float fStep, fDot, fPart, fLength, fSide, fMoveSq, fOrthSq;
-    float fMoveSqAhead;
-    float fOrthSqAhead;
+    float fLimit = fMaxSpeed;
+    float fSpeedSq;
+    float fNow;
+    float fPart;
+    float fStep;
+    float fRest;
+    float fRest2;
+    float fSpeedNow;
+    float fGoal;
+    float fDot;
+    float fLength;
+    float fSide;
+    float fMoveSq;
+    float fOrthSq;
     float fDotAhead;
     float fDotGoal;
     float fSideGoal;
@@ -177,10 +212,10 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     if ((dwControls & CONTROL_BRAKE) || (dwControls & CONTROL_TOO_FAST))
     {
         bBraked = true;
-        float fSpeedSq = DotXyz(vVel, vVel);
+        fSpeedSq = DotXyz2(vVel, vVel);
         if (fSpeedSq != 0.0f)
         {
-            float fNow = fSpeedSq <= 0.0f ? 0.0f : (float)sqrt(fSpeedSq);
+            fNow = fSpeedSq <= 0.0f ? 0.0f : (float)sqrt(fSpeedSq);
             if (fAccel < fNow)
             {
                 fPart = (fNow - fAccel) / fNow;
@@ -206,9 +241,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     {
         bool bMove = false;
         bool bStrafe = false;
-        vMove.x = 0.0f;
-        vMove.y = 0.0f;
-        vMove.z = 0.0f;
+        D3DVECTOR vMove;
+        vMove.x = vMove.y = vMove.z = 0.0f;
         vOrth.x = 0.0f;
         vOrth.y = 0.0f;
         vOrth.z = 0.0f;
@@ -246,8 +280,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             vOrth.y += vRight.y;
             vOrth.z += vRight.z;
         }
-        fMoveSq = DotXyz(vMove, vMove);
-        fOrthSq = DotXyz(vOrth, vOrth);
+        fMoveSq = DotX(vMove, vMove);
+        fOrthSq = DotX(vOrth, vOrth);
         if (bMove && (fMoveSq < 0.001f || fOrthSq < 0.001f))
             bMove = false;
         bMoved = bMove;
@@ -270,27 +304,35 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             if (fSpeed != 0.0f)
             {
                 D3DVECTOR vAlong;
-                vAlong = vVel / fSpeed;
+                vAlong.x = vVel.x / fSpeed;
+                vAlong.y = vVel.y / fSpeed;
+                vAlong.z = vVel.z / fSpeed;
                 D3DVECTOR vAside;
-                CROSS(vAside, vAlong, vMove);
+                CROSS_XZY(vAside, vAlong, vMove);
                 fLength = GetLenXyz(vAside);
                 if (fLength != 0.0f)
                 {
                     vOrth = vAside / fLength;
                 }
             }
-            fDot = DotXyz(vMove, vVel);
-            fStep = fSlide;
+            fDot = DotX(vMove, vVel);
+            fPart = fSlide;
             if (ABS(fDot + fSlide) > fMaxSpeed)
             {
                 if (ABS(fDot) > fMaxSpeed)
-                    fStep = -fSlide;
+                    fPart = -fSlide;
                 else
-                    fStep = fMaxSpeed - ABS(fDot);
+                    fPart = fMaxSpeed - ABS(fDot);
                 if (fDot < 0.0f)
-                    fStep = -fStep;
+                    fPart = -fPart;
             }
-            vVel += vMove * fStep;
+            {
+                D3DVECTOR vStep;
+                vStep.x = vMove.x * fPart;
+                vStep.y = vMove.y * fPart;
+                vStep.z = vMove.z * fPart;
+                vVel += vStep;
+            }
             fSpeed = GetLenXyz(vVel);
         }
 
@@ -341,27 +383,27 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
                     fLimit = psState->m_fSpeed;
             }
         }
-        fMoveSqAhead = DotXyz(vMove, vMove);
-        fOrthSqAhead = DotXyz(vOrth, vOrth);
-        if (bMove && (fMoveSqAhead < 0.001f || fOrthSqAhead < 0.001f))
+        fPart = DotXyz(vMove, vMove);
+        fOrthSq = DotX(vOrth, vOrth);
+        if (bMove && (fPart < 0.001f || fOrthSq < 0.001f))
             bMove = false;
         bMoved |= bMove;
         if (bMove)
         {
-            if (fMoveSqAhead > 0.0f)
+            if (fPart > 0.0f)
             {
-                fLengthAhead = (float)sqrt(fMoveSqAhead);
+                fLengthAhead = (float)sqrt(fPart);
                 vMove /= fLengthAhead;
             }
             else
-                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fMovAxisSqMag [%f]", fMoveSqAhead);
-            if (fOrthSqAhead > 0.0f)
+                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fMovAxisSqMag [%f]", fPart);
+            if (fOrthSq > 0.0f)
             {
-                fLengthAhead = (float)sqrt(fOrthSqAhead);
+                fLengthAhead = (float)sqrt(fOrthSq);
                 vOrth /= fLengthAhead;
             }
             else
-                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fOrthUpSqMag [%f]", fOrthSqAhead);
+                g_cLog.Printf("PANIC-- CFlightEngine::ProcessKinetics fOrthUpSqMag [%f]", fOrthSq);
             if (fSpeed != 0.0f)
             {
                 D3DVECTOR vAlong;
@@ -378,34 +420,38 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             CROSS(vDrift, vOrth, vMove);
             fLengthAhead = GetLenXyz(vDrift);
             vDrift /= fLengthAhead;
-            fDotAhead = DotXyz(vMove, vVel);
-            float fRest = fSpeed * fSpeed - fDotAhead * fDotAhead;
+            fDotAhead = DotX(vMove, vVel);
+            fRest = fSpeed * fSpeed - fDotAhead * fDotAhead;
             fSide = 0.0f;
             if (fRest > 0.0f)
                 fSide = (float)sqrt(fRest);
-            float fTurn = fSide >= fAccel ? fAccel : fSide;
-            if (fTurn != 0.0f && !bStrafe)
+            fPart = fSide >= fAccel ? fAccel : fSide;
+            if (fPart != 0.0f && !bStrafe)
             {
-                if (DotXyz(vDrift, vVel) <= 0.0f)
+                if (DotXyz2(vDrift, vVel) <= 0.0f)
                 {
-                    vVel += vDrift * fTurn;
+                    vVel += vDrift * fPart;
                 }
                 else
                 {
-                    vVel -= vDrift * fTurn;
+                    vVel -= vDrift * fPart;
                 }
             }
-            fStep = fAccel;
+            fPart = fAccel;
             if (ABS(fDotAhead + fAccel) > fLimit)
             {
                 if (ABS(fDotAhead) > fLimit)
-                    fStep = -fAccel;
+                    fPart = -fAccel;
                 else
-                    fStep = fLimit - ABS(fDotAhead);
+                    fPart = fLimit - ABS(fDotAhead);
                 if (fDotAhead < 0.0f)
-                    fStep = -fStep;
+                    fPart = -fPart;
             }
-            vVel += vMove * fStep;
+            {
+                D3DVECTOR vStep;
+                vStep = vMove * fPart;
+                vVel += vStep;
+            }
         }
         if (bMoved)
         {
@@ -426,59 +472,59 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     bool bChange = Differs(vVel, vGoal);
     if (bChange && !bBraked)
     {
-        float fNow = GetLenXyz(vVel);
-        float fGoal = GetLenXyz(vGoal);
+        fSpeedNow = GetLenX(vVel);
+        fGoal = GetLenXyz(vGoal);
         if (fGoal != 0.0f)
         {
             vGoal /= fGoal;
         }
-        else if (fNow != 0.0f)
+        else if (fSpeedNow != 0.0f)
         {
-            vGoal = vVel / fNow;
+            vGoal = vVel / fSpeedNow;
         }
         D3DVECTOR vNormal;
         CROSS(vNormal, vVel, vGoal);
-        fLengthGoal = GetLenXyz(vNormal);
+        fLengthGoal = GetLenXzy(vNormal);
         vOrth = vNormal / fLengthGoal;
         D3DVECTOR vDrift;
         CROSS(vDrift, vOrth, vGoal);
-        fLengthGoal = GetLenXyz(vDrift);
+        fLengthGoal = GetLenXzy(vDrift);
         vDrift /= fLengthGoal;
-        fDotGoal = DotXyz(vGoal, vVel);
-        float fRest = fNow * fNow - fDotGoal * fDotGoal;
+        fDotGoal = DotXyz2(vGoal, vVel);
+        fRest2 = fSpeedNow * fSpeedNow - fDotGoal * fDotGoal;
         fSideGoal = 0.0f;
-        if (fRest > 0.0f && ABS(fDotGoal - fNow) > 0.01f)
-            fSideGoal = (float)sqrt(fRest);
-        float fTurn = fSideGoal >= fAccel ? fAccel : fSideGoal;
-        if (fTurn != 0.0f && fGoal > 0.0f)
+        if (fRest2 > 0.0f && ABS(fDotGoal - fSpeedNow) > 0.01f)
+            fSideGoal = (float)sqrt(fRest2);
+        fNow = fSideGoal >= fAccel ? fAccel : fSideGoal;
+        if (fNow != 0.0f && fGoal > 0.0f)
         {
-            if (DotXyz(vDrift, vVel) <= 0.0f)
+            if (DotXyz2(vDrift, vVel) <= 0.0f)
             {
-                vVel += vDrift * fTurn;
+                vVel += vDrift * fNow;
             }
             else
             {
-                vVel -= vDrift * fTurn;
+                vVel -= vDrift * fNow;
             }
         }
         if (fGoal > fLimit)
             fGoal = fLimit;
-        fStep = fAccel;
+        fPart = fAccel;
         if (ABS(fDotGoal + fAccel) > fGoal)
         {
-            fStep = ABS(fDotGoal);
-            if (fStep > fGoal)
+            fPart = ABS(fDotGoal);
+            if (fPart > fGoal)
             {
-                if (fStep > fAccel)
-                    fStep = fAccel;
-                fStep = -fStep;
+                if (fPart > fAccel)
+                    fPart = fAccel;
+                fPart = -fPart;
             }
             else
-                fStep = fGoal - fStep;
+                fPart = fGoal - fPart;
             if (fDotGoal < 0.0f)
-                fStep = -fStep;
+                fPart = -fPart;
         }
-        if (fStep == 0.0f && fTurn == 0.0f)
+        if (fPart == 0.0f && fNow == 0.0f)
         {
             psState->m_vUnk0e8.x = psState->m_vUnk054.x;
             psState->m_vUnk0e8.y = psState->m_vUnk054.y;
@@ -486,7 +532,13 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         }
         else
         {
-            vVel += vGoal * fStep;
+            {
+                D3DVECTOR vStep;
+                vStep.x = vGoal.x * fPart;
+                vStep.y = vGoal.y * fPart;
+                vStep.z = vGoal.z * fPart;
+                vVel += vStep;
+            }
             psState->m_vUnk054.x = vVel.x;
             psState->m_vUnk054.y = vVel.y;
             psState->m_vUnk054.z = vVel.z;
@@ -583,21 +635,22 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
             psState->m_vUnk03c.z += fRateZ * psState->m_fUnk06c * fTime;
     }
 
-    float fScale = fTime * TURN_STEP;
+    float fSwing = 0.0f;
     float fSideX = 1.0f;
     float fSideY = 0.0f;
     float fSideZ = 0.0f;
     float fNoseX = 0.0f;
     float fNoseY = 0.0f;
     float fNoseZ = 1.0f;
+    float fScale = fTime * TURN_STEP;
     float fYaw = fScale * psState->m_vUnk03c.x * psState->m_sUnk144.m_f04;
     float fPitch = fScale * psState->m_vUnk03c.y * psState->m_sUnk144.m_f04;
-    float fRoll = fScale * psState->m_vUnk03c.z * psState->m_sUnk144.m_f04;
+    float fRoll = (fScale * psState->m_vUnk03c.z) * psState->m_sUnk144.m_f04;
     g_fDriftX = fYaw;
     g_fDriftY = fPitch;
     if (psState->m_sShake.m_fStrength > 0.0f)
     {
-        float fSwing = fTime * psState->m_sShake.m_fStrength * 3.0f;
+        fSwing = fTime * psState->m_sShake.m_fStrength * 3.0f;
         if (psState->m_sShake.m_fOffsetX > 0.0f)
         {
             fPitch += fSwing;
@@ -607,7 +660,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         }
         else
         {
-            fPitch -= fSwing;
+            fPitch = fPitch - fSwing;
             psState->m_sShake.m_fSwingX -= fSwing;
             if (psState->m_sShake.m_fSwingX < psState->m_sShake.m_fOffsetX)
                 psState->m_sShake.m_fOffsetX = ShakeAngle(psState->m_sShake.m_fStrength, 0, SHAKE_ANGLE);
@@ -679,7 +732,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
         fNoseZ = fCos * fNoseZ;
     }
 
-    bool bApart = memcmp(psState->m_aafAxis, psState->m_aafUnk094, sizeof(psState->m_aafAxis)) != 0;
+    bool bApart = memcmp(psState->m_aafUnk094, psState->m_aafAxis, sizeof(psState->m_aafAxis)) != 0;
     SShipMotion* psMotion = (SShipMotion*)&psState->m_vPos;
     if (bApart)
     {
@@ -857,47 +910,72 @@ void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
     Update48fef0(psState);
 }
 
+static inline float AbsFloat(float f) { return (float)fabs(f); }
+// Sets a result by reference: with a plain assignment VC6 turns a sum of the next lines around (placeholder name).
+static inline void SetFloat(float& rf, float f) { rf = f; }
+
 // Works out the attitude matrix from the ship's nose and right side.
-// NEAR MISS: the original keeps the first and last sine in FPU registers, this the cosines.
+// NEAR MISS: the original stores fX one or two instructions later.
 // FUNCTION: 0x48fba0 ?Update48fba0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fba0(SShipState* psState)
 {
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
     float fSin2, fCos2;                 // about Y: the nose goes to X = 0
     float fSin3, fCos3;                 // about Z: the right side goes to Y = 0
-    float fAbsY = (float)fabs(psState->m_vDir.y);
-    float fAbsZ = (float)fabs(psState->m_vDir.z);
+    float fAbsY = AbsFloat(psState->m_vDir.y);
+    float fAbsZ = AbsFloat(psState->m_vDir.z);
     if (0.0f == psState->m_vDir.y)
     {
-        fSin1 = 0.0f;
         if (0.0f > psState->m_vDir.z)
+        {
+            fSin1 = 0.0f;
             fCos1 = -1.0f;
+        }
         else
+        {
+            fSin1 = 0.0f;
             fCos1 = 1.0f;
+        }
     }
     else if (0.0f == psState->m_vDir.z)
     {
+        fSin1 = 0.0f < psState->m_vDir.y ? 1.0f : -1.0f;
         fCos1 = 0.0f;
-        if (0.0f < psState->m_vDir.y)
-            fSin1 = 1.0f;
-        else
-            fSin1 = -1.0f;
     }
     else if (0.0f < psState->m_vDir.y)
     {
-        float fA = (float)atan2(fAbsY, fAbsZ);
-        fSin1 = (float)sin(fA);
-        fCos1 = 0.0f < psState->m_vDir.z ? (float)cos(fA) : (float)-cos(fA);
+        if (0.0f < psState->m_vDir.z)
+        {
+            fAbsY = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)sin(fAbsY);
+            fCos1 = (float)cos(fAbsY);
+        }
+        else
+        {
+            fAbsY = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)sin(fAbsY);
+            fCos1 = -(float)cos(fAbsY);
+        }
     }
     else
     {
-        float fA = (float)atan2(fAbsY, fAbsZ);
-        fSin1 = -(float)sin(fA);
-        fCos1 = 0.0f > psState->m_vDir.z ? (float)-cos(fA) : (float)cos(fA);
+        if (0.0f > psState->m_vDir.z)
+        {
+            fAbsY = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)-sin(fAbsY);
+            fCos1 = -(float)cos(fAbsY);
+        }
+        else
+        {
+            fAbsY = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)-sin(fAbsY);
+            fCos1 = (float)cos(fAbsY);
+        }
     }
 
     float fX = psState->m_vDir.x;
-    float fZ = fCos1 * psState->m_vDir.z + fSin1 * psState->m_vDir.y;
+    float fZ;
+    SetFloat(fZ, fCos1 * psState->m_vDir.z + fSin1 * psState->m_vDir.y);
     float fAbsX = (float)fabs(psState->m_vDir.x);
     fAbsZ = (float)fabs(fZ);
     if (fX == 0.0f)
@@ -914,9 +992,9 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsX, fAbsZ);
-            fSin2 = -(float)sin(fA);
-            fCos2 = (float)cos(fA);
+            fAbsY = (float)atan2(fAbsX, fAbsZ);
+            fSin2 = -(float)sin(fAbsY);
+            fCos2 = (float)cos(fAbsY);
         }
     }
     else
@@ -928,23 +1006,28 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsX, fAbsZ);
-            fSin2 = (float)sin(fA);
-            fCos2 = (float)cos(fA);
+            fAbsY = (float)atan2(fAbsX, fAbsZ);
+            fSin2 = (float)sin(fAbsY);
+            fCos2 = (float)cos(fAbsY);
         }
     }
 
-    fX = fSin2 * psState->m_vRight.y * fSin1 + fSin2 * fCos1 * psState->m_vRight.z + fCos2 * psState->m_vRight.x;
+    fX = (float)(fSin2 * psState->m_vRight.y * fSin1) + fSin2 * fCos1 * psState->m_vRight.z + fCos2 * psState->m_vRight.x;
     float fY = fCos1 * psState->m_vRight.y - fSin1 * psState->m_vRight.z;
     fAbsX = (float)fabs(fX);
     fAbsY = (float)fabs(fY);
     if (fY == 0.0f)
     {
-        fSin3 = 0.0f;
         if (fX > 0.0f)
+        {
+            fSin3 = 0.0f;
             fCos3 = 1.0f;
+        }
         else
+        {
+            fSin3 = 0.0f;
             fCos3 = -1.0f;
+        }
     }
     else if (fY > 0.0f)
     {
@@ -955,9 +1038,18 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsY, fAbsX);
-            fSin3 = -(float)sin(fA);
-            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
+            if (fX >= 0.0f)
+            {
+                fAbsY = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)-sin(fAbsY);
+                fCos3 = (float)cos(fAbsY);
+            }
+            else
+            {
+                fAbsY = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)-sin(fAbsY);
+                fCos3 = -(float)cos(fAbsY);
+            }
         }
     }
     else
@@ -969,9 +1061,18 @@ void CFlightEngine::Update48fba0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsY, fAbsX);
-            fSin3 = (float)sin(fA);
-            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
+            if (fX < 0.0f)
+            {
+                fAbsY = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)sin(fAbsY);
+                fCos3 = (float)-cos(fAbsY);
+            }
+            else
+            {
+                fAbsY = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)sin(fAbsY);
+                fCos3 = (float)cos(fAbsY);
+            }
         }
     }
 
@@ -987,10 +1088,11 @@ void CFlightEngine::Update48fba0(SShipState* psState)
 }
 
 // The same for the nose and right side of a moment ago.
-// NEAR MISS: the original keeps the first and last sine in FPU registers, this the cosines.
+// NEAR MISS: the original stores fX one or two instructions later.
 // FUNCTION: 0x48fef0 ?Update48fef0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fef0(SShipState* psState)
 {
+    float fA;
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
     float fSin2, fCos2;                 // about Y: the nose goes to X = 0
     float fSin3, fCos3;                 // about Z: the right side goes to Y = 0
@@ -998,36 +1100,57 @@ void CFlightEngine::Update48fef0(SShipState* psState)
     float fAbsZ = psState->m_vUnk088.z > 0.0f ? psState->m_vUnk088.z : -psState->m_vUnk088.z;
     if (psState->m_vUnk088.y == 0.0f)
     {
-        fSin1 = 0.0f;
         if (psState->m_vUnk088.z < 0.0f)
+        {
+            fSin1 = 0.0f;
             fCos1 = -1.0f;
+        }
         else
+        {
+            fSin1 = 0.0f;
             fCos1 = 1.0f;
+        }
     }
     else if (psState->m_vUnk088.z == 0.0f)
     {
+        fSin1 = psState->m_vUnk088.y > 0.0f ? 1.0f : -1.0f;
         fCos1 = 0.0f;
-        if (psState->m_vUnk088.y > 0.0f)
-            fSin1 = 1.0f;
-        else
-            fSin1 = -1.0f;
     }
     else if (psState->m_vUnk088.y > 0.0f)
     {
-        float fA = (float)atan2(fAbsY, fAbsZ);
-        fSin1 = (float)sin(fA);
-        fCos1 = psState->m_vUnk088.z > 0.0f ? (float)cos(fA) : (float)-cos(fA);
+        if (psState->m_vUnk088.z <= 0.0f)
+        {
+            fA = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)sin(fA);
+            fCos1 = -(float)cos(fA);
+        }
+        else
+        {
+            fA = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = (float)sin(fA);
+            fCos1 = (float)cos(fA);
+        }
     }
     else
     {
-        float fA = (float)atan2(fAbsY, fAbsZ);
-        fSin1 = -(float)sin(fA);
-        fCos1 = psState->m_vUnk088.z < 0.0f ? (float)-cos(fA) : (float)cos(fA);
+        if (psState->m_vUnk088.z < 0.0f)
+        {
+            fA = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = -(float)sin(fA);
+            fCos1 = (float)-cos(fA);
+        }
+        else
+        {
+            fA = (float)atan2(fAbsY, fAbsZ);
+            fSin1 = -(float)sin(fA);
+            fCos1 = (float)cos(fA);
+        }
     }
 
     float fX = psState->m_vUnk088.x;
-    float fZ = fCos1 * psState->m_vUnk088.z + fSin1 * psState->m_vUnk088.y;
-    float fAbsX = psState->m_vUnk088.x > 0.0f ? psState->m_vUnk088.x : -psState->m_vUnk088.x;
+    float fZ;
+    SetFloat(fZ, fCos1 * psState->m_vUnk088.z + fSin1 * psState->m_vUnk088.y);
+    float fAbsX = ABS(psState->m_vUnk088.x);
     fAbsZ = fZ > 0.0f ? fZ : -fZ;
     if (fX == 0.0f)
     {
@@ -1043,7 +1166,7 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsX, fAbsZ);
+            fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = -(float)sin(fA);
             fCos2 = (float)cos(fA);
         }
@@ -1057,23 +1180,28 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsX, fAbsZ);
+            fA = (float)atan2(fAbsX, fAbsZ);
             fSin2 = (float)sin(fA);
             fCos2 = (float)cos(fA);
         }
     }
 
-    fX = fSin2 * psState->m_vUnk07c.y * fSin1 + fSin2 * fCos1 * psState->m_vUnk07c.z + fCos2 * psState->m_vUnk07c.x;
+    fX = (float)(fSin2 * fCos1 * psState->m_vUnk07c.z) + fCos2 * psState->m_vUnk07c.x + fSin2 * psState->m_vUnk07c.y * fSin1;
     float fY = fCos1 * psState->m_vUnk07c.y - fSin1 * psState->m_vUnk07c.z;
     fAbsX = fX > 0.0f ? fX : -fX;
     fAbsY = fY > 0.0f ? fY : -fY;
     if (fY == 0.0f)
     {
-        fSin3 = 0.0f;
         if (fX > 0.0f)
+        {
+            fSin3 = 0.0f;
             fCos3 = 1.0f;
+        }
         else
+        {
+            fSin3 = 0.0f;
             fCos3 = -1.0f;
+        }
     }
     else if (fY > 0.0f)
     {
@@ -1084,9 +1212,18 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsY, fAbsX);
-            fSin3 = -(float)sin(fA);
-            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
+            if (fX >= 0.0f)
+            {
+                fA = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)-sin(fA);
+                fCos3 = (float)cos(fA);
+            }
+            else
+            {
+                fA = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)-sin(fA);
+                fCos3 = -(float)cos(fA);
+            }
         }
     }
     else
@@ -1098,9 +1235,18 @@ void CFlightEngine::Update48fef0(SShipState* psState)
         }
         else
         {
-            float fA = (float)atan2(fAbsY, fAbsX);
-            fSin3 = (float)sin(fA);
-            fCos3 = fX < 0.0f ? (float)-cos(fA) : (float)cos(fA);
+            if (fX < 0.0f)
+            {
+                fA = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)sin(fA);
+                fCos3 = -(float)cos(fA);
+            }
+            else
+            {
+                fA = (float)atan2(fAbsY, fAbsX);
+                fSin3 = (float)sin(fA);
+                fCos3 = (float)cos(fA);
+            }
         }
     }
 

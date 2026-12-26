@@ -158,16 +158,17 @@ void CRadarDisplay::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sBtnCorner);
 }
 
-// Near miss: the original works iX - 1 out twice (one slot less on the stack).
 // FUNCTION: 0x415220 ?DrawShips@CRadarDisplay@@QAEXXZ
 void CRadarDisplay::DrawShips()
 {
     CDxSurface* pcImage = m_pcImgFrame;
-    POINT pt;
-    SetPoint(pt, m_rcFront.left, m_rcFront.top);
-    pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcFront);
-    SetPoint(pt, m_rcSide.left, m_rcSide.top);
-    pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcSide);
+    {
+        POINT pt;
+        SetPoint(pt, m_rcFront.left, m_rcFront.top);
+        pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcFront);
+        SetPoint(pt, m_rcSide.left, m_rcSide.top);
+        pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcSide);
+    }
 
     DWORD dwCount = g_pScene->m_dwUnkE8;
     SSceneSlot* pasSlots = g_pScene->m_pacSlots;
@@ -199,15 +200,18 @@ void CRadarDisplay::DrawShips()
         int iX = pasSlots[iTarget].m_wX;
         int iY = pasSlots[iTarget].m_wY;
         DWORD dwColor = g_cDispMgr.m_cInfos.m_pacList[pcTarget->m_iWindowMode].m_asColors[0].m_dwPacked;
-        m_pcSurface->DrawVLine(iX - 3, iY - 3, 7, 1);
-        m_pcSurface->DrawVLine(iX + 3, iY - 3, 7, 1);
-        m_pcSurface->DrawHLine(iX - 2, iY - 3, 5, 1);
-        m_pcSurface->DrawHLine(iX - 2, iY + 3, 5, 1);
-        m_pcSurface->DrawVLine(iX - 1, iY - 1, 3, 1);
-        m_pcSurface->DrawVLine(iX + 1, iY - 1, 3, 1);
-        m_pcSurface->DrawVLine(iX, iY - 2, 5, 1);
-        m_pcSurface->DrawVLine(iX - 2, iY - 2, 5, dwColor);
-        m_pcSurface->DrawVLine(iX + 2, iY - 2, 5, dwColor);
+        int iShort = 3;         // lengths of the lines, centered on the mark
+        int iMiddle = 5;
+        int iLong = 7;
+        m_pcSurface->DrawVLine(iX + 4 - iLong, iY - 3, iLong, 1);
+        m_pcSurface->DrawVLine(iX + 3, iY - 3, iLong, 1);
+        m_pcSurface->DrawHLine(iX - 2, iY - 3, iMiddle, 1);
+        m_pcSurface->DrawHLine(iX - 2, iY + 3, iMiddle, 1);
+        m_pcSurface->DrawVLine(iX + 2 - iShort, iY - 1, iShort, 1);
+        m_pcSurface->DrawVLine(iX + 1, iY - 1, iShort, 1);
+        m_pcSurface->DrawVLine(iX, iY + 3 - iMiddle, iMiddle, 1);
+        m_pcSurface->DrawVLine(iX - 2, iY + 3 - iMiddle, iMiddle, dwColor);
+        m_pcSurface->DrawVLine(iX + 2, iY + 3 - iMiddle, iMiddle, dwColor);
         m_pcSurface->DrawPixel(iX - 1, iY - 2, dwColor);
         m_pcSurface->DrawPixel(iX + 1, iY - 2, dwColor);
         m_pcSurface->DrawPixel(iX - 1, iY + 2, dwColor);
@@ -260,7 +264,6 @@ void CRadarDisplay::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     pcSurface->DrawPixel(iX + 2, iY - 4, dwColor);
 }
 
-// Near miss: the original works iY - 2 out twice.
 // FUNCTION: 0x4156a0 ?OnDrawState1@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRadarDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
@@ -269,13 +272,14 @@ void CRadarDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     int iX = prcClient->left + 1;
     int iWidth = prcClient->right - prcClient->left - 1;
     int iY = prcClient->bottom - 1;
+    int iSize = 5;
     pcSurface->DrawHLine(iX + 1, iY, iWidth - 2, m_sBtnEdge.m_dwPacked);
     pcSurface->DrawPixel(iX, iY, m_sBtnCorner.m_dwPacked);
-    pcSurface->DrawPixel(iX + 4, iY, m_sBtnCorner.m_dwPacked);
+    pcSurface->DrawPixel(iX + iSize - 1, iY, m_sBtnCorner.m_dwPacked);
     pcSurface->DrawHLine(iX, iY - 1, iWidth, m_sBtnEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX + 1, iY - 2, iWidth - 2, g_cDispMgr.m_cInfos.m_pacList[dwTag].m_asColors[0].m_dwPacked);
+    pcSurface->DrawHLine(iX + 1, iY + 3 - iSize, iWidth - 2, g_cDispMgr.m_cInfos.m_pacList[dwTag].m_asColors[0].m_dwPacked);
     pcSurface->DrawPixel(iX, iY - 2, m_sBtnEdge.m_dwPacked);
-    pcSurface->DrawPixel(iX + 4, iY - 2, m_sBtnEdge.m_dwPacked);
+    pcSurface->DrawPixel(iX + iSize - 1, iY - 2, m_sBtnEdge.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, iY - 3, m_sBtnEdge.m_dwPacked);
     pcSurface->DrawPixel(iX + 2, iY - 3, g_cDispMgr.m_cInfos.m_pacList[dwTag].m_asColors[0].m_dwPacked);
     pcSurface->DrawPixel(iX + 3, iY - 3, m_sBtnEdge.m_dwPacked);

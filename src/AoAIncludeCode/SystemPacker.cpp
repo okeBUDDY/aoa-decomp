@@ -671,7 +671,6 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     *pdwLen = pbOut - pbStart;
 }
 
-// NEAR MISS: 6 bytes: two stack slots are swapped (the exe counts pbStart before the temporaries with two uses).
 // FUNCTION: 0x497b90 ?Decode@CClientCommF88@@QAEHPAEPAUSPositionData@@K@Z
 int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
 {
@@ -1044,6 +1043,7 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
             psData->m_wChecksum = *(WORD*)pbData;
             pbData += 2;
         }
+        return pbData - pbStart;
     }
     return pbData - pbStart;
 }

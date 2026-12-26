@@ -32,16 +32,12 @@ public:
     void Free();                                             // 0x50a490
     void Create(const CStr& rcName, int iSize, int iWidth); // 0x50a4b0 (re)creates m_hFont
 
-    // make m_hFont again if something it depends on has changed
-    void Update()
+    // makes m_hFont again if something it depends on has changed
+    HFONT GetHandle()                                        // 0x50ab70
     {
         if (m_bRecreate || !m_hFont)
             if (!IsStrEmpty(m_cName))
                 Create(m_cName, m_iSize, m_iWidth);
-    }
-    HFONT GetHandle()                                        // 0x50ab70
-    {
-        Update();
         return m_hFont;
     }
     CGfx50a250& operator=(const CGfx50a250& rcFont);         // 0x50abb0
@@ -53,6 +49,7 @@ public:
     }
     int GetSize() const { return m_iSize; }
     int GetWidth() const { return m_iWidth; }
+    int GetSpacing() const { return m_iSpacing; }
     bool IsValid() const { return m_hFont != NULL; }
     int CharWidth(char c) const { return m_aiCharWidth[c]; }
     void SetBold(bool b)
@@ -118,6 +115,8 @@ public:
     CGdiText();                                              // 0x50a7f0
     void SetColor(unsigned long dwColor);                    // 0x50a820
     void SetFont(CGfx50a250* pcFont);                        // 0x50a840
+
+    HFONT GetFontHandle() const { return m_hFont; }
 
     HDC           m_hDC;              // +0x000
     unsigned long m_dwColor;          // +0x004

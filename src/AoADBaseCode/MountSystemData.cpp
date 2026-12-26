@@ -23,9 +23,6 @@ inline CMountSlot::CMountSlot()
 
 // FUNCTION: 0x4de0f0 ??_GCMountSlot@@UAEPAXI@Z
 // FUNCTION: 0x4de110 ??1CMountSlot@@UAE@XZ
-// Near miss (9 bytes): the inlined Unlink of each partner loads the link,
-// then its data, then the owner id and vtable; ours loads the vtable before
-// the owner id. Same register swap as ~CShipSystem.
 CMountSlot::~CMountSlot()
 {
 }

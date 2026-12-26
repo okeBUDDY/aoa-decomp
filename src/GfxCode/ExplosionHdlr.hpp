@@ -80,7 +80,6 @@ class CGfxSfxMgr
 {
 public:
     CGfxSfx* Add(const char* szFile, const CVector* pvPos, int iItemId, const CVector* pvDir, const CVector* pvUp);     // 0x528590
-    CGfxSfx* Start(const char* szFile, int iItemId) { CVector vPos(0.0f, 0.0f, 0.0f); return Add(szFile, &vPos, iItemId, NULL, NULL); }
     void SetMatrix(unsigned int uId, CMatrix* pcMatrix);    // 0x528820
 };
 
@@ -103,18 +102,32 @@ public:
 
     float GetNearest() const { return m_fNearest; }
     float GetFarthest() const { return m_fFarthest; }
+    void LowerNearest(float fDist)
+    {
+        if (m_fNearest > fDist)
+            m_fNearest = fDist;
+    }
+    void RaiseFarthest(float fDist)
+    {
+        if (m_fFarthest < fDist)
+            m_fFarthest = fDist;
+    }
     // widens the range to a sphere fDist in front of the viewer
     void AddRange(float fDist, float fRadius)
     {
         if (fDist >= -fRadius)
         {
             float fNear = fDist - fRadius;
-            float fFar = fDist + fRadius;
-            if (fNear < m_fNearest)
-                m_fNearest = fNear;
-            if (m_fFarthest < fFar)
-                m_fFarthest = fFar;
+            float fFar = fRadius + fDist;
+            LowerNearest(fNear);
+            RaiseFarthest(fFar);
         }
+    }
+    // starts an effect that follows an item
+    CGfxSfx* StartSfx(const char* szFile, int iItemId)
+    {
+        CVector vPos(0.0f, 0.0f, 0.0f);
+        return m_pcSfxMgr->Add(szFile, &vPos, iItemId, NULL, NULL);
     }
 
     float    m_fNearest;            // +0x00 of the last update

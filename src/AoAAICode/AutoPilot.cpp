@@ -134,12 +134,18 @@ inline float Dot(const CVector& rvA, const CVector& rvB)
     return (rvA.x * rvB.x + rvA.y * rvB.y) + rvA.z * rvB.z;
 }
 
-// Turns a vector from the axes of a frame into the world.
-inline void ToWorld(const CFrame& rcAxes, CVector& rv)
+// The same with the first product apart (placeholder name)
+inline float DotX(const CVector& rvA, const CVector& rvB)
 {
-    float fZ = (rcAxes.m_vRight.z * rv.x + rcAxes.m_vUp.z * rv.y) + rcAxes.m_vDir.z * rv.z;
-    float fY = (rcAxes.m_vRight.y * rv.x + rcAxes.m_vDir.y * rv.z) + rcAxes.m_vUp.y * rv.y;
-    rv.x = (rcAxes.m_vRight.x * rv.x + rcAxes.m_vDir.x * rv.z) + rcAxes.m_vUp.x * rv.y;
+    return (float)(rvA.x * rvB.x) + rvA.y * rvB.y + rvA.z * rvB.z;
+}
+
+// Turns a vector from the given axes, or from those of a frame, into the world.
+inline void ToWorld(const CVector& rvRight, const CVector& rvUp, const CVector& rvDir, CVector& rv)
+{
+    float fZ = (rvRight.z * rv.x + rvUp.z * rv.y) + rvDir.z * rv.z;
+    float fY = (rvRight.y * rv.x + rvDir.y * rv.z) + rvUp.y * rv.y;
+    rv.x = (rvRight.x * rv.x + rvDir.x * rv.z) + rvUp.x * rv.y;
     rv.y = fY;
     rv.z = fZ;
 }
@@ -154,10 +160,12 @@ inline void ToWorld(const CFrame* pcAxes, CVector* pv)
     pv->z = fZ;
 }
 
-// NEAR MISS: 74 bytes. The products of the cross product and of the first
-// ToWorld have their operands the other way round (they are sorted by the
-// optimizer's numbers, which wrap at 1024 right there), and eax, ecx, edx are
-// one turn off from the next way point on.
+// the way to the goal; its squares are added up in another order than in GetLengthSq
+struct CWayVector : public CVector
+{
+    float GetSquare() const { return (float)(x * x) + y * y + z * z; }
+};
+
 // FUNCTION: 0x4e4140 ?Steer@CAutoPilot@@QAEXPAVCGameShipLabel@@M0@Z
 void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel* pcTargetLabel)
 {
@@ -182,13 +190,16 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         {
             // the offset is in axes along the target's way
             CMatrix cAxes(true);
-            *(CVector*)&cAxes.m_vDir = vTarget;
-            *(CVector*)&cAxes.m_vDir /= fTargetSpeed;
-            cAxes.m_vUp.x = cAxes.m_vDir.x;
-            cAxes.m_vUp.y = cAxes.m_vDir.z;
-            cAxes.m_vUp.z = -cAxes.m_vDir.y;
-            ((CVector*)&cAxes.m_vRight)->Cross(cAxes.m_vUp, cAxes.m_vDir);
-            ToWorld(cAxes, vOffset);
+            CVector& rvDir = *(CVector*)&cAxes.m_vDir;
+            CVector* pvUp = (CVector*)&cAxes.m_vUp;
+            CVector& rvRight = *(CVector*)&cAxes.m_vRight;
+            rvDir = vTarget;
+            rvDir /= fTargetSpeed;
+            pvUp->x = rvDir.x;
+            pvUp->y = rvDir.z;
+            pvUp->z = -rvDir.y;
+            rvRight.Cross((CVector&)cAxes.m_vUp, rvDir);
+            ToWorld(rvRight, (CVector&)cAxes.m_vUp, rvDir, vOffset);
         }
         else
             ToWorld(pcTarget->m_cNode.GetMatrix(), &vOffset);
@@ -197,7 +208,7 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
     else
         m_vUnk20.SetDiff(m_vGoal, ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
     m_vUnk20 += vOffset;
-    float fDist = sqrtf(m_vUnk20.GetLengthSq());
+    float fDist = sqrtf(((CWayVector&)m_vUnk20).GetSquare());
     m_fUnk0c = fDist;
     if (fDist == 0.0f)
     {
@@ -216,7 +227,7 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         // meet the target on its way
         CVector vBack;
         vBack = -m_vUnk20;
-        float fAlong = Dot(vBack, vTarget) / fTargetSpeed;
+        float fAlong = DotX(vBack, vTarget) / fTargetSpeed;
         float fSq = fDist * fDist - fAlong * fAlong;
         if (fSq > 0.0f)
             fOffWay = (float)sqrt(fSq);
@@ -286,7 +297,7 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         else
         {
             m_bUnk1e = true;
-            if (m_fUnk64 < 1000.0f && m_iGoal < (int)m_cGoals.m_uCount - 1)
+            if (m_fUnk64 < 1000.0f && m_iGoal < (int)m_cGoals.GetCount() - 1)
             {
                 m_iGoal++;
                 m_vGoal = m_cGoals[m_iGoal];

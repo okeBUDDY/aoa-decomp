@@ -250,4 +250,3 @@ void CDxTrails::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x55e8b0 ?AddNode@?$CLinkIDList@USTrailInfo@@I@@QAEPAV?$CLinkIDNode@USTrailInfo@@I@@XZ
 // FUNCTION: 0x55ea40 ??_G?$CLinkIDNode@USTrailInfo@@I@@UAEPAXI@Z
 // FUNCTION: 0x55eb70 ??1STrailInfo@@QAE@XZ
-// Near miss: the exe expands the vertex Remove of the lines and calls the strip's, ours the other way round.

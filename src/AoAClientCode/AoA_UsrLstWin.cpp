@@ -85,8 +85,8 @@ void CUserListWin::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sGroundColor);
 }
 
-// Near miss: CStr::Reserve is expanded here and a call in the original; about ten inline calls are missing after it.
-// With them only the address of the disposition record in SetCell(ceDisposition, ..) differs (60 bytes).
+// Near miss: the address of the disposition record is worked out twice in the original (for its letter and for its
+// colour) and once here; the scratch registers behind it differ because of that.
 // FUNCTION: 0x41f370 ?AddPlayer@CUserListWin@@QAEXPAVCGameSelf@@@Z
 void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
 {
@@ -103,35 +103,35 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
         cText.Format("%.3f", pcPlayer->m_pPlayer->m_fRating * 10.0f);
     else
         cText.Format("n/a");
-    m_cTable.SetCell(ceRating, m_uRow, cText.m_pcStr, 0);
+    m_cTable.SetCell(ceRating, GetRow(), cText.m_pcStr, 0);
     if (pcPlayer->m_pPlayer)
         cText.Format("%d/%d", pcPlayer->m_pPlayer->m_iKills, pcPlayer->m_pPlayer->m_iDeaths);
     else
         cText.Format("n/a");
-    m_cTable.SetCell(ceWinLoss, m_uRow, cText.m_pcStr, 0);
+    m_cTable.SetCell(ceWinLoss, GetRow(), cText.m_pcStr, 0);
 
     int iMode = pcPlayer->m_iWindowMode;
-    SGfxTableCell* psCell = m_cTable.SetCell(ceDisposition, m_uRow, g_cDispMgr.m_cInfos[iMode].m_acKey, iMode);
-    psCell->m_sColor = g_cDispMgr.m_cInfos[iMode].m_asColors[0].m_sColor;
-    m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cUnk2b0.Str(), 0);
+    m_cTable.SetCell(ceDisposition, GetRow(), g_cDispMgr.m_cInfos[iMode].m_acKey, iMode)
+        ->SetColor(g_cDispMgr.m_cInfos[iMode].m_asColors[0].m_sColor);
+    m_cTable.SetCell(ceShip, GetRow(), pcPlayer->m_cUnk2b0.Str(), 0);
     if (pcPlayer->m_pTeam)
     {
         cText.Format("%s", pcPlayer->m_pTeam->m_szName);
-        m_cTable.SetCell(ceTeam, m_uRow, cText.m_pcStr, pcPlayer->m_pTeam->m_dwTag);
+        m_cTable.SetCell(ceTeam, GetRow(), cText.m_pcStr, pcPlayer->m_pTeam->m_dwTag);
     }
     else
     {
         cText.Format(" ");
-        m_cTable.SetCell(ceTeam, m_uRow, cText.m_pcStr, 0);
+        m_cTable.SetCell(ceTeam, GetRow(), cText.m_pcStr, 0);
     }
-    cText.Format("%d", pcPlayer->m_dwPing);
-    m_cTable.SetCell(cePing, m_uRow, cText.m_pcStr, 0);
+    cText.Format("%d", pcPlayer->GetPingTime());
+    m_cTable.SetCell(cePing, GetRow(), cText.m_pcStr, 0);
     if (m_bDetails)
     {
         cText.Format("%d", pcPlayer->GetShields());
-        m_cTable.SetCell(ceShield, m_uRow, cText.m_pcStr, 0);
-        cText.Format("%d", pcPlayer->m_dwFps);
-        m_cTable.SetCell(ceFps, m_uRow, cText.m_pcStr, 0);
+        m_cTable.SetCell(ceShield, GetRow(), cText.m_pcStr, 0);
+        cText.Format("%d", pcPlayer->GetFps());
+        m_cTable.SetCell(ceFps, GetRow(), cText.m_pcStr, 0);
     }
     m_uRow++;
 }

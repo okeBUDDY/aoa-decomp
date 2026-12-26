@@ -100,8 +100,8 @@ CDxSmokeEmitter::~CDxSmokeEmitter()
     }
 }
 
-// FUNCTION: 0x541640 ??4CDxSmokeEmitter@@QAEXABV0@@Z
-void CDxSmokeEmitter::operator=(const CDxSmokeEmitter& rcOther)
+// FUNCTION: 0x541640 ?Assign@CDxSmokeEmitter@@QAEXABV1@@Z
+void CDxSmokeEmitter::Assign(const CDxSmokeEmitter& rcOther)
 {
     m_cName = rcOther.m_cName;
     m_cTexture = rcOther.m_cTexture;
@@ -602,8 +602,32 @@ static inline void SetAxes(SFxParticle* psParticle, const CMatrix& rcFrame)
     psParticle->m_vRight = (const CVector&)rcFrame.m_vRight;
 }
 
+// the length of a vector, by way of its parts
+static inline float GetVectorLen(const CVector& rvVec)
+{
+    float fY = rvVec.y;
+    float fZ = rvVec.z;
+    float fX = rvVec.x;
+    return (float)sqrt((fX * fX + fY * fY) + fZ * fZ);
+}
+
+static inline float GetDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
+{
+    return ((rvA.z * rvB.z) + rvA.y * rvB.y) + rvA.x * rvB.x;
+}
+
+// the same, y first
+static inline float GetDotFromY(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
+{
+    return ((float)(rvA.y * rvB.y) + rvA.z * rvB.z) + rvA.x * rvB.x;
+}
+
+static inline void AddTo(float& rfSum, float fBy)
+{
+    rfSum = rfSum + fBy;
+}
+
 // FUNCTION: 0x543230 ?AddQuad@CDxSmokeEmitter@@QAE_NPAUSView@CDx7Api@@PAUSFxParticle@@KKMM@Z
-// Near miss: 45 bytes, the operand order of some sums.
 bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, DWORD dwVertex, DWORD dwTime, float fFade, float fStretch)
 {
     psParticle->m_dwAge += dwTime;
@@ -627,12 +651,12 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     sHalf.y *= 0.5f;
     CVector vDir;
     vDir = psParticle->m_vPos - (CVector&)psView->m_vPos;
-    float fDist = vDir.GetLength();
+    float fDist = GetVectorLen(vDir);
     if (fDist < 2.0f)
         return false;
     vDir /= fDist;
     float fSize = sHalf.x > sHalf.y ? sHalf.x : sHalf.y;
-    float fCos = ((vDir.y * psView->m_cFrame.m_vDir.y + vDir.z * psView->m_cFrame.m_vDir.z) + vDir.x * psView->m_cFrame.m_vDir.x) / vDir.GetLength();
+    float fCos = GetDot(vDir, psView->m_cFrame.m_vDir) / vDir.GetLength();
     if (fCos <= 0.5f)
         return false;
     if (fSize * psView->m_fUnk98 / fDist > 5.0f)
@@ -642,14 +666,14 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     if (m_bUnk3a7)
     {
         // along its path
-        float fRight = ((CVector&)psView->m_cFrame.m_vRight).Dot(psParticle->m_vDir);
+        float fRight = GetDotFromY(psParticle->m_vDir, psView->m_cFrame.m_vRight);
         float fUp = ((CVector&)psView->m_cFrame.m_vUp).Dot(psParticle->m_vDir);
         fStretch *= fStretch;
         fStretch *= fStretch;
         fUp += (1.0f - fUp) * (fStretch > 0.0f ? fStretch : -fStretch);
         CVector vUp;
         vUp = (CVector&)psView->m_cFrame.m_vRight * fRight + (CVector&)psView->m_cFrame.m_vUp * fUp;
-        float fLen = vUp.GetLength();
+        float fLen = GetVectorLen(vUp);
         if (fLen != 0.0f)
             vUp /= fLen;
         psParticle->m_vRight.Cross(vUp, vDir);
@@ -659,7 +683,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     }
     else
     {
-        m_cShape.m_cFrame.RotateUp(dwTime * 0.001f * GetKeyValue(m_cUnk294, fAt, 0.0f));
+        m_cShape.m_cFrame.RotateUp((float)(dwTime * 0.001f) * GetKeyValue(m_cUnk294, fAt, 0.0f));
         SetAxes(psParticle, m_cShape.m_cFrame);
     }
     psParticle->m_fSize = sHalf.x > sHalf.y ? sHalf.x : sHalf.y;
@@ -672,13 +696,13 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
         CVector vUp = psParticle->m_vUp * sHalf.y;
         if (!m_bUnk2b)
         {
-            vPos.x += vUp.x;
-            vPos.y += vUp.y;
-            vPos.z += vUp.z;
+            AddTo(vPos.x, vUp.x);
+            AddTo(vPos.y, vUp.y);
+            AddTo(vPos.z, vUp.z);
         }
-        float fZ = vPos.z - vRight.z;
-        float fY = vPos.y - vRight.y;
-        float fX = vPos.x - vRight.x;
+        float fZ = -vRight.z + vPos.z;
+        float fY = -vRight.y + vPos.y;
+        float fX = -vRight.x + vPos.x;
         SetCorner(m_cList, wFirst, fX + vUp.x, fY + vUp.y, fZ + vUp.z);
         SetCorner(m_cList, wFirst + 1, vPos.x + vRight.x + vUp.x, vPos.y + vRight.y + vUp.y, vPos.z + vRight.z + vUp.z);
         SetCorner(m_cList, wFirst + 2, vPos.x + vRight.x - vUp.x, vPos.y + vRight.y - vUp.y, vPos.z + vRight.z - vUp.z);
@@ -691,14 +715,16 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
         uFrame = m_iTexFrames * dwAge / dwLifetime % m_iTexFrames;
     unsigned int uColumn = uFrame % m_iTexColumns;
     unsigned int uRow = uFrame / m_iTexColumns;
-    SFloatPair sMin;
-    sMin.Set(uColumn * m_sTexSize.x, uRow * m_sTexSize.y);
-    SFloatPair sMax;
-    sMax.Set(sMin.x + m_sTexSize.x, sMin.y + m_sTexSize.y);
-    m_cList.SetVertexUV(wFirst, 0, sMin.x, sMin.y);
-    m_cList.SetVertexUV(wFirst + 1, 0, sMax.x, sMin.y);
-    m_cList.SetVertexUV(wFirst + 2, 0, sMax.x, sMax.y);
-    m_cList.SetVertexUV(wFirst + 3, 0, sMin.x, sMax.y);
+    SFVFUV sMin;
+    sMin.u = uColumn * m_sTexSize.x;
+    sMin.v = uRow * m_sTexSize.y;
+    SFVFUV sMax;
+    sMax.u = sMin.u + m_sTexSize.x;
+    sMax.v = sMin.v + m_sTexSize.y;
+    m_cList.SetVertexUV(wFirst, 0, sMin.u, sMin.v);
+    m_cList.SetVertexUV(wFirst + 1, 0, sMax.u, sMin.v);
+    m_cList.SetVertexUV(wFirst + 2, 0, sMax.u, sMax.v);
+    m_cList.SetVertexUV(wFirst + 3, 0, sMin.u, sMax.v);
     return true;
 }
 

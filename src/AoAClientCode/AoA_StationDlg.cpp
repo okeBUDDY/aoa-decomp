@@ -633,8 +633,6 @@ inline void CAOAStationDlg::InitMessages(HWND hWnd)
     ListView_InsertColumn(m_hMessageList, 0, &cColumn);
 }
 
-// Near miss: only the -1 differs. The original loads it into ebp before the
-// message switch, ours at the top of the WM_NOTIFY case, the one that uses it.
 // FUNCTION: 0x459a50 ?StationDlgProc@@YGJPAUHWND__@@IIJ@Z
 LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -750,24 +748,24 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             break;
         }
         }
-        return STATION_DEFAULT;
+        break;
     }
 
     case WM_SIZE:
         if (g_pAOAStationDlg != NULL)
             g_pAOAStationDlg->Resize();
-        return STATION_DEFAULT;
+        break;
 
     case WM_CLOSE:
         if (g_pAOAStationDlg == NULL)
             return STATION_DEFAULT;
         g_pAOAStationDlg->Shutdown();
-        return STATION_DEFAULT;
+        break;
 
     case WM_SIZING:
         if (g_pAOAStationDlg != NULL)
             g_pAOAStationDlg->OnSizing((RECT*)lParam);
-        return STATION_DEFAULT;
+        break;
 
     case WM_SYSCOMMAND:
         if (wParam == SC_CLOSE)
@@ -776,7 +774,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             g_bQuit = true;
             return 0;
         }
-        return STATION_DEFAULT;
+        break;
 
     case WM_COMMAND:
         g_hStationCtl = (HWND)lParam;
@@ -915,13 +913,13 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                     GetDlgItemText(hWnd, IDC_ST_HANDLE, acHandle, 20);
                     int iServer = g_pAOAStationDlg->m_iServer;
                     if (g_pClientComm->m_pSquadMgr == NULL)
-                        return 0;
+                        break;
                     if (g_pClientComm->GetSquadMgr()->FindArena(iServer) == NULL)
-                        return 0;
+                        break;
                     if (g_pGame == NULL)
-                        return 0;
+                        break;
                     if (g_pGame->m_acSelf[0].m_pPlayer == NULL)
-                        return 0;
+                        break;
                     g_pClientComm->GetSquadMgr()->FindArena(iServer);
                     CSquadMgr* pMgr = g_pClientComm->GetSquadMgr();
                     CGamePlayer* pPlayer = g_pGame->m_acSelf[0].m_pPlayer;
@@ -1246,7 +1244,7 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             return STATION_DEFAULT;
         g_pAOAStationDlg->StoreDisplay();
         g_pAOAStationDlg->Shutdown();
-        return STATION_DEFAULT;
+        break;
 
     }
     return STATION_DEFAULT;
@@ -2730,14 +2728,14 @@ void CAOAStationDlg::OnSquadDlgDone()
     ShowSquadMgr();
 }
 
-// FUNCTION: 0x45da00
+// FUNCTION: 0x45da00 ?OnAlreadyLeader@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnAlreadyLeader()
 {
     MessageBox(NULL, "You're already the leader of a squad.  You must Retire your current squad, or transfer leadership of your squad before you can create a new one.", "Squad Manager", MB_ICONINFORMATION);
     EnableWindow(m_hWnd30, TRUE);
 }
 
-// FUNCTION: 0x45da30
+// FUNCTION: 0x45da30 ?OnSquadNameTaken@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnSquadNameTaken()
 {
     MessageBox(NULL, "That squad name exists.  Please choose another name.", "System", MB_ICONINFORMATION);

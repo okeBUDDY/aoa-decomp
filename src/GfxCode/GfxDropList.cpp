@@ -63,6 +63,7 @@ bool CGfxDropList::Unknown4()
     return true;
 }
 
+// NEAR MISS: registers only (rc.left is in ebp and iNextY in eax in the exe).
 // FUNCTION: 0x4ea3f0 ?ClearDirty@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::ClearDirty()
 {
@@ -76,7 +77,7 @@ bool CGfxDropList::ClearDirty()
     for (CDropNode* pcNode = m_pcTopNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
         SDropItem* pcItem = pcNode->m_pcItem;
-        pcItem->m_rc.right = pcItem->m_rc.left - rc.left + rc.right;
+        pcItem->m_rc.SetWidth(rc.GetWidth());
         int iNextY = pcItem->m_rc.GetHeight() + iY;
         if (iNextY > m_rcClient.bottom + 1)
             break;

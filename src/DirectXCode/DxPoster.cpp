@@ -78,17 +78,18 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnuse
 }
 
 // FUNCTION: 0x53e190 ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
-// Near miss: the exe expands the destructor of sLook.m_cStates too, and so
-// keeps 0 in ebx and this on the stack.
+// The named locals count: they give the room to expand the last destructor.
 CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
 {
     unsigned int uSlot;
     CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
     uSlot++;
     pcQuad->m_uId = uSlot;
-    pcQuad->m_cName.Set(pcDummy->m_cName.Str());
+    const char* pcName = pcDummy->m_cName.Str();
+    pcQuad->m_cName = pcName;
     m_cOrder.Add(SSortItem(0, uSlot));
-    SDxPosterGroup* psGroup = FindGroup(0, pcDummy->m_cUnk224.Str(), true);
+    const char* pcTexture = pcDummy->m_cUnk224.Str();
+    SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
 #line 457 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
     AOA_ASSERT(psGroup);
     DWORD dwTexture = psGroup->m_dwTexture;
@@ -97,21 +98,30 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     if (pcFrame != NULL)
     {
         SIZE sSize = pcFrame->GetSize();
-        pcQuad->SetPart(SFVFUV(pcDummy->m_sSrc.left / (float)sSize.cx, pcDummy->m_sSrc.top / (float)sSize.cy),
-            SFVFUV((pcDummy->m_sSrc.right + 1) / (float)sSize.cx, (pcDummy->m_sSrc.bottom + 1) / (float)sSize.cy));
+        const SRect& rcSrc = pcDummy->m_sSrc;
+        pcQuad->SetPart(SFVFUV(rcSrc.left / (float)(int)sSize.cx, rcSrc.top / (float)(int)sSize.cy),
+            SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx, (rcSrc.bottom + 1) / (float)(int)sSize.cy));
     }
-    pcQuad->m_bTurns = pcDummy->m_sFlags.m_bTurns;
-    pcQuad->m_bUpright = pcDummy->m_sFlags.m_bUpright;
+    bool bTurns = pcDummy->m_sFlags.m_bTurns;
+    pcQuad->m_bTurns = bTurns;
+    bool bUpright = pcDummy->m_sFlags.m_bUpright;
+    pcQuad->m_bUpright = bUpright;
     pcQuad->m_sColor = pcDummy->m_sColor;
 
     SDxFVFLook sLook;
     sLook.m_bUnk10 = true;
-    sLook.m_dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
-    sLook.m_dwTexture = psGroup->m_dwTexture;
+    DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
+    sLook.m_dwFVF = dwFVF;
+    DWORD dwLook = psGroup->m_dwTexture;
+    sLook.m_dwTexture = dwLook;
     for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++)
-        sLook.m_acStageStates[i] = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
+    {
+        const CSimpleVarArray<SMeshState>& rcStates = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
+        sLook.m_acStageStates[i] = rcStates;
+    }
     sLook.m_cStates = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
-    pcQuad->m_uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+    unsigned int uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+    pcQuad->m_uBlock = uBlock;
     return pcQuad;
 }
 

@@ -262,7 +262,11 @@ bool CWeaponGroupDisp::Unknown4()
     return true;
 }
 
-// Near miss: 11 bytes, two registers swapped at the start.
+// the length of a line that reaches one pixel past both points
+static inline int GetSpan(const POINT& ptA, const POINT& ptB) { return ptB.x - ptA.x + 3; }
+
+// Near miss: 8 bytes, two registers swapped at the start: the button list and half the width
+// are kept in ecx and eax in the exe, the other way round here.
 // FUNCTION: 0x421cf0 ?DrawGuns@CWeaponGroupDisp@@QAEXXZ
 void CWeaponGroupDisp::DrawGuns()
 {
@@ -288,7 +292,7 @@ void CWeaponGroupDisp::DrawGuns()
         pcSurface->DrawHLine(iGunX - 1, ptStart.y - 6, 3, dwColor);
         pcSurface->DrawHLine(iGunX - 1, ptStart.y + 1, 3, m_sOffColor.m_dwPacked);
     }
-    ((CDxSurface*)m_pcSurface)->DrawHLine(ptStart.x - 1, ptStart.y, ptEnd.x - ptStart.x + 3, m_sOnColor.m_dwPacked);
+    ((CDxSurface*)m_pcSurface)->DrawHLine(ptStart.x - 1, ptStart.y, GetSpan(ptStart, ptEnd), m_sOnColor.m_dwPacked);
 
     CShipSystems* pcSystems = GetSystems();
     HDC hDC = pcSurface->GetDC();

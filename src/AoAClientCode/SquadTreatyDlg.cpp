@@ -197,14 +197,14 @@ void CSquadTreatyDlg::OnTreatyProposed(int iArg, bool bNotify)
     m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
 }
 
-// FUNCTION: 0x401b20
+// FUNCTION: 0x401b20 ?OnTreatyAccepted@CSquadTreatyDlg@@UAEXH_N@Z
 void CSquadTreatyDlg::OnTreatyAccepted(int iArg, bool bNotify)
 {
     if (bNotify)
         MessageBox("Treaty will be accepted");
 }
 
-// FUNCTION: 0x401b40
+// FUNCTION: 0x401b40 ?OnTreatyCanceled@CSquadTreatyDlg@@UAEXH_N@Z
 void CSquadTreatyDlg::OnTreatyCanceled(int iArg, bool bNotify)
 {
     if (bNotify)

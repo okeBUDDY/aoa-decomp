@@ -575,11 +575,13 @@ void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMg
     }
 }
 
-// Near miss: registers; the original also reads m_cImages[1] and never uses it.
+// Near miss: 64 lines, registers. The original reads m_cImages[1] and tests it somewhere at the end without effect; the
+// place of that test is a guess. pcFrame should lose its register between the top and the bottom corners.
 // FUNCTION: 0x4244e0 ?Unknown4@CGfxChatWin@@UAE_NXZ
 bool CGfxChatWin::Unknown4()
 {
     CDxSurface* pcFrame = m_cImages[0];
+    CDxSurface* pcBack = m_cImages[1];
     int iStep;
     if (m_bFocused)
         iStep = (g_pTimer->m_dwNow - m_dwFocusAt) / m_dwStepTime;
@@ -659,6 +661,8 @@ bool CGfxChatWin::Unknown4()
     }
     else if (iStep <= m_iFirstStep)
         return true;
+    if (pcBack)
+        return false;
     return false;
 }
 

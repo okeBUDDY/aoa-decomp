@@ -399,6 +399,9 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx)
     m_cBlock.SetColor(m_iTitleBlock, &SWinColor(0, 0, 0, 0xb1));
 }
 
+static inline SDxFont& GetFont(CDxTextMgr* pcTextMgr, int iFont) { return pcTextMgr->m_cFonts[iFont]; }
+static inline DWORD GetFontSurface(const SDxFont& rsFont) { return rsFont.m_dwSurface; }
+
 // A rectangle as left, top, width and height, and a colour, from the words from
 // iWord on (placeholder names).
 static inline void ReadRect(CStrParser& rcParser, unsigned int uWord, SRect* psRect)
@@ -429,7 +432,9 @@ static inline void ReadColor(CStrParser& rcParser, unsigned int uWord, SGfxColor
 }
 
 // FUNCTION: 0x55a800 ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
-// Near miss: about ten single instructions, mostly other scratch registers.
+// Near miss: the operand order of five lea, one load and the address of a text;
+// 160 to 384 more numbers for temporaries before the first one would put the
+// lea and the load right.
 void CDxTgtWin::LoadConfig(const char* pcFile)
 {
     CDataFile cFile(pcFile, 9);
@@ -502,13 +507,13 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
     if (ms_pcTexture)
     {
         if (m_pcGraphBlock != NULL)
-            ms_pcTexture->FreeUse(m_pcGraphBlock->GetId());
+            ms_pcTexture->FreeUse(m_pcGraphBlock->uId);
         for (i = 0; i < m_cTexts.GetCount(); i++)
             if (m_cTexts[i].psTexBlock)
-                ms_pcTexture->FreeUse(m_cTexts[i].psTexBlock->GetId());
+                ms_pcTexture->FreeUse(m_cTexts[i].psTexBlock->uId);
     }
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
-    CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
+    CDxSurface* pcFontSurface = pcImageMgr->GetSurface(GetFontSurface(GetFont(g_pcGfx->GetTextMgr(), FONT_SURFACE)), NULL);
 #line 611
     AOA_ASSERT(pcFontSurface);
     IDirectDrawSurface7* piLike;
@@ -537,7 +542,8 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
             psUpdateInfo->m_sRect.GetWidth(), psUpdateInfo->m_sRect.GetHeight());
         m_cBlock.SetTex(psUpdateInfo->m_iBlock, &rcTex, TEXTURE_SIZE, TEXTURE_SIZE);
         CStr cText("100");
-        g_pcGfx->GetTextMgr()->DrawString(&cText, ms_pcTexture->m_pcSurface,
+        CDxSurface* pcSurface = ms_pcTexture->m_pcSurface;
+        g_pcGfx->GetTextMgr()->DrawString(&cText, pcSurface,
             (RECT*)&psUpdateInfo->psTexBlock->rcArea, psUpdateInfo->m_iFont, 1);
     }
     m_cShapeList.SetRect(&m_rcIcon);
@@ -586,37 +592,32 @@ static inline void GetRightAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.S
 static inline void GetUpAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z); }
 static inline void GetDirAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z); }
 static inline float Abs(float f) { return f > 0 ? f : -f; }
-static inline bool IsZero(const CVector& rvVec) { return rvVec.x == 0 && rvVec.y == 0 && rvVec.z == 0; }
+static inline bool IsZero(float f) { return f == 0; }
 
 // FUNCTION: 0x55c540 ?UpdateView@CDxTgtWin@@QAEXXZ
-// Near miss: 28 bytes, only the order of the factors in the cross products (the exe has the x parts in line with y and z).
 // Looks along the way to the target, turned so that the own ship's up is up.
 void CDxTgtWin::UpdateView()
 {
     m_dwViewCount++;
     if (!m_bView || !m_pcTarget)
         return;
-    CGameShipLabel* pcLabel = NULL;
-    if (m_pcTarget)
-        pcLabel = m_pcTarget->GetLabel();
+    CGameShipLabel* pcLabel = m_pcTarget ? m_pcTarget->GetLabel() : NULL;
     if (!pcLabel)
         return;
     CGameShipLabel* pcSelf = g_pGame->m_acSelf[0].GetLabel();
     CVector vDir = (CVector&)pcLabel->m_vUnk158;
     CVector vUp(0, 1.0f, 0);
     CVector vRight;
-    float fDot = Abs(vDir.Dot(vUp));
-    if (fDot > 0.7071f)
+    if (Abs(vUp.Dot(vDir)) > 0.7071f)
     {
         CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
         GetRightAxis(pcFrame, vRight);
         vUp = vDir;
         vUp.CrossWith(vRight);
-        if (IsZero(vUp) == true)
+        if (IsZero(vUp.x) && IsZero(vUp.y) && IsZero(vUp.z))
         {
             CVector vAxis;
-            pcFrame = pcSelf->m_cModel.GetFrame();
-            GetDirAxis(pcFrame, vAxis);
+            GetDirAxis(pcSelf->m_cModel.GetFrame(), vAxis);
             vUp = vDir;
             vUp.CrossWith(vAxis);
         }
@@ -631,11 +632,10 @@ void CDxTgtWin::UpdateView()
         GetUpAxis(pcFrame, vUp);
         vRight = vUp;
         vRight.CrossWith(vDir);
-        if (IsZero(vRight) == true)
+        if (IsZero(vRight.x) && IsZero(vRight.y) && IsZero(vRight.z))
         {
             CVector vAxis;
-            pcFrame = pcSelf->m_cModel.GetFrame();
-            GetDirAxis(pcFrame, vAxis);
+            GetDirAxis(pcSelf->m_cModel.GetFrame(), vAxis);
             vRight = vDir;
             vRight.CrossWith(vAxis);
         }
@@ -644,7 +644,7 @@ void CDxTgtWin::UpdateView()
         vUp.CrossWith(vRight);
         vUp.NormalizeLen();
     }
-    float fTan = (float)tan(0.261799387799149);
+    float fTan = (float)tan(0.261799387799149f);
     float fHalf = (float)(m_rcView.GetWidth() >> 1);
     float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcLabel->m_fUnk164 * 0.8f / fHalf;
     CVector vPos = (CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;

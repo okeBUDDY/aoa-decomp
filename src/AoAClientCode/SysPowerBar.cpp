@@ -292,7 +292,8 @@ bool CPowerDividerUsed::ClearDirty()
         m_pcSurface->DrawHLineRGBA(rc.left, rc.bottom, 5, m_cColors[3].GetARGB());
         m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 1, 3, m_cColors[2].GetARGB());
         m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 2, 3, m_cColors[1].GetARGB());
-        m_pcSurface->DrawVLineRGBA(rc.left + 2, rc.top, 2, m_cColors[0].GetARGB());
+        rc.left += 2;
+        m_pcSurface->DrawVLineRGBA(rc.left, rc.top, 2, m_cColors[0].GetARGB());
     }
     m_bDirty = false;
     return false;
@@ -340,8 +341,9 @@ bool CPowerDividerVisMax::ClearDirty()
     if (!m_bDirty)
         return false;
     int iX = m_rcFrame.left + m_iOffX;
-    m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.top, 3, m_cColors[1].GetARGB());
-    m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.bottom, 3, m_cColors[1].GetARGB());
+    int iLen = 3;
+    m_pcSurface->DrawHLineRGBA(iX + 2 - iLen, m_rcFrame.top, iLen, m_cColors[1].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX + 2 - iLen, m_rcFrame.bottom, iLen, m_cColors[1].GetARGB());
     m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 1, m_cColors[2].GetARGB());
     m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.top + 2, m_cColors[3].GetARGB());
     m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 2, m_cColors[0].GetARGB());

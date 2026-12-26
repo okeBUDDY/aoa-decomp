@@ -39,6 +39,8 @@ public:
     }
     void SetSize(int iWidth, int iHeight);          // 0x47cbe0
     void MakeStars();                               // 0x47cc10
+    void SetViewDist(float fDist) { m_fViewDist = fDist; }
+    void SetViewer(SShipState* psState) { m_psState = psState; }
 
     float                       m_fViewDist;        // +0x00
     CVarArray<SStar>            m_cStars;           // +0x04

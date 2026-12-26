@@ -198,6 +198,16 @@ private:
     void LayoutBars(SRect* psWindow);               // 0x4819f0
     void LayoutFrame(SRect* psScreen);              // 0x481ad0
     void LayoutSlider(SRect* psScreen);             // 0x481df0
+    // the part of the texture on a panel (placeholder name)
+    void SetPanelTex(CUserPanel* pcPanel, SRect sTex)
+    {
+        m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &sTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+    }
+    // puts a part of the frame at a place (placeholder name)
+    void SetPartPosition(int iVertex, SRect sRect)
+    {
+        m_cBackground.SetPosition(iVertex, &sRect, 0, 1.0f);
+    }
     void FadeColumns(DWORD dwNow);                  // 0x481ee0
     void FadeClose(DWORD dwNow);                    // 0x482300
     void UpdateSlider();                            // 0x4823f0

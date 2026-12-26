@@ -240,7 +240,6 @@ int CShipSysMgrWin::GetNeededHeight()
 }
 
 // FUNCTION: 0x42f830 ?SetSize@CShipSysMgrWin@@UAE_NHH_N@Z
-// Near miss: the exe keeps the list node in a register and spills the bottom; we do the opposite.
 bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iMore = 0;
@@ -262,11 +261,12 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw)
         AOA_ASSERT(pcBar);
         pcBar->SetSize(((SRect&)m_rcClient).GetWidth(), ceRowHeight - 1, true);
         pcBar->SetScreenPos(0, iY, true);
-        iY += ceRowHeight;
-        if (iY > iBottom)
+        int iNext = iY + ceRowHeight;
+        if (iNext > iBottom)
             pcBar->Hide();
         else
             pcBar->Show();
+        iY = iNext;
     }
     if (m_pcOrderBtn)
         m_pcOrderBtn->SetScreenPos(m_rcClient.right - m_rcClient.left - 32, 15, true);
@@ -274,15 +274,23 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: 0x42f960 ?Layout@CShipSysMgrWin@@QAEXXZ
-// Near miss: the exe reads the first row before it compares the lists, and swaps ebx and ebp.
 void CShipSysMgrWin::Layout()
 {
     if (!m_pcSystems)
         return;
     CPtrDNode<CShipSysBarFrame>* pcNode = m_pcCurList->m_pcFirstNode;
+    int i = 0;
     if (m_pcCurList == &m_cFrames)
     {
-        NumberRows(pcNode);
+        for (; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            CShipSystem* pcSystem = pcNode->m_pcItem->GetLinkToBase();
+            if (pcSystem)
+            {
+                m_pcSystems->MoveSystem(pcSystem, i);
+                pcNode->m_pcItem->SetOrder(i++);
+            }
+        }
     }
     pcNode = m_pcCurList->m_pcFirstNode;
     int iY = ceTitleHeight;
@@ -293,11 +301,12 @@ void CShipSysMgrWin::Layout()
 #line 432
         AOA_ASSERT(pcBar);
         pcBar->SetScreenPos(0, iY, true);
-        iY += ceRowHeight;
-        if (iY > iBottom)
+        int iNext = iY + ceRowHeight;
+        if (iNext > iBottom)
             pcBar->Hide();
         else
             pcBar->Show();
+        iY = iNext;
     }
     m_bDirty = true;
     m_bChildDirty = true;
@@ -323,9 +332,7 @@ bool CShipSysMgrWin::Unknown4()
     m_pcSurface->DrawHLineRGBA(iX + 1, 1, 3, m_cColors[1].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[1].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX + 1, 2, 5, m_cColors[1].GetARGB());
-    CGfx50a250* pcFont = m_pcTitleFont;
-    pcFont->Update();
-    HFONT hFont = pcFont->m_hFont;
+    HFONT hFont = m_pcTitleFont->GetHandle();
     HDC hDC = pcThis->m_pcSurface->GetDC();
     SetBkMode(hDC, TRANSPARENT);
     SelectObject(hDC, hFont);
@@ -333,7 +340,7 @@ bool CShipSysMgrWin::Unknown4()
     SetTextCharacterExtra(hDC, 1);
     TEXTMETRIC tm;
     GetTextMetrics(hDC, &tm);
-    if (m_cText.IsEmpty())
+    if (IsStrEmpty(m_cText))
         SetText("No Title");
     TextOut(hDC, iX + 10, 4 - tm.tmInternalLeading, m_cText.Str(), m_cText.GetLength());
     m_pcSurface->ReleaseDC(hDC);

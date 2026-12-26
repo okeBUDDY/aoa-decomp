@@ -1,5 +1,8 @@
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 #include "../AoAClientCode/StdAfx.h"
+// Not used here: the number of declarations decides the order of reloads in 0x4ed550.
+#include "../UtilCode/Random.hpp"      // unused
+#include "../UtilCode/XYZ.hpp"      // unused
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "WinMgr.hpp"

@@ -25,7 +25,6 @@ CDxCenterAim::CDxCenterAim()
 // FUNCTION: 0x522c50 ??_GCDxCenterAim@@UAEPAXI@Z
 
 // FUNCTION: 0x522c70 ??1CDxCenterAim@@UAE@XZ
-// Near miss: the exe calls Remove for the first list's data, ours expands it.
 // FUNCTION: 0x522e00 ?Setup@CDxCenterAim@@QAEXPAVCDx3DSurface@@@Z
 // Near miss: register allocation; the code is right.
 void CDxCenterAim::Setup(CDx3DSurface* pc3D)

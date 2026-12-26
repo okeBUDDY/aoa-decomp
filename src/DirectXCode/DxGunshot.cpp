@@ -259,6 +259,11 @@ static inline void SetBeamCorners(CGfxList* pcList, int iFirst, const CVector& v
     pcList->SetVertex(iFirst + 2, vPos - vRight + vBack);
 }
 
+static inline void SetNegated(CVector& rvTo, const CVector& rvFrom)
+{
+    rvTo = -rvFrom;
+}
+
 // FUNCTION: 0x5322f0 ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
 // Near miss: all calls and nearly all instructions agree; left are the places of the locals on the stack, the order of a few
 // loads and the first angle, which the exe keeps in a float on the stack.
@@ -276,7 +281,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
         bFlag = false;
     // nothing can be said of a shot right beside the camera
     float fToAhead = vTo.Dot(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
-    float fToSide = vTo.x * pcFrame->m_vRight.x + vTo.y * pcFrame->m_vRight.y + vTo.z * pcFrame->m_vRight.z;
+    float fToSide = vTo.Dot(pcFrame->m_vRight.x, pcFrame->m_vRight.y, pcFrame->m_vRight.z);
     if (fToAhead == 0.0f || (bFlag && fToAhead < NEAR_SHOT))
         return;
 
@@ -323,7 +328,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
         NormalizeAxis(vRight);
         vUp.Cross(vRight, pcFrame->m_vDir);
         NormalizeAxis(vUp);
-        vBack = -*(CVector*)&pcShot->m_vAim;
+        SetNegated(vBack, *(CVector*)&pcShot->m_vAim);
     }
     else
     {
@@ -332,7 +337,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
         NormalizeAxis(vRight);
         vUp.Cross(vRight, pcFrame->m_vDir);
         NormalizeAxis(vUp);
-        vBack = -*(CVector*)&pcShot->m_vAim;
+        SetNegated(vBack, *(CVector*)&pcShot->m_vAim);
     }
 
     float fMinDist = fWidth * fView * 0.5f;

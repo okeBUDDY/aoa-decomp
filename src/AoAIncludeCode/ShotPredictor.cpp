@@ -6,6 +6,12 @@
 #include "../GfxCode/GfxItemBase.hpp"
 #include "ShotPredictor.hpp"
 
+// the way from one point to another
+struct CDiffVector : public CVector
+{
+    float GetSquare() const { return (float)(y * y) + x * x + z * z; }
+};
+
 // FUNCTION: 0x4c4390 ??0CShotPredictor@@QAE@XZ
 CShotPredictor::CShotPredictor()
 {
@@ -25,7 +31,6 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
-// NEAR MISS: 27 bytes: the order of two squares and of two loads.
 // FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
@@ -43,14 +48,12 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     float fB;
     float fRoot;
     {
-        float fDx = rvSelf.x - rvTgt.x;
-        float fDy = rvSelf.y - rvTgt.y;
-        float fDz = rvSelf.z - rvTgt.z;
-        CVector vDiff(fDx, fDy, fDz);
+        CDiffVector vDiff;
+        vDiff.Set(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
         float fVel = vVel.GetLenRoot();
         fA = fSpeed * fSpeed - fVel * fVel;
         fB = vDiff.Dot(vVel) * 2.0f;
-        float fC = -vDiff.GetLengthSq();
+        float fC = -vDiff.GetSquare();
         fRoot = fB * fB - fC * fA * 4.0f;
     }
     if (fRoot < 0)
@@ -85,7 +88,8 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CG
     }
 
     CVector vAim = vVel * fTime + rvTgt;
-    CVector vTo((vAim.x - rvSelf.x), vAim.y - rvSelf.y, vAim.z - rvSelf.z);
+    CVector vTo;
+    vTo.SetDiff(vAim, rvSelf);
     psResult->SetPos(vAim);
     psResult->SetDir(vTo);
     psResult->m_vDir /= psResult->m_vDir.GetLength();

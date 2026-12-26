@@ -102,6 +102,7 @@ public:
             m_cTable.HideColumn(iColumn);
         AdjustWindowSize();
     }
+    unsigned int GetRow() { return m_uRow; }
     // a part of the picture at a place on pcSurface
     void DrawPart(CDxSurface* pcSurface, int iX, int iY, SRect& rrcPart)
     {

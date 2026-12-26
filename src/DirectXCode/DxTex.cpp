@@ -190,7 +190,7 @@ SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
 }
 
 // FUNCTION: 0x54e9c0 ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
-// Near miss: 622 bytes, same calls and stack; the exe keeps 0 in ebx and uId in the place of a parameter.
+// Near miss: 595 bytes, same calls; the exe keeps 0 in ebx, so the list's address moves to a stack slot.
 SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
 {
     CDxImageMgr* pcMgr = m_pcMgr;
@@ -236,8 +236,7 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
                       pcFile, iWidth, iHeight);
         return NULL;
     }
-    unsigned int uId = psUse->GetId();
-    SDxTexFrame* pcTex = GetFrame(uId);
+    SDxTexFrame* pcTex = GetFrame(psUse->GetId());
 #line 292
     AOA_ASSERT(pcTex);
     CDxSurface* pcSurface = pcTex->m_pcSurface;
@@ -264,7 +263,7 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
         }
     }
     DxLog(g_pDx7Api, "Load Texture.. (%20s) (%d %d %d) Format(%x) : Tex(%s) Block(%d) Rect(%d %d %d %d)",
-          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), uId,
+          pcFile, iWidth, iHeight, iBits, pcSurface->GetBitCounts(), pcTex->GetName(), psUse->GetId(),
           psUse->GetArea().left, psUse->GetArea().top, psUse->GetArea().right, psUse->GetArea().bottom);
     return psUse;
 }
@@ -785,7 +784,6 @@ void SDxTexFrame::SetBumpMap(bool bBumpMap)
 
 // Works out the free blocks again: the rectangles of cells no use covers.
 // FUNCTION: 0x550950 ?Free550950@SDxTexFrame@@QAEXXZ
-// Near miss: 1180 bytes, same blocks, other registers.
 void SDxTexFrame::Free550950()
 {
     m_cFree.RemoveAll();
@@ -796,6 +794,7 @@ void SDxTexFrame::Free550950()
     // 0 = in use, 1 = free, 2 = free and in a block already
     CVarArray<CVarArray<char> > cGrid;
     cGrid.SetSize(iRows);
+    cGrid.SetSimpleCopy(true);
     for (unsigned int i = 0; i < cGrid.GetCount(); i++)
     {
         cGrid[i].SetSize(iCols);
@@ -807,12 +806,12 @@ void SDxTexFrame::Free550950()
         SDxFrameUse* psUse = pcNode->m_pcItem;
         for (int y = psUse->cBlockPos.cy; y < psUse->cBlockPos.cy + psUse->cBlockSize.cy; y++)
         {
+            CVarArray<char>& rcLine = cGrid[y];
             for (int x = psUse->cBlockPos.cx; x < psUse->cBlockPos.cx + psUse->cBlockSize.cx; x++)
             {
-                char& rcCell = cGrid[y][x];
-                if (rcCell == 1)
+                if (rcLine[x] == 1)
                     iDone++;
-                rcCell = 0;
+                rcLine[x] = 0;
             }
         }
     }
@@ -823,30 +822,28 @@ void SDxTexFrame::Free550950()
         CVarArray<char>& rcRow = cGrid[uRow];
         for (int x = 0; x < (int)rcRow.GetCount(); x++)
         {
-            char& rcCell = rcRow[x];
-            if (rcCell)
+            CPoint ptTop(x, uRow);
+            if (rcRow[x])
             {
-                int iTop = uRow;
-                int iWidth = 1;
-                int iHeight = 1;
                 bool bNew = false;
-                if (rcCell == 1)
+                int iWidth = 1;
+                if (rcRow[x] == 1)
                     iDone++;
-                rcCell = 2;
+                rcRow[x] = 2;
                 int i;
                 for (i = x + 1; i < (int)rcRow.GetCount(); i++)
                 {
-                    char& rcNext = rcRow[i];
-                    if (!rcNext)
+                    if (!rcRow[i])
                         break;
                     iWidth++;
-                    if (rcNext == 1)
+                    if (rcRow[i] == 1)
                     {
                         iDone++;
                         bNew = true;
                     }
-                    rcNext = 2;
+                    rcRow[i] = 2;
                 }
+                int iHeight = 1;
                 int y;
                 for (y = uRow + 1; y < (int)cGrid.GetCount(); y++)
                 {
@@ -862,14 +859,14 @@ void SDxTexFrame::Free550950()
                     }
                     if (iFree != iWidth)
                         break;
-                    iHeight++;
                     bNew |= bAny;
+                    iHeight++;
+                    CVarArray<char>& rcMark = cGrid[y];
                     for (i = x; i < x + iWidth; i++)
                     {
-                        char& rcNext = cGrid[y][i];
-                        if (rcNext == 1)
+                        if (rcMark[i] == 1)
                             iDone++;
-                        rcNext = 2;
+                        rcMark[i] = 2;
                     }
                     if (!bAny)
                         break;
@@ -888,15 +885,15 @@ void SDxTexFrame::Free550950()
                     }
                     if (iFree != iWidth)
                         break;
-                    iHeight++;
-                    iTop--;
                     bNew |= bAny;
+                    iHeight++;
+                    ptTop.y--;
+                    CVarArray<char>& rcMark = cGrid[y];
                     for (i = x; i < x + iWidth; i++)
                     {
-                        char& rcNext = cGrid[y][i];
-                        if (rcNext == 1)
+                        if (rcMark[i] == 1)
                             iDone++;
-                        rcNext = 2;
+                        rcMark[i] = 2;
                     }
                     if (!bAny)
                         break;
@@ -904,7 +901,7 @@ void SDxTexFrame::Free550950()
                 if (bNew)
                 {
                     SDxFrameUse* psBlock = m_cFree.AddItem(s_uNextBlockId++);
-                    psBlock->cBlockPos.Set(x, iTop);
+                    psBlock->cBlockPos.Set(ptTop.x, ptTop.y);
                     psBlock->cBlockSize.Set(iWidth, iHeight);
                 }
             }

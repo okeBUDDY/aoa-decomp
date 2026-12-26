@@ -418,9 +418,8 @@ void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
             pcSurface->DrawHLine(m_ptCenter.x - i, y - i, i * 2 + 1, dwColor);
         for (i = 3; i < m_iStep + 3; i++)
         {
-            int iY = y - i;
-            pcSurface->DrawPixel(m_ptCenter.x - i, iY, dwColor);
-            pcSurface->DrawPixel(m_ptCenter.x + i, iY, dwColor);
+            pcSurface->DrawPixel(m_ptCenter.x - i, y - i, dwColor);
+            pcSurface->DrawPixel(m_ptCenter.x + i, y - i, dwColor);
         }
     }
 }

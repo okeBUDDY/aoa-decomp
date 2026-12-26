@@ -22,10 +22,15 @@ struct SLightColor : public D3DCOLORVALUE
         a = 1.0f;
     }
 };
+static inline float ToRadians(float fDegrees)
+{
+    fDegrees *= 3.1415926f / 180.0f;
+    return fDegrees;
+}
 static inline void SetCone(float& rfA, float& rfB, float fA, float fB)
 {
-    rfA = fA * (3.1415926f / 180.0f);
-    rfB = fB * (3.1415926f / 180.0f);
+    rfA = ToRadians(fA);
+    rfB = ToRadians(fB);
 }
 static inline void SetF(float& rf, float f)
 {
@@ -62,7 +67,6 @@ CDxLight::~CDxLight()
 }
 
 // FUNCTION: 0x535400 ?Apply@CDxLight@@QAEXXZ
-// Near miss: order of the float operations of the cone's angles (42 bytes).
 void CDxLight::Apply()
 {
     m_sLight.dcvDiffuse = SLightColor(m_cColor);

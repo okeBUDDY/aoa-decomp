@@ -150,13 +150,7 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
     }
 }
 
-static inline void PlaceMesh(CDxDynamicMesh* pcMesh, CModelFrame* pcFrame, bool bNow)
-{
-    pcMesh->SetFrame(pcFrame, bNow);
-}
-
 // FUNCTION: 0x5218b0 ?WarnCollision@CDxCapShipMesh@@QAEXPAVCGfxItemBase@@PBVCVector@@M@Z
-// Near miss: 10 bytes, the two scratch registers around SetSize and PlaceMesh.
 void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, float fNear)
 {
     if (!pcItem || pcItem->m_eType != CGfxItemBase::ceTypeDummy)
@@ -180,13 +174,14 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, f
 #line 184
         AOA_ASSERT(pcShieldM);
         pcMesh = m_cMeshMgr.Add(pcShieldM, &cDummy);
-        m_uWarningId = pcMesh->m_uId;
+        unsigned int uId = pcMesh->m_uId;
+        m_uWarningId = uId;
         m_sWarning.m_pcMesh = pcMesh;
     }
     if (GetWarningItem() != pcItem->m_iItemId)
     {
         pcMesh->SetSize(&pcItem->m_cBox, false);
-        PlaceMesh(pcMesh, &pcItem->m_cNode.m_cFrame, true);
+        pcMesh->SetFrame(pcItem->m_cNode.GetMatrix(), true);
         ShowSceneMessage("Shield collision warning");
     }
     m_sWarning.m_vHit = *pvPos;

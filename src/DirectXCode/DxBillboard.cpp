@@ -70,7 +70,8 @@ void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 }
 
 // FUNCTION: 0x51c770 ?PlaceCorners@CDxBillboard@@QAEXXZ
-// Near miss: the factors of the products are loaded in another order.
+// NEAR MISS: the factors of the products are loaded in another order. With m_fLeft to m_fBottom read through one
+// reference and m_vRight and m_vUp through another in front of it, only three pairs differ (12 lines).
 void CDxBillboard::PlaceCorners()
 {
     CVector* pvCorners = m_avCorners;

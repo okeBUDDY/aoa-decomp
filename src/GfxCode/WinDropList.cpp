@@ -263,7 +263,6 @@ void CWinTextBox::AddListener(IWinTextNotify* pcTextNotify, IWinNotify* pcNotify
 }
 #pragma auto_inline(on)
 
-// Near miss: the original tests the modifiers through a copy in bl.
 // FUNCTION: 0x513e30 ?OnKey@CWinTextBox@@UAE_NPAVCKeyMgr@@@Z
 bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
 {
@@ -283,16 +282,22 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
     {
         unsigned char ucMods = pcKeyMgr->m_byModifiers;
         if (ucMods == 0 || (ucMods & ~0x40) == 0x10)
-        switch (pcKeyMgr->m_byLastChar)
         {
-        case VK_ESCAPE:
-        case KEY_ESCAPE_SHIFTED:
-            Activate(false);
-            bUsed = true;
-            break;
-        default:
-            bUsed = m_bActive;
-            break;
+            switch (pcKeyMgr->m_byLastChar)
+            {
+            case VK_ESCAPE:
+            case KEY_ESCAPE_SHIFTED:
+                Activate(false);
+                bUsed = true;
+                break;
+            default:
+                bUsed = m_bActive;
+                break;
+            }
+        }
+        else if ((ucMods & 6) && pcKeyMgr->m_byLastChar == VK_BACK)
+        {
+            // CGfxTxtWin::OnKey takes the row before again here; this window has nothing to do
         }
     }
     return bUsed;

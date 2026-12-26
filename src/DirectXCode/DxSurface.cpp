@@ -416,7 +416,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup
     {
     case 32:
         m_pfnSetPixel = &CDxSurface::SetPixel32;
-        m_pfnSetPixelRGBA = &CDxSurface::SetPixel32;
+        m_pfnSetPixelRGBA = (void (CDxSurface::*)(int, int, DWORD))(void (CDxSurface::*)(unsigned int, unsigned int, DWORD))&CDxSurface::SetPixel32;
         m_pfnSetPixelAt = &CDxSurface::SetPixel32;
         m_pfnSetPixelRGBAAt = &CDxSurface::SetPixel32;
         m_pfnGetPixel = &CDxSurface::GetPixel32;
@@ -434,7 +434,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem, bool bBackup
         break;
     case 24:
         m_pfnSetPixel = &CDxSurface::SetPixel24;
-        m_pfnSetPixelRGBA = &CDxSurface::SetPixel24;
+        m_pfnSetPixelRGBA = (void (CDxSurface::*)(int, int, DWORD))(void (CDxSurface::*)(unsigned int, unsigned int, DWORD))&CDxSurface::SetPixel24;
         m_pfnSetPixelAt = &CDxSurface::SetPixel24;
         m_pfnSetPixelRGBAAt = &CDxSurface::SetPixel24;
         m_pfnGetPixel = &CDxSurface::GetPixel24;
@@ -489,8 +489,8 @@ void CDxSurface::Unsupported()
 }
 #line 505 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
 
-// FUNCTION: 0x549d30 ?SetPixel16@CDxSurface@@QAEXHHK@Z
-void CDxSurface::SetPixel16(int x, int y, DWORD dwColor)
+// FUNCTION: 0x549d30 ?SetPixel16@CDxSurface@@QAEXIIK@Z
+void CDxSurface::SetPixel16(unsigned int x, unsigned int y, DWORD dwColor)
 {
     ((WORD*)m_pbBits)[m_uPitchPixels * y + x] = (WORD)dwColor;
 }
@@ -507,13 +507,13 @@ void CDxSurface::SetPixelRGBA16(int x, int y, DWORD dwColor)
 }
 
 // FUNCTION: 0x549e00
-void CDxSurface::SetPixel24(int x, int y, DWORD dwColor)
+void CDxSurface::SetPixel24(unsigned int x, unsigned int y, DWORD dwColor)
 {
     *(DWORD*)(m_pbBits + y * m_lPitch + x * 3) = dwColor;
 }
 
 // FUNCTION: 0x549e20
-void CDxSurface::SetPixel32(int x, int y, DWORD dwColor)
+void CDxSurface::SetPixel32(unsigned int x, unsigned int y, DWORD dwColor)
 {
     ((DWORD*)(m_pbBits + y * m_lPitch))[x] = dwColor;
 }
@@ -780,29 +780,33 @@ void CDxSurface::Free()
     m_ddsd.dwSize = sizeof(m_ddsd);
 }
 
-// FUNCTION: 0x54a7d0
+// FUNCTION: 0x54a7d0 ?Reset@CDxSurface@@QAE_N_NPAJ@Z
 bool CDxSurface::Reset(bool bRestore, HRESULT* phr)
 {
     HRESULT hr = DD_OK;
-    for (unsigned int i = 0; i < m_cSurfaceList.m_uCount; i++)
+    unsigned int i = 0;
+    if (m_cSurfaceList.m_uCount > 0)
     {
-        SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
+        for (; i < m_cSurfaceList.m_uCount; i++)
+        {
+            SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
 #line 972
-        AOA_ASSERT(psInfo->piDxSurface);
-        if (psInfo->piDxSurface->IsLost() != DD_OK)
-        {
-            psInfo->piDxSurface->Restore();
-            bRestore = true;
-        }
-        if (IsVideoMemory(i) && psInfo->piDxSurfaceBkp && bRestore)
-        {
-            DDBLTFX sFx;
-            memset(&sFx, 0, sizeof(sFx));
-            sFx.dwSize = sizeof(sFx);
-            hr = psInfo->piDxSurface->Blt(NULL, psInfo->piDxSurfaceBkp, NULL, 0, &sFx);
-            if (hr != DD_OK)
+            AOA_ASSERT(psInfo->piDxSurface);
+            if (psInfo->piDxSurface->IsLost() != DD_OK)
+            {
+                psInfo->piDxSurface->Restore();
+                bRestore = true;
+            }
+            if (IsVideoMemory(i) && psInfo->piDxSurfaceBkp && bRestore)
+            {
+                DDBLTFX sFx;
+                memset(&sFx, 0, sizeof(sFx));
+                sFx.dwSize = sizeof(sFx);
+                hr = psInfo->piDxSurface->Blt(NULL, psInfo->piDxSurfaceBkp, NULL, 0, &sFx);
+                if (hr != DD_OK)
 #line 987
-                DxReportError(hr, "(Warning) Restore surface blt failed", __FILE__, __LINE__);
+                    DxReportError(hr, "(Warning) Restore surface blt failed", __FILE__, __LINE__);
+            }
         }
     }
     if (phr)
@@ -2098,7 +2102,7 @@ void CDxSurface::VLine32(int x, int y, int iLen, DWORD dwColor)
 }
 
 // FUNCTION: 0x54ca30 ?Gradient16@CDxSurface@@QAEXPAUtagRECT@@KK0@Z
-// Near miss: registers; the exe also keeps a 0 in edx at the start.
+// Near miss: 68 bytes, stack places: the exe sets i before iBlue is used for the last time.
 void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll)
 {
     WORD* pVid = (WORD*)m_pbBits;
@@ -2106,9 +2110,11 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
 #line 3014
     AOA_ASSERT(pVid);
     int iWidth = prc->right - prc->left + 1;
+    if (iWidth <= 0)
+        return;
     int iX = prc->left;
     int iY = prc->top;
-    if (iWidth <= 0 || iY < 0 || iY >= (int)m_dwSurfHeight || iX >= (int)m_dwSurfWidth)
+    if (iY < 0 || iY >= (int)m_dwSurfHeight || iX >= (int)m_dwSurfWidth)
         return;
     if (!prcAll)
         prcAll = prc;
@@ -2125,11 +2131,11 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
     BYTE ucGreen1 = (BYTE)(dwLeft >> 8);
     BYTE ucRed1 = (BYTE)(dwLeft >> 16);
     BYTE ucBlue = (BYTE)dwRight;
-    BYTE ucGreen = (BYTE)(dwRight >> 8);
     BYTE ucRed = (BYTE)(dwRight >> 16);
+    BYTE ucGreen = (BYTE)(dwRight >> 8);
     int iBlue = ucBlue - ucBlue1;
-    int iGreen = ucGreen - ucGreen1;
     int iRed = ucRed - ucRed1;
+    int iGreen = ucGreen - ucGreen1;
     // one row, copied to all of them
     CVarArray<WORD> cRow;
     cRow.SetSize(iWidth);
@@ -2143,8 +2149,8 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
     int iHalf = iAll >> 1;
     int iB = iPos * iBlue + iHalf;
     int iG = iPos * iGreen + iHalf;
-    int iR = iPos * iRed + iHalf;
     int i = iWidth;
+    int iR = iPos * iRed + iHalf;
     do
     {
         if (iPos >= 0 && iPos <= iAll)
@@ -2155,15 +2161,15 @@ void CDxSurface::Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll
         }
         iR += iRedStep;
         iG += iGreenStep;
-        iB += iBlueStep;
         iPos--;
-        i--;
-        cRow[i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
+        iB += iBlueStep;
+        cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
     } while (i);
-    WORD* pwDest = pVid + uPitch * iY + iX;
+    unsigned int uDest = iY * uPitch + iX;
+    WORD* pwRow = pVid + uDest;
     int iRows = prc->bottom - prc->top + 1;
-    pwDest = pwDest + (iRows - 1) * uPitch;
-    for (; iRows; iRows--)
+    WORD* pwDest = pwRow + (iRows - 1) * uPitch;
+    while (iRows--)
     {
         memcpy(pwDest, cRow.GetList(), iWidth * sizeof(WORD));
         pwDest -= uPitch;

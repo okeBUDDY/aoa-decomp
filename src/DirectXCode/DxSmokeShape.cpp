@@ -80,6 +80,7 @@ void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 }
 
 // FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
+// Near miss: 20 bytes, four products in the loop over the axes have their factors swapped.
 void CFxShape::SetPos(float fX, float fY, float fZ)
 {
     m_vPos.Set(fX, fY, fZ);
@@ -97,25 +98,21 @@ void CFxShape::SetDir(float fX, float fY, float fZ)
 // FUNCTION: 0x5475f0 ?Turn@CFxShape@@QAEXAAVCMatrix@@@Z
 void CFxShape::Turn(CMatrix& rcMatrix)
 {
-    ((CFxMatrix&)rcMatrix).TurnDir(m_vDir);
-    ((CFxMatrix&)rcMatrix).TurnAxes(m_cFrame);
+    ((CFxMatrix&)rcMatrix).Rotate(&m_vDir);
+    for (int i = 0; i < ceFrameAxes; i++)
+        ((CFxMatrix&)rcMatrix).TurnAxis((CVector*)&((SMatrixRow*)&m_cFrame)[i].m_vAxis);
     UpdateWorld();
 }
 
+// the original calls it in Read; keep /Ob2 from inlining it
+#pragma auto_inline(off)
 // FUNCTION: 0x547770 ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
-// Near miss: the terms of the matrix sums are ordered differently.
 void CFxShape::SetMatrix(const CMatrix* pcMatrix)
 {
     m_cMatrix = *pcMatrix;
-    m_vWorldPos = m_vPos;
-    m_vWorldDir = m_vDir;
-    m_cWorld = m_cFrame;
-    CFxMatrix& rcMatrix = m_cMatrix;
-    rcMatrix.Turn(m_vWorldPos);
-    m_vWorldPos += (const CVector&)rcMatrix.m_vPos;
-    rcMatrix.TurnDir(m_vWorldDir);
-    rcMatrix.TurnAxes(m_cWorld);
+    UpdateWorld();
 }
+#pragma auto_inline(on)
 
 inline float AbsF(float f) { return f > 0.0f ? f : -f; }
 

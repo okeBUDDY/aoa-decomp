@@ -14,8 +14,8 @@ inline bool IsAlnum(BYTE c)
 
 enum { CHAT_TO_PLAYER = 1, CHAT_TO_SQUAD = 2 };
 
-// NEAR MISS: the exe puts the shared "if (pcName && pcEnd)" block before the branch that
-// finds a name, and keeps pc in ebp.
+// NEAR MISS: with "\\s:" the exe still tests pcName, so it stores both NULLs at the start; ours knows the result there. The
+// shared "return false" stands behind "Player Not Found" in the exe, and the last Set uses other registers.
 // FUNCTION: 0x49ffc0 ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
 bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
 {
@@ -126,8 +126,6 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
                         }
                     }
-                    if (pcName && pcEnd)
-                        psMsg->m_cUnk68.Set(pcName, pcEnd - pcName);
                 }
                 else
                 {
@@ -148,9 +146,13 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                         goto Fail;
                     if (!pc[1])
                         goto Fail;
-                    if (!psMsg->m_cTarget.m_cUnk38.m_uCount)
+                    if (psMsg->m_cTarget.m_cUnk38.m_uCount)
+                        ;
+                    else
                         goto Fail;
                 }
+                if (pcName && pcEnd)
+                    psMsg->m_cUnk68.Set(pcName, pcEnd - pcName);
             }
         }
         else if (!psMsg->m_cTarget.HasConditions(1))
@@ -158,8 +160,8 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
     }
     else
     {
-        psMsg->m_cTarget.SetFlag10(true);
         pc++;
+        psMsg->m_cTarget.SetFlag10(true);
         while (*pc == ' ' && *pc)
             pc++;
         if (!*pc)

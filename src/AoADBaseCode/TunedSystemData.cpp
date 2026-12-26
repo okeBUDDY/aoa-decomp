@@ -91,9 +91,6 @@ void CTunedShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 }
 
 // FUNCTION: 0x4dd8d0 ?Write@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
-// Near miss (inline budget): the original calls BeginBlock (0x4499e0) and
-// the last seven writes (0x451660/0x47c170) out of line and inlines the five
-// field writes after the block; ours inlines BeginBlock and only four.
 void CTunedShipSystem::Write(CDataStream* pcStream)
 {
     CShipSystem::Write(pcStream);
@@ -116,10 +113,6 @@ void CTunedShipSystem::Write(CDataStream* pcStream)
 }
 
 // FUNCTION: 0x4ddc90 ?Read@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
-// Near miss (inline budget): the original calls Read(uint32&) and Skip
-// (0x47c0f0, 0x4497b0) out of line on the wrong-version path, inlines the
-// size and the first three field reads, and calls the rest out of line.
-// Putting the main path first is worse.
 void CTunedShipSystem::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);

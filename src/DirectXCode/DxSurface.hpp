@@ -192,13 +192,14 @@ public:
                (((dwColor & 0xff) >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift) |
                (((dwColor >> 24) >> (8 - rcSurf.m_sAlpha.m_uBits)) << rcSurf.m_sAlpha.m_uShift);
     }
-    DWORD PackColor(DWORD ucRed, DWORD ucGreen, DWORD ucBlue, DWORD ucAlpha)
+    DWORD PackColor(DWORD dwRed, DWORD dwGreen, DWORD dwBlue, DWORD dwAlpha)
     {
         SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uCurrent];
-        return ((ucRed >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift) |
-               ((ucGreen >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift) |
-               ((ucBlue >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift) |
-               ((ucAlpha >> (8 - rcSurf.m_sAlpha.m_uBits)) << rcSurf.m_sAlpha.m_uShift);
+        dwRed = (dwRed >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift;
+        dwGreen = (dwGreen >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift;
+        dwBlue = (dwBlue >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift;
+        dwAlpha = (dwAlpha >> (8 - rcSurf.m_sAlpha.m_uBits)) << rcSurf.m_sAlpha.m_uShift;
+        return dwRed | dwGreen | dwBlue | dwAlpha;
     }
     // the same for a colour that keeps its packed value beside it (0x41def0)
     DWORD PackColor(SGfxPackedColor* psColor)
@@ -249,9 +250,9 @@ public:
     void Unsupported();                           // 0x549d00
 
     // pixel access on the locked surface, by column and row
-    void  SetPixel16(int x, int y, DWORD dwColor);      // 0x549d30
-    void  SetPixel24(int x, int y, DWORD dwColor);    // 0x549e00
-    void  SetPixel32(int x, int y, DWORD dwColor);    // 0x549e20
+    void  SetPixel16(unsigned int x, unsigned int y, DWORD dwColor);      // 0x549d30
+    void  SetPixel24(unsigned int x, unsigned int y, DWORD dwColor);    // 0x549e00
+    void  SetPixel32(unsigned int x, unsigned int y, DWORD dwColor);    // 0x549e20
     DWORD GetPixel16(int x, int y);                   // 0x54a070
     DWORD GetPixel24(int x, int y);                   // 0x54a090
     DWORD GetPixel32(int x, int y);                   // 0x54a0b0
@@ -310,7 +311,7 @@ public:
     DWORD            m_adwUnk11c[3];              // +0x11c
     // Pixel routines for the current format, picked when the surface is
     // created (0x548f10). Called through these members, e.g. DrawHLine.
-    void  (CDxSurface::*m_pfnSetPixel)(int x, int y, DWORD dwColor);        // +0x128
+    void  (CDxSurface::*m_pfnSetPixel)(unsigned int x, unsigned int y, DWORD dwColor);        // +0x128
     void  (CDxSurface::*m_pfnSetPixelRGBA)(int x, int y, DWORD dwColor);    // +0x12c
     void  (CDxSurface::*m_pfnSetPixelAt)(unsigned int i, DWORD dwColor);    // +0x130
     void  (CDxSurface::*m_pfnSetPixelRGBAAt)(unsigned int i, DWORD dwColor); // +0x134
@@ -330,7 +331,7 @@ public:
     PFN_COPY         m_pfnCopy24;                 // +0x160
     PFN_COPY         m_pfnCopy32;                 // +0x164
 
-    void DrawPixel(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixel)(x, y, dwColor); }
+    void DrawPixel(unsigned int x, unsigned int y, DWORD dwColor) { (this->*m_pfnSetPixel)(x, y, dwColor); }
     DWORD GetPixel(int x, int y) { return (this->*m_pfnGetPixel)(x, y); }
     void DrawLine(int x1, int y1, int x2, int y2, DWORD dwColor) { (this->*m_pfnLine)(x1, y1, x2, y2, dwColor); }
     void DrawPixelRGBA(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixelRGBA)(x, y, dwColor); }

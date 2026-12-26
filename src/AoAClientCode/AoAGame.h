@@ -309,6 +309,7 @@ public:
     float GetUnk164() const { return m_fUnk164; }
     const CVector& GetVelocityRef() const { return (const CVector&)m_vVelocity; }
     float GetUnk168() const { return m_fUnk168; }
+    void SetLinked(bool bLinked) { m_bLinked = bLinked; }
     // The graphics object starts with a life linker.
     class CLifeLinker* GetLinker() { return (class CLifeLinker*)this; }
 
@@ -822,6 +823,8 @@ public:
     DWORD           m_dwUnk1bc;         // +0x1bc
     int             m_iUnk1c0;          // +0x1c0 -1 for a dock or resupply center that is open
     int GetUnk1c4() const { return m_iUnk1c4; }
+    DWORD GetPingTime() const { return m_dwPing; }
+    DWORD GetFps() const { return m_dwFps; }
     CGameShip* GetFlag() const { return m_pcFlag; }
     int             m_iUnk1c4;          // +0x1c4
     int             m_iUnk1c8;          // +0x1c8
@@ -1697,12 +1700,14 @@ struct CGrowList
             delete[] pOld;
         }
         unsigned int i = m_uCount;
-        if (uPos < m_uCount)
+        if (uPos >= m_uCount)
+            m_pList[i] = rcItem;
+        else
         {
             for (; i > uPos; i--)
                 m_pList[i] = m_pList[i - 1];
+            m_pList[i] = rcItem;
         }
-        m_pList[i] = rcItem;
         m_uCount++;
     }
     void Add(const T& rcItem) { Insert(m_uCount, rcItem); }
@@ -1864,32 +1869,31 @@ public:
     // The same through the accessors: other callers have this form (placeholder name).
     CGameShip* FindObject(DWORD dwId)
     {
-        if (dwId != 0)
+        if (!dwId)
+            return NULL;
+        if (dwId & NETID_SELF)
         {
-            if (dwId & NETID_SELF)
-            {
-                for (DWORD i = 0; i < GetSelfCount(); i++)
-                    if (m_acSelf[i].m_dwNetId == dwId)
-                        return &m_acSelf[i];
-            }
-            else if (dwId & NETID_SHIP)
-            {
-                for (DWORD i = 0; i < GetShipCount(); i++)
-                    if (m_acShips[i].m_dwNetId == dwId)
-                        return &m_acShips[i];
-            }
-            else if (dwId & NETID_LIST)
-            {
-                for (CGameShip* pcShip = m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
-                    if (pcShip->m_dwNetId == dwId)
-                        return pcShip;
-            }
-            else if (dwId & NETID_TABLE)
-            {
-                for (DWORD i = 0; i < m_cTableShips.GetCount(); i++)
-                    if (m_cTableShips[i]->m_dwNetId == dwId)
-                        return m_cTableShips[i];
-            }
+            for (DWORD i = 0; i < GetSelfCount(); i++)
+                if (m_acSelf[i].GetNetId() == dwId)
+                    return &m_acSelf[i];
+        }
+        else if (dwId & NETID_SHIP)
+        {
+            for (DWORD i = 0; i < GetShipCount(); i++)
+                if (m_acShips[i].GetNetId() == dwId)
+                    return &m_acShips[i];
+        }
+        else if (dwId & NETID_LIST)
+        {
+            for (CGameShip* pcShip = m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
+                if (pcShip->GetNetId() == dwId)
+                    return pcShip;
+        }
+        else if (dwId & NETID_TABLE)
+        {
+            for (DWORD i = 0; i < m_cTableShips.GetCount(); i++)
+                if (m_cTableShips[i]->GetNetId() == dwId)
+                    return m_cTableShips[i];
         }
         return NULL;
     }
