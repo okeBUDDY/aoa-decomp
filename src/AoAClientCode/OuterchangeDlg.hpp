@@ -1,6 +1,6 @@
 // The Outerchange window ("El Outerchango"): a tab for the account, the store
 // and the hangar, and the progress box shown while the server answers
-// (OuterchangeDlg.cpp). The class names are placeholders.
+// (OuterchangeDlg.cpp).
 #ifndef OUTERCHANGEDLG_HPP
 #define OUTERCHANGEDLG_HPP
 
@@ -28,7 +28,7 @@ class COCProgressDlg : public IOCNotify {
   }
 
   virtual void OnReply();            // 0x47AD30
-  virtual void OnStep(BYTE byStep);  // 0x47AD80 slot 20 (placeholder name)
+  virtual void OnStep(BYTE byStep);  // 0x47AD80 slot 20
 
   void Create(HWND hParent, int iReplies);
   void OnInitDialog(HWND hWnd);
@@ -51,9 +51,9 @@ class COuterchangeDlg : public IOCNotify {
 
   virtual void OnChanged();  // 0x47A590
 
-  void Open(const char* pcTitle, HWND hParent, int iArg);  // 0x47A7D0
-  void OnInitDialog(HWND hWnd);                            // 0x47A810
-  void Show();                                             // 0x47AB80
+  void Open(const char* pcTitle, HWND hParent, int iUnused);  // 0x47A7D0
+  void OnInitDialog(HWND hWnd);                               // 0x47A810
+  void Show();                                                // 0x47AB80
   void OnTab();
   // the arrow cursor back, and the font gone
   void OnClose();

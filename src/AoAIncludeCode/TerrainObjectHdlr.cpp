@@ -27,29 +27,35 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // What a placeholder item of a terrain stands for (CGfxDummy::m_dwKind).
 enum {
-  DUMMY_UNK1 = 1,
+  DUMMY_IGNORED_1 = 1,
   DUMMY_TURRET = 3,
   DUMMY_BUOY = 4,
   DUMMY_FLAG = 5,
   DUMMY_WARPGATE = 6,
   DUMMY_CUBE = 7,
-  DUMMY_UNK8 = 8,
+  DUMMY_IGNORED_8 = 8,
   DUMMY_OBJECT = 9
 };
 
 typedef CLinkIDNode<CGfxDummy, unsigned int> CGfxDummyNode;
 
-#define TERRAIN_CHECK 0xFADE1234
+#define TERRAIN_NAME_LEN 0x18  // of an object in a terrain file
+#define ASTEROID_SPIN_MIN 20
+#define ASTEROID_SPIN_MAX 60
+#define ASTEROID_SHIELD 10.0f
+#define TERRAIN_KINDS 5
+#define LINKED_OBJECTS_MAX 9  // in one packet
+#define TERRAIN_CHECK 0xFADE1234u
 
 // An object in a terrain file (0x21C bytes).
 struct STerrainRecord {
-  char m_szDatabase[0x40];  // +0x000
-  char m_szVessel[0x40];    // +0x040
-  char m_szName[0x18];      // +0x080 "---": to be made up
-  SShipState m_sState;      // +0x098
-  int m_iType;              // +0x200
-  DWORD m_dwDeathType;      // +0x204
-  DWORD m_adwUnk208[2];
+  char m_szDatabase[OBJECT_NAME_LEN];  // +0x000
+  char m_szVessel[OBJECT_NAME_LEN];    // +0x040
+  char m_szName[TERRAIN_NAME_LEN];     // +0x080 "---": to be made up
+  SShipState m_sState;                 // +0x098
+  int m_iType;                         // +0x200
+  DWORD m_dwDeathType;                 // +0x204
+  DWORD m_adwUnused[2];
   DWORD m_dwTurnRate;  // +0x210
   float m_fMaxShield;  // +0x214
   DWORD m_dwCheck;     // +0x218 TERRAIN_CHECK
@@ -57,35 +63,35 @@ struct STerrainRecord {
 
 // Which object belongs to which, in a terrain file after the objects.
 struct STerrainLink {
-  char m_szChild[0x18];   // +0x00
-  char m_szParent[0x18];  // +0x18
+  char m_szChild[TERRAIN_NAME_LEN];   // +0x00
+  char m_szParent[TERRAIN_NAME_LEN];  // +0x18
 };
 
 // The gates of a terrain follow an entry with the terrain's name.
 struct SGateEntry  // 0x58 bytes
 {
-  float m_fX;           // +0x00
-  float m_fY;           // +0x04
-  float m_fZ;           // +0x08
-  float m_fToX;         // +0x0C where it leads to
-  float m_fToY;         // +0x10
-  float m_fToZ;         // +0x14
-  char m_szName[0x40];  // +0x18
+  float m_fX;                      // +0x00
+  float m_fY;                      // +0x04
+  float m_fZ;                      // +0x08
+  float m_fToX;                    // +0x0C where it leads to
+  float m_fToY;                    // +0x10
+  float m_fToZ;                    // +0x14
+  char m_szName[OBJECT_NAME_LEN];  // +0x18
 };
 
 // The same for the docks and the cubes.
 struct SDockEntry  // 0x64 bytes
 {
-  float m_fX;           // +0x00
-  float m_fY;           // +0x04
-  float m_fZ;           // +0x08
-  float m_fDirX;        // +0x0C
-  float m_fDirY;        // +0x10
-  float m_fDirZ;        // +0x14
-  float m_fRightX;      // +0x18 not used
-  float m_fRightY;      // +0x1C
-  float m_fRightZ;      // +0x20
-  char m_szName[0x40];  // +0x24
+  float m_fX;                      // +0x00
+  float m_fY;                      // +0x04
+  float m_fZ;                      // +0x08
+  float m_fDirX;                   // +0x0C
+  float m_fDirY;                   // +0x10
+  float m_fDirZ;                   // +0x14
+  float m_fRightX;                 // +0x18 not used
+  float m_fRightY;                 // +0x1C
+  float m_fRightZ;                 // +0x20
+  char m_szName[OBJECT_NAME_LEN];  // +0x24
 };
 
 // GLOBAL: AOA_2_8_0 0x5CF940
@@ -264,8 +270,8 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
   }
 
   CStrParser cParser;
-  CStr cName(0x40);
-  CStr cText(0x20);
+  CStr cName((unsigned int)OBJECT_NAME_LEN);
+  CStr cText((unsigned int)NAME_LEN);
   CPtrIDList<CGameShip, CGfxDummy*> cShips;
   CGfxDummyNode* pcNode;
   for (pcNode = ((CGfxObj*)pcGfx)->m_cDummies.m_pcFirstNode; pcNode;
@@ -290,15 +296,15 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
     sInfo.m_vDir = vDir;
     sInfo.m_vRight = vRight;
     switch (pcDummy->m_dwKind) {
-      case DUMMY_UNK1:
-      case DUMMY_UNK8:
+      case DUMMY_IGNORED_1:
+      case DUMMY_IGNORED_8:
         break;
       case DUMMY_OBJECT:
         sInfo.m_iType = IsPassable(pcDummy) ? TERRAIN_PASSABLE : TERRAIN_SOLID;
         cParser.SetText(pcDummy->m_cName.Str());
-        cParser.GetWord(cName, 0);
+        cParser.GetWord(cName, 0u);
         if (cName.GetLength()) {
-          for (int i = cName.GetLength() - 1; i >= 0; i--) {
+          for (int i = cName.GetLength() - 1u; i >= 0; i--) {
             BYTE c = cName.m_pcStr[i];
             if (c < '0' || c > '9') {
               cName.m_pcStr[i + 1] = '\0';
@@ -310,10 +316,11 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         pcShip = AddTerrainObject("AoAObjects.odb", cName.GetBuffer(), &sInfo,
                                   false);
         if (pcShip) {
-          if (cParser.GetWordCount() > 1)
-            pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1), 1);
+          if (cParser.GetWordCount() > 1u)
+            pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1u),
+                            SETNAME_TELL_VIEWS);
           else
-            pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
+            pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
           cName.MakeLower();
           cName.Find("astr");
           CGfxObj* pcObj = pcShip->m_pcGfxObj;
@@ -328,15 +335,16 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
       case DUMMY_BUOY:
         sInfo.m_iType = TERRAIN_PASSABLE;
         pcShip = AddTerrainObject("AoAObjects.odb", "Buoy", &sInfo, false);
-        if (pcShip) pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
+        if (pcShip)
+          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
         break;
       case DUMMY_TURRET:
         sInfo.m_iType = TERRAIN_TURRET;
         switch (pcDummy->m_dwVariant) {
-          case 0:
+          case 0u:
             cName.Set("TurretA");
             break;
-          case 1:
+          case 1u:
             cName.Set("hy_tur_a");
             break;
           default:
@@ -344,14 +352,16 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
         }
         pcShip = AddTerrainObject("AoAObjects.odb", cName.GetBuffer(), &sInfo,
                                   false);
-        if (pcShip) pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
+        if (pcShip)
+          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
         break;
       case DUMMY_FLAG:
         sInfo.m_iType = TERRAIN_FLAG;
         pcShip = AddTerrainObject("AoAObjects.odb", "Flag", &sInfo, false);
         if (pcShip) {
-          pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
-          pcShip->m_sState.m_fTurnX = (float)g_pcRandom->RandInt(20, 60);
+          pcShip->SetName(pcDummy->m_cName.GetBuffer(), SETNAME_TELL_VIEWS);
+          pcShip->m_sState.m_fTurnX =
+              (float)g_pcRandom->RandInt(ASTEROID_SPIN_MIN, ASTEROID_SPIN_MAX);
         }
         break;
       case DUMMY_WARPGATE:
@@ -364,11 +374,11 @@ void CTerrainObjectHandler::CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx,
             pcShip =
                 AddTerrainObject("AoAObjects.odb", "WarpGate", &sInfo, false);
             cParser.SetText(pcDummy->m_cName.Str());
-            if (cParser.GetWordCount() > 1)
-              pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1),
-                              1);
+            if (cParser.GetWordCount() > 1u)
+              pcShip->SetName(pcDummy->m_cName.Str() + cParser.GetWordPos(1u),
+                              SETNAME_TELL_VIEWS);
             else
-              pcShip->SetName("RailHead", 1);
+              pcShip->SetName("RailHead", SETNAME_TELL_VIEWS);
           }
         }
         break;
@@ -417,13 +427,13 @@ void CTerrainObjectHandler::ReadInTerrain(const char* pcFile) {
   g_cLog.Printf("Reading terrain file [%s]", pcFile);
   STerrainRecord sRecord;
   memset(&sRecord, 0, sizeof(sRecord));
-  unsigned int uCount = 0;
-  if (fread(&uCount, sizeof(uCount), 1, pFile) <= 0) {
+  unsigned int uCount = 0u;
+  if (fread(&uCount, sizeof(uCount), 1u, pFile) <= 0u) {
     g_cLog.Printf("PANIC ::ReadInTerrain first read failed");
     return;
   }
   while (uCount) {
-    if (fread(&sRecord, sizeof(sRecord), 1, pFile) <= 0) {
+    if (fread(&sRecord, sizeof(sRecord), 1u, pFile) <= 0u) {
       g_cLog.Printf("PANIC ::ReadInTerrain premature EOF {1}");
       return;
     }
@@ -451,17 +461,17 @@ void CTerrainObjectHandler::ReadInTerrain(const char* pcFile) {
                                          sRecord.m_szVessel, &sInfo, false);
     if (pcShip) {
       if (strcmp(sRecord.m_szName, "---") == 0) {
-        char acName[0x40];
+        char acName[OBJECT_NAME_LEN];
         sprintf(acName, "%s%08lX", sRecord.m_szDatabase, pcShip->m_dwNetId);
-        pcShip->SetName(acName, 1);
+        pcShip->SetName(acName, SETNAME_TELL_VIEWS);
       } else
-        pcShip->SetName(sRecord.m_szName, 1);
+        pcShip->SetName(sRecord.m_szName, SETNAME_TELL_VIEWS);
     }
     uCount--;
   }
   STerrainLink sLink;
   memset(&sLink, 0, sizeof(sLink));
-  while (fread(&sLink, sizeof(sLink), 1, pFile)) {
+  while (fread(&sLink, sizeof(sLink), 1u, pFile)) {
     int iLimit = g_pcWorld->m_usMaxObjects;
     for (int i = 0; i < iLimit; i++) {
       if (strcmp(g_pcWorld->GetShip(i)->m_szName, sLink.m_szChild) == 0) {
@@ -491,7 +501,7 @@ static inline void WriteObject(CGameShip* pcShip, FILE* pFile) {
   sRecord.m_dwTurnRate = pcShip->m_sState.m_sLimits.m_usTurnAccelX;
   sRecord.m_fMaxShield = pcShip->GetMaxShield();
   sRecord.m_dwCheck = TERRAIN_CHECK;
-  fwrite(&sRecord, sizeof(sRecord), 1, pFile);
+  fwrite(&sRecord, sizeof(sRecord), 1u, pFile);
 }
 
 // FUNCTION: AOA_2_8_0 0x499490
@@ -502,7 +512,7 @@ void CTerrainObjectHandler::WriteOutTerrain(const char* pcFile) {
     g_cLog.Printf("[%s] could not be opened for write", pcFile);
     return;
   }
-  unsigned int uCount = 0;
+  unsigned int uCount = 0u;
   CGameShip* pcShip;
   for (pcShip = m_pFirst; pcShip; pcShip = pcShip->m_pNext) {
     if (pcShip->m_bDead)
@@ -512,12 +522,12 @@ void CTerrainObjectHandler::WriteOutTerrain(const char* pcFile) {
   }
   g_cLog.Printf("%ld entries after counting linked list", uCount);
   unsigned int i;
-  for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
+  for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
     if (g_pcWorld->GetShip(i)->m_bTerrain && g_pcWorld->GetShip(i)->m_bActive)
       uCount++;
   g_cLog.Printf("%ld entries after counting world list", uCount);
-  fwrite(&uCount, sizeof(uCount), 1, pFile);
-  unsigned int uWritten = 0;
+  fwrite(&uCount, sizeof(uCount), 1u, pFile);
+  unsigned int uWritten = 0u;
   for (pcShip = m_pFirst; pcShip; pcShip = pcShip->m_pNext) {
     if (pcShip->m_bDead) {
       g_cLog.Printf("Skipping %s (destroying)", pcShip->m_szName);
@@ -526,7 +536,7 @@ void CTerrainObjectHandler::WriteOutTerrain(const char* pcFile) {
     WriteObject(pcShip, pFile);
     uWritten++;
   }
-  for (i = 0; i < g_pcWorld->m_usMaxObjects; i++) {
+  for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++) {
     if (g_pcWorld->GetShip(i)->m_bTerrain && g_pcWorld->GetShip(i)->m_bActive) {
       WriteObject(g_pcWorld->GetShip(i), pFile);
       uWritten++;
@@ -536,11 +546,11 @@ void CTerrainObjectHandler::WriteOutTerrain(const char* pcFile) {
     g_cLog.Printf("PANIC ::WriteOutTerrain %d != %d", uCount, uWritten);
   STerrainLink sLink;
   memset(&sLink, 0, sizeof(sLink));
-  for (i = 0; i < g_pcWorld->m_usMaxObjects; i++) {
+  for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++) {
     if (g_pcWorld->GetShip(i)->m_pcParent) {
       sprintf(sLink.m_szChild, g_pcWorld->GetShip(i)->m_szName);
       sprintf(sLink.m_szParent, g_pcWorld->GetShip(i)->m_pcParent->m_szName);
-      fwrite(&sLink, sizeof(sLink), 1, pFile);
+      fwrite(&sLink, sizeof(sLink), 1u, pFile);
     }
   }
   fclose(pFile);
@@ -563,11 +573,11 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_TURRET: {
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       pcShip->m_dwDeathType = DEATH_DISABLED_TIMED;
       pcShip->m_iBlipType = BLIP_TURRET;
-      pcShip->m_fMaxShield = 10.0f;
-      pcShip->SetShieldPercent(10.0f);
+      pcShip->m_fMaxShield = ASTEROID_SHIELD;
+      pcShip->SetShieldPercent(ASTEROID_SHIELD);
       g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
       pcShip->m_iOwnTeamSlot = DISPSLOT_FRIENDLY;
       pcShip->m_iOtherTeamSlot = DISPSLOT_UNFRIENDLY;
@@ -593,7 +603,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
     }
     case TERRAIN_PASSABLE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       pcShip->m_dwDeathType = DEATH_NEVER;
       g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
       pcShip->m_iOwnTeamSlot = DISPSLOT_NEUTRAL;
@@ -636,7 +646,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       return NULL;
     case TERRAIN_WARPGATE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 0");
         return NULL;
@@ -649,7 +659,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_FLAG:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 1");
         return NULL;
@@ -662,7 +672,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_DOCK:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 2");
         return NULL;
@@ -674,7 +684,7 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
       break;
     case TERRAIN_CUBE:
       if (!m_bOffline && !bSave && !m_bAllowOnline) return NULL;
-      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0);
+      pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
       if (!pcShip) {
         g_cLog.Printf("WARNING ::AddTerrainObject 3");
         return NULL;
@@ -701,14 +711,14 @@ CGameShip* CTerrainObjectHandler::AddTerrainObject(const char* pcDatabase,
   g_pcFlightEngine->UpdateAxes(&pcShip->m_sState);
   g_pcFlightEngine->UpdateServerAxes(&pcShip->m_sState);
   pcShip->m_bTerrain = true;
-  pcShip->m_bUnk2e4 = false;
+  pcShip->m_bUnusedB = false;
   pcShip->SetTerrainType(psInfo->m_iType);
   pcShip->SetTerrainExtraInfo(psInfo);
   pcShip->SetAttitudeByTeam(g_pcWorld->GetSelf()->m_pTeam);
   pcShip->Activate();
-  pcShip->SetName(pcName, 1);
+  pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   g_pcWorld->ChangeObjectVessel(pcShip, pcName, pcDatabase);
-  pcShip->Update2(0);
+  pcShip->SyncModel(0u);
   g_pcWorld->UpdateWarnings(1);
   if (bSave) WriteOutTerrain("temp.trn");
   return pcShip;
@@ -793,12 +803,12 @@ void CTerrainObjectHandler::UpdateTurretGroups() {
       }
     }
     if (psGroup->m_bNowActive != psGroup->m_bActive) {
-      char acText[0x100];
+      char acText[TEXT_LEN];
       DWORD adwTurrets[GROUP_TURRETS];
       int iTurrets;
       psGroup->m_bActive = psGroup->m_bNowActive;
       for (iTurrets = 0; iTurrets < GROUP_TURRETS; iTurrets++)
-        adwTurrets[iTurrets] = 0;
+        adwTurrets[iTurrets] = 0u;
       iTurrets = 0;
       for (psChild = psGroup->m_psChildren; psChild;
            psChild = psChild->m_psNext)
@@ -855,7 +865,7 @@ void CTerrainObjectHandler::SetTurnRate(SShipState* psState, int iRate) {
 void CTerrainObjectHandler::SetName(SShipState* psState, const char* pcName) {
   CGameShip* pcShip = FindTerrain(psState);
   if (pcShip) {
-    pcShip->SetName(pcName, 1);
+    pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
     g_cLog.Printf("setting name to [%s]", pcShip->m_szName);
   } else
     g_cLog.Printf("No terrain selected");
@@ -879,7 +889,7 @@ void CTerrainObjectHandler::SetDamage(SShipState* psState, DWORD dwDamage) {
 void CTerrainObjectHandler::SetDeathType(SShipState* psState, int iType) {
   CGameShip* pcShip = FindTerrain(psState);
   if (pcShip) {
-    if (iType < 5) {
+    if (iType < TERRAIN_KINDS) {
       pcShip->m_dwDeathType = iType;
       g_cLog.Printf("setting death type to [%.2f]", iType);
     } else
@@ -893,7 +903,7 @@ void CTerrainObjectHandler::SetDeathType(SShipState* psState, int iType) {
 void CTerrainObjectHandler::SetKineticsByPacket(const BYTE* pbMsg) {
   g_cLog.Printf("CTerrainObjectHandler::SetKineticsByPacket");
   STerrainKinetics* psData = (STerrainKinetics*)pbMsg;
-  for (int i = 0; psData[i].m_dwNetId && i < 9; i++) {
+  for (int i = 0; psData[i].m_dwNetId && i < LINKED_OBJECTS_MAX; i++) {
     for (CGameShip* pcShip = m_pFirst; pcShip; pcShip = pcShip->m_pNext) {
       if (pcShip->m_dwNetId == psData[i].m_dwNetId) {
         SShipState* psState = &pcShip->m_sState;
@@ -916,7 +926,7 @@ void CTerrainObjectHandler::SetKineticsByPacket(const BYTE* pbMsg) {
 // ?BuildGroups@CTerrainObjectHandler@@QAEXXZ
 void CTerrainObjectHandler::BuildGroups() {
   FreeGroups();
-  for (WORD i = 0; i < g_pcWorld->m_usMaxObjects; i++) {
+  for (WORD i = 0u; i < g_pcWorld->m_usMaxObjects; i++) {
     CGameShip* pcShip = g_pcWorld->GetShip(i);
     if (pcShip->m_pcParent) {
       while (pcShip->m_pcParent->m_pcParent)
@@ -965,14 +975,14 @@ CGameShip* CTerrainObjectHandler::GetLast() {
 // ?Add@CTerrainObjectHandler@@QAEPAVCGameShip@@PBD@Z
 CGameShip* CTerrainObjectHandler::Add(const char* pcName) {
   CGameShip* pcShip = new CGameShip;
-  if (pcName) pcShip->SetName(pcName, 1);
+  if (pcName) pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   pcShip->Reset();
   pcShip->m_bLogHits = false;
   pcShip->m_bTerrain = true;
   pcShip->SetTerrainType(TERRAIN_SOLID);
   pcShip->m_pNext = m_pFirst;
   m_pFirst = pcShip;
-  pcShip->m_pUnk180 = NULL;
+  pcShip->m_pUnused = NULL;
   pcShip->m_dwNetId = NewId();
 #line 1755
   AOA_ASSERT(g_pcWorld);
@@ -1039,7 +1049,7 @@ void CTerrainObjectHandler::AddArenaObjects() {
         sInfo.m_vGateExit.z = s_asGates[i].m_fToZ;
         CGameShip* pcShip =
             AddTerrainObject("AoAObjects.odb", "WarpGate", &sInfo, false);
-        pcShip->SetName(s_asGates[i].m_szName, 1);
+        pcShip->SetName(s_asGates[i].m_szName, SETNAME_TELL_VIEWS);
       }
       break;
     }
@@ -1059,7 +1069,7 @@ void CTerrainObjectHandler::AddArenaObjects() {
         sInfo.m_vRight.z = s_asDocks[i].m_fDirZ;
         CGameShip* pcShip =
             AddTerrainObject("AoAObjects.odb", "Dock01", &sInfo, false);
-        pcShip->SetName(s_asDocks[i].m_szName, 1);
+        pcShip->SetName(s_asDocks[i].m_szName, SETNAME_TELL_VIEWS);
       }
     }
   }
@@ -1078,7 +1088,7 @@ void CTerrainObjectHandler::AddArenaObjects() {
         sInfo.m_vRight.z = s_asCubes[i].m_fDirZ;
         CGameShip* pcShip =
             AddTerrainObject("AoAObjects.odb", "Cube", &sInfo, false);
-        pcShip->SetName(s_asCubes[i].m_szName, 1);
+        pcShip->SetName(s_asCubes[i].m_szName, SETNAME_TELL_VIEWS);
       }
     }
   }

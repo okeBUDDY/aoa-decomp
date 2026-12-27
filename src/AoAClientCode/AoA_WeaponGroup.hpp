@@ -1,7 +1,7 @@
 // The window that says which guns fire together (original:
 // D:\dv\aoa\src\AoAClientCode\AoA_WeaponGroup.cpp, 0x420870-0x4224EF, vtable
 // 0x5945B8). CWeaponGroupDisp, LinkToObject, m_pcImgFrame and m_pcImgGunA are
-// the original's names, the others are placeholders.
+// the original's names.
 #ifndef AOA_WEAPONGROUP_HPP
 #define AOA_WEAPONGROUP_HPP
 
@@ -13,6 +13,8 @@
 #include "GunSystemData.hpp"
 #include "VarArray.hpp"
 #include "WinMgr.hpp"
+
+#define WEAPONGROUP_LIST_MIN_HEIGHT 20  // below the guns
 
 class CKeyMgr;
 
@@ -71,7 +73,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
             m_iGuns * m_iGunWidth - m_rcInner.GetWidth() + m_rcWin.GetWidth();
       if (iWidth < (int)m_pcImgFrame->GetSurfWidth())
         iWidth = m_pcImgFrame->GetSurfWidth();
-      int iHeight = m_iTopHeight + 20;
+      int iHeight = m_iTopHeight + WEAPONGROUP_LIST_MIN_HEIGHT;
       if (iHeight < (int)m_pcImgFrame->GetSurfHeight())
         iHeight = m_pcImgFrame->GetSurfHeight();
       SetMinSize(iWidth, iHeight);
@@ -119,7 +121,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
   int m_iGapBottom;                // +0x14C below them, for the names
   int m_iTopHeight;                // +0x150 of the part above the table
   int m_iTableHeight;              // +0x154
-  int m_iUnk158;                   // +0x158
+  int m_iUnusedMargin;             // +0x158
   int m_iGuns;                     // +0x15C
   int m_iGunWidth;                 // +0x160 of a gun's picture
   int m_iGunHeight;                // +0x164
@@ -136,7 +138,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
   SRect m_rcInner;                 // +0x9D0 on the window
   SRect m_rcTable;                 // +0x9E0 on the window
   SRect m_rcScroll;                // +0x9F0 on the window
-  SRect m_rcUnka00;                // +0xA00
+  SRect m_rcUnused;                // +0xA00
   POINT m_sTitlePos;               // +0xA10
   // parts of the picture
   SRect m_rcTitle;        // +0xA18
@@ -149,6 +151,6 @@ class CWeaponGroupDisp : public CGfxWinBase,
 };
 
 typedef char
-    CWeaponGroupDispSizeCheck[sizeof(CWeaponGroupDisp) == 0xA70 ? 1 : -1];
+    CWeaponGroupDispSizeCheck[sizeof(CWeaponGroupDisp) == 0xA70u ? 1 : -1];
 
 #endif

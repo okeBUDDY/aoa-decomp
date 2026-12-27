@@ -7,28 +7,36 @@
 #include "WinTypes.hpp"
 
 // a pyramid: four corners and a tip
-#define PYRAMID_VERTICES 5
-#define PYRAMID_INDICES 12
+#define PYRAMID_VERTICES 5u
+#define PYRAMID_INDICES 12u
 #define PYRAMID_HEIGHT 25.0f
+#define NO_MAX_SIZE 9999999.0f
+#define DEFAULT_QUAD_SIZE 10.0f
+#define MIN_VIEW_DIST 0.001f
+#define MIN_MESH_ANGLE_SIZE 10.0f  // pixels, smaller ones count as points
+#define PYRAMID_CORNERS 5
+#define PYRAMID_TOP 4u  // the last of them
+// more than 60 degrees beside the view is not drawn
+#define LEAST_VIEW_COS 0.5f
 
 // FUNCTION: AOA_2_8_0 0x53CE70
 // ??0CDxQuad@@QAE@XZ
 CDxQuad::CDxQuad() : m_cPlace(true) {
-  m_uId = 0;
-  m_dwUnk08 = 0;
+  m_uId = 0u;
+  m_dwUnused = 0u;
   m_bShown = true;
-  m_uBlock = 0;
+  m_uBlock = 0u;
   m_fSpin = 0.0f;
   m_fAngle = 0.0f;
   m_fMinSize = -1.0f;
-  m_fMaxSize = 9999999.0f;
+  m_fMaxSize = NO_MAX_SIZE;
   m_eShape = ceRectangle;
   m_bStands = false;
   m_bTurns = true;
   m_bUpright = false;
   m_bVisible = false;
-  m_sSize.m_fWidth = 10.0f;
-  m_sSize.m_fHeight = 10.0f;
+  m_sSize.m_fWidth = DEFAULT_QUAD_SIZE;
+  m_sSize.m_fHeight = DEFAULT_QUAD_SIZE;
   m_vPos.Set(0.0f, 0.0f, 0.0f);
   m_vRight.Set(-1.0f, 0.0f, 0.0f);
   m_vUp.Set(0.0f, 0.0f, 1.0f);
@@ -38,7 +46,7 @@ CDxQuad::CDxQuad() : m_cPlace(true) {
   m_sMaxUV.v = 1.0f;
   m_fDist = -1.0f;
   m_bPart = false;
-  m_sColor.Set(0xFF, 0xFF, 0xFF, 0xFF);
+  m_sColor.Set(COLOR_MAX, COLOR_MAX, COLOR_MAX, COLOR_MAX);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x53CF70
@@ -112,7 +120,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_vToQuad.SetDiff(vPos, (const CVector&)psView->m_vPos);
   m_fDist = m_vToQuad.GetLenRoot();
   float fDist = m_fDist;
-  if (fDist < 0.001f) {
+  if (fDist < MIN_VIEW_DIST) {
     m_bVisible = false;
     return false;
   }
@@ -138,15 +146,15 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
     fSize = m_fMaxSize;
   }
 
-  if (!(fSize > 10.0f && m_bPart)) {
+  if (!(fSize > MIN_MESH_ANGLE_SIZE && m_bPart)) {
     float fCos =
         m_vToQuad.Dot(psView->m_cFrame.m_vDir.x, psView->m_cFrame.m_vDir.y,
                       psView->m_cFrame.m_vDir.z);
-    if (fCos <= 0.5f) {
+    if (fCos <= LEAST_VIEW_COS) {
       m_bVisible = false;
       return false;
     }
-    if (fScreenSize > 10.0f)
+    if (fScreenSize > MIN_MESH_ANGLE_SIZE)
       fCos = cosf((float)acos(fCos) - asinf(fSize * 0.5f / m_fDist));
     if (fCos != 0.0f && fCos < psView->m_fMinCos) {
       m_bVisible = false;
@@ -172,7 +180,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   }
   if (m_fSpin != 0.0f) {
     m_cPlace.RotateDir(m_fAngle);
-    m_fAngle += m_fSpin * (psView->m_dwElapsed / 1000.0f);
+    m_fAngle += m_fSpin * (psView->m_dwElapsed / MS_PER_SECOND_F);
     if (m_fAngle >= MATRIX_PI * 2) m_fAngle -= MATRIX_PI * 2;
   }
   m_bVisible = true;
@@ -186,8 +194,8 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
 bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
                    WORD wBase, WORD* pwVertices, WORD* pwIndices) {
   if (!IsDrawn()) {
-    *pwVertices = 0;
-    *pwIndices = 0;
+    *pwVertices = 0u;
+    *pwIndices = 0u;
     return true;
   }
 
@@ -204,32 +212,34 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
   vUp = (const CVector&)m_cPlace.m_vUp * fHalfHeight;
 
   if (m_eShape == ceRectangle) {
-    *pwVertices = 4;
-    *pwIndices = 6;
+    *pwVertices = RECT_CORNERS;
+    *pwIndices = INDICES_PER_RECT;
     if (pcList->GetVertexCount() - wFirstVertex < *pwVertices) return false;
-    if (pcList->m_cIndices.GetCount() - wFirstIndex < 6) return false;
+    if (pcList->m_cIndices.GetCount() - wFirstIndex < INDICES_PER_RECT)
+      return false;
 
     *pfVertex++ = vPos.x - vRight.x + vUp.x;
     *pfVertex++ = vPos.y - vRight.y + vUp.y;
     *pfVertex = vPos.z - vRight.z + vUp.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x + vRight.x + vUp.x;
     *pfVertex++ = vPos.y + vRight.y + vUp.y;
     *pfVertex = vPos.z + vRight.z + vUp.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x + vRight.x - vUp.x;
     *pfVertex++ = vPos.y + vRight.y - vUp.y;
     *pfVertex = vPos.z + vRight.z - vUp.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x - vRight.x - vUp.x;
     *pfVertex++ = vPos.y - vRight.y - vUp.y;
     *pfVertex = vPos.z - vRight.z - vUp.z;
     pcList->SetTexCoords(wFirstVertex, 0, &m_sMinUV.u, &m_sMaxUV.u);
     if (pcList->HasDiffuse())
-      pcList->SetColor(wFirstVertex, 4, m_sColor.GetARGB());
-    for (WORD i = 0; i < 6; i++) {
-      WORD wCorner = i % 6;
-      *pwIndex++ = (wCorner >> 2) + wCorner % 3 + wBase + i / 6 * 4;
+      pcList->SetColor(wFirstVertex, RECT_CORNERS, m_sColor.GetARGB());
+    for (WORD i = 0u; i < INDICES_PER_RECT; i++) {
+      WORD wCorner = i % INDICES_PER_RECT;
+      *pwIndex++ = (wCorner >> 2) + wCorner % TRIANGLE_CORNERS + wBase +
+                   i / INDICES_PER_RECT * RECT_CORNERS;
     }
   } else if (m_eShape == cePyramid) {
     *pwVertices = PYRAMID_VERTICES;
@@ -241,19 +251,19 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     *pfVertex++ = vPos.x + vUp.x - vRight.x;
     *pfVertex++ = vPos.y + vUp.y - vRight.y;
     *pfVertex = vPos.z + vUp.z - vRight.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x + vUp.x + vRight.x;
     *pfVertex++ = vPos.y + vUp.y + vRight.y;
     *pfVertex = vPos.z + vUp.z + vRight.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x - vUp.x + vRight.x;
     *pfVertex++ = vPos.y - vUp.y + vRight.y;
     *pfVertex = vPos.z - vUp.z + vRight.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x - vUp.x - vRight.x;
     *pfVertex++ = vPos.y - vUp.y - vRight.y;
     *pfVertex = vPos.z - vUp.z - vRight.z;
-    pfVertex += uStride - 2;
+    pfVertex += uStride - 2u;
     *pfVertex++ = vPos.x + m_cPlace.m_vDir.x * PYRAMID_HEIGHT;
     *pfVertex++ = vPos.y + m_cPlace.m_vDir.y * PYRAMID_HEIGHT;
     *pfVertex = vPos.z + m_cPlace.m_vDir.z * PYRAMID_HEIGHT;
@@ -267,7 +277,7 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     sMiddle.u = (m_sMinUV.u + m_sMaxUV.u) * 0.5f;
     sMiddle.v = (m_sMinUV.v + m_sMaxUV.v) * 0.5f;
     float* pfUV = pcList->GetUV(wFirstVertex);
-    unsigned int uSkip = uStride - 1;
+    unsigned int uSkip = uStride - 1u;
     *pfUV++ = fMinU;
     *pfUV = fMinV;
     pfUV += uSkip;
@@ -283,11 +293,11 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     *pfUV++ = sMiddle.u;
     *pfUV = sMiddle.v;
     if (pcList->HasDiffuse())
-      pcList->SetColor(wFirstVertex, 5, m_sColor.GetARGB());
-    for (WORD w = 0; w < 4; w++) {
-      *pwIndex++ = wBase + 4;
+      pcList->SetColor(wFirstVertex, PYRAMID_CORNERS, m_sColor.GetARGB());
+    for (WORD w = 0u; w < RECT_CORNERS; w++) {
+      *pwIndex++ = wBase + PYRAMID_TOP;
       *pwIndex++ = wBase + w;
-      *pwIndex++ = wBase + (w + 1) % 4;
+      *pwIndex++ = wBase + (w + 1) % RECT_CORNERS;
     }
   }
   return true;

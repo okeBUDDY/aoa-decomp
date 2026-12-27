@@ -1,5 +1,4 @@
-// The missile and torpedo system (0x4DD720 to 0x4DE0E0). Placeholder names,
-// also of the file.
+// The missile and torpedo system (0x4DD720 to 0x4DE0E0).
 #ifndef MISSILESYSTEMDATA_HPP
 #define MISSILESYSTEMDATA_HPP
 
@@ -35,16 +34,16 @@ class CMissileSystemData : public CShipSystem {
   float m_fCracking;   // +0xD4 its damage (names from a log text)
   float m_fDeharm;     // +0xD8
   DWORD m_dwLifeTime;  // +0xDC ms
-  // +0xE0 percent, how well the missile flies (placeholder name)
+  // +0xE0 percent, how well the missile flies
   DWORD m_dwAccuracy;
-  float m_fUnke4;      // +0xE4
-  DWORD m_dwMinRange;  // +0xE8 not fired at anything nearer (placeholder name)
-  DWORD m_dwRange;  // +0xEC how near it has to be to go off (placeholder name)
-  DWORD m_dwUnkf0;  // +0xF0
-  float m_fECCM;    // +0xF4
-  DWORD m_dwUnkf8;  // +0xF8
-  DWORD m_dwFuse;   // +0xFC what sets a torpedo off, CTorpedoAI::EFuse
-  int m_iKind;      // +0x100 1 to 4, 4 is TUNED_KIND_TORPEDO
+  float m_fUnused;        // +0xE4
+  DWORD m_dwMinRange;     // +0xE8 not fired at anything nearer
+  DWORD m_dwRange;        // +0xEC how near it has to be to go off
+  DWORD m_dwUnusedTimeA;  // +0xF0
+  float m_fECCM;          // +0xF4
+  DWORD m_dwUnusedTimeB;  // +0xF8
+  DWORD m_dwFuse;         // +0xFC what sets a torpedo off, CTorpedoAI::EFuse
+  int m_iKind;            // +0x100 1 to 4, 4 is TUNED_KIND_TORPEDO
 };
 
 #endif

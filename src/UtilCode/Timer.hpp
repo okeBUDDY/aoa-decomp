@@ -1,5 +1,4 @@
-// Millisecond tick timer (GetTickCount). Class and member names are
-// placeholders.
+// Millisecond tick timer (GetTickCount).
 #ifndef TIMER_HPP
 #define TIMER_HPP
 

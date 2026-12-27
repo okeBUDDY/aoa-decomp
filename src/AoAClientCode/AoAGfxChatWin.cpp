@@ -1,5 +1,4 @@
-// AoAClientCode\AoAGfxChatWin.cpp: the in-game chat window. Placeholder names
-// except where the header says otherwise.
+// AoAClientCode\AoAGfxChatWin.cpp: the in-game chat window.
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "LogFile.hpp"
 #include "GameWndMgr.hpp"
@@ -20,7 +19,7 @@
 #include "Dx7Api.hpp"
 #include "Str.hpp"
 #include "Timer.hpp"
-#line 75 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAGfxChatWin.cpp"
+#line 20 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAGfxChatWin.cpp"
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
   if (m_rcWin.left == 0 && m_rcWin.top == 0)
@@ -29,6 +28,61 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
 
 extern CTimer* g_pcTime;                    // 0x5E350C
 void ShowSceneMessage(const char* pcText);  // 0x449CD0
+
+// comm0000.tga, the picture of the window, cut into its corners
+#define PIC_LEFT_PART 170  // right end of the parts on the left
+#define PIC_TOP_HEIGHT 13
+#define PIC_BOTTOM_TOP 103
+#define PIC_BOTTOM_HEIGHT 27
+#define EDGE_LEFT_WIDTH 3
+#define EDGE_RIGHT_WIDTH 13
+
+// the places in it
+#define SLIDER_POS 193, 10
+#define SLIDER_SIZE 5, 95
+#define TABLE_POS 4, 10
+#define TABLE_SIZE 186, 95
+#define EDIT_POS 14, 113
+#define EDIT_SIZE 174, 11
+#define GROUND_POS 3, 7
+#define GROUND_SIZE 188, 101
+#define NEXT_WIN_GAP 5  // to a private window that has no place yet
+
+#define CHAT_FONT CStr("Verdana"), 9, 6
+#define NAME_COL_CHARS 15
+#define DISPOSITION_COL_MARGIN 6  // beside its one letter
+#define TEAM_COL_MARGIN 4
+#define EDIT_ROWS 3u
+#define FOCUS_STEPS 10       // of the picture, when the focus comes or goes
+#define FOCUS_STEP_TIME 24u  // ms
+#define LOG_FILES 10
+#define PRINT_MAX 0x400u
+#define FILTER_ANYTHING 0xFFu  // compares all parts, FILTER_TEAMS and so on
+#define SHORT_TEXT 4u          // a shorter one of equal characters is not sent
+
+// the slider's buttons and arrows
+#define SLIDER_BTN_HEIGHT 5
+#define ARROW_MIDDLE 2     // from the left edge
+#define ARROW_ROW_WIDTH 3  // the thumb too
+#define ARROW_BASE_WIDTH 5
+
+#define GROUND_COLOR 0x18, 0x1B, 0x26
+#define EDIT_BACK_COLOR 0, 10, 10
+#define BAR_COLOR 0x31, 0x42, 0x67
+#define BAR_DARK_COLOR 0x1F, 0x2A, 0x42
+#define BAR_LIGHT_COLOR 0x85, 0x85, 0x85
+#define BAR_EDGE_COLOR 0x31, 0x2F, 0x26
+
+// the color of a message by the ones it went to; SENT: our own
+#define ERROR_COLOR 0xC3, 0xB9, 0x14
+#define DEFAULT_COLOR 0x63, 0x7D, 0xE7
+#define COMMAND_COLOR 0x8E, 0xE9, 0x96
+#define STATION_COLOR 0xF5, 0x85, 0, 0xFF
+#define SENT_COLOR 0x6C, 0x62, 0x88
+#define PRIVATE_COLOR 0xBF, 0x77, 0xE1
+#define SQUAD_SENT_COLOR 0x3A, 0x9E, 0x88
+#define SQUAD_COLOR 0x5B, 0xBF, 0xE1
+#define SYSTEM_COLOR 0x8E, 0xE9, 0x96
 
 // which cells of a row open a window of their own when double-clicked
 enum { CHATROW_DISPOSITION = 4, CHATROW_NAME = 8 };
@@ -53,25 +107,25 @@ static CStr s_acImageNames[2] = {"comm0000.tga", "commanm1.tga"};
 // FUNCTION: AOA_2_8_0 0x422570
 // ??0CGfxChatWin@@QAE@XZ
 CGfxChatWin::CGfxChatWin() {
-  m_iUnk9e8 = 0;
-  m_bUnk9f0 = false;
-  m_bUnk9f1 = true;
-  m_bUnk9f2 = true;
+  m_iUnused = 0;
+  m_bUnusedA = false;
+  m_bUnusedB = true;
+  m_bUnusedC = true;
   m_cPrivates.SetSimpleCopy(true);
   m_cListeners.SetSimpleCopy(true);
-  m_bUnkad8 = true;
+  m_bUnusedOption = true;
   m_bKeepFocus = false;
-  m_bFlag30 = false;
-  m_bFlag31 = false;
+  m_bUnusedState = false;
+  m_bUnusedState2 = false;
   m_iFirstStep = 0;
   m_iLastStep = 0;
-  m_dwStepTime = 0;
+  m_dwStepTime = 0u;
   m_bScrollLock = false;
   ClearBackColor();
-  SetFont(CStr("Verdana"), 9, 6);
-  m_sGroundColor.m_sColor.SetRGB(0x18, 0x1B, 0x26);
+  SetFont(CHAT_FONT);
+  m_sGroundColor.m_sColor.SetRGB(GROUND_COLOR);
   m_cPrivates.SetSimpleCopy(true);
-  m_cEdits.SetSize(1);
+  m_cEdits.SetSize(1u);
 
   m_cTable.SetText("Incoming Message Table");
   AddChild(&m_cTable, true);
@@ -87,55 +141,55 @@ CGfxChatWin::CGfxChatWin() {
   m_iFixedWidth = 0;
   SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Name"), -1);
   s_iSenderField = psColumn->lColumn;
-  psColumn->m_iWidth = GetFont()->m_iWidth * 15;
+  psColumn->m_iWidth = GetFont()->m_iWidth * NAME_COL_CHARS;
   m_iFixedWidth += psColumn->m_iWidth;
   psColumn->m_bHover = true;
   psColumn = m_cTable.AddColumn(CStr("Disposition"), -1);
   s_iDispositionField = psColumn->lColumn;
-  psColumn->m_iWidth = GetFont()->m_iWidth + 6;
+  psColumn->m_iWidth = GetFont()->m_iWidth + DISPOSITION_COL_MARGIN;
   m_iFixedWidth += psColumn->m_iWidth;
   psColumn->m_bHidden = true;
   psColumn = m_cTable.AddColumn(CStr("GroupID"), -1);
   psColumn->m_bHover = true;
   s_iTeamField = psColumn->lColumn;
-  psColumn->m_iWidth = GetFont()->m_iWidth + 4;
+  psColumn->m_iWidth = GetFont()->m_iWidth + TEAM_COL_MARGIN;
   m_iFixedWidth += psColumn->m_iWidth;
   psColumn = m_cTable.AddColumn(CStr("Messages"), -1);
   s_iMsgField = psColumn->lColumn;
 
   m_bEditable = true;
   CGfxTxtWin* pcEdit;
-  m_cEdits[0] = pcEdit = new CGfxTxtWin(CStr("Commands"));
-  AddChild(m_cEdits[0], true);
+  m_cEdits[0u] = pcEdit = new CGfxTxtWin(CStr("Commands"));
+  AddChild(m_cEdits[0u], true);
   pcEdit->m_bDragX = false;
   pcEdit->m_bDragY = false;
   pcEdit->m_bSizeX = false;
   pcEdit->m_bSizeY = false;
   pcEdit->SetPadding(1, 0);
-  pcEdit->SetBackColor(SGfxColor(0, 10, 10));
+  pcEdit->SetBackColor(SGfxColor(EDIT_BACK_COLOR));
   pcEdit->m_bShowCursor = true;
-  pcEdit->m_bUnk4b6 = false;
+  pcEdit->m_bUnusedFlag = false;
   pcEdit->m_bShowTail = true;
   pcEdit->m_bFollowLast = true;
-  pcEdit->m_uMaxRows = 3;
+  pcEdit->m_uMaxRows = EDIT_ROWS;
   pcEdit->m_bRedrawOnFocus = false;
   pcEdit->m_bEditable = true;
   pcEdit->SetNotify(this);
   m_iLines = 0;
 
-  m_cImages.SetSize(2);
+  m_cImages.SetSize(sizeof(s_acImageNames) / sizeof(s_acImageNames[0]));
   int iImages = m_cImages.GetCount();
   for (int i = 0; i < iImages; i++) m_cImages[i] = new CDxSurface;
 
   AddChild(&m_cTable.m_cSlider, false);
-  m_cTable.m_cSlider.SetUpSize(5);
-  m_cTable.m_cSlider.SetDownSize(5);
+  m_cTable.m_cSlider.SetUpSize(SLIDER_BTN_HEIGHT);
+  m_cTable.m_cSlider.SetDownSize(SLIDER_BTN_HEIGHT);
   m_cTable.m_cSlider.SetVisibleParts(true, true, true);
   m_cTable.m_cSlider.SetHasHover(true);
-  m_sBarColor.m_sColor.SetRGB(0x31, 0x42, 0x67);
-  m_sBarDark.m_sColor.SetRGB(0x1F, 0x2A, 0x42);
-  m_sBarLight.m_sColor.SetRGB(0x85, 0x85, 0x85);
-  m_sBarEdge.m_sColor.SetRGB(0x31, 0x2F, 0x26);
+  m_sBarColor.m_sColor.SetRGB(BAR_COLOR);
+  m_sBarDark.m_sColor.SetRGB(BAR_DARK_COLOR);
+  m_sBarLight.m_sColor.SetRGB(BAR_LIGHT_COLOR);
+  m_sBarEdge.m_sColor.SetRGB(BAR_EDGE_COLOR);
   m_cLog.SetFlags(LOG_OVERWRITE | LOG_NEWHEADER);
 }
 
@@ -154,7 +208,7 @@ CGfxChatWin::~CGfxChatWin() {
 // FUNCTION: AOA_2_8_0 0x422DA0
 // ?AddListener@CGfxChatWin@@QAEXPAVIChatLineNotify@@@Z
 void CGfxChatWin::AddListener(IChatLineNotify* pcListener) {
-  for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
     if (m_cListeners[i] == pcListener) return;
   m_cListeners.Add(pcListener);
 }
@@ -162,7 +216,7 @@ void CGfxChatWin::AddListener(IChatLineNotify* pcListener) {
 // FUNCTION: AOA_2_8_0 0x422ED0
 // ?ToggleFocus@CGfxChatWin@@UAEXXZ
 void CGfxChatWin::ToggleFocus() {
-  for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++) {
     if (m_cPrivates[i]->m_bFocused) {
       m_cPrivates[i]->Unfocus(true);
       return;
@@ -177,8 +231,8 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
                                           CTargetFilter* pcTarget) {
   CPrivateChatWin* pcWin = NULL;
   if (pcTarget) {
-    for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++)
-      if (m_cPrivates[i]->m_cTarget.IsSame(pcTarget, 0xFF)) {
+    for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++)
+      if (m_cPrivates[i]->m_cTarget.IsSame(pcTarget, FILTER_ANYTHING)) {
         pcWin = m_cPrivates[i];
         break;
       }
@@ -186,7 +240,7 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
   }
   if (!pcWin) {
     // one called so, or one that is not in use
-    for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++) {
       CPrivateChatWin* pcTest = m_cPrivates[i];
       bool bSame = pcTest->m_cText == pcName;
       if ((!pcTest->IsListShown() && !pcTest->m_bVisible) || bSame) {
@@ -218,25 +272,25 @@ CPrivateChatWin* CGfxChatWin::OpenPrivate(const char* pcName, bool bShowList,
 CPrivateChatWin* CGfxChatWin::FindBest(CTargetFilter* pcTarget, bool bVisible) {
   CPrivateChatWin* pcBest = NULL;
   int iBest = 0;
-  for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++) {
     int iSame = 0;
     int iNeither = 0;
     CPrivateChatWin* pcWin = m_cPrivates[i];
     if (pcWin->m_bVisible != bVisible) continue;
     if (pcTarget->IsPlayersOn()) {
-      if (pcWin->m_cTarget.HasPlayerId(pcTarget->m_cPlayerIds[0])) iSame++;
+      if (pcWin->m_cTarget.HasPlayerId(pcTarget->m_cPlayerIds[0u])) iSame++;
     } else if (!pcWin->m_cTarget.IsPlayersOn())
       iNeither++;
     if (pcTarget->IsTeamsOn()) {
-      if (pcWin->m_cTarget.HasTeamTag(pcTarget->m_cTeamTags[0])) iSame++;
+      if (pcWin->m_cTarget.HasTeamTag(pcTarget->m_cTeamTags[0u])) iSame++;
     } else if (!pcWin->m_cTarget.IsTeamsOn())
       iNeither++;
     if (pcTarget->IsDispsOn()) {
-      if (pcWin->m_cTarget.HasDisp(pcTarget->m_cDisps[0])) iSame++;
+      if (pcWin->m_cTarget.HasDisp(pcTarget->m_cDisps[0u])) iSame++;
     } else if (!pcWin->m_cTarget.IsDispsOn())
       iNeither++;
     if (pcTarget->IsSquadsOn()) {
-      if (pcWin->m_cTarget.HasSquad(pcTarget->m_cSquads[0].Str())) iSame++;
+      if (pcWin->m_cTarget.HasSquad(pcTarget->m_cSquads[0u].Str())) iSame++;
     } else if (!pcWin->m_cTarget.IsSquadsOn())
       iNeither++;
     if (iSame) {
@@ -262,7 +316,7 @@ void CGfxChatWin::SendText(SChatMsg* psMsg, const char* pcText) {
       AddLine(&sLine, pcText + psMsg->m_iTextStart);
   } else {
     sLine.m_cName.Set("-(Error)");
-    sLine.m_sColor.SetRGB(0xC3, 0xB9, 0x14);
+    sLine.m_sColor.SetRGB(ERROR_COLOR);
     if (psMsg->m_cTarget.IsAllOn())
       AddLine(&sLine, "-Invalid message-");
     else if (psMsg->m_cTarget.IsPlayersOn())
@@ -279,7 +333,7 @@ void CGfxChatWin::SendText(SChatMsg* psMsg, const char* pcText) {
       AddLine(&sLine, cError.m_pcStr);
     }
   }
-  for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
     m_cListeners[i]->OnChatLine(&sLine, pcText);
 }
 
@@ -293,7 +347,7 @@ void CGfxChatWin::Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText) {
   sLine.m_dwFrom = dwFrom;
   FillLine(&sLine, psMsg, pcText, false);
   AddLine(&sLine, pcText);
-  for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
     m_cListeners[i]->OnChatLine(&sLine, pcText);
 
   CPrivateChatWin* pcWin = FindBest(&psMsg->m_cTarget, true);
@@ -321,78 +375,78 @@ void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg,
                            const char* pcText, bool bSent) {
 #line 470
   AOA_ASSERT(psRet);
-  psRet->m_dwDisp = 0;
+  psRet->m_dwDisposition = 0u;
   CPlayer* pcSelf = g_pcWorld->FindSelfByNetId(psRet->m_dwFrom);
   DWORD dwFrom = psRet->m_dwFrom;
-  if (pcSelf) psRet->m_dwDisp = pcSelf->m_iDisposition;
-  psRet->m_sColor.SetRGB(0x63, 0x7D, 0xE7);
+  if (pcSelf) psRet->m_dwDisposition = pcSelf->m_iDisposition;
+  psRet->m_sColor.SetRGB(DEFAULT_COLOR);
   if (psMsg->m_cTarget.IsAllOn()) {
-    if (dwFrom && psRet->m_dwDisp)
-      psRet->m_sColor = g_cDispMgr.m_cInfos[psRet->m_dwDisp]
+    if (dwFrom && psRet->m_dwDisposition)
+      psRet->m_sColor = g_cDispMgr.m_cInfos[psRet->m_dwDisposition]
                             .m_asColors[DISPCOLOR_PLAIN]
                             .m_sColor;
     else
       psRet->m_cName.Set("-");
   } else if (psMsg->m_cTarget.IsCommandOn()) {
-    psRet->m_sColor.SetRGB(0x8E, 0xE9, 0x96);
+    psRet->m_sColor.SetRGB(COMMAND_COLOR);
     if (!dwFrom) psRet->m_cName.Set("-(Command)");
   } else if (psMsg->m_cTarget.HasConditions(2)) {
     if (!dwFrom) psRet->m_cName.Set("-(Group)");
     psRet->m_cDisp.Set("G");
   } else if (psMsg->m_cTarget.IsStationOn()) {
-    psRet->m_sColor.Set(0xF5, 0x85, 0, 0xFF);
+    psRet->m_sColor.Set(STATION_COLOR);
     psRet->m_cName.Format("-S(%s)", psMsg->m_cTarget.m_cStationFrom.Str());
   } else if (psMsg->m_cTarget.IsDispsOn()) {
     if (!dwFrom) {
-      psRet->m_sColor.SetRGB(0x6C, 0x62, 0x88);
+      psRet->m_sColor.SetRGB(SENT_COLOR);
       if (psMsg->m_iTargets > 1) {
         psRet->m_cName.Set("-(");
-        for (unsigned int i = 0; i < psMsg->m_cTarget.m_cDisps.GetCount(); i++)
+        for (unsigned int i = 0u; i < psMsg->m_cTarget.m_cDisps.GetCount(); i++)
           psRet->m_cName +=
               g_cDispMgr.m_cInfos[psMsg->m_cTarget.m_cDisps[i]].m_acKey[0];
         psRet->m_cName += ')';
       } else
         psRet->m_cName.Format(
             "-(%s)",
-            g_cDispMgr.m_cInfos[psMsg->m_cTarget.m_cDisps[0]].m_cName.Str());
+            g_cDispMgr.m_cInfos[psMsg->m_cTarget.m_cDisps[0u]].m_cName.Str());
     }
     psRet->m_cDisp.Set(
-        g_cDispMgr.m_cInfos[psMsg->m_cTarget.m_cDisps[0]].m_acKey);
+        g_cDispMgr.m_cInfos[psMsg->m_cTarget.m_cDisps[0u]].m_acKey);
   } else if (psMsg->m_cTarget.IsPlayersOn()) {
     if (!dwFrom) {
-      psRet->m_sColor.SetRGB(0x6C, 0x62, 0x88);
+      psRet->m_sColor.SetRGB(SENT_COLOR);
       if (psMsg->m_iTargets <= 1) {
         CPlayer* pcTo =
-            g_pcWorld->FindSelfByNetId(psMsg->m_cTarget.m_cPlayerIds[0]);
+            g_pcWorld->FindSelfByNetId(psMsg->m_cTarget.m_cPlayerIds[0u]);
         if (pcTo) psRet->m_cName.Format("-(%s)", pcTo->m_szName);
       } else
         psRet->m_cName.Format("-(Group)", psMsg->m_cToName.Str());
     } else
-      psRet->m_sColor.SetRGB(0xBF, 0x77, 0xE1);
-    if (psRet->m_dwDisp)
-      psRet->m_cDisp.Set(g_cDispMgr.m_cInfos[psRet->m_dwDisp].m_acKey);
+      psRet->m_sColor.SetRGB(PRIVATE_COLOR);
+    if (psRet->m_dwDisposition)
+      psRet->m_cDisp.Set(g_cDispMgr.m_cInfos[psRet->m_dwDisposition].m_acKey);
     else
       psRet->m_cDisp.Set("P");
   } else if (psMsg->m_cTarget.IsTeamsOn()) {
     if (!dwFrom) {
-      psRet->m_sColor.SetRGB(0x6C, 0x62, 0x88);
+      psRet->m_sColor.SetRGB(SENT_COLOR);
       psRet->m_cName.Format(
           "-(Team %s)",
-          g_pcWorld->GetTeamByTeamTag(psMsg->m_cTarget.m_cTeamTags[0])
+          g_pcWorld->GetTeamByTeamTag(psMsg->m_cTarget.m_cTeamTags[0u])
               ->m_szName);
     } else
-      psRet->m_sColor.SetRGB(0xBF, 0x77, 0xE1);
+      psRet->m_sColor.SetRGB(PRIVATE_COLOR);
     psRet->m_cDisp.Set("T");
   } else if (psMsg->m_cTarget.IsSquadsOn()) {
     if (!dwFrom) {
-      psRet->m_sColor.SetRGB(0x3A, 0x9E, 0x88);
+      psRet->m_sColor.SetRGB(SQUAD_SENT_COLOR);
       psRet->m_cName.Format("-(%s)", psMsg->m_cToName.Str());
     } else
-      psRet->m_sColor.SetRGB(0x5B, 0xBF, 0xE1);
+      psRet->m_sColor.SetRGB(SQUAD_COLOR);
     psRet->m_cDisp.Set("Q");
   }
   if (psMsg->m_cTarget.IsSystemOn()) {
-    psRet->m_sColor.SetRGB(0x8E, 0xE9, 0x96);
+    psRet->m_sColor.SetRGB(SYSTEM_COLOR);
     psRet->m_cName.Set("System");
     psRet->m_cDisp.Set("S");
   } else if (psRet->m_cName.IsEmpty() && pcSelf)
@@ -426,20 +480,20 @@ void CGfxChatWin::AddLine(SChatLine* psLine, const char* pcText) {
       m_cTable.AddRow(0, psLine->m_cName.Str(), psLine->m_dwFrom);
   psCell->m_sColor = psLine->m_sColor;
   int iRow = psCell->lRow;
-  DWORD dwFlags = 0;
+  DWORD dwFlags = 0u;
   if (psLine->m_dwFrom) dwFlags = CHATROW_NAME;
   if (!psLine->m_cDisp.IsEmpty()) {
     psCell = m_cTable.SetCell(CPrivateChatWin::ceType, iRow,
-                              psLine->m_cDisp.Str(), psLine->m_dwDisp);
-    if (psLine->m_dwDisp) {
+                              psLine->m_cDisp.Str(), psLine->m_dwDisposition);
+    if (psLine->m_dwDisposition) {
       dwFlags |= CHATROW_DISPOSITION;
-      psCell->m_sColor = g_cDispMgr.m_cInfos[psLine->m_dwDisp]
+      psCell->m_sColor = g_cDispMgr.m_cInfos[psLine->m_dwDisposition]
                              .m_asColors[DISPCOLOR_PLAIN]
                              .m_sColor;
     } else
       psCell->m_sColor = psLine->m_sColor;
   }
-  psCell = m_cTable.SetCell(CPrivateChatWin::ceMessage, iRow, pcText, 0);
+  psCell = m_cTable.SetCell(CPrivateChatWin::ceMessage, iRow, pcText, 0u);
   psCell->m_sColor = psLine->m_sColor;
   if (dwFlags) m_cTable.SetRowData(iRow, dwFlags);
   m_iLines++;
@@ -459,8 +513,8 @@ void CGfxChatWin::OnLine(unsigned long dwTag, CStr* pcText) {
     }
     pc++;
   }
-  if (!bSend && pcText->m_uLength < 4 && cFirst != ' ') bSend = false;
-  if (dwTag == m_cEdits[0]->GetTag()) {
+  if (!bSend && pcText->m_uLength < SHORT_TEXT && cFirst != ' ') bSend = false;
+  if (dwTag == m_cEdits[0u]->GetTag()) {
     if (bSend) {
       SChatMsg sMsg;
       SendText(&sMsg, pcText->Str());
@@ -558,10 +612,10 @@ bool CGfxChatWin::DrawBackground() {
     int i;
     int iLen = m_rcBottom.top - m_rcTop.bottom - 1;
     int iPos = m_rcTop.bottom + 1;
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < EDGE_LEFT_WIDTH; i++)
       m_pcSurface->DrawVLine(i, iPos, iLen, m_pcSurface->GetPixel(i, iPos - 1));
-    i = m_rcFrame.right - 13;
-    int iEnd = i + 13;
+    i = m_rcFrame.right - EDGE_RIGHT_WIDTH;
+    int iEnd = i + EDGE_RIGHT_WIDTH;
     for (; i < iEnd; i++)
       m_pcSurface->DrawVLine(i, iPos, iLen, m_pcSurface->GetPixel(i, iPos - 1));
     iLen = m_rcWin.GetWidth() - pcTop->GetSurfWidth();
@@ -581,7 +635,7 @@ bool CGfxChatWin::DrawBackground() {
 
   if (m_bFocused) {
     if (iStep >= m_iLastStep) {
-      m_cEdits[0]->Focus();
+      m_cEdits[0u]->Focus();
       return true;
     }
   } else if (iStep <= m_iFirstStep)
@@ -600,10 +654,10 @@ void CGfxChatWin::SetGfxEngine(void* pcGfxEngine) {
   if (m_pcGfxEngine) return;
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   if (!g_cLoginInfo.m_cName.IsEmpty())
-    m_cLog.RotateLogs("chatlog", g_cLoginInfo.GetName(), 10);
+    m_cLog.RotateLogs("chatlog", g_cLoginInfo.GetName(), LOG_FILES);
   m_iFirstStep = 0;
-  m_iLastStep = 10;
-  m_dwStepTime = 24;
+  m_iLastStep = FOCUS_STEPS;
+  m_dwStepTime = FOCUS_STEP_TIME;
 
   CStr cFile("hud.aoa");
   CDataHandler cData(cFile.m_pcStr, 0);
@@ -617,7 +671,7 @@ void CGfxChatWin::SetGfxEngine(void* pcGfxEngine) {
                   s_acImageNames[0].Str(), cFile.Str());
     return;
   }
-  CDxSurface* pcSurface = m_cImages[0];
+  CDxSurface* pcSurface = m_cImages[0u];
   pcSurface->SetName(cFile.m_pcStr);
   bool bLoaded = pcSurface->LoadFile(pcData, true, false);
   delete pcData;
@@ -627,29 +681,29 @@ void CGfxChatWin::SetGfxEngine(void* pcGfxEngine) {
     return;
   }
   SetSize(pcSurface->GetSurfWidth(), pcSurface->GetSurfHeight(), true);
-  pcSurface->SetTransparencyColor(0, 0, 0);
+  pcSurface->SetTransparencyColor(0u, 0u, 0);
   m_rcTop.SetPos(0, 0);
-  m_rcTop.SetSize(pcSurface->m_dwSurfWidth, 13);
+  m_rcTop.SetSize(pcSurface->m_dwSurfWidth, PIC_TOP_HEIGHT);
   m_rcTopLeft = m_rcTop;
-  m_rcTopLeft.right = 170;
+  m_rcTopLeft.right = PIC_LEFT_PART;
   m_rcTopRight = m_rcTop;
   m_rcTopRight.left = m_rcTopLeft.right + 1;
-  m_rcBottom.SetPos(0, 103);
-  m_rcBottom.SetSize(pcSurface->GetSurfWidth(), 27);
+  m_rcBottom.SetPos(0, PIC_BOTTOM_TOP);
+  m_rcBottom.SetSize(pcSurface->GetSurfWidth(), PIC_BOTTOM_HEIGHT);
   m_rcBottomLeft.SetPos(0, 0);
-  m_rcBottomLeft.right = m_rcBottomLeft.left + pcSurface->GetSurfWidth() - 1;
-  m_rcBottomLeft.bottom = m_rcBottomLeft.top + 26;
+  m_rcBottomLeft.right = m_rcBottomLeft.left + pcSurface->GetSurfWidth() - 1u;
+  m_rcBottomLeft.bottom = m_rcBottomLeft.top + PIC_BOTTOM_HEIGHT - 1;
   m_rcBottomRight = m_rcBottomLeft;
-  m_rcBottomLeft.right = 170;
+  m_rcBottomLeft.right = PIC_LEFT_PART;
   m_rcBottomRight.left = m_rcBottomLeft.right + 1;
-  m_rcSlider.SetPos(193, 10);
-  m_rcSlider.SetSize(5, 95);
-  m_rcTable.SetPos(4, 10);
-  m_rcTable.SetSize(186, 95);
-  m_rcEdit.SetPos(14, 113);
-  m_rcEdit.SetSize(174, 11);
-  m_rcGround.SetPos(3, 7);
-  m_rcGround.SetSize(188, 101);
+  m_rcSlider.SetPos(SLIDER_POS);
+  m_rcSlider.SetSize(SLIDER_SIZE);
+  m_rcTable.SetPos(TABLE_POS);
+  m_rcTable.SetSize(TABLE_SIZE);
+  m_rcEdit.SetPos(EDIT_POS);
+  m_rcEdit.SetSize(EDIT_SIZE);
+  m_rcGround.SetPos(GROUND_POS);
+  m_rcGround.SetSize(GROUND_SIZE);
 
   pcData = cData.GetEntry(s_acImageNames[1].Str(), NULL);
   if (!pcData) {
@@ -661,7 +715,7 @@ void CGfxChatWin::SetGfxEngine(void* pcGfxEngine) {
   pcSurface->SetName(s_acImageNames[1].Str());
   bLoaded = pcSurface->LoadFile(pcData, true, false);
   delete pcData;
-  pcSurface->SetTransparencyColor(0, 0, 0);
+  pcSurface->SetTransparencyColor(0u, 0u, 0);
   if (!bLoaded) {
     g_cLog.Printf("ERROR[%s]: unable to create comm win frame", __FILE__);
     pcSurface->Free();
@@ -684,16 +738,16 @@ void CGfxChatWin::SetSurface(unsigned long dwSurface) {
 // FUNCTION: AOA_2_8_0 0x425260
 // ?SetSize@CGfxChatWin@@UAE_NHH_N@Z
 bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
-  if (m_cImages[0] && m_cImages[0]->m_bLocked) {
-    if (iWidth < (int)m_cImages[0]->m_dwSurfWidth)
-      iWidth = m_cImages[0]->m_dwSurfWidth;
-    if (iHeight < (int)m_cImages[0]->m_dwSurfHeight)
-      iHeight = m_cImages[0]->m_dwSurfHeight;
+  if (m_cImages[0u] && m_cImages[0u]->m_bLocked) {
+    if (iWidth < (int)m_cImages[0u]->m_dwSurfWidth)
+      iWidth = m_cImages[0u]->m_dwSurfWidth;
+    if (iHeight < (int)m_cImages[0u]->m_dwSurfHeight)
+      iHeight = m_cImages[0u]->m_dwSurfHeight;
   }
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
   if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
-  if (m_cImages[0]->m_bLocked) {
+  if (m_cImages[0u]->m_bLocked) {
     int iX = m_rcWin.GetWidth() - iOldWidth;
     int iY = m_rcWin.GetHeight() - iOldHeight;
     m_rcTop.right += iX;
@@ -716,7 +770,7 @@ bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
   SGfxTableCol* psColumn = m_cTable.GetColumn("Messages");
   int iTextWidth = m_cTable.m_rcClient.GetWidth() - m_iFixedWidth;
   m_cTable.SetColumnWidth(psColumn->lColumn, iTextWidth);
-  CGfxTxtWin* pcEdit = m_cEdits[0];
+  CGfxTxtWin* pcEdit = m_cEdits[0u];
   pcEdit->SetScreenPos(m_rcEdit.left - m_sBorder.left,
                        m_rcEdit.top - m_sBorder.top, true);
   pcEdit->SetSize(m_rcEdit.GetWidth(), m_rcEdit.GetHeight(), true);
@@ -726,7 +780,7 @@ bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
 
 // FUNCTION: AOA_2_8_0 0x425520
 // ?AddChar@CGfxChatWin@@UAEXD@Z
-void CGfxChatWin::AddChar(char c) { m_cEdits[0]->AddChar(c); }
+void CGfxChatWin::AddChar(char c) { m_cEdits[0u]->AddChar(c); }
 
 // FUNCTION: AOA_2_8_0 0x425540
 // ?SetKeyMgr@CGfxChatWin@@UAE_NPAVCKeyMgr@@@Z
@@ -734,8 +788,8 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
 #line 1039
   AOA_ASSERT(pcKeyMgr);
   bool bRet = false;
-  if (pcKeyMgr->m_cTypedChar && m_bFocused && !m_cEdits[0]->m_bFocused) {
-    m_cEdits[0]->AddChar(pcKeyMgr->m_cTypedChar);
+  if (pcKeyMgr->m_cTypedChar && m_bFocused && !m_cEdits[0u]->m_bFocused) {
+    m_cEdits[0u]->AddChar(pcKeyMgr->m_cTypedChar);
     bRet = true;
   }
   if (pcKeyMgr->m_bKeyDown) {
@@ -743,7 +797,7 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
         g_pcWorld->GetSelf()->IsChatEnabled()) {
       // short cuts for the commands of a super moderator
       if (g_pcWorld->GetSelf()->m_pPlayer->m_dwAccess == ACCESS_SUPERMOD) {
-        const char* pcLast = m_cEdits[0]->GetLastRowText()->GetBuffer();
+        const char* pcLast = m_cEdits[0u]->GetLastRowText()->GetBuffer();
         bool bEmpty = pcLast ? *pcLast == 0 : true;
         bRet = true;
         switch (pcKeyMgr->m_byLastChar) {
@@ -792,7 +846,7 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
           bRet = false;
           break;
         default:
-          bRet = !m_cEdits[0]->m_bFocused;
+          bRet = !m_cEdits[0u]->m_bFocused;
           break;
       }
     }
@@ -804,17 +858,17 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
 // FUNCTION: AOA_2_8_0 0x425830
 // ?Printf@CGfxChatWin@@UAAXPBDZZ
 void CGfxChatWin::Printf(const char* pcFormat, ...) {
-  if (strlen(pcFormat) == 1) {
+  if (strlen(pcFormat) == 1u) {
     AddChar(*pcFormat);
     return;
   }
-  CStr cText(0x400, CStr::RAW_BUFFER);
+  CStr cText(PRINT_MAX, CStr::RAW_BUFFER);
   va_list pArgs;
   va_start(pArgs, pcFormat);
   vsprintf(cText.m_pcStr, pcFormat, pArgs);
   va_end(pArgs);
   cText.UpdateLength();
-  m_cEdits[0]->Printf(cText.m_pcStr);
+  m_cEdits[0u]->Printf(cText.m_pcStr);
 }
 
 // FUNCTION: AOA_2_8_0 0x425910
@@ -827,14 +881,14 @@ void CGfxChatWin::Focus() {
 // FUNCTION: AOA_2_8_0 0x425930
 // ?Unfocus@CGfxChatWin@@UAEX_N@Z
 void CGfxChatWin::Unfocus(bool bChildOnly) {
-  m_cEdits[0]->Hide();
+  m_cEdits[0u]->Hide();
   CGfxWinBase::Unfocus(bChildOnly);
 }
 
 // FUNCTION: AOA_2_8_0 0x425950
 // ?ToggleLast@CGfxChatWin@@QAEXXZ
 void CGfxChatWin::ToggleLast() {
-  for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++) {
     CPrivateChatWin* pcWin = m_cPrivates[i];
     if (pcWin->m_cText == m_cLastWin) pcWin->ToggleFocus();
   }
@@ -857,7 +911,7 @@ void CGfxChatWin::ReplyToLast() {
       else {
         pcWin->Focus();
         if (pcWin->m_rcWin.left == 0 && pcWin->m_rcWin.top == 0)
-          pcWin->SetScreenPos(m_rcWin.right + 5, m_rcWin.top, true);
+          pcWin->SetScreenPos(m_rcWin.right + NEXT_WIN_GAP, m_rcWin.top, true);
       }
     }
   }
@@ -899,7 +953,7 @@ void CGfxChatWin::ScrollToEnd() {
 void CGfxChatWin::SetScrollLock(bool bOn) {
   m_bScrollLock = bOn;
   int iFocused = -1;
-  for (unsigned int i = 0; i < m_cPrivates.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cPrivates.GetCount(); i++) {
     if (iFocused < 0 && m_cPrivates[i]->m_bFocused) iFocused = i;
     m_cPrivates[i]->SetKeepFocus(bOn);
   }
@@ -914,21 +968,21 @@ void CGfxChatWin::ToggleScrollLock() { SetScrollLock(!m_bScrollLock); }
 // ?OnDrawBtnDown@CGfxChatWin@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CGfxChatWin::OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
                                 SRect* prcClient) {
-  int iX = prcClient->left + 2;
+  int iX = prcClient->left + ARROW_MIDDLE;
   if (dwTag == m_cTable.m_cSlider.m_cThumb.GetTag()) return;
   if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarDark.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_WIDTH,
                          m_sBarDark.m_dwPacked);
   } else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_WIDTH,
                          m_sBarDark.m_dwPacked);
   }
 }
@@ -937,11 +991,13 @@ void CGfxChatWin::OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
 // ?OnDrawBtnHover@CGfxChatWin@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CGfxChatWin::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
                                  SRect* prcClient) {
-  int iX = prcClient->left + 2;
+  int iX = prcClient->left + ARROW_MIDDLE;
   if (dwTag == m_cTable.m_cSlider.m_cThumb.GetTag()) {
     int iLen = prcClient->bottom - prcClient->top + 1;
-    pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sBarEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sBarEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->top, ARROW_ROW_WIDTH,
+                         m_sBarEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->bottom, ARROW_ROW_WIDTH,
+                         m_sBarEdge.m_dwPacked);
     iLen -= 2;
     pcSurface->DrawVLine(iX - 1, prcClient->top + 1, iLen,
                          m_sBarLight.m_dwPacked);
@@ -949,18 +1005,18 @@ void CGfxChatWin::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
                          m_sBarLight.m_dwPacked);
     pcSurface->DrawVLine(iX, prcClient->top + 1, iLen, m_sBarLight.m_dwPacked);
   } else if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarColor.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarColor.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_WIDTH,
                          m_sBarLight.m_dwPacked);
   } else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_WIDTH,
                          m_sBarLight.m_dwPacked);
   }
 }
@@ -969,11 +1025,13 @@ void CGfxChatWin::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
 // ?OnDrawBtnUp@CGfxChatWin@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
 void CGfxChatWin::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
                               SRect* prcClient) {
-  int iX = prcClient->left + 2;
+  int iX = prcClient->left + ARROW_MIDDLE;
   if (dwTag == m_cTable.m_cSlider.m_cThumb.GetTag()) {
     int iLen = prcClient->bottom - prcClient->top + 1;
-    pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sBarEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sBarEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->top, ARROW_ROW_WIDTH,
+                         m_sBarEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->bottom, ARROW_ROW_WIDTH,
+                         m_sBarEdge.m_dwPacked);
     iLen -= 2;
     pcSurface->DrawVLine(iX - 1, prcClient->top + 1, iLen,
                          m_sBarColor.m_dwPacked);
@@ -981,22 +1039,23 @@ void CGfxChatWin::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
                          m_sBarColor.m_dwPacked);
     pcSurface->DrawVLine(iX, prcClient->top + 1, iLen, m_sBarColor.m_dwPacked);
   } else if (dwTag == m_cTable.m_cSlider.m_cUp.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sBarColor.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_WIDTH,
                          m_sBarColor.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 2, prcClient->bottom, 5,
-                         m_sBarColor.m_dwPacked);
+    pcSurface->DrawHLine(iMid - ARROW_BASE_WIDTH / 2, prcClient->bottom,
+                         ARROW_BASE_WIDTH, m_sBarColor.m_dwPacked);
   } else if (dwTag == m_cTable.m_cSlider.m_cDown.GetTag()) {
-    int iMid = prcClient->left + 2;
+    int iMid = prcClient->left + ARROW_MIDDLE;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sBarDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sBarColor.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_WIDTH,
                          m_sBarColor.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 2, prcClient->top, 5, m_sBarColor.m_dwPacked);
+    pcSurface->DrawHLine(iMid - ARROW_BASE_WIDTH / 2, prcClient->top,
+                         ARROW_BASE_WIDTH, m_sBarColor.m_dwPacked);
   }
 }
 

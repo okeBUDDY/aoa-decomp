@@ -6,6 +6,8 @@
 #ifndef PACKETTYPES_H
 #define PACKETTYPES_H
 
+#include "TextLengths.hpp"
+
 enum {
   // the connection itself
   cePacketPing = 0x08,  // from: answered with cePacketPong
@@ -46,7 +48,7 @@ enum {
   cePacketBeginSerialLoad = 0x80,       // to: the resources are up to date
   cePacketChangePassword = 0x8E,  // both: the answer says whether it worked
   cePacketStationChat = 0x90,     // both: "name: text"
-  cePacketIgnored91 = 0x91,       // from: ignored
+  cePacketIgnored = 0x91,         // from: ignored
   cePacketOCResult = 0x96,    // from: only logged, the answers come another way
   cePacketHandleList = 0x9A,  // from: the other names of the account
   cePacketRequestHandleAttach = 0x9B,  // to: adds a name to the account
@@ -142,10 +144,10 @@ enum {
   // everything else in flight
   cePacketMessage = 0x21,    // both: a chat line, or a command for the server
   cePacketCommParam = 0x2E,  // from: without effect
-  cePacketUnknown3f = 0x3F,  // from: two numbers that nothing reads
-  cePacketPlaySound = 0x40,  // from
-  cePacketEmitSound = 0x51,  // both: a sound at an object
-  cePacketSpecMode = 0x54,   // both: a player watches another
+  cePacketUnusedFloats = 0x3F,  // from: two numbers that nothing reads
+  cePacketPlaySound = 0x40,     // from
+  cePacketEmitSound = 0x51,     // both: a sound at an object
+  cePacketSpecMode = 0x54,      // both: a player watches another
   cePacketECMEffect = 0x66,  // from: strength of countermeasures in this arena
   cePacketEWEffect = 0x67,   // from
   cePacketMissilePredict = 0x68,  // from: how well missiles aim ahead
@@ -164,31 +166,33 @@ struct SMentorMode  // cePacketSetMentorMode
 {
   DWORD m_dwNetId;  // +0x00
   bool m_bOn;       // +0x04
-  BYTE m_abUnk05[3];
+  BYTE m_abPadding[3];
 };
 
 // cePacketChangePassword: the station sends it back with m_bOk set or not.
 struct SChangePasswordMsg {
-  DWORD m_dwId;        // +0x00
-  char m_acOld[0x21];  // +0x04
-  char m_acNew[0x21];  // +0x25
-  bool m_bOk;          // +0x46
+  DWORD m_dwId;                // +0x00
+  char m_acOld[NAME_LEN + 1];  // +0x04
+  char m_acNew[NAME_LEN + 1];  // +0x25
+  bool m_bOk;                  // +0x46
 };
 
 // cePacketRequestNotifyDetails asks for a player by id; cePacketSquadPlayer is
 // the answer.
+#define SQUAD_PLAYER_NAME_LEN 0x24
 struct SSquadPlayer {
-  DWORD m_dwId;         // +0x00
-  char m_acName[0x24];  // +0x04 only in the answer, like the rank
-  BYTE m_byRank;        // +0x28
+  DWORD m_dwId;                          // +0x00
+  char m_acName[SQUAD_PLAYER_NAME_LEN];  // +0x04 only in the answer, like the
+                                         // rank
+  BYTE m_byRank;                         // +0x28
 };
 
 // cePacketSwitchToAlias: use another handle of the account. The station sends
 // it back with that handle's player record.
 struct SSwitchToAlias {
-  char m_acHandle[0x20];  // +0x000
-  CGamePlayer m_cPlayer;  // +0x020 only in the answer
-  DWORD m_dwRecord;       // +0x1BE the own player record's m_dwRecord
+  char m_acHandle[NAME_LEN];  // +0x000
+  CGamePlayer m_cPlayer;      // +0x020 only in the answer
+  DWORD m_dwRecord;           // +0x1BE the own player record's m_dwRecord
 };
 
 // cePacketImpactMissile: a missile hits something or, with no target, just ends

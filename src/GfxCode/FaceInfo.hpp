@@ -4,7 +4,7 @@
 
 #include "GfxMesh.hpp"
 
-// One flag per edge of a face: corners 0-1, 0-2 and 1-2 (placeholder names).
+// One flag per edge of a face: corners 0-1, 0-2 and 1-2.
 struct SFaceEdges {
   enum EEdge { ceEdge01 = 0, ceEdge02, ceEdge12, ceEdgeCount };
   bool IsAllShared() const {

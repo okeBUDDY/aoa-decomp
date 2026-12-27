@@ -27,10 +27,10 @@ CScoreHdlr::~CScoreHdlr() { SAFE_DELETE(m_pcCrc); }
 WORD CScoreHdlr::GetChecksum(CGamePlayer* psPlayer) {
   if (!psPlayer) {
     g_cLog.Printf("WARNING ::GetChecksum passed a NULL psPlayer");
-    return 0;
+    return 0u;
   }
   WORD wCrc =
-      CalcCrc16((BYTE*)&psPlayer->m_iKills, sizeof(psPlayer->m_iKills), 0);
+      CalcCrc16((BYTE*)&psPlayer->m_iKills, sizeof(psPlayer->m_iKills), 0u);
   wCrc =
       CalcCrc16((BYTE*)&psPlayer->m_iDeaths, sizeof(psPlayer->m_iDeaths), wCrc);
   wCrc =
@@ -54,9 +54,9 @@ void CScoreHdlr::GetStats(CGamePlayer* psPlayer, SShotStats* psStats) {
   psStats->m_fRating = psPlayer->m_fRating;
   psStats->m_dwShotsFired = psPlayer->m_dwShotsFired;
   psStats->m_dwShotsHit = psPlayer->m_dwShotsHit;
-  psStats->m_wUnk14 = psPlayer->m_wUnk44;
-  psStats->m_dwUnk18 = psPlayer->m_dwUnk46;
-  psStats->m_dwUnk1c = psPlayer->m_dwUnk4a;
+  psStats->m_wServerStatA = psPlayer->m_wServerStatA;
+  psStats->m_dwServerStatB = psPlayer->m_dwServerStatB;
+  psStats->m_dwServerStatC = psPlayer->m_dwServerStatC;
   psStats->m_lScore = psPlayer->m_lScore;
   psStats->m_sKills = (short)psPlayer->m_iKills;
   psStats->m_sDeaths = (short)psPlayer->m_iDeaths;

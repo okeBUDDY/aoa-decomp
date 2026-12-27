@@ -3,7 +3,7 @@
 #include <math.h>
 
 // The smallest root of fA*x*x + fB*x + fC that isn't negative; a negative
-// number if there is none (placeholder name).
+// number if there is none.
 // FUNCTION: AOA_2_8_0 0x4E3DE0
 // ?SolveQuadratic@@YAMMMM@Z
 float SolveQuadratic(float fA, float fB, float fC) {

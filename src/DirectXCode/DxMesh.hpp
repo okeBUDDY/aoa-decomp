@@ -1,7 +1,6 @@
 // Direct3D meshes and their list (original:
 // D:\dv\aoa\Src\DirectXCode\DxMesh.cpp, 0x536450-0x53932F). CDxMesh,
-// DrawPrimitive, m_pcMgr and IsMesh are the original's names; the other names
-// are placeholders.
+// DrawPrimitive, m_pcMgr and IsMesh are the original's names.
 #ifndef DXMESH_HPP
 #define DXMESH_HPP
 
@@ -83,13 +82,13 @@ class CDxMesh : public CGfxList,
   const CStr& GetName() { return CGfxNamed::m_cName; }
   void SetName(const CStr& rcName) { CGfxNamed::m_cName = rcName; }
   void AddFaceEdges(const SMeshFace& rsFace) {
-    WORD* pwIndex = AddIndices(2, true);
+    WORD* pwIndex = AddIndices(2u, true);
     pwIndex[0] = rsFace.m_awVertex[2];
     pwIndex[1] = rsFace.m_awVertex[0];
-    pwIndex = AddIndices(2, true);
+    pwIndex = AddIndices(2u, true);
     pwIndex[0] = rsFace.m_awVertex[1];
     pwIndex[1] = rsFace.m_awVertex[2];
-    pwIndex = AddIndices(2, true);
+    pwIndex = AddIndices(2u, true);
     pwIndex[0] = rsFace.m_awVertex[0];
     pwIndex[1] = rsFace.m_awVertex[1];
   }
@@ -124,7 +123,6 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh> {
   // one use less; the mesh goes with the last
   void Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser);  // 0x538980
 
-  // the names of these three are placeholders
   // aim the second texture of the bump mapped meshes at the light
   void ProjectBumpTextures(const CVector* pvEye, CVector vLight,
                            const CVector* pvUp);  // 0x538AB0
@@ -150,6 +148,6 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh> {
 };
 
 typedef char CDxMeshSizeCheck
-    [sizeof(CDxMesh) == 0x20C && sizeof(CDxMeshMgr) == 0x14 ? 1 : -1];
+    [sizeof(CDxMesh) == 0x20Cu && sizeof(CDxMeshMgr) == 0x14u ? 1 : -1];
 
 #endif

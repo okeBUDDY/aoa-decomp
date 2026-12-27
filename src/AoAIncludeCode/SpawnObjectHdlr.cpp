@@ -7,6 +7,8 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
+#define INTERVAL_SPREAD_PART 4u  // the first wait varies by this part of it
+
 extern CRandom* g_pcRandom;  // 0x5E34EC
 extern CTimer* g_pcTime;     // 0x5E350C
 
@@ -37,8 +39,9 @@ void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName,
     psSpawner->m_pcShip = pcSpawner;
     psSpawner->m_dwInterval = dwInterval;
     psSpawner->m_dwNextTime =
-        g_pcTime->GetNow() + g_pcRandom->RandRange(dwInterval - dwInterval / 4,
-                                                   dwInterval + dwInterval / 4);
+        g_pcTime->GetNow() +
+        g_pcRandom->RandRange(dwInterval - dwInterval / INTERVAL_SPREAD_PART,
+                              dwInterval + dwInterval / INTERVAL_SPREAD_PART);
     psSpawner->m_pcNext = m_pcFirst;
     m_pcFirst = psSpawner;
   }

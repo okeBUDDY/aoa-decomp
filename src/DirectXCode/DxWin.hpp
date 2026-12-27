@@ -1,8 +1,8 @@
 // The Direct3D versions of the 2D windows in GfxCode/GfxWin.hpp: the window
 // code keeps the state, and each class here draws it with a CDxFVFBlock and a
-// text block. The code is in the DirectXCode files. Names are placeholders
-// except CDxFVFBlock (DxFVFBlock.cpp in its asserts), and the edit box, button
-// and drop list, which set them as window names.
+// text block. The code is in the DirectXCode files. The original's names here:
+// CDxFVFBlock (DxFVFBlock.cpp in its asserts), and the edit box, button and
+// drop list, which set them as window names.
 #ifndef DXWIN_HPP
 #define DXWIN_HPP
 
@@ -40,7 +40,7 @@ class CDxFVFBlock  // 0xA8 bytes
     SRect m_sRect;                  // +0x1C
   };
 
-  CDxFVFBlock(int iArg = 0);  // 0x52C7C0
+  CDxFVFBlock(int iUnused = 0);  // 0x52C7C0
   // implicit dtor (0x43A120)
   void Setup(bool bRHW, bool bDiffuse, bool bNormal,
              unsigned int uTexCount);  // 0x52C8B0
@@ -68,11 +68,11 @@ class CDxFVFBlock  // 0xA8 bytes
                    int iTexHeight);  // 0x52DA50 a frame of three
   unsigned long GetImage() const { return m_dwImage; }
   // all the blocks, also the hidden ones
-  void DrawAll(IDirect3DDevice7* piDevice) { m_cVertices.Draw(piDevice, 0); }
+  void DrawAll(IDirect3DDevice7* piDevice) { m_cVertices.Draw(piDevice, 0u); }
   void SetImage(unsigned long dwImage) { m_dwImage = dwImage; }
   void ResetCounts() {
-    m_uIndices = 0;
-    m_uVertices = 0;
+    m_uIndices = 0u;
+    m_uVertices = 0u;
   }
   void HideAll();                 // 0x52DEF0
   void BringToFront(int iBlock);  // 0x52DF60
@@ -95,7 +95,7 @@ class CDxFVFBlock  // 0xA8 bytes
     m_uIndices = rcOther.m_uIndices;
     m_uVertices = rcOther.m_uVertices;
     m_dwImage = rcOther.m_dwImage;
-    m_iUnk0c = rcOther.m_iUnk0c;
+    m_iUnused = rcOther.m_iUnused;
     SetBlocks(rcOther.m_cBlocks);
     SetVertices(rcOther.m_cVertices);
   }
@@ -104,7 +104,7 @@ class CDxFVFBlock  // 0xA8 bytes
   unsigned short m_uIndices;     // +0x02 of the blocks that are shown
   unsigned short m_uVertices;    // +0x04
   unsigned long m_dwImage;       // +0x08
-  int m_iUnk0c;                  // +0x0C
+  int m_iUnused;                 // +0x0C
   CIndexList<SBlock> m_cBlocks;  // +0x10
   CGfxList m_cVertices;          // +0x40
 };
@@ -129,7 +129,7 @@ class CDxTextBlock  // 0x38 bytes
     SWinColor m_sColor;         // +0x14
     SWinPoint m_sSize;          // +0x18
     unsigned long m_dwId;       // +0x20 the owner's, 0 for none
-    unsigned long m_dwUnk24;    // +0x24
+    unsigned long m_dwUnused;   // +0x24
     int m_iFont;                // +0x28
     CVarArray<SWord> m_cWords;  // +0x2C
   };
@@ -223,7 +223,7 @@ class CDxWinText : public CGfxWin,
   int m_iBlock;               // +0x140
 };
 
-// A colour that is copied as one number (placeholder names).
+// A colour that is copied as one number.
 struct SDxBtnColor : public SWinColor {
   unsigned long GetValue() const { return *(const unsigned long*)this; }
   SDxBtnColor& operator=(const SDxBtnColor& rs) {
@@ -288,7 +288,7 @@ class CDxWinTable : public CWinTable,
                     public ITableDrawNotify  // 0x290 bytes
 {
  public:
-  enum { BACK_NONE, BACK_RECT };  // how m_iBack is drawn (placeholder names)
+  enum { BACK_NONE, BACK_RECT };  // how m_iBack is drawn
 
   CDxWinTable();                                            // 0x562320
   virtual void OnDrawCell(int iId, SWinTableDraw* psDraw);  // 0x562570
@@ -300,7 +300,7 @@ class CDxWinTable : public CWinTable,
   virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);  // 0x562530
 
   void Setup(CDx3DSurface* pc3D);  // 0x562430 (the argument isn't used)
-  // the picture behind the cells, and their colour (placeholder name)
+  // the picture behind the cells, and their colour
   void SetBack(unsigned long dwTexture, const SRect* psTex,
                const SWinPoint* psTexSize,
                const SWinColor* psColor);  // 0x562450
@@ -310,14 +310,14 @@ class CDxWinTable : public CWinTable,
     CDxFVFBlock* pcBlock = m_cImages.GetItem(ruImage);
     if (!pcBlock) {
       pcBlock = m_cImages.AddNode(ruImage)->m_pcItem;
-      pcBlock->Setup(true, true, false, 1);
+      pcBlock->Setup(true, true, false, 1u);
     }
     return pcBlock;
   }
 
   CDxTextBlock m_cText;  // +0x184
   CDxFVFBlock m_cBlock;  // +0x1BC
-  BYTE m_abUnk264[0x10];
+  BYTE m_abPadding[0x10];
   CLinkIDList<CDxFVFBlock>
       m_cImages;              // +0x274 the pictures in the cells, by texture
   int m_iBack;                // +0x284 the block behind the cells
@@ -347,7 +347,7 @@ class CDxEditBox : public CWinTextBox,
              const SWinPoint* psTexSize);  // 0x527090
   void SetColors(const SWinColor* psTextColor,
                  const SWinColor* psColor);  // 0x527100
-  void SetFont(int iFont);                   // 0x527130 (placeholder name)
+  void SetFont(int iFont);                   // 0x527130
   void ShowBack(bool bShow);                 // 0x527140
   void Draw(IDirect3DDevice7* piDevice);     // 0x5272F0
 
@@ -387,7 +387,7 @@ class CDxDropList : public CWinDropList,
 
   void Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psTex,
              const SWinPoint* psTexSize);  // 0x524100
-  void SetFont(int iFont);                 // 0x524290 (placeholder name)
+  void SetFont(int iFont);                 // 0x524290
   void Draw(IDirect3DDevice7* piDevice);   // 0x524440
 
   bool m_bHover;              // +0x170 a row is under the cursor

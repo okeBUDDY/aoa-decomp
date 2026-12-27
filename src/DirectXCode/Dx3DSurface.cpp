@@ -10,6 +10,13 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define Z_BITS_HIGH 32  // of a pixel's depth
+#define Z_BITS_MIDDLE 24
+#define Z_BITS_LOW 16
+#define DEFAULT_NEAR 10.0f
+#define DEFAULT_FAR 70000.0f
+#define DEVICE_TEXT_LEN 0x800u
+
 // The asserts' name for g_pcGfx.
 
 // FUNCTION: AOA_2_8_0 0x518750
@@ -22,8 +29,8 @@ CDx3DSurface::CDx3DSurface() {
   m_pDevice = NULL;
   m_psHal = NULL;
   memset(&m_sCaps, 0, sizeof(m_sCaps));
-  m_dwRenderDepths = 0;
-  m_dwZDepths = 0;
+  m_dwRenderDepths = 0u;
+  m_dwZDepths = 0u;
   m_iX = 0;
   m_iY = 0;
   m_iWidth = 0;
@@ -33,7 +40,7 @@ CDx3DSurface::CDx3DSurface() {
   m_fNear = 0.0f;
   m_fFar = 0.0f;
   memset(&m_mProjection, 0, sizeof(m_mProjection));
-  m_bUnk184 = false;
+  m_bUnused = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x518840
@@ -76,7 +83,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
     m_pTarget = new CDxSurface;
     m_pTarget->SetPlain(rc.right - rc.left + 1, rc.bottom - rc.top + 1, 0,
                         true);
-    m_pTarget->Allocate(1, false, false);
+    m_pTarget->Allocate(1u, false, false);
   }
   m_iWidth = m_pTarget->GetSurfWidth();
   m_iHeight = m_pTarget->GetSurfHeight();
@@ -99,7 +106,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   D3DDEVICEDESC7* psDesc;
   if (m_sDeviceEnum.m_iHal < 0) {
     g_cLog.Printf("WARNING [Gfx]: HAL not detected. Using HEL.");
-    psDesc = &m_sDeviceEnum.cDescArray[0];
+    psDesc = &m_sDeviceEnum.cDescArray[0u];
   } else {
     psDesc = &m_sDeviceEnum.cDescArray[m_sDeviceEnum.m_iHal];
     m_psHal = psDesc;
@@ -114,11 +121,11 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
       if (!(m_dwZDepths & DDBD_32))
         g_cLog.Printf("ERROR: Unsupported Z-Buffer depth [%x]", m_dwZDepths);
       else
-        iZBits = 32;
+        iZBits = Z_BITS_HIGH;
     } else
-      iZBits = 24;
+      iZBits = Z_BITS_MIDDLE;
   } else
-    iZBits = 16;
+    iZBits = Z_BITS_LOW;
 
   g_cLog.Printf("(LoginTrace) Attaching Z-Buffer");
   IDirectDrawSurface7* piDDS =
@@ -128,22 +135,22 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   m_pBackBuffer = new CDxSurface;
   m_pBackBuffer->SetZBuffer(m_pTarget->m_dwSurfWidth, m_pTarget->m_dwSurfHeight,
                             iZBits);
-  m_pBackBuffer->Allocate(1, false, false);
-  IDirectDrawSurface7* piZ = m_pBackBuffer->m_cSurfaceList[0].piDxSurface;
+  m_pBackBuffer->Allocate(1u, false, false);
+  IDirectDrawSurface7* piZ = m_pBackBuffer->m_cSurfaceList[0u].piDxSurface;
   hr = piDDS->AddAttachedSurface(piZ);
   if (hr != DD_OK)
     DxLog(g_pcGfx, "Unable to attach Z-Buffer to Render Target [%s]",
           DxErrorString(hr));
 
-  DWORD dwDepth = 0;
+  DWORD dwDepth = 0u;
   switch (m_pTarget->m_uBitCount) {
-    case 32:
+    case Z_BITS_HIGH:
       dwDepth = DDBD_32;
       break;
-    case 24:
+    case Z_BITS_MIDDLE:
       dwDepth = DDBD_24;
       break;
-    case 16:
+    case Z_BITS_LOW:
       dwDepth = DDBD_16;
       break;
   }
@@ -194,8 +201,8 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   m_cRenderStates.Init(m_pDevice);
 
   D3DVIEWPORT7 sViewport;
-  sViewport.dwX = 0;
-  sViewport.dwY = 0;
+  sViewport.dwX = 0u;
+  sViewport.dwY = 0u;
   sViewport.dwWidth = m_iWidth;
   sViewport.dwHeight = m_iHeight;
   sViewport.dvMinZ = 0.0f;
@@ -209,8 +216,8 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   }
   m_pTarget->Fill(&m_pTarget->m_rcArea, 0);
 
-  SetProjection(ValueOr(m_fFov, 0.785398185f), ValueOr(m_fNear, 10.0f),
-                ValueOr(m_fFar, 70000.0f), false);
+  SetProjection(ValueOr(m_fFov, QUARTER_PI), ValueOr(m_fNear, DEFAULT_NEAR),
+                ValueOr(m_fFar, DEFAULT_FAR), false);
   g_cLog.Printf("[Gfx] D3D Initialized.");
 }
 
@@ -220,9 +227,9 @@ HRESULT CALLBACK CDx3DSurface::EnumDevice(LPSTR pcDesc, LPSTR pcName,
                                           LPD3DDEVICEDESC7 psDesc,
                                           LPVOID pArg) {
   SDx3DDeviceEnum* psEnum = (SDx3DDeviceEnum*)pArg;
-  CStr cText(0x800u);
-  BOOL bHal = (psDesc->dwDevCaps & D3DDEVCAPS_HWRASTERIZATION) != 0;
-  int iDevice = psEnum->cDescArray.Add(1, NULL);
+  CStr cText(DEVICE_TEXT_LEN);
+  BOOL bHal = (psDesc->dwDevCaps & D3DDEVCAPS_HWRASTERIZATION) != 0u;
+  int iDevice = psEnum->cDescArray.Add(1u, NULL);
   // (the size of the older structure, 16 bytes too many)
   memcpy(&psEnum->cDescArray[iDevice], psDesc, sizeof(D3DDEVICEDESC));
   if (bHal) {
@@ -292,14 +299,15 @@ static inline SRect CopyOf(const SRect& rcFrom) {
 // FUNCTION: AOA_2_8_0 0x519570
 // ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY) {
-  if (pDest->m_cSurfaceList[0].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) {
+  if (pDest->m_cSurfaceList[0u].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) {
     const SRect& rcTarget = m_pTarget->m_rcArea;
     SRect rc = CopyOf(pDest->m_rcArea);
     rc.left += m_iX;
     rc.right = rc.left + (rcTarget.right - rcTarget.left);
     rc.top += m_iY;
     rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
-    return m_pTarget->BltTo(pDest->m_cSurfaceList[0].piDxSurface, &rc, 0, NULL);
+    return m_pTarget->BltTo(pDest->m_cSurfaceList[0u].piDxSurface, &rc, 0,
+                            NULL);
   } else {
     POINT pt;
     pt.x = iX;

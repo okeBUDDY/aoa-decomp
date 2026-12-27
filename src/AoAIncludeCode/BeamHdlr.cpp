@@ -10,7 +10,7 @@
 #include "GfxItemBase.hpp"
 #include "GunSystemData.hpp"
 
-#define CANNON_GRADE 500  // smaller guns have no effect of their own
+#define CANNON_GRADE 500u  // smaller guns have no effect of their own
 
 // SYNTHETIC: AOA_2_8_0 0x4B8E70
 // $E

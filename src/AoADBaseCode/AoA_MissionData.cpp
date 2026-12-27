@@ -1,6 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
 // The mission file (0x4C9DA0-0x4CDE31).
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+#include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include <memory.h>
 #include "Str.hpp"
 #include "LogFile.hpp"
@@ -34,28 +35,28 @@ void CMission::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)MISSION_VERSION);
   rcStream.Write(m_cName);
   rcStream.Write((uint32)m_dwMissionId);
-  rcStream.WriteShort(m_sUnk28);
-  rcStream.WriteShort(m_sUnk2a);
-  rcStream.Write(m_cUnk44);
+  rcStream.WriteShort(m_sUnusedA);
+  rcStream.WriteShort(m_sUnusedB);
+  rcStream.Write(m_cUnusedText);
   rcStream.Write(m_cTeams.GetCount());
-  for (i = 0; i < m_cTeams.GetCount(); i++) {
+  for (i = 0u; i < m_cTeams.GetCount(); i++) {
     rcStream.Write(m_cTeams[i].m_cName);
-    for (int j = 0; j < 5; j++) {
+    for (int j = 0; j < TEAM_LISTS; j++) {
       rcStream.Write(m_cTeams[i].m_acLists[j].GetCount());
-      for (k = 0; k < m_cTeams[i].m_acLists[j].GetCount(); k++)
+      for (k = 0u; k < m_cTeams[i].m_acLists[j].GetCount(); k++)
         rcStream.Write(m_cTeams[i].m_acLists[j][k].m_cName);
     }
   }
   rcStream.Write(m_cGroups.GetCount());
-  for (i = 0; i < m_cGroups.GetCount(); i++) {
+  for (i = 0u; i < m_cGroups.GetCount(); i++) {
     rcStream.Write(m_cGroups.GetList()[i].m_cName);
     rcStream.Write(m_cGroups.GetList()[i].m_cTeam);
-    rcStream.Write((uint32)m_cGroups.GetList()[i].m_dwUnk30);
-    rcStream.Write(m_cGroups.GetList()[i].m_cUnk18);
+    rcStream.Write((uint32)m_cGroups.GetList()[i].m_dwUnused);
+    rcStream.Write(m_cGroups.GetList()[i].m_cUnusedA);
     rcStream.Write(m_cGroups.GetList()[i].m_cRole);
     rcStream.Write((uint32)m_cGroups.GetList()[i].m_iType);
     rcStream.Write(m_cGroups.GetList()[i].m_cMembers.GetCount());
-    for (k = 0; k < m_cGroups.GetList()[i].m_cMembers.GetCount(); k++) {
+    for (k = 0u; k < m_cGroups.GetList()[i].m_cMembers.GetCount(); k++) {
       rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cName);
       rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cSquad);
       rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cVessel);
@@ -63,26 +64,27 @@ void CMission::Write(CDataStream& rcStream) {
     }
     rcStream.Write(m_cGroups.GetList()[i].m_cTitle);
     rcStream.Write(m_cGroups.GetList()[i].m_cBriefing);
-    rcStream.Write(m_cGroups.GetList()[i].m_cUnk54);
-    rcStream.Write(m_cGroups.GetList()[i].m_cUnk60);
+    rcStream.Write(m_cGroups.GetList()[i].m_cUnusedB);
+    rcStream.Write(m_cGroups.GetList()[i].m_cUnusedC);
     rcStream.Write(m_cGroups.GetList()[i].m_cGoals.GetCount());
-    for (k = 0; k < m_cGroups.GetList()[i].m_cGoals.GetCount(); k++) {
+    for (k = 0u; k < m_cGroups.GetList()[i].m_cGoals.GetCount(); k++) {
       rcStream.Write(m_cGroups.GetList()[i].m_cGoals[k].m_cName);
       rcStream.Write(m_cGroups.GetList()[i].m_cGoals[k].m_cOrder);
-      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk64);
-      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk68);
-      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk6c);
-      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk70);
-      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk74);
+      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwPriority);
+      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwGoalLimitA);
+      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwGoalLimitB);
+      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnusedA);
+      rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnusedB);
     }
     rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints.GetCount());
-    for (k = 0; k < m_cGroups.GetList()[i].m_cWaypoints.GetCount(); k++) {
+    for (k = 0u; k < m_cGroups.GetList()[i].m_cWaypoints.GetCount(); k++) {
       rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cOrder);
-      rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cUnk0c);
+      rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cUnusedText);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwX);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwY);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwZ);
-      rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwUnk24);
+      rcStream.WriteULong(
+          m_cGroups.GetList()[i].m_cWaypoints[k].m_dwUnusedSaved);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwSpeed);
       rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwStop);
     }
@@ -99,79 +101,79 @@ void CMission::Read(CDataStream& rcStream) {
   AOA_ASSERT(uID == MISSION_DATAID);
   uint32 uVersion;
   rcStream.Read(uVersion);
-  if ((uVersion & 0xFFFF0000) == (MISSION_VERSION & 0xFFFF0000)) {
+  if (VERSION_MAJOR(uVersion) == VERSION_MAJOR(MISSION_VERSION)) {
     rcStream.Read(m_cName);
     rcStream.Read((uint32&)m_dwMissionId);
-    rcStream.ReadShort(m_sUnk28);
-    rcStream.ReadShort(m_sUnk2a);
-    rcStream.Read(m_cUnk44);
+    rcStream.ReadShort(m_sUnusedA);
+    rcStream.ReadShort(m_sUnusedB);
+    rcStream.Read(m_cUnusedText);
     uint32 uNum;
     uint32 uItems;
     rcStream.Read(uNum);
     m_cTeams.Empty();
-    for (; uNum > 0; uNum--) {
+    for (; uNum > 0u; uNum--) {
       SMissionTeam sTeam;
       rcStream.Read(sTeam.m_cName);
-      for (int j = 0; j < 5; j++) {
+      for (int j = 0; j < TEAM_LISTS; j++) {
         rcStream.Read(uItems);
-        for (; uItems > 0; uItems--) {
+        for (; uItems > 0u; uItems--) {
           SMissionString sString;
           rcStream.Read(sString.m_cName);
-          sTeam.m_acLists[j].Add(1, &sString);
+          sTeam.m_acLists[j].Add(1u, &sString);
         }
       }
-      m_cTeams.Add(1, &sTeam);
+      m_cTeams.Add(1u, &sTeam);
     }
     uint32 uGroups;
     rcStream.Read(uGroups);
-    for (; uGroups > 0; uGroups--) {
+    for (; uGroups > 0u; uGroups--) {
       SMissionGroup sGroup;
       rcStream.Read(sGroup.m_cName);
       rcStream.Read(sGroup.m_cTeam);
-      rcStream.Read((uint32&)sGroup.m_dwUnk30);
-      rcStream.Read(sGroup.m_cUnk18);
+      rcStream.Read((uint32&)sGroup.m_dwUnused);
+      rcStream.Read(sGroup.m_cUnusedA);
       rcStream.Read(sGroup.m_cRole);
       rcStream.Read((uint32&)sGroup.m_iType);
       rcStream.Read(uItems);
       SMissionMember sMember;
-      for (; uItems > 0; uItems--) {
+      for (; uItems > 0u; uItems--) {
         rcStream.Read(sMember.m_cName);
         rcStream.Read(sMember.m_cSquad);
         rcStream.Read(sMember.m_cVessel);
         rcStream.Read(sMember.m_cShipName);
-        sGroup.m_cMembers.Add(1, &sMember);
+        sGroup.m_cMembers.Add(1u, &sMember);
       }
       rcStream.Read(sGroup.m_cTitle);
       rcStream.Read(sGroup.m_cBriefing);
-      rcStream.Read(sGroup.m_cUnk54);
-      rcStream.Read(sGroup.m_cUnk60);
+      rcStream.Read(sGroup.m_cUnusedB);
+      rcStream.Read(sGroup.m_cUnusedC);
       rcStream.Read(uItems);
       SMissionGoal sGoal;
-      for (; uItems > 0; uItems--) {
+      for (; uItems > 0u; uItems--) {
         memset(&sGoal, 0, sizeof(sGoal));
         rcStream.Read(sGoal.m_cName);
         rcStream.Read(sGoal.m_cOrder);
-        rcStream.Read((uint32&)sGoal.m_dwUnk64);
-        rcStream.Read((uint32&)sGoal.m_dwUnk68);
-        rcStream.Read((uint32&)sGoal.m_dwUnk6c);
-        rcStream.Read((uint32&)sGoal.m_dwUnk70);
-        rcStream.Read((uint32&)sGoal.m_dwUnk74);
-        sGroup.m_cGoals.Add(1, &sGoal);
+        rcStream.Read((uint32&)sGoal.m_dwPriority);
+        rcStream.Read((uint32&)sGoal.m_dwGoalLimitA);
+        rcStream.Read((uint32&)sGoal.m_dwGoalLimitB);
+        rcStream.Read((uint32&)sGoal.m_dwUnusedA);
+        rcStream.Read((uint32&)sGoal.m_dwUnusedB);
+        sGroup.m_cGoals.Add(1u, &sGoal);
       }
       rcStream.Read(uItems);
       SMissionWaypoint sWaypoint;
-      for (; uItems > 0; uItems--) {
+      for (; uItems > 0u; uItems--) {
         rcStream.Read(sWaypoint.m_cOrder);
-        rcStream.Read(sWaypoint.m_cUnk0c);
+        rcStream.Read(sWaypoint.m_cUnusedText);
         rcStream.ReadULong(sWaypoint.m_dwX);
         rcStream.ReadULong(sWaypoint.m_dwY);
         rcStream.ReadULong(sWaypoint.m_dwZ);
-        rcStream.ReadULong(sWaypoint.m_dwUnk24);
+        rcStream.ReadULong(sWaypoint.m_dwUnusedSaved);
         rcStream.ReadULong(sWaypoint.m_dwSpeed);
         rcStream.ReadULong(sWaypoint.m_dwStop);
-        sGroup.m_cWaypoints.Add(1, &sWaypoint);
+        sGroup.m_cWaypoints.Add(1u, &sWaypoint);
       }
-      m_cGroups.Add(1, &sGroup);
+      m_cGroups.Add(1u, &sGroup);
     }
   }
 }
@@ -180,7 +182,7 @@ void CMission::Read(CDataStream& rcStream) {
 // ?AddShip@CMission@@QAEXPAVCGameShip@@PBD@Z
 void CMission::AddShip(CGameShip* pcShip, const char* pcGroup) {
   m_cShips.Add(pcShip);
-  for (unsigned int i = 0; i < m_cGroups.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cGroups.GetCount(); i++) {
     if (m_cGroups[i].m_cName.Compare(pcGroup, true)) {
       m_cGroups[i].m_cShips.Add(pcShip);
       return;
@@ -217,7 +219,7 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup) {
 // TEMPLATE: AOA_2_8_0 0x4CBED0
 // ??1?$CVarArray@USMissionGroup@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4CBF20
-// ??1?$CVarArray@USMissionUnk84@@@@QAE@XZ
+// ??1?$CVarArray@USMissionUnusedEntry@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4CBF60
 // ?Remove@?$CVarArray@USMissionMember@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x4CC0E0
@@ -243,7 +245,7 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup) {
 // TEMPLATE: AOA_2_8_0 0x4CD6B0
 // ?Add@?$CVarArray@USMissionGroup@@@@QAEIIPBUSMissionGroup@@@Z
 // TEMPLATE: AOA_2_8_0 0x4CDA70
-// ?Remove@?$CVarArray@USMissionUnk84@@@@QAEXJJ@Z
+// ?Remove@?$CVarArray@USMissionUnusedEntry@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x4CDB90
 // ??4?$CVarArray@USMissionWaypoint@@@@QAEAAV0@ABV0@@Z
 // TEMPLATE: AOA_2_8_0 0x4CDBF0

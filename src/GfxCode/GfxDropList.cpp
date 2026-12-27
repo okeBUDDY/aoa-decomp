@@ -26,24 +26,24 @@ CGfxDropList::CGfxDropList() { Init(); }
 // ?Init@CGfxDropList@@UAEXXZ
 void CGfxDropList::Init() {
   m_pcNotify = NULL;
-  m_bDragX = 0;
-  m_bDragY = 0;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
   SetSizable(false, false);
-  m_bRedrawOnFocus = 1;
-  m_bEditable = 0;
-  m_bUnk4b5 = 1;
-  m_bUnk4b6 = 0;
-  m_bCanFocus = 1;
-  m_bHoverItems = 0;
-  m_bUnk12cb2 = 0;
-  m_bCloseOnLeave = 0;
-  m_bCloseOnPick = 0;
-  ZeroRect(&m_rcUnk160);
-  m_bTakesMouse = 0;
+  m_bRedrawOnFocus = 1u;
+  m_bEditable = 0u;
+  m_bUnused = 1u;
+  m_bUnusedFlag = 0u;
+  m_bCanFocus = 1u;
+  m_bHoverItems = 0u;
+  m_bUnusedB = 0u;
+  m_bCloseOnLeave = 0u;
+  m_bCloseOnPick = 0u;
+  ZeroRect(&m_rcUnused);
+  m_bTakesMouse = 0u;
   m_iHeight = 0;
   m_pcTopNode = NULL;
   m_pcHotNode = NULL;
-  m_bPressOnly = 0;
+  m_bPressOnly = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4EA380
@@ -233,7 +233,7 @@ CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
   if (m_bPressOnly)
     bClick = pcMouse->m_sLeft.m_bPressed;
   else
-    bClick = pcMouse->m_sButtons.m_bLeft == 1;
+    bClick = pcMouse->m_sButtons.m_bLeft == 1u;
   if (!bClick) {
     if (!m_bPressOnly && m_pcHotNode) {
       SDropItem* pcItem = m_pcHotNode->m_pcItem;
@@ -287,7 +287,7 @@ SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight,
   CDropNode* pcNode = m_cItems.AddNode();
   pcNode->SetNodeID(uData);
   SDropItem* pcItem = pcNode->m_pcItem;
-  pcItem->m_iIndex = m_cItems.m_uNodeCount - 1;
+  pcItem->m_iIndex = m_cItems.m_uNodeCount - 1u;
   if (pcText) pcItem->m_cText.Set(pcText);
   pcItem->m_iDrawState = BTN_STATE_NONE;
   pcItem->m_iState = BTN_STATE_UP;

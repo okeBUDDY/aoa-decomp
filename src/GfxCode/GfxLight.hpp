@@ -1,14 +1,14 @@
 // A light of the 3D scene (0x4FC4D0-0x4FC97E; the original's file name is
-// unknown). Placeholder names.
+// unknown).
 #ifndef GFXLIGHT_HPP
 #define GFXLIGHT_HPP
 
 #include "GfxItemBase.hpp"
 
 // CGfxLight::m_dwLightType (Direct3D counts from 1)
-#define GFXLIGHT_POINT 0
-#define GFXLIGHT_SPOT 1
-#define GFXLIGHT_DIRECTIONAL 2
+#define GFXLIGHT_POINT 0u
+#define GFXLIGHT_SPOT 1u
+#define GFXLIGHT_DIRECTIONAL 2u
 
 // VTABLE: AOA_2_8_0 0x59ECF0
 class CGfxLight : public CGfxItemBase {
@@ -17,13 +17,13 @@ class CGfxLight : public CGfxItemBase {
   struct SData {
     void Reset() {
       memset(this, 0, sizeof(*this));
-      m_fUnk14 = 1.0f;
+      m_fUnused = 1.0f;
     }
 
     CVector m_vTarget;  // +0x00 what it shines at
     float m_fRange;     // +0x0C
-    DWORD m_dwUnk10;
-    float m_fUnk14;
+    DWORD m_dwUnused;
+    float m_fUnused;
     float m_fInner;  // +0x18 the angles of its cone, in degrees
     float m_fOuter;  // +0x1C
   };

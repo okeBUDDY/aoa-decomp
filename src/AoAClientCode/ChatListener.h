@@ -5,8 +5,12 @@
 #define CHATLISTENER_H
 
 #include "IDQueue.hpp"
+#include "Str.hpp"
 
 #define OC_NAME_MAX 60
+#define PLAYER_HANDLE_LEN 0x14
+#define PLAYER_PASSWORD_LEN 0x13
+#define EMAIL_LEN 0x3C
 
 // A player's record (0x19E bytes, packed). The login dialog fills in the name,
 // the passwords and the account for the station, which sends it back complete;
@@ -14,40 +18,42 @@
 #pragma pack(push, 1)
 class CGamePlayer {
  public:
-  char m_szName[0x14];      // +0x00 handle (e-mail for a new account)
-  char m_acPassword[0x13];  // +0x14
-  BYTE m_abUnk27[6];        // +0x27
-  BYTE m_ucLevel;           // +0x2D account level
-  DWORD m_dwRecord;         // +0x2E sent with cePacketSwitchToAlias
-  DWORD m_dwFlags;          // +0x32 PLAYER_... bits
-  BYTE m_abUnk36[2];
+  char m_szName[PLAYER_HANDLE_LEN];  // +0x00 handle (e-mail for a new account)
+  char m_acPassword[PLAYER_PASSWORD_LEN];  // +0x14
+  BYTE m_abUnusedA[6];                     // +0x27
+  BYTE m_ucLevel;                          // +0x2D account level
+  DWORD m_dwRecord;  // +0x2E sent with cePacketSwitchToAlias
+  DWORD m_dwFlags;   // +0x32 PLAYER_... bits
+  BYTE m_abPaddingA[2];
   DWORD m_dwSquad;       // +0x38 0 for a player without one
   DWORD m_dwShotsFired;  // +0x3C
   DWORD m_dwShotsHit;    // +0x40
-  WORD m_wUnk44;         // +0x44
-  DWORD m_dwUnk46;       // +0x46
-  DWORD m_dwUnk4a;       // +0x4A
-  long m_lScore;         // +0x4E kill score (gunshot trivia adds to it)
-  BYTE m_abUnk52[4];
-  float m_fX;                // +0x56 where the player starts
-  float m_fY;                // +0x5A
-  float m_fZ;                // +0x5E
-  char m_acPassword2[0x13];  // +0x62 password of a newly created account
-  BYTE m_abUnk75[3];         // +0x75
-  bool m_bNewHandle;         // +0x78 handle chosen in the handle dialog
-  bool m_bNewAccount;        // +0x79 account details entered
-  bool m_bRelogin;           // +0x7A login details re-entered
-  BYTE m_abUnk7b[8];
+  // only copied to SShotStats, nothing shows what the server counts in them
+  WORD m_wServerStatA;    // +0x44
+  DWORD m_dwServerStatB;  // +0x46
+  DWORD m_dwServerStatC;  // +0x4A
+  long m_lScore;          // +0x4E kill score (gunshot trivia adds to it)
+  BYTE m_abUnusedB[4];
+  float m_fX;                               // +0x56 where the player starts
+  float m_fY;                               // +0x5A
+  float m_fZ;                               // +0x5E
+  char m_acPassword2[PLAYER_PASSWORD_LEN];  // +0x62 password of a newly created
+                                            // account
+  BYTE m_abPaddingB[3];                     // +0x75
+  bool m_bNewHandle;   // +0x78 handle chosen in the handle dialog
+  bool m_bNewAccount;  // +0x79 account details entered
+  bool m_bRelogin;     // +0x7A login details re-entered
+  BYTE m_abUnusedC[8];
   DWORD m_dwSecondsPlayed;  // +0x83
   DWORD m_dwId;             // +0x87
   int m_iKills;             // +0x8B
   int m_iDeaths;            // +0x8F
   float m_fRating;          // +0x93
   DWORD m_dwAccess;         // +0x97 ACCESS_*
-  BYTE m_byUnk9b;
-  char m_acFirstName[0x20];  // +0x9C
-  char m_acLastName[0x20];   // +0xBC
-  char m_acEmail[0x3C];      // +0xDC the account
+  BYTE m_byPadding;
+  char m_acFirstName[NAME_LEN];  // +0x9C
+  char m_acLastName[NAME_LEN];   // +0xBC
+  char m_acEmail[EMAIL_LEN];     // +0xDC the account
   int GetShotsFired() { return m_dwShotsFired; }
   int GetShotsHit() { return m_dwShotsHit; }
   long GetScore() { return m_lScore; }
@@ -56,7 +62,7 @@ class CGamePlayer {
   DWORD GetAccess() { return m_dwAccess; }
   DWORD GetSquad() { return m_dwSquad; }
   int GetDeaths() { return m_iDeaths; }
-  BYTE m_abUnk118[0x86];  // +0x118
+  BYTE m_abUnusedD[0x86];  // +0x118
 };
 
 // What a station request of type 3 carries: a command for the outerchange
@@ -68,7 +74,7 @@ struct SOCRequest {
   char m_acTo[OC_NAME_MAX];      // +0x09
   int m_iSquad;                  // +0x45
   int m_iQuantity;               // +0x49
-  BYTE m_abUnk4d[0x18];          // +0x4D
+  BYTE m_abUnused[0x18];         // +0x4D
   char m_cStorePage;             // +0x65
   char m_acItem[OC_NAME_MAX];    // +0x66
   int m_iAmount;                 // +0xA2
@@ -80,38 +86,38 @@ struct SOCRequest {
 #pragma pack(pop)
 
 // SStationRequest::m_dwState
-#define REQUEST_HTTP 0  // a file from the web server
-#define REQUEST_JOB 1   // one of these from the station:
+#define REQUEST_HTTP 0u  // a file from the web server
+#define REQUEST_JOB 1u   // one of these from the station:
 // SStationRequest::m_byType
-#define JOB_FILE 0  // written to disk as m_acName
-#define JOB_MISSION 1
-#define JOB_RECORD 2       // m_acName of the data file m_acPassword
-#define JOB_OUTERCHANGE 3  // SOCRequest, SOCReply
-#define JOB_ARENAS 4
-#define JOB_GAME_SERVERS 5
-#define JOB_MOTD 6
-#define JOB_TREATIES_TO 8
-#define JOB_TREATIES_FROM 9
-#define JOB_TREATIES_WITH 10
-#define JOB_ONLINE 11
-#define JOB_SQUAD 12
-#define JOB_DOWNLOADS 14
+#define JOB_FILE 0u  // written to disk as m_acName
+#define JOB_MISSION 1u
+#define JOB_RECORD 2u       // m_acName of the data file m_acPassword
+#define JOB_OUTERCHANGE 3u  // SOCRequest, SOCReply
+#define JOB_ARENAS 4u
+#define JOB_GAME_SERVERS 5u
+#define JOB_MOTD 6u
+#define JOB_TREATIES_TO 8u
+#define JOB_TREATIES_FROM 9u
+#define JOB_TREATIES_WITH 10u
+#define JOB_ONLINE 11u
+#define JOB_SQUAD 12u
+#define JOB_DOWNLOADS 14u
 
 // A request to the station server, sent over its own TCP socket.
 struct SStationRequest {
-  SOCKET m_hSocket;          // +0x00
-  unsigned int m_uReceived;  // +0x04 bytes of the reply so far
-  unsigned int m_uSize;      // +0x08 size of the reply (its first four bytes)
-  DWORD m_dwState;           // +0x0C REQUEST_..
-  bool m_bDone;              // +0x10 the whole reply is here
-  char* m_pcData;            // +0x14 the reply
-  char m_acName[0x3C];       // +0x18
-  DWORD m_dwPlayerId;        // +0x54
-  char m_acPassword[0x40];   // +0x58
-  BYTE m_byType;             // +0x98 JOB_..
-  BYTE m_byPlayerAccess;     // +0x99
-  BYTE m_abUnk9a[0xC];       // +0x9A
-  SOCRequest m_cData;        // +0xA6
+  SOCKET m_hSocket;            // +0x00
+  unsigned int m_uReceived;    // +0x04 bytes of the reply so far
+  unsigned int m_uSize;        // +0x08 size of the reply (its first four bytes)
+  DWORD m_dwState;             // +0x0C REQUEST_..
+  bool m_bDone;                // +0x10 the whole reply is here
+  char* m_pcData;              // +0x14 the reply
+  char m_acName[OC_NAME_MAX];  // +0x18
+  DWORD m_dwPlayerId;          // +0x54
+  char m_acPassword[OBJECT_NAME_LEN];  // +0x58
+  BYTE m_byType;                       // +0x98 JOB_..
+  BYTE m_byPlayerAccess;               // +0x99
+  BYTE m_abUnused[0xC];                // +0x9A
+  SOCRequest m_cData;                  // +0xA6
 };
 
 // VTABLE: AOA_2_8_0 0x592A90
@@ -119,18 +125,17 @@ class IChatListener {
  public:
   virtual void OnPasswordChanged() {}  // slot 0
   virtual void OnChatText() {}
-  virtual void OnHandleList(char (*pacHandles)[0x20]) {
+  virtual void OnHandleList(char (*pacHandles)[NAME_LEN]) {
   }  // slot 2: the account's ten handles
   virtual void StationMessageBox(const char* pcText) {
   }  // slot 3 (CAOAStationDlg 0x45F120)
   // slot 4: no such handle; offer to create it
   virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword) {}
   // slot 5: empty everywhere; takes 0x19C bytes, the size of a queued request
-  // (placeholder name)
   virtual void OnRequestDone(SIDQueueNode<SStationRequest> sNode) {}
   virtual void OnRequestFailed(BYTE byType) {
   }  // slot 6: a station request got no full answer
-  virtual void OnUnknown7(DWORD dwArg) {
+  virtual void OnUnusedEvent(DWORD dwUnused) {
   }  // slot 7: empty everywhere, nothing calls it
 };
 

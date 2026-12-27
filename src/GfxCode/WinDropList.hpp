@@ -1,6 +1,6 @@
 // 2D drop-down list and edit box (original:
 // D:\dv\aoa\src\GfxCode\WinDropList.cpp, 0x513010-0x5141E0; vtables 0x59EF04
-// and 0x59EF38). Placeholder names except where noted.
+// and 0x59EF38).
 #ifndef WINDROPLIST_HPP
 #define WINDROPLIST_HPP
 
@@ -47,20 +47,20 @@ struct SWinDropItem {
 
   void Init(unsigned long dwData) {
     m_dwData = dwData;
-    m_sUnk04.left = 0;
-    m_sUnk04.top = 0;
-    m_sUnk04.right = 0;
-    m_sUnk04.bottom = 0;
-    m_iUnk1c = 4;
-    m_iUnk20 = 1;
+    m_sUnused.left = 0;
+    m_sUnused.top = 0;
+    m_sUnused.right = 0;
+    m_sUnused.bottom = 0;
+    m_iUnusedBorder = 4;
+    m_iUnusedOne = 1;
   }
 
-  unsigned long m_dwData;   // +0x00 owner's value
-  SRect m_sUnk04;           // +0x04
-  unsigned long m_dwUnk14;  // +0x14
-  unsigned int m_uRow;      // +0x18 in the table (also the node ID)
-  int m_iUnk1c;             // +0x1C
-  int m_iUnk20;             // +0x20
+  unsigned long m_dwData;    // +0x00 owner's value
+  SRect m_sUnused;           // +0x04
+  unsigned long m_dwUnused;  // +0x14
+  unsigned int m_uRow;       // +0x18 in the table (also the node ID)
+  int m_iUnusedBorder;       // +0x1C
+  int m_iUnusedOne;          // +0x20
 };
 
 // Drop-down list listener.
@@ -116,11 +116,11 @@ class CWinDropList : public CGfxWin,
     return m_pcDropTable ? m_pcDropTable->m_bVisible : false;
   }
 
-  bool m_bUnk118;       // +0x118
+  bool m_bUnusedF;      // +0x118
   bool m_bShowPicture;  // +0x119 open below the edit box
   bool m_bShowEdit;     // +0x11A
   bool m_bShowBack;     // +0x11B
-  SRect m_sUnk11c;      // +0x11C
+  SRect m_sUnused;      // +0x11C
   int m_iDropHeight;    // +0x12C
   CLinkIDList<SWinDropItem, unsigned int> m_cItems;  // +0x130
   CVarArray<IWinDropNotify*> m_cDropNotify;          // +0x140

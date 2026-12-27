@@ -37,13 +37,19 @@
 #include "DxShotHit.hpp"
 #include <math.h>
 // clang-format on
-#line 63 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Gfx.cpp"
+#line 4 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Gfx.cpp"
+
+#define DEFAULT_FOV 1.3089969f  // 75 degrees
+// nearer than an eighth of the range is always shown
+#define NEAR_RANGE_SHIFT 3
+#define NEEDLE_BULGE 2.0f  // the middle of its upper edge is higher
+#define PICTURE_TEXTURES 3u
 
 // The field of view that is moved to.
 // SYNTHETIC: AOA_2_8_0 0x43A0E0
 // $E
 // GLOBAL: AOA_2_8_0 0x5C5030
-float g_fGfxFov = 1.3089969f;  // 75 degrees
+float g_fGfxFov = DEFAULT_FOV;
 // GLOBAL: AOA_2_8_0 0x5E2F58
 static float s_fTargetFOV = g_fGfxFov;
 // GLOBAL: AOA_2_8_0 0x5E2F5C
@@ -63,22 +69,69 @@ static bool s_bOutside = false;  // the camera is behind the ship
 // GLOBAL: AOA_2_8_0 0x5E2EB0
 static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 
-#define WARNING_HOLD_TIME \
-  2500  // ms that a mark stays after its ship left the warning range
-#define ZONE_SHOW_RANGE 70000.0f  // farther zones are not drawn
+// ms that a mark stays after its ship left the warning range
+#define WARNING_HOLD_TIME 2500
+#define SAFE_ZONE_COLOR 0xFF0000FFu  // of its lines, blue
+#define HALF_SHIP_PART 0.45454545f   // a little less than half its height
+#define BILLBOARD_CORNERS 8          // of the box around the object in it
+#define PLACE_FLOATS 4               // x, y, z and rhw of a corner
+#define ALMOST_FARTHEST 0.999f       // depth of a quad behind everything
+#define ZONE_SHOW_RANGE 70000.0f     // farther zones are not drawn
 // The names and distances at ships are clear up to the first distance (as
 // shown, a tenth of the real one) and weakest from the second on
-#define LAYOUT_WIDTH 800  // the screen width that the pictures are made for
+#define DEPTH_NO_MARGIN_FAR 100.0f  // the first picture's farthest thing
+#define MATRIX_ROWS 4
+#define PRE_RENDER_COLOR 0xD2FFFFFFu  // of the small windows' pictures
+#define TAGS_GROW_BY 32u
+#define MARK_TEXTS_GROW_BY 5u
+#define SYSTEM_HITS_GROW_BY 100u
+// the screen width that the pictures are made for
+#define PICTURE_LAYOUT_WIDTH 800
+#define MARK_LEAST_HALF 7  // of a mark's height, where the text goes below
 #define MARK_NEAR_DIST 500
 #define MARK_FAR_DIST 3000
+#define MARK_TEXT_LEN 64
+#define FLAG_SIGN_SIZE 10   // of the sign beside a flag's carrier
+#define FLAG_SIGN_DROP 12   // below the mark
+#define FLAG_TIME_SPACE 12  // the sign moves this far to the left for the time
+// a flag carrier whose ECM shifts it this much shows no time
+#define ECMSHIFT_TIME_HIDDEN -2
+#define FLAG_TIME_GAP 4
+#define FLAG_COLOR 0xEEEEEE
+#define HUD_TEXT_COLOR 0xFFFFFF00u  // yellow
+#define SHIP_NAME_LEN 128
+#define SHIELD_BAR_WIDTH 156
+#define SHIELD_BAR_HEIGHT 7
+#define SHIELD_BAR_FRAME -1, -2
+#define SHIELD_TEXT_UP 18u  // from the bottom
+#define FPS_LABEL_X 22
+#define FPS_UP 28u
+#define FPS_LABEL_UP 12u     // from the bottom
+#define SHIP_NAME_RIGHT 10u  // from the right edge
+#define SHIP_NAME_UP 16u     // from the bottom
+#define SHIP_NAME_SIZE_UNUSED 18u
+#define FPS_SIZE_UNUSED 12u
+#define MARK_DIST_RISE 12  // the distance stands above the mark
+#define MARK_TIME_RISE 4   // the time to meet, beside it
+#define FLAG_ICON_SIZE 16, 16
+#define CURSOR_SIZE 8, 11
+#define ARC_COUNT 2u
+#define ARC_WIDTH 150.0f
+#define ARC_BEND 450.0f
+#define ARC_STEPS 11
+#define ARC_COLOR SGfxColor(50u, 50u, 50u, 120u)
+#define ZBUFFER_BITS 16
+#define FARTHEST_DEPTH 0xFFFFu
+#define APP_FONT_HEIGHT 9
 #define MARK_KM_DIST 1200  // meters, from there on kilometers are shown
+#define MARK_NEAR_ALPHA 255
 #define MARK_FAR_ALPHA 90
 #define MARK_MAX_FLAGS 5  // flag signs drawn at once
 
 #define VIEW_NEAREST 10.0f  // what is drawn
 #define VIEW_FARTHEST 65000.0f
-#define MARK_MAX_TIME \
-  9999.0f                     // longer times until a ship arrives are not shown
+// longer times until a ship arrives are not shown
+#define MARK_MAX_TIME 9999.0f
 #define MARK_EXACT_TIME 9.0f  // shorter times are shown with tenths
 
 #define ZONE_RADIUS_SCALE 1.1f
@@ -88,45 +141,79 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 #define SCENE_LIGHT 0.9f  // brightness
 #define SPOT_LIGHT 0.34f
 #define SPOT_RANGE 1200.0f
+// its cones' angles are these parts of 180 degrees
+#define SPOT_INNER_PART 7.0f
+#define SPOT_OUTER_PART 5.0f
+#define SPOT_FALLOFF 0.2f
+#define SPOT_FADE 0.3f
+#define LIGHT_SLANT 45.0f  // the two far lights shine across, from both sides
+#define AMBIENT_LIGHT 0xFF4F4F4Fu
 #define SPOT_BACK 150.0f  // so far behind the own ship its spotlight stands
 
 #define DUST_LEAST_SIZE 2.0f
 #define DUST_MORE_SIZE 6.0f  // of the nearest dust
-#define DUST_ALPHA 180
-#define DUST_FADE_DARK 40     // the darker shades are more transparent
-#define DUST_FADE_BRIGHT 225  // and so are the brighter ones
-#define DUST_FAR_PART \
-  0.75f  // of half the diagonal: from there on it is dark and small
+#define DUST_INTERVAL 1600   // between two points
+#define DUST_PER_AXIS 10u
+#define DUST_RED 189u  // of the brightest dust
+#define DUST_GREEN 213u
+#define DUST_BLUE 173u
+#define DUST_ALPHA 180u
+#define DUST_FADE_DARK 40u     // the darker shades are more transparent
+#define DUST_FADE_BRIGHT 225u  // and so are the brighter ones
+// of half the diagonal: from there on it is dark and small
+#define DUST_FAR_PART 0.75f
 
-#define SIGHT_NEAR_SQ \
-  255  // so near (pixels, squared) to where to aim it changes its color
-#define SIGHT_COLOR_TIP SGfxColor(246, 68, 60, 51)
-#define SIGHT_COLOR_END SGfxColor(246, 68, 60, 180)
+// so near (pixels, squared) to where to aim it changes its color
+#define SIGHT_NEAR_SQ 255
+#define SIGHT_RED 246u
+#define SIGHT_GREEN 68u
+#define SIGHT_BLUE 60u
+#define SIGHT_FADED_ALPHA 0x44000000u
+#define NEEDLE_END_CORNERS 3  // the first corner is the tip
+#define SIGHT_COLOR_TIP SGfxColor(SIGHT_RED, SIGHT_GREEN, SIGHT_BLUE, 51)
+#define SIGHT_COLOR_END SGfxColor(SIGHT_RED, SIGHT_GREEN, SIGHT_BLUE, 180)
 #define SIGHT_SIDE_X 63.0f  // of the two needles beside the middle one
 #define SIGHT_SIDE_Y 13.0f
 #define SIGHT_SIDE_WIDTH 0.8f  // of the middle one's
 #define SIGHT_SIDE_LENGTH 0.9f
+#define NEEDLE_HALF_WIDTH 19  // the middle needle, from the screen's middle
+#define NEEDLE_TOP 45
+#define NEEDLE_TIP 34
 #define CROSSHAIR_SCALE 2.5f  // of its mesh on the screen
+
+#define CROSSHAIR_COLOR_DARK SGfxColor(47u, 63u, 95u, 90u)
+#define CROSSHAIR_COLOR_BRIGHT SGfxColor(124u, 155u, 218u, COLOR_MAX)
+#define CROSSHAIR_COLOR_FRAME SGfxColor(47u, 63u, 95u, 180u)
+#define SHIELD_GREEN_FADE 55.0f  // less green in the color of full shields
+#define COLOR_ROUNDING 128u
 
 #define OUTSIDE_VIEW_UP 100.0f  // the camera with s_bOutside, from the ship
 #define OUTSIDE_VIEW_BACK 420.0f
+#define PICTURE_VIEW_PART 6      // their view angle is this part of 180 degrees
+#define SHIP_PICTURE_RIGHT 266u  // from the edge of the screen to its left side
+#define SHIP_PICTURE_TOP 100
+#define SHIP_PICTURE_SIZE 256
 #define PICTURE_NEAREST 10.0f  // what the ship pictures' projection shows
 #define PICTURE_FARTHEST 30000.0f
 #define TRAILS_FARTHEST 1000000.0f
 #define BILLBOARD_RADIUS 400.0f  // larger objects than this get one
 
+#define REDRAWS_AT_LEAST 2u  // ship pictures drawn new in one frame
+#define REDRAW_TIME 12u      // ms, then the others wait for the next one
+#define FPS_COLOR 0xFF637DE7u
+#define PICK_DIST_LEAST 0.1f     // so that no distance is 0
 #define PICK_LEAST_RADIUS 10.0f  // pixels around a ship that count as hit
-#define PICK_NEXT_RADIUS \
-  20.0f  // the same when picking at the middle of the view
-#define PICK_SYSTEM_DIST \
-  300.0f  // pixels from the middle, for systems of capital ships
+// the same when picking at the middle of the view
+#define PICK_NEXT_RADIUS 20.0f
+// pixels from the middle, for systems of capital ships
+#define PICK_SYSTEM_DIST 300.0f
 #define PICK_MOST_DIST 128.0f
 
 // FUNCTION: AOA_2_8_0 0x43A1F0
 // ??0SPlacedImage@@QAE@XZ
 SPlacedImage::SPlacedImage() {
   memset(this, 0, sizeof(*this));
-  for (int i = 0; i < 4; i++) m_sMatrix.m[i][i] = 1.0f;
+  for (int i = 0; i < MATRIX_ROWS; i++) m_sMatrix.m[i][i] = 1.0f;
 }
 
 // FUNCTION: AOA_2_8_0 0x43A220
@@ -137,8 +224,8 @@ SPlacedImage::~SPlacedImage() {
     CDxTex* psFrame = pcImageMgr->GetTexture(uTextureID, 0);
     if (psFrame) psFrame->FreeUse(m_dwUseId);
   }
-  uTextureID = 0;
-  m_dwUseId = 0;
+  uTextureID = 0u;
+  m_dwUseId = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x43A260
@@ -152,13 +239,13 @@ void SPlacedImage::MoveTo(int iLeft, int iTop) {
 CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   m_bShowTexts = true;
   m_bShowTgtIcon = true;
-  m_bUnk26f1 = true;
+  m_bUnused = true;
   m_bShowReticle = true;
   m_bShowHud = true;
   m_vCamRight = CVector(1.0f, 0.0f, 0.0f);
-  m_dwUnk2ccc = 0;
-  m_dwUnk2cd0 = 0;
-  m_dwUnk2cd4 = 0;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
+  m_dwUnusedC = 0u;
   m_pcProjector = new CPointProjection;
   m_pcAppFont = new CGdiFont;
   m_bAllowNebulae = true;
@@ -168,17 +255,17 @@ CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   m_bShowCenterSight = true;
   m_byBillboarding = true;
   m_afDepthRange[DEPTH_NEAREST] = 1.0f;
-  m_afDepthRange[DEPTH_FARTHEST] = 100.0f;
-  m_dwPreRenderTexture = 0;
-  m_dwCursorTexture = 0;
-  m_dwNextItemId = 1;
-  m_dwStarTexture = 0;
-  m_dwReticle = 0;
-  m_cArcs.SetSize(2);
-  m_cArcLines.SetSize(2);
+  m_afDepthRange[DEPTH_FARTHEST] = DEPTH_NO_MARGIN_FAR;
+  m_dwPreRenderTexture = 0u;
+  m_dwCursorTexture = 0u;
+  m_dwNextItemId = 1u;
+  m_dwStarTexture = 0u;
+  m_dwReticle = 0u;
+  m_cArcs.SetSize(ARC_COUNT);
+  m_cArcLines.SetSize(ARC_COUNT);
   m_pcGunHeatDisplay = new CDxGunHeatDisplay;
-  m_cShipTags.SetGrowBy(32);
-  m_cPreRenderItems.SetGrowBy(3);
+  m_cShipTags.SetGrowBy(TAGS_GROW_BY);
+  m_cPreRenderItems.SetGrowBy(PRE_RENDER_WINDOWS);
   m_pWarning = new CDxCenterAim;
   m_pcBillboardMgr = new CDxBillboardMgr;
   m_pcBillboardMgr->Init(this);
@@ -192,28 +279,29 @@ CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   SelectImage("terrain.aoa");
   SelectImage("data.aoa");
   m_pcStarMap = new CStarMap;
+#line 217
   AOA_ASSERT(m_pcStarMap);
   m_pcDxStarmap = new CDxStarmap;
 #line 220
   AOA_ASSERT(m_pcDxStarmap);
   m_pcTrails = new CDxTrails;
-  for (int i = 0; i < 3; i++) {
-    m_acLists[i].Setup(1, 1, 0, 1);
+  for (int i = 0; i < PRE_RENDER_WINDOWS; i++) {
+    m_acLists[i].Setup(1, 1, 0, 1u);
     m_acLists[i].Enable(1);
-    m_acLists[i].SetColor(0, 4, 0xD2FFFFFF);
+    m_acLists[i].SetColor(0, RECT_CORNERS, PRE_RENDER_COLOR);
   }
-  m_cShieldBar.Setup(1, 1, 0, 0);
+  m_cShieldBar.Setup(1, 1, 0, 0u);
   m_cShieldBar.Enable(1);
-  m_cTagTexts.SetGrowBy(5);
-  m_cTimeTexts.SetGrowBy(5);
+  m_cTagTexts.SetGrowBy(MARK_TEXTS_GROW_BY);
+  m_cTimeTexts.SetGrowBy(MARK_TEXTS_GROW_BY);
 }
 
 extern bool g_bHideMeshes;     // 0x60784C
 extern CLogFile g_cReportLog;  // 0x5E41C8
 extern CResMgr g_cResMgr;      // 0x5E4200
 extern const float g_fPi;      // 0x59F0B8
-#define SIGHT_ANGLE \
-  0.5934119f  // 34 degrees; the exe has the value rounded to float
+// 34 degrees; the exe has the value rounded to float
+#define SIGHT_ANGLE 0.5934119f
 
 // FUNCTION: AOA_2_8_0 0x43AA10
 // ??1CAOAGfx@@UAE@XZ
@@ -302,15 +390,15 @@ void CAOAGfx::AddShip(CGameShip* pcShip) {
   pcItem->m_pcShip = pcShip;
 
   if (FindShipTag(pcShip->m_dwNetId) >= 0) return;
-  SShipNameTag* pcTag = &m_cShipTags.m_pacList[m_cShipTags.AddNew(1)];
+  SShipNameTag* pcTag = &m_cShipTags.m_pacList[m_cShipTags.AddNew(1u)];
   pcTag->SetItem(pcItem);
   pcTag->SetShipId(pcShip->m_dwNetId);
   if (m_bActive) {
     if (pcShip->IsPlayer()) {
       CDxTextMgr* pcTextMgr = m_pTextMgr;
-      pcTag->SetText(pcTextMgr->FindText(pcShip->m_szName, 2));
+      pcTag->SetText(pcTextMgr->FindText(pcShip->m_szName, DXFONT_SMALL));
     } else
-      pcTag->SetText(0);
+      pcTag->SetText(0u);
     pcTag->ClearOtherTexts();
   }
 }
@@ -354,7 +442,8 @@ void CAOAGfx::UpdateShipName(CGameShip* pcShip) {
     SShipNameTag* pcTag = &m_cShipTags.m_pacList[i];
     if (pcTag->m_dwShipId == pcShip->m_dwNetId) {
       if (pcShip->IsPlayer())
-        pcTag->m_dwTextId = m_pTextMgr->FindText(pcShip->m_szName, 2);
+        pcTag->m_dwNameText =
+            m_pTextMgr->FindText(pcShip->m_szName, DXFONT_SMALL);
       return;
     }
   }
@@ -368,9 +457,9 @@ void CAOAGfx::RemoveShip(CGameShip* pcShip) {
   for (int i = 0; i < (int)m_cShipTags.m_uCount; i++) {
     if (m_cShipTags.GetList()[i].m_dwShipId == pcShip->m_dwNetId) {
       SShipNameTag* pcTag = &m_cShipTags[i];
-      if (pcTag->m_dwTextId) pcTextMgr->RemoveText(pcTag->m_dwTextId);
-      if (pcTag->m_dwTextId3) pcTextMgr->RemoveText(pcTag->m_dwTextId3);
-      if (pcTag->m_dwTextId2) pcTextMgr->RemoveText(pcTag->m_dwTextId2);
+      if (pcTag->m_dwNameText) pcTextMgr->RemoveText(pcTag->m_dwNameText);
+      if (pcTag->m_dwDistText) pcTextMgr->RemoveText(pcTag->m_dwDistText);
+      if (pcTag->m_dwTimeText) pcTextMgr->RemoveText(pcTag->m_dwTimeText);
       m_cShipTags.Remove(i, i);
       break;
     }
@@ -405,7 +494,8 @@ extern class CTimer* g_pcTime;  // 0x5E350C
 // a mix of two colours; the amounts add up to 255
 inline BYTE BlendByte(unsigned int uColor, unsigned int uAmount,
                       unsigned int uOther, unsigned int uOtherAmount) {
-  return (BYTE)((uColor * uAmount + uOther * uOtherAmount + 128) / 255);
+  return (BYTE)((uColor * uAmount + uOther * uOtherAmount + COLOR_ROUNDING) /
+                COLOR_MAX);
 }
 
 // the way a frame faces, one long
@@ -497,7 +587,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     bool bNear =
         (unsigned int)pcItem->m_iDist <
         ((unsigned int)pcArena->GetFar() - (unsigned int)pcArena->GetNear()) >>
-        3;
+        NEAR_RANGE_SHIFT;
     if (!pcItem->m_bAlwaysShown && !(bInRange && (bShown || bNear)) &&
         pcItem->m_iWindow < 0) {
       pcItem->m_bMarked = false;
@@ -576,18 +666,18 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
         int iNear = SIGHT_NEAR_SQ - iDistSq;
         s_bCenterDot = true;
         SGfxColor sColor;
-        sColor.m_ucRed = BlendByte(255, iDistSq, 246, iNear);
-        sColor.m_ucGreen = BlendByte(255, iDistSq, 68, iNear);
-        sColor.m_ucBlue = BlendByte(0, iDistSq, 60, iNear);
-        sColor.m_ucAlpha = BlendByte(0, iDistSq, 255, iNear);
+        sColor.m_ucRed = BlendByte(COLOR_MAX, iDistSq, SIGHT_RED, iNear);
+        sColor.m_ucGreen = BlendByte(COLOR_MAX, iDistSq, SIGHT_GREEN, iNear);
+        sColor.m_ucBlue = BlendByte(0u, iDistSq, SIGHT_BLUE, iNear);
+        sColor.m_ucAlpha = BlendByte(0u, iDistSq, COLOR_MAX, iNear);
         DWORD dwColor = sColor.GetARGB();
-        DWORD dwFaded = (dwColor & 0xFFFFFF) | 0x44000000;
+        DWORD dwFaded = (dwColor & COLOR_RGB_MASK) | SIGHT_FADED_ALPHA;
         m_cSight.SetColor(0, 1, dwFaded);
-        m_cSight.SetColor(4, 1, dwFaded);
-        m_cSight.SetColor(8, 1, dwFaded);
-        m_cSight.SetColor(1, 3, dwColor);
-        m_cSight.SetColor(5, 3, dwColor);
-        m_cSight.SetColor(9, 3, dwColor);
+        m_cSight.SetColor(RECT_CORNERS, 1, dwFaded);
+        m_cSight.SetColor(2 * RECT_CORNERS, 1, dwFaded);
+        m_cSight.SetColor(1, NEEDLE_END_CORNERS, dwColor);
+        m_cSight.SetColor(RECT_CORNERS + 1, NEEDLE_END_CORNERS, dwColor);
+        m_cSight.SetColor(2 * RECT_CORNERS + 1, NEEDLE_END_CORNERS, dwColor);
       }
     }
 
@@ -631,7 +721,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     pcShip = pcShip->m_pNext;
   }
 
-  for (unsigned int i = 0; i < m_aZones.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_aZones.GetCount(); i++) {
     CGfxObj* pcSelfGfx = pcSelf->m_pcGfxObj;
     CVector vTo = GetDiff(m_aZones[i].m_cBox.m_vCenter,
                           (const CVector&)pcSelfGfx->m_cNode.m_cFrame.m_vPos);
@@ -671,7 +761,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
   CSceneObj* pcSystems = pcGame->GetSelf()->m_pcSceneObj;
   if (!pcSystems) return;
   if (pcSelf->m_bChaseTarget) {
-    CStr cSpectating(64, CStr::CLEAR_BUFFER);
+    CStr cSpectating(OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
     cSpectating.Format("Spectating %s", pcSelf->m_pTarget
                                             ? pcSelf->m_pTarget->m_szName
                                             : "none");
@@ -681,28 +771,30 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
                         pcSystems->GetTypeName());
 
   // the shields, from green to red
-  m_cColor.m_ucBlue = 0;
+  m_cColor.m_ucBlue = 0u;
   CShipSystem* pcShield = pcShown->m_pcSceneObj->FindByName("Shield");
   float fHalf = pcShield ? pcShield->m_fMax : NO_SHIELD_MAX;
   float fShields = (float)pcShown->GetShields();
-  m_cColor.m_ucAlpha = 255;
+  m_cColor.m_ucAlpha = COLOR_MAX;
   fHalf *= 0.5f;
   if (fShields >= fHalf) {
     fShields -= fHalf;
-    m_cColor.m_ucGreen = (BYTE)(255 - (int)(fShields * 55.0f / fHalf));
-    m_cColor.m_ucRed = (BYTE)(255 - (int)(fShields * 255.0f / fHalf));
+    m_cColor.m_ucGreen =
+        (BYTE)(COLOR_MAX - (int)(fShields * SHIELD_GREEN_FADE / fHalf));
+    m_cColor.m_ucRed =
+        (BYTE)(COLOR_MAX - (int)(fShields * COLOR_MAX_F / fHalf));
   } else {
-    m_cColor.m_ucRed = 255;
-    m_cColor.m_ucGreen = (BYTE)(int)(fShields * 255.0f / fHalf);
+    m_cColor.m_ucRed = COLOR_MAX;
+    m_cColor.m_ucGreen = (BYTE)(int)(fShields * COLOR_MAX_F / fHalf);
   }
   pcShown->GetShields();
   cText.Format("%d", pcShown->GetShields());
   {
     POINT ptText;
     ptText.x = m_uWidth >> 1;
-    ptText.y = m_uHeight - 18;
+    ptText.y = m_uHeight - SHIELD_TEXT_UP;
     m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIELD], cText.m_pcStr,
-                          m_cColor.GetARGB(), 0x10, &ptText, false,
+                          m_cColor.GetARGB(), TEXT_SIZE_UNUSED, &ptText, false,
                           DXTEXT_CENTER);
   }
 
@@ -715,8 +807,8 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
 inline DWORD CAOAGfx::NextText(int& riNext, CDxTextMgr* pcTextMgr) {
   if (riNext >= (int)m_cTagTexts.GetCount()) {
     DWORD dwNewText;
-    dwNewText = pcTextMgr->CreateText(NULL, DXFONT_SMALL, false, 64);
-    riNext = m_cTagTexts.Add(1, &dwNewText);
+    dwNewText = pcTextMgr->CreateText(NULL, DXFONT_SMALL, false, MARK_TEXT_LEN);
+    riNext = m_cTagTexts.Add(1u, &dwNewText);
     return m_cTagTexts[riNext++];
   }
   return m_cTagTexts[riNext++];
@@ -728,8 +820,9 @@ inline DWORD CAOAGfx::NextText(int& riNext, CDxTextMgr* pcTextMgr,
   DWORD dwText;
   if (riNext >= (int)m_cTagTexts.GetCount()) {
     DWORD dwNewText;
-    dwNewText = pcTextMgr->CreateText(pcText, DXFONT_SMALL, false, 64);
-    riNext = m_cTagTexts.Add(1, &dwNewText);
+    dwNewText =
+        pcTextMgr->CreateText(pcText, DXFONT_SMALL, false, MARK_TEXT_LEN);
+    riNext = m_cTagTexts.Add(1u, &dwNewText);
     dwText = m_cTagTexts[riNext++];
   } else {
     dwText = m_cTagTexts[riNext++];
@@ -759,9 +852,10 @@ inline int SlotToDisposition(int iSlot) {
 inline int DistToAlpha(int iDist) {
   if (iDist < MARK_FAR_DIST) {
     if (iDist > MARK_NEAR_DIST)
-      return 255 + (MARK_NEAR_DIST - iDist) * (255 - MARK_FAR_ALPHA) /
-                       (MARK_FAR_DIST - MARK_NEAR_DIST);
-    return 255;
+      return MARK_NEAR_ALPHA + (MARK_NEAR_DIST - iDist) *
+                                   (MARK_NEAR_ALPHA - MARK_FAR_ALPHA) /
+                                   (MARK_FAR_DIST - MARK_NEAR_DIST);
+    return MARK_NEAR_ALPHA;
   }
   return MARK_FAR_ALPHA;
 }
@@ -774,8 +868,8 @@ inline int GetWindow(CGfxLinkItem* pcItem) { return pcItem->m_iWindow; }
 // ?DrawShipTexts@CAOAGfx@@QAEXPAVCAOATarget@@@Z
 void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
   CTeam* pcTeam = g_pcWorld->GetSelf()->GetTeam();
-  DWORD dwSelfTeam = pcTeam ? pcTeam->m_dwTag : 0;
-  CStr cUnused(32);
+  DWORD dwSelfTeam = pcTeam ? pcTeam->m_dwTag : 0u;
+  CStr cUnused(NAME_LEN);
   CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode;
   for (pcNode = m_cShipMarks.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
@@ -788,8 +882,8 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
   }
 
   m_cMarkBlock.HideAll();
-  unsigned int uFlags = 0;
-  CStr cText(32);
+  unsigned int uFlags = 0u;
+  CStr cText(NAME_LEN);
   int iText = 0;
   int iTimeText = 0;
   CDxTextMgr* pcTextMgr = m_pTextMgr;
@@ -804,7 +898,7 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
     AOA_ASSERT(pcGfxObj);
     int iHalf =
         (int)((pcGfxObj->m_sScreen.bottom - pcGfxObj->m_sScreen.top + 1) *
-              0.45454545f);
+              HALF_SHIP_PART);
     CVector* pvPoint = &m_cMarkPoints[pcItem->m_iPoint];
     int iX = (int)pvPoint->x;
     int iY = (int)pvPoint->y;
@@ -812,49 +906,51 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
       int iWindow = pcItem->m_iWindow;
       if (iHalf < m_pcTgtIcon->m_arcMarks[iWindow].bottom - iY)
         iHalf = m_pcTgtIcon->m_arcMarks[iWindow].bottom - iY;
-    } else if (iHalf < 7)
-      iHalf = 7;
-    int iDist = (int)(pcGfxObj->m_fEdgeDist / UNITS_PER_METER);
+    } else if (iHalf < MARK_LEAST_HALF)
+      iHalf = MARK_LEAST_HALF;
+    int iDist = (int)(pcGfxObj->m_fEdgeDist / UNITS_PER_METER_F);
     int iDisposition = SlotToDisposition(pcObject->m_iDispSlot);
     SShipNameTag* pcTag = GetShipTag(pcObject->GetNetId());
     if (!pcTag) continue;
     DWORD dwRGB = g_cDispMgr.m_cInfos[iDisposition]
                       .m_asColors[DISPCOLOR_PLAIN]
                       .m_sColor.GetARGB() &
-                  0xFFFFFF;
+                  COLOR_RGB_MASK;
     DWORD dwColor = dwRGB;
     int iAlpha = DistToAlpha(iDist);
-    dwColor |= iAlpha << 24;
+    dwColor |= iAlpha << ALPHA_SHIFT;
 
     if (pcItem->m_bNamed) {
-      DWORD dwText = pcTag->m_dwTextId;
+      DWORD dwText = pcTag->m_dwNameText;
       if (!dwText) dwText = NextText(iText, pcTextMgr);
       CPoint pt(iX, iY + iHalf);
       int iTextY = iY + iHalf;
-      pcTextMgr->PlaceText(0, dwText, pcItem->m_pcShip->m_szName, dwColor, 0x10,
-                           &pt, false, DXTEXT_CENTER);
+      pcTextMgr->PlaceText(0, dwText, pcItem->m_pcShip->m_szName, dwColor,
+                           TEXT_SIZE_UNUSED, &pt, false, DXTEXT_CENTER);
       if (pcObject->m_pcFlag && uFlags < MARK_MAX_FLAGS) {
-        DWORD dwTeam = pcObject->GetTeam() ? pcObject->GetTeam()->m_dwTag : 1;
+        DWORD dwTeam = pcObject->GetTeam() ? pcObject->GetTeam()->m_dwTag : 1u;
         int iSpace =
-            ((char)(int)pcObject->m_fECMShift <= -2 && dwTeam != dwSelfTeam)
+            ((char)(int)pcObject->m_fECMShift <= ECMSHIFT_TIME_HIDDEN &&
+             dwTeam != dwSelfTeam)
                 ? 0
-                : 12;
+                : FLAG_TIME_SPACE;
         pcTextMgr->GetTextSize(dwText);
         int iBlock = m_dwMarkRects + uFlags;
         m_cMarkBlock.Show(iBlock);
-        DWORD dwFlagColor = (iAlpha << 24) | 0xEEEEEE;
+        DWORD dwFlagColor = (iAlpha << ALPHA_SHIFT) | FLAG_COLOR;
         m_cMarkBlock.SetColor(iBlock, dwFlagColor);
         SRect rc;
-        rc.SetPosSize(iX - iSpace - 5, iTextY + 12, 10, 10);
+        rc.SetPosSize(iX - iSpace - FLAG_SIGN_SIZE / 2, iTextY + FLAG_SIGN_DROP,
+                      FLAG_SIGN_SIZE, FLAG_SIGN_SIZE);
         m_cMarkBlock.SetRect(iBlock, &rc);
         uFlags++;
         if (iSpace > 0) {
           dwText = NextText(iText, pcTextMgr);
           int iTime = ABS(pcObject->m_iCarryTime);
-          cText.Format("- %.1fs", iTime / 1000.0f);
-          CPoint ptTime(rc.right + 4, rc.top);
-          pcTextMgr->PlaceText(0, dwText, cText, dwFlagColor, 0x10, &ptTime,
-                               false, DXTEXT_LEFT);
+          cText.Format("- %.1fs", iTime / MS_PER_SECOND_F);
+          CPoint ptTime(rc.right + FLAG_TIME_GAP, rc.top);
+          pcTextMgr->PlaceText(0, dwText, cText, dwFlagColor, TEXT_SIZE_UNUSED,
+                               &ptTime, false, DXTEXT_LEFT);
         }
       }
     }
@@ -863,12 +959,12 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
       if (iDist < MARK_KM_DIST)
         cText.Format("%d", iDist);
       else
-        cText.Format("%.1fk", pcGfxObj->m_fEdgeDist * 0.0001f);
-      DWORD dwText = pcTag->m_dwTextId3;
+        cText.Format("%.1fk", pcGfxObj->m_fEdgeDist * KM_PER_UNIT);
+      DWORD dwText = pcTag->m_dwDistText;
       if (!dwText) dwText = NextText(iText, pcTextMgr, cText);
-      CPoint pt(iX, iY - iHalf - 12);
-      pcTextMgr->PlaceText(0, dwText, NULL, dwColor, 0x10, &pt, false,
-                           DXTEXT_CENTER);
+      CPoint pt(iX, iY - iHalf - MARK_DIST_RISE);
+      pcTextMgr->PlaceText(0, dwText, NULL, dwColor, TEXT_SIZE_UNUSED, &pt,
+                           false, DXTEXT_CENTER);
     }
 
     if (GetWindow(pcItem) >= 0 && pcItem->m_bShowDist) {
@@ -880,22 +976,23 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
           cText.Format("%.1f", fTime);
         else
           cText.Format("%d", (int)fTime);
-        DWORD dwText = pcTag->m_dwTextId2;
+        DWORD dwText = pcTag->m_dwTimeText;
         if (!dwText) {
           if (iTimeText >= (int)m_cTimeTexts.GetCount()) {
             DWORD dwNewText;
-            dwNewText =
-                pcTextMgr->CreateText(cText, DXFONT_SMALLEST, false, 64);
-            iTimeText = m_cTimeTexts.Add(1, &dwNewText);
+            dwNewText = pcTextMgr->CreateText(cText, DXFONT_SMALLEST, false,
+                                              MARK_TEXT_LEN);
+            iTimeText = m_cTimeTexts.Add(1u, &dwNewText);
             dwText = m_cTimeTexts[iTimeText++];
           } else {
             dwText = m_cTimeTexts[iTimeText++];
             pcTextMgr->SetText(dwText, cText);
           }
         }
-        CPoint pt(m_pcTgtIcon->m_arcMarks[pcItem->m_iWindow].right, iY - 4);
-        pcTextMgr->PlaceText(0, dwText, NULL, dwColor, 0x10, &pt, true,
-                             DXTEXT_LEFT);
+        CPoint pt(m_pcTgtIcon->m_arcMarks[pcItem->m_iWindow].right,
+                  iY - MARK_TIME_RISE);
+        pcTextMgr->PlaceText(0, dwText, NULL, dwColor, TEXT_SIZE_UNUSED, &pt,
+                             true, DXTEXT_LEFT);
       }
     }
   }
@@ -940,12 +1037,12 @@ static inline void SetLightColor(CRGB_f& rsColor, float fGrey) {
   rsColor.b = fGrey;
 }
 
-// a text item that is drawn with its layer (placeholder name)
+// a text item that is drawn with its layer
 static inline DWORD CreateLayeredText(CDxTextMgr* pcTextMgr, const char* pcText,
                                       int iFont, int iWidth) {
   return pcTextMgr->CreateText(pcText, iFont, true, iWidth);
 }
-// An area of a surface as the view (placeholder name).
+// An area of a surface as the view.
 inline void SetView(D3DVIEWPORT7& rsView, int iX, int iY, int iHeight,
                     int iWidth) {
   rsView.dwX = iX;
@@ -978,19 +1075,19 @@ void CAOAGfx::On3dGfxInitialized() {
   m_pcProjector->SetViewDist(pc3DSurface->GetViewDist());
   m_pcStarMap->SetViewDist(pc3DSurface->GetViewDist());
   m_pcTrails->LoadTexture();
-  rcRenderStates.SetDefault(D3DRENDERSTATE_AMBIENT, 0xFF4F4F4F);
+  rcRenderStates.SetDefault(D3DRENDERSTATE_AMBIENT, AMBIENT_LIGHT);
 
   CDxLight* pcLight = m_pcLightMgr->Add("SceneLight 1");
   pcLight->m_dwLightType = GFXLIGHT_DIRECTIONAL;
   pcLight->SetPos(0.0f, 0.0f, 0.0f);
-  pcLight->m_sData.m_vTarget = CVector(-45.0f, 45.0f, -45.0f);
+  pcLight->m_sData.m_vTarget = CVector(-LIGHT_SLANT, LIGHT_SLANT, -LIGHT_SLANT);
   SetLightColor(pcLight->m_cColor, SCENE_LIGHT);
   pcLight->Apply();
 
   pcLight = m_pcLightMgr->Add("SceneLight 2");
   pcLight->m_dwLightType = GFXLIGHT_DIRECTIONAL;
   pcLight->SetPos(0.0f, 0.0f, 0.0f);
-  pcLight->m_sData.m_vTarget = CVector(45.0f, -45.0f, 45.0f);
+  pcLight->m_sData.m_vTarget = CVector(LIGHT_SLANT, -LIGHT_SLANT, LIGHT_SLANT);
   SetLightColor(pcLight->m_cColor, SCENE_LIGHT);
   pcLight->Apply();
 
@@ -1000,79 +1097,81 @@ void CAOAGfx::On3dGfxInitialized() {
   pcLight->SetPos(0.0f, 0.0f, 0.0f);
   pcLight->m_sData.m_vTarget = CVector(0.0f, 0.0f, 1.0f);
   SetLightColor(pcLight->m_cColor, SPOT_LIGHT);
-  pcLight->m_sData.m_fInner = g_fPi / 7.0f;
-  float fOuter = g_fPi / 5.0f;
+  pcLight->m_sData.m_fInner = g_fPi / SPOT_INNER_PART;
+  float fOuter = g_fPi / SPOT_OUTER_PART;
   pcLight->m_sData.m_fRange = SPOT_RANGE;
-  pcLight->m_sFade.m_fFalloff = 0.2f;
-  pcLight->m_sFade.m_fConstant = 0.3f;
-  pcLight->m_sFade.m_fLinear = 0.3f;
-  pcLight->m_sFade.m_fSquare = 0.3f;
+  pcLight->m_sFade.m_fFalloff = SPOT_FALLOFF;
+  pcLight->m_sFade.m_fConstant = SPOT_FADE;
+  pcLight->m_sFade.m_fLinear = SPOT_FADE;
+  pcLight->m_sFade.m_fSquare = SPOT_FADE;
   pcLight->m_sData.m_fOuter = fOuter;
   pcLight->Apply();
 
   float fCenterX = (float)(int)(m_uWidth >> 1);
   float fCenterY = (float)(int)(m_uHeight >> 1);
   CGfxSpline* pcCurve = &m_cArcs.m_pacList[0];
-  pcCurve->SetArc(fCenterX, fCenterY, 150.0f, 450.0f, 11);
+  pcCurve->SetArc(fCenterX, fCenterY, ARC_WIDTH, ARC_BEND, ARC_STEPS);
   CVarArray<CVector>* pcPoints = pcCurve->Build();
   unsigned int uPoints = pcPoints->GetCount();
   CGfxList& rcLine = m_cArcLines.m_pacList[0];
   rcLine.SetupLines(false, true);
   rcLine.AddVertices(uPoints, false);
   rcLine.SetVertices(0, uPoints, pcPoints->m_pacList);
-  unsigned int uIndices = uPoints * 2 - 2;
+  unsigned int uIndices = uPoints * 2u - 2u;
   WORD* pwIndex = rcLine.AddIndices(uIndices, false);
   for (WORD w = 0; w < uIndices; w++) *pwIndex++ = (w >> 1) + w % 2;
-  rcLine.SetAllColors(SGfxColor(50, 50, 50, 120));
+  rcLine.SetAllColors(ARC_COLOR);
 
   g_cLog.Printf("Initializing Test FVF RHW object with 3d redner texture.");
   m_cPreRenderZBuffer.SetZBuffer(g_cDxSettings.m_sMaxTexSize.lx,
-                                 g_cDxSettings.m_sMaxTexSize.ly, 16);
-  if (!m_cPreRenderZBuffer.Allocate(1, false, false) ||
+                                 g_cDxSettings.m_sMaxTexSize.ly, ZBUFFER_BITS);
+  if (!m_cPreRenderZBuffer.Allocate(1u, false, false) ||
       !m_cPreRenderZBuffer.IsVideoMemory(ACTIVE_SURFACE)) {
     g_cReportLog.Printf("Unable to create texture z-buffer");
     m_cPreRenderZBuffer.Free();
   }
   ClearPicture(false);
-  m_fUnk2ae8 = (float)((LAYOUT_WIDTH - (int)m_uWidth) * 100) / (int)m_uWidth;
+  m_fUnusedSizePercent =
+      (float)((PICTURE_LAYOUT_WIDTH - (int)m_uWidth) * FULL_PERCENT) /
+      (int)m_uWidth;
 
-  m_cMarkColors.SetGrowBy(1);
-  m_cMarkColors.SetSize(256);
-  for (unsigned int uShade = 0; uShade < 256; uShade++) {
+  m_cMarkColors.SetGrowBy(1u);
+  m_cMarkColors.SetSize(COLOR_VALUES);
+  for (unsigned int uShade = 0u; uShade < COLOR_VALUES; uShade++) {
     SGfxColor sColor;
-    sColor.m_ucRed = (BYTE)(uShade * 189 / 255);
-    sColor.m_ucGreen = (BYTE)(uShade * 213 / 255);
-    sColor.m_ucBlue = (BYTE)(uShade * 173 / 255);
+    sColor.m_ucRed = (BYTE)(uShade * DUST_RED / COLOR_MAX);
+    sColor.m_ucGreen = (BYTE)(uShade * DUST_GREEN / COLOR_MAX);
+    sColor.m_ucBlue = (BYTE)(uShade * DUST_BLUE / COLOR_MAX);
     if (uShade < DUST_FADE_DARK)
       sColor.m_ucAlpha = (BYTE)(uShade * DUST_ALPHA / DUST_FADE_DARK);
     else if (uShade > DUST_FADE_BRIGHT)
       sColor.m_ucAlpha =
           (BYTE)(DUST_ALPHA - (uShade - DUST_FADE_BRIGHT) * DUST_ALPHA /
-                                  (255 - DUST_FADE_BRIGHT));
+                                  (COLOR_MAX - DUST_FADE_BRIGHT));
     else
       sColor.m_ucAlpha = DUST_ALPHA;
     m_cMarkColors.m_pacList[uShade] = sColor.GetARGB();
   }
 
   m_pcAppFont->SetSurface(&m_cPrimary);
-  m_pcAppFont->Create("Verdana", 9, 0);
+  m_pcAppFont->Create("Verdana", APP_FONT_HEIGHT, 0);
   m_pWarning->Setup(pc3DSurface);
 #line 1336
   AOA_ASSERT(m_pcAppFont);
   m_cDustView.SetWidth(m_rcClip.GetWidth());
   m_cDustView.SetHeight(m_rcClip.GetHeight());
-  m_cDustView.SetInterval(1600);
-  m_cDustView.SetGranularity(10);
+  m_cDustView.SetInterval(DUST_INTERVAL);
+  m_cDustView.SetGranularity(DUST_PER_AXIS);
   m_cDustView.SetView(g_pcWorld->GetSelf()->GetState());
-  s_cSpaceDust.Setup(false, true, false, 1);
+  s_cSpaceDust.Setup(false, true, false, 1u);
   int iBlock = s_cSpaceDust.Add3DRects(m_cDustView.GetMaxPoints());
   unsigned int n;
-  for (n = 0; n < m_cDustView.GetMaxPoints(); n++)
+  for (n = 0u; n < m_cDustView.GetMaxPoints(); n++)
     s_cSpaceDust.SetTex(iBlock + n, (const float*)&SFVFUV(0.0f, 0.0f),
                         (const float*)&SFVFUV(1.0f, 1.0f));
-  for (n = 0; n < 256; n++) {
+  for (n = 0u; n < COLOR_VALUES; n++) {
     float fSize = n * DUST_MORE_SIZE;
-    fSize /= 256.0f;
+    fSize /= (float)COLOR_VALUES;
     fSize += DUST_LEAST_SIZE;
     m_sMarkSides.m_avRight[n].Set(fSize, 0.0f, 0.0f);
     m_sMarkSides.m_avUp[n].Set(0.0f, fSize, 0.0f);
@@ -1104,10 +1203,10 @@ void CAOAGfx::On3dGfxInitialized() {
   AOA_ASSERT(pcTexture);
   CDxSurface* pcCursorSurface = pcTexture->m_pcSurface;
   AOA_ASSERT(pcCursorSurface);
-  pcCursorSurface->SetTransparencyColor(0, 0, -1);
-  m_cCursorQuad.Setup(true, false, false, 1);
+  pcCursorSurface->SetTransparencyColor(0u, 0u, -1);
+  m_cCursorQuad.Setup(true, false, false, 1u);
   m_cCursorQuad.Enable(true);
-  m_rcCursor.SetPosSize(0, 0, 8, 11);
+  m_rcCursor.SetPosSize(0, 0, CURSOR_SIZE);
   m_cCursorQuad.SetTexRect(0, 0, &m_rcCursor,
                            (float)(int)pcCursorSurface->m_dwSurfWidth,
                            (float)(int)pcCursorSurface->m_dwSurfHeight);
@@ -1118,7 +1217,7 @@ void CAOAGfx::On3dGfxInitialized() {
         pc3DSurface->m_sCaps.dwMaxTextureWidth,
         pc3DSurface->m_sCaps.dwMaxTextureHeight);
   g_cLog.Printf("Setting Texture Params.");
-  m_c3DSurface.m_cStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  m_c3DSurface.m_cStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
   m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_DITHERENABLE, TRUE);
   m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_SPECULARENABLE, FALSE);
   if (!m_bAllowNebulae) m_bNebulae = false;
@@ -1129,34 +1228,36 @@ void CAOAGfx::On3dGfxInitialized() {
   m_cHudTexts[HUDTEXT_FPS_LABEL] =
       CreateLayeredText(m_pTextMgr, "Fps", DXFONT_LCD, 0);
   {
-    CPoint ptFps(22, m_uHeight - 12);
-    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_FPS_LABEL], NULL, 0xFFFFFF00,
-                          12, &ptFps, true, DXTEXT_CENTER);
+    CPoint ptFps(FPS_LABEL_X, m_uHeight - FPS_LABEL_UP);
+    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_FPS_LABEL], NULL,
+                          HUD_TEXT_COLOR, FPS_SIZE_UNUSED, &ptFps, true,
+                          DXTEXT_CENTER);
   }
-  m_cHudTexts[HUDTEXT_SHIP_NAME] =
-      CreateLayeredText(m_pTextMgr, "Ship Name", DXFONT_BANK_GOTHIC, 128);
+  m_cHudTexts[HUDTEXT_SHIP_NAME] = CreateLayeredText(
+      m_pTextMgr, "Ship Name", DXFONT_BANK_GOTHIC, SHIP_NAME_LEN);
   {
-    CPoint ptName(m_uWidth - 10, m_uHeight - 16);
-    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIP_NAME], NULL, 0xFFFFFF00,
-                          18, &ptName, true, DXTEXT_RIGHT);
+    CPoint ptName(m_uWidth - SHIP_NAME_RIGHT, m_uHeight - SHIP_NAME_UP);
+    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIP_NAME], NULL,
+                          HUD_TEXT_COLOR, SHIP_NAME_SIZE_UNUSED, &ptName, true,
+                          DXTEXT_RIGHT);
   }
   m_cHudTexts[HUDTEXT_SHIELD] =
       CreateLayeredText(m_pTextMgr, "Shield", DXFONT_BANK_GOTHIC, 0);
 
   CDxTextMgr* pcTextMgr = m_pTextMgr;
-  for (n = 0; n < m_cShipTags.GetCount(); n++) {
+  for (n = 0u; n < m_cShipTags.GetCount(); n++) {
     SShipNameTag* pcTag = &m_cShipTags[n];
     if (pcTag->m_pcItem) {
       if (pcTag->m_pcItem->m_pcShip->IsPlayer())
-        pcTag->SetText(
-            pcTextMgr->FindText(pcTag->m_pcItem->m_pcShip->m_szName, 2));
+        pcTag->SetText(pcTextMgr->FindText(pcTag->m_pcItem->m_pcShip->m_szName,
+                                           DXFONT_SMALL));
       else
-        pcTag->SetText(0);
+        pcTag->SetText(0u);
       pcTag->ClearOtherTexts();
     }
   }
 
-  m_cMarkBlock.Setup(true, true, false, 1);
+  m_cMarkBlock.Setup(true, true, false, 1u);
   m_uIconsTextureID = m_pcImageMgr->Load("iconsh1.tga", false, 0, 0);
 #line 1474
   AOA_ASSERT(m_uIconsTextureID);
@@ -1166,9 +1267,9 @@ void CAOAGfx::On3dGfxInitialized() {
   CSize sTex(pcIconImg->m_pcSurface->m_dwSurfWidth,
              pcIconImg->m_pcSurface->m_dwSurfHeight);
   SRect rcIcon;
-  rcIcon.SetPosSize(0, 0, 16, 16);
+  rcIcon.SetPosSize(0, 0, FLAG_ICON_SIZE);
   m_dwMarkRects = m_cMarkBlock.AddRects(MARK_MAX_FLAGS, 0);
-  for (n = 0; n < MARK_MAX_FLAGS; n++)
+  for (n = 0u; n < MARK_MAX_FLAGS; n++)
     m_cMarkBlock.SetTex(m_dwMarkRects + n, &rcIcon, sTex.cx, sTex.cy);
   m_cMarkBlock.HideAll();
 
@@ -1177,24 +1278,25 @@ void CAOAGfx::On3dGfxInitialized() {
   {
     int iX = m_uWidth >> 1;
     int iY = m_uHeight >> 1;
-    SRect rc(iX - 19, iY - 45, iX + 19, iY - 34);
-    m_cSight.Setup(true, true, false, 0);
-    m_cSight.AddVertices(4, false);
-    WORD* pw = m_cSight.AddIndices(6, false);
-    *pw++ = 0;
-    *pw++ = 1;
-    *pw++ = 2;
-    *pw++ = 0;
-    *pw++ = 2;
-    *pw++ = 3;
+    SRect rc(iX - NEEDLE_HALF_WIDTH, iY - NEEDLE_TOP, iX + NEEDLE_HALF_WIDTH,
+             iY - NEEDLE_TIP);
+    m_cSight.Setup(true, true, false, 0u);
+    m_cSight.AddVertices(RECT_CORNERS, false);
+    WORD* pwIndex = m_cSight.AddIndices(INDICES_PER_RECT, false);
+    *pwIndex++ = 0u;
+    *pwIndex++ = 1u;
+    *pwIndex++ = 2u;
+    *pwIndex++ = 0u;
+    *pwIndex++ = 2u;
+    *pwIndex++ = 3u;
     float fX = (float)iX;
     m_cSight.SetVertexRHW(0, fX, (float)rc.bottom, 0.0f, 1.0f);
     float fTop = (float)rc.top;
     m_cSight.SetVertexRHW(1, (float)rc.left, fTop, 0.0f, 1.0f);
-    m_cSight.SetVertexRHW(2, fX, fTop - 2.0f, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(2, fX, fTop - NEEDLE_BULGE, 0.0f, 1.0f);
     m_cSight.SetVertexRHW(3, (float)rc.right, fTop, 0.0f, 1.0f);
     m_cSight.SetColor(0, 1, SIGHT_COLOR_TIP.GetARGB());
-    m_cSight.SetColor(1, 3, SIGHT_COLOR_END.GetARGB());
+    m_cSight.SetColor(1, NEEDLE_END_CORNERS, SIGHT_COLOR_END.GetARGB());
 
     float fSideX = fX + SIGHT_SIDE_X;
     float fSideY = iY + SIGHT_SIDE_Y;
@@ -1208,109 +1310,118 @@ void CAOAGfx::On3dGfxInitialized() {
     float fHalfCos = fCos * fHalf;
     float fLenX = fCos * fLength;
     float fLenY = fSin * fLength;
-    WORD wFirst = m_cSight.AddVertices(4, true);
-    pw = m_cSight.AddIndices(6, true);
-    *pw++ = wFirst;
-    *pw++ = wFirst + 1;
-    *pw++ = wFirst + 2;
-    *pw++ = wFirst;
-    *pw++ = wFirst + 2;
-    *pw++ = wFirst + 3;
+    WORD wFirst = m_cSight.AddVertices(RECT_CORNERS, true);
+    pwIndex = m_cSight.AddIndices(INDICES_PER_RECT, true);
+    *pwIndex++ = wFirst;
+    *pwIndex++ = wFirst + 1u;
+    *pwIndex++ = wFirst + 2u;
+    *pwIndex++ = wFirst;
+    *pwIndex++ = wFirst + 2u;
+    *pwIndex++ = wFirst + 3u;
     m_cSight.SetVertexRHW(wFirst, fSideX, fSideY, 0.0f, 1.0f);
     float fY = fLenY + fSideY;
     float fY1 = fY - fHalfCos;
-    m_cSight.SetVertexRHW(wFirst + 1, fLenX + fHalfSin + fSideX, fY1, 0.0f,
+    m_cSight.SetVertexRHW(wFirst + 1u, fLenX + fHalfSin + fSideX, fY1, 0.0f,
                           1.0f);
     float fY2 = fY + 1.0f;
     float fEndX = fLenX + fSideX;
-    m_cSight.SetVertexRHW(wFirst + 2, fEndX + 1.0f, fY2, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(wFirst + 2u, fEndX + 1.0f, fY2, 0.0f, 1.0f);
     float fY3 = fLenY + fHalfCos + fSideY;
-    m_cSight.SetVertexRHW(wFirst + 3, fEndX - fHalfSin, fY3, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(wFirst + 3u, fEndX - fHalfSin, fY3, 0.0f, 1.0f);
     m_cSight.SetColor(wFirst, 1, SIGHT_COLOR_TIP.GetARGB());
-    m_cSight.SetColor(wFirst + 1, 3, SIGHT_COLOR_END.GetARGB());
+    m_cSight.SetColor(wFirst + 1u, NEEDLE_END_CORNERS,
+                      SIGHT_COLOR_END.GetARGB());
 
-    wFirst = m_cSight.AddVertices(4, true);
-    pw = m_cSight.AddIndices(6, true);
+    wFirst = m_cSight.AddVertices(RECT_CORNERS, true);
+    pwIndex = m_cSight.AddIndices(INDICES_PER_RECT, true);
     fSideX = fX - SIGHT_SIDE_X;
-    *pw++ = wFirst;
-    *pw++ = wFirst + 3;
-    *pw++ = wFirst + 2;
-    *pw++ = wFirst;
-    *pw++ = wFirst + 2;
-    *pw++ = wFirst + 1;
+    *pwIndex++ = wFirst;
+    *pwIndex++ = wFirst + 3u;
+    *pwIndex++ = wFirst + 2u;
+    *pwIndex++ = wFirst;
+    *pwIndex++ = wFirst + 2u;
+    *pwIndex++ = wFirst + 1u;
     m_cSight.SetVertexRHW(wFirst, fSideX, fSideY, 0.0f, 1.0f);
     float fEndW = fSideX - fLenX;
-    m_cSight.SetVertexRHW(wFirst + 1, fEndW - fHalfSin, fY1, 0.0f, 1.0f);
-    m_cSight.SetVertexRHW(wFirst + 2, fEndW - 1.0f, fY2, 0.0f, 1.0f);
-    m_cSight.SetVertexRHW(wFirst + 3, fEndW + fHalfSin, fY3, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(wFirst + 1u, fEndW - fHalfSin, fY1, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(wFirst + 2u, fEndW - 1.0f, fY2, 0.0f, 1.0f);
+    m_cSight.SetVertexRHW(wFirst + 3u, fEndW + fHalfSin, fY3, 0.0f, 1.0f);
     m_cSight.SetColor(wFirst, 1, SIGHT_COLOR_TIP.GetARGB());
-    m_cSight.SetColor(wFirst + 1, 3, SIGHT_COLOR_END.GetARGB());
+    m_cSight.SetColor(wFirst + 1u, NEEDLE_END_CORNERS,
+                      SIGHT_COLOR_END.GetARGB());
   }
 
-  m_cPicture.Setup(true, true, false, 3);
+  m_cPicture.Setup(true, true, false, PICTURE_TEXTURES);
   m_cPicture.Enable(false);
   SRect rcPicture;
-  rcPicture.SetPosSize(m_uWidth - 266, 100, 256, 256);
+  rcPicture.SetPosSize(m_uWidth - SHIP_PICTURE_RIGHT, SHIP_PICTURE_TOP,
+                       SHIP_PICTURE_SIZE, SHIP_PICTURE_SIZE);
   m_cPicture.SetPosition(0, &rcPicture, 0.0f, 1.0f);
   m_cPicture.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f),
                           (const float*)&SFVFUV(1.0f, 1.0f));
-  m_cPicture.SetAllColors(SGfxColor(255, 255, 255, 255));
+  m_cPicture.SetAllColors(
+      SGfxColor(COLOR_MAX, COLOR_MAX, COLOR_MAX, COLOR_MAX));
 
-  m_cCrossHair.Setup(true, true, false, 0);
+  m_cCrossHair.Setup(true, true, false, 0u);
   CGfxObj* pcCrossHair = (CGfxObj*)g_cResMgr.Load("crosshair1");
   if (pcCrossHair) {
-    unsigned int u;
+    unsigned int uIndex;
     CGfxMesh* pcMesh = pcCrossHair->FindMesh("Center");
     if (pcMesh) {
       unsigned int uVertices = pcMesh->m_cVertices.GetCount();
       WORD wFirst = m_cCrossHair.AddVertices(uVertices, true);
-      WORD* pw = m_cCrossHair.AddIndices(pcMesh->m_cFaces.GetCount() * 3, true);
-      float* pf = m_cCrossHair.GetVertex(wFirst);
-      int iSkip = m_cCrossHair.GetStride() - 4;
+      WORD* pwIndex = m_cCrossHair.AddIndices(
+          pcMesh->m_cFaces.GetCount() * TRIANGLE_CORNERS, true);
+      float* pfPlace = m_cCrossHair.GetVertex(wFirst);
+      int iSkip = m_cCrossHair.GetStride() - PLACE_FLOATS;
       float fX = (float)(int)(m_uWidth >> 1);
       float fY = (float)(int)(m_uHeight >> 1);
-      for (u = 0; u < uVertices; u++, pf += iSkip) {
-        *pf++ =
-            pcMesh->m_cVertices.m_pacList[u].m_vPos.x * CROSSHAIR_SCALE + fX;
-        *pf++ =
-            fY - pcMesh->m_cVertices.m_pacList[u].m_vPos.z * CROSSHAIR_SCALE;
-        *pf++ = 0.0f;
-        *pf++ = 1.0f;
+      for (uIndex = 0u; uIndex < uVertices; uIndex++, pfPlace += iSkip) {
+        *pfPlace++ =
+            pcMesh->m_cVertices.m_pacList[uIndex].m_vPos.x * CROSSHAIR_SCALE +
+            fX;
+        *pfPlace++ = fY - pcMesh->m_cVertices.m_pacList[uIndex].m_vPos.z *
+                              CROSSHAIR_SCALE;
+        *pfPlace++ = 0.0f;
+        *pfPlace++ = 1.0f;
       }
-      for (u = 0; u < pcMesh->m_cFaces.GetCount(); u++) {
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[0] + wFirst;
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[1] + wFirst;
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[2] + wFirst;
+      for (uIndex = 0u; uIndex < pcMesh->m_cFaces.GetCount(); uIndex++) {
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[0] + wFirst;
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[1] + wFirst;
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[2] + wFirst;
       }
       m_cCrossHair.SetColor(wFirst, uVertices >> 1,
-                            SGfxColor(47, 63, 95, 90).GetARGB());
+                            CROSSHAIR_COLOR_DARK.GetARGB());
       m_cCrossHair.SetColor(wFirst + (uVertices >> 1), uVertices >> 1,
-                            SGfxColor(124, 155, 218, 255).GetARGB());
+                            CROSSHAIR_COLOR_BRIGHT.GetARGB());
     }
     pcMesh = pcCrossHair->FindMesh("Frame");
     if (pcMesh) {
       WORD wFirst =
           m_cCrossHair.AddVertices(pcMesh->m_cVertices.GetCount(), true);
-      WORD* pw = m_cCrossHair.AddIndices(pcMesh->m_cFaces.GetCount() * 3, true);
-      float* pf = m_cCrossHair.GetVertex(wFirst);
-      int iSkip = m_cCrossHair.GetStride() - 4;
+      WORD* pwIndex = m_cCrossHair.AddIndices(
+          pcMesh->m_cFaces.GetCount() * TRIANGLE_CORNERS, true);
+      float* pfPlace = m_cCrossHair.GetVertex(wFirst);
+      int iSkip = m_cCrossHair.GetStride() - PLACE_FLOATS;
       float fX = (float)(int)(m_uWidth >> 1);
       float fY = (float)(int)(m_uHeight >> 1);
-      for (u = 0; u < pcMesh->m_cVertices.GetCount(); u++, pf += iSkip) {
-        *pf++ =
-            pcMesh->m_cVertices.m_pacList[u].m_vPos.x * CROSSHAIR_SCALE + fX;
-        *pf++ =
-            fY - pcMesh->m_cVertices.m_pacList[u].m_vPos.z * CROSSHAIR_SCALE;
-        *pf++ = 0.0f;
-        *pf++ = 1.0f;
+      for (uIndex = 0u; uIndex < pcMesh->m_cVertices.GetCount();
+           uIndex++, pfPlace += iSkip) {
+        *pfPlace++ =
+            pcMesh->m_cVertices.m_pacList[uIndex].m_vPos.x * CROSSHAIR_SCALE +
+            fX;
+        *pfPlace++ = fY - pcMesh->m_cVertices.m_pacList[uIndex].m_vPos.z *
+                              CROSSHAIR_SCALE;
+        *pfPlace++ = 0.0f;
+        *pfPlace++ = 1.0f;
       }
-      for (u = 0; u < pcMesh->m_cFaces.GetCount(); u++) {
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[0] + wFirst;
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[1] + wFirst;
-        *pw++ = pcMesh->m_cFaces.m_pacList[u].m_awVertex[2] + wFirst;
+      for (uIndex = 0u; uIndex < pcMesh->m_cFaces.GetCount(); uIndex++) {
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[0] + wFirst;
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[1] + wFirst;
+        *pwIndex++ = pcMesh->m_cFaces.m_pacList[uIndex].m_awVertex[2] + wFirst;
       }
       m_cCrossHair.SetColor(wFirst, pcMesh->m_cVertices.GetCount(),
-                            SGfxColor(47, 63, 95, 180).GetARGB());
+                            CROSSHAIR_COLOR_FRAME.GetARGB());
     }
   }
   m_cWinMgr.Restore();
@@ -1325,7 +1436,7 @@ void CAOAGfx::ShowCenterSight(bool bOn) { m_bShowCenterSight = bOn; }
 // ?SetBillboarding@CAOAGfx@@QAEX_N@Z
 void CAOAGfx::SetBillboarding(bool bOn) {
   if (m_byBillboarding != bOn)
-    m_byBillboarding = (BYTE)(g_cDxSettings.m_dwFlags >> 1) & bOn & 1;
+    m_byBillboarding = (BYTE)(g_cDxSettings.m_dwFlags >> 1) & bOn & 1u;
 }
 
 // FUNCTION: AOA_2_8_0 0x43E280
@@ -1392,13 +1503,13 @@ void CAOAGfx::UpdateView(CDx7Api::SView* pView) {
   m_sViewMatrix = ViewMatrix(m_vCamPos, m_vCamDir, m_vCamRight, 0.0f);
   HRESULT hr = SetViewTransform(m_c3DSurface.m_pDevice, &m_sViewMatrix);
   if (hr) DxReportError(hr, "WARNING: set View Transform failed!", NULL, -1);
-  m_pcSfxMgr->SetMatrix(0, NULL);
+  m_pcSfxMgr->SetMatrix(0u, NULL);
   m_pcSfxMgr->Update(pView, true);
   GetMeshMgr()->ProjectBumpTextures((CVector*)&pView->m_vPos,
                                     pView->m_cFrame.m_vDir,
                                     (CVector*)&pView->m_cFrame.m_vRight);
   m_pcObjMgr->OnFrame((DWORD)pView);
-  for (unsigned int i = 0; i < m_aZones.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_aZones.GetCount(); i++) {
     if (m_aZones[i].m_bInUse) m_aZones[i].m_cCube.Update(pView);
   }
   m_pcTrails->Update(pView);
@@ -1434,7 +1545,7 @@ SPlacedImage* CAOAGfx::AddPreRenderItem(int cx, int cy) {
         cy);
     return NULL;
   }
-  long lIndex = m_cPreRenderItems.AddNew(1);
+  long lIndex = m_cPreRenderItems.AddNew(1u);
   g_cLog.Printf("Status (CAOAGfx::AddPreRenderItem) lIndex(%d) size(%d %d)",
                 lIndex, cx, cy);
   SPlacedImage* psItem = &m_cPreRenderItems.m_pacList[lIndex];
@@ -1453,8 +1564,7 @@ SPlacedImage* CAOAGfx::GetPreRenderItem(int iIndex) {
   return &m_cPreRenderItems.m_pacList[iIndex];
 }
 
-// Small steps of the function below, each expanded inline there (placeholder
-// names).
+// Small steps of the function below, each expanded inline there.
 inline CMatrix* GetItemFrame(CGfxItemBase* pcGfxObj) {
   return &pcGfxObj->m_cNode.m_cFrame;
 }
@@ -1466,7 +1576,7 @@ inline void GetBillboardItem(CDxBillboard* pcBillboard,
 // like CMatrix::TransformBackAll, with each product in brackets
 inline void TransformBack(CMatrix* pcMatrix, CVector* pvVecs,
                           unsigned char ucNum) {
-  for (unsigned int i = 0; i < ucNum; i++) {
+  for (unsigned int i = 0u; i < ucNum; i++) {
     CVector& rvVec = pvVecs[i];
     float fZ = (pcMatrix->m_vDir.x * rvVec.x) + (pcMatrix->m_vDir.y * rvVec.y) +
                (pcMatrix->m_vDir.z * rvVec.z);
@@ -1501,12 +1611,12 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   if (!pcCamera || !g_cDxSettings.m_bBillboarding ||
       !m_cPreRenderZBuffer.m_bLocked)
     return;
-  bool bItems = m_cPreRenderItems.GetCount() > 0;
+  bool bItems = m_cPreRenderItems.GetCount() > 0u;
   if (m_byBillboarding) m_pcBillboardMgr->Update(pcCamera);
   if (!bItems) {
     if (!m_byBillboarding) return;
     bool bRedraw =
-        m_pcBillboardMgr->GetFirst(CDxBillboardMgr::ceFindRedraw, 0) != NULL;
+        m_pcBillboardMgr->GetFirst(CDxBillboardMgr::ceFindRedraw, 0u) != NULL;
     if (!bRedraw) return;
   }
 
@@ -1530,11 +1640,11 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, TRUE);
-  rcStageStates.Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  rcStageStates.Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  rcStageStates.Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
   D3DMATRIX sMatrix;
   IDirectDrawSurface7* piTarget = NULL;
   CDxTex* pcTex = m_pcImageMgr->GetTexture(m_dwPreRenderTexture, 0);
@@ -1543,9 +1653,9 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   int iTexHeight = pcTex->m_pcSurface->m_dwSurfHeight;
   D3DVIEWPORT7 sView = {0, 0, iTexWidth, iTexHeight, 0.0f, 1.0f};
   CGfxList cQuad;
-  cQuad.Setup(true, true, false, 0);
+  cQuad.Setup(true, true, false, 0u);
   cQuad.Enable(false);
-  cQuad.SetAllColors(SGfxColor(0, 0, 0, 0));
+  cQuad.SetAllColors(SGfxColor(0u, 0u, 0u, 0u));
 
   if (m_cPreRenderItems.GetCount()) {
     piTarget = pcTex->m_pcSurface->GetSurface(ACTIVE_SURFACE).piDxSurface;
@@ -1561,10 +1671,10 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
           __FILE__, __LINE__);
       return;
     }
-    rc3DSurface.SetProjection(MATRIX_PI / 6, PICTURE_NEAREST, PICTURE_FARTHEST,
-                              false);
+    rc3DSurface.SetProjection(MATRIX_PI / PICTURE_VIEW_PART, PICTURE_NEAREST,
+                              PICTURE_FARTHEST, false);
     rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, FALSE);
-    hr = piDevice->SetRenderTarget(piTarget, 0);
+    hr = piDevice->SetRenderTarget(piTarget, 0u);
     if (FAILED(hr))
 #line 2030
       DxReportError(hr,
@@ -1572,7 +1682,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                     "as device render target",
                     __FILE__, __LINE__);
     if (bScene) piDevice->BeginScene();
-    static unsigned int s_uNextItem = 0;  // 0x5E2F70
+    static unsigned int s_uNextItem = 0u;  // 0x5E2F70
     unsigned int uItem = s_uNextItem++ % m_cPreRenderItems.GetCount();
     SPlacedImage* psItem = &m_cPreRenderItems[uItem];
     CGfxItemBase* pcItem = psItem->m_pcItem;
@@ -1592,10 +1702,10 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
       piDevice->SetViewport(&sView);
       rc3DSurface.SetSize(iWidth, iHeight, true);
       SRect rcClear = rcArea;
-      cQuad.SetPosition(0, &rcClear, 0.999f, 1.0f);
+      cQuad.SetPosition(0, &rcClear, ALMOST_FARTHEST, 1.0f);
       m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
-      m_c3DSurface.m_cStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-      cQuad.Draw(piDevice, 0);
+      m_c3DSurface.m_cStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
+      cQuad.Draw(piDevice, 0u);
       m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
       piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &psItem->m_sMatrix);
       CDxObj* pcDxObj =
@@ -1605,7 +1715,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         bool bHideMeshes = IsHideMeshes(pcDxObj);
         SetHideMeshes(pcDxObj, false);
         pcDxObj->SetCheckDrawn(false);
-        pcDxObj->Draw(piDevice, (CGfxObj*)pcItem, 0);
+        pcDxObj->Draw(piDevice, (CGfxObj*)pcItem, 0u);
         pcDxObj->SetCheckDrawn(bCheckDrawn);
         SetHideMeshes(pcDxObj, bHideMeshes);
       } else
@@ -1618,16 +1728,16 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
 
   if (m_byBillboarding) {
     CDxBillboard* pcBillboard =
-        m_pcBillboardMgr->GetFirst(CDxBillboardMgr::ceFindRedraw, 0);
+        m_pcBillboardMgr->GetFirst(CDxBillboardMgr::ceFindRedraw, 0u);
     if (pcBillboard) {
-      cQuad.SetAllColors(SGfxColor(0, 0, 0, 255));
+      cQuad.SetAllColors(SGfxColor(0u, 0u, 0u, COLOR_MAX));
       CSimpleVarArray<CVector> cCorners;
-      cCorners.SetSize(8);
+      cCorners.SetSize(BILLBOARD_CORNERS);
       CSimpleVarArray<CVector> cScreen;
-      cScreen.SetSize(8);
+      cScreen.SetSize(BILLBOARD_CORNERS);
       CSimpleVarArray<CVector> cUnused;
-      cUnused.SetSize(8);
-      unsigned int uDrawn = 0;
+      cUnused.SetSize(BILLBOARD_CORNERS);
+      unsigned int uDrawn = 0u;
       DWORD dwStart = g_pcTime->Now();
       for (; pcBillboard; pcBillboard = m_pcBillboardMgr->GetNext()) {
         CGfxItemBase* pcGfxObj;
@@ -1637,10 +1747,11 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         float fDist = pcGfxObj->m_fDist;
         float fRadius = pcGfxObj->m_fRadius;
         pcGfxObj->m_cBox.GetCorners(cCorners);
-        GetItemFrame(pcGfxObj)->TransformAll(cCorners.GetList(), 8);
+        GetItemFrame(pcGfxObj)->TransformAll(cCorners.GetList(),
+                                             BILLBOARD_CORNERS);
         CMatrix* pcMatrix = &pcBillboard->m_cMatrix;
-        TransformBack(pcMatrix, cCorners.m_pacList, 8);
-        for (int i = 0; i < 8; i++) {
+        TransformBack(pcMatrix, cCorners.m_pacList, BILLBOARD_CORNERS);
+        for (int i = 0; i < BILLBOARD_CORNERS; i++) {
           const CVector& rvCorner = cCorners.m_pacList[i];
           float fScale = fViewDist / (rvCorner.z + fDist);
           cScreen.m_pacList[i].x = rvCorner.x * fScale;
@@ -1650,7 +1761,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         fMaxX = fMinX = cScreen.m_pacList[0].x;
         fMaxY = fMinY = cScreen.m_pacList[0].y;
         float fMax = max(fMinX, fMinY);
-        for (int j = 0; j < 8; j++) {
+        for (int j = 0; j < BILLBOARD_CORNERS; j++) {
           float fX = cScreen.m_pacList[j].x;
           if (fMinX > fX) fMinX = fX;
           if (fMaxX < fX) fMaxX = fX;
@@ -1672,7 +1783,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         int iHeight = iHalfHeight * 2 + 2;
         if (iWidth && iHeight) {
           pcBillboard->Resize(iWidth, iHeight, 0);
-          CDxTex* pcTex = pcBillboard->GetFrame(0);
+          CDxTex* pcTex = pcBillboard->GetFrame(0u);
 #line 2202
           AOA_ASSERT(pcTex);
           if (piTarget !=
@@ -1680,7 +1791,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
             HRESULT hr;
             if (piTarget) {
               if (bScene) piDevice->EndScene();
-              hr = piTarget->DeleteAttachedSurface(0, piZBuffer);
+              hr = piTarget->DeleteAttachedSurface(0u, piZBuffer);
               if (FAILED(hr)) {
 #line 2211
                 DxReportError(hr,
@@ -1700,7 +1811,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                   __FILE__, __LINE__);
               goto Done;
             }
-            hr = piDevice->SetRenderTarget(piTarget, 0);
+            hr = piDevice->SetRenderTarget(piTarget, 0u);
             if (FAILED(hr))
 #line 2232
               DxReportError(hr,
@@ -1709,8 +1820,8 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                             __FILE__, __LINE__);
             if (bScene) piDevice->BeginScene();
           }
-          const SRect& rcFrame = *pcBillboard->GetFrameRect(0);
-          pcBillboard->GetTextureRect(0);
+          const SRect& rcFrame = *pcBillboard->GetFrameRect(0u);
+          pcBillboard->GetTextureRect(0u);
           SRect rcArea = rcFrame;
           sView.dwX = rcArea.left;
           sView.dwY = rcArea.top;
@@ -1726,9 +1837,9 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                 __FILE__, __LINE__);
           SRect rcClear = rcFrame;
           m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
-          m_c3DSurface.m_cStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-          cQuad.SetPosition(0, &rcClear, 0.999f, 1.0f);
-          cQuad.Draw(piDevice, 0);
+          m_c3DSurface.m_cStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
+          cQuad.SetPosition(0, &rcClear, ALMOST_FARTHEST, 1.0f);
+          cQuad.Draw(piDevice, 0u);
           m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC,
                                            D3DCMP_LESSEQUAL);
           int iY = (rcArea.GetHeight() - iHeight + 2) >> 1;
@@ -1769,7 +1880,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
           uDrawn++;
           pcBillboard->SetArea(&rcItem, fViewDist, &rcTex);
           DWORD dwElapsed = g_pcTime->Now() - dwStart;
-          bool bEnd = uDrawn > 2 && dwElapsed > 12;
+          bool bEnd = uDrawn > REDRAWS_AT_LEAST && dwElapsed > REDRAW_TIME;
           if (bEnd) break;
         }
       }
@@ -1779,7 +1890,7 @@ Done:
   HRESULT hr;
   if (piTarget) {
     if (bScene) piDevice->EndScene();
-    hr = piTarget->DeleteAttachedSurface(0, piZBuffer);
+    hr = piTarget->DeleteAttachedSurface(0u, piZBuffer);
     if (hr)
 #line 2363
       DxReportError(hr,
@@ -1787,7 +1898,7 @@ Done:
                     "render texture",
                     __FILE__, __LINE__);
   }
-  hr = piDevice->SetRenderTarget(piOldTarget, 0);
+  hr = piDevice->SetRenderTarget(piOldTarget, 0u);
   if (FAILED(hr))
     g_cLog.Printf(
         "ERROR: failed to re-attach backbuffer to render device. (%s)",
@@ -1810,7 +1921,7 @@ Done:
 // FUNCTION: AOA_2_8_0 0x43A960
 // ??1CGfxList@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4417C0
-// ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
+// ??1?$CVarArray@VCGfxUnusedElem@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4417F0
 // ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x441840
@@ -1841,20 +1952,20 @@ void CAOAGfx::ClearPicture(bool bZOnly) {
   sRect.x2 = m_uWidth;
   sRect.y2 = m_uHeight;
   if (bZOnly) {
-    HRESULT hr =
-        m_c3DSurface.m_pDevice->Clear(1, &sRect, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
+    HRESULT hr = m_c3DSurface.m_pDevice->Clear(1u, &sRect, D3DCLEAR_ZBUFFER, 0u,
+                                               1.0f, 0u);
     if (hr) DxReportError(hr, "Z-Clear", NULL, -1);
     return;
   }
   HRESULT hr = m_c3DSurface.m_pDevice->Clear(
-      1, &sRect, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
+      1u, &sRect, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0u, 1.0f, 0u);
   if (hr == E_NOTIMPL) {
     m_cPrimary.FillArea(1);
     CDxSurface* pcZBuffer = m_c3DSurface.m_pBackBuffer;
     DDBLTFX sBltFx;
     memset(&sBltFx, 0, sizeof(sBltFx));
     sBltFx.dwSize = sizeof(sBltFx);
-    sBltFx.dwFillDepth = 0xFFFF;
+    sBltFx.dwFillDepth = FARTHEST_DEPTH;
     hr = pcZBuffer->GetSurface(ACTIVE_SURFACE)
              .piDxSurface->Blt(NULL, NULL, NULL, DDBLT_DEPTHFILL, &sBltFx);
     if (hr)
@@ -1886,7 +1997,7 @@ void CAOAGfx::DrawBackground(bool bScene) {
   pcDxObj->m_bUseMatrix = false;
   pcDxObj->m_bHideMeshes = false;
   if (bScene) piDev->BeginScene();
-  pcDxObj->Draw(piDev, NULL, 0);
+  pcDxObj->Draw(piDev, NULL, 0u);
   if (bScene) piDev->EndScene();
   rcRenderStates.Set(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
 }
@@ -1897,12 +2008,12 @@ D3DMATRIX IdentityMatrix();  // 0x518260
 // ?DrawStars@CAOAGfx@@QAEX_N@Z
 void CAOAGfx::DrawStars(bool bScene) {
   CVector vCenter;
-  unsigned int uPoints = 0;
-  m_cList2ba8.Empty();
+  unsigned int uPoints = 0u;
+  m_cUnusedList.Empty();
   float fViewDist = m_c3DSurface.GetViewDist();
   m_cDustView.SetViewDist(fViewDist);
   s_cSpaceDust.HideAll();
-  if (m_bShowGrid && m_cDustView.m_cPoints.m_uCount > 0) {
+  if (m_bShowGrid && m_cDustView.m_cPoints.m_uCount > 0u) {
     CVector* pacPoint = m_cDustView.FindPoints();
 #line 2493
     AOA_ASSERT(pacPoint);
@@ -1912,15 +2023,15 @@ void CAOAGfx::DrawStars(bool bScene) {
                       0.5) >>
                 1;
     int iFar = (int)(iHalf * DUST_FAR_PART);
-    for (unsigned int i = 0; i < uPoints; i++) {
+    for (unsigned int i = 0u; i < uPoints; i++) {
       int iDist = (int)pacPoint[i].z;
       if (iDist > iFar) iDist = iFar;
-      int iColor = 255 - iDist * 255 / iFar;
+      int iColor = COLOR_MAX - iDist * COLOR_MAX / iFar;
       vCenter.Set(pacPoint[i].x, pacPoint[i].y, fViewDist);
-      s_cSpaceDust.Show(i + 1);
-      s_cSpaceDust.Set3DRect(i + 1, &vCenter, &m_sMarkSides.m_avRight[iColor],
+      s_cSpaceDust.Show(i + 1u);
+      s_cSpaceDust.Set3DRect(i + 1u, &vCenter, &m_sMarkSides.m_avRight[iColor],
                              &m_sMarkSides.m_avUp[iColor]);
-      s_cSpaceDust.SetColor(i + 1, m_cMarkColors[iColor]);
+      s_cSpaceDust.SetColor(i + 1u, m_cMarkColors[iColor]);
     }
   }
 
@@ -1937,8 +2048,8 @@ void CAOAGfx::DrawStars(bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
   if (bScene) piDevice->BeginScene();
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-  rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
 #line 2546
   AOA_ASSERT(m_pcDxStarmap);
   if (m_bShowStars) m_pcDxStarmap->Draw(piDevice);
@@ -1949,8 +2060,8 @@ void CAOAGfx::DrawStars(bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-  rcStageStates.SetModulate(0);
-  if (uPoints > 0) s_cSpaceDust.Draw(piDevice);
+  rcStageStates.SetModulate(0u);
+  if (uPoints > 0u) s_cSpaceDust.Draw(piDevice);
   if (bScene) piDevice->EndScene();
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
@@ -1997,8 +2108,8 @@ void CAOAGfx::DrawWorld(bool bScene) {
   m_cQuadBlocks.UpdateAndRender(piDevice);
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sIdentity);
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &m_sViewMatrix);
-  rcStageStates.Reset(0);
-  rcStageStates.Reset(1);
+  rcStageStates.Reset(0u);
+  rcStageStates.Reset(1u);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
   DrawZones();
   rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
@@ -2009,7 +2120,7 @@ void CAOAGfx::DrawWorld(bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-  rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+  rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
   if (m_bShowTgtIcon) m_pcTgtIcon->Draw(piDevice);
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &m_sViewMatrix);
   if (m_bShowTexts) m_pTextMgr->Draw(piDevice);
@@ -2018,7 +2129,7 @@ void CAOAGfx::DrawWorld(bool bScene) {
   m_cMarkBlock.Draw(piDevice);
   m_pcShotHits->Draw(piDevice);
   m_pcGunshots->Draw(piDevice);
-  rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+  rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_CCW);
@@ -2032,7 +2143,7 @@ static inline float MarkDepth(const CVector& rv) { return rv.z; }
 // ?FindShipAt@CAOAGfx@@QAEPAVCGameShip@@HH@Z
 CGameShip* CAOAGfx::FindShipAt(int iX, int iY) {
   CGameShip* pcBest = NULL;
-  float fBest = 1e10f;
+  float fBest = FAR_AWAY;
   float fPenalty = 0.0f;
   for (CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode =
            m_cShipMarks.m_pcFirstNode;
@@ -2042,7 +2153,7 @@ CGameShip* CAOAGfx::FindShipAt(int iX, int iY) {
       CGameShip* pcShip = pcItem->m_pcShip;
       float fRadius = m_c3DSurface.GetViewDist() *
                       pcShip->m_pcGfxObj->m_fRadius /
-                      (pcShip->m_pcGfxObj->m_fDist + 0.1f);
+                      (pcShip->m_pcGfxObj->m_fDist + PICK_DIST_LEAST);
       if (fRadius < PICK_LEAST_RADIUS) fRadius = PICK_LEAST_RADIUS;
       const CVector& rvPoint = m_cMarkPoints.m_pacList[pcItem->m_iPoint];
       CVector vDiff;
@@ -2072,13 +2183,13 @@ struct SSystemHit {
 CGameShip* CAOAGfx::GetPickedShip() {
   CGameShip* pcBest = NULL;
   s_pcPicked = g_pcWorld->m_pcArena->GetFocusShip();
-  unsigned int uX = m_uWidth / 2;
+  unsigned int uX = m_uWidth / 2u;
   float fCenterX = (float)uX;
-  unsigned int uY = m_uHeight / 2;
+  unsigned int uY = m_uHeight / 2u;
   float fCenterY = (float)uY;
-  float fBest = 1e10f;
+  float fBest = FAR_AWAY;
   CSimpleVarArray<SSystemHit> cHits;
-  cHits.m_uGrowBy = 100;
+  cHits.m_uGrowBy = SYSTEM_HITS_GROW_BY;
   float fPenalty = 0.0f;
   for (CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode =
            m_cShipMarks.m_pcFirstNode;
@@ -2135,7 +2246,7 @@ CGameShip* CAOAGfx::GetPickedShip() {
   }
 
   CShipSystem* pcBestSystem = NULL;
-  for (unsigned int i = 0; i < cHits.GetCount(); i++) {
+  for (unsigned int i = 0u; i < cHits.GetCount(); i++) {
     float fLen = cHits[i].m_fDist;
     float fDist = fLen - PICK_NEXT_RADIUS;
     if (fDist + fPenalty < fBest && fLen < PICK_MOST_DIST) {
@@ -2162,9 +2273,10 @@ void CAOAGfx::DrawHud(bool bScene) {
   CShipSystem* pcShield = pcSelf->m_pcSceneObj->FindByName("Shield");
   float fMax = pcShield ? pcShield->m_fMax : NO_SHIELD_MAX;
   SRect rc;
-  rc.SetPosSize(m_uWidth / 2, m_uHeight - 7, 156, 7);
+  rc.SetPosSize(m_uWidth / 2u, m_uHeight - SHIELD_BAR_HEIGHT, SHIELD_BAR_WIDTH,
+                SHIELD_BAR_HEIGHT);
   rc.Offset(-(rc.GetWidth() / 2), 0);
-  rc.Inflate(-1, -2);
+  rc.Inflate(SHIELD_BAR_FRAME);
   int iRight = rc.right;
   int iWidth = pcSelf->GetShields() * (iRight - rc.left + 1) / (int)fMax;
   rc.right += iWidth - (iRight - rc.left + 1);
@@ -2181,37 +2293,37 @@ void CAOAGfx::DrawHud(bool bScene) {
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   if (bScene) piDevice->BeginScene();
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-  rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  m_cShieldBar.Draw(piDevice, 0);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  m_cShieldBar.Draw(piDevice, 0u);
 
   if (m_bShowReticle) {
-    if (m_dwReticle == 0) {
+    if (m_dwReticle == 0u) {
       if (s_bCenterDot) {
         rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
         rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
         rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-        rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
-        rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-        rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+        rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+        rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         m_pcImageMgr->UnbindAll();
-        m_cSight.Draw(piDevice, 0);
+        m_cSight.Draw(piDevice, 0u);
       }
       if (!g_pcWorld->GetSelf()->m_bChaseTarget &&
           g_pcWorld->GetSelf()->m_bEnabled)
         m_pWarning->Draw(piDevice);
-    } else if (m_dwReticle == 1) {
+    } else if (m_dwReticle == 1u) {
       rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
       rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
       rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
       rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-      rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
-      rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
-      rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-      rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
-      rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+      rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+      rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+      rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+      rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+      rcStageStates.Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
       m_pcImageMgr->UnbindAll();
       m_cCrossHair.Draw(piDevice, (DWORD)-1);
       rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_CCW);
@@ -2226,7 +2338,7 @@ void CAOAGfx::DrawHud(bool bScene) {
 // FUNCTION: AOA_2_8_0 0x440C60
 // ?DrawPreRendered@CAOAGfx@@QAEX_N@Z
 void CAOAGfx::DrawPreRendered(bool bScene) {
-  if (m_cPreRenderItems.GetCount() == 0) return;
+  if (m_cPreRenderItems.GetCount() == 0u) return;
   IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
   if (bScene) piDevice->BeginScene();
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
@@ -2238,13 +2350,13 @@ void CAOAGfx::DrawPreRendered(bool bScene) {
   else
     rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
   m_pcImageMgr->SetCurrentTexture(m_dwPreRenderTexture, NULL, 0);
-  for (unsigned int i = 0; i < m_cPreRenderItems.GetCount(); i++) {
-    if (m_cPreRenderItems[i].m_pcItem) m_acLists[i].Draw(piDevice, 0);
+  for (unsigned int i = 0u; i < m_cPreRenderItems.GetCount(); i++) {
+    if (m_cPreRenderItems[i].m_pcItem) m_acLists[i].Draw(piDevice, 0u);
   }
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
@@ -2258,10 +2370,10 @@ void CAOAGfx::DrawCursor(int x, int y, bool bScene) {
   y--;
   SRect rc = m_rcCursor;
   rc.Offset(x, y);
-  if ((int)m_uWidth > LAYOUT_WIDTH) {
-    int iGrow =
-        (rc.GetWidth() * (int)m_uWidth + LAYOUT_WIDTH / 2) / LAYOUT_WIDTH -
-        rc.GetWidth();
+  if ((int)m_uWidth > PICTURE_LAYOUT_WIDTH) {
+    int iGrow = (rc.GetWidth() * (int)m_uWidth + PICTURE_LAYOUT_WIDTH / 2) /
+                    PICTURE_LAYOUT_WIDTH -
+                rc.GetWidth();
     rc.right += iGrow;
     rc.bottom += iGrow;
   }
@@ -2275,16 +2387,16 @@ void CAOAGfx::DrawCursor(int x, int y, bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, FALSE);
-  rcStageStates.Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  rcStageStates.Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  rcStageStates.Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
   if (bScene) piDevice->BeginScene();
-  psFrame->Select(0);
+  psFrame->Select(0u);
   m_cCursorQuad.SetPosition(0, &rc, 0.0f, 1.0f);
-  m_cCursorQuad.Draw(piDevice, 0);
+  m_cCursorQuad.Draw(piDevice, 0u);
   if (bScene) piDevice->EndScene();
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
@@ -2299,10 +2411,10 @@ void CAOAGfx::ShowFps(DWORD dwPlayTime, DWORD dwFrames, int iFps) {
   if (!m_bActive || s_iLast == iFps) return;
   s_iLast = iFps;
   POINT pt;
-  pt.y = m_uHeight - 0x1C;
-  pt.x = 0x16;
-  m_pTextMgr->PlaceNumber(0, m_cHudTexts[HUDTEXT_FPS], iFps, 0xFF637DE7, 0x10,
-                          &pt, false, DXTEXT_CENTER);
+  pt.y = m_uHeight - FPS_UP;
+  pt.x = FPS_LABEL_X;
+  m_pTextMgr->PlaceNumber(0, m_cHudTexts[HUDTEXT_FPS], iFps, FPS_COLOR,
+                          TEXT_SIZE_UNUSED, &pt, false, DXTEXT_CENTER);
 }
 
 // FUNCTION: AOA_2_8_0 0x440FD0
@@ -2322,7 +2434,7 @@ void CAOAGfx::AddShipGfxObj(CSceneObj* pcSystems, CGfxObj* pcGfxObj) {
 // ?AddZone@CAOAGfx@@QAEXPBVCGfxBox@@@Z
 void CAOAGfx::AddZone(const CGfxBox* pcBox) {
   if (!m_bActive) return;
-  for (unsigned int i = 0; i < m_aZones.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_aZones.GetCount(); i++) {
     const CVector& rvMin = m_aZones[i].m_cBox.m_vMin;
     const CVector& rvMax = m_aZones[i].m_cBox.m_vMax;
     if (rvMin.x == pcBox->m_vMin.x && rvMin.y == pcBox->m_vMin.y &&
@@ -2331,12 +2443,12 @@ void CAOAGfx::AddZone(const CGfxBox* pcBox) {
       return;
   }
 
-  CGfxZone& rcZone = m_aZones[m_aZones.AddNew(1)];
+  CGfxZone& rcZone = m_aZones[m_aZones.AddNew(1u)];
   rcZone.m_cBox = *pcBox;
   rcZone.m_bInUse = true;
   if ((BYTE)g_cLoginInfo.m_sFlags.m_bSimpleSafeZone) {
     rcZone.m_bFrame = true;
-    rcZone.m_cFrame.SetBox(&rcZone.m_cBox, 0xFF0000FF);
+    rcZone.m_cFrame.SetBox(&rcZone.m_cBox, SAFE_ZONE_COLOR);
     rcZone.m_cCube.InitSimple(&rcZone.m_cBox);
     rcZone.m_cCube.LoadTexture();
   } else {
@@ -2357,16 +2469,16 @@ void CAOAGfx::DrawZones() {
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   if ((BYTE)g_cLoginInfo.m_sFlags.m_bSimpleSafeZone) {
-    rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-    rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+    rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
   } else {
-    rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
   }
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
-  for (unsigned int i = 0; i < m_aZones.GetCount(); i++) {
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+  for (unsigned int i = 0u; i < m_aZones.GetCount(); i++) {
     m_pcImageMgr->UnbindAll();
     CGfxZone& rcZone = m_aZones[i];
     if (rcZone.m_bInUse) {
@@ -2381,7 +2493,10 @@ void CAOAGfx::DrawZones() {
 // FUNCTION: AOA_2_8_0 0x441A90
 // ?GetMeshMgr@CDx7Api@@QAEPAVCDxMeshMgr@@XZ
 
-#define TGA_TRUE_COLOR 2  // SShotTgaHeader::m_byImageType
+#define TGA_TOP_ROW_FIRST 0x20u  // m_byFlags
+#define RGB555_RED_GREEN 0x7FE0u
+#define RGB555_BLUE 0x1Fu
+#define TGA_TRUE_COLOR 2u  // SShotTgaHeader::m_byImageType
 
 // The start of the TGA file that a screenshot becomes. Not TgaReader.hpp's
 // STgaHeader: the map fields are cut differently, and the function stores its
@@ -2404,7 +2519,7 @@ struct SShotTgaHeader  // 0x12 bytes
 
 // a 5-6-5 pixel as 5-5-5
 inline WORD To555(WORD wPixel) {
-  return ((wPixel >> 1) & 0x7FE0) | (wPixel & 0x1F);
+  return ((wPixel >> 1) & RGB555_RED_GREEN) | (wPixel & RGB555_BLUE);
 }
 
 // FUNCTION: AOA_2_8_0 0x441300
@@ -2425,9 +2540,9 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
   DDBLTFX sBltFx;
   memset(&sBltFx, 0, sizeof(sBltFx));
   sBltFx.dwSize = sizeof(sBltFx);
-  IDirectDrawSurface7* piImage = cImage.m_cSurfaceList[0].piDxSurface;
-  IDirectDrawSurface7* piScreen = pcScreen->m_cSurfaceList[0].piDxSurface;
-  HRESULT hr = piScreen->Blt(NULL, piImage, NULL, 0, &sBltFx);
+  IDirectDrawSurface7* piImage = cImage.m_cSurfaceList[0u].piDxSurface;
+  IDirectDrawSurface7* piScreen = pcScreen->m_cSurfaceList[0u].piDxSurface;
+  HRESULT hr = piScreen->Blt(NULL, piImage, NULL, 0u, &sBltFx);
   if (FAILED(hr)) {
     g_cLog.Printf(
         "(Error::CaptureScreenImage) unable to blt screen contents HRESULT(%s)",
@@ -2436,19 +2551,19 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
   }
 
   SShotTgaHeader sHeader;
-  sHeader.m_byIdLength = 0;
-  sHeader.m_byColorMap = 0;
+  sHeader.m_byIdLength = 0u;
+  sHeader.m_byColorMap = 0u;
   sHeader.m_byImageType = TGA_TRUE_COLOR;
   sHeader.m_wMapStart = sizeof(sHeader);
-  sHeader.m_byMapLength = 0;
-  sHeader.m_byMapBits = 0;
-  sHeader.m_wX = 0;
-  sHeader.m_wY = 0;
+  sHeader.m_byMapLength = 0u;
+  sHeader.m_byMapBits = 0u;
+  sHeader.m_wX = 0u;
+  sHeader.m_wY = 0u;
   sHeader.m_wWidth = (WORD)pcScreen->GetSurfWidth();
   sHeader.m_wHeight = (WORD)pcScreen->GetSurfHeight();
   unsigned int uBits = m_uBitCount;
   sHeader.m_byBits = (BYTE)uBits;
-  sHeader.m_byFlags = 0x20;
+  sHeader.m_byFlags = TGA_TOP_ROW_FIRST;
   CDataFile cFile(pcFile, FILE_BINARY | FILE_WRITE);
   if (!cFile.m_bLoaded) {
     g_cLog.Printf(
@@ -2462,25 +2577,25 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
     return;
   }
   long lPitch = pcScreen->GetSurface(ACTIVE_SURFACE).sDDSD.lPitch;
-  if (lPitch != sHeader.m_wWidth * (sHeader.m_byBits >> 3)) {
+  if (lPitch != sHeader.m_wWidth * (sHeader.m_byBits / BITS_PER_BYTE)) {
     // row by row
     cFile.Write((const char*)&sHeader, sizeof(sHeader));
     if (pcScreen->GetSurface(ACTIVE_SURFACE).m_dwBitCounts == BITCOUNTS_565) {
-      int iRow = sHeader.m_wWidth * (sHeader.m_byBits >> 3);
+      int iRow = sHeader.m_wWidth * (sHeader.m_byBits / BITS_PER_BYTE);
       int iSkip = (pcScreen->GetSurface(ACTIVE_SURFACE).sDDSD.lPitch - iRow) /
                   sizeof(WORD);
       std::vector<WORD> cRow(sHeader.m_wWidth);
       WORD* pwPixels = (WORD*)pcPixels;
-      for (unsigned int y = 0; y < sHeader.m_wHeight; y++) {
-        for (unsigned int x = 0; x < sHeader.m_wWidth; x++)
+      for (unsigned int y = 0u; y < sHeader.m_wHeight; y++) {
+        for (unsigned int x = 0u; x < sHeader.m_wWidth; x++)
           cRow[x] = To555(*pwPixels++);
         pwPixels += iSkip;
-        cFile.Write((const char*)&cRow[0], iRow);
+        cFile.Write((const char*)&cRow[0u], iRow);
       }
     } else {
-      int iRow = sHeader.m_wWidth * (sHeader.m_byBits >> 3);
+      int iRow = sHeader.m_wWidth * (sHeader.m_byBits / BITS_PER_BYTE);
       const char* pcRow = pcPixels;
-      for (unsigned int y = 0; y < sHeader.m_wHeight; y++) {
+      for (unsigned int y = 0u; y < sHeader.m_wHeight; y++) {
         cFile.Write(pcRow, iRow);
         pcRow += pcScreen->GetSurface(ACTIVE_SURFACE).sDDSD.lPitch;
       }
@@ -2495,8 +2610,8 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
           sHeader.m_wHeight * sHeader.m_wWidth * uBytes / sizeof(WORD);
       std::vector<WORD> cPixels(uPixels);
       // (every pixel gets the first one's color)
-      for (unsigned int i = 0; i < uPixels; i++) cPixels[i] = To555(*pwPixels);
-      cFile.Write((const char*)&cPixels[0], uPixels * sizeof(WORD));
+      for (unsigned int i = 0u; i < uPixels; i++) cPixels[i] = To555(*pwPixels);
+      cFile.Write((const char*)&cPixels[0u], uPixels * sizeof(WORD));
     } else
       cFile.Write(pcPixels, sHeader.m_wHeight * sHeader.m_wWidth * uBytes);
   }

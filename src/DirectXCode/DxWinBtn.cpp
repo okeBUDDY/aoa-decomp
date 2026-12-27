@@ -7,6 +7,10 @@
 #include "WinTypes.hpp"
 
 #define BUTTON_FONT 7
+#define DEFAULT_BUTTON_COLOR 255u, 255u, 255u, 255u
+#define HOVER_TEXT_COLOR 255u, 255u, 0u, 255u
+#define DOWN_TEXT_COLOR 0u, 255u, 0u, 255u
+#define BUTTON_TEXT_COLOR 0xADu, 0xFFu, 0xB0u, 0xFFu
 
 // FUNCTION: AOA_2_8_0 0x561BC0
 // ??0CDxWinBtn@@QAE@XZ
@@ -16,14 +20,14 @@ CDxWinBtn::CDxWinBtn() : CWinBtn(NULL) {
   m_iBlock = 0;
   Attach(this);
   for (int i = 0; i < DXBTN_STATES; i++) {
-    m_asStates[i].m_sColor.Set(255, 255, 255, 255);
+    m_asStates[i].m_sColor.Set(DEFAULT_BUTTON_COLOR);
     m_asStates[i].m_sTex.SetAll(0, 0, 0, 0);
     m_asStates[i].m_bTex = false;
     m_asStates[i].m_bColor = false;
   }
-  m_asStates[DXBTN_HOVER].m_sTextColor.Set(255, 255, 0, 255);
-  m_asStates[DXBTN_DOWN].m_sTextColor.Set(0, 255, 0, 255);
-  m_asStates[DXBTN_UP].m_sTextColor.Set(255, 255, 255, 255);
+  m_asStates[DXBTN_HOVER].m_sTextColor.Set(HOVER_TEXT_COLOR);
+  m_asStates[DXBTN_DOWN].m_sTextColor.Set(DOWN_TEXT_COLOR);
+  m_asStates[DXBTN_UP].m_sTextColor.Set(DEFAULT_BUTTON_COLOR);
   m_cText.Show(false);
   m_bFrame = false;
 }
@@ -63,7 +67,7 @@ void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, CDxTex* pcFrame,
   if (pcFrame) {
     m_cText.SetSize(m_sWindow.GetWidth(), m_sWindow.GetHeight());
     m_cText.SetFont(BUTTON_FONT);
-    m_cText.SetColor(&SWinColor(0xAD, 0xFF, 0xB0, 0xFF));
+    m_cText.SetColor(&SWinColor(BUTTON_TEXT_COLOR));
     m_cText.SetBlock(pcBlock, pcFrame);
     m_cText.SetAlign(DXTEXT_CENTER);
     AddChild(&m_cText, false);

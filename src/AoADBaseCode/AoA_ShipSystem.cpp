@@ -15,7 +15,40 @@
 #include "Random.hpp"
 #include "ShipSysView.hpp"
 #include "ShipSystemsView.hpp"
-#line 108 "Z:\\Src\\AoADBaseCode\\AoA_ShipSystem.cpp"
+
+#define HIT_ROLLS 16  // s_acHitRows: the random numbers for a hit
+// Ran1() stays below 1, so the last row is never drawn
+#define LAST_HIT_ROLL 15.0f
+#define HIT_ROWS 5
+#define HIT_PLACES 5
+#define BAD_HIT_ROW 10
+// The saved configurations before SYSTEMCONFIG_VERSION, named after what each
+// one added or dropped.
+#define SYSTEMCONFIG_VER_FIRST 0x333C0001u
+#define SYSTEMCONFIG_VER_SIZE 0x333C0002u
+#define SYSTEMCONFIG_VER_GUN_GROUP 0x333C0003u
+#define SYSTEMCONFIG_VER_NO_IDS 0x333C0004u
+// The versions of a saved system: before SHIPSYSDATAVER a plain number, since
+// then minor versions.
+#define OLD_SYSTEM_VER_RECORD 2u      // with a whole database record
+#define OLD_SYSTEM_VER_DEFINITION 3u  // with the definition
+#define SYSTEM_VER_FIRST 1u
+#define SYSTEM_VER_ID 2u  // the system's id behind the rest
+#define SAVED_RECORD_SIZE 300
+#define MANAGER_VER_FIRST 1u
+#define WEAPONCONFIG_VER_NAMES 1u  // finds the guns by their names
+#define WEAPONCONFIG_VER_TYPES 2u  // by type, id and name
+#define UNUSED_FLAGS 0xFu
+#define SYSTEMS_TICK_TIME 5000.0f  // ms between two ticks of the systems
+#define POWER_TICK_TIME 30.0f      // ms between two ticks of the power
+// a full shield with it lets nothing through
+#define FULL_SHIELD_ENERGY 1000.0f
+// what is left of a shield after a stronger detune
+#define BROKEN_SHIELD_LEVEL 0.1f
+// a shield below so many times the damage lets some of it through
+#define BLEED_SHIELD_FACTOR 2.5f
+#define BLEED_PART 0.05f  // how much of what the shield lacks may come through
+#line 97 "Z:\\Src\\AoADBaseCode\\AoA_ShipSystem.cpp"
 
 // SYNTHETIC: AOA_2_8_0 0x4D19A0
 // $E
@@ -25,25 +58,36 @@ CTimer g_cTimer;
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // GLOBAL: AOA_2_8_0 0x5DA444
-static DWORD s_dwNextSystemId = 1;
+static DWORD s_dwNextSystemId = 1u;
 
 // What a hit inside the ship damages: the row of a random number from 0 to
 // 15, then per row the hits each place takes and the place in SMainSystems.
 // GLOBAL: AOA_2_8_0 0x5DA448
-static signed char s_acHitRows[16] = {0, 0, 0, 0, 0, 1, 1, 1,
-                                      1, 2, 2, 2, 3, 3, 4, 10};
+static signed char s_acHitRows[HIT_ROLLS] = {0, 0, 0, 0, 0, 1, 1, 1,
+                                             1, 2, 2, 2, 3, 3, 4, BAD_HIT_ROW};
 // GLOBAL: AOA_2_8_0 0x5DA458
-static int s_aiHits[5][5] = {{3, 3, 1, 1, 1},
-                             {1, 3, 1, 1, 1},
-                             {3, 1, 1, 1, 1},
-                             {3, 1, 1, 1, 1},
-                             {1, 1, 2, 1, 1}};
+static int s_aiHits[HIT_ROWS][HIT_PLACES] = {{3, 3, 1, 1, 1},
+                                             {1, 3, 1, 1, 1},
+                                             {3, 1, 1, 1, 1},
+                                             {3, 1, 1, 1, 1},
+                                             {1, 1, 2, 1, 1}};
 // GLOBAL: AOA_2_8_0 0x5DA4BC
-static int s_aiHitSystems[5][5] = {{0, 0, 1, 6, 2},
-                                   {1, 0, 3, 2, 6},
-                                   {0, 1, 2, 5, 8},
-                                   {0, 2, 6, 0, 3},
-                                   {0, 4, 8, 3, 5}};
+static int s_aiHitSystems[HIT_ROWS][HIT_PLACES] = {
+    {SMainSystems::ceMainHull, SMainSystems::ceMainHull,
+     SMainSystems::ceMainMissiles, SMainSystems::ceMainEngine,
+     SMainSystems::ceMainGun},
+    {SMainSystems::ceMainMissiles, SMainSystems::ceMainHull,
+     SMainSystems::ceMainECM, SMainSystems::ceMainGun,
+     SMainSystems::ceMainEngine},
+    {SMainSystems::ceMainHull, SMainSystems::ceMainMissiles,
+     SMainSystems::ceMainGun, SMainSystems::ceMainCommunication,
+     SMainSystems::ceMainPowerPlant},
+    {SMainSystems::ceMainHull, SMainSystems::ceMainGun,
+     SMainSystems::ceMainEngine, SMainSystems::ceMainHull,
+     SMainSystems::ceMainECM},
+    {SMainSystems::ceMainHull, SMainSystems::ceMainScanner,
+     SMainSystems::ceMainPowerPlant, SMainSystems::ceMainECM,
+     SMainSystems::ceMainCommunication}};
 
 // FUNCTION: AOA_2_8_0 0x4D19B0
 // ??0CSystemConfig@@QAE@XZ
@@ -56,7 +100,7 @@ CSystemConfig::CSystemConfig() {
 // ?Save@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
 void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems) {
   m_cEntries.SetSize(rcSystems.GetCount());
-  unsigned int i = 0;
+  unsigned int i = 0u;
   for (CPtrDNode<CShipSystem>* pcNode = rcSystems.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSystem = pcNode->m_pcItem;
@@ -80,7 +124,7 @@ void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems) {
 // ?Apply@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
 void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems) {
   CPtrDNode<CShipSystem>* pcLast = NULL;
-  for (unsigned int i = 0; i < m_cEntries.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cEntries.GetCount(); i++) {
     SSystemConfigEntry* psEntry = &m_cEntries[i];
     CPtrDNode<CShipSystem>* pcFound = NULL;
     if (psEntry->m_cName.IsEmpty()) continue;
@@ -128,7 +172,7 @@ void CSystemConfig::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)SYSTEMCONFIG_VERSION);
   uint32 uBlock = rcStream.BeginBlock();
   rcStream.Write(m_cEntries.GetCount());
-  for (unsigned int i = 0; i < m_cEntries.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cEntries.GetCount(); i++) {
     SSystemConfigEntry& rsEntry = m_cEntries[i];
     rcStream.Write(rsEntry.m_cName);
     rcStream.Write((uint32)rsEntry.m_iType);
@@ -162,7 +206,7 @@ void CSystemConfig::Read(CDataStream& rcStream) {
   uint32 uCount;
   rcStream.Read(uCount);
   m_cEntries.SetSize(uCount);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     SSystemConfigEntry* psEntry = &m_cEntries[i];
     psEntry->m_cName.Read(rcStream);
     uint32 uValue;
@@ -180,11 +224,11 @@ void CSystemConfig::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4D2760
 // ?ReadOld@CSystemConfig@@QAEXAAVCDataStream@@I@Z
 void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
-  if (uVer == 0x333C0001) {
+  if (uVer == SYSTEMCONFIG_VER_FIRST) {
     uint32 uCount;
     rcStream.Read(uCount);
     m_cEntries.SetSize(uCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
       rcStream.Read(psEntry->m_fDrawnPower);
@@ -192,13 +236,13 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
       uint32 uId;
       rcStream.Read(uId);
     }
-  } else if (uVer == 0x333C0002) {
+  } else if (uVer == SYSTEMCONFIG_VER_SIZE) {
     uint32 uSize;
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
     m_cEntries.SetSize(uCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
       rcStream.Read(psEntry->m_fDrawnPower);
@@ -206,13 +250,13 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
       uint32 uId;
       rcStream.Read(uId);
     }
-  } else if (uVer == 0x333C0003) {
+  } else if (uVer == SYSTEMCONFIG_VER_GUN_GROUP) {
     uint32 uSize;
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
     m_cEntries.SetSize(uCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
       rcStream.Read(psEntry->m_fDrawnPower);
@@ -221,13 +265,13 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer) {
       rcStream.Read(uId);
     }
     rcStream.Read((uint32&)m_iGunGroup);
-  } else if (uVer == 0x333C0004) {
+  } else if (uVer == SYSTEMCONFIG_VER_NO_IDS) {
     uint32 uSize;
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
     m_cEntries.SetSize(uCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       SSystemConfigEntry* psEntry = &m_cEntries[i];
       psEntry->m_cName.Read(rcStream);
       rcStream.Read(psEntry->m_fDrawnPower);
@@ -327,7 +371,7 @@ CShipSystem::~CShipSystem() {}
 void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   m_cName = pcSrc->m_cName;
   m_cModel = pcSrc->m_cModel;
-  m_dwUnkb8 = pcSrc->m_dwUnkb8;
+  m_dwUnusedFlags = pcSrc->m_dwUnusedFlags;
   m_dwSize = pcSrc->m_dwSize;
   m_dwRoom = pcSrc->m_dwRoom;
   m_bCustom = pcSrc->m_bCustom;
@@ -357,9 +401,9 @@ void CShipSystem::Reset() {
   m_fWantedPower = 0;
   m_fDrawnPower = 0;
   m_cModel.Empty();
-  m_dwUnkb8 = 0xF;
-  m_dwSize = 0;
-  m_dwRoom = 0;
+  m_dwUnusedFlags = UNUSED_FLAGS;
+  m_dwSize = 0u;
+  m_dwRoom = 0u;
   m_bCustom = true;
   m_bRepair = false;
   m_bAutoRepair = false;
@@ -400,7 +444,7 @@ void CShipSystem::Write(CDataStream* pcStream) {
   pcStream->Write((uint32)m_sItem.m_dwType);
   pcStream->Write((uint32)m_bCustom);
   pcStream->Write(m_cModel);
-  pcStream->Write((uint32)m_dwUnkb8);
+  pcStream->Write((uint32)m_dwUnusedFlags);
   pcStream->Write((uint32)m_dwSize);
   pcStream->Write((uint32)m_dwRoom);
   pcStream->Write((uint32)m_dwId);
@@ -418,17 +462,17 @@ void CShipSystem::Read(CDataStream* pcStream) {
   pcStream->Read(uVer);
   uint32 uSize;
   pcStream->Read(uSize);
-  if ((uVer & 0xFFFF0000) != (SHIPSYSDATAVER & 0xFFFF0000)) {
+  if (VERSION_MAJOR(uVer) != VERSION_MAJOR(SHIPSYSDATAVER)) {
     if (!ReadOldBlock(pcStream, uVer)) pcStream->Skip(uSize);
     return;
   }
-  uVer &= 0xFFFF;
-  if (uVer >= 1) {
+  uVer = VERSION_MINOR(uVer);
+  if (uVer >= SYSTEM_VER_FIRST) {
     m_cName.Read(*pcStream);
     SShipSystemDef sProperties;
     pcStream->ReadData(&sProperties, sizeof(sProperties));
     if (sProperties.eSystemType == ceSystemCannon ||
-        sProperties.eSystemType == 0xE ||
+        sProperties.eSystemType == ceSystemOtherGun ||
         sProperties.eSystemType == ceSystemTurret)
       sProperties.eSystemType = ceSystemGun;
 #line 514
@@ -440,14 +484,14 @@ void CShipSystem::Read(CDataStream* pcStream) {
     m_sItem.m_dwType = uD0;
     uint32 uValue;
     pcStream->Read(uValue);
-    m_bCustom = uValue != 0;
+    m_bCustom = uValue != 0u;
     pcStream->Read(m_cModel);
     pcStream->Read(uValue);
-    m_dwUnkb8 = uValue;
+    m_dwUnusedFlags = uValue;
     pcStream->Read((uint32&)m_dwSize);
     pcStream->Read((uint32&)m_dwRoom);
   }
-  if (uVer >= 2) pcStream->Read((uint32&)m_dwId);
+  if (uVer >= SYSTEM_VER_ID) pcStream->Read((uint32&)m_dwId);
 }
 
 // FUNCTION: AOA_2_8_0 0x4D39F0
@@ -455,7 +499,7 @@ void CShipSystem::Read(CDataStream* pcStream) {
 // The body of a version 2 or 3 system block: version 3 saved the definition,
 // version 2 a whole 300-byte database record.
 bool CShipSystem::ReadOldBlock(CDataStream* pcStream, uint32 uVer) {
-  if (uVer == 3) {
+  if (uVer == OLD_SYSTEM_VER_DEFINITION) {
     m_cName.Read(*pcStream);
     SShipSystemDef sDef;
     pcStream->ReadData(&sDef, sizeof(sDef));
@@ -465,9 +509,9 @@ bool CShipSystem::ReadOldBlock(CDataStream* pcStream, uint32 uVer) {
     pcStream->Read(uD0);
     m_sItem.m_dwType = uD0;
     return true;
-  } else if (uVer == 2) {
+  } else if (uVer == OLD_SYSTEM_VER_RECORD) {
     m_cName.Read(*pcStream);
-    BYTE abRec[300];
+    BYTE abRec[SAVED_RECORD_SIZE];
     pcStream->ReadData(abRec, sizeof(abRec));
     Load((const SShipSystemRec*)abRec);
     pcStream->Read(m_sItem.m_cName);
@@ -742,7 +786,7 @@ bool CShipSystem::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3) {
   float fOld = m_fLevel;
   m_fLevel -= *pfDamage;
   *pfDamage -= fAbsorb;
-  if (pfPercent) *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+  if (pfPercent) *pfPercent = (fOld - m_fLevel) / fOld * PERCENT_PER_WHOLE;
   return true;
 }
 
@@ -765,11 +809,11 @@ void CShipSystemManager::RemoveAllSystems() {
   m_cGroups.DeleteAll();
   m_cSystems.RemoveAll();
   m_pcIter = NULL;
-  Notify(0, SYSTEMSLINK_CLEARED, (unsigned long)this);
+  Notify(0u, SYSTEMSLINK_CLEARED, (unsigned long)this);
   RecountSystems();
 }
 
-// Adds a system that has no definition yet (placeholder name).
+// Adds a system that has no definition yet.
 static inline CShipSystem* MakeSystem(CShipSystemManager* pcSystems,
                                       const CStr& rcName, int eType) {
   return pcSystems->AddSystem(rcName, eType);
@@ -785,7 +829,7 @@ void CShipSystemManager::CopyFrom(CShipSystemManager* pcSrc, bool bAppend) {
     CShipSystem* pcNew = MakeSystem(this, CStr(""), pcSys->m_iType);
     pcNew->CopyFrom(pcSys, true);
   }
-  Notify(0, SYSTEMSLINK_CHANGED, (unsigned long)this);
+  Notify(0u, SYSTEMSLINK_CHANGED, (unsigned long)this);
 }
 
 // FUNCTION: AOA_2_8_0 0x4D4FE0
@@ -794,7 +838,7 @@ void CShipSystemManager::Read(CDataStream& rcStream) {
   uint32 uID;
   rcStream.Read(uID);
   if (uID == SYSTEM_MANAGER_DATA_OLD) {
-    ReadOld(rcStream, 1);
+    ReadOld(rcStream, MANAGER_VER_FIRST);
     return;
   }
 #line 1230
@@ -810,10 +854,11 @@ void CShipSystemManager::Read(CDataStream& rcStream) {
   RemoveAllSystems();
   uint32 uCount;
   rcStream.Read(uCount);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     uint32 uType;
     rcStream.Read(uType);
-    if (uType == ceSystemCannon || uType == 0xE || uType == ceSystemTurret)
+    if (uType == ceSystemCannon || uType == ceSystemOtherGun ||
+        uType == ceSystemTurret)
       uType = ceSystemGun;
 #line 1260
     AOA_ASSERT(uType != ceDepricated16);
@@ -822,12 +867,12 @@ void CShipSystemManager::Read(CDataStream& rcStream) {
     AOA_ASSERT(pcSystem);
     pcSystem->Read(&rcStream);
     if (pcSystem->IsGunSystem() &&
-        ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+        ((CGunSystemData*)pcSystem)->GetGrade() == GUNGRADE_NONE &&
         m_cGroups.IsUsed(ceSystemGun)) {
       m_cGroups[ceSystemGun]->RemoveAll();
     }
   }
-  Notify(0, SYSTEMSLINK_CHANGED, (unsigned long)this);
+  Notify(0u, SYSTEMSLINK_CHANGED, (unsigned long)this);
 }
 
 // The counterpart of Read, which only CSceneObj::Write used. The linker dropped
@@ -848,21 +893,21 @@ void CShipSystemManager::Write(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4D5440
 // ?ReadOld@CShipSystemManager@@QAE_NAAVCDataStream@@I@Z
 bool CShipSystemManager::ReadOld(CDataStream& rcStream, uint32 uVer) {
-  if (uVer == 1) {
+  if (uVer == MANAGER_VER_FIRST) {
     uint32 uSize;
     rcStream.Read(uSize);
     uint32 uCount;
     rcStream.Read(uCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       CStr cName(rcStream.GetReadPtr(0));
-      rcStream.Skip(cName.GetLength() + 1);
+      rcStream.Skip(cName.GetLength() + 1u);
       SShipSystemDef sDef;
       rcStream.ReadData(&sDef, sizeof(sDef));
       CShipSystem* pcSystem = FindByName(cName);
       if (!pcSystem) pcSystem = AddSystem(cName, sDef.eSystemType);
       pcSystem->SetDefinition(&sDef);
       if (pcSystem->IsGunSystem() &&
-          ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+          ((CGunSystemData*)pcSystem)->GetGrade() == GUNGRADE_NONE &&
           m_cGroups.IsUsed(ceSystemGun)) {
         m_cGroups[ceSystemGun]->RemoveAll();
       }
@@ -878,7 +923,8 @@ CShipSystem* CShipSystemManager::AddSystemDef(const CStr& rcName,
                                               const SShipSystemDef* pcDef) {
   CShipSystem* pcSystem = AddSystem(rcName, pcDef->eSystemType);
   pcSystem->SetDefinition(pcDef);
-  if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+  if (pcSystem->IsGunSystem() &&
+      ((CGunSystemData*)pcSystem)->GetGrade() == GUNGRADE_NONE &&
       m_cGroups.IsUsed(ceSystemGun)) {
     m_cGroups[ceSystemGun]->RemoveAll();
   }
@@ -894,8 +940,8 @@ void CShipSystemManager::TickSystems() {
     return;
   }
   float fTime = fNow - m_fLastTick;
-  if (fTime < 5000.0f) return;
-  fTime /= 1000.0f;
+  if (fTime < SYSTEMS_TICK_TIME) return;
+  fTime /= MS_PER_SECOND_F;
   m_fLastTick = fNow;
   float fIdle = 0.0f;
   float fCharged = 0.0f;
@@ -940,8 +986,8 @@ void CShipSystemManager::TickPower(float) {
     return;
   }
   float fTime = fNow - m_fLastTick;
-  if (fTime < 30.0f) return;
-  fTime /= 1000.0f;
+  if (fTime < POWER_TICK_TIME) return;
+  fTime /= MS_PER_SECOND_F;
   CShipSystem* pcSource = NULL;
   float fSupply = 0.0f;
   float fDrawn = 0.0f;
@@ -1116,7 +1162,8 @@ CShipSystem* CShipSystemManager::FindGunById(DWORD dwId, int iIndex) {
 // guns as well; ceDepricated16 is fatal.
 CShipSystem* CShipSystem::Create(const char* pszName, unsigned int eType) {
   CShipSystem* pcSystem;
-  if (eType == ceSystemCannon || eType == 0xE || eType == ceSystemTurret)
+  if (eType == ceSystemCannon || eType == ceSystemOtherGun ||
+      eType == ceSystemTurret)
     eType = ceSystemGun;
 #line 1785
   AOA_ASSERT(eType != ceDepricated16);
@@ -1246,14 +1293,14 @@ signed char CShipSystemManager::GetLevelPercent() {
   }
   if (fCount == 0 || fMax == 0) return 0;
   signed char cPercent =
-      (signed char)(fLevel / fCount / (fMax / fCount) * 100.0f);
+      (signed char)(fLevel / fCount / (fMax / fCount) * PERCENT_PER_WHOLE);
   if (cPercent < 0) return 0;
-  if (cPercent > 100) return 100;
+  if (cPercent > FULL_PERCENT) return FULL_PERCENT;
   return cPercent;
 }
 
 inline unsigned int CShipSystemManager::CalcMuzzleSpeed() {
-  unsigned int uSum = 0;
+  unsigned int uSum = 0u;
   int iWeight = 0;
   for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[ceSystemGun]->m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
@@ -1270,7 +1317,7 @@ inline unsigned int CShipSystemManager::CalcMuzzleSpeed() {
 // FUNCTION: AOA_2_8_0 0x4D8600
 // ?Update@CShipSystemManager@@QAEIXZ
 unsigned int CShipSystemManager::Update() {
-  if (!m_cGroups.IsUsed(ceSystemGun)) return 0;
+  if (!m_cGroups.IsUsed(ceSystemGun)) return 0u;
   return CalcMuzzleSpeed();
 }
 
@@ -1404,19 +1451,19 @@ void CShipSystemManager::InitConfig(CSystemConfig* pcConfig,
 CShipSystem* CShipSystemManager::FindBest(int iType, DWORD dwId,
                                           const char* pcName) {
   CPtrDNode<CShipSystem>* pcBest = NULL;
-  unsigned int uBest = 0;
+  unsigned int uBest = 0u;
   for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSystem = pcNode->m_pcItem;
     if (pcSystem->m_iType != iType) continue;
-    unsigned int uScore = 0;
-    if (pcSystem->m_dwId == dwId) uScore = 1;
+    unsigned int uScore = 0u;
+    if (pcSystem->m_dwId == dwId) uScore = 1u;
     const char* pcWant = pcName ? pcName : "";
     if (strcmp(pcSystem->m_cName.Str(), pcWant) == 0) uScore++;
     if (uScore > uBest) {
       pcBest = pcNode;
       uBest = uScore;
-      if (uScore == 2) break;
+      if (uScore == 2u) break;
     }
   }
   if (pcBest) return pcBest->m_pcItem;
@@ -1456,9 +1503,9 @@ bool CShipSystemManager::ReadWeaponConfig(CDataStream& rcStream) {
   rcStream.Read(uVer);
   uint32 uCount;
   rcStream.Read(uCount);
-  if ((uVer & 0xFFFF) <= 1) {
-    CStr cName(0x80);
-    for (uint32 i = 0; i < uCount; i++) {
+  if (VERSION_MINOR(uVer) <= WEAPONCONFIG_VER_NAMES) {
+    CStr cName((unsigned int)LINE_LEN);
+    for (uint32 i = 0u; i < uCount; i++) {
       cName.Empty();
       rcStream.Read(cName);
       CShipSystem* pcSys = FindByName(cName);
@@ -1467,10 +1514,10 @@ bool CShipSystemManager::ReadWeaponConfig(CDataStream& rcStream) {
       AOA_ASSERT(pcSys->IsGunSystem());
       if (!((CGunSystemData*)pcSys)->LoadConfig(&rcStream)) return false;
     }
-  } else if ((uVer & 0xFFFF) == 2) {
-    CStr cName(0x80);
-    CGunSystemData cUnknown;  // reads past a gun that is gone
-    for (uint32 i = 0; i < uCount; i++) {
+  } else if (VERSION_MINOR(uVer) == WEAPONCONFIG_VER_TYPES) {
+    CStr cName((unsigned int)LINE_LEN);
+    CGunSystemData cSkipped;  // reads past a gun that is gone
+    for (uint32 i = 0u; i < uCount; i++) {
       cName.Empty();
       uint32 uType;
       rcStream.Read(uType);
@@ -1481,13 +1528,13 @@ bool CShipSystemManager::ReadWeaponConfig(CDataStream& rcStream) {
       if (pcGun)
         pcGun->LoadConfig(&rcStream);
       else
-        cUnknown.LoadConfig(&rcStream);
+        cSkipped.LoadConfig(&rcStream);
     }
   }
   return true;
 }
 
-// (placeholder name) CIndexList::IsUsed in one step; SetGunGroup has room for
+// CIndexList::IsUsed in one step; SetGunGroup has room for
 // HasGun only this way
 static inline bool HasGuns(CIndexList<CPtrDataList<CShipSystem> >& rcGroups) {
   return ceSystemGun < rcGroups.m_cPtrList.m_uCount &&
@@ -1541,7 +1588,7 @@ void CShipSystemManager::LinkGfxItems(CGfxObj* pcGfx) {
     CShipSystem* pcSystem = pcNode->m_pcItem;
     if (pcSystem->m_sItem.m_cName.IsEmpty()) continue;
     CGfxItemBase* pcItem;
-    if (pcSystem->m_sItem.m_dwType == 0)
+    if (pcSystem->m_sItem.m_dwType == 0u)
       pcItem = pcGfx->FindItem(CGfxItemBase::ceTypeDummy,
                                pcSystem->m_sItem.m_cName.Str());
     else
@@ -1628,40 +1675,41 @@ void CShipSystemManager::DoDamage(float fDamage, float fDetune) {
     return;
   }
   float fReforce = 1.0f - pcShield->m_fLevel / pcShield->m_fMax *
-                              (pcShield->GetEnergy() / 1000.0f);
+                              (pcShield->GetEnergy() / FULL_SHIELD_ENERGY);
   if (fReforce < 0.0f) fReforce = 0.0f;
   g_cLog.Printf("reforce[%f] Cracking[%.1f] Detune[%.1f]", fReforce, fDamage,
                 fDetune);
   fDamage = fReforce * fDamage;
   fDetune = fReforce * fDetune;
   if (fDetune > pcShield->GetLevel())
-    pcShield->SetLevel(0.1f);
+    pcShield->SetLevel(BROKEN_SHIELD_LEVEL);
   else
     pcShield->SetLevel(pcShield->GetLevel() - fDetune);
-  unsigned int uBleed = 0;
+  unsigned int uBleed = 0u;
   if (pcShield->GetLevel() < fDamage)
     uBleed = (int)(fDamage - pcShield->GetLevel());
-  fDetune = fDamage * 2.5f;
+  fDetune = fDamage * BLEED_SHIELD_FACTOR;
   if (pcShield->GetLevel() < fDetune && fDamage != 0.0f) {
     uBleed += (unsigned char)g_pcRandom->RandUpTo(
-        (int)((fDetune - pcShield->GetLevel()) * 0.05f));
+        (int)((fDetune - pcShield->GetLevel()) * BLEED_PART));
     g_cLog.Printf("Bleed term- %.3f",
-                  pcShield->GetLevel() / (fDamage * fDamage * 2.5f * 0.05f));
+                  pcShield->GetLevel() /
+                      (fDamage * fDamage * BLEED_SHIELD_FACTOR * BLEED_PART));
   }
   g_cLog.Printf("[%.1f crack, %.1f shield] %d bleed", fDamage,
                 pcShield->GetLevel(), uBleed);
 
-  int aiHits[5][5];
+  int aiHits[HIT_ROWS][HIT_PLACES];
   memcpy(aiHits, s_aiHits, sizeof(aiHits));
-  for (; uBleed > 0; uBleed--) {
-    int iRow = s_acHitRows[(unsigned char)(g_pcRandom->Ran1() * 15.0f)];
-    if (iRow >= 10) {
+  for (; uBleed > 0u; uBleed--) {
+    int iRow = s_acHitRows[(unsigned char)(g_pcRandom->Ran1() * LAST_HIT_ROLL)];
+    if (iRow >= BAD_HIT_ROW) {
       g_cLog.Printf("PANIC CShipSystemManager::DoDamage Index was [%d]", iRow);
       continue;
     }
     int iPlace = 0;
-    while (aiHits[iRow][iPlace] == 0 && iPlace < 5) iPlace++;
-    if (iPlace >= 5) {
+    while (aiHits[iRow][iPlace] == 0 && iPlace < HIT_PLACES) iPlace++;
+    if (iPlace >= HIT_PLACES) {
       CShipSystem* pcSystem = GetMain(SMainSystems::ceMainInternalHull);
       if (pcSystem) pcSystem->Hit();
     } else {

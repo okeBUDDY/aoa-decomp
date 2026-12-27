@@ -15,6 +15,8 @@
 #include "StationDlg.h"
 #include "Str.hpp"
 
+#define LOG_FILES_KEPT 3  // old ones in the folder Logs
+#define FRAME_TIME 10     // ms from one picture to the next at least
 #define IDP_SOCKETS_INIT_FAILED 0x68
 
 // CStr's inline destructor (Str.hpp); the out-of-line COMDAT copy the linker
@@ -70,13 +72,13 @@ BOOL CAoAClientApp::InitInstance() {
   g_bQuit = false;
 
   g_cLog.SetFlags(LOG_OVERWRITE | LOG_MILLISEC);
-  g_cLog.RotateLogs("aoa", "Logs", 3);
+  g_cLog.RotateLogs("aoa", "Logs", LOG_FILES_KEPT);
   g_cLog.m_pfnCallback = LogCallback;
   g_cLog.Printf("Entering Ace of Angels runtime client ver(%d.%d.%d).",
                 g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
 
   g_cReportLog.SetFlags(LOG_OVERWRITE | LOG_MILLISEC);
-  g_cReportLog.RotateLogs("report", "Logs", 3);
+  g_cReportLog.RotateLogs("report", "Logs", LOG_FILES_KEPT);
   g_cReportLog.m_pfnCallback = ReportLogCallback;
 
   CStr cCmdLine(m_lpCmdLine);
@@ -90,8 +92,8 @@ BOOL CAoAClientApp::InitInstance() {
   CMainFrame* pMainWnd = new CMainFrame;
   m_pMainWnd = pMainWnd;
   CRect rc(-1, -1, 1, 1);
-  pMainWnd->CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS), NULL,
-                     WS_POPUP | WS_SYSMENU, rc, NULL, 0, NULL);
+  pMainWnd->CreateEx(0u, AfxRegisterWndClass(CS_DBLCLKS), NULL,
+                     WS_POPUP | WS_SYSMENU, rc, NULL, 0u, NULL);
 
   m_hIcon = LoadIcon("AOA_ICON");
   pMainWnd->SetIcon(m_hIcon, TRUE);
@@ -127,12 +129,12 @@ int CAoAClientApp::Run() {
   LARGE_INTEGER liFreq;
   if (!QueryPerformanceFrequency(&liFreq)) return -1;
 
-  __int64 iPeriod = liFreq.QuadPart * 10 / 1000;  // 10 ms
+  __int64 iPeriod = liFreq.QuadPart * FRAME_TIME / MS_PER_SECOND;
   QueryPerformanceCounter(&liLast);
 
   MSG msg;
   while (!g_bQuit) {
-    if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
+    if (PeekMessage(&msg, NULL, 0u, 0u, PM_REMOVE)) {
       if (msg.message == WM_QUIT) break;
       if (g_pStationDlg && g_pStationDlg->m_hWnd &&
           IsDialogMessage(g_pStationDlg->m_hWnd, &msg))
@@ -147,7 +149,7 @@ int CAoAClientApp::Run() {
         bool bOk = g_pcScene->Frame();
         if (!bOk && !g_bQuit && g_pcScene) {
           g_pcScene->Release();
-          g_pcScene->Unlink(0);
+          g_pcScene->Unlink(0u);
           SAFE_DELETE(g_pcScene);
           g_pcScene = new CAOAScene;
           g_pcGfx->Setup(NULL, NULL);
@@ -166,12 +168,12 @@ int CAoAClientApp::Run() {
   int iRet = msg.wParam;
   g_cLog.Printf("(LoginTrace) ending game loop");
 
-  char szExe[32] = {0};
-  char szArg1[32] = {0};
-  char szArg2[32] = {0};
+  char szExe[NAME_LEN] = {0};
+  char szPackedExe[NAME_LEN] = {0};
+  char szTarget[NAME_LEN] = {0};
   sprintf(szExe, g_pcScene->m_szUpdateExe);
-  sprintf(szArg1, g_pcScene->m_szUpdateArg1);
-  sprintf(szArg2, g_pcScene->m_szUpdateArg2);
+  sprintf(szPackedExe, g_pcScene->m_szUpdatePackedExe);
+  sprintf(szTarget, g_pcScene->m_szUpdateTarget);
 
   SAFE_DELETE(g_pStationDlg);
   if (m_hIcon) DestroyIcon(m_hIcon);
@@ -184,7 +186,7 @@ int CAoAClientApp::Run() {
   SAFE_DELETE(g_pLoginDlg);
   if (m_pMainWnd && m_pMainWnd->m_hWnd) m_pMainWnd->DestroyWindow();
 
-  if (szExe[0]) _execl(szExe, szExe, szArg1, szArg2, NULL);
+  if (szExe[0]) _execl(szExe, szExe, szPackedExe, szTarget, NULL);
 
   return iRet;
 }

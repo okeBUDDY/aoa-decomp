@@ -1,6 +1,6 @@
 // Views on the game: objects linked to it that it tells about its ships
 // (the CClassLinker of ..\..\Src\UtilCode\ClassLinker.hpp is the other end).
-// Class names are placeholders. Include AoAGame.h first.
+// Include AoAGame.h first.
 #ifndef GAMEVIEW_HPP
 #define GAMEVIEW_HPP
 

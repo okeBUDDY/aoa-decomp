@@ -5,8 +5,10 @@
 // clang-format on
 #include "DxLight.hpp"
 
+#define DEGREES_PER_HALF_TURN 180.0f
+
 // GLOBAL: AOA_2_8_0 0x5DE06C
-unsigned long CDxLight::s_dwNextIndex = 1;
+unsigned long CDxLight::s_dwNextIndex = 1u;
 
 // colours and vectors as Direct3D has them
 struct SLightColor : public D3DCOLORVALUE {
@@ -24,7 +26,7 @@ struct SLightColor : public D3DCOLORVALUE {
   }
 };
 static inline float ToRadians(float fDegrees) {
-  fDegrees *= 3.1415926f / 180.0f;
+  fDegrees *= PI_CUT_OFF / DEGREES_PER_HALF_TURN;
   return fDegrees;
 }
 static inline void SetCone(float& rfA, float& rfB, float fA, float fB) {

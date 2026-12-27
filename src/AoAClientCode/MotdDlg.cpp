@@ -1,5 +1,4 @@
-// The saved messages of the day. The obj starts at 0x4711C0; its file name is
-// a placeholder.
+// The saved messages of the day. The obj starts at 0x4711C0.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -8,10 +7,14 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 
+#define MOTD_BACK_COLOR RGB(75, 75, 75)
+#define MOTD_TEXT_COLOR RGB(0, 255, 64)  // green
 #define IDC_MOTD_DELETE 0x443
 #define IDC_MOTD_TEXT 0x473
 #define IDC_MOTD_MESSAGES 0x49B
 #define IDC_MOTD_READ 0x4F9
+#define DATE_COLUMN_WIDTH 125
+#define SUBJECT_COLUMN_WIDTH 300
 
 // GLOBAL: AOA_2_8_0 0x5E3818
 CMotdTextDlg* g_pcMotdTextDlg;
@@ -34,7 +37,7 @@ inline void CMotdTextDlg::Create(HWND hParent) {
 CMotdDlg::CMotdDlg() {
   m_hWnd = NULL;
   m_pcTextDlg = new CMotdTextDlg;
-  m_pcUnk0c = NULL;
+  m_pcUnusedText = NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x471200
@@ -42,12 +45,12 @@ CMotdDlg::CMotdDlg() {
 CMotdDlg::~CMotdDlg() {
   m_hWnd = NULL;
   SAFE_DELETE(m_pcTextDlg);
-  SAFE_DELETE(m_pcUnk0c);
+  SAFE_DELETE(m_pcUnusedText);
 }
 
 // FUNCTION: AOA_2_8_0 0x471250
 // ?ShowMessage@CMotdDlg@@QAEXH@Z
-void CMotdDlg::ShowMessage(int iArg) {
+void CMotdDlg::ShowMessage(int iUnused) {
   SSavedMotd sMotd;
   CStr cPath;
   cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName,
@@ -57,7 +60,7 @@ void CMotdDlg::ShowMessage(int iArg) {
   if (iSel == -1) return;
   iSel++;
   fseek(pFile, iSel * sizeof(SSavedMotd) - sizeof(SSavedMotd), SEEK_SET);
-  fread(&sMotd, sizeof(sMotd), 1, pFile);
+  fread(&sMotd, sizeof(sMotd), 1u, pFile);
   fclose(pFile);
   m_pcTextDlg->Create(m_hWnd);
   SetDlgItemText(m_pcTextDlg->m_hWnd, IDC_MOTD_TEXT, sMotd.m_acText);
@@ -110,7 +113,7 @@ void CMotdDlg::ListMessages() {
   m_uMessages = fread(asMotds, sizeof(SSavedMotd), MAX_SAVED_MOTDS, pFile);
   HWND hList = GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES);
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < m_uMessages; i++) {
+  for (unsigned int i = 0u; i < m_uMessages; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
@@ -137,7 +140,7 @@ void CMotdDlg::Show() {
 
 // FUNCTION: AOA_2_8_0 0x471790
 // ?Open@CMotdDlg@@QAEXPBDPAUHWND__@@H@Z
-void CMotdDlg::Open(const char* pcTitle, HWND hParent, int iArg) {
+void CMotdDlg::Open(const char* pcTitle, HWND hParent, int iUnused) {
   if (!m_hWnd) {
     g_pcMotdDlg = this;
     m_hWnd = CreateDialog((HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE),
@@ -155,14 +158,14 @@ void CMotdDlg::OnInitDialog(HWND hWnd) {
   HWND hList = GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Date";
-  sColumn.cx = 125;
+  sColumn.cx = DATE_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
   sColumn.pszText = "Subject";
-  sColumn.cx = 300;
+  sColumn.cx = SUBJECT_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 1, &sColumn);
-  ListView_SetBkColor(hList, RGB(75, 75, 75));
-  ListView_SetTextBkColor(hList, RGB(75, 75, 75));
-  ListView_SetTextColor(hList, RGB(0, 255, 64));
+  ListView_SetBkColor(hList, MOTD_BACK_COLOR);
+  ListView_SetTextBkColor(hList, MOTD_BACK_COLOR);
+  ListView_SetTextColor(hList, MOTD_TEXT_COLOR);
   ListMessages();
 }
 
@@ -177,9 +180,9 @@ BOOL CALLBACK MotdDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
       return FALSE;
     case WM_COMMAND:
       if (wId == IDC_MOTD_DELETE) {
-        if (wNotify == 0) g_pcMotdDlg->DeleteMessage();
+        if (wNotify == 0u) g_pcMotdDlg->DeleteMessage();
       } else if (wId == IDC_MOTD_READ) {
-        if (wNotify == 0) g_pcMotdDlg->ShowMessage(0);
+        if (wNotify == 0u) g_pcMotdDlg->ShowMessage(0);
       }
       return FALSE;
     case WM_CLOSE:

@@ -1,5 +1,5 @@
 // Common dialog base (WinUtilCode\MyDialog.cpp, 0x566CF0-~0x5688A0,
-// vtable 0x59F938, sizeof 0xD4). Names of members are placeholders.
+// vtable 0x59F938, sizeof 0xD4).
 #ifndef MYDIALOG_HPP
 #define MYDIALOG_HPP
 
@@ -48,9 +48,9 @@ class CMyDlgNode {
 };
 
 // The control being edited (see 0x5672A0), also the entries of m_cStrings:
-// both share the destructor 0x5671E0. Placeholder name.
+// both share the destructor 0x5671E0.
 struct SEditInfo {
-  SEditInfo() { m_uId = 0; }
+  SEditInfo() { m_uId = 0u; }
 
   WORD GetId() const { return (WORD)m_uId; }
 
@@ -75,9 +75,9 @@ class CMyDialog : public CDialog {
   UINT GetDialogId() const { return m_uDialogId; }
   void OnEditCommand(UINT uId, UINT uCode);
   void OnEditKillFocus(UINT uId) { EndEdit((WORD)uId); }
-  void OnEditFocus(UINT uId) { BeginEdit(uId, 0); }
+  void OnEditFocus(UINT uId) { BeginEdit(uId, 0u); }
   void BeginEdit(UINT uId, DWORD dwData);
-  void CancelEdit();  // expanded in OnCommand (placeholder name)
+  void CancelEdit();  // expanded in OnCommand
   void EndEdit(WORD wId);
   bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
   void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);
@@ -100,9 +100,9 @@ class CMyDialog : public CDialog {
   UINT m_uDialogId;                 // +0x64
   CRect m_rcWindow;                 // +0x68 screen coordinates
   CLinkList<SEditInfo> m_cStrings;  // +0x78
-  bool m_bUnk8c;                    // +0x8C
-  bool m_bUnk8d;                    // +0x8D
-  int m_iUnk90;                     // +0x90
+  bool m_bUnusedA;                  // +0x8C
+  bool m_bUnusedB;                  // +0x8D
+  int m_iUnusedC;                   // +0x90
   CRect m_rcClient;                 // +0x94 in parent coordinates
   SEditInfo m_sEdit;                // +0xA4
   CPtrDList<CMyDlgNode> m_cNodes;   // +0xB0

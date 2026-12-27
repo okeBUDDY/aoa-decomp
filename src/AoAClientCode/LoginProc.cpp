@@ -21,6 +21,12 @@
 #include "Str.hpp"
 
 // Login dialog controls (IDD 0x7F).
+#define WINDOWS_NT4 4u
+#define HOST_LEN 28             // of a server's name
+#define SERVER_LIST_SLEEP 100u  // ms between two looks
+#define LOGIN_SLEEP 10u
+#define LOGIN_RETRY_SLEEP 50u
+#define BYTES_PER_KB_SHOWN 1000.0f
 #define IDC_LOGIN_EMAIL 0x3F1
 #define IDC_SAVE_PASSWORD 0x3F2
 #define IDC_SAVE_LOGIN 0x3F3
@@ -31,7 +37,7 @@
 #define IDC_SEND_PASSWORD 0x3F8
 #define IDC_PASSWORD 0x3F9
 #define IDC_QUIT 0x432
-#define IDC_STATUS 0x434
+#define IDC_LOGIN_STATUS 0x434
 #define IDC_CREATE_ACCOUNT 0x43E  // "CreateAccountButton"
 #define IDD_ACCOUNT 0x89
 // The password-reminder control's text also serves as the connect status line.
@@ -68,13 +74,14 @@
 #define IDC_UPD_QUIT 0x40E
 #define IDC_UPD_FILE 0x413
 #define IDC_UPD_NEXT_FILE 0x414
-#define IDC_UPD_TEXT415 0x415
-#define IDC_UPD_TEXT416 0x416
+// the dialog has no text A, text B and action any more
+#define IDC_UPD_GONE_A 0x415
+#define IDC_UPD_GONE_B 0x416
 #define IDC_UPD_TOTAL_PERCENT 0x417
 #define IDC_UPD_FILE_PERCENT 0x418
 #define IDC_UPD_RATE 0x419
-#define IDC_UPD_LABEL491 0x491
-#define IDC_UPD_LABEL492 0x492
+#define IDC_UPD_GONE_ACTION 0x491
+#define IDC_UPD_RESOURCE_LABEL 0x492
 #define IDC_UPD_FILE_COUNT 0x554
 #define IDC_UPD_TOTAL_COUNT 0x555
 #define IDC_UPD_FILE_BAR 0x556
@@ -112,10 +119,10 @@ bool g_bNewLogin = false;
 // GLOBAL: AOA_2_8_0 0x5E34D1
 bool g_bNewVersion = false;
 
-// Steps the resource update dialog (placeholder name).
+// Steps the resource update dialog.
 // FUNCTION: AOA_2_8_0 0x445AB0
 // ?RefreshUpdateWnd@@YAXXZ
-void RefreshUpdateWnd() { SendMessage(g_hResDlg, WM_UPDATE, 1, 0); }
+void RefreshUpdateWnd() { SendMessage(g_hResDlg, WM_UPDATE, 1u, 0); }
 
 // FUNCTION: AOA_2_8_0 0x445AD0
 void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
@@ -140,7 +147,8 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
 
   EnableWindow(GetDlgItem(m_hWnd, IDC_LOGIN), FALSE);
   EnableWindow(GetDlgItem(m_hWnd, IDC_CREATE_ACCOUNT), FALSE);
-  SetDlgItemText(m_hWnd, IDC_STATUS, "Searching for connection to Internet...");
+  SetDlgItemText(m_hWnd, IDC_LOGIN_STATUS,
+                 "Searching for connection to Internet...");
   SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_NEW));
 
   g_pcWorld->m_pParams->GetValue("STATION_RUNONPORT", &pPrefs->m_usPort);
@@ -158,17 +166,17 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
   cVersion.dwOSVersionInfoSize = sizeof(cVersion);
   if (!GetVersionEx(&cVersion)) {
     MessageBox(m_hWnd, "Fatal Error: unable to detect OS version.",
-               "Fatal Error", 0);
+               "Fatal Error", 0u);
     FreeAppResources();
     exit(1);
   }
   if (cVersion.dwPlatformId == VER_PLATFORM_WIN32_NT &&
-      cVersion.dwMajorVersion <= 4) {
+      cVersion.dwMajorVersion <= WINDOWS_NT4) {
     MessageBox(m_hWnd,
                "Ace of Angels is not supported on Windows NT\n"
                "machines due to the lack of DirectX support.\n"
                "Compatible OS's include: Windows 95, 98, ME, Win2K.",
-               "Compatability Error", 0);
+               "Compatability Error", 0u);
     FreeAppResources();
     exit(1);
   }
@@ -212,7 +220,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
   GetDlgItemText(m_hWnd, IDC_PASSWORD, cLogin.m_acPassword2,
                  sizeof(cLogin.m_acPassword2));
   g_cLoginInfo.m_cPassword = cLogin.m_acPassword;
-  GetDlgItemText(m_hWnd, IDC_SERVER, g_szHost, 0x1C);
+  GetDlgItemText(m_hWnd, IDC_SERVER, g_szHost, HOST_LEN);
   pPrefs->m_cServerAddr.s_addr = inet_addr(g_szHost);
 
   g_cLoginInfo.m_sFlags.m_bOffline = bOffline;
@@ -222,11 +230,11 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
   g_cLoginInfo.m_bNewVersion = g_bNewVersion;
 
   GetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, g_pcWorld->m_pPrefs->m_acLastLogin,
-                 0x3C);
+                 EMAIL_LEN);
   g_cLoginInfo.m_cLogin = g_pcWorld->m_pPrefs->m_acLastLogin;
 
-  char acPassword[256];
-  GetDlgItemText(m_hWnd, IDC_PASSWORD, acPassword, sizeof(acPassword) - 1);
+  char acPassword[TEXT_LEN];
+  GetDlgItemText(m_hWnd, IDC_PASSWORD, acPassword, sizeof(acPassword) - 1u);
   g_cLoginInfo.m_cPassword = acPassword;
 
   g_pcWorld->FreeResources();
@@ -239,16 +247,16 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
     g_pcComm->RunOffline();
   } else {
     char cMode = 0;
-    char acHost[32] = "";
+    char acHost[NAME_LEN] = "";
     if (g_bAutoLogin) {
       in_addr cNotifyAddr = g_pcComm->m_cNotifyAddr;
-      if (cNotifyAddr.s_addr != 0) {
+      if (cNotifyAddr.s_addr != 0u) {
         strcpy(acHost, inet_ntoa(cNotifyAddr));
         g_cLog.Printf("CAOALoginDlg::LoginToStation [%s]:0x%08X", acHost,
                       g_pcComm->m_cNotifyAddr.s_addr);
       } else {
         in_addr cLastAddr = pPrefs->m_cServerAddr;
-        if (cLastAddr.s_addr != 0)
+        if (cLastAddr.s_addr != 0u)
           strcpy(acHost, inet_ntoa(cLastAddr));
         else
           strcpy(acHost, "66.154.81.18");
@@ -258,7 +266,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
       g_cLog.Printf("autologin [%s]", acHost);
       g_pcComm->SetServerHost(acHost);
     } else {
-      GetDlgItemText(m_hWnd, IDC_SERVER, g_szHost, 0x12);
+      GetDlgItemText(m_hWnd, IDC_SERVER, g_szHost, IP_TEXT_LEN);
       CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pNet;
       pNet->m_cServer.Set(inet_addr(g_szHost), pPrefs->GetPort());
     }
@@ -266,14 +274,14 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
     for (;;) {
       int iServer = g_pcComm->SetLoginServer(g_szHost, pPrefs->m_usPort);
       g_pcComm->SetServerAddr(g_szHost, iServer);
-      Sleep(100);
+      Sleep(SERVER_LIST_SLEEP);
       g_pcComm->BeginConnect();
       g_cLog.Printf("STATUS [AoA_Main.cpp]: Requesting a connection.");
       int iResult = g_pcComm->ConnectToStation(&cLogin, iServer, cMode);
       while (iResult == CONNECT_PENDING) {
         g_pcComm->Poll();
         iResult = g_pcComm->GetState(NULL, NULL, NULL);
-        Sleep(10);
+        Sleep(LOGIN_SLEEP);
       }
       g_pcComm->EndConnect();
 
@@ -281,7 +289,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
       switch (iResult) {
         case CONNECT_PENDING:
           SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Connection pending...");
-          Sleep(50);
+          Sleep(LOGIN_RETRY_SLEEP);
           break;
 
         case CONNECT_NO_SERVER:
@@ -308,10 +316,10 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           bFailed = true;
           break;
 
-        case CONNECT_ERR20:
+        case CONNECT_BAD_PASSWORD:
           ShowWindow(m_hWnd, SW_HIDE);
           DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMain,
-                         LoginErrDlgProc, CONNECT_ERR20);
+                         LoginErrDlgProc, CONNECT_BAD_PASSWORD);
           ShowWindow(m_hWnd, SW_RESTORE);
           SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_EMAIL));
           SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Enter login information.");
@@ -329,10 +337,10 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Invalid server IP.");
           goto Fail;
 
-        case CONNECT_ERR8:
+        case CONNECT_BAD_VERSION:
           ShowWindow(m_hWnd, SW_HIDE);
           DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMain,
-                         LoginErrDlgProc, CONNECT_ERR8);
+                         LoginErrDlgProc, CONNECT_BAD_VERSION);
           ShowWindow(m_hWnd, SW_RESTORE);
           goto Fail;
 
@@ -340,12 +348,12 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           ShowWindow(m_hWnd, SW_HIDE);
           strcpy(cLogin.m_szName, cLogin.m_acEmail);
           int nAt = 0;
-          for (unsigned int i = 0; i < strlen(cLogin.m_acEmail); i++) {
+          for (unsigned int i = 0u; i < strlen(cLogin.m_acEmail); i++) {
             if (cLogin.m_acEmail[i] == '@') nAt++;
           }
           if (nAt == 0) {
             if (cLogin.m_acPassword[0] == '\0') {
-              MessageBox(m_hWnd, "Please specify a password", "Status", 0);
+              MessageBox(m_hWnd, "Please specify a password", "Status", 0u);
               ShowWindow(m_hWnd, SW_RESTORE);
               goto Fail;
             }
@@ -389,17 +397,17 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           }
         }
 
-        case CONNECT_ERR11:
+        case CONNECT_BAD_EMAIL:
           ShowWindow(m_hWnd, SW_HIDE);
           DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMain,
-                         LoginErrDlgProc, CONNECT_ERR11);
+                         LoginErrDlgProc, CONNECT_BAD_EMAIL);
           ShowWindow(m_hWnd, SW_RESTORE);
           goto Fail;
 
-        case CONNECT_ERR17:
+        case CONNECT_ACCOUNT_CREATED:
           ShowWindow(m_hWnd, SW_HIDE);
           DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMain,
-                         LoginErrDlgProc, CONNECT_ERR17);
+                         LoginErrDlgProc, CONNECT_ACCOUNT_CREATED);
           ShowWindow(m_hWnd, SW_RESTORE);
           goto Fail;
 
@@ -521,12 +529,12 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             break;
           if (g_cLoginInfo.m_cName.IsEmpty() ||
               g_cLoginInfo.m_cPassword.IsEmpty()) {
-            MessageBox(hWnd, "Please enter non-blank fields", "Status", 0);
+            MessageBox(hWnd, "Please enter non-blank fields", "Status", 0u);
             return -1;
           }
           SetDlgItemText(hWnd, IDC_LOGIN_EMAIL, g_cLoginInfo.m_cLogin.Str());
           SetDlgItemText(hWnd, IDC_PASSWORD, g_cLoginInfo.m_cPassword.Str());
-          SetDlgItemText(hWnd, IDC_STATUS,
+          SetDlgItemText(hWnd, IDC_LOGIN_STATUS,
                          "Press 'Login' to connect to game...");
           return g_cAOALoginDlg.LoginToStation(0);
         }
@@ -535,14 +543,14 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           return g_cAOALoginDlg.LoginToStation(0);
 
         case IDC_SEND_PASSWORD: {
-          char acEmail[60];
-          char acText[256];
-          GetDlgItemText(hWnd, IDC_LOGIN_EMAIL, acEmail, sizeof(acEmail) - 1);
+          char acEmail[EMAIL_LEN];
+          char acText[TEXT_LEN];
+          GetDlgItemText(hWnd, IDC_LOGIN_EMAIL, acEmail, sizeof(acEmail) - 1u);
           sprintf(acText, "Request password for email account \"%s\"?",
                   acEmail);
           if (MessageBox(hWnd, acText, "Status", MB_OKCANCEL) != IDOK) break;
           g_pcComm->SendRequestPassword(acEmail);
-          MessageBox(hWnd, "Password sent", "Status", 0);
+          MessageBox(hWnd, "Password sent", "Status", 0u);
           return -1;
         }
 
@@ -554,8 +562,8 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
         case IDC_LOGIN_EMAIL: {
           if (wNotify != EN_KILLFOCUS) break;
-          char acText[256];
-          GetDlgItemText(hWnd, LOWORD(wParam), acText, 128);
+          char acText[TEXT_LEN];
+          GetDlgItemText(hWnd, LOWORD(wParam), acText, LINE_LEN);
           g_cLoginInfo.Reset();
           g_cLoginInfo.m_cLogin.Set(acText);
           if (g_pcScene->LoadLoginInfo(&g_cLoginInfo, acText)) {
@@ -578,9 +586,9 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
         case IDC_SERVER: {
           if (wNotify != CBN_KILLFOCUS) break;
-          char acText[256];
+          char acText[TEXT_LEN];
           HWND hServer = GetDlgItem(hWnd, IDC_SERVER);
-          GetDlgItemText(hWnd, IDC_SERVER, acText, 28);
+          GetDlgItemText(hWnd, IDC_SERVER, acText, HOST_LEN);
           if (ComboBox_FindStringExact(hServer, -1, acText) != CB_ERR) break;
           ComboBox_AddString(hServer, acText);
           return -1;
@@ -596,14 +604,14 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       break;
 
     case WM_HOSTLOOKUP: {
-      UINT uError = (DWORD)lParam >> 16;
-      if (uError != 0) {
+      UINT uError = WSAGETASYNCERROR((DWORD)lParam);
+      if (uError != 0u) {
         g_cLog.Printf("PANIC LoginDlgProc error [%d]", uError);
         return -1;
       }
 
-      char acOverride[32] = "";
-      char acHost[32];
+      char acOverride[NAME_LEN] = "";
+      char acHost[NAME_LEN];
       strcpy(acHost,
              inet_ntoa(*(in_addr*)((hostent*)g_acGetHost)->h_addr_list[0]));
       HWND hServer = GetDlgItem(hWnd, IDC_SERVER);
@@ -634,7 +642,8 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
         pNet->m_cServer.Set(inet_addr(acHost), pPrefs->GetPort());
       }
       ComboBox_SetCurSel(hServer, iSel);
-      SetDlgItemText(hWnd, IDC_STATUS, "Connection to Internet established...");
+      SetDlgItemText(hWnd, IDC_LOGIN_STATUS,
+                     "Connection to Internet established...");
       EnableWindow(GetDlgItem(hWnd, IDC_LOGIN), TRUE);
       EnableWindow(GetDlgItem(hWnd, IDC_CREATE_ACCOUNT), TRUE);
       SetFocus(GetDlgItem(hWnd, IDC_LOGIN));
@@ -649,15 +658,15 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 // ?ResourceUpdateDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                     LPARAM lParam) {
-  DWORD dwFileTotal = 0;
-  DWORD dwFileDone = 0;
-  DWORD dwRate = 0;
-  DWORD dwTotal = 0;
-  DWORD dwDone = 0;
-  DWORD dwVerifyTotal = 0;
-  DWORD dwVerifyDone = 0;
+  DWORD dwFileTotal = 0u;
+  DWORD dwFileDone = 0u;
+  DWORD dwRate = 0u;
+  DWORD dwTotal = 0u;
+  DWORD dwDone = 0u;
+  DWORD dwVerifyTotal = 0u;
+  DWORD dwVerifyDone = 0u;
   int iRecvState = g_pcComm->m_iRecvFileState;
-  char acText[128];
+  char acText[LINE_LEN];
 
   switch (uMsg) {
     case WM_CLOSE:
@@ -673,8 +682,8 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
     case WM_INITDIALOG:
       SetDlgItemText(hWnd, IDC_UPD_FILE, "Requesting List");
       SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Requesting List");
-      SetDlgItemText(hWnd, IDC_UPD_TEXT415, "---");
-      SetDlgItemText(hWnd, IDC_UPD_TEXT416, "---");
+      SetDlgItemText(hWnd, IDC_UPD_GONE_A, "---");
+      SetDlgItemText(hWnd, IDC_UPD_GONE_B, "---");
       SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, "0");
       SetDlgItemText(hWnd, IDC_UPD_FILE_PERCENT, "0");
       SetDlgItemText(hWnd, IDC_UPD_RATE, "0");
@@ -683,12 +692,12 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       SetFocus(hWnd);
       g_hResDlg = hWnd;
       g_pcComm->SetRecvFileState(ceRecvFileStateRequesting);
-      SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETRANGE, 0,
-                  MAKELPARAM(0, 100));
-      SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETRANGE, 0,
-                  MAKELPARAM(0, 100));
-      SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS, 0, 0);
-      SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS, 0, 0);
+      SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETRANGE, 0u,
+                  MAKELPARAM(0, FULL_PERCENT));
+      SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETRANGE, 0u,
+                  MAKELPARAM(0, FULL_PERCENT));
+      SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS, 0u, 0);
+      SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS, 0u, 0);
       return FALSE;
 
     case WM_UPDATE:
@@ -702,9 +711,9 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             case ceRecvFileStateVerifying:
               g_pcComm->GetVerifyProgress(&dwVerifyTotal, &dwVerifyDone);
               g_pcComm->m_bPingStation = false;
-              if (dwVerifyTotal != 0)
+              if (dwVerifyTotal != 0u)
                 SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS,
-                            dwVerifyDone * 100 / dwVerifyTotal, 0);
+                            dwVerifyDone * FULL_PERCENT / dwVerifyTotal, 0);
               SetDlgItemText(hWnd, IDC_UPD_FILE, "Verifying");
               SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Verifying");
               return -1;
@@ -715,20 +724,21 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
               g_pcComm->m_bPingStation = false;
               g_pcComm->GetRecvProgress(&dwFileTotal, &dwFileDone, &dwRate,
                                         &dwTotal, &dwDone);
-              sprintf(acText, "%.2f", dwRate / 1000.0f);
+              sprintf(acText, "%.2f", dwRate / BYTES_PER_KB_SHOWN);
               SetDlgItemText(hWnd, IDC_UPD_RATE, acText);
-              if (dwTotal != 0) {
+              if (dwTotal != 0u) {
                 SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS,
-                            dwDone * 100 / dwTotal, 0);
-                sprintf(acText, "%d%%", dwDone * 100 / dwTotal);
+                            dwDone * FULL_PERCENT / dwTotal, 0);
+                sprintf(acText, "%d%%", dwDone * FULL_PERCENT / dwTotal);
                 SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, acText);
               }
               sprintf(acText, "%d/%d", dwDone, dwTotal);
               SetDlgItemText(hWnd, IDC_UPD_TOTAL_COUNT, acText);
-              if (dwFileTotal != 0) {
+              if (dwFileTotal != 0u) {
                 SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS,
-                            dwFileDone * 100 / dwFileTotal, 0);
-                sprintf(acText, "%d%%", dwFileDone * 100 / dwFileTotal);
+                            dwFileDone * FULL_PERCENT / dwFileTotal, 0);
+                sprintf(acText, "%d%%",
+                        dwFileDone * FULL_PERCENT / dwFileTotal);
                 SetDlgItemText(hWnd, IDC_UPD_FILE_PERCENT, acText);
               }
               sprintf(acText, "%d/%d", dwFileDone, dwFileTotal);
@@ -748,15 +758,16 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
               g_pcComm->m_bPingStation = true;
               SetDlgItemText(hWnd, IDC_UPD_FILE, "Checking Sound List");
               SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Checking Sound List");
-              SetDlgItemText(hWnd, IDC_UPD_TEXT415, "---");
-              SetDlgItemText(hWnd, IDC_UPD_TEXT416, "---");
+              SetDlgItemText(hWnd, IDC_UPD_GONE_A, "---");
+              SetDlgItemText(hWnd, IDC_UPD_GONE_B, "---");
               SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, "0");
               SetDlgItemText(hWnd, IDC_UPD_FILE_PERCENT, "0");
               SetDlgItemText(hWnd, IDC_UPD_RATE, "0");
               SetDlgItemText(hWnd, IDC_UPD_FILE_COUNT, "0/0");
               SetDlgItemText(hWnd, IDC_UPD_TOTAL_COUNT, "0/0");
-              SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS, 0, 0);
-              SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS, 0,
+              SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS, 0u,
+                          0);
+              SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS, 0u,
                           0);
               break;
 
@@ -766,12 +777,12 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           // fall through
         case UPDATE_SOUND_LIST:
           if (!g_bUpdateAborted) {
-            SetDlgItemText(hWnd, IDC_UPD_LABEL491, "Translating Sound");
+            SetDlgItemText(hWnd, IDC_UPD_GONE_ACTION, "Translating Sound");
             g_iUpdateState = UPDATE_SOUNDS;
             g_bUpdateTranslating = true;
             if (!g_pcSound->IsSFXCurrent("schk.dat")) {
               SetDlgItemText(hWnd, IDC_UPD_FILE, "schk.dat");
-              SetDlgItemText(hWnd, IDC_UPD_LABEL492, "Progress");
+              SetDlgItemText(hWnd, IDC_UPD_RESOURCE_LABEL, "Progress");
               g_pcSound->MakeSFXCurrent("schk.dat");
             }
             g_bUpdateTranslating = false;
@@ -789,11 +800,11 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS,
                         g_pcSound->GetPercent(), 0);
             if (g_pcSound->GetSoundCount() != 0) {
-              SendMessage(
-                  GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS,
-                  g_pcSound->GetSoundsDone() * 100 / g_pcSound->GetSoundCount(),
-                  0);
-              cText.Format("%d%%", g_pcSound->GetSoundsDone() * 100 /
+              SendMessage(GetDlgItem(hWnd, IDC_UPD_TOTAL_BAR), PBM_SETPOS,
+                          g_pcSound->GetSoundsDone() * FULL_PERCENT /
+                              g_pcSound->GetSoundCount(),
+                          0);
+              cText.Format("%d%%", g_pcSound->GetSoundsDone() * FULL_PERCENT /
                                        g_pcSound->GetSoundCount());
               SetDlgItemText(hWnd, IDC_UPD_TOTAL_PERCENT, cText);
             }
@@ -821,7 +832,7 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 
     case WM_COMMAND:
       if (LOWORD(wParam) != IDC_UPD_QUIT) return FALSE;
-      g_pcComm->m_bUnk1131 = false;
+      g_pcComm->m_bUnusedLoggedOut = false;
       g_bQuit = true;
       EndDialog(hWnd, 1);
       return -1;
@@ -843,7 +854,7 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
     case WM_INITDIALOG:
       SetFocus(GetDlgItem(hDlg, IDC_ERR_OK));
       switch (lParam) {
-        case CONNECT_ERR8:
+        case CONNECT_BAD_VERSION:
           SetDlgItemText(hDlg, IDC_ERR_TITLE, "Incorrect version.");
           SetDlgItemText(
               hDlg, IDC_ERR_TEXT,
@@ -864,7 +875,7 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
           SetDlgItemText(hDlg, IDC_ERR_TITLE, "Connection timeout.");
           SetDlgItemText(hDlg, IDC_ERR_TEXT, "Please try again");
           break;
-        case CONNECT_ERR11:
+        case CONNECT_BAD_EMAIL:
           SetDlgItemText(hDlg, IDC_ERR_TITLE, "Bad Email");
           SetDlgItemText(hDlg, IDC_ERR_TEXT,
                          "The email you entered does not appear to be valid");
@@ -874,13 +885,13 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
           SetDlgItemText(hDlg, IDC_ERR_TEXT,
                          "Cannot continue without account info.");
           break;
-        case CONNECT_ERR17:
+        case CONNECT_ACCOUNT_CREATED:
           SetDlgItemText(hDlg, IDC_ERR_TITLE, "Account Creation Successful");
           SetDlgItemText(hDlg, IDC_ERR_TEXT,
                          "Your account has been created and your password "
                          "emailed to you.");
           break;
-        case CONNECT_ERR20:
+        case CONNECT_BAD_PASSWORD:
           SetDlgItemText(hDlg, IDC_ERR_TITLE, "Invalid Login");
           SetDlgItemText(
               hDlg, IDC_ERR_TEXT,
@@ -923,15 +934,15 @@ BOOL CALLBACK HandleDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 // ?ReloginDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                              LPARAM lParam) {
-  char acText[256];
+  char acText[TEXT_LEN];
 
   switch (uMsg) {
     case WM_COMMAND:
       switch (LOWORD(wParam)) {
         case IDC_ACCOUNT_OK:
-          GetDlgItemText(hWnd, IDC_RELOGIN_EMAIL, acText, 250);
+          GetDlgItemText(hWnd, IDC_RELOGIN_EMAIL, acText, EDIT_TEXT_MAX);
           g_sDlgAccount.m_cLogin.Set(acText);
-          GetDlgItemText(hWnd, IDC_PASSWORD, acText, 250);
+          GetDlgItemText(hWnd, IDC_PASSWORD, acText, EDIT_TEXT_MAX);
           g_sDlgAccount.m_cPassword.Set(acText);
           EndDialog(hWnd, 1);
           break;
@@ -957,7 +968,7 @@ BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 // ?AccountDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                              LPARAM lParam) {
-  char acText[128];
+  char acText[LINE_LEN];
   WORD wNotify = HIWORD(wParam);
 
   switch (uMsg) {
@@ -972,9 +983,10 @@ BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       switch (LOWORD(wParam)) {
         case IDOK:
           if (wNotify == BN_CLICKED) {
-            GetDlgItemText(hWnd, IDC_ACCOUNT_EMAIL, acText, sizeof(acText) - 1);
+            GetDlgItemText(hWnd, IDC_ACCOUNT_EMAIL, acText,
+                           sizeof(acText) - 1u);
             g_cLoginInfo.m_cLogin.Set(acText);
-            GetDlgItemText(hWnd, IDC_PASSWORD, acText, sizeof(acText) - 1);
+            GetDlgItemText(hWnd, IDC_PASSWORD, acText, sizeof(acText) - 1u);
             g_cLoginInfo.m_cPassword.Set(acText);
             EndDialog(hWnd, 1);
           }
@@ -1068,7 +1080,7 @@ const char* g_apcThumbnails[] = {
 void BreakOutThumbnails() {
   CDataFile cFile;
   CDataHandler cImages("images.aoa", 0);
-  char acPath[256];
+  char acPath[TEXT_LEN];
   unsigned int uSize;
   char* pcData;
   FILE* pFile;
@@ -1086,7 +1098,7 @@ void BreakOutThumbnails() {
         if (pcData) {
           pFile = fopen(acPath, "wb");
           if (pFile) {
-            fwrite(pcData, uSize, 1, pFile);
+            fwrite(pcData, uSize, 1u, pFile);
             fclose(pFile);
           }
           delete pcData;
@@ -1098,7 +1110,7 @@ void BreakOutThumbnails() {
       if (pcData) {
         pFile = fopen(acPath, "wb");
         if (pFile) {
-          fwrite(pcData, uSize, 1, pFile);
+          fwrite(pcData, uSize, 1u, pFile);
           fclose(pFile);
         }
         delete pcData;

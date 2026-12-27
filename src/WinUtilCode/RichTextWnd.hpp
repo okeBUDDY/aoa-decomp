@@ -1,5 +1,5 @@
 // A read-only rich edit window that takes text with colour, font and size
-// marks (0x5664A0-0x566D80). The class and file names are placeholders.
+// marks (0x5664A0-0x566D80).
 #ifndef RICHTEXTWND_HPP
 #define RICHTEXTWND_HPP
 
@@ -14,9 +14,9 @@ class CRichTextWnd {
   void Destroy();                                      // 0x566600
   void Move(int iX, int iY, int iWidth, int iHeight);  // 0x566620
   // add a line at the end; the last two arguments are not used
-  void AddText(const char* pcText, int iArg1, int iArg2);  // 0x566650
+  void AddText(const char* pcText, int iUnusedA, int iUnusedB);  // 0x566650
   // the same, shown as a link
-  void AddLink(const char* pcText);  // 0x5667F0 (placeholder name)
+  void AddLink(const char* pcText);  // 0x5667F0
   // Take the marks <clr r g b>, <font name> and <size points> out of pcText.
   // The rest goes to pcOut and the format to psFormat; true when there was one.
   bool ParseMarks(const char* pcText, CStr* pcOut,

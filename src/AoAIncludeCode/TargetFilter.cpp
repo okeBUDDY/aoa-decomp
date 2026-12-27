@@ -5,20 +5,23 @@
 // clang-format on
 #include "TargetFilter.hpp"
 
+#define FILTER_PLAYER_ROOM 10u
+#define FILTER_LIST_KINDS 4u  // teams, squads, dispositions, players
+
 // FUNCTION: AOA_2_8_0 0x4C2520
 // ??0CTargetFilter@@QAE@XZ
 CTargetFilter::CTargetFilter() {
-  m_dwFlags = 0;
+  m_dwFlags = 0u;
   m_cTeamTags.SetSimpleCopy(true);
   m_cDisps.SetSimpleCopy(true);
   m_cPlayerIds.SetSimpleCopy(true);
-  m_cPlayerIds.SetGrowBy(10);
+  m_cPlayerIds.SetGrowBy(FILTER_PLAYER_ROOM);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2590
 // ?Clear@CTargetFilter@@QAEXXZ
 void CTargetFilter::Clear() {
-  m_dwFlags = 0;
+  m_dwFlags = 0u;
   m_cTeamTags.Remove(-1, -1);
   m_cSquads.Remove(-1, -1);
   m_cDisps.RemoveAll();
@@ -42,8 +45,8 @@ void CTargetFilter::operator=(const CTargetFilter& rcOther) {
 bool CTargetFilter::HasConditions(int iCount) {
   int iFound = 0;
   DWORD dwFlags = m_dwFlags & ~(FILTER_COMMAND | FILTER_ALL | FILTER_SYSTEM);
-  for (unsigned int i = 0; i < 4; i++) {
-    if (dwFlags & (1 << i)) iFound++;
+  for (unsigned int i = 0u; i < FILTER_LIST_KINDS; i++) {
+    if (dwFlags & (1u << i)) iFound++;
   }
   if (iFound >= iCount) return true;
   return false;
@@ -62,7 +65,7 @@ bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat) {
   if (byWhat & FILTER_SQUADS) {
     if (m_cSquads.m_uCount != pcOther->m_cSquads.m_uCount) return false;
     if (m_cSquads.m_uCount) {
-      for (unsigned int i = 0; i < m_cSquads.m_uCount; i++) {
+      for (unsigned int i = 0u; i < m_cSquads.m_uCount; i++) {
         if (!(m_cSquads.m_pacList[i] == pcOther->m_cSquads.m_pacList[i]))
           return false;
       }
@@ -94,36 +97,36 @@ bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat) {
 // ?SetAll@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetAll(bool bOn) {
   if (bOn)
-    m_bAll = 1;
+    m_bAll = 1u;
   else
-    m_bAll = 0;
+    m_bAll = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2900
 // ?SetCommand@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetCommand(bool bOn) {
   if (bOn)
-    m_bCommand = 1;
+    m_bCommand = 1u;
   else
-    m_bCommand = 0;
+    m_bCommand = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2920
 // ?SetSystem@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetSystem(bool bOn) {
   if (bOn)
-    m_bSystem = 1;
+    m_bSystem = 1u;
   else
-    m_bSystem = 0;
+    m_bSystem = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2940
 // ?SetStation@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetStation(bool bOn) {
   if (bOn)
-    m_bStation = 1;
+    m_bStation = 1u;
   else
-    m_bStation = 0;
+    m_bStation = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2960
@@ -133,12 +136,12 @@ void CTargetFilter::AddTeamTag(DWORD dwTag) {
     m_cTeamTags.RemoveAll();
   else {
     unsigned int uNum = m_cTeamTags.m_uCount;
-    for (unsigned int i = 0; i < uNum; i++) {
+    for (unsigned int i = 0u; i < uNum; i++) {
       DWORD dwItem = m_cTeamTags.m_pacList[i];
       if (dwItem == dwTag) return;
     }
   }
-  m_bTeams = 1;
+  m_bTeams = 1u;
   unsigned int uIndex = m_cTeamTags.Add(dwTag);
 }
 
@@ -149,11 +152,11 @@ void CTargetFilter::AddSquad(const CStr& rcName) {
     m_cSquads.Remove(-1, -1);
   else {
     const char* pcName = rcName.Str();
-    for (unsigned int i = 0; i < m_cSquads.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cSquads.m_uCount; i++) {
       if (m_cSquads.m_pacList[i] == pcName) return;
     }
   }
-  m_bSquads = 1;
+  m_bSquads = 1u;
   m_cSquads.Add(rcName);
 }
 
@@ -165,12 +168,12 @@ void CTargetFilter::AddDisp(DWORD dwDisp) {
     m_cDisps.RemoveAll();
   else if (IsDispsOn()) {
     unsigned int uNum = m_cDisps.m_uCount;
-    for (unsigned int i = 0; i < uNum; i++) {
+    for (unsigned int i = 0u; i < uNum; i++) {
       DWORD dwItem = m_cDisps.m_pacList[i];
       if (dwItem == dwDisp) return;
     }
   }
-  m_bDisps = 1;
+  m_bDisps = 1u;
   m_cDisps.Add(dwDisp);
 }
 
@@ -181,12 +184,12 @@ void CTargetFilter::AddPlayerId(DWORD dwNetId) {
     m_cPlayerIds.RemoveAll();
   else {
     unsigned int uNum = m_cPlayerIds.m_uCount;
-    for (unsigned int i = 0; i < uNum; i++) {
+    for (unsigned int i = 0u; i < uNum; i++) {
       DWORD dwItem = m_cPlayerIds.m_pacList[i];
       if (dwItem == dwNetId) return;
     }
   }
-  m_bPlayers = 1;
+  m_bPlayers = 1u;
   unsigned int uIndex = m_cPlayerIds.Add(dwNetId);
 }
 
@@ -194,7 +197,7 @@ void CTargetFilter::AddPlayerId(DWORD dwNetId) {
 // ?HasPlayerId@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasPlayerId(DWORD dwNetId) {
   if (IsPlayersOn()) {
-    for (unsigned int i = 0; i < m_cPlayerIds.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cPlayerIds.m_uCount; i++) {
       if (m_cPlayerIds.m_pacList[i] == dwNetId) return true;
     }
   }
@@ -205,7 +208,7 @@ bool CTargetFilter::HasPlayerId(DWORD dwNetId) {
 // ?HasTeamTag@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasTeamTag(DWORD dwTag) {
   if (IsTeamsOn()) {
-    for (unsigned int i = 0; i < m_cTeamTags.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cTeamTags.m_uCount; i++) {
       if (m_cTeamTags.m_pacList[i] == dwTag) return true;
     }
   }
@@ -216,7 +219,7 @@ bool CTargetFilter::HasTeamTag(DWORD dwTag) {
 // ?HasSquad@CTargetFilter@@QAE_NPBD@Z
 bool CTargetFilter::HasSquad(const char* pcName) {
   if (IsSquadsOn()) {
-    for (unsigned int i = 0; i < m_cSquads.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cSquads.m_uCount; i++) {
       if (m_cSquads.m_pacList[i] == pcName) return true;
     }
   }
@@ -227,7 +230,7 @@ bool CTargetFilter::HasSquad(const char* pcName) {
 // ?HasDisp@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasDisp(DWORD dwDisp) {
   if (IsDispsOn()) {
-    for (unsigned int i = 0; i < m_cDisps.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cDisps.m_uCount; i++) {
       if (m_cDisps.m_pacList[i] == dwDisp) return true;
     }
   }

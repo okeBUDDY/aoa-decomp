@@ -9,29 +9,75 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define CURVE_SLIDER_STEPS 99.0f  // from 0.5, a straight line, down
-#define CURVE_SLIDER_SCALE 4.0f   // the slider's own steps for each of them
+#define CURVE_SLIDER_STEPS 99.0f    // from 0.5, a straight line, down
+#define CURVE_SLIDER_SCALE 4.0f     // the slider's own steps for each of them
+#define CURVE_SLIDER_UNSCALE 0.25f  // and back
+#define CURVE_STRAIGHT 0.5f
+#define CURVE_SQUARE 0.25f     // here it is a plain square
+#define CURVE_TO_LINEAR -4.0f  // makes the difference to that the linear part
+#define CURVE_END_POINTS 2     // the first two and the last have another color
+#define TEX_SIZE 128           // CtrlCfg1.tga
+#define TEX_FRAME_X 0x5B
+#define TEX_FRAME_Y 0x4B
+#define TEX_FRAME_EDGE 16
+#define TEX_THUMB_X 0x5C
+#define CURVE_SLIDER_RANGE 100
+#define THUMB_SMALLEST 10
+#define WIN_MARGIN 10
+#define WIN_POS 400, 200
+#define WIN_SIZE 150, 100
+#define FRAME_PARTS 8  // rectangles: the corners and sides
+#define FRAME_WIDTH 5
+#define THUMB_CORNER_WIDTH 3
+#define THUMB_CORNER_HEIGHT 4
+#define THUMB_MIDDLE_WIDTH 8  // in the picture
+#define THUMB_MIDDLE_HEIGHT 23
+#define CLOSE_SIZE 13
+#define CLOSE_TOP -3
+#define SLIDER_HEIGHT 15
+#define TITLE_RECT 0, -5, 100, 10
+#define GRAPH_TOP_SPACE 12                // for the title
+#define GRAPH_BOTTOM_SPACE 18             // for the slider
+#define TEX_PLAIN 0x70, 0x70, 0x7F, 0x7F  // corners, in CtrlCfg1.tga
+#define TEX_CLOSE 0x3E, 0x72, CLOSE_SIZE, CLOSE_SIZE
+#define PIXEL_MIDDLE 0.5f  // Direct3D counts from the middle of a pixel
+
+// the window is half transparent until it is active
+#define IDLE_ALPHA 0x78
+#define FRAME_IDLE_COLOR 0x2E, 0x43, 0x65, IDLE_ALPHA
+#define FRAME_ACTIVE_COLOR 0x0F, 0x77, 0xF7
+#define BACK_COLOR 0x11, 0x20, 0x31
+#define TRACK_START_COLOR 0x37, 0x37, 0x37, 0x32
+#define TRACK_COLOR 0, 0, 0
+#define GRAPH_BACK_COLOR 0, 0, 0, IDLE_ALPHA
+#define CLOSE_UP_COLOR 0xC8, 0xC8, 0xC8, IDLE_ALPHA
+#define CLOSE_DOWN_COLOR 0xFF, 0xFF, 0xFF, 0xFF
+#define CLOSE_HOVER_COLOR 0xFF, 0, 0xFF, 0xFF
+#define TITLE_COLOR 0xF7, 0xBB, 0x31
+#define TITLE_BACK_COLOR 0, 0, 0, 0
+#define CURVE_END_COLOR 0xFF0F77F7u
+#define CURVE_COLOR 0xFFB477F7u
 
 // FUNCTION: AOA_2_8_0 0x46A340
 // ??0CJoyCfgWin@@QAE@XZ
 CJoyCfgWin::CJoyCfgWin() : CGfxWin(NULL), m_cBlock(0) {
   SetName("JoyCfg Win");
-  m_dwTexture = 0;
+  m_dwTexture = 0u;
   m_iFrame = 0;
   m_iBack = 0;
   m_iTrack = 0;
   m_iThumb = 0;
   m_iGraphBack = 0;
   SetCanActivate(true);
-  SetMargins(10, 10, 10, 10);
+  SetMargins(WIN_MARGIN, WIN_MARGIN, WIN_MARGIN, WIN_MARGIN);
   m_bLoadSize = false;
   m_sGraph.SetAll(0, 0, 0, 0);
-  m_cBlock.Setup(1, 1, 0, 1);
+  m_cBlock.Setup(1, 1, 0, 1u);
   m_cCurve.SetupLines(true, true);
   m_cSlider.SetHorizontal(true);
-  m_cSlider.SetMinThumb(10);
+  m_cSlider.SetMinThumb(THUMB_SMALLEST);
   m_cSlider.SetPage(1);
-  m_cSlider.SetRange(0, 100);
+  m_cSlider.SetRange(0, CURVE_SLIDER_RANGE);
   m_cSlider.AddListener(this, this);
   Attach(this);
   Show(false);
@@ -41,9 +87,9 @@ CJoyCfgWin::CJoyCfgWin() : CGfxWin(NULL), m_cBlock(0) {
   m_cClose.AddListener(this, NULL);
   m_cTitle.SetCanActivate(false);
   m_cTitle.SetCanFocus(false);
-  MoveTo(400, 200);
-  SetSize(150, 100);
-  m_fCurve = 0.5f;
+  MoveTo(WIN_POS);
+  SetSize(WIN_SIZE);
+  m_fCurve = CURVE_STRAIGHT;
   m_cSlider.SetPos(0);
 }
 
@@ -55,37 +101,35 @@ CJoyCfgWin::CJoyCfgWin() : CGfxWin(NULL), m_cBlock(0) {
 // FUNCTION: AOA_2_8_0 0x46A7A0
 // ?Setup@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::Setup() {
-  const int iTexWidth = 128, iTexHeight = 128;  // CtrlCfg1.tga
-  const int iFrameX = 0x5B, iFrameY = 0x4B, iSide = 5,
-            iEdge = 16;  // the frame's parts in it
-  const int iThumbX = 0x5C, iThumbSide = 3, iThumbCap = 4;  // and the thumb's
+  const int iTexWidth = TEX_SIZE, iTexHeight = TEX_SIZE;  // CtrlCfg1.tga
+  const int iFrameX = TEX_FRAME_X, iFrameY = TEX_FRAME_Y, iSide = FRAME_WIDTH,
+            iEdge = TEX_FRAME_EDGE;  // the frame's parts in it
+  const int iThumbX = TEX_THUMB_X, iThumbSide = THUMB_CORNER_WIDTH,
+            iThumbCap = THUMB_CORNER_HEIGHT;  // and the thumb's
 #line 57
   AOA_ASSERT(g_pcGfx);
   AOA_ASSERT(g_pcGfx->IsActive());
   m_dwTexture = g_pcGfx->GetImageMgr()->Load("CtrlCfg1.tga", 0, 0, 0);
 
-  m_iFrame = m_cBlock.AddFrame(8, 0);
-  m_cBlock.SetColor(m_iFrame, &SWinColor(0x2E, 0x43, 0x65, 0x78));
+  m_iFrame = m_cBlock.AddFrame(FRAME_PARTS, 0);
+  m_cBlock.SetColor(m_iFrame, &SWinColor(FRAME_IDLE_COLOR));
   m_iBack = m_cBlock.AddRects(1, 0);
-  m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31, 0x78));
-  m_cBlock.SetTex(m_iBack, &SRect(0x70, 0x70, 0x7F, 0x7F), iTexWidth,
-                  iTexHeight);
+  m_cBlock.SetColor(m_iBack, &SWinColor(BACK_COLOR, IDLE_ALPHA));
+  m_cBlock.SetTex(m_iBack, &SRect(TEX_PLAIN), iTexWidth, iTexHeight);
   m_iTrack = m_cBlock.AddRects(1, 0);
-  m_cBlock.SetColor(m_iTrack, &SWinColor(0x37, 0x37, 0x37, 0x32));
-  m_cBlock.SetTex(m_iTrack, &SRect(0x70, 0x70, 0x7F, 0x7F), iTexWidth,
-                  iTexHeight);
-  m_iThumb = m_cBlock.AddFrame(8, 0);
+  m_cBlock.SetColor(m_iTrack, &SWinColor(TRACK_START_COLOR));
+  m_cBlock.SetTex(m_iTrack, &SRect(TEX_PLAIN), iTexWidth, iTexHeight);
+  m_iThumb = m_cBlock.AddFrame(FRAME_PARTS, 0);
   m_iGraphBack = m_cBlock.AddRects(1, 0);
-  m_cBlock.SetColor(m_iGraphBack, &SWinColor(0, 0, 0, 0x78));
-  m_cBlock.SetTex(m_iGraphBack, &SRect(0x70, 0x70, 0x7F, 0x7F), iTexWidth,
-                  iTexHeight);
+  m_cBlock.SetColor(m_iGraphBack, &SWinColor(GRAPH_BACK_COLOR));
+  m_cBlock.SetTex(m_iGraphBack, &SRect(TEX_PLAIN), iTexWidth, iTexHeight);
 
   SRect sTex;
-  sTex.SetPosSize(0x3E, 0x72, 13, 13);
+  sTex.SetPosSize(TEX_CLOSE);
   m_cClose.SetBlock(&m_cBlock, NULL, &SWinPoint(iTexWidth, iTexHeight));
-  m_cClose.SetState(DXBTN_UP, &SWinColor(0xC8, 0xC8, 0xC8, 0x78), &sTex, 0);
-  m_cClose.SetState(DXBTN_DOWN, &SWinColor(0xFF, 0xFF, 0xFF, 0xFF), &sTex, 0);
-  m_cClose.SetState(DXBTN_HOVER, &SWinColor(0xFF, 0, 0xFF, 0xFF), &sTex, 0);
+  m_cClose.SetState(DXBTN_UP, &SWinColor(CLOSE_UP_COLOR), &sTex, 0);
+  m_cClose.SetState(DXBTN_DOWN, &SWinColor(CLOSE_DOWN_COLOR), &sTex, 0);
+  m_cClose.SetState(DXBTN_HOVER, &SWinColor(CLOSE_HOVER_COLOR), &sTex, 0);
 
   SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft,
       sRight;
@@ -101,23 +145,29 @@ void CJoyCfgWin::Setup() {
                        &sBottomRight, &sTop, &sBottom, &sLeft, &sRight,
                        iTexWidth, iTexHeight);
   sTopLeft.SetPosSize(iThumbX, 0, iThumbSide, iThumbCap);
-  sBottomLeft.SetPosSize(iThumbX, iThumbCap + 23, iThumbSide, iThumbCap);
-  sTopRight.SetPosSize(iThumbX + iThumbSide + 8, 0, iThumbSide, iThumbCap);
-  sBottomRight.SetPosSize(iThumbX + iThumbSide + 8, iThumbCap + 23, iThumbSide,
+  sBottomLeft.SetPosSize(iThumbX, iThumbCap + THUMB_MIDDLE_HEIGHT, iThumbSide,
+                         iThumbCap);
+  sTopRight.SetPosSize(iThumbX + iThumbSide + THUMB_MIDDLE_WIDTH, 0, iThumbSide,
+                       iThumbCap);
+  sBottomRight.SetPosSize(iThumbX + iThumbSide + THUMB_MIDDLE_WIDTH,
+                          iThumbCap + THUMB_MIDDLE_HEIGHT, iThumbSide,
                           iThumbCap);
-  sTop.SetPosSize(iThumbX + iThumbSide, 0, 8, iThumbCap);
-  sBottom.SetPosSize(iThumbX + iThumbSide, iThumbCap + 23, 8, iThumbCap);
-  sLeft.SetPosSize(iThumbX, iThumbCap, iThumbSide, 23);
-  sRight.SetPosSize(iThumbX + iThumbSide + 8, iThumbCap, iThumbSide, 23);
+  sTop.SetPosSize(iThumbX + iThumbSide, 0, THUMB_MIDDLE_WIDTH, iThumbCap);
+  sBottom.SetPosSize(iThumbX + iThumbSide, iThumbCap + THUMB_MIDDLE_HEIGHT,
+                     THUMB_MIDDLE_WIDTH, iThumbCap);
+  sLeft.SetPosSize(iThumbX, iThumbCap, iThumbSide, THUMB_MIDDLE_HEIGHT);
+  sRight.SetPosSize(iThumbX + iThumbSide + THUMB_MIDDLE_WIDTH, iThumbCap,
+                    iThumbSide, THUMB_MIDDLE_HEIGHT);
   m_cBlock.SetFrameTex(m_iThumb, &sTopLeft, &sBottomLeft, &sTopRight,
                        &sBottomRight, &sTop, &sBottom, &sLeft, &sRight,
                        iTexWidth, iTexHeight);
 
-  m_cTitle.Setup(g_pcGfx, m_dwTexture, &SRect(0x70, 0x70, 0x7F, 0x7F),
+  m_cTitle.Setup(g_pcGfx, m_dwTexture, &SRect(TEX_PLAIN),
                  &SWinPoint(iTexWidth, iTexHeight));
-  m_cTitle.SetColors(&SWinColor(0xF7, 0xBB, 0x31), &SWinColor(0, 0, 0, 0));
+  m_cTitle.SetColors(&SWinColor(TITLE_COLOR), &SWinColor(TITLE_BACK_COLOR));
   m_cTitle.SetText("Joystick Curve:");
-  float fPos = (0.5f - g_cLoginInfo.GetJoyCurve()) * CURVE_SLIDER_STEPS;
+  float fPos =
+      (CURVE_STRAIGHT - g_cLoginInfo.GetJoyCurve()) * CURVE_SLIDER_STEPS;
   m_cSlider.SetPos((int)(fPos * CURVE_SLIDER_SCALE));
   Layout();
 }
@@ -146,9 +196,11 @@ bool CJoyCfgWin::OnKey(CKeyMgr* pcKeyMgr) {
 // FUNCTION: AOA_2_8_0 0x46AE20
 // ?OnSlide@CJoyCfgWin@@UAEXHHPAUSRect@@@Z
 void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb) {
-  m_cBlock.SetFrame(m_iThumb, psThumb, &SWinPoint(3, 4));
-  float fPos = iPos * 0.25f;
-  g_cLoginInfo.m_fJoyCurve = m_fCurve = 0.5f - fPos / CURVE_SLIDER_STEPS;
+  m_cBlock.SetFrame(m_iThumb, psThumb,
+                    &SWinPoint(THUMB_CORNER_WIDTH, THUMB_CORNER_HEIGHT));
+  float fPos = iPos * CURVE_SLIDER_UNSCALE;
+  g_cLoginInfo.m_fJoyCurve = m_fCurve =
+      CURVE_STRAIGHT - fPos / CURVE_SLIDER_STEPS;
   UpdateCurve();
 }
 
@@ -176,12 +228,13 @@ void CJoyCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
   if (pcRef->m_iId == GetId()) {
     Layout();
     SRect sRect;
-    sRect.SetPosSize(m_sInner.GetWidth() - 13, -3, 13, 13);
+    sRect.SetPosSize(m_sInner.GetWidth() - CLOSE_SIZE, CLOSE_TOP, CLOSE_SIZE,
+                     CLOSE_SIZE);
     m_cClose.SetRect(&sRect);
     sRect.left = 0;
     sRect.right = m_sInner.GetWidth() - 1;
     sRect.bottom = m_sInner.GetHeight() - 1;
-    sRect.top = sRect.bottom - 15;
+    sRect.top = sRect.bottom - SLIDER_HEIGHT;
     m_cSlider.SetRect(&sRect);
   } else if (pcRef->m_iId == m_cSlider.GetId())
     m_cBlock.SetRect(m_iTrack, psScreen);
@@ -190,39 +243,40 @@ void CJoyCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
 // FUNCTION: AOA_2_8_0 0x46AFD0
 // ?Layout@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::Layout() {
-  m_cBlock.SetFrame(m_iFrame, &m_sScreen, &SWinPoint(5, 5));
+  m_cBlock.SetFrame(m_iFrame, &m_sScreen, &SWinPoint(FRAME_WIDTH, FRAME_WIDTH));
   SRect sBack = m_sScreen;
-  sBack.Inflate(-5, -5);
+  sBack.Inflate(-FRAME_WIDTH, -FRAME_WIDTH);
   m_cBlock.SetRect(m_iBack, &sBack);
-  m_cTitle.SetRect(&SRect(0, -5, 100, 10));
+  m_cTitle.SetRect(&SRect(TITLE_RECT));
   m_sGraph = m_sScreen;
-  m_sGraph.Inflate(-10, -10);
-  m_sGraph.top += 12;
-  m_sGraph.bottom -= 18;
+  m_sGraph.Inflate(-WIN_MARGIN, -WIN_MARGIN);
+  m_sGraph.top += GRAPH_TOP_SPACE;
+  m_sGraph.bottom -= GRAPH_BOTTOM_SPACE;
   m_cBlock.SetRect(m_iGraphBack, &m_sGraph);
 }
 
 // FUNCTION: AOA_2_8_0 0x46B0F0
 // ?UpdateCurve@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::UpdateCurve() {
-  if (m_cCurve.GetVertexCount() == 0) {
+  if (m_cCurve.GetVertexCount() == 0u) {
     m_cCurve.AddVertices(CURVE_POINTS, false);
-    m_cCurve.SetColor(0, 2, 0xFF0F77F7);
-    m_cCurve.SetColor(CURVE_POINTS - 1, 1, 0xFF0F77F7);
-    m_cCurve.SetColor(2, CURVE_POINTS - 3, 0xFFB477F7);
+    m_cCurve.SetColor(0, CURVE_END_POINTS, CURVE_END_COLOR);
+    m_cCurve.SetColor(CURVE_POINTS - 1, 1, CURVE_END_COLOR);
+    m_cCurve.SetColor(CURVE_END_POINTS, CURVE_POINTS - CURVE_END_POINTS - 1,
+                      CURVE_COLOR);
   }
   float fStep = m_sGraph.GetWidth() / (float)CURVE_STEPS;
-  m_cCurve.SetVertexRHW(0, m_sGraph.right - 0.5f, m_sGraph.top - 0.5f, 0.0f,
-                        1.0f);
+  m_cCurve.SetVertexRHW(0, m_sGraph.right - PIXEL_MIDDLE,
+                        m_sGraph.top - PIXEL_MIDDLE, 0.0f, 1.0f);
   float fX = m_sGraph.left;
-  float fLinear = (0.25f - GetCurve()) * -4.0f;
+  float fLinear = (CURVE_SQUARE - GetCurve()) * CURVE_TO_LINEAR;
   float fSquare = 1.0f - fLinear;
   for (int i = 1; i < CURVE_POINTS; i++) {
     float fT = (fX - m_sGraph.left) / m_sGraph.GetWidth();
     float fAbs = ABS(fT);
     float fY = m_sGraph.bottom -
                (fT * fT * fSquare + fAbs * fLinear) * m_sGraph.GetHeight();
-    m_cCurve.SetVertexRHW(i, fX - 0.5f, fY - 0.5f, 0.0f, 1.0f);
+    m_cCurve.SetVertexRHW(i, fX - PIXEL_MIDDLE, fY - PIXEL_MIDDLE, 0.0f, 1.0f);
     fX += fStep;
   }
 }
@@ -232,13 +286,13 @@ void CJoyCfgWin::UpdateCurve() {
 void CJoyCfgWin::OnWinActivate(SWinRef* pcRef, bool bOn) {
   if (pcRef->m_iId == GetId()) {
     if (bOn) {
-      m_cBlock.SetColor(m_iFrame, &SWinColor(0x0F, 0x77, 0xF7));
-      m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31));
-      m_cBlock.SetColor(m_iTrack, &SWinColor(0, 0, 0));
+      m_cBlock.SetColor(m_iFrame, &SWinColor(FRAME_ACTIVE_COLOR));
+      m_cBlock.SetColor(m_iBack, &SWinColor(BACK_COLOR));
+      m_cBlock.SetColor(m_iTrack, &SWinColor(TRACK_COLOR));
     } else {
-      m_cBlock.SetColor(m_iFrame, &SWinColor(0x2E, 0x43, 0x65, 0x78));
-      m_cBlock.SetColor(m_iBack, &SWinColor(0x11, 0x20, 0x31, 0x78));
-      m_cBlock.SetColor(m_iTrack, &SWinColor(0, 0, 0, 0x78));
+      m_cBlock.SetColor(m_iFrame, &SWinColor(FRAME_IDLE_COLOR));
+      m_cBlock.SetColor(m_iBack, &SWinColor(BACK_COLOR, IDLE_ALPHA));
+      m_cBlock.SetColor(m_iTrack, &SWinColor(TRACK_COLOR, IDLE_ALPHA));
     }
   }
 }
@@ -252,10 +306,10 @@ void CJoyCfgWin::Draw() {
   AOA_ASSERT(piDev);
   g_pcGfx->GetImageMgr()->SetCurrentTexture(m_dwTexture, 0, 0);
   CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_POINT);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_POINT);
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -265,8 +319,8 @@ void CJoyCfgWin::Draw() {
   m_cBlock.Draw(piDev);
   m_cTitle.Draw(piDev);
   g_pcGfx->GetImageMgr()->UnbindAll();
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-  m_cCurve.Draw(piDev, 0);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  m_cCurve.Draw(piDev, 0u);
   pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
   pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
 }

@@ -14,9 +14,9 @@ extern CTimer* g_pcTime;     // 0x5E350C
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
 #define MAX_HOME_DIST 40000.0f  // farther away than that a robot turns back
-#define ROBOT_FIRE_DIST 10000
-#define ROBOT_DODGE_THREAT \
-  65  // from GetThreat, a greater one makes the robot dodge
+#define ROBOT_FIRE_DIST 10000u
+// from GetThreat, a greater one makes the robot dodge
+#define ROBOT_DODGE_THREAT 65
 #define ROBOT_RATE_PART 0.5f  // of the fastest rate that its guns can keep up
 #define JINK_TURN_PART 0.33333334f  // of the ship's turn rates
 #define JINK_ROLL_PART 0.25f
@@ -29,8 +29,8 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 // ??_GCRobotAI@@UAEPAXI@Z
 CRobotAI::CRobotAI() {
   m_iThreat = 0;
-  m_dwModeTime = 0;
-  m_dwDodgeTime = 0;
+  m_dwModeTime = 0u;
+  m_dwDodgeTime = 0u;
   m_fHomeDist = 0;
   m_pcAssigned = NULL;
   m_bNew = true;
@@ -146,10 +146,10 @@ void CRobotAI::TickIdle() {
   m_pcObjControlling->m_sState.m_dwControls |= CONTROL_BRAKE;
   m_pcObjControlling->m_sState.SetWantVelocity(0, 0, 0);
   m_pcObjControlling->m_sState.StopTurn();
-  m_pcObjControlling->m_sState.m_dwControls = 0;
-  m_dwModeTime = 0;
-  m_dwDodgeTime = 0;
-  m_dwScanTime = 0;
+  m_pcObjControlling->m_sState.m_dwControls = 0u;
+  m_dwModeTime = 0u;
+  m_dwDodgeTime = 0u;
+  m_dwScanTime = 0u;
   m_pcObjControlling->m_sState.m_sLimits.m_usMaxSpeed =
       (unsigned short)m_fThrottle;
   if (m_pcObjControlling->m_pcTargetShip)
@@ -166,7 +166,7 @@ void CRobotAI::TickReturnFire() {
     return;
   }
   m_pcObjControlling->m_sState.StopTurn();
-  m_pcObjControlling->m_sState.m_dwControls = 0;
+  m_pcObjControlling->m_sState.m_dwControls = 0u;
   DWORD dwNow = g_pcTime->GetNow();
   if (m_dwDodgeTime < dwNow) {
     m_sParams.m_cInitialMode = MODE_ATTACK;
@@ -199,7 +199,7 @@ void CRobotAI::TickGoHome() {
   }
 }
 
-// A random roll rate (placeholder name).
+// A random roll rate.
 static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip) {
   int iMin = -pcShip->m_sState.m_sLimits.m_usTurnRateZ;
   return pcRandom->RandRange(iMin, pcShip->m_sState.m_sLimits.m_usTurnRateZ);

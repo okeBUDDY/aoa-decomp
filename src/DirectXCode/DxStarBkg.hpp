@@ -19,7 +19,7 @@ class CDxStarmap  // 0x1C bytes
   void Draw(IDirect3DDevice7* piDevice);       // 0x5484D0
   void SetStars(CVarArray<SStar>& cStarList);  // 0x548580
 
-  enum { ceListStars = 0, ceListUnk1 = 1, ceListQuads = 2, ceListCount = 3 };
+  enum { ceListStars = 0, ceListUnused = 1, ceListQuads = 2, ceListCount = 3 };
 
   CDx3DSurface* m_pcTarget;      // +0x00
   int m_iStarCount;              // +0x04
@@ -27,6 +27,6 @@ class CDxStarmap  // 0x1C bytes
 };
 
 typedef char CDxStarmapSizeCheck
-    [sizeof(CDxStarmap) == 0x1C && sizeof(SStar) == 0x10 ? 1 : -1];
+    [sizeof(CDxStarmap) == 0x1Cu && sizeof(SStar) == 0x10u ? 1 : -1];
 
 #endif

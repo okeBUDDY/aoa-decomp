@@ -3,8 +3,10 @@
 #ifndef PARAMS_HPP
 #define PARAMS_HPP
 
+#include "TextLengths.hpp"
+
 struct SParamEntry {
-  char m_acName[64];  // "~" marks the end of the table
+  char m_acName[OBJECT_NAME_LEN];  // "~" marks the end of the table
   float m_fValue;
 };
 
@@ -20,7 +22,7 @@ class CParams {
   bool GetValue(const char* pcName, unsigned short* pusValue);  // 0x4C21C0
   bool GetValue(const char* pcName, float* pfValue);            // 0x4C2200
 
-  bool m_bLoaded;  // +0x00 params.aoa has been read (placeholder name)
+  bool m_bLoaded;  // +0x00 params.aoa has been read
 };
 
 #endif

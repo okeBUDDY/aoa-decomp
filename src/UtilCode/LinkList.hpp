@@ -81,8 +81,8 @@ CLinkList<T>* CLinkList<T>::Find(const unsigned int& ruKey) {
 
 // The list classes the asserts in LinkList.hpp come from: a doubly linked list
 // of nodes that carry an item pointer and an ID (GetNodeID). The class names
-// are not in the exe; these are placeholders. Every node has a virtual dtor
-// that unlinks it from its parent list.
+// are not in the exe. Every node has a virtual dtor that unlinks it from its
+// parent list.
 template <class T, class ID>
 class CLinkIDList;
 
@@ -236,7 +236,7 @@ class CLinkIDList {
   CLinkIDList() {
     m_pcLastNode = NULL;
     m_pcFirstNode = NULL;
-    m_uNodeCount = 0;
+    m_uNodeCount = 0u;
     m_bUniqueIDs = false;
   }
   void SetUnique(bool b) { m_bUniqueIDs = b; }
@@ -250,7 +250,7 @@ class CLinkIDList {
     }
     return NULL;
   }
-  // a new node with ID rcID and a copy of rcItem (placeholder name)
+  // a new node with ID rcID and a copy of rcItem
   void AddItem(const ID& rcID, const T& rcItem) {
     *AddNode(rcID)->m_pcItem = rcItem;
   }
@@ -258,7 +258,7 @@ class CLinkIDList {
   CLinkIDNode<T, ID>* GetNode(unsigned int uIndex) {
     if (uIndex >= m_uNodeCount) return NULL;
     CLinkIDNode<T, ID>* pcNode = m_pcFirstNode;
-    for (unsigned int i = 0; i < uIndex; i++) {
+    for (unsigned int i = 0u; i < uIndex; i++) {
       if (!pcNode) break;
       pcNode = pcNode->m_pcNext;
     }
@@ -269,7 +269,7 @@ class CLinkIDList {
   // the same for a uIndex that the caller has checked
   CLinkIDNode<T, ID>* GetNodeAt(unsigned int uIndex) {
     CLinkIDNode<T, ID>* pcNode = m_pcFirstNode;
-    for (unsigned int i = 0; i < uIndex; i++) {
+    for (unsigned int i = 0u; i < uIndex; i++) {
       if (!pcNode) break;
       pcNode = pcNode->m_pcNext;
     }

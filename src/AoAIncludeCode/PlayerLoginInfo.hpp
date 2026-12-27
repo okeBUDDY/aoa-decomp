@@ -16,22 +16,29 @@ struct SPlayerMark {
   // element)
   SPlayerMark() {
     m_iId = 0;
-    m_dwDisp = 0;
-    m_dwBlipType = m_dwDisp;
+    m_dwDisposition = 0u;
+    m_dwBlipType = m_dwDisposition;
     memset(m_acData, 0, sizeof(m_acData));
   }
 
-  int m_iId;           // +0x00 player id
-  DWORD m_dwDisp;      // +0x04 (placeholder)
-  DWORD m_dwBlipType;  // +0x08
-  char m_acData[52];   // +0x0C
+  int m_iId;              // +0x00 player id
+  DWORD m_dwDisposition;  // +0x04
+  DWORD m_dwBlipType;     // +0x08
+  char m_acData[52];      // +0x0C
 };
 
 // when to play the sound for a player that comes online
-#define NOTIFY_NEVER 0
-#define NOTIFY_STATION 1   // in the station
-#define NOTIFY_SELECTED 2  // on the server picked in the station's list
-#define NOTIFY_ONLINE 3    // anywhere
+// The five steps of the brightness (CPlayerLoginInfo::m_fGamma), as the texts
+// of the buttons for it call them
+#define GAMMA_NEG2 0.418f
+#define GAMMA_NEG1 0.468f
+#define GAMMA_NORMAL 0.5f
+#define GAMMA_PLUS1 0.532f
+#define GAMMA_PLUS2 0.552f
+#define NOTIFY_NEVER 0u
+#define NOTIFY_STATION 1u   // in the station
+#define NOTIFY_SELECTED 2u  // on the server picked in the station's list
+#define NOTIFY_ONLINE 3u    // anywhere
 
 // 8-byte record list stored in the .lgn (contents not recovered yet)
 struct SNotifySetting {
@@ -41,9 +48,9 @@ struct SNotifySetting {
 
 // Login option bits (+0xBC). Default after Reset is 0x22FB.
 struct SLoginFlags {
-  unsigned m_bFlag0 : 1;
-  unsigned m_bFlag1 : 1;
-  unsigned m_bFlag2 : 1;  // cleared on read
+  unsigned m_bUnusedA : 1;
+  unsigned m_bUnusedB : 1;
+  unsigned m_bUnusedC : 1;  // cleared on read
   // passed to the scene on entering the arena (0x455370)
   unsigned m_bMusic : 1;
   unsigned m_bBillboarding : 1;
@@ -58,8 +65,22 @@ struct SLoginFlags {
   unsigned m_bJoystick : 1;
   unsigned m_bJoyThrottleTrim : 1;
   unsigned m_bNewAccount : 1;  // set by the create-account button
-  unsigned m_uFlags16 : 16;
+  unsigned m_uUnusedBits : 16;
 };
+
+// The places of these bits in the whole word
+#define LOGINBIT_MUSIC 3
+#define LOGINBIT_BILLBOARDING 4
+#define LOGINBIT_NEBULAE 5
+#define LOGINBIT_SOUND 6
+#define LOGINBIT_SAVE_PASSWORD 7
+#define LOGINBIT_OFFLINE 8
+#define LOGINBIT_GRAPHICS_MODE 9
+#define LOGINBIT_MOUSE_FLIGHT 11
+#define LOGINBIT_INVERT_Y 12
+#define LOGINBIT_JOYSTICK 13
+#define LOGINBIT_JOY_THROTTLE_TRIM 14
+#define LOGINBIT_NEW_ACCOUNT 15
 
 class CPlayerLoginInfo {
  public:
@@ -72,8 +93,8 @@ class CPlayerLoginInfo {
                        int eDisposition);  // 0x47B100
   void StorePlayerBlipType(int uPlayerGlobalUniqueID,
                            int eBlipType);  // 0x47B1A0
-  DWORD GetPlayerDisp(int iId);             // 0x47B2C0 (placeholder name)
-  DWORD GetPlayerBlipType(int iId);         // 0x47B320 (placeholder name)
+  DWORD GetPlayerDisposition(int iId);      // 0x47B2C0
+  DWORD GetPlayerBlipType(int iId);         // 0x47B320
 
   // index of iId's record, remembered in m_iId; -1 if there is none
   int FindRecord(int iId) {
@@ -108,7 +129,7 @@ class CPlayerLoginInfo {
       }
     }
     if (iFound < 0) {
-      iFound = m_cPlayerMarks.Add(1, NULL);
+      iFound = m_cPlayerMarks.Add(1u, NULL);
       m_cPlayerMarks.m_pacList[iFound].m_iId = iId;
     }
     if (iFound) m_iId = iFound;
@@ -124,14 +145,18 @@ class CPlayerLoginInfo {
   }
 
   // flag tests as shifts of the whole word
-  bool IsMusic() const { return (m_dwFlags >> 3) & 1; }
-  bool IsBillboarding() const { return (m_dwFlags >> 4) & 1; }
-  bool IsNebulae() const { return (m_dwFlags >> 5) & 1; }
-  bool IsSound() const { return (m_dwFlags >> 6) & 1; }
+  bool IsMusic() const { return (m_dwFlags >> LOGINBIT_MUSIC) & 1u; }
+  bool IsBillboarding() const {
+    return (m_dwFlags >> LOGINBIT_BILLBOARDING) & 1u;
+  }
+  bool IsNebulae() const { return (m_dwFlags >> LOGINBIT_NEBULAE) & 1u; }
+  bool IsSound() const { return (m_dwFlags >> LOGINBIT_SOUND) & 1u; }
   const CStr& GetLoginStr() const { return m_cLogin; }
   const char* GetLogin() const { return m_cLogin.Str(); }
   const char* GetPassword() const { return m_cPassword.Str(); }
-  bool IsSavePassword() const { return (m_dwFlags >> 7) & 1; }
+  bool IsSavePassword() const {
+    return (m_dwFlags >> LOGINBIT_SAVE_PASSWORD) & 1u;
+  }
   void SetSavePassword(bool bOn) { m_sFlags.m_bSavePassword = bOn; }
   void SetNewAccount(bool bOn) { m_sFlags.m_bNewAccount = bOn; }
   void SetSound(bool bOn) { m_sFlags.m_bSound = bOn; }
@@ -142,22 +167,28 @@ class CPlayerLoginInfo {
   void SetJoystick(bool bOn) { m_sFlags.m_bJoystick = bOn; }
   void SetInvertY(bool bOn) { m_sFlags.m_bInvertY = bOn; }
   void SetJoyThrottleTrim(bool bOn) { m_sFlags.m_bJoyThrottleTrim = bOn; }
-  bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
-  bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
-  bool IsMouseFlight() const { return (m_dwFlags >> 11) & 1; }
-  bool IsInvertY() const { return (m_dwFlags >> 12) & 1; }
-  bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
-  bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
-  bool IsNewAccount() const { return (m_dwFlags >> 15) & 1; }
+  bool IsOffline() const { return (m_dwFlags >> LOGINBIT_OFFLINE) & 1u; }
+  bool IsGraphicsMode() const {
+    return (m_dwFlags >> LOGINBIT_GRAPHICS_MODE) & 1u;
+  }
+  bool IsMouseFlight() const {
+    return (m_dwFlags >> LOGINBIT_MOUSE_FLIGHT) & 1u;
+  }
+  bool IsInvertY() const { return (m_dwFlags >> LOGINBIT_INVERT_Y) & 1u; }
+  bool IsJoystick() const { return (m_dwFlags >> LOGINBIT_JOYSTICK) & 1u; }
+  bool IsJoyThrottleTrim() const {
+    return (m_dwFlags >> LOGINBIT_JOY_THROTTLE_TRIM) & 1u;
+  }
+  bool IsNewAccount() const { return (m_dwFlags >> LOGINBIT_NEW_ACCOUNT) & 1u; }
 
   float GetJoyCurve() const { return m_fJoyCurve; }
 
   int m_iId;  // +0x00 cached record index (-1 after Reset)
   CVarArray<SPlayerMark> m_cPlayerMarks;  // +0x04
-  int m_iUnk18;                           // +0x18
-  unsigned int m_uUnk1c;                  // +0x1C
-  int m_iUnk20;                           // +0x20
-  int m_iUnk24;                           // +0x24
+  int m_iUnusedA;                         // +0x18
+  unsigned int m_uUnusedB;                // +0x1C
+  int m_iUnusedC;                         // +0x20
+  int m_iUnusedD;                         // +0x24
   float GetGamma() const { return m_fGamma; }
   float m_fGamma;  // +0x28 (0.5 after Reset)
   const CStr& GetNameStr() const { return m_cName; }
@@ -165,14 +196,14 @@ class CPlayerLoginInfo {
   CStr m_cName;                  // +0x2C player name
   CStr m_cPassword;              // +0x38
   CStr m_cLogin;                 // +0x44 e-mail address used to log in
-  CStr m_cUnk50;                 // +0x50
-  CStr m_cUnk5c;                 // +0x5C
-  CStr m_cUnk68;                 // +0x68
+  CStr m_cUnusedTextA;           // +0x50
+  CStr m_cUnusedTextB;           // +0x5C
+  CStr m_cUnusedTextC;           // +0x68
   CStr m_cResolution;            // +0x74 "1024x768"
   CStr m_cDevice;                // +0x80 "Primary"
   CStr m_cVessel;                // +0x8C "Ym Khtat"
-  CStr m_cUnk98;                 // +0x98
-  DWORD m_dwUnka4;               // +0xA4
+  CStr m_cUnusedTextD;           // +0x98
+  DWORD m_dwUnused;              // +0xA4
   unsigned int m_uVersionMajor;  // +0xA8 game version that wrote the file
   unsigned int m_uVersionMinor;  // +0xAC
   unsigned int m_uVersionBuild;  // +0xB0

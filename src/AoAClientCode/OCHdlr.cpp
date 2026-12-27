@@ -1,5 +1,5 @@
 // Outerchange request/reply handler (COCHdlr). The obj sits between
-// OCHangerDlg.cpp and OCNameSearch.cpp; its file name is a placeholder.
+// OCHangerDlg.cpp and OCNameSearch.cpp.
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -206,7 +206,7 @@ void COCHdlr::RequestStore(DWORD dwPlayerId, int iPage) {
 // FUNCTION: AOA_2_8_0 0x474E00
 // ?NotifyChanged@COCHdlr@@QAEXXZ
 void COCHdlr::NotifyChanged() {
-  for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
     m_cListeners.m_pacList[i]->OnChanged();
 }
 
@@ -215,7 +215,7 @@ void COCHdlr::NotifyChanged() {
 void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
                                       SOCReply* psReply) {
   int iType = psReply->m_cType;
-  for (unsigned int i = 0; i < m_cListeners.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++) {
     m_cListeners.m_pacList[i]->OnReply();
     switch (iType) {
       case OC_BUY:
@@ -311,16 +311,16 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
 // ?AddListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
 void COCHdlr::AddListener(IOCNotify* pcNotify) {
   if (pcNotify == NULL) return;
-  for (unsigned int i = 0; i < m_cListeners.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++) {
     if (m_cListeners.m_pacList[i] == pcNotify) return;
   }
-  m_cListeners.Add(1, &pcNotify);
+  m_cListeners.Add(1u, &pcNotify);
 }
 
 // FUNCTION: AOA_2_8_0 0x4751B0
 // ?RemoveListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
 void COCHdlr::RemoveListener(IOCNotify* pcNotify) {
-  for (unsigned int i = 0; i < m_cListeners.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++) {
     if (m_cListeners.m_pacList[i] == pcNotify) {
       m_cListeners.Remove(i, i);
       return;

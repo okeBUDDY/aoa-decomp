@@ -1,5 +1,4 @@
 // Hidden top-level frame window created by InitInstance (vtable 0x593B28).
-// The class and file names are placeholders.
 #ifndef AOAMAINWND_H
 #define AOAMAINWND_H
 

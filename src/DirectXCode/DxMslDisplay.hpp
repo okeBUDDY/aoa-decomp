@@ -1,7 +1,6 @@
 // The missile mounts of the own ship: a button for each mount and for each kind
 // of missile on it (original: D:\dv\aoa\src\DirectXCode\DxMslDisplay.cpp,
-// 0x539340-0x53B490). CDxMslDisplay is the original's name (the window's name),
-// the others are placeholders.
+// 0x539340-0x53B490). CDxMslDisplay is the original's name (the window's name).
 #ifndef DXMSLDISPLAY_HPP
 #define DXMSLDISPLAY_HPP
 
@@ -93,6 +92,6 @@ class CDxMslDisplay : public CGfxWin,
   CLinkIDList<SMount> m_cMounts;         // +0x208
 };
 
-typedef char CDxMslDisplaySizeCheck[sizeof(CDxMslDisplay) == 0x218 ? 1 : -1];
+typedef char CDxMslDisplaySizeCheck[sizeof(CDxMslDisplay) == 0x218u ? 1 : -1];
 
 #endif

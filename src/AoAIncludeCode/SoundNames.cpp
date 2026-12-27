@@ -32,7 +32,7 @@ const char* g_apcSoundNames[] = {
 int CSoundNames::Find(CStr* pcName) {
   for (int i = 0; i < SOUND_NAMES; i++)
     if (pcName->Compare(g_apcSoundNames[i], true)) return i;
-  return SOUND_UNKNOWN;
+  return SOUND_NOT_FOUND;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C4960

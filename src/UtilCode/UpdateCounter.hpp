@@ -1,7 +1,7 @@
 // Shares out work over the frames (original:
 // ..\..\Src\UtilCode\UpdateCounter.hpp).
 // Each user has a place in the counter; every frame it is the turn of the next
-// few. Placeholder names, except the file's.
+// few. The file's name is the original's.
 #ifndef UPDATECOUNTER_HPP
 #define UPDATECOUNTER_HPP
 
@@ -22,10 +22,10 @@ class CUpdateCounter {
   CUpdateCounter(unsigned int uPerFrame)  // 0x4E6DD0
   {
     m_uPerFrame = uPerFrame;
-    m_uFirst = 0;
-    m_uEnd = 0;
-    m_dwNow = 0;
-    m_uUpdated = 0;
+    m_uFirst = 0u;
+    m_uEnd = 0u;
+    m_dwNow = 0u;
+    m_uUpdated = 0u;
   }
 
   unsigned int Add(CUpdateUser* pcUser);          // 0x4E7580
@@ -52,7 +52,7 @@ class CUpdateUser {
     if (pcCounter)
       Attach();
     else
-      m_uIndex = 0;
+      m_uIndex = 0u;
   }
   ~CUpdateUser()  // 0x4E7450
   {
@@ -73,7 +73,7 @@ class CUpdateUser {
   void Attach() { m_uIndex = m_pcCounter->Add(this); }
   void Detach() {
     m_pcCounter->Remove(this);
-    m_uIndex = 0;
+    m_uIndex = 0u;
   }
   bool IsTurn(DWORD dwNow) {
     if (!m_pcCounter) return false;
@@ -90,7 +90,7 @@ inline unsigned int CUpdateCounter::Add(CUpdateUser* pcUser) {
   for (SToken* pToken = m_cTokens.GetFirst(); pToken;
        pToken = m_cTokens.GetNext())
     if (pcUser == pToken->m_pcUser) return m_cTokens.m_uCurrent;
-  unsigned int uIndex = 0;
+  unsigned int uIndex = 0u;
   SToken* pNewToken = m_cTokens.AddNew(&uIndex);
 #line 155
   AOA_ASSERT(pNewToken);
@@ -103,7 +103,7 @@ inline void CUpdateCounter::Remove(CUpdateUser* pcUser) {
   if (m_cTokens.IsUsed(uIndex)) {
     SToken* pToken = m_cTokens[uIndex];
     if (pcUser == pToken->m_pcUser) {
-      if (m_uFirst >= uIndex) m_uFirst = uIndex + 1;
+      if (m_uFirst >= uIndex) m_uFirst = uIndex + 1u;
       FreeToken(uIndex);
     }
   }
@@ -113,11 +113,11 @@ inline bool CUpdateCounter::IsTurn(CUpdateUser* pcUser, DWORD dwNow) {
   if (dwNow != m_dwNow) {
     unsigned int uCount = m_cTokens.m_cPtrList.GetCount();
     m_dwNow = dwNow;
-    m_uUpdated = 0;
+    m_uUpdated = 0u;
     for (m_uFirst = m_uEnd; m_uFirst < uCount; m_uFirst++)
       if (m_cTokens[m_uFirst]) break;
-    if (m_uFirst >= uCount) m_uFirst = 0;
-    unsigned int uFound = 0;
+    if (m_uFirst >= uCount) m_uFirst = 0u;
+    unsigned int uFound = 0u;
     for (unsigned int i = m_uFirst; i < uCount && uFound < m_uPerFrame; i++)
       if (m_cTokens.m_cPtrList.GetList()[i]) uFound++;
     m_uEnd = i;

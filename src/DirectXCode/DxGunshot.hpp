@@ -1,6 +1,6 @@
 // The shots in flight, as glowing tips with a trail (original:
-// D:\dv\aoa\src\DirectXCode\DxGunshot.cpp, 0x531700-0x53307A). Placeholder
-// names, except m_pcTarget, SInfo's fDistFromSelf and the file's.
+// D:\dv\aoa\src\DirectXCode\DxGunshot.cpp, 0x531700-0x53307A). The original's
+// names here: m_pcTarget, SInfo's fDistFromSelf and the file's.
 #ifndef DXGUNSHOT_HPP
 #define DXGUNSHOT_HPP
 
@@ -50,12 +50,12 @@ class CDxGunshot : public CDxTexView  // 0x78 bytes
                CDx7Api::SView* psView);   // 0x5322F0
   void Draw(IDirect3DDevice7* piDevice);  // 0x532F60
 
-  enum { ceListLines = 0, ceListUnk1 = 1, ceListQuads = 2, ceListCount = 3 };
+  enum { ceListLines = 0, ceListUnused = 1, ceListQuads = 2, ceListCount = 3 };
 
   CDx3DSurface* m_pcTarget;      // +0x58
   CVarArray<CGfxList> m_cLists;  // +0x5C
-  DWORD m_dwUnk70;               // +0x70
-  DWORD m_dwUnk74;               // +0x74
+  DWORD m_dwUnusedA;             // +0x70
+  DWORD m_dwUnusedB;             // +0x74
 };
 
 #endif

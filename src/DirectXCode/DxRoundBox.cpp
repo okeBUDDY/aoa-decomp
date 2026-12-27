@@ -4,22 +4,30 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define EDGES_PER_AXIS 4u
+// lines of the faces' borders that run along one axis
+#define BORDERS_PER_AXIS 8u
+// points of an edge that a row inside a face doesn't have
+#define FACE_ROW_LOSS 4u
+#define EDGE_ENDS 2u    // the corners, which an edge shares with others
+#define BORDER_ROWS 3u  // rows of points along each corner's three borders
+
 // FUNCTION: AOA_2_8_0 0x51E230
 // ??0CDxRoundBox@@QAE@XZ
-CDxRoundBox::CDxRoundBox() { Setup(false, true, false, 0); }
+CDxRoundBox::CDxRoundBox() { Setup(false, true, false, 0u); }
 
 // FUNCTION: AOA_2_8_0 0x51E280
 // ?Build@CDxRoundBox@@QAEXABVCVector@@MH@Z
 void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
   Clear(true);
   m_wPoints = (WORD)iPoints;
-  WORD wRow = m_wPoints + 1;
-  m_wEdgePoints = wRow - 2;
-  m_wFacePoints = wRow - 4;
+  WORD wRow = m_wPoints + 1u;
+  m_wEdgePoints = wRow - EDGE_ENDS;
+  m_wFacePoints = wRow - FACE_ROW_LOSS;
   m_wFirstFace = m_wEdgePoints * BOX_EDGES + BOX_CORNERS;
-  m_wFaceVertices = (m_wFacePoints * 3 + 3) * 8;
+  m_wFaceVertices = (m_wFacePoints * BORDER_ROWS + BORDER_ROWS) * BOX_CORNERS;
   AddVertices(m_wFirstFace + m_wFaceVertices, false);
-  m_cIndices.Fill(0);
+  m_cIndices.Fill(0u);
   SetEdgeColor(SGfxColor(BOX_COLOR));
   float fMax = fSize * 0.5f;
   m_vCenter = rvCenter;
@@ -34,69 +42,69 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
 
   float fMin = -fMax;
   // the corners
-  SetVertex(0, fMin, fMin, fMin);
-  SetVertex(1, fMin, fMin, fMax);
-  SetVertex(2, fMin, fMax, fMin);
-  SetVertex(3, fMin, fMax, fMax);
-  SetVertex(4, fMax, fMin, fMin);
-  SetVertex(5, fMax, fMin, fMax);
-  SetVertex(6, fMax, fMax, fMin);
-  DWORD* pdwVertex = &m_cDataArray.m_pacList[m_uStride * 8];
+  SetVertex(CORNER_LLL, fMin, fMin, fMin);
+  SetVertex(CORNER_LLH, fMin, fMin, fMax);
+  SetVertex(CORNER_LHL, fMin, fMax, fMin);
+  SetVertex(CORNER_LHH, fMin, fMax, fMax);
+  SetVertex(CORNER_HLL, fMax, fMin, fMin);
+  SetVertex(CORNER_HLH, fMax, fMin, fMax);
+  SetVertex(CORNER_HHL, fMax, fMax, fMin);
+  DWORD* pdwVertex = &m_cDataArray.m_pacList[m_uStride * BOX_CORNERS];
   unsigned int uStride = m_uStride;
-  SetVertex(7, fMax, fMax, fMax);
+  SetVertex(CORNER_HHH, fMax, fMax, fMax);
 
   // the edges
-  for (i = 8; i < m_wFirstFace; i++) {
-    if ((i - 8) % (wRow - 2) == 0) {
-      unsigned int uLine = (i - 8) / (wRow - 2);
-      if (uLine % 4 == 0) {
-        switch (uLine / 4) {
-          case 0:
+  for (i = BOX_CORNERS; i < m_wFirstFace; i++) {
+    if ((i - BOX_CORNERS) % (wRow - EDGE_ENDS) == 0u) {
+      unsigned int uLine = (i - BOX_CORNERS) / (wRow - EDGE_ENDS);
+      if (uLine % EDGES_PER_AXIS == 0u) {
+        switch (uLine / EDGES_PER_AXIS) {
+          case AXIS_X:
             pvStep = &vStepX;
             break;
-          case 1:
+          case AXIS_Y:
             pvStep = &vStepY;
             break;
-          case 2:
+          case AXIS_Z:
             pvStep = &vStepZ;
             break;
         }
       }
       switch (uLine) {
-        case 0:
+        case EDGE_X_LL:
           vPos.Set(fMin, fMin, fMin);
           break;
-        case 4:
+        case EDGE_Y_LL:
           vPos.Set(fMin, fMin, fMin);
           break;
-        case 8:
+        case EDGE_Z_LL:
           vPos.Set(fMin, fMin, fMin);
           break;
-        case 1:
+        case EDGE_X_LH:
           vPos.Set(fMin, fMin, fMax);
           break;
-        case 5:
+        case EDGE_Y_LH:
           vPos.Set(fMin, fMin, fMax);
           break;
-        case 2:
+        case EDGE_X_HL:
           vPos.Set(fMin, fMax, fMin);
           break;
-        case 10:
+        case EDGE_Z_LH:
           vPos.Set(fMin, fMax, fMin);
           break;
-        case 3:
+        case EDGE_X_HH:
           vPos.Set(fMin, fMax, fMax);
           break;
-        case 6:
+        case EDGE_Y_HL:
           vPos.Set(fMax, fMin, fMin);
           break;
-        case 9:
+        case EDGE_Z_HL:
           vPos.Set(fMax, fMin, fMin);
           break;
-        case 7:
+        case EDGE_Y_HH:
           vPos.Set(fMax, fMin, fMax);
           break;
-        case 11:
+        case EDGE_Z_HH:
           vPos.Set(fMax, fMax, fMin);
           break;
       }
@@ -143,92 +151,92 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
 
   // and their borders
   for (i = FACE_CORNERS; i < m_wFaceVertices; i++) {
-    if ((i - FACE_CORNERS) % (wRow - 4) == 0) {
-      unsigned int uLine = (i - FACE_CORNERS) / (wRow - 4);
-      if (uLine % 8 == 0) {
-        switch (uLine / 8) {
-          case 0:
+    if ((i - FACE_CORNERS) % (wRow - FACE_ROW_LOSS) == 0u) {
+      unsigned int uLine = (i - FACE_CORNERS) / (wRow - FACE_ROW_LOSS);
+      if (uLine % BORDERS_PER_AXIS == 0u) {
+        switch (uLine / BORDERS_PER_AXIS) {
+          case AXIS_X:
             pvStep = &vStepX;
             break;
-          case 1:
+          case AXIS_Y:
             pvStep = &vStepY;
             break;
-          case 2:
+          case AXIS_Z:
             pvStep = &vStepZ;
             break;
         }
       }
       switch (uLine) {
-        case 0:
+        case BORDER_ZL_YL:
           vPos.Set(fSize, fSize, fMin);
           break;
-        case 1:
+        case BORDER_YL_ZL:
           vPos.Set(fSize, fMin, fSize);
           break;
-        case 2:
+        case BORDER_YL_ZH:
           vPos.Set(fSize, fMin, fMax - fStep);
           break;
-        case 3:
+        case BORDER_ZH_YL:
           vPos.Set(fSize, fSize, fMax);
           break;
-        case 4:
+        case BORDER_ZL_YH:
           vPos.Set(fSize, fMax - fStep, fMin);
           break;
-        case 5:
+        case BORDER_YH_ZL:
           vPos.Set(fSize, fMax, fSize);
           break;
-        case 6:
+        case BORDER_YH_ZH:
           vPos.Set(fSize, fMax, fMax - fStep);
           break;
-        case 7:
+        case BORDER_ZH_YH:
           vPos.Set(fSize, fMax - fStep, fMax);
           break;
-        case 8:
+        case BORDER_ZL_XL:
           vPos.Set(fSize, fSize, fMin);
           break;
-        case 9:
+        case BORDER_XL_ZL:
           vPos.Set(fMin, fSize, fSize);
           break;
-        case 10:
+        case BORDER_XL_ZH:
           vPos.Set(fMin, fSize, fMax - fStep);
           break;
-        case 11:
+        case BORDER_ZH_XL:
           vPos.Set(fSize, fSize, fMax);
           break;
-        case 12:
+        case BORDER_ZL_XH:
           vPos.Set(fMax - fStep, fSize, fMin);
           break;
-        case 13:
+        case BORDER_XH_ZL:
           vPos.Set(fMax, fSize, fSize);
           break;
-        case 14:
+        case BORDER_XH_ZH:
           vPos.Set(fMax, fSize, fMax - fStep);
           break;
-        case 15:
+        case BORDER_ZH_XH:
           vPos.Set(fMax - fStep, fSize, fMax);
           break;
-        case 16:
+        case BORDER_YL_XL:
           vPos.Set(fSize, fMin, fSize);
           break;
-        case 17:
+        case BORDER_XL_YL:
           vPos.Set(fMin, fSize, fSize);
           break;
-        case 18:
+        case BORDER_XL_YH:
           vPos.Set(fMin, fMax - fStep, fSize);
           break;
-        case 19:
+        case BORDER_YH_XL:
           vPos.Set(fSize, fMax, fSize);
           break;
-        case 20:
+        case BORDER_YL_XH:
           vPos.Set(fMax - fStep, fMin, fSize);
           break;
-        case 21:
+        case BORDER_XH_YL:
           vPos.Set(fMax, fSize, fSize);
           break;
-        case 22:
+        case BORDER_XH_YH:
           vPos.Set(fMax, fMax - fStep, fSize);
           break;
-        case 23:
+        case BORDER_YH_XH:
           vPos.Set(fMax - fStep, fMax, fSize);
           break;
       }
@@ -244,7 +252,7 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
   }
 
   pdwVertex = m_cDataArray.m_pacList;
-  for (i = 0; i < GetVertexCount(); i++) {
+  for (i = 0u; i < GetVertexCount(); i++) {
     CVector* pvPos = (CVector*)pdwVertex;
     float fX = pvPos->x;
     pvPos->x = fX + m_vCenter.x;
@@ -253,101 +261,153 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
     pdwVertex += uStride;
   }
 
-  WORD wCount = m_wPoints - 4;
-  WORD* pwIndex = AddIndices((wCount * 9 + 27) * 16, false);
-  AddEdge(pwIndex, GetFaceStart(0), GetEdgeStart(0) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(2) + 1, GetFaceStart(4), wCount);
-  AddEdge(pwIndex, GetEdgeStart(4) + 1, GetFaceStart(8), wCount);
-  AddEdge(pwIndex, GetFaceStart(12), GetEdgeStart(6) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(1) + 1, GetFaceStart(3), wCount);
-  AddEdge(pwIndex, GetFaceStart(7), GetEdgeStart(3) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(7) + 1, GetFaceStart(15), wCount);
-  AddEdge(pwIndex, GetFaceStart(11), GetEdgeStart(5) + 1, wCount);
-  AddEdge(pwIndex, GetFaceStart(21), GetEdgeStart(9) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(11) + 1, GetFaceStart(22), wCount);
-  AddEdge(pwIndex, GetEdgeStart(6) + 1, GetFaceStart(13), wCount);
-  AddEdge(pwIndex, GetFaceStart(14), GetEdgeStart(7) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(8) + 1, GetFaceStart(17), wCount);
-  AddEdge(pwIndex, GetFaceStart(18), GetEdgeStart(10) + 1, wCount);
-  AddEdge(pwIndex, GetFaceStart(9), GetEdgeStart(4) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(5) + 1, GetFaceStart(10), wCount);
-  AddEdge(pwIndex, GetFaceStart(5), GetEdgeStart(2) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(3) + 1, GetFaceStart(6), wCount);
-  AddEdge(pwIndex, GetEdgeStart(10) + 1, GetFaceStart(19), wCount);
-  AddEdge(pwIndex, GetFaceStart(23), GetEdgeStart(11) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(0) + 1, GetFaceStart(1), wCount);
-  AddEdge(pwIndex, GetFaceStart(2), GetEdgeStart(1) + 1, wCount);
-  AddEdge(pwIndex, GetFaceStart(16), GetEdgeStart(8) + 1, wCount);
-  AddEdge(pwIndex, GetEdgeStart(9) + 1, GetFaceStart(20), wCount);
-  AddStrip(pwIndex, 0, m_wFirstFace, GetFaceStart(8), GetFaceStart(0),
-           GetEdgeStart(4) + 1, GetEdgeStart(4), GetEdgeStart(0),
-           GetEdgeStart(0) + 1);
-  AddStrip(pwIndex, 0, m_wFirstFace + 1, GetFaceStart(1), GetFaceStart(16),
-           GetEdgeStart(0) + 1, GetEdgeStart(0), GetEdgeStart(8),
-           GetEdgeStart(8) + 1);
-  AddStrip(pwIndex, 0, m_wFirstFace + 16, GetFaceStart(17), GetFaceStart(9),
-           GetEdgeStart(8) + 1, GetEdgeStart(8), GetEdgeStart(4),
-           GetEdgeStart(4) + 1);
-  AddStrip(pwIndex, 1, m_wFirstFace + 17, GetFaceStart(10), GetFaceEnd(17),
-           GetEdgeStart(5) + 1, GetEdgeStart(5), GetEdgeEnd(8),
-           GetEdgeEnd(8) - 1);
-  AddStrip(pwIndex, 1, m_wFirstFace + 2, GetFaceEnd(16), GetFaceStart(2),
-           GetEdgeEnd(8) - 1, GetEdgeEnd(8), GetEdgeStart(1),
-           GetEdgeStart(1) + 1);
-  AddStrip(pwIndex, 1, m_wFirstFace + 3, GetFaceStart(3), GetFaceStart(11),
-           GetEdgeStart(1) + 1, GetEdgeStart(1), GetEdgeStart(5),
-           GetEdgeStart(5) + 1);
-  AddStrip(pwIndex, 2, m_wFirstFace + 9, GetFaceStart(19), GetFaceStart(5),
-           GetEdgeStart(10) + 1, GetEdgeStart(10), GetEdgeStart(2),
-           GetEdgeStart(2) + 1);
-  AddStrip(pwIndex, 2, m_wFirstFace + 8, GetFaceStart(4), GetFaceEnd(8),
-           GetEdgeStart(2) + 1, GetEdgeStart(2), GetEdgeEnd(4),
-           GetEdgeEnd(4) - 1);
-  AddStrip(pwIndex, 2, m_wFirstFace + 20, GetFaceEnd(9), GetFaceStart(18),
-           GetEdgeEnd(4) - 1, GetEdgeEnd(4), GetEdgeStart(10),
-           GetEdgeStart(10) + 1);
-  AddStrip(pwIndex, 3, m_wFirstFace + 10, GetFaceStart(6), GetFaceEnd(19),
-           GetEdgeStart(3) + 1, GetEdgeStart(3), GetEdgeEnd(10),
-           GetEdgeEnd(10) - 1);
-  AddStrip(pwIndex, 3, m_wFirstFace + 21, GetFaceEnd(18), GetFaceEnd(10),
-           GetEdgeEnd(10) - 1, GetEdgeEnd(10), GetEdgeEnd(5),
-           GetEdgeEnd(5) - 1);
-  AddStrip(pwIndex, 3, m_wFirstFace + 11, GetFaceEnd(11), GetFaceStart(7),
-           GetEdgeEnd(5) - 1, GetEdgeEnd(5), GetEdgeStart(3),
-           GetEdgeStart(3) + 1);
-  AddStrip(pwIndex, 4, m_wFirstFace + 18, GetFaceStart(13), GetFaceStart(21),
-           GetEdgeStart(6) + 1, GetEdgeStart(6), GetEdgeStart(9),
-           GetEdgeStart(9) + 1);
-  AddStrip(pwIndex, 4, m_wFirstFace + 5, GetFaceStart(20), GetFaceEnd(1),
-           GetEdgeStart(9) + 1, GetEdgeStart(9), GetEdgeEnd(0),
-           GetEdgeEnd(0) - 1);
-  AddStrip(pwIndex, 4, m_wFirstFace + 4, GetFaceEnd(0), GetFaceStart(12),
-           GetEdgeEnd(0) - 1, GetEdgeEnd(0), GetEdgeStart(6),
-           GetEdgeStart(6) + 1);
-  AddStrip(pwIndex, 5, m_wFirstFace + 7, GetFaceStart(15), GetFaceEnd(3),
-           GetEdgeStart(7) + 1, GetEdgeStart(7), GetEdgeEnd(1),
-           GetEdgeEnd(1) - 1);
-  AddStrip(pwIndex, 5, m_wFirstFace + 6, GetFaceEnd(2), GetFaceEnd(20),
-           GetEdgeEnd(1) - 1, GetEdgeEnd(1), GetEdgeEnd(9), GetEdgeEnd(9) - 1);
-  AddStrip(pwIndex, 5, m_wFirstFace + 19, GetFaceEnd(21), GetFaceStart(14),
-           GetEdgeEnd(9) - 1, GetEdgeEnd(9), GetEdgeStart(7),
-           GetEdgeStart(7) + 1);
-  AddStrip(pwIndex, 6, m_wFirstFace + 13, GetFaceEnd(5), GetFaceStart(23),
-           GetEdgeEnd(2) - 1, GetEdgeEnd(2), GetEdgeStart(11),
-           GetEdgeStart(11) + 1);
-  AddStrip(pwIndex, 6, m_wFirstFace + 22, GetFaceStart(22), GetFaceEnd(13),
-           GetEdgeStart(11) + 1, GetEdgeStart(11), GetEdgeEnd(6),
-           GetEdgeEnd(6) - 1);
-  AddStrip(pwIndex, 6, m_wFirstFace + 12, GetFaceEnd(12), GetFaceEnd(4),
-           GetEdgeEnd(6) - 1, GetEdgeEnd(6), GetEdgeEnd(2), GetEdgeEnd(2) - 1);
-  AddStrip(pwIndex, 7, m_wFirstFace + 14, GetFaceEnd(23), GetFaceEnd(6),
-           GetEdgeEnd(11) - 1, GetEdgeEnd(11), GetEdgeEnd(3),
-           GetEdgeEnd(3) - 1);
-  AddStrip(pwIndex, 7, m_wFirstFace + 15, GetFaceEnd(7), GetFaceEnd(15),
-           GetEdgeEnd(3) - 1, GetEdgeEnd(3), GetEdgeEnd(7), GetEdgeEnd(7) - 1);
-  AddStrip(pwIndex, 7, m_wFirstFace + 23, GetFaceEnd(14), GetFaceEnd(22),
-           GetEdgeEnd(7) - 1, GetEdgeEnd(7), GetEdgeEnd(11),
-           GetEdgeEnd(11) - 1);
+  WORD wCount = m_wPoints - FACE_ROW_LOSS;
+  // six for each step along the 24 borders and 18 for each face corner
+  WORD* pwIndex = AddIndices((wCount * 9u + 27u) * 16u, false);
+  AddEdge(pwIndex, GetFaceStart(BORDER_ZL_YL), GetEdgeStart(EDGE_X_LL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_X_HL) + 1u, GetFaceStart(BORDER_ZL_YH),
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Y_LL) + 1u, GetFaceStart(BORDER_ZL_XL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_ZL_XH), GetEdgeStart(EDGE_Y_HL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_X_LH) + 1u, GetFaceStart(BORDER_ZH_YL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_ZH_YH), GetEdgeStart(EDGE_X_HH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Y_HH) + 1u, GetFaceStart(BORDER_ZH_XH),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_ZH_XL), GetEdgeStart(EDGE_Y_LH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_XH_YL), GetEdgeStart(EDGE_Z_HL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Z_HH) + 1u, GetFaceStart(BORDER_XH_YH),
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Y_HL) + 1u, GetFaceStart(BORDER_XH_ZL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_XH_ZH), GetEdgeStart(EDGE_Y_HH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Z_LL) + 1u, GetFaceStart(BORDER_XL_YL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_XL_YH), GetEdgeStart(EDGE_Z_LH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_XL_ZL), GetEdgeStart(EDGE_Y_LL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Y_LH) + 1u, GetFaceStart(BORDER_XL_ZH),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_YH_ZL), GetEdgeStart(EDGE_X_HL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_X_HH) + 1u, GetFaceStart(BORDER_YH_ZH),
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Z_LH) + 1u, GetFaceStart(BORDER_YH_XL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_YH_XH), GetEdgeStart(EDGE_Z_HH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_X_LL) + 1u, GetFaceStart(BORDER_YL_ZL),
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_YL_ZH), GetEdgeStart(EDGE_X_LH) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetFaceStart(BORDER_YL_XL), GetEdgeStart(EDGE_Z_LL) + 1u,
+          wCount);
+  AddEdge(pwIndex, GetEdgeStart(EDGE_Z_HL) + 1u, GetFaceStart(BORDER_YL_XH),
+          wCount);
+  AddStrip(pwIndex, CORNER_LLL, m_wFirstFace + FACE_POINT_ZL_LLL,
+           GetFaceStart(BORDER_ZL_XL), GetFaceStart(BORDER_ZL_YL),
+           GetEdgeStart(EDGE_Y_LL) + 1u, GetEdgeStart(EDGE_Y_LL),
+           GetEdgeStart(EDGE_X_LL), GetEdgeStart(EDGE_X_LL) + 1u);
+  AddStrip(pwIndex, CORNER_LLL, m_wFirstFace + FACE_POINT_YL_LLL,
+           GetFaceStart(BORDER_YL_ZL), GetFaceStart(BORDER_YL_XL),
+           GetEdgeStart(EDGE_X_LL) + 1u, GetEdgeStart(EDGE_X_LL),
+           GetEdgeStart(EDGE_Z_LL), GetEdgeStart(EDGE_Z_LL) + 1u);
+  AddStrip(pwIndex, CORNER_LLL, m_wFirstFace + FACE_POINT_XL_LLL,
+           GetFaceStart(BORDER_XL_YL), GetFaceStart(BORDER_XL_ZL),
+           GetEdgeStart(EDGE_Z_LL) + 1u, GetEdgeStart(EDGE_Z_LL),
+           GetEdgeStart(EDGE_Y_LL), GetEdgeStart(EDGE_Y_LL) + 1u);
+  AddStrip(pwIndex, CORNER_LLH, m_wFirstFace + FACE_POINT_XL_LLH,
+           GetFaceStart(BORDER_XL_ZH), GetFaceEnd(BORDER_XL_YL),
+           GetEdgeStart(EDGE_Y_LH) + 1u, GetEdgeStart(EDGE_Y_LH),
+           GetEdgeEnd(EDGE_Z_LL), GetEdgeEnd(EDGE_Z_LL) - 1u);
+  AddStrip(pwIndex, CORNER_LLH, m_wFirstFace + FACE_POINT_YL_LLH,
+           GetFaceEnd(BORDER_YL_XL), GetFaceStart(BORDER_YL_ZH),
+           GetEdgeEnd(EDGE_Z_LL) - 1u, GetEdgeEnd(EDGE_Z_LL),
+           GetEdgeStart(EDGE_X_LH), GetEdgeStart(EDGE_X_LH) + 1u);
+  AddStrip(pwIndex, CORNER_LLH, m_wFirstFace + FACE_POINT_ZH_LLH,
+           GetFaceStart(BORDER_ZH_YL), GetFaceStart(BORDER_ZH_XL),
+           GetEdgeStart(EDGE_X_LH) + 1u, GetEdgeStart(EDGE_X_LH),
+           GetEdgeStart(EDGE_Y_LH), GetEdgeStart(EDGE_Y_LH) + 1u);
+  AddStrip(pwIndex, CORNER_LHL, m_wFirstFace + FACE_POINT_YH_LHL,
+           GetFaceStart(BORDER_YH_XL), GetFaceStart(BORDER_YH_ZL),
+           GetEdgeStart(EDGE_Z_LH) + 1u, GetEdgeStart(EDGE_Z_LH),
+           GetEdgeStart(EDGE_X_HL), GetEdgeStart(EDGE_X_HL) + 1u);
+  AddStrip(pwIndex, CORNER_LHL, m_wFirstFace + FACE_POINT_ZL_LHL,
+           GetFaceStart(BORDER_ZL_YH), GetFaceEnd(BORDER_ZL_XL),
+           GetEdgeStart(EDGE_X_HL) + 1u, GetEdgeStart(EDGE_X_HL),
+           GetEdgeEnd(EDGE_Y_LL), GetEdgeEnd(EDGE_Y_LL) - 1u);
+  AddStrip(pwIndex, CORNER_LHL, m_wFirstFace + FACE_POINT_XL_LHL,
+           GetFaceEnd(BORDER_XL_ZL), GetFaceStart(BORDER_XL_YH),
+           GetEdgeEnd(EDGE_Y_LL) - 1u, GetEdgeEnd(EDGE_Y_LL),
+           GetEdgeStart(EDGE_Z_LH), GetEdgeStart(EDGE_Z_LH) + 1u);
+  AddStrip(pwIndex, CORNER_LHH, m_wFirstFace + FACE_POINT_YH_LHH,
+           GetFaceStart(BORDER_YH_ZH), GetFaceEnd(BORDER_YH_XL),
+           GetEdgeStart(EDGE_X_HH) + 1u, GetEdgeStart(EDGE_X_HH),
+           GetEdgeEnd(EDGE_Z_LH), GetEdgeEnd(EDGE_Z_LH) - 1u);
+  AddStrip(pwIndex, CORNER_LHH, m_wFirstFace + FACE_POINT_XL_LHH,
+           GetFaceEnd(BORDER_XL_YH), GetFaceEnd(BORDER_XL_ZH),
+           GetEdgeEnd(EDGE_Z_LH) - 1u, GetEdgeEnd(EDGE_Z_LH),
+           GetEdgeEnd(EDGE_Y_LH), GetEdgeEnd(EDGE_Y_LH) - 1u);
+  AddStrip(pwIndex, CORNER_LHH, m_wFirstFace + FACE_POINT_ZH_LHH,
+           GetFaceEnd(BORDER_ZH_XL), GetFaceStart(BORDER_ZH_YH),
+           GetEdgeEnd(EDGE_Y_LH) - 1u, GetEdgeEnd(EDGE_Y_LH),
+           GetEdgeStart(EDGE_X_HH), GetEdgeStart(EDGE_X_HH) + 1u);
+  AddStrip(pwIndex, CORNER_HLL, m_wFirstFace + FACE_POINT_XH_HLL,
+           GetFaceStart(BORDER_XH_ZL), GetFaceStart(BORDER_XH_YL),
+           GetEdgeStart(EDGE_Y_HL) + 1u, GetEdgeStart(EDGE_Y_HL),
+           GetEdgeStart(EDGE_Z_HL), GetEdgeStart(EDGE_Z_HL) + 1u);
+  AddStrip(pwIndex, CORNER_HLL, m_wFirstFace + FACE_POINT_YL_HLL,
+           GetFaceStart(BORDER_YL_XH), GetFaceEnd(BORDER_YL_ZL),
+           GetEdgeStart(EDGE_Z_HL) + 1u, GetEdgeStart(EDGE_Z_HL),
+           GetEdgeEnd(EDGE_X_LL), GetEdgeEnd(EDGE_X_LL) - 1u);
+  AddStrip(pwIndex, CORNER_HLL, m_wFirstFace + FACE_POINT_ZL_HLL,
+           GetFaceEnd(BORDER_ZL_YL), GetFaceStart(BORDER_ZL_XH),
+           GetEdgeEnd(EDGE_X_LL) - 1u, GetEdgeEnd(EDGE_X_LL),
+           GetEdgeStart(EDGE_Y_HL), GetEdgeStart(EDGE_Y_HL) + 1u);
+  AddStrip(pwIndex, CORNER_HLH, m_wFirstFace + FACE_POINT_ZH_HLH,
+           GetFaceStart(BORDER_ZH_XH), GetFaceEnd(BORDER_ZH_YL),
+           GetEdgeStart(EDGE_Y_HH) + 1u, GetEdgeStart(EDGE_Y_HH),
+           GetEdgeEnd(EDGE_X_LH), GetEdgeEnd(EDGE_X_LH) - 1u);
+  AddStrip(pwIndex, CORNER_HLH, m_wFirstFace + FACE_POINT_YL_HLH,
+           GetFaceEnd(BORDER_YL_ZH), GetFaceEnd(BORDER_YL_XH),
+           GetEdgeEnd(EDGE_X_LH) - 1u, GetEdgeEnd(EDGE_X_LH),
+           GetEdgeEnd(EDGE_Z_HL), GetEdgeEnd(EDGE_Z_HL) - 1u);
+  AddStrip(pwIndex, CORNER_HLH, m_wFirstFace + FACE_POINT_XH_HLH,
+           GetFaceEnd(BORDER_XH_YL), GetFaceStart(BORDER_XH_ZH),
+           GetEdgeEnd(EDGE_Z_HL) - 1u, GetEdgeEnd(EDGE_Z_HL),
+           GetEdgeStart(EDGE_Y_HH), GetEdgeStart(EDGE_Y_HH) + 1u);
+  AddStrip(pwIndex, CORNER_HHL, m_wFirstFace + FACE_POINT_YH_HHL,
+           GetFaceEnd(BORDER_YH_ZL), GetFaceStart(BORDER_YH_XH),
+           GetEdgeEnd(EDGE_X_HL) - 1u, GetEdgeEnd(EDGE_X_HL),
+           GetEdgeStart(EDGE_Z_HH), GetEdgeStart(EDGE_Z_HH) + 1u);
+  AddStrip(pwIndex, CORNER_HHL, m_wFirstFace + FACE_POINT_XH_HHL,
+           GetFaceStart(BORDER_XH_YH), GetFaceEnd(BORDER_XH_ZL),
+           GetEdgeStart(EDGE_Z_HH) + 1u, GetEdgeStart(EDGE_Z_HH),
+           GetEdgeEnd(EDGE_Y_HL), GetEdgeEnd(EDGE_Y_HL) - 1u);
+  AddStrip(pwIndex, CORNER_HHL, m_wFirstFace + FACE_POINT_ZL_HHL,
+           GetFaceEnd(BORDER_ZL_XH), GetFaceEnd(BORDER_ZL_YH),
+           GetEdgeEnd(EDGE_Y_HL) - 1u, GetEdgeEnd(EDGE_Y_HL),
+           GetEdgeEnd(EDGE_X_HL), GetEdgeEnd(EDGE_X_HL) - 1u);
+  AddStrip(pwIndex, CORNER_HHH, m_wFirstFace + FACE_POINT_YH_HHH,
+           GetFaceEnd(BORDER_YH_XH), GetFaceEnd(BORDER_YH_ZH),
+           GetEdgeEnd(EDGE_Z_HH) - 1u, GetEdgeEnd(EDGE_Z_HH),
+           GetEdgeEnd(EDGE_X_HH), GetEdgeEnd(EDGE_X_HH) - 1u);
+  AddStrip(pwIndex, CORNER_HHH, m_wFirstFace + FACE_POINT_ZH_HHH,
+           GetFaceEnd(BORDER_ZH_YH), GetFaceEnd(BORDER_ZH_XH),
+           GetEdgeEnd(EDGE_X_HH) - 1u, GetEdgeEnd(EDGE_X_HH),
+           GetEdgeEnd(EDGE_Y_HH), GetEdgeEnd(EDGE_Y_HH) - 1u);
+  AddStrip(pwIndex, CORNER_HHH, m_wFirstFace + FACE_POINT_XH_HHH,
+           GetFaceEnd(BORDER_XH_ZH), GetFaceEnd(BORDER_XH_YH),
+           GetEdgeEnd(EDGE_Y_HH) - 1u, GetEdgeEnd(EDGE_Y_HH),
+           GetEdgeEnd(EDGE_Z_HH), GetEdgeEnd(EDGE_Z_HH) - 1u);
 }
 
 // inline functions of the class
@@ -372,8 +432,8 @@ void CDxRoundBox::SetFace(WORD wFace, const float* pfFrom,
                           unsigned int uPitch) {
   WORD wVertex = GetFaceStart(wFace);
   DWORD* pdwTo = &m_cDataArray.m_pacList[wVertex * m_uStride];
-  unsigned int uBytes = m_uStride * 4;
-  for (unsigned int i = 0; i < m_wFacePoints; i++) {
+  unsigned int uBytes = m_uStride * sizeof(DWORD);
+  for (unsigned int i = 0u; i < m_wFacePoints; i++) {
     memcpy(pdwTo, pfFrom, uBytes);
     pdwTo = (DWORD*)((BYTE*)pdwTo + uBytes);
     pfFrom += uPitch;
@@ -384,5 +444,5 @@ void CDxRoundBox::SetFace(WORD wFace, const float* pfFrom,
 // ?SetFaceVertex@CDxRoundBox@@QAEXGPBM@Z
 void CDxRoundBox::SetFaceVertex(WORD wIndex, const float* pfFrom) {
   memcpy(&m_cDataArray.m_pacList[(m_wFirstFace + wIndex) * m_uStride], pfFrom,
-         m_uStride * 4);
+         m_uStride * sizeof(DWORD));
 }

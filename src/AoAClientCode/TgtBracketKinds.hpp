@@ -1,5 +1,5 @@
 // The other shapes a target bracket can have (0x45FF60-0x4615DF, after
-// KeyMgr's code). Placeholder names; the original file isn't known.
+// KeyMgr's code). The original file isn't known.
 #ifndef TGTBRACKETKINDS_HPP
 #define TGTBRACKETKINDS_HPP
 

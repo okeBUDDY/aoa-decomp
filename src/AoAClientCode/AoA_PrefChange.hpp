@@ -1,13 +1,13 @@
 // Named blocks of saved settings (AoA_PrefChange.cpp): a list of data streams
-// keyed by name, saved as one block. The class name is a placeholder.
+// keyed by name, saved as one block.
 #ifndef AOA_PREFCHANGE_HPP
 #define AOA_PREFCHANGE_HPP
 
 #include "DataStream.hpp"
 #include "LinkList.hpp"
 
-#define PREFCHANGEDATAID 0x943FC785
-#define PREFCHANGEDATAVER 1
+#define PREFCHANGEDATAID 0x943FC785u
+#define PREFCHANGEDATAVER 1u
 
 class CPrefChange : public CLinkIDList<CDataStream, CStr> {
  public:

@@ -8,17 +8,32 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
-#define AIM_SIZE \
-  128  // of a texture; in the picture the lit parts lie that far to the right
+// of a texture; in the picture the lit parts lie that far to the right
+#define AIM_SIZE 128
 #define AIM_WIDTH 128
 #define AIM_HEIGHT 80
-#define LOCK_TOP \
-  128  // where the 16 rows of the missile lock begin in the picture
+// where the 16 rows of the missile lock begin in the picture
+#define LOCK_TOP 128
 #define LOCK_WIDTH 50
 #define LOCK_HEIGHT 8
 #define PICTURE_SCREEN 800  // the pictures are made for a screen of this width
-#define NEAR_MISSILE 8000
-#define FAR_MISSILE 25000
+#define NEAR_MISSILE 8000u
+#define FAR_MISSILE 25000u
+// left, top, width and height of the lights in the picture, two in front and
+// two behind
+#define MISSILE_LEFT_RECT 0, 8, 34, 42
+#define MISSILE_RIGHT_RECT 94, 8, 34, 42
+#define MISSILE_BACK_RIGHT_RECT 72, 51, 47, 29
+#define MISSILE_BACK_LEFT_RECT 9, 51, 47, 29
+#define SHIP_TOP_LEFT_RECT 43, 26, 14, 14
+#define SHIP_TOP_RIGHT_RECT 71, 26, 14, 14
+#define SHIP_BOTTOM_LEFT_RECT 43, 40, 14, 14
+#define SHIP_BOTTOM_RIGHT_RECT 71, 40, 14, 14
+#define LOCK_TEXT_COLOR 0xFFFF0000u
+#define LOCK_RISE 5  // of the lock's text over the aim's lower edge
+#define LOCK_STEPS_MASK 15
+#define SLOW_BLINK 3u  // for far missiles
+#define BLINK_SHIFT 7  // a light's time runs in steps of 128 ms
 
 extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x6077CC
@@ -45,9 +60,10 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   m_pc3D = pc3D;
 
   g_cLog.Printf("(CDxCenterAim) creating texture...");
-  SetFormat(32, 8);
-  g_pcGfx->GetImageMgr()->AddTex(this, AIM_SIZE, AIM_SIZE, 32, true);
-  CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
+  SetFormat(ALPHA_COLOR_BITS, FULL_ALPHA_BITS);
+  g_pcGfx->GetImageMgr()->AddTex(this, AIM_SIZE, AIM_SIZE, ALPHA_COLOR_BITS,
+                                 true);
+  CDxSurface* pcTextureSurface = GetFrame(0u)->m_pcSurface;
 #line 43
   AOA_ASSERT(pcTextureSurface);
 
@@ -60,13 +76,13 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   AOA_ASSERT(pcImageSurface);
 
   SRect rcImage(0, 0, AIM_WIDTH - 1, AIM_HEIGHT - 1);
-  SRect rcBlock = *GetFrameRect(0);
+  SRect rcBlock = *GetFrameRect(0u);
   g_cLog.Printf(
       "(CDxCenterAim) TextureID(%s:%d) BlockID(%d) BlockRect(%d %d %d %d) "
       "ExtentSize(%d %d)",
       GetTexName(), GetTexID(), GetBlockID(), rcBlock.left, rcBlock.top,
-      rcBlock.right, rcBlock.bottom, Width(*GetTextureRect(0)),
-      Height(*GetTextureRect(0)));
+      rcBlock.right, rcBlock.bottom, Width(*GetTextureRect(0u)),
+      Height(*GetTextureRect(0u)));
   rcBlock.right = rcBlock.left + (AIM_WIDTH - 1);
   rcBlock.bottom = rcBlock.top + (AIM_HEIGHT - 1);
 
@@ -81,22 +97,22 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   SRect rcScreen;
   rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1,
                       (iScreenHeight - iHeight) >> 1, iWidth, iHeight);
-  m_cAimMesh.Setup(true, true, false, 1);
+  m_cAimMesh.Setup(true, true, false, 1u);
   m_cAimMesh.Enable(true);
   m_cAimMesh.SetPosition(0, &rcScreen, 0.0f, 1.0f);
   const SRect& rcArea = pcTextureSurface->m_rcArea;
   m_cAimMesh.SetTexRect(0, 0, &rcBlock, (float)rcArea.GetWidth(),
                         (float)rcArea.GetHeight());
-  m_cAimMesh.SetColor(0, 4, 0xFFFFFFFF);
+  m_cAimMesh.SetColor(0, RECT_CORNERS, COLOR_WHITE);
 
-  m_asMissiles[0].m_rcLit.SetPosSize(0, 8, 34, 42);
-  m_asMissiles[1].m_rcLit.SetPosSize(94, 8, 34, 42);
-  m_asMissiles[2].m_rcLit.SetPosSize(72, 51, 47, 29);
-  m_asMissiles[3].m_rcLit.SetPosSize(9, 51, 47, 29);
-  m_asShips[0].m_rcLit.SetPosSize(43, 26, 14, 14);
-  m_asShips[1].m_rcLit.SetPosSize(71, 26, 14, 14);
-  m_asShips[2].m_rcLit.SetPosSize(43, 40, 14, 14);
-  m_asShips[3].m_rcLit.SetPosSize(71, 40, 14, 14);
+  m_asMissiles[0].m_rcLit.SetPosSize(MISSILE_LEFT_RECT);
+  m_asMissiles[1].m_rcLit.SetPosSize(MISSILE_RIGHT_RECT);
+  m_asMissiles[2].m_rcLit.SetPosSize(MISSILE_BACK_RIGHT_RECT);
+  m_asMissiles[3].m_rcLit.SetPosSize(MISSILE_BACK_LEFT_RECT);
+  m_asShips[0].m_rcLit.SetPosSize(SHIP_TOP_LEFT_RECT);
+  m_asShips[1].m_rcLit.SetPosSize(SHIP_TOP_RIGHT_RECT);
+  m_asShips[2].m_rcLit.SetPosSize(SHIP_BOTTOM_LEFT_RECT);
+  m_asShips[3].m_rcLit.SetPosSize(SHIP_BOTTOM_RIGHT_RECT);
   for (int i = 0; i < MAX_WARNINGS; i++) {
     SetPoint(m_asMissiles[i].m_ptDest,
              m_asMissiles[i].m_rcLit.left + rcBlock.left,
@@ -108,20 +124,21 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   }
 
   g_cLog.Printf("(CDxCenterAim) initializing missile lock texture...");
-  m_cLockTexView.SetFormat(32, 8);
-  g_pcGfx->GetImageMgr()->AddTex(&m_cLockTexView, AIM_SIZE, AIM_SIZE, 32, true);
+  m_cLockTexView.SetFormat(ALPHA_COLOR_BITS, FULL_ALPHA_BITS);
+  g_pcGfx->GetImageMgr()->AddTex(&m_cLockTexView, AIM_SIZE, AIM_SIZE,
+                                 ALPHA_COLOR_BITS, true);
 #line 110
   AOA_ASSERT(m_cLockTexView.GetTexRef());
-  pcTextureSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
+  pcTextureSurface = m_cLockTexView.GetFrame(0u)->m_pcSurface;
   AOA_ASSERT(pcTextureSurface);
-  rcBlock = *m_cLockTexView.GetFrameRect(0);
+  rcBlock = *m_cLockTexView.GetFrameRect(0u);
   g_cLog.Printf(
       "(CDxCenterAim) TextureID(%d) BlockID(%d) BlockRect(%d %d %d %d) "
       "ExtentSize(%d %d)",
       m_cLockTexView.GetTexID(), m_cLockTexView.GetBlockID(), rcBlock.left,
       rcBlock.top, rcBlock.right, rcBlock.bottom,
-      Width(*m_cLockTexView.GetTextureRect(0)),
-      Height(*m_cLockTexView.GetTextureRect(0)));
+      Width(*m_cLockTexView.GetTextureRect(0u)),
+      Height(*m_cLockTexView.GetTextureRect(0u)));
   rcBlock.right = rcBlock.left + (LOCK_WIDTH - 1);
   rcBlock.bottom = rcBlock.top + (LOCK_HEIGHT - 1);
   POINT& rptLock = m_ptLock;
@@ -135,9 +152,9 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   pcImageSurface->Blit(pcTextureSurface, &rptLock, &rrcLock);
 
   g_cLog.Printf("(CDxCenterAim) initializing missile lock mesh...");
-  m_cLockMesh.Setup(true, true, false, 1);
+  m_cLockMesh.Setup(true, true, false, 1u);
   int iVertex = m_cLockMesh.Enable(true);
-  int iBelow = (iHeight >> 1) - 5;
+  int iBelow = (iHeight >> 1) - LOCK_RISE;
   iWidth = rcBlock.GetWidth() * iScreenWidth / PICTURE_SCREEN;
   iHeight = rcBlock.GetHeight() * iScreenWidth / PICTURE_SCREEN;
   rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1,
@@ -146,14 +163,14 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   m_cLockMesh.SetPosition(iVertex, &rcScreen, 0.0f, 1.0f);
   m_cLockMesh.SetTexRect(0, 0, &rcBlock, (float)rcArea.GetWidth(),
                          (float)rcArea.GetHeight());
-  m_cLockMesh.SetColor(iVertex, 4, 0xFFFF0000);
+  m_cLockMesh.SetColor(iVertex, RECT_CORNERS, LOCK_TEXT_COLOR);
   g_cLog.Printf("(CDxCenterAim) done...");
 }
 
 // FUNCTION: AOA_2_8_0 0x523570
 // ?OnRestore@CDxCenterAim@@UAEXXZ
 void CDxCenterAim::OnRestore() {
-  CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
+  CDxSurface* pcTextureSurface = GetFrame(0u)->m_pcSurface;
 #line 146
   AOA_ASSERT(pcTextureSurface);
   CDxSurface* pcImageSurface =
@@ -162,7 +179,7 @@ void CDxCenterAim::OnRestore() {
 
   SRect rcImage;
   rcImage.Set(0, 0, AIM_WIDTH - 1, AIM_HEIGHT - 1);
-  SRect rcBlock = *GetFrameRect(0);
+  SRect rcBlock = *GetFrameRect(0u);
   pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top),
                        &rcImage);
 }
@@ -174,14 +191,14 @@ void CDxCenterAim::Update() {
   CDxSurface* pcImageSurface =
       g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
   AOA_ASSERT(pcImageSurface);
-  CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
+  CDxSurface* pcTextureSurface = GetFrame(0u)->m_pcSurface;
 
-  unsigned int uTime = dwNow >> 7;
+  unsigned int uTime = dwNow >> BLINK_SHIFT;
 
   for (int i = 0; i < MAX_WARNINGS; i++) {
     SWarning& rsWarning = m_asMissiles[i];
     if (rsWarning.m_pcShip == NULL) continue;
-    bool bLit = uTime % (1 << rsWarning.m_uBlink) < rsWarning.m_uBlink;
+    bool bLit = uTime % (1u << rsWarning.m_uBlink) < rsWarning.m_uBlink;
     if (rsWarning.m_bLit == bLit) continue;
     if (bLit) {
       pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest,
@@ -196,26 +213,26 @@ void CDxCenterAim::Update() {
       unsigned int uDist =
           (unsigned int)rsWarning.m_pcShip->m_pcGfxObj->m_fDist;
       if (uDist < NEAR_MISSILE)
-        rsWarning.m_uBlink = 1;
+        rsWarning.m_uBlink = 1u;
       else if (uDist > FAR_MISSILE)
-        rsWarning.m_uBlink = 3;
+        rsWarning.m_uBlink = SLOW_BLINK;
       else
         rsWarning.m_uBlink =
-            (uDist - NEAR_MISSILE) * 2 / (FAR_MISSILE - NEAR_MISSILE) + 1;
+            (uDist - NEAR_MISSILE) * 2u / (FAR_MISSILE - NEAR_MISSILE) + 1u;
     }
   }
 
   for (int j = 0; j < MAX_WARNINGS; j++) {
     SWarning& rsWarning = m_asShips[j];
     if (rsWarning.m_pcShip == NULL) continue;
-    if (uTime & 1) {
+    if (uTime & 1u) {
       pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest,
                            &rsWarning.m_rcLit);
       rsWarning.m_bLit = true;
     } else if (rsWarning.m_bLit) {
       rsWarning.m_pcShip = NULL;
-      rsWarning.m_dwTime = 0;
-      rsWarning.m_uBlink = 0;
+      rsWarning.m_dwTime = 0u;
+      rsWarning.m_uBlink = 0u;
       rsWarning.m_bLit = false;
       SRect rcOff;
       rsWarning.GetOffRect(&rcOff);
@@ -224,8 +241,8 @@ void CDxCenterAim::Update() {
   }
 
   if (s_iLockShown != g_iMissileLock) {
-    CDxSurface* pcLockSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
-    int iRow = (g_iMissileLock & 15) * LOCK_HEIGHT;
+    CDxSurface* pcLockSurface = m_cLockTexView.GetFrame(0u)->m_pcSurface;
+    int iRow = (g_iMissileLock & LOCK_STEPS_MASK) * LOCK_HEIGHT;
     SRect rcImage = m_rcLock;
     rcImage.top += iRow;
     rcImage.bottom += iRow;
@@ -237,29 +254,29 @@ void CDxCenterAim::Update() {
 // FUNCTION: AOA_2_8_0 0x5238E0
 // ?Draw@CDxCenterAim@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxCenterAim::Draw(IDirect3DDevice7* piDevice) {
-  Select(0);
+  Select(0u);
   CDxStageStates& rcStageStates = m_pc3D->m_cStageStates;
   CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-  m_cAimMesh.Draw(piDevice, 0);
-  m_cLockTexView.Select(0);
-  m_cLockMesh.Draw(piDevice, 0);
+  m_cAimMesh.Draw(piDevice, 0u);
+  m_cLockTexView.Select(0u);
+  m_cLockMesh.Draw(piDevice, 0u);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
 inline int CDxCenterAim::AddMissile(CGameShip* pcMissile, DWORD dwTime) {
-  for (unsigned int i = 0; i < MAX_WARNINGS; i++) {
+  for (unsigned int i = 0u; i < MAX_WARNINGS; i++) {
     if (m_asMissiles[i].m_pcShip == NULL) {
       SWarning* psWarning = &m_asMissiles[i];
       psWarning->m_pcShip = pcMissile;
       psWarning->m_dwTime = dwTime;
-      psWarning->m_uBlink = 3;
+      psWarning->m_uBlink = SLOW_BLINK;
       psWarning->m_bLit = false;
       return i;
     }
@@ -282,19 +299,19 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip) {
   CPtrDNode<CGameShip>* pcNode = m_cWaiting.FindNode(pcShip);
   if (pcNode) delete pcNode;
   int iFree = -1;
-  for (unsigned int i = 0; i < MAX_WARNINGS; i++) {
+  for (unsigned int i = 0u; i < MAX_WARNINGS; i++) {
     if (m_asMissiles[i].m_pcShip == pcShip) {
       iFree = i;
       SWarning* psWarning = &m_asMissiles[i];
       psWarning->m_pcShip = NULL;
-      psWarning->m_dwTime = 0;
-      psWarning->m_uBlink = 0;
+      psWarning->m_dwTime = 0u;
+      psWarning->m_uBlink = 0u;
       psWarning->m_bLit = false;
       CDxSurface* pcImageSurface =
           g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 355
       AOA_ASSERT(pcImageSurface);
-      CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
+      CDxSurface* pcTextureSurface = GetFrame(0u)->m_pcSurface;
       SRect rcOff;
       psWarning->GetOffRect(&rcOff);
       pcImageSurface->Blit(pcTextureSurface, &psWarning->m_ptDest, &rcOff);
@@ -310,12 +327,12 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip) {
 // ?OnShipInRange@CDxCenterAim@@UAEXPAVCGameShip@@@Z
 void CDxCenterAim::OnShipInRange(CGameShip* pcShip) {
   // two lights for what is in front, two for what is behind
-  unsigned int uFirst = 0;
-  unsigned int uLast = 3;
+  unsigned int uFirst = 0u;
+  unsigned int uLast = MAX_WARNINGS - 1;
   if (pcShip->m_pcGfxObj->m_bInView)
-    uLast = 1;
+    uLast = 1u;
   else
-    uFirst = 2;
+    uFirst = 2u;
   int iFree = -1;
   for (unsigned int i = uFirst; i <= uLast; i++) {
     if (m_asShips[i].m_pcShip == pcShip) return;
@@ -325,7 +342,7 @@ void CDxCenterAim::OnShipInRange(CGameShip* pcShip) {
     SWarning* psWarning = &m_asShips[iFree];
     psWarning->m_pcShip = pcShip;
     psWarning->m_dwTime = g_pcTime->GetNow();
-    psWarning->m_uBlink = 1;
+    psWarning->m_uBlink = 1u;
     psWarning->m_bLit = false;
   }
 }

@@ -1,6 +1,6 @@
 // The object database (D:\dv\aoa\Src\AoADBaseCode\AoA_ObjDBase.cpp): named
 // objects, ship types, ship systems and missions, loaded from data files when
-// they are first asked for. The class name is a placeholder.
+// they are first asked for.
 #include "AoAGame.h"
 #include "AoA_MissionData.hpp"
 #include "AoA_Notify.hpp"
@@ -18,7 +18,7 @@
 CResMgr g_cResMgr;
 
 // GLOBAL: AOA_2_8_0 0x5DA2A0
-static unsigned int s_uNextId = 1;
+static unsigned int s_uNextId = 1u;
 
 // FUNCTION: AOA_2_8_0 0x4CDE70
 // ??1SOdbRecord@@QAE@XZ
@@ -120,8 +120,8 @@ void SOdbRecord::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4CE340
 // ??0CResMgr@@QAE@XZ
 CResMgr::CResMgr() : m_cListeners(true) {
-  m_dwUnk54 = 0;
-  m_iUnk58 = -1;
+  m_dwUnused = 0u;
+  m_iUnused = -1;
   m_bClosing = false;
   m_psIndex = NULL;
 }
@@ -135,8 +135,8 @@ CResMgr::~CResMgr() {
   m_bClosing = true;
   RemoveRecords();
   m_bClosing = false;
-  Notify(0, ODBLINK_CHANGED, 0);
-  for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+  Notify(0u, ODBLINK_CHANGED, 0u);
+  for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
     m_cListeners[i]->OnClose();
   SAFE_DELETE(m_psIndex);
 }
@@ -177,8 +177,8 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType,
     }
   }
   if (!m_bClosing) {
-    Notify(0, ODBLINK_CHANGED, 0);
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+    Notify(0u, ODBLINK_CHANGED, 0u);
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
       m_cListeners[i]->OnRecord(iType, psRecord->m_cName,
                                 psRecord->pcVoidUnionPtr);
   }
@@ -189,7 +189,7 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType,
 // ?GetType@CResMgr@@QAEHAAVCStr@@@Z
 int CResMgr::GetType(CStr& rcName) {
   const char* pcStart = rcName.Str();
-  const char* pcDot = pcStart + rcName.GetLength() - 1;
+  const char* pcDot = pcStart + rcName.GetLength() - 1u;
   while (pcDot != pcStart && *pcDot != '.') pcDot--;
   if (pcDot == pcStart) return 0;
   int iType = 0;
@@ -236,9 +236,9 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
 #line 500
   AOA_ASSERT(pcDataHdlr->IsValid());
   AddDataHdlr(pcDataHdlr, cFile);
-  CStr cName(0x40u);
+  CStr cName((unsigned int)OBJECT_NAME_LEN);
   SDataEntry sEntry;
-  for (unsigned int i = 0; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
+  for (unsigned int i = 0u; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
     if (strcmp(sEntry.m_acName, "DataBaseIndex") == 0) {
       SAFE_DELETE(m_psIndex);
       unsigned int uSize;
@@ -248,7 +248,7 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
       cName.Set(sEntry.m_acName);
       int iType = GetType(cName);
       if (iType) {
-        SOdbRecord* psRecord = AddRecord(false, iType, 0, cName);
+        SOdbRecord* psRecord = AddRecord(false, iType, 0u, cName);
         psRecord->m_cFile = cFile;
       }
     }
@@ -269,24 +269,24 @@ CDataHandler* CResMgr::GetDataHdlr(const char* pcFile) {
 // ?GetNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
 void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase) {
   CDataHandler* pcDataHdlr = GetDataHdlr(CStr(pcDataBase));
-  CStr cName(0x40u);
+  CStr cName((unsigned int)OBJECT_NAME_LEN);
   SDataEntry sEntry;
-  for (unsigned int i = 0; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
+  for (unsigned int i = 0u; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
     cName.Set(sEntry.m_acName);
     if (GetType(cName) == ODBTYPE_SCENEOBJ) {
       SOdbRecord* psRecord = FindRecord(ODBTYPE_SCENEOBJ, cName);
       if (!psRecord || !psRecord->pcVoidUnionPtr) {
-        unsigned int uSize = 0;
+        unsigned int uSize = 0u;
         char* pcData = pcDataHdlr->GetEntry(i, &uSize);
         CDataStream cStream;
         cStream.SetBuffer(pcData, uSize);
-        psRecord = AddRecord(false, ODBTYPE_SCENEOBJ, 0, cName);
+        psRecord = AddRecord(false, ODBTYPE_SCENEOBJ, 0u, cName);
         psRecord->Read(cStream);
       }
       CSceneObj* pcSceneObj = psRecord->GetSceneObj();
       if (!pcSceneObj) return;
       if (pcSceneObj->GetRole() == SCENEROLE_FIGHTER)
-        pcNames->Add(1, pcSceneObj->GetTypeNamePtr());
+        pcNames->Add(1u, pcSceneObj->GetTypeNamePtr());
     }
   }
 }
@@ -300,10 +300,10 @@ CSceneObj* CResMgr::FindObjType(const char* pcName) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 804
       AOA_ASSERT(pcDataHdlr);
-      CStr cName(0x40, CStr::CLEAR_BUFFER);
+      CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
       SetExt(cName, "Sco");
-      unsigned int uSize = 0;
+      unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {
         CDataStream cStream;
@@ -320,7 +320,7 @@ CSceneObj* CResMgr::FindObjType(const char* pcName) {
 // ?FindObjType@CResMgr@@QAEPAVCSceneObj@@I@Z
 CSceneObj* CResMgr::FindObjType(unsigned int uId) {
   if (m_psIndex && (uId & ITEMID_OBJECT)) {
-    for (unsigned int i = 0; i < m_uIndexCount; i++) {
+    for (unsigned int i = 0u; i < m_uIndexCount; i++) {
       if (uId == m_psIndex[i].m_uId) return FindObjType(m_psIndex[i].m_acName);
     }
   }
@@ -336,10 +336,10 @@ void* CResMgr::Load(const char* pcName) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 885
       AOA_ASSERT(pcDataHdlr);
-      CStr cName(0x40, CStr::CLEAR_BUFFER);
+      CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
       SetExt(cName, "Gob");
-      unsigned int uSize = 0;
+      unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {
         CDataStream cStream;
@@ -361,10 +361,10 @@ CShipSystem* CResMgr::FindSystem(const char* pcName) {
       CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 1102
       AOA_ASSERT(pcDataHdlr);
-      CStr cName(0x40, CStr::CLEAR_BUFFER);
+      CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
       SetExt(cName, "Shs");
-      unsigned int uSize = 0;
+      unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {
         CDataStream cStream;
@@ -381,7 +381,7 @@ CShipSystem* CResMgr::FindSystem(const char* pcName) {
 // ?FindSystem@CResMgr@@QAEPAVCShipSystem@@I@Z
 CShipSystem* CResMgr::FindSystem(unsigned int uId) {
   if (m_psIndex && (uId & ITEMID_SYSTEM)) {
-    for (unsigned int i = 0; i < m_uIndexCount; i++) {
+    for (unsigned int i = 0u; i < m_uIndexCount; i++) {
       if (uId == m_psIndex[i].m_uId) return FindSystem(m_psIndex[i].m_acName);
     }
   }

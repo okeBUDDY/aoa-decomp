@@ -1,5 +1,5 @@
 // AoAClientCode\ShipSysBar.cpp: a bar for one ship system, with the markers
-// that the player drags. Placeholder names.
+// that the player drags.
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -12,7 +12,45 @@
 #include "ShipSysView.hpp"
 #pragma hdrstop
 #include "ShipSysBar.hpp"
-#line 200 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#line 162 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+
+#define START_RANGE 100.0f
+#define SIDE_BORDER 4
+#define TOP_BORDER 1
+#define MARK_NAME_LEN 32u
+#define MARK_BACK_COLOR 0, 0x5A, 0x5A
+
+// rows inside the bar
+#define GROOVE_TOP 2  // the lines above and below the bar
+#define GROOVE_BOTTOM 3
+#define WANTED_SPACE 6  // around the parts for the wanted and the spare power
+#define LEVEL_SPACE 10  // around the level
+#define POWER_MARK_TOP 3
+#define POWER_MARK_BOTTOM 5
+#define LEVEL_MARK_TOP 4
+#define LEVEL_MARK_SPACE 9
+#define LIMIT_MARK_TOP 2
+#define MARK_HEIGHT 7
+#define MARK_ENDS_WIDTH 3
+#define GROUND_COLOR 0x0Au, 0x0Au, 0x0Au
+#define FRAME_COLOR 0x38u, 0x35u, 0x29u
+// where the level meets the power
+#define LEVEL_BRIGHT_COLOR 0x8Eu, 0x72u, 0x12u
+#define OVER_DARK_COLOR 0x46u, 0x32u, 0x27u
+#define GROOVE_COLOR 0x48u, 0x3Au, 0x09u
+#define WANTED_COLOR 0x47u, 0x38u, 0x2Au
+#define SPARE_COLOR 0x35u, 0x2Au, 0x1Fu
+#define POWER_COLOR 0x38u, 0x38u, 0x38u
+#define SIDES_UNUSED_COLOR 0x43u, 0x4Du, 0x5Cu
+#define SAND_UNUSED_COLOR 0x98u, 0x90u, 0x6Fu
+#define YELLOW_UNUSED_COLOR 0xFFu, 0xCFu, 0x22u
+#define TEAL_UNUSED_COLOR 0x00u, 0x5Au, 0x5Au
+#define POWER_PART_TALLER 4  // than the ground of the part below the least
+#define POWER_GROOVE_TOP 3   // the lines that close the part for the power
+#define POWER_GROOVE_BOTTOM 5
+#define SPARE_PART_WIDER 3  // it goes on below the mark for the most
+#define LEVEL_EDGE_BOTTOM 6
+#define LOWER_NOTCH 6  // of the marks for the least and the most
 
 // FUNCTION: AOA_2_8_0 0x4284E0
 // ??0CShipSysBar@@QAE@XZ
@@ -24,37 +62,37 @@ CShipSysBar::CShipSysBar(const CStr& rcName, CShipSystem* pcSystem)
     : m_cPos(true) {
   Setup();
   m_cText.Set(rcName.Str());
-  CShipSysView::SetLinker(pcSystem, 0);
+  CShipSysView::SetLinker(pcSystem, 0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x4287C0
 // ?Setup@CShipSysBar@@QAEXXZ
 void CShipSysBar::Setup() {
   m_fMin = 0;
-  m_fMax = 100.0f;
+  m_fMax = START_RANGE;
   memset(&m_sState, 0, sizeof(m_sState));
   SetSizable(true, false);
-  m_uDivWidth = 5;
-  SetOffset(2, 0);
-  SetBorder(4, 1, NULL);
-  m_cColors.Set(17, NULL);
-  m_cColors[SYSBAR_GROUND].SetRGB(0x0A, 0x0A, 0x0A);
-  m_cColors[SYSBAR_FRAME].SetRGB(0x38, 0x35, 0x29);
-  m_cColors[2].SetRGB(0x43, 0x4D, 0x5C);
-  m_cColors[3].SetRGB(0x98, 0x90, 0x6F);
-  m_cColors[SYSBAR_LEVEL_LEFT].SetRGB(0x0A, 0x0A, 0x0A);
-  m_cColors[SYSBAR_LEVEL_RIGHT].SetRGB(0x8E, 0x72, 0x12);
-  m_cColors[SYSBAR_OVER_LEFT].SetRGB(0x8E, 0x72, 0x12);
-  m_cColors[SYSBAR_OVER_RIGHT].SetRGB(0x46, 0x32, 0x27);
-  m_cColors[SYSBAR_GROOVE].SetRGB(0x48, 0x3A, 0x09);
-  m_cColors[9].SetRGB(0xA0, 0x17, 0x0D);
-  m_cColors[SYSBAR_LEVEL_EDGE].SetRGB(0x34, 0x36, 0x4A);
-  m_cColors[SYSBAR_WANTED].SetRGB(0x47, 0x38, 0x2A);
-  m_cColors[SYSBAR_SPARE].SetRGB(0x35, 0x2A, 0x1F);
-  m_cColors[SYSBAR_POWER].SetRGB(0x38, 0x38, 0x38);
-  m_cColors[14].SetRGB(0xFF, 0xCF, 0x22);
-  m_cColors[15].SetRGB(0x41, 0xE7, 0x0D);
-  m_cColors[16].SetRGB(0x00, 0x5A, 0x5A);
+  m_uDivWidth = BAR_MARK_WIDTH;
+  SetOffset(BAR_MARK_WIDTH / 2u, 0);
+  SetBorder(SIDE_BORDER, TOP_BORDER, NULL);
+  m_cColors.Set(SYSBAR_COLORS, NULL);
+  m_cColors[SYSBAR_GROUND].SetRGB(GROUND_COLOR);
+  m_cColors[SYSBAR_FRAME].SetRGB(FRAME_COLOR);
+  m_cColors[SYSBAR_SIDES_UNUSED].SetRGB(SIDES_UNUSED_COLOR);
+  m_cColors[SYSBAR_SAND_UNUSED].SetRGB(SAND_UNUSED_COLOR);
+  m_cColors[SYSBAR_LEVEL_LEFT].SetRGB(GROUND_COLOR);
+  m_cColors[SYSBAR_LEVEL_RIGHT].SetRGB(LEVEL_BRIGHT_COLOR);
+  m_cColors[SYSBAR_OVER_LEFT].SetRGB(LEVEL_BRIGHT_COLOR);
+  m_cColors[SYSBAR_OVER_RIGHT].SetRGB(OVER_DARK_COLOR);
+  m_cColors[SYSBAR_GROOVE].SetRGB(GROOVE_COLOR);
+  m_cColors[SYSBAR_LEVEL_LINE_UNUSED].SetRGB(LEVEL_LINE_COLOR);
+  m_cColors[SYSBAR_LEVEL_EDGE].SetRGB(LEVEL_EDGE_COLOR);
+  m_cColors[SYSBAR_WANTED].SetRGB(WANTED_COLOR);
+  m_cColors[SYSBAR_SPARE].SetRGB(SPARE_COLOR);
+  m_cColors[SYSBAR_POWER].SetRGB(POWER_COLOR);
+  m_cColors[SYSBAR_YELLOW_UNUSED].SetRGB(YELLOW_UNUSED_COLOR);
+  m_cColors[SYSBAR_WANT_LINE_UNUSED].SetRGB(WANT_LINE_COLOR);
+  m_cColors[SYSBAR_TEAL_UNUSED].SetRGB(TEAL_UNUSED_COLOR);
 }
 
 // Compiled from the headers in this file.
@@ -70,7 +108,7 @@ void CShipSysBar::InitDividers() {
   m_cDividerList.Set(ceNumDivs, NULL);
   m_cPos.Set(ceNumDivs, NULL);
   m_cPos.SetBytes();
-  CStr cName(32);
+  CStr cName(MARK_NAME_LEN);
   for (int i = 0; i < ceNumDivs; i++) {
     CBarDivider* pcDivider;
     switch (i) {
@@ -106,7 +144,7 @@ void CShipSysBar::InitDividers() {
     pcDivider->ClearBackColor();
     pcDivider->SetDrag(false, false);
     pcDivider->m_bCanFocus = false;
-    pcDivider->SetLimitsX(0, 1000);
+    pcDivider->SetLimitsX(0, BAR_MARK_MAX_X);
   }
   m_cDividerList[ceDivPower]->SetDrag(true, false);
   SetDivFocus(ceDivPower, true);
@@ -237,14 +275,14 @@ bool CShipSysBar::ClearDirty() {
     SRect sRect(0, 0, 0, 0);
     // the dark part below the least value
     int iX = m_rcClient.left;
-    int iY = m_rcClient.top + 2;
+    int iY = m_rcClient.top + GROOVE_TOP;
     int iLen = m_cPos[ceDivMin];
     if (ClipLine(iX, iLen)) {
       m_pcSurface->DrawHLineRGBA(iX, iY, iLen,
                                  m_cColors.m_pacList[SYSBAR_GROOVE].GetARGB());
       m_pcSurface->DrawHLineRGBA(iX, iY + 1, iLen,
                                  m_cColors[SYSBAR_GROOVE].GetARGB());
-      iY = m_rcClient.bottom - 3;
+      iY = m_rcClient.bottom - GROOVE_BOTTOM;
       m_pcSurface->DrawHLineRGBA(iX, iY, iLen,
                                  m_cColors[SYSBAR_GROOVE].GetARGB());
       m_pcSurface->DrawHLineRGBA(iX, iY - 1, iLen,
@@ -252,8 +290,8 @@ bool CShipSysBar::ClearDirty() {
       m_pcSurface->DrawHLineRGBA(iX, iY - 2, iLen,
                                  m_cColors[SYSBAR_GROOVE].GetARGB());
     }
-    iY = m_rcClient.top + 2;
-    int iHeight = InnerHeight() - 10;
+    iY = m_rcClient.top + GROOVE_TOP;
+    int iHeight = InnerHeight() - LEVEL_SPACE;
     if (IsInside(iX)) {
       m_pcSurface->DrawVLineRGBA(iX, iY + 2, iHeight,
                                  m_cColors[SYSBAR_GROOVE].GetARGB());
@@ -264,28 +302,30 @@ bool CShipSysBar::ClearDirty() {
 
     // from the least value to the power it gets
     iX = m_cPos[ceDivMin] + m_rcClient.left;
-    sRect.SetPos(iX, m_rcClient.top + 2);
-    sRect.SetSize(m_cPos[ceDivPower] - m_cPos[ceDivMin], iHeight + 4);
+    sRect.SetPos(iX, m_rcClient.top + GROOVE_TOP);
+    sRect.SetSize(m_cPos[ceDivPower] - m_cPos[ceDivMin],
+                  iHeight + POWER_PART_TALLER);
     if (ClipRect(&sRect))
       m_pcSurface->BlendRect(&sRect, m_cColors[SYSBAR_POWER].GetARGB());
-    iY = m_rcClient.top + 3;
+    iY = m_rcClient.top + POWER_GROOVE_TOP;
     iLen = m_cPos[ceDivPower] - m_cPos[ceDivMin];
     if (ClipLine(iX, iLen)) {
       m_pcSurface->DrawHLineRGBA(iX, iY, iLen,
                                  m_cColors[SYSBAR_GROOVE].GetARGB());
-      m_pcSurface->DrawHLineRGBA(iX, m_rcClient.bottom - 5, iLen,
-                                 m_cColors[SYSBAR_GROOVE].GetARGB());
+      m_pcSurface->DrawHLineRGBA(iX, m_rcClient.bottom - POWER_GROOVE_BOTTOM,
+                                 iLen, m_cColors[SYSBAR_GROOVE].GetARGB());
     }
 
     // from there to the power that is wanted, to the most and to the end
-    iHeight = InnerHeight() - 6;
-    iY = m_rcClient.top + 2;
+    iHeight = InnerHeight() - WANTED_SPACE;
+    iY = m_rcClient.top + GROOVE_TOP;
     sRect.SetPos(m_cPos[ceDivPower] + m_rcClient.left, iY);
     sRect.SetSize(m_cPos[ceDivWant] - m_cPos[ceDivPower], iHeight);
     if (ClipRect(&sRect))
       m_pcSurface->BlendRect(&sRect, m_cColors[SYSBAR_WANTED].GetARGB());
     sRect.SetPos(m_cPos[ceDivWant] + m_rcClient.left, iY);
-    sRect.SetSize(m_cPos[ceDivMax] - m_cPos[ceDivWant] + 3, iHeight);
+    sRect.SetSize(m_cPos[ceDivMax] - m_cPos[ceDivWant] + SPARE_PART_WIDER,
+                  iHeight);
     if (ClipRect(&sRect))
       m_pcSurface->BlendRect(&sRect, m_cColors[SYSBAR_SPARE].GetARGB());
     sRect.SetPos(m_cPos[ceDivMax] + m_rcClient.left + 2, m_rcClient.top);
@@ -300,11 +340,11 @@ bool CShipSysBar::ClearDirty() {
     if (ClipLine(iX, iLen) && iLen > 0) {
       m_pcSurface->DrawHLineRGBA(iX, iY, iLen,
                                  m_cColors[SYSBAR_LEVEL_EDGE].GetARGB());
-      m_pcSurface->DrawHLineRGBA(iX, m_rcFrame.bottom - 6, iLen,
+      m_pcSurface->DrawHLineRGBA(iX, m_rcFrame.bottom - LEVEL_EDGE_BOTTOM, iLen,
                                  m_cColors[SYSBAR_LEVEL_EDGE].GetARGB());
     }
     iY++;
-    iHeight = InnerHeight() - 10;
+    iHeight = InnerHeight() - LEVEL_SPACE;
     SRect sAll;
     sAll.Set(m_rcClient.left + 2, iY, m_cPos[ceDivPower] + m_rcClient.left,
              iHeight + iY - 1);
@@ -383,9 +423,9 @@ void CShipSysBar::OnChildMoved(CGfxWinBase* pcChild, int iX, int iY) {
 // FUNCTION: AOA_2_8_0 0x42A4B0
 // ??0CBarDivider@@QAE@XZ
 CBarDivider::CBarDivider() {
-  SetBackColor(SGfxColor(0, 0x5A, 0x5A));
+  SetBackColor(SGfxColor(MARK_BACK_COLOR));
   m_bRedrawOnFocus = false;
-  m_bUnk4b6 = false;
+  m_bUnusedFlag = false;
   Show();
   SetKeepIn(false, true);
   m_bCanFocus = true;
@@ -460,17 +500,22 @@ bool CBarDivider::ClearDirty() { return CGfxWinBase::ClearDirty(); }
 // ?ClearDirty@CBarDividerPower@@UAE_NXZ
 bool CBarDividerPower::ClearDirty() {
   if (!m_bDirty) return false;
-  int iY = m_rcFrame.top + 3;
+  int iY = m_rcFrame.top + POWER_MARK_TOP;
   int iX = m_rcFrame.left + m_iOffX;
   if (m_rcWin.left + m_iOffX < 1) iX++;
   if (iX + 1 < m_pcParent->m_rcClient.right &&
       iX > m_pcParent->m_rcClient.left) {
-    m_pcSurface->DrawHLineRGBA(iX - 1, iY, 3, m_cColors[1].GetARGB());
-    m_pcSurface->DrawHLineRGBA(iX - 1, iY + 1, 3, m_cColors[1].GetARGB());
-    int iBottom = m_rcFrame.bottom - 5;
-    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom - 1, 3, m_cColors[1].GetARGB());
-    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom, 3, m_cColors[1].GetARGB());
-    m_pcSurface->DrawVLineRGBA(iX, iY, 7, m_cColors[0].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iY, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_ENDS].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iY + 1, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_ENDS].GetARGB());
+    int iBottom = m_rcFrame.bottom - POWER_MARK_BOTTOM;
+    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom - 1, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_ENDS].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_ENDS].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY, MARK_HEIGHT,
+                               m_cColors[BARMARK_LINE].GetARGB());
   }
   m_bDirty = false;
   return false;
@@ -480,16 +525,21 @@ bool CBarDividerPower::ClearDirty() {
 // ?ClearDirty@CBarDividerWant@@UAE_NXZ
 bool CBarDividerWant::ClearDirty() {
   if (!m_bDirty) return false;
-  int iY = m_rcFrame.top + 3;
+  int iY = m_rcFrame.top + POWER_MARK_TOP;
   int iX = m_rcFrame.left + m_iOffX;
   if (iX + 1 < m_pcParent->m_rcClient.right &&
       iX > m_pcParent->m_rcClient.left) {
-    m_pcSurface->DrawHLineRGBA(iX - 1, iY, 3, m_cColors[3].GetARGB());
-    m_pcSurface->DrawHLineRGBA(iX - 1, iY + 1, 3, m_cColors[3].GetARGB());
-    int iBottom = m_rcFrame.bottom - 5;
-    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom - 1, 3, m_cColors[3].GetARGB());
-    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom, 3, m_cColors[3].GetARGB());
-    m_pcSurface->DrawVLineRGBA(iX, iY, 7, m_cColors[2].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iY, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_DIM_ENDS].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iY + 1, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_DIM_ENDS].GetARGB());
+    int iBottom = m_rcFrame.bottom - POWER_MARK_BOTTOM;
+    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom - 1, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_DIM_ENDS].GetARGB());
+    m_pcSurface->DrawHLineRGBA(iX - 1, iBottom, MARK_ENDS_WIDTH,
+                               m_cColors[BARMARK_DIM_ENDS].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY, MARK_HEIGHT,
+                               m_cColors[BARMARK_DIM_LINE].GetARGB());
   }
   m_bDirty = false;
   return false;
@@ -501,9 +551,10 @@ bool CBarDividerLevel::ClearDirty() {
   if (!m_bDirty) return false;
   int iX = m_rcFrame.left + m_iOffX;
   if (iX <= m_pcParent->m_rcClient.right && iX >= m_pcParent->m_rcClient.left)
-    m_pcSurface->DrawVLineRGBA(iX, m_rcFrame.top + 4,
-                               m_rcClient.bottom - m_rcClient.top - 9,
-                               m_cColors[0].GetARGB());
+    m_pcSurface->DrawVLineRGBA(
+        iX, m_rcFrame.top + LEVEL_MARK_TOP,
+        m_rcClient.bottom - m_rcClient.top - LEVEL_MARK_SPACE,
+        m_cColors[LEVELMARK_LINE].GetARGB());
   m_bDirty = false;
   return false;
 }
@@ -513,17 +564,21 @@ bool CBarDividerLevel::ClearDirty() {
 bool CBarDividerMin::ClearDirty() {
   if (!m_bDirty) return false;
   int iX = m_rcFrame.left + m_iOffX;
-  int iY = m_rcFrame.top + 2;
+  int iY = m_rcFrame.top + LIMIT_MARK_TOP;
   if (m_rcWin.left + m_iOffX < 1) iX++;
   iX--;
   if (iX <= m_pcParent->m_rcClient.right && iX >= m_pcParent->m_rcClient.left)
-    m_pcSurface->DrawVLineRGBA(iX, iY + 1, 7, m_cColors[0].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY + 1, MARK_HEIGHT,
+                               m_cColors[LIMITMARK_NEAR].GetARGB());
   iX--;
   if (iX <= m_pcParent->m_rcClient.right && iX >= m_pcParent->m_rcClient.left)
-    m_pcSurface->DrawVLineRGBA(iX, iY + 1, 7, m_cColors[1].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY + 1, MARK_HEIGHT,
+                               m_cColors[LIMITMARK_FAR].GetARGB());
   if (iX <= m_pcParent->m_rcClient.right && iX >= m_pcParent->m_rcClient.left) {
-    m_pcSurface->DrawPixelRGBA(iX, iY + 2, m_cColors[2].GetARGB());
-    m_pcSurface->DrawPixelRGBA(iX, iY + 6, m_cColors[2].GetARGB());
+    m_pcSurface->DrawPixelRGBA(iX, iY + 2,
+                               m_cColors[LIMITMARK_NOTCHES].GetARGB());
+    m_pcSurface->DrawPixelRGBA(iX, iY + LOWER_NOTCH,
+                               m_cColors[LIMITMARK_NOTCHES].GetARGB());
   }
   m_bDirty = false;
   return false;
@@ -534,11 +589,13 @@ bool CBarDividerMin::ClearDirty() {
 bool CBarDividerMax::ClearDirty() {
   if (!m_bDirty) return false;
   int iX = m_rcFrame.left + m_iOffX + 1;
-  int iY = m_rcFrame.top + 2;
+  int iY = m_rcFrame.top + LIMIT_MARK_TOP;
   if (iX < m_pcParent->m_rcClient.right && iX >= m_pcParent->m_rcClient.left) {
-    m_pcSurface->DrawVLineRGBA(iX, iY + 1, 7, m_cColors[0].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY + 1, MARK_HEIGHT,
+                               m_cColors[LIMITMARK_NEAR].GetARGB());
     iX++;
-    m_pcSurface->DrawVLineRGBA(iX, iY + 1, 7, m_cColors[1].GetARGB());
+    m_pcSurface->DrawVLineRGBA(iX, iY + 1, MARK_HEIGHT,
+                               m_cColors[LIMITMARK_FAR].GetARGB());
   }
   m_bDirty = false;
   return false;

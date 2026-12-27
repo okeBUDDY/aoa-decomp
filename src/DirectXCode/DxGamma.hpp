@@ -1,5 +1,5 @@
 // The gamma ramp of the screen (0x52FA30-0x52FD5A; the original file name is
-// unknown). Placeholder names.
+// unknown).
 #ifndef DXGAMMA_HPP
 #define DXGAMMA_HPP
 
@@ -27,8 +27,8 @@ class CDxGamma  // 0x640 bytes
     int m_iMax;
   };
 
-  DWORD m_dwUnk00;                       // +0x00
-  DWORD m_dwUnk04;                       // +0x04
+  DWORD m_dwUnusedA;                     // +0x00
+  DWORD m_dwUnusedB;                     // +0x04
   IDirectDrawGammaControl* m_piControl;  // +0x08
   SRange m_sRed;                         // +0x0C
   SRange m_sGreen;                       // +0x14

@@ -1,6 +1,6 @@
 // The sight in the middle of the screen, with the warnings of missiles and
 // ships around it (original: D:\dv\aoa\src\DirectXCode\DxCenterAim.cpp,
-// 0x522B70-0x523ECF). Placeholder names, except CDxCenterAim and
+// 0x522B70-0x523ECF). The original's names here: CDxCenterAim and
 // m_cLockTexView.
 #ifndef DXCENTERAIM_HPP
 #define DXCENTERAIM_HPP
@@ -41,8 +41,8 @@ class CDxCenterAim : public CDxTexView,
       m_pcShip = NULL;
       m_bLit = false;
       SetPoint(m_ptDest, 0, 0);
-      m_dwTime = 0;
-      m_uBlink = 0;
+      m_dwTime = 0u;
+      m_uBlink = 0u;
     }
     // the light when it is off is beside it in the picture
     void GetOffRect(SRect* prc) {
@@ -78,7 +78,7 @@ class CDxCenterAim : public CDxTexView,
   SWarning m_asMissiles[MAX_WARNINGS];  // +0x1A0
   SWarning m_asShips[MAX_WARNINGS];     // +0x240 two in front, two behind
   DWORD m_dwImage;                      // +0x2E0
-  DWORD m_dwUnk2e4;
+  DWORD m_dwUnused;
   CDx3DSurface* m_pc3D;                // +0x2E8
   CPtrDataList<CGameShip> m_cWaiting;  // +0x2EC missiles without a light
 

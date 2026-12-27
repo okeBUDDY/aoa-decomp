@@ -7,10 +7,12 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define DEFAULT_BOX_TEXT_COLOR 255u, 0u, 0u, 255u
+
 // FUNCTION: AOA_2_8_0 0x5529E0
 // ??0CDxWinText@@QAE@XZ
 CDxWinText::CDxWinText() : CGfxWin(NULL) {
-  m_sTextColor.Set(255, 0, 0, 255);
+  m_sTextColor.Set(DEFAULT_BOX_TEXT_COLOR);
   m_iFont = DXFONT_SMALL;
   m_iAlign = DXTEXT_LEFT;
   m_sTextSize.Set(0, 0);

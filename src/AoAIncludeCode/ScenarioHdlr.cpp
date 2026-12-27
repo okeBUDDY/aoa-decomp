@@ -5,11 +5,14 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define MISSION_ROOM 0x100000u  // bytes for a mission that is written
+#define MISSION_NAMES_LEN 0x400
+
 // FUNCTION: AOA_2_8_0 0x4C34C0
 // ??0CScenarioHdlr@@QAE@XZ
 CScenarioHdlr::CScenarioHdlr() {
   m_pcDataHdlr = NULL;
-  m_dwUnk04 = 0;
+  m_dwUnused = 0u;
   m_pcNameList = NULL;
 }
 
@@ -22,13 +25,13 @@ CScenarioHdlr::~CScenarioHdlr() {
 
 // FUNCTION: AOA_2_8_0 0x4C3510
 // ?Init@CScenarioHdlr@@QAEXPBDK@Z
-void CScenarioHdlr::Init(const char* pcFile, DWORD dwArg) {
+void CScenarioHdlr::Init(const char* pcFile, DWORD dwUnused) {
   m_pcDataHdlr = new CDataHandler(pcFile, 0);
   if (!m_pcDataHdlr->m_bOpen) {
     g_cLog.Printf("WARNING CScenarioHdlr::Init [%s] not valid", pcFile);
     SAFE_DELETE(m_pcDataHdlr);
   }
-  if (dwArg) m_dwUnk04 = dwArg;
+  if (dwUnused) m_dwUnused = dwUnused;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C35C0
@@ -54,7 +57,7 @@ bool CScenarioHdlr::GetScenario(const char* pcName, CMission* pcMissionData) {
 // ?SetScenario@CScenarioHdlr@@QAEXPBDPAVCMission@@@Z
 void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission) {
   if (!m_pcDataHdlr) return;
-  CDataStream cStream(0x100000);
+  CDataStream cStream(MISSION_ROOM);
   pcMission->Write(cStream);
   m_pcDataHdlr->PutData(pcName, cStream.GetBuffer(), 1, cStream.GetWritten(), 1,
                         0);
@@ -63,10 +66,10 @@ void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission) {
 // FUNCTION: AOA_2_8_0 0x4C38D0
 // ?GetNameList@CScenarioHdlr@@QAEPBDXZ
 const char* CScenarioHdlr::GetNameList() {
-  if (!m_pcNameList) m_pcNameList = new char[0x400];
+  if (!m_pcNameList) m_pcNameList = new char[MISSION_NAMES_LEN];
   strcpy(m_pcNameList, "Available Missions: ");
   if (m_pcDataHdlr && m_pcDataHdlr->m_bOpen) {
-    for (WORD i = 0; i < m_pcDataHdlr->m_usEntries; i++) {
+    for (WORD i = 0u; i < m_pcDataHdlr->m_usEntries; i++) {
       SDataEntry sEntry;
       if (m_pcDataHdlr->GetEntryInfo(i, &sEntry)) {
         strcat(m_pcNameList, " \"");

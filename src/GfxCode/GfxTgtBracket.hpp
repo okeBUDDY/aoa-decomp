@@ -1,7 +1,7 @@
 // The bracket drawn around a target ship (original:
 // D:\dv\aoa\src\GfxCode\GfxTgtBracket.cpp, 0x50B7B0-0x50D82F, vtable 0x59EDE0,
 // 0x948 bytes). Three kinds in AoAClientCode override some of its parts.
-// Placeholder names, except the file's.
+// The file's name is the original's.
 #ifndef GFXTGTBRACKET_HPP
 #define GFXTGTBRACKET_HPP
 
@@ -11,6 +11,8 @@
 #include "Str.hpp"
 
 #include "AoA_Gfx.hpp"
+
+#define DARK_COLOR_PART 0.3265f  // of the main color
 
 class CGfxObj;
 
@@ -22,9 +24,9 @@ class CGfxTgtBracket {
   // draws the ring's left half in the middle of prcArea, as a sample
   virtual void DrawSample(CDxSurface* pcSurface, SRect* prcArea);  // 0x50D6C0
   virtual void Update();  // 0x50B9F0 lays the parts out around the target
-  virtual void DrawSides(CDxSurface* pcSurface);  // 0x50BD10
-  virtual void DrawTop(CDxSurface* pcSurface);    // 0x50C050
-  virtual void DrawUnk5(CDxSurface* pcSurface);   // 0x4010F0
+  virtual void DrawSides(CDxSurface* pcSurface);   // 0x50BD10
+  virtual void DrawTop(CDxSurface* pcSurface);     // 0x50C050
+  virtual void DrawUnused(CDxSurface* pcSurface);  // 0x4010F0
   virtual void DrawTexts(
       CDxSurface* pcSurface);  // 0x50C160 name, distance and time to target
   virtual void DrawLead(CDxSurface* pcSurface);  // 0x50C570 the point to aim at
@@ -46,7 +48,7 @@ class CGfxTgtBracket {
     if (!m_sMain.m_sColor.SameRGB(rsColor)) {
       m_sMain = SGfxPackedColor(rsColor);
       m_sDark = m_sMain;
-      m_sDark.m_sColor.Scale(0.3265f);
+      m_sDark.m_sColor.Scale(DARK_COLOR_PART);
       if (m_pcGfx && m_pcGfx->IsActive()) {
         m_pcGfx->m_cPrimary.PackColor(&m_sMain);
         m_pcGfx->m_cPrimary.PackColor(&m_sDark);
@@ -64,12 +66,12 @@ class CGfxTgtBracket {
   SGfxPackedColor m_sAttackSelf;   // +0x34 red
   SGfxPackedColor m_sAttackOther;  // +0x3C purple
   float m_fRange;                  // +0x44 how far the own guns reach
-  bool m_bUnk48;                   // +0x48
-  bool m_bUnk49;                   // +0x49
-  bool m_bUnk4a;                   // +0x4A
-  bool m_bUnk4b;                   // +0x4B
-  bool m_bUnk4c;                   // +0x4C
-  int m_iUnk50;                    // +0x50
+  bool m_bNoUpdate;                // +0x48
+  bool m_bUnusedA;                 // +0x49
+  bool m_bUnusedB;                 // +0x4A
+  bool m_bUnusedC;                 // +0x4B
+  bool m_bUnusedD;                 // +0x4C
+  int m_iUnusedFarDist;            // +0x50
   int m_iFarDist;                  // +0x54
   SRect m_rcBox;                   // +0x58 the square around the target
   SRect m_rcSides;                 // +0x68 what DrawSides draws at
@@ -84,14 +86,14 @@ class CGfxTgtBracket {
   bool m_bNear;                    // +0xB0 cleared beyond m_iFarDist
   POINT m_ptCenter;                // +0xB4
   POINT m_ptLead;                  // +0xBC
-  float m_fUnkc4;                  // +0xC4
-  int m_iUnkc8;                    // +0xC8 the lead mark is bright when below 0
+  float m_fUnusedFactor;           // +0xC4
+  int m_iLeadState;                // +0xC8 the lead mark is bright when below 0
   bool m_bAttacker;                // +0xCC somebody shot the target
   bool m_bAttackerSelf;            // +0xCD it was the player
   bool m_bSelected;                // +0xCE
   CGdiFont m_acFont[2];            // +0xD0 the name's font, the other texts'
 };
 
-typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x948 ? 1 : -1];
+typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x948u ? 1 : -1];
 
 #endif

@@ -3,10 +3,17 @@
 #ifndef OCHDLR_HPP
 #define OCHDLR_HPP
 
+#define OC_DESCRIPTION_MAX 4000
+#define OC_NUMBER_LEN 20  // of a number as text
+#define LIST_COLUMN_WIDTH 100
+#define LIST_NAME_WIDTH 150
+// Every state of a list's item, for ListView_SetItemState
+#define LVIS_ALL (LVIS_FOCUSED | LVIS_SELECTED | LVIS_CUT | LVIS_DROPHILITED)
+
 #include "ClientComm.h"
 #include "VarArray.hpp"
 
-// Request and reply types. Names are placeholders.
+// Request and reply types.
 enum {
   OC_INVENTORY = 1,
   OC_TRANSFER = 2,
@@ -42,12 +49,12 @@ struct SOCReply {
 
 // One stored ship or item.
 struct SOCInventoryItem {
-  char m_acName[OC_NAME_MAX];    // +0x0000
-  char m_acBitmap[OC_NAME_MAX];  // +0x003C file name of its picture
-  char m_acDescription[4000];    // +0x0078
-  DWORD m_dwId;                  // +0x1018
-  int m_iPrice;                  // +0x101C
-  int m_iQuantity;               // +0x1020
+  char m_acName[OC_NAME_MAX];                // +0x0000
+  char m_acBitmap[OC_NAME_MAX];              // +0x003C file name of its picture
+  char m_acDescription[OC_DESCRIPTION_MAX];  // +0x0078
+  DWORD m_dwId;                              // +0x1018
+  int m_iPrice;                              // +0x101C
+  int m_iQuantity;                           // +0x1020
   DWORD m_dwPrice;      // +0x1024 the store's prices depend on its stock
   DWORD m_dwStock;      // +0x1028
   DWORD m_dwFullStock;  // +0x102C
@@ -68,7 +75,7 @@ struct SOCTransaction {
 struct SOCConfig {
   char m_acName[OC_NAME_MAX];  // +0x00
   DWORD m_dwId;                // +0x3C
-  DWORD m_dwUnk40;             // +0x40
+  DWORD m_dwUnused;            // +0x40
   DWORD m_dwShipId;            // +0x44
 };
 
@@ -110,14 +117,14 @@ struct SOCMountItem {
 // An item on the lists of the hanger (the player's ships) and of the store. The
 // store never fills in name and price.
 struct SOCItem {
-  char m_acBitmap[OC_NAME_MAX];  // +0x000
-  char m_acName[OC_NAME_MAX];    // +0x03C
-  char m_acDescription[4000];    // +0x078
-  int m_iPrice;                  // +0x1018
+  char m_acBitmap[OC_NAME_MAX];              // +0x000
+  char m_acName[OC_NAME_MAX];                // +0x03C
+  char m_acDescription[OC_DESCRIPTION_MAX];  // +0x078
+  int m_iPrice;                              // +0x1018
 };
 
 // Gets the Outerchange replies. Every slot is an empty default; the dialogs
-// override the ones they show. Slot names are placeholders.
+// override the ones they show.
 // VTABLE: AOA_2_8_0 0x595A6C
 class IOCNotify {
  public:
@@ -133,7 +140,7 @@ class IOCNotify {
   virtual void OnInventory(char* pcData, unsigned int uSize) {}     // slot 9
   virtual void OnTransactions(char* pcData, unsigned int uSize) {}  // slot 10
   virtual void OnCredits(char* pcData, unsigned int uSize) {}       // slot 11
-  virtual void Unknown12(char* pcData, unsigned int uSize) {
+  virtual void OnUnusedEvent(char* pcData, unsigned int uSize) {
   }  // slot 12, nothing calls it
   virtual void OnError(SOCReply* psReply) {}                         // slot 13
   virtual void OnStoreShips(char* pcData, unsigned int uSize) {}     // slot 14
@@ -175,7 +182,7 @@ class COCHdlr {
   void AddListener(IOCNotify* pcNotify);
   void RemoveListener(IOCNotify* pcNotify);
 
-  DWORD m_dwUnk00;                     // +0x00 never set by the ctor
+  DWORD m_dwUnused;                    // +0x00 never set by the ctor
   CVarArray<IOCNotify*> m_cListeners;  // +0x04
 
  private:

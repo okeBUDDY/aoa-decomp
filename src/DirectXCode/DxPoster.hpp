@@ -1,6 +1,6 @@
 // The camera-facing pictures of an object (original:
-// D:\dv\aoa\src\DirectXCode\DxPoster.cpp, 0x53DCC0-0x53E9E7). Placeholder
-// names, except psGroup.
+// D:\dv\aoa\src\DirectXCode\DxPoster.cpp, 0x53DCC0-0x53E9E7). The original's
+// names here: psGroup.
 #ifndef DXPOSTER_HPP
 #define DXPOSTER_HPP
 
@@ -43,9 +43,9 @@ class CDxPoster {
 
   CVarArray<SDxPosterGroup> m_cGroups;  // +0x00
   DWORD m_dwFrame;                      // +0x14 of the last Update
-  CVector m_vUnk18;
-  CVector m_vUnk24;
-  DWORD m_dwUnk30;
+  CVector m_vUnusedA;
+  CVector m_vUnusedB;
+  DWORD m_dwUnused;
   bool m_bChanged;               // +0x34
   CIndexList<CDxQuad> m_cQuads;  // +0x38 by their number less one
   CRadixSort m_cOrder;           // +0x68

@@ -8,25 +8,29 @@
 #include "DxGamma.hpp"
 #include "AoAAssert.hpp"
 
-#define RAMP_SIZE 256
+#define RAMP_SIZE 256u
+#define GAMMA_MAX_F 65535.0f
 
 // a ramp value for 0 to 1 (a macro, as the code shows: x is worked out each
 // time)
-#define ToRamp(x) \
-  ((int)((x) * 65535.0f >= 0.0f ? (x) * 65535.0f + 0.5 : (x) * 65535.0f - 0.5))
+#define ToRamp(x)                                            \
+  ((int)((x) * GAMMA_MAX_F >= 0.0f ? (x) * GAMMA_MAX_F + 0.5 \
+                                   : (x) * GAMMA_MAX_F - 0.5))
+#define GAMMA_MAX 0xFFFF
+#define GAMMA_PER_COLOR 256  // the ramp has 16 bits, a color 8
 
 // FUNCTION: AOA_2_8_0 0x52FA30
 // ??0CDxGamma@@QAE@XZ
 CDxGamma::CDxGamma() {
-  m_dwUnk00 = 0;
-  m_dwUnk04 = 0;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
   m_piControl = NULL;
   m_bActive = false;
   memset(&m_sRamp, 0, sizeof(m_sRamp));
   m_sRed.m_fMin = m_sGreen.m_fMin = m_sBlue.m_fMin = 0.0f;
   m_sRed.m_fMax = m_sGreen.m_fMax = m_sBlue.m_fMax = 1.0f;
   m_sRampRed.m_iMin = m_sRampGreen.m_iMin = m_sRampBlue.m_iMin = 0;
-  m_sRampRed.m_iMax = m_sRampGreen.m_iMax = m_sRampBlue.m_iMax = 0xFFFF;
+  m_sRampRed.m_iMax = m_sRampGreen.m_iMax = m_sRampBlue.m_iMax = GAMMA_MAX;
 }
 
 // FUNCTION: AOA_2_8_0 0x52FA90
@@ -48,14 +52,17 @@ void CDxGamma::SetRamp(float fRedStart, float fRedEnd, float fGreenStart,
   int iRedEnd = ToRamp(fRedEnd);
   int iGreenEnd = ToRamp(fGreenEnd);
   int iBlueEnd = ToRamp(fBlueEnd);
-  for (unsigned int i = 0; i < RAMP_SIZE; i++) {
-    m_sRamp.red[i] = (WORD)(((iRed * 256) + (iRedEnd - iRed) * i) / RAMP_SIZE);
+  for (unsigned int i = 0u; i < RAMP_SIZE; i++) {
+    m_sRamp.red[i] =
+        (WORD)(((iRed * GAMMA_PER_COLOR) + (iRedEnd - iRed) * i) / RAMP_SIZE);
     m_sRamp.green[i] =
-        (WORD)(((iGreen * 256) + (iGreenEnd - iGreen) * i) / RAMP_SIZE);
+        (WORD)(((iGreen * GAMMA_PER_COLOR) + (iGreenEnd - iGreen) * i) /
+               RAMP_SIZE);
     m_sRamp.blue[i] =
-        (WORD)(((iBlue * 256) + (iBlueEnd - iBlue) * i) / RAMP_SIZE);
+        (WORD)(((iBlue * GAMMA_PER_COLOR) + (iBlueEnd - iBlue) * i) /
+               RAMP_SIZE);
   }
-  m_piControl->SetGammaRamp(0, &m_sRamp);
+  m_piControl->SetGammaRamp(0u, &m_sRamp);
 }
 
 // FUNCTION: AOA_2_8_0 0x52FC80

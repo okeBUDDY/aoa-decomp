@@ -1,5 +1,5 @@
 // Small helpers for texts and files (0x56D610-0x56D690). The file name is a
-// placeholder. They were not in Cipher.cpp: the seed counter of Random.hpp in
+// They were not in Cipher.cpp: the seed counter of Random.hpp in
 // that file has a start value, so VC6 would have put it behind s_acWord. The
 // exe has nothing behind s_acWord and four unused bytes in front of it, so
 // s_acWord belongs to a file that was linked after Cipher.cpp.
@@ -10,10 +10,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#define MAX_FOUND_WORD_LEN 0x3FF
+
 // FUNCTION: AOA_2_8_0 0x56D610
 void StrUpper(char* pcStr) {
   unsigned int uLen = strlen(pcStr);
-  for (unsigned int i = 0; i < uLen; i++) pcStr[i] = toupper(pcStr[i]);
+  for (unsigned int i = 0u; i < uLen; i++) pcStr[i] = toupper(pcStr[i]);
 }
 
 // FUNCTION: AOA_2_8_0 0x56D650
@@ -28,16 +30,16 @@ long GetFileLength(FILE* pf) {
 }
 
 // GLOBAL: AOA_2_8_0 0x608FF4
-static char s_acWord[0x400];  // the word found last
+static char s_acWord[MAX_FOUND_WORD_LEN + 1];  // the word found last
 
 // Finds word iWord of pcLine (words are split at white space; one in quotes may
-// hold some) and copies it to pcWord too when given. Placeholder name.
+// hold some) and copies it to pcWord too when given.
 // FUNCTION: AOA_2_8_0 0x56D690
 // ?GetWord@@YAPADHPBDPADI@Z
 char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax) {
   int iPos = 0;
-  if ((int)uMax > 0x3FF)
-    uMax = 0x3FF;
+  if ((int)uMax > MAX_FOUND_WORD_LEN)
+    uMax = MAX_FOUND_WORD_LEN;
   else if ((int)uMax <= 0) {
     if (pcWord) *pcWord = '\0';
     s_acWord[0] = '\0';
@@ -45,7 +47,7 @@ char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax) {
   }
 
   while (pcLine[iPos] && isspace(pcLine[iPos])) iPos++;
-  for (unsigned int i = 0; i < (unsigned int)iWord; i++) {
+  for (unsigned int i = 0u; i < (unsigned int)iWord; i++) {
     while (pcLine[iPos] && isspace(pcLine[iPos])) iPos++;
     if (pcLine[iPos] == '"') {
       iPos++;
@@ -71,7 +73,7 @@ char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax) {
   if (uLen < uMax) {
     strncpy(s_acWord, &pcLine[iPos], uLen);
     s_acWord[uLen] = '\0';
-    if (pcWord) strncpy(pcWord, s_acWord, uLen + 1);
+    if (pcWord) strncpy(pcWord, s_acWord, uLen + 1u);
   } else {
     s_acWord[0] = '\0';
     if (pcWord) *pcWord = '\0';

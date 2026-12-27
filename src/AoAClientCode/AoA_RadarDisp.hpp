@@ -1,7 +1,7 @@
 // The radar with its disposition buttons, and the bar that shows how far off
 // the ships are (original: D:\dv\aoa\src\AoAClientCode\AoA_RadarDisp.cpp,
 // 0x414090-0x41710F). CRadarDisplay and CRangeDisplay are the original's names
-// (log text), the others placeholders.
+// (log text).
 #ifndef AOA_RADARDISP_HPP
 #define AOA_RADARDISP_HPP
 
@@ -48,24 +48,24 @@ class CRadarDisplay : public CGfxWinBase,
   void UpdateBtns();  // 0x414A60
   void DrawShips();   // 0x415220
 
-  CDxSurface* m_pcImgFrame;          // +0x134
-  CVarArray<CGfxWinBtn*> m_apcBtns;  // +0x138
-  CAOATarget* m_pcArena;             // +0x14C
-  SGfxPackedColor m_sBtnLight;       // +0x150
-  SGfxPackedColor m_sUnk158;         // +0x158
-  SGfxPackedColor m_sUnk160;         // +0x160
-  SGfxPackedColor m_sBtnEdge;        // +0x168
-  SGfxPackedColor m_sBtnCorner;      // +0x170
-  SRect m_rcUnk178;                  // +0x178
-  SRect m_rcBtns;                    // +0x188
-  SRect m_rcFront;                   // +0x198 the round part of the picture
-  SRect m_rcSide;                    // +0x1A8 the smaller one
-  CPoint m_ptFront;                  // +0x1B8 their centres
-  CPoint m_ptSide;                   // +0x1C0
-  int m_iFrontRadius;                // +0x1C8
-  int m_iSideRadius;                 // +0x1CC
-  int m_iRingWidth;                  // +0x1D0
-  CVarArray<bool> m_abUnk1d4;        // +0x1D4
+  CDxSurface* m_pcImgFrame;            // +0x134
+  CVarArray<CGfxWinBtn*> m_apcBtns;    // +0x138
+  CAOATarget* m_pcArena;               // +0x14C
+  SGfxPackedColor m_sBtnLight;         // +0x150
+  SGfxPackedColor m_sUnusedDarkColor;  // +0x158
+  SGfxPackedColor m_sUnusedGray;       // +0x160
+  SGfxPackedColor m_sBtnEdge;          // +0x168
+  SGfxPackedColor m_sBtnCorner;        // +0x170
+  SRect m_rcUnusedPart;                // +0x178
+  SRect m_rcBtns;                      // +0x188
+  SRect m_rcFront;                     // +0x198 the round part of the picture
+  SRect m_rcSide;                      // +0x1A8 the smaller one
+  CPoint m_ptFront;                    // +0x1B8 their centres
+  CPoint m_ptSide;                     // +0x1C0
+  int m_iFrontRadius;                  // +0x1C8
+  int m_iSideRadius;                   // +0x1CC
+  int m_iRingWidth;                    // +0x1D0
+  CVarArray<bool> m_abReserved;        // +0x1D4
 };
 
 // VTABLE: AOA_2_8_0 0x593FD4 IGfxBtnDrawNotify
@@ -128,7 +128,7 @@ class CRangeDisplay : public CGfxWinBase,
 
   CDxSurface* m_pcImgFrame;              // +0x134 owned
   CVarArray<CGfxWinBtn*> m_apcBtns;      // +0x138
-  SGfxPackedColor m_sUnk14c;             // +0x14C
+  SGfxPackedColor m_sUnusedGreen;        // +0x14C
   CVarArray<SGfxPackedColor> m_cColors;  // +0x154
   DWORD m_dwText;                // +0x168 the range while a thumb is held
   SRect m_rcBar;                 // +0x16C

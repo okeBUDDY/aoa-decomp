@@ -1,5 +1,5 @@
 // The window that shows and changes what the keys and the joystick do
-// (CtrlCfgWin.cpp). Placeholder names.
+// (CtrlCfgWin.cpp).
 #ifndef CTRLCFGWIN_HPP
 #define CTRLCFGWIN_HPP
 
@@ -14,9 +14,9 @@
 // The tags of the buttons: the high word says which kind, the low word which
 // one.
 enum {
-  CTRLBTN_KIND = 0xFFFF0000,
-  CTRLBTN_GROUP = 0xFFAA0000,
-  CTRLBTN_ACTION = 0xB7810000,
+  CTRLBTN_KIND = 0xFFFF0000u,
+  CTRLBTN_GROUP = 0xFFAA0000u,
+  CTRLBTN_ACTION = 0xB7810000u,
 
   CTRLACTION_SAVE = 0,
   CTRLACTION_DEFAULTS,
@@ -29,7 +29,9 @@ enum {
   CTRLROW_COUNT,
 
   // the texts of the key table: this, the row in the high word and the column
-  CTRLTEXT_KEY = 0xFA00
+
+  CTRLTEXT_KEY = 0xFA00,
+  CTRLTEXT_ROW_SHIFT = 16
 };
 
 // A button with a frame and a text for one of the groups above the table.
@@ -63,7 +65,7 @@ struct SCtrlActionBtn  // 0x14 bytes
 {
   int m_iBlock;      // +0x00
   int m_iLine;       // +0x04
-  int m_iUnk08;      // +0x08 not used
+  int m_iUnused;     // +0x08
   int m_iWidth;      // +0x0C
   CWinBtn* m_pcBtn;  // +0x10
 };
@@ -127,10 +129,10 @@ class CCtrlCfgWin : public CGfxWin,
   void Layout();                                       // 0x4653A0
   void UpdateTables(CDx7Api::SView* pView);            // 0x465560
   void Draw(IDirect3DDevice7* piDevice, bool bScene);  // 0x465A10
-  void Unknown465b80(int iArg) {}                      // 0x465B80
+  void OnUnusedEvent(int iUnused) {}                   // 0x465B80
 
   void HideRowButtons() {
-    for (unsigned int i = 0; i < m_cRowBtns.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cRowBtns.GetCount(); i++)
       m_cRowBtns[i].m_pcBtn->Show(false);
     m_cBtnBlock.HideAll();
   }

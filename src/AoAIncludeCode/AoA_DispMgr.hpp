@@ -1,5 +1,5 @@
 // The dispositions a ship can have towards the player: their names, keys and
-// colours (AoA_DispMgr.cpp). Placeholder names unless noted.
+// colours (AoA_DispMgr.cpp).
 #ifndef AOA_DISPMGR_HPP
 #define AOA_DISPMGR_HPP
 
@@ -28,7 +28,8 @@ enum EDisposition {
 
 // The colours of a disposition (SDispInfo::m_asColors)
 #define DISPCOLOR_PLAIN 0
-#define DISPCOLOR_DARK 1  // the same at 60%
+#define DISPCOLOR_DARK 1  // the same darker
+#define DISP_DARK_SCALE 0.6f
 
 // One disposition (0x20 bytes).
 struct SDispInfo {
@@ -42,9 +43,9 @@ struct SDispInfo {
   void Read(CDataStream& rcStream);
   void Show(bool bShown) { m_bShown = bShown; }
   void SetColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue) {
-    m_asColors[DISPCOLOR_PLAIN].m_sColor.Set(ucRed, ucGreen, ucBlue, 0xFF);
-    m_asColors[DISPCOLOR_DARK].m_sColor.Set(ucRed, ucGreen, ucBlue, 0xFF);
-    m_asColors[DISPCOLOR_DARK].m_sColor.Scale(0.6f);
+    m_asColors[DISPCOLOR_PLAIN].m_sColor.Set(ucRed, ucGreen, ucBlue, COLOR_MAX);
+    m_asColors[DISPCOLOR_DARK].m_sColor.Set(ucRed, ucGreen, ucBlue, COLOR_MAX);
+    m_asColors[DISPCOLOR_DARK].m_sColor.Scale(DISP_DARK_SCALE);
   }
 
   SGfxPackedColor m_asColors[2];  // +0x00 DISPCOLOR_..

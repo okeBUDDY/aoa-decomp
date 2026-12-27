@@ -1,12 +1,15 @@
 // Two-way links between objects that must hear when the other one dies
 // (original: ..\..\Src\UtilCode\LifeLinker.hpp). Each side keeps a {partner,
-// data} entry for the other; destroying either side unlinks both. The
-// method names are placeholders except GetLinkByData.
+// data} entry for the other; destroying either side unlinks both. GetLinkByData
+// is the original's name.
 #ifndef LIFELINKER_HPP
 #define LIFELINKER_HPP
 
 #include "AoAAssert.hpp"
 #include "VarArray.hpp"
+
+#define OWNER_ID_MASK 0xFFFFFFu  // an id is the lower part of the address
+#define OWNER_ID_KIND 0x77000000u
 
 class CLifeLinker;
 
@@ -17,7 +20,7 @@ struct SLifeLink {
 
   SLifeLink() {
     m_pcLink = NULL;
-    m_dwData = 0;
+    m_dwData = 0u;
   }
 };
 
@@ -27,7 +30,7 @@ class CLifeLinker {
  public:
   // a partner passes something on (Notify)
   virtual void OnNotify(unsigned long dwOwnerId, unsigned long dwWhat,
-                        unsigned long dwArg2) {}
+                        unsigned long dwSubject) {}
   // a partner went away; bLast is set when this side did not start the unlink
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
                         bool bLast) {}
@@ -36,9 +39,9 @@ class CLifeLinker {
                       bool bLast) {}
 
   CLifeLinker() {
-    m_dwOwnerId = ((unsigned long)this & 0xFFFFFF) | 0x77000000;
+    m_dwOwnerId = ((unsigned long)this & OWNER_ID_MASK) | OWNER_ID_KIND;
     m_cLinks.SetSimpleCopy(true);
-    m_dwUnk1c = (unsigned long)-1;
+    m_dwUnused = (unsigned long)-1;
   }
   virtual ~CLifeLinker();
 
@@ -48,8 +51,8 @@ class CLifeLinker {
   void Link(CLifeLinker* pcLink, unsigned long dwData, bool bBoth) {
 #line 132
     AOA_ASSERT(pcLink != this);
-    if (bBoth) pcLink->Link(this, 0, false);
-    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++) {
+    if (bBoth) pcLink->Link(this, 0u, false);
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount; i++) {
       if (m_cLinks.m_pacList[i].m_pcLink == pcLink) {
         if (dwData) m_cLinks.m_pacList[i].m_dwData = dwData;
         return;
@@ -78,14 +81,16 @@ class CLifeLinker {
   // drop the link to pcLink; bBoth also drops pcLink's link back to us
   void Unlink(CLifeLinker* pcLink, bool bBoth);
 
-  // pass (dwWhat, dwArg2) to every partner stored with dwData (0: all);
+  // pass (dwWhat, dwSubject) to every partner stored with dwData (0: all);
   // returns how many heard it
-  int Notify(unsigned long dwData, unsigned long dwWhat, unsigned long dwArg2) {
+  int Notify(unsigned long dwData, unsigned long dwWhat,
+             unsigned long dwSubject) {
     int iCount = 0;
-    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++) {
-      if (dwData == 0 || m_cLinks.m_pacList[i].m_dwData == dwData) {
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount; i++) {
+      if (dwData == 0u || m_cLinks.m_pacList[i].m_dwData == dwData) {
         iCount++;
-        m_cLinks.m_pacList[i].m_pcLink->OnNotify(m_dwOwnerId, dwWhat, dwArg2);
+        m_cLinks.m_pacList[i].m_pcLink->OnNotify(m_dwOwnerId, dwWhat,
+                                                 dwSubject);
       }
     }
     return iCount;
@@ -94,30 +99,30 @@ class CLifeLinker {
   // the partner stored with dwData, or NULL (the original's name, from an
   // assert text); 0x540770
   CLifeLinker* GetLinkByData(unsigned long dwData) {
-    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount; i++)
       if (m_cLinks.m_pacList[i].m_dwData == dwData)
         return m_cLinks.m_pacList[i].m_pcLink;
     return NULL;
   }
 
   bool IsLinked(CLifeLinker* pcLink) {
-    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount; i++)
       if (m_cLinks.m_pacList[i].m_pcLink == pcLink) return true;
     return false;
   }
 
   // the value stored with the link to pcLink, or 0
   unsigned long GetLinkData(CLifeLinker* pcLink) {
-    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount; i++)
       if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
         return m_cLinks.m_pacList[i].m_dwData;
-    return 0;
+    return 0u;
   }
 
   // change the value stored with the link to pcLink
   void SetLinkData(CLifeLinker* pcLink, unsigned long dwData) {
     bool bLinkFound = false;
-    for (unsigned int i = 0; i < m_cLinks.m_uCount && !bLinkFound; i++) {
+    for (unsigned int i = 0u; i < m_cLinks.m_uCount && !bLinkFound; i++) {
       if (m_cLinks.m_pacList[i].m_pcLink == pcLink) {
         bLinkFound = true;
         m_cLinks.m_pacList[i].m_dwData = dwData;
@@ -129,7 +134,7 @@ class CLifeLinker {
 
   CVarArray<SLifeLink> m_cLinks;  // +0x04
   unsigned long m_dwOwnerId;      // +0x18 passed to partners
-  unsigned long m_dwUnk1c;        // +0x1C
+  unsigned long m_dwUnused;       // +0x1C
 };
 
 inline CLifeLinker::~CLifeLinker() { UnlinkAll(); }
@@ -152,11 +157,11 @@ inline void CLifeLinker::Unlink(CLifeLinker* pcLink, bool bBoth) {
 }
 
 // The base of the Direct3D meshes and objects and of the ship systems. It adds
-// nothing but a vtable of its own (0x59DFF0). Placeholder name.
+// nothing but a vtable of its own (0x59DFF0).
 // VTABLE: AOA_2_8_0 0x59DFF0
 class CLifeLinkItem : public CLifeLinker {
  public:
-  virtual void Unknown4(unsigned long dwArg) {
+  virtual void OnUnusedEvent(unsigned long dwUnused) {
   }  // slot 4: empty everywhere, nothing calls it
 };
 

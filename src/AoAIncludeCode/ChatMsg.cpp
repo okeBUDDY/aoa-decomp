@@ -21,9 +21,9 @@ enum { CHAT_TO_PLAYER = 1, CHAT_TO_SQUAD = 2 };
 // back from the string
 inline void SetPart(CStr& rcStr, const char* pcText, unsigned int uLen) {
   if (rcStr.m_pcStr != 0) delete[] rcStr.m_pcStr;
-  rcStr.m_uAlloc = uLen + 1;
-  rcStr.m_uLength = 0;
-  rcStr.m_pcStr = new char[rcStr.m_uAlloc + 1];
+  rcStr.m_uAlloc = uLen + 1u;
+  rcStr.m_uLength = 0u;
+  rcStr.m_pcStr = new char[rcStr.m_uAlloc + 1u];
   rcStr.m_pcStr[0] = '\0';
   memcpy(rcStr.m_pcStr, pcText, uLen);
   rcStr.m_pcStr[uLen] = '\0';
@@ -84,7 +84,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
               if (!pcSelf || !pcSelf->m_bActive) goto Fail;
               psMsg->m_cTarget.AddPlayerId(pcSelf->m_dwNetId);
               pcName = pcSelf->m_szName;
-              pcEnd = pcName + strlen(pcName) + 1;
+              pcEnd = pcName + strlen(pcName) + 1u;
             }
             pc = pcNext + 1;
           } else {
@@ -137,7 +137,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
   }
   while (*pc == ' ' && *pc) pc++;
   psMsg->m_iTextStart = pc - pcText;
-  psMsg->m_iTextSize = strlen(pc) + 1;
+  psMsg->m_iTextSize = strlen(pc) + 1u;
   return true;
 Fail:
   return false;

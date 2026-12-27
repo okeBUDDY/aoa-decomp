@@ -1,7 +1,7 @@
 // The Direct3D object of a capital ship: its model, the shields and other
 // things at its placeholder items, and the warning before a collision
 // (original: D:\dv\aoa\src\DirectXCode\DxCapShipMesh.cpp,
-// 0x5210F0-0x522B70). Placeholder names, except the file's, pcShieldG,
+// 0x5210F0-0x522B70). The original's names here: the file's, pcShieldG,
 // pcShieldM and pcDyMesh.
 #ifndef DXCAPSHIPMESH_HPP
 #define DXCAPSHIPMESH_HPP
@@ -26,7 +26,7 @@ class CDxCapShipMesh : public CDxObj {
   {
     SShield() {
       m_pcMesh = NULL;
-      m_dwTime = 0;
+      m_dwTime = 0u;
     }
     DWORD GetAge(DWORD dwNow) const { return dwNow - m_dwTime; }
     void SetTime(DWORD dwTime) { m_dwTime = dwTime; }
@@ -43,7 +43,7 @@ class CDxCapShipMesh : public CDxObj {
   struct SPart {
     SPart();
 
-    DWORD m_adwUnk00[3];
+    DWORD m_adwUnused[3];
     CGfxList m_cList;  // +0x0C
   };
 
@@ -65,7 +65,7 @@ class CDxCapShipMesh : public CDxObj {
   CDxMatMgr* GetMatMgr() { return m_pcMatMgr; }
   void ClearShip() {
     m_cParts.RemoveAll();
-    m_cUnk2ac.RemoveAll();
+    m_cUnusedParts.RemoveAll();
     m_pcSystems = NULL;
     m_pcObj = NULL;
   }
@@ -80,14 +80,14 @@ class CDxCapShipMesh : public CDxObj {
   int m_iWarningItem;                   // +0x278 the shield it is for
   SShield m_sWarning;                   // +0x27C the light on it
   CLinkIDList<SPart> m_cParts;          // +0x29C
-  CLinkIDList<SPart> m_cUnk2ac;
-  DWORD m_dwUnk2bc;
-  CStr m_cUnk2c0;
+  CLinkIDList<SPart> m_cUnusedParts;
+  DWORD m_dwUnused;
+  CStr m_cUnused;
 };
 
 typedef char
-    CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x2CC &&
-                                    sizeof(CDxCapShipMesh::SShield) == 0x20
+    CDxCapShipMeshSizeCheck[sizeof(CDxCapShipMesh) == 0x2CCu &&
+                                    sizeof(CDxCapShipMesh::SShield) == 0x20u
                                 ? 1
                                 : -1];
 

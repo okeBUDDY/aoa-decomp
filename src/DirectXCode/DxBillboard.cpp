@@ -8,15 +8,27 @@
 #include "WinTypes.hpp"
 
 // a picture gets darker between these two distances
-#define LIGHT_DIST 62000
-#define DARK_DIST 100000
-#define LIGHT_SHADE 255
-#define DARK_SHADE 150
-#define MAX_TURN \
-  29.0f  // how far an item may turn before its picture is drawn again
+#define BILLBOARD_LIGHT_DIST 62000u
+#define DARK_DIST 100000u
+#define LIGHT_SHADE 255u
+#define DARK_SHADE 150u
+// how far an item may turn before its picture is drawn again
+#define MAX_TURN 29.0f
+#define START_HALF_SIZE 4000.0f  // until the object's picture is made
+#define START_PLACE 0, 0, -2000000.0f
+// differs from every size, so that it is drawn
+#define NEVER_DRAWN_SIZE -100.0f
+#define MIN_BILLBOARD_DIST 100.0f  // nearer and farther ones are not shown
+#define MAX_BILLBOARD_DIST 900000.0f
+#define MIN_BILLBOARD_SIZE 2.0f  // pixels
+#define MAX_SIZE_CHANGE 4.0f     // pixels, then the picture is made again
+// while the billboards are drawn
+#define BILLBOARD_CLIP_RANGE 10.0f, 2000000.0f
+#define UNUSED_POINTS 8u
+#define UNUSED_WAIT 10.0f
 
 // GLOBAL: AOA_2_8_0 0x5DD488
-unsigned int CDxBillboardMgr::s_uNextId = 1;
+unsigned int CDxBillboardMgr::s_uNextId = 1u;
 
 // FUNCTION: AOA_2_8_0 0x51C2A0
 // ??0CDxBillboard@@QAE@I@Z
@@ -24,29 +36,30 @@ unsigned int CDxBillboardMgr::s_uNextId = 1;
 // ??_GCDxBillboard@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x51C470
 // ??1CDxBillboard@@UAE@XZ
-CDxBillboard::CDxBillboard(unsigned int uId) : m_uId(uId), m_cUnk1e8(true) {
+CDxBillboard::CDxBillboard(unsigned int uId)
+    : m_uId(uId), m_cUnusedPointsB(true) {
   m_pcMgr = NULL;
   SetDist(0);
   SetEdgeDist(0);
-  m_fLeft = -4000.0f;
-  m_fTop = 4000.0f;
-  m_fRight = 4000.0f;
-  m_fBottom = -4000.0f;
-  m_vPos.Set(0, 0, -2000000.0f);
-  m_fUnk1c8 = 10.0f;
+  m_fLeft = -START_HALF_SIZE;
+  m_fTop = START_HALF_SIZE;
+  m_fRight = START_HALF_SIZE;
+  m_fBottom = -START_HALF_SIZE;
+  m_vPos.Set(START_PLACE);
+  m_fUnusedWait = UNUSED_WAIT;
   m_bRedraw = false;
-  m_fSize = -100.0f;
+  m_fSize = NEVER_DRAWN_SIZE;
   SetVisible(false);
   m_bRemove = false;
   m_cMatrix.SetIdentity();
-  m_cUnk1d4.SetSimpleCopy(true);
-  m_cUnk1d4.SetSize(8);
-  m_cUnk1e8.SetSimpleCopy(true);
-  m_cUnk1e8.SetSize(8);
-  DWORD& rdwUnk1fc = m_dwUnk1fc;
-  rdwUnk1fc = 0;
+  m_cUnusedPointsA.SetSimpleCopy(true);
+  m_cUnusedPointsA.SetSize(UNUSED_POINTS);
+  m_cUnusedPointsB.SetSimpleCopy(true);
+  m_cUnusedPointsB.SetSize(UNUSED_POINTS);
+  DWORD& rdwUnused = m_dwUnusedState;
+  rdwUnused = 0u;
   Set3DDevice(true);
-  m_cList.Setup(false, true, false, 1);
+  m_cList.Setup(false, true, false, 1u);
   m_cList.Enable(true);
 }
 
@@ -93,7 +106,7 @@ void CDxBillboard::PlaceCorners() {
   rvCorner1.x = m_fTop * rvUp.x + m_fRight * rvRight.x;
   rvCorner1.y = m_fTop * rvUp.y + m_fRight * rvRight.y;
   rvCorner1.z = m_fTop * rvUp.z + m_fRight * rvRight.z;
-  unsigned int i = 2;
+  unsigned int i = 2u;
   CVector& rvCorner2 = m_avCorners[i];
   rvCorner2.x = m_fBottom * rvUp.x + m_fRight * rvRight.x;
   rvCorner2.y = m_fBottom * rvUp.y + m_fRight * rvRight.y;
@@ -102,7 +115,7 @@ void CDxBillboard::PlaceCorners() {
   m_avCorners[i].x = m_fBottom * rvUp.x + m_fLeft * rvRight.x;
   m_avCorners[i].y = m_fBottom * rvUp.y + m_fLeft * rvRight.y;
   m_avCorners[i].z = m_fBottom * rvUp.z + m_fLeft * rvRight.z;
-  for (i = 0; i < 4; i++) {
+  for (i = 0u; i < RECT_CORNERS; i++) {
     m_cList.SetVertex(i, m_avCorners[i] + m_vPos);
   }
 }
@@ -110,8 +123,8 @@ void CDxBillboard::PlaceCorners() {
 // FUNCTION: AOA_2_8_0 0x51C960
 // ?PlaceTexture@CDxBillboard@@QAEXXZ
 void CDxBillboard::PlaceTexture() {
-  if (m_cFrames.GetCount() == 0) return;
-  SRect* prcAll = GetTextureRect(0);
+  if (m_cFrames.GetCount() == 0u) return;
+  SRect* prcAll = GetTextureRect(0u);
   SRect rcTex(m_rcTex);
   float fWidth = (float)(prcAll->right - prcAll->left + 1);
   float fHeight = (float)(prcAll->bottom - prcAll->top + 1);
@@ -120,20 +133,20 @@ void CDxBillboard::PlaceTexture() {
   float fTop = rcTex.top / fHeight;
   sMax.u = (rcTex.right + 1.0f) / fWidth;
   sMax.v = (rcTex.bottom + 1.0f) / fHeight;
-  m_cList.SetVertexUV(0, 0, fLeft, fTop);
-  m_cList.SetVertexUV(1, 0, sMax.u, fTop);
-  m_cList.SetVertexUV(2, 0, sMax.u, sMax.v);
-  m_cList.SetVertexUV(3, 0, fLeft, sMax.v);
+  m_cList.SetVertexUV(0, 0u, fLeft, fTop);
+  m_cList.SetVertexUV(1, 0u, sMax.u, fTop);
+  m_cList.SetVertexUV(2, 0u, sMax.u, sMax.v);
+  m_cList.SetVertexUV(3, 0u, fLeft, sMax.v);
 }
 
 // FUNCTION: AOA_2_8_0 0x51CA50
 // ??0CDxBillboardMgr@@QAE@XZ
 CDxBillboardMgr::CDxBillboardMgr() {
   m_pcGfxRef = NULL;
-  m_fUnk20 = 0;
-  m_fUnk24 = 0;
-  m_dwFindFlags = 0;
-  m_dwFindArg = 0;
+  m_fUnusedMax = 0;
+  m_fUnusedMin = 0;
+  m_dwFindFlags = 0u;
+  m_dwFindUnused = 0u;
   m_pcFindNode = NULL;
   m_iVisible = 0;
 }
@@ -151,7 +164,7 @@ void CDxBillboardMgr::Restore() {
     CGfxItemBase* pcItem = pcBillboard->GetGfxItem();
     if (pcItem && pcItem->m_bInView && !pcItem->IsDrawn() &&
         pcBillboard->m_bVisible) {
-      pcBillboard->m_fUnk1c8 = 10.0f;
+      pcBillboard->m_fUnusedWait = UNUSED_WAIT;
       pcBillboard->m_bRedraw = true;
     }
   }
@@ -159,9 +172,9 @@ void CDxBillboardMgr::Restore() {
 
 // FUNCTION: AOA_2_8_0 0x51CBA0
 // ?GetFirst@CDxBillboardMgr@@QAEPAVCDxBillboard@@KK@Z
-CDxBillboard* CDxBillboardMgr::GetFirst(DWORD dwFlags, DWORD dwArg) {
+CDxBillboard* CDxBillboardMgr::GetFirst(DWORD dwFlags, DWORD dwUnused) {
   m_dwFindFlags = dwFlags;
-  m_dwFindArg = dwArg;
+  m_dwFindUnused = dwUnused;
   m_pcFindNode = m_cList.m_pcFirstNode;
   return FindNext();
 }
@@ -215,7 +228,7 @@ void CDxBillboardMgr::Sort() {
   }
 }
 
-// the item's up axis (placeholder name)
+// the item's up axis
 static inline CVector GetUp(CGfxItemBase* pcItem) {
   const D3DVECTOR& rvUp = pcItem->m_cNode.GetMatrix()->m_vUp;
   return CVector(rvUp.x, rvUp.y, rvUp.z);
@@ -234,8 +247,8 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
     pcOld->DeleteNode();
   }
   m_iVisible = 0;
-  m_fUnk20 = 10.0f;
-  m_fUnk24 = 9.0f;
+  m_fUnusedMax = 10.0f;
+  m_fUnusedMin = 9.0f;
   for (pcNode = m_cList.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CDxBillboard* pcBillboard = pcNode->m_pcItem;
     CGfxItemBase* pcItem =
@@ -253,13 +266,13 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
       pcBillboard->SetEdgeDist(pcItem->m_fEdgeDist);
       pcBillboard->m_vPos = pcItem->GetPos();
       float fSize;
-      if (pcBillboard->m_fDist < 100.0f ||
-          pcBillboard->m_fEdgeDist > 900000.0f) {
+      if (pcBillboard->m_fDist < MIN_BILLBOARD_DIST ||
+          pcBillboard->m_fEdgeDist > MAX_BILLBOARD_DIST) {
         pcBillboard->m_bVisible = false;
         continue;
       }
       if ((fSize = m_pcGfxRef->m_c3DSurface.GetViewDist() * fRadius /
-                   pcBillboard->m_fDist) < 2.0f) {
+                   pcBillboard->m_fDist) < MIN_BILLBOARD_SIZE) {
         pcBillboard->m_bVisible = false;
         continue;
       }
@@ -276,7 +289,7 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
       if (CGfxItemBase::Abs(pcBillboard->m_fTurnRight - fTurnRight) >
               MAX_TURN ||
           CGfxItemBase::Abs(pcBillboard->m_fTurnDir - fTurnDir) > MAX_TURN ||
-          CGfxItemBase::Abs(pcBillboard->m_fSize - fSize) > 4.0f) {
+          CGfxItemBase::Abs(pcBillboard->m_fSize - fSize) > MAX_SIZE_CHANGE) {
         CVector vCameraUp = GetUp(pcCamera);
         CVector vDir = pcItem->m_vToItem;
         CVector vRight = vCameraUp;
@@ -296,17 +309,17 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
       pcBillboard->m_bVisible = true;
       DWORD dwDist = (DWORD)pcBillboard->m_fEdgeDist;
       DWORD dwShade;
-      if (dwDist <= LIGHT_DIST)
+      if (dwDist <= BILLBOARD_LIGHT_DIST)
         dwShade = LIGHT_SHADE;
       else if (dwDist >= DARK_DIST)
         dwShade = DARK_SHADE;
       else
         dwShade = (DARK_DIST - dwDist) * (LIGHT_SHADE - DARK_SHADE) /
-                      (DARK_DIST - LIGHT_DIST) +
+                      (DARK_DIST - BILLBOARD_LIGHT_DIST) +
                   DARK_SHADE;
-      dwShade &= 0xFF;
-      pcBillboard->m_cList.SetColor(0, 4,
-                                    RGBA_MAKE(dwShade, dwShade, dwShade, 0xFF));
+      dwShade &= COLOR_BYTE_MASK;
+      pcBillboard->m_cList.SetColor(
+          0, RECT_CORNERS, RGBA_MAKE(dwShade, dwShade, dwShade, COLOR_MAX));
       m_iVisible++;
     }
   }
@@ -329,28 +342,28 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice) {
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
-  pcStages->Set(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  pcStages->Set(1u, D3DTSS_COLOROP, D3DTOP_DISABLE);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
   pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
-  pcStages->Set(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+  pcStages->Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
   float fNear = m_pcGfxRef->m_c3DSurface.m_fNear;
   float fFar = m_pcGfxRef->m_c3DSurface.m_fFar;
-  m_pcGfxRef->m_c3DSurface.SetClip(10.0f, 2000000.0f);
+  m_pcGfxRef->m_c3DSurface.SetClip(BILLBOARD_CLIP_RANGE);
   for (CDxBillboardNode* pcNode = m_cList.m_pcLastNode; pcNode;
        pcNode = pcNode->m_pcPrev) {
     CDxBillboard* pcBillboard = pcNode->m_pcItem;
     if (pcBillboard->GetGfxItem() && pcBillboard->m_bVisible) {
-      pcBillboard->Select(0);
-      pcBillboard->m_cList.Draw(piDevice, 0);
+      pcBillboard->Select(0u);
+      pcBillboard->m_cList.Draw(piDevice, 0u);
     }
   }
   m_pcGfxRef->m_c3DSurface.SetClip(fNear, fFar);
-  pcStages->Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+  pcStages->Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
   pcStates->Set(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_LIGHTING, TRUE);
 }

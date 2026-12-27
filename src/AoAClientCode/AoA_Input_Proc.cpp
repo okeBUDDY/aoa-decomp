@@ -20,6 +20,7 @@ int g_iJoyMode;  // 0 the stick turns the ship, 1 it skews
 
 // up to this speed a ship in a safe zone stops at once ("too fast to brake
 // instantly (>500)")
+#define SPEED_STEP 10u  // of the throttle, for one press of the key
 #define INSTANT_BRAKE_SPEED 5000.0f
 
 // Gives the self ships the target window slots stored for their players.
@@ -31,12 +32,13 @@ int g_iJoyMode;  // 0 the stick turns the ship, 1 it skews
 // ?RecallDispositions@@YAXXZ
 void RecallDispositions() {
   if (g_pcWorld->m_bServer) return;
-  for (unsigned int i = 0; i < g_pcWorld->m_ucMaxPlayers; i++) {
+  for (unsigned int i = 0u; i < g_pcWorld->m_ucMaxPlayers; i++) {
     CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
     if (pcSelf->GetPlayer()) {
       int iBlipType =
           g_cLoginInfo.GetPlayerBlipType(pcSelf->GetPlayer()->m_dwId);
-      int iState = g_cLoginInfo.GetPlayerDisp(pcSelf->GetPlayer()->m_dwId);
+      int iState =
+          g_cLoginInfo.GetPlayerDisposition(pcSelf->GetPlayer()->m_dwId);
       if (iBlipType) pcSelf->m_iBlipType = iBlipType;
       if (iState) {
         int iSlot;
@@ -69,7 +71,7 @@ void RecallDispositions() {
 // FUNCTION: AOA_2_8_0 0x444080
 // ??0CInputProc@@QAE@XZ
 CInputProc::CInputProc() {
-  m_iUnk04 = -1;
+  m_iUnused = -1;
   m_bMenuShown = false;
 }
 
@@ -78,14 +80,15 @@ CInputProc::CInputProc() {
 void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
 #line 83
   AOA_ASSERT(pcKeyMgr);
-  pcKeyMgr->AddCharKey(ACTION_FIRE, "Fire primary weapons", VK_SPACE, 0);
-  pcKeyMgr->AddButtonKey(ACTION_FIRE, "Fire primary weapons", JOYBTN(1), 0, 0);
-  pcKeyMgr->AddCharKey(ACTION_FIRE_MISSILE, "Fire Missle", 'M', 0);
-  pcKeyMgr->AddButtonKey(ACTION_FIRE_MISSILE, "Fire Missle", JOYBTN(2), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_FIRE, "Fire primary weapons", VK_SPACE, 0u);
+  pcKeyMgr->AddButtonKey(ACTION_FIRE, "Fire primary weapons", JOYBTN(1), 0u,
+                         0u);
+  pcKeyMgr->AddCharKey(ACTION_FIRE_MISSILE, "Fire Missle", 'M', 0u);
+  pcKeyMgr->AddButtonKey(ACTION_FIRE_MISSILE, "Fire Missle", JOYBTN(2), 0u, 0u);
   pcKeyMgr->AddCharKey(ACTION_SEQUENTIAL_FIRE_TOGGLE, "Sequential fire toggle",
-                       'Z', 0);
+                       'Z', 0u);
   pcKeyMgr->AddButtonKey(ACTION_SEQUENTIAL_FIRE_TOGGLE,
-                         "Sequential fire toggle", JOYBTN(4), 0, 0);
+                         "Sequential fire toggle", JOYBTN(4), 0u, 0u);
   pcKeyMgr->AddCharKey(ACTION_RECALL_DISPOSITIONS,
                        "Recall stored disposition and player icon assignments",
                        'P', KEYMOD_CTRL);
@@ -95,67 +98,68 @@ void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
   pcKeyMgr->AddCharKey(ACTION_YAW_LEFT, "Yaw Left", VK_LEFT, KEYMOD_EXTENDED);
   pcKeyMgr->AddCharKey(ACTION_YAW_RIGHT, "Yaw Right", VK_RIGHT,
                        KEYMOD_EXTENDED);
-  pcKeyMgr->AddCharKey(ACTION_ROLL_LEFT, "Roll Left", 'Q', 0);
-  pcKeyMgr->AddCharKey(ACTION_ROLL_RIGHT, "Roll Right", 'E', 0);
+  pcKeyMgr->AddCharKey(ACTION_ROLL_LEFT, "Roll Left", 'Q', 0u);
+  pcKeyMgr->AddCharKey(ACTION_ROLL_RIGHT, "Roll Right", 'E', 0u);
   pcKeyMgr->AddCharKey(ACTION_VECTOR_LOCK_TOGGLE, "Vector lock toggle", 'W',
                        KEYMOD_LCTRL);
-  pcKeyMgr->AddCharKey(ACTION_THRUST_FORWARD, "Thrust forward", 'W', 0);
-  pcKeyMgr->AddButtonKey(ACTION_THRUST_FORWARD, "Thrust forward", JOYBTN(6), 0,
-                         0);
-  pcKeyMgr->AddCharKey(ACTION_THRUST_REVERSE, "Thrust reverse", 'S', 0);
-  pcKeyMgr->AddButtonKey(ACTION_THRUST_REVERSE, "Thrust reverse", JOYBTN(5), 0,
-                         0);
+  pcKeyMgr->AddCharKey(ACTION_THRUST_FORWARD, "Thrust forward", 'W', 0u);
+  pcKeyMgr->AddButtonKey(ACTION_THRUST_FORWARD, "Thrust forward", JOYBTN(6), 0u,
+                         0u);
+  pcKeyMgr->AddCharKey(ACTION_THRUST_REVERSE, "Thrust reverse", 'S', 0u);
+  pcKeyMgr->AddButtonKey(ACTION_THRUST_REVERSE, "Thrust reverse", JOYBTN(5), 0u,
+                         0u);
   pcKeyMgr->AddCharKey(ACTION_IMMEDIATE_VECTOR_STOP, "Immediate vector stop",
                        'X', KEYMOD_SHIFT);
-  pcKeyMgr->AddCharKey(ACTION_VECTOR_BRAKE, "Vector brake", 'X', 0);
-  pcKeyMgr->AddButtonKey(ACTION_VECTOR_BRAKE, "Vector brake", JOYBTN(8), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_VECTOR_BRAKE, "Vector brake", 'X', 0u);
+  pcKeyMgr->AddButtonKey(ACTION_VECTOR_BRAKE, "Vector brake", JOYBTN(8), 0u,
+                         0u);
   pcKeyMgr->AddCharKey(ACTION_MATCH_TARGET_SPEED, "Match target speed",
-                       VK_NUMPAD0, 0);
-  pcKeyMgr->AddCharKey(ACTION_SKEW_UP, "Skew Up", 'R', 0);
-  pcKeyMgr->AddCharKey(ACTION_SKEW_DOWN, "Skew Down", 'V', 0);
-  pcKeyMgr->AddCharKey(ACTION_SKEW_LEFT, "Skew Left", 'A', 0);
-  pcKeyMgr->AddCharKey(ACTION_SKEW_RIGHT, "Skew Right", 'D', 0);
+                       VK_NUMPAD0, 0u);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_UP, "Skew Up", 'R', 0u);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_DOWN, "Skew Down", 'V', 0u);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_LEFT, "Skew Left", 'A', 0u);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_RIGHT, "Skew Right", 'D', 0u);
   pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_INCREASE, "Max speed increase",
-                       VK_OEM_PLUS, 0);
+                       VK_OEM_PLUS, 0u);
   pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_DECREASE, "Max speed decrease",
-                       VK_OEM_MINUS, 0);
-  pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle", VK_TAB, 0);
+                       VK_OEM_MINUS, 0u);
+  pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle", VK_TAB, 0u);
   pcKeyMgr->AddButtonKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle",
-                         JOYBTN(10), 0, 0);
-  pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST, "Target nearest", 'G', 0);
+                         JOYBTN(10), 0u, 0u);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST, "Target nearest", 'G', 0u);
   pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST_HOSTILE, "Target nearest Hostile",
-                       'J', 0);
+                       'J', 0u);
   pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_NEXT,
-                       "Target wingmans target (next window)", 'K', 0);
+                       "Target wingmans target (next window)", 'K', 0u);
   pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_PREV,
                        "Target wingmans target (prev window)", 'K',
                        KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_FORWARD,
-                       "Cycle target focus (forward)", 'C', 0);
+                       "Cycle target focus (forward)", 'C', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_REVERSE,
                        "Cycle target focus (reverse)", 'C', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_FORWARD,
-                       "Cycle Friendly targets (forward)", 'F', 0);
+                       "Cycle Friendly targets (forward)", 'F', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_REVERSE,
                        "Cycle Friendly targets (reverse)", 'F', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_FORWARD,
-                       "Cycle Allied targets (forward)", 'L', 0);
+                       "Cycle Allied targets (forward)", 'L', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_REVERSE,
                        "Cycle Allied targets (reverse)", 'L', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_FORWARD,
-                       "Cycle through targets (forward)", 'T', 0);
+                       "Cycle through targets (forward)", 'T', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_REVERSE,
                        "Cycle through targets (reverse)", 'T', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_FORWARD,
-                       "Cycle Unfriendly targets (forward)", 'U', 0);
+                       "Cycle Unfriendly targets (forward)", 'U', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_REVERSE,
                        "Cycle Unfriendly targets (reverse)", 'U', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_FORWARD,
-                       "Cycle Neutral targets (forward)", 'N', 0);
+                       "Cycle Neutral targets (forward)", 'N', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_REVERSE,
                        "Cycle Neutral targets (reverse)", 'N', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_FORWARD,
-                       "Cycle Hostile targets (forward)", 'H', 0);
+                       "Cycle Hostile targets (forward)", 'H', 0u);
   pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_REVERSE,
                        "Cycle Hostile targets (reverse)", 'H', KEYMOD_SHIFT);
   pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_HOSTILE, "Set target to Hostile",
@@ -168,10 +172,10 @@ void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
                        KEYMOD_CTRL);
   pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_NEUTRAL, "Set target to Neutral",
                        'N', KEYMOD_CTRL);
-  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_1, "User target set (1)", VK_F5, 0);
-  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_2, "User target set (2)", VK_F6, 0);
-  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_3, "User target set (3)", VK_F7, 0);
-  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_4, "User target set (4)", VK_F8, 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_1, "User target set (1)", VK_F5, 0u);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_2, "User target set (2)", VK_F6, 0u);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_3, "User target set (3)", VK_F7, 0u);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_4, "User target set (4)", VK_F8, 0u);
   pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_0, "Save target (0)", '0',
                        KEYMOD_CTRL);
   pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_1, "Save target (1)", '1',
@@ -192,22 +196,22 @@ void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
                        KEYMOD_CTRL);
   pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_9, "Save target (9)", '9',
                        KEYMOD_CTRL);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_0, "Recall target (0)", '0', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_1, "Recall target (1)", '1', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_2, "Recall target (2)", '2', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_3, "Recall target (3)", '3', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_4, "Recall target (4)", '4', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_5, "Recall target (5)", '5', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_6, "Recall target (6)", '6', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_7, "Recall target (7)", '7', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_8, "Recall target (8)", '8', 0);
-  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_9, "Recall target (9)", '9', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_0, "Recall target (0)", '0', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_1, "Recall target (1)", '1', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_2, "Recall target (2)", '2', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_3, "Recall target (3)", '3', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_4, "Recall target (4)", '4', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_5, "Recall target (5)", '5', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_6, "Recall target (6)", '6', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_7, "Recall target (7)", '7', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_8, "Recall target (8)", '8', 0u);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_9, "Recall target (9)", '9', 0u);
   pcKeyMgr->AddCharKey(ACTION_JOYSTICK_SKEW,
                        "Switch joystick to skew controls (while key pressed)",
                        VK_TAB, KEYMOD_CTRL);
   pcKeyMgr->AddButtonKey(ACTION_JOYSTICK_SKEW,
                          "Switch joystick to skew controls (while key pressed)",
-                         JOYBTN(7), 0, 0);
+                         JOYBTN(7), 0u, 0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x444690
@@ -384,7 +388,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
   if (m_bMenuShown) return;
   bool bTurned = false;  // by hand, which ends the autopilot
   int iSlot = 0;
-  BYTE ucContext = 0;
+  BYTE ucContext = 0u;
   SShipState* psState = g_pcWorld->m_psFlight;
   bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
   if (!psState) psState = g_pcWorld->GetSelf()->GetState();
@@ -420,14 +424,14 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
         break;
       case ACTION_TARGET_WINGMANS_TARGET_NEXT:
         g_pcComm->AskWingmanTarget(
-            0,
+            0u,
             g_pcWorld->m_pcArena
                 ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
             1);
         break;
       case ACTION_TARGET_WINGMANS_TARGET_PREV:
         g_pcComm->AskWingmanTarget(
-            0,
+            0u,
             g_pcWorld->m_pcArena
                 ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
             -1);
@@ -517,7 +521,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
                        psState->m_vVelocity.z);
           CVector vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
           psState->m_dwDirection =
-              vVel.x * vDir.x + vVel.y * vDir.y + vVel.z * vDir.z >= 0.0f ? 1
+              vVel.x * vDir.x + vVel.y * vDir.y + vVel.z * vDir.z >= 0.0f ? 1u
                                                                           : -1;
         }
         break;
@@ -549,11 +553,11 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
   switch (pcKey->GetAction()) {
     case ACTION_MAX_SPEED_INCREASE:
       if (psState->m_sLimits.m_usMaxSpeed < MAX_THROTTLE)
-        psState->m_sLimits.m_usMaxSpeed += 10;
+        psState->m_sLimits.m_usMaxSpeed += SPEED_STEP;
       break;
     case ACTION_MAX_SPEED_DECREASE:
-      if (psState->m_sLimits.m_usMaxSpeed > 10)
-        psState->m_sLimits.m_usMaxSpeed -= 10;
+      if (psState->m_sLimits.m_usMaxSpeed > SPEED_STEP)
+        psState->m_sLimits.m_usMaxSpeed -= SPEED_STEP;
       break;
     case ACTION_MATCH_TARGET_SPEED:
       psState->m_dwControls |= CONTROL_MATCH_SPEED;

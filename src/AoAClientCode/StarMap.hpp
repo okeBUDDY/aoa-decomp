@@ -1,5 +1,5 @@
 // Three thousand stars at random places on a sphere (0x47CBE0-0x47D0D0; the
-// file's own name is unknown). Placeholder names.
+// file's own name is unknown).
 #ifndef STARMAP_HPP
 #define STARMAP_HPP
 

@@ -1,7 +1,6 @@
 // The in-game list of the players (original:
 // D:\dv\aoa\src\AoAClientCode\AoA_UsrLstWin.cpp, 0x41EB10-0x42086F, vtable
-// 0x5944C4). m_pcImgFrame and "UserListTable" are the original's names, the
-// others are placeholders.
+// 0x5944C4). m_pcImgFrame and "UserListTable" are the original's names.
 #ifndef AOA_USRLSTWIN_HPP
 #define AOA_USRLSTWIN_HPP
 
@@ -12,6 +11,8 @@
 #include "PtrDList.hpp"
 #include "VarArray.hpp"
 #include "WinMgr.hpp"
+
+#define USERLIST_MARGINS 65u  // on both sides of the table
 
 class CPlayer;
 
@@ -81,7 +82,8 @@ class CUserListWin : public CGfxWinBase,
       UpdateMinSize();
       SGfxTableCol* psColumn = m_cTable.GetColumn(ceName);
       int iHeight = m_rcWin.GetHeight();
-      SetSize(m_sMinSize.uWidth + psColumn->m_iWidth - 65, iHeight, true);
+      SetSize(m_sMinSize.uWidth + psColumn->m_iWidth - USERLIST_MARGINS,
+              iHeight, true);
     }
   }
   void ShowColumn(int iColumn) {
@@ -105,9 +107,9 @@ class CUserListWin : public CGfxWinBase,
   CPtrDataList<CPlayer> m_cPlayers;  // +0x94C by net ID
   CVarArray<CGfxWinBtn> m_cBtns;     // +0x95C
   unsigned int m_uRow;               // +0x970 the next row to fill
-  DWORD m_dwUnk974;                  // +0x974
-  DWORD m_dwUnk978;                  // +0x978
-  BYTE m_abUnk97c[3];
+  DWORD m_dwUnusedA;                 // +0x974
+  DWORD m_dwUnusedB;                 // +0x978
+  BYTE m_abPadding[3];
   bool m_bDetails;   // +0x97F the shield and FPS columns show
   int m_iColsWidth;  // +0x980 of all but the name
   // parts of the picture
@@ -125,6 +127,6 @@ class CUserListWin : public CGfxWinBase,
   CDxSurface* m_pcImgFrame;        // +0xA18 the picture
 };
 
-typedef char CUserListWinSizeCheck[sizeof(CUserListWin) == 0xA1C ? 1 : -1];
+typedef char CUserListWinSizeCheck[sizeof(CUserListWin) == 0xA1Cu ? 1 : -1];
 
 #endif

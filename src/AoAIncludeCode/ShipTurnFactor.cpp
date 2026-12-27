@@ -4,7 +4,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-// Not used by anything (placeholder name).
+// Not used by anything.
 // SYNTHETIC: AOA_2_8_0 0x4C10C0
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3DA8
@@ -42,7 +42,7 @@ void SFlightScale::Set(float fTurn) {
 // ?Add@SFlightScale@@QAEMHHM@Z
 float SFlightScale::Add(int iCount, int iFirst, float fPart) {
   m_fAccel = m_fMaxAccel;
-  for (unsigned int i = 0; i < (unsigned int)iCount; i++) {
+  for (unsigned int i = 0u; i < (unsigned int)iCount; i++) {
     float fLoss;
     if (i < (unsigned int)iFirst)
       fLoss = (iFirst - i) * fPart;

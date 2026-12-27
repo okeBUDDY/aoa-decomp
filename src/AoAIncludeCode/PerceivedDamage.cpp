@@ -10,14 +10,14 @@
 // FUNCTION: AOA_2_8_0 0x495C00
 // ?Clear@CPerceivedDamage@@QAEXXZ
 void CPerceivedDamage::Clear() {
-  m_dwCount = 0;
-  for (int i = 0; i < HITLOG_MAX; i++) m_adwNetIds[i] = 0;
+  m_dwCount = 0u;
+  for (int i = 0; i < HITLOG_MAX; i++) m_adwNetIds[i] = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x495C20
 // ?AddEntry@CPerceivedDamage@@QAEXKD@Z
 void CPerceivedDamage::AddEntry(DWORD dwNetId, char cGun) {
-  for (DWORD i = 0; i < m_dwCount; i++) {
+  for (DWORD i = 0u; i < m_dwCount; i++) {
     if (m_adwNetIds[i] == dwNetId && m_acGuns[i] == cGun) {
       m_abHits[i]++;
       return;
@@ -29,6 +29,6 @@ void CPerceivedDamage::AddEntry(DWORD dwNetId, char cGun) {
   }
   m_adwNetIds[m_dwCount] = dwNetId;
   m_acGuns[m_dwCount] = cGun;
-  m_abHits[m_dwCount] = 1;
+  m_abHits[m_dwCount] = 1u;
   m_dwCount++;
 }

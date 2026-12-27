@@ -12,16 +12,16 @@
 
 #define SHOT_VERTEX (D3DFVF_XYZ | D3DFVF_DIFFUSE)
 #define SHOT_TEXTURE "gs3.tga"
-#define TEXTURE_SIZE 256.0f
-#define TIP_SIZE 56              // the picture of a shot from in front
-#define TIP_LIT_SIZE 36          // the shot itself in it
-#define BEAM_TOP 100             // where the picture of its side begins
-#define TRACER_COLOR 0xFFFF9700  // grades 5 and 6
-#define TRACER_END_COLOR 0x32F54D19
-#define BEAM_COLOR 0xFFFFFFFF  // the lower ones
-#define BEAM_END_COLOR 0x64FFFFFF
-#define LINE_COLOR 0xFFFFE1A8
-#define LINE_END_COLOR 0x64F08148
+#define SHOT_TEXTURE_SIZE 256.0f
+#define TIP_SIZE 56               // the picture of a shot from in front
+#define TIP_LIT_SIZE 36           // the shot itself in it
+#define BEAM_TOP 100              // where the picture of its side begins
+#define TRACER_COLOR 0xFFFF9700u  // grades 5 and 6
+#define TRACER_END_COLOR 0x32F54D19u
+#define BEAM_COLOR 0xFFFFFFFFu  // the lower ones
+#define BEAM_END_COLOR 0x64FFFFFFu
+#define TRACER_LINE_COLOR 0xFFFFE1A8u
+#define LINE_END_COLOR 0x64F08148u
 #define MAX_SHOT_DIST 150000.0f
 #define MIN_OTHER_AHEAD 140.0f  // nearer shots of other ships are left out
 #define GROW_TIME 50            // ms until a shot has its full length
@@ -33,6 +33,31 @@
 #define NEAR_SHOT 10.0f
 #define END_ON_COS 0.99619f  // 5 degrees
 #define MIN_BEAM_ANGLE 0.0010471975f
+#define TRACER_GRADE 5u  // from this grade on shots glow
+#define BLOB_GRADE 7u    // from this one on they are blobs
+#define BEST_BLOB_GRADE 8u
+#define CALIBER_PER_WIDTH 100.0f
+// a shot's length is that part of its way in a frame
+#define LENGTH_PER_SPEED 2.5f
+#define FRAME_RATE 60.0f
+#define START_LENGTH_PART 12.0f  // it starts with one 12th of it
+#define HEAVY_SHOT_COLOR 255u, 180u, 180u, 255u
+#define SHOT_COLOR 255u, 255u, 255u, 255u
+#define BEST_BLOB_COLOR 0x2Eu, 0xFFu, 0xE9u, 255u
+#define BLOB_COLOR 255u, 0xA8u, 0u, 255u
+#define BLOB_LINE_ALPHA 0xB4000000u
+#define TRAIL_TIME 0.1f  // seconds
+#define BEAM_WIDTH 0.8f  // against the width that the caliber gives
+#define BLOB_WIDTH 1.2f
+#define BLOB_FULL_DIST 0.3125f  // up to there a blob has its true width
+#define BLOB_DIST_SCALE 3.2f    // the same the other way round
+#define BLOB_STEP 1.5f          // between blobs, in widths
+#define TRAIL_WIDTH 1.1f
+// pixels beside the middle; there a short beam is dimmer
+#define DIM_SCREEN_DIST 100.0f
+#define NEAR_CUT_DIST 11.0f
+#define TIP_PLACE 0.0898f  // where the picture from in front stands on the beam
+#define FAR_SHOT_WIDTH 0.5f
 
 // the cosine of the widest angle from the view's axis at which a shot shows
 // GLOBAL: AOA_2_8_0 0x59F35C
@@ -50,10 +75,10 @@ static inline float Abs(float f) { return f > 0.0f ? f : -f; }
 // ??0CDxGunshot@@QAE@XZ
 CDxGunshot::CDxGunshot() {
   m_pcTarget = NULL;
-  m_dwUnk70 = 0;
-  m_dwUnk74 = 0;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
   m_cLists.SetSize(ceListCount);
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
     DWORD dwFVF = SHOT_VERTEX;
     D3DPRIMITIVETYPE eType = D3DPT_TRIANGLELIST;
     switch (i) {
@@ -95,7 +120,7 @@ void CDxGunshot::Update(CGameShip* pcSelf,
   AOA_ASSERT(m_pcTarget);
   AOA_ASSERT(pcSelf);
 
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) m_cLists[i].Empty();
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) m_cLists[i].Empty();
 
   if (!pcNode) return;
   SInfo sInfo;
@@ -112,46 +137,47 @@ void CDxGunshot::Update(CGameShip* pcSelf,
     if (sInfo.fDistFromSelf < MAX_SHOT_DIST &&
         (pcShot->m_pcShooter->m_dwNetId == pcSelf->m_dwNetId ||
          sInfo.fAhead >= MIN_OTHER_AHEAD)) {
-      sInfo.fWidth = pcShot->m_dwCaliber / 100.0f;
+      sInfo.fWidth = pcShot->m_dwCaliber / CALIBER_PER_WIDTH;
       sInfo.fWidth *= TIP_SIZE;
       sInfo.fWidth /= TIP_LIT_SIZE;
-      sInfo.fLength = pcShot->m_dwMuzzleSpeed * 2.5f;
-      sInfo.fLength /= 60.0f;
-      float fStart = sInfo.fLength / 12.0f;
+      sInfo.fLength = pcShot->m_dwMuzzleSpeed * LENGTH_PER_SPEED;
+      sInfo.fLength /= FRAME_RATE;
+      float fStart = sInfo.fLength / START_LENGTH_PART;
       if (pcShot->m_dwAge < GROW_TIME) {
         sInfo.fLength =
             (sInfo.fLength - fStart) * pcShot->m_dwAge / GROW_TIME + fStart;
       }
       sInfo.vDir /= sInfo.fDistFromSelf;
       sInfo.fCos = sInfo.fAhead / sInfo.fDistFromSelf;
-      if ((DWORD)pcShot->m_iGrade >= 7)
-        sInfo.sColor.Set(255, 180, 180, 255);
+      if ((DWORD)pcShot->m_iGrade >= BLOB_GRADE)
+        sInfo.sColor.Set(HEAVY_SHOT_COLOR);
       else
-        sInfo.sColor.Set(255, 255, 255, 255);
+        sInfo.sColor.Set(SHOT_COLOR);
 
       if (sInfo.fCos >= MIN_VIEW_COS) {
-        if ((DWORD)pcShot->m_iGrade >= 5 && (DWORD)pcShot->m_iGrade < 7) {
-          sInfo.fTrailTime = 0.1f;
+        if ((DWORD)pcShot->m_iGrade >= TRACER_GRADE &&
+            (DWORD)pcShot->m_iGrade < BLOB_GRADE) {
+          sInfo.fTrailTime = TRAIL_TIME;
           sInfo.dwColor = TRACER_COLOR;
           sInfo.dwEndColor = TRACER_END_COLOR;
           sInfo.dwLineColor = TRACER_COLOR;
           sInfo.dwLineEndColor = TRACER_END_COLOR;
           AddBeam(pcSelf, pcShot, &sInfo, psView);
-        } else if ((DWORD)pcShot->m_iGrade >= 7) {
-          if ((DWORD)pcShot->m_iGrade >= 8)
-            sInfo.sColor.Set(0x2E, 0xFF, 0xE9, 255);
+        } else if ((DWORD)pcShot->m_iGrade >= BLOB_GRADE) {
+          if ((DWORD)pcShot->m_iGrade >= BEST_BLOB_GRADE)
+            sInfo.sColor.Set(BEST_BLOB_COLOR);
           else
-            sInfo.sColor.Set(255, 0xA8, 0, 255);
+            sInfo.sColor.Set(BLOB_COLOR);
           sInfo.dwLineColor = sInfo.sColor.GetARGB();
-          sInfo.dwLineEndColor = (sInfo.dwColor & 0xFFFFFF) |
-                                 0xB4000000;  // dwColor has no value yet
+          sInfo.dwLineEndColor = (sInfo.dwColor & COLOR_RGB_MASK) |
+                                 BLOB_LINE_ALPHA;  // dwColor has no value yet
           AddBlobs(pcSelf, pcShot, &sInfo, psView);
         } else {
-          sInfo.fWidth *= 0.8f;
-          sInfo.fTrailTime = 0.1f;
+          sInfo.fWidth *= BEAM_WIDTH;
+          sInfo.fTrailTime = TRAIL_TIME;
           sInfo.dwColor = BEAM_COLOR;
           sInfo.dwEndColor = BEAM_END_COLOR;
-          sInfo.dwLineColor = LINE_COLOR;
+          sInfo.dwLineColor = TRACER_LINE_COLOR;
           sInfo.dwLineEndColor = LINE_END_COLOR;
           AddBeam(pcSelf, pcShot, &sInfo, psView);
         }
@@ -194,12 +220,12 @@ static inline CVector Scaled(const CVector& rvVec, float fScale) {
 }
 static inline void SetQuadColor(CGfxList* pcList, int iFirst,
                                 const SGfxColor& rsColor) {
-  pcList->SetColor(iFirst, 4, rsColor.GetARGB());
+  pcList->SetColor(iFirst, RECT_CORNERS, rsColor.GetARGB());
 }
 
 static inline void SetCornerUV(CGfxList* pcList, int iVertex, float fU,
                                float fV) {
-  pcList->SetVertexUV(iVertex, 0, fU, fV);
+  pcList->SetVertexUV(iVertex, 0u, fU, fV);
 }
 
 // FUNCTION: AOA_2_8_0 0x531C60
@@ -209,7 +235,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
   CGfxList* pcList = &m_cLists[ceListQuads];
 #line 407
   AOA_ASSERT(psInfo->fDistFromSelf);
-  float fWidth = psInfo->fWidth * 1.2f;
+  float fWidth = psInfo->fWidth * BLOB_WIDTH;
   float fLength = psInfo->fLength;
   float fNear = m_pcTarget->m_fNear + 2.0f;
   if (psInfo->fAhead < fNear) return;
@@ -217,10 +243,10 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
   float fDist = psInfo->fDistFromSelf;
   float fView = psView->m_fViewDist;
   float fMinDist = fWidth;
-  fMinDist *= fView * 0.3125f;
+  fMinDist *= fView * BLOB_FULL_DIST;
   if (fDist > fMinDist)
-    fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, 0.5f) *
-             (fDist / fView * 3.2f);
+    fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, FAR_SHOT_WIDTH) *
+             (fDist / fView * BLOB_DIST_SCALE);
 
   if (fView * fWidth / fDist < MIN_SHOT_WIDTH) {
     CVector vEnd;
@@ -252,7 +278,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
   {
     CVector vBack;
     SetNegative(vBack, (CVector&)pcShot->m_vAim);
-    vStep = Scaled(vBack, fWidth * 1.5f);
+    vStep = Scaled(vBack, fWidth * BLOB_STEP);
   }
   for (int i = 0; i < MAX_BLOBS; i++) {
     int iFirst = pcList->Enable(true);
@@ -341,7 +367,7 @@ static inline void SetCorners(CGfxList* pcList, int iFirst, const CVector& vPos,
 // ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshotItem@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
 void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
                          CDx7Api::SView* psView) {
-  float fWidth = psInfo->fWidth * 1.1f;
+  float fWidth = psInfo->fWidth * TRAIL_WIDTH;
   CModelFrame* pcFrame = &pcSelf->m_pcGfxObj->m_cNode.m_cFrame;
   DWORD dwAge = pcShot->m_dwAge;
   CVector vAim = (CVector&)pcShot->m_vAim;
@@ -366,11 +392,12 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
   float fSpeed = (float)pcShot->m_dwMuzzleSpeed;
   float fTrail;
   float fLength = fTrail = fSpeed * psInfo->fTrailTime;
-  float fTravel = fSpeed * (float)dwAge / 1000.0f;
+  float fTravel = fSpeed * (float)dwAge / MS_PER_SECOND_F;
   float fBright = 1.0f;
   if (fTrail > fTravel) {
     fLength = fTravel;
-    if (fTravel < fTrail && Abs(fScreenX) > 100.0f) fBright = fTravel / fTrail;
+    if (fTravel < fTrail && Abs(fScreenX) > DIM_SCREEN_DIST)
+      fBright = fTravel / fTrail;
   }
 
   CVector vTail = (CVector&)pcShot->m_vPos - GetScaled(vAim, fLength);
@@ -417,7 +444,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
   float fFullWidth = fWidth;
   float fMinDist = fView * fFullWidth * 0.5f;
   if (fDist > fMinDist)
-    fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, 0.5f) *
+    fWidth = Interpolate(fDist, fMinDist, 1.0f, FAR_SHOT_DIST, FAR_SHOT_WIDTH) *
              (fDist / fView * 2.0f);
   if (fView * fWidth / fDist < MIN_SHOT_WIDTH) {
     m_cLists[ceListLines].AddLine(&vTail, psInfo->dwLineEndColor,
@@ -425,25 +452,25 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     return;
   }
 
-  if (vCam.z <= 11.0f) fLength -= NEAR_SHOT - vCam.z + 1.0f;
+  if (vCam.z <= NEAR_CUT_DIST) fLength -= NEAR_SHOT - vCam.z + 1.0f;
   SRect rcTip;
   SRect rcBeam;
   rcTip.SetPosSize(0, 0, TIP_SIZE, TIP_SIZE);
-  rcBeam.SetPosSize(0, BEAM_TOP, -(int)(fBright * -255.0f), TIP_SIZE);
+  rcBeam.SetPosSize(0, BEAM_TOP, -(int)(fBright * -(float)COLOR_MAX), TIP_SIZE);
   vRight *= fWidth;
   vUp *= fWidth;
   vBack *= fLength;
   CVector vPos = (CVector&)pcShot->m_vPos;
   CGfxList* pcList = &m_cLists[ceListQuads];
   if (fToCos > END_ON_COS && fFromCos > END_ON_COS) {
-    CVector vCenter = vPos + vBack * 0.0898f * fBright;
+    CVector vCenter = vPos + vBack * TIP_PLACE * fBright;
     int iFirst = pcList->Enable(true);
     pcList->SetVertex(iFirst, vCenter + vRight - vUp);
     pcList->SetVertex(iFirst + 1, vCenter + vRight + vUp);
     pcList->SetVertex(iFirst + 2, vCenter - vRight + vUp);
     pcList->SetVertex(iFirst + 3, vCenter - vRight - vUp);
-    SetQuadColor(pcList, iFirst, 4, dwColor);
-    pcList->SetTexRect(iFirst, 0, &rcTip, TEXTURE_SIZE, TEXTURE_SIZE);
+    SetQuadColor(pcList, iFirst, RECT_CORNERS, dwColor);
+    pcList->SetTexRect(iFirst, 0, &rcTip, SHOT_TEXTURE_SIZE, SHOT_TEXTURE_SIZE);
   }
   if (bAway) {
     int iFirst = pcList->Enable(true);
@@ -452,7 +479,8 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     SetQuadColor(pcList, iFirst, 1, dwColor);
     SetQuadColor(pcList, iFirst + 1, 2, dwEndColor);
     SetQuadColor(pcList, iFirst + 3, 1, dwColor);
-    pcList->SetTexRect(iFirst, 0, &rcBeam, TEXTURE_SIZE, TEXTURE_SIZE);
+    pcList->SetTexRect(iFirst, 0, &rcBeam, SHOT_TEXTURE_SIZE,
+                       SHOT_TEXTURE_SIZE);
   }
 }
 
@@ -463,25 +491,25 @@ void CDxGunshot::Draw(IDirect3DDevice7* piDevice) {
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
   CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
   g_pcGfx->GetImageMgr()->UnbindAll();
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
     CGfxList* pcList = &m_cLists[i];
     if (pcList->GetVertexCount()) {
       if (i == ceListLines)
-        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+        pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
       else if (i == ceListQuads) {
-        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        Select(0);
+        pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        Select(0u);
       }
-      pcList->Draw(piDevice, 0);
+      pcList->Draw(piDevice, 0u);
     }
   }
 }

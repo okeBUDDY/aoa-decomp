@@ -11,22 +11,28 @@
 
 extern CTimer* g_pcTime;  // 0x5E350C
 
-#define MS_SECOND 1000
-#define MS_MINUTE (60 * MS_SECOND)
+#define MS_MINUTE (60 * MS_PER_SECOND)
 #define MS_HOUR (60 * MS_MINUTE)
+
+#define START_POS 100, 100  // until the layout file is read
+#define WIN_SIZE 100, 25
+#define FLIGHT_TOP 15  // the second line
+#define CLOCK_COLOR 0xFFFFFF00u
+#define FLIGHT_COLOR 0xFF00FF00u
+#define WIDEST_TEXT "99 : 99 : 00"
 
 // FUNCTION: AOA_2_8_0 0x47D2E0
 // ??0CPointProjWin@@QAE@XZ
 CPointProjWin::CPointProjWin() : CGfxWin(NULL) {
   SetName("TimeWin");
   m_pcTextMgr = NULL;
-  m_dwStart = 0;
+  m_dwStart = 0u;
   SetDrag(true, true);
   SetSizable(false, false);
-  m_dwClockText = 0;
-  m_dwFlightText = 0;
-  MoveTo(100, 100);
-  SetSize(100, 25);
+  m_dwClockText = 0u;
+  m_dwFlightText = 0u;
+  MoveTo(START_POS);
+  SetSize(WIN_SIZE);
   Show(true);
 }
 
@@ -51,9 +57,9 @@ void CPointProjWin::SetTextMgr(CDxTextMgr* pcTextMgr) {
     AOA_ASSERT(g_pcTime);
     m_dwStart = g_pcTime->m_dwNow;
     m_dwClockText =
-        m_pcTextMgr->CreateText("99 : 99 : 00", DXFONT_BANK_GOTHIC, false, 0);
+        m_pcTextMgr->CreateText(WIDEST_TEXT, DXFONT_BANK_GOTHIC, false, 0);
     m_dwFlightText =
-        m_pcTextMgr->CreateText("99 : 99 : 00", DXFONT_SMALLEST, false, 0);
+        m_pcTextMgr->CreateText(WIDEST_TEXT, DXFONT_SMALLEST, false, 0);
   }
 }
 
@@ -77,19 +83,19 @@ void CPointProjWin::Update(DWORD dwNow) {
   POINT sPos;
   sPos.x = iX;
   sPos.y = iY;
-  m_pcTextMgr->PlaceText(0, m_dwClockText, cText.m_pcStr, 0xFFFFFF00, 16, &sPos,
-                         false, DXTEXT_CENTER);
+  m_pcTextMgr->PlaceText(0, m_dwClockText, cText.m_pcStr, CLOCK_COLOR,
+                         TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_CENTER);
   DWORD dwTime = dwNow - m_dwStart;
-  sPos.x = iY + 15;  // kept there for the second line's place
+  sPos.x = iY + FLIGHT_TOP;  // kept there for the second line's place
   DWORD dwHours = dwTime / MS_HOUR;
   dwTime -= dwHours * MS_HOUR;
   DWORD dwMinutes = dwTime / MS_MINUTE;
   dwTime -= dwMinutes * MS_MINUTE;
-  DWORD dwSeconds = dwTime / MS_SECOND;
+  DWORD dwSeconds = dwTime / MS_PER_SECOND;
   cText.Format("%.2d : %.2d : %.2d", dwHours, dwMinutes, dwSeconds);
   POINT sFlightPos;
   sFlightPos.x = iX;
   sFlightPos.y = sPos.x;
-  m_pcTextMgr->PlaceText(0, m_dwFlightText, cText.m_pcStr, 0xFF00FF00, 16,
-                         &sFlightPos, false, DXTEXT_CENTER);
+  m_pcTextMgr->PlaceText(0, m_dwFlightText, cText.m_pcStr, FLIGHT_COLOR,
+                         TEXT_SIZE_UNUSED, &sFlightPos, false, DXTEXT_CENTER);
 }

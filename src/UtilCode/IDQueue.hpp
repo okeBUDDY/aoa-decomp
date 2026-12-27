@@ -1,6 +1,6 @@
 // A list of T, each with a number of its own, that is walked with GetFirst and
 // GetNext. The original has two copies of its code, for the station requests
-// and for the squad queries. Placeholder names.
+// and for the squad queries.
 #ifndef IDQUEUE_HPP
 #define IDQUEUE_HPP
 

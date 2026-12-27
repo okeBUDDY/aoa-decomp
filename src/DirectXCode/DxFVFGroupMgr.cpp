@@ -8,22 +8,23 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define LIST_VERTICES 0x1000
-#define LIST_INDICES 0x2800
+#define LIST_VERTICES 0x1000u
+#define LIST_INDICES 0x2800u
+#define GROUPS_STEP 32u  // how the lists grow
 
 // Lists of ids copy with memcpy from the start (compare SquadMgr.hpp).
 inline CVarArray<DWORD>::CVarArray() {
-  m_uCount = 0;
-  m_uFree = 0;
-  m_uGrowBy = 2;
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
   m_pacList = NULL;
   m_bSimpleCopy = true;
 }
 
 // The exe makes the list of free blocks without an argument.
 inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true) {
-  m_cPtrList.SetGrowBy(32);
-  m_cFree.SetGrowBy(32);
+  m_cPtrList.SetGrowBy(GROUPS_STEP);
+  m_cFree.SetGrowBy(GROUPS_STEP);
   m_uCurrent = (unsigned int)-1;
 }
 
@@ -50,7 +51,7 @@ inline SDxFVFLook* CDxFVFGroupMgr::GetLook(const SDxFVFLook& rsLook) {
   for (SDxFVFLook* psLook = m_cLooks.GetFirst(); psLook;
        psLook = m_cLooks.GetNext())
     if (*psLook == rsLook) return psLook;
-  unsigned int uLook = 0;
+  unsigned int uLook = 0u;
   psLook = m_cLooks.AddNew(&uLook);
   *psLook = rsLook;
   psLook->m_uNumber = uLook;
@@ -62,7 +63,7 @@ inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF) {
   for (SDxFVFItem* psItem = m_cItems.GetFirst(); psItem;
        psItem = m_cItems.GetNext())
     if (psItem->cFVF.GetContentFlags() == dwFVF) return m_cItems.m_uCurrent;
-  unsigned int uItem = 0;
+  unsigned int uItem = 0u;
   psItem = m_cItems.AddNew(&uItem);
   psItem->cFVF.SetFVF(dwFVF);
   psItem->cFVF.AddVertices(LIST_VERTICES, false);
@@ -72,18 +73,18 @@ inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF) {
 
 // FUNCTION: AOA_2_8_0 0x52E550
 // ?Add@CDxFVFGroupMgr@@QAEIABUSDxFVFLook@@HPAVIDxFVFSource@@@Z
-unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iArg,
+unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iUnused,
                                  IDxFVFSource* pcSource) {
   SDxFVFLook* psLook = GetLook(rsLook);
   unsigned int uItem = GetItem(psLook->m_dwFVF);
   SDxFVFItem* psItem = m_cItems.m_cPtrList[uItem];
 
-  unsigned int uBlock = 0;
+  unsigned int uBlock = 0u;
   SDxFVFBlock* psBlock = psItem->m_cBlocks.AddNew(&uBlock);
   psItem->m_cSort.Add(SSortItem(psLook->m_uNumber, uBlock));
   psBlock->m_uNumber = uBlock;
   psBlock->m_uLook = psLook->m_uNumber;
-  psBlock->m_iUnk0c = iArg;
+  psBlock->m_iUnused = iUnused;
   psBlock->m_pcSource = pcSource;
   return uBlock;
 }
@@ -94,7 +95,7 @@ SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook) {
   m_uNumber = rsLook.m_uNumber;
   m_dwTexture = rsLook.m_dwTexture;
   m_dwFVF = rsLook.m_dwFVF;
-  m_bUnk10 = rsLook.m_bUnk10;
+  m_bUnusedSwitch = rsLook.m_bUnusedSwitch;
   m_iGroup = rsLook.m_iGroup;
   for (int i = 0; i < ceTSSCount; i++)
     m_acStageStates[i] = rsLook.m_acStageStates[i];
@@ -106,18 +107,18 @@ SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook) {
 // ??8SDxFVFLook@@QBE_NABU0@@Z
 bool SDxFVFLook::operator==(const SDxFVFLook& rsLook) const {
   if (m_dwTexture != rsLook.m_dwTexture || m_dwFVF != rsLook.m_dwFVF ||
-      m_bUnk10 != rsLook.m_bUnk10 || m_iGroup != rsLook.m_iGroup)
+      m_bUnusedSwitch != rsLook.m_bUnusedSwitch || m_iGroup != rsLook.m_iGroup)
     return false;
-  for (unsigned int i = 0; i < ceTSSCount; i++) {
+  for (unsigned int i = 0u; i < ceTSSCount; i++) {
     if (m_acStageStates[i].m_uCount != rsLook.m_acStageStates[i].m_uCount)
       return false;
-    for (unsigned int j = 0; j < m_acStageStates[i].m_uCount; j++)
+    for (unsigned int j = 0u; j < m_acStageStates[i].m_uCount; j++)
       if (m_acStageStates[i].m_pacList[j] !=
           rsLook.m_acStageStates[i].m_pacList[j])
         return false;
   }
   if (m_cStates.m_uCount != rsLook.m_cStates.m_uCount) return false;
-  for (unsigned int j = 0; j < m_cStates.m_uCount; j++)
+  for (unsigned int j = 0u; j < m_cStates.m_uCount; j++)
     if (m_cStates.m_pacList[j] != rsLook.m_cStates.m_pacList[j]) return false;
   return true;
 }
@@ -131,7 +132,7 @@ void CDxFVFGroupMgr::Remove(unsigned int uBlock, IDxFVFSource* pcSource) {
                                ? psItem->m_cBlocks.m_cPtrList[uBlock]
                                : NULL;
     if (psBlock && (pcSource == NULL || psBlock->m_pcSource == pcSource)) {
-      for (unsigned int i = 0; i < psItem->m_cSort.GetCount(); i++) {
+      for (unsigned int i = 0u; i < psItem->m_cSort.GetCount(); i++) {
         if (psItem->m_cSort[i].m_dwData == uBlock) {
           psItem->m_cSort.Remove(i, i);
           break;
@@ -176,14 +177,14 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
     psFVFItem->m_cSort.Sort();
     unsigned int uBlocks = psFVFItem->m_cSort.GetCount();
     DWORD* pdwOrder = psFVFItem->m_cSort.m_pdwOrder;
-    unsigned int u = 0;
-    WORD wVertex = 0;
-    WORD wIndex = 0;
-    uVCount = 0;
-    WORD uICount = 0;
-    WORD wFirstVertex = 0;
-    WORD wFirstIndex = 0;
-    unsigned int uLook = 0;
+    unsigned int u = 0u;
+    WORD wVertex = 0u;
+    WORD wIndex = 0u;
+    uVCount = 0u;
+    WORD uICount = 0u;
+    WORD wFirstVertex = 0u;
+    WORD wFirstIndex = 0u;
+    unsigned int uLook = 0u;
     while (u < uBlocks) {
       SDxFVFBlock* psBlock =
           psFVFItem->m_cBlocks
@@ -192,7 +193,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
         u++;
         continue;
       }
-      if (u > 0 && psBlock->m_uLook != uLook) {
+      if (u > 0u && psBlock->m_uLook != uLook) {
         Draw(uLook, psFVFItem, wFirstVertex, wVertex - wFirstVertex,
              wFirstIndex, wIndex - wFirstIndex);
         wFirstVertex = wVertex;
@@ -212,12 +213,12 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
 #line 193
         AOA_ASSERT(uVCount <= psFVFItem->cFVF.GetVertexCount());
         AOA_ASSERT(uICount <= psFVFItem->cFVF.GetIndexCount());
-        wVertex = 0;
-        wIndex = 0;
-        uVCount = 0;
-        uICount = 0;
-        wFirstVertex = 0;
-        wFirstIndex = 0;
+        wVertex = 0u;
+        wIndex = 0u;
+        uVCount = 0u;
+        uICount = 0u;
+        wFirstVertex = 0u;
+        wFirstIndex = 0u;
       }
     }
     Draw(uLook, psFVFItem, wFirstVertex, wVertex - wFirstVertex, wFirstIndex,
@@ -230,8 +231,8 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
 void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
                           WORD wFirstVertex, WORD wVertices, WORD wFirstIndex,
                           WORD wIndices) {
-  if (wVertices == 0 || wIndices == 0) return;
-  unsigned int uStats = SDxDrawStats::s_cStats.AddNew(1);
+  if (wVertices == 0u || wIndices == 0u) return;
+  unsigned int uStats = SDxDrawStats::s_cStats.AddNew(1u);
   SDxDrawStats* psStats = &SDxDrawStats::s_cStats[uStats];
   psStats->Clear();
   psStats->m_dwIndices += wIndices;
@@ -249,12 +250,12 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, (D3DMATRIX*)pcMatrix);
     m_iGroup = pcCat->m_iGroup;
   }
-  if (pcCat->m_dwTexture != 0)
+  if (pcCat->m_dwTexture != 0u)
     g_pcGfx->GetImageMgr()->SetCurrentTexture(pcCat->m_dwTexture, 0, 0);
 
   CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
-  for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++) {
-    if (pcCat->m_acStageStates[i].GetCount() == 0) {
+  for (unsigned int i = 0u; i < SDxFVFLook::ceTSSCount; i++) {
+    if (pcCat->m_acStageStates[i].GetCount() == 0u) {
       psStats->m_dwStageChanges +=
           rcStageStates.Set(i, D3DTSS_COLOROP, D3DTOP_DISABLE);
       break;
@@ -267,7 +268,7 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
 
   HRESULT hr = piDevice->DrawIndexedPrimitive(
       D3DPT_TRIANGLELIST, pcCat->m_dwFVF, psItem->cFVF.GetVertex(wFirstVertex),
-      wVertices, &psItem->cFVF.m_cIndices[wFirstIndex], wIndices, 0);
+      wVertices, &psItem->cFVF.m_cIndices[wFirstIndex], wIndices, 0u);
   if (FAILED(hr))
     g_cLog.Printf("(CDxFVFGroupMgr::UpdateAndRender) failed to render FVF (%s)",
                   DxErrorString(hr));

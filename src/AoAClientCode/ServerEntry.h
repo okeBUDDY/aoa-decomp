@@ -11,13 +11,13 @@ struct SServerEntry {
   SServerEntry() {
     m_pNext = NULL;
     m_iId = 0;
-    m_dwUnk56c = 0;
+    m_dwUnused = 0u;
   }
   ~SServerEntry() { SAFE_DELETE(m_pNext); }
 
   int m_iId;              // +0x000
   CSockAddr m_cAddr;      // +0x004
-  DWORD m_dwUnk56c;       // +0x56C
+  DWORD m_dwUnused;       // +0x56C
   SServerEntry* m_pNext;  // +0x570
 };
 

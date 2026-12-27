@@ -11,26 +11,36 @@
 #include "GfxObj.hpp"
 #include "GunSystemData.hpp"
 #include "Params.hpp"
-#line 52 "Z:\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
+#line 42 "Z:\\Src\\AoAIncludeCode\\AoA_Gunshot.cpp"
 
-// Nothing in the exe reads these (placeholder name).
+// Nothing in the exe reads these.
 static char* s_apcShotNames[] =  // 0x5CEC40
     {"Shot 250", "Shot 280", "Shot 310", "Shot 360", "Shot 410",
      "Shot 460", "Shot 550", "Shot 650", "Shot 750", "Shot 850"};
 
 // Shots hit small and far targets more easily: what is added to a target's
 // radius
-#define HIT_SMALL_RADIUS \
-  45.0f  // a missile smaller than this gets the difference
+// a missile smaller than this gets the difference
+#define HIT_SMALL_RADIUS 45.0f
 #define HIT_EXTRA_RADIUS 35.0f  // so does a ship smaller than this
 #define HIT_FAR_SCALE 0.45f
 #define HIT_SMALL_SCALE 2.5f
 #define HIT_FAR_RANGE 3500.0f    // from here on it grows with the distance
 #define HIT_LARGE_RADIUS 500.0f  // from here on nothing is added
-#define SHOT_SHAKE \
-  0.025f, 1.0f, 0.8f  // strength, rate and limit of a hit ship's shake
+// strength, rate and limit of a hit ship's shake
+#define SHOT_SHAKE 0.025f, 1.0f, 0.8f
 #define HIT_TEST_DIST 500.0f
 #define GUN_AIM_DIST 5000.0f  // ahead of the ship, where its fixed guns meet
+
+// the server's parameters without a world to ask
+#define DEFAULT_PROJ_PLANE 512.0f
+#define DEFAULT_MIN_TARGET_BOUNTY 2.0f
+#define DEFAULT_SCORE_ACCUM_FACTOR 0.05f
+#define DEFAULT_MIN_DELTA_TIME 125  // ms
+#define DEFAULT_MIN_SCORE_RADIUS 1500.0f
+#define TARGET_BASE_SCORE 25.0f
+#define LEAST_HIT_TRAVEL 0.01f  // a shot that moved less hits nothing
+#define SHARE_PER_PERCENT 0.01f
 
 // FUNCTION: AOA_2_8_0 0x490A40
 // ??0CGunshot@@QAE@XZ
@@ -55,11 +65,11 @@ void CGunshot::LoadParams() {
     g_pcWorld->m_pParams->GetValue("SHOTPROCESSMINDELTATIME", &m_lMinDeltaTime);
     g_pcWorld->m_pParams->GetValue("MINRADIUSBEFORESCOREACCUM", &m_fMinRadius);
   } else {
-    m_fProjPlane = 512.0f;
-    m_fMinTargetBounty = 2.0f;
-    m_fScoreAccumFactor = 0.05f;
-    m_lMinDeltaTime = 125;
-    m_fMinRadius = 1500.0f;
+    m_fProjPlane = DEFAULT_PROJ_PLANE;
+    m_fMinTargetBounty = DEFAULT_MIN_TARGET_BOUNTY;
+    m_fScoreAccumFactor = DEFAULT_SCORE_ACCUM_FACTOR;
+    m_lMinDeltaTime = DEFAULT_MIN_DELTA_TIME;
+    m_fMinRadius = DEFAULT_MIN_SCORE_RADIUS;
   }
   ApplyProjPlane(m_fProjPlane);
 }
@@ -96,7 +106,7 @@ void CGunshot::OnObjectRemoved(CGameShip* pcShip) {
        pcNode != NULL; pcNode = pcNode->m_pcNext) {
     CGunshotItem* pcShot = pcNode->m_pcItem;
     int i = 0;
-    for (unsigned int n = pcShot->m_cTargets.m_uCount; n > 0; n--) {
+    for (unsigned int n = pcShot->m_cTargets.m_uCount; n > 0u; n--) {
       if (pcShot->m_cTargets[i].m_pcShip == pcShip)
         pcShot->m_cTargets.Remove(i, i);
       else
@@ -112,7 +122,7 @@ void CGunshot::OnSelfRemoved(CGameShip* pcShip, bool bSelf) {
        pcNode != NULL; pcNode = pcNode->m_pcNext) {
     CGunshotItem* pcShot = pcNode->m_pcItem;
     int i = 0;
-    for (unsigned int n = pcShot->m_cTargets.m_uCount; n > 0; n--) {
+    for (unsigned int n = pcShot->m_cTargets.m_uCount; n > 0u; n--) {
       if (pcShot->m_cTargets[i].m_pcShip == pcShip)
         pcShot->m_cTargets.Remove(i, i);
       else
@@ -128,7 +138,7 @@ void CGunshot::SetProjPlane(float fProjPlane) { ApplyProjPlane(fProjPlane); }
 // FUNCTION: AOA_2_8_0 0x491000
 // ?TargetScore@CGunshot@@QAEMPAVCGunshotItem@@PAVCGameShip@@@Z
 float CGunshot::TargetScore(CGunshotItem* pcShot, CGameShip* pcShip) {
-  float fScore = 25.0f;
+  float fScore = TARGET_BASE_SCORE;
   CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
   float fDist;
   if (pcShot->m_bOwnShot)
@@ -159,7 +169,7 @@ bool CGunshot::InReach(CGunshotItem* pcShot, CGameShip* pcShip) {
   CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
   if (pcGfxObj != NULL && pcShip->m_bActive && !pcShip->m_bChaseTarget &&
       pcShip->m_bEnabled && pcShip->m_dwNetId != pcShot->m_dwOwner) {
-    float fLeft = (pcShot->m_dwLifetime - pcShot->m_dwAge) / 1000.0f;
+    float fLeft = (pcShot->m_dwLifetime - pcShot->m_dwAge) / MS_PER_SECOND_F;
     float fRange = fLeft * pcShot->m_fSpeed;
     CVector vDir;
     vDir = (const CVector&)pcGfxObj->m_cNode.m_cFrame.m_vPos -
@@ -194,13 +204,13 @@ void CGunshot::AddTarget(CGameShip* pcShip) {
        pcNode != NULL; pcNode = pcNode->m_pcNext) {
     CGunshotItem* pcShot = pcNode->m_pcItem;
     // the original tests entry uFound (always 0 here), not entry i
-    unsigned int uFound = 0;
-    for (unsigned int i = 0; i < pcShot->m_cTargets.m_uCount && !uFound; i++) {
+    unsigned int uFound = 0u;
+    for (unsigned int i = 0u; i < pcShot->m_cTargets.m_uCount && !uFound; i++) {
       if (pcShot->m_cTargets[uFound].m_pcShip == pcShip) uFound = i;
     }
     if (!uFound && InReach(pcShot, pcShip)) {
       SGunshotTarget* pcTarget =
-          &pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
+          &pcShot->m_cTargets[pcShot->m_cTargets.Add(1u, NULL)];
       pcTarget->m_pcShip = pcShip;
       pcTarget->m_fScore = TargetScore(pcShot, pcShip);
     }
@@ -211,7 +221,7 @@ void CGunshot::AddTarget(CGameShip* pcShip) {
 inline void CGunshot::AddTarget(CGunshotItem*& pcShot, CGameShip* pcShip) {
   if (pcShip->m_pcGfxObj != NULL && InReach(pcShot, pcShip)) {
     SGunshotTarget& rsTarget =
-        pcShot->m_cTargets[pcShot->m_cTargets.Add(1, NULL)];
+        pcShot->m_cTargets[pcShot->m_cTargets.Add(1u, NULL)];
     rsTarget.m_pcShip = pcShip;
     rsTarget.m_fScore = TargetScore(pcShot, pcShip);
   }
@@ -219,14 +229,13 @@ inline void CGunshot::AddTarget(CGunshotItem*& pcShot, CGameShip* pcShip) {
 
 // GLOBAL: AOA_2_8_0 0x5E393C
 static DWORD s_dwLastAdvance;
-DWORD g_adwUnused3[4];  // 0x5E3940 nothing in the exe refers to it (placeholder
-                        // name)
+DWORD g_adwUnused3[4];  // 0x5E3940 nothing in the exe refers to it
 
 // FUNCTION: AOA_2_8_0 0x4913F0
 // ?Advance@CGunshot@@QAEXK@Z
 void CGunshot::Advance(DWORD dwTime) {
   DWORD dwDelta = dwTime - s_dwLastAdvance;
-  float fSecs = dwDelta / 1000.0f;
+  float fSecs = dwDelta / MS_PER_SECOND_F;
   s_dwLastAdvance = dwTime;
   CLinkIDNode<CGunshotItem, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
   while (pcNode != NULL) {
@@ -282,7 +291,7 @@ void CGunshot::Add(CGameShip* pcShooter, CGunSystemData* pcGun) {
   pcShot->m_fDamageScale = pcGun->GetDamageScale();
   pcShot->m_dwLifetime = pcGun->m_usShotLife;
   pcShot->m_iGrade = (char)pcGun->m_iGrade;
-  pcShot->m_dwAge = 0;
+  pcShot->m_dwAge = 0u;
   pcShot->m_dwLastProcess = g_cFrameStats.m_dwTime;
   pcShot->m_bProcess = true;
   CVector vAim;
@@ -317,12 +326,12 @@ void CGunshot::Add(CGameShip* pcShooter, CGunSystemData* pcGun) {
   pcShot->m_vOrigin = pcShot->m_vPos;
 
   unsigned int i;
-  for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
+  for (i = 0u; i < g_pcWorld->m_usMaxObjects; i++)
     AddTarget(pcShot, g_pcWorld->GetShip(i));
   for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL;
        pcShip = pcShip->m_pNext)
     AddTarget(pcShot, pcShip);
-  for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++) {
+  for (i = 0u; i < g_pcWorld->m_ucMaxPlayers; i++) {
     CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
     AddTarget(pcShot, pcSelf);
   }
@@ -367,7 +376,7 @@ void CGunshot::Update() {
       continue;
     }
     CLinkIDNode<CGunshotItem, unsigned int>* pcSpent = NULL;
-    for (unsigned int i = 0; i < pcShot->m_cTargets.m_uCount; i++) {
+    for (unsigned int i = 0u; i < pcShot->m_cTargets.m_uCount; i++) {
       SGunshotTarget& rsTarget = pcShot->m_cTargets[i];
       CGameShip* pcObj = rsTarget.m_pcShip;
 #line 602
@@ -409,10 +418,10 @@ void CGunshot::Update() {
       }
       g_pcComm->SetNextEvent(EVENT_CLEAR_INCOMING_DAMAGE);
       if (pcGfxObj->GetRadius() < sHit.m_fMaxDist) {
-        pcShot->m_usDamage = 0;
+        pcShot->m_usDamage = 0u;
         pcShot->m_fDamageScale = 0;
       }
-      if (pcShot->m_usDamage == 0) {
+      if (pcShot->m_usDamage == 0u) {
         pcSpent = pcNode;
         break;
       }
@@ -457,7 +466,7 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
     }
     return bHit;
   }
-  if (pcShot->m_fTravel >= 0.01f) {
+  if (pcShot->m_fTravel >= LEAST_HIT_TRAVEL) {
     CGfxHitTest cHit;
     cHit.SetDummies(true);
     cHit.SetMeshes(true);
@@ -483,7 +492,7 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
     float fScale = pcShot->m_fDamageScale;
     if (fDamage != 0.0f) {
       SGfxHit* psHull = NULL;
-      for (unsigned int i = 0; i < cHit.m_cHitItemList.GetCount(); i++) {
+      for (unsigned int i = 0u; i < cHit.m_cHitItemList.GetCount(); i++) {
         SGfxHit* psHit = &cHit.m_cHitItemList[i];
         CGfxItemBase* pcGfxItem = cHit.m_cHitItemList[i].pcGfxItem;
 #line 865
@@ -515,7 +524,7 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
               sEntry.m_fDeharm = fScale;
               sEntry.m_pcObj = pcShip;
               g_pcWorld->AddSystemDamage(sEntry);
-              if (fPercent >= 100.0f) {
+              if (fPercent >= PERCENT_PER_WHOLE) {
                 g_cBeams.OnSystemDestroyed(pcSystem, pcGfxItem);
               }
               return true;
@@ -525,7 +534,7 @@ bool CGunshot::HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
       }
       if (psHull != NULL) {
         Notify(pcItem, pcShot, psHull);
-        pcShot->m_usDamage = 0;
+        pcShot->m_usDamage = 0u;
         pcShot->m_fDamageScale = 0;
         return true;
       }
@@ -552,7 +561,7 @@ void CGunshot::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage,
   float fMul = 1.0f;
   if (pcTarget == g_pcWorld->GetSelf() && !pcShooter->m_bTerrain) {
     char cMod = (char)pcShooter->m_fDamageMod;
-    if (cMod < 0) fMul = 1.0f - cMod * -0.01f;
+    if (cMod < 0) fMul = 1.0f - cMod * -SHARE_PER_PERCENT;
   }
   fScale = fMul * fScale;
   pcTarget->DoDamage(fDamage, fScale);

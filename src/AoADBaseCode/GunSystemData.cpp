@@ -10,11 +10,37 @@
 #include "Random.hpp"
 #include "Timer.hpp"
 
+#define NO_REFIRE_TIME 999999u  // until the gun was charged twice
+#define UNUSED_NEAR_BOX 600.0f, 600.0f, 600.0f
+#define UNUSED_FAR_BOX 1800.0f, 1800.0f, 1800.0f
+#define LAST_GUN_GRADE GUNGRADE_G460
+#define LAST_CANNON_GRADE GUNGRADE_C850
+#define GUN_POWER 2.0f
+#define GUN_LEVELS 2u  // hits until the gun is destroyed
+#define CALIBER_PER_CANNON_LEVEL 150u
+#define CALIBER_PER_TURRET_LEVEL 80u
+// Cannons and turrets don't take these from the table of grades.
+#define HEAVY_MUZZLE_SPEED 3800u
+#define HEAVY_HEAT_PER_SHOT 175
+#define HEAVY_COOLING 130
+#define HEAVY_HEAT_WARM 800
+#define HEAVY_HEAT_HIGH 1000
+#define HEAVY_SHOT_LIFE 6700u
+#define MAX_COOLING_STEP 1000.0f          // ms, a longer pause doesn't cool
+#define OVERHEATED_COOLING (1.0f / 3.0f)  // a gun over its limit cools slower
+#define HEAT_ZONE_COOLING 0.5f            // and one in a heat zone
+// ms before the end of its reload a gun counts as ready
+#define READY_MARGIN 500
+#define GUNDATA_VER_SOUNDS 2u
+#define GUNDATA_VER_GUN_TYPE 3u
+#define MAX_RELOADS_AHEAD 10.0f
+#define RELOAD_SPREAD 201.0f  // ms, 0 to 200 at random
+#define CHARGE_SLACK 0.8f     // energy that may be missing for a shot
+
 extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x5E4284
 DWORD g_dwGunsFiring;   // which guns are firing, one bit per gun or gun group
-DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it (placeholder
-                        // name)
+DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it
 
 // Compiled from headers in this file:
 // FUNCTION: AOA_2_8_0 0x4DBBC0
@@ -31,43 +57,43 @@ DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it (placeholder
 CGunSystemData::CGunSystemData() {
   Reset();
   SetGrade(0);
-  m_dwRefireTime = 999999;
+  m_dwRefireTime = NO_REFIRE_TIME;
   m_fMissing = 0;
-  m_dwChargedAt = 0;
-  m_dwReadyAt = 0;
+  m_dwChargedAt = 0u;
+  m_dwReadyAt = 0u;
   m_bTriggered = false;
   m_bTriggerToSend = false;
   m_dwGunMask = (uint32)-1;
-  m_dwOnGuns = 0;
+  m_dwOnGuns = 0u;
   m_iGrade = 0;
-  m_vUnk144.Set(600.0f, 600.0f, 600.0f);
-  m_vUnk150.Set(1800.0f, 1800.0f, 1800.0f);
+  m_vUnusedNear.Set(UNUSED_NEAR_BOX);
+  m_vUnusedFar.Set(UNUSED_FAR_BOX);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DBC10
 // ?GetCaliber@CGunSystemData@@QAEHXZ
-// A value that grows with the gun's grade, 250 to 850 (placeholder name).
+// The number in the name of the gun's grade.
 int CGunSystemData::GetCaliber() {
   switch (m_iGrade) {
-    case 1:
+    case GUNGRADE_G250:
       return 250;
-    case 2:
+    case GUNGRADE_G280:
       return 280;
-    case 3:
+    case GUNGRADE_G310:
       return 310;
-    case 4:
+    case GUNGRADE_G360:
       return 360;
-    case 5:
+    case GUNGRADE_G410:
       return 410;
-    case 6:
+    case GUNGRADE_G460:
       return 460;
-    case 7:
+    case GUNGRADE_C550:
       return 550;
-    case 8:
+    case GUNGRADE_C650:
       return 650;
-    case 9:
+    case GUNGRADE_C750:
       return 750;
-    case 10:
+    case GUNGRADE_C850:
       return 850;
   }
   return 1;
@@ -83,7 +109,7 @@ void CGunSystemData::Reset() {
   m_fSentRate = 0;
   m_dwResetAt = g_pcTime->m_dwNow;
   m_cFireSound.Free();
-  m_cUnk134.Free();
+  m_cUnusedSound.Free();
   m_bTurretFire = false;
   m_dwChargedAt = g_pcTime->m_dwNow;
   m_dwReadyAt = g_pcTime->m_dwNow;
@@ -99,20 +125,20 @@ void CGunSystemData::SetGrade(char cGrade) {
   m_iGrade = iGrade;
   if (iGrade == 0) SetEnabled(false);
   if (m_dwGunType != ceSystemTurret) {
-    if (cGrade <= 6)
+    if (cGrade <= LAST_GUN_GRADE)
       m_dwGunType = ceSystemGun;
-    else if (cGrade <= 10)
+    else if (cGrade <= LAST_CANNON_GRADE)
       m_dwGunType = ceSystemCannon;
   }
   m_fCapacity = g_asGunGrades[iGrade].fCapacity;
   m_fWantedPower = g_asGunGrades[iGrade].fCapacity;
-  m_fDrawnPower = 2.0f;
+  m_fDrawnPower = GUN_POWER;
   m_fMaxRate = g_asGunGrades[iGrade].fMaxRate;
   m_sHeatPerShot = g_asGunGrades[iGrade].sHeatPerShot;
   m_sCooling = g_asGunGrades[iGrade].sCooling;
   m_sHeatWarm = g_asGunGrades[iGrade].sHeatWarm;
   m_sHeatHigh = g_asGunGrades[iGrade].sHeatHigh;
-  m_usUnk118 = g_asGunGrades[iGrade].usUnk08;
+  m_usUnused = g_asGunGrades[iGrade].usUnused;
   m_usDamage = g_asGunGrades[iGrade].usDamage;
   m_fDamageScale = g_asGunGrades[iGrade].fDamageScale;
   m_usMuzzleSpeed = g_asGunGrades[iGrade].usMuzzleSpeed;
@@ -123,33 +149,33 @@ void CGunSystemData::SetGrade(char cGrade) {
   unsigned int uMax;
   switch (m_dwGunType) {
     case ceSystemCannon:
-      uMax = (unsigned int)GetCaliber() / 150;
-      m_usMuzzleSpeed = 3800;
-      m_sHeatPerShot = 175;
-      m_sCooling = 130;
-      m_sHeatWarm = 800;
-      m_sHeatHigh = 1000;
-      m_usShotLife = 6700;
+      uMax = (unsigned int)GetCaliber() / CALIBER_PER_CANNON_LEVEL;
+      m_usMuzzleSpeed = HEAVY_MUZZLE_SPEED;
+      m_sHeatPerShot = HEAVY_HEAT_PER_SHOT;
+      m_sCooling = HEAVY_COOLING;
+      m_sHeatWarm = HEAVY_HEAT_WARM;
+      m_sHeatHigh = HEAVY_HEAT_HIGH;
+      m_usShotLife = HEAVY_SHOT_LIFE;
       break;
     case ceSystemTurret:
-      uMax = (unsigned int)GetCaliber() / 80;
-      m_usMuzzleSpeed = 3800;
-      m_sHeatPerShot = 175;
-      m_sCooling = 130;
-      m_sHeatWarm = 800;
-      m_sHeatHigh = 1000;
-      m_usShotLife = 6700;
+      uMax = (unsigned int)GetCaliber() / CALIBER_PER_TURRET_LEVEL;
+      m_usMuzzleSpeed = HEAVY_MUZZLE_SPEED;
+      m_sHeatPerShot = HEAVY_HEAT_PER_SHOT;
+      m_sCooling = HEAVY_COOLING;
+      m_sHeatWarm = HEAVY_HEAT_WARM;
+      m_sHeatHigh = HEAVY_HEAT_HIGH;
+      m_usShotLife = HEAVY_SHOT_LIFE;
       break;
     case ceSystemGun:
-      uMax = 2;
+      uMax = GUN_LEVELS;
       break;
     default:
-      uMax = 2;
+      uMax = GUN_LEVELS;
       break;
   }
   m_fLevel = m_fMax = (float)uMax;
-  m_vUnk144.Set(600.0f, 600.0f, 600.0f);
-  m_vUnk150.Set(1800.0f, 1800.0f, 1800.0f);
+  m_vUnusedNear.Set(UNUSED_NEAR_BOX);
+  m_vUnusedFar.Set(UNUSED_FAR_BOX);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC0B0
@@ -159,14 +185,14 @@ void CGunSystemData::SetRate(float fRate) { m_fRate = fRate; }
 // FUNCTION: AOA_2_8_0 0x4DC0C0
 // ?Drain@CGunSystemData@@UAEXMPAM0@Z
 void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
-  float fCool = fTime * 1000.0f;
-  if (fCool <= 1000.0f) {
+  float fCool = fTime * MS_PER_SECOND_F;
+  if (fCool <= MAX_COOLING_STEP) {
     if (m_dwGunType == ceSystemTurret)
       m_sHeat = 0;
     else {
-      if (m_sHeat > m_sHeatHigh) fCool *= 1.0f / 3.0f;
-      if (m_bInHeatZone) fCool *= 0.5f;
-      float fSeconds = m_fLevel / m_fMax * fCool / 1000.0f;
+      if (m_sHeat > m_sHeatHigh) fCool *= OVERHEATED_COOLING;
+      if (m_bInHeatZone) fCool *= HEAT_ZONE_COOLING;
+      float fSeconds = m_fLevel / m_fMax * fCool / MS_PER_SECOND_F;
       m_sHeat -= (short)(fSeconds * m_sCooling);
       if (m_sHeat < 0) m_sHeat = 0;
     }
@@ -212,7 +238,7 @@ void CGunSystemData::Tick(float fTime) {
 void CGunSystemData::OnShot() {
   if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
   if (m_iShotsLeft > 0) m_iShotsLeft--;
-  m_dwLastShot = g_pcTime->m_dwNow - (int)(-1000.0f / m_fRate);
+  m_dwLastShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
   m_fEnergy = 0.0f;
   m_sHeat += m_sHeatPerShot;
 }
@@ -224,7 +250,7 @@ bool CGunSystemData::IsReady() {
   if (!m_bEnabled) return false;
   if (GetEnergy() < GetCapacity()) {
     int iLeft = m_dwReadyAt - g_pcTime->m_dwNow;
-    if (iLeft > 500 || iLeft < 0) return false;
+    if (iLeft > READY_MARGIN || iLeft < 0) return false;
   }
   return true;
 }
@@ -245,7 +271,7 @@ void CGunSystemData::SetTriggered(bool b) {
 void CGunSystemData::SetGunState(int iGun, bool bOn) {
   if (iGun >= 0) {
     SetBit(m_dwOnGuns, iGun, bOn);
-    SetTriggered(m_dwOnGuns != 0);
+    SetTriggered(m_dwOnGuns != 0u);
   } else {
     SetTriggered(bOn);
   }
@@ -256,8 +282,8 @@ void CGunSystemData::SetGunState(int iGun, bool bOn) {
 void CGunSystemData::AddGun(int lGroup) {
 #line 328
   AOA_ASSERT(lGroup < 32);
-  m_dwGunMask |= 1 << lGroup;
-  if (g_dwGunsFiring & (1 << lGroup)) SetGunState(lGroup, true);
+  m_dwGunMask |= 1u << lGroup;
+  if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC4B0
@@ -265,8 +291,8 @@ void CGunSystemData::AddGun(int lGroup) {
 void CGunSystemData::RemoveGun(int lGroup) {
 #line 338
   AOA_ASSERT(lGroup < 32);
-  m_dwGunMask &= ~(1 << lGroup);
-  if (g_dwGunsFiring & (1 << lGroup)) SetGunState(lGroup, false);
+  m_dwGunMask &= ~(1u << lGroup);
+  if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC550
@@ -301,10 +327,10 @@ void CGunSystemData::Write(CDataStream* pcStream) {
   pcStream->Write((uint32)GUNDATAID);
   pcStream->Write((uint32)GUNDATAVER);
   uint32 uMark = pcStream->BeginBlock(sizeof(uint32));
-  pcStream->Write(m_vUnk144);
-  pcStream->Write(m_vUnk150);
+  pcStream->Write(m_vUnusedNear);
+  pcStream->Write(m_vUnusedFar);
   pcStream->Write(m_cFireSound);
-  pcStream->Write(m_cUnk134);
+  pcStream->Write(m_cUnusedSound);
   pcStream->Write((uint32)m_dwGunType);
   pcStream->EndBlock(uMark);
 }
@@ -324,26 +350,26 @@ void CGunSystemData::Read(CDataStream* pcStream) {
   pcStream->Read(uVer);
   uint32 uSize;
   pcStream->Read(uSize);
-  if (!(uVer & 0xFFFF0000)) {
+  if (!VERSION_MAJOR(uVer)) {
     pcStream->Skip(uSize);
     return;
   }
-  pcStream->Read(m_vUnk144);
-  pcStream->Read(m_vUnk150);
-  if ((uVer & 0xFFFF) >= 2) {
+  pcStream->Read(m_vUnusedNear);
+  pcStream->Read(m_vUnusedFar);
+  if (VERSION_MINOR(uVer) >= GUNDATA_VER_SOUNDS) {
     pcStream->Read(m_cFireSound);
-    pcStream->Read(m_cUnk134);
+    pcStream->Read(m_cUnusedSound);
   } else {
     m_cFireSound.Free();
-    m_cUnk134.Free();
+    m_cUnusedSound.Free();
   }
-  if ((uVer & 0xFFFF) >= 3) {
+  if (VERSION_MINOR(uVer) >= GUNDATA_VER_GUN_TYPE) {
     uint32 uKind;
     pcStream->Read(uKind);
     m_dwGunType = uKind;
-  } else if (m_iGrade <= 6)
+  } else if (m_iGrade <= LAST_GUN_GRADE)
     m_dwGunType = ceSystemGun;
-  else if (m_iGrade <= 10)
+  else if (m_iGrade <= LAST_CANNON_GRADE)
     m_dwGunType = ceSystemCannon;
   else
     m_dwGunType = ceSystemTurret;
@@ -359,12 +385,12 @@ void CGunSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   CGunSystemData& cGuns = (CGunSystemData&)cSys;
   m_dwOnGuns = cGuns.m_dwOnGuns;
   m_dwGunMask = cGuns.m_dwGunMask;
-  m_vUnk144 = cGuns.m_vUnk144;
-  m_vUnk150 = cGuns.m_vUnk150;
+  m_vUnusedNear = cGuns.m_vUnusedNear;
+  m_vUnusedFar = cGuns.m_vUnusedFar;
   m_iGrade = cGuns.m_iGrade;
   m_dwGunType = cGuns.m_dwGunType;
   m_cFireSound = cGuns.m_cFireSound;
-  m_cUnk134 = cGuns.m_cUnk134;
+  m_cUnusedSound = cGuns.m_cUnusedSound;
 }
 
 // Out-of-line copies of inline code that the linker kept from this obj:
@@ -382,7 +408,7 @@ void CGunSystemData::LoadGuns(const SGunSystemRec* pcRec) {
   m_sCooling = pcRec->sCooling;
   m_sHeatWarm = pcRec->sHeatWarm;
   m_sHeatHigh = pcRec->sHeatHigh;
-  m_usUnk118 = pcRec->usUnk118;
+  m_usUnused = pcRec->usUnused;
   m_usDamage = pcRec->usDamage;
   m_fDamageScale = pcRec->fDamageScale;
   m_usMuzzleSpeed = pcRec->usMuzzleSpeed;
@@ -397,8 +423,8 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 void CGunSystemData::RandomizeReload() {
   DWORD dwNow = g_pcTime->m_dwNow;
   float fRan = g_pcRandom->Ran1();
-  m_dwLastShot =
-      dwNow - (int)(-1000.0f / m_fRate * 10.0f) + (int)(fRan * 201.0f);
+  m_dwLastShot = dwNow - (int)(-MS_PER_SECOND_F / m_fRate * MAX_RELOADS_AHEAD) +
+                 (int)(fRan * RELOAD_SPREAD);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD1B0
@@ -419,7 +445,7 @@ void CGunSystemData::GetDefinition(SShipSystemDef* pcDef) {
   sGuns.sCooling = m_sCooling;
   sGuns.sHeatWarm = m_sHeatWarm;
   sGuns.sHeatHigh = m_sHeatHigh;
-  sGuns.usUnk118 = m_usUnk118;
+  sGuns.usUnused = m_usUnused;
   sGuns.usDamage = m_usDamage;
   sGuns.fDamageScale = m_fDamageScale;
   sGuns.usMuzzleSpeed = m_usMuzzleSpeed;
@@ -432,10 +458,10 @@ void CGunSystemData::GetDefinition(SShipSystemDef* pcDef) {
 // clock change) is pulled back to one reload from now.
 bool CGunSystemData::IsReloaded() {
   if (m_fRate != 0.0f) {
-    float fReload = -1000.0f / m_fRate;
+    float fReload = -MS_PER_SECOND_F / m_fRate;
     DWORD dwNow = g_pcTime->m_dwNow;
-    if (m_dwLastShot > dwNow - (int)(fReload * 10.0f))
-      m_dwLastShot = dwNow - (int)fReload + 1;
+    if (m_dwLastShot > dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
+      m_dwLastShot = dwNow - (int)fReload + 1u;
     if (m_bEnabled && m_dwLastShot < g_pcTime->m_dwNow) return true;
   }
   return false;
@@ -444,9 +470,9 @@ bool CGunSystemData::IsReloaded() {
 // FUNCTION: AOA_2_8_0 0x4DD370
 // ?CheckCharged@CGunSystemData@@QAE_NXZ
 bool CGunSystemData::CheckCharged() {
-  if (m_dwLastShot == (DWORD)-1) m_dwLastShot = 0;
+  if (m_dwLastShot == (DWORD)-1) m_dwLastShot = 0u;
   if (!(m_fEnergy < m_fCapacity)) {
-    DWORD dwLimit = g_pcTime->m_dwNow + 1000;
+    DWORD dwLimit = g_pcTime->m_dwNow + MS_PER_SECOND;
     if (m_dwLastShot > dwLimit) {
       m_dwLastShot = dwLimit;
       return false;
@@ -456,7 +482,7 @@ bool CGunSystemData::CheckCharged() {
   if (m_dwLastShot > g_pcTime->m_dwNow) return false;
   if (!m_bEnabled) return false;
   if (m_sHeat >= m_sHeatHigh) return false;
-  if (m_fEnergy + 0.8f < m_fCapacity) return false;
+  if (m_fEnergy + CHARGE_SLACK < m_fCapacity) return false;
   if (m_iGrade == 0) return false;
   if (m_fLevel <= 0.0f) return false;
   return true;
@@ -466,21 +492,21 @@ bool CGunSystemData::CheckCharged() {
 // ?ResetReload@CGunSystemData@@QAEXXZ
 void CGunSystemData::ResetReload() {
   if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
-  m_dwLastShot = g_pcTime->m_dwNow - (int)(-1000.0f / m_fRate);
+  m_dwLastShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD490
 // ?Cool@CGunSystemData@@QAEXM@Z
 // The cooling half of Drain on its own (fCool in ms).
 void CGunSystemData::Cool(float fCool) {
-  if (fCool <= 1000.0f) {
+  if (fCool <= MAX_COOLING_STEP) {
     if (m_dwGunType == ceSystemTurret) {
       m_sHeat = 0;
       return;
     }
-    if (m_sHeat > m_sHeatHigh) fCool *= 1.0f / 3.0f;
-    if (m_bInHeatZone) fCool *= 0.5f;
-    float fSeconds = m_fLevel / m_fMax * fCool / 1000.0f;
+    if (m_sHeat > m_sHeatHigh) fCool *= OVERHEATED_COOLING;
+    if (m_bInHeatZone) fCool *= HEAT_ZONE_COOLING;
+    float fSeconds = m_fLevel / m_fMax * fCool / MS_PER_SECOND_F;
     m_sHeat -= (short)(fSeconds * m_sCooling);
     if (m_sHeat < 0) m_sHeat = 0;
   }
@@ -490,37 +516,37 @@ void CGunSystemData::Cool(float fCool) {
 // ?AddGradeName@CGunSystemData@@QAEXAAVCStr@@@Z
 void CGunSystemData::AddGradeName(CStr& rcName) {
   switch (m_iGrade) {
-    case 0:
+    case GUNGRADE_NONE:
       rcName.Format("%s.none.", rcName.Str());
       break;
-    case 1:
+    case GUNGRADE_G250:
       rcName.Format("%sG250", rcName.Str());
       break;
-    case 2:
+    case GUNGRADE_G280:
       rcName.Format("%sG280", rcName.Str());
       break;
-    case 3:
+    case GUNGRADE_G310:
       rcName.Format("%sG310", rcName.Str());
       break;
-    case 4:
+    case GUNGRADE_G360:
       rcName.Format("%sG360", rcName.Str());
       break;
-    case 5:
+    case GUNGRADE_G410:
       rcName.Format("%sG410", rcName.Str());
       break;
-    case 6:
+    case GUNGRADE_G460:
       rcName.Format("%sG460", rcName.Str());
       break;
-    case 7:
+    case GUNGRADE_C550:
       rcName.Format("%sC550", rcName.Str());
       break;
-    case 8:
+    case GUNGRADE_C650:
       rcName.Format("%sC650", rcName.Str());
       break;
-    case 9:
+    case GUNGRADE_C750:
       rcName.Format("%sC750", rcName.Str());
       break;
-    case 10:
+    case GUNGRADE_C850:
       rcName.Format("%sC850", rcName.Str());
       break;
     default:

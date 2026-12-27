@@ -1,5 +1,5 @@
 // The window with a row for every ship system
-// (original: D:\dv\aoa\src\AoAClientCode\ShipSysMgrWin.cpp). Placeholder names.
+// (original: D:\dv\aoa\src\AoAClientCode\ShipSysMgrWin.cpp).
 #ifndef SHIPSYSMGRWIN_HPP
 #define SHIPSYSMGRWIN_HPP
 
@@ -10,13 +10,14 @@
 class CGameWndMgr;
 
 // The colours of an order button
-#define ORDERBTN_ARROW 0  // the arrow, pressed
-#define ORDERBTN_ARROW_EDGE 1
-#define ORDERBTN_ARROW_OFF 2  // the arrow, not pressed
-#define ORDERBTN_FACE 3
-#define ORDERBTN_RIM 4
-#define ORDERBTN_LIGHT 5  // the upper side
-#define ORDERBTN_PINS 6   // the ends left and right
+#define ORDERBTN_ARROW 0u  // the arrow, pressed
+#define ORDERBTN_ARROW_EDGE 1u
+#define ORDERBTN_ARROW_OFF 2u  // the arrow, not pressed
+#define ORDERBTN_FACE 3u
+#define ORDERBTN_RIM 4u
+#define ORDERBTN_LIGHT 5u  // the upper side
+#define ORDERBTN_PINS 6u   // the ends left and right
+#define ORDERBTN_COLORS 7u
 
 // The button that chooses which of the two orders is shown.
 // VTABLE: AOA_2_8_0 0x594DDC
@@ -33,10 +34,12 @@ class CShipSysOrderBtn : public CGfxWinBtn  // 0x194 bytes
 };
 
 // The colours of the systems window
-#define SYSWIN_GROUND 0
-#define SYSWIN_FRAME 1
-#define SYSWIN_LIGHT 2  // the bright lines of the title
-#define SYSWIN_TEXT 3
+#define SYSWIN_GROUND 0u
+#define SYSWIN_FRAME 1u
+#define SYSWIN_LIGHT 2u  // the bright lines of the title
+#define SYSWIN_TEXT 3u
+#define SYSWIN_UNUSED 4u
+#define SYSWIN_COLORS 5u
 
 // VTABLE: AOA_2_8_0 0x594E84
 class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
@@ -66,12 +69,13 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   void Layout();                                          // 0x42F960
   void LinkToObject(CGameShip* pcObject);  // 0x4300F0 (the original's name)
   void SetMouseHdlr(CGameWndMgr* pcMouseHdlr);  // 0x430710
-  void CheckBar(
-      CShipSysBarFrame* pcBar);  // 0x430750 only an assert (placeholder name)
-  void SetRange(float fMin, float fMax);  // 0x430790
+  void CheckBar(CShipSysBarFrame* pcBar);       // 0x430750 only an assert
+  void SetRange(float fMin, float fMax);        // 0x430790
 
-  // puts a row at the end of the order on the screen (placeholder name)
-  void AddToOrder(CShipSysBarFrame* pcFrame) { m_cFrames2.Add(pcFrame, false); }
+  // puts a row at the end of the order on the screen
+  void AddToOrder(CShipSysBarFrame* pcFrame) {
+    m_cFramesInShipOrder.Add(pcFrame, false);
+  }
   // give the rows that use power the range of the bars
   void UpdateRange() {
     for (CPtrDNode<CShipSysBarFrame>* pcNode = m_cFrames.m_pcFirstNode; pcNode;
@@ -85,7 +89,8 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   CGdiFont* m_pcTitleFont;         // +0x140 (the original's name)
   CPtrDataList<CShipSysBarFrame>
       m_cFrames;  // +0x144 owns them, in the player's order
-  CPtrDataList<CShipSysBarFrame> m_cFrames2;    // +0x154 in the ship's order
+  CPtrDataList<CShipSysBarFrame>
+      m_cFramesInShipOrder;                     // +0x154 in the ship's order
   CSysPowerBar* m_pcPowerBar;                   // +0x164
   CGameShip* m_pcObject;                        // +0x168
   float m_fMin;                                 // +0x16C
@@ -96,8 +101,8 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   CGameWndMgr* m_pcMouseHdlr;                   // +0x180
 };
 
-typedef char CShipSysMgrWinSizeCheck[sizeof(CShipSysMgrWin) == 0x184 &&
-                                             sizeof(CShipSysOrderBtn) == 0x194
+typedef char CShipSysMgrWinSizeCheck[sizeof(CShipSysMgrWin) == 0x184u &&
+                                             sizeof(CShipSysOrderBtn) == 0x194u
                                          ? 1
                                          : -1];
 

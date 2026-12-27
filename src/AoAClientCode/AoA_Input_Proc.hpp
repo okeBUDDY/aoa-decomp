@@ -1,5 +1,5 @@
 // The flight controls: what the keys do while the scene shows the arena
-// (AoA_Input_Proc.cpp). The class name is a placeholder.
+// (AoA_Input_Proc.cpp).
 #ifndef AOA_INPUT_PROC_HPP
 #define AOA_INPUT_PROC_HPP
 
@@ -15,7 +15,7 @@ class CInputProc : public IKeyNotify {
   void SetNotifies(class CKeyMgr* pcKeyMgr);  // 0x444690
   void SetMenuShown(bool bShown) { m_bMenuShown = bShown; }
 
-  int m_iUnk04;       // -1
+  int m_iUnused;      // -1
   bool m_bMenuShown;  // +0x08 the options menu covers the view (set each frame)
   BYTE m_abPad09[3];
   // the round parts of the radar's picture (CRadarDisplay)

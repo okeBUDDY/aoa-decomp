@@ -9,6 +9,16 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 
 #define STAR_COUNT 3000
 #define STAR_DIST 10000
+#define STAR_GRAY_MIN 25  // the red of a common star; green and blue go with it
+#define STAR_GRAY_MAX 85
+#define STAR_LESS_GREEN 9
+#define STAR_MORE_GREEN 7
+#define STAR_LESS_BLUE 4
+#define STAR_MORE_BLUE 20
+#define BRIGHT_STAR_IN 50  // one in so many
+#define BRIGHTER_STAR_IN 100
+#define BRIGHTEST_STAR_IN 500
+#define BRIGHTEST_STAR_SCALE 4
 #define BRIGHT_STAR_SCALE 1.52
 #define BRIGHTER_STAR_SCALE 2.32
 
@@ -71,28 +81,31 @@ void CStarMap::MakeStars() {
     m_cPoints.m_pacList[i].m_iZ = (int)(fZ + 0.5f);
 
     // nearly gray, and now and then a bright one
-    int iRed = g_pcRandom->RandInt(25, 85);
-    int iGreen = g_pcRandom->RandInt(iRed - 9, iRed + 7);
-    int iBlue = g_pcRandom->RandInt(iRed - 4, iRed + 20);
+    int iRed = g_pcRandom->RandInt(STAR_GRAY_MIN, STAR_GRAY_MAX);
+    int iGreen =
+        g_pcRandom->RandInt(iRed - STAR_LESS_GREEN, iRed + STAR_MORE_GREEN);
+    int iBlue =
+        g_pcRandom->RandInt(iRed - STAR_LESS_BLUE, iRed + STAR_MORE_BLUE);
     if (iGreen < 0) iGreen = 0;
     if (iBlue < 0) iBlue = 0;
-    if (g_pcRandom->RandUpTo(50) == 50) {
+    if (g_pcRandom->RandUpTo(BRIGHT_STAR_IN) == BRIGHT_STAR_IN) {
       iRed = (int)(iRed * BRIGHT_STAR_SCALE);
       iGreen = (int)(iGreen * BRIGHT_STAR_SCALE);
       iBlue = (int)(iBlue * BRIGHT_STAR_SCALE);
     }
-    if (g_pcRandom->RandUpTo(100) == 100) {
+    if (g_pcRandom->RandUpTo(BRIGHTER_STAR_IN) == BRIGHTER_STAR_IN) {
       iRed = (int)(iRed * BRIGHTER_STAR_SCALE);
       iGreen = (int)(iGreen * BRIGHTER_STAR_SCALE);
       iBlue = (int)(iBlue * BRIGHTER_STAR_SCALE);
     }
-    if (g_pcRandom->RandUpTo(500) == 500) {
-      iRed *= 4;
-      iGreen *= 4;
-      iBlue *= 4;
+    if (g_pcRandom->RandUpTo(BRIGHTEST_STAR_IN) == BRIGHTEST_STAR_IN) {
+      iRed *= BRIGHTEST_STAR_SCALE;
+      iGreen *= BRIGHTEST_STAR_SCALE;
+      iBlue *= BRIGHTEST_STAR_SCALE;
     }
     m_cStars[i].m_dwColor =
-        ((((BYTE)iRed << 8) | (BYTE)iGreen) << 8) | (BYTE)iBlue;
+        ((((BYTE)iRed << BITS_PER_BYTE) | (BYTE)iGreen) << BITS_PER_BYTE) |
+        (BYTE)iBlue;
     m_cPoints.m_pacList[i].m_dwColor = m_cStars[i].m_dwColor;
   }
 }

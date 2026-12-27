@@ -1,4 +1,4 @@
-// Named mutex wrapper. Class and member names are placeholders.
+// Named mutex wrapper.
 #ifndef MUTEX_HPP
 #define MUTEX_HPP
 
@@ -14,7 +14,7 @@ class CMutex {
   HANDLE m_hMutex;
 };
 
-// Holds a mutex while in scope (placeholder name).
+// Holds a mutex while in scope.
 class CMutexLock {
  public:
   CMutexLock(CMutex& rcMutex) : m_rcMutex(rcMutex) { m_rcMutex.Lock(); }

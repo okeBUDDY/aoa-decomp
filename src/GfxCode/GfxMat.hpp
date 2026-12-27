@@ -1,6 +1,6 @@
 // Materials: colours, amounts and up to five texture stages (original:
-// D:\dv\aoa\Src\GfxCode\GfxMat.cpp, 0x4FC980-0x4FDECF). Placeholder names,
-// except lStage.
+// D:\dv\aoa\Src\GfxCode\GfxMat.cpp, 0x4FC980-0x4FDECF). The original's names
+// here: lStage.
 #ifndef GFXMAT_HPP
 #define GFXMAT_HPP
 
@@ -8,8 +8,8 @@
 #include "GfxItemBase.hpp"
 
 // CGfxMatStage::m_dwType
-#define MATSTAGE_PICTURE 0
-#define MATSTAGE_BUMP 1
+#define MATSTAGE_PICTURE 0u
+#define MATSTAGE_BUMP 1u
 
 // One texture of a material (0x3C bytes).
 class CGfxMatStage : public CGfxNamed {
@@ -17,9 +17,9 @@ class CGfxMatStage : public CGfxNamed {
   // both as stored in the model file
   struct SData {
     WORD m_wAmount;  // percent
-    WORD m_wUnk02;
-    DWORD m_dwUnk04;
-    DWORD m_dwUnk08;
+    WORD m_wUnused;
+    DWORD m_dwUnusedA;
+    DWORD m_dwUnusedB;
   };
   struct SBump {
     float m_f00;  // the matrix of a bump map
@@ -79,9 +79,9 @@ class CGfxMat : public CGfxNamed {
   // as stored in the model file
   struct SData {
     SData() {
-      m_wShininess = 0;
-      m_wShineStrength = 0;
-      m_wGlow = 0;
+      m_wShininess = 0u;
+      m_wShineStrength = 0u;
+      m_wGlow = 0u;
     }
 
     WORD m_wShininess;      // all three in percent
@@ -136,6 +136,6 @@ class CGfxMat : public CGfxNamed {
 };
 
 typedef char CGfxMatSizeCheck
-    [sizeof(CGfxMat) == 0x44 && sizeof(CGfxMatStage) == 0x3C ? 1 : -1];
+    [sizeof(CGfxMat) == 0x44u && sizeof(CGfxMatStage) == 0x3Cu ? 1 : -1];
 
 #endif

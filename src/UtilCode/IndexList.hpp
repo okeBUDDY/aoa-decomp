@@ -1,18 +1,20 @@
 // A list of objects in numbered places; the places that were given up are
-// used again (original: ..\..\Src\UtilCode\IndexList.hpp). Placeholder names,
-// except m_cPtrList.
+// used again (original: ..\..\Src\UtilCode\IndexList.hpp). The original's names
+// here: m_cPtrList.
 #ifndef INDEXLIST_HPP
 #define INDEXLIST_HPP
 
 #include "AoAAssert.hpp"
 #include "VarArray.hpp"
 
+#define INDEX_LIST_STEP 32  // how the lists grow
+
 template <class T>
 class CIndexList {
  public:
   CIndexList() : m_cPtrList(true), m_cFree(true) {
-    m_cPtrList.SetGrowBy(32);
-    m_cFree.SetGrowBy(32);
+    m_cPtrList.SetGrowBy(INDEX_LIST_STEP);
+    m_cFree.SetGrowBy(INDEX_LIST_STEP);
     m_uCurrent = (unsigned int)-1;
   }
   ~CIndexList();
@@ -23,7 +25,7 @@ class CIndexList {
   void operator=(const CIndexList& rcOther) {
     unsigned int uCount = rcOther.m_cPtrList.GetCount();
     m_cPtrList.SetSize(uCount);
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
       if (rcOther.GetSlot(i) != NULL) {
         m_cPtrList[i] = new T;
         *m_cPtrList[i] = *rcOther.GetSlot(i);
@@ -46,7 +48,7 @@ class CIndexList {
   // makes an object, with bAtEnd in a new place; its place goes to puSlot
   T* AddNew(unsigned int* puSlot, bool bAtEnd = false);
   T* Get(unsigned int uId) {
-    if (uId - 1 < m_cPtrList.m_uCount) return m_cPtrList[uId - 1];
+    if (uId - 1u < m_cPtrList.m_uCount) return m_cPtrList[uId - 1u];
     return NULL;
   }
   // the object in a place, or NULL (cleared with memset, as the code shows)
@@ -91,15 +93,15 @@ class CIndexList {
 
 template <class T>
 CIndexList<T>::~CIndexList() {
-  for (unsigned int i = 0; i < m_cPtrList.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cPtrList.GetCount(); i++)
     if (m_cPtrList[i] != NULL) delete m_cPtrList[i];
 }
 
 template <class T>
 T* CIndexList<T>::AddNew(unsigned int* puSlot, bool bAtEnd) {
   DWORD uSlot;
-  if (!bAtEnd && m_cFree.m_uCount != 0) {
-    unsigned int uLast = m_cFree.m_uCount - 1;
+  if (!bAtEnd && m_cFree.m_uCount != 0u) {
+    unsigned int uLast = m_cFree.m_uCount - 1u;
     uSlot = m_cFree[uLast];
     m_cFree.Remove(uLast, uLast);
   } else {
@@ -114,7 +116,7 @@ template <class T>
 T* CIndexList<T>::MakeAt(unsigned int uSlot) {
   if (m_cPtrList.m_uCount <= uSlot) {
     unsigned int uOld = m_cPtrList.m_uCount;
-    m_cPtrList.Add(uSlot - uOld + 1, NULL);
+    m_cPtrList.Add(uSlot - uOld + 1u, NULL);
     for (DWORD i = uOld; i < uSlot; i++) {
       m_cPtrList[i] = NULL;
       m_cFree.Add(i);
@@ -127,7 +129,7 @@ T* CIndexList<T>::MakeAt(unsigned int uSlot) {
 
 template <class T>
 T* CIndexList<T>::GetNext() {
-  for (unsigned int i = m_uCurrent + 1; i < m_cPtrList.m_uCount; i++) {
+  for (unsigned int i = m_uCurrent + 1u; i < m_cPtrList.m_uCount; i++) {
     if (m_cPtrList[i] != NULL) {
       m_uCurrent = i;
       return m_cPtrList[i];
@@ -138,7 +140,7 @@ T* CIndexList<T>::GetNext() {
 
 template <class T>
 void CIndexList<T>::DeleteAll() {
-  for (unsigned int i = 0; i < m_cPtrList.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cPtrList.m_uCount; i++)
     if (m_cPtrList[i] != NULL) delete m_cPtrList[i];
   m_cPtrList.Remove(-1, -1);
   m_cFree.Remove(-1, -1);

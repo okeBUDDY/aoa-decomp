@@ -13,6 +13,8 @@
 #include "VarArray.hpp"
 #include "XYZ.hpp"
 
+#define STREAM_LISTS_STEP 10u  // how the lists of a stream grow
+
 typedef unsigned int uint32;
 typedef int int32;
 
@@ -41,7 +43,7 @@ class CDataStream {
     AOA_ASSERT((m_szReadPtr + lByteCount) < (m_szDataBuf + m_uBufSize));
     m_szReadPtr += lByteCount;
   }
-  // skip a block whose size field comes next (placeholder name; always inlined)
+  // skip a block whose size field comes next (always inlined)
   void SkipBlock() {
     uint32 uSkip;
     Read(uSkip);
@@ -53,7 +55,7 @@ class CDataStream {
     return m_szDataBuf + lStartIndex;
   }
   // the data at lOffset from the read position, or lStartIndex bytes in
-  // (placeholder names; an out-of-line copy of the first is at 0x449800)
+  // (an out-of-line copy of the first is at 0x449800)
   char* GetReadPtr(long lOffset) {
     // clang-format off: the text is compiled
 #line 144
@@ -63,7 +65,7 @@ class CDataStream {
   }
   void AdvanceWrite(uint32 uBytes) { m_szWritePtr += uBytes; }
   uint32 GetWritten() const { return m_szWritePtr - m_szDataBuf; }
-  // bytes left to read (placeholder name)
+  // bytes left to read
   uint32 GetReadLeft() const {
     return (uint32)(m_szDataBuf + m_uBufSize - m_szReadPtr);
   }
@@ -78,9 +80,9 @@ class CDataStream {
     m_szWritePtr += uDataSize;
   }
   // the characters of a string and its terminator, without its length
-  // (placeholder name)
   void WriteString(const char* pcStr) {
-    uint32 uLen = strlen(pcStr) + 1;
+    uint32 uLen = strlen(pcStr) + 1u;
+#line 184
     AOA_ASSERT(m_szWritePtr);
     // clang-format off: the text is compiled
 #line 185
@@ -99,12 +101,12 @@ class CDataStream {
     memcpy(pData, m_szReadPtr, uDataSize);
     m_szReadPtr += uDataSize;
   }
-  // the string at the read position, in place (placeholder name)
+  // the string at the read position, in place
   const char* ReadString() {
 #line 204
     AOA_ASSERT(m_szReadPtr);
     const char* pcStr = m_szReadPtr;
-    uint32 uLen = strlen(pcStr) + 1;
+    uint32 uLen = strlen(pcStr) + 1u;
     m_szReadPtr += uLen;
     return pcStr;
   }
@@ -347,15 +349,15 @@ class CDataStream {
     rcStr.Read(*this);
   }
   // uSize > 0 allocates the buffer for writing
-  CDataStream(uint32 uSize = 0) {
+  CDataStream(uint32 uSize = 0u) {
     m_szDataBuf = NULL;
     m_szWritePtr = NULL;
     m_szReadPtr = NULL;
-    m_uBufSize = 0;
+    m_uBufSize = 0u;
     m_cResCellArray.SetSimpleCopy(true);
-    m_cResCellArray.SetGrowBy(10);
+    m_cResCellArray.SetGrowBy(STREAM_LISTS_STEP);
     m_cOffsets.SetSimpleCopy(true);
-    m_cOffsets.SetGrowBy(10);
+    m_cOffsets.SetGrowBy(STREAM_LISTS_STEP);
     if (uSize) Alloc(uSize);
   }
   ~CDataStream() { Free(); }
@@ -366,7 +368,7 @@ class CDataStream {
     }
     m_szWritePtr = NULL;
     m_szReadPtr = NULL;
-    m_uBufSize = 0;
+    m_uBufSize = 0u;
     m_cResCellArray.Remove(-1, -1);
     m_cOffsets.Remove(-1, -1);
   }
@@ -388,12 +390,11 @@ class CDataStream {
     m_szReadPtr = szBuffer;
     m_uBufSize = uSize;
   }
-  // the whole of an open file, uSize bytes, with a '\0' behind it (placeholder
-  // name)
+  // the whole of an open file, uSize bytes, with a '\0' behind it
   void ReadFile(FILE*& rpFile, uint32 uSize) {
-    Alloc(uSize + 1);
+    Alloc(uSize + 1u);
     FILE* pFile = rpFile;
-    AdvanceWrite(fread(m_szWritePtr, 1, uSize, pFile));
+    AdvanceWrite(fread(m_szWritePtr, 1u, uSize, pFile));
     char cEnd = '\0';
     WriteData(&cEnd, sizeof(cEnd));
   }
@@ -428,10 +429,10 @@ class CDataStream {
     char* szNext = m_szWritePtr;
     szNext = szNext + uSize;
     m_szWritePtr = szNext;
-    uint32 uCellID = m_cResCellArray.Add(1, &sMark);
+    uint32 uCellID = m_cResCellArray.Add(1u, &sMark);
     return uCellID;
   }
-  // the usual 4-byte size field (placeholder name). The extra level is what
+  // the usual 4-byte size field. The extra level is what
   // keeps BeginBlock itself out of line in the systems' Write functions.
   uint32 BeginBlock() { return BeginBlock(sizeof(uint32)); }
   void RemoveCell(uint32 uCellID) {

@@ -19,13 +19,20 @@
 #include "Joystick.hpp"
 #include "Params.hpp"
 
-#define WM_AOA_SOCKET 0x800A  // async socket notification for the client comm
+// Bytes of a block that only moves what is allocated behind it (its size is a
+// matter of chance)
+#define HEAP_SHIFT_MIN 500
+#define HEAP_SHIFT_MAX 5000
+#define JOYSTICK_RANGE 100     // of an axis to each side
+#define JOYSTICK_DEAD_ZONE 10  // in percent
+
+#define WM_AOA_SOCKET 0x800Au  // async socket notification for the client comm
 
 // GLOBAL: AOA_2_8_0 0x5E34D4
 HWND g_hMain;
 // GLOBAL: AOA_2_8_0 0x5E34D8
 HINSTANCE g_hInstance;
-// 0x5E34DC nothing in the exe refers to it (placeholder name)
+// 0x5E34DC nothing in the exe refers to it
 DWORD g_dwUnread;
 // GLOBAL: AOA_2_8_0 0x5E34E0
 CFlightEngine* g_pcFlightEngine;
@@ -39,8 +46,7 @@ CAOASound* g_pcSound;
 CAOAWorld* g_pcWorld;
 // GLOBAL: AOA_2_8_0 0x5E34F8
 BYTE* g_pabShiftHeap;  // a block of random size that shifts the heap
-                       // (placeholder name)
-// GLOBAL: AOA_2_8_0 0x5E34FC
+                       // GLOBAL: AOA_2_8_0 0x5E34FC
 CGunshot* g_pcGunShotsMgr;
 // GLOBAL: AOA_2_8_0 0x5E3500
 CClientComm* g_pcComm;
@@ -58,8 +64,8 @@ bool g_bAutoLogin = false;
 
 void InitAppResources();  // 0x4483A0
 
-typedef char CheckScene[sizeof(CAOAScene) == 0x1C0 ? 1 : -1];
-typedef char CheckClientComm[sizeof(CClientComm) == 0x12C0 ? 1 : -1];
+typedef char CheckScene[sizeof(CAOAScene) == 0x1C0u ? 1 : -1];
+typedef char CheckClientComm[sizeof(CClientComm) == 0x12C0u ? 1 : -1];
 
 // FUNCTION: AOA_2_8_0 0x448030
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
@@ -103,7 +109,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
       return 0;
 
     case WM_ACTIVATEAPP:
-      g_bAppActive = wParam != 0;
+      g_bAppActive = wParam != 0u;
       if (!g_bQuit && g_bAppActive == true) {
         g_pcScene->Restore();
         return 0;
@@ -158,10 +164,10 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
 
 extern CInputDx g_cJoystick;  // 0x607C50
 
-typedef char CheckGame[sizeof(CAOAWorld) == 0xDDE14 ? 1 : -1];
-typedef char CheckGunshotMgr[sizeof(CGunshot) == 0x3C ? 1 : -1];
-typedef char CheckSound[sizeof(CAOASound) == 0x29C ? 1 : -1];
-typedef char CheckRandom[sizeof(CRandom) == 0x228 ? 1 : -1];
+typedef char CheckGame[sizeof(CAOAWorld) == 0xDDE14u ? 1 : -1];
+typedef char CheckGunshotMgr[sizeof(CGunshot) == 0x3Cu ? 1 : -1];
+typedef char CheckSound[sizeof(CAOASound) == 0x29Cu ? 1 : -1];
+typedef char CheckRandom[sizeof(CRandom) == 0x228u ? 1 : -1];
 
 // FUNCTION: AOA_2_8_0 0x4483A0
 // ?InitAppResources@@YAXXZ
@@ -170,7 +176,8 @@ void InitAppResources() {
   g_pcTime = new CTimer;
   g_pcScene = new CAOAScene;
   g_pcRandom = new CRandom;
-  g_pabShiftHeap = new BYTE[g_pcRandom->RandRange(500, 5000)];
+  g_pabShiftHeap =
+      new BYTE[g_pcRandom->RandRange(HEAP_SHIFT_MIN, HEAP_SHIFT_MAX)];
   g_pcWorld = new CAOAWorld;
   g_pcWorld->Init();
 
@@ -187,17 +194,17 @@ void InitAppResources() {
   g_pcFlightEngine->SetCorrection(sCorrection);
 
   g_pcComm = new CClientComm;
-  g_pcComm->Init(0);
+  g_pcComm->Init(0u);
   g_pcComm->m_bAcceptPackets = true;
   g_pcComm->AddChatListener(g_pcWorld);
-  g_pcScene->SetLinker(g_pcWorld, 0);
+  g_pcScene->SetLinker(g_pcWorld, 0u);
 
   g_pcSound = new CAOASound(g_hInstance);
   g_pcGunShotsMgr = new CGunshot;
   g_pcGunShotsMgr->LoadParams();
 
   g_cJoystick.SetWindow(g_hMain, g_hInstance);
-  bool bResult = g_cJoystick.Init(100, 10);
+  bool bResult = g_cJoystick.Init(JOYSTICK_RANGE, JOYSTICK_DEAD_ZONE);
   if (bResult != 1)
     g_cLog.Printf("ERROR: Joystick initialization failed : %x", bResult);
   else

@@ -95,8 +95,8 @@ SScriptWaypoint* CAIScript::FindWaypoint(const char* pcName) {
 // FUNCTION: AOA_2_8_0 0x4E17B0
 // ?FindElement@CAIScript@@QAEPAUSScriptElement@@PBD@Z
 SScriptElement* CAIScript::FindElement(const char* pcName) {
-  char szName[0x40];
-  char szElement[0x40];
+  char szName[OBJECT_NAME_LEN];
+  char szElement[OBJECT_NAME_LEN];
 
   strcpy(szName, pcName);
   StrUpper(szName);

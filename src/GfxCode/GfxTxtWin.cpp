@@ -12,6 +12,13 @@
 #include <stdarg.h>
 #include "AoA_Gfx.hpp"
 
+#define TEXT_BUFFER_LEN 0x400u
+#define DEFAULT_MAX_ROWS 100u
+#define DEFAULT_CHAT_TEXT_COLOR 0xFFF0A0A0u
+#define ROW_TEXT_MARGIN 10u
+#define CURSOR_COLOR 0xFFFFFFu
+#define CURSOR_END_COLOR 0xFF0000u
+
 enum { ceMaxChangeRowDiff = 5 };
 
 // SYNTHETIC: AOA_2_8_0 0x4EC5F0
@@ -24,8 +31,8 @@ enum { ceMaxChangeRowDiff = 5 };
 // class CPtrDNode<CGfxTextRow>
 
 CGfxTextRow::CGfxTextRow() {
-  m_cText.Reserve(0x400);
-  m_dwFlags = 0;
+  m_cText.Reserve(TEXT_BUFFER_LEN);
+  m_dwFlags = 0u;
   m_iWidth = 0;
 }
 
@@ -37,7 +44,7 @@ CGfxTextRow::~CGfxTextRow() { Free(); }
 // ?Free@CGfxTextRow@@UAEXXZ
 void CGfxTextRow::Free() {
   m_cText.Free();
-  m_dwFlags = 0;
+  m_dwFlags = 0u;
   m_iWidth = 0;
 }
 
@@ -94,9 +101,9 @@ void CGfxTxtWin::SetSurface(unsigned long dwSurface) {
 inline void CGfxTxtWin::Init() {
   CGfxWinBase::Init();
   Clear();
-  m_uMaxRows = 100;
+  m_uMaxRows = DEFAULT_MAX_ROWS;
   SetShowCursor(false);
-  m_dwTextColor = 0xFFF0A0A0;
+  m_dwTextColor = DEFAULT_CHAT_TEXT_COLOR;
   m_dwCursorStyle = TXTCURSOR_LINE;
   SetRowGap(0);
   if (m_pcGfx) {
@@ -110,12 +117,12 @@ inline void CGfxTxtWin::Init() {
 // FUNCTION: AOA_2_8_0 0x4ECBD0
 // ?Clear@CGfxTxtWin@@QAEXXZ
 inline void CGfxTxtWin::Clear() {
-  m_dwUnk13c = 0;
-  m_uCursor = 0;
-  m_dwRowCount = 0;
+  m_dwUnused = 0u;
+  m_uCursor = 0u;
+  m_dwRowCount = 0u;
   m_cTextRowLL.RemoveAll();
-  CRowNode* pcNode = AddRow(0, new CGfxTextRow);
-  pcNode->m_pcItem->GetText().Reserve(0x400);
+  CRowNode* pcNode = AddRow(0u, new CGfxTextRow);
+  pcNode->m_pcItem->GetText().Reserve(TEXT_BUFFER_LEN);
   SetSavedTop(m_pcTopRow = m_cTextRowLL.m_pcFirstNode);
 }
 
@@ -141,7 +148,7 @@ bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr) {
           CGfxTextRow* pcPrev = pcLast->m_pcPrev->m_pcItem;
           pcRow->m_cText.Format("%s", pcPrev->m_cText.m_pcStr);
           pcRow->m_iWidth = pcPrev->m_iWidth;
-          m_uCursor = pcRow->GetText().GetLength() - 1;
+          m_uCursor = pcRow->GetText().GetLength() - 1u;
           m_bDirty = true;
         }
       }
@@ -214,7 +221,7 @@ void CGfxTxtWin::NewLine() {
   pcRow->GetText().GetBuffer()[m_uCursor] = 0;
   pcRow->GetText().UpdateLength();
   if (m_pcNotify) m_pcNotify->OnLine(GetTag(), &pcRow->GetText());
-  if (m_dwRowCount + 1 < m_uMaxRows) {
+  if (m_dwRowCount + 1u < m_uMaxRows) {
     m_dwRowCount++;
     ReserveRow(AddRow(m_dwRowCount, new CGfxTextRow));
   } else {
@@ -228,7 +235,7 @@ void CGfxTxtWin::NewLine() {
     pcNewRow->m_pcItem->Clear();
   }
   if (!m_bScrolled && m_bFollowLast) SetTopRow(m_cTextRowLL.GetLastNode());
-  SetCursor(0);
+  SetCursor(0u);
   SetDirty();
 }
 
@@ -237,11 +244,11 @@ static inline bool IsLineEnd(char c) { return c == '\n' || c == '\r'; }
 // FUNCTION: AOA_2_8_0 0x4ED2B0
 // ?Printf@CGfxTxtWin@@UAAXPBDZZ
 void CGfxTxtWin::Printf(const char* pcFormat, ...) {
-  if (strlen(pcFormat) == 1 && m_bEditable) {
+  if (strlen(pcFormat) == 1u && m_bEditable) {
     AddChar(*pcFormat);
     return;
   }
-  CStr cText(0x400, CStr::RAW_BUFFER);
+  CStr cText(TEXT_BUFFER_LEN, CStr::RAW_BUFFER);
   va_list pArgs;
   va_start(pArgs, pcFormat);
   vsprintf(cText.GetBuffer(), pcFormat, pArgs);
@@ -259,7 +266,7 @@ void CGfxTxtWin::Printf(const char* pcFormat, ...) {
         m_uCursor++;
         pcRowText[m_uCursor] = 0;
         pcRow->m_iWidth += piCharWidth[*pc];
-      } else if (memcmp(pc + 1, "clr", 3) == 0) {
+      } else if (memcmp(pc + 1, "clr", sizeof("clr") - 1) == 0) {
         // "[clr r g b]" sets the colour of the row
         const char* pcTag = pc + 4;
         while (*pcTag < '0' || *pcTag > '9') pcTag++;
@@ -299,7 +306,7 @@ bool CGfxTxtWin::ClearDirty() {
     if (m_byBackAlpha)
       m_pcSurface->BlendRect(&rc, m_dwBackColor);
     else if (!m_pcParent)
-      m_pcSurface->BlendRect(&rc, 0);
+      m_pcSurface->BlendRect(&rc, 0u);
     HFONT hFont = GetFont()->GetHandle();
     int iLineHeight = GetFont()->m_iHeight;
     int iX = rc.left + 1;
@@ -323,13 +330,13 @@ bool CGfxTxtWin::ClearDirty() {
         CGfxTextRow* pcRow = pcNode->m_pcItem;
         const char* pcText = pcRow->m_cText.m_pcStr;
         unsigned long dwColor =
-            (pcRow->m_dwFlags & 1) ? pcRow->m_dwColor : m_dwTextColor;
+            (pcRow->m_dwFlags & 1u) ? pcRow->m_dwColor : m_dwTextColor;
         if (iY > iBottom) {
           if (!m_bScrolled && m_bAutoScroll) m_pcTopRow = m_pcTopRow->m_pcNext;
           if (!m_bScrolled && pcNode->m_pcNext) bDone = false;
           break;
         }
-        ::SetTextColor(hDC, dwColor & 0xFFFFFF);
+        ::SetTextColor(hDC, dwColor & COLOR_RGB_MASK);
         iRowWidth = pcRow->m_iWidth;
         if ((unsigned int)iRowWidth < uWidth) {
           int iOff;
@@ -344,9 +351,9 @@ bool CGfxTxtWin::ClearDirty() {
           const char* pc = pcRow->m_cText.m_pcStr;
           if (m_bShowTail) {
             // as much of the end as fits
-            pc += strlen(pcText) - 1;
+            pc += strlen(pcText) - 1u;
             iRowWidth = piCharWidth[*pc];
-            unsigned int uMax = uWidth - 10;
+            unsigned int uMax = uWidth - ROW_TEXT_MARGIN;
             while (pc > pcText && (unsigned int)iRowWidth < uMax)
               iRowWidth += piCharWidth[*--pc];
           }
@@ -364,14 +371,14 @@ bool CGfxTxtWin::ClearDirty() {
         switch (m_dwCursorStyle) {
           case TXTCURSOR_LINE:
             m_pcSurface->DrawVLineRGBA(iRowWidth + 1, iCurY,
-                                       -GetFont()->m_iSize, 0xFFFFFF);
+                                       -GetFont()->m_iSize, CURSOR_COLOR);
             break;
           case TXTCURSOR_ARROW:
-            m_pcSurface->DrawPixelRGBA(iRowWidth + 1, iCurY, 0xFF0000);
+            m_pcSurface->DrawPixelRGBA(iRowWidth + 1, iCurY, CURSOR_END_COLOR);
             iCurY++;
-            m_pcSurface->DrawPixelRGBA(iRowWidth + 1, iCurY, 0xFF0000);
-            m_pcSurface->DrawPixelRGBA(iRowWidth + 2, iCurY, 0xFF0000);
-            m_pcSurface->DrawPixelRGBA(iRowWidth, iCurY, 0xFF0000);
+            m_pcSurface->DrawPixelRGBA(iRowWidth + 1, iCurY, CURSOR_END_COLOR);
+            m_pcSurface->DrawPixelRGBA(iRowWidth + 2, iCurY, CURSOR_END_COLOR);
+            m_pcSurface->DrawPixelRGBA(iRowWidth, iCurY, CURSOR_END_COLOR);
             break;
         }
       }
@@ -394,7 +401,7 @@ CStr* CGfxTxtWin::GetLastRowText() {
 void CGfxTxtWin::ClearLastRow() {
   AOA_ASSERT(m_cTextRowLL.GetLastNode());
   m_cTextRowLL.GetLastNode()->m_pcItem->Clear();
-  m_uCursor = 0;
+  m_uCursor = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4EDB30
@@ -405,10 +412,10 @@ CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText) {
     CRowNode* pcNode = m_cTextRowLL.FindNodeByID(uRow);
     pcRow = pcNode ? pcNode->m_pcItem : NULL;
   } else {
-    unsigned int uEmptyRowCount = uRow - m_cTextRowLL.GetCount() + 1;
+    unsigned int uEmptyRowCount = uRow - m_cTextRowLL.GetCount() + 1u;
 #line 661
     AOA_ASSERT(uEmptyRowCount < ceMaxChangeRowDiff);
-    for (unsigned int i = 0; i < uEmptyRowCount; i++) {
+    for (unsigned int i = 0u; i < uEmptyRowCount; i++) {
       ReserveRow(AddRow(++m_dwRowCount, new CGfxTextRow));
     }
     pcRow = m_cTextRowLL.GetLastNode()->m_pcItem;
@@ -430,7 +437,7 @@ void CGfxTxtWin::ScrollUp() {
   if (!m_bScrolled) SetSavedTop(m_pcTopRow);
   CRowNode* pcTop = m_pcTopRow;
   if (pcTop && pcTop->m_pcPrev) {
-    m_bScrolled = 1;
+    m_bScrolled = 1u;
     m_pcTopRow = pcTop->m_pcPrev;
     m_bDirty = true;
   }
@@ -443,11 +450,11 @@ void CGfxTxtWin::ScrollDown() {
   CRowNode* pcTop = m_pcTopRow;
   if (pcTop && pcTop->m_pcNext) {
     if (pcTop->m_pcNext->m_pcNext) {
-      m_bScrolled = 1;
+      m_bScrolled = 1u;
       m_pcTopRow = pcTop->m_pcNext;
       m_bDirty = true;
     } else
-      m_bScrolled = 0;
+      m_bScrolled = 0u;
   }
 }
 
@@ -457,7 +464,7 @@ void CGfxTxtWin::ScrollToTop() {
   if (!m_bScrolled) SetSavedTop(m_pcTopRow);
   if (m_pcTopRow && m_pcTopRow->m_pcPrev) {
     m_bDirty = true;
-    m_bScrolled = 1;
+    m_bScrolled = 1u;
     m_pcTopRow = m_cTextRowLL.m_pcFirstNode;
   }
 }
@@ -467,7 +474,7 @@ void CGfxTxtWin::ScrollToTop() {
 void CGfxTxtWin::ScrollToEnd() {
   if (m_bScrolled) {
     m_pcTopRow = m_pcSavedTop;
-    m_bScrolled = 0;
+    m_bScrolled = 0u;
     m_bDirty = true;
   }
 }
@@ -475,8 +482,9 @@ void CGfxTxtWin::ScrollToEnd() {
 // FUNCTION: AOA_2_8_0 0x4EDDB0
 // ?SetTextColor@CGfxTxtWin@@QAEXABUSGfxColor@@@Z
 void CGfxTxtWin::SetTextColor(const SGfxColor& rsColor) {
-  m_dwTextColor = (rsColor.m_ucAlpha << 24) | (rsColor.m_ucBlue << 16) |
-                  (rsColor.m_ucGreen << 8) | rsColor.m_ucRed;
+  m_dwTextColor = (rsColor.m_ucAlpha << ALPHA_SHIFT) |
+                  (rsColor.m_ucBlue << RED_SHIFT) |
+                  (rsColor.m_ucGreen << GREEN_SHIFT) | rsColor.m_ucRed;
   CGdiFont* pcFont = m_pcGfx;
   if (pcFont)
     pcFont->SetColor(rsColor.m_ucRed, rsColor.m_ucGreen, rsColor.m_ucBlue);

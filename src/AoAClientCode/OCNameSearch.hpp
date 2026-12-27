@@ -17,9 +17,9 @@ class COCNameSearch : public ISquadListener {
   virtual void OnPlayersFound();  // 0x475470
   virtual void OnSquadsFound();   // 0x4752D0
 
-  void Create(HINSTANCE hInstance, HWND hParent, int iArg);  // 0x475290
-  void OnInitDialog(HWND hWnd);                              // 0x475670
-  void OnSearch();                                           // 0x475390
+  void Create(HINSTANCE hInstance, HWND hParent, int iUnused);  // 0x475290
+  void OnInitDialog(HWND hWnd);                                 // 0x475670
+  void OnSearch();                                              // 0x475390
   void Show();  // 0x47AB80 (shared by several dialogs)
   void ShowResults(CVarArray<SSquadListEntry> cList);  // 0x475530
 

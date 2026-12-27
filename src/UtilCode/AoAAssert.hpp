@@ -1,6 +1,5 @@
 // The assert, the logger and the small macros that all folders use.
-// The real names of the logger class and its global are unknown; these are
-// placeholders.
+// The real names of the logger class and its global are unknown.
 #ifndef AOAASSERT_HPP
 #define AOAASSERT_HPP
 
@@ -37,7 +36,18 @@ extern CLogFile g_cLog;  // 0x608D38
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 #define SQ(x) ((x) * (x))
 #define ROUND(x) ((int)((x) >= 0 ? (x) + 0.5 : (x) - 0.5))
+#define BITS_PER_BYTE 8
 #define DEGREE 0.01745329252f  // in radians
+#define PI_CUT_OFF 3.1415926f  // cut, not rounded
+#define HALF_PI 1.5707964f     // a right angle in radians
+#define QUARTER_PI 0.78539816f
+#define MS_PER_SECOND 1000  // times are kept in milliseconds
+#define MS_PER_SECOND_F 1000.0f
+#define FULL_PERCENT 100          // the whole of something, in percent
+#define PERCENT_PER_WHOLE 100.0f  // between a share of 1 and percent
+#define UNITS_PER_METER_F 10.0f   // the world is kept in tenths of a meter
+#define KM_PER_UNIT 0.0001f
+#define DECIMAL_RADIX 10  // for itoa
 #define SAFE_DELETE(p) \
   {                    \
     if (p) {           \

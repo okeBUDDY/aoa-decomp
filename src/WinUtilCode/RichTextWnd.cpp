@@ -19,12 +19,20 @@ inline void CopyText(char* pcTo, const char* pcFrom) {
   }
 }
 
+#define REPORT_TEXT_MAX 490
+#define FIRST_SIZE 30  // until the window is laid out
+// The tags in a text: <clr 255 0 0>, <font Arial> and <size 10>
+#define TAG_COLOR "clr"
+#define TAG_FONT "font"
+#define TAG_SIZE "size"
+#define FONT_TWIPS 1400  // for 100 steps of the size
+
 // FUNCTION: AOA_2_8_0 0x5664A0
 // ??0CRichTextWnd@@QAE@XZ
 CRichTextWnd::CRichTextWnd() {
   m_hWnd = NULL;
   m_hParent = NULL;
-  m_iMaxText = 490;
+  m_iMaxText = REPORT_TEXT_MAX;
 }
 
 // FUNCTION: AOA_2_8_0 0x5664C0
@@ -35,23 +43,23 @@ void CRichTextWnd::Create(HWND hParent) {
     m_hWnd = NULL;
   }
   m_hParent = hParent;
-  m_hWnd =
-      CreateWindowEx(WS_EX_STATICEDGE, "RichEdit20A", NULL,
-                     WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_READONLY |
-                         ES_AUTOVSCROLL | ES_MULTILINE,
-                     0, 0, 30, 30, m_hParent, (HMENU)ID_RICH_TEXT,
-                     (HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE), NULL);
-  SendMessage(m_hWnd, EM_EXLIMITTEXT, 0, m_iMaxText);
+  m_hWnd = CreateWindowEx(
+      WS_EX_STATICEDGE, "RichEdit20A", NULL,
+      WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_READONLY | ES_AUTOVSCROLL |
+          ES_MULTILINE,
+      0, 0, FIRST_SIZE, FIRST_SIZE, m_hParent, (HMENU)ID_RICH_TEXT,
+      (HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE), NULL);
+  SendMessage(m_hWnd, EM_EXLIMITTEXT, 0u, m_iMaxText);
   SendMessage(m_hWnd, EM_AUTOURLDETECT, TRUE, 0);
-  SendMessage(m_hWnd, EM_SETEVENTMASK, 0, ENM_LINK);
+  SendMessage(m_hWnd, EM_SETEVENTMASK, 0u, ENM_LINK);
 
   CStr cFont("Verdana");
-  if (cFont.GetLength() + 1 < LF_FACESIZE) {
+  if (cFont.GetLength() + 1u < LF_FACESIZE) {
     Select(0, -1);
     CHARFORMAT2 sFormat;
     sFormat.cbSize = sizeof(sFormat);
     sFormat.dwMask = CFM_SIZE | CFM_FACE;
-    sFormat.dwEffects = 0;
+    sFormat.dwEffects = 0u;
     sFormat.yHeight = RICH_TEXT_HEIGHT;
     CopyText(sFormat.szFaceName, cFont);
     SendMessage(m_hWnd, EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&sFormat);
@@ -77,7 +85,7 @@ void CRichTextWnd::Move(int iX, int iY, int iWidth, int iHeight) {
 
 // FUNCTION: AOA_2_8_0 0x566650
 // ?AddText@CRichTextWnd@@QAEXPBDHH@Z
-void CRichTextWnd::AddText(const char* pcText, int iArg1, int iArg2) {
+void CRichTextWnd::AddText(const char* pcText, int iUnusedA, int iUnusedB) {
   CStr cText;
   CHARFORMAT2 sFormat;
   bool bMarked = ParseMarks(pcText, &cText, &sFormat);
@@ -101,7 +109,7 @@ void CRichTextWnd::AddText(const char* pcText, int iArg1, int iArg2) {
                 (LPARAM)&sFormat);
     Select(RICH_TEXT_END, RICH_TEXT_END);
   }
-  SendMessage(m_hWnd, EM_LINESCROLL, 0, 1);
+  SendMessage(m_hWnd, EM_LINESCROLL, 0u, 1);
 }
 
 // FUNCTION: AOA_2_8_0 0x5667F0
@@ -133,7 +141,7 @@ void CRichTextWnd::AddLink(const char* pcText) {
                 (LPARAM)&sFormat);
     Select(RICH_TEXT_END, RICH_TEXT_END);
   }
-  SendMessage(m_hWnd, EM_LINESCROLL, 0, 1);
+  SendMessage(m_hWnd, EM_LINESCROLL, 0u, 1);
 }
 
 // FUNCTION: AOA_2_8_0 0x5669C0
@@ -147,8 +155,8 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,
   bool bMarked = false;
   while (pcText && *pcText) {
     if (*pcText == '<') {
-      if (memcmp(pcText + 1, "clr", 3) == 0) {
-        const char* pc = pcText + 4;
+      if (memcmp(pcText + 1, TAG_COLOR, sizeof(TAG_COLOR) - 1u) == 0) {
+        const char* pc = pcText + sizeof(TAG_COLOR);
         while (*pc < '0' || *pc > '9') pc++;
         int iRed = atoi(pc);
         while (*pc >= '0' && *pc <= '9') pc++;
@@ -166,8 +174,8 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,
         }
         while (*pc && pc[1] == ' ') pc++;
         pcText = pc;
-      } else if (memcmp(pcText + 1, "font", 4) == 0) {
-        const char* pc = pcText + 5;
+      } else if (memcmp(pcText + 1, TAG_FONT, sizeof(TAG_FONT) - 1u) == 0) {
+        const char* pc = pcText + sizeof(TAG_FONT);
         while (*pc == ' ') pc++;
         int iLen = 0;
         while (*pc && pc[iLen] != '>') iLen++;
@@ -179,15 +187,15 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,
         pc += iLen;
         while (*pc && pc[1] == ' ') pc++;
         pcText = pc;
-      } else if (memcmp(pcText + 1, "size", 4) == 0) {
-        const char* pc = pcText + 5;
+      } else if (memcmp(pcText + 1, TAG_SIZE, sizeof(TAG_SIZE) - 1u) == 0) {
+        const char* pc = pcText + sizeof(TAG_SIZE);
         while (*pc == ' ') pc++;
         int iSize = atoi(pc);
         while (*pc >= '0' && *pc <= '9') pc++;
         while (*pc && *pc != '>') pc++;
         bMarked = true;
         psFormat->dwMask |= CFM_SIZE;
-        psFormat->yHeight = iSize * 1400 / 100;
+        psFormat->yHeight = iSize * FONT_TWIPS / 100;
         while (*pc && pc[1] == ' ') pc++;
         pcText = pc;
       }
@@ -202,14 +210,14 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,
 // ?GetTextRange@CRichTextWnd@@QAEXPAVCStr@@HH@Z
 void CRichTextWnd::GetTextRange(CStr* pcOut, int iMin, int iMax) {
   if (pcOut->m_pcStr) delete[] pcOut->m_pcStr;
-  pcOut->m_uLength = 0;
+  pcOut->m_uLength = 0u;
   pcOut->m_uAlloc = iMax - iMin + 2;
-  pcOut->m_pcStr = new char[pcOut->m_uAlloc + 1];
+  pcOut->m_pcStr = new char[pcOut->m_uAlloc + 1u];
   pcOut->m_pcStr[0] = '\0';
   TEXTRANGE sRange;
   sRange.chrg.cpMin = iMin;
   sRange.chrg.cpMax = iMax;
   sRange.lpstrText = pcOut->GetBuffer();
-  SendMessage(m_hWnd, EM_GETTEXTRANGE, 0, (LPARAM)&sRange);
+  SendMessage(m_hWnd, EM_GETTEXTRANGE, 0u, (LPARAM)&sRange);
   pcOut->UpdateLength();
 }

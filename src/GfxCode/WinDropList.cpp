@@ -9,18 +9,20 @@
 #include "GameWndMgr.hpp"
 #include "KeyMgr.hpp"
 
+#define DEFAULT_DROP_LINES 10
+
 // FUNCTION: AOA_2_8_0 0x513010
 // ??0CWinDropList@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x513150
 // ??_GCWinDropList@@UAEPAXI@Z
 CWinDropList::CWinDropList() : CGfxWin(NULL), m_cDropNotify(true) {
-  m_bDragX = 0;
-  m_bDragY = 0;
-  m_bSizeX = 0;
-  m_bSizeY = 0;
-  m_bUnk118 = true;
-  m_sUnk11c.SetAll(0, 0, 0, 0);
-  m_iDropHeight = 10;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
+  m_bSizeX = 0u;
+  m_bSizeY = 0u;
+  m_bUnusedF = true;
+  m_sUnused.SetAll(0, 0, 0, 0);
+  m_iDropHeight = DEFAULT_DROP_LINES;
   m_sTextMargins.SetAll(0, 0, 0, 0);
   m_bShowEdit = true;
   m_bShowBack = false;
@@ -76,7 +78,7 @@ void CWinDropList::SetTextMargins(int iLeft, int iTop, int iRight,
 // ?Select@CWinDropList@@QAEXHPAUSWinTableCell@@@Z
 void CWinDropList::Select(int iRow, SWinTableCell* pcCell) {
   if (!pcCell) {
-    pcCell = m_pcDropTable->GetCell(iRow, 0, false);
+    pcCell = m_pcDropTable->GetCell(iRow, 0u, false);
     if (!pcCell) return;
   }
   if (m_pcDropTable) m_pcDropTable->Show(false);
@@ -86,7 +88,7 @@ void CWinDropList::Select(int iRow, SWinTableCell* pcCell) {
   }
   SWinDropItem* pcItem = m_cItems.GetItem(pcCell->m_pcRow->m_iIndex);
   if (pcItem) {
-    for (unsigned int i = 0; i < m_cDropNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cDropNotify.GetCount(); i++)
       m_cDropNotify[i]->OnSelect(m_sRef.m_iId, pcItem);
   }
 }
@@ -94,7 +96,7 @@ void CWinDropList::Select(int iRow, SWinTableCell* pcCell) {
 // FUNCTION: AOA_2_8_0 0x513410
 // ?SetColor@CWinDropList@@UAEXPAUSWinColor@@@Z
 void CWinDropList::SetColor(SWinColor* psColor) {
-  m_pcDropTable->SetColumnColor(0, psColor);
+  m_pcDropTable->SetColumnColor(0u, psColor);
 }
 
 // FUNCTION: AOA_2_8_0 0x513430
@@ -132,7 +134,7 @@ void CWinDropList::SetItem(unsigned int uRow, unsigned long dwData,
 #line 149
   AOA_ASSERT(m_pcDropTable);
   if (m_pcDropTable->GetCellData(uRow, 0))
-    m_pcDropTable->SetCell(uRow, 0, pcText, dwData, psColor);
+    m_pcDropTable->SetCell(uRow, 0u, pcText, dwData, psColor);
   else
     m_pcDropTable->AddRow(pcText, dwData, NULL);
   m_cItems.AddNode(uRow)->m_pcItem->Init(dwData);
@@ -168,9 +170,9 @@ void CWinDropList::SetDropHeight(int iHeight) {
 // FUNCTION: AOA_2_8_0 0x513690
 // ?AddListener@CWinDropList@@QAEXPAVIWinDropNotify@@@Z
 void CWinDropList::AddListener(IWinDropNotify* pcDropNotify) {
-  for (unsigned int i = 0; i < m_cDropNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cDropNotify.GetCount(); i++)
     if (m_cDropNotify[i] == pcDropNotify) return;
-  m_cDropNotify.Add(1, &pcDropNotify);
+  m_cDropNotify.Add(1u, &pcDropNotify);
 }
 
 // FUNCTION: AOA_2_8_0 0x5137C0
@@ -214,7 +216,7 @@ void CWinDropList::Layout() {
     if (m_bShowEdit || m_bShowPicture) sRect.top = sRect.bottom + 1;
     sRect.bottom = sRect.top + m_iDropHeight - 1;
     m_pcDropTable->SetRect(&sRect);
-    m_pcDropTable->SetColumnWidth(0, sRect.GetWidth());
+    m_pcDropTable->SetColumnWidth(0u, sRect.GetWidth());
   }
 }
 

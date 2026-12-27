@@ -3,6 +3,19 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define DEFAULT_RHW 0.01f
+// the lines of the normals: one 10th of the radius
+#define NORMAL_LINE_PART 10.0f
+#define MIN_NORMAL_LINE 10.0f  // and that much more
+#define FACE_LINE_COLOR 0x11FFu
+#define FACE_LINE_END_COLOR 0xFFFFFFu
+#define VERTEX_LINE_COLOR 0xFF1100u
+#define VERTEX_LINE_END_COLOR 0x303030u
+#define CENTER_PART (1.0f / 3.0f)
+#define TEXTURE_STAGES 3u
+#define NAME_TEXT_LEN 128u
+#define MESH_LIGHT_DIST 512.0f
+
 // GLOBAL: AOA_2_8_0 0x5DE0C0
 int CDxMeshMgr::s_iNextName = 1;
 
@@ -70,8 +83,8 @@ void CDxMesh::OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse) {
   CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
   if (pcBase && !pcBase->m_bTiled) {
     float* pfUV = (float*)(m_cDataArray.GetList() + m_uTex1Index);
-    unsigned int uStep = m_uStride - 2;
-    unsigned int i = 0;
+    unsigned int uStep = m_uStride - 2u;
+    unsigned int i = 0u;
     while (i < pcBase->m_cVertices.GetCount()) {
       const SMeshUV& rsUV = pcBase->m_cVertices[i].m_asUV[0];
       i++;
@@ -122,22 +135,22 @@ void CDxMesh::ToD3DMatrix(D3DMATRIX* psOut, const CMatrix* pcMatrix) {
   psOut->_11 = pcMatrix->m_vRight.x;
   psOut->_12 = pcMatrix->m_vRight.y;
   psOut->_13 = pcMatrix->m_vRight.z;
-  psOut->_14 = pcMatrix->m_fPad0c;
+  psOut->_14 = pcMatrix->m_fUnusedRightW;
   psOut->_21 = pcMatrix->m_vUp.x;
   psOut->_22 = pcMatrix->m_vUp.y;
   psOut->_23 = pcMatrix->m_vUp.z;
-  psOut->_24 = pcMatrix->m_fPad1c;
+  psOut->_24 = pcMatrix->m_fUnusedUpW;
   psOut->_31 = pcMatrix->m_vDir.x;
   psOut->_32 = pcMatrix->m_vDir.y;
   psOut->_33 = pcMatrix->m_vDir.z;
-  psOut->_34 = pcMatrix->m_fPad2c;
+  psOut->_34 = pcMatrix->m_fUnusedDirW;
   psOut->_41 = pcMatrix->m_vPos.x;
   psOut->_42 = pcMatrix->m_vPos.y;
   psOut->_43 = pcMatrix->m_vPos.z;
-  psOut->_44 = pcMatrix->m_fPad3c;
+  psOut->_44 = pcMatrix->m_fUnusedPosW;
 }
 
-// the three axes of a matrix (placeholder names, these four are expanded)
+// the three axes of a matrix (these four are expanded)
 static inline void GetAxes(const CMatrix* pcMatrix, CVector& rvRight,
                            CVector& rvUp, CVector& rvDir) {
   rvRight.Set(pcMatrix->m_vRight.x, pcMatrix->m_vRight.y, pcMatrix->m_vRight.z);
@@ -190,7 +203,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
   AOA_ASSERT(rcVertexList.GetCount() > 0);
 #line 252
   AOA_ASSERT(GetFlags());
-  if (GetStride() == 0) Rebuild();
+  if (GetStride() == 0u) Rebuild();
   if (bReplace) m_cBox.Reset();
 #line 262
   AOA_ASSERT(GetStride() > 0);
@@ -209,7 +222,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
     pfPos[1] = D3DVAL(rcVertexList[i].m_vPos.y);
     pfPos[2] = D3DVAL(rcVertexList[i].m_vPos.z);
     m_cBox.AddPoint(pfPos[0], pfPos[1], pfPos[2]);
-    if (dwFlags & D3DFVF_XYZRHW) pfPos[3] = 0.01f;
+    if (dwFlags & D3DFVF_XYZRHW) pfPos[POSITION_FLOATS] = DEFAULT_RHW;
     if (dwFlags & D3DFVF_NORMAL) {
       pfNormal[0] = D3DVAL(rcVertexList[i].m_vNormal.x);
       pfNormal[1] = D3DVAL(rcVertexList[i].m_vNormal.y);
@@ -217,14 +230,14 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
     }
     if (dwFlags & D3DFVF_DIFFUSE)
       *pdwDiffuse = rcVertexList[i].m_sColor.GetARGB();
-    if (dwFlags & D3DFVF_SPECULAR) *pdwSpecular = 0;
+    if (dwFlags & D3DFVF_SPECULAR) *pdwSpecular = 0u;
     if (dwFlags & D3DFVF_TEXCOUNT_MASK) {
-      for (unsigned int uTex = 0; uTex < uUVCount; uTex++) {
-        pfUV[uTex * 2] = rcVertexList[i].m_asUV[uTex].u;
+      for (unsigned int uTex = 0u; uTex < uUVCount; uTex++) {
+        pfUV[uTex * 2u] = rcVertexList[i].m_asUV[uTex].u;
         if (bFlipV)
-          pfUV[uTex * 2 + 1] = 1.0f - rcVertexList[i].m_asUV[uTex].v;
+          pfUV[uTex * 2u + 1u] = 1.0f - rcVertexList[i].m_asUV[uTex].v;
         else
-          pfUV[uTex * 2 + 1] = rcVertexList[i].m_asUV[uTex].v;
+          pfUV[uTex * 2u + 1u] = rcVertexList[i].m_asUV[uTex].v;
       }
     }
     pfPos += uStride;
@@ -245,11 +258,11 @@ unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList,
 #line 361
   AOA_ASSERT(rcFaceList.GetCount() > 0);
   unsigned int uFirst = m_cIndices.GetCount();
-  WORD* puiIndexData = AddIndices(uFaces * 3, !bReplace);
+  WORD* puiIndexData = AddIndices(uFaces * TRIANGLE_CORNERS, !bReplace);
 #line 366
   AOA_ASSERT(puiIndexData);
-  for (unsigned int i = 0; i < uFaces; i++) {
-    WORD* puiDest = &puiIndexData[i * 3];
+  for (unsigned int i = 0u; i < uFaces; i++) {
+    WORD* puiDest = &puiIndexData[i * TRIANGLE_CORNERS];
     puiDest[0] = rcFaceList[i].m_awVertex[0] + wFirstVertex;
     puiDest[1] = rcFaceList[i].m_awVertex[1] + wFirstVertex;
     puiDest[2] = rcFaceList[i].m_awVertex[2] + wFirstVertex;
@@ -269,27 +282,28 @@ void CDxMesh::MakeFaceLines() {
     m_cFaceLines.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
     m_cFaceLines.Rebuild();
     unsigned int uStride = m_cFaceLines.m_uStride;
-    m_cFaceLines.AddVertices(pcBase->m_cPlanes.GetCount() * 2, false);
-    unsigned int uIndices = pcBase->m_cPlanes.GetCount() * 2;
+    m_cFaceLines.AddVertices(pcBase->m_cPlanes.GetCount() * 2u, false);
+    unsigned int uIndices = pcBase->m_cPlanes.GetCount() * 2u;
     WORD* puiIndexData = m_cFaceLines.AddIndices(uIndices, false);
 #line 426
     AOA_ASSERT(puiIndexData);
     MakeFaceCenters();
-    for (unsigned int i = 0; i < uIndices; i++) puiIndexData[i] = (WORD)i;
-    float fLength = (pcBase->m_cBox.m_fRadius / 10.0f) + 10.0f;
-    for (unsigned int uFace = 0; uFace < pcBase->m_cPlanes.GetCount();
+    for (unsigned int i = 0u; i < uIndices; i++) puiIndexData[i] = (WORD)i;
+    float fLength =
+        (pcBase->m_cBox.m_fRadius / NORMAL_LINE_PART) + MIN_NORMAL_LINE;
+    for (unsigned int uFace = 0u; uFace < pcBase->m_cPlanes.GetCount();
          uFace++) {
       CVector* pvCenter = &m_cFaceCenters[uFace];
       unsigned int uFirst = uFace << 1;
       float* pfPos = m_cFaceLines.GetVertex(uFirst);
       DWORD* pdwColor = m_cFaceLines.GetDiffuse(uFirst);
       *(CVector*)pfPos = *pvCenter;
-      *pdwColor = 0x11FF;
+      *pdwColor = FACE_LINE_COLOR;
       pfPos += uStride;
       pdwColor += uStride;
       *(CVector*)pfPos =
           pcBase->m_cPlanes[uFace].m_vNormal * fLength + *pvCenter;
-      *pdwColor = 0xFFFFFF;
+      *pdwColor = FACE_LINE_END_COLOR;
     }
   }
 }
@@ -298,10 +312,10 @@ void CDxMesh::MakeFaceLines() {
 // ?MakeFaceCenters@CDxMesh@@QAEXXZ
 void CDxMesh::MakeFaceCenters() {
   unsigned int uIndices = m_cIndices.GetCount();
-  if (uIndices == 0) return;
-  m_cFaceCenters.SetSize(uIndices / 3);
+  if (uIndices == 0u) return;
+  m_cFaceCenters.SetSize(uIndices / TRIANGLE_CORNERS);
   WORD* pwIndex = m_cIndices.GetList();
-  WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1;
+  WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1u;
   DWORD* pdwData = m_cDataArray.GetList();
   unsigned int uStride = m_uStride;
   CVector* pvCenter = m_cFaceCenters.GetList();
@@ -309,7 +323,7 @@ void CDxMesh::MakeFaceCenters() {
     *pvCenter = *(CVector*)(pdwData + *pwIndex++ * uStride);
     *pvCenter += *(CVector*)(pdwData + *pwIndex++ * uStride);
     *pvCenter += *(CVector*)(pdwData + *pwIndex++ * uStride);
-    *pvCenter *= 1.0f / 3.0f;
+    *pvCenter *= CENTER_PART;
     pvCenter++;
   }
 }
@@ -326,27 +340,28 @@ void CDxMesh::MakeVertexLines() {
     m_cVertexLines.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
     m_cVertexLines.Rebuild();
     unsigned int uStride = m_cVertexLines.m_uStride;
-    m_cVertexLines.AddVertices(pcBase->m_cVertices.GetCount() * 2, false);
-    unsigned int uIndices = pcBase->m_cVertices.GetCount() * 2;
+    m_cVertexLines.AddVertices(pcBase->m_cVertices.GetCount() * 2u, false);
+    unsigned int uIndices = pcBase->m_cVertices.GetCount() * 2u;
     WORD* puiIndexData = m_cVertexLines.AddIndices(uIndices, false);
 #line 545
     AOA_ASSERT(puiIndexData);
-    for (unsigned int i = 0; i < uIndices; i++, puiIndexData++)
+    for (unsigned int i = 0u; i < uIndices; i++, puiIndexData++)
       *puiIndexData = (WORD)i;
-    float fLength = pcBase->m_cBox.m_fRadius / 10.0f + 10.0f;
-    for (unsigned int uVertex = 0; uVertex < pcBase->m_cVertices.GetCount();
+    float fLength =
+        pcBase->m_cBox.m_fRadius / NORMAL_LINE_PART + MIN_NORMAL_LINE;
+    for (unsigned int uVertex = 0u; uVertex < pcBase->m_cVertices.GetCount();
          uVertex++) {
       unsigned int uFirst = uVertex << 1;
       float* pfPos = m_cVertexLines.GetVertex(uFirst);
       DWORD* pdwColor = m_cVertexLines.GetDiffuse(uFirst);
       CVector vPos = pcBase->m_cVertices[uVertex].m_vPos;
       *(CVector*)pfPos = vPos;
-      *pdwColor = 0xFF1100;
+      *pdwColor = VERTEX_LINE_COLOR;
       pfPos += uStride;
       pdwColor += uStride;
       *(CVector*)pfPos =
           pcBase->m_cVertices[uVertex].m_vNormal * fLength + vPos;
-      *pdwColor = 0x303030;
+      *pdwColor = VERTEX_LINE_END_COLOR;
     }
   }
 }
@@ -377,9 +392,9 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
   if (m_pcMat) m_pcMat->Use(false);
   CDxStageStates* pcStates = &g_pcGfx->m_c3DSurface.m_cStageStates;
   if (pcMesh && m_bUseTextures) {
-    Select(0);
-    for (unsigned int i = 0; i < 3; i++) {
-      if (pcMesh->m_pcActiveRenderConfig->m_cStageStates[i].GetCount() == 0 &&
+    Select(0u);
+    for (unsigned int i = 0u; i < TEXTURE_STAGES; i++) {
+      if (pcMesh->m_pcActiveRenderConfig->m_cStageStates[i].GetCount() == 0u &&
           !pcMesh->m_pcActiveRenderConfig->m_cMat.GetStage(i))
         pcStates->Set(i, D3DTSS_COLOROP, D3DTOP_DISABLE);
       else
@@ -416,11 +431,11 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
       if (pcLink && dwData == CGfxItemBase::ceLinkDxMesh) {
         ToD3DMatrix(&sMatrix, pcLink->GetWorldMatrix());
         piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sMatrix);
-        if (m_bShown && GetVertexCount() != 0) Draw(piDevice, dwFlags);
-        if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0)
-          m_cFaceLines.Draw(piDevice, 0);
-        if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0)
-          m_cVertexLines.Draw(piDevice, 0);
+        if (m_bShown && GetVertexCount() != 0u) Draw(piDevice, dwFlags);
+        if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0u)
+          m_cFaceLines.Draw(piDevice, 0u);
+        if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0u)
+          m_cVertexLines.Draw(piDevice, 0u);
       } else
         g_cLog.Printf(
             "WARNING (CDxMesh::DrawPrimitive) Mesh(%s) LinkType is not valid "
@@ -433,13 +448,13 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
       ToD3DMatrix(&sMatrix, pcPlace->GetWorldMatrix());
       piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sMatrix);
     }
-    if (m_bShown && GetVertexCount() != 0) Draw(piDevice, dwFlags);
+    if (m_bShown && GetVertexCount() != 0u) Draw(piDevice, dwFlags);
     if (m_cFaceLines.m_bShown || m_cVertexLines.m_bShown)
       g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
-    if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0)
-      m_cFaceLines.Draw(piDevice, 0);
-    if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0)
-      m_cVertexLines.Draw(piDevice, 0);
+    if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0u)
+      m_cFaceLines.Draw(piDevice, 0u);
+    if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0u)
+      m_cVertexLines.Draw(piDevice, 0u);
   }
 }
 
@@ -463,10 +478,10 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat) {
     SetNormal(true);
     if (pcMesh->m_bDiffuse) SetDiffuse(true);
     unsigned int uTexCount = pcMesh->m_uTexCount;
-    if (uTexCount > 0) {
+    if (uTexCount > 0u) {
       if (pcMesh->HasConfig(CGfxMesh::ceBumpMapped)) {
         if (g_cDxSettings.m_bBumpMapping) {
-          uTexCount = 2;
+          uTexCount = 2u;
           pcMesh->SetConfig("BumpMapped", false);
         } else
           pcMesh->SetConfig("SimpleTextured", false);
@@ -475,23 +490,23 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat) {
     }
   }
   AddVertices(pcMesh->m_cVertices, true, true);
-  AddFaces(pcMesh->m_cFaces, 0, true);
+  AddFaces(pcMesh->m_cFaces, 0u, true);
   if (m_cFaceLines.m_bShown) MakeFaceLines();
   if (m_cVertexLines.m_bShown) MakeVertexLines();
   D3DDEVICEDESC7* psDevice = g_pcGfx->m_sDeviceEnum.GetCurrent();
-  for (unsigned int uStage = 0; uStage < 3; uStage++) {
+  for (unsigned int uStage = 0u; uStage < TEXTURE_STAGES; uStage++) {
     CMeshStates& rcStates =
         pcMesh->m_pcActiveRenderConfig->m_cStageStates[uStage];
     int iState = FindMeshState(rcStates, D3DTSS_COLOROP);
     if (iState >= 0) {
       if (rcStates[iState].m_dwValue == D3DTOP_ADDSIGNED &&
-          0 == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADDSIGNED)) {
+          0u == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADDSIGNED)) {
         g_cLog.Printf(
             "Status: Replacing unsupported texture state with safe value.");
         SetMeshState(rcStates, rcStates[iState].m_dwType, D3DTOP_MODULATE);
       }
       if (rcStates[iState].m_dwValue == D3DTOP_ADD &&
-          0 == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADD)) {
+          0u == (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_ADD)) {
         g_cLog.Printf(
             "Status: Replacing unsupported texture state with safe value.");
         SetMeshState(rcStates, rcStates[iState].m_dwType, D3DTOP_MODULATE);
@@ -509,18 +524,18 @@ void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat) {
   // clang-format on
   m_ePrimType = D3DPT_LINELIST;
   if (bSetFormat) {
-    SetFVF(0);
+    SetFVF(0u);
     SetPos(true, false);
     SetNormal(true);
     if (pcMesh->m_bDiffuse) SetDiffuse(true);
-    if (pcMesh->m_uTexCount > 0)
+    if (pcMesh->m_uTexCount > 0u)
       SetTexCount(pcMesh->m_uTexCount);
     else
       ClearTex();
   }
   AddVertices(pcMesh->m_cVertices, true, true);
   CVarArray<SMeshFace>& rcFaces = pcMesh->m_cFaces;
-  for (unsigned int i = 0; i < rcFaces.GetCount(); i++) {
+  for (unsigned int i = 0u; i < rcFaces.GetCount(); i++) {
     AddFaceEdges(rcFaces[i]);
   }
 }
@@ -541,7 +556,7 @@ void CDxMesh::SetFacingEdges(const CVector& rvDir) {
     CVarArray<SMeshPlane>& rcPlanes = pcBase->m_cPlanes;
     m_cIndices.Empty();
     m_ePrimType = D3DPT_LINELIST;
-    for (unsigned int i = 0; i < pcBase->m_cFaces.GetCount(); i++) {
+    for (unsigned int i = 0u; i < pcBase->m_cFaces.GetCount(); i++) {
       SMeshFace& rsFace = pcBase->m_cFaces[i];
       if (DotFromY(&rvDir, rcPlanes[i].m_vNormal) < 0.0f) AddFaceEdges(rsFace);
     }
@@ -574,10 +589,10 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter,
     CGfxMesh* pcBase =
         (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
     float fSize = pcBase->m_fRadius * 2;
-    float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2];
-    DWORD* pdwPos = &rcData[0];
+    float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2u];
+    DWORD* pdwPos = &rcData[0u];
     unsigned int uStride = m_uStride;
-    for (unsigned int i = 0; i < GetVertexCount(); i++) {
+    for (unsigned int i = 0u; i < GetVertexCount(); i++) {
       CVector* pvPos = (CVector*)pdwPos;
       CVector vPos;
       vPos.SetDiff(*pvPos, rvCenter);
@@ -603,7 +618,7 @@ CDxMeshMgr::~CDxMeshMgr() {}
 // FUNCTION: AOA_2_8_0 0x5386E0
 // ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@XZ
 CDxMesh* CDxMeshMgr::Add() {
-  CStr cName(128);
+  CStr cName(NAME_TEXT_LEN);
   cName.Format("Mesh%d", s_iNextName);
   return Add(cName, false);
 }
@@ -647,7 +662,7 @@ void CDxMeshMgr::ProjectBumpTextures(const CVector* pvEye, CVector vLight,
   for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CDxMesh* pcMesh = pcNode->m_pcItem;
     CGfxList* pcList = pcMesh;
-    if (pcList->m_uVertexUVCount > 1) {
+    if (pcList->m_uVertexUVCount > 1u) {
       CGfxMesh* pcGfx =
           (CGfxMesh*)pcMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
       if (pcGfx && stricmp(pcGfx->GetActiveConfigName(), "BumpMapped") == 0) {
@@ -659,18 +674,18 @@ void CDxMeshMgr::ProjectBumpTextures(const CVector* pvEye, CVector vLight,
           pcGfx->ToLocalDir(&vEye.x, &vEye.y, &vEye.z);
           pcGfx->ToLocalDir(&vLight.x, &vLight.y, &vLight.z);
           float fLen = vEye.GetLen();
-          vLight *= 512.0f;
+          vLight *= MESH_LIGHT_DIST;
           vLight -= vEye;
           vLight.NormalizeLen();
           vEye = -vLight * fLen;
-          pcMesh->ProjectTexture(1, vEye, vLight, pvUp);
+          pcMesh->ProjectTexture(1u, vEye, vLight, pvUp);
         }
       }
     }
   }
 }
 
-// the node before pcNode (placeholder name)
+// the node before pcNode
 static inline CDxMeshNode* GetPrev(CDxMeshNode* pcNode) {
   return pcNode->m_pcPrev;
 }
@@ -681,7 +696,7 @@ void CDxMeshMgr::SortByTexture() {
   CDxMeshNode* pcNode = m_pcFirstNode;
   while (pcNode) {
     CDxMesh* pcMesh = pcNode->m_pcItem;
-    CDxTex* psFrame = pcMesh->GetFrame(0);
+    CDxTex* psFrame = pcMesh->GetFrame(0u);
     CDxMeshNode* pcBefore = pcNode->m_pcPrev;
     CDxMeshNode* pcThis = pcNode;
     pcNode = pcNode->m_pcNext;
@@ -690,7 +705,7 @@ void CDxMeshMgr::SortByTexture() {
       CDxMeshNode* pcStart = pcBefore ? GetPrev(pcBefore) : NULL;
       for (CDxMeshNode* pcPrev = pcStart; pcPrev; pcPrev = pcPrev->m_pcPrev) {
         CDxMesh* pcOther = pcPrev->m_pcItem;
-        if (pcOther->GetFrame(0) == psFrame) {
+        if (pcOther->GetFrame(0u) == psFrame) {
           pcThis->MoveAfter(pcPrev);
           break;
         }
@@ -706,12 +721,12 @@ void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice) {
   for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CDxMesh* pcMesh = pcNode->m_pcItem;
     if (pcMesh->m_bObjShown && pcMesh->m_bShown) {
-      for (unsigned int i = 0; i < pcMesh->m_cLinks.m_uCount; i++) {
+      for (unsigned int i = 0u; i < pcMesh->m_cLinks.m_uCount; i++) {
         CGfxMesh* pcGfx = (CGfxMesh*)pcMesh->m_cLinks[i].m_pcLink;
         if (pcGfx->IsDrawn()) {
           if (pcGfx->m_eType == CGfxItemBase::ceTypeMesh)
             pcStates->SetAll(pcGfx->GetStates(), true);
-          pcMesh->DrawPrimitive(pcGfx, piDevice, 0);
+          pcMesh->DrawPrimitive(pcGfx, piDevice, 0u);
         }
       }
     }

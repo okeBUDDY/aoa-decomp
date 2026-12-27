@@ -3,6 +3,7 @@
 #define AOA_SOUND_HPP
 
 #include <stdio.h>
+#include "TextLengths.hpp"
 #include "XaudioPlayer.h"
 
 class CDataHandler;
@@ -68,10 +69,23 @@ class CSoundNames;
 #define ceSoundDOCKING 54
 #define ceSoundGASUP 55
 
-// The moods of the background music (CMusicEngine::SetMood) that have a place
-// in the code; the others follow the strength of the shields
+// The moods of the background music (CMusicEngine::SetMood) . Most follow the
+// strength of the shields in percent; each missile after the own ship takes one
+// off. The two calm ones only come from the station or the command for it.
+#define MUSICMOOD_SHIELDS_UNDER_10 0
+#define MUSICMOOD_SHIELDS_UNDER_20 1
+#define MUSICMOOD_SHIELDS_UNDER_30 2
+#define MUSICMOOD_SHIELDS_UNDER_40 3  // also without shields
+#define MUSICMOOD_SHIELDS_UNDER_60 4
 #define MUSICMOOD_START 5
 #define MUSICMOOD_SAFE_ZONE 6
+#define MUSICMOOD_SHIELDS_UNDER_80 7
+#define MUSICMOOD_SHIELDS_FULL 8
+#define MUSICMOOD_CALM_LONG 9
+#define MUSICMOOD_CALM 10
+#define MUSICMOOD_COUNT 12
+
+#define SOUND_VOLUME_FULL 0xFFu  // for CAOASound::SetVolume
 
 enum {
   SOUND_COUNT = 58,
@@ -109,8 +123,8 @@ class CAOASound : public XaudioPlayer {
   // date, and then MakeSFXCurrent unpacks them, the next one each time.
   bool IsSFXCurrent(const char* pcList);    // 0x492CF0
   void MakeSFXCurrent(const char* pcList);  // 0x492F80
-  void SetMuted(bool bMuted);               // 0x493570 (placeholder name)
-  void StartStreams();                      // 0x4935E0 (placeholder name)
+  void SetMuted(bool bMuted);               // 0x493570
+  void StartStreams();                      // 0x4935E0
   void InitSound();                         // 0x493610
   // A sound streamed from a file (names from the log texts).
   void CreateStreamBuffer(int iSound, SWaveHeader* psHeader,
@@ -118,24 +132,23 @@ class CAOASound : public XaudioPlayer {
   void PlayBuffer(int iSound,
                   bool bLoop);  // 0x4937E0 plays it from where it is
   void ReadSound(const char* pcName, int iSound);  // 0x4938C0
-  // a buffer of iBytes, or one for each layer (placeholder name)
+  // a buffer of iBytes, or one for each layer
   void CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec,
                     WORD wBitsPerSample, WORD wBlockAlign,
                     bool bStereo);  // 0x493C40
-  void Stop(int iSound);            // 0x493F30 (placeholder name)
-  // plays it from the start; bVary changes its pitch a little (placeholder
-  // name)
+  void Stop(int iSound);            // 0x493F30
+  // plays it from the start; bVary changes its pitch a little
   void Play(int iSound, bool bLoop, bool bVary);  // 0x493FE0
-  void SetVolume(int iSound, BYTE ucVolume);      // 0x494290 (placeholder name)
-  void SetPan(int iSound, char cPan);             // 0x494370 (placeholder name)
+  void SetVolume(int iSound, BYTE ucVolume);      // 0x494290
+  void SetPan(int iSound, char cPan);             // 0x494370
   // Whether sound iSound at pTo is heard from pFrom, and sets its volume and
   // pan (name from its log text).
   bool SetSoundByKinetics(int iSound, struct SShipState* pFrom,
                           struct SShipState* pTo);  // 0x494440
   // the layer to play at lVolume next, also in m_iLayer; -1 if all are busy
   // with louder ones
-  int FindLayer(int iSound, long lVolume);  // 0x494660 (placeholder name)
-  // whether it can be played; reads it when it is not loaded (placeholder name)
+  int FindLayer(int iSound, long lVolume);  // 0x494660
+  // whether it can be played; reads it when it is not loaded
   bool IsReady(int iSound);          // 0x494770
   int GetWritePosition(int iSound);  // 0x494800
   int GetPlayPosition(int iSound);   // 0x494870
@@ -143,15 +156,15 @@ class CAOASound : public XaudioPlayer {
                            int iPos);  // 0x4948E0
   CSoundNames* GetNames() { return m_pcNames; }
   void LogError(HRESULT hResult, const char* pcFile,
-                int iLine);  // 0x4949F0 (placeholder name)
-  void OpenData();           // 0x494C00 (placeholder name)
+                int iLine);  // 0x4949F0
+  void OpenData();           // 0x494C00
 
   virtual void OnNotifyInputPosition(unsigned long ulOffset,
                                      unsigned long ulRange);  // 0x494C80
   virtual void OnNotifyPlayerState(XA_PlayerState eState);    // 0x494CB0
   virtual void OnNotifyNack(XA_NackInfo* psInfo);             // 0x494CC0
   virtual void OnNotifyReady();                               // 0x494CF0
-  void OnTranslated();  // 0x494D10 (placeholder name)
+  void OnTranslated();                                        // 0x494D10
 
   int GetSoundCount() { return m_iSoundCount; }
   int GetSoundsDone() { return m_iSoundsDone; }
@@ -159,26 +172,26 @@ class CAOASound : public XaudioPlayer {
 
   bool m_bInit;   // +0x14
   bool m_bMuted;  // +0x15
-  bool m_bUnk16;
+  bool m_bUnused;
   bool m_bTranslating;  // +0x17 set while the player unpacks a sound
   bool m_bTranslated;   // +0x18 set after the last one
-  DWORD m_dwUnk1c;
+  DWORD m_dwUnusedA;
   CDataHandler* m_pcData;  // +0x20 sounds.aoa
   CSoundNames* m_pcNames;  // +0x24
-  DWORD m_dwUnk28;
+  DWORD m_dwUnusedB;
   int* m_piFileSizes;                 // +0x2C of each sound, less 0x34
   DWORD m_adwFrequency[SOUND_COUNT];  // +0x30
-  DWORD m_dwUnk118;
+  DWORD m_dwUnusedC;
   bool m_abLoaded[SOUND_COUNT];  // +0x11C
   int m_aiSize[SOUND_COUNT];     // +0x158 bytes of sound data
   int m_iSoundCount;             // +0x240 sounds to unpack
   int m_iSoundsDone;             // +0x244
   int m_iPercent;                // +0x248 of the current sound
-  DWORD m_dwUnk24c;
+  DWORD m_dwUnusedD;
   FILE* m_pfList;            // +0x250 the list of unpacked sounds
   char m_acSoundFile[0x40];  // +0x254 name of the current sound
   int m_iLayer;              // +0x294 the one to play next, or -1
-  DWORD m_dwUnk298;          // +0x298
+  DWORD m_dwUnusedE;         // +0x298
 };
 extern CAOASound* g_pcSound;  // 0x5E34F0
 

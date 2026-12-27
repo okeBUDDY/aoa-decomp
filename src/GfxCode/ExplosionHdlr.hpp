@@ -1,7 +1,7 @@
 // Explosions of ships, mines and missiles: the object's look falls apart into
 // debris (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp,
 // 0x507920-0x50A250).
-// Placeholder names, except the file's.
+// The file's name is the original's.
 #ifndef EXPLOSIONHDLR_HPP
 #define EXPLOSIONHDLR_HPP
 
@@ -13,10 +13,10 @@
 struct SDebrisElement {
   SDebrisElement() {
     m_fSpeed = 0.0f;
-    m_uEffectId = 0;
-    m_dwUnk08 = 0;
-    m_dwStart = 0;
-    m_dwUnk10 = 0;
+    m_uEffectId = 0u;
+    m_dwUnusedA = 0u;
+    m_dwStart = 0u;
+    m_dwUnusedB = 0u;
     pcDxMesh = NULL;
     m_iSlowed = 0;
     m_vEffect.x = 0.0f;
@@ -27,9 +27,9 @@ struct SDebrisElement {
 
   float m_fSpeed;            // +0x00 along m_vDir
   unsigned int m_uEffectId;  // +0x04 the trail
-  DWORD m_dwUnk08;
+  DWORD m_dwUnusedA;
   DWORD m_dwStart;  // +0x0C
-  DWORD m_dwUnk10;
+  DWORD m_dwUnusedB;
   CVector m_vEffect;        // +0x14 where the trail starts
   int m_iSlowed;            // +0x20 m_fSpeed has its end value
   CVector m_vSpeed;         // +0x24 the object's own
@@ -107,13 +107,13 @@ class CExplosionHdlr {
   float m_fFarthest;  // +0x04
   CLinkIDList<CExplosion, unsigned int> m_cExplosions;  // +0x08
   DWORD m_dwTime;  // +0x18 of the last update
-  DWORD m_dwUnk1c;
+  DWORD m_dwUnused;
   void SetObjMgr(CDxObjMgr* pcObjMgr) { m_pcObjMgr = pcObjMgr; }
   CDxObjMgr* m_pcObjMgr;   // +0x20
   CGfxSfxMgr* m_pcSfxMgr;  // +0x24
 };
 
 typedef char CExplosionSizeCheck
-    [sizeof(CExplosion) == 0x37C && sizeof(SDebrisElement) == 0x2D8 ? 1 : -1];
+    [sizeof(CExplosion) == 0x37Cu && sizeof(SDebrisElement) == 0x2D8u ? 1 : -1];
 
 #endif

@@ -24,7 +24,7 @@ extern HWND g_hMain;                   // 0x5E34D4
 extern CRandom* g_pcRandom;            // 0x5E34EC
 extern const char* g_apcSoundNames[];  // 0x5D97E0 (SoundNames.cpp)
 long GetFileLength(FILE* pf);          // 0x56D650
-void RefreshUpdateWnd();               // 0x445AB0 (placeholder name)
+void RefreshUpdateWnd();               // 0x445AB0
 
 // The sounds with SOUND_LAYERS buffers, the streamed ones, and those that Init
 // loads.
@@ -54,6 +54,15 @@ static IDirectSoundBuffer** s_appLayers[SOUND_COUNT] = {
     NULL};  // SOUND_LAYERS each
 // GLOBAL: AOA_2_8_0 0x5E3B28
 static IDirectSound* s_pDirectSound = NULL;
+
+#define LAYER_ANY_VOLUME 0xFF    // FindLayer takes the quietest at any volume
+#define SOUND_ENTRY_EXTRA 0x34u  // what an entry holds beside the samples
+#define SHOT_PITCH_VARY 600.0f   // Hz up and down, for sounds with layers
+#define PITCH_VARY 500.0f        // and for the others
+#define SILENCE 10000.0f         // hundredths of a dB, -DSBVOLUME_MIN
+#define LOUDEST_DROP 2   // the nearest sound is so much lower than the file
+#define PAN_STEPS 128    // SetPan's number for one side only
+#define PROGRESS_STEP 5  // percent between two redraws
 
 // Logs what went wrong with a DirectSound call.
 #define CHECK_SOUND(call) \
@@ -100,7 +109,7 @@ CAOASound::CAOASound(HINSTANCE hInstance) : XaudioPlayer(hInstance) {
 // ??1CAOASound@@UAE@XZ
 CAOASound::~CAOASound() {
   if (m_bInit) {
-    for (unsigned int i = 0; i < SOUND_COUNT; i++) {
+    for (unsigned int i = 0u; i < SOUND_COUNT; i++) {
       if (s_appLayers[i]) {
         for (int j = 0; j < SOUND_LAYERS; j++)
           if (s_appLayers[i][j]) s_appLayers[i][j]->Release();
@@ -122,8 +131,8 @@ CAOASound::~CAOASound() {
 // FUNCTION: AOA_2_8_0 0x492CF0
 // ?IsSFXCurrent@CAOASound@@QAE_NPBD@Z
 bool CAOASound::IsSFXCurrent(const char* pcList) {
-  char acSource[0x40];
-  char acName[0x40];
+  char acSource[OBJECT_NAME_LEN];
+  char acName[OBJECT_NAME_LEN];
   unsigned int uCheck;
 
   m_bTranslating = false;
@@ -137,8 +146,8 @@ bool CAOASound::IsSFXCurrent(const char* pcList) {
       m_iSoundsDone = 0;
       m_iPercent = 0;
       while (fscanf(m_pfList, "%s %s %x", acSource, acName, &uCheck) > 0) {
-        if (acName[strlen(acName) - 1] == '~') {
-          acName[strlen(acName) - 1] = '\0';
+        if (acName[strlen(acName) - 1u] == '~') {
+          acName[strlen(acName) - 1u] = '\0';
           strcpy(m_acSoundFile, acName);
           CDataFile cFile;
           if (cFile.Open(acName, FILE_READ | FILE_BINARY) != DATAFILE_OK ||
@@ -166,9 +175,9 @@ bool CAOASound::IsSFXCurrent(const char* pcList) {
 // FUNCTION: AOA_2_8_0 0x492F80
 // ?MakeSFXCurrent@CAOASound@@QAEXPBD@Z
 void CAOASound::MakeSFXCurrent(const char* pcList) {
-  char acOutput[0x100];
-  char acSource[0x40];
-  char acName[0x40];
+  char acOutput[TEXT_LEN];
+  char acSource[OBJECT_NAME_LEN];
+  char acName[OBJECT_NAME_LEN];
   unsigned int uCheck;
 
   if (m_iSoundCount == 0) {
@@ -189,12 +198,12 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
       }
     }
     while (fscanf(m_pfList, "%s %s %x", acSource, acName, &uCheck) > 0) {
-      if (acSource[strlen(acSource) - 1] == '~') {
-        acSource[strlen(acSource) - 1] = '\0';
+      if (acSource[strlen(acSource) - 1u] == '~') {
+        acSource[strlen(acSource) - 1u] = '\0';
         strcpy(m_acSoundFile, acName);
         RefreshUpdateWnd();
-        if (acName[strlen(acName) - 1] == '~') {
-          acName[strlen(acName) - 1] = '\0';
+        if (acName[strlen(acName) - 1u] == '~') {
+          acName[strlen(acName) - 1u] = '\0';
           CDataFile cFile;
           if (cFile.Open(acName, FILE_READ | FILE_BINARY) != DATAFILE_OK ||
               uCheck != cFile.m_uSize) {
@@ -222,8 +231,8 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
         unsigned int uSize;
         strcpy(m_acSoundFile, acName);
         RefreshUpdateWnd();
-        if (acName[strlen(acName) - 1] == '~') {
-          acName[strlen(acName) - 1] = '\0';
+        if (acName[strlen(acName) - 1u] == '~') {
+          acName[strlen(acName) - 1u] = '\0';
           CDataFile cFile;
           if (cFile.Open(acName, FILE_READ | FILE_BINARY) != DATAFILE_OK ||
               uCheck != cFile.m_uSize) {
@@ -234,7 +243,7 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
               MakeSFXCurrent(NULL);
               return;
             }
-            fwrite(pcData, uSize, 1, pf);
+            fwrite(pcData, uSize, 1u, pf);
             fclose(pf);
             delete pcData;
             InputOpen("~temp.mp3");
@@ -251,7 +260,7 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
             MakeSFXCurrent(NULL);
             return;
           }
-          fwrite(pcData, uSize, 1, pf);
+          fwrite(pcData, uSize, 1u, pf);
           fclose(pf);
           delete pcData;
           InputOpen("~temp.mp3");
@@ -351,15 +360,15 @@ void CAOASound::CreateStreamBuffer(int iSound, SWaveHeader* psHeader,
 // ?PlayBuffer@CAOASound@@QAEXH_N@Z
 void CAOASound::PlayBuffer(int iSound, bool bLoop) {
   if (!IsReady(iSound)) return;
-  DWORD dwFlags = bLoop ? DSBPLAY_LOOPING : 0;
+  DWORD dwFlags = bLoop ? DSBPLAY_LOOPING : 0u;
   if (IsLayered(iSound)) {
-    if (m_iLayer < 0 && FindLayer(iSound, 0xFF) == -1) return;
+    if (m_iLayer < 0 && FindLayer(iSound, LAYER_ANY_VOLUME) == -1) return;
 #line 585
-    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0, 0, dwFlags));
+    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, 0u, dwFlags));
     m_iLayer = -1;
   } else {
 #line 591
-    CHECK_SOUND(s_apBuffers[iSound]->Play(0, 0, dwFlags));
+    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, 0u, dwFlags));
   }
 }
 
@@ -384,26 +393,26 @@ void CAOASound::ReadSound(const char* pcName, int iSound) {
     g_cLog.Printf("[AOA_SOUND] found alternate to [%s]", pcName);
     uSize = GetFileLength(pf);
     char* pcBuffer = new char[uSize];
-    fread(pcBuffer, 1, uSize, pf);
+    fread(pcBuffer, 1u, uSize, pf);
     fclose(pf);
     pcData = pcBuffer;
   } else {
     if (!m_pcData->GetEntrySize(pcName, &uSize)) return;
     pcData = m_pcData->GetEntry(pcName, NULL);
   }
-  m_piFileSizes[iSound] = uSize - 0x34;
+  m_piFileSizes[iSound] = uSize - SOUND_ENTRY_EXTRA;
   SWaveHeader* psHeader = (SWaveHeader*)pcData;
   int iBytes = psHeader->m_iDataSize - sizeof(SWaveHeader);
   m_aiSize[iSound] = iBytes;
   CreateBuffer(iSound, iBytes, psHeader->m_dwSamplesPerSec,
                psHeader->m_wBitsPerSample, psHeader->m_wBlockAlign,
                psHeader->m_sChannels > 1);
-  dwFrequency = 0;
+  dwFrequency = 0u;
   if (IsLayered(iSound)) {
     for (int i = 0; i < SOUND_LAYERS; i++) {
       // clang-format off: the text is compiled
 #line 679
-      CHECK_SOUND_RETURN(s_appLayers[iSound][i]->Lock(0, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0));
+      CHECK_SOUND_RETURN(s_appLayers[iSound][i]->Lock(0u, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0u));
       // clang-format on
       if (dwBytes1 != iBytes)
         g_cLog.Printf(
@@ -412,7 +421,7 @@ void CAOASound::ReadSound(const char* pcName, int iSound) {
             dwBytes1, dwBytes2, iBytes);
       else
         memcpy(pvData1, pcData + sizeof(SWaveHeader), dwBytes1);
-      if (dwBytes2 > 0)
+      if (dwBytes2 > 0u)
         g_cLog.Printf(
             "WARNING CAOASound::ReadSound came back with 1[%ld] and 2[%ld] for "
             "sizes (expected 2 to be zero)",
@@ -423,9 +432,11 @@ void CAOASound::ReadSound(const char* pcName, int iSound) {
       s_appLayers[iSound][i]->GetFrequency(&dwFrequency);
     }
   } else {
+    // clang-format off: the text is compiled
 #line 705
-    CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(0, iBytes, &pvData1, &dwBytes1,
-                                                 &pvData2, &dwBytes2, 0));
+    CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(0u, iBytes, &pvData1, &dwBytes1,
+                                                 &pvData2, &dwBytes2, 0u));
+    // clang-format on
     if (dwBytes1 != iBytes)
       g_cLog.Printf(
           "WARNING CAOASound::ReadSound came back with 1[%ld] and 2[%ld] for "
@@ -433,7 +444,7 @@ void CAOASound::ReadSound(const char* pcName, int iSound) {
           dwBytes1, dwBytes2, iBytes);
     else
       memcpy(pvData1, pcData + sizeof(SWaveHeader), dwBytes1);
-    if (dwBytes2 > 0)
+    if (dwBytes2 > 0u)
       g_cLog.Printf(
           "WARNING CAOASound::ReadSound came back with 1[%ld] and 2[%ld] for "
           "sizes (expected 2 to be zero)",
@@ -462,7 +473,7 @@ void CAOASound::CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec,
 
   memset(&sFormat, 0, sizeof(sFormat));
   sFormat.wf.wFormatTag = WAVE_FORMAT_PCM;
-  sFormat.wf.nChannels = bStereo ? 2 : 1;
+  sFormat.wf.nChannels = bStereo ? 2u : 1u;
   sFormat.wf.nSamplesPerSec = dwSamplesPerSec;
   sFormat.wf.nBlockAlign = wBlockAlign;
   sFormat.wf.nAvgBytesPerSec = wBlockAlign * dwSamplesPerSec;
@@ -488,7 +499,7 @@ void CAOASound::CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec,
       // clang-format on
       // clang-format off: the text is compiled
 #line 780
-      CHECK_SOUND_RETURN(s_appLayers[iSound][i]->Lock(0, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0));
+      CHECK_SOUND_RETURN(s_appLayers[iSound][i]->Lock(0u, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0u));
       // clang-format on
       memset(pvData1, 0, dwBytes1);
       CHECK_SOUND_RETURN(
@@ -499,10 +510,12 @@ void CAOASound::CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec,
     CHECK_SOUND_RETURN(
         s_pDirectSound->CreateSoundBuffer(&sDesc, &s_apBuffers[iSound], NULL));
 
-    CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(0, iBytes, &pvData1, &dwBytes1,
-                                                 &pvData2, &dwBytes2, 0));
+    // clang-format off: the text is compiled
+#line 792
+    CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(0u, iBytes, &pvData1, &dwBytes1,
+                                                 &pvData2, &dwBytes2, 0u));
+    // clang-format on
     memset(pvData1, 0, dwBytes1);
-#line 796
     CHECK_SOUND_RETURN(
         s_apBuffers[iSound]->Unlock(pvData1, dwBytes1, pvData2, dwBytes2));
   }
@@ -527,27 +540,27 @@ void CAOASound::Stop(int iSound) {
 // ?Play@CAOASound@@QAEXH_N0@Z
 void CAOASound::Play(int iSound, bool bLoop, bool bVary) {
   if (!IsReady(iSound)) return;
-  DWORD dwFlags = bLoop ? DSBPLAY_LOOPING : 0;
+  DWORD dwFlags = bLoop ? DSBPLAY_LOOPING : 0u;
   if (IsLayered(iSound)) {
-    if (m_iLayer < 0 && FindLayer(iSound, 0xFF) == -1) return;
+    if (m_iLayer < 0 && FindLayer(iSound, LAYER_ANY_VOLUME) == -1) return;
     if (bVary) {
-      float fVary = g_pcRandom->Ran1() * 1201.0f;
-      s_appLayers[iSound][m_iLayer]->SetFrequency(m_adwFrequency[iSound] +
-                                                  (int)(fVary - 600.0f));
+      float fVary = g_pcRandom->Ran1() * (2.0f * SHOT_PITCH_VARY + 1.0f);
+      s_appLayers[iSound][m_iLayer]->SetFrequency(
+          m_adwFrequency[iSound] + (int)(fVary - SHOT_PITCH_VARY));
     }
 #line 843
-    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->SetCurrentPosition(0));
-    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0, 0, dwFlags));
+    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->SetCurrentPosition(0u));
+    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, 0u, dwFlags));
     m_iLayer = -1;
   } else {
     if (bVary) {
-      float fVary = g_pcRandom->Ran1() * 1001.0f;
+      float fVary = g_pcRandom->Ran1() * (2.0f * PITCH_VARY + 1.0f);
       s_apBuffers[iSound]->SetFrequency(m_adwFrequency[iSound] +
-                                        (int)(fVary - 500.0f));
+                                        (int)(fVary - PITCH_VARY));
     }
 #line 857
-    CHECK_SOUND_RETURN(s_apBuffers[iSound]->SetCurrentPosition(0));
-    CHECK_SOUND(s_apBuffers[iSound]->Play(0, 0, dwFlags));
+    CHECK_SOUND_RETURN(s_apBuffers[iSound]->SetCurrentPosition(0u));
+    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, 0u, dwFlags));
   }
 }
 
@@ -556,7 +569,7 @@ void CAOASound::Play(int iSound, bool bLoop, bool bVary) {
 void CAOASound::SetVolume(int iSound, BYTE ucVolume) {
   if (!IsReady(iSound)) return;
   float fVolume = ucVolume * (1.0f / 255.0f);
-  int iVolume = (int)(fVolume * 10000.0f - 10000.0f);
+  int iVolume = (int)(fVolume * SILENCE - SILENCE);
   if (IsLayered(iSound)) {
     if (m_iLayer < 0 && FindLayer(iSound, iVolume) == -1) return;
 #line 884
@@ -572,13 +585,15 @@ void CAOASound::SetVolume(int iSound, BYTE ucVolume) {
 void CAOASound::SetPan(int iSound, char cPan) {
   if (!IsReady(iSound)) return;
   if (IsLayered(iSound)) {
-    if (m_iLayer < 0 && FindLayer(iSound, 0xFF) == -1) return;
+    if (m_iLayer < 0 && FindLayer(iSound, LAYER_ANY_VOLUME) == -1) return;
+    // clang-format off: the text is compiled
 #line 909
     CHECK_SOUND(
-        s_appLayers[iSound][m_iLayer]->SetPan(cPan * (DSBPAN_RIGHT / 128)));
+        s_appLayers[iSound][m_iLayer]->SetPan(cPan * (DSBPAN_RIGHT / PAN_STEPS)));
+    // clang-format on
   } else {
 #line 914
-    CHECK_SOUND(s_apBuffers[iSound]->SetPan(cPan * (DSBPAN_RIGHT / 128)));
+    CHECK_SOUND(s_apBuffers[iSound]->SetPan(cPan * (DSBPAN_RIGHT / PAN_STEPS)));
   }
 }
 
@@ -591,10 +606,11 @@ bool CAOASound::SetSoundByKinetics(int iSound, SShipState* pFrom,
   if (fDistance >= SOUND_RANGE) return false;
   int iVolume;
   if (fDistance == 0.0f)
-    iVolume = -2;
+    iVolume = -LOUDEST_DROP;
   else
-    iVolume =
-        (int)((1.0f - fDistance * (1.0f / SOUND_RANGE)) * 9998.0f - 10000.0f);
+    iVolume = (int)((1.0f - fDistance * (1.0f / SOUND_RANGE)) *
+                        (SILENCE - (float)LOUDEST_DROP) -
+                    SILENCE);
   {
     long lOldVolume = 0;
     if (!IsLayered(iSound)) s_apBuffers[iSound]->GetVolume(&lOldVolume);
@@ -622,7 +638,7 @@ bool CAOASound::SetSoundByKinetics(int iSound, SShipState* pFrom,
     return false;
   }
   fTempX *= 1.0f / SOUND_RANGE;
-  SetPan(iSound, (char)(fTempX * 128.0f));
+  SetPan(iSound, (char)(fTempX * (float)PAN_STEPS));
   return true;
 }
 
@@ -718,10 +734,10 @@ void CAOASound::StreamChunkFromFile(int iSound, FILE* pFile, int iBytes,
   }
   // clang-format off: the text is compiled
 #line 1192
-  CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(iPos, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0));
+  CHECK_SOUND_RETURN(s_apBuffers[iSound]->Lock(iPos, iBytes, &pvData1, &dwBytes1, &pvData2, &dwBytes2, 0u));
   // clang-format on
-  fread(pvData1, dwBytes1, 1, pFile);
-  if (dwBytes2) fread(pvData2, dwBytes2, 1, pFile);
+  fread(pvData1, dwBytes1, 1u, pFile);
+  if (dwBytes2) fread(pvData2, dwBytes2, 1u, pFile);
 #line 1198
   CHECK_SOUND(
       s_apBuffers[iSound]->Unlock(pvData1, dwBytes1, pvData2, dwBytes2));
@@ -730,7 +746,7 @@ void CAOASound::StreamChunkFromFile(int iSound, FILE* pFile, int iBytes,
 // FUNCTION: AOA_2_8_0 0x4949F0
 // ?LogError@CAOASound@@QAEXJPBDH@Z
 void CAOASound::LogError(HRESULT hResult, const char* pcFile, int iLine) {
-  char acError[0x100];
+  char acError[TEXT_LEN];
   switch (hResult) {
     case DSERR_ALLOCATED:
       strcpy(acError, "DSERR_ALLOCATED");
@@ -796,8 +812,8 @@ void CAOASound::OpenData() {
 // ?OnNotifyInputPosition@CAOASound@@UAEXKK@Z
 void CAOASound::OnNotifyInputPosition(unsigned long ulOffset,
                                       unsigned long ulRange) {
-  m_iPercent = ulOffset * 100 / ulRange;
-  if (m_iPercent % 5 == 0) RefreshUpdateWnd();
+  m_iPercent = ulOffset * FULL_PERCENT / ulRange;
+  if (m_iPercent % PROGRESS_STEP == 0) RefreshUpdateWnd();
 }
 
 // FUNCTION: AOA_2_8_0 0x494CB0
@@ -823,11 +839,11 @@ void CAOASound::OnNotifyReady() {
 // ?OnTranslated@CAOASound@@QAEXXZ
 void CAOASound::OnTranslated() {
   m_iPercent = 0;
-  if (m_acSoundFile[strlen(m_acSoundFile) - 1] != '~') {
+  if (m_acSoundFile[strlen(m_acSoundFile) - 1u] != '~') {
     CDataFile* pcFile = new CDataFile;
     if (pcFile->Load("~temp.wav", FILE_READ | FILE_BINARY) == DATAFILE_OK)
       m_pcData->PutData(m_acSoundFile, pcFile->m_cData.GetBuffer(),
-                        pcFile->GetSize(), 1, 1, 0);
+                        pcFile->GetSize(), 1u, 1, 0);
     delete pcFile;
     _unlink("~temp.mp3");
     _unlink("~temp.wav");

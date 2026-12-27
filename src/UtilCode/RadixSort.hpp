@@ -1,6 +1,5 @@
 // Sorts numbers by their bytes (0x56D8A0-0x56DCC0; the original file name is
 // unknown). The items stay where they are: Sort puts their order in m_pdwOrder.
-// Placeholder names.
 #ifndef RADIXSORT_HPP
 #define RADIXSORT_HPP
 
@@ -41,7 +40,7 @@ class CRadixSort : public CVarArray<SSortItem> {
     SAFE_DELETE_ARRAY(m_pdwOrder);
   }
   void ResetOrder() {
-    for (unsigned int i = 0; i < m_dwSize; i++) m_pdwOrder[i] = i;
+    for (unsigned int i = 0u; i < m_dwSize; i++) m_pdwOrder[i] = i;
   }
   void AllocOrder(DWORD dwSize) {
     FreeOrder();

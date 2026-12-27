@@ -9,16 +9,16 @@
 #include "ResMgr.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5DA060
-unsigned int CSystemFilter::s_uNextId = 1;
+unsigned int CSystemFilter::s_uNextId = 1u;
 
 // FUNCTION: AOA_2_8_0 0x4C8780
 CSystemFilter::CSystemFilter() : m_uId(s_uNextId++), m_cTypes(true) {}
 
 // FUNCTION: AOA_2_8_0 0x4C87B0
 void CSystemFilter::AddType(unsigned short usType, unsigned short usMask) {
-  for (unsigned int i = 0; i < m_cTypes.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTypes.GetCount(); i++) {
     if (m_cTypes[i].m_usType == usType &&
-        (usMask == 0 || m_cTypes[i].m_usMask == usMask))
+        (usMask == 0u || m_cTypes[i].m_usMask == usMask))
       return;
   }
   SSystemTypeMask sType;
@@ -31,8 +31,8 @@ void CSystemFilter::AddType(unsigned short usType, unsigned short usMask) {
 // follow it.
 CSystemFilters::CSystemFilters() : m_cSelected(true) {
   m_iChannel = 0;
-  m_cSelected.SetSize(5);
-  m_cSelected.Fill(0);
+  m_cSelected.SetSize(TARGETWINDOW_LAST_SYSTEMS);
+  m_cSelected.Fill(0u);
 }
 
 // Compiled from the headers.
@@ -59,8 +59,8 @@ CTargetWindow::CTargetWindow() { m_pcSystems = NULL; }
 // ??1CTargetWindow@@UAE@XZ
 CTargetWindow::~CTargetWindow() {}
 
-// Refill the list from pcSystems with what the filters let through (placeholder
-// name; always inlined).
+// Refill the list from pcSystems with what the filters let through (always
+// inlined).
 inline void CTargetWindow::ListSystems(CSceneObj* pcSystems) {
   m_cSystems.RemoveAll();
   for (CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode;
@@ -85,13 +85,13 @@ void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
 
 // FUNCTION: AOA_2_8_0 0x4C8D50
 void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwWhat,
-                             unsigned long dwArg2) {
+                             unsigned long dwSubject) {
   if (m_pcSystems && dwOwnerId == m_pcSystems->m_dwOwnerId) {
     switch (dwWhat) {
       case SYSTEMSLINK_CHANGED: {
         g_cLog.Printf("Channel(%d): update systems list(%d)", m_iChannel,
                       dwOwnerId);
-        m_cSelected.Fill(0);
+        m_cSelected.Fill(0u);
         ListSystems(m_pcSystems);
         break;
       }
@@ -104,7 +104,7 @@ void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwWhat,
   }
 }
 
-// pcSystems if it is a vessel's, else NULL (placeholder name)
+// pcSystems if it is a vessel's, else NULL
 inline CSceneObj* AsVessel(CSceneObj* pcSystems) {
   if (pcSystems)
     return pcSystems->m_iObjClass >= OBJCLASS_BOMBER &&
@@ -120,9 +120,9 @@ void CTargetWindow::SetSystems(CSceneObj* pcObj) {
   if (m_pcSystems != pcSystems) {
     if (m_pcSystems) m_pcSystems->Unlink(this, true);
     m_pcSystems = pcSystems;
-    m_cSelected.Fill(0);
+    m_cSelected.Fill(0u);
     if (pcSystems) {
-      pcSystems->Link(this, 0, true);
+      pcSystems->Link(this, 0u, true);
       g_cLog.Printf("Channel(%d): add new systems link(%d)", m_iChannel,
                     pcSystems->m_dwOwnerId);
       ListSystems(pcSystems);
@@ -139,12 +139,12 @@ void CTargetWindow::SetSystems(CSceneObj* pcObj) {
 CShipSystem* CTargetWindow::SelectNext(bool bUnused) {
   if (m_pcSystems) {
     CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
-    if (m_cSelected[0]) pcNode = pcNode->m_pcNext;
+    if (m_cSelected[0u]) pcNode = pcNode->m_pcNext;
     CShipSystem* pcSystem = NULL;
     if (pcNode) {
       pcSystem = pcNode->m_pcItem;
-      m_cSelected.MoveItem(m_cSelected.GetCount(), 0);
-      m_cSelected[0] = pcSystem->m_dwSystemId;
+      m_cSelected.MoveItem(m_cSelected.GetCount(), 0u);
+      m_cSelected[0u] = pcSystem->m_dwSystemId;
       CPtrDNode<CShipSystem>* pcPrev = pcNode->m_pcPrev;
       while (pcPrev) {
         CPtrDNode<CShipSystem>* pcMove = pcPrev;
@@ -164,8 +164,8 @@ bool CTargetWindow::Select(CShipSystem* pcSystem) {
     if (pcNode) {
       if (pcNode->m_pcPrev)  // to the front
         pcNode->MoveBefore(m_cSystems.m_pcFirstNode);
-      m_cSelected.MoveItem(m_cSelected.GetCount(), 0);
-      m_cSelected[0] = pcSystem->m_dwSystemId;
+      m_cSelected.MoveItem(m_cSelected.GetCount(), 0u);
+      m_cSelected[0u] = pcSystem->m_dwSystemId;
       return true;
     }
   }

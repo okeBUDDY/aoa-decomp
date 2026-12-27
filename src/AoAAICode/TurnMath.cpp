@@ -19,6 +19,9 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
 #define DEGREES_PER_RADIAN 57.29578f
 
+#define RIGHT_ANGLE 90.0f  // degrees
+#define HALF_TURN 180.0f
+
 // FUNCTION: AOA_2_8_0 0x4E0E80
 // ?GetTurnRate@CTurnMath@@QAEMPBU_D3DVECTOR@@00MMM@Z
 float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead,
@@ -30,8 +33,8 @@ float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead,
   if (fAhead != 0.0f)
     fAngle = (float)atan(ABS(fSide / fAhead)) * DEGREES_PER_RADIAN;
   else
-    fAngle = 90.0f;
-  if (fAhead < 0.0f) fAngle = 180.0f - fAngle;
+    fAngle = RIGHT_ANGLE;
+  if (fAhead < 0.0f) fAngle = HALF_TURN - fAngle;
   float fStop = ABS(fRate / fAccel);
   float fTime;
   if (fRate != 0.0f)

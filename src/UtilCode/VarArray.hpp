@@ -9,23 +9,23 @@ template <class T>
 class CVarArray {
  public:
   CVarArray() {
-    m_uCount = 0;
-    m_uFree = 0;
-    m_uGrowBy = 2;
+    m_uCount = 0u;
+    m_uFree = 0u;
+    m_uGrowBy = 2u;
     m_pacList = NULL;
     m_bSimpleCopy = false;
   }
   CVarArray(bool bSimpleCopy) {
-    m_uCount = 0;
-    m_uFree = 0;
-    m_uGrowBy = 2;
+    m_uCount = 0u;
+    m_uFree = 0u;
+    m_uGrowBy = 2u;
     m_pacList = NULL;
     m_bSimpleCopy = bSimpleCopy;
   }
   CVarArray(const CVarArray& rcOther) {
-    m_uCount = 0;
-    m_uFree = 0;
-    m_uGrowBy = 2;
+    m_uCount = 0u;
+    m_uFree = 0u;
+    m_uGrowBy = 2u;
     m_pacList = NULL;
     m_bSimpleCopy = false;
     m_bSimpleCopy = rcOther.m_bSimpleCopy;
@@ -62,7 +62,7 @@ class CVarArray {
     Remove(-1, -1);
     Add(uNum, NULL);
   }
-  // replace the elements with a copy of uNum others (placeholder names)
+  // replace the elements with a copy of uNum others
   void Set(unsigned int uNum, const T* pcSrc) {
     Remove(-1, -1);
     Add(uNum, pcSrc);
@@ -76,10 +76,10 @@ class CVarArray {
   // forget the elements but keep the buffer
   void Empty() {
     m_uFree += m_uCount;
-    m_uCount = 0;
+    m_uCount = 0u;
   }
   // set the bytes of elements lStart up to lEnd, by default of all of them
-  void SetBytes(unsigned char ucValue = 0, long lStart = -1, long lEnd = -1) {
+  void SetBytes(unsigned char ucValue = 0u, long lStart = -1, long lEnd = -1) {
     if (lStart < 0) lStart = 0;
     if (lEnd < 0 || (unsigned int)lEnd > m_uCount) lEnd = m_uCount;
     memset(m_pacList + lStart, ucValue, (lEnd - lStart) * sizeof(T));
@@ -121,20 +121,20 @@ void CVarArray<T>::Fill(unsigned char ucValue) {
 
 template <class T>
 void CVarArray<T>::MoveItem(unsigned int uFrom, unsigned int uTo) {
-  if (uFrom == uTo || m_uCount == 0) return;
-  if (uFrom >= m_uCount) uFrom = m_uCount - 1;
-  if (uTo >= m_uCount) uTo = m_uCount - 1;
+  if (uFrom == uTo || m_uCount == 0u) return;
+  if (uFrom >= m_uCount) uFrom = m_uCount - 1u;
+  if (uTo >= m_uCount) uTo = m_uCount - 1u;
   if (uFrom > uTo) {
     T tItem = m_pacList[uFrom];
-    while (uFrom > uTo) m_pacList[uFrom--] = m_pacList[uFrom - 1];
+    while (uFrom > uTo) m_pacList[uFrom--] = m_pacList[uFrom - 1u];
     m_pacList[uTo] = tItem;
   } else {
     unsigned int uMove = uTo - uFrom;
     T tItem = m_pacList[uFrom];
-    if (m_bSimpleCopy && uMove > 1)
-      memcpy(&m_pacList[uFrom], &m_pacList[uFrom + 1], uMove * sizeof(T));
+    if (m_bSimpleCopy && uMove > 1u)
+      memcpy(&m_pacList[uFrom], &m_pacList[uFrom + 1u], uMove * sizeof(T));
     else
-      while (uFrom < uTo) m_pacList[uFrom++] = m_pacList[uFrom + 1];
+      while (uFrom < uTo) m_pacList[uFrom++] = m_pacList[uFrom + 1u];
     m_pacList[uTo] = tItem;
   }
 }
@@ -144,15 +144,15 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
   if (lStart < 0) {
     if (lEnd < 0) {
       SAFE_DELETE_ARRAY(m_pacList);
-      m_uCount = 0;
-      m_uFree = 0;
+      m_uCount = 0u;
+      m_uFree = 0u;
       return;
     } else {
       lStart = 0;
     }
   }
   if (lEnd < (long)m_uCount - 1 && lEnd >= 0) {
-    long lMove = m_uCount - lEnd - 1;
+    long lMove = m_uCount - lEnd - 1u;
     if (m_bSimpleCopy)
       memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lMove * sizeof(T));
     else
@@ -172,28 +172,28 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
 template <class T>
 unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc) {
   T* pacOld = NULL;
-  if (uNum < 1) return m_uCount;
+  if (uNum < 1u) return m_uCount;
 
   if (uNum >= m_uFree) {
     T* pacNewList = new T[m_uGrowBy + m_uCount + uNum];
 #line 289
     AOA_ASSERT(pacNewList != NULL);
     m_uFree = m_uGrowBy + uNum;
-    if (m_bSimpleCopy && m_uCount > 1)
+    if (m_bSimpleCopy && m_uCount > 1u)
       memcpy(pacNewList, m_pacList, m_uCount * sizeof(T));
     else
-      for (unsigned int i = 0; i < m_uCount; i++) {
+      for (unsigned int i = 0u; i < m_uCount; i++) {
         pacNewList[i] = m_pacList[i];
       }
     pacOld = m_pacList;
     m_pacList = pacNewList;
   }
 
-  if (pcSrc && uNum >= 1) {
-    if (m_bSimpleCopy && uNum > 1)
+  if (pcSrc && uNum >= 1u) {
+    if (m_bSimpleCopy && uNum > 1u)
       memcpy(m_pacList + m_uCount, pcSrc, uNum * sizeof(T));
-    else if (uNum >= 1)
-      for (unsigned int i = 0; uNum > i; i++) {
+    else if (uNum >= 1u)
+      for (unsigned int i = 0u; uNum > i; i++) {
         m_pacList[m_uCount + i] = pcSrc[i];
       }
   }

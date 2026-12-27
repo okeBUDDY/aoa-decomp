@@ -1,5 +1,5 @@
 // The window with the gamma slider (0x4E9FA0-0x4EA269, vtables 0x59E818 and
-// 0x59E814, 0x750 bytes; the original file name is unknown). Placeholder names.
+// 0x59E814, 0x750 bytes; the original file name is unknown).
 #ifndef GAMMAWIN_HPP
 #define GAMMAWIN_HPP
 

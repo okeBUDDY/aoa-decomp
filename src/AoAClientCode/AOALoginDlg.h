@@ -32,7 +32,7 @@ class CAOALoginDlg {
   HWND m_hWnd;        // +0x00
   HBITMAP m_hBitmap;  // +0x04
   HDC m_hDC;          // +0x08
-  DWORD m_dwUnk0c;    // +0x0C
+  DWORD m_dwUnused;   // +0x0C
 };
 
 extern CAOALoginDlg g_cAOALoginDlg;  // 0x5E2F80
@@ -46,9 +46,11 @@ extern HWND g_hResDlg;  // 0x5E3504 the resource update dialog while it is open
 // 0x5E3390 the update dialog is unpacking sounds
 extern bool g_bUpdateTranslating;
 extern bool g_bUpdateAborted;  // 0x5E2EAC set by the comm code when the
-                               // download fails (placeholder name)
+                               // download fails
 
 // Steps of the resource update dialog.
+#define EDIT_TEXT_MAX 250  // read from an edit field
+
 #define UPDATE_DOWNLOAD 0
 #define UPDATE_SOUND_LIST 1
 #define UPDATE_SOUNDS 2
@@ -70,7 +72,7 @@ struct SDlgAccount {
 };
 extern SDlgAccount g_sDlgAccount;  // 0x5E34A0
 
-#define WM_HOSTLOOKUP 0x800B  // async host lookup finished
+#define WM_HOSTLOOKUP 0x800Bu  // async host lookup finished
 
 BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                              LPARAM lParam);  // 0x447C90

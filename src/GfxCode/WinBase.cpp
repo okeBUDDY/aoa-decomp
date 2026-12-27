@@ -12,55 +12,61 @@
 #include "Timer.hpp"
 #include "WinMgr.hpp"
 
+#define DEFAULT_SHOW_TIME 2000u  // ms
+#define DEFAULT_LIMITS 1024, 768
+#define MAX_EXTENT 1024
+#define DEFAULT_WIN_TEXT_COLOR 0u, 0u, 0u, 0xFFu
+#define DEFAULT_WIN_BACK_COLOR 0xFFu, 0xFFu, 0xFFu, 0xFFu
+
 extern CTimer* g_pcTime;  // 0x5E350C
 
-#define WIN_STREAM_ID 0x7317BA2E
-#define WIN_STREAM_VERSION 0x00010001
+#define WIN_STREAM_ID 0x7317BA2Eu
+#define WIN_STREAM_VERSION 0x00010001u
 
 // FUNCTION: AOA_2_8_0 0x510DA0
 // ??0CGfxWin@@QAE@PBD@Z
 CGfxWin::CGfxWin(const char* pcName) {
-  m_uUnk08 = 0;
-  m_bVisible = 0;
-  m_bCanFocus = 1;
-  m_bCanActivate = 0;
-  m_bUnk4b3 = 0;
-  m_bCanHover = 0;
-  m_bFocused = 0;
-  m_bActive = 0;
-  m_bUnk4b7 = 0;
-  m_bDragX = 1;
-  m_bDragY = 1;
-  m_bSizeX = 1;
-  m_bSizeY = 1;
-  m_bUnk5b4 = 0;
-  m_bRedrawOnActivate = 0;
-  m_bAutoHide = 0;
-  m_bLimitX = 0;
-  m_bLimitY = 0;
-  m_bResized = 0;
-  m_bUnk6b2 = 0;
-  m_bDirty = 0;
-  m_bHover = 0;
-  m_bGrabCursor = 1;
-  m_bHoverAlone = 1;
-  m_bUnk6b7 = 1;
-  m_bLoadSize = 1;
+  m_uUnused = 0u;
+  m_bVisible = 0u;
+  m_bCanFocus = 1u;
+  m_bCanActivate = 0u;
+  m_bUnusedA = 0u;
+  m_bCanHover = 0u;
+  m_bFocused = 0u;
+  m_bActive = 0u;
+  m_bUnusedB = 0u;
+  m_bDragX = 1u;
+  m_bDragY = 1u;
+  m_bSizeX = 1u;
+  m_bSizeY = 1u;
+  m_bUnusedC = 0u;
+  m_bRedrawOnActivate = 0u;
+  m_bAutoHide = 0u;
+  m_bLimitX = 0u;
+  m_bLimitY = 0u;
+  m_bResized = 0u;
+  m_bUnusedD = 0u;
+  m_bDirty = 0u;
+  m_bHover = 0u;
+  m_bGrabCursor = 1u;
+  m_bHoverAlone = 1u;
+  m_bUnusedE = 1u;
+  m_bLoadSize = 1u;
   if (pcName) m_sRef.m_cName = pcName;
-  m_sRef.m_dwTag = 0;
+  m_sRef.m_dwTag = 0u;
   m_sRef.m_iId = 0;
-  m_dwShownAt = 0;
-  m_dwShowFor = 2000;
-  m_dwUnk28 = 0;
-  m_dwUnk2c = 0;
-  m_sLimits.SetPosSize(0, 0, 1024, 768);
+  m_dwShownAt = 0u;
+  m_dwShowFor = DEFAULT_SHOW_TIME;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
+  m_sLimits.SetPosSize(0, 0, DEFAULT_LIMITS);
   m_sGrab.x = 0;
   m_sGrab.y = 0;
   SetExtent(m_sMinSize, 0, 0);
-  SetExtent(m_sMaxSize, 1024, 1024);
+  SetExtent(m_sMaxSize, MAX_EXTENT, MAX_EXTENT);
   m_sBorder.Set(0, 0, 0, 0);
-  m_sColor.Set(0, 0, 0, 0xFF);
-  m_sBackColor.Set(0xFF, 0xFF, 0xFF, 0xFF);
+  m_sColor.Set(DEFAULT_WIN_TEXT_COLOR);
+  m_sBackColor.Set(DEFAULT_WIN_BACK_COLOR);
   m_sMargins.Set(0, 0, 0, 0);
   m_sWindow.Set(0, 0, 0, 0);
   m_sClient = m_sWindow;
@@ -69,13 +75,13 @@ CGfxWin::CGfxWin(const char* pcName) {
   m_sSaved.m_bSet = false;
   m_sSaved.m_bVisible = false;
   m_sSaved.m_sWindow = m_sWindow;
-  m_dwUnkD4 = 0;
+  m_dwUnusedC = 0u;
   m_pcChildMgr = new CWinMgr;
   m_pcChildMgr->SetOwner(this);
   m_pcMgr = 0;
   m_pcParent = 0;
   m_cNotify.SetSimpleCopy(true);
-  m_cUnkF8.SetSimpleCopy(true);
+  m_cUnused.SetSimpleCopy(true);
 }
 
 // FUNCTION: AOA_2_8_0 0x511020
@@ -92,15 +98,15 @@ CGfxWin::~CGfxWin() {
 // ?Attach@CGfxWin@@QAEXPAVIWinNotify@@@Z
 void CGfxWin::Attach(IWinNotify* pcNotify) {
   if (!pcNotify) return;
-  for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
     if (m_cNotify[i] == pcNotify) return;
-  m_cNotify.Add(1, &pcNotify);
+  m_cNotify.Add(1u, &pcNotify);
 }
 
 // FUNCTION: AOA_2_8_0 0x511240
 // ?Detach@CGfxWin@@QAEXPAVIWinNotify@@@Z
 void CGfxWin::Detach(IWinNotify* pcNotify) {
-  for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
     if (m_cNotify[i] == pcNotify) {
       m_cNotify.Remove(i, i);
       return;
@@ -127,7 +133,7 @@ void CGfxWin::AddChild(CGfxWin* pcWin, bool bOwnsWin) {
 void CGfxWin::SetName(const char* pcName) {
   if (pcName && strcmp(m_sRef.m_cName.Str(), pcName) != 0) {
     m_sRef.m_cName.Set(pcName);
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinName(&m_sRef, &m_sRef.m_cName);
   }
 }
@@ -169,7 +175,7 @@ bool CGfxWin::MoveTo(int iX, int iY) {
   CalcClient();
   UpdateScreenRect();
   OnChanged(true, false);
-  for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
     m_cNotify[i]->OnWinMoved(&m_sRef, &m_sWindow);
   return true;
 }
@@ -215,10 +221,10 @@ bool CGfxWin::SetSize(int iWidth, int iHeight) {
     m_sWindow.SetSize(iWidth, iHeight);
     CalcClient();
     m_sScreen.SetSize(iWidth, iHeight);
-    m_bResized = 1;
-    m_bDirty = 1;
+    m_bResized = 1u;
+    m_bDirty = 1u;
     OnChanged(false, true);
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinSized(&m_sRef, &m_sWindow, &m_sScreen);
   }
   return bChanged;
@@ -244,9 +250,9 @@ void CGfxWin::SetLimits(bool bX, bool bY, const SRect* psLimits) {
 void CGfxWin::SetMargins(int iLeft, int iTop, int iRight, int iBottom) {
   m_sMargins.Set(iLeft, iTop, iRight, iBottom);
   CalcInner();
-  m_bResized = 1;
-  m_bDirty = 1;
-  for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+  m_bResized = 1u;
+  m_bDirty = 1u;
+  for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
     m_cNotify[i]->OnWinMargins(&m_sRef, &m_sMargins);
 }
 
@@ -302,7 +308,7 @@ void CGfxWin::SetAutoHide(bool bOn, int iShowFor) {
 // ?Tick@CGfxWin@@QAEXK@Z
 void CGfxWin::Tick(unsigned long dwNow) {
   m_pcChildMgr->Update(dwNow);
-  if (m_bAutoHide && m_dwShownAt != 0)
+  if (m_bAutoHide && m_dwShownAt != 0u)
     if (dwNow > m_dwShownAt + m_dwShowFor) Show(false);
 }
 
@@ -315,15 +321,15 @@ void CGfxWin::ToggleShow() { Show(!m_bVisible); }
 void CGfxWin::Show(bool bShow) {
   if (m_bVisible != bShow) {
     m_bVisible = bShow;
-    m_bDirty = 1;
+    m_bDirty = 1u;
     if (bShow) {
       if (g_pcTime) m_dwShownAt = g_pcTime->m_dwNow;
     } else {
-      m_dwShownAt = 0;
+      m_dwShownAt = 0u;
       if (m_bFocused) Focus(false);
     }
     if (!m_pcParent) m_pcChildMgr->TellShown(bShow);
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->WinChangedVisibile(&m_sRef, m_bVisible);
   }
 }
@@ -341,7 +347,7 @@ void CGfxWin::Focus(bool bOn) {
       Activate(false);
     else if (m_bCanActivate)
       Activate(true);
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinFocus(&m_sRef, m_bFocused);
   }
 }
@@ -351,8 +357,8 @@ void CGfxWin::Focus(bool bOn) {
 void CGfxWin::Activate(bool bOn) {
   if (m_bCanActivate && m_bActive != bOn) {
     m_bActive = bOn;
-    if (m_bRedrawOnActivate) m_bDirty = 1;
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    if (m_bRedrawOnActivate) m_bDirty = 1u;
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinActivate(&m_sRef, m_bActive);
   }
 }
@@ -371,7 +377,7 @@ void CGfxWin::SetHover(bool bOn) {
     }
     m_bHover = false;
   }
-  for (unsigned int i = 0; i < m_cNotify.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++) {
     IWinNotify* pcNotify = m_cNotify[i];
     pcNotify->OnWinHover(&m_sRef, m_bHover);
   }
@@ -420,7 +426,7 @@ bool CGfxWin::UpdateScreenRect() {
   m_sScreen = sScreen;
   if (bMoved) {
     OnChanged(true, false);
-    for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinScreenMoved(&m_sRef, &m_sScreen);
     if (m_pcChildMgr) m_pcChildMgr->UpdateScreenRects();
   }
@@ -449,7 +455,7 @@ bool CGfxWin::OnKey(CKeyMgr* pcKeyMgr) {
   bool bUsed = m_pcChildMgr->OnKey(pcKeyMgr);
   if (!bUsed) {
     bUsed = true;
-    if (pcKeyMgr->IsDown(0x68))
+    if (pcKeyMgr->IsDown(VK_NUMPAD8))
       Activate(false);
     else
       bUsed = false;
@@ -481,7 +487,7 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {
   if (m_bCanFocus) {
     CGfxWin* pcHit = m_pcChildMgr->OnMouse(pcMouse);
     if (pcHit) return pcHit;
-    if (pcMouse->m_bChanged || pcMouse->m_sButtons.m_bLeft == 1) {
+    if (pcMouse->m_bChanged || pcMouse->m_sButtons.m_bLeft == 1u) {
       if (!bDragged) {
         if (!bInside || !pcMouse->m_bChanged) return 0;
         if (!m_bFocused && m_bCanFocus) Focus(true);
@@ -492,7 +498,7 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {
                   pcMouse->GetY() - m_sScreen.top);
         }
       }
-      if (pcMouse->m_sButtons.m_bLeft == 1) {
+      if (pcMouse->m_sButtons.m_bLeft == 1u) {
         Drag(pcMouse->GetMoveX(), pcMouse->GetMoveY());
         if (m_bGrabCursor)
           pcMouse->SetCenter(m_sGrab.x + m_sScreen.left,
@@ -538,7 +544,7 @@ bool CGfxWin::Read(CDataStream* pcStream, bool bSize) {
     MoveTo(sRect.left, sRect.top);
   uint32 uVisible;
   pcStream->Read(uVisible);
-  Show(uVisible != 0);
+  Show(uVisible != 0u);
   return true;
 }
 

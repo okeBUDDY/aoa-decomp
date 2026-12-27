@@ -10,7 +10,8 @@
 #include <string.h>
 #include "Compress.hpp"
 
-#define CRC_BLOCK_SIZE 256000
+#define CRC_BLOCK_SIZE 256000u
+#define MODE_TEXT_LEN 3u
 
 // the length of an open file
 static inline long FileLength(FILE* pf) {
@@ -26,22 +27,22 @@ static inline long FileLength(FILE* pf) {
 // ??0CDataFile@@QAE@XZ
 CDataFile::CDataFile() {
   m_bLoaded = false;
-  m_dwError = 0;
-  m_uSize = 0;
+  m_dwError = 0u;
+  m_uSize = 0u;
   m_pFile = NULL;
   m_iMode = FILE_READ;
-  m_cLine.Reserve(0x80);
+  m_cLine.Reserve(LINE_LEN);
 }
 
 // FUNCTION: AOA_2_8_0 0x56A350
 // ??0CDataFile@@QAE@PBDH@Z
 CDataFile::CDataFile(const char* pcPath, int iMode) {
   m_bLoaded = false;
-  m_dwError = 0;
-  m_uSize = 0;
+  m_dwError = 0u;
+  m_uSize = 0u;
   m_pFile = NULL;
   m_iMode = FILE_READ;
-  m_cLine.Reserve(0x80);
+  m_cLine.Reserve(LINE_LEN);
   if (pcPath) {
     if (iMode & FILE_LOAD)
       Load(pcPath, iMode);
@@ -55,7 +56,7 @@ CDataFile::~CDataFile() { Reset(); }
 
 // FUNCTION: AOA_2_8_0 0x56A5D0
 int CDataFile::Open(const char* pcPath, int iMode) {
-  CStr cMode(3u);
+  CStr cMode(MODE_TEXT_LEN);
   Reset();
   m_iMode = iMode;
   m_cPath.Set(pcPath);
@@ -90,7 +91,7 @@ int CDataFile::Load(const char* pcPath, int iMode) {
 // FUNCTION: AOA_2_8_0 0x56A890
 void CDataFile::Write(const char* pcData, int iSize) {
   if (IsBinary()) {
-    if (fwrite(pcData, 1, iSize, m_pFile) != iSize)
+    if (fwrite(pcData, 1u, iSize, m_pFile) != iSize)
       m_dwError = DATAFILE_NOT_WRITTEN;
   } else
     fprintf(m_pFile, pcData);
@@ -107,14 +108,14 @@ void CDataFile::Close() {
 
 // FUNCTION: AOA_2_8_0 0x56A900
 WORD CDataFile::GetCrc() {
-  if (m_pFile == NULL) return 0;
+  if (m_pFile == NULL) return 0u;
   BYTE* pbBuf = new BYTE[CRC_BLOCK_SIZE];
-  if (pbBuf == NULL) return 0;
-  WORD wCrc = 0;
+  if (pbBuf == NULL) return 0u;
+  WORD wCrc = 0u;
   Rewind();
   unsigned int uRead;
   do {
-    uRead = fread(pbBuf, 1, CRC_BLOCK_SIZE, m_pFile);
+    uRead = fread(pbBuf, 1u, CRC_BLOCK_SIZE, m_pFile);
     wCrc = CalcCrc16(pbBuf, uRead, wCrc);
   } while (uRead >= CRC_BLOCK_SIZE);
   delete[] pbBuf;

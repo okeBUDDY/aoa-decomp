@@ -1,5 +1,5 @@
 // The cameras of the 3D scene. Only the list of them is made and handed to the
-// objects; no camera is ever made in what is left. Placeholder names.
+// objects; no camera is ever made in what is left.
 #ifndef DXCAM_HPP
 #define DXCAM_HPP
 

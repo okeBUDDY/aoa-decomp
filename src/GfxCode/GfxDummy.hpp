@@ -1,6 +1,5 @@
 // A placeholder item of a 3D object, with an image and the way to draw it
 // (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp, 0x50ED30-0x50FF56).
-// Placeholder names.
 #ifndef GFXDUMMY_HPP
 #define GFXDUMMY_HPP
 
@@ -32,20 +31,20 @@ class CGfxDummy : public CGfxItemBase {
     DWORD m_bPassable : 1;
     DWORD m_bUpright : 1;  // as the camera is
     DWORD m_bTurns : 1;    // towards the camera
-    DWORD m_uUnk3 : 29;
+    DWORD m_uUnused : 29;
   };
 
   enum { ceTSSCount = 3 };  // the original's name
 
   // meaning unknown; not stored
-  struct SUnk274 {
-    SUnk274();  // 0x568510
+  struct SUnusedPhysics {
+    SUnusedPhysics();  // 0x568510
 
-    float m_afUnk00[3];
-    float m_afUnk0c[3];
-    float m_afUnk18[3];
-    float m_fUnk24;
-    float m_afUnk28[6];
+    float m_afUnusedA[3];
+    float m_afUnusedB[3];
+    float m_afUnusedC[3];
+    float m_fUnused;
+    float m_afUnusedD[6];
   };
 
   CGfxDummy(const CStr& rcName = CStr(""));   // 0x50ED30
@@ -65,7 +64,7 @@ class CGfxDummy : public CGfxItemBase {
 
   // a render state for its picture
   void SetState(DWORD dwType, DWORD dwValue) {
-    for (unsigned int i = 0; i < m_cStates.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cStates.GetCount(); i++) {
       if (m_cStates[i].m_dwType == dwType) {
         m_cStates[i].m_dwValue = dwValue;
         return;
@@ -74,7 +73,7 @@ class CGfxDummy : public CGfxItemBase {
     SDummyState sState;
     sState.m_dwType = dwType;
     sState.m_dwValue = dwValue;
-    m_cStates.Add(1, &sState);
+    m_cStates.Add(1u, &sState);
   }
 
   DWORD m_dwShape;  // +0x204 EShape
@@ -84,16 +83,16 @@ class CGfxDummy : public CGfxItemBase {
   DWORD m_dwScale;    // +0x214 CDxDynamicMesh::EScale
   CStr m_cObjName;
   CStr m_cImage;
-  SRect m_sSrc;        // +0x230
-  SGfxColor m_sColor;  // +0x240
-  float m_fUnk244;     // in the files 5 for the logos on ships, else 0
-  uint32 m_uPart;      // +0x248 of the ship, 4: a shield
+  SRect m_sSrc;             // +0x230
+  SGfxColor m_sColor;       // +0x240
+  float m_fUnusedLogoSize;  // in the files 5 for the logos on ships, else 0
+  uint32 m_uPart;           // +0x248 of the ship, 4: a shield
   CVarArray<CDummyStates>
       m_cStageStates;                // +0x24C one list for each texture stage
   CVarArray<SDummyState> m_cStates;  // +0x260 render states
-  SUnk274 m_sUnk274;
+  SUnusedPhysics m_sUnusedPhysics;
 };
 
-typedef char CGfxDummySizeCheck[sizeof(CGfxDummy) == 0x2B4 ? 1 : -1];
+typedef char CGfxDummySizeCheck[sizeof(CGfxDummy) == 0x2B4u ? 1 : -1];
 
 #endif

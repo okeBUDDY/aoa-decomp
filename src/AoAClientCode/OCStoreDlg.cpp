@@ -2,31 +2,35 @@
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "StdAfx.h"
+#include "ClientComm.h"
 #include "AoAGame.h"
-// clang-format on
 #include "OCStoreDlg.hpp"
 #include "AoAAssert.hpp"
-#include "ClientComm.h"
 // decides the order of two register reloads.
 #include "KeyMgr.hpp"
+// clang-format on
 
+#define LOW_STOCK_PART 4u  // a store that has less than this part pays more
 #define IDC_OC_QUANTITY 0x473
 #define IDC_OC_DESCRIPTION 0x474
-#define IDC_OC_CREDITS 0x475
+#define IDC_STORE_CREDITS 0x475
 #define IDC_OC_TAB 0x498
 #define IDC_OC_SHIPS 0x49B
-#define IDC_OC_MISSILES 0x49C
+#define IDC_STORE_MISSILES 0x49C
 #define IDC_OC_PODS 0x49D
 #define IDC_OC_OWNED 0x49E
 #define IDC_OC_GUNS 0x49F
 #define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
 #define IDC_OC_BUY 0x4AA
 #define IDC_OC_SELL 0x4AB
-#define IDC_OC_ICON 0x4AC
+#define IDC_STORE_ICON 0x4AC
 #define IDC_OC_ITEM 0x4AD
-#define IDC_OC_PRICE 0x4AE
+#define IDC_STORE_PRICE 0x4AE
 #define IDC_OC_ITEM2 0x4AF
 #define IDC_OC_TOTAL 0x4B0
+#define STORE_FONT_HEIGHT 12
+#define ITEM_ICON_PLACE 1, 1  // inside its frame
+#define ITEM_ICON_SIZE 128, 128
 
 // GLOBAL: AOA_2_8_0 0x5E383C
 static COCStoreDlg* s_pStoreDlg;
@@ -46,19 +50,19 @@ COCStoreDlg::COCStoreDlg() {
   m_hPodList = NULL;
   m_hGunList = NULL;
   s_pStoreDlg = this;
-  sFont.lfHeight = 12;
+  sFont.lfHeight = STORE_FONT_HEIGHT;
   sFont.lfWidth = 0;
-  sFont.lfCharSet = 0;
-  sFont.lfClipPrecision = 0;
+  sFont.lfCharSet = 0u;
+  sFont.lfClipPrecision = 0u;
   sFont.lfEscapement = 0;
   strcpy(sFont.lfFaceName, "Georgia");
   sFont.lfItalic = FALSE;
   sFont.lfStrikeOut = FALSE;
   sFont.lfUnderline = FALSE;
   sFont.lfOrientation = 0;
-  sFont.lfOutPrecision = 0;
-  sFont.lfPitchAndFamily = 0;
-  sFont.lfQuality = 0;
+  sFont.lfOutPrecision = 0u;
+  sFont.lfPitchAndFamily = 0u;
+  sFont.lfQuality = 0u;
   sFont.lfWeight = FW_NORMAL;
   m_hFont = CreateFontIndirect(&sFont);
 }
@@ -91,7 +95,7 @@ void COCStoreDlg::FreeGdi() {
 
 // FUNCTION: AOA_2_8_0 0x475A70
 // ?Create@COCStoreDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
-void COCStoreDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg) {
+void COCStoreDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
   RECT sRect;
   POINT sTopLeft, sBottomRight;
   s_pStoreDlg = this;
@@ -122,84 +126,84 @@ void COCStoreDlg::OnInitDialog(HWND hWnd) {
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Ships";
-  sTab.lParam = 1;
-  TabCtrl_InsertItem(m_hTab, 0, &sTab);
+  sTab.lParam = STORETAB_SHIPS + 1;
+  TabCtrl_InsertItem(m_hTab, STORETAB_SHIPS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Missiles";
-  sTab.lParam = 2;
-  TabCtrl_InsertItem(m_hTab, 1, &sTab);
+  sTab.lParam = STORETAB_MISSILES + 1;
+  TabCtrl_InsertItem(m_hTab, STORETAB_MISSILES, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Pods";
-  sTab.lParam = 3;
-  TabCtrl_InsertItem(m_hTab, 2, &sTab);
+  sTab.lParam = STORETAB_PODS + 1;
+  TabCtrl_InsertItem(m_hTab, STORETAB_PODS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Guns";
-  sTab.lParam = 4;
-  TabCtrl_InsertItem(m_hTab, 3, &sTab);
+  sTab.lParam = STORETAB_GUNS + 1;
+  TabCtrl_InsertItem(m_hTab, STORETAB_GUNS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Sell";
-  sTab.lParam = 5;
-  TabCtrl_InsertItem(m_hTab, 4, &sTab);
+  sTab.lParam = STORETAB_SELL + 1;
+  TabCtrl_InsertItem(m_hTab, STORETAB_SELL, &sTab);
 
   m_hShipList = GetDlgItem(m_hWnd, IDC_OC_SHIPS);
-  m_hMissileList = GetDlgItem(m_hWnd, IDC_OC_MISSILES);
+  m_hMissileList = GetDlgItem(m_hWnd, IDC_STORE_MISSILES);
   m_hPodList = GetDlgItem(m_hWnd, IDC_OC_PODS);
   m_hGunList = GetDlgItem(m_hWnd, IDC_OC_GUNS);
   m_hOwnedList = GetDlgItem(m_hWnd, IDC_OC_OWNED);
 
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 150;
+  sColumn.cx = LIST_NAME_WIDTH;
   ListView_InsertColumn(m_hShipList, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hShipList, 1, &sColumn);
   sColumn.pszText = "Selling Price";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hShipList, 2, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 150;
+  sColumn.cx = LIST_NAME_WIDTH;
   ListView_InsertColumn(m_hMissileList, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hMissileList, 1, &sColumn);
   sColumn.pszText = "Selling Price";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hMissileList, 2, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 150;
+  sColumn.cx = LIST_NAME_WIDTH;
   ListView_InsertColumn(m_hPodList, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hPodList, 1, &sColumn);
   sColumn.pszText = "Selling Price";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hPodList, 2, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 150;
+  sColumn.cx = LIST_NAME_WIDTH;
   ListView_InsertColumn(m_hGunList, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hGunList, 1, &sColumn);
   sColumn.pszText = "Selling Price";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hGunList, 2, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 150;
+  sColumn.cx = LIST_NAME_WIDTH;
   ListView_InsertColumn(m_hOwnedList, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hOwnedList, 1, &sColumn);
   sColumn.pszText = "Buying Price";
-  sColumn.cx = 100;
+  sColumn.cx = LIST_COLUMN_WIDTH;
   ListView_InsertColumn(m_hOwnedList, 2, &sColumn);
 }
 
@@ -213,7 +217,7 @@ void COCStoreDlg::OnError(SOCReply* psReply) {
 // ?OnCredits@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnCredits(char* pcData, unsigned int uSize) {
   float* pfCredits = (float*)pcData;
-  SetDlgItemInt(m_hWnd, IDC_OC_CREDITS, (UINT)*pfCredits, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_STORE_CREDITS, (UINT)*pfCredits, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x475F50
@@ -227,19 +231,19 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
   SOCInventoryItem* psItems = (SOCInventoryItem*)pcData;
   for (int i = 0; i < iItems; i++) {
     SOCItem* psNew = new SOCItem;
-    m_cOwned.Add(1, &psNew);
+    m_cOwned.Add(1u, &psNew);
     strcpy(psNew->m_acBitmap, psItems[i].m_acBitmap);
     strcpy(psNew->m_acDescription, psItems[i].m_acDescription);
     float fDiscount = psItems[i].m_fDiscount;
     DWORD dwStock = psItems[i].m_dwStock;
     DWORD dwPrice = psItems[i].m_dwPrice;
     DWORD dwFullStock = psItems[i].m_dwFullStock;
-    if (dwStock == 0)
+    if (dwStock == 0u)
       fDiscount = fDiscount * 2;
-    else if (dwFullStock / dwStock > 4)
+    else if (dwFullStock / dwStock > LOW_STOCK_PART)
       fDiscount = fDiscount * 2;
     else
-      fDiscount = dwFullStock * fDiscount / (dwStock * 2);
+      fDiscount = dwFullStock * fDiscount / (dwStock * 2u);
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
@@ -250,11 +254,12 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
     ListView_SetItem(m_hOwnedList, &sItem);
     sItem.iSubItem = 1;
     // the original writes the numbers over the name in the reply buffer
-    itoa(psItems[i].m_iQuantity, sItem.pszText, 10);
+    itoa(psItems[i].m_iQuantity, sItem.pszText, DECIMAL_RADIX);
     ListView_InsertItem(m_hOwnedList, &sItem);
     ListView_SetItem(m_hOwnedList, &sItem);
     sItem.iSubItem = 2;
-    itoa((int)((float)dwPrice - (dwPrice * fDiscount)), sItem.pszText, 10);
+    itoa((int)((float)dwPrice - (dwPrice * fDiscount)), sItem.pszText,
+         DECIMAL_RADIX);
     ListView_InsertItem(m_hOwnedList, &sItem);
     ListView_SetItem(m_hOwnedList, &sItem);
   }
@@ -271,18 +276,18 @@ void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize) {
   ListView_DeleteAllItems(m_hShipList);
   SOCInventoryItem* psItems = (SOCInventoryItem*)pcData;
   for (int i = 0; i < iItems; i++) {
-    if (psItems[i].m_dwFullStock != 0) {
+    if (psItems[i].m_dwFullStock != 0u) {
       SOCItem* psNew = new SOCItem;
-      m_cShips.Add(1, &psNew);
+      m_cShips.Add(1u, &psNew);
       strcpy(psNew->m_acBitmap, psItems[i].m_acBitmap);
       strcpy(psNew->m_acDescription, psItems[i].m_acDescription);
       DWORD dwStock = psItems[i].m_dwStock;
       DWORD dwFullStock = psItems[i].m_dwFullStock;
       DWORD dwPrice = psItems[i].m_dwPrice;
       int iPrice;
-      if (dwStock != 0) {
-        if (dwFullStock / dwStock > 4)
-          iPrice = dwPrice * 2;
+      if (dwStock != 0u) {
+        if (dwFullStock / dwStock > LOW_STOCK_PART)
+          iPrice = dwPrice * 2u;
         else
           iPrice =
               (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
@@ -298,11 +303,11 @@ void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize) {
       ListView_SetItem(m_hShipList, &sItem);
       sItem.iSubItem = 1;
       // the original writes the numbers over the name in the reply buffer
-      itoa(psItems[i].m_dwStock, sItem.pszText, 10);
+      itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hShipList, &sItem);
       ListView_SetItem(m_hShipList, &sItem);
       sItem.iSubItem = 2;
-      itoa(iPrice, sItem.pszText, 10);
+      itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hShipList, &sItem);
       ListView_SetItem(m_hShipList, &sItem);
     } else
@@ -321,21 +326,21 @@ void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize) {
   ListView_DeleteAllItems(m_hMissileList);
   SOCInventoryItem* psItems = (SOCInventoryItem*)pcData;
   for (int i = 0; i < iItems; i++) {
-    if (psItems[i].m_dwFullStock != 0) {
+    if (psItems[i].m_dwFullStock != 0u) {
       DWORD dwStock = psItems[i].m_dwStock;
       DWORD dwFullStock = psItems[i].m_dwFullStock;
       DWORD dwPrice = psItems[i].m_dwPrice;
       int iPrice;
-      if (dwStock != 0) {
-        if (dwFullStock / dwStock > 4)
-          iPrice = dwPrice * 2;
+      if (dwStock != 0u) {
+        if (dwFullStock / dwStock > LOW_STOCK_PART)
+          iPrice = dwPrice * 2u;
         else
           iPrice =
               (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
       } else
         iPrice = 0;
       SOCItem* psNew = new SOCItem;
-      m_cMissiles.Add(1, &psNew);
+      m_cMissiles.Add(1u, &psNew);
       strcpy(psNew->m_acBitmap, psItems[i].m_acBitmap);
       strcpy(psNew->m_acDescription, psItems[i].m_acDescription);
       LVITEM sItem;
@@ -348,11 +353,11 @@ void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize) {
       ListView_SetItem(m_hMissileList, &sItem);
       sItem.iSubItem = 1;
       // the original writes the numbers over the name in the reply buffer
-      itoa(psItems[i].m_dwStock, sItem.pszText, 10);
+      itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hMissileList, &sItem);
       ListView_SetItem(m_hMissileList, &sItem);
       sItem.iSubItem = 2;
-      itoa(iPrice, sItem.pszText, 10);
+      itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hMissileList, &sItem);
       ListView_SetItem(m_hMissileList, &sItem);
     } else
@@ -371,14 +376,14 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize) {
   ListView_DeleteAllItems(m_hPodList);
   SOCInventoryItem* psItems = (SOCInventoryItem*)pcData;
   for (int i = 0; i < iItems; i++) {
-    if (psItems[i].m_dwFullStock != 0) {
+    if (psItems[i].m_dwFullStock != 0u) {
       DWORD dwStock = psItems[i].m_dwStock;
       DWORD dwFullStock = psItems[i].m_dwFullStock;
       DWORD dwPrice = psItems[i].m_dwPrice;
       int iPrice;
-      if (dwStock != 0) {
-        if (dwFullStock / dwStock > 4)
-          iPrice = dwPrice * 2;
+      if (dwStock != 0u) {
+        if (dwFullStock / dwStock > LOW_STOCK_PART)
+          iPrice = dwPrice * 2u;
         else
           iPrice =
               (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
@@ -386,7 +391,7 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize) {
         iPrice = 0;
       SOCItem* psNew = new SOCItem;
       memset(psNew, 0, sizeof(*psNew));
-      m_cPods.Add(1, &psNew);
+      m_cPods.Add(1u, &psNew);
       strcpy(psNew->m_acBitmap, psItems[i].m_acBitmap);
       strcpy(psNew->m_acDescription, psItems[i].m_acDescription);
       LVITEM sItem;
@@ -399,11 +404,11 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize) {
       ListView_SetItem(m_hPodList, &sItem);
       sItem.iSubItem = 1;
       // the original writes the numbers over the name in the reply buffer
-      itoa(psItems[i].m_dwStock, sItem.pszText, 10);
+      itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hPodList, &sItem);
       ListView_SetItem(m_hPodList, &sItem);
       sItem.iSubItem = 2;
-      itoa(iPrice, sItem.pszText, 10);
+      itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hPodList, &sItem);
       ListView_SetItem(m_hPodList, &sItem);
     } else
@@ -422,21 +427,21 @@ void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize) {
   ListView_DeleteAllItems(m_hGunList);
   SOCInventoryItem* psItems = (SOCInventoryItem*)pcData;
   for (int i = 0; i < iItems; i++) {
-    if (psItems[i].m_dwFullStock != 0) {
+    if (psItems[i].m_dwFullStock != 0u) {
       DWORD dwStock = psItems[i].m_dwStock;
       DWORD dwFullStock = psItems[i].m_dwFullStock;
       DWORD dwPrice = psItems[i].m_dwPrice;
       int iPrice;
-      if (dwStock != 0) {
-        if (dwFullStock / dwStock > 4)
-          iPrice = dwPrice * 2;
+      if (dwStock != 0u) {
+        if (dwFullStock / dwStock > LOW_STOCK_PART)
+          iPrice = dwPrice * 2u;
         else
           iPrice =
               (int)(dwPrice * ((float)dwFullStock / (float)dwStock * 0.5f));
       } else
         iPrice = 0;
       SOCItem* psNew = new SOCItem;
-      m_cGuns.Add(1, &psNew);
+      m_cGuns.Add(1u, &psNew);
       strcpy(psNew->m_acBitmap, psItems[i].m_acBitmap);
       strcpy(psNew->m_acDescription, psItems[i].m_acDescription);
       LVITEM sItem;
@@ -449,11 +454,11 @@ void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize) {
       ListView_SetItem(m_hGunList, &sItem);
       sItem.iSubItem = 1;
       // the original writes the numbers over the name in the reply buffer
-      itoa(psItems[i].m_dwStock, sItem.pszText, 10);
+      itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hGunList, &sItem);
       ListView_SetItem(m_hGunList, &sItem);
       sItem.iSubItem = 2;
-      itoa(iPrice, sItem.pszText, 10);
+      itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hGunList, &sItem);
       ListView_SetItem(m_hGunList, &sItem);
     } else
@@ -473,11 +478,11 @@ void COCStoreDlg::MakeIconDC(HDC hDC) {
 // ?DrawIcon@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::DrawIcon() {
   if (m_hIconBitmap) {
-    HDC hDC = GetDC(GetDlgItem(m_hWnd, IDC_OC_ICON));
+    HDC hDC = GetDC(GetDlgItem(m_hWnd, IDC_STORE_ICON));
     if (!m_hIconDC) s_pStoreDlg->MakeIconDC(hDC);
     RECT sRect;
     POINT sTopLeft, sBottomRight;
-    HWND hRectWnd = GetDlgItem(m_hWnd, IDC_OC_ICON);
+    HWND hRectWnd = GetDlgItem(m_hWnd, IDC_STORE_ICON);
 #line 619
     AOA_ASSERT(hRectWnd);
     GetWindowRect(hRectWnd, &sRect);
@@ -487,7 +492,8 @@ void COCStoreDlg::DrawIcon() {
     sBottomRight.y = sRect.bottom;
     ScreenToClient(m_hWnd, &sTopLeft);
     ScreenToClient(m_hWnd, &sBottomRight);
-    BitBlt(hDC, 1, 1, 128, 128, s_pStoreDlg->m_hIconDC, 0, 0, SRCCOPY);
+    BitBlt(hDC, ITEM_ICON_PLACE, ITEM_ICON_SIZE, s_pStoreDlg->m_hIconDC, 0, 0,
+           SRCCOPY);
     ReleaseDC(m_hWnd, hDC);
   }
 }
@@ -496,8 +502,8 @@ void COCStoreDlg::DrawIcon() {
 // ?ShowItem@COCStoreDlg@@QAEXHH@Z
 void COCStoreDlg::ShowItem(int iItem, int iTab) {
   LVITEM sItem;
-  char acName[60];
-  char acPrice[60];
+  char acName[OC_NAME_MAX];
+  char acPrice[OC_NAME_MAX];
   HWND hList;
   switch (iTab) {
     case OC_TAB_SHIPS:
@@ -532,31 +538,31 @@ void COCStoreDlg::ShowItem(int iItem, int iTab) {
       m_hWnd, IDC_OC_TOTAL,
       GetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, NULL, FALSE) * atoi(acPrice),
       FALSE);
-  SetDlgItemInt(m_hWnd, IDC_OC_PRICE, atoi(acPrice), FALSE);
+  SetDlgItemInt(m_hWnd, IDC_STORE_PRICE, atoi(acPrice), FALSE);
   switch (iTab) {
     case OC_TAB_SHIPS:
       LoadIcon(m_cShips[iItem]->m_acBitmap);
-      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0,
+      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0u,
                   (LPARAM)m_cShips[iItem]->m_acDescription);
       break;
     case OC_TAB_MISSILES:
       LoadIcon(m_cMissiles[iItem]->m_acBitmap);
-      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0,
+      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0u,
                   (LPARAM)m_cMissiles[iItem]->m_acDescription);
       break;
     case OC_TAB_PODS:
       LoadIcon(m_cPods[iItem]->m_acBitmap);
-      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0,
+      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0u,
                   (LPARAM)m_cPods[iItem]->m_acDescription);
       break;
     case OC_TAB_GUNS:
       LoadIcon(m_cGuns[iItem]->m_acBitmap);
-      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0,
+      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0u,
                   (LPARAM)m_cGuns[iItem]->m_acDescription);
       break;
     case OC_TAB_SELL:
       LoadIcon(m_cOwned[iItem]->m_acBitmap);
-      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0,
+      SendMessage(GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION), WM_SETTEXT, 0u,
                   (LPARAM)m_cOwned[iItem]->m_acDescription);
       break;
   }
@@ -566,8 +572,8 @@ void COCStoreDlg::ShowItem(int iItem, int iTab) {
 // FUNCTION: AOA_2_8_0 0x477340
 // ?ShowShips@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowShips() {
-  ListView_SetItemState(m_hShipList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-  ListView_SetItemState(m_hShipList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+  ListView_SetItemState(m_hShipList, 1, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
+  ListView_SetItemState(m_hShipList, 0, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
   ShowWindow(m_hGunList, SW_HIDE);
   ShowWindow(m_hPodList, SW_HIDE);
   ShowWindow(m_hShipList, SW_SHOW);
@@ -578,14 +584,14 @@ void COCStoreDlg::ShowShips() {
   EnableWindow(GetDlgItem(m_hWnd, IDC_OC_QUANTITY), FALSE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_BUY), SW_SHOWNORMAL);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_SELL), SW_HIDE);
-  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1u, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x477440
 // ?ShowPods@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowPods() {
-  ListView_SetItemState(m_hPodList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-  ListView_SetItemState(m_hPodList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+  ListView_SetItemState(m_hPodList, 1, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
+  ListView_SetItemState(m_hPodList, 0, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
   ShowWindow(m_hGunList, SW_HIDE);
   ShowWindow(m_hPodList, SW_SHOW);
   ShowWindow(m_hShipList, SW_HIDE);
@@ -596,14 +602,14 @@ void COCStoreDlg::ShowPods() {
   EnableWindow(GetDlgItem(m_hWnd, IDC_OC_QUANTITY), TRUE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_BUY), SW_SHOWNORMAL);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_SELL), SW_HIDE);
-  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1u, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x477540
 // ?ShowGuns@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowGuns() {
-  ListView_SetItemState(m_hGunList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-  ListView_SetItemState(m_hGunList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+  ListView_SetItemState(m_hGunList, 1, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
+  ListView_SetItemState(m_hGunList, 0, LVIS_FOCUSED | LVIS_SELECTED, LVIS_ALL);
   ShowWindow(m_hGunList, SW_SHOW);
   ShowWindow(m_hPodList, SW_HIDE);
   ShowWindow(m_hShipList, SW_HIDE);
@@ -614,14 +620,16 @@ void COCStoreDlg::ShowGuns() {
   EnableWindow(GetDlgItem(m_hWnd, IDC_OC_QUANTITY), TRUE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_BUY), SW_SHOWNORMAL);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_SELL), SW_HIDE);
-  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1u, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x477640
 // ?ShowMissiles@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowMissiles() {
-  ListView_SetItemState(m_hMissileList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-  ListView_SetItemState(m_hMissileList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+  ListView_SetItemState(m_hMissileList, 1, LVIS_FOCUSED | LVIS_SELECTED,
+                        LVIS_ALL);
+  ListView_SetItemState(m_hMissileList, 0, LVIS_FOCUSED | LVIS_SELECTED,
+                        LVIS_ALL);
   ShowWindow(m_hGunList, SW_HIDE);
   ShowWindow(m_hPodList, SW_HIDE);
   ShowWindow(m_hShipList, SW_HIDE);
@@ -632,14 +640,16 @@ void COCStoreDlg::ShowMissiles() {
   EnableWindow(GetDlgItem(m_hWnd, IDC_OC_QUANTITY), TRUE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_BUY), SW_SHOWNORMAL);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_SELL), SW_HIDE);
-  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1u, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x477740
 // ?ShowOwned@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowOwned() {
-  ListView_SetItemState(m_hOwnedList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-  ListView_SetItemState(m_hOwnedList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+  ListView_SetItemState(m_hOwnedList, 1, LVIS_FOCUSED | LVIS_SELECTED,
+                        LVIS_ALL);
+  ListView_SetItemState(m_hOwnedList, 0, LVIS_FOCUSED | LVIS_SELECTED,
+                        LVIS_ALL);
   ShowWindow(m_hGunList, SW_HIDE);
   ShowWindow(m_hPodList, SW_HIDE);
   ShowWindow(m_hShipList, SW_HIDE);
@@ -650,7 +660,7 @@ void COCStoreDlg::ShowOwned() {
   EnableWindow(GetDlgItem(m_hWnd, IDC_OC_QUANTITY), TRUE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_BUY), SW_HIDE);
   ShowWindow(GetDlgItem(m_hWnd, IDC_OC_SELL), SW_SHOWNORMAL);
-  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1u, FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x477840
@@ -676,7 +686,7 @@ void COCStoreDlg::Hide() {
 // FUNCTION: AOA_2_8_0 0x477980
 // ?StoreDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
-  char acItem[60];
+  char acItem[OC_NAME_MAX];
   WORD wId = LOWORD(wParam);
   WORD wNotify = HIWORD(wParam);
   NMLISTVIEW* psNotify = (NMLISTVIEW*)lParam;
@@ -696,7 +706,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
             return TRUE;
           }
           break;
-        case IDC_OC_MISSILES:
+        case IDC_STORE_MISSILES:
           if (psNotify->hdr.code == LVN_ITEMCHANGED && psNotify->iItem >= 0 &&
               (psNotify->uNewState & LVIS_SELECTED) && s_pStoreDlg != NULL) {
             s_pStoreDlg->ShowItem(psNotify->iItem, OC_TAB_MISSILES);
@@ -746,7 +756,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
       return FALSE;
     case WM_COMMAND:
       if (wId == IDC_OC_BUY) {
-        if (wNotify == 0) {
+        if (wNotify == 0u) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Buy(
@@ -755,7 +765,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
           return TRUE;
         }
       } else if (wId == IDC_OC_SELL) {
-        if (wNotify == 0) {
+        if (wNotify == 0u) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Sell(

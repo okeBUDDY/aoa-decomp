@@ -19,6 +19,8 @@
 #define IDC_MAKE_EXECUTIVE 0x557
 #define IDC_TRANSFER_LEADER 0x558  // "Transfer Wingleader Status"
 #define ROSTER_HANDLE_LEN 60
+#define HANDLE_COLUMN_WIDTH 80
+#define RANK_COLUMN_WIDTH 130
 
 // FUNCTION: AOA_2_8_0 0x403D30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
@@ -46,7 +48,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad) {
   cMembers = m_pcSquadMgr->FindSquadById(dwSquad)->GetMembers();
 
   CStr cRank;
-  for (unsigned int i = 0; i < cMembers.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cMembers.m_uCount; i++) {
     SNotifyKey cKey;
     if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, cMembers.m_pacList[i])) {
       CStr cHandle(cKey.m_cName);
@@ -92,10 +94,10 @@ BOOL CSquadRosterDlg::OnInitDialog() {
   LVCOLUMN sColumn;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Handle";
-  sColumn.cx = 80;
+  sColumn.cx = HANDLE_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
   sColumn.pszText = "Rank";
-  sColumn.cx = 130;
+  sColumn.cx = RANK_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 1, &sColumn);
 
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();

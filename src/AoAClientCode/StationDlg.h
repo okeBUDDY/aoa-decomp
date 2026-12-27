@@ -1,4 +1,4 @@
-// Station (lobby) dialog (IDD 0x80, ctor 0x408780). Name is a placeholder.
+// Station (lobby) dialog (IDD 0x80, ctor 0x408780).
 #ifndef STATIONDLG_H
 #define STATIONDLG_H
 

@@ -1,23 +1,51 @@
 // The bar at the top of the systems window: what the ship's power plant gives,
 // and the part of it that the other bars show
-// (original: D:\dv\aoa\src\AoAClientCode\SysPowerBar.cpp). Placeholder names.
+// (original: D:\dv\aoa\src\AoAClientCode\SysPowerBar.cpp).
 #ifndef SYSPOWERBAR_HPP
 #define SYSPOWERBAR_HPP
 
 #include "ShipSysBar.hpp"
 
-// The markers of the power bar.
+// The markers of the power bar and their colours.
+// an arrow
+#define ARROWMARK_TIP 0u
+#define ARROWMARK_MIDDLE 1u
+#define ARROWMARK_LOWER 2u
+#define ARROWMARK_BASE 3u
+#define ARROWMARK_COLORS 4u
+// an end of the part that the other bars show
+#define ENDMARK_CORE 0u
+#define ENDMARK_EDGE 1u
+#define ENDMARK_DARK 2u
+#define ENDMARK_LIGHT 3u
+#define ENDMARK_COLORS 4u
+// the part between them
+#define RANGEMARK_LINE 0u
+#define RANGEMARK_EDGE 1u
+#define RANGEMARK_COLORS 2u
+#define USED_TIP_COLOR 0xFFu, 0xE8u, 0x17u  // of the arrow for the power in use
+#define USED_MIDDLE_COLOR 0xA6u, 0x97u, 0x0Eu
+#define USED_LOWER_COLOR 0x4Fu, 0x48u, 0x07u
+#define WANT_TIP_COLOR 0x23u, 0xC2u, 0x00u  // for the power that is wanted
+#define WANT_MIDDLE_COLOR 0x17u, 0x80u, 0x00u
+#define WANT_LOWER_COLOR 0x2Cu, 0x4Cu, 0x25u
+#define POWERBAR_INNER_COLOR 0x35u, 0x2Fu, 0x28u  // inner frame, marks' edges
+#define END_CORE_COLOR 0x94u, 0x8Du, 0x00u
+#define END_DARK_COLOR 0x75u, 0x6Fu, 0x00u
+#define END_LIGHT_COLOR 0x50u, 0x57u, 0x50u
+#define RANGE_LINE_COLOR 0x46u, 0x4Cu, 0x46u
+
 // VTABLE: AOA_2_8_0 0x59526C
 class CPowerDividerMost : public CBarDivider  // : what the plant gives
 {
  public:
   CPowerDividerMost() {
-    m_cColors.Set(5, NULL);
-    m_cColors[0].SetRGB(0xCA, 0xA6, 0x3A);
-    m_cColors[1].SetRGB(0x7F, 0x80, 0x00);
-    m_cColors[2].SetRGB(0x3F, 0x37, 0x2F);
-    m_cColors[3].SetRGB(0x62, 0x4F, 0x0C);
-    m_cColors[4].SetRGB(0x3D, 0x31, 0x07);
+    m_cColors.Set(BARMARK_COLORS, NULL);
+    m_cColors[BARMARK_LINE].SetRGB(POWER_LINE_COLOR);
+    m_cColors[BARMARK_ENDS].SetRGB(POWER_ENDS_COLOR);
+    m_cColors[BARMARK_DIM_LINE].SetRGB(POWER_DIM_LINE_COLOR);
+    m_cColors[BARMARK_DIM_ENDS].SetRGB(POWER_DIM_ENDS_COLOR);
+    m_cColors[BARMARK_UNUSED].SetRGB(BARMARK_UNUSED_COLOR);
   }
   virtual bool ClearDirty();  // 0x432240
 };
@@ -27,11 +55,11 @@ class CPowerDividerUsed
 {
  public:
   CPowerDividerUsed() {
-    m_cColors.Set(4, NULL);
-    m_cColors[0].SetRGB(0xFF, 0xE8, 0x17);
-    m_cColors[1].SetRGB(0xA6, 0x97, 0x0E);
-    m_cColors[2].SetRGB(0x4F, 0x48, 0x07);
-    m_cColors[3].SetRGB(0x35, 0x2F, 0x28);
+    m_cColors.Set(ARROWMARK_COLORS, NULL);
+    m_cColors[ARROWMARK_TIP].SetRGB(USED_TIP_COLOR);
+    m_cColors[ARROWMARK_MIDDLE].SetRGB(USED_MIDDLE_COLOR);
+    m_cColors[ARROWMARK_LOWER].SetRGB(USED_LOWER_COLOR);
+    m_cColors[ARROWMARK_BASE].SetRGB(POWERBAR_INNER_COLOR);
   }
   virtual bool ClearDirty();  // 0x432250
 };
@@ -41,11 +69,11 @@ class CPowerDividerWant
 {
  public:
   CPowerDividerWant() {
-    m_cColors.Set(4, NULL);
-    m_cColors[0].SetRGB(0x23, 0xC2, 0x00);
-    m_cColors[1].SetRGB(0x17, 0x80, 0x00);
-    m_cColors[2].SetRGB(0x2C, 0x4C, 0x25);
-    m_cColors[3].SetRGB(0x35, 0x2F, 0x28);
+    m_cColors.Set(ARROWMARK_COLORS, NULL);
+    m_cColors[ARROWMARK_TIP].SetRGB(WANT_TIP_COLOR);
+    m_cColors[ARROWMARK_MIDDLE].SetRGB(WANT_MIDDLE_COLOR);
+    m_cColors[ARROWMARK_LOWER].SetRGB(WANT_LOWER_COLOR);
+    m_cColors[ARROWMARK_BASE].SetRGB(POWERBAR_INNER_COLOR);
   }
   virtual bool ClearDirty();  // 0x4323A0
 };
@@ -55,11 +83,11 @@ class CPowerDividerVisMin
 {
  public:
   CPowerDividerVisMin() {
-    m_cColors.Set(4, NULL);
-    m_cColors[0].SetRGB(0x94, 0x8D, 0x00);
-    m_cColors[1].SetRGB(0x35, 0x2F, 0x28);
-    m_cColors[2].SetRGB(0x75, 0x6F, 0x00);
-    m_cColors[3].SetRGB(0x50, 0x57, 0x50);
+    m_cColors.Set(ENDMARK_COLORS, NULL);
+    m_cColors[ENDMARK_CORE].SetRGB(END_CORE_COLOR);
+    m_cColors[ENDMARK_EDGE].SetRGB(POWERBAR_INNER_COLOR);
+    m_cColors[ENDMARK_DARK].SetRGB(END_DARK_COLOR);
+    m_cColors[ENDMARK_LIGHT].SetRGB(END_LIGHT_COLOR);
   }
   virtual bool ClearDirty();  // 0x4324C0
 };
@@ -68,11 +96,11 @@ class CPowerDividerVisMax : public CBarDivider  // : the right end
 {
  public:
   CPowerDividerVisMax() {
-    m_cColors.Set(4, NULL);
-    m_cColors[0].SetRGB(0x94, 0x8D, 0x00);
-    m_cColors[1].SetRGB(0x35, 0x2F, 0x28);
-    m_cColors[2].SetRGB(0x75, 0x6F, 0x00);
-    m_cColors[3].SetRGB(0x50, 0x57, 0x50);
+    m_cColors.Set(ENDMARK_COLORS, NULL);
+    m_cColors[ENDMARK_CORE].SetRGB(END_CORE_COLOR);
+    m_cColors[ENDMARK_EDGE].SetRGB(POWERBAR_INNER_COLOR);
+    m_cColors[ENDMARK_DARK].SetRGB(END_DARK_COLOR);
+    m_cColors[ENDMARK_LIGHT].SetRGB(END_LIGHT_COLOR);
   }
   virtual bool ClearDirty();  // 0x432740
 };
@@ -82,18 +110,20 @@ class CPowerDividerRange
 {
  public:
   CPowerDividerRange() {
-    m_cColors.Set(2, NULL);
-    m_cColors[0].SetRGB(0x46, 0x4C, 0x46);
-    m_cColors[1].SetRGB(0x35, 0x2F, 0x28);
+    m_cColors.Set(RANGEMARK_COLORS, NULL);
+    m_cColors[RANGEMARK_LINE].SetRGB(RANGE_LINE_COLOR);
+    m_cColors[RANGEMARK_EDGE].SetRGB(POWERBAR_INNER_COLOR);
   }
   virtual bool ClearDirty();  // 0x4329C0
 };
 
 // The colours of the power bar
-#define POWERBAR_GROUND 0
-#define POWERBAR_FRAME 1
-#define POWERBAR_FRAME_INNER 2
-#define POWERBAR_SIDES 3
+#define POWERBAR_GROUND 0u
+#define POWERBAR_FRAME 1u
+#define POWERBAR_FRAME_INNER 2u
+#define POWERBAR_SIDES 3u
+#define POWERBAR_UNUSED 4u
+#define POWERBAR_COLORS 5u
 
 // VTABLE: AOA_2_8_0 0x594F1C CShipSysView
 // VTABLE: AOA_2_8_0 0x594F38 CGfxWinBase
@@ -131,6 +161,6 @@ class CSysPowerBar
   float m_fVisMax;  // +0x1CC
 };
 
-typedef char CSysPowerBarSizeCheck[sizeof(CSysPowerBar) == 0x1D0 ? 1 : -1];
+typedef char CSysPowerBarSizeCheck[sizeof(CSysPowerBar) == 0x1D0u ? 1 : -1];
 
 #endif

@@ -1,7 +1,7 @@
 // The in-game chat windows with one player or a group (original:
 // D:\dv\aoa\src\AoAClientCode\GroupCommWin.cpp, 0x426430-0x4284D0, vtable
 // 0x594748). m_pcImgFrame, "Squad Table" and "GroupCommEditWin" are the
-// original's names, the others are placeholders.
+// original's names.
 #ifndef GROUPCOMMWIN_HPP
 #define GROUPCOMMWIN_HPP
 
@@ -27,15 +27,15 @@ class IGroupCommNotify {
 // One line of chat with its sender (0x24 bytes).
 struct SChatLine {
   SChatLine() {
-    m_dwDisp = 0;
-    m_dwFrom = 0;
+    m_dwDisposition = 0u;
+    m_dwFrom = 0u;
   }
 
-  CStr m_cName;        // +0x00
-  CStr m_cDisp;        // +0x0C the letter of a disposition, or a team
-  SGfxColor m_sColor;  // +0x18
-  DWORD m_dwDisp;      // +0x1C its disposition, 0 without one
-  DWORD m_dwFrom;      // +0x20 the sender's net ID, 0 for the game's own lines
+  CStr m_cName;           // +0x00
+  CStr m_cDisp;           // +0x0C the letter of a disposition, or a team
+  SGfxColor m_sColor;     // +0x18
+  DWORD m_dwDisposition;  // +0x1C its disposition, 0 without one
+  DWORD m_dwFrom;  // +0x20 the sender's net ID, 0 for the game's own lines
 };
 
 // What opened a private window (CPrivateChatWin::m_iOpenedBy)

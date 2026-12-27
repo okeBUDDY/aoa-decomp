@@ -1,5 +1,5 @@
 // The in-game mouse state (see GameWndMgr.hpp). No __FILE__ reference
-// survives; the file name is a placeholder.
+// survives.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -17,21 +17,21 @@ CGameWndMgr::CGameWndMgr() {
   m_iCursorY = 0;
   m_iLastX = 0;
   m_iLastY = 0;
-  m_dwMoveTime = 0;
+  m_dwMoveTime = 0u;
   m_bMoved = false;
   m_iWheel = 0;
   m_bWheelMoved = false;
   m_iOriginX = 0;
   m_iOriginY = 0;
-  m_dwButtons = 0;
+  m_dwButtons = 0u;
   m_sLeft.Clear();
   m_sRight.Clear();
   m_sMiddle.Clear();
   m_bChanged = false;
-  m_dwEventTime = 0;
+  m_dwEventTime = 0u;
   m_iLastEvent = 0;
   m_bShowCursor = false;
-  m_uHideDelay = 0;
+  m_uHideDelay = 0u;
   m_pcDragWin = 0;
   m_pcGrabWin = 0;
 }
@@ -50,7 +50,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
   DWORD dwNow;
   switch (uMsg) {
     case WM_LBUTTONDBLCLK:
-      m_sButtons.SetDouble(1);
+      m_sButtons.SetDouble(1u);
       m_sLeft.m_iX = m_iCursorX;
       m_sLeft.m_bDown = true;
       m_sLeft.m_bPressed = true;
@@ -61,7 +61,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_LBUTTONDOWN:
-      m_sButtons.SetLeft(1);
+      m_sButtons.SetLeft(1u);
       m_sLeft.m_iX = m_iCursorX;
       m_sLeft.m_bDown = true;
       m_sLeft.m_bPressed = true;
@@ -72,7 +72,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_RBUTTONDOWN:
-      m_sButtons.SetRight(1);
+      m_sButtons.SetRight(1u);
       m_sRight.m_iX = m_iCursorX;
       m_sRight.m_bDown = true;
       m_sRight.m_bPressed = true;
@@ -83,7 +83,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_MBUTTONDOWN:
-      m_sButtons.SetMiddle(1);
+      m_sButtons.SetMiddle(1u);
       m_sMiddle.m_iX = m_iCursorX;
       m_sMiddle.m_bDown = true;
       m_sMiddle.m_bPressed = true;
@@ -94,8 +94,8 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_LBUTTONUP:
-      m_sButtons.SetLeft(0);
-      m_sButtons.SetDouble(0);
+      m_sButtons.SetLeft(0u);
+      m_sButtons.SetDouble(0u);
       m_sLeft.m_bDown = false;
       dwNow = g_pcTime->m_dwNow;
       m_iLastEvent = MOUSE_EVENT_LEFT;
@@ -103,7 +103,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_RBUTTONUP:
-      m_sButtons.SetRight(0);
+      m_sButtons.SetRight(0u);
       m_sRight.m_bDown = false;
       dwNow = g_pcTime->m_dwNow;
       m_iLastEvent = MOUSE_EVENT_RIGHT;
@@ -111,7 +111,7 @@ void CGameWndMgr::OnButton(UINT uMsg) {
       m_dwEventTime = dwNow;
       break;
     case WM_MBUTTONUP:
-      m_sButtons.SetMiddle(0);
+      m_sButtons.SetMiddle(0u);
       m_sMiddle.m_bDown = false;
       dwNow = g_pcTime->m_dwNow;
       m_iLastEvent = MOUSE_EVENT_MIDDLE;
@@ -161,7 +161,7 @@ void CGameWndMgr::Tick() {
   m_bWheelMoved = false;
   m_iLastX = m_iCursorX;
   m_iLastY = m_iCursorY;
-  if (m_uHideDelay > 0 && m_dwButtons == 0 &&
+  if (m_uHideDelay > 0u && m_dwButtons == 0u &&
       g_pcTime->m_dwNow - m_dwEventTime > m_uHideDelay)
     m_bShowCursor = false;
 }

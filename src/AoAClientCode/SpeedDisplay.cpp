@@ -10,6 +10,23 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define WIN_SIZE 150, 14
+#define WIN_TOP 15  // of the screen
+#define FRAME_BORDER 4.0f
+#define BAR_HEIGHT 5
+#define BAR_SIDE_SPACE 28  // left and right of the bar, for the two numbers
+#define MAX_SPEED_RIGHT 26
+#define SPEED_LEFT 24  // from the right
+#define TEXT_TOP 2
+#define WIDEST_SPEED "6000"
+
+#define FRAME_COLOR 0x96181B26u
+#define BAR_COLOR 0xFF0064FFu
+#define BACK_COLOR 0xFF050523u
+#define MAX_SPEED_COLOR 0xFF868686u
+#define SPEED_COLOR 0xFFBBBBBBu
+#define FRAME_CORNERS 8
+
 // FUNCTION: AOA_2_8_0 0x47C5F0
 // ??0CSpeedDisplay@@QAE@XZ
 CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL) {
@@ -20,21 +37,21 @@ CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL) {
   m_iFrame = 0;
   m_iBack = 0;
   m_iBar = 0;
-  m_uMax = 0;
-  m_uSpeed = 0;
-  m_dwMaxText = 0;
-  m_dwSpeedText = 0;
-  m_dwFrameColor = 0x96181B26;
-  m_dwBarColor = 0xFF0064FF;
-  m_dwBackColor = 0xFF050523;
-  m_cList.Setup(true, true, false, 0);
+  m_uMax = 0u;
+  m_uSpeed = 0u;
+  m_dwMaxText = 0u;
+  m_dwSpeedText = 0u;
+  m_dwFrameColor = FRAME_COLOR;
+  m_dwBarColor = BAR_COLOR;
+  m_dwBackColor = BACK_COLOR;
+  m_cList.Setup(true, true, false, 0u);
   m_iFrame = m_cList.AddFrame(true);
   m_iBack = m_cList.Enable(true);
   m_iBar = m_cList.Enable(true);
-  m_cList.SetColor(m_iFrame, 8, m_dwFrameColor);
-  m_cList.SetColor(m_iBack, 4, m_dwBackColor);
-  m_cList.SetColor(m_iBar, 4, m_dwBarColor);
-  SetSize(150, 14);
+  m_cList.SetColor(m_iFrame, FRAME_CORNERS, m_dwFrameColor);
+  m_cList.SetColor(m_iBack, RECT_CORNERS, m_dwBackColor);
+  m_cList.SetColor(m_iBar, RECT_CORNERS, m_dwBarColor);
+  SetSize(WIN_SIZE);
   Show(true);
 }
 
@@ -59,9 +76,9 @@ void CSpeedDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages,
   m_pc3D = pc3D;
   m_pcImages = pcImages;
   MoveTo((int)(m_pc3D->m_pTarget->m_dwSurfWidth - m_sWindow.GetWidth()) >> 1,
-         15);
-  m_dwMaxText = pcText->CreateText("6000", DXFONT_SMALLEST, true, 0);
-  m_dwSpeedText = pcText->CreateText("6000", DXFONT_SMALLEST, true, 0);
+         WIN_TOP);
+  m_dwMaxText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
+  m_dwSpeedText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x47C8F0
@@ -79,28 +96,28 @@ void CSpeedDisplay::Layout() {
   if (m_pcTextMgr) {
     POINT sPos;
     if (m_dwMaxText) {
-      sPos.x = sRect.left + 26;
-      sPos.y = sRect.top + 2;
-      m_pcTextMgr->PlaceNumber(0, m_dwMaxText, m_uMax, 0xFF868686, 16, &sPos,
-                               false, DXTEXT_RIGHT);
+      sPos.x = sRect.left + MAX_SPEED_RIGHT;
+      sPos.y = sRect.top + TEXT_TOP;
+      m_pcTextMgr->PlaceNumber(0, m_dwMaxText, m_uMax, MAX_SPEED_COLOR,
+                               TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_RIGHT);
     }
     if (m_dwSpeedText) {
-      sPos.x = sRect.right - 24;
-      sPos.y = sRect.top + 2;
-      m_pcTextMgr->PlaceNumber(0, m_dwSpeedText, m_uSpeed, 0xFFBBBBBB, 16,
-                               &sPos, false, DXTEXT_LEFT);
+      sPos.x = sRect.right - SPEED_LEFT;
+      sPos.y = sRect.top + TEXT_TOP;
+      m_pcTextMgr->PlaceNumber(0, m_dwSpeedText, m_uSpeed, SPEED_COLOR,
+                               TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_LEFT);
     }
   }
-  int iMargin = (m_sWindow.GetHeight() - 5) >> 1;
-  sRect.left += 28;
-  sRect.right -= 28;
+  int iMargin = (m_sWindow.GetHeight() - BAR_HEIGHT) >> 1;
+  sRect.left += BAR_SIDE_SPACE;
+  sRect.right -= BAR_SIDE_SPACE;
   sRect.top += iMargin;
   sRect.bottom -= iMargin;
   unsigned int uWidth = sRect.GetWidth();
   m_cList.SetPosition(m_iBack, &sRect, 0, 1.0f);
   if (m_uMax) {
     unsigned int uBar = m_uSpeed * uWidth / m_uMax;
-    if (uBar < uWidth) sRect.right = sRect.left + uBar - 1;
+    if (uBar < uWidth) sRect.right = sRect.left + uBar - 1u;
   }
   sRect.top++;
   sRect.bottom--;
@@ -110,7 +127,7 @@ void CSpeedDisplay::Layout() {
 // FUNCTION: AOA_2_8_0 0x47CA90
 // ?OnWinMoved@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow) {
-  m_cList.SetFramePosition(m_iFrame, &m_sScreen, 4.0f, 0, 1.0f);
+  m_cList.SetFramePosition(m_iFrame, &m_sScreen, FRAME_BORDER, 0, 1.0f);
   Layout();
 }
 
@@ -118,7 +135,7 @@ void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow) {
 // ?OnWinSized@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CSpeedDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow,
                                SRect* psScreen) {
-  m_cList.SetFramePosition(m_iFrame, &m_sScreen, 4.0f, 0, 1.0f);
+  m_cList.SetFramePosition(m_iFrame, &m_sScreen, FRAME_BORDER, 0, 1.0f);
   Layout();
 }
 
@@ -128,16 +145,16 @@ void CSpeedDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   if (!m_pcTextMgr || !m_bVisible) return;
   m_pcImages->UnbindAll();
   CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-  pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
-  pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   if (bScene) piDevice->BeginScene();
-  m_cList.Draw(piDevice, 0);
+  m_cList.Draw(piDevice, 0u);
   if (bScene) piDevice->EndScene();
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);

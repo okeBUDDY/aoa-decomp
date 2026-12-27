@@ -1,6 +1,6 @@
 // 2D button window, 0x512BC0 to 0x512FF0.
 // (a file of its own: the exe calls functions of CGfxWin here that VC6 would
-// expand if they stood in this file; the name is a placeholder)
+// expand if they stood in this file; the name is)
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -9,22 +9,24 @@
 #include "GameWndMgr.hpp"
 #include "WinMgr.hpp"
 
+#define DEFAULT_REPEAT_DELAY 120u  // ms
+
 // FUNCTION: AOA_2_8_0 0x512BC0
 // ??0CWinBtn@@QAE@PBD@Z
 CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0) {
   if (pcName) SetName(pcName);
-  m_uUnk110 = 0;
-  m_bPressed = 0;
-  m_bDragX = 0;
-  m_bDragY = 0;
-  m_bSizeX = 0;
-  m_bSizeY = 0;
-  m_bGrabCursor = 0;
+  m_uUnusedB = 0u;
+  m_bPressed = 0u;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
+  m_bSizeX = 0u;
+  m_bSizeY = 0u;
+  m_bGrabCursor = 0u;
   Show(true);
   SetCanHover(true);
   m_iMode = BTNMODE_PUSH;
-  m_sTimes.m_dwUnk0 = 0;
-  m_sTimes.m_dwUnk4 = 120;
+  m_sTimes.m_dwUnusedStart = 0u;
+  m_sTimes.m_dwUnusedDelay = DEFAULT_REPEAT_DELAY;
   m_cBtnNotify.SetSimpleCopy(true);
 }
 
@@ -46,7 +48,7 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse) {
   if (pcMouse->m_bChanged) {
     bool bInside = HitTest(pcMouse->GetX(), pcMouse->GetY());
     if (m_iMode == BTNMODE_PUSH) {
-      if (pcHit && pcMouse->m_sButtons.m_bLeft == 1) {
+      if (pcHit && pcMouse->m_sButtons.m_bLeft == 1u) {
         if (m_bPressed) return pcHit;
         Press(true, bInside, true);
         return pcHit;
@@ -56,7 +58,7 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse) {
       return pcHit;
     }
     if (m_iMode == BTNMODE_TOGGLE)
-      if (pcHit && pcMouse->m_sButtons.m_bLeft == 1)
+      if (pcHit && pcMouse->m_sButtons.m_bLeft == 1u)
         Press(!m_bPressed, bInside, true);
   }
   return pcHit;
@@ -67,17 +69,17 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse) {
 void CWinBtn::Press(bool bDown, bool bInside, bool bNotify) {
   if (bDown) {
     if (!m_bPressed) {
-      m_bPressed = 1;
+      m_bPressed = 1u;
       OnPress(true, false);
       if (bNotify)
-        for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
+        for (unsigned int i = 0u; i < m_cBtnNotify.GetCount(); i++)
           m_cBtnNotify[i]->OnPress(this, true, false);
     }
   } else if (m_bPressed) {
-    m_bPressed = 0;
+    m_bPressed = 0u;
     OnPress(false, bInside);
     if (bNotify)
-      for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
+      for (unsigned int i = 0u; i < m_cBtnNotify.GetCount(); i++)
         m_cBtnNotify[i]->OnPress(this, false, bInside);
   }
 }
@@ -86,7 +88,7 @@ void CWinBtn::Press(bool bDown, bool bInside, bool bNotify) {
 // ?AddListener@CWinBtn@@QAEXPAVIWinBtnNotify@@PAVIWinNotify@@@Z
 void CWinBtn::AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify) {
   if (pcNotify) Attach(pcNotify);
-  for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cBtnNotify.GetCount(); i++)
     if (m_cBtnNotify[i] == pcBtnNotify) return;
-  m_cBtnNotify.Add(1, &pcBtnNotify);
+  m_cBtnNotify.Add(1u, &pcBtnNotify);
 }

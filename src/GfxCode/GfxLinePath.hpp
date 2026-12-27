@@ -1,6 +1,5 @@
 // The path that something has flown, as points joined by lines
 // (original: D:\dv\aoa\src\GfxCode\GfxLinePath.cpp, 0x510230-0x510C20).
-// Placeholder names.
 #ifndef GFXLINEPATH_HPP
 #define GFXLINEPATH_HPP
 
@@ -41,8 +40,8 @@ class CGfxLinePath {
     return &m_cPoints[iIndex];
   }
   SLinePathPoint* GetLast() {
-    if (m_cPoints.GetCount() == 0) return NULL;
-    m_iCur = m_cPoints.GetCount() - 1;
+    if (m_cPoints.GetCount() == 0u) return NULL;
+    m_iCur = m_cPoints.GetCount() - 1u;
     return &m_cPoints[m_iCur];
   }
   SLinePathPoint* GetNext() {
@@ -58,8 +57,8 @@ class CGfxLinePath {
   CVarArray<SLinePathPoint> m_cPoints;  // +0x04
   int m_iLast;                          // +0x18
   float m_fMinCos;  // +0x1C a sharper bend starts a new line
-  float m_fUnk20;
-  float m_fUnk24;
+  float m_fUnusedA;
+  float m_fUnusedB;
   int m_iCur;          // +0x28 the point that GetNext and GetPrev go on from
   DWORD m_dwMaxSpan;   // +0x2C a longer line is ended
   DWORD m_dwMaxAge;    // +0x30 older points are removed

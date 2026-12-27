@@ -20,6 +20,11 @@ REC=${RECCMP_VENV:-$(dirname "$ROOT")/ext/reccmp-venv}     # elsewhere: also set
 if [ ! -x "$REC/bin/reccmp-reccmp" ]; then
   mkdir -p "$(dirname "$REC")" && python3 -m venv "$REC" && "$REC/bin/pip" install -q reccmp==0.1.12
 fi
+# clang-format for tools/layout.py, in an environment of its own
+CFV=${CLANG_FORMAT_VENV:-$(dirname "$ROOT")/ext/cf-venv}   # elsewhere: also set CLANG_FORMAT to its bin/clang-format
+if [ ! -x "$CFV/bin/clang-format" ]; then
+  mkdir -p "$(dirname "$CFV")" && python3 -m venv "$CFV" && "$CFV/bin/pip" install -q clang-format==23.1.8
+fi
 mkdir -p "$ROOT/orig"
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/AoAClient.exe" "$ROOT/orig/" || true
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/ActiveSkin.ocx" "$ROOT/orig/" || true

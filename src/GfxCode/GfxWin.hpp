@@ -1,6 +1,6 @@
 // GfxCode 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp,
 // 0x510DA0- 0x512BA0, vtable 0x59EE50) and the button derived from it
-// (0x512BC0-0x5131C0, vtable 0x59EE78). Placeholder names except where log or
+// (0x512BC0-0x5131C0, vtable 0x59EE78). The original's names here: where log or
 // assert text names them.
 #ifndef GFXWIN_HPP
 #define GFXWIN_HPP
@@ -8,6 +8,8 @@
 #include "Rect.hpp"
 #include "Str.hpp"
 #include "VarArray.hpp"
+
+#define WIN_COLOR_OPAQUE 0xFFu  // the alpha of a color given without one
 
 class CDataStream;
 class CKeyMgr;
@@ -39,34 +41,34 @@ struct SWinSaved {
 class IWinNotify {
  public:
   virtual void OnWinName(SWinRef* pcRef, CStr* pcName) {}  // slot 0
-  virtual void Unknown1(int, int, int) {}
-  virtual void Unknown2(int, int) {}
+  virtual void OnUnusedEvent1(int, int, int) {}
+  virtual void OnUnusedEvent2(int, int) {}
   virtual void OnWinMoved(SWinRef* pcRef, SRect* psWindow) {}  // slot 3
   virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
   }  // slot 4
   virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {}  // slot 5
   virtual void OnWinMargins(SWinRef* pcRef, SRect* psMargins) {}     // slot 6
-  virtual void Unknown7(int, int) {}
-  virtual void Unknown8(int, int) {}
+  virtual void OnUnusedEvent7(int, int) {}
+  virtual void OnUnusedEvent8(int, int) {}
   virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn) {}  // slot 9
   virtual void OnWinFocus(SWinRef* pcRef, bool bOn) {}          // slot 10
   virtual void OnWinActivate(SWinRef* pcRef, bool bOn) {}       // slot 11
-  virtual void Unknown12(int) {}
-  virtual void Unknown13(int) {}
-  virtual void Unknown14(int) {}
-  virtual void Unknown15(int) {}
+  virtual void OnUnusedEvent12(int) {}
+  virtual void OnUnusedEvent13(int) {}
+  virtual void OnUnusedEvent14(int) {}
+  virtual void OnUnusedEvent15(int) {}
   virtual void OnWinHover(SWinRef* pcRef, bool bOn) {}  // slot 16
 };
 
 // 4-byte colour with an opaque default (AoA_Gfx.hpp's SGfxColor has the same
 // layout; this header stays free of the scene headers).
 struct SWinColor {
-  SWinColor() { m_ucAlpha = 0xFF; }
+  SWinColor() { m_ucAlpha = WIN_COLOR_OPAQUE; }
   SWinColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue) {
     m_ucRed = ucRed;
     m_ucGreen = ucGreen;
     m_ucBlue = ucBlue;
-    m_ucAlpha = 0xFF;
+    m_ucAlpha = WIN_COLOR_OPAQUE;
   }
   SWinColor(unsigned char ucRed, unsigned char ucGreen, unsigned char ucBlue,
             unsigned char ucAlpha) {
@@ -83,7 +85,7 @@ struct SWinColor {
     m_ucRed = ucRed;
     m_ucGreen = ucGreen;
     m_ucBlue = ucBlue;
-    m_ucAlpha = 0xFF;
+    m_ucAlpha = WIN_COLOR_OPAQUE;
   }
   void Scale(float f) {
     m_ucRed = (unsigned char)(m_ucRed * f + 0.5f);
@@ -200,56 +202,56 @@ class CGfxWin {
   unsigned char m_bCanFocus : 1;  //       bit 1
   unsigned char m_bCanActivate
       : 1;                        //      bit 2 also: takes keys while inactive
-  unsigned char m_bUnk4b3 : 1;    //       bit 3
+  unsigned char m_bUnusedA : 1;   //       bit 3
   unsigned char m_bCanHover : 1;  //       bit 4
   unsigned char m_bFocused : 1;   //       bit 5
   unsigned char m_bActive : 1;    //       bit 6
-  unsigned char m_bUnk4b7 : 1;    //       bit 7
+  unsigned char m_bUnusedB : 1;   //       bit 7
   unsigned char m_bDragX : 1;  // +0x05 bit 0 the mouse can drag it horizontally
   unsigned char m_bDragY : 1;  //       bit 1
   unsigned char m_bSizeX : 1;  //       bit 2 sizable, after the same flags of
                                //       CGfxWinBase; never read
   unsigned char m_bSizeY : 1;  //       bit 3
-  unsigned char m_bUnk5b4 : 1;            //       bit 4
+  unsigned char m_bUnusedC : 1;           //       bit 4
   unsigned char m_bRedrawOnActivate : 1;  // bit 5
   unsigned char m_bAutoHide : 1;  //       bit 6 hide after m_dwShowFor ms
   unsigned char m_bLimitX : 1;    //       bit 7 keep inside m_sLimits
   unsigned char m_bLimitY : 1;    // +0x06 bit 0
   unsigned char m_bResized : 1;   //       bit 1
-  unsigned char m_bUnk6b2 : 1;    //       bit 2
+  unsigned char m_bUnusedD : 1;   //       bit 2
   unsigned char m_bDirty : 1;     //       bit 3
   unsigned char m_bHover : 1;     //       bit 4 the mouse is over it
   unsigned char m_bGrabCursor
       : 1;  //       bit 5 the cursor moves along when dragged
   unsigned char m_bHoverAlone
-      : 1;                      //       bit 6 takes the hover from its siblings
-  unsigned char m_bUnk6b7 : 1;  //       bit 7
+      : 1;  //       bit 6 takes the hover from its siblings
+  unsigned char m_bUnusedE : 1;   //       bit 7
   unsigned char m_bLoadSize : 1;  // +0x07 bit 0 Read restores the size too
-  unsigned long m_uUnk08 : 7;     // +0x08
+  unsigned long m_uUnused : 7;    // +0x08
   SWinRef m_sRef;                 // +0x0C id, tag and name (+0x14)
   unsigned long m_dwShownAt;      // +0x20 when it was shown (0 = hidden)
   unsigned long m_dwShowFor;      // +0x24 auto-hide delay
-  unsigned long m_dwUnk28;        // +0x28
-  unsigned long m_dwUnk2c;        // +0x2C
+  unsigned long m_dwUnusedA;      // +0x28
+  unsigned long m_dwUnusedB;      // +0x2C
   SRect m_sLimits;                // +0x30
-  POINT m_sGrab;            // +0x40 cursor offset in the window while dragged
-  SIZE m_sMinSize;          // +0x48
-  SIZE m_sMaxSize;          // +0x50
-  SRect m_sBorder;          // +0x58
-  SWinColor m_sColor;       // +0x68
-  SWinColor m_sBackColor;   // +0x6C
-  SRect m_sMargins;         // +0x70
-  SRect m_sWindow;          // +0x80 in the parent's inner area
-  SRect m_sClient;          // +0x90 inside the border, from the window's origin
-  SRect m_sInner;           // +0xA0 inside the margins
-  SRect m_sScreen;          // +0xB0
-  SWinSaved m_sSaved;       // +0xC0
-  unsigned long m_dwUnkD4;  // +0xD4
-  CWinMgr* m_pcChildMgr;    // +0xD8 child windows, owned
-  CWinMgr* m_pcMgr;         // +0xDC the manager this window is in
-  CGfxWin* m_pcParent;      // +0xE0
+  POINT m_sGrab;           // +0x40 cursor offset in the window while dragged
+  SIZE m_sMinSize;         // +0x48
+  SIZE m_sMaxSize;         // +0x50
+  SRect m_sBorder;         // +0x58
+  SWinColor m_sColor;      // +0x68
+  SWinColor m_sBackColor;  // +0x6C
+  SRect m_sMargins;        // +0x70
+  SRect m_sWindow;         // +0x80 in the parent's inner area
+  SRect m_sClient;         // +0x90 inside the border, from the window's origin
+  SRect m_sInner;          // +0xA0 inside the margins
+  SRect m_sScreen;         // +0xB0
+  SWinSaved m_sSaved;      // +0xC0
+  unsigned long m_dwUnusedC;         // +0xD4
+  CWinMgr* m_pcChildMgr;             // +0xD8 child windows, owned
+  CWinMgr* m_pcMgr;                  // +0xDC the manager this window is in
+  CGfxWin* m_pcParent;               // +0xE0
   CVarArray<IWinNotify*> m_cNotify;  // +0xE4
-  CVarArray<void*> m_cUnkF8;         // +0xF8
+  CVarArray<void*> m_cUnused;        // +0xF8
 };
 
 // Button listener.
@@ -265,8 +267,8 @@ class IWinBtnNotify {
 
 // Two values of a button that nothing in the exe reads (roles unknown).
 struct SWinBtnTimes {
-  unsigned long m_dwUnk0;
-  unsigned long m_dwUnk4;  // 120 at first
+  unsigned long m_dwUnusedStart;
+  unsigned long m_dwUnusedDelay;  // 120 at first
 };
 
 // VTABLE: AOA_2_8_0 0x59EE78
@@ -282,8 +284,8 @@ class CWinBtn : public CGfxWin {
                    IWinNotify* pcNotify);  // 0x512ED0
 
   unsigned char m_bPressed : 1;  // +0x10C
-  unsigned char m_bUnk10c1 : 1;
-  unsigned long m_uUnk110 : 30;            // +0x110
+  unsigned char m_bUnusedF : 1;
+  unsigned long m_uUnusedB : 30;           // +0x110
   int m_iMode;                             // +0x114 BTNMODE_..
   SWinBtnTimes m_sTimes;                   // +0x118
   CVarArray<IWinBtnNotify*> m_cBtnNotify;  // +0x120

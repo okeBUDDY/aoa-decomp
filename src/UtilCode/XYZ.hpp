@@ -13,7 +13,7 @@ struct CXYZ_f {
   }
 };
 
-// Two floats that are read from a file together. Placeholder name.
+// Two floats that are read from a file together.
 struct SFloatPair {
   void Set(float fX, float fY) {
     x = fX;
@@ -27,7 +27,7 @@ struct CRGB_f {
   float r, g, b;
 };
 
-// A matrix as it is read from a file and written. Placeholder name.
+// A matrix as it is read from a file and written.
 struct CMatrix_f {
   float m[4][4];
 };

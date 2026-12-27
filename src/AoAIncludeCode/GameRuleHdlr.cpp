@@ -10,10 +10,10 @@
 // ??0CGameRuleHdlr@@QAE@XZ
 CGameRuleHdlr::CGameRuleHdlr() {
   m_pcTeams = NULL;
-  m_dwUnk08 = 0;
-  m_dwUnk0c = 0;
-  m_dwUnk10 = 0;
-  m_dwUnk00 = 0;
+  m_dwUnusedB = 0u;
+  m_dwUnusedC = 0u;
+  m_dwUnusedD = 0u;
+  m_dwUnusedA = 0u;
   m_bActive = false;
 }
 
@@ -32,9 +32,9 @@ void CGameRuleHdlr::RemoveAll() {
     delete m_pcTeams;
     m_pcTeams = pcNext;
   }
-  m_dwUnk08 = 0;
-  m_dwUnk0c = 0;
-  m_dwUnk10 = 0;
+  m_dwUnusedB = 0u;
+  m_dwUnusedC = 0u;
+  m_dwUnusedD = 0u;
   m_bActive = false;
 }
 

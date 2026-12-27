@@ -6,6 +6,9 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define KNOWN_STAGES 3u
+#define STAGE_STATE_COUNT 32u
+
 inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType) {
   if (dwStage >= m_cChanged.m_uCount) return -1;
   CMeshStates& rcChanged = m_cChanged[dwStage];
@@ -29,9 +32,9 @@ void CDxStageStates::Reset(DWORD dwStage) {
   if (m_pDevice == NULL || dwStage >= m_cDefaults.m_uCount) return;
   CMeshStates& rcChanged = m_cChanged[dwStage];
   CMeshStates& rcDefaults = m_cDefaults[dwStage];
-  for (unsigned int i = 0; i < rcChanged.m_uCount; i++) {
+  for (unsigned int i = 0u; i < rcChanged.m_uCount; i++) {
     SMeshState* psState = &rcDefaults[rcChanged[i].m_dwType];
-    if (psState->m_dwType != 0)
+    if (psState->m_dwType != 0u)
       m_pDevice->SetTextureStageState(
           dwStage, (D3DTEXTURESTAGESTATETYPE)psState->m_dwType,
           psState->m_dwValue);
@@ -50,7 +53,7 @@ int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates,
   CMeshStates& rcChanged = m_cChanged[dwStage];
   if (bReset) {
     unsigned int uCount = rcChanged.m_uCount;
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
       if (FindMeshState(*pcStates, rcChanged[iPlace].m_dwType) < 0) {
         SMeshState* psState = &rcDefaults[rcChanged[iPlace].m_dwType];
         m_pDevice->SetTextureStageState(
@@ -62,7 +65,7 @@ int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates,
         iPlace++;
     }
   }
-  for (unsigned int i = 0; i < pcStates->m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcStates->m_uCount; i++) {
     int iPlace = FindChanged(dwStage, (*pcStates)[i].m_dwType);
     if (rcDefaults[(*pcStates)[i].m_dwType].m_dwValue ==
         (*pcStates)[i].m_dwValue) {
@@ -178,20 +181,20 @@ void CDxStageStates::SetModulate(DWORD dwStage) {
 // FUNCTION: AOA_2_8_0 0x55F900
 // ?ReadDefaults@CDxStageStates@@QAEXXZ
 void CDxStageStates::ReadDefaults() {
-  m_cDefaults.SetSize(3);
+  m_cDefaults.SetSize(KNOWN_STAGES);
   m_cChanged.SetSize(m_cDefaults.m_uCount);
   CStr cUnused1;
   CStr cUnused2;
-  m_pDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-  m_pDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  m_pDevice->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  m_pDevice->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-  m_pDevice->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  m_pDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  m_pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  m_pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  for (unsigned int i = 0; i < m_cDefaults.m_uCount; i++) {
-    m_cDefaults[i].SetSize(32);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  m_pDevice->SetTextureStageState(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  for (unsigned int i = 0u; i < m_cDefaults.m_uCount; i++) {
+    m_cDefaults[i].SetSize(STAGE_STATE_COUNT);
     CMeshStates& rcDefaults = m_cDefaults[i];
     memset(rcDefaults.GetList(), 0, rcDefaults.GetCount() * sizeof(SMeshState));
     SMeshState sState;

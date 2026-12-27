@@ -6,12 +6,12 @@
 
 // FUNCTION: AOA_2_8_0 0x47C4D0
 // ??0CMentorStopGoal@@QAE@XZ
-CMentorStopGoal::CMentorStopGoal() { m_iUnk08 = 1; }
+CMentorStopGoal::CMentorStopGoal() { m_iUnused = 1; }
 
 // FUNCTION: AOA_2_8_0 0x47C4F0
 // ??0CMentorKillGoal@@QAE@XZ
 CMentorKillGoal::CMentorKillGoal() {
-  m_iUnk08 = 1;
+  m_iUnused = 1;
   m_bSeen = false;
 }
 

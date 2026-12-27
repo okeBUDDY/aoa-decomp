@@ -1,7 +1,7 @@
 // A target window of the flight view: name, distance, speeds and lock of a
 // target, a graph of its shields and damage and a rear or side view of it
 // (original: D:\dv\aoa\src\AoAClientCode\AoA_TgtWin.cpp, 0x41A2F0-0x41DFEF).
-// CAoATgtWin is the original's name (log text), the members are placeholders.
+// CAoATgtWin is the original's name (log text).
 #ifndef AOA_TGTWIN_HPP
 #define AOA_TGTWIN_HPP
 
@@ -48,7 +48,7 @@ struct STgtWinText {
 
 // The button of a target window: it turns the lock slider on
 // (CAoATgtWin::m_cBtns)
-#define TARGETBTN_LOCK 0
+#define TARGETBTN_LOCK 0u
 
 // VTABLE: AOA_2_8_0 0x5942EC IGfxSliderNotify
 // VTABLE: AOA_2_8_0 0x5942F0 IGfxBtnListener
@@ -147,13 +147,13 @@ class CAoATgtWin : public CGfxWinBase,
   SRect m_rcDisposition;          // +0x7D0 its letter
   SRect m_rcGraph;                // +0x7E0
   SRect m_rcSystem;               // +0x7F0
-  SRect m_rcUnk800;               // +0x800
+  SRect m_rcUnusedPart;           // +0x800
   SRect m_rcTime;                 // +0x810
-  SRect m_rcSpeed;                // +0x820
-  SRect m_rcClosing;              // +0x830
+  SRect m_rcClosing;              // +0x820
+  SRect m_rcSpeed;                // +0x830
   SRect m_rcDistance;             // +0x840
   SRect m_rcView;                 // +0x850
-  SRect m_rcDamage;               // +0x860
+  SRect m_rcECMShift;             // +0x860
   SRect m_rcLock;                 // +0x870
   SRect m_rcBounty;               // +0x880
   DWORD m_dwGround;               // +0x890
@@ -172,19 +172,19 @@ class CAoATgtWin : public CGfxWinBase,
   int m_iDisposition;       // +0x8B4
   STgtWinText m_sTime;      // +0x8B8
   STgtWinText m_sDistance;  // +0x8CC
-  STgtWinText m_sSpeed;     // +0x8E0
-  STgtWinText m_sClosing;   // +0x8F4
-  STgtWinText m_sDamage;    // +0x908
+  STgtWinText m_sClosing;   // +0x8E0
+  STgtWinText m_sSpeed;     // +0x8F4
+  STgtWinText m_sECMShift;  // +0x908
   STgtWinText m_sBounty;    // +0x91C
   SGfxPackedColor m_sText;  // +0x930
   SGfxPackedColor m_sGrid;  // +0x938
-  SGfxPackedColor m_sUnk940;             // +0x940
+  SGfxPackedColor m_sUnusedGreen;        // +0x940
   SGfxPackedColor m_sGraph;              // +0x948
   SGfxPackedColor m_sFocusGround;        // +0x950
   SGfxPackedColor m_sFocusText;          // +0x958
   CVarArray<SGfxPackedColor> m_cColors;  // +0x960
   int m_iShape;                          // +0x974 the ship's m_iBlipType
-  STgtWinText m_sUnk978;                 // +0x978
+  STgtWinText m_sUnused;                 // +0x978
   CGfxDropList m_cShapeList;             // +0x98C
   CGfxTgtBracket* m_pcBracket;           // +0xB00
   CGameShip* m_pcTarget;                 // +0xB04

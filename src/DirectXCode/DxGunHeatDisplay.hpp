@@ -1,5 +1,5 @@
 // The round heat gauges of the guns, on the left of the screen (original:
-// D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp). Placeholder names.
+// D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp).
 #ifndef DXGUNHEATDISPLAY_HPP
 #define DXGUNHEATDISPLAY_HPP
 
@@ -7,6 +7,8 @@
 #include "GfxWinBase.hpp"
 #include "LifeLinker.hpp"
 #include "LinkList.hpp"
+
+#define GAUGE_TEXT_RISE 4  // over a gauge's middle
 
 class CGunSystemData;
 class CShipSystemManager;
@@ -26,12 +28,12 @@ class CDxGunHeat  // 0x138 bytes
   POINT GetTextPos() const {
     POINT ptText;
     ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
-    ptText.y = (int)m_vPos.y - 4;
+    ptText.y = (int)m_vPos.y - GAUGE_TEXT_RISE;
     return ptText;
   }
   void Draw(IDirect3DDevice7* piDevice) {
-    m_cDisc.Draw(piDevice, 0);
-    m_cRing.Draw(piDevice, 0);
+    m_cDisc.Draw(piDevice, 0u);
+    m_cRing.Draw(piDevice, 0u);
   }
 
  private:

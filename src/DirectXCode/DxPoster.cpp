@@ -10,16 +10,16 @@
 #include "WinTypes.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5DE354
-unsigned int CDxPoster::s_uNextGroup = 1;
+unsigned int CDxPoster::s_uNextGroup = 1u;
 // GLOBAL: AOA_2_8_0 0x607850
 bool CDxPoster::s_bFrozen = false;
 
 // FUNCTION: AOA_2_8_0 0x53DCC0
 // ??0CDxPoster@@QAE@XZ
 CDxPoster::CDxPoster() {
-  m_dwFrame = 0;
+  m_dwFrame = 0u;
   m_bChanged = false;
-  m_dwUnk30 = 0;
+  m_dwUnused = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x53DD50
@@ -30,16 +30,16 @@ CDxPoster::~CDxPoster() {}
 // ?FindGroup@CDxPoster@@QAEPAUSDxPosterGroup@@IPBD_N@Z
 SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName,
                                      bool bAdd) {
-  if (uId != 0) {
-    for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
+  if (uId != 0u) {
+    for (unsigned int i = 0u; i < m_cGroups.m_uCount; i++)
       if (m_cGroups[i].m_uId == uId) return &m_cGroups[i];
   }
   if (pcName != NULL) {
-    for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cGroups.m_uCount; i++)
       if (m_cGroups[i].m_cName.Compare(pcName, false)) return &m_cGroups[i];
   }
   if (bAdd) {
-    SDxPosterGroup* psGroup = &m_cGroups[m_cGroups.Add(1, NULL)];
+    SDxPosterGroup* psGroup = &m_cGroups[m_cGroups.Add(1u, NULL)];
     psGroup->m_uId = s_uNextGroup++;
     psGroup->m_cName.Set(pcName);
     if (g_pcGfx->m_bActive)
@@ -58,15 +58,15 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
   uSlot++;
   pcQuad->m_uId = uSlot;
   pcQuad->m_cName = pcName;
-  m_cOrder.Add(SSortItem(0, uSlot));
-  SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
+  m_cOrder.Add(SSortItem(0u, uSlot));
+  SDxPosterGroup* psGroup = FindGroup(0u, pcTexture, true);
 #line 429
   AOA_ASSERT(psGroup);
   DWORD dwTexture = psGroup->m_dwTexture;
   pcQuad->m_dwTexture = dwTexture;
 
   SDxFVFLook sLook;
-  sLook.m_bUnk10 = true;
+  sLook.m_bUnusedSwitch = true;
   sLook.m_dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
   sLook.m_dwTexture = psGroup->m_dwTexture;
   CDxStageStates::MakeList(&sLook.m_acStageStates[0], true, true, false, true);
@@ -87,9 +87,9 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   pcQuad->m_uId = uSlot;
   const char* pcName = pcDummy->m_cName.Str();
   pcQuad->m_cName = pcName;
-  m_cOrder.Add(SSortItem(0, uSlot));
+  m_cOrder.Add(SSortItem(0u, uSlot));
   const char* pcTexture = pcDummy->m_cImage.Str();
-  SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
+  SDxPosterGroup* psGroup = FindGroup(0u, pcTexture, true);
 #line 457
   AOA_ASSERT(psGroup);
   DWORD dwTexture = psGroup->m_dwTexture;
@@ -110,12 +110,12 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   pcQuad->m_sColor = pcDummy->m_sColor;
 
   SDxFVFLook sLook;
-  sLook.m_bUnk10 = true;
+  sLook.m_bUnusedSwitch = true;
   DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
   sLook.m_dwFVF = dwFVF;
   DWORD dwLook = psGroup->m_dwTexture;
   sLook.m_dwTexture = dwLook;
-  for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++) {
+  for (unsigned int i = 0u; i < SDxFVFLook::ceTSSCount; i++) {
     const CSimpleVarArray<SMeshState>& rcStates =
         (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
     sLook.m_acStageStates[i] = rcStates;
@@ -141,7 +141,7 @@ void CDxPoster::Clear() {
 // FUNCTION: AOA_2_8_0 0x53E630
 // ?Show@CDxPoster@@QAEXI_N@Z
 void CDxPoster::Show(unsigned int uQuad, bool bShown) {
-  if (uQuad == 0) return;
+  if (uQuad == 0u) return;
   CDxQuad* pcQuad = GetQuad(uQuad);
   if (pcQuad != NULL) {
     pcQuad->m_bShown = bShown;

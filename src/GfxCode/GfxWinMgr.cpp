@@ -16,8 +16,8 @@ typedef CPtrDNode<CGfxWinBase> CGfxWinNode;
 // ??0CGfxWinMgr@@QAE@XZ
 CGfxWinMgr::CGfxWinMgr() {
   m_pcGfxEngine = NULL;
-  m_dwUnk18 = 0;
-  m_dwUnk1c = 0;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
   m_pcFocus = NULL;
 }
 
@@ -87,7 +87,7 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin) {
     delete pcNode;
     pcGfxWin->m_pcGfxEngine = 0;
     pcGfxWin->m_pcSurface = NULL;
-    pcGfxWin->m_dwUnke4 = 0;
+    pcGfxWin->m_dwUnusedInherited = 0u;
   }
 }
 
@@ -218,8 +218,8 @@ void CGfxWinMgr::RemoveAll() {
 }
 
 // What Write puts in front of the windows' data.
-#define WINMGRSETTINGSID 0x4188561D
-#define WINMGRSETTINGSVER 1
+#define WINMGRSETTINGSID 0x4188561Du
+#define WINMGRSETTINGSVER 1u
 
 // FUNCTION: AOA_2_8_0 0x4F2060
 // ?Write@CGfxWinMgr@@QAEXAAVCDataStream@@@Z
@@ -260,7 +260,7 @@ bool CGfxWinMgr::Read(CDataStream& rcStream) {
   rcStream.Read(uCount);
   CStr cName;
   CGfxWinBase cSkipped;  // takes the data of windows that are gone
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     cName.Read(rcStream);
     CGfxWinBase* pcWin = Find(cName);
     if (!pcWin) pcWin = &cSkipped;

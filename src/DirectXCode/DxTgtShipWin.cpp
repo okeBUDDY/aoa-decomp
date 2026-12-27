@@ -16,12 +16,21 @@
 #include "ResMgr.hpp"
 #include "TargetWindow.hpp"
 
+#define SHOWN_SIZE 10000.0f  // the diameter that near ships are shown at
+#define FAR_VIEW_PART 0.65f  // of the screen's height
+#define NEAR_VIEW_PART 0.5f
+#define VIEW_DIST_PART 0.75f
+#define SHIP_COLOR 0u, 50u, 255u, 128u
+#define SYSTEM_BOX_COLOR 255u, 50u, 180u, 50u
+#define TURRET_PICTURE_1 SFVFUV(0.0f, 0.0f), SFVFUV(0.25f, 0.25f)
+#define TURRET_PICTURE_2 SFVFUV(0.5f, 0.0f), SFVFUV(0.75f, 0.25f)
+
 extern CResMgr g_cResMgr;  // 0x5E4200
 
-#define ICON_TEXTURE "shiptgticons.tga"
-#define MARK_SIZE 32.0f   // of a system's mark
-#define MARK_SHOWN 16.0f  // the same on the screen, near and far
-#define MARK_COLOR 255, 0, 0
+#define SHIP_ICON_TEXTURE "shiptgticons.tga"
+#define SUBTARGET_MARK_SIZE 32.0f  // of a system's mark
+#define MARK_SHOWN 16.0f           // the same on the screen, near and far
+#define SUBTARGET_MARK_COLOR 255, 0, 0
 #define PICKED_COLOR 255, 255, 255
 #define FAR_RADIUS 800.0f  // ships that big are not shown as a model
 #define PICK_DIST 400.0f   // squared, in pixels
@@ -54,10 +63,10 @@ void CDxTgtShipWin::OnRestore() {
 }
 
 // Turns vectors into the axes of the frame, and adds its position if wanted.
-// CFrame has the same with other orders of the sums (placeholder name).
+// CFrame has the same with other orders of the sums.
 static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs,
                                unsigned int uNum, bool bMove) {
-  for (unsigned int i = 0; i < uNum; i++) {
+  for (unsigned int i = 0u; i < uNum; i++) {
     float fZ = ((pcFrame->m_vDir.z * pvVecs[i].z) +
                 (pcFrame->m_vDir.y * pvVecs[i].y)) +
                (pcFrame->m_vDir.x * pvVecs[i].x);
@@ -104,7 +113,7 @@ void CDxTgtShipWin::Update() {
   pcView->TransformBack(&vPos, false);
   int iBest = -1;
   float fBest = fViewDist * fViewDist;
-  unsigned int i = 0;
+  unsigned int i = 0u;
   while (i < cPoints.GetCount()) {
     float fZoom = fViewDist / (vPos.z + cPoints[i].z);
     float fX = (vPos.x + cPoints[i].x) * fZoom;
@@ -119,14 +128,14 @@ void CDxTgtShipWin::Update() {
   if (iBest >= 0) {
     pcWindow->Select(m_cPicks[iBest].m_pcSystem);
     if (m_iPick >= 0 && m_cPicks[m_iPick].m_pcQuad)
-      m_cPicks[m_iPick].m_pcQuad->SetColor(SGfxColor(MARK_COLOR));
+      m_cPicks[m_iPick].m_pcQuad->SetColor(SGfxColor(SUBTARGET_MARK_COLOR));
     if (m_cPicks[iBest].m_pcQuad)
       m_cPicks[iBest].m_pcQuad->SetColor(SGfxColor(PICKED_COLOR));
     m_iPick = iBest;
   }
 }
 
-// (placeholder names; the calls that the exe keeps show that small functions
+// (the calls that the exe keeps show that small functions
 // like these stood here)
 static inline unsigned int GetMeshId(CDxDynamicMesh* pcMesh) {
   return pcMesh->m_uId;
@@ -176,7 +185,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   if (m_pcLabel == pcGfxObj && !bAgain) return;
   if (!pcSystems) return;
   m_iPick = -1;
-  for (unsigned int i = 0; i < m_cModels.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cModels.GetCount(); i++)
     m_cMeshes.Remove(GetMeshId(m_cModels[i]));
   m_cModels.Empty();
   m_pcSystems = pcSystems;
@@ -196,23 +205,23 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
     m_bInPlace = true;
     m_cPlace = *pcWorld;
   } else
-    m_fScale = 10000.0f / (fRadius + fRadius);
+    m_fScale = SHOWN_SIZE / (fRadius + fRadius);
   m_vDir = (CVector&)psView->m_cFrame.m_vDir;
-  float fPart = fRadius > FAR_RADIUS ? 0.65f : 0.5f;
+  float fPart = fRadius > FAR_RADIUS ? FAR_VIEW_PART : NEAR_VIEW_PART;
   int iNewHeight = g_pcGfx->m_uHeight;
   float fHeight = fPart * iNewHeight;
   float fScaled = fRadius * m_fScale;
-  m_fDist = fScaled * fViewDist / (fHeight * 0.75f);
+  m_fDist = fScaled * fViewDist / (fHeight * VIEW_DIST_PART);
 
   CGfxDummy cDummy;
   CDxStageStates::MakePlainList(
-      (CVarArray<SMeshState>*)&cDummy.m_cStageStates[0], true);
+      (CVarArray<SMeshState>*)&cDummy.m_cStageStates[0u], true);
   cDummy.SetState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   cDummy.SetState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   cDummy.SetState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
   cDummy.SetState(D3DRENDERSTATE_LIGHTING, TRUE);
   SGfxColor sColor;
-  sColor.Set(0, 50, 255, 128);
+  sColor.Set(SHIP_COLOR);
   cDummy.m_sColor = sColor;
   cDummy.SetState(D3DRENDERSTATE_ZENABLE, TRUE);
   CGfxMeshNode* pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode;
@@ -232,12 +241,12 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = m_cMarks.Add("turret", ICON_TEXTURE, 0);
+      CDxQuad* pcQuad = m_cMarks.Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
-      pcQuad->SetSize(MARK_SIZE, MARK_SIZE);
-      pcQuad->SetUV(SFVFUV(0.0f, 0.0f), SFVFUV(0.25f, 0.25f));
-      pcQuad->SetColor(SGfxColor(MARK_COLOR));
+      pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
+      pcQuad->SetUV(TURRET_PICTURE_1);
+      pcQuad->SetColor(SGfxColor(SUBTARGET_MARK_COLOR));
       pcQuad->m_vPos = GetScaledPos(this, pcItem);
       pcQuad->SetSizeRange(MARK_SHOWN, MARK_SHOWN);
       m_cQuads.Add(pcQuad);
@@ -255,12 +264,12 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy) {
-      CDxQuad* pcQuad = m_cMarks.Add("turret", ICON_TEXTURE, 0);
+      CDxQuad* pcQuad = m_cMarks.Add("turret", SHIP_ICON_TEXTURE, 0u);
       pcQuad->m_bTurns = true;
       pcQuad->m_bUpright = true;
-      pcQuad->SetSize(MARK_SIZE, MARK_SIZE);
-      pcQuad->SetUV(SFVFUV(0.5f, 0.0f), SFVFUV(0.75f, 0.25f));
-      pcQuad->SetColor(SGfxColor(MARK_COLOR));
+      pcQuad->SetSize(SUBTARGET_MARK_SIZE, SUBTARGET_MARK_SIZE);
+      pcQuad->SetUV(TURRET_PICTURE_2);
+      pcQuad->SetColor(SGfxColor(SUBTARGET_MARK_COLOR));
       pcQuad->m_vPos = GetScaledPos(this, pcItem);
       pcQuad->SetSizeRange(MARK_SHOWN, MARK_SHOWN);
       m_cQuads.Add(pcQuad);
@@ -270,7 +279,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
       m_cPicks.Add(sPick);
       m_cPoints.Add(pcQuad->m_vPos);
       SGfxColor sBoxColor;
-      sBoxColor.Set(255, 50, 180, 50);
+      sBoxColor.Set(SYSTEM_BOX_COLOR);
       SetDummyColor(&cDummy, sBoxColor);
       cDummy.SetState(D3DRENDERSTATE_ZENABLE, FALSE);
       cDummy.SetState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
@@ -300,7 +309,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
 // ?WinChangedVisibile@CDxTgtShipWin@@UAEXPAUSWinRef@@_N@Z
 void CDxTgtShipWin::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
   if (bOn) SetShip(m_pcSystems, m_pcLabel, true);
-  for (unsigned int i = 0; i < m_cModels.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cModels.GetCount(); i++)
     m_cModels[i]->m_bOn = bOn;
-  for (i = 0; i < m_cQuads.GetCount(); i++) m_cQuads[i]->m_bShown = bOn;
+  for (i = 0u; i < m_cQuads.GetCount(); i++) m_cQuads[i]->m_bShown = bOn;
 }

@@ -1,5 +1,5 @@
 // Outerchange bank page: credits, inventory, transaction history and credit
-// transfers (OCBankDlg.cpp). The class name is a placeholder.
+// transfers (OCBankDlg.cpp).
 #ifndef OCBANKDLG_HPP
 #define OCBANKDLG_HPP
 
@@ -19,13 +19,14 @@ class COCBankDlg : public IOCNotify {
   virtual void OnTransactions(char* pcData, unsigned int uSize);  // 0x471DE0
   virtual void OnError(SOCReply* psReply);  // 0x4010F0 (folded)
   virtual void OnCredits(char* pcData, unsigned int uSize);  // 0x471CA0
-  virtual void Unknown20(DWORD dwArg);  // 0x4010F0 (folded), nothing calls it
+  virtual void OnUnusedEvent(
+      DWORD dwUnused);  // 0x4010F0 (folded), nothing calls it
 
-  void Create(HINSTANCE hInstance, HWND hParent, int iArg);  // 0x471A90
-  void OnInitDialog(HWND hWnd);                              // 0x471B40
-  void Hide();                                               // 0x472040
-  bool Transfer();  // expanded (placeholder name)
-  void Show();      // 0x47AB80 (shared by several dialogs)
+  void Create(HINSTANCE hInstance, HWND hParent, int iUnused);  // 0x471A90
+  void OnInitDialog(HWND hWnd);                                 // 0x471B40
+  void Hide();                                                  // 0x472040
+  bool Transfer();                                              // expanded
+  void Show();  // 0x47AB80 (shared by several dialogs)
 
   HWND m_hWnd;                    // +0x04
   HWND m_hHistoryList;            // +0x08

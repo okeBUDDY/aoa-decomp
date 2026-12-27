@@ -11,10 +11,19 @@
 #include "ObjectAI.hpp"
 // clang-format on
 
+#define UPDATE_SPREAD 10u  // only one in so many updates its lists at a time
+#define DEFAULT_RANGE 15000u
+#define DEFAULT_LEAST_RADIUS 100u
+#define LIST_GROW_BY 100u
+#define DEFAULT_MAX_SEEKERS 6u
+#define MOST_TARGETS 4u
+#define MOST_OBSTACLES 2u
+#define NEVER_HERE 9999999.0f  // s, of a ship that does not come nearer
+
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
 // m_cRules' values
-enum { RULE_FRIENDS = 3, RULE_UNK4 = 4 };
+enum { RULE_FRIENDS = 3, RULE_UNUSED = 4 };
 
 // SYNTHETIC: AOA_2_8_0 0x4E6DB0
 // $E
@@ -25,15 +34,15 @@ enum { RULE_FRIENDS = 3, RULE_UNK4 = 4 };
 // FUNCTION: AOA_2_8_0 0x4E6E40
 // ??1CUpdateCounter@@QAE@XZ
 // GLOBAL: AOA_2_8_0 0x5E42A0
-CUpdateCounter CTargetingAI::s_cCounter(10);
+CUpdateCounter CTargetingAI::s_cCounter(UPDATE_SPREAD);
 
-#define TARGET_SOON_TIME \
-  3.0f  // s, a ship that is here by then counts as in range
+// s, a ship that is here by then counts as in range
+#define TARGET_SOON_TIME 3.0f
 #define OBSTACLE_RADIUS 3000.0f  // larger things can hide a target
-#define SELF_BLOCK_RADIUS \
-  200.0f  // a ship smaller than this does not hide its own targets
-#define SIGHT_START_BACK \
-  10.0f  // the line of sight begins this much behind the seeker
+// a ship smaller than this does not hide its own targets
+#define SELF_BLOCK_RADIUS 200.0f
+// the line of sight begins this much behind the seeker
+#define SIGHT_START_BACK 10.0f
 #define SIGHT_TEST_DIST 500.0f
 
 // FUNCTION: AOA_2_8_0 0x4E6EE0
@@ -42,7 +51,7 @@ void OnObstacleRemoved(CGameShip* pcShip, void* uData) {
 #line 21
   AOA_ASSERT(uData);
   CTargetingAI* pcAI = (CTargetingAI*)uData;
-  for (unsigned int i = 0; i < pcAI->m_cObstacles.GetCount(); i++) {
+  for (unsigned int i = 0u; i < pcAI->m_cObstacles.GetCount(); i++) {
     if (pcAI->m_cObstacles[i].m_pcShip == pcShip) {
       pcAI->m_cObstacles.Remove(i, i);
       return;
@@ -76,26 +85,26 @@ CTargetingAI::CTargetingAI()
       m_cRules(true),
       m_cTeams(true),
       m_cUpdate(&s_cCounter) {
-  m_dwNow = 0;
-  m_dwUnk154 = 0;
-  m_bUnk138 = true;
+  m_dwNow = 0u;
+  m_dwUnusedB = 0u;
+  m_bUnused = true;
   m_bTurrets = false;
   m_bMissiles = true;
   m_bAllies = false;
-  m_dwRange = 15000;
-  m_dwMinRadius = 100;
-  m_dwUnk14c = 0;
-  m_cObstacles.SetGrowBy(100);
-  m_cTargets.SetGrowBy(100);
-  AddRule(RULE_UNK4);
-  m_uMaxSeekers = 6;
-  m_cTargetList.SetMost(4);
+  m_dwRange = DEFAULT_RANGE;
+  m_dwMinRadius = DEFAULT_LEAST_RADIUS;
+  m_dwUnusedA = 0u;
+  m_cObstacles.SetGrowBy(LIST_GROW_BY);
+  m_cTargets.SetGrowBy(LIST_GROW_BY);
+  AddRule(RULE_UNUSED);
+  m_uMaxSeekers = DEFAULT_MAX_SEEKERS;
+  m_cTargetList.SetMost(MOST_TARGETS);
   m_cTargetList.SetOthers(true);
   m_cTargetList.SetRemovalCallback(OnTargetRemoved, this);
-  m_cObstacleList.SetMost(2);
+  m_cObstacleList.SetMost(MOST_OBSTACLES);
   m_cObstacleList.SetOthers(true);
   m_cObstacleList.SetSelfs(true);
-  m_cObstacleList.SetType1(true);
+  m_cObstacleList.SetTurrets(true);
   m_cObstacleList.SetRemovalCallback(OnObstacleRemoved, this);
   m_cTargetList.Fill();
   m_cObstacleList.Fill();
@@ -128,7 +137,7 @@ void CTargetingAI::SetRange(DWORD dwRange) { m_dwRange = dwRange; }
 // FUNCTION: AOA_2_8_0 0x4E7A70
 // ?AddTeam@CTargetingAI@@QAEXK@Z
 void CTargetingAI::AddTeam(DWORD dwTeam) {
-  for (unsigned int i = 0; i < m_cTeams.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTeams.GetCount(); i++)
     if (m_cTeams[i] == dwTeam) return;
   m_cTeams.Add(dwTeam);
 }
@@ -136,7 +145,7 @@ void CTargetingAI::AddTeam(DWORD dwTeam) {
 // FUNCTION: AOA_2_8_0 0x4E7BA0
 // ?RemoveTeam@CTargetingAI@@QAEXK@Z
 void CTargetingAI::RemoveTeam(DWORD dwTeam) {
-  for (unsigned int i = 0; i < m_cTeams.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTeams.GetCount(); i++) {
     if (m_cTeams[i] == dwTeam) {
       m_cTeams.Remove(i, i);
       return;
@@ -147,7 +156,7 @@ void CTargetingAI::RemoveTeam(DWORD dwTeam) {
 // FUNCTION: AOA_2_8_0 0x4E7C90
 // ?AddSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
 void CTargetingAI::AddSeeker(CTargetSeeker* pcSeeker) {
-  for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cSeekers.GetCount(); i++)
     if (m_cSeekers[i] == pcSeeker) return;
   AddItem(m_cSeekers, NULL) = pcSeeker;
 }
@@ -155,7 +164,7 @@ void CTargetingAI::AddSeeker(CTargetSeeker* pcSeeker) {
 // FUNCTION: AOA_2_8_0 0x4E7DB0
 // ?RemoveSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
 void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker) {
-  for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cSeekers.GetCount(); i++) {
     if (m_cSeekers[i] == pcSeeker) {
       m_cSeekers[i]->m_pcTargeting = NULL;
       m_cSeekers.Remove(i, i);
@@ -198,17 +207,17 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
   CTeam* pcTeam = pcShip->m_pTeam;
   CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pcGfxObj;
   if (pcShip->m_bEnabled && pcShip->m_bActive && pcGfx) {
-    DWORD dwTeam = pcTeam ? pcTeam->m_dwTag : 0;
+    DWORD dwTeam = pcTeam ? pcTeam->m_dwTag : 0u;
     bool bFriend = false;
     unsigned int i;
-    for (i = 0; i < m_cTeams.GetCount(); i++) {
+    for (i = 0u; i < m_cTeams.GetCount(); i++) {
       if (m_cTeams[i] == dwTeam) {
         bFriend = true;
         break;
       }
     }
     bool bFriendsToo = false;
-    for (i = 0; i < m_cRules.GetCount(); i++) {
+    for (i = 0u; i < m_cRules.GetCount(); i++) {
       if (m_cRules[i] == RULE_FRIENDS) {
         bFriendsToo = true;
         break;
@@ -224,9 +233,9 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
       int iDist = (int)vDiff.GetLenDot();
       int iGap = ABS(iDist - m_iRadius - iRadius);
       float fSpeed = pcGfx->m_cNode.m_vVelocity.Dot(vDiff);
-      float fTime = fSpeed != 0.0f ? -(iDist / fSpeed) : 9999999.0f;
+      float fTime = fSpeed != 0.0f ? -(iDist / fSpeed) : NEVER_HERE;
       if ((DWORD)iGap < m_dwMaxGap || fTime < TARGET_SOON_TIME) {
-        for (i = 0; i < m_cTargets.GetCount(); i++) {
+        for (i = 0u; i < m_cTargets.GetCount(); i++) {
           if (m_cTargets[i].m_pcShip == pcShip) {
             CVector vToShip;
             vToShip.SetDiff(m_vPos, pcGfx->GetWorldPosRef());
@@ -237,9 +246,9 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
         }
         STargetShip& rsTarget = AddItem(m_cTargets, NULL);
         rsTarget.m_pcShip = pcShip;
-        rsTarget.m_uSeekers = 0;
+        rsTarget.m_uSeekers = 0u;
         rsTarget.m_bHidden = false;
-        rsTarget.m_dwTime = 0;
+        rsTarget.m_dwTime = 0u;
         SSortItem& rsItem = AddItem(m_cByDist, NULL);
         CVector vToShip;
         vToShip.SetDiff(m_vPos, pcGfx->GetWorldPosRef());
@@ -262,13 +271,13 @@ void CTargetingAI::UpdateObstacle(CGameShip* pcShip) {
     vDiff.SetDiff(pcGfx->m_cNode.GetPos(), m_vPos);
     int iDist = (int)vDiff.GetLenDot() - m_iRadius;
     if (iDist - (int)pcGfx->m_fRadius < (int)m_dwMaxGap) {
-      for (unsigned int i = 0; i < m_cObstacles.GetCount(); i++)
+      for (unsigned int i = 0u; i < m_cObstacles.GetCount(); i++)
         if (m_cObstacles[i].m_pcShip == pcShip) return;
       AddItem(m_cObstacles, NULL).m_pcShip = pcShip;
       return;
     }
   }
-  for (unsigned int i = 0; i < m_cObstacles.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cObstacles.GetCount(); i++) {
     if (m_cObstacles[i].m_pcShip == pcShip) {
       m_cObstacles.Remove(i, i);
       return;
@@ -317,7 +326,7 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget) {
   CVarArray<CVector> cDirs(true);
   cDirs.SetSize(m_cSeekers.GetCount());
   cByDist.SetGrowBy(m_cSeekers.GetCount());
-  for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cSeekers.GetCount(); i++) {
     CTargetSeeker* pcSeeker = m_cSeekers[i];
     if (pcSeeker->m_bFree) {
       CVector& rvDir = cDirs[i];
@@ -329,7 +338,7 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget) {
   }
   cByDist.Sort();
   const DWORD* pdwOrder = cByDist.m_pdwOrder;
-  for (i = 0; i < cByDist.GetCount(); i++) {
+  for (i = 0u; i < cByDist.GetCount(); i++) {
     SSortItem& rsItem = cByDist[pdwOrder[i]];
     unsigned int uSeeker = rsItem.m_dwData;
     CTargetSeeker* pcSeeker = m_cSeekers[uSeeker];
@@ -352,7 +361,7 @@ bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip,
   bool bOther = pcFrom != pcSelf;
   STargetShip* psTarget = NULL;
   bool bResult = false;
-  for (unsigned int i = 0; i < m_cTargets.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTargets.GetCount(); i++) {
     if (m_cTargets[i].m_pcShip == pcShip) {
       psTarget = &m_cTargets[i];
       CGfxItemBase* pcGfx = (CGfxItemBase*)psTarget->m_pcShip->m_pcGfxObj;
@@ -368,14 +377,14 @@ bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip,
           vStart -= vDir * SIGHT_START_BACK;
           psTarget->m_bHidden = IsBlocked(pcGfx, vStart, vDir, fDist + iRadius,
                                           bOther ? pcSelf : NULL);
-          psTarget->m_dwTime = 0;
+          psTarget->m_dwTime = 0u;
           if (!psTarget->m_bHidden) bResult = true;
         }
       }
       break;
     }
   }
-  if (bLeave && !bResult && psTarget && psTarget->m_uSeekers > 0)
+  if (bLeave && !bResult && psTarget && psTarget->m_uSeekers > 0u)
     psTarget->m_uSeekers--;
   return bResult;
 }
@@ -384,15 +393,15 @@ bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip,
 // ?ChangeTarget@CTargetingAI@@QAEXPAVCGameShip@@0@Z
 void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld) {
   if (pcOld && pcOld != pcNew) {
-    for (unsigned int i = 0; i < m_cTargets.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cTargets.GetCount(); i++) {
       if (m_cTargets[i].m_pcShip == pcOld) {
         STargetShip& rsTarget = m_cTargets[i];
-        if (rsTarget.m_uSeekers > 0) rsTarget.m_uSeekers--;
+        if (rsTarget.m_uSeekers > 0u) rsTarget.m_uSeekers--;
         break;
       }
     }
   }
-  for (unsigned int i = 0; i < m_cTargets.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTargets.GetCount(); i++) {
     if (m_cTargets[i].m_pcShip == pcNew) {
       STargetShip& rsTarget = m_cTargets[i];
       rsTarget.m_uSeekers++;
@@ -410,10 +419,10 @@ bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart,
                              CGfxItemBase* pcSelf) {
   CGfxHitTest cTest;
   cTest.m_fMaxDist = SIGHT_TEST_DIST;
-  cTest.m_dwKinds |= 1;
+  cTest.m_dwKinds |= 1u;
   cTest.m_bSpheres = false;
   if (pcSelf && pcSelf->HitTest(rvStart, rvDir, fDist, &cTest)) return true;
-  for (unsigned int i = 0; i < m_cObstacles.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cObstacles.GetCount(); i++) {
     CGfxItemBase* pcGfx =
         (CGfxItemBase*)m_cObstacles.GetList()[i].m_pcShip->m_pcGfxObj;
     if (pcGfx && pcGfx != pcTarget &&

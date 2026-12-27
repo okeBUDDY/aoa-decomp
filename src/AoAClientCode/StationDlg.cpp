@@ -13,7 +13,7 @@ void __cdecl operator delete(void* pvMem) throw();
 
 // FUNCTION: AOA_2_8_0 0x408780
 CStationDlg::CStationDlg()
-    : CMyDialog(0),
+    : CMyDialog(0u),
       m_pcChatDlg(new CStationChatDlg(NULL)),
       m_pcSquadsDlg(new CSquadsDlg(NULL)) {}
 
@@ -137,10 +137,11 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 
 #define STATION_WIDTH 575
 #define STATION_HEIGHT 400
-#define LABEL_TEXT_LEN 32  // longest text the skin's labels get
+#define LABEL_TEXT_LEN 32u  // longest text the skin's labels get
 #define LISTS_BACK_COLOR RGB(75, 75, 75)
 #define LISTS_TEXT_COLOR RGB(0, 255, 64)
-#define STATION_TIMER 0xABCD0001
+#define STATION_TIMER_TIME 5u  // ms
+#define STATION_TIMER 0xABCD0001u
 
 // FUNCTION: AOA_2_8_0 0x408960
 // ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
@@ -357,11 +358,11 @@ BOOL CStationDlg::OnInitDialog() {
   pForm->get_SkinObject(&pReleaseInfo);
   pReleaseInfo->raw_FindObject(L"ReleaseInfo", &pReleaseInfo);
 
-  char acText[255];
+  char acText[TEXT_LEN - 1];
   WCHAR awcText[LABEL_TEXT_LEN];
   strcpy(acText, g_cLoginInfo.m_cName.Str());
-  for (unsigned int i = 0; i < LABEL_TEXT_LEN; i++) {
-    if (i == LABEL_TEXT_LEN - 1)
+  for (unsigned int i = 0u; i < LABEL_TEXT_LEN; i++) {
+    if (i == LABEL_TEXT_LEN - 1u)
       awcText[i] = 0;
     else
       awcText[i] = acText[i];
@@ -386,7 +387,7 @@ BOOL CStationDlg::OnInitDialog() {
   ShowOptionsPage(SW_HIDE);
   ShowProfilePage(SW_HIDE);
   CMyDialog::OnInitDialog();
-  SetTimer(STATION_TIMER, 5, NULL);
+  SetTimer(STATION_TIMER, STATION_TIMER_TIME, NULL);
   return TRUE;
 }
 

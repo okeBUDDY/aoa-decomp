@@ -14,10 +14,22 @@
 #include "ResMgr.hpp"
 #include "Timer.hpp"
 
+// How an object flies until its type is read.
+#define DEFAULT_MAX_SPEED 900u
+#define DEFAULT_ACCEL 300u
+#define DEFAULT_TURN_RATE 45u  // degrees a second, also its acceleration
+#define DEFAULT_UNUSED_LIMIT 100
+// The versions of a saved type: before SCENEOBJDATA_VER a plain number, since
+// then minor versions.
+#define OLD_OBJECT_VER_FIRST 1u         // with SOldFlightLimits
+#define OLD_OBJECT_VER_LIMITS 2u        // with SFlightLimits
+#define OLD_OBJECT_VER_UNUSED_SAVED 3u  // m_uUnusedSaved behind the systems
+#define OBJECT_VER_SERIAL 5u
+
 extern CResMgr g_cResMgr;  // 0x5E4200
 
 // GLOBAL: AOA_2_8_0 0x5DA3E0
-static unsigned int s_uNextSerial = 1;
+static unsigned int s_uNextSerial = 1u;
 
 // SYNTHETIC: AOA_2_8_0 0x4D0150
 // ??_GCSceneObj@@UAEPAXI@Z
@@ -26,12 +38,12 @@ static unsigned int s_uNextSerial = 1;
 // ??0CSceneObj@@QAE@PBD@Z
 CSceneObj::CSceneObj(const char* pcName) {
   m_iObjClass = 0;
-  m_uRole = 0;
-  m_uMass = 0;
-  m_dwUnk180 = 0;
+  m_uRole = 0u;
+  m_uMass = 0u;
+  m_dwUnused = 0u;
   m_sLimits.Clear();
-  m_sUnk124.Clear();
-  m_uUnk174 = 0;
+  m_sReserved.Clear();
+  m_uUnusedSaved = 0u;
   if (pcName) m_cTypeName = pcName;
   m_uSerial = s_uNextSerial;
   s_uNextSerial++;
@@ -47,15 +59,15 @@ void CSceneObj::CopyFrom(CSceneObj* pcSrc, bool bSerial) {
   m_cTypeName = pcSrc->m_cTypeName;
   m_iObjClass = pcSrc->m_iObjClass;
   m_sLimits = pcSrc->m_sLimits;
-  m_sUnk124 = pcSrc->m_sUnk124;
+  m_sReserved = pcSrc->m_sReserved;
   m_cModel = pcSrc->m_cModel;
   m_cNation = pcSrc->m_cNation;
   m_iMaker = pcSrc->m_iMaker;
-  m_cUnk14c = pcSrc->m_cUnk14c;
+  m_cUnusedText = pcSrc->m_cUnusedText;
   m_cGfxName = pcSrc->m_cGfxName;
   m_uMass = pcSrc->m_uMass;
   m_uRole = pcSrc->m_uRole;
-  m_uUnk174 = pcSrc->m_uUnk174;
+  m_uUnusedSaved = pcSrc->m_uUnusedSaved;
   m_cTitle = pcSrc->m_cTitle;
   if (bSerial) m_uSerial = pcSrc->m_uSerial;
   CShipSystemManager::CopyFrom(pcSrc, false);
@@ -72,20 +84,20 @@ void CSceneObj::SetGfxObj(CGfxObj* pcGfx) {
 void CSceneObj::Reset() {
   m_iObjClass = 0;
   m_sLimits.Clear();
-  m_sUnk124.Clear();
+  m_sReserved.Clear();
   m_cModel.Free();
   m_cNation.Free();
   m_iMaker = 0;
-  m_cUnk14c.Free();
+  m_cUnusedText.Free();
   m_cGfxName.Free();
   RemoveAllSystems();
-  m_uUnk174 = 0;
-  m_sLimits.m_usMaxSpeed = 900;
-  m_sLimits.m_usAccel = 300;
-  m_sLimits.m_usTurnAccelX = m_sLimits.m_usTurnRateX = 45;
-  m_sLimits.m_usTurnAccelY = m_sLimits.m_usTurnRateY = 45;
-  m_sLimits.m_usTurnAccelZ = m_sLimits.m_usTurnRateZ = 45;
-  m_sLimits.m_iUnk10 = 100;
+  m_uUnusedSaved = 0u;
+  m_sLimits.m_usMaxSpeed = DEFAULT_MAX_SPEED;
+  m_sLimits.m_usAccel = DEFAULT_ACCEL;
+  m_sLimits.m_usTurnAccelX = m_sLimits.m_usTurnRateX = DEFAULT_TURN_RATE;
+  m_sLimits.m_usTurnAccelY = m_sLimits.m_usTurnRateY = DEFAULT_TURN_RATE;
+  m_sLimits.m_usTurnAccelZ = m_sLimits.m_usTurnRateZ = DEFAULT_TURN_RATE;
+  m_sLimits.m_iUnusedLimit = DEFAULT_UNUSED_LIMIT;
 }
 
 // FUNCTION: AOA_2_8_0 0x4D04F0
@@ -99,7 +111,7 @@ void CSceneObj::Read(CDataStream& rcStream) {
 #line 414
   AOA_ASSERT(uID == SCENEOBJDATA_ID);
   rcStream.Read(uVer);
-  if ((uVer & 0xFFFF0000) != 0x10000) {
+  if (VERSION_MAJOR(uVer) != VERSION_MAJOR(SCENEOBJDATA_VER)) {
     ReadOld(rcStream, uVer);
     return;
   }
@@ -108,19 +120,19 @@ void CSceneObj::Read(CDataStream& rcStream) {
   m_cTypeName.Read(rcStream);
   m_cModel.Read(rcStream);
   m_cNation.Read(rcStream);
-  m_cUnk14c.Read(rcStream);
+  m_cUnusedText.Read(rcStream);
   m_cGfxName.Read(rcStream);
   rcStream.Read(m_uRole);
   rcStream.Read(m_uMass);
   rcStream.ReadData(&m_sLimits, sizeof(m_sLimits));
-  rcStream.ReadData(&m_sUnk124, sizeof(m_sUnk124));
+  rcStream.ReadData(&m_sReserved, sizeof(m_sReserved));
   CShipSystemManager::Read(rcStream);
-  rcStream.Read(m_uUnk174);
+  rcStream.Read(m_uUnusedSaved);
   rcStream.Read(m_cTitle);
   uint32 uMaker;
   rcStream.Read(uMaker);
   m_iMaker = uMaker;
-  if ((uVer & 0xFFFF) >= 5) rcStream.Read(m_uSerial);
+  if (VERSION_MINOR(uVer) >= OBJECT_VER_SERIAL) rcStream.Read(m_uSerial);
   LoadSystemTypes();
 }
 
@@ -133,14 +145,14 @@ void CSceneObj::Write(CDataStream& rcStream) {
   rcStream.Write(m_cTypeName);
   rcStream.Write(m_cModel);
   rcStream.Write(m_cNation);
-  rcStream.Write(m_cUnk14c);
+  rcStream.Write(m_cUnusedText);
   rcStream.Write(m_cGfxName);
   rcStream.Write(m_uRole);
   rcStream.Write(m_uMass);
   rcStream.WriteData(&m_sLimits, sizeof(m_sLimits));
-  rcStream.WriteData(&m_sUnk124, sizeof(m_sUnk124));
+  rcStream.WriteData(&m_sReserved, sizeof(m_sReserved));
   CShipSystemManager::Write(rcStream);
-  rcStream.Write(m_uUnk174);
+  rcStream.Write(m_uUnusedSaved);
   rcStream.Write(m_cTitle);
   rcStream.Write((uint32)m_iMaker);
   rcStream.Write(m_uSerial);
@@ -149,7 +161,7 @@ void CSceneObj::Write(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4D08E0
 // ?ReadOld@CSceneObj@@QAE_NAAVCDataStream@@I@Z
 bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer) {
-  if (uVer == 1) {
+  if (uVer == OLD_OBJECT_VER_FIRST) {
     uint32 uUnused;
     rcStream.Read(uUnused);
     uint32 uClass;
@@ -160,7 +172,7 @@ bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer) {
     m_cNation.Read(rcStream);
     CStr cUnused;
     cUnused.Read(rcStream);
-    m_cUnk14c.Read(rcStream);
+    m_cUnusedText.Read(rcStream);
     m_cGfxName.Read(rcStream);
     rcStream.Read(m_uRole);
     rcStream.Read(m_uMass);
@@ -174,11 +186,12 @@ bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer) {
     m_sLimits.m_usTurnAccelY = sOld.m_usTurnAccelY;
     m_sLimits.m_usTurnRateX = sOld.m_usTurnRateX;
     m_sLimits.m_usTurnAccelX = sOld.m_usTurnAccelX;
-    m_sLimits.m_iUnk10 = sOld.m_iUnk14;
-    rcStream.ReadData(GetUnk124(), sizeof(m_sUnk124));
+    m_sLimits.m_iUnusedLimit = sOld.m_iUnusedLimit;
+    rcStream.ReadData(GetReserved(), sizeof(m_sReserved));
     CShipSystemManager::Read(rcStream);
     return true;
-  } else if (uVer == 2 || uVer == 3) {
+  } else if (uVer == OLD_OBJECT_VER_LIMITS ||
+             uVer == OLD_OBJECT_VER_UNUSED_SAVED) {
     uint32 uUnused;
     rcStream.Read(uUnused);
     uint32 uClass;
@@ -189,14 +202,14 @@ bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer) {
     m_cNation.Read(rcStream);
     CStr cUnused;
     cUnused.Read(rcStream);
-    m_cUnk14c.Read(rcStream);
+    m_cUnusedText.Read(rcStream);
     m_cGfxName.Read(rcStream);
     rcStream.Read(m_uRole);
     rcStream.Read(m_uMass);
     rcStream.ReadData(GetLimits(), sizeof(m_sLimits));
-    rcStream.ReadData(GetUnk124(), sizeof(m_sUnk124));
+    rcStream.ReadData(GetReserved(), sizeof(m_sReserved));
     CShipSystemManager::Read(rcStream);
-    if (uVer == 3) rcStream.Read(m_uUnk174);
+    if (uVer == OLD_OBJECT_VER_UNUSED_SAVED) rcStream.Read(m_uUnusedSaved);
   }
   LoadSystemTypes();
   return false;
@@ -223,7 +236,7 @@ bool CSceneObj::WriteConfig(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4D1110
 // ?ReadConfig@CSceneObj@@QAE_NAAVCDataStream@@@Z
 bool CSceneObj::ReadConfig(CDataStream& rcStream) {
-  CStr cTag((unsigned int)0x80);
+  CStr cTag((unsigned int)LINE_LEN);
   cTag.Read(rcStream);
   if (cTag == "VESSEL") {
     cTag.Read(rcStream);
@@ -238,7 +251,7 @@ bool CSceneObj::ReadConfig(CDataStream& rcStream) {
   cTag = "WEAPONCONFIG";
   const char* pcNext = rcStream.GetReadPtr(0);
   if (cTag == pcNext) {
-    rcStream.Skip(cTag.GetLength() + 1);
+    rcStream.Skip(cTag.GetLength() + 1u);
     ReadWeaponConfig(rcStream);
   }
   UpdateGunGroup();
@@ -331,7 +344,8 @@ bool CSceneObj::HitTest(const CVector& rvStart, const CVector& rvDir,
                         float fMaxDist, CGfxHitTest* pcHits, bool bAlive) {
   if (pcHits) pcHits->m_cHitItemList.RemoveAll();
   bool bHit = false;
-  for (CShipSystem* pcSystem = Get(4); pcSystem; pcSystem = GetNext()) {
+  for (CShipSystem* pcSystem = Get(ceSystemShield); pcSystem;
+       pcSystem = GetNext()) {
     if (bAlive && !(pcSystem->m_fLevel > 0.0f)) continue;
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
     if (pcItem && (!pcHits || !pcHits->IsSkipped((DWORD)pcItem))) {

@@ -1,7 +1,7 @@
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp,
 // 0x4F2960-0x4F7050, vtable 0x59EBF0, 34 slots, 0x818 bytes). Rows of cells
 // under column headers, with a scroll bar and a text window that edits one
-// cell in place. Class and method names are placeholders; lRow, lColumn and the
+// cell in place. lRow, lColumn and the
 // local names in the asserts are the original's.
 #ifndef GFXWINTABLE_HPP
 #define GFXWINTABLE_HPP
@@ -29,24 +29,24 @@ struct SGfxTableCol {
   int m_iIndent;                  // +0x008 kept free at both sides
   int m_iHeaderHeight;            // +0x00C of the header's text
   CStr m_cText;                   // +0x010
-  unsigned long m_dwUnk1c;        // +0x01C
+  unsigned long m_dwUnused;       // +0x01C
   unsigned char m_bHidden : 1;    // +0x020 bit 0
-  unsigned char m_bUnk20b1 : 1;   //        bit 1
-  unsigned char m_bUnk20b2 : 1;   //        bit 2
+  unsigned char m_bUnusedA : 1;   //        bit 1
+  unsigned char m_bUnusedB : 1;   //        bit 2
   unsigned char m_bEditable : 1;  //        bit 3 new cells can be edited
   unsigned char m_bNoFill : 1;    //        bit 4 the background is left alone
   unsigned char m_bHover : 1;     //        bit 5 cells light up and take clicks
   unsigned char m_bOwnerDraw : 1;  //        bit 6
   unsigned char m_bFocusEdit
-      : 1;                  //        bit 7 the edit window gets the focus
-  unsigned long m_dwUnk24;  // +0x024
-  SGfxWinBorder m_sUnk28;   // +0x028
-  int m_iAlign;             // +0x044 TABLE_ALIGN_*
-  int m_iHeaderAlign;       // +0x048
-  CGdiFont m_cHeaderFont;   // +0x04C
-  CGdiFont m_cFont;         // +0x488
-  SGfxColor m_sHoverColor;  // +0x8C4 text of the cell under the cursor
-  SRect m_rcScreen;         // +0x8C8
+      : 1;                    //        bit 7 the edit window gets the focus
+  unsigned long m_dwUnused2;  // +0x024
+  SGfxWinBorder m_sUnused;    // +0x028
+  int m_iAlign;               // +0x044 TABLE_ALIGN_*
+  int m_iHeaderAlign;         // +0x048
+  CGdiFont m_cHeaderFont;     // +0x04C
+  CGdiFont m_cFont;           // +0x488
+  SGfxColor m_sHoverColor;    // +0x8C4 text of the cell under the cursor
+  SRect m_rcScreen;           // +0x8C8
 };
 
 // One cell (0x30 bytes).
@@ -54,7 +54,7 @@ struct SGfxTableCell {
   SGfxTableCell() {
     lColumn = -1;
     lRow = -1;
-    m_sColor.Set(0, 0, 0, 0xFF);
+    m_sColor.Set(0, 0, 0, COLOR_MAX);
     m_bEditable = false;
     m_bEnabled = true;
   }
@@ -78,7 +78,7 @@ typedef CLinkIDNode<SGfxTableCell, unsigned int> CGfxTableCellNode;
 struct SGfxTableRow {
   SGfxTableRow(int iRow) {
     lRow = iRow;
-    m_dwData = 0;
+    m_dwData = 0u;
     m_iHeight = 0;
     m_rcScreen.left = 0;
     m_rcScreen.top = 0;
@@ -272,7 +272,7 @@ class CGfxWinTable : public CGfxWinBase,
     }
   }
   bool IsDirty(int iColumn) {
-    for (unsigned int i = 0; i < m_cDirtyCols.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cDirtyCols.GetCount(); i++)
       if (m_cDirtyCols[i] == iColumn) return true;
     return false;
   }
@@ -310,7 +310,7 @@ class CGfxWinTable : public CGfxWinBase,
   CLinkIDList<SGfxTableCol, unsigned int> m_cCols;  // +0x134
   CLinkIDList<SGfxTableRow, unsigned int> m_cRows;  // +0x144
   CVarArray<int> m_cDirtyCols;  // +0x154 columns to redraw when not m_bDirty
-  bool m_bUnk168;               // +0x168
+  bool m_bUnusedB;              // +0x168
   bool m_bShowHeader;           // +0x169
   int m_iHeaderText;            // +0x16C height of the tallest header text
   int m_iHeaderHeight;          // +0x170
@@ -338,7 +338,7 @@ class CGfxWinTable : public CGfxWinBase,
   CGfxTxtWin* m_pcEdit;              // +0x7DC
   SGfxTableCell* m_psEditCell;       // +0x7E0
   SGfxTableCell* m_psHoverCell;      // +0x7E4
-  SGfxTableCell m_sUnk7e8;           // +0x7E8
+  SGfxTableCell m_sUnused;           // +0x7E8
 };
 
 #endif

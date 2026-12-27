@@ -1,7 +1,7 @@
 // What an AI script does and when: actions, and the events that hold them
 // (original directory: ..\..\Src\AoAAICode). The class names CActionEmit,
 // CActionGuessTargetPosition, CActionIntercept, CActionAcquireHostile and
-// CTimeEvent come from log texts; the rest are placeholders.
+// CTimeEvent come from log texts.
 #ifndef AIACTIONS_HPP
 #define AIACTIONS_HPP
 
@@ -68,16 +68,16 @@ class CActionIntercept : public CAIAction {
 
   void SetWaypoint(const SAIWaypoint& rsWaypoint) { m_sWaypoint = rsWaypoint; }
 
-  void SetTimes(float fSpeed, float fDelay, float fUnk10) {
+  void SetTimes(float fSpeed, float fDelay, float fInterceptUnused) {
     m_fSpeed = fSpeed;
-    m_dwDelay = (DWORD)(fDelay / 1000.0f);
-    m_fUnk10 = fUnk10;
+    m_dwDelay = (DWORD)(fDelay / MS_PER_SECOND_F);
+    m_fInterceptUnused = fInterceptUnused;
   }
 
-  float m_fSpeed;           // +0x08
-  DWORD m_dwDelay;          // +0x0C
-  float m_fUnk10;           // +0x10
-  SAIWaypoint m_sWaypoint;  // +0x14
+  float m_fSpeed;            // +0x08
+  DWORD m_dwDelay;           // +0x0C
+  float m_fInterceptUnused;  // +0x10
+  SAIWaypoint m_sWaypoint;   // +0x14
 };
 
 // Targets the nearest ship of another team (0x59E6B0).

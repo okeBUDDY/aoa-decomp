@@ -19,6 +19,9 @@
 #define IDC_CHAT_ACTIVATE 0x3F6  // check box: give the game window the focus
 #define IDC_CHAT_LINE 0x40F
 #define IDC_CHAT_MESSAGES 0x43B
+#define FROM_COLUMN_WIDTH 75
+#define TYPE_COLUMN_WIDTH 40
+#define LIST_FRAME_WIDTH 8  // the columns leave that much free
 
 BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
@@ -32,7 +35,7 @@ CAOAChatDlg::~CAOAChatDlg() { Close(); }
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3808
 CAOAChatDlg g_cAOAChatDlg;
-// 0x5E3814 nothing in the exe refers to it (placeholder name)
+// 0x5E3814 nothing in the exe refers to it
 DWORD g_dwUnused13;
 
 // FUNCTION: AOA_2_8_0 0x461640
@@ -58,15 +61,15 @@ void CAOAChatDlg::Open(HWND hParent) {
     LVCOLUMN sCol;
     sCol.mask = LVCF_TEXT | LVCF_WIDTH;
     sCol.pszText = "From";
-    sCol.cx = 75;
+    sCol.cx = FROM_COLUMN_WIDTH;
     iWidth -= sCol.cx;
     ListView_InsertColumn(m_hListWnd, 0, &sCol);
     sCol.pszText = "Type";
-    sCol.cx = 40;
+    sCol.cx = TYPE_COLUMN_WIDTH;
     iWidth -= sCol.cx;
     ListView_InsertColumn(m_hListWnd, 1, &sCol);
     sCol.pszText = "Message";
-    sCol.cx = iWidth - 8;
+    sCol.cx = iWidth - LIST_FRAME_WIDTH;
     ListView_InsertColumn(m_hListWnd, 2, &sCol);
     SendMessage(m_hWnd, WM_COMMAND, IDC_CHAT_ACTIVATE, 0);
   }
@@ -103,7 +106,7 @@ BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
   switch (uMsg) {
     case WM_INITDIALOG:
       if (g_pcScene) {
-        CStr cTitle(0x40);
+        CStr cTitle(OBJECT_NAME_LEN);
         GetWindowText(hDlg, cTitle.GetBuffer(), cTitle.m_uAlloc);
         cTitle.Format("[%s] %s", g_cLoginInfo.m_cName.Str(), cTitle.Str());
         SetWindowText(hDlg, cTitle.GetBuffer());
@@ -130,7 +133,7 @@ BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
           if (Edit_GetLineCount(hEdit) > 1 && g_pcScene &&
               g_pcScene->m_pcChatWin) {
             int iLine = Edit_GetFirstVisibleLine(hEdit);
-            CStr cLine(0x100);
+            CStr cLine(TEXT_LEN);
             *(WORD*)cLine.Str() = (WORD)cLine.m_uAlloc;
             int iLength = ::SendMessage(hEdit, EM_GETLINE, iLine,
                                         (LPARAM)cLine.GetBuffer());

@@ -13,7 +13,7 @@
 // GLOBAL: AOA_2_8_0 0x5E42F0
 static CRandomGen s_cRandom(0);  // not used
 
-// The helpers of this file have placeholder names.
+// Small steps of the functions below.
 static inline WORD GetIndex(const SMeshFace& rsFace, int iCorner) {
   return rsFace.m_awVertex[iCorner];
 }
@@ -27,9 +27,9 @@ static inline bool IsNear(const CVector& rvA, const CVector& rvB,
 // lets all faces that use vertex uOld use vertex uNew
 static inline void ReplaceVertex(CVarArray<SMeshFace>& rcFaces, uint32 uOld,
                                  uint32 uNew) {
-  for (uint32 i = 0; i < rcFaces.m_uCount; i++) {
+  for (uint32 i = 0u; i < rcFaces.m_uCount; i++) {
     SMeshFace& rsFace = rcFaces.m_pacList[i];
-    for (int n = 0; n < 3; n++)
+    for (int n = 0; n < MESH_FACE_CORNERS; n++)
       if (rsFace.m_awVertex[n] == uOld) rsFace.m_awVertex[n] = (WORD)uNew;
   }
 }
@@ -67,10 +67,10 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
   CVarArray<SMeshVertex> cMerged(true);
 
   uint32 uVertices = cVertices.m_uCount;
-  for (uint32 i = 0; i < uVertices; i++) {
+  for (uint32 i = 0u; i < uVertices; i++) {
     if (cUsed[i]) continue;
     uint32 uNew = cMerged.Add(cVertices[i]);
-    for (uint32 j = i + 1; j < uVertices; j++) {
+    for (uint32 j = i + 1u; j < uVertices; j++) {
       if (cUsed[j]) continue;
       if (IsNear(cVertices[j].m_vPos, cMerged[uNew].m_vPos, fDistance)) {
         cUsed[j] = true;
@@ -81,14 +81,14 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
 
   uint32 uFaces = cFaces.m_uCount;
   rcEdges.SetSize(uFaces);
-  rcEdges.Fill(0);
-  for (uint32 uFace = 0; uFace < uFaces; uFace++) {
+  rcEdges.Fill(0u);
+  for (uint32 uFace = 0u; uFace < uFaces; uFace++) {
     int iA = GetIndex(cFaces.GetList()[uFace], 0);
     int iB = GetIndex(cFaces.GetList()[uFace], 1);
     int iC = GetIndex(cFaces.GetList()[uFace], 2);
     SFaceEdges& rsEdges = rcEdges.m_pacList[uFace];
     if (rsEdges.IsAllShared()) continue;
-    for (uint32 uOther = uFace + 1; uOther < uFaces; uOther++) {
+    for (uint32 uOther = uFace + 1u; uOther < uFaces; uOther++) {
       const SMeshFace* psFace = &cFaces.m_pacList[uOther];
       const SMeshFace& rsFace = *psFace;
       SFaceEdges& rsOther = rcEdges.m_pacList[uOther];

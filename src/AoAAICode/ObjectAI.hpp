@@ -15,33 +15,46 @@
 #define AI_SPEED_PART 0.86f
 // The cosine of the angle to a ship may be this much below 1 where one faces
 // the other
-#define AI_BACK_DIST 4000    // a target nearer than that lets it back off
-#define AI_COAST_DIST 11000  // and one nearer than that lets it coast
+#define AI_BACK_DIST 4000u    // a target nearer than that lets it back off
+#define AI_COAST_DIST 11000u  // and one nearer than that lets it coast
 #define AI_FACING_SLACK 0.005
+
+// what holds when a script says nothing about it
+#define AI_ACQUIRE_RANGE 15000.0f
+#define AI_ATTACK_THREAT 76
+#define AI_HIGH_THREAT_SIGHT 0.02f
+#define AI_OPEN_FIRE_SIGHT 0.2f
+#define AI_DODGE_TIME 3000  // ms, like the next three
+#define AI_JINK_TIME 750
+#define AI_RETURN_FIRE_TIME 3000
+#define AI_REACQUIRE_TIME 1000
+#define AI_DODGE_PROXIMITY 3000
+#define AI_WAYPOINT_SPEED 4000.0f
+#define AI_TARGET_SPEED 1000.0f
 
 class CAIScript;
 class CGunSystemData;
 class CGfxItemBase;
 struct SAIEvent;
 
-// The PARAMS block of a script (0x48 bytes). Member names after the
-// keywords; placeholder struct name.
+// The PARAMS block of a script (0x48 bytes). The members are named after the
+// keywords.
 struct SAIParams {
   SAIParams() { Clear(); }
   void Clear() {
     m_cInitialMode = 0;
-    m_fMaxAcquireRange2 = 15000.0f * 15000.0f;
-    m_iAttackThreat = 76;
-    m_fPredictorHighThreat = 0.02f;
-    m_fPredictorOpenFire = 0.2f;
-    m_iMsToDodge = 3000;
-    m_iMsToNextJink = 750;
-    m_iMsToReturnFire = 3000;
-    m_iDodgeProximity = 3000;
-    m_iMsToReacquire = 1000;
-    m_fWaypointSpeed = 4000.0f;
-    m_fTargetSpeed = 1000.0f;
-    memset(m_adwUnk30, 0, sizeof(m_adwUnk30));
+    m_fMaxAcquireRange2 = AI_ACQUIRE_RANGE * AI_ACQUIRE_RANGE;
+    m_iAttackThreat = AI_ATTACK_THREAT;
+    m_fPredictorHighThreat = AI_HIGH_THREAT_SIGHT;
+    m_fPredictorOpenFire = AI_OPEN_FIRE_SIGHT;
+    m_iMsToDodge = AI_DODGE_TIME;
+    m_iMsToNextJink = AI_JINK_TIME;
+    m_iMsToReturnFire = AI_RETURN_FIRE_TIME;
+    m_iDodgeProximity = AI_DODGE_PROXIMITY;
+    m_iMsToReacquire = AI_REACQUIRE_TIME;
+    m_fWaypointSpeed = AI_WAYPOINT_SPEED;
+    m_fTargetSpeed = AI_TARGET_SPEED;
+    memset(m_adwUnused, 0, sizeof(m_adwUnused));
   }
   void Reset();  // 0x4E5260 the same out of line
 
@@ -57,7 +70,7 @@ struct SAIParams {
   int m_iMsToReacquire;          // +0x24 MILLISECONDSTOREAQUIRE
   float m_fWaypointSpeed;        // +0x28 SPEEDTOAPPROACHWAYPOINTS
   float m_fTargetSpeed;          // +0x2C SPEEDTOAPPROACHTARGETS
-  DWORD m_adwUnk30[6];           // +0x30
+  DWORD m_adwUnused[6];          // +0x30
 };
 
 // A named point of a script.
@@ -109,7 +122,7 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
     m_pcTarget = pcTarget;
   }  // slot 4
   virtual bool ProcessEvent(SAIEvent* psEvent);  // slot 5, 0x4E6060
-  // one for each mode (placeholder names)
+  // one for each mode
   virtual void TickJink() {}        // slot 6
   virtual void TickAttack() {}      // slot 7
   virtual void TickIdle() {}        // slot 8
@@ -121,15 +134,15 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   virtual bool UpdateTeam();        // slot 14, 0x4E59F0
 
   void InitInterceptAI(CGameShip* pcTarget);  // 0x4E57B0
-  void InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298,
+  void InitInterceptAI(float fSpeed, DWORD dwDelay, float fInterceptUnused,
                        const SAIWaypoint* psWaypoint);  // 0x4E5830
   CTargetingAI* Start();                                // 0x4E5950
   void SetGuess(float fX, float fY, float fZ);          // 0x4E5A40
   void SetName(const char* pcName);                     // 0x4E5A70
-  // -100 to 100: how much pcShip is a danger (placeholder name)
+  // -100 to 100: how much pcShip is a danger
   int GetThreat(CGameShip* pcShip);  // 0x4E5AA0
   void TurnTo(const SAimPoint* psPoint, float fRate,
-              float fSpeed);                      // 0x4E5B60 (placeholder name)
+              float fSpeed);                      // 0x4E5B60
   CGameShip* AquireHostileTarget();               // 0x4E5E40
   float GetPredictorAngleCos(CGameShip* pcShip);  // 0x4E6280
   float GetPredictorAngleCos(CGfxItemBase* pcSelf,
@@ -148,51 +161,51 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   CTargetingAI* GetTargeting() { return m_pcTargeting; }
 
   CObjectAI* m_pcNext;            // +0x004
-  int m_iUnk08;                   // +0x008
-  bool m_bOnTarget;               // +0x00C (placeholder name)
+  int m_iUnused;                  // +0x008
+  bool m_bOnTarget;               // +0x00C
   CAIScript* m_pcScript;          // +0x010
   SAIParams m_sParams;            // +0x014
   CGameShip* m_pcObjControlling;  // +0x05C
   CShipSystem* m_pcSystem;  // +0x060 the system it controls, NULL for the ship
   DWORD m_dwScanTime;       // +0x064 when to look for a target again
   int m_iTargetDist;        // +0x068
-  DWORD m_dwUnk6c;          // +0x06C
-  DWORD m_dwUnk70;          // +0x070
-  DWORD m_dwUnk74;          // +0x074
+  DWORD m_dwUnusedA;        // +0x06C
+  DWORD m_dwUnusedB;        // +0x070
+  DWORD m_dwUnusedC;        // +0x074
   CTargetingAI* m_pcTargeting;  // +0x078
   CAutoPilot* m_pcPilot;        // +0x07C
   CGameShip* m_pcTarget;        // +0x080
-  float m_fECMRatio;            // +0x084 (placeholder name)
-  float m_fAccuracy;            // +0x088 0 to m_fMaxAccuracy (placeholder name)
+  float m_fECMRatio;            // +0x084
+  float m_fAccuracy;            // +0x088 0 to m_fMaxAccuracy
   float m_fECMEffect;           // +0x08C
   float m_fMaxAccuracy;    // +0x090 for a missile: from the server's message
-  DWORD m_dwUnk94;         // +0x094
-  float m_fScanWeight;     // +0x098 (placeholder name)
-  float m_fFastSpeed;      // +0x09C (placeholder name)
-  float m_fFastFactor;     // +0x0A0 (placeholder name)
+  DWORD m_dwUnusedD;       // +0x094
+  float m_fScanWeight;     // +0x098
+  float m_fFastSpeed;      // +0x09C
+  float m_fFastFactor;     // +0x0A0
   CVector m_vHome;         // +0x0A4
   float m_fHomeDist;       // +0x0B0
   CVector m_vWaypoint;     // +0x0B4
   float m_fCruiseSpeed;    // +0x0C0
   float m_fWaypointRange;  // +0x0C4 DISTANCETOWAYPOINTENGINEHAPPY
   CVector m_vGuess;        // +0x0C8 off the target's position
-  DWORD m_dwUnkd4;         // +0x0D4
-  DWORD m_dwUnkd8;         // +0x0D8
+  DWORD m_dwUnusedE;       // +0x0D4
+  DWORD m_dwUnusedF;       // +0x0D8
   bool m_bRemove;          // +0x0DC
-  bool m_bUnkdd;           // +0x0DD
+  bool m_bUnusedA;         // +0x0DD
   SShipState m_sState;     // +0x0E0
-  char m_szName[0x40];     // +0x248
-  bool m_bUnk288;          // +0x288
-  bool m_bUnk289;          // +0x289
-  CShotPredictor* m_pcPredictor;  // +0x28C
-  DWORD m_dwWaitTime;             // +0x290
-  DWORD m_dwWait;                 // +0x294 ms
-  float m_fUnk298;                // +0x298
-  SAIWaypoint m_sIntercept;       // +0x29C
-  DWORD m_dwTeam;                 // +0x2B4
+  char m_szName[OBJECT_NAME_LEN];  // +0x248
+  bool m_bUnusedB;                 // +0x288
+  bool m_bUnusedC;                 // +0x289
+  CShotPredictor* m_pcPredictor;   // +0x28C
+  DWORD m_dwWaitTime;              // +0x290
+  DWORD m_dwWait;                  // +0x294 ms
+  float m_fInterceptUnused;        // +0x298
+  SAIWaypoint m_sIntercept;        // +0x29C
+  DWORD m_dwTeam;                  // +0x2B4
 };
 
-// Only does what its script says. Placeholder name.
+// Only does what its script says.
 // VTABLE: AOA_2_8_0 0x59DCD0
 class CScriptedAI : public CObjectAI  // 0x2B8 bytes
 {
@@ -200,12 +213,12 @@ class CScriptedAI : public CObjectAI  // 0x2B8 bytes
   virtual ~CScriptedAI() {}
   virtual void DoTick();                         // 0x4E3B10
   virtual int GetKind() { return AI_SCRIPTED; }  // 0x4B5270
-  virtual void Unknown15(unsigned long dwArg) {
+  virtual void UnusedSlot(unsigned long dwUnused) {
   }  // slot 15, 0x44E7F0; nothing calls it
 };
 
 // Flies a torpedo, which keeps going straight until its fuse goes off
-// (0x59FA24; the name is from a log text, the members are placeholders).
+// (0x59FA24; the name is from a log text).
 // VTABLE: AOA_2_8_0 0x59FA24
 class CTorpedoAI : public CObjectAI  // 0x2C8 bytes
 {
@@ -222,7 +235,7 @@ class CTorpedoAI : public CObjectAI  // 0x2C8 bytes
   void Launch(CGameShip* pcTorpedo, CGameShip* pcTarget);  // 0x5685E0
 
   DWORD m_dwLaunched;    // +0x2B8 when, 0: not yet
-  bool m_bUnk2bc;        // +0x2BC
+  bool m_bUnused;        // +0x2BC
   bool m_bAtTarget;      // +0x2BD
   DWORD m_dwFlightTime;  // +0x2C0 ms to the target
   DWORD m_dwLifeTime;    // +0x2C4 ms until it is gone
@@ -240,7 +253,7 @@ class CMissileAI : public CObjectAI  // 0x37C bytes
   virtual void DoTick();                        // 0x4E4EB0
   virtual int GetKind() { return AI_MISSILE; }  // 0x4E4DE0
 
-  void Launch(DWORD dwSystemId);  // 0x4E5110 (placeholder name)
+  void Launch(DWORD dwSystemId);  // 0x4E5110
 
   float m_fThrottleRate;  // +0x2B8 the missile's own rates when it was new, -1:
                           // not yet known
@@ -251,7 +264,7 @@ class CMissileAI : public CObjectAI  // 0x37C bytes
   CAutoPilot m_cPilot;    // +0x2CC
 };
 
-// Flies a computer player's ship by robot_ai.scr (0x59E75C). Placeholder names.
+// Flies a computer player's ship by robot_ai.scr (0x59E75C).
 // VTABLE: AOA_2_8_0 0x59E75C
 class CRobotAI : public CObjectAI  // 0x2D0 bytes
 {
@@ -266,7 +279,7 @@ class CRobotAI : public CObjectAI  // 0x2D0 bytes
   virtual void TickReturnFire();  // 0x4E6940 hit, before it returns fire
   virtual void TickGoHome();      // 0x4E6A20 back to m_vHome
 
-  void Jink();  // 0x4E6B10 a random turn (placeholder name)
+  void Jink();  // 0x4E6B10 a random turn
 
   // the self ship it is after
   CPlayer* GetPrey() { return m_pcObjControlling->m_pcTargetShip; }
@@ -322,6 +335,6 @@ class CTurretAI : public CObjectAI,
   bool m_bShipGun;              // +0x2E4 a gun of a ship
 };
 
-typedef char CheckTurretAI[sizeof(CTurretAI) == 0x2E8 ? 1 : -1];
+typedef char CheckTurretAI[sizeof(CTurretAI) == 0x2E8u ? 1 : -1];
 
 #endif

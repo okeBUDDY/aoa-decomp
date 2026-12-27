@@ -53,21 +53,21 @@ class CWeaponGroupDisp;  // AoA_WeaponGroup.hpp
 
 // The text windows of the scene (CAOAScene::GetEntry), named after the titles
 // they get
-#define TEXTWIN_PLAYER_INFO 0
-#define TEXTWIN_DEBUG 1
-#define TEXTWIN_MESSAGES 2  // "Arena Info Win", the messages in the middle
-#define TEXTWIN_AHMED 3     // "Ahmed's Debug:"
+#define TEXTWIN_PLAYER_INFO 0u
+#define TEXTWIN_DEBUG 1u
+#define TEXTWIN_MESSAGES 2u  // "Arena Info Win", the messages in the middle
+#define TEXTWIN_AHMED 3u     // "Ahmed's Debug:"
 
 // The texts over the flight scene (CAOAScene::m_cSceneTexts)
-#define SCENETEXT_BOUNTY 0
-#define SCENETEXT_FLAG 1
-#define SCENETEXT_INTERCEPT 2
-#define SCENETEXT_NO_DAMAGE 3
-#define SCENETEXT_VECTOR_LOCK 4
-#define SCENETEXT_COUNT 5
-#define SCENECOLOR_BOUNTY 0xFF00FF00
-#define SCENECOLOR_WARNING 0xFFFF0000  // flag, intercept, no damage
-#define SCENECOLOR_VECTOR_LOCK 0xFF637DE7
+#define SCENETEXT_BOUNTY 0u
+#define SCENETEXT_FLAG 1u
+#define SCENETEXT_INTERCEPT 2u
+#define SCENETEXT_NO_DAMAGE 3u
+#define SCENETEXT_VECTOR_LOCK 4u
+#define SCENETEXT_COUNT 5u
+#define SCENECOLOR_BOUNTY 0xFF00FF00u
+#define SCENECOLOR_WARNING 0xFFFF0000u  // flag, intercept, no damage
+#define SCENECOLOR_VECTOR_LOCK 0xFF637DE7u
 
 // 8-byte slot, 400 of them at scene +0xE4 (only the first 100 words are
 // cleared each frame). UpdateActiveEntityList fills one per visible ship.
@@ -87,29 +87,28 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void RunUpdate(const char* pcExe, const char* pcArg1,
                  const char* pcArg2);  // 0x455230 (a client comm message)
   void Quit();          // 0x450DB0 starts the updater if there is an update
-                        // (placeholder name)
-  void EndGame();       // inline in AoA_Scene.cpp (placeholder name)
-  void SaveSettings();  // 0x450F00 where the windows are (placeholder name)
+  void EndGame();       // inline in AoA_Scene.cpp
+  void SaveSettings();  // 0x450F00 where the windows are
   bool RecallShipSettings(int iConfig);  // 0x452D50 (name from its log text)
-  bool SaveShipSettings();               // 0x452E80 (placeholder name)
+  bool SaveShipSettings();               // 0x452E80
   CKeyMgr* GetKeyMgr() { return m_pcKeyMgr; }
-  bool SaveKeymaps();  // 0x453680 (placeholder name)
-  bool LoadKeymaps();  // 0x4539D0 (placeholder name)
+  bool SaveKeymaps();  // 0x453680
+  bool LoadKeymaps();  // 0x4539D0
   // the name of the settings of a set of windows, for the size of the display
   void GetConfigName(CStr& rcName,
                      const char* pcWindows);  // inline in AoA_Scene.cpp
 
-  bool Frame();       // 0x44D410: one frame tick, false = rebuild
-  void DrawFlight();  // 0x44D690 m_pfnDraw while flying (placeholder name)
-  void UpdateTime();  // 0x44BFC0
+  bool Frame();                   // 0x44D410: one frame tick, false = rebuild
+  void DrawFlight();              // 0x44D690 m_pfnDraw while flying
+  void UpdateTime();              // 0x44BFC0
   bool UpdateActiveEntityList();  // 0x44C090 (name from its log text)
-  // inline in AoA_Scene.cpp: moves the view and the ships (placeholder name)
+  // inline in AoA_Scene.cpp: moves the view and the ships
   void UpdateShips(class CPlayer* pcSelf, class CGfxObj* pcGfxObj);
   void ShowMessage(const char* pcText);  // 0x44EB70
   void MessageFrom(int iFrom, class CTargetFilter* pcTarget,
                    const char* pcText);      // 0x44ECC0
   void AddEntity(SShipState* psState);       // 0x44EF80
-  bool SetPilotTarget(CGameShip* pcTarget);  // 0x4553B0 (placeholder name)
+  bool SetPilotTarget(CGameShip* pcTarget);  // 0x4553B0
   void RefreshUserList();                    // 0x44F560
   void ShowServerLost();                     // 0x454D20 "Server Not Responding"
   void HideServerLost();            // 0x454D50 (after the server came back)
@@ -118,16 +117,16 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void Release();                   // 0x44AED0 (also the windowed-mode switch)
   bool SetupWorldMode();            // 0x44E040
   bool SetupFlightMode();           // 0x44DE30
-  void SaveLoginInfo();             // 0x455950 (placeholder name)
+  void SaveLoginInfo();             // 0x455950
   // whether rcName has no login file, or with bVersion one that an older
   // version wrote
   bool CheckLoginName(const CStr& rcName,
-                      bool bVersion);  // 0x455500 (placeholder name)
+                      bool bVersion);  // 0x455500
   CAOAGfx* ActivateGfxEngine(int iDevice, int iMode,
                              bool bExclusive);  // 0x44B350
   bool Initialize();    // 0x44FDB0 (name from its log text)
   void LoadSettings();  // 0x454D70
-  bool IsPilotOn();     // 0x4554F0 the autopilot flies (placeholder name)
+  bool IsPilotOn();     // 0x4554F0 the autopilot flies
   void SetPilotRange(
       float fRange);  // 0x4554D0 (10 while the missile target is a dock)
   void SetMouseFlight(bool bOn);  // 0x44F140
@@ -180,10 +179,10 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void OnMouseMove(int x, int y);                       // 0x44F410
   void OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x44F430
   // the timer that keeps the scene going while the window is not active
-  void StartWakeupTimer();  // 0x454C30 (placeholder name)
+  void StartWakeupTimer();  // 0x454C30
   void EndWakeupTimer();    // 0x454CC0 (name from its log text)
 
-  // the windows and displays that the scene owns (placeholder names)
+  // the windows and displays that the scene owns
   CGfxTxtWin& GetEntry(int iEntry);  // inline in AoA_Scene.cpp
   CAoATgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
   CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
@@ -195,11 +194,11 @@ class CAOAScene : public IKeyNotify, public CGameView {
   bool UsesTgtWinMgr() const { return m_bUseTgtWinMgr; }
 
   // Scene members start at +0x14 (scene offsets).
-  DWORD m_dwUnk14;  // +0x014
+  DWORD m_dwUnusedA;  // +0x014
   void (
       CAOAScene::*m_pfnMouse)();   // +0x018 (pointer to member, like m_pfnDraw)
   void (CAOAScene::*m_pfnDraw)();  // +0x020 draws the 3D view each frame
-  DWORD m_dwUnk28;                 // +0x028
+  DWORD m_dwUnusedB;               // +0x028
   DWORD m_dwLastTick;              // +0x02C g_pcTime time of the last frame
   DWORD m_dwFrameTime;             // +0x030 ms since the last frame
   DWORD m_dwFrameCount;            // +0x034 frames drawn
@@ -210,8 +209,8 @@ class CAOAScene : public IKeyNotify, public CGameView {
   CStr m_cVersion;                 // +0x048 "Ace of Angels v2.8.0"
   SRect m_rcVersion;               // +0x054 its place at the bottom right
   char m_szUpdateExe[32];          // +0x064 program to run on exit (updater)
-  char m_szUpdateArg1[32];         // +0x084
-  char m_szUpdateArg2[32];         // +0x0A4
+  char m_szUpdatePackedExe[32];    // +0x084
+  char m_szUpdateTarget[32];       // +0x0A4
   int m_iChaseFixed;    // +0x0C4 1: the spectator's view does not turn with the
                         // ship
   CInputProc m_cInput;  // +0x0C8
@@ -254,7 +253,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
   COptionsDisplay* m_pcOptions;        // +0x190
   CJoyCfgWin* m_pcJoyWin;              // +0x194
   CSpeedDisplay* m_pcSpeedDisplay;     // +0x198
-  DWORD m_dwUnk19c;                    // +0x19C
+  DWORD m_dwUnusedC;                   // +0x19C
   CDxMslDisplay* m_pcMslDisplay;       // +0x1A0
   CPrefChange m_cPrefs;                // +0x1A4 the display settings
   bool m_bFlightModeActive;            // +0x1B4
@@ -264,9 +263,9 @@ class CAOAScene : public IKeyNotify, public CGameView {
   bool m_bWasInHeatZone;               // +0x1B8
   bool m_bWasInRadiationZone;          // +0x1B9
   bool m_bUseTgtWinMgr;                // +0x1BA
-  DWORD m_dwUnk1bc;                    // +0x1BC
+  DWORD m_dwUnusedD;                   // +0x1BC
 
-  void SetDefaultKeys();    // 0x451910 (placeholder name)
+  void SetDefaultKeys();    // 0x451910
   void CreateViews();       // 0x452380 asks for the keys
   void CreateHud();         // 0x44F950
   void ResetHudDisplays();  // 0x450410 (name from its log text)

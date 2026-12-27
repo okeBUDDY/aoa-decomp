@@ -24,6 +24,8 @@
 #define IDC_SEARCH 0x46D
 #define IDC_SQUAD_INFO 0x553
 #define SQUAD_NAME_LEN 0x20
+#define PLAYER_COLUMN_WIDTH 150
+#define REQUEST_COLUMN_WIDTH 400
 
 // FUNCTION: AOA_2_8_0 0x405FE0
 CSquadMessagesDlg::CSquadMessagesDlg(CWnd* pcParent)
@@ -88,18 +90,18 @@ BOOL CSquadMessagesDlg::OnInitDialog() {
   LVCOLUMN sColumn;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Player";
-  sColumn.cx = 150;
+  sColumn.cx = PLAYER_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
 
   hList = GetDlgItem(IDC_MESSAGES_REQUESTS)->m_hWnd;
   LVCOLUMN sColumn2;
   sColumn2.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn2.pszText = "Message";
-  sColumn2.cx = 400;
+  sColumn2.cx = REQUEST_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn2);
 
   CVarArray<SSquadRequestEntry> cList = m_pcSquadMgr->GetRequestList();
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
@@ -165,7 +167,7 @@ void CSquadMessagesDlg::OnSolicit() {
 // FUNCTION: AOA_2_8_0 0x406690
 void CSquadMessagesDlg::OnSearch() {
   CStr cName;
-  char acName[128];
+  char acName[LINE_LEN];
   GetDlgItemText(IDC_MESSAGES_NAME, acName, SQUAD_NAME_LEN);
   cName = acName;
   if (((CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS))->GetCheck())
@@ -188,7 +190,7 @@ void CSquadMessagesDlg::OnAcceptRequest() {
   sItem.iSubItem = 0;
   ListView_GetItem(hList, &sItem);
   DWORD dwId = sItem.lParam;
-  for (unsigned int j = 0; j < cList.m_uCount; j++) {
+  for (unsigned int j = 0u; j < cList.m_uCount; j++) {
     if (cList.m_pacList[j].m_sId.m_dwId == dwId) {
       switch (cList.m_pacList[j].m_sId.m_dwKind) {
         case REQUEST_NOTE:
@@ -208,7 +210,7 @@ void CSquadMessagesDlg::OnAcceptRequest() {
     }
   }
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
@@ -229,7 +231,7 @@ void CSquadMessagesDlg::OnClearRequests() {
   HWND hList = GetDlgItem(IDC_MESSAGES_REQUESTS)->m_hWnd;
   ListView_DeleteAllItems(hList);
   CVarArray<SSquadRequestEntry> cList = m_pcSquadMgr->GetRequestList();
-  for (unsigned int i = 0; i < cList.m_uCount; i++)
+  for (unsigned int i = 0u; i < cList.m_uCount; i++)
     m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_sId.m_dwId);
 }
 
@@ -247,7 +249,7 @@ void CSquadMessagesDlg::OnDenyRequest() {
   sItem.iSubItem = 0;
   ListView_GetItem(hList, &sItem);
   DWORD dwId = sItem.lParam;
-  for (unsigned int j = 0; j < cList.m_uCount; j++) {
+  for (unsigned int j = 0u; j < cList.m_uCount; j++) {
     if (cList.m_pacList[j].m_sId.m_dwId == dwId) {
       switch (cList.m_pacList[j].m_sId.m_dwKind) {
         case REQUEST_NOTE:
@@ -267,7 +269,7 @@ void CSquadMessagesDlg::OnDenyRequest() {
     }
   }
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
@@ -302,14 +304,14 @@ void CSquadMessagesDlg::OnDeleteRequests() {
     cIds.Add(dwId);
     iItem = ListView_GetNextItem(hList, iItem, LVNI_SELECTED);
   }
-  for (unsigned int j = 0; j < cIds.m_uCount; j++) {
-    for (unsigned int k = 0; k < cList.m_uCount; k++) {
+  for (unsigned int j = 0u; j < cIds.m_uCount; j++) {
+    for (unsigned int k = 0u; k < cList.m_uCount; k++) {
       if (cList.m_pacList[k].m_sId.m_dwId == cIds.m_pacList[j])
         m_pcSquadMgr->RemoveRequest(cList.m_pacList[k].m_sId.m_dwId);
     }
   }
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
@@ -342,7 +344,7 @@ void CSquadMessagesDlg::FillList(CVarArray<SSquadListEntry> cList) {
   HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
   LVITEM sItem;
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
@@ -352,7 +354,7 @@ void CSquadMessagesDlg::FillList(CVarArray<SSquadListEntry> cList) {
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
   }
-  if (cList.m_uCount == 0) {
+  if (cList.m_uCount == 0u) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;
@@ -373,7 +375,7 @@ void CSquadMessagesDlg::OnRequestsChanged() {
   HWND hList = GetDlgItem(IDC_MESSAGES_REQUESTS)->m_hWnd;
   ListView_DeleteAllItems(hList);
   CVarArray<SSquadRequestEntry> cList = m_pcSquadMgr->GetRequestList();
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     LVITEM sItem;
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;

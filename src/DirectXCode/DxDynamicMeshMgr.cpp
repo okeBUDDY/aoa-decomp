@@ -9,20 +9,29 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define COUNTER_STEP 10u
+#define DEFAULT_MIN_SIZE 5.0f  // pixels
+#define DEFAULT_MAX_SIZE 4096.0f
+#define FULL_RANGE_SIZE 4000.0f  // a mesh for all sizes is shown at once
+#define MIN_VIEW_DIST 0.001f
+#define MIN_MESH_ANGLE_SIZE 10.0f  // pixels, smaller ones count as points
+#define ALWAYS_SHOWN_DIST 250.0f   // from the mesh's edge
+#define SORT_AGAIN_COS 0.7071f     // 45 degrees
+
 // SYNTHETIC: AOA_2_8_0 0x524630
 // $E
 // SYNTHETIC: AOA_2_8_0 0x524650
 // $E
 // GLOBAL: AOA_2_8_0 0x6077D0
-CUpdateCounter CDxDynamicMesh::s_cCounter(10);
+CUpdateCounter CDxDynamicMesh::s_cCounter(COUNTER_STEP);
 
 // FUNCTION: AOA_2_8_0 0x524670
 // ??0CDxDynamicMesh@@QAE@XZ
 CDxDynamicMesh::CDxDynamicMesh()
     : m_cUser(new CUpdateUser(&s_cCounter)), m_cMatrix(true) {
-  m_uId = 0;
-  m_uBlock = 0;
-  m_dwTexture = 0;
+  m_uId = 0u;
+  m_uBlock = 0u;
+  m_dwTexture = 0u;
   m_bVisible = false;
   m_bOn = true;
   m_fDist = -1.0f;
@@ -34,7 +43,7 @@ CDxDynamicMesh::CDxDynamicMesh()
   m_bSorted = false;
   m_bNearFirst = false;
   m_vSortDir.Clear();
-  m_uStride = 0;
+  m_uStride = 0u;
   m_cMatrix.SetIdentity();
   m_cFrame.SetIdentity();
   m_cBox.Reset();
@@ -46,7 +55,7 @@ CDxDynamicMesh::CDxDynamicMesh()
 // FUNCTION: AOA_2_8_0 0x524890
 // ??1CDxDynamicMesh@@UAE@XZ
 CDxDynamicMesh::~CDxDynamicMesh() {
-  if (g_pcGfx != NULL && m_uBlock != 0)
+  if (g_pcGfx != NULL && m_uBlock != 0u)
     g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
 }
 
@@ -55,20 +64,20 @@ CDxDynamicMesh::~CDxDynamicMesh() {
 unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix,
                                     bool bShown) {
   WORD wVertices = (WORD)pcMesh->GetVertexCount();
-  unsigned int uLOD = m_cLODList.AddNew(1);
+  unsigned int uLOD = m_cLODList.AddNew(1u);
   SLOD* psLOD = &m_cLODList[uLOD];
-  psLOD->m_fMinSize = 5.0f;
-  psLOD->m_fMaxSize = 4096.0f;
+  psLOD->m_fMinSize = DEFAULT_MIN_SIZE;
+  psLOD->m_fMaxSize = DEFAULT_MAX_SIZE;
   psLOD->m_bShown = bShown;
-  psLOD->cMesh.Setup(false, true, true, 1);
+  psLOD->cMesh.Setup(false, true, true, 1u);
   psLOD->cMesh = *pcMesh;
   psLOD->m_bInList = false;
   unsigned int uStride = psLOD->cMesh.GetStride();
-  if (m_uStride == 0) m_uStride = uStride;
+  if (m_uStride == 0u) m_uStride = uStride;
 #line 69
   AOA_ASSERT(uStride == m_uStride);
 
-  float* pfVertex = psLOD->cMesh.GetVertex(0);
+  float* pfVertex = psLOD->cMesh.GetVertex(0u);
   float* pfEnd = pfVertex + wVertices * uStride;
   while (pfVertex < pfEnd) {
     pcMatrix->Rotate((CVector*)pfVertex);
@@ -113,12 +122,12 @@ void CDxDynamicMesh::SetSize(const CGfxBox* pcBox, bool bHalfDepth) {
 // FUNCTION: AOA_2_8_0 0x524C70
 // ?SetColor@CDxDynamicMesh@@QAEXK@Z
 void CDxDynamicMesh::SetColor(DWORD dwColor) {
-  if (m_cLODList.GetCount() == 0) return;
-  for (unsigned int i = 0; i < m_cLODList.GetCount(); i++)
+  if (m_cLODList.GetCount() == 0u) return;
+  for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++)
     m_cLODList[i].cMesh.SetColor(0, m_cLODList[i].cMesh.GetVertexCount(),
                                  dwColor);
-  if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0) return;
-  DWORD* pdwColor = &m_cVertices[m_cLODList[0].cMesh.m_uDiffuseIndex];
+  if (m_cLODList.GetCount() == 0u || m_cVertices.GetCount() == 0u) return;
+  DWORD* pdwColor = &m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
   DWORD* pdwEnd = pdwColor + m_cVertices.GetCount();
   while (pdwColor < pdwEnd) {
     *pdwColor = dwColor;
@@ -130,22 +139,22 @@ void CDxDynamicMesh::SetColor(DWORD dwColor) {
 // ?SetFading@CDxDynamicMesh@@QAEXKPBVCVector@@M@Z
 void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos,
                                float fRange) {
-  if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0) return;
+  if (m_cLODList.GetCount() == 0u || m_cVertices.GetCount() == 0u) return;
   float* pfPos = (float*)m_cVertices.GetList();
-  DWORD dwAlpha = dwColor >> 24;
+  DWORD dwAlpha = dwColor >> ALPHA_SHIFT;
   float fRangeSq = fRange * fRange;
-  DWORD* pdwColor = &m_cVertices[m_cLODList[0].cMesh.m_uDiffuseIndex];
-  for (unsigned int i = 0; i < m_cLODList.GetCount(); i++) {
+  DWORD* pdwColor = &m_cVertices[m_cLODList[0u].cMesh.m_uDiffuseIndex];
+  for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++) {
     SLOD* psLOD = &m_cLODList[i];
     if (!psLOD->m_bShown) continue;
-    DWORD* pdwMeshColor = psLOD->cMesh.GetDiffuse(0);
+    DWORD* pdwMeshColor = psLOD->cMesh.GetDiffuse(0u);
     DWORD* pdwEnd = pdwMeshColor + psLOD->cMesh.GetVertexCount() * m_uStride;
-    dwColor &= 0xFFFFFF;
+    dwColor &= COLOR_RGB_MASK;
     while (pdwMeshColor < pdwEnd) {
       DWORD dwLess = (DWORD)(((CVector*)pfPos)->GetDistanceSq(*pvPos) *
                              dwAlpha / fRangeSq);
-      DWORD dwNew = dwLess > dwAlpha ? 0 : dwAlpha - dwLess;
-      *pdwMeshColor = *pdwColor = (dwNew << 24) | dwColor;
+      DWORD dwNew = dwLess > dwAlpha ? 0u : dwAlpha - dwLess;
+      *pdwMeshColor = *pdwColor = (dwNew << ALPHA_SHIFT) | dwColor;
       pdwMeshColor += m_uStride;
       pdwColor += m_uStride;
       pfPos += m_uStride;
@@ -167,7 +176,7 @@ void CDxDynamicMesh::SetFrame(CMatrix* pcMatrix, bool bNow) {
   }
 }
 
-// the length of the line through a box of this size (placeholder name)
+// the length of the line through a box of this size
 static inline float GetSpaceDiagonal(float fX, float fY, float fZ) {
   float fSq = fX * fX + fY * fY + fZ * fZ;
   return (float)sqrt(fSq);
@@ -175,7 +184,7 @@ static inline float GetSpaceDiagonal(float fX, float fY, float fZ) {
 
 static inline void MovePoints(CVector* pvPoints, unsigned int uCount,
                               const D3DVECTOR& rvMove) {
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     pvPoints[i].x += rvMove.x;
     pvPoints[i].y += rvMove.y;
     pvPoints[i].z += rvMove.z;
@@ -185,7 +194,7 @@ static inline void MovePoints(CVector* pvPoints, unsigned int uCount,
 // FUNCTION: AOA_2_8_0 0x524EE0
 // ?UpdateVertices@CDxDynamicMesh@@AAEXXZ
 void CDxDynamicMesh::UpdateVertices() {
-  if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0 || !m_bOn)
+  if (m_cLODList.GetCount() == 0u || m_cVertices.GetCount() == 0u || !m_bOn)
     return;
 
   CVector vScale;
@@ -210,7 +219,7 @@ void CDxDynamicMesh::UpdateVertices() {
   m_fRadius = GetSpaceDiagonal(fX, fY, fZ);
 
   float* pfTo = (float*)m_cVertices.GetList();
-  for (unsigned int i = 0; i < m_cLODList.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++) {
     SLOD* psLOD = &m_cLODList[i];
     if (!psLOD->m_bShown) continue;
     float* pfEnd = pfTo + psLOD->cMesh.m_cDataArray.GetCount();
@@ -254,8 +263,8 @@ void CDxDynamicMesh::Rebuild() {
   m_cVertices.Empty();
   m_cIndices.Empty();
   m_cCenters.Empty();
-  WORD wFirst = 0;
-  for (unsigned int i = 0; i < m_cLODList.GetCount(); i++) {
+  WORD wFirst = 0u;
+  for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++) {
     SLOD* psLOD = &m_cLODList[i];
     if (psLOD->m_bShown) {
       m_cVertices.Append(psLOD->cMesh.m_cDataArray);
@@ -283,7 +292,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   if (pcFrame != NULL) pcFrame->TransformPos(&vPos);
   m_vDir.SetDiff(vPos, (const CVector&)psView->m_vPos);
   m_fDist = m_vDir.GetLen();
-  if (m_fDist < 0.001f) {
+  if (m_fDist < MIN_VIEW_DIST) {
     m_bVisible = false;
     return;
   }
@@ -291,7 +300,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
 
   m_bVisible = false;
   unsigned int uCount = m_cLODList.GetCount();
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     SLOD* psLOD = &m_cLODList[i];
     bool bShown = false;
     float fSize =
@@ -301,15 +310,15 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
                  psView->m_cFrame.m_vDir.y * m_vDir.y;
     bool bInRange = fSize >= psLOD->m_fMinSize && fSize < psLOD->m_fMaxSize;
     if (fCos > 0.5f) {
-      if (fSize > 10.0f)
+      if (fSize > MIN_MESH_ANGLE_SIZE)
         fCos =
             ((float)cos((float)acos(fCos) - (float)asin(m_fRadius / m_fDist)));
       if (fCos >= 0.0f && fCos >= psView->m_fMinCos &&
-          (uCount <= 1 || bInRange))
+          (uCount <= 1u || bInRange))
         bShown = true;
     }
-    if (!bShown && uCount == 1)
-      bShown = m_fRadius + 250.0f >= m_fDist ? true : false;
+    if (!bShown && uCount == 1u)
+      bShown = m_fRadius + ALWAYS_SHOWN_DIST >= m_fDist ? true : false;
     m_bVisible |= bShown;
     if (psLOD->m_bShown != bShown) {
       if (bShown)
@@ -335,25 +344,25 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   float fLen =
       (float)sqrt(vDir.z * vDir.z + (vDir.x * vDir.x) + vDir.y * vDir.y);
   if (fLen != 0.0f) vDir /= fLen;
-  if (vDir.Dot(m_vSortDir) < 0.7071f) {
-    for (unsigned int i = 0; i < m_cCenters.GetCount(); i++)
+  if (vDir.Dot(m_vSortDir) < SORT_AGAIN_COS) {
+    for (unsigned int i = 0u; i < m_cCenters.GetCount(); i++)
       m_cSort[i].m_dwKey = (DWORD)vToCamera.GetDistanceSq(m_cCenters[i]);
     m_cSort.Sort();
     DWORD* pdwOrder = m_cSort.m_pdwOrder;
-    unsigned int uFaces = m_cUnsorted.GetCount() / 3;
-    if (!m_bNearFirst) pdwOrder += uFaces - 1;
+    unsigned int uFaces = m_cUnsorted.GetCount() / TRIANGLE_CORNERS;
+    if (!m_bNearFirst) pdwOrder += uFaces - 1u;
     WORD* pwFrom = m_cUnsorted.GetList();
     WORD* pwTo = m_cIndices.GetList();
     if (m_bNearFirst) {
-      for (unsigned int i = 0; i < uFaces; i++) {
-        unsigned int uIndex = *pdwOrder++ * 3;
+      for (unsigned int i = 0u; i < uFaces; i++) {
+        unsigned int uIndex = *pdwOrder++ * TRIANGLE_CORNERS;
         *pwTo++ = pwFrom[uIndex++];
         *pwTo++ = pwFrom[uIndex++];
         *pwTo++ = pwFrom[uIndex];
       }
     } else {
-      for (unsigned int i = 0; i < uFaces; i++) {
-        unsigned int uIndex = *pdwOrder-- * 3;
+      for (unsigned int i = 0u; i < uFaces; i++) {
+        unsigned int uIndex = *pdwOrder-- * TRIANGLE_CORNERS;
         *pwTo++ = pwFrom[uIndex++];
         *pwTo++ = pwFrom[uIndex++];
         *pwTo++ = pwFrom[uIndex];
@@ -368,11 +377,12 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
 bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex,
                           WORD wBase, WORD* pwVertices, WORD* pwIndices) {
   if (!IsDrawn()) {
-    *pwVertices = 0;
-    *pwIndices = 0;
+    *pwVertices = 0u;
+    *pwIndices = 0u;
     return true;
   }
-  *pwVertices = m_uStride != 0 ? (WORD)(m_cVertices.GetCount() / m_uStride) : 0;
+  *pwVertices =
+      m_uStride != 0u ? (WORD)(m_cVertices.GetCount() / m_uStride) : 0u;
   *pwIndices = (WORD)m_cIndices.GetCount();
 #line 588
   AOA_ASSERT(pcFVF->GetContentFlags() == m_cLODList[0].cMesh.GetContentFlags());
@@ -382,7 +392,7 @@ bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex,
            m_cVertices.GetCount() * sizeof(DWORD));
     WORD* pwFrom = m_cIndices.GetList();
     WORD* pwTo = &pcFVF->m_cIndices[wFirstIndex];
-    for (WORD i = 0; i < *pwIndices; i++) *pwTo++ = *pwFrom++ + wBase;
+    for (WORD i = 0u; i < *pwIndices; i++) *pwTo++ = *pwFrom++ + wBase;
     return true;
   }
   return false;
@@ -392,15 +402,15 @@ bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex,
 // ??0CDxDynamicMeshMgr@@QAE@XZ
 CDxDynamicMeshMgr::CDxDynamicMeshMgr() {
   m_cMeshes.SkipFirst();
-  m_dwTime = 0;
+  m_dwTime = 0u;
   m_bChanged = false;
-  SetGroup(0);
+  SetGroup(0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x525CB0
 // ??1CDxDynamicMeshMgr@@QAE@XZ
 CDxDynamicMeshMgr::~CDxDynamicMeshMgr() {
-  if (m_uGroup != 0 && g_pcGfx != NULL)
+  if (m_uGroup != 0u && g_pcGfx != NULL)
     g_pcGfx->m_cQuadBlocks.RemoveGroup(m_uGroup);
 }
 
@@ -409,7 +419,7 @@ static inline DWORD LoadTexture(const char* pcName) {
   return g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
 }
 static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy) {
-  DWORD dwTexture = 0;
+  DWORD dwTexture = 0u;
   if (pcDummy != NULL && !pcDummy->m_cImage.IsEmpty())
     dwTexture = LoadTexture(pcDummy->m_cImage.Str());
   else if (pcMat != NULL) {
@@ -464,7 +474,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh,
     pcMesh->m_iScale = pcDummy->m_dwScale;
     pcMesh->m_bMoved = true;
   }
-  pcMesh->SetLODSizes(0, pcGfxMesh->m_fMinSize, pcGfxMesh->m_fMaxSize);
+  pcMesh->SetLODSizes(0u, pcGfxMesh->m_fMinSize, pcGfxMesh->m_fMaxSize);
   return pcMesh;
 }
 
@@ -501,7 +511,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
   CDxDynamicMesh* pcNew =
       AddMesh(pcList, pcMesh->m_cNode.GetMatrix(), pcName, dwTexture,
               pcStageStates, SDxFVFLook::ceTSSCount, pcStates);
-  pcNew->SetLODSizes(0, pcMesh->m_fMinSize, pcMesh->m_fMaxSize);
+  pcNew->SetLODSizes(0u, pcMesh->m_fMinSize, pcMesh->m_fMaxSize);
 
   for (int i = 1; i < pcDxObj->GetMeshCount(); i++) {
     pcDxMesh = pcDxObj->GetMesh(i);
@@ -509,7 +519,8 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
         (CGfxMesh*)pcDxMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
 #line 746
     AOA_ASSERT(pcMesh);
-    bool bShown = pcMesh->m_fMinSize <= 5.0f && pcMesh->m_fMaxSize >= 4000.0f;
+    bool bShown = pcMesh->m_fMinSize <= DEFAULT_MIN_SIZE &&
+                  pcMesh->m_fMaxSize >= FULL_RANGE_SIZE;
     unsigned int uLOD =
         pcNew->AddLOD(pcDxMesh, pcMesh->m_cNode.GetMatrix(), bShown);
     pcNew->SetLODSizes(uLOD, pcMesh->m_fMinSize, pcMesh->m_fMaxSize);
@@ -536,14 +547,14 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix,
     cName.Format("ResDyn_%d", uId);
   pcNew->m_cName.Set(cName.m_pcStr);
   pcNew->AddLOD(pcMesh, pcMatrix, true);
-  if (GetGroup() == 0) m_uGroup = g_pcGfx->m_cQuadBlocks.AddGroup();
+  if (GetGroup() == 0u) m_uGroup = g_pcGfx->m_cQuadBlocks.AddGroup();
 
   SDxFVFLook sLook;
-  sLook.m_bUnk10 = true;
+  sLook.m_bUnusedSwitch = true;
   sLook.m_dwFVF = pcMesh->GetContentFlags();
   sLook.m_dwTexture = pcNew->m_dwTexture;
   sLook.m_iGroup = GetGroup();
-  for (unsigned int i = 0; i < uStages; i++)
+  for (unsigned int i = 0u; i < uStages; i++)
     (CMeshStates&)sLook.m_acStageStates[i] = pcStageStates[i];
   sLook.m_cStates = *pcStates;
   int iPlace = FindMeshState(sLook.m_cStates, D3DRENDERSTATE_ALPHABLENDENABLE);
@@ -564,7 +575,6 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Get(unsigned int uId) {
 
 // CIndexList::Delete with the place by reference; as a member it changes four
 // functions of other files, which depend on the number of declarations
-// (placeholder name)
 template <class T>
 static inline void DeleteAt(CIndexList<T>& rcList, const unsigned int& uSlot) {
   if (rcList.IsUsed(uSlot)) {
@@ -589,7 +599,7 @@ void CDxDynamicMeshMgr::Remove(unsigned int uId) {
 // ?Update@CDxDynamicMeshMgr@@QAEXPAUSView@CDx7Api@@PAVCMatrix@@@Z
 void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix) {
   m_dwTime = psView->m_dwTime;
-  if (m_uGroup != 0 && pcMatrix != NULL)
+  if (m_uGroup != 0u && pcMatrix != NULL)
     g_pcGfx->m_cQuadBlocks.SetGroupFrame(m_uGroup, pcMatrix);
   for (CDxDynamicMesh* pcMesh = m_cMeshes.GetFirst(); pcMesh != NULL;
        pcMesh = m_cMeshes.GetNext())

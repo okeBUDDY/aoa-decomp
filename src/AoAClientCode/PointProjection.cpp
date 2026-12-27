@@ -14,8 +14,8 @@
 // ??0CPointProjection@@QAE@XZ
 CPointProjection::CPointProjection() {
   m_psK = NULL;
-  m_uWidth = 0;
-  m_uHeight = 0;
+  m_uWidth = 0u;
+  m_uHeight = 0u;
   m_iCenterX = 0;
   m_iCenterY = 0;
   m_fViewDist = 0;
@@ -25,9 +25,9 @@ CPointProjection::CPointProjection() {
 // ?SetSize@CPointProjection@@QAEXII@Z
 void CPointProjection::SetSize(unsigned int uWidth, unsigned int uHeight) {
   m_uWidth = uWidth;
-  m_iCenterX = uWidth / 2;
+  m_iCenterX = uWidth / 2u;
   m_uHeight = uHeight;
-  m_iCenterY = uHeight / 2;
+  m_iCenterY = uHeight / 2u;
 }
 
 // FUNCTION: AOA_2_8_0 0x47C330
@@ -49,7 +49,7 @@ void CPointProjection::Project(CVector* pvPoints, unsigned int uCount,
   float fPosX = m_psK->m_vPos.x;
   float fPosY = m_psK->m_vPos.y;
   float fPosZ = m_psK->m_vPos.z;
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     float fX = 0;
     float fY = 0;
     float fDz = pvPoints[i].z - fPosZ;

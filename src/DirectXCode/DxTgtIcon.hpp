@@ -1,6 +1,6 @@
 // The marks around the targets in the view: dots, brackets, leads and the
 // arrows to those out of it (original: D:\dv\aoa\src\DirectXCode\DxTgtIcon.cpp,
-// 0x5561E0-0x557DA2). Placeholder names, except m_pcTarget and the file's.
+// 0x5561E0-0x557DA2). The original's names here: m_pcTarget and the file's.
 #ifndef DXTGTICON_HPP
 #define DXTGTICON_HPP
 
@@ -15,6 +15,7 @@
 // Marks in the view that belong to no target window (0 to 2).
 #define TGTMARK_MISSILE 3  // a missile on its way to the player
 #define TGTMARK_WARNED 4   // a ship that is or was in warning range
+#define TARGET_WINDOWS 5   // that a target can be shown in
 
 class CDx3DSurface;
 class CGameShip;
@@ -57,12 +58,13 @@ class CDxTgtIcon : public CDxTexView  // 0x344 bytes
   SShotPrediction m_asLeads[ceWindowCount];  // +0x6C for the systems targeted
   CVarArray<CGfxList> m_cLists;              // +0xF0
   CVarArray<DWORD> m_cTexts;  // +0x104 the numbers of the windows
-  DWORD m_dwUnk118;
-  DWORD m_dwUnk11c;
-  SRect m_arcMarks[5];  // +0x120 the marked ships' rectangles, by window
+  DWORD m_dwUnusedA;
+  DWORD m_dwUnusedB;
+  SRect m_arcMarks[TARGET_WINDOWS];  // +0x120 the marked ships' rectangles, by
+                                     // window
   CDxPoster m_acRings[ceWindowCount];  // +0x170 around the systems targeted
 };
 
-typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344 ? 1 : -1];
+typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344u ? 1 : -1];
 
 #endif

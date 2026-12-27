@@ -1,5 +1,4 @@
-// The window that sets the curve of the joystick (JoyCfgWinDx.cpp). Placeholder
-// names.
+// The window that sets the curve of the joystick (JoyCfgWinDx.cpp).
 #ifndef JOYCFGWINDX_HPP
 #define JOYCFGWINDX_HPP
 
@@ -48,7 +47,7 @@ class CJoyCfgWin : public CGfxWin,
   CGfxList m_cCurve;          // +0x1D4
   SRect m_sGraph;             // +0x23C where it is drawn, on screen
   unsigned long m_dwTexture;  // +0x24C CtrlCfg1.tga
-  BYTE m_abUnk250[8];
+  BYTE m_abPadding[8];
   float m_fCurve;        // +0x258 0.5 is straight, 0.25 square
   CWinSlider m_cSlider;  // +0x25C
   CDxEditBox m_cTitle;   // +0x4E4

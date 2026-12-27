@@ -66,7 +66,7 @@ void CStationChatDlg::OnChatText() {
   iLen--;
 
   for (int iLines = iLen / CHAT_LINE_LEN + 1; iLines > 0; iLines--) {
-    char acLine[256];
+    char acLine[TEXT_LEN];
     memset(acLine, 0, sizeof(acLine));
     int iCount = iLen;
     if (iCount >= CHAT_LINE_LEN) iCount = CHAT_LINE_LEN;
@@ -95,8 +95,8 @@ void CStationChatDlg::OnChangeChatEdit() {
     pSend->raw_FindObject(L"Send", &pSend);
     pSend->raw_ExecuteScript(L"goto - OnMouseDown");
 
-    if (strlen(cText.GetBuffer(0)) > 1) {
-      cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - 2);
+    if (strlen(cText.GetBuffer(0)) > 1u) {
+      cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - 2u);
       if (g_pcAOAStationDlg)
         g_pcComm->SendChatTextToStation(g_pcAOAStationDlg->GetPlayerId(), cText,
                                         0);

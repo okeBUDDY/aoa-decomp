@@ -9,12 +9,12 @@
 // FUNCTION: AOA_2_8_0 0x4C9940
 CTeam::CTeam() {
   strcpy(m_szName, "--");
-  m_dwTag = 0;
+  m_dwTag = 0u;
   m_pcNext = NULL;
   m_iShips = 0;
   m_pcOwner = NULL;
   m_pcMembers = NULL;
-  m_bUnk24 = false;
+  m_bUnused = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C9980
@@ -29,7 +29,7 @@ CTeam::~CTeam() {
 // FUNCTION: AOA_2_8_0 0x4C99B0
 CTeamHdlr::CTeamHdlr() {
   m_pcFirst = NULL;
-  m_dwLastTag = 0;
+  m_dwLastTag = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C99C0
@@ -51,13 +51,13 @@ CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag) {
     pcTeam->m_pcNext = m_pcFirst;
     m_pcFirst = pcTeam;
   }
-  if (strlen(pcName) > sizeof(pcTeam->m_szName) - 1) {
+  if (strlen(pcName) > sizeof(pcTeam->m_szName) - 1u) {
     strncpy(pcTeam->m_szName, pcName, sizeof(pcTeam->m_szName));
-    pcTeam->m_szName[sizeof(pcTeam->m_szName) - 1] = 0;
+    pcTeam->m_szName[sizeof(pcTeam->m_szName) - 1u] = 0;
   } else
     strcpy(pcTeam->m_szName, pcName);
   for (pc = m_pcFirst; pc; pc = pc->m_pcNext)
-    if (pc->m_dwTag > m_dwLastTag) m_dwLastTag = pc->m_dwTag + 1;
+    if (pc->m_dwTag > m_dwLastTag) m_dwLastTag = pc->m_dwTag + 1u;
   if (dwTag)
     pcTeam->m_dwTag = dwTag;
   else

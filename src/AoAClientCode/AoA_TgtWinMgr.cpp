@@ -25,18 +25,18 @@ CAoATgtWinMgr::CAoATgtWinMgr() {
   m_pcSelfRef = NULL;
   m_pcWorld = NULL;
   m_pcTgtInfoRef = NULL;
-  m_cTgtWinArray.SetGrowBy(1);
-  m_cTgtBktArray.SetGrowBy(1);
+  m_cTgtWinArray.SetGrowBy(1u);
+  m_cTgtBktArray.SetGrowBy(1u);
   m_cTgtBktArray.SetSize(ceNumBrackets);
-  m_cTgtBktArray[0] = new CTgtBracketRing;
-  m_cTgtBktArray[1] = new CTgtBracketSquare;
-  m_cTgtBktArray[2] = new CTgtBracketArrow;
+  m_cTgtBktArray[0u] = new CTgtBracketRing;
+  m_cTgtBktArray[1u] = new CTgtBracketSquare;
+  m_cTgtBktArray[2u] = new CTgtBracketArrow;
 }
 
 // FUNCTION: AOA_2_8_0 0x41E180
 // ??1CAoATgtWinMgr@@UAE@XZ
 CAoATgtWinMgr::~CAoATgtWinMgr() {
-  for (unsigned int i = 0; i < m_cTgtBktArray.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTgtBktArray.GetCount(); i++) {
     SAFE_DELETE(m_cTgtBktArray[i]);
   }
   DeleteWins();
@@ -53,14 +53,14 @@ void CAoATgtWinMgr::Init(unsigned int uCount, CAOAWorld* pcWorld,
   AOA_ASSERT(m_pcSelfRef);
   AOA_ASSERT(pcTgtInfo);
   SetArena(pcWorld->m_pcArena);
-  for (unsigned int j = 0; j < m_cTgtWinArray.GetCount(); j++) {
+  for (unsigned int j = 0u; j < m_cTgtWinArray.GetCount(); j++) {
     SAFE_DELETE(m_cTgtWinArray[j]);
   }
 #line 58
   AOA_ASSERT(uCount == m_cTgtBktArray.GetCount());
   m_cTgtWinArray.SetSize(uCount);
-  CStr cName((unsigned int)32);
-  for (unsigned int i = 0; i < uCount; i++) {
+  CStr cName((unsigned int)NAME_LEN);
+  for (unsigned int i = 0u; i < uCount; i++) {
     cName.Format("TgtWin%d", i);
     m_cTgtWinArray[i] = new CAoATgtWin;
     m_cTgtWinArray[i]->SetText(cName);
@@ -80,7 +80,7 @@ void CAoATgtWinMgr::SetGfxEngine(void* pcGfxEngine) {
   if (pcGfx != m_pcGfx) {
     m_pcGfx = pcGfx;
     CGfxWinMgr::SetGfxEngine(pcGfx);
-    for (unsigned int i = 0; i < m_cTgtBktArray.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTgtBktArray.GetCount(); i++)
       m_cTgtBktArray[i]->SetGfx(pcGfx);
   }
 }
@@ -107,16 +107,16 @@ void CAoATgtWinMgr::Draw(unsigned long pcSurface) {
 // FUNCTION: AOA_2_8_0 0x41E5B0
 // ?GetFocusedWin@CAoATgtWinMgr@@QAEIXZ
 unsigned int CAoATgtWinMgr::GetFocusedWin() {
-  for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTgtWinArray.GetCount(); i++)
     if (m_cTgtWinArray[i]->m_bFocused) return i;
-  if (m_cTgtWinArray[0]->m_bVisible) m_cTgtWinArray[0]->Focus();
-  return 0;
+  if (m_cTgtWinArray[0u]->m_bVisible) m_cTgtWinArray[0u]->Focus();
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x41E5F0
 // ?Refresh@CAoATgtWinMgr@@QAEXPAVCGameShip@@@Z
 void CAoATgtWinMgr::Refresh(CGameShip* pcShip) {
-  for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTgtWinArray.GetCount(); i++)
     if (m_cTgtWinArray[i]->m_pcTarget == pcShip)
       m_cTgtWinArray[i]->SetTarget(pcShip, m_cTgtWinArray[i]->m_bFocused);
 }
@@ -124,7 +124,7 @@ void CAoATgtWinMgr::Refresh(CGameShip* pcShip) {
 // FUNCTION: AOA_2_8_0 0x41E630
 // ?Drop@CAoATgtWinMgr@@QAEXPAVCGameShip@@@Z
 void CAoATgtWinMgr::Drop(CGameShip* pcShip) {
-  for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTgtWinArray.GetCount(); i++)
     if (m_cTgtWinArray[i]->m_pcTarget == pcShip)
       m_cTgtWinArray[i]->SetTarget(NULL, false);
 }
@@ -133,7 +133,7 @@ void CAoATgtWinMgr::Drop(CGameShip* pcShip) {
 // ?ToggleWindows@CAoATgtWinMgr@@QAEXXZ
 void CAoATgtWinMgr::ToggleWindows() {
   bool bShown = false;
-  for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTgtWinArray.GetCount(); i++)
     if (m_cTgtWinArray[i]->m_bVisible) bShown = true;
   if (bShown) {
     SaveState();
@@ -151,7 +151,7 @@ void CAoATgtWinMgr::Update() {
   AOA_ASSERT(m_pcSelfRef);
   BYTE ucWindow;
   int i;
-  for (ucWindow = 0, i = 0; ucWindow < ceNumBrackets; ucWindow++, i++) {
+  for (ucWindow = 0u, i = 0; ucWindow < ceNumBrackets; ucWindow++, i++) {
     m_cTgtBktArray[i]->SetSelf(m_pcSelfRef->GetGfxObj());
     CGameShip* pcShip =
         m_pcWorld->FindShipByNetId(m_pcTgtInfoRef->m_pdwWindowTarget[i]);

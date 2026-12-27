@@ -10,12 +10,15 @@
 #include "LogFile.hpp"
 #include "SockAddr.hpp"
 
+#define DUMP_LINE_LEN 100
+#define DUMP_LINE_BYTES 20
+
 // FUNCTION: AOA_2_8_0 0x56BB70
 CSockAddr::CSockAddr() {
   m_iAddrLen = sizeof(sockaddr_in);
   m_cAddr.sin_family = AF_INET;
   m_cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-  m_uSize = 0;
+  m_uSize = 0u;
   memset(m_adwTime, 0, sizeof(m_adwTime));
   memset(m_auSentCount, 0, sizeof(m_auSentCount));
   memset(m_auRecvCount, 0, sizeof(m_auRecvCount));
@@ -35,10 +38,10 @@ void CSockAddr::NewSample(DWORD dwTime) {
     m_auRecvBytes[i] = m_auRecvBytes[i - 1];
   }
   m_adwTime[0] = dwTime;
-  m_auSentCount[0] = 0;
-  m_auRecvCount[0] = 0;
-  m_auSentBytes[0] = 0;
-  m_auRecvBytes[0] = 0;
+  m_auSentCount[0] = 0u;
+  m_auRecvCount[0] = 0u;
+  m_auSentBytes[0] = 0u;
+  m_auRecvBytes[0] = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x56BC50
@@ -56,7 +59,7 @@ void CSockAddr::AddSent(unsigned int uBytes) {
 // FUNCTION: AOA_2_8_0 0x56BCB0
 void CSockAddr::Set(unsigned long ulAddr, unsigned short usPort) {
   m_cAddr.sin_addr.s_addr = ulAddr;
-  if (usPort != 0) m_cAddr.sin_port = htons(usPort);
+  if (usPort != 0u) m_cAddr.sin_port = htons(usPort);
 }
 
 // FUNCTION: AOA_2_8_0 0x56BCE0
@@ -65,29 +68,29 @@ CComm::CComm() {
   BYTE abKey[256];
 
   m_bStarted = false;
-  m_ulLocalAddr = 0;
+  m_ulLocalAddr = 0u;
   m_acLocalHost[0] = '\0';
-  m_bUnk229 = false;
+  m_bUnused = false;
   m_pCompress = NULL;
   m_pCipher = NULL;
-  m_pbUnk0c = NULL;
+  m_pbUnusedByte = NULL;
 
   int iResult = WSAStartup(MAKEWORD(1, 1), &cWsaData);
   if (iResult != 0) return;
 
   m_pCompress = new CCompress;
-  m_pbUnk0c = new BYTE;
+  m_pbUnusedByte = new BYTE;
   m_pCipher = new CCipher(NULL);
 
   FILE* pFile = fopen("scrty.bin", "rb");
   if (pFile == NULL) return;
-  fread(abKey, sizeof(abKey), 1, pFile);
+  fread(abKey, sizeof(abKey), 1u, pFile);
   fclose(pFile);
   m_pCipher->Init(abKey);
   memset(abKey, 0, sizeof(abKey));
 
   sprintf(m_acLocalHost, "127.0.0.1");
-  m_ulLocalAddr = 0x7F000001;  // INADDR_LOOPBACK
+  m_ulLocalAddr = INADDR_LOOPBACK;  // INADDR_LOOPBACK
   m_bStarted = true;
 }
 
@@ -95,26 +98,26 @@ CComm::CComm() {
 CComm::~CComm() {
   WSACleanup();
   if (m_pCompress != NULL) delete m_pCompress;
-  if (m_pbUnk0c != NULL) delete m_pbUnk0c;
+  if (m_pbUnusedByte != NULL) delete m_pbUnusedByte;
   if (m_pCipher != NULL) delete m_pCipher;
 }
 
 // FUNCTION: AOA_2_8_0 0x56BF00
 void CComm::DumpPacket(CSockAddr* pcPacket) {
-  char szLine[100] = {0, 0};
+  char szLine[DUMP_LINE_LEN] = {0, 0};
   unsigned int uSize = pcPacket->m_uSize;
   BYTE byType = pcPacket->m_cTrailer.m_byType;
   char* pszFrom = inet_ntoa(pcPacket->m_cAddr.sin_addr);
   sprintf(szLine, "from[%s] type[%d] size[%ld] body:", pszFrom, byType, uSize);
-  if (pcPacket->m_uSize == 0) {
+  if (pcPacket->m_uSize == 0u) {
     sprintf(szLine + strlen(szLine), "NULL");
     g_cLog.Printf(szLine);
     return;
   }
-  for (WORD i = 1; i < pcPacket->m_uSize; i++) {
+  for (WORD i = 1u; i < pcPacket->m_uSize; i++) {
     if (i >= PACKET_MAX_DATA) break;
-    sprintf(szLine + strlen(szLine), ":%X", pcPacket->m_abData[i - 1]);
-    if (i % 20 == 0) {
+    sprintf(szLine + strlen(szLine), ":%X", pcPacket->m_abData[i - 1u]);
+    if (i % DUMP_LINE_BYTES == 0) {
       g_cLog.Printf(szLine);
       szLine[0] = '\0';
     }
@@ -141,7 +144,7 @@ void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody) {
   }
 
   pcPacket->m_cTrailer.m_wCrc =
-      CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0);
+      CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0u);
   *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize] =
       pcPacket->m_cTrailer;
   pcPacket->m_uSize += sizeof(SPacketTrailer);
@@ -174,7 +177,7 @@ bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket) {
   pcPacket->m_uSize -= sizeof(SPacketTrailer);
   pcPacket->m_cTrailer =
       *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize];
-  if (CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0) !=
+  if (CalcCrc16(pcPacket->m_abData, pcPacket->m_uSize, 0u) !=
       pcPacket->m_cTrailer.m_wCrc)
     return false;
   return true;
@@ -222,17 +225,17 @@ SOCKET CComm::OpenUdpSocket(unsigned short usPort, bool bBlocking) {
   cAddr.sin_family = AF_INET;
   cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   cAddr.sin_port = htons(usPort);
-  if (bind(s, (sockaddr*)&cAddr, sizeof(cAddr)) == SOCKET_ERROR) return 0;
+  if (bind(s, (sockaddr*)&cAddr, sizeof(cAddr)) == SOCKET_ERROR) return 0u;
 
   if (!bBlocking) {
-    unsigned long ulNonBlocking = 1;
-    if (ioctlsocket(s, FIONBIO, &ulNonBlocking) != 0) return 0;
+    unsigned long ulNonBlocking = 1u;
+    if (ioctlsocket(s, FIONBIO, &ulNonBlocking) != 0) return 0u;
   }
   return s;
 }
 
 // FUNCTION: AOA_2_8_0 0x56C2E0
-bool CComm::Unknown0(int iArg) { return false; }
+bool CComm::UnusedQuery(int iUnused) { return false; }
 
 // SYNTHETIC: AOA_2_8_0 0x56BE50
 // ??_GCComm@@UAEPAXI@Z

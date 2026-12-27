@@ -1,7 +1,7 @@
 // The background music: music.wav is cut into pieces that are streamed one
 // after another in an order that depends on what goes on in the game
 // (0x4C1200-0x4C1F33).
-// The class name is from its log messages; member names are placeholders.
+// The class name is from its log messages.
 #ifndef MUSICENGINE_HPP
 #define MUSICENGINE_HPP
 
@@ -29,9 +29,9 @@ class CMusicEngine {
   SWaveHeader* m_psHeader;  // +0x10
   int* m_piEnds;            // +0x14 file offsets of the pieces
   int* m_piStarts;          // +0x18
-  int* m_piUnk1c;           // +0x1C
+  int* m_piUnusedList;      // +0x1C
   FILE* m_pFile;            // +0x20
-  int m_iUnk24;             // +0x24
+  int m_iUnused;            // +0x24
   int m_iPieceDone;         // +0x28 bytes of the piece already streamed
   int m_iPieceSize;         // +0x2C
   int m_iFillPos;           // +0x30 where the stream buffer is filled next

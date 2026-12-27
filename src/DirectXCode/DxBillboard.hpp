@@ -1,6 +1,6 @@
 // Pictures of far-away items, drawn in place of the items themselves
 // (original: D:\dv\aoa\src\DirectXCode\DxBillboard.cpp, 0x51C2A0-0x51DAF7).
-// m_pcGfxRef is the original's name; the others are placeholders.
+// m_pcGfxRef is the original's name.
 #ifndef DXBILLBOARD_HPP
 #define DXBILLBOARD_HPP
 
@@ -41,36 +41,36 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
     return (CGfxItemBase*)GetLinkByData(ceLinkItem);
   }
 
-  CVector m_vDir;            // +0x78 to the viewer
-  CVector m_vRight;          // +0x84
-  CVector m_vUp;             // +0x90
-  SRect m_rcItem;            // +0x9C from 0, 0
-  SRect m_rcTex;             // +0xAC
-  CVector m_vPos;            // +0xBC
-  float m_fDist;             // +0xC8 from the viewer
-  float m_fEdgeDist;         // +0xCC
-  CVector m_avCorners[4];    // +0xD0
-  CMatrix m_cMatrix;         // +0x100
-  CGfxList m_cList;          // +0x140
-  unsigned int m_uId;        // +0x1A8
-  CDxBillboardMgr* m_pcMgr;  // +0x1AC
-  bool m_bRemove;            // +0x1B0 its item is gone
-  float m_fLeft;             // +0x1B4
-  float m_fTop;              // +0x1B8
-  float m_fRight;            // +0x1BC
-  float m_fBottom;           // +0x1C0
-  bool m_bRedraw;            // +0x1C4
-  float m_fUnk1c8;
+  CVector m_vDir;                     // +0x78 to the viewer
+  CVector m_vRight;                   // +0x84
+  CVector m_vUp;                      // +0x90
+  SRect m_rcItem;                     // +0x9C from 0, 0
+  SRect m_rcTex;                      // +0xAC
+  CVector m_vPos;                     // +0xBC
+  float m_fDist;                      // +0xC8 from the viewer
+  float m_fEdgeDist;                  // +0xCC
+  CVector m_avCorners[RECT_CORNERS];  // +0xD0
+  CMatrix m_cMatrix;                  // +0x100
+  CGfxList m_cList;                   // +0x140
+  unsigned int m_uId;                 // +0x1A8
+  CDxBillboardMgr* m_pcMgr;           // +0x1AC
+  bool m_bRemove;                     // +0x1B0 its item is gone
+  float m_fLeft;                      // +0x1B4
+  float m_fTop;                       // +0x1B8
+  float m_fRight;                     // +0x1BC
+  float m_fBottom;                    // +0x1C0
+  bool m_bRedraw;                     // +0x1C4
+  float m_fUnusedWait;
   float m_fSize;    // +0x1CC on the screen, when last drawn
   bool m_bVisible;  // +0x1D0
-  CSimpleVarArray<CVector> m_cUnk1d4;
-  CVarArray<CVector> m_cUnk1e8;
-  DWORD m_dwUnk1fc;
+  CSimpleVarArray<CVector> m_cUnusedPointsA;
+  CVarArray<CVector> m_cUnusedPointsB;
+  DWORD m_dwUnusedState;
   float m_fTurnRight;  // +0x200 how far it was turned when last drawn
   float m_fTurnDir;    // +0x204
 };
 
-typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x208 ? 1 : -1];
+typedef char CDxBillboardSizeCheck[sizeof(CDxBillboard) == 0x208u ? 1 : -1];
 
 typedef CLinkIDNode<CDxBillboard, unsigned int> CDxBillboardNode;
 
@@ -82,9 +82,9 @@ class CDxBillboardMgr {
   ~CDxBillboardMgr();  // 0x51CA80
   void Restore();      // 0x51CB30
   // the first and the next one that dwFlags asks for
-  CDxBillboard* GetFirst(DWORD dwFlags, DWORD dwArg);  // 0x51CBA0
-  CDxBillboard* GetNext();                             // 0x51CC10
-  CDxBillboard* Add(CGfxItemBase* pcItem);             // 0x51CC70
+  CDxBillboard* GetFirst(DWORD dwFlags, DWORD dwUnused);  // 0x51CBA0
+  CDxBillboard* GetNext();                                // 0x51CC10
+  CDxBillboard* Add(CGfxItemBase* pcItem);                // 0x51CC70
   void Sort();                            // 0x51CDB0 the farthest first
   void Update(CGfxItemBase* pcCamera);    // 0x51D0C0
   void Init(CDx7Api* pcGfx);              // 0x51D630
@@ -93,7 +93,7 @@ class CDxBillboardMgr {
   CDxBillboard* FindNext() {
     CDxBillboardNode* pcFound = NULL;
     while (m_pcFindNode && !pcFound) {
-      DWORD dwFlags = 0;
+      DWORD dwFlags = 0u;
       if ((m_dwFindFlags & ceFindRedraw) && m_pcFindNode->m_pcItem->m_bRedraw)
         dwFlags = ceFindRedraw;
       if (dwFlags == m_dwFindFlags) pcFound = m_pcFindNode;
@@ -106,10 +106,10 @@ class CDxBillboardMgr {
   CDx7Api* m_pcGfxRef;                // +0x00
   CLinkIDList<CDxBillboard> m_cList;  // +0x04
   DWORD m_dwFindFlags;                // +0x14
-  DWORD m_dwFindArg;                  // +0x18
+  DWORD m_dwFindUnused;               // +0x18
   CDxBillboardNode* m_pcFindNode;     // +0x1C
-  float m_fUnk20;
-  float m_fUnk24;
+  float m_fUnusedMax;
+  float m_fUnusedMin;
   int m_iVisible;  // +0x28
 
   static unsigned int s_uNextId;  // 0x5DD488

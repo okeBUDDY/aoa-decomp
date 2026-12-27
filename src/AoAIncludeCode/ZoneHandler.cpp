@@ -114,7 +114,7 @@ void CAOAZoneHandler::AddPowerupZone(CGameShip* pcObj, float fX, float fY,
     g_pcWorld->m_pParams->GetValue("MAXPOWERUPSPERUNITDENSITY", &fMax);
     g_pcWorld->m_pParams->GetValue("POWERUPUNITDENSITY", &fUnit);
     if (fUnit != 0.0f && fMax != 0.0f) {
-      float fShare = fDensity / 100.0f;
+      float fShare = fDensity / PERCENT_PER_WHOLE;
       pcObj->m_lMaxPowerUps = (long)(fSize / fUnit * (fShare * fMax)) + 1;
     } else
       g_cLog.Printf("PANIC: CAOAZoneHandler::AddPowerupZone [%f] [%f]", fUnit,

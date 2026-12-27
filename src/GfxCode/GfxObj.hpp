@@ -1,6 +1,6 @@
 // A 3D object: lists of materials, boxes, lights, meshes and dummies
 // (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp, 0x503B00-0x5078B8).
-// Placeholder names, except the file's.
+// The file's name is the original's.
 #ifndef GFXOBJ_HPP
 #define GFXOBJ_HPP
 
@@ -40,10 +40,10 @@ class CGfxObj : public CGfxItemBase {
                const POINT* psMiddle);  // 0x504920
   virtual bool HitTest(const CVector& rvStart, const CVector& rvDir,
                        float fMaxDist, CGfxHitTest* pcTest);  // 0x504D30
-  // whether the objects' boxes, or a big one's meshes, touch (placeholder name)
+  // whether the objects' boxes, or a big one's meshes, touch
   bool Touches(CGfxObj* pcOther, SGfxTouch* psTouch);  // 0x505130
   // the same for a big object: whether this one's box, or its way until the
-  // next frame, goes through a triangle of pcOther (placeholder name)
+  // next frame, goes through a triangle of pcOther
   bool TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch);  // 0x505390
   // whether pcItem is within fRange in front of the object, at most fRadius
   // to the side
@@ -118,9 +118,9 @@ class CGfxObj : public CGfxItemBase {
   CGfxBox m_cOuterBox;                              // +0x258
   CVarArray<CVector> m_cCorners;                    // +0x284 of the box
   CVector m_avCorners[ceCorners];  // +0x298 the same in the world
-  int m_aiLowest[3];   // +0x2F8 the corners with the lowest x, y and z
-  SRect m_sScreen;     // +0x304
-  POINT m_sScreenPos;  // +0x314
+  int m_aiLowest[AXES];  // +0x2F8 the corners with the lowest x, y and z
+  SRect m_sScreen;       // +0x304
+  POINT m_sScreenPos;    // +0x314
   union {
     struct {
       float m_fViewX;  // +0x31C from the viewer

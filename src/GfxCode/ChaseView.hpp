@@ -1,5 +1,5 @@
-// The chase camera (0xB8 bytes, ctor 0x50D830, vtable 0x59EE18). Placeholder
-// names; the original's file name is unknown.
+// The chase camera (0xB8 bytes, ctor 0x50D830, vtable 0x59EE18). The original's
+// file name is unknown.
 #ifndef CHASEVIEW_HPP
 #define CHASEVIEW_HPP
 

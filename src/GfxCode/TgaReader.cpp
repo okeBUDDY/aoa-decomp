@@ -6,6 +6,8 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define TRUE_COLOR_BYTES 3
+
 // FUNCTION: AOA_2_8_0 0x50E8C0
 // ??0CTgaInfo@@QAE@XZ
 CTgaInfo::CTgaInfo() {
@@ -62,7 +64,7 @@ void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {
     } break;
     case TGA_MIRRORED:
       // the rows are mirrored too
-      if (m_iBits == 16) {
+      if (m_iBits == TGA_HIGH_COLOR_BITS) {
         const char* pcRow = pcPixels + (m_iSize - m_iPitch);
         for (int y = 0; y < m_iHeight; y++) {
           for (int x = 0; x < m_iWidth; x++)
@@ -70,19 +72,19 @@ void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {
                 ((unsigned short*)pcRow)[m_iWidth - x - 1];
           pcRow -= m_iPitch;
         }
-      } else if (m_iBits == 24) {
+      } else if (m_iBits == TGA_TRUE_COLOR_BITS) {
         const char* pcRow = pcPixels + (m_iSize - m_iPitch);
         for (int y = 0; y < m_iHeight; y++) {
           for (int x = 0; x < m_iWidth; x++) {
             const char* pcFrom = pcRow + (m_iWidth - x - 1) * 3;
-            char* pcTo = pcDest + m_iPitch * y + x * 3;
+            char* pcTo = pcDest + m_iPitch * y + x * TRUE_COLOR_BYTES;
             pcTo[0] = pcFrom[0];
             pcTo[1] = pcFrom[1];
             pcTo[2] = pcFrom[2];
           }
           pcRow -= m_iPitch;
         }
-      } else if (m_iBits == 32) {
+      } else if (m_iBits == TGA_ALPHA_COLOR_BITS) {
         const char* pcRow = pcPixels + (m_iSize - m_iPitch);
         for (int y = 0; y < m_iHeight; y++) {
           for (int x = 0; x < m_iWidth; x++)

@@ -11,17 +11,21 @@
 
 // The first long of a node in a file; the low word of the second is the
 // version. Files older than version 1 have KTXOBJ_DATAID_OLD and no version.
-#define KTXOBJ_DATAID 0x8237
-#define KTXOBJ_DATAID_OLD 0x8236
-#define KTXOBJ_VERSION 0x10003
+#define KTXOBJ_DATAID 0x8237u
+#define KTXOBJ_DATAID_OLD 0x8236u
+#define KTXOBJ_VERSION 0x10003u
+#define MAX_FRAME_RATE 30u  // 3D Studio's
+// what each version added to the file
+#define KTX_VER_KEYS 1u
+#define KTX_VER_MATRIX 3u
 
 // FUNCTION: AOA_2_8_0 0x4FAE70
 // ??0CGfxKtx@@QAE@W4EType@0@@Z
 CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType) {
-  m_dwUnk38 = 0;
-  m_dwUnk3c = 0;
-  m_uUnk1c = 0;
-  m_dwUnk34 = 30;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
+  m_uReserved = 0u;
+  m_dwFramesPerSecond = MAX_FRAME_RATE;
   m_uId = KTX_NO_NODE;
   m_uParentId = KTX_NO_NODE;
   m_eParentType = ceNodeNone;
@@ -79,10 +83,10 @@ void CGfxKtx::Copy(const CGfxKtx& rcOther) {
   m_uId = rcOther.m_uId;
   m_uParentId = rcOther.m_uParentId;
   m_eParentType = rcOther.m_eParentType;
-  m_uUnk1c = rcOther.m_uUnk1c;
+  m_uReserved = rcOther.m_uReserved;
   m_vPivot = rcOther.m_vPivot;
   m_cKeys = rcOther.m_cKeys;
-  m_dwUnk34 = rcOther.m_dwUnk34;
+  m_dwFramesPerSecond = rcOther.m_dwFramesPerSecond;
   m_cFrame = rcOther.m_cFrame;
   m_vVelocity = rcOther.m_vVelocity;
 }
@@ -100,7 +104,7 @@ void CGfxKtx::Write(CDataStream& rcStream) {
     rcStream.Write(m_uParentId);
     rcStream.Write((uint32)m_eParentType);
   }
-  rcStream.Write(m_uUnk1c);
+  rcStream.Write(m_uReserved);
   rcStream.Write((const CXYZ_f&)m_vPivot);
   rcStream.Write(m_cKeys.m_uCount);
   if (m_cKeys.m_uCount)
@@ -120,7 +124,7 @@ void CGfxKtx::Read(CDataStream& rcStream) {
   uint32 uTemp;
   rcStream.Read(uTemp);
   if (uTemp == KTXOBJ_DATAID_OLD) {
-    ReadOld(rcStream, 0);
+    ReadOld(rcStream, 0u);
     return;
   }
 #line 358
@@ -137,13 +141,13 @@ void CGfxKtx::Read(CDataStream& rcStream) {
   rcStream.Read(m_uParentId);
   rcStream.Read(uTemp);
   m_eParentType = (EType)uTemp;
-  rcStream.Read(m_uUnk1c);
+  rcStream.Read(m_uReserved);
   rcStream.Read((CXYZ_f&)m_vPivot);
   rcStream.Read(uTemp);
   uint32 uKeys = uTemp;
   m_cKeys.RemoveAll();
   m_cKeys.AddNew(uKeys);
-  for (uint32 i = 0; i < uTemp; i++)
+  for (uint32 i = 0u; i < uTemp; i++)
     rcStream.ReadData(&m_cKeys.m_pacList[i], sizeof(SGfxKey));
   m_vVelocity.Clear();
   m_cFrame.SetIdentity();
@@ -154,8 +158,8 @@ void CGfxKtx::Read(CDataStream& rcStream) {
     SetPos(m_cKeys.m_pacList->m_vPos);
   }
   uVersion = VERSION_MINOR(uVersion);
-  if (uVersion > 1) rcStream.Read(m_uId);
-  if (uVersion >= 3) {
+  if (uVersion > KTX_VER_KEYS) rcStream.Read(m_uId);
+  if (uVersion >= KTX_VER_MATRIX) {
     CMatrix cMatrix(true);
     rcStream.Read((CMatrix_f&)cMatrix);
     SetMatrix(&cMatrix, true);
@@ -170,7 +174,7 @@ void CGfxKtx::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FBBC0
 // ?ReadOld@CGfxKtx@@QAEXAAVCDataStream@@I@Z
 void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
-  if (uVersion != 0) return;
+  if (uVersion != 0u) return;
   uint32 uTemp;
   rcStream.Read(uTemp);
 #line 437
@@ -178,7 +182,7 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
   rcStream.Read(m_uParentId);
   rcStream.Read(uTemp);
   m_eParentType = (EType)uTemp;
-  rcStream.Read(m_uUnk1c);
+  rcStream.Read(m_uReserved);
   rcStream.Read((CXYZ_f&)m_vPivot);
   m_vVelocity.x = 0;
   m_vVelocity.y = 0;
@@ -192,11 +196,11 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     rcStream.ReadData(cOldKeys.m_pacList, uTemp * sizeof(SGfxOldKey));
     SetKeyCount(uTemp);
     ClearKeys();
-    for (uint32 i = 0; i < uTemp; i++) {
+    for (uint32 i = 0u; i < uTemp; i++) {
       m_cKeys.m_pacList[i].m_vPos = cOldKeys.m_pacList[i].m_vPos;
       m_cKeys.m_pacList[i].m_vScale = cOldKeys.m_pacList[i].m_vScale;
       m_cKeys.m_pacList[i].m_dwParts = cOldKeys.m_pacList[i].m_dwParts;
-      m_cKeys.m_pacList[i].m_dwUnk04 = cOldKeys.m_pacList[i].m_dwUnk04;
+      m_cKeys.m_pacList[i].m_dwUnused = cOldKeys.m_pacList[i].m_dwUnused;
       m_cKeys.m_pacList[i].m_dwTime = cOldKeys.m_pacList[i].m_dwTime;
     }
     SetPos(m_cKeys.m_pacList[0]);

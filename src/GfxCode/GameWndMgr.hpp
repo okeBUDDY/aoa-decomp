@@ -1,6 +1,6 @@
 // The in-game mouse state (scene +0x180): cursor position, buttons, wheel and
 // when the cursor last changed. GfxCode obj between GfxTgtBracket.cpp and
-// TgaReader.cpp (0x50E4C0-0x50E8C0); the file name is a placeholder.
+// TgaReader.cpp (0x50E4C0-0x50E8C0).
 #ifndef GAMEWNDMGR_HPP
 #define GAMEWNDMGR_HPP
 
@@ -62,7 +62,7 @@ class CGameWndMgr {
   void SetHideDelay(int i) { m_uHideDelay = i; }
 
   class CGfxWinBase* m_pcGrabWin;  // +0x00 the 3D scene window that gets the
-                                   // mouse first (placeholder name)
+                                   // mouse first
   CGfxWin* m_pcDragWin;            // +0x04 the 2D window being dragged
   int m_iWheel;                    // +0x08 notches this frame
   bool m_bWheelMoved;              // +0x0C

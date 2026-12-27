@@ -1,7 +1,7 @@
 // The in-game chat window (original:
 // D:\dv\aoa\src\AoAClientCode\AoAGfxChatWin.cpp, 0x422490-0x42641F, vtable
 // 0x594678). The table's and the edit window's names and psRet, pcWin and
-// psItem are the original's, the other names are placeholders.
+// psItem are the original's.
 #ifndef AOAGFXCHATWIN_HPP
 #define AOAGFXCHATWIN_HPP
 
@@ -48,7 +48,7 @@ class CGfxChatWin : public CGfxWinBase,
   virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x424F20
   virtual void AddChar(char c);  // slot 34 0x425520 types into the edit window
   virtual void Printf(const char* pcFormat, ...);  // slot 35 0x425830
-  virtual void SetUnkad8(bool b);                  // slot 36 0x426420
+  virtual void SetUnusedOption(bool b);  // slot 36 0x426420 nothing calls it
 
   // IGfxBtnDrawNotify: the parts of the scroll bar
   virtual void OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
@@ -100,12 +100,13 @@ class CGfxChatWin : public CGfxWinBase,
   CVarArray<IChatLineNotify*> m_cListeners;  // +0x9A8
   CLogFile m_cLog;                           // +0x9BC
   int m_iLines;                              // +0x9E0
-  DWORD m_dwUnk9e4;                          // +0x9E4
-  int m_iUnk9e8;                             // +0x9E8
+  // Nothing reads the ones called Unused; most are just set when it is made.
+  DWORD m_dwUnused;    // +0x9E4
+  int m_iUnused;       // +0x9E8
   int m_iFixedWidth;   // +0x9EC of the columns before the message
-  bool m_bUnk9f0;      // +0x9F0
-  bool m_bUnk9f1;      // +0x9F1
-  bool m_bUnk9f2;      // +0x9F2
+  bool m_bUnusedA;     // +0x9F0
+  bool m_bUnusedB;     // +0x9F1
+  bool m_bUnusedC;     // +0x9F2
   bool m_bScrollLock;  // +0x9F3
   // parts of the picture
   SRect m_rcTopLeft;               // +0x9F4
@@ -121,9 +122,9 @@ class CGfxChatWin : public CGfxWinBase,
   SRect m_rcSlider;  // +0xA7C
   SRect m_rcTable;   // +0xA8C
   SRect m_rcEdit;    // +0xA9C
-  BYTE m_abUnkaac[0x2C];
-  bool m_bUnkad8;     // +0xAD8
-  bool m_bKeepFocus;  // +0xAD9
+  BYTE m_abPadding[0x2C];
+  bool m_bUnusedOption;  // +0xAD8
+  bool m_bKeepFocus;     // +0xAD9
   // the window opens and closes in steps
   int m_iFirstStep;    // +0xADC
   int m_iLastStep;     // +0xAE0

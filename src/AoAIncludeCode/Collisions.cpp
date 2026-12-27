@@ -20,9 +20,9 @@
 #include "Timer.hpp"
 #include "WinTypes.hpp"
 
-#define SHIELD_REST_TIME 100   // ms before the same shield is hit again
-#define POWERUP_REST_TIME 750  // ms before a powerup can be taken again
-#line 238 "Z:\\Src\\AoAIncludeCode\\Collisions.cpp"
+#define SHIELD_REST_TIME 100u   // ms before the same shield is hit again
+#define POWERUP_REST_TIME 750u  // ms before a powerup can be taken again
+#line 221 "Z:\\Src\\AoAIncludeCode\\Collisions.cpp"
 
 extern CTimer* g_pcTime;     // 0x5E350C
 extern CRandom* g_pcRandom;  // 0x5E34EC
@@ -32,17 +32,33 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 #define BOUNCE_SPEED 1200.0f
 
 #define FLAG_GUARD_DIST 5000.0f  // from a flag to where its guards appear
-#define MISSILE_ASIDE_PART \
-  0.3f  // of the warhead's range, how far beside its target a missile goes off
-#define OTHER_SHIP_RANGE \
-  400.0f  // of a missile near a ship that is not its target
+// of the warhead's range, how far beside its target a missile goes off
+#define MISSILE_ASIDE_PART 0.3f
+// of a missile near a ship that is not its target
+#define OTHER_SHIP_RANGE 400.0f
 #define OTHER_SHIP_ASIDE 80.0f
 #define BOUNCE_PART 0.6f  // the speed that two ships keep
 #define REPAIR_RATE 0.1f  // CSceneObj's repair after POWERUP_REPAIR
 #define REPAIR_POINTS 50.0f
 #define WARP_LEAST_SPEED 100.0f  // a slower ship comes out nearer to the gate
-#define WARP_EXIT_DIST \
-  1000.0f  // in front of the gate, in the direction of flight
+// in front of the gate, in the direction of flight
+#define WARP_EXIT_DIST 1000.0f
+
+#define SHIELD_STEP_BACK 10.0f  // more than the way of one frame
+#define TOUCH_SHAKE 0.05f       // how much a shield's push shakes a ship
+#define SHAKE_TIME 0.5f
+#define SHAKE_TURN_PART 0.5f  // of the turning that a hit gives
+#define POWERUP_SHIELD5_LEVEL 5.0f
+#define POWERUP_SHIELD10_LEVEL 10.0f
+#define POWERUP_SHIELD20_LEVEL 20.0f
+#define MOST_REPAIRS 2  // systems that POWERUP_REPAIR repairs
+// The hit of a collision from the change of the speed c:
+// 0.0034 + 6e-5 c + 3e-8 c^2 - 3e-12 c^3, from HIT_LEAST to 1
+#define HIT_BASE 0.0034f
+#define HIT_PER_CHANGE 6e-5f
+#define HIT_PER_CHANGE_SQ 3e-8f
+#define HIT_PER_CHANGE_CUBE 3e-12f
+#define HIT_LEAST 0.1f
 
 // FUNCTION: AOA_2_8_0 0x4B5B60
 // ??0CCollisions@@QAE@XZ
@@ -91,7 +107,7 @@ static inline void MoveBack(CVector& rvPos, const CVector& rvWay) {
 // FUNCTION: AOA_2_8_0 0x4B6080
 // ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update() {
-  if (m_cObjects.GetCount() == 0) return;
+  if (m_cObjects.GetCount() == 0u) return;
   UpdateMissiles();
   if (g_pcWorld->m_bServer) return;
   CPlayer* pcSelf = g_pcWorld->GetSelf();
@@ -159,14 +175,14 @@ void CCollisions::Update() {
                 CVector vDir;
                 vDir.SetDiff(rvShield, vPos);
                 vDir.Normalize();
-                float fBack =
-                    10.0f + sqrtf(pcGfx->GetVelocity().GetLengthSq()) *
-                                (g_cFrameStats.GetDelta() / 1000.0f);
+                float fBack = SHIELD_STEP_BACK +
+                              sqrtf(pcGfx->GetVelocity().GetLengthSq()) *
+                                  (g_cFrameStats.GetDelta() / MS_PER_SECOND_F);
                 MoveBack(vPos, vDir * fBack);
                 if (pcItem->HitTest(vPos, vDir, fBack + fRadius, &cTest)) {
-                  if (cTest.m_cHitItemList[0].m_bHasPoint)
+                  if (cTest.m_cHitItemList[0u].m_bHasPoint)
                     DoShieldReflection(pcObj, pcOther,
-                                       &cTest.m_cHitItemList[0].m_vNormal);
+                                       &cTest.m_cHitItemList[0u].m_vNormal);
                   return;
                 }
               }
@@ -246,7 +262,8 @@ void CCollisions::UpdateMissiles() {
           if (pcObj->GetSceneObj()->HitTest(psMissile->m_vLastPos, vDir, fMoved,
                                             &cTest, true)) {
             bHit = true;
-            for (unsigned int i = 0; i < cTest.m_cHitItemList.GetCount(); i++) {
+            for (unsigned int i = 0u; i < cTest.m_cHitItemList.GetCount();
+                 i++) {
               CGfxItemBase* pcItem = cTest.m_cHitItemList[i].pcGfxItem;
               CShipSystem* pcSystem =
                   (CShipSystem*)(CLifeLinkItem*)pcItem->GetLinkByData(
@@ -323,7 +340,7 @@ void CCollisions::UpdateMissiles() {
         }
         if (!g_pcWorld->m_bOffline) {
           if (pcMissile->m_pcTargetShip == g_pcWorld->GetSelf())
-            g_pcComm->SendImpactMissile(0, pcMissile, pcObj, bTarget);
+            g_pcComm->SendImpactMissile(0u, pcMissile, pcObj, bTarget);
           continue;
         }
         if (bTarget) {
@@ -364,7 +381,7 @@ inline float Ramp(float fX, float fMaxX, float fMin, float fMax) {
 // GLOBAL: AOA_2_8_0 0x5E3D9C
 static CGameShip* s_pcLastShield = NULL;  // the last shield that was hit
 // GLOBAL: AOA_2_8_0 0x5E3DA0
-static DWORD s_dwLastShieldTime = 0;
+static DWORD s_dwLastShieldTime = 0u;
 
 // FUNCTION: AOA_2_8_0 0x4B6DE0
 // ?DeflectShip@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
@@ -392,11 +409,11 @@ void CCollisions::ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit) {
   if (pcObj->m_bTerrain) return;
   SShipState* psState = &pcObj->m_sState;
   if (fHit != 0.0f) {
-    g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, 0.5f);
+    g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, SHAKE_TIME);
     float fMax = ((float)psState->m_sLimits.m_usTurnAccelX +
                   psState->m_sLimits.m_usTurnAccelY +
                   psState->m_sLimits.m_usTurnAccelZ) *
-                 fHit * 0.5f;
+                 fHit * SHAKE_TURN_PART;
     psState->m_vTurnNow.x = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
     psState->m_vTurnNow.y = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
     psState->m_vTurnNow.z = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
@@ -482,10 +499,11 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
     if (fNewSpeed != 0.0f) fAlong /= fNewSpeed;
     if (fChange > MAX_SPEED_CHANGE) fChange = MAX_SPEED_CHANGE;
     float fSq = fChange * fChange;
-    fHit = 0.0034f + 6e-5f * fChange + (fSq * 3e-8f - fSq * fChange * 3e-12f);
+    fHit = HIT_BASE + HIT_PER_CHANGE * fChange +
+           (fSq * HIT_PER_CHANGE_SQ - fSq * fChange * HIT_PER_CHANGE_CUBE);
     if (fHit > 1.0f)
       fHit = 1.0f;
-    else if (fHit < 0.1f)
+    else if (fHit < HIT_LEAST)
       fHit = 0.0f;
     vNewS *= ABS(fAlong);
   }
@@ -495,7 +513,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
   if (!pcObjS->m_bTerrain) psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
   if (!pcObjT->m_bTerrain) psStateT->SetVelocity(vNewT.x, vNewT.y, vNewT.z);
   if (g_pcWorld->GetSelf()->IsChatEnabled() && pcObjT->IsPlayer())
-    g_pcComm->SendCollisionKtx(0, pcObjS->GetNetId(), pcObjT->GetNetId(),
+    g_pcComm->SendCollisionKtx(0u, pcObjS->GetNetId(), pcObjT->GetNetId(),
                                &vNewT);
   ShakeShip(pcObjS, pcObjT, fHit);
 }
@@ -505,7 +523,7 @@ static inline CVector GetVel(const SShipState& rs) {
   return CVector(rs.m_vVelocity.x, rs.m_vVelocity.y, rs.m_vVelocity.z);
 }
 
-// The difference of two vectors, its x rounded to a float (placeholder name).
+// The difference of two vectors, its x rounded to a float.
 static inline CVector Subtract(const CVector& rvA, const CVector& rvB) {
   return CVector((float)(rvA.x - rvB.x), rvA.y - rvB.y, rvA.z - rvB.z);
 }
@@ -568,7 +586,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
                    vNormal.z + psStateS->m_vPos.z);
   psStateS->m_dwCollisionEnd = g_pcTime->m_dwNow + COLLISION_TIME;
   psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
-  ShakeShip(pcObjS, pcObjT, 0.05f);
+  ShakeShip(pcObjS, pcObjT, TOUCH_SHAKE);
 }
 
 // FUNCTION: AOA_2_8_0 0x4B7F30
@@ -615,7 +633,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
       if (pcObj->GetSceneObj()) {
         CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
         if (pcShield) {
-          pcShield->m_fLevel += 5.0f;
+          pcShield->m_fLevel += POWERUP_SHIELD5_LEVEL;
           if (pcShield->m_fLevel > pcShield->GetMax())
             pcShield->m_fLevel = pcShield->GetMax();
           ShowSceneMessage("Shield +5");
@@ -626,7 +644,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
       if (pcObj->GetSceneObj()) {
         CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
         if (pcShield) {
-          pcShield->m_fLevel += 10.0f;
+          pcShield->m_fLevel += POWERUP_SHIELD10_LEVEL;
           if (pcShield->m_fLevel > pcShield->GetMax())
             pcShield->m_fLevel = pcShield->GetMax();
           ShowSceneMessage("Shield +10");
@@ -637,7 +655,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
       if (pcObj->GetSceneObj()) {
         CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
         if (pcShield) {
-          pcShield->m_fLevel += 20.0f;
+          pcShield->m_fLevel += POWERUP_SHIELD20_LEVEL;
           if (pcShield->m_fLevel > pcShield->GetMax())
             pcShield->m_fLevel = pcShield->GetMax();
           ShowSceneMessage("Shield +20");
@@ -651,7 +669,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
         pcSystems->m_fMaxRepair = REPAIR_POINTS;
         pcSystems->m_fRepairPoints = REPAIR_POINTS;
         pcSystems->m_fAutoRepairPoint = 0.0f;
-        int iRepairs = 2;
+        int iRepairs = MOST_REPAIRS;
         for (CPtrDNode<CShipSystem>* pcNode =
                  pcSystems->m_cSystems.GetFirstNode();
              pcNode; pcNode = pcNode->GetNext()) {
@@ -692,7 +710,7 @@ void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp) {
       rvVelocity.y / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vServerPos.y,
       rvVelocity.z / fSpeed * WARP_EXIT_DIST + pcWarp->m_sState.m_vServerPos.z);
   g_pcSound->Play(ceSoundWARP1, false, true);
-  g_pcComm->SendEmitSound(0, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
+  g_pcComm->SendEmitSound(0u, g_pcWorld->GetSelf()->GetNetId(), ceSoundWARP1);
 }
 
 // FUNCTION: AOA_2_8_0 0x4B8310
@@ -721,148 +739,175 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {
     for (int i = 0; g_asFlags[i].m_szName[0] != '~'; i++) {
       if (strcmp(pcFlag->GetName(), g_asFlags[i].m_szName) == 0) {
         switch (i) {
-          case 0:
+          case FLAG_ONE_YM_KHTAT:
             pcShip = g_pcWorld->AddAI(
-                "Ym Khtat", g_asFlags[0].m_vPos.x, g_asFlags[0].m_vPos.y,
-                g_asFlags[0].m_vPos.z + FLAG_GUARD_DIST, NULL);
+                "Ym Khtat", g_asFlags[FLAG_ONE_YM_KHTAT].m_vPos.x,
+                g_asFlags[FLAG_ONE_YM_KHTAT].m_vPos.y,
+                g_asFlags[FLAG_ONE_YM_KHTAT].m_vPos.z + FLAG_GUARD_DIST, NULL);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            pcShip->SetName("Ym Khtat", 1);
+            pcShip->SetName("Ym Khtat", SETNAME_TELL_VIEWS);
             g_pcWorld->SetObjectToBotTeam(pcShip);
             break;
-          case 1:
+          case FLAG_ONE_ZKOLE:
             pcShip = g_pcWorld->AddAI(
-                "Zkole", g_asFlags[1].m_vPos.x, g_asFlags[1].m_vPos.y,
-                g_asFlags[1].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("Zkole", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            break;
-          case 2:
-            pcShip = g_pcWorld->AddAI(
-                "Vermok", g_asFlags[2].m_vPos.x, g_asFlags[2].m_vPos.y,
-                g_asFlags[2].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("Vermok 1", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Vermok", g_asFlags[2].m_vPos.x,
-                                      g_asFlags[2].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[2].m_vPos.z, NULL);
-            pcShip->SetName("Vermok 2", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI(
-                "Vermok", g_asFlags[2].m_vPos.x + FLAG_GUARD_DIST,
-                g_asFlags[2].m_vPos.y, g_asFlags[2].m_vPos.z, NULL);
-            pcShip->SetName("Vermok 3", 1);
+                "Zkole", g_asFlags[FLAG_ONE_ZKOLE].m_vPos.x,
+                g_asFlags[FLAG_ONE_ZKOLE].m_vPos.y,
+                g_asFlags[FLAG_ONE_ZKOLE].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("Zkole", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             break;
-          case 3:
+          case FLAG_THREE_VERMOKS:
             pcShip = g_pcWorld->AddAI(
-                "Mkulat", g_asFlags[3].m_vPos.x, g_asFlags[3].m_vPos.y,
-                g_asFlags[3].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("Mkulat 1", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Mkulat", g_asFlags[3].m_vPos.x,
-                                      g_asFlags[3].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[3].m_vPos.z, NULL);
-            pcShip->SetName("Mkulat 2", 1);
+                "Vermok", g_asFlags[FLAG_THREE_VERMOKS].m_vPos.x,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.y,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("Vermok 1", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             pcShip = g_pcWorld->AddAI(
-                "Mkulat", g_asFlags[3].m_vPos.x + FLAG_GUARD_DIST,
-                g_asFlags[3].m_vPos.y, g_asFlags[3].m_vPos.z, NULL);
-            pcShip->SetName("Mkulat 3", 1);
+                "Vermok", g_asFlags[FLAG_THREE_VERMOKS].m_vPos.x,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.z, NULL);
+            pcShip->SetName("Vermok 2", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             pcShip = g_pcWorld->AddAI(
-                "Mkulat", g_asFlags[3].m_vPos.x + FLAG_GUARD_DIST,
-                g_asFlags[3].m_vPos.y, g_asFlags[3].m_vPos.z + FLAG_GUARD_DIST,
+                "Vermok",
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.x + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.y,
+                g_asFlags[FLAG_THREE_VERMOKS].m_vPos.z, NULL);
+            pcShip->SetName("Vermok 3", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            break;
+          case FLAG_FOUR_MKULATS:
+            pcShip = g_pcWorld->AddAI(
+                "Mkulat", g_asFlags[FLAG_FOUR_MKULATS].m_vPos.x,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.y,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("Mkulat 1", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            pcShip = g_pcWorld->AddAI(
+                "Mkulat", g_asFlags[FLAG_FOUR_MKULATS].m_vPos.x,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.z, NULL);
+            pcShip->SetName("Mkulat 2", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            pcShip = g_pcWorld->AddAI(
+                "Mkulat",
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.x + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.y,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.z, NULL);
+            pcShip->SetName("Mkulat 3", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            pcShip = g_pcWorld->AddAI(
+                "Mkulat",
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.x + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.y,
+                g_asFlags[FLAG_FOUR_MKULATS].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("Mkulat 4", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            break;
+          case FLAG_TWO_ZKOLE:
+            pcShip = g_pcWorld->AddAI(
+                "Zkole", g_asFlags[FLAG_TWO_ZKOLE].m_vPos.x,
+                g_asFlags[FLAG_TWO_ZKOLE].m_vPos.y,
+                g_asFlags[FLAG_TWO_ZKOLE].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("II Zkole 1", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            pcShip = g_pcWorld->AddAI(
+                "Zkole", g_asFlags[FLAG_TWO_ZKOLE].m_vPos.x,
+                g_asFlags[FLAG_TWO_ZKOLE].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_TWO_ZKOLE].m_vPos.z, NULL);
+            pcShip->SetName("II Zkole 2", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            break;
+          case FLAG_TWO_KAFIC:
+            pcShip = g_pcWorld->AddAI(
+                "Kafic", g_asFlags[FLAG_TWO_KAFIC].m_vPos.x,
+                g_asFlags[FLAG_TWO_KAFIC].m_vPos.y,
+                g_asFlags[FLAG_TWO_KAFIC].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("Kafic 1", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            pcShip = g_pcWorld->AddAI(
+                "Kafic", g_asFlags[FLAG_TWO_KAFIC].m_vPos.x,
+                g_asFlags[FLAG_TWO_KAFIC].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_TWO_KAFIC].m_vPos.z, NULL);
+            pcShip->SetName("Kafic 2", SETNAME_TELL_VIEWS);
+            pcShip->m_pcOwner = g_pcWorld->GetSelf();
+            g_pcWorld->SetObjectToBotTeam(pcShip);
+            break;
+          case FLAG_THREE_YM_KHTAT:
+            pcShip = g_pcWorld->AddAI(
+                "Ym Khtat", g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.x,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.y,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.z + FLAG_GUARD_DIST,
                 NULL);
-            pcShip->SetName("Mkulat 4", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            break;
-          case 4:
-            pcShip = g_pcWorld->AddAI(
-                "Zkole", g_asFlags[4].m_vPos.x, g_asFlags[4].m_vPos.y,
-                g_asFlags[4].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("II Zkole 1", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Zkole", g_asFlags[4].m_vPos.x,
-                                      g_asFlags[4].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[4].m_vPos.z, NULL);
-            pcShip->SetName("II Zkole 2", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            break;
-          case 5:
-            pcShip = g_pcWorld->AddAI(
-                "Kafic", g_asFlags[5].m_vPos.x, g_asFlags[5].m_vPos.y,
-                g_asFlags[5].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("Kafic 1", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Kafic", g_asFlags[5].m_vPos.x,
-                                      g_asFlags[5].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[5].m_vPos.z, NULL);
-            pcShip->SetName("Kafic 2", 1);
-            pcShip->m_pcOwner = g_pcWorld->GetSelf();
-            g_pcWorld->SetObjectToBotTeam(pcShip);
-            break;
-          case 6:
-            pcShip = g_pcWorld->AddAI(
-                "Ym Khtat", g_asFlags[6].m_vPos.x, g_asFlags[6].m_vPos.y,
-                g_asFlags[6].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("III Ym Khtat 1", 1);
+            pcShip->SetName("III Ym Khtat 1", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             pcShip = g_pcWorld->AddAI(
-                "Ym Khtat", g_asFlags[6].m_vPos.x, g_asFlags[6].m_vPos.y,
-                g_asFlags[6].m_vPos.z - FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("III Ym Khtat 2", 1);
+                "Ym Khtat", g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.x,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.y,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.z - FLAG_GUARD_DIST,
+                NULL);
+            pcShip->SetName("III Ym Khtat 2", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Ym Khtat", g_asFlags[6].m_vPos.x,
-                                      g_asFlags[6].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[6].m_vPos.z, NULL);
-            pcShip->SetName("III Ym Khtat 3", 1);
+            pcShip = g_pcWorld->AddAI(
+                "Ym Khtat", g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.x,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_THREE_YM_KHTAT].m_vPos.z, NULL);
+            pcShip->SetName("III Ym Khtat 3", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             return;
-          case 7:
+          case FLAG_THREE_VASA_CHOVO:
             pcShip = g_pcWorld->AddAI(
-                "Vasa Chovo", g_asFlags[7].m_vPos.x, g_asFlags[7].m_vPos.y,
-                g_asFlags[7].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("III Vasa Chovo 1", 1);
+                "Vasa Chovo", g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.x,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.y,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.z + FLAG_GUARD_DIST,
+                NULL);
+            pcShip->SetName("III Vasa Chovo 1", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             pcShip = g_pcWorld->AddAI(
-                "Vasa Chovo", g_asFlags[7].m_vPos.x, g_asFlags[7].m_vPos.y,
-                g_asFlags[7].m_vPos.z - FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("III Vasa Chovo 2", 1);
+                "Vasa Chovo", g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.x,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.y,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.z - FLAG_GUARD_DIST,
+                NULL);
+            pcShip->SetName("III Vasa Chovo 2", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
-            pcShip = g_pcWorld->AddAI("Vasa Chovo", g_asFlags[7].m_vPos.x,
-                                      g_asFlags[7].m_vPos.y + FLAG_GUARD_DIST,
-                                      g_asFlags[7].m_vPos.z, NULL);
-            pcShip->SetName("III Vasa Chovo 3", 1);
+            pcShip = g_pcWorld->AddAI(
+                "Vasa Chovo", g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.x,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.y + FLAG_GUARD_DIST,
+                g_asFlags[FLAG_THREE_VASA_CHOVO].m_vPos.z, NULL);
+            pcShip->SetName("III Vasa Chovo 3", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             break;
-          case 8:
+          case FLAG_TWO_NAROCH:
             pcShip = g_pcWorld->AddAI(
-                "Naroch", g_asFlags[8].m_vPos.x, g_asFlags[8].m_vPos.y,
-                g_asFlags[8].m_vPos.z + FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("II Naroch 1", 1);
+                "Naroch", g_asFlags[FLAG_TWO_NAROCH].m_vPos.x,
+                g_asFlags[FLAG_TWO_NAROCH].m_vPos.y,
+                g_asFlags[FLAG_TWO_NAROCH].m_vPos.z + FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("II Naroch 1", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             pcShip = g_pcWorld->AddAI(
-                "Naroch", g_asFlags[8].m_vPos.x, g_asFlags[8].m_vPos.y,
-                g_asFlags[8].m_vPos.z - FLAG_GUARD_DIST, NULL);
-            pcShip->SetName("II Naroch 2", 1);
+                "Naroch", g_asFlags[FLAG_TWO_NAROCH].m_vPos.x,
+                g_asFlags[FLAG_TWO_NAROCH].m_vPos.y,
+                g_asFlags[FLAG_TWO_NAROCH].m_vPos.z - FLAG_GUARD_DIST, NULL);
+            pcShip->SetName("II Naroch 2", SETNAME_TELL_VIEWS);
             pcShip->m_pcOwner = g_pcWorld->GetSelf();
             g_pcWorld->SetObjectToBotTeam(pcShip);
             break;
@@ -871,7 +916,7 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {
       }
     }
   } else
-    g_pcComm->SendHitFlag(0, pcFlag->GetNetId(), true,
+    g_pcComm->SendHitFlag(0u, pcFlag->GetNetId(), true,
                           g_pcWorld->GetSelf()->GetNetId());
 }
 
@@ -896,7 +941,7 @@ void CCollisions::CollideWithCaptureFlag(CGameShip* pcObj, CGameShip* pcFlag) {
                   pcObj->GetName(), pcFlag->GetName());
     pcObj->m_pcLastFlag = pcFlag;
     pcObj->m_dwFlagTime = g_pcTime->GetNow() + m_lFlagTime;
-    g_pcComm->SendHitFlag(0, pcFlag->GetNetId(), true,
+    g_pcComm->SendHitFlag(0u, pcFlag->GetNetId(), true,
                           g_pcWorld->GetSelf()->GetNetId());
   }
 }

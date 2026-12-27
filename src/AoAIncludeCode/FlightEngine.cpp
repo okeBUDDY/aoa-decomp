@@ -29,8 +29,8 @@ static inline float ShakeAngle(float fStrength, int iFrom, int iTo) {
 #define CONTROL_OTHERS \
   (CONTROL_HOLD | CONTROL_BACK | CONTROL_BRAKE | CONTROL_MOVE_ASIDE)
 
-// Vector helpers of this file, with the terms in order (placeholder names)
-static inline float DotXyz(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
+// Vector helpers of this file, with the terms in order
+static inline float DotInOrder(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
   return rvA.x * rvB.x + rvA.y * rvB.y + rvA.z * rvB.z;
 }
 static inline float GetLenXyz(const D3DVECTOR& rvVec) {
@@ -42,7 +42,7 @@ static inline float GetLenXyz(const D3DVECTOR& rvVec) {
 // guess.)
 struct SShipMotion {
   D3DVECTOR m_avVectors[5];  // position, turning, velocity
-  float m_fUnk;
+  float m_fPadding;
   D3DVECTOR m_vServerPos;
   D3DVECTOR m_vRight;  // as the server sent them
   D3DVECTOR m_vDir;
@@ -55,14 +55,30 @@ struct SShipMotion {
 #define SHAKE_SPEED 3.0f
 #define SHAKE_FADE 10.0f  // times the shake's own rate
 
+// how a ship is brought to where the server has it, before the server says so
+#define DEFAULT_ROTATION_PART 0.1f
+#define DEFAULT_POSITION_PART 0.02f
+#define DEFAULT_MAX_POS_ERROR 4500.0f
+#define DEFAULT_SKEW_DIVISOR 4.0f
+// the part of the error that goes at once while the state is only carried on
+#define CARRY_ON_PART 0.005f
+// a ship farther off than this part of its distance and so much more jumps
+#define JUMP_DIST_PART 0.35
+#define JUMP_LEAST_DIST 500.0
+#define PING_MOST 900.0f  // ms, a longer one counts as this
+#define PING_MOST_SECONDS 0.9f
+#define PING_LEAST 50.0f
+#define PING_LEAST_SECONDS 0.05f
+#define STRAIGHT_SLACK 0.01f  // so little difference is flying straight on
+
 // FUNCTION: AOA_2_8_0 0x48D3E0
 CFlightEngine::CFlightEngine() {
-  m_fRotation = 0.1f;
-  m_fPosition = 0.02f;
-  m_fMaxPosError = 4500.0f;
-  m_fSkewDivisor = 4.0f;
-  m_bUnk1c = false;
-  m_bUnk1d = false;
+  m_fRotation = DEFAULT_ROTATION_PART;
+  m_fPosition = DEFAULT_POSITION_PART;
+  m_fMaxPosError = DEFAULT_MAX_POS_ERROR;
+  m_fSkewDivisor = DEFAULT_SKEW_DIVISOR;
+  m_bUnusedA = false;
+  m_bUnusedB = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x48D410
@@ -79,10 +95,11 @@ float g_fDriftX = 0.0f;  // angle the mouse look recentres by
 float g_fDriftY = 0.0f;
 
 // GLOBAL: AOA_2_8_0 0x5CEB44
-float g_fUnk5ceb44 =
-    1.0f;  // the server sets these two (cePacketUnknown3f), nothing reads them
+float g_fUnusedServerFloatA =
+    1.0f;  // the server sets these two (cePacketUnusedFloats), nothing reads
+           // them
 // GLOBAL: AOA_2_8_0 0x5CEB48
-float g_fUnk5ceb48 = 1.0f;
+float g_fUnusedServerFloatB = 1.0f;
 // GLOBAL: AOA_2_8_0 0x5CEB4C
 static float s_fSlidePart = 0.2f;  // of the acceleration, to the sides
 
@@ -152,7 +169,8 @@ static inline void KeepSpeed(SShipState* psState) {
 static inline float GetSideOf(float fSpeed, float fAlong) {
   float fRest = fSpeed * fSpeed - fAlong * fAlong;
   float fSide = 0.0f;
-  if (fRest > 0.0f && Abs(fAlong - fSpeed) > 0.01f) fSide = (float)sqrt(fRest);
+  if (fRest > 0.0f && Abs(fAlong - fSpeed) > STRAIGHT_SLACK)
+    fSide = (float)sqrt(fRest);
   return fSide;
 }
 
@@ -225,17 +243,17 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   float fSin;
   float fCos;
   float fOld;
-  if (fPing > 900.0f)
-    fPing = 0.9f;
-  else if (fPing < 50.0f)
-    fPing = 0.05f;
+  if (fPing > PING_MOST)
+    fPing = PING_MOST_SECONDS;
+  else if (fPing < PING_LEAST)
+    fPing = PING_LEAST_SECONDS;
   else
-    fPing /= 1000.0f;
+    fPing /= MS_PER_SECOND_F;
 
   DWORD dwNow = g_cFrameStats.m_dwTime;
   float fTime;
   if (psState->m_dwTime)
-    fTime = (dwNow - psState->m_dwTime) / 1000.0f;
+    fTime = (dwNow - psState->m_dwTime) / MS_PER_SECOND_F;
   else
     fTime = 0.0f;
   psState->m_dwTime = dwNow;
@@ -341,8 +359,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       vMove -= vUp;
       vOrth += vRight;
     }
-    fMoveSq = DotXyz(vMove, vMove);
-    fOrthSq = DotXyz(vOrth, vOrth);
+    fMoveSq = DotInOrder(vMove, vMove);
+    fOrthSq = DotInOrder(vOrth, vOrth);
     if (bMove && (fMoveSq < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
     bMoved = bMove;
     if (bMove) {
@@ -409,7 +427,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
         if (psState->m_fSpeed < fMaxSpeed) fLimit = psState->m_fSpeed;
       }
     }
-    fPart = DotXyz(vMove, vMove);
+    fPart = DotInOrder(vMove, vMove);
     fOrthSq = DotProduct(vOrth, vOrth);
     if (bMove && (fPart < NO_WAY_SQ || fOrthSq < NO_WAY_SQ)) bMove = false;
     bMoved |= bMove;
@@ -439,7 +457,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       VCross(vDrift, vOrth, vMove);
       fLengthAhead = vDrift.GetLenDot();
       vDrift /= fLengthAhead;
-      fDotAhead = DotXyz(vMove, vVel);
+      fDotAhead = DotInOrder(vMove, vVel);
       fSide = GetSide(fSpeed, fDotAhead);
       if (fSide >= fAccel)
         fPart = fAccel;
@@ -529,7 +547,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
   if (bTurned || bChange || bBraked) {
     float& rfSpeed = psState->m_fSpeed;
     rfSpeed = vVel.GetLen();
-    psState->m_dwDirection = 1;
+    psState->m_dwDirection = 1u;
   }
 
   if (psState->m_vVelocity.x != 0.0f) {
@@ -554,7 +572,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
     if (fLengthPos > 0.0f) {
       fLengthPos = (float)sqrt(fLengthPos);
       fPartPos = (1.0f - fPing) * m_fPosition;
-      if ((fDist > 0.0f && fLengthPos > fDist * 0.35 + 500.0) ||
+      if ((fDist > 0.0f &&
+           fLengthPos > fDist * JUMP_DIST_PART + JUMP_LEAST_DIST) ||
           fLengthPos > m_fMaxPosError) {
         psState->m_vPos.x = psState->m_vServerPos.x;
         psState->m_vPos.y = psState->m_vServerPos.y;
@@ -564,7 +583,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
       }
     }
   } else {
-    NearServer(psState, 0.005f);
+    NearServer(psState, CARRY_ON_PART);
   }
 
   if ((float)sqrt((float)SQ(psState->m_vVelocity.x) +
@@ -724,7 +743,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing,
 // FUNCTION: AOA_2_8_0 0x48F2F0
 // ?Advance@CFlightEngine@@QAEXPAUSShipState@@M@Z
 void CFlightEngine::Advance(SShipState* psState, float fTime) {
-  fTime /= 1000.0f;
+  fTime /= MS_PER_SECOND_F;
   float fMove = psState->m_vVelocity.x * fTime;
   psState->m_vPos.x += fMove;
   psState->m_vServerPos.x += fMove;
@@ -1106,8 +1125,8 @@ void CFlightEngine::Start(SShake* psShake, float fStrength, float fRate,
 
 // The cosine of the angle between the noses of two ships.
 // FUNCTION: AOA_2_8_0 0x490530
-// ?Aim@CFlightEngine@@QAEMPAUSShipState@@0@Z
-float CFlightEngine::Aim(SShipState* psFrom, SShipState* psTo) {
+// ?GetNoseCosine@CFlightEngine@@QAEMPAUSShipState@@0@Z
+float CFlightEngine::GetNoseCosine(SShipState* psFrom, SShipState* psTo) {
   return psFrom->m_vDir.x * psTo->m_vDir.x + psFrom->m_vDir.y * psTo->m_vDir.y +
          psFrom->m_vDir.z * psTo->m_vDir.z;
 }

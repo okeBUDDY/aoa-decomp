@@ -8,6 +8,8 @@
 // clang-format on
 #include "ChaseView.hpp"
 
+#define VIEW_RANGE 0.0f, 1000.0f
+
 // FUNCTION: AOA_2_8_0 0x50D830
 // ??0CChaseView@@QAE@XZ
 CChaseView::CChaseView() : CMatrix(true), m_cMoves(true) {
@@ -15,7 +17,7 @@ CChaseView::CChaseView() : CMatrix(true), m_cMoves(true) {
   m_pvUp = &m_vUp;
   m_pvDir = &m_vDir;
   m_pvPos = &m_vPos;
-  m_dwTime = 0;
+  m_dwTime = 0u;
   m_fPitchSpeed = 0.0f;
   m_fYawSpeed = 0.0f;
   m_fRollSpeed = 0.0f;
@@ -31,7 +33,7 @@ CChaseView::CChaseView() : CMatrix(true), m_cMoves(true) {
   m_fDist = 0.0f;
   m_fDistSpeed = 0.0f;
   m_bFollow = false;
-  m_sRange.Set(0.0f, 1000.0f);
+  m_sRange.Set(VIEW_RANGE);
   m_iMove = 0;
   m_bLoop = false;
 }
@@ -45,7 +47,7 @@ void CChaseView::Reset() {
   m_fPitchTurned = 0.0f;
   m_fYawTurned = 0.0f;
   m_fRollTurned = 0.0f;
-  m_dwTime = 0;
+  m_dwTime = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x50D940
@@ -100,8 +102,8 @@ void CChaseView::SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp,
 // ?AddMove@CChaseView@@QAEXHMMK@Z
 void CChaseView::AddMove(int iAxis, float fSpeed, float fLimit, DWORD dwWait) {
   const float fNone = 0.0f;
-  m_cMoves.Add(1, NULL);
-  SChaseMove* psMove = &m_cMoves[m_cMoves.m_uCount - 1];
+  m_cMoves.Add(1u, NULL);
+  SChaseMove* psMove = &m_cMoves[m_cMoves.m_uCount - 1u];
   psMove->m_iAxis = iAxis;
   psMove->m_fSpeed = fSpeed;
   psMove->m_fLimit = fSpeed < fNone ? -ABS(fLimit) : ABS(fLimit);
@@ -140,18 +142,18 @@ bool CChaseView::Step(SChaseMove* psMove, float fTime) {
 // FUNCTION: AOA_2_8_0 0x50DDD0
 // ?Update@CChaseView@@UAEXK@Z
 void CChaseView::Update(DWORD dwNow) {
-  DWORD dwElapsed = m_dwTime ? dwNow - m_dwTime : 0;
+  DWORD dwElapsed = m_dwTime ? dwNow - m_dwTime : 0u;
   m_dwTime = dwNow;
   if (!dwElapsed) return;
   float fTime = (float)dwElapsed;
-  fTime /= 1000.0f;
+  fTime /= MS_PER_SECOND_F;
   int iCount = m_cMoves.m_uCount;
   if (m_iMove < iCount) {
     SChaseMove* psMove = &m_cMoves[m_iMove];
     if (psMove->m_bDone && psMove->m_dwWait)
       m_dwWaited += dwElapsed;
     else if (Step(psMove, fTime))
-      m_dwWaited = 0;
+      m_dwWaited = 0u;
     if (psMove->m_bDone && m_dwWaited >= psMove->m_dwWait) {
       psMove->m_fTurned = 0.0f;
       psMove->m_bDone = false;

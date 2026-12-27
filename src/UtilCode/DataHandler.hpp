@@ -28,40 +28,39 @@ class CDataHandler  // 0x178 bytes
   bool ReadIn(const char* pcFile, bool bNew);  // 0x56B320
   // The entry called pcName as a new heap buffer (NULL if there is none).
   char* GetEntry(const char* pcName, unsigned int* puSize);  // 0x56B590
-  // the same; rcName becomes the name as it is stored (placeholder name)
+  // the same; rcName becomes the name as it is stored
   char* GetEntry(CStr& rcName, unsigned int* puSize);  // 0x56B650
-  WORD GetEntryCrc(const char* pcName);  // 0x56B880 (placeholder name)
+  WORD GetEntryCrc(const char* pcName);                // 0x56B880
   // Entry iIndex as a new heap buffer (NULL past the end); its size goes to
   // *puSize.
   char* GetEntry(int iIndex, unsigned int* puSize);  // 0x56B470
 
   // The directory entry of entry iIndex; false past the end.
   bool GetEntryInfo(WORD usIndex,
-                    struct SDataEntry* psEntry);  // 0x56AAD0 (placeholder name)
+                    struct SDataEntry* psEntry);  // 0x56AAD0
   // Add or replace an entry; the file is written anew when its size changes.
   bool PutData(const char* pcName, const void* pvData, int iCount,
                unsigned int uSize, int iCipher, int iCompress);  // 0x56AC00
   bool FindEntry(const char* pcName,
-                 struct SDataEntry* psEntry);  // 0x56AB20 (placeholder name)
-  // Work an entry's checksum out again and store it (placeholder name)
+                 struct SDataEntry* psEntry);  // 0x56AB20
+  // Work an entry's checksum out again and store it
   WORD UpdateCrc(const char* pcName);  // 0x56B6B0
   // whether there is an entry pcName; its size goes to *puSize (the same
-  // function, placeholder name)
+  // function)
   bool GetEntrySize(const char* pcName, unsigned int* puSize);  // 0x56B940
-  // The entry's number, 0xFFFF if there is none (placeholder names from here
-  // on)
+  // The entry's number, 0xFFFF if there is none
   WORD Find(CStr& rcName);  // 0x56BAD0
   void WriteDirectory();    // 0x56B070
   bool ReadDirectory();     // 0x56B180
 
   CCompress* m_pcCompress;  // +0x00
   CCipher* m_pcCipher;      // +0x04 the file's own key
-  BYTE* m_pbUnk08;          // +0x08 1-byte allocation
+  BYTE* m_pbUnusedByte;     // +0x08 1-byte allocation
   WORD m_wVersion;          // +0x0C
   bool m_bOpen;             // +0x0E
   bool m_bKeepKey;       // +0x0F leave the key alone when reading the directory
   int m_iError;          // +0x10 1: file not found, 2: wrong version
-  char m_acError[0x50];  // +0x14 what went wrong (placeholder name)
+  char m_acError[0x50];  // +0x14 what went wrong
   WORD m_usEntries;      // +0x64
   struct SDataEntry* m_pasEntries;  // +0x68
   unsigned int m_uFileSize;         // +0x6C

@@ -1,8 +1,8 @@
 // The window between AoA_InfoWin and AoA_RadarDisp in the exe
 // (0x414090-0x4145BF).
 // Nothing makes one, so the linker dropped its own code: only the names of its
-// pictures and the parts of its view on the key manager are left. The file and
-// the class have placeholder names; what CKeyWin holds is not known.
+// pictures and the parts of its view on the key manager are left. What CKeyWin
+// holds is not known.
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"

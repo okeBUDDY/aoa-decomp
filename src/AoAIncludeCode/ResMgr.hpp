@@ -5,13 +5,14 @@
 #include "LinkList.hpp"
 #include "PtrDList.hpp"
 #include "Str.hpp"
+#include "TextLengths.hpp"
 
-// An object type from the object database. Placeholder layout.
+// An object type from the object database.
 class CSceneObj;  // AoA_SceneObj.hpp
 
 // What an ID in the database's index stands for
-#define ITEMID_OBJECT 0x4000  // a CSceneObj
-#define ITEMID_SYSTEM 0x8000  // a CShipSystem
+#define ITEMID_OBJECT 0x4000u  // a CSceneObj
+#define ITEMID_SYSTEM 0x8000u  // a CShipSystem
 
 // The kinds of record the object database holds.
 enum {
@@ -21,7 +22,7 @@ enum {
   ODBTYPE_SHIPSYSTEM          // "Shs" a CShipSystem
 };
 enum {
-  ODBLINK_CHANGED = 0xDB850001
+  ODBLINK_CHANGED = 0xDB850001u
 };  // what the links hear when a record is added or all go
 
 // One record of the object database (the name is the original's, from a log
@@ -58,11 +59,11 @@ struct SOdbRecord {
 
 // An entry of the "DataBaseIndex" table.
 struct SOdbIndexEntry {
-  char m_acName[0x40];  // +0x00
-  unsigned int m_uId;   // +0x40 bit 14 marks types, bit 15 systems
+  char m_acName[OBJECT_NAME_LEN];  // +0x00
+  unsigned int m_uId;              // +0x40 bit 14 marks types, bit 15 systems
 };
 
-// Told of every record that is added (placeholder name).
+// Told of every record that is added.
 class IOdbListener {
  public:
   virtual void OnClose() = 0;
@@ -75,28 +76,26 @@ class CResMgr : public CLifeLinker {
   CResMgr();                       // 0x4CE340
   virtual ~CResMgr();              // 0x4CE3E0
   void* Load(const char* pcName);  // 0x4CF410 a graphics object
-  void* Load(const char* pcName, int iArg);
-  // the names of the fighters in an object database (placeholder name)
+  void* Load(const char* pcName, int iUnused);
+  // the names of the fighters in an object database
   void GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase);  // 0x4CEEC0
-  CSceneObj* FindObjType(const char* pcName);  // 0x4CF160 (placeholder name)
+  CSceneObj* FindObjType(const char* pcName);                       // 0x4CF160
   // by the id of the name table: bit 14 marks types, bit 15 systems
-  // (placeholder names)
-  CSceneObj* FindObjType(unsigned int uId);  // 0x4CF3C0
-  class CShipSystem* FindSystem(
-      const char* pcName);  // 0x4CF670 (placeholder name)
-  class CShipSystem* FindSystem(unsigned int uId);  // 0x4CF8D0
+  CSceneObj* FindObjType(unsigned int uId);           // 0x4CF3C0
+  class CShipSystem* FindSystem(const char* pcName);  // 0x4CF670
+  class CShipSystem* FindSystem(unsigned int uId);    // 0x4CF8D0
 
-  // find or make a record; bCreate also makes its object (placeholder name)
+  // find or make a record; bCreate also makes its object
   SOdbRecord* AddRecord(bool bCreate, int iType, unsigned int uSysType,
                         const char* pcName);  // 0x4CE660
   // the type rcName's extension stands for, which is cut off; 0 if there is
-  // none (placeholder name)
+  // none
   int GetType(CStr& rcName);  // 0x4CE8E0
   // the open data file, reading its directory the first time
   class CDataHandler* GetDataHdlr(CStr cFile);          // 0x4CEB20
   class CDataHandler* GetDataHdlr(const char* pcFile);  // 0x4CEE20
 
-  // the record of a type with that name, or NULL (placeholder names)
+  // the record of a type with that name, or NULL
   SOdbRecord* FindRecord(int iType, const char* pcName) {
     for (CLinkIDNode<SOdbRecord, unsigned int>* pcNode =
              m_cRecords.m_pcFirstNode;
@@ -137,8 +136,8 @@ class CResMgr : public CLifeLinker {
   CVarArray<IOdbListener*> m_cListeners;             // +0x30
   CPtrIDList<class CDataHandler, CStr>
       m_cHandlers;             // +0x44 the open data files, by name
-  DWORD m_dwUnk54;             // +0x54
-  int m_iUnk58;                // +0x58
+  DWORD m_dwUnused;            // +0x54
+  int m_iUnused;               // +0x58
   bool m_bClosing;             // +0x5C no notices while the records go
   unsigned int m_uIndexCount;  // +0x60
   SOdbIndexEntry* m_psIndex;   // +0x64

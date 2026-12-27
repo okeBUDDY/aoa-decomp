@@ -9,6 +9,15 @@
 #include "AoAAssert.hpp"
 #include "WinMgr.hpp"
 
+#define MIN_THUMB_LEN 17
+#define LIGHT_COLOR 0x31u, 0x42u, 0x67u
+#define DARK_COLOR 0x1Fu, 0x2Au, 0x42u
+#define FILL_COLOR 0x85u, 0x85u, 0x85u
+#define EDGE_COLOR 0x31u, 0x2Fu, 0x26u
+#define ARROW_ROW_2 3  // widths of an arrow's rows
+#define ARROW_ROW_3 5
+#define EVEN_MASK 0xFFFE
+
 // FUNCTION: AOA_2_8_0 0x4EAE60
 // ??0CGfxSlider@@QAE@XZ
 CGfxSlider::CGfxSlider() {
@@ -28,20 +37,20 @@ CGfxSlider::CGfxSlider() {
   m_bVertical = true;
   m_iMin = 0;
   m_iPos = 0;
-  m_iMinThumb = 17;
+  m_iMinThumb = MIN_THUMB_LEN;
   m_pcNotify = NULL;
   m_rcTrack.Set(0, 0, 0, 0);
   SetDrag(false, false);
   SetSizable(false, false);
   SGfxColor sBack;
-  sBack.SetRGB(10, 10, 10);
+  sBack.SetRGB(WINDOW_BACK_COLOR);
   SetBackColor(sBack);
   SetKeepIn(false, false);
-  m_bRedrawOnFocus = 0;
-  m_sLight.m_sColor.SetRGB(0x31, 0x42, 0x67);
-  m_sDark.m_sColor.SetRGB(0x1F, 0x2A, 0x42);
-  m_sFill.m_sColor.SetRGB(0x85, 0x85, 0x85);
-  m_sEdge.m_sColor.SetRGB(0x31, 0x2F, 0x26);
+  m_bRedrawOnFocus = 0u;
+  m_sLight.m_sColor.SetRGB(LIGHT_COLOR);
+  m_sDark.m_sColor.SetRGB(DARK_COLOR);
+  m_sFill.m_sColor.SetRGB(FILL_COLOR);
+  m_sEdge.m_sColor.SetRGB(EDGE_COLOR);
 }
 
 // FUNCTION: AOA_2_8_0 0x4EB0D0
@@ -130,7 +139,7 @@ void CGfxSlider::SizeThumb() {
     iLen >>= 1;
     m_cThumb.SetOffset(0, iLen);
     m_cThumb.SetLimitsY(m_rcTrack.top + iLen,
-                        m_rcTrack.bottom - (iLen & 0xFFFE));
+                        m_rcTrack.bottom - (iLen & EVEN_MASK));
   } else {
     int iLen = m_rcTrack.GetWidth() * m_iPage / lRange;
     if (iLen < m_iMinThumb) iLen = m_iMinThumb;
@@ -138,7 +147,7 @@ void CGfxSlider::SizeThumb() {
     iLen >>= 1;
     m_cThumb.SetOffset(iLen, 0);
     m_cThumb.SetLimitsX(iLen + m_rcTrack.left,
-                        m_rcTrack.right - (iLen & 0xFFFE));
+                        m_rcTrack.right - (iLen & EVEN_MASK));
   }
 }
 
@@ -203,7 +212,7 @@ bool CGfxSlider::ClearDirty() {
     } else
       m_pcSurface->BlendRect(&m_rcTrackAbs, m_dwBackColor);
     m_bDirty = false;
-    m_bChildDirty = 1;
+    m_bChildDirty = 1u;
   }
   return true;
 }
@@ -333,8 +342,10 @@ void CGfxSlider::OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
   int iX = prcClient->left + 2;
   if (dwTag == m_cThumb.m_dwTag) {
     int iLen = prcClient->GetHeight();
-    pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->top, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->bottom, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
     iLen -= 2;
     pcSurface->DrawVLine(iX - 1, prcClient->top + 1, iLen, m_sFill.m_dwPacked);
     pcSurface->DrawVLine(iX + 1, prcClient->top + 1, iLen, m_sFill.m_dwPacked);
@@ -344,13 +355,14 @@ void CGfxSlider::OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sDark.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sDark.m_dwPacked);
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_2,
+                         m_sDark.m_dwPacked);
   } else if (dwTag == m_cDown.m_dwTag) {
     int iMid = prcClient->left + 2;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sDark.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_2,
                          m_sDark.m_dwPacked);
   }
 }
@@ -362,8 +374,10 @@ void CGfxSlider::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
   int iX = prcClient->left + 2;
   if (dwTag == m_cThumb.m_dwTag) {
     int iLen = prcClient->GetHeight();
-    pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->top, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->bottom, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
     iLen -= 2;
     pcSurface->DrawVLine(iX - 1, prcClient->top + 1, iLen, m_sFill.m_dwPacked);
     pcSurface->DrawVLine(iX + 1, prcClient->top + 1, iLen, m_sFill.m_dwPacked);
@@ -373,13 +387,14 @@ void CGfxSlider::OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sLight.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sLight.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sFill.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sFill.m_dwPacked);
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_2,
+                         m_sFill.m_dwPacked);
   } else if (dwTag == m_cDown.m_dwTag) {
     int iMid = prcClient->left + 2;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sLight.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sLight.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sFill.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_2,
                          m_sFill.m_dwPacked);
   }
 }
@@ -392,8 +407,10 @@ void CGfxSlider::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
   if (dwTag == m_cThumb.m_dwTag) {
     int iX = prcClient->left + 2;
     int iLen = prcClient->GetHeight();
-    pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
-    pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->top, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
+    pcSurface->DrawHLine(iX - 1, prcClient->bottom, ARROW_ROW_2,
+                         m_sEdge.m_dwPacked);
     iLen -= 2;
     pcSurface->DrawVLine(iX - 1, prcClient->top + 1, iLen, m_sLight.m_dwPacked);
     pcSurface->DrawVLine(iX + 1, prcClient->top + 1, iLen, m_sLight.m_dwPacked);
@@ -403,16 +420,19 @@ void CGfxSlider::OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
     pcSurface->DrawPixel(iX - 1, prcClient->top + 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->top + 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->top + 1, m_sLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, 3, m_sLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 2, prcClient->bottom, 5, m_sLight.m_dwPacked);
+    pcSurface->DrawHLine(iMid - 1, prcClient->top + 2, ARROW_ROW_2,
+                         m_sLight.m_dwPacked);
+    pcSurface->DrawHLine(iMid - 2, prcClient->bottom, ARROW_ROW_3,
+                         m_sLight.m_dwPacked);
   } else if (dwTag == m_cDown.m_dwTag) {
     int iMid = prcClient->left + 2;
     pcSurface->DrawPixel(iX - 1, prcClient->bottom - 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX + 1, prcClient->bottom - 1, m_sDark.m_dwPacked);
     pcSurface->DrawPixel(iX, prcClient->bottom - 1, m_sLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, 3,
+    pcSurface->DrawHLine(iMid - 1, prcClient->bottom - 2, ARROW_ROW_2,
                          m_sLight.m_dwPacked);
-    pcSurface->DrawHLine(iMid - 2, prcClient->top, 5, m_sLight.m_dwPacked);
+    pcSurface->DrawHLine(iMid - 2, prcClient->top, ARROW_ROW_3,
+                         m_sLight.m_dwPacked);
   }
 }
 

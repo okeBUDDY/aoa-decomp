@@ -1,7 +1,6 @@
 // The Squads window (template 0x84, ctor 0x404C10, vtable 0x593150, sizeof
 // 0x8C): a modeless dialog the station's Squads skin button opens. It owns
-// three child pages of 0x74 bytes each. Class and file names are placeholders,
-// after the captions.
+// three child pages of 0x74 bytes each. Named after the captions.
 #ifndef SQUADSDLG_H
 #define SQUADSDLG_H
 

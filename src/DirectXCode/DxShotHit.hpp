@@ -1,5 +1,5 @@
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
-// DxShotHit.cpp, 0x53F210-0x540CD9). Placeholder names, except m_pcTarget,
+// DxShotHit.cpp, 0x53F210-0x540CD9). The original's names here: m_pcTarget,
 // m_uActiveHitCount and the file's.
 #ifndef DXSHOTHIT_HPP
 #define DXSHOTHIT_HPP
@@ -30,7 +30,7 @@ class CItemHits : public CLifeLinker  // 0x9C bytes
     m_cStarts.Remove(uIndex, uIndex);
     m_cEnds.Remove(uIndex, uIndex);
   }
-  bool IsEmpty() const { return m_cStarts.m_uCount == 0; }
+  bool IsEmpty() const { return m_cStarts.m_uCount == 0u; }
   void SetTimes(unsigned int uIndex, DWORD dwStart, DWORD dwEnd) {
     m_cStarts[uIndex] = dwStart;
     m_cEnds[uIndex] = dwEnd;
@@ -77,7 +77,7 @@ class CDxShotHit : public CDxTexView,
 
   void AddHit() { m_uActiveHitCount++; }
 
-  enum { ceListLines = 0, ceListUnk1 = 1, ceListQuads = 2, ceListCount = 3 };
+  enum { ceListLines = 0, ceListUnused = 1, ceListQuads = 2, ceListCount = 3 };
 
   CDx3DSurface* m_pcTarget;                        // +0x5C
   CVarArray<CGfxList> m_cLists;                    // +0x60
@@ -86,6 +86,6 @@ class CDxShotHit : public CDxTexView,
 };
 
 typedef char CDxShotHitSizeCheck
-    [sizeof(CDxShotHit) == 0x88 && sizeof(CItemHits) == 0x9C ? 1 : -1];
+    [sizeof(CDxShotHit) == 0x88u && sizeof(CItemHits) == 0x9Cu ? 1 : -1];
 
 #endif

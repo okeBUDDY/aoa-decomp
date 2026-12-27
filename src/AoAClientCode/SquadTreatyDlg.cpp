@@ -31,10 +31,12 @@
 #define IDC_ACCEPT_TREATY 0x547  // "YES"
 #define TREATY_EDIT_LEN 0x20
 #define DISPID_BUTTON_CLICK 1
-#define DISPID_EVENT_6 6
+#define DISPID_SKIN_DBLCLICK 6  // _ISkinFormEvents::DblClick
 #define TREATY_NAME_LEN 60
 #define IDR_TREATY_PROPOSE_MENU 0xBC
 #define IDR_TREATY_CANCEL_MENU 0xBD
+#define TREATY_COLUMN_WIDTH 95  // of the squad and of the treaty with it
+#define FOUND_COLUMN_WIDTH 145  // of the squads that a search found
 
 // Treaty types, as the server numbers them.
 enum {
@@ -55,6 +57,9 @@ enum {
 #define ID_PROPOSE_ALLIANCE 40018
 #define ID_SQUAD_DETAILS 40019
 #define ID_CANCEL_TREATY 40020
+
+#define MENU_X 100  // of the menu that the button opens
+#define MENU_Y 100
 
 // FUNCTION: AOA_2_8_0 0x401000
 CSquadTreatyDlg::CSquadTreatyDlg(CWnd* pcParent)
@@ -151,34 +156,34 @@ BOOL CSquadTreatyDlg::OnInitDialog() {
   HWND hList = GetDlgItem(IDC_TREATY_WITH_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "With";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
   sColumn.pszText = "Treaty";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 1, &sColumn);
   hList = GetDlgItem(IDC_TREATY_TO_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "To";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
   sColumn.pszText = "Treaty";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 1, &sColumn);
   hList = GetDlgItem(IDC_TREATY_FROM_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "From";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
   sColumn.pszText = "Treaty";
-  sColumn.cx = 95;
+  sColumn.cx = TREATY_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 1, &sColumn);
   hList = GetDlgItem(IDC_TREATY_SQUAD_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Squad";
-  sColumn.cx = 145;
+  sColumn.cx = FOUND_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
 
-  OnContextMenu(this, CPoint(100, 100));
+  OnContextMenu(this, CPoint(MENU_X, MENU_Y));
   return TRUE;
 }
 
@@ -209,7 +214,7 @@ void CSquadTreatyDlg::OnTreatyCanceled(CVarArray<struct STreaty>* pcList,
 void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
   HWND hList = GetDlgItem(IDC_TREATY_TO_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < pcList->m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcList->m_uCount; i++) {
     LVITEM sItem;
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
@@ -255,7 +260,7 @@ void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
 void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList) {
   HWND hList = GetDlgItem(IDC_TREATY_FROM_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < pcList->m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcList->m_uCount; i++) {
     LVITEM sItem;
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
@@ -301,7 +306,7 @@ void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList) {
 void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList) {
   HWND hList = GetDlgItem(IDC_TREATY_WITH_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
-  for (unsigned int i = 0; i < pcList->m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcList->m_uCount; i++) {
     LVITEM sItem;
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
@@ -348,7 +353,7 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList) {
 BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
 ON_EVENT(CSquadTreatyDlg, IDC_TREATY_FIND, DISPID_BUTTON_CLICK, OnFind,
          VTS_NONE)
-ON_EVENT(CSquadTreatyDlg, IDC_SQUADS_SKIN, DISPID_EVENT_6, OnSkinEvent,
+ON_EVENT(CSquadTreatyDlg, IDC_SQUADS_SKIN, DISPID_SKIN_DBLCLICK, OnSkinDblClick,
          VTS_DISPATCH VTS_I4 VTS_I2 VTS_I2)
 ON_EVENT(CSquadTreatyDlg, IDC_ACCEPT_TREATY, DISPID_BUTTON_CLICK,
          OnAcceptTreaty, VTS_NONE)
@@ -371,15 +376,15 @@ END_EVENTSINK_MAP()
 // FUNCTION: AOA_2_8_0 0x401FC0
 void CSquadTreatyDlg::OnFind() {
   CStr cName;
-  char acName[128];
+  char acName[LINE_LEN];
   GetDlgItemText(IDC_TREATY_FIND_NAME, acName, TREATY_EDIT_LEN);
   cName = acName;
   m_pcSquadMgr->SearchSquadName(cName);
 }
 
 // FUNCTION: AOA_2_8_0 0x402060
-void CSquadTreatyDlg::OnSkinEvent(LPDISPATCH pItem, long lArg, short sArg1,
-                                  short sArg2) {}
+void CSquadTreatyDlg::OnSkinDblClick(LPDISPATCH pItem, long lArg, short sArg1,
+                                     short sArg2) {}
 
 // FUNCTION: AOA_2_8_0 0x402070
 // ?OnSquadsFound@CSquadTreatyDlg@@UAEXXZ
@@ -394,7 +399,7 @@ void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList) {
   HWND hList = GetDlgItem(IDC_TREATY_SQUAD_LIST)->m_hWnd;
   ListView_DeleteAllItems(hList);
   LVITEM sItem;
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
@@ -404,7 +409,7 @@ void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList) {
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
   }
-  if (cList.m_uCount == 0) {
+  if (cList.m_uCount == 0u) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;

@@ -7,6 +7,8 @@
 
 #include "GfxWinBase.hpp"
 
+#define ROW_TEXT_LEN 0x400u
+
 // One line of text (0x24 bytes).
 // VTABLE: AOA_2_8_0 0x59E9F8
 class CGfxTextRow {
@@ -21,17 +23,17 @@ class CGfxTextRow {
   void AddWidth(int iWidth) { m_iWidth += iWidth; }
   void SetColor(unsigned long dwColor) {
     m_dwColor = dwColor;
-    SetBit(m_dwFlags, 1);
+    SetBit(m_dwFlags, 1u);
   }
   static void SetBit(unsigned long& rdwFlags, unsigned long dwBit) {
     rdwFlags |= dwBit;
   }
 
-  unsigned long m_dwFlags;      // +0x04 bit 0 m_dwColor is set
-  int m_iWidth;                 // +0x08 in pixels
-  CStr m_cText;                 // +0x0C
-  unsigned long m_dwColor;      // +0x18 RGB from a "[clr r g b]" tag
-  unsigned long m_adwUnk1c[2];  // +0x1C
+  unsigned long m_dwFlags;       // +0x04 bit 0 m_dwColor is set
+  int m_iWidth;                  // +0x08 in pixels
+  CStr m_cText;                  // +0x0C
+  unsigned long m_dwColor;       // +0x18 RGB from a "[clr r g b]" tag
+  unsigned long m_adwUnused[2];  // +0x1C
 };
 
 // Told when a row is finished (Return in an editable window).
@@ -42,8 +44,8 @@ class IGfxTxtNotify {
 };
 
 // SetCursorStyle
-#define TXTCURSOR_LINE 0   // a white line
-#define TXTCURSOR_ARROW 1  // a small red arrow under the text
+#define TXTCURSOR_LINE 0u   // a white line
+#define TXTCURSOR_ARROW 1u  // a small red arrow under the text
 
 // VTABLE: AOA_2_8_0 0x59EA04
 class CGfxTxtWin : public CGfxWinBase {
@@ -80,7 +82,7 @@ class CGfxTxtWin : public CGfxWinBase {
   void SetCursor(unsigned int uCursor) { m_uCursor = uCursor; }
   void SetDirty() { m_bDirty = true; }
   static void ReserveRow(CRowNode* pcNode) {
-    pcNode->m_pcItem->GetText().Reserve(0x400);
+    pcNode->m_pcItem->GetText().Reserve(ROW_TEXT_LEN);
   }
   void SetSavedTop(CRowNode* pcNode) { m_pcSavedTop = pcNode; }
   void SetEditable(bool b) { m_bEditable = b; }
@@ -98,10 +100,10 @@ class CGfxTxtWin : public CGfxWinBase {
   unsigned char m_bShowCursor : 1;         // +0x12C bit 0
   unsigned char m_bAutoScroll : 1;         //        bit 1
   unsigned char m_bShowTail : 1;           //        bit 2
-  unsigned long m_uUnk130 : 29;            // +0x130 only ever copied
+  unsigned long m_uUnusedB : 29;           // +0x130 only ever copied
   bool m_bFollowLast;                      // +0x134 keep the last row in view
   unsigned long m_dwCursorStyle;           // +0x138 TXTCURSOR_..
-  unsigned long m_dwUnk13c;                // +0x13C
+  unsigned long m_dwUnused;                // +0x13C
   unsigned int m_uMaxRows;                 // +0x140 100 by default
   int m_iCharExtra;                        // +0x144 SetTextCharacterExtra
   unsigned long m_dwTextColor;             // +0x148

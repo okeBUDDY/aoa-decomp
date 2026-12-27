@@ -1,6 +1,6 @@
 #ifndef JOYSTICK_HPP
 #define JOYSTICK_HPP
-#define DIRECTINPUT_VERSION 0x0700
+#define DIRECTINPUT_VERSION 0x0700u
 #include <dinput.h>
 #include "KeyMgr.hpp"
 #include "LinkList.hpp"
@@ -39,10 +39,10 @@ class CInputDx {
   ~CInputDx();    // 0x565740
   void Enable();  // 0x565830 start reading in Poll
   void SetWindow(HWND hWnd,
-                 HINSTANCE hInstance);  // 0x565840 empty (placeholder name)
+                 HINSTANCE hInstance);  // 0x565840 empty
   // find the joysticks and use the one picked; true when there is one
   bool Init(int iRange, int iDeadZone);  // 0x565850
-  void Free();                           // 0x565AC0 (placeholder name)
+  void Free();                           // 0x565AC0
   // the largest value of each axis; 0 leaves the value that is kept here
   bool SetRange(int iX, int iY, int iZ, int iThrottle);  // 0x565B90
   bool SetDeadZone(int iPercent);                        // 0x565DF0
@@ -52,7 +52,7 @@ class CInputDx {
     if (m_pcDevice) return m_pcDevice->m_pcItem->piDxInputDevice;
     return NULL;
   }
-  bool HasOption(int iBit) const { return (m_dwOptions >> iBit) & 1; }
+  bool HasOption(int iBit) const { return (m_dwOptions >> iBit) & 1u; }
   void Acquire();
   long GetThrottle() { return m_lThrottle; }
   void Unacquire() {

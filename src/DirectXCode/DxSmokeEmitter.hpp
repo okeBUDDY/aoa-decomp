@@ -1,7 +1,7 @@
 // The effects of .sfx files: particles from emitters (originals:
 // D:\dv\aoa\Src\DirectXCode\DxSmokeEmitter.cpp, 0x540CE0-0x54837F, and a file
-// between DxEditBox.cpp and DxFVF.cpp, 0x527340-0x52A5EF). Placeholder names,
-// except the file's.
+// between DxEditBox.cpp and DxFVF.cpp, 0x527340-0x52A5EF). The file's name is
+// the original's.
 #ifndef DXSMOKEEMITTER_HPP
 #define DXSMOKEEMITTER_HPP
 
@@ -14,6 +14,8 @@
 #include "LifeLinker.hpp"
 #include "LinkList.hpp"
 #include "PtrDList.hpp"
+
+#define FX_TEXTURE_STAGES 3
 
 class CGfxSfxMgr;
 
@@ -52,19 +54,19 @@ typedef CVarArray<SFxKey> CFxKeys;
 // the value of rcKeys at fAt, between the keys on both sides; fNone if there
 // are no keys
 inline float GetKeyValue(const CFxKeys& rcKeys, float fAt, float fNone) {
-  for (unsigned int i = 0; i < rcKeys.m_uCount; i++) {
+  for (unsigned int i = 0u; i < rcKeys.m_uCount; i++) {
     if (rcKeys.m_pacList[i].m_fAt >= fAt) {
       float fNextAt = rcKeys.m_pacList[i].m_fAt;
       float fNext = rcKeys.m_pacList[i].m_fValue;
-      float fPrevAt = i > 0 ? rcKeys.m_pacList[i - 1].m_fAt : fNextAt;
-      float fPrev = i > 0 ? rcKeys.m_pacList[i - 1].m_fValue : fNext;
+      float fPrevAt = i > 0u ? rcKeys.m_pacList[i - 1u].m_fAt : fNextAt;
+      float fPrev = i > 0u ? rcKeys.m_pacList[i - 1u].m_fValue : fNext;
       if (fAt == fPrevAt) return fPrev;
       float fValue =
           (fNext - fPrev) * (fAt - fPrevAt) / (fNextAt - fPrevAt) + fPrev;
       return fValue;
     }
   }
-  return rcKeys.GetCount() ? rcKeys.m_pacList[rcKeys.m_uCount - 1].m_fValue
+  return rcKeys.GetCount() ? rcKeys.m_pacList[rcKeys.m_uCount - 1u].m_fValue
                            : fNone;
 }
 
@@ -75,12 +77,12 @@ inline DWORD GetARGB(const SFxColorKey& rsKey) {
 
 // the colour of rcKeys at fAt, for Direct3D
 inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt) {
-  for (unsigned int i = 0; i < rcKeys.m_uCount; i++) {
+  for (unsigned int i = 0u; i < rcKeys.m_uCount; i++) {
     if (rcKeys.m_pacList[i].m_fAt >= fAt) {
       const SFxColorKey* psNext = &rcKeys.m_pacList[i];
-      SGfxColor sColor = i > 0 ? psNext[-1].m_sColor : psNext->m_sColor;
+      SGfxColor sColor = i > 0u ? psNext[-1].m_sColor : psNext->m_sColor;
       float fNextAt = psNext->m_fAt;
-      float fPrevAt = i > 0 ? psNext[-1].m_fAt : fNextAt;
+      float fPrevAt = i > 0u ? psNext[-1].m_fAt : fNextAt;
       if (fPrevAt == fNextAt) return GetARGB(*psNext);
       sColor.Blend(psNext->m_sColor,
                    1.0f - (fAt - fPrevAt) / (fNextAt - fPrevAt));
@@ -88,14 +90,14 @@ inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt) {
     }
   }
   if (rcKeys.m_uCount)
-    return rcKeys.m_pacList[rcKeys.m_uCount - 1].m_sColor.GetARGB();
-  return 0;
+    return rcKeys.m_pacList[rcKeys.m_uCount - 1u].m_sColor.GetARGB();
+  return 0u;
 }
 
 // One puff of smoke.
 struct SFxParticle  // 0x4C bytes
 {
-  SFxParticle() { m_dwShorten = 0; }
+  SFxParticle() { m_dwShorten = 0u; }
   CVector m_vPos;      // +0x00
   CVector m_vDir;      // +0x0C
   CVector m_vSpeed;    // +0x18 of the emitter
@@ -110,7 +112,7 @@ struct SFxParticle  // 0x4C bytes
 // the rows of a frame
 enum EFrameAxis { ceAxisRight, ceAxisUp, ceAxisDir, ceFrameAxes };
 
-// The matrix of a shape's group (the names of its methods are placeholders).
+// The matrix of a shape's group.
 class CFxMatrix : public CMatrix {
  public:
   void operator=(const CMatrix& rcOther) { *(CMatrix*)this = rcOther; }
@@ -196,7 +198,7 @@ class CFxShape  // 0x154 bytes
   CVector m_vFalloff;
   CVector m_vInner;
   CVector m_vOuter;
-  CVector m_vUnk28;
+  CVector m_vUnusedScale;
   CStr m_cName;         // +0x034
   DWORD m_dwId;         // +0x040
   CVector m_vPos;       // +0x044
@@ -277,10 +279,10 @@ class CDxSmokeEmitter  // 0x3A8 bytes
   unsigned int m_uThermal;                // +0x034 1 for the thermal view
   CFxShape m_cShape;                      // +0x038
   CVarArray<SMeshState> m_cRenderStates;  // +0x18C
-  CSimpleVarArray<SMeshState> m_acStageStates[3];  // +0x1A0
-  DWORD m_dwDuration;                              // +0x1DC
-  SGfxColor m_sColor1;                             // +0x1E0
-  SGfxColor m_sColor2;                             // +0x1E4
+  CSimpleVarArray<SMeshState> m_acStageStates[FX_TEXTURE_STAGES];  // +0x1A0
+  DWORD m_dwDuration;                                              // +0x1DC
+  SGfxColor m_sColor1;                                             // +0x1E0
+  SGfxColor m_sColor2;                                             // +0x1E4
   float m_fRate;
   SFloatPair m_sGrowth;  // +0x1EC of a particle's width and height, a second
   SFloatPair m_sSize;    // +0x1F4 at first
@@ -306,21 +308,21 @@ class CDxSmokeEmitter  // 0x3A8 bytes
   DWORD m_dwStart;    // +0x334
   int m_iStartDelay;  // +0x338
   CVector m_vBoxMin;  // +0x33C
-  CVector m_vUnk348;
-  CVector m_vUnk354;
-  CVector m_vUnk360;
+  CVector m_vUnusedA;
+  CVector m_vUnusedB;
+  CVector m_vUnusedC;
   CVarArray<SFxParticle> m_cParticles;  // +0x36C
   DWORD m_dwVertices;
   float m_fFadePart;
-  float m_fUnk388;
-  DWORD m_dwUnk38c;
+  float m_fUnusedFactor;  // from the file
+  DWORD m_dwUnused;
   SFloatPair m_sTexSize;  // +0x390 of a frame in the texture
   int m_iTexColumns;      // +0x398
   int m_iTexFrames;       // +0x39C
   DWORD m_dwTexTime;
   bool m_bDone;    // +0x3A4
   bool m_bSingle;  // +0x3A5
-  bool m_bUnk3a6;
+  bool m_bUnused;
   bool m_bAlongPath;
 };
 
@@ -356,7 +358,7 @@ class CGfxSfx : public CLifeLinker  // 0xAC bytes
 struct SFxSphereInfo {
   DWORD m_dwOwner;  // +0x00
   DWORD m_dwId;     // +0x04
-  DWORD m_adwUnk08[3];
+  DWORD m_adwUnused[3];
   float m_fRadius;    // +0x14
   float m_fStrength;  // +0x18
 };
@@ -439,7 +441,7 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
     pcGroup->SetMgr(this);
     return pcGroup;
   }
-  CGfxSfx* FindGroup(const char* pcName) { return Find(pcName, 0); }
+  CGfxSfx* FindGroup(const char* pcName) { return Find(pcName, 0u); }
   void Clear() {
     m_cGroups.RemoveAll();
     m_cEmitters.RemoveAll();
@@ -456,7 +458,7 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
     return NULL;
   }
   SFxFile* FindFile(const char* pcName, unsigned int* puIndex = NULL) {
-    for (unsigned int i = 0; i < m_cFiles.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cFiles.m_uCount; i++) {
       if (m_cFiles[i].m_cName.Compare(pcName, false)) {
         if (puIndex) *puIndex = i;
         return &m_cFiles[i];
@@ -487,22 +489,22 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
   CLinkIDList<SFxSphere, unsigned int> m_cSpheres;   // +0x2C
   float m_fScale;                                    // +0x3C of loaded files
   float m_fFade;                                     // +0x40
-  bool m_bUnk44;
+  bool m_bUnused;
   bool m_bThermal;  // +0x45 draws the emitters for the thermal view
-  DWORD m_dwUnk48;
+  DWORD m_dwUnused;
   CFxShapeList m_cShapes;       // +0x4C
   int m_iKind;                  // +0x60 of new emitters
   CVarArray<SFxFile> m_cFiles;  // +0x64
-  CVarArray<SFxFile> m_cUnk78;
+  CVarArray<SFxFile> m_cUnusedFiles;
 
   static CGfxSfxMgr* s_pcLast;         // 0x607818
   static unsigned int s_uNextGroup;    // 0x5DD8C8
   static unsigned int s_uNextEmitter;  // 0x5DD8CC
 };
 
-typedef char CFxSizeCheck1[sizeof(CFxShape) == 0x154 ? 1 : -1];
-typedef char CFxSizeCheck2[sizeof(CDxSmokeEmitter) == 0x3A8 ? 1 : -1];
-typedef char CFxSizeCheck3[sizeof(CGfxSfx) == 0xAC ? 1 : -1];
-typedef char CFxSizeCheck4[sizeof(CGfxSfxMgr) == 0x8C ? 1 : -1];
+typedef char CFxSizeCheck1[sizeof(CFxShape) == 0x154u ? 1 : -1];
+typedef char CFxSizeCheck2[sizeof(CDxSmokeEmitter) == 0x3A8u ? 1 : -1];
+typedef char CFxSizeCheck3[sizeof(CGfxSfx) == 0xACu ? 1 : -1];
+typedef char CFxSizeCheck4[sizeof(CGfxSfxMgr) == 0x8Cu ? 1 : -1];
 
 #endif

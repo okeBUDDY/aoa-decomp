@@ -10,8 +10,17 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define SHIELD_ALPHA 120  // of a shield at the moment of the hit
+#define SHIELD_ALPHA 120u  // of a shield at the moment of the hit
 #define NEAR_WARNING_DIST 1000.0f
+#define WARNING_TIME 5.0f  // seconds ahead that a collision is looked for
+#define MIN_SPEED 0.4f
+#define STANDING_NEAR 0.6f  // the warning for a ship that stands still
+#define NEAR_WARNING_PART 0.4f
+#define WARNING_RANGE_PART 0.25f  // of the shield's radius
+#define SHIELD_RANGE_PART (1.0f / 6.0f)
+#define SHIELD_COLOR 0x2Du, 0x55u, 0x9Fu, 0x32u
+#define SHIELD_HIT_ALPHA 0x5A
+#define ERROR_BEEP 100u, 100u  // Hz, ms
 
 extern CAOAWorld* g_pcWorld;                // 0x5E34F4
 extern CResMgr g_cResMgr;                   // 0x5E4200
@@ -44,7 +53,7 @@ inline SGfxColor MakeColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue,
 }
 
 inline SGfxColor MakeRed(BYTE ucAlpha) {
-  return MakeColor(0xFF, 0, 0, ucAlpha);
+  return MakeColor(COLOR_MAX, 0, 0, ucAlpha);
 }
 
 inline CMeshStates& ToMeshStates(CDummyStates& rcStates) {
@@ -54,16 +63,16 @@ inline CMeshStates& ToMeshStates(CDummyStates& rcStates) {
 // Not in the exe: nothing there adds a part any more, so the linker dropped it.
 // The clean-up states of the destructor 0x521240 show that a function above it
 // needed ~CGfxList; that it was this one is a guess.
-CDxCapShipMesh::SPart::SPart() { m_cList.Setup(false, true, false, 1); }
+CDxCapShipMesh::SPart::SPart() { m_cList.Setup(false, true, false, 1u); }
 
 // FUNCTION: AOA_2_8_0 0x5210F0
 // ??0CDxCapShipMesh@@QAE@XZ
 CDxCapShipMesh::CDxCapShipMesh() : m_cBlock(0) {
-  m_dwUnk2bc = 0;
+  m_dwUnused = 0u;
   m_pcSystems = NULL;
   m_pcObj = NULL;
-  m_cBlock.Setup(false, true, false, 0);
-  m_uWarningId = 0;
+  m_cBlock.Setup(false, true, false, 0u);
+  m_uWarningId = 0u;
   m_iWarningItem = 0;
 }
 
@@ -82,7 +91,7 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
   CDx7Api::SView* psView = (CDx7Api::SView*)dwView;
   if (!psView || !m_pcObj) return;
   DWORD dwTime = psView->m_dwTime;
-  for (unsigned int i = 0; i < m_cShields.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cShields.GetCount(); i++) {
     SShield& rsShield = m_cShields[i];
     CDxDynamicMesh* pcMesh = rsShield.m_pcMesh;
     if (pcMesh->IsDrawn()) {
@@ -93,7 +102,7 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
             (BYTE)(SHIELD_ALPHA -
                    (dwTime * SHIELD_ALPHA - rsShield.m_dwTime * SHIELD_ALPHA) /
                        ceShieldTime);
-        pcMesh->SetFading(RGBA_OF(0, 0, 0xFF, ucAlpha), &rsShield.m_vHit,
+        pcMesh->SetFading(RGBA_OF(0, 0, COLOR_MAX, ucAlpha), &rsShield.m_vHit,
                           rsShield.m_fRange);
       }
     }
@@ -110,26 +119,26 @@ void CDxCapShipMesh::OnFrame(DWORD dwView) {
     CGfxHitTest sSel;
     sSel.m_bFirstOnly = false;
     sSel.m_bSpheres = true;
-    float fRange = fSpeed * 5.0f;
+    float fRange = fSpeed * WARNING_TIME;
     if (m_pcSystems->HitTest(rvOwnPos, vDir, fRange, &sSel, false) &&
         sSel.m_cHitItemList.GetCount()) {
 #line 112
       AOA_ASSERT(sSel.m_cHitItemList[0].pcGfxItem);
-      CVector vHit = m_pcObj->GetPos() + sSel.m_cHitItemList[0].m_vPos;
+      CVector vHit = m_pcObj->GetPos() + sSel.m_cHitItemList[0u].m_vPos;
       float fDist = rvOwnPos.GetDistance(vHit);
       float fNear;
       if (fDist >= NEAR_WARNING_DIST) {
-        if (fSpeed + 0.4f != 0.0f)
+        if (fSpeed + MIN_SPEED != 0.0f)
           fNear = (fDist - NEAR_WARNING_DIST) / fRange;
         else
-          fNear = 0.6f;
+          fNear = STANDING_NEAR;
         if (fNear > 1.0f) fNear = 1.0f;
       } else {
         fNear = fDist / NEAR_WARNING_DIST;
-        fNear *= 0.4f;
+        fNear *= NEAR_WARNING_PART;
       }
-      WarnCollision(sSel.m_cHitItemList[0].pcGfxItem,
-                    &sSel.m_cHitItemList[0].m_vPos, fNear);
+      WarnCollision(sSel.m_cHitItemList[0u].pcGfxItem,
+                    &sSel.m_cHitItemList[0u].m_vPos, fNear);
     }
   }
   if (m_sWarning.m_pcMesh && m_sWarning.m_pcMesh->IsDrawn()) {
@@ -155,19 +164,19 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
   CDxDynamicMesh* pcMesh = m_cMeshMgr.Get(m_uWarningId);
   if (!pcMesh) {
     CGfxDummy cDummy;
-    CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0]),
+    CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0u]),
                                   true);
     CMeshStates& rcStates = (CMeshStates&)cDummy.m_cStates;
     CDxRenderStates::MakeList(&rcStates, true, true, -1.0f);
     SetMeshState(rcStates, D3DRENDERSTATE_LIGHTING, FALSE);
     SetMeshState(rcStates, D3DRENDERSTATE_ZENABLE, TRUE);
     SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-    cDummy.m_sColor = MakeRed(0xFF);
+    cDummy.m_sColor = MakeRed(COLOR_MAX);
     cDummy.m_dwScale = CDxDynamicMesh::ceScaleFull;
     CGfxObj* pcShieldG = (CGfxObj*)g_cResMgr.Load("shieldsphere");
 #line 182
     AOA_ASSERT(pcShieldG);
-    CGfxMesh* pcShieldM = pcShieldG->m_cMeshes.GetItemAt(0);
+    CGfxMesh* pcShieldM = pcShieldG->m_cMeshes.GetItemAt(0u);
     AOA_ASSERT(pcShieldM);
     pcMesh = m_cMeshMgr.Add(pcShieldM, &cDummy);
     unsigned int uId = pcMesh->m_uId;
@@ -182,11 +191,12 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos,
   m_sWarning.m_vHit = *pvPos;
   m_sWarning.m_dwTime = g_cFrameStats.m_dwTime;
   m_sWarning.m_fRadius = pcItem->m_fRadius;
-  m_sWarning.m_fRange = m_sWarning.m_fRadius * 0.25f;
+  m_sWarning.m_fRange = m_sWarning.m_fRadius * WARNING_RANGE_PART;
   m_sWarning.m_fLight = 1.0f - fNear;
   m_iWarningItem = pcItem->m_iItemId;
   SGfxColor sColor = MakeRed((BYTE)(m_sWarning.m_fLight * (float)SHIELD_ALPHA));
-  pcMesh->SetFading(sColor.GetARGB(), pvPos, pcItem->GetRadius() * 0.25f);
+  pcMesh->SetFading(sColor.GetARGB(), pvPos,
+                    pcItem->GetRadius() * WARNING_RANGE_PART);
   pcMesh->m_bOn = true;
 }
 
@@ -201,10 +211,10 @@ void CDxCapShipMesh::SetShip(CSceneObj* pcSystems, CGfxObj* pcObj) {
     m_pcSystems = pcSystems;
     m_pcObj = pcObj;
     pcSystems->SetGfxObj(ToLabel(pcObj));
-    if (m_pcObj->GetLinkByData(CGfxItemBase::ceLinkDxMesh)) Beep(100, 100);
+    if (m_pcObj->GetLinkByData(CGfxItemBase::ceLinkDxMesh)) Beep(ERROR_BEEP);
     Link(pcObj, ceLinkGfxObj, true);
     pcObj->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
-    Build(pcObj, true, 0);
+    Build(pcObj, true, 0u);
     BuildDummies();
   }
 }
@@ -241,8 +251,8 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit) {
       rsShield.SetTime(dwTime);
       pcDyMesh->m_bOn = true;
       rsShield.m_vHit = *GetHitPos(psHit);
-      pcDyMesh->SetFading(RGBA_OF(0, 0, 0xFF, 0x5A), &rsShield.m_vHit,
-                          rsShield.m_fRange);
+      pcDyMesh->SetFading(RGBA_OF(0, 0, COLOR_MAX, SHIELD_HIT_ALPHA),
+                          &rsShield.m_vHit, rsShield.m_fRange);
     }
   } else
     pcSfx = AddSfx(pcSfxMgr, "HullHit1.sfx", GetHitPos(psHit), iItemId,
@@ -280,14 +290,14 @@ void CDxCapShipMesh::BuildDummies() {
     if (pcDummy) {
       if (pcDummy->m_uPart == ceDummyShield) {
         CGfxDummy cDummy;
-        CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0]),
+        CDxStageStates::MakePlainList(&ToMeshStates(cDummy.m_cStageStates[0u]),
                                       true);
         CMeshStates& rcStates = (CMeshStates&)cDummy.m_cStates;
         SetMeshState(rcStates, D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
         SetMeshState(rcStates, D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
         SetMeshState(rcStates, D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
         SetMeshState(rcStates, D3DRENDERSTATE_LIGHTING, FALSE);
-        cDummy.m_sColor = MakeColor(0x2D, 0x55, 0x9F, 0x32);
+        cDummy.m_sColor = MakeColor(SHIELD_COLOR);
         SetMeshState(rcStates, D3DRENDERSTATE_ZENABLE, TRUE);
         SetMeshState(rcStates, D3DRENDERSTATE_ZWRITEENABLE, FALSE);
         cDummy.m_dwScale = CDxDynamicMesh::ceScaleFull;
@@ -295,12 +305,12 @@ void CDxCapShipMesh::BuildDummies() {
 #line 492
         AOA_ASSERT(pcGfxObj);
         CDxDynamicMesh* pcMesh =
-            m_cMeshMgr.Add(GetMeshAt(pcGfxObj, 0), &cDummy);
-        unsigned int uShield = 0;
+            m_cMeshMgr.Add(GetMeshAt(pcGfxObj, 0u), &cDummy);
+        unsigned int uShield = 0u;
         SShield& rsShield = m_cShields.AddNewItem(&uShield);
         rsShield.m_pcMesh = pcMesh;
         rsShield.m_fRadius = pcDummy->m_fRadius;
-        rsShield.m_fRange = rsShield.m_fRadius * (1.0f / 6.0f);
+        rsShield.m_fRange = rsShield.m_fRadius * SHIELD_RANGE_PART;
         pcDummy->m_dwShield = uShield;
         pcMesh->m_bOn = true;
         pcMesh->SetSize(GetDummyBox(pcDummy), false);
@@ -311,11 +321,12 @@ void CDxCapShipMesh::BuildDummies() {
           CGfxObj* pcObj =
               (CGfxObj*)g_cResMgr.Load(GetDummyFile(pcDummy).Str());
           if (!pcObj) continue;
-          SetMeshState(ToMeshStates(pcDummy->m_cStageStates[0]), D3DTSS_COLOROP,
-                       D3DTOP_MODULATE);
+          SetMeshState(ToMeshStates(pcDummy->m_cStageStates[0u]),
+                       D3DTSS_COLOROP, D3DTOP_MODULATE);
           SetMeshState((CMeshStates&)pcDummy->m_cStates,
                        D3DRENDERSTATE_LIGHTING, TRUE);
-          pcDummy->m_sColor = MakeColor(0xFF, 0xFF, 0xFF, 0xFF);
+          pcDummy->m_sColor =
+              MakeColor(COLOR_MAX, COLOR_MAX, COLOR_MAX, COLOR_MAX);
           if (!g_pcGfx->m_pcObjMgr->Find(pcObj->m_cName)) {
             CDxObj* pcDxObj = g_pcGfx->m_pcObjMgr->Add(pcObj->m_cName);
             pcDxObj->Build(pcObj, false,
@@ -326,7 +337,7 @@ void CDxCapShipMesh::BuildDummies() {
           }
           CDxDynamicMesh* pcMesh = m_cMeshMgr.Add(pcObj, pcDummy);
           SetMeshScale(pcMesh, pcDummy->m_dwScale);
-          pcMesh->SetColor(0xFFFFFFFF);
+          pcMesh->SetColor(COLOR_WHITE);
           pcMesh->SetFrame(GetDummyFrame(pcDummy), false);
           pcMesh->SetSize(GetDummyBox(pcDummy), true);
         } else {
@@ -354,11 +365,11 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
   CDxObj::Draw(piDevice, pcObj, dwFlags);
   for (CLinkIDNode<SPart, unsigned int>* pcNode = m_cParts.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext)
-    pcNode->m_pcItem->m_cList.Draw(piDevice, 0);
+    pcNode->m_pcItem->m_cList.Draw(piDevice, 0u);
   D3DMATRIX sWorld;
   CDxMesh::ToD3DMatrix(&sWorld, m_pcObj->GetWorldMatrix());
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sWorld);
-  m_cPoster.Draw(piDevice, 0);
+  m_cPoster.Draw(piDevice, 0u);
 }
 
 // TEMPLATE: AOA_2_8_0 0x5229A0

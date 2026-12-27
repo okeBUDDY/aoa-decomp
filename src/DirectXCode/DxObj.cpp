@@ -8,6 +8,11 @@
 
 #define SMALL_SKIN_SIZE 128
 #define MEDIUM_SKIN_SIZE 256
+#define MESHES_STEP 10u  // how the lists grow
+#define MATERIALS_STEP 5u
+#define CAMERAS_STEP 3u
+#define LIGHTS_STEP 3u
+#define OBJECT_DUMMY_COLOR 0xFF76A5B8u
 
 // GLOBAL: AOA_2_8_0 0x60784C
 bool g_bHideMeshes = false;
@@ -26,14 +31,14 @@ CDxObj::CDxObj() {
   m_bHideBoxes = false;
   m_bShown = true;
   m_bHideMeshes = g_bHideMeshes;
-  m_adwUnk38[0] = 0;
-  m_adwUnk38[1] = 0;
-  m_adwUnk38[2] = 0;
-  m_adwUnk38[3] = 0;
-  m_cMeshes.SetGrowBy(10);
-  m_cMats.SetGrowBy(5);
-  m_cCams.SetGrowBy(3);
-  m_cLights.SetGrowBy(3);
+  m_adwUnused[0] = 0u;
+  m_adwUnused[1] = 0u;
+  m_adwUnused[2] = 0u;
+  m_adwUnused[3] = 0u;
+  m_cMeshes.SetGrowBy(MESHES_STEP);
+  m_cMats.SetGrowBy(MATERIALS_STEP);
+  m_cCams.SetGrowBy(CAMERAS_STEP);
+  m_cLights.SetGrowBy(LIGHTS_STEP);
   m_pcMeshMgr = NULL;
   m_pcMatMgr = NULL;
   m_pcCamMgr = NULL;
@@ -64,7 +69,7 @@ void CDxObj::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast) {
 // ?Show@CDxObj@@QAEX_N@Z
 void CDxObj::Show(bool bShow) {
   m_bShown = bShow;
-  for (unsigned int i = 0; i < m_cMeshes.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cMeshes.GetCount(); i++)
     m_cMeshes[i]->m_bObjShown = bShow;
 }
 
@@ -74,10 +79,10 @@ void CDxObj::SetGfxObj(CGfxObj* pcObj) {
   Link(pcObj, ceLinkGfxObj, true);
   pcObj->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
   if (!m_bContentCreated) {
-    Build(pcObj, true, 0);
+    Build(pcObj, true, 0u);
     return;
   }
-  for (unsigned int i = 0; i < m_cMeshes.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cMeshes.GetCount(); i++) {
     CDxMesh* pcDxMesh = m_cMeshes[i];
     CGfxMesh* pcMesh = pcObj->FindMesh(pcDxMesh->GetName().m_pcStr);
     if (pcMesh && !pcDxMesh->IsLinked(pcMesh)) {
@@ -107,7 +112,7 @@ void CDxObj::RemoveMeshes() {
 // ?RemoveCams@CDxObj@@QAEXXZ
 void CDxObj::RemoveCams() {
   unsigned int uCount = m_cCams.GetCount();
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
   }
   m_cCams.Remove(-1, -1);
 }
@@ -116,7 +121,7 @@ void CDxObj::RemoveCams() {
 // ?RemoveLights@CDxObj@@QAEXXZ
 void CDxObj::RemoveLights() {
   unsigned int uCount = m_cLights.GetCount();
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
   }
   m_cLights.Remove(-1, -1);
 }
@@ -130,7 +135,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
        pcNode = pcNode->m_pcNext) {
     CGfxMesh* pcMesh = pcNode->m_pcItem;
     CDxMesh* pcDxMesh = AddMesh(pcMesh);
-    if (pcMesh->m_cFaces.GetCount() > 0) {
+    if (pcMesh->m_cFaces.GetCount() > 0u) {
       if (dwFVF) {
         pcDxMesh->SetFVF(dwFVF);
         pcDxMesh->Build(pcMesh, false);
@@ -141,7 +146,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
       if (bMaterials) {
         CGfxMat* pcMat = &pcMesh->m_pcActiveRenderConfig->m_cMat;
         if (pcMat) pcDxMesh->SetMaterial(pcMat);
-        CGfxMatStage* pcStage = pcMat->GetStage(0);
+        CGfxMatStage* pcStage = pcMat->GetStage(0u);
         if (pcStage) {
           SDxImageInfo* psInfo =
               g_pcGfx->m_pcImageMgr->FindSize(pcStage->m_cName.m_pcStr);
@@ -161,7 +166,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
             pcDxMesh->SetTexture(pcStage->m_cName.m_pcStr, bTiled);
           }
         }
-        for (unsigned int i = 1; i < pcMat->m_cStages.GetCount(); i++) {
+        for (unsigned int i = 1u; i < pcMat->m_cStages.GetCount(); i++) {
           pcStage = pcMat->GetStage(i);
           if (pcStage && !pcStage->m_cName.IsEmpty()) {
             DWORD dwImage =
@@ -180,7 +185,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
     CDxBox* pcBox = m_cBoxes.AddNode()->m_pcItem;
     pcBox->SetName(rcName);
     pcBox->SetGfxItem(pcDummy);
-    pcBox->SetBox(&pcDummy->m_cBox, 0xFF76A5B8);
+    pcBox->SetBox(&pcDummy->m_cBox, OBJECT_DUMMY_COLOR);
   }
   m_bContentCreated = true;
 }
@@ -188,15 +193,15 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
 // FUNCTION: AOA_2_8_0 0x53C0C0
 // ?Draw@CDxObj@@UAEXPAUIDirect3DDevice7@@PAVCGfxObj@@K@Z
 void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
-  unsigned int uObjs = pcObj ? 1 : m_cLinks.GetCount();
-  if (!dwFlags) dwFlags = 0;
-  if (uObjs == 0) {
+  unsigned int uObjs = pcObj ? 1u : m_cLinks.GetCount();
+  if (!dwFlags) dwFlags = 0u;
+  if (uObjs == 0u) {
     unsigned int uCount = m_cMeshes.GetCount();
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
     }
     return;
   }
-  for (unsigned int i = 0; i < uObjs; i++) {
+  for (unsigned int i = 0u; i < uObjs; i++) {
     D3DMATRIX sMatrix;
     CGfxObj* pcDrawn = NULL;
     if (pcObj && IsLinked(pcObj))
@@ -228,8 +233,8 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
       CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
       CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
       pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
-      pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-      pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+      pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+      pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
       for (CGfxDummyNode* pcNode = pcDrawn->m_cDummies.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
         CGfxDummy* pcDummy = pcNode->m_pcItem;

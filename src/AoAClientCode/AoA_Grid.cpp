@@ -14,9 +14,9 @@
 CGridView::CGridView() {
   m_psView = NULL;
   m_bChanged = true;
-  m_uPoints = 0;
+  m_uPoints = 0u;
   m_lSize = 0;
-  m_uGranularity = 0;
+  m_uGranularity = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x443B60
@@ -30,7 +30,7 @@ void CGridView::SetGranularity(unsigned int uGranularity) {
     m_uGranularity = uGranularity;
     m_bChanged = true;
     m_uMaxPoints = uGranularity * uGranularity * uGranularity;
-    m_cUnk40.Remove(-1, -1);
+    m_cUnusedPoints.Remove(-1, -1);
     m_cPoints.Remove(-1, -1);
     AllocPoints();
   }
@@ -94,7 +94,7 @@ CVector* CGridView::FindPoints() {
   long lEndX = lX + m_lSize;
   long lEndY = lY + m_lSize;
   long lEndZ = lZ + m_lSize;
-  m_uPoints = 0;
+  m_uPoints = 0u;
   for (long x = lX; x < lEndX; x += m_lInterval) {
     for (long y = lY; y < lEndY; y += m_lInterval) {
       for (long z = lZ; z < lEndZ; z += m_lInterval) {

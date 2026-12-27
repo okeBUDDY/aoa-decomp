@@ -9,12 +9,28 @@
 #include "Str.hpp"
 #include "TgaReader.hpp"
 
+#define SURFACE_DESC_LEN 0x1000u  // of a surface's description for the log
+#define BUMP_BITS 16u  // bump map: how the height changes to the right and down
+#define BUMP_DU_MASK 0xFFu
+#define BUMP_DV_MASK 0xFF00u
+#define BUMP_DV_SHIFT 8
+#define PALETTE_BITS 8u  // formats with that few bits use a palette
+#define Z_BUFFER_BITS 16u
+#define ARGB_BYTES 4
+#define BITS_PER_BYTE_SHIFT 3
+#define BIT_COUNT_BITS 4  // of each color in m_dwBitCounts
+// the four bits left of each color in a texture with alpha
+#define ARGB4444_ALPHA 0xF000u
+#define ARGB4444_RED 0xF00u
+#define ARGB4444_GREEN 0xF0u
+#define ARGB4444_BLUE 0xFu
+
 extern CLogFile g_cReportLog;  // 0x5E41C8
 
 // running count of surfaces made; each takes the next value as its ID
 // at 0x5DE490
 // GLOBAL: AOA_2_8_0 0x5DE490
-DWORD g_dwDxSurfaceCount = 1;
+DWORD g_dwDxSurfaceCount = 1u;
 
 // FUNCTION: AOA_2_8_0 0x548660
 // ??0CDxSurface@@QAE@XZ
@@ -23,15 +39,15 @@ CDxSurface::CDxSurface() {
   g_dwDxSurfaceCount++;
   m_bLocked = false;
   m_bOpaque = false;
-  m_dwBackBuffer = 0;
+  m_dwBackBuffer = 0u;
   m_hCurDC = NULL;
   m_iDCCount = 0;
-  m_adwUnk11c[0] = 0;
-  m_adwUnk11c[1] = 0;
-  m_adwUnk11c[2] = 0;
+  m_adwUnused[0] = 0u;
+  m_adwUnused[1] = 0u;
+  m_adwUnused[2] = 0u;
   m_dwKind = DXPAGE_PICTURE;
   Free();
-  m_cRowStarts.m_uGrowBy = 1;
+  m_cRowStarts.m_uGrowBy = 1u;
 }
 
 // FUNCTION: AOA_2_8_0 0x548740
@@ -59,9 +75,9 @@ struct SDxFormatSearch {
   bool bFound;                 // +0x88 a perfect one: the search ends
 
   SDxFormatSearch() {
-    uBits = 0;
-    uMaxAlphaBits = 0;
-    uAlphaBits = 0;
+    uBits = 0u;
+    uMaxAlphaBits = 0u;
+    uAlphaBits = 0u;
     bFound = false;
   }
 };
@@ -106,9 +122,10 @@ DDPIXELFORMAT* CDxSurface::SetFormat(int iWidth, int iHeight, int iBits,
   SDxFormatSearch sSearch;
   memset(&sSearch, 0, sizeof(sSearch));
   sSearch.uBits = iBits;
-  sSearch.uMaxAlphaBits =
-      (unsigned int)iBits >= 32 ? g_cDxSettings.m_uMaxAlphaBits : 0;
-  if ((unsigned int)iBits >= 32)
+  sSearch.uMaxAlphaBits = (unsigned int)iBits >= ALPHA_COLOR_BITS
+                              ? g_cDxSettings.m_uMaxAlphaBits
+                              : 0u;
+  if ((unsigned int)iBits >= ALPHA_COLOR_BITS)
     pDevice->EnumTextureFormats(EnumAlphaTextureCallback, &sSearch);
   else
     pDevice->EnumTextureFormats(EnumTextureCallback, &sSearch);
@@ -140,7 +157,8 @@ DDPIXELFORMAT* CDxSurface::SetAlphaFormat(int iWidth, int iHeight,
   SDxFormatSearch sSearch;
   memset(&sSearch, 0, sizeof(sSearch));
   sSearch.uMaxAlphaBits = iAlphaBits;
-  sSearch.uBits = (unsigned int)iAlphaBits < 8 ? 16 : 32;
+  sSearch.uBits = (unsigned int)iAlphaBits < FULL_ALPHA_BITS ? HIGH_COLOR_BITS
+                                                             : ALPHA_COLOR_BITS;
   pDevice->EnumTextureFormats(EnumAlphaTextureCallback, &sSearch);
   DDPIXELFORMAT* psFormat = &m_ddsd.ddpfPixelFormat;
   *psFormat = sSearch.sDesc.ddpfPixelFormat;
@@ -160,10 +178,10 @@ void CDxSurface::SetBumpMap(DWORD dwWidth, DWORD dwHeight) {
   m_ddsd.dwHeight = dwHeight;
   m_ddsd.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
   m_ddsd.ddpfPixelFormat.dwFlags = DDPF_BUMPDUDV;
-  m_ddsd.ddpfPixelFormat.dwBumpBitCount = 16;
-  m_ddsd.ddpfPixelFormat.dwBumpDuBitMask = 0xFF;
-  m_ddsd.ddpfPixelFormat.dwBumpDvBitMask = 0xFF00;
-  m_ddsd.ddpfPixelFormat.dwBumpLuminanceBitMask = 0;
+  m_ddsd.ddpfPixelFormat.dwBumpBitCount = BUMP_BITS;
+  m_ddsd.ddpfPixelFormat.dwBumpDuBitMask = BUMP_DU_MASK;
+  m_ddsd.ddpfPixelFormat.dwBumpDvBitMask = BUMP_DV_MASK;
+  m_ddsd.ddpfPixelFormat.dwBumpLuminanceBitMask = 0u;
   m_bUseBackup = true;
   m_bConfigInit = true;
 }
@@ -260,8 +278,8 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   m_uWidth = m_ddsd.dwWidth;
   m_uHeight = m_ddsd.dwHeight;
   if (bSystem) SetSystemMemory();
-  if (uSurfaceCount > 1) {
-    m_ddsd.dwBackBufferCount = uSurfaceCount - 1;
+  if (uSurfaceCount > 1u) {
+    m_ddsd.dwBackBufferCount = uSurfaceCount - 1u;
     m_ddsd.dwFlags |= DDSD_BACKBUFFERCOUNT;
     if (!(m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) ||
         g_pcGfx->m_iCoopLevel == GFXMODE_EXCLUSIVE) {
@@ -269,9 +287,9 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_ddsd.ddsCaps.dwCaps |= DDSCAPS_FLIP;
     }
   }
-  CStr cDesc(0x1000);
+  CStr cDesc(SURFACE_DESC_LEN);
   m_cSurfaceList.SetSize(uSurfaceCount);
-  m_cSurfaceList.Fill(0);
+  m_cSurfaceList.Fill(0u);
   SDxSurfaceBuffer* psInfo = m_cSurfaceList.m_pacList;
   HRESULT hr;
   do {
@@ -283,14 +301,14 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
             m_ddsd.dwWidth, m_ddsd.dwHeight,
             m_ddsd.ddpfPixelFormat.dwRGBBitCount);
       SetSystemMemory();
-    } else if (hr == DDERR_NOEXCLUSIVEMODE && uSurfaceCount > 1) {
+    } else if (hr == DDERR_NOEXCLUSIVEMODE && uSurfaceCount > 1u) {
       if ((m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) ==
           DDSCAPS_PRIMARYSURFACE) {
         DxLog(g_pcGfx, "ok Why? HRESULT(%s)", DxErrorString(hr));
-        uSurfaceCount = 1;
-        if (m_cSurfaceList.m_uCount > 1)
-          m_cSurfaceList.Remove(1, m_cSurfaceList.m_uCount - 1);
-        m_ddsd.dwBackBufferCount = 0;
+        uSurfaceCount = 1u;
+        if (m_cSurfaceList.m_uCount > 1u)
+          m_cSurfaceList.Remove(1, m_cSurfaceList.m_uCount - 1u);
+        m_ddsd.dwBackBufferCount = 0u;
         m_ddsd.dwFlags &= ~DDSD_BACKBUFFERCOUNT;
         m_ddsd.ddsCaps.dwCaps &= ~(DDSCAPS_COMPLEX | DDSCAPS_FLIP);
       } else {
@@ -355,7 +373,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   if (bBackup && (m_ddsd.ddsCaps.dwCaps & DDSCAPS_ZBUFFER) != DDSCAPS_ZBUFFER &&
       (m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) !=
           DDSCAPS_PRIMARYSURFACE) {
-    for (unsigned int i = 0; i < m_cSurfaceList.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cSurfaceList.m_uCount; i++) {
       if (IsVideoMemory(i)) {
         psInfo = &m_cSurfaceList[i];
         DDSURFACEDESC2 sDesc;
@@ -384,9 +402,9 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
     Lock(true, 0, NULL);
     Unlock(0, NULL);
   }
-  SetCurrent(0);
+  SetCurrent(0u);
   InitPixelMaskInfo(0);
-  for (unsigned int i = 1; i < m_cSurfaceList.m_uCount; i++) {
+  for (unsigned int i = 1u; i < m_cSurfaceList.m_uCount; i++) {
     DDSCAPS2 sCaps;
     memset(&sCaps, 0, sizeof(sCaps));
     sCaps.dwCaps = DDSCAPS_BACKBUFFER;
@@ -407,17 +425,17 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
     Lock(true, i, NULL);
     Unlock(i, NULL);
     InitPixelMaskInfo(i);
-    if (m_rcSurface.right <= 0 || (m_rcSurface.bottom <= 0 && i == 1)) {
-      m_rcSurface.SetAll(0, 0, m_cSurfaceList[i].sDDSD.dwWidth - 1,
-                         m_cSurfaceList[i].sDDSD.dwHeight - 1);
+    if (m_rcSurface.right <= 0 || (m_rcSurface.bottom <= 0 && i == 1u)) {
+      m_rcSurface.SetAll(0, 0, m_cSurfaceList[i].sDDSD.dwWidth - 1u,
+                         m_cSurfaceList[i].sDDSD.dwHeight - 1u);
       m_rcArea = m_rcSurface;
     }
   }
   if ((m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) &&
       g_pcGfx->m_iCoopLevel == GFXMODE_EXCLUSIVE) {
     Fill(&m_rcArea, 0);
-    if (m_cSurfaceList.m_uCount > 1) {
-      SetCurrent(1);
+    if (m_cSurfaceList.m_uCount > 1u) {
+      SetCurrent(1u);
       Fill(&m_rcArea, 0);
     }
   }
@@ -425,9 +443,9 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.ddpfPixelFormat.dwRGBBitCount;
   m_dwSurfWidth = m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.dwWidth;
   m_dwSurfHeight = m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.dwHeight;
-  m_uBytesPerPixel = m_uBitCount >> 3;
+  m_uBytesPerPixel = m_uBitCount >> BITS_PER_BYTE_SHIFT;
   switch (m_uBitCount) {
-    case 32:
+    case ALPHA_COLOR_BITS:
       m_pfnSetPixel = &CDxSurface::SetPixel32;
       m_pfnSetPixelRGBA =
           (void (CDxSurface::*)(int, int, DWORD))(void (CDxSurface::*)(
@@ -442,12 +460,12 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_pfnVLine = &CDxSurface::VLine32;
       m_pfnVLineRGBA = &CDxSurface::VLine32;
       m_pfnGradient = &CDxSurface::NoGradient;
-      m_pfnUnk158 = &CDxSurface::NoUnk158;
+      m_pfnUnusedFade = &CDxSurface::NoFade;
       m_pfnCopy16 = (PFN_COPY)&CDxSurface::Unsupported;
       m_pfnCopy24 = &CDxSurface::SetImage24To32;
       m_pfnCopy32 = &CDxSurface::CopyImage32;
       break;
-    case 24:
+    case TRUE_COLOR_BITS:
       m_pfnSetPixel = &CDxSurface::SetPixel24;
       m_pfnSetPixelRGBA =
           (void (CDxSurface::*)(int, int, DWORD))(void (CDxSurface::*)(
@@ -462,12 +480,12 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_pfnVLine = &CDxSurface::VLine24;
       m_pfnVLineRGBA = &CDxSurface::VLine24;
       m_pfnGradient = &CDxSurface::NoGradient;
-      m_pfnUnk158 = &CDxSurface::NoUnk158;
+      m_pfnUnusedFade = &CDxSurface::NoFade;
       m_pfnCopy16 = (PFN_COPY)&CDxSurface::Unsupported;
       m_pfnCopy24 = &CDxSurface::NoCopy;
       m_pfnCopy32 = &CDxSurface::SetImage32To24;
       break;
-    case 16:
+    case HIGH_COLOR_BITS:
       m_pfnSetPixel = &CDxSurface::SetPixel16;
       m_pfnSetPixelRGBA = &CDxSurface::SetPixelRGBA16;
       m_pfnSetPixelAt = &CDxSurface::SetPixel16;
@@ -480,7 +498,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_pfnVLine = &CDxSurface::VLine16;
       m_pfnVLineRGBA = &CDxSurface::VLineRGBA16;
       m_pfnGradient = &CDxSurface::Gradient16;
-      m_pfnUnk158 = &CDxSurface::NoUnk158;
+      m_pfnUnusedFade = &CDxSurface::NoFade;
       m_pfnCopy16 = &CDxSurface::CopyImage16;
       m_pfnCopy24 = &CDxSurface::SetImage_16From24;
       m_pfnCopy32 = &CDxSurface::SetImage32To16;
@@ -515,20 +533,24 @@ void CDxSurface::SetPixel16(unsigned int x, unsigned int y, DWORD dwColor) {
 void CDxSurface::SetPixelRGBA16(int x, int y, DWORD dwColor) {
   SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
   ((WORD*)m_pbBits)[m_uPitchPixels * y + x] =
-      (WORD)(((((dwColor >> 16) & 0xFF) >> (8 - rcSurf.m_sRed.m_uBits))
+      (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+               (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
               << rcSurf.m_sRed.m_uShift) |
-             ((((dwColor >> 8) & 0xFF) >> (8 - rcSurf.m_sGreen.m_uBits))
+             ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+               (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
               << rcSurf.m_sGreen.m_uShift) |
-             (((dwColor & 0xFF) >> (8 - rcSurf.m_sBlue.m_uBits))
+             (((dwColor & COLOR_BYTE_MASK) >>
+               (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
               << rcSurf.m_sBlue.m_uShift) |
-             (((dwColor >> 24) >> (8 - rcSurf.m_sAlpha.m_uBits))
+             (((dwColor >> ALPHA_SHIFT) >>
+               (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
               << rcSurf.m_sAlpha.m_uShift));
 }
 
 // FUNCTION: AOA_2_8_0 0x549E00
 // ?SetPixel24@CDxSurface@@QAEXIIK@Z
 void CDxSurface::SetPixel24(unsigned int x, unsigned int y, DWORD dwColor) {
-  *(DWORD*)(m_pbBits + y * m_lPitch + x * 3) = dwColor;
+  *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES) = dwColor;
 }
 
 // FUNCTION: AOA_2_8_0 0x549E20
@@ -553,24 +575,32 @@ void CDxSurface::SetPixelRGBA16(unsigned int i, DWORD dwColor) {
   if (m_uWidth == m_uPitchPixels) {
     SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
     ((WORD*)m_pbBits)[i] =
-        (WORD)(((((dwColor >> 16) & 0xFF) >> (8 - rcSurf.m_sRed.m_uBits))
+        (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
                 << rcSurf.m_sRed.m_uShift) |
-               ((((dwColor >> 8) & 0xFF) >> (8 - rcSurf.m_sGreen.m_uBits))
+               ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
                 << rcSurf.m_sGreen.m_uShift) |
-               (((dwColor & 0xFF) >> (8 - rcSurf.m_sBlue.m_uBits))
+               (((dwColor & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
                 << rcSurf.m_sBlue.m_uShift) |
-               (((dwColor >> 24) >> (8 - rcSurf.m_sAlpha.m_uBits))
+               (((dwColor >> ALPHA_SHIFT) >>
+                 (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
                 << rcSurf.m_sAlpha.m_uShift));
   } else {
     SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
     ((WORD*)m_pbBits)[(i / m_uWidth) * m_uPitchPixels + i % m_uWidth] =
-        (WORD)(((((dwColor >> 16) & 0xFF) >> (8 - rcSurf.m_sRed.m_uBits))
+        (WORD)(((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sRed.m_uBits))
                 << rcSurf.m_sRed.m_uShift) |
-               ((((dwColor >> 8) & 0xFF) >> (8 - rcSurf.m_sGreen.m_uBits))
+               ((((dwColor >> GREEN_SHIFT) & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sGreen.m_uBits))
                 << rcSurf.m_sGreen.m_uShift) |
-               (((dwColor & 0xFF) >> (8 - rcSurf.m_sBlue.m_uBits))
+               (((dwColor & COLOR_BYTE_MASK) >>
+                 (BITS_PER_COLOR - rcSurf.m_sBlue.m_uBits))
                 << rcSurf.m_sBlue.m_uShift) |
-               (((dwColor >> 24) >> (8 - rcSurf.m_sAlpha.m_uBits))
+               (((dwColor >> ALPHA_SHIFT) >>
+                 (BITS_PER_COLOR - rcSurf.m_sAlpha.m_uBits))
                 << rcSurf.m_sAlpha.m_uShift));
   }
 }
@@ -578,7 +608,7 @@ void CDxSurface::SetPixelRGBA16(unsigned int i, DWORD dwColor) {
 // FUNCTION: AOA_2_8_0 0x54A000
 // ?SetPixel24@CDxSurface@@QAEXIK@Z
 void CDxSurface::SetPixel24(unsigned int i, DWORD dwColor) {
-  *(DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch + (i % m_uWidth) * 3) =
+  *(DWORD*)(m_pbBits + (i / m_uWidth) * m_lPitch + (i % m_uWidth) * RGB_BYTES) =
       dwColor;
 }
 
@@ -591,13 +621,13 @@ void CDxSurface::SetPixel32(unsigned int i, DWORD dwColor) {
 // FUNCTION: AOA_2_8_0 0x54A070
 // ?GetPixel16@CDxSurface@@QAEKHH@Z
 DWORD CDxSurface::GetPixel16(int x, int y) {
-  return *(DWORD*)(m_pbBits + y * m_lPitch + x * 2);
+  return *(DWORD*)(m_pbBits + y * m_lPitch + x * sizeof(WORD));
 }
 
 // FUNCTION: AOA_2_8_0 0x54A090
 // ?GetPixel24@CDxSurface@@QAEKHH@Z
 DWORD CDxSurface::GetPixel24(int x, int y) {
-  return *(DWORD*)(m_pbBits + y * m_lPitch + x * 3);
+  return *(DWORD*)(m_pbBits + y * m_lPitch + x * RGB_BYTES);
 }
 
 // FUNCTION: AOA_2_8_0 0x54A0B0
@@ -625,7 +655,7 @@ bool CDxSurface::CreateLike(IDirectDrawSurface7* piDDSurface, int cx, int cy,
   m_ddsd.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT;
   m_ddsd.dwWidth = cx;
   m_ddsd.dwHeight = cy;
-  bool b3DDevice = (sDesc.ddsCaps.dwCaps & DDSCAPS_3DDEVICE) != 0;
+  bool b3DDevice = (sDesc.ddsCaps.dwCaps & DDSCAPS_3DDEVICE) != 0u;
   DWORD dwMemory;
   if (b3DDevice) {
     m_ddsd.ddsCaps.dwCaps |= DDSCAPS_3DDEVICE;
@@ -633,7 +663,7 @@ bool CDxSurface::CreateLike(IDirectDrawSurface7* piDDSurface, int cx, int cy,
         sDesc.ddsCaps.dwCaps &
         (DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM | DDSCAPS_NONLOCALVIDMEM);
   } else
-    dwMemory = 0;
+    dwMemory = 0u;
   if (bTexture) {
     m_ddsd.dwFlags |= DDSD_TEXTURESTAGE;
     m_ddsd.ddsCaps.dwCaps |= DDSCAPS_TEXTURE;
@@ -646,29 +676,29 @@ bool CDxSurface::CreateLike(IDirectDrawSurface7* piDDSurface, int cx, int cy,
     m_ddsd.ddsCaps.dwCaps |= dwMemory;
   m_bUseBackup = bTexture;
   m_bConfigInit = true;
-  return Allocate(1, bSystem, false);
+  return Allocate(1u, bSystem, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x54A250
 // ?CreateFrom@CDxSurface@@QAE_NPBDHHH_N1@Z
 bool CDxSurface::CreateFrom(const char* pcPixels, int iWidth, int iHeight,
                             int iBits, bool bSystem, bool b3DDevice) {
-  if (iBits == 32)
+  if (iBits == ALPHA_COLOR_BITS)
     SetFormat(iWidth, iHeight, iBits, b3DDevice);
   else
     SetFormat(iWidth, iHeight, g_pcGfx->m_uBitCount, b3DDevice);
-  bool bOK = Allocate(1, bSystem, true);
+  bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
     SRect rcImage;
     rcImage.SetAll(0, 0, iWidth - 1, iHeight - 1);
     switch (iBits) {
-      case 32:
+      case ALPHA_COLOR_BITS:
         (this->*m_pfnCopy32)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 24:
+      case TRUE_COLOR_BITS:
         (this->*m_pfnCopy24)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 16:
+      case HIGH_COLOR_BITS:
         (this->*m_pfnCopy16)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
       default:
@@ -691,18 +721,18 @@ bool CDxSurface::LoadFile(const char* pcFile, bool bSystem, bool b3DDevice) {
   int iHeight = cInfo.GetHeight();
   int iBits = cInfo.GetBits();
   SetPlain(iWidth, iHeight, 0, b3DDevice);
-  bool bOK = Allocate(1, bSystem, true);
+  bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
     SRect rcImage;
     rcImage.SetAll(0, 0, iWidth - 1, iHeight - 1);
     switch (iBits) {
-      case 32:
+      case ALPHA_COLOR_BITS:
         (this->*m_pfnCopy32)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 24:
+      case TRUE_COLOR_BITS:
         (this->*m_pfnCopy24)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 16:
+      case HIGH_COLOR_BITS:
         (this->*m_pfnCopy16)(pcPixels, &rcImage, iWidth, &CPoint(0, 0));
         break;
       default:
@@ -722,21 +752,22 @@ bool CDxSurface::Load(int iWidth, int iHeight, int iBits,
                       const char* pubRGBData, bool bSystem, bool b3DDevice) {
 #line 871
   AOA_ASSERT(pubRGBData);
-  int iFormat = iBits == 32 ? iBits : 0;
-  if (g_cDxSettings.m_uMaxAlphaBits < 8) iFormat = iBits == 32 ? 16 : 0;
+  int iFormat = iBits == ALPHA_COLOR_BITS ? iBits : 0;
+  if (g_cDxSettings.m_uMaxAlphaBits < FULL_ALPHA_BITS)
+    iFormat = iBits == ALPHA_COLOR_BITS ? HIGH_COLOR_BITS : 0;
   SetPlain(iWidth, iHeight, iFormat, b3DDevice);
-  bool bOK = Allocate(1, bSystem, true);
+  bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
     SRect rcImage;
     rcImage.SetAll(0, 0, iWidth - 1, iHeight - 1);
     switch (iBits) {
-      case 32:
+      case ALPHA_COLOR_BITS:
         (this->*m_pfnCopy32)(pubRGBData, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 24:
+      case TRUE_COLOR_BITS:
         (this->*m_pfnCopy24)(pubRGBData, &rcImage, iWidth, &CPoint(0, 0));
         break;
-      case 16:
+      case HIGH_COLOR_BITS:
         (this->*m_pfnCopy16)(pubRGBData, &rcImage, iWidth, &CPoint(0, 0));
         break;
       default:
@@ -754,20 +785,20 @@ bool CDxSurface::Load(int iWidth, int iHeight, int iBits,
 void CDxSurface::Free() {
   if (m_cSurfaceList.m_uCount) {
     SAFE_RELEASE(m_cSurfaceList.m_pacList[0].piDxSurfaceBkp);
-    m_cSurfaceList.m_pacList[0].piDxSurface->DeleteAttachedSurface(0, NULL);
+    m_cSurfaceList.m_pacList[0].piDxSurface->DeleteAttachedSurface(0u, NULL);
     SAFE_RELEASE(m_cSurfaceList.m_pacList[0].piDxSurface);
   }
   SAFE_DELETE(m_cSurfaceList.m_pacList);
-  m_cSurfaceList.m_uCount = 0;
-  m_cSurfaceList.m_uFree = 0;
-  m_uActiveSurfaceIndex = 0;
-  m_dwSurfWidth = 0;
-  m_dwSurfHeight = 0;
-  m_uBitCount = 0;
-  m_uBytesPerPixel = 0;
-  m_uWidth = 0;
-  m_uHeight = 0;
-  m_dwUnk70 = 0;
+  m_cSurfaceList.m_uCount = 0u;
+  m_cSurfaceList.m_uFree = 0u;
+  m_uActiveSurfaceIndex = 0u;
+  m_dwSurfWidth = 0u;
+  m_dwSurfHeight = 0u;
+  m_uBitCount = 0u;
+  m_uBytesPerPixel = 0u;
+  m_uWidth = 0u;
+  m_uHeight = 0u;
+  m_dwUnused = 0u;
   m_rcArea.SetAll(0, 0, 0, 0);
   m_rcSurface.SetAll(0, 0, 0, 0);
   m_bUseBackup = false;
@@ -775,7 +806,7 @@ void CDxSurface::Free() {
   m_bLocked = false;
   m_pcCurrent = NULL;
   m_lPitch = 0;
-  m_uPitchPixels = 0;
+  m_uPitchPixels = 0u;
   m_pbBits = NULL;
   memset(&m_ddsd, 0, sizeof(m_ddsd));
   m_ddsd.dwFlags = DDSD_CAPS;
@@ -786,8 +817,8 @@ void CDxSurface::Free() {
 // ?Reset@CDxSurface@@QAE_N_NPAJ@Z
 bool CDxSurface::Reset(bool bRestore, HRESULT* phr) {
   HRESULT hr = DD_OK;
-  unsigned int i = 0;
-  if (m_cSurfaceList.m_uCount > 0) {
+  unsigned int i = 0u;
+  if (m_cSurfaceList.m_uCount > 0u) {
     for (; i < m_cSurfaceList.m_uCount; i++) {
       SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
 #line 972
@@ -800,7 +831,7 @@ bool CDxSurface::Reset(bool bRestore, HRESULT* phr) {
         DDBLTFX sFx;
         memset(&sFx, 0, sizeof(sFx));
         sFx.dwSize = sizeof(sFx);
-        hr = psInfo->piDxSurface->Blt(NULL, psInfo->piDxSurfaceBkp, NULL, 0,
+        hr = psInfo->piDxSurface->Blt(NULL, psInfo->piDxSurfaceBkp, NULL, 0u,
                                       &sFx);
         if (hr != DD_OK)
 #line 986
@@ -823,8 +854,8 @@ void CDxSurface::Backup(int iIndex) {
   if (iIndex >= 0)
     uFirst = uLast = iIndex;
   else {
-    uFirst = 0;
-    uLast = m_cSurfaceList.m_uCount - 1;
+    uFirst = 0u;
+    uLast = m_cSurfaceList.m_uCount - 1u;
   }
   for (unsigned int i = uFirst; i <= uLast; i++) {
     SDxSurfaceBuffer* psInfo = &m_cSurfaceList.m_pacList[i];
@@ -855,7 +886,7 @@ HRESULT CDxSurface::Flip(bool bWait) {
     hr = piSurface->Flip(NULL, bWait ? DDFLIP_WAIT : DDFLIP_NOVSYNC);
 #line 1049
     if (hr != DD_OK) DxReportError(hr, "(Warning) Flip", __FILE__, __LINE__);
-    m_dwBackBuffer = ~m_dwBackBuffer & 1;
+    m_dwBackBuffer = ~m_dwBackBuffer & 1u;
   }
   return hr;
 }
@@ -869,7 +900,8 @@ void CDxSurface::SetCurrent(unsigned int uIndex) {
   m_pcCurrent = &m_cSurfaceList[m_uActiveSurfaceIndex];
   m_lPitch = m_cSurfaceList[uIndex].sDDSD.lPitch;
   m_uPitchPixels =
-      m_lPitch / (m_pcCurrent->sDDSD.ddpfPixelFormat.dwRGBBitCount >> 3);
+      m_lPitch /
+      (m_pcCurrent->sDDSD.ddpfPixelFormat.dwRGBBitCount >> BITS_PER_BYTE_SHIFT);
   m_pbBits = (BYTE*)m_cSurfaceList[uIndex].sDDSD.lpSurface;
   m_pbBits = m_pbBits + m_rcArea.top * m_lPitch +
              m_lPitch / m_cSurfaceList[uIndex].sDDSD.dwWidth * m_rcArea.left;
@@ -906,7 +938,8 @@ void* CDxSurface::Lock(bool bWait, int iIndex, SRect* prc) {
     m_pcCurrent = &m_cSurfaceList[m_dwBackBuffer];
     m_lPitch = m_cSurfaceList[m_dwBackBuffer].sDDSD.lPitch;
     m_uPitchPixels =
-        m_lPitch / (m_pcCurrent->sDDSD.ddpfPixelFormat.dwRGBBitCount >> 3);
+        m_lPitch / (m_pcCurrent->sDDSD.ddpfPixelFormat.dwRGBBitCount >>
+                    BITS_PER_BYTE_SHIFT);
     m_pbBits = (BYTE*)m_cSurfaceList[m_dwBackBuffer].sDDSD.lpSurface;
     return pvBack;
   }
@@ -1106,7 +1139,7 @@ HRESULT CDxSurface::BltTo(IDirectDrawSurface7* piDest, SRect* prcDest,
   prcDest->bottom++;
   rc.right++;
   rc.bottom++;
-  HRESULT hr = piDest->Blt((RECT*)prcDest, rcBuf.piDxSurface, &rc, 0, &sFx);
+  HRESULT hr = piDest->Blt((RECT*)prcDest, rcBuf.piDxSurface, &rc, 0u, &sFx);
 #line 1579
   if (hr) DxReportError(hr, "(Warning) Blt( N )", __FILE__, __LINE__);
   return hr;
@@ -1165,9 +1198,10 @@ void CDxSurface::InitPixelMaskInfo(int iIndex) {
   rcBuf.m_sAlpha.m_uBits = uBits;
   rcBuf.m_sAlpha.m_uShift = uShift;
   rcBuf.m_dwBitCounts =
-      (((rcBuf.m_sAlpha.m_uBits << 4 | rcBuf.m_sRed.m_uBits) << 4 |
+      (((rcBuf.m_sAlpha.m_uBits << BIT_COUNT_BITS | rcBuf.m_sRed.m_uBits)
+            << BIT_COUNT_BITS |
         rcBuf.m_sGreen.m_uBits)
-       << 4) |
+       << BIT_COUNT_BITS) |
       rcBuf.m_sBlue.m_uBits;
 }
 
@@ -1175,10 +1209,11 @@ void CDxSurface::InitPixelMaskInfo(int iIndex) {
 // ?EnumTextureCallback@@YGJPAU_DDPIXELFORMAT@@PAX@Z
 HRESULT CALLBACK EnumTextureCallback(DDPIXELFORMAT* psFormat, void* pvSearch) {
   if (psFormat->dwFlags & (DDPF_ALPHAPIXELS | DDPF_ALPHA)) return DDENUMRET_OK;
-  if (psFormat->dwRGBBitCount <= 8) return DDENUMRET_OK;
-  DWORD dwRGB = psFormat->dwFlags & DDPF_RGB ? psFormat->dwFlags & DDPF_RGB : 0;
+  if (psFormat->dwRGBBitCount <= PALETTE_BITS) return DDENUMRET_OK;
+  DWORD dwRGB =
+      psFormat->dwFlags & DDPF_RGB ? psFormat->dwFlags & DDPF_RGB : 0u;
   if (dwRGB) {
-    CStr cDesc(0x1000);
+    CStr cDesc(SURFACE_DESC_LEN);
     SDxFormatSearch* psSearch = (SDxFormatSearch*)pvSearch;
     if (!psSearch->sDesc.ddpfPixelFormat.dwRGBBitCount ||
         (psFormat->dwRGBBitCount >= psSearch->uBits &&
@@ -1201,10 +1236,11 @@ HRESULT CALLBACK EnumSurfaceCallback(IDirectDrawSurface7* piSurface,
   SDxFormatSearch* psSearch = (SDxFormatSearch*)pvSearch;
   if (psSearch->bFound) return DDENUMRET_CANCEL;
   if (psDesc->ddpfPixelFormat.dwFlags & DDPF_ALPHA) return DDENUMRET_OK;
-  if (psDesc->ddpfPixelFormat.dwRGBBitCount <= 8) return DDENUMRET_OK;
+  if (psDesc->ddpfPixelFormat.dwRGBBitCount <= PALETTE_BITS)
+    return DDENUMRET_OK;
   DWORD dwRGB = psDesc->ddpfPixelFormat.dwFlags & DDPF_RGB
                     ? psDesc->ddpfPixelFormat.dwFlags & DDPF_RGB
-                    : 0;
+                    : 0u;
   if (dwRGB) {
     if (!psSearch->sDesc.ddpfPixelFormat.dwRGBBitCount ||
         (psDesc->ddpfPixelFormat.dwRGBBitCount >= psSearch->uBits &&
@@ -1238,16 +1274,18 @@ HRESULT CALLBACK EnumAlphaTextureCallback(DDPIXELFORMAT* psFormat,
   if (psFormat->dwFlags & (DDPF_PALETTEINDEXED1 | DDPF_PALETTEINDEXED2 |
                            DDPF_PALETTEINDEXED4 | DDPF_PALETTEINDEXED8))
     return DDENUMRET_OK;
-  if (psFormat->dwRGBBitCount < 8) return DDENUMRET_OK;
-  CStr cDesc(0x1000);
-  unsigned int uAlphaBits = 0;
-  for (unsigned int i = 0; i < 32; i++)
-    if (psFormat->dwRGBAlphaBitMask & (1 << i)) uAlphaBits++;
+  if (psFormat->dwRGBBitCount < PALETTE_BITS) return DDENUMRET_OK;
+  CStr cDesc(SURFACE_DESC_LEN);
+  unsigned int uAlphaBits = 0u;
+  for (unsigned int i = 0u; i < PIXEL_MASK_BITS; i++)
+    if (psFormat->dwRGBAlphaBitMask & (1u << i)) uAlphaBits++;
   if (uAlphaBits &&
       (!psSearch->sDesc.ddpfPixelFormat.dwRGBAlphaBitMask ||
        uAlphaBits >= psSearch->uAlphaBits) &&
       uAlphaBits <= psSearch->uMaxAlphaBits) {
-    if (psFormat->dwRGBBitCount == 16 && uAlphaBits == 8) return DDENUMRET_OK;
+    if (psFormat->dwRGBBitCount == HIGH_COLOR_BITS &&
+        uAlphaBits == FULL_ALPHA_BITS)
+      return DDENUMRET_OK;
     if (uAlphaBits == psSearch->uMaxAlphaBits) psSearch->bFound = true;
     psSearch->uAlphaBits = uAlphaBits;
     psSearch->sDesc.ddpfPixelFormat = *psFormat;
@@ -1267,11 +1305,11 @@ HRESULT CALLBACK EnumAlphaTextureCallback(DDPIXELFORMAT* psFormat,
 // at 16.
 HRESULT WINAPI EnumZBufferCallback(DDPIXELFORMAT* pddpf, void* pContext) {
   if (pddpf->dwFlags == DDPF_ZBUFFER) {
-    CStr cDesc(0x1000);
+    CStr cDesc(SURFACE_DESC_LEN);
     DxLog(g_pcGfx, "EnumZBufferCallback: %s", DxFormatString(&cDesc, pddpf));
-    if (pddpf->dwZBufferBitDepth <= 16) {
+    if (pddpf->dwZBufferBitDepth <= Z_BUFFER_BITS) {
       *(DDPIXELFORMAT*)pContext = *pddpf;
-      if (pddpf->dwZBufferBitDepth >= 16) return D3DENUMRET_CANCEL;
+      if (pddpf->dwZBufferBitDepth >= Z_BUFFER_BITS) return D3DENUMRET_CANCEL;
     }
   }
   return D3DENUMRET_OK;
@@ -1679,8 +1717,8 @@ void CDxSurface::HLine16(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (x < 0) return;
     if (x >= (int)m_dwSurfWidth) {
-      iLen += x - m_dwSurfWidth + 1;
-      x = m_dwSurfWidth - 1;
+      iLen += x - m_dwSurfWidth + 1u;
+      x = m_dwSurfWidth - 1u;
     }
     if (iLen >= 0) return;
     WORD* pEnd = pVid + (uPitch * y + x);
@@ -1710,8 +1748,8 @@ void CDxSurface::HLineRGBA16(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (x < 0) return;
     if (x >= (int)m_dwSurfWidth) {
-      iLen += x - m_dwSurfWidth + 1;
-      x = m_dwSurfWidth - 1;
+      iLen += x - m_dwSurfWidth + 1u;
+      x = m_dwSurfWidth - 1u;
     }
     if (iLen >= 0) return;
     WORD* pEnd = pVid + (uPitch * y + x);
@@ -1734,18 +1772,19 @@ void CDxSurface::HLine24(int x, int y, int iLen, DWORD dwColor) {
     }
     if (x + iLen > (int)m_dwSurfWidth) iLen = m_dwSurfWidth - x;
     if (iLen <= 0) return;
-    pVid += x * 3 + lPitch * y;
-    BYTE* pEnd = pVid + iLen * 3;
-    for (; pVid < pEnd; pVid += 3) *(DWORD*)pVid = dwColor;
+    pVid += x * RGB_BYTES + lPitch * y;
+    BYTE* pEnd = pVid + iLen * RGB_BYTES;
+    for (; pVid < pEnd; pVid += RGB_BYTES) *(DWORD*)pVid = dwColor;
   } else {
     if (x < 0) return;
     if (x >= (int)m_dwSurfWidth) {
-      iLen += x - m_dwSurfWidth + 1;
-      x = m_dwSurfWidth - 1;
+      iLen += x - m_dwSurfWidth + 1u;
+      x = m_dwSurfWidth - 1u;
     }
     if (iLen >= 0) return;
-    pVid += x * 3 + lPitch * y;
-    for (BYTE* p = pVid + iLen * 3 + 1; p <= pVid; p += 3) *(DWORD*)p = dwColor;
+    pVid += x * RGB_BYTES + lPitch * y;
+    for (BYTE* p = pVid + iLen * RGB_BYTES + 1; p <= pVid; p += RGB_BYTES)
+      *(DWORD*)p = dwColor;
   }
 }
 
@@ -1770,8 +1809,8 @@ void CDxSurface::HLine32(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (x < 0) return;
     if (x >= (int)m_dwSurfWidth) {
-      iLen += x - m_dwSurfWidth + 1;
-      x = m_dwSurfWidth - 1;
+      iLen += x - m_dwSurfWidth + 1u;
+      x = m_dwSurfWidth - 1u;
     }
     if (iLen >= 0) return;
     DWORD* pEnd = pVid + (uPitch * y + x);
@@ -1800,8 +1839,8 @@ void CDxSurface::VLine16(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (y < 0) return;
     if (y >= (int)m_dwSurfHeight) {
-      iLen += y - m_dwSurfHeight + 1;
-      y = m_dwSurfHeight - 1;
+      iLen += y - m_dwSurfHeight + 1u;
+      y = m_dwSurfHeight - 1u;
     }
     if (iLen >= 0) return;
     WORD* pEnd = pVid + (uPitch * y + x);
@@ -1832,8 +1871,8 @@ void CDxSurface::VLineRGBA16(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (y < 0) return;
     if (y >= (int)m_dwSurfHeight) {
-      iLen += y - m_dwSurfHeight + 1;
-      y = m_dwSurfHeight - 1;
+      iLen += y - m_dwSurfHeight + 1u;
+      y = m_dwSurfHeight - 1u;
     }
     if (iLen >= 0) return;
     WORD* pEnd = pVid + (uPitch * y + x);
@@ -1857,17 +1896,17 @@ void CDxSurface::VLine24(int x, int y, int iLen, DWORD dwColor) {
     }
     if (y + iLen > (int)m_dwSurfHeight) iLen = m_dwSurfHeight - y;
     if (iLen <= 0) return;
-    pVid += x * 3 + lPitch * y;
+    pVid += x * RGB_BYTES + lPitch * y;
     BYTE* pEnd = pVid + lPitch * iLen;
     for (; pVid < pEnd; pVid += lPitch) *(DWORD*)pVid = dwColor;
   } else {
     if (y < 0) return;
     if (y >= (int)m_dwSurfHeight) {
-      iLen += y - m_dwSurfHeight + 1;
-      y = m_dwSurfHeight - 1;
+      iLen += y - m_dwSurfHeight + 1u;
+      y = m_dwSurfHeight - 1u;
     }
     if (iLen >= 0) return;
-    pVid += x * 3 + lPitch * y;
+    pVid += x * RGB_BYTES + lPitch * y;
     for (BYTE* p = pVid + (iLen + 1) * lPitch; p <= pVid; p += lPitch)
       *(DWORD*)p = dwColor;
   }
@@ -1894,8 +1933,8 @@ void CDxSurface::VLine32(int x, int y, int iLen, DWORD dwColor) {
   } else {
     if (y < 0) return;
     if (y >= (int)m_dwSurfHeight) {
-      iLen += y - m_dwSurfHeight + 1;
-      y = m_dwSurfHeight - 1;
+      iLen += y - m_dwSurfHeight + 1u;
+      y = m_dwSurfHeight - 1u;
     }
     if (iLen >= 0) return;
     DWORD* pEnd = pVid + (uPitch * y + x);
@@ -1905,14 +1944,14 @@ void CDxSurface::VLine32(int x, int y, int iLen, DWORD dwColor) {
 }
 
 // For the routines a format has not got. The exe shares them with
-// CSquadTreatyDlg::OnSkinEvent (0x402060), not with the inline
+// CSquadTreatyDlg::OnSkinDblClick (0x402060), not with the inline
 // IGfxTableNotify::OnClick (0x465B80), so they were ordinary functions; their
 // place in the file is not known.
 void CDxSurface::NoGradient(SRect* prc, DWORD dwLeft, DWORD dwRight,
                             SRect* prcAll) {}
 
-void CDxSurface::NoUnk158(SRect* prc, DWORD dwLeft, DWORD dwRight,
-                          SRect* prcAll) {}
+void CDxSurface::NoFade(SRect* prc, DWORD dwLeft, DWORD dwRight,
+                        SRect* prcAll) {}
 
 void CDxSurface::NoCopy(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch,
                         POINT* pptDest) {}
@@ -1938,11 +1977,11 @@ void CDxSurface::Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight,
   if (iX + iWidth > (int)m_dwSurfWidth) iWidth = m_dwSurfWidth - iX;
   if (iWidth <= 0) return;
   BYTE ucBlue1 = (BYTE)dwLeft;
-  BYTE ucGreen1 = (BYTE)(dwLeft >> 8);
-  BYTE ucRed1 = (BYTE)(dwLeft >> 16);
+  BYTE ucGreen1 = (BYTE)(dwLeft >> GREEN_SHIFT);
+  BYTE ucRed1 = (BYTE)(dwLeft >> RED_SHIFT);
   BYTE ucBlue = (BYTE)dwRight;
-  BYTE ucRed = (BYTE)(dwRight >> 16);
-  BYTE ucGreen = (BYTE)(dwRight >> 8);
+  BYTE ucRed = (BYTE)(dwRight >> RED_SHIFT);
+  BYTE ucGreen = (BYTE)(dwRight >> GREEN_SHIFT);
   int iBlue = ucBlue - ucBlue1;
   int iRed = ucRed - ucRed1;
   int iGreen = ucGreen - ucGreen1;
@@ -1970,7 +2009,7 @@ void CDxSurface::Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight,
     iR += iRedStep;
     iG += iGreenStep;
     iB += iBlueStep;
-    cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0);
+    cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0u);
   } while (i);
   unsigned int uDest = iY * uPitch + iX;
   WORD* pwRow = pVid + uDest;
@@ -2040,15 +2079,15 @@ void CDxSurface::SetImage_16From24(const void* pSrcBuf, SRect* prcSrc,
   DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iWidth = prcSrc->GetWidth();
   int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
-  const BYTE* pbSrc =
-      (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 3;
+  const BYTE* pbSrc = (const BYTE*)pSrcBuf +
+                      (prcSrc->top * iSrcPitch + prcSrc->left) * RGB_BYTES;
   WORD* pwDest = (WORD*)(pbSurface + (m_dwSurfWidth * pptDest->y + pptDest->x) *
                                          m_uBytesPerPixel);
   unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(RGBTRIPLE);
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
-      *pwDest = (WORD)PackColor(*(const DWORD*)pbSrc | 0xFF000000);
-      pbSrc += 3;
+      *pwDest = (WORD)PackColor(*(const DWORD*)pbSrc | COLOR_OPAQUE);
+      pbSrc += RGB_BYTES;
       pwDest++;
     }
     pwDest = (WORD*)((BYTE*)pwDest + iDestSkip);
@@ -2080,15 +2119,15 @@ void CDxSurface::SetImage32To24(const void* pSrcBuf, SRect* prcSrc,
   DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iWidth = prcSrc->GetWidth();
   int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
-  const BYTE* pbSrc =
-      (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 4;
+  const BYTE* pbSrc = (const BYTE*)pSrcBuf +
+                      (prcSrc->top * iSrcPitch + prcSrc->left) * ARGB_BYTES;
   pbDest += (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel;
   unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(DWORD);
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
       *(DWORD*)pbDest = (DWORD)PackColor(*(const DWORD*)pbSrc);
-      pbSrc += 4;
-      pbDest += 3;
+      pbSrc += ARGB_BYTES;
+      pbDest += RGB_BYTES;
     }
     pbDest += iDestSkip;
     pbSrc += uSrcSkip;
@@ -2149,15 +2188,15 @@ void CDxSurface::SetImage24To32(const void* pSrcBuf, SRect* prcSrc,
   DWORD dwPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iWidth = prcSrc->GetWidth();
   int iDestSkip = dwPitch - dwPitch / m_dwSurfWidth * iWidth;
-  const BYTE* pbSrc =
-      (const BYTE*)pSrcBuf + (prcSrc->top * iSrcPitch + prcSrc->left) * 3;
+  const BYTE* pbSrc = (const BYTE*)pSrcBuf +
+                      (prcSrc->top * iSrcPitch + prcSrc->left) * RGB_BYTES;
   pbDest += (m_dwSurfWidth * pptDest->y + pptDest->x) * m_uBytesPerPixel;
   unsigned int uSrcSkip = (iSrcPitch - prcSrc->GetWidth()) * sizeof(RGBTRIPLE);
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
-      *(DWORD*)pbDest = (DWORD)PackColor(*(const DWORD*)pbSrc | 0xFF000000);
-      pbSrc += 3;
-      pbDest += 4;
+      *(DWORD*)pbDest = (DWORD)PackColor(*(const DWORD*)pbSrc | COLOR_OPAQUE);
+      pbSrc += RGB_BYTES;
+      pbDest += ARGB_BYTES;
     }
     pbDest += iDestSkip;
     pbSrc += uSrcSkip;
@@ -2226,7 +2265,7 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
 #line 3519
   AOA_ASSERT(psInfo->sDDSD.lpSurface);
   const BYTE* pbSrc = (const BYTE*)pcPixels;
-  int iRow = iWidth * 3;
+  int iRow = iWidth * RGB_BYTES;
   int iPitch = GetSurface(iIndex).sDDSD.lPitch;
   int iBytes = iPitch / m_dwSurfWidth;
   int iSkip = iPitch - iBytes * iWidth;
@@ -2234,26 +2273,26 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
   for (int y = 0; y < iHeight - 1; y++) {
     for (int x = 0; x < iLastX; x++) {
       WORD wPixel = pbSrc[0];
-      WORD wRight = pbSrc[3];
+      WORD wRight = pbSrc[RGB_BYTES];
       WORD wBelow = pbSrc[iRow];
-      *(WORD*)pbDest = ((wRight - wPixel) << 8) | (wBelow - wPixel);
-      pbSrc += 3;
+      *(WORD*)pbDest = ((wRight - wPixel) << BUMP_DV_SHIFT) | (wBelow - wPixel);
+      pbSrc += RGB_BYTES;
       pbDest += iBytes;
     }
     WORD wPixel = pbSrc[0];
     WORD wBelow = pbSrc[iRow];
     *(WORD*)pbDest = wBelow - wPixel;
-    pbSrc += 3;
+    pbSrc += RGB_BYTES;
     pbDest += iBytes + iSkip;
   }
   for (int x = 0; x < iLastX; x++) {
     WORD wPixel = pbSrc[0];
-    WORD wRight = pbSrc[3];
-    *(WORD*)pbDest = (wRight - wPixel) << 8;
-    pbSrc += 3;
+    WORD wRight = pbSrc[RGB_BYTES];
+    *(WORD*)pbDest = (wRight - wPixel) << BUMP_DV_SHIFT;
+    pbSrc += RGB_BYTES;
     pbDest += iBytes;
   }
-  *(WORD*)pbDest = 0;
+  *(WORD*)pbDest = 0u;
   Unlock(iIndex, NULL);
   if (IsVideoMemory(iIndex)) {
     if (m_bUseBackup == true)
@@ -2270,13 +2309,13 @@ void CDxSurface::CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcDest,
 #line 3596
   AOA_ASSERT(pSrcBuf);
   switch (iBits) {
-    case 16:
+    case HIGH_COLOR_BITS:
       (this->*m_pfnCopy16)(pSrcBuf, prcDest, iPitch, pptSrc);
       break;
-    case 24:
+    case TRUE_COLOR_BITS:
       (this->*m_pfnCopy24)(pSrcBuf, prcDest, iPitch, pptSrc);
       break;
-    case 32:
+    case ALPHA_COLOR_BITS:
       (this->*m_pfnCopy32)(pSrcBuf, prcDest, iPitch, pptSrc);
       break;
   }
@@ -2306,9 +2345,10 @@ void CDxSurface::SetImage_32to4444(const void* pSrcBuf, SRect* prcSrc,
   for (int y = 0; y < prcSrc->GetHeight(); y++) {
     for (int x = 0; x < prcSrc->GetWidth(); x++) {
       DWORD dwColor = *pdwSrc++;
-      *pwDest++ =
-          (WORD)(((dwColor >> 16) & 0xF000) | ((dwColor >> 12) & 0xF00) |
-                 ((dwColor >> 8) & 0xF0) | ((dwColor >> 4) & 0xF));
+      *pwDest++ = (WORD)(((dwColor >> 16) & ARGB4444_ALPHA) |
+                         ((dwColor >> 12) & ARGB4444_RED) |
+                         ((dwColor >> 8) & ARGB4444_GREEN) |
+                         ((dwColor >> 4) & ARGB4444_BLUE));
     }
     pwDest += iDestSkip;
     pdwSrc = (const DWORD*)((const BYTE*)pdwSrc + uSrcSkip);

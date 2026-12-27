@@ -1,18 +1,20 @@
 // A mission: its groups of ships, their members and what they are after. Read
 // from and written to a CDataStream. The log texts call it mission data
-// (D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp); most names here are
-// placeholders, after what the mission Curt3 in scenarios.aoa holds.
+// (D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp); most names are after
+// what the mission Curt3 in scenarios.aoa holds.
 #ifndef AOA_MISSIONDATA_HPP
 #define AOA_MISSIONDATA_HPP
 
 #include "Str.hpp"
 #include "VarArray.hpp"
 
+#define TEAM_LISTS 5
+
 class CGameShip;
 class CDataStream;
 
-#define MISSION_DATAID 0x8155108D
-#define MISSION_VERSION 0x10001
+#define MISSION_DATAID 0x8155108Du
+#define MISSION_VERSION 0x10001u
 
 // A member of a group (0x30 bytes).
 struct SMissionMember {
@@ -25,33 +27,35 @@ struct SMissionMember {
 struct SMissionGroup;
 
 // Another group that a group watches, by name (0x78 bytes).
+// The members called unused that Write saves are 0 or empty in the mission that
+// comes with the game, and nothing reads them.
 struct SMissionGoal {
   CStr m_cName;               // +0x00
   CStr m_cOrder;              // +0x0C "Attack" or "Defend"
   SMissionGroup* m_psTarget;  // +0x18 the group with that name
   bool m_bLookedUp;           // +0x1C
-  bool m_bUnk1d;              // +0x1D
+  bool m_bUnused;             // +0x1D
   float m_fDamage;            // +0x20 sum of the target's damage levels
-  char m_acUnk24[0x40];       // +0x24
-  DWORD m_dwUnk64;            // +0x64 100 for "Attack", 50 for "Defend"
-  DWORD m_dwUnk68;            // +0x68
-  DWORD m_dwUnk6c;            // +0x6C
-  DWORD m_dwUnk70;            // +0x70
-  DWORD m_dwUnk74;            // +0x74
+  char m_acUnused[0x40];      // +0x24
+  DWORD m_dwPriority;         // +0x64 100 for "Attack", 50 for "Defend"
+  DWORD m_dwGoalLimitA;       // +0x68
+  DWORD m_dwGoalLimitB;       // +0x6C
+  DWORD m_dwUnusedA;          // +0x70
+  DWORD m_dwUnusedB;          // +0x74
 };
 
 // A point that a group flies to (0x3C bytes).
 struct SMissionWaypoint {
-  CStr m_cOrder;    // +0x00 "Idle At", "Patrol To" or "Escort To"
-  CStr m_cUnk0c;    // +0x0C
-  DWORD m_dwX;      // +0x18 signed
-  DWORD m_dwY;      // +0x1C
-  DWORD m_dwZ;      // +0x20
-  DWORD m_dwUnk24;  // +0x24
-  DWORD m_dwSpeed;  // +0x28 0: as fast as it can
-  DWORD m_dwStop;   // +0x2C 0: it flies on without slowing down
-  DWORD m_dwUnk30;  // +0x30 these three are not in the file
-  // +0x34 how near the ship has to come (placeholder name)
+  CStr m_cOrder;          // +0x00 "Idle At", "Patrol To" or "Escort To"
+  CStr m_cUnusedText;     // +0x0C
+  DWORD m_dwX;            // +0x18 signed
+  DWORD m_dwY;            // +0x1C
+  DWORD m_dwZ;            // +0x20
+  DWORD m_dwUnusedSaved;  // +0x24
+  DWORD m_dwSpeed;        // +0x28 0: as fast as it can
+  DWORD m_dwStop;         // +0x2C 0: it flies on without slowing down
+  DWORD m_dwUnused;       // +0x30 these three are not in the file
+  // +0x34 how near the ship has to come
   float m_fSwitchDist;
   float m_fLastDist;  // +0x38
 };
@@ -67,20 +71,20 @@ struct SMissionGroup {
   SMissionGroup() { m_pcLeader = NULL; }
   CStr m_cName;                              // +0x00
   CStr m_cTeam;                              // +0x0C
-  CStr m_cUnk18;                             // +0x18 "none"
+  CStr m_cUnusedA;                           // +0x18 "none"
   CStr m_cRole;                              // +0x24 "Air Superiority"
-  DWORD m_dwUnk30;                           // +0x30
+  DWORD m_dwUnused;                          // +0x30
   int m_iType;                               // +0x34 MISSIONGROUP_*
   DWORD m_dwId;                              // +0x38 not in the file
   CStr m_cTitle;                             // +0x3C of the briefing
   CStr m_cBriefing;                          // +0x48
-  CStr m_cUnk54;                             // +0x54
-  CStr m_cUnk60;                             // +0x60
+  CStr m_cUnusedB;                           // +0x54
+  CStr m_cUnusedC;                           // +0x60
   CVarArray<SMissionMember> m_cMembers;      // +0x6C who flies in it
   CVarArray<SMissionGoal> m_cGoals;          // +0x80
   CVarArray<SMissionWaypoint> m_cWaypoints;  // +0x94
   CVarArray<CGameShip*> m_cShips;            // +0xA8
-  CGameShip* m_pcLeader;                     // +0xBC (placeholder name)
+  CGameShip* m_pcLeader;                     // +0xBC
 };
 
 struct SMissionString {
@@ -91,18 +95,18 @@ struct SMissionString {
 // disposition; only the first is filled in the mission that comes with the
 // game, with the enemy (0x84 bytes).
 struct SMissionTeam {
-  ~SMissionTeam();                         // 0x4CA010
-  CStr m_cName;                            // +0x00
-  CVarArray<SMissionString> m_acLists[5];  // +0x0C
-  CVarArray<CGameShip*> m_cUnk70;          // +0x70 not in the file
+  ~SMissionTeam();                                  // 0x4CA010
+  CStr m_cName;                                     // +0x00
+  CVarArray<SMissionString> m_acLists[TEAM_LISTS];  // +0x0C
+  CVarArray<CGameShip*> m_cUnused;                  // +0x70 not in the file
 };
 
 // 0x18 bytes; not in the file.
-struct SMissionUnk84 {
-  DWORD m_dwUnk00;  // +0x00
-  DWORD m_dwUnk04;  // +0x04
-  DWORD m_dwUnk08;  // +0x08
-  CStr m_cUnk0c;    // +0x0C
+struct SMissionUnusedEntry {
+  DWORD m_dwUnusedA;  // +0x00
+  DWORD m_dwUnusedB;  // +0x04
+  DWORD m_dwUnusedC;  // +0x08
+  CStr m_cUnused;     // +0x0C
 };
 
 // VTABLE: AOA_2_8_0 0x59DF28
@@ -112,34 +116,34 @@ class CMission {
   virtual ~CMission();                // 0x4C9F10
   void Read(CDataStream& rcStream);   // 0x4CAE20
   void Write(CDataStream& rcStream);  // 0x4CA090
-  // Puts pcShip in the mission and in its group pcGroup (placeholder name).
+  // Puts pcShip in the mission and in its group pcGroup.
   void AddShip(CGameShip* pcShip, const char* pcGroup);  // 0x4CBC50
   void Clear() {
-    m_dwMissionId = 0;
+    m_dwMissionId = 0u;
     m_cName.Set("");
-    m_dwMissionId = 0;
-    m_sUnk28 = 1;
-    m_sUnk2a = 1;
-    m_cUnk2c = "";
-    m_cUnk38 = "";
-    m_cUnk44 = "";
+    m_dwMissionId = 0u;
+    m_sUnusedA = 1;
+    m_sUnusedB = 1;
+    m_cUnusedA = "";
+    m_cUnusedB = "";
+    m_cUnusedText = "";
     m_cTeams.Empty();
     m_cGroups.Empty();
     m_cShips.Empty();
   }
 
-  CVarArray<CGameShip*> m_cShips;      // +0x04
-  CStr m_cName;                        // +0x18
-  DWORD m_dwMissionId;                 // +0x24
-  short m_sUnk28;                      // +0x28
-  short m_sUnk2a;                      // +0x2A
-  CStr m_cUnk2c;                       // +0x2C
-  CStr m_cUnk38;                       // +0x38
-  CStr m_cUnk44;                       // +0x44
-  CStr m_cUnk50;                       // +0x50
-  CVarArray<SMissionTeam> m_cTeams;    // +0x5C
-  CVarArray<SMissionGroup> m_cGroups;  // +0x70
-  CVarArray<SMissionUnk84> m_cUnk84;   // +0x84
+  CVarArray<CGameShip*> m_cShips;                // +0x04
+  CStr m_cName;                                  // +0x18
+  DWORD m_dwMissionId;                           // +0x24
+  short m_sUnusedA;                              // +0x28
+  short m_sUnusedB;                              // +0x2A
+  CStr m_cUnusedA;                               // +0x2C
+  CStr m_cUnusedB;                               // +0x38
+  CStr m_cUnusedText;                            // +0x44
+  CStr m_cUnusedC;                               // +0x50
+  CVarArray<SMissionTeam> m_cTeams;              // +0x5C
+  CVarArray<SMissionGroup> m_cGroups;            // +0x70
+  CVarArray<SMissionUnusedEntry> m_cUnusedList;  // +0x84
 };
 
 #endif

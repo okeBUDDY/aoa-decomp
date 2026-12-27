@@ -5,6 +5,11 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define START_GAMMA 50  // percent
+#define GAMMA_BORDER_COLOR 255u, 0u, 0u, 0u
+#define SLIDER_MARGIN 10
+#define SLIDER_HEIGHT 15
+
 // SYNTHETIC: AOA_2_8_0 0x4EA090
 // ??_GCGammaWin@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x4E9FA0
@@ -16,10 +21,10 @@ CGammaWin::CGammaWin() {
   m_cSlider.SetNotify(this, NULL);
   m_cSlider.SetVisibleParts(false, true, false);
   m_cSlider.SetHasHover(false, true, false);
-  m_cSlider.SetRange(0, 100);
-  m_cSlider.SetPos(50, true);
+  m_cSlider.SetRange(0, FULL_PERCENT);
+  m_cSlider.SetPos(START_GAMMA, true);
   m_cSlider.SetVisible(true);
-  SGfxColor sColor(255, 0, 0, 0);
+  SGfxColor sColor(GAMMA_BORDER_COLOR);
   SetBorder(2, 2, &sColor);
 }
 
@@ -42,7 +47,7 @@ void CGammaWin::SetGfxEngine(void* pcGfxEngine) {
 // ?SetSize@CGammaWin@@UAE_NHH_N@Z
 bool CGammaWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
   bool bChanged = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
-  m_cSlider.SetSize(m_rcClient.GetWidth() - 10, 15, true);
+  m_cSlider.SetSize(m_rcClient.GetWidth() - SLIDER_MARGIN, SLIDER_HEIGHT, true);
   m_cSlider.SetScreenPos((m_rcClient.GetWidth() - m_cSlider.GetWidth()) >> 1,
                          (m_rcClient.GetHeight() - m_cSlider.GetHeight()) >> 1,
                          true);

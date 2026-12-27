@@ -99,7 +99,7 @@ class CGfxWinBtn : public CGfxWinBase {
   unsigned char m_bToggle : 1;    //        bit 4
   unsigned char m_bHasHover : 1;  //        bit 5 a hover image is set
   unsigned char m_bOff : 1;       //        bit 6 drawn with the "off" image
-  unsigned long m_uUnk130 : 25;   // +0x130
+  unsigned long m_uUnusedB : 25;  // +0x130
   int m_iState;                   // +0x134 BTN_STATE_*
   CVarArray<CGfxWinSurface*> m_cImages;      // +0x138 one per state
   CVarArray<SRect> m_cSrcRects;              // +0x14C

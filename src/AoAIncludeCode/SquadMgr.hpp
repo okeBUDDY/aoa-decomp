@@ -12,18 +12,18 @@
 
 // Lists of ids copy with memcpy from the start.
 inline CVarArray<DWORD>::CVarArray() {
-  m_uCount = 0;
-  m_uFree = 0;
-  m_uGrowBy = 2;
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
   m_pacList = NULL;
   m_bSimpleCopy = true;
 }
 
 inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
     : m_bSimpleCopy(false) {
-  m_uCount = 0;
-  m_uFree = 0;
-  m_uGrowBy = 2;
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
   m_pacList = NULL;
   m_bSimpleCopy = true;
   m_bSimpleCopy = rcOther.m_bSimpleCopy;
@@ -63,6 +63,14 @@ inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
 #define SQUADRESULT_OK 0
 #define SQUADRESULT_NAME_TAKEN 2
 #define SQUADRESULT_ALREADY_LEADER 3
+// Answers for which nothing is shown: 5 to every command, the others to one
+#define SQUADRESULT_DISBAND 4
+#define SQUADRESULT_ANSWERED 5
+#define SQUADRESULT_INVITE 6
+#define SQUADRESULT_ACCEPT 8
+#define SQUADRESULT_LEAVE 9
+#define SQUADRESULT_LEADER 10
+#define MAX_SEARCH_HITS 10u  // of one search
 // What a squad reports to its views (SSquadData::UpdateView)
 #define SQUADVIEW_DATA 1
 #define SQUADVIEW_CHANGED 2
@@ -92,7 +100,7 @@ struct SSquadData : public CClassLinker<SSquadData> {
 
   CStr m_cName;                 // +0x40
   CStr m_cText;                 // +0x4C
-  DWORD m_dwUnk58;              // +0x58
+  DWORD m_dwUnused;             // +0x58
   DWORD m_dwId;                 // +0x5C
   CVarArray<DWORD> m_cMembers;  // +0x60 member player ids, the leader first
 
@@ -103,40 +111,42 @@ struct SSquadData : public CClassLinker<SSquadData> {
   CVarArray<DWORD> GetMembers();  // 0x4C5060
   bool HasMember(DWORD dwId);     // 0x4C5620
   // vtable 0x59DE9C slot 6: report what iWhat names to pcGenView
-  virtual void UpdateView(CView* pcGenView, int iWhat, int iArg);  // 0x4C5650
+  virtual void UpdateView(CView* pcGenView, int iWhat,
+                          int iSubject);  // 0x4C5650
 };
 
 // A squad as the server sends it (0x4C bytes).
 #pragma pack(push, 1)
 struct SSquadRecord {
-  char m_acName[0x20];  // +0x00
-  char m_acText[0x20];  // +0x20 goes to SSquadData::m_cText
-  DWORD m_dwId;         // +0x40
-  DWORD m_dwLeader;     // +0x44
-  DWORD m_dwUnk48;      // +0x48
+  char m_acName[NAME_LEN];  // +0x00
+  char m_acText[NAME_LEN];  // +0x20 goes to SSquadData::m_cText
+  DWORD m_dwId;             // +0x40
+  DWORD m_dwLeader;         // +0x44
+  DWORD m_dwUnused;         // +0x48
 };
 
+#define FOUND_NAME_LEN 0x1F
 // A squad or player a search found.
 struct SSquadFound {
-  char m_acName[0x1F];  // +0x00
-  char m_cRank;         // +0x1F
-  DWORD m_dwId;         // +0x20
+  char m_acName[FOUND_NAME_LEN];  // +0x00
+  char m_cRank;                   // +0x1F
+  DWORD m_dwId;                   // +0x20
 };
 
 // The server's answer to a squad request.
 struct SSquadReturn {
-  char m_cCommand;    // +0x00
-  char m_cResult;     // +0x01 0 when it worked
-  WORD m_usCount;     // +0x02 entries of m_asFound
-  BYTE m_abUnk04[6];  // +0x04
+  char m_cCommand;      // +0x00
+  char m_cResult;       // +0x01 0 when it worked
+  WORD m_usCount;       // +0x02 entries of m_asFound
+  BYTE m_abUnusedA[6];  // +0x04
   unsigned int GetCount() const { return m_usCount; }
-  char m_acOwnSquad[0x20];    // +0x0A treaties
-  char m_acOtherSquad[0x20];  // +0x2A
-  BYTE m_abUnk4a[0x20];       // +0x4A
-  union                       // +0x6A
+  char m_acOwnSquad[NAME_LEN];    // +0x0A treaties
+  char m_acOtherSquad[NAME_LEN];  // +0x2A
+  BYTE m_abUnusedB[0x20];         // +0x4A
+  union                           // +0x6A
   {
     SSquadRecord m_sSquad;
-    SSquadFound m_asFound[10];
+    SSquadFound m_asFound[MAX_SEARCH_HITS];
     DWORD m_dwKind;
   };
 };
@@ -147,10 +157,10 @@ struct SSquadReturn {
 // VTABLE: AOA_2_8_0 0x5941C8
 class CSquadDataView : public CLinkedView<SSquadData> {
  public:
-  virtual void OnData(SSquadData* pcSquad, int iWhich) {}  // slot 6
-  virtual void OnRemoved(SSquadData* pcSquad) {}           // slot 7
-  virtual void OnChanged(SSquadData* pcSquad) {}           // slot 8
-  virtual void Unknown9(SSquadData* pcSquad, int iArg) {}  // slot 9
+  virtual void OnData(SSquadData* pcSquad, int iWhich) {}          // slot 6
+  virtual void OnRemoved(SSquadData* pcSquad) {}                   // slot 7
+  virtual void OnChanged(SSquadData* pcSquad) {}                   // slot 8
+  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused) {}  // slot 9
 };
 
 // An invitation or a solicitation as the game keeps it (CAOAWorld::AddInvite,
@@ -264,13 +274,13 @@ class CSquadMgr : public CGameView {
   // Drop a pending request by id, telling the server.
   void RemoveRequest(DWORD dwId);  // 0x4C6EF0
 
-  CDataHandler* m_pcData;                // +0x10 the squad store (Init)
-  CLinkIDList<SSquadData> m_cSquadData;  // +0x14 the squads known so far
-  CLinkIDList<unsigned int> m_cUnk24;    // +0x24
+  CDataHandler* m_pcData;                  // +0x10 the squad store (Init)
+  CLinkIDList<SSquadData> m_cSquadData;    // +0x14 the squads known so far
+  CLinkIDList<unsigned int> m_cUnusedIds;  // +0x24
   CVarArray<ISquadListener*>
-      m_cListeners;      // +0x34 (AddListener/RemoveListener)
-  BYTE m_abUnk48[4];     // +0x48
-  char m_acError[0x80];  // +0x4C text of the last failure
+      m_cListeners;          // +0x34 (AddListener/RemoveListener)
+  BYTE m_abPadding[4];       // +0x48
+  char m_acError[LINE_LEN];  // +0x4C text of the last failure
   CVarArray<struct SInviteEntry>
       m_cInvites;  // +0xCC invitations to the own player
   CVarArray<struct SSolicitEntry>

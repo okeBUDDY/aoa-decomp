@@ -15,8 +15,8 @@ extern CLogFile g_cReportLog;  // 0x5E41C8
 // ?ReceiveRemoteLogData@CRemoteXmitHdlr@@UAEXPAUSStationText@@PAVCGamePlayer@@@Z
 void CRemoteXmitHdlr::ReceiveRemoteLogData(SStationText* psRemoteData,
                                            CGamePlayer* pcLastPacketFrom) {
-  char acName[0x40];
-  psRemoteData->m_acText[sizeof(psRemoteData->m_acText) - 1] = '\0';
+  char acName[OBJECT_NAME_LEN];
+  psRemoteData->m_acText[sizeof(psRemoteData->m_acText) - 1u] = '\0';
   if (!pcLastPacketFrom) {
     g_cLog.Printf(
         "WARNING CRemoteXmitHdlr::ReceiveRemoteLogData pcLastPacketFrom null");

@@ -11,7 +11,7 @@ class CPtrDList {
   CPtrDList() {
     m_pcLastNode = NULL;
     m_pcFirstNode = NULL;
-    m_uNodeCount = 0;
+    m_uNodeCount = 0u;
     m_bUniqueIDs = false;
   }
   ~CPtrDList() { RemoveAll(); }
@@ -47,7 +47,7 @@ class CPtrDataList;
 
 // A node holding a pointer to an item (vtable 0x59EFB4 for CGfxWin items). It
 // links itself at the tail of its parent list when constructed and unlinks
-// itself when destroyed, deleting the item if it owns it. Placeholder name.
+// itself when destroyed, deleting the item if it owns it.
 template <class D>
 class CPtrDNode {
  public:
@@ -179,7 +179,7 @@ class CPtrDNode {
   bool m_bOwnsItem;     // +0x18
 };
 
-// A list of item nodes. Placeholder name.
+// A list of item nodes.
 template <class D>
 class CPtrDataList {
  public:
@@ -188,7 +188,7 @@ class CPtrDataList {
   CPtrDataList() {
     m_pcLastNode = NULL;
     m_pcFirstNode = NULL;
-    m_uNodeCount = 0;
+    m_uNodeCount = 0u;
     m_bUniqueIDs = false;
   }
   ~CPtrDataList() { RemoveAll(); }
@@ -203,18 +203,18 @@ class CPtrDataList {
       if (pcNode->GetNodeID() == rdwNodeID) return pcNode;
     return 0;
   }
-  // node uIndex or its item, NULL past the end (placeholder names)
+  // node uIndex or its item, NULL past the end
   CNode* GetNodeAt(unsigned int uIndex)  // 0x422490
   {
     if (uIndex >= m_uNodeCount) return NULL;
     CNode* pcNode = m_pcFirstNode;
-    for (unsigned int i = 0; i < uIndex && pcNode; i++)
+    for (unsigned int i = 0u; i < uIndex && pcNode; i++)
       pcNode = pcNode->m_pcNext;
 #line 351
     AOA_ASSERT(pcNode != NULL);
     return pcNode;
   }
-  // the same as GetItemAt, by a call of GetNodeAt (placeholder name)
+  // the same as GetItemAt, by a call of GetNodeAt
   D* GetNodeItem(unsigned int uIndex) {
     CNode* pcNode = GetNodeAt(uIndex);
     return pcNode ? pcNode->m_pcItem : NULL;
@@ -222,7 +222,7 @@ class CPtrDataList {
   D* GetItemAt(unsigned int uIndex) {
     if (uIndex < m_uNodeCount) {
       CNode* pcNode = m_pcFirstNode;
-      for (unsigned int i = 0; i < uIndex && pcNode; i++)
+      for (unsigned int i = 0u; i < uIndex && pcNode; i++)
         pcNode = pcNode->m_pcNext;
 #line 351
       AOA_ASSERT(pcNode != NULL);

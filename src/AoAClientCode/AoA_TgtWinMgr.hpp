@@ -1,6 +1,6 @@
 // The target windows and the brackets that mark their targets (original:
 // D:\dv\aoa\src\AoAClientCode\AoA_TgtWinMgr.cpp, 0x41DFF0-0x41EA4F, vtable
-// 0x594488, 0x5C bytes). Placeholder names, except the logged ones.
+// 0x594488, 0x5C bytes). The original's names here: the logged ones.
 #ifndef AOA_TGTWINMGR_HPP
 #define AOA_TGTWINMGR_HPP
 
@@ -45,7 +45,7 @@ class CAoATgtWinMgr : public CGfxWinMgr {
   CAoATgtWin* GetCurWin() { return m_cTgtWinArray[GetFocusedWin()]; }
 
   void DeleteWins() {
-    for (unsigned int i = 0; i < m_cTgtWinArray.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cTgtWinArray.GetCount(); i++) {
       SAFE_DELETE(m_cTgtWinArray[i]);
     }
   }

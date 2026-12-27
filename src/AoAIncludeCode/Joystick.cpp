@@ -6,6 +6,17 @@
 #include "LogFile.hpp"
 // clang-format on
 #include "Joystick.hpp"
+
+// DirectInput gives a dead zone in hundredths of a percent; the twist has one
+// twice as wide.
+#define DEAD_ZONE_UNITS 100
+#define TWIST_DEAD_ZONE_UNITS 200
+#define HAT_ANGLE_BITS 0xFFFFu
+#define HAT_CENTERED 0xFFFFu
+#define HAT_NOT_READ 0xFFFFFFFFu
+#define HAT_STEP 4500u       // hundredths of a degree between two directions
+#define BUTTON_DOWN_SHIFT 7  // the bit of a button's byte that says so
+#define AXES_WITH_THROTTLE 4u
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dinput.lib")
 
@@ -72,7 +83,7 @@ BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance,
   memset(&sCaps, 0, sizeof(sCaps));
   sCaps.dwSize = sizeof(sCaps);
   piDevice->GetCapabilities(&sCaps);
-  bool bPolled = (sCaps.dwFlags & DIDC_POLLEDDEVICE) != 0;
+  bool bPolled = (sCaps.dwFlags & DIDC_POLLEDDEVICE) != 0u;
 
   SJoyDevice* psDevice = psEnum->m_pcDevices->AddNode()->GetItem();
   psDevice->m_sCaps = sCaps;
@@ -98,21 +109,21 @@ CInputDx::CInputDx() {
   m_bHasThrottle = false;
   m_bHasXY = false;
   m_bEnabled = false;
-  m_dwOptions = 0;
+  m_dwOptions = 0u;
   m_pcDevice = NULL;
   m_lX = 0;
   m_lY = 0;
   m_lThrottle = 0;
   m_lZ = 0;
-  m_dwButtons = 0;
-  m_uDevice = 0;
-  m_dwUnkE0 = 0;
+  m_dwButtons = 0u;
+  m_uDevice = 0u;
+  m_dwUnkE0 = 0u;
   memset(&m_sCaps, 0, sizeof(m_sCaps));
   memset(&m_sRaw, 0, sizeof(m_sRaw));
-  m_sRaw.rgdwPOV[0] = 0xFFFFFFFF;
-  m_sRaw.rgdwPOV[1] = 0xFFFFFFFF;
-  m_sRaw.rgdwPOV[2] = 0xFFFFFFFF;
-  m_sRaw.rgdwPOV[3] = 0xFFFFFFFF;
+  m_sRaw.rgdwPOV[0] = HAT_NOT_READ;
+  m_sRaw.rgdwPOV[1] = HAT_NOT_READ;
+  m_sRaw.rgdwPOV[2] = HAT_NOT_READ;
+  m_sRaw.rgdwPOV[3] = HAT_NOT_READ;
 }
 
 // FUNCTION: AOA_2_8_0 0x565740
@@ -120,7 +131,7 @@ CInputDx::CInputDx() {
 CInputDx::~CInputDx() {
   m_pcDevice = NULL;
   m_cDevices.RemoveAll();
-  m_dwOptions = 0;
+  m_dwOptions = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x565830
@@ -200,7 +211,7 @@ void CInputDx::Free() {
   Unacquire();
   m_pcDevice = NULL;
   m_cDevices.RemoveAll();
-  m_dwOptions = 0;
+  m_dwOptions = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x565B90
@@ -253,7 +264,7 @@ bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle) {
     m_bHasZ = false;
   }
   m_bHasThrottle = true;
-  sRange.diph.dwObj = DIJOFS_SLIDER(0);
+  sRange.diph.dwObj = DIJOFS_SLIDER(0u);
   sRange.lMin = 0;
   sRange.lMax = iThrottle;
   hr = piDevice->SetProperty(DIPROP_RANGE, &sRange.diph);
@@ -261,7 +272,7 @@ bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle) {
     m_bHasThrottle = false;
     if (m_pcDevice) {
       // some drivers have a fixed range
-      if (m_pcDevice->m_pcItem->m_sCaps.dwAxes >= 4) {
+      if (m_pcDevice->m_pcItem->m_sCaps.dwAxes >= AXES_WITH_THROTTLE) {
         hr = piDevice->GetProperty(DIPROP_RANGE, &sRange.diph);
         if (FAILED(hr))
           g_cLog.Printf(
@@ -302,7 +313,7 @@ bool CInputDx::SetDeadZone(int iPercent) {
   sZone.diph.dwHeaderSize = sizeof(sZone.diph);
   sZone.diph.dwObj = DIJOFS_X;
   sZone.diph.dwHow = DIPH_BYOFFSET;
-  sZone.dwData = iPercent * 100;
+  sZone.dwData = iPercent * DEAD_ZONE_UNITS;
   HRESULT hr = piDevice->SetProperty(DIPROP_DEADZONE, &sZone.diph);
   if (FAILED(hr)) {
     g_cLog.Printf(
@@ -320,7 +331,7 @@ bool CInputDx::SetDeadZone(int iPercent) {
   }
   if (m_bHasZ) {
     sZone.diph.dwObj = DIJOFS_RZ;
-    sZone.dwData = iPercent * 200;
+    sZone.dwData = iPercent * TWIST_DEAD_ZONE_UNITS;
     hr = piDevice->SetProperty(DIPROP_DEADZONE, &sZone.diph);
     if (FAILED(hr) && hr != DIERR_OBJECTNOTFOUND)
       g_cLog.Printf(
@@ -347,7 +358,7 @@ bool CInputDx::Poll() {
     m_lY = 0;
     m_lThrottle = 0;
     m_lZ = 0;
-    m_dwButtons = 0;
+    m_dwButtons = 0u;
     return true;
   }
 
@@ -382,7 +393,7 @@ bool CInputDx::Poll() {
       m_lY = 0;
       m_lThrottle = 0;
       m_lZ = 0;
-      m_dwButtons = 0;
+      m_dwButtons = 0u;
       return false;
     }
   }
@@ -404,15 +415,16 @@ bool CInputDx::Poll() {
   }
 
   unsigned int i;
-  for (i = 0; i < m_sCaps.dwPOVs; i++) {
+  for (i = 0u; i < m_sCaps.dwPOVs; i++) {
     DWORD dwPOV = m_sRaw.rgdwPOV[i];
-    if ((dwPOV & 0xFFFF) == 0xFFFF)
-      m_sState.m_abHats[i] = 0;
+    if ((dwPOV & HAT_ANGLE_BITS) == HAT_CENTERED)
+      m_sState.m_abHats[i] = 0u;
     else
-      m_sState.m_abHats[i] = 1 << (BYTE)(dwPOV / 4500);
+      m_sState.m_abHats[i] = 1u << (BYTE)(dwPOV / HAT_STEP);
   }
-  m_dwButtons = 0;
-  for (i = 0; i < 32; i++) m_dwButtons |= (m_sRaw.rgbButtons[i] >> 7) << i;
+  m_dwButtons = 0u;
+  for (i = 0u; i < JOYBTN_COUNT; i++)
+    m_dwButtons |= (m_sRaw.rgbButtons[i] >> BUTTON_DOWN_SHIFT) << i;
   m_sState.m_dwButtons = m_dwButtons;
   return true;
 }

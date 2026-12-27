@@ -15,10 +15,10 @@
 #include "DataHandler.hpp"
 #include "AoAAssert.hpp"
 
-#define DATA_VERSION 0x402
-#define DATA_NO_ENTRY 0xFFFF
-#define DATA_MAX_ENTRIES 65000
-#define DATA_KEY_SIZE 0x100
+#define DATA_VERSION 0x402u
+#define DATA_NO_ENTRY 0xFFFFu
+#define DATA_MAX_ENTRIES 65000u
+#define DATA_KEY_SIZE 0x100u
 
 // GLOBAL: AOA_2_8_0 0x59FA60
 static const WORD s_wVersion = DATA_VERSION;
@@ -30,7 +30,7 @@ static const WORD s_wVersion = DATA_VERSION;
 CDataHandler::CDataHandler(const char* pcFile, bool bNew) {
   m_pcCompress = new CCompress;
   m_pcCipher = new CCipher(NULL);
-  m_pbUnk08 = new BYTE[1];
+  m_pbUnusedByte = new BYTE[1];
   m_pasEntries = new SDataEntry[1];
   m_pFile = NULL;
   if (pcFile == NULL)
@@ -45,7 +45,7 @@ CDataHandler::CDataHandler(const char* pcFile, bool bNew) {
 CDataHandler::~CDataHandler() {
   SAFE_DELETE(m_pcCompress);
   SAFE_DELETE(m_pcCipher);
-  SAFE_DELETE_ARRAY(m_pbUnk08);
+  SAFE_DELETE_ARRAY(m_pbUnusedByte);
   SAFE_DELETE_ARRAY(m_pasEntries);
 }
 
@@ -72,11 +72,11 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
   if (!m_bOpen) return false;
   WORD usIndex = Find(CStr(pcName));
   unsigned int uLen = iCount * uSize;
-  if (uLen == 0) return false;
+  if (uLen == 0u) return false;
 
   BYTE* pbData = new BYTE[uLen];
   memcpy(pbData, pvData, uLen);
-  WORD wCrc = CalcCrc16((const BYTE*)pvData, uLen, 0);
+  WORD wCrc = CalcCrc16((const BYTE*)pvData, uLen, 0u);
   switch (iCompress) {
     case 0:
       pbData = m_pcCompress->Compress(pbData, &uLen, false, true, true);
@@ -99,7 +99,7 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
     usIndex = m_usEntries++;
     m_uFileSize += sizeof(SDataEntry);
     sprintf(m_pasEntries[usIndex].m_acName, pcName);
-    m_pasEntries[usIndex].m_dwSize = 0;
+    m_pasEntries[usIndex].m_dwSize = 0u;
   }
   m_pasEntries[usIndex].m_uCompress = iCompress;
   m_pasEntries[usIndex].m_iCipher = iCipher;
@@ -113,7 +113,7 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
   if (m_pasEntries[usIndex].m_dwSize == uLen) {
     fpos_t iPos = m_pasEntries[usIndex].m_iPos;
     fsetpos(m_pFile, &iPos);
-    if (fwrite(pbData, uLen, 1, m_pFile) == 0) {
+    if (fwrite(pbData, uLen, 1u, m_pFile) == 0u) {
       if (pbData) delete[] pbData;
       fclose(m_pFile);
       return false;
@@ -122,12 +122,12 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
     m_uFileSize += uLen - m_pasEntries[usIndex].m_dwSize;
     m_pasEntries[usIndex].m_dwSize = uLen;
     BYTE* pbAll = new BYTE[m_uFileSize];
-    unsigned int uPos = 0;
-    for (WORD i = 0; i < m_usEntries; i++) {
+    unsigned int uPos = 0u;
+    for (WORD i = 0u; i < m_usEntries; i++) {
       if (i != usIndex) {
         fpos_t iPos = m_pasEntries[i].m_iPos;
         fsetpos(m_pFile, &iPos);
-        fread(pbAll + uPos, m_pasEntries[i].m_dwSize, 1, m_pFile);
+        fread(pbAll + uPos, m_pasEntries[i].m_dwSize, 1u, m_pFile);
       } else
         memcpy(pbAll + uPos, pbData, uLen);
       m_pasEntries[i].m_iPos =
@@ -142,7 +142,7 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
       return false;
     }
     WriteDirectory();
-    fwrite(pbAll, 1,
+    fwrite(pbAll, 1u,
            m_uFileSize - m_usEntries * sizeof(SDataEntry) - DATA_HEADER_SIZE,
            m_pFile);
     if (pbAll) delete[] pbAll;
@@ -156,52 +156,52 @@ bool CDataHandler::PutData(const char* pcName, const void* pvData, int iCount,
 // FUNCTION: AOA_2_8_0 0x56B070
 void CDataHandler::WriteDirectory() {
   unsigned int uSize = m_usEntries * sizeof(SDataEntry);
-  BYTE* pbOut = new BYTE[uSize + 2 * sizeof(WORD)];
+  BYTE* pbOut = new BYTE[uSize + 2u * sizeof(WORD)];
   BYTE abKey[DATA_KEY_SIZE];
   memcpy(abKey, m_pcCipher->m_abState, sizeof(abKey));
   m_pcCipher->Encrypt(abKey, sizeof(abKey));
-  fwrite(abKey, 1, sizeof(abKey), m_pFile);
+  fwrite(abKey, 1u, sizeof(abKey), m_pFile);
   memcpy(pbOut, &m_usEntries, sizeof(WORD));
   memcpy(pbOut + sizeof(WORD), &s_wVersion, sizeof(WORD));
-  m_pcCipher->Encrypt(pbOut, 2 * sizeof(WORD), NULL);
-  fwrite(pbOut, 2 * sizeof(WORD), 1, m_pFile);
+  m_pcCipher->Encrypt(pbOut, 2u * sizeof(WORD), NULL);
+  fwrite(pbOut, 2u * sizeof(WORD), 1u, m_pFile);
   for (int i = 0; i < m_usEntries; i++)
     memcpy(pbOut + i * sizeof(SDataEntry), &m_pasEntries[i],
            sizeof(SDataEntry));
   m_pcCipher->Encrypt(pbOut, uSize, NULL);
-  fwrite(pbOut, uSize, 1, m_pFile);
+  fwrite(pbOut, uSize, 1u, m_pFile);
   if (pbOut) delete[] pbOut;
 }
 
 // FUNCTION: AOA_2_8_0 0x56B180
 bool CDataHandler::ReadDirectory() {
   BYTE abBuf[DATA_KEY_SIZE];
-  fread(abBuf, 1, sizeof(abBuf), m_pFile);
+  fread(abBuf, 1u, sizeof(abBuf), m_pFile);
   if (!m_bKeepKey) {
     m_pcCipher->Decrypt(abBuf, sizeof(abBuf));
     m_pcCipher->Init(abBuf);
   }
-  fread(abBuf, 2 * sizeof(WORD), 1, m_pFile);
-  m_pcCipher->Decrypt(abBuf, 2 * sizeof(WORD), NULL);
+  fread(abBuf, 2u * sizeof(WORD), 1u, m_pFile);
+  m_pcCipher->Decrypt(abBuf, 2u * sizeof(WORD), NULL);
   memcpy(&m_usEntries, abBuf, sizeof(WORD));
   memcpy(&m_wVersion, abBuf + sizeof(WORD), sizeof(WORD));
   if (m_wVersion != DATA_VERSION) {
     m_bOpen = false;
     m_iError = 2;
     sprintf(m_acError, "Wrong archive version, want[v%X.%02X] read [v%X.%02X]",
-            DATA_VERSION >> 8, DATA_VERSION & 0xFF, HIBYTE(m_wVersion),
+            HIBYTE(DATA_VERSION), LOBYTE(DATA_VERSION), HIBYTE(m_wVersion),
             LOBYTE(m_wVersion));
     return false;
   }
-  sprintf(m_acError, "archive version %X.%02X", DATA_VERSION >> 8,
+  sprintf(m_acError, "archive version %X.%02X", HIBYTE(DATA_VERSION),
           LOBYTE(m_wVersion));
 
   unsigned int uSize = m_usEntries * sizeof(SDataEntry);
   BYTE* pbDir = new BYTE[uSize];
-  fread(pbDir, uSize, 1, m_pFile);
+  fread(pbDir, uSize, 1u, m_pFile);
   m_pcCipher->Decrypt(pbDir, uSize, NULL);
   SAFE_DELETE_ARRAY(m_pasEntries);
-  m_pasEntries = new SDataEntry[m_usEntries + 1];
+  m_pasEntries = new SDataEntry[m_usEntries + 1u];
   for (int i = 0; i < m_usEntries; i++)
     m_pasEntries[i] = ((SDataEntry*)pbDir)[i];
   if (pbDir) delete[] pbDir;
@@ -215,7 +215,7 @@ bool CDataHandler::ReadIn(const char* pcFile, bool bNew) {
   m_bKeepKey = false;
   strcpy(m_acFile, pcFile);
   if (bNew) {
-    m_usEntries = 0;
+    m_usEntries = 0u;
     m_pFile = fopen(m_acFile, "wb+");
     if (m_pFile == NULL) {
       g_cLog.Printf("PANIC-- CDataHandler::ReadIn could not clobber [%s]",
@@ -241,7 +241,7 @@ bool CDataHandler::ReadIn(const char* pcFile, bool bNew) {
     fclose(m_pFile);
   }
   m_uFileSize = m_usEntries * sizeof(SDataEntry) + DATA_HEADER_SIZE;
-  for (WORD i = 0; i < m_usEntries; i++)
+  for (WORD i = 0u; i < m_usEntries; i++)
     m_uFileSize += m_pasEntries[i].m_dwSize;
   return true;
 }
@@ -256,7 +256,7 @@ char* CDataHandler::GetEntry(int iIndex, unsigned int* puSize) {
   m_pFile = fopen(m_acFile, "rb");
   fpos_t iPos = m_pasEntries[iIndex].m_iPos;
   fsetpos(m_pFile, &iPos);
-  fread(pcData, uLen, 1, m_pFile);
+  fread(pcData, uLen, 1u, m_pFile);
   fclose(m_pFile);
   switch (m_pasEntries[iIndex].m_iCipher) {
     case 0:
@@ -267,7 +267,7 @@ char* CDataHandler::GetEntry(int iIndex, unsigned int* puSize) {
       break;
   }
   char* pcOut = pcData;
-  if (m_pasEntries[iIndex].m_uCompress <= 1)
+  if (m_pasEntries[iIndex].m_uCompress <= 1u)
     pcOut = m_pcCompress->Expand(pcData, &uLen);
   if (puSize) *puSize = uLen;
   return pcOut;
@@ -276,7 +276,7 @@ char* CDataHandler::GetEntry(int iIndex, unsigned int* puSize) {
 // FUNCTION: AOA_2_8_0 0x56B590
 // ?GetEntry@CDataHandler@@QAEPADPBDPAI@Z
 char* CDataHandler::GetEntry(const char* pcName, unsigned int* puSize) {
-  if (puSize) *puSize = 0;
+  if (puSize) *puSize = 0u;
   if (m_bOpen) {
     WORD usIndex = Find(CStr(pcName));
     if (usIndex != DATA_NO_ENTRY) return GetEntry((int)usIndex, puSize);
@@ -306,7 +306,7 @@ WORD CDataHandler::UpdateCrc(const char* pcName) {
     m_pFile = fopen(m_acFile, "rb");
     fpos_t iPos = m_pasEntries[usIndex].m_iPos;
     fsetpos(m_pFile, &iPos);
-    fread(pcData, uLen, 1, m_pFile);
+    fread(pcData, uLen, 1u, m_pFile);
     fclose(m_pFile);
     switch (m_pasEntries[usIndex].m_iCipher) {
       case 0:
@@ -316,9 +316,9 @@ WORD CDataHandler::UpdateCrc(const char* pcName) {
         m_pcCipher->Decrypt((BYTE*)pcData, uLen, NULL);
         break;
     }
-    if (m_pasEntries[usIndex].m_uCompress <= 1)
+    if (m_pasEntries[usIndex].m_uCompress <= 1u)
       pcData = m_pcCompress->Expand(pcData, &uLen);
-    m_pasEntries[usIndex].m_wCrc = CalcCrc16((const BYTE*)pcData, uLen, 0);
+    m_pasEntries[usIndex].m_wCrc = CalcCrc16((const BYTE*)pcData, uLen, 0u);
     m_pFile = fopen(m_acFile, "rb+");
     if (m_pFile) {
       WriteDirectory();
@@ -327,20 +327,20 @@ WORD CDataHandler::UpdateCrc(const char* pcName) {
     if (pcData) delete[] pcData;
     return m_pasEntries[usIndex].m_wCrc;
   }
-  return 0;
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x56B880
 WORD CDataHandler::GetEntryCrc(const char* pcName) {
   WORD usIndex = Find(CStr(pcName));
   if (usIndex != DATA_NO_ENTRY) return m_pasEntries[usIndex].m_wCrc;
-  return 0;
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x56B940
 bool CDataHandler::GetEntrySize(const char* pcName, unsigned int* puSize) {
-  if (puSize) *puSize = 0;
-  if (!m_bOpen || m_usEntries == 0) return false;
+  if (puSize) *puSize = 0u;
+  if (!m_bOpen || m_usEntries == 0u) return false;
   WORD usIndex = Find(CStr(pcName));
   if (usIndex == DATA_NO_ENTRY) return false;
   if (puSize) {
@@ -349,7 +349,7 @@ bool CDataHandler::GetEntrySize(const char* pcName, unsigned int* puSize) {
     m_pFile = fopen(m_acFile, "rb");
     fpos_t iPos = m_pasEntries[usIndex].m_iPos;
     fsetpos(m_pFile, &iPos);
-    fread(pcData, *puSize, 1, m_pFile);
+    fread(pcData, *puSize, 1u, m_pFile);
     fclose(m_pFile);
     switch (m_pasEntries[usIndex].m_iCipher) {
       case 0:
@@ -359,7 +359,7 @@ bool CDataHandler::GetEntrySize(const char* pcName, unsigned int* puSize) {
         m_pcCipher->Decrypt((BYTE*)pcData, *puSize, NULL);
         break;
     }
-    if (m_pasEntries[usIndex].m_uCompress <= 1)
+    if (m_pasEntries[usIndex].m_uCompress <= 1u)
       pcData = m_pcCompress->Expand(pcData, puSize);
     if (pcData) delete[] pcData;
   }
@@ -369,8 +369,8 @@ bool CDataHandler::GetEntrySize(const char* pcName, unsigned int* puSize) {
 // FUNCTION: AOA_2_8_0 0x56BAD0
 WORD CDataHandler::Find(CStr& rcName) {
   if (!m_bOpen) return DATA_NO_ENTRY;
-  if (m_usEntries == 0) return DATA_NO_ENTRY;
-  for (WORD i = 0; i < m_usEntries; i++) {
+  if (m_usEntries == 0u) return DATA_NO_ENTRY;
+  for (WORD i = 0u; i < m_usEntries; i++) {
     if (m_bWild) {
       if (rcName.CompareWild(m_pasEntries[i].m_acName, m_bCaseSensitive))
         return i;

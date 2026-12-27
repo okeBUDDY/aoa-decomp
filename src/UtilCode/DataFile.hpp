@@ -28,21 +28,21 @@ class CDataFile {
       const char* pcPath,
       int iMode);  // 0x56A7E0 opens the file and reads all of it, DATAFILE_..
   int Open(const char* pcPath,
-           int iMode);  // 0x56A5D0 DATAFILE_.. (placeholder name)
-  // close the file and forget what was read (placeholder name)
+           int iMode);  // 0x56A5D0 DATAFILE_..
+  // close the file and forget what was read
   void Reset() {
     Close();
     m_cData.Free();
     m_cPath.Empty();
   }
   void Rewind() { fseek(m_pFile, 0, SEEK_SET); }
-  void Close();  // 0x56A8E0 (placeholder name)
+  void Close();  // 0x56A8E0
   bool IsLoaded() const { return m_bLoaded; }
   unsigned int GetSize() const { return m_uSize; }
   bool IsBinary() const { return (m_iMode & FILE_BINARY) != 0; }
-  void Write(const char* pcData, int iSize);  // 0x56A890 (placeholder name)
+  void Write(const char* pcData, int iSize);  // 0x56A890
   const char* GetText() { return m_cData.GetBuffer(); }
-  WORD GetCrc();  // 0x56A900 (placeholder name)
+  WORD GetCrc();  // 0x56A900
 
   bool m_bLoaded;        // +0x00
   DWORD m_dwError;       // +0x04 DATAFILE_..
@@ -51,7 +51,7 @@ class CDataFile {
   CDataStream m_cData;   // +0x10 file contents (0x38 bytes)
   CStr m_cPath;          // +0x48
   int m_iMode;           // +0x54 EFileMode
-  CStr m_cLine;          // +0x58 only built here (placeholder name)
+  CStr m_cLine;          // +0x58 only built here
 };
 
 #endif

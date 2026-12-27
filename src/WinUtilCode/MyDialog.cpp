@@ -9,16 +9,21 @@
 // GLOBAL: AOA_2_8_0 0x5E11A0
 int CMyDialog::s_iNextId = 1;
 
+#define CLASS_NAME_LEN 64  // of a window's class
+// The state image of a list's item: its check box
+#define STATE_IMAGE_SHIFT 12
+#define STATE_IMAGE_BITS 0xFu
+
 // FUNCTION: AOA_2_8_0 0x566D90
 // ??0CMyDialog@@QAE@I@Z
 CMyDialog::CMyDialog(UINT nIDTemplate) {
   m_iId = s_iNextId;
   s_iNextId++;
-  m_bUnk8c = true;
-  m_bUnk8d = false;
+  m_bUnusedA = true;
+  m_bUnusedB = false;
   m_cCtrls.SetSimpleCopy(true);
   m_uDialogId = nIDTemplate;
-  m_iUnk90 = 0;
+  m_iUnusedC = 0;
   SetRect(&m_rcClient, 0, 0, 0, 0);
 }
 
@@ -31,11 +36,11 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
     : CDialog(nIDTemplate, pParentWnd) {
   m_iId = s_iNextId;
   s_iNextId++;
-  m_bUnk8c = true;
-  m_bUnk8d = false;
+  m_bUnusedA = true;
+  m_bUnusedB = false;
   m_cCtrls.SetSimpleCopy(true);
   m_uDialogId = nIDTemplate;
-  m_iUnk90 = 0;
+  m_iUnusedC = 0;
   SetRect(&m_rcClient, 0, 0, 0, 0);
 }
 
@@ -56,7 +61,7 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
 // FUNCTION: AOA_2_8_0 0x566FB0
 // ??1CMyDialog@@UAE@XZ
 CMyDialog::~CMyDialog() {
-  for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+  for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
     m_cCtrls[i]->DialogClosed(GetDialogId());
 }
 
@@ -74,7 +79,7 @@ BOOL CMyDialog::IsDialogMessage(MSG* pMsg) {
       ::IsChild(m_hWnd, pMsg->hwnd)) {
     UINT uId = ::GetWindowLong(pMsg->hwnd, GWL_ID);
     EndEdit((WORD)uId);
-    BeginEdit(uId, 0);
+    BeginEdit(uId, 0u);
     return TRUE;
   }
   return CWnd::IsDialogMessage(pMsg);
@@ -92,9 +97,9 @@ void CMyDialog::BeginEdit(UINT uId, DWORD dwData) {
 void CMyDialog::CancelEdit() {
   if (GetDlgItem(m_sEdit.m_uId))
     SetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
-  m_sEdit.m_uId = 0;
-  m_bUnk8c = false;
-  m_bUnk8d = true;
+  m_sEdit.m_uId = 0u;
+  m_bUnusedA = false;
+  m_bUnusedB = true;
   GetParent()->SetFocus();
 }
 
@@ -122,16 +127,16 @@ inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
 // ?OnCtrlCommand@CMyDialog@@QAE_NPAUHWND__@@II@Z
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode) {
   SCtrlEvent sEvent;
-  CStr cClass(64u);
+  CStr cClass(CLASS_NAME_LEN);
   ::GetClassName(hWnd, cClass.m_pcStr, cClass.m_uAlloc);
   if (!::IsWindow(hWnd)) return false;
 
   if (cClass == "Button") {
     sEvent.m_wCtrlId = (WORD)uId;
     sEvent.m_uDialogId = GetDialogId();
-    bool bChecked = IsDlgButtonChecked((WORD)uId) == 1;
+    bool bChecked = IsDlgButtonChecked((WORD)uId) == 1u;
     if ((WORD)uCode == BN_CLICKED) {
-      for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+      for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
         m_cCtrls[i]->OnButton(&sEvent, bChecked);
     }
     return true;
@@ -146,7 +151,7 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode) {
     CListBox* pcList = (CListBox*)CWnd::FromHandle(hWnd);
     switch (LOWORD(uCode)) {
       case LBN_SELCHANGE:
-        for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+        for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnListBoxSelect(&sEvent, pcList->GetCurSel());
         break;
     }
@@ -167,18 +172,18 @@ void CMyDialog::EndEdit(WORD wId) {
   if (!pcWnd) return;
   HWND hWnd = pcWnd->m_hWnd;
   if (!::IsWindow(hWnd)) return;
-  CStr cClass(64u);
+  CStr cClass(CLASS_NAME_LEN);
   ::GetClassName(hWnd, cClass.m_pcStr, cClass.m_uAlloc);
   if (cClass == "Button") {
   } else if (cClass == "ComboBox") {
   } else if (cClass == "ListBox") {
   } else if (cClass == "Edit") {
-    CStr cText(256u);
+    CStr cText(TEXT_LEN);
     SCtrlEvent sEvent;
     sEvent.m_wCtrlId = wId;
     sEvent.m_uDialogId = GetDialogId();
     GetDlgItemText(wId, cText.m_pcStr, cText.m_uAlloc);
-    for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+    for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
       m_cCtrls[i]->OnEditDone(&sEvent, &cText);
     if (!::IsWindow(hWnd)) return;
     ((CEdit*)pcWnd)->SetSel(0, -1, TRUE);
@@ -230,9 +235,9 @@ void CMyDialog::SetDialogId(UINT uId) {
 // FUNCTION: AOA_2_8_0 0x567AC0
 // ?OnNotify@CMyDialog@@UAEHIJPAJ@Z
 BOOL CMyDialog::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
-  CStr cClass(64, true);
+  CStr cClass(CLASS_NAME_LEN, true);
   NMHDR* pHdr = (NMHDR*)lParam;
-  ::GetClassName(pHdr->hwndFrom, cClass.m_pcStr, 64);
+  ::GetClassName(pHdr->hwndFrom, cClass.m_pcStr, CLASS_NAME_LEN);
   int iRes;
   if (cClass == "SysListView32" && (iRes = OnListNotify(pHdr)) >= 0) {
     *pResult = iRes;
@@ -250,14 +255,14 @@ void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd) {
   sEvent.m_wCtrlId = wId;
   sEvent.m_uDialogId = GetDialogId();
   CComboBox* pcCombo = (CComboBox*)CWnd::FromHandle(hWnd);
-  CStr cText(256u);
+  CStr cText(TEXT_LEN);
   switch (wCode) {
     case CBN_SELCHANGE: {
       int iSel = pcCombo->GetCurSel();
       if (iSel != CB_ERR) {
         pcCombo->GetLBText(iSel, cText.m_pcStr);
         sEvent.m_dwData = pcCombo->GetItemData(iSel);
-        for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+        for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnComboSelect(&sEvent, iSel, &cText);
         NMHDR sHdr;
         sHdr.hwndFrom = GetSafeHwnd();
@@ -279,12 +284,12 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
   SCtrlEvent sEvent;
   sEvent.m_wCtrlId = (WORD)pHdr->idFrom;
   sEvent.m_uDialogId = GetDialogId();
-  sEvent.m_dwData = 0;
+  sEvent.m_dwData = 0u;
   UINT i;
 
   switch (pHdr->code) {
     case LVN_BEGINDRAG:
-      for (i = 0; i < m_cCtrls.GetCount(); i++)
+      for (i = 0u; i < m_cCtrls.GetCount(); i++)
         m_cCtrls[i]->OnListBeginDrag(m_uDialogId, pHdr);
       return -1;
 
@@ -294,13 +299,13 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
         sEvent.m_dwData = pcList->GetItemData(pLV->iItem);
         if ((pLV->uNewState & LVIS_FOCUSED) &&
             !(pLV->uOldState & LVIS_FOCUSED)) {
-          for (i = 0; i < m_cCtrls.GetCount(); i++)
+          for (i = 0u; i < m_cCtrls.GetCount(); i++)
             m_cCtrls[i]->OnListFocus(&sEvent, pLV->iItem);
         }
-        UINT uNew = (pLV->uNewState >> 12) & 0xF;
-        UINT uOld = (pLV->uOldState >> 12) & 0xF;
+        UINT uNew = (pLV->uNewState >> STATE_IMAGE_SHIFT) & STATE_IMAGE_BITS;
+        UINT uOld = (pLV->uOldState >> STATE_IMAGE_SHIFT) & STATE_IMAGE_BITS;
         if (uOld != uNew) {
-          for (i = 0; i < m_cCtrls.GetCount(); i++)
+          for (i = 0u; i < m_cCtrls.GetCount(); i++)
             m_cCtrls[i]->OnListStateImage(&sEvent, pLV->iItem, uNew);
           return -1;
         }
@@ -312,7 +317,7 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
       NMLVDISPINFO* pDI = (NMLVDISPINFO*)pHdr;
       if (pDI->item.pszText) {
         sEvent.m_dwData = pcList->GetItemData(pDI->item.iItem);
-        for (i = 0; i < m_cCtrls.GetCount(); i++)
+        for (i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnListLabelEdit(&sEvent, pDI->item.iItem,
                                        pDI->item.pszText);
         return 1;
@@ -324,7 +329,7 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
       NMLISTVIEW* pLV = (NMLISTVIEW*)pHdr;
       if (pLV->iItem >= 0) {
         sEvent.m_dwData = pcList->GetItemData(pLV->iItem);
-        for (i = 0; i < m_cCtrls.GetCount(); i++)
+        for (i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnListRClick(&sEvent, pLV->iItem, pLV->iSubItem);
         return -1;
       }
@@ -346,7 +351,7 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
       NMLISTVIEW* pLV = (NMLISTVIEW*)pHdr;
       if (pLV->iItem >= 0) {
         sEvent.m_dwData = pcList->GetItemData(pLV->iItem);
-        for (i = 0; i < m_cCtrls.GetCount(); i++)
+        for (i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnListDblClk(&sEvent, pLV->iItem, pLV->iSubItem);
       }
       break;
@@ -371,16 +376,16 @@ BOOL CMyDialog::OnInitDialog() {
   CDialog::OnInitDialog();
   ::SetWindowLong(GetSafeHwnd(), GWL_USERDATA, m_uDialogId);
   bool bFocusSet = false;
-  for (unsigned int i = 0; i < m_cCtrls.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cCtrls.m_uCount; i++)
     bFocusSet |= m_cCtrls.m_pacList[i]->OnDialogInit(this);
   return !bFocusSet;
 }
 
 inline int TrackBarMin(HWND hWnd) {
-  return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0, 0);
+  return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0u, 0);
 }
 inline int TrackBarMax(HWND hWnd) {
-  return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0, 0);
+  return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0u, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x568100
@@ -388,7 +393,7 @@ inline int TrackBarMax(HWND hWnd) {
 LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   switch (message) {
     case WM_DESTROY: {
-      for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+      for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
         m_cCtrls[i]->DialogClosed(m_uDialogId);
       m_cCtrls.Remove(-1, -1);
     } break;
@@ -398,8 +403,8 @@ LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
       if (GetParent()) GetParent()->ScreenToClient(&m_rcClient);
       break;
     case WM_SHOWWINDOW: {
-      for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
-        m_cCtrls[i]->OnDialogShown(m_uDialogId, wParam != 0);
+      for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
+        m_cCtrls[i]->OnDialogShown(m_uDialogId, wParam != 0u);
     } break;
     case WM_HSCROLL: {
       UINT uCode = LOWORD(wParam);
@@ -407,13 +412,13 @@ LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
       SCtrlEvent sEvent;
       sEvent.m_uDialogId = GetDialogId();
       sEvent.m_wCtrlId = (WORD)::GetWindowLong(hWnd, GWL_ID);
-      CStr cClass(64u);
+      CStr cClass(CLASS_NAME_LEN);
       ::GetClassName(hWnd, cClass.m_pcStr, cClass.m_uAlloc);
       if (cClass == "msctls_trackbar32") {
-        int iPos = ::SendMessage(hWnd, TBM_GETPOS, 0, 0);
+        int iPos = ::SendMessage(hWnd, TBM_GETPOS, 0u, 0);
         int iMin = TrackBarMin(hWnd);
         int iMax = TrackBarMax((HWND)lParam);
-        for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
+        for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)
           m_cCtrls[i]->OnTrackBar(&sEvent, uCode, iPos, iMin, iMax);
       }
     } break;
@@ -428,7 +433,7 @@ void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct) {
   SCtrlEvent sEvent;
   sEvent.m_uDialogId = GetDialogId();
   sEvent.m_wCtrlId = (WORD)nIDCtl;
-  for (unsigned int i = 0; i < m_cCtrls.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cCtrls.m_uCount; i++)
     m_cCtrls.m_pacList[i]->OnDrawItem(&sEvent, lpDrawItemStruct);
   CDialog::OnDrawItem(nIDCtl, lpDrawItemStruct);
 }

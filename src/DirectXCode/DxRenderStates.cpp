@@ -5,6 +5,8 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define RENDER_STATE_COUNT 153u  // one more than the last D3DRENDERSTATE_
+
 // FUNCTION: AOA_2_8_0 0x53E9F0
 // ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates() : m_cDefaults(true), m_cChanged(true) {
@@ -39,9 +41,9 @@ void CDxRenderStates::SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 // ?Reset@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::Reset() {
   if (m_pDevice == NULL) return;
-  for (unsigned int i = 0; i < m_cChanged.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cChanged.m_uCount; i++) {
     SMeshState* psState = &m_cDefaults[m_cChanged[i].m_dwType];
-    if (psState->m_dwType != 0)
+    if (psState->m_dwType != 0u)
       m_pDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
                                 psState->m_dwValue);
   }
@@ -62,7 +64,8 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend,
   PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAFUNC,
             (dwTest = dwTest ? D3DCMP_GREATEREQUAL : D3DCMP_ALWAYS));
   if (dwTest) {
-    PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAREF, (DWORD)(fAlphaRef * 255.0f));
+    PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAREF,
+              (DWORD)(fAlphaRef * COLOR_MAX_F));
   }
 }
 
@@ -74,7 +77,7 @@ int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
   int iChanges = 0;
   if (bReset) {
     unsigned int uCount = m_cChanged.m_uCount;
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
       if (FindMeshState(*pcStates, m_cChanged[iPlace].m_dwType) < 0) {
         SMeshState* psState = &m_cDefaults[m_cChanged[iPlace].m_dwType];
         m_pDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
@@ -85,7 +88,7 @@ int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
         iPlace++;
     }
   }
-  for (unsigned int i = 0; i < pcStates->m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcStates->m_uCount; i++) {
     int iPlace = FindMeshState(m_cChanged, (*pcStates)[i].m_dwType);
     if (m_cDefaults[(*pcStates)[i].m_dwType].m_dwValue ==
         (*pcStates)[i].m_dwValue) {
@@ -122,11 +125,11 @@ void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 // ?ReadDefaults@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::ReadDefaults() {
   CVarArray<SMeshState>& rcDef = m_cDefaults;
-  rcDef.SetSize(153);
+  rcDef.SetSize(RENDER_STATE_COUNT);
   memset(rcDef.GetList(), 0, rcDef.GetCount() * sizeof(SMeshState));
   CStr cUnused1;
   CStr cUnused2;
-  for (unsigned int i = 0; i < rcDef.m_uCount; i++) {
+  for (unsigned int i = 0u; i < rcDef.m_uCount; i++) {
     SMeshState sState;
     sState.m_dwType = i;
     if (m_pDevice->GetRenderState((D3DRENDERSTATETYPE)i, &sState.m_dwValue) ==

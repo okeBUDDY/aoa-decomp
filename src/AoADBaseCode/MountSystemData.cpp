@@ -11,8 +11,11 @@
 #include "DataStream.hpp"
 #include "ResMgr.hpp"
 
+#define DEFAULT_MOUNT_ROOM 50u
+#define DEFAULT_LAUNCH_PAUSE 10000u  // ms between two launches
+
 // GLOBAL: AOA_2_8_0 0x5DAB24
-static DWORD s_dwNextSlotId = 1;
+static DWORD s_dwNextSlotId = 1u;
 
 CMountSlot::CMountSlot() {
   m_dwSlotId = s_dwNextSlotId++;
@@ -147,14 +150,14 @@ CMountSystemData::~CMountSystemData() {}
 // ?Reset@CMountSystemData@@UAEXXZ
 void CMountSystemData::Reset() {
   m_iSlotType = 0;
-  m_dwMountRoom = 50;
-  m_dwTypes = 0;
+  m_dwMountRoom = DEFAULT_MOUNT_ROOM;
+  m_dwTypes = 0u;
   m_pcSlotIter = NULL;
   m_bArmed = false;
   m_cSlots.RemoveAll();
   m_bChanged = true;
-  m_dwLaunchTime = 0;
-  m_dwReloadTime = 10000;
+  m_dwLaunchTime = 0u;
+  m_dwReloadTime = DEFAULT_LAUNCH_PAUSE;
   m_iType = ceSystemRackMount;
 }
 
@@ -171,8 +174,8 @@ bool CMountSystemData::IsAttachable(int iType) {
       return (m_dwTypes & MOUNT_TAKES_MISSILES) ? true : false;
     case OBJCLASS_TURRET:
       return (m_dwTypes & MOUNT_TAKES_TURRETS) ? true : false;
-    case OBJCLASS_UNK5005:
-      return (m_dwTypes & MOUNT_TAKES_UNK5005) ? true : false;
+    case OBJCLASS_UNUSED_5005:
+      return (m_dwTypes & MOUNT_TAKES_UNUSED_5005) ? true : false;
   }
   g_cLog.Printf("WARNING CMountSystemData::IsAttachable unhandled [%d]", iType);
   return false;
@@ -232,7 +235,7 @@ void CMountSystemData::Read(CDataStream* pcStream) {
   pcStream->Read((uint32&)m_dwTypes);
   uint32 uCount;
   pcStream->Read(uCount);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     CMountSlot* pcSlot = m_cSlots.AddNode()->GetItem();
     pcSlot->Read(pcStream);
     pcSlot->SetMount(this);
@@ -330,7 +333,7 @@ void CMountSystemData::ClearChanged() {
 // ?MoveSlot@CMountSystemData@@QAEXPAVCMountSlot@@I@Z
 void CMountSystemData::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex) {
   if (!pcSlot || !m_cSlots.m_uNodeCount) return;
-  if (uIndex >= m_cSlots.m_uNodeCount) uIndex = m_cSlots.m_uNodeCount - 1;
+  if (uIndex >= m_cSlots.m_uNodeCount) uIndex = m_cSlots.m_uNodeCount - 1u;
   for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     if (pcNode->m_pcItem == pcSlot) {

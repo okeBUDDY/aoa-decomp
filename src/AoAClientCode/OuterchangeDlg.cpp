@@ -1,5 +1,4 @@
 // The Outerchange window. The obj starts at 0x47A3E0; its file name is a
-// placeholder.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -20,6 +19,8 @@
 #define IDC_OC_PROGRESS 0x4F4
 #define IDC_OC_STOP 0x4F5
 #define IDC_OC_REFRESH 0x53C
+#define START_REPLIES 15   // that the progress window waits for
+#define CHANGE_REPLIES 12  // the same after the account has changed
 
 // GLOBAL: AOA_2_8_0 0x5E3840
 COuterchangeDlg* g_pcOuterchangeDlg;
@@ -66,7 +67,7 @@ COuterchangeDlg::~COuterchangeDlg() {
 void COuterchangeDlg::OnChanged() {
   SAFE_DELETE(m_pcProgress);
   m_pcProgress = new COCProgressDlg;
-  m_pcProgress->Create(m_hWnd, 12);
+  m_pcProgress->Create(m_hWnd, CHANGE_REPLIES);
   m_pcProgress->Show();
   g_pcComm->m_pcOCHdlr->RequestCredits(
       g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
@@ -95,7 +96,7 @@ void COuterchangeDlg::OnChanged() {
 
 // FUNCTION: AOA_2_8_0 0x47A7D0
 // ?Open@COuterchangeDlg@@QAEXPBDPAUHWND__@@H@Z
-void COuterchangeDlg::Open(const char* pcTitle, HWND hParent, int iArg) {
+void COuterchangeDlg::Open(const char* pcTitle, HWND hParent, int iUnused) {
   if (!m_hWnd) {
     g_pcOuterchangeDlg = this;
     m_hWnd =
@@ -117,17 +118,17 @@ void COuterchangeDlg::OnInitDialog(HWND hWnd) {
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "My Account";
-  sTab.lParam = 1;
+  sTab.lParam = OCTAB_ACCOUNT + 1;
   TabCtrl_InsertItem(m_hTab, OCTAB_ACCOUNT, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Store";
-  sTab.lParam = 2;
+  sTab.lParam = OCTAB_STORE + 1;
   TabCtrl_InsertItem(m_hTab, OCTAB_STORE, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Hanger";
-  sTab.lParam = 3;
+  sTab.lParam = OCTAB_HANGER + 1;
   TabCtrl_InsertItem(m_hTab, OCTAB_HANGER, &sTab);
 
   m_pcBank->Create(NULL, m_hWnd, 0);
@@ -138,7 +139,7 @@ void COuterchangeDlg::OnInitDialog(HWND hWnd) {
   m_pcStore->Hide();
   SendMessage(m_hWnd, WM_SETFONT, (WPARAM)m_hFont, TRUE);
 
-  m_pcProgress->Create(m_hWnd, 15);
+  m_pcProgress->Create(m_hWnd, START_REPLIES);
   m_pcProgress->Show();
   g_pcComm->m_pcOCHdlr->RequestCredits(
       g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
@@ -214,7 +215,7 @@ BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (wParam == SC_CLOSE) EndDialog(hWnd, 1);
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDC_OC_REFRESH && wNotify == 0) {
+      if (wId == IDC_OC_REFRESH && wNotify == 0u) {
         if (g_pcOuterchangeDlg) g_pcOuterchangeDlg->OnChanged();
       }
       // the original goes on into WM_CLOSE here
@@ -242,15 +243,15 @@ void COCProgressDlg::OnReply() {
 // FUNCTION: AOA_2_8_0 0x47AD80
 // ?OnStep@COCProgressDlg@@UAEXE@Z
 void COCProgressDlg::OnStep(BYTE byStep) {
-  if (byStep == 3) OnReply();
+  if (byStep == LOADSTEP_START) OnReply();
 }
 
 inline void COCProgressDlg::OnInitDialog(HWND hWnd) {
   m_hWnd = hWnd;
   g_pcComm->m_pcOCHdlr->AddListener(this);
-  SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETRANGE, 0,
+  SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETRANGE, 0u,
               MAKELPARAM(0, m_iExpected));
-  SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETPOS, 0, 0);
+  SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETPOS, 0u, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x47AD90
@@ -267,7 +268,7 @@ BOOL CALLBACK OCProgressProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (g_pcProgressDlg) g_pcProgressDlg->Detach();
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDC_OC_STOP && wNotify == 0 && g_pcProgressDlg)
+      if (wId == IDC_OC_STOP && wNotify == 0u && g_pcProgressDlg)
         EndDialog(g_pcProgressDlg->m_hWnd, 1);
       return FALSE;
     case WM_SYSCOMMAND:

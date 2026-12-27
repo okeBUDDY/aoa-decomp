@@ -1,5 +1,5 @@
 // Objects that tell the views linked to them what changed
-// (original: ..\..\Src\UtilCode\ClassLinker.hpp). Class names are placeholders.
+// (original: ..\..\Src\UtilCode\ClassLinker.hpp).
 #ifndef CLASSLINKER_HPP
 #define CLASSLINKER_HPP
 
@@ -7,11 +7,15 @@
 #include "PtrDList.hpp"
 #include "VarArray.hpp"
 
+#define UNLINK_ALL 0xFFFF       // every kind of link
+#define VIEW_ID_MASK 0xFFFFFFu  // an id is the lower part of the address
+#define VIEW_ID_KIND 0x14000000u
+
 template <class LINKER>
 class CLinkedView;
 
 // The object base a ship system shares with other scene objects (vtable
-// 0x59E004, scalar deleting dtor 0x4DAE20). Placeholder name and slots.
+// 0x59E004, scalar deleting dtor 0x4DAE20).
 template <class SELF>
 class CClassLinker {
  public:
@@ -20,7 +24,7 @@ class CClassLinker {
 
   CClassLinker() {
     m_pcSelf = (SELF*)this;
-    m_dwHeld = 0;
+    m_dwHeld = 0u;
     m_cPending.SetUnique(true);
   }
   virtual ~CClassLinker() { RemoveView(NULL); }  // slot 0
@@ -39,7 +43,7 @@ class CClassLinker {
 #line 118
       AOA_ASSERT(pcView);
       OnRemoveView(pcView);
-      pcView->Unlink(0xFFFF);
+      pcView->Unlink(UNLINK_ALL);
       delete pcNode;
     } else {
       for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode;
@@ -47,7 +51,7 @@ class CClassLinker {
         pcView = pcNode->m_pcItem;
         if (pcView) {
           OnRemoveView(pcView);
-          pcView->Unlink(0xFFFF);
+          pcView->Unlink(UNLINK_ALL);
         }
       }
       m_cViews.RemoveAll();
@@ -60,7 +64,7 @@ class CClassLinker {
     unsigned long dwViewId = pcView->GetViewId();
     m_cViews.AddItem(pcView, dwViewId, false);
     RebuildIndex();
-    pcView->SetLinker(this, 0xFFFF);
+    pcView->SetLinker(this, UNLINK_ALL);
     OnAddView(pcView);
   }
 
@@ -96,16 +100,16 @@ class CClassLinker {
   // Tell every view that uWhat changed. While updates are held (m_dwHeld)
   // or there is no first view, remember uWhat instead (0 = everything) so
   // it can be sent later. Inlined into its callers (ClassLinker.hpp).
-  void NotifyViews(unsigned int uWhat, int iArg) {
+  void NotifyViews(unsigned int uWhat, int iSubject) {
     if (CanNotify()) {
       for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext)
-        UpdateView(pcNode->GetItem(), uWhat, iArg);
+        UpdateView(pcNode->GetItem(), uWhat, iSubject);
       CLinkIDNode<unsigned int, unsigned int>* pcHeld = m_cPending.Find(uWhat);
       if (pcHeld) pcHeld->DeleteNode();
     } else if (GetViewCount()) {
-      if (uWhat == 0) m_cPending.RemoveAll();
-      if (!m_cPending.GetItem(0)) m_cPending.AddItem(uWhat, uWhat);
+      if (uWhat == 0u) m_cPending.RemoveAll();
+      if (!m_cPending.GetItem(0u)) m_cPending.AddItem(uWhat, uWhat);
     }
   }
 
@@ -117,13 +121,13 @@ class CClassLinker {
   virtual unsigned long GetViewData(int iIndex) {
     CView* pcView = GetView(iIndex);
     if (pcView) return (unsigned long)pcView->m_pcSelf;
-    return 0;
+    return 0u;
   }
   virtual unsigned int GetViewCount() {
     return m_cViews.m_uNodeCount;
   }  // slot 5 0x4D1970
   // slot 6 0x4B5190: report what iWhat names to pcGenView
-  virtual void UpdateView(CView* pcGenView, int iWhat, int iArg) {
+  virtual void UpdateView(CView* pcGenView, int iWhat, int iSubject) {
 #line 252
     AOA_ASSERT(pcGenView);
     pcGenView->OnUpdate(iWhat);
@@ -144,7 +148,7 @@ class CLinkedView {
   CLinkedView() {
     m_pcSelf = this;
     m_pcLinker = NULL;
-    m_dwViewId = ((DWORD)this & 0xFFFFFF) | 0x14000000;
+    m_dwViewId = ((DWORD)this & VIEW_ID_MASK) | VIEW_ID_KIND;
   }
   virtual ~CLinkedView()  // slot 0 0x455E00
   {
@@ -164,7 +168,7 @@ class CLinkedView {
 #line 346
     AOA_ASSERT(pcLinkBase);
     if (m_pcLinker) m_pcLinker->RemoveView(this);
-    if (dwFlags == 0xFFFF)
+    if (dwFlags == UNLINK_ALL)
       m_pcLinker = pcLinkBase;
     else {
       pcLinkBase->AddView(this);
@@ -177,7 +181,7 @@ class CLinkedView {
   {
     if (m_pcLinker) {
       OnUnlinked(m_pcLinker->m_pcSelf);
-      if (dwFlags == 0xFFFF)
+      if (dwFlags == UNLINK_ALL)
         m_pcLinker = NULL;
       else
         m_pcLinker->RemoveView(this);

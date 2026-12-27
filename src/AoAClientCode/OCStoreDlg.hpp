@@ -4,6 +4,13 @@
 
 #include "OCHdlr.hpp"
 
+// The tabs of the store
+#define STORETAB_SHIPS 0
+#define STORETAB_MISSILES 1
+#define STORETAB_PODS 2
+#define STORETAB_GUNS 3
+#define STORETAB_SELL 4
+
 #define IDD_OC_STORE 0x92
 
 // The store's tabs, from 1.
@@ -30,18 +37,18 @@ class COCStoreDlg : public IOCNotify {
   virtual void OnStoreGuns(char* pcData, unsigned int uSize);      // 0x476BD0
   virtual void OnOwned(char* pcData, unsigned int uSize);          // 0x475F50
 
-  void FreeGdi();                                            // 0x475A20
-  void Create(HINSTANCE hInstance, HWND hParent, int iArg);  // 0x475A70
-  void OnInitDialog(HWND hWnd);                              // 0x475B20
-  void DrawIcon();                                           // 0x476F00
-  void ShowItem(int iItem, int iTab);                        // 0x477070
-  void ShowShips();                                          // 0x477340
-  void ShowPods();                                           // 0x477440
-  void ShowGuns();                                           // 0x477540
-  void ShowMissiles();                                       // 0x477640
-  void ShowOwned();                                          // 0x477740
-  void Show();                                               // 0x477840
-  void Hide();                                               // 0x4778C0
+  void FreeGdi();                                               // 0x475A20
+  void Create(HINSTANCE hInstance, HWND hParent, int iUnused);  // 0x475A70
+  void OnInitDialog(HWND hWnd);                                 // 0x475B20
+  void DrawIcon();                                              // 0x476F00
+  void ShowItem(int iItem, int iTab);                           // 0x477070
+  void ShowShips();                                             // 0x477340
+  void ShowPods();                                              // 0x477440
+  void ShowGuns();                                              // 0x477540
+  void ShowMissiles();                                          // 0x477640
+  void ShowOwned();                                             // 0x477740
+  void Show();                                                  // 0x477840
+  void Hide();                                                  // 0x4778C0
 
   // the destructor frees through this, so the call stays out of line there
   void Close() { FreeGdi(); }
@@ -54,15 +61,15 @@ class COCStoreDlg : public IOCNotify {
   // show the list of the chosen tab
   void ShowTab() {
     int iTab = TabCtrl_GetCurSel(m_hTab);
-    if (iTab == 0)
+    if (iTab == STORETAB_SHIPS)
       ShowShips();
-    else if (iTab == 1)
+    else if (iTab == STORETAB_MISSILES)
       ShowMissiles();
-    else if (iTab == 2)
+    else if (iTab == STORETAB_PODS)
       ShowPods();
-    else if (iTab == 3)
+    else if (iTab == STORETAB_GUNS)
       ShowGuns();
-    else if (iTab == 4)
+    else if (iTab == STORETAB_SELL)
       ShowOwned();
   }
 

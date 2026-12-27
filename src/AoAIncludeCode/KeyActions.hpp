@@ -5,12 +5,12 @@
 
 // The groups that an action belongs to (CKeyMgr::SetNotify). The controls
 // window shows KEYGROUP_DISPLAY and KEYGROUP_OTHER together as "Other".
-#define KEYGROUP_MOVEMENT 0x01
-#define KEYGROUP_DISPLAY 0x02
-#define KEYGROUP_TARGETING 0x04
-#define KEYGROUP_COMM 0x08
-#define KEYGROUP_WEAPONS 0x10
-#define KEYGROUP_OTHER 0x20
+#define KEYGROUP_MOVEMENT 0x01u
+#define KEYGROUP_DISPLAY 0x02u
+#define KEYGROUP_TARGETING 0x04u
+#define KEYGROUP_COMM 0x08u
+#define KEYGROUP_WEAPONS 0x10u
+#define KEYGROUP_OTHER 0x20u
 
 #define ACTION_FIRE 0x01
 #define ACTION_FIRE_MISSILE 0x02
@@ -154,7 +154,7 @@
 #define ACTION_SELECT_GROUP_6 0x98
 #define ACTION_PLAYER_SHIP 0x99
 #define ACTION_TARGET_SHIP_VIEW 0x9A
-#define ACTION_UNKNOWN_9B 0x9B  // has no key
+#define ACTION_UNUSED_DISPLAY 0x9B  // has no key
 #define ACTION_NEXT_MISSILE 0x9C
 #define ACTION_PREV_MISSILE 0x9D
 #define ACTION_SPECTATE 0x9E

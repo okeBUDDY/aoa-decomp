@@ -1,17 +1,19 @@
 // Direct3D matrix helpers, after the examples in the DirectX 7 documentation
-// (0x518260-0x518750). The file's name is a placeholder.
+// (0x518260-0x518750).
 #include <math.h>
 #include "Dx3DSurface.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+
+#define MATRIX_SIZE 4
 
 // GLOBAL: AOA_2_8_0 0x59F0B8
 extern const float g_fPi = 3.14159265358979323846f;
 
 static inline D3DMATRIX MakeZero() {
   D3DMATRIX sRet;
-  for (int i = 0; i < 4; i++)
-    for (int j = 0; j < 4; j++) sRet(i, j) = 0.0f;
+  for (int i = 0; i < MATRIX_SIZE; i++)
+    for (int j = 0; j < MATRIX_SIZE; j++) sRet(i, j) = 0.0f;
   return sRet;
 }
 
@@ -19,8 +21,8 @@ static inline D3DMATRIX MakeZero() {
 // ?IdentityMatrix@@YA?AU_D3DMATRIX@@XZ
 D3DMATRIX IdentityMatrix() {
   D3DMATRIX sRet;
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) sRet(i, j) = 0.0f;
+  for (int i = 0; i < MATRIX_SIZE; i++) {
+    for (int j = 0; j < MATRIX_SIZE; j++) sRet(i, j) = 0.0f;
     sRet(i, i) = 1.0f;
   }
   return sRet;
@@ -109,9 +111,9 @@ D3DMATRIX ScaleMatrix(const float fScale) {
 // ?MultiplyMatrix@@YA?AU_D3DMATRIX@@ABU1@0@Z
 D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB) {
   D3DMATRIX sRet = MakeZero();
-  for (int i = 0; i < 4; i++)
-    for (int j = 0; j < 4; j++)
-      for (int k = 0; k < 4; k++)
+  for (int i = 0; i < MATRIX_SIZE; i++)
+    for (int j = 0; j < MATRIX_SIZE; j++)
+      for (int k = 0; k < MATRIX_SIZE; k++)
         sRet(i, j) = sRet(i, j) + rsA(k, j) * rsB(i, k);
   return sRet;
 }

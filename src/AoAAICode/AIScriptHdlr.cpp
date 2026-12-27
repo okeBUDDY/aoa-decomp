@@ -9,6 +9,10 @@
 #include "AIScript.hpp"
 #include "AoA_Notify.hpp"
 
+#define QUOTED_TEXT_LEN 0x1000
+
+#define MODE_LIMIT 15  // INITIALMODE is checked against it, not all are used
+
 void StrUpper(char* pcStr);    // 0x56D610
 long GetFileLength(FILE* pf);  // 0x56D650
 
@@ -78,9 +82,9 @@ CAIScriptHdlr::CAIScriptHdlr() {
   m_pcFirstAI = NULL;
   m_pcLastAI = NULL;
   m_pcText = NULL;
-  m_uTextSize = 0;
+  m_uTextSize = 0u;
   m_pcCurrentScript = NULL;
-  m_iUnk08 = 1;
+  m_iUnused = 1;
   m_iError = SCRIPT_OK;
   for (int i = 0; i < EVENT_TYPES; i++) m_apsSubscribers[i] = NULL;
 }
@@ -257,9 +261,9 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript,
   FILE* pf = fopen(pcScript, "r");
   if (pf) {
     m_uTextSize = GetFileLength(pf);
-    m_pcText = new char[m_uTextSize + 1];
-    memset(m_pcText, 0, m_uTextSize + 1);
-    fread(m_pcText, m_uTextSize, 1, pf);
+    m_pcText = new char[m_uTextSize + 1u];
+    memset(m_pcText, 0, m_uTextSize + 1u);
+    fread(m_pcText, m_uTextSize, 1u, pf);
     fclose(pf);
   }
   if (!m_pcText) {
@@ -284,7 +288,7 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript,
 
   m_iError = SCRIPT_OK;
   m_pcCurrentScript = new CAIScript;
-  m_uTextPos = 0;
+  m_uTextPos = 0u;
   psParams->Reset();
   m_bEnd = false;
   int iError;
@@ -387,7 +391,7 @@ int CAIScriptHdlr::ParseTimeEvent() {
     return SCRIPT_NULL;
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
-  DWORD dwRepeat = (DWORD)(atof(m_szWord) * 1000.0);
+  DWORD dwRepeat = (DWORD)(atof(m_szWord) * MS_PER_SECOND);
   CTimeEvent* pcEvent = m_pcCurrentScript->AddTimeEvent();
   pcEvent->m_dwRepeat = dwRepeat;
   pcEvent->SetTime(iHours, iMinutes, iSeconds, bMission);
@@ -461,11 +465,11 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams) {
     switch (iParam) {
       case PARAM_MAX_RANGE:
         if (fValue < 0.0f) return SCRIPT_BAD_PARAM;
-        fValue *= UNITS_PER_METER;
+        fValue *= UNITS_PER_METER_F;
         psParams->m_fMaxAcquireRange2 = fValue * fValue;
         break;
       case PARAM_ATTACK_THREAT:
-        if (iValue < 0 || iValue > 100) return SCRIPT_BAD_PARAM;
+        if (iValue < 0 || iValue > FULL_PERCENT) return SCRIPT_BAD_PARAM;
         psParams->m_iAttackThreat = iValue;
         break;
       case PARAM_HIGH_THREAT:
@@ -493,7 +497,7 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams) {
         psParams->m_iMsToReacquire = iValue;
         break;
       case PARAM_MODE:
-        if (iValue < 0 || iValue >= 15) return SCRIPT_BAD_PARAM;
+        if (iValue < 0 || iValue >= MODE_LIMIT) return SCRIPT_BAD_PARAM;
         psParams->m_cInitialMode = (char)iValue;
         break;
       case PARAM_WAYPOINT_SPEED:
@@ -681,7 +685,7 @@ int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent) {
   }
   m_uTextPos++;
 
-  char szText[0x1000];
+  char szText[QUOTED_TEXT_LEN];
   memset(szText, 0, sizeof(szText));
   int iOut = 0;
   while (m_pcText[m_uTextPos] != '"' && m_pcText[m_uTextPos])
@@ -724,7 +728,7 @@ int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent) {
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
   int iTarget = atoi(m_cWord.Str());
-  if (iTarget < 0 || iTarget > 100) {
+  if (iTarget < 0 || iTarget > FULL_PERCENT) {
     g_cLog.Printf(
         "WARNING ::ParseGuessTargetPositionAction bad guess accuracy %d",
         iTarget);
@@ -747,7 +751,7 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent) {
     return SCRIPT_NULL;
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
-  float fRange = (float)atof(m_cWord.Str()) / 10.0f;
+  float fRange = (float)atof(m_cWord.Str()) / UNITS_PER_METER_F;
   if (fRange == 0.0f) return SCRIPT_BAD_RANGE;
   CActionAcquireHostile* pcAction = new CActionAcquireHostile;
   if (!pcAction) return SCRIPT_NULL;
@@ -756,7 +760,7 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent) {
   return SCRIPT_OK;
 }
 
-// Aim at the waypoint, or at one that only has the name (placeholder name).
+// Aim at the waypoint, or at one that only has the name.
 inline void SetPoint(CActionIntercept* pcAction, SScriptWaypoint* psWaypoint,
                      const CStr& cName) {
   if (psWaypoint)
@@ -786,11 +790,11 @@ int CAIScriptHdlr::ParseInterceptAction(CTimeEvent* pcEvent) {
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
   float fDelay = (float)atof(m_szWord);
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
-  float fUnk10 = (float)atof(m_szWord);
+  float fInterceptUnused = (float)atof(m_szWord);
   CActionIntercept* pcAction = new CActionIntercept;
   if (!pcAction) return SCRIPT_NULL;
   SetPoint(pcAction, psWaypoint, cName);
-  pcAction->SetTimes(fSpeed, fDelay, fUnk10);
+  pcAction->SetTimes(fSpeed, fDelay, fInterceptUnused);
   pcEvent->AddAction(pcAction);
   return SCRIPT_OK;
 }

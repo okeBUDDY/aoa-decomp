@@ -12,14 +12,14 @@
 #include "WinTypes.hpp"
 
 #define MSL_TEXTURE "msldisp1.tga"
-#define TEXTURE_SIZE 256
-#define FONT_SURFACE 2
-#define TEXT_FONT 3
-#define LINE_HEIGHT 15  // of a missile
-#define SLOT_WIDTH 88   // of a missile's button
+#define MISSILE_TEXTURE_SIZE 256
+#define MISSILE_FONT_SURFACE 2u
+#define MISSILE_TEXT_FONT 3
+#define MISSILE_LINE_HEIGHT 15  // of a missile
+#define SLOT_WIDTH 88           // of a missile's button
 #define SLOT_HEIGHT 17
-#define MOUNT_WIDTH \
-  15  // of a mount's button, below them in the picture the line between two
+// of a mount's button, below them in the picture the line between two
+#define MOUNT_WIDTH 15
 #define MOUNT_HEIGHT 14
 #define MOUNT_PICTURE 109  // the height of all that
 #define LINE_TOP 60
@@ -27,6 +27,20 @@
 #define HOOK_WIDTH 8  // from a mount to its missiles
 #define HOOK_HEIGHT 11
 #define BOX_SIZE 13  // of a mount's button
+#define NAME_COLOR 127u, 111u, 95u
+#define EMPTY_COLOR 255u, 0u, 0u
+// of the window, until the player moves it
+#define FIRST_MISSILE_WIN_POS 30, 300
+#define FIRST_MISSILE_WIN_SIZE 100, 100
+#define SLOT_PICTURE 18, 1  // where the parts stand in the picture
+#define HOOK_PICTURE 115, 2
+#define HOOK_SPACE 13  // of a hook in the window and in the picture
+#define LINE_END_HEIGHT 5
+#define MOUNT_GAP 5
+#define NAME_LEFT 6  // in a missile's button
+#define COUNT_LEFT 77
+#define TEXT_TOP 3
+#define PLAIN_COLOR 255u, 255u, 255u, 255u
 
 // Launches from this slot of its mount only.
 void SelectSlot(CMountSlot* pcAttachment) {
@@ -86,27 +100,26 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL) {
   m_pcSystems = NULL;
   m_iLineBlocks = 0;
   m_iHookBlocks = 0;
-  m_uMounts = 0;
-  m_cBlock.Setup(true, true, false, 1);
-  m_sNameColor.Set(127, 111, 95);
-  m_sEmptyColor.Set(255, 0, 0);
+  m_uMounts = 0u;
+  m_cBlock.Setup(true, true, false, 1u);
+  m_sNameColor.Set(NAME_COLOR);
+  m_sEmptyColor.Set(EMPTY_COLOR);
   m_sCountColor = m_sNameColor;
   m_sCountColor.Scale(1.0f);
   m_pcSlotNotify = new CMslSlotNotify;
   m_pcMountNotify = new CMslMountNotify;
   m_cTexBlocks.SetSize(NUM_BLOCKS);
-  m_cTexBlocks.Fill(0);
+  m_cTexBlocks.Fill(0u);
   m_bLoadSize = false;
   Show(true);
-  MoveTo(30, 300);
-  SetSize(100, 100);
+  MoveTo(FIRST_MISSILE_WIN_POS);
+  SetSize(FIRST_MISSILE_WIN_SIZE);
   Attach(this);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x5396F0
 // ??_GCDxMslDisplay@@UAEPAXI@Z
 
-// (placeholder)
 static inline void RemoveTexture(CDxTex* pcTexture) {
   if (pcTexture) {
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
@@ -129,12 +142,12 @@ void CDxMslDisplay::Setup() {
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   if (m_pcTexture) pcImageMgr->RemoveTexture(m_pcTexture);
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
-      g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
+      g_pcGfx->m_pTextMgr->m_cFonts[MISSILE_FONT_SURFACE].m_dwSurface, NULL);
 #line 144
   AOA_ASSERT(pcFontSurface);
-  IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
-  m_pcTexture =
-      pcImageMgr->AllocCompatibleTexture(TEXTURE_SIZE, TEXTURE_SIZE, piLike);
+  IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0u].piDxSurface;
+  m_pcTexture = pcImageMgr->AllocCompatibleTexture(
+      MISSILE_TEXTURE_SIZE, MISSILE_TEXTURE_SIZE, piLike);
   CDxSurface* pcSrcSurface = pcImageMgr->GetSurface(
       pcImageMgr->LoadPlainImage(MSL_TEXTURE, false, piLike), NULL);
 #line 151
@@ -142,7 +155,7 @@ void CDxMslDisplay::Setup() {
   SRect rcSrc;
   SDxFrameUse* psBlock = m_pcTexture->Alloc(SLOT_WIDTH, 2 * SLOT_HEIGHT, 0);
   m_cTexBlocks[BLOCK_SLOT] = psBlock;
-  rcSrc.SetPosSize(18, 1, SLOT_WIDTH, 2 * SLOT_HEIGHT);
+  rcSrc.SetPosSize(SLOT_PICTURE, SLOT_WIDTH, 2 * SLOT_HEIGHT);
   pcSrcSurface->Blit(m_pcTexture->m_pcSurface,
                      &CPoint(psBlock->rcArea.left, psBlock->rcArea.top),
                      &rcSrc);
@@ -154,7 +167,7 @@ void CDxMslDisplay::Setup() {
                      &rcSrc);
   psBlock = m_pcTexture->Alloc(HOOK_WIDTH, HOOK_HEIGHT, 0);
   m_cTexBlocks[BLOCK_HOOK] = psBlock;
-  rcSrc.SetPosSize(115, 2, 13, HOOK_HEIGHT);
+  rcSrc.SetPosSize(HOOK_PICTURE, HOOK_SPACE, HOOK_HEIGHT);
   pcSrcSurface->Blit(m_pcTexture->m_pcSurface,
                      &CPoint(psBlock->rcArea.left, psBlock->rcArea.top),
                      &rcSrc);
@@ -192,15 +205,15 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
     pcBtn->SetBlock(&m_cBlock, NULL, &sTexSize);
     rcTex = m_cTexBlocks[BLOCK_MOUNT]->rcArea;
     rcTex.SetHeight(MOUNT_HEIGHT);
-    if (m_cMounts.GetCount() == 1) {
-      pcBtn->SetState(DXBTN_UP, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+    if (m_cMounts.GetCount() == 1u) {
+      pcBtn->SetState(DXBTN_UP, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
       rcTex.Offset(0, MOUNT_HEIGHT);
-      pcBtn->SetState(DXBTN_DOWN, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+      pcBtn->SetState(DXBTN_DOWN, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
     } else {
       rcTex.Offset(0, 2 * MOUNT_HEIGHT);
-      pcBtn->SetState(DXBTN_UP, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+      pcBtn->SetState(DXBTN_UP, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
       rcTex.Offset(0, MOUNT_HEIGHT);
-      pcBtn->SetState(DXBTN_DOWN, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+      pcBtn->SetState(DXBTN_DOWN, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
     }
     psMount->m_iSlots = 0;
     for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot;
@@ -213,20 +226,20 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
       pcBtn->SetBlock(&m_cBlock, NULL, &sTexSize);
       rcTex = m_cTexBlocks[BLOCK_SLOT]->rcArea;
       rcTex.SetHeight(SLOT_HEIGHT);
-      pcBtn->SetState(DXBTN_UP, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+      pcBtn->SetState(DXBTN_UP, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
       rcTex.Offset(0, SLOT_HEIGHT);
-      pcBtn->SetState(DXBTN_DOWN, &SWinColor(255, 255, 255, 255), &rcTex, NULL);
+      pcBtn->SetState(DXBTN_DOWN, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
       CDxWinText* pcText = psMount->m_cNames.AddItem();
       AddChild(pcText, false);
       pcText->SetBlock(&m_cBlock, m_pcTexture);
       pcText->SetColor(&m_sNameColor);
-      pcText->SetFont(TEXT_FONT);
+      pcText->SetFont(MISSILE_TEXT_FONT);
       pcText->SetText(pcSlot->m_cName.Str());
       pcText = psMount->m_cCounts.AddItem();
       AddChild(pcText, false);
       pcText->SetBlock(&m_cBlock, m_pcTexture);
       pcText->SetColor(&m_sCountColor);
-      pcText->SetFont(TEXT_FONT);
+      pcText->SetFont(MISSILE_TEXT_FONT);
       FormatCount(cText, pcSlot->m_iLoaded);
       pcText->SetText(cText);
     }
@@ -234,13 +247,13 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
 
   unsigned int i;
   if (m_iHookBlocks) {
-    for (i = 0; i < m_uMounts; i++) m_cBlock.Remove(m_iHookBlocks + i);
+    for (i = 0u; i < m_uMounts; i++) m_cBlock.Remove(m_iHookBlocks + i);
     m_iHookBlocks = 0;
   }
   if (m_iLineBlocks) {
-    for (i = 0; i < m_uMounts; i++) m_cBlock.Remove(m_iLineBlocks + i);
+    for (i = 0u; i < m_uMounts; i++) m_cBlock.Remove(m_iLineBlocks + i);
     m_iLineBlocks = 0;
-    m_uMounts = 0;
+    m_uMounts = 0u;
   }
   m_uMounts = m_cMounts.GetCount();
   if (!m_uMounts) return;
@@ -252,10 +265,10 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
   SRect* psHook = &m_cTexBlocks[BLOCK_HOOK]->rcArea;
   int iTexWidth = m_pcTexture->m_pcSurface->GetSurfWidth();
   int iTexHeight = m_pcTexture->m_pcSurface->GetSurfHeight();
-  for (i = 0; i < m_uMounts; i++) {
-    if (i == m_uMounts - 1) {
+  for (i = 0u; i < m_uMounts; i++) {
+    if (i == m_uMounts - 1u) {
       rcTex.top = m_cTexBlocks[BLOCK_MOUNT]->rcArea.top + LINE_END_TOP;
-      rcTex.SetHeight(5);
+      rcTex.SetHeight(LINE_END_HEIGHT);
     }
     m_cBlock.SetTex(m_iLineBlocks + i, &rcTex, iTexWidth, iTexHeight);
     m_cBlock.SetTex(m_iHookBlocks + i, psHook, iTexWidth, iTexHeight);
@@ -277,7 +290,7 @@ void CDxMslDisplay::Place() {
   int iHookHeight = rcHookTex.GetHeight();
   int iHookY = (MOUNT_WIDTH - iHookHeight) >> 1;
   SRect rcSlot;
-  rcSlot.SetPosSize(iHookWidth + 13, 0, SLOT_WIDTH, SLOT_HEIGHT);
+  rcSlot.SetPosSize(iHookWidth + HOOK_SPACE, 0, SLOT_WIDTH, SLOT_HEIGHT);
   int i = 0;
   for (CMountNode* pcNode = m_cMounts.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
@@ -285,31 +298,31 @@ void CDxMslDisplay::Place() {
     CDxWinBtn* pcMountBtn = pcBtnNode->GetItem();
     SRect rcName;
     rcName = rcSlot;
-    rcName.left += 6;
-    rcName.top += 3;
+    rcName.left += NAME_LEFT;
+    rcName.top += TEXT_TOP;
     SRect rcCount;
     rcCount = rcSlot;
-    rcCount.left += 77;
-    rcCount.top += 3;
+    rcCount.left += COUNT_LEFT;
+    rcCount.top += TEXT_TOP;
     int iHeight = 0;
     for (pcBtnNode = pcBtnNode->m_pcNext; pcBtnNode;
          pcBtnNode = pcBtnNode->m_pcNext) {
       pcBtnNode->GetItem()->SetRect(&rcSlot);
-      rcSlot.Offset(0, LINE_HEIGHT);
-      iHeight += LINE_HEIGHT;
+      rcSlot.Offset(0, MISSILE_LINE_HEIGHT);
+      iHeight += MISSILE_LINE_HEIGHT;
     }
     CTextNode* pcTextNode;
     for (pcTextNode = pcNode->GetItem()->m_cNames.m_pcFirstNode; pcTextNode;
          pcTextNode = pcTextNode->m_pcNext) {
       pcTextNode->GetItem()->SetRect(&rcName);
-      rcName.Offset(0, LINE_HEIGHT);
+      rcName.Offset(0, MISSILE_LINE_HEIGHT);
     }
     for (pcTextNode = pcNode->GetItem()->m_cCounts.m_pcFirstNode; pcTextNode;
          pcTextNode = pcTextNode->m_pcNext) {
       pcTextNode->GetItem()->SetRect(&rcCount);
-      rcCount.Offset(0, LINE_HEIGHT);
+      rcCount.Offset(0, MISSILE_LINE_HEIGHT);
     }
-    if (iHeight < LINE_HEIGHT) iHeight = LINE_HEIGHT;
+    if (iHeight < MISSILE_LINE_HEIGHT) iHeight = MISSILE_LINE_HEIGHT;
     int iMiddle = (iHeight - BOX_SIZE) >> 1;
     if (i > 0) {
       rcLine.bottom += iMiddle;
@@ -322,13 +335,13 @@ void CDxMslDisplay::Place() {
     rcHook.SetOrigin(m_sScreen.left + MOUNT_WIDTH,
                      rcMount.top + m_sScreen.top + iHookY);
     rcHook.SetSize(iHookWidth, iHookHeight);
-    rcMount.Offset(0, iHeight - iMiddle + 5);
+    rcMount.Offset(0, iHeight - iMiddle + MOUNT_GAP);
     rcLine.bottom = m_sScreen.top + rcMount.top - 1;
-    rcSlot.Offset(0, 5);
+    rcSlot.Offset(0, MOUNT_GAP);
     m_cBlock.SetRect(m_iHookBlocks + i, &rcHook);
     i++;
   }
-  rcLine.SetHeight(5);
+  rcLine.SetHeight(LINE_END_HEIGHT);
   m_cBlock.SetRect(m_iLineBlocks + i - 1, &rcLine);
 }
 
@@ -417,7 +430,7 @@ void CDxMslDisplay::Update() {
           pcTextNode->GetItem()->SetColor(&m_sEmptyColor);
         else
           pcTextNode->GetItem()->SetColor(&m_sCountColor);
-        if ((unsigned int)pcAttachment->GetCount() > 0)
+        if ((unsigned int)pcAttachment->GetCount() > 0u)
           pcSlotBtn->Press(true, true, false);
         else
           pcSlotBtn->Press(false, true, false);
@@ -433,13 +446,13 @@ void CDxMslDisplay::Update() {
 void CDxMslDisplay::Draw() {
   IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
   CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-  m_pcTexture->Select(0);
+  m_pcTexture->Select(0u);
   m_cBlock.Draw(piDevice);
 }
 

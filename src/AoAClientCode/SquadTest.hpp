@@ -1,4 +1,4 @@
-// The TESTSQUADS command's listener (0x47D250-0x47D2D9). Placeholder names.
+// The TESTSQUADS command's listener (0x47D250-0x47D2D9).
 #ifndef SQUADTEST_HPP
 #define SQUADTEST_HPP
 

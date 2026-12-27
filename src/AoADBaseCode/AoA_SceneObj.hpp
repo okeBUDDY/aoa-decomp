@@ -7,13 +7,12 @@
 #include "AoA_ShipSystem.hpp"
 #include "Str.hpp"
 
-#define SCENEOBJDATA_ID 0x5C0B0001  // the original's name (assert text)
-#define SCENEOBJDATA_VER 0x10005
-#define SCENEROLE_FIGHTER \
-  2  // CSceneObj::m_uRole: one of the fighters to choose
+#define SCENEOBJDATA_ID 0x5C0B0001u  // the original's name (assert text)
+#define SCENEOBJDATA_VER 0x10005u
+// CSceneObj::m_uRole: one of the fighters to choose
+#define SCENEROLE_FIGHTER 2
 
 // The type's name, a plain base after the ones with vtables, like CShipSysName.
-// Placeholder name.
 class CSceneObjName {
  public:
   CSceneObjName(const char* pcName = NULL) {
@@ -33,8 +32,8 @@ struct SOldFlightLimits {
   unsigned short m_usTurnAccelY;
   unsigned short m_usTurnRateX;
   unsigned short m_usTurnAccelX;
-  int m_iUnk10;  // not kept
-  int m_iUnk14;  // now SFlightLimits::m_iUnk10
+  int m_iUnusedOld;    // not kept
+  int m_iUnusedLimit;  // now SFlightLimits::m_iUnusedLimit
 };
 
 // How an object flies (20 bytes); its ship's flight state starts with a copy.
@@ -49,15 +48,36 @@ struct SFlightLimits {
   unsigned short m_usTurnAccelY;
   unsigned short m_usTurnRateX;
   unsigned short m_usTurnAccelX;
-  int m_iUnk10;  // +0x10
+  int m_iUnusedLimit;  // +0x10
 };
 
-struct SSceneObjUnk124  // placeholder
-{
+struct SObjectReserved {
   void Clear() { memset(this, 0, sizeof(*this)); }
 
-  DWORD m_adwUnk00[4];
+  DWORD m_adwReserved[4];
 };
+
+// who built a ship: CSceneObj::m_iMaker
+#define MAKER_NSATYE 1
+#define MAKER_TEHRKN 2
+#define MAKER_CHRSK 3
+#define MAKER_ILYA_KAUTE 4
+#define MAKER_LASADI 5
+#define MAKER_IMPERIUM 6
+#define MAKER_ILIAT 7
+#define MAKER_SULAMSATT 8
+#define MAKER_KALOME 9
+#define MAKER_ILYA_KALOMUE 10
+#define MAKER_TCHGRAL 11
+#define MAKER_BYATT 12
+#define MAKER_KUMYAT 13
+#define MAKER_AMERICAN 14
+#define MAKER_TAU_ONE 15
+#define MAKER_MYNX 16
+#define MAKER_QUINLYNN 17
+#define MAKER_KATOKA_CHYL 18
+#define MAKER_RENALDI 19
+#define MAKER_SOLMA 20
 
 // A vessel's data and systems; CResMgr keeps one for each type. Named after the
 // asserts' GetSceneObj().
@@ -68,24 +88,23 @@ class CSceneObj : public CSceneObjName, public CShipSystemManager {
  public:
   CSceneObj(const char* pcName);           // 0x4D0010
   virtual ~CSceneObj();                    // 0x4D0170
-  void Reset();                            // 0x4D03C0 (placeholder name)
+  void Reset();                            // 0x4D03C0
   void Read(class CDataStream& rcStream);  // 0x4D04F0
   void Write(
       class CDataStream& rcStream);  // called by nothing, so not in the exe
-  bool ReadOld(
-      class CDataStream& rcStream,
-      unsigned int uVer);  // 0x4D08E0 versions 1 to 3 (placeholder name)
-  // the weapon configurations of a player's ship (placeholder names); false
+  bool ReadOld(class CDataStream& rcStream,
+               unsigned int uVer);  // 0x4D08E0 versions 1 to 3
+  // the weapon configurations of a player's ship; false
   // for another type or ID than this one
   bool WriteConfig(class CDataStream& rcStream);  // 0x4D0EA0
   bool ReadConfig(class CDataStream& rcStream);   // 0x4D1110
-  void LoadSystemTypes();                         // 0x4D1490 (placeholder name)
-  void SetGfxObj(class CGfxObj* pcGfx);           // 0x4D03A0 (placeholder name)
+  void LoadSystemTypes();                         // 0x4D1490
+  void SetGfxObj(class CGfxObj* pcGfx);           // 0x4D03A0
 
-  // Takes over the type's systems (placeholder name).
+  // Takes over the type's systems.
   void CopyFrom(CSceneObj* pcSrc, bool bSerial);  // 0x4D0270
 
-  // the missiles; placeholder names
+  // the missiles
   void CycleMissiles(bool bCycle);  // 0x4D1580
   bool HasMissiles();               // 0x4D15A0
   bool ReloadMissile();             // 0x4D1600
@@ -93,34 +112,34 @@ class CSceneObj : public CSceneObjName, public CShipSystemManager {
 
   // whether a ray hits the mesh of a system (CGfxItemBase::HitTest), with
   // bAlive only of one that is not shot to pieces; pcHits lists the hits,
-  // nearest first (placeholder name)
+  // nearest first
   bool HitTest(const class CVector& rvStart, const CVector& rvDir,
                float fMaxDist, class CGfxHitTest* pcHits,
                bool bAlive);  // 0x4D16D0
 
   SFlightLimits* GetLimits() { return &m_sLimits; }
-  SSceneObjUnk124* GetUnk124() { return &m_sUnk124; }
+  SObjectReserved* GetReserved() { return &m_sReserved; }
   void SetObjClass(int iClass) { m_iObjClass = iClass; }
   void WriteWeapons(CDataStream& rcStream) { WriteWeaponConfig(rcStream); }
   const char* GetTypeName() const { return m_cTypeName; }
   int GetRole() const { return m_uRole; }
   const CStr* GetTypeNamePtr() const { return &m_cTypeName; }
 
-  int m_iObjClass;            // +0x108 OBJCLASS_* of the vessel
-  unsigned int m_uSerial;     // +0x10C
-  SFlightLimits m_sLimits;    // +0x110
-  SSceneObjUnk124 m_sUnk124;  // +0x124
-  CStr m_cModel;    // +0x134 "S216": superiority, "A412": attack, "M414":
-                    // multi-role fighter
-  CStr m_cNation;   // +0x140
-  CStr m_cUnk14c;   // +0x14C
-  CStr m_cGfxName;  // +0x158 the model to show
-  CStr m_cTitle;    // +0x164 the name in its people's language
-  int m_iMaker;     // +0x170 where it was built, 1 to 20
-  unsigned int m_uUnk174;  // +0x174
-  unsigned int m_uMass;    // +0x178
-  unsigned int m_uRole;    // +0x17C SCENEROLE_FIGHTER from
-  DWORD m_dwUnk180;        // +0x180
+  int m_iObjClass;              // +0x108 OBJCLASS_* of the vessel
+  unsigned int m_uSerial;       // +0x10C
+  SFlightLimits m_sLimits;      // +0x110
+  SObjectReserved m_sReserved;  // +0x124
+  CStr m_cModel;       // +0x134 "S216": superiority, "A412": attack, "M414":
+                       // multi-role fighter
+  CStr m_cNation;      // +0x140
+  CStr m_cUnusedText;  // +0x14C empty in all of the game's objects
+  CStr m_cGfxName;     // +0x158 the model to show
+  CStr m_cTitle;       // +0x164 the name in its people's language
+  int m_iMaker;        // +0x170 where it was built: MAKER_..
+  unsigned int m_uUnusedSaved;  // +0x174
+  unsigned int m_uMass;         // +0x178
+  unsigned int m_uRole;         // +0x17C SCENEROLE_FIGHTER from
+  DWORD m_dwUnused;             // +0x180
 };
 
 #endif

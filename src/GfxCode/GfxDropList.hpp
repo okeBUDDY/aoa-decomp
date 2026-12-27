@@ -2,7 +2,7 @@
 // 0x4EA270-0x4EAE60, vtable 0x59E8A0, 42 slots, 0x174 bytes). A column of
 // items, each in one of the button states (GfxWinBtn.hpp BTN_STATE_*); the
 // owner draws the items and hears about state changes through
-// IDropListNotify. Placeholder names except where noted.
+// IDropListNotify.
 #ifndef GFXDROPLIST_HPP
 #define GFXDROPLIST_HPP
 
@@ -96,17 +96,17 @@ class CGfxDropList : public CGfxWinBase {
   unsigned char m_bPressOnly
       : 1;  // +0x12C bit 0 only a press (not a held button) selects
   unsigned char m_bHoverItems : 1;  //        bit 1 items show a hover state
-  unsigned char m_bUnk12cb2 : 1;    //        bit 2
+  unsigned char m_bUnusedB : 1;     //        bit 2
   unsigned char m_bCloseOnLeave
       : 1;  //     bit 3 hide when the cursor leaves, show over m_rcOpen
   unsigned char m_bCloseOnPick : 1;  //     bit 4 hide when an item is picked
-  unsigned long m_dwUnk130;          // +0x130
+  unsigned long m_dwUnused;          // +0x130
   SRect m_rcOpen;                    // +0x134 shows the list (window relative)
   int m_iHeight;                     // +0x144 total item height
   CLinkIDList<SDropItem, unsigned int> m_cItems;  // +0x148
   CDropNode* m_pcTopNode;                         // +0x158 first item in view
   CDropNode* m_pcHotNode;       // +0x15C item under the cursor
-  SRect m_rcUnk160;             // +0x160
+  SRect m_rcUnused;             // +0x160
   IDropListNotify* m_pcNotify;  // +0x170
 };
 

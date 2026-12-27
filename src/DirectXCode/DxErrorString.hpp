@@ -1,5 +1,4 @@
-// DirectDraw structures and error codes as text for the log (placeholder
-// names).
+// DirectDraw structures and error codes as text for the log.
 #ifndef DXERRORSTRING_HPP
 #define DXERRORSTRING_HPP
 

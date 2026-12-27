@@ -18,6 +18,12 @@
 #include "WinDropList.hpp"
 #include "WinMgr.hpp"
 
+// The lParam of a key message
+#define KEYDATA_EXTENDED_SHIFT 24
+#define KEYDATA_FLAGS_SHIFT 16  // of the KF_.. bits
+#define KEYDATA_REPEAT_MASK 0xFF
+#define BUTTON_TEXT_LEN 0x10u
+
 extern CTimer* g_pcTime;
 
 // whether a character is the virtual key code of its own key
@@ -25,18 +31,26 @@ inline bool IsKeyChar(unsigned char c) {
   return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
 }
 
-#define MAX_ACTIONS 300  // room for actions that somebody waits for
+// The places in the names of keys: "F12", "Num_7", "Btn3", "Hat1-R"
+#define F_KEY_NAME_LEN 3u
+#define F_KEY_LIMIT 24u  // F24 itself is not taken
+#define NUM_KEY_DIGIT_POS 4
+#define BTN_NUMBER_POS 3
+#define HAT_NUMBER_POS 3
+#define HAT_SIDE_POS 5
+#define LAST_DIGIT 9u
+#define MAX_ACTIONS 300u  // room for actions that somebody waits for
 
 // FUNCTION: AOA_2_8_0 0x4B9D30
 // ??0CKeyMgr@@QAE@XZ
 CKeyMgr::CKeyMgr() : m_cJoyKey(0) {
-  m_byModifiers = 0;
-  m_byUnk10e2 = 0;
+  m_byModifiers = 0u;
+  m_byUnused = 0u;
   m_pcHelpWin = NULL;
   m_pcHelpBox = NULL;
   m_bKeyDown = false;
   Restore();
-  m_byLastChar = 0;
+  m_byLastChar = 0u;
   m_cTypedChar = 0;
   SetActionCount(MAX_ACTIONS);
   CKeyEvents& rcUp = m_cUp;
@@ -56,8 +70,8 @@ void CKeyMgr::Restore() {
   m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & 1);
   m_byScrollLock = (unsigned char)(GetKeyState(VK_SCROLL) & 1);
   m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & 1);
-  m_byModifiers = 0;
-  m_cJoyKey.SetMods(0);
+  m_byModifiers = 0u;
+  m_cJoyKey.SetMods(0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x4BA290
@@ -78,10 +92,10 @@ void CKeyMgr::SetJoyState(const SJoyState* psState) {
   if (!(m_sJoy == *psState)) {
     m_sJoy = *psState;
     m_cJoyKey.m_uMask = m_sJoy.m_dwButtons;
-    for (unsigned int i = 0; i < 4; i++)
+    for (unsigned int i = 0u; i < JOYHAT_COUNT; i++)
       m_cJoyKey.SetHat(i, m_sJoy.m_abHats[i]);
     UpdateJoyKeys(false);
-    if (m_sJoy.m_dwButtons != 0 || m_sJoy.m_abHats[0]) ShowHeldKeys();
+    if (m_sJoy.m_dwButtons != 0u || m_sJoy.m_abHats[0]) ShowHeldKeys();
   } else
     UpdateJoyKeys(true);
   SendKeys();
@@ -105,7 +119,7 @@ void CKeyMgr::UpdateJoyKeys(bool bSame) {
       CKeyInfo* pcKey = pcNode->GetItem();
       if (pcKey->m_sData.cKey == 0 &&
           pcKey->Compare(m_cJoyKey, KEYCMP_MODS | KEYCMP_JOYSTICK)) {
-        if ((((pcKey->m_sData.byFlags >> 1) & bSame) & 1) ||
+        if ((((pcKey->m_sData.byFlags >> 1) & bSame) & 1u) ||
             !(pcKey->m_sData.byFlags & KEYFLAG_DOWN))
           if (pcKey) m_cDown.AddOnce(pcKey);
       }
@@ -116,15 +130,15 @@ void CKeyMgr::UpdateJoyKeys(bool bSame) {
 // FUNCTION: AOA_2_8_0 0x4BA580
 // ?OnMessage@CKeyMgr@@QAEXIIJ@Z
 void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
-  m_byLastChar = 0;
+  m_byLastChar = 0u;
   m_cTypedChar = 0;
   if (uMsg == WM_CHAR) {
     if (!(m_byModifiers & (KEYMOD_CTRL | KEYMOD_ALT)))
       m_cTypedChar = (char)wParam;
     return;
   }
-  MapVirtualKey(wParam, 2);
-  bool bExtended = ((DWORD)lParam >> 24) & 1;
+  MapVirtualKey(wParam, 2u);
+  bool bExtended = ((DWORD)lParam >> KEYDATA_EXTENDED_SHIFT) & 1u;
   if (bExtended)
     m_byModifiers |= KEYMOD_EXTENDED;
   else
@@ -135,9 +149,11 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
       m_bKeyDown = false;
     else
       m_byModifiers &= ~KEYMOD_SHIFT;
-    if (!(lParam & (KF_ALTDOWN << 16))) m_byModifiers &= ~KEYMOD_ALT;
+    if (!(lParam & (KF_ALTDOWN << KEYDATA_FLAGS_SHIFT)))
+      m_byModifiers &= ~KEYMOD_ALT;
   } else if (uMsg == WM_SYSKEYDOWN) {
-    if (lParam & (KF_ALTDOWN << 16)) m_byModifiers |= KEYMOD_ALT;
+    if (lParam & (KF_ALTDOWN << KEYDATA_FLAGS_SHIFT))
+      m_byModifiers |= KEYMOD_ALT;
     if (byKey == VK_SHIFT)
       m_byModifiers |= KEYMOD_SHIFT;
     else
@@ -145,10 +161,10 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
   } else if (uMsg == WM_KEYUP) {
     switch (byKey) {
       case VK_CAPITAL:
-        m_byCapsLock = 0;
+        m_byCapsLock = 0u;
         break;
       case VK_NUMLOCK:
-        m_byNumLock = 0;
+        m_byNumLock = 0u;
         break;
       case VK_MENU:
         m_byModifiers &= ~KEYMOD_ALT;
@@ -163,7 +179,7 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
         m_byModifiers &= ~KEYMOD_SHIFT;
         break;
       case VK_SCROLL:
-        m_byScrollLock = 0;
+        m_byScrollLock = 0u;
       default:
         m_bKeyDown = false;
         break;
@@ -183,25 +199,25 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
         m_byModifiers |= KEYMOD_SHIFT;
         break;
       case VK_CAPITAL:
-        m_byCapsLock = 1;
+        m_byCapsLock = 1u;
         break;
       case VK_NUMLOCK:
-        m_byNumLock = 1;
+        m_byNumLock = 1u;
         break;
       case VK_SCROLL:
-        m_byScrollLock = 1;
+        m_byScrollLock = 1u;
       default:
         m_bKeyDown = true;
         break;
     }
   }
   m_cJoyKey.m_sData.byMods = m_byModifiers;
-  unsigned int uRepeat = lParam & 0xFF;
+  unsigned int uRepeat = lParam & KEYDATA_REPEAT_MASK;
   switch (byKey) {
     case VK_SHIFT:
     case VK_CONTROL:
     case VK_MENU:
-      if (uRepeat == 1) UpdateJoyKeys(false);
+      if (uRepeat == 1u) UpdateJoyKeys(false);
       break;
     case VK_CAPITAL:
     case VK_NUMLOCK:
@@ -211,13 +227,13 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
       break;
   }
   m_cJoyKey.SetChar(m_byLastChar);
-  if (m_bKeyDown && uRepeat == 1 && m_byLastChar != VK_RETURN) ShowHeldKeys();
+  if (m_bKeyDown && uRepeat == 1u && m_byLastChar != VK_RETURN) ShowHeldKeys();
 }
 
 // FUNCTION: AOA_2_8_0 0x4BA990
 // ?PressCharKeys@CKeyMgr@@QAEPAVCKeyInfo@@XZ
 CKeyInfo* CKeyMgr::PressCharKeys() {
-  if (m_byLastChar == 0) return NULL;
+  if (m_byLastChar == 0u) return NULL;
   CKeyInfo* pcFirst = NULL;
   if (m_cJoyKey.m_sData.cKey == 0) return NULL;
   if (m_bKeyDown) {
@@ -377,7 +393,7 @@ void CKeyMgr::RemoveKey(CKeyInfo* pcKey) {
 // ?ListJoyKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
 void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable) {
   pcTable->RemoveRows();
-  CStr cText(0x80, true);
+  CStr cText((unsigned int)LINE_LEN, true);
   int iRow = 0;
   for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode;
        pcNode = pcNode->GetNext()) {
@@ -396,29 +412,30 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable) {
 // FUNCTION: AOA_2_8_0 0x4BBD70
 // ?KeyToText@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
-  unsigned char byKey = 0;
+  unsigned char byKey = 0u;
   unsigned char byMods;
   unsigned int dwButtons;
   bool bHats = false;
   if (pcKey) {
     dwButtons = pcKey->m_uMask;
     byMods = pcKey->m_sData.byMods;
-    bHats = pcKey->IsHatMapped(-1) > 0;
-    if (dwButtons == 0 && !bHats) byKey = pcKey->GetChar();
+    bHats = pcKey->IsHatMapped(-1) > 0u;
+    if (dwButtons == 0u && !bHats) byKey = pcKey->GetChar();
   } else {
     dwButtons = m_sJoy.m_dwButtons;
     byMods = m_byModifiers;
-    for (unsigned int i = 0; i < 4; i++) bHats |= m_sJoy.m_abHats[i] != 0;
-    if (dwButtons == 0 && !bHats) {
+    for (unsigned int i = 0u; i < JOYHAT_COUNT; i++)
+      bHats |= m_sJoy.m_abHats[i] != 0u;
+    if (dwButtons == 0u && !bHats) {
       if (m_bKeyDown)
         byKey = m_byLastChar;
       else
-        byKey = 0;
+        byKey = 0u;
     }
   }
   switch (byKey) {
-    case 0:
-      if (dwButtons != 0 || bHats) break;
+    case 0u:
+      if (dwButtons != 0u || bHats) break;
     case VK_SHIFT:
     case VK_CONTROL:
     case VK_MENU:
@@ -438,7 +455,7 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
     if (IsKeyChar(byKey))
       pcText->Format("%s%c", pcText->Str(), byKey);
     else if (byKey >= VK_F1 && byKey <= VK_F24)
-      pcText->Format("%sF%d", pcText->Str(), byKey - VK_F1 + 1);
+      pcText->Format("%sF%d", pcText->Str(), byKey - VK_F1 + 1u);
     else if (byKey >= VK_NUMPAD0 && byKey <= VK_NUMPAD9)
       pcText->Format("%sNum_%d", pcText->Str(), byKey - VK_NUMPAD0);
     else if (byMods & KEYMOD_EXTENDED) {
@@ -604,10 +621,10 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
   }
   if (dwButtons) {
     if (byKey && !IsStrEmpty(*pcText)) *pcText += " + ";
-    CStr cButton(0x10);
+    CStr cButton(BUTTON_TEXT_LEN);
     bool bAny = false;
     for (int i = 0; i < JOYBTN_COUNT; i++) {
-      if (dwButtons & (1 << i)) {
+      if (dwButtons & (1u << i)) {
         if (bAny) *pcText += " + ";
         cButton.Format("Btn%d", i + 1);
         *pcText += cButton;
@@ -617,7 +634,7 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
   }
   if (bHats) {
     if ((byKey || dwButtons) && !IsStrEmpty(*pcText)) *pcText += " + ";
-    for (unsigned int i = 0; i < 4; i++) {
+    for (unsigned int i = 0u; i < JOYHAT_COUNT; i++) {
       int iDirs = pcKey ? pcKey->GetHat(i) : m_sJoy.m_abHats[i];
       CStr cHat;
       cHat.Format("Hat%d-", i);
@@ -652,13 +669,13 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
   cParser.SetSeparators("+ \n");
   cParser.SetText(pcText->Str());
   pcKey->m_sData.cKey = 0;
-  pcKey->m_uMask = 0;
-  pcKey->m_sData.byMods = 0;
-  if (cParser.GetWordCount() == 0) return false;
+  pcKey->m_uMask = 0u;
+  pcKey->m_sData.byMods = 0u;
+  if (cParser.GetWordCount() == 0u) return false;
   g_cLog.Printf("TextToKey: Input[%s]", pcText->Str());
-  CStr cWord(0x20);
-  unsigned int i = 0;
-  unsigned int uWord = 0;
+  CStr cWord((unsigned int)NAME_LEN);
+  unsigned int i = 0u;
+  unsigned int uWord = 0u;
   for (; i < cParser.GetWordCount(); uWord = ++i) {
     unsigned char byKey;
     cParser.GetWord(cWord, uWord);
@@ -673,22 +690,23 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
       pcKey->m_sData.byMods |= KEYMOD_LCTRL;
     else if (cWord.Compare("RCtrl", false))
       pcKey->m_sData.byMods |= KEYMOD_RCTRL;
-    else if (cWord.GetLength() == 1 && IsKeyChar(byKey = cWord.Str()[0]))
+    else if (cWord.GetLength() == 1u && IsKeyChar(byKey = cWord.Str()[0]))
       pcKey->SetChar(byKey);
-    else if (cWord.GetLength() <= 3 &&
+    else if (cWord.GetLength() <= F_KEY_NAME_LEN &&
              ((byKey = cWord.Str()[0]) == 'F' || byKey == 'f') &&
-             (byKey = (unsigned char)atoi(cWord.Str() + 1)) < 24 && byKey > 0)
-      pcKey->SetChar(byKey + VK_F1 - 1);
+             (byKey = (unsigned char)atoi(cWord.Str() + 1)) < F_KEY_LIMIT &&
+             byKey > 0u)
+      pcKey->SetChar(byKey + VK_F1 - 1u);
     else {
       if (cWord.CompareWild("Num_*", false)) {
-        char cKey = cWord.Str()[4];
-        byKey = (unsigned char)atoi(cWord.Str() + 4);
-        if (byKey == 0) {
+        char cKey = cWord.Str()[NUM_KEY_DIGIT_POS];
+        byKey = (unsigned char)atoi(cWord.Str() + NUM_KEY_DIGIT_POS);
+        if (byKey == 0u) {
           if (cKey == '0') {
             pcKey->SetChar(VK_NUMPAD0);
             continue;
           }
-        } else if (byKey <= 9) {
+        } else if (byKey <= LAST_DIGIT) {
           pcKey->SetChar(byKey + VK_NUMPAD0);
           continue;
         }
@@ -815,27 +833,27 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
         pcKey->SetChar(VK_DECIMAL);
       else {
         if (cWord.CompareWild("Btn*", false)) {
-          byKey = (unsigned char)atoi(cWord.Str() + 3);
-          if (byKey > 0 && byKey <= JOYBTN_COUNT) {
+          byKey = (unsigned char)atoi(cWord.Str() + BTN_NUMBER_POS);
+          if (byKey > 0u && byKey <= JOYBTN_COUNT) {
             pcKey->m_uMask = pcKey->m_uMask | JOYBTN(byKey);
             continue;
           }
         }
         if (cWord.CompareWild("Hat*", false)) {
-          int iHat = cWord.Str()[3] - '0';
-          if (cWord.Str()[5] == 'R') {
+          int iHat = cWord.Str()[HAT_NUMBER_POS] - '0';
+          if (cWord.Str()[HAT_SIDE_POS] == 'R') {
             pcKey->SetHat(iHat, HAT_RIGHT);
             continue;
           }
-          if (cWord.Str()[5] == 'L') {
+          if (cWord.Str()[HAT_SIDE_POS] == 'L') {
             pcKey->SetHat(iHat, HAT_LEFT);
             continue;
           }
-          if (cWord.Str()[5] == 'U') {
+          if (cWord.Str()[HAT_SIDE_POS] == 'U') {
             pcKey->SetHat(iHat, HAT_UP);
             continue;
           }
-          if (cWord.Str()[5] == 'D') {
+          if (cWord.Str()[HAT_SIDE_POS] == 'D') {
             pcKey->SetHat(iHat, HAT_DOWN);
             continue;
           }
@@ -860,7 +878,7 @@ void CKeyMgr::SetNotify(DWORD dwGroups, unsigned short usAction,
   if (uiAction >= uCount) {
     g_cLog.Printf("WARNING [KeyMgr]: Action[%d] exceed expected count.",
                   uiAction);
-    m_cNotifyArray.Add((unsigned short)(usAction - uCount + 1), NULL);
+    m_cNotifyArray.Add((unsigned short)(usAction - uCount + 1u), NULL);
   }
   if (m_cNotifyArray[uiAction].pcNotify && pcNotify) {
     g_cLog.Printf("WARNING [KeyMgr]: Action[%d] notify already exisits [0x%x]",
@@ -877,16 +895,16 @@ void CKeyMgr::SetNotify(DWORD dwGroups, unsigned short usAction,
 // FUNCTION: AOA_2_8_0 0x4BDD40
 // ?SetActionName@CKeyMgr@@QAEXKPBD@Z
 void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName) {
-  unsigned int uIndex = 0;
+  unsigned int uIndex = 0u;
   if (dwMask) {
-    uIndex = 1;
-    while (!(dwMask & 1)) {
+    uIndex = 1u;
+    while (!(dwMask & 1u)) {
       dwMask >>= 1;
       uIndex++;
     }
   }
   if (uIndex >= m_cActionNames.GetCount())
-    m_cActionNames.Add(uIndex - m_cActionNames.GetCount() + 1, NULL);
+    m_cActionNames.Add(uIndex - m_cActionNames.GetCount() + 1u, NULL);
   m_cActionNames[uIndex].Set(pcName);
 }
 
@@ -915,11 +933,11 @@ CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags) {
   return 0;
 }
 
-#define KEYMAP_MAGIC 0x58F1D001
-#define KEYMAP_VERSION 0x58F20002
-#define KEYMAP_VERSION1 0x58F20001
-#define KEYLIST_MAGIC 0x58C1D001
-#define KEYINFO_CHUNK 0x51C50001
+#define KEYMAP_MAGIC 0x58F1D001u
+#define KEYMAP_VERSION 0x58F20002u
+#define KEYMAP_VERSION1 0x58F20001u
+#define KEYLIST_MAGIC 0x58C1D001u
+#define KEYINFO_CHUNK 0x51C50001u
 
 // FUNCTION: AOA_2_8_0 0x4BDE70
 // ?Write@CKeyMgr@@QAEXAAVCDataStream@@@Z
@@ -970,7 +988,7 @@ bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig) {
                   sHeader.m_uVersion, KEYMAP_VERSION1);
     return false;
   }
-  CStr cName(0x80);
+  CStr cName((unsigned int)LINE_LEN);
   cName.Read(rcStream);
   ClearKeys();
   m_pcKeys = FindConfig(uConfig);
@@ -1011,7 +1029,7 @@ void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig) {
 CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther) {
   m_sData = rcOther.m_sData;
   m_sData.iHeldTime = 0;
-  m_uDownTime = 0;
+  m_uDownTime = 0u;
   SetMask(rcOther.GetMask());
   m_cHats = rcOther.m_cHats;
   return *this;
@@ -1044,7 +1062,7 @@ void CKeyMgr::InitConfig(CKeyList* pcKeys, unsigned int uConfig) {
 // ?RestoreDefaults@CKeyMgr@@QAEXXZ
 void CKeyMgr::RestoreDefaults() {
   m_pcKeys = GetCurConfig();
-  if (!m_pcKeys) m_pcKeys = MakeConfig(0);
+  if (!m_pcKeys) m_pcKeys = MakeConfig(0u);
   m_pcKeys->Clear();
   m_pcKeys->CopyFrom(m_cDefaultKeys);
   LoadKeys();
@@ -1080,7 +1098,7 @@ void CKeyMgr::SetHelpBox(CWinTextBox* pcBox) {
 // ?ShowHeldKeys@CKeyMgr@@QAEXXZ
 void CKeyMgr::ShowHeldKeys() {
   if (m_pcHelpWin || m_pcHelpBox) {
-    CStr cText(0x80);
+    CStr cText((unsigned int)LINE_LEN);
     KeyToText(&cText, 0);
     if (m_pcHelpWin) {
       m_pcHelpWin->ClearLastRow();
@@ -1111,15 +1129,16 @@ CKeyInfo* CKeyList::FindKeyById(int iId) {
 
 // FUNCTION: AOA_2_8_0 0x4BF360
 // ?UpdateView@CKeyMgr@@UAEXPAV?$CLinkedView@VCKeyMgr@@@@HH@Z
-void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat, int iArg) {
+void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat,
+                         int iSubject) {
 #line 2046
   AOA_ASSERT(pcGenView);
   CKeyView* pcView = (CKeyView*)pcGenView;
   if (iWhat == KEYVIEW_GROUP) {
-    pcView->OnGroup(iArg);
+    pcView->OnGroup(iSubject);
     return;
   }
-  CKeyInfo* pcKey = (CKeyInfo*)iArg;
+  CKeyInfo* pcKey = (CKeyInfo*)iSubject;
   switch (pcKey->GetAction()) {
     // the views do not show these
     case ACTION_IMMEDIATE_VECTOR_STOP:
@@ -1128,7 +1147,7 @@ void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat, int iArg) {
     case ACTION_LOGO:
     case ACTION_DEBUG_DISPLAY:
     case ACTION_PLAYER_SHIP:
-    case ACTION_UNKNOWN_9B:
+    case ACTION_UNUSED_DISPLAY:
     case ACTION_EJECT:
     case ACTION_TEST_1:
     case ACTION_TEST_2:
@@ -1218,7 +1237,7 @@ CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc,
   pcKey->SetDescription(CStr(pcDesc));
   pcKey->m_sData.byMods = byMods;
   pcKey->m_uMask = uMask;
-  pcKey->SetRepeats((byFlags & KEYFLAG_REPEATS) != 0);
+  pcKey->SetRepeats((byFlags & KEYFLAG_REPEATS) != 0u);
   return pcKey;
 }
 
@@ -1242,12 +1261,12 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat,
   pcKey->SetDescription(CStr(pcDesc));
   pcKey->m_sData.byMods = byMods;
   pcKey->SetHat(iHat, byDirs);
-  pcKey->SetRepeats((byFlags & KEYFLAG_REPEATS) != 0);
+  pcKey->SetRepeats((byFlags & KEYFLAG_REPEATS) != 0u);
   return pcKey;
 }
 
 // node of the first key that Compare()s equal to rcKey under iFlags, trying
-// the last one found first; remembers the match. Placeholder name.
+// the last one found first; remembers the match.
 // FUNCTION: AOA_2_8_0 0x4BFAE0
 // ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@ABVCKeyInfo@@H@Z
 CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags) {
@@ -1303,7 +1322,7 @@ void CKeyList::Read(CDataStream& rcStream) {
   rcStream.Read(uCount);
   CKeyMgr* pcKeyMgr = m_pcKeyMgr;
   unsigned int i;
-  for (i = 0; i < uCount; i++) {
+  for (i = 0u; i < uCount; i++) {
     CKeyNode* pcNode = AddNode();
     CKeyInfo* pcKey = pcNode->GetItem();
     pcKey->Read(rcStream);
@@ -1318,7 +1337,7 @@ void CKeyList::Read(CDataStream& rcStream) {
     }
   }
   unsigned int uActions = pcKeyMgr->m_cNotifyArray.GetCount();
-  for (i = 0; i < uActions; i++) {
+  for (i = 0u; i < uActions; i++) {
     if (pcKeyMgr->IsActionUsed(i) && !FindByAction((short)i)) {
       CKeyInfo* pcDefault = pcKeyMgr->FindDefaultKey((short)i);
       if (pcDefault) {

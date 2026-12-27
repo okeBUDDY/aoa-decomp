@@ -1,6 +1,6 @@
 // CGameShip, a ship in the game's tables, and CPlayer, a ship of the local
 // player. The obj sits between AoA_DispMgr.cpp and AoA_Notify.cpp; no __FILE__
-// survives, so the file name is a placeholder. The log strings call the
+// survives. The log strings call the
 // classes CObject and CPlayer.
 // clang-format off: the headers below need these first
 #include "Str.hpp"
@@ -24,6 +24,19 @@
 #include "Random.hpp"
 #include "ZoneHandler.hpp"
 
+#define SAFE_ZONE_SHIELD_SCALE 6.0f  // shields recharge so much faster there
+// loaded torpedoes cost the ship acceleration: each a tenth, the first ones
+// a tenth more
+#define HEAVY_TORPEDOES 3
+#define TORPEDO_ACCEL_PART 0.1f
+#define MISSILE_SHAKE_STRENGTH 0.3f
+#define MISSILE_SHAKE_RATE 1.0f
+#define MISSILE_SHAKE_TIME 0.5f
+// ECM is the root of the system's energy by this; a range costs the square
+#define ECM_ROOT_DIVISOR 5.0f
+#define ECCM_ENERGY_PER_RANGE_SQ 25.0f
+#define RETRY_IDS_KEPT 30u
+
 extern CTimer* g_pcTime;     // 0x5E350C
 extern CResMgr g_cResMgr;    // 0x5E4200
 extern CRandom* g_pcRandom;  // 0x5E34EC
@@ -31,7 +44,7 @@ extern int g_iVersionMajor;  // 0x5D16DC
 extern int g_iVersionMinor;  // 0x5D16E0
 extern int g_iVersionBuild;  // 0x5E3B40
 
-#define ATTACKER_KEEP_TIME 100  // ms after the last hit
+#define ATTACKER_KEEP_TIME 100u  // ms after the last hit
 
 // FUNCTION: AOA_2_8_0 0x49C920
 // ??0CGameShip@@QAE@XZ
@@ -42,20 +55,20 @@ CGameShip::CGameShip() {
   m_bReportKill = false;
   m_fBounty = 0.0f;
   m_bFollowsTeam = true;
-  m_iUnk1c8 = -1;
+  m_iUnusedCountdown = -1;
   m_iCarryTime = -1;
   m_pNext = NULL;
-  m_pUnk180 = NULL;
+  m_pUnused = NULL;
   m_pcAI = 0;
   m_pcOwner = NULL;
   m_bInWarningRange = false;
-  m_dwNetId = 0;
+  m_dwNetId = 0u;
   m_psTerrainExtra = NULL;
   m_pTeam = NULL;
   m_pcParent = NULL;
   m_bChaseTarget = false;
   m_bHeldInZone = false;
-  m_bUnk2e4 = true;
+  m_bUnusedB = true;
   m_bEnabled = false;
   m_bInSafeZone = false;
   m_bInRadiationZone = false;
@@ -67,15 +80,15 @@ CGameShip::CGameShip() {
   m_bHidden = false;
   m_bHitBySelf = false;
   m_bPowerup = false;
-  m_cDamageLevel = 100;
+  m_cDamageLevel = FULL_PERCENT;
   m_iBlipType = BLIP_SHIP;
-  m_dwFps = 0;
-  m_dwPing = 0;
+  m_dwFps = 0u;
+  m_dwPing = 0u;
   m_iShields = 0;
   m_pcLastFlag = 0;
-  m_dwFlagTime = 0;
-  m_dwLastAttacker = 0;
-  m_dwLastHitTime = 0;
+  m_dwFlagTime = 0u;
+  m_dwLastAttacker = 0u;
+  m_dwLastHitTime = 0u;
   m_pcTargetShip = NULL;
   m_bDead = false;
   m_fDamageMod = 0.0f;
@@ -84,17 +97,17 @@ CGameShip::CGameShip() {
   m_fECCM = 0.0f;
   m_bHasECCM = false;
   m_bHasECM = false;
-  m_dwLifeEnd = 0;
+  m_dwLifeEnd = 0u;
   m_iDisposition = DISP_NEUTRAL;
   m_iDispSlot = DISPSLOT_NEUTRAL;
   m_pcSceneObj = new CSceneObj(0);
   m_pcGfxObj = new CGfxObj;
-  m_psUnk194 = NULL;
+  m_psUnusedTable = NULL;
   m_bActive = false;
   m_bInvulnerable = false;
   m_bImmobile = false;
   m_bClipping = false;
-  SetName("---", 1);
+  SetName("---", SETNAME_TELL_VIEWS);
   m_sState.m_fEnginePower = 1.0f;
   m_iTerrainType = TERRAIN_NONE;
   m_bSequentialFire = true;
@@ -105,13 +118,13 @@ CGameShip::CGameShip() {
   m_iReturnTime = 0;
   m_pcAutoPilot = NULL;
   m_psMissionGroup = NULL;
-  m_dwMissionId = 0;
+  m_dwMissionId = 0u;
   m_psMission = NULL;
   m_bPlayer = false;
-  m_bUnk311 = false;
-  m_dwNextRepair = 0;
+  m_bUnusedC = false;
+  m_dwNextRepair = 0u;
   m_bNearNotified = false;
-  m_bUnk32d = false;
+  m_bUnusedD = false;
 }
 
 // SYNTHETIC: AOA_2_8_0 0x49CC80
@@ -121,7 +134,7 @@ CGameShip::CGameShip() {
 CGameShip::~CGameShip() {
   SAFE_DELETE(m_pcSceneObj);
   SAFE_DELETE(m_pcGfxObj);
-  SAFE_DELETE(m_psUnk194);
+  SAFE_DELETE(m_psUnusedTable);
   SAFE_DELETE(m_psTerrainExtra);
   SAFE_DELETE_ARRAY(m_pdwLoadTimes);
   SAFE_DELETE(m_pcAutoPilot);
@@ -172,18 +185,18 @@ void CGameShip::Update(DWORD dwFrameTime) {
   m_dwFrameTime = dwFrameTime;
   if (m_dwLifeEnd && m_dwLifeEnd < g_pcTime->m_dwNow) {
     m_bDead = true;
-    m_dwLifeEnd = 0;
+    m_dwLifeEnd = 0u;
     return;
   }
   if (m_dwLastAttacker &&
       g_pcTime->m_dwNow - m_dwLastHitTime > ATTACKER_KEEP_TIME) {
-    m_dwLastHitTime = 0;
-    m_dwLastAttacker = 0;
+    m_dwLastHitTime = 0u;
+    m_dwLastAttacker = 0u;
   }
   if (m_pcAutoPilot && m_pcAutoPilot->m_bOn && m_bActive && m_bEnabled)
     m_pcAutoPilot->Update(this);
   if (m_bInSafeZone)
-    g_fShieldScale = 6.0f;
+    g_fShieldScale = SAFE_ZONE_SHIELD_SCALE;
   else
     g_fShieldScale = 1.0f;
 
@@ -205,7 +218,7 @@ void CGameShip::Update(DWORD dwFrameTime) {
     }
   }
   SFlightScale* psScale = &m_sState.m_sFlightScale;
-  psScale->Add(iCount, 3, 0.1f);
+  psScale->Add(iCount, HEAVY_TORPEDOES, TORPEDO_ACCEL_PART);
   psScale->Set(psScale->Get());
 
   if (this != g_pcWorld->GetSelf()) {
@@ -216,16 +229,16 @@ void CGameShip::Update(DWORD dwFrameTime) {
     TriggerPCGunshots();
   } else
     UpdateWatching();
-  Update2(g_pcTime->m_dwNow);
+  SyncModel(g_pcTime->m_dwNow);
 }
 
 // FUNCTION: AOA_2_8_0 0x49D070
 // ?UpdateTimers@CGameShip@@QAEXK@Z
 void CGameShip::UpdateTimers(DWORD dwTime) {
   m_dwFrameTime = dwTime;
-  if (m_dwUnk2f0) {
-    m_dwUnk2f0 -= dwTime;
-    if ((int)m_dwUnk2f0 < 0) m_dwUnk2f0 = 0;
+  if (m_dwUnusedCountdown) {
+    m_dwUnusedCountdown -= dwTime;
+    if ((int)m_dwUnusedCountdown < 0) m_dwUnusedCountdown = 0u;
   }
   if (m_iDormant > 0) {
     m_iDormant -= dwTime;
@@ -237,9 +250,9 @@ void CGameShip::UpdateTimers(DWORD dwTime) {
       m_iDormant = -1;
     }
   }
-  if (m_iUnk1c8 > 0) {
-    m_iUnk1c8 -= m_dwFrameTime;
-    if (m_iUnk1c8 <= 0) m_iUnk1c8 = -1;
+  if (m_iUnusedCountdown > 0) {
+    m_iUnusedCountdown -= m_dwFrameTime;
+    if (m_iUnusedCountdown <= 0) m_iUnusedCountdown = -1;
   }
   if (m_iCarryTime > 0) {
     m_iCarryTime -= m_dwFrameTime;
@@ -255,14 +268,14 @@ void CGameShip::UpdateTimers(DWORD dwTime) {
 }
 
 #define GUN_DEFAULT_STEP 200  // ms from gun to gun, where the rate of fire is 0
-#define GUN_VOLUME 0xE7       // of the own guns, 0xFF is full
+#define GUN_VOLUME 0xE7u      // of the own guns, 0xFF is full
 #define GUN_COOL_ALL 1000.0f  // cools a gun down at once
 #define DAMAGE_PART 0.8f      // of a hit's damage that counts
 #define SIMPLE_DAMAGE_PART 0.5f  // of that, for objects without ship systems
 #define TURRET_DAMAGE_SCALE 10.0f
 #define LEAST_ENGINE_POWER 0.1f  // left when the engine is broken
 #define DOCK_SHIELD 5.0f         // refilled each time while docked
-#define DOCK_REPAIR_TIME 1000    // ms
+#define DOCK_REPAIR_TIME 1000u   // ms
 #define DOCK_REPAIR_RATE 0.1f
 #define DOCK_REPAIR_POINTS 50.0f
 #define CARE_DISTANCE 10000.0f
@@ -280,7 +293,7 @@ void CGameShip::TriggerPCGunshots() {
         pcGun->OnShot();
         g_pcWorld->IncShotsFired();
         g_pcGunShotsMgr->Add(this, pcGun);
-        if (pcGun->m_cFireSound.GetLength() == 0)
+        if (pcGun->m_cFireSound.GetLength() == 0u)
           pcGun->SetGrade((char)pcGun->m_iGrade);
         int iSound = g_pcSound->GetNames()->Find(&pcGun->m_cFireSound);
         g_pcSound->SetVolume(iSound, GUN_VOLUME);
@@ -313,7 +326,7 @@ void CGameShip::TriggerPCGunshots() {
       unsigned int uGuns = m_pcSceneObj->GetGroupSize(ceSystemGun);
       int iStep;
       if (uGuns && pcBest->GetRate() != 0.0f)
-        iStep = (int)(1000.0f / pcBest->GetRate() / uGuns);
+        iStep = (int)(MS_PER_SECOND_F / pcBest->GetRate() / uGuns);
       else
         iStep = GUN_DEFAULT_STEP;
       int iGun = 1;
@@ -329,7 +342,7 @@ void CGameShip::TriggerPCGunshots() {
       pcBest->OnShot();
       g_pcWorld->IncShotsFired();
       g_pcGunShotsMgr->Add(this, pcBest);
-      if (pcBest->m_cFireSound.GetLength() == 0)
+      if (pcBest->m_cFireSound.GetLength() == 0u)
         pcBest->SetGrade((char)pcBest->m_iGrade);
       int iSound = g_pcSound->GetNames()->Find(&pcBest->m_cFireSound);
       g_pcSound->SetVolume(iSound, GUN_VOLUME);
@@ -347,7 +360,7 @@ void CGameShip::TriggerPCGunshots() {
         pcGun->OnShot();
         g_pcWorld->IncShotsFired();
         g_pcGunShotsMgr->Add(this, pcGun);
-        if (pcGun->m_cFireSound.GetLength() == 0)
+        if (pcGun->m_cFireSound.GetLength() == 0u)
           pcGun->SetGrade((char)pcGun->m_iGrade);
         int iSound = g_pcSound->GetNames()->Find(&pcGun->m_cFireSound);
         g_pcSound->SetVolume(iSound, GUN_VOLUME);
@@ -393,7 +406,7 @@ void CGameShip::TriggerGunshots() {
       unsigned int uGuns = m_pcSceneObj->GetGroupSize(ceSystemGun);
       int iStep;
       if (uGuns && pcGun->GetRate() != 0.0f)
-        iStep = (int)(1000.0f / pcGun->GetRate() / uGuns);
+        iStep = (int)(MS_PER_SECOND_F / pcGun->GetRate() / uGuns);
       else
         iStep = GUN_DEFAULT_STEP;
       int iGun = 1;
@@ -430,8 +443,8 @@ void CGameShip::TriggerGunshots() {
 // Takes the ship's place from its graphics when the camera follows its target,
 // else hands it over, and moves the graphics on to dwTime.
 // FUNCTION: AOA_2_8_0 0x49D910
-// ?Update2@CGameShip@@QAEXK@Z
-void CGameShip::Update2(DWORD dwTime) {
+// ?SyncModel@CGameShip@@QAEXK@Z
+void CGameShip::SyncModel(DWORD dwTime) {
   if (m_bChaseTarget) {
     CFrame* pcFrame = m_pcGfxObj->m_cNode.GetMatrix();
     m_sState.m_aafAxis[0][0] = pcFrame->m_vRight.x;
@@ -462,18 +475,18 @@ void CGameShip::Update2(DWORD dwTime) {
     cMatrix.m_vRight.x = m_sState.m_aafAxis[0][0];
     cMatrix.m_vRight.y = m_sState.m_aafAxis[1][0];
     cMatrix.m_vRight.z = m_sState.m_aafAxis[2][0];
-    cMatrix.m_fPad0c = 0.0f;
+    cMatrix.m_fUnusedRightW = 0.0f;
     cMatrix.m_vUp.x = m_sState.m_aafAxis[0][1];
     cMatrix.m_vUp.y = m_sState.m_aafAxis[1][1];
     cMatrix.m_vUp.z = m_sState.m_aafAxis[2][1];
-    cMatrix.m_fPad1c = 0.0f;
+    cMatrix.m_fUnusedUpW = 0.0f;
     cMatrix.m_vDir.x = m_sState.m_aafAxis[0][2];
     cMatrix.m_vDir.y = m_sState.m_aafAxis[1][2];
     cMatrix.m_vDir.z = m_sState.m_aafAxis[2][2];
-    cMatrix.m_fPad2c = 0.0f;
+    cMatrix.m_fUnusedDirW = 0.0f;
     ((CVector&)cMatrix.m_vPos)
         .Set(m_sState.m_vPos.x, m_sState.m_vPos.y, m_sState.m_vPos.z);
-    cMatrix.m_fPad3c = 1.0f;
+    cMatrix.m_fUnusedPosW = 1.0f;
     m_pcGfxObj->m_cNode.SetMatrix(&cMatrix, true);
     m_pcGfxObj->m_cNode.m_vVelocity.Set(
         m_sState.m_vVelocity.x, m_sState.m_vVelocity.y, m_sState.m_vVelocity.z);
@@ -489,15 +502,15 @@ void CGameShip::Reset() {
   m_bKeepInSafeZone = false;
   m_bSelfNear = false;
   m_bReportKill = false;
-  m_dwLifeEnd = 0;
+  m_dwLifeEnd = 0u;
   m_fBounty = 0.0f;
   m_bFollowsTeam = true;
   m_pcLastFlag = 0;
-  m_dwFlagTime = 0;
+  m_dwFlagTime = 0u;
   m_iCarryTime = -1;
-  m_iUnk1c8 = -1;
+  m_iUnusedCountdown = -1;
   SAFE_DELETE(m_psTerrainExtra);
-  m_dwNetId = 0;
+  m_dwNetId = 0u;
   m_pcParent = NULL;
   m_pTeam = NULL;
   m_bChaseTarget = false;
@@ -513,13 +526,13 @@ void CGameShip::Reset() {
   m_bHidden = false;
   m_pcTargetShip = NULL;
   m_pcOwner = NULL;
-  m_bUnk32d = false;
+  m_bUnusedD = false;
   m_bHitBySelf = false;
   m_bPowerup = false;
   m_dwDeathType = DEATH_DESTROYED;
-  m_cDamageLevel = 100;
-  m_dwFps = 0;
-  m_dwPing = 0;
+  m_cDamageLevel = FULL_PERCENT;
+  m_dwFps = 0u;
+  m_dwPing = 0u;
   m_iShields = 0;
   m_bHasECM = false;
   m_bHasECCM = false;
@@ -540,7 +553,7 @@ void CGameShip::Reset() {
   m_bSequentialFire = true;
   m_bFiring = false;
   m_pcAI = 0;
-  m_dwUnk2f0 = 0;
+  m_dwUnusedCountdown = 0u;
   m_bAITarget = false;
   m_fMaxShield = 1.0f;
   m_fShield = 1.0f;
@@ -551,12 +564,12 @@ void CGameShip::Reset() {
   m_pcFlag = NULL;
   m_iReturnTime = 0;
   m_cSquadName.Empty();
-  m_bUnk311 = false;
+  m_bUnusedC = false;
   m_bDocked = false;
-  m_dwNextRepair = 0;
+  m_dwNextRepair = 0u;
   m_bNearNotified = false;
   m_fSpacing = 0.0f;
-  m_iFormation = 0;
+  m_iFormation = FORMATION_NONE;
   m_iFormationSlot = 0;
   if (m_pcAutoPilot) m_pcAutoPilot->SetActive(false, NULL);
 }
@@ -566,11 +579,11 @@ void CGameShip::Reset() {
 void CGameShip::Activate() {
   if (!m_bActive) {
     m_bEnabled = true;
-    m_sState.m_bUnk108 = false;
+    m_sState.m_bUnusedC = false;
     m_bActive = true;
     g_pcWorld->UpdateWarnings(1);
     g_pcWorld->m_pParams->GetValue("DAMAGEALARMPERCENTLEVEL", &m_fDamageAlarm);
-    m_fDamageAlarm /= 100.0f;
+    m_fDamageAlarm /= PERCENT_PER_WHOLE;
   }
 }
 
@@ -629,17 +642,18 @@ void CGameShip::DoMissileImpact(CGameShip* pcObj) {
   m_bDead = true;
   if (!pcObj->m_bActive) return;
   if (pcObj->m_pcGfxObj->m_fRadius < SHAKE_MAX_RADIUS)
-    g_pcFlightEngine->Start(&pcObj->m_sState.m_sShake, 0.3f, 1.0f, 0.5f);
+    g_pcFlightEngine->Start(&pcObj->m_sState.m_sShake, MISSILE_SHAKE_STRENGTH,
+                            MISSILE_SHAKE_RATE, MISSILE_SHAKE_TIME);
   if (m_pcOwner)
     pcObj->SetAttacker(m_pcOwner->m_dwNetId);
   else
-    pcObj->SetAttacker(0);
+    pcObj->SetAttacker(0u);
   if (g_pcWorld->m_bServer) return;
   if (pcObj == g_pcWorld->GetSelf()) {
     CMissileSystemData* pcWarhead =
         (CMissileSystemData*)m_pcSceneObj->Get(ceSystemMissile);
     pcObj->DoDamage(pcWarhead->GetCracking(), pcWarhead->GetDeharm());
-    g_pcSound->SetVolume(ceSoundGUN2, 0xFF);
+    g_pcSound->SetVolume(ceSoundGUN2, SOUND_VOLUME_FULL);
     g_pcSound->SetPan(ceSoundGUN2, 0);
     g_pcSound->Play(ceSoundGUN2, false, true);
   } else if (g_pcSound->SetSoundByKinetics(
@@ -713,8 +727,8 @@ void CGameShip::DoDamage(float fDamage, float fScale) {
   }
 }
 
-#define RESPAWN_RANGE \
-  2000  // how far from its place a destroyed object comes back, on each axis
+// how far from its place a destroyed object comes back, on each axis
+#define RESPAWN_RANGE 2000
 #define DISABLED_TIME 60000  // ms, DEATH_DISABLED_TIMED
 
 // FUNCTION: AOA_2_8_0 0x49E490
@@ -724,7 +738,7 @@ bool CGameShip::DoSimpleDamage(float fDamage) {
   if (GetTerrainType() == TERRAIN_TURRET) fLoss *= TURRET_DAMAGE_SCALE;
   m_fShield -= fLoss;
   if (m_bReportKill && !g_pcWorld->m_bServer && m_iDormant == -1)
-    g_pcComm->SendShipKilled(0, this);
+    g_pcComm->SendShipKilled(0u, this);
   if (m_fShield <= 0.0f) {
     m_fShield = m_fMaxShield;
     CStr cText;
@@ -800,7 +814,7 @@ CAutoPilot* CGameShip::GetAutoPilot() {
 // FUNCTION: AOA_2_8_0 0x49E940
 // ?GetLifeLeft@CGameShip@@QAEKXZ
 DWORD CGameShip::GetLifeLeft() {
-  if (m_dwLifeEnd == 0) return 0;
+  if (m_dwLifeEnd == 0u) return 0u;
   return m_dwLifeEnd - g_pcTime->m_dwNow;
 }
 
@@ -822,7 +836,8 @@ signed char CGameShip::GetDamageLevel() {
     return m_pcSceneObj->GetLevelPercent();
   if (m_pcSceneObj && m_pcSceneObj->m_iObjClass == OBJCLASS_CAPSHIP)
     return m_pcSceneObj->GetLevelPercent();
-  if (m_bSimpleDamage) return (signed char)(m_fShield / m_fMaxShield * 100.0f);
+  if (m_bSimpleDamage)
+    return (signed char)(m_fShield / m_fMaxShield * PERCENT_PER_WHOLE);
   return m_cDamageLevel;
 }
 
@@ -831,7 +846,7 @@ signed char CGameShip::GetDamageLevel() {
 float CGameShip::GetECM() {
   if (m_bHasECM) return m_fECM;
   CShipSystem* pcSystem = m_pcSceneObj->Get(ceSystemECM);
-  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / 5.0f;
+  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / ECM_ROOT_DIVISOR;
   return 0.0f;
 }
 
@@ -840,7 +855,7 @@ float CGameShip::GetECM() {
 float CGameShip::GetECCM() {
   if (m_bHasECCM) return m_fECCM;
   CShipSystem* pcSystem = m_pcSceneObj->Get(ceSystemScanner);
-  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / 5.0f;
+  if (pcSystem) return (float)sqrt(pcSystem->m_fEnergy) / ECM_ROOT_DIVISOR;
   return 0.0f;
 }
 
@@ -854,8 +869,8 @@ void CGameShip::SetAttacker(DWORD dwNetId) {
 // FUNCTION: AOA_2_8_0 0x49EAB0
 // ?SetLifeTime@CGameShip@@QAEXK@Z
 void CGameShip::SetLifeTime(DWORD dwTime) {
-  if (dwTime == 0)
-    m_dwLifeEnd = 0;
+  if (dwTime == 0u)
+    m_dwLifeEnd = 0u;
   else
     m_dwLifeEnd = g_pcTime->m_dwNow + dwTime;
 }
@@ -870,7 +885,7 @@ void CGameShip::SetVesselNames(const char* pcVessel, const char* pcDatabase) {
 // FUNCTION: AOA_2_8_0 0x49EB10
 // ?SetName@CGameShip@@QAEXPBDH@Z
 void CGameShip::SetName(const char* pcName, int iNotify) {
-  if (g_pcWorld && iNotify == 1) {
+  if (g_pcWorld && iNotify == SETNAME_TELL_VIEWS) {
     g_pcWorld->SetObjectName(this, pcName);
     return;
   }
@@ -905,7 +920,7 @@ void CGameShip::ComputeEW() {
   float fRange = g_pcWorld->GetECCMRange(
       Distance(g_pcWorld->GetSelf()->m_sState.m_vPos, pcShip->m_sState.m_vPos),
       fECM, pcShip->m_sState.m_fSpeed, -1.0f);
-  pcSystem->m_fCap = fRange * fRange * 25.0f;
+  pcSystem->m_fCap = fRange * fRange * ECCM_ENERGY_PER_RANGE_SQ;
 }
 
 // FUNCTION: AOA_2_8_0 0x49ECA0
@@ -993,7 +1008,7 @@ void CGameShip::SetAttitudeByTeam(CTeam* pcSelfTeam) {
 void CGameShip::AllocLoadTimes(unsigned int uCount) {
   SAFE_DELETE_ARRAY(m_pdwLoadTimes);
   m_pdwLoadTimes = new DWORD[uCount];
-  for (unsigned int i = 0; i < uCount; i++) m_pdwLoadTimes[i] = 0;
+  for (unsigned int i = 0u; i < uCount; i++) m_pdwLoadTimes[i] = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x49EFC0
@@ -1076,12 +1091,12 @@ void CGameShip::UpdateSelf() {
   UpdateTimers(iTime);
   if (m_bSelfNear) {
     if (m_bInSafeZone) {
-      m_fBounty -= g_pcWorld->m_fBountyPerSecond * (iTime / 1000.0f);
+      m_fBounty -= g_pcWorld->m_fBountyPerSecond * (iTime / MS_PER_SECOND_F);
       if (m_fBounty < 0.0f) m_fBounty = 0.0f;
     } else if (m_bPrivMode)
       m_fBounty = 0.0f;
     else
-      m_fBounty += g_pcWorld->m_fBountyPerSecond * (iTime / 1000.0f);
+      m_fBounty += g_pcWorld->m_fBountyPerSecond * (iTime / MS_PER_SECOND_F);
   }
   if (m_bChaseTarget) return;
   if (m_bHeldInZone && !m_bInSafeZone) {
@@ -1115,12 +1130,12 @@ void CGameShip::UpdateSelf() {
   }
   if ((m_sState.m_dwControls & CONTROL_MATCH_SPEED) &&
       g_pcWorld->m_pcArena->GetFocusShip()) {
-    g_pcFlightEngine->Aim(&m_sState, &m_sState);
+    g_pcFlightEngine->GetNoseCosine(&m_sState, &m_sState);
     CAOATarget* pcArena = g_pcWorld->m_pcArena;
-    g_pcFlightEngine->Aim(&pcArena->GetFocusShip()->m_sState,
-                          &pcArena->GetFocusShip()->m_sState);
-    g_pcFlightEngine->Aim(&m_sState,
-                          &g_pcWorld->m_pcArena->GetFocusShip()->m_sState);
+    g_pcFlightEngine->GetNoseCosine(&pcArena->GetFocusShip()->m_sState,
+                                    &pcArena->GetFocusShip()->m_sState);
+    g_pcFlightEngine->GetNoseCosine(
+        &m_sState, &g_pcWorld->m_pcArena->GetFocusShip()->m_sState);
     m_sState.m_vWantVelocity.x =
         g_pcWorld->m_pcArena->GetFocusShip()->m_sState.m_vWantVelocity.x;
     m_sState.m_vWantVelocity.y =
@@ -1189,27 +1204,27 @@ void CGameShip::UpdateSelf() {
 // FUNCTION: AOA_2_8_0 0x49F8B0
 // ??0CPlayer@@QAE@XZ
 CPlayer::CPlayer() {
-  m_pvUnk34c = NULL;
-  m_ucLastSender = 0;
+  m_pvUnusedBuffer = NULL;
+  m_ucLastSender = 0u;
   m_pPlayer = NULL;
   m_pNet = NULL;
   m_fCareDistance = CARE_DISTANCE;
   m_pTarget = NULL;
   m_bPlayerInfoSet = false;
-  m_bUnk366 = false;
+  m_bUnusedB = false;
   m_bLostServer = false;
-  m_bUnk367 = false;
+  m_bUnusedC = false;
   m_iDisposition = DISP_HOSTILE;
   m_iDispSlot = DISPSLOT_HOSTILE;
   m_iOwnTeamSlot = DISPSLOT_ALLIED;
   m_iOtherTeamSlot = DISPSLOT_HOSTILE;
-  m_pcRetryIds = new CRecentIds(30);
+  m_pcRetryIds = new CRecentIds(RETRY_IDS_KEPT);
   m_cVersion.Format("%03d%03d%03d", g_iVersionMajor, g_iVersionMinor,
                     g_iVersionBuild);
-  m_dwActiveSquad = 0;
+  m_dwActiveSquad = 0u;
   m_pdwSquads = NULL;
-  m_uSquads = 0;
-  m_dwUnk388 = 0;
+  m_uSquads = 0u;
+  m_dwUnusedB = 0u;
   m_bPlayer = true;
   m_bSimpleDamage = false;
   m_bRetries = true;
@@ -1224,7 +1239,7 @@ CPlayer::CPlayer() {
 CPlayer::~CPlayer() {
   SAFE_DELETE(m_pNet);
   SAFE_DELETE(m_pPlayer);
-  SAFE_DELETE(m_pvUnk34c);
+  SAFE_DELETE(m_pvUnusedBuffer);
   SAFE_DELETE(m_pcRetryIds);
   SAFE_DELETE_ARRAY(m_pdwSquads);
   SAFE_DELETE(m_pvCustomVessel);
@@ -1247,24 +1262,24 @@ void CPlayer::Reset() {
   m_fCareDistance = CARE_DISTANCE;
   m_iDisposition = DISP_HOSTILE;
   m_iDispSlot = DISPSLOT_HOSTILE;
-  m_bUnk366 = false;
-  m_bUnk367 = false;
+  m_bUnusedB = false;
+  m_bUnusedC = false;
   m_bLostServer = false;
-  SAFE_DELETE(m_pvUnk34c);
+  SAFE_DELETE(m_pvUnusedBuffer);
   CGamePlayer cPlayer;
   memset(&cPlayer, 0, sizeof(cPlayer));
   sprintf(cPlayer.m_szName, "!cleared!");
   SetPlayerInfo(&cPlayer);
   if (m_pNet) m_pNet->Reset();
-  if (m_psUnk194) m_psUnk194->Reset();
+  if (m_psUnusedTable) m_psUnusedTable->Reset();
   m_iOwnTeamSlot = DISPSLOT_ALLIED;
   m_iOtherTeamSlot = DISPSLOT_HOSTILE;
   m_pcRetryIds->Reset();
-  m_dwActiveSquad = 0;
+  m_dwActiveSquad = 0u;
   SAFE_DELETE_ARRAY(m_pdwSquads);
-  m_uSquads = 0;
-  m_dwNextRepair = 0;
-  m_dwUnk388 = 0;
+  m_uSquads = 0u;
+  m_dwNextRepair = 0u;
+  m_dwUnusedB = 0u;
   m_bRetries = true;
   m_bRefitted = false;
 }
@@ -1275,19 +1290,19 @@ void CPlayer::SetSquadList(DWORD* padwSquads, int iCount) {
   SAFE_DELETE_ARRAY(m_pdwSquads);
   g_cLog.Printf("CPlayer::SetSquadList [%ld] entries", iCount);
   SAFE_DELETE_ARRAY(m_pdwSquads);
-  m_uSquads = 0;
-  m_dwActiveSquad = 0;
+  m_uSquads = 0u;
+  m_dwActiveSquad = 0u;
   if (iCount) {
     m_pdwSquads = new DWORD[iCount];
     m_uSquads = iCount;
-    for (unsigned int i = 0; i < m_uSquads; i++) {
+    for (unsigned int i = 0u; i < m_uSquads; i++) {
       g_cLog.Printf("[%ud]", padwSquads[i]);
       if (padwSquads[i] & SQUAD_ACTIVE)
         m_dwActiveSquad = padwSquads[i] & ~SQUAD_ACTIVE;
       m_pdwSquads[i] = padwSquads[i] & ~SQUAD_ACTIVE;
     }
   } else if (m_pPlayer) {
-    m_pPlayer->m_dwSquad = 0;
+    m_pPlayer->m_dwSquad = 0u;
     m_pPlayer->m_dwFlags &= ~PLAYER_SQUAD_LEADER;
   }
 }
@@ -1320,7 +1335,7 @@ void CPlayer::SetPlayerInfo(CGamePlayer* pPlayer) {
   SAFE_DELETE(m_pPlayer);
   m_pPlayer = new CGamePlayer;
   *m_pPlayer = *pPlayer;
-  SetName((const char*)m_pPlayer, 1);
+  SetName(m_pPlayer->m_szName, SETNAME_TELL_VIEWS);
   if (pPlayer->m_dwSquad) {
     SSquadData* psSquad =
         g_pcWorld->GetSquadMgr()->FindSquadById(pPlayer->m_dwSquad);

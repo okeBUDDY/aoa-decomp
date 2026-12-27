@@ -10,6 +10,8 @@
 #include "GameWndMgr.hpp"
 #include "Timer.hpp"
 
+#define DEFAULT_REPEAT_DELAY 120u  // ms
+
 extern CTimer* g_pcTime;  // 0x5E350C
 
 // The implicit destructor; the linker kept an earlier obj's copy.
@@ -30,30 +32,30 @@ CGfxWinBtn::CGfxWinBtn(const CStr& rcText) {
 // FUNCTION: AOA_2_8_0 0x4F0AF0
 // ?Init@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::Init() {
-  m_bDragX = 0;
-  m_bDragY = 0;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
   SetSizable(false, false);
-  m_bRedrawOnFocus = 1;
-  m_bEditable = 0;
-  m_bUnk4b5 = 1;
-  m_bUnk4b6 = 0;
-  m_bCanFocus = 1;
+  m_bRedrawOnFocus = 1u;
+  m_bEditable = 0u;
+  m_bUnused = 1u;
+  m_bUnusedFlag = 0u;
+  m_bCanFocus = 1u;
   m_pcDrawNotify = NULL;
   m_iState = BTN_STATE_NONE;
-  m_bTakesMouse = 0;
-  m_bDown = 0;
-  m_bHover = 0;
-  m_bRepeat = 0;
-  m_bReleaseOff = 0;
-  m_bToggle = 0;
-  m_bHasHover = 0;
-  m_bOff = 0;
-  m_dwRepeatAt = 0;
-  m_dwRepeatDelay = 120;
+  m_bTakesMouse = 0u;
+  m_bDown = 0u;
+  m_bHover = 0u;
+  m_bRepeat = 0u;
+  m_bReleaseOff = 0u;
+  m_bToggle = 0u;
+  m_bHasHover = 0u;
+  m_bOff = 0u;
+  m_dwRepeatAt = 0u;
+  m_dwRepeatDelay = DEFAULT_REPEAT_DELAY;
   m_cImages.SetSize(BTN_STATE_NONE);
-  m_cImages.Fill(0);
+  m_cImages.Fill(0u);
   m_cSrcRects.SetSize(BTN_STATE_NONE);
-  m_cSrcRects.Fill(0);
+  m_cSrcRects.Fill(0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F0BC0
@@ -154,7 +156,7 @@ void CGfxWinBtn::DrawOff() {
 void CGfxWinBtn::OnPress() {
   if (m_pcListener) m_pcListener->OnChildPressed(this);
   if (m_cListeners.m_uCount)
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
       m_cListeners.m_pacList[i]->OnPress(m_dwTag);
 }
 
@@ -163,7 +165,7 @@ void CGfxWinBtn::OnPress() {
 void CGfxWinBtn::OnRelease() {
   if (m_pcListener) m_pcListener->OnChildPressed(this);
   if (m_cListeners.m_uCount)
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
       m_cListeners.m_pacList[i]->OnRelease(m_dwTag);
 }
 
@@ -171,7 +173,7 @@ void CGfxWinBtn::OnRelease() {
 // ?OnEnter@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnEnter() {
   if (m_cListeners.m_uCount)
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
       m_cListeners.m_pacList[i]->OnEnter(m_dwTag);
 }
 
@@ -179,7 +181,7 @@ void CGfxWinBtn::OnEnter() {
 // ?OnLeave@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnLeave() {
   if (m_cListeners.m_uCount)
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++)
       m_cListeners.m_pacList[i]->OnLeave(m_dwTag);
 }
 
@@ -199,19 +201,19 @@ CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
       }
     }
   } else {
-    if (m_bRedrawOnFocus && !m_bHover && pcMouse->m_sButtons.m_bLeft != 1) {
+    if (m_bRedrawOnFocus && !m_bHover && pcMouse->m_sButtons.m_bLeft != 1u) {
       m_bHover = true;
       OnEnter();
       m_bDirty = true;
     }
-    if (!m_bRepeat || pcMouse->m_sButtons.m_bLeft != 1 ||
+    if (!m_bRepeat || pcMouse->m_sButtons.m_bLeft != 1u ||
         pcMouse->m_sLeft.m_bPressed)
-      m_dwRepeatAt = 0;
+      m_dwRepeatAt = 0u;
     bool bPress;
     if (m_bToggle)
       bPress = pcMouse->m_sLeft.m_bPressed;
     else
-      bPress = pcMouse->m_sButtons.m_bLeft == 1;
+      bPress = pcMouse->m_sButtons.m_bLeft == 1u;
     if ((!m_bDown || m_bRepeat) && bPress &&
         (!m_bRepeat || m_dwRepeatAt <= g_pcTime->m_dwNow)) {
       m_bHover = false;
@@ -228,7 +230,8 @@ CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
         OnRelease();
         return this;
       }
-    } else if (m_bDown && (pcMouse->m_sButtons.m_bLeft != 1 || m_bReleaseOff)) {
+    } else if (m_bDown &&
+               (pcMouse->m_sButtons.m_bLeft != 1u || m_bReleaseOff)) {
       m_bDown = false;
       m_bDirty = true;
       OnRelease();
@@ -264,9 +267,9 @@ void CGfxWinBtn::AddListener(IGfxBtnListener* pcListener,
                              IGfxBtnDrawNotify* pcDrawNotify) {
   if (pcListener) {
     bool bFound = false;
-    for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cListeners.GetCount(); i++)
       if (m_cListeners[i] == pcListener) bFound = true;
-    if (!bFound) m_cListeners.Add(1, &pcListener);
+    if (!bFound) m_cListeners.Add(1u, &pcListener);
   }
   if (pcDrawNotify) {
 #line 378
@@ -281,7 +284,7 @@ void CGfxWinBtn::RemoveListener(IGfxBtnListener* pcListener,
                                 IGfxBtnDrawNotify* pcDrawNotify) {
   if (pcListener) {
     bool bMatch = false;
-    for (unsigned int i = 0; i < m_cListeners.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cListeners.m_uCount; i++) {
       if (m_cListeners.m_pacList[i] == pcListener) {
         bMatch = true;
         m_cListeners.Remove(i, i);
@@ -317,7 +320,7 @@ void CGfxWinBtn::SetUpImage(CGfxWinSurface* pcImage, const SRect* prcSrc) {
 void CGfxWinBtn::SetHoverImage(CGfxWinSurface* pcImage, const SRect* prcSrc) {
   m_cImages.m_pacList[BTN_STATE_HOVER] = pcImage;
   m_cSrcRects.m_pacList[BTN_STATE_HOVER] = *prcSrc;
-  if (m_bHasHover != 1) {
+  if (m_bHasHover != 1u) {
     m_bHasHover = true;
     m_bDirty = true;
   }

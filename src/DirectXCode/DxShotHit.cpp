@@ -16,17 +16,20 @@
 #define HIT_VERTEX (D3DFVF_XYZ | D3DFVF_DIFFUSE)
 #define HIT_TEXTURE "HitFx2.tga"
 #define MAX_HIT_DIST 30000.0f
-#define HIT_LIFETIME 600    // ms
-#define HIT_FRAMES 25       // pictures in the texture, 5 by 5
-#define HIT_FRAME_TIME 630  // ms for all of them
+#define HIT_LIFETIME 600u    // ms
+#define HIT_FRAMES 25u       // pictures in the texture, 5 by 5
+#define HIT_FRAME_TIME 630u  // ms for all of them
 #define FRAME_COLUMNS 5
 #define FRAME_SIZE 0.19921875f  // in the texture
 #define HIT_HEIGHT 10.0f        // above the hull at first
 #define HIT_SINK 5.0f           // and how much it comes down in a frame
-#define MIN_SIZE 15.0f
+#define MIN_HIT_SIZE 15.0f
 #define GROWTH 120.0f
 #define MAX_DRAW_DIST 12000.0f
 #define MIN_HIT_COS 0.6246950626373291f
+#define HITS_STEP 5u                // how the lists grow
+#define SPLINTER_COLOR COLOR_WHITE  // the line that flies off
+#define SPLINTER_END_COLOR 0x88C1AEE1u
 
 // one axis of a frame
 inline void GetAxis(CVector* pvAxis, const D3DVECTOR& rvVec) {
@@ -83,17 +86,17 @@ CItemHits::CItemHits(CGfxItemBase* pcItem)
     : m_cPos(true), m_dwItemType(pcItem->m_eType) {
   Link(pcItem, m_dwItemType, true);
   m_cPos.SetSimpleCopy(true);
-  m_cPos.SetGrowBy(5);
+  m_cPos.SetGrowBy(HITS_STEP);
   m_cNormals.SetSimpleCopy(true);
-  m_cNormals.SetGrowBy(5);
+  m_cNormals.SetGrowBy(HITS_STEP);
   m_cRights.SetSimpleCopy(true);
-  m_cRights.SetGrowBy(5);
+  m_cRights.SetGrowBy(HITS_STEP);
   m_cUps.SetSimpleCopy(true);
-  m_cUps.SetGrowBy(5);
+  m_cUps.SetGrowBy(HITS_STEP);
   m_cStarts.SetSimpleCopy(true);
-  m_cStarts.SetGrowBy(5);
+  m_cStarts.SetGrowBy(HITS_STEP);
   m_cEnds.SetSimpleCopy(true);
-  m_cEnds.SetGrowBy(5);
+  m_cEnds.SetGrowBy(HITS_STEP);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x53F3E0
@@ -105,26 +108,26 @@ CItemHits::CItemHits(CGfxItemBase* pcItem)
 // ?OnUnlink@CItemHits@@UAEXKK_N@Z
 void CItemHits::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
                          bool bLast) {
-  m_cEnds.Fill(0);
+  m_cEnds.Fill(0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x53F550
 // ?Add@CItemHits@@QAEIXZ
 unsigned int CItemHits::Add() {
-  unsigned int uIndex = m_cPos.AddNew(1);
-  unsigned int uTest = m_cNormals.AddNew(1);
+  unsigned int uIndex = m_cPos.AddNew(1u);
+  unsigned int uTest = m_cNormals.AddNew(1u);
 #line 109
   AOA_ASSERT(uTest == uIndex);
-  uTest = m_cRights.AddNew(1);
+  uTest = m_cRights.AddNew(1u);
 #line 112
   AOA_ASSERT(uTest == uIndex);
-  uTest = m_cUps.AddNew(1);
+  uTest = m_cUps.AddNew(1u);
 #line 115
   AOA_ASSERT(uTest == uIndex);
-  uTest = m_cStarts.AddNew(1);
+  uTest = m_cStarts.AddNew(1u);
 #line 118
   AOA_ASSERT(uTest == uIndex);
-  uTest = m_cEnds.AddNew(1);
+  uTest = m_cEnds.AddNew(1u);
 #line 121
   AOA_ASSERT(uTest == uIndex);
   return uIndex;
@@ -134,9 +137,9 @@ unsigned int CItemHits::Add() {
 // ??0CDxShotHit@@QAE@XZ
 CDxShotHit::CDxShotHit() {
   m_pcTarget = NULL;
-  m_uActiveHitCount = 0;
+  m_uActiveHitCount = 0u;
   m_cLists.SetSize(ceListCount);
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
     DWORD dwFVF = HIT_VERTEX;
     D3DPRIMITIVETYPE eType = D3DPT_TRIANGLELIST;
     switch (i) {
@@ -230,7 +233,7 @@ inline const CVector& GetShipPos(const CGfxObj* pcGfxObj) {
 void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
   RemoveOld(dwTime);
   CVarArray<CGfxList>& rcLists = m_cLists;
-  for (unsigned int i = 0; i < rcLists.GetCount(); i++)
+  for (unsigned int i = 0u; i < rcLists.GetCount(); i++)
     rcLists.m_pacList[i].Empty();
   CGfxObj* pcSelf = g_pcWorld->GetSelf()->m_pcGfxObj;
   if (!pcSelf) return;
@@ -245,16 +248,16 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
     CGfxList* pcLines = &m_cLists[ceListLines];
     CGfxList* pcQuads = &m_cLists[ceListQuads];
     CVarArray<CVector> cPos(pcHits->m_cPos, true);
-    pcItem->m_cNode.GetMatrix()->TransformAll(&cPos[0], cPos.GetCount());
+    pcItem->m_cNode.GetMatrix()->TransformAll(&cPos[0u], cPos.GetCount());
     CVarArray<CVector> cRights(pcHits->m_cRights, false);
     CVarArray<CVector> cUps(pcHits->m_cUps, false);
     CVarArray<CVector> cNormals(pcHits->m_cNormals, false);
     pcItem->m_cNode.GetMatrix()->TransformAll(cRights.GetList(),
                                               cRights.GetCount());
-    pcItem->m_cNode.GetMatrix()->TransformAll(&cUps[0], cUps.m_uCount);
+    pcItem->m_cNode.GetMatrix()->TransformAll(&cUps[0u], cUps.m_uCount);
     pcItem->m_cNode.GetMatrix()->TransformAll(cNormals.GetList(),
                                               cNormals.GetCount());
-    for (unsigned int j = 0; j < cPos.GetCount(); j++) {
+    for (unsigned int j = 0u; j < cPos.GetCount(); j++) {
       MoveBy(cPos.GetList()[j], pcItem->GetPos());
       CVector& rvPos = cPos.GetList()[j];
       const CGfxObj* pcGfxObj = g_pcWorld->GetSelf()->m_pcGfxObj;
@@ -268,23 +271,23 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
       float fCos = vAhead.Dot(vDir);
       if (fCos < MIN_HIT_COS) continue;
       unsigned int uFirst = pcQuads->Enable(true);
-      DWORD dwColor = 0xFFFFFFFF;
-      pcQuads->SetColor(uFirst, 4, dwColor);
+      DWORD dwColor = COLOR_WHITE;
+      pcQuads->SetColor(uFirst, RECT_CORNERS, dwColor);
       const CVector& rvRight = cRights[j];
       const CVector& rvUp = cUps[j];
       int iFrame = GetHitFrame(dwTime, pcHits->m_cStarts[j]);
-      float fSize = (iFrame * (1.0f / HIT_FRAMES)) * GROWTH + MIN_SIZE;
+      float fSize = (iFrame * (1.0f / HIT_FRAMES)) * GROWTH + MIN_HIT_SIZE;
       pcQuads->SetVertex(uFirst, (rvRight.x - rvUp.x) * fSize + rvPos.x,
                          (rvRight.y - rvUp.y) * fSize + rvPos.y,
                          (rvRight.z - rvUp.z) * fSize + rvPos.z);
-      int iNext = uFirst + 1;
+      int iNext = uFirst + 1u;
       pcQuads->SetVertex(iNext, (rvUp.x + rvRight.x) * fSize + rvPos.x,
                          (rvUp.y + rvRight.y) * fSize + rvPos.y,
                          (rvUp.z + rvRight.z) * fSize + rvPos.z);
-      pcQuads->SetVertex(uFirst + 2, (rvUp.x - rvRight.x) * fSize + rvPos.x,
+      pcQuads->SetVertex(uFirst + 2u, (rvUp.x - rvRight.x) * fSize + rvPos.x,
                          (rvUp.y - rvRight.y) * fSize + rvPos.y,
                          (rvUp.z - rvRight.z) * fSize + rvPos.z);
-      pcQuads->SetVertex(uFirst + 3, rvPos.x - (rvUp.x + rvRight.x) * fSize,
+      pcQuads->SetVertex(uFirst + 3u, rvPos.x - (rvUp.x + rvRight.x) * fSize,
                          rvPos.y - (rvUp.y + rvRight.y) * fSize,
                          rvPos.z - (rvUp.z + rvRight.z) * fSize);
       int iColumn = iFrame % FRAME_COLUMNS;
@@ -292,15 +295,15 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
       float fU = iColumn * FRAME_SIZE;
       float fV = iRow * FRAME_SIZE;
       SFVFUV sEnd(fU + FRAME_SIZE, fV + FRAME_SIZE);
-      pcQuads->SetVertexUV(uFirst, 0, fU, fV);
-      pcQuads->SetVertexUV(iNext, 0, sEnd.u, fV);
-      pcQuads->SetVertexUV(uFirst + 2, 0, sEnd.u, sEnd.v);
-      pcQuads->SetVertexUV(uFirst + 3, 0, fU, sEnd.v);
+      pcQuads->SetVertexUV(uFirst, 0u, fU, fV);
+      pcQuads->SetVertexUV(iNext, 0u, sEnd.u, fV);
+      pcQuads->SetVertexUV(uFirst + 2u, 0u, sEnd.u, sEnd.v);
+      pcQuads->SetVertexUV(uFirst + 3u, 0u, fU, sEnd.v);
       MoveBack(pcHits->m_cPos[j], pcHits->m_cNormals[j] * HIT_SINK);
-      unsigned int uLine = pcLines->AddVertices(2, true);
-      pcLines->SetVertexColor(uLine, 0xFFFFFFFF);
-      iNext = uLine + 1;
-      pcLines->SetVertexColor(iNext, 0x88C1AEE1);
+      unsigned int uLine = pcLines->AddVertices(2u, true);
+      pcLines->SetVertexColor(uLine, SPLINTER_COLOR);
+      iNext = uLine + 1u;
+      pcLines->SetVertexColor(iNext, SPLINTER_END_COLOR);
       pcLines->SetVertex(uLine, rvPos);
       const CVector& rvNormal = cNormals[j];
       pcLines->SetVertex(iNext, rvNormal * (float)iFrame + rvPos);
@@ -319,8 +322,8 @@ void CDxShotHit::RemoveOld(DWORD dwTime) {
   while (pcNode) {
     CItemHits* pcHits = pcNode->m_pcItem;
     unsigned int uCount = pcHits->m_cEnds.m_uCount;
-    unsigned int uAt = 0;
-    for (unsigned int i = 0; i < uCount; i++) {
+    unsigned int uAt = 0u;
+    for (unsigned int i = 0u; i < uCount; i++) {
       if (pcHits->m_cEnds[uAt] < dwTime) {
         pcHits->Remove(uAt);
 #line 398
@@ -344,24 +347,24 @@ void CDxShotHit::Draw(IDirect3DDevice7* piDevice) {
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
   CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
     CGfxList* pcList = &m_cLists[i];
     if (pcList->GetVertexCount()) {
       if (i == ceListQuads) {
-        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-        Select(0);
+        pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        Select(0u);
       } else {
-        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-        pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+        pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
       }
-      pcList->Draw(piDevice, 0);
+      pcList->Draw(piDevice, 0u);
     }
   }
 }

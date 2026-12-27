@@ -1,5 +1,5 @@
 // Treaties page of the Squads window (IDD 0xBA, ctor 0x401000, vtable
-// 0x5929B8); same shape as the roster. Class and file names are placeholders.
+// 0x5929B8); same shape as the roster.
 #ifndef SQUADTREATYDLG_H
 #define SQUADTREATYDLG_H
 
@@ -45,16 +45,16 @@ class CSquadTreatyDlg : public CDialog,
   afx_msg void OnSquadDetails();       // 0x402810
   // Skin control events.
   void OnFind();  // 0x401FC0
-  void OnSkinEvent(LPDISPATCH pItem, long lArg, short sArg1,
-                   short sArg2);  // 0x402060
-  void OnAcceptTreaty();          // 0x402850
-  void OnBreakTreaty();           // 0x402A60
-  void OnAlliance();              // 0x402C70
-  void OnNeutrality();            // 0x402D10
-  void OnNonAggression();         // 0x402DB0
-  void OnPartnership();           // 0x402E50
-  void OnRefuseTreaty();          // 0x402EF0
-  void OnDeclareWar();            // 0x403100
+  void OnSkinDblClick(LPDISPATCH pItem, long lArg, short sArg1,
+                      short sArg2);  // 0x402060
+  void OnAcceptTreaty();             // 0x402850
+  void OnBreakTreaty();              // 0x402A60
+  void OnAlliance();                 // 0x402C70
+  void OnNeutrality();               // 0x402D10
+  void OnNonAggression();            // 0x402DB0
+  void OnPartnership();              // 0x402E50
+  void OnRefuseTreaty();             // 0x402EF0
+  void OnDeclareWar();               // 0x403100
 
   CSquadMgr* m_pcSquadMgr;  // +0x68
   CString m_strSquad;       // +0x6C

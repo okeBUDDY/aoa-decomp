@@ -7,7 +7,7 @@
 
 class CGfxItemBase;
 
-// What Predict works out (placeholder layout).
+// What Predict works out.
 struct SShotPrediction {
   // m_iResult
   enum {

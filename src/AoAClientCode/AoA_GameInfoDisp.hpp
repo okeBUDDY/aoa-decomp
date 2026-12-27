@@ -1,6 +1,6 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp (0x410B20-0x413B8F): the window with the
 // text pages about the game (contacts, notes, tutorial, briefing), picked from
-// a drop-down list. Placeholder names.
+// a drop-down list.
 #ifndef AOA_GAMEINFODISP_HPP
 #define AOA_GAMEINFODISP_HPP
 
@@ -91,6 +91,6 @@ class CGameInfoDisp : public CGfxWinBase,
   CDxSurface* m_pcImgFrame;  // +0x35C the picture
 };
 
-typedef char CGameInfoDispSizeCheck[sizeof(CGameInfoDisp) == 0x360 ? 1 : -1];
+typedef char CGameInfoDispSizeCheck[sizeof(CGameInfoDisp) == 0x360u ? 1 : -1];
 
 #endif

@@ -10,13 +10,13 @@ int CKeyInfo::s_iNextId = 1;
 // ??0CKeyInfo@@QAE@F@Z
 CKeyInfo::CKeyInfo(short sAction) {
   memset(&m_sData, 0, sizeof(m_sData));
-  m_uDownTime = 0;
+  m_uDownTime = 0u;
   m_sData.sAction = sAction;
-  m_uMask = 0;
+  m_uMask = 0u;
   m_iId = s_iNextId;
   s_iNextId++;
   m_cHats.SetSimpleCopy(true);
-  m_cHats.SetSize(4);
+  m_cHats.SetSize(JOYHAT_COUNT);
   m_cHats.SetBytes();
 }
 
@@ -26,16 +26,16 @@ unsigned int CKeyInfo::IsHatMapped(long lIndex) {
   if (lIndex >= (long)m_cHats.m_uCount) {
     g_cLog.Printf("Error (CKeyInfo::IsHatMapped) lIndex(%d) >= Max(%d)", lIndex,
                   m_cHats.m_uCount);
-    return 0;
+    return 0u;
   }
   if (lIndex < 0) {
-    unsigned int uMask = 0;
-    for (unsigned int i = 0; i < m_cHats.m_uCount; i++)
-      if (m_cHats.m_pacList[i]) uMask |= 1 << i;
+    unsigned int uMask = 0u;
+    for (unsigned int i = 0u; i < m_cHats.m_uCount; i++)
+      if (m_cHats.m_pacList[i]) uMask |= 1u << i;
     return uMask;
   }
-  if (m_cHats.m_pacList[lIndex]) return 1 << lIndex;
-  return 0;
+  if (m_cHats.m_pacList[lIndex]) return 1u << lIndex;
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4B9330
@@ -49,19 +49,19 @@ bool CKeyInfo::Compare(const CKeyInfo& rcOther, unsigned char byFlags) {
     unsigned char byOther = rcOther.m_sData.byMods;
     unsigned char byMine = m_sData.byMods;
     if ((byOther & KEYMOD_CTRL) && (byMine & KEYMOD_CTRL) == KEYMOD_CTRL)
-      byMine &= (byOther | (0xFF & ~KEYMOD_CTRL));
+      byMine &= (byOther | (0xFFu & ~KEYMOD_CTRL));
     if (byOther != byMine) return false;
   }
   if (byFlags & KEYCMP_JOYSTICK) {
-    bool bMask = (m_uMask & rcOther.m_uMask) != 0;
+    bool bMask = (m_uMask & rcOther.m_uMask) != 0u;
     bool bHats = true;
-    for (unsigned int i = 0; i < m_cHats.m_uCount; i++) {
+    for (unsigned int i = 0u; i < m_cHats.m_uCount; i++) {
       if (m_cHats.m_pacList[i] != rcOther.m_cHats.m_pacList[i]) {
         bHats = false;
         break;
       }
     }
-    if (m_uMask != 0 && !bMask) return false;
+    if (m_uMask != 0u && !bMask) return false;
     return bHats | bMask;
   }
   return true;
@@ -93,7 +93,7 @@ int CKeyInfo::GetHat(int i) { return m_cHats.m_pacList[i]; }
 // FUNCTION: AOA_2_8_0 0x4B94B0
 // ?Press@CKeyInfo@@QAEXI@Z
 void CKeyInfo::Press(unsigned int uTime) {
-  if (m_uDownTime <= 0) {
+  if (m_uDownTime <= 0u) {
     m_uDownTime = uTime;
     m_sData.byFlags |= KEYFLAG_DOWN;
   }
@@ -105,11 +105,11 @@ void CKeyInfo::Press(unsigned int uTime) {
 void CKeyInfo::Release(unsigned int uTime) {
   if (m_sData.byFlags & KEYFLAG_DOWN) {
     m_sData.iHeldTime = uTime - m_uDownTime;
-    m_uDownTime = 0;
+    m_uDownTime = 0u;
     m_sData.byFlags &= ~KEYFLAG_DOWN;
     return;
   }
-  m_uDownTime = 0;
+  m_uDownTime = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4B9500
@@ -143,13 +143,13 @@ void CKeyInfo::Read(CDataStream& rcStream) {
   if ((uHeader & ~KEYINFO_VERSION_BITS) != KEYINFO_MAGIC)
     rcStream.Rewind(sizeof(uHeader));
   rcStream.ReadData(&m_sData, sizeof(m_sData));
-  if ((uHeader & KEYINFO_VERSION_BITS) >= 1) rcStream.Read(m_uMask);
+  if ((uHeader & KEYINFO_VERSION_BITS) >= 1u) rcStream.Read(m_uMask);
   m_sData.iHeldTime = 0;
-  m_uDownTime = 0;
-  if ((uHeader & KEYINFO_VERSION_BITS) >= 2) {
+  m_uDownTime = 0u;
+  if ((uHeader & KEYINFO_VERSION_BITS) >= 2u) {
     uint32 uCount;
     rcStream.Read(uCount);
-    if (uCount != 0) {
+    if (uCount != 0u) {
       m_cHats.SetSize(uCount);
       rcStream.ReadData(m_cHats.m_pacList, m_cHats.m_uCount);
     }

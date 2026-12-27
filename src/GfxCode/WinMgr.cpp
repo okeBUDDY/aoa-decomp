@@ -10,8 +10,8 @@
 #include "GameWndMgr.hpp"
 
 // what the saved windows begin with
-#define WINMGR_MAGIC 0x8E331600
-#define WINMGR_VERSION 0x00010001
+#define WINMGR_MAGIC 0x8E331600u
+#define WINMGR_VERSION 0x00010001u
 
 // GLOBAL: AOA_2_8_0 0x5DC4EC
 int CWinMgr::s_iNextId = 1;
@@ -262,7 +262,7 @@ bool CWinMgr::Read(CDataStream* pcStream) {
   pcStream->Read(uCount);
   CStr cName;
   CGfxWin cWin(NULL);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     cName.Read(*pcStream);
     CNode* pcNode = FindName(cName.m_pcStr);
     if (!pcNode) return false;

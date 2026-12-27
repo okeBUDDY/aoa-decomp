@@ -1,6 +1,6 @@
 // Turns points in the world into points on the screen (original:
 // D:\dv\aoa\src\AoAClientCode\PointProjection.cpp, 0x47C2F0-0x47C4BF).
-// Placeholder names, but m_psK.
+// The original's names here: m_psK.
 #ifndef POINTPROJECTION_HPP
 #define POINTPROJECTION_HPP
 

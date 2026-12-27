@@ -1,5 +1,5 @@
-// A line typed into a chat window, with whom it goes to. Placeholder names; the
-// chat windows (0x423CC0, 0x4618F0) fill one and hand it to CGfxChatWin.
+// A line typed into a chat window, with whom it goes to. The chat windows
+// (0x423CC0, 0x4618F0) fill one and hand it to CGfxChatWin.
 #ifndef CHATMSG_H
 #define CHATMSG_H
 
@@ -23,7 +23,7 @@ struct SChatMsg  // 0x88 bytes
   bool m_bError;            // +0x84 m_cError is set
 };
 
-// splits a typed line; false if it can't be sent (placeholder name)
+// splits a typed line; false if it can't be sent
 bool ParseChatLine(const char* pcText, SChatMsg* psMsg);  // 0x49FFC0
 
 #endif

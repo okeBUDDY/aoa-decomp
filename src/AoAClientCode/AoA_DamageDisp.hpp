@@ -1,8 +1,7 @@
 // The window that lists what is left of the systems of a ship
 // (original: D:\dv\aoa\src\AoAClientCode\AoA_DamageDisp.cpp,
 // 0x40B3C0-0x410A80).
-// CDamageDisp and m_pcImgFrame are the original's names, the others
-// placeholders.
+// CDamageDisp and m_pcImgFrame are the original's names.
 #ifndef AOA_DAMAGEDISP_HPP
 #define AOA_DAMAGEDISP_HPP
 
@@ -28,7 +27,7 @@ struct SDamageState  // 0x14 bytes
     m_iState = ceNone;
     m_bAuto = false;
     m_bRepair = false;
-    m_sColor.SetRGB(0, 0, 0);
+    m_sColor.SetRGB(0u, 0u, 0u);
   }
 
   float m_fDamage;     // +0x00 part of it that is lost
@@ -40,11 +39,12 @@ struct SDamageState  // 0x14 bytes
 };
 
 // The colours of the damage window (m_cColors)
-#define DAMAGEDISP_AUTO_MARK \
-  0  // below the slider, where repairs begin by themselves
-#define DAMAGEDISP_THUMB_HOVER 1  // its thumb under the mouse
-#define DAMAGEDISP_THUMB_DOWN 2   // its thumb while it is dragged
-#define DAMAGEDISP_FRAME 3        // of the slider, and its bar
+// below the slider, where repairs begin by themselves
+#define DAMAGEDISP_AUTO_MARK 0u
+#define DAMAGEDISP_THUMB_HOVER 1u  // its thumb under the mouse
+#define DAMAGEDISP_THUMB_DOWN 2u   // its thumb while it is dragged
+#define DAMAGEDISP_FRAME 3u        // of the slider, and its bar
+#define DAMAGEDISP_COLORS 4u
 
 // VTABLE: AOA_2_8_0 0x593BE8 IGfxSliderNotify
 // VTABLE: AOA_2_8_0 0x593BEC IGfxTableNotify
@@ -104,7 +104,7 @@ class CDamageDisp : public CGfxWinBase,
   // IGfxSliderNotify
   virtual void OnChange(unsigned long dwTag, int iPos);  // 0x40E0E0
 
-  // small helpers of SetObject (placeholder names)
+  // small helpers of SetObject
   static void SetRow(CPtrDNode<CShipSystem>* pcNode, DWORD dwRow) {
     pcNode->SetNodeID(dwRow);
   }
@@ -120,7 +120,7 @@ class CDamageDisp : public CGfxWinBase,
   void ShowDetails(bool bShow) {
     if (m_bDetails == bShow) return;
     m_bDetails = bShow;
-    for (unsigned int i = 0; i < m_cDetailBtns.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cDetailBtns.GetCount(); i++)
       m_cDetailBtns[i].SetVisible(!bShow);
     m_cSliders[ceAutoPoint].SetVisible(bShow);
     m_cSliders[ceCurrentPoint].SetVisible(bShow);
@@ -186,7 +186,7 @@ class CDamageDisp : public CGfxWinBase,
   CSceneObj* m_pcObject;     // +0xF74
 };
 
-typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xF78 ? 1 : -1];
-typedef char SDamageStateSizeCheck[sizeof(SDamageState) == 0x14 ? 1 : -1];
+typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xF78u ? 1 : -1];
+typedef char SDamageStateSizeCheck[sizeof(SDamageState) == 0x14u ? 1 : -1];
 
 #endif

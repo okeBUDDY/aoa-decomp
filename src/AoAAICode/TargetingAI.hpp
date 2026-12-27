@@ -1,5 +1,5 @@
 // Picks targets for a ship's turrets (D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
-// The class name is from CTurretAI's log text. Placeholder member names.
+// The class name is from CTurretAI's log text.
 #ifndef TARGETINGAI_HPP
 #define TARGETINGAI_HPP
 
@@ -38,7 +38,7 @@ class CTargetSeeker {
 // A ship that the targeting knows of.
 struct STargetShip {
   STargetShip()
-      : m_pcShip(NULL), m_dwTime(0), m_bHidden(false), m_uSeekers(0) {}
+      : m_pcShip(NULL), m_dwTime(0u), m_bHidden(false), m_uSeekers(0u) {}
 
   CGameShip* m_pcShip;      // +0x00
   int m_iDistSq;            // +0x04
@@ -54,9 +54,9 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   CTargetingAI();           // 0x4E7210
   virtual ~CTargetingAI();  // slot 3, 0x4E76A0
 
-  void DropSeekers()  // the seekers forget us (placeholder name)
+  void DropSeekers()  // the seekers forget us
   {
-    for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cSeekers.GetCount(); i++)
       m_cSeekers[i]->m_pcTargeting = NULL;
   }
   void SetGfxObj(CGfxObj* pcGfx);  // 0x4E7860 links the ship's graphics object
@@ -92,7 +92,7 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
     m_cByDist.Remove(uIndex, uIndex);
   }
   void RemoveTarget(CGameShip* pcShip) {
-    for (unsigned int i = 0; i < m_cTargets.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cTargets.GetCount(); i++) {
       if (m_cTargets[i].m_pcShip == pcShip) {
         RemoveTargetAt(i);
         return;
@@ -100,14 +100,14 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
     }
   }
   STargetShip* FindTarget(CGameShip* pcShip) {
-    for (unsigned int i = 0; i < m_cTargets.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTargets.GetCount(); i++)
       if (m_cTargets[i].m_pcShip == pcShip) return &m_cTargets[i];
     return NULL;
   }
 
   void SetNow(DWORD dwNow) { m_dwNow = dwNow; }
   void AddRule(DWORD dwRule) {
-    for (unsigned int i = 0; i < m_cRules.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cRules.GetCount(); i++)
       if (m_cRules[i] == dwRule) return;
     m_cRules.Add(dwRule);
   }
@@ -121,7 +121,7 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   CRadixSort m_cByDist;                  // +0x0DC m_cTargets' distances
   CVarArray<DWORD> m_cRules;             // +0x110
   CVarArray<DWORD> m_cTeams;             // +0x124 friends
-  bool m_bUnk138;                        // +0x138
+  bool m_bUnused;                        // +0x138
   bool m_bTurrets;                       // +0x139 aims at turrets too
   bool m_bMissiles;                      // +0x13A aims at missiles too
   bool m_bAllies;                        // +0x13B ships with a script
@@ -130,9 +130,9 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   DWORD m_dwNow;                         // +0x144 of the last Update
   // +0x148 m_dwRange and what the ship flies in three seconds
   DWORD m_dwMaxGap;
-  DWORD m_dwUnk14c;            // +0x14C
+  DWORD m_dwUnusedA;           // +0x14C
   unsigned int m_uMaxSeekers;  // +0x150 on one target
-  DWORD m_dwUnk154;            // +0x154
+  DWORD m_dwUnusedB;           // +0x154
   CUpdateUser m_cUpdate;       // +0x158
   CVector m_vPos;              // +0x164 the ship's
   int m_iRadius;               // +0x170
@@ -140,6 +140,6 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   static CUpdateCounter s_cCounter;  // 0x5E42A0
 };
 
-typedef char CheckTargetingAI[sizeof(CTargetingAI) == 0x174 ? 1 : -1];
+typedef char CheckTargetingAI[sizeof(CTargetingAI) == 0x174u ? 1 : -1];
 
 #endif

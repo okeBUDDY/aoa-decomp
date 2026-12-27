@@ -3,9 +3,9 @@
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "WinTypes.hpp"
 #include "Str.hpp"
+#include "AoA_DispMgr.hpp"
 #include "AoAScene.h"
 #include "AoAGame.h"
-#include "AoA_DispMgr.hpp"
 #include "GameView.hpp"
 #include "GfxObj.hpp"
 #include "Random.hpp"
@@ -15,7 +15,6 @@
 #include "ResMgr.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "GunSystemData.hpp"
-// clang-format on
 #include "AIScript.hpp"
 #include "AoA_GameInfoDisp.hpp"
 #include "AoA_Gunshot.hpp"
@@ -29,17 +28,20 @@
 #include "Timer.hpp"
 #include "ZoneHandler.hpp"
 
+#define DEFAULT_SERVER_ADDR 0x423963D8u  // 216.99.57.66
+// clang-format on
+
 #define GUN_POD_SHOTS 100
-#define START_CARRY_TIME 2000    // ms, m_iCarryTime of a ship that starts
-#define MISSION_CHECK_TIME 1500  // ms between two looks at the mission's goals
-#define MAX_SYSTEM_ID 0x1000
+#define START_CARRY_TIME 2000     // ms, m_iCarryTime of a ship that starts
+#define MISSION_CHECK_TIME 1500u  // ms between two looks at the mission's goals
+#define MAX_SYSTEM_ID 0x1000u
 #pragma hdrstop
-#line 157 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_World.cpp"
+#line 116 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_World.cpp"
 
 extern CResMgr g_cResMgr;    // 0x5E4200
 extern CTimer* g_pcTime;     // 0x5E350C
 extern CRandom* g_pcRandom;  // 0x5E34EC
-// the last one that LoadPlayer took (placeholder name)
+// the last one that LoadPlayer took
 // GLOBAL: AOA_2_8_0 0x5E3B60
 static SLoadPlayer s_sLastLoadPlayer;
 
@@ -66,42 +68,83 @@ static SLoadPlayer s_sLastLoadPlayer;
 // SYNTHETIC: AOA_2_8_0 0x4B51D0
 // ??_G?$CClassLinker@VCAOAWorld@@@@UAEPAXI@Z
 
-#define GAME_PORT 5033  // of the server, before the preferences name one
-#define KILLER_TIME \
-  15000  // so long after a hit a death counts for who hit, in ms
-#define MAX_ACTIVE_MISSILES 16  // of one launch
-#define MAX_WORD_LEN 0x400      // GetWord
-#define NEAR_SELF_RANGE \
-  5000.0f  // IsNearSelf, in the units that the player sees
+#define GAME_PORT 5033u  // of the server, before the preferences name one
+// so long after a hit a death counts for who hit, in ms
+#define KILLER_TIME 15000u
+#define MAX_ACTIVE_MISSILES 16u  // of one launch
+#define MAX_WORD_LEN 0x400u      // GetWord
+// IsNearSelf, in the units that the player sees
+#define NEAR_SELF_RANGE 5000.0f
 #define EXPLOSION_HEARD_RANGE 5000.0f
 #define EXPLOSION_FELT_RANGE 3000.0f
-#define WARNING_RANGE \
-  20000  // a firing ship closer than this can set off the warning
+// a firing ship closer than this can set off the warning
+#define WARNING_RANGE 20000u
 #define DOCK_RANGE 1500.0f
 #define DOCK_MAX_SPEED 1000.0f
-#define NEW_SHIP_SPREAD \
-  500  // a new vessel starts so far from the middle at most
-#define AI_TARGET_RANGE 25000
+// a new vessel starts so far from the middle at most
+#define NEW_SHIP_SPREAD 500
+#define AI_TARGET_RANGE 25000u
 #define MAX_REMOVED_OBJECTS 100  // in one packet
 #define MISSILE_ALARM_WAIT 500   // ms until missiles are looked for again
-#define WARNING_SHOT_SPEED \
-  4500.0f  // of the shots that the gun warning reckons with
+// of the shots that the gun warning reckons with
+#define WARNING_SHOT_SPEED 4500.0f
 #define TORPEDO_LAUNCH_SPEED 100.0f  // added to the ship's speed
 #define MISSILE_LAUNCH_SPEED 500.0f
-#define ALARM_DELAY_PER_DIST \
-  0.04f  // ms, the missile alarm sounds faster as the missile comes nearer
+// ms, the missile alarm sounds faster as the missile comes nearer
+#define ALARM_DELAY_PER_DIST 0.04f
 #define ALARM_LEAST_DELAY 100.0f
 #define ALARM_MOST_DELAY 1000.0f
-#define WATCH_CARE_DISTANCE \
-  3000.0f  // CPlayer::m_fCareDistance while watching another ship
+// CPlayer::m_fCareDistance while watching another ship
+#define WATCH_CARE_DISTANCE 3000.0f
 #define GROUP_SPACING 1000.0f  // between the ships of a mission's group
+
+#define DEFAULT_SELF_RANGE 150000.0f
+#define UNUSED_WAIT 2000u
+#define UNUSED_LIST_GROW_BY 20u
+// the preferences when settings.aoa has none
+#define DEFAULT_EC_FALLOFF 10u
+#define DEFAULT_MAX_PINGS 5u
+#define DEFAULT_SYNC_TIME 50000u
+#define DEFAULT_CARE_DISTANCE 10000u
+#define LAST_NAME_MARK 0xFFu      // first byte of the name that ends m_ppcNames
+#define HALF_WAY 2u               // a ping goes there and back
+#define MISSILE_HIT_RADIUS 45.0f  // of any missile, with its margin
+#define KILLED_TEXT_LEN 200
+// how a near explosion shakes the own ship
+#define EXPLOSION_SHAKE_STRENGTH 0.15f
+#define EXPLOSION_SHAKE_RATE 0.9f
+#define EXPLOSION_SHAKE_TIME 0.3f
+#define NETID_KIND_SHIFT 16
+// teams with a number as their name, for ships that have none
+#define FIRST_LONER_TEAM 8000
+#define NUMBER_TEAM_LIMIT 9999
+#define NUMBER_TEAM_LEN 32
+#define TURRET_SHIELD 10.0f
+#define CHAT_LINE_MOST 0xFF
+#define COMMAND_LEAST_LEN 2u
+#define UPPER_ARG_LEN 100
+// CFlightEngine::m_fSkewDivisor, how gently a ship is set right
+#define SKEW_DIVISOR_FLIGHT 4.0f
+#define SKEW_DIVISOR_EDIT 1.0f
+#define LOCAL_AI_DIST 1000.0f  // ahead, where the command puts the ship
+#define TEST_TURRET_DIST 2000.0f
+#define DOCK_PILOT_RANGE 10.0f
+#define FARTHER_THAN_ALL 2e9f
+#define START_GAP_RADII 1.5f  // to another ship where one starts
+#define SCRIPT_TIME 30        // ms that the scripts may take per frame
+#define BRIEFING_LEN 64000
+#define PASS_WAYPOINT_RANGE -10000  // it flies through instead of stopping
+#define FULL_LOCK 100.0f
+#define ZETHI_DEFECT_SHIFT_Y 40000.0f  // beside its first waypoint
+#define FORMATION_COUNT 3
+#define FORMATION_SLOTS 30
 #define FORMATION_SPACING 500.0f
 #define WAYPOINT_FULL_SPEED 64000  // for a waypoint without a speed
 
 // FUNCTION: AOA_2_8_0 0x4A43A0
 // ??0CAOAWorld@@QAE@XZ
 CAOAWorld::CAOAWorld() {
-  m_fSelfNearRange = 150000.0f;
+  m_fSelfNearRange = DEFAULT_SELF_RANGE;
   m_pcWatchShip = NULL;
   m_lSelfShots = 0;
   m_lWatchShots = 0;
@@ -113,13 +156,13 @@ CAOAWorld::CAOAWorld() {
   m_vBeforeSpec.y = 0.0f;
   m_vBeforeSpec.z = 0.0f;
   m_dwLockedThrottle = MAX_THROTTLE;
-  m_dwSavedThrottle = 0;
+  m_dwSavedThrottle = 0u;
   m_pcWarningIndicatorNotify = NULL;
   m_ppcNames = NULL;
-  m_dwUnkddc84 = 0;
+  m_dwUnusedD = 0u;
   m_bSelfOnAI = false;
   m_bSoundOn = true;
-  m_dwUnkddc78 = 0;
+  m_dwUnusedC = 0u;
   m_bOffline = false;
   m_bTrackTerrain = false;
   m_szRemotePassword[0] = '\0';
@@ -132,8 +175,8 @@ CAOAWorld::CAOAWorld() {
   m_pPrefs = NULL;
   m_ucMaxPlayers = MAX_PLAYERS;
   m_usMaxObjects = MAX_OBJECTS;
-  m_dwUnkddb70 = 2000;
-  m_dwUnkddb74 = 2000;
+  m_dwUnusedA = UNUSED_WAIT;
+  m_dwUnusedB = UNUSED_WAIT;
   m_pcCollisions = NULL;
   if (!m_acSelf[0].m_pNet) {
     CPlayer* pcSelf = &m_acSelf[0];
@@ -145,9 +188,9 @@ CAOAWorld::CAOAWorld() {
     sPlayer.m_dwAccess = ACCESS_SUPERMOD;
     pcSelf->SetPlayerInfo(&sPlayer);
   }
-  m_cUnkddc30.m_uGrowBy = 20;
+  m_cUnusedA.m_uGrowBy = UNUSED_LIST_GROW_BY;
   strcpy(m_szObjectFile, "AoAObjects.odb");
-  strcpy(m_szUnkddbe0, "ym");
+  strcpy(m_szUnusedNation, "ym");
   m_psQueuedState = NULL;
   m_pcIgnoreList = NULL;
   m_pIdList = NULL;
@@ -159,26 +202,26 @@ CAOAWorld::CAOAWorld() {
   m_pcSpawnHdlr = NULL;
   m_dwNextSecond = g_pcTime->Now();
   m_bMissionRunning = false;
-  m_dwMissionSeconds = 0;
+  m_dwMissionSeconds = 0u;
   m_pcGameRules = NULL;
   m_bAnnounceLeader = true;
   m_fAIFastFactor = 0.0f;
-  m_bUnkddce4 = false;
-  m_bUnkddcfc = false;
+  m_bUnusedA = false;
+  m_bUnusedB = false;
   m_pcMissions = NULL;
   m_fNearRange = 0.0f;
   m_lMaxPerTeam = 0;
-  m_dwUnkddd5c = 0;
+  m_dwUnusedF = 0u;
   m_iTargetingAIs = 0;
   m_bArenaListSet = false;
   m_apcFlags[0] = NULL;
   m_apcFlags[1] = NULL;
-  m_dwNextUpdate = 0;
+  m_dwNextUpdate = 0u;
   m_iLaunchCount = 1;
   m_fTurretOcv = 1.0f;
   m_szPlayerName[0] = '\0';
   m_szSquadName[0] = '\0';
-  m_bUnkddd90 = false;
+  m_bUnusedHelpAllowed = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A4810
@@ -239,11 +282,11 @@ bool CAOAWorld::IsInWarningRange(SShipState* psShip, SShipState* psSelf) {
 // FUNCTION: AOA_2_8_0 0x4A4A20
 // ?IsNearSelf@CAOAWorld@@QAE_NPBU_D3DVECTOR@@@Z
 bool CAOAWorld::IsNearSelf(const D3DVECTOR* pvPos) {
-  float fX = (pvPos->x - GetSelf()->m_sState.m_vPos.x) / UNITS_PER_METER;
+  float fX = (pvPos->x - GetSelf()->m_sState.m_vPos.x) / UNITS_PER_METER_F;
   if (fX > NEAR_SELF_RANGE) return false;
-  float fY = (pvPos->y - GetSelf()->m_sState.m_vPos.y) / UNITS_PER_METER;
+  float fY = (pvPos->y - GetSelf()->m_sState.m_vPos.y) / UNITS_PER_METER_F;
   if (fY > NEAR_SELF_RANGE) return false;
-  float fZ = (pvPos->z - GetSelf()->m_sState.m_vPos.z) / UNITS_PER_METER;
+  float fZ = (pvPos->z - GetSelf()->m_sState.m_vPos.z) / UNITS_PER_METER_F;
   if (fZ > NEAR_SELF_RANGE) return false;
   if (fZ * fZ + fY * fY + fX * fX > NEAR_SELF_RANGE * NEAR_SELF_RANGE)
     return false;
@@ -314,22 +357,22 @@ void CAOAWorld::Init() {
     SAFE_DELETE(m_pPrefs);
     m_pPrefs = new CPrefs;
     memset(m_pPrefs, 0, sizeof(CPrefs));
-    m_pPrefs->m_ucBaseECFalloff = 10;
+    m_pPrefs->m_ucBaseECFalloff = DEFAULT_EC_FALLOFF;
     m_pPrefs->m_fBaseECDFactor = 1.0f;
-    m_pPrefs->m_ucMaxConsecutivePings = 5;
-    m_pPrefs->m_usSyncEvery = 50000;
-    m_pPrefs->m_dwMinCareDistance = 10000;
+    m_pPrefs->m_ucMaxConsecutivePings = DEFAULT_MAX_PINGS;
+    m_pPrefs->m_usSyncEvery = DEFAULT_SYNC_TIME;
+    m_pPrefs->m_dwMinCareDistance = DEFAULT_CARE_DISTANCE;
     m_pPrefs->m_bMaxPeerToPeer = false;
     m_pPrefs->m_usLocalPort = GAME_PORT;
     m_pPrefs->m_usPort = GAME_PORT;
-    m_pPrefs->m_cServerAddr.S_un.S_addr = 0x423963D8;  // 216.99.57.66
-    m_pPrefs->m_bUnk15c = true;
-    m_pPrefs->m_bUnk15f = true;
+    m_pPrefs->m_cServerAddr.S_un.S_addr = DEFAULT_SERVER_ADDR;
+    m_pPrefs->m_bUnusedA = true;
+    m_pPrefs->m_bUnusedC = true;
     m_pPrefs->m_bSaveLogin = true;
-    m_pPrefs->m_dwUnk164 = 0;
+    m_pPrefs->m_dwUnused = 0u;
     sprintf(m_pPrefs->m_acMode, "1024x768x16");
-    m_pPrefs->m_bUnk15e = true;
-    m_pPrefs->m_bUnk160 = false;
+    m_pPrefs->m_bUnusedB = true;
+    m_pPrefs->m_bUnusedD = false;
     memset(m_pPrefs->m_asOptions, 0, sizeof(m_pPrefs->m_asOptions));
     m_pPrefs->m_asOptions[HUD_CHAT].m_bOn = true;
     m_pPrefs->m_asOptions[HUD_USERS].m_bOn = true;
@@ -338,8 +381,8 @@ void CAOAWorld::Init() {
     SPrefOption* psOption = &m_pPrefs->m_asOptions[HUD_TARGET_3];
     psOption->m_bOn = true;
     // The original writes past the end of the options here, into m_acMode.
-    m_pPrefs->m_asOptions[19].m_bOn = false;
-    m_pPrefs->m_asOptions[20].m_bOn = false;
+    m_pPrefs->m_asOptions[HUD_COUNT + 3].m_bOn = false;
+    m_pPrefs->m_asOptions[HUD_COUNT + 4].m_bOn = false;
     ResetHud();
     m_pcSettings->PutData("aoa_settings", m_pPrefs, 1, sizeof(CPrefs), 1, 0);
   } else
@@ -357,11 +400,11 @@ void CAOAWorld::Init() {
     m_pcScripts->m_pcGame = this;
   }
   if (!m_pcSpawnHdlr) m_pcSpawnHdlr = new CSpawnObjectHdlr;
-  m_ucSelfSerial = 0;
+  m_ucSelfSerial = 0u;
   if (!m_pcGameRules) m_pcGameRules = new CGameRuleHdlr;
   if (!m_pcMissions) {
     m_pcMissions = new CScenarioHdlr;
-    m_pcMissions->Init("scenarios.aoa", 0);
+    m_pcMissions->Init("scenarios.aoa", 0u);
   }
   if (g_pcComm) g_pcComm->AddChatListener(this);
   m_cArenaList.Empty();
@@ -369,7 +412,7 @@ void CAOAWorld::Init() {
   m_cTerrain.Set("arena1a");
   m_cBackground.Set("spacebkgd3");
   m_bAllArenas = false;
-  m_dwUnkddd78 = 0;
+  m_dwUnusedG = 0u;
 }
 
 // Deletes what a member points to.
@@ -381,7 +424,7 @@ inline void DeletePtr(T*& rpc) {
 inline void CAOAWorld::FreeNames() {
   if (m_ppcNames) {
     int i = 0;
-    while (*(BYTE*)m_ppcNames[i] != 0xFF) {
+    while (*(BYTE*)m_ppcNames[i] != LAST_NAME_MARK) {
       delete m_ppcNames[i];
       m_ppcNames[i] = NULL;
       i++;
@@ -399,12 +442,12 @@ CAOAWorld::~CAOAWorld() {
   NotifyViews(GAMEVIEW_WORLD_GONE, 0);
   if (g_pcComm) g_pcComm->RemoveChatListener(this);
   FreeNames();
-  for (unsigned int i = 0; i < m_cTableShips.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cTableShips.m_uCount; i++) {
     RemoveObject(m_cTableShips[i]);
     delete m_cTableShips[i];
   }
   m_cTableShips.RemoveAll();
-  for (i = 0; i < m_cMissions.m_uCount; i++) delete[] m_cMissions.m_pList[i];
+  for (i = 0u; i < m_cMissions.m_uCount; i++) delete[] m_cMissions.m_pList[i];
   m_cMissions.RemoveAll();
   DeletePtr(m_pcSquadMgr);
   DeletePtr(m_pIdList);
@@ -428,11 +471,11 @@ CAOAWorld::~CAOAWorld() {
 // FUNCTION: AOA_2_8_0 0x4A59C0
 // ?UpdateView@CAOAWorld@@UAEXPAV?$CLinkedView@VCAOAWorld@@@@HH@Z
 void CAOAWorld::UpdateView(CLinkedView<CAOAWorld>* pcGenView, int iWhat,
-                           int iArg) {
+                           int iSubject) {
 #line 661
   AOA_ASSERT(pcGenView);
   CGameView* pcView = (CGameView*)pcGenView;
-  CGameShip* pShip = (CGameShip*)iArg;
+  CGameShip* pShip = (CGameShip*)iSubject;
   switch (iWhat) {
     case GAMEVIEW_OBJECT_ALLOCATED:
       pcView->OnObjectAllocated(pShip);
@@ -578,7 +621,7 @@ void CAOAWorld::AddSolicitation(SSquadInvite* psInvite) {
 void CAOAWorld::SetOffline(bool bOffline) {
   m_bOffline = bOffline;
   m_pShips->m_bOffline = bOffline;
-  m_bUnkddd90 = !bOffline;
+  m_bUnusedHelpAllowed = !bOffline;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A62F0
@@ -592,8 +635,8 @@ void CAOAWorld::ResetHud() {
   m_pPrefs->m_asOptions[HUD_TARGET_1].m_bOn = true;
   m_pPrefs->m_asOptions[HUD_TARGET_2].m_bOn = true;
   m_pPrefs->m_asOptions[HUD_TARGET_3].m_bOn = true;
-  m_pPrefs->m_asOptions[5].m_bOn = true;
-  m_pPrefs->m_asOptions[6].m_bOn = true;
+  m_pPrefs->m_asOptions[HUD_UNUSED_A].m_bOn = true;
+  m_pPrefs->m_asOptions[HUD_UNUSED_B].m_bOn = true;
   m_pPrefs->m_asOptions[HUD_RADAR].m_bOn = true;
   m_pPrefs->m_asOptions[HUD_RANGE].m_bOn = true;
   m_pPrefs->m_asOptions[HUD_GAME_INFO].m_bOn = true;
@@ -669,7 +712,7 @@ void CAOAWorld::SwapVessel(const char* pcVessel) {
 // ?SetSelfShip@CAOAWorld@@QAEXPAUSSelfShipData@@@Z
 void CAOAWorld::SetSelfShip(SSelfShipData* psData) {
   CPlayer* pcSelf;
-  if (psData->m_bySelf == 0) {
+  if (psData->m_bySelf == 0u) {
     pcSelf = GetSelf();
     m_fShieldShare = 0.0f;
     if (pcSelf->m_pcSceneObj) {
@@ -766,7 +809,7 @@ static inline CGfxKtx* GetModel(CGfxObj* pcGfxObj) {
 }
 
 static inline void SubtractPing(SShipState* psState, DWORD dwPing) {
-  psState->m_dwTime -= dwPing / 2;
+  psState->m_dwTime -= dwPing / HALF_WAY;
 }
 
 // The length as this function works it out: x first, rounded to float.
@@ -797,7 +840,7 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
   }
   pcObj->m_pcTargetShip = (CPlayer*)pcObjFiredAt;
   pcObj->m_pcOwner = (CPlayer*)pcObjFiredFrom;
-  pcObj->m_bUnk2d4 = false;
+  pcObj->m_bUnusedA = false;
   pcObj->m_bReportKill = true;
   pcObj->m_bKeepInSafeZone = true;
   const char* pcType = psMissile->m_szVesselName;
@@ -817,7 +860,8 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
     return;
   }
   if (pcObj->m_pcGfxObj)
-    pcObj->m_pcGfxObj->SetMargin(45.0f - pcObj->m_pcGfxObj->GetRadius());
+    pcObj->m_pcGfxObj->SetMargin(MISSILE_HIT_RADIUS -
+                                 pcObj->m_pcGfxObj->GetRadius());
   pcObj->m_bMissile = true;
   pcObj->SetLifeTime(pcMissile->GetLifeTime());
   CStr cName;
@@ -838,8 +882,8 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
   psState->m_vTurnNow.y = 0;
   psState->m_vTurnNow.z = 0;
   psState->m_fTurnX = psState->m_fTurnY = psState->m_fTurnZ = 0;
-  psState->m_bUnk0fc = false;
-  psState->m_bUnk0fd = false;
+  psState->m_bUnusedA = false;
+  psState->m_bUnusedB = false;
   psState->m_fEnginePower = 1.0f;
   if (m_bServer) {
     psState->m_dwTime = g_pcTime->GetNow();
@@ -879,9 +923,9 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
     psState->SetVelocity(vDir.x + psState->m_vVelocity.x,
                          vDir.y + psState->m_vVelocity.y,
                          vDir.z + psState->m_vVelocity.z);
-    psState->m_sLimits.m_usAccel = 0;
-    psState->m_dwControls = 0;
-    pcObj->Update2(g_pcTime->GetNow());
+    psState->m_sLimits.m_usAccel = 0u;
+    psState->m_dwControls = 0u;
+    pcObj->SyncModel(g_pcTime->GetNow());
     CTorpedoAI* pcAI = new CTorpedoAI;
     if (!GetAIScripts()->ObjectToAI(pcObj, NULL, pcAI, "gen_missile.scr",
                                     "scripts.aoa")) {
@@ -890,7 +934,7 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
       return;
     }
     pcAI->SetTarget(pcObjFiredAt);
-    SetMaxAccuracy(pcAI, psMissile->m_fLock / 100.0f);
+    SetMaxAccuracy(pcAI, psMissile->m_fLock / PERCENT_PER_WHOLE);
     pcAI->Launch(pcObj, pcObjFiredAt);
   } else {
     CVector vDir(pcObj->m_sState.m_vDir.x, pcObj->m_sState.m_vDir.y,
@@ -907,7 +951,7 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
     psState->SetVelocity(vDir.x + psState->m_vVelocity.x,
                          vDir.y + psState->m_vVelocity.y,
                          vDir.z + psState->m_vVelocity.z);
-    pcObj->Update2(g_pcTime->GetNow());
+    pcObj->SyncModel(g_pcTime->GetNow());
     CMissileAI* pcMissileAI = new CMissileAI;
     CObjectAI* pcAI = GetAIScripts()->ObjectToAI(
         pcObj, NULL, pcMissileAI, "gen_missile.scr", "scripts.aoa");
@@ -918,7 +962,7 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
     }
     pcAI->SetTarget(pcObjFiredAt);
     pcMissileAI->Launch(psMissile->m_wSystemId);
-    SetMaxAccuracy(pcAI, psMissile->m_fLock / 100.0f);
+    SetMaxAccuracy(pcAI, psMissile->m_fLock / PERCENT_PER_WHOLE);
     if (GetWarningNotify() && pcObjFiredAt == &m_acSelf[0])
       GetWarningNotify()->OnMissile(pcObj, g_pcTime->GetNow());
   }
@@ -947,11 +991,11 @@ void CAOAWorld::DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller) {
     if (pcKiller)
       g_pcComm->SendIHaveDied(pcKiller->m_dwNetId);
     else
-      g_pcComm->SendIHaveDied(0);
+      g_pcComm->SendIHaveDied(0u);
     m_pcDeathStats->ProcessDeathStats(GetSelf(), GetSelf()->GetPlayer());
     g_cLog.Printf("::DoHaveDiedTrivia before Update View");
     if (FindSelfByNetId(GetSelf()->m_dwKiller)) {
-      char szText[200];
+      char szText[KILLED_TEXT_LEN];
       sprintf(szText, "you have been killed by %s",
               FindSelfByNetId(GetSelf()->m_dwKiller)->m_szName);
       ShowSceneMessage(szText);
@@ -964,16 +1008,17 @@ void CAOAWorld::DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller) {
               ceSoundSHIPEXPLODE, GetSelf()->GetState(), pcKilled->GetState()))
         g_pcSound->Play(ceSoundSHIPEXPLODE, false, true);
       if (fDist < EXPLOSION_FELT_RANGE)
-        g_pcFlightEngine->Start(&GetSelf()->m_sState.m_sShake,
-                                (1.0f - fDist / EXPLOSION_HEARD_RANGE) * 0.15f,
-                                0.9f, 0.3f);
+        g_pcFlightEngine->Start(
+            &GetSelf()->m_sState.m_sShake,
+            (1.0f - fDist / EXPLOSION_HEARD_RANGE) * EXPLOSION_SHAKE_STRENGTH,
+            EXPLOSION_SHAKE_RATE, EXPLOSION_SHAKE_TIME);
     }
   }
   if (pcKilled->m_iDormant != -1) {
     g_cLog.Printf("TRACE: DoHaveDied (%s) (Dormant)", pcKilled->m_szName);
     if (pcKilled->GetGfxObj()) pcKilled->GetGfxObj()->SetEnabled(false);
     CAOATarget* pcArena = m_pcArena;
-    for (BYTE i = 0; i < pcArena->GetEntryCount(); i++) {
+    for (BYTE i = 0u; i < pcArena->GetEntryCount(); i++) {
       if (pcArena->GetEntry(i) == pcKilled)
         pcArena->ResetEntry(true, pcKilled->m_iDisposition, i);
     }
@@ -985,10 +1030,10 @@ void CAOAWorld::DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller) {
 
 // FUNCTION: AOA_2_8_0 0x4A7B40
 // ?UpdateWarnings@CAOAWorld@@QAEXH@Z
-void CAOAWorld::UpdateWarnings(int iArg) {
+void CAOAWorld::UpdateWarnings(int iUnused) {
   if (m_pcWarningIndicatorNotify == NULL) return;
   DWORD i;
-  for (i = 0; i < m_ucMaxPlayers; i++) {
+  for (i = 0u; i < m_ucMaxPlayers; i++) {
     CGfxObj* pcGfxObj = m_acSelf[i].m_pcGfxObj;
     m_acSelf[i].m_bInWarningRange = false;
     if (pcGfxObj && (DWORD)pcGfxObj->m_fDist < WARNING_RANGE &&
@@ -999,7 +1044,7 @@ void CAOAWorld::UpdateWarnings(int iArg) {
         m_pcWarningIndicatorNotify->OnShipInRange(&m_acSelf[i]);
     }
   }
-  for (i = 0; i < m_usMaxObjects; i++) {
+  for (i = 0u; i < m_usMaxObjects; i++) {
     CGfxObj* pcGfxObj = m_acShips[i].m_pcGfxObj;
     m_acShips[i].m_bInWarningRange = false;
     if (pcGfxObj && (DWORD)pcGfxObj->m_fDist < WARNING_RANGE &&
@@ -1026,7 +1071,7 @@ CGameShip* CAOAWorld::GetObject(DWORD dwId, bool bOnline) {
   bool bOffline = !bOnline;
   m_bOffline = bOffline;
   m_pShips->m_bOffline = bOffline;
-  m_bUnkddd90 = !bOffline;
+  m_bUnusedHelpAllowed = !bOffline;
   return pcSelf;
 }
 
@@ -1084,14 +1129,16 @@ CGameShip* CAOAWorld::AllocNewObject(int iType, long lIndex, DWORD dwId) {
       if (dwId)
         dwNetId = dwId;
       else
-        dwNetId = ((m_ucSelfSerial | (NETID_SHIP >> 16)) << 16) | lIndex;
+        dwNetId = ((m_ucSelfSerial | (NETID_SHIP >> NETID_KIND_SHIFT))
+                   << NETID_KIND_SHIFT) |
+                  lIndex;
       break;
     case OBJECT_TARGET:
       dwNetId = lIndex | (NETID_TABLE | SHIPID_TABLE);
       break;
     default:
       g_cLog.Printf("PANIC CAOAWorld::AllocNewObject unrecognized [%d]", iType);
-      dwNetId = 0;
+      dwNetId = 0u;
       break;
   }
   pcShip->m_dwNetId = dwNetId;
@@ -1124,7 +1171,7 @@ CGameShip* CAOAWorld::AllocNewObject(int iType, long lIndex, DWORD dwId) {
 CPlayer* CAOAWorld::AllocNewPlayer(long lIndex, DWORD dwId) {
   if (!dwId) {
     if (lIndex < 0) {
-      for (unsigned int i = 1; i < MAX_PLAYERS; i++) {
+      for (unsigned int i = 1u; i < MAX_PLAYERS; i++) {
         if (!m_acSelf[i].m_bActive) {
           lIndex = i;
           break;
@@ -1137,7 +1184,9 @@ CPlayer* CAOAWorld::AllocNewPlayer(long lIndex, DWORD dwId) {
   m_ucSelfSerial++;
   DWORD dwNetId = dwId;
   if (!dwNetId)
-    dwNetId = ((short)(m_ucSelfSerial | (NETID_SELF >> 16)) << 16) | lIndex;
+    dwNetId = ((short)(m_ucSelfSerial | (NETID_SELF >> NETID_KIND_SHIFT))
+               << NETID_KIND_SHIFT) |
+              lIndex;
   bool bNew = true;
   if ((unsigned short)lIndex == (unsigned short)m_acSelf[0].m_dwNetId) {
     lIndex = 0;
@@ -1158,7 +1207,7 @@ CPlayer* CAOAWorld::AllocNewPlayer(long lIndex, DWORD dwId) {
   pcSelf->m_dwNetId = dwNetId;
   pcSelf->Activate();
   if ((BYTE)pcSelf->m_dwNetId >= m_ucMaxPlayers)
-    m_ucMaxPlayers = (BYTE)pcSelf->m_dwNetId + 1;
+    m_ucMaxPlayers = (BYTE)pcSelf->m_dwNetId + 1u;
   if (m_pcCollisions) m_pcCollisions->OnObjectCreated(pcSelf);
   g_cLog.Printf(
       "[AllocNewPlayer]: New Player (wanted 0x%08X) Tag[%d][0x%08X] [%s]", dwId,
@@ -1171,7 +1220,7 @@ CPlayer* CAOAWorld::AllocNewPlayer(long lIndex, DWORD dwId) {
 // ?SetObjectName@CAOAWorld@@QAEXPAVCGameShip@@PBD@Z
 void CAOAWorld::SetObjectName(CGameShip* pcShip, const char* pcName) {
   if (pcShip && pcName) {
-    pcShip->SetName(pcName, 0);
+    pcShip->SetName(pcName, SETNAME_QUIET);
     NotifyViews(GAMEVIEW_OBJECT_NAME, (int)pcShip);
   }
 }
@@ -1191,7 +1240,7 @@ void CAOAWorld::SetObjectDormant(CGameShip* pcObj, int iState) {
                                     iState);
     }
   } else
-    g_pcComm->SendShipKilled(0, pcObj);
+    g_pcComm->SendShipKilled(0u, pcObj);
 }
 
 // FUNCTION: AOA_2_8_0 0x4A86E0
@@ -1210,8 +1259,8 @@ CPlayer* CAOAWorld::LoadPlayer(SLoadPlayer* psPlayer) {
                   psPlayer->m_cPlayer.m_szName);
     return pcOld;
   }
-  CPlayer* pcPlayer =
-      AllocNewPlayer(psPlayer->m_dwNetId & 0xFFFF, psPlayer->m_dwNetId);
+  CPlayer* pcPlayer = AllocNewPlayer(psPlayer->m_dwNetId & NETID_INDEX_MASK,
+                                     psPlayer->m_dwNetId);
   m_pcScripts->RemoveObject(pcPlayer);
   if (psPlayer->m_bHasPlayer) pcPlayer->SetPlayerInfo(&psPlayer->m_cPlayer);
   pcPlayer->m_sState.SetPos(psPlayer->m_fX, psPlayer->m_fY, psPlayer->m_fZ);
@@ -1250,7 +1299,7 @@ CGameShip* CAOAWorld::LoadObject(SLoadObject* psObject) {
           "MY INDEX",
           psObject->m_szName, psObject->m_dwNetId, pcShip->GetNetId());
   } else
-    pcShip = AllocNewObject(OBJECT_SHIP, -1, 0);
+    pcShip = AllocNewObject(OBJECT_SHIP, -1, 0u);
   m_pcScripts->RemoveObject(pcShip);
   SetObjectName(pcShip, psObject->m_szName);
   pcShip->SetLifeTime(psObject->m_dwTime);
@@ -1261,7 +1310,7 @@ CGameShip* CAOAWorld::LoadObject(SLoadObject* psObject) {
     m_pcteamHdlr->ObjectToTeam(pcShip, psObject->m_szTeam,
                                psObject->m_dwTeamTag);
   else
-    SetObjectToNumberTeam(pcShip, 8000);
+    SetObjectToNumberTeam(pcShip, FIRST_LONER_TEAM);
   pcShip->SetOwnTeamSlot(psObject->m_ucOwnTeamSlot);
   pcShip->SetOtherTeamSlot(psObject->m_ucOtherTeamSlot);
   pcShip->SetAttitudeByTeam(GetSelf()->GetTeam());
@@ -1338,11 +1387,11 @@ void CAOAWorld::RemovePlayer(BYTE ucSelf) {
   OnEnterSafeZone(pcSelf);
   pcSelf->Reset();
   if (pcSelf->GetGfxObj()) pcSelf->GetGfxObj()->Clear();
-  if (m_ucMaxPlayers == ucSelf + 1) {
-    for (; ucSelf > 0; ucSelf--) {
+  if (m_ucMaxPlayers == ucSelf + 1u) {
+    for (; ucSelf > 0u; ucSelf--) {
       if (m_acSelf[ucSelf].m_bActive) break;
     }
-    m_ucMaxPlayers = ucSelf + 1;
+    m_ucMaxPlayers = ucSelf + 1u;
   }
 }
 
@@ -1369,11 +1418,11 @@ void CAOAWorld::RemoveObject(CGameShip* pcShip) {
   if (pcShip->m_pcGfxObj) pcShip->m_pcGfxObj->Clear();
 
   unsigned short usShip = (unsigned short)pcShip->m_dwNetId;
-  if (m_usMaxObjects == usShip + 1) {
-    for (; usShip > 0; usShip--) {
+  if (m_usMaxObjects == usShip + 1u) {
+    for (; usShip > 0u; usShip--) {
       if (m_acShips[usShip].m_bActive) break;
     }
-    m_usMaxObjects = usShip + 1;
+    m_usMaxObjects = usShip + 1u;
   }
 }
 
@@ -1383,7 +1432,7 @@ void CAOAWorld::RemoveObjects(const DWORD* pdwIds) {
   int i = 0;
   const DWORD* pdwId = pdwIds;
   for (; i < MAX_REMOVED_OBJECTS; i++, pdwId++) {
-    if (*pdwId == 0) return;
+    if (*pdwId == 0u) return;
     CGameShip* pcShip = FindShipByNetId(*pdwId);
     if (pcShip != NULL) RemoveObject(pcShip);
   }
@@ -1394,19 +1443,19 @@ void CAOAWorld::RemoveObjects(const DWORD* pdwIds) {
 CGameShip* CAOAWorld::AddBotShip(const char* pcName, const char* szVesselName,
                                  const char* szDataBaseName, float fX, float fY,
                                  float fZ) {
-  CGameShip* pcShip = AllocNewObject(OBJECT_SHIP, 0, 0);
+  CGameShip* pcShip = AllocNewObject(OBJECT_SHIP, 0, 0u);
   pcShip->m_dwDeathType = DEATH_DISABLED_TIMED;
   pcShip->m_iBlipType = BLIP_TURRET;
-  pcShip->m_fMaxShield = 10.0f;
-  pcShip->SetShieldPercent(10.0f);
+  pcShip->m_fMaxShield = TURRET_SHIELD;
+  pcShip->SetShieldPercent(TURRET_SHIELD);
   SetObjectToBotTeam(pcShip);
   pcShip->m_iOwnTeamSlot = DISPSLOT_FRIENDLY;
   pcShip->m_iOtherTeamSlot = DISPSLOT_HOSTILE;
   pcShip->m_sState.SetPos(fX, fY, fZ);
-  pcShip->m_bUnk2e4 = false;
+  pcShip->m_bUnusedB = false;
   pcShip->SetAttitudeByTeam(GetSelf()->m_pTeam);
   pcShip->Activate();
-  pcShip->SetName(pcName, 1);
+  pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   ChangeObjectVessel(pcShip, szVesselName, szDataBaseName);
   UpdateWarnings(1);
   return pcShip;
@@ -1416,7 +1465,7 @@ CGameShip* CAOAWorld::AddBotShip(const char* pcName, const char* szVesselName,
 // ?SetMentorMode@CAOAWorld@@QAEX_N@Z
 void CAOAWorld::SetMentorMode(bool bOn) {
   if (m_acSelf[0].IsChatEnabled())
-    g_pcComm->SendSetMentorMode(0, m_acSelf[0].m_dwNetId, bOn);
+    g_pcComm->SendSetMentorMode(0u, m_acSelf[0].m_dwNetId, bOn);
 }
 
 // FUNCTION: AOA_2_8_0 0x4A99C0
@@ -1424,13 +1473,13 @@ void CAOAWorld::SetMentorMode(bool bOn) {
 void CAOAWorld::SpawnMentor(const char* pcName, const char* pcType, float fX,
                             float fY, float fZ) {
   if (GetSelf()->IsChatEnabled()) {
-    g_pcComm->SendSpawnMentorAI(0, pcName, pcType, fX, fY, fZ);
+    g_pcComm->SendSpawnMentorAI(0u, pcName, pcType, fX, fY, fZ);
     return;
   }
   OnEnterSafeZone(GetSelf());
   CGameShip* pcShip = AddAI(pcType, fX, fY, fZ, NULL);
   pcShip->m_pcOwner = GetSelf();
-  pcShip->SetName(pcName, true);
+  pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   SetObjectToBotTeam(pcShip);
 }
 
@@ -1461,7 +1510,7 @@ bool CAOAWorld::ChangeObjectGfx(CGameShip* pcShip, const char* pcName) {
     if (!pcShip->GetGfxObj()->GetMeshLink())
       NotifyViews(GAMEVIEW_OBJECT_GFX, (int)pcShip);
   }
-  pcShip->Update2(0);
+  pcShip->SyncModel(0u);
   pcGfx = pcShip->GetGfxObj();
   pcShip->GetSceneObj()->SetGfxObj(pcGfx);
   SetTargetingGfx(pcShip, pcGfx);
@@ -1489,7 +1538,7 @@ bool CAOAWorld::ChangeObjectVesselCustom(CPlayer* pcObject,
     return false;
   }
   unsigned int i;
-  for (i = 0; i < SSelfShipData::ITEMS; i++) {
+  for (i = 0u; i < SSelfShipData::ITEMS; i++) {
     if (psConfig->m_asItems[i].m_wId) {
       CShipSystem* pcSystem =
           pcSystems->GetAt(psConfig->m_asItems[i].m_bySystem);
@@ -1497,7 +1546,7 @@ bool CAOAWorld::ChangeObjectVesselCustom(CPlayer* pcObject,
         ((CMountSystemData*)pcSystem)->RemoveSlots();
     }
   }
-  for (i = 0; i < SSelfShipData::ITEMS; i++) {
+  for (i = 0u; i < SSelfShipData::ITEMS; i++) {
     m_fShieldPods = 0;
     m_fECMPods = 0;
     m_fScannerPods = 0;
@@ -1571,7 +1620,7 @@ void CAOAWorld::SetParam(SGameParam* psParam) {
   else if (strncmp(psParam->m_acName, "minlaunchdist", iLen) == 0)
     m_fMinLaunchDist = psParam->m_fValue;
   else if (strncmp(psParam->m_acName, "turretocv", iLen) == 0)
-    m_fTurretOcv = psParam->m_fValue / 100.0f;
+    m_fTurretOcv = psParam->m_fValue / PERCENT_PER_WHOLE;
   else
     g_cLog.Printf("CAOAWorld::SetParam [%s] to [%f] NOT UNDERSTOOD",
                   psParam->m_acName, psParam->m_fValue);
@@ -1595,16 +1644,16 @@ CGameShip* CAOAWorld::AddAI(const char* pcType, float fX, float fY, float fZ,
   strcpy(sObject.m_szVesselName, pcType);
   strcpy(sObject.m_szDataBaseName, "AoAObjects.odb");
   strcpy(sObject.m_szName, "Testing");
-  sObject.m_dwNetId = 0;
+  sObject.m_dwNetId = 0u;
   sObject.m_iTerrainType = TERRAIN_NONE;
-  sObject.m_dwTime = 0;
-  sObject.m_dwTeamTag = 0;
+  sObject.m_dwTime = 0u;
+  sObject.m_dwTeamTag = 0u;
   sObject.m_ucOwnTeamSlot = DISPSLOT_FRIENDLY;
   sObject.m_ucOtherTeamSlot = DISPSLOT_HOSTILE;
   sObject.m_fX = fX;
   sObject.m_fY = fY;
   sObject.m_fZ = fZ;
-  sObject.m_dwOwnerId = 0;
+  sObject.m_dwOwnerId = 0u;
   CGameShip* pcShip = LoadObject(&sObject);
   if (pcShip->m_pcSceneObj) {
     CShipSystem* pcShield = pcShip->m_pcSceneObj->FindByName("Shield");
@@ -1729,7 +1778,7 @@ void CAOAWorld::PreProcessPodAttach(CPlayer* pcObject, CSceneObj* psType) {
     case OBJCLASS_CAPSHIP:
     case OBJCLASS_MISSILE:
     case OBJCLASS_TURRET:
-    case OBJCLASS_UNK5005:
+    case OBJCLASS_UNUSED_5005:
     case OBJCLASS_MINE_POD1:
     case OBJCLASS_MINE_POD2:
     case OBJCLASS_MINE_POD3:
@@ -1799,7 +1848,7 @@ bool CAOAWorld::PreLoadObjectVessel(CGameShip* pcObject,
 }
 
 static inline void FillShield(CGameShip* pcShip) {
-  pcShip->SetShieldPercent(100.0f);
+  pcShip->SetShieldPercent(PERCENT_PER_WHOLE);
 }
 
 // FUNCTION: AOA_2_8_0 0x4AAAF0
@@ -1831,11 +1880,11 @@ bool CAOAWorld::ApplyObjectVessel(CGameShip* pcObject) {
 void CAOAWorld::ReleaseShip(CGameShip* pcShip) {
   if (!pcShip) return;
   unsigned short i;
-  for (i = 0; i < m_usMaxObjects; i++) {
+  for (i = 0u; i < m_usMaxObjects; i++) {
     if (&m_acShips[i] != pcShip && m_acShips[i].m_psMission)
       ClearNeighbours(&m_acShips[i]);
   }
-  for (i = 0; i < m_ucMaxPlayers; i++) {
+  for (i = 0u; i < m_ucMaxPlayers; i++) {
     if (&m_acSelf[i] != pcShip && m_acSelf[i].m_psMission)
       ClearNeighbours(&m_acSelf[i]);
   }
@@ -1852,7 +1901,7 @@ void CAOAWorld::ReleaseShip(CGameShip* pcShip) {
     SetObjectToBotTeam(pcOther);
     PickStartPos(pcOther);
     g_pcComm->SendTransferFlag(
-        pcOther->m_dwNetId, 0, 1, 1, pcOther->m_sState.m_vPos.x,
+        pcOther->m_dwNetId, 0u, 1u, 1u, pcOther->m_sState.m_vPos.x,
         pcOther->m_sState.m_vPos.y, pcOther->m_sState.m_vPos.z);
   }
   for (char c = 0; c < m_ucMaxPlayers; c++) {
@@ -1866,7 +1915,7 @@ void CAOAWorld::ReleaseShip(CGameShip* pcShip) {
 bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
   if (!psMsg) return false;
   if (!ParseChatLine(pcText, psMsg)) return false;
-  if (psMsg->m_iTextSize > 0xFF) return false;
+  if (psMsg->m_iTextSize > CHAT_LINE_MOST) return false;
   SChatLineMsg sLine;
   if (psMsg->m_cTarget.IsCommandOn()) {
     ProcessAsCommand(pcText);
@@ -1875,7 +1924,7 @@ bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
   if (psMsg->m_cTarget.IsAllOn())
     sLine.m_wFlags = MESSAGE_ALL;
   else {
-    unsigned int uTargets = 0;
+    unsigned int uTargets = 0u;
     unsigned int j;
     if (psMsg->m_cTarget.IsPlayersOn()) {
       sLine.m_bPlayers = true;
@@ -1886,7 +1935,7 @@ bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
           psMsg->m_cToName = pcSelf->m_szName;
         }
       }
-      for (unsigned int i = 0; i < psMsg->m_cTarget.m_cPlayerIds.m_uCount;
+      for (unsigned int i = 0u; i < psMsg->m_cTarget.m_cPlayerIds.m_uCount;
            i++) {
         CPlayer* pcSelf =
             FindSelfByNetId(psMsg->m_cTarget.m_cPlayerIds.m_pacList[i]);
@@ -1900,9 +1949,9 @@ bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
       sLine.m_bDisps = true;
       unsigned int uCount = psMsg->m_cTarget.m_cDisps.m_uCount;
       if (!uCount) return false;
-      for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+      for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
         if (!m_acSelf[i].m_bActive) continue;
-        for (j = 0; j < uCount; j++)
+        for (j = 0u; j < uCount; j++)
           if (m_acSelf[i].m_iDisposition ==
               (int)psMsg->m_cTarget.m_cDisps.m_pacList[j]) {
             sLine.AddTarget(i);
@@ -1914,10 +1963,10 @@ bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
       sLine.m_bTeams = true;
       unsigned int uCount = psMsg->m_cTarget.m_cTeamTags.m_uCount;
       if (!uCount) return false;
-      for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+      for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
         if (!m_acSelf[i].m_bActive || !m_acSelf[i].m_pTeam) continue;
         DWORD dwTag = m_acSelf[i].m_pTeam->m_dwTag;
-        for (j = 0; j < uCount; j++)
+        for (j = 0u; j < uCount; j++)
           if (dwTag == psMsg->m_cTarget.m_cTeamTags.m_pacList[j]) {
             sLine.AddTarget(i);
             uTargets++;
@@ -1933,7 +1982,7 @@ bool CAOAWorld::ProcessUserCommand(const char* pcText, SChatMsg* psMsg) {
     psMsg->m_iTargets = uTargets;
   }
   strcpy(sLine.m_acText, pcText + psMsg->m_iTextStart);
-  g_pcComm->SendChatLine(&sLine, 0);
+  g_pcComm->SendChatLine(&sLine, 0u);
   return true;
 }
 
@@ -1954,8 +2003,8 @@ const char* g_apcPowerUpName[] = {"Missile Power Up", "Shield Power +5",
 // Players may shorten them. They need at least m_dwLevel (ACCESS_*) as their
 // account's level.
 struct SAsCommand {
-  char m_szName[0x20];  // +0x00
-  DWORD m_dwLevel;      // +0x20 ACCESS_*, 0: everybody
+  char m_szName[NAME_LEN];  // +0x00
+  DWORD m_dwLevel;          // +0x20 ACCESS_*, 0: everybody
 };
 enum {
   CMD_REMOTEPASSWORD,
@@ -2046,99 +2095,98 @@ enum {
   CMD_MISSIONLOAD,
 };
 // GLOBAL: AOA_2_8_0 0x5D2028
-static SAsCommand g_asCommands[] =  // (placeholder name)
-    {
-        {"REMOTEPASSWORD", ACCESS_REF},
-        {"RESETCOMM", ACCESS_REF},
-        {"NODAM", ACCESS_REF},
-        {"ADAM", 0},
-        {"EDITT", ACCESS_MOD},
-        {"APLAIN", 0},
-        {"READT", 0},
-        {"DELT", 0},
-        {"WRITET", 0},
-        {"ALIGNT", 0},
-        {"CLEART", 0},
-        {"QT", 0},
-        {"AGUN", 0},
-        {"CLEARGUN", 0},
-        {"ANAME", 0},
-        {"TURNT", 0},
-        {"ASAFE", 0},
-        {"ATURRET", 0},
-        {"AOBJ", 0},
-        {"DEATHT", 0},
-        {"AHEAT", 0},
-        {"ARAD", 0},
-        {"ST", 0},
-        {"RELT", 0},
-        {"MUTE", 0},
-        {"IGNORE", 0},
-        {"APOWERUP", 0},
-        {"AWARP", 0},
-        {"ALINK", 0},
-        {"AFLAG", 0},
-        {"AUTO", 0},
-        {"SQUADCREATE", ACCESS_REF},
-        {"SQUADINVITE", ACCESS_REF},
-        {"SQUADUNINVITE", ACCESS_REF},
-        {"SQUADDISBAND", ACCESS_REF},
-        {"SQUADACCEPTINVITE", ACCESS_REF},
-        {"SQUADDENYINVITE", ACCESS_REF},
-        {"SQUADDENYALLINVITES", ACCESS_REF},
-        {"SQUADUNDENYALLINVITES", ACCESS_REF},
-        {"SQUADDENYSOLICITATION", ACCESS_REF},
-        {"SQUADDENYALLSOLICITATIONS", ACCESS_REF},
-        {"SQUADUNDENYALLSOLICITATIONS", ACCESS_REF},
-        {"SQUADSETLEADER", ACCESS_REF},
-        {"SQUADLEAVE", ACCESS_REF},
-        {"SQUADKICK", ACCESS_REF},
-        {"SQUADACCEPTSOLICIT", ACCESS_REF},
-        {"SQUADSOLICITINVITE", ACCESS_REF},
-        {"SQUADUNSOLICITINVITE", ACCESS_REF},
-        {"WAYPOINT", ACCESS_REF},
-        {"SCRIPTLOAD", ACCESS_REF},
-        {"MYSC", ACCESS_MOD},
-        {"MSET", ACCESS_MOD},
-        {"SQUADJOIN", ACCESS_REF},
-        {"SCTEST", ACCESS_SUPERMOD},
-        {"MOOD", 0},
-        {"MUSICVOL", 0},
-        {"LOCALAI", 0},
-        {"NOMOVE", ACCESS_MOD},
-        {"MOTD", 0},
-        {"OBJAT", ACCESS_SUPERMOD},
-        {"GETMOTDLIST", ACCESS_MOD},
-        {"DELETEMOTD", ACCESS_MOD},
-        {"ADDMOTD", ACCESS_MOD},
-        {"RENUMBERMOTD", ACCESS_MOD},
-        {"SHOTTRACK", ACCESS_MOD},
-        {"SQUADDELETE", ACCESS_REF},
-        {"SQUADLIST", ACCESS_REF},
-        {"SQUADRETIRE", ACCESS_COACH},
-        {"SQUADPURGE", ACCESS_MOD},
-        {"LOCALSTAT", ACCESS_REF},
-        {"MP3", 0},
-        {"CLIP", ACCESS_MOD},
-        {"DOCK", 0},
-        {"SCENE", ACCESS_SUPERMOD},
-        {"MDOCK", ACCESS_SUPERMOD},
-        {"MWARP", ACCESS_SUPERMOD},
-        {"MTRAN", ACCESS_SUPERMOD},
-        {"DMARK", ACCESS_SUPERMOD},
-        {"NAV", ACCESS_SUPERMOD},
-        {"NEXT", ACCESS_SUPERMOD},
-        {"TESTSQUADS", ACCESS_SUPERMOD},
-        {"NEWSCENE", ACCESS_SUPERMOD},
-        {"GETROSTER", ACCESS_SUPERMOD},
-        {"MISSIONJOIN", 0},
-        {"MISSIONLIST", 0},
-        {"MISSIONLOAD", 0},
-        {"nul", 0},
+static SAsCommand g_asCommands[] = {
+    {"REMOTEPASSWORD", ACCESS_REF},
+    {"RESETCOMM", ACCESS_REF},
+    {"NODAM", ACCESS_REF},
+    {"ADAM", 0},
+    {"EDITT", ACCESS_MOD},
+    {"APLAIN", 0},
+    {"READT", 0},
+    {"DELT", 0},
+    {"WRITET", 0},
+    {"ALIGNT", 0},
+    {"CLEART", 0},
+    {"QT", 0},
+    {"AGUN", 0},
+    {"CLEARGUN", 0},
+    {"ANAME", 0},
+    {"TURNT", 0},
+    {"ASAFE", 0},
+    {"ATURRET", 0},
+    {"AOBJ", 0},
+    {"DEATHT", 0},
+    {"AHEAT", 0},
+    {"ARAD", 0},
+    {"ST", 0},
+    {"RELT", 0},
+    {"MUTE", 0},
+    {"IGNORE", 0},
+    {"APOWERUP", 0},
+    {"AWARP", 0},
+    {"ALINK", 0},
+    {"AFLAG", 0},
+    {"AUTO", 0},
+    {"SQUADCREATE", ACCESS_REF},
+    {"SQUADINVITE", ACCESS_REF},
+    {"SQUADUNINVITE", ACCESS_REF},
+    {"SQUADDISBAND", ACCESS_REF},
+    {"SQUADACCEPTINVITE", ACCESS_REF},
+    {"SQUADDENYINVITE", ACCESS_REF},
+    {"SQUADDENYALLINVITES", ACCESS_REF},
+    {"SQUADUNDENYALLINVITES", ACCESS_REF},
+    {"SQUADDENYSOLICITATION", ACCESS_REF},
+    {"SQUADDENYALLSOLICITATIONS", ACCESS_REF},
+    {"SQUADUNDENYALLSOLICITATIONS", ACCESS_REF},
+    {"SQUADSETLEADER", ACCESS_REF},
+    {"SQUADLEAVE", ACCESS_REF},
+    {"SQUADKICK", ACCESS_REF},
+    {"SQUADACCEPTSOLICIT", ACCESS_REF},
+    {"SQUADSOLICITINVITE", ACCESS_REF},
+    {"SQUADUNSOLICITINVITE", ACCESS_REF},
+    {"WAYPOINT", ACCESS_REF},
+    {"SCRIPTLOAD", ACCESS_REF},
+    {"MYSC", ACCESS_MOD},
+    {"MSET", ACCESS_MOD},
+    {"SQUADJOIN", ACCESS_REF},
+    {"SCTEST", ACCESS_SUPERMOD},
+    {"MOOD", 0},
+    {"MUSICVOL", 0},
+    {"LOCALAI", 0},
+    {"NOMOVE", ACCESS_MOD},
+    {"MOTD", 0},
+    {"OBJAT", ACCESS_SUPERMOD},
+    {"GETMOTDLIST", ACCESS_MOD},
+    {"DELETEMOTD", ACCESS_MOD},
+    {"ADDMOTD", ACCESS_MOD},
+    {"RENUMBERMOTD", ACCESS_MOD},
+    {"SHOTTRACK", ACCESS_MOD},
+    {"SQUADDELETE", ACCESS_REF},
+    {"SQUADLIST", ACCESS_REF},
+    {"SQUADRETIRE", ACCESS_COACH},
+    {"SQUADPURGE", ACCESS_MOD},
+    {"LOCALSTAT", ACCESS_REF},
+    {"MP3", 0},
+    {"CLIP", ACCESS_MOD},
+    {"DOCK", 0},
+    {"SCENE", ACCESS_SUPERMOD},
+    {"MDOCK", ACCESS_SUPERMOD},
+    {"MWARP", ACCESS_SUPERMOD},
+    {"MTRAN", ACCESS_SUPERMOD},
+    {"DMARK", ACCESS_SUPERMOD},
+    {"NAV", ACCESS_SUPERMOD},
+    {"NEXT", ACCESS_SUPERMOD},
+    {"TESTSQUADS", ACCESS_SUPERMOD},
+    {"NEWSCENE", ACCESS_SUPERMOD},
+    {"GETROSTER", ACCESS_SUPERMOD},
+    {"MISSIONJOIN", 0},
+    {"MISSIONLIST", 0},
+    {"MISSIONLOAD", 0},
+    {"nul", 0},
 };
 
 // The names of the parameters with the passwords of the special ranks. Nothing
-// in the exe reads them (placeholder names).
+// in the exe reads them.
 // GLOBAL: AOA_2_8_0 0x5D2C64
 static char* s_apcRankPasswords[] = {"CommandPasswordCoach",
                                      "CommandPasswordRef",
@@ -2147,7 +2195,7 @@ static char* s_apcRankPasswords[] = {"CommandPasswordCoach",
                                      "LAST",
                                      ""};
 // GLOBAL: AOA_2_8_0 0x5D2C7C
-static int s_iUnk5d2c7c = 1;
+static int s_iUnusedOne = 1;
 char* GetWord(int iWord, const char* pcLine, char* pcWord,
               unsigned int uMax);  // 0x56D690
 #define MAX_CANDIDATES 10
@@ -2163,7 +2211,7 @@ inline void CAOAWorld::AddTargetOnlyObject(const char* pcVessel,
     return;
   }
   CGameShip* pcShip =
-      AllocNewObject(OBJECT_TARGET, m_cTableShips.GetCount(), 0);
+      AllocNewObject(OBJECT_TARGET, m_cTableShips.GetCount(), 0u);
   if (!pcShip) {
     g_cLog.Printf(
         "WARNING CAOAWorld::AddTargetOnlyObject Could not get Object [%s][%s]",
@@ -2193,7 +2241,7 @@ inline void CAOAWorld::SwitchToNewScene(const char* pcScene) {
 // FUNCTION: AOA_2_8_0 0x4AB250
 // ?ProcessAsCommand@CAOAWorld@@QAEXPBD@Z
 void CAOAWorld::ProcessAsCommand(const char* pcText) {
-  char acLine[256];
+  char acLine[TEXT_LEN];
   memset(acLine, 0, sizeof(acLine));
   strcpy(acLine, pcText);
   if (acLine[0] != '@' && acLine[0] != '/') {
@@ -2204,7 +2252,7 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
   int i;
   for (i = 1; acLine[i] != ' ' && acLine[i] != '\0'; i++)
     acLine[i] = toupper(acLine[i]);
-  if (strlen(acLine + 1) < 2) return;
+  if (strlen(acLine + 1) < COMMAND_LEAST_LEN) return;
   int iLen = strlen(GetWord(0, acLine + 1, NULL, MAX_WORD_LEN));
   int iFound = 0;
   if (!GetSelf()->GetPlayer()) {
@@ -2223,11 +2271,11 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
     }
   }
   if (!iFound) {
-    g_pcComm->SendRemoteCommand(acLine + 1, m_szRemotePassword, 0);
+    g_pcComm->SendRemoteCommand(acLine + 1, m_szRemotePassword, 0u);
     return;
   }
   if (iFound > 1) {
-    char acMessage[256];
+    char acMessage[TEXT_LEN];
     sprintf(acMessage, "\"%s\" ambiguous, candidates are:",
             GetWord(0, acLine + 1, NULL, MAX_WORD_LEN));
     for (i = 0; i < iFound; i++) {
@@ -2248,33 +2296,33 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
   int aiArgs[MAX_ARGS];
   float afArgs[MAX_ARGS];
   float fValue;
-  i = strlen(GetWord(0, acLine + 1, NULL, MAX_WORD_LEN)) + 1;
+  i = strlen(GetWord(0, acLine + 1, NULL, MAX_WORD_LEN)) + 1u;
   while (i < (int)strlen(acLine) && isspace(acLine[i])) i++;
   strcpy(acText, acLine + i);
   int iArgs = 0;
   memset(aiArgs, MAX_ARGS, sizeof(aiArgs));
   memset(afArgs, MAX_ARGS, sizeof(afArgs));
-  if (*GetWord(0, acLine + 1, acArg0, MAX_ARG_LEN - 1)) {
+  if (*GetWord(0, acLine + 1, acArg0, MAX_ARG_LEN - 1u)) {
     aiArgs[0] = atoi(acArg0);
     afArgs[0] = (float)atof(acArg0);
     iArgs = 1;
   }
-  if (*GetWord(1, acLine + 1, acArg1, MAX_ARG_LEN - 1)) {
+  if (*GetWord(1, acLine + 1, acArg1, MAX_ARG_LEN - 1u)) {
     aiArgs[1] = atoi(acArg1);
     afArgs[1] = (float)atof(acArg1);
     iArgs = 2;
   }
-  if (*GetWord(2, acLine + 1, acArg2, MAX_ARG_LEN - 1)) {
+  if (*GetWord(2, acLine + 1, acArg2, MAX_ARG_LEN - 1u)) {
     aiArgs[2] = atoi(acArg2);
     afArgs[2] = (float)atof(acArg2);
     iArgs = 3;
   }
-  if (*GetWord(3, acLine + 1, acArg3, MAX_ARG_LEN - 1)) {
+  if (*GetWord(3, acLine + 1, acArg3, MAX_ARG_LEN - 1u)) {
     aiArgs[3] = atoi(acArg3);
     afArgs[3] = (float)atof(acArg3);
     iArgs = 4;
   }
-  char acUpper[100];
+  char acUpper[UPPER_ARG_LEN];
   CGameShip* pcShip = NULL;
   for (i = 0; i < (int)strlen(acArg1); i++) acUpper[i] = toupper(acArg1[i]);
   acUpper[i] = '\0';
@@ -2320,9 +2368,9 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
     case CMD_REMOTEPASSWORD:
       if (iArgs >= 2) {
         strcpy(m_szRemotePassword, acText);
-        g_pcComm->SendRemotePassword(0, m_szRemotePassword, 0, 0);
+        g_pcComm->SendRemotePassword(0u, m_szRemotePassword, 0u, 0u);
       } else if (iArgs == 1)
-        g_pcComm->SendRemoteLogout(0, 0);
+        g_pcComm->SendRemoteLogout(0u, 0u);
       break;
     case CMD_RESETCOMM:
       g_cLog.Printf("Resetting comm Stats");
@@ -2336,14 +2384,14 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
     case CMD_EDITT:
       if (m_bTrackTerrain) {
         m_bTrackTerrain = false;
-        g_pcFlightEngine->m_fSkewDivisor = 4.0f;
+        g_pcFlightEngine->m_fSkewDivisor = SKEW_DIVISOR_FLIGHT;
         ShowSceneMessage("you are no longer in edit mode");
       } else if (!m_bOffline &&
                  GetSelf()->GetPlayer()->GetAccess() <= ACCESS_REF)
         ShowSceneMessage("edit mode not allowed -management");
       else {
         m_bTrackTerrain = true;
-        g_pcFlightEngine->m_fSkewDivisor = 1.0f;
+        g_pcFlightEngine->m_fSkewDivisor = SKEW_DIVISOR_EDIT;
         ShowSceneMessage("you are in edit mode");
       }
       break;
@@ -2820,7 +2868,7 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
       break;
     case CMD_LOCALAI:
       AddAI(acText, GetSelf()->m_sState.m_vPos.x, GetSelf()->m_sState.m_vPos.y,
-            GetSelf()->m_sState.m_vPos.z + 1000.0f, NULL);
+            GetSelf()->m_sState.m_vPos.z + LOCAL_AI_DIST, NULL);
       break;
     case CMD_NOMOVE:
       if (GetSelf()->m_bImmobile) {
@@ -2858,7 +2906,7 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
       strcpy(sObject.m_szName, "TurretTest");
       sObject.m_fX = GetSelf()->m_sState.m_vPos.x;
       sObject.m_fY = GetSelf()->m_sState.m_vPos.y;
-      sObject.m_fZ = GetSelf()->m_sState.m_vPos.z + 2000.0f;
+      sObject.m_fZ = GetSelf()->m_sState.m_vPos.z + TEST_TURRET_DIST;
       LoadObject(&sObject);
     } break;
     case CMD_GETMOTDLIST:
@@ -3021,9 +3069,9 @@ void CAOAWorld::ProcessAsCommand(const char* pcText) {
     case CMD_MISSIONLOAD:
       g_cLog.Printf("%s", m_bServer ? "true" : "false");
       if (m_bOffline)
-        LoadMission(acText, 0);
+        LoadMission(acText, 0u);
       else
-        g_pcComm->SendRemoteCommand(acLine + 1, m_szRemotePassword, 0);
+        g_pcComm->SendRemoteCommand(acLine + 1, m_szRemotePassword, 0u);
       break;
   }
 done:;
@@ -3053,7 +3101,7 @@ void CAOAWorld::Update() {
   if (m_pcCollisions) m_pcCollisions->Update();
   CGameShip* pcTarget = g_pcScene->m_pcPilot->m_pTarget;
   if (pcTarget && pcTarget->m_iTerrainType == TERRAIN_DOCK)
-    g_pcScene->SetPilotRange(10.0f);
+    g_pcScene->SetPilotRange(DOCK_PILOT_RANGE);
   bool bDocked = GetSelf()->m_bDocked;
   if (bDocked && !pcTarget) {
     // the body of UnDockObject, repeated here
@@ -3084,7 +3132,7 @@ void CAOAWorld::Update() {
     g_pcComm->SendQuitToStation(GetSelf(), pcTarget->m_szName);
     return;
   }
-  for (unsigned short i = 0; i < m_usMaxObjects; i++) {
+  for (unsigned short i = 0u; i < m_usMaxObjects; i++) {
     if (m_acShips[i].m_iTerrainType == TERRAIN_DOCK &&
         m_acShips[i].m_pcGfxObj &&
         m_acShips[i].m_pcGfxObj->m_fDist < m_fNearRange &&
@@ -3187,7 +3235,7 @@ void CAOAWorld::SetObjectToBotTeam(CGameShip* pcShip) {
   strcpy(sRequest.m_szTeam, "bot");
   sRequest.m_bEnabled = true;
   if (!pTeam)
-    sRequest.m_dwTeamTag = 0;
+    sRequest.m_dwTeamTag = 0u;
   else
     sRequest.m_dwTeamTag = pTeam->m_dwTag;
   ObjectToTeam(&sRequest);
@@ -3201,10 +3249,10 @@ void CAOAWorld::SetAllAttitudesByTeam(CTeam* pcTeam) {
     return;
   }
   unsigned int i;
-  for (i = 1; i < m_ucMaxPlayers; i++) {
+  for (i = 1u; i < m_ucMaxPlayers; i++) {
     if (m_acSelf[i].m_bActive) m_acSelf[i].SetAttitudeByTeam(pcTeam);
   }
-  for (i = 0; i < m_usMaxObjects; i++) {
+  for (i = 0u; i < m_usMaxObjects; i++) {
     CGameShip* pcShip = &m_acShips[i];
     if (pcShip->m_bActive && pcShip->m_bFollowsTeam) {
       if ((!m_pcScripts->FindParams(pcShip) ||
@@ -3218,16 +3266,16 @@ void CAOAWorld::SetAllAttitudesByTeam(CTeam* pcTeam) {
 // FUNCTION: AOA_2_8_0 0x4AF590
 // ?OnEnterSafeZone@CAOAWorld@@QAEXPAVCPlayer@@@Z
 void CAOAWorld::OnEnterSafeZone(CPlayer* pcSelf) {
-  for (unsigned short i = 0; i < m_usMaxObjects; i++) {
+  for (unsigned short i = 0u; i < m_usMaxObjects; i++) {
     CGameShip* pcShip = GetShip(i);
     if (pcShip->m_pcOwner == pcSelf && pcShip->m_bKeepInSafeZone == false) {
       pcShip->m_bDead = true;
       if (m_bServer) {
-        for (BYTE j = 1; j < m_ucMaxPlayers; j++) {
+        for (BYTE j = 1u; j < m_ucMaxPlayers; j++) {
           g_pcComm->SendRemoveObject(j, i);
         }
       } else {
-        g_pcComm->SendShipKilled(0, pcShip);
+        g_pcComm->SendShipKilled(0u, pcShip);
       }
     }
   }
@@ -3302,7 +3350,7 @@ void CAOAWorld::ProcessHitFlag(SHitFlag* psHit) {
 void CAOAWorld::CheckSelfNear() {
   if (m_bServer) return;
   GetSelf()->m_bSelfNear = false;
-  for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+  for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
     if (m_acSelf[i].m_bActive &&
         GetSelf()->m_sState.DistanceTo(&m_acSelf[i].m_sState) <
             m_fSelfNearRange) {
@@ -3328,8 +3376,8 @@ void CAOAWorld::ToggleInvulnerable() {
 // ?PlayLockWarning@CAOAWorld@@QAEHXZ
 int CAOAWorld::PlayLockWarning() {
   int iCount = 0;
-  float fNearest = 2e9f;
-  for (unsigned short i = 0; i < m_usMaxObjects; i++) {
+  float fNearest = FARTHER_THAN_ALL;
+  for (unsigned short i = 0u; i < m_usMaxObjects; i++) {
     CGameShip* pcShip = &m_acShips[i];
     if (pcShip->m_bActive && pcShip->m_bMissile &&
         pcShip->m_pcTargetShip == GetSelf()) {
@@ -3394,7 +3442,7 @@ void CAOAWorld::PickStartPos(CGameShip* pcShip) {
       if (pcOther->GetGfxObj()) {
         float fRadius = pcOther->GetGfxObj()->m_fRadius;
         if (pcShip->GetState()->DistanceTo(pcOther->GetState()) <
-            fRadius * 1.5f) {
+            fRadius * START_GAP_RADII) {
           bTaken = true;
           break;
         }
@@ -3414,7 +3462,7 @@ void CAOAWorld::ProcessTransferFlag(STransferFlag* psTransfer) {
   }
   pcFlag->SetEnabled(psTransfer->m_bShow != 0);
   if (!psTransfer->m_bShow) {
-    for (BYTE i = 0; i < m_pcArena->m_ucEntries; i++) {
+    for (BYTE i = 0u; i < m_pcArena->m_ucEntries; i++) {
       if (m_pcArena->GetEntry(i) == pcFlag) {
         if (pcHolder == GetSelf())
           m_pcArena->SetTarget(NULL, i);
@@ -3455,7 +3503,7 @@ void CAOAWorld::ProcessTransferFlag(STransferFlag* psTransfer) {
     strcpy(sTeam.m_szTeam, "bot");
     sTeam.m_bEnabled = true;
     if (!pcTeam)
-      sTeam.m_dwTeamTag = 0;
+      sTeam.m_dwTeamTag = 0u;
     else
       sTeam.m_dwTeamTag = pcTeam->m_dwTag;
     ObjectToTeam(&sTeam);
@@ -3539,13 +3587,13 @@ void CAOAWorld::UnDockObject(CGameShip* pcObj) {
 void CAOAWorld::SetArenaList(SArenaListEntry* psEntries, unsigned int uCount) {
   m_cArenaList.Empty();
   m_bAllArenas = false;
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     if (!strcmp(psEntries[i].m_szName, "_all")) {
       m_bAllArenas = true;
       m_bArenaListSet = true;
       return;
     }
-    m_cArenaList.Add(1, &psEntries[i]);
+    m_cArenaList.Add(1u, &psEntries[i]);
   }
   m_bArenaListSet = true;
 }
@@ -3554,7 +3602,7 @@ void CAOAWorld::SetArenaList(SArenaListEntry* psEntries, unsigned int uCount) {
 // ?FindArenas@CAOAWorld@@QAEPAV?$CVarArray@USArenaListEntry@@@@AAVCStr@@@Z
 CVarArray<SArenaListEntry>* CAOAWorld::FindArenas(CStr& rcServer) {
   m_cFoundArenas.Empty();
-  for (unsigned int i = 0; i < m_cArenaList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cArenaList.m_uCount; i++) {
     if (rcServer.Compare(m_cArenaList[i].m_szServer, true))
       m_cFoundArenas.Add(m_cArenaList[i]);
   }
@@ -3571,11 +3619,11 @@ CGameShip* CAOAWorld::GetTableShip(DWORD i) {
 // FUNCTION: AOA_2_8_0 0x4B0A10
 // ?SetObjectToNumberTeam@CAOAWorld@@QAEXPAVCGameShip@@H@Z
 void CAOAWorld::SetObjectToNumberTeam(CGameShip* pcShip, int iNumber) {
-  char szTeam[32];
-  for (; iNumber < 9999; iNumber++) {
+  char szTeam[NUMBER_TEAM_LEN];
+  for (; iNumber < NUMBER_TEAM_LIMIT; iNumber++) {
     sprintf(szTeam, "%d", iNumber);
     if (!m_pcteamHdlr->Find(szTeam)) {
-      SetObjectTeam(pcShip, szTeam, 0);
+      SetObjectTeam(pcShip, szTeam, 0u);
       return;
     }
   }
@@ -3587,7 +3635,7 @@ void CAOAWorld::FindNewTeamLeader(CTeam* pcTeam, CGameShip* pcOld) {
   if (!IsServer() || !pcTeam) return;
   if (pcOld && pcOld != pcTeam->m_pcOwner) return;
   pcTeam->m_pcOwner = NULL;
-  for (DWORD i = 1; i < GetSelfCount(); i++) {
+  for (DWORD i = 1u; i < GetSelfCount(); i++) {
     CPlayer* pcSelf = &m_acSelf[i];
     if (pcSelf->m_bActive && pcSelf->m_pTeam == pcTeam && pcSelf != pcOld) {
       pcTeam->m_pcOwner = pcSelf;
@@ -3600,7 +3648,7 @@ void CAOAWorld::FindNewTeamLeader(CTeam* pcTeam, CGameShip* pcOld) {
         g_pcComm->SystemMessage(cMsg.Str(), (BYTE)pcSelf->m_dwNetId);
         cMsg.Format("%s is now Wingleader of %s", pcSelf->m_szName,
                     pcTeam->m_szName);
-        for (BYTE j = 1; j < GetSelfCount(); j++) {
+        for (BYTE j = 1u; j < GetSelfCount(); j++) {
           if (m_acSelf[j].m_bActive && j != i)
             g_pcComm->AttentionMessage(cMsg.Str(), j);
         }
@@ -3617,7 +3665,7 @@ void CAOAWorld::FindNewTeamLeader(CTeam* pcTeam, CGameShip* pcOld) {
 // $E
 // GLOBAL: AOA_2_8_0 0x5E3D58
 static CTeam s_cErrTeam;
-// 0x5E3D90 nothing in the exe refers to it (placeholder name)
+// 0x5E3D90 nothing in the exe refers to it
 DWORD g_dwUnused1;
 
 // FUNCTION: AOA_2_8_0 0x4B0CC0
@@ -3681,10 +3729,10 @@ void CAOAWorld::SetupSpecMode(CPlayer* pcSelf, CGameShip* pcTarget, bool bOn) {
   if (bOn) {
     g_pcSound->Stop(ceSoundBACK1);
     if (pcSelf == GetSelf())
-      g_pcComm->SendSpecMode(0, bOn, pcTarget->m_dwNetId, GetSelf());
+      g_pcComm->SendSpecMode(0u, bOn, pcTarget->m_dwNetId, GetSelf());
     pcSelf->m_fCareDistance = WATCH_CARE_DISTANCE;
   } else {
-    if (pcSelf == GetSelf()) g_pcComm->SendSpecMode(0, false, 0, GetSelf());
+    if (pcSelf == GetSelf()) g_pcComm->SendSpecMode(0u, false, 0u, GetSelf());
     pcSelf->m_sState.SetPos(m_vBeforeSpec.x, m_vBeforeSpec.y, m_vBeforeSpec.z);
     // at rest, and the attitude from the server is the present one
     pcSelf->m_sState.m_vTurnNow.x = 0;
@@ -3713,7 +3761,7 @@ void CAOAWorld::SetupSpecMode(CPlayer* pcSelf, CGameShip* pcTarget, bool bOn) {
     pcSelf->m_sState.m_vServerDir.z = pcSelf->m_sState.m_vDir.z;
   }
 
-  for (BYTE i = 0; i < m_pcArena->m_ucEntries; i++) {
+  for (BYTE i = 0u; i < m_pcArena->m_ucEntries; i++) {
     CGameShip* pcEntry = m_pcArena->GetEntry(i);
     if (pcEntry) {
       int iDisposition = pcEntry->m_iDisposition;
@@ -3781,7 +3829,7 @@ void CAOAWorld::ProcessTurretGroupStatus(STurretGroupStatus* psMsg) {
     if (psMsg->m_dwDormant) {
       CTeam* pcTeam = m_pcteamHdlr->Find(psMsg->m_szTeam);
       if (!pcTeam)
-        SetObjectTeam(pcShip, psMsg->m_szTeam, 0);
+        SetObjectTeam(pcShip, psMsg->m_szTeam, 0u);
       else
         SetObjectTeam(pcShip, pcTeam);
     }
@@ -3798,7 +3846,7 @@ void CAOAWorld::SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
   sSquad.AddMember(psInfo->m_dwLeader);
   sSquad.SetLeader(psInfo->m_dwLeader);
   sSquad.SetName(psInfo->m_acName);
-  for (unsigned int i = 0; i < uCount; i++)
+  for (unsigned int i = 0u; i < uCount; i++)
     if (psMembers[i].m_dwId != psInfo->m_dwLeader)
       sSquad.AddMember(psMembers[i].m_dwId);
   GetSquadMgr()->UpdateSquad(&sSquad);
@@ -3811,7 +3859,7 @@ void CAOAWorld::SetNewSquadLeader(SNewSquadLeader* psNewSquadLeader) {
     g_cLog.Printf("CAOAWorld::SetNewSquadLeader null psNewSquadLeader");
     return;
   }
-  for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+  for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
     CPlayer* pcSelf = &m_acSelf[i];
     if (pcSelf->m_bActive) {
       CGamePlayer* pPlayer = pcSelf->m_pPlayer;
@@ -3849,7 +3897,7 @@ void CAOAWorld::SetSquadLeader(DWORD dwSquad, DWORD dwLeader) {
 void CAOAWorld::SetHeldInZone(SHeldInZone* psFlag) {
   DWORD dwId = psFlag->m_dwObjectId;
   CGameShip* pcObj = FindShipByNetId(dwId);
-  if (pcObj) pcObj->m_bHeldInZone = psFlag->m_bFlag != 0;
+  if (pcObj) pcObj->m_bHeldInZone = psFlag->m_bHeld != 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4B1C00
@@ -3859,7 +3907,7 @@ CSquadMgr* CAOAWorld::GetSquadMgr() {
     m_pcSquadMgr = new CSquadMgr;
 #line 7690
     AOA_ASSERT(m_pcSquadMgr);
-    m_pcSquadMgr->SetLinker(this, 0);
+    m_pcSquadMgr->SetLinker(this, 0u);
   }
   return m_pcSquadMgr;
 }
@@ -3868,7 +3916,7 @@ CSquadMgr* CAOAWorld::GetSquadMgr() {
 // ?StartMission@CAOAWorld@@QAEXPADI@Z
 void CAOAWorld::StartMission(char* szBuffer, unsigned int uSize) {
   CMission* pcMission = new CMission(0);
-  CDataStream cStream(0);
+  CDataStream cStream(0u);
   cStream.SetBuffer(szBuffer, uSize);
   pcMission->Read(cStream);
   cStream.Free();
@@ -3900,13 +3948,13 @@ void CAOAWorld::LoadMission(CMission* pcMission) {
   if (!pcMission) return;
   m_pcMission = pcMission;
   m_pcMissions->SetScenario(pcMission->m_cName.Str(), pcMission);
-  for (unsigned int i = 0; i < pcMission->m_cGroups.m_uCount; i++) {
+  for (unsigned int i = 0u; i < pcMission->m_cGroups.m_uCount; i++) {
     SMissionGroup* psGroup = &pcMission->m_cGroups.m_pacList[i];
     switch (pcMission->m_cGroups[i].m_iType) {
       case MISSIONGROUP_PLAYERS:
         if (!m_bServer && !GetSelf()->m_psMissionGroup) {
           CVarArray<SMissionMember>& rcMembers = psGroup->m_cMembers;
-          for (unsigned int j = 0; j < rcMembers.m_uCount; j++) {
+          for (unsigned int j = 0u; j < rcMembers.m_uCount; j++) {
             if (strcmp(rcMembers.m_pacList[j].m_cName.Str(),
                        GetSelf()->GetPlayer()->m_szName) == 0)
               LoadMissionGroupPlayerMembers(GetSelf(), m_pcMission, psGroup);
@@ -3978,9 +4026,9 @@ void CAOAWorld::RechargeShip(CGameShip* pcShip) {
 // FUNCTION: AOA_2_8_0 0x4B23D0
 // ?UpdateTimers@CAOAWorld@@QAEXXZ
 void CAOAWorld::UpdateTimers() {
-  m_pcScripts->Update(30);
+  m_pcScripts->Update(SCRIPT_TIME);
   if (g_pcTime->m_dwNow > m_dwNextSecond) {
-    m_dwNextSecond += 1000;
+    m_dwNextSecond += MS_PER_SECOND;
     if (m_bMissionRunning) m_dwMissionSeconds++;
     SAIEvent sTick;
     sTick.m_dwType = EVENT_TIME;
@@ -3996,7 +4044,7 @@ void CAOAWorld::UpdateTimers() {
 // FUNCTION: AOA_2_8_0 0x4B2460
 // ?UpdateMissions@CAOAWorld@@QAEXXZ
 void CAOAWorld::UpdateMissions() {
-  for (unsigned int i = 0; i < m_cMissions.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cMissions.m_uCount; i++) {
     CMission* pcMission = m_cMissions.m_pList[i];
     int j;
     for (j = 0; j < (int)pcMission->m_cGroups.GetCount(); j++) {
@@ -4099,7 +4147,7 @@ void CAOAWorld::LoadMissionGroupPlayerMembers(CPlayer* pcSelf,
     sRequest.m_bEnabled = true;
     ObjectToTeam(&sRequest);
   }
-  if (psGroup->m_cWaypoints.GetCount() == 0)
+  if (psGroup->m_cWaypoints.GetCount() == 0u)
     g_cLog.Printf(
         "WARNING CAOAWorld::LoadMissionGroupPlayerMembers no waypoints [%s]",
         psGroup->m_cName.Str());
@@ -4113,7 +4161,7 @@ void CAOAWorld::LoadMissionGroupPlayerMembers(CPlayer* pcSelf,
   SetShipGroup(psGroup, iMission, pcSelf);
   if (pcSelf == GetSelf()) {
     CGameInfoDisp* pcWin = g_pcScene->m_pcTextPages;
-    char* pcText = new char[64000];
+    char* pcText = new char[BRIEFING_LEN];
     strcpy(pcText, "-- PRESS F1 TO TOGGLE THIS SCREEN --\n\n");
     strcat(pcText, MISSION_TEXT);
     pcWin->SetPageText(pcText, CGameInfoDisp::cePageBriefing);
@@ -4130,16 +4178,16 @@ void CAOAWorld::LoadMissionGroupPlayerMembers(CPlayer* pcSelf,
 void CAOAWorld::UpdateMissionGroup(CMission* pcMission,
                                    SMissionGroup* psEntry) {
   if (!pcMission || !psEntry) return;
-  for (unsigned int i = 0; i < psEntry->m_cGoals.m_uCount; i++) {
+  for (unsigned int i = 0u; i < psEntry->m_cGoals.m_uCount; i++) {
     SMissionGoal* psItem = &psEntry->m_cGoals.m_pacList[i];
     if (!psItem->m_bLookedUp) {
       psItem->m_bLookedUp = true;
-      for (unsigned int j = 0; j < pcMission->m_cGroups.m_uCount; j++) {
+      for (unsigned int j = 0u; j < pcMission->m_cGroups.m_uCount; j++) {
         if (!strcmp(pcMission->m_cGroups.m_pacList[j].m_cName.Str(),
                     psItem->m_cName.Str())) {
           psItem->m_psTarget = &pcMission->m_cGroups.m_pacList[j];
           psItem->m_fDamage = 0.0f;
-          for (unsigned int k = 0; k < psItem->m_psTarget->m_cShips.m_uCount;
+          for (unsigned int k = 0u; k < psItem->m_psTarget->m_cShips.m_uCount;
                k++)
             psItem->m_fDamage +=
                 psItem->m_psTarget->m_cShips.m_pacList[k]->GetDamageLevel();
@@ -4147,11 +4195,12 @@ void CAOAWorld::UpdateMissionGroup(CMission* pcMission,
         }
       }
     }
-    if (psItem->m_psTarget && (psItem->m_dwUnk68 || psItem->m_dwUnk6c)) {
+    if (psItem->m_psTarget &&
+        (psItem->m_dwGoalLimitA || psItem->m_dwGoalLimitB)) {
       float fDamage = 0.0f;
       float fShips = 0.0f;
       // the original counts with the outer loop's variable here
-      for (i = 0; i < psItem->m_psTarget->m_cShips.m_uCount; i++) {
+      for (i = 0u; i < psItem->m_psTarget->m_cShips.m_uCount; i++) {
         fDamage += psItem->m_psTarget->m_cShips.m_pacList[i]->GetDamageLevel();
         fShips += 1.0f;
       }
@@ -4159,9 +4208,9 @@ void CAOAWorld::UpdateMissionGroup(CMission* pcMission,
   }
 }
 
-// Where the ships of a formation fly, off their leader (placeholder names).
+// Where the ships of a formation fly, off their leader.
 // GLOBAL: AOA_2_8_0 0x59D3F8
-static const double s_adFormations[3][30][3] = {
+static const double s_adFormations[FORMATION_COUNT][FORMATION_SLOTS][AXES] = {
     {
         {0.0, 0.0, 0.0},
     },
@@ -4202,7 +4251,7 @@ void CAOAWorld::UpdateMissionShip(CMission* pcMission, CGameShip* pcShip) {
   SShipMission* psData = pcShip->m_psMission;
   if (!psData || !psData->m_psGroup || pcShip == GetSelf()) return;
   CAutoPilot* pcPilot = pcShip->GetAutoPilot();
-  if (strncmp(pcShip->m_szName, "Zkol", 4) == 0 &&
+  if (strncmp(pcShip->m_szName, "Zkol", sizeof("Zkol") - 1u) == 0 &&
       m_pcScripts->FindParams(pcShip)) {
     g_cLog.Printf("engaged!");
     return;
@@ -4210,7 +4259,7 @@ void CAOAWorld::UpdateMissionShip(CMission* pcMission, CGameShip* pcShip) {
   int iFormation = pcShip->m_iFormation;
   int iSlot = pcShip->m_iFormationSlot;
   float fSpacing = pcShip->m_fSpacing;
-  if (iFormation && psData->m_psGroup->m_pcLeader &&
+  if (iFormation != FORMATION_NONE && psData->m_psGroup->m_pcLeader &&
       psData->m_psGroup->m_pcLeader != pcShip) {
     pcPilot->SetTarget(psData->m_psGroup->m_pcLeader);
     pcPilot->SetOffset((float)s_adFormations[iFormation][iSlot][0] * fSpacing,
@@ -4219,21 +4268,21 @@ void CAOAWorld::UpdateMissionShip(CMission* pcMission, CGameShip* pcShip) {
     return;
   }
   if (psData->m_iWaypoint == -1) {
-    if (psData->m_psGroup->m_cWaypoints.GetCount() < 2) {
+    if (psData->m_psGroup->m_cWaypoints.GetCount() < 2u) {
       g_cLog.Printf("Too few waypoints for [%s] processing group [%s]",
                     pcShip->m_szName, psData->m_psGroup->m_cName.Str());
       return;
     }
-    int iSpeed = psData->m_psGroup->m_cWaypoints[1].m_dwSpeed;
+    int iSpeed = psData->m_psGroup->m_cWaypoints[1u].m_dwSpeed;
     if (iSpeed == 0) iSpeed = WAYPOINT_FULL_SPEED;
     pcPilot->SetSpeed((float)iSpeed);
-    pcPilot->SetPos((float)(int)psData->m_psGroup->m_cWaypoints[1].m_dwX,
-                    (float)(int)psData->m_psGroup->m_cWaypoints[1].m_dwY,
-                    (float)(int)psData->m_psGroup->m_cWaypoints[1].m_dwZ);
+    pcPilot->SetPos((float)(int)psData->m_psGroup->m_cWaypoints[1u].m_dwX,
+                    (float)(int)psData->m_psGroup->m_cWaypoints[1u].m_dwY,
+                    (float)(int)psData->m_psGroup->m_cWaypoints[1u].m_dwZ);
     pcPilot->Update(pcShip);
-    psData->m_psGroup->m_cWaypoints[0].m_fSwitchDist =
+    psData->m_psGroup->m_cWaypoints[0u].m_fSwitchDist =
         pcPilot->GetDist() * 0.5f;
-    psData->m_psGroup->m_cWaypoints[0].m_fLastDist = pcPilot->GetDist();
+    psData->m_psGroup->m_cWaypoints[0u].m_fLastDist = pcPilot->GetDist();
     psData->m_iWaypoint = 1;
   }
   if (psData->m_iWaypoint < (int)psData->m_psGroup->m_cWaypoints.GetCount() &&
@@ -4255,7 +4304,7 @@ void CAOAWorld::UpdateMissionShip(CMission* pcMission, CGameShip* pcShip) {
         (float)(int)psData->m_psGroup->m_cWaypoints[psData->m_iWaypoint].m_dwZ);
     int iRange = psData->m_psGroup->m_cWaypoints[psData->m_iWaypoint].m_dwStop
                      ? 0
-                     : -10000;
+                     : PASS_WAYPOINT_RANGE;
     pcPilot->SetRange((float)iRange);
     pcPilot->Update(pcShip);
     psData->m_psGroup->m_cWaypoints[psData->m_iWaypoint - 1].m_fSwitchDist =
@@ -4277,8 +4326,8 @@ static inline void SetSelfControls(CPlayer* pcSelf, DWORD dwBits) {
   pcSelf->m_sState.m_dwControls |= dwBits;
   if (!(pcSelf->m_sState.m_dwControls & CONTROL_FIRE) &&
       pcSelf->IsChatEnabled()) {
-    pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_ANY] = 0;
-    pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_CONTROLS] = 0;
+    pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_ANY] = 0u;
+    pcSelf->m_pNet->m_psFire->m_adwNext[UPDATE_CONTROLS] = 0u;
     g_pcComm->SetNextEvent(EVENT_UPDATE_POSITIONS);
   }
 }
@@ -4289,7 +4338,7 @@ void CAOAWorld::SetSelfGunState(int iGun, bool bOn) {
   CPlayer* pcSelf = GetSelf();
   CSceneObj* pcSystems = pcSelf->m_pcSceneObj;
   if (iGun < 0) {
-    g_dwGunsFiring = 0;
+    g_dwGunsFiring = 0u;
     iGun = pcSystems->GetGunGroup();
   }
   if (pcSelf->m_bInSafeZone)
@@ -4310,7 +4359,7 @@ void CAOAWorld::SetSelfGunState(int iGun, bool bOn) {
 // ?FindSelfByName@CAOAWorld@@QAEPAVCPlayer@@VCStr@@_N@Z
 CPlayer* CAOAWorld::FindSelfByName(CStr cName, bool bWild) {
   if (bWild) cName += "*";
-  for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+  for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
     if (bWild && cName.CompareWild(m_acSelf[i].m_szName, false))
       return &m_acSelf[i];
     if (cName.Compare(m_acSelf[i].m_szName, false)) return &m_acSelf[i];
@@ -4322,7 +4371,7 @@ CPlayer* CAOAWorld::FindSelfByName(CStr cName, bool bWild) {
 // ?FindSelfById@CAOAWorld@@QAEPAVCPlayer@@K@Z
 CPlayer* CAOAWorld::FindSelfById(DWORD dwId) {
   if (dwId) {
-    for (BYTE i = 0; i < m_ucMaxPlayers; i++) {
+    for (BYTE i = 0u; i < m_ucMaxPlayers; i++) {
       CGamePlayer* pPlayer = m_acSelf[i].m_pPlayer;
       if (pPlayer && pPlayer->m_dwId == dwId) return &m_acSelf[i];
     }
@@ -4337,7 +4386,7 @@ CGameShip* CAOAWorld::FindObjectByName(const char* szName) {
     g_cLog.Printf("WARNING ::FindObjectByName NULL szName");
     return NULL;
   }
-  for (unsigned int i = 0; i < m_usMaxObjects; i++) {
+  for (unsigned int i = 0u; i < m_usMaxObjects; i++) {
     if (strcmp(m_acShips[i].m_szName, szName) == 0) return &m_acShips[i];
   }
   return NULL;
@@ -4347,9 +4396,9 @@ CGameShip* CAOAWorld::FindObjectByName(const char* szName) {
 // ?UpdateActiveTerrain@CAOAWorld@@QAEXKPAUSView@CDx7Api@@@Z
 void CAOAWorld::UpdateActiveTerrain(DWORD dwFrameTime, CDx7Api::SView* pView) {
   CPlayer* pcSelf = GetSelf();
-  for (unsigned int i = 0; i < m_cTableShips.m_uCount; i++) {
+  for (unsigned int i = 0u; i < m_cTableShips.m_uCount; i++) {
     if (!pView || pView->m_fViewDist == 0.0f)
-      m_cTableShips.m_pacList[i]->Update2(g_pcTime->m_dwNow);
+      m_cTableShips.m_pacList[i]->SyncModel(g_pcTime->m_dwNow);
     else {
       m_cTableShips.m_pacList[i]->Update(dwFrameTime);
       m_cTableShips.m_pacList[i]->Project(pcSelf, pView, false);
@@ -4366,7 +4415,7 @@ void CAOAWorld::UpdateActiveTerrain(DWORD dwFrameTime, CDx7Api::SView* pView) {
         case TERRAIN_WARPGATE:
         case TERRAIN_FLAG:
           if (!pView || pView->m_fViewDist == 0.0f)
-            pcShip->Update2(g_pcTime->m_dwNow);
+            pcShip->SyncModel(g_pcTime->m_dwNow);
           else {
             pcShip->Update(dwFrameTime);
             pcShip->Project(pcSelf, pView, false);
@@ -4393,13 +4442,13 @@ void CAOAWorld::UpdateActiveTerrain(DWORD dwFrameTime, CDx7Api::SView* pView) {
 // Fires a missile from each mount that is ready at the ship's target. Returns
 // how many were fired.
 unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
-  unsigned int uTotal = 0;
-  if (!pcShip || !pcShip->GetGfxObj()) return 0;
+  unsigned int uTotal = 0u;
+  if (!pcShip || !pcShip->GetGfxObj()) return 0u;
   if (pcShip->m_bInSafeZone) {
     ShowSceneMessage("Cannot launch from safezone");
-    return 0;
+    return 0u;
   }
-  if (pcShip->m_bChaseTarget) return 0;
+  if (pcShip->m_bChaseTarget) return 0u;
   CAOATarget* pcArena;
   pcArena = m_pcArena;
   bool bSelf = pcShip == GetSelf();
@@ -4410,25 +4459,25 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
     pcTgt = pcShip->m_pcTargetShip;
   if (!pcTgt) {
     g_cLog.Printf("CAOAWorld::LaunchActiveMissiles NULL target");
-    return 0;
+    return 0u;
   }
   if (!pcTgt->GetGfxObj()) {
     g_cLog.Printf(
         "WARNING CAOAWorld::LaunchActiveMissiles NULL pcTgt->GetGfxObj()");
-    return 0;
+    return 0u;
   }
   CShipSystem* pcTgtSystem = NULL;
   if (bSelf) {
     if (pcTgt->m_iDisposition == DISP_FRIENDLY ||
         pcTgt->m_iDisposition == DISP_ALLIED) {
       ShowSceneMessage("Cannot launch at Friendly/Allied");
-      return 0;
+      return 0u;
     }
     pcTgtSystem = pcArena->GetWindow(pcArena->GetCurWindow())->GetSystem();
   }
   if (pcShip == GetSelf() && !pcTgt->GetGfxObj()->m_bInView) {
     ShowSceneMessage("Target not visibile");
-    return 0;
+    return 0u;
   }
   CSceneObj* pcSystems = pcShip->m_pcSceneObj;
   pcSystems->GetFirstMount(OBJCLASS_MISSILE);
@@ -4440,7 +4489,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
       g_cLog.Printf(
           "WARNING (CAOAWorld::LaunchActiveMissiles) launchable missiles is "
           "NOT available.");
-      return 0;
+      return 0u;
     }
   }
   SFireMissile sFire;
@@ -4494,7 +4543,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
           g_pcSound->Play(ceSoundWARNING1, false, true);
           CStr cText;
           cText.Format("Rack has not recycled [%.1f seconds remain]",
-                       (dwReady - g_pcTime->m_dwNow) / 1000.0f);
+                       (dwReady - g_pcTime->m_dwNow) / MS_PER_SECOND_F);
           ShowSceneMessage(cText);
           continue;
         }
@@ -4522,7 +4571,7 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
         }
         sFire.m_fLock = pcArena->GetPercentLock(TARGETWINDOW_CURRENT);
       } else
-        sFire.m_fLock = 100.0f;
+        sFire.m_fLock = FULL_LOCK;
       sFire.m_dwTarget = pcTgt->m_dwNetId;
       sFire.m_dwOwner = pcShip->m_dwNetId;
       sFire.m_iCount = iCount;
@@ -4548,14 +4597,14 @@ unsigned int CAOAWorld::LaunchActiveMissiles(CGameShip* pcShip) {
               "WARNING (LaunchActiveMissiles) Tgt(%s) sel system ID is too "
               "high (%d)",
               pcTgt->m_szName, pcTgtSystem->m_dwId);
-          sFire.m_wSystemId = 0;
+          sFire.m_wSystemId = 0u;
         }
         sFire.m_wSystemId = (WORD)pcTgtSystem->m_dwId;
       } else
-        sFire.m_wSystemId = 0;
+        sFire.m_wSystemId = 0u;
       memset(sFire.m_adwIds, 0, sizeof(sFire.m_adwIds));
       if (bSelf && pcShip->IsChatEnabled())
-        g_pcComm->SendFireMissile(&sFire, 0);
+        g_pcComm->SendFireMissile(&sFire, 0u);
       else
         OnReceiveMissileLaunch(&sFire);
       iLaunched += iCount;
@@ -4594,7 +4643,7 @@ void CAOAWorld::OnReceiveMissileLaunch(SObjectMissile* psLaunch) {
   CGameShip* pcFrom;
   if (psLaunch->m_dwOwner == GetSelf()->m_dwNetId) {
     pcFrom = GetSelf();
-    g_pcSound->SetVolume(ceSoundMISSILEFIRE1, 0xFF);
+    g_pcSound->SetVolume(ceSoundMISSILEFIRE1, SOUND_VOLUME_FULL);
     g_pcSound->SetPan(ceSoundMISSILEFIRE1, 0);
     g_pcSound->Play(ceSoundMISSILEFIRE1, false, true);
   } else {
@@ -4681,12 +4730,12 @@ void CAOAWorld::LoadMissionGroupSquadMembers(SMissionGroup* psGroup,
   SSquadData* psSquad = GetSquadMgr()->FindSquadById(pcPlayer->m_dwSquad);
   if (!psSquad) return;
   CPlayer* pcSelf = GetSelf();
-  for (unsigned int i = 0; i < psGroup->m_cMembers.m_uCount; i++) {
+  for (unsigned int i = 0u; i < psGroup->m_cMembers.m_uCount; i++) {
     if (strcmp(psSquad->m_cName.Str(),
                psGroup->m_cMembers.m_pacList[i].m_cSquad.Str()) == 0) {
       CTeam* pcTeam = m_pcteamHdlr->Find(psGroup->m_cTeam.m_pcStr);
       SetObjectTeam(pcSelf, pcTeam);
-      if (psGroup->m_cWaypoints.m_uCount == 0)
+      if (psGroup->m_cWaypoints.m_uCount == 0u)
         g_cLog.Printf(
             "WARNING CAOAWorld::LoadMissionGroupSquadMembers no waypoints [%s]",
             psGroup->m_cName.Str());
@@ -4715,20 +4764,21 @@ void CAOAWorld::LoadMissionGroupBots(SMissionGroup* psGroup,
   memset(&sObject, 0, sizeof(sObject));
   strcpy(sObject.m_szDataBaseName, "AoAObjects.odb");
   psGroup->m_pcLeader = NULL;
-  for (unsigned int i = 0; i < psGroup->m_cMembers.m_uCount; i++) {
+  for (unsigned int i = 0u; i < psGroup->m_cMembers.m_uCount; i++) {
     strcpy(sObject.m_szName,
            psGroup->m_cMembers.m_pacList[i].m_cShipName.Str());
     strcpy(sObject.m_szVesselName,
            psGroup->m_cMembers.m_pacList[i].m_cVessel.Str());
-    if (psGroup->m_cWaypoints.m_uCount == 0) {
+    if (psGroup->m_cWaypoints.m_uCount == 0u) {
       sObject.m_fX = 0.0f;
       sObject.m_fY = 0.0f;
       sObject.m_fZ = fZ;
     } else {
-      if (strncmp(sObject.m_szName, "Zethi Defect", 12) == 0) {
+      if (strncmp(sObject.m_szName, "Zethi Defect",
+                  sizeof("Zethi Defect") - 1u) == 0) {
         sObject.m_fX = (float)(int)psGroup->m_cWaypoints.m_pacList[0].m_dwX;
-        sObject.m_fY =
-            (float)(int)psGroup->m_cWaypoints.m_pacList[0].m_dwY + 40000.0f;
+        sObject.m_fY = (float)(int)psGroup->m_cWaypoints.m_pacList[0].m_dwY +
+                       ZETHI_DEFECT_SHIFT_Y;
         sObject.m_fZ =
             (float)(int)psGroup->m_cWaypoints.m_pacList[0].m_dwZ + fZ;
       } else {
@@ -4746,7 +4796,7 @@ void CAOAWorld::LoadMissionGroupBots(SMissionGroup* psGroup,
     for (int j = 1; j < GetSelfCount(); j++) {
       CPlayer* pcSelf = &m_acSelf[j];
       if (pcSelf->IsChatEnabled() && pcSelf->m_bActive)
-        g_pcComm->SendLoadObject(j, pcShip, 0);
+        g_pcComm->SendLoadObject(j, pcShip, 0u);
     }
     SShipMission sData;
     sData.m_pcMission = m_pcMission;
@@ -4759,14 +4809,14 @@ void CAOAWorld::LoadMissionGroupBots(SMissionGroup* psGroup,
     strcpy(sTeam.m_szTeam, "bot");
     sTeam.m_bEnabled = true;
     if (!pcTeam)
-      sTeam.m_dwTeamTag = 0;
+      sTeam.m_dwTeamTag = 0u;
     else
       sTeam.m_dwTeamTag = pcTeam->m_dwTag;
     ObjectToTeam(&sTeam);
     m_pcMission->AddShip(pcShip, psGroup->m_cName.Str());
-    if (psGroup->m_cMembers.m_uCount > 1) {
-      if (i > 0) {
-        pcShip->m_iFormation = 1;
+    if (psGroup->m_cMembers.m_uCount > 1u) {
+      if (i > 0u) {
+        pcShip->m_iFormation = FORMATION_CROSS;
         pcShip->m_iFormationSlot = i;
         pcShip->m_fSpacing = FORMATION_SPACING;
       } else
@@ -4783,7 +4833,7 @@ void CAOAWorld::SetShipGroup(SMissionGroup* psGroup, DWORD dwMissionId,
   if (!psGroup || !pcShip) return;
   pcShip->SetGroup(psGroup, dwMissionId);
   unsigned short i;
-  for (i = 0; i < m_usMaxObjects; i++) {
+  for (i = 0u; i < m_usMaxObjects; i++) {
     if (m_acShips[i].m_psMissionGroup &&
         m_acShips[i].m_psMissionGroup->m_dwId == psGroup->m_dwId &&
         &m_acShips[i] != pcShip) {
@@ -4791,7 +4841,7 @@ void CAOAWorld::SetShipGroup(SMissionGroup* psGroup, DWORD dwMissionId,
       pcShip->GetMission()->m_cNeighbours.Add(&m_acShips[i]);
     }
   }
-  for (i = 1; i < m_ucMaxPlayers; i++) {
+  for (i = 1u; i < m_ucMaxPlayers; i++) {
     if (m_acSelf[i].m_psMissionGroup &&
         m_acSelf[i].m_psMissionGroup->m_dwId == psGroup->m_dwId &&
         &m_acSelf[i] != pcShip) {
@@ -4806,12 +4856,12 @@ void CAOAWorld::SetShipGroup(SMissionGroup* psGroup, DWORD dwMissionId,
 // ?ClearNeighbours@CAOAWorld@@QAEXPAVCGameShip@@@Z
 void CAOAWorld::ClearNeighbours(CGameShip* pcShip) {
   if (!pcShip || !pcShip->m_psMission) return;
-  for (unsigned int i = 0; i < pcShip->m_psMission->m_cNeighbours.m_uCount;
+  for (unsigned int i = 0u; i < pcShip->m_psMission->m_cNeighbours.m_uCount;
        i++) {
     SShipMission* psOther =
         pcShip->m_psMission->m_cNeighbours.m_pacList[i]->m_psMission;
     if (psOther) {
-      for (unsigned int j = 0; j < psOther->m_cNeighbours.m_uCount; j++) {
+      for (unsigned int j = 0u; j < psOther->m_cNeighbours.m_uCount; j++) {
         if (psOther->m_cNeighbours.m_pacList[j] == pcShip) {
           psOther->m_cNeighbours.Remove(j, j);
           break;

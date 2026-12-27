@@ -1,8 +1,7 @@
 // The model of the target's ship in the flight view, with a mark at each of its
 // systems that can be targeted; the one nearest to the middle of the view is
 // selected (original: D:\dv\aoa\src\DirectXCode\DxTgtShipWin.cpp,
-// 0x557DB0-0x559236). CDxTgtShipWin is the original's name (the window's name),
-// the members are placeholders.
+// 0x557DB0-0x559236). CDxTgtShipWin is the original's name (the window's name).
 #ifndef DXTGTSHIPWIN_HPP
 #define DXTGTSHIPWIN_HPP
 
@@ -61,6 +60,6 @@ class CDxTgtShipWin : public CGfxWin,
   CMatrix m_cPlace;  // +0x274
 };
 
-typedef char CDxTgtShipWinSizeCheck[sizeof(CDxTgtShipWin) == 0x2B4 ? 1 : -1];
+typedef char CDxTgtShipWinSizeCheck[sizeof(CDxTgtShipWin) == 0x2B4u ? 1 : -1];
 
 #endif

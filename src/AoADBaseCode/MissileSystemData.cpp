@@ -1,6 +1,6 @@
 // The missile and torpedo system; its values are set by a kind (vtable
-// 0x59E590, linked right after GunSystemData.cpp). The class and member names
-// are placeholders; kind 4 gets its own table of values.
+// 0x59E590, linked right after GunSystemData.cpp). Kind 4 gets its own table of
+// values.
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -10,9 +10,28 @@
 #include "AoA_ShipSystem.hpp"
 #include "DataStream.hpp"
 
+#define TUNEDDATA_VER_KIND 2u
+// What a missile starts with, until the server or its type says otherwise.
+#define MISSILE_CRACKING 25.0f
+#define MISSILE_UNUSED 3.0f  // nothing in the exe shows what it is for
+#define MISSILE_ECCM 3.0f
+#define MISSILE_DEHARM 10.0f
+#define MISSILE_LIFE_TIME 30000u  // ms
+#define MISSILE_ACCURACY 20u
+#define MISSILE_MIN_RANGE 5000u
+#define MISSILE_RANGE 1500u
+#define MISSILE_UNUSED_TIME 3000u
+// The same for a torpedo.
+#define TORPEDO_CRACKING 1000.0f
+#define TORPEDO_DEHARM 1000.0f
+#define TORPEDO_LIFE_TIME 30000u  // ms
+#define TORPEDO_RANGE 500u
+#define TORPEDO_UNUSED_TIME_A 1500u
+#define TORPEDO_UNUSED_TIME_B 10000u
+
 // Save block tag and version (version 1.2: the kind and the last flag
 // pair arrived in minor version 2).
-enum { TUNEDDATAID = 0x8137DA7A, TUNEDDATAVER = 0x00010002 };
+enum { TUNEDDATAID = 0x8137DA7Au, TUNEDDATAVER = 0x00010002 };
 
 // FUNCTION: AOA_2_8_0 0x4DD720
 // ??0CMissileSystemData@@QAE@XZ
@@ -38,29 +57,29 @@ void CMissileSystemData::Reset() {
 // ?SetKind@CMissileSystemData@@QAEXH@Z
 void CMissileSystemData::SetKind(int iKind) {
   if (iKind != TUNED_KIND_TORPEDO) {
-    m_fCracking = 25.0f;
-    m_fUnke4 = 3.0f;
-    m_fECCM = 3.0f;
-    m_fDeharm = 10.0f;
-    m_dwLifeTime = 30000;
-    m_dwAccuracy = 20;
-    m_dwMinRange = 5000;
-    m_dwRange = 1500;
-    m_dwUnkf0 = 3000;
-    m_dwUnkf8 = 0;
-    m_dwFuse = 0;
+    m_fCracking = MISSILE_CRACKING;
+    m_fUnused = MISSILE_UNUSED;
+    m_fECCM = MISSILE_ECCM;
+    m_fDeharm = MISSILE_DEHARM;
+    m_dwLifeTime = MISSILE_LIFE_TIME;
+    m_dwAccuracy = MISSILE_ACCURACY;
+    m_dwMinRange = MISSILE_MIN_RANGE;
+    m_dwRange = MISSILE_RANGE;
+    m_dwUnusedTimeA = MISSILE_UNUSED_TIME;
+    m_dwUnusedTimeB = 0u;
+    m_dwFuse = 0u;
   } else {
-    m_dwLifeTime = 30000;
-    m_fCracking = 1000.0f;
-    m_fDeharm = 1000.0f;
-    m_dwRange = 500;
-    m_dwAccuracy = 0;
-    m_fUnke4 = 0;
-    m_dwMinRange = 0;
-    m_dwUnkf0 = 1500;
+    m_dwLifeTime = TORPEDO_LIFE_TIME;
+    m_fCracking = TORPEDO_CRACKING;
+    m_fDeharm = TORPEDO_DEHARM;
+    m_dwRange = TORPEDO_RANGE;
+    m_dwAccuracy = 0u;
+    m_fUnused = 0;
+    m_dwMinRange = 0u;
+    m_dwUnusedTimeA = TORPEDO_UNUSED_TIME_A;
     m_fECCM = 0;
-    m_dwUnkf8 = 10000;
-    m_dwFuse = 1;
+    m_dwUnusedTimeB = TORPEDO_UNUSED_TIME_B;
+    m_dwFuse = 1u;
   }
   m_iKind = iKind;
 }
@@ -76,14 +95,14 @@ void CMissileSystemData::Write(CDataStream* pcStream) {
   pcStream->Write(m_fDeharm);
   pcStream->Write((uint32)m_dwLifeTime);
   pcStream->Write((uint32)m_dwAccuracy);
-  pcStream->Write(m_fUnke4);
+  pcStream->Write(m_fUnused);
   pcStream->Write((uint32)m_dwMinRange);
   pcStream->Write((uint32)m_dwRange);
-  pcStream->Write((uint32)m_dwUnkf0);
+  pcStream->Write((uint32)m_dwUnusedTimeA);
   pcStream->Write(m_fECCM);
   pcStream->Write((uint32)m_iKind);
   pcStream->Write((uint32)m_dwFuse);
-  pcStream->Write((uint32)m_dwUnkf8);
+  pcStream->Write((uint32)m_dwUnusedTimeB);
   pcStream->EndBlock(uMark);
 }
 
@@ -100,7 +119,7 @@ void CMissileSystemData::Read(CDataStream* pcStream) {
   }
   uint32 uVer;
   pcStream->Read(uVer);
-  if ((uVer & 0xFFFF0000) != (TUNEDDATAVER & 0xFFFF0000)) {
+  if (VERSION_MAJOR(uVer) != VERSION_MAJOR(TUNEDDATAVER)) {
     pcStream->SkipBlock();
     return;
   }
@@ -110,18 +129,18 @@ void CMissileSystemData::Read(CDataStream* pcStream) {
   pcStream->Read(m_fDeharm);
   pcStream->Read((uint32&)m_dwLifeTime);
   pcStream->Read((uint32&)m_dwAccuracy);
-  pcStream->Read(m_fUnke4);
+  pcStream->Read(m_fUnused);
   pcStream->Read((uint32&)m_dwMinRange);
   pcStream->Read((uint32&)m_dwRange);
-  pcStream->Read((uint32&)m_dwUnkf0);
+  pcStream->Read((uint32&)m_dwUnusedTimeA);
   pcStream->Read(m_fECCM);
-  if ((uVer & 0xFFFF) >= 2) {
+  if (VERSION_MINOR(uVer) >= TUNEDDATA_VER_KIND) {
     uint32 u;
     pcStream->Read(u);
     m_iKind = u;
     pcStream->Read(u);
     m_dwFuse = u;
-    pcStream->Read((uint32&)m_dwUnkf8);
+    pcStream->Read((uint32&)m_dwUnusedTimeB);
   }
 }
 
@@ -134,14 +153,14 @@ void CMissileSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll) {
   m_fDeharm = pcTuned->m_fDeharm;
   m_dwLifeTime = pcTuned->m_dwLifeTime;
   m_dwAccuracy = pcTuned->m_dwAccuracy;
-  m_fUnke4 = pcTuned->m_fUnke4;
+  m_fUnused = pcTuned->m_fUnused;
   m_dwMinRange = pcTuned->m_dwMinRange;
   m_dwRange = pcTuned->m_dwRange;
-  m_dwUnkf0 = pcTuned->m_dwUnkf0;
+  m_dwUnusedTimeA = pcTuned->m_dwUnusedTimeA;
   m_fECCM = pcTuned->m_fECCM;
   m_dwFuse = pcTuned->m_dwFuse;
   m_iKind = pcTuned->m_iKind;
-  m_dwUnkf8 = pcTuned->m_dwUnkf8;
+  m_dwUnusedTimeB = pcTuned->m_dwUnusedTimeB;
 }
 
 // The deleting destructor as called through the second base class.

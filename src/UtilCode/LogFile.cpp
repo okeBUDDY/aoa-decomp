@@ -12,6 +12,10 @@
 #include <windows.h>
 #include "AoAAssert.hpp"
 
+#define SPARE_LOG_NAMES 5
+#define LINE_START_LEN 0x100u
+#define MESSAGE_LEN 0x1000u
+
 // The static init (ctor inlined + atexit) and its atexit destructor.
 // SYNTHETIC: AOA_2_8_0 0x568F70
 // $E
@@ -74,10 +78,10 @@ CLogFile::CLogFile() {
   m_pFile = NULL;
   m_pcName = new CStr("Default.log");
   SetFlags(0);
-  m_pcUnk08 = new CStr;
-  m_iUnk0C = 0;
-  m_bUnk15 = false;
-  m_iUnk10 = 0;
+  m_pcUnusedText = new CStr;
+  m_iUnusedA = 0;
+  m_bUnused = false;
+  m_iUnusedB = 0;
   m_pfnCallback = NULL;
 }
 
@@ -85,7 +89,7 @@ CLogFile::CLogFile() {
 CLogFile::~CLogFile() {
   Close();
   SAFE_DELETE(m_pcName);
-  SAFE_DELETE(m_pcUnk08);
+  SAFE_DELETE(m_pcUnusedText);
 }
 
 // FUNCTION: AOA_2_8_0 0x569330
@@ -110,7 +114,7 @@ void CLogFile::OpenLog(const char* pcName) {
 
 // FUNCTION: AOA_2_8_0 0x5693E0
 void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep) {
-  int iNum = iKeep + 5;
+  int iNum = iKeep + SPARE_LOG_NAMES;
   CStr* pcNames = new CStr[iNum];
   CStr cDir;
   CStr cPattern;
@@ -158,14 +162,14 @@ void CLogFile::SetFlags(int iFlags) {
   m_bEnabled = true;
   m_bTimestamp = true;
   m_bOverwrite = false;
-  m_bFlag02 = false;
+  m_bUnusedOption = false;
   m_bMillisec = false;
   m_bNewHeader = false;
   if ((iFlags & LOG_OVERWRITE) == LOG_OVERWRITE) {
     m_bOverwrite = true;
   }
-  if ((iFlags & LOG_FLAG_02) == LOG_FLAG_02) {
-    m_bFlag02 = true;
+  if ((iFlags & LOG_UNUSED_OPTION) == LOG_UNUSED_OPTION) {
+    m_bUnusedOption = true;
   }
   if ((iFlags & LOG_DISABLED) == LOG_DISABLED) {
     m_bEnabled = false;
@@ -188,7 +192,7 @@ void CLogFile::Close() {
   m_pFile = NULL;
 }
 
-// Opens the log's file for one more line (placeholder name; in the original
+// Opens the log's file for one more line (in the original
 // probably a member like CloseFile, but one more member in LogFile.hpp flips
 // other files).
 static inline void OpenFile(CLogFile* pcLog) {
@@ -202,21 +206,21 @@ static inline void OpenFile(CLogFile* pcLog) {
 void CLogFile::Printf(const char* pcFormat, ...) {
   if (pcFormat == NULL || pcFormat[0] == '\0') return;
 
-  CStr cLine(0x100);
+  CStr cLine(LINE_START_LEN);
   if (m_bTimestamp) {
     time_t tNow = time(NULL);
     struct tm* psTime = localtime(&tNow);
     if (m_bMillisec)
       cLine.Format("%02d %02d:%02d:%02d.%03d> ", psTime->tm_mday,
                    psTime->tm_hour, psTime->tm_min, psTime->tm_sec,
-                   GetTickCount() % 1000);
+                   GetTickCount() % MS_PER_SECOND);
     else
       cLine.Format("%02d %02d:%02d:%02d> ", psTime->tm_mday, psTime->tm_hour,
                    psTime->tm_min, psTime->tm_sec);
   } else if (m_bMillisec)
-    cLine.Format("%03d> ", GetTickCount() % 1000);
+    cLine.Format("%03d> ", GetTickCount() % MS_PER_SECOND);
 
-  CStr cMsg(0x1000);
+  CStr cMsg(MESSAGE_LEN);
   va_list args;
   va_start(args, pcFormat);
   vsprintf(cMsg.m_pcStr, pcFormat, args);
@@ -230,7 +234,7 @@ void CLogFile::Printf(const char* pcFormat, ...) {
       m_cMutex.Unlock();
       return;
     }
-    fwrite(cLine.Str(), 1, cLine.GetLength(), m_pFile);
+    fwrite(cLine.Str(), 1u, cLine.GetLength(), m_pFile);
     CloseFile();
   }
   if (m_pfnCallback != NULL) m_pfnCallback(cLine.Str());

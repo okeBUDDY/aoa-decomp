@@ -41,7 +41,7 @@ void CDataFileNames::SetNames(char** ppcNames, int iCount) {
   if (!m_iCount) return;
   m_ppcNames = new char*[m_iCount];
   for (int i = 0; i < m_iCount; i++) {
-    m_ppcNames[i] = new char[strlen(ppcNames[i]) + 1];
+    m_ppcNames[i] = new char[strlen(ppcNames[i]) + 1u];
     strcpy(m_ppcNames[i], ppcNames[i]);
     g_cLog.Printf("premap: %s", ppcNames[i]);
   }

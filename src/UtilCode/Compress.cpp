@@ -12,19 +12,25 @@
 // clang-format on
 #include "AoAAssert.hpp"
 
-#define COMP_WORK_SIZE 0x10000
+#define COMP_WORK_SIZE 0x10000u
+#define MAX_PASSES 3u
+#define SMALL_WORK_SIZE 0x100u
+// each byte of flags stands before the data of so many
+#define BYTES_PER_FLAGS 8u
+#define SMALL_HASH_SHIFT 2
+#define HASH_SHIFT 4
 
 // FUNCTION: AOA_2_8_0 0x56C680
 CCompress::CCompress() {
   memset(this, 0, sizeof(*this));
   m_pbWork = new BYTE[COMP_WORK_SIZE];
-  m_pbUnk00 = new BYTE[1];
+  m_pbUnusedByte = new BYTE[1];
 }
 
 // FUNCTION: AOA_2_8_0 0x56C6B0
 CCompress::~CCompress() {
   SAFE_DELETE_ARRAY(m_pbWork);
-  SAFE_DELETE_ARRAY(m_pbUnk00);
+  SAFE_DELETE_ARRAY(m_pbUnusedByte);
 }
 
 // FUNCTION: AOA_2_8_0 0x56C6F0
@@ -32,32 +38,33 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
                           bool bCrc, bool bMultiPass) {
   unsigned int uPrev = *puLen;
   unsigned int uLen = uPrev;
-  if (uPrev == 0) return pbSrc;
+  if (uPrev == 0u) return pbSrc;
 
-  m_bPasses = 0;
-  m_bRatio = 1;
+  m_bPasses = 0u;
+  m_bRatio = 1u;
   m_bCrc = true;
   if (bCrc) {
-    m_wCrc = CalcCrc16(pbSrc, uLen, 0);
+    m_wCrc = CalcCrc16(pbSrc, uLen, 0u);
     uPrev = uLen;
   }
 
   BYTE* pbCur = Pass(pbSrc, &uLen, bSmall, false);
 
-  if (uPrev < uLen - 1) {
+  if (uPrev < uLen - 1u) {
     uLen = uPrev;
     if (bCrc) {
       delete[] pbCur;
-      pbCur = new BYTE[uLen + 3];
+      pbCur = new BYTE[uLen + COMP_CRC_TRAILER_LEN];
       memcpy(pbCur, pbSrc, uLen);
       delete[] pbSrc;
       *(WORD*)&pbCur[uLen] = m_wCrc;
-      pbCur[uLen + 2] = bSmall ? COMP_SMALL + COMP_STORED + COMP_HAS_CRC
-                               : COMP_STORED + COMP_HAS_CRC;
-      uLen += 3;
+      pbCur[uLen + COMP_CRC_LEN] = bSmall
+                                       ? COMP_SMALL + COMP_STORED + COMP_HAS_CRC
+                                       : COMP_STORED + COMP_HAS_CRC;
+      uLen += COMP_CRC_TRAILER_LEN;
     } else {
       delete[] pbCur;
-      pbCur = new BYTE[uLen + 1];
+      pbCur = new BYTE[uLen + 1u];
       memcpy(pbCur, pbSrc, uLen);
       delete[] pbSrc;
       pbCur[uLen] = bSmall ? COMP_SMALL + COMP_STORED : COMP_STORED;
@@ -68,16 +75,16 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
   }
 
   delete[] pbSrc;
-  m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+  m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
   if (!bMultiPass) {
     m_bPasses++;
   } else {
     for (;;) {
       uPrev = uLen;
       BYTE* pbNext = Pass(pbCur, &uLen, bSmall, false);
-      m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+      m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
       m_bPasses++;
-      if (uPrev <= uLen || m_bPasses >= 3) {
+      if (uPrev <= uLen || m_bPasses >= MAX_PASSES) {
         uLen = uPrev;
         delete[] pbNext;
         break;
@@ -89,16 +96,17 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
 
   BYTE* pbOut;
   if (bCrc) {
-    pbOut = new BYTE[uLen + 3];
+    pbOut = new BYTE[uLen + COMP_CRC_TRAILER_LEN];
     memcpy(pbOut, pbCur, uLen);
-    pbOut[uLen + 2] = (m_bRatio << 4) + m_bPasses | COMP_HAS_CRC;
-    if (bSmall) pbOut[uLen + 2] |= COMP_SMALL;
+    pbOut[uLen + COMP_CRC_LEN] =
+        (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses | COMP_HAS_CRC;
+    if (bSmall) pbOut[uLen + COMP_CRC_LEN] |= COMP_SMALL;
     *(WORD*)&pbOut[uLen] = m_wCrc;
-    uLen += 3;
+    uLen += COMP_CRC_TRAILER_LEN;
   } else {
-    pbOut = new BYTE[uLen + 1];
+    pbOut = new BYTE[uLen + 1u];
     memcpy(pbOut, pbCur, uLen);
-    pbOut[uLen] = (m_bRatio << 4) + m_bPasses;
+    pbOut[uLen] = (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses;
     if (bSmall) pbOut[uLen] |= COMP_SMALL;
     uLen++;
   }
@@ -111,11 +119,11 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
 void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
                                 bool bCrc, bool bMultiPass) {
   unsigned int uLen = *puLen;
-  m_bPasses = 0;
-  m_bRatio = 1;
+  m_bPasses = 0u;
+  m_bRatio = 1u;
   if (bCrc) {
     m_bCrc = true;
-    m_wCrc = CalcCrc16(pbBuf, uLen, 0);
+    m_wCrc = CalcCrc16(pbBuf, uLen, 0u);
   } else {
     m_bCrc = false;
   }
@@ -124,15 +132,16 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
   BYTE* pbCur = Pass(pbBuf, &uLen, bSmall, false);
   if (pbCur == NULL) return;
 
-  if (uPrev < uLen - 1) {
+  if (uPrev < uLen - 1u) {
     // compressing made it bigger: leave the data as is
     uLen = uPrev;
     delete[] pbCur;
     if (bCrc) {
       *(WORD*)&pbBuf[uLen] = m_wCrc;
-      pbBuf[uLen + 2] = bSmall ? COMP_SMALL + COMP_STORED + COMP_HAS_CRC
-                               : COMP_STORED + COMP_HAS_CRC;
-      uLen += 3;
+      pbBuf[uLen + COMP_CRC_LEN] = bSmall
+                                       ? COMP_SMALL + COMP_STORED + COMP_HAS_CRC
+                                       : COMP_STORED + COMP_HAS_CRC;
+      uLen += COMP_CRC_TRAILER_LEN;
     } else {
       pbBuf[uLen] = bSmall ? COMP_SMALL + COMP_STORED : COMP_STORED;
       uLen++;
@@ -141,16 +150,16 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
     return;
   }
 
-  m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+  m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
   if (!bMultiPass) {
     m_bPasses++;
   } else {
     for (;;) {
       uPrev = uLen;
       BYTE* pbNext = Pass(pbCur, &uLen, bSmall, false);
-      m_bRatio = __max(uPrev / uLen + 1, m_bRatio);
+      m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
       m_bPasses++;
-      if (uPrev <= uLen || m_bPasses >= 3) {
+      if (uPrev <= uLen || m_bPasses >= MAX_PASSES) {
         uLen = uPrev;
         delete[] pbNext;
         break;
@@ -162,13 +171,14 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
 
   if (bCrc) {
     memcpy(pbBuf, pbCur, uLen);
-    pbBuf[uLen + 2] = (m_bRatio << 4) + m_bPasses | COMP_HAS_CRC;
-    if (bSmall) pbBuf[uLen + 2] |= COMP_SMALL;
+    pbBuf[uLen + COMP_CRC_LEN] =
+        (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses | COMP_HAS_CRC;
+    if (bSmall) pbBuf[uLen + COMP_CRC_LEN] |= COMP_SMALL;
     *(WORD*)&pbBuf[uLen] = m_wCrc;
-    uLen += 3;
+    uLen += COMP_CRC_TRAILER_LEN;
   } else {
     memcpy(pbBuf, pbCur, uLen);
-    pbBuf[uLen] = (m_bRatio << 4) + m_bPasses;
+    pbBuf[uLen] = (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses;
     if (bSmall) pbBuf[uLen] |= COMP_SMALL;
     uLen++;
   }
@@ -188,22 +198,22 @@ static inline void ReadTrailer(CCompress* pcCompress,
 // FUNCTION: AOA_2_8_0 0x56CC00
 char* CCompress::Expand(char* pcBuf, unsigned int* puLen) {
   unsigned int uLen = *puLen;
-  SCompTrailer* psTrailer = (SCompTrailer*)&pcBuf[uLen - 1];
+  SCompTrailer* psTrailer = (SCompTrailer*)&pcBuf[uLen - 1u];
   ReadTrailer(this, psTrailer);
   uLen--;
   if (m_bCrc) {
-    m_wCrc = ((WORD*)psTrailer)[-1];
-    uLen -= 2;
+    m_wCrc = CONTAINING_RECORD(psTrailer, SCompCrcTrailer, sTrailer)->wCrc;
+    uLen -= COMP_CRC_LEN;
   }
   if (m_bPasses) {
     BYTE* pbData = DoDecompress((BYTE*)pcBuf, &uLen, m_bSmall, m_bRatio, true);
-    for (BYTE i = 1; i < m_bPasses; i++)
+    for (BYTE i = 1u; i < m_bPasses; i++)
       pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
     pcBuf = new char[uLen];
     memcpy(pcBuf, pbData, uLen);
     delete[] pbData;
   }
-  if (m_bCrc && CalcCrc16((BYTE*)pcBuf, uLen, 0) != m_wCrc) {
+  if (m_bCrc && CalcCrc16((BYTE*)pcBuf, uLen, 0u) != m_wCrc) {
     m_bCrc = false;
     *puLen = uLen;
     return pcBuf;
@@ -216,14 +226,14 @@ char* CCompress::Expand(char* pcBuf, unsigned int* puLen) {
 void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
                            unsigned int uMax) {
   unsigned int uLen = *puLen;
-  SCompTrailer* psTrailer = (SCompTrailer*)&pbBuf[uLen - 1];
+  SCompTrailer* psTrailer = (SCompTrailer*)&pbBuf[uLen - 1u];
   ReadTrailer(this, psTrailer);
   uLen--;
   if (m_bCrc) {
-    m_wCrc = ((WORD*)psTrailer)[-1];
-    uLen -= 2;
+    m_wCrc = CONTAINING_RECORD(psTrailer, SCompCrcTrailer, sTrailer)->wCrc;
+    uLen -= COMP_CRC_LEN;
   }
-  BYTE* pbData = new BYTE[uLen + 1];
+  BYTE* pbData = new BYTE[uLen + 1u];
   memcpy(pbData, pbBuf, uLen);
   if (m_bPasses) {
     pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
@@ -232,7 +242,7 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
       m_bCrc = false;
       return;
     }
-    for (BYTE i = 1; i < m_bPasses; i++) {
+    for (BYTE i = 1u; i < m_bPasses; i++) {
       pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
       if (uLen >= uMax) break;
     }
@@ -243,7 +253,7 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
     return;
   }
   memcpy(pbBuf, pbData, uLen);
-  if (m_bCrc && CalcCrc16(pbData, uLen, 0) != m_wCrc) m_bCrc = false;
+  if (m_bCrc && CalcCrc16(pbData, uLen, 0u) != m_wCrc) m_bCrc = false;
   delete[] pbData;
   *puLen = uLen;
 }
@@ -253,25 +263,26 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
 // FUNCTION: AOA_2_8_0 0x56CEA0
 BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
                       bool bFree) {
-  BYTE* pbOut = new BYTE[*puLen + (*puLen + 7) / 8];
+  BYTE* pbOut =
+      new BYTE[*puLen + (*puLen + BYTES_PER_FLAGS - 1) / BYTES_PER_FLAGS];
   BYTE* pbDest = pbOut;
   BYTE* pbIn = pbSrc;
   if (bSmall) {
-    memset(m_pbWork, 0, 0x100);
-    m_wHash = 0;
+    memset(m_pbWork, 0, SMALL_WORK_SIZE);
+    m_wHash = 0u;
     while (*puLen) {
       BYTE* pbFlags = pbOut++;
       int iFlags = 0;
       int iMask = 1;
-      for (unsigned int i = 0; i < 8; i++, iMask <<= 1) {
-        if (*puLen == 0) break;
+      for (unsigned int i = 0u; i < BYTES_PER_FLAGS; i++, iMask <<= 1) {
+        if (*puLen == 0u) break;
         if (m_pbWork[m_wHash] == *pbIn)
           iFlags |= iMask;
         else {
           m_pbWork[m_wHash] = *pbIn;
           *pbOut++ = *pbIn;
         }
-        m_wHash = (BYTE)((m_wHash << 2) ^ *pbIn);
+        m_wHash = (BYTE)((m_wHash << SMALL_HASH_SHIFT) ^ *pbIn);
         pbIn++;
         (*puLen)--;
       }
@@ -279,20 +290,20 @@ BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
     }
   } else {
     memset(m_pbWork, 0, COMP_WORK_SIZE);
-    m_wHash = 0;
+    m_wHash = 0u;
     while (*puLen) {
       BYTE* pbFlags = pbOut++;
       int iFlags = 0;
       int iMask = 1;
-      for (unsigned int i = 0; i < 8; i++, iMask <<= 1) {
-        if (*puLen == 0) break;
+      for (unsigned int i = 0u; i < BYTES_PER_FLAGS; i++, iMask <<= 1) {
+        if (*puLen == 0u) break;
         if (m_pbWork[m_wHash] == *pbIn)
           iFlags |= iMask;
         else {
           m_pbWork[m_wHash] = *pbIn;
           *pbOut++ = *pbIn;
         }
-        m_wHash = (m_wHash << 4) ^ *pbIn;
+        m_wHash = (m_wHash << HASH_SHIFT) ^ *pbIn;
         pbIn++;
         (*puLen)--;
       }
@@ -309,20 +320,20 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
                               BYTE bRatio, bool bFree) {
   int iFlags;
   BYTE* pbIn = pbSrc;
-  int iMax = (bRatio + 1) * *puLen + 1;
+  int iMax = (bRatio + 1u) * *puLen + 1u;
   BYTE* pbOut = new BYTE[iMax];
   BYTE* pbDest = pbOut;
-  m_wHash = 0;
+  m_wHash = 0u;
   if (bSmall) {
-    memset(m_pbWork, 0, 0x100);
+    memset(m_pbWork, 0, SMALL_WORK_SIZE);
     for (;;) {
       iFlags = *pbIn++;
       int iMask = 1;
-      for (unsigned int i = 0; i < 8; i++, iMask <<= 1) {
+      for (unsigned int i = 0u; i < BYTES_PER_FLAGS; i++, iMask <<= 1) {
         if (iFlags & iMask)
           *pbOut = m_pbWork[m_wHash];
         else {
-          if (--*puLen == 0) {
+          if (--*puLen == 0u) {
             *puLen = pbOut - pbDest;
             if (bFree) delete[] pbSrc;
             return pbDest;
@@ -330,7 +341,7 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
           m_pbWork[m_wHash] = *pbIn++;
           *pbOut = pbIn[-1];
         }
-        m_wHash = (BYTE)((m_wHash << 2) ^ *pbOut);
+        m_wHash = (BYTE)((m_wHash << SMALL_HASH_SHIFT) ^ *pbOut);
         pbOut++;
         if (pbOut - pbDest >= iMax) {
           g_cLog.Printf(
@@ -340,7 +351,7 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
           return pbDest;
         }
       }
-      if (--*puLen == 0) {
+      if (--*puLen == 0u) {
         *puLen = pbOut - pbDest;
         if (bFree) delete[] pbSrc;
         return pbDest;
@@ -351,11 +362,11 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
     for (;;) {
       iFlags = *pbIn++;
       int iMask = 1;
-      for (unsigned int i = 0; i < 8; i++, iMask <<= 1) {
+      for (unsigned int i = 0u; i < BYTES_PER_FLAGS; i++, iMask <<= 1) {
         if (iFlags & iMask)
           *pbOut = m_pbWork[m_wHash];
         else {
-          if (--*puLen == 0) {
+          if (--*puLen == 0u) {
             *puLen = pbOut - pbDest;
             if (bFree) delete[] pbSrc;
             return pbDest;
@@ -363,7 +374,7 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
           m_pbWork[m_wHash] = *pbIn++;
           *pbOut = pbIn[-1];
         }
-        m_wHash = (m_wHash << 4) ^ *pbOut;
+        m_wHash = (m_wHash << HASH_SHIFT) ^ *pbOut;
         pbOut++;
         if (pbOut - pbDest >= iMax) {
           g_cLog.Printf(
@@ -373,7 +384,7 @@ BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
           return pbDest;
         }
       }
-      if (--*puLen == 0) {
+      if (--*puLen == 0u) {
         *puLen = pbOut - pbDest;
         if (bFree) delete[] pbSrc;
         return pbDest;

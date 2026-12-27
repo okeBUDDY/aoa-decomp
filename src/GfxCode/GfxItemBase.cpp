@@ -10,6 +10,16 @@
 #define MAX_ITEM_SIZE 4000.0f   // on the screen, in pixels
 #define MIN_EDGE_SIZE 10.0f     // a smaller one is seen as a point
 #define MAX_ITEM_DIST 61000.0f  // nothing farther away is drawn
+#define DEFAULT_MAX_DIST 500.0f
+#define HITS_STEP 5u           // how the list grows
+#define DEFAULT_MIN_SIZE 5.0f  // pixels
+#define DEFAULT_MAX_SIZE 4096.0f
+#define MIN_SHOWN_SIZE 5.0f  // pixels
+#define MIN_ITEM_DIST 1e-5f
+// what each version added to the file
+#define ITEM_VER_BOX 1u
+#define ITEM_VER_SIZES 2u  // the sizes between which it is shown
+#define ITEM_VER_TEXT 3u
 
 // the cosine of the widest angle from the view's axis at which a small item
 // shows
@@ -20,19 +30,19 @@ const float MIN_VIEW_COS = 0.62469506f;
 // ??0CGfxHitTest@@QAE@XZ
 CGfxHitTest::CGfxHitTest()
     : m_bEllipsoid(false), m_cHitItemList(true), m_cSkipIds(true) {
-  m_dwKinds = 0;
+  m_dwKinds = 0u;
   m_bFirstOnly = true;
   m_bSpheres = false;
   m_bList = false;
-  m_fMaxDist = 500.0f;
+  m_fMaxDist = DEFAULT_MAX_DIST;
   m_fRadius = 0;
-  m_cHitItemList.SetGrowBy(5);
+  m_cHitItemList.SetGrowBy(HITS_STEP);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F8CE0
 // ?IsSkipped@CGfxHitTest@@QAE_NK@Z
 bool CGfxHitTest::IsSkipped(DWORD dwId) {
-  for (unsigned int i = 0; i < m_cSkipIds.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cSkipIds.m_uCount; i++)
     if (m_cSkipIds.m_pacList[i] == dwId) return true;
   return false;
 }
@@ -64,10 +74,10 @@ CGfxItemBase::CGfxItemBase()
   m_cWorld.SetIdentity();
   m_bWorld = false;
   m_fSize = 0;
-  m_fMinSize = 5.0f;
-  m_fMaxSize = 4096.0f;
+  m_fMinSize = DEFAULT_MIN_SIZE;
+  m_fMaxSize = DEFAULT_MAX_SIZE;
   m_pcParent = NULL;
-  m_dwShield = 0;
+  m_dwShield = 0u;
 }
 
 // SYNTHETIC: AOA_2_8_0 0x4F8EA0
@@ -313,7 +323,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView) {
   }
   m_bInRange = m_fDist > 0.0f && fEdge < MAX_ITEM_DIST;
   bool bSizeOk = IsSizeInLimits(m_fSize);
-  SetVisible(m_bInView && bSizeOk && m_bEnabled && m_fSize > 5.0f &&
+  SetVisible(m_bInView && bSizeOk && m_bEnabled && m_fSize > MIN_SHOWN_SIZE &&
              m_bInRange);
   m_bViewed = true;
 }
@@ -331,7 +341,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
     CVarArray<CVector> cPoints(true);
     m_cBox.GetCorners(cPoints);
     OnBoxChanged(m_cBox);
-    GetWorldMatrix()->TransformAll(&cPoints[0], cPoints.GetCount());
+    GetWorldMatrix()->TransformAll(&cPoints[0u], cPoints.GetCount());
     ((CMatrix*)&pView->m_cFrame.m_vRight)
         ->TransformBackAll(cPoints.m_pacList, cPoints.GetCount());
     float fCenterX = (float)pView->m_iCenterX;
@@ -346,7 +356,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
     float fZoom = fScale / vPos.z;
     m_vScreen.Set(vPos.x * fZoom + fCenterX, fCenterY - vPos.y * fZoom);
     unsigned int i;
-    for (i = 0; i < 8; i++) {
+    for (i = 0u; i < BOX_CORNERS; i++) {
       CVector* pvPoint = &cPoints.m_pacList[i];
       *pvPoint += vPos;
       fZoom = fScale / pvPoint->z;
@@ -356,7 +366,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter,
     float fMinX, fMaxX, fMinY, fMaxY;
     fMinX = fMaxX = cPoints.m_pacList[0].x;
     fMinY = fMaxY = cPoints.m_pacList[0].y;
-    for (i = 1; i < cPoints.m_uCount; i++) {
+    for (i = 1u; i < cPoints.m_uCount; i++) {
       float fX = cPoints.m_pacList[i].x;
       if (fMinX > fX) fMinX = fX;
       if (fMaxX < fX) fMaxX = fX;
@@ -385,13 +395,13 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir,
   CVector vRel(-rvStart.x, -rvStart.y, -rvStart.z);
   float fDist =
       (float)sqrt(vRel.y * vRel.y + vRel.z * vRel.z + vRel.x * vRel.x);
-  if (fDist < 1e-5f) return false;
+  if (fDist < MIN_ITEM_DIST) return false;
   float fReach = pcTest->m_fRadius + m_fRadius;
   fReach *= fReach;
   if (fDist < m_fRadius) {
     if (pcTest->m_bList && pcTest->m_bSpheres) {
       SGfxHit* psHit = &pcTest->m_cHitItemList
-                            .m_pacList[pcTest->m_cHitItemList.Add(1, NULL)];
+                            .m_pacList[pcTest->m_cHitItemList.Add(1u, NULL)];
       psHit->pcGfxItem = this;
       psHit->m_fDist = fReach;
     }
@@ -403,7 +413,7 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir,
   if (fDist * fDist - fAlong * fAlong >= fReach && fAlong >= 0.0f) return false;
   if (pcTest->m_bList && pcTest->m_bSpheres) {
     SGfxHit* psHit =
-        &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.Add(1, NULL)];
+        &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.Add(1u, NULL)];
     psHit->pcGfxItem = this;
     psHit->m_fDist = max(fAlong, 0.0f);
   }
@@ -413,7 +423,7 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir,
 // The first long of an item in a file; the low word of the second is the
 // version.
 #define ITEM_DATAID 0x5F3BA5E0
-#define ITEM_VERSION 0x10003
+#define ITEM_VERSION 0x10003u
 
 // FUNCTION: AOA_2_8_0 0x4FA5B0
 // ?Write@CGfxItemBase@@UAEXAAVCDataStream@@@Z
@@ -440,11 +450,11 @@ void CGfxItemBase::Read(CDataStream& rcStream) {
   AOA_ASSERT(uID == 0x5F3BA5E0);
   uint32 uVersion;
   rcStream.Read(uVersion);
-  if ((uVersion & 1) && VERSION_MAJOR(uVersion) != VERSION_MAJOR(ITEM_VERSION))
+  if ((uVersion & 1u) && VERSION_MAJOR(uVersion) != VERSION_MAJOR(ITEM_VERSION))
 #line 670
     AOA_ASSERT(false);
   uint32 uMinor = VERSION_MINOR(uVersion);
-  if (uMinor >= 1) {
+  if (uMinor >= ITEM_VER_BOX) {
     uint32 uTemp;
     rcStream.Read(uTemp);
     rcStream.Read(uTemp);
@@ -454,11 +464,11 @@ void CGfxItemBase::Read(CDataStream& rcStream) {
     m_cNode.Read(rcStream);
     SetBox(m_cBox);
   }
-  if (uMinor >= 2) {
+  if (uMinor >= ITEM_VER_SIZES) {
     rcStream.Read(m_fMinSize);
     rcStream.Read(m_fMaxSize);
   }
-  if (uMinor >= 3) rcStream.Read(m_cText);
+  if (uMinor >= ITEM_VER_TEXT) rcStream.Read(m_cText);
 }
 
 // FUNCTION: AOA_2_8_0 0x4FACA0

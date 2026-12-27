@@ -6,12 +6,12 @@
 #include "GfxVector.hpp"
 #include "PtrDList.hpp"
 
-// An object that takes part in collisions. Placeholder name.
+// An object that takes part in collisions.
 struct SCollisionObj {
   SCollisionObj(CGameShip* pcObj) {
     m_pcObj = pcObj;
     m_vLastPos.Set(0.0f, 0.0f, 0.0f);
-    m_dwLastTime = 0;
+    m_dwLastTime = 0u;
   }
 
   CGameShip* m_pcObj;  // +0x00
@@ -30,20 +30,20 @@ class CCollisions {
     m_cMissiles.RemoveAll();
   }
   void Update();          // 0x4B6080
-  void UpdateMissiles();  // 0x4B6610 (placeholder name)
+  void UpdateMissiles();  // 0x4B6610
   // the shake, spin and sound of a collision, fHit is 0 to 1
   void ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit);  // 0x4B6F50
   // another client says that pcShip ran into pcSelf, which goes on with a part
-  // of pvVelocity (placeholder name)
+  // of pvVelocity
   void DeflectShip(CGameShip* pcShip, CGameShip* pcSelf,
                    const CVector* pvVelocity);  // 0x4B6DE0
   void DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
                               struct SGfxTouch* psTouch);  // 0x4B7280
-  // off a station's shield (placeholder name)
+  // off a station's shield
   void DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
-                          const CVector* pvNormal);  // 0x4B79A0
-  void OnObjectCreated(CGameShip* pcObject);         // 0x4B5DC0
-  void OnObjectGone(CGameShip* pcShip);  // 0x4B6030 (placeholder name)
+                          const CVector* pvNormal);                  // 0x4B79A0
+  void OnObjectCreated(CGameShip* pcObject);                         // 0x4B5DC0
+  void OnObjectGone(CGameShip* pcShip);                              // 0x4B6030
   void CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup);   // 0x4B7F30
   void CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp);         // 0x4B8230
   void CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag);         // 0x4B8310

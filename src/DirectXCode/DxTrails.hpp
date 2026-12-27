@@ -1,6 +1,6 @@
 // The lines and smoke strips that ships and missiles leave behind (original:
-// D:\dv\aoa\src\DirectXCode\DxTrails.cpp, 0x55DE10-0x55EB70). The class name is
-// a placeholder (after the file).
+// D:\dv\aoa\src\DirectXCode\DxTrails.cpp, 0x55DE10-0x55EB70). The class is
+// named after the file.
 #ifndef DXTRAILS_HPP
 #define DXTRAILS_HPP
 
@@ -11,7 +11,7 @@
 
 class CGameShip;
 
-// The trail of one point of a ship. Placeholder names except psTrailInfo's.
+// The trail of one point of a ship. The original's names here: psTrailInfo's.
 struct STrailInfo {
   enum { KIND_LINE, KIND_SHIP };
 
@@ -27,7 +27,7 @@ struct STrailInfo {
   CGameShip* m_pcShip;   // +0x00
   CGfxList m_cLines;     // +0x04
   CGfxList m_cStrip;     // +0x6C
-  bool m_bUnkd4;         // +0xD4
+  bool m_bUnusedArg;     // +0xD4
   CVector m_vOffset;     // +0xD8 in the ship's frame
   CVector m_vLast;       // +0xE4 where the point was
   DWORD m_dwLastTime;    // +0xF0 and when
@@ -38,17 +38,18 @@ struct STrailInfo {
   int m_iKind;           // +0x138 KIND_*
 };
 
-typedef CLinkIDNode<STrailInfo, unsigned int> CTrailNode;  // placeholder name
+typedef CLinkIDNode<STrailInfo, unsigned int> CTrailNode;
 
 class CDxTrails {
  public:
   CDxTrails();  // 0x55DE10
 
-  void Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset);  // 0x55DE30
-  void Release(CGameShip* pcShip);                                  // 0x55E050
-  void Update(CDx7Api::SView* psView);                              // 0x55E090
-  void LoadTexture();                                               // 0x55E780
-  void Draw(IDirect3DDevice7* piDevice);                            // 0x55E7B0
+  void Add(CGameShip* pcShip, bool bUnused,
+           const CVector& rvOffset);      // 0x55DE30
+  void Release(CGameShip* pcShip);        // 0x55E050
+  void Update(CDx7Api::SView* psView);    // 0x55E090
+  void LoadTexture();                     // 0x55E780
+  void Draw(IDirect3DDevice7* piDevice);  // 0x55E7B0
 
   STrailInfo* Find(CGameShip* pcShip, const CVector& rvOffset) {
     CTrailNode* pcNode;

@@ -18,15 +18,19 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 // Where the target will be is worked out as on a screen this far ahead
 #define AIM_SCALE 500.0f
 #define AIM_UNIT 0.002f
-#define AIM_TURN_GAIN \
-  6.0f  // how hard to turn for the sine of the angle that is left
+// how hard to turn for the sine of the angle that is left
+#define AIM_TURN_GAIN 6.0f
 
 #define THREAT_ENEMY 50  // what a ship counts at first, friends as much below 0
 #define MAX_THREAT 100
-#define THREAT_FACING \
-  15.0f  // more for a ship that points at this one, twice that while it fires
+// more for a ship that points at this one, twice that while it fires
+#define THREAT_FACING 15.0f
 #define INTERCEPT_DIST 100.0f
 #define PREDICT_SHOT_SPEED 4600.0f
+
+// how much a ship that faces this one counts, when it fires or not
+#define FIRING_WEIGHT 2.0f
+#define NOT_FIRING_WEIGHT 1.0f
 
 // FUNCTION: AOA_2_8_0 0x4E5260
 // ?Reset@SAIParams@@QAEXXZ
@@ -35,34 +39,34 @@ void SAIParams::Reset() { Clear(); }
 // FUNCTION: AOA_2_8_0 0x4E52C0
 // ??0CObjectAI@@QAE@XZ
 CObjectAI::CObjectAI() {
-  m_bUnk288 = false;
+  m_bUnusedB = false;
   m_pcNext = NULL;
   m_pcScript = NULL;
   m_pcObjControlling = NULL;
   m_bRemove = false;
-  m_bUnkdd = false;
-  m_dwScanTime = 0;
-  m_dwUnk6c = 0;
-  m_dwUnk70 = 0;
-  m_dwUnk74 = 0;
+  m_bUnusedA = false;
+  m_dwScanTime = 0u;
+  m_dwUnusedA = 0u;
+  m_dwUnusedB = 0u;
+  m_dwUnusedC = 0u;
   m_pcTarget = NULL;
   m_fECMRatio = 0;
   m_fAccuracy = 0;
-  m_dwUnkd4 = 0;
-  m_dwUnkd8 = 0;
+  m_dwUnusedE = 0u;
+  m_dwUnusedF = 0u;
   m_iTargetDist = 0;
-  m_fECMEffect = g_pcWorld->m_fECMEffectiveness / 100.0f;
+  m_fECMEffect = g_pcWorld->m_fECMEffectiveness / PERCENT_PER_WHOLE;
   m_fScanWeight = g_pcWorld->m_fAIScanWeight;
   m_fFastSpeed = g_pcWorld->m_fAIFastSpeed;
   m_fFastFactor = g_pcWorld->m_fAIFastFactor;
   m_fMaxAccuracy = 1.0f;
   strcpy(m_szName, "---");
-  m_iUnk08 = 0;
+  m_iUnused = 0;
   g_pcWorld->GetParams()->GetValue("DISTANCETOWAYPOINTENGINEHAPPY",
                                    &m_fWaypointRange);
   m_pcPredictor = new CShotPredictor;
-  m_bUnk288 = false;
-  m_bUnk289 = true;
+  m_bUnusedB = false;
+  m_bUnusedC = true;
   m_bOnTarget = false;
   m_pcSystem = NULL;
   m_vHome.x = 0;
@@ -77,10 +81,10 @@ CObjectAI::CObjectAI() {
   m_vGuess.y = 0;
   m_vGuess.z = 0;
   m_pcPilot = NULL;
-  m_dwWait = 0;
-  m_fUnk298 = 0;
+  m_dwWait = 0u;
+  m_fInterceptUnused = 0;
   m_pcTargeting = NULL;
-  m_dwTeam = 0;
+  m_dwTeam = 0u;
 }
 
 // SYNTHETIC: AOA_2_8_0 0x4E5500
@@ -155,13 +159,14 @@ void CObjectAI::InitInterceptAI(CGameShip* pcTarget) {
 
 // FUNCTION: AOA_2_8_0 0x4E5830
 // ?InitInterceptAI@CObjectAI@@QAEXMKMPBUSAIWaypoint@@@Z
-void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298,
+void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay,
+                                float fInterceptUnused,
                                 const SAIWaypoint* psWaypoint) {
   if (!m_pcPilot) m_pcPilot = new CAutoPilot;
   m_pcPilot->SetSpeed(fSpeed);
   m_pcPilot->SetPos(m_sIntercept.m_fX, m_sIntercept.m_fY, m_sIntercept.m_fZ);
   m_dwWait = dwDelay;
-  m_fUnk298 = fUnk298;
+  m_fInterceptUnused = fInterceptUnused;
   m_sParams.m_cInitialMode = MODE_INTERCEPT;
   m_sIntercept = *psWaypoint;
   g_cLog.Printf("CObjectAI::InitInterceptAI %f %f %f [%s]", m_sIntercept.m_fX,
@@ -220,8 +225,9 @@ int CObjectAI::GetThreat(CGameShip* pcShip) {
   if (!m_pcObjControlling) return 0;
   int iThreat = pcShip->m_pTeam != m_pcObjControlling->m_pTeam ? THREAT_ENEMY
                                                                : -THREAT_ENEMY;
-  float fWeight = 2.0f;
-  if (!(pcShip->m_sState.m_dwControls & CONTROL_FIRE)) fWeight = 1.0f;
+  float fWeight = FIRING_WEIGHT;
+  if (!(pcShip->m_sState.m_dwControls & CONTROL_FIRE))
+    fWeight = NOT_FIRING_WEIGHT;
   if (GetAimAtMeCos(pcShip) + AI_FACING_SLACK > 1.0)
     iThreat += (int)(fWeight * THREAT_FACING);
   if (iThreat > MAX_THREAT)
@@ -266,8 +272,8 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
   float fAim = m_sParams.m_fPredictorOpenFire * AIM_SCALE;
   if (fAhead < 0) {
     // behind the ship: turn round as fast as possible
-    if (rsState.m_dwPowerupType == 0) {
-      rsState.m_dwPowerupType = 1;
+    if (rsState.m_dwPowerupType == 0u) {
+      rsState.m_dwPowerupType = 1u;
       rsState.StopRoll();
     }
     fX = -fX;
@@ -275,13 +281,13 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
     fTurnX = 1.0f;
     fTurnY = 1.0f;
   } else {
-    rsState.m_dwPowerupType = 0;
+    rsState.m_dwPowerupType = 0u;
     if (fabs(fX * AIM_UNIT) < fAim && fabs(fY * AIM_UNIT) < fAim)
       m_bOnTarget = true;
     else
       m_bOnTarget = false;
   }
-  rsState.m_dwCollisionEnd = 0;
+  rsState.m_dwCollisionEnd = 0u;
   fTurnX *= fRate;
   fTurnY *= fRate;
   if (fX < 0)
@@ -429,8 +435,8 @@ float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip) {
                               pcShip->m_pcGfxObj);
 }
 
-// The dot product with the first vector passed by value (placeholder name)
-static inline float DotCopy(D3DVECTOR vA, const D3DVECTOR& rvB) {
+// The dot product with the first vector passed by value
+static inline float DotByValue(D3DVECTOR vA, const D3DVECTOR& rvB) {
   return (float)(vA.y * rvB.y) + vA.x * rvB.x + vA.z * rvB.z;
 }
 
@@ -450,5 +456,5 @@ float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf,
   CVector vTo;
   vTo.SetDiff(sShot.GetPos(), pcSelf->GetPos());
   CVector vDir((CVector&)pcSelf->m_cNode.m_cFrame.m_vDir);
-  return DotCopy(vTo, vDir) / (vDir.GetLength() * vTo.GetLength());
+  return DotByValue(vTo, vDir) / (vDir.GetLength() * vTo.GetLength());
 }

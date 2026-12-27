@@ -5,7 +5,7 @@
 #include "WinTypes.hpp"
 
 // GLOBAL: AOA_2_8_0 0x607844
-unsigned int CDxMatMgr::s_uNextID = 0;
+unsigned int CDxMatMgr::s_uNextID = 0u;
 // GLOBAL: AOA_2_8_0 0x607848
 static CDxMat* g_pcUsedMat = NULL;  // the device's material
 
@@ -31,11 +31,11 @@ void CDxMat::SetAmount(WORD wAmount, DWORD dwWhich) {
   switch (dwWhich) {
     case CGfxMat::ceShininess:
       m_bChanged = true;
-      m_sMat.power = wAmount / 100.0f;
+      m_sMat.power = wAmount / PERCENT_PER_WHOLE;
       break;
     case CGfxMat::ceGlow: {
       D3DMATERIAL7* psMat = &m_sMat;
-      float fAmount = wAmount / 100.0f;
+      float fAmount = wAmount / PERCENT_PER_WHOLE;
       psMat->emissive.r = fAmount * psMat->diffuse.r;
       psMat->emissive.g = fAmount * psMat->diffuse.g;
       psMat->emissive.b = fAmount * psMat->diffuse.b;
@@ -93,7 +93,7 @@ void CDxMat::Use(bool bForce) {
 // ??0CDxMatMgr@@QAE@XZ
 CDxMatMgr::CDxMatMgr() {
   m_pcCurrent = NULL;
-  s_uNextID = 0;
+  s_uNextID = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x535F20

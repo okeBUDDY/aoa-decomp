@@ -1,5 +1,5 @@
 // The Outerchange bank page: credits, inventory, transaction history and
-// credit transfers. The obj starts at 0x471990; its file name is a placeholder.
+// credit transfers. The obj starts at 0x471990.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -8,14 +8,24 @@
 #include "AoAGame.h"
 #include "ClientComm.h"
 
+#define HISTORYCOLUMN_DATE 0
+#define HISTORYCOLUMN_TYPE 1
+#define HISTORYCOLUMN_PARTNER 2  // who it went to or came from
+#define HISTORYCOLUMN_ITEM 3
+#define HISTORYCOLUMN_QUANTITY 4
+#define HISTORYCOLUMN_PRICE 5
 #define IDC_OC_SEARCH 0x443
 #define IDC_OC_AMOUNT 0x474
 #define IDC_OC_TRANSFER_TO 0x475
 #define IDC_OC_HISTORY 0x49B
 #define IDC_OC_PAGE_FRAME 0x49E  // on the parent: where the page goes
-#define IDC_OC_CREDITS 0x4A1
+#define IDC_BANK_CREDITS 0x4A1
 #define IDC_OC_TRANSFER 0x4A5
 #define IDC_OC_INVENTORY 0x4F2
+#define ITEM_COLUMN_WIDTH 125  // of the inventory
+#define QUANTITY_COLUMN_WIDTH 65
+#define HISTORY_TEXT_COLUMN_WIDTH 70
+#define HISTORY_NUMBER_COLUMN_WIDTH 30
 
 // SYNTHETIC: AOA_2_8_0 0x471990
 // $E
@@ -44,7 +54,7 @@ COCBankDlg::~COCBankDlg() {
 
 // FUNCTION: AOA_2_8_0 0x471A90
 // ?Create@COCBankDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
-void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg) {
+void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
   RECT sRect;
   POINT sTopLeft, sBottomRight;
   s_pBankDlg = this;
@@ -72,44 +82,44 @@ void COCBankDlg::OnInitDialog(HWND hWnd) {
   LVCOLUMN sColumn;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
-  sColumn.cx = 125;
+  sColumn.cx = ITEM_COLUMN_WIDTH;
   ListView_InsertColumn(hInventory, 0, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 65;
+  sColumn.cx = QUANTITY_COLUMN_WIDTH;
   ListView_InsertColumn(hInventory, 1, &sColumn);
 
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Date";
-  sColumn.cx = 70;
-  ListView_InsertColumn(m_hHistoryList, 0, &sColumn);
+  sColumn.cx = HISTORY_TEXT_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_DATE, &sColumn);
   sColumn.pszText = "Type";
-  sColumn.cx = 70;
-  ListView_InsertColumn(m_hHistoryList, 1, &sColumn);
+  sColumn.cx = HISTORY_TEXT_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_TYPE, &sColumn);
   sColumn.pszText = "To/From";
-  sColumn.cx = 70;
-  ListView_InsertColumn(m_hHistoryList, 2, &sColumn);
+  sColumn.cx = HISTORY_TEXT_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_PARTNER, &sColumn);
   sColumn.pszText = "Item";
-  sColumn.cx = 70;
-  ListView_InsertColumn(m_hHistoryList, 3, &sColumn);
+  sColumn.cx = HISTORY_TEXT_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_ITEM, &sColumn);
   sColumn.pszText = "Quantity";
-  sColumn.cx = 30;
-  ListView_InsertColumn(m_hHistoryList, 4, &sColumn);
+  sColumn.cx = HISTORY_NUMBER_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_QUANTITY, &sColumn);
   sColumn.pszText = "Price";
-  sColumn.cx = 30;
-  ListView_InsertColumn(m_hHistoryList, 5, &sColumn);
+  sColumn.cx = HISTORY_NUMBER_COLUMN_WIDTH;
+  ListView_InsertColumn(m_hHistoryList, HISTORYCOLUMN_PRICE, &sColumn);
 }
 
 // FUNCTION: AOA_2_8_0 0x471CA0
 // ?OnCredits@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnCredits(char* pcData, unsigned int uSize) {
   float* pfCredits = (float*)pcData;
-  SetDlgItemInt(m_hWnd, IDC_OC_CREDITS, (UINT)*pfCredits, FALSE);
+  SetDlgItemInt(m_hWnd, IDC_BANK_CREDITS, (UINT)*pfCredits, FALSE);
 }
 
 // Sends the credits (expanded in BankDlgProc; its texts show that it stands
 // here).
 bool COCBankDlg::Transfer() {
-  char acTo[60];
+  char acTo[OC_NAME_MAX];
   int iCredits = GetDlgItemInt(m_hWnd, IDC_OC_AMOUNT, NULL, TRUE);
   GetDlgItemText(m_hWnd, IDC_OC_TRANSFER_TO, acTo, sizeof(acTo));
   if (acTo != NULL)
@@ -144,7 +154,7 @@ void COCBankDlg::OnInventory(char* pcData, unsigned int uSize) {
     ListView_SetItem(hList, &sItem);
     sItem.iSubItem = 1;
     // the original writes the quantity over the name in the reply buffer
-    itoa(psEntry->m_iQuantity, sItem.pszText, 10);
+    itoa(psEntry->m_iQuantity, sItem.pszText, DECIMAL_RADIX);
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
   }
@@ -154,7 +164,7 @@ void COCBankDlg::OnInventory(char* pcData, unsigned int uSize) {
 // ?OnTransactions@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize) {
   LVITEM sItem;
-  char acText[60];
+  char acText[OC_NAME_MAX];
   int iItems = uSize / sizeof(SOCTransaction);
   g_cLog.Printf("size %d : Length %d : Items %d", sizeof(SOCTransaction), uSize,
                 iItems);
@@ -164,7 +174,7 @@ void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = HISTORYCOLUMN_DATE;
     sItem.pszText = psEntry->m_acDate;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
@@ -179,25 +189,25 @@ void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize) {
         strcpy(acText, "Sale");
         break;
     }
-    sItem.iSubItem = 1;
+    sItem.iSubItem = HISTORYCOLUMN_TYPE;
     sItem.pszText = acText;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
-    sItem.iSubItem = 2;
+    sItem.iSubItem = HISTORYCOLUMN_PARTNER;
     sItem.pszText = psEntry->m_acToFrom;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
-    sItem.iSubItem = 3;
+    sItem.iSubItem = HISTORYCOLUMN_ITEM;
     sItem.pszText = psEntry->m_acItem;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
-    sItem.iSubItem = 4;
-    itoa(psEntry->m_iQuantity, acText, 10);
+    sItem.iSubItem = HISTORYCOLUMN_QUANTITY;
+    itoa(psEntry->m_iQuantity, acText, DECIMAL_RADIX);
     sItem.pszText = acText;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
-    sItem.iSubItem = 5;
-    itoa(psEntry->m_iPrice, acText, 10);
+    sItem.iSubItem = HISTORYCOLUMN_PRICE;
+    itoa(psEntry->m_iPrice, acText, DECIMAL_RADIX);
     sItem.pszText = acText;
     ListView_InsertItem(m_hHistoryList, &sItem);
     ListView_SetItem(m_hHistoryList, &sItem);
@@ -206,7 +216,7 @@ void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize) {
 
 void COCBankDlg::OnError(SOCReply* psReply) {}
 
-void COCBankDlg::Unknown20(DWORD dwArg) {}
+void COCBankDlg::OnUnusedEvent(DWORD dwUnused) {}
 
 // FUNCTION: AOA_2_8_0 0x472040
 // ?Hide@COCBankDlg@@QAEXXZ
@@ -237,12 +247,12 @@ BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     case WM_COMMAND:
       switch (wId) {
         case IDC_OC_TRANSFER:
-          if (wNotify == 0 && s_pBankDlg != NULL) {
+          if (wNotify == 0u && s_pBankDlg != NULL) {
             if (!s_pBankDlg->Transfer()) return FALSE;
           }
           break;
         case IDC_OC_SEARCH:
-          if (wNotify == 0 && s_pBankDlg != NULL) {
+          if (wNotify == 0u && s_pBankDlg != NULL) {
             COCNameSearch*& rpc = s_pBankDlg->m_pcNameSearch;
             rpc->Create(NULL, s_pBankDlg->m_hWnd, 0);
             rpc->Show();

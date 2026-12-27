@@ -37,12 +37,12 @@ struct SOCRack {
 
 // A gun mount of the ship on show.
 struct SOCGun {
-  HWND m_hCombo;         // +0x00
-  BYTE m_abUnk04[0x78];  // +0x04
-  unsigned int m_uSize;  // +0x7C the biggest gun it takes
-  int m_iMount;          // +0x80
-  DWORD m_dwUnk84;       // +0x84
-  bool m_bUsed;          // +0x88
+  HWND m_hCombo;          // +0x00
+  BYTE m_abUnused[0x78];  // +0x04
+  unsigned int m_uSize;   // +0x7C the biggest gun it takes
+  int m_iMount;           // +0x80
+  DWORD m_dwUnused;       // +0x84
+  bool m_bUsed;           // +0x88
 };
 
 // sizeof 0x6A4
@@ -63,21 +63,21 @@ class COCHangerDlg : public IOCNotify {
   virtual void OnConfigItemAdded();                              // 0x473420
   virtual void OnInventory(char* pcData, unsigned int uSize);    // 0x4726B0
 
-  void Create(HINSTANCE hInstance, HWND hParent, int iArg);  // 0x4723E0
-  void OnInitDialog(HWND hWnd);                              // 0x472560
-  void DrawIcon();                                           // 0x473030
-  void ShowPrice(int iShip);                                 // 0x473190
-  void SaveConfig();                                         // 0x473240
-  void OnConfigChosen();                                     // 0x473460
-  void FillGunCombo(int iGun);                               // 0x473610
-  void LoadRack(int iRack, DWORD dwItem);                    // 0x4736E0
-  void ShowShip(int iShip);                                  // 0x4737F0
-  void Show();                                               // 0x473A60
-  void Hide();                                               // 0x473B30
-  void ShowRack();                                           // 0x473E20
-  void AddMissile();                                         // 0x473F50
-  void RemoveMissile();                                      // 0x474120
-  void OnInitRacks(HWND hWnd);                               // 0x474350
+  void Create(HINSTANCE hInstance, HWND hParent, int iUnused);  // 0x4723E0
+  void OnInitDialog(HWND hWnd);                                 // 0x472560
+  void DrawIcon();                                              // 0x473030
+  void ShowPrice(int iShip);                                    // 0x473190
+  void SaveConfig();                                            // 0x473240
+  void OnConfigChosen();                                        // 0x473460
+  void FillGunCombo(int iGun);                                  // 0x473610
+  void LoadRack(int iRack, DWORD dwItem);                       // 0x4736E0
+  void ShowShip(int iShip);                                     // 0x4737F0
+  void Show();                                                  // 0x473A60
+  void Hide();                                                  // 0x473B30
+  void ShowRack();                                              // 0x473E20
+  void AddMissile();                                            // 0x473F50
+  void RemoveMissile();                                         // 0x474120
+  void OnInitRacks(HWND hWnd);                                  // 0x474350
 
   void OnInitGuns(HWND hWnd) {
     m_hGunsWnd = hWnd;
@@ -125,8 +125,10 @@ class COCHangerDlg : public IOCNotify {
   void CheckReady() {
     if (m_bShips && m_bConfigs && m_bConfigItems && m_bInventory && m_bMounts &&
         m_bMissiles && m_bGuns) {
-      ListView_SetItemState(m_hShipList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
-      ListView_SetItemState(m_hShipList, 0, LVIS_FOCUSED | LVIS_SELECTED, 0xF);
+      ListView_SetItemState(m_hShipList, 1, LVIS_FOCUSED | LVIS_SELECTED,
+                            LVIS_ALL);
+      ListView_SetItemState(m_hShipList, 0, LVIS_FOCUSED | LVIS_SELECTED,
+                            LVIS_ALL);
     }
   }
 
@@ -142,7 +144,7 @@ class COCHangerDlg : public IOCNotify {
   HWND m_hConfigCombo;              // +0x38
   HBITMAP m_hIconBitmap;            // +0x3C
   HDC m_hIconDC;                    // +0x40
-  DWORD m_dwUnk44;                  // +0x44
+  DWORD m_dwUnused;                 // +0x44
   SOCInventoryItem* m_psInventory;  // +0x48
   SOCConfig* m_psConfigs;           // +0x4C
   SOCConfigItem* m_psConfigItems;   // +0x50
@@ -156,7 +158,7 @@ class COCHangerDlg : public IOCNotify {
   unsigned int m_uConfigs;          // +0x70
   unsigned int m_uConfigItems;      // +0x74
   int m_iPending;                   // +0x78 configuration items on their way
-  BYTE m_abUnk7c[0x80];             // +0x7C
+  BYTE m_abUnused[0x80];            // +0x7C
   SOCRack m_acRacks[OC_MAX_RACKS];  // +0xFC
   SOCGun m_asGuns[OC_MAX_GUNS];     // +0x23C
   bool m_bShips;                    // +0x69C which lists have come

@@ -20,14 +20,14 @@ static char s_acFormatBuf[4096];
 void CStr::Set(const char* pcStr) {
   if (pcStr == NULL) {
     SAFE_DELETE_ARRAY(m_pcStr);
-    m_uAlloc = 0;
-    m_uLength = 0;
+    m_uAlloc = 0u;
+    m_uLength = 0u;
     return;
   }
   unsigned int uLen = strlen(pcStr);
-  if (uLen > m_uAlloc || m_uAlloc == 0) {
+  if (uLen > m_uAlloc || m_uAlloc == 0u) {
     if (m_pcStr != NULL) delete[] m_pcStr;
-    m_pcStr = new char[uLen + 1];
+    m_pcStr = new char[uLen + 1u];
     m_uAlloc = uLen;
   }
   strcpy(m_pcStr, pcStr);
@@ -65,13 +65,13 @@ bool CStr::CompareWild(const char* pcStr, bool bCaseSensitive) {
     uLen = pcStar - pcStr;
   else {
     pcStar = strchr(m_pcStr, '*');
-    uLen = (pcStar != NULL) ? pcStar - m_pcStr : 0;
+    uLen = (pcStar != NULL) ? pcStar - m_pcStr : 0u;
   }
   if (m_uLength < uLen) return false;
-  if (uLen == 0) {
+  if (uLen == 0u) {
     uLen = strlen(pcStr);
-    if (uLen == 0) return false;
-    if (uLen > 0 && (int)m_uLength < (int)uLen)
+    if (uLen == 0u) return false;
+    if (uLen > 0u && (int)m_uLength < (int)uLen)
       return false;
     else if ((int)m_uLength < (int)uLen)  // the same again: the code counts two
                                           // reads of uLen here
@@ -123,13 +123,13 @@ const char* CStr::AppendFormat(const char* pcFormat, ...) {
   if (m_uAlloc - uOldLen > uAddLen) {
     strcpy(m_pcStr + m_uLength, s_acFormatBuf);
     UpdateLength();
-  } else if (uOldLen != 0) {
-    char* pcSave = s_acFormatBuf + uAddLen + 2;
+  } else if (uOldLen != 0u) {
+    char* pcSave = s_acFormatBuf + uAddLen + 2u;
     strcpy(pcSave, m_pcStr);
     if (m_pcStr != NULL) delete[] m_pcStr;
-    m_uLength = 0;
+    m_uLength = 0u;
     m_uAlloc = uOldLen + uAddLen;
-    m_pcStr = new char[m_uAlloc + 1];
+    m_pcStr = new char[m_uAlloc + 1u];
     m_pcStr[0] = '\0';
     strcpy(m_pcStr, pcSave);
     strcpy(m_pcStr + uOldLen, s_acFormatBuf);
@@ -171,15 +171,15 @@ void CStr::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)STR_MAGIC);
   rcStream.Write(m_uLength);
   if (m_pcStr != NULL)
-    rcStream.WriteData(m_pcStr, m_uLength + 1);
+    rcStream.WriteData(m_pcStr, m_uLength + 1u);
   else
-    rcStream.WriteData("", 1);
+    rcStream.WriteData("", 1u);
 }
 
 // FUNCTION: AOA_2_8_0 0x568E70
 void CStr::Read(CDataStream& rcStream) {
-  m_uLength = 0;
-  m_uAlloc = 0;
+  m_uLength = 0u;
+  m_uAlloc = 0u;
   if (m_pcStr != NULL) delete[] m_pcStr;
   m_pcStr = NULL;
   unsigned int uMagic;
@@ -188,8 +188,8 @@ void CStr::Read(CDataStream& rcStream) {
   rcStream.Read(uLen);
   m_uLength = uLen;
   m_uAlloc = uLen;
-  m_pcStr = new char[m_uLength + 1];
-  rcStream.ReadData(m_pcStr, m_uLength + 1);
+  m_pcStr = new char[m_uLength + 1u];
+  rcStream.ReadData(m_pcStr, m_uLength + 1u);
 }
 
 // FUNCTION: AOA_2_8_0 0x568EE0
@@ -200,8 +200,8 @@ void CStr::Truncate(int iPos) {
 
 // FUNCTION: AOA_2_8_0 0x568F10
 bool CStr::StripFromLast(char c) {
-  if (m_uLength != 0) {
-    for (char* pc = m_pcStr + m_uLength - 1; pc != NULL && pc >= m_pcStr;
+  if (m_uLength != 0u) {
+    for (char* pc = m_pcStr + m_uLength - 1u; pc != NULL && pc >= m_pcStr;
          pc--) {
       if (*pc == c) {
         *pc = '\0';

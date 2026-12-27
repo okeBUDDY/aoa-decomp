@@ -1,6 +1,6 @@
 // A peer address plus a ring of per-interval traffic samples (UtilCode).
-// The class and member names are placeholders. CClientComm copies the whole
-// object (0x568 bytes) when it connects to a station.
+// CClientComm copies the whole object (0x568 bytes) when it connects to a
+// station.
 #ifndef SOCKADDR_HPP
 #define SOCKADDR_HPP
 
@@ -33,7 +33,7 @@ class CSockAddr {
   sockaddr_in m_cAddr;                           // +0x000
   int m_iAddrLen;                                // +0x010 sizeof(sockaddr_in)
   BYTE m_abData[PACKET_MAX_DATA];                // +0x014 packet body
-  BYTE m_abUnk214[0x280];                        // +0x214
+  BYTE m_abPadding[0x280];                       // +0x214
   unsigned int m_uSize;                          // +0x494 body length
   SPacketTrailer m_cTrailer;                     // +0x498
   unsigned int m_auSentCount[SOCKADDR_SAMPLES];  // +0x49C

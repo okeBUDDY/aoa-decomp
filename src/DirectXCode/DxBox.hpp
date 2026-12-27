@@ -1,5 +1,5 @@
 // A box drawn as lines (0x51DB00-0x51E224; the original's file name is
-// unknown). All names are placeholders.
+// unknown).
 #ifndef DXBOX_HPP
 #define DXBOX_HPP
 
@@ -55,6 +55,6 @@ class CDxBox : public CGfxNamed, public CLifeLinker {
   CMatrix m_cPlace;           // +0xD8
 };
 
-typedef char CDxBoxSizeCheck[sizeof(CDxBox) == 0x118 ? 1 : -1];
+typedef char CDxBoxSizeCheck[sizeof(CDxBox) == 0x118u ? 1 : -1];
 
 #endif

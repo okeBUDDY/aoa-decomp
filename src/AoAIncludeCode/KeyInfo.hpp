@@ -6,39 +6,41 @@
 #include "Str.hpp"
 #include "VarArray.hpp"
 
-#define KEYINFO_MAGIC 0x61438000
-#define KEYINFO_VERSION 2
-#define KEYINFO_VERSION_BITS 0xFFF  // of the header; the rest is KEYINFO_MAGIC
+#define KEYINFO_MAGIC 0x61438000u
+#define KEYINFO_VERSION 2u
+#define KEYINFO_VERSION_BITS 0xFFFu  // of the header; the rest is KEYINFO_MAGIC
 
-#define MAXKEYDESCLEN 60
+#define MAXKEYDESCLEN 60u
 
 // The modifier bits of a key (CKeyMgr::m_byModifiers).
-#define KEYMOD_ALT 0x01
-#define KEYMOD_LCTRL 0x02
-#define KEYMOD_RCTRL 0x04
-#define KEYMOD_CTRL 0x06
-#define KEYMOD_SHIFT 0x10
-#define KEYMOD_EXTENDED 0x40
+#define KEYMOD_ALT 0x01u
+#define KEYMOD_LCTRL 0x02u
+#define KEYMOD_RCTRL 0x04u
+#define KEYMOD_CTRL 0x06u
+#define KEYMOD_SHIFT 0x10u
+#define KEYMOD_EXTENDED 0x40u
 
 // The directions of a hat switch (CKeyInfo::SetHat)
-#define HAT_UP 0x01
-#define HAT_RIGHT 0x04
-#define HAT_DOWN 0x10
-#define HAT_LEFT 0x40
+#define HAT_UP 0x01u
+#define HAT_RIGHT 0x04u
+#define HAT_DOWN 0x10u
+#define HAT_LEFT 0x40u
 
 // Joystick button n, from 1 as in "Btn1" (CKeyInfo::m_uMask)
 #define JOYBTN(n) (1 << ((n) - 1))
 #define JOYBTN_COUNT 32
 
+#define JOYHAT_COUNT 4u
+
 // SKeyData::byFlags
-#define KEYFLAG_DOWN 0x01     // pressed
-#define KEYFLAG_REPEATS 0x02  // repeats while the stick is held
+#define KEYFLAG_DOWN 0x01u     // pressed
+#define KEYFLAG_REPEATS 0x02u  // repeats while the stick is held
 
 // What CKeyInfo::Compare looks at
-#define KEYCMP_KEY 0x01
-#define KEYCMP_MODS 0x02
-#define KEYCMP_JOYSTICK 0x04  // buttons and hats
-#define KEYCMP_ACTION 0x08
+#define KEYCMP_KEY 0x01u
+#define KEYCMP_MODS 0x02u
+#define KEYCMP_JOYSTICK 0x04u  // buttons and hats
+#define KEYCMP_ACTION 0x08u
 #define KEYCMP_BINDING (KEYCMP_KEY | KEYCMP_MODS | KEYCMP_JOYSTICK)
 #define KEYCMP_ALL (KEYCMP_BINDING | KEYCMP_ACTION)
 
@@ -50,7 +52,7 @@ struct SKeyData {
   unsigned char byFlags;       // +0x3E  KEYFLAG_..
   short sAction;               // +0x40 ACTION_..
   int iHeldTime;               // +0x44
-  int iUnk48;                  // +0x48
+  int iUnused;                 // +0x48
 };
 
 class CKeyInfo {
@@ -62,7 +64,7 @@ class CKeyInfo {
   static bool ModsMatch(unsigned char byWant, unsigned char byHave) {
     if (byWant & KEYMOD_CTRL) {
       if ((byHave & KEYMOD_CTRL) == KEYMOD_CTRL)
-        byHave &= (byWant | (0xFF & ~KEYMOD_CTRL));
+        byHave &= (byWant | (0xFFu & ~KEYMOD_CTRL));
       return byWant == byHave;
     }
     return byWant == byHave;
@@ -82,16 +84,16 @@ class CKeyInfo {
   const char* GetDescription() const { return m_sData.acDesc; }
   void Write(CDataStream& rcStream);
   void Read(CDataStream& rcStream);
-  // take the key and modifiers of rcOther (placeholder name)
+  // take the key and modifiers of rcOther
   void CopyBinding(const CKeyInfo& rcOther);  // 0x4B9AC0
   // everything but the number
   CKeyInfo& operator=(const CKeyInfo& rcOther);  // 0x4BE910
-  // no key at all (placeholder name)
+  // no key at all
   void Unmap() {
     m_sData.cKey = 0;
-    m_sData.byMods = 0;
-    m_uMask = 0;
-    for (unsigned int i = 0; i < 4; i++) SetHat(i, 0);
+    m_sData.byMods = 0u;
+    m_uMask = 0u;
+    for (unsigned int i = 0u; i < JOYHAT_COUNT; i++) SetHat(i, 0u);
   }
   void SetRepeats(bool bOn) {
     if (bOn)
@@ -101,7 +103,7 @@ class CKeyInfo {
   }
   unsigned int GetMask() const { return m_uMask; }
   void SetMask(unsigned int uMask) { m_uMask = uMask; }
-  bool IsDown() const { return (m_sData.byFlags & KEYFLAG_DOWN) != 0; }
+  bool IsDown() const { return (m_sData.byFlags & KEYFLAG_DOWN) != 0u; }
 
   SKeyData m_sData;                  // +0x00
   unsigned int m_uMask;              // +0x4C

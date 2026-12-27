@@ -11,6 +11,17 @@
 #include "GfxWinTable.hpp"
 #include "KeyMgr.hpp"
 
+#define HOVERED_CELL_COLOR 0xF5u, 0x85u, 0u, 0u
+#define CELL_EDIT_TEXT_COLOR 200u, 40u, 0u
+#define SELECT_COLOR 0x30u, 0x3Fu, 0x3Fu
+#define ROW_MARK_COLOR 0xFFu, 0u, 0u
+#define DISABLED_CELL_COLOR 40u, 40u, 40u
+#define HEADER_COLOR 0x7Cu, 0x81u, 0x8Au
+#define TABLE_GRID_COLOR 0x50u, 0x50u, 0x50u, 0xFFu
+#define SCROLL_STEP 11
+#define DIRTY_COLUMNS_STEP 5u  // how the list grows
+#define MARK_WIDTH 3           // of the marks at a row's ends
+
 typedef int int32;
 
 // FUNCTION: AOA_2_8_0 0x4F72E0
@@ -43,12 +54,12 @@ SGfxTableCol::SGfxTableCol() {
   m_iWidth = 0;
   m_iIndent = 0;
   m_iHeaderHeight = 0;
-  m_dwUnk1c = 0;
+  m_dwUnused = 0u;
   m_iHeaderAlign = TABLE_ALIGN_LEFT;
   m_iAlign = TABLE_ALIGN_LEFT;
   m_bHidden = false;
-  m_bUnk20b1 = false;
-  m_bUnk20b2 = false;
+  m_bUnusedA = false;
+  m_bUnusedB = false;
   m_bEditable = false;
   m_bNoFill = false;
   m_bHover = false;
@@ -58,14 +69,14 @@ SGfxTableCol::SGfxTableCol() {
   m_rcScreen.top = 0;
   m_rcScreen.right = 0;
   m_rcScreen.bottom = 0;
-  m_sHoverColor.Set(0xF5, 0x85, 0, 0);
+  m_sHoverColor.Set(HOVERED_CELL_COLOR);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F2A20
 // ??0CGfxWinTable@@QAE@XZ
 CGfxWinTable::CGfxWinTable() {
   RemoveRows();
-  m_bUnk168 = false;
+  m_bUnusedB = false;
   m_bShowHeader = true;
   m_bColsChanged = false;
   m_pcTopRow = NULL;
@@ -97,21 +108,21 @@ CGfxWinTable::CGfxWinTable() {
   m_pcEdit->m_bAutoScroll = false;
   m_pcEdit->SetEditable(true);
   m_pcEdit->m_bShowCursor = true;
-  m_pcEdit->SetBackColor(SGfxColor(10, 10, 10));
+  m_pcEdit->SetBackColor(SGfxColor(WINDOW_BACK_COLOR));
   m_pcEdit->SetKeepIn(false, false);
   m_pcEdit->SetFollowLast(true);
-  m_pcEdit->SetTextColor(SGfxColor(200, 40, 0));
+  m_pcEdit->SetTextColor(SGfxColor(CELL_EDIT_TEXT_COLOR));
   m_pcEdit->GetFont()->SetBold(true);
   m_pcEdit->SetNotify(this);
-  m_sSelectColor.m_sColor.SetRGB(0x30, 0x3F, 0x3F);
-  m_sMarkColor.m_sColor.SetRGB(0xFF, 0, 0);
-  m_sDisabledColor.m_sColor.SetRGB(40, 40, 40);
+  m_sSelectColor.m_sColor.SetRGB(SELECT_COLOR);
+  m_sMarkColor.m_sColor.SetRGB(ROW_MARK_COLOR);
+  m_sDisabledColor.m_sColor.SetRGB(DISABLED_CELL_COLOR);
   m_cSlider.SetNotify(this, NULL);
   m_cSlider.SetPage(1);
   m_cSlider.SetRange(0, 1);
   m_cSlider.SetVertical(true);
-  m_cSlider.SetStep(11);
-  m_cDirtyCols.SetGrowBy(5);
+  m_cSlider.SetStep(SCROLL_STEP);
+  m_cDirtyCols.SetGrowBy(DIRTY_COLUMNS_STEP);
 }
 
 // FUNCTION: AOA_2_8_0 0x40DCA0
@@ -239,7 +250,7 @@ SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth) {
     psColumn->m_cHeaderFont.SetSurface(GetSurface());
     psColumn->m_cFont.SetSurface(GetSurface());
   }
-  psColumn->m_cHeaderFont.SetColor(0x7C, 0x81, 0x8A);
+  psColumn->m_cHeaderFont.SetColor(HEADER_COLOR);
   psColumn->m_cHeaderFont.SetBold(true);
   psColumn->m_cHeaderFont.Create("Tahoma", GetFont()->GetSize() + 1,
                                  GetFont()->GetWidth() + 1);
@@ -510,7 +521,7 @@ void CGfxWinTable::SetColumnWidth(int iColumn, int iWidth) {
 // ?InvalidateColumn@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::InvalidateColumn(int iColumn) {
   if (!m_bDirty) {
-    if (!IsDirty(iColumn)) m_cDirtyCols.Add(1, &iColumn);
+    if (!IsDirty(iColumn)) m_cDirtyCols.Add(1u, &iColumn);
   }
 }
 
@@ -521,7 +532,7 @@ static inline void PlaceRect(SRect& rrc, int iX, int iY) {
   rrc.Offset(iDX, iDY);
 }
 
-// A copy as the Windows struct (placeholder name).
+// A copy as the Windows struct.
 inline RECT ToRect(const SRect& rrc) {
   RECT rc;
   rc.left = rrc.left;
@@ -574,7 +585,7 @@ bool CGfxWinTable::ClearDirty() {
       cText.m_hDC = hDC;
       cText.m_pcDefFont = GetFont();
       SGfxPackedColor sLine;
-      sLine.m_sColor.Set(0x50, 0x50, 0x50, 0xFF);
+      sLine.m_sColor.Set(TABLE_GRID_COLOR);
       pcSurface->PackColor(&sLine);
       for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
@@ -645,17 +656,17 @@ bool CGfxWinTable::ClearDirty() {
             UINT dwRGB;
             if (psCell->m_bEnabled) {
               if (m_psHoverCell == psCell) {
-                dwRGB = psColumn->m_sHoverColor.GetARGB() & 0xFFFFFF;
+                dwRGB = psColumn->m_sHoverColor.GetARGB() & COLOR_RGB_MASK;
                 if (dwRGB) cText.SetColor(psColumn->m_sHoverColor.GetRef());
               } else {
-                dwRGB = psCell->m_sColor.GetARGB() & 0xFFFFFF;
+                dwRGB = psCell->m_sColor.GetARGB() & COLOR_RGB_MASK;
                 if (dwRGB) cText.SetColor(psCell->m_sColor.GetRef());
               }
             } else {
-              dwRGB = m_sDisabledColor.m_sColor.GetARGB() & 0xFFFFFF;
+              dwRGB = m_sDisabledColor.m_sColor.GetARGB() & COLOR_RGB_MASK;
               if (dwRGB) cText.SetColor(m_sDisabledColor.m_sColor.GetRef());
             }
-            UINT uFormat = m_bWordWrap ? DT_WORDBREAK : 0;
+            UINT uFormat = m_bWordWrap ? DT_WORDBREAK : 0u;
             switch (psColumn->m_iAlign) {
               case TABLE_ALIGN_LEFT:
                 uFormat |= DT_LEFT;
@@ -684,10 +695,11 @@ bool CGfxWinTable::ClearDirty() {
         pcSurface->DrawHLine(rcClient.left, rc.top,
                              rcClient.right - rcClient.left + 1,
                              m_sSelectColor.m_dwPacked);
-        pcSurface->DrawHLine(rcClient.left, rc.top, 3, m_sMarkColor.m_dwPacked);
+        pcSurface->DrawHLine(rcClient.left, rc.top, MARK_WIDTH,
+                             m_sMarkColor.m_dwPacked);
         pcSurface->DrawVLine(rcClient.left, rc.top + 1, 2,
                              m_sMarkColor.m_dwPacked);
-        pcSurface->DrawHLine(rcClient.right, rc.top, -3,
+        pcSurface->DrawHLine(rcClient.right, rc.top, -MARK_WIDTH,
                              m_sMarkColor.m_dwPacked);
         pcSurface->DrawVLine(rcClient.right, rc.top + 1, 2,
                              m_sMarkColor.m_dwPacked);
@@ -695,11 +707,11 @@ bool CGfxWinTable::ClearDirty() {
           pcSurface->DrawHLine(rcClient.left, iBottom,
                                rcClient.right - rcClient.left + 1,
                                m_sSelectColor.m_dwPacked);
-          pcSurface->DrawHLine(rcClient.left, iBottom, 3,
+          pcSurface->DrawHLine(rcClient.left, iBottom, MARK_WIDTH,
                                m_sMarkColor.m_dwPacked);
           pcSurface->DrawVLine(rcClient.left, iBottom - 1, -2,
                                m_sMarkColor.m_dwPacked);
-          pcSurface->DrawHLine(rcClient.right, iBottom, -3,
+          pcSurface->DrawHLine(rcClient.right, iBottom, -MARK_WIDTH,
                                m_sMarkColor.m_dwPacked);
           pcSurface->DrawVLine(rcClient.right, iBottom - 1, -2,
                                m_sMarkColor.m_dwPacked);
@@ -758,7 +770,7 @@ bool CGfxWinTable::ClearDirty() {
   return true;
 }
 
-// The height of a text in a rectangle (placeholder name).
+// The height of a text in a rectangle.
 inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop,
                        int iRight, int iBottom, UINT uFormat) {
   RECT rc;
@@ -849,7 +861,7 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow) {
           continue;
         if (rc.right > m_rcClient.right) rc.right = m_rcClient.right;
         cText.SetFont(&psColumn->m_cFont);
-        UINT uFormat = (m_bWordWrap ? DT_WORDBREAK : 0) | DT_CALCRECT;
+        UINT uFormat = (m_bWordWrap ? DT_WORDBREAK : 0u) | DT_CALCRECT;
         switch (psColumn->m_iAlign) {
           case TABLE_ALIGN_LEFT:
             uFormat |= DT_LEFT;
@@ -914,7 +926,7 @@ void CGfxWinTable::SetRowData(int iRow, unsigned long dwData) {
 unsigned long CGfxWinTable::GetRowData(unsigned int uRow) {
   CGfxTableRowNode* pcNode = GetRowNode(uRow, false);
   if (pcNode) return pcNode->GetItem()->m_dwData;
-  return 0;
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4F5E50
@@ -1005,7 +1017,7 @@ static inline bool IsInside(const SRect& rc, int iX, int iY) {
 }
 
 // Finds the column at iX in psRow, from the left edge iColX on, and its cell;
-// false for a cell that is off (placeholder name).
+// false for a cell that is off.
 inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX,
                                    SGfxTableCol*& rpsCol,
                                    SGfxTableCell*& rpsCell) {

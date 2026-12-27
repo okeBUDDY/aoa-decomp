@@ -1,6 +1,6 @@
 // Meshes that are put into the shared vertex lists, moved by the processor
 // (original: D:\dv\aoa\src\DirectXCode\DxDynamicMeshMgr.cpp,
-// 0x524630-0x526F7F). Placeholder names, except m_cLODList, cMesh, m_uStride
+// 0x524630-0x526F7F). The original's names here: m_cLODList, cMesh, m_uStride
 // and the file's.
 #ifndef DXDYNAMICMESHMGR_HPP
 #define DXDYNAMICMESHMGR_HPP
@@ -98,7 +98,7 @@ class CDxDynamicMesh : public IDxFVFSource {
   CVector m_vScale;      // +0x174
   int m_iScale;          // +0x180 EScale
   bool m_bMoved;         // +0x184 the vertices are out of date
-  bool m_bUnk185;
+  bool m_bUnused;
   bool m_bRebuild;         // +0x186 the vertices belong to other versions
   float m_fDist;           // +0x188 from the camera
   CVector m_vDir;          // +0x18C from the camera
@@ -116,8 +116,8 @@ class CDxDynamicMesh : public IDxFVFSource {
 };
 
 typedef char
-    CDxDynamicMeshSizeCheck[sizeof(CDxDynamicMesh) == 0x1EC &&
-                                    sizeof(CDxDynamicMesh::SLOD) == 0x74
+    CDxDynamicMeshSizeCheck[sizeof(CDxDynamicMesh) == 0x1ECu &&
+                                    sizeof(CDxDynamicMesh::SLOD) == 0x74u
                                 ? 1
                                 : -1];
 
@@ -142,7 +142,7 @@ class CDxDynamicMeshMgr {
   unsigned int GetGroup() const { return m_uGroup; }
 
   DWORD m_dwTime;  // +0x00 of the last Update
-  DWORD m_adwUnk04[6];
+  DWORD m_adwUnused[6];
   unsigned int m_uGroup;                 // +0x1C of its blocks
   bool m_bChanged;                       // +0x20
   CIndexList<CDxDynamicMesh> m_cMeshes;  // +0x24 by their numbers

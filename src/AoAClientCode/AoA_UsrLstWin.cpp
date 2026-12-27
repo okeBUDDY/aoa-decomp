@@ -1,5 +1,4 @@
 // AoAClientCode\AoA_UsrLstWin.cpp: the in-game list of the players.
-// Placeholder names except where the header says otherwise.
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "LogFile.hpp"
 #include "AoAGame.h"
@@ -13,21 +12,60 @@
 #include "GameWndMgr.hpp"
 #include "PlayerLoginInfo.hpp"
 #include "WinTypes.hpp"
+
+// Widths of the columns in characters
+#define PLAYER_NAME_CHARS 15
+#define PLAYER_RATING_CHARS 9
+#define PLAYER_WINLOSS_CHARS 11
+#define PLAYER_DISP_CHARS 6
+#define PLAYER_TEAM_CHARS 8
+#define PLAYER_SHIELD_CHARS 8
+#define PLAYER_PING_CHARS 7
+#define PLAYER_FPS_CHARS 5
+#define PLAYER_SHIP_CHARS 14
+#define PING_INDENT 4
+#define SLIDER_STEP 5       // rows
+#define RATING_SHOWN 10.0f  // a rating of 1 is shown as this
+#define USERLIST_TOP_END 5  // its frame is thinner at the top
+#define USERLIST_SIDE_WIDTH 16
+#define USERLIST_SIDE_HEIGHT 60
+#define USERLIST_FONT_NAME "Verdana"
+#define USERLIST_FONT_SIZE 8, 5  // height and width
+#define USERLIST_START_WIDTH 50  // of all columns, until they are measured
+// Where the parts lie in UserList.tga, most of them also in the window.
+#define USERLIST_GROUND_ORIGIN 13, 6
+#define USERLIST_GROUND_SIZE 99, 87
+#define USERLIST_TABLE_ORIGIN 16, 12
+#define USERLIST_TABLE_SIZE 94, 79
+#define USERLIST_SCROLL_ORIGIN 112, 18
+#define USERLIST_SCROLL_SIZE 5, 74
+#define USERLIST_SIDE_ORIGIN 0, 12
+#define USERLIST_TOP_LEFT_HEIGHT 12
+#define USERLIST_TOP_RIGHT_HEIGHT 21
+#define USERLIST_BTNS_ORIGIN 0, 18
+#define USERLIST_TITLE_ORIGIN 17, 72
+#define USERLIST_TITLE_HEIGHT 12
+#define USERLIST_TITLE_WIDTH 85
+#define USERLIST_TITLE_PLACE 17, 0
+#define USERLIST_LINE_INDENT 3  // two lines close the ground's top edge
+#define USERLIST_LINE_TOP 4
+#define USERLIST_LINE_BOTTOM 5
+#define USERLIST_LINE_CUT 2
 #line 69 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
 
 // FUNCTION: AOA_2_8_0 0x41EB10
 // ??0CUserListWin@@QAE@XZ
 CUserListWin::CUserListWin() {
   m_pcImgFrame = NULL;
-  m_uRow = 0;
-  m_dwUnk978 = 0;
+  m_uRow = 0u;
+  m_dwUnusedB = 0u;
   m_bDetails = false;
   m_bReady = false;
-  m_sMinSize.Set(0, 0);
-  m_iColsWidth = 50;
+  m_sMinSize.Set(0u, 0u);
+  m_iColsWidth = USERLIST_START_WIDTH;
   ClearBackColor();
-  SetFont(CStr("Verdana"), 8, 5);
-  m_sGroundColor.m_sColor.SetRGB(0x18, 0x1B, 0x26);
+  SetFont(CStr(USERLIST_FONT_NAME), USERLIST_FONT_SIZE);
+  m_sGroundColor.m_sColor.SetRGB(GROUND_RED, GROUND_GREEN, GROUND_BLUE);
   AddChild(&m_cTable, false);
   m_cTable.SetText("UserListTable");
   m_cTable.ClearBackColor();
@@ -36,45 +74,45 @@ CUserListWin::CUserListWin() {
   m_cTable.Show();
   m_cTable.SetNotify(this);
   AddChild(&m_cTable.m_cSlider, false);
-  m_cTable.m_cSlider.SetUpSize(5);
-  m_cTable.m_cSlider.SetDownSize(5);
+  m_cTable.m_cSlider.SetUpSize(SLIDER_STEP);
+  m_cTable.m_cSlider.SetDownSize(SLIDER_STEP);
   m_cTable.m_cSlider.SetVisibleParts(true, true, true);
   m_cTable.m_cSlider.SetHasHover(true, true, true);
 
   m_cBtns.SetSize(ceNumBtns);
-  for (unsigned int i = 0; i < m_cBtns.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cBtns.GetCount(); i++) {
     AddChild(&m_cBtns[i], false);
     m_cBtns[i].AddListener(this, NULL);
     m_cBtns[i].SetMode(false, true);
     m_cBtns[i].Press();
   }
 
-  SGfxTableCol* psColumn = AddCol(CStr("Name"), 15);
+  SGfxTableCol* psColumn = AddCol(CStr("Name"), PLAYER_NAME_CHARS);
   psColumn->m_bHover = true;
-  psColumn = AddCol(CStr("Rating"), 9);
+  psColumn = AddCol(CStr("Rating"), PLAYER_RATING_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
-  psColumn = AddCol(CStr("Win/Loss"), 11);
+  psColumn = AddCol(CStr("Win/Loss"), PLAYER_WINLOSS_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
-  psColumn = AddCol(CStr("Disp"), 6);
+  psColumn = AddCol(CStr("Disp"), PLAYER_DISP_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   psColumn->m_bHover = true;
-  psColumn = AddCol(CStr("Team"), 8);
+  psColumn = AddCol(CStr("Team"), PLAYER_TEAM_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
   psColumn->m_bHover = true;
-  psColumn = AddCol(CStr("Shield"), 8);
+  psColumn = AddCol(CStr("Shield"), PLAYER_SHIELD_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
   psColumn->m_bHidden = true;
-  psColumn = AddCol(CStr("Ping"), 7);
+  psColumn = AddCol(CStr("Ping"), PLAYER_PING_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
-  psColumn->m_iIndent = 4;
+  psColumn->m_iIndent = PING_INDENT;
   m_cBtns[ceBtnPing].SetTag(psColumn->lColumn);
-  psColumn = AddCol(CStr("FPS"), 5);
+  psColumn = AddCol(CStr("FPS"), PLAYER_FPS_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
   psColumn->m_iIndent = 1;
   psColumn->m_bHidden = true;
-  psColumn = AddCol(CStr("Ship"), 14);
+  psColumn = AddCol(CStr("Ship"), PLAYER_SHIP_CHARS);
   m_cBtns[ceBtnShip].SetTag(psColumn->lColumn);
 }
 
@@ -106,18 +144,18 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
   m_cTable.SetCell(ceName, m_uRow, pcPlayer->m_szName, pcPlayer->GetNetId());
   m_cTable.SetRowData(m_uRow, pcPlayer->GetNetId());
 
-  CStr cText((unsigned int)32);
+  CStr cText((unsigned int)NAME_LEN);
   if (pcPlayer->m_pPlayer)
-    cText.Format("%.3f", pcPlayer->m_pPlayer->m_fRating * 10.0f);
+    cText.Format("%.3f", pcPlayer->m_pPlayer->m_fRating * RATING_SHOWN);
   else
     cText.Format("n/a");
-  m_cTable.SetCell(ceRating, m_uRow, cText, 0);
+  m_cTable.SetCell(ceRating, m_uRow, cText, 0u);
   if (pcPlayer->m_pPlayer)
     cText.Format("%d/%d", pcPlayer->m_pPlayer->m_iKills,
                  pcPlayer->m_pPlayer->m_iDeaths);
   else
     cText.Format("n/a");
-  m_cTable.SetCell(ceWinLoss, m_uRow, cText, 0);
+  m_cTable.SetCell(ceWinLoss, m_uRow, cText, 0u);
 
   int iDisposition = pcPlayer->m_iDisposition;
   CopyColor(
@@ -127,21 +165,21 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
                    iDisposition)
           ->m_sColor,
       g_cDispMgr.m_cInfos[iDisposition].m_asColors[DISPCOLOR_PLAIN].m_sColor);
-  m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cVesselName.Str(), 0);
+  m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cVesselName.Str(), 0u);
   if (pcPlayer->m_pTeam) {
     cText.Format("%s", pcPlayer->m_pTeam->m_szName);
     m_cTable.SetCell(ceTeam, m_uRow, cText, pcPlayer->GetTeam()->m_dwTag);
   } else {
     cText.Format(" ");
-    m_cTable.SetCell(ceTeam, m_uRow, cText, 0);
+    m_cTable.SetCell(ceTeam, m_uRow, cText, 0u);
   }
   cText.Format("%d", pcPlayer->GetPingTime());
-  m_cTable.SetCell(cePing, m_uRow, cText, 0);
+  m_cTable.SetCell(cePing, m_uRow, cText, 0u);
   if (m_bDetails) {
     cText.Format("%d", pcPlayer->GetShields());
-    m_cTable.SetCell(ceShield, m_uRow, cText, 0);
+    m_cTable.SetCell(ceShield, m_uRow, cText, 0u);
     cText.Format("%d", pcPlayer->GetFps());
-    m_cTable.SetCell(ceFps, m_uRow, cText, 0);
+    m_cTable.SetCell(ceFps, m_uRow, cText, 0u);
   }
   m_uRow++;
 }
@@ -170,9 +208,9 @@ void CUserListWin::ShowDetails(CPlayer* pcSelf) {
 // ?UpdateMinSize@CUserListWin@@QAEXXZ
 void CUserListWin::UpdateMinSize() {
   if (!m_pcImgFrame) return;
-  const int iMargins = 65;
+  const int iMargins = USERLIST_MARGINS;
   m_iColsWidth = 0;
-  for (unsigned int i = 0; i < m_cTable.m_cCols.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cTable.m_cCols.GetCount(); i++) {
     SGfxTableCol* psColumn = m_cTable.GetColumn(i);
     if (!psColumn->m_bHidden && i != ceName) m_iColsWidth += psColumn->m_iWidth;
   }
@@ -249,25 +287,25 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine) {
       pcImageMgr->LoadPicture("UserList.tga", 0, 1, 0), NULL);
 #line 371
   AOA_ASSERT(m_pcImgFrame);
-  m_pcImgFrame->SetTransparencyColor(0, 0, -1);
+  m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
   UpdateMinSize();
 
-  m_rcGround.SetPos(13, 6);
-  m_rcGround.SetSize(99, 87);
-  m_rcTable.SetPos(16, 12);
-  m_rcTable.SetSize(94, 79);
-  m_rcScroll.SetPos(112, 18);
-  m_rcScroll.SetSize(5, 74);
-  m_rcSide.SetPos(0, 12);
-  m_rcSide.SetSize(16, 60);
+  m_rcGround.SetPos(USERLIST_GROUND_ORIGIN);
+  m_rcGround.SetSize(USERLIST_GROUND_SIZE);
+  m_rcTable.SetPos(USERLIST_TABLE_ORIGIN);
+  m_rcTable.SetSize(USERLIST_TABLE_SIZE);
+  m_rcScroll.SetPos(USERLIST_SCROLL_ORIGIN);
+  m_rcScroll.SetSize(USERLIST_SCROLL_SIZE);
+  m_rcSide.SetPos(USERLIST_SIDE_ORIGIN);
+  m_rcSide.SetSize(USERLIST_SIDE_WIDTH, USERLIST_SIDE_HEIGHT);
   m_cTable.SetRect(&m_rcTable);
 
   m_rcTopLeft.SetPos(0, 0);
-  m_rcTopLeft.SetSize(iLeftWidth, 12);
+  m_rcTopLeft.SetSize(iLeftWidth, USERLIST_TOP_LEFT_HEIGHT);
   m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
   m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(),
-                       21);
+                       USERLIST_TOP_RIGHT_HEIGHT);
   m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - iBottomHeight);
   m_rcBottomLeft.SetSize(iLeftWidth, iBottomHeight);
   m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
@@ -275,10 +313,10 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine) {
       m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), iBottomHeight);
 
   SRect rc;
-  rc.SetOrigin(0, 18);
+  rc.SetOrigin(USERLIST_BTNS_ORIGIN);
   rc.SetSize(iBtnSize, iBtnSize);
   SRect rcDown;
-  for (unsigned int i = 0; i < m_cBtns.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cBtns.GetCount(); i++) {
     m_cBtns[i].SetRect(&rc);
     rcDown = rc;
     m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rc);
@@ -300,10 +338,12 @@ bool CUserListWin::DrawBackground() {
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
     pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
-    pcSurface->DrawHLine(m_rcGround.left + 3, 4, m_rcGround.GetRange() - 2,
-                         m_sGroundColor.m_dwPacked);
-    pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2,
-                         m_sGroundColor.m_dwPacked);
+    pcSurface->DrawHLine(
+        m_rcGround.left + USERLIST_LINE_INDENT, USERLIST_LINE_TOP,
+        m_rcGround.GetRange() - USERLIST_LINE_CUT, m_sGroundColor.m_dwPacked);
+    pcSurface->DrawHLine(
+        m_rcGround.left + USERLIST_LINE_INDENT, USERLIST_LINE_BOTTOM,
+        m_rcGround.GetRange() - USERLIST_LINE_CUT, m_sGroundColor.m_dwPacked);
   } else
     m_cTable.ClearBackColor();
 
@@ -315,10 +355,10 @@ bool CUserListWin::DrawBackground() {
   DrawPart(m_pcImgFrame, pcSurface, iRight, iBottom, m_rcBottomRight);
   if (m_bFocused) {
     SRect rcTitle;
-    rcTitle.SetOrigin(17, 72);
-    rcTitle.SetHeight(12);
-    rcTitle.SetWidth(85);
-    DrawPart(m_pcImgFrame, pcSurface, 17, 0, rcTitle);
+    rcTitle.SetOrigin(USERLIST_TITLE_ORIGIN);
+    rcTitle.SetHeight(USERLIST_TITLE_HEIGHT);
+    rcTitle.SetWidth(USERLIST_TITLE_WIDTH);
+    DrawPart(m_pcImgFrame, pcSurface, USERLIST_TITLE_PLACE, rcTitle);
   }
 
   // the edges between the corners go on with the last pixels of the corners
@@ -326,7 +366,7 @@ bool CUserListWin::DrawBackground() {
   int iPos, iLen;
   iLen = iRight - m_rcTopLeft.right - 1;
   iPos = m_rcTopLeft.right + 1;
-  for (i = 2; i < 5; i++)
+  for (i = FRAME_TOP_FIRST; i < USERLIST_TOP_END; i++)
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   {
     int iEnd = m_rcBottomLeft.GetHeight() + iBottom;
@@ -335,13 +375,13 @@ bool CUserListWin::DrawBackground() {
   }
   iLen = iBottom - m_rcTopLeft.bottom - 1;
   iPos = m_rcTopLeft.bottom + 1;
-  for (i = 11; i < 16; i++)
+  for (i = FRAME_LEFT_FIRST; i < FRAME_LEFT_END; i++)
     pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   {
     iPos = m_rcTopRight.bottom + 1;
     iLen = iBottom - iPos;
     int iEnd = m_rcWin.GetWidth();
-    for (i = iEnd - 9; i < iEnd; i++)
+    for (i = iEnd - FRAME_RIGHT_WIDTH; i < iEnd; i++)
       pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   }
   DrawPart(m_pcImgFrame, pcSurface, m_rcSide.left, m_rcSide.top, m_rcSide);

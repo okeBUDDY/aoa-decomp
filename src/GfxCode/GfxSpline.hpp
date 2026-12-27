@@ -1,5 +1,5 @@
-// A curve between two points (0x48 bytes, 0x50E130-0x50E4BB). Placeholder
-// names; the original's file name is unknown.
+// A curve between two points (0x48 bytes, 0x50E130-0x50E4BB). The original's
+// file name is unknown.
 #ifndef GFXSPLINE_HPP
 #define GFXSPLINE_HPP
 

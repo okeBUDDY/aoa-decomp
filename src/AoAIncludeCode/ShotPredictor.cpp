@@ -10,6 +10,11 @@
 // clang-format on
 #include "ShotPredictor.hpp"
 
+#define DEFAULT_RANGE_TIME 2.5f  // s, a shot that flies longer falls short
+#define NEAR_RANGE_TIME 2.0f     // s more, which still counts as near
+// of the way to the target, how far the aim is moved ahead of the ship
+#define AIM_AHEAD_PART (1.0f / 13.0f)
+
 // the way from one point to another
 struct CDiffVector : public CVector {
   float GetSquare() const { return (float)(y * y) + x * x + z * z; }
@@ -18,7 +23,7 @@ struct CDiffVector : public CVector {
 // FUNCTION: AOA_2_8_0 0x4C4390
 // ??0CShotPredictor@@QAE@XZ
 CShotPredictor::CShotPredictor() {
-  m_fMaxTime = 2.5f;
+  m_fMaxTime = DEFAULT_RANGE_TIME;
   m_fCenterX = 0;
   m_fCenterY = 0;
   m_fScale = 0;
@@ -97,7 +102,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
   psResult->m_fTime = fTime;
   if (fTime <= m_fMaxTime)
     psResult->SetResult(SShotPrediction::SHOT_INRANGE);
-  else if (m_fMaxTime + 2.0f > fTime)
+  else if (m_fMaxTime + NEAR_RANGE_TIME > fTime)
     psResult->SetResult(SShotPrediction::SHOT_NEAR);
 
   if (m_fScale != 0) {
@@ -105,7 +110,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
     if (SquareMagnitude(vVel) != 0) {
       CVector vDir(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
       float fLen = vTo.GetLen();
-      fLen *= (1.0f / 13.0f);
+      fLen *= AIM_AHEAD_PART;
       vDir *= fLen;
       vTo += vDir;
       vTo.NormalizeLen();

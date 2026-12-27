@@ -7,28 +7,36 @@
 #include "DxFVF.hpp"
 #include "GfxBox.hpp"
 
+#define LISTS_STEP 128u  // how the lists grow
+#define NO_VERTEX 0xFFFFu
+#define TEX_COORD_BYTES (2 * sizeof(float))
+#define THICK_LINE_CORNERS 8u  // a strip of six triangles
+#define THICK_LINE_INDICES 18
+#define THICK_LINE_COLOR 0xB42D4D81u
+#define CENTER_PART (1.0f / 3.0f)
+
 // GLOBAL: AOA_2_8_0 0x60781C
-DWORD g_dwFrameStatA = 0;  // triangles drawn this frame
+DWORD g_dwFrameStatA = 0u;  // triangles drawn this frame
 // GLOBAL: AOA_2_8_0 0x607820
-DWORD g_dwFrameStatB = 0;  // vertices
+DWORD g_dwFrameStatB = 0u;  // vertices
 
 // FUNCTION: AOA_2_8_0 0x52A5F0
 // ??0CGfxList@@QAE@XZ
 CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true) {
-  m_cDataArray.SetGrowBy(128);
-  m_cIndices.SetGrowBy(128);
-  m_uFlags = 0;
-  m_uStride = 0;
-  m_uNormalIndex = 0;
-  m_uDiffuseIndex = 0;
-  m_uSpecularIndex = 0;
-  m_uTex1Index = 0;
-  m_uTexSize = 0;
+  m_cDataArray.SetGrowBy(LISTS_STEP);
+  m_cIndices.SetGrowBy(LISTS_STEP);
+  m_uFlags = 0u;
+  m_uStride = 0u;
+  m_uNormalIndex = 0u;
+  m_uDiffuseIndex = 0u;
+  m_uSpecularIndex = 0u;
+  m_uTex1Index = 0u;
+  m_uTexSize = 0u;
   m_bShown = true;
   m_ePrimType = D3DPT_TRIANGLELIST;
-  m_dwBuiltFVF = 0;
-  m_uVertexUVCount = 0;
-  m_bUnk61 = true;
+  m_dwBuiltFVF = 0u;
+  m_uVertexUVCount = 0u;
+  m_bUnused = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x52A660
@@ -47,7 +55,7 @@ void CGfxList::operator=(const CGfxList& rcOther) {
   m_uTexSize = rcOther.m_uTexSize;
   m_bShown = rcOther.m_bShown;
   m_uVertexUVCount = rcOther.m_uVertexUVCount;
-  m_bUnk61 = rcOther.m_bUnk61;
+  m_bUnused = rcOther.m_bUnused;
   m_cCenters = rcOther.m_cCenters;
 }
 
@@ -166,7 +174,7 @@ void CGfxList::SetTexCount(unsigned int uCount) {
 // ?ClearTex@CGfxList@@QAEXXZ
 void CGfxList::ClearTex() {
   m_uFlags &= ~D3DFVF_TEXCOUNT_MASK;
-  m_uVertexUVCount = 0;
+  m_uVertexUVCount = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x52AA80
@@ -174,29 +182,29 @@ void CGfxList::ClearTex() {
 void CGfxList::Rebuild() {
   if (m_uFlags == m_dwBuiltFVF) return;
   m_cDataArray.RemoveAll();
-  m_uStride = 0;
-  m_uNormalIndex = 0;
-  m_uDiffuseIndex = 0;
-  m_uSpecularIndex = 0;
-  m_uTex1Index = 0;
+  m_uStride = 0u;
+  m_uNormalIndex = 0u;
+  m_uDiffuseIndex = 0u;
+  m_uSpecularIndex = 0u;
+  m_uTex1Index = 0u;
   if (m_uFlags & D3DFVF_XYZ) {
-    m_uStride = 3 * sizeof(float);
-    m_uNormalIndex = 3 * sizeof(float);
-    m_uDiffuseIndex = 3 * sizeof(float);
-    m_uSpecularIndex = 3 * sizeof(float);
-    m_uTex1Index = 3 * sizeof(float);
+    m_uStride = POSITION_FLOATS * sizeof(float);
+    m_uNormalIndex = POSITION_FLOATS * sizeof(float);
+    m_uDiffuseIndex = POSITION_FLOATS * sizeof(float);
+    m_uSpecularIndex = POSITION_FLOATS * sizeof(float);
+    m_uTex1Index = POSITION_FLOATS * sizeof(float);
   } else if (m_uFlags & D3DFVF_XYZRHW) {
-    m_uStride = 4 * sizeof(float);
-    m_uNormalIndex = 4 * sizeof(float);
-    m_uDiffuseIndex = 4 * sizeof(float);
-    m_uSpecularIndex = 4 * sizeof(float);
-    m_uTex1Index = 4 * sizeof(float);
+    m_uStride = RHW_POSITION_FLOATS * sizeof(float);
+    m_uNormalIndex = RHW_POSITION_FLOATS * sizeof(float);
+    m_uDiffuseIndex = RHW_POSITION_FLOATS * sizeof(float);
+    m_uSpecularIndex = RHW_POSITION_FLOATS * sizeof(float);
+    m_uTex1Index = RHW_POSITION_FLOATS * sizeof(float);
   }
   if (m_uFlags & D3DFVF_NORMAL) {
-    m_uStride += 3 * sizeof(float);
-    m_uDiffuseIndex += 3 * sizeof(float);
-    m_uSpecularIndex += 3 * sizeof(float);
-    m_uTex1Index += 3 * sizeof(float);
+    m_uStride += POSITION_FLOATS * sizeof(float);
+    m_uDiffuseIndex += POSITION_FLOATS * sizeof(float);
+    m_uSpecularIndex += POSITION_FLOATS * sizeof(float);
+    m_uTex1Index += POSITION_FLOATS * sizeof(float);
   }
   if (m_uFlags & D3DFVF_DIFFUSE) {
     m_uStride += sizeof(DWORD);
@@ -208,7 +216,7 @@ void CGfxList::Rebuild() {
     m_uTex1Index += sizeof(DWORD);
   }
   m_uVertexUVCount = (m_uFlags & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-  m_uTexSize = m_uVertexUVCount * 2 * sizeof(float);
+  m_uTexSize = m_uVertexUVCount * 2u * sizeof(float);
   m_uStride += m_uTexSize;
   // clang-format off: the text is compiled
 #line 341
@@ -238,7 +246,7 @@ WORD* CGfxList::AddIndices(unsigned int uCount, bool bKeep) {
   // the number of constants decides the order of two loads
   const long FROM_START = -1;
   const long TO_END = -1;
-  const unsigned int NO_INDICES = 0;
+  const unsigned int NO_INDICES = 0u;
   const int FIRST_INDEX = 0;
   if (!bKeep) m_cIndices.Remove(FROM_START, TO_END);
   if (uCount == NO_INDICES) return NULL;
@@ -276,7 +284,7 @@ void CGfxList::RemoveIndices(int iFirst, int iCount) {
 // ?MoveVertices@CGfxList@@QAEGHHH_N@Z
 WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices) {
   int iVertices = GetVertexCount();
-  if (iFrom < 0 || iFrom + iCount > iVertices) return 0xFFFF;
+  if (iFrom < 0 || iFrom + iCount > iVertices) return NO_VERTEX;
   if (iTo < 0) iTo = 0;
   if (iTo > iVertices) iTo = iVertices;
   if (iTo == iFrom) return iTo;
@@ -308,7 +316,7 @@ WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices) {
   if (bFixIndices) {
     int iMoved = iTo - iFrom;
     unsigned int uFromLast = iFrom + iCount - 1;
-    for (unsigned int i = 0; i < m_cIndices.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cIndices.GetCount(); i++) {
       WORD& rwIndex = m_cIndices[i];
       if (rwIndex >= uFirst && rwIndex <= uLast)
         rwIndex += iShift;
@@ -324,7 +332,7 @@ WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices) {
 // ?MoveIndices@CGfxList@@QAEGHHH@Z
 WORD CGfxList::MoveIndices(int iFrom, int iTo, int iCount) {
   int iIndices = m_cIndices.GetCount();
-  if (iFrom < 0 || iFrom + iCount > iIndices) return 0xFFFF;
+  if (iFrom < 0 || iFrom + iCount > iIndices) return NO_VERTEX;
   if (iTo < 0) iTo = 0;
   if (iTo > iIndices) iTo = iIndices;
   if (iTo == iFrom) return iTo;
@@ -350,17 +358,17 @@ WORD CGfxList::MoveIndices(int iFrom, int iTo, int iCount) {
 // ?AddLine@CGfxList@@QAEGPBU_D3DVECTOR@@K0K@Z
 WORD CGfxList::AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor,
                        const D3DVECTOR* pvStart, DWORD dwStartColor) {
-  WORD wFirst = AddVertices(2, true);
-  WORD* pwIndex = AddIndices(2, true);
+  WORD wFirst = AddVertices(2u, true);
+  WORD* pwIndex = AddIndices(2u, true);
   pwIndex[0] = wFirst;
-  pwIndex[1] = wFirst + 1;
+  pwIndex[1] = wFirst + 1u;
   float* pfPos = (float*)&m_cDataArray[wFirst * m_uStride];
   DWORD* pdwColor = &m_cDataArray[wFirst * m_uStride + m_uDiffuseIndex];
   *pfPos++ = pvStart->x;
   *pfPos++ = pvStart->y;
   *pfPos = pvStart->z;
   *pdwColor = dwStartColor;
-  pfPos += m_uStride - 2;
+  pfPos += m_uStride - 2u;
   pdwColor += m_uStride;
   *pfPos++ = pvEnd->x;
   *pfPos++ = pvEnd->y;
@@ -378,41 +386,41 @@ WORD CGfxList::Enable(bool bKeep) {
     m_cDataArray.Remove(-1, -1);
     m_cIndices.Remove(-1, -1);
   }
-  WORD wFirst = m_cDataArray.AddNew(m_uStride * 4);
+  WORD wFirst = m_cDataArray.AddNew(m_uStride * RECT_CORNERS);
   wFirst = wFirst / (WORD)m_uStride;
-  int iIndex = m_cIndices.AddNew(6);
+  int iIndex = m_cIndices.AddNew(INDICES_PER_RECT);
   m_cIndices[iIndex] = wFirst;
-  m_cIndices[iIndex + 1] = wFirst + 1;
-  m_cIndices[iIndex + 2] = wFirst + 2;
+  m_cIndices[iIndex + 1] = wFirst + 1u;
+  m_cIndices[iIndex + 2] = wFirst + 2u;
   m_cIndices[iIndex + 3] = wFirst;
-  m_cIndices[iIndex + 4] = wFirst + 2;
-  m_cIndices[iIndex + 5] = wFirst + 3;
+  m_cIndices[iIndex + 4] = wFirst + 2u;
+  m_cIndices[iIndex + 5] = wFirst + 3u;
   return wFirst;
 }
 
 // FUNCTION: AOA_2_8_0 0x52B4F0
 // ?AddFrame@CGfxList@@QAEG_N@Z
 WORD CGfxList::AddFrame(bool bKeep) {
-  WORD wFirst = AddVertices(8, bKeep);
-  WORD* pwIndex = AddIndices(18, bKeep);
+  WORD wFirst = AddVertices(THICK_LINE_CORNERS, bKeep);
+  WORD* pwIndex = AddIndices(THICK_LINE_INDICES, bKeep);
   *pwIndex++ = wFirst;
-  *pwIndex++ = wFirst + 1;
-  *pwIndex++ = wFirst + 2;
+  *pwIndex++ = wFirst + 1u;
+  *pwIndex++ = wFirst + 2u;
   *pwIndex++ = wFirst;
-  *pwIndex++ = wFirst + 2;
-  *pwIndex++ = wFirst + 3;
-  *pwIndex++ = wFirst + 3;
-  *pwIndex++ = wFirst + 2;
-  *pwIndex++ = wFirst + 4;
-  *pwIndex++ = wFirst + 3;
-  *pwIndex++ = wFirst + 4;
-  *pwIndex++ = wFirst + 5;
-  *pwIndex++ = wFirst + 5;
-  *pwIndex++ = wFirst + 4;
-  *pwIndex++ = wFirst + 6;
-  *pwIndex++ = wFirst + 5;
-  *pwIndex++ = wFirst + 6;
-  *pwIndex++ = wFirst + 7;
+  *pwIndex++ = wFirst + 2u;
+  *pwIndex++ = wFirst + 3u;
+  *pwIndex++ = wFirst + 3u;
+  *pwIndex++ = wFirst + 2u;
+  *pwIndex++ = wFirst + 4u;
+  *pwIndex++ = wFirst + 3u;
+  *pwIndex++ = wFirst + 4u;
+  *pwIndex++ = wFirst + 5u;
+  *pwIndex++ = wFirst + 5u;
+  *pwIndex++ = wFirst + 4u;
+  *pwIndex++ = wFirst + 6u;
+  *pwIndex++ = wFirst + 5u;
+  *pwIndex++ = wFirst + 6u;
+  *pwIndex++ = wFirst + 7u;
   return wFirst;
 }
 
@@ -422,10 +430,10 @@ void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
                                 float fZ, float fRhw) {
 #line 695
   AOA_ASSERT(m_uFlags & D3DFVF_XYZRHW);
-  unsigned int uSkip = m_uStride - 1;
+  unsigned int uSkip = m_uStride - 1u;
   float* pfPos = (float*)&m_cDataArray[m_uStride * iVertex];
   float* pfZ = pfPos + 2;
-  for (int i = 0; i < 18; i++) {
+  for (int i = 0; i < THICK_LINE_INDICES; i++) {
     *pfZ++ = fZ;
     *pfZ = fRhw;
     pfZ += uSkip;
@@ -474,7 +482,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   CVarArray<DWORD>& rcData = m_cDataArray;
   WORD wFirst = rcData.Add(m_uStride * iVertices, NULL);
   int iFirst = wFirst / (int)m_uStride;
-  DWORD dwColor = 0xB42D4D81;
+  DWORD dwColor = THICK_LINE_COLOR;
   SetColor(iFirst, iVertices, dwColor);
 
   SFVFUV sPart = rsSize;
@@ -496,7 +504,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
     float* pfPos = &pfRow[iRow * uRow];
     float fRow = (float)iRow;
     CVector vPos = vRow + vStepY * fRow;
-    for (unsigned int i = 0; i < uColumns; i++) {
+    for (unsigned int i = 0u; i < uColumns; i++) {
       CVector* pvPos = (CVector*)pfPos;
       *pvPos = vPos;
       pfPos += uStride;
@@ -509,7 +517,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   int iColumns = cSegments.lx + 1;
   const int& riRows = cSegments.ly + 1;
   int iBands = riRows - 1;
-  int iIndices = (iColumns * 6 - 6) * iBands;
+  int iIndices = (iColumns * INDICES_PER_RECT - INDICES_PER_RECT) * iBands;
   int iIndex = m_cIndices.Add(iIndices, NULL);
   for (iRow = 0; iRow < iBands; iRow++) {
     int iMiddle = cSegments.ly >> 1;
@@ -554,7 +562,7 @@ void CGfxList::SetVertices(int iVertex, unsigned int uCount,
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
   AOA_ASSERT(uCount <= GetVertexCount());
   DWORD* pdwPos = &m_cDataArray[m_uStride * iVertex];
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     *(CVector*)pdwPos = *pvPos++;
     pdwPos += m_uStride;
   }
@@ -580,7 +588,7 @@ void CGfxList::SetPosition(int iVertex, const SRect* prc, float fZ,
 #line 1029
   AOA_ASSERT(m_cDataArray.GetCount() > 0);
   float* pfPos = (float*)&m_cDataArray[m_uStride * iVertex];
-  unsigned int uSkip = m_uStride - 3;
+  unsigned int uSkip = m_uStride - POSITION_FLOATS;
   float fLeft = prc->left - 0.5f;
   float fRight = prc->right + 0.5f;
   float fTop = prc->top - 0.5f;
@@ -617,9 +625,9 @@ void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc,
   float fRight = (prc->right + 1.0f) / fWidth;
   float fTop = prc->top / fHeight;
   float fBottom = (prc->bottom + 1.0f) / fHeight;
-  float* pfUV =
-      (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index + iStage * 8];
-  unsigned int uSkip = m_uStride - 1;
+  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
+                                      iStage * TEX_COORD_BYTES];
+  unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
   pfUV += uSkip;
@@ -644,9 +652,9 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin,
   float fTop = pfMin[1];
   float fRight = pfMax[0];
   float fBottom = pfMax[1];
-  float* pfUV =
-      (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index + iStage * 8];
-  unsigned int uSkip = m_uStride - 1;
+  float* pfUV = (float*)&m_cDataArray[m_uStride * iVertex + m_uTex1Index +
+                                      iStage * TEX_COORD_BYTES];
+  unsigned int uSkip = m_uStride - 1u;
   *pfUV++ = fLeft;
   *pfUV = fTop;
   pfUV += uSkip;
@@ -703,7 +711,7 @@ void CGfxList::SetVertexUV(int iVertex, unsigned int uIndex, float fU,
 #line 1223
   AOA_ASSERT(m_uTex1Index);
   float* pfUV =
-      (float*)&m_cDataArray[m_uTex1Index + m_uStride * iVertex + uIndex * 2];
+      (float*)&m_cDataArray[m_uTex1Index + m_uStride * iVertex + uIndex * 2u];
   *pfUV++ = fU;
   *pfUV = fV;
 }
@@ -714,7 +722,7 @@ void CGfxList::AddToBox(CGfxBox* pcBox) {
 #line 1235
   AOA_ASSERT(pcBox);
   DWORD* pdwPos = m_cDataArray.GetList();
-  for (unsigned int i = 0; i < GetVertexCount(); i++) {
+  for (unsigned int i = 0u; i < GetVertexCount(); i++) {
     pcBox->AddPoint((D3DVECTOR*)pdwPos);
     pdwPos += m_uStride;
   }
@@ -724,10 +732,10 @@ void CGfxList::AddToBox(CGfxBox* pcBox) {
 // ?MakeCenters@CGfxList@@QAEXXZ
 void CGfxList::MakeCenters() {
   unsigned int uIndices = m_cIndices.GetCount();
-  if (uIndices == 0) return;
-  m_cCenters.SetSize(uIndices / 3);
+  if (uIndices == 0u) return;
+  m_cCenters.SetSize(uIndices / TRIANGLE_CORNERS);
   WORD* pwIndex = m_cIndices.GetList();
-  WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1;
+  WORD* pwLast = pwIndex + m_cIndices.GetCount() - 1u;
   DWORD* pdwData = m_cDataArray.GetList();
   unsigned int uStride = m_uStride;
   CVector* pvCenter = m_cCenters.GetList();
@@ -735,7 +743,7 @@ void CGfxList::MakeCenters() {
     *pvCenter = *(CVector*)(pdwData + *pwIndex++ * uStride);
     *pvCenter += *(CVector*)(pdwData + *pwIndex++ * uStride);
     *pvCenter += *(CVector*)(pdwData + *pwIndex++ * uStride);
-    *pvCenter *= 1.0f / 3.0f;
+    *pvCenter *= CENTER_PART;
     pvCenter++;
   }
 }
@@ -745,17 +753,17 @@ void CGfxList::MakeCenters() {
 void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags) {
   int iVertices = GetVertexCount();
   if (iVertices == 0) return;
-  if (dwFlags == -1) dwFlags = 0;
+  if (dwFlags == -1) dwFlags = 0u;
   HRESULT hr;
-  if (m_cIndices.GetCount() != 0) {
+  if (m_cIndices.GetCount() != 0u) {
     hr = piDevice->DrawIndexedPrimitive(
         m_ePrimType, m_uFlags, m_cDataArray.m_pacList, iVertices,
         m_cIndices.m_pacList, m_cIndices.m_uCount, dwFlags);
-    g_dwFrameStatA += m_cIndices.GetCount() / 3;
+    g_dwFrameStatA += m_cIndices.GetCount() / TRIANGLE_CORNERS;
   } else {
     hr = piDevice->DrawPrimitive(m_ePrimType, m_uFlags, m_cDataArray.m_pacList,
                                  iVertices, dwFlags);
-    g_dwFrameStatA += iVertices / 3;
+    g_dwFrameStatA += iVertices / TRIANGLE_CORNERS;
   }
   g_dwFrameStatB += iVertices;
   if (hr != D3D_OK)
@@ -772,17 +780,17 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices,
   if (iVertices == 0) return;
   if (iIndices < 0 || iIndices > (int)m_cIndices.GetCount())
     iIndices = m_cIndices.GetCount();
-  if (dwFlags == -1) dwFlags = 0;
+  if (dwFlags == -1) dwFlags = 0u;
   HRESULT hr;
   if (iIndices != 0) {
     hr = piDevice->DrawIndexedPrimitive(
         m_ePrimType, m_uFlags, m_cDataArray.m_pacList, iVertices,
         m_cIndices.m_pacList, iIndices, dwFlags);
-    g_dwFrameStatA += iIndices / 3;
+    g_dwFrameStatA += iIndices / TRIANGLE_CORNERS;
   } else {
     hr = piDevice->DrawPrimitive(m_ePrimType, m_uFlags, m_cDataArray.m_pacList,
                                  iVertices, dwFlags);
-    g_dwFrameStatA += iVertices / 3;
+    g_dwFrameStatA += iVertices / TRIANGLE_CORNERS;
   }
   g_dwFrameStatB += iVertices;
   if (hr != D3D_OK)

@@ -15,6 +15,7 @@
 #include "RemoteXmitHdlr.hpp"
 #include "RichTextWnd.hpp"
 #include "Str.hpp"
+#include "TextLengths.hpp"
 #include "VarArray.hpp"
 
 // What CSquadMgr tells its listeners. Slots without a real name are never
@@ -31,7 +32,7 @@ class ISquadListener {
   virtual void OnPlayersFound() {}
   virtual void OnSquadsFound() {}
   virtual void OnInviteSent() {}
-  virtual void SquadEvent9() {}
+  virtual void OnUnusedSquadEvent() {}
   virtual void SquadEvent10() {}
   virtual void SquadEvent11() {}
   virtual void SquadEvent12() {}
@@ -98,15 +99,15 @@ struct SSquadRequestEntry {
 };
 
 // How a column of a list is sorted (SListColumn::m_dwSort).
-#define SORT_UP 0
-#define SORT_DOWN 1
-#define SORT_BY_ID 2  // the first column only: newest player first
+#define SORT_UP 0u
+#define SORT_DOWN 1u
+#define SORT_BY_ID 2u  // the first column only: newest player first
 
 // The columns of the player list.
-#define PLAYERCOL_HANDLE 0
-#define PLAYERCOL_SQUAD 1
-#define PLAYERCOL_LOCATION 2
-#define PLAYERCOL_ONLINE 3  // minutes online
+#define PLAYERCOL_HANDLE 0u
+#define PLAYERCOL_SQUAD 1u
+#define PLAYERCOL_LOCATION 2u
+#define PLAYERCOL_ONLINE 3u  // minutes online
 
 // The columns of the server list.
 #define SERVERCOL_NAME 0
@@ -145,8 +146,8 @@ int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2,
 
 // which players the station lists (named after the dialog's buttons)
 #define PLAYERLIST_ALL 0  // "Show All (online/offline)"
-#define PLAYERLIST_SELECTED \
-  1  // "Show Online (selected)": on the server picked in the other list
+// "Show Online (selected)": on the server picked in the other list
+#define PLAYERLIST_SELECTED 1
 #define PLAYERLIST_ONLINE 2   // "Show Online (all servers)"
 #define PLAYERLIST_STATION 3  // "Show Online (station)"
 
@@ -217,7 +218,8 @@ class CAOAStationDlg : public INotifyListener,
                              bool bNew);  // 0x459600
   virtual void RefreshSquadCombos();      // 0x45B970
   virtual void OnSquadListChanged();      // 0x45C1C0
-  virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize,
+  virtual void OnDataReceived(int iUnused, const void* pvData,
+                              unsigned int uSize,
                               int iType);  // 0x459900
   // ISquadListener overrides (entered with `this` at that base, +0x8)
   virtual void OnSquadNameTaken();  // 0x45DA30
@@ -244,9 +246,9 @@ class CAOAStationDlg : public INotifyListener,
   void DeleteRequests();         // 0x45E1C0
   void InitUserInfo(HWND hDlg);  // 0x45E310
   // IChatListener overrides
-  virtual void OnPasswordChanged();                     // 0x45EAF0
-  virtual void OnChatText();                            // 0x45EE90
-  virtual void OnHandleList(char (*pacHandles)[0x20]);  // 0x45F000
+  virtual void OnPasswordChanged();                         // 0x45EAF0
+  virtual void OnChatText();                                // 0x45EE90
+  virtual void OnHandleList(char (*pacHandles)[NAME_LEN]);  // 0x45F000
   virtual void OnHandleMissing(const char* pcHandle,
                                const char* pcPassword);  // 0x45F150
 
@@ -288,7 +290,7 @@ class CAOAStationDlg : public INotifyListener,
   // Select the first player whose name (column 0) begins with a text.
   void SelectPlayer(int iColumn, const char* pcText) {
     if (iColumn == 0) {
-      ListView_SetItemState(m_hNotifyListWnd, -1, 0,
+      ListView_SetItemState(m_hNotifyListWnd, -1, 0u,
                             LVIS_SELECTED | LVIS_FOCUSED);
       LVFINDINFO cFind;
       cFind.flags = LVFI_PARTIAL;
@@ -313,7 +315,7 @@ class CAOAStationDlg : public INotifyListener,
   HWND m_hDispositionWnd;               // +0x2C
   HWND m_hNewSquadWnd;                  // +0x30
   HWND m_hSearchWnd;                    // +0x34
-  DWORD m_dwUnk38;                      // +0x38
+  DWORD m_dwUnusedA;                    // +0x38
   HWND m_hNotifyListWnd;                // +0x3C the player list view
   HWND m_hRosterListWnd;                // +0x40 the squad roster list view
   HWND m_hSearchListWnd;   // +0x44 the find pane's results list view
@@ -324,7 +326,7 @@ class CAOAStationDlg : public INotifyListener,
   CVarArray<SSquadRequestEntry> m_cEntries;  // +0x5C
   DWORD* m_pdwSquads;            // +0x70 own squad ids (FillSquadCombo)
   class CGamePlayer* m_pPlayer;  // +0x74 the local player (set at 0x45BAE0)
-  DWORD m_dwUnk78;               // +0x78
+  DWORD m_dwUnusedB;             // +0x78
   int m_iListMode;               // +0x7C PLAYERLIST_.., set by SetListMode
   int m_iServer;                 // +0x80 selected game server (-1 = none)
   // Layout measured by MeasureLayout on WM_INITDIALOG.

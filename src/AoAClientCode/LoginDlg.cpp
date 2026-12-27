@@ -16,6 +16,9 @@
 
 #define DISPID_SKIN_CLICK 5  // _ISkinFormEvents::Click
 
+#define LOGIN_WIDTH 290
+#define LOGIN_HEIGHT 260
+
 // FUNCTION: AOA_2_8_0 0x403900
 CLoginDlg::CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd)
     : CMyDialog(nIDTemplate, pParentWnd) {}
@@ -53,8 +56,9 @@ LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 // FUNCTION: AOA_2_8_0 0x403A50
 BOOL CLoginDlg::OnInitDialog() {
   CMyDialog::OnInitDialog();
-  SetWindowPos(NULL, 0, 0, 290, 260, SWP_NOMOVE | SWP_NOZORDER);
-  CLoginUI::Create(290, this);
+  SetWindowPos(NULL, 0, 0, LOGIN_WIDTH, LOGIN_HEIGHT,
+               SWP_NOMOVE | SWP_NOZORDER);
+  CLoginUI::Create(LOGIN_WIDTH, this);
   return TRUE;
 }
 
@@ -89,15 +93,15 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject) {
   pPlayOnline->raw_FindObject(L"PlayOnlineButton", &pPlayOnline);
 
   if (SkinObject == pCreateAccount)
-    SendDlgItemMessage(IDC_CREATE_ACCOUNT, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_CREATE_ACCOUNT, BM_CLICK, 0u, 0);
   if (SkinObject == pSendPassword)
-    SendDlgItemMessage(IDC_SEND_PASSWORD, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_SEND_PASSWORD, BM_CLICK, 0u, 0);
   if (SkinObject == pPlayOffline)
-    SendDlgItemMessage(IDC_PLAY_OFFLINE, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_PLAY_OFFLINE, BM_CLICK, 0u, 0);
   if (SkinObject == pPlayOnline)
-    SendDlgItemMessage(IDC_PLAY_ONLINE, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_PLAY_ONLINE, BM_CLICK, 0u, 0);
   if (SkinObject == pTutorialMode)
-    SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0u, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x403D00

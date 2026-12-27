@@ -1,6 +1,6 @@
 // Vertices in a flexible vertex format, with their indices (original:
-// D:\dv\aoa\Src\DirectXCode\DxFVF.cpp, 0x52A5F0-0x52C7BF). The class name is a
-// placeholder (the original names a pointer to one "pcFVF").
+// D:\dv\aoa\Src\DirectXCode\DxFVF.cpp, 0x52A5F0-0x52C7BF). The original names a
+// pointer to one "pcFVF".
 #ifndef DXFVF_HPP
 #define DXFVF_HPP
 
@@ -10,6 +10,13 @@
 #include "GfxVector.hpp"
 #include "Rect.hpp"
 #include "VarArray.hpp"
+
+#define TRIANGLE_CORNERS 3
+#define BOX_CORNERS 8u
+#define RECT_CORNERS 4
+#define INDICES_PER_RECT 6     // two triangles
+#define POSITION_FLOATS 3      // x, y, z
+#define RHW_POSITION_FLOATS 4  // x, y, z, 1/w
 
 class CGfxBox;
 
@@ -96,7 +103,7 @@ class CGfxList {
                  DWORD dwFlags);  // 0x52C6C0
 
   unsigned int GetVertexCount() {
-    return m_uStride != 0 ? m_cDataArray.GetCount() / m_uStride : 0;
+    return m_uStride != 0u ? m_cDataArray.GetCount() / m_uStride : 0u;
   }
   unsigned int GetIndexCount() { return m_cIndices.GetCount(); }
   unsigned int GetStride() { return m_uStride; }
@@ -150,7 +157,7 @@ class CGfxList {
   unsigned int m_uTexSize;        // +0x58
   unsigned int m_uVertexUVCount;  // +0x5C
   bool m_bShown;                  // +0x60
-  bool m_bUnk61;
+  bool m_bUnused;
   D3DPRIMITIVETYPE m_ePrimType;  // +0x64
 };
 

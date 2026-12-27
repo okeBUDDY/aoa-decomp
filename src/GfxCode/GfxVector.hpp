@@ -7,7 +7,7 @@
 
 inline float Sqr(float f) { return f * f; }
 
-// A vector with helpers (placeholder name).
+// A vector with helpers.
 
 class CVector : public D3DVECTOR {
  public:
@@ -140,7 +140,7 @@ class CVector : public D3DVECTOR {
     z /= fLen;
     return fLen;
   }
-  // the same, but leaves a vector of no length alone (placeholder name)
+  // the same, but leaves a vector of no length alone
   float NormalizeNonZero() {
     float fLen = GetLenDot();
     if (fLen > 0.0f) {
@@ -150,8 +150,8 @@ class CVector : public D3DVECTOR {
     }
     return fLen;
   }
-  // the same, but leaves a vector that is too short alone (placeholder
-  // name); the length has to be a double
+  // the same, but leaves a vector that is too short alone; the length has to be
+  // a double
   float NormalizeSafe() {
     double dLen = GetLength();
     float fLen = (float)dLen;

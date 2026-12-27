@@ -1,7 +1,6 @@
 // Direct3D objects: the meshes and boxes of a model (original:
 // D:\dv\aoa\Src\DirectXCode\DxObj.cpp, 0x53B5B0-0x53CF66). CDxObj, CDxObjMgr,
-// AddRef and m_bContentCreated are the original's names; the others are
-// placeholders.
+// AddRef and m_bContentCreated are the original's names.
 #ifndef DXOBJ_HPP
 #define DXOBJ_HPP
 
@@ -92,7 +91,7 @@ class CDxObj : public CLifeLinkItem, public CGfxNamed {
   bool m_bUseMatrix;       // +0x33 passed on to the meshes
   bool m_bHideBoxes;       // +0x34
   bool m_bHideMeshes;      // +0x35
-  DWORD m_adwUnk38[4];
+  DWORD m_adwUnused[4];
   CVarArray<CDxMesh*> m_cMeshes;  // +0x48
   CVarArray<CDxMat*> m_cMats;     // +0x5C
   CVarArray<DWORD> m_cCams;  // +0x70 nothing is ever added to these two; named
@@ -153,8 +152,8 @@ class CDxObjMgr : public CPtrDataList<CDxObj> {
   CDxImageMgr* m_pcImageMgr;        // +0x28
 };
 
-typedef char CDxObjSizeCheck[sizeof(CDxObj) == 0xC0 && sizeof(CDxObjMgr) == 0x2C
-                                 ? 1
-                                 : -1];
+typedef char
+    CDxObjSizeCheck[sizeof(CDxObj) == 0xC0u && sizeof(CDxObjMgr) == 0x2Cu ? 1
+                                                                          : -1];
 
 #endif

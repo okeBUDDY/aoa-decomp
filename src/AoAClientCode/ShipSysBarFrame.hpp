@@ -1,7 +1,6 @@
 // A ship system's row in the systems window: its name, its bar and the
 // buttons that move it up and down
-// (original: D:\dv\aoa\src\AoAClientCode\ShipSysBarFrame.cpp). Placeholder
-// names.
+// (original: D:\dv\aoa\src\AoAClientCode\ShipSysBarFrame.cpp).
 #ifndef SHIPSYSBARFRAME_HPP
 #define SHIPSYSBARFRAME_HPP
 
@@ -10,10 +9,11 @@
 #include "ShipSysBar.hpp"
 
 // The colours of an arrow button
-#define ARROWBTN_BASE 0  // the longest line
-#define ARROWBTN_EDGE 1
-#define ARROWBTN_FACE 2
-#define ARROWBTN_FACE_DOWN 3  // pressed
+#define ARROWBTN_BASE 0u  // the longest line
+#define ARROWBTN_EDGE 1u
+#define ARROWBTN_FACE 2u
+#define ARROWBTN_FACE_DOWN 3u  // pressed
+#define ARROWBTN_COLORS 4u
 
 // A small arrow button.
 // VTABLE: AOA_2_8_0 0x594BF8
@@ -31,8 +31,9 @@ class CShipSysArrowBtn : public CGfxWinBtn  // 0x198 bytes
 };
 
 // The colours of a text field
-#define SYSTEXT_GROUND 0
-#define SYSTEXT_FRAME 1
+#define SYSTEXT_GROUND 0u
+#define SYSTEXT_FRAME 1u
+#define SYSTEXT_COLORS 2u
 
 // A framed text.
 // VTABLE: AOA_2_8_0 0x594CA0
@@ -48,10 +49,13 @@ class CShipSysText : public CGfxTxtWin  // 0x188 bytes
 };
 
 // The colours of a row
-#define SYSROW_GROUND 0
-#define SYSROW_FRAME 1
-#define SYSROW_LINES 2  // between the parts
-#define SYSROW_FOCUS 3  // brackets around the row that has the focus
+#define SYSROW_GROUND 0u
+#define SYSROW_FRAME 1u
+#define SYSROW_LINES 2u  // between the parts
+#define SYSROW_FOCUS 3u  // brackets around the row that has the focus
+#define SYSROW_UNUSED_LIGHT 4u
+#define SYSROW_UNUSED_GREEN 5u
+#define SYSROW_COLORS 6u
 
 // VTABLE: AOA_2_8_0 0x594D34 CGfxWinBase
 // VTABLE: AOA_2_8_0 0x594DC0 CShipSysView
@@ -102,19 +106,19 @@ class CShipSysBarFrame
 
   CVarArray<CGfxWinBase*> m_cParts;  // +0x13C
   CVarArray<int> m_cWidths;          // +0x150
-  int m_iUnk164;                     // +0x164
+  int m_iUnused;                     // +0x164
   float m_fMin;                      // +0x168
   float m_fMax;                      // +0x16C
   SShipSystemState m_sState;         // +0x170
   CShipSysBar* m_pcPowerBar;         // +0x19C
-  CVarArray<int> m_cUnk1a0;          // +0x1A0
+  CVarArray<int> m_cUnused;          // +0x1A0
   CVarArray<SGfxColor> m_cColors;    // +0x1B4
 };
 
 typedef char
-    CShipSysBarFrameSizeCheck[sizeof(CShipSysBarFrame) == 0x1C8 &&
-                                      sizeof(CShipSysArrowBtn) == 0x198 &&
-                                      sizeof(CShipSysText) == 0x188
+    CShipSysBarFrameSizeCheck[sizeof(CShipSysBarFrame) == 0x1C8u &&
+                                      sizeof(CShipSysArrowBtn) == 0x198u &&
+                                      sizeof(CShipSysText) == 0x188u
                                   ? 1
                                   : -1];
 

@@ -2,8 +2,9 @@
 """Puts the layout of .clang-format on the sources: python3 tools/layout.py [-n] [FILES]     (default: all of src/)
 
 Four things that clang-format alone gets wrong:
-- An assert stores __LINE__. The effective line of each one is noted before and set again with #line rows after. A row with a
-  number only is made here, so edit freely and run this again; rows that name a file stay where they are.
+- An assert stores __LINE__. Its number comes from the #line row right above it, else from the same assert in the commit where the
+  branch left main (so new rows above it do no harm), else from where it stands. #line rows with a number only are made here;
+  rows that name a file stay where they are.
 - A text in AOA_ASSERT(..) is compiled as it stands, blanks and hexadecimal digits too. Where the format would change it, the
   assert stands between "// clang-format off" and "on".
 - The marks of reccmp (tools/marks.py) stay as they are.
@@ -11,7 +12,7 @@ Four things that clang-format alone gets wrong:
 The order of #include rows between "// clang-format off" and "on" is kept. src/Xaudio includes the SDK's source and is left alone.
 A long comment behind a declaration goes above it where the format would break "TYPE NAME;" in two instead.
 -n only lists the files that would change. clang-format 23.1.8 (pip install clang-format==23.1.8), or its path in CLANG_FORMAT."""
-import glob, os, re, shutil, subprocess, sys
+import difflib, glob, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CF = os.environ.get('CLANG_FORMAT') or shutil.which('clang-format', path=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'ext', 'cf-venv', 'bin')) or 'clang-format'
 OFF, ON = '// clang-format off', '// clang-format on'
@@ -76,6 +77,23 @@ def numbers(text):
         m = LINE.match(l); out.append(n); n = int(m[1]) if m else n + 1
     return out
 
+def git(*args):
+    r = subprocess.run(['git', '-C', ROOT] + list(args), capture_output=True)
+    return r.stdout.decode('latin1') if not r.returncode else ''
+
+def wanted(text, path):
+    """the line that each use of __LINE__ should have"""
+    def keys(text, toks, use): return [re.sub(r'[\\\s]+', '', ''.join(t for t, _ in toks[i:k + 1])).lower() for _, i, k in use]
+    toks = tokens(text); use = uses(text, toks); num = numbers(text); want = [num[r] for r, _, _ in use]
+    old = plain(git('show', (git('merge-base', 'HEAD', 'origin/main').strip() or 'HEAD') + ':' + path).replace('\r\n', '\n')) if use else ''
+    if not old: return want
+    rows = text.split('\n'); otoks = tokens(old); ouse = uses(old, otoks); onum = numbers(old)
+    for a, b, n in difflib.SequenceMatcher(None, keys(text, toks, use), keys(old, otoks, ouse), autojunk=False).get_matching_blocks():
+        for j in range(n):
+            r = text.count('\n', 0, toks[use[a + j][1]][1]); own = r and LINE.match(rows[r - 1])
+            if not (own and not own[2]): want[a + j] = onum[ouse[b + j][0]]
+    return want
+
 def upper(text):
     """hexadecimal digits in uppercase"""
     out = []; toks = tokens(text); keep = -1
@@ -127,8 +145,11 @@ def run(text, path, sort=True):
 
 SPLIT = re.compile(r'(?m)^([ \t]*)((?:(?:static|extern|unsigned|const|volatile|class|struct) )*[A-Za-z_]\w*[*&]*)\n[ \t]*([^\s;(){}#/][^\n;(){}#/]*;)[ \t]+(//[^\n]*(?:\n[ \t]+//[^\n]*)*)')
 
+DEFINE = re.compile(r'(?m)^(#define \w+)[ \t]*\\\n[ \t]*([^\n\\]*?)[ \t]+(//[^\n]*(?:\n[ \t]+//[^\n]*)*)$')
+
 def join(text):
-    """puts the comment behind a declaration above it, where the format breaks "TYPE NAME;" in two for its sake"""
+    """puts the comment behind a declaration or #define above it, where the format breaks that in two for its sake"""
+    text = DEFINE.sub(lambda m: re.sub(r'\n[ \t]+', '\n', m[3]) + '\n' + m[1] + ' ' + m[2], text)
     while 1:
         m = next((m for m in SPLIT.finditer(text) if m[2] not in ('else', 'do', 'return', 'public', 'private')), None)
         if not m: return text
@@ -148,7 +169,7 @@ def clang(text, path, style):
     return r.stdout.decode('latin1')
 
 def layout(text, path, sort=True):
-    text = plain(text.replace('\r\n', '\n')); num = numbers(text); want = [num[r] for r, _, _ in uses(text)]
+    text = plain(text.replace('\r\n', '\n')); want = wanted(text, path)
     text = upper(text)
     text = '\n'.join(l for l in text.split('\n') if not (LINE.match(l) and not LINE.match(l)[2]))
     before = texts(text); new = run(text, path, sort)

@@ -1,6 +1,6 @@
 // Direct3D materials and their list (original:
-// D:\dv\aoa\Src\DirectXCode\DxMat.cpp, 0x535AE0-0x53644F). Placeholder names,
-// except m_pcMgr.
+// D:\dv\aoa\Src\DirectXCode\DxMat.cpp, 0x535AE0-0x53644F). The original's names
+// here: m_pcMgr.
 #ifndef DXMAT_HPP
 #define DXMAT_HPP
 
@@ -15,10 +15,10 @@ class CDxMatMgr;
 // A Direct3D colour from one with byte channels.
 struct SDxColorValue : public D3DCOLORVALUE {
   SDxColorValue(const SGfxColor& rsColor) {
-    r = rsColor.m_ucRed * (1.0f / 255.0f);
-    g = rsColor.m_ucGreen * (1.0f / 255.0f);
-    b = rsColor.m_ucBlue * (1.0f / 255.0f);
-    a = rsColor.m_ucAlpha * (1.0f / 255.0f);
+    r = rsColor.m_ucRed * COLOR_TO_SHARE;
+    g = rsColor.m_ucGreen * COLOR_TO_SHARE;
+    b = rsColor.m_ucBlue * COLOR_TO_SHARE;
+    a = rsColor.m_ucAlpha * COLOR_TO_SHARE;
   }
 };
 
@@ -27,7 +27,7 @@ class CDxMat : public IGfxMatTarget {
  public:
   CDxMat() {
     m_pcMgr = NULL;
-    m_bUnk14 = true;
+    m_bUnused = true;
     memset(&m_sMat, 0, sizeof(m_sMat));
     m_bChanged = true;
   }
@@ -44,7 +44,7 @@ class CDxMat : public IGfxMatTarget {
   }
   // the diffuse colour, wPercent as bright
   void SetGlow(WORD wPercent) {
-    float fScale = wPercent / 100.0f;
+    float fScale = wPercent / PERCENT_PER_WHOLE;
     D3DMATERIAL7* psMat = &m_sMat;
     psMat->emissive.r = fScale * psMat->diffuse.r;
     psMat->emissive.g = fScale * psMat->diffuse.g;
@@ -67,9 +67,9 @@ class CDxMat : public IGfxMatTarget {
   void SetGray(BYTE ucGray) {
     D3DCOLORVALUE& sDiffuse = m_sMat.diffuse;
     sDiffuse.a = 1.0f;
-    sDiffuse.r = ucGray * (1.0f / 255.0f);
-    sDiffuse.g = ucGray * (1.0f / 255.0f);
-    sDiffuse.b = ucGray * (1.0f / 255.0f);
+    sDiffuse.r = ucGray * COLOR_TO_SHARE;
+    sDiffuse.g = ucGray * COLOR_TO_SHARE;
+    sDiffuse.b = ucGray * COLOR_TO_SHARE;
     m_bChanged = true;
   }
   // makes it the device's material, unless it is already and bForce is off
@@ -80,7 +80,7 @@ class CDxMat : public IGfxMatTarget {
 
   CStr m_cName;        // +0x04
   CDxMatMgr* m_pcMgr;  // +0x10
-  bool m_bUnk14;
+  bool m_bUnused;
   bool m_bChanged;      // +0x15 since it was last used
   D3DMATERIAL7 m_sMat;  // +0x18
 };
@@ -98,8 +98,8 @@ class CDxMatMgr : public CLinkIDList<CDxMat> {
   static unsigned int s_uNextID;  // 0x607844
 };
 
-typedef char CDxMatSizeCheck[sizeof(CDxMat) == 0x5C && sizeof(CDxMatMgr) == 0x14
-                                 ? 1
-                                 : -1];
+typedef char
+    CDxMatSizeCheck[sizeof(CDxMat) == 0x5Cu && sizeof(CDxMatMgr) == 0x14u ? 1
+                                                                          : -1];
 
 #endif

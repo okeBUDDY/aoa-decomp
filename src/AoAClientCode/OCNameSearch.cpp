@@ -14,6 +14,7 @@
 #define IDC_OC_RESULTS 0x49B
 #define IDC_OC_SQUADS 0x49D  // radio buttons
 #define IDC_OC_PLAYERS 0x49F
+#define RESULT_COLUMN_WIDTH 350
 
 // GLOBAL: AOA_2_8_0 0x5E3838
 static COCNameSearch* s_pNameSearch;
@@ -31,7 +32,7 @@ COCNameSearch::~COCNameSearch() { m_hWnd = NULL; }
 
 // FUNCTION: AOA_2_8_0 0x475290
 // ?Create@COCNameSearch@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
-void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iArg) {
+void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
   s_pNameSearch = this;
   m_hWnd = CreateDialog((HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE),
                         MAKEINTRESOURCE(IDD_OC_NAME_SEARCH), hParent,
@@ -48,9 +49,9 @@ void COCNameSearch::OnSquadsFound() {
 // FUNCTION: AOA_2_8_0 0x475390
 // ?OnSearch@COCNameSearch@@QAEXXZ
 void COCNameSearch::OnSearch() {
-  char acName[128];
+  char acName[LINE_LEN];
   CStr cName;
-  GetDlgItemText(m_hWnd, IDC_OC_NAME, acName, 32);
+  GetDlgItemText(m_hWnd, IDC_OC_NAME, acName, NAME_LEN);
   cName.Set(acName);
   if (Button_GetCheck(GetDlgItem(m_hWnd, IDC_OC_SQUADS)) == BST_CHECKED)
     g_pcWorld->GetSquadMgr()->SearchSquadName(cName.m_pcStr);
@@ -70,7 +71,7 @@ void COCNameSearch::OnPlayersFound() {
 void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList) {
   LVITEM sItem;
   ListView_DeleteAllItems(m_hResultsListWnd);
-  for (unsigned int i = 0; i < cList.m_uCount; i++) {
+  for (unsigned int i = 0u; i < cList.m_uCount; i++) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
@@ -80,7 +81,7 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList) {
     ListView_InsertItem(m_hResultsListWnd, &sItem);
     ListView_SetItem(m_hResultsListWnd, &sItem);
   }
-  if (cList.GetCount() == 0) {
+  if (cList.GetCount() == 0u) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;
@@ -106,7 +107,7 @@ void COCNameSearch::OnInitDialog(HWND hWnd) {
   LVCOLUMN sColumn;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Name";
-  sColumn.cx = 350;
+  sColumn.cx = RESULT_COLUMN_WIDTH;
   ListView_InsertColumn(m_hResultsListWnd, 0, &sColumn);
 }
 
@@ -128,9 +129,9 @@ BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (wParam == SC_CLOSE) EndDialog(hWnd, 1);
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDCLOSE && wNotify == 0) {
+      if (wId == IDCLOSE && wNotify == 0u) {
         if (s_pNameSearch != NULL) CloseWindow(hWnd);
-      } else if (wId == IDC_OC_SEARCH && wNotify == 0) {
+      } else if (wId == IDC_OC_SEARCH && wNotify == 0u) {
         if (s_pNameSearch != NULL) s_pNameSearch->OnSearch();
       }
       return FALSE;

@@ -1,25 +1,27 @@
 // Dynamic string class used everywhere in the client.
-// The original file/class names are unknown; CStr is a placeholder.
+// The original file and class names are unknown.
 #ifndef STR_HPP
 #define STR_HPP
 
 #include <string.h>
 
+#include "TextLengths.hpp"
+
 class CStr {
  public:
   CStr() {
     m_pcStr = 0;
-    m_uLength = 0;
-    m_uAlloc = 0;
+    m_uLength = 0u;
+    m_uAlloc = 0u;
   }
   CStr(const char* pcStr) {
     m_pcStr = 0;
-    m_uAlloc = 0;
+    m_uAlloc = 0u;
     Set(pcStr);
   }
   CStr(const CStr& rcStr) {
     m_pcStr = 0;
-    m_uAlloc = 0;
+    m_uAlloc = 0u;
     if (this != &rcStr) Set(rcStr.m_pcStr);
   }
   // preallocated empty string; Reserve stays out of line here (nested inline)
@@ -31,8 +33,8 @@ class CStr {
   // the original's distinguishing parameter is unknown
   CStr(unsigned int uLen, bool) {
     m_uAlloc = uLen;
-    m_uLength = 0;
-    m_pcStr = new char[uLen + 1];
+    m_uLength = 0u;
+    m_pcStr = new char[uLen + 1u];
     m_pcStr[0] = '\0';
   }
   // the same, but leaving m_uLength unset: the caller fills the buffer and
@@ -40,7 +42,7 @@ class CStr {
   enum ERawBuffer { RAW_BUFFER };
   CStr(unsigned int uLen, ERawBuffer) {
     m_uAlloc = uLen;
-    m_pcStr = new char[uLen + 1];
+    m_pcStr = new char[uLen + 1u];
     m_pcStr[0] = '\0';
   }
   // and with m_pcStr cleared first (the object database at 0x4CF160)
@@ -48,8 +50,8 @@ class CStr {
   CStr(unsigned int uLen, EClearBuffer) {
     m_pcStr = 0;
     m_uAlloc = uLen;
-    m_uLength = 0;
-    m_pcStr = new char[uLen + 1];
+    m_uLength = 0u;
+    m_pcStr = new char[uLen + 1u];
     m_pcStr[0] = '\0';
   }
   ~CStr() {
@@ -64,17 +66,17 @@ class CStr {
 
   // make the string empty without freeing the buffer
   void Empty() {
-    m_uLength = 0;
+    m_uLength = 0u;
     if (m_pcStr != 0) m_pcStr[0] = '\0';
   }
   // free the buffer (out-of-line copy at 0x4DCF50)
   void Free() {
-    m_uLength = 0;
-    m_uAlloc = 0;
+    m_uLength = 0u;
+    m_uAlloc = 0u;
     if (m_pcStr != 0) delete m_pcStr;
     m_pcStr = 0;
   }
-  // all letters small (placeholder name)
+  // all letters small
   void MakeLower() {
     if (m_pcStr != 0) strlwr(m_pcStr);
   }
@@ -112,18 +114,18 @@ class CStr {
     return *this;
   }
   void Append(char c) {
-    if (m_uLength + 2 <= m_uAlloc) {
+    if (m_uLength + 2u <= m_uAlloc) {
       *(m_pcStr + m_uLength) = c;
-      *(m_pcStr + m_uLength + 1) = '\0';
+      *(m_pcStr + m_uLength + 1u) = '\0';
       UpdateLength();
     } else
       Format("%s%c", Str(), c);
   }
   CStr& operator+=(char c)  // 0x4CEE50
   {
-    if (m_uLength + 2 <= m_uAlloc) {
+    if (m_uLength + 2u <= m_uAlloc) {
       m_pcStr[m_uLength] = c;
-      m_pcStr[m_uLength + 1] = '\0';
+      m_pcStr[m_uLength + 1u] = '\0';
       UpdateLength();
     } else
       Format("%s%c", Str(), c);
@@ -140,25 +142,25 @@ class CStr {
       delete[] m_pcStr;
     }
     m_uAlloc = uLen;
-    m_uLength = 0;
-    m_pcStr = new char[uLen + 1];
+    m_uLength = 0u;
+    m_pcStr = new char[uLen + 1u];
     m_pcStr[0] = '\0';
   }
-  // the length of the text in the buffer (placeholder name)
+  // the length of the text in the buffer
   void CountLength() { m_uLength = strlen(m_pcStr); }
   // recompute m_uLength after editing the buffer in place; VC6 expands it only
   // where there is room for one more inline level, so CountLength has to stay a
   // function of its own
   void UpdateLength() {
     if (!m_pcStr)
-      m_uLength = 0;
+      m_uLength = 0u;
     else
       CountLength();
   }
 
-  // the first uLen characters of pcStr (placeholder)
+  // the first uLen characters of pcStr
   void Set(const char* pcStr, unsigned int uLen) {
-    Reserve(uLen + 1);
+    Reserve(uLen + 1u);
     memcpy(m_pcStr, pcStr, uLen);
     m_pcStr[uLen] = '\0';
     UpdateLength();
@@ -181,8 +183,8 @@ class CStr {
   unsigned int GetLength() const { return m_uLength; }
   unsigned int GetSize() const { return m_uAlloc; }
   // the length with the terminator (the name is from assert texts)
-  unsigned int GetASCIILength() const { return m_uLength + 1; }
-  // a copy in pcText, which has to be long enough (placeholder name)
+  unsigned int GetASCIILength() const { return m_uLength + 1u; }
+  // a copy in pcText, which has to be long enough
   void GetASCII(char* pcText) const {
     if (pcText) {
       if (m_pcStr)
@@ -211,7 +213,7 @@ inline bool CStr::operator!=(const char* pcStr) const {
   return !(*this == pcStr);
 }
 
-// IsEmpty as a free function (placeholder name): it takes one inline level less
+// IsEmpty as a free function: it takes one inline level less
 // than the member, which CheckLoginName and SaveLoginInfo of the scene need.
 inline bool IsStrEmpty(const CStr& rcStr) {
   if (rcStr.m_pcStr) return rcStr.m_pcStr[0] == '\0';

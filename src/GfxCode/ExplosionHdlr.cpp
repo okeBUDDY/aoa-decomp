@@ -13,16 +13,37 @@
 #include "ExplosionHdlr.hpp"
 // clang-format on
 
-#define BURN_TIME 9200   // ms
-#define BREAK_TIME 1200  // pieces come off that long
-#define PIECE_COUNT 45
+#define BURN_TIME 9200u   // ms
+#define BREAK_TIME 1200u  // pieces come off that long
+#define PIECE_COUNT 45u
 #define PIECE_THICKNESS 15.0f
 #define PIECE_WIDTH 22.0f  // half of it, across
 #define PIECE_HEIGHT 18.0f
-#define MISSILE_BURN_TIME 4200
-#define MISSILE_BREAK_TIME 500
-#define MISSILE_PIECES 200
+#define MISSILE_BURN_TIME 4200u
+#define MISSILE_BREAK_TIME 500u
+#define MISSILE_PIECES 200u
 #define COLD_GRAY 100  // pieces go from white down to this
+#define MIN_DELAY 100  // ms until it starts
+#define MAX_DELAY 400
+#define SLOW_TIME 1000  // ms after which a piece slows down
+#define SLOW_FACTOR 8.0f
+#define MISSILE_SPIN 0.558f  // 32 degrees a second
+#define MISSILE_SLOWDOWN 100.0f
+#define NOTHING_NEAR 1e9f
+#define MAX_NEAREST 1e8f
+#define MAX_UPDATE_GAP 300u  // ms; after a longer pause no pieces come off
+#define MIN_DIR_LEN 0.01f
+#define MIN_PIECE_FACES 5u
+#define PIECE_SPEED_PART 0.9f  // of the ship's speed
+#define SAME_POINT_DIST 0.01f
+#define TEST_COLOR 0xFF00FF00u  // green
+// ranges for RandLess, in degrees a second
+#define TUMBLE_SPIN 119, 60  // -59 to 59, of the whole ship
+#define TUMBLE_TURN_Y 83, 42
+#define TUMBLE_TURN_Z 79, 40
+#define PIECE_SPIN 119, 60
+#define PIECE_TURN_Y 219, 110
+#define PIECE_TURN_Z 179, 90
 
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
@@ -40,9 +61,9 @@ SDebrisElement::~SDebrisElement() {
 // FUNCTION: AOA_2_8_0 0x507920
 // ??0CExplosionHdlr@@QAE@XZ
 CExplosionHdlr::CExplosionHdlr() {
-  m_dwTime = 0;
+  m_dwTime = 0u;
   m_pcObjMgr = NULL;
-  m_dwUnk1c = 0;
+  m_dwUnused = 0u;
   m_pcSfxMgr = NULL;
   m_fNearest = 0.0f;
   m_fFarthest = 0.0f;
@@ -56,14 +77,14 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime) {
   CExplosion* pcExplosion = pcNode->m_pcItem;
   pcExplosion->m_eKind = CExplosion::ceFighter;
   pcExplosion->m_dwStart = dwTime;
-  pcExplosion->m_dwDelay = g_pcRandom->RandInt(100, 400);
+  pcExplosion->m_dwDelay = g_pcRandom->RandInt(MIN_DELAY, MAX_DELAY);
   pcExplosion->m_dwLifetime = pcExplosion->m_dwDelay + BURN_TIME;
-  pcExplosion->m_uEffectId = 0;
-  pcExplosion->m_dwBreakFrom = 0;
+  pcExplosion->m_uEffectId = 0u;
+  pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = BREAK_TIME;
   pcExplosion->m_dwDebris = PIECE_COUNT;
-  pcExplosion->m_iSlowTime = 1000;
-  pcExplosion->m_fSlow = 8.0f;
+  pcExplosion->m_iSlowTime = SLOW_TIME;
+  pcExplosion->m_fSlow = SLOW_FACTOR;
   pcExplosion->m_fThickness = PIECE_THICKNESS;
   pcExplosion->m_dwLastTime = dwTime;
   pcExplosion->m_cObj.Copy(*pcObj);
@@ -74,9 +95,10 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime) {
   // it tumbles
   CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
   rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
-  rcFrame.SetSpin(g_pcRandom->RandLess(119, 60) * DEGREE, 0.0f, false, 0.0f);
-  rcFrame.m_vSpeed.y = g_pcRandom->RandLess(83, 42) * DEGREE;
-  rcFrame.m_vSpeed.z = g_pcRandom->RandLess(79, 40) * DEGREE;
+  rcFrame.SetSpin(g_pcRandom->RandLess(TUMBLE_SPIN) * DEGREE, 0.0f, false,
+                  0.0f);
+  rcFrame.m_vSpeed.y = g_pcRandom->RandLess(TUMBLE_TURN_Y) * DEGREE;
+  rcFrame.m_vSpeed.z = g_pcRandom->RandLess(TUMBLE_TURN_Z) * DEGREE;
   m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
 
   if (m_pcSfxMgr) {
@@ -94,14 +116,14 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime) {
   CExplosion* pcExplosion = pcNode->m_pcItem;
   pcExplosion->m_eKind = CExplosion::ceMine;
   pcExplosion->m_dwStart = dwTime;
-  pcExplosion->m_dwDelay = 0;
+  pcExplosion->m_dwDelay = 0u;
   pcExplosion->m_dwLifetime = BURN_TIME;
-  pcExplosion->m_uEffectId = 0;
-  pcExplosion->m_dwBreakFrom = 0;
+  pcExplosion->m_uEffectId = 0u;
+  pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = BREAK_TIME;
   pcExplosion->m_dwDebris = PIECE_COUNT;
   pcExplosion->m_iSlowTime = 0;
-  pcExplosion->m_fSlow = 8.0f;
+  pcExplosion->m_fSlow = SLOW_FACTOR;
   pcExplosion->m_fThickness = PIECE_THICKNESS;
   pcExplosion->m_dwLastTime = dwTime;
   pcExplosion->m_cObj.Copy(*pcObj);
@@ -125,10 +147,10 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
   CExplosion* pcExplosion = pcNode->m_pcItem;
   pcExplosion->m_eKind = CExplosion::ceMissile;
   pcExplosion->m_dwStart = dwTime;
-  pcExplosion->m_dwDelay = 0;
+  pcExplosion->m_dwDelay = 0u;
   pcExplosion->m_dwLifetime = MISSILE_BURN_TIME;
-  pcExplosion->m_uEffectId = 0;
-  pcExplosion->m_dwBreakFrom = 0;
+  pcExplosion->m_uEffectId = 0u;
+  pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = MISSILE_BREAK_TIME;
   pcExplosion->m_iSlowTime = 0;
   pcExplosion->m_fSlow = 1.0f;
@@ -139,9 +161,9 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
 
   CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
   rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
-  rcFrame.SetSpin(0.558f, 0.0f, false, 0.0f);
+  rcFrame.SetSpin(MISSILE_SPIN, 0.0f, false, 0.0f);
   CVector vVelocity = pcExplosion->m_cObj.m_cNode.m_vVelocity;
-  vVelocity /= 100.0f;
+  vVelocity /= MISSILE_SLOWDOWN;
   pcExplosion->m_cObj.m_cNode.m_vVelocity = vVelocity;
   m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
 
@@ -155,12 +177,12 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
 // FUNCTION: AOA_2_8_0 0x507DD0
 // ?Update@CExplosionHdlr@@QAEXPAUSView@CDx7Api@@@Z
 void CExplosionHdlr::Update(CDx7Api::SView* psView) {
-  DWORD dwElapsed = m_dwTime > 0 ? psView->m_dwTime - m_dwTime : 0;
-  if (dwElapsed == 0 && m_dwTime != 0) return;
+  DWORD dwElapsed = m_dwTime > 0u ? psView->m_dwTime - m_dwTime : 0u;
+  if (dwElapsed == 0u && m_dwTime != 0u) return;
   m_dwTime = psView->m_dwTime;
-  m_fNearest = 1e9f;
+  m_fNearest = NOTHING_NEAR;
   m_fFarthest = 0.0f;
-  float fTime = dwElapsed / 1000.0f;
+  float fTime = dwElapsed / MS_PER_SECOND_F;
 
   CExplosionNode* pcNode;
   for (pcNode = m_cExplosions.m_pcFirstNode; pcNode;
@@ -188,7 +210,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
     int iSinceStart = psView->m_dwTime - pcExplosion->m_dwStart;
     DWORD dwSinceStart = ABS(iSinceStart);
     DWORD dwFrom = pcExplosion->m_dwBreakFrom + pcExplosion->m_dwDelay;
-    if (psView->m_dwTime - pcExplosion->m_dwLastTime < 300 &&
+    if (psView->m_dwTime - pcExplosion->m_dwLastTime < MAX_UPDATE_GAP &&
         dwSinceStart > dwFrom &&
         dwSinceStart < pcExplosion->m_dwBreakTime + dwFrom) {
       for (CDebrisNode* pcNew = Break(&pcExplosion->m_cObj, pcExplosion,
@@ -211,7 +233,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
                                psDebrisElement->m_cMesh.m_iItemId);
             break;
         }
-        psDebrisElement->m_uEffectId = pcTrail ? pcTrail->m_uId : 0;
+        psDebrisElement->m_uEffectId = pcTrail ? pcTrail->m_uId : 0u;
       }
     }
     pcExplosion->m_dwLastTime = psView->m_dwTime;
@@ -222,8 +244,8 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
       CDxMat* pcMat = psDebrisElement->pcDxMesh->m_pcMat;
       if (pcMat && iAge >= 0) {
         // it cools down
-        pcMat->SetGray((pcExplosion->m_dwLifetime * (255 - COLD_GRAY) -
-                        iAge * (255 - COLD_GRAY)) /
+        pcMat->SetGray((pcExplosion->m_dwLifetime * (COLOR_MAX - COLD_GRAY) -
+                        iAge * (COLOR_MAX - COLD_GRAY)) /
                            pcExplosion->m_dwLifetime +
                        COLD_GRAY);
       }
@@ -232,9 +254,9 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
         CModelFrame* pcDebrisFrame = &psDebrisElement->m_cMesh.m_cNode.m_cFrame;
         psDebrisElement->m_fSpeed =
             pcExplosion->m_fSlow * psDebrisElement->m_fSpeed;
-        pcDebrisFrame->m_vSpeed.z = g_pcRandom->RandLess(179, 90) * DEGREE;
-        pcDebrisFrame->m_vSpeed.y = g_pcRandom->RandLess(219, 110) * DEGREE;
-        pcDebrisFrame->SetSpin(g_pcRandom->RandLess(119, 60) * DEGREE, 0.0f,
+        pcDebrisFrame->m_vSpeed.z = g_pcRandom->RandLess(PIECE_TURN_Z) * DEGREE;
+        pcDebrisFrame->m_vSpeed.y = g_pcRandom->RandLess(PIECE_TURN_Y) * DEGREE;
+        pcDebrisFrame->SetSpin(g_pcRandom->RandLess(PIECE_SPIN) * DEGREE, 0.0f,
                                false, 0.0f);
         psDebrisElement->m_iSlowed++;
       }
@@ -261,7 +283,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
               vToDebris.y * psView->m_cFrame.m_vDir.y;
       AddRange(fDist, fRadius);
 
-      if (psDebrisElement->m_uEffectId != 0) {
+      if (psDebrisElement->m_uEffectId != 0u) {
         CMatrix cMatrix = *pcDebrisFrame;
         cMatrix.m_vPos.x += psDebrisElement->m_vEffect.x;
         cMatrix.m_vPos.y += psDebrisElement->m_vEffect.y;
@@ -286,7 +308,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
       delete pcOld;
     }
   }
-  if (m_fNearest < 0.0f || m_fNearest >= 1e8f) m_fNearest = 0.0f;
+  if (m_fNearest < 0.0f || m_fNearest >= MAX_NEAREST) m_fNearest = 0.0f;
 }
 
 // one of the pieces' axes, not yet one long
@@ -328,8 +350,8 @@ static inline void AddScaled(CVector& rvVec, const CVector& rvDir,
 CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
                                    const CVector& rvPos, int iMode) {
   if (!g_pcRandom) return NULL;
-  unsigned int uPieces = 0;
-  unsigned int uTries = 0;
+  unsigned int uPieces = 0u;
+  unsigned int uTries = 0u;
   CDebrisNode* pcFirst = NULL;
   for (CGfxMeshNode* pcMeshNode = pcFrom->m_cMeshes.m_pcFirstNode; pcMeshNode;
        pcMeshNode = pcMeshNode->m_pcNext) {
@@ -343,14 +365,14 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       // the piece is what lies in a random beam from rvPos on
       CVector vDir(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
       float fLen = GetLength(vDir);
-      if (fLen < 0.01f) {
+      if (fLen < MIN_DIR_LEN) {
         uTries++;
         continue;
       }
       vDir.DivideBy(fLen);
       CVector vUp(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
       fLen = GetLength(vUp);
-      if (fLen < 0.01f) {
+      if (fLen < MIN_DIR_LEN) {
         uTries++;
         continue;
       }
@@ -367,10 +389,10 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       CVarArray<SMeshFace> cNewFaces(true);
       cNewFaces.SetGrowBy(cFaces.m_uCount);
       CVarArray<DWORD> cIndices(true);
-      cIndices.SetGrowBy(cFaces.m_uCount * 3);
+      cIndices.SetGrowBy(cFaces.m_uCount * TRIANGLE_CORNERS);
       float fDist =
           (float)g_pcRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
-      for (i = 0; i < cVertices.GetCount(); i++) {
+      for (i = 0u; i < cVertices.GetCount(); i++) {
         CVector vRel;
         vRel.SetDiff(cVertices.m_pacList[i].m_vPos, rvPos);
         if (DotOf(vRel, vDir) < fDist) continue;
@@ -381,11 +403,11 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         // its triangles move over to the piece
         unsigned int uCount = cFaces.m_uCount;
         int iFace = 0;
-        for (unsigned int j = 0; j < uCount; j++) {
+        for (unsigned int j = 0u; j < uCount; j++) {
           SMeshFace& rsFace = cFaces.m_pacList[iFace];
           if (rsFace.FindCorner(i) != FACE_NO_CORNER) {
             cNewFaces.Add(rsFace);
-            for (unsigned int k = 0; k < 3; k++)
+            for (unsigned int k = 0u; k < TRIANGLE_CORNERS; k++)
               cIndices.Add((DWORD)rsFace.GetVertex(k));
             cFaces.Remove(iFace, iFace);
           } else
@@ -394,24 +416,24 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       }
 
       unsigned int uNewFaces = cNewFaces.GetCount();
-      if (uNewFaces < 5) {
+      if (uNewFaces < MIN_PIECE_FACES) {
         uTries++;
         continue;
       }
 
       // only the vertices that the piece uses
       CVarArray<SMeshVertex> cNewVertices(true);
-      cNewVertices.SetGrowBy(uNewFaces * 3);
+      cNewVertices.SetGrowBy(uNewFaces * TRIANGLE_CORNERS);
       CVarArray<bool> cUsed(true);
       cUsed.SetSize(cIndices.m_uCount);
-      cUsed.Fill(0);
+      cUsed.Fill(0u);
       CGfxBox cBox;
-      for (unsigned int n = 0; n < cIndices.m_uCount; n++) {
+      for (unsigned int n = 0u; n < cIndices.m_uCount; n++) {
         if (cUsed.GetList()[n]) continue;
         unsigned int uOld = cIndices[n];
         if (uOld == cNewVertices.GetCount()) {
           cNewVertices.Add(cVertices[uOld]);
-          if (cNewVertices.GetCount() == 1)
+          if (cNewVertices.GetCount() == 1u)
             cBox.Set(&cVertices[uOld].m_vPos,
                      &cVertices.m_pacList[uOld].m_vPos);
           else
@@ -452,47 +474,54 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       CGfxMat* pcMat = pcFrom->FindMat(pcMesh->m_cMatName.Str());
       if (pcMat) GetDxMesh(psDebrisElement)->SetMaterial(pcMat);
       pcMesh->GetWorldMatrix()->Transform(&vDir);
-      psDebrisElement->m_vSpeed = pcFrom->m_cNode.m_vVelocity * 0.9f;
+      psDebrisElement->m_vSpeed =
+          pcFrom->m_cNode.m_vVelocity * PIECE_SPEED_PART;
       psDebrisElement->m_vDir = vDir;
       SetFSpeed(psDebrisElement,
                 (float)(g_pcRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) +
                         pcExplosion->m_dwDebris));
 
       CGfxMatStage* pcStage =
-          GetMesh(psDebrisElement).m_pcActiveRenderConfig->m_cMat.GetStage(0);
+          GetMesh(psDebrisElement).m_pcActiveRenderConfig->m_cMat.GetStage(0u);
       if (pcStage && !pcStage->m_cName.IsEmpty()) {
-        GetMesh(psDebrisElement).RemoveStageState(0, 0);
-        GetMesh(psDebrisElement).RemoveStageState(1, 0);
-        GetMesh(psDebrisElement).RemoveStageState(2, 0);
-        GetMesh(psDebrisElement).SetStageState(0, 1, 4);
-        GetMesh(psDebrisElement).SetStageState(0, 2, 2);
-        GetMesh(psDebrisElement).SetStageState(0, 3, 0);
-        GetDxMesh(psDebrisElement)->Setup(false, true, true, 1);
+        GetMesh(psDebrisElement).RemoveStageState(0, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(1, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(2, 0u);
+        GetMesh(psDebrisElement)
+            .SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        GetMesh(psDebrisElement)
+            .SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        GetMesh(psDebrisElement)
+            .SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        GetDxMesh(psDebrisElement)->Setup(false, true, true, 1u);
       } else {
-        GetMesh(psDebrisElement).RemoveStageState(1, 0);
-        GetMesh(psDebrisElement).RemoveStageState(2, 0);
-        GetMesh(psDebrisElement).SetStageState(0, 1, 1);
-        GetDxMesh(psDebrisElement)->Setup(false, true, true, 0);
+        GetMesh(psDebrisElement).RemoveStageState(1, 0u);
+        GetMesh(psDebrisElement).RemoveStageState(2, 0u);
+        GetMesh(psDebrisElement)
+            .SetStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        GetDxMesh(psDebrisElement)->Setup(false, true, true, 0u);
       }
       GetDxMesh(psDebrisElement)->AddVertices(cNewVertices, true, false);
       if (GetDxMesh(psDebrisElement)->m_uVertexUVCount)
-        GetDxMesh(psDebrisElement)->SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
-      for (n = 0; n < cIndices.m_uCount; n++)
-        cNewFaces[n / 3].SetVertex(n % 3, (WORD)cIndices.m_pacList[n]);
-      GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0, false);
+        GetDxMesh(psDebrisElement)
+            ->SetAllColors(SGfxColor(COLOR_MAX, COLOR_MAX, COLOR_MAX));
+      for (n = 0u; n < cIndices.m_uCount; n++)
+        cNewFaces[n / TRIANGLE_CORNERS].SetVertex(n % TRIANGLE_CORNERS,
+                                                  (WORD)cIndices.m_pacList[n]);
+      GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0u, false);
 
       if (GetThickness(pcExplosion) > 2.0f) {
         // it gets a back, and sides along the edges that no other
         // triangle shares
         CVarArray<SFaceEdges> cEdges;
-        FindSharedEdges(cEdges, cNewVertices, cNewFaces, 0.01f);
+        FindSharedEdges(cEdges, cNewVertices, cNewFaces, SAME_POINT_DIST);
         unsigned int uFaces = cNewFaces.GetCount();
         WORD wBase = (WORD)cNewVertices.GetCount();
-        for (i = 0; i < uFaces; i++) {
+        for (i = 0u; i < uFaces; i++) {
           SFaceEdges& rsEdges = cEdges.GetList()[i];
           if (rsEdges.IsAllShared()) continue;
           if (!IsShared(rsEdges, SFaceEdges::ceEdge01)) {
-            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line 747
             AOA_ASSERT(pcNewFace);
             SMeshFace* psFace = &cNewFaces.GetList()[i];
@@ -505,7 +534,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             PutCorner(pcNewFace, 2, GetCorner(psFace, 1));
           }
           if (!IsShared(rsEdges, SFaceEdges::ceEdge02)) {
-            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line 770
             AOA_ASSERT(pcNewFace);
             SMeshFace* psFace = &cNewFaces[i];
@@ -518,7 +547,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             PutCorner(pcNewFace, 2, GetCorner(psFace, 2) + wBase);
           }
           if (!IsShared(rsEdges, SFaceEdges::ceEdge12)) {
-            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2, NULL)];
+            SMeshFace* pcNewFace = &cNewFaces[cNewFaces.Add(2u, NULL)];
 #line 793
             AOA_ASSERT(pcNewFace);
             SMeshFace* psFace = &cNewFaces[i];
@@ -533,17 +562,17 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         }
       }
       unsigned int uBase = cNewVertices.GetCount();
-      for (n = 0; n < uNewFaces; n++) {
+      for (n = 0u; n < uNewFaces; n++) {
         cNewFaces.GetList()[n].Shift(0, (short)uBase);
         cNewFaces[n].Flip();
       }
       float fThick = -GetThickness(pcExplosion);
-      for (n = 0; n < uBase; n++) {
+      for (n = 0u; n < uBase; n++) {
         AddScaled(cNewVertices[n].m_vPos, vDir, fThick);
       }
       GetDxMesh(psDebrisElement)->AddVertices(cNewVertices, true, false);
-      GetDxMesh(psDebrisElement)->SetColor(uBase, uBase, 0xFF00FF00);
-      GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0, false);
+      GetDxMesh(psDebrisElement)->SetColor(uBase, uBase, TEST_COLOR);
+      GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0u, false);
       uPieces++;
     }
     if (uPieces) {
@@ -552,7 +581,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
           (CDxMesh*)pcMesh->GetLinkByData(CGfxItemBase::ceLinkDxMesh);
       if (pcDxMesh) {
         if (cFaces.m_uCount)
-          pcDxMesh->AddFaces(cFaces, 0, true);
+          pcDxMesh->AddFaces(cFaces, 0u, true);
         else
           pcDxMesh->Show(false);
       }

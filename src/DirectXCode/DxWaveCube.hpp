@@ -1,5 +1,5 @@
 // The cube around a part of space, plain or with waves on its sides
-// (original: CDxWaveCube). Members are placeholder names.
+// (original: CDxWaveCube).
 #ifndef DXWAVECUBE_HPP
 #define DXWAVECUBE_HPP
 
@@ -7,11 +7,19 @@
 #include "DxRoundBox.hpp"
 #include "GfxBox.hpp"
 
+// The sides of the cube.
+#define SIDE_X_LOW 0
+#define SIDE_X_HIGH 1
+#define SIDE_Z_HIGH 2
+#define SIDE_Z_LOW 3
+#define SIDE_Y_HIGH 4
+#define SIDE_Y_LOW 5
+
 // 0x360 bytes
 class CDxWaveCube {
  public:
   enum EType { ceTypeSimple = 0, ceTypeWavy = 1 };
-  enum { ceFaceCount = 6 };  // -x, +x, +z, -z, +y, -y
+  enum { ceFaceCount = 6 };  // SIDE_*
   enum {
     ceUpdateTime = 33,
     ceMaxDist = 40000,

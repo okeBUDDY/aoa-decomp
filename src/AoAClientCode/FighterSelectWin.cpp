@@ -15,6 +15,8 @@
 #include "OptionsDisplay.hpp"
 #include "Point.hpp"
 #include "ResMgr.hpp"
+
+#define NAME_TEXT_SIZE_UNUSED 0x15u
 #line 50 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
 
 extern CResMgr g_cResMgr;  // 0x5E4200
@@ -50,14 +52,26 @@ inline void AppendStr(CStr& rcTo, const CStr& rcStr) {
   }
 }
 
-// sorts names, not minding the case
-// the colours of the window
-#define FIGHTERCOLOR_NAME 0xFFFFA23E
-#define FIGHTERCOLOR_TEXT 0xFFACA493
-#define FIGHTERCOLOR_LABEL 0xFF879972
-#define FIGHTERCOLOR_CONFIG 0xFFF58500
-#define FIGHTERCOLOR_THUMB 0xFF1D1E1F
-#define FIGHTERCOLOR_THUMB_HOVER 0xFF8395C6
+// the colors of the window
+#define FIGHTERCOLOR_NAME 0xFFFFA23Eu
+#define FIGHTERCOLOR_TEXT 0xFFACA493u
+#define FIGHTERCOLOR_LABEL 0xFF879972u
+#define FIGHTERCOLOR_CONFIG 0xFFF58500u
+#define FIGHTERCOLOR_THUMB 0xFF1D1E1Fu
+#define FIGHTERCOLOR_THUMB_HOVER 0xFF8395C6u
+#define FIGHTERCOLOR_TRACK 0xFF000000u
+#define FIGHTERCOLOR_WHITE 0xFFFFFFFFu
+#define FIGHTERCOLOR_OPAQUE 0xFFu  // alpha of the lines of the floor
+// the same as parts
+#define WHITE_COLOR 0xFF, 0xFF, 0xFF
+#define BTN_HOVER_COLOR 0xF5, 0x85, 0
+#define LABEL_COLOR 0x87, 0x99, 0x72  // also of the outlines and the tables
+#define HIDDEN_EDGES_COLOR 0, 0x80, 0x80
+#define LIST_BORDER_COLOR 0, 0, 0xFF
+#define LIST_BACK_COLOR 10, 10, 10, 0
+#define CONFIGS_BORDER_COLOR 0xFF, 0xFF, 0
+#define CONFIGS_BACK_COLOR 10, 12, 17, 0
+#define CONFIGS_HEADER_COLOR 0x9B, 0x9B, 0xE1
 
 // Angles in radians
 #define HALF_TURN 3.1415927f
@@ -66,18 +80,71 @@ inline void AppendStr(CStr& rcTo, const CStr& rcStr) {
 #define TENTH_TURN 0.62831855f
 #define TEX_SIZE 256        // odtextur.tga
 #define GRID_LINE_POINTS 9  // of the floor; the last two are not shown
+#define GRID_SHOWN_POINTS 7
+#define GRID_HIDDEN_POINTS 2
+#define GRID_FRONT_POINT 41  // where the ship in front stands
+#define GRID_BACK_POINT 120
 #define GRID_BRIGHTEST 120
-#define EDGE_WAIT_TIME 2000  // ms between the turns
-#define FRONT_SHIP_SIZE \
-  165.0f  // the radius that the ship in front is shown with
+#define EDGE_WAIT_TIME 2000u  // ms between the turns
+// the radius that the ship in front is shown with
+#define FRONT_SHIP_SIZE 165.0f
 #define FRONT_SHIP_SCALE 1.2f
 #define BACK_SHIP_SCALE 0.75f
-#define SPOT_DIST \
-  512.0f  // ahead of the eye, where the spots on the ship are thrown at
+// ahead of the eye, where the spots on the ship are thrown at
+#define SPOT_DIST 512.0f
 #define SHIPVIEW_NEAREST 10.0f
 #define SHIPVIEW_FARTHEST 2000.0f
 #define EDGE_VIEW_FOV 0.52359879f  // 30 degrees
 #define EDGE_VIEW_DIST 3.7327363f  // times the ship's radius
+#define SIDE_VIEW_DIST 100.0f
+#define FRONT_SHIP_LIFT -0.16666667f  // times the lowest point of its box
+#define BACK_SHIP_LIFT -0.33333334f
+#define EDGE_TEX_U 0.72265625f
+#define EDGE_TEX_V 0.078125f
+#define CAMERA_DIST 512.0f  // of the camera that the 3D object was made for
+#define VIEW_START_TIME 100u
+#define OUTLINE_MESHES 2u  // the edges and the ones behind them
+
+// Places in the window, the ones with F to be scaled by m_fScale
+#define HEADING_LEFT_F -22.0f  // to the left
+#define HEADING_TOP_F 30.0f    // above the list
+#define HEADING_WIDTH_F 80.0f
+#define HEADING_HEIGHT_F 27.0f
+#define SELECT_LEFT_F -22.0f
+#define SELECT_TOP_F -2.0f
+#define SELECT_WIDTH_F 88.0f
+#define SELECT_HEIGHT_F 36.0f
+#define OUTLINES_LEFT_F -50.0f
+#define OUTLINES_SIZE_F 180.0f
+#define OUTLINES_TOP_GAP 25
+#define THUMB_CORNER_F 5.0f
+#define NAME_LEFT_GAP 42  // from the list
+#define NAME_ABOVE 21
+#define LINE_HEIGHT 25  // of the texts about the ship
+#define TITLE_HEIGHT 35
+#define TAG_GAP 10    // between a tag and its value
+#define MODEL_DOWN 5  // below the top of the name
+#define LIST_FONT_SIZE_F 12.0f
+#define LIST_FONT_SMALLEST 9
+#define LIST_BORDER 1
+#define LIST_PADDING 2
+#define THUMB_PARTS 4
+#define THUMB_MARGIN 2
+#define THUMB_SMALLEST 10
+#define NAME_WIDTH 0xA0  // room for the texts; 0: as wide as they are
+#define TITLE_WIDTH 0x80
+#define TYPE_WIDTH 0x80
+#define MAKER_WIDTH 0xD0
+#define CONFIG_WIDTH 0x100
+#define NATION_WIDTH 0xC0
+#define TITLE_LEN 0x80u
+#define NO_CONFIG 0xFFFFFFFFu    // m_dwConfig when the ship can't be had
+#define FIGHTERBTN_NUMBER 0xFFu  // of a button's tag
+
+// Places in odtextur.tga
+#define TEX_HEADING 0, 0xBF, 80, 27
+#define TEX_SELECT 0x64, 0xCE, 88, 36
+#define TEX_SLIDER 0xA8, 2, 10, 10
 
 // FUNCTION: AOA_2_8_0 0x465F70
 // ?SortNames@@YAXAAV?$CVarArray@VCStr@@@@@Z
@@ -132,20 +199,20 @@ CFighterSelectWin::CFighterSelectWin()
     : CGfxWin(NULL), m_cTexts(true), m_cBlock(0) {
   SetName("OptionsWin_FighterSelect");
   m_pc3D = NULL;
-  m_dwUnk120 = 0;
-  m_uTextureID = 0;
+  m_dwUnused = 0u;
+  m_uTextureID = 0u;
   m_pcShowGfxObj = NULL;
   m_pcDxObj = NULL;
   m_iTextLayer = 1;
   m_fScale = 1.0f;
-  m_cMeshes.SetSize(2);
+  m_cMeshes.SetSize(OUTLINE_MESHES);
   m_cHitTest.m_bFirstOnly = true;
   m_iPage = 1;
   m_cHitTest.SetMeshes(true);
-  m_cBlock.Setup(1, 1, 0, 1);
+  m_cBlock.Setup(1, 1, 0, 1u);
   m_iTrack = m_cBlock.AddRects(1, 0);
-  m_cBlock.SetColor(m_iTrack, 0xFF000000);
-  m_iThumb = m_cBlock.AddFrame(4, 0);
+  m_cBlock.SetColor(m_iTrack, FIGHTERCOLOR_TRACK);
+  m_iThumb = m_cBlock.AddFrame(THUMB_PARTS, 0);
   m_cBlock.SetColor(m_iThumb, FIGHTERCOLOR_THUMB);
   SetCanHover(false);
   SetDrag(false, false);
@@ -154,7 +221,7 @@ CFighterSelectWin::CFighterSelectWin()
   Attach(this);
   AddChild(&m_cSlider, false);
   m_cSlider.AddListener(this, this);
-  m_dwConfig = 0;
+  m_dwConfig = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x466630
@@ -209,6 +276,7 @@ inline DWORD MakeColor(int iAlpha, int iRed, int iGreen, int iBlue) {
 void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
   m_pc3D = pc3D;
   CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("fighterselect");
+#line 243
   AOA_ASSERT(pcGfxObj);
   m_uTextureID = g_pcGfx->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
 #line 248
@@ -216,7 +284,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
 
   // the camera that the 3D object was made for
   CGfxBoxItem cCamera;
-  cCamera.SetPos(0, 0, 512.0f);
+  cCamera.SetPos(0, 0, CAMERA_DIST);
   cCamera.m_sData.m_vTarget = CVector(0, 0, 0);
   CGfxBoxItem* pcCamera = &cCamera;
 #line 258
@@ -236,7 +304,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
   m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y,
                  pcCamera->GetPos().z);
   m_cView.SetTarget(pcCamera->m_sData.m_vTarget);
-  m_cView.Update(100);
+  m_cView.Update(VIEW_START_TIME);
   m_fScale = fDist / pcCamera->GetPos().z;
 
   CDxMesh* pcTextMesh = NULL;
@@ -251,36 +319,36 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
     if (pcMesh->m_cName.Compare("grid", false)) {
       // the lines of the floor, from black in front to grey and back
       pcItem->m_iKind = CFighterItem::ceKindLines;
-      pcDxMesh->Setup(false, true, false, 1);
+      pcDxMesh->Setup(false, true, false, 1u);
       pcDxMesh->BuildEdges(pcMesh, false);
       int iVertex = 0;
-      int iLines = pcDxMesh->GetVertexCount() / GRID_LINE_POINTS / 2;
+      int iLines = pcDxMesh->GetVertexCount() / GRID_LINE_POINTS / 2u;
       for (int i = 0; i < iLines; i++) {
         int iColor = i * (GRID_BRIGHTEST / iLines);
-        DWORD dwColor = MakeColor(0xFF, iColor, iColor, iColor);
-        pcDxMesh->SetColor(iVertex, 7, dwColor);
-        pcDxMesh->SetColor(iVertex + 7, 2, 0);
+        DWORD dwColor = MakeColor(FIGHTERCOLOR_OPAQUE, iColor, iColor, iColor);
+        pcDxMesh->SetColor(iVertex, GRID_SHOWN_POINTS, dwColor);
+        pcDxMesh->SetColor(iVertex + GRID_SHOWN_POINTS, GRID_HIDDEN_POINTS, 0u);
         iVertex += GRID_LINE_POINTS;
       }
       for (i = 0; i < iLines; i++) {
         int iColor = i * (GRID_BRIGHTEST / iLines);
         DWORD dwColor = GRID_BRIGHTEST - iColor;
-        dwColor = MakeColor(0xFF, dwColor, dwColor, dwColor);
-        pcDxMesh->SetColor(iVertex, 7, dwColor);
-        pcDxMesh->SetColor(iVertex + 7, 2, 0);
+        dwColor = MakeColor(FIGHTERCOLOR_OPAQUE, dwColor, dwColor, dwColor);
+        pcDxMesh->SetColor(iVertex, GRID_SHOWN_POINTS, dwColor);
+        pcDxMesh->SetColor(iVertex + GRID_SHOWN_POINTS, GRID_HIDDEN_POINTS, 0u);
         iVertex += GRID_LINE_POINTS;
       }
-      m_vFrontPos = pcMesh->m_cVertices[41].m_vPos;
+      m_vFrontPos = pcMesh->m_cVertices[GRID_FRONT_POINT].m_vPos;
       m_vFrontPos += pcMesh->GetWorldPosRef();
-      m_vBackPos = pcMesh->m_cVertices[120].m_vPos;
+      m_vBackPos = pcMesh->m_cVertices[GRID_BACK_POINT].m_vPos;
       m_vBackPos += pcMesh->GetWorldPosRef();
       *(CModelFrame*)pcItem = pcMesh->m_cNode.m_cFrame;
       pcItem->m_dwTag = FIGHTERTAG_MESH | iItem;
     } else if (pcMesh->m_cName.Compare("grid2", false)) {
     } else if (pcMesh->m_cName.Compare("Text-Ftrs", false)) {
-      pcDxMesh->Setup(true, true, false, 1);
+      pcDxMesh->Setup(true, true, false, 1u);
       pcDxMesh->Enable(true);
-      pcDxMesh->SetColor(0, 4, 0xFFFFFFFF);
+      pcDxMesh->SetColor(0, RECT_CORNERS, FIGHTERCOLOR_WHITE);
       pcItem->m_uTextureID = m_uTextureID;
       pcItem->m_iKind = CFighterItem::ceKindMesh;
       pcTextMesh = pcDxMesh;
@@ -290,8 +358,8 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
       m_sListSize.Set(sRect.GetWidth(), sRect.GetHeight());
       m_cFighters.SetRect(&sRect);
       SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.top);
-      sPos.x += m_cFighters.m_rcWin.GetWidth() + 42;
-      sPos.y -= 21;
+      sPos.x += m_cFighters.m_rcWin.GetWidth() + NAME_LEFT_GAP;
+      sPos.y -= NAME_ABOVE;
       SetPoint(m_sNamePos, sPos.x, sPos.y);
     } else if (pcMesh->m_cName.Compare("ConfigList", false)) {
       SRect sRect;
@@ -305,11 +373,11 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
       m_cSlider.SetRect(&sRect);
     } else {
       pcItem->m_iKind = CFighterItem::ceKindMesh;
-      pcDxMesh->Setup(false, true, false, 1);
+      pcDxMesh->Setup(false, true, false, 1u);
       pcDxMesh->Build(pcMesh, false);
       pcDxMesh->m_bUseTextures = false;
       CGfxList* pcList = pcDxMesh;
-      pcList->SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
+      pcList->SetAllColors(SGfxColor(WHITE_COLOR));
       *(CModelFrame*)pcItem = pcMesh->m_cNode.m_cFrame;
       pcItem->m_dwTag = FIGHTERTAG_MESH | iItem;
       pcItem->m_uTextureID = m_uTextureID;
@@ -322,63 +390,67 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
     // the heading above the fighters
     SRect sRect;
     SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.top);
-    sRect.SetPosSize(sPos.x - (int)(m_fScale * -22.0f),
-                     sPos.y - (int)(m_fScale * 30.0f), (int)(m_fScale * 80.0f),
-                     (int)(m_fScale * 27.0f));
+    sRect.SetPosSize(sPos.x - (int)(m_fScale * HEADING_LEFT_F),
+                     sPos.y - (int)(m_fScale * HEADING_TOP_F),
+                     (int)(m_fScale * HEADING_WIDTH_F),
+                     (int)(m_fScale * HEADING_HEIGHT_F));
     pcTextMesh->SetPosition(0, &sRect, 0, 1.0f);
-    sRect.SetPosSize(0, 0xBF, 80, 27);
+    sRect.SetPosSize(TEX_HEADING);
     pcTextMesh->SetTexRect(0, 0, &sRect, TEX_SIZE, TEX_SIZE);
   }
 
   m_cFighters.SetText("FighterList");
   m_cFighters.SetNotify(this);
   m_cFighters.SetGfxEngine(g_pcGfx);
-  m_cFighters.SetBorder(1, 1, &SGfxColor(0, 0, 0xFF));
-  m_cFighters.SetPadding(2, 2);
-  m_cFighters.SetBackColor(SFullColor(10, 10, 10, 0));
+  m_cFighters.SetBorder(LIST_BORDER, LIST_BORDER,
+                        &SGfxColor(LIST_BORDER_COLOR));
+  m_cFighters.SetPadding(LIST_PADDING, LIST_PADDING);
+  m_cFighters.SetBackColor(SFullColor(LIST_BACK_COLOR));
   m_cFighters.ShowHeader(false);
   SGfxTableCol* psCol = m_cFighters.AddColumn(
       CStr("Fighter"),
       m_cFighters.m_rcClient.right - m_cFighters.m_rcClient.left + 1);
-  int iSize = (int)(m_fScale * 12.0f);
-  if (iSize < 9) iSize = 9;
+  int iSize = (int)(m_fScale * LIST_FONT_SIZE_F);
+  if (iSize < LIST_FONT_SMALLEST) iSize = LIST_FONT_SMALLEST;
   psCol->m_cFont.Create(CStr("Verdana"), iSize, 0);
-  psCol->m_cFont.SetColor(SFullColor(0x87, 0x99, 0x72, 0));
+  psCol->m_cFont.SetColor(SFullColor(LABEL_COLOR, 0u));
   psCol->m_bHover = true;
 
   CVarArray<CStr> cNames;
   g_cResMgr.GetNames(&cNames, "AoAObjects.odb");
   SortNames(cNames);
-  for (unsigned int i = 0; i < cNames.GetCount(); i++)
-    m_cFighters.AddRow(0, cNames[i], 0);
+  for (unsigned int i = 0u; i < cNames.GetCount(); i++)
+    m_cFighters.AddRow(0, cNames[i], 0u);
 
   SRect sPart;
-  sPart.SetPosSize(0xA8, 2, 10, 10);
+  sPart.SetPosSize(TEX_SLIDER);
   m_cBlock.SetTex(m_iTrack, &sPart, TEX_SIZE, TEX_SIZE);
   m_cBlock.SetFrameTex(m_iThumb, &sPart, &sPart, &sPart, &sPart, TEX_SIZE,
                        TEX_SIZE);
   m_cSlider.SetPage(m_iPage);
   m_cSlider.SetRange(0, cNames.GetCount());
   m_cSlider.SetPos(0);
-  m_cSlider.SetThumbMargins(2, 2, 2, 2);
-  m_cSlider.SetMinThumb(10);
+  m_cSlider.SetThumbMargins(THUMB_MARGIN, THUMB_MARGIN, THUMB_MARGIN,
+                            THUMB_MARGIN);
+  m_cSlider.SetMinThumb(THUMB_SMALLEST);
   m_cSlider.SetCanHover(true);
 
   m_cConfigs.SetText("ConfigList");
   m_cConfigs.SetNotify(this);
   m_cConfigs.SetGfxEngine(g_pcGfx);
-  m_cConfigs.SetBorder(1, 1, &SGfxColor(0xFF, 0xFF, 0));
+  m_cConfigs.SetBorder(LIST_BORDER, LIST_BORDER,
+                       &SGfxColor(CONFIGS_BORDER_COLOR));
   m_cConfigs.SetPadding(0, 0);
-  m_cConfigs.SetBackColor(SFullColor(10, 12, 17, 0));
+  m_cConfigs.SetBackColor(SFullColor(CONFIGS_BACK_COLOR));
   m_cConfigs.ShowHeader(true);
   psCol = m_cConfigs.AddColumn(
       CStr("Available Configurations"),
       m_cConfigs.m_rcClient.right - m_cConfigs.m_rcClient.left + 1);
-  iSize = (int)(m_fScale * 12.0f);
-  if (iSize < 9) iSize = 9;
+  iSize = (int)(m_fScale * LIST_FONT_SIZE_F);
+  if (iSize < LIST_FONT_SMALLEST) iSize = LIST_FONT_SMALLEST;
   psCol->m_cFont.Create(CStr("Verdana"), iSize, 0);
-  psCol->m_cFont.SetColor(SFullColor(0x87, 0x99, 0x72, 0));
-  psCol->m_cHeaderFont.SetColor(SGfxColor(0x9B, 0x9B, 0xE1));
+  psCol->m_cFont.SetColor(SFullColor(LABEL_COLOR, 0u));
+  psCol->m_cHeaderFont.SetColor(SGfxColor(CONFIGS_HEADER_COLOR));
   psCol->m_bHover = true;
 
   // the button
@@ -388,15 +460,16 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
   pcItem->m_pcWin->Show(true);
   SRect sRect;
   SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.bottom);
-  sRect.SetPosSize(sPos.x - (int)(m_fScale * -22.0f),
-                   sPos.y - (int)(m_fScale * -2.0f), (int)(m_fScale * 88.0f),
-                   (int)(m_fScale * 36.0f));
+  sRect.SetPosSize(sPos.x - (int)(m_fScale * SELECT_LEFT_F),
+                   sPos.y - (int)(m_fScale * SELECT_TOP_F),
+                   (int)(m_fScale * SELECT_WIDTH_F),
+                   (int)(m_fScale * SELECT_HEIGHT_F));
   pcItem->m_uTextureID = m_uTextureID;
-  pcItem->m_cMesh.Setup(true, true, false, 1);
+  pcItem->m_cMesh.Setup(true, true, false, 1u);
   pcItem->m_cMesh.Enable(true);
-  pcItem->m_cMesh.SetColor(0, 4, 0xFFFFFFFF);
+  pcItem->m_cMesh.SetColor(0, RECT_CORNERS, FIGHTERCOLOR_WHITE);
   pcItem->m_pcWin->SetRect(&sRect);
-  sRect.SetPosSize(0x64, 0xCE, 88, 36);
+  sRect.SetPosSize(TEX_SELECT);
   pcItem->m_cMesh.SetTexRect(0, 0, &sRect, TEX_SIZE, TEX_SIZE);
   pcItem->m_cMesh.m_bUseTextures = false;
 
@@ -404,19 +477,19 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D) {
   m_iTextLayer = 1;
   m_cTexts.SetSize(FIGHTERTEXT_COUNT);
   m_cTexts[FIGHTERTEXT_NAME] =
-      pcText->CreateText("Fighter", DXFONT_LARGE_SANS, false, 0xA0);
+      pcText->CreateText("Fighter", DXFONT_LARGE_SANS, false, NAME_WIDTH);
   m_cTexts[FIGHTERTEXT_TITLE] =
-      pcText->CreateText("Translation", DXFONT_MEDIUM_SANS, false, 0x80);
+      pcText->CreateText("Translation", DXFONT_MEDIUM_SANS, false, TITLE_WIDTH);
   m_cTexts[FIGHTERTEXT_MODEL] =
       pcText->CreateText("M-9999", DXFONT_MEDIUM_SANS, false, 0);
   m_cTexts[FIGHTERTEXT_TYPE] =
-      pcText->CreateText("Fighter Type", DXFONT_MEDIUM_SANS, false, 0x80);
+      pcText->CreateText("Fighter Type", DXFONT_MEDIUM_SANS, false, TYPE_WIDTH);
   m_cTexts[FIGHTERTEXT_MAKER] = pcText->CreateText(
-      "Place of Construction", DXFONT_MEDIUM_SANS, false, 0xD0);
-  m_cTexts[FIGHTERTEXT_CONFIG] =
-      pcText->CreateText("Configuration", DXFONT_MEDIUM_SANS, false, 0x100);
+      "Place of Construction", DXFONT_MEDIUM_SANS, false, MAKER_WIDTH);
+  m_cTexts[FIGHTERTEXT_CONFIG] = pcText->CreateText(
+      "Configuration", DXFONT_MEDIUM_SANS, false, CONFIG_WIDTH);
   m_cTexts[FIGHTERTEXT_NATION] =
-      pcText->CreateText("Nation", DXFONT_MEDIUM_SANS, false, 0xC0);
+      pcText->CreateText("Nation", DXFONT_MEDIUM_SANS, false, NATION_WIDTH);
   m_cTexts[FIGHTERTEXT_TAGNATION] =
       pcText->CreateText("Nation:", DXFONT_RUSSELL_SQUARE, false, 0);
   m_cTexts[FIGHTERTEXT_TAGMAKER] = pcText->CreateText(
@@ -438,7 +511,7 @@ void CFighterSelectWin::OnSelect(unsigned long dwTag, int iRow,
   if (m_cConfigs.GetTag() == dwTag) {
     SGfxTableCell* psCell = m_cConfigs.CellAt(0, iRow);
     m_dwConfig = psCell->GetData();
-    if (m_dwConfig != -1)
+    if (m_dwConfig != NO_CONFIG)
       pcTextMgr->SetText(m_cTexts[FIGHTERTEXT_CONFIG], psCell->GetText().Str());
   }
 }
@@ -464,38 +537,40 @@ void CFighterSelectWin::Update(CDx7Api::SView* pView) {
   pcText->SetLayer(m_iTextLayer);
   if (m_cTexts.GetCount()) {
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_NAME], NULL,
-                      FIGHTERCOLOR_NAME, 0x15, &m_sNamePos, false, DXTEXT_LEFT);
+                      FIGHTERCOLOR_NAME, NAME_TEXT_SIZE_UNUSED, &m_sNamePos,
+                      false, DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TITLE], NULL,
-                      FIGHTERCOLOR_TEXT, 0x10, &m_sTitlePos, false,
+                      FIGHTERCOLOR_TEXT, TEXT_SIZE_UNUSED, &m_sTitlePos, false,
                       DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_MODEL], NULL,
-                      FIGHTERCOLOR_TEXT, 0x10, &m_sModelPos, false,
+                      FIGHTERCOLOR_TEXT, TEXT_SIZE_UNUSED, &m_sModelPos, false,
                       DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TYPE], NULL,
-                      FIGHTERCOLOR_TEXT, 0x10, &m_sTypePos, false, DXTEXT_LEFT);
-    pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TAGNATION], NULL,
-                      FIGHTERCOLOR_LABEL, 0x10, &m_sTagNationPos, false,
+                      FIGHTERCOLOR_TEXT, TEXT_SIZE_UNUSED, &m_sTypePos, false,
                       DXTEXT_LEFT);
+    pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TAGNATION], NULL,
+                      FIGHTERCOLOR_LABEL, TEXT_SIZE_UNUSED, &m_sTagNationPos,
+                      false, DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_NATION], NULL,
-                      FIGHTERCOLOR_TEXT, 0x10, &m_sNationPos, false,
+                      FIGHTERCOLOR_TEXT, TEXT_SIZE_UNUSED, &m_sNationPos, false,
                       DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_CONFIG], NULL,
-                      FIGHTERCOLOR_CONFIG, 0x10, &m_sConfigPos, false,
-                      DXTEXT_LEFT);
+                      FIGHTERCOLOR_CONFIG, TEXT_SIZE_UNUSED, &m_sConfigPos,
+                      false, DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TAGMAKER], NULL,
-                      FIGHTERCOLOR_LABEL, 0x10, &m_sTagMakerPos, false,
-                      DXTEXT_LEFT);
+                      FIGHTERCOLOR_LABEL, TEXT_SIZE_UNUSED, &m_sTagMakerPos,
+                      false, DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TAGCONFIG], NULL,
-                      FIGHTERCOLOR_LABEL, 0x10, &m_sTagConfigPos, false,
-                      DXTEXT_LEFT);
+                      FIGHTERCOLOR_LABEL, TEXT_SIZE_UNUSED, &m_sTagConfigPos,
+                      false, DXTEXT_LEFT);
     pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_MAKER], NULL,
-                      FIGHTERCOLOR_TEXT, 0x10, &m_sMakerPos, false,
+                      FIGHTERCOLOR_TEXT, TEXT_SIZE_UNUSED, &m_sMakerPos, false,
                       DXTEXT_LEFT);
   }
   m_cFrontFrame.Update(pView->m_dwTime);
   m_cBackFrame.Update(pView->m_dwTime);
   m_cEdgeView.Update(pView->m_dwTime);
-  m_cMeshes[0].SetFacingEdges(*(CVector*)m_cEdgeView.m_pvDir);
+  m_cMeshes[0u].SetFacingEdges(*(CVector*)m_cEdgeView.m_pvDir);
 }
 
 // turns a vector from the world into the frame's own axes
@@ -521,10 +596,10 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   if (!m_bVisible) return;
   CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
   g_pcGfx->GetImageMgr()->UnbindAll();
-  pcStages->Set(0, D3DTSS_COLOROP, 3);
-  pcStages->Set(0, D3DTSS_COLORARG2, 0);
-  pcStages->Set(0, D3DTSS_ALPHAOP, 3);
-  pcStages->Set(0, D3DTSS_ALPHAARG2, 0);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -541,7 +616,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   if (m_pcDxObj) {
     float fDist;
     int i;
-    bool bSpots = ((CGfxList*)m_pcDxObj->m_cMeshes[0])->m_uVertexUVCount > 1;
+    bool bSpots = ((CGfxList*)m_pcDxObj->m_cMeshes[0u])->m_uVertexUVCount > 1u;
     if (bSpots) {
       CVector vEye;
       vEye.x = m_cView.m_vPos.x;
@@ -557,7 +632,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vDir.Normalize();
       vEye = -vDir * fDist;
       for (i = 0; i < (int)m_pcDxObj->m_cMeshes.m_uCount; i++)
-        m_pcDxObj->m_cMeshes[i]->ProjectTexture(1, vEye, vDir,
+        m_pcDxObj->m_cMeshes[i]->ProjectTexture(1u, vEye, vDir,
                                                 (CVector*)m_cView.m_pvRight);
     }
     float fRadius = m_pcShowGfxObj->m_fRadius;
@@ -566,7 +641,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
     CDxMesh::ToD3DMatrix(&sMatrix, &m_cFrontFrame);
     sMatrix = MultiplyMatrix(sMatrix, ScaleMatrix(fScale * FRONT_SHIP_SCALE));
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sMatrix);
-    m_pcDxObj->Draw(piDevice, m_pcShowGfxObj, 0);
+    m_pcDxObj->Draw(piDevice, m_pcShowGfxObj, 0u);
     if (bSpots) {
       CVector vEye;
       vEye.x = m_cView.m_vPos.x;
@@ -583,21 +658,21 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
       vEye = -vDir * fDist;
       for (i = 0; i < (int)m_pcDxObj->m_cMeshes.GetCount(); i++)
         m_pcDxObj->m_cMeshes.m_pacList[i]->ProjectTexture(
-            1, vEye, vDir, (CVector*)m_cView.m_pvRight);
+            1u, vEye, vDir, (CVector*)m_cView.m_pvRight);
     }
     CDxMesh::ToD3DMatrix(&sMatrix, &m_cBackFrame);
     sMatrix = MultiplyMatrix(sMatrix, ScaleMatrix(BACK_SHIP_SCALE));
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sMatrix);
-    m_pcDxObj->Draw(piDevice, m_pcShowGfxObj, 0);
+    m_pcDxObj->Draw(piDevice, m_pcShowGfxObj, 0u);
   }
 
   // the outlines, in a small view of their own below the texts
   D3DVIEWPORT7 sOldView;
   piDevice->GetViewport(&sOldView);
   D3DVIEWPORT7 sView = sOldView;
-  sView.dwX = m_sNamePos.x - (int)(m_fScale * -50.0f);
-  sView.dwY = m_sTagMakerPos.y + 25;
-  int iSize = (int)(m_fScale * 180.0f);
+  sView.dwX = m_sNamePos.x - (int)(m_fScale * OUTLINES_LEFT_F);
+  sView.dwY = m_sTagMakerPos.y + OUTLINES_TOP_GAP;
+  int iSize = (int)(m_fScale * OUTLINES_SIZE_F);
   sView.dwWidth = iSize;
   sView.dwHeight = iSize;
   sView.dvMinZ = 0;
@@ -606,11 +681,11 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   m_pc3D->SetSize(sView.dwWidth, sView.dwHeight, false);
   m_pc3D->SetFov(EDGE_VIEW_FOV);
   g_pcGfx->GetImageMgr()->UnbindAll();
-  pcStages->Set(0, D3DTSS_COLOROP, 3);
-  pcStages->Set(0, D3DTSS_ALPHAOP, 3);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cEdgeView.GetView());
-  m_cMeshes[0].DrawPrimitive(NULL, piDevice, 0);
+  m_cMeshes[0u].DrawPrimitive(NULL, piDevice, 0u);
   piDevice->SetViewport(&sOldView);
   m_pc3D->SetSize(m_pc3D->m_pTarget->m_dwSurfWidth,
                   m_pc3D->m_pTarget->m_dwSurfHeight, false);
@@ -623,7 +698,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
 
 // FUNCTION: AOA_2_8_0 0x468C50
 // ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
-void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
+void CFighterSelectWin::SelectFighter(const char* pcName, int iUnused) {
   if (!g_pcGfx || !g_pcGfx->IsActive()) return;
   CDxObjMgr* pcObjMgr = g_pcGfx->m_pcObjMgr;
   CSceneObj* psType = g_cResMgr.FindObjType(pcName);
@@ -632,21 +707,21 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
   m_cConfigs.RemoveRows();
   if (g_pcWorld->m_acSelf[0].IsChatEnabled()) {
     if (g_pcWorld->m_bAllArenas) {
-      m_dwConfig = 0;
-      m_cConfigs.AddRow(0, "default", 0);
+      m_dwConfig = 0u;
+      m_cConfigs.AddRow(0, "default", 0u);
     } else {
       CVarArray<SArenaListEntry>* pcList = g_pcWorld->FindArenas(CStr(pcName));
       if (pcList) {
         for (int i = 0; i < pcList->GetCount(); i++)
           m_cConfigs.AddRow(0, (*pcList)[i].m_szName, (*pcList)[i].m_dwId);
-        m_dwConfig = 0;
+        m_dwConfig = 0u;
       } else {
-        m_cConfigs.AddRow(0, "Ship Not Available", 0xFFFFFFFF);
-        m_dwConfig = 0xFFFFFFFF;
+        m_cConfigs.AddRow(0, "Ship Not Available", NO_CONFIG);
+        m_dwConfig = NO_CONFIG;
       }
     }
   } else
-    m_cConfigs.AddRow(0, "Custom Configs Not Available Offline", 0);
+    m_cConfigs.AddRow(0, "Custom Configs Not Available Offline", 0u);
 
   if (m_cName == psType->m_cTypeName) return;
   m_cName = psType->m_cTypeName;
@@ -662,33 +737,33 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
   m_pcDxObj->SetHideBoxes(true);
 
   m_cFrontFrame.SetIdentity();
-  float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.16666667f;
+  float fFrontLift = m_pcShowGfxObj->m_cBox.m_vMin.y * FRONT_SHIP_LIFT;
   m_cFrontFrame.PlaceAt(m_vFrontPos.x, fFrontLift + m_vFrontPos.y,
                         m_vFrontPos.z);
   m_cFrontFrame.m_vSpeed.y = -TENTH_TURN;
   m_cBackFrame.SetIdentity();
-  float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * -0.33333334f;
+  float fBackLift = m_pcShowGfxObj->m_cBox.m_vMin.y * BACK_SHIP_LIFT;
   m_cBackFrame.PlaceAt(m_vBackPos.x, fBackLift + m_vBackPos.y, m_vBackPos.z);
   m_cBackFrame.RotateUp(HALF_TURN);
-  m_cBackFrame.Update(0);
+  m_cBackFrame.Update(0u);
   m_cBackFrame.m_vSpeed.y = -TENTH_TURN;
 
-  CDxMesh* pcEdges = &m_cMeshes[0];
+  CDxMesh* pcEdges = &m_cMeshes[0u];
   pcEdges->Clear();
-  pcEdges->Setup(false, true, false, 1);
+  pcEdges->Setup(false, true, false, 1u);
   pcEdges->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(),
                       false);
-  pcEdges->SetAllColors(SGfxColor(0x87, 0x99, 0x72));
+  pcEdges->SetAllColors(SGfxColor(LABEL_COLOR));
   pcEdges->m_bUseMatrix = false;
   pcEdges->m_bUseTextures = false;
   for (int i = 0; i < pcEdges->GetVertexCount(); i++)
-    pcEdges->SetVertexUV(i, 0, 0.72265625f, 0.078125f);
-  CDxMesh* pcInner = &m_cMeshes[1];
+    pcEdges->SetVertexUV(i, 0u, EDGE_TEX_U, EDGE_TEX_V);
+  CDxMesh* pcInner = &m_cMeshes[1u];
   pcInner->Clear();
-  pcInner->Setup(false, true, false, 0);
+  pcInner->Setup(false, true, false, 0u);
   pcInner->BuildEdges(m_pcShowGfxObj->m_cMeshes.GetFirstNode()->GetItem(),
                       false);
-  pcInner->SetAllColors(SGfxColor(0, 0x80, 0x80));
+  pcInner->SetAllColors(SGfxColor(HIDDEN_EDGES_COLOR));
   pcInner->m_bUseMatrix = false;
 
   m_cEdgeView.Reset();
@@ -704,12 +779,12 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
                       EDGE_WAIT_TIME);
   m_cSideView.SetIdentity();
   m_cSideView.RotateUp(RIGHT_ANGLE);
-  m_cSideView.SetEye(0, 100.0f, 0);
-  m_cSideView.Update(0);
+  m_cSideView.SetEye(0, SIDE_VIEW_DIST, 0);
+  m_cSideView.Update(0u);
 
   CDxTextMgr* pcText = g_pcGfx->m_pTextMgr;
   pcText->SetText(m_cTexts[FIGHTERTEXT_NAME], psType->m_cTypeName.Str());
-  CStr cText(0x80u);
+  CStr cText(TITLE_LEN);
   cText.Append('"');
   AppendStr(cText, psType->m_cTitle);
   cText.Append('"');
@@ -735,64 +810,64 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
     pcText->SetText(m_cTexts[FIGHTERTEXT_TYPE], " ");
   pcText->SetText(m_cTexts[FIGHTERTEXT_NATION], psType->m_cNation.Str());
   switch (psType->m_iMaker) {
-    case 1:
+    case MAKER_NSATYE:
       cText = "Nsatye Shipping Yards";
       break;
-    case 2:
+    case MAKER_TEHRKN:
       cText = "Tehrkn Industries";
       break;
-    case 3:
+    case MAKER_CHRSK:
       cText = "Chr'sk Group";
       break;
-    case 4:
+    case MAKER_ILYA_KAUTE:
       cText = "Ilya-Kaute Consortium";
       break;
-    case 5:
+    case MAKER_LASADI:
       cText = "Lasadi Shipyards";
       break;
-    case 6:
+    case MAKER_IMPERIUM:
       cText = "Imperium Royal Engineers";
       break;
-    case 7:
+    case MAKER_ILIAT:
       cText = "Iliat Shipyards";
       break;
-    case 8:
+    case MAKER_SULAMSATT:
       cText = "Sulamsatt Industries";
       break;
-    case 9:
+    case MAKER_KALOME:
       cText = "Kalome Corp.";
       break;
-    case 10:
+    case MAKER_ILYA_KALOMUE:
       cText = "Ilya-Kaute and Kalomue Corp.";
       break;
-    case 11:
+    case MAKER_TCHGRAL:
       cText = "Tch'gral Group";
       break;
-    case 12:
+    case MAKER_BYATT:
       cText = "Byatt Shipyards";
       break;
-    case 13:
+    case MAKER_KUMYAT:
       cText = "Kumyat Shipyards";
       break;
-    case 14:
+    case MAKER_AMERICAN:
       cText = "American Aerospace";
       break;
-    case 15:
+    case MAKER_TAU_ONE:
       cText = "Tau One Industries";
       break;
-    case 16:
+    case MAKER_MYNX:
       cText = "Mynx Corporation";
       break;
-    case 17:
+    case MAKER_QUINLYNN:
       cText = "Quinlynn Zerefutomm";
       break;
-    case 18:
+    case MAKER_KATOKA_CHYL:
       cText = "Katoka-Chyl Xmat";
       break;
-    case 19:
+    case MAKER_RENALDI:
       cText = "Renaldi Industries";
       break;
-    case 20:
+    case MAKER_SOLMA:
       cText = "Solma Corporation";
       break;
     default:
@@ -816,17 +891,17 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg) {
   if (iWide < pcTagNationSize->cx) iWide = pcTagNationSize->cx;
   if (iWide < pcTagPOCSize->cx) iWide = pcTagPOCSize->cx;
   if (iWide < pcTagConfigSize->cx) iWide = pcTagConfigSize->cx;
-  int iX = m_sNamePos.x + iWide + 10;
-  SetPoint(m_sTitlePos, m_sNamePos.x, m_sNamePos.y + 25);
-  SetPoint(m_sTagNationPos, m_sNamePos.x, m_sTitlePos.y + 35);
-  SetPoint(m_sTagMakerPos, m_sNamePos.x, m_sTagNationPos.y + 25);
-  SetPoint(m_sTagConfigPos, m_sNamePos.x, m_sTagMakerPos.y + 25);
-  SetPoint(m_sNationPos, m_sNamePos.x + pcTagNationSize->cx + 10,
+  int iX = m_sNamePos.x + iWide + TAG_GAP;
+  SetPoint(m_sTitlePos, m_sNamePos.x, m_sNamePos.y + LINE_HEIGHT);
+  SetPoint(m_sTagNationPos, m_sNamePos.x, m_sTitlePos.y + TITLE_HEIGHT);
+  SetPoint(m_sTagMakerPos, m_sNamePos.x, m_sTagNationPos.y + LINE_HEIGHT);
+  SetPoint(m_sTagConfigPos, m_sNamePos.x, m_sTagMakerPos.y + LINE_HEIGHT);
+  SetPoint(m_sNationPos, m_sNamePos.x + pcTagNationSize->cx + TAG_GAP,
            m_sTagNationPos.y);
   SetPoint(m_sMakerPos, iX, m_sTagMakerPos.y);
-  SetPoint(m_sConfigPos, m_sNamePos.x + pcTagConfigSize->cx + 10,
+  SetPoint(m_sConfigPos, m_sNamePos.x + pcTagConfigSize->cx + TAG_GAP,
            m_sTagConfigPos.y);
-  SetPoint(m_sModelPos, iX, m_sNamePos.y + 5);
+  SetPoint(m_sModelPos, iX, m_sNamePos.y + MODEL_DOWN);
   SetPoint(m_sTypePos, iX, m_sTitlePos.y);
 }
 
@@ -872,10 +947,10 @@ void CFighterSelectWin::OnWinHover(SWinRef* pcRef, bool bOn) {
     CFighterItem* pcItem = FindItem(pcRef->m_dwTag);
     if (pcItem) {
       if (bOn) {
-        pcItem->m_cMesh.SetAllColors(SGfxColor(0xF5, 0x85, 0));
+        pcItem->m_cMesh.SetAllColors(SGfxColor(BTN_HOVER_COLOR));
         pcItem->m_bHover = true;
       } else {
-        pcItem->m_cMesh.SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
+        pcItem->m_cMesh.SetAllColors(SGfxColor(WHITE_COLOR));
         pcItem->m_bHover = false;
       }
     }
@@ -892,16 +967,16 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   COptionsDisplay* pcOD = (COptionsDisplay*)m_pcParent;
 #line 1225
   AOA_ASSERT(pcOD);
-  switch (dwTag & 0xFF) {
+  switch (dwTag & FIGHTERBTN_NUMBER) {
     case FIGHTERBTN_CLOSE:
       pcOD->Show(false);
       break;
     case FIGHTERBTN_SELECT:
       if (g_pcWorld->m_acSelf[0].IsChatEnabled()) {
-        if (m_dwConfig == -1)
+        if (m_dwConfig == NO_CONFIG)
           pcOD->ShowMessage("Fighter Not Available");
         else {
-          g_pcComm->SendRequestCustomConfig(0, m_dwConfig, m_cName);
+          g_pcComm->SendRequestCustomConfig(0u, m_dwConfig, m_cName);
           pcOD->ShowMessage("Requesting fighter...");
         }
       } else {
@@ -916,7 +991,7 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
 // FUNCTION: AOA_2_8_0 0x469A60
 // ?OnSlide@CFighterSelectWin@@UAEXHHPAUSRect@@@Z
 void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb) {
-  int iWidth = (int)(m_fScale * 5.0f);
+  int iWidth = (int)(m_fScale * THUMB_CORNER_F);
   SWinPoint sWidth;
   sWidth.x = iWidth;
   sWidth.y = iWidth;

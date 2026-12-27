@@ -10,23 +10,27 @@
 #include "SockAddr.hpp"
 #include "VarArray.hpp"
 
+#define REPORT_MAX_SIZE 0x1F0  // of a cePacketRemoteXmit
+#define SERVER_HOST_LEN 0x18
+#define CHAT_TEXT_LEN 0x200
+
 // What the account form collects (0x102 bytes; the strings' names are guesses).
 struct SAccountInfo {
-  char m_acFirstName[0x40];  // +0x00 IDC_ACCOUNT_FIRST_NAME
-  char m_acLastName[0x40];   // +0x40
-  char m_acEmail[0x40];      // +0x80
-  bool m_bNotifyUpdates;     // +0xC0
-  bool m_bNotifyEvents;      // +0xC1
-  char m_acProcessor[0x20];  // +0xC2
-  char m_acVideoCard[0x20];  // +0xE2
+  char m_acFirstName[OBJECT_NAME_LEN];  // +0x00 IDC_ACCOUNT_FIRST_NAME
+  char m_acLastName[OBJECT_NAME_LEN];   // +0x40
+  char m_acEmail[OBJECT_NAME_LEN];      // +0x80
+  bool m_bNotifyUpdates;                // +0xC0
+  bool m_bNotifyEvents;                 // +0xC1
+  char m_acProcessor[NAME_LEN];         // +0xC2
+  char m_acVideoCard[NAME_LEN];         // +0xE2
 };
 
 #pragma pack(push, 1)
 struct SReportLogMsg  // cePacketRemoteXmit
 {
-  WORD m_wLen;               // +0x0
-  DWORD m_dwKind;            // +0x2 REPORT_*
-  char m_acText[0x1F0 - 6];  // +0x6
+  WORD m_wLen;     // +0x0
+  DWORD m_dwKind;  // +0x2 REPORT_*
+  char m_acText[REPORT_MAX_SIZE - sizeof(WORD) - sizeof(DWORD)];  // +0x6
 };
 #pragma pack(pop)
 
@@ -75,26 +79,26 @@ struct SRetryPacket {
                           // its body
   SRetryPacket* m_psNext;  // +0x08
   BYTE m_ucSelf;           // +0x0C the self ship whose peer it goes to
-  DWORD m_dwUnk10;         // +0x10
+  DWORD m_dwUnusedA;       // +0x10
   DWORD m_dwAddr;          // +0x14
   BYTE m_byType;           // +0x18
-  bool m_bAlways;   // +0x19 also while the self ship is not connected (the
-                    // station)
-  DWORD m_dwUnk1c;  // +0x1C
+  bool m_bAlways;     // +0x19 also while the self ship is not connected (the
+                      // station)
+  DWORD m_dwUnusedB;  // +0x1C
 };
 
 // The squads whose records were asked for.
 struct SSquadQuery {
-  char m_acUnk00[0x40];  // +0x00
-  DWORD m_dwSquad;       // +0x40
+  char m_acUnused[OBJECT_NAME_LEN];  // +0x00
+  DWORD m_dwSquad;                   // +0x40
 };
 // How often the parts of a position update go out depends on the range to the
 // player who gets them.
 #define UPDATE_RANGES 7
 
 // A number for one of the own ships (the server has many) can also be
-#define SELF_NO_ONE 0xFF  // the sender is unknown
-#define SELF_ALL 0xFF     // the packet goes to every player
+#define SELF_NO_ONE 0xFFu  // the sender is unknown
+#define SELF_ALL 0xFFu     // the packet goes to every player
 
 // VTABLE: AOA_2_8_0 0x59D180
 class CAOAComm : public CComm {
@@ -103,20 +107,20 @@ class CAOAComm : public CComm {
   class CAOANotify* GetAOANotify() { return m_pcNotify; }
   CAOAComm();               // 0x486F90
   virtual ~CAOAComm();      // 0x487240
-  void Init(WORD wPort);    // 0x4876A0 (placeholder name)
+  void Init(WORD wPort);    // 0x4876A0
   virtual void Poll() = 0;  // slot 2, body 0x488E40
   virtual void RequestTreatiesTo(const char* pcSquad) {}    // slot 3
   virtual void RequestTreatiesFrom(const char* pcSquad) {}  // slot 4
   virtual void RequestTreatiesWith(const char* pcSquad) {}  // slot 5
-  virtual void SetSquad(DWORD dwSquad) {}  // slot 6 (placeholder name)
+  virtual void SetSquad(DWORD dwSquad) {}                   // slot 6
   virtual bool IsPlayerKnown(const char* pcName,
                              DWORD* pdwId);  // slot 7, 0x4886F0
   virtual void OnRetriedPacket() {}    // after a packet that came with an id
   virtual void OnPacketConfirmed() {}  // a retried packet was confirmed
-  virtual int Unknown10(int iA, int iB) {
+  virtual int UnusedQuery(int iA, int iB) {
     return 0;
   }  // 0x435280 nothing calls this one and the next
-  virtual void Unknown11() {}
+  virtual void OnUnusedEvent() {}
   virtual void ReceivePrivateChat() {}  // a chat text for the flight scene came
   // Which of the own ships a packet came from; SELF_NO_ONE for an unknown
   // sender.
@@ -131,7 +135,7 @@ class CAOAComm : public CComm {
 
   // Sending. SendRetry sends a packet again and again until it is confirmed.
   void SendToPeer(CSockAddr* pcPacket,
-                  bool bKeepBody);  // 0x4883F0 (placeholder name)
+                  bool bKeepBody);                                 // 0x4883F0
   void SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways);  // 0x488450
   void SendToPeer(CSockAddr* pcPacket, unsigned int uSize, BYTE byType,
                   bool bKeepBody);  // 0x4895A0
@@ -141,8 +145,8 @@ class CAOAComm : public CComm {
     pcPacket->SetType(byType);
     SendRetry(pcPacket, ucSelf, bAlways);
   }
-  void RetryMessages();   // 0x488CF0 (placeholder name)
-  void ZeroOutOfRange();  // 0x489860 (placeholder name)
+  void RetryMessages();   // 0x488CF0
+  void ZeroOutOfRange();  // 0x489860
 
   SRetryPacket* GetRetries() { return m_psRetries; }
   // expanded in Poll
@@ -168,10 +172,10 @@ class CAOAComm : public CComm {
   void ReceiveHandleMissing();
   void ReceiveToggleRetryInterface();
   void ReceiveLoadTune();
-  void ReceivePing();               // 0x489900 (placeholder name)
-  void ReceiveStationChat();        // 0x48CA40 (placeholder name)
-  void SetNextEvent(BYTE byEvent);  // 0x48B5F0 (placeholder name)
-  void ClearEvent(BYTE byEvent);    // 0x48B630 (placeholder name)
+  void ReceivePing();               // 0x489900
+  void ReceiveStationChat();        // 0x48CA40
+  void SetNextEvent(BYTE byEvent);  // 0x48B5F0
+  void ClearEvent(BYTE byEvent);    // 0x48B630
 
   // Connecting.
   void SetTimeout(DWORD dwMs);  // 0x4899A0
@@ -186,7 +190,7 @@ class CAOAComm : public CComm {
   void SendImQuitting(BYTE ucSelf, int iReason);  // 0x489D10
   void SendReportAttemptGameserverConnect(DWORD dwServer,
                                           BYTE bOk);  // 0x48C780
-  void SendStationPing();  // 0x48C950 (placeholder name)
+  void SendStationPing();                             // 0x48C950
 
   // The account.
   void SendRequestHandleAttach(const char* szHandle, const char* psPassword,
@@ -197,15 +201,14 @@ class CAOAComm : public CComm {
   char* GetChatText();                     // 0x48D0F0
   void SendChatTextToStation(DWORD dwFrom, const char* pcText,
                              BYTE bStationOnly);  // 0x48CFA0
-  // how far loading an arena is: 3 an object came, 4 a player came (empty;
-  // placeholder name)
+  // how far loading an arena is: 3 an object came, 4 a player came (empty)
   void OnLoadStep(int iSelf, int iStep);  // 0x565840 (folded)
   void SetCommParam(int iId,
-                    float fValue);  // 0x565840 empty, folded (placeholder name)
-  void SendGetMOTDList();           // 0x48BEF0
-  void SendDeleteMOTD(DWORD dwIndex);    // 0x48BF40 (placeholder name)
+                    float fValue);       // 0x565840 empty, folded
+  void SendGetMOTDList();                // 0x48BEF0
+  void SendDeleteMOTD(DWORD dwIndex);    // 0x48BF40
   void SendAddMOTD(const char* pcText);  // 0x48BF90
-  void SendRenumberMOTD();               // 0x48C040 (placeholder name)
+  void SendRenumberMOTD();               // 0x48C040
   void SendRequestNotifyDetails(
       DWORD dwId);  // 0x48C6E0 the name and rank of a player
 
@@ -216,13 +219,12 @@ class CAOAComm : public CComm {
                          BYTE bTarget);  // 0x488230
   void SendHitPowerup(DWORD dwNetId);    // 0x488680
   // whether the terrain is loaded, to the server or to every player
-  // (placeholder name)
   void SendTerrainLoaded(BYTE bLoaded);  // 0x488700
   void SendIHaveDied(DWORD dwKiller);    // 0x489610
   void SendHitFlag(BYTE ucSelf, DWORD dwNetId, BYTE bOn,
                    DWORD dwSelfId);  // 0x4896A0
   void SendRemoteCommand(const char* pcCommand, const char* pcPassword,
-                         BYTE ucTo);  // 0x489B00 (placeholder name)
+                         BYTE ucTo);  // 0x489B00
   void SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT,
                         const struct _D3DVECTOR* pvVelocity);  // 0x489C80
   void SendEmitSound(BYTE ucSelf, DWORD dwNetId,
@@ -230,26 +232,25 @@ class CAOAComm : public CComm {
   void SendDisableObject(BYTE ucSelf, unsigned short usId,
                          long lMillis);  // 0x48A080
   void SendChatLine(SChatLineMsg* psMsg,
-                    BYTE ucSelf);  // 0x48B540 (placeholder name)
+                    BYTE ucSelf);                                // 0x48B540
   void SystemMessage(const char* szMsg, BYTE ubTo);              // 0x48B650
   void AttentionMessage(const char* szMsg, BYTE ubTo);           // 0x48B800
   void SendRemoveObject(BYTE ucSelf, unsigned short usShip);     // 0x48B980
   void SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf);  // 0x48BAB0
-  // Tells it which turrets work now, and for whom (placeholder name).
+  // Tells it which turrets work now, and for whom.
   void SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwDormant,
                         CTeam* pcTeam);  // 0x48BB40
-  // asks for the target of the next (1) or previous (-1) wingman (placeholder
-  // name)
+  // asks for the target of the next (1) or previous (-1) wingman
   void AskWingmanTarget(BYTE ucSelf, DWORD dwTarget, char cStep);  // 0x48BC10
   void SendShipKilled(BYTE ucSelf,
-                      CGameShip* pcShip);  // 0x48BC80 (placeholder name)
+                      CGameShip* pcShip);  // 0x48BC80
   void SendSpecMode(BYTE bySelf, BYTE bOn, DWORD dwTargetId,
                     CGameShip* pcWhoIsSpeccing);  // 0x48BCF0
   void SendRemotePassword(BYTE ucSelf, const char* pcPassword, DWORD dwObjectId,
-                          DWORD dwB);  // 0x48BDD0 (placeholder name)
+                          DWORD dwB);  // 0x48BDD0
   void SendRemoteLogout(BYTE ucSelf,
-                        DWORD dwObjectId);  // 0x48BE80 (placeholder name)
-  void SendDirectMessage(BYTE ucSelf, DWORD dwFromId, DWORD dwUnk04,
+                        DWORD dwObjectId);  // 0x48BE80
+  void SendDirectMessage(BYTE ucSelf, DWORD dwFromId, DWORD dwReserved,
                          CStr* pcText);                          // 0x48C090
   void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, BYTE bOn);  // 0x48C150
   void SendSpawnMentorAI(BYTE ucSelf, const char* pcName, const char* pcType,
@@ -257,10 +258,10 @@ class CAOAComm : public CComm {
                          float fZ);  // 0x48C1D0 (log "SendSpawnMentorAI")
   void SendQuitToStation(CPlayer* pcObj, const char* pcCenter);  // 0x48C3E0
   void RequestObject(BYTE byWho, WORD wId,
-                     BYTE ucSelf);  // 0x48C510 (placeholder name)
+                     BYTE ucSelf);                 // 0x48C510
   void SendRequestStats(BYTE ucSelf, BYTE byWho);  // 0x48C580
   void SendPlayerInfo(WORD wSelf, WORD wWho,
-                      CGamePlayer* pcPlayer);  // 0x48C660 (placeholder name)
+                      CGamePlayer* pcPlayer);                       // 0x48C660
   void SendRequestCustomConfigByPlayer(DWORD dwSelf, DWORD dwWho);  // 0x48C7E0
   void SendRequestCustomConfig(DWORD dwSelf, DWORD dwConfig,
                                const char* pcShip);  // 0x48C880
@@ -269,7 +270,7 @@ class CAOAComm : public CComm {
                       BYTE bTarget);  // 0x48CB40
   void SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow, BYTE bToTeam,
                         float fX, float fY,
-                        float fZ);  // 0x48CEA0 (placeholder name)
+                        float fZ);  // 0x48CEA0
 
   // Squad requests to the station. Most names are from their log texts; where a
   // text was copied from another function, the name follows the command that is
@@ -303,8 +304,8 @@ class CAOAComm : public CComm {
   void SendChangeMySquad(const char* pcHandle,
                          const char* pcSquad);            // 0x48ADD0
   void SendRequestSearchOfSquadName(const char* pcName);  // 0x48AE90
-  void SendDeleteSquadMessage(DWORD dwId);  // 0x48AF30 (placeholder name)
-  void SendRequestSquadListByPlayer();      // 0x48AF90
+  void SendDeleteSquadMessage(DWORD dwId);                // 0x48AF30
+  void SendRequestSquadListByPlayer();                    // 0x48AF90
   // All three have the first one's name in their log text.
   void SendProposeSquadTreaty(const char* pcSquad, char* pcOther,
                               int iAction);  // 0x48B000
@@ -344,44 +345,44 @@ class CAOAComm : public CComm {
   long m_alEventPeriod[EVENT_COUNT];  // +0x92C ms, -1 for never
   SOCKET m_hSocket;                   // +0x994
   // Milliseconds between the parts of position updates (UPDATE_*), by range.
-  DWORD* m_apdwIntervals[UPDATE_RANGES];   // +0x998
-  DWORD* m_apdwIntervals2[UPDATE_RANGES];  // +0x9B4 the same for other kinds of
-  DWORD* m_apdwIntervals3[UPDATE_RANGES];  // +0x9D0 players (unknown which)
-  DWORD* m_apdwIntervals4[UPDATE_RANGES];  // +0x9EC
-  BYTE m_abUnka08[0x64];                   // +0xA08
-  DWORD m_dwTimeout;                       // +0xA6C tick count
-  DWORD m_dwNextConnectTry;                // +0xA70 when to ask again
-  CSockAddr* m_pcPeerAddr;    // +0xA74 the station's address (may be NULL)
-  DWORD m_dwLastRequest;      // +0xA78 number of the last squad request
-  int m_iGameServer;          // +0xA7C
-  char m_acServerHost[0x18];  // +0xA80
-  bool m_bConnecting;         // +0xA98
-  class CRemoteMsgQueue* m_pcMsgQueue;  // +0xA9C the MOTD messages
-  class CAOANotify* m_pcNotify;         // +0xAA0
-  char m_acChatLine[0x200];             // +0xAA4 "name: text" (GetChatText)
-  char m_acChatText[0x200];             // +0xCA4 the text alone
-  char m_acChatFrom[0x20];              // +0xEA4 the name
+  DWORD* m_apdwIntervals[UPDATE_RANGES];         // +0x998
+  DWORD* m_apdwUnusedIntervalsA[UPDATE_RANGES];  // +0x9B4 filled like it, but
+  DWORD* m_apdwUnusedIntervalsB[UPDATE_RANGES];  // +0x9D0 nothing reads these
+  DWORD* m_apdwUnusedIntervalsC[UPDATE_RANGES];  // +0x9EC
+  BYTE m_abUnusedA[0x64];                        // +0xA08
+  DWORD m_dwTimeout;                             // +0xA6C tick count
+  DWORD m_dwNextConnectTry;                      // +0xA70 when to ask again
+  CSockAddr* m_pcPeerAddr;  // +0xA74 the station's address (may be NULL)
+  DWORD m_dwLastRequest;    // +0xA78 number of the last squad request
+  int m_iGameServer;        // +0xA7C
+  char m_acServerHost[SERVER_HOST_LEN];  // +0xA80
+  bool m_bConnecting;                    // +0xA98
+  class CRemoteMsgQueue* m_pcMsgQueue;   // +0xA9C the MOTD messages
+  class CAOANotify* m_pcNotify;          // +0xAA0
+  char m_acChatLine[CHAT_TEXT_LEN];      // +0xAA4 "name: text" (GetChatText)
+  char m_acChatText[CHAT_TEXT_LEN];      // +0xCA4 the text alone
+  char m_acChatFrom[NAME_LEN];           // +0xEA4 the name
   bool m_bPasswordChanged;  // +0xEC4 last ChangePassword reply's ok flag
-  CMutex m_cMutexEc8;       // +0xEC8
+  CMutex m_cReceiveMutex;   // +0xEC8
   CIDQueue<SSquadQuery> m_cSquadQueries;  // +0xECC
   bool m_bPingStation;  // +0xEE0 cleared while files download, set when done
-  BYTE m_abUnkee1[0xF];
-  DWORD m_dwUnkef0;                      // +0xEF0
-  DWORD m_dwUnkef4;                      // +0xEF4
+  BYTE m_abUnusedB[0xF];
+  DWORD m_dwUnusedC;                     // +0xEF0
+  DWORD m_dwUnusedD;                     // +0xEF4
   float m_afRangeSquare[UPDATE_RANGES];  // +0xEF8 of m_apdwIntervals
   DWORD m_dwNextRetry;        // +0xF14 id of the next packet to be confirmed
   SRetryPacket* m_psRetries;  // +0xF18
-  BYTE m_abUnkf1c[4];
+  BYTE m_abPadding[4];
   bool m_bAcceptPackets;                      // +0xF20 set by InitAppResources
   long m_lTimeBetweenObjLoads;                // +0xF24 (TIMEBETWEENOBJLOADS)
   bool m_bHostSet;                            // +0xF28 by SetServerHost
   CVarArray<CRemoteXmitHdlr*> m_cListeners;   // +0xF2C (AddListener)
   class CRemoteXmitHdlr* m_pcRemoteXmitHdlr;  // +0xF40
-  CMutex m_cMutexF44;                         // +0xF44 while sending
-  CMutex m_cMutexF48;                         // +0xF48 for m_psRetries
+  CMutex m_cSendMutex;                        // +0xF44 while sending
+  CMutex m_cRetryMutex;                       // +0xF48 for m_psRetries
   // +0xF4C tick of the last packet (CClientComm::PingThread)
   DWORD m_dwLastSend;
-  DWORD m_dwUnkf50;  // +0xF50
+  DWORD m_dwUnusedE;  // +0xF50
 };
 
 #endif

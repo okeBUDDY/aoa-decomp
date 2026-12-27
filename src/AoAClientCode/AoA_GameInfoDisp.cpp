@@ -1,5 +1,5 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
-// game. Placeholder names except where the header says otherwise.
+// game.
 // clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include <afxwin.h>
 #include <ddraw.h>
@@ -15,6 +15,45 @@
 #include "DataFile.hpp"
 #include "Str.hpp"
 #include "StrParser.hpp"
+
+// GInfoWin.tga, the picture of the window, cut into its corners
+#define PIC_LEFT_WIDTH 100
+#define PIC_TOP_HEIGHT 22
+#define PIC_BOTTOM_HEIGHT 6
+#define EDGE_TOP_START 3  // the rows above are empty
+#define EDGE_LEFT_WIDTH 3
+#define EDGE_RIGHT_WIDTH 9
+
+// the places in it
+#define GROUND_POS 3, 7
+#define GROUND_SIZE 188, 48
+#define PAGE_POS 5, 22
+#define PAGE_SIZE 184, 31
+#define SCROLL_POS 193, 19
+#define SCROLL_SIZE 5, 35
+#define LIST_POS 117, 6
+#define LIST_SIZE 69, 10
+#define START_SIZE 310, 400
+
+#define PAGE_FONT CStr("Verdana"), 9, 6
+#define LIST_FONT CStr("Small Fonts"), 8, 0
+#define TEXT_COL_WIDTH 100
+#define PAGE_PADDING 2, 0
+#define SCROLL_BTN_HEIGHT 5
+#define PAGE_LINE_CHARS 30  // a longer line goes on up to the end of its word
+#define PAGE_WORD_CHARS 20  // that is at most so long
+#define PAGE_LINE_MAX 256
+#define FILE_LINE_CHARS 128u
+
+#define PAGE_TEXT_COLOR 0x70, 0x84, 0xC7
+#define PAGE_BACK_COLOR 10, 10, 10
+#define LIST_BACK_COLOR 0x20, 0x29, 0x3D
+#define GROUND_COLOR 0x101010u
+// the names of the pages in the list; GDI's order: blue, green, red
+#define PICKED_COLOR 0xFFFF6D28u
+#define ITEM_HOVER_COLOR 0xFFB99357u
+#define ITEM_DOWN_COLOR 0xFF0000FFu
+#define ITEM_COLOR 0xFF566D72u
 #line 12 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
 
 // FUNCTION: AOA_2_8_0 0x410B20
@@ -26,31 +65,31 @@ CGameInfoDisp::CGameInfoDisp() {
   m_iPage = -1;
   ClearBackColor();
   m_cPages.SetSize(ceNumPages);
-  for (unsigned int i = 0; i < m_cPages.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cPages.GetCount(); i++) {
     AddChild(&m_cPages[i], false);
     CGfxWinTable& rcPage = m_cPages[i];
     rcPage.HideHeader();
-    SGfxTableCol* psColumn = rcPage.AddColumn(CStr("Text"), 100);
-    psColumn->m_cFont.SetColor(0x70, 0x84, 0xC7);
-    psColumn->m_cFont.Create(CStr("Verdana"), 9, 6);
+    SGfxTableCol* psColumn = rcPage.AddColumn(CStr("Text"), TEXT_COL_WIDTH);
+    psColumn->m_cFont.SetColor(PAGE_TEXT_COLOR);
+    psColumn->m_cFont.Create(PAGE_FONT);
     psColumn->m_bEditable = false;
     rcPage.ClearBackColor();
-    rcPage.SetBackColor(SGfxColor(10, 10, 10));
-    rcPage.SetPadding(2, 0);
+    rcPage.SetBackColor(SGfxColor(PAGE_BACK_COLOR));
+    rcPage.SetPadding(PAGE_PADDING);
     rcPage.SetRowGap(1);
     rcPage.SetCanFocus(false);
     rcPage.Hide();
     AddChild(&rcPage.GetSlider(), false);
-    rcPage.GetSlider().SetUpSize(5);
-    rcPage.GetSlider().SetDownSize(5);
+    rcPage.GetSlider().SetUpSize(SCROLL_BTN_HEIGHT);
+    rcPage.GetSlider().SetDownSize(SCROLL_BTN_HEIGHT);
     rcPage.GetSlider().SetVisibleParts(true, true, true);
     rcPage.GetSlider().SetHasHover(true, true, true);
     rcPage.GetSlider().Hide();
   }
   m_cPageList.SetText("Category DropList");
   AddChild(&m_cPageList, false);
-  m_cPageList.SetBackColor(SGfxColor(0x20, 0x29, 0x3D));
-  m_cPageList.SetFont(CStr("Small Fonts"), 8, 0);
+  m_cPageList.SetBackColor(SGfxColor(LIST_BACK_COLOR));
+  m_cPageList.SetFont(LIST_FONT);
   m_cPageList.SetNotify(this);
   m_cPageList.SetHoverItems(true);
   m_cPageList.SetCloseOnLeave(true);
@@ -84,33 +123,33 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
   m_pcImgFrame = pcImageMgr->GetSurface(
       pcImageMgr->LoadPicture("GInfoWin.tga", 0, 1, 0), NULL);
   AOA_ASSERT(m_pcImgFrame);
-  m_pcImgFrame->SetTransparencyColor(0, 0, -1);
+  m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   GetSurfSize(m_pcImgFrame, m_sPicSize);
   SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
 
-  m_rcGround.SetPos(3, 7);
-  m_rcGround.SetSize(188, 48);
-  m_rcPage.SetPos(5, 22);
-  m_rcPage.SetSize(184, 31);
-  m_rcScroll.SetPos(193, 19);
-  m_rcScroll.SetSize(5, 35);
-  m_rcList.SetPos(117, 6);
-  m_rcList.SetSize(69, 10);
+  m_rcGround.SetPos(GROUND_POS);
+  m_rcGround.SetSize(GROUND_SIZE);
+  m_rcPage.SetPos(PAGE_POS);
+  m_rcPage.SetSize(PAGE_SIZE);
+  m_rcScroll.SetPos(SCROLL_POS);
+  m_rcScroll.SetSize(SCROLL_SIZE);
+  m_rcList.SetPos(LIST_POS);
+  m_rcList.SetSize(LIST_SIZE);
   m_rcListStart = m_rcList;
-  for (unsigned int i = 0; i < m_cPages.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cPages.GetCount(); i++)
     m_cPages[i].SetRect(&m_rcPage);
 
   m_rcTopLeft.SetPos(0, 0);
-  m_rcTopLeft.SetSize(100, 22);
+  m_rcTopLeft.SetSize(PIC_LEFT_WIDTH, PIC_TOP_HEIGHT);
   m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
   m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(),
-                       22);
-  m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - 6);
-  m_rcBottomLeft.SetSize(100, 6);
+                       PIC_TOP_HEIGHT);
+  m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - PIC_BOTTOM_HEIGHT);
+  m_rcBottomLeft.SetSize(PIC_LEFT_WIDTH, PIC_BOTTOM_HEIGHT);
   m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
   SRect& rrcCorner = m_rcBottomRight;
   rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(),
-                    6);
+                    PIC_BOTTOM_HEIGHT);
 
   m_cPageList.SetRect(&m_rcList);
   m_cPageList.AddItem(cePageNotes, m_rcList.GetHeight(), "Notes");
@@ -118,7 +157,7 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
   m_cPageList.AddItem(cePageContact, m_rcList.GetHeight(), "Contact Info");
   m_cPageList.AddItem(cePageBriefing, m_rcList.GetHeight(), "Briefing");
   m_bReady = true;
-  SetSize(310, 400, true);
+  SetSize(START_SIZE, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x411550
@@ -142,7 +181,7 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw) {
     m_cPageList.MoveTo(iX, 0, true);
     m_cPageList.m_rcOpen.SetAll(0, 0, m_rcList.right - m_rcList.left,
                                 m_rcList.bottom - m_rcList.top);
-    for (unsigned int i = 0; i < m_cPages.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cPages.GetCount(); i++) {
       CGfxWinTable& rcPage = m_cPages.GetList()[i];
       rcPage.SetSize(m_rcPage.GetWidth(), m_rcPage.GetHeight(), true);
       rcPage.SetColumnWidth(0, rcPage.m_rcClient.GetWidth());
@@ -157,7 +196,7 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw) {
 bool CGameInfoDisp::DrawBackground() {
   CDxSurface* pcSurface = m_pcSurface;
   pcSurface->FillArea(0);
-  pcSurface->BlendRect(&m_rcGround, 0x101010);
+  pcSurface->BlendRect(&m_rcGround, GROUND_COLOR);
 
   int iBottom = -m_rcBottomLeft.GetHeight() + m_rcWin.GetHeight();
   DrawPart(m_pcImgFrame, pcSurface, 0, 0, m_rcTopLeft);
@@ -171,7 +210,7 @@ bool CGameInfoDisp::DrawBackground() {
   int iPos, iLen;
   iLen = iRight - m_rcTopLeft.right - 1;
   iPos = m_rcTopLeft.right + 1;
-  for (i = 3; i < 22; i++)
+  for (i = EDGE_TOP_START; i < PIC_TOP_HEIGHT; i++)
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   {
     int iEnd = m_rcBottomLeft.GetHeight() + iBottom;
@@ -180,12 +219,12 @@ bool CGameInfoDisp::DrawBackground() {
   }
   iLen = iBottom - m_rcTopLeft.bottom - 1;
   iPos = m_rcTopLeft.bottom + 1;
-  for (i = 0; i < 3; i++)
+  for (i = 0; i < EDGE_LEFT_WIDTH; i++)
     pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   {
     iPos = m_rcTopLeft.bottom + 1;
     int iEnd = m_rcWin.GetWidth();
-    for (i = iEnd - 9; i < iEnd; i++)
+    for (i = iEnd - EDGE_RIGHT_WIDTH; i < iEnd; i++)
       pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   }
   return true;
@@ -209,7 +248,7 @@ bool CGameInfoDisp::ClearDirty() {
       CGdiFont* pcFont = GetFont();
       cText.m_pcDefFont = pcFont;
       cText.SetFont(GetFont());
-      cText.SetColor(0xFFFF6D28);
+      cText.SetColor(PICKED_COLOR);
       SDropItem* pcItem = m_cPageList.FindItem(m_iPage);
       DrawTextAt(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top,
                  pcItem->GetText().Str(), pcItem->GetText().GetLength());
@@ -239,7 +278,7 @@ void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem,
     cText.m_hDC = hDC;
     cText.m_pcDefFont = GetFont();
     cText.SetFont(GetFont());
-    cText.SetColor(0xFFB99357);
+    cText.SetColor(ITEM_HOVER_COLOR);
     TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(),
             pcItem->GetText().GetLength());
     pcSurface->ReleaseDC(hDC);
@@ -257,7 +296,7 @@ void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem,
     cText.m_hDC = hDC;
     cText.m_pcDefFont = GetFont();
     cText.SetFont(GetFont());
-    cText.SetColor(0xFF0000FF);
+    cText.SetColor(ITEM_DOWN_COLOR);
     TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(),
             pcItem->GetText().GetLength());
     pcSurface->ReleaseDC(hDC);
@@ -275,7 +314,7 @@ void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem,
     cText.m_hDC = hDC;
     cText.m_pcDefFont = GetFont();
     cText.SetFont(GetFont());
-    cText.SetColor(0xFF566D72);
+    cText.SetColor(ITEM_COLOR);
     TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(),
             pcItem->GetText().GetLength());
     pcSurface->ReleaseDC(hDC);
@@ -324,18 +363,18 @@ void CGameInfoDisp::LoadTutorial(const char* pcFile) {
 // ?LoadPage@CGameInfoDisp@@QAEXPBDH@Z
 void CGameInfoDisp::LoadPage(const char* pcFile, int iPage) {
   m_cPages[iPage].RemoveRows();
-  CStr cText(128);
+  CStr cText(FILE_LINE_CHARS);
   CDataFile cFile(pcFile, FILE_READ | FILE_LOAD);
   if (!cFile.m_bLoaded) {
     cText.Format("File not found [%s]", pcFile);
-    m_cPages[iPage].SetCell(0, 0, cText, 0);
+    m_cPages[iPage].SetCell(0, 0u, cText, 0u);
     return;
   }
   CStrParser cParser;
   cParser.SetSeparators("\n");
   cParser.SetText(cFile.m_cData.GetBuffer());
-  for (unsigned int i = 0; i < cParser.GetWordCount(); i++)
-    m_cPages[iPage].SetCell(0, i, cParser.GetWord(cText, i).Str(), 0);
+  for (unsigned int i = 0u; i < cParser.GetWordCount(); i++)
+    m_cPages[iPage].SetCell(0, i, cParser.GetWord(cText, i).Str(), 0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x412760
@@ -343,20 +382,22 @@ void CGameInfoDisp::LoadPage(const char* pcFile, int iPage) {
 void CGameInfoDisp::SetPageText(const char* pcText, int iPage) {
   m_cPages[iPage].RemoveRows();
   unsigned int uLen = strlen(pcText);
-  unsigned int uStart = 0;
-  unsigned int uPos = 0;
+  unsigned int uStart = 0u;
+  unsigned int uPos = 0u;
   int iRow = 0;
   do {
     // the original looks for the line end from the start of the text
     int i;
-    for (i = 0; uPos < uLen && i < 30 && pcText[i] != '\n'; i++, uPos++);
+    for (i = 0; uPos < uLen && i < PAGE_LINE_CHARS && pcText[i] != '\n';
+         i++, uPos++);
     // on to the end of the word
     if (pcText[i] != '\n')
-      for (int j = 0; !isspace(pcText[uPos]) && j < 20; j++, uPos++);
-    char acLine[256];
+      for (int j = 0; !isspace(pcText[uPos]) && j < PAGE_WORD_CHARS;
+           j++, uPos++);
+    char acLine[PAGE_LINE_MAX];
     memset(acLine, 0, sizeof(acLine));
     strncpy(acLine, pcText + uStart, uPos - uStart);
-    m_cPages[iPage].SetCell(0, iRow++, acLine, 0);
+    m_cPages[iPage].SetCell(0, iRow++, acLine, 0u);
     uStart = uPos;
   } while (uPos < uLen);
 }

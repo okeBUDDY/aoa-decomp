@@ -11,7 +11,7 @@ extern CTimer* g_pcTime;  // 0x5E350C
 // ??0CGameNet@@QAE@XZ
 CGameNet::CGameNet() {
   m_psFire = NULL;
-  m_dwLastHeard = 0;
+  m_dwLastHeard = 0u;
   Reset();
 }
 
@@ -26,8 +26,8 @@ void CGameNet::Reset() {
   m_cServer.m_cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   m_cPings.Reset();
   Touch();
-  m_dwUnk5a8 = 0;
-  m_dwLastHeard = 0;
+  m_dwUnusedC = 0u;
+  m_dwLastHeard = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2440

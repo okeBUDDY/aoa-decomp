@@ -5,11 +5,10 @@
 #include "Timer.hpp"
 
 DWORD g_adwUnused1[25];  // 0x608F8C nothing in the exe refers to it
-                         // (placeholder name)
 
 // FUNCTION: AOA_2_8_0 0x56C630
 CTimer::CTimer() {
-  m_dwPeriod = 0;
+  m_dwPeriod = 0u;
   m_dwPrev = m_dwNow;
   m_dwNow = GetTickCount();
   m_dwDelta = m_dwNow - m_dwPrev;

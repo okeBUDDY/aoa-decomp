@@ -13,10 +13,10 @@
 #line 6 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
 
 // what the saved data starts with (names from the assert texts)
-const uint32 DISPINFODATA_ID = 0xD12917F0;
-const uint32 DISPINFODATA_VER = 0x10001;
-const uint32 DISPMGRDATA_ID = 0xD1298680;
-const uint32 DISPMGRDATA_VER = 0x10001;
+const uint32 DISPINFODATA_ID = 0xD12917F0u;
+const uint32 DISPINFODATA_VER = 0x10001u;
+const uint32 DISPMGRDATA_ID = 0xD1298680u;
+const uint32 DISPMGRDATA_VER = 0x10001u;
 
 // SYNTHETIC: AOA_2_8_0 0x49B140
 // $E
@@ -28,6 +28,19 @@ int g_iVersionMajor = 2;
 int g_iVersionMinor = 8;
 // GLOBAL: AOA_2_8_0 0x5E3B40
 int g_iVersionBuild;
+
+// the colors at the start
+#define FRIENDLY_COLOR 0, 127, 255
+#define UNFRIENDLY_COLOR 255, 255, 0
+#define NEUTRAL_COLOR 255, 255, 255
+#define HOSTILE_COLOR 255, 0, 0
+#define ALLIED_COLOR 0, 255, 0
+#define USER1_COLOR 112, 255, 253
+#define USER2_COLOR 234, 112, 255
+#define USER3_COLOR 254, 112, 124
+#define USER4_COLOR 255, 191, 112
+#define USER5_COLOR 110, 173, 255
+#define NO_DISPOSITION_COLOR 255, 0, 255
 // GLOBAL: AOA_2_8_0 0x5E3B48
 CDispMgr g_cDispMgr;
 
@@ -43,6 +56,7 @@ void SDispInfo::Write(CDataStream& rcStream) {
 void SDispInfo::Read(CDataStream& rcStream) {
   uint32 uID;
   rcStream.Read(uID);
+#line 38
   AOA_ASSERT(uID == DISPINFODATA_ID);
   uint32 uVer;
   rcStream.Read(uVer);
@@ -50,27 +64,27 @@ void SDispInfo::Read(CDataStream& rcStream) {
   AOA_ASSERT(uVer == DISPINFODATA_VER);
   uint32 uShown;
   rcStream.Read(uShown);
-  m_bShown = uShown != 0;
+  m_bShown = uShown != 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x49B1B0
 // ??0CDispMgr@@QAE@XZ
 CDispMgr::CDispMgr() {
-  m_cInfos.SetGrowBy(1);
+  m_cInfos.SetGrowBy(1u);
   m_cInfos.SetSize(DISP_COUNT);
-  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++) Show(i, true);
+  for (unsigned int i = 0u; i < m_cInfos.GetCount(); i++) Show(i, true);
   Show(DISP_NONE, false);
-  m_cInfos[DISP_FRIENDLY].SetColor(0, 127, 255);
-  m_cInfos[DISP_UNFRIENDLY].SetColor(255, 255, 0);
-  m_cInfos[DISP_NEUTRAL].SetColor(255, 255, 255);
-  m_cInfos[DISP_HOSTILE].SetColor(255, 0, 0);
-  m_cInfos[DISP_ALLIED].SetColor(0, 255, 0);
-  m_cInfos[DISP_USER1].SetColor(112, 255, 253);
-  m_cInfos[DISP_USER2].SetColor(234, 112, 255);
-  m_cInfos[DISP_USER3].SetColor(254, 112, 124);
-  m_cInfos[DISP_USER4].SetColor(255, 191, 112);
-  m_cInfos[DISP_USER5].SetColor(110, 173, 255);
-  m_cInfos[DISP_NONE].SetColor(255, 0, 255);
+  m_cInfos[DISP_FRIENDLY].SetColor(FRIENDLY_COLOR);
+  m_cInfos[DISP_UNFRIENDLY].SetColor(UNFRIENDLY_COLOR);
+  m_cInfos[DISP_NEUTRAL].SetColor(NEUTRAL_COLOR);
+  m_cInfos[DISP_HOSTILE].SetColor(HOSTILE_COLOR);
+  m_cInfos[DISP_ALLIED].SetColor(ALLIED_COLOR);
+  m_cInfos[DISP_USER1].SetColor(USER1_COLOR);
+  m_cInfos[DISP_USER2].SetColor(USER2_COLOR);
+  m_cInfos[DISP_USER3].SetColor(USER3_COLOR);
+  m_cInfos[DISP_USER4].SetColor(USER4_COLOR);
+  m_cInfos[DISP_USER5].SetColor(USER5_COLOR);
+  m_cInfos[DISP_NONE].SetColor(NO_DISPOSITION_COLOR);
   SetName(DISP_FRIENDLY, 'F', "Friendly");
   SetName(DISP_UNFRIENDLY, 'U', "Unfriendly");
   SetName(DISP_NEUTRAL, 'N', "Neutral");
@@ -91,7 +105,7 @@ void CDispMgr::Write(CDataStream& rcStream) {
   rcStream.Write(DISPMGRDATA_ID);
   rcStream.Write(DISPMGRDATA_VER);
   rcStream.Write((uint32)m_cInfos.GetCount());
-  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cInfos.GetCount(); i++)
     m_cInfos[i].Write(rcStream);
 }
 
@@ -110,7 +124,7 @@ void CDispMgr::Read(CDataStream& rcStream) {
   rcStream.Read(uCount);
   if (m_cInfos.GetCount() < uCount)
     m_cInfos.Add(uCount - m_cInfos.GetCount(), NULL);
-  for (unsigned int i = 0; i < uCount; i++) m_cInfos[i].Read(rcStream);
+  for (unsigned int i = 0u; i < uCount; i++) m_cInfos[i].Read(rcStream);
 }
 
 // FUNCTION: AOA_2_8_0 0x49BCC0
@@ -125,7 +139,7 @@ void CDispMgr::SetName(int iDisp, char cKey, const char* pcName) {
 // ?Find@CDispMgr@@QAEID@Z
 unsigned int CDispMgr::Find(char cKey) {
   if (cKey >= 'a' && cKey <= 'z') cKey += 'A' - 'a';
-  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cInfos.GetCount(); i++)
     if (m_cInfos[i].m_acKey[0] == cKey) return i;
   return DISP_NONE;
 }
@@ -135,6 +149,7 @@ unsigned int CDispMgr::Find(char cKey) {
 // works them out again.
 // FUNCTION: AOA_2_8_0 0x49BD40
 // ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
+// A picture drawn pixel by pixel: the numbers are places in it.
 void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
                         int iX, int iY) {
   DWORD dwColor = m_cInfos[iDisposition].m_asColors[DISPCOLOR_PLAIN].m_dwPacked;
@@ -166,7 +181,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
       pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
       break;
-    case 9:  // a wedge
+    case BLIP_WEDGE:  // a wedge
       pcSurface->DrawHLine(iX - 2, iY - 1, 5, dwColor);
       pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
       pcSurface->DrawPixel(iX, iY + 1, dwColor);
@@ -181,7 +196,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX, iY - 2, dwColor);
       pcSurface->DrawPixel(iX, iY + 2, dwColor);
       break;
-    case 7:  // an X
+    case BLIP_X:  // an X
       pcSurface->DrawPixel(iX - 2, iY - 2, dwColor);
       pcSurface->DrawPixel(iX + 2, iY - 2, dwColor);
       pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
@@ -192,7 +207,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
       pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
       break;
-    case 2:  // a cross
+    case BLIP_CROSS:  // a cross
       pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
       pcSurface->DrawHLine(iX - 2, iY, 5, dwColor);
       break;
@@ -224,7 +239,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
 // FUNCTION: AOA_2_8_0 0x49C1E0
 // ?PackColors@CDispMgr@@QAEXPAVCDxSurface@@@Z
 void CDispMgr::PackColors(CDxSurface* pcSurface) {
-  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cInfos.GetCount(); i++) {
     SDispInfo* psInfo = &m_cInfos[i];
     pcSurface->PackColor(&psInfo->m_asColors[DISPCOLOR_PLAIN]);
     pcSurface->PackColor(&psInfo->m_asColors[DISPCOLOR_DARK]);

@@ -1,5 +1,4 @@
 // Login dialog (IDD 0x7F, ctor 0x403900, vtable 0x592BA8, sizeof 0xDC).
-// Class and file names are placeholders.
 #ifndef LOGINDLG_H
 #define LOGINDLG_H
 
@@ -15,7 +14,7 @@ class CLoginUI {
   CLoginUI();
   ~CLoginUI();
   void Create(int iWidth, CWnd* pcParent);  // 0x407760
-  void CreateFont(CWnd* pcParent);  // expanded in Create (placeholder name)
+  void CreateFont(CWnd* pcParent);          // expanded in Create
 
   HGDIOBJ m_hFont;  // +0x0 (deleted by the owner's OnClose)
   float m_fScaleX;  // +0x4

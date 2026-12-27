@@ -7,31 +7,37 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define DEFAULT_LOGO_COLOR 0xFFu, 0xFFu, 0xFFu, 0xFFu
+// what each version added to the file
+#define DUMMY_VER_KIND 1u
+#define DUMMY_VER_IMAGE 2u
+#define DUMMY_VER_SCALE 3u
+
 // Lists of states copy with memcpy from the start (compare SquadMgr.hpp).
 inline CVarArray<SDummyState>::CVarArray() {
-  m_uCount = 0;
-  m_uFree = 0;
-  m_uGrowBy = 2;
+  m_uCount = 0u;
+  m_uFree = 0u;
+  m_uGrowBy = 2u;
   m_pacList = NULL;
   m_bSimpleCopy = true;
 }
 
-// Mark and version of the stored form (placeholder names).
-#define GFXDUMMY_DATAID 0x56356887
-#define GFXDUMMY_VERSION 0x10003
+// Mark and version of the stored form.
+#define GFXDUMMY_DATAID 0x56356887u
+#define GFXDUMMY_VERSION 0x10003u
 
 // FUNCTION: AOA_2_8_0 0x50ED30
 // ??0CGfxDummy@@QAE@ABVCStr@@@Z
 CGfxDummy::CGfxDummy(const CStr& rcName) : m_cStates(true) {
   SetType(ceTypeDummy);
-  m_dwKind = 1;
-  m_dwVariant = 0;
+  m_dwKind = 1u;
+  m_dwVariant = 0u;
   memset(&m_sFlags, 0, sizeof(m_sFlags));
-  m_dwScale = 0;
+  m_dwScale = 0u;
   m_dwShape = ceShapeBox;
   m_sSrc.Set(0, 0, 0, 0);
-  m_sColor.Set(0xFF, 0xFF, 0xFF, 0xFF);
-  m_fUnk244 = 0;
+  m_sColor.Set(DEFAULT_LOGO_COLOR);
+  m_fUnusedLogoSize = 0;
   m_uPart = (uint32)-1;
   m_cStageStates.SetSize(ceTSSCount);
   SetName(rcName);
@@ -59,7 +65,7 @@ void CGfxDummy::CopyData(const CGfxDummy& rcOther) {
   m_cImage = rcOther.m_cImage;
   m_sSrc = rcOther.m_sSrc;
   m_sColor = rcOther.m_sColor;
-  m_fUnk244 = rcOther.m_fUnk244;
+  m_fUnusedLogoSize = rcOther.m_fUnusedLogoSize;
   m_uPart = rcOther.m_uPart;
   m_dwScale = rcOther.m_dwScale;
   m_dwShape = rcOther.m_dwShape;
@@ -80,11 +86,11 @@ void CGfxDummy::Write(CDataStream& rcStream) {
   rcStream.Write(m_cImage);
   rcStream.Write(m_sSrc);
   rcStream.Write(m_sColor);
-  rcStream.Write(m_fUnk244);
+  rcStream.Write(m_fUnusedLogoSize);
   rcStream.Write(m_uPart);
   uint32 uCount = m_cStageStates.GetCount();
   rcStream.Write(uCount);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     uint32 uStates = m_cStageStates[i].GetCount();
     rcStream.Write(uStates);
     if (uStates)
@@ -115,25 +121,25 @@ void CGfxDummy::Read(CDataStream& rcStream) {
 #line 417
     AOA_ASSERT(false);
   uint32 uMinor = VERSION_MINOR(uVersion);
-  if (uMinor >= 1) {
+  if (uMinor >= DUMMY_VER_KIND) {
     uint32 uTemp;
     rcStream.Read(uTemp);
     m_dwKind = uTemp;
     rcStream.Read((uint32&)m_dwVariant);
     rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
   }
-  if (uMinor >= 2) {
+  if (uMinor >= DUMMY_VER_IMAGE) {
     rcStream.Read(m_cObjName);
     rcStream.Read(m_cImage);
     rcStream.Read(m_sSrc);
     rcStream.Read(m_sColor);
-    rcStream.Read(m_fUnk244);
+    rcStream.Read(m_fUnusedLogoSize);
     rcStream.Read(m_uPart);
     uint32 uCount;
     rcStream.Read(uCount);
 #line 443
     AOA_ASSERT(uCount == ceTSSCount);
-    for (uint32 i = 0; i < uCount; i++) {
+    for (uint32 i = 0u; i < uCount; i++) {
       uint32 uStates;
       rcStream.Read(uStates);
       m_cStageStates[i].SetSize(uStates);
@@ -149,7 +155,7 @@ void CGfxDummy::Read(CDataStream& rcStream) {
       rcStream.ReadData(m_cStates.GetList(),
                         m_cStates.GetCount() * sizeof(SDummyState));
   }
-  if (uMinor >= 3) {
+  if (uMinor >= DUMMY_VER_SCALE) {
     uint32 uTemp;
     rcStream.Read(uTemp);
     m_dwScale = uTemp;
@@ -194,8 +200,8 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
       vFrom = vStart;
       vTo = vStart + vDir * fMaxDist;
       if (m_cBox.CrossesLine(vTo, vFrom)) {
-        SGfxHit* psHit =
-            &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+        SGfxHit* psHit = &pcTest->m_cHitItemList
+                              .m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
         psHit->pcGfxItem = this;
         psHit->m_fDist = vStart.GetDistanceSq(m_cNode.GetPos());
         if (pcTest->m_bSpheres) psHit->m_vPos = CVector(0, 0, 0);
@@ -219,8 +225,8 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
         if (fLen > 0.0f) vNormal.DivideBy(fLen);
       }
       if (fDist >= 0.0f) {
-        SGfxHit* psHit =
-            &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+        SGfxHit* psHit = &pcTest->m_cHitItemList
+                              .m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
         psHit->pcGfxItem = this;
         psHit->m_fDist = fDist * fDist;
         if (pcTest->m_bSpheres) {

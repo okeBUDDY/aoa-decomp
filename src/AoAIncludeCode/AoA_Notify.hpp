@@ -32,10 +32,10 @@ struct SNotifyRecord : public SNotifyKey  // 0x2C bytes
   SNotifyRecord();  // 0x4A0560
   // Reset the fields a freshly filled record must not carry over.
   void ClearState() {
-    m_bFlagged = 0;
+    m_bFlagged = 0u;
     m_pNext = NULL;
     m_iArena = -1;
-    m_usMinutesOnline = 0;
+    m_usMinutesOnline = 0u;
     m_iSquad = 0;
   }
 
@@ -82,7 +82,8 @@ class __declspec(novtable) INotifyListener {
   virtual void RefreshSquadCombos();                                  // slot 5
   virtual void OnSquadListChanged();                                  // slot 6
   // A block of data from the station; type JOB_MOTD: the messages of the day.
-  virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize,
+  virtual void OnDataReceived(int iUnused, const void* pvData,
+                              unsigned int uSize,
                               int iType);  // slot 7
 };
 
@@ -112,10 +113,10 @@ class CAOANotify {
   // CAOANotify::AddNotificationEntry); an existing one for its id is returned.
   SNotifyRecord* AddNotificationEntry(SNotifyKey* pcRecord);  // 0x4A14D0
   void UpdatePlayer(const char* pcName, DWORD dwId, int iRank,
-                    int iArg);  // 0x4A1990
+                    int iUnused);  // 0x4A1990
   // Store pcRecord in the data handler.
   void AddFileRecord(SNotifyKey* pcRecord,
-                     int iArg);  // 0x4A16C0 (name from its log text)
+                     int iUnused);  // 0x4A16C0 (name from its log text)
   // Set a listed player's state, telling the listener what changed.
   void SetPlayerState(DWORD dwId, int iSquad, unsigned short usMinutes,
                       int iArena, DWORD dwRank);  // 0x4A1A30

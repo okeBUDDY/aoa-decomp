@@ -8,6 +8,8 @@
 // Size of the dialog template's own font, which the controls were laid out for.
 #define TEMPLATE_CHAR_WIDTH 14.0f
 #define TEMPLATE_CHAR_ASCENT 13.0f
+#define LOGIN_FONT_POINTS 8
+#define POINTS_PER_INCH 72
 
 // FUNCTION: AOA_2_8_0 0x407750
 CLoginUI::~CLoginUI() { ::DeleteObject(m_hFont); }
@@ -15,15 +17,17 @@ CLoginUI::~CLoginUI() { ::DeleteObject(m_hFont); }
 void CLoginUI::CreateFont(CWnd* pcParent) {
   LOGFONT sFont;
   CDC* pcDC = pcParent->GetDC();
-  sFont.lfHeight = -MulDiv(8, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY), 72);
+  sFont.lfHeight =
+      -MulDiv(LOGIN_FONT_POINTS, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY),
+              POINTS_PER_INCH);
   sFont.lfWidth = 0;
   sFont.lfCharSet = ANSI_CHARSET;
   sFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
   sFont.lfEscapement = 0;
   strcpy(sFont.lfFaceName, "Arial");
-  sFont.lfItalic = 0;
-  sFont.lfStrikeOut = 0;
-  sFont.lfUnderline = 0;
+  sFont.lfItalic = 0u;
+  sFont.lfStrikeOut = 0u;
+  sFont.lfUnderline = 0u;
   sFont.lfOrientation = 0;
   sFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
   sFont.lfPitchAndFamily = DEFAULT_PITCH;

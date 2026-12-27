@@ -1,4 +1,4 @@
-// What CDxTextMgr::GetTextInfo fills in (placeholder names).
+// What CDxTextMgr::GetTextInfo fills in.
 #ifndef DXTEXTINFO_HPP
 #define DXTEXTINFO_HPP
 

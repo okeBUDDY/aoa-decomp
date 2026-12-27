@@ -1,6 +1,6 @@
 // 2D slider window, 0x5151C0 to 0x515B1F.
 // (a file of its own: CWinTable calls functions of it in the exe that VC6 would
-// expand in the same file; the name is a placeholder)
+// expand in the same file; the name is)
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -8,6 +8,8 @@
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "WinTable.hpp"
+
+#define DEFAULT_MIN_THUMB 20
 
 // FUNCTION: AOA_2_8_0 0x5151C0
 // ??0CWinSlider@@QAE@XZ
@@ -18,12 +20,12 @@ CWinSlider::CWinSlider()
   m_iMax = 0;
   m_iPos = 0;
   m_iPage = 0;
-  m_iMinThumb = 20;
+  m_iMinThumb = DEFAULT_MIN_THUMB;
   m_sThumbMargins.SetAll(0, 0, 0, 0);
-  m_bDragX = 0;
-  m_bDragY = 0;
-  m_bSizeX = 0;
-  m_bSizeY = 0;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
+  m_bSizeX = 0u;
+  m_bSizeY = 0u;
   m_bPlacing = false;
   m_cThumb.SetName("Slider");
   AddChild(&m_cThumb, false);
@@ -47,11 +49,11 @@ CWinSlider::~CWinSlider() {}
 void CWinSlider::SetHorizontal(bool bHorizontal) {
   m_bHorizontal = bHorizontal;
   if (bHorizontal) {
-    m_cThumb.m_bDragX = 1;
-    m_cThumb.m_bDragY = 0;
+    m_cThumb.m_bDragX = 1u;
+    m_cThumb.m_bDragY = 0u;
   } else {
-    m_cThumb.m_bDragX = 0;
-    m_cThumb.m_bDragY = 1;
+    m_cThumb.m_bDragX = 0u;
+    m_cThumb.m_bDragY = 1u;
   }
 }
 
@@ -108,9 +110,9 @@ void CWinSlider::SetThumbMargins(int iLeft, int iTop, int iRight, int iBottom) {
 void CWinSlider::AddListener(ISliderNotify* pcSliderNotify,
                              IWinNotify* pcNotify) {
   if (pcNotify) Attach(pcNotify);
-  for (unsigned int i = 0; i < m_cSliderNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cSliderNotify.GetCount(); i++)
     if (m_cSliderNotify[i] == pcSliderNotify) return;
-  m_cSliderNotify.Add(1, &pcSliderNotify);
+  m_cSliderNotify.Add(1u, &pcSliderNotify);
 }
 
 // FUNCTION: AOA_2_8_0 0x5156F0

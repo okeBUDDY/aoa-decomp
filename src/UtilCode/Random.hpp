@@ -2,7 +2,6 @@
 // psdes).
 // Two instances: g_cRandom (built at start-up) and *g_pcRandom
 // (InitAppResources).
-// Class and member names are placeholders.
 #ifndef RANDOM_HPP
 #define RANDOM_HPP
 
@@ -30,6 +29,16 @@
 // ran3
 #define RAN3_MBIG 1000000000
 #define RAN3_MSEED 161803398
+#define RAN_WARMUPS 8  // values thrown away before the table is filled
+#define RAN3_SIZE 55
+#define RAN3_STEP 21  // how the table is filled
+#define RAN3_LAG 31
+#define RAN3_MIX_ROUNDS 4
+#define RAN_SEED_OFFSET 1234567896
+#define RAN_SEED_MASK 0x7FFFFFFF  // seeds are positive
+#define RANBIT_TOP 0x20000        // irbit2's shift register: bit 18
+#define RANBIT_TAPS 0x13          // and bits 5, 2 and 1
+#define PSDES_ROUNDS 4
 
 // makes seeds taken within the same second differ
 static long s_lSeedCount =
@@ -43,16 +52,16 @@ class CRandomGen {
   CRandomGen(long lSeed)  // 0x448960
   {
     if (lSeed == 0) {
-      lSeed = time(NULL) ^ (s_lSeedCount + 1234567896);
+      lSeed = time(NULL) ^ (s_lSeedCount + RAN_SEED_OFFSET);
       s_lSeedCount++;
     }
-    lSeed &= 0x7FFFFFFF;
+    lSeed &= RAN_SEED_MASK;
 
     int i, j;
     long k;
     m_lIy1 = 0;
     m_lIdum1 = lSeed;
-    for (j = RAN_NTAB + 7; j >= 0; j--) {
+    for (j = RAN_NTAB + RAN_WARMUPS - 1; j >= 0; j--) {
       k = m_lIdum1 / RAN1_IQ;
       m_lIdum1 = RAN1_IA * (m_lIdum1 - k * RAN1_IQ) - RAN1_IR * k;
       if (m_lIdum1 < 0) m_lIdum1 += RAN1_IM;
@@ -63,7 +72,7 @@ class CRandomGen {
     m_lIy2 = 0;
     m_lIdum2 = m_lIdum1;
     m_lIdum2b = m_lIdum1;
-    for (j = RAN_NTAB + 7; j >= 0; j--) {
+    for (j = RAN_NTAB + RAN_WARMUPS - 1; j >= 0; j--) {
       // the original divides by IQ2 here, where ran2 has IQ1
       k = m_lIdum2 / RAN2_IQ2;
       m_lIdum2 = RAN2_IA1 * (m_lIdum2 - k * RAN2_IQ1) - k * RAN2_IR1;
@@ -74,35 +83,35 @@ class CRandomGen {
 
     long mj = RAN3_MSEED - m_lIdum1;
     mj %= RAN3_MBIG;
-    m_alMa3[55] = mj;
+    m_alMa3[RAN3_SIZE] = mj;
     long mk = 1;
-    for (i = 1; i < 54; i++) {
-      int ii = (21 * i) % 55;
+    for (i = 1; i < RAN3_SIZE - 1; i++) {
+      int ii = (RAN3_STEP * i) % RAN3_SIZE;
       m_alMa3[ii] = mk;
       mk = mj - mk;
       if (mk < 0) mk += RAN3_MBIG;
       mj = m_alMa3[ii];
     }
-    for (k = 1; k <= 4; k++) {
-      for (i = 1; i <= 55; i++) {
-        m_alMa3[i] -= m_alMa3[1 + (i + 30) % 55];
+    for (k = 1; k <= RAN3_MIX_ROUNDS; k++) {
+      for (i = 1; i <= RAN3_SIZE; i++) {
+        m_alMa3[i] -= m_alMa3[1 + (i + RAN3_LAG - 1) % RAN3_SIZE];
         if (m_alMa3[i] < 0) m_alMa3[i] += RAN3_MBIG;
       }
     }
     m_iNext3 = 0;
-    m_iNextp3 = 31;
+    m_iNextp3 = RAN3_LAG;
 
     m_lSeed = lSeed;
     m_lIdum4 = 1;
     m_lIdums = lSeed;
-    m_aulC1[0] = 0xBAA96887;
-    m_aulC1[1] = 0x1E17D32C;
-    m_aulC1[2] = 0x03BCDC3C;
-    m_aulC1[3] = 0x0F33D1B2;
-    m_aulC2[0] = 0x4B0F3B58;
-    m_aulC2[1] = 0xE874F0C3;
-    m_aulC2[2] = 0x6955C5A6;
-    m_aulC2[3] = 0x55A7CA46;
+    m_aulC1[0] = 0xBAA96887u;
+    m_aulC1[1] = 0x1E17D32Cu;
+    m_aulC1[2] = 0x03BCDC3Cu;
+    m_aulC1[3] = 0x0F33D1B2u;
+    m_aulC2[0] = 0x4B0F3B58u;
+    m_aulC2[1] = 0xE874F0C3u;
+    m_aulC2[2] = 0x6955C5A6u;
+    m_aulC2[3] = 0x55A7CA46u;
   }
 
   // uniform in [0, 1)
@@ -145,8 +154,8 @@ class CRandomGen {
 
   // irbit2: one bit from a shift register
   bool RandBit() {
-    if (m_lSeed & 0x20000) {
-      m_lSeed = ((m_lSeed ^ 0x13) << 1) | 1;
+    if (m_lSeed & RANBIT_TOP) {
+      m_lSeed = ((m_lSeed ^ RANBIT_TAPS) << 1) | 1;
       return true;
     }
     m_lSeed <<= 1;
@@ -163,15 +172,15 @@ class CRandomGen {
   long m_lIy2;             // +0x090
   long m_alIv2[RAN_NTAB];  // +0x094
   // ran3 (Knuth subtractive)
-  int m_iNext3;      // +0x114
-  int m_iNextp3;     // +0x118
-  long m_alMa3[56];  // +0x11C
+  int m_iNext3;                 // +0x114
+  int m_iNextp3;                // +0x118
+  long m_alMa3[RAN3_SIZE + 1];  // +0x11C
   // irbit2 (starts as the seed), then ran4 with the constants of psdes
-  long m_lSeed;              // +0x1FC
-  long m_lIdum4;             // +0x200
-  long m_lIdums;             // +0x204
-  unsigned long m_aulC1[4];  // +0x208
-  unsigned long m_aulC2[4];  // +0x218
+  long m_lSeed;                         // +0x1FC
+  long m_lIdum4;                        // +0x200
+  long m_lIdums;                        // +0x204
+  unsigned long m_aulC1[PSDES_ROUNDS];  // +0x208
+  unsigned long m_aulC2[PSDES_ROUNDS];  // +0x218
 };
 
 class CRandom : public CRandomGen {

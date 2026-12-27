@@ -8,7 +8,7 @@
 extern CTimer* g_pcTime;  // 0x5E350C
 #include <math.h>
 
-#define KEEP_CONTROLS_TIME 3000  // ms
+#define KEEP_CONTROLS_TIME 3000u  // ms
 
 // FUNCTION: AOA_2_8_0 0x4C0E10
 // ??0SShipState@@QAE@XZ
@@ -85,16 +85,16 @@ void SShipState::Reset() {
   m_vWantVelocity.x = 0.0f;
   m_vWantVelocity.y = 0.0f;
   m_vWantVelocity.z = 0.0f;
-  m_dwControls = 0;
-  m_dwTime = 0;
-  m_bUnk0fc = false;
-  m_bUnk0fd = false;
-  m_dwPowerupType = 0;
-  m_dwCollisionEnd = 0;
-  m_bUnk108 = false;
+  m_dwControls = 0u;
+  m_dwTime = 0u;
+  m_bUnusedA = false;
+  m_bUnusedB = false;
+  m_dwPowerupType = 0u;
+  m_dwCollisionEnd = 0u;
+  m_bUnusedC = false;
   m_sLimits.Clear();
   m_sFlightScale.Reset();
-  m_dwDirection = 1;
+  m_dwDirection = 1u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C0FD0

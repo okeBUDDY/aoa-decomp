@@ -9,13 +9,16 @@
 #include "AIActions.hpp"
 #include "Timer.hpp"
 
+#define MINUTES_PER_HOUR 60
+#define SECONDS_PER_MINUTE 60
+
 extern CTimer* g_pcTime;  // 0x5E350C
 
 // FUNCTION: AOA_2_8_0 0x4E3C60
 // ??0CTimeEvent@@QAE@XZ
 CTimeEvent::CTimeEvent() : CAIEvent(EVENT_TIME) {
-  m_dwTime = 0;
-  m_dwRepeat = 0;
+  m_dwTime = 0u;
+  m_dwRepeat = 0u;
   m_bMission = false;
   m_bDone = false;
 }
@@ -31,7 +34,9 @@ CTimeEvent::~CTimeEvent() {}
 void CTimeEvent::SetTime(int iHours, int iMinutes, int iSeconds,
                          bool bMission) {
   m_dwTime =
-      ((iHours * 60 + iMinutes) * 60 + iSeconds) * 1000 + g_pcTime->m_dwNow;
+      ((iHours * MINUTES_PER_HOUR + iMinutes) * SECONDS_PER_MINUTE + iSeconds) *
+          MS_PER_SECOND +
+      g_pcTime->m_dwNow;
   m_bMission = bMission;
   if (bMission) m_dwTime += g_pcTime->m_dwNow;
 }

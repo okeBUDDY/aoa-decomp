@@ -1,10 +1,25 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\SysPowerBar.cpp"
 // AoAClientCode\SysPowerBar.cpp: the power bar of the systems window.
-// Placeholder names.
 #include "SysPowerBar.hpp"
 #include "ShipSysMgrWin.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
+
+#define START_RANGE 50.0f
+#define SIDE_BORDER 11
+#define TOP_BORDER 2
+#define GROUND_SIDES 7  // the ground reaches that far into the border
+#define INNER_FRAME_SIDES 9
+#define INNER_FRAME_TOP 3
+#define MARK_NAME_LEN 32u
+#define ARROW_WIDTH 5
+#define ARROW_HEIGHT 4
+#define END_MARK_WIDTH 3
+#define GROUND_COLOR 0x0Au, 0x0Au, 0x0Au
+#define FRAME_COLOR 0x3Fu, 0x37u, 0x2Fu
+#define SIDES_COLOR 0x43u, 0x4Du, 0x5Cu
+#define POWERBAR_UNUSED_COLOR 0x00u, 0x5Au, 0x5Au
+#define NO_PLACE_BYTE 0xFFu  // every place is -1
 
 // FUNCTION: AOA_2_8_0 0x430CF0
 // ??0CSysPowerBar@@QAE@XZ
@@ -12,14 +27,14 @@ CSysPowerBar::CSysPowerBar() {
   m_fVisMin = 0;
   m_fVisMax = 0;
   SetDrag(false, false);
-  m_uDivWidth = 5;
-  SetBorder(11, 2, &SGfxColor(0, 0, 0));
-  m_cColors.Set(5, NULL);
-  m_cColors[POWERBAR_GROUND].SetRGB(0x0A, 0x0A, 0x0A);
-  m_cColors[POWERBAR_FRAME].SetRGB(0x3F, 0x37, 0x2F);
-  m_cColors[POWERBAR_FRAME_INNER].SetRGB(0x35, 0x2F, 0x28);
-  m_cColors[POWERBAR_SIDES].SetRGB(0x43, 0x4D, 0x5C);
-  m_cColors[4].SetRGB(0x00, 0x5A, 0x5A);
+  m_uDivWidth = BAR_MARK_WIDTH;
+  SetBorder(SIDE_BORDER, TOP_BORDER, &SGfxColor(0u, 0u, 0u));
+  m_cColors.Set(POWERBAR_COLORS, NULL);
+  m_cColors[POWERBAR_GROUND].SetRGB(GROUND_COLOR);
+  m_cColors[POWERBAR_FRAME].SetRGB(FRAME_COLOR);
+  m_cColors[POWERBAR_FRAME_INNER].SetRGB(POWERBAR_INNER_COLOR);
+  m_cColors[POWERBAR_SIDES].SetRGB(SIDES_COLOR);
+  m_cColors[POWERBAR_UNUSED].SetRGB(POWERBAR_UNUSED_COLOR);
 }
 
 // FUNCTION: AOA_2_8_0 0x430E30
@@ -28,8 +43,8 @@ void CSysPowerBar::InitDividers() {
   m_cDividerList.Set(ceNumVis, NULL);
   m_cDividerList.SetBytes();
   m_cPos.Set(ceNumVis, NULL);
-  m_cPos.SetBytes(0xFF);
-  CStr cName(32);
+  m_cPos.SetBytes(NO_PLACE_BYTE);
+  CStr cName(MARK_NAME_LEN);
   for (int i = 0; i < ceNumVis; i++) {
     CBarDivider* pcDivider;
     switch (i) {
@@ -69,21 +84,21 @@ void CSysPowerBar::InitDividers() {
     pcDivider->ClearBackColor();
     pcDivider->SetDrag(false, false);
     pcDivider->m_bCanFocus = false;
-    pcDivider->SetLimitsX(0, 1000);
+    pcDivider->SetLimitsX(0, BAR_MARK_MAX_X);
   }
-  m_cDividerList[ceVisUsed]->SetOffset(2, 0);
-  m_cDividerList[ceVisWant]->SetOffset(2, 0);
-  m_cDividerList[ceVisMin]->SetOffset(2, 0);
+  m_cDividerList[ceVisUsed]->SetOffset(BAR_MARK_WIDTH / 2u, 0);
+  m_cDividerList[ceVisWant]->SetOffset(BAR_MARK_WIDTH / 2u, 0);
+  m_cDividerList[ceVisMin]->SetOffset(BAR_MARK_WIDTH / 2u, 0);
   m_cDividerList[ceVisMin]->SetDrag(true, false);
   m_cDividerList[ceVisMin]->m_bCanFocus = true;
   m_cDividerList[ceVisRange]->SetOffset(0, 0);
   m_cDividerList[ceVisRange]->SetDrag(true, false);
   m_cDividerList[ceVisRange]->SetKeepIn(true, true);
   m_cDividerList[ceVisRange]->m_bCanFocus = true;
-  m_cDividerList[ceVisMax]->SetOffset(2, 0);
+  m_cDividerList[ceVisMax]->SetOffset(BAR_MARK_WIDTH / 2u, 0);
   m_cDividerList[ceVisMax]->SetDrag(true, false);
   m_cDividerList[ceVisMax]->m_bCanFocus = true;
-  SetPowerRange(0.0f, 50.0f);
+  SetPowerRange(0.0f, START_RANGE);
   ((CShipSysMgrWin*)m_pcParent)->SetRange(m_fVisMin, m_fVisMax);
 }
 
@@ -96,13 +111,13 @@ void CSysPowerBar::SetPowerRange(float fMin, float fMax) {
   int iPos = ToPos(m_fVisMax);
   if (m_cPos[ceVisMax] != iPos) {
     m_cDividerList[ceVisMax]->SetScreenPos(iPos, 0, true);
-    m_cDividerList[ceVisMin]->SetMaxX(iPos - 5);
+    m_cDividerList[ceVisMin]->SetMaxX(iPos - (int)BAR_MARK_WIDTH);
     bMoved = true;
   }
   iPos = ToPos(m_fVisMin);
   if (m_cPos[ceVisMin] != iPos) {
     m_cDividerList[ceVisMin]->SetScreenPos(iPos, 0, true);
-    m_cDividerList[ceVisMax]->SetMinX(iPos + 5);
+    m_cDividerList[ceVisMax]->SetMinX(iPos + (int)BAR_MARK_WIDTH);
     bMoved = true;
   }
   if (bMoved) {
@@ -141,7 +156,7 @@ void CSysPowerBar::OnState(SShipSystemState* psState) {
   if (m_cPos[ceVisMax] != iPos) {
     m_cDividerList[ceVisMax]->SetScreenPos(iPos, 0, true);
     m_cPos[ceVisMax] = iPos;
-    m_cDividerList[ceVisMin]->SetMaxX(iPos - 5);
+    m_cDividerList[ceVisMin]->SetMaxX(iPos - (int)BAR_MARK_WIDTH);
     bMoved = true;
   }
   iPos = ToPos(m_fVisMin);
@@ -149,7 +164,7 @@ void CSysPowerBar::OnState(SShipSystemState* psState) {
     m_cDividerList[ceVisMin]->SetScreenPos(iPos, 0, true);
     m_cPos[ceVisMin] = iPos;
     bMoved = true;
-    m_cDividerList[ceVisMax]->SetMinX(iPos + 5);
+    m_cDividerList[ceVisMax]->SetMinX(iPos + (int)BAR_MARK_WIDTH);
   }
   if (bMoved) {
     m_cDividerList[ceVisRange]->SetScreenPos(m_cPos[ceVisMin], 0, true);
@@ -187,7 +202,7 @@ void CSysPowerBar::OnChildMoved(CGfxWinBase* pcChild, int iX, int iY) {
 // ?SetSize@CSysPowerBar@@UAE_NHH_N@Z
 bool CSysPowerBar::SetSize(int iWidth, int iHeight, bool bRedraw) {
   if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
-  for (unsigned int i = 0; i < m_cDividerList.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cDividerList.GetCount(); i++) {
     CGfxWinBase* pcDivider = m_cDividerList[i];
     if (i == ceVisRange)
       pcDivider->SetSize(pcDivider->m_rcWin.GetWidth(), InnerHeight(), true);
@@ -204,8 +219,8 @@ bool CSysPowerBar::SetSize(int iWidth, int iHeight, bool bRedraw) {
 // ?DrawBackground@CSysPowerBar@@UAE_NXZ
 bool CSysPowerBar::DrawBackground() {
   SRect sBack = m_rcClient;
-  sBack.left -= 7;
-  sBack.right += 7;
+  sBack.left -= GROUND_SIDES;
+  sBack.right += GROUND_SIDES;
   m_pcSurface->BlendRect(&sBack, m_cColors[POWERBAR_GROUND].GetARGB());
   if (m_sBorder.m_bOn) {
     // two frames with their corners cut off
@@ -236,10 +251,10 @@ bool CSysPowerBar::DrawBackground() {
     m_pcSurface->DrawHLineRGBA(sFrame.left + 2, sFrame.bottom, iWidth - 4,
                                m_cColors[POWERBAR_FRAME].GetARGB());
     sFrame = m_rcFrame;
-    sFrame.left += 9;
-    sFrame.top += 3;
-    sFrame.right -= 9;
-    sFrame.bottom -= 3;
+    sFrame.left += INNER_FRAME_SIDES;
+    sFrame.top += INNER_FRAME_TOP;
+    sFrame.right -= INNER_FRAME_SIDES;
+    sFrame.bottom -= INNER_FRAME_TOP;
     iHeight = sFrame.GetHeight();
     m_pcSurface->DrawVLineRGBA(sFrame.left, sFrame.top + 1, iHeight - 2,
                                m_cColors[POWERBAR_FRAME_INNER].GetARGB());
@@ -290,17 +305,21 @@ bool CPowerDividerMost::ClearDirty() {
 bool CPowerDividerUsed::ClearDirty() {
   if (!m_bDirty) return false;
   SRect rc;
-  rc = SRect(m_rcFrame.left + m_iOffX - 2, m_rcFrame.bottom - 3,
-             m_rcFrame.left + m_iOffX - 2, m_rcFrame.bottom - 3);
-  rc.SetHeight(4);
+  rc = SRect(m_rcFrame.left + m_iOffX - ARROW_WIDTH / 2,
+             m_rcFrame.bottom - ARROW_HEIGHT + 1,
+             m_rcFrame.left + m_iOffX - ARROW_WIDTH / 2,
+             m_rcFrame.bottom - ARROW_HEIGHT + 1);
+  rc.SetHeight(ARROW_HEIGHT);
   if (rc.right + 1 <= m_pcParent->m_rcClient.right &&
       rc.left >= m_pcParent->m_rcClient.left) {
-    m_pcSurface->DrawHLineRGBA(rc.left, rc.bottom, 5, m_cColors[3].GetARGB());
-    m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 1, 3,
-                               m_cColors[2].GetARGB());
-    m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 2, 3,
-                               m_cColors[1].GetARGB());
-    m_pcSurface->DrawVLineRGBA(rc.left + 2, rc.top, 2, m_cColors[0].GetARGB());
+    m_pcSurface->DrawHLineRGBA(rc.left, rc.bottom, ARROW_WIDTH,
+                               m_cColors[ARROWMARK_BASE].GetARGB());
+    m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 1, ARROW_WIDTH - 2,
+                               m_cColors[ARROWMARK_LOWER].GetARGB());
+    m_pcSurface->DrawHLineRGBA(rc.left + 1, rc.bottom - 2, ARROW_WIDTH - 2,
+                               m_cColors[ARROWMARK_MIDDLE].GetARGB());
+    m_pcSurface->DrawVLineRGBA(rc.left + 2, rc.top, 2,
+                               m_cColors[ARROWMARK_TIP].GetARGB());
   }
   m_bDirty = false;
   return false;
@@ -310,12 +329,16 @@ bool CPowerDividerUsed::ClearDirty() {
 // ?ClearDirty@CPowerDividerWant@@UAE_NXZ
 bool CPowerDividerWant::ClearDirty() {
   if (!m_bDirty) return false;
-  int iX = m_rcFrame.left + m_iOffX - 2;
+  int iX = m_rcFrame.left + m_iOffX - ARROW_WIDTH / 2;
   int iY = m_rcFrame.top;
-  m_pcSurface->DrawHLineRGBA(iX, iY, 5, m_cColors[3].GetARGB());
-  m_pcSurface->DrawHLineRGBA(iX + 1, iY + 1, 3, m_cColors[2].GetARGB());
-  m_pcSurface->DrawHLineRGBA(iX + 1, iY + 2, 3, m_cColors[1].GetARGB());
-  m_pcSurface->DrawVLineRGBA(iX + 2, iY + 2, 2, m_cColors[0].GetARGB());
+  m_pcSurface->DrawHLineRGBA(iX, iY, ARROW_WIDTH,
+                             m_cColors[ARROWMARK_BASE].GetARGB());
+  m_pcSurface->DrawHLineRGBA(iX + 1, iY + 1, ARROW_WIDTH - 2,
+                             m_cColors[ARROWMARK_LOWER].GetARGB());
+  m_pcSurface->DrawHLineRGBA(iX + 1, iY + 2, ARROW_WIDTH - 2,
+                             m_cColors[ARROWMARK_MIDDLE].GetARGB());
+  m_pcSurface->DrawVLineRGBA(iX + 2, iY + 2, 2,
+                             m_cColors[ARROWMARK_TIP].GetARGB());
   m_bDirty = false;
   return false;
 }
@@ -325,19 +348,26 @@ bool CPowerDividerWant::ClearDirty() {
 bool CPowerDividerVisMin::ClearDirty() {
   if (!m_bDirty) return false;
   int iX = m_rcFrame.left + m_iOffX;
-  m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.top, 3, m_cColors[1].GetARGB());
-  m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.bottom, 3,
-                             m_cColors[1].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 1, m_cColors[3].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.top + 2, m_cColors[3].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 2, m_cColors[0].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.top + 1, m_cColors[2].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 1, m_cColors[3].GetARGB());
+  m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.top, END_MARK_WIDTH,
+                             m_cColors[ENDMARK_EDGE].GetARGB());
+  m_pcSurface->DrawHLineRGBA(iX - 1, m_rcFrame.bottom, END_MARK_WIDTH,
+                             m_cColors[ENDMARK_EDGE].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 1,
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.top + 2,
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 2,
+                             m_cColors[ENDMARK_CORE].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.top + 1,
+                             m_cColors[ENDMARK_DARK].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 1,
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
   m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.bottom - 2,
-                             m_cColors[3].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 2, m_cColors[0].GetARGB());
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 2,
+                             m_cColors[ENDMARK_CORE].GetARGB());
   m_pcSurface->DrawPixelRGBA(iX + 1, m_rcFrame.bottom - 1,
-                             m_cColors[2].GetARGB());
+                             m_cColors[ENDMARK_DARK].GetARGB());
   m_bDirty = false;
   return false;
 }
@@ -347,21 +377,27 @@ bool CPowerDividerVisMin::ClearDirty() {
 bool CPowerDividerVisMax::ClearDirty() {
   if (!m_bDirty) return false;
   int iX = m_rcFrame.left + m_iOffX;
-  int iLen = 3;
+  int iLen = END_MARK_WIDTH;
   m_pcSurface->DrawHLineRGBA(iX + 2 - iLen, m_rcFrame.top, iLen,
-                             m_cColors[1].GetARGB());
+                             m_cColors[ENDMARK_EDGE].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX + 2 - iLen, m_rcFrame.bottom, iLen,
-                             m_cColors[1].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 1, m_cColors[2].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.top + 2, m_cColors[3].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 2, m_cColors[0].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.top + 1, m_cColors[2].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 1, m_cColors[2].GetARGB());
+                             m_cColors[ENDMARK_EDGE].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 1,
+                             m_cColors[ENDMARK_DARK].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.top + 2,
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.top + 2,
+                             m_cColors[ENDMARK_CORE].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.top + 1,
+                             m_cColors[ENDMARK_DARK].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 1,
+                             m_cColors[ENDMARK_DARK].GetARGB());
   m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.bottom - 2,
-                             m_cColors[3].GetARGB());
-  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 2, m_cColors[0].GetARGB());
+                             m_cColors[ENDMARK_LIGHT].GetARGB());
+  m_pcSurface->DrawPixelRGBA(iX, m_rcFrame.bottom - 2,
+                             m_cColors[ENDMARK_CORE].GetARGB());
   m_pcSurface->DrawPixelRGBA(iX - 1, m_rcFrame.bottom - 1,
-                             m_cColors[2].GetARGB());
+                             m_cColors[ENDMARK_DARK].GetARGB());
   m_bDirty = false;
   return false;
 }
@@ -373,13 +409,13 @@ bool CPowerDividerRange::ClearDirty() {
   int iX = m_rcFrame.left + m_iOffX;
   int iWidth = m_rcFrame.GetWidth() - 4;
   m_pcSurface->DrawHLineRGBA(iX + 2, m_rcFrame.top, iWidth,
-                             m_cColors[1].GetARGB());
+                             m_cColors[RANGEMARK_EDGE].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX + 2, m_rcFrame.top + 1, iWidth,
-                             m_cColors[0].GetARGB());
+                             m_cColors[RANGEMARK_LINE].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX + 2, m_rcFrame.bottom - 1, iWidth,
-                             m_cColors[0].GetARGB());
+                             m_cColors[RANGEMARK_LINE].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX + 2, m_rcFrame.bottom, iWidth,
-                             m_cColors[1].GetARGB());
+                             m_cColors[RANGEMARK_EDGE].GetARGB());
   m_bDirty = false;
   return false;
 }

@@ -1,6 +1,6 @@
 // The clock in the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // TimeWinDx.cpp, 0x47D2E0-0x47D6D6): the time of day, and below it how long the
-// flight has taken. Placeholder names.
+// flight has taken.
 #ifndef TIMEWINDX_HPP
 #define TIMEWINDX_HPP
 
@@ -28,6 +28,6 @@ class CPointProjWin : public CGfxWin,
   DWORD m_dwClockText;      // +0x180 items of the text manager
   DWORD m_dwFlightText;     // +0x184
 };
-typedef char CheckPointProjWin[sizeof(CPointProjWin) == 0x188 ? 1 : -1];
+typedef char CheckPointProjWin[sizeof(CPointProjWin) == 0x188u ? 1 : -1];
 
 #endif

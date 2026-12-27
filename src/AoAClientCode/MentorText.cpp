@@ -16,11 +16,14 @@
 extern CTimer* g_pcTime;  // 0x5E350C
 
 // The two flight tests: fly to this place, as the mentor does
+#define PRACTICE_SHIP_DIST 300.0f  // ahead
+#define HINT_TIME 60000u           // ms without progress
+#define HINT_TIME_LONG 120000u
 #define TEST_GOAL_POS 30000.0f, 67000.0f, 50000.0f
 #define TEST_GOAL_RADIUS 10000.0f
 #define TEST_MENTOR_SPEED 30000.0f
-#define LEAD_MENTOR_RIGHT \
-  1500.0f  // where the mentor flies in the lesson on leading
+// where the mentor flies in the lesson on leading
+#define LEAD_MENTOR_RIGHT 1500.0f
 #define LEAD_MENTOR_UP 700.0f
 #define LEAD_MENTOR_SPEED 1400.0f
 #define LEAD_MENTOR_RANGE -15000.0f  // on past that place
@@ -28,9 +31,17 @@ extern CTimer* g_pcTime;  // 0x5E350C
 #define SPARRING_AHEAD 5000.0f
 // Winning in less time than this (ms) was too easy in the first fight, and is
 // praised in the second
-#define SPARRING_FAST_TIME 35000
-#define SPARRING2_FAST_TIME 15000
+#define SPARRING_FAST_TIME 35000u
+#define SPARRING2_FAST_TIME 15000u
 // The lessons' names in the list
+// The rows of the list of topics
+#define TOPICROW_INTRO 0u
+#define TOPICROW_FLIGHT 1u
+#define TOPICROW_INTERCEPT 2u
+#define TOPICROW_TARGETING 3u
+#define TOPICROW_WEAPONS 4u
+#define TOPICROW_COMM 5u
+#define TOPICROW_OPTIONS 6u
 #define LESSONCOLOR_DONE 100, 100, 100
 #define LESSONCOLOR_OPEN 200, 200, 200
 
@@ -40,7 +51,7 @@ CMentorText::CMentorText() {
   m_pcGoals = new CPtrDataList<CMentorGoal>;
   m_uLesson = PLACE_INTRO;
   m_iTest = MENTORTEST_FIRST;
-  m_uDone = 0;
+  m_uDone = 0u;
   m_bHints = false;
   m_pcTable = NULL;
   m_pcTitle = NULL;
@@ -65,7 +76,7 @@ void CMentorText::Setup() {
   m_pcTitle->AddListener(this);
   InitOrder();
   m_pcShip = g_pcWorld->AddBotShip("Mentor", "ym'khtat", "AOAObjects.odb", 0.0f,
-                                   0.0f, 300.0f);
+                                   0.0f, PRACTICE_SHIP_DIST);
   m_pcShip->m_sState.SetDirRight(0.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f);
   g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
   g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
@@ -73,7 +84,7 @@ void CMentorText::Setup() {
   if (m_bShown) g_pcWorld->m_pcArena->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
   m_uLesson = PLACE_INTRO;
   m_iTest = MENTORTEST_FIRST;
-  m_uDone = 0;
+  m_uDone = 0u;
   for (int i = 0; i < LESSON_COUNT; i++) m_abDone[i] = false;
 }
 
@@ -87,9 +98,9 @@ void CMentorText::Show(bool bShow) {
       m_dwTime = g_pcTime->GetNow();
       ShowLesson();
     } else {
-      for (BYTE i = 0; i < 3; i++)
+      for (BYTE i = 0u; i < 3u; i++)
         if (g_pcWorld->m_pcArena->m_pdwWindowTarget[i] == m_pcShip->m_dwNetId)
-          g_pcWorld->m_pcArena->SetWindowTarget(i, 0);
+          g_pcWorld->m_pcArena->SetWindowTarget(i, 0u);
     }
   }
   if (m_pcChatWin && !bShow) m_pcChatWin->SetVisible(false);
@@ -100,14 +111,14 @@ void CMentorText::Show(bool bShow) {
 bool CMentorText::Read(CDataStream* pcStream) {
   m_uLesson = PLACE_INTRO;
   m_iTest = MENTORTEST_FIRST;
-  m_uDone = 0;
+  m_uDone = 0u;
   for (int k = 0; k < LESSON_COUNT; k++) m_abDone[k] = false;
   pcStream->Read((uint32&)m_uLesson);
   pcStream->Read((uint32&)m_uDone);
-  for (unsigned int i = 0; i < m_uDone; i++) {
+  for (unsigned int i = 0u; i < m_uDone; i++) {
     uint32 uKind;
     pcStream->Read(uKind);
-    for (unsigned int j = 0; j < LESSON_COUNT; j++)
+    for (unsigned int j = 0u; j < LESSON_COUNT; j++)
       if ((uint32)m_aiOrder[j] == uKind) m_abDone[j] = true;
   }
   UpdateList();
@@ -131,7 +142,7 @@ bool CMentorText::Read(CDataStream* pcStream) {
 void CMentorText::Write(CDataStream* pcStream) {
   pcStream->Write((uint32)m_uLesson);
   pcStream->Write((uint32)m_uDone);
-  for (unsigned int i = 0; i < LESSON_COUNT; i++)
+  for (unsigned int i = 0u; i < LESSON_COUNT; i++)
     if (m_abDone[i] == true) pcStream->Write((uint32)m_aiOrder[i]);
 }
 
@@ -139,7 +150,7 @@ void CMentorText::Write(CDataStream* pcStream) {
 // ?OnSelect@CMentorText@@UAEXHPAUSWinDropItem@@@Z
 void CMentorText::OnSelect(int iId, SWinDropItem* pcItem) {
   m_dwTime = g_pcTime->GetNow();
-  m_pcTable->SetColumnColor(0, &SWinColor(0xB6, 0x93, 0x64));
+  m_pcTable->SetColumnColor(0u, &MENTOR_TEXT_COLOR);
   m_uLesson = pcItem->m_dwData;
   m_bHints = true;
   ShowLesson();
@@ -183,46 +194,46 @@ void CMentorText::InitOrder() {
 // ?UpdateList@CMentorText@@QAEXXZ
 void CMentorText::UpdateList() {
   if (m_abDone[LESSON_INTRO] == true)
-    m_pcTitle->SetItem(0, PLACE_INTRO, "Introduction",
+    m_pcTitle->SetItem(TOPICROW_INTRO, PLACE_INTRO, "Introduction",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(0, PLACE_INTRO, "Introduction",
+    m_pcTitle->SetItem(TOPICROW_INTRO, PLACE_INTRO, "Introduction",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_ROTATING] == true)
-    m_pcTitle->SetItem(1, PLACE_ROTATING, "Basic Flight",
+    m_pcTitle->SetItem(TOPICROW_FLIGHT, PLACE_ROTATING, "Basic Flight",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(1, PLACE_ROTATING, "Basic Flight",
+    m_pcTitle->SetItem(TOPICROW_FLIGHT, PLACE_ROTATING, "Basic Flight",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_INTERCEPT] == true)
-    m_pcTitle->SetItem(2, PLACE_INTERCEPT, "Using Intercept",
+    m_pcTitle->SetItem(TOPICROW_INTERCEPT, PLACE_INTERCEPT, "Using Intercept",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(2, PLACE_INTERCEPT, "Using Intercept",
+    m_pcTitle->SetItem(TOPICROW_INTERCEPT, PLACE_INTERCEPT, "Using Intercept",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_RADAR] == true)
-    m_pcTitle->SetItem(3, PLACE_TARGETING, "Targeting",
+    m_pcTitle->SetItem(TOPICROW_TARGETING, PLACE_TARGETING, "Targeting",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(3, PLACE_TARGETING, "Targeting",
+    m_pcTitle->SetItem(TOPICROW_TARGETING, PLACE_TARGETING, "Targeting",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_GUNS] == true)
-    m_pcTitle->SetItem(4, PLACE_GUNS, "Using Weapons",
+    m_pcTitle->SetItem(TOPICROW_WEAPONS, PLACE_GUNS, "Using Weapons",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(4, PLACE_GUNS, "Using Weapons",
+    m_pcTitle->SetItem(TOPICROW_WEAPONS, PLACE_GUNS, "Using Weapons",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_MORE_COMM] == true)
-    m_pcTitle->SetItem(5, PLACE_MORE_COMM, "More Communications",
+    m_pcTitle->SetItem(TOPICROW_COMM, PLACE_MORE_COMM, "More Communications",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(5, PLACE_MORE_COMM, "More Communications",
+    m_pcTitle->SetItem(TOPICROW_COMM, PLACE_MORE_COMM, "More Communications",
                        &SWinColor(LESSONCOLOR_OPEN));
   if (m_abDone[LESSON_CHANGING_SHIPS] == true)
-    m_pcTitle->SetItem(6, PLACE_CHANGING_SHIPS, "User Options",
+    m_pcTitle->SetItem(TOPICROW_OPTIONS, PLACE_CHANGING_SHIPS, "User Options",
                        &SWinColor(LESSONCOLOR_DONE));
   else
-    m_pcTitle->SetItem(6, PLACE_CHANGING_SHIPS, "User Options",
+    m_pcTitle->SetItem(TOPICROW_OPTIONS, PLACE_CHANGING_SHIPS, "User Options",
                        &SWinColor(LESSONCOLOR_OPEN));
 }
 
@@ -249,14 +260,14 @@ void CMentorText::PrevLesson() {
 
 // FUNCTION: AOA_2_8_0 0x46BF50
 // ?Stop@CMentorText@@QAEXXZ
-void CMentorText::Stop() { m_uLesson = 0; }
+void CMentorText::Stop() { m_uLesson = 0u; }
 
 // Puts both ships back at the start and forgets the goals.
 // FUNCTION: AOA_2_8_0 0x46BF60
 // ?ResetShips@CMentorText@@QAEXXZ
 void CMentorText::ResetShips() {
   g_pcWorld->GetSelf()->m_sState.SetPos(0.0f, 0.0f, 0.0f);
-  m_pcShip->m_sState.SetPos(0.0f, 0.0f, 300.0f);
+  m_pcShip->m_sState.SetPos(0.0f, 0.0f, PRACTICE_SHIP_DIST);
   m_pcShip->m_sState.SetDirRight(0.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f);
   g_pcWorld->GetSelf()->m_sState.SetDirRight(0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
                                              0.0f);
@@ -282,7 +293,7 @@ void CMentorText::ResetShips() {
 // FUNCTION: AOA_2_8_0 0x46C230
 // ?ShowLesson@CMentorText@@QAEXXZ
 void CMentorText::ShowLesson() {
-  m_pcTable->SetColumnColor(0, &SWinColor(0xB6, 0x93, 0x64));
+  m_pcTable->SetColumnColor(0u, &MENTOR_TEXT_COLOR);
   UpdateList();
   switch (m_aiOrder[m_uLesson]) {
     case LESSON_INTRO:
@@ -757,14 +768,14 @@ void CMentorText::ShowSparring(const char* pcName, const char* pcType) {
     ResetShips();
     m_pcTitle->SetText("Sparring");
     m_pcTable->RemoveRows(0);
-    m_pcTable->AddRow("I've spawned a Bot for you to practice with", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Fly out and engage it. Try to destroy it", 0, NULL);
-    m_pcTable->AddRow("before it gets you", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("", 0, NULL);
-    m_pcTable->AddRow("Good Luck!", 0, NULL);
+    m_pcTable->AddRow("I've spawned a Bot for you to practice with", 0u, NULL);
+    m_pcTable->AddRow("", 0u, NULL);
+    m_pcTable->AddRow("Fly out and engage it. Try to destroy it", 0u, NULL);
+    m_pcTable->AddRow("before it gets you", 0u, NULL);
+    m_pcTable->AddRow("", 0u, NULL);
+    m_pcTable->AddRow("", 0u, NULL);
+    m_pcTable->AddRow("", 0u, NULL);
+    m_pcTable->AddRow("Good Luck!", 0u, NULL);
   }
 }
 
@@ -791,7 +802,7 @@ void CMentorText::ShowPrivateChat() {
   m_dwTime = g_pcTime->GetNow();
   if (!m_pcChatWin) {
     m_pcChatWin = g_pcScene->GetChatWin()->OpenPrivate("Private Chat", 1, NULL);
-    m_pcChatWin->m_cTarget.AddPlayerId(0);
+    m_pcChatWin->m_cTarget.AddPlayerId(0u);
   }
   if (m_pcChatWin) {
     m_pcChatWin->Unfocus(true);
@@ -801,7 +812,7 @@ void CMentorText::ShowPrivateChat() {
       m_pcChatWin->SetScreenPos(iX, iY, true);
     }
     CTargetFilter cTarget;
-    cTarget.AddPlayerId(0);
+    cTarget.AddPlayerId(0u);
     g_pcScene->MessageFrom(0, &cTarget,
                            "Hello, If I were a real person you could reply to "
                            "my private message.");
@@ -809,14 +820,14 @@ void CMentorText::ShowPrivateChat() {
     m_pcChatWin->SetVisible(true);
   m_pcTitle->SetText("Private Chat");
   m_pcTable->RemoveRows(0);
-  m_pcTable->AddRow("I've just sent you a private message_", 0, NULL);
-  m_pcTable->AddRow("This message is echoed to the main Comm", 0, NULL);
-  m_pcTable->AddRow("window- which is handy if you do not", 0, NULL);
-  m_pcTable->AddRow("have a chat window open to the person", 0, NULL);
-  m_pcTable->AddRow("sending the message_ To send a private", 0, NULL);
-  m_pcTable->AddRow("message- double click on the name of the", 0, NULL);
-  m_pcTable->AddRow("player in the user list_ You can use", 0, NULL);
-  m_pcTable->AddRow("<DELETE> for the last person you >>>", 0, NULL);
+  m_pcTable->AddRow("I've just sent you a private message_", 0u, NULL);
+  m_pcTable->AddRow("This message is echoed to the main Comm", 0u, NULL);
+  m_pcTable->AddRow("window- which is handy if you do not", 0u, NULL);
+  m_pcTable->AddRow("have a chat window open to the person", 0u, NULL);
+  m_pcTable->AddRow("sending the message_ To send a private", 0u, NULL);
+  m_pcTable->AddRow("message- double click on the name of the", 0u, NULL);
+  m_pcTable->AddRow("player in the user list_ You can use", 0u, NULL);
+  m_pcTable->AddRow("<DELETE> for the last person you >>>", 0u, NULL);
 }
 
 // FUNCTION: AOA_2_8_0 0x46DF30
@@ -905,7 +916,7 @@ void CMentorText::ShowThankYou() {
 void CMentorText::OnGoalsReached() {
   m_dwTime = g_pcTime->GetNow();
   m_dwTime = g_pcTime->GetNow();
-  m_pcTable->SetColumnColor(0, &SWinColor(0x8E, 0xC5, 0x82));
+  m_pcTable->SetColumnColor(0u, &MENTOR_GOOD_COLOR);
   switch (m_iTest) {
     case MENTORTEST_FIRST:
       m_pcTable->RemoveRows(0);
@@ -983,7 +994,7 @@ void CMentorText::OnGoalsReached() {
 // FUNCTION: AOA_2_8_0 0x46E770
 // ?ShowHint@CMentorText@@QAEXXZ
 void CMentorText::ShowHint() {
-  m_pcTable->SetColumnColor(0, &SWinColor(0xB6, 0x93, 0x64));
+  m_pcTable->SetColumnColor(0u, &MENTOR_TEXT_COLOR);
   m_pcTable->RemoveRows(0);
   m_pcTable->AddLine("If you are having trouble, click play to restart");
   m_pcTable->AddLine("this lesson or next to skip to the next lesson.");
@@ -1000,7 +1011,7 @@ void CMentorText::ShowHint() {
 void CMentorText::Update() {
   DWORD dwNow = g_pcTime->m_dwNow;
   DWORD dwElapsed = dwNow - m_dwTime;
-  if (m_bHints && (dwElapsed > 60000 || dwElapsed > 120000)) {
+  if (m_bHints && (dwElapsed > HINT_TIME || dwElapsed > HINT_TIME_LONG)) {
     m_dwTime = dwNow;
     ShowHint();
   }

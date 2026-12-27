@@ -1,6 +1,5 @@
 // The window that shows a picture from hud.aoa for a few seconds
 // (original: D:\dv\aoa\src\AoAClientCode\AoA_InfoWin.cpp, 0x413B90-0x41408F).
-// All names are placeholders.
 #ifndef AOA_INFOWIN_HPP
 #define AOA_INFOWIN_HPP
 

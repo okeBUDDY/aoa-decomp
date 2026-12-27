@@ -9,13 +9,19 @@
 #include "AoAScene.h"
 #include "GfxObj.hpp"
 
+#define DRONE_VESSEL "eagle"
+#define DRONE_SHIELD 92u  // percent
+// The three start in a row and keep beside and behind the player.
+#define DRONE_START_AHEAD 1500.0f
+#define DRONE_DISTANCE 1200.0f
+
 // FUNCTION: AOA_2_8_0 0x4857D0
 // ??0CPracticeDrones@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x485820
 // ??_GCPracticeDrones@@UAEPAXI@Z
 CPracticeDrones::CPracticeDrones() {
-  m_dwUnk3c = 0;
-  m_dwUnk38 = 0;
+  m_dwUnusedB = 0u;
+  m_dwUnusedA = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x485840
@@ -27,7 +33,7 @@ CPracticeDrones::~CPracticeDrones() {}
 CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
                                     float fX, float fY, float fZ,
                                     DWORD dwShield) {
-  CGameShip* pcShip = g_pcWorld->AllocNewObject(0, -1, 0);
+  CGameShip* pcShip = g_pcWorld->AllocNewObject(0, -1, 0u);
   pcShip->m_dwDeathType = DEATH_DESTROYED;
   pcShip->m_iBlipType = BLIP_DRONE;
   pcShip->m_fMaxShield = (float)dwShield;
@@ -36,9 +42,9 @@ CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
   pcShip->m_iOwnTeamSlot = DISPSLOT_FRIENDLY;
   pcShip->m_iOtherTeamSlot = DISPSLOT_HOSTILE;
   pcShip->m_sState.SetPos(fX, fY, fZ);
-  pcShip->m_bUnk2e4 = false;
+  pcShip->m_bUnusedB = false;
   pcShip->SetAttitudeByTeam(g_pcWorld->GetSelf()->m_pTeam);
-  pcShip->SetName(pcName, 1);
+  pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   g_pcWorld->ChangeObjectVessel(pcShip, pcVessel, "AOAObjects.odb");
   g_pcWorld->UpdateWarnings(1);
   return pcShip;
@@ -51,43 +57,46 @@ CPracticeDrones::SDrone::~SDrone() {}
 // FUNCTION: AOA_2_8_0 0x4859F0
 // ?Reset@CPracticeDrones@@QAEXXZ
 void CPracticeDrones::Reset() {
-  for (unsigned int i = 0; i < m_cDrones.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cDrones.GetCount(); i++) {
     if (g_pcWorld && m_cDrones[i].m_pcShip)
       g_pcWorld->RemoveObject(m_cDrones[i].m_pcShip);
   }
   m_cDrones.Empty();
   SDrone sDrone;
-  sDrone.m_pcShip = AddShip("Ghost", "eagle", 0, 0, -1500.0f, 92);
-  sDrone.m_dwUnkb8 = 0;
-  sDrone.m_dwUnkbc = 0;
+  sDrone.m_pcShip =
+      AddShip("Ghost", DRONE_VESSEL, 0, 0, -DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
   sDrone.m_iMode = 0;
-  sDrone.m_bUnkc0 = false;
+  sDrone.m_bUnused = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
-  sDrone.m_cPilot.SetOffset(-1200.0f, 0, -1200.0f);
+  sDrone.m_cPilot.SetOffset(-DRONE_DISTANCE, 0, -DRONE_DISTANCE);
   sDrone.m_cPilot.SetActive(false, NULL);
   m_cDrones.Add(sDrone);
-  sDrone.m_pcShip = AddShip("Phantom", "eagle", 0, 0, -3000.0f, 92);
-  sDrone.m_dwUnkb8 = 0;
-  sDrone.m_dwUnkbc = 0;
+  sDrone.m_pcShip = AddShip("Phantom", DRONE_VESSEL, 0, 0,
+                            -2 * DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
   sDrone.m_iMode = 0;
-  sDrone.m_bUnkc0 = false;
+  sDrone.m_bUnused = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
-  sDrone.m_cPilot.SetOffset(1200.0f, 0, -1200.0f);
+  sDrone.m_cPilot.SetOffset(DRONE_DISTANCE, 0, -DRONE_DISTANCE);
   sDrone.m_cPilot.SetActive(false, NULL);
   m_cDrones.Add(sDrone);
-  sDrone.m_pcShip = AddShip("Wraith", "eagle", 0, 0, -4500.0f, 92);
-  sDrone.m_dwUnkb8 = 0;
-  sDrone.m_dwUnkbc = 0;
+  sDrone.m_pcShip = AddShip("Wraith", DRONE_VESSEL, 0, 0,
+                            -3 * DRONE_START_AHEAD, DRONE_SHIELD);
+  sDrone.m_dwUnusedA = 0u;
+  sDrone.m_dwUnusedB = 0u;
   sDrone.m_iMode = 0;
-  sDrone.m_bUnkc0 = false;
+  sDrone.m_bUnused = false;
   sDrone.m_bActive = true;
   sDrone.m_cPilot.SetRange(0);
   sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
-  sDrone.m_cPilot.SetOffset(0, 0, -2400.0f);
+  sDrone.m_cPilot.SetOffset(0, 0, -2 * DRONE_DISTANCE);
   sDrone.m_cPilot.SetActive(false, NULL);
   m_cDrones.Add(sDrone);
 }
@@ -96,18 +105,18 @@ void CPracticeDrones::Reset() {
 // ?OnObjectRemoved@CPracticeDrones@@UAEXPAVCGameShip@@@Z
 void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip) {
   unsigned int i;
-  for (i = 0; i < m_cDrones.m_uCount; i++) {
+  for (i = 0u; i < m_cDrones.m_uCount; i++) {
     if (pcShip == m_cDrones[i].m_pcShip) {
       m_cDrones[i].m_pcShip = NULL;
-      m_cDrones[i].m_dwUnkbc = 0;
-      m_cDrones[i].m_dwUnkb8 = 0;
+      m_cDrones[i].m_dwUnusedB = 0u;
+      m_cDrones[i].m_dwUnusedA = 0u;
       m_cDrones[i].m_bActive = false;
       m_cDrones[i].m_cPilot.SetActive(false, m_cDrones[i].m_pcShip);
       if (g_pcWorld->GetAIScripts()->FindParams(m_cDrones[i].m_pcShip))
         g_pcWorld->GetAIScripts()->RemoveObject(m_cDrones[i].m_pcShip);
     }
   }
-  for (i = 0; i < m_cShips.m_uCount; i++) {
+  for (i = 0u; i < m_cShips.m_uCount; i++) {
     if (pcShip == m_cShips[i]) {
       if (g_pcWorld->GetAIScripts()->FindParams(m_cShips[i]))
         g_pcWorld->GetAIScripts()->RemoveObject(m_cShips[i]);

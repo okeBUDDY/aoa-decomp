@@ -1,6 +1,5 @@
 // Pictures that turn towards the camera, each a rectangle in a shared vertex
-// list (0x53CE70-0x53DCB1; the original's file name is unknown). All names are
-// placeholders.
+// list (0x53CE70-0x53DCB1; the original's file name is unknown).
 #ifndef DXQUAD_HPP
 #define DXQUAD_HPP
 
@@ -66,7 +65,7 @@ class CDxQuad : public IDxFVFSource {
   bool Update(CDx7Api::SView* psView, CFrame* pcFrame);  // 0x53D0C0
 
   unsigned int m_uId;  // +0x04
-  DWORD m_dwUnk08;
+  DWORD m_dwUnused;
   CStr m_cName;           // +0x0C
   float m_fSpin;          // +0x18 radians a second
   float m_fAngle;         // +0x1C
@@ -96,6 +95,6 @@ class CDxQuad : public IDxFVFSource {
   CMatrix m_cPlace;       // +0xA0
 };
 
-typedef char CDxQuadSizeCheck[sizeof(CDxQuad) == 0xE0 ? 1 : -1];
+typedef char CDxQuadSizeCheck[sizeof(CDxQuad) == 0xE0u ? 1 : -1];
 
 #endif

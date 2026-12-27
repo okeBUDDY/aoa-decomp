@@ -1,7 +1,7 @@
 // The base of everything in the 3D scene: a named model node with bounds, a
 // place under a parent item and what the last frame's view worked out about it
 // (original: D:\dv\aoa\Src\GfxCode\GfxItemBase.cpp, 0x4F8A70-0x4FAE69).
-// Placeholder names, except m_pcParent, ceLinkItemParent and psRect.
+// The original's names here: m_pcParent, ceLinkItemParent and psRect.
 #ifndef GFXITEMBASE_HPP
 #define GFXITEMBASE_HPP
 
@@ -13,6 +13,8 @@
 #include "LifeLinker.hpp"
 #include "Rect.hpp"
 #include "Str.hpp"
+
+#define MAX_VIEW_ANGLE 0.89605206f  // 51 degrees from the view's axis
 
 class CGfxItemBase;
 
@@ -128,10 +130,9 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   // in the world's axes, kept until the next frame
   D3DVECTOR* GetWorldPos();  // 0x4F95D0
   const CVector& GetWorldPosRef() { return *(CVector*)GetWorldPos(); }
-  CMatrix* GetWorldMatrix();  // 0x4F9660
-  CGfxItemBase*
-  GetTopParent();            // 0x4B8F90 the outermost item (placeholder name)
-  D3DVECTOR* GetWorldDir();  // 0x4F96C0
+  CMatrix* GetWorldMatrix();     // 0x4F9660
+  CGfxItemBase* GetTopParent();  // 0x4B8F90 the outermost item
+  D3DVECTOR* GetWorldDir();      // 0x4F96C0
   const CVector& GetWorldDirRef() { return *(CVector*)GetWorldDir(); }
   // from the world's axes to the item's: a direction, and a point
   void ToLocalDir(float* pfX, float* pfY, float* pfZ);  // 0x4F9790
@@ -161,7 +162,7 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
 
   static float Abs(float f) { return f > 0.0f ? f : -f; }
   static bool IsAngleInView(float fAngle) {
-    if (fAngle <= 0.89605206f) return true;
+    if (fAngle <= MAX_VIEW_ANGLE) return true;
     return false;
   }
   bool IsSizeInLimits(float fSize) {
@@ -206,15 +207,15 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   static int s_iNextId;  // 0x5DBE2C
 };
 
-typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204 ? 1 : -1];
+typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204u ? 1 : -1];
 
-// An item that is only a box (0x4F8A70-0x4F8C81). Placeholder name.
+// An item that is only a box (0x4F8A70-0x4F8C81).
 // VTABLE: AOA_2_8_0 0x59EC94
 class CGfxBoxItem : public CGfxItemBase {
  public:
   struct SData {
     CVector m_vTarget;  // when it is a camera
-    DWORD m_adwUnk0c[4];
+    DWORD m_adwUnused[4];
   };
 
   CGfxBoxItem(const CStr& rcName = CStr(""));          // 0x4F8A70

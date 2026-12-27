@@ -10,7 +10,8 @@
 
 #define WORD_GAP 5
 #define LINE_WIDTH 256  // of a text without a place
-#define LINE_HEIGHT 16
+#define BLOCK_LINE_HEIGHT 16
+#define DEFAULT_BLOCK_TEXT_COLOR 255u, 255u, 255u, 255u
 
 // GLOBAL: AOA_2_8_0 0x5DF124
 int CDxTextBlock::s_iNextLine = 1;
@@ -21,7 +22,7 @@ CDxTextBlock::CDxTextBlock() {
   m_pcApi = NULL;
   m_pcTextMgr = NULL;
   m_pcImageMgr = NULL;
-  m_sColor.Set(255, 255, 255, 255);
+  m_sColor.Set(DEFAULT_BLOCK_TEXT_COLOR);
   m_iGap = WORD_GAP;
 }
 
@@ -34,11 +35,11 @@ void CDxTextBlock::Setup(CDx7Api* pcApi) {
 }
 
 inline unsigned int CDxTextBlock::GetBlock(unsigned long dwFrame) {
-  for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cBlocks.GetCount(); i++)
     if (m_cBlocks[i].GetImage() == dwFrame) return i;
-  unsigned int uBlock = m_cBlocks.AddNew(1);
+  unsigned int uBlock = m_cBlocks.AddNew(1u);
   m_cBlocks[uBlock].SetImage(dwFrame);
-  m_cBlocks[uBlock].Setup(true, true, false, 1);
+  m_cBlocks[uBlock].Setup(true, true, false, 1u);
   return uBlock;
 }
 
@@ -49,12 +50,12 @@ int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont,
   if (!pcText) return 0;
   CStrParser cParser(pcText);
   unsigned int uWords = cParser.GetWordCount();
-  if (uWords == 0) return 0;
+  if (uWords == 0u) return 0;
 
 #line 67
   AOA_ASSERT(IsInit());
   SLine* psLine = AddLine();
-  psLine->m_dwUnk24 = 0;
+  psLine->m_dwUnused = 0u;
   psLine->m_iFont = iFont;
   psLine->m_dwId = dwId;
   psLine->m_iLine = s_iNextLine++;
@@ -65,10 +66,10 @@ int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont,
   if (psRect)
     psLine->m_sRect = *psRect;
   else
-    psLine->m_sRect.SetPosSize(0, 0, LINE_WIDTH, LINE_HEIGHT);
+    psLine->m_sRect.SetPosSize(0, 0, LINE_WIDTH, BLOCK_LINE_HEIGHT);
   m_pcTextMgr->Measure(pcText, iFont, (SIZE*)&psLine->m_sSize);
   psLine->m_cWords.SetSize(uWords);
-  for (unsigned int i = 0; i < uWords; i++) {
+  for (unsigned int i = 0u; i < uWords; i++) {
     SWord* psWord = &psLine->m_cWords[i];
     cParser.GetWord(psWord->m_cText, i);
     psWord->m_dwTextId = m_pcTextMgr->FindText(psWord->m_cText, iFont);
@@ -99,7 +100,7 @@ void CDxTextBlock::Remove(int iLine) {
     if (pcNode->m_pcItem->m_iLine == iLine) {
       SLine* psLine = pcNode->m_pcItem;
       unsigned int uWords = psLine->m_cWords.GetCount();
-      for (unsigned int i = 0; i < uWords; i++) {
+      for (unsigned int i = 0u; i < uWords; i++) {
         SWord* psWord = &psLine->m_cWords[i];
         m_pcTextMgr->RemoveText(psWord->m_dwTextId);
         m_cBlocks[psWord->m_uBlock].Remove(psWord->m_iRect);
@@ -115,7 +116,7 @@ void CDxTextBlock::Remove(int iLine) {
 void CDxTextBlock::PlaceWords(SLine* psLine) {
   SRect sRect = psLine->m_sRect;
   unsigned int uWords = psLine->m_cWords.GetCount();
-  for (unsigned int i = 0; i < uWords; i++) {
+  for (unsigned int i = 0u; i < uWords; i++) {
     SWord* psWord = &psLine->m_cWords[i];
     CDxFVFBlock* pcBlock = &m_cBlocks[psWord->m_uBlock];
     sRect.right = psWord->m_sInfo.m_size.cx + sRect.left - 1;
@@ -142,7 +143,7 @@ void CDxTextBlock::SetColor(int iLine, const SWinColor* psColor) {
   if (psLine) {
     psLine->m_sColor = *psColor;
     unsigned int uWords = psLine->m_cWords.GetCount();
-    for (unsigned int i = 0; i < uWords; i++) {
+    for (unsigned int i = 0u; i < uWords; i++) {
       SWord* psWord = &psLine->m_cWords[i];
       m_cBlocks[psWord->m_uBlock].SetColor(psWord->m_iRect, psColor);
     }
@@ -152,7 +153,7 @@ void CDxTextBlock::SetColor(int iLine, const SWinColor* psColor) {
 // FUNCTION: AOA_2_8_0 0x552020
 // ?Draw@CDxTextBlock@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTextBlock::Draw(IDirect3DDevice7* piDevice) {
-  for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cBlocks.GetCount(); i++) {
     m_pcImageMgr->SetCurrentTexture(m_cBlocks[i].GetImage(), 0, 0);
     m_cBlocks[i].DrawAll(piDevice);
   }

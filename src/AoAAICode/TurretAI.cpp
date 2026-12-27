@@ -8,9 +8,9 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define GUN_GROUP 12           // of a ship's systems
-#define SCAN_TIME 500          // ms
-#define MAX_TARGET_TIME 10000  // ms on one target
+#define GUN_GROUP 12u           // of a ship's systems
+#define SCAN_TIME 500u          // ms
+#define MAX_TARGET_TIME 10000u  // ms on one target
 #define NEAR_DIST 15000.0f
 #define NEAR_ANGLE 0.174532f   // 10 degrees
 #define FAR_ANGLE 0.034906f    // 2 degrees
@@ -114,7 +114,7 @@ void CTurretAI::DoTick() {
   }
   CGunSystemData* pcGun = GetGun();
   if (!pcGun) {
-    pcGun = (CGunSystemData*)pcSystems->GetSystemItem(GUN_GROUP, 0);
+    pcGun = (CGunSystemData*)pcSystems->GetSystemItem(GUN_GROUP, 0u);
     if (pcGun)
       m_pcSystem = pcGun;
     else {

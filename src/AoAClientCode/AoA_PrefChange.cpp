@@ -70,7 +70,7 @@ bool CPrefChange::Read(CDataStream& rcStream) {
   CStr cName;
   uint32 uCount;
   rcStream.Read(uCount);
-  for (uint32 i = 0; i < uCount; i++) {
+  for (uint32 i = 0u; i < uCount; i++) {
     cName.Read(rcStream);
     uint32 uDataSize;
     rcStream.Read(uDataSize);

@@ -1,5 +1,5 @@
 // The points of space around the own ship that are in view, on a grid
-// (AoA_Grid.cpp). The class name is a placeholder.
+// (AoA_Grid.cpp).
 #ifndef AOA_GRID_HPP
 #define AOA_GRID_HPP
 
@@ -28,10 +28,9 @@ class CGridView {
     m_bChanged = true;
   }
   unsigned int GetMaxPoints() const { return m_uMaxPoints; }
-  void AllocPoints()  // placeholder name
-  {
-    m_cUnk40.SetSize(m_uMaxPoints);
-    m_cPoints.SetSize(m_uMaxPoints + 1);
+  void AllocPoints() {
+    m_cUnusedPoints.SetSize(m_uMaxPoints);
+    m_cPoints.SetSize(m_uMaxPoints + 1u);
   }
 
   bool m_bChanged;              // +0x00
@@ -45,11 +44,11 @@ class CGridView {
   long m_lSize;                 // +0x20 of one side
   long m_lHalfSize;             // +0x24
   long m_lInterval;             // +0x28
-  BYTE m_abUnk2c[0xC];
-  SShipState* m_psView;                // +0x38 the ship to look from
-  unsigned int m_uPoints;              // +0x3C in view
-  CSimpleVarArray<CVector> m_cUnk40;   // +0x40
-  CSimpleVarArray<CVector> m_cPoints;  // +0x54
+  BYTE m_abPadding[0xC];
+  SShipState* m_psView;                      // +0x38 the ship to look from
+  unsigned int m_uPoints;                    // +0x3C in view
+  CSimpleVarArray<CVector> m_cUnusedPoints;  // +0x40
+  CSimpleVarArray<CVector> m_cPoints;        // +0x54
 };
 
 #endif

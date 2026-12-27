@@ -1,5 +1,5 @@
 // The window that shows the fighters and their configurations and changes the
-// player's (FighterSelectWin.cpp). Placeholder names, except the file's,
+// player's (FighterSelectWin.cpp). The original's names here: the file's,
 // m_pcShowGfxObj and m_uTextureID.
 #ifndef FIGHTERSELECTWIN_HPP
 #define FIGHTERSELECTWIN_HPP
@@ -75,9 +75,9 @@ class CFighterView : public CChaseView  // 0xF8 bytes
 
 // The tags of the parts: the high word says which kind, the low word which one.
 enum {
-  FIGHTERTAG_KIND = 0xFFFF0000,
-  FIGHTERTAG_BUTTON = 0xB7810000,
-  FIGHTERTAG_MESH = 0xB7920000,
+  FIGHTERTAG_KIND = 0xFFFF0000u,
+  FIGHTERTAG_BUTTON = 0xB7810000u,
+  FIGHTERTAG_MESH = 0xB7920000u,
 
   FIGHTERBTN_CLOSE = 0,
   FIGHTERBTN_SELECT
@@ -92,8 +92,8 @@ class CFighterItem  // 0x2A4 bytes
   CFighterItem() {
     m_iKind = ceKindMesh;
     m_pcWin = NULL;
-    m_uTextureID = 0;
-    m_dwTag = 0;
+    m_uTextureID = 0u;
+    m_dwTag = 0u;
     m_bHover = false;
     m_bShown = true;
     m_cMesh.m_bUseTextures = false;
@@ -172,10 +172,10 @@ class CFighterSelectWin : public CGfxWin,
   // ISliderNotify
   virtual void OnSlide(int iId, int iPos, SRect* psThumb);  // 0x469A60
 
-  void Setup(CDx3DSurface* pc3D);                      // 0x466B50
-  void Update(CDx7Api::SView* pView);                  // 0x467F50
-  void Draw(IDirect3DDevice7* piDevice, bool bScene);  // 0x4681B0
-  void SelectFighter(const char* pcName, int iArg);    // 0x468C50
+  void Setup(CDx3DSurface* pc3D);                       // 0x466B50
+  void Update(CDx7Api::SView* pView);                   // 0x467F50
+  void Draw(IDirect3DDevice7* piDevice, bool bScene);   // 0x4681B0
+  void SelectFighter(const char* pcName, int iUnused);  // 0x468C50
   // the rectangle on the screen that covers an item's box as seen from pvEye
   void Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVECTOR* pvEye,
                float fScale);  // 0x4668C0
@@ -185,8 +185,8 @@ class CFighterSelectWin : public CGfxWin,
                  CDxStageStates* pcStages) {
     pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextureID, 0, 0);
     for (CFighterItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext) {
@@ -195,16 +195,16 @@ class CFighterSelectWin : public CGfxWin,
         if (pcItem->m_iKind == CFighterItem::ceKindLines)
           pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
         if (pcItem->m_uTextureID) {
-          pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-          pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+          pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+          pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
         } else
-          pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-        pcItem->m_cMesh.DrawPrimitive(NULL, piDevice, 0);
+          pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+        pcItem->m_cMesh.DrawPrimitive(NULL, piDevice, 0u);
         if (pcItem->m_iKind == CFighterItem::ceKindLines)
           pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
       }
     }
-    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
     m_cBlock.Draw(piDevice);
   }
   CFighterItem* AddItem() { return m_cItems.AddNode()->GetItem(); }
@@ -217,7 +217,7 @@ class CFighterSelectWin : public CGfxWin,
   }
 
   CDx3DSurface* m_pc3D;                // +0x11C
-  DWORD m_dwUnk120;                    // +0x120
+  DWORD m_dwUnused;                    // +0x120
   CGfxWinTable m_cFighters;            // +0x124 "FighterList"
   CGfxWinTable m_cConfigs;             // +0x93C "ConfigList"
   unsigned long m_uTextureID;          // +0x1154 odtextur.tga
@@ -259,8 +259,8 @@ class CFighterSelectWin : public CGfxWin,
   int m_iPage;                         // +0x1F7C
 };
 
-typedef char CFighterSelectWinSizeCheck[sizeof(CFighterSelectWin) == 0x1F80 &&
-                                                sizeof(CFighterItem) == 0x2A4
+typedef char CFighterSelectWinSizeCheck[sizeof(CFighterSelectWin) == 0x1F80u &&
+                                                sizeof(CFighterItem) == 0x2A4u
                                             ? 1
                                             : -1];
 

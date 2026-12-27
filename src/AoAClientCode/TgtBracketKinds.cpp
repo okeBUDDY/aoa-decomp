@@ -8,6 +8,24 @@
 #include "TgtBracketKinds.hpp"
 #include "AoAScene.h"
 
+// pixels of the mark at the place to aim at, with a screen wider than 800
+#define LEAD_SIZE 15
+#define LEAD_SIZE_WIDE 17
+#define NARROW_SCREEN 800u
+#define LEAD_CLIP_MARGIN 3  // nearer to the edge it is drawn clipped
+
+// The brackets are drawn pixel by pixel: the small plain numbers below are the
+// places and lengths of the strokes, from an edge or the middle of the bracket.
+#define SIDES_INSET 2  // the sides end so far from the corners
+#define HOOK_REACH 4   // the hooks at a side's ends go beyond it
+#define HOOK_LEN (HOOK_REACH + 1)
+#define SAMPLE_INSET 6  // of the picture in the options
+#define ARROW_OUTSET 3  // the arrows stand outside of the sides
+#define ARROW_INSET 3
+#define ARROW_LEAST_LEN 4   // of an arrow's slanted edge
+#define BOTTOM_RISE 3       // of the brackets at the bottom
+#define ATTACK_MARK_SIZE 3  // a square on the lead mark: the target attacks us
+
 // whether a rectangle lies in the clip rectangle
 #define IS_INSIDE(rcClip, iLeft, iTop, iRight, iBottom)         \
   ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && \
@@ -22,22 +40,22 @@ void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface) {
   if (IS_INSIDE(rcClip, rcSides.left, rcSides.top, rcSides.right,
                 rcSides.bottom)) {
     SRect rc = rcSides;
-    rc.top += 2;
-    rc.bottom -= 2;
+    rc.top += SIDES_INSET;
+    rc.bottom -= SIDES_INSET;
     pcSurface->DrawVLine(rc.left, rc.top, rc.GetHeight(), dwColor);
-    int yT = rc.top - 4;
-    pcSurface->DrawVLine(rc.left + 1, yT, 5, dwColor);
-    pcSurface->DrawVLine(rc.left + 1, rc.bottom, 5, dwColor);
+    int yT = rc.top - HOOK_REACH;
+    pcSurface->DrawVLine(rc.left + 1, yT, HOOK_LEN, dwColor);
+    pcSurface->DrawVLine(rc.left + 1, rc.bottom, HOOK_LEN, dwColor);
     pcSurface->DrawHLine(rc.left + 2, yT, 3, dwColor);
     pcSurface->DrawHLine(rc.left + 2, yT + 2, 3, dwColor);
     pcSurface->DrawHLine(rc.left + 3, yT + 1, 2, dwColor);
-    int yB = rc.bottom + 4;
+    int yB = rc.bottom + HOOK_REACH;
     pcSurface->DrawHLine(rc.left + 2, yB, 3, dwColor);
     pcSurface->DrawHLine(rc.left + 2, yB - 2, 3, dwColor);
     pcSurface->DrawHLine(rc.left + 3, yB - 1, 2, dwColor);
     pcSurface->DrawVLine(rc.right, rc.top, rc.GetHeight(), dwColor);
-    pcSurface->DrawVLine(rc.right - 1, yT, 5, dwColor);
-    pcSurface->DrawVLine(rc.right - 1, rc.bottom, 5, dwColor);
+    pcSurface->DrawVLine(rc.right - 1, yT, HOOK_LEN, dwColor);
+    pcSurface->DrawVLine(rc.right - 1, rc.bottom, HOOK_LEN, dwColor);
     pcSurface->DrawHLine(rc.right - 2, yT, -3, dwColor);
     pcSurface->DrawHLine(rc.right - 2, yT + 2, -3, dwColor);
     pcSurface->DrawHLine(rc.right - 3, yT + 1, -2, dwColor);
@@ -50,20 +68,22 @@ void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface) {
 // FUNCTION: AOA_2_8_0 0x460160
 // ?DrawLead@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface) {
-  int iSize = 15;
-  if (m_pcGfx->m_uWidth > 800) iSize = 17;
+  int iSize = LEAD_SIZE;
+  if (m_pcGfx->m_uWidth > NARROW_SCREEN) iSize = LEAD_SIZE_WIDE;
   SRect rc(0, 0, iSize - 1, iSize + 1);
   int xL = m_ptLead.x;
   int yL = m_ptLead.y;
   rc.Offset(xL, yL);
   iSize >>= 1;
   rc.Offset(-iSize, -1 - iSize);
-  if (rc.left >= 3 && rc.right <= m_pcGfx->m_rcClip.right - 3 && rc.top >= 3 &&
-      rc.bottom <= m_pcGfx->m_rcClip.bottom - 3) {
+  if (rc.left >= LEAD_CLIP_MARGIN &&
+      rc.right <= m_pcGfx->m_rcClip.right - LEAD_CLIP_MARGIN &&
+      rc.top >= LEAD_CLIP_MARGIN &&
+      rc.bottom <= m_pcGfx->m_rcClip.bottom - LEAD_CLIP_MARGIN) {
     DWORD dwColor = m_sMain.m_dwPacked;
     DWORD dwDark = m_sDark.m_dwPacked;
     DWORD dwTeam = m_sTeam.m_dwPacked;
-    if (m_iUnkc8 >= 0) dwColor = dwDark;
+    if (m_iLeadState >= 0) dwColor = dwDark;
     POINT ptCenter = m_ptCenter;
     if (ptCenter.x >= m_pcGfx->m_rcClip.left &&
         ptCenter.x <= m_pcGfx->m_rcClip.right &&
@@ -101,9 +121,12 @@ void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface) {
     }
     if (m_bAttacker && m_bAttackerSelf) {
       DWORD dwAttack = m_sAttackSelf.m_dwPacked;
-      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y, 3, dwAttack);
-      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y - 1, 3, dwAttack);
-      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y + 1, 3, dwAttack);
+      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y, ATTACK_MARK_SIZE,
+                           dwAttack);
+      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y - 1, ATTACK_MARK_SIZE,
+                           dwAttack);
+      pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y + 1, ATTACK_MARK_SIZE,
+                           dwAttack);
     }
   }
 }
@@ -117,7 +140,7 @@ void CTgtBracketSquare::DrawBottom(CDxSurface* pcSurface) {
   const SRect& rcClip = m_pcGfx->m_rcClip;
   if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom)) {
     DWORD dwColor = m_sTeam.m_dwPacked;
-    int y = rc.bottom - 3;
+    int y = rc.bottom - BOTTOM_RISE;
     int iWidth = m_rcBox.bottom - rc.bottom;
     iWidth += (m_iStep >> 1) - (iWidth >> 1) + 3;
     int iLen = (iWidth >> 1) + 1;
@@ -138,16 +161,16 @@ void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea) {
   DWORD dwColor = m_sTeam.m_dwPacked;
   int x = prcArea->left + ((prcArea->right - prcArea->left - 4) >> 1);
   SRect rc = *prcArea;
-  rc.top += 6;
-  rc.bottom -= 6;
+  rc.top += SAMPLE_INSET;
+  rc.bottom -= SAMPLE_INSET;
   pcSurface->DrawVLine(x, rc.top, rc.GetHeight(), dwColor);
-  int yT = rc.top - 4;
-  pcSurface->DrawVLine(x + 1, yT, 5, dwColor);
-  pcSurface->DrawVLine(x + 1, rc.bottom, 5, dwColor);
+  int yT = rc.top - HOOK_REACH;
+  pcSurface->DrawVLine(x + 1, yT, HOOK_LEN, dwColor);
+  pcSurface->DrawVLine(x + 1, rc.bottom, HOOK_LEN, dwColor);
   pcSurface->DrawHLine(x + 2, yT, 3, dwColor);
   pcSurface->DrawHLine(x + 2, yT + 2, 3, dwColor);
   pcSurface->DrawHLine(x + 3, yT + 1, 2, dwColor);
-  int yB = rc.bottom + 4;
+  int yB = rc.bottom + HOOK_REACH;
   pcSurface->DrawHLine(x + 2, yB, 3, dwColor);
   pcSurface->DrawHLine(x + 2, yB - 2, 3, dwColor);
   pcSurface->DrawHLine(x + 3, yB - 1, 2, dwColor);
@@ -160,15 +183,15 @@ void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface) {
   SRect rc = m_rcSides;
   DWORD dwColor = m_sTeam.m_dwPacked;
   const POINT& ptCenter = m_ptCenter;
-  rc.left -= 3;
-  rc.right += 3;
+  rc.left -= ARROW_OUTSET;
+  rc.right += ARROW_OUTSET;
   if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom)) {
-    rc.top += 3;
-    rc.bottom -= 3;
+    rc.top += ARROW_INSET;
+    rc.bottom -= ARROW_INSET;
     int iBase = ((rc.GetHeight() >> 3) + 5) | 1;
     int iHalf = iBase >> 1;
     int iLen = (rc.GetHeight() - iBase) >> 2;
-    if (iLen < 4) iLen = 4;
+    if (iLen < ARROW_LEAST_LEN) iLen = ARROW_LEAST_LEN;
     int iTip = ptCenter.y - iLen - iHalf - rc.top;
     if (iTip < 1) iTip = 1;
     int i;
@@ -218,19 +241,21 @@ void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface) {
 // FUNCTION: AOA_2_8_0 0x460CB0
 // ?DrawLead@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface) {
-  int iSize = 15;
-  if (m_pcGfx->m_uWidth > 800) iSize = 17;
+  int iSize = LEAD_SIZE;
+  if (m_pcGfx->m_uWidth > NARROW_SCREEN) iSize = LEAD_SIZE_WIDE;
   SRect rc;
   rc.SetPosSize(0, 0, iSize, iSize + 2);
   rc.SetPos(m_ptLead.x, m_ptLead.y);
   int iHalf = iSize >> 1;
   rc.Offset(-iHalf, -1 - iHalf);
-  if (rc.left >= 3 && rc.right <= m_pcGfx->m_rcClip.right - 3 && rc.top >= 3 &&
-      rc.bottom <= m_pcGfx->m_rcClip.bottom - 3) {
+  if (rc.left >= LEAD_CLIP_MARGIN &&
+      rc.right <= m_pcGfx->m_rcClip.right - LEAD_CLIP_MARGIN &&
+      rc.top >= LEAD_CLIP_MARGIN &&
+      rc.bottom <= m_pcGfx->m_rcClip.bottom - LEAD_CLIP_MARGIN) {
     DWORD dwTeam = m_sTeam.m_dwPacked;
     DWORD dwDark = m_sDark.m_dwPacked;
     DWORD dwColor = m_sMain.m_dwPacked;
-    if (m_iUnkc8 >= 0) dwColor = dwDark;
+    if (m_iLeadState >= 0) dwColor = dwDark;
     if (m_ptCenter.x >= m_pcGfx->m_rcClip.left &&
         m_ptCenter.x <= m_pcGfx->m_rcClip.right &&
         m_ptCenter.y >= m_pcGfx->m_rcClip.top &&
@@ -279,9 +304,11 @@ void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface) {
     pcSurface->DrawPixel(rc.right - 3, ptLead.y + iHalf + 1, dwColor);
     if (m_bAttacker && m_bAttackerSelf) {
       DWORD dwAttack = m_sAttackSelf.m_dwPacked;
-      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y, 3, dwAttack);
-      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y - 1, 3, dwAttack);
-      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y + 1, 3, dwAttack);
+      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y, ATTACK_MARK_SIZE, dwAttack);
+      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y - 1, ATTACK_MARK_SIZE,
+                           dwAttack);
+      pcSurface->DrawHLine(ptLead.x - 1, ptLead.y + 1, ATTACK_MARK_SIZE,
+                           dwAttack);
     }
   }
 }
@@ -293,7 +320,7 @@ void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface) {
   rc.Set(m_rcBottom.left, m_rcTop.top, m_rcBottom.right, m_rcBottom.bottom);
   const SRect& rcClip = m_pcGfx->m_rcClip;
   if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom)) {
-    int y = rc.bottom - 3;
+    int y = rc.bottom - BOTTOM_RISE;
     DWORD dwColor = m_sTeam.m_dwPacked;
     int iHeight = m_rcBox.bottom - rc.bottom;
     rc.left = (m_iStep >> 1) - (iHeight >> 1);

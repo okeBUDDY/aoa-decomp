@@ -131,7 +131,7 @@ static SParamEntry s_asParams[] = {
     {"~", 0.0f},
 };
 
-// Copies word iWord of pcLine, at most uMax characters (placeholder name).
+// Copies word iWord of pcLine, at most uMax characters.
 char* GetWord(int iWord, const char* pcLine, char* pcWord,
               unsigned int uMax);  // 0x56D690
 
@@ -154,21 +154,21 @@ void CParams::Init(const char* pcFile) {
   while (true) {
     int i = 0;
     do {
-      if (fread(&s_acLine[0], 1, 1, pFile) != 1) bEnd = true;
+      if (fread(&s_acLine[0], 1u, 1u, pFile) != 1u) bEnd = true;
     } while (isspace(s_acLine[0]) && !bEnd);
     i = 0;
     do {
       i++;
-      if (fread(&s_acLine[i], 1, 1, pFile) != 1) bEnd = true;
+      if (fread(&s_acLine[i], 1u, 1u, pFile) != 1u) bEnd = true;
     } while (s_acLine[i] != '\n' && s_acLine[i] != '\r' && !bEnd);
     if (bEnd) break;
     if (s_acLine[0] == '#') continue;
     s_acLine[i] = '\0';
 
-    char acName[0x100];
-    char acValue[0x100];
-    GetWord(0, s_acLine, acName, 0xFF);
-    GetWord(1, s_acLine, acValue, 0xFF);
+    char acName[TEXT_LEN];
+    char acValue[TEXT_LEN];
+    GetWord(0, s_acLine, acName, TEXT_LEN - 1u);
+    GetWord(1, s_acLine, acValue, TEXT_LEN - 1u);
     float fValue = (float)atof(acValue);
     if (GetIndexedLookup(acName, &i))
       s_asParams[i].m_fValue = fValue;

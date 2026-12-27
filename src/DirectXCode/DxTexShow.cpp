@@ -6,30 +6,33 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define MAX_TEXTURE 100  // the last handle to look for
+#define MAX_TEXTURE 100u  // the last handle to look for
 #define PICTURE_SIZE 256
 #define BORDER_WIDTH 2
 #define BUTTON_WIDTH 64
 #define BUTTON_HEIGHT 20
 #define FRAME_WIDTH 128  // the texture with the window's own pictures
 #define FRAME_HEIGHT 64
-#define COLOR_RED 0xFFFF0000
-#define COLOR_GREEN 0xFF00FF00
-#define COLOR_GRAY 0xFF303030
+#define COLOR_RED 0xFFFF0000u
+#define COLOR_GREEN 0xFF00FF00u
+#define COLOR_GRAY 0xFF303030u
+#define BORDER_SIDES 4
+#define BUTTON_SIZE 16
+#define PICTURE_COLOR 255u, 255u, 255u
 
 // FUNCTION: AOA_2_8_0 0x562B20
 // ??0CDxTexShow@@QAE@XZ
 CDxTexShow::CDxTexShow() : CGfxWin(NULL), m_cBlock(0) {
   SetName("TextureShow");
   m_pcFrame = NULL;
-  m_cPicture.Setup(true, true, false, 1);
+  m_cPicture.Setup(true, true, false, 1u);
   m_cPicture.Enable(true);
-  m_cPicture.SetAllColors(SGfxColor(255, 255, 255));
+  m_cPicture.SetAllColors(SGfxColor(PICTURE_COLOR));
   m_cPicture.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f),
                           (const float*)&SFVFUV(1.0f, 1.0f));
-  m_cBlock.Setup(true, true, false, 1);
-  m_iBorder = m_cBlock.AddFrame(4, 0);
-  m_uTexture = 1;
+  m_cBlock.Setup(true, true, false, 1u);
+  m_iBorder = m_cBlock.AddFrame(BORDER_SIDES, 0);
+  m_uTexture = 1u;
   Show(false);
   SetCanActivate(true);
   Attach(this);
@@ -80,7 +83,7 @@ void CDxTexShow::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
 void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
   if (!bDown) return;
   if (pcBtn->GetId() == m_cPrev.GetId()) {
-    while (m_uTexture > 0) {
+    while (m_uTexture > 0u) {
       m_uTexture--;
       if (g_pcGfx->m_pcImageMgr->GetTexture(m_uTexture, 0)) break;
     }
@@ -115,7 +118,7 @@ void CDxTexShow::OnRestore() {
   m_cPrev.SetBlock(&m_cBlock, m_pcFrame,
                    &(SWinPoint&)CSize(m_pcFrame->GetSize()));
 
-  SDxFrameUse* psUse = m_pcFrame->Alloc(16, 16, 0);
+  SDxFrameUse* psUse = m_pcFrame->Alloc(BUTTON_SIZE, BUTTON_SIZE, 0);
   m_pcFrame->m_pcSurface->BlendRect(&psUse->rcArea, COLOR_GRAY);
   m_cNext.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
   m_cPrev.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
@@ -140,10 +143,10 @@ void CDxTexShow::OnRestore() {
 void CDxTexShow::Draw() {
   if (!m_bVisible) return;
   CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
-  rcStageStates.SetModulate(0);
-  rcStageStates.Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-  rcStageStates.Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
-  rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+  rcStageStates.SetModulate(0u);
+  rcStageStates.Set(0u, D3DTSS_MINFILTER, D3DTFN_POINT);
+  rcStageStates.Set(0u, D3DTSS_MAGFILTER, D3DTFG_POINT);
+  rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
   g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE,
                                             TRUE);
   IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
@@ -152,6 +155,6 @@ void CDxTexShow::Draw() {
     g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_uTexture, 0, 0);
     m_cPicture.Draw(piDevice, (DWORD)-1);
   }
-  m_pcFrame->Select(0);
+  m_pcFrame->Select(0u);
   m_cBlock.Draw(g_pcGfx->m_c3DSurface.m_pDevice);
 }

@@ -13,26 +13,39 @@
 #define TRAIL_TEXTURE "Msltr1.tga"
 #define MAX_TRAIL_DIST 200000.0f  // farther trails are not drawn
 #define MAX_TRAIL_STEP 10000.0f   // a longer one starts the path again
-#define FAR_TRAIL_DIST \
-  22000.0f                   // where a trail is half as wide as it should be
-#define SHIP_TRAIL_LIFE 750  // ms that a point of the trail is seen
-#define SHIP_PATH_AGE 1000   // and is kept
-#define MISSILE_TRAIL_LIFE 1500
-#define MISSILE_PATH_AGE 8000
-#define LINE_ALPHA 160
-#define LINE_FADE 200       // ms in which a line fades out
+// where a trail is half as wide as it should be
+#define FAR_TRAIL_DIST 22000.0f
+#define SHIP_TRAIL_LIFE 750u  // ms that a point of the trail is seen
+#define SHIP_PATH_AGE 1000u   // and is kept
+#define MISSILE_TRAIL_LIFE 1500u
+#define MISSILE_PATH_AGE 8000u
+#define LINE_ALPHA 160u
+#define LINE_FADE 200u      // ms in which a line fades out
 #define TRAIL_BEHIND 10.0f  // the trail goes this far past its first point
+// degrees and ms after which the path gets a new point
+#define MISSILE_BEND 1.0f
+#define MISSILE_SPAN 150u
+#define SHIP_BEND 0.2f
+#define SHIP_SPAN 15u
+#define DEGREES_PER_HALF_TURN 180.0f
+#define UNUSED_TEXT_LEN 1024
+#define TRAIL_GROWTH (30.0f / 255.0f)  // its width while it fades
+#define TRAIL_COLOR 0xFFFFFFu
+#define TRAIL_LINE_COLOR 0x696969u
+#define TRAIL_LEFT_V 0.1953125f  // the trail's sides in the picture
+#define TRAIL_RIGHT_V 0.8046875f
+#define TRAIL_U_PER_UNIT 0.00125f
 
 // FUNCTION: AOA_2_8_0 0x55DE10
 // ??0CDxTrails@@QAE@XZ
 CDxTrails::CDxTrails() {
-  m_dwLastTime = 0;
-  m_dwTexture = 0;
+  m_dwLastTime = 0u;
+  m_dwTexture = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x55DE30
 // ?Add@CDxTrails@@QAEXPAVCGameShip@@_NABVCVector@@@Z
-void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset) {
+void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
   STrailInfo* psTrailInfo = Find(pcShip, rvOffset);
   CGfxLinePath* pcPath;
   if (psTrailInfo) {
@@ -43,34 +56,36 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset) {
   } else {
     psTrailInfo = m_cTrails.AddNode()->m_pcItem;
     pcPath = &psTrailInfo->m_cPath;
-    pcPath->m_fUnk20 = 100.0f;
-    pcPath->m_fUnk24 = 1.0e9f;
+    pcPath->m_fUnusedA = 100.0f;
+    pcPath->m_fUnusedB = 1.0e9f;
     if (pcShip->m_bMissile)
       psTrailInfo->m_cLines.SetupLines(true, false);
     else
       psTrailInfo->m_cLines.SetupLines(false, false);
-    psTrailInfo->m_cStrip.SetupStrip(false, true, false, 1);
+    psTrailInfo->m_cStrip.SetupStrip(false, true, false, 1u);
   }
 #line 42
   AOA_ASSERT(psTrailInfo);
   psTrailInfo->m_pcShip = pcShip;
   psTrailInfo->m_vOffset = rvOffset;
-  psTrailInfo->m_bUnkd4 = bUnk;
+  psTrailInfo->m_bUnusedArg = bUnused;
   psTrailInfo->m_vLast.Clear();
-  psTrailInfo->m_dwLastTime = 0;
+  psTrailInfo->m_dwLastTime = 0u;
   psTrailInfo->m_bReleased = false;
   psTrailInfo->m_dwColor = g_cDispMgr.m_cInfos[pcShip->m_iDisposition]
                                .m_asColors[DISPCOLOR_PLAIN]
                                .m_sColor.GetARGB() &
-                           0xFFFFFF;
+                           COLOR_RGB_MASK;
   if (pcShip->m_bMissile) {
     psTrailInfo->m_cPath.m_dwMaxAge = MISSILE_PATH_AGE;
-    pcPath->SetLimits(1.0f * 3.14159265f / 180.0f, 150);
+    pcPath->SetLimits(MISSILE_BEND * MATRIX_PI / DEGREES_PER_HALF_TURN,
+                      MISSILE_SPAN);
     psTrailInfo->m_dwLife = MISSILE_TRAIL_LIFE;
     psTrailInfo->m_iKind = STrailInfo::KIND_LINE;
   } else {
     psTrailInfo->m_cPath.m_dwMaxAge = SHIP_PATH_AGE;
-    pcPath->SetLimits(0.2f * 3.1415926f / 180.0f, 15);
+    pcPath->SetLimits(SHIP_BEND * PI_CUT_OFF / DEGREES_PER_HALF_TURN,
+                      SHIP_SPAN);
     psTrailInfo->m_dwLife = SHIP_TRAIL_LIFE;
     psTrailInfo->m_iKind = STrailInfo::KIND_SHIP;
   }
@@ -114,7 +129,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
     psInfo->m_dwColor = g_cDispMgr.m_cInfos[psInfo->m_pcShip->m_iDisposition]
                             .m_asColors[DISPCOLOR_PLAIN]
                             .m_sColor.GetARGB() &
-                        0xFFFFFF;
+                        COLOR_RGB_MASK;
     CVector vPos = psInfo->m_vOffset;
     CFrame* pcFrame = &pcGfxObj->m_cNode.m_cFrame;
     pcFrame->Transform(&vPos);
@@ -140,9 +155,9 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
         float fRange = FAR_TRAIL_DIST - fNear;
         CGfxList* pcStrip = &psInfo->m_cStrip;
         pcStrip->AddVertices(iCount * 2 - 1, true);
-        CVector* pvPos = (CVector*)pcStrip->GetVertex(0);
-        DWORD* pdwColor = pcStrip->GetDiffuse(0);
-        float* pfUV = pcStrip->GetUV(0);
+        CVector* pvPos = (CVector*)pcStrip->GetVertex(0u);
+        DWORD* pdwColor = pcStrip->GetDiffuse(0u);
+        float* pfUV = pcStrip->GetUV(0u);
         unsigned int uStride = pcStrip->GetStride();
         psInfo->m_cPath.GetLast();
         SLinePathPoint* psFirst = psInfo->m_cPath.GetAt(iFirst);
@@ -152,15 +167,15 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
                  psFirst->m_vPos - CVector(psPoint->m_vDir.x * TRAIL_BEHIND,
                                            psPoint->m_vDir.y * TRAIL_BEHIND,
                                            psPoint->m_vDir.z * TRAIL_BEHIND));
-        *pdwColor = 0;
+        *pdwColor = 0u;
         pfUV[0] = 0;
         pfUV[1] = 0.5f;
         NextVertex(pvPos, pdwColor, pfUV, uStride);
-        CStr cText((unsigned int)1024);
+        CStr cText((unsigned int)UNUSED_TEXT_LEN);
         while (psPoint) {
           DWORD dwAge = psView->m_dwTime - psPoint->m_dwTime;
           if (dwAge > dwLife) dwAge = dwLife;
-          DWORD dwAlpha = 255 - dwAge * 255 / dwLife;
+          DWORD dwAlpha = COLOR_MAX - dwAge * COLOR_MAX / dwLife;
           CVector vView;
           vView.SetDiff(psPoint->m_vPos, (const CVector&)psView->m_vPos);
           float fDist = vView.Normalize();
@@ -173,20 +188,20 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
                 ((fDist * -0.5f - fBase) / fRange) * (fDist / fScale * 2.0f);
           else
             fWidth = 1.0f;
-          fWidth += (255 - dwAlpha) * (30.0f / 255.0f);
+          fWidth += (COLOR_MAX - dwAlpha) * TRAIL_GROWTH;
           vSide *= fWidth;
           SetPoint((float*)pvPos, psPoint->m_vPos - vSide);
-          *pdwColor = (dwAlpha << 24) | 0xFFFFFF;
+          *pdwColor = (dwAlpha << ALPHA_SHIFT) | TRAIL_COLOR;
           pfUV[0] = fLength;
-          pfUV[1] = 0.1953125f;
+          pfUV[1] = TRAIL_LEFT_V;
           NextVertex(pvPos, pdwColor, pfUV, uStride);
           SetPoint((float*)pvPos, psPoint->m_vPos + vSide);
-          *pdwColor = (dwAlpha << 24) | 0xFFFFFF;
+          *pdwColor = (dwAlpha << ALPHA_SHIFT) | TRAIL_COLOR;
           pfUV[0] = fLength;
-          pfUV[1] = 0.8046875f;
+          pfUV[1] = TRAIL_RIGHT_V;
           NextVertex(pvPos, pdwColor, pfUV, uStride);
           float fStep = psPoint->m_fLength;
-          fLength += fStep * 0.00125f;
+          fLength += fStep * TRAIL_U_PER_UNIT;
           psPoint = psInfo->m_cPath.GetNext();
         }
       } else {
@@ -198,14 +213,15 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
           DWORD dwFadeStart = dwLife - LINE_FADE;
           DWORD dwFade;
           if (dwAge < dwFadeStart)
-            dwFade = 0;
+            dwFade = 0u;
           else
             dwFade = dwAge - dwFadeStart;
-          DWORD dwAlpha = (LINE_ALPHA - dwFade * LINE_ALPHA / LINE_FADE) << 24;
+          DWORD dwAlpha = (LINE_ALPHA - dwFade * LINE_ALPHA / LINE_FADE)
+                          << ALPHA_SHIFT;
           if (psPrev)
-            psInfo->m_cLines.AddLine(&psPrev->m_vPos, dwAlpha | 0x696969,
-                                     &psPoint->m_vPos,
-                                     (psInfo->m_dwColor & 0xFFFFFF) | dwAlpha);
+            psInfo->m_cLines.AddLine(
+                &psPrev->m_vPos, dwAlpha | TRAIL_LINE_COLOR, &psPoint->m_vPos,
+                (psInfo->m_dwColor & COLOR_RGB_MASK) | dwAlpha);
           psPrev = psPoint;
           psPoint = psInfo->m_cPath.GetPrev();
         }
@@ -234,16 +250,16 @@ void CDxTrails::Draw(IDirect3DDevice7* piDevice) {
   pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-  pcStages->SetModulate(0);
+  pcStages->SetModulate(0u);
   g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
-  pcStages->Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+  pcStages->Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
   for (CTrailNode* pcNode = m_cTrails.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     STrailInfo* psInfo = pcNode->GetItem();
-    psInfo->m_cLines.Draw(piDevice, 0);
-    psInfo->m_cStrip.Draw(piDevice, 0);
+    psInfo->m_cLines.Draw(piDevice, 0u);
+    psInfo->m_cStrip.Draw(piDevice, 0u);
   }
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);

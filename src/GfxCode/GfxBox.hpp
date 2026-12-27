@@ -1,12 +1,14 @@
 // A bounding box with its sphere (original:
-// D:\dv\aoa\Src\GfxCode\GfxBox.cpp, 0x4F7350-0x4F8A63). Placeholder names,
-// except pcHitPos and the file's.
+// D:\dv\aoa\Src\GfxCode\GfxBox.cpp, 0x4F7350-0x4F8A63). The original's names
+// here: pcHitPos and the file's.
 #ifndef GFXBOX_HPP
 #define GFXBOX_HPP
 
 #include <math.h>
 #include "GfxVector.hpp"
 #include "VarArray.hpp"
+
+#define SET_FLAGS 4u
 
 class CDataStream;
 
@@ -80,13 +82,13 @@ class CGfxBox {
   CVector m_vMax;  // +0x0C
   union            // +0x18
   {
-    bool m_abSet[4];  // x, y and z have a value; the fourth is unused
+    bool m_abSet[SET_FLAGS];  // x, y and z have a value; the fourth is unused
     DWORD m_dwSet;
   };
   float m_fRadius;    // +0x1C
   CVector m_vCenter;  // +0x20
 };
 
-typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2C ? 1 : -1];
+typedef char CGfxBoxSizeCheck[sizeof(CGfxBox) == 0x2Cu ? 1 : -1];
 
 #endif

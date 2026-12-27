@@ -10,6 +10,8 @@
 // clang-format on
 #include "GfxBox.hpp"
 
+#define BOX_CORNERS 8u
+
 // FUNCTION: AOA_2_8_0 0x4F7350
 // ?Reset@CGfxBox@@QAEXXZ
 void CGfxBox::Reset() {
@@ -19,7 +21,7 @@ void CGfxBox::Reset() {
   m_vMax.x = 0;
   m_vMax.y = 0;
   m_vMax.z = 0;
-  m_dwSet = 0;
+  m_dwSet = 0u;
   m_fRadius = 0;
   m_vCenter.x = 0;
   m_vCenter.y = 0;
@@ -38,7 +40,7 @@ void CGfxBox::Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax) {
 // ?Normalize@CGfxBox@@QAEXXZ
 void CGfxBox::Normalize() {
   float fTemp;
-  for (unsigned int i = 0; i < 4; i++) m_abSet[i] = true;
+  for (unsigned int i = 0u; i < SET_FLAGS; i++) m_abSet[i] = true;
   if (m_vMax.x < m_vMin.x) {
     fTemp = m_vMin.x;
     m_vMin.x = m_vMax.x;
@@ -60,29 +62,31 @@ void CGfxBox::Normalize() {
 // FUNCTION: AOA_2_8_0 0x4F74C0
 // ?GetCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCorners(CVarArray<CVector>& rcPoints) {
-  if (rcPoints.m_uCount < 8) rcPoints.Add(8 - rcPoints.m_uCount, NULL);
-  rcPoints[0] = m_vMax;
-  rcPoints[1] = m_vMin;
-  rcPoints[2].Set(m_vMin.x, m_vMax.y, m_vMax.z);
-  rcPoints[5].Set(m_vMax.x, m_vMin.y, m_vMax.z);
-  rcPoints[6].Set(m_vMax.x, m_vMax.y, m_vMin.z);
-  rcPoints[3].Set(m_vMax.x, m_vMin.y, m_vMin.z);
-  rcPoints[4].Set(m_vMin.x, m_vMax.y, m_vMin.z);
-  rcPoints[7].Set(m_vMin.x, m_vMin.y, m_vMax.z);
+  if (rcPoints.m_uCount < BOX_CORNERS)
+    rcPoints.Add(BOX_CORNERS - rcPoints.m_uCount, NULL);
+  rcPoints[0u] = m_vMax;
+  rcPoints[1u] = m_vMin;
+  rcPoints[2u].Set(m_vMin.x, m_vMax.y, m_vMax.z);
+  rcPoints[5u].Set(m_vMax.x, m_vMin.y, m_vMax.z);
+  rcPoints[6u].Set(m_vMax.x, m_vMax.y, m_vMin.z);
+  rcPoints[3u].Set(m_vMax.x, m_vMin.y, m_vMin.z);
+  rcPoints[4u].Set(m_vMin.x, m_vMax.y, m_vMin.z);
+  rcPoints[7u].Set(m_vMin.x, m_vMin.y, m_vMax.z);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F75A0
 // ?GetCrossCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCrossCorners(CVarArray<CVector>& rcPoints) {
-  if (rcPoints.m_uCount < 8) rcPoints.Add(8 - rcPoints.m_uCount, NULL);
-  rcPoints[0].Set(m_vCenter.x, m_vMax.y, m_vMin.z);
-  rcPoints[1].Set(m_vCenter.x, m_vMax.y, m_vMax.z);
-  rcPoints[2].Set(m_vCenter.x, m_vMin.y, m_vMax.z);
-  rcPoints[3].Set(m_vCenter.x, m_vMin.y, m_vMin.z);
-  rcPoints[4].Set(m_vMin.x, m_vMax.y, m_vCenter.z);
-  rcPoints[5].Set(m_vMax.x, m_vMax.y, m_vCenter.z);
-  rcPoints[6].Set(m_vMax.x, m_vMin.y, m_vCenter.z);
-  rcPoints[7].Set(m_vMin.x, m_vMin.y, m_vCenter.z);
+  if (rcPoints.m_uCount < BOX_CORNERS)
+    rcPoints.Add(BOX_CORNERS - rcPoints.m_uCount, NULL);
+  rcPoints[0u].Set(m_vCenter.x, m_vMax.y, m_vMin.z);
+  rcPoints[1u].Set(m_vCenter.x, m_vMax.y, m_vMax.z);
+  rcPoints[2u].Set(m_vCenter.x, m_vMin.y, m_vMax.z);
+  rcPoints[3u].Set(m_vCenter.x, m_vMin.y, m_vMin.z);
+  rcPoints[4u].Set(m_vMin.x, m_vMax.y, m_vCenter.z);
+  rcPoints[5u].Set(m_vMax.x, m_vMax.y, m_vCenter.z);
+  rcPoints[6u].Set(m_vMax.x, m_vMin.y, m_vCenter.z);
+  rcPoints[7u].Set(m_vMin.x, m_vMin.y, m_vCenter.z);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F7680

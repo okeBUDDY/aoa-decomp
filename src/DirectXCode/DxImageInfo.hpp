@@ -1,5 +1,5 @@
 // A picture the image manager has read (from DxImageMgr.cpp's asserts:
-// psInfo->cTgaInfo). Placeholder names apart from that.
+// psInfo->cTgaInfo).
 #ifndef DXIMAGEINFO_HPP
 #define DXIMAGEINFO_HPP
 

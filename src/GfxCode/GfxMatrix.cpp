@@ -7,8 +7,10 @@
 // clang-format on
 #include "GfxMatrix.hpp"
 
+#define MATRIX_SIZE 4
+
 // GLOBAL: AOA_2_8_0 0x5DC290
-static float s_aafIdentity[4][4] = {
+static float s_aafIdentity[MATRIX_SIZE][MATRIX_SIZE] = {
     {1.0f, 0.0f, 0.0f, 0.0f},
     {0.0f, 1.0f, 0.0f, 0.0f},
     {0.0f, 0.0f, 1.0f, 0.0f},
@@ -38,7 +40,7 @@ void CMatrix::SetIdentity() {
 // FUNCTION: AOA_2_8_0 0x50AF70
 // ?InitTables@CMatrix@@QAEXXZ
 void CMatrix::InitTables() {
-  for (unsigned int i = 0; i < MATRIX_ANGLES; i++) {
+  for (unsigned int i = 0u; i < MATRIX_ANGLES; i++) {
     float fAngle = i * MATRIX_PI;
     fAngle /= MATRIX_ANGLES / 2.0f;
     float fSin, fCos;
@@ -69,14 +71,15 @@ void CMatrix::InitTables() {
 // FUNCTION: AOA_2_8_0 0x50B070
 // ?Apply@CMatrix@@QAEXPAV1@@Z
 void CMatrix::Apply(CMatrix* pcMatrix) {
-  float aafSrc[4][4];
+  float aafSrc[MATRIX_SIZE][MATRIX_SIZE];
   const float (*pafThis)[4] = (const float (*)[4]) & m_vRight;
-  float (*pafDst)[4] = (float (*)[4]) & pcMatrix->m_vRight;
+  float (*pafDst)[MATRIX_SIZE] = (float (*)[MATRIX_SIZE]) & pcMatrix->m_vRight;
   memcpy(aafSrc, pcMatrix, sizeof(aafSrc));
   memset(pcMatrix, 0, sizeof(aafSrc));
-  for (int i = 0; i < 4; i++)
-    for (int j = 0; j < 4; j++)
-      for (int k = 0; k < 4; k++) pafDst[i][j] += aafSrc[i][k] * pafThis[k][j];
+  for (int i = 0; i < MATRIX_SIZE; i++)
+    for (int j = 0; j < MATRIX_SIZE; j++)
+      for (int k = 0; k < MATRIX_SIZE; k++)
+        pafDst[i][j] += aafSrc[i][k] * pafThis[k][j];
 }
 
 // FUNCTION: AOA_2_8_0 0x50B100
@@ -106,10 +109,10 @@ void CMatrix::SetQuaternion(float fW, float fX, float fY, float fZ) {
   m_vUp.z = fYZ + fWX;
   m_vDir.z = 1.0f - (fXX + fYY);
   m_vPos.z = 0.0f;
-  m_fPad0c = 0.0f;
-  m_fPad1c = 0.0f;
-  m_fPad2c = 0.0f;
-  m_fPad3c = 1.0f;
+  m_fUnusedRightW = 0.0f;
+  m_fUnusedUpW = 0.0f;
+  m_fUnusedDirW = 0.0f;
+  m_fUnusedPosW = 1.0f;
 }
 
 // the table entry for an angle, whatever its sign

@@ -7,16 +7,17 @@
 #include "WinTypes.hpp"
 
 #define CELL_FONT 7
+#define CELL_LINE_SHIFT 16  // a cell's number is its line and its column
 
 // FUNCTION: AOA_2_8_0 0x562320
 // ??0CDxWinTable@@QAE@XZ
 CDxWinTable::CDxWinTable() : CWinTable(NULL), m_cBlock(0) {
-  m_cBlock.Setup(true, true, false, 1);
+  m_cBlock.Setup(true, true, false, 1u);
   Attach(this);
   SetDrawNotify(this);
   m_iBack = 0;
   m_iBackKind = BACK_NONE;
-  m_dwTexture = 0;
+  m_dwTexture = 0u;
 }
 
 // SYNTHETIC: AOA_2_8_0 0x562410
@@ -61,7 +62,8 @@ void CDxWinTable::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
 // FUNCTION: AOA_2_8_0 0x562570
 // ?OnDrawCell@CDxWinTable@@UAEXHPAUSWinTableDraw@@@Z
 void CDxWinTable::OnDrawCell(int iId, SWinTableDraw* psDraw) {
-  unsigned long dwCell = ((psDraw->m_iLine + 1) << 16) | (psDraw->m_iCol + 1);
+  unsigned long dwCell =
+      ((psDraw->m_iLine + 1) << CELL_LINE_SHIFT) | (psDraw->m_iCol + 1);
   int iLine = m_cText.FindId(dwCell);
   if (psDraw->m_uDirty & TABLE_DIRTY_TEXT) {
     SRect sRect = psDraw->m_sScreen;
@@ -105,7 +107,7 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice) {
       g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
     m_cBlock.Draw(piDevice);
     m_cText.Draw(piDevice);
-    unsigned int uImage = 0;
+    unsigned int uImage = 0u;
     for (CLinkIDNode<CDxFVFBlock, unsigned int>* pcNode =
              m_cImages.m_pcFirstNode;
          pcNode; pcNode = pcNode->m_pcNext) {

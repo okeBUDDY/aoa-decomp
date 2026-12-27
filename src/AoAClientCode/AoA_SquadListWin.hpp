@@ -1,7 +1,6 @@
 // The in-game list of squads and the small window a double click on a squad
 // opens (original: D:\dv\aoa\src\AoAClientCode\AoA_SquadListWin.cpp,
-// 0x417110-0x41A2EF). m_pcImgFrame is the original's name, the others are
-// placeholders.
+// 0x417110-0x41A2EF). m_pcImgFrame is the original's name.
 #ifndef AOA_SQUADLISTWIN_HPP
 #define AOA_SQUADLISTWIN_HPP
 
@@ -12,6 +11,8 @@
 #include "SquadMgr.hpp"
 #include "VarArray.hpp"
 #include "WinMgr.hpp"
+
+#define SQUADLIST_BOTTOM_SPACE 5  // below the rows
 
 class CDxImageMgr;
 
@@ -63,7 +64,7 @@ class CSquadListWin : public CGfxWinBase,
   virtual void OnData(SSquadData* pcSquad, int iWhich);
   virtual void OnRemoved(SSquadData* pcSquad);
   virtual void OnChanged(SSquadData* pcSquad);
-  virtual void Unknown9(SSquadData* pcSquad, int iArg);
+  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused);
   // ISquadListener: a squad to add to the list
   virtual void OnSquadAdded(struct SSquadData* psSquad);  // 0x418600
 
@@ -146,7 +147,7 @@ class CSquadPopupWin : public CGfxWinBase,
   virtual void OnData(SSquadData* pcSquad, int iWhich);
   virtual void OnRemoved(SSquadData* pcSquad);
   virtual void OnChanged(SSquadData* pcSquad);
-  virtual void Unknown9(SSquadData* pcSquad, int iArg);
+  virtual void OnUnusedEvent(SSquadData* pcSquad, int iUnused);
   // IGfxBtnListener
   virtual void OnRelease(unsigned long dwTag);  // 0x419DE0
 
@@ -158,7 +159,8 @@ class CSquadPopupWin : public CGfxWinBase,
     UpdateMinSize();
     m_cTable.GetColumn(0);
     int iRows = m_cTable.m_iRowsHeight;
-    int iHeight = GetHeight() - m_rcTable.GetHeight() + iRows + 5;
+    int iHeight =
+        GetHeight() - m_rcTable.GetHeight() + iRows + SQUADLIST_BOTTOM_SPACE;
     SetSize(m_sMinSize.cx, iHeight, true);
   }
 
@@ -182,7 +184,7 @@ class CSquadPopupWin : public CGfxWinBase,
   CDxSurface* m_pcImgFrame;        // +0xFAC the list window's picture
 };
 
-typedef char CSquadListWinSizeCheck[sizeof(CSquadListWin) == 0xE98 ? 1 : -1];
-typedef char CSquadPopupWinSizeCheck[sizeof(CSquadPopupWin) == 0xFB0 ? 1 : -1];
+typedef char CSquadListWinSizeCheck[sizeof(CSquadListWin) == 0xE98u ? 1 : -1];
+typedef char CSquadPopupWinSizeCheck[sizeof(CSquadPopupWin) == 0xFB0u ? 1 : -1];
 
 #endif

@@ -43,15 +43,15 @@ enum {
 #define USERPANEL_COLUMN(iColumn) (USERPANEL_FIRST_COLUMN - 1 + (iColumn))
 
 // The tags of the parts: the kind, and a number in the low byte.
-#define USERTAG_KIND 0xFFFFFF00
-#define USERTAG_INDEX 0x000000FF
-#define USERTAG_HEADER 0xABCD0F00
-#define USERTAG_CLOSE 0xC702FF00
-#define USERTAG_SIZEBAR 0xB7060F00
-#define USERTAG_SLIDER 0x67890F00
-#define USERTAG_CELL 0xC7050F00
-#define USERTAG_COLUMN 0x6B780F00
-#define USERTAG_HOVER 0xFF00FF00
+#define USERTAG_KIND 0xFFFFFF00u
+#define USERTAG_INDEX 0x000000FFu
+#define USERTAG_HEADER 0xABCD0F00u
+#define USERTAG_CLOSE 0xC702FF00u
+#define USERTAG_SIZEBAR 0xB7060F00u
+#define USERTAG_SLIDER 0x67890F00u
+#define USERTAG_CELL 0xC7050F00u
+#define USERTAG_COLUMN 0x6B780F00u
+#define USERTAG_HOVER 0xFF00FF00u
 
 #define USERLIST_TEX_SIZE 256
 #define USERLIST_SEG_SIZE 128  // each body texture has two halves
@@ -70,24 +70,24 @@ struct SUserColumn  // 0x34 bytes
 };
 
 // The parts of the frame (CUserListDx::m_cFrameParts)
-#define USERPART_TOP_LEFT 0
-#define USERPART_TOP_RIGHT 1
-#define USERPART_BOTTOM_RIGHT 2
-#define USERPART_BOTTOM_LEFT 3
-#define USERPART_LEFT 4
-#define USERPART_TOP 5
-#define USERPART_RIGHT 6
-#define USERPART_BOTTOM 7
-#define USERPART_COLUMNS_LEFT 8
-#define USERPART_COLUMNS_RIGHT 9
-#define USERPART_COLUMNS_BOTTOM 10
-#define USERPART_COUNT 11
+#define USERPART_TOP_LEFT 0u
+#define USERPART_TOP_RIGHT 1u
+#define USERPART_BOTTOM_RIGHT 2u
+#define USERPART_BOTTOM_LEFT 3u
+#define USERPART_LEFT 4u
+#define USERPART_TOP 5u
+#define USERPART_RIGHT 6u
+#define USERPART_BOTTOM 7u
+#define USERPART_COLUMNS_LEFT 8u
+#define USERPART_COLUMNS_RIGHT 9u
+#define USERPART_COLUMNS_BOTTOM 10u
+#define USERPART_COUNT 11u
 
 // Where parts that are hidden come out under the mouse (CUserListDx::m_cBars)
-#define USERBAR_SIZE 0
-#define USERBAR_CLOSE 1
-#define USERBAR_COLUMNS 2
-#define USERBAR_COUNT 3
+#define USERBAR_SIZE 0u
+#define USERBAR_CLOSE 1u
+#define USERBAR_COLUMNS 2u
+#define USERBAR_COUNT 3u
 
 // A textured part of the frame.
 struct SUserFramePart  // 0x14 bytes
@@ -115,14 +115,14 @@ class CUserPanel : public CWinBtn  // 0x164 bytes
   // makes the window as large as its image
   void FitTex() { SetSize(m_sTex.GetWidth(), m_sTex.GetHeight()); }
 
-  SRect m_sUnk134;         // +0x134
+  SRect m_sUnused;         // +0x134
   SRect m_sTex;            // +0x144
   SUserPanelQuad m_sQuad;  // +0x154
   bool m_bFading;          // +0x15C
   BOOL m_bFadeOut;         // +0x160
 };
 
-// A width and a height that are set together (placeholder name).
+// A width and a height that are set together.
 struct SUserSize {
   void Set(int iWidth, int iHeight) {
     m_iWidth = iWidth;
@@ -207,12 +207,12 @@ class CUserListDx : public CGfxWin,
   void LayoutBars(SRect* psWindow);                     // 0x4819F0
   void LayoutFrame(SRect* psScreen);                    // 0x481AD0
   void LayoutSlider(SRect* psScreen);                   // 0x481DF0
-  // the part of the texture on a panel (placeholder name)
+  // the part of the texture on a panel
   void SetPanelTex(CUserPanel* pcPanel, SRect sTex) {
     m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &sTex,
                             USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
   }
-  // puts a part of the frame at a place (placeholder name)
+  // puts a part of the frame at a place
   void SetPartPosition(int iVertex, SRect sRect) {
     m_cBackground.SetPosition(iVertex, &sRect, 0, 1.0f);
   }
@@ -256,7 +256,7 @@ class CUserListDx : public CGfxWin,
   CVarArray<CGfxWin> m_cBars;               // +0x498 USERBAR_..
   CVarArray<SUserFramePart> m_cFrameParts;  // +0x4AC USERPART_..
   CLinkIDList<SUserEntry> m_cEntries;       // +0x4C0
-  CVarArray<SUserColumn> m_cUnk4d0;         // +0x4D0
+  CVarArray<SUserColumn> m_cUnusedColumns;  // +0x4D0
   CLinkIDList<SUserColumn> m_cColumns;      // +0x4E4
 };
 // One player.
@@ -279,8 +279,8 @@ struct SUserEntry  // 0x60 bytes
   CVarArray<DWORD> m_cSegments;  // +0x4C
 };
 
-typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164 ? 1 : -1];
-typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60 ? 1 : -1];
-typedef char CheckUserListDx[sizeof(CUserListDx) == 0x4F4 ? 1 : -1];
+typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164u ? 1 : -1];
+typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60u ? 1 : -1];
+typedef char CheckUserListDx[sizeof(CUserListDx) == 0x4F4u ? 1 : -1];
 
 #endif

@@ -1,6 +1,5 @@
 // A ship's systems (hull, shields, engines, guns, ...) and the list that
-// holds them (Z:\Src\AoADBaseCode\AoA_ShipSystem.cpp). Most names are
-// placeholders.
+// holds them (Z:\Src\AoADBaseCode\AoA_ShipSystem.cpp).
 #ifndef AOA_SHIPSYSTEM_HPP
 #define AOA_SHIPSYSTEM_HPP
 
@@ -29,8 +28,8 @@
 #define ceSystemCargo 0xA
 #define ceSystemHangar 0xB
 #define ceSystemGun 0xC  // CGunSystemData
-#define ceSystemCannon \
-  0xD  // only as a gun's type (CGunSystemData::m_dwGunType)
+// only as a gun's type (CGunSystemData::m_dwGunType)
+#define ceSystemCannon 0xD
 #define ceSystemTurret 0x11  // the same
 #define ceSystemMissile 0xF  // CMissileSystemData
 #define ceDepricated16 0x10
@@ -50,11 +49,11 @@
 #define ceSystemNone 0x1F  // of a new CShipSystem
 
 // CMountSystemData::m_dwTypes
-#define MOUNT_TAKES_UNK5005 0x01  // OBJCLASS_UNK5005
-#define MOUNT_TAKES_TURRETS 0x02
-#define MOUNT_TAKES_MISSILES 0x04
-#define MOUNT_TAKES_FIGHTERS 0x08
-#define MOUNT_TAKES_BOMBERS 0x10
+#define MOUNT_TAKES_UNUSED_5005 0x01u  // OBJCLASS_UNUSED_5005
+#define MOUNT_TAKES_TURRETS 0x02u
+#define MOUNT_TAKES_MISSILES 0x04u
+#define MOUNT_TAKES_FIGHTERS 0x08u
+#define MOUNT_TAKES_BOMBERS 0x10u
 
 // The classes of objects (CSceneObj::m_iObjClass, CMountSlot::m_iType); the
 // words are those of the records in the game's AoAObjects.odb
@@ -63,7 +62,7 @@
 #define OBJCLASS_CAPSHIP 0x5002
 #define OBJCLASS_MISSILE 0x5003
 #define OBJCLASS_TURRET 0x5004
-#define OBJCLASS_UNK5005 0x5005  // no object has it (placeholder)
+#define OBJCLASS_UNUSED_5005 0x5005  // no object has it
 #define OBJCLASS_MINE_POD1 0x5006
 #define OBJCLASS_MINE_POD2 0x5007
 #define OBJCLASS_MINE_POD3 0x5008
@@ -85,6 +84,13 @@
 #define OBJCLASS_NUKE_POD 0x5018
 #define OBJCLASS_MOD_POD 0x5019
 #define OBJCLASS_SHIELD_ENFORCE_POD 0x501A
+// a gun in the original's code too, but nothing says which kind
+#define ceSystemOtherGun 0xE
+#define NO_SYSTEM_ID 0xFFFFu
+// the drawn power moves by such a part of its maximum in a second
+#define SHIELD_POWER_STEPS 10.0f
+#define RADIATION_SHIELD_LOSS 0.1f  // levels a second
+#define SHIELD_REFILL_RATE 0.1f     // levels a second at full power
 
 // The gun part of a system record or definition (packed, 0x15 bytes).
 #pragma pack(push, 1)
@@ -94,7 +100,7 @@ struct SGunSystemRec {
   short sCooling;                // +0x03
   short sHeatWarm;               // +0x05
   short sHeatHigh;               // +0x07
-  unsigned short usUnk118;       // +0x09
+  unsigned short usUnused;       // +0x09
   unsigned short usDamage;       // +0x0B
   float fDamageScale;            // +0x0D
   unsigned short usMuzzleSpeed;  // +0x11
@@ -105,15 +111,15 @@ struct SGunSystemRec {
 // The definition record a system is set up from and saved to
 // (SetDefinition / GetDefinition). 0x11C bytes; nothing reads the end of it.
 struct SShipSystemDef {
-  int eSystemType;        // +0x00 (original name)
-  float m_fMax;           // +0x04
-  float m_fCapacity;      // +0x08
-  float m_fWantedPower;   // +0x0C
-  float m_fDrawnPower;    // +0x10
-  float m_fMaxRate;       // +0x14
-  float m_fMinPower;      // +0x18
-  SGunSystemRec m_sGuns;  // +0x1C gun systems only
-  BYTE m_abUnk31[0xEB];   // +0x31
+  int eSystemType;         // +0x00 (original name)
+  float m_fMax;            // +0x04
+  float m_fCapacity;       // +0x08
+  float m_fWantedPower;    // +0x0C
+  float m_fDrawnPower;     // +0x10
+  float m_fMaxRate;        // +0x14
+  float m_fMinPower;       // +0x18
+  SGunSystemRec m_sGuns;   // +0x1C gun systems only
+  BYTE m_abPadding[0xEB];  // +0x31
 };
 
 // The system record from the object database (CShipSystem::Load).
@@ -121,13 +127,13 @@ struct SShipSystemRec {
   int m_iType;           // +0x00
   float m_fMax;          // +0x04
   float m_fCapacity;     // +0x08
-  DWORD m_dwUnk0c;       // +0x0C
+  DWORD m_dwUnused;      // +0x0C
   float m_fWantedPower;  // +0x10
   float m_fDrawnPower;   // +0x14
-  DWORD m_dwUnk18;       // +0x18
+  DWORD m_dwUnusedB;     // +0x18
   float m_fMaxRate;      // +0x1C
   float m_fMinPower;     // +0x20
-  DWORD m_adwUnk24[2];   // +0x24
+  DWORD m_adwUnused[2];  // +0x24
   BYTE m_abGuns[1];      // +0x2C start of the gun record (SGunSystemRec)
 };
 
@@ -146,12 +152,12 @@ struct SShipSystemState {
   bool m_bEnabled;       // +0x28
 };
 
-// How one system is set up in a configuration. Placeholder name.
+// How one system is set up in a configuration.
 struct SSystemConfigEntry {
   SSystemConfigEntry() {
     m_iType = ceSystemNone;
     m_iGrade = 0;
-    m_uId = 0xFFFF;
+    m_uId = NO_SYSTEM_ID;
   }
   SSystemConfigEntry& operator=(const SSystemConfigEntry& rsOther) {
     m_cName = rsOther.m_cName;
@@ -171,11 +177,10 @@ struct SSystemConfigEntry {
   float m_fDrawnPower;   // +0x1C
 };
 
-#define SYSTEMCONFIGID 0x333C0000  // the original's name (assert text)
-#define SYSTEMCONFIG_VERSION 0x333C0005
+#define SYSTEMCONFIGID 0x333C0000u  // the original's name (assert text)
+#define SYSTEMCONFIG_VERSION 0x333C0005u
 
 // How a ship's systems are set up (the "WEAPONCONFIG" of a player's ship).
-// Placeholder names.
 class CSystemConfig {
  public:
   CSystemConfig();  // 0x4D19B0
@@ -199,8 +204,8 @@ class CSystemConfig {
 #define SYSVIEW_STATE 1  // its level, power or orders: OnState
 
 // What a CShipSystemManager tells its links (CTargetWindow::OnNotify)
-#define SYSTEMSLINK_CLEARED 1  // it has no systems any more
-#define SYSTEMSLINK_CHANGED 2  // it has a new list
+#define SYSTEMSLINK_CLEARED 1u  // it has no systems any more
+#define SYSTEMSLINK_CHANGED 2u  // it has a new list
 class CShipSystem;
 typedef CClassLinker<CShipSystem> CSceneObjBase;
 
@@ -221,12 +226,12 @@ enum {
   ceLinkItemSystem = 0x51870004  // from the item to its system
 };
 
-// The model item that a system is, by name and type (placeholder names).
+// The model item that a system is, by name and type.
 struct SSystemItem {
   CStr m_cName;    // +0x00
   DWORD m_dwType;  // +0x0C 0 for a dummy
 
-  SSystemItem() { m_dwType = 0; }
+  SSystemItem() { m_dwType = 0u; }
 };
 
 #define ANY_SYSTEM (-1)  // as the group to look for
@@ -234,8 +239,8 @@ struct SSystemItem {
 // One of a ship's systems. MSVC places the bases with vtables first, so the
 // declaration order (name first) gives the original's layout and the
 // original's destruction order (life linker, scene object, then name).
-#define SOAK_PART \
-  0.05f  // of its maximum, how much of a hit a system keeps from the next one
+// of its maximum, how much of a hit a system keeps from the next one
+#define SOAK_PART 0.05f
 
 // VTABLE: AOA_2_8_0 0x59DF88 CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59DF9C CClassLinker<CShipSystem>
@@ -250,18 +255,17 @@ class CShipSystem : public CShipSysName,
     else
       m_fLevel = 0;
   }
-  void LinkItem(
-      class CGfxItemBase* pcItem);  // inline in LinkGfxItems (placeholder name)
+  void LinkItem(class CGfxItemBase* pcItem);  // inline in LinkGfxItems
   CShipSystem();
-  virtual ~CShipSystem();                                          // slot 0
-  virtual void UpdateView(CView* pcGenView, int iWhat, int iArg);  // slot 6
-  virtual bool IsGunSystem();                                      // slot 7
-  virtual void Load(const SShipSystemRec* pcRec);                  // slot 8
-  virtual void SetDefinition(const SShipSystemDef* pcDef);         // slot 9
-  virtual void SetEnabled(bool bEnabled);                          // slot 10
-  virtual void GetDefinition(SShipSystemDef* pcDef);               // slot 11
-  virtual void Reset();                                            // slot 12
-  virtual float GetPower(float fTime) { return 0.0f; }             // slot 13
+  virtual ~CShipSystem();                                              // slot 0
+  virtual void UpdateView(CView* pcGenView, int iWhat, int iSubject);  // slot 6
+  virtual bool IsGunSystem();                                          // slot 7
+  virtual void Load(const SShipSystemRec* pcRec);                      // slot 8
+  virtual void SetDefinition(const SShipSystemDef* pcDef);             // slot 9
+  virtual void SetEnabled(bool bEnabled);               // slot 10
+  virtual void GetDefinition(SShipSystemDef* pcDef);    // slot 11
+  virtual void Reset();                                 // slot 12
+  virtual float GetPower(float fTime) { return 0.0f; }  // slot 13
   virtual bool TakeDamage(float* pfPercent, float* pfDamage,
                           float* pfArg3);           // slot 14
   virtual void Write(class CDataStream* pcStream);  // slot 15 0x4D3220
@@ -273,7 +277,6 @@ class CShipSystem : public CShipSysName,
   virtual void Tick(float fTime);      // slot 20 0x4D4580
 
   // TakeDamage of the systems that always tell the share of the level lost
-  // (placeholder name)
   bool SoakDamage(float* pfPercent, float* pfDamage) {
     if (m_fLevel <= 0.0f) return false;
     float fAbsorb = m_fMax * SOAK_PART;
@@ -281,18 +284,17 @@ class CShipSystem : public CShipSysName,
     float fOld = m_fLevel;
     m_fLevel -= *pfDamage;
     *pfDamage -= fAbsorb;
-    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    *pfPercent = (fOld - m_fLevel) / fOld * PERCENT_PER_WHOLE;
     return true;
   }
   void Init() { Reset(); }
   void GetState(SShipSystemState* pcState);
-  bool ReadOldBlock(
-      class CDataStream* pcStream,
-      unsigned int uVer);  // 0x4D39F0 versions 2 and 3 (placeholder name)
-  // append what kind of system it is to rcName (placeholder name)
+  bool ReadOldBlock(class CDataStream* pcStream,
+                    unsigned int uVer);  // 0x4D39F0 versions 2 and 3
+  // append what kind of system it is to rcName
   void AddTypeName(CStr& rcName, bool bShort);  // 0x4D3CA0
   static CShipSystem* Create(const char* pszName, unsigned int eType);
-  bool IsActive();  // 0x4F0BC0 always (placeholder name)
+  bool IsActive();  // 0x4F0BC0 always
   bool IsAutoRepair() const { return m_bAutoRepair; }
   bool IsRepairing() const { return m_bRepair; }
   float GetMax() const { return m_fMax; }
@@ -336,7 +338,7 @@ class CShipSystem : public CShipSysName,
   // The next four only stand in the object database
   CStr m_cModel;  // +0xAC of a gun ("G-360", "T-650"); of a missile and a rack
                   // its type, "1" to "4"
-  DWORD m_dwUnkb8;  // +0xB8 always 15
+  DWORD m_dwUnusedFlags;  // +0xB8 always 15
   // +0xBC of a missile: 10 of type I, 15 II, 20 III; of a gun its
   // grade
   DWORD m_dwSize;
@@ -377,7 +379,7 @@ inline void CShieldSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
     *pfUsed = fTime * m_fDrawnPower;
   }
   *pfOut = 0.0f;
-  float fStep = fTime * m_fMaxRate / 10.0f;
+  float fStep = fTime * m_fMaxRate / SHIELD_POWER_STEPS;
   float fBase = fTime * m_fEnergy;
   m_fMaxReceive = fTime * m_fWantedPower;
   if (m_fMaxReceive > fBase) {
@@ -397,12 +399,13 @@ inline void CShieldSystemData::Tick(float fTime) {
   if (m_fEnergy < m_fLeastEnergy) m_fEnergy = m_fLeastEnergy;
   float fRate = m_fEnergy / fTime;
   m_fEnergy = fRate;
-  if (m_bInRadiationZone) m_fLevel = m_fLevel - fTime * 0.1f;
+  if (m_bInRadiationZone) m_fLevel = m_fLevel - fTime * RADIATION_SHIELD_LOSS;
   if (m_fCapacity * 0.5f < fRate && m_fLevel < m_fMax) {
     if (g_fShieldScale == 1.0f)
-      m_fLevel += fRate / m_fCapacity * g_fShieldScale * fTime * 0.1f;
+      m_fLevel +=
+          fRate / m_fCapacity * g_fShieldScale * fTime * SHIELD_REFILL_RATE;
     else if (g_fShieldScale > 1.0f)
-      m_fLevel += g_fShieldScale * fTime * 0.1f;
+      m_fLevel += g_fShieldScale * fTime * SHIELD_REFILL_RATE;
   }
   if (m_fLevel > m_fMax) m_fLevel = m_fMax;
   NotifyViews(SYSVIEW_STATE, 0);
@@ -646,14 +649,14 @@ inline bool CAuxConSystemData::TakeDamage(float* pfPercent, float* pfDamage,
 class CSceneObj;
 class CShipSystemManager;
 // One attachment slot of a mount (MountSystemData.cpp, vtable 0x59E5E4).
-// It is linked to the object type it holds. Placeholder names.
+// It is linked to the object type it holds.
 class CMountSystemData;
 enum {
-  MOUNTSLOTID = 0x8097DA7A,
+  MOUNTSLOTID = 0x8097DA7Au,
   MOUNTSLOTVER = 0x10001
 };  // the slot's data block
-enum { MOUNTLINK_TYPE = 0xA7870001 };   // the slot's link to the type it holds
-enum { MOUNTLINK_OWNER = 0xA7870002 };  // the slot's link to its mount
+enum { MOUNTLINK_TYPE = 0xA7870001u };   // the slot's link to the type it holds
+enum { MOUNTLINK_OWNER = 0xA7870002u };  // the slot's link to its mount
 // VTABLE: AOA_2_8_0 0x59E5E4
 class CMountSlot : public CLifeLinker {
  public:
@@ -708,20 +711,18 @@ class CMountSystemData : public CShipSystem {
   virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);  // slot 17 0x4DF400
   bool IsAttachable(int iType);                          // 0x4DED40
   // the slot already holding type psType (same class and names), or NULL
-  // (placeholder name)
   CMountSlot* FindFreeSlot(CSceneObj* psType);  // 0x4DF8B0
   // the first slot holding attachments of type iType (0: any); GetNextSlot goes
   // on
   CMountSlot* FindSlot(int iType);  // 0x4DFC90
   CMountSlot* GetNextSlot();        // 0x4DFD10
-  void RemoveSlots();               // 0x4DF9A0 (placeholder name)
+  void RemoveSlots();               // 0x4DF9A0
   void MoveSlot(CMountSlot* pcSlot,
-                unsigned int uIndex);  // 0x4DFAC0 (placeholder name)
+                unsigned int uIndex);  // 0x4DFAC0
   // one more of psType: counts up the slot holding it, or adds a slot
-  // (placeholder name)
   CMountSlot* AddSlot(CSceneObj* psType);  // 0x4DF640
   // bCycle: send the first missile slot to the back, then keep cycling
-  // until a loaded one is first; returns it (placeholder name)
+  // until a loaded one is first; returns it
   CMountSlot* CycleMissileSlot(bool bCycle);  // 0x4DFD50
   void SetChanged() { m_bChanged = true; }
   void SetArmed(bool b) { m_bArmed = b; }
@@ -747,7 +748,6 @@ class CMountSystemData : public CShipSystem {
 typedef CIndexList<CPtrDataList<CShipSystem> > CShipSysGroupArray;
 
 // The systems that damage goes to, by their places in s_aiHitSystems.
-// Placeholder names.
 struct SMainSystems {
   SMainSystems() { memset(this, 0, sizeof(*this)); }
 
@@ -787,16 +787,14 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   void Read(class CDataStream& rcStream);         // 0x4D4FE0 the systems
   void Write(
       class CDataStream& rcStream);  // called by nothing, so not in the exe
-  // version 1 of the same; false for any other (placeholder name)
+  // version 1 of the same; false for any other
   bool ReadOld(class CDataStream& rcStream, unsigned int uVer);  // 0x4D5440
-  void WriteWeaponConfig(
-      class CDataStream& rcStream);  // 0x4D8FB0 (placeholder name)
-  bool ReadWeaponConfig(
-      class CDataStream& rcStream);  // 0x4D9310 (placeholder name)
-  // put pcSystem at place iIndex of the list (placeholder name)
+  void WriteWeaponConfig(class CDataStream& rcStream);           // 0x4D8FB0
+  bool ReadWeaponConfig(class CDataStream& rcStream);            // 0x4D9310
+  // put pcSystem at place iIndex of the list
   void MoveSystem(CShipSystem* pcSystem, int iIndex);  // 0x4D86A0
-  void SetGunGroup(int iGroup);             // 0x4D9A10 (placeholder name)
-  void LinkGfxItems(class CGfxObj* pcGfx);  // 0x4D9BD0 (placeholder name)
+  void SetGunGroup(int iGroup);                        // 0x4D9A10
+  void LinkGfxItems(class CGfxObj* pcGfx);             // 0x4D9BD0
 
   CShipSystem* Get(int iGroup);  // 0x4D9D80 first system of a group (4 shields,
                                  // 0x15 internal hull), -1 for all
@@ -817,7 +815,7 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   CShipSystem* FindBest(int iType, DWORD dwId, const char* pcName);
   CShipSystem* GetNthUntyped(int iIndex);
   void Clear() { RemoveAllSystems(); }
-  // the constructor's defaults (placeholder name)
+  // the constructor's defaults
   void Init() {
     m_bUnlimited = true;
     m_fLastTick = 0;
@@ -830,23 +828,23 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
     m_iMountType = -1;
     m_pcIter = NULL;
     m_iGunGroup = -1;
-    m_dwUnka0 = 0;
+    m_dwUnused = 0u;
     m_psMain = new SMainSystems;
-    m_uMuzzleSpeed = 0;
+    m_uMuzzleSpeed = 0u;
   }
   int GetGunGroup();
   void SetGuns(bool bOn) {
     int iGroup = GetGunGroup();
     SetGunState(iGroup, bOn);
   }
-  // make the guns go by the group in use again (placeholder name)
+  // make the guns go by the group in use again
   void UpdateGunGroup() { SetGunGroup(GetGunGroup()); }
   void DoDamage(float fDamage, float fDetune);  // 0x4DA030
   CShipSystem* GetMain(int i) { return m_psMain->m_apcSystems[i]; }
   float GetMaxRepair() const { return m_fMaxRepair; }
   // how many systems a group has
   unsigned int GetGroupSize(unsigned int uGroup) {
-    return m_cGroups.IsUsed(uGroup) ? m_cGroups[uGroup]->GetCount() : 0;
+    return m_cGroups.IsUsed(uGroup) ? m_cGroups[uGroup]->GetCount() : 0u;
   }
   // system uIndex of a group
   CShipSystem* GetSystem(unsigned int uGroup, unsigned int uIndex) {
@@ -854,49 +852,48 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
                ? m_cGroups[uGroup]->GetNodeItem(uIndex)
                : NULL;
   }
-  // the same by the list's own item lookup, which the turrets use (placeholder
-  // name)
+  // the same by the list's own item lookup, which the turrets use
   CShipSystem* GetSystemItem(unsigned int uGroup, unsigned int uIndex) {
     if (m_cGroups.IsUsed(uGroup)) return m_cGroups[uGroup]->GetItemAt(uIndex);
     return NULL;
   }
   signed char
   GetLevelPercent();  // 0x4D8530 over the systems that aren't type 4
-  void UpdateView(CView* pcGenView, int iWhat, int iArg);
+  void UpdateView(CView* pcGenView, int iWhat, int iSubject);
   unsigned int
   Update();  // 0x4D8600 the average range of the ready guns, 0 without guns
-  unsigned int CalcMuzzleSpeed();  // inline in Update (placeholder name)
+  unsigned int CalcMuzzleSpeed();  // inline in Update
   void SetGunState(int iGun, bool bOn);
-  // copy pcSrc's systems; without bAppend drop ours first (placeholder name)
+  // copy pcSrc's systems; without bAppend drop ours first
   void CopyFrom(CShipSystemManager* pcSrc, bool bAppend);  // 0x4D4E70
-  void RemoveAllSystems();  // 0x4D4D10 (placeholder name)
-  // every 5 s of timer time: charge, then tick, each system (placeholder name)
+  void RemoveAllSystems();                                 // 0x4D4D10
+  // every 5 s of timer time: charge, then tick, each system
   void TickSystems();  // 0x4D5910
   // every 30 ms: the one system that supplies power (GetPower != 0) feeds
   // the others' Drain, then the spare is offered to the rest through Charge
   // until it runs out or nobody takes more; then tick and share the pool.
-  // The argument is unused. (placeholder name)
+  // The argument is unused.
   void TickPower(float);  // 0x4D5AA0
   // share fTime's worth of the repair points among the systems to be repaired,
-  // then tell the views (placeholder name)
+  // then tell the views
   void RepairSystems(float fTime, float fScale);  // 0x4D8A20
 
   // +0x40 CMultiConfig, +0x58 CLifeLinker
   SMainSystems* m_psMain;    // +0x78
   bool m_bUnlimited;         // +0x7C the repair points are not used up
-  BYTE m_abUnk7d[0x3];       // +0x7D
+  BYTE m_abPaddingA[0x3];    // +0x7D
   float m_fRepairPoints;     // +0x80 what is left (50 for the player's ship)
   float m_fMaxRepair;        // +0x84 (50; an energy pod adds its own)
   float m_fRepairRate;       // +0x88 points per second (0.1)
   float m_fAutoRepairPoint;  // +0x8C automatic repair stops there
   // +0x90 weighted average over the ready guns (Update)
   unsigned int m_uMuzzleSpeed;
-  BYTE m_abUnk94[0x4];  // +0x94
+  BYTE m_abPaddingB[0x4];  // +0x94
   int m_iGunGroup;  // +0x98 without a configuration: the gun group in use, or
                     // -1
-  BYTE m_abUnk9c[0x4];                   // +0x9C
-  DWORD m_dwUnka0;                       // +0xA0
-  BYTE m_abUnka4[0x8];                   // +0xA4
+  BYTE m_abPaddingC[0x4];                // +0x9C
+  DWORD m_dwUnused;                      // +0xA0
+  BYTE m_abPaddingD[0x8];                // +0xA4
   CPtrDataList<CShipSystem> m_cSystems;  // +0xAC every system
   CShipSysGroupArray m_cGroups;  // +0xBC the systems of each group (0x30 bytes)
   CPtrDNode<CShipSystem>* m_pcIter;  // +0xEC Get/GetNext position

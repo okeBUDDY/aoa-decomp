@@ -11,10 +11,154 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define TEX_SIZE 128       // CtrlCfg1.tga
-#define LAYOUT_WIDTH 1024  // the screen width that the places are given for
-#define ROW_HEIGHT 30      // of the list of keys
-#define CTRLBTN_INDEX 0x0000FFFF  // of a tag; the rest is CTRLBTN_KIND
+#define TEX_SIZE 128  // CtrlCfg1.tga
+// the screen width that the places are given for
+#define KEYS_LAYOUT_WIDTH 1024
+#define LAYOUT_SHIFT 10        // the same as a shift
+#define KEYS_BOTTOM_SPACE 250  // below the table, of LAYOUT_WIDTH
+#define ACTION_COL_WIDTH 535   // the rest too
+#define STATUS_BOTTOM_SPACE 55
+#define STATUS_WIDTH 630
+#define HEADING_LEFT 38
+#define HEADING_TOP 27
+#define TRIGGER_HEADING_LEFT 19   // from the end of the first column
+#define TRIGGER_HEADING_SPACE 13  // and this many pixels
+#define CELL_INDENT 12
+#define ROW_HEIGHT 30  // of the list of keys
+#define ROW_GAP 6
+#define ROW_BACK_HEIGHT 25
+#define ROW_BACKS 3      // rectangles behind a row: action, trigger, buttons
+#define ROW_BACK_GAP 10  // between the first two
+#define ROW_BACK_CUT 12  // the first one ends in front of the column's end
+#define ROW_BUTTONS_WIDTH 68  // the third one and the border
+#define KEYS_LEFT 2
+#define KEYS_TOP 0x5E
+#define KEYS_RIGHT_SPACE 0x15  // for the slider
+#define KEYS_BORDERS 0x68      // the table's height without its rows
+#define KEYS_TOP_SPACE 0x56    // above the rows, when their number is counted
+#define KEYS_END_SPACE 13      // and below them
+#define KEYS_BOTH_SPACE 69     // right of the second column's text
+#define KEYS_BORDER 8
+#define KEYS_TEXT_TOP 5
+#define SLIDER_WIDTH 17
+#define SLIDER_SHORTER 15  // than the table
+#define THUMB_CORNER_WIDTH 3
+#define THUMB_CORNER_HEIGHT 4
+#define KEYS_START_POS 100, 100  // until Setup
+#define SAME_FIRST_ROW 2         // in m_cStatus, below the heading
+#define ICON_PARTS 2             // rectangles of a button in a row
+#define STATUS_TOP_GAP 5
+#define STATUS_MARGIN 5
+#define STATUS_ROW_GAP 3
+#define STATUS_RIGHT_GAP 10
+#define HEADING_WIDTH 100
+#define HEADING_HEIGHT 24
+#define HEADING_NOTE_WIDTH 256
+#define HEADING_NOTE_HEIGHT 16
+#define EDIT_LEFT_MARGIN 6
+#define EDIT_TOP_MARGIN 3
+#define EDIT_TOP_GAP 2  // from the top of the cell
+
+#define GROUP_HEIGHT 24
+#define GROUP_OVERLAP 5      // with the button in front of it
+#define GROUP_TEXT_SPACE 16  // the button's width without its text
+#define GROUP_DEFAULT_WIDTH 80
+#define GROUP_CORNER 6  // both ways
+#define GROUP_TEXT_LEFT 9
+#define GROUP_TEXT_HEIGHT 17
+
+#define ACTION_HEIGHT 31
+#define ACTION_TEXT_SPACE 28  // the button's width without its text
+#define ACTION_TEXT_LEFT 14
+#define ACTION_TEXT_TOP 8
+#define ACTION_CORNER 9
+#define ACTION_RIGHT_GAP 15
+#define ACTIONS_TOP_GAP 10
+#define ACTIONS_GAP 5  // between the two
+
+// the buttons in a row, from the right end of their cell
+#define UNMAP_RIGHT 25
+#define DEFAULT_RIGHT 50
+#define DELETE_RIGHT 35
+#define DUPLICATE_RIGHT 60
+#define ROW_BTN_TOP 4
+#define ROW_BTN_WIDTH 21
+#define ROW_BTN_HEIGHT 14
+#define ROW_ICON_LEFT 5
+#define ROW_ICON_WIDTH 10
+
+// how many rectangles the frames have
+#define FULL_FRAME_PARTS 8    // the corners and sides
+#define ACTION_FRAME_PARTS 3  // the middle and both ends
+#define GROUP_FRAME_PARTS 4   // left, top, right and bottom
+
+#define TEXT_COLOR 0x7E, 0xA8, 0xF5
+#define LIST_COLOR 0x80, 0x80, 0x80
+#define ON_COLOR 0x5D, 0x88, 0xCE
+#define HINT_COLOR 0x40, 0x5E, 0x8F
+#define OFF_COLOR 0x46, 0x46, 0x46
+#define WARN_COLOR 0xFF, 0, 0
+#define DIM_SCALE 0.7f  // of TEXT_COLOR
+#define NOTE_COLOR 0x40, 0x40, 0x53
+#define ACTION_COL_COLOR 0xBE, 0xC8, 0xB2
+#define TRIGGER_COL_COLOR 0xBC, 0x9F, 0x81
+#define GROUP_ON_COLOR 0xD2, 0xB1, 0x8F
+#define EDIT_TEXT_COLOR 0xFF, 0xFF, 0xFF
+#define EDIT_BACK_COLOR 0x80, 0x80, 0x80
+#define STATUS_BACK_COLOR 0x80, 0x80, 0x80
+#define ACTIONS_BACK_COLOR 0x5A, 0x5A, 0x5A
+// a button under the mouse, pressed (the ones in a row) and else
+#define BTN_ON_COLOR 0, 0xFF, 0
+#define BTN_DOWN_COLOR 0xFF, 0, 0
+#define BTN_OFF_COLOR 0xFF, 0xFF, 0xFF
+
+// Places in CtrlCfg1.tga: x, y, width and height; a negative size mirrors the
+// part. A group's button on show has other left and right parts.
+#define TEX_GROUP_LEFT_X 9
+#define TEX_GROUP_LEFT_SIZE 76, 6
+#define TEX_GROUP_TOP 9, 0, 64, 6
+#define TEX_GROUP_SIDE_Y 10
+#define TEX_GROUP_SIDE_WIDTH 6
+#define TEX_GROUP_SIDE_HEIGHT 24
+#define TEX_GROUP_OFF_Y 0x55
+#define TEX_GROUP_ON_Y 0x4E
+#define TEX_GROUP_OFF_X 0x3C
+#define TEX_GROUP_ON_X 0x35
+#define TEX_KEYS_TOPLEFT 0, 0, 8, 8
+#define TEX_KEYS_BOTTOMLEFT 0, 0x4A, 8, 8
+#define TEX_KEYS_TOPRIGHT 8, 0, -8, 8
+#define TEX_KEYS_BOTTOMRIGHT 8, 0x4A, -8, 8
+#define TEX_KEYS_TOP 9, 0, 64, 8
+#define TEX_KEYS_BOTTOM 9, 8, 64, -8
+#define TEX_KEYS_LEFT 0, 9, 8, 64
+#define TEX_KEYS_RIGHT 8, 9, -8, 64
+#define TEX_THUMB_TOPLEFT 0x5C, 0, 3, 4
+#define TEX_THUMB_BOTTOMLEFT 0x5C, 0x1B, 3, 4
+#define TEX_THUMB_TOPRIGHT 0x67, 0, 3, 4
+#define TEX_THUMB_BOTTOMRIGHT 0x67, 0x1B, 3, 4
+#define TEX_THUMB_TOP 0x5F, 0, 8, 4
+#define TEX_THUMB_BOTTOM 0x5F, 0x1B, 8, 4
+#define TEX_THUMB_LEFT 0x5C, 4, 3, 23
+#define TEX_THUMB_RIGHT 0x67, 4, 3, 23
+#define TEX_TRACK 0x25, 0x29, 16, 16
+#define TEX_PLAIN_BACK 13, 0x29, 17, 15
+#define TEX_ACTION_MIDDLE 0x5C, 0x26, 31, 31
+#define TEX_ACTION_LEFT 0x3C, 0x26, 9, 31
+#define TEX_ACTION_RIGHT 0x47, 0x26, 9, 31
+#define TEX_ROW_ACTION 10, 10, 31, 24
+#define TEX_ROW_TRIGGER 0x28, 10, -29, 24
+#define TEX_ROW_BUTTONS 0x2A, 10, 10, 24
+#define TEX_ROW_BTN 0x12, 0x70, 22, 15
+#define TEX_ROW_ICONS_X 0x29u  // the first one; one per CTRLROW_
+#define TEX_ROW_ICONS_STEP 12u
+#define TEX_ROW_ICON_Y 0x70u
+#define TEX_ROW_ICON_SIZE 11, 15
+#define TEX_CARET 0x70, 0x70, 0x7F, 0x7F  // corners
+
+// the columns of m_cKeys
+#define KEYCOL_ACTION 0
+#define KEYCOL_TRIGGER 1
+#define CTRLBTN_INDEX 0x0000FFFFu  // of a tag; the rest is CTRLBTN_KIND
 
 // FUNCTION: AOA_2_8_0 0x461CD0
 // ??0CCtrlCfgWin@@QAE@XZ
@@ -28,29 +172,29 @@ CCtrlCfgWin::CCtrlCfgWin()
       m_cActions(true) {
   m_pc3D = NULL;
   m_pcKeyMgr = NULL;
-  m_uTextureID = 0;
+  m_uTextureID = 0u;
   m_iTrack = 0;
   m_iThumb = 0;
   m_bShowHint = true;
   m_iGroup = 0;
-  m_sTextColor.Set(0x7E, 0xA8, 0xF5);
-  m_sListColor.Set(0x80, 0x80, 0x80);
+  m_sTextColor.Set(TEXT_COLOR);
+  m_sListColor.Set(LIST_COLOR);
   m_sDimColor = m_sTextColor;
-  m_sDimColor.Scale(0.7f);
-  m_sOnColor.Set(0x5D, 0x88, 0xCE);
-  m_sHintColor.Set(0x40, 0x5E, 0x8F);
-  m_sOffColor.Set(0x46, 0x46, 0x46);
-  m_sWarnColor.Set(0xFF, 0, 0);
-  m_uRows = 0;
+  m_sDimColor.Scale(DIM_SCALE);
+  m_sOnColor.Set(ON_COLOR);
+  m_sHintColor.Set(HINT_COLOR);
+  m_sOffColor.Set(OFF_COLOR);
+  m_sWarnColor.Set(WARN_COLOR);
+  m_uRows = 0u;
   m_iFrame = 0;
   m_iRowBacks = 0;
-  m_cBlock.Setup(1, 1, 0, 1);
-  m_cBtnBlock.Setup(1, 1, 0, 1);
+  m_cBlock.Setup(1, 1, 0, 1u);
+  m_cBtnBlock.Setup(1, 1, 0, 1u);
   SetCanActivate(true);
   Attach(this);
   m_cKeys.SetName("Key Table");
   AddChild(&m_cKeys, false);
-  m_cKeys.MoveTo(100, 100);
+  m_cKeys.MoveTo(KEYS_START_POS);
   m_cKeys.SetDrawNotify(this);
   m_cKeys.AddListener(this, this);
   m_cStatus.SetName("Status Table");
@@ -65,10 +209,10 @@ CCtrlCfgWin::CCtrlCfgWin()
   m_cEdit.m_bReadOnly = true;
   m_cEdit.AddListener(this, this);
   m_cEdit.m_bHidesUnfocused = true;
-  m_cEdit.SetMargins(6, 3, 0, 0);
+  m_cEdit.SetMargins(EDIT_LEFT_MARGIN, EDIT_TOP_MARGIN, 0, 0);
   CVarArray<SCtrlActionBtn>& rcActions = m_cActions;
   rcActions.SetSize(CTRLACTION_COUNT);
-  for (unsigned int i = 0; i < rcActions.GetCount(); i++) {
+  for (unsigned int i = 0u; i < rcActions.GetCount(); i++) {
     SCtrlActionBtn* psBtn = &m_cActions[i];
     psBtn->m_pcBtn = new CWinBtn(NULL);
     psBtn->m_pcBtn->SetTag(CTRLBTN_ACTION | i);
@@ -102,25 +246,25 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn) {
   } else if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_ACTION) {
     SCtrlActionBtn* psBtn = &m_cActions[pcRef->m_dwTag & CTRLBTN_INDEX];
     if (bOn) {
-      m_cBlock.SetColor(psBtn->m_iBlock, &SWinColor(0, 0xFF, 0));
+      m_cBlock.SetColor(psBtn->m_iBlock, &SWinColor(BTN_ON_COLOR));
       m_cText.SetColor(psBtn->m_iLine, &m_sOnColor);
     } else {
-      m_cBlock.SetColor(psBtn->m_iBlock, &SWinColor(0xFF, 0xFF, 0xFF));
+      m_cBlock.SetColor(psBtn->m_iBlock, &SWinColor(BTN_OFF_COLOR));
       m_cText.SetColor(psBtn->m_iLine, &m_sOffColor);
     }
   } else {
     SWinColor sColor;
     if (bOn)
-      sColor.Set(0, 0xFF, 0);
+      sColor.Set(BTN_ON_COLOR);
     else
-      sColor.Set(0xFF, 0xFF, 0xFF);
+      sColor.Set(BTN_OFF_COLOR);
     if (pcRef->m_iId == m_cRowBtns[CTRLROW_DUPLICATE].m_pcBtn->GetId()) {
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DUPLICATE].m_iIcon, &sColor);
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DUPLICATE].m_iBack, &sColor);
       if (bOn) {
         m_cStatus.SetCell(
-            m_iHintRow, 0,
-            "Duplicate Action (allowing multiple triggers for same action)", 0,
+            m_iHintRow, 0u,
+            "Duplicate Action (allowing multiple triggers for same action)", 0u,
             NULL);
         return;
       }
@@ -128,31 +272,31 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn) {
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DELETE].m_iIcon, &sColor);
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DELETE].m_iBack, &sColor);
       if (bOn) {
-        m_cStatus.SetCell(m_iHintRow, 0,
-                          "Delete Action (removes the action entry)", 0, NULL);
+        m_cStatus.SetCell(m_iHintRow, 0u,
+                          "Delete Action (removes the action entry)", 0u, NULL);
         return;
       }
     } else if (pcRef->m_iId == m_cRowBtns[CTRLROW_UNMAP].m_pcBtn->GetId()) {
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_UNMAP].m_iIcon, &sColor);
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_UNMAP].m_iBack, &sColor);
       if (bOn) {
-        m_cStatus.SetCell(m_iHintRow, 0,
+        m_cStatus.SetCell(m_iHintRow, 0u,
                           "Unmap Trigger (removes associated key combination)",
-                          0, NULL);
+                          0u, NULL);
         return;
       }
-      m_cStatus.SetCell(m_iHintRow, 0, "", 0, NULL);
+      m_cStatus.SetCell(m_iHintRow, 0u, "", 0u, NULL);
     } else if (pcRef->m_iId == m_cRowBtns[CTRLROW_DEFAULT].m_pcBtn->GetId()) {
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DEFAULT].m_iIcon, &sColor);
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DEFAULT].m_iBack, &sColor);
       if (bOn) {
-        m_cStatus.SetCell(m_iHintRow, 0,
-                          "Retore default mapping (game default)", 0, NULL);
+        m_cStatus.SetCell(m_iHintRow, 0u,
+                          "Retore default mapping (game default)", 0u, NULL);
         return;
       }
     } else
       return;
-    m_cStatus.SetCell(m_iHintRow, 0, "", 0, NULL);
+    m_cStatus.SetCell(m_iHintRow, 0u, "", 0u, NULL);
   }
 }
 
@@ -160,7 +304,7 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn) {
 // ?WinChangedVisibile@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
 void CCtrlCfgWin::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
   if (pcRef->m_iId == GetId()) {
-    if (bOn && m_pcKeyMgr) m_pcKeyMgr->ShowGroup(1);
+    if (bOn && m_pcKeyMgr) m_pcKeyMgr->ShowGroup(KEYGROUP_MOVEMENT);
     m_cEdit.Show(false);
   } else if (pcRef->m_iId == m_cEdit.GetId() && !bOn)
     m_pcKeyMgr->SetHelpBox(NULL);
@@ -175,16 +319,20 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
     SCtrlGroupBtn* psBtn = &m_cGroups[iBtn];
     if (iBtn == m_iGroup) return;
     SRect sLeft, sTop, sRight, sBottom;
-    sLeft.SetPosSize(9, 0x55, 76, 6);
-    sTop.SetPosSize(9, 0, 64, 6);
-    sRight.SetPosSize(0x3C, 10, 6, 24);
-    sBottom.SetPosSize(0x42, 10, -6, 24);
+    sLeft.SetPosSize(TEX_GROUP_LEFT_X, TEX_GROUP_OFF_Y, TEX_GROUP_LEFT_SIZE);
+    sTop.SetPosSize(TEX_GROUP_TOP);
+    sRight.SetPosSize(TEX_GROUP_OFF_X, TEX_GROUP_SIDE_Y, TEX_GROUP_SIDE_WIDTH,
+                      TEX_GROUP_SIDE_HEIGHT);
+    sBottom.SetPosSize(TEX_GROUP_OFF_X + TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_Y,
+                       -TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_HEIGHT);
     m_cBlock.SetFrameTex(m_cGroups[m_iGroup].m_iBlock, &sLeft, &sTop, &sRight,
                          &sBottom, TEX_SIZE, TEX_SIZE);
-    sLeft.SetPosSize(9, 0x4E, 76, 6);
-    sTop.SetPosSize(9, 0, 64, 6);
-    sRight.SetPosSize(0x35, 10, 6, 24);
-    sBottom.SetPosSize(0x3B, 10, -6, 24);
+    sLeft.SetPosSize(TEX_GROUP_LEFT_X, TEX_GROUP_ON_Y, TEX_GROUP_LEFT_SIZE);
+    sTop.SetPosSize(TEX_GROUP_TOP);
+    sRight.SetPosSize(TEX_GROUP_ON_X, TEX_GROUP_SIDE_Y, TEX_GROUP_SIDE_WIDTH,
+                      TEX_GROUP_SIDE_HEIGHT);
+    sBottom.SetPosSize(TEX_GROUP_ON_X + TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_Y,
+                       -TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_HEIGHT);
     m_cBlock.SetFrameTex(psBtn->m_iBlock, &sLeft, &sTop, &sRight, &sBottom,
                          TEX_SIZE, TEX_SIZE);
     CWinBtn* pcOld = m_cGroups[m_iGroup].m_pcBtn;
@@ -196,11 +344,11 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
     sRect.top--;
     pcOld->SetRect(&sRect);
     m_cBlock.BringToFront(psBtn->m_iBlock);
-    SWinColor sColor(0x46, 0x46, 0x46);
+    SWinColor sColor(OFF_COLOR);
     for (int i = 0; i < (int)m_cGroups.GetCount(); i++) {
       if (i != iBtn) m_cText.SetColor(m_cGroups[i].m_iLine, &sColor);
     }
-    sColor.Set(0x5D, 0x88, 0xCE);
+    sColor.Set(ON_COLOR);
     m_cText.SetColor(psBtn->m_iLine, &sColor);
     m_pcKeyMgr->ShowGroup(psBtn->m_iGroup);
   } else if ((pcBtn->GetTag() & CTRLBTN_KIND) == CTRLBTN_ACTION) {
@@ -210,11 +358,11 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
       if (bDown) {
         m_cStatus.RemoveRows(0);
         g_pcScene->SaveKeymap(0);
-        m_cText.SetColor(psBtn->m_iLine, &SWinColor(0, 0xFF, 0));
+        m_cText.SetColor(psBtn->m_iLine, &SWinColor(BTN_ON_COLOR));
         CStr cText;
         cText.Format("Keymap saved (.\\%s\\%s.kmp)...", g_cLoginInfo.GetName(),
                      g_cLoginInfo.GetName());
-        m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
+        m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
       } else
         m_cText.SetColor(psBtn->m_iLine,
                          bInside ? &m_sHintColor : &m_sOffColor);
@@ -222,7 +370,8 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
       if (bDown) {
         m_cStatus.RemoveRows(0);
         m_pcKeyMgr->RestoreDefaults();
-        m_cStatus.SetCell(0, 0, "Default mappings restored", 0, &m_sTextColor);
+        m_cStatus.SetCell(0, 0u, "Default mappings restored", 0u,
+                          &m_sTextColor);
         m_pcKeyMgr->ShowGroup(m_cGroups[m_iGroup].m_iGroup);
       } else
         m_cText.SetColor(psBtn->m_iLine,
@@ -232,30 +381,30 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
     if (pcBtn->m_sRef.m_iId == m_cRowBtns[CTRLROW_DUPLICATE].m_pcBtn->GetId()) {
       DuplicateKey(pcBtn->GetTag());
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DUPLICATE].m_iIcon,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DUPLICATE].m_iBack,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
     } else if (pcBtn->m_sRef.m_iId ==
                m_cRowBtns[CTRLROW_DELETE].m_pcBtn->GetId()) {
       DeleteKey(pcBtn->GetTag());
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DELETE].m_iIcon,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DELETE].m_iBack,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
     } else if (pcBtn->m_sRef.m_iId ==
                m_cRowBtns[CTRLROW_UNMAP].m_pcBtn->GetId()) {
       UnmapKey(pcBtn->GetTag());
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_UNMAP].m_iIcon,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_UNMAP].m_iBack,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
     } else if (pcBtn->m_sRef.m_iId ==
                m_cRowBtns[CTRLROW_DEFAULT].m_pcBtn->GetId()) {
       RestoreKey(pcBtn->GetTag());
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DEFAULT].m_iIcon,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
       m_cBtnBlock.SetColor(m_cRowBtns[CTRLROW_DEFAULT].m_iBack,
-                           &SWinColor(0xFF, 0, 0));
+                           &SWinColor(BTN_DOWN_COLOR));
     }
   }
 }
@@ -267,11 +416,12 @@ void CCtrlCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
     Layout();
   else if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_GROUP) {
     SCtrlGroupBtn* psBtn = &m_cGroups[pcRef->m_dwTag & CTRLBTN_INDEX];
-    m_cBlock.SetFrame(psBtn->m_iBlock, psScreen, &SWinPoint(6, 6));
+    m_cBlock.SetFrame(psBtn->m_iBlock, psScreen,
+                      &SWinPoint(GROUP_CORNER, GROUP_CORNER));
     SRect sText;
-    sText.SetPosSize(psScreen->left, psScreen->top + 6,
-                     psScreen->GetWidth() - 6, 17);
-    sText.left += 9;
+    sText.SetPosSize(psScreen->left, psScreen->top + GROUP_CORNER,
+                     psScreen->GetWidth() - GROUP_CORNER, GROUP_TEXT_HEIGHT);
+    sText.left += GROUP_TEXT_LEFT;
     sText.top++;
     m_cText.SetRect(psBtn->m_iLine, &sText);
   } else if (pcRef->m_iId != m_cEdit.GetId() &&
@@ -292,7 +442,8 @@ void CCtrlCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
 // ?OnSlide@CCtrlCfgWin@@UAEXHHPAUSRect@@@Z
 void CCtrlCfgWin::OnSlide(int iId, int iPos, SRect* psThumb) {
   m_cEdit.Show(false);
-  m_cBlock.SetFrame(m_iThumb, psThumb, &SWinPoint(3, 4));
+  m_cBlock.SetFrame(m_iThumb, psThumb,
+                    &SWinPoint(THUMB_CORNER_WIDTH, THUMB_CORNER_HEIGHT));
   HideRowButtons();
 }
 
@@ -328,22 +479,23 @@ void CCtrlCfgWin::OnEnter(int iId, CStr* pcText) {
     CVarArray<CKeyInfo*> cSame(true);
     int iSame = m_pcKeyMgr->FindSame(&cKey, KEYCMP_BINDING, &cSame);
     if (iSame > 1) {
-      m_cStatus.SetCell(0, 0, "...", 0, &m_sTextColor);
+      m_cStatus.SetCell(0, 0u, "...", 0u, &m_sTextColor);
       m_cStatus.RemoveRows(1);
       CStr cText;
       cText.Format("Multiple Trigger Asignments (%s):", pcText->Str());
-      m_cStatus.SetCell(1, 0, cText, 0, &m_sTextColor);
+      m_cStatus.SetCell(1, 0u, cText, 0u, &m_sTextColor);
       for (int i = 0; i < iSame; i++)
-        m_cStatus.SetCell(i + 2, 0, cSame[i]->m_sData.acDesc, 0, &m_sListColor);
+        m_cStatus.SetCell(i + SAME_FIRST_ROW, 0u, cSame[i]->m_sData.acDesc, 0u,
+                          &m_sListColor);
     } else {
-      int iRow = m_cKeys.FindRow(1, m_cEdit.GetTag());
+      int iRow = m_cKeys.FindRow(KEYCOL_TRIGGER, m_cEdit.GetTag());
       SWinTableCell* pcCell = m_cKeys.FindCell(iRow, 0);
       if (pcCell) {
         CStr cText;
         cText.Format("Trigger changed (%s) : %s", pcCell->m_cText.Str(),
                      pcText->Str());
-        m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
-        m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
+        m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
+        m_cStatus.SetCell(1, 0u, NULL, 0u, &m_sDimColor);
       }
     }
     m_cEdit.Show(false);
@@ -358,17 +510,17 @@ void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn) {
     if (iId == m_cKeys.GetId()) {
       PlaceRowButtons(iIndex);
       bool bShow = false;
-      for (unsigned int i = 0; i < m_cRowBtns.GetCount(); i++) {
+      for (unsigned int i = 0u; i < m_cRowBtns.GetCount(); i++) {
         switch (i) {
           case CTRLROW_UNMAP:
           case CTRLROW_DEFAULT:
             bShow = pcCell->m_iCol == 1 && bOn;
             break;
           case CTRLROW_DELETE:
-            bShow = pcCell->m_iCol == 0 && bOn;
+            bShow = pcCell->m_iCol == KEYCOL_ACTION && bOn;
             break;
           case CTRLROW_DUPLICATE:
-            bShow = pcCell->m_iCol == 0 && bOn;
+            bShow = pcCell->m_iCol == KEYCOL_ACTION && bOn;
             break;
         }
         m_cRowBtns[i].m_pcBtn->Show(bShow);
@@ -382,7 +534,7 @@ void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn) {
         }
       }
     }
-  } else if (iRow == -2)
+  } else if (iRow == TABLEROW_LEFT_TABLE)
     HideRowButtons();
 }
 
@@ -400,15 +552,15 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell,
 #line 613
       AOA_ASSERT(psScreenRect);
       SRect sRect = *psScreenRect;
-      sRect.top += 2;
+      sRect.top += EDIT_TOP_GAP;
       m_cEdit.SetRect(&sRect);
       m_cEdit.SetTag(pcCell->m_dwData);
       m_pcKeyMgr->SetHelpBox(&m_cEdit);
       if (m_bShowHint) {
-        m_cStatus.SetCell(0, 0,
+        m_cStatus.SetCell(0, 0u,
                           "Hint: You must hit the <Enter> key to apply a "
                           "change or <Esc> to discard a change.",
-                          0, &m_sWarnColor);
+                          0u, &m_sWarnColor);
         m_bShowHint = false;
       }
     } else if (pcMouse->m_sRight.m_bPressed)
@@ -424,166 +576,177 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
 #line 642
   AOA_ASSERT(m_uTextureID);
   m_cText.Setup(g_pcGfx);
-  m_cEdit.Setup(g_pcGfx, m_uTextureID, &SRect(0x70, 0x70, 0x7F, 0x7F),
+  m_cEdit.Setup(g_pcGfx, m_uTextureID, &SRect(TEX_CARET),
                 &SWinPoint(TEX_SIZE, TEX_SIZE));
-  m_cEdit.SetColors(&SWinColor(0xFF, 0xFF, 0xFF), &SWinColor(0x80, 0x80, 0x80));
+  m_cEdit.SetColors(&SWinColor(EDIT_TEXT_COLOR), &SWinColor(EDIT_BACK_COLOR));
 
   int iWidth = pc3D->m_pTarget->m_dwSurfWidth;
   int iHeight = pc3D->m_pTarget->m_dwSurfHeight;
   SRect sKeys;
-  sKeys.bottom = iWidth * 250 / LAYOUT_WIDTH;
-  int iActionWidth = iWidth * 535 / LAYOUT_WIDTH;
+  sKeys.bottom = iWidth * KEYS_BOTTOM_SPACE / KEYS_LAYOUT_WIDTH;
+  int iActionWidth = iWidth * ACTION_COL_WIDTH / KEYS_LAYOUT_WIDTH;
 
   SRect sTopLeft, sBottomLeft, sTopRight, sBottomRight, sTop, sBottom, sLeft,
       sRight;
-  sTopLeft.SetPosSize(0, 0, 8, 8);
-  sBottomLeft.SetPosSize(0, 0x4A, 8, 8);
-  sTopRight.SetPosSize(8, 0, -8, 8);
-  sBottomRight.SetPosSize(8, 0x4A, -8, 8);
-  sTop.SetPosSize(9, 0, 64, 8);
-  sBottom.SetPosSize(9, 8, 64, -8);
-  sLeft.SetPosSize(0, 9, 8, 64);
-  sRight.SetPosSize(8, 9, -8, 64);
-  m_iFrame = m_cBlock.AddFrame(8, 0);
+  sTopLeft.SetPosSize(TEX_KEYS_TOPLEFT);
+  sBottomLeft.SetPosSize(TEX_KEYS_BOTTOMLEFT);
+  sTopRight.SetPosSize(TEX_KEYS_TOPRIGHT);
+  sBottomRight.SetPosSize(TEX_KEYS_BOTTOMRIGHT);
+  sTop.SetPosSize(TEX_KEYS_TOP);
+  sBottom.SetPosSize(TEX_KEYS_BOTTOM);
+  sLeft.SetPosSize(TEX_KEYS_LEFT);
+  sRight.SetPosSize(TEX_KEYS_RIGHT);
+  m_iFrame = m_cBlock.AddFrame(FULL_FRAME_PARTS, 0);
   m_cBlock.SetFrameTex(m_iFrame, &sTopLeft, &sBottomLeft, &sTopRight,
                        &sBottomRight, &sTop, &sBottom, &sLeft, &sRight,
                        TEX_SIZE, TEX_SIZE);
 
   SRect sRect;
-  sKeys.Set(2, 0x5E, iWidth - 0x15, iHeight - sKeys.bottom - 0x56);
+  sKeys.Set(KEYS_LEFT, KEYS_TOP, iWidth - KEYS_RIGHT_SPACE,
+            iHeight - sKeys.bottom - KEYS_TOP_SPACE);
   sRect = sKeys;
-  m_uRows = (sRect.bottom - 13) / ROW_HEIGHT;
-  sRect.bottom = m_uRows * ROW_HEIGHT + 0x68;
-  m_cKeys.SetMargins(8, 8, 8, 8);
+  m_uRows = (sRect.bottom - KEYS_END_SPACE) / ROW_HEIGHT;
+  sRect.bottom = m_uRows * ROW_HEIGHT + KEYS_BORDERS;
+  m_cKeys.SetMargins(KEYS_BORDER, KEYS_BORDER, KEYS_BORDER, KEYS_BORDER);
   m_cKeys.SetRect(&sRect);
 
-  sRect.top = sRect.bottom + 5;
-  sRect.bottom = iHeight - (iWidth * 55 >> 10);
-  sRect.left += 8;
-  sRect.right = sRect.left + (iWidth * 630 >> 10);
+  sRect.top = sRect.bottom + STATUS_TOP_GAP;
+  sRect.bottom = iHeight - (iWidth * STATUS_BOTTOM_SPACE >> LAYOUT_SHIFT);
+  sRect.left += KEYS_BORDER;
+  sRect.right = sRect.left + (iWidth * STATUS_WIDTH >> LAYOUT_SHIFT);
   m_cStatus.SetRect(&sRect);
   int iBlock = m_cBlock.AddRects(1, 0);
   m_cBlock.SetRect(iBlock, &sRect);
-  m_cBlock.SetColor(iBlock, &SWinColor(0x80, 0x80, 0x80));
+  m_cBlock.SetColor(iBlock, &SWinColor(STATUS_BACK_COLOR));
   SRect sTex;
-  sTex.SetPosSize(13, 0x29, 17, 15);
+  sTex.SetPosSize(TEX_PLAIN_BACK);
   m_cBlock.SetTex(iBlock, &sTex, TEX_SIZE, TEX_SIZE);
-  m_cStatus.SetMargins(5, 5, 5, 5);
-  m_cStatus.SetRowGap(3);
+  m_cStatus.SetMargins(STATUS_MARGIN, STATUS_MARGIN, STATUS_MARGIN,
+                       STATUS_MARGIN);
+  m_cStatus.SetRowGap(STATUS_ROW_GAP);
   m_cStatus.AddColumn("Messages", sRect.GetWidth(), 0);
-  m_cStatus.SetCell(0, 0,
+  m_cStatus.SetCell(0, 0u,
                     "Hint: Left click over 'Trigger' item to change mapping.",
-                    0, &m_sWarnColor);
+                    0u, &m_sWarnColor);
   m_iHintRow = m_cStatus.GetLinesInView() - 1;
-  m_cStatus.SetCell(m_iHintRow, 0, NULL, 0, &m_sHintColor);
+  m_cStatus.SetCell(m_iHintRow, 0u, NULL, 0u, &m_sHintColor);
 
   iBlock = m_cBlock.AddRects(1, 0);
-  sRect.left = sRect.right + 10;
-  sRect.right = m_cKeys.m_sScreen.right - 8;
+  sRect.left = sRect.right + STATUS_RIGHT_GAP;
+  sRect.right = m_cKeys.m_sScreen.right - KEYS_BORDER;
   m_cBlock.SetRect(iBlock, &sRect);
   m_cBlock.SetTex(iBlock, &sTex, TEX_SIZE, TEX_SIZE);
-  m_cBlock.SetColor(iBlock, &SWinColor(0x5A, 0x5A, 0x5A));
+  m_cBlock.SetColor(iBlock, &SWinColor(ACTIONS_BACK_COLOR));
 
   SRect sMiddle;
   SCtrlActionBtn* psBtn = &m_cActions[CTRLACTION_DEFAULTS];
-  psBtn->m_iBlock = m_cBlock.AddFrame(3, 0);
-  sMiddle.SetPosSize(0x5C, 0x26, 31, 31);
-  sLeft.SetPosSize(0x3C, 0x26, 9, 31);
-  sRight.SetPosSize(0x47, 0x26, 9, 31);
+  psBtn->m_iBlock = m_cBlock.AddFrame(ACTION_FRAME_PARTS, 0);
+  sMiddle.SetPosSize(TEX_ACTION_MIDDLE);
+  sLeft.SetPosSize(TEX_ACTION_LEFT);
+  sRight.SetPosSize(TEX_ACTION_RIGHT);
   m_cBlock.SetFrameTex(psBtn->m_iBlock, &sMiddle, &sLeft, &sRight, TEX_SIZE,
                        TEX_SIZE);
-  psBtn->m_iLine = m_cText.Add("Restore Defaults", 0, 5, NULL, &m_sOffColor);
+  psBtn->m_iLine = m_cText.Add("Restore Defaults", 0u, DXFONT_MEDIUM_SANS, NULL,
+                               &m_sOffColor);
   SWinPoint sSize;
   sSize.Set(m_cText.GetSize(psBtn->m_iLine)->x,
             m_cText.GetSize(psBtn->m_iLine)->y);
-  int iBtnWidth = sSize.x + 28;
+  int iBtnWidth = sSize.x + ACTION_TEXT_SPACE;
   psBtn->m_iWidth = iBtnWidth;
   // an old variable takes the left edge: a new one would swap the operands of
   // the width sum
-  iBlock = m_cKeys.m_sWindow.right - iBtnWidth - 15;
-  sRect.SetPosSize(iBlock, m_cKeys.m_sWindow.bottom + 10, iBtnWidth, 31);
+  iBlock = m_cKeys.m_sWindow.right - iBtnWidth - ACTION_RIGHT_GAP;
+  sRect.SetPosSize(iBlock, m_cKeys.m_sWindow.bottom + ACTIONS_TOP_GAP,
+                   iBtnWidth, ACTION_HEIGHT);
   psBtn->m_pcBtn->SetRect(&sRect);
-  m_cBlock.SetFrame(psBtn->m_iBlock, &sRect, &SWinPoint(9, 9));
-  sRect.left += 14;
-  sRect.top += 8;
+  m_cBlock.SetFrame(psBtn->m_iBlock, &sRect,
+                    &SWinPoint(ACTION_CORNER, ACTION_CORNER));
+  sRect.left += ACTION_TEXT_LEFT;
+  sRect.top += ACTION_TEXT_TOP;
   m_cText.SetRect(psBtn->m_iLine, &sRect);
 
   psBtn = &m_cActions[CTRLACTION_SAVE];
-  psBtn->m_iBlock = m_cBlock.AddFrame(3, 0);
+  psBtn->m_iBlock = m_cBlock.AddFrame(ACTION_FRAME_PARTS, 0);
   m_cBlock.SetFrameTex(psBtn->m_iBlock, &sMiddle, &sLeft, &sRight, TEX_SIZE,
                        TEX_SIZE);
-  psBtn->m_iLine = m_cText.Add("Save Changes", 0, 5, NULL, &m_sOffColor);
+  psBtn->m_iLine =
+      m_cText.Add("Save Changes", 0u, DXFONT_MEDIUM_SANS, NULL, &m_sOffColor);
   sSize.Set(m_cText.GetSize(psBtn->m_iLine)->x,
             m_cText.GetSize(psBtn->m_iLine)->y);
-  iBtnWidth = sSize.x + 28;
+  iBtnWidth = sSize.x + ACTION_TEXT_SPACE;
   psBtn->m_iWidth = iBtnWidth;
-  sRect.SetPosSize(m_cKeys.m_sWindow.right - iBtnWidth - 15, sRect.bottom + 5,
-                   iBtnWidth, 31);
+  sRect.SetPosSize(m_cKeys.m_sWindow.right - iBtnWidth - ACTION_RIGHT_GAP,
+                   sRect.bottom + ACTIONS_GAP, iBtnWidth, ACTION_HEIGHT);
   psBtn->m_pcBtn->SetRect(&sRect);
-  m_cBlock.SetFrame(psBtn->m_iBlock, &sRect, &SWinPoint(9, 9));
-  sRect.left += 14;
-  sRect.top += 8;
+  m_cBlock.SetFrame(psBtn->m_iBlock, &sRect,
+                    &SWinPoint(ACTION_CORNER, ACTION_CORNER));
+  sRect.left += ACTION_TEXT_LEFT;
+  sRect.top += ACTION_TEXT_TOP;
   m_cText.SetRect(psBtn->m_iLine, &sRect);
 
-  m_iRowBacks = m_cBlock.AddRects(m_uRows * 3, 0);
+  m_iRowBacks = m_cBlock.AddRects(m_uRows * ROW_BACKS, 0);
   m_cSlider.SetPage(m_uRows);
   SRect sTex1, sTex2, sTex3;
-  sTex1.SetPosSize(10, 10, 31, 24);
-  sTex2.SetPosSize(0x28, 10, -29, 24);
-  sTex3.SetPosSize(0x2A, 10, 10, 24);
+  sTex1.SetPosSize(TEX_ROW_ACTION);
+  sTex2.SetPosSize(TEX_ROW_TRIGGER);
+  sTex3.SetPosSize(TEX_ROW_BUTTONS);
   int iLeftBack = m_iRowBacks;
   int iMidBack = m_iRowBacks + m_uRows;
-  int iRightBack = m_iRowBacks + m_uRows * 2;
+  int iRightBack = m_iRowBacks + m_uRows * 2u;
   unsigned int i;
-  for (i = 0; i < m_uRows; i++) {
+  for (i = 0u; i < m_uRows; i++) {
     m_cBlock.SetTex(iLeftBack + i, &sTex1, TEX_SIZE, TEX_SIZE);
     m_cBlock.SetTex(iMidBack + i, &sTex2, TEX_SIZE, TEX_SIZE);
     m_cBlock.SetTex(iRightBack + i, &sTex3, TEX_SIZE, TEX_SIZE);
   }
 
-  sRect.SetPosSize(iWidth * 38 >> 10, iWidth * 27 >> 10, 100, 24);
-  m_cText.Add("Actions", 0, 4, &sRect, &m_sTextColor);
+  sRect.SetPosSize(iWidth * HEADING_LEFT >> LAYOUT_SHIFT,
+                   iWidth * HEADING_TOP >> LAYOUT_SHIFT, HEADING_WIDTH,
+                   HEADING_HEIGHT);
+  m_cText.Add("Actions", 0u, DXFONT_LARGE_SANS, &sRect, &m_sTextColor);
   sRect.top = sRect.bottom;
-  sRect.bottom += 16;
-  sRect.right = sRect.left + 256;
-  m_cText.Add("(description of event triggered by input)", 0, 2, &sRect,
-              &SWinColor(0x40, 0x40, 0x53));
+  sRect.bottom += HEADING_NOTE_HEIGHT;
+  sRect.right = sRect.left + HEADING_NOTE_WIDTH;
+  m_cText.Add("(description of event triggered by input)", 0u, DXFONT_SMALL,
+              &sRect, &SWinColor(NOTE_COLOR));
   sRect.SetPosSize(
-      (iWidth * 19 >> 10) + m_cKeys.m_sScreen.left + iActionWidth + 13,
-      iWidth * 27 >> 10, 100, 24);
-  m_cText.Add("Triggers", 0, 4, &sRect, &m_sTextColor);
+      (iWidth * TRIGGER_HEADING_LEFT >> LAYOUT_SHIFT) + m_cKeys.m_sScreen.left +
+          iActionWidth + TRIGGER_HEADING_SPACE,
+      iWidth * HEADING_TOP >> LAYOUT_SHIFT, HEADING_WIDTH, HEADING_HEIGHT);
+  m_cText.Add("Triggers", 0u, DXFONT_LARGE_SANS, &sRect, &m_sTextColor);
   sRect.top = sRect.bottom;
-  sRect.bottom += 16;
-  sRect.right = sRect.left + 256;
-  m_cText.Add("(input combination keys/joystick)", 0, 2, &sRect,
-              &SWinColor(0x40, 0x40, 0x53));
+  sRect.bottom += HEADING_NOTE_HEIGHT;
+  sRect.right = sRect.left + HEADING_NOTE_WIDTH;
+  m_cText.Add("(input combination keys/joystick)", 0u, DXFONT_SMALL, &sRect,
+              &SWinColor(NOTE_COLOR));
 
-  int iIndent = iWidth * 12 >> 10;
+  int iIndent = iWidth * CELL_INDENT >> LAYOUT_SHIFT;
   m_cKeys.AddColumn("Action", iActionWidth, 0);
-  m_cKeys.SetColumnIndent(0, iIndent);
-  m_cKeys.SetColumnColor(0, &SWinColor(0xBE, 0xC8, 0xB2));
-  m_cKeys.AddColumn(
-      "Trigger",
-      m_cKeys.m_sInner.right - m_cKeys.m_sInner.left - iActionWidth - 69, 1);
-  m_cKeys.SetColumnHover(1, true);
-  m_cKeys.SetColumnIndent(1, iIndent);
-  m_cKeys.SetColumnColor(1, &SWinColor(0xBC, 0x9F, 0x81));
-  m_cKeys.SetRowHeight(24);
-  m_cKeys.SetRowGap(6);
-  m_cKeys.m_iTextY = 5;
+  m_cKeys.SetColumnIndent(KEYCOL_ACTION, iIndent);
+  m_cKeys.SetColumnColor(KEYCOL_ACTION, &SWinColor(ACTION_COL_COLOR));
+  m_cKeys.AddColumn("Trigger",
+                    m_cKeys.m_sInner.right - m_cKeys.m_sInner.left -
+                        iActionWidth - KEYS_BOTH_SPACE,
+                    1);
+  m_cKeys.SetColumnHover(KEYCOL_TRIGGER, true);
+  m_cKeys.SetColumnIndent(KEYCOL_TRIGGER, iIndent);
+  m_cKeys.SetColumnColor(KEYCOL_TRIGGER, &SWinColor(TRIGGER_COL_COLOR));
+  m_cKeys.SetRowHeight(ROW_HEIGHT - ROW_GAP);
+  m_cKeys.SetRowGap(ROW_GAP);
+  m_cKeys.m_iTextY = KEYS_TEXT_TOP;
 
   m_iTrack = m_cBlock.AddRects(1, 0);
-  sTex1.SetPosSize(0x25, 0x29, 16, 16);
+  sTex1.SetPosSize(TEX_TRACK);
   m_cBlock.SetTex(m_iTrack, &sTex1, TEX_SIZE, TEX_SIZE);
-  m_iThumb = m_cBlock.AddFrame(8, 0);
-  sTopLeft.SetPosSize(0x5C, 0, 3, 4);
-  sBottomLeft.SetPosSize(0x5C, 0x1B, 3, 4);
-  sTopRight.SetPosSize(0x67, 0, 3, 4);
-  sBottomRight.SetPosSize(0x67, 0x1B, 3, 4);
-  sTop.SetPosSize(0x5F, 0, 8, 4);
-  sBottom.SetPosSize(0x5F, 0x1B, 8, 4);
-  sLeft.SetPosSize(0x5C, 4, 3, 23);
-  sRight.SetPosSize(0x67, 4, 3, 23);
+  m_iThumb = m_cBlock.AddFrame(FULL_FRAME_PARTS, 0);
+  sTopLeft.SetPosSize(TEX_THUMB_TOPLEFT);
+  sBottomLeft.SetPosSize(TEX_THUMB_BOTTOMLEFT);
+  sTopRight.SetPosSize(TEX_THUMB_TOPRIGHT);
+  sBottomRight.SetPosSize(TEX_THUMB_BOTTOMRIGHT);
+  sTop.SetPosSize(TEX_THUMB_TOP);
+  sBottom.SetPosSize(TEX_THUMB_BOTTOM);
+  sLeft.SetPosSize(TEX_THUMB_LEFT);
+  sRight.SetPosSize(TEX_THUMB_RIGHT);
   m_cBlock.SetFrameTex(m_iThumb, &sTopLeft, &sBottomLeft, &sTopRight,
                        &sBottomRight, &sTop, &sBottom, &sLeft, &sRight,
                        TEX_SIZE, TEX_SIZE);
@@ -594,27 +757,28 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
   AddGroup("Targetting", KEYGROUP_TARGETING);
   AddGroup("Communication", KEYGROUP_COMM);
   AddGroup("Other", KEYGROUP_DISPLAY | KEYGROUP_OTHER);
-  m_cBlock.BringToFront(m_cGroups[0].m_iBlock);
+  m_cBlock.BringToFront(m_cGroups[0u].m_iBlock);
 
   CKeyMgr* pcKeyMgr = g_pcScene->m_pcKeyMgr;
 #line 1227
   AOA_ASSERT(pcKeyMgr);
   m_pcKeyMgr = pcKeyMgr;
   pcKeyMgr->AddView(this);
-  pcKeyMgr->ShowGroup(1);
+  pcKeyMgr->ShowGroup(KEYGROUP_MOVEMENT);
 
   m_cRowBtns.SetSize(CTRLROW_COUNT);
-  for (i = 0; i < m_cRowBtns.GetCount(); i++) {
+  for (i = 0u; i < m_cRowBtns.GetCount(); i++) {
     SCtrlRowBtn* psRowBtn = &m_cRowBtns[i];
-    psRowBtn->SetRects(m_cBtnBlock.AddRects(2, 0));
+    psRowBtn->SetRects(m_cBtnBlock.AddRects(ICON_PARTS, 0));
     psRowBtn->m_iIndex = i;
     psRowBtn->m_pcBtn = new CWinBtn(NULL);
     AddChild(psRowBtn->m_pcBtn, true);
     psRowBtn->m_pcBtn->AddListener(this, this);
     psRowBtn->m_pcBtn->Show(false);
-    sTex.SetPosSize(0x12, 0x70, 22, 15);
+    sTex.SetPosSize(TEX_ROW_BTN);
     m_cBtnBlock.SetTex(psRowBtn->m_iBack, &sTex, TEX_SIZE, TEX_SIZE);
-    sTex.SetPosSize(i * 12 + 0x29, 0x70, 11, 15);
+    sTex.SetPosSize(i * TEX_ROW_ICONS_STEP + TEX_ROW_ICONS_X, TEX_ROW_ICON_Y,
+                    TEX_ROW_ICON_SIZE);
     m_cBtnBlock.SetTex(psRowBtn->m_iIcon, &sTex, TEX_SIZE, TEX_SIZE);
   }
 }
@@ -622,41 +786,43 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D) {
 // FUNCTION: AOA_2_8_0 0x4648E0
 // ?AddGroup@CCtrlCfgWin@@QAEXPBDH@Z
 void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup) {
-  int iX = 2;
-  for (unsigned int i = 0; i < m_cGroups.GetCount(); i++)
-    iX += m_cGroups[i].m_iWidth - 5;
-  int iBtn = m_cGroups.Add(1, NULL);
+  int iX = KEYS_LEFT;
+  for (unsigned int i = 0u; i < m_cGroups.GetCount(); i++)
+    iX += m_cGroups[i].m_iWidth - GROUP_OVERLAP;
+  int iBtn = m_cGroups.Add(1u, NULL);
   SCtrlGroupBtn* psBtn = &m_cGroups[iBtn];
   psBtn->m_iGroup = iGroup;
-  psBtn->m_iBlock = m_cBlock.AddFrame(4, 0);
-  SWinColor sColor(0xD2, 0xB1, 0x8F);
+  psBtn->m_iBlock = m_cBlock.AddFrame(GROUP_FRAME_PARTS, 0);
+  SWinColor sColor(GROUP_ON_COLOR);
   int iOn = 1;
-  int iTexX = 0x35;
-  int iTexY = 0x4E;
+  int iTexX = TEX_GROUP_ON_X;
+  int iTexY = TEX_GROUP_ON_Y;
   if (iBtn > 0) {
-    iTexX = 0x3C;
-    iTexY = 0x55;
-    sColor.Set(0x46, 0x46, 0x46);
+    iTexX = TEX_GROUP_OFF_X;
+    iTexY = TEX_GROUP_OFF_Y;
+    sColor.Set(OFF_COLOR);
     iOn = 0;
   }
   SRect sLeft, sTop, sRight, sBottom;
-  sLeft.SetPosSize(9, iTexY, 76, 6);
-  sTop.SetPosSize(9, 0, 64, 6);
-  sRight.SetPosSize(iTexX, 10, 6, 24);
-  sBottom.SetPosSize(iTexX + 6, 10, -6, 24);
+  sLeft.SetPosSize(TEX_GROUP_LEFT_X, iTexY, TEX_GROUP_LEFT_SIZE);
+  sTop.SetPosSize(TEX_GROUP_TOP);
+  sRight.SetPosSize(iTexX, TEX_GROUP_SIDE_Y, TEX_GROUP_SIDE_WIDTH,
+                    TEX_GROUP_SIDE_HEIGHT);
+  sBottom.SetPosSize(iTexX + TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_Y,
+                     -TEX_GROUP_SIDE_WIDTH, TEX_GROUP_SIDE_HEIGHT);
   m_cBlock.SetFrameTex(psBtn->m_iBlock, &sLeft, &sTop, &sRight, &sBottom,
                        TEX_SIZE, TEX_SIZE);
-  int iLine = m_cText.Add(pcText, 0, 0, NULL, &sColor);
+  int iLine = m_cText.Add(pcText, 0u, DXFONT_BANK_GOTHIC, NULL, &sColor);
   psBtn->m_iLine = iLine;
   SWinPoint* psSize = m_cText.GetSize(iLine);
-  psBtn->m_iWidth = 80;
-  if (psSize) psBtn->m_iWidth = psSize->x + 16;
+  psBtn->m_iWidth = GROUP_DEFAULT_WIDTH;
+  if (psSize) psBtn->m_iWidth = psSize->x + GROUP_TEXT_SPACE;
   SRect sRect;
   m_cKeys.GetInnerScreenRect(&sRect);
   sRect.left += iX;
   sRect.right = sRect.left + psBtn->m_iWidth;
   sRect.bottom = sRect.top - 1;
-  sRect.top = sRect.bottom - iOn - 24;
+  sRect.top = sRect.bottom - iOn - GROUP_HEIGHT;
   CWinBtn* pcBtn = new CWinBtn(NULL);
   psBtn->m_pcBtn = pcBtn;
   AddChild(pcBtn, true);
@@ -669,37 +835,37 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup) {
 // FUNCTION: AOA_2_8_0 0x464C40
 // ?PlaceRowButtons@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::PlaceRowButtons(int iRow) {
-  SRect* psAction = m_cKeys.GetCellRect(iRow, 0);
+  SRect* psAction = m_cKeys.GetCellRect(iRow, KEYCOL_ACTION);
   if (!psAction) return;
-  SRect* psTrigger = m_cKeys.GetCellRect(iRow, 1);
+  SRect* psTrigger = m_cKeys.GetCellRect(iRow, KEYCOL_TRIGGER);
   if (!psTrigger) return;
-  for (unsigned int i = 0; i < m_cRowBtns.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cRowBtns.GetCount(); i++) {
     SCtrlRowBtn* psBtn = &m_cRowBtns[i];
     int iX;
     switch (i) {
       case CTRLROW_UNMAP:
-        iX = psTrigger->right - 25;
+        iX = psTrigger->right - UNMAP_RIGHT;
         break;
       case CTRLROW_DEFAULT:
-        iX = psTrigger->right - 50;
+        iX = psTrigger->right - DEFAULT_RIGHT;
         break;
       case CTRLROW_DELETE:
-        iX = psAction->right - 35;
+        iX = psAction->right - DELETE_RIGHT;
         break;
       case CTRLROW_DUPLICATE:
-        iX = psAction->right - 60;
+        iX = psAction->right - DUPLICATE_RIGHT;
         break;
     }
     SRect sRect;
     sRect.left = iX;
-    sRect.top = psAction->top + 4;
-    sRect.right = sRect.left + 21;
-    sRect.bottom = sRect.top + 14;
+    sRect.top = psAction->top + ROW_BTN_TOP;
+    sRect.right = sRect.left + ROW_BTN_WIDTH;
+    sRect.bottom = sRect.top + ROW_BTN_HEIGHT;
     psBtn->m_pcBtn->SetRect(&sRect);
     m_cBtnBlock.SetRect(psBtn->m_iBack, &sRect);
-    sRect.left += 5;
-    sRect.right = sRect.left + 10;
-    sRect.bottom = sRect.top + 14;
+    sRect.left += ROW_ICON_LEFT;
+    sRect.right = sRect.left + ROW_ICON_WIDTH;
+    sRect.bottom = sRect.top + ROW_BTN_HEIGHT;
     m_cBtnBlock.SetRect(psBtn->m_iIcon, &sRect);
   }
 }
@@ -707,7 +873,7 @@ void CCtrlCfgWin::PlaceRowButtons(int iRow) {
 // FUNCTION: AOA_2_8_0 0x464D80
 // ?DuplicateKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DuplicateKey(int iRow) {
-  unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
+  unsigned long uAction = m_cKeys.GetCellData(iRow, KEYCOL_ACTION);
 #line 967
   AOA_ASSERT(uAction);
   CKeyInfo cKey(0);
@@ -718,23 +884,24 @@ void CCtrlCfgWin::DuplicateKey(int iRow) {
   cKey.SetDescription(*pcDesc);
   if (!m_pcKeyMgr->AddKey(cKey)) {
     if (m_pcKeyMgr->Find(cKey, KEYCMP_ALL))
-      m_cStatus.SetCell(0, 0, "Unmapped Action already exists.", 0,
+      m_cStatus.SetCell(0, 0u, "Unmapped Action already exists.", 0u,
                         &m_sTextColor);
     else
-      m_cStatus.SetCell(0, 0, "Unable to duplicate action.", 0, &m_sTextColor);
+      m_cStatus.SetCell(0, 0u, "Unable to duplicate action.", 0u,
+                        &m_sTextColor);
     return;
   }
-  m_cStatus.SetCell(0, 0, "Action duplicated.", 0, &m_sTextColor);
-  m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
+  m_cStatus.SetCell(0, 0u, "Action duplicated.", 0u, &m_sTextColor);
+  m_cStatus.SetCell(1, 0u, NULL, 0u, &m_sDimColor);
 }
 
 // FUNCTION: AOA_2_8_0 0x464F20
 // ?DeleteKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DeleteKey(int iRow) {
-  unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
+  unsigned long uAction = m_cKeys.GetCellData(iRow, KEYCOL_ACTION);
 #line 998
   AOA_ASSERT(uAction);
-  int iKeyId = m_cKeys.GetCellData(iRow, 1);
+  int iKeyId = m_cKeys.GetCellData(iRow, KEYCOL_TRIGGER);
   CKeyInfo* pcKey = m_pcKeyMgr->FindById(iKeyId);
   if (pcKey) {
     if (m_pcKeyMgr->FindSame(pcKey, KEYCMP_ACTION, NULL) > 1) {
@@ -744,22 +911,22 @@ void CCtrlCfgWin::DeleteKey(int iRow) {
       CStr cText;
       cText.Format("Key Deleted (%s)", pcDesc->Str());
       m_pcKeyMgr->RemoveKey(pcKey);
-      m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
+      m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
     } else
-      m_cStatus.SetCell(0, 0,
+      m_cStatus.SetCell(0, 0u,
                         "Cannot remove only key (at least one Action must "
                         "exist for each item)",
-                        0, &m_sTextColor);
-    m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
+                        0u, &m_sTextColor);
+    m_cStatus.SetCell(1, 0u, NULL, 0u, &m_sDimColor);
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x4650B0
 // ?UnmapKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::UnmapKey(int iRow) {
-  unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
+  unsigned long uAction = m_cKeys.GetCellData(iRow, KEYCOL_ACTION);
   AOA_ASSERT(uAction);
-  int iKeyId = m_cKeys.GetCellData(iRow, 1);
+  int iKeyId = m_cKeys.GetCellData(iRow, KEYCOL_TRIGGER);
   CKeyInfo* pcKey = m_pcKeyMgr->FindById(iKeyId);
   if (pcKey) {
     m_pcKeyMgr->UnmapKey(pcKey);
@@ -768,29 +935,29 @@ void CCtrlCfgWin::UnmapKey(int iRow) {
     AOA_ASSERT(pcDesc);
     CStr cText;
     cText.Format("Action mapping removed (%s)", pcDesc->Str());
-    m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
-    m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
+    m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
+    m_cStatus.SetCell(1, 0u, NULL, 0u, &m_sDimColor);
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x465200
 // ?RestoreKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::RestoreKey(int iRow) {
-  unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
+  unsigned long uAction = m_cKeys.GetCellData(iRow, KEYCOL_ACTION);
 #line 1048
   AOA_ASSERT(uAction);
-  int iKeyId = m_cKeys.GetCellData(iRow, 1);
+  int iKeyId = m_cKeys.GetCellData(iRow, KEYCOL_TRIGGER);
   CStr* pcDesc = (CStr*)m_cKeys.FindCell(iRow, 0);
 #line 1052
   AOA_ASSERT(pcDesc);
   if (m_pcKeyMgr->BindKey(uAction, iKeyId)) {
     CStr cText;
     cText.Format("Default keymap restored (%s)", pcDesc->Str());
-    m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
+    m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
   } else {
     CStr cText;
     cText.Format("Unable to restore keymap (%s)", pcDesc->Str());
-    m_cStatus.SetCell(0, 0, cText, 0, &m_sTextColor);
+    m_cStatus.SetCell(0, 0u, cText, 0u, &m_sTextColor);
   }
 }
 
@@ -799,33 +966,34 @@ void CCtrlCfgWin::RestoreKey(int iRow) {
 void CCtrlCfgWin::Layout() {
   SRect sRow, sTrigger, sButtons;
   SRect sScreen = m_cKeys.m_sScreen;
-  m_cBlock.SetFrame(m_iFrame, &sScreen, &SWinPoint(8, 8));
-  SWinTableCol* pcCol = m_cKeys.GetColumn(0, false);
+  m_cBlock.SetFrame(m_iFrame, &sScreen, &SWinPoint(KEYS_BORDER, KEYS_BORDER));
+  SWinTableCol* pcCol = m_cKeys.GetColumn(KEYCOL_ACTION, false);
   if (pcCol) {
     (RECT&)sRow =
         (RECT&)sScreen;  // copied as a plain RECT, not by SRect's operator=
-    sRow.left += 8;
-    sRow.SetWidth(pcCol->m_iWidth - 12);
-    sRow.top += 8;
-    sRow.SetHeight(25);
+    sRow.left += KEYS_BORDER;
+    sRow.SetWidth(pcCol->m_iWidth - ROW_BACK_CUT);
+    sRow.top += KEYS_BORDER;
+    sRow.SetHeight(ROW_BACK_HEIGHT);
     int iBack1 = m_iRowBacks;
     int iBack2 = m_iRowBacks + m_uRows;
-    int iBack3 = m_iRowBacks + m_uRows * 2;
-    for (unsigned int i = 0; i < m_uRows; i++) {
+    int iBack3 = m_iRowBacks + m_uRows * 2u;
+    for (unsigned int i = 0u; i < m_uRows; i++) {
       sTrigger = sRow;
       sButtons = sRow;
-      sTrigger.left = sRow.right + 10;
-      sTrigger.right = sScreen.right - 68;
+      sTrigger.left = sRow.right + ROW_BACK_GAP;
+      sTrigger.right = sScreen.right - ROW_BUTTONS_WIDTH;
       sButtons.left = sTrigger.right + 1;
-      sButtons.right = sScreen.right - 8;
+      sButtons.right = sScreen.right - KEYS_BORDER;
       m_cBlock.SetRect(iBack1 + i, &sRow);
       m_cBlock.SetRect(iBack2 + i, &sTrigger);
       m_cBlock.SetRect(iBack3 + i, &sButtons);
       sRow.top += ROW_HEIGHT;
       sRow.bottom += ROW_HEIGHT;
     }
-    m_cSlider.MoveTo(sScreen.right + 1, sScreen.top + 8);
-    m_cSlider.SetSize(17, sScreen.bottom - sScreen.top - 15);
+    m_cSlider.MoveTo(sScreen.right + 1, sScreen.top + KEYS_BORDER);
+    m_cSlider.SetSize(SLIDER_WIDTH,
+                      sScreen.bottom - sScreen.top - SLIDER_SHORTER);
   }
 }
 
@@ -841,13 +1009,13 @@ void CCtrlCfgWin::UpdateTables(CDx7Api::SView* pView) {
 void CCtrlCfgWin::OnDrawCell(int iId, SWinTableDraw* psDraw) {
   if (iId == m_cKeys.GetId()) {
     unsigned long dwId =
-        (psDraw->m_iLine << 16) | psDraw->m_iCol | CTRLTEXT_KEY;
+        (psDraw->m_iLine << CTRLTEXT_ROW_SHIFT) | psDraw->m_iCol | CTRLTEXT_KEY;
     int iLine = m_cText.FindId(dwId);
     if (psDraw->m_uDirty & TABLE_DIRTY_TEXT) {
       m_cEdit.Show(false);
       m_cText.Remove(iLine);
-      m_cText.Add(psDraw->m_pcCell->m_cText.Str(), dwId, 5, &psDraw->m_sScreen,
-                  psDraw->m_psColor);
+      m_cText.Add(psDraw->m_pcCell->m_cText.Str(), dwId, DXFONT_MEDIUM_SANS,
+                  &psDraw->m_sScreen, psDraw->m_psColor);
     } else {
       if (psDraw->m_uDirty & TABLE_DIRTY_MOVED)
         m_cText.SetRect(iLine, &psDraw->m_sScreen);
@@ -859,8 +1027,8 @@ void CCtrlCfgWin::OnDrawCell(int iId, SWinTableDraw* psDraw) {
     int iLine = m_cText.FindId(dwId);
     if (psDraw->m_uDirty & TABLE_DIRTY_TEXT) {
       m_cText.Remove(iLine);
-      m_cText.Add(psDraw->m_pcCell->m_cText.Str(), dwId, 5, &psDraw->m_sScreen,
-                  psDraw->m_psColor);
+      m_cText.Add(psDraw->m_pcCell->m_cText.Str(), dwId, DXFONT_MEDIUM_SANS,
+                  &psDraw->m_sScreen, psDraw->m_psColor);
     } else {
       if (psDraw->m_uDirty & TABLE_DIRTY_MOVED)
         m_cText.SetRect(iLine, &psDraw->m_sScreen);
@@ -878,9 +1046,9 @@ void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines) {
   if (iLines >= iOldLines) return;
   if (iId == m_cKeys.GetId()) {
     for (int i = iLines; i < iOldLines; i++) {
-      unsigned long dwId = (i << 16) | CTRLTEXT_KEY;
+      unsigned long dwId = (i << CTRLTEXT_ROW_SHIFT) | CTRLTEXT_KEY;
       m_cText.RemoveId(dwId);
-      m_cText.RemoveId(dwId | 1);
+      m_cText.RemoveId(dwId | KEYCOL_TRIGGER);
     }
   } else if (iId == m_cStatus.GetId()) {
     for (int i = iLines; i < iOldLines; i++)
@@ -891,7 +1059,7 @@ void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines) {
 // FUNCTION: AOA_2_8_0 0x465790
 // ?OnKeyAdded@CCtrlCfgWin@@UAEXPAVCKeyInfo@@H@Z
 void CCtrlCfgWin::OnKeyAdded(CKeyInfo* pcKey, int iGroups) {
-  int iRow = m_cKeys.FindRow(0, pcKey->GetAction());
+  int iRow = m_cKeys.FindRow(KEYCOL_ACTION, pcKey->GetAction());
   if (iRow >= 0)
     iRow = m_cKeys.InsertRow(iRow + 1, pcKey->m_sData.acDesc,
                              pcKey->GetAction(), NULL);
@@ -899,14 +1067,14 @@ void CCtrlCfgWin::OnKeyAdded(CKeyInfo* pcKey, int iGroups) {
     iRow = m_cKeys.AddRow(pcKey->m_sData.acDesc, pcKey->GetAction(), NULL);
   CStr cText;
   m_pcKeyMgr->KeyToText(&cText, pcKey);
-  m_cKeys.SetCell(iRow, 1, cText, pcKey->GetId(), NULL);
+  m_cKeys.SetCell(iRow, KEYCOL_TRIGGER, cText, pcKey->GetId(), NULL);
   m_cSlider.Grow(1);
 }
 
 // FUNCTION: AOA_2_8_0 0x465880
 // ?OnKeyRemoved@CCtrlCfgWin@@UAEXPAVCKeyInfo@@@Z
 void CCtrlCfgWin::OnKeyRemoved(CKeyInfo* pcKey) {
-  int iRow = m_cKeys.FindRow(1, pcKey->GetId());
+  int iRow = m_cKeys.FindRow(KEYCOL_TRIGGER, pcKey->GetId());
   if (iRow >= 0) {
     m_cKeys.RemoveRow(iRow);
     m_cSlider.Grow(-1);
@@ -917,11 +1085,11 @@ void CCtrlCfgWin::OnKeyRemoved(CKeyInfo* pcKey) {
 // FUNCTION: AOA_2_8_0 0x465900
 // ?OnKeyChanged@CCtrlCfgWin@@UAEXPAVCKeyInfo@@H@Z
 void CCtrlCfgWin::OnKeyChanged(CKeyInfo* pcKey, int iGroups) {
-  int iRow = m_cKeys.FindRow(1, pcKey->GetId());
+  int iRow = m_cKeys.FindRow(KEYCOL_TRIGGER, pcKey->GetId());
   if (iRow >= 0) {
     CStr cText;
     m_pcKeyMgr->KeyToText(&cText, pcKey);
-    m_cKeys.SetCell(iRow, 1, cText.Str(), pcKey->GetId(), NULL);
+    m_cKeys.SetCell(iRow, KEYCOL_TRIGGER, cText.Str(), pcKey->GetId(), NULL);
     m_cStatus.RemoveRows(1);
   }
 }
@@ -929,7 +1097,7 @@ void CCtrlCfgWin::OnKeyChanged(CKeyInfo* pcKey, int iGroups) {
 // FUNCTION: AOA_2_8_0 0x4659C0
 // ?OnGroup@CCtrlCfgWin@@UAEXH@Z
 void CCtrlCfgWin::OnGroup(int iGroup) {
-  for (unsigned int i = 0; i < m_cGroups.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cGroups.GetCount(); i++) {
     if (m_cGroups[i].m_iGroup == iGroup) {
       m_iGroup = i;
       break;
@@ -946,14 +1114,14 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene) {
   CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   g_pcGfx->GetImageMgr()->UnbindAll();
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-  pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-  pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  pcStages->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_MINFILTER, D3DTFN_POINT);
+  pcStages->Set(0u, D3DTSS_MAGFILTER, D3DTFG_POINT);
   pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);

@@ -47,7 +47,7 @@ void CIgnore::Remove(const char* pcName) {
 // FUNCTION: AOA_2_8_0 0x495860
 // ?ReadInIgnoreList@CIgnore@@QAEXPBD@Z
 void CIgnore::ReadInIgnoreList(const char* pcFile) {
-  char acName[0x40];
+  char acName[OBJECT_NAME_LEN];
   FILE* pFile = fopen(pcFile, "r");
   if (!pFile) {
     g_cLog.Printf("WARNING ::ReadInIgnoreList could not open [%s]", pcFile);

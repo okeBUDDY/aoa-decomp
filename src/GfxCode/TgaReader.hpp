@@ -26,10 +26,14 @@ struct STgaHeader {
 #define TGA_BOTTOM_UP 0    // the last row first
 #define TGA_TOP_DOWN 0x20  // the first row first
 #define TGA_ALPHA_BITS 8   // the last row first, 8 bits of alpha
-#define TGA_MIRRORED \
-  1  // the last row first, each from the right (the format says 0x10)
+// the last row first, each from the right (the format says 0x10)
+#define TGA_MIRRORED 1
+// a picture's bits per pixel
+#define TGA_HIGH_COLOR_BITS 16
+#define TGA_TRUE_COLOR_BITS 24
+#define TGA_ALPHA_COLOR_BITS 32
 
-typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12 ? 1 : -1];
+typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12u ? 1 : -1];
 
 class CTgaInfo {
  public:
@@ -74,6 +78,6 @@ class CTgaInfo {
   bool m_bHdrOk;      // +0x20
 };
 
-typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24 ? 1 : -1];
+typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24u ? 1 : -1];
 
 #endif

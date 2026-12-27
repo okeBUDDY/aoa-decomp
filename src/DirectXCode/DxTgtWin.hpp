@@ -3,7 +3,7 @@
 // D:\dv\aoa\src\DirectXCode\DxTgtWin.cpp, 0x559240-0x55DE0E). The same window
 // without Direct3D is CAoATgtWin (AoA_TgtWin.hpp). CDxTgtWin,
 // ms_psSkinTextureBlock, m_pcGraphBlock and psTexBlock are the original's
-// names, the others are placeholders.
+// names.
 #ifndef DXTGTWIN_HPP
 #define DXTGTWIN_HPP
 
@@ -26,7 +26,7 @@ struct STgtText  // 0x34 bytes
     m_iFont = DXFONT_BANK_GOTHIC;
     m_iBlock = 0;
     psTexBlock = NULL;
-    m_dwInset = 0;
+    m_dwInset = 0u;
     m_bDirty = false;
   }
   void SetText(const CStr& rcText) {
@@ -146,7 +146,7 @@ class CDxTgtWin : public CGfxWin,
   static CDxTex* ms_pcTexture;
 };
 
-typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xB98 ? 1 : -1];
+typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xB98u ? 1 : -1];
 
 // The three of them.
 // VTABLE: AOA_2_8_0 0x595428

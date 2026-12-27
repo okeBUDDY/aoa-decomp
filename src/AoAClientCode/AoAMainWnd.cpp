@@ -1,5 +1,5 @@
 // Main frame window and the frame statistics (0x40B120-0x40B3B8). No __FILE__
-// reference survives, so the file name is a placeholder.
+// reference survives.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -20,7 +20,7 @@ void CFrameStats::Tick(DWORD dwNow) {
   m_dwTime = dwNow;
   m_dwTotal += m_dwDelta;
   m_dwFrames++;
-  if (m_dwDelta == 0) return;
+  if (m_dwDelta == 0u) return;
   if (m_dwRateTime)
     m_dwRate = (m_dwFrames - m_dwRateFrames) / (dwNow - m_dwRateTime);
   m_dwRateTime = dwNow;

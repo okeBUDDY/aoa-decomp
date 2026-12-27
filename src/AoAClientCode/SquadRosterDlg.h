@@ -1,6 +1,6 @@
 // Squad roster dialog (IDD 0xBC, ctor 0x403D30, vtable 0x592E80): a list
 // view (0x45C) of squad members by handle and rank, with skin buttons that
-// act on the selected member. Class and file names are placeholders.
+// act on the selected member.
 #ifndef SQUADROSTERDLG_H
 #define SQUADROSTERDLG_H
 

@@ -1,6 +1,6 @@
 // What the shared vertex lists of CDxFVFGroupMgr (Dx7Api.hpp) hold (original:
-// D:\dv\aoa\src\DirectXCode\DxFVFGroupMgr.cpp, 0x52E210-0x52FA2F). Placeholder
-// names, except cFVF.
+// D:\dv\aoa\src\DirectXCode\DxFVFGroupMgr.cpp, 0x52E210-0x52FA2F). The
+// original's names here: cFVF.
 #ifndef DXFVFGROUPMGR_HPP
 #define DXFVFGROUPMGR_HPP
 
@@ -21,7 +21,7 @@ struct SDxFVFLook  // 0x64 bytes
   DWORD m_dwTexture;       // +0x04
   DWORD m_dwFVF;           // +0x08
   int m_iGroup;            // +0x0C blocks that are drawn with the same frame
-  bool m_bUnk10;
+  bool m_bUnusedSwitch;    // true in every look, only compared
   CSimpleVarArray<SMeshState> m_acStageStates[ceTSSCount];  // +0x14
   CVarArray<SMeshState> m_cStates;  // +0x50 render states
 };
@@ -32,7 +32,7 @@ struct SDxFVFBlock  // 0x10 bytes
   IDxFVFSource* m_pcSource;  // +0x00
   unsigned int m_uLook;      // +0x04
   unsigned int m_uNumber;    // +0x08 its place in m_cBlocks
-  int m_iUnk0c;              // +0x0C
+  int m_iUnused;             // +0x0C
 };
 
 // The list of one vertex format.

@@ -9,4 +9,4 @@
 // SYNTHETIC: AOA_2_8_0 0x53F200
 // $E
 // GLOBAL: AOA_2_8_0 0x607858
-CDxPoster g_cUnusedPoster;  // nothing uses it (placeholder name)
+CDxPoster g_cUnusedPoster;  // nothing uses it

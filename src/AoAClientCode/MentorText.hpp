@@ -1,8 +1,11 @@
 // The tutorial behind the mentor display (CMentorDisplay): 28 lessons of eight
-// lines each, some with a goal the player has to reach. Placeholder names; the
-// original file isn't known.
+// lines each, some with a goal the player has to reach. The original file isn't
+// known.
 #ifndef MENTORTEXT_HPP
 #define MENTORTEXT_HPP
+
+#define MENTOR_TEXT_COLOR SWinColor(0xB6u, 0x93u, 0x64u)
+#define MENTOR_GOOD_COLOR SWinColor(0x8Eu, 0xC5u, 0x82u)  // after a success
 
 #include "AoAGame.h"
 #include "GfxWinBase.hpp"
@@ -17,11 +20,11 @@ class CDataStream;
 // Something the player has to do before a lesson is over.
 class CMentorGoal {
  public:
-  CMentorGoal() { m_bUnk04 = false; }
+  CMentorGoal() { m_bUnused = false; }
   virtual bool IsReached(CPlayer* pcSelf) = 0;
 
-  bool m_bUnk04;  // +0x04
-  int m_iUnk08;   // +0x08 1
+  bool m_bUnused;  // +0x04
+  int m_iUnused;   // +0x08 1
 };
 
 // Come to a stop next to a point.
@@ -56,16 +59,16 @@ class CMentorKillGoal : public CMentorGoal  // 0x14 bytes
 };
 
 // Places in the order in which the lessons are given (m_aiOrder).
-#define PLACE_INTRO 1
-#define PLACE_ROTATING 3
-#define PLACE_FIRST_TEST 8
-#define PLACE_INTERCEPT 9
-#define PLACE_INTERCEPT_TEST 10
-#define PLACE_TARGETING 11
-#define PLACE_GUNS 16
-#define PLACE_SPARRING 21
-#define PLACE_MORE_COMM 22
-#define PLACE_CHANGING_SHIPS 25
+#define PLACE_INTRO 1u
+#define PLACE_ROTATING 3u
+#define PLACE_FIRST_TEST 8u
+#define PLACE_INTERCEPT 9u
+#define PLACE_INTERCEPT_TEST 10u
+#define PLACE_TARGETING 11u
+#define PLACE_GUNS 16u
+#define PLACE_SPARRING 21u
+#define PLACE_MORE_COMM 22u
+#define PLACE_CHANGING_SHIPS 25u
 
 // The kinds of lesson, by title.
 enum {
@@ -159,7 +162,7 @@ class CMentorText : public IWinDropNotify  // 0xC4 bytes
   void ShowHint();                                            // 0x46E770
   void Update();                                              // 0x46E850
 
-  DWORD m_dwUnk04;                       // +0x04
+  DWORD m_dwUnused;                      // +0x04
   CPtrDataList<CMentorGoal>* m_pcGoals;  // +0x08 what is left to do
   bool m_abDone[LESSON_COUNT];           // +0x0C lessons shown, by kind
   int m_aiOrder[LESSON_COUNT];           // +0x2C the kind of each lesson

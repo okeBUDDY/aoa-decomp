@@ -9,6 +9,9 @@
 #include "LinkList.hpp"
 #include "VarArray.hpp"
 
+#define TARGETS_GROW_BY 100u
+#define PROJ_SCALE_PLANE 3500.0f  // the plane at which the scale is 1
+
 class CGameShip;
 
 // A ship a shot may hit, with its score for the shot.
@@ -22,7 +25,7 @@ struct SGunshotTarget {
   float m_fScore;       // +0x04
 };
 
-// One shot in flight, 0xB8 bytes (placeholder name).
+// One shot in flight, 0xB8 bytes.
 class CGunshotItem {
  public:
   void SetPos(const D3DVECTOR& rvPos) {
@@ -35,9 +38,9 @@ class CGunshotItem {
   CGunshotItem() : m_cSkipIds(true) {
     m_pcShooter = NULL;
     m_iGrade = 0;
-    m_dwAge = 0;
-    m_dwLastProcess = 0;
-    m_cTargets.SetGrowBy(100);
+    m_dwAge = 0u;
+    m_dwLastProcess = 0u;
+    m_cTargets.SetGrowBy(TARGETS_GROW_BY);
     m_cTargets.SetSimpleCopy(true);
   }
 
@@ -70,15 +73,15 @@ class CGunshotItem {
 
 class CGunSystemData;
 
-// Fires beam guns (Collisions.cpp area, global at 0x5E3DA4; placeholder).
+// Fires beam guns (Collisions.cpp area, global at 0x5E3DA4).
 class CBeamHdlr {
  public:
   CBeamHdlr() {}
   void Fire(CGunSystemData* pcGun, class CGfxItemBase* pcItem);  // 0x4B8F10
-  // a system's level reached 0 (placeholder name)
+  // a system's level reached 0
   void OnSystemDestroyed(class CShipSystem* pcSystem,
                          class CGfxItemBase* pcItem);  // 0x4B8E80
-  // a missile hit a system; does nothing (0x402060, folded; placeholder name)
+  // a missile hit a system; does nothing (0x402060, folded)
   void OnMissileHit(class CShipSystem* pcWarhead, class CGfxItemBase* pcMissile,
                     class CGfxItemBase* pcTarget, class CGfxItemBase* pcItem);
 };
@@ -89,7 +92,7 @@ class CGfxItemBase;
 // VTABLE: AOA_2_8_0 0x59F544
 class CGunshotNotify {
  public:
-  // a shot hit pcItem (placeholder name)
+  // a shot hit pcItem
   virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
                      struct SGfxHit* psHit) {}
 };
@@ -107,7 +110,7 @@ class CGunshot : public CGameView {
   void SetProjPlane(float fProjPlane);         // 0x490FE0
   void ApplyProjPlane(float fProjPlane) {
     m_fProjPlane = fProjPlane;
-    m_fProjScale = 3500.0f / m_fProjPlane;
+    m_fProjScale = PROJ_SCALE_PLANE / m_fProjPlane;
   }
   virtual void OnObjectRemoved(CGameShip* pcShip);  // 0x490D60 the ship is gone
   virtual void OnSelfRemoved(CGameShip* pcShip,

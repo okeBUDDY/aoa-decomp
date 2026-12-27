@@ -9,7 +9,7 @@
 void CPingStats::Reset() {
   memset(this, 0, sizeof(CPingStats));
   m_bFirst = true;
-  m_bUnk24 = true;
+  m_bUnusedB = true;
 }
 
 // The average of the last few, worked out once after each new one.
@@ -20,8 +20,8 @@ DWORD CGameNet::GetPing() {
     m_cPings.m_bAverageKnown = true;
     int iSum = 0;
     int iCount = 0;
-    for (int i = 0; i < 3; i++) {
-      if (m_cPings.m_adwPings[i] > 0) {
+    for (int i = 0; i < PINGS_KEPT; i++) {
+      if (m_cPings.m_adwPings[i] > 0u) {
         iSum += m_cPings.m_adwPings[i];
         iCount++;
       }
@@ -29,7 +29,7 @@ DWORD CGameNet::GetPing() {
     if (iCount > 0)
       m_cPings.m_dwAverage = iSum / iCount;
     else
-      m_cPings.m_dwAverage = 0;
+      m_cPings.m_dwAverage = 0u;
   }
   return m_cPings.m_dwAverage;
 }
@@ -43,8 +43,8 @@ void CPingStats::Add(DWORD dwPing) {
     m_bFirst = false;
   }
   m_dwLast = dwPing;
-  memmove(&m_adwPings[0], &m_adwPings[1], 2 * sizeof(DWORD));
-  m_adwPings[2] = dwPing;
+  memmove(&m_adwPings[0], &m_adwPings[1], (PINGS_KEPT - 1u) * sizeof(DWORD));
+  m_adwPings[PINGS_KEPT - 1u] = dwPing;
   if (dwPing > m_dwMax) m_dwMax = dwPing;
-  if (dwPing < m_dwMin && dwPing != 0) m_dwMin = dwPing;
+  if (dwPing < m_dwMin && dwPing != 0u) m_dwMin = dwPing;
 }

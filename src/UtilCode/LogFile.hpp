@@ -1,4 +1,4 @@
-// Log file used for g_cLog (0x608D38). Class and member names are placeholders.
+// Log file used for g_cLog (0x608D38).
 #ifndef LOGFILE_HPP
 #define LOGFILE_HPP
 
@@ -9,7 +9,7 @@
 
 enum {
   LOG_OVERWRITE = 0x01,
-  LOG_FLAG_02 = 0x02,
+  LOG_UNUSED_OPTION = 0x02,
   LOG_MILLISEC = 0x04,
   LOG_NEWHEADER = 0x08,
   LOG_DISABLED = 0x10,
@@ -42,12 +42,12 @@ class CLogFile {
 
   FILE* m_pFile;              // +0x00
   CStr* m_pcName;             // +0x04
-  CStr* m_pcUnk08;            // +0x08
-  int m_iUnk0C;               // +0x0C
-  int m_iUnk10;               // +0x10
+  CStr* m_pcUnusedText;       // +0x08
+  int m_iUnusedA;             // +0x0C
+  int m_iUnusedB;             // +0x10
   bool m_bOverwrite;          // +0x14
-  bool m_bUnk15;              // +0x15
-  bool m_bFlag02;             // +0x16
+  bool m_bUnused;             // +0x15
+  bool m_bUnusedOption;       // +0x16
   bool m_bTimestamp;          // +0x17
   bool m_bEnabled;            // +0x18
   bool m_bMillisec;           // +0x19

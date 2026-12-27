@@ -1,5 +1,7 @@
 // CSystemPacker: packs and unpacks position updates (0x495EC0-0x4984AD). The
 // original file name is not known.
+#include <stddef.h>
+
 // clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -13,20 +15,20 @@
 #include "Random.hpp"
 #include "Timer.hpp"
 
-#define PACK_BUFFER_WORDS 5000  // DWORDs
-#define PACK_MAX_GUN_ID 65000   // a gun's id is sent as a WORD
-#define PACK_MAX_BYTE 0xFF      // the most that a byte holds
-#define PACK_PING_UNIT 10       // ms
-#define PACK_CONTROLS_HIGH \
-  0xFFFF0000  // control bits that a short packet leaves out
+#define PACK_BUFFER_WORDS 5000u  // DWORDs
+#define PACK_MAX_GUN_ID 65000u   // a gun's id is sent as a WORD
+#define PACK_MAX_BYTE 0xFFu      // the most that a byte holds
+#define PACK_PING_UNIT 10u       // ms
+// control bits that a short packet leaves out
+#define PACK_CONTROLS_HIGH 0xFFFF0000u
 
 extern CTimer* g_pcTime;     // 0x5E350C
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // How a difference to the last state is sent: smaller ones than these as a char
 // or short, the parts of an axis in units of 1 / 2,000,000
-#define PACK_CHAR_LIMIT 0x7F
-#define PACK_SHORT_LIMIT 0x7FFF
+#define PACK_CHAR_LIMIT 0x7Fu
+#define PACK_SHORT_LIMIT 0x7FFFu
 #define PACK_AXIS_SCALE 2000000.0f
 #define PACK_AXIS_UNIT 0.0000005f
 #define PACK_REPEAT 10  // now and then (1 in 10) also what has not changed
@@ -34,7 +36,7 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 // FUNCTION: AOA_2_8_0 0x495EC0
 // ?Reset@SNetFireState@@QAEXXZ
 void SNetFireState::Reset() {
-  memset(this, 0, 0x210);
+  memset(this, 0, offsetof(SNetFireState, m_pdwIntervals));
   m_pdwIntervals = NULL;
 }
 
@@ -57,7 +59,7 @@ static DWORD* g_pdwIntervals = NULL;
 
 // Whether part i may be sent now; if so its next time is set and it is counted.
 static inline bool IsDue(int i) {
-  if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pcTime->m_dwNow) {
+  if (g_pdwIntervals[i] != 1u && g_psSent->m_adwNext[i] < g_pcTime->m_dwNow) {
     DWORD dwNow = g_pcTime->m_dwNow;
     g_psSent->m_adwNext[i] = dwNow + g_pdwIntervals[i];
     g_psSent->m_adwSent[i]++;
@@ -67,64 +69,67 @@ static inline bool IsDue(int i) {
 }
 // The first four bytes of an update say what follows (names after UPDATE_*); of
 // the forms of a vector the short and the char one hold rounded numbers.
-#define PACK_VELOCITY 0x00000001
-#define PACK_VELOCITY_SHORT 0x00000002
-#define PACK_VELOCITY_CHAR 0x00000004
-#define PACK_WANT_VELOCITY 0x00000008
-#define PACK_WANT_VELOCITY_SHORT 0x00000010
-#define PACK_WANT_VELOCITY_CHAR 0x00000020
-#define PACK_POSITION 0x00000040
-#define PACK_TURN_Z 0x00000080
-#define PACK_TURN_Y 0x00000100
-#define PACK_TURN_X 0x00000200
-#define PACK_CONTROLS 0x00000400
-#define PACK_CONTROLS_SHORT 0x00000800
-#define PACK_TURN_NOW_Z 0x00001000
-#define PACK_TURN_NOW_Y 0x00002000
-#define PACK_TURN_NOW_X 0x00004000
-#define PACK_TURN_ACCEL_Z 0x00008000
-#define PACK_TURN_ACCEL_Y 0x00010000
-#define PACK_TURN_ACCEL_X 0x00020000
-#define PACK_ACCEL 0x00040000
-#define PACK_ACCEL_SHORT 0x00080000
-#define PACK_ACCEL_CHAR 0x00100000
-#define PACK_AXES 0x00200000
-#define PACK_AXES_SHORT 0x00400000
-#define PACK_AXES_CHAR 0x00800000
-#define PACK_RIGHT 0x01000000
-#define PACK_RIGHT_SHORT 0x02000000
-#define PACK_RIGHT_CHAR 0x04000000
-#define PACK_GUNS 0x10000000
-#define PACK_GUESS 0x20000000
-#define PACK_THROTTLE 0x40000000
-#define PACK_MORE 0x80000000  // a second set of flags follows, MORE_*
+#define PACK_VELOCITY 0x00000001u
+#define PACK_VELOCITY_SHORT 0x00000002u
+#define PACK_VELOCITY_CHAR 0x00000004u
+#define PACK_WANT_VELOCITY 0x00000008u
+#define PACK_WANT_VELOCITY_SHORT 0x00000010u
+#define PACK_WANT_VELOCITY_CHAR 0x00000020u
+#define PACK_POSITION 0x00000040u
+#define PACK_TURN_Z 0x00000080u
+#define PACK_TURN_Y 0x00000100u
+#define PACK_TURN_X 0x00000200u
+#define PACK_CONTROLS 0x00000400u
+#define PACK_CONTROLS_SHORT 0x00000800u
+#define PACK_TURN_NOW_Z 0x00001000u
+#define PACK_TURN_NOW_Y 0x00002000u
+#define PACK_TURN_NOW_X 0x00004000u
+#define PACK_TURN_ACCEL_Z 0x00008000u
+#define PACK_TURN_ACCEL_Y 0x00010000u
+#define PACK_TURN_ACCEL_X 0x00020000u
+#define PACK_ACCEL 0x00040000u
+#define PACK_ACCEL_SHORT 0x00080000u
+#define PACK_ACCEL_CHAR 0x00100000u
+#define PACK_AXES 0x00200000u
+#define PACK_AXES_SHORT 0x00400000u
+#define PACK_AXES_CHAR 0x00800000u
+#define PACK_RIGHT 0x01000000u
+#define PACK_RIGHT_SHORT 0x02000000u
+#define PACK_RIGHT_CHAR 0x04000000u
+#define PACK_GUNS 0x10000000u
+#define PACK_GUESS 0x20000000u
+#define PACK_THROTTLE 0x40000000u
+#define PACK_MORE 0x80000000u  // a second set of flags follows, MORE_*
 
-#define MORE_TARGETS 0x001
-#define MORE_HITS 0x002
-#define MORE_PING 0x004
-#define MORE_FPS 0x008
-#define MORE_SHIELDS 0x010
-#define MORE_DAMAGE 0x020
-#define MORE_ECM 0x040
-#define MORE_CHECKSUM 0x080
-#define MORE_SCORE 0x100
-#define MORE_STATS 0x200
-#define MORE_HOSTILES 0x400
-#define MORE_ALLIED 0x800
+#define MORE_TARGETS 0x001u
+#define MORE_HITS 0x002u
+#define MORE_PING 0x004u
+#define MORE_FPS 0x008u
+#define MORE_SHIELDS 0x010u
+#define MORE_DAMAGE 0x020u
+#define MORE_ECM 0x040u
+#define MORE_CHECKSUM 0x080u
+#define MORE_SCORE 0x100u
+#define MORE_STATS 0x200u
+#define MORE_HOSTILES 0x400u
+#define MORE_ALLIED 0x800u
 
-#define GUNS_SEQUENTIAL \
-  0x80  // in the number of guns: they fire one after the other
-#define TARGET_SELECTED \
-  0x80  // in a target's DISPSLOT_*: its window is the selected one
+// in the number of guns: they fire one after the other
+#define GUNS_SEQUENTIAL 0x80u
+
+#define GUNS_SEQUENTIAL_SHIFT 7
+#define GUN_RATE_STEPS 10.0f  // a gun's rate goes out in tenths
+// in a target's DISPSLOT_*: its window is the selected one
+#define TARGET_SELECTED 0x80
 
 // Start the second set of flags when nothing did yet.
-#define START_MORE()          \
-  if (!bMore) {               \
-    bMore = true;             \
-    *pdwFlags |= PACK_MORE;   \
-    pdwFlags = (DWORD*)pbOut; \
-    *pdwFlags = 0;            \
-    pbOut += 4;               \
+#define START_MORE()            \
+  if (!bMore) {                 \
+    bMore = true;               \
+    *pdwFlags |= PACK_MORE;     \
+    pdwFlags = (DWORD*)pbOut;   \
+    *pdwFlags = 0;              \
+    pbOut += sizeof(*pdwFlags); \
   }
 
 // FUNCTION: AOA_2_8_0 0x495F10
@@ -137,7 +142,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
   BYTE* pbStart = pbOut;
   SShipState* psState = psSU->m_psState;
   CGameShip* pcShip = psSU->m_pcShip;
-  *pdwLen = 0;
+  *pdwLen = 0u;
   g_psSent = psFire;
   g_pdwIntervals = psFire->m_pdwIntervals;
   psFire->m_dwCalls++;
@@ -147,7 +152,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     bFull = true;
   else
     bFull = false;
-  *pdwFlags = 0;
+  *pdwFlags = 0u;
   int iX, iY, iZ;
   unsigned int uX, uY, uZ;
   if ((psState->m_dwControls & CONTROL_BACK) ||
@@ -164,11 +169,11 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       if (iX || iY || iZ) {
         *pdwFlags |= PACK_POSITION;
         *(float*)pbOut = psState->m_vPos.x;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vPos.y;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vPos.z;
-        pbOut += 4;
+        pbOut += sizeof(float);
       }
     }
     if (IsDue(UPDATE_VELOCITY)) {
@@ -183,31 +188,31 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         *pdwFlags |= PACK_VELOCITY_CHAR;
         g_psSent->m_adwSent[UPDATE_VELOCITY_CHAR]++;
         *(char*)pbOut = iX;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iY;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iZ;
-        pbOut += 1;
+        pbOut += sizeof(char);
       } else if (uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                  uZ < PACK_SHORT_LIMIT && !bFull) {
         *pdwFlags |= PACK_VELOCITY_SHORT;
         g_psSent->m_adwSent[UPDATE_VELOCITY_SHORT]++;
         *(short*)pbOut = iX;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iY;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iZ;
-        pbOut += 2;
+        pbOut += sizeof(short);
       } else if (uX || uY || uZ ||
                  g_pcRandom->RandInt(1, PACK_REPEAT) == PACK_REPEAT) {
         *pdwFlags |= PACK_VELOCITY;
         g_psSent->m_adwSent[UPDATE_VELOCITY]--;
         *(float*)pbOut = psState->m_vVelocity.x;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vVelocity.y;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vVelocity.z;
-        pbOut += 4;
+        pbOut += sizeof(float);
       }
       g_psSent->m_sVelocity.x = (int)psState->m_vVelocity.x;
       g_psSent->m_sVelocity.y = (int)psState->m_vVelocity.y;
@@ -226,31 +231,31 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
           *pdwFlags |= PACK_WANT_VELOCITY_CHAR;
           g_psSent->m_adwSent[UPDATE_WANT_VELOCITY_CHAR]++;
           *(char*)pbOut = iX;
-          pbOut += 1;
+          pbOut += sizeof(char);
           *(char*)pbOut = iY;
-          pbOut += 1;
+          pbOut += sizeof(char);
           *(char*)pbOut = iZ;
-          pbOut += 1;
+          pbOut += sizeof(char);
         } else if (uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                    uZ < PACK_SHORT_LIMIT && !bFull) {
           *pdwFlags |= PACK_WANT_VELOCITY_SHORT;
           g_psSent->m_adwSent[UPDATE_WANT_VELOCITY_SHORT]++;
           *(short*)pbOut = iX;
-          pbOut += 2;
+          pbOut += sizeof(short);
           *(short*)pbOut = iY;
-          pbOut += 2;
+          pbOut += sizeof(short);
           *(short*)pbOut = iZ;
-          pbOut += 2;
+          pbOut += sizeof(short);
         } else if (uX || uY || uZ ||
                    g_pcRandom->RandInt(1, PACK_REPEAT) == PACK_REPEAT) {
           *pdwFlags |= PACK_WANT_VELOCITY;
           g_psSent->m_adwSent[UPDATE_WANT_VELOCITY]--;
           *(float*)pbOut = psState->m_vWantVelocity.x;
-          pbOut += 4;
+          pbOut += sizeof(float);
           *(float*)pbOut = psState->m_vWantVelocity.y;
-          pbOut += 4;
+          pbOut += sizeof(float);
           *(float*)pbOut = psState->m_vWantVelocity.z;
-          pbOut += 4;
+          pbOut += sizeof(float);
         }
         g_psSent->m_sWantVelocity.x = (int)psState->m_vWantVelocity.x;
         g_psSent->m_sWantVelocity.y = (int)psState->m_vWantVelocity.y;
@@ -270,31 +275,31 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
           *pdwFlags |= PACK_ACCEL_CHAR;
           g_psSent->m_adwSent[UPDATE_ACCEL_CHAR]++;
           *(char*)pbOut = iX;
-          pbOut += 1;
+          pbOut += sizeof(char);
           *(char*)pbOut = iY;
-          pbOut += 1;
+          pbOut += sizeof(char);
           *(char*)pbOut = iZ;
-          pbOut += 1;
+          pbOut += sizeof(char);
         } else if (!bFull && uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                    uZ < PACK_SHORT_LIMIT) {
           *pdwFlags |= PACK_ACCEL_SHORT;
           g_psSent->m_adwSent[UPDATE_ACCEL_SHORT]++;
           *(short*)pbOut = iX;
-          pbOut += 2;
+          pbOut += sizeof(short);
           *(short*)pbOut = iY;
-          pbOut += 2;
+          pbOut += sizeof(short);
           *(short*)pbOut = iZ;
-          pbOut += 2;
+          pbOut += sizeof(short);
         } else if (uX || uY || uZ ||
                    g_pcRandom->RandInt(1, PACK_REPEAT) == PACK_REPEAT) {
           *pdwFlags |= PACK_ACCEL;
           g_psSent->m_adwSent[UPDATE_ACCEL]--;
           *(float*)pbOut = psState->m_vAccel.x;
-          pbOut += 4;
+          pbOut += sizeof(float);
           *(float*)pbOut = psState->m_vAccel.y;
-          pbOut += 4;
+          pbOut += sizeof(float);
           *(float*)pbOut = psState->m_vAccel.z;
-          pbOut += 4;
+          pbOut += sizeof(float);
         }
         g_psSent->m_sAccel.x = (int)psState->m_vAccel.x;
         g_psSent->m_sAccel.y = (int)psState->m_vAccel.y;
@@ -306,7 +311,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_Z;
     *(float*)pbOut = psState->m_fTurnZ;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnZ = psState->m_fTurnZ;
   }
   if (((int)psState->m_fTurnY != (int)g_psSent->m_fTurnY &&
@@ -314,7 +319,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_Y;
     *(float*)pbOut = psState->m_fTurnY;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnY = psState->m_fTurnY;
   }
   if (((int)psState->m_fTurnX != (int)g_psSent->m_fTurnX &&
@@ -322,7 +327,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_X;
     *(float*)pbOut = psState->m_fTurnX;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnX = psState->m_fTurnX;
   }
   if (psState->m_dwControls != g_psSent->m_dwControls ||
@@ -337,12 +342,12 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       *pdwFlags |= PACK_CONTROLS_SHORT;
       g_psSent->m_adwSent[UPDATE_CONTROLS_SHORT]++;
       *(WORD*)pbOut = (WORD)psState->m_dwControls & (WORD)~CONTROL_HOLD;
-      pbOut += 2;
+      pbOut += sizeof(WORD);
     } else if (psState->m_dwControls != g_psSent->m_dwControls ||
                g_pcRandom->RandInt(1, PACK_REPEAT) == PACK_REPEAT) {
       *pdwFlags |= PACK_CONTROLS;
       *(DWORD*)pbOut = psState->m_dwControls & ~CONTROL_HOLD;
-      pbOut += 4;
+      pbOut += sizeof(DWORD);
     }
     g_psSent->m_dwControls = psState->m_dwControls;
   }
@@ -351,7 +356,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_Z;
     *(float*)pbOut = psState->m_vTurnNow.z;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnNowZ = psState->m_vTurnNow.z;
   }
   if (((int)psState->m_vTurnNow.y != (int)g_psSent->m_fTurnNowY &&
@@ -359,7 +364,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_Y;
     *(float*)pbOut = psState->m_vTurnNow.y;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnNowY = psState->m_vTurnNow.y;
   }
   if (((int)psState->m_vTurnNow.x != (int)g_psSent->m_fTurnNowX &&
@@ -367,28 +372,28 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       bFull) {
     *pdwFlags |= PACK_TURN_NOW_X;
     *(float*)pbOut = psState->m_vTurnNow.x;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnNowX = psState->m_vTurnNow.x;
   }
   if ((int)psState->m_vTurnAccel.z != (int)g_psSent->m_fTurnAccelZ &&
       IsDue(UPDATE_TURN_ACCEL_Z)) {
     *pdwFlags |= PACK_TURN_ACCEL_Z;
     *(float*)pbOut = psState->m_vTurnAccel.z;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnAccelZ = psState->m_vTurnAccel.z;
   }
   if ((int)psState->m_vTurnAccel.y != (int)g_psSent->m_fTurnAccelY &&
       IsDue(UPDATE_TURN_ACCEL_Y)) {
     *pdwFlags |= PACK_TURN_ACCEL_Y;
     *(float*)pbOut = psState->m_vTurnAccel.y;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnAccelY = psState->m_vTurnAccel.y;
   }
   if ((int)psState->m_vTurnAccel.x != (int)g_psSent->m_fTurnAccelX &&
       IsDue(UPDATE_TURN_ACCEL_X)) {
     *pdwFlags |= PACK_TURN_ACCEL_X;
     *(float*)pbOut = psState->m_vTurnAccel.x;
-    pbOut += 4;
+    pbOut += sizeof(float);
     g_psSent->m_fTurnAccelX = psState->m_vTurnAccel.x;
   }
   if (IsDue(UPDATE_AXES)) {
@@ -408,29 +413,29 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         *pdwFlags |= PACK_AXES_CHAR;
         g_psSent->m_adwSent[UPDATE_AXES_CHAR]++;
         *(char*)pbOut = iX;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iY;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iZ;
-        pbOut += 1;
+        pbOut += sizeof(char);
       } else if (uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                  uZ < PACK_SHORT_LIMIT && !bFull) {
         *pdwFlags |= PACK_AXES_SHORT;
         g_psSent->m_adwSent[UPDATE_AXES_SHORT]++;
         *(short*)pbOut = iX;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iY;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iZ;
-        pbOut += 2;
+        pbOut += sizeof(short);
       } else {
         *pdwFlags |= PACK_AXES;
         *(float*)pbOut = psState->m_vDir.x;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vDir.y;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vDir.z;
-        pbOut += 4;
+        pbOut += sizeof(float);
       }
       g_psSent->m_sDir.x = (int)fX;
       g_psSent->m_sDir.y = (int)fY;
@@ -451,30 +456,30 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         *pdwFlags |= PACK_RIGHT_CHAR;
         g_psSent->m_adwSent[UPDATE_RIGHT_CHAR]++;
         *(char*)pbOut = iX;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iY;
-        pbOut += 1;
+        pbOut += sizeof(char);
         *(char*)pbOut = iZ;
-        pbOut += 1;
+        pbOut += sizeof(char);
       } else if (uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                  uZ < PACK_SHORT_LIMIT && !bFull) {
         *pdwFlags |= PACK_RIGHT_SHORT;
         g_psSent->m_adwSent[UPDATE_RIGHT_SHORT]++;
         *(short*)pbOut = iX;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iY;
-        pbOut += 2;
+        pbOut += sizeof(short);
         *(short*)pbOut = iZ;
-        pbOut += 2;
+        pbOut += sizeof(short);
       } else {
         *pdwFlags |= PACK_RIGHT;
         g_psSent->m_adwSent[UPDATE_RIGHT]++;
         *(float*)pbOut = psState->m_vRight.x;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vRight.y;
-        pbOut += 4;
+        pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vRight.z;
-        pbOut += 4;
+        pbOut += sizeof(float);
       }
       g_psSent->m_sRight.x = (int)fX;
       g_psSent->m_sRight.y = (int)fY;
@@ -497,7 +502,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     }
     if (bChanged || bFull) {
       BYTE* pbCount = pbOut++;
-      *pbCount = 0;
+      *pbCount = 0u;
       for (pcNode = pcShip->m_pcSceneObj->m_cSystems.m_pcFirstNode; pcNode;
            pcNode = pcNode->GetNext()) {
         if (pcNode->GetItem()->IsGunSystem()) {
@@ -509,8 +514,8 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
                 "for 16-bit",
                 pcGun->m_dwId);
           *(WORD*)pbOut = (WORD)pcGun->GetId();
-          pbOut += 2;
-          *pbOut++ = (BYTE)(pcGun->m_fSentRate * 10.0f);
+          pbOut += sizeof(WORD);
+          *pbOut++ = (BYTE)(pcGun->m_fSentRate * GUN_RATE_STEPS);
         }
       }
       *pdwFlags |= PACK_GUNS;
@@ -525,11 +530,11 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       g_psSent->m_fGuess = fGuess;
       *pdwFlags |= PACK_GUESS;
       *(float*)pbOut = psSU->m_fGuessX;
-      pbOut += 4;
+      pbOut += sizeof(float);
       *(float*)pbOut = psSU->m_fGuessY;
-      pbOut += 4;
+      pbOut += sizeof(float);
       *(float*)pbOut = psSU->m_fGuessZ;
-      pbOut += 4;
+      pbOut += sizeof(float);
     }
   }
   if (IsDue(UPDATE_THROTTLE)) {
@@ -537,7 +542,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       g_psSent->m_usMaxSpeed = psState->m_sLimits.m_usMaxSpeed;
       *pdwFlags |= PACK_THROTTLE;
       *(DWORD*)pbOut = psState->m_sLimits.m_usMaxSpeed;
-      pbOut += 2;
+      pbOut += sizeof(WORD);  // the next part overwrites the upper half
     }
   }
   bool bMore = false;
@@ -547,7 +552,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     *pdwFlags |= MORE_TARGETS;
     for (i = 0; i < g_pcWorld->m_pcArena->m_ucEntries; i++) {
       *(DWORD*)pbOut = g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)i];
-      pbOut += 4;
+      pbOut += sizeof(DWORD);
       CGameShip* pcTarget = g_pcWorld->m_pcArena->GetEntry(i);
       if (pcTarget) {
         if (i == (BYTE)g_pcWorld->m_pcArena->m_cWindow)
@@ -555,7 +560,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         else
           *pbOut = pcTarget->GetDispSlot();
       } else
-        *pbOut = 0;
+        *pbOut = 0u;
       pbOut++;
     }
   }
@@ -566,7 +571,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     *pbOut++ = (BYTE)psSU->m_pcHitLog->m_dwCount;
     for (i = 0; i < (int)psSU->m_pcHitLog->m_dwCount; i++) {
       *(DWORD*)pbOut = psSU->m_pcHitLog->m_adwNetIds[i];
-      pbOut += 4;
+      pbOut += sizeof(DWORD);
       *pbOut++ = psSU->m_pcHitLog->m_acGuns[i];
       *pbOut++ = psSU->m_pcHitLog->m_abHits[i];
     }
@@ -601,7 +606,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         START_MORE();
         *pdwFlags |= MORE_SHIELDS;
         *(short*)pbOut = psSU->m_psStatus->m_sShields;
-        pbOut += 2;
+        pbOut += sizeof(short);
       }
     }
   }
@@ -618,15 +623,15 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       START_MORE();
       *pdwFlags |= MORE_SCORE;
       *(short*)pbOut = psSU->m_psStats->m_sKills;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = psSU->m_psStats->m_sDeaths;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = psSU->m_sBounty;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = 0;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(long*)pbOut = psSU->m_psStats->m_lScore;
-      pbOut += 4;
+      pbOut += sizeof(long);
     }
   }
   if (IsDue(UPDATE_STATS)) {
@@ -634,25 +639,25 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       START_MORE();
       *pdwFlags |= MORE_STATS;
       *(short*)pbOut = psSU->m_psStats->m_sKills;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = psSU->m_psStats->m_sDeaths;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = psSU->m_sBounty;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(short*)pbOut = 0;
-      pbOut += 2;
+      pbOut += sizeof(short);
       *(DWORD*)pbOut = psSU->m_psStats->m_dwShotsFired;
-      pbOut += 4;
+      pbOut += sizeof(DWORD);
       *(DWORD*)pbOut = psSU->m_psStats->m_dwShotsHit;
-      pbOut += 4;
-      *(WORD*)pbOut = psSU->m_psStats->m_wUnk14;
-      pbOut += 2;
-      *(DWORD*)pbOut = psSU->m_psStats->m_dwUnk18;
-      pbOut += 4;
-      *(DWORD*)pbOut = psSU->m_psStats->m_dwUnk1c;
-      pbOut += 4;
+      pbOut += sizeof(DWORD);
+      *(WORD*)pbOut = psSU->m_psStats->m_wServerStatA;
+      pbOut += sizeof(WORD);
+      *(DWORD*)pbOut = psSU->m_psStats->m_dwServerStatB;
+      pbOut += sizeof(DWORD);
+      *(DWORD*)pbOut = psSU->m_psStats->m_dwServerStatC;
+      pbOut += sizeof(DWORD);
       *(long*)pbOut = psSU->m_psStats->m_lScore;
-      pbOut += 4;
+      pbOut += sizeof(long);
     }
   }
   if (IsDue(UPDATE_ALLIED)) {
@@ -680,7 +685,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       START_MORE();
       *pdwFlags |= MORE_CHECKSUM;
       *(WORD*)pbOut = psSU->m_wChecksum;
-      pbOut += 2;
+      pbOut += sizeof(WORD);
     }
   }
   *pdwLen = pbOut - pbStart;
@@ -698,182 +703,182 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   psSU->m_psStats->m_bValid = false;
   psSU->m_psStats->m_bFullStats = false;
   psSU->m_bHasChecksum = false;
-  if (psSU->m_pcHitLog) psSU->m_pcHitLog->m_dwCount = 0;
+  if (psSU->m_pcHitLog) psSU->m_pcHitLog->m_dwCount = 0u;
   BYTE* pbStart = pbData;
   if (dwFlags & PACK_POSITION) {
     psState->m_vServerPos.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vServerPos.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     D3DVECTOR& rvPos = psState->m_vServerPos;
     rvPos.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     if (pcShip->m_bSnapToServer) psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
   }
   if (dwFlags & PACK_VELOCITY) {
     psState->m_vVelocity.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vVelocity.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vVelocity.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   } else if (dwFlags & PACK_VELOCITY_SHORT) {
     psState->m_vVelocity.x += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vVelocity.y += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vVelocity.z += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
   } else if (dwFlags & PACK_VELOCITY_CHAR) {
     psState->m_vVelocity.x += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vVelocity.y += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vVelocity.z += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
   }
   if (dwFlags & PACK_WANT_VELOCITY) {
     psState->m_vWantVelocity.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vWantVelocity.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vWantVelocity.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   } else if (dwFlags & PACK_WANT_VELOCITY_SHORT) {
     psState->m_vWantVelocity.x += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vWantVelocity.y += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vWantVelocity.z += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
   } else if (dwFlags & PACK_WANT_VELOCITY_CHAR) {
     psState->m_vWantVelocity.x += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vWantVelocity.y += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vWantVelocity.z += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
   }
   if (dwFlags & PACK_ACCEL) {
     psState->m_vAccel.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vAccel.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vAccel.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   } else if (dwFlags & PACK_ACCEL_SHORT) {
     psState->m_vAccel.x += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vAccel.y += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vAccel.z += *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
   } else if (dwFlags & PACK_ACCEL_CHAR) {
     psState->m_vAccel.x += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vAccel.y += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vAccel.z += *(char*)pbData;
-    pbData += 1;
+    pbData += sizeof(char);
   }
   if (dwFlags & PACK_TURN_Z) {
     psState->m_fTurnZ = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_Y) {
     psState->m_fTurnY = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_X) {
     psState->m_fTurnX = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_CONTROLS) {
     psState->m_dwControls = *(DWORD*)pbData;
-    pbData += 4;
+    pbData += sizeof(DWORD);
     psState->KeepControls();
   } else if (dwFlags & PACK_CONTROLS_SHORT) {
     psState->m_dwControls = *(short*)pbData;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->KeepControls();
   }
   if (dwFlags & PACK_TURN_NOW_Z) {
     psState->m_vTurnNow.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_NOW_Y) {
     psState->m_vTurnNow.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_NOW_X) {
     psState->m_vTurnNow.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_ACCEL_Z) {
     psState->m_vTurnAccel.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_ACCEL_Y) {
     psState->m_vTurnAccel.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_TURN_ACCEL_X) {
     psState->m_vTurnAccel.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_AXES) {
     psState->m_vServerDir.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vServerDir.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vServerDir.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   } else if (dwFlags & PACK_AXES_SHORT) {
     psState->m_vServerDir.x += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vServerDir.y += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vServerDir.z += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
   } else if (dwFlags & PACK_AXES_CHAR) {
     psState->m_vServerDir.x += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vServerDir.y += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vServerDir.z += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
   }
   if (dwFlags & PACK_RIGHT) {
     psState->m_vServerRight.x = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vServerRight.y = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psState->m_vServerRight.z = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   } else if (dwFlags & PACK_RIGHT_SHORT) {
     psState->m_vServerRight.x += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vServerRight.y += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
     psState->m_vServerRight.z += *(short*)pbData * PACK_AXIS_UNIT;
-    pbData += 2;
+    pbData += sizeof(short);
   } else if (dwFlags & PACK_RIGHT_CHAR) {
     psState->m_vServerRight.x += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vServerRight.y += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
     psState->m_vServerRight.z += *(char*)pbData * PACK_AXIS_UNIT;
-    pbData += 1;
+    pbData += sizeof(char);
   }
   if (dwFlags & PACK_GUNS) {
     memset(m_pdwBuffer, 0, m_dwSize * sizeof(DWORD));
     BYTE ucGuns = *pbData++;
-    pcShip->m_bSequentialFire = ucGuns >> 7;
+    pcShip->m_bSequentialFire = ucGuns >> GUNS_SEQUENTIAL_SHIFT;
     ucGuns &= ~GUNS_SEQUENTIAL;
     for (i = 0; i < ucGuns; i++) {
       unsigned int uGun = *(WORD*)pbData;
-      pbData += 2;
-      float fRate = *pbData / 10.0f;
+      pbData += sizeof(WORD);
+      float fRate = *pbData / GUN_RATE_STEPS;
       if (pcShip->m_pcSceneObj) {
         CGunSystemData* pcGun =
             (CGunSystemData*)pcShip->m_pcSceneObj->FindGunById(
@@ -889,23 +894,23 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   psSU->m_fGuessZ = 0.0f;
   if (dwFlags & PACK_GUESS) {
     psSU->m_fGuessX = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psSU->m_fGuessY = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
     psSU->m_fGuessZ = *(float*)pbData;
-    pbData += 4;
+    pbData += sizeof(float);
   }
   if (dwFlags & PACK_THROTTLE) {
     psState->m_sLimits.m_usMaxSpeed = *(WORD*)pbData;
-    pbData += 2;
+    pbData += sizeof(WORD);
   }
   if (dwFlags & PACK_MORE) {
     dwFlags = *(DWORD*)pbData;
-    pbData += 4;
+    pbData += sizeof(DWORD);
     if (dwFlags & MORE_TARGETS) {
-      for (i = 0; i < 3; i++) {
+      for (i = 0; i < TARGETWIN_COUNT; i++) {
         psTargets->m_adwIds[i] = *(DWORD*)pbData;
-        pbData += 4;
+        pbData += sizeof(DWORD);
         BYTE ucSlot = *pbData++;
         if (ucSlot & TARGET_SELECTED) {
           ucSlot &= ~TARGET_SELECTED;
@@ -919,7 +924,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
       psSU->m_pcHitLog->m_dwCount = *pbData++;
       for (i = 0; i < (int)psSU->m_pcHitLog->m_dwCount; i++) {
         psSU->m_pcHitLog->m_adwNetIds[i] = *(DWORD*)pbData;
-        pbData += 4;
+        pbData += sizeof(DWORD);
         psSU->m_pcHitLog->m_acGuns[i] = *pbData++;
         psSU->m_pcHitLog->m_abHits[i] = *pbData++;
       }
@@ -932,7 +937,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     if (dwFlags & MORE_FPS) psSU->m_psStatus->m_byFps = *pbData++;
     if (dwFlags & MORE_SHIELDS) {
       psSU->m_psStatus->m_sShields = *(short*)pbData;
-      pbData += 2;
+      pbData += sizeof(short);
     }
     if (dwFlags & MORE_ECM) {
       psSU->m_cEcm = *pbData++;
@@ -942,36 +947,38 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     if (dwFlags & MORE_SCORE) {
       psSU->m_psStats->m_bValid = true;
       psSU->m_psStats->m_sKills = *(short*)pbData;
-      pbData += 2;
+      pbData += sizeof(short);
       psSU->m_psStats->m_sDeaths = *(short*)pbData;
-      pbData += 2;
+      pbData += sizeof(short);
       psSU->m_sBounty = (short)*(long*)pbData;
-      pbData += 4;
+      pbData += sizeof(long);
       psSU->m_psStats->m_lScore = *(long*)pbData;
-      pbData += 4;
+      pbData += sizeof(long);
     }
     if (dwFlags & MORE_STATS) {
       psSU->m_psStats->m_bFullStats = true;
       psSU->m_psStats->m_sKills = *(short*)pbData;
-      pbData += 2;
+      pbData += sizeof(short);
       psSU->m_psStats->m_sDeaths = *(short*)pbData;
-      pbData += 2;
+      pbData += sizeof(short);
       psSU->m_sBounty = (short)*(long*)pbData;
-      pbData += 4;
+      pbData += sizeof(long);
       psSU->m_psStats->m_dwShotsFired = *(DWORD*)pbData;
-      pbData += 4;
+      pbData += sizeof(DWORD);
       psSU->m_psStats->m_dwShotsHit = *(DWORD*)pbData;
-      pbData += 4;
-      psSU->m_psStats->m_wUnk14 = *(WORD*)pbData;
-      pbData += 10;
+      pbData += sizeof(DWORD);
+      psSU->m_psStats->m_wServerStatA = *(WORD*)pbData;
+      // two more numbers of unknown use behind it
+      pbData += sizeof(WORD) + 2u * sizeof(DWORD);
       psSU->m_psStats->m_lScore = *(long*)pbData;
-      pbData += 4;
+      pbData += sizeof(long);
     }
     if (dwFlags & MORE_HOSTILES) {
       if (!psSU->pubHostiles)
         g_cLog.Printf("WARNING: psSU->pubHostiles was NULL");
       else
-        for (int j = 0; j < psSU->m_iPlayers + 1; j++) psSU->pubHostiles[j] = 0;
+        for (int j = 0; j < psSU->m_iPlayers + 1; j++)
+          psSU->pubHostiles[j] = 0u;
       for (i = *pbData++; i > 0; i--) {
         if (psSU->pubHostiles) psSU->pubHostiles[i] = *pbData;
         pbData++;
@@ -981,7 +988,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
       if (!psSU->pubAllied)
         g_cLog.Printf("WARNING: psSU->pubAllied was NULL");
       else {
-        for (i = 0; i < psSU->m_iPlayers + 1; i++) psSU->pubAllied[i] = 0;
+        for (i = 0; i < psSU->m_iPlayers + 1; i++) psSU->pubAllied[i] = 0u;
         for (i = *pbData++; i > 0; i--)
           psSU->pubAllied[*pbData++] = DISP_ALLIED;
       }
@@ -989,7 +996,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     if (dwFlags & MORE_CHECKSUM) {
       psSU->m_bHasChecksum = true;
       psSU->m_wChecksum = *(WORD*)pbData;
-      pbData += 2;
+      pbData += sizeof(WORD);
     }
     return pbData - pbStart;
   }

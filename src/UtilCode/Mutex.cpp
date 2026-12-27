@@ -7,6 +7,9 @@
 #include <windows.h>
 #include "Random.hpp"
 
+#define NAME_RANDOM_RANGE 2000000000
+#define MUTEX_NAME_LEN 20  // two numbers of 8 digits
+
 // The utility library's own random number source. Its initializer is the
 // inlined constructor and stands just in front of CMutex, the only one that
 // uses it.
@@ -17,8 +20,9 @@ CRandom g_cRandom;
 
 // FUNCTION: AOA_2_8_0 0x56C520
 CMutex::CMutex() {
-  char acName[20];
-  sprintf(acName, "%08X%08X", m_hMutex, g_cRandom.RandSigned(2000000000));
+  char acName[MUTEX_NAME_LEN];
+  sprintf(acName, "%08X%08X", m_hMutex,
+          g_cRandom.RandSigned(NAME_RANDOM_RANGE));
   m_hMutex = CreateMutexA(NULL, FALSE, acName);
 }
 

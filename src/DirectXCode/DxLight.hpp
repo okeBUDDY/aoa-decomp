@@ -1,5 +1,5 @@
 // The lights of the 3D scene and their list (0x5352B0-0x535AD3; the original's
-// file name is unknown). Placeholder names.
+// file name is unknown).
 #ifndef DXLIGHT_HPP
 #define DXLIGHT_HPP
 

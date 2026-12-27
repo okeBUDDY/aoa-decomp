@@ -15,7 +15,7 @@
 CDxStarmap::CDxStarmap() {
   m_iStarCount = 0;
   m_cLists.SetSize(ceListCount);
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
     DWORD dwFVF = STAR_VERTEX;
     D3DPRIMITIVETYPE eType = D3DPT_TRIANGLELIST;
     switch (i) {
@@ -48,13 +48,13 @@ void CDxStarmap::SetTarget(CDx3DSurface* pcTarget) {
 // ?Draw@CDxStarmap@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxStarmap::Draw(IDirect3DDevice7* piDevice) {
   CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
-  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-  pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+  pcStages->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
 #line 59
   AOA_ASSERT(g_pcGfx);
   AOA_ASSERT(g_pcGfx->GetImageMgr());
   if (m_iStarCount)
-    m_cLists[ceListStars].DrawCount(piDevice, m_iStarCount, -1, 0);
+    m_cLists[ceListStars].DrawCount(piDevice, m_iStarCount, -1, 0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x548580
@@ -63,11 +63,11 @@ void CDxStarmap::SetStars(CVarArray<SStar>& cStarList) {
 #line 73
   AOA_ASSERT(m_pcTarget);
   AOA_ASSERT(cStarList.GetCount());
-  for (unsigned int i = 0; i < m_cLists.GetCount(); i++) m_cLists[i].Empty();
+  for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) m_cLists[i].Empty();
   CGfxList* pcList = &m_cLists[ceListStars];
   m_iStarCount = cStarList.GetCount();
   pcList->AddVertices(m_iStarCount, false);
-  for (unsigned int j = 0; j < cStarList.GetCount(); j++) {
+  for (unsigned int j = 0u; j < cStarList.GetCount(); j++) {
     pcList->SetVertex(j, cStarList[j].m_vPos.x, cStarList[j].m_vPos.y,
                       cStarList[j].m_vPos.z);
     pcList->SetColor(j, 1, cStarList[j].m_dwColor);

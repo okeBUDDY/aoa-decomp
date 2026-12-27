@@ -89,7 +89,7 @@ class CGfxSlider : public CGfxWinBase,
   CGfxWinBtn m_cUp;              // +0x17C
   CGfxWinBtn m_cDown;            // +0x2FC
   CGfxWinBtn m_cThumb;           // +0x47C
-  SGfxPackedColor m_sLight;      // +0x5FC (placeholder names)
+  SGfxPackedColor m_sLight;      // +0x5FC
   SGfxPackedColor m_sDark;       // +0x604
   SGfxPackedColor m_sFill;       // +0x60C
   SGfxPackedColor m_sEdge;       // +0x614

@@ -12,11 +12,11 @@
 
 extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 
-#define MISSILE_PILOT_RANGE \
-  -5000.0f  // it aims at a place behind its target, so that it does not brake
+// it aims at a place behind its target, so that it does not brake
+#define MISSILE_PILOT_RANGE -5000.0f
 #define MISSILE_PILOT_SPEED 60000.0f
-#define MISSILE_NEAR_DIST \
-  11000.0f  // nearer than that a missile steers more gently
+// nearer than that a missile steers more gently
+#define MISSILE_NEAR_DIST 11000.0f
 #define MISSILE_NEAR_DIVISOR 1.1f
 
 // FUNCTION: AOA_2_8_0 0x4E4D40
@@ -31,7 +31,7 @@ CMissileAI::CMissileAI() {
   m_fThrottleRate = -1.0f;
   m_fTurnAccel = 0;
   m_fTurnRate = 0;
-  m_dwSystemId = 0;
+  m_dwSystemId = 0u;
   m_iGfxItemId = 0;
   m_cPilot.SetFromEdge(false);
   m_cPilot.SetRange(MISSILE_PILOT_RANGE);
@@ -55,7 +55,7 @@ void CMissileAI::DoTick() {
   SShipState* psState = &pcShip->m_sState;
   SShipState* psTarget = &m_pcTarget->m_sState;
   if (m_fThrottleRate == -1.0f) {
-    m_dwScanTime = 0;
+    m_dwScanTime = 0u;
     m_fThrottleRate = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usAccel;
     m_fTurnAccel =
         GetMissileScale() * pcShip->m_sState.m_sLimits.m_usTurnAccelY;
@@ -77,10 +77,10 @@ void CMissileAI::DoTick() {
         "object.");
     return;
   }
-  float fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
+  float fAccuracy = pcSystem->m_dwAccuracy / PERCENT_PER_WHOLE;
   if (fAccuracy > m_fAccuracy) m_fAccuracy = fAccuracy;
   if (!(m_pcObjControlling->m_sState.m_dwControls & CONTROL_LOCKED_ON))
-    m_fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
+    m_fAccuracy = pcSystem->m_dwAccuracy / PERCENT_PER_WHOLE;
   float fScale;
   if (psState->DistanceTo(psTarget) > MISSILE_NEAR_DIST)
     fScale = m_fAccuracy * m_fAccuracy;
@@ -115,7 +115,7 @@ void CMissileAI::Launch(DWORD dwSystemId) {
         ->ToLocalPos(&vPos.x, &vPos.y, &vPos.z);
     m_cPilot.SetOffset(vPos.x, vPos.y, vPos.z);
   } else {
-    m_dwSystemId = 0;
+    m_dwSystemId = 0u;
     m_iGfxItemId = 0;
     m_cPilot.SetOffset(0, 0, 0);
   }

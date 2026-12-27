@@ -7,34 +7,43 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define EDIT_MARGINS 3, 0, 3, 0
+#define COLUMN_WIDTH 100
+#define COLUMN_INDENT 5
+#define DROP_LIST_BACK_COLOR 0u, 0u, 0u, 180u
+#define HOVER_FRAME_PARTS 4
+#define TABLE_TEXT_COLOR 0x9Au, 0x97u, 0xB8u
+#define DROP_EDIT_TEXT_COLOR 0xD6u, 0x56u, 0x16u
+#define HOVERED_ENTRY_COLOR 255u, 0u, 0u
+
 // FUNCTION: AOA_2_8_0 0x523ED0
 // ??0CDxDropList@@QAE@XZ
 CDxDropList::CDxDropList() : m_cBlock(0) {
   SetName("DxDropList");
-  m_cBlock.Setup(1, 1, 0, 1);
+  m_cBlock.Setup(1, 1, 0, 1u);
   m_iFont = DXFONT_MEDIUM_SANS;
-  m_dwTexture = 0;
+  m_dwTexture = 0u;
 
   m_cEdit.SetName("DropEdit");
   m_cEdit.SetReadOnly(true);
   m_cEdit.SetFont(m_iFont);
-  m_cEdit.SetMargins(3, 0, 3, 0);
+  m_cEdit.SetMargins(EDIT_MARGINS);
   m_cEdit.Show(true);
   m_cEdit.SetCanFocus(false);
   m_cEdit.ShowBack(false);
 
   m_cTable.SetName("DropTable");
   m_cTable.Show(false);
-  m_cTable.AddColumn("Drop Item", 100, 0);
-  m_cTable.SetColumnHover(0, true);
-  m_cTable.SetColumnIndent(0, 5);
+  m_cTable.AddColumn("Drop Item", COLUMN_WIDTH, 0);
+  m_cTable.SetColumnHover(0u, true);
+  m_cTable.SetColumnIndent(0, COLUMN_INDENT);
   m_iBlock = m_cBlock.AddRects(1, 0);
-  m_cBlock.SetColor(m_iBlock, &SWinColor(0, 0, 0, 180));
+  m_cBlock.SetColor(m_iBlock, &SWinColor(DROP_LIST_BACK_COLOR));
 
   AddChild(&m_cTable, false);
   AddChild(&m_cEdit, false);
   SetParts(&m_cTable, &m_cEdit);
-  m_iHoverBlock = m_cBlock.AddFrame(4, 0);
+  m_iHoverBlock = m_cBlock.AddFrame(HOVER_FRAME_PARTS, 0);
   m_bHover = false;
   m_iPictureBlock = m_cBlock.AddRects(1, 0);
   m_cBlock.HideAll();
@@ -51,17 +60,18 @@ void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture,
                         const SRect* psTex, const SWinPoint* psTexSize) {
   m_dwTexture = dwTexture;
   m_cTable.Setup(&pcApi->m_c3DSurface);
-  m_cTable.SetBack(m_dwTexture, psTex, psTexSize, &SWinColor(10, 10, 10));
-  m_bShowBack = m_dwTexture != 0;
-  m_cTable.SetColumnColor(0, &SWinColor(0x9A, 0x97, 0xB8));
+  m_cTable.SetBack(m_dwTexture, psTex, psTexSize,
+                   &SWinColor(WINDOW_BACK_COLOR));
+  m_bShowBack = m_dwTexture != 0u;
+  m_cTable.SetColumnColor(0u, &SWinColor(TABLE_TEXT_COLOR));
 
   m_cEdit.Setup(pcApi, m_dwTexture, psTex, psTexSize);
-  m_cEdit.SetColors(&SWinColor(0xD6, 0x56, 0x16), &SWinColor(0, 0, 0));
+  m_cEdit.SetColors(&SWinColor(DROP_EDIT_TEXT_COLOR), &SWinColor(0u, 0u, 0u));
   m_cEdit.SetText(m_sRef.m_cName.Str());
 
   m_cBlock.SetFrameTex(m_iHoverBlock, psTex, psTex, psTex, psTex, psTexSize->x,
                        psTexSize->y);
-  m_cBlock.SetColor(m_iHoverBlock, &SWinColor(255, 0, 0));
+  m_cBlock.SetColor(m_iHoverBlock, &SWinColor(HOVERED_ENTRY_COLOR));
   m_cBlock.SetTex(m_iBlock, psTex, psTexSize->x, psTexSize->y);
 }
 
@@ -135,12 +145,12 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice) {
   rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
   CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
-  rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-  rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-  rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-  rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+  rcStageStates.Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
   m_cBlock.HideAll();
   if (m_bShowBack && m_cTable.m_bVisible) {

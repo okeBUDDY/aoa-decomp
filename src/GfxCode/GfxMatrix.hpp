@@ -3,7 +3,11 @@
 #ifndef GFXMATRIX_HPP
 #define GFXMATRIX_HPP
 
+#define FAR_AWAY 1e10f  // the start of a search for the nearest
+
 #include "GfxVector.hpp"
+
+#define AXES 3  // x, y and z
 
 // A row of a matrix: one axis of a frame.
 struct SMatrixRow {
@@ -11,7 +15,7 @@ struct SMatrixRow {
   float m_fW;
 };
 
-// A frame: three axes and a position (placeholder name).
+// A frame: three axes and a position.
 class CFrame {
  public:
   // rotates a vector into this frame
@@ -52,11 +56,9 @@ class CFrame {
            m_vRight.y * pvVec->x + m_vUp.y * pvVec->y + m_vDir.y * pvVec->z,
            m_vRight.z * pvVec->x + m_vUp.z * pvVec->y + m_vDir.z * pvVec->z);
   }
-  void TurnAxis(
-      D3DVECTOR& rvAxis);  // the same for one axis of a matrix, inline in
-                           // GfxMatrix.cpp (placeholder name)
+  void TurnAxis(D3DVECTOR& rvAxis);  // the same for one axis of a matrix,
+                                     // inline in GfxMatrix.cpp
   // the same as Transform and TransformPos, for a copy of the vector
-  // (placeholder names)
   void TurnVec(CVector* pvVec) const {
     float fZ = m_vDir.z * pvVec->z;
     fZ += m_vRight.z * pvVec->x;
@@ -81,7 +83,7 @@ class CFrame {
   }
   // and both for a list of vectors
   void TransformAll(CVector* pvVecs, unsigned int uNum) {
-    for (unsigned int i = 0; i < uNum; i++) {
+    for (unsigned int i = 0u; i < uNum; i++) {
       CVector& rvVec = pvVecs[i];
       float fZ =
           (m_vRight.z * rvVec.x) + (m_vUp.z * rvVec.y) + (m_vDir.z * rvVec.z);
@@ -94,7 +96,7 @@ class CFrame {
     }
   }
   void TransformBackAll(CVector* pvVecs, unsigned char ucNum) {
-    for (unsigned int i = 0; i < ucNum; i++) {
+    for (unsigned int i = 0u; i < ucNum; i++) {
       CVector& rvVec = pvVecs[i];
       float fZ =
           (m_vDir.x * rvVec.x) + (m_vDir.y * rvVec.y) + (m_vDir.z * rvVec.z);
@@ -118,7 +120,7 @@ class CFrame {
     pvVec->z = fZ;
   }
   void RotateAll(CVector* pvVecs, unsigned int uNum) const {
-    for (unsigned int i = 0; i < uNum; i++) Rotate(&pvVecs[i]);
+    for (unsigned int i = 0u; i < uNum; i++) Rotate(&pvVecs[i]);
   }
   void GetPos(D3DVECTOR* pvPos) const;  // 0x4FA3D0
   void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d) {
@@ -134,11 +136,11 @@ class CFrame {
   }
 
   D3DVECTOR m_vRight;  // +0x00
-  float m_fPad0c;
+  float m_fUnusedRightW;
   D3DVECTOR m_vUp;  // +0x10
-  float m_fPad1c;
+  float m_fUnusedUpW;
   D3DVECTOR m_vDir;  // +0x20
-  float m_fPad2c;
+  float m_fUnusedDirW;
   D3DVECTOR m_vPos;  // +0x30
 };
 
@@ -178,7 +180,7 @@ inline void CFrame::TurnAxis(D3DVECTOR& rvAxis) {
 #define MATRIX_PI 3.14159265f
 #define MATRIX_ANGLES 18000
 
-// A frame as a 4x4 transform, and the operations on it (placeholder name).
+// A frame as a 4x4 transform, and the operations on it.
 class CMatrix : public CFrame {
  public:
   CMatrix(bool bIdentity = true);  // 0x50AF10
@@ -248,7 +250,7 @@ class CMatrix : public CFrame {
     m_vPos.z = fZ;
   }
 
-  float m_fPad3c;  // +0x3C
+  float m_fUnusedPosW;  // +0x3C
 
   static float s_afSin[MATRIX_ANGLES];  // 0x5E4524
   static float s_afCos[MATRIX_ANGLES];  // 0x5F5E64

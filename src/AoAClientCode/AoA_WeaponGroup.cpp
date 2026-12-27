@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_WeaponGroup.cpp"
 // AoAClientCode\AoA_WeaponGroup.cpp: the window that says which guns fire
-// together. Placeholder names except where the header says otherwise.
+// together.
 #include "AoA_WeaponGroup.hpp"
 #include "AoAGame.h"
 #include "Dx7Api.hpp"
@@ -11,6 +11,58 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+// WeapDisp.tga, the picture of the window, cut into its corners
+#define PIC_LEFT_WIDTH 136
+#define PIC_LEFT_TOP_HEIGHT 12
+#define PIC_RIGHT_TOP_HEIGHT 23
+#define PIC_BOTTOM_HEIGHT 6
+// the rows and columns of the corners that the edges between them repeat
+#define EDGE_TOP_START 2
+#define EDGE_TOP_END 7
+#define EDGE_LEFT_WIDTH 3
+#define EDGE_RIGHT_WIDTH 9
+
+// the places in it
+#define GROUND_POS 2, 6
+#define GROUND_SIZE 145, 49
+#define INNER_POS 4, 12
+#define INNER_SIZE 139, 41
+#define SCROLL_POS 147, 19
+#define SCROLL_SIZE 5, 34
+#define TITLE_POS 8, 0
+#define TITLE_PIC_POS 8, 12  // the title of the window with the focus
+#define TITLE_SIZE 121, 12
+#define START_HEIGHT 166
+// a row of the ground that is visible above it
+#define GROUND_TOP_ROW 5
+#define GROUND_TOP_INDENT 3
+#define GROUND_TOP_SHORTER 2
+
+// the guns above the list of groups, with a wire below them
+#define MAX_GUN_BTNS 6u
+#define GUNS_GAP_TOP 4
+#define GUNS_GAP_BOTTOM 27
+#define UNUSED_MARGIN 20
+#define WIRE_TOP 8
+#define PLUG_WIDTH 3
+#define PLUG_HEIGHT 5
+#define GUN_NAME_LEFT 11  // from the gun's middle
+#define GUN_NAME_TOP 3
+#define GUN_NAME_LEN 64u
+
+#define GUN_FONT CStr("Small Fonts"), 7, 0
+#define GROUP_NAME_FONT CStr("Small Fonts"), 8, 0
+#define NAME_COL_WIDTH 100
+#define NAME_INDENT 5
+#define ROW_GAP 2
+#define WEAPON_GROUPS 32
+
+#define GROUND_COLOR 0x18, 0x1B, 0x26
+#define GROUP_NAME_COLOR 0x70, 0x84, 0xC7
+#define GUN_ON_COLOR 0xCF, 0xB8, 0x8E
+#define GUN_OFF_COLOR 0x73, 0x66, 0x4F
+#define WIRE_COLOR 10, 10, 10
+
 // FUNCTION: AOA_2_8_0 0x420870
 // ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp() {
@@ -19,46 +71,47 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
   m_iTableHeight = 0;
   m_pcImgFrame = NULL;
   m_pcImgGunA = NULL;
-  m_iGapTop = 4;
-  m_iGapBottom = 27;
-  m_iUnk158 = 20;
+  m_iGapTop = GUNS_GAP_TOP;
+  m_iGapBottom = GUNS_GAP_BOTTOM;
+  m_iUnusedMargin = UNUSED_MARGIN;
   m_iGuns = 0;
   m_iGunWidth = 0;
   m_iGunHeight = 0;
   m_rcInner.SetAll(0, 0, 0, 0);
   m_rcScroll.SetAll(0, 0, 0, 0);
-  m_rcUnka00.SetAll(0, 0, 0, 0);
+  m_rcUnused.SetAll(0, 0, 0, 0);
   ClearBackColor();
-  SetFont(CStr("Small Fonts"), 7, 0);
+  SetFont(GUN_FONT);
   GetFont()->m_iSpacing = 1;
-  m_sGroundColor.m_sColor.SetRGB(0x18, 0x1B, 0x26);
+  m_sGroundColor.m_sColor.SetRGB(GROUND_COLOR);
 
   CGfxWinTable& rcTable = m_cTable;
   AddChild(&rcTable, false);
   rcTable.SetHeaderShown(false);
   rcTable.SetRedrawOnFocus(true);
-  SGfxTableCol* psColumn = rcTable.AddColumn(CStr("Description"), 100);
-  psColumn->m_cFont.SetColor(0x70, 0x84, 0xC7);
-  psColumn->m_cFont.Create(CStr("Small Fonts"), 8, 0);
+  SGfxTableCol* psColumn =
+      rcTable.AddColumn(CStr("Description"), NAME_COL_WIDTH);
+  psColumn->m_cFont.SetColor(GROUP_NAME_COLOR);
+  psColumn->m_cFont.Create(GROUP_NAME_FONT);
   psColumn->m_cFont.SetSpacing(1);
   psColumn->SetAlign(TABLE_ALIGN_CENTER);
   psColumn->m_bEditable = true;
-  psColumn->m_iIndent = 5;
-  rcTable.SetPadding(5, 0);
-  rcTable.SetRowGap(2);
+  psColumn->m_iIndent = NAME_INDENT;
+  rcTable.SetPadding(NAME_INDENT, 0);
+  rcTable.SetRowGap(ROW_GAP);
   rcTable.SetNotify(this);
   rcTable.Show();
   m_bReady = false;
 
-  m_cBtns.SetSize(6);
-  for (unsigned int i = 0; i < m_cBtns.GetCount(); i++) {
+  m_cBtns.SetSize(MAX_GUN_BTNS);
+  for (unsigned int i = 0u; i < m_cBtns.GetCount(); i++) {
     AddChild(&m_cBtns[i], false);
     m_cBtns[i].SetMode(false, true);
     m_cBtns[i].AddListener(this, this);
   }
-  m_sOnColor.m_sColor.SetRGB(0xCF, 0xB8, 0x8E);
-  m_sOffColor.m_sColor.SetRGB(0x73, 0x66, 0x4F);
-  m_sWireColor.m_sColor.SetRGB(10, 10, 10);
+  m_sOnColor.m_sColor.SetRGB(GUN_ON_COLOR);
+  m_sOffColor.m_sColor.SetRGB(GUN_OFF_COLOR);
+  m_sWireColor.m_sColor.SetRGB(WIRE_COLOR);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x420C90
@@ -73,7 +126,7 @@ CWeaponGroupDisp::CWeaponGroupDisp() {
 void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject) {
 #line 70
   AOA_ASSERT(pcObject);
-  Unlink(0);
+  Unlink(0u);
   CShipSystemManager* pcSystems = pcObject->m_pcSceneObj;
   m_iGuns = pcSystems->GetGroupSize(ceSystemGun);
   if (m_iGuns > (int)m_cBtns.GetCount()) {
@@ -85,7 +138,7 @@ void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject) {
     return;
   }
   m_pcObject = pcObject;
-  SetLinker(pcSystems, 0);
+  SetLinker(pcSystems, 0u);
   UpdateMinSize();
   int iHeight = m_rcWin.GetHeight();
   int iWidth = m_rcWin.GetWidth();
@@ -112,30 +165,30 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine) {
       pcImageMgr->LoadPicture("WeapDisp.tga", 0, 1, 0), NULL);
 #line 122
   AOA_ASSERT(m_pcImgFrame);
-  GetImgFrame()->SetTransparencyColor(0, 0, -1);
+  GetImgFrame()->SetTransparencyColor(0u, 0u, -1);
   m_pcImgGunA = pcImageMgr->GetSurface(
       pcImageMgr->LoadPicture("GunIcon1.tga", 0, 1, 0), NULL);
 #line 127
   AOA_ASSERT(m_pcImgGunA);
-  m_pcImgGunA->SetTransparencyColor(0, 0, -1);
+  m_pcImgGunA->SetTransparencyColor(0u, 0u, -1);
   SetGunSize((int)m_pcImgGunA->m_dwSurfWidth >> 1,
              m_pcImgGunA->GetSurfHeight());
 
-  m_rcGround.SetPos(2, 6);
-  m_rcGround.SetSize(145, 49);
-  m_rcInner.SetPos(4, 12);
-  m_rcInner.SetSize(139, 41);
-  m_rcScroll.SetPos(147, 19);
-  m_rcScroll.SetSize(5, 34);
+  m_rcGround.SetPos(GROUND_POS);
+  m_rcGround.SetSize(GROUND_SIZE);
+  m_rcInner.SetPos(INNER_POS);
+  m_rcInner.SetSize(INNER_SIZE);
+  m_rcScroll.SetPos(SCROLL_POS);
+  m_rcScroll.SetSize(SCROLL_SIZE);
   m_iTopHeight = m_pcImgGunA->GetSurfHeight() + (m_iGapTop + m_iGapBottom);
   m_iTableHeight = m_rcInner.GetHeight() - m_iTopHeight;
   m_rcTable = m_rcInner;
   m_rcTable.SetHeight(m_iTableHeight);
   m_rcTable.Offset(0, m_iTopHeight);
   m_cTable.SetRect(&m_rcTable);
-  SetPoint(m_sTitlePos, 8, 0);
-  m_rcTitle.SetPos(8, 12);
-  m_rcTitle.SetSize(121, 12);
+  SetPoint(m_sTitlePos, TITLE_POS);
+  m_rcTitle.SetPos(TITLE_PIC_POS);
+  m_rcTitle.SetSize(TITLE_SIZE);
   SetSize(GetImgFrame()->GetSurfWidth(), GetImgFrame()->GetSurfHeight(), true);
 
   SRect rcDown;
@@ -149,18 +202,19 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine) {
   }
 
   m_rcTopLeft.SetPos(0, 0);
-  m_rcTopLeft.SetSize(136, 12);
+  m_rcTopLeft.SetSize(PIC_LEFT_WIDTH, PIC_LEFT_TOP_HEIGHT);
   m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
   m_rcTopRight.SetSize(GetImgFrame()->GetSurfWidth() - m_rcTopLeft.GetWidth(),
-                       23);
-  m_rcBottomLeft.SetPos(0, GetImgFrame()->GetSurfHeight() - 6);
-  m_rcBottomLeft.SetSize(136, 6);
+                       PIC_RIGHT_TOP_HEIGHT);
+  m_rcBottomLeft.SetPos(0, GetImgFrame()->GetSurfHeight() - PIC_BOTTOM_HEIGHT);
+  m_rcBottomLeft.SetSize(PIC_LEFT_WIDTH, PIC_BOTTOM_HEIGHT);
   m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
   m_rcBottomRight.SetSize(
-      GetImgFrame()->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
+      GetImgFrame()->GetSurfWidth() - m_rcBottomLeft.GetWidth(),
+      PIC_BOTTOM_HEIGHT);
   m_bReady = true;
   UpdateMinSize();
-  SetSize(m_sMinSize.cx, 166, true);
+  SetSize(m_sMinSize.cx, START_HEIGHT, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x4215B0
@@ -219,7 +273,8 @@ bool CWeaponGroupDisp::DrawBackground() {
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
     pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
-    pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2,
+    pcSurface->DrawHLine(m_rcGround.left + GROUND_TOP_INDENT, GROUND_TOP_ROW,
+                         m_rcGround.GetRange() - GROUND_TOP_SHORTER,
                          m_sGroundColor.m_dwPacked);
   } else
     m_cTable.ClearBackColor();
@@ -237,7 +292,7 @@ bool CWeaponGroupDisp::DrawBackground() {
   int iPos, iLen;
   iLen = iRight - m_rcTopLeft.right - 1;
   iPos = m_rcTopLeft.right + 1;
-  for (i = 2; i < 7; i++)
+  for (i = EDGE_TOP_START; i < EDGE_TOP_END; i++)
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   {
     int iEnd = m_rcBottomLeft.GetHeight() + iBottom;
@@ -248,7 +303,7 @@ bool CWeaponGroupDisp::DrawBackground() {
   }
   iLen = iBottom - m_rcTopLeft.bottom - 1;
   iPos = m_rcTopLeft.bottom + 1;
-  for (i = 0; i < 3; i++) {
+  for (i = 0; i < EDGE_LEFT_WIDTH; i++) {
     DWORD dwPixel = pcSurface->GetPixel(i, iPos - 1);
     if (dwPixel) pcSurface->DrawVLine(i, iPos, iLen, dwPixel);
   }
@@ -256,7 +311,7 @@ bool CWeaponGroupDisp::DrawBackground() {
     iPos = m_rcTopRight.bottom + 1;
     iLen = iBottom - iPos;
     int iEnd = m_rcFrame.right;
-    for (i = iEnd - 9; i <= iEnd; i++)
+    for (i = iEnd - EDGE_RIGHT_WIDTH; i <= iEnd; i++)
       pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   }
   DrawGuns();
@@ -280,8 +335,8 @@ void CWeaponGroupDisp::DrawGuns() {
   CDxSurface* pcSurface = m_pcSurface;
   POINT ptStart, ptEnd;
   int iHalf = m_iGunWidth >> 1;
-  SetPoint(ptStart, m_cBtns[0].m_rcWin.left, m_cBtns[0].m_rcWin.bottom);
-  MovePoint(ptStart, iHalf, 8);
+  SetPoint(ptStart, m_cBtns[0u].m_rcWin.left, m_cBtns[0u].m_rcWin.bottom);
+  MovePoint(ptStart, iHalf, WIRE_TOP);
   SetPoint(ptEnd, m_cBtns[m_iGuns - 1].m_rcWin.left, ptStart.y);
   MovePoint(ptEnd, iHalf, 0);
   int i;
@@ -292,10 +347,13 @@ void CWeaponGroupDisp::DrawGuns() {
       dwColor = m_sOnColor.m_dwPacked;
     else
       dwColor = m_sWireColor.m_dwPacked;
-    pcSurface->DrawVLine(iGunX, ptStart.y, -5, dwColor);
-    pcSurface->DrawHLine(iGunX - 1, ptStart.y - 5, 3, dwColor);
-    pcSurface->DrawHLine(iGunX - 1, ptStart.y - 6, 3, dwColor);
-    pcSurface->DrawHLine(iGunX - 1, ptStart.y + 1, 3, m_sOffColor.m_dwPacked);
+    pcSurface->DrawVLine(iGunX, ptStart.y, -PLUG_HEIGHT, dwColor);
+    pcSurface->DrawHLine(iGunX - 1, ptStart.y - PLUG_HEIGHT, PLUG_WIDTH,
+                         dwColor);
+    pcSurface->DrawHLine(iGunX - 1, ptStart.y - PLUG_HEIGHT - 1, PLUG_WIDTH,
+                         dwColor);
+    pcSurface->DrawHLine(iGunX - 1, ptStart.y + 1, PLUG_WIDTH,
+                         m_sOffColor.m_dwPacked);
   }
   m_pcSurface->DrawHLine(ptStart.x - 1, ptStart.y, GetSpan(ptStart, ptEnd),
                          m_sOnColor.m_dwPacked);
@@ -308,7 +366,7 @@ void CWeaponGroupDisp::DrawGuns() {
   cText.m_hDC = hDC;
   cText.m_pcDefFont = GetFont();
   cText.SetFont(GetFont());
-  CStr cName((unsigned int)64);
+  CStr cName(GUN_NAME_LEN);
   for (i = 0; i < m_iGuns; i++) {
     cName.Empty();
     int iGunX = i * m_iGunWidth + ptStart.x;
@@ -319,7 +377,8 @@ void CWeaponGroupDisp::DrawGuns() {
       cText.SetColor(m_sOnColor.m_sColor.GetRef());
     else
       cText.SetColor(m_sOffColor.m_sColor.GetRef());
-    TextOut(hDC, iGunX - 11, ptStart.y + 3, cName.Str(), cName.GetLength());
+    TextOut(hDC, iGunX - GUN_NAME_LEFT, ptStart.y + GUN_NAME_TOP, cName.Str(),
+            cName.GetLength());
   }
   pcSurface->ReleaseDC(hDC);
 }
@@ -335,7 +394,7 @@ bool CWeaponGroupDisp::ClearDirty() {
 // ?OnSelect@CWeaponGroupDisp@@UAEXKHK@Z
 void CWeaponGroupDisp::OnSelect(unsigned long dwTag, int iRow,
                                 unsigned long dwData) {
-  if (iRow < 32 && m_pcObject) ShowGroupGuns(iRow);
+  if (iRow < WEAPON_GROUPS && m_pcObject) ShowGroupGuns(iRow);
 }
 
 // FUNCTION: AOA_2_8_0 0x422260

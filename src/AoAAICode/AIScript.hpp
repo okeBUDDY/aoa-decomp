@@ -1,28 +1,29 @@
 // The AI scripts (scripts.aoa and *.scr) and the objects that run them
 // (0x4E1520-0x4E3D20, original directory ..\..\Src\AoAAICode). CAIScriptHdlr's
-// name and its method names come from log texts; the rest are placeholders.
+// name and its method names come from log texts.
 #ifndef AISCRIPT_HPP
 #define AISCRIPT_HPP
 
 #include "AIActions.hpp"
+#include "TextLengths.hpp"
 
 // An ELEMENT block: a ship that the script brings along (0x1C8 bytes).
 struct SScriptElement {
   SScriptElement();   // 0x4E3B20
   ~SScriptElement();  // 0x448020 (empty, folded)
 
-  int m_iNumber;             // +0x000 NUMBER
-  DWORD m_dwTeam;            // +0x004 TEAM
-  CVector m_vStart;          // +0x008 STARTX..Z
-  CVector m_vVelocity;       // +0x014 VELX..Z
-  float m_aafOrient[3][3];   // +0x020 ORIENT
-  char m_szRecord[0x40];     // +0x044 RECORDNAME
-  char m_szOdbFile[0x40];    // +0x084 ODBFILE
-  char m_szAIRecord[0x40];   // +0x0C4 AIRECORD
-  char m_szAIFile[0x40];     // +0x104 AIFILE
-  char m_szUnk144[0x40];     // +0x144
-  char m_szName[0x40];       // +0x184 NAME
-  SScriptElement* m_psNext;  // +0x1C4
+  int m_iNumber;                         // +0x000 NUMBER
+  DWORD m_dwTeam;                        // +0x004 TEAM
+  CVector m_vStart;                      // +0x008 STARTX..Z
+  CVector m_vVelocity;                   // +0x014 VELX..Z
+  float m_aafOrient[3][3];               // +0x020 ORIENT
+  char m_szRecord[OBJECT_NAME_LEN];      // +0x044 RECORDNAME
+  char m_szOdbFile[OBJECT_NAME_LEN];     // +0x084 ODBFILE
+  char m_szAIRecord[OBJECT_NAME_LEN];    // +0x0C4 AIRECORD
+  char m_szAIFile[OBJECT_NAME_LEN];      // +0x104 AIFILE
+  char m_szUnusedText[OBJECT_NAME_LEN];  // +0x144
+  char m_szName[OBJECT_NAME_LEN];        // +0x184 NAME
+  SScriptElement* m_psNext;              // +0x1C4
 };
 
 // A waypoint in a script's list.
@@ -50,11 +51,11 @@ class CAIScript {
   void Subscribe(class CAIScriptHdlr* pcHdlr, CObjectAI* pcAI);  // 0x4E1890
   void RemoveEvent(CAIEvent* pcEvent);                           // 0x4E18C0
 
-  CAIEvent* m_pcEvents;            // +0x00
-  SScriptElement* m_psElements;    // +0x04
-  char m_szTerrain[0x40];          // +0x08
-  CObjectAI* m_pcAI;               // +0x48
-  SScriptWaypoint* m_psWaypoints;  // +0x4C
+  CAIEvent* m_pcEvents;               // +0x00
+  SScriptElement* m_psElements;       // +0x04
+  char m_szTerrain[OBJECT_NAME_LEN];  // +0x08
+  CObjectAI* m_pcAI;                  // +0x48
+  SScriptWaypoint* m_psWaypoints;     // +0x4C
 };
 
 // An AI that waits for a kind of event.
@@ -141,7 +142,7 @@ class CAIScriptHdlr {
   int GetLine() {
     int iLine = 1;
     if (!m_pcText) return 0;
-    for (unsigned int i = 0; i < m_uTextSize - 1 && i <= m_uTextPos; i++)
+    for (unsigned int i = 0u; i < m_uTextSize - 1u && i <= m_uTextPos; i++)
       if (m_pcText[i] == '\n') iLine++;
     return iLine;
   }
@@ -196,12 +197,12 @@ class CAIScriptHdlr {
   }
 
   SEventSubscriber* m_apsSubscribers[EVENT_TYPES];  // +0x000 by event type
-  int m_iUnk08;                                     // +0x008
-  DWORD m_dwUnk0c;                                  // +0x00C
+  int m_iUnused;                                    // +0x008
+  DWORD m_dwUnused;                                 // +0x00C
   CObjectAI* m_pcFirstAI;                           // +0x010
   CObjectAI* m_pcLastAI;                            // +0x014
-  char m_szWord[0x100];          // +0x018 the parser's word in upper case
-  char m_szRawWord[0x100];       // +0x118 as written
+  char m_szWord[TEXT_LEN];       // +0x018 the parser's word in upper case
+  char m_szRawWord[TEXT_LEN];    // +0x118 as written
   CStr m_cWord;                  // +0x218 as written
   CAIScript* m_pcCurrentScript;  // +0x224
   class CAOAWorld* m_pcGame;     // +0x228

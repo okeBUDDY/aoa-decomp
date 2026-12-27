@@ -21,10 +21,10 @@
 // ??1CTorpedoAI@@UAE@XZ
 CTorpedoAI::CTorpedoAI() {
   m_bAtTarget = false;
-  m_bUnk2bc = false;
-  m_dwLaunched = 0;
-  m_dwFlightTime = 0;
-  m_dwLifeTime = 0;
+  m_bUnused = false;
+  m_dwLaunched = 0u;
+  m_dwFlightTime = 0u;
+  m_dwLifeTime = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x5685E0
@@ -49,18 +49,18 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget) {
     float fMaxDist = fRadius + fRadius + fDist;
     CGfxHitTest cHits;
     if (pcTargetSystems->HitTest(rvPos, rvDir, fMaxDist, &cHits, false) &&
-        cHits.m_cHitItemList.GetCount() && cHits.m_cHitItemList[0].m_bHasPoint)
-      fDist = sqrtf(cHits.m_cHitItemList[0].m_fDist);
+        cHits.m_cHitItemList.GetCount() && cHits.m_cHitItemList[0u].m_bHasPoint)
+      fDist = sqrtf(cHits.m_cHitItemList[0u].m_fDist);
     float fSpeed = pcTorpedo->m_sState.m_fSpeed;
-    int iTime = (int)(fDist * 1000.0f / fSpeed);
+    int iTime = (int)(fDist * MS_PER_SECOND_F / fSpeed);
     m_dwLaunched = g_cFrameStats.m_dwTime;
     m_dwFlightTime = iTime;
-    m_bUnk2bc = false;
+    m_bUnused = false;
     m_bAtTarget = false;
     m_dwLifeTime = iTime + ceMissTime;
   } else if (pcSystem->GetFuse() == ceFuseTime) {
     m_dwLaunched = g_cFrameStats.m_dwTime;
-    m_bUnk2bc = false;
+    m_bUnused = false;
     m_bAtTarget = false;
     m_dwFlightTime = (DWORD)-1;
     m_dwLifeTime = pcSystem->GetLifeTime();

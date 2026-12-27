@@ -8,6 +8,12 @@
 #include "AoAAssert.hpp"
 #include "DxSurface.hpp"
 
+#define DEFAULT_FONT_COLOR 0xA0u, 0xA0u, 0xF0u, 0u
+#define LINE_GAP 3
+#define SCREEN_DPI 96
+#define POINTS_PER_INCH 72
+#define LAST_CHAR 255u
+
 // FUNCTION: AOA_2_8_0 0x410300
 // ?Copy@CStr@@QAEXABV1@@Z
 // (inline in Str.hpp)
@@ -18,12 +24,12 @@ CGdiFont::CGdiFont() {
   m_hFont = NULL;
   m_pcSurface = NULL;
   m_bRecreate = true;
-  m_bBold = 0;
-  m_bItalic = 0;
-  m_bUnderline = 0;
-  m_bStrikeOut = 0;
-  m_bColorSet = 0;
-  m_sColor.Set(0xA0, 0xA0, 0xF0, 0);
+  m_bBold = 0u;
+  m_bItalic = 0u;
+  m_bUnderline = 0u;
+  m_bStrikeOut = 0u;
+  m_bColorSet = 0u;
+  m_sColor.Set(DEFAULT_FONT_COLOR);
   m_dwColor = m_sColor.GetRef();
   m_iHeight = 0;
   m_iWidth = 0;
@@ -38,13 +44,13 @@ CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
   m_hFont = NULL;
   m_pcSurface = NULL;
   m_bRecreate = true;
-  m_bBold = 0;
-  m_bItalic = 0;
-  m_bUnderline = 0;
-  m_bStrikeOut = 0;
-  m_bColorSet = 0;
+  m_bBold = 0u;
+  m_bItalic = 0u;
+  m_bUnderline = 0u;
+  m_bStrikeOut = 0u;
+  m_bColorSet = 0u;
   m_iSpacing = 0;
-  m_sColor.Set(0xA0, 0xA0, 0xF0, 0);
+  m_sColor.Set(DEFAULT_FONT_COLOR);
   m_dwColor = m_sColor.GetRef();
   Create(CStr(pcName), iSize, iWidth);
 }
@@ -79,25 +85,25 @@ void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
   m_cName = rcName;
   m_iWidth = iWidth;
   m_iSize = iSize;
-  m_iHeight = m_iSize + 3;
-  m_iPixels = MulDiv(iSize, 96, 72);
+  m_iHeight = m_iSize + LINE_GAP;
+  m_iPixels = MulDiv(iSize, SCREEN_DPI, POINTS_PER_INCH);
   memset(m_aiCharWidth, 0, sizeof(m_aiCharWidth));
   if (m_pcSurface) {
     HDC hDC = m_pcSurface->GetDC();
     if (hDC) {
       m_hFont = CreateFont(
           m_iPixels, m_iWidth, 0, 0, m_bBold ? FW_BOLD : FW_DONTCARE, m_bItalic,
-          m_bUnderline, m_bStrikeOut, 0, 0, 0, 0, 0, m_cName.Str());
+          m_bUnderline, m_bStrikeOut, 0u, 0u, 0u, 0u, 0u, m_cName.Str());
 #line 96
       AOA_ASSERT(m_hFont != NULL);
       HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
       SelectObject(hDC, m_hFont);
-      if (!GetCharWidth(hDC, 0, 255, m_aiCharWidth)) {
+      if (!GetCharWidth(hDC, 0, LAST_CHAR, m_aiCharWidth)) {
         char* pcMsg;
         FormatMessage(
             FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM, NULL,
             GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-            (char*)&pcMsg, 0, NULL);
+            (char*)&pcMsg, 0u, NULL);
         g_cLog.Printf("ERROR: %s", pcMsg);
         LocalFree(pcMsg);
 #line 116
@@ -119,9 +125,9 @@ void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
 // ??0CGdiText@@QAE@XZ
 CGdiText::CGdiText() {
   m_hDC = NULL;
-  m_dwColor = 0;
+  m_dwColor = 0u;
   m_hFont = NULL;
-  m_bUnk448 = false;
+  m_bUnused = false;
   m_bChanged = false;
   m_pcDefFont = NULL;
 }
@@ -129,7 +135,7 @@ CGdiText::CGdiText() {
 // FUNCTION: AOA_2_8_0 0x50A820
 // ?SetColor@CGdiText@@QAEXK@Z
 void CGdiText::SetColor(unsigned long dwColor) {
-  dwColor &= 0xFFFFFF;
+  dwColor &= COLOR_RGB_MASK;
   if (dwColor != m_dwColor) {
     m_dwColor = dwColor;
     SetTextColor(m_hDC, dwColor);

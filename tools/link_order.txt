@@ -189,7 +189,7 @@ DirectXCode/DxObj.cpp
 DirectXCode/DxQuad.cpp
 DirectXCode/DxPoster.cpp
 DirectXCode/DxRenderStates.cpp
-DirectXCode/Unk53dcc0.cpp
+DirectXCode/DxUnusedPoster.cpp
 DirectXCode/DxShotHit.cpp
 DirectXCode/DxSmokeEmitter.cpp
 DirectXCode/DxSmokeShape.cpp
@@ -214,7 +214,7 @@ DirectXCode/DxReportError.cpp
 AoAIncludeCode/Joystick.cpp
 WinUtilCode/RichTextWnd.cpp
 WinUtilCode/MyDialog.cpp
-GfxCode/GfxDummyUnk.cpp
+GfxCode/GfxDummyPhysics.cpp
 AoAAICode/Torpedo_AI.cpp
 # From here on UtilCode.lib, a library of its own: the stub for urlmon.dll lies in front of it.
 [UtilCode.lib]

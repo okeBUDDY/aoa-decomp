@@ -1,10 +1,22 @@
 // GfxCode window base class (original: D:\dv\aoa\src\GfxCode\GfxWinBase.cpp,
 // functions around 0x4EE1D0-0x4EFB00, vtable 0x59EAA0, 34 slots). Every derived
 // window's destructor calls ~CGfxWinBase (96 call sites). Its manager lives in
-// GfxWinMgr.cpp. Placeholder names except where noted; this is a different
-// class from GfxWin.hpp's CGfxWin (WinBase.cpp, around 0x511100).
+// GfxWinMgr.cpp. This is a different class from GfxWin.hpp's CGfxWin
+// (WinBase.cpp, around 0x511100).
 #ifndef GFXWINBASE_HPP
 #define GFXWINBASE_HPP
+
+// The rows and columns of pixels in the picture of a game window's frame that
+// are drawn on between its corners. The rest of the picture is empty.
+#define FRAME_TOP_FIRST 2
+#define FRAME_TOP_END 7
+#define FRAME_LEFT_FIRST 11
+#define FRAME_LEFT_END 16
+#define FRAME_RIGHT_WIDTH 9
+// The dark blue behind the lists of players and squads
+#define GROUND_RED 0x18u
+#define GROUND_GREEN 0x1Bu
+#define GROUND_BLUE 0x26u
 
 #include <string.h>
 #include "DxSurface.hpp"
@@ -24,8 +36,7 @@ class CGameWndMgr;
 
 // A window's drawing surface. The object itself is a plain CDxSurface, but nine
 // functions (DrawImage 0x4F0C70's callers, 0x42B9C0, 0x42DBE0, 0x42FA60 ...)
-// only match when the member's pointer is converted at each use. Placeholder
-// name.
+// only match when the member's pointer is converted at each use.
 class CGfxWinSurface : public CDxSurface {};
 
 struct SGfxColor;  // AoA_Gfx.hpp
@@ -60,8 +71,8 @@ class CGfxWinMgr {
 
   CPtrDataList<CGfxWinBase> m_cWins;  // +0x04
   void* m_pcGfxEngine;                // +0x14
-  unsigned long m_dwUnk18;            // +0x18
-  unsigned long m_dwUnk1c;            // +0x1C
+  unsigned long m_dwUnusedA;          // +0x18
+  unsigned long m_dwUnusedB;          // +0x1C
   CGfxWinBase* m_pcFocus;             // +0x20 focused window
 };
 
@@ -77,7 +88,7 @@ struct SGfxWinBorder : public RECT {
   bool m_bOn;
 };
 
-// Where a window was and whether it showed (SaveState). Placeholder name.
+// Where a window was and whether it showed (SaveState).
 struct SGfxWinState {
   SRect m_rcWin;    // +0x00
   SRect m_rcHit;    // +0x10
@@ -100,10 +111,14 @@ class CGfxWinBase {
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);        // slot 6 0x4EEA40
   virtual void Invalidate() { m_bDirty = m_bRedraw = true; }  // slot 7 0x40E570
   // the window's place and settings for the layout file
-  virtual void Write(class CDataStream& rcStream);          // slot 8 0x4F0400
-  virtual bool Read(class CDataStream& rcStream);           // slot 9 0x4F06D0
-  virtual void SetFlag30(bool b) { m_bFlag30 = b; }         // slot 10 0x40E580
-  virtual void SetFlag31(bool b) { m_bFlag31 = b; }         // slot 11 0x40E590
+  virtual void Write(class CDataStream& rcStream);  // slot 8 0x4F0400
+  virtual bool Read(class CDataStream& rcStream);   // slot 9 0x4F06D0
+  virtual void SetUnusedState(bool b) {
+    m_bUnusedState = b;
+  }  // slot 10 0x40E580
+  virtual void SetUnusedState2(bool b) {
+    m_bUnusedState2 = b;
+  }  // slot 11 0x40E590
   virtual void SetCapsLock(bool b) { m_bCapsLock = b; }     // slot 12 0x40E5A0
   virtual void SetScreenPos(int iX, int iY, bool bRedraw);  // slot 13 0x4EF1E0
   virtual bool MoveTo(int iX, int iY, bool bRedraw);        // slot 14 0x4EF220
@@ -140,7 +155,7 @@ class CGfxWinBase {
 
   void AddChild(CGfxWinBase* pcWin, bool bOwnsWin);          // 0x4EE6A0
   void Draw(unsigned long dwDest);                           // 0x4EE730
-  void Update(bool bArg);                                    // 0x4EE7D0
+  void Update(bool bUnused);                                 // 0x4EE7D0
   void CreateSurface();                                      // 0x4EFB50
   void UpdatePos();                                          // 0x4EFD90
   void SetFont(const CStr& rcName, int iSize, int iWeight);  // 0x4EEC10
@@ -172,7 +187,7 @@ class CGfxWinBase {
   }  // (original name) the text names the window in the layout file
   int GetWidth() const { return m_rcWin.GetWidth(); }
   int GetHeight() const { return m_rcWin.GetHeight(); }
-  // whether a point is in the window while it shows (placeholder name)
+  // whether a point is in the window while it shows
   bool IsHit(int iX, int iY) const {
     return m_bVisible && m_rcHit.Contains(iX, iY);
   }
@@ -193,7 +208,7 @@ class CGfxWinBase {
     m_bDragY = bY;
   }
   void SetTakesMouse(bool b) { m_bTakesMouse = b; }
-  void SetUnk4b6(bool b) { m_bUnk4b6 = b; }
+  void SetUnusedFlag(bool b) { m_bUnusedFlag = b; }
   void SetListener(CGfxWinBase* pcListener) { m_pcListener = pcListener; }
   void SetLimited(bool bX, bool bY) {
     m_bLimitX = bX;
@@ -204,11 +219,11 @@ class CGfxWinBase {
   unsigned char m_bFocused : 1;  //       bit 1
   unsigned char m_bScrolled
       : 1;  //       bit 2 text window scrolled back (GfxTxtWin)
-  unsigned char m_bKeepInX : 1;   //       bit 3
-  unsigned char m_bKeepInY : 1;   //       bit 4
-  unsigned char m_bUnk4b5 : 1;    //       bit 5
-  unsigned char m_bUnk4b6 : 1;    //       bit 6
-  unsigned char m_bCanFocus : 1;  //       bit 7
+  unsigned char m_bKeepInX : 1;     //       bit 3
+  unsigned char m_bKeepInY : 1;     //       bit 4
+  unsigned char m_bUnused : 1;      //       bit 5
+  unsigned char m_bUnusedFlag : 1;  //       bit 6
+  unsigned char m_bCanFocus : 1;    //       bit 7
   unsigned char m_bDragX : 1;  // +0x05 bit 0 drags horizontally (slider thumb)
   unsigned char m_bDragY : 1;  //       bit 1 drags vertically
   unsigned char m_bSizeX : 1;  //       bit 2
@@ -221,16 +236,16 @@ class CGfxWinBase {
   unsigned char m_bLimitY : 1;      //       bit 1 Y limits set
   unsigned char m_bChildDirty : 1;  //       bit 2 children need redrawing
   unsigned char m_bTakesMouse : 1;  //       bit 3
-  unsigned long m_uUnk08 : 12;      // +0x08
+  unsigned long m_uUnused : 12;     // +0x08
   SGfxWinState m_sSaved;            // +0x0C (SaveState)
-  bool m_bFlag30;    // +0x30 this and the next go off when the window hides;
-                     // never read
-  bool m_bFlag31;    // +0x31
-  bool m_bCapsLock;  // +0x32
-  bool m_bPosDirty;  // +0x33
-  bool m_bDirty;     // +0x34
-  bool m_bRedraw;    // +0x35
-  CStr m_cText;      // +0x38
+  bool m_bUnusedState;  // +0x30 this and the next go off when the window hides;
+                        // never read
+  bool m_bUnusedState2;         // +0x31
+  bool m_bCapsLock;             // +0x32
+  bool m_bPosDirty;             // +0x33
+  bool m_bDirty;                // +0x34
+  bool m_bRedraw;               // +0x35
+  CStr m_cText;                 // +0x38
   unsigned long m_dwShownAt;    // +0x44
   unsigned long m_dwTimeout;    // +0x48 2000 ms by default
   unsigned long m_dwFocusAt;    // +0x4C
@@ -251,15 +266,15 @@ class CGfxWinBase {
   SRect m_rcClient;             // +0xCC frame minus border and padding
   void* m_pcGfxEngine;          // +0xDC the CDx7Api (SetGfxEngine)
   CGfxWinSurface* m_pcSurface;  // +0xE0 owned unless the window has a parent
-  unsigned long m_dwUnke4;      // +0xE4
-  SRect m_rcFrame;              // +0xE8
-  SRect m_rcHit;                // +0xF8
-  SRect m_rcSrc;                // +0x108 source rect on the surface
-  CGfxWinMgr* m_pcChildMgr;     // +0x118 owned
-  CGfxWinMgr* m_pcWinMgr;       // +0x11C the list this window is in
-  CGfxWinBase* m_pcParent;      // +0x120
-  CGfxWinBase* m_pcListener;    // +0x124
-  unsigned long m_dwTag;        // +0x128 ('S' << 24) | low bits of this
+  unsigned long m_dwUnusedInherited;  // +0xE4
+  SRect m_rcFrame;                    // +0xE8
+  SRect m_rcHit;                      // +0xF8
+  SRect m_rcSrc;                      // +0x108 source rect on the surface
+  CGfxWinMgr* m_pcChildMgr;           // +0x118 owned
+  CGfxWinMgr* m_pcWinMgr;             // +0x11C the list this window is in
+  CGfxWinBase* m_pcParent;            // +0x120
+  CGfxWinBase* m_pcListener;          // +0x124
+  unsigned long m_dwTag;              // +0x128 ('S' << 24) | low bits of this
 };
 
 #endif

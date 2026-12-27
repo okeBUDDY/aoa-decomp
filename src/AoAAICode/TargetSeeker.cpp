@@ -12,8 +12,8 @@
 CTargetSeeker::CTargetSeeker() {
   m_bFree = false;
   m_pcTarget = NULL;
-  m_dwTargetTime = 0;
-  m_dwChangeTime = 0;
+  m_dwTargetTime = 0u;
+  m_dwChangeTime = 0u;
   m_pcTargeting = NULL;
 }
 

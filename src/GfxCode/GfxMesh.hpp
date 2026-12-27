@@ -1,6 +1,6 @@
 // Meshes: vertices, triangles and the ways to draw them (original:
-// D:\dv\aoa\Src\GfxCode\GfxMesh.cpp, 0x4FDED0-0x50A250). Placeholder names,
-// except m_pcActiveRenderConfig, szName and cMesh.
+// D:\dv\aoa\Src\GfxCode\GfxMesh.cpp, 0x4FDED0-0x50A250). The original's names
+// here: m_pcActiveRenderConfig, szName and cMesh.
 #ifndef GFXMESH_HPP
 #define GFXMESH_HPP
 
@@ -11,6 +11,14 @@
 #include "GfxColor.hpp"
 #include "GfxMat.hpp"
 // clang-format on
+
+#define MAX_TEX_COORDS 8u
+#define MESH_FACE_CORNERS 3
+#define MESH_TEX_COORDS 4  // places on a texture that a vertex holds
+// the lines of an object that Touches tests: three edges of its box and the way
+// of its middle until the next frame
+#define TOUCH_LINES 4
+#define TOUCH_WAY 3
 
 // Three axes without a position.
 class CMatrix3 {
@@ -23,7 +31,7 @@ class CMatrix3 {
     m_aaf[2][2] = 1.0f;
   }
 
-  float m_aaf[3][3];
+  float m_aaf[AXES][AXES];
 };
 
 // A place on a texture.
@@ -34,11 +42,11 @@ struct SMeshUV {
 };
 
 struct SMeshVertex {
-  CVector m_vPos;      // +0x00
-  SMeshUV m_asUV[4];   // +0x0C
-  CVector m_vNormal;   // +0x2C
-  SGfxColor m_sColor;  // +0x38
-  DWORD m_dwUnk3c;
+  CVector m_vPos;                   // +0x00
+  SMeshUV m_asUV[MESH_TEX_COORDS];  // +0x0C
+  CVector m_vNormal;                // +0x2C
+  SGfxColor m_sColor;               // +0x38
+  DWORD m_dwUnused;
 };
 
 // The vertices of old files (0x20 bytes).
@@ -54,8 +62,8 @@ struct SMeshFace {
   enum EIndex { ceIndexINVALID = 3 };
 
   SMeshFace() {
-    m_iLongest = 3;
-    m_vUnk08.Clear();
+    m_iLongest = ceIndexINVALID;
+    m_vUnusedNormal.Clear();
   }
   // adds sDelta to the corners from iFrom on
   void Shift(int iFrom, short sDelta);  // 0x4FDED0
@@ -75,11 +83,11 @@ struct SMeshFace {
     m_awVertex[uIndex] = wVertex;
   }
 
-  WORD m_awVertex[3];  // +0x00
-  WORD m_wUnk06;
-  CVector m_vUnk08;
-  int m_iLongest;       // +0x14 the longest side
-  float m_afLength[3];  // +0x18 of the sides
+  WORD m_awVertex[MESH_FACE_CORNERS];  // +0x00
+  WORD m_wUnused;
+  CVector m_vUnusedNormal;
+  int m_iLongest;                       // +0x14 the longest side
+  float m_afLength[MESH_FACE_CORNERS];  // +0x18 of the sides
 };
 
 // A triangle worked out for hit tests: its two ends of the longest side first.
@@ -130,12 +138,12 @@ class CMeshStageStates : public CVarArray<SMeshState> {
 
 // the place of the state in a list, or -1
 inline int FindMeshState(CMeshStates& rcStates, DWORD dwType) {
-  for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+  for (unsigned int i = 0u; i < rcStates.m_uCount; i++)
     if (rcStates.m_pacList[i].m_dwType == dwType) return i;
   return -1;
 }
 inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue) {
-  for (unsigned int i = 0; i < rcStates.m_uCount; i++)
+  for (unsigned int i = 0u; i < rcStates.m_uCount; i++)
     if (rcStates.m_pacList[i].m_dwType == dwType) {
       rcStates.m_pacList[i].m_dwValue = dwValue;
       return;
@@ -160,7 +168,7 @@ inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue) {
 class CMeshRenderConfig {
  public:
   CMeshRenderConfig() : m_cMat(NULL), m_cStates(true) {
-    m_cStageStates.SetSize(8);
+    m_cStageStates.SetSize(MAX_TEX_COORDS);
   }
 
   CStr m_cName;                                // +0x00
@@ -187,7 +195,7 @@ class CMeshGroup : public CMeshNamed {
   CSimpleVarArray<WORD> m_cFaces;  // +0x0C
 };
 
-// How two objects touch (CGfxObj::Touches; placeholder names).
+// How two objects touch (CGfxObj::Touches).
 struct SGfxTouch {
   SGfxTouch() { m_bNormal = true; }
 
@@ -211,7 +219,7 @@ class CGfxMesh : public CGfxItemBase {
                        float fMaxDist, CGfxHitTest* pcTest);  // 0x500A00
 
   // whether one of iLines lines, given by their ends, goes through a triangle;
-  // the fourth is a way that is travelled (placeholder name)
+  // the fourth is a way that is travelled
   bool Touches(CVector** apvFrom, CVector** apvTo, int iLines,
                SGfxTouch* psTouch);  // 0x501280
 
@@ -274,7 +282,7 @@ class CGfxMesh : public CGfxItemBase {
   }
 
   CStr m_cMatName;
-  uint32 m_uUnk210;  // 0 in all of the game's files
+  uint32 m_uReserved;  // 0 in all of the game's files
   CLinkIDList<CMeshRenderConfig, unsigned int> m_cConfigs;  // +0x214
   CMeshRenderConfig* m_pcActiveRenderConfig;                // +0x224
   CMatrix3 m_cAxes;
@@ -282,18 +290,18 @@ class CGfxMesh : public CGfxItemBase {
   CVarArray<SMeshFace> m_cFaces;       // +0x260
   unsigned int m_uTexCount;
   CVarArray<SMeshPlane> m_cPlanes;  // +0x278 one for each triangle
-  DWORD m_dwUnk28c;
-  DWORD m_dwUnk290;
-  bool m_bUnk294;
+  DWORD m_dwUnusedA;
+  DWORD m_dwUnusedB;
+  bool m_bUnused;
   bool m_bTiled;  // +0x295 some texture place is outside 0 to 1
   bool m_bDiffuse;
 };
 
-typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298 &&
-                                       sizeof(SMeshVertex) == 0x40 &&
-                                       sizeof(SMeshFace) == 0x24 &&
-                                       sizeof(SMeshPlane) == 0x54 &&
-                                       sizeof(CMeshRenderConfig) == 0x78
+typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298u &&
+                                       sizeof(SMeshVertex) == 0x40u &&
+                                       sizeof(SMeshFace) == 0x24u &&
+                                       sizeof(SMeshPlane) == 0x54u &&
+                                       sizeof(CMeshRenderConfig) == 0x78u
                                    ? 1
                                    : -1];
 

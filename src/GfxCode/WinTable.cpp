@@ -8,6 +8,13 @@
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 
+#define DEFAULT_ROW_HEIGHT 16
+#define DISABLED_TABLE_COLOR 40u, 40u, 40u, 255u
+#define WHEEL_LINES_PART -3  // one step of the wheel moves a third of the lines
+#define DEFAULT_WIDTH 100
+#define COLUMN_COLOR 128u, 128u, 128u, 255u
+#define COLUMN_HOVER_COLOR 255u, 0u, 0u, 255u
+
 // FUNCTION: AOA_2_8_0 0x515B20
 // ?GetCell@SWinTableRow@@QAEPAUSWinTableCell@@H_N@Z
 SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate) {
@@ -25,7 +32,7 @@ SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate) {
   pcCell->m_pcRow = this;
   pcCell->m_bHasColor = false;
   pcCell->m_bHoverChanged = false;
-  pcCell->m_dwData = 0;
+  pcCell->m_dwData = 0u;
   pcCell->m_uDirty = TABLE_DIRTY_ALL;
   pcCell->m_bEnabled = true;
   return pcNew ? pcNew->m_pcItem : NULL;
@@ -38,14 +45,14 @@ SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate) {
 CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true) {
   if (pcName) SetName(pcName);
   m_uDirty = TABLE_DIRTY_ALL;
-  m_bDragX = 0;
-  m_bDragY = 0;
-  m_bSizeX = 0;
-  m_bSizeY = 0;
-  m_iRowHeight = 16;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
+  m_bSizeX = 0u;
+  m_bSizeY = 0u;
+  m_iRowHeight = DEFAULT_ROW_HEIGHT;
   m_iColGap = 0;
   m_iRowGap = 2;
-  m_bUnk138 = true;
+  m_bUnusedF = true;
   m_pcTopRow = NULL;
   m_pcHoverCell = NULL;
   m_iLines = 0;
@@ -53,7 +60,7 @@ CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true) {
   m_pcSlider = NULL;
   m_bMouseOver = false;
   m_pcDrawNotify = NULL;
-  m_sDisabledColor.Set(40, 40, 40, 255);
+  m_sDisabledColor.Set(DISABLED_TABLE_COLOR);
   Show(true);
   Attach(this);
 }
@@ -70,7 +77,7 @@ void CWinTable::AddListener(ITableNotify* pcTableNotify, IWinNotify* pcNotify) {
     }
   }
   if (iFound >= 0) return;
-  m_cTableNotify.Add(1, &pcTableNotify);
+  m_cTableNotify.Add(1u, &pcTableNotify);
 }
 
 // FUNCTION: AOA_2_8_0 0x515FA0
@@ -130,7 +137,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
   if (m_pcSlider && bOver && pcMouse->m_bWheelMoved) {
     int iWheel = pcMouse->m_iWheel;
     CWinSlider* pcSlider = m_pcSlider;
-    pcSlider->Step(iWheel * (m_iLines / -3));
+    pcSlider->Step(iWheel * (m_iLines / WHEEL_LINES_PART));
   }
   if (bOver && pcMouse->m_bShowCursor) {
     iX -= m_sScreen.left;
@@ -171,7 +178,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
             }
           }
           if (pcMouse->m_bChanged) {
-            for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+            for (unsigned int i = 0u; i < m_cTableNotify.GetCount(); i++)
               m_cTableNotify[i]->OnClick(GetId(), iLine, pcCell, pcMouse);
           }
           m_pcHoverCell = pcCell;
@@ -207,7 +214,7 @@ void CWinTable::SetSlider(CWinSlider* pcSlider) {
   m_pcSlider->AddListener(this, NULL);
 }
 
-// has the owner draw one cell (placeholder name)
+// has the owner draw one cell
 static inline void DrawCell(ITableDrawNotify* pcNotify, int iId,
                             SWinTableDraw* psDraw) {
   pcNotify->OnDrawCell(iId, psDraw);
@@ -216,7 +223,7 @@ static inline void DrawCell(ITableDrawNotify* pcNotify, int iId,
 // FUNCTION: AOA_2_8_0 0x5164E0
 // ?Update@CWinTable@@UAEXXZ
 void CWinTable::Update() {
-  if (GetColumnCount() == 0 || !m_pcDrawNotify) return;
+  if (GetColumnCount() == 0u || !m_pcDrawNotify) return;
   if (!m_pcTopRow) {
     m_pcTopRow = m_cRows.m_pcFirstNode;
     if (!m_pcTopRow) return;
@@ -301,7 +308,7 @@ void CWinTable::Update() {
       if (pcRow->m_bDirty || pcCell->m_uDirty) {
         psDraw->m_uDirty = pcCell->m_uDirty;
         DrawCell(m_pcDrawNotify, GetId(), psDraw);
-        pcCell->m_uDirty = 0;
+        pcCell->m_uDirty = 0u;
       }
     }
     iTop = iEdge + m_iRowGap + 1;
@@ -309,10 +316,10 @@ void CWinTable::Update() {
   }
   m_pcDrawNotify->OnDrawn(GetId(), m_iLines);
   if (m_iLines != iOldLines) {
-    for (unsigned int i = 0; i < m_cTableNotify.m_uCount; i++)
+    for (unsigned int i = 0u; i < m_cTableNotify.m_uCount; i++)
       m_cTableNotify[i]->OnLinesChanged(GetId(), m_iLines, iOldLines);
   }
-  m_uDirty = 0;
+  m_uDirty = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x516910
@@ -407,7 +414,7 @@ SWinTableCell* CWinTable::GetCell(int iRow, unsigned int uCol, bool bCreate) {
   }
   SWinTableCell* pcCell = pcRow->GetCell(pcCol->m_iIndex, bCreate);
   if (bCreate && pcCell) {
-    for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cTableNotify.GetCount(); i++) {
       m_cTableNotify[i]->OnCellAdded(m_sRef.m_iId, pcCell);
     }
   }
@@ -428,9 +435,9 @@ SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate) {
     if (pcNode) pcNew->MoveBefore(pcNode);
     SWinTableCol* pcCol = pcNew->m_pcItem;
     pcCol->m_iIndex = iCol;
-    pcCol->m_iUnk18 = 0;
+    pcCol->m_iUnusedAlign = 0;
     pcCol->m_bVisible = true;
-    pcCol->m_iWidth = 100;
+    pcCol->m_iWidth = DEFAULT_WIDTH;
     return pcCol;
   }
   return NULL;
@@ -438,17 +445,17 @@ SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate) {
 
 // FUNCTION: AOA_2_8_0 0x516ED0
 // ?AddColumn@CWinTable@@QAEHPBDHH@Z
-int CWinTable::AddColumn(const char* pcText, int iWidth, int iUnk18) {
+int CWinTable::AddColumn(const char* pcText, int iWidth, int iUnused) {
   CWinTableColNode* pcNode = m_cCols.AddNode();
 #line 599
   AOA_ASSERT(pcNode);
   SWinTableCol* pcCol = pcNode->m_pcItem;
-  pcCol->m_iIndex = m_cCols.m_uNodeCount - 1;
+  pcCol->m_iIndex = m_cCols.m_uNodeCount - 1u;
   pcCol->m_iWidth = iWidth;
-  pcCol->m_iUnk18 = iUnk18;
+  pcCol->m_iUnusedAlign = iUnused;
   pcCol->m_bVisible = true;
-  pcCol->m_sColor.Set(128, 128, 128, 255);
-  pcCol->m_sHoverColor.Set(255, 0, 0, 255);
+  pcCol->m_sColor.Set(COLUMN_COLOR);
+  pcCol->m_sHoverColor.Set(COLUMN_HOVER_COLOR);
   pcCol->m_iIndent = 0;
   pcCol->m_bHover = false;
   return pcCol->m_iIndex;
@@ -518,7 +525,7 @@ static inline void SetNewCell(SWinTableCell* pcCell, SWinTableCol* pcCol,
 // ?InsertRow@CWinTable@@QAEHHPBDKPAUSWinColor@@@Z
 int CWinTable::InsertRow(int iRow, const char* pcText, unsigned long dwData,
                          SWinColor* psColor) {
-  SWinTableCol* pcCol = ColumnAt(0);
+  SWinTableCol* pcCol = ColumnAt(0u);
   if (!pcCol) return -1;
   CWinTableRowNode* pcNode;
   for (pcNode = m_cRows.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
@@ -527,7 +534,7 @@ int CWinTable::InsertRow(int iRow, const char* pcText, unsigned long dwData,
     pcNode->GetItem()->m_iIndex++;
     pcNode->GetItem()->m_bDirty = true;
   }
-  SWinTableCell* pcCell = GetCell(iRow, 0, true);
+  SWinTableCell* pcCell = GetCell(iRow, 0u, true);
   if (!pcCell) return -1;
   pcCell->m_cText = pcText;
   SetNewCell(pcCell, pcCol, dwData, psColor);
@@ -538,14 +545,14 @@ int CWinTable::InsertRow(int iRow, const char* pcText, unsigned long dwData,
 // ?AddRow@CWinTable@@QAEHPBDKPAUSWinColor@@@Z
 int CWinTable::AddRow(const char* pcText, unsigned long dwData,
                       SWinColor* psColor) {
-  SWinTableCol* pcCol = ColumnAt(0);
+  SWinTableCol* pcCol = ColumnAt(0u);
   if (!pcCol) return -1;
   int iRow;
   if (m_cRows.m_pcLastNode)
     iRow = m_cRows.m_pcLastNode->m_pcItem->m_iIndex + 1;
   else
     iRow = 0;
-  SWinTableCell* pcCell = GetCell(iRow, 0, true);
+  SWinTableCell* pcCell = GetCell(iRow, 0u, true);
   if (!pcCell) return -1;
   pcCell->m_cText.Set(pcText);
   SetNewCell(pcCell, pcCol, dwData, psColor);
@@ -573,7 +580,7 @@ void CWinTable::SetCell(int iRow, unsigned int uCol, const char* pcText,
     pcCell->m_sColor = *psColor;
     pcCell->m_uDirty |= TABLE_DIRTY_COLOR;
   }
-  for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+  for (unsigned int i = 0u; i < m_cTableNotify.GetCount(); i++)
     m_cTableNotify[i]->OnCellChanged(m_sRef.m_iId, pcCell);
 }
 
@@ -595,7 +602,7 @@ void CWinTable::SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage,
 // FUNCTION: AOA_2_8_0 0x517550
 // ?RemoveRow@CWinTable@@QAEXH@Z
 void CWinTable::RemoveRow(int iRow) {
-  SWinTableCol* pcCol = ColumnAt(0);
+  SWinTableCol* pcCol = ColumnAt(0u);
   if (!pcCol) return;
   CWinTableRowNode* pcNode = m_cRows.GetFirstNode();
   while (pcNode) {
@@ -626,7 +633,7 @@ SWinTableCell* CWinTable::FindCell(int iRow, int iCol) {
 unsigned long CWinTable::GetCellData(int iRow, int iCol) {
   SWinTableCell* pcCell = GetCell(iRow, iCol, false);
   if (pcCell) return pcCell->m_dwData;
-  return 0;
+  return 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x517630

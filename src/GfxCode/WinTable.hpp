@@ -1,8 +1,7 @@
 // 2D slider and table windows (original: D:\dv\aoa\src\GfxCode\WinTable.cpp,
 // 0x5151C0-0x517EF0; slider vtable 0x59F004, table vtable 0x59F078). The table
 // has columns and rows, each row a list of cells sorted by column; the owner
-// draws the cells through ITableDrawNotify. Placeholder names except where
-// noted.
+// draws the cells through ITableDrawNotify.
 #ifndef WINTABLE_HPP
 #define WINTABLE_HPP
 
@@ -64,7 +63,7 @@ class CWinSlider : public CGfxWin, public IWinNotify, public IWinBtnNotify {
   }
   void NotifySlide() {
     OnSlide(m_iPos, &m_cThumb.m_sScreen);
-    for (unsigned int i = 0; i < m_cSliderNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cSliderNotify.GetCount(); i++)
       m_cSliderNotify[i]->OnSlide(m_sRef.m_iId, m_iPos, &m_cThumb.m_sScreen);
   }
 
@@ -88,7 +87,7 @@ enum {
   TABLE_DIRTY_COLOR = 0x04,
   TABLE_DIRTY_MOVED = 0x08,
   TABLE_DIRTY_IMAGE = 0x40,
-  TABLE_DIRTY_ALL = 0xFFFFFFFF
+  TABLE_DIRTY_ALL = 0xFFFFFFFFu
 };
 
 struct SWinTableCol {
@@ -96,8 +95,8 @@ struct SWinTableCol {
   int m_iIndex;             // +0x0C
   int m_iWidth;             // +0x10
   int m_iIndent;            // +0x14 text offset from the column's left edge
-  int m_iUnk18;             // +0x18
-  bool m_bUnk1c;            // +0x1C
+  int m_iUnusedAlign;       // +0x18
+  bool m_bUnused;           // +0x1C
   SWinColor m_sColor;       // +0x1D
   SWinColor m_sHoverColor;  // +0x21
   bool m_bVisible;          // +0x25
@@ -123,7 +122,7 @@ struct SWinPoint {
 struct SWinTableImage {
   SWinTableImage() {
     m_bSet = false;
-    m_dwImage = 0;
+    m_dwImage = 0u;
   }
 
   bool m_bSet;              // +0x00
@@ -186,13 +185,15 @@ class ITableDrawNotify {
 };
 
 // Table listener.
+#define TABLEROW_LEFT_CELL -1   // OnHover's iRow when the cursor left a cell
+#define TABLEROW_LEFT_TABLE -2  // or the whole table
 // VTABLE: AOA_2_8_0 0x595768
 class ITableNotify {
  public:
   virtual void OnCellAdded(int iId, SWinTableCell* pcCell) {}
   virtual void OnCellChanged(int iId, SWinTableCell* pcCell) {}
   virtual void OnLinesChanged(int iId, int iLines, int iOldLines) {}
-  // iRow is -1 when the cursor left a cell, -2 when it left the table
+  // iRow is a row or one of the TABLEROW_LEFT_ values
   virtual void OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn) {}
   virtual void OnClick(int iId, int iRow, SWinTableCell* pcCell,
                        CGameWndMgr* pcMouse) {}
@@ -226,7 +227,7 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify {
   SWinTableCell* GetCell(int iRow, unsigned int uCol,
                          bool bCreate);                        // 0x516C70
   SWinTableCol* GetColumn(int iCol, bool bCreate);             // 0x516D40
-  int AddColumn(const char* pcText, int iWidth, int iUnk18);   // 0x516ED0
+  int AddColumn(const char* pcText, int iWidth, int iUnused);  // 0x516ED0
   void SetColumnWidth(unsigned int uCol, int iWidth);          // 0x516F60
   void SetColumnHover(unsigned int uCol, bool bHover);         // 0x516FE0
   void SetColumnColor(unsigned int uCol, SWinColor* psColor);  // 0x517060
@@ -237,7 +238,7 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify {
                 SWinColor* psColor);  // 0x5171A0
   int AddRow(const char* pcText, unsigned long dwData,
              SWinColor* psColor);  // 0x517270
-  int AddLine(const char* pcText) { return AddRow(pcText, 0, NULL); }
+  int AddLine(const char* pcText) { return AddRow(pcText, 0u, NULL); }
   void SetCell(int iRow, unsigned int uCol, const char* pcText,
                unsigned long dwData,
                SWinColor* psColor);  // 0x517340
@@ -256,21 +257,21 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify {
   void ScrollTo(int iRow);
   unsigned int GetColumnCount() { return m_cCols.m_uNodeCount; }
   void NotifyHover(int iRow, SWinTableCell* pcCell, bool bOn) {
-    for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTableNotify.GetCount(); i++)
       m_cTableNotify[i]->OnHover(GetId(), iRow, pcCell, bOn);
   }
   void NotifyLeave(int iRow) {
-    for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTableNotify.GetCount(); i++)
       m_cTableNotify[i]->OnHover(GetId(), iRow, m_pcHoverCell, false);
   }
 
   CLinkIDList<SWinTableCol, unsigned int> m_cCols;  // +0x114
   CLinkIDList<SWinTableRow, unsigned int> m_cRows;  // +0x124
   int m_iRowHeight;                                 // +0x134
-  bool m_bUnk138;                                   // +0x138
+  bool m_bUnusedF;                                  // +0x138
   int m_iColGap;                                    // +0x13C
   int m_iRowGap;                                    // +0x140
-  unsigned long m_dwUnk144;                         // +0x144
+  unsigned long m_dwUnusedD;                        // +0x144
   unsigned int m_uDirty;         // +0x148 TABLE_DIRTY_* for every cell
   int m_iLines;                  // +0x14C rows drawn by the last Update
   int m_iTextY;                  // +0x150 added to every cell's top

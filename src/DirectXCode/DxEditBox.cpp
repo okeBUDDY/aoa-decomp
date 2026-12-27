@@ -10,10 +10,10 @@
 // ??0CDxEditBox@@QAE@XZ
 CDxEditBox::CDxEditBox() : m_cBlock(0) {
   SetName("DxEditBox");
-  m_cBlock.Setup(1, 1, 0, 1);
+  m_cBlock.Setup(1, 1, 0, 1u);
   m_iBlock = m_cBlock.AddRects(1, 0);
   m_iLine = 0;
-  m_dwTexture = 0;
+  m_dwTexture = 0u;
   m_bBack = true;
   m_iFont = DXFONT_MEDIUM_SANS;
   Attach(this);
@@ -88,7 +88,7 @@ void CDxEditBox::OnText(CStr* pcText) {
     m_cTextBlock.Remove(m_iLine);
     SRect sRect;
     GetInnerScreenRect(&sRect);
-    m_iLine = m_cTextBlock.Add(pcText->Str(), 0, m_iFont, &sRect, NULL);
+    m_iLine = m_cTextBlock.Add(pcText->Str(), 0u, m_iFont, &sRect, NULL);
   }
 }
 

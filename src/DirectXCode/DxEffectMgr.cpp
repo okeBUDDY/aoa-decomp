@@ -7,30 +7,33 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define DEFAULT_EFFECT_SCALE 10.0f
+#define FILES_STEP 100u  // how the lists grow
+
 // GLOBAL: 0x607818
 // GLOBAL: AOA_2_8_0 0x607818
 CGfxSfxMgr* CGfxSfxMgr::s_pcLast;
 // GLOBAL: 0x5DD8C8
 // GLOBAL: AOA_2_8_0 0x5DD8C8
-unsigned int CGfxSfxMgr::s_uNextGroup = 1;
+unsigned int CGfxSfxMgr::s_uNextGroup = 1u;
 // GLOBAL: 0x5DD8CC
 // GLOBAL: AOA_2_8_0 0x5DD8CC
-unsigned int CGfxSfxMgr::s_uNextEmitter = 1;
+unsigned int CGfxSfxMgr::s_uNextEmitter = 1u;
 
 // FUNCTION: AOA_2_8_0 0x527340
 // ??0CGfxSfxMgr@@QAE@XZ
 CGfxSfxMgr::CGfxSfxMgr() {
   srand(GetTickCount());
   m_fFade = 1.0f;
-  m_bUnk44 = true;
+  m_bUnused = true;
   m_bThermal = false;
   m_pcCurEmitter = NULL;
   m_pcCurGroup = NULL;
-  m_fScale = 10.0f;
+  m_fScale = DEFAULT_EFFECT_SCALE;
   m_iKind = 0;
   s_pcLast = this;
-  m_cFiles.SetGrowBy(100);
-  m_cUnk78.SetGrowBy(100);
+  m_cFiles.SetGrowBy(FILES_STEP);
+  m_cUnusedFiles.SetGrowBy(FILES_STEP);
 }
 
 // FUNCTION: AOA_2_8_0 0x527430
@@ -102,7 +105,7 @@ static inline void ClearFindData(WIN32_FIND_DATA& rsFind) {
 // a new entry with a name; its index goes to *puIndex
 static inline SFxFile* AddFile(CGfxSfxMgr* pcMgr, const char* pcName,
                                unsigned int* puIndex) {
-  *puIndex = pcMgr->m_cFiles.Add(1, NULL);
+  *puIndex = pcMgr->m_cFiles.Add(1u, NULL);
   SFxFile* psFile = &pcMgr->m_cFiles[*puIndex];
   psFile->m_cName = pcName;
   return psFile;
@@ -128,7 +131,7 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile) {
   if (!cArchive.ReadIn(pcFile, 0)) return false;
   const WORD& rusEntries = cArchive.m_usEntries;
   unsigned int uNum = rusEntries;
-  for (unsigned int i = 0; i < uNum; i++) {
+  for (unsigned int i = 0u; i < uNum; i++) {
     SDataEntry sEntry;
     if (cArchive.GetEntryInfo(i, &sEntry)) {
       unsigned int uSize;
@@ -140,7 +143,7 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile) {
         unsigned int* puIndex = &uIndex;
         SFxFile* psFile = FindFile(sEntry.m_acName, puIndex);
         if (!psFile) {
-          uIndex = m_cFiles.Add(1, NULL);
+          uIndex = m_cFiles.Add(1u, NULL);
           psFile = &m_cFiles[uIndex];
           psFile->m_cName = sEntry.m_acName;
         }
@@ -163,7 +166,7 @@ bool CGfxSfxMgr::LoadDir(const char* pcDir) {
   LoadSmokeImage("SmokeFx3b.tga");
   CStr cDir(pcDir);
   if (cDir.GetLength()) {
-    char cLast = cDir.Str()[cDir.GetLength() - 1];
+    char cLast = cDir.Str()[cDir.GetLength() - 1u];
     if (cLast != '\\' && cLast != '/') cDir += '\\';
   }
   WIN32_FIND_DATA sFind;
@@ -194,11 +197,11 @@ bool CGfxSfxMgr::LoadDir(const char* pcDir) {
 // ??H@YA?AVCStr@@ABV0@PBD@Z
 CStr operator+(const CStr& rcLeft, const char* pcRight) {
   unsigned int uLeft = rcLeft.m_uLength;
-  unsigned int uRight = pcRight ? strlen(pcRight) : 0;
-  CStr cResult(uLeft + uRight + 1, CStr::RAW_BUFFER);
+  unsigned int uRight = pcRight ? strlen(pcRight) : 0u;
+  CStr cResult(uLeft + uRight + 1u, CStr::RAW_BUFFER);
   if (uLeft) memcpy(cResult.m_pcStr, rcLeft.Str(), uLeft);
-  if (uRight) memcpy(cResult.m_pcStr + uLeft, pcRight, uRight + 1);
-  cResult.m_uLength = cResult.m_pcStr == NULL ? 0 : strlen(cResult.m_pcStr);
+  if (uRight) memcpy(cResult.m_pcStr + uLeft, pcRight, uRight + 1u);
+  cResult.m_uLength = cResult.m_pcStr == NULL ? 0u : strlen(cResult.m_pcStr);
   return cResult;
 }
 
@@ -207,7 +210,7 @@ CStr operator+(const CStr& rcLeft, const char* pcRight) {
 bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal) {
   CGfxSfxMgr cMgr;
   psFile->m_cEmitters.Remove(-1, -1);
-  unsigned int uCount = 0;
+  unsigned int uCount = 0u;
   if (cMgr.Read(pcStream)) {
     uCount = cMgr.m_cEmitters.GetCount();
     if (uCount) {
@@ -217,14 +220,14 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal) {
            pcEmitter = cMgr.GetNextEmitter(), i++) {
         CDxSmokeEmitter& rcEmitter = rcList[i];
         rcEmitter = *pcEmitter;
-        if (bThermal) rcEmitter.m_uThermal = 1;
+        if (bThermal) rcEmitter.m_uThermal = 1u;
         float fScale = m_fScale;
         if (fScale != 1.0f) rcEmitter.Scale(fScale);
         if (IsStrEmpty(pcEmitter->m_cTexture))
           g_cLog.Printf("Cache effect(%s) has no texture defined",
                         psFile->m_cName.Str());
         if (!IsStrEmpty(pcEmitter->m_cTexture)) {
-          if (!g_pcGfx->m_pcImageMgr->GetTexture(0,
+          if (!g_pcGfx->m_pcImageMgr->GetTexture(0u,
                                                  pcEmitter->m_cTexture.Str()))
             g_pcGfx->m_pcImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0,
                                         0);
@@ -232,10 +235,10 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal) {
       }
     }
   }
-  return uCount != 0;
+  return uCount != 0u;
 }
 
-// Helpers of CGfxSfxMgr::Add (placeholder names).
+// Helpers of CGfxSfxMgr::Add.
 static inline void SetAxesOf(CMatrix& rcMatrix, const CVector& rvRight,
                              const D3DVECTOR& rvUp, const D3DVECTOR& rvDir) {
   rcMatrix.m_vRight.x = rvRight.x;
@@ -274,7 +277,7 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos,
     pcGroup = FindGroup(uId);
     if (!pcGroup) pcGroup = AddGroup(pcFile, uId);
   }
-  for (unsigned int i = 0; i < psFile->m_cEmitters.m_uCount; i++) {
+  for (unsigned int i = 0u; i < psFile->m_cEmitters.m_uCount; i++) {
     CDxSmokeEmitter* pcEmitter = AddEmitter(uId);
     *pcEmitter = psFile->m_cEmitters[i];
     MoveEmitter(pcEmitter, *pvPos);
@@ -354,8 +357,8 @@ void CGfxSfxMgr::Draw(IDirect3DDevice7* piDevice, bool bScene) {
     for (CPtrDNode<CDxSmokeEmitter>* pcNode = m_cEmitters.m_pcLastNode; pcNode;
          pcNode = pcNode->m_pcPrev) {
       CDxSmokeEmitter* pcEmitter = pcNode->m_pcItem;
-      if ((m_bThermal && pcEmitter->m_uThermal == 1) ||
-          (!m_bThermal && pcEmitter->m_uThermal == 0))
+      if ((m_bThermal && pcEmitter->m_uThermal == 1u) ||
+          (!m_bThermal && pcEmitter->m_uThermal == 0u))
         pcEmitter->Draw(piDevice);
     }
     if (bScene) piDevice->EndScene();
@@ -408,9 +411,9 @@ void CGfxSfxMgr::MoveSphere(DWORD dwOwner, DWORD dwId, float fX, float fY,
   if (pcNode) pcNode->m_pcItem->m_vPos.Set(fX, fY, fZ);
 }
 
-#define FX_FILE_MAGIC 0x8A56DA7A
-#define FX_VERSION_1 0x10001
-#define FX_VERSION_2 0x20000
+#define FX_FILE_MAGIC 0x8A56DA7Au
+#define FX_VERSION_1 0x10001u
+#define FX_VERSION_2 0x20000u
 
 // FUNCTION: AOA_2_8_0 0x528D40
 // ?Read@CGfxSfxMgr@@QAE_NPAVCDataStream@@@Z
@@ -431,21 +434,21 @@ bool CGfxSfxMgr::Read(CDataStream* pcStream) {
   unsigned int uNum;
   pcStream->Read(uNum);
   unsigned int i;
-  for (i = 0; i < uNum; i++) {
+  for (i = 0u; i < uNum; i++) {
     CGfxSfx* pcGroup = AddGroup("");
     pcGroup->Read(pcStream);
   }
   unsigned int uEmitters;
   pcStream->Read(uEmitters);
-  for (i = 0; i < uEmitters; i++) {
-    CDxSmokeEmitter* pcEmitter = AddEmitter(0);
+  for (i = 0u; i < uEmitters; i++) {
+    CDxSmokeEmitter* pcEmitter = AddEmitter(0u);
     pcEmitter->Read(pcStream);
     CGfxSfx* pcGroup = FindGroup(pcEmitter->GetGroupName());
     if (pcGroup) pcGroup->AddEmitter(pcEmitter);
   }
   unsigned int uShapes;
   pcStream->Read(uShapes);
-  if (uShapes == 1) m_cShapes.Read(pcStream);
+  if (uShapes == 1u) m_cShapes.Read(pcStream);
   return true;
 }
 
@@ -462,8 +465,8 @@ bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion) {
     m_cEmitters.RemoveAll();
     unsigned int uNum;
     pcStream->Read(uNum);
-    for (unsigned int i = 0; i < uNum; i++) {
-      CDxSmokeEmitter* pcEmitter = AddEmitter(0);
+    for (unsigned int i = 0u; i < uNum; i++) {
+      CDxSmokeEmitter* pcEmitter = AddEmitter(0u);
       pcEmitter->Read(pcStream);
     }
     return true;

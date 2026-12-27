@@ -1,5 +1,5 @@
 // The speed display at the top of the screen (0x47C5F0-0x47CBD8; the file's
-// name is a guess). Placeholder names.
+// name is a guess).
 #ifndef SPEEDDISPLAY_HPP
 #define SPEEDDISPLAY_HPP
 
@@ -51,6 +51,6 @@ class CSpeedDisplay : public CGfxWin,
   DWORD m_dwMaxText;        // +0x1A4 items of the text manager
   DWORD m_dwSpeedText;      // +0x1A8
 };
-typedef char CheckPointProjection[sizeof(CSpeedDisplay) == 0x1AC ? 1 : -1];
+typedef char CheckPointProjection[sizeof(CSpeedDisplay) == 0x1ACu ? 1 : -1];
 
 #endif

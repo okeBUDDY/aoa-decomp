@@ -10,20 +10,26 @@
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 
-#define GFXLINEPATH_VERSION 0x10001  // placeholder name
+#define GFXLINEPATH_VERSION 0x10001u
+#define POINTS_STEP 100u   // how the list grows
+#define DEFAULT_BEND 5.0f  // degrees after which there is a new point
+#define DEFAULT_SPAN 500u  // ms
+#define DEFAULT_AGE 8000u  // ms that a point is kept
+#define MIN_STEP_LEN 0.01f
+#define PATH_VER_POINTS 1u  // files from this version on hold the points
 
 // FUNCTION: AOA_2_8_0 0x510230
 // ??0CGfxLinePath@@QAE@XZ
 CGfxLinePath::CGfxLinePath() {
   m_cPoints.SetSimpleCopy(true);
-  m_cPoints.SetGrowBy(100);
+  m_cPoints.SetGrowBy(POINTS_STEP);
   m_iLast = 0;
-  m_fMinCos = (float)cos(5.0f * DEGREE);
-  m_fUnk20 = 1.0f;
-  m_fUnk24 = 10.0f;
-  m_dwMaxSpan = 500;
-  m_dwMaxAge = 8000;
-  m_dwLastTrim = 0;
+  m_fMinCos = (float)cos(DEFAULT_BEND * DEGREE);
+  m_fUnusedA = 1.0f;
+  m_fUnusedB = 10.0f;
+  m_dwMaxSpan = DEFAULT_SPAN;
+  m_dwMaxAge = DEFAULT_AGE;
+  m_dwLastTrim = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x510290
@@ -47,8 +53,8 @@ void CGfxLinePath::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)GFXLINEPATH_VERSION);
   uint32 uCount = m_cPoints.GetCount();
   rcStream.Write(uCount);
-  if (uCount != 0) {
-    for (uint32 i = 0; i < uCount; i++) {
+  if (uCount != 0u) {
+    for (uint32 i = 0u; i < uCount; i++) {
       SLinePathPoint& rsPoint = m_cPoints[i];
       rcStream.Write((uint32)rsPoint.m_dwTime);
       rcStream.Write((const CXYZ_f&)rsPoint.m_vPos);
@@ -63,11 +69,11 @@ void CGfxLinePath::Read(CDataStream& rcStream) {
   rcStream.Read(uVersion);
   if (VERSION_MAJOR(uVersion) == VERSION_MAJOR(GFXLINEPATH_VERSION)) {
     Clear();
-    if (VERSION_MINOR(uVersion) >= 1) {
+    if (VERSION_MINOR(uVersion) >= PATH_VER_POINTS) {
       uint32 uCount;
       rcStream.Read(uCount);
-      if (uCount != 0) {
-        for (uint32 i = 0; i < uCount; i++) {
+      if (uCount != 0u) {
+        for (uint32 i = 0u; i < uCount; i++) {
           uint32 uTime;
           CVector vPos;
           rcStream.Read(uTime);
@@ -84,7 +90,7 @@ void CGfxLinePath::Read(CDataStream& rcStream) {
 int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst) {
   int iCount = m_cPoints.GetCount();
   if (iCount == 0) return iCount;
-  if (dwTime == 0) {
+  if (dwTime == 0u) {
     if (piFirst != NULL) *piFirst = 0;
     return iCount;
   }
@@ -104,9 +110,9 @@ int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst) {
 // vDir.y is written through a reference in the last two places; the exe reads
 // it back from memory there.
 SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
-  if (dwTime - m_dwLastTrim > m_dwMaxAge / 2) {
+  if (dwTime - m_dwLastTrim > m_dwMaxAge / 2u) {
     int iOld = 0;
-    for (uint32 i = 0; i < m_cPoints.GetCount(); i++) {
+    for (uint32 i = 0u; i < m_cPoints.GetCount(); i++) {
       if (dwTime - m_cPoints[i].m_dwTime <= m_dwMaxAge) break;
       iOld++;
     }
@@ -117,22 +123,22 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
   }
 
   uint32 uCount = m_cPoints.GetCount();
-  if (uCount == 0) {
-    SLinePathPoint* psFirst = &m_cPoints[m_cPoints.Add(1, NULL)];
+  if (uCount == 0u) {
+    SLinePathPoint* psFirst = &m_cPoints[m_cPoints.Add(1u, NULL)];
     psFirst->m_vPos = rvPos;
     psFirst->m_vDir.Clear();
     psFirst->m_fLength = 0.0f;
-    psFirst->m_dwSpan = 0;
+    psFirst->m_dwSpan = 0u;
     psFirst->m_dwTime = dwTime;
     psFirst->m_fCos = 1.0f;
     return psFirst;
   }
 
-  SLinePathPoint* psLast = &m_cPoints[uCount - 1];
+  SLinePathPoint* psLast = &m_cPoints[uCount - 1u];
   CVector vDir(rvPos.x - psLast->m_vPos.x, rvPos.y - psLast->m_vPos.y,
                rvPos.z - psLast->m_vPos.z);
   float fMagnitude = vDir.GetLenDot();
-  if (fMagnitude < 0.01f) {
+  if (fMagnitude < MIN_STEP_LEN) {
     psLast->m_dwSpan += dwTime - psLast->m_dwTime;
     psLast->m_dwTime = dwTime;
     return psLast;
@@ -150,7 +156,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
     bool bNew = fCos < m_fMinCos || dwTime - psLast->m_dwTime > m_dwMaxSpan;
     if (bNew) {
       dwBefore = psLast->m_dwTime;
-      m_iLast = m_cPoints.Add(1, NULL);
+      m_iLast = m_cPoints.Add(1u, NULL);
       psNew = &m_cPoints[m_iLast];
       psNew->m_dwTime = dwTime;
     } else {
@@ -170,7 +176,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime) {
     }
   } else {
     dwBefore = psLast->m_dwTime;
-    m_iLast = m_cPoints.Add(1, NULL);
+    m_iLast = m_cPoints.Add(1u, NULL);
     psNew = &m_cPoints[m_iLast];
     psNew->m_dwTime = dwTime;
     float fX = rvPos.x - psLast->m_vPos.x;

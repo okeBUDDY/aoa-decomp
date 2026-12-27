@@ -1,8 +1,10 @@
 // The options window with its pages (OptionsDisplay.cpp): the fighters and the
-// controls, a 3D menu bar and two message boxes. Placeholder names, except the
+// controls, a 3D menu bar and two message boxes. The original's names here: the
 // file's, COptionsDisplay and m_uTextTextureID.
 #ifndef OPTIONSDISPLAY_HPP
 #define OPTIONSDISPLAY_HPP
+
+#define MSG_TEXT_HEIGHT 15
 
 #include "CtrlCfgWin.hpp"
 #include "FighterSelectWin.hpp"
@@ -31,13 +33,14 @@ class COptionsMsgWin : public CGfxWin,
   }
   void Draw(CDxStageStates* pcStages, IDirect3DDevice7* piDevice) {
     if (m_bVisible) {
-      pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
+      pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
       POINT sPos;
       sPos.x = ((m_sScreen.right - m_sScreen.left + 1) >> 1) + m_sScreen.left;
-      sPos.y = ((m_sScreen.bottom - m_sScreen.top - 15) >> 1) + m_sScreen.top;
+      sPos.y = ((m_sScreen.bottom - m_sScreen.top - MSG_TEXT_HEIGHT) >> 1) +
+               m_sScreen.top;
       m_pcTextMgr->PlaceText(m_iLayer, m_dwText, NULL, m_sTextColor.GetARGB(),
-                             0x10, &sPos, false, DXTEXT_CENTER);
-      m_cFrame.Draw(piDevice, 0);
+                             TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_CENTER);
+      m_cFrame.Draw(piDevice, 0u);
     }
   }
 
@@ -50,9 +53,9 @@ class COptionsMsgWin : public CGfxWin,
 
 // The tags of the menu's buttons: the high word says which kind.
 enum {
-  OPTIONSTAG_KIND = 0xFFFF0000,
-  OPTIONSTAG_BUTTON = 0xB70D0000,
-  OPTIONSTAG_MESH = 0xB7920000,
+  OPTIONSTAG_KIND = 0xFFFF0000u,
+  OPTIONSTAG_BUTTON = 0xB70D0000u,
+  OPTIONSTAG_MESH = 0xB7920000u,
 
   OPTIONSBTN_QUIT = 1,
   OPTIONSBTN_CONTROLS,
@@ -69,8 +72,8 @@ class COptionsItem  // 0x2A4 bytes
   COptionsItem() {
     m_iKind = ceKindMesh;
     m_pcWin = NULL;
-    m_uTextureID = 0;
-    m_dwTag = 0;
+    m_uTextureID = 0u;
+    m_dwTag = 0u;
     m_bHover = false;
     m_bShown = true;
   }
@@ -132,7 +135,7 @@ class COptionsDisplay : public CGfxWin,
   virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);  // 0x479720
 
   void Setup(CDx3DSurface* pc3D);                        // 0x478AD0
-  void SelectFighter(const char* pcName, int iArg);      // 0x479530
+  void SelectFighter(const char* pcName, int iUnused);   // 0x479530
   void ShowMessage(const char* pcText);                  // 0x479550
   void ShowControls();                                   // 0x4795A0
   void Update(CDx7Api::SView* pView);                    // 0x4795D0
@@ -210,7 +213,7 @@ class COptionsDisplay : public CGfxWin,
   DWORD m_dwChanged;                   // +0x2BF4 when it was shown or hidden
   DWORD m_dwNow;                       // +0x2BF8
   int m_iState;                        // +0x2BFC OPTIONS_..
-  DWORD m_dwUnk2c00;                   // +0x2C00
+  DWORD m_dwUnused;                    // +0x2C00
   CGfxWinTable m_cTable;               // +0x2C04
   COptionsMsgWin* m_pcMsgWin;          // +0x341C
   COptionsMsgWin* m_pcInfoWin;         // +0x3420
@@ -218,17 +221,17 @@ class COptionsDisplay : public CGfxWin,
   unsigned long m_uTextTextureID;      // +0x3438 odtextur.tga
   CGfxObj m_cGfxObj;                   // +0x343C copies of the buttons' meshes
   CGfxHitTest m_cHitTest;              // +0x3778
-  CStr m_cUnk37b4;                     // +0x37B4
-  DWORD m_adwUnk37c0[2];               // +0x37C0
+  CStr m_cUnused;                      // +0x37B4
+  DWORD m_adwUnusedA[2];               // +0x37C0
   CModelFrame m_cFrontFrame;           // +0x37C8
   CModelFrame m_cBackFrame;            // +0x384C
   CVector m_vFrontPos;                 // +0x38D0
   CVector m_vBackPos;                  // +0x38DC
   int m_iTextLayer;                    // +0x38E8
   float m_fScale;                      // +0x38EC
-  DWORD m_adwUnk38f0[2];               // +0x38F0
+  DWORD m_adwUnusedB[2];               // +0x38F0
   CLinkIDList<COptionsItem> m_cItems;  // +0x38F8
-  SWinPoint m_asUnk3908[9];            // +0x3908
+  SWinPoint m_asUnused[9];             // +0x3908
   CVarArray<unsigned long> m_cTexts;   // +0x3950
   CDxLight m_cLight;                   // +0x3964
   CFighterView m_cView;                // +0x3C18
@@ -236,8 +239,8 @@ class COptionsDisplay : public CGfxWin,
   CFighterView m_cSideView;            // +0x3E08
 };
 
-typedef char COptionsDisplaySizeCheck[sizeof(COptionsDisplay) == 0x3F00 &&
-                                              sizeof(COptionsMsgWin) == 0x188
+typedef char COptionsDisplaySizeCheck[sizeof(COptionsDisplay) == 0x3F00u &&
+                                              sizeof(COptionsMsgWin) == 0x188u
                                           ? 1
                                           : -1];
 

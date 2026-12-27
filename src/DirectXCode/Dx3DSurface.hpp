@@ -77,8 +77,7 @@ class CDxStageStates {
   void ReadDefaults();              // 0x55F900
 
   int FindChanged(DWORD dwStage, DWORD dwType);
-  // the state as it is now, or its default (needs GfxMesh.hpp; placeholder
-  // name)
+  // the state as it is now, or its default (needs GfxMesh.hpp)
   bool Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue);
 
   IDirect3DDevice7* m_pDevice;
@@ -162,7 +161,7 @@ class CDx3DSurface {
   float m_fNear;      // +0x13C
   float m_fFar;       // +0x140
   D3DMATRIX m_mProjection;          // +0x144
-  bool m_bUnk184;                   // +0x184
+  bool m_bUnused;                   // +0x184
   CDxStageStates m_cStageStates;    // +0x188
   CDxRenderStates m_cRenderStates;  // +0x1B4
 };

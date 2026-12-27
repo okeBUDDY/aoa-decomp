@@ -14,22 +14,25 @@
 extern CTimer* g_pcTime;                             // 0x5E350C
 float SolveQuadratic(float fA, float fB, float fC);  // SolveQuadratic.cpp
 
-#define ARRIVED_SPEED \
-  40.0f  // still closing in this slowly counts as having arrived
-#define VELOCITY_KEEP_TIME 500  // ms, the velocity is read again after that
-#define LONG_LEAD_TIME \
-  2.5f  // s, from there on the target's speed is matched only in part
-#define LEAD_GROWTH \
-  0.000125f  // how fast the lead comes to its full with the distance
-#define LEAST_LEAD_TIME \
-  0.4f  // s, the way to a target nearer than that is not led
+// still closing in this slowly counts as having arrived
+#define ARRIVED_SPEED 40.0f
+#define VELOCITY_KEEP_TIME 500u  // ms, the velocity is read again after that
+// s, from there on the target's speed is matched only in part
+#define LONG_LEAD_TIME 2.5f
+// how fast the lead comes to its full with the distance
+#define LEAD_GROWTH 0.000125f
+// s, the way to a target nearer than that is not led
+#define LEAST_LEAD_TIME 0.4f
 #define NO_WAY_LEFT 10.0f
 #define NEXT_GOAL_DIST 1000.0f  // so near to a goal it goes on to the next one
+
+#define DEFAULT_RANGE 1000.0f   // how near to its target it wants to get
+#define TURN_LEAST_SPEED 50.0f  // so slow it does not turn the way it flies
 
 // FUNCTION: AOA_2_8_0 0x4E3E90
 // ??0CAutoPilot@@QAE@XZ
 CAutoPilot::CAutoPilot() : m_cGoals(true) {
-  m_fRange = 1000.0f;
+  m_fRange = DEFAULT_RANGE;
   m_fDist = 0;
   m_fClosing = 0;
   m_fEta = 0;
@@ -42,7 +45,7 @@ CAutoPilot::CAutoPilot() : m_cGoals(true) {
   m_fTargetSize = 0;
   m_bOn = false;
   m_fDistLeft = 0;
-  m_uFirstRow = 0;
+  m_uFirstRow = 0u;
   m_fLastTargetSpeed = 0;
   m_bBrake = false;
   m_vOffset.x = 0;
@@ -50,11 +53,11 @@ CAutoPilot::CAutoPilot() : m_cGoals(true) {
   m_vOffset.z = 0;
   m_bFromEdge = true;
   m_pTarget = NULL;
-  m_dwTime = 0;
+  m_dwTime = 0u;
   m_vVelocity.x = 0;
   m_vVelocity.y = 0;
   m_vVelocity.z = 0;
-  m_fSpeed = 30000.0f;
+  m_fSpeed = MAX_THROTTLE;
   m_iGoal = 0;
   m_vMatch.x = 0;
   m_vMatch.y = 0;
@@ -80,7 +83,7 @@ void CAutoPilot::SetTarget(CGameShip* pcTarget) {
   else
     m_fTargetSize = 0;
   m_bOn = pcTarget != NULL;
-  m_dwTime = 0;
+  m_dwTime = 0u;
   m_fLastTargetSpeed = 0;
 }
 
@@ -112,8 +115,8 @@ void CAutoPilot::SetPos(float fX, float fY, float fZ) {
   m_fTargetSize = 0;
   m_bOn = true;
   m_fLastTargetSpeed = 0;
-  m_dwTime = 0;
-  m_cGoals.SetSize(1);
+  m_dwTime = 0u;
+  m_cGoals.SetSize(1u);
   m_cGoals.m_pacList[0] = m_vGoal;
   m_iGoal = 0;
 }
@@ -129,8 +132,8 @@ inline float DotBack(const CVector& rvA, const CVector& rvB) {
   return rvA.z * rvB.z + rvA.y * rvB.y + rvA.x * rvB.x;
 }
 
-// The same with the first product apart (placeholder name)
-inline float DotX(const CVector& rvA, const CVector& rvB) {
+// The same with the first product apart
+inline float DotFirstApart(const CVector& rvA, const CVector& rvB) {
   return (float)(rvA.x * rvB.x) + rvA.y * rvB.y + rvA.z * rvB.z;
 }
 
@@ -217,7 +220,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     // meet the target on its way
     CVector vBack;
     vBack = -m_vWay;
-    float fAlong = DotX(vBack, vTarget) / fTargetSpeed;
+    float fAlong = DotFirstApart(vBack, vTarget) / fTargetSpeed;
     float fSq = fDist * fDist - fAlong * fAlong;
     if (fSq > 0.0f)
       fOffWay = (float)sqrt(fSq);
@@ -293,7 +296,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     }
   } else {
     m_bMatch = true;
-    if (m_fDistLeft > 0.0f && fSpeed > 50.0f) m_vDir = m_vVelocity;
+    if (m_fDistLeft > 0.0f && fSpeed > TURN_LEAST_SPEED) m_vDir = m_vVelocity;
   }
   m_bClosing = fRelative > 0.0f;
   m_fWantSpeed = m_fSpeed;
@@ -315,14 +318,14 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     cText.Format("Eti(%.1f) Match(%.1f) Meet(%.1f)", m_fEta, fMatchTime,
                  fRelStop);
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-    cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fClosing / UNITS_PER_METER,
-                 fClose / UNITS_PER_METER, fFactor);
+    cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fClosing / UNITS_PER_METER_F,
+                 fClose / UNITS_PER_METER_F, fFactor);
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-    cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fDist / UNITS_PER_METER,
-                 fOffWay / UNITS_PER_METER, fBrake / UNITS_PER_METER);
+    cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fDist / UNITS_PER_METER_F,
+                 fOffWay / UNITS_PER_METER_F, fBrake / UNITS_PER_METER_F);
     m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-    cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / UNITS_PER_METER,
-                 fTargetSpeed / UNITS_PER_METER, fMatchTime);
+    cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / UNITS_PER_METER_F,
+                 fTargetSpeed / UNITS_PER_METER_F, fMatchTime);
     m_pcWindow->SetRow(uRow, cText.m_pcStr);
   }
   m_fLastTargetSpeed = fTargetSpeed;

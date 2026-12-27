@@ -27,28 +27,28 @@
 struct SShipNameTag {
   SShipNameTag() {
     m_pcItem = NULL;
-    m_dwShipId = 0;
-    m_dwTextId = 0;
-    m_dwTextId2 = 0;
-    m_dwTextId3 = 0;
+    m_dwShipId = 0u;
+    m_dwNameText = 0u;
+    m_dwTimeText = 0u;
+    m_dwDistText = 0u;
   }
   void SetItem(class CGfxLinkItem* pcItem) { m_pcItem = pcItem; }
   void SetShipId(DWORD dwId) { m_dwShipId = dwId; }
-  void SetText(DWORD dwTextId) { m_dwTextId = dwTextId; }
+  void SetText(DWORD dwTextId) { m_dwNameText = dwTextId; }
   void ClearOtherTexts() {
-    m_dwTextId3 = 0;
-    m_dwTextId2 = 0;
+    m_dwDistText = 0u;
+    m_dwTimeText = 0u;
   }
 
   class CGfxLinkItem* m_pcItem;  // +0x00
   DWORD m_dwShipId;              // +0x04 the ship's net id
-  DWORD m_dwTextId;              // +0x08 text item of the name
-  DWORD m_dwTextId2;             // +0x0C two more
-  DWORD m_dwTextId3;             // +0x10
+  DWORD m_dwNameText;            // +0x08 text item of the name
+  DWORD m_dwTimeText;            // +0x0C of the time to meet it
+  DWORD m_dwDistText;            // +0x10 of its distance
 };
-class CGfxElem26d4 {
+class CGfxUnusedElem {
  public:
-  virtual ~CGfxElem26d4();
+  virtual ~CGfxUnusedElem();
 };
 // A zone of the arena as it is drawn: a cube with waves, or an edged frame.
 class CGfxZone  // 0x4A8 bytes
@@ -77,7 +77,7 @@ struct SElemSize {
 struct SPlacedImage {
   SPlacedImage();                    // 0x43A1F0
   ~SPlacedImage();                   // 0x43A220
-  void MoveTo(int iLeft, int iTop);  // 0x43A260 (placeholder name)
+  void MoveTo(int iLeft, int iTop);  // 0x43A260
 
   D3DMATRIX m_sMatrix;     // +0x00
   CGfxItemBase* m_pcItem;  // +0x40 the item in the picture
@@ -88,12 +88,12 @@ struct SPlacedImage {
   SRect m_rcPlace;    // +0x58
 };
 
-// Half the width and height of the grid's marks, by brightness. Placeholder.
+// Half the width and height of the grid's marks, by brightness.
 struct SMarkSides {
   SMarkSides() {}
 
-  CVector m_avRight[256];  // +0x000
-  CVector m_avUp[256];     // +0xC00
+  CVector m_avRight[COLOR_VALUES];  // +0x000
+  CVector m_avUp[COLOR_VALUES];     // +0xC00
 };
 
 // What the screen shows of a ship, keyed by its net id. What is
@@ -154,12 +154,14 @@ class CGfxObj;
 class CAoAGfxBase : public CDx7Api {};
 
 // how fast the field of view changes, radians a millisecond
-#define GFX_FOV_SPEED \
-  ((float)(3.14159265 * 50.0 / 180.0 / 1000.0))  // 50 degrees a second
+// 50 degrees a second
+#define GFX_FOV_SPEED ((float)(3.14159265 * 50.0 / 180.0 / 1000.0))
 
-extern float g_fGfxFov;  // 0x5C5030 75 degrees (placeholder name)
+extern float g_fGfxFov;  // 0x5C5030 75 degrees
 
 // CAOAGfx::m_afDepthRange: how deep the scene goes
+// Windows whose pictures a frame may draw in front of the scene
+#define PRE_RENDER_WINDOWS 3
 #define DEPTH_NEAREST 0
 #define DEPTH_FARTHEST 1
 #define DEPTH_NEAR_CLIP 10.0f
@@ -167,11 +169,11 @@ extern float g_fGfxFov;  // 0x5C5030 75 degrees (placeholder name)
 #define DEPTH_NOTHING 100000000.0f  // the nearest, before anything was seen
 
 // CAOAGfx::m_cHudTexts
-#define HUDTEXT_FPS 0
-#define HUDTEXT_FPS_LABEL 1
-#define HUDTEXT_SHIP_NAME 2
-#define HUDTEXT_SHIELD 3
-#define HUDTEXT_COUNT 4
+#define HUDTEXT_FPS 0u
+#define HUDTEXT_FPS_LABEL 1u
+#define HUDTEXT_SHIP_NAME 2u
+#define HUDTEXT_SHIELD 3u
+#define HUDTEXT_COUNT 4u
 
 // VTABLE: AOA_2_8_0 0x595344
 class CAOAGfx : public CAoAGfxBase {
@@ -193,35 +195,33 @@ class CAOAGfx : public CAoAGfxBase {
   void ShowCenterSight(bool bOn);  // 0x43E240
   // room for a picture that is drawn before the rest, NULL without any
   SPlacedImage* AddPreRenderItem(int cx, int cy);  // 0x43E680
-  void ClearPicture(bool bZOnly);          // 0x43FAC0 (placeholder name)
+  void ClearPicture(bool bZOnly);                  // 0x43FAC0
   void UpdateView(CDx7Api::SView* pView);  // 0x43E310 takes over the camera
-                                           // (placeholder name)
-  // the parts of a frame; bScene: with a scene of their own (placeholder names)
+  // the parts of a frame; bScene: with a scene of their own
   void DrawBackground(bool bScene);   // 0x43FC00 the object "DxSpaceBkgd"
   void DrawStars(bool bScene);        // 0x43FDB0 and the grid marks
   void DrawWorld(bool bScene);        // 0x440110
   void DrawHud(bool bScene);          // 0x440930
   void DrawPreRendered(bool bScene);  // 0x440C60
   // the ship shown at a point of the screen, or NULL
-  class CGameShip* FindShipAt(int iX, int iY);  // 0x440470 (placeholder name)
+  class CGameShip* FindShipAt(int iX, int iY);                       // 0x440470
   void DrawArena(class CAOATarget* pcArena, CDx7Api::SView* pView);  // 0x43B390
-  // the names and distances of the ships that DrawArena marked (placeholder
-  // name)
+  // the names and distances of the ships that DrawArena marked
   void DrawShipTexts(class CAOATarget* pcArena);  // 0x43C260
   DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr);
   DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr,
                  const char* pcText);  // inline in AoA_Gfx.cpp
   void AddShipGfxObj(class CSceneObj* pcSystems,
                      CGfxObj* pcGfxObj);  // 0x440FD0
-  void AddZone(const CGfxBox* pcBox);     // 0x441090 (placeholder name)
-  void DrawZones();                       // 0x4411F0 (placeholder name)
+  void AddZone(const CGfxBox* pcBox);     // 0x441090
+  void DrawZones();                       // 0x4411F0
   void SetAlwaysShown(class CGameShip* pcShip,
-                      bool bOn);  // 0x43B350 (placeholder name)
+                      bool bOn);  // 0x43B350
   // widens the near/far range to include fNear..fFar, then keeps it sane
-  void ExtendRange(float fNear, float fFar);  // 0x43CBE0 (placeholder name)
+  void ExtendRange(float fNear, float fFar);  // 0x43CBE0
   // shows iFps bottom left (when it changes)
   void ShowFps(DWORD dwPlayTime, DWORD dwFrames,
-               int iFps);  // 0x440F60 (placeholder name)
+               int iFps);  // 0x440F60
   // draws pre-rendered items and billboards on their textures
   void UpdateRenderElements(bool bScene);  // 0x43E850
   // the iIndex'th m_cPreRenderItems record, NULL past the end
@@ -232,33 +232,33 @@ class CAOAGfx : public CAoAGfxBase {
   virtual void On3dGfxInitialized();  // 0x43CCC0
   // resets the projection and hands the new view distance to the parts that
   // draw
-  void ResetProjection();            // 0x43E280 (placeholder name)
-  class CGameShip* GetPickedShip();  // 0x440570 (placeholder name)
+  void ResetProjection();            // 0x43E280
+  class CGameShip* GetPickedShip();  // 0x440570
   // re-makes the name text of pcShip's tag, if it has one
-  void UpdateShipName(class CGameShip* pcShip);  // 0x43B140 (placeholder name)
-  // the ships it draws (placeholder names)
+  void UpdateShipName(class CGameShip* pcShip);  // 0x43B140
+  // the ships it draws
   void AddShip(class CGameShip* pcShip);                // 0x43AEB0
   void SetupShip(class CGameShip* pcShip, bool bSelf);  // 0x43AFE0
   void RemoveShip(class CGameShip* pcShip);             // 0x43B1B0
-  // the tag of a ship, or NULL (placeholder name)
+  // the tag of a ship, or NULL
   SShipNameTag* GetShipTag(DWORD dwShipId) {
-    for (unsigned int i = 0; i < m_cShipTags.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cShipTags.GetCount(); i++)
       if (m_cShipTags[i].m_dwShipId == dwShipId) return &m_cShipTags[i];
     return NULL;
   }
-  // the place of a ship's tag in m_cShipTags, -1 without one (placeholder name)
+  // the place of a ship's tag in m_cShipTags, -1 without one
   int FindShipTag(DWORD dwShipId) {
     for (int i = 0; i < (int)m_cShipTags.m_uCount; i++)
       if (m_cShipTags.m_pacList[i].m_dwShipId == dwShipId) return i;
     return -1;
   }
 
-  D3DMATRIX m_sViewMatrix;          // +0x2660
-  CVector m_vCamPos;                // +0x26A0
-  CVector m_vCamDir;                // +0x26AC
-  CVector m_vCamRight;              // +0x26B8
-  BYTE m_abUnk26c4[0x10];           // +0x26C4
-  CVarArray<CGfxElem26d4> m_a26d4;  // +0x26D4
+  D3DMATRIX m_sViewMatrix;                   // +0x2660
+  CVector m_vCamPos;                         // +0x26A0
+  CVector m_vCamDir;                         // +0x26AC
+  CVector m_vCamRight;                       // +0x26B8
+  BYTE m_abPadding[0x10];                    // +0x26C4
+  CVarArray<CGfxUnusedElem> m_cUnusedElems;  // +0x26D4
   void SetNebulae(bool bOn) { m_bNebulae = bOn; }
   bool m_bNebulae;  // +0x26E8
   bool m_bShowGrid;
@@ -269,20 +269,20 @@ class CAOAGfx : public CAoAGfxBase {
   BYTE m_byBillboarding;  // +0x26EE login option bit 4, if the device allows it
   bool m_bShowTexts;
   bool m_bShowTgtIcon;
-  bool m_bUnk26f1;
+  bool m_bUnused;
   bool m_bShowReticle;
   bool m_bShowHud;
-  CVarArray<CGfxZone> m_aZones;    // +0x26F4
-  CGfxList m_acLists[3];           // +0x2708
-  SGfxColor m_cColor;              // +0x2840
-  DWORD m_dwCursorTexture;         // +0x2844
-  CGfxList m_cCursorQuad;          // +0x2848
-  CDxSurface m_cPreRenderZBuffer;  // +0x28B0
-  CGfxList m_cSight;               // +0x2A18
-  CGfxList m_cPicture;             // +0x2A80
-  float m_fUnk2ae8;  // +0x2AE8 how much smaller than 800 the picture is, in
-                     // percent
-  DWORD m_uIconsTextureID;                    // +0x2AEC (original name)
+  CVarArray<CGfxZone> m_aZones;            // +0x26F4
+  CGfxList m_acLists[PRE_RENDER_WINDOWS];  // +0x2708
+  SGfxColor m_cColor;                      // +0x2840
+  DWORD m_dwCursorTexture;                 // +0x2844
+  CGfxList m_cCursorQuad;                  // +0x2848
+  CDxSurface m_cPreRenderZBuffer;          // +0x28B0
+  CGfxList m_cSight;                       // +0x2A18
+  CGfxList m_cPicture;                     // +0x2A80
+  float m_fUnusedSizePercent;  // +0x2AE8 how much smaller than 800 the picture
+                               // is, in percent
+  DWORD m_uIconsTextureID;     // +0x2AEC (original name)
   CVarArray<SPlacedImage> m_cPreRenderItems;  // +0x2AF0
   CSimpleVarArray<DWORD> m_cTagTexts;         // +0x2B04
   CSimpleVarArray<DWORD> m_cTimeTexts;        // +0x2B18
@@ -291,7 +291,7 @@ class CAOAGfx : public CAoAGfxBase {
   DWORD m_dwNextItemId;        // +0x2B38 the next number in m_cPreRenderItems
   DWORD m_dwLight;             // +0x2B3C its number in m_pcLightMgr
   CGfxList m_cShieldBar;       // +0x2B40
-  CGfxList m_cList2ba8;        // +0x2BA8
+  CGfxList m_cUnusedList;      // +0x2BA8
   CGridView m_cDustView;       // +0x2C10
   SRect m_rcCursor;            // +0x2C78 its picture, from the point it is at
   CDxBillboardMgr* m_pcBillboardMgr;  // +0x2C88
@@ -304,9 +304,9 @@ class CAOAGfx : public CAoAGfxBase {
   CDxCenterAim* m_pWarning;                   // +0x2CA0
   CSimpleVarArray<DWORD> m_cHudTexts;         // +0x2CA4 HUDTEXT_..
   CSimpleVarArray<SShipNameTag> m_cShipTags;  // +0x2CB8
-  DWORD m_dwUnk2ccc;                          // +0x2CCC
-  DWORD m_dwUnk2cd0;                          // +0x2CD0
-  DWORD m_dwUnk2cd4;                          // +0x2CD4
+  DWORD m_dwUnusedA;                          // +0x2CCC
+  DWORD m_dwUnusedB;                          // +0x2CD0
+  DWORD m_dwUnusedC;                          // +0x2CD4
   CVarArray<CGfxSpline> m_cArcs;              // +0x2CD8
   CVarArray<CGfxList> m_cArcLines;            // +0x2CEC
   // the blocks that show what is at the points of the grid, one of 256

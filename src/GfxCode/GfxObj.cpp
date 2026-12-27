@@ -7,16 +7,22 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-// Mark and version of the stored form (placeholder names).
-#define GFXOBJ_DATAID 0x500010D
-#define GFXOBJ_VERSION 0x10001
+// Mark and version of the stored form.
+#define GFXOBJ_DATAID 0x500010Du
+#define GFXOBJ_VERSION 0x10001u
 
-// An object with a larger box is hit where its triangles are (placeholder
-// name).
-#define GFXOBJ_BIG 500.0f
+// An object with a larger box is hit where its triangles are.
+#define MESH_TEST_SIZE 500.0f
+#define DEFAULT_MARGIN 35.0f
+#define NO_MIN_SIZE 10000.0f   // larger than any mesh's
+#define DEFAULT_MIN_SIZE 5.0f  // pixels
+#define DEFAULT_MAX_SIZE 4096.0f
+#define NEVER_MEET 1e9f  // seconds
+#define MIN_HIT_DIST 0.001f
+#define NO_ID 0xFFFFu
 
 // GLOBAL: AOA_2_8_0 0x5E451C
-DWORD g_dwFps = 0;
+DWORD g_dwFps = 0u;
 
 // FUNCTION: AOA_2_8_0 0x503B00
 // ??0CGfxObj@@QAE@XZ
@@ -109,7 +115,7 @@ void CGfxObj::UpdateBox() {
   }
   SetBox(cBox);
   cBox.GetCorners(m_cCorners);
-  SetMargin(35.0f);
+  SetMargin(DEFAULT_MARGIN);
 }
 
 // FUNCTION: AOA_2_8_0 0x504570
@@ -125,7 +131,7 @@ void CGfxObj::SetMargin(float fMargin) {
 void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView,
                          bool bCorners) {
   CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode;
-  float fMin = 10000.0f;
+  float fMin = NO_MIN_SIZE;
   float fMax = 0;
   if (m_bMeshLimits) {
     for (; pcNode; pcNode = pcNode->m_pcNext) {
@@ -136,8 +142,8 @@ void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView,
     }
   }
   if (fMax < fMin) {
-    fMin = 5.0f;
-    fMax = 4096.0f;
+    fMin = DEFAULT_MIN_SIZE;
+    fMax = DEFAULT_MAX_SIZE;
   }
   SetSizeLimits(fMin, fMax);
   CGfxItemBase::UpdateView(pcViewer, pView);
@@ -158,7 +164,7 @@ void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView,
     else
       m_fTimeToMeet = m_fDist / m_fClosing;
   } else
-    m_fTimeToMeet = 1e9f;
+    m_fTimeToMeet = NEVER_MEET;
   if (bCorners) UpdateCorners();
 }
 
@@ -226,9 +232,9 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle) {
     } else {
       CSimpleVarArray<CVector> cPoints;
       m_cBox.GetCrossCorners(cPoints);
-      m_cNode.GetMatrix()->TransformAll(&cPoints[0], ceCorners);
+      m_cNode.GetMatrix()->TransformAll(&cPoints[0u], ceCorners);
       pcView->TransformBackAll(cPoints.m_pacList, ceCorners);
-      for (unsigned int i = 0; i < ceCorners; i++) {
+      for (unsigned int i = 0u; i < ceCorners; i++) {
         CVector& rvPoint = cPoints.m_pacList[i];
         rvPoint.z += fPosZ;
         float fScale = iScale / rvPoint.z;
@@ -239,9 +245,9 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle) {
       m_sScreenPos.x = (int)((m_fViewX * fScale) + 0.5f) + psMiddle->x;
       m_sScreenPos.y = (int)((m_fViewY * fScale) + 0.5f) + psMiddle->y;
       float fMinX, fMaxX, fMinY, fMaxY;
-      fMinX = fMaxX = cPoints[0].x;
-      fMinY = fMaxY = cPoints[0].y;
-      for (i = 0; i < ceCorners; i++) {
+      fMinX = fMaxX = cPoints[0u].x;
+      fMinY = fMaxY = cPoints[0u].y;
+      for (i = 0u; i < ceCorners; i++) {
         if (fMinX > cPoints[i].x) fMinX = cPoints[i].x;
         if (fMaxX < cPoints[i].x) fMaxX = cPoints[i].x;
         if (fMinY > cPoints[i].y) fMinY = cPoints[i].y;
@@ -268,7 +274,7 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir,
 #line 565
   AOA_ASSERT(psSel);
   psSel->m_cHitItemList.RemoveAll();
-  if (fMaxDist < 0.001f) return false;
+  if (fMaxDist < MIN_HIT_DIST) return false;
   if (psSel->m_bList) {
     CVector vStart = rvStart;
     CVector vDir = rvDir;
@@ -355,13 +361,13 @@ bool CGfxObj::Touches(CGfxObj* pcOther, SGfxTouch* psTouch) {
     return false;
   UpdateCorners();
   pcOther->UpdateCorners();
-  if (pcOther->m_cBox.m_fRadius <= GFXOBJ_BIG &&
-      m_cBox.m_fRadius <= GFXOBJ_BIG) {
+  if (pcOther->m_cBox.m_fRadius <= MESH_TEST_SIZE &&
+      m_cBox.m_fRadius <= MESH_TEST_SIZE) {
     // whether the ranges overlap on each axis
-    bool abHit[3] = {false, false, false};
-    CVector* apvLow[3];
-    CVector* apvHigh[3];
-    for (int i = 0; i < 3; i++) {
+    bool abHit[AXES] = {false, false, false};
+    CVector* apvLow[AXES];
+    CVector* apvHigh[AXES];
+    for (int i = 0; i < AXES; i++) {
       int iLow = m_aiLowest[i];
       int iHigh = iLow & 1 ? iLow - 1 : iLow + 1;
       int iOtherLow = pcOther->m_aiLowest[i];
@@ -389,9 +395,9 @@ bool CGfxObj::Touches(CGfxObj* pcOther, SGfxTouch* psTouch) {
     }
     return true;
   }
-  if (pcOther->m_cBox.m_fRadius > GFXOBJ_BIG)
+  if (pcOther->m_cBox.m_fRadius > MESH_TEST_SIZE)
     return TouchesMeshes(pcOther, psTouch);
-  if (m_cBox.m_fRadius > GFXOBJ_BIG)
+  if (m_cBox.m_fRadius > MESH_TEST_SIZE)
     return pcOther->TouchesMeshes(this, psTouch);
   return true;
 }
@@ -414,7 +420,9 @@ static inline void TurnNormal(const CMatrix* pcMatrix, CVector* pvVec) {
 }
 
 // the way of one frame at that speed
-static inline float GetFrameWay(float fSpeed) { return fSpeed / (g_dwFps + 1); }
+static inline float GetFrameWay(float fSpeed) {
+  return fSpeed / (g_dwFps + 1u);
+}
 
 // FUNCTION: AOA_2_8_0 0x505390
 // ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
@@ -426,7 +434,7 @@ bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch) {
   vRel.y = -vRel.y;
 
   // the box in the other object's axes, two of them turned round
-  int aiLowest[3];
+  int aiLowest[AXES];
   CVector avCorners[ceCorners];
   CVector vWay;
   CVector vLow(0, 0, 0);
@@ -453,33 +461,33 @@ bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch) {
   }
 
   // three edges, and the way of the middle until the next frame
-  CVector* apvTo[4];
-  CVector* apvFrom[4];
-  for (i = 0; i < 3; i++) {
+  CVector* apvTo[TOUCH_LINES];
+  CVector* apvFrom[TOUCH_LINES];
+  for (i = 0; i < AXES; i++) {
     int iHigh = aiLowest[i] & 1 ? aiLowest[i] - 1 : aiLowest[i] + 1;
     apvFrom[i] = &avCorners[aiLowest[i]];
     apvTo[i] = &avCorners[iHigh];
   }
   CVector avMiddle[2];
-  int iLines = 3;
+  int iLines = AXES;
   avMiddle[0] = *apvTo[0] - *apvFrom[0];
   avMiddle[0] *= 0.5f;
   avMiddle[0] += *apvFrom[0];
-  apvFrom[3] = avMiddle;
+  apvFrom[TOUCH_WAY] = avMiddle;
   vWay = GetVelocity();
   float fWay = vWay.GetLen();
   float fSpeed = fWay;
   if (fWay == 0.0f) fSpeed = 1.0f;
   fWay = GetFrameWay(fWay);
   avMiddle[1] = avMiddle[0];
-  apvTo[3] = &avMiddle[1];
+  apvTo[TOUCH_WAY] = &avMiddle[1];
   pcFrame->TransformBack(&vWay, false);
   vWay /= fSpeed;
   vWay *= fWay;
-  apvTo[3]->x += vWay.x;
-  apvTo[3]->y += vWay.y;
-  apvTo[3]->z += vWay.z;
-  if (fWay > GetRadius()) iLines = 4;
+  apvTo[TOUCH_WAY]->x += vWay.x;
+  apvTo[TOUCH_WAY]->y += vWay.y;
+  apvTo[TOUCH_WAY]->z += vWay.z;
+  if (fWay > GetRadius()) iLines = AXES + 1;
 
   bool bRet = false;
   for (CGfxMeshNode* pcNode = GetMeshes(pcOther)->GetFirstNode(); pcNode;
@@ -572,7 +580,7 @@ CGfxItemBase* CGfxObj::FindItem(int iItemId) {
   return NULL;
 }
 
-// Helpers of CGfxObj::Copy (placeholder names).
+// Helpers of CGfxObj::Copy.
 template <class N, class T>
 static inline void CopyItem(N* pcNode, const T& rcFrom) {
   pcNode->m_pcItem->Copy(rcFrom);
@@ -666,7 +674,7 @@ void CGfxObj::Read(CDataStream& rcStream) {
   rcStream.Read(uID);
   if (uID != GFXOBJ_DATAID) {
     rcStream.Rewind(sizeof(uID));
-    ReadOld(rcStream, 0);
+    ReadOld(rcStream, 0u);
     return;
   }
   uint32 uVersion;
@@ -674,7 +682,7 @@ void CGfxObj::Read(CDataStream& rcStream) {
   if (uVersion != GFXOBJ_VERSION)
     ReadOld(rcStream, uVersion);
   else
-    ReadOld(rcStream, 0);
+    ReadOld(rcStream, 0u);
 }
 
 template <class T>
@@ -685,18 +693,18 @@ static inline void ReadItem(T* pcItem, CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x506470
 // ?ReadOld@CGfxObj@@QAE_NAAVCDataStream@@I@Z
 bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion) {
-  if (uVersion == 0) {
+  if (uVersion == 0u) {
     uint32 uCount;
     uint32 i;
     m_cMats.RemoveAll();
     rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++) {
+    for (i = 0u; i < uCount; i++) {
       CGfxMatNode* pcNode = m_cMats.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
     m_cMeshes.RemoveAll();
     rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++) {
+    for (i = 0u; i < uCount; i++) {
       CGfxMeshNode* pcNode = m_cMeshes.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
       CGfxMesh* pcMesh = pcNode->GetItem();
@@ -711,19 +719,19 @@ bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     UpdateBox();
     m_cLights.RemoveAll();
     rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++) {
+    for (i = 0u; i < uCount; i++) {
       CGfxLightNode* pcNode = m_cLights.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
     m_cBoxes.RemoveAll();
     rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++) {
+    for (i = 0u; i < uCount; i++) {
       CGfxBoxNode* pcNode = m_cBoxes.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
     m_cDummies.RemoveAll();
     rcStream.Read(uCount);
-    for (i = 0; i < uCount; i++) {
+    for (i = 0u; i < uCount; i++) {
       CGfxDummyNode* pcNode = m_cDummies.AddNode();
       ReadItem(pcNode->GetItem(), rcStream);
     }
@@ -738,7 +746,7 @@ bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion) {
 // FUNCTION: AOA_2_8_0 0x506980
 // ?FindNode@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@CGfxKtx@@I@Z
 CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId) {
-  if (uId == 0xFFFF) return NULL;
+  if (uId == NO_ID) return NULL;
   if (eType == CGfxKtx::ceNodeDummy) {
     for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext) {

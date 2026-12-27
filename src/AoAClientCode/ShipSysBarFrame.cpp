@@ -1,11 +1,44 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBarFrame.cpp"
 // AoAClientCode\ShipSysBarFrame.cpp: a ship system's row in the systems
-// window. Placeholder names.
+// window.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
 #include "ShipSysBarFrame.hpp"
 #include "ShipSysMgrWin.hpp"
+
+#define ARROW_WIDTH 8  // the arrow of a button
+#define ARROW_HEIGHT 5
+#define TEXT_BORDER 3, 2
+#define TEXT_FONT "Tahoma", 8, 0
+#define TEXT_COLOR 0x98, 0x90, 0x6F
+#define ORDER_TEXT_LEN 4
+
+// the parts of a row, from left to right; the bar gets the rest
+#define LEFT_BORDER 3
+#define NAME_GAP 2
+#define NAME_WIDTH 45
+#define BAR_GAP 3
+#define ORDER_GAP 1
+#define ORDER_WIDTH 22
+#define BTN_GAP_SECOND 4
+#define BTN_GAP 2
+#define BTN_WIDTH 8
+// rows that they leave free
+#define BRACKET_SPACE 6
+#define LINE_TOP 3
+#define ORDER_SPACE 3
+#define BTNS_SPACE 2
+#define ARROW_BASE_COLOR 0x98u, 0x90u, 0x6Fu
+#define ARROW_FACE_DOWN_COLOR 0xD7u, 0xCBu, 0x9Cu
+#define ARROW_EDGE_COLOR 0x7Au, 0x74u, 0x59u
+#define ARROW_FACE_COLOR 0x66u, 0x60u, 0x4Au
+#define ROW_GROUND_COLOR 0x0Au, 0x0Au, 0x0Au
+#define ROW_FRAME_COLOR 0x38u, 0x35u, 0x29u
+#define ROW_LINES_COLOR 0x43u, 0x4Du, 0x5Cu
+#define ROW_UNUSED_LIGHT_COLOR 0x98u, 0x90u, 0x6Fu
+#define ROW_FOCUS_COLOR 0x7Au, 0x74u, 0x59u
+#define ROW_UNUSED_GREEN_COLOR 0x00u, 0x5Au, 0x5Au
 
 CShipSysArrowBtn::CShipSysArrowBtn(const CStr& rcName, bool bUp) {
   Init();
@@ -16,21 +49,22 @@ CShipSysArrowBtn::CShipSysArrowBtn(const CStr& rcName, bool bUp) {
 // FUNCTION: AOA_2_8_0 0x42B920
 // ?Init@CShipSysArrowBtn@@UAEXXZ
 void CShipSysArrowBtn::Init() {
-  m_cColors.Set(4, NULL);
-  m_cColors[ARROWBTN_BASE].SetRGB(0x98, 0x90, 0x6F);
-  m_cColors[ARROWBTN_FACE_DOWN].SetRGB(0xD7, 0xCB, 0x9C);
-  m_cColors[ARROWBTN_EDGE].SetRGB(0x7A, 0x74, 0x59);
-  m_cColors[ARROWBTN_FACE].SetRGB(0x66, 0x60, 0x4A);
-  SetBorder(1, 1, &SGfxColor(0, 0, 0));
+  m_cColors.Set(ARROWBTN_COLORS, NULL);
+  m_cColors[ARROWBTN_BASE].SetRGB(ARROW_BASE_COLOR);
+  m_cColors[ARROWBTN_FACE_DOWN].SetRGB(ARROW_FACE_DOWN_COLOR);
+  m_cColors[ARROWBTN_EDGE].SetRGB(ARROW_EDGE_COLOR);
+  m_cColors[ARROWBTN_FACE].SetRGB(ARROW_FACE_COLOR);
+  SetBorder(1, 1, &SGfxColor(0u, 0u, 0u));
   m_bUp = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x42B9C0
 // ?DrawDown@CShipSysArrowBtn@@UAEXXZ
+// A picture drawn pixel by pixel: the numbers are places in it.
 void CShipSysArrowBtn::DrawDown() {
   if (m_bUp) {
-    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - 4;
-    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - 2;
+    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - ARROW_WIDTH / 2;
+    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - ARROW_HEIGHT / 2;
     m_pcSurface->DrawHLineRGBA(iX + 1, iY, 3,
                                m_cColors[ARROWBTN_EDGE].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, iY + 1, 3,
@@ -50,8 +84,8 @@ void CShipSysArrowBtn::DrawDown() {
     m_pcSurface->DrawHLineRGBA(iX + 1, iY + 4, 5,
                                m_cColors[ARROWBTN_BASE].GetARGB());
   } else {
-    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - 4;
-    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - 2;
+    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - ARROW_WIDTH / 2;
+    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - ARROW_HEIGHT / 2;
     m_pcSurface->DrawHLineRGBA(iX + 1, iY + 4, 3,
                                m_cColors[ARROWBTN_EDGE].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, iY + 1, 3,
@@ -75,10 +109,11 @@ void CShipSysArrowBtn::DrawDown() {
 
 // FUNCTION: AOA_2_8_0 0x42BEA0
 // ?DrawUp@CShipSysArrowBtn@@UAEXXZ
+// A picture drawn pixel by pixel: the numbers are places in it.
 void CShipSysArrowBtn::DrawUp() {
   if (m_bUp) {
-    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - 4;
-    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - 2;
+    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - ARROW_WIDTH / 2;
+    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - ARROW_HEIGHT / 2;
     m_pcSurface->DrawHLineRGBA(iX + 1, iY, 3,
                                m_cColors[ARROWBTN_EDGE].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, iY + 1, 3,
@@ -98,8 +133,8 @@ void CShipSysArrowBtn::DrawUp() {
     m_pcSurface->DrawHLineRGBA(iX + 1, iY + 4, 5,
                                m_cColors[ARROWBTN_BASE].GetARGB());
   } else {
-    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - 4;
-    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - 2;
+    int iX = m_rcClient.GetWidth() / 2 + m_rcClient.left - ARROW_WIDTH / 2;
+    int iY = m_rcClient.GetHeight() / 2 + m_rcClient.top - ARROW_HEIGHT / 2;
     m_pcSurface->DrawHLineRGBA(iX + 1, iY + 4, 3,
                                m_cColors[ARROWBTN_EDGE].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX, iY + 1, 3,
@@ -129,15 +164,15 @@ CShipSysText::CShipSysText(const CStr& rcName) {
 // FUNCTION: AOA_2_8_0 0x42C410
 // ?Init@CShipSysText@@UAEXXZ
 void CShipSysText::Init() {
-  m_cColors.Set(2, NULL);
-  m_cColors[SYSTEXT_GROUND].SetRGB(0x0A, 0x0A, 0x0A);
-  m_cColors[SYSTEXT_FRAME].SetRGB(0x38, 0x35, 0x29);
-  SetBorder(3, 2, NULL);
-  SetFont("Tahoma", 8, 0);
+  m_cColors.Set(SYSTEXT_COLORS, NULL);
+  m_cColors[SYSTEXT_GROUND].SetRGB(ROW_GROUND_COLOR);
+  m_cColors[SYSTEXT_FRAME].SetRGB(ROW_FRAME_COLOR);
+  SetBorder(TEXT_BORDER, NULL);
+  SetFont(TEXT_FONT);
   m_iCharExtra = 1;
   m_bShowTail = false;
   SetPadding(1, 1);
-  SetTextColor(SGfxColor(0x98, 0x90, 0x6F));
+  SetTextColor(SGfxColor(TEXT_COLOR));
 }
 
 // FUNCTION: AOA_2_8_0 0x42C520
@@ -185,9 +220,9 @@ bool CShipSysText::ClearDirty() {
 
 // FUNCTION: AOA_2_8_0 0x42C8A0
 // ??0CShipSysBarFrame@@QAE@PAVCShipSystem@@@Z
-CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem) : m_cUnk1a0(true) {
+CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem) : m_cUnused(true) {
   Setup();
-  CShipSysView::SetLinker(pcSystem, 0);
+  CShipSysView::SetLinker(pcSystem, 0u);
 }
 
 // FUNCTION: AOA_2_8_0 0x42CA60
@@ -195,26 +230,26 @@ CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem) : m_cUnk1a0(true) {
 void CShipSysBarFrame::Setup() {
   memset(&m_sState, 0, sizeof(m_sState));
   m_pcPowerBar = NULL;
-  m_cColors.Set(6, NULL);
-  m_cColors[SYSROW_GROUND].SetRGB(0x0A, 0x0A, 0x0A);
-  m_cColors[SYSROW_FRAME].SetRGB(0x38, 0x35, 0x29);
-  m_cColors[SYSROW_LINES].SetRGB(0x43, 0x4D, 0x5C);
-  m_cColors[4].SetRGB(0x98, 0x90, 0x6F);
-  m_cColors[SYSROW_FOCUS].SetRGB(0x7A, 0x74, 0x59);
-  m_cColors[5].SetRGB(0x00, 0x5A, 0x5A);
+  m_cColors.Set(SYSROW_COLORS, NULL);
+  m_cColors[SYSROW_GROUND].SetRGB(ROW_GROUND_COLOR);
+  m_cColors[SYSROW_FRAME].SetRGB(ROW_FRAME_COLOR);
+  m_cColors[SYSROW_LINES].SetRGB(ROW_LINES_COLOR);
+  m_cColors[SYSROW_UNUSED_LIGHT].SetRGB(ROW_UNUSED_LIGHT_COLOR);
+  m_cColors[SYSROW_FOCUS].SetRGB(ROW_FOCUS_COLOR);
+  m_cColors[SYSROW_UNUSED_GREEN].SetRGB(ROW_UNUSED_GREEN_COLOR);
   m_cParts.Set(ceNumParts, NULL);
-  m_cParts.Fill(0);
+  m_cParts.Fill(0u);
   m_cWidths.Set(ceNumWidths, NULL);
-  m_cWidths[ceWidthName] = 45;
-  m_cWidths[ceWidthOrder] = 22;
-  m_cWidths[ceGapName] = 2;
-  m_cWidths[ceGapBar] = 3;
-  m_cWidths[ceGapOrder] = 1;
-  m_cWidths[ceGapBtn1] = 2;
-  m_cWidths[ceGapBtn2] = 4;
-  m_cWidths[ceWidthBtn] = 8;
-  m_iUnk164 = 60;
-  SetBorder(3, 0, 0, 0, &SGfxColor(0, 0, 0));
+  m_cWidths[ceWidthName] = NAME_WIDTH;
+  m_cWidths[ceWidthOrder] = ORDER_WIDTH;
+  m_cWidths[ceGapName] = NAME_GAP;
+  m_cWidths[ceGapBar] = BAR_GAP;
+  m_cWidths[ceGapOrder] = ORDER_GAP;
+  m_cWidths[ceGapBtn1] = BTN_GAP;
+  m_cWidths[ceGapBtn2] = BTN_GAP_SECOND;
+  m_cWidths[ceWidthBtn] = BTN_WIDTH;
+  m_iUnused = 60;
+  SetBorder(LEFT_BORDER, 0, 0, 0, &SGfxColor(0u, 0u, 0u));
   m_bCanFocus = true;
   m_bDragX = false;
   m_bDragY = false;
@@ -249,7 +284,7 @@ void CShipSysBarFrame::InitParts() {
   pcText = new CShipSysText("Order");
   SetPart(cePartOrder, pcText);
   pcText->SetPadding(iOrderPadX, iOrderPadY);
-  pcText->SetRow(0, "-");
+  pcText->SetRow(0u, "-");
   CShipSysArrowBtn* pcBtn = new CShipSysArrowBtn("Order Up Btn", true);
   SetPart(cePartUp, pcBtn);
   pcBtn->SetMode(true, false);
@@ -336,7 +371,7 @@ bool CShipSysBarFrame::DrawBackground() {
     // brackets around the name and the bar
     int iX = m_rcFrame.left;
     int iY = m_rcFrame.top + 1;
-    int iHeight = m_rcFrame.GetHeight() - 6;
+    int iHeight = m_rcFrame.GetHeight() - BRACKET_SPACE;
     m_pcSurface->DrawHLineRGBA(iX + 1, iY, 2,
                                m_cColors[SYSROW_FOCUS].GetARGB());
     m_pcSurface->DrawHLineRGBA(iX, iY + 1, 2,
@@ -369,8 +404,8 @@ bool CShipSysBarFrame::ClearDirty() {
   if (m_bDirty) {
     // lines between the parts
     int iX = m_rcClient.left;
-    int iY = m_rcClient.top + 3;
-    int iHeight = m_rcClient.GetHeight() - 6;
+    int iY = m_rcClient.top + LINE_TOP;
+    int iHeight = m_rcClient.GetHeight() - 2 * LINE_TOP;
     m_pcSurface->DrawVLineRGBA(iX, iY, iHeight,
                                m_cColors[SYSROW_LINES].GetARGB());
     iX += m_cWidths[ceGapName] + m_cWidths[ceWidthName];
@@ -403,9 +438,9 @@ bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw) {
   iX += iRest + m_cWidths[ceGapOrder];
   m_cParts[cePartOrder]->SetScreenPos(iX, iY + 1, true);
   m_cParts[cePartOrder]->SetSize(m_cWidths[ceWidthOrder],
-                                 m_rcClient.GetHeight() - 3, true);
+                                 m_rcClient.GetHeight() - ORDER_SPACE, true);
   iX += m_cWidths[ceWidthOrder] + m_cWidths[ceGapBtn2] + m_cWidths[ceGapBtn1];
-  int iBtnHeight = (m_rcClient.GetHeight() - 2) / 2;
+  int iBtnHeight = (m_rcClient.GetHeight() - BTNS_SPACE) / 2;
   m_cParts[cePartUp]->SetScreenPos(iX, iY + 1, true);
   m_cParts[cePartUp]->SetSize(m_cWidths[ceWidthBtn], iBtnHeight, true);
   m_cParts[cePartDown]->SetScreenPos(
@@ -421,9 +456,9 @@ bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw) {
 // ?SetOrder@CShipSysBarFrame@@QAEXH@Z
 void CShipSysBarFrame::SetOrder(int iOrder) {
   CGfxTxtWin* pcText = (CGfxTxtWin*)m_cParts[cePartOrder];
-  char szOrder[4] = {0, 0, 0, 0};
+  char szOrder[ORDER_TEXT_LEN] = {0, 0, 0, 0};
   sprintf(szOrder, "%2d", iOrder);
-  pcText->SetRow(0, szOrder);
+  pcText->SetRow(0u, szOrder);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x42B840

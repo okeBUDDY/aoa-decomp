@@ -1,6 +1,6 @@
 // Several numbered, named configurations of one kind and which of them is in
-// use (original: ..\..\Src\UtilCode\MultiConfig.hpp). The class and method
-// names are placeholders; the assert text gives psConfig.
+// use (original: ..\..\Src\UtilCode\MultiConfig.hpp). The assert text gives
+// psConfig.
 #ifndef MULTICONFIG_HPP
 #define MULTICONFIG_HPP
 
@@ -68,7 +68,6 @@ class CMultiConfig {
     return pcConfig;
   }
   // the same as MakeConfig, with GetConfig: StoreConfig needs this one
-  // (placeholder name)
   T* GetOrMakeConfig(ID idConfig);
   // put configuration iConfig in use, the current one again if it is negative
   bool RecallConfig(int iConfig);
@@ -92,7 +91,7 @@ class CMultiConfig {
   void ReadConfigs(CDataStream& rcStream) {
     unsigned int uCount;
     rcStream.Read(uCount);
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
       ID idConfig;
       rcStream.Read(idConfig);
       MakeConfig(idConfig);

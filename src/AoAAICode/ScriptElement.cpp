@@ -15,7 +15,7 @@ void CScriptedAI::DoTick() { CObjectAI::DoTick(); }
 SScriptElement::SScriptElement() {
   m_psNext = NULL;
   m_iNumber = 0;
-  m_dwTeam = 0;
+  m_dwTeam = 0u;
   m_vStart.x = 0.0f;
   m_vStart.y = 0.0f;
   m_vStart.z = 0.0f;
@@ -36,7 +36,7 @@ SScriptElement::SScriptElement() {
   strcpy(m_szAIFile, "Scripts.aoa");
   strcpy(m_szAIRecord, "---");
   strcpy(m_szName, "---");
-  strcpy(m_szUnk144, "---");
+  strcpy(m_szUnusedText, "---");
 }
 
 // Folded with 0x448020 in the exe.

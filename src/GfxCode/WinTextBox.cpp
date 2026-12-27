@@ -1,6 +1,5 @@
 // 2D edit box, 0x513C20 to 0x5141D0. The list functions of WinDropList.cpp end
 // at 0x513C1F in the exe, so this is a file of its own; its name is a
-// placeholder.
 // clang-format off: the headers below need these first
 #include "StdAfx.h"
 // clang-format on
@@ -15,12 +14,12 @@
 // ??_GCWinTextBox@@UAEPAXI@Z
 CWinTextBox::CWinTextBox() : CGfxWin(NULL), m_cTextNotify(true) {
   m_bReadOnly = false;
-  m_uCursor = 0;
+  m_uCursor = 0u;
   SetCanActivate(true);
-  m_bDragX = 0;
-  m_bDragY = 0;
-  m_bSizeX = 0;
-  m_bSizeY = 0;
+  m_bDragX = 0u;
+  m_bDragY = 0u;
+  m_bSizeX = 0u;
+  m_bSizeY = 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x513CE0
@@ -29,9 +28,9 @@ void CWinTextBox::AddListener(IWinTextNotify* pcTextNotify,
                               IWinNotify* pcNotify) {
   if (pcNotify) Attach(pcNotify);
   if (pcTextNotify) {
-    for (unsigned int i = 0; i < m_cTextNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTextNotify.GetCount(); i++)
       if (m_cTextNotify[i] == pcTextNotify) return;
-    m_cTextNotify.Add(1, &pcTextNotify);
+    m_cTextNotify.Add(1u, &pcTextNotify);
   }
 }
 
@@ -47,7 +46,7 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr) {
     bUsed = true;
   } else {
     unsigned char ucMods = pcKeyMgr->m_byModifiers;
-    if (ucMods == 0 || (ucMods & ~KEYMOD_EXTENDED) == KEYMOD_SHIFT) {
+    if (ucMods == 0u || (ucMods & ~KEYMOD_EXTENDED) == KEYMOD_SHIFT) {
       switch (pcKeyMgr->m_byLastChar) {
         case VK_ESCAPE:
         case VK_SCROLL:
@@ -91,7 +90,7 @@ bool CWinTextBox::OnChar(unsigned char ucChar) {
     case CHAR_LINE_FEED:
     case CHAR_RETURN: {
       OnEnter();
-      for (unsigned int i = 0; i < m_cTextNotify.GetCount(); i++)
+      for (unsigned int i = 0u; i < m_cTextNotify.GetCount(); i++)
         m_cTextNotify[i]->OnEnter(m_sRef.m_iId, &m_cText);
     } break;
     default:
@@ -116,7 +115,7 @@ CGfxWin* CWinTextBox::OnMouse(CGameWndMgr* pcMouse) {
   CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
   if (!m_bVisible) return pcHit;
   if (HitTest(pcMouse->GetX(), pcMouse->GetY()) && pcMouse->m_bChanged) {
-    for (unsigned int i = 0; i < m_cTextNotify.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cTextNotify.GetCount(); i++)
       m_cTextNotify[i]->OnMouse(&m_sRef, pcMouse);
   }
   return pcHit;
@@ -136,6 +135,6 @@ void CWinTextBox::SetText(const char* pcText) {
 void CWinTextBox::Clear() {
   m_cText.Empty();
   OnText(&m_cText);
-  m_uCursor = 0;
+  m_uCursor = 0u;
   OnCursor(0);
 }

@@ -1,5 +1,5 @@
 // GDI font (original: D:\dv\aoa\src\GfxCode\GdiFont.cpp, 0x50A250-0x50A700,
-// 0x43C bytes). Placeholder class name, kept from its ctor address. Windows
+// 0x43C bytes). Windows
 // text uses its per-character widths to measure lines.
 #ifndef GDIFONT_HPP
 #define GDIFONT_HPP
@@ -7,6 +7,8 @@
 #include "GfxColor.hpp"
 #include "GfxNamed.hpp"
 #include "Str.hpp"
+
+#define CHAR_VALUES 256
 
 class CDxSurface;
 
@@ -57,19 +59,19 @@ class CGdiFont : public CGfxNamed {
   void SetColor(unsigned char ucRed, unsigned char ucGreen,
                 unsigned char ucBlue) {
     m_sColor.SetRGB(ucRed, ucGreen, ucBlue);
-    m_bColorSet = 1;
+    m_bColorSet = 1u;
     m_dwColor = m_sColor.GetRef();
   }
 
   void SetColor(const SGfxColor& rsColor) {
     m_sColor = rsColor;
-    m_bColorSet = 1;
+    m_bColorSet = 1u;
     m_dwColor = m_sColor.GetRef();
   }
 
-  void UseColor() { m_bColorSet = 1; }
+  void UseColor() { m_bColorSet = 1u; }
   void SetSpacing(int iSpacing) { m_iSpacing = iSpacing; }
-  void ClearColor() { m_bColorSet = 0; }
+  void ClearColor() { m_bColorSet = 0u; }
 
   HFONT m_hFont;   // +0x0C
   int m_iWidth;    // +0x10 average character width, 0 for the default
@@ -82,16 +84,16 @@ class CGdiFont : public CGfxNamed {
   unsigned char m_bUnderline : 1;  //       bit 2
   unsigned char m_bStrikeOut : 1;  //       bit 3
   unsigned char m_bColorSet : 1;   //       bit 4 m_dwColor set
-  unsigned char m_abUnk25[7];      // +0x25
+  unsigned char m_abPadding[7];    // +0x25
   bool m_bRecreate;                // +0x2C
-  int m_aiCharWidth[256];          // +0x30 indexed by (signed) char
+  int m_aiCharWidth[CHAR_VALUES];  // +0x30 indexed by (signed) char
   SGfxColor m_sColor;              // +0x430
   unsigned long m_dwColor;         // +0x434
   CDxSurface* m_pcSurface;  // +0x438 whose device context the font is made for
 };
 
 // Selects fonts and text colours into a device context, skipping what is
-// already selected (0x450 bytes, ctor 0x50A7F0). Placeholder names.
+// already selected (0x450 bytes, ctor 0x50A7F0).
 class CGdiText {
  public:
   CGdiText();                            // 0x50A7F0
@@ -104,7 +106,7 @@ class CGdiText {
   unsigned long m_dwColor;  // +0x004
   CGdiFont m_cFont;         // +0x008 copy of the font selected
   CGdiFont* m_pcDefFont;    // +0x444 used where a font leaves something unset
-  bool m_bUnk448;           // +0x448
+  bool m_bUnused;           // +0x448
   bool m_bChanged;  // +0x449 select the font again even if it looks the same
   HFONT m_hFont;    // +0x44C
 };

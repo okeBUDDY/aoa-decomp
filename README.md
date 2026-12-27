@@ -64,6 +64,15 @@ cd build/reccmp && reccmp-vtable --target AOA_2_8_0       # also reccmp-datacmp,
 - reccmp names the target of each operand and sees what the linker chose, so it finds more than `check.py`, which masks operands and looks at the objects. `check.py` stays the quick check for one file. A function counts as matched if `check.py` says so; what only reccmp calls different is a question of the link: another folded copy, another place, or a wrong name.
 - 63 initialisers of global objects (`SYNTHETIC` with `$E`) count as missing in reccmp, because their names are not unique. `check.py` compares them.
 
+## Code rules
+
+- No raw addresses or raw offsets in code (comments may hold them); use structures and classes. Offsets are fine where a real buffer is read or written.
+- Name things after what they do, and constants after what the value is for. No name that only repeats the number.
+- The exe has no symbols. A name that no comment traces to an assert, a log text or another source in the exe is ours; `docs/our-names.md` lists them. Don't mark them in the code.
+- Unsigned numbers end in `u`; hexadecimal digits are uppercase; replace magic numbers with named constants where possible.
+- Exception: the argument of `AOA_ASSERT` (and `ADD_FLAG`) is stored as text in the exe, so it stays exactly as the original wrote it. `tools/strcheck.py` shows a change there; `check.py` doesn't.
+- Layout is `.clang-format`. Run `python3 tools/layout.py` before each commit: it formats, sorts includes and sets the `#line` rows of the asserts. Where the include order decides the code, the block stands between `// clang-format off` and `// clang-format on`, with the reason.
+
 ## Workflow
 
 1. Annotate each function with the address it should match:

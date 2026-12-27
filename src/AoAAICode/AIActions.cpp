@@ -95,12 +95,12 @@ void CActionEmit::SetStringToEmit(const char* pcStr) {
     return;
   }
   SAFE_DELETE(m_pcString);
-  m_pcString = new char[strlen(pcStr) + 1];
+  m_pcString = new char[strlen(pcStr) + 1u];
   strcpy(m_pcString, pcStr);
 }
 
 static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText) {
-  g_pcComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
+  g_pcComm->SendDirectMessage(iSelf, dwTo, 0u, &rcText);
 }
 
 // FUNCTION: AOA_2_8_0 0x4E06B0
@@ -209,7 +209,8 @@ void CActionIntercept::DoAction(CObjectAI* pcObjAI) {
   if (pcTarget)
     pcObjAI->InitInterceptAI(pcTarget);
   else
-    pcObjAI->InitInterceptAI(m_fSpeed, m_dwDelay, m_fUnk10, &m_sWaypoint);
+    pcObjAI->InitInterceptAI(m_fSpeed, m_dwDelay, m_fInterceptUnused,
+                             &m_sWaypoint);
 }
 
 // Compiled from the headers.

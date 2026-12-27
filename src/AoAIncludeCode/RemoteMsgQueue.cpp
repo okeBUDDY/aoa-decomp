@@ -41,5 +41,5 @@ CStr CRemoteMsgQueue::GetMessage(int iIndex) {
 void CRemoteMsgQueue::SetMessageHasArrived(CStr cText) {
   g_cLog.Printf("CRemoteMsgQueue::SetMessageHasArrived adding[%s]",
                 cText.Str());
-  m_cMessages.Add(1, &cText);
+  m_cMessages.Add(1u, &cText);
 }

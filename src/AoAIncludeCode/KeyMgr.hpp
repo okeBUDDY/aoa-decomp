@@ -9,18 +9,20 @@ class CWinTextBox;  // GfxCode/WinDropList.hpp
 #include "Str.hpp"
 #include "VarArray.hpp"
 
+#define CHAR_COUNT 256  // values of a character
+
 // Keys that the headers of VC6 have no names for
-#define VK_OEM_1 0xBA     // ;
-#define VK_OEM_PLUS 0xBB  // =
-#define VK_OEM_COMMA 0xBC
-#define VK_OEM_MINUS 0xBD
-#define VK_OEM_PERIOD 0xBE
-#define VK_OEM_2 0xBF  // /
-#define VK_OEM_3 0xC0  // ~
-#define VK_OEM_4 0xDB  // [
-#define VK_OEM_5 0xDC  // the backslash
-#define VK_OEM_6 0xDD  // ]
-#define VK_OEM_7 0xDE  // '
+#define VK_OEM_1 0xBAu     // ;
+#define VK_OEM_PLUS 0xBBu  // =
+#define VK_OEM_COMMA 0xBCu
+#define VK_OEM_MINUS 0xBDu
+#define VK_OEM_PERIOD 0xBEu
+#define VK_OEM_2 0xBFu  // /
+#define VK_OEM_3 0xC0u  // ~
+#define VK_OEM_4 0xDBu  // [
+#define VK_OEM_5 0xDCu  // the backslash
+#define VK_OEM_6 0xDDu  // ]
+#define VK_OEM_7 0xDEu  // '
 
 // The key lists have one-byte node IDs.
 template <>
@@ -33,19 +35,20 @@ struct CPtrNodeID<CKeyInfo> {
 struct SJoyState {
   SJoyState() {
     memset(this, 0, sizeof(*this));
-    m_abHats[0] = 0;
-    m_abHats[1] = 0;
-    m_abHats[2] = 0;
-    m_abHats[3] = 0;
+    m_abHats[0] = 0u;
+    m_abHats[1] = 0u;
+    m_abHats[2] = 0u;
+    m_abHats[3] = 0u;
   }
 
   long m_lX;         // +0x00
   long m_lY;         // +0x04
   long m_lZ;         // +0x08 the twist axis
   long m_lThrottle;  // +0x0C
-  DWORD m_dwUnk10;
-  BYTE m_abHats[4];   // +0x14 one bit per eighth of a turn, 0 = centred
-  DWORD m_dwButtons;  // +0x18 one bit per button
+  DWORD m_dwUnused;
+  BYTE m_abHats[JOYHAT_COUNT];  // +0x14 one bit per eighth of a turn, 0 =
+                                // centred
+  DWORD m_dwButtons;            // +0x18 one bit per button
 
   bool operator==(const SJoyState& r) const {
     return m_abHats[0] == r.m_abHats[0] && m_abHats[1] == r.m_abHats[1] &&
@@ -59,7 +62,7 @@ struct SJoyState {
 // What a key action calls (8 bytes).
 struct SKeyNotify {
   SKeyNotify() {
-    m_dwGroups = 0;
+    m_dwGroups = 0u;
     pcNotify = NULL;
   }
 
@@ -67,7 +70,9 @@ struct SKeyNotify {
   IKeyNotify* pcNotify;  // +0x04 (member name from the assert)
 };
 
-// The name of an action, "Undef" until it is set (placeholder name).
+#define KEYLIST_ID 0x58C1D001  // in front of saved keys
+
+// The name of an action, "Undef" until it is set.
 class CActionName : public CStr {
  public:
   CActionName() { Set("Undef"); }  // 0x4C0DB0
@@ -76,7 +81,7 @@ class CActionName : public CStr {
 typedef CLinkIDNode<CKeyInfo, BYTE> CKeyNode;
 
 // The key bindings a player can change: a saved configuration of the key
-// manager. Placeholder names.
+// manager.
 class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
  public:
   CKeyList();  // folded with 0x53C350
@@ -125,7 +130,7 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
     return NULL;
   }
   // Add a key; NULL if there is one like it.
-  // take a key off the list (placeholder name)
+  // take a key off the list
   void RemoveKey(CKeyNode* pcNode) {
     if (pcNode) delete pcNode;
   }
@@ -153,9 +158,9 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
     if (m_pcLastFound == pcNode) m_pcLastFound = NULL;
     pcKey = pcNode->GetItem();
     pcKey->m_sData.cKey = 0;
-    pcKey->m_sData.byMods = 0;
-    pcKey->m_uMask = 0;
-    for (unsigned int i = 0; i < 4; i++) pcKey->SetHat(i, 0);
+    pcKey->m_sData.byMods = 0u;
+    pcKey->m_uMask = 0u;
+    for (unsigned int i = 0u; i < JOYHAT_COUNT; i++) pcKey->SetHat(i, 0u);
     return pcKey;
   }
   void RemoveKey(CKeyInfo* pcKey) {
@@ -175,7 +180,7 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
       AddKey(*pcNode->GetItem());
   }
   void Write(CDataStream& rcStream) {
-    rcStream.Write((uint32)0x58C1D001);
+    rcStream.Write((uint32)KEYLIST_ID);
     g_cLog.Printf("KeyMap: Saving %d keys", m_uNodeCount);
     rcStream.Write(m_uNodeCount);
     for (CKeyNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -184,10 +189,10 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
   void Read(CDataStream& rcStream);  // 0x4BFC70
 
 // What changed for the views of the keyboard settings (CKeyMgr::UpdateView)
-#define KEYVIEW_ADDED 0
-#define KEYVIEW_CHANGED 1
-#define KEYVIEW_REMOVED 2
-#define KEYVIEW_GROUP 3
+#define KEYVIEW_ADDED 0u
+#define KEYVIEW_CHANGED 1u
+#define KEYVIEW_REMOVED 2u
+#define KEYVIEW_GROUP 3u
 
   CKeyNode* m_pcLastFound;    // +0x10
   class CKeyMgr* m_pcKeyMgr;  // +0x14
@@ -217,9 +222,10 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   // adding any default key that pcKeys lacks.
   virtual void ApplyConfig(CKeyList* pcKeys, unsigned int uConfig);  // 0x4BEA70
   virtual void InitConfig(CKeyList* pcKeys, unsigned int uConfig);   // 0x4BEB60
-  virtual void UpdateView(CView* pcGenView, int iWhat, int iArg);    // 0x4BF360
-  void Write(CDataStream& rcStream);                                 // 0x4BDE70
-  bool Read(CDataStream& rcStream);                                  // 0x4BE0D0
+  virtual void UpdateView(CView* pcGenView, int iWhat,
+                          int iSubject);  // 0x4BF360
+  void Write(CDataStream& rcStream);      // 0x4BDE70
+  bool Read(CDataStream& rcStream);       // 0x4BE0D0
   bool ReadOld(CDataStream& rcStream,
                unsigned int uConfig);  // 0x4BE3D0 one list, the first version
   void Restore();
@@ -245,19 +251,18 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   void SendKeys();  // 0x4BAA60
   void OnMessage(UINT uMsg, WPARAM wParam,
                  LPARAM lParam);  // 0x4BA580 a window key message
-  // show the held keys in the help windows (placeholder name)
+  // show the held keys in the help windows
   void ShowHeldKeys();  // 0x4BEFB0
   // the default key of an action, or NULL
   CKeyInfo* FindDefaultKey(short sAction) {
     return m_cDefaultKeys.FindByAction(sAction);
   }
   // use the default keys, or those of the configuration in use again
-  // (placeholder name)
   void UseDefaults(bool bDefaults);  // 0x4BEDB0
   // Rebuild the lookups from the key list.
   void LoadKeys() {
     ReleaseAllKeys();
-    for (int i = 0; i < 256; i++) m_acCharKeys[i].RemoveAll();
+    for (int i = 0; i < CHAR_COUNT; i++) m_acCharKeys[i].RemoveAll();
     m_cAllKeys.RemoveAll();
     m_pcKeys->CopyTo(&m_cAllKeys);
     for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode;
@@ -269,14 +274,14 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   // let go of all keys and empty the lookups
   void ClearKeys() {
     ReleaseAllKeys();
-    for (int i = 0; i < 256; i++) m_acCharKeys[i].RemoveAll();
+    for (int i = 0; i < CHAR_COUNT; i++) m_acCharKeys[i].RemoveAll();
     m_cAllKeys.RemoveAll();
   }
   void AddToChar(CKeyInfo* pcKey) { AddChar(pcKey->m_sData.cKey, pcKey); }
   void AddChar(unsigned char cChar, CKeyInfo* pcKey) {
     m_acCharKeys[cChar].Add(pcKey, false);
   }
-  void ClearNotify() { m_cNotifyArray.Fill(0); }
+  void ClearNotify() { m_cNotifyArray.Fill(0u); }
   // make room for uActions actions that tell nobody
   void SetActionCount(unsigned int uActions) {
     m_cNotifyArray.Set(uActions, NULL);
@@ -299,15 +304,15 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   }
   // Binds key iKeyId like the default key of the action; false if there is
   // none.
-  bool BindKey(short sAction, int iKeyId);  // 0x4BEF40 (placeholder name)
+  bool BindKey(short sAction, int iKeyId);  // 0x4BEF40
   // Bind a key like pcDefault; the key that was bound so before, or NULL.
   CKeyInfo* BindKey(int iKeyId,
-                    CKeyInfo* pcDefault);  // 0x4BB530 (placeholder name)
-  // describe the held keys into pcText (placeholder name)
+                    CKeyInfo* pcDefault);  // 0x4BB530
+  // describe the held keys into pcText
   // or pcKey's combination if there is one
   bool KeyToText(CStr* pcText,
                  CKeyInfo* pcKey);  // 0x4BBD70 without a key: the keys held now
-  // The parts the control settings window uses (placeholder names).
+  // The parts the control settings window uses.
   CKeyInfo* AddKey(
       const CKeyInfo& rcKey);  // 0x4BAD70 NULL if there is one like it
   CKeyInfo* AddCharKey(short sAction, const char* pcDesc, unsigned char cKey,
@@ -332,12 +337,13 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   // +0x00 CMultiConfig, +0x18 CClassLinker
   CKeyList m_cDefaultKeys;  // +0x58 built-in bindings (merged in by 0x4BEA70)
   CKeyList* m_pcKeys;       // +0x70
-  CVarArray<SKeyNotify> m_cNotifyArray;      // +0x74
-  CVarArray<CActionName> m_cActionNames;     // +0x88
-  CPtrDataList<CKeyInfo> m_acCharKeys[256];  // +0x9C bindings by character
+  CVarArray<SKeyNotify> m_cNotifyArray;   // +0x74
+  CVarArray<CActionName> m_cActionNames;  // +0x88
+  CPtrDataList<CKeyInfo>
+      m_acCharKeys[CHAR_COUNT];  // +0x9C bindings by character
   CPtrDataList<CKeyInfo>
       m_cAllKeys;  // +0x109C every key of m_pcKeys plus missing defaults
-  // Keys to release or press at the next update. Placeholder name.
+  // Keys to release or press at the next update.
   class CKeyEvents : public CPtrDataList<CKeyInfo> {
    public:
     // the node of a key like pcKey, or NULL
@@ -361,13 +367,13 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   char m_cTypedChar;
   unsigned char m_byLastChar;   // +0x10E0 last character typed
   unsigned char m_byModifiers;  // +0x10E1 KEYMOD_* that are held
-  unsigned char m_byUnk10e2;    // +0x10E2
+  unsigned char m_byUnused;     // +0x10E2
   // +0x10E4 the joystick as a key (hats, buttons in m_uMask)
   CKeyInfo m_cJoyKey;
   bool m_bKeyDown;   // +0x1150 a key other than Shift, Ctrl or Alt is down
   SJoyState m_sJoy;  // +0x1154 last state passed to SetJoyState
-  class CGfxTxtWin* m_pcHelpWin;  // +0x1170 placeholder name
-  CWinTextBox* m_pcHelpBox;       // +0x1174 placeholder name
+  class CGfxTxtWin* m_pcHelpWin;  // +0x1170
+  CWinTextBox* m_pcHelpBox;       // +0x1174
 };
 
 #endif

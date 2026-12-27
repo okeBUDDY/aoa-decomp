@@ -58,21 +58,21 @@ void CCipher::Init(const BYTE* pbKey) {
 // FUNCTION: AOA_2_8_0 0x56D400
 // ?Encrypt@CCipher@@QAEXPAEIPBE@Z
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey) {
-  if (uLen < 2) return;
+  if (uLen < 2u) return;
   const BYTE* pbK = m_abState;
   if (pbKey != NULL) pbK = pbKey;
   uLen--;
   BYTE bA, bOld;
-  unsigned int i = 0;
+  unsigned int i = 0u;
   do {
-    bA = pbK[(BYTE)(i + 3)] + pbData[i];
+    bA = pbK[(BYTE)(i + 3u)] + pbData[i];
     bOld = bA;
-    bA ^= (pbK[(BYTE)(i + 4)] + pbData[i + 1]) ^ pbK[(BYTE)i];
-    pbData[i + 1] = bA;
-    pbData[i] = pbK[(BYTE)(i + 1)] ^ bOld ^ bA;
+    bA ^= (pbK[(BYTE)(i + 4u)] + pbData[i + 1u]) ^ pbK[(BYTE)i];
+    pbData[i + 1u] = bA;
+    pbData[i] = pbK[(BYTE)(i + 1u)] ^ bOld ^ bA;
     i++;
   } while (i < uLen);
-  int j = uLen - 1;
+  int j = uLen - 1u;
   do {
     bA = pbData[j];
     bOld = bA;
@@ -86,27 +86,27 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey) {
 // FUNCTION: AOA_2_8_0 0x56D4F0
 // ?Decrypt@CCipher@@QAEXPAEIPBE@Z
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey) {
-  if (uLen < 2) return;
+  if (uLen < 2u) return;
   uLen--;
   const BYTE* pbK = m_abState;
   if (pbKey != NULL) pbK = pbKey;
   BYTE bA, bOld;
-  unsigned int i = 1;
+  unsigned int i = 1u;
   do {
-    bA = pbData[i + 1];
+    bA = pbData[i + 1u];
     bOld = bA;
-    bA ^= pbData[i] ^ pbK[(BYTE)(i + 3)];
+    bA ^= pbData[i] ^ pbK[(BYTE)(i + 3u)];
     pbData[i] = bA;
-    pbData[i + 1] = pbK[(BYTE)(i + 2)] ^ bOld ^ bA;
+    pbData[i + 1u] = pbK[(BYTE)(i + 2u)] ^ bOld ^ bA;
     i++;
-  } while (uLen - 1 >= i);
-  i = uLen - 1;
+  } while (uLen - 1u >= i);
+  i = uLen - 1u;
   do {
-    bA = pbData[i + 1];
+    bA = pbData[i + 1u];
     bOld = bA;
-    bA ^= pbData[i] ^ pbK[(BYTE)(i + 1)];
-    pbData[i] = bA - pbK[(BYTE)(i + 3)];
-    pbData[i + 1] = (pbK[(BYTE)i] ^ bOld ^ bA) - pbK[(BYTE)(i + 4)];
+    bA ^= pbData[i] ^ pbK[(BYTE)(i + 1u)];
+    pbData[i] = bA - pbK[(BYTE)(i + 3u)];
+    pbData[i + 1u] = (pbK[(BYTE)i] ^ bOld ^ bA) - pbK[(BYTE)(i + 4u)];
     i--;
   } while (i != -1);
 }

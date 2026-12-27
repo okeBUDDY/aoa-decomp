@@ -16,7 +16,7 @@
 #define IDC_PAGE_FRAME 0x549    // where the pages sit
 #define IDC_ROSTERS 0x54A       // these three show a page each
 #define IDC_DIPLOMACY 0x54B
-#define IDC_MESSAGES 0x54C
+#define IDC_SQUAD_MESSAGES 0x54C
 
 // FUNCTION: AOA_2_8_0 0x404C10
 CSquadsDlg::CSquadsDlg(CWnd* pcParent)
@@ -73,13 +73,14 @@ BOOL CSquadsDlg::OnInitDialog() {
   pRoster->raw_ApplySkin(pForm, NULL);
   ISkinButtonPtr pTreaty = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
   pTreaty->raw_ApplySkin(pForm, NULL);
-  ISkinButtonPtr pMessages = GetDlgItem(IDC_MESSAGES)->GetControlUnknown();
+  ISkinButtonPtr pMessages =
+      GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
   pMessages->raw_ApplySkin(pForm, NULL);
 
   CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
   pCombo->ResetContent();
   if (m_pdwSquads) {
-    for (unsigned int i = 0; i < uCount; i++)
+    for (unsigned int i = 0u; i < uCount; i++)
       pCombo->InsertString(
           i, m_pcSquadMgr->FindSquadById(m_pdwSquads[i])->GetName());
   }
@@ -134,7 +135,7 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
   if (m_pdwSquads) {
     int iRank = RANK_MEMBER;
     CString strSquad;
-    for (unsigned int i = 0; i < uCount; i++) {
+    for (unsigned int i = 0u; i < uCount; i++) {
       SSquadData* pSquad = m_pcSquadMgr->FindSquadById(m_pdwSquads[i]);
       if (pSquad) {
         int iIndex = pCombo->InsertString(i, pSquad->m_cName.Str());
@@ -202,7 +203,8 @@ void CSquadsDlg::OnClose() {
 BEGIN_EVENTSINK_MAP(CSquadsDlg, CDialog)
 ON_EVENT(CSquadsDlg, IDC_ROSTERS, DISPID_BUTTON_CLICK, OnRosters, VTS_NONE)
 ON_EVENT(CSquadsDlg, IDC_DIPLOMACY, DISPID_BUTTON_CLICK, OnDiplomacy, VTS_NONE)
-ON_EVENT(CSquadsDlg, IDC_MESSAGES, DISPID_BUTTON_CLICK, OnMessages, VTS_NONE)
+ON_EVENT(CSquadsDlg, IDC_SQUAD_MESSAGES, DISPID_BUTTON_CLICK, OnMessages,
+         VTS_NONE)
 ON_EVENT(CSquadsDlg, IDC_LEAVE_SQUAD, DISPID_BUTTON_CLICK, OnLeaveSquad,
          VTS_NONE)
 ON_EVENT(CSquadsDlg, IDC_CREATE_SQUAD, DISPID_BUTTON_CLICK, OnCreateSquad,
@@ -214,7 +216,7 @@ END_EVENTSINK_MAP()
 // FUNCTION: AOA_2_8_0 0x4058C0
 void CSquadsDlg::OnRosters() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-  ISkinButtonPtr pFirst = GetDlgItem(IDC_MESSAGES)->GetControlUnknown();
+  ISkinButtonPtr pFirst = GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
   pFirst->raw_ApplySkin(pForm, NULL);
   ISkinButtonPtr pSecond = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
   pSecond->raw_ApplySkin(pForm, NULL);
@@ -228,7 +230,7 @@ void CSquadsDlg::OnRosters() {
 // FUNCTION: AOA_2_8_0 0x405A90
 void CSquadsDlg::OnDiplomacy() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-  ISkinButtonPtr pFirst = GetDlgItem(IDC_MESSAGES)->GetControlUnknown();
+  ISkinButtonPtr pFirst = GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
   pFirst->raw_ApplySkin(pForm, NULL);
   ISkinButtonPtr pSecond = GetDlgItem(IDC_ROSTERS)->GetControlUnknown();
   pSecond->raw_ApplySkin(pForm, NULL);

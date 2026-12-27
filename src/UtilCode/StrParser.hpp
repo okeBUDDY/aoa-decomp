@@ -38,7 +38,7 @@ class CStrParser  // 0x48 bytes
   char m_cOpen;        // +0x1B quotes around a word with separators in it
   char m_cClose;       // +0x1C
   CSimpleVarArray<SWord> m_cWords;  // +0x20
-  CVarArray<bool> m_cUnk34;         // +0x34
+  CVarArray<bool> m_cUnusedFlags;   // +0x34
 
  private:
   void Clear() {

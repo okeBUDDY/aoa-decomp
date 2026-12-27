@@ -8,9 +8,16 @@
 #include "WinTypes.hpp"
 
 #include "Random.hpp"
+
+#define DEFAULT_SHAPE_OUTER_SIZE 30.0f
+#define DEGREES_PER_HALF_TURN 180.0f
+// what each version added to the file
+#define SHAPE_VER_NAME 2u
+#define SHAPE_VER_FALLOFF 3u
+#define SHAPE_VER_KEYS 4u
 extern CRandom* g_pcRandom;  // 0x5E34EC
 // GLOBAL: AOA_2_8_0 0x5DE434
-unsigned int CFxShapeList::s_uNextShape = 1;
+unsigned int CFxShapeList::s_uNextShape = 1u;
 
 // FUNCTION: AOA_2_8_0 0x5466E0
 // ??0CFxShape@@QAE@XZ
@@ -22,8 +29,8 @@ CFxShape::CFxShape() : m_cKeys(true) {
   m_fStrength = fDefault;
   m_vFalloff.SetAll(fDefault);
   m_vInner.Clear();
-  m_vOuter.SetAll(30.0f);
-  m_vUnk28.Set(1.0f, 1.0f, 0.2f);
+  m_vOuter.SetAll(DEFAULT_SHAPE_OUTER_SIZE);
+  m_vUnusedScale.Set(1.0f, 1.0f, 0.2f);
   m_vWorldDir = m_vDir;
   m_vWorldPos = m_vPos;
   m_cMatrix.SetIdentity();
@@ -39,7 +46,7 @@ void CFxShape::operator=(const CFxShape& rcOther) {
   m_vFalloff = rcOther.m_vFalloff;
   m_vInner = rcOther.m_vInner;
   m_vOuter = rcOther.m_vOuter;
-  m_vUnk28 = rcOther.m_vUnk28;
+  m_vUnusedScale = rcOther.m_vUnusedScale;
   m_vSpeed = rcOther.m_vSpeed;
   m_cMatrix = rcOther.m_cMatrix;
   m_cFrame = rcOther.m_cFrame;
@@ -60,13 +67,14 @@ void CFxShape::Scale(float fScale) {
   m_vOuter *= fScale;
   m_vSpeed *= fScale;
   m_vPos *= fScale;
-  for (unsigned int i = 0; i < m_cKeys.m_uCount; i++)
+  for (unsigned int i = 0u; i < m_cKeys.m_uCount; i++)
     m_cKeys[i].m_fValue *= fScale;
 }
 
 // how far ahead a point beside the axis is on the edge of a cone
 static inline float GetConeDist(float fX, float fY, float fAngle) {
-  return sqrtf(fX * fX + fY * fY) / (float)tan(fAngle * (3.1415926f / 180.0f));
+  return sqrtf(fX * fX + fY * fY) /
+         (float)tan(fAngle * (PI_CUT_OFF / DEGREES_PER_HALF_TURN));
 }
 
 // FUNCTION: AOA_2_8_0 0x546C50
@@ -118,7 +126,7 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
   fZ *= fOldY * fOldX;
   if (fX == 0.0f && fY == 0.0f && fZ == 0.0f) return false;
   CVector vPush = psParticle->m_vDir;
-  float fScale = dwTime * m_fStrength / 1000.0f;
+  float fScale = dwTime * m_fStrength / MS_PER_SECOND_F;
   fScale *= fDrag;
   vPush.x *= fScale * fX;
   vPush.y *= fScale * fY;
@@ -179,9 +187,9 @@ void CFxShape::SetMatrix(const CMatrix* pcMatrix) {
   UpdateWorld();
 }
 
-#define FX_SHAPE_MAGIC 0x80D1DA7A
-#define FX_SHAPE_LIST_MAGIC 0x8D85DA7A
-#define FX_SHAPE_VERSION 0x10000
+#define FX_SHAPE_MAGIC 0x80D1DA7Au
+#define FX_SHAPE_LIST_MAGIC 0x8D85DA7Au
+#define FX_SHAPE_VERSION 0x10000u
 
 // FUNCTION: AOA_2_8_0 0x5478E0
 // ?Read@CFxShape@@QAE_NPAVCDataStream@@@Z
@@ -213,11 +221,11 @@ bool CFxShape::Read(CDataStream* pcStream) {
   if (fFalloff != 0.0f) m_vFalloff.SetAll(fFalloff);
   pcStream->Read((CXYZ_f&)m_vInner);
   pcStream->Read((CXYZ_f&)m_vOuter);
-  pcStream->Read((CXYZ_f&)m_vUnk28);
+  pcStream->Read((CXYZ_f&)m_vUnusedScale);
   unsigned int uMinor = VERSION_MINOR(uVersion);
-  if (uMinor >= 2) pcStream->Read(m_cName);
-  if (uMinor >= 3) pcStream->Read((CXYZ_f&)m_vFalloff);
-  if (uMinor >= 4) {
+  if (uMinor >= SHAPE_VER_NAME) pcStream->Read(m_cName);
+  if (uMinor >= SHAPE_VER_FALLOFF) pcStream->Read((CXYZ_f&)m_vFalloff);
+  if (uMinor >= SHAPE_VER_KEYS) {
     unsigned int uCount;
     pcStream->Read(uCount);
     if (uCount) {
@@ -236,8 +244,7 @@ bool CFxShape::Read(CDataStream* pcStream) {
 // FUNCTION: AOA_2_8_0 0x547D60
 // ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
 
-// reads the version; skips the rest of the block if it isn't ours (placeholder
-// name)
+// reads the version; skips the rest of the block if it isn't ours
 static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion) {
   pcStream->Read(ruVersion);
   if (VERSION_MAJOR(ruVersion) != FX_SHAPE_VERSION) {
@@ -263,7 +270,7 @@ bool CFxShapeList::Read(CDataStream* pcStream) {
   unsigned int uCount;
   pcStream->Read(uCount);
   RemoveAll();
-  for (unsigned int i = 0; i < uCount; i++) {
+  for (unsigned int i = 0u; i < uCount; i++) {
     AddShape()->Read(pcStream);
   }
   return true;

@@ -1,7 +1,6 @@
 // Lists of the game's objects that keep themselves up to date
 // (D:\dv\aoa\src\AoAIncludeCode\SceneEntityList.cpp). One view on the game,
-// shared by all lists, passes its ship events on. Class names other than the
-// file's are placeholders.
+// shared by all lists, passes its ship events on.
 #ifndef SCENEENTITYLIST_HPP
 #define SCENEENTITYLIST_HPP
 
@@ -52,7 +51,7 @@ typedef void (*PFN_ENTITYREMOVED)(CGameShip* pcShip, void* pvArg);
 struct SEntityEntry {
   CGameShip* m_pcShip;  // +0x00
   bool m_bActive;       // +0x04
-  bool m_bUnk05;        // +0x05
+  bool m_bUnused;       // +0x05
 };
 
 // The base of CSceneEntityList: the clean-up code of its constructor destroys
@@ -87,7 +86,7 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   void SetMost(unsigned int uMost) { m_cItems.SetMost(uMost); }
   void SetOthers(bool b) { m_bOthers = b; }
   void SetSelfs(bool b) { m_bSelfs = b; }
-  void SetType1(bool b) { m_bType1 = b; }
+  void SetTurrets(bool b) { m_bTurrets = b; }
 
   // The next ship to look at this frame, NULL when there have been enough.
   // Each frame goes on where the last one stopped.
@@ -98,7 +97,7 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
       unsigned int uFirst = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
       m_cItems.SetTime(dwNow);
       m_cItems.SetShown(0);
-      m_cItems.SetGiven(0);
+      m_cItems.SetGiven(0u);
       m_cItems.m_iFirst = uFirst;
     }
     unsigned int uMost = m_cItems.m_dwMost && m_cItems.m_dwMost < uCount
@@ -117,7 +116,7 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   }
 
   bool m_bSelfs;                         // +0x2C types 0 and 3
-  bool m_bType1;                         // +0x2D
+  bool m_bTurrets;                       // +0x2D
   bool m_bOthers;                        // +0x2E
   PFN_ENTITYFILTER m_pFilter;            // +0x30
   void* m_pvFilterArg;                   // +0x34
@@ -155,12 +154,12 @@ class CEntityListView : public CGameView {
   virtual void OnWorldGone();                                 // 0x4C3BA0
 
   void AddList(CSceneEntityList* pcList) {
-    for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
+    for (unsigned int i = 0u; i < m_cLists.GetCount(); i++)
       if (m_cLists[i] == pcList) return;
-    m_cLists.Add(1, &pcList);
+    m_cLists.Add(1u, &pcList);
   }
   void RemoveList(CSceneEntityList* pcList) {
-    for (unsigned int i = 0; i < m_cLists.GetCount(); i++) {
+    for (unsigned int i = 0u; i < m_cLists.GetCount(); i++) {
       if (m_cLists[i] == pcList) {
         m_cLists.Remove(i, i);
         return;

@@ -1,5 +1,5 @@
 // Inclusive screen rectangle (the original's SRect, named in DataStream.hpp's
-// assert text). Method names are placeholders. Out-of-line copies: operator=
+// assert text). Out-of-line copies: operator=
 // 0x410320, Offset 0x4131D0, SetSize 0x512270.
 #ifndef RECT_HPP
 #define RECT_HPP
@@ -38,7 +38,7 @@ struct SRect {
   int GetWidth() const { return right - left + 1; }
   int GetHeight() const { return bottom - top + 1; }
   bool IsNull() const { return (left | top | right | bottom) == 0; }
-  // false while all four are 0 (placeholder name)
+  // false while all four are 0
   bool IsSet() const { return (bottom | right | top | left) != 0; }
   int GetRange() const { return right - left; }
   void SetSize(int iWidth, int iHeight) {

@@ -1,5 +1,5 @@
 // Third page of the Squads window (IDD 0xC0, ctor 0x405FE0, vtable 0x5933A0).
-// Class and file names are placeholders, after the caption of its button.
+// Named after the caption of its button.
 #ifndef SQUADMESSAGESDLG_H
 #define SQUADMESSAGESDLG_H
 

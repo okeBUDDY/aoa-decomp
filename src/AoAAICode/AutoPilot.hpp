@@ -1,6 +1,6 @@
 // Steers a ship or missile towards another one or a point (0x4E3DE0-0x4E4D34),
-// and the turning arithmetic it uses (0x4E0E80-0x4E1520). Placeholder names;
-// the original file names are unknown (directory ..\..\Src\AoAAICode).
+// and the turning arithmetic it uses (0x4E0E80-0x4E1520). The original file
+// names are unknown (directory ..\..\Src\AoAAICode).
 #ifndef AUTOPILOT_HPP
 #define AUTOPILOT_HPP
 
