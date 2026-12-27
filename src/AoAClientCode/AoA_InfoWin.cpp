@@ -1,11 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp"
 // AoAClientCode\AoA_InfoWin.cpp: a window that shows a picture from hud.aoa.
 // Placeholder names.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoA_InfoWin.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "AoA_Notify.hpp"
 
-// FUNCTION: 0x413b90 _$E209
-// FUNCTION: 0x413bc0 _$E207
+// FUNCTION: 0x413b90
+// FUNCTION: 0x413bc0
 static CStr s_acImageNames[CInfoWin::ceNumImages] = { "aoa.tga" };      // 0x5e2e48
 
 // FUNCTION: 0x413be0 ??0CInfoWin@@QAE@XZ
@@ -65,8 +67,8 @@ bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     CDxSurface* pcImage = m_apcImages[0];
     if (pcImage && pcImage->m_bLocked)
     {
-        iWidth = pcImage->m_dwSurfWidth + m_sUnk84.m_rc.right + m_sUnk84.m_rc.left;
-        iHeight = pcImage->m_dwSurfHeight + m_sUnk84.m_rc.bottom + m_sUnk84.m_rc.top;
+        iWidth = pcImage->m_dwSurfWidth + m_sUnk84.right + m_sUnk84.left;
+        iHeight = pcImage->m_dwSurfHeight + m_sUnk84.bottom + m_sUnk84.top;
     }
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
@@ -104,4 +106,8 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine)
     SetSize(pcImage->m_dwSurfWidth, pcImage->m_dwSurfHeight, true);
     pcImage->SetTransparencyColor(0, 0, 0);
     pcImage->m_bOpaque = false;
+}
+
+void CInfoWin::Unknown33(unsigned long dwArg)
+{
 }

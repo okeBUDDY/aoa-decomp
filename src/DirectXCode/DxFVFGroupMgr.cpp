@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFGroupMgr.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Vertex lists that many small sources share, one for each vertex format, drawn
 // in the order of their looks (original:
 // D:\dv\aoa\src\DirectXCode\DxFVFGroupMgr.cpp, 0x52e210-0x52fa2f).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "DxFVFGroupMgr.hpp"
 #include "DxQuad.hpp"
 
@@ -30,7 +32,7 @@ inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true)
 
 // FUNCTION: 0x52e210
 // FUNCTION: 0x52e240
-CVarArray<SDxDrawStats> CDxFVFGroupMgr::s_cStats(true);
+CVarArray<SDxDrawStats> SDxDrawStats::s_cStats(true);
 
 // FUNCTION: 0x52e290 ??0CDxFVFGroupMgr@@QAE@XZ
 CDxFVFGroupMgr::CDxFVFGroupMgr()
@@ -174,7 +176,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
     CMatrix cIdentity(true);
     m_iGroup = 0;
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, (D3DMATRIX*)&cIdentity);
-    s_cStats.Empty();
+    SDxDrawStats::s_cStats.Empty();
     for (SDxFVFItem* psFVFItem = m_cItems.GetFirst(); psFVFItem; psFVFItem = m_cItems.GetNext())
     {
         psFVFItem->m_cSort.Sort();
@@ -213,7 +215,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
             {
                 // the list is full: draw it and start again
                 Draw(psBlock->m_uLook, psFVFItem, wFirstVertex, wVertex - wFirstVertex, wFirstIndex, wIndex - wFirstIndex);
-#line 193 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFGroupMgr.cpp"
+#line 193
                 AOA_ASSERT(uVCount <= psFVFItem->cFVF.GetVertexCount());
                 AOA_ASSERT(uICount <= psFVFItem->cFVF.GetIndexCount());
                 wVertex = 0;
@@ -234,16 +236,16 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
 {
     if (wVertices == 0 || wIndices == 0)
         return;
-    unsigned int uStats = s_cStats.AddNew(1);
-    SDxDrawStats* psStats = &s_cStats[uStats];
+    unsigned int uStats = SDxDrawStats::s_cStats.AddNew(1);
+    SDxDrawStats* psStats = &SDxDrawStats::s_cStats[uStats];
     psStats->Clear();
     psStats->m_dwIndices += wIndices;
     psStats->m_dwVertices += wVertices;
-    IDirect3DDevice7* piDevice = g_pDx7Api->m_c3DSurface.m_pDevice;
+    IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
     CMatrix cIdentity(true);
     cIdentity.SetIdentity();
     SDxFVFLook* pcCat = m_cLooks.m_cPtrList[uLook];
-#line 258 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFGroupMgr.cpp"
+#line 258
     AOA_ASSERT(pcCat);
     if (pcCat->m_iGroup != m_iGroup)
     {
@@ -252,9 +254,9 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
         m_iGroup = pcCat->m_iGroup;
     }
     if (pcCat->m_dwTexture != 0)
-        g_pDx7Api->GetImageMgr()->SetTexture(pcCat->m_dwTexture, 0, 0);
+        g_pcGfx->GetImageMgr()->SetTexture(pcCat->m_dwTexture, 0, 0);
 
-    CDxStageStates& rcStageStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+    CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
     for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++)
     {
         if (pcCat->m_acStageStates[i].GetCount() == 0)
@@ -264,7 +266,7 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
         }
         psStats->m_dwStageChanges += rcStageStates.SetAll(i, &pcCat->m_acStageStates[i], true);
     }
-    CDxRenderStates& rcRenderStates = g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
     psStats->m_dwStateChanges += rcRenderStates.SetAll(&pcCat->m_cStates, true);
 
     HRESULT hr = piDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, pcCat->m_dwFVF,

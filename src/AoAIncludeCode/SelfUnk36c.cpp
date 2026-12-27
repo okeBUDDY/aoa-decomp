@@ -1,6 +1,7 @@
 // CSelfUnk36c (0x4c3410-0x4c34bd; the original's file and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x4c3410 ??0CSelfUnk36c@@QAE@I@Z
 CSelfUnk36c::CSelfUnk36c(unsigned int uMax)
@@ -36,4 +37,10 @@ bool CSelfUnk36c::Add(DWORD dwValue)
             m_uNext = 0;
     }
     return true;
+}
+
+// Folded with 0x495f00 in the exe.
+CSelfUnk36c::~CSelfUnk36c()
+{
+    delete[] m_pdwList;
 }

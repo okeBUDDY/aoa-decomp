@@ -1,8 +1,9 @@
 // The teams of the game (0x4c9940-0x4c9d9a). The class names in the log texts are
 // CTeamHdlr's; the header still calls it CTeamList.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x4c9940
 CTeam::CTeam()

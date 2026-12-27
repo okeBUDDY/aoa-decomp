@@ -10,8 +10,8 @@
 #include "GfxSlider.hpp"
 #include "GfxTxtWin.hpp"
 #include "GdiFont.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "Rect.hpp"
+#include "LinkList.hpp"
 
 class CGameWndMgr;
 
@@ -66,6 +66,8 @@ struct SGfxTableCell
         m_bEnabled = true;
     }
     void SetColor(const SGfxColor& rsColor) { m_sColor = rsColor; }
+    CStr& GetText() { return m_cText; }
+    unsigned long GetData() const { return m_dwData; }
 
     int           lColumn;           // +0x00
     int           lRow;              // +0x04
@@ -126,7 +128,7 @@ public:
     virtual ~CGfxWinTable();                         // 0x4f2e50
 
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4f6640
-    virtual bool Unknown4();                         // slot 4 0x4f0bc0 (folded)
+    virtual bool Unknown4() { return true; }                 // slot 4 0x4f0bc0 (folded)
     virtual bool ClearDirty();                       // slot 5 0x4f46b0 draws the table
     virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);         // slot 6 0x4f61d0
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw); // slot 15 0x4f4300
@@ -223,21 +225,27 @@ public:
         {
             CGfxTableCellNode* pcNode = GetCellNode(psRow, uColumn, false);
             if (pcNode)
-                return pcNode->m_pcItem;
+                return pcNode->GetItem();
         }
         return NULL;
     }
     SGfxTableCell* GetCellAt(unsigned int uColumn, unsigned int uRow)
     {
-        CGfxTableRowNode* pcRow = m_cRows.Find(uRow);
-        if (pcRow && pcRow->m_pcItem)
-        {
-            CGfxTableCellNode* pcNode = GetCellNode(pcRow->m_pcItem, uColumn, false);
-            if (pcNode)
-                return pcNode->m_pcItem;
-        }
+        CGfxTableCellNode* pcNode = GetCellNodeAt(uColumn, uRow);
+        if (pcNode)
+            return pcNode->GetItem();
         return NULL;
     }
+    CGfxTableCellNode* GetCellNodeAt(unsigned int uColumn, unsigned int uRow)
+    {
+        CGfxTableRowNode* pcRow = m_cRows.Find(uRow);
+        if (pcRow && pcRow->GetItem())
+            return GetCellNode(pcRow->GetItem(), uColumn, false);
+        return NULL;
+    }
+    // the same two by signed numbers
+    SGfxTableCell* GetItemCell(int iColumn, int iRow) { return GetCell(iColumn, iRow); }
+    SGfxTableCell* GetItemCellAt(int iColumn, int iRow) { return GetCellAt(iColumn, iRow); }
     // the same by way of the cell's node
     CGfxTableCellNode* FindCellNode(unsigned int uColumn, unsigned int uRow)     // 0x420830
     {

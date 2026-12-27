@@ -42,7 +42,6 @@ public:
     bool  FindEntry(const char* pcName, struct SDataEntry* psEntry);     // 0x56ab20 (placeholder name)
     // Work an entry's checksum out again and store it (placeholder name)
     WORD  UpdateCrc(const char* pcName);            // 0x56b6b0
-    bool  Commit(const char* pcName, int iArg);     // 0x56b940 (placeholder name)
     // whether there is an entry pcName; its size goes to *puSize (the same function, placeholder name)
     bool  GetEntrySize(const char* pcName, unsigned int* puSize);   // 0x56b940
     // The entry's number, 0xffff if there is none (placeholder names from here on)

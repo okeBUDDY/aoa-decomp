@@ -3,7 +3,7 @@
 #ifndef DXIMAGEINFO_HPP
 #define DXIMAGEINFO_HPP
 
-#include "../GfxCode/TgaReader.hpp"
+#include "TgaReader.hpp"
 
 struct SDxImageInfo                              // 0x28 bytes
 {

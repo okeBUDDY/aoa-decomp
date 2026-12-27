@@ -1,10 +1,10 @@
 #ifndef RESMGR_HPP
 #define RESMGR_HPP
 // Resource cache (0x5e4200): loads a named resource. Placeholder.
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/PtrDList.hpp"
+#include "Str.hpp"
+#include "LifeLinker.hpp"
+#include "LinkList.hpp"
+#include "PtrDList.hpp"
 
 // An object type from the object database. Placeholder layout.
 #define OBJCLASS_UNK5001 0x5001     // target windows show the systems of this class and the next (placeholder)
@@ -55,9 +55,10 @@ struct SOdbRecord
         pcVoidUnionPtr = NULL;
         m_uId = uId;
     }
-    ~SOdbRecord() { Clear(); }          // 0x4cde70
+    ~SOdbRecord();          // 0x4cde70
     void Clear();                       // 0x4cdee0 delete the object
     void Read(class CDataStream& rcStream);     // 0x4cdf80
+    void Write(class CDataStream& rcStream);    // called by nothing, so not in the exe
 
     class CObjectSystems* GetSceneObj() { return m_pcSceneObj; }
     class CGfxObj* GetGfxObj() { return m_pcGfxObj; }
@@ -145,13 +146,7 @@ public:
         rcName += szExt;
     }
     // give rcName the extension szExt
-    void SetExt(CStr& rcName, const char* szExt)
-    {
-#line 460 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
-        AOA_ASSERT(szExt);
-        GetType(rcName);
-        AddExt(rcName, szExt);
-    }
+    void SetExt(CStr& rcName, const char* szExt);
 
     CLinkIDList<SOdbRecord, unsigned int> m_cRecords;   // +0x20
     CVarArray<IOdbListener*>              m_cListeners; // +0x30

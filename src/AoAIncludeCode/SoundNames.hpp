@@ -2,7 +2,7 @@
 #ifndef SOUNDNAMES_HPP
 #define SOUNDNAMES_HPP
 
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 
 #define SOUND_NAMES     56
 #define SOUND_UNKNOWN   58              // Find's answer for any other name

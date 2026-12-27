@@ -1,14 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinBase.cpp"
 // 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/Point.hpp"
+#include "KeyMgr.hpp"
+#include "DataStream.hpp"
+#include "Timer.hpp"
+#include "AoAAssert.hpp"
+#include "Point.hpp"
 
-extern CTimer* g_pTimer;             // 0x5e350c
+extern CTimer* g_pcTime;             // 0x5e350c
 
 #define WIN_STREAM_ID       0x7317ba2e
 #define WIN_STREAM_VERSION  0x00010001
@@ -358,8 +360,8 @@ void CGfxWin::Show(bool bShow)
         m_bDirty = 1;
         if (bShow)
         {
-            if (g_pTimer)
-                m_dwShownAt = g_pTimer->m_dwNow;
+            if (g_pcTime)
+                m_dwShownAt = g_pcTime->m_dwNow;
         }
         else
         {

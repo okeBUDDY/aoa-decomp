@@ -2,9 +2,10 @@
 // (0x49ffc0; the original's file is unknown). The forms are "/command", "@command",
 // "\\text" to all, "\p name: text" or "\p: text" to a player, "\s ..." to a squad,
 // and "\letters text" to the players of those dispositions.
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAClientCode/ChatMsg.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
+#include "ChatMsg.h"
 #include "AoA_DispMgr.hpp"
 
 inline bool IsAlnum(BYTE c)
@@ -96,15 +97,15 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                         goto Fail;
                     if (*pcNext == ':')
                     {
-                        if (!g_pGame)
+                        if (!g_pcWorld)
                             return false;
                         if (iTo == CHAT_TO_PLAYER)
                         {
                             // the player who wrote last
-                            BYTE ucSelf = g_pGame->m_acSelf[0].m_ucLastSender;
+                            BYTE ucSelf = g_pcWorld->m_acSelf[0].m_ucLastSender;
                             if (!ucSelf)
                                 return false;
-                            CGameSelf* pcSelf = &g_pGame->m_acSelf[ucSelf];
+                            CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
                             if (!pcSelf || !pcSelf->m_bUnk223)
                                 goto Fail;
                             psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
@@ -129,12 +130,12 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             pcEnd = pcColon--;
                         if (iTo == CHAT_TO_PLAYER)
                         {
-                            if (!g_pGame)
+                            if (!g_pcWorld)
                                 return false;
                             CStr cName;
                             cName.Set(pcName, pcEnd - pcName);
                             g_cLog.Printf("Seek Name [%s]", cName.Str());
-                            CGameSelf* pcSelf = g_pGame->FindSelfByName(cName, true);
+                            CGameSelf* pcSelf = g_pcWorld->FindSelfByName(cName, true);
                             if (!pcSelf)
                             {
                                 psMsg->m_bUnk84 = true;

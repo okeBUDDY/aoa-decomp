@@ -11,24 +11,10 @@
 class CGfxTextRow
 {
 public:
-    CGfxTextRow()
-    {
-        m_cText.Reserve(0x400);
-        m_dwFlags = 0;
-        m_iWidth = 0;
-    }
-    virtual ~CGfxTextRow() { Free(); }               // slot 0 0x4ec5f0 deleting, 0x4ec610
-    virtual void Free()                              // slot 1 0x4ec690
-    {
-        m_cText.Free();
-        m_dwFlags = 0;
-        m_iWidth = 0;
-    }
-    virtual void Clear()                             // slot 2 0x4ec6c0
-    {
-        m_cText.Empty();
-        m_iWidth = 0;
-    }
+    CGfxTextRow();
+    virtual ~CGfxTextRow();                          // slot 0 0x4ec5f0 deleting, 0x4ec610
+    virtual void Free();                             // slot 1 0x4ec690
+    virtual void Clear();                            // slot 2 0x4ec6c0
 
     CStr& GetText() { return m_cText; }
     void SetWidth(int iWidth) { m_iWidth = iWidth; }
@@ -51,7 +37,7 @@ public:
 class IGfxTxtNotify
 {
 public:
-    virtual void OnLine(unsigned long dwTag, CStr* pcText) = 0;
+    virtual void OnLine(unsigned long dwTag, CStr* pcText) {}
 };
 
 class CGfxTxtWin : public CGfxWinBase

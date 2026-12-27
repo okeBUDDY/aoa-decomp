@@ -1,15 +1,15 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunHeatDisplay.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
-#include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations decides the order of two reloads in 0x52fe50.
-#include "../UtilCode/XYZ.hpp"      // unused
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "DxGunHeatDisplay.hpp"
 #include "Dx7Api.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "GunSystemData.hpp"
 #define GAUGE_WIDTH    22
 #define NO_GUN         (-2)
 #define TEXT_FONT      3
@@ -68,10 +68,20 @@ bool CDxGunHeatDisplay::MoveTo(int iX, int iY, bool bRedraw)
     return bMoved;
 }
 
+bool CDxGunHeatDisplay::Unknown4()
+{
+    return CGfxWinBase::Unknown4();
+}
+
+bool CDxGunHeatDisplay::ClearDirty()
+{
+    return CGfxWinBase::ClearDirty();
+}
+
 // FUNCTION: 0x530220 ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystems@@@Z
 void CDxGunHeatDisplay::SetSystems(CShipSystems* pcSceneObj)
 {
-#line 84 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunHeatDisplay.cpp"
+#line 84
     AOA_ASSERT(pcSceneObj);
     if (m_pcSystems)
         Unlink(m_pcSystems, true);
@@ -112,13 +122,13 @@ void CDxGunHeatDisplay::UpdateGauges()
 // FUNCTION: 0x530560 ?DrawGauges@CDxGunHeatDisplay@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice)
 {
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pDx7Api->GetImageMgr()->Unknown534390();
-    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    g_pcGfx->GetImageMgr()->Unknown534390();
+    CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
@@ -148,8 +158,8 @@ CDxGunHeat::CDxGunHeat() : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(t
 // FUNCTION: 0x530770 ??1CDxGunHeat@@QAE@XZ
 CDxGunHeat::~CDxGunHeat()
 {
-    if (g_pDx7Api && m_dwText)
-        g_pDx7Api->m_pTextMgr->RemoveText(m_dwText);
+    if (g_pcGfx && m_dwText)
+        g_pcGfx->m_pTextMgr->RemoveText(m_dwText);
     m_dwText = 0;
 }
 
@@ -224,12 +234,12 @@ void CDxGunHeat::SetPos(float fX, float fY)
     if (fX == m_vPos.x && fY == m_vPos.y)
         return;
     m_vPos.Set(fX, fY, 0.0f);
-    if (m_dwText && g_pDx7Api)
+    if (m_dwText && g_pcGfx)
     {
         POINT ptText;
         ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
         ptText.y = (int)m_vPos.y - 4;
-        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
+        g_pcGfx->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
     }
 
     float* pfDisc = m_cDisc.GetVertex(0);
@@ -296,14 +306,14 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     CStr cGrade((unsigned int)TEXT_LENGTH);
     pcGun->AddGradeName(cGrade);
     if (m_dwText)
-        g_pDx7Api->GetTextMgr()->SetText(m_dwText, cGrade.m_pcStr);
-    else if (g_pDx7Api && g_pDx7Api->m_bActive)
+        g_pcGfx->GetTextMgr()->SetText(m_dwText, cGrade.m_pcStr);
+    else if (g_pcGfx && g_pcGfx->m_bActive)
     {
-        m_dwText = g_pDx7Api->GetTextMgr()->CreateText(cGrade.m_pcStr, TEXT_FONT, 1, TEXT_LENGTH);
+        m_dwText = g_pcGfx->GetTextMgr()->CreateText(cGrade.m_pcStr, TEXT_FONT, 1, TEXT_LENGTH);
         int iTextX = (int)(GetRadius() + m_vPos.x + 2.0f);
         int iTextY = (int)m_vPos.y - 4;
         POINT ptText = { iTextX, iTextY };
-        g_pDx7Api->GetTextMgr()->PlaceText(0, m_dwText, NULL, 0x964870bb, TEXT_FLAGS, &ptText, false, 0);
+        g_pcGfx->GetTextMgr()->PlaceText(0, m_dwText, NULL, 0x964870bb, TEXT_FLAGS, &ptText, false, 0);
     }
 
     // the ring shows how much of the charge is there

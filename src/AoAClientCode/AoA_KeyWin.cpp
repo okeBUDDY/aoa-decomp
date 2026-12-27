@@ -2,14 +2,15 @@
 // Nothing makes one, so the linker dropped its own code: only the names of its
 // pictures and the parts of its view on the key manager are left. The file and
 // the class have placeholder names; what CKeyWin holds is not known.
-#include "StdAfx.h"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinBase.hpp"
-#include "../UtilCode/LinkedView.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinBase.hpp"
+#include "LinkedView.hpp"
+#include "KeyMgr.hpp"
 
-// FUNCTION: 0x414090 _$E210
-// FUNCTION: 0x4140e0 _$E208
+// FUNCTION: 0x414090
+// FUNCTION: 0x4140e0
 static CStr s_acImageNames[2] = { "kwinhilt.tga", "kwinanm1.tga" };     // 0x5e2e58
 
 class CKeyWin : public CGfxWinBase

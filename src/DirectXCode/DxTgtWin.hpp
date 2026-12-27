@@ -10,9 +10,9 @@
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 #include "DxSurface.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../GfxCode/GfxWin.hpp"
-#include "../GfxCode/WinMgr.hpp"
+#include "GfxMatrix.hpp"
+#include "GfxWin.hpp"
+#include "WinMgr.hpp"
 
 class CGameShip;
 class CStrParser;
@@ -141,7 +141,6 @@ class CDxTgtWinSet : public CWinMgr                 // 0x22e8 bytes
 public:
     enum { WIN_COUNT = 3 };
 
-    CDxTgtWinSet() {}
     virtual ~CDxTgtWinSet();                        // slot 17 0x559240
     virtual void Setup();                           // slot 18 0x5592c0
     virtual void Update();                          // slot 19 0x5593b0

@@ -1,6 +1,7 @@
 // The cube around a part of space, plain or with waves on its sides.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include <math.h>
 #include <d3d.h>
 #include "DxWaveCube.hpp"
@@ -46,7 +47,7 @@ CDxWaveCube::CDxWaveCube()
 void CDxWaveCube::LoadTexture()
 {
     if (m_eType == ceTypeWavy)
-        m_dwTexture = g_pDx7Api->m_pImageMgr->Load("technotexture.tga", 0, 0, 0);
+        m_dwTexture = g_pcGfx->m_pImageMgr->Load("technotexture.tga", 0, 0, 0);
 }
 
 // FUNCTION: 0x560080 ?Update@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
@@ -150,7 +151,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
     {
         for (unsigned int j = i + 1; j < ceFaceCount; j++)
         {
-            SDxFaceIndex* psOrder = m_cOrder.GetList();
+            int* psOrder = m_cOrder.GetList();
             DWORD dwFace = psOrder[j];
             if (afDist[dwFace] > afDist[psOrder[i]])
             {
@@ -225,7 +226,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     int iColumns = m_sSegments.lx + 1;
     int iRows = m_sSegments.ly + 1;
     float fStep = m_sSize.u / m_sSegments.lx;
-    float fPhase = (psView->m_dwTime % ceWaveTime) * (1.0f / ceWaveTime);
+    float fPhase = (psView->m_dwTime % ceWaveTime) / (float)ceWaveTime;
     fPhase *= 2.0f * PI;
     if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime)
         return;
@@ -256,8 +257,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     afDist[1] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x + fHalf, m_vCenter.y, m_vCenter.z);
     afDist[4] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y + fHalf, m_vCenter.z);
     afDist[5] = GetPointDistance((const CVector&)psView->m_vPos, m_vCenter.x, m_vCenter.y - fHalf, m_vCenter.z);
-    m_cOrder.Remove(-1, -1);
-    m_cOrder.Add(ceFaceCount, NULL);
+    m_cOrder.SetSize(ceFaceCount);
     unsigned int i;
     for (i = 0; i < ceFaceCount; i++)
         m_cOrder[i] = i;
@@ -265,7 +265,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     {
         for (unsigned int j = i + 1; j < ceFaceCount; j++)
         {
-            SDxFaceIndex* psOrder = m_cOrder.GetList();
+            int* psOrder = m_cOrder.GetList();
             DWORD dwFace = psOrder[j];
             if (afDist[dwFace] > afDist[psOrder[i]])
             {
@@ -466,8 +466,8 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
 // FUNCTION: 0x561a30 ?Draw@CDxWaveCube@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxWaveCube::Draw(IDirect3DDevice7* piDevice)
 {
-    CDxStageStates& rcStageStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
-    CDxRenderStates& rcRenderStates = g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
+    CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
     unsigned int i;
     if (m_eType == ceTypeSimple)
     {
@@ -492,7 +492,7 @@ void CDxWaveCube::Draw(IDirect3DDevice7* piDevice)
         rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
         rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
         rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVDESTCOLOR);
-        g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+        g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
         for (i = 0; i < m_cOrder.GetCount(); i++)
             m_acFaces[m_cOrder[i]].Draw(piDevice, 0);
         rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);

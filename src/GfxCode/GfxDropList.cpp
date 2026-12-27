@@ -1,7 +1,9 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxDropList.cpp"
 // Drop-down list window (original: D:\dv\aoa\src\GfxCode\GfxDropList.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "GfxDropList.hpp"
 
@@ -345,3 +347,4 @@ SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight, const char* pc
 
 // Compiled from headers in this file:
 // FUNCTION: 0x511010 ??1SDropItem@@QAE@XZ
+

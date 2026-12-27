@@ -1,21 +1,49 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxTxtWin.cpp"
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
 #include "WinMgr.hpp"
-#include "../AoAClientCode/AoA_Gfx.hpp"
+#include "AoA_Gfx.hpp"
 #include "GfxTxtWin.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
+#include "KeyMgr.hpp"
 #include <stdarg.h>
 
 enum { ceMaxChangeRowDiff = 5 };
 
 // FUNCTION: 0x4ec5f0 ??_GCGfxTextRow@@UAEPAXI@Z
-// FUNCTION: 0x4ec610 ??1CGfxTextRow@@UAE@XZ
-// FUNCTION: 0x4ec690 ?Free@CGfxTextRow@@UAEXXZ
-// FUNCTION: 0x4ec6c0 ?Clear@CGfxTextRow@@UAEXXZ
 // FUNCTION: 0x4edec0 ?Add@?$CPtrDataList@VCGfxTextRow@@@@QAEPAV?$CPtrDNode@VCGfxTextRow@@@@PAVCGfxTextRow@@ABK_N@Z
 // FUNCTION: 0x4ee0a0 ??_G?$CPtrDNode@VCGfxTextRow@@@@UAEPAXI@Z
+
+CGfxTextRow::CGfxTextRow()
+{
+    m_cText.Reserve(0x400);
+    m_dwFlags = 0;
+    m_iWidth = 0;
+}
+
+// FUNCTION: 0x4ec610 ??1CGfxTextRow@@UAE@XZ
+CGfxTextRow::~CGfxTextRow()
+{
+    Free();
+}
+
+// FUNCTION: 0x4ec690 ?Free@CGfxTextRow@@UAEXXZ
+void CGfxTextRow::Free()
+{
+    m_cText.Free();
+    m_dwFlags = 0;
+    m_iWidth = 0;
+}
+
+// FUNCTION: 0x4ec6c0 ?Clear@CGfxTextRow@@UAEXXZ
+void CGfxTextRow::Clear()
+{
+    m_cText.Empty();
+    m_iWidth = 0;
+}
 
 // FUNCTION: 0x4ec6e0 ??0CGfxTxtWin@@QAE@XZ
 CGfxTxtWin::CGfxTxtWin()
@@ -42,6 +70,24 @@ CGfxTxtWin::CGfxTxtWin(const CStr& rcText) : CGfxWinBase(rcText)
 // FUNCTION: 0x4ec9e0 ??1CGfxTxtWin@@UAE@XZ
 CGfxTxtWin::~CGfxTxtWin()
 {
+}
+
+// FUNCTION: 0x4ecae0 ?Unknown33@CGfxTxtWin@@UAEXK@Z
+void CGfxTxtWin::Unknown33(unsigned long dwArg)
+{
+    CRowNode* pcNode = m_cTextRowLL.m_pcFirstNode;
+    const int* piCharWidth = GetFont()->m_aiCharWidth;
+    for (; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxTextRow* pcRow = pcNode->m_pcItem;
+        const char* pc = pcRow->m_cText.Str();
+        if (pc)
+        {
+            pcRow->m_iWidth = 0;
+            while (*pc)
+                pcRow->m_iWidth += piCharWidth[*pc++];
+        }
+    }
 }
 
 // FUNCTION: 0x4ecb40 ?Init@CGfxTxtWin@@UAEXXZ
@@ -73,24 +119,6 @@ inline void CGfxTxtWin::Clear()
     CRowNode* pcNode = AddRow(0, new CGfxTextRow);
     pcNode->m_pcItem->GetText().Reserve(0x400);
     SetSavedTop(m_pcTopRow = m_cTextRowLL.m_pcFirstNode);
-}
-
-// FUNCTION: 0x4ecae0 ?Unknown33@CGfxTxtWin@@UAEXK@Z
-void CGfxTxtWin::Unknown33(unsigned long dwArg)
-{
-    CRowNode* pcNode = m_cTextRowLL.m_pcFirstNode;
-    const int* piCharWidth = GetFont()->m_aiCharWidth;
-    for (; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        CGfxTextRow* pcRow = pcNode->m_pcItem;
-        const char* pc = pcRow->m_cText.Str();
-        if (pc)
-        {
-            pcRow->m_iWidth = 0;
-            while (*pc)
-                pcRow->m_iWidth += piCharWidth[*pc++];
-        }
-    }
 }
 
 // FUNCTION: 0x4ecd80 ?SetKeyMgr@CGfxTxtWin@@UAE_NPAVCKeyMgr@@@Z

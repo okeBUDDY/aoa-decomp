@@ -1,6 +1,8 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCNameSearch.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCNameSearch.cpp: the name search dialog the
 // Outerchange bank page opens.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAGame.h"
 #include "OCNameSearch.hpp"
 
@@ -37,7 +39,7 @@ void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 // FUNCTION: 0x4752d0 ?SquadEvent7@COCNameSearch@@UAEXXZ
 void COCNameSearch::SquadEvent7()
 {
-    CVarArray<SSquadListEntry> cList = g_pGame->GetListenerList()->GetSquadList();
+    CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetSquadList();
     ShowResults(cList);
 }
 
@@ -49,15 +51,15 @@ void COCNameSearch::OnSearch()
     GetDlgItemText(m_hWnd, IDC_OC_NAME, acName, 32);
     cName.Set(acName);
     if (SendMessage(GetDlgItem(m_hWnd, IDC_OC_SQUADS), BM_GETCHECK, 0, 0) == BST_CHECKED)
-        g_pGame->GetListenerList()->SearchSquadName(cName.m_pcStr);
+        g_pcWorld->GetListenerList()->SearchSquadName(cName.m_pcStr);
     else
-        g_pGame->GetListenerList()->SearchPlayerName(cName.m_pcStr);
+        g_pcWorld->GetListenerList()->SearchPlayerName(cName.m_pcStr);
 }
 
 // FUNCTION: 0x475470 ?SquadEvent6@COCNameSearch@@UAEXXZ
 void COCNameSearch::SquadEvent6()
 {
-    CVarArray<SSquadListEntry> cList = g_pGame->GetListenerList()->GetPlayerList();
+    CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetPlayerList();
     ShowResults(cList);
 }
 
@@ -95,11 +97,11 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList)
 void COCNameSearch::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
-    g_pGame->GetListenerList()->AddListener(this);
+    g_pcWorld->GetListenerList()->AddListener(this);
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_SQUADS), BM_SETCHECK, BST_CHECKED, 0);
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_PLAYERS), BM_SETCHECK, BST_UNCHECKED, 0);
     m_hResultsListWnd = GetDlgItem(m_hWnd, IDC_OC_RESULTS);
-#line 177 "D:\\dv\\aoa\\src\\AoAClientCode\\OCNameSearch.cpp"
+#line 177
     AOA_ASSERT(m_hResultsListWnd);
     LVCOLUMN sColumn;
     sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
@@ -146,3 +148,10 @@ BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 // Compiled from headers in this file:
 // FUNCTION: 0x403290 ?Remove@?$CVarArray@USSquadListEntry@@@@QAEXJJ@Z
 // FUNCTION: 0x4033c0 ?Add@?$CVarArray@USSquadListEntry@@@@QAEIIPBUSSquadListEntry@@@Z
+
+// Folded with 0x47ab80 in the exe.
+void COCNameSearch::Show()
+{
+    if (m_hWnd)
+        ShowWindow(m_hWnd, SW_SHOW);
+}

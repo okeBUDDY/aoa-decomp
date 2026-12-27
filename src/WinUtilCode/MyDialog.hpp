@@ -3,10 +3,10 @@
 #ifndef MYDIALOG_HPP
 #define MYDIALOG_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "PtrDList.hpp"
+#include "LinkList.hpp"
 
 class CMyDialog;
 
@@ -77,13 +77,14 @@ public:
     virtual void Create(UINT nIDTemplate, CWnd* pParentWnd);   // 54
     virtual void SetDialogId(UINT uId);                         // 55
     virtual BOOL IsDialogMessage(MSG* pMsg);                    // 56
-    virtual void OnResized(UINT nType, int cx, int cy);         // 57
+    virtual void OnResized(UINT nType, int cx, int cy) {}       // 57
 
     UINT GetDialogId() const { return m_uDialogId; }
     void OnEditCommand(UINT uId, UINT uCode);
     void OnEditKillFocus(UINT uId) { EndEdit((WORD)uId); }
     void OnEditFocus(UINT uId) { BeginEdit(uId, 0); }
     void BeginEdit(UINT uId, DWORD dwData);
+    void CancelEdit();                      // expanded in OnCommand (placeholder name)
     void EndEdit(WORD wId);
     bool OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode);
     void OnComboCommand(WORD wId, WORD wCode, HWND hWnd);

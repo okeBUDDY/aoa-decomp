@@ -7,8 +7,8 @@
 
 #include "DxMesh.hpp"
 #include "DxBox.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../GfxCode/GfxObj.hpp"
+#include "PtrDList.hpp"
+#include "GfxObj.hpp"
 
 class CDxObjMgr;
 
@@ -32,8 +32,7 @@ public:
 
     CDxObj();                                       // 0x53b5b0
     virtual ~CDxObj();                              // 0x53b750
-    virtual void Unknown4() {}                      // 0x44e7f0
-    virtual int Unknown5();                         // 0x53b720
+    virtual int Unknown5() { return 0; }            // 0x53b720
     // pcObj is the one to draw, if it is linked to this; with NULL each is
     virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags);   // 0x53c0c0
     virtual void Unknown7(DWORD dwArg) {}           // 0x44e7f0

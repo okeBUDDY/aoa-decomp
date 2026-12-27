@@ -1,12 +1,15 @@
 // The shapes of the .sfx effects: where particles start and what pushes them
 // (DirectXCode, 0x5466e0-0x54837f; no assert names the file).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "AoA_Notify.hpp"
 #include "DxSmokeEmitter.hpp"
 
-extern CRandom* g_pRandom;          // 0x5e34ec
+#include "Random.hpp"
+extern CRandom* g_pcRandom;          // 0x5e34ec
+unsigned int CFxShapeList::s_uNextShape = 1;    // 0x5de434
 
 // FUNCTION: 0x5466e0 ??0CFxShape@@QAE@XZ
 CFxShape::CFxShape() : m_cKeys(true)
@@ -69,8 +72,8 @@ static inline float GetConeDist(float fX, float fY, float fAngle)
 // FUNCTION: 0x546c50 ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 {
-    float fA = g_pRandom->Ran1() - 0.5f;
-    float fB = g_pRandom->Ran1() - 0.5f;
+    float fA = g_pcRandom->Ran1() - 0.5f;
+    float fB = g_pcRandom->Ran1() - 0.5f;
     CVector& rvDir = psParticle->m_vDir;
     float fDist = GetConeDist(fB, fA, fAngle);
     CVector vSide(-m_vWorldDir.x, m_vWorldDir.z, m_vWorldDir.y);
@@ -78,6 +81,55 @@ void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
     vUp.Cross(m_vWorldDir, vSide);
     rvDir = m_vWorldDir * fDist + vSide * fA + vUp * fB;
     rvDir.Normalize();
+}
+
+inline float AbsF(float f) { return f > 0.0f ? f : -f; }
+
+// FUNCTION: 0x546ee0 ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
+bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag)
+{
+    m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
+    if (m_fStrength == 0.0f || (m_vUnk10.x > m_vUnk1c.x || m_vUnk10.y > m_vUnk1c.y || m_vUnk10.z > m_vUnk1c.z))
+        return false;
+    g_pcRandom->Ran1();
+    float fDistX = AbsF(psParticle->m_vPos.x - m_vWorldPos.x);
+    float fDistY = AbsF(psParticle->m_vPos.y - m_vWorldPos.y);
+    float fDistZ = AbsF(psParticle->m_vPos.z - m_vWorldPos.z);
+    float fX = 1.0f;
+    if (m_vUnk04.x != 0.0f && fDistX >= m_vUnk10.x)
+        fX = 1.0f - (fDistX - m_vUnk10.x) * m_vUnk04.x / (m_vUnk1c.x - m_vUnk10.x);
+    float fY = 1.0f;
+    if (m_vUnk04.y != 0.0f && fDistY >= m_vUnk10.y)
+        fY = 1.0f - (fDistY - m_vUnk10.y) * m_vUnk04.y / (m_vUnk1c.y - m_vUnk10.y);
+    float fZ = 1.0f;
+    if (m_vUnk04.z != 0.0f && fDistZ >= m_vUnk10.z)
+        fZ = 1.0f - (fDistZ - m_vUnk10.z) * m_vUnk04.z / (m_vUnk1c.z - m_vUnk10.z);
+    if (fX < 0.0f)
+        fX = 0.0f;
+    if (fY < 0.0f)
+        fY = 0.0f;
+    if (fZ < 0.0f)
+        fZ = 0.0f;
+    float fOldX = fX;
+    float fOldY = fY;
+    fX *= fZ * fY;
+    fY *= fOldX * fZ;
+    fZ *= fOldY * fOldX;
+    if (fX == 0.0f && fY == 0.0f && fZ == 0.0f)
+        return false;
+    CVector vPush = psParticle->m_vDir;
+    float fScale = dwTime * m_fStrength / 1000.0f;
+    fScale *= fDrag;
+    vPush.x *= fScale * fX;
+    vPush.y *= fScale * fY;
+    vPush.z *= fScale * fZ;
+    if (dwTime)
+    {
+        psParticle->m_vPos += vPush;
+        psParticle->m_vDir = vPush;
+        psParticle->m_vDir.Normalize();
+    }
+    return true;
 }
 
 // FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
@@ -129,55 +181,6 @@ void CFxShape::SetMatrix(const CMatrix* pcMatrix)
     UpdateWorld();
 }
 #pragma auto_inline(on)
-
-inline float AbsF(float f) { return f > 0.0f ? f : -f; }
-
-// FUNCTION: 0x546ee0 ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
-bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag)
-{
-    m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
-    if (m_fStrength == 0.0f || (m_vUnk10.x > m_vUnk1c.x || m_vUnk10.y > m_vUnk1c.y || m_vUnk10.z > m_vUnk1c.z))
-        return false;
-    g_pRandom->Ran1();
-    float fDistX = AbsF(psParticle->m_vPos.x - m_vWorldPos.x);
-    float fDistY = AbsF(psParticle->m_vPos.y - m_vWorldPos.y);
-    float fDistZ = AbsF(psParticle->m_vPos.z - m_vWorldPos.z);
-    float fX = 1.0f;
-    if (m_vUnk04.x != 0.0f && fDistX >= m_vUnk10.x)
-        fX = 1.0f - (fDistX - m_vUnk10.x) * m_vUnk04.x / (m_vUnk1c.x - m_vUnk10.x);
-    float fY = 1.0f;
-    if (m_vUnk04.y != 0.0f && fDistY >= m_vUnk10.y)
-        fY = 1.0f - (fDistY - m_vUnk10.y) * m_vUnk04.y / (m_vUnk1c.y - m_vUnk10.y);
-    float fZ = 1.0f;
-    if (m_vUnk04.z != 0.0f && fDistZ >= m_vUnk10.z)
-        fZ = 1.0f - (fDistZ - m_vUnk10.z) * m_vUnk04.z / (m_vUnk1c.z - m_vUnk10.z);
-    if (fX < 0.0f)
-        fX = 0.0f;
-    if (fY < 0.0f)
-        fY = 0.0f;
-    if (fZ < 0.0f)
-        fZ = 0.0f;
-    float fOldX = fX;
-    float fOldY = fY;
-    fX *= fZ * fY;
-    fY *= fOldX * fZ;
-    fZ *= fOldY * fOldX;
-    if (fX == 0.0f && fY == 0.0f && fZ == 0.0f)
-        return false;
-    CVector vPush = psParticle->m_vDir;
-    float fScale = dwTime * m_fStrength * 0.001f;
-    fScale *= fDrag;
-    vPush.x *= fScale * fX;
-    vPush.y *= fScale * fY;
-    vPush.z *= fScale * fZ;
-    if (dwTime)
-    {
-        psParticle->m_vPos += vPush;
-        psParticle->m_vDir = vPush;
-        psParticle->m_vDir.Normalize();
-    }
-    return true;
-}
 
 #define FX_SHAPE_MAGIC          0x80d1da7a
 #define FX_SHAPE_LIST_MAGIC     0x8d85da7a
@@ -289,3 +292,9 @@ bool CFxShapeList::Read(CDataStream* pcStream)
 // emitted here from headers
 // FUNCTION: 0x41ded0 ?GetLengthSq@CVector@@QBEMXZ
 // FUNCTION: 0x5413c0 ??1CFxShape@@QAE@XZ
+
+// Folded with 0x5386c0 in the exe.
+CFxShapeList::CFxShapeList()
+{
+    m_pcCurrent = NULL;
+}

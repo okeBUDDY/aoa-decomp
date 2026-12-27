@@ -6,14 +6,14 @@
 #define GFXSLIDER_HPP
 
 #include "GfxWinBtn.hpp"
-#include "../AoAClientCode/AoA_Gfx.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "AoA_Gfx.hpp"
+#include "DxSurface.hpp"
 
 // Told when the slider value changes (with the thumb's tag).
 class IGfxSliderNotify
 {
 public:
-    virtual void OnChange(unsigned long dwTag, int iPos) = 0;
+    virtual void OnChange(unsigned long dwTag, int iPos) {}
 };
 
 class CGfxSlider : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
@@ -22,7 +22,7 @@ public:
     CGfxSlider();                                    // 0x4eae60
     virtual ~CGfxSlider();                           // 0x4eb0d0
 
-    virtual bool Unknown4();                         // slot 4 0x4f0bc0 (folded)
+    virtual bool Unknown4() { return true; }                 // slot 4 0x4f0bc0 (folded)
     virtual bool ClearDirty();                       // slot 5 0x4ebc00
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);   // slot 15 0x4eb330
     virtual void Unknown17(CGfxWinBase* pcChild, int, int);        // slot 17 0x4eb940

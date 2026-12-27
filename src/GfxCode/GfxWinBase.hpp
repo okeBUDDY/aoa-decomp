@@ -7,10 +7,10 @@
 #define GFXWINBASE_HPP
 
 #include <string.h>
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "Str.hpp"
+#include "PtrDList.hpp"
+#include "Rect.hpp"
+#include "DxSurface.hpp"
 
 class CGfx50a250;
 class CGfxWinBase;
@@ -59,11 +59,11 @@ public:
     CGfxWinBase*  m_pcFocus;         // +0x20 focused window
 };
 
-// 0x1c bytes, zeroed then enabled by the window constructor.
-struct SGfxWinUnk84
+// The border: its four insets, then how it is drawn (0x1c bytes). Zeroed, then
+// enabled by the window constructor.
+struct SGfxWinUnk84 : public RECT
 {
     SGfxWinUnk84() { memset(this, 0, sizeof(*this)); m_bOn = true; }
-    RECT          m_rc;              // border insets
     unsigned long m_dwColor;         // ARGB
     unsigned long m_dwStyle;         // drawn when 0
     bool          m_bOn;
@@ -87,11 +87,7 @@ public:
     virtual void SetText(const char* pcText) { m_cText.Set(pcText); }   // slot 2 0x40e560
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4ee790
     virtual bool Unknown4();                         // slot 4 0x4ee870
-    virtual bool ClearDirty()                        // slot 5 0x432230
-    {
-        if (m_bDirty) m_bDirty = false;
-        return true;
-    }
+    virtual bool ClearDirty();                       // slot 5 0x432230 (folded)
     virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);   // slot 6 0x4eea40
     virtual void Invalidate() { m_bDirty = m_bRedraw = true; }          // slot 7 0x40e570
     // the window's place and settings for the layout file
@@ -142,21 +138,7 @@ public:
     void BringToFront();                             // 0x4efa50
     void SendToBack();                               // 0x4efa70
     // the drawing area: the frame minus the border and the padding
-    void CalcClientRect()                            // 0x4f02b0
-    {
-        m_rcClient = m_rcFrame;
-        if (m_sUnk84.m_bOn)
-        {
-            m_rcClient.left += m_sUnk84.m_rc.left;
-            m_rcClient.top += m_sUnk84.m_rc.top;
-            m_rcClient.right -= m_sUnk84.m_rc.right;
-            m_rcClient.bottom -= m_sUnk84.m_rc.bottom;
-        }
-        m_rcClient.left += m_rcPad.left;
-        m_rcClient.top += m_rcPad.top;
-        m_rcClient.right -= m_rcPad.right;
-        m_rcClient.bottom -= m_rcPad.bottom;
-    }
+    void CalcClientRect();                           // 0x4f02b0
     void ClearChildren();                            // 0x4f0390
     void SetLimitsX(int iMin, int iMax);             // 0x4f03a0
     void SetLimitsY(int iMin, int iMax);             // 0x4f03c0

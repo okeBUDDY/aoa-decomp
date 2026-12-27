@@ -6,8 +6,8 @@
 #define MENTORDISPLAY_HPP
 
 #include "MentorText.hpp"
-#include "../DirectXCode/DxWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "DxWin.hpp"
+#include "Dx7Api.hpp"
 
 // The buttons, by the low word of their tag.
 enum

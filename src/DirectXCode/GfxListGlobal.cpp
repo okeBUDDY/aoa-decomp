@@ -1,6 +1,7 @@
 // The obj that starts at 0x5561b0 with a global render list. Its original
 // name is not known.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
 #include "DxFVF.hpp"
 

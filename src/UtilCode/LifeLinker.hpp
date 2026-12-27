@@ -144,7 +144,7 @@ public:
         return NULL;
     }
 
-    // the same, never expanded inline (0x540770)
+    // the same, never expanded inline (0x540770, in DxShotHit.cpp)
     CLifeLinker* LookUpLink(unsigned long dwData);
 
     bool IsLinked(CLifeLinker* pcLink)
@@ -189,6 +189,8 @@ public:
 // nothing but a vtable of its own (0x59dff0). Placeholder name.
 class CLifeLinkItem : public CLifeLinker
 {
+public:
+    virtual void Unknown4(unsigned long dwArg) {}       // slot 4: empty everywhere, nothing calls it
 };
 
 #endif

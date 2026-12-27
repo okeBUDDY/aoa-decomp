@@ -5,34 +5,16 @@
 #ifndef DXDYNAMICMESHMGR_HPP
 #define DXDYNAMICMESHMGR_HPP
 
+#include <memory>
 #include "DxQuad.hpp"
 #include "DxFVFGroupMgr.hpp"
-#include "../UtilCode/IndexList.hpp"
-#include "../UtilCode/RadixSort.hpp"
-#include "../UtilCode/UpdateCounter.hpp"
-#include "../GfxCode/GfxBox.hpp"
+#include "IndexList.hpp"
+#include "RadixSort.hpp"
+#include "UpdateCounter.hpp"
+#include "GfxBox.hpp"
 
 class CGfxDummy;
 class CGfxObj;
-
-// Holds the user of a counter.
-class CUpdateUserPtr
-{
-public:
-    CUpdateUserPtr(CUpdateUser* pcUser)
-    {
-        m_pcUser = pcUser;
-        m_bOwned = pcUser != NULL;
-    }
-    ~CUpdateUserPtr()                               // 0x526940
-    {
-        if (m_bOwned)
-            delete m_pcUser;
-    }
-
-    bool         m_bOwned;          // +0x00
-    CUpdateUser* m_pcUser;          // +0x04
-};
 
 class CDxDynamicMesh : public IDxFVFSource
 {
@@ -105,7 +87,7 @@ public:
 
     unsigned int m_uId;             // +0x04
     CStr      m_cName;              // +0x08
-    CUpdateUserPtr m_cUser;         // +0x14
+    std::auto_ptr<CUpdateUser> m_cUser;         // +0x14
     CVarArray<SLOD> m_cLODList;     // +0x1c
     CGfxBox   m_cBox;               // +0x30
     float     m_fRadius;            // +0x5c

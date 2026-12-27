@@ -1,10 +1,12 @@
-#include "../AoAClientCode/StdAfx.h"
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
-#include "../GfxCode/GfxBox.hpp"
+#include "GfxBox.hpp"
 
-extern DWORD g_dwFrameStatA;        // 0x60781c triangles drawn this frame
-extern DWORD g_dwFrameStatB;        // 0x607820 vertices
+DWORD g_dwFrameStatA = 0;           // 0x60781c triangles drawn this frame
+DWORD g_dwFrameStatB = 0;           // 0x607820 vertices
 
 // FUNCTION: 0x52a5f0 ??0CGfxList@@QAE@XZ
 CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true)
@@ -51,7 +53,7 @@ DWORD CGfxList::MakeFVF(bool bRHW, bool bDiffuse, bool bNormal, bool bSpecular, 
     DWORD dwFVF = bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ;
     if (bNormal)
     {
-#line 144 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
+#line 144
         AOA_ASSERT(bRHW == false);
         dwFVF |= D3DFVF_NORMAL;
     }

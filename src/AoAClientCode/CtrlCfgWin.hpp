@@ -3,13 +3,13 @@
 #ifndef CTRLCFGWIN_HPP
 #define CTRLCFGWIN_HPP
 
-#include "../GfxCode/WinDropList.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
+#include "WinDropList.hpp"
+#include "AoA_ShipSystem.hpp"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../AoAIncludeCode/GameView.hpp"
-#include "../DirectXCode/DxWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "KeyMgr.hpp"
+#include "GameView.hpp"
+#include "DxWin.hpp"
+#include "Dx7Api.hpp"
 
 // The tags of the buttons: the high word says which kind, the low word which one.
 enum
@@ -70,7 +70,7 @@ public:
     virtual void OnEnter(int iId, CStr* pcText);    // 0x463420
     // ITableDrawNotify
     virtual void OnDrawCell(int iId, SWinTableDraw* psDraw);    // 0x465590
-    virtual void OnDrawn(int iId, int iLines) {}    // 0x565840
+    virtual void OnDrawn(int iId, int iLines);      // 0x565840
     // ITableNotify
     virtual void OnLinesChanged(int iId, int iLines, int iOldLines);    // 0x465710
     virtual void OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn);   // 0x4636a0

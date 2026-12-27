@@ -11,23 +11,25 @@ Prints the missing and the doubled symbols; the full output is build/link/link.l
 import os, re, shutil, subprocess, sys, zipfile
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check, exeres
+import check, exeres, mslink
 
 ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'link')
 LIBRARY = os.environ.get('LIBRARY') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'library')
 XAUDIO = ('toolchain/xaudio/xasdk328c.zip', 'xasdk-3.2.8c/lib/static/mt/xaudio.lib')
-OPTIONS = ['/nologo', '/subsystem:windows', '/machine:I386', '/incremental:no', '/opt:ref', '/opt:icf',
+OPTIONS = ['/nologo', '/subsystem:windows', '/machine:I386', '/incremental:no', '/release', '/opt:ref', '/opt:icf',
            '/nodefaultlib:libc', '/nodefaultlib:libcmt']
 # further libraries come from the /DEFAULTLIB entries in the objects
-LIBS = ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib', 'dxguid.lib']
+LIBS = ['urlmon.lib', 'build/link/UtilCode.lib', 'winmm.lib', 'build/link/xaudio.lib']
 
 def tool(name, args):
     """run a tool of the toolchain; the one next to cl, since plain "link" may be the one of coreutils"""
-    exe = os.path.join(os.path.dirname(shutil.which('cl')), name)
+    exe = [os.path.join(os.path.dirname(shutil.which('cl')), name)]
+    if name == 'link':      # with Microsoft's qsort instead of Wine's; env.sh sets the path to the linker's dlls
+        exe = ['bash', '-c', '. "$0/env.sh"; exec wine "$@"', os.path.dirname(os.path.dirname(exe[0])), mslink.build()]
     rsp = os.path.join(OUT, name + '.rsp')
     with open(rsp, 'w') as f: f.writelines((a if a[0] == '/' else a.replace('/', '\\')) + '\n' for a in args)
-    return subprocess.run([exe, '@build/link/%s.rsp' % name], capture_output=True, text=True, errors='replace').stdout
+    return subprocess.run([*exe, '@build/link/%s.rsp' % name], capture_output=True, text=True, errors='replace').stdout
 
 def objects():
     """the objects in link order, compiled if needed: (those of the exe, those of UtilCode.lib)"""

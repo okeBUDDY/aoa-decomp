@@ -1,6 +1,7 @@
 // An ELEMENT block of an AI script (0x4e3b20, original directory
 // D:\dv\aoa\src\AoAAICode; the file name is a guess).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AIScript.hpp"
 
 // FUNCTION: 0x4e3b20 ??0SScriptElement@@QAE@XZ
@@ -30,4 +31,9 @@ SScriptElement::SScriptElement()
     strcpy(m_szAIRecord, "---");
     strcpy(m_szName, "---");
     strcpy(m_szUnk144, "---");
+}
+
+// Folded with 0x448020 in the exe.
+SScriptElement::~SScriptElement()
+{
 }

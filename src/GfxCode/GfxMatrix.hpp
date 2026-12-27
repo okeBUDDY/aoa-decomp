@@ -323,6 +323,15 @@ inline void CFrame::GetPos(D3DVECTOR* pvPos) const
     pvPos->z = m_vPos.z;
 }
 
+inline void CFrame::TurnAxis(D3DVECTOR& rvAxis)
+{
+    float fZ = (m_vDir.z * rvAxis.z) + (rvAxis.x * m_vRight.z) + (rvAxis.y * m_vUp.z);
+    float fY = (m_vDir.y * rvAxis.z) + (rvAxis.x * m_vRight.y) + (rvAxis.y * m_vUp.y);
+    rvAxis.x = (m_vDir.x * rvAxis.z) + (rvAxis.x * m_vRight.x) + (rvAxis.y * m_vUp.x);
+    rvAxis.y = fY;
+    rvAxis.z = fZ;
+}
+
 // Angles are looked up in sine and cosine tables, 9000 steps to pi.
 #define MATRIX_PI          3.14159265f
 #define MATRIX_ANGLES      18000
@@ -342,16 +351,44 @@ public:
     void RotateUp(float fAngle);        // 0x50b410
     void RotateDir(float fAngle);       // 0x50b5e0
     // the axes, and the position unless pvPos is NULL
-    void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos);  // 0x41df90
+    void SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos)  // 0x41df90
+    {
+        m_vRight.x = rvRight.x;
+        m_vRight.y = rvRight.y;
+        m_vRight.z = rvRight.z;
+        m_vUp.x = rvUp.x;
+        m_vUp.y = rvUp.y;
+        m_vUp.z = rvUp.z;
+        m_vDir.x = rvDir.x;
+        m_vDir.y = rvDir.y;
+        m_vDir.z = rvDir.z;
+        if (pvPos)
+        {
+            m_vPos.x = pvPos->x;
+            m_vPos.y = pvPos->y;
+            m_vPos.z = pvPos->z;
+        }
+    }
     // turns the axes into pcFrame; Turn is the same expanded inline
-    CMatrix& SetFrame(CFrame* pcFrame);     // 0x450cc0
+    CMatrix& SetFrame(CFrame* pcFrame)     // 0x450cc0
+    {
+        pcFrame->TurnAxis(m_vRight);
+        pcFrame->TurnAxis(m_vUp);
+        pcFrame->TurnAxis(m_vDir);
+        return *this;
+    }
     void Turn(CFrame* pcFrame)
     {
         pcFrame->Transform(&m_vRight);
         pcFrame->Transform(&m_vUp);
         pcFrame->Transform(&m_vDir);
     }
-    void SetPos(const D3DVECTOR* pvPos);   // 0x450ca0
+    void SetPos(const D3DVECTOR* pvPos)   // 0x450ca0
+    {
+        m_vPos.x = pvPos->x;
+        m_vPos.y = pvPos->y;
+        m_vPos.z = pvPos->z;
+    }
     void PutPos(const D3DVECTOR& rvPos)    // the same, expanded inline
     {
         m_vPos.x = rvPos.x;

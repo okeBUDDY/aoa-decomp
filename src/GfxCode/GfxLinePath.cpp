@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxLinePath.cpp"
 // Flown paths (original: D:\dv\aoa\src\GfxCode\GfxLinePath.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxLinePath.hpp"
 
 #define GFXLINEPATH_VERSION 0x10001     // placeholder name
@@ -159,7 +161,7 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
     float& rfY = vDir.y;
     if (m_iLast != 0)
     {
-#line 300 "D:\\dv\\aoa\\src\\GfxCode\\GfxLinePath.cpp"
+#line 300
         AOA_ASSERT(fMagnitude);
         vDir /= fMagnitude;
         fCos = vDir.Dot(psLast->m_vDir);

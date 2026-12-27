@@ -3,14 +3,14 @@
 #ifndef TARGETINGAI_HPP
 #define TARGETINGAI_HPP
 
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/RadixSort.hpp"
-#include "../UtilCode/UpdateCounter.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../AoAIncludeCode/SceneEntityList.hpp"
+#include "LifeLinker.hpp"
+#include "RadixSort.hpp"
+#include "UpdateCounter.hpp"
+#include "GfxMatrix.hpp"
+#include "SceneEntityList.hpp"
 
 class CGameShip;
-class CGameShipLabel;
+class CGfxObj;
 class CGfxItemBase;
 class CTargetingAI;
 
@@ -57,7 +57,7 @@ public:
         for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
             m_cSeekers[i]->m_pcTargeting = NULL;
     }
-    void SetGfxObj(CGameShipLabel* pcGfx);      // 0x4e7860 links the ship's graphics object
+    void SetGfxObj(CGfxObj* pcGfx);      // 0x4e7860 links the ship's graphics object
     void SetOffset(const CVector* pvOffset);    // 0x4e7a00 how far a seeker is from the ship's middle
     void SetRange(DWORD dwRange);               // 0x4e7a60
     void AddTeam(DWORD dwTeam);                 // 0x4e7a70

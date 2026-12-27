@@ -1,8 +1,9 @@
 // CHitLog: the hits that the HUD shows (0x495c00-0x495ca2). Its log text calls it
 // CPerceivedDamage; the original file name is not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x495c00 ?Clear@CHitLog@@QAEXXZ
 void CHitLog::Clear()

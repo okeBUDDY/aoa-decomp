@@ -3,7 +3,7 @@
 #define OCHANGERDLG_HPP
 
 #include "OCHdlr.hpp"
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 
 #define IDD_OC_HANGER       0x90
 #define IDD_OC_GUNS         0xa7
@@ -52,6 +52,7 @@ public:
     ~COCHangerDlg();                    // 0x4722b0
 
     virtual void OnShips(char* pcData, unsigned int uSize);         // 0x472d80
+    virtual void OnError(SOCReply* psReply);            // 0x4010f0 (folded)
     virtual void OnGunList(char* pcData, unsigned int uSize);       // 0x472c90
     virtual void OnMissileList(char* pcData, unsigned int uSize);   // 0x472a70
     virtual void OnConfigs(char* pcData, unsigned int uSize);       // 0x472890
@@ -105,15 +106,7 @@ public:
         m_hIconBitmap = (HBITMAP)LoadImage(NULL, pcFile, IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
         m_hIconDC = NULL;
     }
-    void MakeIconDC(HDC hDC)
-    {
-#line 354 "D:\\dv\\aoa\\src\\AoAClientCode\\OCHangerDlg.cpp"
-        AOA_ASSERT(m_hIconBitmap);
-        if (m_hWnd && m_hIconDC)
-            DeleteDC(m_hIconDC);
-        m_hIconDC = CreateCompatibleDC(hDC);
-        SelectObject(m_hIconDC, m_hIconBitmap);
-    }
+    void MakeIconDC(HDC hDC);
     // show the page of the chosen tab
     void ShowTab()
     {

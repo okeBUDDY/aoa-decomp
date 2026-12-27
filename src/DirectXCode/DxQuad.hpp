@@ -6,9 +6,9 @@
 
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../GfxCode/GfxColor.hpp"
+#include "Str.hpp"
+#include "GfxMatrix.hpp"
+#include "GfxColor.hpp"
 
 // Writes its vertices into a shared list when asked.
 class IDxFVFSource

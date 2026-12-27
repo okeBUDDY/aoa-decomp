@@ -6,11 +6,11 @@
 #define AOA_RADARDISP_HPP
 
 #include <math.h>
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "VarArray.hpp"
+#include "Point.hpp"
+#include "GfxColor.hpp"
+#include "GfxWinBtn.hpp"
+#include "DxSurface.hpp"
 #include "AoAGame.h"
 
 class CRadarDisplay : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
@@ -18,7 +18,7 @@ class CRadarDisplay : public CGfxWinBase, public IGfxBtnListener, public IGfxBtn
 public:
     enum { ceNumBtns = 5, ceMaxDisposition = 5 };
     CRadarDisplay();                                            // 0x4145c0
-    virtual ~CRadarDisplay() {}                                 // slot 0 0x4149b0 (0x414990 deleting)
+    virtual ~CRadarDisplay();                                 // slot 0 0x4149b0 (0x414990 deleting)
     virtual bool Unknown4();                                    // slot 4 0x414ab0
     virtual bool ClearDirty();                                  // slot 5 0x414b30
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x414b50

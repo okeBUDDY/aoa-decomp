@@ -1,7 +1,8 @@
 // The names of the sound files (0x4c4920-0x4c49c2). The original file name is
 // not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "SoundNames.hpp"
 
 const char* g_apcSoundNames[] =   // 0x5d97e0

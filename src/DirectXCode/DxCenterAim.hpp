@@ -5,9 +5,9 @@
 #ifndef DXCENTERAIM_HPP
 #define DXCENTERAIM_HPP
 
-#include "../UtilCode/Point.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "Point.hpp"
+#include "PtrDList.hpp"
+#include "Rect.hpp"
 #include "Dx7Api.hpp"
 
 class CGameShip;

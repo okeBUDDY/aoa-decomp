@@ -4,9 +4,9 @@
 #ifndef PRACTICEDRONES_HPP
 #define PRACTICEDRONES_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../AoAIncludeCode/GameView.hpp"
-#include "../AoAAICode/AutoPilot.hpp"
+#include "VarArray.hpp"
+#include "GameView.hpp"
+#include "AutoPilot.hpp"
 
 class CPracticeDrones : public CGameView
 {

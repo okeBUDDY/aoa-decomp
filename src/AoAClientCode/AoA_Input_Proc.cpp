@@ -1,12 +1,14 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Input_Proc.cpp"
 // D:\dv\aoa\src\AoAClientCode\AoA_Input_Proc.cpp: the flight controls.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAScene.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../GfxCode/ChaseView.hpp"
+#include "AoAAssert.hpp"
+#include "KeyMgr.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "ChaseView.hpp"
 #include "AoA_Input_Proc.hpp"
 
 // not in the headers of VC6
@@ -101,11 +103,11 @@ int g_iJoyMode;                      // 0x5e2f78 0 the stick turns the ship, 1 i
 // FUNCTION: 0x443f90 ?RecallDispositions@@YAXXZ
 void RecallDispositions()
 {
-    if (g_pGame->m_bUnkddb00)
+    if (g_pcWorld->m_bUnkddb00)
         return;
-    for (unsigned int i = 0; i < g_pGame->m_ucGameType; i++)
+    for (unsigned int i = 0; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
         if (pcSelf->GetPlayer())
         {
             int iUnk1b4 = g_cLoginInfo.GetPlayerUnk08(pcSelf->GetPlayer()->m_dwId);
@@ -304,10 +306,10 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey)
 {
     if (m_bMenuShown)
         return;
-    SShipState* psState = g_pGame->m_psFlight;
-    bool bChase = g_pGame->GetSelf()->m_bChaseTarget;
+    SShipState* psState = g_pcWorld->m_psFlight;
+    bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
     if (!psState)
-        psState = g_pGame->GetSelf()->GetState();
+        psState = g_pcWorld->GetSelf()->GetState();
     switch (pcKey->GetAction())
     {
     case ACTION_MATCH_TARGET_SPEED:
@@ -320,7 +322,7 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey)
         psState->m_vUnk0e8.z = psState->m_vUnk054.z;
         break;
     case ACTION_FIRE:
-        g_pGame->SetSelfGunState(-1, false);
+        g_pcWorld->SetSelfGunState(-1, false);
         break;
     case ACTION_JOYSTICK_SKEW:
         g_iJoyMode = 0;
@@ -330,37 +332,37 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey)
         psState->m_fTurnY = 0;
         psState->m_dwControls &= ~0x8;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnPitch(0, 0);
+            g_pcScene->m_pcChaseView->TurnPitch(0, 0);
         break;
     case ACTION_PITCH_DOWN:
         psState->m_fTurnY = 0;
         psState->m_dwControls &= ~0x8;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnPitch(0, 0);
+            g_pcScene->m_pcChaseView->TurnPitch(0, 0);
         break;
     case ACTION_YAW_LEFT:
         psState->m_fTurnX = 0;
         psState->m_dwControls &= ~0x4;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnYaw(0, 0);
+            g_pcScene->m_pcChaseView->TurnYaw(0, 0);
         break;
     case ACTION_YAW_RIGHT:
         psState->m_fTurnX = 0;
         psState->m_dwControls &= ~0x4;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnYaw(0, 0);
+            g_pcScene->m_pcChaseView->TurnYaw(0, 0);
         break;
     case ACTION_ROLL_RIGHT:
         psState->m_fTurnZ = 0;
         psState->m_dwControls &= ~0x10;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnRoll(0, 0);
+            g_pcScene->m_pcChaseView->TurnRoll(0, 0);
         break;
     case ACTION_ROLL_LEFT:
         psState->m_fTurnZ = 0;
         psState->m_dwControls &= ~0x10;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnRoll(0, 0);
+            g_pcScene->m_pcChaseView->TurnRoll(0, 0);
         break;
     case ACTION_SKEW_UP:
         psState->m_dwControls &= ~0x400;
@@ -377,12 +379,12 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey)
     case ACTION_THRUST_FORWARD:
         psState->m_dwControls &= ~1;
         if (bChase)
-            g_pScene->m_pcChaseView->m_fDistSpeed = 0;
+            g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
         break;
     case ACTION_THRUST_REVERSE:
         psState->m_dwControls &= ~0x20;
         if (bChase)
-            g_pScene->m_pcChaseView->m_fDistSpeed = 0;
+            g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
         break;
     }
 }
@@ -390,8 +392,8 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey)
 // Remembers the window mode just given to the focus ship, if a player flies it.
 static inline void StoreFocusDisp(int iMode)
 {
-    CGameShip* pcShip = g_pGame->m_pcArena->GetFocusShip();
-    if (pcShip && pcShip->Unknown3() && !g_pGame->m_bUnkddb00)
+    CGameShip* pcShip = g_pcWorld->m_pcArena->GetFocusShip();
+    if (pcShip && pcShip->Unknown3() && !g_pcWorld->m_bUnkddb00)
     {
         CGamePlayer* pcPlayer = ((CGameSelf*)pcShip)->GetPlayer();
         if (pcPlayer)
@@ -407,71 +409,71 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
     bool bTurned = false;            // by hand, which ends the autopilot
     int iSlot = 0;
     BYTE ucContext = 0;
-    SShipState* psState = g_pGame->m_psFlight;
-    bool bChase = g_pGame->GetSelf()->m_bChaseTarget;
+    SShipState* psState = g_pcWorld->m_psFlight;
+    bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
     if (!psState)
-        psState = g_pGame->GetSelf()->GetState();
+        psState = g_pcWorld->GetSelf()->GetState();
     // once for each press
     if (pcKey->m_sData.iHeldTime == 0)
     {
         switch (pcKey->GetAction())
         {
         case ACTION_MAX_SPEED_TOGGLE:
-            if (!g_pScene->IsPilotOn())
+            if (!g_pcScene->IsPilotOn())
             {
                 if (psState->m_dwControls & 0x8000)
                 {
-                    g_pGame->m_dwLockedThrottle = 30000;
-                    psState->m_sThrottle = (short)g_pGame->UnlockThrottle();
+                    g_pcWorld->m_dwLockedThrottle = 30000;
+                    psState->m_sThrottle = (short)g_pcWorld->UnlockThrottle();
                     psState->m_dwControls &= ~0x8000;
                 }
                 else
                 {
-                    g_pGame->m_dwSavedThrottle = (unsigned short)psState->m_sThrottle;
-                    psState->m_sThrottle = (short)g_pGame->LockThrottle();
+                    g_pcWorld->m_dwSavedThrottle = (unsigned short)psState->m_sThrottle;
+                    psState->m_sThrottle = (short)g_pcWorld->LockThrottle();
                     psState->m_dwControls |= 0x8000;
                 }
             }
             break;
         case ACTION_FIRE_MISSILE:
-            g_pGame->LaunchActiveMissiles(g_pGame->GetSelf());
+            g_pcWorld->LaunchActiveMissiles(g_pcWorld->GetSelf());
             break;
         case ACTION_RECALL_DISPOSITIONS:
             RecallDispositions();
             break;
         case ACTION_TARGET_NEAREST:
-            g_pGame->m_pcArena->TargetNearest(0);
+            g_pcWorld->m_pcArena->TargetNearest(0);
             break;
         case ACTION_TARGET_NEAREST_HOSTILE:
-            g_pGame->m_pcArena->TargetNearest(4);
+            g_pcWorld->m_pcArena->TargetNearest(4);
             break;
         case ACTION_TARGET_WINGMANS_TARGET_NEXT:
-            g_pClientComm->AskWingmanTarget(0, g_pGame->m_pcArena->m_pdwWindowTarget[(BYTE)g_pGame->m_pcArena->m_cWindow], 1);
+            g_pcComm->AskWingmanTarget(0, g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow], 1);
             break;
         case ACTION_TARGET_WINGMANS_TARGET_PREV:
-            g_pClientComm->AskWingmanTarget(0, g_pGame->m_pcArena->m_pdwWindowTarget[(BYTE)g_pGame->m_pcArena->m_cWindow], -1);
+            g_pcComm->AskWingmanTarget(0, g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow], -1);
             break;
         case ACTION_SEQUENTIAL_FIRE_TOGGLE:
-            g_pGame->GetSelf()->ToggleUnk198();
+            g_pcWorld->GetSelf()->ToggleUnk198();
             break;
         case ACTION_SET_TARGET_TO_HOSTILE:
-            g_pGame->m_pcArena->MakeTarget(4, 0xff);
+            g_pcWorld->m_pcArena->MakeTarget(4, 0xff);
             StoreFocusDisp(4);
             break;
         case ACTION_SET_TARGET_TO_FRIENDLY:
-            g_pGame->m_pcArena->MakeTarget(1, 0xff);
+            g_pcWorld->m_pcArena->MakeTarget(1, 0xff);
             StoreFocusDisp(1);
             break;
         case ACTION_SET_TARGET_TO_UNFRIENDLY:
-            g_pGame->m_pcArena->MakeTarget(2, 0xff);
+            g_pcWorld->m_pcArena->MakeTarget(2, 0xff);
             StoreFocusDisp(2);
             break;
         case ACTION_SET_TARGET_TO_ALLIED:
-            g_pGame->m_pcArena->MakeTarget(5, 0xff);
+            g_pcWorld->m_pcArena->MakeTarget(5, 0xff);
             StoreFocusDisp(5);
             break;
         case ACTION_SET_TARGET_TO_NEUTRAL:
-            g_pGame->m_pcArena->MakeTarget(3, 0xff);
+            g_pcWorld->m_pcArena->MakeTarget(3, 0xff);
             StoreFocusDisp(3);
             break;
         case ACTION_TARGET_SET_4:
@@ -481,7 +483,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         case ACTION_TARGET_SET_2:
             ucContext++;
         case ACTION_TARGET_SET_1:
-            g_pGame->m_pcArena->SetContext(ucContext);
+            g_pcWorld->m_pcArena->SetContext(ucContext);
             break;
         case ACTION_SAVE_TARGET_9:
             iSlot++;
@@ -502,7 +504,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         case ACTION_SAVE_TARGET_1:
             iSlot++;
         case ACTION_SAVE_TARGET_0:
-            g_pGame->m_pcArena->SetSlotTarget(iSlot, 0xff);
+            g_pcWorld->m_pcArena->SetSlotTarget(iSlot, 0xff);
             break;
         case ACTION_RECALL_TARGET_9:
             iSlot++;
@@ -523,7 +525,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         case ACTION_RECALL_TARGET_1:
             iSlot++;
         case ACTION_RECALL_TARGET_0:
-            g_pGame->m_pcArena->RecallSlotTarget(iSlot, 0xff);
+            g_pcWorld->m_pcArena->RecallSlotTarget(iSlot, 0xff);
             break;
         case ACTION_JOYSTICK_SKEW:
             g_iJoyMode = 1;
@@ -539,8 +541,8 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
             }
             break;
         case ACTION_IMMEDIATE_VECTOR_STOP:
-            if (!g_pGame->GetSelf()->IsChatEnabled()
-                || (g_pGame->GetSelf()->GetPlayer() && g_pGame->GetSelf()->GetPlayer()->m_dwUnk97 > 2))
+            if (!g_pcWorld->GetSelf()->IsChatEnabled()
+                || (g_pcWorld->GetSelf()->GetPlayer() && g_pcWorld->GetSelf()->GetPlayer()->m_dwUnk97 > 2))
             {
                 psState->m_vUnk054.x = 0;
                 psState->m_vUnk054.y = 0;
@@ -577,60 +579,60 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         psState->m_dwControls |= 0x40000;
         break;
     case ACTION_VECTOR_BRAKE:
-        if (g_pGame->GetSelf()->m_bInSafeZone && psState->m_fSpeed < 5000.0f)
+        if (g_pcWorld->GetSelf()->m_bInSafeZone && psState->m_fSpeed < 5000.0f)
         {
             psState->SetVelocity(0, 0, 0);
             break;
         }
-        if (g_pGame->GetSelf()->m_bInSafeZone)
+        if (g_pcWorld->GetSelf()->m_bInSafeZone)
             ShowSceneMessage("You are too fast to brake instantly (>500)");
         psState->m_dwControls |= 0x80;
         break;
     case ACTION_FIRE:
-        if (!g_pScene->SetPilotTarget(0))
-            g_pGame->SetSelfGunState(-1, true);
+        if (!g_pcScene->SetPilotTarget(0))
+            g_pcWorld->SetSelfGunState(-1, true);
         break;
     case ACTION_CYCLE_FOCUS_FORWARD:
-        g_pGame->m_pcArena->StepWindow(true);
+        g_pcWorld->m_pcArena->StepWindow(true);
         break;
     case ACTION_CYCLE_FOCUS_REVERSE:
-        g_pGame->m_pcArena->StepWindow(false);
+        g_pcWorld->m_pcArena->StepWindow(false);
         break;
     case ACTION_CYCLE_ALL_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 0, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 0, 0xff);
         break;
     case ACTION_CYCLE_ALL_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 0, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 0, 0xff);
         break;
     case ACTION_CYCLE_FRIENDLY_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 1, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 1, 0xff);
         break;
     case ACTION_CYCLE_FRIENDLY_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 1, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 1, 0xff);
         break;
     case ACTION_CYCLE_ALLIED_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 5, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 5, 0xff);
         break;
     case ACTION_CYCLE_ALLIED_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 5, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 5, 0xff);
         break;
     case ACTION_CYCLE_UNFRIENDLY_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 2, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 2, 0xff);
         break;
     case ACTION_CYCLE_UNFRIENDLY_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 2, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 2, 0xff);
         break;
     case ACTION_CYCLE_NEUTRAL_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 3, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 3, 0xff);
         break;
     case ACTION_CYCLE_NEUTRAL_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 3, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 3, 0xff);
         break;
     case ACTION_CYCLE_HOSTILE_FORWARD:
-        g_pGame->m_pcArena->ResetEntry(true, 4, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(true, 4, 0xff);
         break;
     case ACTION_CYCLE_HOSTILE_REVERSE:
-        g_pGame->m_pcArena->ResetEntry(false, 4, 0xff);
+        g_pcWorld->m_pcArena->ResetEntry(false, 4, 0xff);
         break;
     case ACTION_PITCH_UP:
         psState->m_dwControls |= 0x8;
@@ -638,7 +640,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         if (g_cLoginInfo.IsInvertY())
             psState->m_fTurnY = -psState->m_fTurnY;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnPitch(0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnPitch(0.8f, 0);
         bTurned = true;
         break;
     case ACTION_PITCH_DOWN:
@@ -647,44 +649,44 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         if (g_cLoginInfo.IsInvertY())
             psState->m_fTurnY = -psState->m_fTurnY;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnPitch(-0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnPitch(-0.8f, 0);
         bTurned = true;
         break;
     case ACTION_YAW_LEFT:
         psState->m_dwControls |= 0x4;
         psState->m_fTurnX = -(float)psState->m_usTurnRateX;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnYaw(0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnYaw(0.8f, 0);
         bTurned = true;
         break;
     case ACTION_YAW_RIGHT:
         psState->m_dwControls |= 0x4;
         psState->m_fTurnX = psState->m_usTurnRateX;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnYaw(-0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnYaw(-0.8f, 0);
         bTurned = true;
         break;
     case ACTION_ROLL_LEFT:
         psState->m_dwControls |= 0x10;
         psState->m_fTurnZ = -(float)psState->m_usTurnRateZ;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnRoll(-0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnRoll(-0.8f, 0);
         break;
     case ACTION_ROLL_RIGHT:
         psState->m_dwControls |= 0x10;
         psState->m_fTurnZ = psState->m_usTurnRateZ;
         if (bChase)
-            g_pScene->m_pcChaseView->TurnRoll(0.8f, 0);
+            g_pcScene->m_pcChaseView->TurnRoll(0.8f, 0);
         break;
     case ACTION_THRUST_FORWARD:
         psState->m_dwControls |= 0x1;
         if (bChase)
-            g_pScene->m_pcChaseView->m_fDistSpeed = -720.0f;
+            g_pcScene->m_pcChaseView->m_fDistSpeed = -720.0f;
         break;
     case ACTION_THRUST_REVERSE:
         psState->m_dwControls |= 0x20;
         if (bChase)
-            g_pScene->m_pcChaseView->m_fDistSpeed = 720.0f;
+            g_pcScene->m_pcChaseView->m_fDistSpeed = 720.0f;
         break;
     case ACTION_SKEW_UP:
         psState->m_dwControls |= 0x400;
@@ -699,7 +701,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey)
         psState->m_dwControls |= 0x200;
         break;
     }
-    if (bTurned && g_pScene->IsPilotOn())
-        g_pScene->SetPilotTarget(0);
+    if (bTurned && g_pcScene->IsPilotOn())
+        g_pcScene->SetPilotTarget(0);
 
 }

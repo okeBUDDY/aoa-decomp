@@ -1,9 +1,10 @@
 // CDeathStats: the players' scores (0x495cb0-0x495eb7). Its log text calls it
 // CScoreHdlr; the original file name is not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/Compress.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
+#include "Compress.hpp"
 
 // FUNCTION: 0x495cb0 ??0CDeathStats@@QAE@MMM@Z
 CDeathStats::CDeathStats(float fRating1, float fRating2, float fRating3)

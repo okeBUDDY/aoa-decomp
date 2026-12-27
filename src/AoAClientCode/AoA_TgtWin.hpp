@@ -8,15 +8,15 @@
 #include <math.h>
 #include <windows.h>
 #include <d3d.h>
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
-#include "../GfxCode/GfxSlider.hpp"
-#include "../GfxCode/GfxDropList.hpp"
+#include "VarArray.hpp"
+#include "Point.hpp"
+#include "PtrDList.hpp"
+#include "GfxColor.hpp"
+#include "GfxMatrix.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinBtn.hpp"
+#include "GfxSlider.hpp"
+#include "GfxDropList.hpp"
 
 class CGameShip;
 class CGfxTgtBracket;
@@ -56,7 +56,7 @@ public:
     enum { ceNumBtns = 1, ceNumShapes = 11 };
 
     CAoATgtWin();                                               // 0x41a2f0
-    virtual ~CAoATgtWin() {}                                    // slot 0 0x41a950 (0x41a930 deleting)
+    virtual ~CAoATgtWin();                                    // slot 0 0x41a950 (0x41a930 deleting)
     virtual bool Unknown4();                                    // slot 4 0x41b390
     virtual bool ClearDirty();                                  // slot 5 0x41b5d0
     virtual void Write(CDataStream& rcStream);                  // slot 8 0x41ab50
@@ -68,7 +68,10 @@ public:
     virtual void Unknown33(unsigned long dwArg);                // slot 33 0x41ca40
 
     // IDropListNotify: the shapes a target can be marked with
+    virtual void OnHover(unsigned long dwTag, SDropItem* pcItem);       // 0x565840 (folded, also the next)
+    virtual void OnLeave(unsigned long dwTag, SDropItem* pcItem);
     virtual void OnDown(unsigned long dwTag, SDropItem* pcItem);        // 0x41d6c0
+    virtual void OnUp(unsigned long dwTag, SDropItem* pcItem);          // 0x565840 (folded)
     virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);   // 0x41d790
     virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);    // 0x41d880
     virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);      // 0x41d900
@@ -80,7 +83,7 @@ public:
     virtual void OnPress(unsigned long dwTag);                  // 0x41d9a0
     virtual void OnRelease(unsigned long dwTag);                // 0x41d9c0
     // IGfxSliderNotify
-    virtual void OnChange(unsigned long dwTag, int iPos) {}     // 0x565840 (folded)
+    virtual void OnChange(unsigned long dwTag, int iPos);       // 0x565840 (folded)
 
     void SetIndex(int iWindow) { m_iWindow = iWindow; }
     void Enable(bool bOn);                                      // 0x41ab20 the 3D view

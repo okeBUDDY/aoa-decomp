@@ -63,8 +63,8 @@ public:
         m_cPending.SetUnique(true);
     }
     virtual ~CClassLinker() { RemoveView(NULL); }              // slot 0
-    virtual void Unknown1(CClassView*);                         // slot 1 0x44e7f0
-    virtual void Unknown2(CClassView*);                         // slot 2 0x44e7f0
+    virtual void Unknown1(CClassView*) {}                       // slot 1 0x44e7f0
+    virtual void Unknown2(CClassView*) {}                       // slot 2 0x44e7f0
 
     // slot 3 (0x4b4c60, original ..\..\Src\UtilCode\ClassLinker.hpp):
     // drop one view, or every view when pcView is NULL

@@ -5,8 +5,8 @@
 #ifndef TIMEWINDX_HPP
 #define TIMEWINDX_HPP
 
-#include "../GfxCode/GfxWin.hpp"
-#include "../DirectXCode/DxFVF.hpp"
+#include "GfxWin.hpp"
+#include "DxFVF.hpp"
 
 class CDxTextMgr;
 

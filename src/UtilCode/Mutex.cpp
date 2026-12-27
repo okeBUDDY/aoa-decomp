@@ -5,6 +5,10 @@
 #include "Mutex.hpp"
 #include "Random.hpp"
 
+// The utility library's own random number source. Its initializer is the inlined
+// constructor and stands just in front of CMutex, the only one that uses it.
+// FUNCTION: 0x56c2f0
+CRandom g_cRandom;                  // 0x608d60
 
 // FUNCTION: 0x56c520
 CMutex::CMutex()

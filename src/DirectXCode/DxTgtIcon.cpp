@@ -1,13 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtIcon.cpp"
 // The marks around the targets in the view (original:
 // D:\dv\aoa\src\DirectXCode\DxTgtIcon.cpp, 0x5561e0-0x557da2).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/TargetWindow.hpp"
-#include "../GfxCode/GfxMesh.hpp"
-#include "../GfxCode/GfxDummy.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoA_DispMgr.hpp"
+#include "TargetWindow.hpp"
+#include "GfxMesh.hpp"
+#include "GfxDummy.hpp"
 #include "DxTgtIcon.hpp"
 
 extern CGfxList g_cGfxList;             // 0x607bd0
@@ -69,11 +72,11 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
         m_cTexts.SetSize(ceWindowCount);
         for (i = 0; i < m_cTexts.GetCount(); i++)
         {
-            CDxTextMgr* pcMgr = g_pDx7Api->m_pTextMgr;
+            CDxTextMgr* pcMgr = g_pcGfx->m_pTextMgr;
             m_cTexts[i] = pcMgr->CreateText("0", 0, 0, 16);
         }
     }
-    CGameSelf* pcSelf = g_pGame->GetSelf();
+    CGameSelf* pcSelf = g_pcWorld->GetSelf();
     CGameShip* pcChased;
     if (pcSelf->m_bChaseTarget)
         pcChased = pcSelf->m_pTarget;
@@ -89,7 +92,7 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
             if (psMark->m_iWindow >= 0)
             {
                 SRect* prc = &m_arcMarks[psMark->m_iWindow];
-                if (!psMark->m_pcItem->GetScreenRect(prc, &vPos, &g_pDx7Api->m_cView))
+                if (!psMark->m_pcItem->GetScreenRect(prc, &vPos, &g_pcGfx->m_cView))
                     continue;
                 prc->left -= 18;
                 prc->right += 18;
@@ -114,7 +117,7 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
         if (psMark->m_iWindow >= 0 && psMark->m_pcShip->m_dwNetId != dwChasedId)
             AddArrow(psMark);
     }
-    CArenaInfo* pcArena = g_pGame->m_pcArena;
+    CArenaInfo* pcArena = g_pcWorld->m_pcArena;
     for (i = 0; i < ceWindowCount; i++)
     {
         CGameShip* pcShip = pcArena->GetEntry((BYTE)i);
@@ -127,15 +130,15 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
                 CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
                 if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy)
                 {
-                    CGameSelf* pcOwn = g_pGame->GetSelf();
-                    CDx7Api::SView* psView = &g_pDx7Api->m_cView;
+                    CGameSelf* pcOwn = g_pcWorld->GetSelf();
+                    CDx7Api::SView* psView = &g_pcGfx->m_cView;
                     m_acRings[i].Update(psView, (CFrame*)pcItem->GetWorldMatrix());
                     m_asLeads[i].Clear();
                     CGfxItemBase* pcOwnItem = (CGfxItemBase*)pcOwn->m_pLabel;
                     m_cPredictor.Predict(&m_asLeads[i], pcOwnItem, pcItem, (float)((CShipSystems*)pcOwn->m_pcSystems)->Update());
                     CVector vPos = *(CVector*)pcItem->GetWorldPos();
-                    vPos -= *(CVector*)&g_pDx7Api->m_cView.m_vPos;
-                    ((CFrame*)&g_pDx7Api->m_cView.m_cFrame.m_vRight)->TransformBack(&vPos);
+                    vPos -= *(CVector*)&g_pcGfx->m_cView.m_vPos;
+                    ((CFrame*)&g_pcGfx->m_cView.m_cFrame.m_vRight)->TransformBack(&vPos);
                     float fZoom = m_pcTarget->m_fViewDist / vPos.z;
                     vPos.x *= fZoom;
                     vPos.y *= fZoom;
@@ -156,14 +159,14 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
 void CDxTgtIcon::AddAttacker(SShipMark* psMark, SGfxPoint* pvPos)
 {
     CGameShip* pcShip = psMark->m_pcShip;
-    float fSize = pcShip->m_pLabel->m_fUnk164 * g_pDx7Api->m_c3DSurface.m_fViewDist / (unsigned int)psMark->m_iDist;
+    float fSize = pcShip->m_pLabel->m_fRadius * g_pcGfx->m_c3DSurface.m_fViewDist / (unsigned int)psMark->m_iDist;
     if (fSize <= 21.0f)
     {
         if (fSize > 25.0f)
             fSize = 25.0f;
         else if (fSize < 12.0f)
             fSize = 12.0f;
-        DWORD dwColor = 0xff0000 + (g_pGame->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker ? 0xff : 0);
+        DWORD dwColor = 0xff0000 + (g_pcWorld->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker ? 0xff : 0);
         WORD wFirst = g_cGfxList.Enable(true);
         float fTop = pvPos->y - fSize - 4.0f;
         float fY = ROUND(fTop);
@@ -366,7 +369,7 @@ void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
 // FUNCTION: 0x5573b0 ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
 void CDxTgtIcon::AddArrow(SShipMark* psMark)
 {
-    CGameShipLabel* pcLabel = psMark->m_pcShip->m_pLabel;
+    CGfxObj* pcLabel = psMark->m_pcShip->m_pLabel;
     int iWindow = psMark->m_iWindow;
     if (iWindow < 0 || iWindow >= ceWindowCount)
         return;
@@ -383,7 +386,7 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     {
         // on an ellipse around the middle, a wider one for each window
         SGfxPoint vWay;
-        vWay = *(SGfxPoint*)&pcLabel->m_fScreenX;
+        vWay = *(SGfxPoint*)&pcLabel->m_fViewX;
         float fWidth = iWindow * 6 + 96.0f;
         float fHeight = iWindow * 6 + 69.0f;
         float fSlope = vWay.y / vWay.x;
@@ -407,8 +410,8 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     {
         // the arrow, in the ship's color
         CVector vMid;
-        vMid.x = (int)(g_pDx7Api->m_uWidth >> 1) + vOn.x;
-        vMid.y = (int)(g_pDx7Api->m_uHeight >> 1) + vOn.y;
+        vMid.x = (int)(g_pcGfx->m_uWidth >> 1) + vOn.x;
+        vMid.y = (int)(g_pcGfx->m_uHeight >> 1) + vOn.y;
         pcTriangles->SetVertexRHW(iFirst, vMid.x + vStep.x, vMid.y + vStep.y, 0.0f, 1.0f);
         pcTriangles->SetVertexRHW(iFirst + 1, vMid.x + vStep.y, vMid.y - vStep.x, 0.0f, 1.0f);
         pcTriangles->SetVertexRHW(iFirst + 2, vMid.x - vStep.y, vMid.y + vStep.x, 0.0f, 1.0f);
@@ -438,7 +441,7 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
         POINT pt;
         pt.x = (int)(fText * vStep.x + vEnd.x) - 5;
         pt.y = (int)(fText * vStep.y + vEnd.y) - 8;
-        g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1, dwColor | 0xff000000,
+        g_pcGfx->m_pTextMgr->PlaceNumber(0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1, dwColor | 0xff000000,
             16, &pt, true, 0);
     }
 }
@@ -446,7 +449,7 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
 // FUNCTION: 0x5577b0 ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
 void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
 {
-#line 775 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtIcon.cpp"
+#line 775
     AOA_ASSERT(pcTarget);
     m_pcTarget = pcTarget;
     Load(ICON_TEXTURE, true);
@@ -501,13 +504,13 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
 // FUNCTION: 0x557c60 ?Draw@CDxTgtIcon@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice)
 {
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
-    g_pDx7Api->m_pImageMgr->Unknown534390();
+    g_pcGfx->m_pImageMgr->Unknown534390();
     g_cGfxList.DrawCount(piDevice, -1, 0, (DWORD)-1);
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
     {

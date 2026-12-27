@@ -1,5 +1,6 @@
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "DxLight.hpp"
 
 unsigned long CDxLight::s_dwNextIndex = 1;
@@ -92,8 +93,8 @@ void CDxLight::Apply()
     SetF(m_sLight.dvAttenuation1, m_sUnk234.m_fUnk4);
     SetF(m_sLight.dvAttenuation2, m_sUnk234.m_fUnk8);
     SetCone(m_sLight.dvTheta, m_sLight.dvPhi, m_sData.m_fInner, m_sData.m_fOuter);
-    if (g_pDx7Api && g_pDx7Api->GetDev())
-        g_pDx7Api->GetDev()->SetLight(m_dwIndex, &m_sLight);
+    if (g_pcGfx && g_pcGfx->GetDev())
+        g_pcGfx->GetDev()->SetLight(m_dwIndex, &m_sLight);
 }
 
 CDxLightMgr::CDxLightMgr()

@@ -4,20 +4,15 @@
 #ifndef SHIPSYSBARFRAME_HPP
 #define SHIPSYSBARFRAME_HPP
 
-#include "../GfxCode/GfxTxtWin.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
+#include "GfxTxtWin.hpp"
+#include "GfxWinBtn.hpp"
 #include "ShipSysBar.hpp"
 
 // A small arrow button.
 class CShipSysArrowBtn : public CGfxWinBtn                      // 0x198 bytes, vtable 0x594bf8
 {
 public:
-    CShipSysArrowBtn(const CStr& rcName, bool bUp)
-    {
-        Init();
-        m_cText = rcName.Str();
-        m_bUp = bUp;
-    }
+    CShipSysArrowBtn(const CStr& rcName, bool bUp);
     void SetToggle(bool b) { m_bToggle = b; }
     void SetRepeat(bool b) { m_bRepeat = b; }
     virtual void Init();                                        // slot 1 0x42b920
@@ -33,11 +28,7 @@ public:
 class CShipSysText : public CGfxTxtWin                          // 0x188 bytes, vtable 0x594ca0
 {
 public:
-    CShipSysText(const CStr& rcName)
-    {
-        Init();
-        m_cText = rcName.Str();
-    }
+    CShipSysText(const CStr& rcName);
     virtual void Init();                                        // slot 1 0x42c410
     virtual bool Unknown4();                                    // slot 4 0x42c520 draws the border
     virtual bool ClearDirty();                                  // slot 5 0x42c830
@@ -73,7 +64,7 @@ public:
     };
 
     CShipSysBarFrame(CShipSystem* pcSystem);                    // 0x42c8a0
-    virtual ~CShipSysBarFrame() {}                              // 0x42cc10
+    virtual ~CShipSysBarFrame();                              // 0x42cc10
     virtual bool Unknown4();                                    // slot 4 0x42d380 draws the focus frame
     virtual bool ClearDirty();                                  // slot 5 0x42d680
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42d7d0

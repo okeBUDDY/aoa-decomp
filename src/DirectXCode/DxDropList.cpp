@@ -1,9 +1,10 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The Direct3D drop-down list (DirectXCode, 0x523ed0-0x52462f; no assert names
 // the file).
-#include "../UtilCode/NoThrowDelete.hpp"
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include <memory>     // not used here; the copies of the destructors at the end come from AoA_Scene.obj, which has it
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "DxWin.hpp"
 #include "Dx7Api.hpp"
 
@@ -130,11 +131,11 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
     if (!m_bVisible)
         return;
 
-    CDxRenderStates& rcRenderStates = g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
     rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    CDxStageStates& rcStageStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+    CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
     rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     rcStageStates.Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -152,7 +153,7 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
         m_cBlock.Draw(piDevice);
         m_cBlock.Hide(m_iBlock);
     }
-    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     m_cTable.Draw(piDevice);
     if (m_cTable.m_bVisible && m_bHover)
         m_cBlock.Show(m_iHoverBlock);
@@ -160,10 +161,10 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
         m_cBlock.Show(m_iPictureBlock);
     if (m_bUnk11a)
     {
-        g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+        g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
         m_cEdit.Draw(piDevice);
     }
-    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     m_cBlock.Draw(piDevice);
 }
 // FUNCTION: 0x449d80 ??1CDxDropList@@UAE@XZ

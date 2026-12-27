@@ -232,23 +232,6 @@ public:
     {
         RemoveAll();
     }
-
-    // delete every node (each node unlinks itself in its virtual dtor)
-    void RemoveAll()
-    {
-        while (m_pcLastNode != NULL)
-            m_pcLastNode->DeleteNode();
-#line 591
-        AOA_ASSERT(m_uNodeCount == 0);
-        AOA_ASSERT(m_pcFirstNode == NULL);
-        AOA_ASSERT(m_pcLastNode == NULL);
-    }
-
-    CNode* GetFirstNode() const { return m_pcFirstNode; }
-    unsigned int GetCount() const { return m_uNodeCount; }
-    CNode* GetLastNode() const { return m_pcLastNode; }
-    bool HasUniqueIDs() const { return m_bUnk; }
-
     void SetUnique(bool b) { m_bUnk = b; }
     CNode* FindNode(D* pcItem)
     {
@@ -257,7 +240,6 @@ public:
                 return pcNode;
         return 0;
     }
-
     CNode* FindNodeByID(const unsigned long& rdwNodeID)
     {
         for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -265,22 +247,6 @@ public:
                 return pcNode;
         return 0;
     }
-
-    CNode* Add(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem);
-    CNode* Add(D* pcItem, bool bOwnsItem);
-    // Add, returning the item its node holds
-    D* AddItem(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem)
-    {
-        return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
-    }
-    // a new item that the list owns
-    CNode* AddNew() { return Add(new D, true); }
-    D* AddItem(D* pcItem, bool bOwnsItem)       // 0x4c97d0; the local keeps it a call there
-    {
-        CNode* pcNode = Add(pcItem, bOwnsItem);
-        return pcNode->m_pcItem;
-    }
-
     // node uIndex or its item, NULL past the end (placeholder names)
     CNode* GetNodeAt(unsigned int uIndex)       // 0x422490
     {
@@ -306,60 +272,82 @@ public:
         }
         return NULL;
     }
+    // add an item under a node ID; with m_bUnk set an existing node for the same
+    // ID is replaced
+    CNode* Add(D* pcItem, const unsigned long& rcID, bool bOwnsItem)
+    {
+#line 382
+        AOA_ASSERT(pcItem);
+        if (m_bUnk)
+        {
+            CNode* pcNode = FindNode(pcItem);
+            if (pcNode)
+            {
+#line 396
+                AOA_ASSERT(pcNode->GetNodeID() == rcID);
+                return pcNode;
+            }
+            CNode* pcOld = FindNodeByID(rcID);
+            if (pcOld)
+                delete pcOld;
+        }
+        CNode* pcNode = new CNode(this, pcItem, &rcID);
+#line 415
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        pcNode->m_bOwnsItem = bOwnsItem;
+        return m_pcLastNode;
+    }
+    CNode* Add(D* pcItem, bool bOwnsItem)
+    {
+#line 430
+        AOA_ASSERT(pcItem);
+        if (m_bUnk)
+        {
+            CNode* pcFound = FindNode(pcItem);
+            if (pcFound)
+            {
+                pcFound->m_bOwnsItem |= bOwnsItem;
+                return pcFound;
+            }
+        }
+        CNode* pcNode = new CNode(this, pcItem);
+#line 448
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        pcNode->m_bOwnsItem = bOwnsItem;
+        return m_pcLastNode;
+    }
+    // Add, returning the item its node holds
+    D* AddItem(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem)
+    {
+        return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
+    }
+    D* AddItem(D* pcItem, bool bOwnsItem)       // 0x4c97d0; the local keeps it a call there
+    {
+        CNode* pcNode = Add(pcItem, bOwnsItem);
+        return pcNode->m_pcItem;
+    }
+    // a new item that the list owns
+    CNode* AddNew() { return Add(new D, true); }
+    // delete every node (each node unlinks itself in its virtual dtor)
+    void RemoveAll()
+    {
+        while (m_pcLastNode != NULL)
+            m_pcLastNode->DeleteNode();
+#line 591
+        AOA_ASSERT(m_uNodeCount == 0);
+        AOA_ASSERT(m_pcFirstNode == NULL);
+        AOA_ASSERT(m_pcLastNode == NULL);
+    }
+    CNode* GetFirstNode() const { return m_pcFirstNode; }
+    unsigned int GetCount() const { return m_uNodeCount; }
+    CNode* GetLastNode() const { return m_pcLastNode; }
+    bool HasUniqueIDs() const { return m_bUnk; }
 
     CNode*           m_pcFirstNode;     // +0x00
     CNode*           m_pcLastNode;      // +0x04
     unsigned int m_uNodeCount;      // +0x08
     bool         m_bUnk;            // +0x0c (list of data nodes: one node per item)
 };
-
-// add an item under a node ID; with m_bUnk set an existing node for the same
-// ID is replaced
-template <class D>
-CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, const unsigned long& rcID, bool bOwnsItem)
-{
-#line 382
-    AOA_ASSERT(pcItem);
-    if (m_bUnk)
-    {
-        CNode* pcNode = FindNode(pcItem);
-        if (pcNode)
-        {
-#line 396
-            AOA_ASSERT(pcNode->GetNodeID() == rcID);
-            return pcNode;
-        }
-        CNode* pcOld = FindNodeByID(rcID);
-        if (pcOld)
-            delete pcOld;
-    }
-    CNode* pcNode = new CNode(this, pcItem, &rcID);
-#line 415
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    pcNode->m_bOwnsItem = bOwnsItem;
-    return m_pcLastNode;
-}
-
-template <class D>
-CPtrDNode<D>* CPtrDataList<D>::Add(D* pcItem, bool bOwnsItem)
-{
-#line 430
-    AOA_ASSERT(pcItem);
-    if (m_bUnk)
-    {
-        CNode* pcFound = FindNode(pcItem);
-        if (pcFound)
-        {
-            pcFound->m_bOwnsItem |= bOwnsItem;
-            return pcFound;
-        }
-    }
-    CNode* pcNode = new CNode(this, pcItem);
-#line 448
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    pcNode->m_bOwnsItem = bOwnsItem;
-    return m_pcLastNode;
-}
 
 // The same node with an ID of any type; the original has one template for both.
 template <class D, class ID>
@@ -467,55 +455,49 @@ public:
         CNode* pcNode = FindNodeByID(rcID);
         return pcNode ? pcNode->m_pcItem : NULL;
     }
-    CNode* Add(D* pcItem, const ID& rcID, bool bOwnsItem);
-    CNode* Add(D* pcItem, bool bOwnsItem);
-};
-
-template <class D, class ID>
-CPtrIDNode<D, ID>* CPtrIDList<D, ID>::Add(D* pcItem, const ID& rcID, bool bOwnsItem)
-{
-    CNode* pcNode;
+    CNode* Add(D* pcItem, const ID& rcID, bool bOwnsItem)
+    {
+        CNode* pcNode;
 #line 382
-    AOA_ASSERT(pcItem);
-    if (HasUniqueIDs())
-    {
-        pcNode = FindNode(pcItem);
-        if (pcNode)
+        AOA_ASSERT(pcItem);
+        if (HasUniqueIDs())
         {
+            pcNode = FindNode(pcItem);
+            if (pcNode)
+            {
 #line 396
-            AOA_ASSERT(pcNode->GetNodeID() == rcID);
-            return pcNode;
+                AOA_ASSERT(pcNode->GetNodeID() == rcID);
+                return pcNode;
+            }
+            pcNode = FindNodeByID(rcID);
+            if (pcNode)
+                delete pcNode;
         }
-        pcNode = FindNodeByID(rcID);
-        if (pcNode)
-            delete pcNode;
-    }
-    pcNode = new CNode(this, pcItem, &rcID);
+        pcNode = new CNode(this, pcItem, &rcID);
 #line 415
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    pcNode->m_bOwnsItem = bOwnsItem;
-    return m_pcLastNode;
-}
-
-template <class D, class ID>
-CPtrIDNode<D, ID>* CPtrIDList<D, ID>::Add(D* pcItem, bool bOwnsItem)
-{
-#line 430
-    AOA_ASSERT(pcItem);
-    if (m_bUnk)
-    {
-        CNode* pcFound = FindNode(pcItem);
-        if (pcFound)
-        {
-            pcFound->m_bOwnsItem |= bOwnsItem;
-            return pcFound;
-        }
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        pcNode->m_bOwnsItem = bOwnsItem;
+        return m_pcLastNode;
     }
-    CNode* pcNode = new CNode(this, pcItem);
+    CNode* Add(D* pcItem, bool bOwnsItem)
+    {
+#line 430
+        AOA_ASSERT(pcItem);
+        if (m_bUnk)
+        {
+            CNode* pcFound = FindNode(pcItem);
+            if (pcFound)
+            {
+                pcFound->m_bOwnsItem |= bOwnsItem;
+                return pcFound;
+            }
+        }
+        CNode* pcNode = new CNode(this, pcItem);
 #line 448
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    pcNode->m_bOwnsItem = bOwnsItem;
-    return m_pcLastNode;
-}
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        pcNode->m_bOwnsItem = bOwnsItem;
+        return m_pcLastNode;
+    }
+};
 
 #endif

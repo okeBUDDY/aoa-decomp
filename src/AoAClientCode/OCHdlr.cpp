@@ -1,6 +1,7 @@
 // Outerchange request/reply handler (COCHdlr). The obj sits between
 // OCHangerDlg.cpp and OCNameSearch.cpp; its file name is a placeholder.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "OCHdlr.hpp"
 
 // FUNCTION: 0x4747e0 ??0COCHdlr@@QAE@XZ

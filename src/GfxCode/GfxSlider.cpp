@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxSlider.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Scroll bar / slider window (original: D:\dv\aoa\src\GfxCode\GfxSlider.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
 #include "WinMgr.hpp"
 #include "GfxSlider.hpp"
 
@@ -179,45 +181,6 @@ int CGfxSlider::ThumbToPos()
     return m_iPos;
 }
 
-// FUNCTION: 0x4ebe30
-void CGfxSlider::SetPos(int iPos, bool bNotify)
-{
-    if (iPos == m_iPos)
-        return;
-    if (iPos > m_iMax)
-        iPos = m_iMax;
-    else if (iPos < m_iMin)
-        iPos = m_iMin;
-    m_iPos = iPos;
-    int iRange;
-    if (m_bVertical)
-    {
-        iRange = m_iMax - m_iPage - m_iMin;
-        if (iRange <= 0)
-        {
-            iPos = m_iMin;
-            iRange = 1;
-        }
-        m_cThumb.SetScreenPos(m_cThumb.m_rcWin.left,
-            (m_cThumb.m_rcLimits.GetHeight() * (iPos - m_iMin) + (iRange >> 1)) / iRange + m_cThumb.m_rcLimits.top, true);
-        if (bNotify && m_pcNotify)
-            m_pcNotify->OnChange(m_cThumb.m_dwTag, m_iPos);
-    }
-    else
-    {
-        iRange = m_iMax - m_iPage - m_iMin;
-        if (iRange <= 0)
-        {
-            iPos = m_iMin;
-            iRange = 1;
-        }
-        m_cThumb.SetScreenPos((m_cThumb.m_rcLimits.GetWidth() * (iPos - m_iMin) + (iRange >> 1)) / iRange + m_cThumb.m_rcLimits.left,
-            m_cThumb.m_rcWin.top, true);
-        if (bNotify && m_pcNotify)
-            m_pcNotify->OnChange(m_cThumb.m_dwTag, m_iPos);
-    }
-}
-
 // FUNCTION: 0x4eb940
 void CGfxSlider::Unknown17(CGfxWinBase* pcChild, int, int)
 {
@@ -254,6 +217,7 @@ bool CGfxSlider::ClearDirty()
     return true;
 }
 
+#line 271
 // FUNCTION: 0x4ebc70
 void CGfxSlider::SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify)
 {
@@ -300,6 +264,45 @@ void CGfxSlider::SetHasHover(bool bUp, bool bThumb, bool bDown)
     {
         m_cThumb.m_bDirty = true;
         m_cThumb.m_bHasHover = bThumb;
+    }
+}
+
+// FUNCTION: 0x4ebe30
+void CGfxSlider::SetPos(int iPos, bool bNotify)
+{
+    if (iPos == m_iPos)
+        return;
+    if (iPos > m_iMax)
+        iPos = m_iMax;
+    else if (iPos < m_iMin)
+        iPos = m_iMin;
+    m_iPos = iPos;
+    int iRange;
+    if (m_bVertical)
+    {
+        iRange = m_iMax - m_iPage - m_iMin;
+        if (iRange <= 0)
+        {
+            iPos = m_iMin;
+            iRange = 1;
+        }
+        m_cThumb.SetScreenPos(m_cThumb.m_rcWin.left,
+            (m_cThumb.m_rcLimits.GetHeight() * (iPos - m_iMin) + (iRange >> 1)) / iRange + m_cThumb.m_rcLimits.top, true);
+        if (bNotify && m_pcNotify)
+            m_pcNotify->OnChange(m_cThumb.m_dwTag, m_iPos);
+    }
+    else
+    {
+        iRange = m_iMax - m_iPage - m_iMin;
+        if (iRange <= 0)
+        {
+            iPos = m_iMin;
+            iRange = 1;
+        }
+        m_cThumb.SetScreenPos((m_cThumb.m_rcLimits.GetWidth() * (iPos - m_iMin) + (iRange >> 1)) / iRange + m_cThumb.m_rcLimits.left,
+            m_cThumb.m_rcWin.top, true);
+        if (bNotify && m_pcNotify)
+            m_pcNotify->OnChange(m_cThumb.m_dwTag, m_iPos);
     }
 }
 

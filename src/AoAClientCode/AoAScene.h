@@ -3,9 +3,9 @@
 #ifndef AOASCENE_H
 #define AOASCENE_H
 
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../DirectXCode/DxCenterAim.hpp"
+#include "VarArray.hpp"
+#include "PtrDList.hpp"
+#include "DxCenterAim.hpp"
 
 class CPlayerLoginInfo;
 struct SShipState;
@@ -13,11 +13,11 @@ struct SShipState;
 class CAoAGfx;                       // AoA_Gfx.hpp (included at the end)
 class CDx7Api;
 
-#include "../GfxCode/GameWndMgr.hpp"
+#include "GameWndMgr.hpp"
 
 #include "AoASceneParts.h"
 #include "AoA_PrefChange.hpp"
-#include "../AoAIncludeCode/GameView.hpp"
+#include "GameView.hpp"
 
 class CGammaWin;                     // GammaWin.hpp
 class CGfxTxtWin;                    // GfxTxtWin.hpp
@@ -35,7 +35,7 @@ public:
     virtual ~CAoAScene();
     void Fn455230(const char* pcA, const char* pcB, const char* pcC);   // 0x455230 (a client comm message)
     void Quit();                     // 0x450db0 starts the updater if there is an update (placeholder name)
-    void EndGame();                  // inline in AoA_SceneSetup.cpp (placeholder name)
+    void EndGame();                  // inline in AoA_Scene.cpp (placeholder name)
     void SaveSettings();             // 0x450f00 where the windows are (placeholder name)
     bool RecallShipSettings(int iConfig);   // 0x452d50 (name from its log text)
     bool SaveShipSettings();         // 0x452e80 (placeholder name)
@@ -43,14 +43,14 @@ public:
     bool SaveKeymaps();              // 0x453680 (placeholder name)
     bool LoadKeymaps();              // 0x4539d0 (placeholder name)
     // the name of the settings of a set of windows, for the size of the display
-    void GetConfigName(CStr& rcName, const char* pcWindows);    // inline in AoA_SceneSetup.cpp
+    void GetConfigName(CStr& rcName, const char* pcWindows);    // inline in AoA_Scene.cpp
 
     bool Frame();                    // 0x44d410: one frame tick, false = rebuild
     void DrawFlight();               // 0x44d690 m_pfnDraw while flying (placeholder name)
     void UpdateTime();               // 0x44bfc0
     bool UpdateActiveEntityList();   // 0x44c090 (name from its log text)
     // inline in AoA_Scene.cpp: moves the view and the ships (placeholder name)
-    void UpdateShips(class CGameSelf* pcSelf, class CGameShipLabel* pcLabel);
+    void UpdateShips(class CGameSelf* pcSelf, class CGfxObj* pcLabel);
     void ShowMessage(const char* pcText);    // 0x44eb70
     void ShowChat(int iFrom, class CTargetFilter* pcTarget, const char* pcText);    // 0x44ecc0 (placeholder name)
     void AddEntity(SShipState* psState);     // 0x44ef80
@@ -82,8 +82,8 @@ public:
     void SaveKeymap(int iConfig);   // 0x453580 (name from its message; 0 when the control settings close)
     // Turning m_bUnk1b6 on stops the turn and resets the guns; off recentres the cursor.
     void SetUnk1b6(bool bOn);        // 0x44f230
-    void StoreShipSettings(int iConfig);     // inline in AoA_SceneSetup.cpp (name from its message)
-    void RecallKeymap(int iConfig);  // inline in AoA_SceneSetup.cpp (name from its log text)
+    void StoreShipSettings(int iConfig);     // inline in AoA_Scene.cpp (name from its message)
+    void RecallKeymap(int iConfig);  // inline in AoA_Scene.cpp (name from its log text)
     bool LoadShipSettings();         // 0x4532f0 (name from its log text)
     void Fn44f730();                 // 0x44f730 m_pfnUnk18 while flying
     void StationGameLoop();          // 0x44dde0 (name from its log text)
@@ -117,13 +117,13 @@ public:
     void EndWakeupTimer();           // 0x454cc0 (name from its log text)
 
     // the windows and displays that the scene owns (placeholder names)
-    CGfxTxtWin& GetEntry(int iEntry);         // inline in AoA_SceneSetup.cpp
+    CGfxTxtWin& GetEntry(int iEntry);         // inline in AoA_Scene.cpp
     CTgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
     CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
     CUserListDx* GetUserListDx() { return m_pcUserListDx; }
     CPointProjWin* GetPointProjWin() { return m_pcPointProjWin; }
     CGameWndMgr* GetWndMgr() { return m_pWndMgr; }
-    CPointProjection* GetPointProj() { return m_pcPointProj; }
+    CSpeedDisplay* GetSpeedDisplay() { return m_pcSpeedDisplay; }
     CDxMslDisplay* GetMslDisplay() { return m_pcMslDisplay; }
     bool IsUnk1ba() const { return m_bUnk1ba; }
 
@@ -132,7 +132,7 @@ public:
     void (CAoAScene::*m_pfnUnk18)();      // +0x018 (pointer to member, like m_pfnDraw)
     void (CAoAScene::*m_pfnDraw)();       // +0x020 draws the 3D view each frame
     DWORD        m_dwUnk28;               // +0x028
-    DWORD        m_dwLastTick;            // +0x02c g_pTimer time of the last frame
+    DWORD        m_dwLastTick;            // +0x02c g_pcTime time of the last frame
     DWORD        m_dwFrameTime;           // +0x030 ms since the last frame
     DWORD        m_dwFrameCount;          // +0x034 frames drawn
     DWORD        m_dwFps;                 // +0x038 frames per second
@@ -184,7 +184,7 @@ public:
     DWORD             m_dwUnk18c;         // +0x18c
     COptionsDisplay*  m_pcOptions;        // +0x190
     CJoyCfgWin*       m_pcJoyWin;         // +0x194
-    CPointProjection* m_pcPointProj;      // +0x198
+    CSpeedDisplay* m_pcSpeedDisplay;      // +0x198
     DWORD             m_dwUnk19c;         // +0x19c
     CDxMslDisplay*    m_pcMslDisplay;     // +0x1a0
     CPrefChange       m_cPrefs;           // +0x1a4 the display settings
@@ -203,7 +203,7 @@ public:
     void ResetHudDisplays();         // 0x450410 (name from its log text)
 };
 
-extern CAoAScene* g_pScene;          // 0x5e3524
+extern CAoAScene* g_pcScene;          // 0x5e3524
 // Shows pcText on the scene's message line if there is a scene (0x449cd0).
 void ShowSceneMessage(const char* pcText);
 // 0x449cf0 the timer of CAoAScene::StartWakeupTimer

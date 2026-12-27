@@ -5,14 +5,14 @@
 #ifndef GROUPCOMMWIN_HPP
 #define GROUPCOMMWIN_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
-#include "../GfxCode/GfxTxtWin.hpp"
-#include "../GfxCode/GdiFont.hpp"
-#include "../DirectXCode/DxSurface.hpp"
-#include "../AoAIncludeCode/TargetFilter.hpp"
+#include "VarArray.hpp"
+#include "GfxColor.hpp"
+#include "GfxWinBtn.hpp"
+#include "GfxWinTable.hpp"
+#include "GfxTxtWin.hpp"
+#include "GdiFont.hpp"
+#include "DxSurface.hpp"
+#include "TargetFilter.hpp"
 
 class CPrivateChatWin;
 
@@ -72,7 +72,7 @@ public:
         return m_cTable.AddColumn(rcName, iWidth * iChars);
     }
     CPrivateChatWin();                                          // 0x426430
-    virtual ~CPrivateChatWin() {}                               // 0x426a10
+    virtual ~CPrivateChatWin();                               // 0x426a10
     virtual void SetText(const char* pcText);                   // slot 2 0x426b40
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);                  // slot 3 0x426eb0
     virtual bool Unknown4();                                    // slot 4 0x427a60 draws the frame

@@ -1,3 +1,4 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyInfo.cpp"
 // Original: D:\dv\aoa\src\AoAIncludeCode\KeyInfo.cpp
 #include <string.h>
 #include "KeyInfo.hpp"

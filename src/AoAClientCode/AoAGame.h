@@ -1,14 +1,14 @@
-// The client's top-level game object (g_pGame) and the pieces of it the
+// The client's top-level game object (g_pcWorld) and the pieces of it the
 // front end reaches into. Class names are placeholders; the object is huge
 // (it embeds the world tables), so most of it is still unrecovered.
 #ifndef AOAGAME_H
 #define AOAGAME_H
 
-#include "../UtilCode/SockAddr.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "SockAddr.hpp"
+#include "Str.hpp"
+#include "Dx7Api.hpp"
+#include "GfxMatrix.hpp"
+#include "Rect.hpp"
 
 class CGameShip;
 class CGameSelf;
@@ -51,7 +51,7 @@ public:
     BYTE           m_abUnk1e4[0x88];        // +0x1e4
 };
 
-#include "../AoAIncludeCode/Params.hpp"
+#include "Params.hpp"
 
 // Round trip times of a peer (the first 0x30 bytes of CGameNet). Placeholder.
 class CPingStats
@@ -190,13 +190,6 @@ public:
     DWORD     m_dwUnk5a8;                   // +0x5a8
 };
 
-// An object the game hands out by id (0x4a7c90). Placeholder.
-class CGameObj
-{
-public:
-    void SetName(const char* pcName, bool bArg);    // 0x49eb10
-};
-
 // The local player object (packed: the id at +0x87 is unaligned).
 #pragma pack(push, 1)
 class CGamePlayer
@@ -239,17 +232,6 @@ public:
 };
 #pragma pack(pop)
 
-// A ship's 3D model (label +0x2c). Placeholder.
-class CShipModel
-{
-public:
-    CFrame* GetFrame() { return &m_cFrame; }
-    void SetMatrix(CMatrix* pcMatrix, int iArg);    // 0x4fafd0
-
-    BYTE        m_abUnrecovered[0x4c];
-    CModelFrame m_cFrame;               // +0x4c
-};
-
 template <class T, class ID> class CLinkIDNode;     // LinkList.hpp
 
 // Records gunshot hits for the HUD (two instances in CAoAGame). The original's
@@ -268,89 +250,9 @@ public:
     BYTE  m_abHits[HITLOG_MAX];         // +0x4e6
 };
 
-// The object a ship hands out as its label: name and model. Placeholder.
-// A graphics object fixed to a ship's (0x50fad0's class). Placeholder.
-class CGfxAttachment
-{
-public:
-    void Unknown4f9320(bool bArg);             // 0x4f9320 the base class's
-    void SetSize(int iSize);                   // 0x50fad0 (placeholder name)
+class CGfxObj;                      // GfxObj.hpp
 
-    BYTE       m_abUnrecovered[0x20];
-    CStr       m_cName;                        // +0x20
-    CShipModel m_cModel;                       // +0x2c
-    BYTE       m_abUnrecovered2[0x14c];        // +0xfc
-    int        m_iKind;                        // +0x248
-};
-
-class CGameShipLabel
-{
-public:
-    CGameShipLabel();                          // 0x503b00
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual ~CGameShipLabel();                 // slot 3
-    void Reset();                              // 0x504260 (placeholder name)
-    void Create(void* pvGfx);                  // 0x505b50 from CResMgr::Load's result (placeholder name)
-    // hides or shows the label (placeholder names)
-    void SetVisible(int iArg);                 // 0x4f9ac0
-    void Project(CShipModel* pcViewer, CDx7Api::SView* pView, int iSelf);   // 0x5045d0
-    // Draws the label for pcViewer at a scale from the view distance.
-    void DrawLabel(CShipModel* pcViewer, int iViewDist, POINT* pptCenter);  // 0x504920
-    void Unknown4f9320(bool bArg);             // 0x4f9320
-    CFrame* GetWorldFrame();                   // 0x4f9660 the model frame in world space (cached)
-    D3DVECTOR* GetWorldDir();                  // 0x4f96c0
-    const CVector& GetWorldDirRef() { return *(CVector*)GetWorldDir(); }
-    D3DVECTOR* GetWorldPos();                  // 0x4f95d0
-    void SetPos(float fX, float fY, float fZ); // 0x4f9a60 (placeholder name)
-    void SetUnk254(float fArg);                // 0x504570 also keeps the bounds' present values
-
-    float GetUnk164() const { return m_fUnk164; }
-    const CVector& GetVelocityRef() const { return (const CVector&)m_vVelocity; }
-    float GetUnk168() const { return m_fUnk168; }
-    void SetLinked(bool bLinked) { m_bLinked = bLinked; }
-    // The graphics object starts with a life linker.
-    class CLifeLinker* GetLinker() { return (class CLifeLinker*)this; }
-
-    BYTE       m_abUnrecovered[0x1c];   // +0x04
-    CStr       m_cName;                 // +0x20
-    CShipModel m_cModel;                // +0x2c (frame position at +0xac)
-    D3DVECTOR  m_vVelocity;             // +0xfc
-    BYTE       m_abUnrecovered2[8];     // +0x108
-    float      m_fTail;                 // +0x110 how far behind it its trail starts (placeholder name)
-    BYTE       m_abUnrecovered9[0x3c];  // +0x114
-    bool       m_bHittable;             // +0x150 gunshots test it (always for the own ship)
-    bool       m_bLinked;               // +0x151 set on the own label's linked labels during a gunshot update
-    BYTE       m_bUnk152;               // +0x152
-    bool       m_bInView;               // +0x153
-    bool       m_bInRange;              // +0x154
-    BYTE       m_abUnrecovered3[3];
-    D3DVECTOR  m_vUnk158;               // +0x158 the way to it from the viewer
-    float      m_fUnk164;               // +0x164 (the gunshot score treats 500 as a limit)
-    float      m_fUnk168;               // +0x168 distance used instead of the frame position
-    float      m_fUnk16c;               // +0x16c
-    BYTE       m_abUnrecovered4[8];     // +0x170
-    float      m_fDepth;                // +0x178
-    float      m_fScreenRadius;         // +0x17c in pixels (placeholder name)
-    BYTE       m_abUnrecovered10[0xb4]; // +0x180
-    // First node of a CLinkIDList of labels linked to this one (+0x234).
-    CLinkIDNode<CGameShipLabel, unsigned int>* m_pcLinkedFirst;
-    BYTE       m_abUnrecovered5[0xc];   // +0x238
-    CLinkIDNode<CGfxAttachment, unsigned int>* m_pcAttachments;     // +0x244 first node of another list
-    BYTE       m_abUnrecovered7[0xbc];  // +0x248
-    SRect      m_rcText;                // +0x304 its text on the screen (placeholder name)
-    POINT      m_ptScreen;              // +0x314 its position on the screen
-    float      m_fScreenX;              // +0x31c the way to it on the screen, from the middle (placeholder names)
-    float      m_fScreenY;              // +0x320
-    BYTE       m_abUnrecovered8[8];     // +0x324
-    float      m_fUnk32c;               // +0x32c
-    float      m_fUnk330;               // +0x330
-    float      m_fUnk334;               // +0x334
-    BYTE       m_abUnrecovered6[4];     // +0x338 (0x33c in all)
-};
-
-#include "../AoADBaseCode/AoA_SceneObj.hpp"
+#include "AoA_SceneObj.hpp"
 #include "ChatListener.h"
 
 // Control bits in SShipState::m_dwControls.
@@ -726,7 +628,7 @@ public:
     // The station disables its message list and chat edit when this is false.
     virtual bool IsChatEnabled();       // slot 4
     virtual void Unknown5();            // slot 5, 0x49f030 predict the flight state
-    virtual void Unknown6();            // slot 6, 0x403850 empty
+    virtual void Unknown6() {}          // slot 6, 0x403850 empty
 
     void Fn49d070(DWORD dwArg);         // 0x49d070
     void SetChaseTarget(bool bOn);      // 0x49ce10 (placeholder name)
@@ -762,7 +664,7 @@ public:
 
     void Update(DWORD dwFrameTime);     // 0x49cea0
     void Update2(DWORD dwNow);          // 0x49d910
-    void Project(CGameSelf* pcViewer, CDx7Api::SView* pView, int iSelf);  // 0x49e180
+    void Project(CGameSelf* pcViewer, CDx7Api::SView* pView, bool bSelf);  // 0x49e180
     void Fn49eea0(CTeam* pcSelfTeam);   // 0x49eea0 after a team change
     void Fn49f1a0(bool bArg);           // 0x49f1a0
     void TakeDamage(float fDamage, float fScale);   // 0x49e1d0
@@ -772,7 +674,7 @@ public:
     // iNotify 1: through the game, which tells its views
     void SetName(const char* pcName, int iNotify);  // 0x49eb10
     void SetShieldPercent(float fPercent);          // 0x49f1c0 (placeholder name)
-    CGameShipLabel* GetLabel() const { return m_pLabel; }
+    CGfxObj* GetLabel() const { return m_pLabel; }
     int GetWindowMode() const { return m_iWindowMode; }
     float GetShield() const { return m_fShield; }
     float GetMaxShield() const { return m_fMaxShield; }
@@ -809,7 +711,7 @@ public:
     BYTE            m_abUnk186[2];
     CObjectSystems* m_pcSystems;        // +0x188
     DWORD           m_dwUnk18c;         // +0x18c
-    CGameShipLabel* m_pLabel;           // +0x190
+    CGfxObj* m_pLabel;           // +0x190
     SShipUnk194*    m_psUnk194;         // +0x194
     BYTE            m_bUnk198;          // +0x198
     bool            m_bUnk199;          // +0x199
@@ -1338,7 +1240,7 @@ struct SEnterPrivMode
 };
 #pragma pack(pop)
 
-#include "../AoADBaseCode/AoA_MissionData.hpp"
+#include "AoA_MissionData.hpp"
 
 // The missions on disk, read and written by name. The class name and
 // GetScenario are from its log messages; the other names are placeholders.
@@ -1456,7 +1358,7 @@ class CSpawnObjectHdlr
 {
 public:
     CSpawnObjectHdlr();                         // 0x4c49d0
-    ~CSpawnObjectHdlr();                        // 0x4c49e0
+    ~CSpawnObjectHdlr() { RemoveAll(); }
     void RemoveAll();                           // 0x4c49e0 (placeholder name)
     void Add(CGameShip* pcSpawner, const char* pcName, const char* pcType, float fX,
              float fY, float fZ, DWORD dwInterval);   // 0x4c4a20 (placeholder name)
@@ -1585,7 +1487,7 @@ struct STurretGroupStatus
 struct SAlliesTick
 {
     DWORD m_dwUnk00;                    // +0x00 always 0
-    DWORD m_dwTime;                     // +0x04 g_pTimer->m_dwNow
+    DWORD m_dwTime;                     // +0x04 g_pcTime->m_dwNow
 };
 
 // A player moved to another squad (placeholder layout).
@@ -1790,31 +1692,12 @@ public:
     // log text: "CAOAWorld::FindNewTeamLeader"; pcOld (if any) must be the leader
     void FindNewTeamLeader(CTeam* pcTeam, CGameShip* pcOld);    // 0x4b0ad0
     void SetAllAttitudesByTeam(CTeam* pcTeam);  // 0x4af4c0 the self ship changed team
-    CGameSelf* FindSelfByNetId(DWORD dwId)
+    // Ids 0x4000 and up live in a separate table.
+    CGameShip* GetShip(unsigned int uId)
     {
-        if (dwId != 0 && (dwId & NETID_SELF))
-            for (DWORD i = 0; i < m_ucGameType; i++)
-                if (m_acSelf[i].m_dwNetId == dwId)
-                    return &m_acSelf[i];
-        return NULL;
-    }
-    // The same through the accessors: some callers have this form (placeholder name).
-    CGameSelf* FindPlayer(DWORD dwId)
-    {
-        if (dwId == 0)
-            return NULL;
-        if (dwId & NETID_SELF)
-            for (DWORD i = 0; i < GetSelfCount(); i++)
-                if (m_acSelf[i].GetNetId() == dwId)
-                    return &m_acSelf[i];
-        return NULL;
-    }
-    CGameSelf* FindSelf(DWORD dwId)
-    {
-        for (DWORD i = 0; i < m_ucGameType; i++)
-            if (m_acSelf[i].m_dwNetId == dwId)
-                return &m_acSelf[i];
-        return NULL;
+        if (uId & 0x4000)
+            return m_cTableShips.m_pacList[uId & 0xfff];
+        return &m_acShips[uId];
     }
     // A net id's top bits say where the object lives: self ships, the fixed
     // ship array, the ship list, or the table of ids 0x4000 and up.
@@ -1846,6 +1729,32 @@ public:
                 if (m_cTableShips.m_pacList[i]->m_dwNetId == dwId)
                     return m_cTableShips.m_pacList[i];
         }
+        return NULL;
+    }
+    CGameSelf* FindSelfByNetId(DWORD dwId)
+    {
+        if (dwId != 0 && (dwId & NETID_SELF))
+            for (DWORD i = 0; i < m_ucGameType; i++)
+                if (m_acSelf[i].m_dwNetId == dwId)
+                    return &m_acSelf[i];
+        return NULL;
+    }
+    // The same through the accessors: some callers have this form (placeholder name).
+    CGameSelf* FindPlayer(DWORD dwId)
+    {
+        if (dwId == 0)
+            return NULL;
+        if (dwId & NETID_SELF)
+            for (DWORD i = 0; i < GetSelfCount(); i++)
+                if (m_acSelf[i].GetNetId() == dwId)
+                    return &m_acSelf[i];
+        return NULL;
+    }
+    CGameSelf* FindSelf(DWORD dwId)
+    {
+        for (DWORD i = 0; i < m_ucGameType; i++)
+            if (m_acSelf[i].m_dwNetId == dwId)
+                return &m_acSelf[i];
         return NULL;
     }
     class CAIScriptHdlr* GetAllies() { return m_pcAllies; }
@@ -1943,8 +1852,6 @@ public:
     // log text: "CAOAWorld::SetupSpecMode"; a self ship watches pcTarget, or stops
     void SetTarget(CGameSelf* pcSelf, CGameShip* pcTarget, bool bOn);  // 0x4b0d40
     void OnEnterSafeZone(CGameSelf* pcSelf);    // 0x4af590
-    DWORD Lookup439e30(DWORD dwId);             // 0x439e30
-    void Eject(CGameSelf* pcSelf, DWORD dwArg); // 0x4a7820
     // log text: "::DoHaveDiedTrivia"; pcKiller may be NULL
     void DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller);    // 0x4a7820
     void DoHaveDiedTrivia(DWORD dwKilled, DWORD dwKiller);              // 0x4a75a0
@@ -1996,7 +1903,6 @@ public:
     CGameSelf* FindSelfByName(CStr cName, bool bWild);      // 0x4b2d30
     // sends a line typed into a chat window; false if its command or names are
     // wrong (placeholder name)
-    bool SendChat(const char* pcText, struct SChatMsg* psMsg);   // 0x4aae40
     // Puts pcShip in a group; the others in it become its neighbours (placeholder names).
     void SetShipGroup(struct SShipGroup* psGroup, DWORD dwArg, CGameShip* pcShip);  // 0x4b4490
     void ClearNeighbours(CGameShip* pcShip);    // 0x4b46b0 (placeholder name)
@@ -2021,7 +1927,7 @@ public:
     void SetSelfThrottle(WORD wUnk10e, short sThrottle);   // 0x4a6380 (placeholder name)
     void PrepareObject(CGameShip* pcShip);      // 0x4a6a60 (placeholder name)
     // A new object (built by 0x49a9b0) is announced to the views and the tracker.
-    void OnObjectCreated(CGameObj* pcObject);   // 0x4a90b0
+    void OnObjectCreated(CGameShip* pcObject);   // 0x4a90b0
     void RemoveSelf(BYTE ucNetId);              // 0x4a92d0
     void RemoveShip(unsigned short usNetId);    // 0x4a9460
     void RemoveObject(CGameShip* pcShip);       // 0x4a9490 (placeholder name)
@@ -2029,9 +1935,6 @@ public:
     void ApplyDamageToSystem(SSystemDamage* psDamage, int iCount);   // 0x4a5be0
     // Removes the objects of a 0-terminated net id list of up to 100 (placeholder name).
     void RemoveObjects(const DWORD* pdwIds);    // 0x4a96b0
-    CGameShip* GetShipAt(int i);                // 0x439cd0
-    void Update4b23d0();                        // 0x4b23d0
-    void Update4b3030(DWORD dwFrameTime, CDx7Api::SView* pView);   // 0x4b3030
     void Update4a7b40(int iArg);                // 0x4a7b40
     bool IsInWarningRange(SShipState* psShip, SShipState* psSelf);  // 0x4a48a0 (placeholder name)
     void Update4a5bc0(CGameSelf* pcSelf);       // 0x4a5bc0
@@ -2040,13 +1943,13 @@ public:
     void FreeResources();                   // 0x4a7c60
     void Update();                          // 0x4aee90 (AoA_World.cpp)
     class CGameListenerList* GetListenerList();     // 0x4b1c00
-    void NotifyView(IGenView* pcGenView, int iEvent, CGameShip* pShip);  // 0x4a59c0
+    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);   // slot 6 0x4a59c0
     // names a ship and tells the views
     void SetObjectName(CGameShip* pcShip, const char* pcName);  // 0x4a8490 (placeholder name)
     void AddInvite(struct SSquadInvite* psInvite);          // 0x4a5e20
     void AddSolicitation(struct SSquadInvite* psInvite);    // 0x4a6070
     CGameSelf* FindSelfById(DWORD dwId);            // 0x4b2f00 (matches CGamePlayer::m_dwId)
-    void LoadTune(char* pcFile);                    // 0x4010f0 empty, shared by the linker (placeholder name)
+    void LoadTune(char* pcFile);                    // 0x4010f0 empty, folded (placeholder name)
     CGameShip* FindObjectByName(const char* szName);    // 0x4b2f80
     // load iCount missiles of type pcType into the first mount with room
     void SetParam(SGameParam* psParam);             // 0x4aa1d0
@@ -2060,7 +1963,7 @@ public:
     void SetPlayerName(const char* pcName);         // 0x4b21a0
     void SetSquadName(const char* pcName);          // 0x4b21d0
     // Sets up the first self ship for dwId; bOnline says whether a server is in charge.
-    CGameObj* GetObject(DWORD dwId, bool bOnline);  // 0x4a7c90
+    CGameShip* GetObject(DWORD dwId, bool bOnline);  // 0x4a7c90
     // log text: "AllocNewPlayer". lIndex < 0 picks a free slot (or the id's low word).
     CGameSelf* AddSelf(long lIndex, DWORD dwId);      // 0x4a81a0 (placeholder name)
     enum { MAX_PLAYERS = 50 };
@@ -2071,9 +1974,9 @@ public:
     // Asks the server to turn mentor mode on or off for the first self.
     void SetMentorMode(bool bOn);                   // 0x4a9980
     // Gives pcObject the vessel szVesselName from the object database szDataBaseName.
-    bool ChangeObjectVessel(CGameObj* pcObject, const char* szVesselName, const char* szDataBaseName);  // 0x4aa140
-    bool LoadObjectVessel(CGameObj* pcObject, const char* szVesselName, const char* szDataBaseName);    // 0x4aa8c0
-    bool ApplyObjectVessel(CGameObj* pcObject);     // 0x4aaaf0
+    bool ChangeObjectVessel(CGameShip* pcObject, const char* szVesselName, const char* szDataBaseName);  // 0x4aa140
+    bool LoadObjectVessel(CGameShip* pcObject, const char* szVesselName, const char* szDataBaseName);    // 0x4aa8c0
+    bool ApplyObjectVessel(CGameShip* pcObject);     // 0x4aaaf0
     void SetUnk4a62c0(bool bArg);                   // 0x4a62c0
     void ResetHud();                                // 0x4a62f0 clear the HUD option table, then switch the defaults on
     // lock the own ship's throttle or give the player's back (placeholder names)
@@ -2087,7 +1990,6 @@ public:
         m_bUnkddb48 = false;
         return m_dwSavedThrottle;
     }
-    void SelectGunGroup(int iGroup, bool bArg);     // 0x4b2c10 (-1: the default group)
     unsigned int LaunchActiveMissiles(CGameShip* pcShip);   // 0x4b3160 (middle click)
 
     // Reached as g_pcWorld->GetSelf()->GetPeer() (assert text in LoginArena).
@@ -2106,13 +2008,6 @@ public:
     CParams* GetParams() { return m_pParams; }
     CWarningNotify* GetWarningNotify() const { return m_pcWarningIndicatorNotify; }
     CSpawnObjectHdlr* GetSpawnHdlr() const { return m_pcSpawnHdlr; }
-    // Ids 0x4000 and up live in a separate table.
-    CGameShip* GetShip(unsigned int uId)
-    {
-        if (uId & 0x4000)
-            return m_cTableShips.m_pacList[uId & 0xfff];
-        return &m_acShips[uId];
-    }
     void RegisterWarningNotify(CWarningNotify* pcNotify);     // 0x4a4810
     // Clears the warning-indicator listener if it is pcNotify.
     void UnregisterWarningNotify(CWarningNotify* pcNotify);   // 0x4a4850
@@ -2240,9 +2135,8 @@ public:
     char         m_szSquadName[0x40];       // +0x0dddd1
 };
 
-extern CAoAGame* g_pGame;                   // 0x5e34f4
-// The original's name for g_pGame, seen in an assert string.
-#define g_pcWorld g_pGame
+extern CAoAGame* g_pcWorld;                   // 0x5e34f4
+// The original's name for g_pcWorld, seen in an assert string.
 
 // Releases the app's resources before an early exit (logs
 // "ENTER [FreeAppResources]").

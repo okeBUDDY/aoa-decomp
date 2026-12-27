@@ -1,8 +1,8 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxBillboard.cpp"
 // Pictures of far-away items (original:
 // D:\dv\aoa\src\DirectXCode\DxBillboard.cpp).
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
 #include "DxBillboard.hpp"
@@ -16,8 +16,8 @@ CDxBillboard::CDxBillboard(unsigned int uId)
     : m_uId(uId), m_cUnk1e8(true)
 {
     m_pcMgr = NULL;
-    m_fDist = 0;
-    m_fEdgeDist = 0;
+    SetDist(0);
+    SetEdgeDist(0);
     m_fLeft = -4000.0f;
     m_fTop = 4000.0f;
     m_fRight = 4000.0f;
@@ -26,7 +26,7 @@ CDxBillboard::CDxBillboard(unsigned int uId)
     m_fUnk1c8 = 10.0f;
     m_bRedraw = false;
     m_fSize = -100.0f;
-    m_bVisible = false;
+    SetVisible(false);
     m_bRemove = false;
     m_cMatrix.SetIdentity();
     m_cUnk1d4.SetSimpleCopy(true);
@@ -65,7 +65,7 @@ void CDxBillboard::SetArea(const SRect* prcItem, float fViewDist, const SRect* p
 // FUNCTION: 0x51c6d0 ?OnFrameAlloc@CDxBillboard@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
 void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 {
-    DWORD dwColor = g_pDx7Api->m_cPrimary.PackColor((DWORD)0);
+    DWORD dwColor = g_pcGfx->m_cPrimary.PackColor((DWORD)0);
     pcFrame->m_pcSurface->SetTransparencyColor(dwColor, dwColor, -1);
 }
 
@@ -219,7 +219,7 @@ static inline CVector GetUp(CGfxItemBase* pcItem)
 // FUNCTION: 0x51d0c0 ?Update@CDxBillboardMgr@@QAEXPAVCGfxItemBase@@@Z
 void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
 {
-#line 381 "D:\\dv\\aoa\\src\\DirectXCode\\DxBillboard.cpp"
+#line 381
     AOA_ASSERT(m_pcGfxRef);
     CDxBillboardNode* pcNode = m_cList.m_pcFirstNode;
     while (pcNode)
@@ -319,7 +319,7 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice)
 #line 510
     AOA_ASSERT(m_pcGfxRef);
     CDxStageStates* pcStages = &m_pcGfxRef->m_c3DSurface.m_cStageStates;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
     pcStates->Set(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
     pcStages->Set(1, D3DTSS_COLOROP, D3DTOP_DISABLE);

@@ -1,18 +1,29 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_RadarDisp.cpp"
 // AoAClientCode\AoA_RadarDisp.cpp: the radar and the range bar beside it.
 // Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "GfxObj.hpp"
 #include "AoA_RadarDisp.hpp"
 #include "AoAScene.h"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../UtilCode/Point.hpp"
+#include "AoA_Notify.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "AoA_DispMgr.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#include "Point.hpp"
+
+bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
+{
+    if (m_pcImgFrame && m_pcImgFrame->m_bLocked)
+    {
+        iWidth = m_pcImgFrame->m_dwSurfWidth;
+        iHeight = m_pcImgFrame->m_dwSurfHeight;
+    }
+    return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+}
 
 // FUNCTION: 0x4145c0 ??0CRadarDisplay@@QAE@XZ
-// FUNCTION: 0x414990 ??_GCRadarDisplay@@UAEPAXI@Z
-// FUNCTION: 0x4149b0 ??1CRadarDisplay@@UAE@XZ
 CRadarDisplay::CRadarDisplay()
 {
     m_pcImgFrame = NULL;
@@ -52,6 +63,12 @@ CRadarDisplay::CRadarDisplay()
     m_sBtnLight.m_sColor.SetRGB(0x65, 0x62, 0x5d);
     m_sUnk158.m_sColor.SetRGB(0x53, 0x50, 0x4c);
     m_sUnk160.m_sColor.SetRGB(0x96, 0x96, 0x96);
+}
+
+// FUNCTION: 0x414990 ??_GCRadarDisplay@@UAEPAXI@Z
+// FUNCTION: 0x4149b0 ??1CRadarDisplay@@UAE@XZ
+CRadarDisplay::~CRadarDisplay()
+{
 }
 
 // FUNCTION: 0x414a60 ?UpdateBtns@CRadarDisplay@@QAEXXZ
@@ -158,6 +175,7 @@ void CRadarDisplay::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sBtnCorner);
 }
 
+#line 161
 // FUNCTION: 0x415220 ?DrawShips@CRadarDisplay@@QAEXXZ
 void CRadarDisplay::DrawShips()
 {
@@ -170,8 +188,8 @@ void CRadarDisplay::DrawShips()
         pcImage->Blit(m_pcSurface, &pt, (SRect*)&m_rcSide);
     }
 
-    DWORD dwCount = g_pScene->m_dwUnkE8;
-    SSceneSlot* pasSlots = g_pScene->m_pacSlots;
+    DWORD dwCount = g_pcScene->m_dwUnkE8;
+    SSceneSlot* pasSlots = g_pcScene->m_pacSlots;
     if (!m_pcArena)
         return;
     CGameShip* pcTarget = NULL;
@@ -371,14 +389,14 @@ bool CRangeDisplay::ClearDirty()
             POINT pt;
             pt.x = m_rcWin.left - 2;
             pt.y = m_rcWin.top + m_iFarPos - 2;
-            g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_dwText, m_iFar, m_cColors[ceFarFill].m_sColor.GetARGB(), 0x10, &pt, false, 1);
+            g_pcGfx->m_pTextMgr->PlaceNumber(0, m_dwText, m_iFar, m_cColors[ceFarFill].m_sColor.GetARGB(), 0x10, &pt, false, 1);
         }
         else if (m_apcBtns[ceNear]->m_bDown)
         {
             POINT pt;
             pt.x = m_rcWin.left - 2;
             pt.y = m_rcWin.top + m_iNearPos - 6;
-            g_pDx7Api->m_pTextMgr->PlaceNumber(0, m_dwText, m_iNear, m_cColors[ceNearFill].m_sColor.GetARGB(), 0x10, &pt, false, 1);
+            g_pcGfx->m_pTextMgr->PlaceNumber(0, m_dwText, m_iNear, m_cColors[ceNearFill].m_sColor.GetARGB(), 0x10, &pt, false, 1);
         }
     }
     m_bDirty = true;
@@ -390,16 +408,6 @@ CGfxWinBase* CRangeDisplay::Unknown6(CGameWndMgr* pcMouse)
 {
     m_bHeld = pcMouse->m_sButtons.m_bLeft == 1;
     return CGfxWinBase::Unknown6(pcMouse);
-}
-
-bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
-{
-    if (m_pcImgFrame && m_pcImgFrame->m_bLocked)
-    {
-        iWidth = m_pcImgFrame->m_dwSurfWidth;
-        iHeight = m_pcImgFrame->m_dwSurfHeight;
-    }
-    return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
 
 // FUNCTION: 0x415e70 ?SetGfxEngine@CRangeDisplay@@UAEXPAX@Z
@@ -499,22 +507,22 @@ void CRangeDisplay::DrawShips()
     m_adwCounts.Fill(0);
     int iHalf = (m_rcBar.GetWidth() | 2) >> 1;
     int iHeight = m_rcBar.bottom - m_rcBar.top;
-    int iSelfs = g_pGame->m_ucGameType;
+    int iSelfs = g_pcWorld->m_ucGameType;
     int iMid = (m_rcBar.GetWidth() >> 1) + m_rcBar.left;
     int i;
     int iRange;
     for (i = 1; i < iSelfs; i++)
     {
-        CGameShip* pcShip = &g_pGame->m_acSelf[i];
+        CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
         if (!pcShip->m_bUnk223)
             continue;
         int iMode = pcShip->m_iWindowMode;
         if (!iMode)
             continue;
-        CGameShipLabel* pcLabel = pcShip->m_pLabel;
+        CGfxObj* pcLabel = pcShip->m_pLabel;
         if (!pcLabel || !g_cDispMgr.m_cInfos.m_pacList[iMode].m_bShown)
             continue;
-        iRange = (int)pcLabel->m_fUnk168 / 10;
+        iRange = (int)pcLabel->m_fDist / 10;
         if (iRange > m_iMaxRange)
             iRange = m_iMaxRange;
         double dDiff = sqrt((double)iRange) - sqrt((double)m_iMaxRange);
@@ -527,17 +535,17 @@ void CRangeDisplay::DrawShips()
         if (iCount < iHalf)
             m_pcSurface->DrawPixel(iMid + iX, m_rcBar.top + iPos, g_cDispMgr.m_cInfos.m_pacList[iMode].m_asColors[0].m_dwPacked);
     }
-    int iShips = g_pGame->m_usLimit;
+    int iShips = g_pcWorld->m_usLimit;
     for (i = 0; i < iShips; i++)
     {
-        CGameShip* pcShip = g_pGame->GetShip(i);
+        CGameShip* pcShip = g_pcWorld->GetShip(i);
         if (!pcShip->m_bUnk223)
             continue;
         int iMode = pcShip->m_iWindowMode;
-        CGameShipLabel* pcLabel = pcShip->m_pLabel;
+        CGfxObj* pcLabel = pcShip->m_pLabel;
         if (!pcLabel || !g_cDispMgr.m_cInfos.m_pacList[iMode].m_bShown)
             continue;
-        iRange = (int)pcLabel->m_fUnk168 / 10;
+        iRange = (int)pcLabel->m_fDist / 10;
         if (iRange > m_iMaxRange)
             iRange = m_iMaxRange;
         double dDiff = sqrt((double)iRange) - sqrt((double)m_iMaxRange);

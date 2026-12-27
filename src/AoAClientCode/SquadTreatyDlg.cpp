@@ -2,9 +2,10 @@
 // name is unknown.
 #include "StdAfx.h"
 #include "ActiveSkin.h"
-#include "StationChildB.h"
-#include "../UtilCode/Str.hpp"
+#include "SquadTreatyDlg.h"
+#include "Str.hpp"
 #include "ClientComm.h"
+#pragma hdrstop
 
 #define IDC_TREATY_LIST     0x49b
 #define IDC_TREATY_SQUADS   0x4fd   // squads and their treaty type
@@ -118,10 +119,10 @@ BOOL CSquadTreatyDlg::OnInitDialog()
     ISkinButtonPtr pButton546 = GetDlgItem(0x546)->GetControlUnknown();
     pButton546->raw_ApplySkin(pForm, NULL);
 
-    g_pAOAStationDlg->GetPlayerId();
-    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    g_pcAOAStationDlg->GetPlayerId();
+    m_pcSquadMgr = g_pcAOAStationDlg->GetSquadMgr();
     m_pcSquadMgr->AddListener(this);
-    g_pClientComm->AddChatListener(this);
+    g_pcComm->AddChatListener(this);
 
     LVCOLUMN sColumn;
     HWND hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
@@ -158,35 +159,6 @@ BOOL CSquadTreatyDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x401fb0 ?GetEventSinkMap@CSquadTreatyDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
-BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
-    ON_EVENT(CSquadTreatyDlg, 0x53d, DISPID_BUTTON_CLICK, OnClick53d, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x504, DISPID_EVENT_6, OnEvent504, VTS_DISPATCH VTS_I4 VTS_I2 VTS_I2)
-    ON_EVENT(CSquadTreatyDlg, 0x547, DISPID_BUTTON_CLICK, OnClick547, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x545, DISPID_BUTTON_CLICK, OnClick545, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x544, DISPID_BUTTON_CLICK, OnClick544, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x542, DISPID_BUTTON_CLICK, OnClick542, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x541, DISPID_BUTTON_CLICK, OnClick541, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x543, DISPID_BUTTON_CLICK, OnClick543, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x546, DISPID_BUTTON_CLICK, OnClick546, VTS_NONE)
-    ON_EVENT(CSquadTreatyDlg, 0x540, DISPID_BUTTON_CLICK, OnClick540, VTS_NONE)
-END_EVENTSINK_MAP()
-
-// FUNCTION: 0x401fc0
-void CSquadTreatyDlg::OnClick53d()
-{
-    CStr cName;
-    char acName[128];
-    GetDlgItemText(IDC_TREATY_NAME, acName, TREATY_EDIT_LEN);
-    cName = acName;
-    m_pcSquadMgr->SearchSquadName(cName);
-}
-
-// FUNCTION: 0x402060
-void CSquadTreatyDlg::OnEvent504(LPDISPATCH pItem, long lArg, short sArg1, short sArg2)
-{
-}
-
 // FUNCTION: 0x401ad0
 void CSquadTreatyDlg::OnTreatyProposed(int iArg, bool bNotify)
 {
@@ -209,43 +181,6 @@ void CSquadTreatyDlg::OnTreatyCanceled(int iArg, bool bNotify)
 {
     if (bNotify)
         MessageBox("Treaty was canceled");
-}
-
-// FUNCTION: 0x402070 ?SquadEvent7@CSquadTreatyDlg@@UAEXXZ
-void CSquadTreatyDlg::SquadEvent7()
-{
-    CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
-    FillSquadList(cList);
-}
-
-// FUNCTION: 0x402130 ?FillSquadList@CSquadTreatyDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
-void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList)
-{
-    HWND hList = GetDlgItem(IDC_TREATY_LIST)->m_hWnd;
-    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
-    LVITEM sItem;
-    for (unsigned int i = 0; i < cList.m_uCount; i++)
-    {
-        memset(&sItem, 0, sizeof(sItem));
-        sItem.mask = LVIF_TEXT | LVIF_PARAM;
-        sItem.iItem = i;
-        sItem.iSubItem = 0;
-        sItem.lParam = cList.m_pacList[i].m_dwId;
-        sItem.pszText = (char*)(const char*)cList.m_pacList[i].m_cName;
-        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
-        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
-    }
-    if (cList.m_uCount == 0)
-    {
-        memset(&sItem, 0, sizeof(sItem));
-        sItem.mask = LVIF_TEXT | LVIF_PARAM;
-        sItem.iItem = 0;
-        sItem.iSubItem = 0;
-        sItem.lParam = -1;
-        sItem.pszText = "No Matches";
-        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
-        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
-    }
 }
 
 // FUNCTION: 0x401b60
@@ -359,10 +294,70 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList)
     }
 }
 
-// FUNCTION: 0x402830
-BOOL CSquadTreatyDlg::OnCommand(WPARAM wParam, LPARAM lParam)
+// FUNCTION: 0x401fb0 ?GetEventSinkMap@CSquadTreatyDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
+    ON_EVENT(CSquadTreatyDlg, 0x53d, DISPID_BUTTON_CLICK, OnClick53d, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x504, DISPID_EVENT_6, OnEvent504, VTS_DISPATCH VTS_I4 VTS_I2 VTS_I2)
+    ON_EVENT(CSquadTreatyDlg, 0x547, DISPID_BUTTON_CLICK, OnClick547, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x545, DISPID_BUTTON_CLICK, OnClick545, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x544, DISPID_BUTTON_CLICK, OnClick544, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x542, DISPID_BUTTON_CLICK, OnClick542, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x541, DISPID_BUTTON_CLICK, OnClick541, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x543, DISPID_BUTTON_CLICK, OnClick543, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x546, DISPID_BUTTON_CLICK, OnClick546, VTS_NONE)
+    ON_EVENT(CSquadTreatyDlg, 0x540, DISPID_BUTTON_CLICK, OnClick540, VTS_NONE)
+END_EVENTSINK_MAP()
+
+// FUNCTION: 0x401fc0
+void CSquadTreatyDlg::OnClick53d()
 {
-    return CDialog::OnCommand(wParam, lParam);
+    CStr cName;
+    char acName[128];
+    GetDlgItemText(IDC_TREATY_NAME, acName, TREATY_EDIT_LEN);
+    cName = acName;
+    m_pcSquadMgr->SearchSquadName(cName);
+}
+
+// FUNCTION: 0x402060
+void CSquadTreatyDlg::OnEvent504(LPDISPATCH pItem, long lArg, short sArg1, short sArg2)
+{
+}
+
+// FUNCTION: 0x402070 ?SquadEvent7@CSquadTreatyDlg@@UAEXXZ
+void CSquadTreatyDlg::SquadEvent7()
+{
+    CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
+    FillSquadList(cList);
+}
+
+// FUNCTION: 0x402130 ?FillSquadList@CSquadTreatyDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
+void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList)
+{
+    HWND hList = GetDlgItem(IDC_TREATY_LIST)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    LVITEM sItem;
+    for (unsigned int i = 0; i < cList.m_uCount; i++)
+    {
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = i;
+        sItem.iSubItem = 0;
+        sItem.lParam = cList.m_pacList[i].m_dwId;
+        sItem.pszText = (char*)(const char*)cList.m_pacList[i].m_cName;
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
+    if (cList.m_uCount == 0)
+    {
+        memset(&sItem, 0, sizeof(sItem));
+        sItem.mask = LVIF_TEXT | LVIF_PARAM;
+        sItem.iItem = 0;
+        sItem.iSubItem = 0;
+        sItem.lParam = -1;
+        sItem.pszText = "No Matches";
+        ::SendMessage(hList, LVM_INSERTITEM, 0, (LPARAM)&sItem);
+        ::SendMessage(hList, LVM_SETITEM, 0, (LPARAM)&sItem);
+    }
 }
 
 // FUNCTION: 0x402270
@@ -511,6 +506,18 @@ void CSquadTreatyDlg::OnMenu40018()
     sItem.pszText = acName;
     ::SendMessage(pList->m_hWnd, LVM_GETITEM, 0, (LPARAM)&sItem);
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 5);
+}
+
+// FUNCTION: 0x402810
+void CSquadTreatyDlg::OnSquadDetails()
+{
+    MessageBox("Detailed Squad information is unavailable at this time", "Squad Details");
+}
+
+// FUNCTION: 0x402830
+BOOL CSquadTreatyDlg::OnCommand(WPARAM wParam, LPARAM lParam)
+{
+    return CDialog::OnCommand(wParam, lParam);
 }
 
 // FUNCTION: 0x402850
@@ -721,27 +728,6 @@ void CSquadTreatyDlg::OnClick546()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x4031a0
-void CSquadTreatyDlg::ShowSquad(CString strSquad)
-{
-    HWND hList = GetDlgItem(IDC_TREATY_LIST3)->m_hWnd;
-    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
-    hList = GetDlgItem(IDC_TREATY_LIST2)->m_hWnd;
-    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
-    hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
-    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
-    m_strSquad = strSquad;
-    m_pcSquadMgr->RequestTreatiesWith(m_strSquad);
-    m_pcSquadMgr->RequestTreatiesTo(m_strSquad);
-    m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
-}
-
-// FUNCTION: 0x403270
-void CSquadTreatyDlg::SetRank(int iRank)
-{
-    m_iRank = iRank;
-}
-
 // FUNCTION: 0x403100
 void CSquadTreatyDlg::OnClick540()
 {
@@ -764,12 +750,28 @@ void CSquadTreatyDlg::OnClick540()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402810
-void CSquadTreatyDlg::OnSquadDetails()
+// FUNCTION: 0x4031a0
+void CSquadTreatyDlg::ShowSquad(CString strSquad)
 {
-    MessageBox("Detailed Squad information is unavailable at this time", "Squad Details");
+    HWND hList = GetDlgItem(IDC_TREATY_LIST3)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    hList = GetDlgItem(IDC_TREATY_LIST2)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
+    ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
+    m_strSquad = strSquad;
+    m_pcSquadMgr->RequestTreatiesWith(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesTo(m_strSquad);
+    m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
+}
+
+// FUNCTION: 0x403270
+void CSquadTreatyDlg::SetRank(int iRank)
+{
+    m_iRank = iRank;
 }
 
 // Out-of-line copies of inline code from this obj:
 // FUNCTION: 0x4038b0 ?GetSquadList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
 // FUNCTION: 0x403730 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+// FUNCTION: 0x403870 ?OnRequestDone@IChatListener@@UAEXUSStationReqNode@@@Z

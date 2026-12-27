@@ -1,8 +1,11 @@
 // Direct3D matrix helpers, after the examples in the DirectX 7 documentation
 // (0x518260-0x518750). The file's name is a placeholder.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include "Dx3DSurface.hpp"
+
+extern const float g_fPi = 3.14159265358979323846f;     // 0x59f0b8
 
 static inline D3DMATRIX MakeZero()
 {
@@ -26,29 +29,6 @@ D3DMATRIX IdentityMatrix()
     return sRet;
 }
 
-static inline D3DMATRIX RotateZMatrix(const float fAngle)
-{
-    float fCos = (float)cos(fAngle);
-    float fSin = (float)sin(fAngle);
-    D3DMATRIX sRet = IdentityMatrix();
-    sRet(0, 0) = fCos;
-    sRet(1, 1) = fCos;
-    sRet(0, 1) = -fSin;
-    sRet(1, 0) = fSin;
-    return sRet;
-}
-
-// FUNCTION: 0x5186b0 ?MultiplyMatrix@@YA?AU_D3DMATRIX@@ABU1@0@Z
-D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB)
-{
-    D3DMATRIX sRet = MakeZero();
-    for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 4; j++)
-            for (int k = 0; k < 4; k++)
-                sRet(i, j) = sRet(i, j) + rsA(k, j) * rsB(i, k);
-    return sRet;
-}
-
 static inline float AxisDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB) { float f = rvA.x * rvB.x;
     f += rvA.z * rvB.z;
     f += rvA.y * rvB.y;
@@ -66,6 +46,18 @@ D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV)
     sRet(2, 2) = fQ;
     sRet(3, 2) = -fQ * fNear;
     sRet(2, 3) = 1.0f;
+    return sRet;
+}
+
+static inline D3DMATRIX RotateZMatrix(const float fAngle)
+{
+    float fCos = (float)cos(fAngle);
+    float fSin = (float)sin(fAngle);
+    D3DMATRIX sRet = IdentityMatrix();
+    sRet(0, 0) = fCos;
+    sRet(1, 1) = fCos;
+    sRet(0, 1) = -fSin;
+    sRet(1, 0) = fSin;
     return sRet;
 }
 
@@ -112,5 +104,16 @@ D3DMATRIX ScaleMatrix(const float fScale)
     sRet(0, 0) = fScale;
     sRet(1, 1) = fScale;
     sRet(2, 2) = fScale;
+    return sRet;
+}
+
+// FUNCTION: 0x5186b0 ?MultiplyMatrix@@YA?AU_D3DMATRIX@@ABU1@0@Z
+D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB)
+{
+    D3DMATRIX sRet = MakeZero();
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            for (int k = 0; k < 4; k++)
+                sRet(i, j) = sRet(i, j) + rsA(k, j) * rsB(i, k);
     return sRet;
 }

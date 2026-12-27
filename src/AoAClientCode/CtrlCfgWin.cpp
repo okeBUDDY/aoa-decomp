@@ -1,12 +1,14 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\CtrlCfgWin.cpp"
 // AoAClientCode\CtrlCfgWin.cpp: the window that shows and changes what the keys
 // and the joystick do.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "CtrlCfgWin.hpp"
 #include "AoAScene.h"
-#include "../DirectXCode/DxSurface.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+#include "DxSurface.hpp"
+#include "GameWndMgr.hpp"
+#include "AoAAssert.hpp"
+#include "PlayerLoginInfo.hpp"
 
 // FUNCTION: 0x461cd0 ??0CCtrlCfgWin@@QAE@XZ
 CCtrlCfgWin::CCtrlCfgWin()
@@ -222,7 +224,7 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
             if (bDown)
             {
                 m_cStatus.RemoveRows(0);
-                g_pScene->SaveKeymap(0);
+                g_pcScene->SaveKeymap(0);
                 m_cText.SetColor(psBtn->m_iLine, &SWinColor(0, 0xff, 0));
                 CStr cText;
                 cText.Format("Keymap saved (.\\%s\\%s.kmp)...", g_cLoginInfo.GetName(), g_cLoginInfo.GetName());
@@ -333,7 +335,7 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
             }
         }
         else if (pcKeyMgr->m_byLastChar == 0x1b)
-            g_pScene->SaveKeymap(0);
+            g_pcScene->SaveKeymap(0);
     }
     return bUsed;
 }
@@ -452,11 +454,11 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr*
 void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
-    m_uTextureID = g_pDx7Api->GetImageMgr()->Load("ctrlcfg1.tga", 0, 0, 0);
+    m_uTextureID = g_pcGfx->GetImageMgr()->Load("ctrlcfg1.tga", 0, 0, 0);
 #line 642
     AOA_ASSERT(m_uTextureID);
-    m_cText.Setup(g_pDx7Api);
-    m_cEdit.Setup(g_pDx7Api, m_uTextureID, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(128, 128));
+    m_cText.Setup(g_pcGfx);
+    m_cEdit.Setup(g_pcGfx, m_uTextureID, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(128, 128));
     m_cEdit.SetColors(&SWinColor(0xff, 0xff, 0xff), &SWinColor(0x80, 0x80, 0x80));
 
     int iWidth = pc3D->m_pTarget->m_dwSurfWidth;
@@ -611,7 +613,7 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     AddGroup("Other", 0x22);
     m_cBlock.BringToFront(m_cGroups[0].m_iBlock);
 
-    CKeyMgr* pcKeyMgr = g_pScene->m_pcKeyMgr;
+    CKeyMgr* pcKeyMgr = g_pcScene->m_pcKeyMgr;
 #line 1227
     AOA_ASSERT(pcKeyMgr);
     m_pcKeyMgr = pcKeyMgr;
@@ -903,6 +905,10 @@ void CCtrlCfgWin::OnDrawCell(int iId, SWinTableDraw* psDraw)
     }
 }
 
+void CCtrlCfgWin::OnDrawn(int iId, int iLines)
+{
+}
+
 // FUNCTION: 0x465710 ?OnLinesChanged@CCtrlCfgWin@@UAEXHHH@Z
 void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines)
 {
@@ -984,8 +990,8 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     if (!m_bVisible)
         return;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
+    g_pcGfx->GetImageMgr()->Unknown534390();
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -998,14 +1004,14 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
     if (bScene)
         piDevice->BeginScene();
     m_cBlock.Draw(piDevice);
     m_cText.Draw(piDevice);
-    g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
     m_cEdit.Draw(piDevice);
-    g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
     m_cBtnBlock.Draw(piDevice);
     if (bScene)
         piDevice->EndScene();

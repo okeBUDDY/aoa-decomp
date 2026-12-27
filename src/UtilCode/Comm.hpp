@@ -35,6 +35,11 @@ public:
     virtual ~CComm();
 
     void   CloseSocket(SOCKET s);
+    // The TCP side. Nothing calls it, so it is not in the exe (placeholder names).
+    bool Listen(SOCKET s, int iBacklog);
+    SOCKET Accept(SOCKET s, CSockAddr* pcFrom);
+    bool GetLocalAddr(SOCKET s, CSockAddr* pcAddr);
+    bool HasData(SOCKET s);
     SOCKET OpenUdpSocket(unsigned short usPort, bool bBlocking);
     void   DumpPacket(CSockAddr* pcPacket);
     void   SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody);

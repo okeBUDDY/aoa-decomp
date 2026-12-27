@@ -100,7 +100,7 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
 // FUNCTION: 0x403d00
 void CLoginDlg::OnClose()
 {
-    g_pClientComm->m_bUnk11f9 = false;
+    g_pcComm->m_bUnk11f9 = false;
     EndDialog(1);
     g_bQuit = true;
     CMyDialog::OnClose();

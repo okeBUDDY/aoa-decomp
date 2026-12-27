@@ -5,13 +5,13 @@
 #ifndef AOA_USRLSTWIN_HPP
 #define AOA_USRLSTWIN_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "VarArray.hpp"
+#include "PtrDList.hpp"
+#include "GfxColor.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinBtn.hpp"
+#include "GfxWinTable.hpp"
+#include "DxSurface.hpp"
 
 class CGameSelf;
 
@@ -55,7 +55,7 @@ public:
         return m_cTable.AddColumn(rcName, iWidth * iChars);
     }
     CUserListWin();                                             // 0x41eb10
-    virtual ~CUserListWin() {}                                  // 0x41f160
+    virtual ~CUserListWin();                                  // 0x41f160
     virtual bool Unknown4();                                    // slot 4 0x41ff40 draws the frame
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x41f910
     virtual void Unknown28();                                   // slot 28 0x41fa60

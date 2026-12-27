@@ -4,10 +4,11 @@
 #ifndef AOA_SCENEOBJ_HPP
 #define AOA_SCENEOBJ_HPP
 
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 #include "AoA_ShipSystem.hpp"
 
 #define SCENEOBJDATA_ID      0x5c0b0001     // the original's name (assert text)
+#define SCENEOBJDATA_VER     0x10005
 
 // The type's name, a plain base after the ones with vtables, like CShipSysName.
 // Placeholder name.
@@ -66,13 +67,14 @@ public:
     virtual ~CObjectSystems();                  // 0x4d0170
     void Reset();                               // 0x4d03c0 (placeholder name)
     void Read(class CDataStream& rcStream);     // 0x4d04f0
+    void Write(class CDataStream& rcStream);    // called by nothing, so not in the exe
     bool ReadOld(class CDataStream& rcStream, unsigned int uVer);   // 0x4d08e0 versions 1 to 3 (placeholder name)
     // the weapon configurations of a player's ship (placeholder names); false
     // for another type or ID than this one
     bool WriteConfig(class CDataStream& rcStream);  // 0x4d0ea0
     bool ReadConfig(class CDataStream& rcStream);   // 0x4d1110
     void LoadSystemTypes();                     // 0x4d1490 (placeholder name)
-    void SetGfxObj(class CGameShipLabel* pcGfx);   // 0x4d03a0 (placeholder name)
+    void SetGfxObj(class CGfxObj* pcGfx);   // 0x4d03a0 (placeholder name)
 
     // Takes over the type's systems (placeholder name).
     void CopyFrom(const struct SObjTypeRec* psType, bool bSerial);  // 0x4d0270

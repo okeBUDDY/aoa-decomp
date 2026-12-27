@@ -3,10 +3,10 @@
 #ifndef AOACOMM_H
 #define AOACOMM_H
 
-#include "../UtilCode/Comm.hpp"
-#include "../UtilCode/SockAddr.hpp"
-#include "../UtilCode/Mutex.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "Comm.hpp"
+#include "SockAddr.hpp"
+#include "Mutex.hpp"
+#include "VarArray.hpp"
 
 // Login request sent to a station server (0x19e bytes; built by the login
 // dialog, copied by CClientComm::ConnectToStation).
@@ -177,7 +177,7 @@ public:
     virtual void Unknown9() {}                                  // a retried packet was confirmed
     virtual int  Unknown10(int iA, int iB) { return 0; }        // 0x435280
     virtual void Unknown11() {}
-    virtual void Unknown12() {}                                 // a chat text for the flight scene came
+    virtual void ReceivePrivateChat() {}                         // a chat text for the flight scene came
     // Which of the own ships a packet came from; 0xff for an unknown sender.
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom) = 0;       // slot 13
     virtual void Unknown14();                                   // 0x4889b0
@@ -249,6 +249,8 @@ public:
     void ChangePassword(DWORD dwId, const char* pcOld, const char* pcNew);      // 0x48ce00
     char* GetChatText();                                        // 0x48d0f0
     void SendChat(DWORD dwFrom, const char* pcText, BYTE bArg); // 0x48cfa0 (log "SendChatTextToStation")
+    void Unknown565840(int iSelf, int iState);  // 0x565840 empty, folded (placeholder name)
+    void SetCommParam(int iId, float fValue);   // 0x565840 empty, folded (placeholder name)
     void SendGetMOTDList();                                     // 0x48bef0
     void SendDeleteMOTD(DWORD dwIndex);                         // 0x48bf40 (placeholder name)
     void SendAddMOTD(const char* pcText);                       // 0x48bf90

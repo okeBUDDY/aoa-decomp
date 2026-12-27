@@ -1,12 +1,13 @@
 // The script's event that happens at a time (0x4e3c60-0x4e3dd1, original
 // directory D:\dv\aoa\src\AoAAICode; the file name is a guess). A file of its
 // own: AIScript.cpp calls the constructor without expanding it.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
 #include "AIActions.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
+extern CTimer* g_pcTime;                // 0x5e350c
 
 enum { EVENT_TIME = 0 };
 
@@ -28,10 +29,10 @@ CTimeEvent::~CTimeEvent()
 // FUNCTION: 0x4e3cc0 ?SetTime@CTimeEvent@@QAEXHHH_N@Z
 void CTimeEvent::SetTime(int iHours, int iMinutes, int iSeconds, bool bMission)
 {
-    m_dwTime = ((iHours * 60 + iMinutes) * 60 + iSeconds) * 1000 + g_pTimer->m_dwNow;
+    m_dwTime = ((iHours * 60 + iMinutes) * 60 + iSeconds) * 1000 + g_pcTime->m_dwNow;
     m_bMission = bMission;
     if (bMission)
-        m_dwTime += g_pTimer->m_dwNow;
+        m_dwTime += g_pcTime->m_dwNow;
 }
 
 // FUNCTION: 0x4e3d20 ?PerformActions@CTimeEvent@@UAE_NPAUSAlliesTick@@PAVCObjectAI@@@Z
@@ -57,7 +58,7 @@ bool CTimeEvent::PerformActions(SAlliesTick* psEvent, CObjectAI* pcObjAI)
         pcAction->DoAction(pcObjAI);
     if (m_dwRepeat)
     {
-        m_dwTime = g_pTimer->m_dwNow + m_dwRepeat;
+        m_dwTime = g_pcTime->m_dwNow + m_dwRepeat;
         m_bMission = false;
         return false;
     }

@@ -2,22 +2,40 @@
 // between AoA_Input_Proc.cpp and AoA_PrefChange.cpp, after the login procs.
 // CMainFrame::DefWindowProc forwards here, and a return of -1 means "not handled".
 #include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/Random.hpp"
-#include "../AoAIncludeCode/Params.hpp"
-#include "../AoAIncludeCode/Joystick.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "Random.hpp"
+#pragma hdrstop
+#include "Params.hpp"
+#include "Joystick.hpp"
 #include "AoAClient.h"
 #include "AoAMainWnd.h"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "AoA_Gunshot.hpp"
 #include "AoAScene.h"
 #include "ClientComm.h"
 #include "AOAStationDlg.h"
 
 #define WM_AOA_SOCKET   0x800a      // async socket notification for the client comm
 
-bool g_bAppActive;                  // 0x5e3514
+HWND           g_hMain;           // 0x5e34d4
+HINSTANCE      g_hInstance;          // 0x5e34d8
+DWORD          g_dwUnread;            // 0x5e34dc nothing in the exe refers to it (placeholder name)
+CFlightEngine* g_pcFlightEngine;     // 0x5e34e0
+DWORD          g_dwUnused11;          // 0x5e34e4 the same
+DWORD          g_dwUnused10;          // 0x5e34e8 the same
+CRandom*       g_pcRandom;            // 0x5e34ec
+CSound*        g_pcSound;             // 0x5e34f0
+CAoAGame*      g_pcWorld;              // 0x5e34f4
+BYTE*          g_pabShiftHeap;         // 0x5e34f8 a block of random size that shifts the heap (placeholder name)
+CGunshotMgr*   g_pcGunShotsMgr;         // 0x5e34fc
+CClientComm*   g_pcComm;        // 0x5e3500
+HWND           g_hResDlg;         // 0x5e3504 the resource update dialog while it is open
+int            g_iUnused;             // 0x5e3508 the same
+CTimer*        g_pcTime;             // 0x5e350c
+bool           g_bAppActive = false;        // 0x5e3514
+bool           g_bQuit = false;             // 0x5e3515
+bool           g_bAutoLogin = false;        // 0x5e3516
 
 void InitAppResources();            // 0x4483a0
 
@@ -30,27 +48,27 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     switch (message)
     {
     case WM_CREATE:
-        g_hMainWnd = hWnd;
+        g_hMain = hWnd;
         InitAppResources();
         return 0;
 
     case WM_MOVE:
-        if (g_pScene != NULL)
+        if (g_pcScene != NULL)
         {
-            g_pScene->m_pWndMgr->OnMove(LOWORD(lParam), HIWORD(lParam));
+            g_pcScene->m_pWndMgr->OnMove(LOWORD(lParam), HIWORD(lParam));
             return 0;
         }
         break;
 
     case WM_ACTIVATE:
-        if (g_pClientComm != NULL)
-            g_pClientComm->m_hActiveWnd = hWnd;
+        if (g_pcComm != NULL)
+            g_pcComm->m_hActiveWnd = hWnd;
         if (LOWORD(wParam) == WA_INACTIVE)
         {
-            if (g_pScene != NULL && !g_bQuit)
+            if (g_pcScene != NULL && !g_bQuit)
             {
-                g_pScene->StartWakeupTimer();
-                if (g_pScene->m_pcGfx->m_bActive)
+                g_pcScene->StartWakeupTimer();
+                if (g_pcScene->m_pcGfx->m_bActive)
                 {
                     ClipCursor(NULL);
                     ReleaseCapture();
@@ -60,12 +78,12 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         }
         else
         {
-            ShowWindow(g_hMainWnd, SW_RESTORE);
-            if (g_pScene != NULL && !g_bQuit)
+            ShowWindow(g_hMain, SW_RESTORE);
+            if (g_pcScene != NULL && !g_bQuit)
             {
-                if (g_pScene->m_pcGfx->m_bActive)
-                    SetCapture(g_hMainWnd);
-                g_pScene->EndWakeupTimer();
+                if (g_pcScene->m_pcGfx->m_bActive)
+                    SetCapture(g_hMain);
+                g_pcScene->EndWakeupTimer();
                 return 0;
             }
         }
@@ -79,7 +97,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         g_bAppActive = wParam != 0;
         if (!g_bQuit && g_bAppActive == true)
         {
-            g_pScene->Restore();
+            g_pcScene->Restore();
             return 0;
         }
         break;
@@ -92,7 +110,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     case WM_CHAR:
     case WM_SYSKEYDOWN:
     case WM_SYSKEYUP:
-        g_pScene->OnKey(message, wParam, lParam);
+        g_pcScene->OnKey(message, wParam, lParam);
         return 0;
 
     case WM_SYSCHAR:
@@ -103,7 +121,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         POINT pt;
         pt.x = LOWORD(lParam);
         pt.y = HIWORD(lParam);
-        g_pScene->OnMouseMove(pt.x, pt.y);
+        g_pcScene->OnMouseMove(pt.x, pt.y);
     }
         return 0;
 
@@ -114,15 +132,15 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     case WM_RBUTTONUP:
     case WM_MBUTTONDOWN:
     case WM_MBUTTONUP:
-        g_pScene->OnMouseButton(message);
+        g_pcScene->OnMouseButton(message);
         return 0;
 
     case WM_AOA_SOCKET:
-        g_pClientComm->OnSocketMessage(WM_AOA_SOCKET, wParam, lParam);
+        g_pcComm->OnSocketMessage(WM_AOA_SOCKET, wParam, lParam);
         return 0;
 
     case WM_MOUSEWHEEL:
-        g_pScene->OnMouseWheel(HIWORD(wParam));
+        g_pcScene->OnMouseWheel(HIWORD(wParam));
         return 0;
 
     default:
@@ -131,10 +149,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     return 0;
 }
 
-extern CTimer*   g_pTimer;          // 0x5e350c
-extern CRandom*  g_pRandom;         // 0x5e34ec
 extern CJoystick g_cJoystick;       // 0x607c50
-extern BYTE*     g_pabPadding;      // 0x5e34f8 a block of random size that shifts the heap (placeholder name)
 
 typedef char CheckGame[sizeof(CAoAGame) == 0xdde14 ? 1 : -1];
 typedef char CheckGunshotMgr[sizeof(CGunshotMgr) == 0x3c ? 1 : -1];
@@ -145,32 +160,32 @@ typedef char CheckRandom[sizeof(CRandom) == 0x228 ? 1 : -1];
 void InitAppResources()
 {
     g_cLog.Printf("(LoginTrace) InitAppResources()... Enter");
-    g_pTimer = new CTimer;
-    g_pScene = new CAoAScene;
-    g_pRandom = new CRandom;
-    g_pabPadding = new BYTE[g_pRandom->RandRange(500, 5000)];
-    g_pGame = new CAoAGame;
-    g_pGame->Init();
+    g_pcTime = new CTimer;
+    g_pcScene = new CAoAScene;
+    g_pcRandom = new CRandom;
+    g_pabShiftHeap = new BYTE[g_pcRandom->RandRange(500, 5000)];
+    g_pcWorld = new CAoAGame;
+    g_pcWorld->Init();
 
     g_pcFlightEngine = new CFlightEngine;
     CFlightEngine::SCorrection sCorrection;
-    g_pGame->GetParams()->GetValue("ROTATIONALCORRECTIONCONSTANT", &sCorrection.m_fRotation);
-    g_pGame->GetParams()->GetValue("POSITIONALCORRECTIONCONSTANT", &sCorrection.m_fPosition);
-    g_pGame->GetParams()->GetValue("MAXPOSITIONALERRORUNTILJUMP", &sCorrection.m_fMaxPosError);
-    g_pGame->GetParams()->GetValue("SKEWREDUCTIONDIVISOR", &sCorrection.m_fSkewDivisor);
+    g_pcWorld->GetParams()->GetValue("ROTATIONALCORRECTIONCONSTANT", &sCorrection.m_fRotation);
+    g_pcWorld->GetParams()->GetValue("POSITIONALCORRECTIONCONSTANT", &sCorrection.m_fPosition);
+    g_pcWorld->GetParams()->GetValue("MAXPOSITIONALERRORUNTILJUMP", &sCorrection.m_fMaxPosError);
+    g_pcWorld->GetParams()->GetValue("SKEWREDUCTIONDIVISOR", &sCorrection.m_fSkewDivisor);
     g_pcFlightEngine->SetCorrection(sCorrection);
 
-    g_pClientComm = new CClientComm;
-    g_pClientComm->Init(0);
-    g_pClientComm->m_bUnkf20 = true;
-    g_pClientComm->AddChatListener(g_pGame);
-    g_pScene->SetLinker(g_pGame, 0);
+    g_pcComm = new CClientComm;
+    g_pcComm->Init(0);
+    g_pcComm->m_bUnkf20 = true;
+    g_pcComm->AddChatListener(g_pcWorld);
+    g_pcScene->SetLinker(g_pcWorld, 0);
 
-    g_pSound = new CSound(g_hInstance);
-    g_pcGunshots = new CGunshotMgr;
-    g_pcGunshots->LoadParams();
+    g_pcSound = new CSound(g_hInstance);
+    g_pcGunShotsMgr = new CGunshotMgr;
+    g_pcGunShotsMgr->LoadParams();
 
-    g_cJoystick.SetWindow(g_hMainWnd, g_hInstance);
+    g_cJoystick.SetWindow(g_hMain, g_hInstance);
     bool byResult = g_cJoystick.Init(100, 10);
     if (byResult != 1)
         g_cLog.Printf("ERROR: Joystick initialization failed : %x", byResult);
@@ -189,34 +204,43 @@ void FreeAppResources()
     ClipCursor(NULL);
     ReleaseCapture();
     g_cAOAStationDlg.DestroyWindows();
-    if (g_pScene)
-        g_pScene->Release();
+    if (g_pcScene)
+        g_pcScene->Release();
     g_bQuit = true;
-    if (!g_pGame)
+    if (!g_pcWorld)
     {
         g_cLog.Printf("EXIT WARNING: World is already destroyed!");
         exit(0);
     }
     g_cLog.Printf("[FreeAppResources] Test 0");
-    SAFE_DELETE(g_pGame);
+    SAFE_DELETE(g_pcWorld);
     g_cLog.Printf("[FreeAppResources] Test 1");
-    SAFE_DELETE(g_pcGunshots);
+    SAFE_DELETE(g_pcGunShotsMgr);
     g_cLog.Printf("[FreeAppResources] Test 2");
-    SAFE_DELETE(g_pSound);
+    SAFE_DELETE(g_pcSound);
     g_cLog.Printf("[FreeAppResources] Test 3");
-    SAFE_DELETE(g_pClientComm);
+    SAFE_DELETE(g_pcComm);
     g_cLog.Printf("[FreeAppResources] Test 5");
     SAFE_DELETE(g_pcFlightEngine);
     g_cLog.Printf("[FreeAppResources] Test 6");
-    SAFE_DELETE(g_pTimer);
+    SAFE_DELETE(g_pcTime);
     g_cJoystick.Free();
     g_cLog.Printf("[FreeAppResources] Test 7");
-    SAFE_DELETE(g_pScene);
+    SAFE_DELETE(g_pcScene);
     g_cLog.Printf("[FreeAppResources] Test 8");
-    SAFE_DELETE(g_pRandom);
-    SAFE_DELETE(g_pabPadding);
+    SAFE_DELETE(g_pcRandom);
+    SAFE_DELETE(g_pabShiftHeap);
     g_cLog.Printf("EXIT [FreeAppResources]");
 }
 
 // Random.hpp's generator constructor, not expanded in InitAppResources.
 // FUNCTION: 0x448960 ??0CRandomGen@@QAE@J@Z
+
+// Empty in the original, folded with 0x448020.
+void LogCallback(const char* pcLine)
+{
+}
+
+void ReportLogCallback(const char* pcLine)
+{
+}

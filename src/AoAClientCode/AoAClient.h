@@ -3,6 +3,7 @@
 #ifndef AOACLIENT_H
 #define AOACLIENT_H
 
+#ifdef __AFXWIN_H__
 class CAoAClientApp : public CWinApp
 {
 public:
@@ -17,6 +18,7 @@ public:
 };
 
 extern CAoAClientApp theApp;
+#endif
 
 // Client version, shown in the log and the window title.
 extern int g_iVersionMajor;     // 0x5d16dc (2)
@@ -24,7 +26,7 @@ extern int g_iVersionMinor;     // 0x5d16e0 (8)
 extern int g_iVersionBuild;     // 0x5e3b40
 
 extern HINSTANCE g_hInstance;   // 0x5e34d8
-extern HWND      g_hMainWnd;    // 0x5e34d4
+extern HWND      g_hMain;    // 0x5e34d4
 extern bool      g_bQuit;       // 0x5e3515
 extern bool      g_bAutoLogin;  // 0x5e3516
 

@@ -5,11 +5,13 @@
 #ifndef GFXITEMBASE_HPP
 #define GFXITEMBASE_HPP
 
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "LifeLinker.hpp"
+#include "Str.hpp"
+#include "GfxNamed.hpp"
+#include "Rect.hpp"
+#include "Dx7Api.hpp"
 #include "GfxKtx.hpp"
+#include "DataStream.hpp"
 #include "GfxBox.hpp"
 
 class CGfxItemBase;
@@ -84,15 +86,6 @@ public:
     CVarArray<DWORD>   m_cSkipIds;  // +0x28
 };
 
-// Something with a name (the second base of an item).
-class CGfxNamed
-{
-public:
-    CGfxNamed(const char* pcName = NULL) { if (pcName) m_cName.Set(pcName); }
-
-    CStr m_cName;                   // +0x00
-};
-
 class CGfxItemBase : public CLifeLinker, public CGfxNamed
 {
 public:
@@ -129,9 +122,11 @@ public:
     void Copy(const CGfxItemBase& rcOther);         // 0x4f9030
     void SetName(const CStr& rcName) { if (!rcName.IsEmpty()) m_cName = rcName; }
     void SetType(EType eType);                      // 0x4f9180
+    CLifeLinker* GetMeshLink() { return FindLink(ceLinkDxMesh); }
     bool IsMesh() const { return m_eType == ceTypeMesh; }
     const CVector& GetPos() { return *(CVector*)&m_cNode.m_cFrame.m_vPos; }
     float GetRadius() const { return m_fRadius; }
+    float GetDist() const { return m_fDist; }
     const CVector& GetVelocity() const { return m_cNode.m_vVelocity; }
     bool IsDrawn();                                 // 0x4f9220
     void SetSizeLimits(float fMin, float fMax);     // 0x4f9250
@@ -144,6 +139,7 @@ public:
     CMatrix* GetWorldMatrix();                      // 0x4f9660
     CGfxItemBase* GetTopParent();                   // 0x4b8f90 the outermost item (placeholder name)
     D3DVECTOR* GetWorldDir();                       // 0x4f96c0
+    const CVector& GetWorldDirRef() { return *(CVector*)GetWorldDir(); }
     // from the world's axes to the item's: a direction, and a point
     void ToLocalDir(float* pfX, float* pfY, float* pfZ);   // 0x4f9790
     void ToLocalPos(float* pfX, float* pfY, float* pfZ);   // 0x4f9840
@@ -158,6 +154,7 @@ public:
         SetPos(&vPos);
     }
     void SetVisible(bool bVisible);                 // 0x4f9ac0 also the mesh items under it
+    void SetItemVisible(bool bVisible) { m_bVisible = bVisible; }   // this item alone
     // checks a size on the screen (the last one, if negative) against the limits
     void CheckSize(float fSize);                    // 0x4f9b40
     // how the item looks from pcViewer

@@ -4,12 +4,12 @@
 #ifndef OBJECTAI_HPP
 #define OBJECTAI_HPP
 
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
+#include "AoAGame.h"
+#include "LifeLinker.hpp"
+#include "AoA_ShipSystem.hpp"
 #include "AutoPilot.hpp"
 #include "TargetingAI.hpp"
-#include "../AoAIncludeCode/ShotPredictor.hpp"
+#include "ShotPredictor.hpp"
 
 class CAIScript;
 class CGunShipSystem;
@@ -73,9 +73,9 @@ struct SAimPoint
 };
 
 // The graphics object that shows a system (the name is from log texts).
-inline CGameShipLabel* GetGfxLink(CShipSystem* pcSystem)
+inline CGfxObj* GetGfxLink(CShipSystem* pcSystem)
 {
-    return (CGameShipLabel*)pcSystem->GetLinkByData(0x51870005);
+    return (CGfxObj*)pcSystem->GetLinkByData(0x51870005);
 }
 
 class CObjectAI                                 // 0x2b8 bytes, 0x59e714
@@ -87,7 +87,7 @@ public:
     CObjectAI();                                // 0x4e52c0
     virtual ~CObjectAI();                       // slot 0, 0x4e5520
     virtual void DoTick();                      // slot 1, 0x4e5600
-    virtual int GetKind() { return 0; }         // slot 2, 2 for a missile
+    virtual int GetKind() { return 0; }         // slot 2, 0x53b720 (folded), 2 for a missile
     virtual void SetObject(CGameShip* pcShip);  // slot 3, 0x4e59e0
     virtual void SetTarget(CGameShip* pcTarget) { m_pcTarget = pcTarget; }  // slot 4
     virtual bool ProcessEvent(SAlliesTick* psEvent);    // slot 5, 0x4e6060
@@ -190,6 +190,7 @@ public:
     virtual ~CScriptedAI() {}
     virtual void DoTick() { CObjectAI::DoTick(); }  // 0x4e3b10
     virtual int GetKind() { return 6; }         // 0x4b5270
+    virtual void Unknown15(unsigned long dwArg) {}  // slot 15, 0x44e7f0
 };
 
 // Flies a torpedo, which keeps going straight until its fuse goes off (0x59fa24; the

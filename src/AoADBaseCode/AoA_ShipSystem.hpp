@@ -4,13 +4,13 @@
 #ifndef AOA_SHIPSYSTEM_HPP
 #define AOA_SHIPSYSTEM_HPP
 
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/IndexList.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/MultiConfig.hpp"
+#include "PtrDList.hpp"
+#include "VarArray.hpp"
+#include "IndexList.hpp"
+#include "Str.hpp"
+#include "LinkList.hpp"
+#include "LifeLinker.hpp"
+#include "MultiConfig.hpp"
 
 // Ship system type in CShipSystem::m_iType.
 #define SHIPSYS_TYPE_GUNS   0xc
@@ -135,7 +135,7 @@ public:
 // Placeholder element and item types of the scene-object base's containers;
 // only their sizes matter so far.
 
-#include "../UtilCode/ClassLinker.hpp"
+#include "ClassLinker.hpp"
 class CShipSystem;
 typedef CClassLinker<CShipSystem> CSceneObjBase;
 
@@ -183,7 +183,7 @@ public:
     virtual void SetEnabled(bool bEnabled);                     // slot 10
     virtual void GetDefinition(SShipSystemDef* pcDef);          // slot 11
     virtual void Reset();                                       // slot 12
-    virtual float Unknown13(float fArg);                        // slot 13
+    virtual float Unknown13(float fArg) { return 0.0f; }        // slot 13
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);  // slot 14
     virtual void Write(class CDataStream* pcStream);            // slot 15 0x4d3220
     virtual void Read(class CDataStream* pcStream);             // slot 16 0x4d35b0
@@ -194,7 +194,6 @@ public:
 
     void Init() { Reset(); }
     void GetState(SShipSystemState* pcState);
-    void GetTitle(CStr* pcTitle, bool bShort);                  // 0x4d3ca0 (placeholder name)
     bool ReadOldBlock(class CDataStream* pcStream, unsigned int uVer);  // 0x4d39f0 versions 2 and 3 (placeholder name)
     // append what kind of system it is to rcName (placeholder name)
     void AddTypeName(CStr& rcName, bool bShort);        // 0x4d3ca0
@@ -241,6 +240,228 @@ public:
     SSystemItem m_sItem;        // +0xc4 (the factory news 0xd4 bytes for a plain system)
 };
 
+// Vtable 0x59e4b0: soaks damage whole and scales it up once below half.
+class CDamageScaleShipSystem : public CShipSystem
+{
+public:
+    CDamageScaleShipSystem() { s_fScale = 1.0f; }
+    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+    virtual void Tick(float fTime);
+    virtual bool TakeDamage(float* pfPercent, float* pfScale, float* pfDamage);
+
+    static float s_fScale;      // 0x5e427c reset by each new one
+    float m_fD4;                // +0xd4 (Drain)
+};
+
+inline void CDamageScaleShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
+{
+    if (!m_bEnabled)
+    {
+        *pfUsed = 0.0f;
+    }
+    else
+    {
+        m_f8c = fTime * m_f78;
+        *pfUsed = fTime * m_f80;
+    }
+    *pfOut = 0.0f;
+    float fStep = fTime * m_f74 / 10.0f;
+    float fBase = fTime * m_f84;
+    m_f90 = fTime * m_f7c;
+    if (m_f90 > fBase)
+    {
+        if (m_f90 - fBase > fStep)
+            m_f90 = fBase + fStep;
+    }
+    else if (fBase - m_f90 > fStep)
+    {
+        m_f90 = fBase - fStep * 2;
+    }
+    m_fD4 = m_f90 - fStep * 2;
+    m_f84 = fTime * m_f80;
+    m_f8c += m_f84 - fTime * m_f78;
+    *pfOut = m_f90 - m_f84;
+}
+
+// Turns the drawn amount into a rate; while it runs over half of m_f70 and
+// the level is not full, the level refills by the current scale.
+inline void CDamageScaleShipSystem::Tick(float fTime)
+{
+    if (m_f84 < m_fD4)
+        m_f84 = m_fD4;
+    float fRate = m_f84 / fTime;
+    m_f84 = fRate;
+    if (m_b99)
+        m_fLevel = m_fLevel - fTime * 0.1f;
+    if (m_f70 * 0.5f < fRate && m_fLevel < m_fMax)
+    {
+        if (s_fScale == 1.0f)
+            m_fLevel += fRate / m_f70 * s_fScale * fTime * 0.1f;
+        else if (s_fScale > 1.0f)
+            m_fLevel += s_fScale * fTime * 0.1f;
+    }
+    if (m_fLevel > m_fMax)
+        m_fLevel = m_fMax;
+    NotifyViews(1, 0);
+}
+
+inline bool CDamageScaleShipSystem::TakeDamage(float* pfPercent, float* pfScale, float* pfDamage)
+{
+    if (m_fLevel <= 0.0f)
+        return false;
+    if (*pfDamage > m_fLevel)
+    {
+        m_fLevel = 0.0f;
+        *pfDamage = 0.0f;
+        return true;
+    }
+    m_fLevel -= *pfDamage;
+    if (m_fLevel < m_fMax * 0.5f)
+        *pfScale *= (1.0f - m_fLevel / m_fMax) + 1.0f;
+    return true;
+}
+
+// Vtable 0x59e3e0: drains at its own rate.
+class CRateShipSystem : public CShipSystem
+{
+public:
+    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+    virtual float Charge(float fAvail);
+};
+
+inline void CRateShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
+{
+    if (!m_bEnabled)
+        *pfUsed = 0.0f;
+    else
+    {
+        m_f8c = fTime * m_f78;
+        *pfUsed = fTime * m_f80;
+    }
+    *pfOut = 0.0f;
+    float fCharge = fTime * m_f70;
+    m_f90 = fCharge;
+    fTime *= m_f80;
+    if (m_f70 <= m_f80)
+        m_f8c = fCharge;
+    else
+    {
+        *pfOut = fCharge - fTime;
+        m_f8c = fTime;
+    }
+}
+
+// Like CShipSystem::Charge, but what it takes does not add to m_f84.
+inline float CRateShipSystem::Charge(float fAvail)
+{
+    float fAmount;
+    if (!m_bEnabled)
+        fAmount = 0.0f;
+    else
+    {
+        float fRoom = m_f90 - m_f8c;
+        fAmount = fRoom * 0.25f;
+        float fMin = m_f70 * 0.2f;
+        if (fAmount < fMin)
+            fAmount = fMin;
+        if (fAmount > fAvail)
+            fAmount = fAvail;
+        if (fAmount > fRoom)
+            fAmount = fRoom;
+        m_f84 += fAmount;
+        m_f8c += fAmount;
+    }
+    m_f84 -= fAmount;
+    return fAmount;
+}
+
+// Vtable 0x59e310, type 7: one extra member.
+class CShipSystemType7 : public CShipSystem
+{
+public:
+    CShipSystemType7() { m_fCap = 0; }
+    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+    virtual void Tick(float fTime);                                   // 0x4d6f00 (folded with CShipSystemType8's)
+
+    float m_fCap;               // +0xd4 most m_f90 gets a second
+};
+
+inline void CShipSystemType7::Drain(float fTime, float* pfUsed, float* pfOut)
+{
+    if (!m_bEnabled)
+    {
+        *pfUsed = 0.0f;
+    }
+    else
+    {
+        m_f8c = fTime * m_f78;
+        *pfUsed = fTime * m_f80;
+    }
+    *pfOut = 0.0f;
+    float fStep = fTime * m_f74;
+    float fBase = fTime * m_f84;
+    float fWant = fTime * m_f7c;
+    float fCap = fTime * m_fCap;
+    if (fWant > fCap)
+        m_f90 = fCap;
+    else
+        m_f90 = fWant;
+    if (m_f90 > fBase && m_f90 - fBase > fStep)
+        m_f90 = fBase + fStep;
+    m_f84 = fTime * m_f80;
+    m_f8c += m_f84 - fTime * m_f78;
+    *pfOut = m_f90 - m_f84;
+}
+
+inline void CShipSystemType7::Tick(float fTime)
+{
+    m_f84 = m_f84 / fTime;
+    NotifyViews(1, 0);
+}
+
+// Vtable 0x59e378, type 8: its own drain (0x4d6e20) and slot 20 (0x4d6f00).
+class CShipSystemType8 : public CShipSystem
+{
+public:
+    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+    virtual void Tick(float fTime);
+};
+
+inline void CShipSystemType8::Drain(float fTime, float* pfUsed, float* pfOut)
+{
+    if (!m_bEnabled)
+    {
+        *pfUsed = 0.0f;
+    }
+    else
+    {
+        m_f8c = fTime * m_f78;
+        *pfUsed = fTime * m_f80;
+    }
+    *pfOut = 0.0f;
+    float fStep = fTime * m_f74;
+    float fBase = fTime * m_f84;
+    m_f90 = fTime * m_f7c;
+    if (m_f90 > fBase)
+    {
+        if (m_f90 - fBase > fStep)
+            m_f90 = fBase + fStep;
+    }
+    else if (fBase - m_f90 > fStep)
+    {
+        m_f90 = fBase - fStep;
+    }
+    m_f84 = fTime * m_f80;
+    m_f8c += m_f84 - fTime * m_f78;
+    *pfOut = m_f90 - m_f84;
+}
+
+inline void CShipSystemType8::Tick(float fTime)
+{
+    m_f84 = m_f84 / fTime;
+    NotifyViews(1, 0);
+}
+
 // A system whose slot 13 scales by the level left and that takes no charge
 // (vtable 0x59e448, type 0). Its Charge is CShipSystem::Unknown13's body,
 // folded by the linker.
@@ -251,6 +472,17 @@ public:
     virtual float Charge(float fAvail);
 };
 
+inline float CScaledShipSystem::Unknown13(float fArg)
+{
+    return (m_fLevel / m_fMax) * (fArg * m_f74);
+}
+
+// Scaled systems take no charge.
+inline float CScaledShipSystem::Charge(float fAvail)
+{
+    return 0.0f;
+}
+
 // The same behaviour under another type (vtable 0x59e2a8, type 0x1d).
 class CScaledShipSystem2 : public CShipSystem
 {
@@ -258,6 +490,17 @@ public:
     virtual float Unknown13(float fArg);
     virtual float Charge(float fAvail);
 };
+
+// Same as CScaledShipSystem; folded by the linker.
+inline float CScaledShipSystem2::Unknown13(float fArg)
+{
+    return (m_fLevel / m_fMax) * (fArg * m_f74);
+}
+
+inline float CScaledShipSystem2::Charge(float fAvail)
+{
+    return 0.0f;
+}
 
 // Placeholder names for the subclasses below; the type each stands for is
 // not yet known. Five classes (vtables 0x59e0a0-0x59e240) share this slot 14.
@@ -267,95 +510,103 @@ public:
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
 };
 
+inline bool CAbsorbShipSystem::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
+{
+    if (m_fLevel <= 0.0f)
+        return false;
+    float fAbsorb = m_fMax * 0.05f;
+    if (fAbsorb > *pfDamage)
+        fAbsorb = *pfDamage;
+    float fOld = m_fLevel;
+    m_fLevel -= *pfDamage;
+    *pfDamage -= fAbsorb;
+    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    return true;
+}
+
 // The other four with that slot 14 (vtables 0x59e108, 0x59e170, 0x59e1d8,
-// 0x59e240; types 0x17, 0x1b, 0x19, 0x1c). Their TakeDamage bodies are
-// CAbsorbShipSystem's, folded by the linker.
+// 0x59e240; types 0x17, 0x1b, 0x19, 0x1c). None derives from another: the
+// destructor of the first stands behind theirs. The linker folds the five
+// equal functions.
 class CAbsorbShipSystem2 : public CShipSystem
 {
 public:
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
 };
+
+inline bool CAbsorbShipSystem2::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
+{
+    if (m_fLevel <= 0.0f)
+        return false;
+    float fAbsorb = m_fMax * 0.05f;
+    if (fAbsorb > *pfDamage)
+        fAbsorb = *pfDamage;
+    float fOld = m_fLevel;
+    m_fLevel -= *pfDamage;
+    *pfDamage -= fAbsorb;
+    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    return true;
+}
+
 class CAbsorbShipSystem3 : public CShipSystem
 {
 public:
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
 };
+
+inline bool CAbsorbShipSystem3::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
+{
+    if (m_fLevel <= 0.0f)
+        return false;
+    float fAbsorb = m_fMax * 0.05f;
+    if (fAbsorb > *pfDamage)
+        fAbsorb = *pfDamage;
+    float fOld = m_fLevel;
+    m_fLevel -= *pfDamage;
+    *pfDamage -= fAbsorb;
+    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    return true;
+}
+
 class CAbsorbShipSystem4 : public CShipSystem
 {
 public:
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
 };
+
+inline bool CAbsorbShipSystem4::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
+{
+    if (m_fLevel <= 0.0f)
+        return false;
+    float fAbsorb = m_fMax * 0.05f;
+    if (fAbsorb > *pfDamage)
+        fAbsorb = *pfDamage;
+    float fOld = m_fLevel;
+    m_fLevel -= *pfDamage;
+    *pfDamage -= fAbsorb;
+    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    return true;
+}
+
 class CAbsorbShipSystem5 : public CShipSystem
 {
 public:
     virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
 };
 
-// Vtable 0x59e4b0: soaks damage whole and scales it up once below half.
-class CDamageScaleShipSystem : public CShipSystem
+inline bool CAbsorbShipSystem5::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
 {
-public:
-    CDamageScaleShipSystem() { s_fScale = 1.0f; }
-    virtual bool TakeDamage(float* pfPercent, float* pfScale, float* pfDamage);
-    virtual void Drain(float fTime, float* pfUsed, float* pfOut);     // 0x4d65f0
-    virtual void Tick(float fTime);                                   // 0x4d66e0
-
-    static float s_fScale;      // 0x5e427c reset by each new one
-    float m_fD4;                // +0xd4 (Drain)
-};
-
-// Vtable 0x59e310, type 7: one extra member.
-class CShipSystemType7 : public CShipSystem
-{
-public:
-    CShipSystemType7() { m_fCap = 0; }
-    virtual void Drain(float fTime, float* pfUsed, float* pfOut);     // 0x4d6d20
-    virtual void Tick(float fTime);                                   // 0x4d6f00 (folded with CShipSystemType8's)
-
-    float m_fCap;               // +0xd4 most m_f90 gets a second
-};
-
-// Vtable 0x59e378, type 8: its own drain (0x4d6e20) and slot 20 (0x4d6f00).
-class CShipSystemType8 : public CShipSystem
-{
-public:
-    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
-    virtual void Tick(float fTime);
-};
-
-// Types 0xf and 0x14 live in other objs; only their size and ctor are known.
-class CShipSystemType15 : public CShipSystem
-{
-public:
-    CShipSystemType15();                                        // 0x4dd720
-    float GetCracking() const { return m_fCracking; }
-    float GetDeharm() const { return m_fDeharm; }
-    DWORD GetRange() const { return m_dwRange; }
-    void SetCracking(float f) { m_fCracking = f; }
-    void SetDeharm(float f) { m_fDeharm = f; }
-    float m_fCracking;          // +0xd4 its damage (names from a log text)
-    float m_fDeharm;            // +0xd8
-    BYTE  m_abUnkDC[4];
-    DWORD m_dwAccuracy;         // +0xe0 percent, how well the missile flies (placeholder name)
-    BYTE  m_abUnkE4[4];
-    DWORD m_dwMinRange;         // +0xe8 not fired at anything nearer (placeholder name)
-    DWORD m_dwRange;            // +0xec how near it has to be to go off (placeholder name)
-    BYTE  m_abUnkF0[0x14];
-};
-class CShipSystemType20 : public CShipSystem
-{
-public:
-    CShipSystemType20();                                        // 0x4de9b0
-    BYTE m_abUnkD4[0x2c];       // +0xd4
-};
-
-// Vtable 0x59e3e0: drains at its own rate.
-class CRateShipSystem : public CShipSystem
-{
-public:
-    virtual void Drain(float fTime, float* pfUsed, float* pfOut);
-    virtual float Charge(float fAvail);
-};
+    if (m_fLevel <= 0.0f)
+        return false;
+    float fAbsorb = m_fMax * 0.05f;
+    if (fAbsorb > *pfDamage)
+        fAbsorb = *pfDamage;
+    float fOld = m_fLevel;
+    m_fLevel -= *pfDamage;
+    *pfDamage -= fAbsorb;
+    *pfPercent = (fOld - m_fLevel) / fOld * 100.0f;
+    return true;
+}
 
 // A mount (group SHIPSYS_TYPE_MOUNTS); Z:\Src\AoADBaseCode\MountSystemData.cpp. Placeholder.
 struct SObjTypeRec;
@@ -474,6 +725,7 @@ public:
     virtual void ApplyConfig(CSystemConfig* pcConfig, unsigned int uConfig);    // 0x4d8cf0
     virtual void InitConfig(CSystemConfig* pcConfig, unsigned int uConfig);     // 0x4d8ee0
     void Read(class CDataStream& rcStream);                 // 0x4d4fe0 the systems
+    void Write(class CDataStream& rcStream);                // called by nothing, so not in the exe
     // version 1 of the same; false for any other (placeholder name)
     bool ReadOld(class CDataStream& rcStream, unsigned int uVer);   // 0x4d5440
     void WriteWeaponConfig(class CDataStream& rcStream);    // 0x4d8fb0 (placeholder name)

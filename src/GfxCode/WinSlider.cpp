@@ -1,9 +1,10 @@
 // 2D slider window, 0x5151c0 to 0x515b1f.
 // (a file of its own: CWinTable calls functions of it in the exe that VC6 would expand in the same file; the name is a placeholder)
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinTable.hpp"
 #include "GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 
 // FUNCTION: 0x5151c0 ??0CWinSlider@@QAE@XZ
 CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)

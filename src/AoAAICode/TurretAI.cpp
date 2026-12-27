@@ -1,10 +1,11 @@
 // What aims and fires a turret (0x4e9410-0x4e9e7a; the original file name is
 // unknown, directory ..\..\Src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../AoAClientCode/AoAGame.h"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "AoAGame.h"
+#include "GfxItemBase.hpp"
+#include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
 
 #define GUN_GROUP       12              // of a ship's systems
@@ -169,7 +170,7 @@ void CTurretAI::DoTick()
     pcGun->GetState(&sState);
     pcGun->SetRate(sState.m_f74 / sState.m_f70);
     float fRange = pcGun->m_usRange;
-    if (pcShip->m_iUnk1c0 == -1 && !g_pGame->m_bTrackTerrain && pcTarget)
+    if (pcShip->m_iUnk1c0 == -1 && !g_pcWorld->m_bTrackTerrain && pcTarget)
     {
         if (m_bShipGun)
         {
@@ -186,7 +187,7 @@ void CTurretAI::DoTick()
                 if (fDist >= MIN_VECTOR_LEN)
                 {
                     ToLocal(&pcShipNode->m_cFrame, &vDir);
-                    m_cTurn.TurnFrame((CGameShipLabel*)pcGfx, CVector(TURN_RATE, TURN_RATE, TURN_RATE), &vDir,
+                    m_cTurn.TurnFrame((CGfxObj*)pcGfx, CVector(TURN_RATE, TURN_RATE, TURN_RATE), &vDir,
                                       rvTargetSpeed);
                     CheckAim(fDist);
                 }

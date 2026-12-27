@@ -1,14 +1,15 @@
 // What flies a computer player's ship (0x4e6420-0x4e6da0; the original file name
 // is unknown, directory D:\dv\aoa\src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/Random.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "Random.hpp"
+#include "Timer.hpp"
+#include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
-extern CRandom* g_pRandom;              // 0x5e34ec
+extern CTimer* g_pcTime;                // 0x5e350c
+extern CRandom* g_pcRandom;              // 0x5e34ec
 
 // FUNCTION: 0x4e6420 ??0CRobotAI@@QAE@XZ
 // FUNCTION: 0x4e6480 ??1CRobotAI@@UAE@XZ
@@ -51,9 +52,9 @@ void CRobotAI::DoTick()
     }
     if (!m_pcAssigned)
     {
-        if (m_dwScanTime < g_pTimer->GetNow())
+        if (m_dwScanTime < g_pcTime->GetNow())
         {
-            m_dwScanTime = m_sParams.m_iMsToReacquire + g_pTimer->GetNow();
+            m_dwScanTime = m_sParams.m_iMsToReacquire + g_pcTime->GetNow();
             AquireHostileTarget();
             m_pcShip->m_pcUnk2bc = (CGameSelf*)m_pcTarget;
         }
@@ -87,7 +88,7 @@ void CRobotAI::TickMode1()
     if (!m_pcShip)
         return;
     m_pcShip->m_sState.m_dwControls &= ~2;
-    DWORD dwNow = g_pTimer->GetNow();
+    DWORD dwNow = g_pcTime->GetNow();
     if (m_dwModeTime < dwNow)
     {
         m_sParams.m_cInitialMode = MODE_RETURN_FIRE;
@@ -102,12 +103,12 @@ void CRobotAI::TickMode3()
         return;
     m_pcShip->m_sState.m_sThrottle = (short)m_sParams.m_fTargetSpeed;
     m_pcShip->m_sState.m_dwControls &= ~2;
-    if (m_dwModeTime < g_pTimer->GetNow())
+    if (m_dwModeTime < g_pcTime->GetNow())
     {
-        m_dwModeTime = m_sParams.m_iMsToReturnFire + g_pTimer->GetNow();
+        m_dwModeTime = m_sParams.m_iMsToReturnFire + g_pcTime->GetNow();
         if (m_iThreat > 65)
         {
-            m_dwDodgeTime = g_pTimer->GetNow() + m_sParams.m_iMsToDodge;
+            m_dwDodgeTime = g_pcTime->GetNow() + m_sParams.m_iMsToDodge;
             Jink();
             m_sParams.m_cInitialMode = MODE_JINK;
             return;
@@ -152,16 +153,16 @@ void CRobotAI::TickIdle()
 // FUNCTION: 0x4e6940 ?TickMode2@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode2()
 {
-    if (m_dwModeTime < g_pTimer->GetNow())
+    if (m_dwModeTime < g_pcTime->GetNow())
     {
         Jink();
-        m_dwModeTime = g_pTimer->GetNow() + m_sParams.m_iMsToNextJink;
+        m_dwModeTime = g_pcTime->GetNow() + m_sParams.m_iMsToNextJink;
         m_sParams.m_cInitialMode = MODE_JINK;
         return;
     }
     m_pcShip->m_sState.StopTurn();
     m_pcShip->m_sState.m_dwControls = 0;
-    DWORD dwNow = g_pTimer->GetNow();
+    DWORD dwNow = g_pcTime->GetNow();
     if (m_dwDodgeTime < dwNow)
     {
         m_sParams.m_cInitialMode = MODE_ATTACK;
@@ -204,11 +205,11 @@ static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip)
 // FUNCTION: 0x4e6b10 ?Jink@CRobotAI@@QAEXXZ
 void CRobotAI::Jink()
 {
-    m_dwModeTime = g_pTimer->GetNow() + m_sParams.m_iMsToNextJink;
-    int iX = g_pRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateX, m_pcShip->m_sState.m_usTurnRateX);
+    m_dwModeTime = g_pcTime->GetNow() + m_sParams.m_iMsToNextJink;
+    int iX = g_pcRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateX, m_pcShip->m_sState.m_usTurnRateX);
     int iMinY = -m_pcShip->m_sState.m_usTurnRateY;
-    int iY = g_pRandom->RandRange(iMinY, m_pcShip->m_sState.m_usTurnRateY);
-    int iZ = RandRoll(g_pRandom, m_pcShip);
+    int iY = g_pcRandom->RandRange(iMinY, m_pcShip->m_sState.m_usTurnRateY);
+    int iZ = RandRoll(g_pcRandom, m_pcShip);
     m_pcShip->m_sState.SetTurn(iX * 0.33333334f, iY * 0.33333334f, iZ * 0.25f);
-    m_pcShip->m_sState.m_dwControls |= g_pRandom->RandBit() ? 1 : 0x20;
+    m_pcShip->m_sState.m_dwControls |= g_pcRandom->RandBit() ? 1 : 0x20;
 }

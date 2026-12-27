@@ -1,15 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\TimeWinDx.cpp"
 // The clock in the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // TimeWinDx.cpp, 0x47d2e0-0x47d6d6).
-#include "StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "Timer.hpp"
 #include "TimeWinDx.hpp"
 #include "AoAGame.h"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Dx7Api.hpp"
 
-extern CTimer* g_pTimer;                        // 0x5e350c
+extern CTimer* g_pcTime;                        // 0x5e350c
 
-#define g_pcTime    g_pTimer
 
 #define MS_SECOND   1000
 #define MS_MINUTE   (60 * MS_SECOND)

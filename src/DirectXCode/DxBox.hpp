@@ -6,16 +6,15 @@
 #include <d3d.h>
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../GfxCode/GfxBox.hpp"
+#include "LifeLinker.hpp"
+#include "LinkList.hpp"
+#include "GfxItemBase.hpp"
+#include "GfxBox.hpp"
 
 // A vertex as D3DLVERTEX, with a destructor of its own (the exe calls Remove
 // for a list of them).
 struct SDxLitVertex                                 // 0x20 bytes
 {
-    ~SDxLitVertex() {}
     CVector m_vPos;                 // +0x00
     DWORD   m_dwReserved;
     DWORD   m_dwDiffuse;            // +0x10

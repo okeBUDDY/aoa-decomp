@@ -1,12 +1,14 @@
 // What an AI script can do and the events it does it on (0x4e0300-0x4e0d6f,
 // original directory D:\dv\aoa\src\AoAAICode; the file name is a guess).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "GfxObj.hpp"
 #include <math.h>
-#include "../AoAClientCode/ClientComm.h"
-#include "../UtilCode/Random.hpp"
+#include "ClientComm.h"
+#include "Random.hpp"
 #include "AIActions.hpp"
 
-extern CRandom* g_pRandom;          // 0x5e34ec
+extern CRandom* g_pcRandom;          // 0x5e34ec
 
 // FUNCTION: 0x4e0300 ?DoAction@CActionAcquireHostile@@UAEXPAVCObjectAI@@@Z
 void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
@@ -28,7 +30,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
     float fX, fY, fZ;
     if (pcSystem)
     {
-        CGameShipLabel* pcGfx = (CGameShipLabel*)pcSystem->LookUpLink(0x51870005);
+        CGfxObj* pcGfx = (CGfxObj*)pcSystem->LookUpLink(0x51870005);
         if (!pcGfx)
         {
             g_cLog.Printf("WARNING CActionAcquireHostile::DoAction GetGfxLink returned NULL");
@@ -47,9 +49,9 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
     float fBest2 = m_fRange2;
     pcObjAI->m_iTargetDist = 0;
     int i;
-    for (i = 0; i < g_pGame->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
         if (pcSelf->m_bUnk223 && pcSelf->m_pTeam != pcObj->m_pTeam && !pcSelf->m_bChaseTarget)
         {
             float fDZ = pcSelf->m_sState.m_vPos.z - fZ;
@@ -64,9 +66,9 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
             }
         }
     }
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        CGameShip* pcShip = g_pGame->GetShip(i);
+        CGameShip* pcShip = g_pcWorld->GetShip(i);
         if (pcShip->m_bUnk223 && pcShip->m_pTeam != pcObj->m_pTeam && !pcShip->m_bChaseTarget &&
             pcShip->m_bUnk2f4)
         {
@@ -120,7 +122,7 @@ void CActionEmit::SetStringToEmit(const char* pcStr)
 
 static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText)
 {
-    g_pClientComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
+    g_pcComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
 }
 
 // FUNCTION: 0x4e06b0 ?DoAction@CActionEmit@@UAEXPAVCObjectAI@@@Z
@@ -142,9 +144,9 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI)
         g_cLog.Printf("WARNING CActionEmit::DoAction null O");
         return;
     }
-    for (int i = 1; i < g_pGame->m_ucGameType; i++)
+    for (int i = 1; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameSelf* pcSelf = &g_pGame->m_acSelf[i];
+        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
         switch (m_iEmitType)
         {
         case EMIT_HOSTILE:
@@ -186,7 +188,7 @@ CActionGuessTargetPosition::CActionGuessTargetPosition()
 // FUNCTION: 0x4e09f0 ?DoAction@CActionGuessTargetPosition@@UAEXPAVCObjectAI@@@Z
 void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
 {
-    if (!g_pGame->m_bUnkddb00)
+    if (!g_pcWorld->m_bUnkddb00)
         return;
     if (!pcObjAI)
     {
@@ -204,18 +206,18 @@ void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
         return;
     }
     float fMiss = 1.0f - pcObjAI->GetAccuracy();
-    float fRange = g_pGame->m_fGuessRange;
+    float fRange = g_pcWorld->m_fGuessRange;
     if (m_iAccuracy == ACCURACY_RANDOM)
         fMiss = 1.0f;
-    float fX = g_pRandom->RandUpTo(fRange) * fMiss;
-    float fY = g_pRandom->RandUpTo(fRange) * fMiss;
-    float fZ = g_pRandom->RandUpTo(fRange) * fMiss;
+    float fX = g_pcRandom->RandUpTo(fRange) * fMiss;
+    float fY = g_pcRandom->RandUpTo(fRange) * fMiss;
+    float fZ = g_pcRandom->RandUpTo(fRange) * fMiss;
     m_fLastAccuracy = pcObjAI->GetAccuracy();
-    if (g_pRandom->RandBit())
+    if (g_pcRandom->RandBit())
         fX = -fX;
-    if (g_pRandom->RandBit())
+    if (g_pcRandom->RandBit())
         fY = -fY;
-    if (g_pRandom->RandBit())
+    if (g_pcRandom->RandBit())
         fZ = -fZ;
     pcObjAI->SetGuess(fX, fY, fZ);
 }
@@ -233,7 +235,7 @@ void CActionIntercept::DoAction(CObjectAI* pcObjAI)
         g_cLog.Printf("WARNING CActionIntercept::DoAction null pcObjAI");
         return;
     }
-    CGameShip* pcTarget = g_pGame->FindObjectByName(m_sWaypoint.m_cName.Str());
+    CGameShip* pcTarget = g_pcWorld->FindObjectByName(m_sWaypoint.m_cName.Str());
     if (pcTarget)
         pcObjAI->InitInterceptAI(pcTarget);
     else

@@ -3,7 +3,7 @@
 #ifndef LOGINDLG_H
 #define LOGINDLG_H
 
-#include "../WinUtilCode/MyDialog.hpp"
+#include "MyDialog.hpp"
 
 #define IDD_LOGIN 0x7f
 #define IDC_LOGIN_SKIN 0x504      // ActiveSkin form control
@@ -15,6 +15,7 @@ public:
     CLoginUI();
     ~CLoginUI();
     void Create(int iWidth, CWnd* pcParent);    // 0x407760
+    void CreateFont(CWnd* pcParent);        // expanded in Create (placeholder name)
 
     HGDIOBJ m_hFont;                // +0x0 (deleted by the owner's OnClose)
     float   m_fScaleX;              // +0x4

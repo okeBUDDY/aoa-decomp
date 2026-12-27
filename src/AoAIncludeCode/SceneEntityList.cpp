@@ -1,16 +1,19 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
 // Lists of the game's objects that keep themselves up to date: the original's
 // D:\dv\aoa\src\AoAIncludeCode\SceneEntityList.cpp (0x4c3a20-0x4c4381).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
 #include "SceneEntityList.hpp"
 
 static CEntityListView* g_pcListView;       // 0x5e41ec
+DWORD g_adwUnused4[2];                      // 0x5e41f0 nothing in the exe refers to it (placeholder name)
 
 CEntityListView::CEntityListView()
     : m_cLists(true)
 {
-#line 42 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
+#line 42
     AOA_ASSERT(g_pcWorld);
     g_pcWorld->AddView((CClassView*)this);
 }
@@ -65,8 +68,8 @@ void CEntityListView::OnEvent8(CGameShip* pcShip, bool bSelf)
 // FUNCTION: 0x4c3b00 ??1CEntityListView@@UAE@XZ
 CEntityListView::~CEntityListView()
 {
-    if (g_pGame)
-        g_pGame->RemoveView((CClassView*)this);
+    if (g_pcWorld)
+        g_pcWorld->RemoveView((CClassView*)this);
 }
 
 // FUNCTION: 0x4c3ba0 ?OnEvent14@CEntityListView@@UAEXXZ
@@ -167,18 +170,18 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip)
 void CSceneEntityList::Fill()
 {
     unsigned int i;
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        CGameShip* pcObj = g_pGame->GetShip(i);
+        CGameShip* pcObj = g_pcWorld->GetShip(i);
         Update(pcObj);
     }
-    for (CGameShip* pcShip = g_pGame->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->GetNext())
+    for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->GetNext())
     {
         Update(pcShip);
     }
-    for (i = 0; i < g_pGame->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameShip* pcSelf = &g_pGame->m_acSelf[i];
+        CGameShip* pcSelf = &g_pcWorld->m_acSelf[i];
         Update(pcSelf);
     }
 }
@@ -228,9 +231,5 @@ bool CSceneEntityList::Remove(CGameShip* pcShip)
     return false;
 }
 
-// FUNCTION: 0x4c4360 ?RemoveAll@CSceneEntityList@@UAEXXZ
-void CSceneEntityList::RemoveAll()
-{
-    m_cItems.m_cEntries.Remove(-1, -1);
-}
+// FUNCTION: 0x4c4360 ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
 // FUNCTION: 0x455e50 ?Add@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@PAV?$CClassViewOf@VCAoAGame@@@@ABK_N@Z

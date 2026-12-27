@@ -1,5 +1,6 @@
 // The mesh of a box with rounded edges. The original file is not known.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
 #include "DxRoundBox.hpp"
 

@@ -5,13 +5,13 @@
 #ifndef AOA_SQUADLISTWIN_HPP
 #define AOA_SQUADLISTWIN_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
+#include "VarArray.hpp"
+#include "Point.hpp"
+#include "GfxColor.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinTable.hpp"
 #include "AOAStationDlg.h"
-#include "../AoAIncludeCode/SquadMgr.hpp"
+#include "SquadMgr.hpp"
 
 class CDxImageMgr;
 
@@ -45,7 +45,7 @@ public:
         return m_cTable.AddColumn(rcName, iWidth * iChars);
     }
     CSquadListWin();                                            // 0x417110
-    virtual ~CSquadListWin() {}                                 // 0x4177c0
+    virtual ~CSquadListWin();                                 // 0x4177c0
     virtual bool Unknown4();                                    // slot 4 0x418280 draws the frame
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4180c0
     virtual void Unknown28();                                   // slot 28 0x40d480
@@ -61,6 +61,11 @@ public:
     // IGfxTableNotify
     virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse);     // 0x418760
     virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface);    // 0x418890
+    // CSquadDataView, nothing to do (folded with other empty functions)
+    virtual void OnData(SSquadData* pcSquad, int iArg);
+    virtual void OnRemoved(SSquadData* pcSquad);
+    virtual void OnChanged(SSquadData* pcSquad);
+    virtual void Unknown9(SSquadData* pcSquad, int iArg);
     // IStationBase2: a squad to add to the list
     virtual void SquadEvent0(int iSquad);                       // 0x418600
 
@@ -125,7 +130,7 @@ class CSquadPopupWin : public CGfxWinBase, public IGfxTableNotify, public IGfxBt
 {
 public:
     CSquadPopupWin(CDxSurface* pcImageSurface);                 // 0x4188a0
-    virtual ~CSquadPopupWin() {}                                // 0x418c10
+    virtual ~CSquadPopupWin();                                // 0x418c10
     virtual void SetText(const char* pcText);                   // slot 2 0x418d40 the squad's name
     virtual bool Unknown4();                                    // slot 4 0x419720 draws the frame
     virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);        // slot 6 0x4194d0
@@ -138,23 +143,19 @@ public:
     virtual void Unknown33(unsigned long dwArg);                // slot 33 0x4193f0
 
     // IGfxTableNotify
-    virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse) {}
-    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface) {}
+    virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse);     // 0x402060 (folded)
+    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface);    // 0x418890 (folded)
+    // CSquadDataView, nothing to do (folded with other empty functions)
+    virtual void OnData(SSquadData* pcSquad, int iArg);
+    virtual void OnRemoved(SSquadData* pcSquad);
+    virtual void OnChanged(SSquadData* pcSquad);
+    virtual void Unknown9(SSquadData* pcSquad, int iArg);
     // IGfxBtnListener
-    virtual void OnRelease(unsigned long dwTag) { Hide(); }     // 0x419de0
+    virtual void OnRelease(unsigned long dwTag);                // 0x419de0
 
     // how much wider the name is than the picture has room for
     int GetExtraWidth() { return m_rcName.GetWidth() - m_iNameRoom; }
-    void UpdateMinSize()                                        // 0x419e00
-    {
-        if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uCurrent].piDxSurface)
-            return;
-        int iWidth = 96;
-        int iExtra = GetExtraWidth();
-        if (iExtra > 0)
-            iWidth += iExtra;
-        SetMinSize(iWidth, 40);
-    }
+    void UpdateMinSize();                                       // 0x419e00
     void AdjustWindowSize()
     {
         if (!m_bReady)

@@ -1,10 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTrails.cpp"
 // The trails of ships and missiles (original:
 // D:\dv\aoa\src\DirectXCode\DxTrails.cpp, 0x55de10-0x55eb70).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoA_DispMgr.hpp"
 #include "DxTrails.hpp"
 
 #define TRAIL_TEXTURE       "Msltr1.tga"
@@ -45,7 +48,7 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset)
             psTrailInfo->m_cLines.SetupLines(false, false);
         psTrailInfo->m_cStrip.SetupStrip(false, true, false, 1);
     }
-#line 42 "D:\\dv\\aoa\\src\\DirectXCode\\DxTrails.cpp"
+#line 42
     AOA_ASSERT(psTrailInfo);
     psTrailInfo->m_pcShip = pcShip;
     psTrailInfo->m_vOffset = rvOffset;
@@ -105,14 +108,14 @@ void CDxTrails::Update(CDx7Api::SView* psView)
     for (CTrailNode* pcNode = m_cTrails.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         STrailInfo* psInfo = pcNode->GetItem();
-        CGameShipLabel* pcLabel = psInfo->m_pcShip->GetLabel();
+        CGfxObj* pcLabel = psInfo->m_pcShip->GetLabel();
         psInfo->m_dwColor = g_cDispMgr.m_cInfos[psInfo->m_pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB() & 0xffffff;
         CVector vPos = psInfo->m_vOffset;
-        CFrame* pcFrame = &pcLabel->m_cModel.m_cFrame;
+        CFrame* pcFrame = &pcLabel->m_cNode.m_cFrame;
         pcFrame->Transform(&vPos);
-        vPos.x += pcLabel->m_cModel.m_cFrame.m_vPos.x;
-        vPos.y += pcLabel->m_cModel.m_cFrame.m_vPos.y;
-        vPos.z += pcLabel->m_cModel.m_cFrame.m_vPos.z;
+        vPos.x += pcLabel->m_cNode.m_cFrame.m_vPos.x;
+        vPos.y += pcLabel->m_cNode.m_cFrame.m_vPos.y;
+        vPos.z += pcLabel->m_cNode.m_cFrame.m_vPos.z;
         SLinePathPoint* psNew = psInfo->m_cPath.AddPoint(vPos, psView->m_dwTime);
         if (psInfo->m_iKind == STrailInfo::KIND_SHIP && psNew && psNew->m_fLength > MAX_TRAIL_STEP)
             psInfo->m_cPath.Clear();
@@ -121,7 +124,7 @@ void CDxTrails::Update(CDx7Api::SView* psView)
         psInfo->m_cLines.Empty();
         int iFirst = -1;
         int iCount = psInfo->m_cPath.GetCountSince(psView->m_dwTime - dwLife, &iFirst);
-        if (iCount > 0 && psInfo->m_pcShip->GetLabel()->m_fUnk168 < MAX_TRAIL_DIST)
+        if (iCount > 0 && psInfo->m_pcShip->GetLabel()->m_fDist < MAX_TRAIL_DIST)
         {
             int i = 0;
             if (psInfo->m_iKind == STrailInfo::KIND_LINE && iCount > 1)
@@ -212,23 +215,23 @@ void CDxTrails::Update(CDx7Api::SView* psView)
 // FUNCTION: 0x55e780 ?LoadTexture@CDxTrails@@QAEXXZ
 void CDxTrails::LoadTexture()
 {
-    m_dwTexture = g_pDx7Api->m_pImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
+    m_dwTexture = g_pcGfx->m_pImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
 }
 
 // FUNCTION: 0x55e7b0 ?Draw@CDxTrails@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTrails::Draw(IDirect3DDevice7* piDevice)
 {
-    if (!piDevice || !g_pDx7Api)
+    if (!piDevice || !g_pcGfx)
         return;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
-    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
+    CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
     pcStages->SetModulate(0);
-    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     pcStages->Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);

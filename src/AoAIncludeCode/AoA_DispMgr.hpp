@@ -3,9 +3,9 @@
 #ifndef AOA_DISPMGR_HPP
 #define AOA_DISPMGR_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxColor.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "GfxColor.hpp"
 
 class CDxSurface;
 class CDataStream;

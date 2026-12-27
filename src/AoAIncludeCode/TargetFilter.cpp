@@ -1,5 +1,6 @@
 // CTargetFilter (0x4c2520-0x4c2f01; the original's file and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "TargetFilter.hpp"
 
 // FUNCTION: 0x4c2520 ??0CTargetFilter@@QAE@XZ

@@ -1,8 +1,9 @@
 // Curves (0x50e130-0x50e4bb; the original's file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "AoAAssert.hpp"
+#include <d3d.h>
 #include "GfxSpline.hpp"
 
 // FUNCTION: 0x50e130 ??0CGfxSpline@@QAE@XZ
@@ -13,10 +14,6 @@ CGfxSpline::CGfxSpline()
 }
 
 // FUNCTION: 0x4e9c90 ??0CVector@@QAE@MMM@Z
-
-// In GfxMatrix.cpp. The sums in the loop are calls that VC6 could not expand, so they are not operator+, although the
-// linker folded the two into one (0x44d350). The name is a guess.
-CVector AddVectors(const CVector& rvA, const CVector& rvB);
 
 // FUNCTION: 0x50e150 ?Build@CGfxSpline@@QAEPAV?$CVarArray@VCVector@@@@XZ
 CVarArray<CVector>* CGfxSpline::Build()
@@ -36,7 +33,7 @@ CVarArray<CVector>* CGfxSpline::Build()
             float f = i * fStep;
             float f2 = f * f;
             float f3 = f2 * f;
-            m_cPoints[i] = AddVectors(AddVectors(AddVectors(vCubic * f3, vSquare * f2), m_vStartDir * f), m_vStart);
+            m_cPoints[i] = vCubic * f3 + vSquare * f2 + m_vStartDir * f + m_vStart;
         }
     }
     return &m_cPoints;

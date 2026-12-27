@@ -3,27 +3,10 @@
 #ifndef CLIENTCOMM_H
 #define CLIENTCOMM_H
 
-#include "../AoAIncludeCode/AoAComm.h"
-#include "../UtilCode/Str.hpp"
-
-// One login/station server. The list is a chain owned by its head.
-struct SServerEntry
-{
-    SServerEntry() { m_pNext = NULL; m_iId = 0; m_dwUnk56c = 0; }
-    ~SServerEntry()
-    {
-        if (m_pNext != NULL)
-        {
-            delete m_pNext;
-            m_pNext = NULL;
-        }
-    }
-
-    int           m_iId;            // +0x000
-    CSockAddr     m_cAddr;          // +0x004
-    DWORD         m_dwUnk56c;       // +0x56c
-    SServerEntry* m_pNext;          // +0x570
-};
+#include "AoAComm.h"
+#include "Str.hpp"
+#include "ChatListener.h"
+#include "ServerEntry.h"
 
 // One entry of the game server list.
 struct SGameServer
@@ -98,6 +81,8 @@ struct SStationReqNode
 
 };
 
+inline void IChatListener::OnRequestDone(SStationReqNode sNode) {}
+
 // The queue of pending station requests.
 class CStationReqQueue
 {
@@ -158,6 +143,42 @@ public:
     int              m_iNextId;         // +0x0c
     int              m_iCount;          // +0x10
 };
+
+inline CStationReqQueue::~CStationReqQueue()
+{
+    while (m_pHead != NULL)
+    {
+        SStationReqNode* pNext = m_pHead->m_pNext;
+        SStationReqNode* pNode = m_pHead;
+        delete pNode;
+        m_pHead = pNext;
+    }
+    m_iNextId = 1;
+    m_pTail = NULL;
+    m_pCur = NULL;
+    m_iCount = 0;
+}
+
+inline int CStationReqQueue::Add(SStationRequest* pcReq)
+{
+    SStationReqNode* pNode = new SStationReqNode;
+    pNode->m_cReq = *pcReq;
+    pNode->m_iId = m_iNextId;
+    m_iNextId++;
+    if (m_pTail != NULL)
+    {
+        m_pTail->m_pNext = pNode;
+        m_pTail = pNode;
+        m_iCount++;
+    }
+    else
+    {
+        m_pHead = pNode;
+        m_pTail = pNode;
+        m_iCount++;
+    }
+    return pNode->m_iId;
+}
 
 // A file the station offers for download (0xa8 bytes). An earlier version of
 // the file, known by its checksum, can be brought up to date with a patch.
@@ -595,7 +616,6 @@ public:
     bool OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x433760 (WM_USER 0x800a)
     // log text: "::DownloadFile"
     void DownloadFile(const char* pcFile, const char* pcHost, const char* pcName, DWORD dwSize, WORD wPort);  // 0x433470
-    void Unknown565840(int iSelf, int iState);                // 0x565840 empty, shared by the linker (placeholder name)
     int  ReceiveAckConnect();                                   // 0x434f00
     void ReceiveSpawnPowerup();                                 // 0x4355d0
     void ReceiveGameserverList(SGameServer* psEntries, unsigned int uCount);    // 0x435f30
@@ -603,7 +623,7 @@ public:
     void ReceiveOnlineGameInfo(struct SOnlinePlayer* psPlayers, unsigned int uCount);   // 0x4365e0
     void ReceiveDownloadList(const char* pcHost, SDownload* psFiles, unsigned int uCount);  // 0x436790 (placeholder name)
     void ReceiveChatText();                                     // 0x436b60 (placeholder name)
-    void ReceivePrivateChat();                                  // 0x437020 (placeholder name)
+    virtual void ReceivePrivateChat();                          // 0x437020 (placeholder name)
     void ReceiveMissileImpact();                                // 0x437700
     virtual void Unknown14();                                   // 0x434080 one packet that the base does not know
     // the inline handlers of the packets that need only a few lines
@@ -654,39 +674,11 @@ public:
     void ReceiveSquadTransfer();
     void FreeRecs();                                            // the list at m_pUnkfa4 (placeholder name)
     void ReceivePositionUpdate();                               // 0x437a00 (placeholder name)
-    void SetCommParam(int iId, float fValue);                   // 0x565840 empty, shared by the linker (placeholder name)
     void ReceiveMessage();                                      // 0x437f70
     void ReceiveLoadPlayer();                                   // 0x438300 (placeholder name)
     void TranslateDownloadedResource();                         // 0x438430
     void SendPositionUpdate();                                  // 0x437dc0 (placeholder name)
-    // Keeps the download of the station's files going.
-    void HousekeepResourceSync()
-    {
-        if (m_iRecvFileState == 4)
-            return;
-        if (m_uDownloadErrors > 10)
-        {
-            g_cLog.Printf("PANIC ::HousekeepResourceSync() RETRY COUNT EXCEEDED");
-            m_uDownloadErrors = 0;
-        }
-        if (m_bNotifyAutoLogin)
-            m_iRecvFileState = 4;
-        switch (m_iRecvFileState)
-        {
-        case 0:
-            g_cLog.Printf("::HousekeepResourceSync ceRecvFileStateRequesting");
-            Send(NULL, NULL, 14, NULL);
-            m_iRecvFileState = 1;
-            break;
-        case 1:
-        case 2:
-        case 4:
-            break;
-        default:
-            g_cLog.Printf("WARNING ::HousekeepResourceSync default case reached on [%d]", m_iRecvFileState);
-            break;
-        }
-    }
+    void HousekeepResourceSync();                               // expanded in Poll
     bool NeedsDownload(const char* pcFile, const char* pcName, DWORD dwCrc, DWORD* pdwSize, WORD* pwOldCrc);  // 0x438ac0 (placeholder name)
     void TCPConnect(SOCKET hSocket);                            // 0x438ec0
     void TCPRead(SOCKET hSocket);                               // 0x438fb0
@@ -790,6 +782,6 @@ public:
     static CClientComm* s_pThis;            // 0x5e2ea4
 };
 
-extern CClientComm* g_pClientComm;                   // 0x5e3500
+extern CClientComm* g_pcComm;                   // 0x5e3500
 
 #endif

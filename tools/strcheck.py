@@ -11,7 +11,7 @@ for l in open(R+'/build/check_full.log',errors='replace'):
     if m: L[m[4]].append((m[1],int(m[2],16),[w for w in m[3].split() if not w.isdigit()][0]))
 BAD=set()
 isfile=lambda b:re.search(rb'\.(cpp|hpp|h|c)$',b,re.I); n=bad=0
-def eq(a,b): return a==b or isfile(a) and isfile(b) and re.split(rb'[\\/]',a)[-1].lower()==re.split(rb'[\\/]',b)[-1].lower()
+def eq(a,b): return a==b
 for src,F in sorted(L.items()):
     try: ob=Obj(open(R+'/build/obj/'+src+'.obj','rb').read(),src)
     except Exception: print('no object',src); continue

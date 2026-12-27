@@ -5,8 +5,8 @@
 
 #include <string.h>
 #include <d3d.h>
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxLight.hpp"
+#include "LinkList.hpp"
+#include "GfxLight.hpp"
 #include "Dx7Api.hpp"
 
 // A Direct3D light with setters.
@@ -31,8 +31,8 @@ public:
     // tells the device whether it is on
     void Enable()
     {
-        if (g_pDx7Api && g_pDx7Api->GetDev())
-            g_pDx7Api->GetDev()->LightEnable(m_dwIndex, m_bOn);
+        if (g_pcGfx && g_pcGfx->GetDev())
+            g_pcGfx->GetDev()->LightEnable(m_dwIndex, m_bOn);
     }
 
     unsigned long GetIndex() const { return m_dwIndex; }

@@ -1,14 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxShotHit.cpp"
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
 // DxShotHit.cpp, 0x53f210-0x540cd9).
 #define VARARRAY_DEFINE_COPY_AS
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
-#include "../UtilCode/LinkList.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "AoAAssert.hpp"
+#include "LinkList.hpp"
+#include "AoAGame.h"
 #include "DxCapShipMesh.hpp"
 #include "DxShotHit.hpp"
 
@@ -111,7 +110,7 @@ unsigned int CItemHits::Add()
 {
     unsigned int uIndex = m_cPos.AddNew(1);
     unsigned int uTest = m_cNormals.AddNew(1);
-#line 109 "D:\\dv\\aoa\\src\\DirectXCode\\DxShotHit.cpp"
+#line 109
     AOA_ASSERT(uTest == uIndex);
     uTest = m_cRights.AddNew(1);
 #line 112
@@ -209,7 +208,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
         pcHits->m_cPos[uIndex] = vPos;
     }
     CVector& rvRight = pcHits->m_cRights[uIndex];
-    CFrame* pcFrame = pcShot->m_pcShooter->m_pLabel->m_cModel.GetFrame();
+    CFrame* pcFrame = pcShot->m_pcShooter->m_pLabel->m_cNode.GetMatrix();
     GetAxis(&rvRight, pcFrame->m_vRight);
     CrossWith(rvRight, pcHits->m_cNormals[uIndex]);
     rvRight.NormalizeLen();
@@ -227,9 +226,9 @@ inline int GetHitFrame(DWORD dwTime, DWORD dwStart)
 }
 
 // where a ship is
-inline const CVector& GetShipPos(const CGameShipLabel* pcLabel)
+inline const CVector& GetShipPos(const CGfxObj* pcLabel)
 {
-    return (const CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+    return (const CVector&)pcLabel->m_cNode.m_cFrame.m_vPos;
 }
 
 // FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAX@Z
@@ -239,10 +238,10 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
     CVarArray<CGfxList>& rcLists = m_cLists;
     for (unsigned int i = 0; i < rcLists.GetCount(); i++)
         rcLists.m_pacList[i].Empty();
-    CGameShipLabel* pcSelf = g_pGame->GetSelf()->m_pLabel;
+    CGfxObj* pcSelf = g_pcWorld->GetSelf()->m_pLabel;
     if (!pcSelf)
         return;
-    CFrame* pcView = pcSelf->m_cModel.GetFrame();
+    CFrame* pcView = pcSelf->m_cNode.GetMatrix();
     CVector vAhead = GetViewDir(pcView);
     for (CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     {
@@ -265,7 +264,7 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
         {
             MoveBy(cPos.GetList()[j], pcItem->GetPos());
             CVector& rvPos = cPos.GetList()[j];
-            const CGameShipLabel* pcLabel = g_pGame->GetSelf()->m_pLabel;
+            const CGfxObj* pcLabel = g_pcWorld->GetSelf()->m_pLabel;
             const CVector& rvSelf = GetShipPos(pcLabel);
             CVector vTo = cPos.m_pacList[j] - rvSelf;
             CVector vDir;
@@ -314,6 +313,19 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
     }
 }
 
+#pragma auto_inline(off)
+// Written here because the exe has it here; probably an inline function of
+// LifeLinker.hpp whose copy the linker took for this place.
+// FUNCTION: 0x540770
+CLifeLinker* CLifeLinker::LookUpLink(unsigned long dwData)
+{
+    for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
+        if (m_cLinks.m_pacList[i].m_dwData == dwData)
+            return m_cLinks.m_pacList[i].m_pcLink;
+    return NULL;
+}
+#pragma auto_inline(on)
+
 // FUNCTION: 0x5407a0 ?RemoveOld@CDxShotHit@@QAEXK@Z
 void CDxShotHit::RemoveOld(DWORD dwTime)
 {
@@ -348,7 +360,7 @@ void CDxShotHit::Draw(IDirect3DDevice7* piDevice)
 {
     if (!m_uActiveHitCount)
         return;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;

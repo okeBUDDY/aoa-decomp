@@ -3,7 +3,7 @@
 #ifndef GFXSPLINE_HPP
 #define GFXSPLINE_HPP
 
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 #include "GfxMatrix.hpp"
 
 class CGfxSpline

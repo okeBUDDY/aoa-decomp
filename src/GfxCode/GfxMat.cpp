@@ -1,7 +1,9 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMat.cpp"
 // Materials (original: D:\dv\aoa\Src\GfxCode\GfxMat.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxMat.hpp"
 
 // Marks and versions of the stored forms (placeholder names).
@@ -51,7 +53,7 @@ CGfxMatStage* CGfxMat::SetStage(const char* pcName, long lStage)
         }
         lStage = i;
     }
-#line 64 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMat.cpp"
+#line 64
     AOA_ASSERT(lStage <= 4);
     if (lStage >= (long)m_cStages.m_uCount)
     {
@@ -193,8 +195,6 @@ CGfxMatStage::CGfxMatStage(const char* pcName)
     m_uUnk20 = 0;
 }
 
-// FUNCTION: 0x4fd700 ??1CGfxMatStage@@QAE@XZ
-
 inline void CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion == 0)
@@ -204,6 +204,11 @@ inline void CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion)
         m_dwType = 0;
         m_iIndex = 0;
     }
+}
+
+// FUNCTION: 0x4fd700 ??1CGfxMatStage@@QAE@XZ
+CGfxMatStage::~CGfxMatStage()
+{
 }
 
 // FUNCTION: 0x4fd710 ?Read@CGfxMatStage@@QAEXAAVCDataStream@@@Z

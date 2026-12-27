@@ -1,12 +1,17 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship. Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
+#include <math.h>
+#include "WinTypes.hpp"
+#include "LifeLinker.hpp"
+#include "Str.hpp"
+#include "ShipSystemsView.hpp"
+#include "GunSystemData.hpp"
 #include "AoA_DamageDisp.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
+#include "Dx7Api.hpp"
+#include "DxImageMgr.hpp"
+#include "GameWndMgr.hpp"
+#pragma hdrstop
+#line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
 
 // FUNCTION: 0x40b3c0 ??0CDamageDisp@@QAE@XZ
 CDamageDisp::CDamageDisp()
@@ -100,6 +105,11 @@ CDamageDisp::CDamageDisp()
     m_cColors[1].m_sColor.SetRGB(0xf3, 0xec, 0x30);
     m_cColors[2].m_sColor.SetRGB(0xff, 0x00, 0x00);
     m_cColors[3].m_sColor.SetRGB(0x97, 0x8f, 0x4d);
+}
+
+// FUNCTION: 0x40bc90 ??1CDamageDisp@@UAE@XZ
+CDamageDisp::~CDamageDisp()
+{
 }
 
 // FUNCTION: 0x40be90 ?SetObject@CDamageDisp@@QAEXPAVCObjectSystems@@@Z
@@ -798,7 +808,7 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x40bc20 ??_GCDamageDisp@@UAEPAXI@Z
 // FUNCTION: 0x40bc40 ??1CShipSystemsView@@UAE@XZ
 // FUNCTION: 0x40bc70 ??_GCShipSystemsView@@UAEPAXI@Z
-// FUNCTION: 0x40bc90 ??1CDamageDisp@@UAE@XZ
+
 // FUNCTION: 0x40c2a0
 // FUNCTION: 0x40e260 ??0?$CLinkedView@VCShipSystems@@@@QAE@XZ
 // FUNCTION: 0x40e290 ?SetLinker@?$CLinkedView@VCShipSystems@@@@UAEXPAV?$CClassLinker@VCShipSystems@@@@K@Z
@@ -830,3 +840,4 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x4104c0 ??4CGfxWinBase@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x410890 ??4SGfxWinState@@QAEAAU0@ABU0@@Z
 // FUNCTION: 0x485390 ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
+// FUNCTION: 0x410a90 ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z

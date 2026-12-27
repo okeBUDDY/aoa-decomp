@@ -1,11 +1,14 @@
+#line 2 "D:\\dv\\aoa\\Src\\AoAAICode\\Missile_AI.cpp"
 // What flies a missile after its target (0x4e4d40-0x4e5254, original file
 // D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "GfxItemBase.hpp"
 #include "ObjectAI.hpp"
+#include "TunedSystemData.hpp"
 
-extern CAoAGame* g_pGame;               // 0x5e34f4
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
 // FUNCTION: 0x4e4d40 ??0CMissileAI@@QAE@XZ
 // FUNCTION: 0x4e4de0 ?GetKind@CMissileAI@@UAEHXZ
@@ -31,7 +34,7 @@ CMissileAI::~CMissileAI()
 
 inline float GetMissileScale()
 {
-    return g_pGame->m_fMissileUnkddb2c;
+    return g_pcWorld->m_fMissileUnkddb2c;
 }
 
 // FUNCTION: 0x4e4eb0 ?DoTick@CMissileAI@@UAEXXZ
@@ -62,17 +65,17 @@ void CMissileAI::DoTick()
         pcShip->m_bDead = true;
         return;
     }
-    CShipSystemType15* pcSystem = (CShipSystemType15*)pcShip->m_pcSystems->Get(0xf);
+    CTunedShipSystem* pcSystem = (CTunedShipSystem*)pcShip->m_pcSystems->Get(0xf);
     if (!pcSystem)
     {
         g_cLog.Printf("WARNING: CMissileAI::DoTick() missile system not attached to missile object.");
         return;
     }
-    float fAccuracy = pcSystem->m_dwAccuracy * 0.01f;
+    float fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
     if (fAccuracy > m_fAccuracy)
         m_fAccuracy = fAccuracy;
     if (!(m_pcShip->m_sState.m_dwControls & 0x2000))
-        m_fAccuracy = pcSystem->m_dwAccuracy * 0.01f;
+        m_fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
     float fScale;
     if (psState->DistanceTo(psTarget) > 11000.0f)
         fScale = m_fAccuracy * m_fAccuracy;

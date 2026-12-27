@@ -4,11 +4,11 @@
 #ifndef SQUADMGR_HPP
 #define SQUADMGR_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "LinkList.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "AoAGame.h"
 #include "GameView.hpp"
 
 // Lists of ids copy with memcpy from the start.
@@ -152,6 +152,9 @@ class CGameListenerList : public CGameView
 public:
     CGameListenerList();                            // 0x4c56c0
     virtual ~CGameListenerList();                   // 0x4c5810
+    // CGameView, nothing to do yet (0x565840, folded)
+    virtual void OnEvent4(CGameShip* pcShip, bool bSelf);
+    virtual void OnEvent8(CGameShip* pcShip, bool bSelf);
     void RemoveListener(IStationBase2* pListener);  // 0x4c6760
     // Opens the squad store pcFile (log name CSquadInfo::Init) and drops the invitations.
     void InitStore(const char* pcFile);             // 0x4c5a60

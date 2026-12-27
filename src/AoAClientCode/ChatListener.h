@@ -8,15 +8,16 @@
 class IChatListener
 {
 public:
-    virtual void OnPasswordChanged();   // slot 0
-    virtual void OnChatText();
-    virtual void OnHandleList(char (*pacHandles)[0x20]);  // slot 2: the account's ten handles
-    virtual void StationMessageBox(const char* pcText);   // slot 3 (CAOAStationDlg 0x45f120)
+    virtual void OnPasswordChanged() {}   // slot 0
+    virtual void OnChatText() {}
+    virtual void OnHandleList(char (*pacHandles)[0x20]) {}  // slot 2: the account's ten handles
+    virtual void StationMessageBox(const char* pcText) {}   // slot 3 (CAOAStationDlg 0x45f120)
     // slot 4: no such handle; offer to create it
-    virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword);
+    virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword) {}
     // slot 5: empty everywhere; takes 0x19c bytes, the size of a queued request (placeholder name)
-    virtual void OnRequestDone(struct SStationReqNode sNode);
-    virtual void OnRequestFailed(BYTE byType);  // slot 6: a station request got no full answer
+    virtual void OnRequestDone(struct SStationReqNode sNode);   // defined in ClientComm.h
+    virtual void OnRequestFailed(BYTE byType) {}  // slot 6: a station request got no full answer
+    virtual void OnUnknown7(DWORD dwArg) {}       // slot 7: empty everywhere, nothing calls it
 };
 
 #endif

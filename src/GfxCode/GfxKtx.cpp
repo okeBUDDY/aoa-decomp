@@ -1,8 +1,11 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
 // The node of a model (original: D:\dv\aoa\Src\GfxCode\GfxKtx.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "Dx7Api.hpp"
 #include "GfxKtx.hpp"
+#include "DataStream.hpp"
 
 // The first long of a node in a file; the low word of the second is the
 // version. Files older than version 1 have KTXOBJ_DATAID_OLD and no version.
@@ -62,7 +65,7 @@ void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos)
 // FUNCTION: 0x4fb010 ?SetParent@CGfxKtx@@QAEXPAV1@@Z
 void CGfxKtx::SetParent(CGfxKtx* pcNode)
 {
-#line 132 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
+#line 132
     AOA_ASSERT(pcNode);
     m_pcParent = pcNode;
     m_uParentId = pcNode->m_uId;
@@ -106,11 +109,11 @@ void CGfxKtx::Write(CDataStream& rcStream)
     if (m_cKeys.m_uCount)
         rcStream.WriteData(m_cKeys.m_pacList, m_cKeys.m_uCount * sizeof(SGfxKey));
     rcStream.Write(m_uId);
-    rcStream.WriteObj((const CMatrix&)m_cFrame);
+    rcStream.Write((const CMatrix_f&)(const CMatrix&)m_cFrame);
 }
 
 // FUNCTION: 0x4fb520 ?Write@CDataStream@@QAEXABUCXYZ_f@@@Z
-// FUNCTION: 0x4fb5b0 ?WriteObj@CDataStream@@QAEXABVCMatrix@@@Z
+// FUNCTION: 0x4fb5b0 ?Write@CDataStream@@QAEXABUCMatrix_f@@@Z
 
 // FUNCTION: 0x4fb640 ?Read@CGfxKtx@@QAEXAAVCDataStream@@@Z
 void CGfxKtx::Read(CDataStream& rcStream)
@@ -122,7 +125,7 @@ void CGfxKtx::Read(CDataStream& rcStream)
         ReadOld(rcStream, 0);
         return;
     }
-#line 358 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
+#line 358
     AOA_ASSERT(uTemp == KTXOBJ_DATAID);
     uint32 uVersion;
     rcStream.Read(uVersion);
@@ -159,13 +162,13 @@ void CGfxKtx::Read(CDataStream& rcStream)
     if (uVersion >= 3)
     {
         CMatrix cMatrix(true);
-        rcStream.ReadObj(cMatrix);
+        rcStream.Read((CMatrix_f&)cMatrix);
         SetMatrix(&cMatrix, true);
     }
 }
 
 // FUNCTION: 0x4fbb00 ?SetPos@CGfxKtx@@QAEXABU_D3DVECTOR@@@Z
-// FUNCTION: 0x4fbb30 ?ReadObj@CDataStream@@QAEXAAVCMatrix@@@Z
+// FUNCTION: 0x4fbb30 ?Read@CDataStream@@QAEXAAUCMatrix_f@@@Z
 
 // FUNCTION: 0x4fbbc0 ?ReadOld@CGfxKtx@@QAEXAAVCDataStream@@I@Z
 void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion)
@@ -174,7 +177,7 @@ void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion)
         return;
     uint32 uTemp;
     rcStream.Read(uTemp);
-#line 437 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
+#line 437
     AOA_ASSERT(m_eNodeType == (EType)uTemp);
     rcStream.Read(m_uParentId);
     rcStream.Read(uTemp);

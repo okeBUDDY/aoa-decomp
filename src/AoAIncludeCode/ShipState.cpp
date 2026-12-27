@@ -1,10 +1,11 @@
 // A ship's flight state (0x4c0e10-0x4c10bf; the original's file and names are
 // unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
+#include "Timer.hpp"
 
-extern CTimer* g_pTimer;           // 0x5e350c
+extern CTimer* g_pcTime;           // 0x5e350c
 #include <math.h>
 
 // FUNCTION: 0x4c0e10 ??0SShipState@@QAE@XZ
@@ -99,7 +100,7 @@ void SShipState::Reset()
 // FUNCTION: 0x4c0fd0 ?KeepControls@SShipState@@QAEXXZ
 void SShipState::KeepControls()
 {
-    m_dwControlsEnd = g_pTimer->m_dwNow + 3000;
+    m_dwControlsEnd = g_pcTime->m_dwNow + 3000;
 }
 
 // FUNCTION: 0x4c0ff0 ?SetPos@SShipState@@QAEXMMM@Z

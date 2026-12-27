@@ -4,10 +4,10 @@
 #ifndef AOA_INFOWIN_HPP
 #define AOA_INFOWIN_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinBase.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "VarArray.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinBase.hpp"
+#include "DxSurface.hpp"
 
 class CInfoWin : public CGfxWinBase
 {
@@ -20,7 +20,7 @@ public:
     virtual bool ClearDirty();                                  // slot 5 0x413db0
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x413e10
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x413e80
-    virtual void Unknown33(unsigned long dwArg) {}              // slot 33 0x4010f0
+    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x4010f0
 
     CVarArray<CDxSurface*>  m_apcImages;                        // +0x12c owned
 };

@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "OCBankDlg.hpp"
 
 #define IDC_OC_SEARCH       0x443
@@ -18,7 +18,7 @@
 // FUNCTION: 0x471990
 // FUNCTION: 0x4719b0
 COCBankDlg g_cOCBankDlg;                // 0x5e3820
-static COCBankDlg* s_pBankDlg;          // 0x5e3830
+static COCBankDlg* s_pBankDlg = NULL;   // 0x5e3830
 
 BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
@@ -63,7 +63,7 @@ void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 void COCBankDlg::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     m_hHistoryList = GetDlgItem(m_hWnd, IDC_OC_HISTORY);
     HWND hInventory = GetDlgItem(m_hWnd, IDC_OC_INVENTORY);
 
@@ -102,6 +102,22 @@ void COCBankDlg::OnCredits(char* pcData, unsigned int uSize)
 {
     float* pfCredits = (float*)pcData;
     SetDlgItemInt(m_hWnd, IDC_OC_CREDITS, (UINT)*pfCredits, FALSE);
+}
+
+// Sends the credits (expanded in BankDlgProc; its texts show that it stands here).
+bool COCBankDlg::Transfer()
+{
+    char acTo[60];
+    int iCredits = GetDlgItemInt(m_hWnd, IDC_OC_AMOUNT, NULL, TRUE);
+    GetDlgItemText(m_hWnd, IDC_OC_TRANSFER_TO, acTo, sizeof(acTo));
+    if (acTo != NULL)
+        g_pcComm->m_pcOCHdlr->TransferCredits(iCredits, g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acTo, 0);
+    else
+    {
+        MessageBox(NULL, "Unable to Transfer credits cannot find Player or Squad", "Transaction", MB_OK);
+        return false;
+    }
+    return true;
 }
 
 // FUNCTION: 0x471cd0 ?OnInventory@COCBankDlg@@UAEXPADI@Z
@@ -186,6 +202,14 @@ void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize)
     }
 }
 
+void COCBankDlg::OnError(SOCReply* psReply)
+{
+}
+
+void COCBankDlg::Unknown20(DWORD dwArg)
+{
+}
+
 // FUNCTION: 0x472040 ?Hide@COCBankDlg@@QAEXXZ
 void COCBankDlg::Hide()
 {
@@ -202,7 +226,6 @@ void COCBankDlg::Show()
 // FUNCTION: 0x472060 ?BankDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    char acTo[60];
     WORD wId = LOWORD(wParam);
     WORD wNotify = HIWORD(wParam);
     switch (uMsg)
@@ -225,17 +248,8 @@ BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDC_OC_TRANSFER:
             if (wNotify == 0 && s_pBankDlg != NULL)
             {
-                HWND& rhWnd = s_pBankDlg->m_hWnd;
-                int iCredits = GetDlgItemInt(rhWnd, IDC_OC_AMOUNT, NULL, TRUE);
-                GetDlgItemText(rhWnd, IDC_OC_TRANSFER_TO, acTo, sizeof(acTo));
-                if (acTo != NULL)
-                    g_pClientComm->m_pcOCHdlr->TransferCredits(iCredits, g_pGame->m_acSelf[0].m_pPlayer->m_dwId, acTo, 0);
-                else
-                {
-                    MessageBox(NULL, "Unable to Transfer credits cannot find Player or Squad", "Transaction", MB_OK);
+                if (!s_pBankDlg->Transfer())
                     return FALSE;
-                }
-                return FALSE;
             }
             break;
         case IDC_OC_SEARCH:

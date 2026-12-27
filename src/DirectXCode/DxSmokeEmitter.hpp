@@ -5,13 +5,12 @@
 #ifndef DXSMOKEEMITTER_HPP
 #define DXSMOKEEMITTER_HPP
 
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/DataFile.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../GfxCode/GfxMesh.hpp"
-#include "../UtilCode/Random.hpp"
+#include "LifeLinker.hpp"
+#include "LinkList.hpp"
+#include "PtrDList.hpp"
+#include "DataFile.hpp"
+#include "GfxItemBase.hpp"
+#include "GfxMesh.hpp"
 #include "Dx7Api.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxFVF.hpp"
@@ -242,7 +241,14 @@ public:
         return pcShape;
     }
     CFxShape* GetFirst() { m_pcCurrent = m_pcFirstNode; return GetNext(); }
-    CFxShape* GetNext();                            // 0x5430f0
+    CFxShape* GetNext()                             // 0x5430f0
+    {
+        if (!m_pcCurrent)
+            return NULL;
+        CFxShape* pcShape = m_pcCurrent->m_pcItem;
+        m_pcCurrent = m_pcCurrent->m_pcNext;
+        return pcShape;
+    }
     bool Read(CDataStream* pcStream);               // 0x547df0
 
     CLinkIDNode<CFxShape, unsigned int>* m_pcCurrent;   // +0x10
@@ -444,7 +450,7 @@ public:
     }
     CGfxSfx* AddGroup(const char* pcName)
     {
-        CGfxSfx* pcGroup = m_cGroups.AddNode()->m_pcItem;
+        CGfxSfx* pcGroup = m_cGroups.AddItem();
         pcGroup->SetName(pcName);
         pcGroup->SetId(s_uNextGroup++);
         pcGroup->SetMgr(this);
@@ -480,7 +486,7 @@ public:
     }
     CGfxSfx* AddGroup(const char* pcName, unsigned int uId)
     {
-        CGfxSfx* pcGroup = m_cGroups.AddNode()->m_pcItem;
+        CGfxSfx* pcGroup = m_cGroups.AddItem();
         pcGroup->SetName(pcName);
         pcGroup->SetId(uId);
         pcGroup->SetMgr(this);

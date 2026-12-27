@@ -3,9 +3,9 @@
 #ifndef GUNSYSTEMDATA_HPP
 #define GUNSYSTEMDATA_HPP
 
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "AoA_ShipSystem.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "DataStream.hpp"
 
 // The gun configuration block in a saved ship (SaveConfig/LoadConfig).
 enum
@@ -64,6 +64,9 @@ public:
     int GetGrade() { return m_iGrade; }
     bool HasGun(int lGroup)
     {
+#ifdef AOA_BUILT_FROM_Z   // AoA_ShipSystem.cpp, which the original compiled from Z:\Src and finds this header beside itself
+#line 165 "Z:\\Src\\AoADBaseCode\\GunSystemData.hpp"
+#endif
 #line 165
         AOA_ASSERT(lGroup < 32);
         return (m_dwGunMask & (1 << lGroup)) ? true : false;
@@ -129,7 +132,7 @@ public:
     DWORD m_dwRefireTime;       // +0xe0 ticks between the last two full charges
     DWORD m_dwChargedAt;        // +0xe4 tick it was last full
     float m_fMissing;           // +0xe8 m_f70 - m_f84 at the last tick
-    DWORD m_dwReadyAt;          // +0xec timer tick (g_pTimer) it is ready again
+    DWORD m_dwReadyAt;          // +0xec timer tick (g_pcTime) it is ready again
     uint32 m_dwGunMask;         // +0xf0 one bit per gun group
     int   m_iF4;                // +0xf4 counts down once per shot
     DWORD m_dwLastShot;         // +0xf8 timer tick of the last shot, backdated by the reload
@@ -162,20 +165,20 @@ public:
 // One row of the gun grade table (0x24 bytes, indexed by grade 0 to 11).
 struct SGunGrade
 {
-    unsigned short usRange;     // +0x00
-    unsigned short us02;        // +0x02
-    unsigned short us04;        // +0x04
-    unsigned short usDamage;    // +0x06
-    float fDamageScale;         // +0x08
-    float f0c;                  // +0x0c
-    float f10;                  // +0x10
-    short sHeatPerShot;         // +0x14
-    short sCooling;             // +0x16
-    short s18;                  // +0x18
-    short sHeatHigh;            // +0x1a
-    char  cName;                // +0x1c index into the sound name table
-    BYTE  abPad1d[0x7];         // +0x1d
+    int   iUnk00;               // +0x00 250 to 850, not used by the client
+    unsigned short usRange;     // +0x04
+    unsigned short us02;        // +0x06
+    unsigned short us04;        // +0x08
+    unsigned short usDamage;    // +0x0a
+    float fDamageScale;         // +0x0c
+    float f0c;                  // +0x10
+    float f10;                  // +0x14
+    short sHeatPerShot;         // +0x18
+    short sCooling;             // +0x1a
+    short s18;                  // +0x1c
+    short sHeatHigh;            // +0x1e
+    char  cName;                // +0x20 index into the sound name table
 };
-extern SGunGrade g_asGunGrades[];   // 0x5d6a24
+extern SGunGrade g_asGunGrades[];   // 0x5d6a20
 
 #endif

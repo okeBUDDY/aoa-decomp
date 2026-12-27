@@ -3,7 +3,7 @@
 #ifndef SHIPSYSMGRWIN_HPP
 #define SHIPSYSMGRWIN_HPP
 
-#include "../GfxCode/GdiFont.hpp"
+#include "GdiFont.hpp"
 #include "ShipSysBarFrame.hpp"
 #include "SysPowerBar.hpp"
 
@@ -53,6 +53,8 @@ public:
     void SetRange(float fMin, float fMax);                      // 0x430790
 
     // give the rows that use power the range of the bars
+    // puts a row at the end of the order on the screen (placeholder name)
+    void AddToOrder(CShipSysBarFrame* pcFrame) { m_cFrames2.Add(pcFrame, false); }
     void UpdateRange()
     {
         for (CPtrDNode<CShipSysBarFrame>* pcNode = m_cFrames.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)

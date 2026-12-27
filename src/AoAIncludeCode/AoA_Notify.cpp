@@ -2,9 +2,12 @@
 // Station notify records and the comm object's list of them (CSquadMgr).
 #include <windows.h>
 #include <stdlib.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "LogFile.hpp"
+#include "WinTypes.hpp"
+#include "DataStream.hpp"
+#pragma hdrstop
 #include "AoA_Notify.hpp"
+#line 11 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
 
 enum { NOTIFY_DATAID = 0x806761d1, NOTIFY_VERSION = 0x10002, NOTIFY_VERSION_OLD = 0x10001 };
 
@@ -173,7 +176,7 @@ bool CSquadMgr::Fetch(SNotifyRecord* pcFillInfo, int iId)
     if (!szBuf)
         return false;
     CDataStream* pcStream = new CDataStream(0x800);
-    pcStream->Replace(szBuf, uSize);
+    pcStream->SetBuffer(szBuf, uSize);
     pcFillInfo->Read(*pcStream);
     delete pcStream;
     return true;
@@ -193,13 +196,13 @@ bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
     SDataEntry sEntry;
     while (m_pcDataHdlr->GetEntryInfo(i, &sEntry))
     {
-#line 235 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+#line 235
         AOA_ASSERT(m_pcDataHdlr);
         unsigned int uSize;
         char* szBuf = m_pcDataHdlr->GetEntry(sEntry.m_acName, &uSize);
         if (szBuf)
         {
-            pcStream->Replace(szBuf, uSize);
+            pcStream->SetBuffer(szBuf, uSize);
             ((SNotifyRecord*)pcKey)->Read(*pcStream);
             if (pcKey->IsName(pcName))
             {
@@ -244,7 +247,7 @@ bool CSquadMgr::FillNext(SNotifyRecord* pcFillRecord, bool bRestart)
     if (szBuf == NULL)
         return false;
     CDataStream cStream;
-    cStream.Attach(szBuf, uSize);
+    cStream.SetBuffer(szBuf, uSize);
     pcFillRecord->Read(cStream);
     return true;
 }
@@ -390,11 +393,11 @@ void CSquadMgr::AddFileRecord(SNotifyKey* pcRecord, int iArg)
     sprintf(acName, "%010ld", pcRecord->GetId());
     CDataStream* pcStream = new CDataStream(0x400);
     pcRecord->Write(*pcStream);
-#line 612 "D:\\dv\\aoa\\src\\AoAIncludeCode\\AoA_Notify.cpp"
+#line 612
     AOA_ASSERT(m_pcDataHdlr);
     if (!m_pcDataHdlr->WriteRecord(acName, pcStream->GetBuffer(), 1, pcStream->GetWritten(), 1, 0))
         g_cLog.Printf("PANIC -- CAOANotify::AddFileRecord %s did NOT write successfully 1", acName);
-    if (!m_pcDataHdlr->Commit(acName, 0))
+    if (!m_pcDataHdlr->GetEntrySize(acName, NULL))
         g_cLog.Printf("PANIC -- CAOANotify::AddFileRecord %s did NOT write successfully 2", acName);
     delete pcStream;
 }

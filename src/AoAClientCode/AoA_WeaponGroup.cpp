@@ -1,13 +1,15 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_WeaponGroup.cpp"
 // AoAClientCode\AoA_WeaponGroup.cpp: the window that says which guns fire
 // together. Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoA_WeaponGroup.hpp"
 #include "AoAGame.h"
-#include "../UtilCode/Point.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../GfxCode/GdiFont.hpp"
+#include "Point.hpp"
+#include "KeyMgr.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#include "GdiFont.hpp"
 
 // FUNCTION: 0x420870 ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp()

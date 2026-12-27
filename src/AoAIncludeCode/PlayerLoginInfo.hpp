@@ -3,8 +3,8 @@
 #ifndef PLAYERLOGININFO_HPP
 #define PLAYERLOGININFO_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
 
 class CDataStream;
 

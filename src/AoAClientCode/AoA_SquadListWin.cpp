@@ -1,11 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_SquadListWin.cpp"
 // AoAClientCode\AoA_SquadListWin.cpp: the in-game list of squads and the
 // window of one squad. Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "AoA_SquadListWin.hpp"
 #include "AoAGfxChatWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
 
 // FUNCTION: 0x417110 ??0CSquadListWin@@QAE@XZ
 CSquadListWin::CSquadListWin()
@@ -80,6 +82,9 @@ CSquadListWin::CSquadListWin()
 // FUNCTION: 0x417770 ??1CSquadDataView@@UAE@XZ
 // FUNCTION: 0x4177a0 ??_GCSquadDataView@@UAEPAXI@Z
 // FUNCTION: 0x4177c0 ??1CSquadListWin@@UAE@XZ
+CSquadListWin::~CSquadListWin()
+{
+}
 
 // FUNCTION: 0x4178d0 ?Unknown33@CSquadListWin@@UAEXK@Z
 void CSquadListWin::Unknown33(unsigned long dwArg)
@@ -352,21 +357,21 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWnd
 {
     if (pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
     {
-        SGfxTableCell* psCell = m_cTable.GetCell(ceSquad, iRow);
-        CStr& rcName = psCell->m_cText;
+        SGfxTableCell* psCell = m_cTable.GetItemCell(ceSquad, iRow);
+        CStr& rcName = psCell->GetText();
         if (psCell)
         {
             CSquadPopupWin* pcWin = (CSquadPopupWin*)m_pcWinMgr->Find(rcName.Str());
             if (!pcWin)
             {
                 pcWin = new CSquadPopupWin(m_pcImgFrame);
-                pcWin->SetText(rcName.Str());
+                pcWin->SetText(psCell->GetText().Str());
                 m_pcWinMgr->Add(pcWin, true);
                 pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
             }
             else
             {
-                if (pcWin->m_bVisible)
+                if (pcWin->IsVisible())
                     pcMouse->SetCenter(pcWin->m_rcHit.left, pcWin->m_rcHit.top);
                 pcWin->Focus();
             }
@@ -376,6 +381,22 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWnd
 
 // FUNCTION: 0x418890 ?OnDrawCell@CSquadListWin@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
 void CSquadListWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
+{
+}
+
+void CSquadListWin::OnData(SSquadData* pcSquad, int iArg)
+{
+}
+
+void CSquadListWin::OnRemoved(SSquadData* pcSquad)
+{
+}
+
+void CSquadListWin::OnChanged(SSquadData* pcSquad)
+{
+}
+
+void CSquadListWin::Unknown9(SSquadData* pcSquad, int iArg)
 {
 }
 
@@ -414,6 +435,9 @@ CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface)
 
 // FUNCTION: 0x418bf0 ??_GCSquadPopupWin@@UAEPAXI@Z
 // FUNCTION: 0x418c10 ??1CSquadPopupWin@@UAE@XZ
+CSquadPopupWin::~CSquadPopupWin()
+{
+}
 
 // FUNCTION: 0x418d40 ?SetText@CSquadPopupWin@@UAEXPBD@Z
 void CSquadPopupWin::SetText(const char* pcText)
@@ -662,8 +686,48 @@ void CSquadPopupWin::Unknown31()
         m_bScrolled = true;
 }
 
+void CSquadPopupWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
+{
+}
+
+void CSquadPopupWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
+{
+}
+
+void CSquadPopupWin::OnData(SSquadData* pcSquad, int iArg)
+{
+}
+
+void CSquadPopupWin::OnRemoved(SSquadData* pcSquad)
+{
+}
+
+void CSquadPopupWin::OnChanged(SSquadData* pcSquad)
+{
+}
+
+void CSquadPopupWin::Unknown9(SSquadData* pcSquad, int iArg)
+{
+}
+
 // FUNCTION: 0x419de0 ?OnRelease@CSquadPopupWin@@UAEXK@Z
+void CSquadPopupWin::OnRelease(unsigned long dwTag)
+{
+    Hide();
+}
+
 // FUNCTION: 0x419e00 ?UpdateMinSize@CSquadPopupWin@@QAEXXZ
+void CSquadPopupWin::UpdateMinSize()
+{
+    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uCurrent].piDxSurface)
+        return;
+    int iWidth = 96;
+    int iExtra = GetExtraWidth();
+    if (iExtra > 0)
+        iWidth += iExtra;
+    SetMinSize(iWidth, 40);
+}
+
 // FUNCTION: 0x419e60 ??0?$CLinkedView@USSquadData@@@@QAE@XZ
 // FUNCTION: 0x419e90 ?SetLinker@?$CLinkedView@USSquadData@@@@UAEXPAV?$CClassLinker@USSquadData@@@@K@Z
 // FUNCTION: 0x419f80 ??_G?$CLinkedView@USSquadData@@@@UAEPAXI@Z
@@ -671,3 +735,4 @@ void CSquadPopupWin::Unknown31()
 // FUNCTION: 0x41a1a0 ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
 // FUNCTION: 0x41a2d0 ??_ECSquadListWin@@WBDM@AEPAXI@Z
 // FUNCTION: 0x41a2e0 ??_ECSquadPopupWin@@WBDE@AEPAXI@Z
+

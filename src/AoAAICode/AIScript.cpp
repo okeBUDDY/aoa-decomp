@@ -1,8 +1,9 @@
 // One AI script (0x4e1520-0x4e1903, original directory
 // D:\dv\aoa\src\AoAAICode). The handler's functions sit in another file:
 // they call even the smallest of these without expanding them.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "AIScript.hpp"
 
 void StrUpper(char* pcStr);             // 0x56d610

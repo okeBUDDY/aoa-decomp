@@ -1,20 +1,20 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
 // Original: AoAIncludeCode\KeyMgr.cpp (input key bindings and DirectInput state).
-#include "../AoAClientCode/StdAfx.h"
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
-#include "../GfxCode/WinDropList.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "KeyMgr.hpp"
+#include "WinDropList.hpp"
 #include "KeyInfo.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/StrParser.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../GfxCode/GfxTxtWin.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
+#include "AoAAssert.hpp"
+#include "PtrDList.hpp"
+#include "Timer.hpp"
+#include "StrParser.hpp"
+#include "WinMgr.hpp"
+#include "GameWndMgr.hpp"
+#include "GfxTxtWin.hpp"
+#include "GfxWinTable.hpp"
 
-extern CTimer* g_pTimer;
+extern CTimer* g_pcTime;
 
 // whether a character is the virtual key code of its own key
 inline bool IsKeyChar(unsigned char c)
@@ -268,7 +268,7 @@ CKeyInfo* CKeyMgr::Unknown4ba990()
 // FUNCTION: 0x4baa60 ?Unknown4baa60@CKeyMgr@@QAEXXZ
 void CKeyMgr::Unknown4baa60()
 {
-    unsigned int uNow = g_pTimer->Now();
+    unsigned int uNow = g_pcTime->Now();
     CPtrDNode<CKeyInfo>* pcNode;
     if (!m_bUnk1150)
     {
@@ -977,33 +977,7 @@ bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
     return true;
 }
 
-// FUNCTION: 0x4bdda0 ?IsTypingChar@CKeyMgr@@QAE_NXZ
-bool CKeyMgr::IsTypingChar()
-{
-    if ((m_byLastChar >= 'A' && m_byLastChar <= 'Z') ||
-        (m_byLastChar >= '0' && m_byLastChar <= '9') ||
-        m_byLastChar == '\r' || m_byLastChar == ' ')
-        return true;
-    return false;
-}
-
-// FUNCTION: 0x4bde30 ?Find@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@H@Z
-CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
-{
-    for (CKeyNode* pcNode = m_pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        if (pcNode->m_pcItem->Compare(rcKey, (unsigned char)iFlags))
-            return pcNode->m_pcItem;
-    }
-    return 0;
-}
-
-// FUNCTION: 0x4bddd0 ?FindById@CKeyMgr@@QAEPAVCKeyInfo@@H@Z
-CKeyInfo* CKeyMgr::FindById(int iId)
-{
-    return m_pcKeys->FindKeyById(iId);
-}
-
+#line 1264
 // FUNCTION: 0x4bdc70 ?SetNotify@CKeyMgr@@QAEXKGPAVIKeyNotify@@@Z
 void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNotify)
 {
@@ -1041,6 +1015,33 @@ void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
     if (uIndex >= m_cActionNames.GetCount())
         m_cActionNames.Add(uIndex - m_cActionNames.GetCount() + 1, NULL);
     m_cActionNames[uIndex].Set(pcName);
+}
+
+// FUNCTION: 0x4bdda0 ?IsTypingChar@CKeyMgr@@QAE_NXZ
+bool CKeyMgr::IsTypingChar()
+{
+    if ((m_byLastChar >= 'A' && m_byLastChar <= 'Z') ||
+        (m_byLastChar >= '0' && m_byLastChar <= '9') ||
+        m_byLastChar == '\r' || m_byLastChar == ' ')
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x4bddd0 ?FindById@CKeyMgr@@QAEPAVCKeyInfo@@H@Z
+CKeyInfo* CKeyMgr::FindById(int iId)
+{
+    return m_pcKeys->FindKeyById(iId);
+}
+
+// FUNCTION: 0x4bde30 ?Find@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@H@Z
+CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
+{
+    for (CKeyNode* pcNode = m_pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->m_pcItem->Compare(rcKey, (unsigned char)iFlags))
+            return pcNode->m_pcItem;
+    }
+    return 0;
 }
 
 #define KEYMAP_MAGIC        0x58f1d001
@@ -1123,6 +1124,12 @@ bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig)
         AddKey(cKey);
     }
     return true;
+}
+
+CKeyList::CKeyList()
+{
+    m_pcLastFound = NULL;
+    m_pcKeyMgr = NULL;
 }
 
 // FUNCTION: 0x4be750 ?SaveConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
@@ -1230,12 +1237,6 @@ void CKeyMgr::ShowGroup(int iGroup)
     }
 }
 
-CKeyList::CKeyList()
-{
-    m_pcLastFound = NULL;
-    m_pcKeyMgr = NULL;
-}
-
 // FUNCTION: 0x4bf300 ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyList::FindKeyById(int iId)
 {
@@ -1243,6 +1244,7 @@ CKeyInfo* CKeyList::FindKeyById(int iId)
     return pcNode ? pcNode->GetItem() : NULL;
 }
 
+#line 1867
 // FUNCTION: 0x4bf360 ?UpdateView@CKeyMgr@@UAEXPAVIGenObjView@@HH@Z
 void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
 {
@@ -1290,6 +1292,7 @@ bool CKeyMgr::IsDown(int iKey)
     return false;
 }
 
+#line 2089
 // FUNCTION: 0x4bf510 ?AddKey@CKeyList@@QAEPAVCKeyInfo@@ABV2@@Z
 CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey)
 {
@@ -1303,6 +1306,7 @@ CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey)
     return pcKey;
 }
 
+#line 2137
 // FUNCTION: 0x4bf600 ?AddCharKey@CKeyList@@QAEPAVCKeyInfo@@FPBDDE@Z
 CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods)
 {
@@ -1323,6 +1327,7 @@ CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey, uns
     return pcKey;
 }
 
+#line 2159
 // FUNCTION: 0x4bf790 ?AddButtonKey@CKeyList@@QAEPAVCKeyInfo@@FPBDIEE@Z
 CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                                  unsigned char byMods, unsigned char byFlags)
@@ -1346,6 +1351,7 @@ CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int
     return pcKey;
 }
 
+#line 2185
 // FUNCTION: 0x4bf930 ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDHEEE@Z
 CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                               unsigned char byMods, unsigned char byFlags)
@@ -1371,7 +1377,7 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsig
 
 // node of the first key that Compare()s equal to rcKey under iFlags, trying
 // the last one found first; remembers the match. Placeholder name.
-// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@ABVCKeyInfo@@H@Z
+// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@ABVCKeyInfo@@H@Z
 CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags)
 {
     if (m_pcLastFound && m_pcLastFound->GetItem()->Compare(rcKey, (unsigned char)iFlags))
@@ -1387,7 +1393,7 @@ CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags)
     return 0;
 }
 
-// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@H@Z
+// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@H@Z
 CKeyNode* CKeyList::FindNodeById(int iId)
 {
     if (m_pcLastFound && m_pcLastFound->GetItem()->IsId(iId))
@@ -1414,6 +1420,7 @@ void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
 }
 
 #pragma auto_inline(on)
+#line 2257
 // FUNCTION: 0x4bfc70 ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
 void CKeyList::Read(CDataStream& rcStream)
 {
@@ -1469,7 +1476,7 @@ void CKeyList::Read(CDataStream& rcStream)
 // FUNCTION: 0x4c0bd0 ?Add@?$CVarArray@VCActionName@@@@QAEIIPBVCActionName@@@Z
 // FUNCTION: 0x4c0db0 ??0CActionName@@QAE@XZ
 // FUNCTION: 0x4be910 ??4CKeyInfo@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4c0010 ?AddNode@?$CLinkIDList@VCKeyInfo@@I@@QAEPAV?$CLinkIDNode@VCKeyInfo@@I@@XZ
+// FUNCTION: 0x4c0010 ?AddNode@?$CLinkIDList@VCKeyInfo@@E@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@XZ
 // FUNCTION: 0x4c0170 ??1?$CMultiConfig@VCKeyList@@I@@UAE@XZ
 // FUNCTION: 0x4c0720 ??_G?$CMultiConfig@VCKeyList@@I@@UAEPAXI@Z
 // FUNCTION: 0x4c0220 ??1?$CClassLinker@VCKeyMgr@@@@UAE@XZ
@@ -1480,10 +1487,10 @@ void CKeyList::Read(CDataStream& rcStream)
 // FUNCTION: 0x4c0400 ?Set@?$CVarArray@USKeyNotify@@@@QAEXIPBUSKeyNotify@@@Z
 // FUNCTION: 0x4c0b90 ?Fill@?$CVarArray@USKeyNotify@@@@QAEXE@Z
 // FUNCTION: 0x4c08a0 ?Set@?$CVarArray@E@@QAEXIPBE@Z
-// FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@I@@QAE@PAV?$CLinkIDList@VCKeyInfo@@I@@@Z
-// FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@I@@UAEPAXI@Z
+// FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@E@@QAE@PAV?$CLinkIDList@VCKeyInfo@@E@@@Z
+// FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@E@@UAEPAXI@Z
 // FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
-// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDataList@VCKeyInfo@@@@QAEXXZ
+// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
 // FUNCTION: 0x4c05e0 ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
 // FUNCTION: 0x4c0760 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
 // FUNCTION: 0x4c0e00 ??_ECKeyMgr@@WBI@AEPAXI@Z

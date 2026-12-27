@@ -9,7 +9,7 @@ struct SStationText;
 class ICommListener
 {
 public:
-    virtual void OnStationText(SStationText* psMsg, CGamePlayer* pcFrom);
+    virtual void OnStationText(SStationText* psMsg, CGamePlayer* pcFrom) {}
 };
 
 #endif

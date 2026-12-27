@@ -7,8 +7,8 @@
 
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxWin.hpp"
+#include "LinkList.hpp"
+#include "GfxWin.hpp"
 
 class CObjectSystems;
 
@@ -57,6 +57,7 @@ public:
     // IWinNotify, for the window itself
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);   // 0x53a7e0
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x53a800
+    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x565840 (folded)
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}            // 0x53b940
 

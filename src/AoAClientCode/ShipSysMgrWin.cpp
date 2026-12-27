@@ -2,7 +2,9 @@
 // system. Placeholder names.
 #include "StdAfx.h"
 #include "ShipSysMgrWin.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "GunSystemData.hpp"
+#pragma hdrstop
+#line 8 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysMgrWin.cpp"
 
 // FUNCTION: 0x42db20 ?Init@CShipSysOrderBtn@@UAEXXZ
 void CShipSysOrderBtn::Init()
@@ -158,7 +160,7 @@ CShipSysMgrWin::~CShipSysMgrWin()
 void CShipSysMgrWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-#line 261 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysMgrWin.cpp"
+#line 261
     AOA_ASSERT(pcSurface);
     m_pcTitleFont->SetSurface(pcSurface);
     m_pcTitleFont->SetBold(true);
@@ -236,7 +238,7 @@ int CShipSysMgrWin::GetNeededHeight()
         AOA_ASSERT(pcBar);
         iHeight += ceRowHeight;
     }
-    return m_sUnk84.m_rc.top + m_sUnk84.m_rc.bottom + iHeight + 5;
+    return m_sUnk84.top + m_sUnk84.bottom + iHeight + 5;
 }
 
 // FUNCTION: 0x42f830 ?SetSize@CShipSysMgrWin@@UAE_NHH_N@Z
@@ -406,7 +408,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject)
             {
                 CShipSysBarFrame* pcFrame = m_cFrames.AddItem(new CShipSysBarFrame(pcData), (DWORD&)pcData, true);
                 pcFrame->SetPowerBar(m_pcPowerBar);
-                m_cFrames2.AddItem(pcFrame, false);
+                AddToOrder(pcFrame);
                 if (pcData->GetF70() > fMax)
                     fMax = pcData->GetF70();
                 if (pcFrame)

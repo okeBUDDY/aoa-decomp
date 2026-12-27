@@ -1,13 +1,15 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinBtn.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Push button window (original: D:\dv\aoa\src\GfxCode\GfxWinBtn.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "GfxWinBtn.hpp"
 
-extern CTimer* g_pTimer;            // 0x5e350c
+extern CTimer* g_pcTime;            // 0x5e350c
 
 // The implicit destructor; the linker kept an earlier obj's copy.
 // FUNCTION: 0x4103a0 ??1CGfxWinBtn@@UAE@XZ
@@ -54,8 +56,8 @@ void CGfxWinBtn::Init()
     m_cSrcRects.Fill(0);
 }
 
-// FUNCTION: 0x4f0bc0
-bool CGfxWinBtn::Unknown4()
+// FUNCTION: 0x4f0bc0 ?Unknown4@CGfxWinBtn@@UAE_NXZ
+inline bool CGfxWinBtn::Unknown4()
 {
     return true;
 }
@@ -229,10 +231,10 @@ CGfxWinBase* CGfxWinBtn::Unknown6(CGameWndMgr* pcMouse)
         else
             bPress = pcMouse->m_sButtons.m_bLeft == 1;
         if ((!m_bDown || m_bRepeat) && bPress &&
-            (!m_bRepeat || m_dwRepeatAt <= g_pTimer->m_dwNow))
+            (!m_bRepeat || m_dwRepeatAt <= g_pcTime->m_dwNow))
         {
             m_bHover = false;
-            m_dwRepeatAt = m_dwRepeatDelay + g_pTimer->m_dwNow;
+            m_dwRepeatAt = m_dwRepeatDelay + g_pcTime->m_dwNow;
             m_bDown = true;
             m_bDirty = true;
             OnPress();

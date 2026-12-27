@@ -1,10 +1,11 @@
 // CTorpedoAI (0x568560-0x568896). No assert names the file; the name follows Missile_AI.cpp.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoADBaseCode/AoA_SceneObj.hpp"
-#include "../AoADBaseCode/TunedSystemData.hpp"
+#include "LogFile.hpp"
+#include "GfxItemBase.hpp"
+#include "AoA_SceneObj.hpp"
+#include "TunedSystemData.hpp"
 #include "ObjectAI.hpp"
 
 // FUNCTION: 0x568560 ??0CTorpedoAI@@QAE@XZ

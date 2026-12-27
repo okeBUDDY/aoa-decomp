@@ -4,7 +4,7 @@
 #ifndef GAMEVIEW_HPP
 #define GAMEVIEW_HPP
 
-#include "../UtilCode/LinkedView.hpp"
+#include "LinkedView.hpp"
 
 class CAoAGame;
 class CGameShip;

@@ -1,10 +1,11 @@
 // Matrices (0x50af10-0x50b7af; the original's file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 
-static const float s_aafIdentity[4][4] =
+static float s_aafIdentity[4][4] =
 {
     { 1.0f, 0.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
@@ -12,9 +13,9 @@ static const float s_aafIdentity[4][4] =
     { 0.0f, 0.0f, 0.0f, 1.0f },
 };
 
-float CMatrix::s_afSin[MATRIX_ANGLES];
-float CMatrix::s_afCos[MATRIX_ANGLES];
-bool  CMatrix::s_bTables;
+float CMatrix::s_afSin[MATRIX_ANGLES] = { 0.0f };
+float CMatrix::s_afCos[MATRIX_ANGLES] = { 0.0f };
+bool  CMatrix::s_bTables = false;
 
 // FUNCTION: 0x50af10 ??0CMatrix@@QAE@_N@Z
 CMatrix::CMatrix(bool bIdentity)
@@ -176,57 +177,4 @@ void CMatrix::RotateDir(float fAngle)
     vNew.Normalize();
     m_vUp = vNew;
     rvRight.Cross(vNew, rvDir);
-}
-
-// The next four are inline in the original, with copies in other objects.
-// FUNCTION: 0x41df90 ?SetAxes@CMatrix@@QAEXABU_D3DVECTOR@@00PBU2@@Z
-void CMatrix::SetAxes(const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos)
-{
-    m_vRight.x = rvRight.x;
-    m_vRight.y = rvRight.y;
-    m_vRight.z = rvRight.z;
-    m_vUp.x = rvUp.x;
-    m_vUp.y = rvUp.y;
-    m_vUp.z = rvUp.z;
-    m_vDir.x = rvDir.x;
-    m_vDir.y = rvDir.y;
-    m_vDir.z = rvDir.z;
-    if (pvPos)
-    {
-        m_vPos.x = pvPos->x;
-        m_vPos.y = pvPos->y;
-        m_vPos.z = pvPos->z;
-    }
-}
-
-// FUNCTION: 0x450ca0 ?SetPos@CMatrix@@QAEXPBU_D3DVECTOR@@@Z
-void CMatrix::SetPos(const D3DVECTOR* pvPos)
-{
-    m_vPos.x = pvPos->x;
-    m_vPos.y = pvPos->y;
-    m_vPos.z = pvPos->z;
-}
-
-inline void CFrame::TurnAxis(D3DVECTOR& rvAxis)
-{
-    float fZ = (m_vDir.z * rvAxis.z) + (rvAxis.x * m_vRight.z) + (rvAxis.y * m_vUp.z);
-    float fY = (m_vDir.y * rvAxis.z) + (rvAxis.x * m_vRight.y) + (rvAxis.y * m_vUp.y);
-    rvAxis.x = (m_vDir.x * rvAxis.z) + (rvAxis.x * m_vRight.x) + (rvAxis.y * m_vUp.x);
-    rvAxis.y = fY;
-    rvAxis.z = fZ;
-}
-
-// FUNCTION: 0x450cc0 ?SetFrame@CMatrix@@QAEAAV1@PAVCFrame@@@Z
-CMatrix& CMatrix::SetFrame(CFrame* pcFrame)
-{
-    pcFrame->TurnAxis(m_vRight);
-    pcFrame->TurnAxis(m_vUp);
-    pcFrame->TurnAxis(m_vDir);
-    return *this;
-}
-
-// FUNCTION: 0x44d350 ?AddVectors@@YA?AVCVector@@ABV1@0@Z
-CVector AddVectors(const CVector& rvA, const CVector& rvB)
-{
-    return CVector(rvA.x + rvB.x, rvA.y + rvB.y, rvA.z + rvB.z);
 }

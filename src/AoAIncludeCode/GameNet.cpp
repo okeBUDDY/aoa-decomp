@@ -1,10 +1,11 @@
 // CGameNet, the network side of a peer (0x4c2350-0x4c2518; the original's file
 // and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
+#include "Timer.hpp"
 
-extern CTimer* g_pTimer;            // 0x5e350c
+extern CTimer* g_pcTime;            // 0x5e350c
 
 // FUNCTION: 0x4c2350 ??0CGameNet@@QAE@XZ
 CGameNet::CGameNet()
@@ -53,5 +54,5 @@ void CGameNet::SetTimeout(DWORD dwTime)
 // FUNCTION: 0x4c2500 ?Touch@CGameNet@@QAEXXZ
 void CGameNet::Touch()
 {
-    SetTimeout(g_pTimer->m_dwNow);
+    SetTimeout(g_pcTime->m_dwNow);
 }

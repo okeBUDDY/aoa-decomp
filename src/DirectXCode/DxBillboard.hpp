@@ -6,16 +6,11 @@
 
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
+#include "LifeLinker.hpp"
+#include "LinkList.hpp"
+#include "GfxItemBase.hpp"
 
 class CDxBillboardMgr;
-
-// Its rectangle; a class of its own, going by what its destructor expands.
-class CDxBillboardFace : public CGfxList
-{
-};
 
 class CDxBillboard : public CLifeLinker, public CDxTex
 {
@@ -52,7 +47,7 @@ public:
     float             m_fEdgeDist;      // +0xcc
     CVector           m_avCorners[4];   // +0xd0
     CMatrix           m_cMatrix;        // +0x100
-    CDxBillboardFace  m_cList;          // +0x140
+    CGfxList          m_cList;          // +0x140
     unsigned int      m_uId;            // +0x1a8
     CDxBillboardMgr*  m_pcMgr;          // +0x1ac
     bool              m_bRemove;        // +0x1b0 its item is gone

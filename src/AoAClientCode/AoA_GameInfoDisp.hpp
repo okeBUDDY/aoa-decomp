@@ -4,9 +4,9 @@
 #ifndef AOA_GAMEINFODISP_HPP
 #define AOA_GAMEINFODISP_HPP
 
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
-#include "../GfxCode/GfxDropList.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinTable.hpp"
+#include "GfxDropList.hpp"
 
 // vtables 0x593db4, 0x593d94 (+0x12c) and 0x593d84 (+0x130)
 class CGameInfoDisp : public CGfxWinBase, public IDropListNotify, public IGfxBtnDrawNotify
@@ -23,12 +23,12 @@ public:
     };
 
     CGameInfoDisp();                                            // 0x410b20
-    virtual ~CGameInfoDisp() {}                                 // slot 0 0x411040 (0x410f20 deleting)
+    virtual ~CGameInfoDisp();                                 // slot 0 0x411040 (0x410f20 deleting)
 
     virtual bool Unknown4();                                    // slot 4 0x411730
     virtual bool ClearDirty();                                  // slot 5 0x411940
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x411550
-    virtual void Unknown28() {}                                 // slot 28 0x448020 (folded)
+    virtual void Unknown28();                                   // slot 28 0x448020 (folded)
     virtual void Unknown29();                                   // slot 29 0x412870
     virtual void Unknown30();                                   // slot 30 0x4128a0
     virtual void Unknown31();                                   // slot 31 0x4128d0

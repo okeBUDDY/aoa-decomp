@@ -1,11 +1,12 @@
 // Mounts and their attachment slots. __FILE__ is
 // Z:\Src\AoADBaseCode\MountSystemData.cpp; the obj follows
 // TunedSystemData.cpp (0x4de0e0-~0x4e0300). Only part of it is written.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "AoA_ShipSystem.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "ResMgr.hpp"
+#include "DataStream.hpp"
 
 static DWORD s_dwNextSlotId = 1;    // 0x5dab24
 
@@ -293,7 +294,6 @@ void CMountShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 }
 
 // FUNCTION: 0x4df640 ?AddSlot@CMountShipSystem@@QAEPAVCMountSlot@@PAUSObjTypeRec@@@Z
-// FUNCTION: 0x4dfea0 ?AddNode@?$CLinkIDList@VCMountSlot@@I@@QAEPAV?$CLinkIDNode@VCMountSlot@@I@@XZ
 CMountSlot* CMountShipSystem::AddSlot(SObjTypeRec* psType)
 {
     CMountSlot* pcSlot = FindFreeSlot(psType);
@@ -339,29 +339,6 @@ void CMountShipSystem::RemoveSlots()
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4dfac0 ?MoveSlot@CMountShipSystem@@QAEXPAVCMountSlot@@I@Z
-// FUNCTION: 0x4e0060 ?MoveAfter@?$CLinkIDNode@VCMountSlot@@I@@QAEXPAV1@@Z
-// Out-of-line CDataStream::BeginBlock copy (Write calls it once its inline budget is spent).
-// FUNCTION: 0x4499e0 ?BeginBlock@CDataStream@@QAEII@Z
-// FUNCTION: 0x4e01c0 ??_G?$CLinkIDNode@VCMountSlot@@I@@UAEPAXI@Z
-#pragma auto_inline(off)    // the original calls it
-void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
-{
-    if (!pcSlot || !m_cSlots.m_uNodeCount)
-        return;
-    if (uIndex >= m_cSlots.m_uNodeCount)
-        uIndex = m_cSlots.m_uNodeCount - 1;
-    for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        if (pcNode->m_pcItem == pcSlot)
-        {
-            m_cSlots.MoveNode(pcNode, uIndex);
-            return;
-        }
-    }
-}
-#pragma auto_inline(on)
-
 // FUNCTION: 0x4dfa70
 bool CMountShipSystem::IsChanged()
 {
@@ -382,6 +359,26 @@ void CMountShipSystem::ClearChanged()
     for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->m_bChanged = false;
 }
+
+// FUNCTION: 0x4dfac0 ?MoveSlot@CMountShipSystem@@QAEXPAVCMountSlot@@I@Z
+// Out-of-line CDataStream::BeginBlock copy (Write calls it once its inline budget is spent).
+#pragma auto_inline(off)    // the original calls it
+void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
+{
+    if (!pcSlot || !m_cSlots.m_uNodeCount)
+        return;
+    if (uIndex >= m_cSlots.m_uNodeCount)
+        uIndex = m_cSlots.m_uNodeCount - 1;
+    for (CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        if (pcNode->m_pcItem == pcSlot)
+        {
+            m_cSlots.MoveNode(pcNode, uIndex);
+            return;
+        }
+    }
+}
+#pragma auto_inline(on)
 
 // FUNCTION: 0x4dfc90 ?FindSlot@CMountShipSystem@@QAEPAVCMountSlot@@H@Z
 CMountSlot* CMountShipSystem::FindSlot(int iType)
@@ -439,4 +436,8 @@ CMountSlot* CMountShipSystem::CycleMissileSlot(bool bCycle)
 }
 
 // The deleting destructor as called through the second base class.
+// FUNCTION: 0x4dfea0 ?AddNode@?$CLinkIDList@VCMountSlot@@I@@QAEPAV?$CLinkIDNode@VCMountSlot@@I@@XZ
+// FUNCTION: 0x4e0060 ?MoveAfter@?$CLinkIDNode@VCMountSlot@@I@@QAEXPAV1@@Z
+// FUNCTION: 0x4499e0 ?BeginBlock@CDataStream@@QAEII@Z
+// FUNCTION: 0x4e01c0 ??_G?$CLinkIDNode@VCMountSlot@@I@@UAEPAXI@Z
 // FUNCTION: 0x4e02f0 ??_ECMountShipSystem@@WEA@AEPAXI@Z

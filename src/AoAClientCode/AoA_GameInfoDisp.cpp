@@ -1,14 +1,16 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game. Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
-// Not used here: the number of declarations decides the order of two reloads in 0x412da0.
-#include "../UtilCode/Str.hpp"      // unused
+#include <io.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "StrParser.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../UtilCode/DataFile.hpp"
-#include "../UtilCode/StrParser.hpp"
+#pragma hdrstop
+#include "Point.hpp"
+#include "Dx7Api.hpp"
+#include "DataFile.hpp"
+#line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
 
 // FUNCTION: 0x410b20 ??0CGameInfoDisp@@QAE@XZ
 CGameInfoDisp::CGameInfoDisp()
@@ -50,6 +52,15 @@ CGameInfoDisp::CGameInfoDisp()
     m_cPageList.SetCloseOnLeave(true);
     m_cPageList.SetCloseOnPick(true);
     SetPage(cePageNotes);
+}
+
+// Compiler-generated and template functions of this file
+
+// FUNCTION: 0x410f20 ??_GCGameInfoDisp@@UAEPAXI@Z
+// FUNCTION: 0x410f40 ??1CGfxDropList@@UAE@XZ
+// FUNCTION: 0x411040 ??1CGameInfoDisp@@UAE@XZ
+CGameInfoDisp::~CGameInfoDisp()
+{
 }
 
 // both sides of the picture at once
@@ -199,13 +210,17 @@ bool CGameInfoDisp::ClearDirty()
             cText.m_pcDefFont = pcFont;
             cText.SetFont(GetFont());
             cText.SetColor(0xffff6d28);
-            SDropItem* pcItem = m_cPageList.m_cItems.FindItem(m_iPage);
-            DrawTextAt(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
+            SDropItem* pcItem = m_cPageList.FindItem(m_iPage);
+            DrawTextAt(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top, pcItem->GetText().Str(), pcItem->GetText().GetLength());
             pcSurface->ReleaseDC(hDC);
         }
         m_bDirty = false;
     }
     return true;
+}
+
+void CGameInfoDisp::Unknown28()
+{
 }
 
 // FUNCTION: 0x411bc0 ?OnDown@CGameInfoDisp@@UAEXKPAUSDropItem@@@Z
@@ -226,7 +241,7 @@ void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinP
         cText.m_pcDefFont = GetFont();
         cText.SetFont(GetFont());
         cText.SetColor(0xffb99357);
-        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
+        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(), pcItem->GetText().GetLength());
         pcSurface->ReleaseDC(hDC);
     }
 }
@@ -243,7 +258,7 @@ void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPa
         cText.m_pcDefFont = GetFont();
         cText.SetFont(GetFont());
         cText.SetColor(0xff0000ff);
-        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
+        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(), pcItem->GetText().GetLength());
         pcSurface->ReleaseDC(hDC);
     }
 }
@@ -260,7 +275,7 @@ void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart
         cText.m_pcDefFont = GetFont();
         cText.SetFont(GetFont());
         cText.SetColor(0xff566d72);
-        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->m_cText.Str(), pcItem->m_cText.GetLength());
+        TextOut(hDC, pcItem->m_rc.left, pcItem->m_rc.top, pcItem->GetText().Str(), pcItem->GetText().GetLength());
         pcSurface->ReleaseDC(hDC);
     }
 }
@@ -361,11 +376,6 @@ void CGameInfoDisp::Unknown31()
         m_cPages[m_iPage].Unknown31();
 }
 
-// Compiler-generated and template functions of this file
-
-// FUNCTION: 0x410f20 ??_GCGameInfoDisp@@UAEPAXI@Z
-// FUNCTION: 0x410f40 ??1CGfxDropList@@UAE@XZ
-// FUNCTION: 0x411040 ??1CGameInfoDisp@@UAE@XZ
 // FUNCTION: 0x4126d0 ??1CStrParser@@QAE@XZ
 // FUNCTION: 0x412900 ?GetRef@SGfxColor@@QBEKXZ
 // FUNCTION: 0x412940 ?Remove@?$CVarArray@VCGfxWinTable@@@@QAEXJJ@Z
@@ -375,3 +385,4 @@ void CGameInfoDisp::Unknown31()
 // FUNCTION: 0x4136a0 ??_ECGfxWinTable@@UAEPAXI@Z
 // FUNCTION: 0x413700 ??4CGfxSlider@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x413b30 ??4SGfxTableCell@@QAEAAU0@ABU0@@Z
+

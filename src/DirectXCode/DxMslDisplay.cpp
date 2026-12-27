@@ -1,12 +1,14 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxMslDisplay.cpp"
 // The missile display (original: D:\dv\aoa\src\DirectXCode\DxMslDisplay.cpp,
 // 0x539340-0x53b490).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoADBaseCode/AoA_SceneObj.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
-#include "../UtilCode/Point.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "AoA_SceneObj.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "ResMgr.hpp"
+#include "Point.hpp"
 #include "DxMslDisplay.hpp"
 
 #define MSL_TEXTURE     "msldisp1.tga"
@@ -17,12 +19,12 @@
 #define BOX_SIZE        13          // of a mount's button
 
 // Launches from this slot of its mount only.
-static inline void SelectSlot(CMountSlot* pcAttachment)
+void SelectSlot(CMountSlot* pcAttachment)
 {
     pcAttachment->m_iUnk4c = 1;
     pcAttachment->SetChanged();
     CMountShipSystem* pcParentMount = pcAttachment->GetMount();
-#line 19 "D:\\dv\\aoa\\src\\DirectXCode\\DxMslDisplay.cpp"
+#line 19
     AOA_ASSERT(pcParentMount);
     for (CMountSlot* pcSlot = pcParentMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcParentMount->GetNextSlot())
     {
@@ -104,7 +106,7 @@ static inline void RemoveTexture(SDxTexFrame* pcTexture)
 {
     if (pcTexture)
     {
-        CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+        CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
         pcImageMgr->RemoveTexture(pcTexture);
     }
 }
@@ -129,10 +131,10 @@ CDxMslDisplay::~CDxMslDisplay()
 // FUNCTION: 0x539a00 ?Setup@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Setup()
 {
-    CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
     if (m_pcTexture)
         pcImageMgr->RemoveTexture(m_pcTexture);
-    CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pDx7Api->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
+    CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
 #line 144
     AOA_ASSERT(pcFontSurface);
     IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
@@ -220,7 +222,7 @@ void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
             pcText->SetColor(&m_sNameColor);
             pcText->SetFont(TEXT_FONT);
             pcText->SetText(pcSlot->m_cName.Str());
-            pcText = psMount->m_cCounts.AddNode()->GetItem();
+            pcText = psMount->m_cCounts.AddItem();
             AddChild(pcText, false);
             pcText->SetBlock(&m_cBlock, m_pcTexture);
             pcText->SetColor(&m_sCountColor);
@@ -392,6 +394,10 @@ void CDxMslDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         Place();
 }
 
+void CDxMslDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
+{
+}
+
 // FUNCTION: 0x53a820 ?Update@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Update()
 {
@@ -441,11 +447,11 @@ void CDxMslDisplay::Update()
 // FUNCTION: 0x53aa20 ?Draw@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Draw()
 {
-    IDirect3DDevice7* piDevice = g_pDx7Api->m_c3DSurface.m_pDevice;
-    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
+    CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);

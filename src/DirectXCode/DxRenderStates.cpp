@@ -1,9 +1,9 @@
 // Render state cache. Its original file name is not known (0x53e9f0-0x53f1df).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
-#include "../UtilCode/Str.hpp"
 #include "Dx7Api.hpp"
-#include "../GfxCode/GfxMesh.hpp"
+#include "GfxMesh.hpp"
 
 // FUNCTION: 0x53e9f0 ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates()

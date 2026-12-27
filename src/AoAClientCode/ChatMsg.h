@@ -3,7 +3,7 @@
 #ifndef CHATMSG_H
 #define CHATMSG_H
 
-#include "../AoAIncludeCode/TargetFilter.hpp"
+#include "TargetFilter.hpp"
 
 struct SChatMsg                         // 0x88 bytes
 {

@@ -1,9 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinTable.cpp"
 // 2D table window (original: D:\dv\aoa\src\GfxCode\WinTable.cpp).
-#define LINKLIST_DEFINE_FIND
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinTable.hpp"
 #include "GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 
 // FUNCTION: 0x515b20 ?GetCell@SWinTableRow@@QAEPAUSWinTableCell@@H_N@Z
 SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate)
@@ -82,7 +83,7 @@ void CWinTable::AddListener(ITableNotify* pcTableNotify, IWinNotify* pcNotify)
 // FUNCTION: 0x515fa0 ?SetDrawNotify@CWinTable@@QAEXPAVITableDrawNotify@@@Z
 void CWinTable::SetDrawNotify(ITableDrawNotify* pcDrawNotify)
 {
-#line 96 "D:\\dv\\aoa\\src\\GfxCode\\WinTable.cpp"
+#line 96
     AOA_ASSERT(pcDrawNotify);
     AOA_ASSERT(m_pcDrawNotify == NULL);
     m_pcDrawNotify = pcDrawNotify;
@@ -116,6 +117,11 @@ SWinTableImage* CWinTable::GetCellImage(int iRow, int iCol)
     if (pcCell)
         return &pcCell->m_sImage;
     return NULL;
+}
+
+SWinTableCol* CWinTable::GetLastColumn()
+{
+    return m_cCols.m_pcLastNode->m_pcItem;
 }
 
 // FUNCTION: 0x5160b0 ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
@@ -377,6 +383,24 @@ void CWinTable::RemoveRows(int iFirst)
     m_uDirty = TABLE_DIRTY_ALL;
 }
 
+CWinTableRowNode* CWinTable::FindRowNode(SWinTableRow* pcRow)
+{
+    for (CWinTableRowNode* pcNode = m_cRows.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        if (pcNode->m_pcItem == pcRow)
+            return pcNode;
+    return NULL;
+}
+
+void CWinTable::ScrollTo(int iRow)
+{
+    SWinTableRow* pcRow = GetRow(iRow, false);
+    if (pcRow)
+    {
+        m_pcTopRow = FindRowNode(pcRow);
+        m_uDirty = TABLE_DIRTY_ALL;
+    }
+}
+
 // FUNCTION: 0x516a60 ?OnSlide@CWinTable@@UAEXHHPAUSRect@@@Z
 void CWinTable::OnSlide(int iId, int iPos, SRect* psThumb)
 {
@@ -415,6 +439,12 @@ SWinTableRow* CWinTable::GetRow(int iRow, bool bCreate)
         return pcRow;
     }
     return NULL;
+}
+
+SWinTableCol* CWinTable::ColumnAt(unsigned int uCol)
+{
+    CWinTableColNode* pcNode = m_cCols.GetNode(uCol);
+    return pcNode ? pcNode->m_pcItem : NULL;
 }
 
 // FUNCTION: 0x516c70 ?GetCell@CWinTable@@QAEPAUSWinTableCell@@HI_N@Z

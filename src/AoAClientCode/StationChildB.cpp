@@ -3,8 +3,8 @@
 #include "ActiveSkin.h"
 #include "StationChildB.h"
 #include "StationDlg.h"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "AoA_Notify.hpp"
 #include "ClientComm.h"
 
 #define DISPID_BUTTON_CLICK 1
@@ -33,18 +33,27 @@ BEGIN_MESSAGE_MAP(CStationChildB, CDialog)
     ON_WM_CLOSE()
 END_MESSAGE_MAP()
 
+void CStationChildB::DoDataExchange(CDataExchange* pDX)  // folded into 0x4010f0
+{
+    CDialog::DoDataExchange(pDX);
+}
+
+void CStationChildB::SquadEvent16(int iArg)              // folded into 0x4010f0
+{
+}
+
 // FUNCTION: 0x404df0
 BOOL CStationChildB::OnInitDialog()
 {
-    if (!g_pAOAStationDlg)
+    if (!g_pcAOAStationDlg)
         return FALSE;
     CDialog::OnInitDialog();
     unsigned int uCount;
-    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
-    m_pdwSquads = g_pAOAStationDlg->GetEligibleSquadList(&uCount);
+    m_pcSquadMgr = g_pcAOAStationDlg->GetSquadMgr();
+    m_pdwSquads = g_pcAOAStationDlg->GetEligibleSquadList(&uCount);
     m_pcSquadMgr->AddListener(this);
-    g_pClientComm->AddChatListener(this);
-    m_dwPlayerId = g_pAOAStationDlg->GetPlayerId();
+    g_pcComm->AddChatListener(this);
+    m_dwPlayerId = g_pcAOAStationDlg->GetPlayerId();
 
     ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
     ISkinButtonPtr pLeave = GetDlgItem(0x546)->GetControlUnknown();
@@ -92,7 +101,7 @@ BOOL CStationChildB::OnInitDialog()
         else
         {
             SNotifyKey cKey;
-            if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+            if (g_pcComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
                 iRank = cKey.m_bRank;
         }
         m_pcRoster->SetRank(iRank);
@@ -112,7 +121,7 @@ BOOL CStationChildB::OnInitDialog()
 void CStationChildB::SquadEvent14(int iSquadId)
 {
     unsigned int uCount;
-    m_pdwSquads = g_pAOAStationDlg->GetEligibleSquadList(&uCount);
+    m_pdwSquads = g_pcAOAStationDlg->GetEligibleSquadList(&uCount);
     CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
     pCombo->ResetContent();
     if (m_pdwSquads)
@@ -136,7 +145,7 @@ void CStationChildB::SquadEvent14(int iSquadId)
                     else
                     {
                         SNotifyKey cKey;
-                        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+                        if (g_pcComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
                             iRank = cKey.m_bRank;
                     }
                 }
@@ -158,7 +167,7 @@ void CStationChildB::OnSelChangeSquad()
     CString strSquad;
     CComboBox* pCombo = (CComboBox*)GetDlgItem(IDC_SQUAD_COMBO);
     pCombo->GetLBText(pCombo->GetCurSel(), strSquad);
-    g_pClientComm->SendChangeMySquad("", strSquad);
+    g_pcComm->SendChangeMySquad("", strSquad);
 
     int iRank = RANK_MEMBER;
     if (m_pcSquadMgr->FindSquad(strSquad)->GetLeader() == m_dwPlayerId)
@@ -167,7 +176,7 @@ void CStationChildB::OnSelChangeSquad()
     {
         // Fetch fills only the record's leading (key) fields.
         SNotifyKey cKey;
-        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
+        if (g_pcComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, m_dwPlayerId))
             iRank = cKey.m_bRank;
     }
 
@@ -186,6 +195,7 @@ void CStationChildB::OnClose()
     CDialog::OnClose();
 }
 
+// The three page buttons: show the page, and let the other two buttons up.
 // FUNCTION: 0x4058a0 ?_GetBaseEventSinkMap@CStationChildB@@KGPBUAFX_EVENTSINKMAP@@XZ
 // FUNCTION: 0x4058b0 ?GetEventSinkMap@CStationChildB@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CStationChildB, CDialog)
@@ -197,14 +207,6 @@ BEGIN_EVENTSINK_MAP(CStationChildB, CDialog)
     ON_EVENT(CStationChildB, 0x547, DISPID_BUTTON_CLICK, OnClick547, VTS_NONE)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x405ef0
-void CStationChildB::OnCreateSquad()
-{
-    if (g_pAOAStationDlg)
-        g_pAOAStationDlg->ShowSquadNameDlg();
-}
-
-// The three page buttons: show the page, and let the other two buttons up.
 // FUNCTION: 0x4058c0
 void CStationChildB::OnClick54a()
 {
@@ -260,6 +262,13 @@ void CStationChildB::OnClick546()
         m_pcSquadMgr->LeaveSquad(g_cLoginInfo.m_cName.Str(), strSquad);
 }
 
+// FUNCTION: 0x405ef0
+void CStationChildB::OnCreateSquad()
+{
+    if (g_pcAOAStationDlg)
+        g_pcAOAStationDlg->ShowSquadNameDlg();
+}
+
 // FUNCTION: 0x405f00
 void CStationChildB::OnClick547()
 {
@@ -272,4 +281,4 @@ void CStationChildB::OnClick547()
         m_pcSquadMgr->RetireSquad(strSquad);
     }
 }
-// FUNCTION: 0x405fd0 ??C?$CAutoPtr@VCSquadPageC@@@@QBEPAVCSquadPageC@@XZ
+// FUNCTION: 0x405fd0 ??C?$auto_ptr@VCSquadPageC@@@std@@QBEPAVCSquadPageC@@XZ

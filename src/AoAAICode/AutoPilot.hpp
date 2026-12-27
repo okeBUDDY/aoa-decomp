@@ -4,11 +4,11 @@
 #ifndef AUTOPILOT_HPP
 #define AUTOPILOT_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
+#include "VarArray.hpp"
+#include "GfxMatrix.hpp"
 
 class CGameShip;
-class CGameShipLabel;
+class CGfxObj;
 class CGfxTxtWin;
 
 // How fast to turn to face a direction.
@@ -23,7 +23,7 @@ public:
     // Turns pcShip towards pvDir.
     void TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir);       // 0x4e1030
     // Turns a frame of a model (a turret) towards pvDir.
-    void TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
+    void TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                    CVector vVelocity);                              // 0x4e11a0
 
     float m_fAngle;                     // +0x00 still to turn, in radians
@@ -50,7 +50,7 @@ public:
     void SetActive(bool bOn, CGameShip* pcShip);    // 0x4e3fd0
     void SetPos(float fX, float fY, float fZ);      // 0x4e4050 fly to a point
     bool HasArrived(float fRange);                  // 0x4e4100
-    void Steer(CGameShipLabel* pcGfx, float fAccel, CGameShipLabel* pcTargetGfx);   // 0x4e4140
+    void Steer(CGfxObj* pcGfx, float fAccel, CGfxObj* pcTargetGfx);   // 0x4e4140
     void Update(CGameShip* pcShip);                 // 0x4e4bb0
 
     CGameShip*          m_pTarget;      // +0x00

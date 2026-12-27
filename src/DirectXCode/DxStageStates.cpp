@@ -1,10 +1,10 @@
 // Texture stage state cache. Its original file name is not known
 // (0x55ec60-0x55ff3f).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
-#include "../UtilCode/Str.hpp"
 #include "Dx3DSurface.hpp"
-#include "../GfxCode/GfxMesh.hpp"
+#include "GfxMesh.hpp"
 
 inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType)
 {

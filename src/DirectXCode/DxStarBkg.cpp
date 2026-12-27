@@ -1,13 +1,14 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxStarBkg.cpp"
 // The stars behind everything (original: D:\dv\aoa\src\DirectXCode\DxStarBkg.cpp,
 // 0x548380-0x54865d).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
 #include "Dx3DSurface.hpp"
 #include "DxStarBkg.hpp"
 
 #define STAR_VERTEX     (D3DFVF_XYZ | D3DFVF_DIFFUSE)
-#define g_pcGfx         g_pDx7Api
 
 // FUNCTION: 0x548380 ??0CDxStarmap@@QAE@XZ
 CDxStarmap::CDxStarmap()
@@ -41,7 +42,7 @@ CDxStarmap::~CDxStarmap()
 // FUNCTION: 0x548490 ?SetTarget@CDxStarmap@@QAEXPAVCDx3DSurface@@@Z
 void CDxStarmap::SetTarget(CDx3DSurface* pcTarget)
 {
-#line 48 "D:\\dv\\aoa\\src\\DirectXCode\\DxStarBkg.cpp"
+#line 48
     AOA_ASSERT(pcTarget);
     m_pcTarget = pcTarget;
 }

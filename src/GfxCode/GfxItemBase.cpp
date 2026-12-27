@@ -1,9 +1,14 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
 // Items of the 3D scene (original: D:\dv\aoa\Src\GfxCode\GfxItemBase.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxItemBase.hpp"
+
+// the cosine of the widest angle from the view's axis at which a small item shows
+const float MIN_VIEW_COS = 0.62469506f;      // 0x59ecb8
 
 // FUNCTION: 0x4f8c90 ??0CGfxHitTest@@QAE@XZ
 CGfxHitTest::CGfxHitTest() : m_bUnk02(false), m_cHits(true), m_cSkipIds(true)
@@ -169,10 +174,10 @@ void CGfxItemBase::SetParent(CGfxItemBase* pcParent)
             return;
         Unlink(pcOld, true);
     }
-#line 251 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
+#line 251
     AOA_ASSERT(GetLinkByData( ceLinkItemParent ) == NULL);
     Link(pcParent, ceLinkItemParent, true);
-#line 253 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
+#line 253
     AOA_ASSERT(m_pcParent == NULL);
     m_pcParent = pcParent;
     pcParent->SetLinkData(this, ceLinkItemChild);
@@ -304,7 +309,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
         if (m_fSize < 10.0f)
         {
             m_fEdgeCos = m_fCos;
-            m_bInView = m_fEdgeCos >= 0.62469506f;
+            m_bInView = m_fEdgeCos >= MIN_VIEW_COS;
         }
         else
         {
@@ -329,7 +334,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
 // FUNCTION: 0x4f9f20 ?GetScreenRect@CGfxItemBase@@QAE_NPAUSRect@@PAUSGfxPoint@@PAUSView@CDx7Api@@@Z
 bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SView* pView)
 {
-#line 460 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
+#line 460
     AOA_ASSERT(psRect);
     if (!m_bScreen)
     {
@@ -453,7 +458,7 @@ void CGfxItemBase::Read(CDataStream& rcStream)
 {
     uint32 uID;
     rcStream.Read(uID);
-#line 660 "D:\\dv\\aoa\\Src\\GfxCode\\GfxItemBase.cpp"
+#line 660
     AOA_ASSERT(uID == 0x5F3BA5E0);
     uint32 uVersion;
     rcStream.Read(uVersion);

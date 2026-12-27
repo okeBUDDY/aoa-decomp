@@ -1,14 +1,16 @@
+#line 2 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\aoa_sound.cpp"
 // CSound: the game's sounds, played with DirectSound
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492b30-0x494e6f).
-#include "../AoAClientCode/StdAfx.h"
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <stdio.h>
 #include <mmsystem.h>
 #include <dsound.h>
-#include "../UtilCode/LogFile.hpp"
-// Not used here: the number of declarations decides the order of two loads in 0x4938c0.
-#include "../UtilCode/Random.hpp"
-#include "../UtilCode/DataFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "LogFile.hpp"
+#include "Random.hpp"
+#include "DataFile.hpp"
+#include "AoAGame.h"
 #include "AoA_Notify.hpp"
 #include "SoundNames.hpp"
 #include "aoa_sound.hpp"
@@ -16,8 +18,8 @@
 
 #define SOUND_FILE "D:\\dv\\aoa\\Src\\AoAIncludeCode\\aoa_sound.cpp"
 
-extern HWND g_hMainWnd;             // 0x5e34d4
-extern CRandom* g_pRandom;          // 0x5e34ec
+extern HWND g_hMain;             // 0x5e34d4
+extern CRandom* g_pcRandom;          // 0x5e34ec
 extern const char* g_apcSoundNames[];   // 0x5d97e0 (SoundNames.cpp)
 long GetFileLength(FILE* pf);       // 0x56d650
 void RefreshUpdateWnd();            // 0x445ab0 (placeholder name)
@@ -27,10 +29,10 @@ static BYTE s_aucLayered[] = { 9, 11, 12, 13, 14, 15, 16, 2, 5, 6, SOUND_LIST_EN
 static BYTE s_aucStreams[] = { SOUND_STREAM, SOUND_LIST_END };                          // 0x5ceeb8
 static BYTE s_aucPreload[] = { 44, 9, 10, 11, 12, 13, 14, 15, 16, 44, 2, 3, 5, 6, 1, 17, 41, 42, SOUND_LIST_END };  // 0x5ceebc
 
-static IDirectSoundBuffer*  s_apBuffers[SOUND_COUNT];   // 0x5e3954
-static HRESULT              s_hResult;                  // 0x5e3a3c of the last call
-static IDirectSoundBuffer** s_appLayers[SOUND_COUNT];   // 0x5e3a40 SOUND_LAYERS each
-static IDirectSound*        s_pDirectSound;             // 0x5e3b28
+static IDirectSoundBuffer*  s_apBuffers[SOUND_COUNT] = { NULL }; // 0x5e3954
+static HRESULT              s_hResult = 0;              // 0x5e3a3c of the last call
+static IDirectSoundBuffer** s_appLayers[SOUND_COUNT] = { NULL }; // 0x5e3a40 SOUND_LAYERS each
+static IDirectSound*        s_pDirectSound = NULL;      // 0x5e3b28
 
 // Logs what went wrong with a DirectSound call.
 #define CHECK_SOUND(call) \
@@ -339,7 +341,7 @@ void CSound::Init()
 #line 514
         CHECK_SOUND_RETURN(DirectSoundCreate(NULL, &s_pDirectSound, NULL));
 
-        CHECK_SOUND_RETURN(s_pDirectSound->SetCooperativeLevel(g_hMainWnd, DSSCL_NORMAL));
+        CHECK_SOUND_RETURN(s_pDirectSound->SetCooperativeLevel(g_hMain, DSSCL_NORMAL));
         for (int i = 0; s_aucPreload[i] != SOUND_LIST_END; i++)
         {
             if (!m_abLoaded[i])
@@ -568,7 +570,7 @@ void CSound::Play(int iSound, bool bLoop, bool bVary)
             return;
         if (bVary)
         {
-            float fVary = g_pRandom->Ran1() * 1201.0f;
+            float fVary = g_pcRandom->Ran1() * 1201.0f;
             s_appLayers[iSound][m_iLayer]->SetFrequency(m_adwFrequency[iSound] + (int)(fVary - 600.0f));
         }
 #line 843
@@ -580,7 +582,7 @@ void CSound::Play(int iSound, bool bLoop, bool bVary)
     {
         if (bVary)
         {
-            float fVary = g_pRandom->Ran1() * 1001.0f;
+            float fVary = g_pcRandom->Ran1() * 1001.0f;
             s_apBuffers[iSound]->SetFrequency(m_adwFrequency[iSound] + (int)(fVary - 500.0f));
         }
 #line 857

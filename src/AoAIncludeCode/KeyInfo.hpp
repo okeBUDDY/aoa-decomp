@@ -2,9 +2,9 @@
 #ifndef KEYINFO_HPP
 #define KEYINFO_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "DataStream.hpp"
 
 #define KEYINFO_MAGIC   0x61438000
 #define KEYINFO_VERSION 2

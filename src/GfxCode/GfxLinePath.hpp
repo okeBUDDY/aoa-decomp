@@ -4,7 +4,7 @@
 #ifndef GFXLINEPATH_HPP
 #define GFXLINEPATH_HPP
 
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 #include "GfxMatrix.hpp"
 
 class CDataStream;

@@ -1,12 +1,14 @@
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
 // The emitters of the .sfx effects and the groups they belong to (original:
 // D:\dv\aoa\Src\DirectXCode\DxSmokeEmitter.cpp, 0x540ce0-0x5466df).
-#include "../AoAClientCode/StdAfx.h"
+#include "StdAfx.h"
 #include <math.h>
 #include <d3d.h>
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "AoA_Notify.hpp"
 #include "DxSmokeEmitter.hpp"
 
-extern CRandom* g_pRandom;          // 0x5e34ec
+#include "Random.hpp"
+extern CRandom* g_pcRandom;          // 0x5e34ec
 
 // FUNCTION: 0x540ce0 ??0CDxSmokeEmitter@@QAE@H@Z
 CDxSmokeEmitter::CDxSmokeEmitter(int iKind) : m_cRenderStates(true), m_cWidths(true), m_cHeights(true),
@@ -200,6 +202,7 @@ bool CDxSmokeEmitter::IsDone()
         return true;
     return false;
 }
+static inline const CVector& GetWorldPos(const CFxShape& rcShape) { return rcShape.m_vWorldPos; }
 
 // FUNCTION: 0x541d20 ?Restart@CDxSmokeEmitter@@QAEXXZ
 void CDxSmokeEmitter::Restart()
@@ -213,7 +216,7 @@ void CDxSmokeEmitter::Restart()
     m_dwUnk380 = 0;
     m_bDone = false;
     m_vLastPos = m_cShape.GetWorldPos();
-    m_iStartDelay = m_iDelay + g_pRandom->RandRange(0, m_iDelayRange);
+    m_iStartDelay = m_iDelay + g_pcRandom->RandRange(0, m_iDelayRange);
 }
 
 inline CVector operator/(const CVector& rvVec, float fDivisor)
@@ -244,9 +247,8 @@ static inline void RemoveParticle(CVarArray<SFxParticle>& l, unsigned int u) { l
 static inline void SetAge(SFxParticle* psParticle, DWORD dw) { psParticle->m_dwAge = dw; }
 static inline SFxParticle* GetPuff(CVarArray<SFxParticle>& rcList, unsigned int uIndex) { return &rcList[uIndex]; }
 static inline DWORD GetFrameTime(const CDx7Api::SView* psView) { return psView->m_dwTime; }
-static inline float ToSeconds(DWORD dwTime) { return dwTime * 0.001f; }
+static inline float ToSeconds(DWORD dwTime) { return dwTime / 1000.0f; }
 static inline float GetPart(DWORD dwAge, DWORD dwDuration) { return (float)dwAge / dwDuration; }
-static inline const CVector& GetWorldPos(const CFxShape& rcShape) { return rcShape.m_vWorldPos; }
 static inline const CVector& GetWorldDir(const CFxShape& rcShape) { return rcShape.m_vWorldDir; }
 static inline const CVector& GetDir(const CFxShape& rcShape) { return rcShape.m_vDir; }
 static inline const CVector& GetSpeed(const CFxShape& rcShape) { return rcShape.m_vSpeed; }
@@ -299,7 +301,7 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
     CVector vMove = rvPos - rvLast;
     float fWay = (1.0f - fFollow) * vMove.GetLength() / fSeconds;
     float fRate = GetKeyValue(m_cRates, fWay, 0.0f);
-    DWORD dwNew = (DWORD)((dwTime + m_dwUnk330) * fRate * 0.001f);
+    DWORD dwNew = (DWORD)((dwTime + m_dwUnk330) * fRate / 1000.0f);
     if (!m_bSingle && dwNew != 0 && m_dwAge < m_dwDuration)
     {
         // new ones along the way since the last picture
@@ -360,9 +362,8 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
                                 vPush += GetDir(*pcShape) * GetKeyValue(GetKeys(*pcShape), 0.0f, 0.0f);
                     }
                 }
-                // the push's speed over the ground; nothing uses it. The order of the sums above shows that
-                // x and z were named here and y was not, but not what for.
-                fSpeed = (float)sqrt(vPush.x * vPush.x + vPush.z * vPush.z);
+                // nothing else uses vPush; the exe shows that x and z are named here, not the text of the line
+                TRACE("Push %f %f\n", vPush.x, vPush.z);
             }
             // close the gaps between them, or mark the ones that are too near
             int iCount = m_cParticles.GetCount();
@@ -428,200 +429,6 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
 }
 
 // FUNCTION: 0x5430f0 ?GetNext@CFxShapeList@@QAEPAVCFxShape@@XZ
-CFxShape* CFxShapeList::GetNext()
-{
-    if (!m_pcCurrent)
-        return NULL;
-    CFxShape* pcShape = m_pcCurrent->m_pcItem;
-    m_pcCurrent = m_pcCurrent->m_pcNext;
-    return pcShape;
-}
-
-// FUNCTION: 0x5453c0 ??0SFxColorKey@@QAE@MABUSGfxColor@@@Z
-SFxColorKey::SFxColorKey(float fAt, const SGfxColor& rsColor)
-{
-    m_fAt = fAt;
-    m_sColor = rsColor;
-}
-
-// FUNCTION: 0x5453e0 ?SetState@CDxSmokeEmitter@@SAXPAV?$CVarArray@USMeshState@@@@KK@Z
-void CDxSmokeEmitter::SetState(CVarArray<SMeshState>* pcStates, DWORD dwType, DWORD dwValue)
-{
-    for (unsigned int i = 0; i < pcStates->m_uCount; i++)
-    {
-        if (pcStates->m_pacList[i].m_dwType == dwType)
-        {
-            pcStates->m_pacList[i].m_dwValue = dwValue;
-            return;
-        }
-    }
-    pcStates->Add(SMeshState(dwType, dwValue));
-}
-
-// FUNCTION: 0x545440 ??0CGfxSfx@@QAE@XZ
-CGfxSfx::CGfxSfx()
-{
-    m_pcMgr = NULL;
-    m_uId = 0;
-    m_fLoad = 0.0f;
-    m_vPos.Clear();
-    m_cMatrix.SetIdentity();
-    m_cEmitters.SetGrowBy(5);
-    m_cEmitters.SetSimpleCopy(true);
-}
-
-// FUNCTION: 0x545530 ??_GCGfxSfx@@UAEPAXI@Z
-
-
-// FUNCTION: 0x545550 ??1CGfxSfx@@UAE@XZ
-// FUNCTION: 0x545750 ?SetMgr@CGfxSfx@@QAEXPAVCGfxSfxMgr@@@Z
-void CGfxSfx::SetMgr(CGfxSfxMgr* pcMgr)
-{
-    m_pcMgr = pcMgr;
-    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
-    {
-        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
-        if (pcEmitter)
-        {
-            pcEmitter->m_cGroup = m_cName.m_pcStr;
-            pcEmitter->m_cShape.SetMatrix(&m_cMatrix);
-        }
-    }
-}
-
-// FUNCTION: 0x5457c0 ?SetName@CGfxSfx@@QAEXPBD@Z
-void CGfxSfx::SetName(const char* pcName)
-{
-    m_cName = pcName;
-    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
-    {
-        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
-        if (pcEmitter)
-            pcEmitter->m_cGroup = m_cName.m_pcStr;
-    }
-}
-
-// FUNCTION: 0x545830 ?SetId@CGfxSfx@@QAEXI@Z
-void CGfxSfx::SetId(unsigned int uId)
-{
-    m_uId = uId;
-}
-
-#line 1420 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
-// FUNCTION: 0x545840 ?Attach@CGfxSfx@@QAEXPAVCGfxItemBase@@@Z
-void CGfxSfx::Attach(CGfxItemBase* pcGfxItem)
-{
-    AOA_ASSERT(pcGfxItem);
-    CLifeLinker* pcOld = FindLink(CGfxItemBase::ceLinkGfxItemBase);
-    if (pcOld)
-        Unlink(pcOld, true);
-    Link(pcGfxItem, CGfxItemBase::ceLinkGfxItemBase, true);
-    pcGfxItem->SetLinkData(this, ceLinkGfxSfx);
-}
-
-// FUNCTION: 0x545a10 ?AddEmitter@CGfxSfx@@QAEXPAVCDxSmokeEmitter@@@Z
-void CGfxSfx::AddEmitter(CDxSmokeEmitter* pcEmitter)
-{
-    if (!pcEmitter)
-        return;
-    unsigned int uId = pcEmitter->m_uId;
-    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
-        if (m_cEmitters[i] == uId)
-            return;
-    m_cEmitters.Add(uId);
-    pcEmitter->m_cGroup = m_cName.m_pcStr;
-    OnEmittersChanged();
-}
-
-// FUNCTION: 0x545a80 ?RemoveEmitter@CGfxSfx@@QAEXI_N@Z
-void CGfxSfx::RemoveEmitter(unsigned int uId, bool bDelete)
-{
-    for (int i = 0; i < m_cEmitters.GetCount(); i++)
-    {
-        if (m_cEmitters[i] == uId)
-        {
-            m_cEmitters.Remove(i, i);
-            OnEmittersChanged();
-            if (m_pcMgr)
-            {
-                CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(uId);
-                if (pcEmitter)
-                {
-                    if (bDelete)
-                        m_pcMgr->RemoveEmitter(NULL, pcEmitter->m_uId);
-                    else
-                        pcEmitter->m_cGroup = "";
-                    return;
-                }
-            }
-        }
-    }
-}
-
-
-// FUNCTION: 0x545be0 ?SetMatrix@CGfxSfx@@QAEXPBVCMatrix@@@Z
-void CGfxSfx::SetMatrix(const CMatrix* pcMatrix)
-{
-    m_cMatrix = *pcMatrix;
-    m_cMatrix.GetPos(&m_vPos);
-    if (m_pcMgr)
-    {
-        for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
-        {
-            CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
-            if (pcEmitter)
-            {
-                pcEmitter->m_cShape.SetMatrix(&m_cMatrix);
-                pcEmitter->m_bPlaced = true;
-            }
-        }
-    }
-}
-
-#pragma auto_inline(off)
-// FUNCTION: 0x545c70 ?UpdateLoad@CGfxSfx@@QAEMXZ
-float CGfxSfx::UpdateLoad()
-{
-    m_fLoad = 0.0f;
-    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
-    {
-        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
-        if (pcEmitter)
-        {
-            float fHeight = pcEmitter->m_cHeights.m_uCount ? pcEmitter->m_cHeights[pcEmitter->m_cHeights.m_uCount - 1].m_fValue : 0.0f;
-            m_fLoad += pcEmitter->m_dwLifetime * pcEmitter->m_cShape.m_fStrength + fHeight * 0.5f;
-        }
-    }
-    return m_fLoad;
-}
-
-#pragma auto_inline(on)
-#define FX_GROUP_MAGIC      0x5609da7a
-#define FX_GROUP_VERSION    0x10000
-
-// FUNCTION: 0x545d20 ?Read@CGfxSfx@@QAE_NPAVCDataStream@@@Z
-bool CGfxSfx::Read(CDataStream* pcStream)
-{
-    unsigned int uMagic;
-    pcStream->Read(uMagic);
-    if (uMagic != FX_GROUP_MAGIC)
-    {
-        pcStream->Rewind(sizeof(uMagic));
-        return false;
-    }
-    unsigned int uVersion;
-    pcStream->Read(uVersion);
-    unsigned int uSize;
-    if ((uVersion & 0xffff0000) != FX_GROUP_VERSION)
-    {
-        pcStream->SkipBlock();
-        return false;
-    }
-    pcStream->Read(uSize);
-    pcStream->Read(m_cName);
-    return true;
-}
-
 // one corner of a puff's quad
 static inline void SetCorner(CGfxList& rcList, int iVertex, float fX, float fY, float fZ)
 {
@@ -716,7 +523,7 @@ bool CDxSmokeEmitter::AddQuad(CDx7Api::SView* psView, SFxParticle* psParticle, D
     }
     else
     {
-        m_cShape.m_cFrame.RotateUp((float)(dwTime * 0.001f) * GetKeyValue(m_cUnk294, fAt, 0.0f));
+        m_cShape.m_cFrame.RotateUp((float)(dwTime / 1000.0f) * GetKeyValue(m_cUnk294, fAt, 0.0f));
         SetAxes(psParticle, m_cShape.m_cFrame);
     }
     psParticle->m_fSize = sHalf.x > sHalf.y ? sHalf.x : sHalf.y;
@@ -775,14 +582,17 @@ void CDxSmokeEmitter::Draw(IDirect3DDevice7* piDevice)
     }
     if (m_dwTexture)
         m_pcMgr->BindTexture(m_dwTexture);
-    g_pDx7Api->m_c3DSurface.m_cRenderStates.SetAll(&m_cRenderStates, true);
-    g_pDx7Api->m_c3DSurface.m_cStageStates.SetAll(0, &m_acStageStates[0], true);
-    g_pDx7Api->m_c3DSurface.m_cStageStates.Set(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_pcGfx->m_c3DSurface.m_cRenderStates.SetAll(&m_cRenderStates, true);
+    g_pcGfx->m_c3DSurface.m_cStageStates.SetAll(0, &m_acStageStates[0], true);
+    g_pcGfx->m_c3DSurface.m_cStageStates.Set(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     m_cList.Draw(piDevice, (DWORD)-1);
 }
 
+#define FX_GROUP_VERSION    0x10000
+
 #define FX_EMITTER_MAGIC    0xe876da7a
 
+#line 1695
 // FUNCTION: 0x543e00 ?Read@CDxSmokeEmitter@@QAE_NPAVCDataStream@@@Z
 bool CDxSmokeEmitter::Read(CDataStream* pcStream)
 {
@@ -817,7 +627,7 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream)
         m_cShape.SetPos(vPos);
     unsigned int uLegacyCount;
     pcStream->Read(uLegacyCount);
-#line 1092 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSmokeEmitter.cpp"
+#line 1092
     AOA_ASSERT(uLegacyCount == 0);
     unsigned int uMinor = uVersion & 0xffff;
     if (uMinor >= 2)
@@ -939,7 +749,7 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream)
     }
     else
     {
-        float fLife = m_dwLifetime * 0.001f;
+        float fLife = m_dwLifetime / 1000.0f;
         float fWidth = fLife * m_sGrowth.x + m_sSize.x;
         float fHeight = fLife * m_sGrowth.y + m_sSize.y;
         m_cWidths.Empty();
@@ -1031,6 +841,189 @@ bool CDxSmokeEmitter::Read(CDataStream* pcStream)
         }
     }
     Restart();
+    return true;
+}
+
+// FUNCTION: 0x5453c0 ??0SFxColorKey@@QAE@MABUSGfxColor@@@Z
+SFxColorKey::SFxColorKey(float fAt, const SGfxColor& rsColor)
+{
+    m_fAt = fAt;
+    m_sColor = rsColor;
+}
+
+// FUNCTION: 0x5453e0 ?SetState@CDxSmokeEmitter@@SAXPAV?$CVarArray@USMeshState@@@@KK@Z
+void CDxSmokeEmitter::SetState(CVarArray<SMeshState>* pcStates, DWORD dwType, DWORD dwValue)
+{
+    for (unsigned int i = 0; i < pcStates->m_uCount; i++)
+    {
+        if (pcStates->m_pacList[i].m_dwType == dwType)
+        {
+            pcStates->m_pacList[i].m_dwValue = dwValue;
+            return;
+        }
+    }
+    pcStates->Add(SMeshState(dwType, dwValue));
+}
+
+// FUNCTION: 0x545440 ??0CGfxSfx@@QAE@XZ
+CGfxSfx::CGfxSfx()
+{
+    m_pcMgr = NULL;
+    m_uId = 0;
+    m_fLoad = 0.0f;
+    m_vPos.Clear();
+    m_cMatrix.SetIdentity();
+    m_cEmitters.SetGrowBy(5);
+    m_cEmitters.SetSimpleCopy(true);
+}
+
+// FUNCTION: 0x545530 ??_GCGfxSfx@@UAEPAXI@Z
+
+
+// FUNCTION: 0x545550 ??1CGfxSfx@@UAE@XZ
+// FUNCTION: 0x545750 ?SetMgr@CGfxSfx@@QAEXPAVCGfxSfxMgr@@@Z
+void CGfxSfx::SetMgr(CGfxSfxMgr* pcMgr)
+{
+    m_pcMgr = pcMgr;
+    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
+    {
+        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
+        if (pcEmitter)
+        {
+            pcEmitter->m_cGroup = m_cName.m_pcStr;
+            pcEmitter->m_cShape.SetMatrix(&m_cMatrix);
+        }
+    }
+}
+
+// FUNCTION: 0x5457c0 ?SetName@CGfxSfx@@QAEXPBD@Z
+void CGfxSfx::SetName(const char* pcName)
+{
+    m_cName = pcName;
+    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
+    {
+        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
+        if (pcEmitter)
+            pcEmitter->m_cGroup = m_cName.m_pcStr;
+    }
+}
+
+// FUNCTION: 0x545830 ?SetId@CGfxSfx@@QAEXI@Z
+void CGfxSfx::SetId(unsigned int uId)
+{
+    m_uId = uId;
+}
+#line 1420
+// FUNCTION: 0x545840 ?Attach@CGfxSfx@@QAEXPAVCGfxItemBase@@@Z
+void CGfxSfx::Attach(CGfxItemBase* pcGfxItem)
+{
+    AOA_ASSERT(pcGfxItem);
+    CLifeLinker* pcOld = FindLink(CGfxItemBase::ceLinkGfxItemBase);
+    if (pcOld)
+        Unlink(pcOld, true);
+    Link(pcGfxItem, CGfxItemBase::ceLinkGfxItemBase, true);
+    pcGfxItem->SetLinkData(this, ceLinkGfxSfx);
+}
+
+// FUNCTION: 0x545a10 ?AddEmitter@CGfxSfx@@QAEXPAVCDxSmokeEmitter@@@Z
+void CGfxSfx::AddEmitter(CDxSmokeEmitter* pcEmitter)
+{
+    if (!pcEmitter)
+        return;
+    unsigned int uId = pcEmitter->m_uId;
+    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
+        if (m_cEmitters[i] == uId)
+            return;
+    m_cEmitters.Add(uId);
+    pcEmitter->m_cGroup = m_cName.m_pcStr;
+    OnEmittersChanged();
+}
+
+// FUNCTION: 0x545a80 ?RemoveEmitter@CGfxSfx@@QAEXI_N@Z
+void CGfxSfx::RemoveEmitter(unsigned int uId, bool bDelete)
+{
+    for (int i = 0; i < m_cEmitters.GetCount(); i++)
+    {
+        if (m_cEmitters[i] == uId)
+        {
+            m_cEmitters.Remove(i, i);
+            OnEmittersChanged();
+            if (m_pcMgr)
+            {
+                CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(uId);
+                if (pcEmitter)
+                {
+                    if (bDelete)
+                        m_pcMgr->RemoveEmitter(NULL, pcEmitter->m_uId);
+                    else
+                        pcEmitter->m_cGroup = "";
+                    return;
+                }
+            }
+        }
+    }
+}
+
+
+// FUNCTION: 0x545be0 ?SetMatrix@CGfxSfx@@QAEXPBVCMatrix@@@Z
+void CGfxSfx::SetMatrix(const CMatrix* pcMatrix)
+{
+    m_cMatrix = *pcMatrix;
+    m_cMatrix.GetPos(&m_vPos);
+    if (m_pcMgr)
+    {
+        for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
+        {
+            CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
+            if (pcEmitter)
+            {
+                pcEmitter->m_cShape.SetMatrix(&m_cMatrix);
+                pcEmitter->m_bPlaced = true;
+            }
+        }
+    }
+}
+
+#pragma auto_inline(off)
+// FUNCTION: 0x545c70 ?UpdateLoad@CGfxSfx@@QAEMXZ
+float CGfxSfx::UpdateLoad()
+{
+    m_fLoad = 0.0f;
+    for (unsigned int i = 0; i < m_cEmitters.m_uCount; i++)
+    {
+        CDxSmokeEmitter* pcEmitter = m_pcMgr->FindEmitter(m_cEmitters[i]);
+        if (pcEmitter)
+        {
+            float fHeight = pcEmitter->m_cHeights.m_uCount ? pcEmitter->m_cHeights[pcEmitter->m_cHeights.m_uCount - 1].m_fValue : 0.0f;
+            m_fLoad += pcEmitter->m_dwLifetime * pcEmitter->m_cShape.m_fStrength + fHeight * 0.5f;
+        }
+    }
+    return m_fLoad;
+}
+
+#pragma auto_inline(on)
+#define FX_GROUP_MAGIC      0x5609da7a
+
+// FUNCTION: 0x545d20 ?Read@CGfxSfx@@QAE_NPAVCDataStream@@@Z
+bool CGfxSfx::Read(CDataStream* pcStream)
+{
+    unsigned int uMagic;
+    pcStream->Read(uMagic);
+    if (uMagic != FX_GROUP_MAGIC)
+    {
+        pcStream->Rewind(sizeof(uMagic));
+        return false;
+    }
+    unsigned int uVersion;
+    pcStream->Read(uVersion);
+    unsigned int uSize;
+    if ((uVersion & 0xffff0000) != FX_GROUP_VERSION)
+    {
+        pcStream->SkipBlock();
+        return false;
+    }
+    pcStream->Read(uSize);
+    pcStream->Read(m_cName);
     return true;
 }
 

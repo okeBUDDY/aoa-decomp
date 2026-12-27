@@ -3,11 +3,11 @@
 #ifndef JOYCFGWINDX_HPP
 #define JOYCFGWINDX_HPP
 
-#include "../GfxCode/WinDropList.hpp"
+#include "WinDropList.hpp"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../DirectXCode/DxWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "KeyMgr.hpp"
+#include "DxWin.hpp"
+#include "Dx7Api.hpp"
 
 class CJoyCfgWin : public CGfxWin, public ISliderNotify, public IWinNotify, public IWinBtnNotify    // 0x9fc bytes
 {

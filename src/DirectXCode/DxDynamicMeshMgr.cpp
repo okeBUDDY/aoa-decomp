@@ -1,10 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
 // Meshes that are put into the shared vertex lists (original:
 // D:\dv\aoa\src\DirectXCode\DxDynamicMeshMgr.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "DxDynamicMeshMgr.hpp"
 #include "DxObj.hpp"
 
@@ -41,8 +42,8 @@ CDxDynamicMesh::CDxDynamicMesh()
 // FUNCTION: 0x524890 ??1CDxDynamicMesh@@UAE@XZ
 CDxDynamicMesh::~CDxDynamicMesh()
 {
-    if (g_pDx7Api != NULL && m_uBlock != 0)
-        g_pDx7Api->m_cQuadBlocks.Remove(m_uBlock, this);
+    if (g_pcGfx != NULL && m_uBlock != 0)
+        g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
 }
 
 // FUNCTION: 0x5249f0 ?AddLOD@CDxDynamicMesh@@QAEIPAVCGfxList@@PAVCMatrix@@_N@Z
@@ -60,7 +61,7 @@ unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix, bool bS
     unsigned int uStride = psLOD->cMesh.GetStride();
     if (m_uStride == 0)
         m_uStride = uStride;
-#line 69 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 69
     AOA_ASSERT(uStride == m_uStride);
 
     float* pfVertex = psLOD->cMesh.GetVertex(0);
@@ -288,7 +289,7 @@ void CDxDynamicMesh::Rebuild()
 // FUNCTION: 0x525470 ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
-    if (!s_cCounter.IsTurn(m_cUser.m_pcUser, psView->m_dwTime))
+    if (!s_cCounter.IsTurn(m_cUser.get(), psView->m_dwTime))
         return;
 
     CVector vPos = (const CVector&)m_cFrame.m_vPos;
@@ -401,7 +402,7 @@ bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex, 
     }
     *pwVertices = m_uStride != 0 ? (WORD)(m_cVertices.GetCount() / m_uStride) : 0;
     *pwIndices = (WORD)m_cIndices.GetCount();
-#line 588 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 588
     AOA_ASSERT(pcFVF->GetContentFlags() == m_cLODList[0].cMesh.GetContentFlags());
     if (wFirstVertex + *pwVertices < (WORD)pcFVF->GetVertexCount()
         && wFirstIndex + *pwIndices < (WORD)pcFVF->m_cIndices.GetCount())
@@ -428,14 +429,14 @@ CDxDynamicMeshMgr::CDxDynamicMeshMgr()
 // FUNCTION: 0x525cb0 ??1CDxDynamicMeshMgr@@QAE@XZ
 CDxDynamicMeshMgr::~CDxDynamicMeshMgr()
 {
-    if (m_uGroup != 0 && g_pDx7Api != NULL)
-        g_pDx7Api->m_cQuadBlocks.RemoveGroup(m_uGroup);
+    if (m_uGroup != 0 && g_pcGfx != NULL)
+        g_pcGfx->m_cQuadBlocks.RemoveGroup(m_uGroup);
 }
 
 // the picture of the dummy, or else of the mesh
 static inline DWORD LoadTexture(const char* pcName)
 {
-    return g_pDx7Api->m_pImageMgr->Load(pcName, 0, 0, 0);
+    return g_pcGfx->m_pImageMgr->Load(pcName, 0, 0, 0);
 }
 static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy)
 {
@@ -454,12 +455,12 @@ static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy)
 // FUNCTION: 0x525d70 ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxMesh@@PAVCGfxDummy@@@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh, CGfxDummy* pcDummy)
 {
-#line 633 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 633
     AOA_ASSERT(pcGfxMesh);
     DWORD dwTexture = LoadTexture(&pcGfxMesh->m_pcActiveRenderConfig->m_cMat, pcDummy);
     CStr cName;
     cName.Format("ResDyn_%s", pcGfxMesh->m_cName.Str());
-    CDxMesh* pcDxMesh = g_pDx7Api->GetMeshMgr()->Add(cName, true);
+    CDxMesh* pcDxMesh = g_pcGfx->GetMeshMgr()->Add(cName, true);
     if (pcDxMesh->m_sUses.m_iCount == 1)
     {
         pcDxMesh->m_ePrimType = D3DPT_TRIANGLELIST;
@@ -495,20 +496,20 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh, CGfxDummy* pcDummy)
 // FUNCTION: 0x525f80 ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxObj@@PAVCGfxDummy@@@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy)
 {
-#line 688 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 688
     AOA_ASSERT(pcGfxObj);
     CStr cName;
     cName.Format("Dy%s", pcGfxObj->m_cName.Str());
-    CDxObj* pcDxObj = g_pDx7Api->GetObjMgr()->Find(cName);
+    CDxObj* pcDxObj = g_pcGfx->GetObjMgr()->Find(cName);
     if (pcDxObj == NULL)
     {
-        pcDxObj = g_pDx7Api->GetObjMgr()->Add(cName);
+        pcDxObj = g_pcGfx->GetObjMgr()->Add(cName);
         pcDxObj->Build(pcGfxObj, false, CGfxList::MakeFVF(false, true, true, false, 1));
         pcGfxObj->Link(pcDxObj, CGfxItemBase::ceLinkDxMesh, true);
         pcDxObj->Link(pcGfxObj, CDxObj::ceLinkGfxObj, true);
         pcDxObj->Show(false);
     }
-#line 709 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 709
     AOA_ASSERT(pcDxObj->GetMeshCount());
     CDxMesh* pcDxMesh = pcDxObj->GetMesh(0);
     CGfxMesh* pcMesh = (CGfxMesh*)pcDxMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -534,7 +535,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy)
     {
         pcDxMesh = pcDxObj->GetMesh(i);
         pcMesh = (CGfxMesh*)pcDxMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
-#line 746 "D:\\dv\\aoa\\src\\DirectXCode\\DxDynamicMeshMgr.cpp"
+#line 746
         AOA_ASSERT(pcMesh);
         bool bShown = pcMesh->m_fMinSize <= 5.0f && pcMesh->m_fMaxSize >= 4000.0f;
         unsigned int uLOD = pcNew->AddLOD(pcDxMesh, pcMesh->m_cNode.GetMatrix(), bShown);
@@ -561,7 +562,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, 
     pcNew->m_cName.Set(cName.m_pcStr);
     pcNew->AddLOD(pcMesh, pcMatrix, true);
     if (GetGroup() == 0)
-        m_uGroup = g_pDx7Api->m_cQuadBlocks.AddGroup();
+        m_uGroup = g_pcGfx->m_cQuadBlocks.AddGroup();
 
     SDxFVFLook sLook;
     sLook.m_bUnk10 = true;
@@ -574,7 +575,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, 
     int iPlace = FindMeshState(sLook.m_cStates, D3DRENDERSTATE_ALPHABLENDENABLE);
     if (iPlace >= 0 && sLook.m_cStates[iPlace].m_dwValue == TRUE)
         pcNew->m_bSorted = true;
-    pcNew->m_uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcNew);
+    pcNew->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcNew);
     return pcNew;
 }
 
@@ -606,7 +607,7 @@ void CDxDynamicMeshMgr::Remove(unsigned int uId)
     {
         CDxDynamicMesh* pcMesh = m_cMeshes.m_cPtrList[uId];
         if (pcMesh != NULL)
-            g_pDx7Api->m_cQuadBlocks.Remove(pcMesh->m_uBlock, pcMesh);
+            g_pcGfx->m_cQuadBlocks.Remove(pcMesh->m_uBlock, pcMesh);
         DeleteAt(m_cMeshes, uId);
         m_bChanged = true;
     }
@@ -617,13 +618,13 @@ void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix)
 {
     m_dwTime = psView->m_dwTime;
     if (m_uGroup != 0 && pcMatrix != NULL)
-        g_pDx7Api->m_cQuadBlocks.SetGroupFrame(m_uGroup, pcMatrix);
+        g_pcGfx->m_cQuadBlocks.SetGroupFrame(m_uGroup, pcMatrix);
     for (CDxDynamicMesh* pcMesh = m_cMeshes.GetFirst(); pcMesh != NULL; pcMesh = m_cMeshes.GetNext())
         pcMesh->Update(psView, pcMatrix);
     m_bChanged = false;
 }
 
-// FUNCTION: 0x526940 ??1CUpdateUserPtr@@QAE@XZ
+// FUNCTION: 0x526940 ??1?$auto_ptr@VCUpdateUser@@@std@@QAE@XZ
 // FUNCTION: 0x526a90 ??1?$CVarArray@USLOD@CDxDynamicMesh@@@@QAE@XZ
 // FUNCTION: 0x526ad0 ?Remove@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEXJJ@Z
 // FUNCTION: 0x526c40 ?Add@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEIIPBUSLOD@CDxDynamicMesh@@@Z

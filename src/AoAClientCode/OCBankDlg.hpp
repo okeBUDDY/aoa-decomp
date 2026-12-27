@@ -17,11 +17,14 @@ public:
 
     virtual void OnInventory(char* pcData, unsigned int uSize);     // 0x471cd0
     virtual void OnTransactions(char* pcData, unsigned int uSize);  // 0x471de0
+    virtual void OnError(SOCReply* psReply);            // 0x4010f0 (folded)
     virtual void OnCredits(char* pcData, unsigned int uSize);       // 0x471ca0
+    virtual void Unknown20(DWORD dwArg);                // 0x4010f0 (folded), nothing calls it
 
     void Create(HINSTANCE hInstance, HWND hParent, int iArg);   // 0x471a90
     void OnInitDialog(HWND hWnd);                       // 0x471b40
     void Hide();                                        // 0x472040
+    bool Transfer();                                    // expanded (placeholder name)
     void Show();                                        // 0x47ab80 (shared by several dialogs)
 
     HWND           m_hWnd;              // +0x04

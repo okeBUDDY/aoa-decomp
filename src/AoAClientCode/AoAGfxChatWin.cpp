@@ -1,20 +1,23 @@
 // AoAClientCode\AoAGfxChatWin.cpp: the in-game chat window. Placeholder names
 // except where the header says otherwise.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <stdarg.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../GfxCode/WinMgr.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "WinMgr.hpp"
 #include "AoAGfxChatWin.hpp"
 #include "AoAGame.h"
 #include "ChatMsg.h"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#pragma hdrstop
+#include "AoA_DispMgr.hpp"
+#include "AoA_Notify.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#include "KeyMgr.hpp"
+#include "AoAAssert.hpp"
+#line 21 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAGfxChatWin.cpp"
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
 {
@@ -22,7 +25,7 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
         SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
-extern CTimer* g_pTimer;                // 0x5e350c
+extern CTimer* g_pcTime;                // 0x5e350c
 void ShowSceneMessage(const char* pcText);  // 0x449cd0
 
 // which cells of a row open a window of their own when double-clicked
@@ -33,10 +36,10 @@ enum
 };
 
 // the numbers of the table's columns
-static int s_iNameColumn;               // 0x5e2e70
-static int s_iMessageColumn;            // 0x5e2e74
-static int s_iDispositionColumn;        // 0x5e2e78
-static int s_iGroupColumn;              // 0x5e2e7c
+static int s_iSenderField;           // 0x5e2e70
+static int s_iMsgField;        // 0x5e2e74
+static int s_iDispositionField;    // 0x5e2e78
+static int s_iTeamField;          // 0x5e2e7c
 
 // FUNCTION: 0x422500
 // FUNCTION: 0x422550
@@ -78,22 +81,22 @@ CGfxChatWin::CGfxChatWin()
 
     m_iFixedWidth = 0;
     SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Name"), -1);
-    s_iNameColumn = psColumn->lColumn;
+    s_iSenderField = psColumn->lColumn;
     psColumn->m_iWidth = GetFont()->m_iWidth * 15;
     m_iFixedWidth += psColumn->m_iWidth;
     psColumn->m_bHover = true;
     psColumn = m_cTable.AddColumn(CStr("Disposition"), -1);
-    s_iDispositionColumn = psColumn->lColumn;
+    s_iDispositionField = psColumn->lColumn;
     psColumn->m_iWidth = GetFont()->m_iWidth + 6;
     m_iFixedWidth += psColumn->m_iWidth;
     psColumn->m_bHidden = true;
     psColumn = m_cTable.AddColumn(CStr("GroupID"), -1);
     psColumn->m_bHover = true;
-    s_iGroupColumn = psColumn->lColumn;
+    s_iTeamField = psColumn->lColumn;
     psColumn->m_iWidth = GetFont()->m_iWidth + 4;
     m_iFixedWidth += psColumn->m_iWidth;
     psColumn = m_cTable.AddColumn(CStr("Messages"), -1);
-    s_iMessageColumn = psColumn->lColumn;
+    s_iMsgField = psColumn->lColumn;
 
     m_bEditable = true;
     CGfxTxtWin* pcEdit;
@@ -280,7 +283,7 @@ CPrivateChatWin* CGfxChatWin::FindBest(CTargetFilter* pcTarget, bool bVisible)
 void CGfxChatWin::SendText(SChatMsg* psMsg, const char* pcText)
 {
     SChatLine sLine;
-    if (g_pGame->SendChat(pcText, psMsg))
+    if (g_pcWorld->ProcessUserCommand(pcText, psMsg))
     {
         FillLine(&sLine, psMsg, pcText, true);
         if (psMsg->m_cTarget.IsFlag10On())
@@ -344,7 +347,7 @@ void CGfxChatWin::Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText)
         }
         if (bElsewhere && !psMsg->m_cTarget.IsFlag20On())
         {
-            CGameSelf* pcSelf = g_pGame->FindPlayer(dwFrom);
+            CGameSelf* pcSelf = g_pcWorld->FindPlayer(dwFrom);
             if (pcSelf)
                 m_cLastSender = pcSelf->m_szName;
         }
@@ -357,7 +360,7 @@ void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg, const char* pcText
 #line 470
     AOA_ASSERT(psRet);
     psRet->m_dwMode = 0;
-    CGameSelf* pcSelf = g_pGame->FindPlayer(psRet->m_dwFrom);
+    CGameSelf* pcSelf = g_pcWorld->FindPlayer(psRet->m_dwFrom);
     DWORD dwFrom = psRet->m_dwFrom;
     if (pcSelf)
         psRet->m_dwMode = pcSelf->m_iWindowMode;
@@ -410,7 +413,7 @@ void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg, const char* pcText
             psRet->m_sColor.SetRGB(0x6c, 0x62, 0x88);
             if (psMsg->m_iUnk74 <= 1)
             {
-                CGameSelf* pcTo = g_pGame->FindSelfByNetId(psMsg->m_cTarget.m_cUnk4c[0]);
+                CGameSelf* pcTo = g_pcWorld->FindSelfByNetId(psMsg->m_cTarget.m_cUnk4c[0]);
                 if (pcTo)
                     psRet->m_cName.Format("-(%s)", pcTo->m_szName);
             }
@@ -429,7 +432,7 @@ void CGfxChatWin::FillLine(SChatLine* psRet, SChatMsg* psMsg, const char* pcText
         if (!dwFrom)
         {
             psRet->m_sColor.SetRGB(0x6c, 0x62, 0x88);
-            psRet->m_cName.Format("-(Team %s)", g_pGame->GetTeamByTeamTag(psMsg->m_cTarget.m_cIds[0])->m_szName);
+            psRet->m_cName.Format("-(Team %s)", g_pcWorld->GetTeamByTeamTag(psMsg->m_cTarget.m_cIds[0])->m_szName);
         }
         else
             psRet->m_sColor.SetRGB(0xbf, 0x77, 0xe1);
@@ -583,12 +586,12 @@ bool CGfxChatWin::Unknown4()
     int iStep;
     if (m_bFocused)
     {
-        DWORD dwTime = g_pTimer->m_dwNow - m_dwFocusAt;
+        DWORD dwTime = g_pcTime->m_dwNow - m_dwFocusAt;
         iStep = dwTime / m_dwStepTime;
     }
     else
     {
-        DWORD dwTime = g_pTimer->m_dwNow - m_dwBlurAt;
+        DWORD dwTime = g_pcTime->m_dwNow - m_dwBlurAt;
         iStep = m_iLastStep - dwTime / m_dwStepTime;
     }
     if (iStep > m_iLastStep)
@@ -667,6 +670,12 @@ bool CGfxChatWin::Unknown4()
     else if (iStep <= m_iFirstStep)
         return true;
     return false;
+}
+
+bool CGfxChatWin::ClearDirty()
+{
+    m_bDirty = false;
+    return true;
 }
 
 // FUNCTION: 0x424890 ?SetGfxEngine@CGfxChatWin@@UAEXPAX@Z
@@ -799,7 +808,7 @@ bool CGfxChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     int iTextWidth = m_cTable.m_rcClient.GetWidth() - m_iFixedWidth;
     m_cTable.SetColumnWidth(psColumn->lColumn, iTextWidth);
     CGfxTxtWin* pcEdit = m_cEdits[0];
-    pcEdit->SetScreenPos(m_rcEdit.left - m_sUnk84.m_rc.left, m_rcEdit.top - m_sUnk84.m_rc.top, true);
+    pcEdit->SetScreenPos(m_rcEdit.left - m_sUnk84.left, m_rcEdit.top - m_sUnk84.top, true);
     pcEdit->SetSize(m_rcEdit.GetWidth(), m_rcEdit.GetHeight(), true);
     pcEdit->SetUnk138(1);
     return true;
@@ -824,10 +833,10 @@ bool CGfxChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
     }
     if (pcKeyMgr->m_bUnk1150)
     {
-        if ((pcKeyMgr->m_byModifiers & 1) && g_pGame->GetSelf()->IsChatEnabled())
+        if ((pcKeyMgr->m_byModifiers & 1) && g_pcWorld->GetSelf()->IsChatEnabled())
         {
             // short cuts for the commands of an administrator
-            if (g_pGame->GetSelf()->m_pPlayer->m_dwUnk97 == 4)
+            if (g_pcWorld->GetSelf()->m_pPlayer->m_dwUnk97 == 4)
             {
                 const char* pcLast = m_cEdits[0]->GetLastRowText()->GetBuffer();
                 bool bEmpty = pcLast ? *pcLast == 0 : true;
@@ -937,7 +946,7 @@ void CGfxChatWin::ReplyToLast()
 {
     if (!m_cLastSender.IsEmpty() && !(m_cLastSender == "---"))
     {
-        CGameSelf* pcSelf = g_pGame->FindSelfByName(m_cLastSender, false);
+        CGameSelf* pcSelf = g_pcWorld->FindSelfByName(m_cLastSender, false);
         if (pcSelf)
         {
             CTargetFilter cTarget;
@@ -1105,7 +1114,7 @@ void CGfxChatWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: 0x426270 ?Remove@?$CVarArray@VCStr@@@@QAEXJJ@Z
 // FUNCTION: 0x426380 ??1CTargetFilter@@QAE@XZ
 
-// FUNCTION: 0x426420 ?SetUnkad8@CGfxChatWin@@QAEX_N@Z
+// FUNCTION: 0x426420 ?SetUnkad8@CGfxChatWin@@UAEX_N@Z
 void CGfxChatWin::SetUnkad8(bool b)
 {
     m_bUnkad8 = b;

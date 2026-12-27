@@ -1,8 +1,9 @@
 // The chase camera (0x50d830-0x50e12f; the original's file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "AoAAssert.hpp"
+#include "Dx7Api.hpp"
 #include "ChaseView.hpp"
 
 #define ABS(val)  ((val) > 0.0f ? (val) : -(val))
@@ -148,7 +149,7 @@ void CChaseView::Update(DWORD dwNow)
     if (!dwElapsed)
         return;
     float fTime = (float)dwElapsed;
-    fTime *= 0.001f;
+    fTime /= 1000.0f;
     int iCount = m_cMoves.m_uCount;
     if (m_iMove < iCount)
     {

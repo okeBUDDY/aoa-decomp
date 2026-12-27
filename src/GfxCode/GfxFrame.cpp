@@ -1,7 +1,8 @@
 // Spinning frames (0x50ac70-0x50af03; the original's file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 
 // FUNCTION: 0x50ac70 ??0CModelFrame@@QAE@XZ
@@ -49,7 +50,7 @@ void CModelFrame::Update(DWORD dwNow)
     m_dwTime = dwNow;
     if (!dwElapsed)
         return;
-    float fTime = dwElapsed * 0.001f;
+    float fTime = dwElapsed / 1000.0f;
     float fAngle = fTime * m_vSpeed.x;
     if (m_bAccel)
     {

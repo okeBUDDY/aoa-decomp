@@ -1,7 +1,8 @@
 // What a target window shows of its ship (0x4c8780-0x4c9937).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
 #include "ResMgr.hpp"
 #include "TargetWindow.hpp"
 
@@ -25,6 +26,13 @@ void CSystemFilter::AddType(unsigned short usType, unsigned short usMask)
     sType.m_usType = usType;
     sType.m_usMask = usMask;
     m_cTypes.Add(sType);
+}
+
+// Compiled from the headers.
+// FUNCTION: 0x4c8810 ??_GCSystemFilters@@UAEPAXI@Z
+// FUNCTION: 0x4c8830 ??1CSystemFilters@@UAE@XZ
+CSystemFilters::~CSystemFilters()
+{
 }
 
 // FUNCTION: 0x4c8930
@@ -69,7 +77,7 @@ void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool
     {
         g_cLog.Printf("Channel(%d): Remove systems link(%d)", m_iChannel, dwOwnerId);
         m_pcSystems = NULL;
-        CArenaInfo* pcArena = g_pGame->m_pcArena;
+        CArenaInfo* pcArena = g_pcWorld->m_pcArena;
         CGameShip* pcShip = pcArena->GetEntry(m_iChannel);
         SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
     }
@@ -157,13 +165,6 @@ CShipSystem* CTargetWindow::SelectNext(bool bUnused)
     return NULL;
 }
 
-// FUNCTION: 0x4c97c0
-CShipSystem* CTargetWindow::GetSystem()
-{
-    CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
-    return pcNode ? pcNode->m_pcItem : NULL;
-}
-
 // FUNCTION: 0x4c9580
 bool CTargetWindow::Select(CShipSystem* pcSystem)
 {
@@ -182,9 +183,13 @@ bool CTargetWindow::Select(CShipSystem* pcSystem)
     return false;
 }
 
-// Compiled from the headers.
-// FUNCTION: 0x4c8810 ??_GCSystemFilters@@UAEPAXI@Z
-// FUNCTION: 0x4c8830 ??1CSystemFilters@@UAE@XZ
+// FUNCTION: 0x4c97c0
+CShipSystem* CTargetWindow::GetSystem()
+{
+    CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
+    return pcNode ? pcNode->m_pcItem : NULL;
+}
+
 // FUNCTION: 0x4c8a90 ??_GCTargetWindow@@UAEPAXI@Z
 // FUNCTION: 0x4c9250 ?Link@CLifeLinker@@QAEXPAV1@K_N@Z
 // FUNCTION: 0x4c97d0 ?AddItem@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@PAV2@_N@Z

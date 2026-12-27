@@ -1,8 +1,9 @@
 // Lights of the 3D scene (0x4fc4d0-0x4fc97e; the original's file name is
 // unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxLight.hpp"
 
 // FUNCTION: 0x4fc4d0 ??0CGfxLight@@QAE@ABVCStr@@K@Z

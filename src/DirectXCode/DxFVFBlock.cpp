@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // Rectangles and frames drawn from one vertex list (original:
 // D:\dv\aoa\src\DirectXCode\DxFVFBlock.cpp, 0x52c7c0-0x52e10f).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "DxWin.hpp"
 
 #define VERTICES_PER_RECT 4
@@ -193,7 +195,7 @@ void CDxFVFBlock::Set3DRect(int iBlock, const CVector* pvCenter, const CVector* 
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 426 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 426
         AOA_ASSERT(psBlock->eType == ce3DRectangle);
         float* pfPos = m_cVertices.GetVertex(psBlock->m_uFirstVertex);
         unsigned int uSkip = m_cVertices.GetStride() - 3;
@@ -221,7 +223,7 @@ void CDxFVFBlock::SetRect(int iBlock, const SRect* psRect)
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 466 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 466
         AOA_ASSERT(psBlock->eType == ceRHWRectangle);
         psBlock->m_sRect = *psRect;
         m_cVertices.SetPosition(psBlock->m_uFirstVertex, psRect, 0.0f, 1.0f);
@@ -234,7 +236,7 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 484 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 484
         AOA_ASSERT(psBlock->eType == ceRHWFrame);
         psBlock->m_sRect = *psRect;
         if (psBlock->uRectCount == 8)
@@ -312,7 +314,7 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTopLeft, const SRect* p
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 609 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 609
         AOA_ASSERT(psBlock->eType == ceRHWFrame);
         AOA_ASSERT(psBlock->uRectCount == 8);
         float fWidth = iTexWidth;
@@ -343,7 +345,7 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psLeft, const SRect* psTo
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 650 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 650
         AOA_ASSERT(psBlock->eType == ceRHWFrame);
         AOA_ASSERT(psBlock->uRectCount == 4);
         float fWidth = iTexWidth;
@@ -366,7 +368,7 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psMiddle, const SRect* ps
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
     if (psBlock != NULL)
     {
-#line 679 "D:\\dv\\aoa\\src\\DirectXCode\\DxFVFBlock.cpp"
+#line 679
         AOA_ASSERT(psBlock->eType == ceRHWFrame);
         AOA_ASSERT(psBlock->uRectCount == 3);
         float fWidth = iTexWidth;

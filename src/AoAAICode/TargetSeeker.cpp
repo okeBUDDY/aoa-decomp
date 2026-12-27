@@ -1,7 +1,8 @@
 // Something that the targeting AI gives targets to (0x4e9e80-0x4e9f61; the
 // original file name is unknown, directory ..\..\Src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
 #include "TargetingAI.hpp"
 
 // FUNCTION: 0x4e9e80 ??0CTargetSeeker@@QAE@XZ

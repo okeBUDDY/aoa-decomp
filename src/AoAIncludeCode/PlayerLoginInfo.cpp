@@ -3,11 +3,10 @@
 #include <string.h>
 #include "PlayerLoginInfo.hpp"
 #include "AoA_DispMgr.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "DataStream.hpp"
+#pragma hdrstop
+#line 9 "D:\\dv\\aoa\\src\\AoAIncludeCode\\PlayerLoginInfo.cpp"
 
-// SetPlayerState calls CVarArray::Add (the kept copy is 0x4db0a0), which
-// VC6 would expand in line at its default depth. The setting is per file.
-#pragma inline_depth(1)
 
 #define LOGIN_INFO_MAGIC    0x7058da7a
 #define LOGIN_INFO_VERSION  0x0001000d      // high word 1, low word = format version 13
@@ -114,11 +113,11 @@ void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
     if (lIndex < 0)
     {
         lIndex = m_cRecords8.AddNew(1);
-        m_cRecords8.m_pacList[lIndex].m_dwA = iId;
+        m_cRecords8[lIndex].m_dwA = iId;
 #line 118
         AOA_ASSERT(lIndex >= 0);
     }
-    m_cRecords8.m_pacList[lIndex].m_dwB = iState;
+    m_cRecords8[lIndex].m_dwB = iState;
 }
 
 // FUNCTION: 0x47b2c0 ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z

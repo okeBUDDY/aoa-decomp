@@ -1,6 +1,7 @@
 // The other shapes a target bracket can have. The original file isn't known.
-#include "StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "TgtBracketKinds.hpp"

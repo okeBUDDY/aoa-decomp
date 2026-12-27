@@ -1,11 +1,15 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\MentorDisplay.cpp"
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
-#include "StdAfx.h"
+#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAScene.h"
 #include "MentorDisplay.hpp"
-#include "../DirectXCode/DxSurface.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
+#include "DxSurface.hpp"
+#include "DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "KeyMgr.hpp"
+#include "PlayerLoginInfo.hpp"
 
 static const uint32 MENTORDATAID = 0x3e470531;
 static const uint32 MENTORDATAVER = 0x10001;
@@ -63,8 +67,8 @@ CMentorDisplay::~CMentorDisplay()
 void CMentorDisplay::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
-    m_dwTexture = g_pDx7Api->GetImageMgr()->Load("mentor.tga", 0, 0, 0);
-    SDxTexFrame* pcTex = g_pDx7Api->GetImageMgr()->Find(m_dwTexture, 0);
+    m_dwTexture = g_pcGfx->GetImageMgr()->Load("mentor.tga", 0, 0, 0);
+    SDxTexFrame* pcTex = g_pcGfx->GetImageMgr()->Find(m_dwTexture, 0);
 #line 77
     AOA_ASSERT(pcTex);
     CDxSurface* pcSurface = pcTex->m_pcSurface;
@@ -74,10 +78,10 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D)
 
     SRect sTex;
     sTex.Set(240, 0, 255, 15);
-    m_cHint.Setup(g_pDx7Api, m_dwTexture, &sTex, &SWinPoint(256, 256));
+    m_cHint.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(256, 256));
     m_cHint.SetColors(&SWinColor(0xd6, 0x56, 0x16), &SWinColor(0, 0, 0));
     sTex.Set(240, 0, 255, 15);
-    m_cTopics.Setup(g_pDx7Api, m_dwTexture, &sTex, &SWinPoint(256, 256));
+    m_cTopics.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(256, 256));
 
     SRect sPart;
     m_sTopLeft.Set(93, 17);
@@ -331,12 +335,12 @@ void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     if (bScene)
         piDevice->BeginScene();
     m_cBlock.Draw(piDevice);
@@ -349,25 +353,13 @@ void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
 }
 
-// The flight input flags (0x5e3904).
-struct SFlightInput
-{
-    DWORD m_dwUnk0 : 8;
-    DWORD m_bUnk8 : 1;
-    DWORD m_dwUnk9 : 6;
-    DWORD m_bUnk15 : 1;
-
-    bool GetUnk8() const { return m_bUnk8; }
-    bool GetUnk15() const { return m_bUnk15; }
-};
-extern SFlightInput g_sFlightInput;  // 0x5e3904
 
 // Enter goes to the next lesson.
 // FUNCTION: 0x470130 ?OnKey@CMentorDisplay@@UAE_NPAVCKeyMgr@@@Z
 bool CMentorDisplay::OnKey(CKeyMgr* pcKeyMgr)
 {
     bool bUsed = false;
-    if (g_sFlightInput.GetUnk15() && g_sFlightInput.GetUnk8())
+    if (g_cLoginInfo.IsNewAccount() && g_cLoginInfo.IsOffline())
     {
         bUsed = CGfxWin::OnKey(pcKeyMgr);
         if (!bUsed)

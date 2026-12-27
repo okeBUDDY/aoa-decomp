@@ -1,26 +1,28 @@
+#line 2 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\TerrainObjectHdlr.cpp"
 // CGameShipList: the terrain objects of the arena (original:
 // D:\dv\aoa\Src\AoAIncludeCode\TerrainObjectHdlr.cpp, 0x4984b0-0x49af5f). Its log
 // texts call it CTerrainObjectHandler; ours is the older name.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <stdio.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/Random.hpp"
-#include "../UtilCode/StrParser.hpp"
-#include "../GfxCode/GfxObj.hpp"
-#include "../AoAAICode/ObjectAI.hpp"
-#include "../AoAAICode/AIScript.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAClientCode/ClientComm.h"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "Random.hpp"
+#include "StrParser.hpp"
+#include "GfxObj.hpp"
+#include "ObjectAI.hpp"
+#include "AIScript.hpp"
+#include "AoAGame.h"
+#include "ClientComm.h"
 #include "ResMgr.hpp"
 #include "Params.hpp"
 #include "ZoneHandler.hpp"
 
-extern CTimer* g_pTimer;           // 0x5e350c
+extern CTimer* g_pcTime;           // 0x5e350c
 extern CFlightEngine* g_pcFlightEngine;    // 0x5e34e0
 extern CResMgr g_cResMgr;          // 0x5e4200
 
-extern CRandom* g_pRandom;         // 0x5e34ec
+extern CRandom* g_pcRandom;         // 0x5e34ec
 
 // What a placeholder item of a terrain stands for (CGfxDummy::m_dwUnk208).
 enum
@@ -175,8 +177,8 @@ CGameShipList::CGameShipList()
     m_dwNextId = NETID_LIST;
     m_bUnk18 = false;
     m_psGroups = NULL;
-    g_pGame->m_pParams->GetValue("FLAGPERCENTONTEAM", &m_fFlagPercent);
-    g_pGame->m_pParams->GetValue("OBJECTTEAMSTARTAT", &m_lObjectTeamStart);
+    g_pcWorld->m_pParams->GetValue("FLAGPERCENTONTEAM", &m_fFlagPercent);
+    g_pcWorld->m_pParams->GetValue("OBJECTTEAMSTARTAT", &m_lObjectTeamStart);
     m_bUnk19 = false;
 }
 
@@ -194,7 +196,7 @@ void CGameShipList::Clear()
     while (m_pFirst)
     {
         CGameShip* pcNext = m_pFirst->m_pNext;
-        g_pGame->RemoveObject(m_pFirst);
+        g_pcWorld->RemoveObject(m_pFirst);
         if (m_pFirst)
         {
             delete m_pFirst;
@@ -202,9 +204,9 @@ void CGameShipList::Clear()
         }
         m_pFirst = pcNext;
     }
-    for (int i = 0; i < g_pGame->m_usLimit; i++)
-        if (g_pGame->GetShip(i)->m_bUnk1ec)
-            g_pGame->GetShip(i)->m_bDead = true;
+    for (int i = 0; i < g_pcWorld->m_usLimit; i++)
+        if (g_pcWorld->GetShip(i)->m_bUnk1ec)
+            g_pcWorld->GetShip(i)->m_bDead = true;
 }
 
 static inline bool IsPassable(const CGfxDummy* pcDummy) { return pcDummy->m_sFlags.m_bUnk0; }
@@ -222,7 +224,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
     else
     {
         m_bUnk19 = true;
-        g_pClientComm->SendTerrainLoaded(false);
+        g_pcComm->SendTerrainLoaded(false);
     }
 
     CStrParser cParser;
@@ -322,7 +324,7 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
             if (pcShip)
             {
                 pcShip->SetName(pcDummy->m_cName.GetBuffer(), 1);
-                pcShip->m_sState.m_fTurnX = (float)g_pRandom->RandInt(20, 60);
+                pcShip->m_sState.m_fTurnX = (float)g_pcRandom->RandInt(20, 60);
             }
             break;
         case DUMMY_WARPGATE:
@@ -373,8 +375,8 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
         AddArenaObjects();
         BuildGroups();
         m_bUnk19 = false;
-        if (!g_pGame->IsUnkddb00())
-            g_pClientComm->SendTerrainLoaded(true);
+        if (!g_pcWorld->IsUnkddb00())
+            g_pcComm->SendTerrainLoaded(true);
     }
 }
 
@@ -409,7 +411,7 @@ void CGameShipList::ReadTerrain(const char* pcFile)
             fclose(pFile);
             return;
         }
-        sRecord.m_sState.m_dwTime = g_pTimer->m_dwNow;
+        sRecord.m_sState.m_dwTime = g_pcTime->m_dwNow;
         STerrainExtraInfo sInfo;
         sInfo.m_vPos.x = sRecord.m_sState.m_vPos.x;
         sInfo.m_vPos.y = sRecord.m_sState.m_vPos.y;
@@ -441,16 +443,16 @@ void CGameShipList::ReadTerrain(const char* pcFile)
     memset(&sLink, 0, sizeof(sLink));
     while (fread(&sLink, sizeof(sLink), 1, pFile))
     {
-        int iLimit = g_pGame->m_usLimit;
+        int iLimit = g_pcWorld->m_usLimit;
         for (int i = 0; i < iLimit; i++)
         {
-            if (strcmp(g_pGame->GetShip(i)->m_szName, sLink.m_szChild) == 0)
+            if (strcmp(g_pcWorld->GetShip(i)->m_szName, sLink.m_szChild) == 0)
             {
-                for (int j = 0; j < g_pGame->m_usLimit; j++)
+                for (int j = 0; j < g_pcWorld->m_usLimit; j++)
                 {
-                    if (strcmp(g_pGame->GetShip(j)->m_szName, sLink.m_szParent) == 0)
+                    if (strcmp(g_pcWorld->GetShip(j)->m_szName, sLink.m_szParent) == 0)
                     {
-                        g_pGame->GetShip(i)->m_pcParent = g_pGame->GetShip(j);
+                        g_pcWorld->GetShip(i)->m_pcParent = g_pcWorld->GetShip(j);
                         break;
                     }
                 }
@@ -498,8 +500,8 @@ void CGameShipList::WriteTerrain(const char* pcFile)
     }
     g_cLog.Printf("%ld entries after counting linked list", uCount);
     unsigned int i;
-    for (i = 0; i < g_pGame->m_usLimit; i++)
-        if (g_pGame->GetShip(i)->m_bUnk1ec && g_pGame->GetShip(i)->m_bUnk223)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+        if (g_pcWorld->GetShip(i)->m_bUnk1ec && g_pcWorld->GetShip(i)->m_bUnk223)
             uCount++;
     g_cLog.Printf("%ld entries after counting world list", uCount);
     fwrite(&uCount, sizeof(uCount), 1, pFile);
@@ -514,11 +516,11 @@ void CGameShipList::WriteTerrain(const char* pcFile)
         WriteObject(pcShip, pFile);
         uWritten++;
     }
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        if (g_pGame->GetShip(i)->m_bUnk1ec && g_pGame->GetShip(i)->m_bUnk223)
+        if (g_pcWorld->GetShip(i)->m_bUnk1ec && g_pcWorld->GetShip(i)->m_bUnk223)
         {
-            WriteObject(g_pGame->GetShip(i), pFile);
+            WriteObject(g_pcWorld->GetShip(i), pFile);
             uWritten++;
         }
     }
@@ -526,12 +528,12 @@ void CGameShipList::WriteTerrain(const char* pcFile)
         g_cLog.Printf("PANIC ::WriteOutTerrain %d != %d", uCount, uWritten);
     STerrainLink sLink;
     memset(&sLink, 0, sizeof(sLink));
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        if (g_pGame->GetShip(i)->m_pcParent)
+        if (g_pcWorld->GetShip(i)->m_pcParent)
         {
-            sprintf(sLink.m_szChild, g_pGame->GetShip(i)->m_szName);
-            sprintf(sLink.m_szParent, g_pGame->GetShip(i)->m_pcParent->m_szName);
+            sprintf(sLink.m_szChild, g_pcWorld->GetShip(i)->m_szName);
+            sprintf(sLink.m_szParent, g_pcWorld->GetShip(i)->m_pcParent->m_szName);
             fwrite(&sLink, sizeof(sLink), 1, pFile);
         }
     }
@@ -556,16 +558,16 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     {
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         pcShip->m_dwUnk1e0 = 3;
         pcShip->m_iUnk1b4 = 11;
         pcShip->m_fMaxShield = 10.0f;
         pcShip->SetShieldPercent(10.0f);
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 0;
         pcShip->m_iOtherTeamSlot = 1;
         CTurretAI* pcAI = new CTurretAI;
-        if (!g_pGame->m_pcAllies->ObjectToAI(pcShip, NULL, pcAI, "gen_turret.scr", "scripts.aoa"))
+        if (!g_pcWorld->m_pcAllies->ObjectToAI(pcShip, NULL, pcAI, "gen_turret.scr", "scripts.aoa"))
         {
             delete pcAI;
             return NULL;
@@ -577,8 +579,8 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
         pcShip = Add(NULL);
         pcShip->SetTerrainType(psInfo->m_iType);
         pcShip->m_sState.m_vUnk070.x = psInfo->m_fSize;
-        g_pGame->m_pParams->GetValue("SAFEZONESIZE", &uSize);
-        g_pGame->m_pIdList->AddSafeZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z, psInfo->m_fSize);
+        g_pcWorld->m_pParams->GetValue("SAFEZONESIZE", &uSize);
+        g_pcWorld->m_pIdList->AddSafeZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z, psInfo->m_fSize);
         pcShip->m_dwUnk1e0 = 4;
         if (bSave)
             WriteTerrain("temp.trn");
@@ -587,16 +589,16 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     case TERRAIN_UNK3:
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         pcShip->m_dwUnk1e0 = 4;
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 2;
         pcShip->m_iOtherTeamSlot = 2;
         break;
     case TERRAIN_RADIATION_ZONE:
         pcShip = Add(NULL);
         pcShip->m_sState.m_vUnk070.x = psInfo->m_fSize;
-        g_pGame->m_pIdList->AddRadiationZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
+        g_pcWorld->m_pIdList->AddRadiationZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
                                              psInfo->m_fSize);
         pcShip->m_dwUnk1e0 = 4;
         if (bSave)
@@ -605,7 +607,7 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     case TERRAIN_HEAT_ZONE:
         pcShip = Add(NULL);
         pcShip->m_sState.m_vUnk070.x = psInfo->m_fSize;
-        g_pGame->m_pIdList->AddHeatZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
+        g_pcWorld->m_pIdList->AddHeatZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
                                         psInfo->m_fSize);
         pcShip->m_dwUnk1e0 = 4;
         if (bSave)
@@ -622,20 +624,20 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
         pcShip->m_sState.m_dwUnk100 = psInfo->m_dwUnk28;
         pcShip->SetTerrainType(psInfo->m_iType);
         pcShip->m_bUnk304 = false;
-        g_pGame->m_pIdList->AddPowerupZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
+        g_pcWorld->m_pIdList->AddPowerupZone(pcShip, psInfo->m_vPos.x, psInfo->m_vPos.y, psInfo->m_vPos.z,
                                            psInfo->m_fSize, (char)psInfo->m_dwUnk28, psInfo->m_fDensity);
         return NULL;
     case TERRAIN_WARPGATE:
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         if (!pcShip)
         {
             g_cLog.Printf("WARNING ::AddTerrainObject 0");
             return NULL;
         }
         pcShip->m_dwUnk1e0 = 4;
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 2;
         pcShip->m_iOtherTeamSlot = 2;
         pcShip->m_bUnk304 = false;
@@ -643,7 +645,7 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     case TERRAIN_FLAG:
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         if (!pcShip)
         {
             g_cLog.Printf("WARNING ::AddTerrainObject 1");
@@ -651,35 +653,35 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
         }
         pcShip->m_dwUnk1e0 = 4;
         pcShip->m_iUnk1b4 = 3;
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 0;
         pcShip->m_iOtherTeamSlot = 1;
         break;
     case TERRAIN_DOCK:
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         if (!pcShip)
         {
             g_cLog.Printf("WARNING ::AddTerrainObject 2");
             return NULL;
         }
         pcShip->m_dwUnk1e0 = 4;
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 0;
         pcShip->m_iOtherTeamSlot = 1;
         break;
     case TERRAIN_CUBE:
         if (!m_bOffline && !bSave && !m_bUnk05)
             return NULL;
-        pcShip = g_pGame->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
+        pcShip = g_pcWorld->AllocNewObject(CAoAGame::OBJECT_SHIP, -1, 0);
         if (!pcShip)
         {
             g_cLog.Printf("WARNING ::AddTerrainObject 3");
             return NULL;
         }
         pcShip->m_dwUnk1e0 = 4;
-        g_pGame->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
+        g_pcWorld->SetObjectToNumberTeam(pcShip, m_lObjectTeamStart);
         pcShip->m_iOwnTeamSlot = 0;
         pcShip->m_iOtherTeamSlot = 1;
         break;
@@ -702,12 +704,12 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     pcShip->m_bUnk2e4 = false;
     pcShip->SetTerrainType(psInfo->m_iType);
     pcShip->SetTerrainExtraInfo(psInfo);
-    pcShip->Fn49eea0(g_pGame->GetSelf()->m_pTeam);
+    pcShip->Fn49eea0(g_pcWorld->GetSelf()->m_pTeam);
     pcShip->Unknown2();
     pcShip->SetName(pcName, 1);
-    g_pGame->ChangeObjectVessel((CGameObj*)pcShip, pcName, pcDatabase);
+    g_pcWorld->ChangeObjectVessel(pcShip, pcName, pcDatabase);
     pcShip->Update2(0);
-    g_pGame->Update4a7b40(1);
+    g_pcWorld->Update4a7b40(1);
     if (bSave)
         WriteTerrain("temp.trn");
     return pcShip;
@@ -814,14 +816,14 @@ void CGameShipList::Fn49a250()
                             pcTeam->m_szName);
                     if (bAnnounce)
                     {
-                        g_pGame->WriteArenaMessage(acText);
+                        g_pcWorld->WriteArenaMessage(acText);
                         g_cLog.Printf(acText);
                     }
-                    for (int i = 1; i <= g_pGame->m_ucGameType; i++)
+                    for (int i = 1; i <= g_pcWorld->m_ucGameType; i++)
                     {
                         if (bAnnounce)
-                            g_pClientComm->AttentionMessage(acText, i);
-                        g_pClientComm->SendTurretStatus(i, adwTurrets, true, pcTeam);
+                            g_pcComm->AttentionMessage(acText, i);
+                        g_pcComm->SendTurretStatus(i, adwTurrets, true, pcTeam);
                     }
                 }
             }
@@ -830,14 +832,14 @@ void CGameShipList::Fn49a250()
                 sprintf(acText, "%s Turrets have become inactive", psGroup->m_pcParent->m_szName);
                 if (bAnnounce)
                 {
-                    g_pGame->WriteArenaMessage(acText);
+                    g_pcWorld->WriteArenaMessage(acText);
                     g_cLog.Printf(acText);
                 }
-                for (int i = 1; i <= g_pGame->m_ucGameType; i++)
+                for (int i = 1; i <= g_pcWorld->m_ucGameType; i++)
                 {
-                    g_pClientComm->SendTurretStatus(i, adwTurrets, false, pcTeam);
+                    g_pcComm->SendTurretStatus(i, adwTurrets, false, pcTeam);
                     if (bAnnounce)
-                        g_pClientComm->AttentionMessage(acText, i);
+                        g_pcComm->AttentionMessage(acText, i);
                 }
             }
         }
@@ -936,9 +938,9 @@ void CGameShipList::Fn49a690(const BYTE* pbMsg)
 void CGameShipList::BuildGroups()
 {
     FreeGroups();
-    for (WORD i = 0; i < g_pGame->m_usLimit; i++)
+    for (WORD i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        CGameShip* pcShip = g_pGame->GetShip(i);
+        CGameShip* pcShip = g_pcWorld->GetShip(i);
         if (pcShip->m_pcParent)
         {
             while (pcShip->m_pcParent->m_pcParent)
@@ -968,11 +970,11 @@ void CGameShipList::BuildGroups()
             if (psChild->m_pcShip->m_iUnk1d8 == TERRAIN_FLAG)
                 psGroup->m_fFlags += 1.0f;
             else
-                g_pGame->SetObjectToBotTeam(psChild->m_pcShip);
+                g_pcWorld->SetObjectToBotTeam(psChild->m_pcShip);
         }
         for (psChild = psGroup->m_psChildren; psChild; psChild = psChild->m_psNext)
             if (psChild->m_pcShip->m_iUnk1d8 == TERRAIN_FLAG)
-                g_pGame->SetObjectToBotTeam(psChild->m_pcShip);
+                g_pcWorld->SetObjectToBotTeam(psChild->m_pcShip);
     }
 }
 
@@ -999,9 +1001,9 @@ CGameShip* CGameShipList::Add(const char* pcName)
     m_pFirst = pcShip;
     pcShip->m_pUnk180 = NULL;
     pcShip->m_dwNetId = NewId();
-#line 1755 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\TerrainObjectHdlr.cpp"
+#line 1755
     AOA_ASSERT(g_pcWorld);
-    g_pcWorld->OnObjectCreated((CGameObj*)pcShip);
+    g_pcWorld->OnObjectCreated(pcShip);
     return pcShip;
 }
 
@@ -1019,20 +1021,20 @@ CGameShip* CGameShipList::FindTerrain(SShipState* psState)
     for (CGameShip* pcShip = m_pFirst; pcShip; pcShip = pcShip->m_pNext)
         if (pcShip->m_pLabel && IsInBox(pcShip, psState))
             return pcShip;
-    for (int i = 0; i < g_pGame->m_usLimit; i++)
+    for (int i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        pcShip = g_pGame->GetShip(i);
+        pcShip = g_pcWorld->GetShip(i);
         if (pcShip->m_bUnk1ec && IsInBox(pcShip, psState))
             return pcShip;
     }
     SGameIdNode* psZone;
-    for (psZone = g_pGame->m_pIdList->m_pFirst; psZone; psZone = psZone->m_pNext)
+    for (psZone = g_pcWorld->m_pIdList->m_pFirst; psZone; psZone = psZone->m_pNext)
         if (psZone->m_pcBox->Contains(psState->m_vPos.x, psState->m_vPos.y, psState->m_vPos.z))
             return psZone->m_pcObj;
-    for (psZone = g_pGame->m_pIdList->m_pcHeat; psZone; psZone = psZone->m_pNext)
+    for (psZone = g_pcWorld->m_pIdList->m_pcHeat; psZone; psZone = psZone->m_pNext)
         if (psZone->m_pcBox->Contains(psState->m_vPos.x, psState->m_vPos.y, psState->m_vPos.z))
             return psZone->m_pcObj;
-    for (psZone = g_pGame->m_pIdList->m_pcRadiation; psZone; psZone = psZone->m_pNext)
+    for (psZone = g_pcWorld->m_pIdList->m_pcRadiation; psZone; psZone = psZone->m_pNext)
         if (psZone->m_pcBox->Contains(psState->m_vPos.x, psState->m_vPos.y, psState->m_vPos.z))
             return psZone->m_pcObj;
     return NULL;
@@ -1052,7 +1054,7 @@ void CGameShipList::AddArenaObjects()
     int i;
     for (i = 0; s_asGates[i].m_fY != 0.0f; i++)
     {
-        if (g_pGame->m_cTerrain.Compare(s_asGates[i].m_szName, true))
+        if (g_pcWorld->m_cTerrain.Compare(s_asGates[i].m_szName, true))
         {
             for (i++; s_asGates[i].m_fX != 0.0f; i++)
             {
@@ -1071,7 +1073,7 @@ void CGameShipList::AddArenaObjects()
     sInfo.m_iType = TERRAIN_DOCK;
     for (i = 0; s_asDocks[i].m_fY != 0.0f; i++)
     {
-        if (g_pGame->m_cTerrain.Compare(s_asDocks[i].m_szName, true))
+        if (g_pcWorld->m_cTerrain.Compare(s_asDocks[i].m_szName, true))
         {
             for (i++; s_asDocks[i].m_fX != 0.0f; i++)
             {
@@ -1092,7 +1094,7 @@ void CGameShipList::AddArenaObjects()
     sInfo.m_iType = TERRAIN_CUBE;
     for (i = 0; s_asCubes[i].m_fY != 0.0f; i++)
     {
-        if (g_pGame->m_cTerrain.Compare(s_asCubes[i].m_szName, true))
+        if (g_pcWorld->m_cTerrain.Compare(s_asCubes[i].m_szName, true))
         {
             for (i++; s_asCubes[i].m_fX != 0.0f; i++)
             {

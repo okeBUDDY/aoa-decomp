@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
 // The list of windows a window (or the scene) owns
 // (original: D:\dv\aoa\src\GfxCode\GfxWinMgr.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxWinBase.hpp"
 
 typedef CPtrDNode<CGfxWinBase> CGfxWinNode;
@@ -36,6 +38,7 @@ bool CGfxWinMgr::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return m_pcFocus->SetKeyMgr(pcKeyMgr);
 }
 
+#line 38
 // FUNCTION: 0x4f1860
 void CGfxWinMgr::SetGfxEngine(void* pcGfxEngine)
 {
@@ -47,6 +50,7 @@ void CGfxWinMgr::SetGfxEngine(void* pcGfxEngine)
             pcNode->m_pcItem->SetGfxEngine(m_pcGfxEngine);
 }
 
+#line 49
 // FUNCTION: 0x4f18c0
 void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 {
@@ -72,6 +76,7 @@ void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
     }
 }
 
+#line 110
 // FUNCTION: 0x4f19a0
 void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
 {
@@ -93,6 +98,7 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
     }
 }
 
+#line 132
 // FUNCTION: 0x4f1a50
 void CGfxWinMgr::Unknown4f1a50(unsigned long pcSurface)
 {
@@ -137,18 +143,6 @@ void CGfxWinMgr::Update(bool bChildDirty)
     }
 }
 
-// FUNCTION: 0x4f1b60
-CGfxWinBase* CGfxWinMgr::Find(const char* pcText)
-{
-    for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        CGfxWinBase* pcWin = pcNode->m_pcItem;
-        if (pcWin && pcWin->m_cText == pcText)
-            return pcWin;
-    }
-    return NULL;
-}
-
 // inside Read
 inline CGfxWinBase* CGfxWinMgr::Find(const CStr& rcName)
 {
@@ -161,6 +155,19 @@ inline CGfxWinBase* CGfxWinMgr::Find(const CStr& rcName)
     return NULL;
 }
 
+// FUNCTION: 0x4f1b60
+CGfxWinBase* CGfxWinMgr::Find(const char* pcText)
+{
+    for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CGfxWinBase* pcWin = pcNode->m_pcItem;
+        if (pcWin && pcWin->m_cText == pcText)
+            return pcWin;
+    }
+    return NULL;
+}
+
+#line 199
 // FUNCTION: 0x4f1be0
 CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
 {
@@ -176,6 +183,22 @@ CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
         }
     }
     return NULL;
+}
+
+// FUNCTION: 0x4f1c40
+void CGfxWinMgr::BringToFront(CGfxWinBase* pcWin)
+{
+    CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
+    if (pcNode)
+        pcNode->MoveAfter(m_cWins.m_pcLastNode);
+}
+
+// FUNCTION: 0x4f1dc0
+void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
+{
+    CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
+    if (pcNode)
+        pcNode->MoveBefore(m_cWins.m_pcFirstNode);
 }
 
 // FUNCTION: 0x4f1f40
@@ -212,22 +235,6 @@ void CGfxWinMgr::RemoveAll()
     m_pcFocus = NULL;
 }
 
-// FUNCTION: 0x4f1c40
-void CGfxWinMgr::BringToFront(CGfxWinBase* pcWin)
-{
-    CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
-    if (pcNode)
-        pcNode->MoveAfter(m_cWins.m_pcLastNode);
-}
-
-// FUNCTION: 0x4f1dc0
-void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
-{
-    CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
-    if (pcNode)
-        pcNode->MoveBefore(m_cWins.m_pcFirstNode);
-}
-
 // What Write puts in front of the windows' data.
 #define WINMGRSETTINGSID  0x4188561d
 #define WINMGRSETTINGSVER 1
@@ -242,7 +249,7 @@ void CGfxWinMgr::Write(CDataStream& rcStream)
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CGfxWinBase* pcWin = pcNode->m_pcItem;
-#line 316 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+#line 316
         // AOA_ASSERT(pcWin->GetName().IsEmpty() == false), but with the test as a single expression
         if (!(pcWin->GetName().IsBlank() == false))
         {
@@ -255,6 +262,7 @@ void CGfxWinMgr::Write(CDataStream& rcStream)
     rcStream.EndBlock(uBlock);
 }
 
+#line 328
 // FUNCTION: 0x4f2320 ?Read@CGfxWinMgr@@QAE_NAAVCDataStream@@@Z
 bool CGfxWinMgr::Read(CDataStream& rcStream)
 {
@@ -266,7 +274,7 @@ bool CGfxWinMgr::Read(CDataStream& rcStream)
         return false;
     }
     rcStream.Read(uVer);
-#line 338 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
+#line 338
     AOA_ASSERT(uVer == WINMGRSETTINGSVER);
     rcStream.Read(uSize);
     rcStream.Read(uCount);

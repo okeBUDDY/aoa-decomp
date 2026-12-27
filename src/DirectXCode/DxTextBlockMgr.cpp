@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBlockMgr.cpp"
 // The texts of a window, each word a picture (original:
 // D:\dv\aoa\src\DirectXCode\DxTextBlockMgr.cpp, 0x551a20-0x5529d7).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/StrParser.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "StrParser.hpp"
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 
@@ -30,6 +32,17 @@ void CDxTextBlock::Setup(CDx7Api* pcApi)
     m_pcImageMgr = pcApi->m_pImageMgr;
 }
 
+inline unsigned int CDxTextBlock::GetBlock(unsigned long dwFrame)
+{
+    for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++)
+        if (m_cBlocks[i].GetImage() == dwFrame)
+            return i;
+    unsigned int uBlock = m_cBlocks.AddNew(1);
+    m_cBlocks[uBlock].SetImage(dwFrame);
+    m_cBlocks[uBlock].Setup(true, true, false, 1);
+    return uBlock;
+}
+
 // FUNCTION: 0x551a90 ?Add@CDxTextBlock@@QAEHPBDKHPBUSRect@@PBUSWinColor@@@Z
 int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont, const SRect* psRect,
     const SWinColor* psColor)
@@ -41,7 +54,7 @@ int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont, const S
     if (uWords == 0)
         return 0;
 
-#line 67 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBlockMgr.cpp"
+#line 67
     AOA_ASSERT(IsInit());
     SLine* psLine = AddLine();
     psLine->m_dwUnk24 = 0;

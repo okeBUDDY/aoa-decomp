@@ -1,7 +1,8 @@
 // How loaded missiles slow a ship's turning (0x4c1100-0x4c11f0; the original's
 // file and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
 
 // Not used by anything (placeholder name).
 // FUNCTION: 0x4c10c0

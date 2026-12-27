@@ -3,8 +3,8 @@
 #ifndef AOA_PREFCHANGE_HPP
 #define AOA_PREFCHANGE_HPP
 
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "DataStream.hpp"
+#include "LinkList.hpp"
 
 #define PREFCHANGEDATAID    0x943fc785
 #define PREFCHANGEDATAVER   1

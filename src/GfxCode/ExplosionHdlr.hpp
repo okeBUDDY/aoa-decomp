@@ -4,7 +4,7 @@
 #ifndef EXPLOSIONHDLR_HPP
 #define EXPLOSIONHDLR_HPP
 
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 #include "GfxObj.hpp"
 
 // A piece of debris (an assert has psDebrisElement->pcDxMesh).
@@ -79,8 +79,8 @@ public:
 class CGfxSfxMgr
 {
 public:
-    CGfxSfx* Add(const char* szFile, const CVector* pvPos, int iItemId, const CVector* pvDir, const CVector* pvUp);     // 0x528590
-    void SetMatrix(unsigned int uId, CMatrix* pcMatrix);    // 0x528820
+    CGfxSfx* Add(const char* szFile, const CVector* pvPos, unsigned int uId, const CVector* pvDir, const CVector* pvUp);     // 0x528590
+    void SetMatrix(unsigned int uId, const CMatrix* pcMatrix);    // 0x528820
 };
 
 class CDxObjMgr;

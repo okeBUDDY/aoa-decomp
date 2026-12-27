@@ -7,10 +7,10 @@
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
 #include "DxPoster.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoAIncludeCode/ShotPredictor.hpp"
+#include "LinkList.hpp"
+#include "Rect.hpp"
+#include "GfxItemBase.hpp"
+#include "ShotPredictor.hpp"
 
 class CDx3DSurface;
 class CGameShip;

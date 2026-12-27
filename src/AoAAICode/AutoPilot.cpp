@@ -1,15 +1,15 @@
 // Steers a ship or a missile (0x4e3e90-0x4e4d36; the original file name is
 // unknown, directory ..\..\Src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../GfxCode/GfxTxtWin.hpp"
+#include "AoAGame.h"
+#include "Timer.hpp"
+#include "GfxItemBase.hpp"
+#include "GfxTxtWin.hpp"
 #include "AutoPilot.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
+extern CTimer* g_pcTime;                // 0x5e350c
 float SolveQuadratic(float fA, float fB, float fC);     // SolveQuadratic.cpp
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -166,17 +166,17 @@ struct CWayVector : public CVector
     float GetSquare() const { return (float)(x * x) + y * y + z * z; }
 };
 
-// FUNCTION: 0x4e4140 ?Steer@CAutoPilot@@QAEXPAVCGameShipLabel@@M0@Z
-void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel* pcTargetLabel)
+// FUNCTION: 0x4e4140 ?Steer@CAutoPilot@@QAEXPAVCGfxObj@@M0@Z
+void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel)
 {
     CGfxItemBase* pcTarget = (CGfxItemBase*)pcTargetLabel;
     m_bUnk3c = false;
     m_bUnk1d = false;
     m_bUnk1e = false;
-    if (!m_dwTime || m_dwTime + 500 < g_pTimer->GetNow())
+    if (!m_dwTime || m_dwTime + 500 < g_pcTime->GetNow())
     {
         m_vVelocity = ((CGfxItemBase*)pcGfxLabel)->m_cNode.m_vVelocity;
-        m_dwTime = g_pTimer->GetNow();
+        m_dwTime = g_pcTime->GetNow();
     }
     CVector vTarget(0, 0, 0);
     if (pcTarget)
@@ -332,11 +332,11 @@ void CAutoPilot::Steer(CGameShipLabel* pcGfxLabel, float fAccel, CGameShipLabel*
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("Eti(%.1f) Match(%.1f) Meet(%.1f)", m_fUnk14, fMatchTime, fRelStop);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fUnk10 * 0.1f, fClose * 0.1f, fFactor);
+        cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fUnk10 / 10.0f, fClose / 10.0f, fFactor);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fUnk0c * 0.1f, fOffWay * 0.1f, fBrake * 0.1f);
+        cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fUnk0c / 10.0f, fOffWay / 10.0f, fBrake / 10.0f);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed * 0.1f, fTargetSpeed * 0.1f, fMatchTime);
+        cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / 10.0f, fTargetSpeed / 10.0f, fMatchTime);
         m_pcWindow->SetRow(uRow, cText.m_pcStr);
     }
     m_fUnk9c = fTargetSpeed;
@@ -347,8 +347,8 @@ void CAutoPilot::Update(CGameShip* pcShip)
 {
     if (!m_bUnk60)
         return;
-    CGameShipLabel* pcGfx = pcShip->m_pLabel;
-    CGameShipLabel* pcTargetGfx = m_pTarget ? m_pTarget->m_pLabel : NULL;
+    CGfxObj* pcGfx = pcShip->m_pLabel;
+    CGfxObj* pcTargetGfx = m_pTarget ? m_pTarget->m_pLabel : NULL;
     if (!pcGfx)
         return;
     Steer(pcGfx, pcShip->m_sState.m_wUnk10e * pcShip->m_sState.m_fUnk06c, pcTargetGfx);

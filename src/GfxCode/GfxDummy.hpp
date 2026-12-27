@@ -59,7 +59,7 @@ public:
     virtual void Read(CDataStream& rcStream);       // 0x50f560
     void SetShape(DWORD dwShape);                   // 0x50fad0
     virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x50faf0
-    virtual void OnBoxChanged(CGfxBox& rcBox) {}    // 0x4010f0
+    virtual void OnBoxChanged(CGfxBox& rcBox);      // 0x4010f0
     void SetImage(const CStr& rcName) { m_cUnk224 = rcName; }
     void SetTurns(bool b) { m_sFlags.m_bTurns = b; }
     void SetUpright(bool b) { m_sFlags.m_bUpright = b; }

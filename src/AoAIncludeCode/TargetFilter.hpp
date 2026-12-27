@@ -4,8 +4,8 @@
 #ifndef TARGETFILTER_HPP
 #define TARGETFILTER_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
 
 // What CTargetFilter::IsSame compares.
 enum

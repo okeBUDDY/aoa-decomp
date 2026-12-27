@@ -1,7 +1,8 @@
 // The teams of a game with rules and their players (0x4b8fb0-0x4b91f1).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x4b8fb0 ??0CGameRuleHdlr@@QAE@XZ
 CGameRuleHdlr::CGameRuleHdlr()
@@ -38,7 +39,7 @@ void CGameRuleHdlr::RemoveAll()
     m_bActive = false;
 }
 
-inline void CGameRuleHdlr::AddTeam(CTeam* pcTeam)
+void CGameRuleHdlr::AddTeam(CTeam* pcTeam)
 {
     STeam* pcNew = new STeam;
     pcNew->m_pcTeam = pcTeam;

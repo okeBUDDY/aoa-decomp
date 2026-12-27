@@ -1,59 +1,17 @@
 // The joystick device's obj (the switch at 0x5650d0 to 0x566490). It starts
 // with the global.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "Joystick.hpp"
+#pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dinput.lib")
 
-extern HWND g_hMainWnd;
+extern HWND g_hMain;
 extern HINSTANCE g_hInstance;
 
 // The name of a DirectInput result.
-// FUNCTION: 0x5650d0 ?GetDIErrorName@@YAPBDJ@Z
-const char* GetDIErrorName(HRESULT hr)
-{
-    switch (hr)
-    {
-    case DI_BUFFEROVERFLOW:             // also DI_NOEFFECT, DI_NOTATTACHED, DI_PROPNOEFFECT
-        return "DI_BUFFEROVERFLOW or DI_NOEFFECT or DI_NOTATTACHED or DI_PROPNOEFFECT";
-    case DI_DOWNLOADSKIPPED:            return "DI_DOWNLOADSKIPPED";
-    case DI_EFFECTRESTARTED:            return "DI_EFFECTRESTARTED";
-    case DI_OK:                         return "DI_OK";
-    case DI_POLLEDDEVICE:               return "DI_POLLEDDEVICE";
-    case DI_TRUNCATED:                  return "DI_TRUNCATED";
-    case DI_TRUNCATEDANDRESTARTED:      return "DI_TRUNCATEDANDRESTARTED";
-    case DIERR_ACQUIRED:                return "DIERR_ACQUIRED";
-    case DIERR_ALREADYINITIALIZED:      return "DIERR_ALREADYINITIALIZED";
-    case DIERR_BADDRIVERVER:            return "DIERR_BADDRIVERVER";
-    case DIERR_BETADIRECTINPUTVERSION:  return "DIERR_BETADIRECTINPUTVERSION";
-    case DIERR_DEVICEFULL:              return "DIERR_DEVICEFULL";
-    case DIERR_DEVICENOTREG:            return "DIERR_DEVICENOTREG";
-    case DIERR_EFFECTPLAYING:           return "DIERR_EFFECTPLAYING";
-    case DIERR_HASEFFECTS:              return "DIERR_HASEFFECTS";
-    case DIERR_GENERIC:                 return "DIERR_GENERIC";
-    case DIERR_INCOMPLETEEFFECT:        return "DIERR_INCOMPLETEEFFECT";
-    case DIERR_INPUTLOST:               return "DIERR_INPUTLOST";
-    case DIERR_INVALIDPARAM:            return "DIERR_INVALIDPARAM";
-    case DIERR_MOREDATA:                return "DIERR_MOREDATA";
-    case DIERR_NOAGGREGATION:           return "DIERR_NOAGGREGATION";
-    case DIERR_NOINTERFACE:             return "DIERR_NOINTERFACE";
-    case DIERR_NOTACQUIRED:             return "DIERR_NOTACQUIRED";
-    case DIERR_NOTBUFFERED:             return "DIERR_NOTBUFFERED";
-    case DIERR_NOTDOWNLOADED:           return "DIERR_NOTDOWNLOADED";
-    case DIERR_NOTEXCLUSIVEACQUIRED:    return "DIERR_NOTEXCLUSIVEACQUIRED";
-    case DIERR_NOTFOUND:                // also DIERR_OBJECTNOTFOUND
-        return "DIERR_NOTFOUND or DIERR_OBJECTNOTFOUND";
-    case DIERR_NOTINITIALIZED:          return "DIERR_NOTINITIALIZED";
-    case DIERR_OLDDIRECTINPUTVERSION:   return "DIERR_OLDDIRECTINPUTVERSION";
-    case DIERR_OTHERAPPHASPRIO:         // also DIERR_READONLY, DIERR_HANDLEEXISTS
-        return "DIERR_OTHERAPPHASPRIO or DIERR_READONLY or DIERR_HANDLEEXISTS";
-    case DIERR_OUTOFMEMORY:             return "DIERR_OUTOFMEMORY";
-    case DIERR_UNSUPPORTED:             return "DIERR_UNSUPPORTED";
-    case E_PENDING:                     return "E_PENDING";
-    }
-    return "Unknown";
-}
+const char* GetDIErrorName(HRESULT hr);      // 0x5650d0
 
 // FUNCTION: 0x5653c0
 // FUNCTION: 0x5653e0
@@ -92,7 +50,7 @@ BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance, void* pvContext)
         piDevice->Release();
         return DIENUM_CONTINUE;
     }
-    hr = piDevice->SetCooperativeLevel(g_hMainWnd, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
+    hr = piDevice->SetCooperativeLevel(g_hMain, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     if (FAILED(hr))
     {
         g_cLog.Printf("(Error:DxJoystickInput) SetCooperativeLevel( JOYSTICK ) failed (%s)", GetDIErrorName(hr));

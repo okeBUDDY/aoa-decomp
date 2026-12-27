@@ -4,7 +4,7 @@
 #ifndef GFXOBJ_HPP
 #define GFXOBJ_HPP
 
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 #include "GfxItemBase.hpp"
 #include "GfxMat.hpp"
 #include "GfxLight.hpp"
@@ -67,6 +67,13 @@ public:
         else
             pcItem->SetParent(this);
     }
+    CGfxMat* FindMat(const char* szName)
+    {
+        for (CGfxMatNode* pcNode = m_cMats.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->GetItem();
+        return NULL;
+    }
     CGfxMesh* FindMesh(const char* szName)
     {
         for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -74,11 +81,25 @@ public:
                 return pcNode->m_pcItem;
         return NULL;
     }
-    CGfxMat* FindMat(const char* szName)
+    CGfxLight* FindLight(const char* szName)
     {
-        for (CGfxMatNode* pcNode = m_cMats.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        for (CGfxLightNode* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             if (pcNode->GetItem()->m_cName.Compare(szName, false))
-                return pcNode->GetItem();
+                return pcNode->m_pcItem;
+        return NULL;
+    }
+    CGfxBoxItem* FindBox(const char* szName)
+    {
+        for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
+        return NULL;
+    }
+    CGfxDummy* FindDummy(const char* szName)
+    {
+        for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+            if (pcNode->GetItem()->m_cName.Compare(szName, false))
+                return pcNode->m_pcItem;
         return NULL;
     }
     bool HasMeshLimits() const

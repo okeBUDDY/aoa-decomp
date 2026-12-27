@@ -90,6 +90,17 @@ public:
             UpdateLength();
         }
     }
+    CStr& operator+=(const CStr& rcStr)     // 0x4bd060
+    {
+        if (m_uAlloc - m_uLength > rcStr.GetLength())
+        {
+            strcpy(m_pcStr + m_uLength, rcStr.Str());
+            UpdateLength();
+        }
+        else
+            Format("%s%s", (m_pcStr != 0 ? m_pcStr : ""), rcStr.Str());
+        return *this;
+    }
     CStr& operator+=(const char* pcStr)
     {
         unsigned int uLen = strlen(pcStr);
@@ -102,17 +113,6 @@ public:
         {
             Format("%s%s", Str(), pcStr);
         }
-        return *this;
-    }
-    CStr& operator+=(const CStr& rcStr)     // 0x4bd060
-    {
-        if (m_uAlloc - m_uLength > rcStr.GetLength())
-        {
-            strcpy(m_pcStr + m_uLength, rcStr.Str());
-            UpdateLength();
-        }
-        else
-            Format("%s%s", (m_pcStr != 0 ? m_pcStr : ""), rcStr.Str());
         return *this;
     }
     void Append(char c)

@@ -4,8 +4,8 @@
 #ifndef GAMEWNDMGR_HPP
 #define GAMEWNDMGR_HPP
 
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "PtrDList.hpp"
+#include "Rect.hpp"
 
 // What changed last (m_iLastEvent).
 enum

@@ -1,20 +1,21 @@
 // CFlightEngine, which also predicts how ships move (0x48d430-0x490b00; the original's
 // file and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Random.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../GfxCode/GfxMatrix.hpp"
+#include "LogFile.hpp"
+#include "Random.hpp"
+#include "AoAGame.h"
+#include "GfxMatrix.hpp"
 
-extern CRandomGen* g_pRandom;        // 0x5e34ec
+extern CRandom* g_pcRandom;        // 0x5e34ec
 
 #define SHAKE_ANGLE     45                  // degrees at full strength
 #define DEGREE          0.01745329252f
 #define TURN_STEP       0.0031f             // a turn rate's unit in radians per second
 
 // An angle between two bounds in degrees, for a shake of some strength.
-static inline int RandBetween(int iFrom, int iTo) { return (int)((iTo - iFrom + 1) * g_pRandom->Ran1() + iFrom); }
+static inline int RandBetween(int iFrom, int iTo) { return (int)((iTo - iFrom + 1) * g_pcRandom->Ran1() + iFrom); }
 static inline float ShakeAngle(float fStrength, int iFrom, int iTo)
 {
     int iAngle = RandBetween(iFrom, iTo);
@@ -79,8 +80,8 @@ void CFlightEngine::SetCorrection(SCorrection sCorrection)
     m_fSkewDivisor = sCorrection.m_fSkewDivisor;
 }
 
-extern float g_fDriftX;                 // 0x5e3934
-extern float g_fDriftY;                 // 0x5e3938
+float g_fDriftX = 0.0f;                 // 0x5e3934 angle the mouse look recentres by
+float g_fDriftY = 0.0f;                 // 0x5e3938
 
 static float s_fSlidePart = 0.2f;       // 0x5ceb4c of the acceleration, to the sides
 
@@ -236,12 +237,12 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
     else if (fPing < 50.0f)
         fPing = 0.05f;
     else
-        fPing *= 0.001f;
+        fPing /= 1000.0f;
 
     DWORD dwNow = g_cFrameStats.m_dwTime;
     float fTime;
     if (psState->m_dwTime)
-        fTime = (dwNow - psState->m_dwTime) * 0.001f;
+        fTime = (dwNow - psState->m_dwTime) / 1000.0f;
     else
         fTime = 0.0f;
     psState->m_dwTime = dwNow;
@@ -746,7 +747,7 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
 // FUNCTION: 0x48f2f0 ?Fn48f2f0@CFlightEngine@@QAEXPAUSShipState@@M@Z
 void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 {
-    fTime *= 0.001f;
+    fTime /= 1000.0f;
     float fMove = psState->m_vUnk054.x * fTime;
     psState->m_vPos.x += fMove;
     psState->m_vUnk070.x += fMove;
@@ -1359,4 +1360,9 @@ void CFlightEngine::FixAxes094(SShipState* psState)
         psMotion->m_aafUnk094[1][2] /= fLength;
         psMotion->m_aafUnk094[2][2] /= fLength;
     }
+}
+
+// Folded with 0x448020 in the exe.
+CFlightEngine::~CFlightEngine()
+{
 }

@@ -1,11 +1,12 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\JoyCfgWinDx.cpp"
 // AoAClientCode\JoyCfgWinDx.cpp: the window that sets the curve of the joystick.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "JoyCfgWinDx.hpp"
 #include "AoAScene.h"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#define g_pcGfx g_pDx7Api       // its name in the asserts of the original
+#include "GameWndMgr.hpp"
+#include "AoAAssert.hpp"
+#include "PlayerLoginInfo.hpp"
 
 // FUNCTION: 0x46a340 ??0CJoyCfgWin@@QAE@XZ
 CJoyCfgWin::CJoyCfgWin()
@@ -55,7 +56,7 @@ void CJoyCfgWin::Setup()
 #line 57
     AOA_ASSERT(g_pcGfx);
     AOA_ASSERT(g_pcGfx->IsActive());
-    m_dwTexture = g_pDx7Api->GetImageMgr()->Load("CtrlCfg1.tga", 0, 0, 0);
+    m_dwTexture = g_pcGfx->GetImageMgr()->Load("CtrlCfg1.tga", 0, 0, 0);
 
     m_iFrame = m_cBlock.AddFrame(8, 0);
     m_cBlock.SetColor(m_iFrame, &SWinColor(0x2e, 0x43, 0x65, 0x78));
@@ -99,7 +100,7 @@ void CJoyCfgWin::Setup()
     m_cBlock.SetFrameTex(m_iThumb, &sTopLeft, &sBottomLeft, &sTopRight, &sBottomRight, &sTop, &sBottom,
         &sLeft, &sRight, iTexWidth, iTexHeight);
 
-    m_cTitle.Setup(g_pDx7Api, m_dwTexture, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(iTexWidth, iTexHeight));
+    m_cTitle.Setup(g_pcGfx, m_dwTexture, &SRect(0x70, 0x70, 0x7f, 0x7f), &SWinPoint(iTexWidth, iTexHeight));
     m_cTitle.SetColors(&SWinColor(0xf7, 0xbb, 0x31), &SWinColor(0, 0, 0, 0));
     m_cTitle.SetText("Joystick Curve:");
     float fPos = (0.5f - g_cLoginInfo.GetJoyCurve()) * 99.0f;
@@ -243,16 +244,16 @@ void CJoyCfgWin::Draw()
 {
     if (!m_bVisible)
         return;
-    IDirect3DDevice7* piDev = g_pDx7Api->m_c3DSurface.m_pDevice;
+    IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_pDevice;
 #line 295
     AOA_ASSERT(piDev);
-    g_pDx7Api->GetImageMgr()->SetTexture(m_dwTexture, 0, 0);
-    CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    g_pcGfx->GetImageMgr()->SetTexture(m_dwTexture, 0, 0);
+    CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
@@ -260,7 +261,7 @@ void CJoyCfgWin::Draw()
     pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
     m_cBlock.Draw(piDev);
     m_cTitle.Draw(piDev);
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->Unknown534390();
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     m_cCurve.Draw(piDev, 0);
     pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);

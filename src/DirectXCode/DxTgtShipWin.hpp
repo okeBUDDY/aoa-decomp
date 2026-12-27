@@ -9,7 +9,7 @@
 #include "Dx7Api.hpp"
 #include "DxDynamicMeshMgr.hpp"
 #include "DxPoster.hpp"
-#include "../GfxCode/GfxWin.hpp"
+#include "GfxWin.hpp"
 
 class CShipSystem;
 class CShipSystems;

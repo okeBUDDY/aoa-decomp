@@ -23,4 +23,10 @@ struct CRGB_f
     float r, g, b;
 };
 
+// A matrix as it is read from a file and written. Placeholder name.
+struct CMatrix_f
+{
+    float m[4][4];
+};
+
 #endif

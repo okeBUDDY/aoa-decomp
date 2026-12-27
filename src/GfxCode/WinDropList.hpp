@@ -68,7 +68,7 @@ struct SWinDropItem
 class IWinDropNotify
 {
 public:
-    virtual void OnSelect(int iId, SWinDropItem* pcItem) = 0;
+    virtual void OnSelect(int iId, SWinDropItem* pcItem) {}
 };
 
 // An edit box with a table below it that opens on a click.

@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
 // Window manager for 2D windows. Original: D:\dv\aoa\src\GfxCode\WinMgr.cpp.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "DataStream.hpp"
+#include "AoAAssert.hpp"
 
 // what the saved windows begin with
 #define WINMGR_MAGIC    0x8e331600
@@ -245,7 +247,7 @@ void CWinMgr::Write(CDataStream* pcStream)
     {
         CGfxWin* pcWin = pcNode->m_pcItem;
 #define IsEmpty IsBlank
-#line 376 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+#line 376
         AOA_ASSERT(pcWin->GetName().IsEmpty() == false);
 #undef IsEmpty
         pcWin->m_sRef.m_cName.Write(*pcStream);
@@ -266,7 +268,7 @@ bool CWinMgr::Read(CDataStream* pcStream)
     uint32 uVersion;
     pcStream->Read(uVersion);
     if ((uVersion & 0xffff0000) != (WINMGR_VERSION & 0xffff0000))
-#line 397 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
+#line 397
         AOA_ASSERT(false);
     uint32 uCount;
     pcStream->Read(uCount);

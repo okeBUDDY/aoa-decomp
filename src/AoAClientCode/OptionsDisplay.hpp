@@ -18,13 +18,7 @@ public:
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x477fe0
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x477f70
 
-    void CreateText(CDxTextMgr* pcTextMgr, int iLayer)
-    {
-        m_pcTextMgr = pcTextMgr;
-        m_iLayer = iLayer;
-        m_dwText = m_pcTextMgr->CreateText("Msg win text", 5, 0, 0x80);
-        Attach(this);
-    }
+    void CreateText(CDxTextMgr* pcTextMgr, int iLayer);
     void SetText(const char* pcText)
     {
         if (m_dwText && m_pcTextMgr)
@@ -87,7 +81,7 @@ public:
     bool IsShown() const { return m_bShown; }
     unsigned int GetTextureID() const { return m_uTextureID; }
     CDxMesh& GetMesh() { return m_cMesh; }
-    ~COptionsItem() { DeleteWin(); }                // 0x478050
+    ~COptionsItem();                // 0x478050
     // the window that takes the part's clicks
     void CreateWin(int iKind, DWORD dwTag, COptionsDisplay* pcParent);      // 0x4780d0
 

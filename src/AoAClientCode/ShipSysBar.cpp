@@ -1,7 +1,15 @@
 // AoAClientCode\ShipSysBar.cpp: a bar for one ship system, with the markers
 // that the player drags. Placeholder names.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "GfxWinBase.hpp"
+#include "AoAGame.h"
+#include "GameView.hpp"
+#include "ShipSysView.hpp"
+#pragma hdrstop
 #include "ShipSysBar.hpp"
+#line 13 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
 
 // FUNCTION: 0x4284e0 ??0CShipSysBar@@QAE@XZ
 CShipSysBar::CShipSysBar()
@@ -47,6 +55,13 @@ void CShipSysBar::Setup()
     m_cColors[14].SetRGB(0xff, 0xcf, 0x22);
     m_cColors[15].SetRGB(0x41, 0xe7, 0x0d);
     m_cColors[16].SetRGB(0x00, 0x5a, 0x5a);
+}
+
+// Compiled from the headers in this file.
+// FUNCTION: 0x4285d0 ??_GCShipSysBar@@UAEPAXI@Z
+// FUNCTION: 0x428980 ??1CShipSysBar@@UAE@XZ
+CShipSysBar::~CShipSysBar()
+{
 }
 
 // FUNCTION: 0x428b10 ?InitDividers@CShipSysBar@@UAEXXZ
@@ -102,10 +117,11 @@ void CShipSysBar::InitDividers()
     m_cDividerList[ceDivLevel]->SetMinX(0);
 }
 
+#line 105
 // FUNCTION: 0x429260 ?OnUpdate@CShipSysBar@@UAEXH@Z
 void CShipSysBar::OnUpdate(int iWhat)
 {
-#line 305 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#line 305
     AOA_ASSERT(GetLinkToBase());
     switch (iWhat)
     {
@@ -343,6 +359,7 @@ bool CShipSysBar::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
+#line 542
 // FUNCTION: 0x42a2a0 ?Unknown17@CShipSysBar@@UAEXPAVCGfxWinBase@@HH@Z
 void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
 {
@@ -365,7 +382,7 @@ void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
     else
     {
         g_cLog.Printf("[%s] Unknown moved [%s] (%d, %d)", m_cText.Str(), pcChild->m_cText.Str(), iX, iY);
-#line 653 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#line 653
         AOA_ASSERT(0);
     }
 }
@@ -384,6 +401,40 @@ CBarDivider::CBarDivider()
 CBarDivider::~CBarDivider()
 {
 }
+
+bool CBarDivider::ClearDirty()
+{
+    return CGfxWinBase::ClearDirty();
+}
+
+// FUNCTION: 0x428f90 ??_GCBarDividerPower@@UAEPAXI@Z
+// FUNCTION: 0x428fb0 ??1CBarDividerPower@@UAE@XZ
+// FUNCTION: 0x429020 ??_GCBarDividerWant@@UAEPAXI@Z
+// FUNCTION: 0x429040 ??1CBarDividerWant@@UAE@XZ
+// FUNCTION: 0x4290b0 ??_GCBarDividerLevel@@UAEPAXI@Z
+// FUNCTION: 0x4290d0 ??1CBarDividerLevel@@UAE@XZ
+// FUNCTION: 0x429140 ??_GCBarDividerMin@@UAEPAXI@Z
+// FUNCTION: 0x429160 ??1CBarDividerMin@@UAE@XZ
+// FUNCTION: 0x4291d0 ??_GCBarDividerMax@@UAEPAXI@Z
+// FUNCTION: 0x4291f0 ??1CBarDividerMax@@UAE@XZ
+// FUNCTION: 0x42a560 ??_GCBarDivider@@UAEPAXI@Z
+// FUNCTION: 0x42a580 ??1CBarDivider@@UAE@XZ
+// FUNCTION: 0x42abe0 ?SetRGB@SGfxColor@@QAEXEEE@Z
+// FUNCTION: 0x42ac00 ?GetARGB@SGfxColor@@QBEKXZ
+// FUNCTION: 0x42ac20 ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAV?$CClassLinker@VCShipSystem@@@@K@Z
+// FUNCTION: 0x42ad10 ?Set@?$CVarArray@USGfxColor@@@@QAEXIPBUSGfxColor@@@Z
+// FUNCTION: 0x42ad50 ??_G?$CLinkedView@VCShipSystem@@@@UAEPAXI@Z
+// FUNCTION: 0x42ad90 ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z
+// FUNCTION: 0x42af30 ?AddNew@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@XZ
+// FUNCTION: 0x42b150 ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
+// FUNCTION: 0x42b460 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
+// FUNCTION: 0x42b7f0 ??_GCShipSysView@@UAEPAXI@Z
+// FUNCTION: 0x42b810 ??1CShipSysView@@UAE@XZ
+// FUNCTION: 0x42b6b0 ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
+// FUNCTION: 0x42b280 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
+
+// emitted here from headers
+// FUNCTION: 0x42b7e0 ??_ECShipSysBar@@WBCM@AEPAXI@Z
 
 // FUNCTION: 0x42a5f0 ?ClearDirty@CBarDividerPower@@UAE_NXZ
 bool CBarDividerPower::ClearDirty()
@@ -479,38 +530,3 @@ bool CBarDividerMax::ClearDirty()
     m_bDirty = false;
     return false;
 }
-
-// Compiled from the headers in this file.
-// FUNCTION: 0x4285d0 ??_GCShipSysBar@@UAEPAXI@Z
-// FUNCTION: 0x428980 ??1CShipSysBar@@UAE@XZ
-CShipSysBar::~CShipSysBar()
-{
-}
-// FUNCTION: 0x428f90 ??_GCBarDividerMax@@UAEPAXI@Z
-// FUNCTION: 0x428fb0 ??1CBarDividerMax@@UAE@XZ
-// FUNCTION: 0x429020 ??_GCBarDividerWant@@UAEPAXI@Z
-// FUNCTION: 0x429040 ??1CBarDividerWant@@UAE@XZ
-// FUNCTION: 0x4290b0 ??_GCBarDividerMin@@UAEPAXI@Z
-// FUNCTION: 0x4290d0 ??1CBarDividerMin@@UAE@XZ
-// FUNCTION: 0x429140 ??_GCBarDividerLevel@@UAEPAXI@Z
-// FUNCTION: 0x429160 ??1CBarDividerLevel@@UAE@XZ
-// FUNCTION: 0x4291d0 ??_GCBarDividerPower@@UAEPAXI@Z
-// FUNCTION: 0x4291f0 ??1CBarDividerPower@@UAE@XZ
-// FUNCTION: 0x42a560 ??_GCBarDivider@@UAEPAXI@Z
-// FUNCTION: 0x42a580 ??1CBarDivider@@UAE@XZ
-// FUNCTION: 0x42abe0 ?SetRGB@SGfxColor@@QAEXEEE@Z
-// FUNCTION: 0x42ac00 ?GetARGB@SGfxColor@@QBEKXZ
-// FUNCTION: 0x42ac20 ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAV?$CClassLinker@VCShipSystem@@@@K@Z
-// FUNCTION: 0x42ad10 ?Set@?$CVarArray@USGfxColor@@@@QAEXIPBUSGfxColor@@@Z
-// FUNCTION: 0x42ad50 ??_G?$CLinkedView@VCShipSystem@@@@UAEPAXI@Z
-// FUNCTION: 0x42ad90 ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z
-// FUNCTION: 0x42af30 ?AddNew@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@XZ
-// FUNCTION: 0x42b150 ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
-// FUNCTION: 0x42b460 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
-// FUNCTION: 0x42b7f0 ??_GCShipSysView@@UAEPAXI@Z
-// FUNCTION: 0x42b810 ??1CShipSysView@@UAE@XZ
-// FUNCTION: 0x42b6b0 ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
-// FUNCTION: 0x42b280 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
-
-// emitted here from headers
-// FUNCTION: 0x42b7e0 ??_ECShipSysBar@@WBCM@AEPAXI@Z

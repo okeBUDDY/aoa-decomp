@@ -7,16 +7,16 @@
 #ifndef D3D_OVERLOADS
 #define D3D_OVERLOADS                   // the matrices are set by row and column
 #endif
-#include "../GfxCode/WinDropList.hpp"
-#include "../GfxCode/WinMgr.hpp"
+#include "WinDropList.hpp"
+#include "WinMgr.hpp"
 #include "AoAGame.h"
-#include "../DirectXCode/DxWin.hpp"
-#include "../DirectXCode/DxLight.hpp"
-#include "../DirectXCode/DxMesh.hpp"
-#include "../DirectXCode/DxObj.hpp"
-#include "../GfxCode/GfxObj.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
-#include "../GfxCode/ChaseView.hpp"
+#include "DxWin.hpp"
+#include "DxLight.hpp"
+#include "DxMesh.hpp"
+#include "DxObj.hpp"
+#include "GfxObj.hpp"
+#include "GfxWinTable.hpp"
+#include "ChaseView.hpp"
 
 class CFighterSelectWin;
 
@@ -75,7 +75,7 @@ public:
         m_bShown = true;
         m_cMesh.m_bUseTextures = false;
     }
-    ~CFighterItem() { DeleteWin(); }                // 0x466090
+    ~CFighterItem();                // 0x466090
     // the window that takes the part's clicks
     void CreateWin(int iKind, DWORD dwTag, CFighterSelectWin* pcParent);    // 0x466110
 
@@ -132,6 +132,7 @@ public:
     // IWinNotify
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x469760
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x4697f0
+    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x565840 (folded)
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);          // 0x469880
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);             // 0x469970
@@ -154,7 +155,7 @@ public:
         pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
         pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
         pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        g_pDx7Api->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+        g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
         for (CFighterItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
             CFighterItem* pcItem = pcNode->GetItem();

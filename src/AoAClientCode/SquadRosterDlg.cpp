@@ -3,7 +3,7 @@
 #include "ActiveSkin.h"
 #include "SquadRosterDlg.h"
 #include "ClientComm.h"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "AoA_Notify.hpp"
 
 #define DISPID_BUTTON_CLICK 1
 #define ROSTER_HANDLE_LEN   60
@@ -11,6 +11,10 @@
 // FUNCTION: 0x403d30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
     : CDialog(IDD_SQUAD_ROSTER, pcParent)
+{
+}
+
+void CSquadRosterDlg::DoDataExchange(CDataExchange* pDX)
 {
 }
 
@@ -35,7 +39,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad)
     for (unsigned int i = 0; i < cMembers.m_uCount; i++)
     {
         SNotifyKey cKey;
-        if (g_pClientComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, cMembers.m_pacList[i]))
+        if (g_pcComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, cMembers.m_pacList[i]))
         {
             CStr cHandle(cKey.m_cName);
             DWORD dwId = cKey.m_dwId;
@@ -63,7 +67,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad)
         }
         else
         {
-            g_pClientComm->SendRequestNotifyDetails(cMembers.m_pacList[i]);
+            g_pcComm->SendRequestNotifyDetails(cMembers.m_pacList[i]);
             g_cLog.Printf("CAOAStationDlg::ShowRosterWindow Did not find [%d]> %ld, requesting",
                           i, cMembers.m_pacList[i]);
         }
@@ -74,9 +78,9 @@ void CSquadRosterDlg::ShowSquad(CString strSquad)
 BOOL CSquadRosterDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
-    m_pcSquadMgr = g_pAOAStationDlg->GetSquadMgr();
+    m_pcSquadMgr = g_pcAOAStationDlg->GetSquadMgr();
     m_pcSquadMgr->AddListener(this);
-    g_pClientComm->AddChatListener(this);
+    g_pcComm->AddChatListener(this);
 
     HWND hList = GetDlgItem(IDC_ROSTER_LIST)->m_hWnd;
     LVCOLUMN sColumn;

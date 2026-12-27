@@ -1,13 +1,14 @@
 // CSpawnObjectHdlr: the objects that a mission's spawners put out from time to
 // time (0x4c49d0-0x4c4c88). The class name is from its log text; the original
 // file name is not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/Random.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "Random.hpp"
+#include "Timer.hpp"
+#include "AoAGame.h"
 
-extern CRandom* g_pRandom;         // 0x5e34ec
-extern CTimer* g_pTimer;           // 0x5e350c
+extern CRandom* g_pcRandom;         // 0x5e34ec
+extern CTimer* g_pcTime;           // 0x5e350c
 
 // FUNCTION: 0x4c49d0 ??0CSpawnObjectHdlr@@QAE@XZ
 CSpawnObjectHdlr::CSpawnObjectHdlr()
@@ -39,8 +40,8 @@ void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char*
         psSpawner = new SSpawner;
         psSpawner->m_pcShip = pcSpawner;
         psSpawner->m_dwInterval = dwInterval;
-        psSpawner->m_dwNextTime = g_pTimer->GetNow() +
-            g_pRandom->RandRange(dwInterval - dwInterval / 4, dwInterval + dwInterval / 4);
+        psSpawner->m_dwNextTime = g_pcTime->GetNow() +
+            g_pcRandom->RandRange(dwInterval - dwInterval / 4, dwInterval + dwInterval / 4);
         psSpawner->m_pcNext = m_pcFirst;
         m_pcFirst = psSpawner;
     }
@@ -71,3 +72,4 @@ void CSpawnObjectHdlr::ClearSpawnedObject(CGameShip* pcShip)
         }
     }
 }
+

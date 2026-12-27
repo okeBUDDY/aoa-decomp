@@ -1,7 +1,8 @@
 // The bases of the script's actions and events (0x4e0d70-0x4e0e7f, original
 // directory D:\dv\aoa\src\AoAAICode). A file of its own: the derived classes
 // call these constructors and destructors without expanding them.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AIActions.hpp"
 
 // FUNCTION: 0x4e0d70 ??0CAIAction@@QAE@XZ

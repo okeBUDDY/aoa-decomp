@@ -1,6 +1,8 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\SysPowerBar.cpp"
 // AoAClientCode\SysPowerBar.cpp: the power bar of the systems window.
 // Placeholder names.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "SysPowerBar.hpp"
 #include "ShipSysMgrWin.hpp"
 
@@ -175,7 +177,7 @@ void CSysPowerBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
         return;
     if (pcChild == m_cDividerList[ceVisRange])
     {
-#line 442 "D:\\dv\\aoa\\src\\AoAClientCode\\SysPowerBar.cpp"
+#line 442
         AOA_ASSERT(m_cDividerList[ceVisMin] && m_cDividerList[ceVisMax]);
         m_cDividerList[ceVisMin]->MoveTo(iX, 0, false);
         m_cDividerList[ceVisMax]->MoveTo(iX, 0, false);
@@ -265,6 +267,14 @@ bool CSysPowerBar::Unknown4()
         m_pcSurface->DrawVLineRGBA(sFrame.left - 2, sFrame.top + 2, iHeight, m_cColors[3].GetARGB());
         m_pcSurface->DrawVLineRGBA(sFrame.right + 2, sFrame.top + 2, iHeight, m_cColors[3].GetARGB());
     }
+    return true;
+}
+
+// FUNCTION: 0x432230 ?ClearDirty@CSysPowerBar@@UAE_NXZ
+bool CSysPowerBar::ClearDirty()
+{
+    if (m_bDirty)
+        m_bDirty = false;
     return true;
 }
 
@@ -370,7 +380,6 @@ bool CPowerDividerRange::ClearDirty()
 // FUNCTION: 0x430e00 ??_GCSysPowerBar@@UAEPAXI@Z
 // FUNCTION: 0x431410 ??_GCPowerDividerMost@@UAEPAXI@Z
 // FUNCTION: 0x431430 ??1CPowerDividerMost@@UAE@XZ
-// FUNCTION: 0x432230 ?ClearDirty@CSysPowerBar@@UAE_NXZ
 
 // emitted here from headers
 // FUNCTION: 0x432ae0 ??_ECSysPowerBar@@WBCM@AEPAXI@Z

@@ -1,5 +1,6 @@
 // The station's text window: a rich edit control that takes marked text.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <richedit.h>
 #include "RichTextWnd.hpp"
 

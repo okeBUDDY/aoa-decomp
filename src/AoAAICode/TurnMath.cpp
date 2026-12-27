@@ -1,12 +1,13 @@
 // The arithmetic of turning towards a direction (0x4e0e80-0x4e1518; the
 // original file name is unknown, directory ..\..\Src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../AoAClientCode/AoAGame.h"
-#include "../GfxCode/GfxItemBase.hpp"
+#include "AoAGame.h"
+#include "GfxItemBase.hpp"
 #include "AutoPilot.hpp"
 
-extern CAoAGame* g_pGame;               // 0x5e34f4
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
 // what a ship's turn rates are multiplied by to give radians, about
 #define TURN_UNITS      5.6868f
@@ -41,7 +42,7 @@ float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead, c
     if (Abs(fStop - fTime) < TURN_TICK)
         fResult = fRate;
     else if (Abs(fAngle) < 5.0f)
-        fResult = Abs(fAngle) * fMaxRate * 0.1f;
+        fResult = Abs(fAngle) * fMaxRate / 10.0f;
     else if (fStop >= fTime)
         fResult = 0.0f;
     if (fAngle < 0.1f)
@@ -68,11 +69,11 @@ void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir)
 
 inline float GetTurretScale()
 {
-    return g_pGame->m_fTurretOcv;
+    return g_pcWorld->m_fTurretOcv;
 }
 
-// FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGameShipLabel@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
-void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
+// FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGfxObj@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
+void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                           CVector vVelocity)
 {
     if (!pcGfx)
@@ -136,4 +137,10 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
     if (fSide >= 0.0f)
         fRate = -fRate;
     rcFrame.SetSpin(GetTurretScale() * fRate, 0.0f, false, 0.0f);
+}
+
+// Folded with 0x4c49d0 in the exe.
+CTurnMath::CTurnMath()
+{
+    m_fAngle = 0;
 }

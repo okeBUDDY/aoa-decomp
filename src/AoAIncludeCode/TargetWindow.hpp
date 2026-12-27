@@ -4,9 +4,9 @@
 #ifndef TARGETWINDOW_HPP
 #define TARGETWINDOW_HPP
 
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
+#include "LinkList.hpp"
+#include "LifeLinker.hpp"
+#include "AoA_ShipSystem.hpp"
 
 // One system type a filter lets through.
 struct SSystemTypeMask
@@ -56,7 +56,7 @@ public:
         m_cSelected.SetSize(5);
         m_cSelected.Fill(0);
     }
-    virtual ~CSystemFilters() {}                // 0x4c8830
+    virtual ~CSystemFilters();                // 0x4c8830
     // the filter that lets a type through, or NULL
     CSystemFilter* FindFilter(int iType, int iBit); // 0x4c8930
 

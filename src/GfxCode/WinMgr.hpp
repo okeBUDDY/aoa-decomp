@@ -2,7 +2,7 @@
 #ifndef WINMGR_HPP
 #define WINMGR_HPP
 
-#include "../UtilCode/PtrDList.hpp"
+#include "PtrDList.hpp"
 #include "GfxWin.hpp"
 
 class CWinMgr : public IWinNotify

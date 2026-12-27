@@ -1,16 +1,18 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\GroupCommWin.cpp"
 // AoAClientCode\GroupCommWin.cpp: the in-game chat windows with one player or a
 // group. Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../GfxCode/WinMgr.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "WinMgr.hpp"
 #include "GroupCommWin.hpp"
 #include "AoAGfxChatWin.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/Point.hpp"
+#include "AoA_DispMgr.hpp"
+#include "KeyMgr.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#include "AoAAssert.hpp"
+#include "Point.hpp"
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
 {
@@ -96,6 +98,9 @@ CPrivateChatWin::CPrivateChatWin()
 
 // FUNCTION: 0x4269f0 ??_GCPrivateChatWin@@UAEPAXI@Z
 // FUNCTION: 0x426a10 ??1CPrivateChatWin@@UAE@XZ
+CPrivateChatWin::~CPrivateChatWin()
+{
+}
 
 // FUNCTION: 0x426b40 ?SetText@CPrivateChatWin@@UAEXPBD@Z
 void CPrivateChatWin::SetText(const char* pcText)

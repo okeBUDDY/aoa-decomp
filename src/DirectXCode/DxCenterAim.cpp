@@ -1,13 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxCenterAim.cpp"
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The sight in the middle of the screen (DirectXCode\DxCenterAim.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "DxCenterAim.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/Timer.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "Timer.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
-extern int g_iMissileLock;              // 0x6077cc how far the missile lock is, 0 to 15
+extern CTimer* g_pcTime;                // 0x5e350c
+int g_iMissileLock = 0;                 // 0x6077cc how far the missile lock is, 0 to 15
 
 static int s_iLockShown = -1;           // 0x5dd5a0
 
@@ -32,14 +35,14 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 
     g_cLog.Printf("(CDxCenterAim) creating texture...");
     SetFormat(32, 8);
-    g_pDx7Api->GetImageMgr()->AddTex(this, 128, 128, 32, true);
+    g_pcGfx->GetImageMgr()->AddTex(this, 128, 128, 32, true);
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
-#line 43 "D:\\dv\\aoa\\src\\DirectXCode\\DxCenterAim.cpp"
+#line 43
     AOA_ASSERT(pcTextureSurface);
 
     IDirectDrawSurface7* piSurface = pcTextureSurface->GetSurface(0).piDxSurface;
-    m_dwImage = g_pDx7Api->GetImageMgr()->LoadSurface("CenterAim.tga", 0, piSurface);
-    CDxSurface* pcImageSurface = g_pDx7Api->GetImageMgr()->GetSurface(m_dwImage, NULL);
+    m_dwImage = g_pcGfx->GetImageMgr()->LoadSurface("CenterAim.tga", 0, piSurface);
+    CDxSurface* pcImageSurface = g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 49
     AOA_ASSERT(pcImageSurface);
 
@@ -87,7 +90,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 
     g_cLog.Printf("(CDxCenterAim) initializing missile lock texture...");
     m_cLockTexView.SetFormat(32, 8);
-    g_pDx7Api->GetImageMgr()->AddTex(&m_cLockTexView, 128, 128, 32, true);
+    g_pcGfx->GetImageMgr()->AddTex(&m_cLockTexView, 128, 128, 32, true);
 #line 110
     AOA_ASSERT(m_cLockTexView.GetTexRef());
     pcTextureSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
@@ -129,7 +132,7 @@ void CDxCenterAim::Unknown3()
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
 #line 146
     AOA_ASSERT(pcTextureSurface);
-    CDxSurface* pcImageSurface = g_pDx7Api->GetImageMgr()->GetSurface(m_dwImage, NULL);
+    CDxSurface* pcImageSurface = g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 149
     AOA_ASSERT(pcImageSurface);
 
@@ -142,8 +145,8 @@ void CDxCenterAim::Unknown3()
 // FUNCTION: 0x523660 ?Update@CDxCenterAim@@QAEXXZ
 void CDxCenterAim::Update()
 {
-    DWORD dwNow = g_pTimer->GetNow();
-    CDxSurface* pcImageSurface = g_pDx7Api->GetImageMgr()->GetSurface(m_dwImage, NULL);
+    DWORD dwNow = g_pcTime->GetNow();
+    CDxSurface* pcImageSurface = g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 164
     AOA_ASSERT(pcImageSurface);
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
@@ -170,7 +173,7 @@ void CDxCenterAim::Update()
             pcImageSurface->Blit(pcTextureSurface, &rsWarning.m_ptDest, &rcOff);
             rsWarning.m_bLit = false;
             // it is lit longer the farther away the missile is
-            unsigned int uDist = (unsigned int)rsWarning.m_pcShip->m_pLabel->m_fUnk168;
+            unsigned int uDist = (unsigned int)rsWarning.m_pcShip->m_pLabel->m_fDist;
             if (uDist < 8000)
                 rsWarning.m_uBlink = 1;
             else if (uDist > 25000)
@@ -219,7 +222,7 @@ void CDxCenterAim::Draw(IDirect3DDevice7* piDevice)
 {
     Select(0);
     CDxStageStates& rcStageStates = m_pc3D->m_cStageStates;
-    CDxRenderStates& rcRenderStates = g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
     rcStageStates.Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
     rcStageStates.Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     rcStageStates.Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
@@ -277,7 +280,7 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip)
             psWarning->m_dwTime = 0;
             psWarning->m_uBlink = 0;
             psWarning->m_bLit = false;
-            CDxSurface* pcImageSurface = g_pDx7Api->GetImageMgr()->GetSurface(m_dwImage, NULL);
+            CDxSurface* pcImageSurface = g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 355
             AOA_ASSERT(pcImageSurface);
             CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
@@ -315,7 +318,7 @@ void CDxCenterAim::OnShipInRange(CGameShip* pcShip)
     {
         SWarning* psWarning = &m_asShips[iFree];
         psWarning->m_pcShip = pcShip;
-        psWarning->m_dwTime = g_pTimer->GetNow();
+        psWarning->m_dwTime = g_pcTime->GetNow();
         psWarning->m_uBlink = 1;
         psWarning->m_bLit = false;
     }

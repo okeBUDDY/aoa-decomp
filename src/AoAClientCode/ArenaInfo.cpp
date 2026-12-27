@@ -1,14 +1,16 @@
 // The arena's target windows (CArenaInfo). The obj sits between AoA_Notify.cpp
 // and AoA_World.cpp; no __FILE__ survives, so the name is a placeholder.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAScene.h"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/TargetWindow.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
+#include "GfxObj.hpp"
+#include "TargetWindow.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "Timer.hpp"
+#include "AoA_DispMgr.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
+extern CTimer* g_pcTime;                // 0x5e350c
 
 // FUNCTION: 0x4a1fc0
 CArenaInfo::CArenaInfo(BYTE ucWindows)
@@ -76,7 +78,7 @@ CGameShip* CArenaInfo::GetEntry(BYTE ucWindow)
         ucIndex = m_cWindow;
     if (ucIndex >= m_ucEntries)
         ucIndex = m_ucEntries - 1;
-    return g_pGame->FindShipByNetId(m_pdwWindowTarget[ucIndex]);
+    return g_pcWorld->FindShipByNetId(m_pdwWindowTarget[ucIndex]);
 }
 
 // FUNCTION: 0x4a2510 ?GetFocusShip@CArenaInfo@@QAEPAVCGameShip@@XZ
@@ -84,7 +86,7 @@ CGameShip* CArenaInfo::GetFocusShip()
 {
     if ((BYTE)m_cWindow <= m_ucEntries && m_pdwWindowTarget[(BYTE)m_cWindow] != 0)
     {
-        CGameShip* pcShip = g_pGame->FindShipByNetId(m_pdwWindowTarget[(BYTE)m_cWindow]);
+        CGameShip* pcShip = g_pcWorld->FindShipByNetId(m_pdwWindowTarget[(BYTE)m_cWindow]);
         return IsTargetable(pcShip, 0) ? pcShip : NULL;
     }
     return NULL;
@@ -114,14 +116,14 @@ void CArenaInfo::MakeTarget(int iMode, BYTE ucWindow)
     if (ucIndex >= m_ucEntries)
         ucIndex = m_ucEntries - 1;
     DWORD dwNetId = m_pdwWindowTarget[ucIndex];
-    CGameShip* pcShip = g_pGame->FindShipByNetId(dwNetId);
+    CGameShip* pcShip = g_pcWorld->FindShipByNetId(dwNetId);
     if (!pcShip)
     {
         g_cLog.Printf("WARNING ::MakeTarget Could not find [0x%08X]", dwNetId);
         return;
     }
     m_pdwModeTarget[iMode] = dwNetId;
-    CGameNet* pNet = g_pGame->GetSelf()->m_pNet;
+    CGameNet* pNet = g_pcWorld->GetSelf()->m_pNet;
     if (pNet && pNet->m_psFire)
         pNet->m_psFire->m_adwNext[UPDATE_TARGETS] = 0;
     pcShip->SetWindowMode(iMode);
@@ -131,20 +133,20 @@ void CArenaInfo::MakeTarget(int iMode, BYTE ucWindow)
 // FUNCTION: 0x4a2890 ?TargetNearest@CArenaInfo@@QAEXH@Z
 void CArenaInfo::TargetNearest(int iMode)
 {
-    CGameShip* pcCurrent = g_pGame->FindShipByNetId(m_pdwWindowTarget[(BYTE)m_cWindow]);
+    CGameShip* pcCurrent = g_pcWorld->FindShipByNetId(m_pdwWindowTarget[(BYTE)m_cWindow]);
     if (!pcCurrent && !iMode)
         return;
     int iFind = !iMode ? pcCurrent->m_iWindowMode : iMode;
 
     float fBest = 2.25e12f;
     CGameShip* pcBest = NULL;
-    float fX = g_pGame->GetSelf()->m_sState.m_vPos.x;
-    float fY = g_pGame->GetSelf()->m_sState.m_vPos.y;
-    float fZ = g_pGame->GetSelf()->m_sState.m_vPos.z;
+    float fX = g_pcWorld->GetSelf()->m_sState.m_vPos.x;
+    float fY = g_pcWorld->GetSelf()->m_sState.m_vPos.y;
+    float fZ = g_pcWorld->GetSelf()->m_sState.m_vPos.z;
     unsigned int i;
-    for (i = 1; i < g_pGame->m_ucGameType; i++)
+    for (i = 1; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameShip* pcShip = &g_pGame->m_acSelf[i];
+        CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
         if (IsTargetable(pcShip, iFind))
         {
             float fDist = (pcShip->m_sState.m_vPos.x - fX) * (pcShip->m_sState.m_vPos.x - fX) +
@@ -157,9 +159,9 @@ void CArenaInfo::TargetNearest(int iMode)
             }
         }
     }
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        CGameShip* pcShip = g_pGame->GetShip(i);
+        CGameShip* pcShip = g_pcWorld->GetShip(i);
         if (IsTargetable(pcShip, iFind))
         {
             float fDist = (pcShip->m_sState.m_vPos.x - fX) * (pcShip->m_sState.m_vPos.x - fX) +
@@ -179,14 +181,14 @@ void CArenaInfo::TargetNearest(int iMode)
 // FUNCTION: 0x4a2b50
 void CArenaInfo::UpdateLocks()
 {
-    float fNow = (float)g_pTimer->m_dwNow;
-    float fTime = (fNow - m_fLastUpdate) * 0.001f;
+    float fNow = (float)g_pcTime->m_dwNow;
+    float fTime = (fNow - m_fLastUpdate) / 1000.0f;
     m_fLastUpdate = fNow;
-    if (!g_pGame->GetSelf()->m_pcSystems)
+    if (!g_pcWorld->GetSelf()->m_pcSystems)
         return;
     for (int i = 0; i < m_ucEntries; i++)
     {
-        CGameShip* pcShip = g_pGame->FindShipByNetId(m_pdwWindowTarget[i]);
+        CGameShip* pcShip = g_pcWorld->FindShipByNetId(m_pdwWindowTarget[i]);
         if (pcShip)
         {
             if (!m_pbWindowFlag[i])
@@ -215,11 +217,11 @@ void CArenaInfo::UpdateLocks()
 // FUNCTION: 0x4a2de0
 CGameShip* CArenaInfo::TargetNextTableShip()
 {
-    if (g_pGame->m_cTableShips.m_uCount == 0)
+    if (g_pcWorld->m_cTableShips.m_uCount == 0)
         return NULL;
-    if (++m_dwTableShip >= g_pGame->m_cTableShips.m_uCount)
+    if (++m_dwTableShip >= g_pcWorld->m_cTableShips.m_uCount)
         m_dwTableShip = 0;
-    CGameShip* pcShip = g_pGame->GetTableShip(m_dwTableShip);
+    CGameShip* pcShip = g_pcWorld->GetTableShip(m_dwTableShip);
     m_pdwWindowTarget[(BYTE)m_cWindow] = pcShip->m_dwNetId;
     m_cWindows[(BYTE)m_cWindow]->SetSystems(pcShip->m_pcSystems);
     return pcShip;
@@ -253,22 +255,26 @@ void CArenaInfo::StepWindow(bool bForward)
     }
 }
 
-// FUNCTION: 0x4a3530
-void CArenaInfo::SetWindowTarget(BYTE ucWindow, DWORD dwNetId)
-{
-    if (m_pdwWindowTarget[ucWindow] != dwNetId)
-    {
-        m_pdwWindowTarget[ucWindow] = dwNetId;
-        CGameShip* pcShip = g_pGame->FindShipByNetId(dwNetId);
-        m_cWindows[ucWindow]->SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
-    }
-}
-
 // limits a slot or group number (placeholder name)
 static inline void ClampByte(BYTE& rucValue, int iMax)
 {
     if (rucValue >= iMax)
         rucValue = iMax;
+}
+
+// FUNCTION: 0x4a2f30
+void CArenaInfo::SetSlotTarget(BYTE ucSlot, BYTE ucWindow)
+{
+    BYTE ucIndex = ucWindow;
+    if ((BYTE)m_cWindow >= m_ucEntries)
+        m_cWindow = m_ucEntries - 1;
+    if (ucWindow == 0xff)
+        ucIndex = m_cWindow;
+    if (ucIndex >= m_ucEntries)
+        ucIndex = m_ucEntries - 1;
+    ClampByte(ucSlot, 10);
+    ClampByte(m_ucUnk24, 4);
+    m_adwUnk28[(m_ucUnk24 + 1) * (ucSlot + 1)] = m_pdwWindowTarget[ucIndex];
 }
 
 // FUNCTION: 0x4a2fb0
@@ -284,7 +290,7 @@ void CArenaInfo::RecallSlotTarget(BYTE ucSlot, BYTE ucWindow)
     ClampByte(ucSlot, 10);
     ClampByte(m_ucUnk24, 4);
     DWORD* pdwTarget = &m_adwUnk28[(m_ucUnk24 + 1) * (ucSlot + 1)];
-    if (g_pGame->FindShipByNetId(*pdwTarget))
+    if (g_pcWorld->FindShipByNetId(*pdwTarget))
         SetWindowShip(ucIndex, 0, *pdwTarget);
     else
         *pdwTarget = 0;
@@ -310,7 +316,7 @@ void CArenaInfo::SetPercentLock(float fPercent, BYTE ucWindow)
     if (ucIndex >= m_ucEntries)
         ucIndex = m_ucEntries - 1;
     if (fPercent <= 100.0f && fPercent >= 0.0f)
-        m_pfWindowLock[ucIndex] = m_fLockScale * (fPercent * 0.01f);
+        m_pfWindowLock[ucIndex] = m_fLockScale * (fPercent / 100.0f);
     else
         g_cLog.Printf("WARNING: CAOATarget::SetPercentLock improper LockPercent [%f]", fPercent);
 }
@@ -328,21 +334,6 @@ void CArenaInfo::SetWindowFlag(char cOn, BYTE ucWindow)
     if (!cOn)
         m_pfWindowLock[ucIndex] = 0;
     m_pbWindowFlag[ucIndex] = cOn;
-}
-
-// FUNCTION: 0x4a2f30
-void CArenaInfo::SetSlotTarget(BYTE ucSlot, BYTE ucWindow)
-{
-    BYTE ucIndex = ucWindow;
-    if ((BYTE)m_cWindow >= m_ucEntries)
-        m_cWindow = m_ucEntries - 1;
-    if (ucWindow == 0xff)
-        ucIndex = m_cWindow;
-    if (ucIndex >= m_ucEntries)
-        ucIndex = m_ucEntries - 1;
-    ClampByte(ucSlot, 10);
-    ClampByte(m_ucUnk24, 4);
-    m_adwUnk28[(m_ucUnk24 + 1) * (ucSlot + 1)] = m_pdwWindowTarget[ucIndex];
 }
 
 // FUNCTION: 0x4a32d0
@@ -376,11 +367,11 @@ void CArenaInfo::ResetWindows()
         else
             SetWindowShip(i, 0, FindTarget(0));
     }
-    g_pGame->m_pParams->GetValue("FULLLOCKONLEVEL", &m_fLockScale);
-    g_pGame->m_pParams->GetValue("ECMSHIFTLOCKDEGRADEFACTOR", &m_fEcmShiftLockDegrade);
-    g_pGame->m_pParams->GetValue("MISSILELOCKACCELFACTOR", &m_fMissileLockAccel);
-    g_pGame->m_pParams->GetValue("LOCKACCUMPERSECOND", &m_fLockAccumPerSecond);
-    g_pGame->m_pParams->GetValue("EWBaseLockOnLevel", &m_fEWBaseLockOnLevel);
+    g_pcWorld->m_pParams->GetValue("FULLLOCKONLEVEL", &m_fLockScale);
+    g_pcWorld->m_pParams->GetValue("ECMSHIFTLOCKDEGRADEFACTOR", &m_fEcmShiftLockDegrade);
+    g_pcWorld->m_pParams->GetValue("MISSILELOCKACCELFACTOR", &m_fMissileLockAccel);
+    g_pcWorld->m_pParams->GetValue("LOCKACCUMPERSECOND", &m_fLockAccumPerSecond);
+    g_pcWorld->m_pParams->GetValue("EWBaseLockOnLevel", &m_fEWBaseLockOnLevel);
 }
 
 // FUNCTION: 0x4a3430 ?IsTargetable@CArenaInfo@@QAE_NPAVCGameShip@@H@Z
@@ -390,12 +381,12 @@ bool CArenaInfo::IsTargetable(CGameShip* pcShip, int iWindowMode)
     {
         if (pcShip->Unknown3())
         {
-            if (pcShip->m_pLabel && pcShip->m_pLabel->m_fUnk168 > 5000000.0f)
+            if (pcShip->m_pLabel && pcShip->m_pLabel->m_fDist > 5000000.0f)
                 return false;
         }
-        else if (pcShip->m_pLabel && pcShip->m_pLabel->m_fUnk168 > 2000000.0f)
+        else if (pcShip->m_pLabel && pcShip->m_pLabel->m_fDist > 2000000.0f)
             return false;
-        if (pcShip != g_pGame->GetSelf() && pcShip->m_bUnk223 && pcShip->m_bUnk2d5 &&
+        if (pcShip != g_pcWorld->GetSelf() && pcShip->m_bUnk223 && pcShip->m_bUnk2d5 &&
             !pcShip->m_bChaseTarget && !pcShip->m_bUnk185)
         {
             if (iWindowMode != pcShip->m_iWindowMode)
@@ -421,6 +412,17 @@ void CArenaInfo::SetContext(BYTE ucContext)
         m_ucUnk24 = ucContext;
 }
 
+// FUNCTION: 0x4a3530
+void CArenaInfo::SetWindowTarget(BYTE ucWindow, DWORD dwNetId)
+{
+    if (m_pdwWindowTarget[ucWindow] != dwNetId)
+    {
+        m_pdwWindowTarget[ucWindow] = dwNetId;
+        CGameShip* pcShip = g_pcWorld->FindShipByNetId(dwNetId);
+        m_cWindows[ucWindow]->SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
+    }
+}
+
 // FUNCTION: 0x4a36a0
 void CArenaInfo::SetWindowShip(BYTE ucWindow, int iMode, DWORD dwNetId)
 {
@@ -428,7 +430,7 @@ void CArenaInfo::SetWindowShip(BYTE ucWindow, int iMode, DWORD dwNetId)
     if (dwOld != dwNetId)
     {
         m_pdwWindowTarget[ucWindow] = dwNetId;
-        CGameShip* pcShip = g_pGame->FindShipByNetId(dwNetId);
+        CGameShip* pcShip = g_pcWorld->FindShipByNetId(dwNetId);
         if (pcShip)
         {
             m_pdwModeTarget[pcShip->m_iWindowMode] = dwNetId;
@@ -450,60 +452,60 @@ DWORD CArenaInfo::FindTarget(int iMode)
     unsigned int i;
     if (!m_pdwModeTarget[iMode])
     {
-        for (i = 1; i < g_pGame->m_ucGameType; i++)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = 1; i < g_pcWorld->m_ucGameType; i++)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
-        for (i = 0; i < g_pGame->m_usLimit; i++)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = 0; i < g_pcWorld->m_usLimit; i++)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
     }
     else if (m_pdwModeTarget[iMode] & NETID_SELF)
     {
-        for (i = (m_pdwModeTarget[iMode] & 0xff) + 1; i < g_pGame->m_ucGameType; i++)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = (m_pdwModeTarget[iMode] & 0xff) + 1; i < g_pcWorld->m_ucGameType; i++)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
-        for (i = 0; i < g_pGame->m_usLimit; i++)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = 0; i < g_pcWorld->m_usLimit; i++)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
         for (i = 1; i <= (m_pdwModeTarget[iMode] & 0xff); i++)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
         g_cLog.Printf("None found, returning 0 <1>");
     }
     else
     {
-        for (i = (m_pdwModeTarget[iMode] & 0xffff) + 1; i < g_pGame->m_usLimit; i++)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = (m_pdwModeTarget[iMode] & 0xffff) + 1; i < g_pcWorld->m_usLimit; i++)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
-        for (i = 1; i < g_pGame->m_ucGameType; i++)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = 1; i < g_pcWorld->m_ucGameType; i++)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
         for (i = 0; i <= (m_pdwModeTarget[iMode] & 0xffff); i++)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
         g_cLog.Printf("None found, returning 0 <2>");
     }
@@ -516,38 +518,38 @@ DWORD CArenaInfo::FindPrevTarget(int iMode)
     unsigned int i;
     if (!m_pdwModeTarget[iMode])
     {
-        for (i = g_pGame->m_ucGameType - 1; i > 0; i--)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = g_pcWorld->m_ucGameType - 1; i > 0; i--)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
-        for (i = g_pGame->m_usLimit - 1; i < g_pGame->m_usLimit; i--)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = g_pcWorld->m_usLimit - 1; i < g_pcWorld->m_usLimit; i--)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
     }
     else if (m_pdwModeTarget[iMode] & NETID_SELF)
     {
         for (i = (m_pdwModeTarget[iMode] & 0xff) - 1; i > 0; i--)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
-        for (i = g_pGame->m_usLimit - 1; i < g_pGame->m_usLimit; i--)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = g_pcWorld->m_usLimit - 1; i < g_pcWorld->m_usLimit; i--)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
-        for (i = g_pGame->m_ucGameType - 1; i >= (m_pdwModeTarget[iMode] & 0xff); i--)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = g_pcWorld->m_ucGameType - 1; i >= (m_pdwModeTarget[iMode] & 0xff); i--)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
         return 0;
     }
@@ -556,24 +558,24 @@ DWORD CArenaInfo::FindPrevTarget(int iMode)
         i = m_pdwModeTarget[iMode] & 0xffff;
         if (i)
         {
-            for (i--; i < g_pGame->m_usLimit; i--)
-                if (IsTargetable(g_pGame->GetShip(i), iMode))
+            for (i--; i < g_pcWorld->m_usLimit; i--)
+                if (IsTargetable(g_pcWorld->GetShip(i), iMode))
                 {
-                    m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                    return g_pGame->GetShip(i)->m_dwNetId;
+                    m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                    return g_pcWorld->GetShip(i)->m_dwNetId;
                 }
         }
-        for (i = g_pGame->m_ucGameType - 1; i > 0; i--)
-            if (IsTargetable(&g_pGame->m_acSelf[i], iMode))
+        for (i = g_pcWorld->m_ucGameType - 1; i > 0; i--)
+            if (IsTargetable(&g_pcWorld->m_acSelf[i], iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->m_acSelf[i].m_dwNetId;
-                return g_pGame->m_acSelf[i].m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->m_acSelf[i].m_dwNetId;
+                return g_pcWorld->m_acSelf[i].m_dwNetId;
             }
-        for (i = g_pGame->m_usLimit - 1; i >= (m_pdwModeTarget[iMode] & 0xffff); i--)
-            if (IsTargetable(g_pGame->GetShip(i), iMode))
+        for (i = g_pcWorld->m_usLimit - 1; i >= (m_pdwModeTarget[iMode] & 0xffff); i--)
+            if (IsTargetable(g_pcWorld->GetShip(i), iMode))
             {
-                m_pdwModeTarget[iMode] = g_pGame->GetShip(i)->m_dwNetId;
-                return g_pGame->GetShip(i)->m_dwNetId;
+                m_pdwModeTarget[iMode] = g_pcWorld->GetShip(i)->m_dwNetId;
+                return g_pcWorld->GetShip(i)->m_dwNetId;
             }
     }
     return 0;
@@ -585,21 +587,21 @@ bool CArenaInfo::IsVisible(CGameShip* pcShip)
     if (pcShip && pcShip->m_bUnk223 && pcShip->m_bUnk2d5 && pcShip->m_iUnk1c0 == -1 && !pcShip->m_bChaseTarget &&
         !pcShip->m_bUnk1ee && pcShip->m_pLabel)
     {
-        CGameShipLabel* pcLabel = pcShip->m_pLabel;
-        DWORD dwDistance = (DWORD)pcLabel->m_fUnk168;
+        CGfxObj* pcLabel = pcShip->m_pLabel;
+        DWORD dwDistance = (DWORD)pcLabel->m_fDist;
         bool bMarked = pcShip->m_iWindowMode && g_cDispMgr.m_cInfos.m_pacList[pcShip->m_iWindowMode].m_bShown;
         bool bNear = dwDistance >= (DWORD)m_iSizeX && dwDistance <= (DWORD)m_iSizeY;
         if (bNear)
         {
             if (pcShip->m_iUnk1d8 == 1 || pcShip->m_bUnk1f0)
             {
-                bNear = pcLabel->m_fUnk16c < 41000.0f;
-                bNear |= pcLabel->m_fUnk32c >= 0.0f && pcLabel->m_fUnk32c < 30.0f;
+                bNear = pcLabel->m_fEdgeDist < 41000.0f;
+                bNear |= pcLabel->m_fTimeToMeet >= 0.0f && pcLabel->m_fTimeToMeet < 30.0f;
             }
             if (!bMarked && pcShip->m_iUnk1d8 == 8)
             {
-                bNear = pcLabel->m_fUnk16c < 81000.0f;
-                bNear |= pcLabel->m_fUnk32c >= 0.0f && pcLabel->m_fUnk32c < 30.0f;
+                bNear = pcLabel->m_fEdgeDist < 81000.0f;
+                bNear |= pcLabel->m_fTimeToMeet >= 0.0f && pcLabel->m_fTimeToMeet < 30.0f;
                 bMarked = bNear;
             }
         }

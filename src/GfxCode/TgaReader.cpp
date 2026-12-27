@@ -1,7 +1,9 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\TgaReader.cpp"
 // Reads uncompressed true-colour Targa images (original:
 // D:\dv\aoa\Src\GfxCode\TgaReader.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "TgaReader.hpp"
 
 // FUNCTION: 0x50e8c0 ??0CTgaInfo@@QAE@XZ
@@ -40,7 +42,7 @@ void CTgaInfo::Reset()
 // FUNCTION: 0x50e900 ?CopyPixels@CTgaInfo@@QAEXPADPBD@Z
 void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels)
 {
-#line 61 "D:\\dv\\aoa\\Src\\GfxCode\\TgaReader.cpp"
+#line 61
     AOA_ASSERT(m_bHdrOk == true);
     switch (m_iDescriptor)
     {

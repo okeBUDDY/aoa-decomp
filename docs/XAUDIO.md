@@ -27,7 +27,8 @@ The SDK's license doesn't allow copies to be given to others, so none of its fil
 ## XaudioPlayer.cpp
 
 The SDK comes with the source of a C++ class around the library, and the game compiled it as one of its own files (0x486730–0x486F6F).
-`src/Xaudio/XaudioPlayer.cpp` is our own file: it includes the SDK's and holds the marks, each with its symbol.
+`src/Xaudio/XaudioPlayer.cpp` is our own file: it includes the SDK's and holds the marks, each with its symbol, and the
+`#pragma hdrstop` that gives the original's order of functions ([pch.md](pch.md)).
 
 Compiled with the game's flags the SDK's text matches all functions: `XaudioMessageHandler`, the constructor and destructors of `XaudioPlayer`, and those
 of `XA_Player` that this file needs (destructors, `Run`, `ProcessMessage`). The linker joined the empty `On*` functions of the class with equal ones of

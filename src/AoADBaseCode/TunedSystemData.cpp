@@ -1,9 +1,10 @@
 // A ship system whose tuning values are set by a kind (vtable 0x59e590,
 // linked right after GunSystemData.cpp). The class and member names are
 // placeholders; kind 4 gets its own table of values.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "DataStream.hpp"
 #include "AoA_ShipSystem.hpp"
 #include "TunedSystemData.hpp"
 
@@ -42,14 +43,14 @@ void CTunedShipSystem::SetKind(int iKind)
 {
     if (iKind != TUNED_KIND_SPECIAL)
     {
-        m_fD4 = 25.0f;
+        m_fCracking = 25.0f;
         m_fE4 = 3.0f;
         m_fF4 = 3.0f;
-        m_fD8 = 10.0f;
+        m_fDeharm = 10.0f;
         m_dwDC = 30000;
-        m_dwE0 = 20;
-        m_dwE8 = 5000;
-        m_dwEC = 1500;
+        m_dwAccuracy = 20;
+        m_dwMinRange = 5000;
+        m_dwRange = 1500;
         m_dwF0 = 3000;
         m_dwF8 = 0;
         m_dwFC = 0;
@@ -57,12 +58,12 @@ void CTunedShipSystem::SetKind(int iKind)
     else
     {
         m_dwDC = 30000;
-        m_fD4 = 1000.0f;
-        m_fD8 = 1000.0f;
-        m_dwEC = 500;
-        m_dwE0 = 0;
+        m_fCracking = 1000.0f;
+        m_fDeharm = 1000.0f;
+        m_dwRange = 500;
+        m_dwAccuracy = 0;
         m_fE4 = 0;
-        m_dwE8 = 0;
+        m_dwMinRange = 0;
         m_dwF0 = 1500;
         m_fF4 = 0;
         m_dwF8 = 10000;
@@ -76,13 +77,13 @@ void CTunedShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 {
     CShipSystem::CopyFrom(pcSrc, bAll);
     CTunedShipSystem* pcTuned = (CTunedShipSystem*)pcSrc;
-    m_fD4 = pcTuned->m_fD4;
-    m_fD8 = pcTuned->m_fD8;
+    m_fCracking = pcTuned->m_fCracking;
+    m_fDeharm = pcTuned->m_fDeharm;
     m_dwDC = pcTuned->m_dwDC;
-    m_dwE0 = pcTuned->m_dwE0;
+    m_dwAccuracy = pcTuned->m_dwAccuracy;
     m_fE4 = pcTuned->m_fE4;
-    m_dwE8 = pcTuned->m_dwE8;
-    m_dwEC = pcTuned->m_dwEC;
+    m_dwMinRange = pcTuned->m_dwMinRange;
+    m_dwRange = pcTuned->m_dwRange;
     m_dwF0 = pcTuned->m_dwF0;
     m_fF4 = pcTuned->m_fF4;
     m_dwFC = pcTuned->m_dwFC;
@@ -97,13 +98,13 @@ void CTunedShipSystem::Write(CDataStream* pcStream)
     pcStream->Write((uint32)TUNEDDATAID);
     pcStream->Write((uint32)TUNEDDATAVER);
     uint32 uMark = pcStream->BeginBlock();
-    pcStream->Write(m_fD4);
-    pcStream->Write(m_fD8);
+    pcStream->Write(m_fCracking);
+    pcStream->Write(m_fDeharm);
     pcStream->Write((uint32)m_dwDC);
-    pcStream->Write((uint32)m_dwE0);
+    pcStream->Write((uint32)m_dwAccuracy);
     pcStream->Write(m_fE4);
-    pcStream->Write((uint32)m_dwE8);
-    pcStream->Write((uint32)m_dwEC);
+    pcStream->Write((uint32)m_dwMinRange);
+    pcStream->Write((uint32)m_dwRange);
     pcStream->Write((uint32)m_dwF0);
     pcStream->Write(m_fF4);
     pcStream->Write((uint32)m_iKind);
@@ -134,13 +135,13 @@ void CTunedShipSystem::Read(CDataStream* pcStream)
     }
     uint32 uSize;
     pcStream->Read(uSize);
-    pcStream->Read(m_fD4);
-    pcStream->Read(m_fD8);
+    pcStream->Read(m_fCracking);
+    pcStream->Read(m_fDeharm);
     pcStream->Read((uint32&)m_dwDC);
-    pcStream->Read((uint32&)m_dwE0);
+    pcStream->Read((uint32&)m_dwAccuracy);
     pcStream->Read(m_fE4);
-    pcStream->Read((uint32&)m_dwE8);
-    pcStream->Read((uint32&)m_dwEC);
+    pcStream->Read((uint32&)m_dwMinRange);
+    pcStream->Read((uint32&)m_dwRange);
     pcStream->Read((uint32&)m_dwF0);
     pcStream->Read(m_fF4);
     if ((uVer & 0xffff) >= 2)

@@ -3,10 +3,11 @@
 #ifndef DXSURFACE_HPP
 #define DXSURFACE_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../GfxCode/GfxColor.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "VarArray.hpp"
+#include "Rect.hpp"
+#include "GfxColor.hpp"
 #include <ddraw.h>
 
 // asserts whose text names members differently from here

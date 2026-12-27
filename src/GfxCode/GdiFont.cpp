@@ -1,7 +1,9 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GdiFont.cpp"
 // GDI font and text helper (original: D:\dv\aoa\src\GfxCode\GdiFont.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DxSurface.hpp"
 #include "GdiFont.hpp"
 
 // FUNCTION: 0x410300 ??4CStr@@QAEXABV0@@Z
@@ -10,7 +12,6 @@
 // FUNCTION: 0x50a250 ??0CGfx50a250@@QAE@XZ
 CGfx50a250::CGfx50a250()
 {
-    CStr cUnused; // the exe has an exception frame with nothing in it
     m_hFont = NULL;
     m_pcSurface = NULL;
     m_bRecreate = true;

@@ -13,28 +13,31 @@ CLoginUI::~CLoginUI()
     ::DeleteObject(m_hFont);
 }
 
+void CLoginUI::CreateFont(CWnd* pcParent)
+{
+    LOGFONT sFont;
+    CDC* pcDC = pcParent->GetDC();
+    sFont.lfHeight = -MulDiv(8, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY), 72);
+    sFont.lfWidth = 0;
+    sFont.lfCharSet = ANSI_CHARSET;
+    sFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
+    sFont.lfEscapement = 0;
+    strcpy(sFont.lfFaceName, "Arial");
+    sFont.lfItalic = 0;
+    sFont.lfStrikeOut = 0;
+    sFont.lfUnderline = 0;
+    sFont.lfOrientation = 0;
+    sFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
+    sFont.lfPitchAndFamily = DEFAULT_PITCH;
+    sFont.lfQuality = DEFAULT_QUALITY;
+    sFont.lfWeight = FW_NORMAL;
+    m_hFont = ::CreateFontIndirect(&sFont);
+}
+
 // FUNCTION: 0x407760
 void CLoginUI::Create(int iWidth, CWnd* pcParent)
 {
-    {
-        LOGFONT sFont;
-        CDC* pcDC = pcParent->GetDC();
-        sFont.lfHeight = -MulDiv(8, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY), 72);
-        sFont.lfWidth = 0;
-        sFont.lfCharSet = ANSI_CHARSET;
-        sFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-        sFont.lfEscapement = 0;
-        strcpy(sFont.lfFaceName, "Arial");
-        sFont.lfItalic = 0;
-        sFont.lfStrikeOut = 0;
-        sFont.lfUnderline = 0;
-        sFont.lfOrientation = 0;
-        sFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
-        sFont.lfPitchAndFamily = DEFAULT_PITCH;
-        sFont.lfQuality = DEFAULT_QUALITY;
-        sFont.lfWeight = FW_NORMAL;
-        m_hFont = ::CreateFontIndirect(&sFont);
-    }
+    CreateFont(pcParent);
 
     CWnd* pcWnd = pcParent->GetWindow(GW_CHILD);
     TEXTMETRIC sMetric;
@@ -67,4 +70,11 @@ void CLoginUI::Create(int iWidth, CWnd* pcParent)
         pcWnd->SetWindowPos(NULL, sNew.x, sNew.y, iW, iH, SWP_NOZORDER);
         pcWnd->SendMessage(WM_SETFONT, (WPARAM)m_hFont, TRUE);
     }
+}
+
+// Folded with 0x4c99b0 in the exe.
+CLoginUI::CLoginUI()
+{
+    m_hFont = NULL;
+    m_fScaleX = 0;
 }

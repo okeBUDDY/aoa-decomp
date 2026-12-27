@@ -4,7 +4,7 @@
 #define AOA_SOUND_HPP
 
 #include <stdio.h>
-#include "../Xaudio/XaudioPlayer.h"
+#include "XaudioPlayer.h"
 
 class CDataHdlr;
 class CSoundNames;
@@ -112,6 +112,6 @@ public:
     int          m_iLayer;                          // +0x294 the one to play next, or -1
     DWORD        m_dwUnk298;                        // +0x298
 };
-extern CSound* g_pSound;                // 0x5e34f0
+extern CSound* g_pcSound;                // 0x5e34f0
 
 #endif

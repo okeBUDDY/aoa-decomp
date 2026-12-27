@@ -7,9 +7,9 @@
 #ifndef DXWIN_HPP
 #define DXWIN_HPP
 
-#include "../GfxCode/WinDropList.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/IndexList.hpp"
+#include "WinDropList.hpp"
+#include "LinkList.hpp"
+#include "IndexList.hpp"
 #include "DxFVF.hpp"
 #include "DxTextInfo.hpp"
 
@@ -156,17 +156,7 @@ public:
         return NULL;
     }
     SLine* AddLine() { return m_cLines.AddNode()->m_pcItem; }
-    // the block for a font image, made if there is none
-    unsigned int GetBlock(unsigned long dwFrame)
-    {
-        for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++)
-            if (m_cBlocks[i].GetImage() == dwFrame)
-                return i;
-        unsigned int uBlock = m_cBlocks.AddNew(1);
-        m_cBlocks[uBlock].SetImage(dwFrame);
-        m_cBlocks[uBlock].Setup(true, true, false, 1);
-        return uBlock;
-    }
+    unsigned int GetBlock(unsigned long dwFrame);   // the block for a font image, made if there is none
 
     CDxTextMgr*            m_pcTextMgr;     // +0x00
     CDxImageMgr*           m_pcImageMgr;    // +0x04
@@ -323,7 +313,9 @@ class CDxEditBox : public CWinTextBox, public IWinNotify        // 0x22c bytes
 public:
     CDxEditBox();                                   // 0x526f80
     // implicit dtor (0x4622c0)
+    virtual void OnCursor(int iPos);                // slot 10 0x4010f0 (folded)
     virtual void OnText(CStr* pcText);              // slot 11 0x527280
+    virtual void OnEnter();                         // slot 12 0x448020 (folded)
 
     // IWinNotify, for the box itself
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);   // 0x527180

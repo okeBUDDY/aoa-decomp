@@ -1,7 +1,7 @@
 // DirectDraw structures and error codes as text for the log (DirectXCode,
 // 0x563530-0x564dbf; no assert names the file).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "DxErrorString.hpp"
 
 #define TEXT_ROOM       0x1000
@@ -38,6 +38,47 @@ const char* DxDriverString(CStr* pcText, const DDDEVICEIDENTIFIER2* psId)
         wBuild);
     pcText->Format("%s VenderID(0x%x) DeviceID(%x) SubSysID(0x%x) Revision(%x) WHQL(%x)\n", pcText->Str(),
         psId->dwVendorId, psId->dwDeviceId, psId->dwSubSysId, psId->dwRevision, psId->dwWHQLLevel);
+    return pcText->Str();
+}
+
+// The two for the older structures DDSURFACEDESC and DDSCAPS: nothing calls them, so the linker leaves them out. That the
+// original had them shows in the order of its texts: "ZBuffer(%d)" lies between those of DxSurfaceString, where only
+// DDSURFACEDESC has a depth, and the words of dwCaps lie in front of those of dwCaps2.
+const char* DxCapsString(CStr* pcText, const DDSCAPS* psCaps);
+
+const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC* psDesc)
+{
+    if (pcText->IsEmpty())
+        pcText->Reserve(TEXT_ROOM);
+    pcText->Empty();
+    *pcText = "";
+    if (psDesc->lpSurface)
+        pcText->Format("%s SurfacePointer(0x%.8X)", pcText->Str(), psDesc->lpSurface);
+    if (psDesc->dwFlags & (DDSD_HEIGHT | DDSD_WIDTH | DDSD_PITCH))
+        pcText->Format("%s size(%dx%d %d)", pcText->Str(), psDesc->dwWidth, psDesc->dwHeight, psDesc->lPitch);
+    if (psDesc->dwFlags & DDSD_REFRESHRATE)
+        pcText->Format("%s RefreshRate(%d)", pcText->Str(), psDesc->dwRefreshRate);
+    if (psDesc->dwFlags & DDSD_ZBUFFERBITDEPTH)
+        pcText->Format("%s ZBuffer(%d)", pcText->Str(), psDesc->dwZBufferBitDepth);
+    if (psDesc->dwFlags & DDSD_ALPHABITDEPTH)
+        pcText->Format("%s AlphaBitDepth(%d)", pcText->Str(), psDesc->dwAlphaBitDepth);
+    if (psDesc->dwFlags & DDSD_BACKBUFFERCOUNT)
+        pcText->Format("%s BackBufferCount(%d)", pcText->Str(), psDesc->dwBackBufferCount);
+    if (psDesc->dwFlags & DDSD_MIPMAPCOUNT)
+        pcText->Format("%s MipMapCount(%d)", pcText->Str(), psDesc->dwMipMapCount);
+    CStr cPart;
+    if (psDesc->dwFlags & DDSD_PIXELFORMAT)
+        pcText->Format("%s PixelFormat(%s)", pcText->Str(), DxFormatString(&cPart, &psDesc->ddpfPixelFormat));
+    if (psDesc->dwFlags & DDSD_CAPS)
+        pcText->Format("%s Caps(%s)", pcText->Str(), DxCapsString(&cPart, &psDesc->ddsCaps));
+    if (psDesc->dwFlags & DDSD_CKDESTBLT)
+        pcText->Format("%s %s", pcText->Str(), "DDSD_CKDESTBLT");
+    if (psDesc->dwFlags & DDSD_CKDESTOVERLAY)
+        pcText->Format("%s %s", pcText->Str(), "DDSD_CKDESTOVERLAY");
+    if (psDesc->dwFlags & DDSD_CKSRCBLT)
+        pcText->Format("%s %s", pcText->Str(), "DDSD_CKSRCBLT");
+    if (psDesc->dwFlags & DDSD_CKSRCOVERLAY)
+        pcText->Format("%s %s", pcText->Str(), "DDSD_CKSRCOVERLAY");
     return pcText->Str();
 }
 
@@ -111,6 +152,59 @@ const char* DxFormatString(CStr* pcText, const DDPIXELFORMAT* psFormat)
             CountBits(psFormat->dwYBitMask), CountBits(psFormat->dwUBitMask), CountBits(psFormat->dwVBitMask));
     if (psFormat->dwFlags & DDPF_ZBUFFER)
         pcText->Format("%s ZBuffer(%d)", pcText->Str(), psFormat->dwZBufferBitDepth);
+    return pcText->Str();
+}
+
+const char* DxCapsString(CStr* pcText, const DDSCAPS* psCaps)
+{
+    if (pcText->IsEmpty())
+        pcText->Reserve(TEXT_ROOM);
+    pcText->Empty();
+    *pcText = "";
+    if (psCaps->dwCaps & DDSCAPS_3DDEVICE)
+        AddWord(pcText, "3DDEVICE");
+    if (psCaps->dwCaps & DDSCAPS_ALLOCONLOAD)
+        pcText->Format("%s %s", pcText->Str(), "ALLOCONLOAD");
+    if (psCaps->dwCaps & DDSCAPS_ALPHA)
+        pcText->Format("%s %s", pcText->Str(), "ALPHA");
+    if (psCaps->dwCaps & DDSCAPS_BACKBUFFER)
+        pcText->Format("%s %s", pcText->Str(), "BACKBUFFER");
+    if (psCaps->dwCaps & DDSCAPS_COMPLEX)
+        pcText->Format("%s %s", pcText->Str(), "COMPLEX");
+    if (psCaps->dwCaps & DDSCAPS_FLIP)
+        pcText->Format("%s %s", pcText->Str(), "FLIP");
+    if (psCaps->dwCaps & DDSCAPS_FRONTBUFFER)
+        pcText->Format("%s %s", pcText->Str(), "FRONTBUFFER");
+    if (psCaps->dwCaps & DDSCAPS_HWCODEC)
+        pcText->Format("%s %s", pcText->Str(), "HWCODEC");
+    if (psCaps->dwCaps & DDSCAPS_LIVEVIDEO)
+        pcText->Format("%s %s", pcText->Str(), "LIVEVIDEO");
+    if (psCaps->dwCaps & DDSCAPS_MIPMAP)
+        pcText->Format("%s %s", pcText->Str(), "MIPMAP");
+    if (psCaps->dwCaps & DDSCAPS_MODEX)
+        pcText->Format("%s %s", pcText->Str(), "MODEX");
+    if (psCaps->dwCaps & DDSCAPS_OFFSCREENPLAIN)
+        pcText->Format("%s %s", pcText->Str(), "OFFSCREENPLAIN");
+    if (psCaps->dwCaps & DDSCAPS_OVERLAY)
+        pcText->Format("%s %s", pcText->Str(), "OVERLAY");
+    if (psCaps->dwCaps & DDSCAPS_OWNDC)
+        pcText->Format("%s %s", pcText->Str(), "OWNDC");
+    if (psCaps->dwCaps & DDSCAPS_PALETTE)
+        pcText->Format("%s %s", pcText->Str(), "PALETTE");
+    if (psCaps->dwCaps & DDSCAPS_PRIMARYSURFACE)
+        pcText->Format("%s %s", pcText->Str(), "PRIMARYSURFACE");
+    if (psCaps->dwCaps & DDSCAPS_SYSTEMMEMORY)
+        pcText->Format("%s %s", pcText->Str(), "SYSTEMMEMORY");
+    if (psCaps->dwCaps & DDSCAPS_TEXTURE)
+        pcText->Format("%s %s", pcText->Str(), "TEXTURE");
+    if (psCaps->dwCaps & DDSCAPS_VIDEOMEMORY)
+        pcText->Format("%s %s", pcText->Str(), "VIDEOMEMORY");
+    if (psCaps->dwCaps & DDSCAPS_VISIBLE)
+        pcText->Format("%s %s", pcText->Str(), "VISIBLE");
+    if (psCaps->dwCaps & DDSCAPS_WRITEONLY)
+        pcText->Format("%s %s", pcText->Str(), "WRITEONLY");
+    if (psCaps->dwCaps & DDSCAPS_ZBUFFER)
+        pcText->Format("%s %s", pcText->Str(), "ZBUFFER");
     return pcText->Str();
 }
 

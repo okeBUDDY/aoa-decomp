@@ -1,8 +1,9 @@
 // The window with the gamma slider (0x4e9fa0-0x4ea269).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "GammaWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../DirectXCode/DxGamma.hpp"
+#include "Dx7Api.hpp"
+#include "DxGamma.hpp"
 
 #define ROUND(val) ((int)((val) >= 0.0f ? (val) + 0.5 : (val) - 0.5))
 
@@ -28,14 +29,11 @@ CGammaWin::~CGammaWin()
 {
 }
 
-// the original calls the base here instead of expanding it
-#pragma inline_depth(0)
 // FUNCTION: 0x4ea110 ?ClearDirty@CGammaWin@@UAE_NXZ
 bool CGammaWin::ClearDirty()
 {
     return CGfxWinBase::ClearDirty();
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x4ea120 ?SetGfxEngine@CGammaWin@@UAEXPAX@Z
 void CGammaWin::SetGfxEngine(void* pcGfxEngine)

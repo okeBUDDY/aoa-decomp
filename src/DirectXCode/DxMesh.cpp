@@ -1,4 +1,6 @@
-#include "../AoAClientCode/StdAfx.h"
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "DxMesh.hpp"
 
 int CDxMeshMgr::s_iNextName = 1;
@@ -97,7 +99,7 @@ CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther)
 // FUNCTION: 0x536ae0 ?SetMgr@CDxMesh@@QAEXPAVCDxMeshMgr@@@Z
 void CDxMesh::SetMgr(CDxMeshMgr* pcMgr)
 {
-#line 144 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
+#line 144
     AOA_ASSERT(pcMgr);
     AOA_ASSERT(m_pcMgr == NULL);
     m_pcMgr = pcMgr;
@@ -185,7 +187,7 @@ void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
 // FUNCTION: 0x536e80 ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z
 unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFlipV, bool bReplace)
 {
-#line 250 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
+#line 250
     AOA_ASSERT(rcVertexList.GetCount() > 0);
 #line 252
     AOA_ASSERT(GetFlags());
@@ -285,7 +287,7 @@ void CDxMesh::MakeFaceLines()
         MakeFaceCenters();
         for (unsigned int i = 0; i < uIndices; i++)
             puiIndexData[i] = (WORD)i;
-        float fLength = (pcBase->m_cBox.m_fRadius * 0.1f) + 10.0f;
+        float fLength = (pcBase->m_cBox.m_fRadius / 10.0f) + 10.0f;
         for (unsigned int uFace = 0; uFace < pcBase->m_cPlanes.GetCount(); uFace++)
         {
             CVector* pvCenter = &m_cFaceCenters[uFace];
@@ -344,7 +346,7 @@ void CDxMesh::MakeVertexLines()
         AOA_ASSERT(puiIndexData);
         for (unsigned int i = 0; i < uIndices; i++, puiIndexData++)
             *puiIndexData = (WORD)i;
-        float fLength = pcBase->m_cBox.m_fRadius * 0.1f + 10.0f;
+        float fLength = pcBase->m_cBox.m_fRadius / 10.0f + 10.0f;
         for (unsigned int uVertex = 0; uVertex < pcBase->m_cVertices.GetCount(); uVertex++)
         {
             unsigned int uFirst = uVertex << 1;
@@ -365,7 +367,7 @@ void CDxMesh::MakeVertexLines()
 void CDxMesh::SetMaterial(CGfxMat* pcMat)
 {
     RemoveMaterial();
-    m_pcMat = g_pDx7Api->m_pcMatMgr->Add(pcMat->m_cName);
+    m_pcMat = g_pcGfx->m_pcMatMgr->Add(pcMat->m_cName);
     m_pcMat->SetDiffuse(pcMat->m_sData.m_sColor16);
     m_pcMat->SetAmbient(pcMat->m_sData.m_sColor12);
     m_pcMat->SetGlow(pcMat->m_sData.m_wAmount10);
@@ -384,7 +386,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DW
         pcMesh = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
     if (m_pcMat)
         m_pcMat->Use(false);
-    CDxStageStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cStageStates;
+    CDxStageStates* pcStates = &g_pcGfx->m_c3DSurface.m_cStageStates;
     if (pcMesh && m_bUseTextures)
     {
         Select(0);
@@ -451,7 +453,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DW
         if (m_bShown && GetVertexCount() != 0)
             Draw(piDevice, dwFlags);
         if (m_cFaceLines.m_bShown || m_cVertexLines.m_bShown)
-            g_pDx7Api->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
+            g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
         if (m_cFaceLines.m_bShown && m_cFaceLines.GetVertexCount() != 0)
             m_cFaceLines.Draw(piDevice, 0);
         if (m_cVertexLines.m_bShown && m_cVertexLines.GetVertexCount() != 0)
@@ -469,7 +471,7 @@ void CDxMesh::SetGfxItem(CGfxItemBase* pcItem)
 // FUNCTION: 0x537e50 ?Build@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
 void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
 {
-#line 760 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
+#line 760
     AOA_ASSERT(GetLinkByData( CGfxItemBase::ceLinkGfxItemBase ) == NULL);
     m_ePrimType = D3DPT_TRIANGLELIST;
     if (bSetFormat)
@@ -500,7 +502,7 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
         MakeFaceLines();
     if (m_cVertexLines.m_bShown)
         MakeVertexLines();
-    D3DDEVICEDESC7* psDevice = g_pDx7Api->m_c3DDevices.GetCurrent();
+    D3DDEVICEDESC7* psDevice = g_pcGfx->m_c3DDevices.GetCurrent();
     for (unsigned int uStage = 0; uStage < 3; uStage++)
     {
         CMeshStates& rcStates = pcMesh->m_pcActiveRenderConfig->m_cStageStates[uStage];
@@ -628,6 +630,10 @@ CDxMeshMgr::CDxMeshMgr()
     m_pcCurrent = NULL;
 }
 
+CDxMeshMgr::~CDxMeshMgr()
+{
+}
+
 // FUNCTION: 0x5386e0 ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@XZ
 CDxMesh* CDxMeshMgr::Add()
 {
@@ -658,7 +664,7 @@ CDxMesh* CDxMeshMgr::Add(const CStr& rcName, bool bShare)
 // FUNCTION: 0x538980 ?Remove@CDxMeshMgr@@QAEXPAVCDxMesh@@PAVCLifeLinker@@@Z
 void CDxMeshMgr::Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser)
 {
-#line 1137 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMesh.cpp"
+#line 1137
     AOA_ASSERT(pcDxMesh->m_pcMgr == this);
     for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
@@ -745,7 +751,7 @@ void CDxMeshMgr::SortByTexture()
 // FUNCTION: 0x538ef0 ?Draw@CDxMeshMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice)
 {
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CDxMesh* pcMesh = pcNode->m_pcItem;

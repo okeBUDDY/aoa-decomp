@@ -7,8 +7,8 @@
 #define D3D_OVERLOADS
 #endif
 #include <d3d.h>
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
+#include "VarArray.hpp"
+#include "GfxMatrix.hpp"
 
 struct SShipState;                                  // AoAGame.h
 

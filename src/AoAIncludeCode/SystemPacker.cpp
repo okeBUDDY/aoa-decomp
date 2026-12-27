@@ -1,16 +1,17 @@
 // CClientCommF88: packs and unpacks position updates (0x495ec0-0x4984ad). Its log
 // text calls it CSystemPacker; the original file name is not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/Random.hpp"
-#include "../AoAClientCode/ClientComm.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "Random.hpp"
+#include "ClientComm.h"
+#include "AoAGame.h"
+#include "AoA_ShipSystem.hpp"
+#include "GunSystemData.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
-extern CRandom* g_pRandom;              // 0x5e34ec
+extern CTimer* g_pcTime;                // 0x5e350c
+extern CRandom* g_pcRandom;              // 0x5e34ec
 
 // FUNCTION: 0x495ec0 ?Reset@SNetFireState@@QAEXXZ
 void SNetFireState::Reset()
@@ -33,15 +34,15 @@ CClientCommF88::~CClientCommF88()
 }
 
 // The state being packed into, and how often its parts may be sent.
-static SNetFireState* g_psSent;         // 0x5e3b30
-static DWORD* g_pdwIntervals;           // 0x5e3b34
+static SNetFireState* g_psSent = NULL;  // 0x5e3b30
+static DWORD* g_pdwIntervals = NULL;    // 0x5e3b34
 
 // Whether part i may be sent now; if so its next time is set and it is counted.
 static inline bool IsDue(int i)
 {
-    if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pTimer->m_dwNow)
+    if (g_pdwIntervals[i] != 1 && g_psSent->m_adwNext[i] < g_pcTime->m_dwNow)
     {
-        DWORD dwNow = g_pTimer->m_dwNow;
+        DWORD dwNow = g_pcTime->m_dwNow;
         g_psSent->m_adwNext[i] = dwNow + g_pdwIntervals[i];
         g_psSent->m_adwSent[i]++;
         return true;
@@ -133,7 +134,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 *(short*)pbOut = iZ;
                 pbOut += 2;
             }
-            else if (uX || uY || uZ || g_pRandom->RandInt(1, 10) == 10)
+            else if (uX || uY || uZ || g_pcRandom->RandInt(1, 10) == 10)
             {
                 *pdwFlags |= 0x1;
                 g_psSent->m_adwSent[UPDATE_VELOCITY]--;
@@ -180,7 +181,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                     *(short*)pbOut = iZ;
                     pbOut += 2;
                 }
-                else if (uX || uY || uZ || g_pRandom->RandInt(1, 10) == 10)
+                else if (uX || uY || uZ || g_pcRandom->RandInt(1, 10) == 10)
                 {
                     *pdwFlags |= 0x8;
                     g_psSent->m_adwSent[UPDATE_UNKE8]--;
@@ -228,7 +229,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                     *(short*)pbOut = iZ;
                     pbOut += 2;
                 }
-                else if (uX || uY || uZ || g_pRandom->RandInt(1, 10) == 10)
+                else if (uX || uY || uZ || g_pcRandom->RandInt(1, 10) == 10)
                 {
                     *pdwFlags |= 0x40000;
                     g_psSent->m_adwSent[UPDATE_UNK60]--;
@@ -279,7 +280,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
             *(WORD*)pbOut = (WORD)psState->m_dwControls & 0xfffd;
             pbOut += 2;
         }
-        else if (psState->m_dwControls != g_psSent->m_dwControls || g_pRandom->RandInt(1, 10) == 10)
+        else if (psState->m_dwControls != g_psSent->m_dwControls || g_pcRandom->RandInt(1, 10) == 10)
         {
             *pdwFlags |= 0x400;
             *(DWORD*)pbOut = psState->m_dwControls & ~2;
@@ -500,14 +501,14 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     {
         START_MORE();
         *pdwFlags |= 0x1;
-        for (i = 0; i < g_pGame->m_pcArena->m_ucEntries; i++)
+        for (i = 0; i < g_pcWorld->m_pcArena->m_ucEntries; i++)
         {
-            *(DWORD*)pbOut = g_pGame->m_pcArena->m_pdwWindowTarget[(BYTE)i];
+            *(DWORD*)pbOut = g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)i];
             pbOut += 4;
-            CGameShip* pcTarget = g_pGame->m_pcArena->GetEntry(i);
+            CGameShip* pcTarget = g_pcWorld->m_pcArena->GetEntry(i);
             if (pcTarget)
             {
-                if (i == (BYTE)g_pGame->m_pcArena->m_cWindow)
+                if (i == (BYTE)g_pcWorld->m_pcArena->m_cWindow)
                     *pbOut = pcTarget->GetWindowSlot() | 0x80;
                 else
                     *pbOut = pcTarget->GetWindowSlot();
@@ -531,7 +532,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
             *pbOut++ = psData->m_pcHitLog->m_acGuns[i];
             *pbOut++ = psData->m_pcHitLog->m_abHits[i];
         }
-        g_pGame->m_pcHitLog->Clear();
+        g_pcWorld->m_pcHitLog->Clear();
     }
     if (psData->m_psStatus)
     {
@@ -638,16 +639,16 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
         {
             START_MORE();
             int j = 0;
-            for (i = 1; i < g_pGame->m_ucGameType; i++)
-                if (g_pGame->m_acSelf[i].m_iWindowMode == 5)
+            for (i = 1; i < g_pcWorld->m_ucGameType; i++)
+                if (g_pcWorld->m_acSelf[i].m_iWindowMode == 5)
                     j++;
             if (j)
             {
                 *pdwFlags |= 0x800;
                 *pbOut++ = j;
-                for (i = 1; i < g_pGame->m_ucGameType; i++)
+                for (i = 1; i < g_pcWorld->m_ucGameType; i++)
                 {
-                    if (g_pGame->m_acSelf[i].m_iWindowMode == 5)
+                    if (g_pcWorld->m_acSelf[i].m_iWindowMode == 5)
                     {
                         *pbOut++ = i;
                         j--;
@@ -900,7 +901,7 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
         {
             unsigned int uGun = *(WORD*)pbData;
             pbData += 2;
-            float fRate = *pbData * 0.1f;
+            float fRate = *pbData / 10.0f;
             if (pcShip->m_pcSystems)
             {
                 CGunShipSystem* pcGun = (CGunShipSystem*)pcShip->m_pcSystems->FindGunById(uGun, m_pdwBuffer[uGun]);
@@ -944,7 +945,7 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
                     ucShare &= 0x7f;
                     psTargets->m_dwTarget = psTargets->m_adwIds[i];
                 }
-                CGameSelf* pcSelf = g_pGame->FindSelfByNetId(psTargets->m_adwIds[i]);
+                CGameSelf* pcSelf = g_pcWorld->FindSelfByNetId(psTargets->m_adwIds[i]);
                 if (pcSelf)
                     psTargets->m_adwShares[(BYTE)pcSelf->m_dwNetId] = ucShare;
             }

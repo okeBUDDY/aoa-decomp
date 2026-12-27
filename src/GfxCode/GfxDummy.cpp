@@ -1,9 +1,21 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
 // Placeholder items (original: D:\dv\aoa\src\GfxCode\GfxDummy.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxDummy.hpp"
+
+// Lists of states copy with memcpy from the start (compare SquadMgr.hpp).
+inline CVarArray<SDummyState>::CVarArray()
+{
+    m_uCount = 0;
+    m_uFree = 0;
+    m_uGrowBy = 2;
+    m_pacList = NULL;
+    m_bSimpleCopy = true;
+}
 
 // Mark and version of the stored form (placeholder names).
 #define GFXDUMMY_DATAID     0x56356887
@@ -99,7 +111,7 @@ void CGfxDummy::Read(CDataStream& rcStream)
     rcStream.Skip(sizeof(uint32));
     uint32 uVersion;
     rcStream.Read(uVersion);
-#line 416 "D:\\dv\\aoa\\src\\GfxCode\\GfxDummy.cpp"
+#line 416
     if ((uVersion & 0xffff0000) != 0x10000)
         AOA_ASSERT(false);
     uint32 uMinor = uVersion & 0xffff;
@@ -153,6 +165,10 @@ void CGfxDummy::SetShape(DWORD dwShape)
 {
     m_dwShape = dwShape;
     OnBoxChanged(m_cBox);
+}
+
+void CGfxDummy::OnBoxChanged(CGfxBox& rcBox)
+{
 }
 
 // where it was hit, and the normal there in the dummy's own axes

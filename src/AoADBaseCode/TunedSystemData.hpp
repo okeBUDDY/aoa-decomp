@@ -3,7 +3,7 @@
 #define TUNEDSYSTEMDATA_HPP
 
 #include "AoA_ShipSystem.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "DataStream.hpp"
 
 class CTunedShipSystem : public CShipSystem
 {
@@ -17,20 +17,23 @@ public:
     void SetKind(int iKind);
 
     // read through accessors: callers copy them with fld/fstp
-    float GetD4() const { return m_fD4; }
-    float GetD8() const { return m_fD8; }
+    float GetCracking() const { return m_fCracking; }
+    float GetDeharm() const { return m_fDeharm; }
+    DWORD GetRange() const { return m_dwRange; }
+    void SetCracking(float f) { m_fCracking = f; }
+    void SetDeharm(float f) { m_fDeharm = f; }
     DWORD GetDC() const { return m_dwDC; }      // how long a missile lives
     DWORD GetFC() const { return m_dwFC; }      // what sets a torpedo's fuse
     float GetF4() const { return m_fF4; }
     int GetKind() const { return m_iKind; }
 
-    float m_fD4;                // +0xd4
-    float m_fD8;                // +0xd8
+    float m_fCracking;          // +0xd4 its damage (names from a log text)
+    float m_fDeharm;            // +0xd8
     DWORD m_dwDC;               // +0xdc
-    DWORD m_dwE0;               // +0xe0
+    DWORD m_dwAccuracy;         // +0xe0 percent, how well the missile flies (placeholder name)
     float m_fE4;                // +0xe4
-    DWORD m_dwE8;               // +0xe8
-    DWORD m_dwEC;               // +0xec
+    DWORD m_dwMinRange;         // +0xe8 not fired at anything nearer (placeholder name)
+    DWORD m_dwRange;            // +0xec how near it has to be to go off (placeholder name)
     DWORD m_dwF0;               // +0xf0
     float m_fF4;                // +0xf4
     DWORD m_dwF8;               // +0xf8

@@ -1,14 +1,13 @@
 // The object database (D:\dv\aoa\Src\AoADBaseCode\AoA_ObjDBase.cpp): named objects,
 // ship types, ship systems and missions, loaded from data files when they are
 // first asked for. The class name is a placeholder.
-#include "../AoAClientCode/StdAfx.h"
-#define LINKLIST_DEFINE_ADDID
-#define LINKLIST_DEFINE_FIND
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "ResMgr.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../GfxCode/GfxObj.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoADBaseCode/AoA_MissionData.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "AoA_MissionData.hpp"
 #include "AoA_Notify.hpp"
 
 // FUNCTION: 0x4cde40
@@ -18,6 +17,10 @@ CResMgr g_cResMgr;              // 0x5e4200
 static unsigned int s_uNextId = 1;      // 0x5da2a0
 
 // FUNCTION: 0x4cde70 ??1SOdbRecord@@QAE@XZ
+SOdbRecord::~SOdbRecord()
+{
+    Clear();
+}
 
 // FUNCTION: 0x4cdee0 ?Clear@SOdbRecord@@QAEXXZ
 void SOdbRecord::Clear()
@@ -56,6 +59,40 @@ void SOdbRecord::Clear()
         AOA_ASSERT(pcVoidUnionPtr == NULL);
     }
     m_iType = 0;
+}
+
+// The counterpart of Read. The linker dropped it since nothing calls it; only its
+// texts are left in the exe, in front of those of Read. The type's name is written in
+// one place behind the four texts, the rest is taken from Read.
+void SOdbRecord::Write(CDataStream& rcStream)
+{
+    const char* pcType;
+
+    switch (m_iType)
+    {
+    case ODBTYPE_SCENEOBJ:   pcType = "Sco"; break;
+    case ODBTYPE_GFXOBJ:     pcType = "Gob"; break;
+    case ODBTYPE_SHIPSYSTEM: pcType = "Shs"; break;
+    case ODBTYPE_MISSION:    pcType = "Msn"; break;
+    default:                 return;
+    }
+    rcStream.WriteString(pcType);
+    switch (m_iType)
+    {
+    case ODBTYPE_SCENEOBJ:
+        m_pcSceneObj->Write(rcStream);
+        break;
+    case ODBTYPE_GFXOBJ:
+        m_pcGfxObj->Write(rcStream);
+        break;
+    case ODBTYPE_SHIPSYSTEM:
+        rcStream.Write((uint32)m_pcSystem->m_iType);
+        m_pcSystem->Write(&rcStream);
+        break;
+    case ODBTYPE_MISSION:
+        m_pcMission->Write(rcStream);
+        break;
+    }
 }
 
 // FUNCTION: 0x4cdf80 ?Read@SOdbRecord@@QAEXAAVCDataStream@@@Z
@@ -205,6 +242,15 @@ int CResMgr::GetType(CStr& rcName)
     return iType;
 }
 
+// Gives rcName the extension szExt.
+void CResMgr::SetExt(CStr& rcName, const char* szExt)
+{
+#line 460
+    AOA_ASSERT(szExt);
+    GetType(rcName);
+    AddExt(rcName, szExt);
+}
+
 // FUNCTION: 0x4ceb20 ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@VCStr@@@Z
 CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
 {
@@ -282,7 +328,7 @@ void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase)
                 unsigned int uSize = 0;
                 char* pcData = pcDataHdlr->GetEntry(i, &uSize);
                 CDataStream cStream;
-                cStream.ReplaceBuffer(pcData, uSize);
+                cStream.SetBuffer(pcData, uSize);
                 psRecord = AddRecord(false, ODBTYPE_SCENEOBJ, 0, cName);
                 psRecord->Read(cStream);
             }
@@ -314,7 +360,7 @@ SObjTypeRec* CResMgr::FindObjType(const char* pcName)
             if (pcData)
             {
                 CDataStream cStream;
-                cStream.Replace(pcData, uSize);
+                cStream.SetBuffer(pcData, uSize);
                 psRecord->Read(cStream);
             }
         }
@@ -356,7 +402,7 @@ void* CResMgr::Load(const char* pcName)
             if (pcData)
             {
                 CDataStream cStream;
-                cStream.Replace(pcData, uSize);
+                cStream.SetBuffer(pcData, uSize);
                 psRecord->Read(cStream);
             }
         }
@@ -384,7 +430,7 @@ CShipSystem* CResMgr::FindSystem(const char* pcName)
             if (pcData)
             {
                 CDataStream cStream;
-                cStream.Replace(pcData, uSize);
+                cStream.SetBuffer(pcData, uSize);
                 psRecord->Read(cStream);
             }
         }

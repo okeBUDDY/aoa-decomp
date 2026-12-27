@@ -55,7 +55,7 @@ bool CStr::Compare(const char* pcStr, bool bCaseSensitive)
             return true;
         return false;
     }
-    if (_stricmp(m_pcStr, pcStr) == 0)
+    if (strcmpi(m_pcStr, pcStr) == 0)
         return true;
     return false;
 }

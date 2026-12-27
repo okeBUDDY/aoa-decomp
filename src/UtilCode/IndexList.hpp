@@ -17,12 +17,7 @@ public:
         m_cFree.SetGrowBy(32);
         m_uCurrent = (unsigned int)-1;
     }
-    ~CIndexList()
-    {
-        for (unsigned int i = 0; i < m_cPtrList.GetCount(); i++)
-            if (m_cPtrList[i] != NULL)
-                delete m_cPtrList[i];
-    }
+    ~CIndexList();
 
     T* GetSlot(unsigned int uSlot) const { return m_cPtrList.m_pacList[uSlot]; }
     // copies of the other list's objects (0x456930); the ones here are not deleted
@@ -55,24 +50,7 @@ public:
     }
 
     // makes an object, with bAtEnd in a new place; its place goes to puSlot
-    T* AddNew(unsigned int* puSlot, bool bAtEnd = false)
-    {
-        DWORD uSlot;
-        if (!bAtEnd && m_cFree.m_uCount != 0)
-        {
-            unsigned int uLast = m_cFree.m_uCount - 1;
-            uSlot = m_cFree[uLast];
-            m_cFree.Remove(uLast, uLast);
-        }
-        else
-        {
-            uSlot = m_cPtrList.Add((T*)NULL);
-        }
-        m_cPtrList[uSlot] = new T;
-        if (puSlot != NULL)
-            *puSlot = uSlot;
-        return m_cPtrList[uSlot];
-    }
+    T* AddNew(unsigned int* puSlot, bool bAtEnd = false);
     T* Get(unsigned int uId)
     {
         if (uId - 1 < m_cPtrList.m_uCount)
@@ -92,23 +70,7 @@ public:
     // the object in a place that is in use
     T*& operator[](unsigned int uSlot) { return m_cPtrList[uSlot]; }
     // the object in place uSlot, made if there is none; the places skipped are free
-    T* MakeAt(unsigned int uSlot)
-    {
-        if (m_cPtrList.m_uCount <= uSlot)
-        {
-            unsigned int uOld = m_cPtrList.m_uCount;
-            m_cPtrList.Add(uSlot - uOld + 1, NULL);
-            for (DWORD i = uOld; i < uSlot; i++)
-            {
-                m_cPtrList[i] = NULL;
-                m_cFree.Add(i);
-            }
-        }
-        else if (m_cPtrList[uSlot])
-            return m_cPtrList[uSlot];
-        m_cPtrList[uSlot] = new T;
-        return m_cPtrList[uSlot];
-    }
+    T* MakeAt(unsigned int uSlot);
     // whether there is an object in the place
     bool IsUsed(unsigned int uSlot) { return uSlot < m_cPtrList.GetCount() && m_cPtrList.m_pacList[uSlot]; }
     void PutFree(const DWORD& uSlot) { m_cFree.Add(uSlot); }
@@ -127,37 +89,90 @@ public:
         m_uCurrent = (unsigned int)-1;
         return GetNext();
     }
-    T* GetNext()
-    {
-        for (unsigned int i = m_uCurrent + 1; i < m_cPtrList.m_uCount; i++)
-        {
-            if (m_cPtrList[i] != NULL)
-            {
-                m_uCurrent = i;
-                return m_cPtrList[i];
-            }
-        }
-        return NULL;
-    }
-    void DeleteAll()
-    {
-        for (unsigned int i = 0; i < m_cPtrList.m_uCount; i++)
-            if (m_cPtrList[i] != NULL)
-                delete m_cPtrList[i];
-        m_cPtrList.Remove(-1, -1);
-        m_cFree.Remove(-1, -1);
-        m_uCurrent = (unsigned int)-1;
-        if (m_bNoFirst)
-        {
-            T* pcNone = NULL;
-            m_cPtrList.Add(1, &pcNone);
-        }
-    }
+    T* GetNext();
+    void DeleteAll();
 
     CVarArray<T*>           m_cPtrList;       // +0x00
     CVarArray<DWORD>        m_cFree;        // +0x14 places without an object
     unsigned int            m_uCurrent;     // +0x28 where the walk is
     bool                    m_bNoFirst;     // +0x2c place 0 is never used
 };
+
+template <class T>
+CIndexList<T>::~CIndexList()
+{
+    for (unsigned int i = 0; i < m_cPtrList.GetCount(); i++)
+        if (m_cPtrList[i] != NULL)
+            delete m_cPtrList[i];
+}
+
+template <class T>
+T* CIndexList<T>::AddNew(unsigned int* puSlot, bool bAtEnd)
+{
+    DWORD uSlot;
+    if (!bAtEnd && m_cFree.m_uCount != 0)
+    {
+        unsigned int uLast = m_cFree.m_uCount - 1;
+        uSlot = m_cFree[uLast];
+        m_cFree.Remove(uLast, uLast);
+    }
+    else
+    {
+        uSlot = m_cPtrList.Add((T*)NULL);
+    }
+    m_cPtrList[uSlot] = new T;
+    if (puSlot != NULL)
+        *puSlot = uSlot;
+    return m_cPtrList[uSlot];
+}
+
+template <class T>
+T* CIndexList<T>::MakeAt(unsigned int uSlot)
+{
+    if (m_cPtrList.m_uCount <= uSlot)
+    {
+        unsigned int uOld = m_cPtrList.m_uCount;
+        m_cPtrList.Add(uSlot - uOld + 1, NULL);
+        for (DWORD i = uOld; i < uSlot; i++)
+        {
+            m_cPtrList[i] = NULL;
+            m_cFree.Add(i);
+        }
+    }
+    else if (m_cPtrList[uSlot])
+        return m_cPtrList[uSlot];
+    m_cPtrList[uSlot] = new T;
+    return m_cPtrList[uSlot];
+}
+
+template <class T>
+T* CIndexList<T>::GetNext()
+{
+    for (unsigned int i = m_uCurrent + 1; i < m_cPtrList.m_uCount; i++)
+    {
+        if (m_cPtrList[i] != NULL)
+        {
+            m_uCurrent = i;
+            return m_cPtrList[i];
+        }
+    }
+    return NULL;
+}
+
+template <class T>
+void CIndexList<T>::DeleteAll()
+{
+    for (unsigned int i = 0; i < m_cPtrList.m_uCount; i++)
+        if (m_cPtrList[i] != NULL)
+            delete m_cPtrList[i];
+    m_cPtrList.Remove(-1, -1);
+    m_cFree.Remove(-1, -1);
+    m_uCurrent = (unsigned int)-1;
+    if (m_bNoFirst)
+    {
+        T* pcNone = NULL;
+        m_cPtrList.Add(1, &pcNone);
+    }
+}
 
 #endif

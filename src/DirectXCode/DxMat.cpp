@@ -1,9 +1,11 @@
-#include "../AoAClientCode/StdAfx.h"
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMat.cpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "Dx7Api.hpp"
 #include "DxMat.hpp"
 
-unsigned int CDxMatMgr::s_uNextID;
-static CDxMat* g_pcUsedMat;                 // 0x607848 the device's material
+unsigned int CDxMatMgr::s_uNextID = 0;
+static CDxMat* g_pcUsedMat = NULL;          // 0x607848 the device's material
 
 // FUNCTION: 0x535ae0 ?SetColor@CDxMat@@UAEXPBUSGfxColor@@K@Z
 void CDxMat::SetColor(const SGfxColor* psColor, DWORD dwWhich)
@@ -29,12 +31,12 @@ void CDxMat::SetAmount(WORD wAmount, DWORD dwWhich)
     {
     case CGfxMat::ceAmount0c:
         m_bChanged = true;
-        m_sMat.power = wAmount * 0.01f;
+        m_sMat.power = wAmount / 100.0f;
         break;
     case CGfxMat::ceAmount10:
         {
             D3DMATERIAL7* psMat = &m_sMat;
-            float fAmount = wAmount * 0.01f;
+            float fAmount = wAmount / 100.0f;
             psMat->emissive.r = fAmount * psMat->diffuse.r;
             psMat->emissive.g = fAmount * psMat->diffuse.g;
             psMat->emissive.b = fAmount * psMat->diffuse.b;
@@ -48,11 +50,11 @@ void CDxMat::SetAmount(WORD wAmount, DWORD dwWhich)
 // FUNCTION: 0x535d10 ??1CDxMat@@QAE@XZ
 CDxMat::~CDxMat()
 {
-#line 41 "D:\\dv\\aoa\\Src\\DirectXCode\\DxMat.cpp"
+#line 41
     AOA_ASSERT(m_pcMgr == NULL);
 }
 
-inline void CDxMat::SetMgr(CDxMatMgr* pcMgr)
+void CDxMat::SetMgr(CDxMatMgr* pcMgr)
 {
 #line 50
     AOA_ASSERT(pcMgr);
@@ -60,7 +62,7 @@ inline void CDxMat::SetMgr(CDxMatMgr* pcMgr)
     m_pcMgr = pcMgr;
 }
 
-inline void CDxMat::ClearMgr(CDxMatMgr* pcMgr)
+void CDxMat::ClearMgr(CDxMatMgr* pcMgr)
 {
 #line 60
     AOA_ASSERT(m_pcMgr == pcMgr);
@@ -86,11 +88,11 @@ void CDxMat::Use(bool bForce)
 {
     if (m_bChanged || bForce || g_pcUsedMat != this)
     {
-        if (g_pDx7Api && g_pDx7Api->m_c3DSurface.m_pDevice)
+        if (g_pcGfx && g_pcGfx->m_c3DSurface.m_pDevice)
         {
             m_bChanged = false;
             g_pcUsedMat = this;
-            g_pDx7Api->m_c3DSurface.m_pDevice->SetMaterial(&m_sMat);
+            g_pcGfx->m_c3DSurface.m_pDevice->SetMaterial(&m_sMat);
         }
     }
 }

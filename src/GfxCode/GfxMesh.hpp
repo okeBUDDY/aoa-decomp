@@ -4,8 +4,8 @@
 #ifndef GFXMESH_HPP
 #define GFXMESH_HPP
 
-#include "../UtilCode/LinkList.hpp"
-#include "../DirectXCode/Dx3DSurface.hpp"
+#include "LinkList.hpp"
+#include "Dx3DSurface.hpp"
 #include "GfxItemBase.hpp"
 #include "GfxColor.hpp"
 #include "GfxMat.hpp"
@@ -69,13 +69,13 @@ struct SMeshFace
     // the indices are checked (asserts in FaceInfo.hpp)
     WORD GetVertex(unsigned int uIndex) const
     {
-#line 246 "D:\\dv\\aoa\\src\\GfxCode\\FaceInfo.hpp"
+#line 246 "..\\..\\Src\\GfxCode\\FaceInfo.hpp"
         AOA_ASSERT(uIndex < ceIndexINVALID);
         return m_awVertex[uIndex];
     }
     void SetVertex(unsigned int uIndex, WORD wVertex)
     {
-#line 253 "D:\\dv\\aoa\\src\\GfxCode\\FaceInfo.hpp"
+#line 253 "..\\..\\Src\\GfxCode\\FaceInfo.hpp"
         AOA_ASSERT(uIndex < ceIndexINVALID);
         m_awVertex[uIndex] = wVertex;
     }

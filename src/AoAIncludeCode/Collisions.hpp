@@ -2,9 +2,9 @@
 #ifndef COLLISIONS_HPP
 #define COLLISIONS_HPP
 
-#include "../UtilCode/PtrDList.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "PtrDList.hpp"
+#include "GfxMatrix.hpp"
+#include "AoAGame.h"
 
 // An object that takes part in collisions. Placeholder name.
 struct SCollisionObj
@@ -38,7 +38,7 @@ public:
     void DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, struct SGfxTouch* psTouch);   // 0x4b7280
     // off a station's shield (placeholder name)
     void DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal);  // 0x4b79a0
-    void OnObjectCreated(CGameObj* pcObject);                   // 0x4b5dc0
+    void OnObjectCreated(CGameShip* pcObject);                   // 0x4b5dc0
     void OnObjectGone(CGameShip* pcShip);                       // 0x4b6030 (placeholder name)
     void CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup);    // 0x4b7f30
     void CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp);          // 0x4b8230

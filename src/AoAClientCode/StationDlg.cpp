@@ -9,7 +9,7 @@ void __cdecl operator delete(void* pvMem) throw();
 #include "StationChildB.h"
 #include "ClientComm.h"
 #include "AoAClient.h"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+#include "PlayerLoginInfo.hpp"
 
 // FUNCTION: 0x408780
 CStationDlg::CStationDlg()
@@ -141,6 +141,70 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define LISTS_BACK_COLOR    RGB(75, 75, 75)
 #define LISTS_TEXT_COLOR    RGB(0, 255, 64)
 #define STATION_TIMER       0xabcd0001
+
+// FUNCTION: 0x408970
+// A click on one of the skin's lobby buttons switches page or opens a window.
+void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
+{
+    ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
+
+    ISkinObjectDisp* pServers;
+    ISkinObjectDisp* pOptions;
+    ISkinObjectDisp* pProfile;
+    ISkinObjectDisp* pSquads;
+    ISkinObjectDisp* pMissions;
+    ISkinObjectDisp* pMessages;
+    ISkinObjectDisp* pChat;
+
+    pForm->get_SkinObject(&pServers);
+    pServers->raw_FindObject(L"ServersButton", &pServers);
+    pForm->get_SkinObject(&pOptions);
+    pOptions->raw_FindObject(L"OptionsButton", &pOptions);
+    pForm->get_SkinObject(&pProfile);
+    pProfile->raw_FindObject(L"ProfileButton", &pProfile);
+    pForm->get_SkinObject(&pSquads);
+    pSquads->raw_FindObject(L"SquadsButton", &pSquads);
+    pForm->get_SkinObject(&pMissions);
+    pMissions->raw_FindObject(L"MissionsButton", &pMissions);
+    pForm->get_SkinObject(&pMessages);
+    pMessages->raw_FindObject(L"MessagesButton", &pMessages);
+    pForm->get_SkinObject(&pChat);
+    pChat->raw_FindObject(L"ChatButton", &pChat);
+
+    if (SkinObject == pServers)
+    {
+        ShowServersPage(SW_SHOW);
+        ShowOptionsPage(SW_HIDE);
+        ShowProfilePage(SW_HIDE);
+    }
+    if (SkinObject == pOptions)
+    {
+        ShowServersPage(SW_HIDE);
+        ShowOptionsPage(SW_SHOW);
+        ShowProfilePage(SW_HIDE);
+    }
+    if (SkinObject == pProfile)
+    {
+        ShowServersPage(SW_HIDE);
+        ShowOptionsPage(SW_HIDE);
+        ShowProfilePage(SW_SHOW);
+    }
+    if (SkinObject == pSquads)
+    {
+        HWND hHandles = GetDlgItem(IDC_HANDLE_LIST)->m_hWnd;
+        if (ListView_GetItemCount(hHandles))
+        {
+            m_pcChildB->Create(IDD_STATION_SQUADS, this);
+            m_pcChildB->ShowWindow(SW_SHOW);
+        }
+    }
+    if (SkinObject == pMissions)
+        MessageBox("Missions not yet implemented", "Ace of Angels");
+    if (SkinObject == pMessages)
+        SendDlgItemMessage(IDC_MESSAGES, BM_CLICK, 0, 0);
+    if (SkinObject == pChat)
+        m_pcChatDlg->ShowWindow(SW_SHOW);
+}
 
 // FUNCTION: 0x408960 ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
@@ -298,76 +362,12 @@ BOOL CStationDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x408970
-// A click on one of the skin's lobby buttons switches page or opens a window.
-void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
-{
-    ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
-
-    ISkinObjectDisp* pServers;
-    ISkinObjectDisp* pOptions;
-    ISkinObjectDisp* pProfile;
-    ISkinObjectDisp* pSquads;
-    ISkinObjectDisp* pMissions;
-    ISkinObjectDisp* pMessages;
-    ISkinObjectDisp* pChat;
-
-    pForm->get_SkinObject(&pServers);
-    pServers->raw_FindObject(L"ServersButton", &pServers);
-    pForm->get_SkinObject(&pOptions);
-    pOptions->raw_FindObject(L"OptionsButton", &pOptions);
-    pForm->get_SkinObject(&pProfile);
-    pProfile->raw_FindObject(L"ProfileButton", &pProfile);
-    pForm->get_SkinObject(&pSquads);
-    pSquads->raw_FindObject(L"SquadsButton", &pSquads);
-    pForm->get_SkinObject(&pMissions);
-    pMissions->raw_FindObject(L"MissionsButton", &pMissions);
-    pForm->get_SkinObject(&pMessages);
-    pMessages->raw_FindObject(L"MessagesButton", &pMessages);
-    pForm->get_SkinObject(&pChat);
-    pChat->raw_FindObject(L"ChatButton", &pChat);
-
-    if (SkinObject == pServers)
-    {
-        ShowServersPage(SW_SHOW);
-        ShowOptionsPage(SW_HIDE);
-        ShowProfilePage(SW_HIDE);
-    }
-    if (SkinObject == pOptions)
-    {
-        ShowServersPage(SW_HIDE);
-        ShowOptionsPage(SW_SHOW);
-        ShowProfilePage(SW_HIDE);
-    }
-    if (SkinObject == pProfile)
-    {
-        ShowServersPage(SW_HIDE);
-        ShowOptionsPage(SW_HIDE);
-        ShowProfilePage(SW_SHOW);
-    }
-    if (SkinObject == pSquads)
-    {
-        HWND hHandles = GetDlgItem(IDC_HANDLE_LIST)->m_hWnd;
-        if (ListView_GetItemCount(hHandles))
-        {
-            m_pcChildB->Create(IDD_STATION_SQUADS, this);
-            m_pcChildB->ShowWindow(SW_SHOW);
-        }
-    }
-    if (SkinObject == pMissions)
-        MessageBox("Missions not yet implemented", "Ace of Angels");
-    if (SkinObject == pMessages)
-        SendDlgItemMessage(IDC_MESSAGES, BM_CLICK, 0, 0);
-    if (SkinObject == pChat)
-        m_pcChatDlg->ShowWindow(SW_SHOW);
-}
-
 // FUNCTION: 0x40a370
 // The three list-mode tabs act as radio buttons: pick the mode, release the others.
 void CStationDlg::OnClickListMode0()
 {
-    if (g_pAOAStationDlg)
-        g_pAOAStationDlg->SetListMode(0);
+    if (g_pcAOAStationDlg)
+        g_pcAOAStationDlg->SetListMode(0);
     ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
     ISkinButtonPtr pMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
     pMode1->put_Pressed(0);
@@ -378,8 +378,8 @@ void CStationDlg::OnClickListMode0()
 // FUNCTION: 0x40a540
 void CStationDlg::OnClickListMode1()
 {
-    if (g_pAOAStationDlg)
-        g_pAOAStationDlg->SetListMode(1);
+    if (g_pcAOAStationDlg)
+        g_pcAOAStationDlg->SetListMode(1);
     ISkinButtonPtr pMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
     pMode0->put_Enabled(0);
     ISkinButtonPtr pMode3 = GetDlgItem(IDC_SKIN_LIST_MODE3)->GetControlUnknown();
@@ -389,8 +389,8 @@ void CStationDlg::OnClickListMode1()
 // FUNCTION: 0x40a6c0
 void CStationDlg::OnClickListMode3()
 {
-    if (g_pAOAStationDlg)
-        g_pAOAStationDlg->SetListMode(3);
+    if (g_pcAOAStationDlg)
+        g_pcAOAStationDlg->SetListMode(3);
     ISkinButtonPtr pMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
     pMode1->put_Enabled(0);
     ISkinButtonPtr pMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
@@ -612,8 +612,8 @@ void CStationDlg::OnClickProfilePassword()
 // FUNCTION: 0x40af90
 void CStationDlg::OnClose()
 {
-    g_pClientComm->m_bUnk11f9 = false;
-    g_pAOAStationDlg->Close();
+    g_pcComm->m_bUnk11f9 = false;
+    g_pcAOAStationDlg->Close();
     EndDialog(IDOK);
     g_bQuit = true;
     DeleteObject(m_hFont);
@@ -637,9 +637,9 @@ void CStationDlg::OnTimer(UINT nIDEvent)
     KillTimer(nIDEvent);
 }
 
-// FUNCTION: 0x40b060 ??1?$CAutoPtr@VCStationChatDlg@@@@QAE@XZ
-// AutoPtr.hpp's destructor, kept out of line for the constructor's unwind
-// funclets; the linker folds every CAutoPtr<dialog> instance into this copy.
+// FUNCTION: 0x40b060 ??1?$auto_ptr@VCStationChatDlg@@@std@@QAE@XZ
+// the destructor of <memory>'s auto_ptr, kept out of line for the constructor's unwind
+// funclets; the linker folds every auto_ptr<dialog> instance into this copy.
 
 // FUNCTION: 0x4036b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // comip.h's _com_ptr_t<ISkinForm>::_QueryInterface<IUnknown*>, which the

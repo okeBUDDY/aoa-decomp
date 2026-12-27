@@ -5,7 +5,7 @@
 #ifndef AOALOGINDLG_H
 #define AOALOGINDLG_H
 
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 
 class CAOALoginDlg
 {
@@ -42,11 +42,11 @@ public:
 extern CAOALoginDlg g_cAOALoginDlg;     // 0x5e2f80
 
 // WSAAsyncGetHostByName result buffer for the server host name.
-extern char   g_acHostEnt[MAXGETHOSTSTRUCT];    // 0x5e2f90
+extern char   g_acGetHost[MAXGETHOSTSTRUCT];    // 0x5e2f90
 extern HANDLE g_hHostLookup;                    // 0x5e3398
 extern int    g_iUpdateState;                   // 0x5e3394 step of the resource update dialog (UPDATE_*)
-extern HWND   g_hUpdateWnd;                     // 0x5e3504 the resource update dialog while it is open
-extern bool   g_bTranslating;                   // 0x5e3390 the update dialog is unpacking sounds
+extern HWND   g_hResDlg;                     // 0x5e3504 the resource update dialog while it is open
+extern bool   g_bUpdateTranslating;                   // 0x5e3390 the update dialog is unpacking sounds
 extern bool   g_bUpdateAborted;                 // 0x5e2eac set by the comm code when the download fails (placeholder name)
 
 // Steps of the resource update dialog.
@@ -55,7 +55,7 @@ extern bool   g_bUpdateAborted;                 // 0x5e2eac set by the comm code
 #define UPDATE_SOUNDS       2
 #define UPDATE_THUMBNAILS   3
 #define UPDATE_DONE         4
-extern char   g_acServerHost[0x1c];             // 0x5e339c server address typed in the dialog
+extern char   g_szHost[MAX_PATH];            // 0x5e339c server address typed in the dialog
 
 // Results of the scene's login-name checks (0x455500), mirrored into g_cLoginInfo.
 extern bool   g_bLoginCheck0;                   // 0x5e34d0

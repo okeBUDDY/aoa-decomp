@@ -1,17 +1,18 @@
 // The TESTSQUADS command (0x47d250-0x47d2d9; the original's file is unknown).
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "AOAStationDlg.h"
-#include "../AoAIncludeCode/SquadMgr.hpp"
+#include "SquadMgr.hpp"
 #include "SquadTest.hpp"
 
 // FUNCTION: 0x47d250 ?Run@CTestSquads@@QAEXXZ
 void CTestSquads::Run()
 {
-    g_pGame->GetListenerList()->AddListener(this);
-    g_pGame->GetListenerList()->TreatyAction("Testfrom1", "Testto1", 5);
-    g_pGame->GetListenerList()->TreatyAction("Testfrom2", "Testto2", 2);
+    g_pcWorld->GetListenerList()->AddListener(this);
+    g_pcWorld->GetListenerList()->TreatyAction("Testfrom1", "Testto1", 5);
+    g_pcWorld->GetListenerList()->TreatyAction("Testfrom2", "Testto2", 2);
 }
 
 // FUNCTION: 0x47d2a0 ?OnTreatyProposed@CTestSquads@@UAEXH_N@Z

@@ -5,14 +5,14 @@
 #ifndef AOA_WEAPONGROUP_HPP
 #define AOA_WEAPONGROUP_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinBtn.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "VarArray.hpp"
+#include "GfxColor.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinBtn.hpp"
+#include "GfxWinTable.hpp"
+#include "DxSurface.hpp"
 #include "AoA_DamageDisp.hpp"
-#include "../AoADBaseCode/GunSystemData.hpp"
+#include "GunSystemData.hpp"
 
 class CKeyMgr;
 

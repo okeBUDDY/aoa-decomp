@@ -1,7 +1,8 @@
 // CScenarioHdlr (original: ScenarioHdlr.cpp, guessed from its log messages).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
+#include "DataStream.hpp"
 #include "AoA_Notify.hpp"
 
 // FUNCTION: 0x4c34c0 ??0CScenarioHdlr@@QAE@XZ
@@ -60,7 +61,7 @@ bool CScenarioHdlr::GetScenario(const char* pcName, CMission* pcMissionData)
         return false;
 
     CDataStream cStream;
-    cStream.Attach(pcData, uSize);
+    cStream.SetBuffer(pcData, uSize);
     pcMissionData->Read(cStream);
     cStream.Free();
     return true;

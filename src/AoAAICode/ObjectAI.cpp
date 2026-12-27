@@ -1,16 +1,17 @@
 // What flies a ship by a script (0x4e5260-0x4e6413, original directory
 // D:\dv\aoa\src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoAIncludeCode/Params.hpp"
-#include "../AoAIncludeCode/ShotPredictor.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
+#include "GfxObj.hpp"
+#include "Params.hpp"
+#include "ShotPredictor.hpp"
 #include "AIScript.hpp"
 
-extern CTimer* g_pTimer;                // 0x5e350c
-extern CAoAGame* g_pGame;               // 0x5e34f4
+extern CTimer* g_pcTime;                // 0x5e350c
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
 // FUNCTION: 0x4e5260 ?Reset@SAIParams@@QAEXXZ
 void SAIParams::Reset()
@@ -37,14 +38,14 @@ CObjectAI::CObjectAI()
     m_dwUnkd4 = 0;
     m_dwUnkd8 = 0;
     m_iTargetDist = 0;
-    m_fUnk8c = g_pGame->m_fAIUnk8c * 0.01f;
-    m_fScanWeight = g_pGame->m_fAIScanWeight;
-    m_fFastSpeed = g_pGame->m_fAIFastSpeed;
-    m_fFastFactor = g_pGame->m_fAIFastFactor;
+    m_fUnk8c = g_pcWorld->m_fAIUnk8c / 100.0f;
+    m_fScanWeight = g_pcWorld->m_fAIScanWeight;
+    m_fFastSpeed = g_pcWorld->m_fAIFastSpeed;
+    m_fFastFactor = g_pcWorld->m_fAIFastFactor;
     m_fMaxAccuracy = 1.0f;
     strcpy(m_szName, "---");
     m_iUnk08 = 0;
-    g_pGame->GetParams()->GetValue("DISTANCETOWAYPOINTENGINEHAPPY", &m_fWaypointRange);
+    g_pcWorld->GetParams()->GetValue("DISTANCETOWAYPOINTENGINEHAPPY", &m_fWaypointRange);
     m_pcPredictor = new CShotPredictor;
     m_bUnk288 = false;
     m_bUnk289 = true;
@@ -97,11 +98,11 @@ void CObjectAI::DoTick()
         return;
     UpdateTeam();
     if (m_pcTargeting)
-        m_pcTargeting->Update(g_pTimer->m_dwNow);
+        m_pcTargeting->Update(g_pcTime->m_dwNow);
     if (m_pcTarget)
     {
         // how well the target shows on the scanner
-        float fRatio = g_pGame->Blend4a9240(m_pcShip->m_sState.DistanceTo(&m_pcTarget->m_sState),
+        float fRatio = g_pcWorld->Blend4a9240(m_pcShip->m_sState.DistanceTo(&m_pcTarget->m_sState),
             m_pcShip->GetUnk210(), m_pcTarget->GetUnk20c(), m_fScanWeight, -1.0f);
         m_fECMRatio = fRatio;
         float fMax = m_fMaxAccuracy;
@@ -306,7 +307,7 @@ CGameShip* CObjectAI::AquireHostileTarget()
     float fX, fY, fZ;
     if (m_pcSystem)
     {
-        CGameShipLabel* pcGfx = (CGameShipLabel*)m_pcSystem->LookUpLink(0x51870005);
+        CGfxObj* pcGfx = (CGfxObj*)m_pcSystem->LookUpLink(0x51870005);
         if (!pcGfx)
         {
             g_cLog.Printf("WARNING ::AquireHostileTarget GetGfxLink returned NULL");
@@ -327,9 +328,9 @@ CGameShip* CObjectAI::AquireHostileTarget()
     m_pcTarget = NULL;
     m_iTargetDist = 0;
     int i;
-    for (i = 0; i < g_pGame->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
     {
-        CGameShip* pcShip = &g_pGame->m_acSelf[i];
+        CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
         if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget)
         {
             float fDZ = pcShip->m_sState.m_vPos.z - fZ;
@@ -344,9 +345,9 @@ CGameShip* CObjectAI::AquireHostileTarget()
             }
         }
     }
-    for (i = 0; i < g_pGame->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usLimit; i++)
     {
-        CGameShip* pcShip = g_pGame->GetShip(i);
+        CGameShip* pcShip = g_pcWorld->GetShip(i);
         if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget && pcShip->m_bUnk2f4)
         {
             float fDZ = pcShip->m_sState.m_vPos.z - fZ;
@@ -406,7 +407,7 @@ void CObjectAI::TickIntercept()
         if (m_pcPilot->HasArrived(100.0f))
         {
             g_cLog.Printf("Intercept Achieved");
-            m_dwWaitTime = g_pTimer->m_dwNow;
+            m_dwWaitTime = g_pcTime->m_dwNow;
             m_sParams.m_cInitialMode = MODE_WAIT;
         }
         return;
@@ -418,7 +419,7 @@ void CObjectAI::TickIntercept()
 // FUNCTION: 0x4e6220 ?TickWait@CObjectAI@@UAEXXZ
 void CObjectAI::TickWait()
 {
-    DWORD dwNow = g_pTimer->m_dwNow;
+    DWORD dwNow = g_pcTime->m_dwNow;
     DWORD dwGone = dwNow - m_dwWaitTime;
     m_dwWaitTime = dwNow;
     if (dwGone < m_dwWait)

@@ -1,9 +1,8 @@
 // A table on the 3D screen (DirectXCode, 0x562320-0x562b1f; no assert names
 // the file).
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 
@@ -25,7 +24,7 @@ CDxWinTable::CDxWinTable() : CWinTable(NULL), m_cBlock(0)
 // FUNCTION: 0x562430 ?Setup@CDxWinTable@@QAEXPAVCDx3DSurface@@@Z
 void CDxWinTable::Setup(CDx3DSurface* pc3D)
 {
-    m_cText.Setup(g_pDx7Api);
+    m_cText.Setup(g_pcGfx);
 }
 
 // FUNCTION: 0x562450 ?SetBack@CDxWinTable@@QAEXKPBUSRect@@PBUSWinPoint@@PBUSWinColor@@@Z
@@ -113,7 +112,7 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
     if (m_bVisible)
     {
         if (m_dwTexture)
-            g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+            g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
         m_cBlock.Draw(piDevice);
         m_cText.Draw(piDevice);
         unsigned int uImage = 0;
@@ -122,7 +121,7 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
             if (pcNode->m_cID != uImage)
             {
                 uImage = pcNode->m_cID;
-                g_pDx7Api->m_pImageMgr->SetTexture(uImage, 0, 0);
+                g_pcGfx->m_pImageMgr->SetTexture(uImage, 0, 0);
             }
             pcNode->m_pcItem->Draw(piDevice);
         }

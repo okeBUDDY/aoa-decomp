@@ -7,13 +7,15 @@
 #define GFXDROPLIST_HPP
 
 #include "GfxWinBtn.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 
 // One list entry (0x2c bytes).
 struct SDropItem
 {
     int           m_iIndex;          // +0x00 position when added
     unsigned long m_dwData;          // +0x04 owner's value (also the node ID)
+    CStr& GetText() { return m_cText; }
+
     CStr          m_cText;           // +0x08
     SRect         m_rc;              // +0x14 on the window surface
     int           m_iDrawState;      // +0x24 state last drawn (BTN_STATE_NONE at first)
@@ -82,6 +84,7 @@ public:
     void SetOpenRect(const SRect& rrc) { m_rcOpen = rrc; }
     void SetCloseOnPick(bool bClose) { m_bCloseOnPick = bClose; }
     SDropItem* AddItem(unsigned int uData, int iHeight, const char* pcText);   // 0x4eab10
+    SDropItem* FindItem(unsigned int uId) { return m_cItems.FindItem(uId); }
 
     unsigned char m_bPressOnly : 1;  // +0x12c bit 0 only a press (not a held button) selects
     unsigned char m_bHoverItems : 1; //        bit 1 items show a hover state

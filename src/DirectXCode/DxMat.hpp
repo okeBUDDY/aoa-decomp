@@ -5,9 +5,9 @@
 
 #include <string.h>
 #include <d3d.h>
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../GfxCode/GfxMat.hpp"
+#include "LinkList.hpp"
+#include "Str.hpp"
+#include "GfxMat.hpp"
 
 class CDxMatMgr;
 
@@ -48,7 +48,7 @@ public:
     // the diffuse colour, wPercent as bright
     void SetGlow(WORD wPercent)
     {
-        float fScale = wPercent * 0.01f;
+        float fScale = wPercent / 100.0f;
         D3DMATERIAL7* psMat = &m_sMat;
         psMat->emissive.r = fScale * psMat->diffuse.r;
         psMat->emissive.g = fScale * psMat->diffuse.g;

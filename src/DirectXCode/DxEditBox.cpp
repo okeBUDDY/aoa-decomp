@@ -1,8 +1,9 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The Direct3D edit box (DirectXCode, 0x526f80-0x52733a; no assert names the
 // file).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "DxWin.hpp"
 #include "Dx7Api.hpp"
 
@@ -86,6 +87,10 @@ void CDxEditBox::OnWinActivate(SWinRef* pcRef, bool bOn)
         Show(false);
 }
 
+void CDxEditBox::OnCursor(int iPos)
+{
+}
+
 // FUNCTION: 0x527280 ?OnText@CDxEditBox@@UAEXPAVCStr@@@Z
 void CDxEditBox::OnText(CStr* pcText)
 {
@@ -98,13 +103,17 @@ void CDxEditBox::OnText(CStr* pcText)
     }
 }
 
+void CDxEditBox::OnEnter()
+{
+}
+
 // FUNCTION: 0x5272f0 ?Draw@CDxEditBox@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxEditBox::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_bVisible)
     {
         if (m_dwTexture)
-            g_pDx7Api->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+            g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
         m_cBlock.Draw(piDevice);
         m_cTextBlock.Draw(piDevice);
     }

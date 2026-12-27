@@ -5,8 +5,8 @@
 #define GFXWINBTN_HPP
 
 #include "GfxWinBase.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "VarArray.hpp"
+#include "Rect.hpp"
 
 class CGameWndMgr;
 

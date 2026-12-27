@@ -1,13 +1,14 @@
+#line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_SceneObj.cpp"
 // What a kind of ship, missile or pod is, and the configurations of a ship's
 // systems (0x4d0010-0x4d2280). __FILE__ is
 // D:\dv\aoa\src\AoADBaseCode\AoA_SceneObj.cpp.
-#define LINKLIST_DEFINE_FIND
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "DataStream.hpp"
+#include "GfxItemBase.hpp"
+#include "ResMgr.hpp"
+#include "Timer.hpp"
 #include "AoA_SceneObj.hpp"
 #include "GunSystemData.hpp"
 
@@ -62,7 +63,7 @@ void CObjectSystems::CopyFrom(const SObjTypeRec* psType, bool bSerial)
 }
 
 // FUNCTION: 0x4d03a0
-void CObjectSystems::SetGfxObj(CGameShipLabel* pcGfx)
+void CObjectSystems::SetGfxObj(CGfxObj* pcGfx)
 {
     if (pcGfx)
         LinkGfxItems((class CGfxObj*)pcGfx);
@@ -97,7 +98,7 @@ void CObjectSystems::Read(CDataStream& rcStream)
     uint32 uClass;
 
     rcStream.Read(uID);
-#line 414 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_SceneObj.cpp"
+#line 414
     AOA_ASSERT(uID == SCENEOBJDATA_ID);
     rcStream.Read(uVer);
     if ((uVer & 0xffff0000) != 0x10000)
@@ -125,6 +126,28 @@ void CObjectSystems::Read(CDataStream& rcStream)
     if ((uVer & 0xffff) >= 5)
         rcStream.Read(m_uSerial);
     LoadSystemTypes();
+}
+
+// The counterpart of Read, which only SOdbRecord::Write used. The linker dropped both.
+void CObjectSystems::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)SCENEOBJDATA_ID);
+    rcStream.Write((uint32)SCENEOBJDATA_VER);
+    rcStream.Write((uint32)m_iObjClass);
+    rcStream.Write(m_cTypeName);
+    rcStream.Write(m_cId);
+    rcStream.Write(m_cNation);
+    rcStream.Write(m_cUnk14c);
+    rcStream.Write(m_cGfxName);
+    rcStream.Write(m_uUnk17c);
+    rcStream.Write(m_uUnk178);
+    rcStream.WriteData(&m_sLimits, sizeof(m_sLimits));
+    rcStream.WriteData(&m_sUnk124, sizeof(m_sUnk124));
+    CShipSystems::Write(rcStream);
+    rcStream.Write(m_uUnk174);
+    rcStream.Write(m_cTitle);
+    rcStream.Write((uint32)m_iMaker);
+    rcStream.Write(m_uSerial);
 }
 
 // FUNCTION: 0x4d08e0

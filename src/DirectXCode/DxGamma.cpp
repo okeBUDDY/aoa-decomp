@@ -1,8 +1,9 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The gamma ramp of the screen (0x52fa30-0x52fd5a; the original file name is
 // unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "DxGamma.hpp"
 
 #define RAMP_SIZE 256

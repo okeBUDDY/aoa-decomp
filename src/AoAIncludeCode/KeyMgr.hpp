@@ -4,13 +4,11 @@
 #define KEYMGR_HPP
 
 class CWinTextBox;                   // GfxCode/WinDropList.hpp
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
 #include "KeyInfo.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/MultiConfig.hpp"
-#include "../UtilCode/LinkedView.hpp"
+#include "PtrDList.hpp"
+#include "LinkList.hpp"
 
 // The key lists have one-byte node IDs.
 template <>
@@ -66,11 +64,11 @@ public:
     CActionName() { Set("Undef"); }                 // 0x4c0db0
 };
 
-typedef CLinkIDNode<CKeyInfo, unsigned int> CKeyNode;
+typedef CLinkIDNode<CKeyInfo, BYTE> CKeyNode;
 
 // The key bindings a player can change: a saved configuration of the key
 // manager. Placeholder names.
-class CKeyList : public CLinkIDList<CKeyInfo>
+class CKeyList : public CLinkIDList<CKeyInfo, BYTE>
 {
 public:
     CKeyList();                                     // folded with 0x53c350
@@ -198,6 +196,9 @@ public:
     class CKeyMgr* m_pcKeyMgr;          // +0x14
 };
 
+#include "MultiConfig.hpp"
+#include "LinkedView.hpp"
+
 // A view on the key manager: told about the keys of the group on show.
 class CKeyView : public CLinkedView<class CKeyMgr>
 {
@@ -206,27 +207,6 @@ public:
     virtual void OnKeyChanged(CKeyInfo* pcKey, int iArg) {}     // slot 7
     virtual void OnKeyRemoved(CKeyInfo* pcKey) {}               // slot 8
     virtual void OnGroup(int iGroup) {}                         // slot 9
-};
-
-// Keys to release or press at the next update. Placeholder name.
-class CKeyEvents : public CPtrDataList<CKeyInfo>
-{
-public:
-    // the node of a key like pcKey, or NULL
-    CNode* FindLike(CKeyInfo* pcKey)
-    {
-        for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
-        {
-            if (pcNode->GetItem()->Compare(*pcKey, 8))
-                return pcNode;
-        }
-        return NULL;
-    }
-    void AddOnce(CKeyInfo* pcKey)
-    {
-        if (!FindLike(pcKey))
-            Add(pcKey, false);
-    }
 };
 
 class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr>
@@ -304,7 +284,7 @@ public:
     void AddChar(unsigned char cChar, CKeyInfo* pcKey) { m_acCharKeys[cChar].Add(pcKey, false); }
     void ClearNotify() { m_cNotifyArray.Fill(0); }
     // make room for uActions actions that tell nobody
-    void SetActionCount(unsigned int uActions)
+    void SetActionCount(unsigned int uActions) 
     {
         m_cNotifyArray.Set(uActions, NULL);
         ClearNotify();
@@ -354,6 +334,26 @@ public:
     CVarArray<CActionName>    m_cActionNames;            // +0x88
     CPtrDataList<CKeyInfo>    m_acCharKeys[256];         // +0x9c bindings by character
     CPtrDataList<CKeyInfo>    m_cAllKeys;                // +0x109c every key of m_pcKeys plus missing defaults
+    // Keys to release or press at the next update. Placeholder name.
+    class CKeyEvents : public CPtrDataList<CKeyInfo>
+    {
+    public:
+        // the node of a key like pcKey, or NULL
+        CNode* FindLike(CKeyInfo* pcKey)
+        {
+            for (CNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
+            {
+                if (pcNode->GetItem()->Compare(*pcKey, 8))
+                    return pcNode;
+            }
+            return NULL;
+        }
+        void AddOnce(CKeyInfo* pcKey)
+        {
+            if (!FindLike(pcKey))
+                Add(pcKey, false);
+        }
+    };
     CKeyEvents                m_cUp;                     // +0x10ac keys to release at the next update
     CKeyEvents                m_cDown;                   // +0x10bc keys to press at the next update
     CPtrDataList<CKeyInfo>    m_cHeld;                   // +0x10cc keys reported down

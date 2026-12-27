@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Grid.cpp"
 // D:\dv\aoa\src\AoAClientCode\AoA_Grid.cpp: the points of space around the own
 // ship that are in view.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoAGame.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "AoA_Grid.hpp"
 
 // FUNCTION: 0x443b20 ??0CGridView@@QAE@XZ

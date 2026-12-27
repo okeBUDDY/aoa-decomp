@@ -1,8 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBarFrame.cpp"
 // AoAClientCode\ShipSysBarFrame.cpp: a ship system's row in the systems
 // window. Placeholder names.
 #include "StdAfx.h"
 #include "ShipSysBarFrame.hpp"
 #include "ShipSysMgrWin.hpp"
+
+CShipSysArrowBtn::CShipSysArrowBtn(const CStr& rcName, bool bUp)
+{
+    Init();
+    m_cText = rcName.Str();
+    m_bUp = bUp;
+}
 
 // FUNCTION: 0x42b920 ?Init@CShipSysArrowBtn@@UAEXXZ
 void CShipSysArrowBtn::Init()
@@ -80,6 +88,12 @@ void CShipSysArrowBtn::DrawUp()
         m_pcSurface->DrawHLineRGBA(iX + 1, iY + 1, 5, m_cColors[2].GetARGB());
         m_pcSurface->DrawHLineRGBA(iX + 1, iY, 5, m_cColors[0].GetARGB());
     }
+}
+
+CShipSysText::CShipSysText(const CStr& rcName)
+{
+    Init();
+    m_cText = rcName.Str();
 }
 
 // FUNCTION: 0x42c410 ?Init@CShipSysText@@UAEXXZ
@@ -172,6 +186,13 @@ void CShipSysBarFrame::Setup()
     ClearBackColor();
 }
 
+// FUNCTION: 0x42b860 ??1CShipSysArrowBtn@@UAE@XZ
+// FUNCTION: 0x42c3a0 ??1CShipSysText@@UAE@XZ
+// FUNCTION: 0x42cc10 ??1CShipSysBarFrame@@UAE@XZ
+CShipSysBarFrame::~CShipSysBarFrame()
+{
+}
+
 // FUNCTION: 0x42cd20 ?InitParts@CShipSysBarFrame@@UAEXXZ
 void CShipSysBarFrame::InitParts()
 {
@@ -180,7 +201,7 @@ void CShipSysBarFrame::InitParts()
     CShipSysText* pcText = new CShipSysText("Name");
     SetPart(cePartName, pcText);
     CStr cName(iNameSize);
-    GetLinkToBase()->GetTitle(&cName, true);
+    GetLinkToBase()->AddTypeName(cName, true);
     pcText->Printf("%s", cName.Str());
     pcText->SetPadding(iNamePadX, iNamePadY);
     CShipSysBar* pcBar = new CShipSysBar("Stats", GetLinkToBase());
@@ -212,7 +233,7 @@ void CShipSysBarFrame::InitParts()
 // FUNCTION: 0x42d1f0 ?OnUpdate@CShipSysBarFrame@@UAEXH@Z
 void CShipSysBarFrame::OnUpdate(int iWhat)
 {
-#line 399 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBarFrame.cpp"
+#line 399
     AOA_ASSERT(GetLinkToBase());
     switch (iWhat)
     {
@@ -328,12 +349,12 @@ bool CShipSysBarFrame::ClearDirty()
 bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     // the bar gets what the others leave
-    int iRest = iWidth - m_sUnk84.m_rc.left - m_sUnk84.m_rc.right;
+    int iRest = iWidth - m_sUnk84.left - m_sUnk84.right;
     for (int i = 0; i < ceNumWidths; i++)
         iRest -= m_cWidths[i];
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
         return false;
-    int iY = m_sUnk84.m_rc.top;
+    int iY = m_sUnk84.top;
     int iX = m_cWidths[ceGapName];
     m_cParts[cePartName]->SetScreenPos(iX, iY, true);
     m_cParts[cePartName]->SetSize(m_cWidths[ceWidthName], ((SRect&)m_rcClient).GetHeight(), true);
@@ -347,7 +368,7 @@ bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
     int iBtnHeight = (((SRect&)m_rcClient).GetHeight() - 2) / 2;
     m_cParts[cePartUp]->SetScreenPos(iX, iY + 1, true);
     m_cParts[cePartUp]->SetSize(m_cWidths[ceWidthBtn], iBtnHeight, true);
-    m_cParts[cePartDown]->SetScreenPos(iX, m_rcWin.bottom - m_rcWin.top - m_sUnk84.m_rc.bottom - iBtnHeight, true);
+    m_cParts[cePartDown]->SetScreenPos(iX, m_rcWin.bottom - m_rcWin.top - m_sUnk84.bottom - iBtnHeight, true);
     m_cParts[cePartDown]->SetSize(m_cWidths[ceWidthBtn], iBtnHeight, true);
     SShipSystemState sState;
     if (GetLinkToBase())
@@ -365,9 +386,6 @@ void CShipSysBarFrame::SetOrder(int iOrder)
     pcText->SetRow(0, szOrder);
 }
 
-// FUNCTION: 0x42b860 ??1CShipSysArrowBtn@@UAE@XZ
-// FUNCTION: 0x42c3a0 ??1CShipSysText@@UAE@XZ
-// FUNCTION: 0x42cc10 ??1CShipSysBarFrame@@UAE@XZ
 // FUNCTION: 0x42b840 ??_GCShipSysArrowBtn@@UAEPAXI@Z
 // FUNCTION: 0x42c380 ??_GCShipSysText@@UAEPAXI@Z
 // FUNCTION: 0x42c880 ??_GCShipSysBarFrame@@UAEPAXI@Z

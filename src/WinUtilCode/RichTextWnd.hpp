@@ -3,7 +3,7 @@
 #ifndef RICHTEXTWND_HPP
 #define RICHTEXTWND_HPP
 
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 
 struct CHARFORMAT2A;
 

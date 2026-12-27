@@ -72,7 +72,7 @@ public:
     void SetTimes(float fSpeed, float fDelay, float fUnk10)
     {
         m_fSpeed = fSpeed;
-        m_dwDelay = (DWORD)(fDelay * 0.001f);
+        m_dwDelay = (DWORD)(fDelay / 1000.0f);
         m_fUnk10 = fUnk10;
     }
 

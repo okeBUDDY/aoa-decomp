@@ -6,7 +6,7 @@
 
 #include "AOAStationDlg.h"
 #include "ChatListener.h"
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 
 #define IDD_SQUAD_ROSTER    0xbc
 #define IDC_ROSTER_LIST     0x45c
@@ -33,6 +33,7 @@ public:
     CSquadRosterDlg(CWnd* pcParent);
     // Destructor is compiler-generated (0x403dd0).
 
+    virtual void DoDataExchange(CDataExchange* pDX);    // 0x4010f0 (folded)
     virtual BOOL OnInitDialog();            // 0x4041a0
 
     // Click events of the skin buttons 0x552-0x558. Each acts on the member

@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "OCBankDlg.hpp"
 #include "OCHangerDlg.hpp"
 #include "OCStoreDlg.hpp"
@@ -61,18 +61,18 @@ void COuterchangeDlg::OnChanged()
     m_pcProgress = new COCProgressDlg;
     m_pcProgress->Create(m_hWnd, 12);
     m_pcProgress->Show();
-    g_pClientComm->m_pcOCHdlr->RequestCredits(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestShips(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestInventory(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestTransactions(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestOwned(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 2);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 3);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 4);
-    g_pClientComm->m_pcOCHdlr->RequestConfigItems(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestConfigs(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestMounts();
+    g_pcComm->m_pcOCHdlr->RequestCredits(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestShips(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestInventory(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestTransactions(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestOwned(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 2);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 3);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 4);
+    g_pcComm->m_pcOCHdlr->RequestConfigItems(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestConfigs(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestMounts();
 }
 
 // FUNCTION: 0x47a7d0 ?Open@COuterchangeDlg@@QAEXPBDPAUHWND__@@H@Z
@@ -91,7 +91,7 @@ void COuterchangeDlg::OnInitDialog(HWND hWnd)
 {
     TCITEM sTab;
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     m_hArrow = LoadCursor(NULL, IDC_ARROW);
     m_hWait = LoadCursor(NULL, IDC_WAIT);
     m_hTab = GetDlgItem(m_hWnd, IDC_OC_TAB);
@@ -122,20 +122,20 @@ void COuterchangeDlg::OnInitDialog(HWND hWnd)
 
     m_pcProgress->Create(m_hWnd, 15);
     m_pcProgress->Show();
-    g_pClientComm->m_pcOCHdlr->RequestCredits(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestShips(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestInventory(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestTransactions(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 2);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 3);
-    g_pClientComm->m_pcOCHdlr->RequestStore(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 4);
-    g_pClientComm->m_pcOCHdlr->RequestOwned(g_pGame->m_acSelf[0].GetPlayer()->m_dwId, 1);
-    g_pClientComm->m_pcOCHdlr->RequestGunList();
-    g_pClientComm->m_pcOCHdlr->RequestMissileList();
-    g_pClientComm->m_pcOCHdlr->RequestConfigItems(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestConfigs(g_pGame->m_acSelf[0].GetPlayer()->m_dwId);
-    g_pClientComm->m_pcOCHdlr->RequestMounts();
+    g_pcComm->m_pcOCHdlr->RequestCredits(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestShips(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestInventory(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestTransactions(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 2);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 3);
+    g_pcComm->m_pcOCHdlr->RequestStore(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 4);
+    g_pcComm->m_pcOCHdlr->RequestOwned(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId, 1);
+    g_pcComm->m_pcOCHdlr->RequestGunList();
+    g_pcComm->m_pcOCHdlr->RequestMissileList();
+    g_pcComm->m_pcOCHdlr->RequestConfigItems(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestConfigs(g_pcWorld->m_acSelf[0].GetPlayer()->m_dwId);
+    g_pcComm->m_pcOCHdlr->RequestMounts();
 }
 
 // FUNCTION: 0x47ab80 ?Show@COuterchangeDlg@@QAEXXZ
@@ -212,8 +212,8 @@ BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 // FUNCTION: 0x47ad10 ?Detach@COCProgressDlg@@QAEXXZ
 void COCProgressDlg::Detach()
 {
-    if (g_pClientComm)
-        g_pClientComm->m_pcOCHdlr->RemoveListener(this);
+    if (g_pcComm)
+        g_pcComm->m_pcOCHdlr->RemoveListener(this);
 }
 
 // FUNCTION: 0x47ad30 ?OnReply@COCProgressDlg@@UAEXXZ
@@ -235,7 +235,7 @@ void COCProgressDlg::OnStep(BYTE byStep)
 inline void COCProgressDlg::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETRANGE, 0, MAKELPARAM(0, m_iExpected));
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETPOS, 0, 0);
 }

@@ -1,7 +1,9 @@
 // Original file: D:\dv\aoa\src\AoAClientCode\AoA_PrefChange.cpp
-#include "StdAfx.h"
-#define LINKLIST_DEFINE_FIND
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoA_PrefChange.hpp"
+#pragma hdrstop
+#line 7 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
 
 // Out-of-line copies of header code:
 // FUNCTION: 0x449390 ?AddNode@?$CLinkIDList@VCDataStream@@VCStr@@@@QAEPAV?$CLinkIDNode@VCDataStream@@VCStr@@@@XZ
@@ -50,7 +52,7 @@ bool CPrefChange::Read(CDataStream& rcStream)
     }
     uint32 uVer;
     rcStream.Read(uVer);
-#line 46 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
+#line 46
     AOA_ASSERT(uVer == PREFCHANGEDATAVER);
     uint32 uSize;
     rcStream.Read(uSize);
@@ -63,7 +65,7 @@ bool CPrefChange::Read(CDataStream& rcStream)
         uint32 uDataSize;
         rcStream.Read(uDataSize);
         CDataStream* pcStream = GetStream(cName, true);
-#line 60 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
+#line 60
         AOA_ASSERT(pcStream);
         pcStream->Alloc(uDataSize);
         pcStream->WriteData(rcStream.GetReadPtr(0), uDataSize);

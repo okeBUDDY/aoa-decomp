@@ -7,12 +7,14 @@
 #ifndef AOASTATIONDLG_H
 #define AOASTATIONDLG_H
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include <commctrl.h>
+
+#include "Str.hpp"
+#include "VarArray.hpp"
 #include "ChatListener.h"
-#include "../WinUtilCode/RichTextWnd.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
-#include "../AoAIncludeCode/CommListener.hpp"
+#include "RichTextWnd.hpp"
+#include "AoA_Notify.hpp"
+#include "CommListener.hpp"
 
 // The other three bases; roles unknown. The first one's constructor stores no
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
@@ -23,32 +25,32 @@ typedef ISquadNotify IStationBase0;   // AoA_Notify.hpp
 class IStationBase2
 {
 public:
-    virtual void SquadEvent0(int iArg);         // 4
-    virtual void OnSquadNameTaken();            // slot 1
-    virtual void OnAlreadyLeader();             // slot 2
-    virtual void OnSquadDlgDone();              // slot 3
-    virtual void SquadEvent4();
-    virtual void SquadEvent5();
-    virtual void SquadEvent6();
-    virtual void SquadEvent7();
-    virtual void SquadEvent8();
-    virtual void SquadEvent9();
-    virtual void SquadEvent10();
-    virtual void SquadEvent11();
-    virtual void SquadEvent12();
-    virtual void SquadEvent13();
-    virtual void SquadEvent14(int iArg);        // 4
-    virtual void SquadEvent15();
-    virtual void SquadEvent16(int iArg);        // 4
+    virtual void SquadEvent0(int iArg) {}         // 4
+    virtual void OnSquadNameTaken() {}            // slot 1
+    virtual void OnAlreadyLeader() {}             // slot 2
+    virtual void OnSquadDlgDone() {}              // slot 3
+    virtual void SquadEvent4() {}
+    virtual void SquadEvent5() {}
+    virtual void SquadEvent6() {}
+    virtual void SquadEvent7() {}
+    virtual void SquadEvent8() {}
+    virtual void SquadEvent9() {}
+    virtual void SquadEvent10() {}
+    virtual void SquadEvent11() {}
+    virtual void SquadEvent12() {}
+    virtual void SquadEvent13() {}
+    virtual void SquadEvent14(int iArg) {}        // 4
+    virtual void SquadEvent15() {}
+    virtual void SquadEvent16(int iArg) {}        // 4
     // Treaty state changes; bNotify shows a message box.
-    virtual void OnTreatyProposed(int iArg, bool bNotify);  // 8
-    virtual void OnTreatyAccepted(int iArg, bool bNotify);  // 8
-    virtual void OnTreatyCanceled(int iArg, bool bNotify);  // 8
+    virtual void OnTreatyProposed(int iArg, bool bNotify) {}  // 8
+    virtual void OnTreatyAccepted(int iArg, bool bNotify) {}  // 8
+    virtual void OnTreatyCanceled(int iArg, bool bNotify) {}  // 8
     // The three treaty lists changed (from SetTreatiesTo/From/With).
-    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList);      // slot 20
-    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList);    // slot 21
-    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);    // slot 22
-    virtual void SquadEvent23(int iArg1, int iArg2, int iArg3);    // 0xc
+    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList) {}      // slot 20
+    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList) {}    // slot 21
+    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList) {}    // slot 22
+    virtual void SquadEvent23(int iArg1, int iArg2, int iArg3) {}    // 0xc
 };
 
 // A message from the station server carrying text (packed: the type is at +2).
@@ -122,7 +124,7 @@ struct SSquadListEntry
     const char* GetName() { return m_cName.m_pcStr; }
 };
 
-#include "../AoAIncludeCode/SquadMgr.hpp"
+#include "SquadMgr.hpp"
 
 int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);   // 0x458ea0
 
@@ -191,6 +193,9 @@ public:
     virtual void OnSquadNameTaken();    // 0x45da30
     virtual void OnAlreadyLeader();     // 0x45da00
     virtual void OnSquadDlgDone();      // 0x45d9d0
+    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList);       // 0x4010f0 (folded, also the next two)
+    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList);
+    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);
     virtual void SquadEvent4();         // 0x45bac0 (folded with SquadEvent5)
     virtual void SquadEvent5();
     virtual void SquadEvent12();        // 0x45b960 (folded with 13 and 15)
@@ -335,20 +340,20 @@ public:
     void Close();                       // 0x461640
     void Open(HWND hParent);            // 0x461660
 
-    HWND m_hWnd;                        // +0x04 (AoAClient.cpp reads it as g_hChatDlg)
+    HWND m_hWnd;                        // +0x04
     HWND m_hListWnd;                    // +0x08 the message list view
 };
 extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
 
 
-#include "../AoAIncludeCode/SoundNames.hpp"
-#include "../AoAIncludeCode/aoa_sound.hpp"
+#include "SoundNames.hpp"
+#include "aoa_sound.hpp"
 
 // Dialog procedure of IDD_LOGIN_ERR; lParam is the error code.
 BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x447900
 
 // Set to `this` by the CAOAStationDlg constructor (0x4572a0).
-extern CAOAStationDlg* g_pAOAStationDlg;    // 0x5e36e4
+extern CAOAStationDlg* g_pcAOAStationDlg;    // 0x5e36e4
 
 #define IDC_BTN_SQUADMGR 0x464
 

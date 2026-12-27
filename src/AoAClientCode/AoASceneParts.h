@@ -26,7 +26,6 @@ public:
 };
 
 #include "AoA_Input_Proc.hpp"
-#include "SceneLink.h"
 
 // 8-byte slot, 400 of them at scene +0xe4 (only the first 100 words are
 // cleared each frame). UpdateActiveEntityList fills one per visible ship.
@@ -38,7 +37,7 @@ struct SSceneSlot
     CGameShip* m_pShip;              // +0x04
 };
 
-#include "../GfxCode/ChaseView.hpp"
+#include "ChaseView.hpp"
 
 class CDxSurface;
 
@@ -54,7 +53,7 @@ class CGfxWinMgr;                    // GfxWinBase.hpp
 class CJoyCfgWin;                    // JoyCfgWinDx.hpp
 class CMentorDisplay;                // MentorDisplay.hpp
 class COptionsDisplay;               // OptionsDisplay.hpp
-class CPointProjection;              // PointProjection.hpp
+class CSpeedDisplay;              // SpeedDisplay.hpp
 class CPointProjWin;                 // TimeWinDx.hpp
 class CRadarDisplay;                 // AoA_RadarDisp.hpp
 class CRangeDisplay;                 // AoA_RadarDisp.hpp
@@ -62,13 +61,13 @@ class CTgtWinMgr;                    // AoA_TgtWinMgr.hpp
 class CUserListDx;                   // UserListDx.hpp
 class CWinMgr;                       // WinMgr.hpp
 
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../AoAIncludeCode/MusicEngine.hpp"
+#include "KeyMgr.hpp"
+#include "MusicEngine.hpp"
 class CGameShip;
 class CGameSelf;
 typedef char CDxTexSizeCheck[sizeof(CDxTex) == 0x58 ? 1 : -1];
-extern CDxTexShow*    g_pcTexShow;        // 0x5e352c
-extern CDxTgtShipWin* g_pcTgtShipWin;    // 0x5e3530
+extern CDxTexShow*    g_pcDxTexShow;        // 0x5e352c
+extern CDxTgtShipWin* g_pcDxTgtShip;    // 0x5e3530
 extern CGameWndMgr*   g_pcGameWndMgr;    // 0x6077a8
 
 #endif

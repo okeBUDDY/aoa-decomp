@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
 // Where to aim to hit a moving ship: the original's
 // D:\dv\aoa\src\AoAIncludeCode\ShotPredictor.cpp (0x4c4390-0x4c4910).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
+#include "AoAAssert.hpp"
+#include "GfxItemBase.hpp"
 #include "ShotPredictor.hpp"
 
 // the way from one point to another
@@ -34,7 +36,7 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 // FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
-#line 109 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
+#line 109
     AOA_ASSERT(pcSelf);
     AOA_ASSERT(pcTgt);
     CVector vVel(pcTgt->m_cNode.m_vVelocity);

@@ -1,5 +1,6 @@
 // What the player has to do to finish a step of the tutorial.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "MentorText.hpp"
 #include "AoAScene.h"
 
@@ -27,12 +28,12 @@ bool CMentorStopGoal::IsReached(CGameSelf* pcSelf)
 // FUNCTION: 0x47c5a0
 bool CMentorKillGoal::IsReached(CGameSelf* pcSelf)
 {
-    if (g_pGame->FindObjectByName(m_pcName)->m_bUnk223)
+    if (g_pcWorld->FindObjectByName(m_pcName)->m_bUnk223)
     {
         m_bUnk10 = true;
         return false;
     }
-    if (m_bUnk10 == true && !g_pGame->FindObjectByName(m_pcName)->m_bUnk223)
+    if (m_bUnk10 == true && !g_pcWorld->FindObjectByName(m_pcName)->m_bUnk223)
         return true;
     return false;
 }

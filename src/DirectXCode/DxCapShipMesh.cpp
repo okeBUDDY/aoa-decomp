@@ -1,36 +1,30 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxCapShipMesh.cpp"
 // The Direct3D object of a capital ship (original:
 // D:\dv\aoa\src\DirectXCode\DxCapShipMesh.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAIncludeCode/ResMgr.hpp"
-#include "../GfxCode/ExplosionHdlr.hpp"
+#include "AoAGame.h"
+#include "ResMgr.hpp"
+#include "ExplosionHdlr.hpp"
 #include "DxCapShipMesh.hpp"
 
-extern CAoAGame* g_pGame;               // 0x5e34f4
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
 extern CResMgr g_cResMgr;               // 0x5e4200
 void ShowSceneMessage(const char* pcText);  // 0x449cd0
 
 #define RGBA_OF(r, g, b, a) (((DWORD)(BYTE)(a) << 24) | ((r) << 16) | ((g) << 8) | (b))
 
-// Follows a ship's model once it is drawn; the rest is a placeholder.
-class CDxShipSfx : public CGfxSfx
-{
-public:
-    void Follow(CGfxItemBase* pcItem);      // 0x545840 (placeholder name)
-};
-
 #define CAPSHIP_ASSERT(exp, msg) \
     if (!(exp)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", msg, __FILE__, __LINE__); _exit(2); }
 
-inline CGameShipLabel* ToLabel(CGfxObj* pcObj) { return (CGameShipLabel*)pcObj; }
-inline CGfxSfxMgr* GetSfxMgr() { return g_pDx7Api->m_pcSfxMgr; }
+inline CGfxObj* ToLabel(CGfxObj* pcObj) { return pcObj; }
+inline CGfxSfxMgr* GetSfxMgr() { return g_pcGfx->m_pcSfxMgr; }
 inline const CVector* GetHitPos(const SGfxHit* psHit) { return (const CVector*)&psHit->m_vPos; }
-inline CDxShipSfx* AddSfx(CGfxSfxMgr* pcMgr, const char* pcFile, const CVector* pvPos, int iItemId, const CVector* pvDir, const CVector* pvUp)
+inline CGfxSfx* AddSfx(CGfxSfxMgr* pcMgr, const char* pcFile, const CVector* pvPos, int iItemId, const CVector* pvDir, const CVector* pvUp)
 {
-    return (CDxShipSfx*)pcMgr->Add(pcFile, pvPos, iItemId, pvDir, pvUp);
+    return pcMgr->Add(pcFile, pvPos, iItemId, pvDir, pvUp);
 }
 
 inline bool IsDummy(const CGfxItemBase* pcItem) { return pcItem->m_eType == CGfxItemBase::ceTypeDummy; }
@@ -69,10 +63,6 @@ CDxCapShipMesh::CDxCapShipMesh()
 }
 
 // FUNCTION: 0x521210 ?Unknown5@CDxCapShipMesh@@UAEHXZ
-int CDxCapShipMesh::Unknown5()
-{
-    return 1;
-}
 
 // FUNCTION: 0x521220 ??_GCDxCapShipMesh@@UAEPAXI@Z
 // FUNCTION: 0x521240 ??1CDxCapShipMesh@@UAE@XZ
@@ -106,7 +96,7 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
     m_cMeshMgr.Update(psView, m_pcObj->GetWorldMatrix());
     if (m_pcSystems)
     {
-        CGfxItemBase*& rpcOwn = (CGfxItemBase*&)g_pGame->m_acSelf[0].m_pLabel;
+        CGfxItemBase*& rpcOwn = (CGfxItemBase*&)g_pcWorld->m_acSelf[0].m_pLabel;
         const CVector& rvOwnPos = rpcOwn->GetWorldPosRef();
         CGfxItemBase* pcOwn = rpcOwn;
         CVector vDir;
@@ -119,7 +109,7 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
         if (m_pcSystems->HitTest(rvOwnPos, vDir, fRange, &sSel, false) && sSel.m_cHits.GetCount())
         {
             SGfxHit& rsHit = sSel.m_cHits[0];
-#line 112 "D:\\dv\\aoa\\src\\DirectXCode\\DxCapShipMesh.cpp"
+#line 112
             CAPSHIP_ASSERT(rsHit.m_pcItem, "sSel.m_cHitItemList[0].pcGfxItem");
             const CVector* pvHit = (const CVector*)&rsHit.m_vPos;
             const CVector& rvHit = *pvHit;
@@ -137,7 +127,7 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
             }
             else
             {
-                fNear = fDist * 0.001f;
+                fNear = fDist / 1000.0f;
                 fNear *= 0.4f;
             }
             WarnCollision(rsHit.m_pcItem, (const CVector*)&rsHit.m_vPos, fNear);
@@ -230,7 +220,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
     pcObj->GetWorldMatrix();
     pcObj->GetWorldPos();
     CVector vNormal = (const CVector&)psHit->m_vLocalNormal;
-    CVector vRight = (const CVector&)g_pDx7Api->m_cView.m_cFrame.m_vRight;
+    CVector vRight = (const CVector&)g_pcGfx->m_cView.m_cFrame.m_vRight;
     CVector vUp;
     vUp.Cross(vRight, vNormal);
     vUp.NormalizeLen();
@@ -239,7 +229,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
     CGfxDummy* pcItem = (CGfxDummy*)psHit->m_pcItem;
     CGfxSfxMgr* pcSfxMgr = GetSfxMgr();
     int iItemId = pcObj->m_iItemId;
-    CDxShipSfx* pcSfx;
+    CGfxSfx* pcSfx;
     if (IsDummy(pcItem))
     {
         if (pcItem->m_dwUnk248 != ceDummyShield)
@@ -262,7 +252,7 @@ void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
     else
         pcSfx = AddSfx(pcSfxMgr, "HullHit1.sfx", GetHitPos(psHit), iItemId, &vNormal, &vUp);
     if (pcSfx)
-        pcSfx->Follow(pcObj);
+        pcSfx->Attach(pcObj);
 }
 
 // Helpers of BuildDummies; which calls VC6 expands there hangs on their number.
@@ -324,9 +314,9 @@ void CDxCapShipMesh::BuildDummies()
                     SetMeshState(ToMeshStates(pcDummy->m_cStageStates[0]), D3DTSS_COLOROP, D3DTOP_MODULATE);
                     SetMeshState((CMeshStates&)pcDummy->m_cStates, D3DRENDERSTATE_LIGHTING, TRUE);
                     pcDummy->m_sColor = MakeColor(0xff, 0xff, 0xff, 0xff);
-                    if (!g_pDx7Api->m_pcObjMgr->Find(pcObj->m_cName))
+                    if (!g_pcGfx->m_pcObjMgr->Find(pcObj->m_cName))
                     {
-                        CDxObj* pcDxObj = g_pDx7Api->m_pcObjMgr->Add(pcObj->m_cName);
+                        CDxObj* pcDxObj = g_pcGfx->m_pcObjMgr->Add(pcObj->m_cName);
                         pcDxObj->Build(pcObj, false, CGfxList::MakeFVF(false, true, true, false, 1));
                         pcObj->Link(pcDxObj, CGfxItemBase::ceLinkDxMesh, true);
                         pcDxObj->Link(pcObj, ceLinkGfxObj, true);

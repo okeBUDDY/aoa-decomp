@@ -1,6 +1,7 @@
 // The last member of CGfxDummy. The exe has it far from the class, so the
 // original file is unknown.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "GfxDummy.hpp"
 
 // FUNCTION: 0x568510 ??0SUnk274@CGfxDummy@@QAE@XZ

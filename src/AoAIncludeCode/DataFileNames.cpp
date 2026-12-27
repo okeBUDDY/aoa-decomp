@@ -1,8 +1,9 @@
 // The list of the game's data files that the client comm keeps (0x4959e0-0x495bf8).
 // The original file and class names are not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/ClientComm.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "ClientComm.h"
 
 static char* s_apcDataFiles[] =         // 0x5cf6e8
 {

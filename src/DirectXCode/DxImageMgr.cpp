@@ -1,17 +1,17 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxImageMgr.cpp"
 // D:\dv\aoa\src\DirectXCode\DxImageMgr.cpp (0x533080-0x535354): the textures
 // and the surfaces with pictures.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <stdio.h>
 #include "Dx7Api.hpp"
 #include "DxImageInfo.hpp"
-#include "../GfxCode/GfxMesh.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "GfxMesh.hpp"
+#include "AoA_Notify.hpp"
 #include "DxImageMgr.hpp"
 
 unsigned int CDxImageMgr::s_uNextTexture;
 
-// Its out-of-line copy is 0x410a90, from an earlier obj.
-// FUNCTION: 0x410a90 ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z
 inline bool CDxStageStates::Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue)
 {
     int iPlace = FindMeshState(m_cChanged[dwStage], dwType);
@@ -93,7 +93,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
 #line 73
     AOA_ASSERT(pcTexView);
     SDxBlockReq sBlock;
-    SDxTexSize cMaxSize = g_sMaxTexSize;
+    SDxTexSize cMaxSize = g_cDxSettings.m_sMaxTexSize;
 #line 80
     AOA_ASSERT(cMaxSize.lx && cMaxSize.ly);
     if (!bNew)
@@ -293,7 +293,7 @@ SDxFrameUse* CDxImageMgr::Alloc(CDxTex* pcView, int cx, int cy, int iArg)
         pcView->RemoveFrames(dwFrame, true);
     unsigned int uBits = pcView->m_uBitCount;
     if (!uBits)
-        uBits = g_pDx7Api->m_uBitCount;
+        uBits = g_pcGfx->m_uBitCount;
     return AddTex(pcView, cx, cy, uBits, bNew);
 }
 
@@ -359,16 +359,16 @@ SDxImageInfo* CDxImageMgr::FindSize(const char* pcName)
 // FUNCTION: 0x534230 ?Bind@CDxImageMgr@@QAEXPAUSDxTexFrame@@K@Z
 void CDxImageMgr::Bind(SDxTexFrame* pcFrame, DWORD dwStage)
 {
-    if (pcFrame == m_cStages[dwStage] || !g_pDx7Api)
+    if (pcFrame == m_cStages[dwStage] || !g_pcGfx)
         return;
-    IDirect3DDevice7* piDev = g_pDx7Api->m_c3DSurface.m_pDevice;
+    IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_pDevice;
 #line 476
     AOA_ASSERT(piDev);
     piDev->SetTexture(dwStage, pcFrame->m_pcSurface ? pcFrame->m_pcSurface->m_cSurfaceList[0].piDxSurface : NULL);
     m_cStages[dwStage] = pcFrame;
     if (!m_bBound)
     {
-        CDxStageStates& rcStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+        CDxStageStates& rcStates = g_pcGfx->m_c3DSurface.m_cStageStates;
         DWORD dwOp;
         if (rcStates.Get(dwStage, D3DTSS_COLOROP, &dwOp) && dwOp == D3DTOP_DISABLE)
         {
@@ -386,14 +386,14 @@ void CDxImageMgr::Bind(SDxTexFrame* pcFrame, DWORD dwStage)
 // FUNCTION: 0x534390 ?Unknown534390@CDxImageMgr@@QAEXXZ
 void CDxImageMgr::Unknown534390()
 {
-    if (m_bBound && g_pDx7Api)
+    if (m_bBound && g_pcGfx)
     {
-        CDxStageStates& rcStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+        CDxStageStates& rcStates = g_pcGfx->m_c3DSurface.m_cStageStates;
         rcStates.Get(0, D3DTSS_COLOROP, &m_dwColorOp);
         rcStates.Get(0, D3DTSS_COLORARG1, &m_dwColorArg1);
         rcStates.Get(0, D3DTSS_COLORARG2, &m_dwColorArg2);
         rcStates.Set(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        g_pDx7Api->m_c3DSurface.GetDevice()->SetTexture(0, NULL);
+        g_pcGfx->m_c3DSurface.GetDevice()->SetTexture(0, NULL);
         ClearStages();
         m_bBound = false;
     }
@@ -422,7 +422,7 @@ void CDxImageMgr::Unbind(SDxTexFrame* pcTex)
 DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, bool bSystem, bool b3DDevice)
 {
     CStr cName(pcFile);
-    if (cName.Compare("Space4.tga", false) && g_sMaxTexSize.IsSmaller(512))
+    if (cName.Compare("Space4.tga", false) && g_cDxSettings.m_sMaxTexSize.IsSmaller(512))
         cName = "Space4-2.tga";
     const char* pcName = cName.m_pcStr;
     SDxTexFrame* pcTex = Find(0, pcName);

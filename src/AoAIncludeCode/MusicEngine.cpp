@@ -1,12 +1,13 @@
 // CMusicEngine (original file name unknown; linked between the ship turn factor
 // and CParams).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AOAStationDlg.h"
-#include "../UtilCode/Random.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AOAStationDlg.h"
+#include "Random.hpp"
 #include "MusicEngine.hpp"
 
-extern CSound*  g_pSound;           // 0x5e34f0
-extern CRandom* g_pRandom;          // 0x5e34ec
+extern CSound*  g_pcSound;           // 0x5e34f0
+extern CRandom* g_pcRandom;          // 0x5e34ec
 
 #define MUSIC_SOUND             0x38        // the sound slot the music plays in
 #define MUSIC_BYTES_PER_SEC     176400      // of the 44.1 kHz stereo original the tables count in
@@ -99,7 +100,7 @@ void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin)
     m_iChunk = iChunk;
     m_iBufferSize = iBufferSize;
     m_iMargin = iMargin;
-    g_pSound->CreateStreamBuffer(MUSIC_SOUND, m_psHeader, iBufferSize);
+    g_pcSound->CreateStreamBuffer(MUSIC_SOUND, m_psHeader, iBufferSize);
 
     int i;
     int iCount = 0;
@@ -135,7 +136,7 @@ void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin)
 void CMusicEngine::Stop()
 {
     if (m_bReady)
-        g_pSound->Fn4937e0(MUSIC_SOUND, 1);
+        g_pcSound->Fn4937e0(MUSIC_SOUND, 1);
 }
 
 // FUNCTION: 0x4c1450 ?SetMood@CMusicEngine@@QAEXH@Z
@@ -159,8 +160,8 @@ void CMusicEngine::Update()
 {
     if (!m_bReady)
         return;
-    int iPlayPos = g_pSound->GetPlayPos(MUSIC_SOUND);
-    g_pSound->GetWritePos(MUSIC_SOUND);
+    int iPlayPos = g_pcSound->GetPlayPos(MUSIC_SOUND);
+    g_pcSound->GetWritePos(MUSIC_SOUND);
     if (m_iFillPos < iPlayPos)
     {
         if (iPlayPos < m_iBufferSize - m_iMargin + m_iFillPos)
@@ -176,13 +177,13 @@ void CMusicEngine::Update()
     int iLeft = m_iPieceSize - m_iPieceDone;
     if (iLeft < m_iChunk)
     {
-        g_pSound->FillStream(MUSIC_SOUND, m_pFile, iLeft, m_iFillPos);
+        g_pcSound->FillStream(MUSIC_SOUND, m_pFile, iLeft, m_iFillPos);
         m_iPieceDone += iLeft;
         m_iFillPos += iLeft;
     }
     else
     {
-        g_pSound->FillStream(MUSIC_SOUND, m_pFile, m_iChunk, m_iFillPos);
+        g_pcSound->FillStream(MUSIC_SOUND, m_pFile, m_iChunk, m_iFillPos);
         m_iPieceDone += m_iChunk;
         m_iFillPos += m_iChunk;
     }
@@ -198,13 +199,13 @@ void CMusicEngine::StartPiece(int iSound, int iPiece)
     m_iPiece = iPiece;
     if (m_iPieceSize < m_iChunk)
     {
-        g_pSound->FillStream(iSound, m_pFile, m_iPieceSize, m_iFillPos);
+        g_pcSound->FillStream(iSound, m_pFile, m_iPieceSize, m_iFillPos);
         m_iPieceDone = m_iPieceSize;
         m_iFillPos += m_iPieceSize;
     }
     else
     {
-        g_pSound->FillStream(iSound, m_pFile, m_iChunk, m_iFillPos);
+        g_pcSound->FillStream(iSound, m_pFile, m_iChunk, m_iFillPos);
         m_iPieceDone = m_iChunk;
         m_iFillPos += m_iChunk;
     }
@@ -246,7 +247,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 10;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 10)
                 iNext = 15;
             else if (iRoll < 20)
@@ -267,7 +268,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 10;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 12)
                 iNext = 15;
             else if (iRoll < 24)
@@ -290,7 +291,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 6;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 15)
                 iNext = 15;
             else if (iRoll < 30)
@@ -307,7 +308,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 19;
             break;
         case 3:
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 12)
                 iNext = 15;
             else if (iRoll < 24)
@@ -324,7 +325,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 2;
             break;
         case 4:
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 25)
                 iNext = 35;
             else if (iRoll < 50)
@@ -338,7 +339,7 @@ int CMusicEngine::GetNextInSequence()
             iNext = m_iCurrent == 0;
             break;
         case 6:
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 25)
                 iNext = 15;
             else if (iRoll < 50)
@@ -349,7 +350,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 6;
             break;
         case 7:
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 12)
                 iNext = 18;
             else if (iRoll < 24)
@@ -372,7 +373,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 28;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 15)
                 iNext = 15;
             else if (iRoll < 30)
@@ -395,7 +396,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 38;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 12)
                 iNext = 15;
             else if (iRoll < 24)
@@ -418,7 +419,7 @@ int CMusicEngine::GetNextInSequence()
                 iNext = 37;
                 break;
             }
-            iRoll = g_pRandom->RandRange(0, 100);
+            iRoll = g_pcRandom->RandRange(0, 100);
             if (iRoll < 10)
                 iNext = 15;
             else if (iRoll < 20)

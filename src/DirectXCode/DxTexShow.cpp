@@ -1,7 +1,8 @@
 // A window that shows the textures one at a time (DirectXCode, 0x562b20-
 // 0x563523; no assert names the file).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
 #include "DxTexShow.hpp"
 
@@ -90,7 +91,7 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         while (m_uTexture > 0)
         {
             m_uTexture--;
-            if (g_pDx7Api->m_pImageMgr->Find(m_uTexture, 0))
+            if (g_pcGfx->m_pImageMgr->Find(m_uTexture, 0))
                 break;
         }
     }
@@ -99,11 +100,11 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         while (m_uTexture < MAX_TEXTURE)
         {
             m_uTexture++;
-            if (g_pDx7Api->m_pImageMgr->Find(m_uTexture, 0))
+            if (g_pcGfx->m_pImageMgr->Find(m_uTexture, 0))
                 break;
         }
     }
-    CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
     SDxTexFrame* pcFrame = pcImageMgr->Find(m_uTexture, 0);
     CStr cText;
     if (pcFrame)
@@ -121,7 +122,7 @@ void CDxTexShow::Unknown3()
 {
     if (m_pcFrame)
         m_pcFrame->Free();
-    m_pcFrame = g_pDx7Api->m_pImageMgr->NewFrame(FRAME_WIDTH, FRAME_HEIGHT);
+    m_pcFrame = g_pcGfx->m_pImageMgr->NewFrame(FRAME_WIDTH, FRAME_HEIGHT);
     m_pcFrame->m_pcSurface->FillArea(COLOR_RED);
     m_cInfo.SetBlock(&m_cBlock, m_pcFrame);
     m_cNext.SetBlock(&m_cBlock, m_pcFrame, &(SWinPoint&)CSize(m_pcFrame->GetSize()));
@@ -151,19 +152,19 @@ void CDxTexShow::Draw()
 {
     if (!m_bVisible)
         return;
-    CDxStageStates& rcStageStates = g_pDx7Api->m_c3DSurface.m_cStageStates;
+    CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
     rcStageStates.SetModulate(0);
     rcStageStates.Set(0, D3DTSS_MINFILTER, D3DTFN_POINT);
     rcStageStates.Set(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
     rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
-    g_pDx7Api->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-    IDirect3DDevice7* piDevice = g_pDx7Api->m_c3DSurface.m_pDevice;
-    CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
+    g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+    IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
     if (pcImageMgr->Find(m_uTexture, 0))
     {
-        g_pDx7Api->m_pImageMgr->SetTexture(m_uTexture, 0, 0);
+        g_pcGfx->m_pImageMgr->SetTexture(m_uTexture, 0, 0);
         m_cPicture.Draw(piDevice, (DWORD)-1);
     }
     m_pcFrame->Select(0);
-    m_cBlock.Draw(g_pDx7Api->m_c3DSurface.m_pDevice);
+    m_cBlock.Draw(g_pcGfx->m_c3DSurface.m_pDevice);
 }

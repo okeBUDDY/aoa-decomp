@@ -2,9 +2,9 @@
 #ifndef STATIONDLG_H
 #define STATIONDLG_H
 
-#include "../WinUtilCode/MyDialog.hpp"
+#include "MyDialog.hpp"
 #include "LoginDlg.h"
-#include "../UtilCode/AutoPtr.hpp"
+#include <memory>
 #include "ChatListener.h"
 
 #define IDD_STATION 0x80
@@ -20,6 +20,7 @@ public:
     CStationChatDlg(CWnd* pcParent);                // 0x4081e0
     // Destructor is compiler-generated (0x408270).
 
+    virtual void DoDataExchange(CDataExchange* pDX);    // 0x4010f0 (folded)
     virtual BOOL OnInitDialog();                    // 0x4082d0
     virtual void OnChatText();                      // 0x408350 (IChatListener)
 
@@ -72,8 +73,8 @@ public:
     void ShowOptionsPage(int nCmdShow);             // 0x40a9c0
     void ShowProfilePage(int nCmdShow);             // 0x40ac50
 
-    CAutoPtr<CStationChatDlg> m_pcChatDlg;     // +0xdc
-    CAutoPtr<CStationChildB> m_pcChildB;     // +0xe4
+    std::auto_ptr<CStationChatDlg> m_pcChatDlg;     // +0xdc
+    std::auto_ptr<CStationChildB> m_pcChildB;     // +0xe4
 
     DECLARE_MESSAGE_MAP()
     DECLARE_EVENTSINK_MAP()

@@ -6,12 +6,12 @@
 #ifndef USERLISTDX_HPP
 #define USERLISTDX_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxWin.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../DirectXCode/DxFVF.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "LinkList.hpp"
+#include "GfxWin.hpp"
+#include "Dx7Api.hpp"
+#include "DxFVF.hpp"
 
 class CGameShip;
 class CGfxChatWin;
@@ -119,13 +119,7 @@ struct SUserPanelQuad                               // 0x8 bytes
 class CUserPanel : public CWinBtn                   // 0x164 bytes, vtable 0x595e08
 {
 public:
-    CUserPanel() : CWinBtn(NULL)                    // 0x47da90
-    {
-        m_sQuad.m_iVertex = 0;
-        m_sQuad.m_dwFadeStart = 0;
-        m_bFading = false;
-        m_bFadeOut = TRUE;
-    }
+    CUserPanel();                                   // 0x47da90
     SRect& GetTex() { return m_sTex; }
     int GetVertex() { return m_sQuad.m_iVertex; }
     void SetVertex(int iVertex) { m_sQuad.m_iVertex = iVertex; }

@@ -1,13 +1,16 @@
+#line 2 "D:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.cpp"
 // The gun system (original Z:\Src\AoADBaseCode\GunSystemData.cpp, linked
 // right after AoA_ShipSystem.cpp). Only the smallest methods so far.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/Timer.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "Timer.hpp"
 #include "GunSystemData.hpp"
-#include "../UtilCode/Random.hpp"
+#include "Random.hpp"
 
-extern CTimer* g_pTimer;            // 0x5e350c
+extern CTimer* g_pcTime;            // 0x5e350c
 DWORD g_dwGunsFiring;                   // 0x5e4284 which guns are firing, one bit per gun or gun group
+DWORD g_adwUnused5[2];                  // 0x5e4288 nothing in the exe refers to it (placeholder name)
 
 // FUNCTION: 0x4dbbf0 ??_GCGunShipSystem@@UAEPAXI@Z
 // FUNCTION: 0x4dd710 ??_ECGunShipSystem@@WEA@AEPAXI@Z
@@ -71,16 +74,16 @@ void CGunShipSystem::Reset()
     m_dwLastShot = (DWORD)-1;
     m_sHeat = 0;
     m_fSentRate = 0;
-    m_dwResetAt = g_pTimer->m_dwNow;
+    m_dwResetAt = g_pcTime->m_dwNow;
     m_cStr128.Free();
     m_cStr134.Free();
     m_b124 = false;
-    m_dwChargedAt = g_pTimer->m_dwNow;
-    m_dwReadyAt = g_pTimer->m_dwNow;
+    m_dwChargedAt = g_pcTime->m_dwNow;
+    m_dwReadyAt = g_pcTime->m_dwNow;
     m_fRate = 0;
 }
 
-#include "../AoAIncludeCode/SoundNames.hpp"
+#include "SoundNames.hpp"
 
 // FUNCTION: 0x4dbd50 ?SetGrade@CGunShipSystem@@QAEXD@Z
 void CGunShipSystem::SetGrade(char cGrade)
@@ -151,24 +154,6 @@ void CGunShipSystem::SetRate(float fRate)
     m_fRate = fRate;
 }
 
-// FUNCTION: 0x4dcf80
-void CGunShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
-{
-    CShipSystem::CopyFrom(pcSrc, bAll);
-    CShipSystem& cSys = *pcSrc;
-#line 464
-    AOA_ASSERT(cSys.IsGunSystem());
-    CGunShipSystem& cGuns = (CGunShipSystem&)cSys;
-    m_dwOnGuns = cGuns.m_dwOnGuns;
-    m_dwGunMask = cGuns.m_dwGunMask;
-    m_v144 = cGuns.m_v144;
-    m_v150 = cGuns.m_v150;
-    m_iGrade = cGuns.m_iGrade;
-    m_dw160 = cGuns.m_dw160;
-    m_cStr128 = cGuns.m_cStr128;
-    m_cStr134 = cGuns.m_cStr134;
-}
-
 // FUNCTION: 0x4dc0c0
 void CGunShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
 {
@@ -183,7 +168,7 @@ void CGunShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
                 fCool *= 1.0f / 3.0f;
             if (m_b98)
                 fCool *= 0.5f;
-            float fSeconds = m_fLevel / m_fMax * fCool * 0.001f;
+            float fSeconds = m_fLevel / m_fMax * fCool / 1000.0f;
             m_sHeat -= (short)(fSeconds * m_sCooling);
             if (m_sHeat < 0)
                 m_sHeat = 0;
@@ -216,7 +201,7 @@ void CGunShipSystem::Tick(float fTime)
             }
             if (CheckCharged())
             {
-                DWORD dwNow = g_pTimer->m_dwNow;
+                DWORD dwNow = g_pcTime->m_dwNow;
                 if (m_fMissing > 0.0f)
                 {
                     m_dwRefireTime = dwNow - m_dwChargedAt;
@@ -237,7 +222,7 @@ void CGunShipSystem::OnShot()
         m_fRate = m_f74 / m_f70;
     if (m_iF4 > 0)
         m_iF4--;
-    m_dwLastShot = g_pTimer->m_dwNow - (int)(-1000.0f / m_fRate);
+    m_dwLastShot = g_pcTime->m_dwNow - (int)(-1000.0f / m_fRate);
     m_f84 = 0.0f;
     m_sHeat += m_sHeatPerShot;
 }
@@ -250,7 +235,7 @@ bool CGunShipSystem::IsReady()
         return false;
     if (GetF84() < GetF70())
     {
-        int iLeft = m_dwReadyAt - g_pTimer->m_dwNow;
+        int iLeft = m_dwReadyAt - g_pcTime->m_dwNow;
         if (iLeft > 500 || iLeft < 0)
             return false;
     }
@@ -285,6 +270,7 @@ void CGunShipSystem::SetGunState(int iGun, bool bOn)
     }
 }
 
+#line 592
 // FUNCTION: 0x4dc410
 void CGunShipSystem::AddGun(int lGroup)
 {
@@ -295,6 +281,7 @@ void CGunShipSystem::AddGun(int lGroup)
         SetGunState(lGroup, true);
 }
 
+#line 334
 // FUNCTION: 0x4dc4b0
 void CGunShipSystem::RemoveGun(int lGroup)
 {
@@ -303,6 +290,33 @@ void CGunShipSystem::RemoveGun(int lGroup)
     m_dwGunMask &= ~(1 << lGroup);
     if (g_dwGunsFiring & (1 << lGroup))
         SetGunState(lGroup, false);
+}
+
+// FUNCTION: 0x4dc550
+void CGunShipSystem::SaveConfig(CDataStream* pcStream)
+{
+    pcStream->Write((uint32)GUNCONFIGID);
+    pcStream->Write((uint32)GUNCONFIGVER);
+    pcStream->Write(m_dwGunMask);
+}
+
+#line 415
+// FUNCTION: 0x4dc6c0
+bool CGunShipSystem::LoadConfig(CDataStream* pcStream)
+{
+    uint32 uId;
+    pcStream->Read(uId);
+    if (uId != GUNCONFIGID)
+    {
+        pcStream->RewindWrite(sizeof(uId));
+        return false;
+    }
+    uint32 uVer;
+    pcStream->Read(uVer);
+#line 365
+    AOA_ASSERT(uVer == GUNCONFIGVER);
+    pcStream->Read(m_dwGunMask);
+    return true;
 }
 
 // FUNCTION: 0x4dc890 ?Write@CGunShipSystem@@UAEXPAVCDataStream@@@Z
@@ -368,30 +382,23 @@ void CGunShipSystem::Read(CDataStream* pcStream)
         m_dw160 = 0x11;
 }
 
-// FUNCTION: 0x4dc550
-void CGunShipSystem::SaveConfig(CDataStream* pcStream)
+#line 154
+// FUNCTION: 0x4dcf80
+void CGunShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 {
-    pcStream->Write((uint32)GUNCONFIGID);
-    pcStream->Write((uint32)GUNCONFIGVER);
-    pcStream->Write(m_dwGunMask);
-}
-
-// FUNCTION: 0x4dc6c0
-bool CGunShipSystem::LoadConfig(CDataStream* pcStream)
-{
-    uint32 uId;
-    pcStream->Read(uId);
-    if (uId != GUNCONFIGID)
-    {
-        pcStream->RewindWrite(sizeof(uId));
-        return false;
-    }
-    uint32 uVer;
-    pcStream->Read(uVer);
-#line 365
-    AOA_ASSERT(uVer == GUNCONFIGVER);
-    pcStream->Read(m_dwGunMask);
-    return true;
+    CShipSystem::CopyFrom(pcSrc, bAll);
+    CShipSystem& cSys = *pcSrc;
+#line 464
+    AOA_ASSERT(cSys.IsGunSystem());
+    CGunShipSystem& cGuns = (CGunShipSystem&)cSys;
+    m_dwOnGuns = cGuns.m_dwOnGuns;
+    m_dwGunMask = cGuns.m_dwGunMask;
+    m_v144 = cGuns.m_v144;
+    m_v150 = cGuns.m_v150;
+    m_iGrade = cGuns.m_iGrade;
+    m_dw160 = cGuns.m_dw160;
+    m_cStr128 = cGuns.m_cStr128;
+    m_cStr134 = cGuns.m_cStr134;
 }
 
 // Out-of-line copies of inline code that the linker kept from this obj:
@@ -416,14 +423,14 @@ void CGunShipSystem::LoadGuns(const SGunSystemRec* pcRec)
     m_us122 = pcRec->us122;
 }
 
-extern CRandom* g_pRandom;          // 0x5e34ec
+extern CRandom* g_pcRandom;          // 0x5e34ec
 
 // FUNCTION: 0x4dd100 ?RandomizeReload@CGunShipSystem@@QAEXXZ
 // Ready again after ten reloads less up to 200 ticks at random.
 void CGunShipSystem::RandomizeReload()
 {
-    DWORD dwNow = g_pTimer->m_dwNow;
-    float fRan = g_pRandom->Ran1();
+    DWORD dwNow = g_pcTime->m_dwNow;
+    float fRan = g_pcRandom->Ran1();
     m_dwLastShot = dwNow - (int)(-1000.0f / m_fRate * 10.0f) + (int)(fRan * 201.0f);
 }
 
@@ -460,10 +467,10 @@ bool CGunShipSystem::IsReloaded()
     if (m_fRate != 0.0f)
     {
         float fReload = -1000.0f / m_fRate;
-        DWORD dwNow = g_pTimer->m_dwNow;
+        DWORD dwNow = g_pcTime->m_dwNow;
         if (m_dwLastShot > dwNow - (int)(fReload * 10.0f))
             m_dwLastShot = dwNow - (int)fReload + 1;
-        if (m_bEnabled && m_dwLastShot < g_pTimer->m_dwNow)
+        if (m_bEnabled && m_dwLastShot < g_pcTime->m_dwNow)
             return true;
     }
     return false;
@@ -476,7 +483,7 @@ bool CGunShipSystem::CheckCharged()
         m_dwLastShot = 0;
     if (!(m_f84 < m_f70))
     {
-        DWORD dwLimit = g_pTimer->m_dwNow + 1000;
+        DWORD dwLimit = g_pcTime->m_dwNow + 1000;
         if (m_dwLastShot > dwLimit)
         {
             m_dwLastShot = dwLimit;
@@ -485,7 +492,7 @@ bool CGunShipSystem::CheckCharged()
     }
     if (m_iF4 == 0)
         return false;
-    if (m_dwLastShot > g_pTimer->m_dwNow)
+    if (m_dwLastShot > g_pcTime->m_dwNow)
         return false;
     if (!m_bEnabled)
         return false;
@@ -505,7 +512,7 @@ void CGunShipSystem::ResetReload()
 {
     if (m_fRate == 0.0f)
         m_fRate = m_f74 / m_f70;
-    m_dwLastShot = g_pTimer->m_dwNow - (int)(-1000.0f / m_fRate);
+    m_dwLastShot = g_pcTime->m_dwNow - (int)(-1000.0f / m_fRate);
 }
 
 // FUNCTION: 0x4dd490 ?Cool@CGunShipSystem@@QAEXM@Z
@@ -523,7 +530,7 @@ void CGunShipSystem::Cool(float fCool)
             fCool *= 1.0f / 3.0f;
         if (m_b98)
             fCool *= 0.5f;
-        float fSeconds = m_fLevel / m_fMax * fCool * 0.001f;
+        float fSeconds = m_fLevel / m_fMax * fCool / 1000.0f;
         m_sHeat -= (short)(fSeconds * m_sCooling);
         if (m_sHeat < 0)
             m_sHeat = 0;

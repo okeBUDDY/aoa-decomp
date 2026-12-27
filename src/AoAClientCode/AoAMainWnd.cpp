@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "AoAMainWnd.h"
 #include "AoAGame.h"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Dx7Api.hpp"
 
 // FUNCTION: 0x40b120
 CFrameStats g_cFrameStats;              // 0x5e2e18
@@ -30,6 +30,15 @@ void CFrameStats::Tick(DWORD dwNow)
 // FUNCTION: 0x40b1c0 ?GetRuntimeClass@CMainFrame@@UBEPAUCRuntimeClass@@XZ
 IMPLEMENT_DYNAMIC(CMainFrame, CWnd)
 
+// FUNCTION: 0x40b1d0 ?_GetBaseMessageMap@CMainFrame@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: 0x40b1e0 ?GetMessageMap@CMainFrame@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CMainFrame, CWnd)
+    ON_WM_CREATE()
+    ON_WM_SETFOCUS()
+    ON_WM_SIZE()
+    ON_WM_MOVE()
+END_MESSAGE_MAP()
+
 // FUNCTION: 0x40b1f0
 CMainFrame::CMainFrame()
 {
@@ -40,15 +49,6 @@ CMainFrame::CMainFrame()
 CMainFrame::~CMainFrame()
 {
 }
-
-// FUNCTION: 0x40b1d0 ?_GetBaseMessageMap@CMainFrame@@KGPBUAFX_MSGMAP@@XZ
-// FUNCTION: 0x40b1e0 ?GetMessageMap@CMainFrame@@MBEPBUAFX_MSGMAP@@XZ
-BEGIN_MESSAGE_MAP(CMainFrame, CWnd)
-    ON_WM_CREATE()
-    ON_WM_SETFOCUS()
-    ON_WM_SIZE()
-    ON_WM_MOVE()
-END_MESSAGE_MAP()
 
 // FUNCTION: 0x40b240
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
@@ -99,8 +99,8 @@ void CMainFrame::OnMove(int x, int y)
     CRect rc;
     GetClientRect(&rc);
     ClientToScreen(&rc);
-    if (g_pDx7Api && g_pDx7Api->m_bActive && g_pDx7Api->m_iMode != 2)
-        g_pDx7Api->m_c3DSurface.SetPosition(rc.left, rc.top);
+    if (g_pcGfx && g_pcGfx->m_bActive && g_pcGfx->m_iMode != 2)
+        g_pcGfx->m_c3DSurface.SetPosition(rc.left, rc.top);
 }
 
 // FUNCTION: 0x40b3b0

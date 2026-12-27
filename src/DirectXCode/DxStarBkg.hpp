@@ -6,7 +6,7 @@
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
 
-#include "../AoAClientCode/StarMap.hpp"
+#include "StarMap.hpp"
 
 class CDx3DSurface;
 

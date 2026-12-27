@@ -7,8 +7,8 @@ class CKeyInfo;
 class IKeyNotify
 {
 public:
-    virtual void OnKeyDown(CKeyInfo* pcKey);        // slot 0
-    virtual void OnKeyUp(CKeyInfo* pcKey);          // slot 1
+    virtual void OnKeyDown(CKeyInfo* pcKey) {}        // slot 0
+    virtual void OnKeyUp(CKeyInfo* pcKey) {}          // slot 1
 };
 
 #endif

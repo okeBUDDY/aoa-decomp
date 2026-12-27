@@ -1,7 +1,8 @@
 // A button on the 3D screen (DirectXCode, 0x561bc0-0x56231c; no assert names
 // the file).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 

@@ -4,10 +4,10 @@
 #ifndef DXSHOTHIT_HPP
 #define DXSHOTHIT_HPP
 
-#include "../UtilCode/LifeLinker.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "LifeLinker.hpp"
+#include "LinkList.hpp"
+#include "GfxItemBase.hpp"
+#include "AoA_Gunshot.hpp"
 #include "Dx7Api.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxFVF.hpp"

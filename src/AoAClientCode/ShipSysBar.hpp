@@ -3,24 +3,15 @@
 #ifndef SHIPSYSBAR_HPP
 #define SHIPSYSBAR_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/GfxWinBase.hpp"
+#include "VarArray.hpp"
+#include "PtrDList.hpp"
+#include "Rect.hpp"
+#include "GfxColor.hpp"
+#include "GfxWinBase.hpp"
 #include "AoAGame.h"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAIncludeCode/GameView.hpp"
-
-// A view on a ship system.
-class CShipSysView : public CLinkedView<CShipSystem>            // vtable 0x594878
-{
-public:
-    virtual void OnUpdate(int iWhat) = 0;                       // slot 5
-    virtual void OnState(SShipSystemState* psState) = 0;        // slot 6
-
-    CShipSystem* GetLinkToBase() { return m_pcLinker ? m_pcLinker->GetSelf() : NULL; }
-};
+#include "AoA_ShipSystem.hpp"
+#include "GameView.hpp"
+#include "ShipSysView.hpp"
 
 // A marker on a bar, drawn in a few colours (vtable 0x594b54).
 class CBarDivider : public CGfxWinBase                          // 0x140 bytes
@@ -28,7 +19,7 @@ class CBarDivider : public CGfxWinBase                          // 0x140 bytes
 public:
     CBarDivider();                                              // 0x42a4b0
     virtual ~CBarDivider();                                     // 0x42a580
-    virtual bool ClearDirty() { return CGfxWinBase::ClearDirty(); }     // slot 5 0x4ea110
+    virtual bool ClearDirty();                                          // slot 5 0x4ea110
 
     int GetX() const { return m_rcWin.left + m_iOffX; }
     // keeps the marker between two places
@@ -39,17 +30,6 @@ public:
 };
 
 // The markers of a bar.
-class CBarDividerLevel : public CBarDivider                       // vtable 0x594acc
-{
-public:
-    CBarDividerLevel()
-    {
-        m_cColors.Set(2, NULL);
-        m_cColors[0].SetRGB(0xa0, 0x17, 0x0d);
-        m_cColors[1].SetRGB(0x34, 0x36, 0x4a);
-    }
-    virtual bool ClearDirty();                                  // 0x42a930
-};
 class CBarDividerPower : public CBarDivider                       // vtable 0x594a44
 {
 public:
@@ -77,6 +57,17 @@ public:
         m_cColors[4].SetRGB(0x3d, 0x31, 0x07);
     }
     virtual bool ClearDirty();                                  // 0x42a790
+};
+class CBarDividerLevel : public CBarDivider                       // vtable 0x594acc
+{
+public:
+    CBarDividerLevel()
+    {
+        m_cColors.Set(2, NULL);
+        m_cColors[0].SetRGB(0xa0, 0x17, 0x0d);
+        m_cColors[1].SetRGB(0x34, 0x36, 0x4a);
+    }
+    virtual bool ClearDirty();                                  // 0x42a930
 };
 class CBarDividerMin : public CBarDivider                     // vtable 0x594934
 {

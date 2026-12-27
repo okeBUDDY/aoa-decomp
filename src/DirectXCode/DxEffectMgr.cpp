@@ -1,9 +1,10 @@
 // The manager of the .sfx effects (DirectXCode, 0x527340-0x52a5ef; no assert
 // names the file, which lies between DxEditBox.cpp and DxFVF.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "AoA_Notify.hpp"
 #include "DxSmokeEmitter.hpp"
 
 // GLOBAL: 0x607818
@@ -91,8 +92,8 @@ CGfxSfx* CGfxSfxMgr::Find(const char* pcName, unsigned int uId)
 
 static inline void LoadSmokeImage(const char* pcFile)
 {
-    if (g_pDx7Api && g_pDx7Api->m_bActive)
-        g_pDx7Api->m_pImageMgr->Load(pcFile, false, 0, 0);
+    if (g_pcGfx && g_pcGfx->m_bActive)
+        g_pcGfx->m_pImageMgr->Load(pcFile, false, 0, 0);
 }
 
 static inline CDataStream* GetData(CDataFile& rcFile) { return &rcFile.m_cData; }
@@ -249,8 +250,8 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
                     g_cLog.Printf("Cache effect(%s) has no texture defined", psFile->m_cName.Str());
                 if (!IsStrEmpty(pcEmitter->m_cTexture))
                 {
-                    if (!g_pDx7Api->m_pImageMgr->Find(0, pcEmitter->m_cTexture.Str()))
-                        g_pDx7Api->m_pImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0, 0);
+                    if (!g_pcGfx->m_pImageMgr->Find(0, pcEmitter->m_cTexture.Str()))
+                        g_pcGfx->m_pImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0, 0);
                 }
             }
         }
@@ -305,7 +306,7 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
         if (!pcGroup)
             pcGroup = AddGroup(pcFile, uId);
     }
-    for (unsigned int i = 0; i < psFile->m_cEmitters.GetCount(); i++)
+    for (unsigned int i = 0; i < psFile->m_cEmitters.m_uCount; i++)
     {
         CDxSmokeEmitter* pcEmitter = AddEmitter(uId);
         CopyEmitter(pcEmitter, psFile->m_cEmitters[i]);
@@ -318,13 +319,13 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
 // FUNCTION: 0x5287e0 ?BindTexture@CGfxSfxMgr@@QAEXK@Z
 void CGfxSfxMgr::BindTexture(DWORD dwHandle)
 {
-    g_pDx7Api->m_pImageMgr->SetTexture(dwHandle, NULL, 0);
+    g_pcGfx->m_pImageMgr->SetTexture(dwHandle, NULL, 0);
 }
 
 // FUNCTION: 0x528800 ?LoadTexture@CGfxSfxMgr@@QAEKPBD@Z
 DWORD CGfxSfxMgr::LoadTexture(const char* pcFile)
 {
-    return g_pDx7Api->m_pImageMgr->Load(pcFile, false, 0, 0);
+    return g_pcGfx->m_pImageMgr->Load(pcFile, false, 0, 0);
 }
 
 // FUNCTION: 0x528820 ?SetMatrix@CGfxSfxMgr@@QAEXIPBVCMatrix@@@Z

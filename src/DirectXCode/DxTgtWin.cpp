@@ -1,25 +1,27 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtWin.cpp"
 // See DxTgtWin.hpp.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataFile.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/StrParser.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoADBaseCode/AoA_SceneObj.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/TargetWindow.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
+#include "DataFile.hpp"
+#include "DataStream.hpp"
+#include "StrParser.hpp"
+#include "Timer.hpp"
+#include "Point.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "AoA_SceneObj.hpp"
+#include "AoA_DispMgr.hpp"
+#include "TargetWindow.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxErrorString.hpp"
 #include "DxTgtWin.hpp"
 
-extern CAoAGame* g_pGame;               // 0x5e34f4
-extern CTimer* g_pTimer;                // 0x5e350c
-#define g_pcGfx         g_pDx7Api
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CTimer* g_pcTime;                // 0x5e350c
 
 #define TGTWIN_MAGIC    0x7873001d
 #define TGTWIN_VERSION  0x10001
@@ -29,11 +31,11 @@ extern CTimer* g_pTimer;                // 0x5e350c
 #define ICON_SIZE       10
 #define FONT_SURFACE    3               // the font that the texture is made like
 
-SDxFrameUse* CDxTgtWin::ms_psSkinTextureBlock;
-SDxFrameUse* CDxTgtWin::ms_psIconBlock;
-SDxFrameUse* CDxTgtWin::ms_psBlankBlock;
-SDxFrameUse* CDxTgtWin::ms_psSelectedBlock;
-SDxTexFrame* CDxTgtWin::ms_pcTexture;
+SDxFrameUse* CDxTgtWin::ms_psSkinTextureBlock = NULL;
+SDxFrameUse* CDxTgtWin::ms_psIconBlock = NULL;
+SDxFrameUse* CDxTgtWin::ms_psBlankBlock = NULL;
+SDxFrameUse* CDxTgtWin::ms_psSelectedBlock = NULL;
+SDxTexFrame* CDxTgtWin::ms_pcTexture = NULL;
 
 // FUNCTION: 0x559240 ??1CDxTgtWinSet@@UAE@XZ
 CDxTgtWinSet::~CDxTgtWinSet()
@@ -48,7 +50,7 @@ CDxTgtWinSet::~CDxTgtWinSet()
 // FUNCTION: 0x5592c0 ?Setup@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Setup()
 {
-#line 64 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtWin.cpp"
+#line 64
     AOA_ASSERT(g_pcGfx && g_pcGfx->IsActive());
     CStr cName;
     for (unsigned int i = 0; i < WIN_COUNT; i++)
@@ -64,7 +66,7 @@ void CDxTgtWinSet::Setup()
 // FUNCTION: 0x5593b0 ?Update@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Update()
 {
-    CArenaInfo* pcArena = g_pGame->m_pcArena;
+    CArenaInfo* pcArena = g_pcWorld->m_pcArena;
     for (BYTE i = 0; i < WIN_COUNT; i++)
     {
         CGameShip* pcShip = pcArena->GetEntry(i);
@@ -242,11 +244,11 @@ void CDxTgtWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 // FUNCTION: 0x559fc0 ?OnWinActivate@CDxTgtWin@@UAEXPAUSWinRef@@_N@Z
 void CDxTgtWin::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
-    if (pcRef->m_iId == GetId() && g_pGame)
+    if (pcRef->m_iId == GetId() && g_pcWorld)
     {
         if (bOn)
-            g_pGame->m_pcArena->m_cWindow = m_iWindow;
-        if (g_pGame && m_bCurrent != bOn)
+            g_pcWorld->m_pcArena->m_cWindow = m_iWindow;
+        if (g_pcWorld && m_bCurrent != bOn)
             SetCurrent(bOn);
     }
 }
@@ -608,23 +610,23 @@ void CDxTgtWin::UpdateView()
     m_dwViewCount++;
     if (!m_bView || !m_pcTarget)
         return;
-    CGameShipLabel* pcLabel = m_pcTarget ? m_pcTarget->GetLabel() : NULL;
+    CGfxObj* pcLabel = m_pcTarget ? m_pcTarget->GetLabel() : NULL;
     if (!pcLabel)
         return;
-    CGameShipLabel* pcSelf = g_pGame->m_acSelf[0].GetLabel();
-    CVector vDir = (CVector&)pcLabel->m_vUnk158;
+    CGfxObj* pcSelf = g_pcWorld->m_acSelf[0].GetLabel();
+    CVector vDir = pcLabel->m_vToItem;
     CVector vUp(0, 1.0f, 0);
     CVector vRight;
     if (Abs(vUp.Dot(vDir)) > 0.7071f)
     {
-        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        CMatrix* pcFrame = pcSelf->m_cNode.GetMatrix();
         GetRightAxis(pcFrame, vRight);
         vUp = vDir;
         vUp.CrossWith(vRight);
         if (IsZero(vUp.x) && IsZero(vUp.y) && IsZero(vUp.z))
         {
             CVector vAxis;
-            GetDirAxis(pcSelf->m_cModel.GetFrame(), vAxis);
+            GetDirAxis(pcSelf->m_cNode.GetMatrix(), vAxis);
             vUp = vDir;
             vUp.CrossWith(vAxis);
         }
@@ -635,14 +637,14 @@ void CDxTgtWin::UpdateView()
     }
     else
     {
-        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        CMatrix* pcFrame = pcSelf->m_cNode.GetMatrix();
         GetUpAxis(pcFrame, vUp);
         vRight = vUp;
         vRight.CrossWith(vDir);
         if (IsZero(vRight.x) && IsZero(vRight.y) && IsZero(vRight.z))
         {
             CVector vAxis;
-            GetDirAxis(pcSelf->m_cModel.GetFrame(), vAxis);
+            GetDirAxis(pcSelf->m_cNode.GetMatrix(), vAxis);
             vRight = vDir;
             vRight.CrossWith(vAxis);
         }
@@ -653,8 +655,8 @@ void CDxTgtWin::UpdateView()
     }
     float fTan = (float)tan(0.261799387799149f);
     float fHalf = (float)(m_rcView.GetWidth() >> 1);
-    float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcLabel->m_fUnk164 * 0.8f / fHalf;
-    CVector vPos = (CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+    float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcLabel->m_fRadius * 0.8f / fHalf;
+    CVector vPos = (CVector&)pcLabel->m_cNode.m_cFrame.m_vPos;
     vPos -= fDist * vDir;
     m_bViewDirty = true;
     m_cView.SetAxes(vDir, vRight, vUp, &vPos);
@@ -664,7 +666,7 @@ void CDxTgtWin::UpdateView()
 // Three times a second another point of the target's shields and damage.
 void CDxTgtWin::UpdateGraph()
 {
-    DWORD dwNow = g_pTimer->GetNow();
+    DWORD dwNow = g_pcTime->GetNow();
     if (dwNow < m_dwGraphTime)
         return;
     m_dwGraphTime = dwNow + 350;
@@ -776,7 +778,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     int iDisposition = m_pcTarget->m_iWindowMode;
     int iColor = 0;             // the full colour, not the darker one
     UpdateView();
-    CShipSystem* pcSystem = g_pGame->GetArena()->GetWindow(m_iWindow)->GetSystem();
+    CShipSystem* pcSystem = g_pcWorld->GetArena()->GetWindow(m_iWindow)->GetSystem();
     if (pcSystem)
     {
         if (!(m_cTexts[ceTextSystem].m_cText == pcSystem->m_cName))
@@ -817,7 +819,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
     if (m_bCurrent != bCurrent)
         SetCurrent(bCurrent);
-    CGameShipLabel* pcLabel = m_pcTarget->GetLabel();
+    CGfxObj* pcLabel = m_pcTarget->GetLabel();
     if (!pcLabel)
         return;
 
@@ -827,11 +829,11 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     if (m_cTexts[ceTextKey].m_bDirty)
         m_cBlock.SetColor(m_cTexts[ceTextKey].m_iBlock, (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[iColor].m_sColor);
     STgtText* psText = &m_cTexts[ceTextTime];
-    float f = pcLabel->m_fUnk32c;
+    float f = pcLabel->m_fTimeToMeet;
     psText->m_dwUnk1c = 12;
     if (f < 9999.0f && f >= 0)
     {
-        if (pcLabel->m_fUnk164 > pcLabel->m_fUnk168)
+        if (pcLabel->m_fRadius > pcLabel->m_fDist)
         {
             cText = "ins";
             psText->m_dwUnk1c -= 3;
@@ -851,7 +853,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     psText->SetText(cText);
 
     psText = &m_cTexts[ceTextClosing];
-    f = pcLabel->m_fUnk334 * 0.1f;
+    f = pcLabel->m_fClosing / 10.0f;
     psText->m_dwUnk1c = 9;
     if (f < 9999.0f && f > -9999.0f)
     {
@@ -869,7 +871,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     psText->SetText(cText);
 
     psText = &m_cTexts[ceTextSpeed];
-    f = pcLabel->m_fUnk330 * 0.1f;
+    f = pcLabel->m_fSpeed / 10.0f;
     if (f < 9999.0f)
         cText.Format("%d", (int)f);
     else
@@ -877,11 +879,11 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     psText->SetText(cText);
 
     psText = &m_cTexts[ceTextDistance];
-    f = pcLabel->m_fUnk16c * 0.1f;
+    f = pcLabel->m_fEdgeDist / 10.0f;
     if (f <= 1200.0f)
         cText.Format("%d", (int)f);
     else if (f <= 9999999.0f)
-        cText.Format("%.1fk", f * 0.001f);
+        cText.Format("%.1fk", f / 1000.0f);
     else
         cText = ">10000k";
     psText->SetText(cText);

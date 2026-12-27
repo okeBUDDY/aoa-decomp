@@ -1,9 +1,13 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 // Meshes (original: D:\dv\aoa\Src\GfxCode\GfxMesh.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxMesh.hpp"
+
+DWORD g_dwUnused2;          // 0x5e42e8 nothing in the exe refers to it (placeholder name)
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -72,7 +76,7 @@ CGfxMesh::~CGfxMesh()
 // FUNCTION: 0x4fe440 ?SetStageState@CGfxMesh@@QAEXHKK@Z
 void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue)
 {
-#line 251 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 251
     AOA_ASSERT(m_pcActiveRenderConfig);
     CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
     for (unsigned int i = 0; i < rcStates.GetCount(); i++)
@@ -109,7 +113,7 @@ void CGfxMesh::RemoveStageState(int iStage, DWORD dwType)
 // FUNCTION: 0x4fe5f0 ?GetStates@CGfxMesh@@QAEPAV?$CVarArray@USMeshState@@@@XZ
 CMeshStates* CGfxMesh::GetStates()
 {
-#line 305 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 305
     AOA_ASSERT(m_pcActiveRenderConfig);
     return &m_pcActiveRenderConfig->m_cStates;
 }
@@ -117,7 +121,7 @@ CMeshStates* CGfxMesh::GetStates()
 // FUNCTION: 0x4fe630 ?SetConfig@CGfxMesh@@QAE_NPBD_N@Z
 bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
 {
-#line 321 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 321
     AOA_ASSERT(szName);
     CMeshRenderConfig* pcConfig = NULL;
     for (CMeshConfigNode* pcNode = m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -157,7 +161,7 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
     m_bUnk294 = cMesh.m_bUnk294;
     m_cConfigs.RemoveAll();
     SetActiveConfig(NULL);
-#line 397 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 397
     AOA_ASSERT(cMesh.m_pcActiveRenderConfig);
     for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
@@ -187,7 +191,7 @@ void CGfxMesh::CopyLook(const CGfxMesh& cMesh)
     m_dwUnk210 = cMesh.m_dwUnk210;
     m_cConfigs.RemoveAll();
     m_pcActiveRenderConfig = NULL;
-#line 456 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 456
     AOA_ASSERT(cMesh.m_pcActiveRenderConfig);
     for (CMeshConfigNode* pcNode = cMesh.m_cConfigs.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
@@ -429,7 +433,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
             m_pcActiveRenderConfig = pcConfig;
         uint32 uStages = 0;
         rcStream.Read(uStages);
-        SetNew(pcConfig->m_cStageStates, uStages);
+        pcConfig->m_cStageStates.Set(uStages, NULL);
         for (i = 0; i < uStages; i++)
         {
             uint32 uStates = 0;
@@ -653,7 +657,7 @@ CVector CGfxMesh::UpdatePlane(WORD wFace)
         SetSide(psPlane->m_vSide3, vC, vB);
         break;
     default:
-#line 1393 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
+#line 1393
         AOA_ASSERT(false);
     }
     SetLengths(psPlane);

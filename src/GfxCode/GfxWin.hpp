@@ -6,9 +6,9 @@
 #ifndef GFXWIN_HPP
 #define GFXWIN_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/Rect.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "Str.hpp"
+#include "Rect.hpp"
+#include "VarArray.hpp"
 
 class CDataStream;
 class CKeyMgr;

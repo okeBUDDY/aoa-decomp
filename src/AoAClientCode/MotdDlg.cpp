@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "MotdDlg.hpp"
 
 #define IDC_MOTD_DELETE     0x443
@@ -53,7 +53,7 @@ void CMotdDlg::ShowMessage(int iArg)
 {
     SSavedMotd sMotd;
     CStr cPath;
-    cPath.Format("%s\\%s.motd", g_pGame->m_acSelf[0].m_pPlayer->m_szName, g_pGame->m_acSelf[0].m_pPlayer->m_szName);
+    cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName, g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
     FILE* pFile = fopen(cPath.Str(), "r");
     int iSel = ListView_GetSelectionMark(GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES));
     if (iSel == -1)
@@ -82,7 +82,7 @@ void CMotdDlg::DeleteMessage()
     iAfter -= iSel;
 
     CStr cPath;
-    cPath.Format("%s\\%s.motd", g_pGame->m_acSelf[0].m_pPlayer->m_szName, g_pGame->m_acSelf[0].m_pPlayer->m_szName);
+    cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName, g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
     FILE* pFile = fopen(cPath.Str(), "r");
     if (iSel > 1)
     {
@@ -94,7 +94,7 @@ void CMotdDlg::DeleteMessage()
     iAfter = fread(pcAfter, sizeof(SSavedMotd), iAfter, pFile);
     fclose(pFile);
 
-    cPath.Format("%s\\%s.motd", g_pGame->m_acSelf[0].m_pPlayer->m_szName, g_pGame->m_acSelf[0].m_pPlayer->m_szName);
+    cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName, g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
     pFile = fopen(cPath.Str(), "w");
     if (iSel > 1)
         fwrite(pcBefore, sizeof(SSavedMotd), iBefore, pFile);
@@ -107,7 +107,7 @@ void CMotdDlg::ListMessages()
 {
     SSavedMotd asMotds[MAX_SAVED_MOTDS];
     CStr cPath;
-    cPath.Format("%s\\%s.motd", g_pGame->m_acSelf[0].m_pPlayer->m_szName, g_pGame->m_acSelf[0].m_pPlayer->m_szName);
+    cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName, g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
     FILE* pFile = fopen(cPath.Str(), "r");
     if (pFile == NULL)
         return;
@@ -134,7 +134,7 @@ void CMotdDlg::ListMessages()
 // FUNCTION: 0x471770 ?Request@CMotdDlg@@QAEXXZ
 void CMotdDlg::Request()
 {
-    g_pClientComm->Send(NULL, NULL, 6, NULL);
+    g_pcComm->Send(NULL, NULL, 6, NULL);
 }
 
 // The linker merged this with COuterchangeDlg::Show at 0x47ab80.
@@ -160,7 +160,7 @@ void CMotdDlg::OnInitDialog(HWND hWnd)
 {
     LVCOLUMN sColumn;
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     m_pcTextDlg->Create(m_hWnd);
     HWND hList = GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES);
     sColumn.mask = LVCF_WIDTH | LVCF_TEXT;

@@ -7,11 +7,11 @@
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
 #include "DxMat.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/LifeLinker.hpp"
-#include "../GfxCode/GfxItemBase.hpp"
-#include "../GfxCode/GfxMesh.hpp"
-#include "../GfxCode/GfxBox.hpp"
+#include "LinkList.hpp"
+#include "LifeLinker.hpp"
+#include "GfxItemBase.hpp"
+#include "GfxMesh.hpp"
+#include "GfxBox.hpp"
 
 class CDxMeshMgr;
 
@@ -86,8 +86,8 @@ public:
     }
     void RemoveMaterial()
     {
-        if (g_pDx7Api && m_pcMat)
-            g_pDx7Api->m_pcMatMgr->Remove(m_pcMat);
+        if (g_pcGfx && m_pcMat)
+            g_pcGfx->m_pcMatMgr->Remove(m_pcMat);
     }
 
                                     // +0x000 CLifeLinker, +0x020 CDxTex, +0x078 CGfxList, +0x0e0 CGfxNamed
@@ -110,6 +110,7 @@ class CDxMeshMgr : public CLinkIDList<CDxMesh>
 {
 public:
     CDxMeshMgr();                                   // 0x5386c0
+    ~CDxMeshMgr();                                  // 0x535640 (folded)
     CDxMesh* Add();                                 // 0x5386e0 named by its number
     // a use of the mesh with that name, which is added if there is none;
     // without bShare always a new one

@@ -4,25 +4,13 @@
 #ifndef GDIFONT_HPP
 #define GDIFONT_HPP
 
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 #include "GfxColor.hpp"
+#include "GfxNamed.hpp"
 
 class CDxSurface;
 
-// The font handle. Its empty destructor shows in the font's constructors,
-// whose exception state counts one more member than the name.
-class CFontHandle
-{
-public:
-    CFontHandle() {}
-    ~CFontHandle() {}
-    void operator=(HFONT hFont) { m_hFont = hFont; }
-    operator HFONT() const { return m_hFont; }
-
-    HFONT m_hFont;
-};
-
-class CGfx50a250
+class CGfx50a250 : public CGfxNamed
 {
 public:
     CGfx50a250();                                            // 0x50a250
@@ -35,9 +23,9 @@ public:
     // makes m_hFont again if something it depends on has changed
     HFONT GetHandle()                                        // 0x50ab70
     {
-        if (m_bRecreate || !m_hFont)
-            if (!IsStrEmpty(m_cName))
-                Create(m_cName, m_iSize, m_iWidth);
+        if (m_bRecreate || !GetFontHandle())
+            if (!IsStrEmpty(GetName()))
+                Create(GetName(), m_iSize, m_iWidth);
         return m_hFont;
     }
     CGfx50a250& operator=(const CGfx50a250& rcFont);         // 0x50abb0
@@ -47,6 +35,7 @@ public:
             m_bBold == rcFont.m_bBold && m_bItalic == rcFont.m_bItalic && m_bUnderline == rcFont.m_bUnderline &&
             m_bStrikeOut == rcFont.m_bStrikeOut && m_iSpacing == rcFont.m_iSpacing;
     }
+    HFONT GetFontHandle() const { return m_hFont; }
     int GetSize() const { return m_iSize; }
     int GetWidth() const { return m_iWidth; }
     int GetSpacing() const { return m_iSpacing; }
@@ -86,8 +75,7 @@ public:
     void SetSpacing(int iSpacing) { m_iSpacing = iSpacing; }
     void ClearColor() { m_bColorSet = 0; }
 
-    CStr          m_cName;            // +0x00
-    CFontHandle   m_hFont;            // +0x0c
+    HFONT         m_hFont;            // +0x0c
     int           m_iWidth;           // +0x10 average character width, 0 for the default
     int           m_iSize;            // +0x14
     int           m_iPixels;          // +0x18 height in pixels

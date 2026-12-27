@@ -1,9 +1,12 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxTgtBracket.cpp"
 // The bracket drawn around a target ship (original:
 // D:\dv\aoa\src\GfxCode\GfxTgtBracket.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAClientCode/AoAScene.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoAScene.h"
 #include "GfxTgtBracket.hpp"
 
 // FUNCTION: 0x50b7b0 ??0CGfxTgtBracket@@QAE@XZ
@@ -45,12 +48,12 @@ void CGfxTgtBracket::Update()
     if (m_bUnk48)
 #line 185
         AOA_ASSERT(false);
-    m_ptCenter = m_pcTarget->m_ptScreen;
-    float fSize = m_pcTarget->m_fUnk164;
+    m_ptCenter = m_pcTarget->m_sScreenPos;
+    float fSize = m_pcTarget->m_fRadius;
     fSize += fSize;
-    int iNear = (int)(fSize * (m_pcGfx->m_uWidth / 2) / (int)m_pcTarget->m_fUnk168) + 10;
+    int iNear = (int)(fSize * (m_pcGfx->m_uWidth / 2) / (int)m_pcTarget->m_fDist) + 10;
     int iFar = GetMinSize() + 5;
-    int iDist = (int)m_pcTarget->m_fUnk16c;
+    int iDist = (int)m_pcTarget->m_fEdgeDist;
     if (iDist > m_iFarDist)
         m_bNear = false;
     if (iDist > 8000)
@@ -64,7 +67,7 @@ void CGfxTgtBracket::Update()
     m_rcBox.SetSize(iSize, iSize);
     m_rcBox.SetPos(m_ptCenter.x - (iSize >> 1), m_ptCenter.y - (iSize >> 1));
 
-    SRect& rcText = m_pcTarget->m_rcText;
+    SRect& rcText = m_pcTarget->m_sScreen;
     m_iSideGap = rcText.GetWidth() - iSize - 30;
     if (m_iSideGap < 0)
         m_iSideGap = 0;
@@ -216,13 +219,13 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface)
     rc.bottom = m_rcBox.top;
     rc.top = m_rcBox.top - 20;
     CStr cValue(32);
-    int iDist = (int)(m_pcTarget->m_fUnk16c * 0.1f);
+    int iDist = (int)(m_pcTarget->m_fEdgeDist / 10.0f);
     if (iDist > 500)
     {
         if (iDist < 1200)
             cValue.Format("%d", iDist);
         else
-            cValue.Format("%.1fk", m_pcTarget->m_fUnk16c * 0.0001f);
+            cValue.Format("%.1fk", m_pcTarget->m_fEdgeDist * 0.0001f);
         DrawText(hDC, cValue, cValue.GetLength(), &rc, DT_NOCLIP | DT_SINGLELINE | DT_BOTTOM | DT_CENTER);
     }
 
@@ -230,10 +233,10 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface)
     rc.bottom = m_rcSides.bottom + 1;
     rc.left = m_rcSides.right + 8;
     rc.right = m_rcSides.right + 31;
-    float fTime = m_pcTarget->m_fUnk32c;
+    float fTime = m_pcTarget->m_fTimeToMeet;
     if (fTime < 9999.0f && fTime >= 0.0f)
     {
-        if (m_pcTarget->m_fUnk164 > m_pcTarget->m_fUnk168)
+        if (m_pcTarget->m_fRadius > m_pcTarget->m_fDist)
             cValue = "ins";
         else if (fTime <= 9.0f)
             cValue.Format("%.1f", fTime);
@@ -467,15 +470,15 @@ void CGfxTgtBracket::SetGfx(CAoAGfx* pcGfx)
     pcSurface->PackColor(&m_sDark);
 }
 
-// FUNCTION: 0x50d540 ?SetSelf@CGfxTgtBracket@@QAEXPAVCGameShipLabel@@@Z
-void CGfxTgtBracket::SetSelf(CGameShipLabel* pcSelf)
+// FUNCTION: 0x50d540 ?SetSelf@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
+void CGfxTgtBracket::SetSelf(CGfxObj* pcSelf)
 {
     if (m_pcSelf != pcSelf)
         m_pcSelf = pcSelf;
 }
 
-// FUNCTION: 0x50d560 ?SetTarget@CGfxTgtBracket@@QAEXPAVCGameShipLabel@@@Z
-void CGfxTgtBracket::SetTarget(CGameShipLabel* pcTarget)
+// FUNCTION: 0x50d560 ?SetTarget@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
+void CGfxTgtBracket::SetTarget(CGfxObj* pcTarget)
 {
     if (pcTarget != m_pcTarget)
         m_pcTarget = pcTarget;
@@ -516,4 +519,8 @@ void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
     pcSurface->DrawPixel(x2 - 1, pt.y + 4, dwColor);
     for (i = 5; i < 8; i++)
         pcSurface->DrawHLine(pt.x + i, pt.y + i, 2, dwColor);
+}
+
+void CGfxTgtBracket::DrawUnk5(CDxSurface* pcSurface)
+{
 }

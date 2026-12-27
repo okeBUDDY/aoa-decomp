@@ -6,7 +6,7 @@
 #define AOA_TGTWINMGR_HPP
 
 #include "AoA_TgtWin.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 
 class CAoAGame;
 class CAoAGfx;

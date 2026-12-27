@@ -5,8 +5,8 @@
 #define DXFVFGROUPMGR_HPP
 
 #include "Dx7Api.hpp"
-#include "../GfxCode/GfxMesh.hpp"
-#include "../UtilCode/RadixSort.hpp"
+#include "GfxMesh.hpp"
+#include "RadixSort.hpp"
 
 // How a block is drawn. Blocks with the same settings share a list.
 struct SDxFVFLook                                   // 0x64 bytes
@@ -38,6 +38,8 @@ struct SDxFVFBlock                                  // 0x10 bytes
 // The list of one vertex format.
 struct SDxFVFItem                                   // 0xcc bytes
 {
+    SDxFVFItem() {}
+
     CGfxList                cFVF;           // +0x00
     CRadixSort              m_cSort;        // +0x68 the blocks, by their looks
     CIndexList<SDxFVFBlock> m_cBlocks;      // +0x9c
@@ -53,6 +55,8 @@ struct SDxDrawStats
     DWORD m_dwIndices;                      // +0x04
     DWORD m_dwStageChanges;                 // +0x08
     DWORD m_dwStateChanges;                 // +0x0c
+
+    static CVarArray<SDxDrawStats> s_cStats;    // 0x607828 the calls of this frame
 };
 
 #endif

@@ -3,7 +3,7 @@
 #ifndef TGTBRACKETKINDS_HPP
 #define TGTBRACKETKINDS_HPP
 
-#include "../GfxCode/GfxTgtBracket.hpp"
+#include "GfxTgtBracket.hpp"
 
 // the ring, as CGfxTgtBracket draws it (vtable 0x594450)
 class CTgtBracketRing : public CGfxTgtBracket

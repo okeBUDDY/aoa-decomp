@@ -3,7 +3,7 @@
 #define DIRECTINPUT_VERSION 0x0700
 #include <dinput.h>
 #include "KeyMgr.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 
 // One attached joystick (0x278 bytes).
 struct SJoyDevice

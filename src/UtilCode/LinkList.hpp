@@ -308,10 +308,16 @@ public:
         RemoveAll();
     }
 
-    // delete every node (each node unlinks itself)
-    void RemoveAll();
     // node with the given ID, or NULL
-    CLinkIDNode<T, ID>* Find(const ID& rcID);
+    CLinkIDNode<T, ID>* Find(const ID& rcID)
+    {
+        for (CLinkIDNode<T, ID>* pcNode = m_pcFirstNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
+        {
+            if (pcNode->m_cID == rcID)
+                return pcNode;
+        }
+        return NULL;
+    }
     // a new node with ID rcID and a copy of rcItem (placeholder name)
     void AddItem(const ID& rcID, const T& rcItem) { *AddNode(rcID)->m_pcItem = rcItem; }
     // the same as Find, expanded where Find stays a call (placeholder name)
@@ -321,14 +327,6 @@ public:
             if (pcNode->m_cID == rcID)
                 return pcNode;
         return NULL;
-    }
-    // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
-    T* GetItem(const ID& rcID);
-    // the same as GetItem, expanded where that stays a call (placeholder name)
-    T* FindItem(const ID& rcID)
-    {
-        CLinkIDNode<T, ID>* pcNode = Find(rcID);
-        return pcNode ? pcNode->m_pcItem : NULL;
     }
     // the node at uIndex, or NULL past the end (a copy is at 0x47a040)
     CLinkIDNode<T, ID>* GetNode(unsigned int uIndex)
@@ -383,10 +381,54 @@ public:
     T* AddItem(const ID& rcID) { return AddNode(rcID)->GetItem(); }
     // the item of a new node
     T* AddItem() { return AddNode()->GetItem(); }
+    // a new node with ID rcID (0x513960)
+    CLinkIDNode<T, ID>* AddNode(const ID& rcID)
+    {
+        if (HasUniqueIDs())
+        {
+            CLinkIDNode<T, ID>* pcOld = Find(rcID);
+            if (pcOld)
+                pcOld->DeleteNode();
+        }
+        CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this, rcID);
+#line 414
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        return m_pcLastNode;
+    }
     // a new node (and item) at the tail
-    CLinkIDNode<T, ID>* AddNode();
-    // a new node with ID rcID (0x513960; the body needs LINKLIST_DEFINE_ADDID)
-    CLinkIDNode<T, ID>* AddNode(const ID& rcID);
+    CLinkIDNode<T, ID>* AddNode()
+    {
+        CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this);
+#line 424
+        AOA_ASSERT(pcNode == m_pcLastNode);
+        return m_pcLastNode;
+    }
+    // the item of the node with the given ID, or NULL (0x4b5210 for unsigned int)
+    T* GetItem(const ID& rcID)
+    {
+        CLinkIDNode<T, ID>* pcNode = Find(rcID);
+        if (pcNode)
+            return pcNode->m_pcItem;
+        return NULL;
+    }
+    // the same as GetItem, expanded where that stays a call (placeholder name)
+    T* FindItem(const ID& rcID)
+    {
+        CLinkIDNode<T, ID>* pcNode = Find(rcID);
+        return pcNode ? pcNode->m_pcItem : NULL;
+    }
+    // delete every node (each node unlinks itself)
+    void RemoveAll()
+    {
+        while (m_pcLastNode != NULL)
+        {
+            m_pcLastNode->DeleteNode();
+        }
+#line 478
+        AOA_ASSERT(m_uNodeCount == 0);
+        AOA_ASSERT(m_pcFirstNode == NULL);
+        AOA_ASSERT(m_pcLastNode == NULL);
+    }
 
     CLinkIDNode<T, ID>* m_pcFirstNode;  // +0x00
     CLinkIDNode<T, ID>* m_pcLastNode;   // +0x04
@@ -397,35 +439,5 @@ public:
     CLinkIDNode<T, ID>* GetFirstNode() const { return m_pcFirstNode; }
     bool HasUniqueIDs() const { return m_bUniqueIDs; }
 };
-
-#ifdef LINKLIST_DEFINE_FIND
-#include "LinkListFind.hpp"
-#endif
-
-#ifdef LINKLIST_DEFINE_ADDID
-#include "LinkListAddNode.hpp"
-#endif
-
-template <class T, class ID>
-CLinkIDNode<T, ID>* CLinkIDList<T, ID>::AddNode()
-{
-    CLinkIDNode<T, ID>* pcNode = new CLinkIDNode<T, ID>(this);
-#line 424
-    AOA_ASSERT(pcNode == m_pcLastNode);
-    return m_pcLastNode;
-}
-
-template <class T, class ID>
-void CLinkIDList<T, ID>::RemoveAll()
-{
-    while (m_pcLastNode != NULL)
-    {
-        m_pcLastNode->DeleteNode();
-    }
-#line 478
-    AOA_ASSERT(m_uNodeCount == 0);
-    AOA_ASSERT(m_pcFirstNode == NULL);
-    AOA_ASSERT(m_pcLastNode == NULL);
-}
 
 #endif

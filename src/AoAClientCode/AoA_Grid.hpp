@@ -3,8 +3,8 @@
 #ifndef AOA_GRID_HPP
 #define AOA_GRID_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
+#include "VarArray.hpp"
+#include "GfxMatrix.hpp"
 
 struct SShipState;
 

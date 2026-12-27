@@ -1,6 +1,7 @@
 // Sorts numbers by their bytes (0x56d8a0-0x56dcc0; the original file name is
 // unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "RadixSort.hpp"
 
 // FUNCTION: 0x56d8a0 ??0CRadixSort@@QAE@XZ

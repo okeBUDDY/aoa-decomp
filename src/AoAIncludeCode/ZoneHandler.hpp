@@ -3,8 +3,8 @@
 #ifndef ZONEHANDLER_HPP
 #define ZONEHANDLER_HPP
 
-#include "../GfxCode/GfxBox.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "GfxBox.hpp"
+#include "AoAGame.h"
 
 // A zone of the terrain: a box and the object that it belongs to.
 struct SGameIdNode

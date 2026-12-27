@@ -5,20 +5,19 @@
 
 #include "Dx3DSurface.hpp"
 #include "DxSurface.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/IndexList.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "Str.hpp"
+#include "VarArray.hpp"
+#include "IndexList.hpp"
+#include "PtrDList.hpp"
+#include "LinkList.hpp"
 #include "DxFVF.hpp"
 #include "DxTextInfo.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
+#include "GfxMatrix.hpp"
 
 class CDxImageMgr;                       // DxImageMgr.cpp
 
 struct SDxFVFLook;                       // these three: DxFVFGroupMgr.hpp
 struct SDxFVFItem;
-struct SDxDrawStats;
 class IDxFVFSource;                      // DxQuad.hpp
 class CMatrix;
 
@@ -44,7 +43,6 @@ private:
     void Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVertex, WORD wVertices,
               WORD wFirstIndex, WORD wIndices);                 // 0x52eed0
 
-    static CVarArray<SDxDrawStats> s_cStats;    // 0x607828 the calls of this frame
 
     DWORD                  m_dwUnk00;       // +0x00
     CIndexList<SDxFVFItem> m_cItems;        // +0x04 one for each vertex format
@@ -159,7 +157,6 @@ struct SDxTexSize
     void Set(long lX, long lY) { lx = lX; ly = lY; }
     bool IsSmaller(DWORD dwSize) const { return (DWORD)lx < dwSize || (DWORD)ly < dwSize; }
 };
-extern SDxTexSize g_sMaxTexSize;        // 0x6077c4
 
 // A block of a frame's image (SDxTexFrame::m_cUses and m_cFree): a cell
 // rectangle, and once used, the texture using it. Field names from the
@@ -212,6 +209,76 @@ struct SDxTexKind
 {
     DWORD m_adwUnk00[3];                 // +0x00
     int   m_iKind;                       // +0x0c 1 = du/dv bump map
+};
+
+// A texture's entry for one frame (the item of CDxTex::m_cFrames).
+struct SDxTexFrameRef
+{
+    SDxTexFrameRef() { m_pFrame = NULL; m_uId = 0; }
+
+    SDxTexFrame* m_pFrame;               // +0x00
+    unsigned int m_uId;                  // +0x04
+    SRect m_rc;                          // +0x08 source rectangle in the frame
+};
+
+// A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes, vtable 0x59f57c).
+class CDxTex
+{
+public:
+    CDxTex();                            // 0x54e3f0
+    virtual ~CDxTex();
+    // the current frame got block psUse of pcFrame (placeholder name)
+    virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse) {} // slot 1
+    virtual void Unknown2(SDxTexFrame* pcFrame) {}                                  // slot 2
+    virtual void Unknown3() {}                                             // slot 3 0x403850
+    // makes the picture pcFile the texture; its block, or NULL (placeholder name)
+    virtual SDxFrameUse* Load(const char* pcFile, bool bTiled);                    // slot 4 0x54e9c0
+
+    // frame by ID, 0 = the current one
+    SDxTexFrame* GetFrame(unsigned int uId);   // 0x54e800
+    SDxTexFrame* GetTexRef() { return GetFrame(0); }
+    DWORD GetTexID();
+    const char* GetTexName();
+    DWORD GetBlockID() { return m_dwCurFrame; }
+    // source rectangle of frame dwId, 0 = the current one
+    RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
+    // makes frame dwId (0 = the current one) the stage 0 texture and binds
+    // the handles in m_cUnk2c to stages 1 and up; always true
+    bool Select(DWORD dwId);             // 0x54e6f0
+    // resizes the texture area to cx by cy; the block it got, if any
+    SDxFrameUse* Resize(int cx, int cy, int iArg);   // 0x54eeb0
+    // whole-texture rectangle of frame dwId, 0 = the current one
+    RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
+
+    void SetSize(DWORD dwWidth, DWORD dwHeight) { m_cSize.Set(dwWidth, dwHeight); }
+    void SetBits(unsigned int uBitCount, unsigned int uAlphaBits) { m_uBitCount = uBitCount; m_uAlphaBits = uAlphaBits; }
+    // sets the pixel format: uBitCount 0 takes the primary surface's while the
+    // API is active; 32-bit formats always get 8 alpha bits
+    void SetFormat(unsigned int uBitCount, unsigned int uAlphaBits);   // 0x54e840
+    // draws on pcSurface and takes its pixel format
+    void SetSurface(CDxSurface* pcSurface);   // 0x54e880
+    // whether pcSurface has this texture's format, size and kind
+    bool IsCompatible(CDxSurface* pcSurface); // 0x54e8d0
+
+    // deletes the frames with handle dwHandle (0: all), detaching them from
+    // their frame first when bDetach; clears slot 0 (placeholder name)
+    void RemoveFrames(DWORD dwHandle, bool bDetach);   // 0x54ee40
+    // adds frame psDesc->m_dwId of pFrame unless it is there (placeholder name)
+    void AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc);  // 0x54eda0
+    // stores val at index idx of m_cUnk2c when idx is in range
+    void SetSlot(unsigned int idx, DWORD val);   // 0x54e6d0
+
+    unsigned int m_uBitCount;            // +0x04 bits per pixel
+    unsigned int m_uAlphaBits;           // +0x08 alpha bits per pixel
+    bool  m_b3DDevice;                   // +0x0c wants a DDSCAPS_3DDEVICE surface
+    SDxTexSize m_cSize;                  // +0x10 0 = any
+    CDxSurface* m_pcSurface;             // +0x18 surface the texture draws on
+    CStr  m_cName;                       // +0x1c (placeholder name)
+    DWORD m_dwUnk28;                     // +0x28
+    CVarArray<DWORD> m_cUnk2c;           // +0x2c simple copy, sized to 4 and zeroed
+    CLinkIDList<SDxTexFrameRef> m_cFrames; // +0x40 frames by ID
+    DWORD m_dwCurFrame;                  // +0x50 ID of the current frame
+    CDxImageMgr* m_pcMgr;                // +0x54 loads the frames of m_cUnk2c
 };
 
 // A frame of a texture (DxTex.cpp).
@@ -282,76 +349,8 @@ struct SDxTexFrame
     CSize GetSize() { return GetSurfSize(); }
 };
 
-// A texture's entry for one frame (the item of CDxTex::m_cFrames).
-struct SDxTexFrameRef
-{
-    SDxTexFrameRef() { m_pFrame = NULL; m_uId = 0; }
-
-    SDxTexFrame* m_pFrame;               // +0x00
-    unsigned int m_uId;                  // +0x04
-    SRect m_rc;                          // +0x08 source rectangle in the frame
-};
-
-// A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes, vtable 0x59f57c).
-class CDxTex
-{
-public:
-    CDxTex();                            // 0x54e3f0
-    virtual ~CDxTex();
-    // the current frame got block psUse of pcFrame (placeholder name)
-    virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);   // slot 1
-    virtual void Unknown2(SDxTexFrame* pcFrame) {}                                  // slot 2
-    virtual void Unknown3() {}                                             // slot 3 0x403850
-    // makes the picture pcFile the texture; its block, or NULL (placeholder name)
-    virtual SDxFrameUse* Load(const char* pcFile, bool bTiled);                    // slot 4 0x54e9c0
-
-    // frame by ID, 0 = the current one
-    SDxTexFrame* GetFrame(unsigned int uId);   // 0x54e800
-    SDxTexFrame* GetTexRef() { return GetFrame(0); }
-    DWORD GetTexID() { return GetFrame(0)->m_dwHandle; }
-    const char* GetTexName() { return GetFrame(0)->m_cName.Str(); }
-    DWORD GetBlockID() { return m_dwCurFrame; }
-    // source rectangle of frame dwId, 0 = the current one
-    RECT* GetFrameRect(DWORD dwId);      // 0x54ece0
-    // makes frame dwId (0 = the current one) the stage 0 texture and binds
-    // the handles in m_cUnk2c to stages 1 and up; always true
-    bool Select(DWORD dwId);             // 0x54e6f0
-    // resizes the texture area to cx by cy; the block it got, if any
-    SDxFrameUse* Resize(int cx, int cy, int iArg);   // 0x54eeb0
-    // whole-texture rectangle of frame dwId, 0 = the current one
-    RECT* GetTextureRect(DWORD dwId);    // 0x54ed40
-
-    void SetSize(DWORD dwWidth, DWORD dwHeight) { m_cSize.Set(dwWidth, dwHeight); }
-    void SetBits(unsigned int uBitCount, unsigned int uAlphaBits) { m_uBitCount = uBitCount; m_uAlphaBits = uAlphaBits; }
-    // sets the pixel format: uBitCount 0 takes the primary surface's while the
-    // API is active; 32-bit formats always get 8 alpha bits
-    void SetFormat(unsigned int uBitCount, unsigned int uAlphaBits);   // 0x54e840
-    // draws on pcSurface and takes its pixel format
-    void SetSurface(CDxSurface* pcSurface);   // 0x54e880
-    // whether pcSurface has this texture's format, size and kind
-    bool IsCompatible(CDxSurface* pcSurface); // 0x54e8d0
-
-    // deletes the frames with handle dwHandle (0: all), detaching them from
-    // their frame first when bDetach; clears slot 0 (placeholder name)
-    void RemoveFrames(DWORD dwHandle, bool bDetach);   // 0x54ee40
-    // adds frame psDesc->m_dwId of pFrame unless it is there (placeholder name)
-    void AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc);  // 0x54eda0
-    void DoRemoveFrames(DWORD dwHandle, bool bDetach); // its body (DxTex.cpp)
-    // stores val at index idx of m_cUnk2c when idx is in range
-    void SetSlot(unsigned int idx, DWORD val);   // 0x54e6d0
-
-    unsigned int m_uBitCount;            // +0x04 bits per pixel
-    unsigned int m_uAlphaBits;           // +0x08 alpha bits per pixel
-    bool  m_b3DDevice;                   // +0x0c wants a DDSCAPS_3DDEVICE surface
-    SDxTexSize m_cSize;                  // +0x10 0 = any
-    CDxSurface* m_pcSurface;             // +0x18 surface the texture draws on
-    CStr  m_cName;                       // +0x1c (placeholder name)
-    DWORD m_dwUnk28;                     // +0x28
-    CVarArray<DWORD> m_cUnk2c;           // +0x2c simple copy, sized to 4 and zeroed
-    CLinkIDList<SDxTexFrameRef> m_cFrames; // +0x40 frames by ID
-    DWORD m_dwCurFrame;                  // +0x50 ID of the current frame
-    CDxImageMgr* m_pcMgr;                // +0x54 loads the frames of m_cUnk2c
-};
+inline DWORD CDxTex::GetTexID() { return GetFrame(0)->m_dwHandle; }
+inline const char* CDxTex::GetTexName() { return GetFrame(0)->m_cName.Str(); }
 
 // A text string the manager keeps on a surface. Placeholder layout.
 class CDxTextItem : public CDxTex
@@ -404,7 +403,6 @@ struct SDxFont
         m_iSpacing = 0;
         m_dwUnk20 = 0;
     }
-    ~SDxFont();                          // 0x556090 (empty, kept out of line)
     CStr      m_cFile;                   // +0x00 its picture
     CStr      m_cName;                   // +0x0c
     DWORD     m_dwSurface;               // +0x18 number of the picture's surface
@@ -457,7 +455,7 @@ public:
     // a new item with a number of its own
     CDxTextItem* NewItem(int iFont)
     {
-        CDxTextItem* pcItem = m_cFonts[iFont].m_cItems.AddNode()->GetItem();
+        CDxTextItem* pcItem = m_cFonts[iFont].m_cItems.AddItem();
         pcItem->m_dwId = s_dwNextId;
         s_dwNextId++;
         pcItem->SetFormat(32, 8);
@@ -490,7 +488,12 @@ public:
     DWORD                m_dwUnk24;      // +0x24
     DWORD                m_dwUnk28;      // +0x28 a colour
     DWORD                m_dwUnk2c;      // +0x2c a colour
-    CVarArray< CLinkIDList<SDxTextDraw> > m_cLayers;   // +0x30
+    // the strings placed on one layer (placeholder name)
+    struct SLayer
+    {
+        CLinkIDList<SDxTextDraw> m_cDraws;
+    };
+    CVarArray<SLayer>    m_cLayers;      // +0x30
     int                  m_iLayer;       // +0x44
     SDxTextTarget*       m_pTarget;      // +0x48
     CDxImageMgr*         m_pImageMgr;    // +0x4c
@@ -590,6 +593,10 @@ struct SDxMemory
     DWORD m_dwFree;
 };
 
+// what DirectDraw and Direct3D call for each mode and device
+HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext);
+HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC7 psDesc, LPVOID pContext);
+
 class CDx7Api
 {
 public:
@@ -603,24 +610,7 @@ public:
     bool Setup(int* piMajor, int* piMinor);   // 0x51a440
 
     // load the DirectX DLLs on first use; a missing DLL or entry point is fatal
-    bool CheckDll()
-    {
-        if (!m_pDll->m_bLoaded)
-        {
-            m_pDll->Load();
-            if (!m_pDll->m_hDDraw)
-            {
-                ::MessageBox(NULL, "Unable to load DirectX DLL [ddraw.dll]", "Fatal Error", MB_OK);
-                return false;
-            }
-            if (!m_pDll->m_bLoaded)
-            {
-                ::MessageBox(NULL, "Unable to locate valid Entry Points in [ddraw.dll]", "Fatal Error", MB_OK);
-                return false;
-            }
-        }
-        return true;
-    }
+    bool CheckDll();
     void EnumDrivers();
     void EnumModes();                    // 0x51a7e0
     void FillDeviceCombo(HWND hCombo, int iSel);        // 0x51a640
@@ -744,7 +734,7 @@ public:
 // Logs a formatted line through pApi's logger as "Log: %s" (0x51ba70).
 void DxLog(CDx7Api* pApi, const char* pcFormat, ...);
 
-extern CDx7Api* g_pDx7Api;               // 0x6077b0
+extern CDx7Api* g_pcGfx;               // 0x6077b0
 // Global display settings (placeholder names). The flag bits are set from the
 // device caps at 0x51bf28; only bit 1 (allows option 4) has a known use.
 struct SDxSettings
@@ -760,8 +750,7 @@ struct SDxSettings
         m_bFlag2 = 0;
         m_bFlag3 = 1;
         m_uMaxAlphaBits = 8;
-        m_dwTexWidth = 512;
-        m_dwTexHeight = 512;
+        m_sMaxTexSize.Set(512, 512);
         m_bFlag6 = 1;
         m_bFlag8 = 1;
     }
@@ -784,8 +773,7 @@ struct SDxSettings
     };
     unsigned int m_uMaxAlphaBits;        // +0x04 most alpha bits a texture format may have
     DWORD m_dwUnk08;                     // +0x08
-    DWORD m_dwTexWidth;                  // +0x0c default texture size
-    DWORD m_dwTexHeight;                 // +0x10
+    SDxTexSize   m_sMaxTexSize;         // +0x0c
 };
 
 // at 0x6077b8; static init 0x519760 (no atexit dtor)

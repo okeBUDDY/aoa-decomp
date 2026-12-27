@@ -79,12 +79,7 @@ CLogFile::CLogFile()
 // FUNCTION: 0x569270
 CLogFile::~CLogFile()
 {
-    // same body as Close(), written out (Close is not inline)
-    if (m_pFile == NULL)
-        Printf("Closing log successfully.");
-    if (m_pcName != NULL)
-        m_pcName->Set("Default.log");
-    m_pFile = NULL;
+    Close();
     if (m_pcName != NULL)
     {
         delete m_pcName;
@@ -97,7 +92,6 @@ CLogFile::~CLogFile()
     }
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x569330 ?OpenLog@CLogFile@@QAEXPBD@Z
 void CLogFile::OpenLog(const char* pcName)
 {
@@ -120,8 +114,6 @@ void CLogFile::OpenLog(const char* pcName)
         }
     }
 }
-
-#pragma auto_inline(on)
 
 // FUNCTION: 0x5693e0
 void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
@@ -175,25 +167,7 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
 
     cDst.Format("%s%s1.log", cDir.Str(), pcBase);
     m_cMutex.Lock();
-    // same body as OpenLog(cDst), written out
-    if (m_bEnabled)
-    {
-        m_pcName->Set(cDst);
-        if (m_bNewHeader)
-        {
-            m_pFile = fopen(m_pcName->Str(), m_bOverwrite ? "w" : "a");
-            if (m_pFile != NULL)
-            {
-                fprintf(m_pFile, "\n\n-----------------------------   New Logfile Start  ----------------------------\n");
-                CloseFile();
-            }
-        }
-        else
-        {
-            remove(m_pcName->Str());
-            m_pFile = NULL;
-        }
-    }
+    OpenLog(cDst);
     m_cMutex.Unlock();
 
     delete [] pcNames;
@@ -244,6 +218,18 @@ void CLogFile::Close()
     m_pFile = NULL;
 }
 
+// Opens the log's file for one more line (placeholder name; in the original probably a
+// member like CloseFile, but one more member in LogFile.hpp flips other files).
+static inline void OpenFile(CLogFile* pcLog)
+{
+    if (pcLog->m_pcName != NULL && !pcLog->m_pcName->IsEmpty())
+    {
+        if (pcLog->m_pFile == NULL)
+            pcLog->OpenLog(pcLog->m_pcName->Str());
+        pcLog->m_pFile = fopen(pcLog->m_pcName->Str(), "a");
+    }
+}
+
 // FUNCTION: 0x569860
 void CLogFile::Printf(const char* pcFormat, ...)
 {
@@ -275,12 +261,7 @@ void CLogFile::Printf(const char* pcFormat, ...)
     if (m_bEnabled)
     {
         m_cMutex.Lock();
-        if (m_pcName != NULL && !m_pcName->IsEmpty())
-        {
-            if (m_pFile == NULL)
-                OpenLog(m_pcName->Str());
-            m_pFile = fopen(m_pcName->Str(), "a");
-        }
+        OpenFile(this);
         if (m_pFile == NULL)
         {
             m_cMutex.Unlock();

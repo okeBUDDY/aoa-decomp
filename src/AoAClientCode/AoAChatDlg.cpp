@@ -1,15 +1,17 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAChatDlg.cpp"
 // The NOGFX_DIALOG chat window: D:\dv\aoa\src\AoAClientCode\AoAChatDlg.cpp.
 // It stands in for the game's own chat window when there are no graphics.
-#include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "AOAStationDlg.h"
 #include "AoAClient.h"
 #include "AoAScene.h"
 #include "AoAGfxChatWin.hpp"
 #include "AoASceneParts.h"
 #include "ChatMsg.h"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "AoAAssert.hpp"
 #include <windowsx.h>
 
 #define IDC_CHAT_QUIT       0x3f5
@@ -18,14 +20,6 @@
 #define IDC_CHAT_MESSAGES   0x43b
 
 BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
-
-// FUNCTION: 0x461640
-void CAOAChatDlg::Close()
-{
-    if (m_hWnd)
-        ::DestroyWindow(m_hWnd);
-    m_hWnd = NULL;
-}
 
 CAOAChatDlg::~CAOAChatDlg()
 {
@@ -36,6 +30,15 @@ CAOAChatDlg::~CAOAChatDlg()
 // FUNCTION: 0x4615e0
 // FUNCTION: 0x461610
 CAOAChatDlg g_cAOAChatDlg;      // 0x5e3808
+DWORD g_dwUnused13;             // 0x5e3814 nothing in the exe refers to it (placeholder name)
+
+// FUNCTION: 0x461640
+void CAOAChatDlg::Close()
+{
+    if (m_hWnd)
+        ::DestroyWindow(m_hWnd);
+    m_hWnd = NULL;
+}
 
 // FUNCTION: 0x461660
 void CAOAChatDlg::Open(HWND hParent)
@@ -100,7 +103,7 @@ BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
     switch (uMsg)
     {
     case WM_INITDIALOG:
-        if (g_pScene)
+        if (g_pcScene)
         {
             CStr cTitle(0x40);
             GetWindowText(hDlg, cTitle.GetBuffer(), cTitle.m_uAlloc);
@@ -122,13 +125,13 @@ BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         case IDC_CHAT_ACTIVATE:
             if (IsDlgButtonChecked(hDlg, IDC_CHAT_ACTIVATE))
-                SetActiveWindow(g_hMainWnd);
+                SetActiveWindow(g_hMain);
             break;
         case IDC_CHAT_LINE:
         {
             // Enter in the edit box: send its first line
             HWND hEdit = (HWND)lParam;
-            if (Edit_GetLineCount(hEdit) > 1 && g_pScene && g_pScene->m_pcChatWin)
+            if (Edit_GetLineCount(hEdit) > 1 && g_pcScene && g_pcScene->m_pcChatWin)
             {
                 int iLine = Edit_GetFirstVisibleLine(hEdit);
                 CStr cLine(0x100);
@@ -138,7 +141,7 @@ BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
                 cLine.UpdateLength();
                 SetDlgItemText(hDlg, IDC_CHAT_LINE, "");
                 SChatMsg sMsg;
-                g_pScene->GetChatWin()->SendText(&sMsg, cLine.GetBuffer());
+                g_pcScene->GetChatWin()->SendText(&sMsg, cLine.GetBuffer());
             }
             break;
         }

@@ -2,16 +2,15 @@
 // Application entry: CAoAClientApp and theApp. No __FILE__ reference survives,
 // so the file name follows the AppWizard default for the AoAClient project.
 #include "StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"   // this obj saw a throw() operator delete
-#include "../UtilCode/LogFile.hpp"     // before anything that pulls in AoAAssert.hpp
+#include "LogFile.hpp"     // before anything that pulls in AoAAssert.hpp
 #include "AoAClient.h"
 #include "AoAMainWnd.h"
 #include "LoginDlg.h"
 #include "AOAStationDlg.h"
 #include "StationDlg.h"
-#include "../UtilCode/Str.hpp"
+#include "Str.hpp"
 #include "AoAScene.h"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Dx7Api.hpp"
 #include <process.h>
 #include <stdio.h>
 
@@ -27,6 +26,10 @@ extern CLogFile g_cReportLog;               // 0x5e41c8 ("report" log)
 void LogCallback(const char* pcLine);
 void ReportLogCallback(const char* pcLine);
 
+// FUNCTION: 0x407a00
+// FUNCTION: 0x407a20
+CAoAClientApp theApp;   // 0x5e2d48
+
 /////////////////////////////////////////////////////////////////////////////
 
 // FUNCTION: 0x407a40 ?_GetBaseMessageMap@CAoAClientApp@@KGPBUAFX_MSGMAP@@XZ
@@ -41,10 +44,8 @@ CAoAClientApp::CAoAClientApp()
 {
     m_hIcon = NULL;
 }
-
-// FUNCTION: 0x407a00
-// FUNCTION: 0x407a20
-CAoAClientApp theApp;   // 0x5e2d48
+CStationDlg* g_pStationDlg = NULL;  // 0x5e2e10
+CLoginDlg* g_pLoginDlg = NULL;      // 0x5e2e14
 
 // FUNCTION: 0x407aa0
 BOOL CAoAClientApp::InitInstance()
@@ -94,7 +95,7 @@ BOOL CAoAClientApp::InitInstance()
     pMainWnd->ShowWindow(SW_SHOW);
     pMainWnd->SetFocus();
     pMainWnd->UpdateWindow();
-    g_hMainWnd = pMainWnd->m_hWnd;
+    g_hMain = pMainWnd->m_hWnd;
 
     cTitle.Format("Ace of Angels (v%d.%d.%d Beta)",
                   g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
@@ -112,8 +113,7 @@ BOOL CAoAClientApp::InitInstance()
 }
 
 extern bool g_bAppActive;       // 0x5e3514 set by the main window proc on WM_ACTIVATEAPP
-extern HWND g_hChatDlg;         // 0x5e380c
-void ShutdownClient();          // 0x448770
+void FreeAppResources();        // 0x448770
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
@@ -139,7 +139,7 @@ int CAoAClientApp::Run()
             if (g_pStationDlg && g_pStationDlg->m_hWnd &&
                 IsDialogMessage(g_pStationDlg->m_hWnd, &msg))
                 continue;
-            if (g_hChatDlg && IsDialogMessage(g_hChatDlg, &msg))
+            if (g_cAOAChatDlg.m_hWnd && IsDialogMessage(g_cAOAChatDlg.m_hWnd, &msg))
                 continue;
             TranslateMessage(&msg);
             DispatchMessage(&msg);
@@ -149,19 +149,19 @@ int CAoAClientApp::Run()
             QueryPerformanceCounter(&liNow);
             if (liNow.QuadPart - liLast.QuadPart >= iPeriod)
             {
-                bool bOk = g_pScene->Frame();
-                if (!bOk && !g_bQuit && g_pScene)
+                bool bOk = g_pcScene->Frame();
+                if (!bOk && !g_bQuit && g_pcScene)
                 {
-                    g_pScene->Release();
-                    g_pScene->Unlink(0);
-                    SAFE_DELETE(g_pScene);
-                    g_pScene = new CAoAScene;
-                    g_pDx7Api->Setup(NULL, NULL);
-                    ::ShowWindow(g_hMainWnd, SW_MINIMIZE);
+                    g_pcScene->Release();
+                    g_pcScene->Unlink(0);
+                    SAFE_DELETE(g_pcScene);
+                    g_pcScene = new CAoAScene;
+                    g_pcGfx->Setup(NULL, NULL);
+                    ::ShowWindow(g_hMain, SW_MINIMIZE);
                     ::InvalidateRect(NULL, NULL, TRUE);
                     g_cAOAStationDlg.Activate();
                     g_cAOAStationDlg.Show();
-                    ::SetFocus(g_hMainWnd);
+                    ::SetFocus(g_hMain);
                     ::SetFocus(g_cAOAStationDlg.m_hWnd);
                 }
                 liLast = liNow;
@@ -175,9 +175,9 @@ int CAoAClientApp::Run()
     char szExe[32] = {0};
     char szArg1[32] = {0};
     char szArg2[32] = {0};
-    sprintf(szExe, g_pScene->m_szUpdateExe);
-    sprintf(szArg1, g_pScene->m_szUpdateArg1);
-    sprintf(szArg2, g_pScene->m_szUpdateArg2);
+    sprintf(szExe, g_pcScene->m_szUpdateExe);
+    sprintf(szArg1, g_pcScene->m_szUpdateArg1);
+    sprintf(szArg2, g_pcScene->m_szUpdateArg2);
 
     SAFE_DELETE(g_pStationDlg);
     if (m_hIcon)
@@ -185,8 +185,8 @@ int CAoAClientApp::Run()
 
     g_cLog.Printf("");
     g_cLog.Printf("AOA: Shutting Down.");
-    ShutdownClient();
-    ::ShowWindow(g_hMainWnd, SW_HIDE);
+    FreeAppResources();
+    ::ShowWindow(g_hMain, SW_HIDE);
     ::InvalidateRect(NULL, NULL, TRUE);
     SAFE_DELETE(g_pLoginDlg);
     if (m_pMainWnd && m_pMainWnd->m_hWnd)

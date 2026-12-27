@@ -4,11 +4,11 @@
 #ifndef MENTORTEXT_HPP
 #define MENTORTEXT_HPP
 
-#include "../GfxCode/WinDropList.hpp"
-#include "../GfxCode/GfxWinBase.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/XYZ.hpp"
-#include "../AoAIncludeCode/TargetFilter.hpp"
+#include "WinDropList.hpp"
+#include "GfxWinBase.hpp"
+#include "PtrDList.hpp"
+#include "XYZ.hpp"
+#include "TargetFilter.hpp"
 #include "AoAGame.h"
 class CPrivateChatWin;                 // GroupCommWin.hpp
 

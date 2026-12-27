@@ -57,6 +57,9 @@ public:
 
     // Remove elements lStart..lEnd inclusive; (-1, -1) frees everything.
     void Remove(long lStart, long lEnd);
+    // Move element uFrom to place uTo, shifting the ones between.
+    void MoveItem(unsigned int uFrom, unsigned int uTo);
+    void Fill(unsigned char ucValue);
     // Wrappers matter for matching: VC6 is less willing to expand a call that sits
     // another inline level down, so a big function reached through one stays a call.
     void RemoveAll() { Remove(-1, -1); }
@@ -79,7 +82,6 @@ public:
         RemoveAll();
         Add(uNum, pcSrc);
     }
-    void Fill(unsigned char ucValue) { memset(m_pacList, ucValue, m_uCount * sizeof(T)); }
     // moves an element to another place, the ones between make room
     // (placeholder name)
     void Move(unsigned int uFrom, unsigned int uTo)
@@ -152,15 +154,18 @@ public:
     // append the elements of another array
     unsigned int Append(const CVarArray& rcOther) { return Add(rcOther.m_uCount, rcOther.m_pacList); }
 
-    // Move element uFrom to place uTo, shifting the ones between.
-    void MoveItem(unsigned int uFrom, unsigned int uTo);
-
     unsigned int m_uCount;      // +0x00
     unsigned int m_uFree;       // +0x04
     unsigned int m_uGrowBy;     // +0x08
     T*           m_pacList;     // +0x0c
     bool         m_bSimpleCopy; // +0x10 (copy with memcpy)
 };
+
+template <class T>
+void CVarArray<T>::Fill(unsigned char ucValue)
+{
+    memset(m_pacList, ucValue, m_uCount * sizeof(T));
+}
 
 template <class T>
 void CVarArray<T>::MoveItem(unsigned int uFrom, unsigned int uTo)

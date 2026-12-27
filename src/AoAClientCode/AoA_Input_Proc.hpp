@@ -3,7 +3,7 @@
 #ifndef AOA_INPUT_PROC_HPP
 #define AOA_INPUT_PROC_HPP
 
-#include "../AoAIncludeCode/KeyNotify.hpp"
+#include "KeyNotify.hpp"
 
 class CInputProc : public IKeyNotify
 {

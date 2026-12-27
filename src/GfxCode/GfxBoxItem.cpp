@@ -1,8 +1,9 @@
 // An item that is only a box (0x4f8a70-0x4f8c81; the original's file name is
 // unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxItemBase.hpp"
 
 // FUNCTION: 0x4f8a70 ??0CGfxBoxItem@@QAE@ABVCStr@@@Z

@@ -2,10 +2,11 @@
 // (0x494e70-0x4956e5). The class name is from its log texts; the original file
 // name is not known. Our name for the
 // class is SGameIdList.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "AoAGame.h"
 #include "Params.hpp"
 #include "ZoneHandler.hpp"
 
@@ -111,11 +112,11 @@ void SGameIdList::AddPowerupZone(CGameShip* pcObj, float fX, float fY, float fZ,
         pcObj->m_cPowerUp = cType;
         float fUnit = 0.0f;
         float fMax = 0.0f;
-        g_pGame->m_pParams->GetValue("MAXPOWERUPSPERUNITDENSITY", &fMax);
-        g_pGame->m_pParams->GetValue("POWERUPUNITDENSITY", &fUnit);
+        g_pcWorld->m_pParams->GetValue("MAXPOWERUPSPERUNITDENSITY", &fMax);
+        g_pcWorld->m_pParams->GetValue("POWERUPUNITDENSITY", &fUnit);
         if (fUnit != 0.0f && fMax != 0.0f)
         {
-            float fShare = fDensity * 0.01f;
+            float fShare = fDensity / 100.0f;
             pcObj->m_lMaxPowerUps = (long)(fSize / fUnit * (fShare * fMax)) + 1;
         }
         else

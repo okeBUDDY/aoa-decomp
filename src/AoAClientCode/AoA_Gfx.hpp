@@ -1,25 +1,25 @@
 // The game's Direct3D layer (original: ..\..\Src\AoAClientCode\AoA_Gfx.hpp;
 // AoA_Gfx.cpp, ctor 0x43a2a0, dtor 0x43aa10, sizeof 0x4694). The scene owns it
-// as m_pcGfx and publishes it as g_pDx7Api. Member and helper class names are
+// as m_pcGfx and publishes it as g_pcGfx. Member and helper class names are
 // placeholders named after their offsets or constructor addresses.
 #ifndef AOA_GFX_HPP
 #define AOA_GFX_HPP
 
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../DirectXCode/DxFVF.hpp"
-#include "../DirectXCode/DxWaveCube.hpp"
-#include "../DirectXCode/DxBox.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../AoAIncludeCode/AoA_Gunshot.hpp"
-#include "../GfxCode/GdiFont.hpp"
-#include "../GfxCode/GfxSpline.hpp"
-#include "../GfxCode/WinMgr.hpp"
+#include "Dx7Api.hpp"
+#include "DxFVF.hpp"
+#include "DxWaveCube.hpp"
+#include "DxBox.hpp"
+#include "VarArray.hpp"
+#include "LinkList.hpp"
+#include "AoA_Gunshot.hpp"
+#include "GdiFont.hpp"
+#include "GfxSpline.hpp"
+#include "WinMgr.hpp"
 #include "AoA_Grid.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "PointProjector.hpp"
-#include "../DirectXCode/DxWin.hpp"
-#include "../AoAIncludeCode/ShotPredictor.hpp"
+#include "AoAAssert.hpp"
+#include "PointProjection.hpp"
+#include "DxWin.hpp"
+#include "ShotPredictor.hpp"
 #include "StarMap.hpp"
 
 // Element types of the arrays below. Only their identity matters so far: each
@@ -116,7 +116,7 @@ public:
         m_iTimeLeft = 0;
     }
     class CGameShip* m_pcShip;                           // +0x00
-    class CGameShipLabel* m_pcItem;                      // +0x04 its label
+    class CGfxObj* m_pcItem;                      // +0x04 its label
     bool  m_bMarked;                                     // +0x08 any of the next three
     bool  m_bNamed;                                      // +0x09
     bool  m_bShowDist;                                   // +0x0a
@@ -144,7 +144,7 @@ class CDxStarmap;                                    // DxStarBkg.hpp
 class CDxTrails;                                        // DxTrails.hpp
 
 class CDxCenterAim;
-class CGameShipLabel;
+class CGfxObj;
 
 // Direct3D layer as the game extends it. No members; it only gets its own
 // vtable (0x595358) and destructor.
@@ -193,7 +193,7 @@ public:
     void DrawShipTexts(class CArenaInfo* pcArena);   // 0x43c260
     DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr);
     DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr, const char* pcText);   // inline in AoA_Gfx.cpp
-    void AddShipLabel(class CObjectSystems* pcSystems, CGameShipLabel* pcLabel);   // 0x440fd0
+    void AddShipLabel(class CObjectSystems* pcSystems, CGfxObj* pcLabel);   // 0x440fd0
     void AddZone(const CGfxBox* pcBox);        // 0x441090 (placeholder name)
     void DrawZones();                          // 0x4411f0 (placeholder name)
     void SetShipFlag(class CGameShip* pcShip, bool bOn);   // 0x43b350 (placeholder name)
@@ -212,8 +212,6 @@ public:
     class CDxMeshMgr* GetMeshMgr();            // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw
     void ResetProjection();                    // 0x43e280 (placeholder name)
-    void CaptureScreen(const char* pcFile);    // 0x441300 (placeholder name)
-    class CGameShip* PickShip(int iX, int iY);  // 0x440470 the nearest one drawn at a point (placeholder name)
     class CGameShip* GetPickedShip();          // 0x440570 (placeholder name)
     // re-makes the name text of pcShip's tag, if it has one
     void UpdateShipName(class CGameShip* pcShip);   // 0x43b140 (placeholder name)
@@ -301,7 +299,7 @@ public:
     CDxTrails*                      m_p45b0;                  // +0x45b0
     CWinMgr                         m_cWinMgr;                // +0x45b4
     CGfx50a250*                     m_pcAppFont;            // +0x45d4
-    CPointProjector*                m_pcProjector;            // +0x45d8
+    CPointProjection*                m_pcProjector;            // +0x45d8
     CGfxLinkList                      m_c45dc;                  // +0x45dc
     CSimpleVarArray<CVector>        m_a45ec;                  // +0x45ec the places of the marked ships on the screen
     CShotPredictor                  m_cPredictor;                 // +0x4600

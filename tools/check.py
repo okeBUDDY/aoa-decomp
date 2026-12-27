@@ -29,17 +29,33 @@ def file_flags(src):
             if m: return ['/nologo', '/c'] + m.group(1).split()
     return FLAGS
 
+SRCDIRS = 'AoAAICode AoAClientCode AoADBaseCode AoAIncludeCode DirectXCode GfxCode UtilCode WinUtilCode'.split()
+
+def run_cl(src, cpp, obj):
+    """compile the text in cpp with the flags of src. As in the original, cl runs in a folder two levels down (build/obj)
+    and finds the headers through ..\\..\\Src\\FOLDER: these paths are what __FILE__ gives in the asserts of headers"""
+    # orig/ holds ActiveSkin.ocx for #import, orig/xaudio the Xaudio SDK's files (docs/XAUDIO.md); tools/stlnames the STL headers by their long names
+    inc = ['/I..\\..\\Src\\' + d for d in SRCDIRS] + ['/I..\\..\\orig\\xaudio', '/I..\\..\\orig', '/I..\\..\\tools\\stlnames']
+    os.makedirs(BUILD, exist_ok=True)
+    path = os.path.relpath(cpp, BUILD)
+    if path.startswith('../../src/'): path = '../../Src/' + path[10:]
+    # The original was built with /YX, all files sharing one precompiled header. How far it reached in a file hangs on the
+    # files compiled before; it shows only in the places of the copies of its headers' inline functions (docs/pch.md).
+    # A file with such late copies has a #pragma hdrstop behind the last include that was in it.
+    pch = os.path.splitext(obj)[0] + '.pch'
+    if os.path.exists(pch): os.remove(pch)
+    with open(cpp, encoding='latin1') as f: yx = ['/YX', '/Fp' + pch] if '\n#pragma hdrstop' in f.read() else []
+    r = subprocess.run(['cl'] + file_flags(src) + yx + inc + ['/Fo' + obj, path.replace('/', '\\')], cwd=BUILD, capture_output=True, text=True, errors='replace')
+    if os.path.exists(pch): os.remove(pch)
+    return r
+
 def compile_src(src):
-    # the source goes in relative: an absolute /home/... path would parse as a cl option
     rel = os.path.relpath(src, os.path.join(ROOT, 'src'))
     obj = os.path.join(BUILD, os.path.splitext(rel)[0] + '.obj')
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     if os.path.exists(obj) and os.path.getmtime(obj) > max(os.path.getmtime(p) for p in [src] + glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True)):
         return obj, ''
-    # orig/ holds ActiveSkin.ocx for #import, orig/xaudio the Xaudio SDK's files (docs/XAUDIO.md)
-    inc = ['/I' + os.path.join(ROOT, 'orig', 'xaudio'), '/I' + os.path.join(ROOT, 'src'), '/I' + os.path.dirname(src), '/I' + os.path.join(ROOT, 'orig'),
-           '/I' + os.path.join(ROOT, 'tools', 'stlnames')]     # STL headers by their long names
-    r = subprocess.run(['cl'] + file_flags(src) + inc + ['/Fo' + obj, os.path.relpath(src)], capture_output=True, text=True, errors='replace')
+    r = run_cl(src, src, obj)
     if r.returncode != 0:
         if os.path.exists(obj): os.remove(obj)
         return None, r.stdout + r.stderr

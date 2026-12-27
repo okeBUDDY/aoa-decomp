@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
 // The mission file (0x4c9da0-0x4cde31).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/DataStream.hpp"
-// Not used here: the number of declarations decides the code of 0x4cc510 and 0x4cd050.
-#include "../UtilCode/LinkList.hpp"      // unused
+#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "DataStream.hpp"
 #include "AoA_MissionData.hpp"
 
 // FUNCTION: 0x4c9da0
@@ -96,7 +98,7 @@ void CMission::Read(CDataStream& rcStream)
     Clear();
     uint32 uID;
     rcStream.Read(uID);
-#line 399 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
+#line 399
     AOA_ASSERT(uID == MISSION_DATAID);
     uint32 uVersion;
     rcStream.Read(uVersion);
@@ -200,6 +202,27 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
+inline SMissionGroup& SMissionGroup::operator=(const SMissionGroup& rcOther)
+{
+    CopyText(m_cName, rcOther.m_cName);
+    CopyText(m_cTeam, rcOther.m_cTeam);
+    CopyText(m_cUnk18, rcOther.m_cUnk18);
+    CopyText(m_cUnk24, rcOther.m_cUnk24);
+    m_dwUnk30 = rcOther.m_dwUnk30;
+    m_iType = rcOther.GetType();
+    m_dwUnk38 = rcOther.m_dwUnk38;
+    CopyText(m_cUnk3c, rcOther.m_cUnk3c);
+    CopyText(m_cUnk48, rcOther.m_cUnk48);
+    CopyText(m_cUnk54, rcOther.m_cUnk54);
+    CopyText(m_cUnk60, rcOther.m_cUnk60);
+    m_cMembers = rcOther.m_cMembers;
+    m_cGoals = rcOther.m_cGoals;
+    m_cUnk94 = rcOther.m_cUnk94;
+    m_cShips = rcOther.m_cShips;
+    m_pcLeader = rcOther.m_pcLeader;
+    return *this;
+}
+
 // FUNCTION: 0x4c9ef0 ??_GCMission@@UAEPAXI@Z
 // FUNCTION: 0x4ca010 ??1SMissionLists@@QAE@XZ
 // FUNCTION: 0x4cada0 ?WriteULong@CDataStream@@QAEXK@Z

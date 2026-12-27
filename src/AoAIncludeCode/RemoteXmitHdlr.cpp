@@ -1,8 +1,9 @@
 // CRemoteXmitHdlr, in the original part of the "report" log's obj (ReportLog.cpp);
 // a file of its own here so that the annotations there still name its static init.
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAClientCode/AOAStationDlg.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
+#include "AOAStationDlg.h"
 #include "RemoteXmitHdlr.hpp"
 
 extern CLogFile g_cReportLog;       // 0x5e41c8

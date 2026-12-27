@@ -1,7 +1,8 @@
 // Original: D:\dv\aoa\src\AoAIncludeCode\RemoteMsgQueue.cpp (name guessed from its log
 // messages and its place in the exe)
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/ClientComm.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "ClientComm.h"
 
 inline void CRemoteMsgQueue::Clear()
 {

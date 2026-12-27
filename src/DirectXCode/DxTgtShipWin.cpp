@@ -1,15 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtShipWin.cpp"
 // See DxTgtShipWin.hpp.
 #define VARARRAY_DEFINE_COPY_AS
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/NoThrowDelete.hpp"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAIncludeCode/TargetWindow.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
-#include "../GfxCode/GfxObj.hpp"
-#include "../GfxCode/GfxDummy.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "AoA_ShipSystem.hpp"
+#include "TargetWindow.hpp"
+#include "ResMgr.hpp"
+#include "GfxObj.hpp"
+#include "GfxDummy.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxTgtShipWin.hpp"
 
@@ -71,7 +72,7 @@ void CDxTgtShipWin::Update()
 {
     if (!m_bVisible)
         return;
-    CDx7Api::SView* psView = &g_pDx7Api->m_cView;
+    CDx7Api::SView* psView = &g_pcGfx->m_cView;
     CMatrix* pcPlace;
     CVector vPos;
     if (m_bInPlace)
@@ -88,13 +89,13 @@ void CDxTgtShipWin::Update()
     }
     m_cMeshes.Update(psView, pcPlace);
     m_cMarks.Update(psView, pcPlace);
-    CArenaInfo* pcArena = g_pGame->m_pcArena;
+    CArenaInfo* pcArena = g_pcWorld->m_pcArena;
     BYTE ucWindow = pcArena->m_cWindow;
     CTargetWindow* pcWindow = pcArena->GetWindow(ucWindow);
     if (!m_cPoints.GetCount())
         return;
 
-    float fViewDist = g_pDx7Api->GetViewDist();
+    float fViewDist = g_pcGfx->GetViewDist();
     CVarArray<CVector> cPoints(m_cPoints, true);
     pcPlace->TransformAll(cPoints.GetList(), cPoints.GetCount());
     CFrame* pcView = (CFrame*)&psView->m_cFrame.m_vRight;
@@ -196,13 +197,13 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
     m_pcLabel = pcGfxObj;
     m_bInPlace = false;
     m_cPlace.SetIdentity();
-    CDx7Api::SView* psView = &g_pDx7Api->m_cView;
+    CDx7Api::SView* psView = &g_pcGfx->m_cView;
     CMatrix* pcWorld = pcGfxObj->GetWorldMatrix();
     CVector vPos;
     vPos.SetDiff(((CVector&)pcWorld->m_vPos), (CVector&)psView->m_vPos);
     float fRadius = m_pcLabel->m_fRadius;
-    float fViewDist = g_pDx7Api->m_c3DSurface.m_fViewDist;
-    int iHeight = g_pDx7Api->m_uHeight;
+    float fViewDist = g_pcGfx->m_c3DSurface.m_fViewDist;
+    int iHeight = g_pcGfx->m_uHeight;
     float fSize = fViewDist * fRadius / GetVectorLen(vPos);
     if (fRadius > FAR_RADIUS && fSize >= iHeight * 0.5f)
     {
@@ -214,7 +215,7 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
         m_fScale = 10000.0f / (fRadius + fRadius);
     m_vDir = (CVector&)psView->m_cFrame.m_vDir;
     float fPart = fRadius > FAR_RADIUS ? 0.65f : 0.5f;
-    int iNewHeight = g_pDx7Api->m_uHeight;
+    int iNewHeight = g_pcGfx->m_uHeight;
     float fHeight = fPart * iNewHeight;
     float fScaled = fRadius * m_fScale;
     m_fDist = fScaled * fViewDist / (fHeight * 0.75f);
@@ -265,7 +266,7 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
         }
     }
     pcGfxObj = (CGfxObj*)g_cResMgr.Load("BoxCorners");
-#line 350 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtShipWin.cpp"
+#line 350
     AOA_ASSERT(pcGfxObj);
     for (pcSystem = pcSystems->Get(23); pcSystem; pcSystem = pcSystems->GetNext())
     {
@@ -307,7 +308,7 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
         }
     }
     pcGfxObj = m_pcLabel;
-    if (g_pDx7Api && m_bVisible)
+    if (g_pcGfx && m_bVisible)
         m_cPlace = *(CMatrix*)pcGfxObj->GetWorldMatrix();
 }
 

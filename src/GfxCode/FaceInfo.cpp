@@ -1,8 +1,9 @@
 // Finds the edges that two faces of a mesh share (the exe has no name for this file).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <stdio.h>
 #include <stdlib.h>
-#include "../UtilCode/Random.hpp"
+#include "Random.hpp"
 #include "FaceInfo.hpp"
 
 // Its initializer is the inlined constructor.

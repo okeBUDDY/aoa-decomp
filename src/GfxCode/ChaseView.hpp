@@ -3,7 +3,7 @@
 #ifndef CHASEVIEW_HPP
 #define CHASEVIEW_HPP
 
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 #include "GfxMatrix.hpp"
 
 // One turn of a scripted camera movement (0x18 bytes).

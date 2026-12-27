@@ -1,11 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
 // The camera-facing pictures of an object (original:
 // D:\dv\aoa\src\DirectXCode\DxPoster.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "DxPoster.hpp"
-#include "../GfxCode/GfxDummy.hpp"
+#include "GfxDummy.hpp"
 
 unsigned int CDxPoster::s_uNextGroup = 1;
 bool CDxPoster::s_bFrozen = false;
@@ -43,8 +45,8 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool 
         SDxPosterGroup* psGroup = &m_cGroups[m_cGroups.Add(1, NULL)];
         psGroup->m_uId = s_uNextGroup++;
         psGroup->m_cName.Set(pcName);
-        if (g_pDx7Api->m_bActive)
-            psGroup->m_dwTexture = g_pDx7Api->m_pImageMgr->Load(pcName, 0, 0, 0);
+        if (g_pcGfx->m_bActive)
+            psGroup->m_dwTexture = g_pcGfx->m_pImageMgr->Load(pcName, 0, 0, 0);
         return psGroup;
     }
     return NULL;
@@ -60,7 +62,7 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnuse
     pcQuad->m_cName = pcName;
     m_cOrder.Add(SSortItem(0, uSlot));
     SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
-#line 429 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
+#line 429
     AOA_ASSERT(psGroup);
     DWORD dwTexture = psGroup->m_dwTexture;
     pcQuad->m_dwTexture = dwTexture;
@@ -73,7 +75,7 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnuse
     CDxRenderStates::MakeList(&sLook.m_cStates, true, false, -1.0f);
     sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
     sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
-    pcQuad->m_uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+    pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
     return pcQuad;
 }
 
@@ -90,7 +92,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     m_cOrder.Add(SSortItem(0, uSlot));
     const char* pcTexture = pcDummy->m_cUnk224.Str();
     SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
-#line 457 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
+#line 457
     AOA_ASSERT(psGroup);
     DWORD dwTexture = psGroup->m_dwTexture;
     pcQuad->m_dwTexture = dwTexture;
@@ -121,7 +123,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     }
     const CSimpleVarArray<SMeshState>& rcMore = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
     sLook.m_cStates = rcMore;
-    unsigned int uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+    unsigned int uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
     pcQuad->m_uBlock = uBlock;
     return pcQuad;
 }
@@ -162,3 +164,8 @@ void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 // FUNCTION: 0x53e700 ??1?$CVarArray@USDxPosterGroup@@@@QAE@XZ
 // FUNCTION: 0x53e740 ?Add@?$CVarArray@USDxPosterGroup@@@@QAEIIPBUSDxPosterGroup@@@Z
 // FUNCTION: 0x53e950 ??1?$CIndexList@VCDxQuad@@@@QAE@XZ
+
+// Empty: the shared lists draw them. Folded with 0x565840 in the exe.
+void CDxPoster::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)
+{
+}

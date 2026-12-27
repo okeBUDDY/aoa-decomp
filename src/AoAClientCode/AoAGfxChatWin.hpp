@@ -5,9 +5,9 @@
 #ifndef AOAGFXCHATWIN_HPP
 #define AOAGFXCHATWIN_HPP
 
-#include "../GfxCode/GfxWinBase.hpp"
-#include "../AoAIncludeCode/TargetFilter.hpp"
-#include "../UtilCode/LogFile.hpp"
+#include "GfxWinBase.hpp"
+#include "TargetFilter.hpp"
+#include "LogFile.hpp"
 #include "GroupCommWin.hpp"
 
 struct SChatMsg;
@@ -27,7 +27,7 @@ public:
     virtual ~CGfxChatWin();                                     // 0x422c20
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);                  // slot 3 0x425540
     virtual bool Unknown4();                                    // slot 4 0x4244e0 draws the frame
-    virtual bool ClearDirty() { m_bDirty = false; return true; }  // slot 5 0x4221a0 (folded)
+    virtual bool ClearDirty();                                  // slot 5 0x4221a0 (folded)
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x425260
     virtual void Focus();                                       // slot 24 0x425910
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x425930
@@ -40,6 +40,7 @@ public:
     virtual void Unknown33(unsigned long dwArg);                // slot 33 0x424f20
     virtual void AddChar(char c);                               // slot 34 0x425520 types into the edit window
     virtual void Printf(const char* pcFormat, ...);             // slot 35 0x425830
+    virtual void SetUnkad8(bool b);                             // slot 36 0x426420
 
     // IGfxBtnDrawNotify: the parts of the scroll bar
     virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x425dc0
@@ -67,7 +68,6 @@ public:
     void ReplyToLast();                                         // 0x4259d0
     void SetScrollLock(bool bOn);                               // 0x425c90 keeps the window focused after a line
     void ToggleScrollLock();                                    // 0x425d20
-    void SetUnkad8(bool b);                                     // 0x426420
 
     void KeepFocus(bool bKeep)
     {

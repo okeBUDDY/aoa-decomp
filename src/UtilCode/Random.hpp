@@ -1,5 +1,5 @@
 // Random number generators from Numerical Recipes in C (ran1, ran2, ran3, psdes).
-// Two instances: g_cRandom (built at start-up) and *g_pRandom (InitAppResources).
+// Two instances: g_cRandom (built at start-up) and *g_pcRandom (InitAppResources).
 // Class and member names are placeholders.
 #ifndef RANDOM_HPP
 #define RANDOM_HPP
@@ -30,7 +30,7 @@
 #define RAN3_MSEED 161803398
 
 // makes seeds taken within the same second differ
-static long s_lSeedCount;           // one per source file: 0x5e3510, 0x608f88
+static long s_lSeedCount = 0;         // one per source file: 0x5e3510, 0x608f88
 
 // The generators and their state. That CRandom is a separate class shows in
 // InitAppResources, where the constructor call's result is not used.

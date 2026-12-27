@@ -31,6 +31,7 @@ public:
     };
 
     CGfxMatStage(const char* pcName = NULL);        // 0x4fd670
+    ~CGfxMatStage();                                // 0x4fd700
     CGfxMatStage& operator=(const CGfxMatStage& rcOther)
     {
         m_cName = rcOther.m_cName;

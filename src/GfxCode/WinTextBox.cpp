@@ -1,10 +1,10 @@
 // 2D edit box, 0x513c20 to 0x5141d0. The list functions of WinDropList.cpp end at 0x513c1f in the exe,
 // so this is a file of its own; its name is a placeholder.
-#include "../AoAClientCode/StdAfx.h"
+#include "StdAfx.h"
 #include "WinDropList.hpp"
 #include "GameWndMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "KeyMgr.hpp"
+#include "AoAAssert.hpp"
 
 #define KEY_ESCAPE_SHIFTED  0x91     // what KeyMgr reports for the second cancel key
 
@@ -68,15 +68,7 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
             }
         }
         else if (ucMods & 6)
-        {
-            // The exe shows a last look at the modifiers, but not what for. CGfxTxtWin::OnKey
-            // takes the row before again here; this window has nothing to do.
-            switch (pcKeyMgr->m_byLastChar)
-            {
-            case VK_BACK:
-                break;
-            }
-        }
+            TRACE("Ctrl key %d\n", pcKeyMgr->m_byLastChar);   // the exe shows the test, not the text of the line
     }
     return bUsed;
 }

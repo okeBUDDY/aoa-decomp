@@ -5,8 +5,10 @@
 #define GFXKTX_HPP
 
 #include <math.h>
-#include "../UtilCode/DataStream.hpp"
+#include "VarArray.hpp"
 #include "GfxMatrix.hpp"
+
+class CDataStream;
 
 #define KTX_NO_NODE        0xffff
 
@@ -70,17 +72,17 @@ public:
     void Copy(const CGfxKtx& rcOther);          // 0x4fb060
     void Write(CDataStream& rcStream);          // 0x4fb190
     void Read(CDataStream& rcStream);           // 0x4fb640
-    void SetKeyCount(uint32 uKeys) { m_cKeys.Set(uKeys, NULL); }
+    void SetKeyCount(unsigned int uKeys) { m_cKeys.Set(uKeys, NULL); }
     void ClearKeys() { m_cKeys.Fill(0); }
-    void ReadOld(CDataStream& rcStream, uint32 uVersion);   // 0x4fbbc0
+    void ReadOld(CDataStream& rcStream, unsigned int uVersion);   // 0x4fbbc0
 
     EType              m_eNodeType;     // +0x04
-    uint32             m_uId;           // +0x08
-    uint32             m_uParentId;     // +0x0c
+    unsigned int             m_uId;           // +0x08
+    unsigned int             m_uParentId;     // +0x0c
     EType              m_eParentType;   // +0x10
     DWORD              m_dwTime;        // +0x14 of the last SetTime
     CGfxKtx*           m_pcParent;      // +0x18
-    uint32             m_uUnk1c;
+    unsigned int             m_uUnk1c;
     CVarArray<SGfxKey> m_cKeys;         // +0x20
     DWORD              m_dwUnk34;       // 30
     DWORD              m_dwUnk38;

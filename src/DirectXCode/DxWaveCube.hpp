@@ -4,18 +4,8 @@
 #define DXWAVECUBE_HPP
 
 #include "DxRoundBox.hpp"
-#include "../GfxCode/GfxBox.hpp"
+#include "GfxBox.hpp"
 #include "Dx7Api.hpp"
-
-// A side of the cube in the order to draw them. A class of its own and no
-// DWORD, as the exe's destructor and copy operator show.
-struct SDxFaceIndex
-{
-    SDxFaceIndex() {}
-    SDxFaceIndex(DWORD dwFace) : m_dwFace(dwFace) {}
-    operator DWORD() const { return m_dwFace; }
-    DWORD m_dwFace;
-};
 
 // 0x360 bytes
 class CDxWaveCube
@@ -61,7 +51,7 @@ public:
     SFVFUV        m_sSize;              // +0x284 of a side
     unsigned int  m_uAlpha;             // +0x28c
     CDxRoundBox        m_cEdges;             // +0x290 the rounded edges of the wavy one
-    CVarArray<SDxFaceIndex> m_cOrder;          // +0x314 the sides, farthest first
+    CVarArray<int> m_cOrder;                   // +0x314 the sides, farthest first
     CGfxBox       m_cBox;               // +0x328
     CVector       m_vCenter;            // +0x354
 };

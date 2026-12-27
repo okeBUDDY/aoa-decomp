@@ -1,5 +1,6 @@
 // The obj that starts at 0x53f1e0. Its original name is not known.
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
 #include "DxPoster.hpp"
 

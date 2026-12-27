@@ -6,10 +6,10 @@
 
 #include <math.h>
 #include <d3d.h>
-#include "../UtilCode/Rect.hpp"
-#include "../UtilCode/VarArray.hpp"
-#include "../GfxCode/GfxMatrix.hpp"
-#include "../GfxCode/GfxColor.hpp"
+#include "Rect.hpp"
+#include "VarArray.hpp"
+#include "GfxMatrix.hpp"
+#include "GfxColor.hpp"
 
 class CGfxBox;
 

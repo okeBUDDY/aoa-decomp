@@ -1,9 +1,10 @@
 // 2D button window, 0x512bc0 to 0x512ff0.
 // (a file of its own: the exe calls functions of CGfxWin here that VC6 would expand if they stood in this file; the name is a placeholder)
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 
 // FUNCTION: 0x512bc0 ??0CWinBtn@@QAE@PBD@Z
 CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)

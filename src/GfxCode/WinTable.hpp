@@ -7,7 +7,7 @@
 #define WINTABLE_HPP
 
 #include "GfxWin.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 
 class CWinTable;
 struct SWinTableRow;
@@ -176,7 +176,7 @@ class ITableDrawNotify
 {
 public:
     virtual void OnDrawCell(int iId, SWinTableDraw* psDraw) = 0;
-    virtual void OnDrawn(int iId, int iLines) = 0;
+    virtual void OnDrawn(int iId, int iLines) {}
 };
 
 // Table listener.
@@ -235,31 +235,11 @@ public:
     unsigned long GetCellData(int iRow, int iCol);   // 0x517610
     int  FindRow(int iCol, unsigned long dwData);    // 0x517630 -1 if none
 
-    // the column at uCol, or NULL past the end
-    SWinTableCol* ColumnAt(unsigned int uCol)
-    {
-        CWinTableColNode* pcNode = m_cCols.GetNode(uCol);
-        return pcNode ? pcNode->m_pcItem : NULL;
-    }
-
-    CWinTableRowNode* FindRowNode(SWinTableRow* pcRow)
-    {
-        for (CWinTableRowNode* pcNode = m_cRows.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->m_pcItem == pcRow)
-                return pcNode;
-        return NULL;
-    }
-    void ScrollTo(int iRow)
-    {
-        SWinTableRow* pcRow = GetRow(iRow, false);
-        if (pcRow)
-        {
-            m_pcTopRow = FindRowNode(pcRow);
-            m_uDirty = TABLE_DIRTY_ALL;
-        }
-    }
+    SWinTableCol* ColumnAt(unsigned int uCol);       // or NULL past the end
+    SWinTableCol* GetLastColumn();
+    CWinTableRowNode* FindRowNode(SWinTableRow* pcRow);
+    void ScrollTo(int iRow);
     unsigned int GetColumnCount() { return m_cCols.m_uNodeCount; }
-    SWinTableCol* GetLastColumn() { return m_cCols.m_pcLastNode->m_pcItem; }
     void NotifyHover(int iRow, SWinTableCell* pcCell, bool bOn)
     {
         for (unsigned int i = 0; i < m_cTableNotify.GetCount(); i++)

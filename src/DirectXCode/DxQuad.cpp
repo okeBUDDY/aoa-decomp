@@ -1,6 +1,7 @@
 // Pictures that turn towards the camera (0x53ce70-0x53dcb1; the original's
 // file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
 #include "DxQuad.hpp"
@@ -39,8 +40,8 @@ CDxQuad::CDxQuad() : m_cPlace(true)
 // FUNCTION: 0x53cf90 ??1CDxQuad@@UAE@XZ
 CDxQuad::~CDxQuad()
 {
-    if (m_uBlock && g_pDx7Api)
-        g_pDx7Api->m_cQuadBlocks.Remove(m_uBlock, this);
+    if (m_uBlock && g_pcGfx)
+        g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
 }
 
 // FUNCTION: 0x53d010 ?SetAxes@CDxQuad@@QAEXABVCVector@@0@Z
@@ -196,7 +197,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     if (m_fSpin != 0.0f)
     {
         m_cPlace.RotateDir(m_fAngle);
-        m_fAngle += m_fSpin * (psView->m_dwElapsed * 0.001f);
+        m_fAngle += m_fSpin * (psView->m_dwElapsed / 1000.0f);
         if (m_fAngle >= MATRIX_PI * 2)
             m_fAngle -= MATRIX_PI * 2;
     }

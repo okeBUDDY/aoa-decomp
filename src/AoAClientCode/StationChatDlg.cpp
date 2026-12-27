@@ -5,7 +5,7 @@
 #include "StationDlg.h"
 #include "ClientComm.h"
 #include "AOAStationDlg.h"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
+#include "PlayerLoginInfo.hpp"
 
 #define IDC_CHAT_SKIN       0x504   // ActiveSkin form control
 #define IDC_CHAT_EDIT       0x473
@@ -19,6 +19,10 @@
 // FUNCTION: 0x4081e0
 CStationChatDlg::CStationChatDlg(CWnd* pcParent)
     : CDialog(IDD_STATION_CHAT, pcParent)
+{
+}
+
+void CStationChatDlg::DoDataExchange(CDataExchange* pDX)
 {
 }
 
@@ -37,7 +41,7 @@ END_MESSAGE_MAP()
 BOOL CStationChatDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
-    g_pClientComm->AddChatListener(this);
+    g_pcComm->AddChatListener(this);
 
     CWnd* pcList = GetDlgItem(IDC_CHAT_LIST);
     CWnd* pcEdit = GetDlgItem(IDC_CHAT_EDIT);
@@ -55,7 +59,7 @@ BOOL CStationChatDlg::OnInitDialog()
 // characters and selects the last line.
 void CStationChatDlg::OnChatText()
 {
-    char* pcText = g_pClientComm->GetChatText();
+    char* pcText = g_pcComm->GetChatText();
     CWnd* pcList = GetDlgItem(IDC_CHAT_LIST);
 
     int iLen = strlen(pcText);
@@ -99,8 +103,8 @@ void CStationChatDlg::OnChangeChatEdit()
         if (strlen(cText.GetBuffer(0)) > 1)
         {
             cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - 2);
-            if (g_pAOAStationDlg)
-                g_pClientComm->SendChat(g_pAOAStationDlg->GetPlayerId(), cText, 0);
+            if (g_pcAOAStationDlg)
+                g_pcComm->SendChat(g_pcAOAStationDlg->GetPlayerId(), cText, 0);
         }
         pcEdit->SetWindowText("");
     }

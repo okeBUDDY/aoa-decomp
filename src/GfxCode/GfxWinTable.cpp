@@ -1,12 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#define LINKLIST_DEFINE_ADDID
-#define LINKLIST_DEFINE_FIND
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include <crtdbg.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../AoAClientCode/AoA_Gfx.hpp"
+#include "KeyMgr.hpp"
+#include "AoA_Gfx.hpp"
 #include "GfxWinTable.hpp"
 
 typedef int int32;
@@ -43,12 +44,6 @@ SGfxTableCol::SGfxTableCol()
     m_rcScreen.right = 0;
     m_rcScreen.bottom = 0;
     m_sHoverColor.Set(0xf5, 0x85, 0, 0);
-}
-
-// FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ
-// FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
-CGfxWinTable::~CGfxWinTable()
-{
 }
 
 // FUNCTION: 0x4f2a20 ??0CGfxWinTable@@QAE@XZ
@@ -102,6 +97,12 @@ CGfxWinTable::CGfxWinTable()
     m_cSlider.SetVertical(true);
     m_cSlider.SetStep(11);
     m_cDirtyCols.SetGrowBy(5);
+}
+
+// FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ
+// FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
+CGfxWinTable::~CGfxWinTable()
+{
 }
 
 // FUNCTION: 0x4f3060 ?RemoveRows@CGfxWinTable@@UAEXXZ
@@ -266,7 +267,7 @@ CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate)
             if (bCreate)
             {
                 pcRowNode = m_cRows.AddNode(uRow);
-#line 293 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
+#line 293
                 AOA_ASSERT(pcRowNode->GetItem()->lRow == (int32)uRow);
                 pcRowNode->MoveBefore(pcNext);
             }
@@ -295,6 +296,7 @@ CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate)
     return pcRowNode;
 }
 
+#line 318
 // FUNCTION: 0x4f38c0 ?GetCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@PAUSGfxTableRow@@I_N@Z
 CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo, unsigned int uColumn, bool bCreate)
 {
@@ -356,6 +358,7 @@ SGfxTableCol* CGfxWinTable::GetColumn(int iColumn)
     return NULL;
 }
 
+#line 385
 // FUNCTION: 0x4f3bd0 ?SetCell@CGfxWinTable@@QAEPAUSGfxTableCell@@HIPBDK@Z
 SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData)
 {
@@ -379,6 +382,7 @@ SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char*
     return psItem;
 }
 
+#line 455
 // FUNCTION: 0x4f3e60 ?AddRow@CGfxWinTable@@QAEPAUSGfxTableCell@@HPBDK@Z
 SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
 {
@@ -1089,6 +1093,7 @@ inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX, SGfxT
     return true;
 }
 
+#line 1423
 // FUNCTION: 0x4f61d0 ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
 {
@@ -1097,8 +1102,8 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
     SGfxTableCol* psHitColumn = NULL;
     if (pcWin == NULL || pcWin == this)
     {
-        int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sUnk84.m_rc.top;
-        int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sUnk84.m_rc.left;
+        int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sUnk84.top;
+        int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sUnk84.left;
         SRect rc = *(SRect*)&m_rcClient;
         rc.Offset(-rc.left, -rc.top);
         if (!IsInside(rc, iX, iY))
@@ -1158,6 +1163,7 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
     return pcWin;
 }
 
+#line 1429
 // FUNCTION: 0x4f6540 ?SetNotify@CGfxWinTable@@QAEXPAVIGfxTableNotify@@@Z
 void CGfxWinTable::SetNotify(IGfxTableNotify* pcNotify)
 {
@@ -1185,6 +1191,7 @@ void CGfxWinTable::OnLine(unsigned long dwTag, CStr* pcText)
     }
 }
 
+#line 1496
 // FUNCTION: 0x4f6640 ?SetKeyMgr@CGfxWinTable@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWinTable::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
@@ -1252,3 +1259,4 @@ void CGfxWinTable::SetCellColor(int iColumn, int iRow, const SGfxColor& rsColor)
 
 // Compiled from headers in this file:
 // FUNCTION: 0x49c770 ?Set@SGfxColor@@QAEXEEEE@Z
+

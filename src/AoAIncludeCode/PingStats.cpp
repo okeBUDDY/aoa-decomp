@@ -1,7 +1,8 @@
 // CPingStats, a peer's round trip times (0x49c860-0x49c918; the original's file
 // and names are unknown).
-#include "../AoAClientCode/StdAfx.h"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAGame.h"
 
 // FUNCTION: 0x49c860 ?Reset@CPingStats@@QAEXXZ
 void CPingStats::Reset()

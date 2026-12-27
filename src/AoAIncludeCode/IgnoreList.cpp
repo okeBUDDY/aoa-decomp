@@ -1,8 +1,9 @@
 // CIgnoreList: the players whose messages are not shown (0x4956f0-0x4959d2). Its
 // log texts call it CIgnore; the original file name is not known.
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAClientCode/AoAGame.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAGame.h"
 #include <stdio.h>
 
 // FUNCTION: 0x4956f0 ??1CIgnoreList@@QAE@XZ
@@ -86,4 +87,10 @@ bool CIgnoreList::IsIgnored(const char* pcName)
             if (psName->m_cName.Compare(pcName, true))
                 return true;
     return false;
+}
+
+// Folded with 0x4c49d0 in the exe.
+CIgnoreList::CIgnoreList()
+{
+    m_psFirst = NULL;
 }

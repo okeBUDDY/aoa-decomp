@@ -4,7 +4,7 @@
 #define OCHDLR_HPP
 
 #include "ClientComm.h"
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 
 // Request and reply types. Names are placeholders.
 enum
@@ -191,7 +191,7 @@ public:
     CVarArray<IOCNotify*> m_cListeners;     // +0x04
 
 private:
-    void Send(SOCRequest* psReq) { g_pClientComm->SendCommand3((SStationReqData*)psReq); }
+    void Send(SOCRequest* psReq) { g_pcComm->SendCommand3((SStationReqData*)psReq); }
 };
 
 #endif

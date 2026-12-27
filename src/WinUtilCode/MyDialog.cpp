@@ -1,7 +1,8 @@
+#line 2 "D:\\dv\\aoa\\Src\\WinUtilCode\\MyDialog.cpp"
 // Common dialog base. Original: D:\dv\aoa\Src\WinUtilCode\MyDialog.cpp.
-#include "../AoAClientCode/StdAfx.h"
+#include "StdAfx.h"
 #include "MyDialog.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 
 int CMyDialog::s_iNextId = 1;
 
@@ -76,6 +77,24 @@ void CMyDialog::BeginEdit(UINT uId, DWORD dwData)
     m_sEdit.m_uId = (WORD)uId;
     GetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
 }
+
+// Escape puts the old text back.
+void CMyDialog::CancelEdit()
+{
+    if (GetDlgItem(m_sEdit.m_uId))
+        SetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
+    m_sEdit.m_uId = 0;
+    m_b8c = false;
+    m_b8d = true;
+    GetParent()->SetFocus();
+}
+
+// FUNCTION: 0x5672d0 ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
+BEGIN_MESSAGE_MAP(CMyDialog, CDialog)
+    ON_WM_SIZE()
+    ON_WM_CLOSE()
+    ON_WM_DRAWITEM()
+END_MESSAGE_MAP()
 
 inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode)
 {
@@ -194,12 +213,7 @@ BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam)
         }
         if (wParam == IDCANCEL)
         {
-            if (GetDlgItem(m_sEdit.m_uId))
-                SetDlgItemText(m_sEdit.m_uId, m_sEdit.m_strText);
-            m_sEdit.m_uId = 0;
-            m_b8c = false;
-            m_b8d = true;
-            GetParent()->SetFocus();
+            CancelEdit();
             return FALSE;
         }
     }
@@ -207,13 +221,6 @@ BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam)
         return FALSE;
     return CWnd::OnCommand(wParam, lParam);
 }
-
-// FUNCTION: 0x5672d0 ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
-BEGIN_MESSAGE_MAP(CMyDialog, CDialog)
-    ON_WM_SIZE()
-    ON_WM_CLOSE()
-    ON_WM_DRAWITEM()
-END_MESSAGE_MAP()
 
 // FUNCTION: 0x567a20
 void CMyDialog::OnSize(UINT nType, int cx, int cy)
@@ -224,6 +231,15 @@ void CMyDialog::OnSize(UINT nType, int cx, int cy)
     if (GetParent())
         GetParent()->ScreenToClient(&m_rcClient);
     OnResized(nType, cx, cy);
+}
+
+// FUNCTION: 0x567aa0
+void CMyDialog::SetDialogId(UINT uId)
+{
+    m_uDialogId = uId;
+    HWND hWnd = GetSafeHwnd();
+    if (hWnd)
+        ::SetWindowLong(hWnd, GWL_USERDATA, uId);
 }
 
 // FUNCTION: 0x567ac0 ?OnNotify@CMyDialog@@UAEHIJPAJ@Z
@@ -273,6 +289,7 @@ void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd)
     }
 }
 
+#line 276
 // FUNCTION: 0x567d10
 int CMyDialog::OnListNotify(NMHDR* pHdr)
 {
@@ -368,15 +385,6 @@ int CMyDialog::OnListNotify(NMHDR* pHdr)
     }
     }
     return -1;
-}
-
-// FUNCTION: 0x567aa0
-void CMyDialog::SetDialogId(UINT uId)
-{
-    m_uDialogId = uId;
-    HWND hWnd = GetSafeHwnd();
-    if (hWnd)
-        ::SetWindowLong(hWnd, GWL_USERDATA, uId);
 }
 
 // FUNCTION: 0x568090

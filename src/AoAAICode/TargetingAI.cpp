@@ -1,15 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAAICode\\TargetingAI.cpp"
 // Picks targets for a ship's turrets (0x4e6db0-0x4e9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
-#include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations before AoAGame.h decides the order of two reloads in 0x4e7860.
-#include "../UtilCode/Rect.hpp"      // unused
+#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../AoAClientCode/AoAGame.h"
-#include "../GfxCode/GfxItemBase.hpp"
+#include "AoAGame.h"
+#include "GfxItemBase.hpp"
 #include "AIScript.hpp"
 #include "ObjectAI.hpp"
 
-extern CAoAGame* g_pGame;               // 0x5e34f4
+extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
 // m_cRules' values
 enum
@@ -102,8 +103,8 @@ CTargetingAI::~CTargetingAI()
     DropSeekers();
 }
 
-// FUNCTION: 0x4e7860 ?SetGfxObj@CTargetingAI@@QAEXPAVCGameShipLabel@@@Z
-void CTargetingAI::SetGfxObj(CGameShipLabel* pcGfx)
+// FUNCTION: 0x4e7860 ?SetGfxObj@CTargetingAI@@QAEXPAVCGfxObj@@@Z
+void CTargetingAI::SetGfxObj(CGfxObj* pcGfx)
 {
     if (GetLinkByData(0x51870005) != (CLifeLinker*)pcGfx)
     {
@@ -181,8 +182,8 @@ void CTargetingAI::Update(DWORD dwNow)
     CGfxItemBase* pcGfx = GetGfx();
     if (!pcGfx)
         return;
-    if (g_pGame)
-        m_cUpdate.SetOn(g_pGame->IsNearSelf(pcGfx->GetWorldPos()));
+    if (g_pcWorld)
+        m_cUpdate.SetOn(g_pcWorld->IsNearSelf(pcGfx->GetWorldPos()));
     if (!m_cUpdate.IsTurn(dwNow))
         return;
     m_iRadius = (int)pcGfx->GetRadius();
@@ -230,7 +231,7 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip)
         }
         if ((!bFriend || bFriendsToo) &&
             (pcShip->Unknown3() || (m_bUnk13a && pcShip->m_bUnk1ed) ||
-             (m_bUnk13b && g_pGame->m_pcAllies->FindParams(pcShip)) || (m_bUnk139 && pcShip->m_iUnk1d8 == 1)))
+             (m_bUnk13b && g_pcWorld->m_pcAllies->FindParams(pcShip)) || (m_bUnk139 && pcShip->m_iUnk1d8 == 1)))
         {
             int iRadius = (int)pcGfx->m_fRadius;
             CVector vDiff;

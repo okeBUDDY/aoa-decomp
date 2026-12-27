@@ -1,7 +1,9 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBox.cpp"
 // A window with one text on the 3D screen (original:
 // D:\dv\aoa\src\DirectXCode\DxTextBox.cpp, 0x5529e0-0x553075).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 
@@ -102,13 +104,13 @@ void CDxWinText::Update()
 {
     if (!m_bRedraw || !m_pcFrame || !m_iBlock)
         return;
-    CDxTextMgr* pcTextMgr = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
     CDxSurface* pcSurface = m_pcFrame->m_pcSurface;
     m_sTextSize.Set(1, 1);
     pcTextMgr->Measure(m_cText, m_iFont, (SIZE*)&m_sTextSize);
     if (!CheckTexBlock())
         m_psTexBlock = m_pcFrame->Alloc(m_sTextSize.x, m_sTextSize.y, 0);
-#line 131 "D:\\dv\\aoa\\src\\DirectXCode\\DxTextBox.cpp"
+#line 131
     AOA_ASSERT(m_psTexBlock);
     RECT rcText = *(RECT*)&m_psTexBlock->rcArea;
     rcText.right = rcText.left + m_sTextSize.x - 1;

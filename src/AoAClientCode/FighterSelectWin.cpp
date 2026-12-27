@@ -1,16 +1,18 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
 // AoAClientCode\FighterSelectWin.cpp: the window that shows the fighters and
 // their configurations and changes the player's.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include "FighterSelectWin.hpp"
 #include "OptionsDisplay.hpp"
 #include "ClientComm.h"
-#include "../DirectXCode/Dx3DSurface.hpp"
-#include "../DirectXCode/DxSurface.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
+#include "Dx3DSurface.hpp"
+#include "DxSurface.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#include "AoAAssert.hpp"
+#include "ResMgr.hpp"
 
 extern CResMgr g_cResMgr;                                               // 0x5e4200
 
@@ -66,6 +68,12 @@ void SortNames(CVarArray<CStr>& rcNames)
             rcNames[i] = cTemp;
         }
     }
+}
+
+// FUNCTION: 0x466090 ??1CFighterItem@@QAE@XZ
+CFighterItem::~CFighterItem()
+{
+    DeleteWin();
 }
 
 // FUNCTION: 0x466110 ?CreateWin@CFighterItem@@QAEXHKPAVCFighterSelectWin@@@Z
@@ -158,8 +166,8 @@ void CFighterSelectWin::Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVE
     float fMax = fScale / vMax.z;
     vMax.x *= fMax;
     vMax.y *= fMax;
-    float fMiddleX = (float)(int)(::GetWidth(g_pDx7Api) >> 1);
-    float fMiddleY = (float)(int)(::GetHeight(g_pDx7Api) >> 1);
+    float fMiddleX = (float)(int)(::GetWidth(g_pcGfx) >> 1);
+    float fMiddleY = (float)(int)(::GetHeight(g_pcGfx) >> 1);
     vMax.x = fMiddleX + vMax.x;
     vMin.x = fMiddleX + vMin.x;
     vMax.y = fMiddleY - vMax.y;
@@ -196,9 +204,9 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
     CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("fighterselect");
-#line 243 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
+#line 243
     AOA_ASSERT(pcGfxObj);
-    m_uTextureID = g_pDx7Api->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
+    m_uTextureID = g_pcGfx->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
 #line 248
     AOA_ASSERT(m_uTextureID);
 
@@ -334,7 +342,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 
     m_cFighters.SetText("FighterList");
     m_cFighters.SetNotify(this);
-    m_cFighters.SetGfxEngine(g_pDx7Api);
+    m_cFighters.SetGfxEngine(g_pcGfx);
     m_cFighters.SetBorder(1, 1, &SGfxColor(0, 0, 0xff));
     m_cFighters.SetPadding(2, 2);
     m_cFighters.SetBackColor(SFullColor(10, 10, 10, 0));
@@ -366,7 +374,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 
     m_cConfigs.SetText("ConfigList");
     m_cConfigs.SetNotify(this);
-    m_cConfigs.SetGfxEngine(g_pDx7Api);
+    m_cConfigs.SetGfxEngine(g_pcGfx);
     m_cConfigs.SetBorder(1, 1, &SGfxColor(0xff, 0xff, 0));
     m_cConfigs.SetPadding(0, 0);
     m_cConfigs.SetBackColor(SFullColor(10, 12, 17, 0));
@@ -397,7 +405,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     pcItem->m_cMesh.SetTexRect(0, 0, &sRect, 256.0f, 256.0f);
     pcItem->m_cMesh.m_bUseTextures = false;
 
-    CDxTextMgr* pcText = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcText = g_pcGfx->m_pTextMgr;
     m_iTextLayer = 1;
     m_cTexts.SetSize(FIGHTERTEXT_COUNT);
     m_cTexts[FIGHTERTEXT_NAME] = pcText->CreateText("Fighter", 4, 0, 0xa0);
@@ -415,19 +423,19 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 // FUNCTION: 0x467df0 ?OnSelect@CFighterSelectWin@@UAEXKHK@Z
 void CFighterSelectWin::OnSelect(unsigned long dwTag, int iRow, unsigned long dwData)
 {
-    CDxTextMgr* pcTextMgr = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
     if (m_cFighters.GetTag() == dwTag)
     {
-        SGfxTableCell* psCell = m_cFighters.GetCell(0, iRow);
-        g_cLog.Printf("Table item selected (%s)", psCell->m_cText.Str());
-        SelectFighter(psCell->m_cText.Str(), 0);
+        SGfxTableCell* psCell = m_cFighters.GetItemCell(0, iRow);
+        g_cLog.Printf("Table item selected (%s)", psCell->GetText().Str());
+        SelectFighter(psCell->GetText().Str(), 0);
     }
     if (m_cConfigs.GetTag() == dwTag)
     {
-        SGfxTableCell* psCell = m_cConfigs.GetCellAt(0, iRow);
-        m_dwConfig = psCell->m_dwData;
+        SGfxTableCell* psCell = m_cConfigs.GetItemCellAt(0, iRow);
+        m_dwConfig = psCell->GetData();
         if (m_dwConfig != -1)
-            pcTextMgr->SetText(m_cTexts[FIGHTERTEXT_CONFIG], psCell->m_cText.Str());
+            pcTextMgr->SetText(m_cTexts[FIGHTERTEXT_CONFIG], psCell->GetText().Str());
     }
 }
 
@@ -451,7 +459,7 @@ void CFighterSelectWin::Update(DWORD* pdwNow)
         m_iPage = m_cFighters.m_iRowsInView;
         m_cSlider.SetPage(m_iPage);
     }
-    CDxTextMgr* pcText = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcText = g_pcGfx->m_pTextMgr;
     pcText->SetLayer(m_iTextLayer);
     if (m_cTexts.GetCount())
     {
@@ -500,19 +508,19 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     if (!m_bVisible)
         return;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->Unknown534390();
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_COLORARG2, 0);
     pcStages->Set(0, D3DTSS_ALPHAOP, 3);
     pcStages->Set(0, D3DTSS_ALPHAARG2, 0);
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
-    g_pDx7Api->m_c3DSurface.SetProjection(1.5707963705f, 10.0f, 2000.0f, false);
+    g_pcGfx->m_c3DSurface.SetProjection(1.5707963705f, 10.0f, 2000.0f, false);
     piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cView.GetView());
     if (bScene)
         piDevice->BeginScene();
@@ -586,7 +594,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     piDevice->SetViewport(&sView);
     m_pc3D->SetSize(sView.dwWidth, sView.dwHeight, false);
     m_pc3D->SetFov(0.52359879f);
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->Unknown534390();
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_ALPHAOP, 3);
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
@@ -594,7 +602,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     m_cMeshes[0].DrawPrimitive(NULL, piDevice, 0);
     piDevice->SetViewport(&sOldView);
     m_pc3D->SetSize(m_pc3D->m_pTarget->m_dwSurfWidth, m_pc3D->m_pTarget->m_dwSurfHeight, false);
-    g_pDx7Api->m_c3DSurface.SetFov(1.5707963705f);
+    g_pcGfx->m_c3DSurface.SetFov(1.5707963705f);
     if (bScene)
         piDevice->EndScene();
     m_cFighters.Draw((DWORD)m_pc3D->m_pTarget);
@@ -605,24 +613,24 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 // FUNCTION: 0x468c50 ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
 void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
 {
-    if (!g_pDx7Api || !g_pDx7Api->IsActive())
+    if (!g_pcGfx || !g_pcGfx->IsActive())
         return;
-    CDxObjMgr* pcObjMgr = g_pDx7Api->m_pcObjMgr;
+    CDxObjMgr* pcObjMgr = g_pcGfx->m_pcObjMgr;
     SObjTypeRec* psType = g_cResMgr.FindObjType(pcName);
     if (!psType)
         return;
 
     m_cConfigs.RemoveRows();
-    if (g_pGame->m_acSelf[0].IsChatEnabled())
+    if (g_pcWorld->m_acSelf[0].IsChatEnabled())
     {
-        if (g_pGame->m_bAllArenas)
+        if (g_pcWorld->m_bAllArenas)
         {
             m_dwConfig = 0;
             m_cConfigs.AddRow(0, "default", 0);
         }
         else
         {
-            CVarArray<SArenaListEntry>* pcList = g_pGame->FindArenas(CStr(pcName));
+            CVarArray<SArenaListEntry>* pcList = g_pcWorld->FindArenas(CStr(pcName));
             if (pcList)
             {
                 for (int i = 0; i < pcList->GetCount(); i++)
@@ -693,7 +701,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_cSideView.SetEye(0, 100.0f, 0);
     m_cSideView.Update(0);
 
-    CDxTextMgr* pcText = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcText = g_pcGfx->m_pTextMgr;
     pcText->SetText(m_cTexts[FIGHTERTEXT_NAME], psType->m_cName.Str());
     CStr cText(0x80u);
     cText.Append('"');
@@ -861,6 +869,10 @@ void CFighterSelectWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
+void CFighterSelectWin::OnWinShown(SWinRef* pcRef, bool bOn)
+{
+}
+
 // FUNCTION: 0x469880 ?OnWinHover@CFighterSelectWin@@UAEXPAUSWinRef@@_N@Z
 void CFighterSelectWin::OnWinHover(SWinRef* pcRef, bool bOn)
 {
@@ -892,7 +904,7 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         return;
     DWORD dwTag = pcBtn->GetTag();
     COptionsDisplay* pcOD = (COptionsDisplay*)m_pcParent;
-#line 1225 "D:\\dv\\aoa\\src\\AoAClientCode\\FighterSelectWin.cpp"
+#line 1225
     AOA_ASSERT(pcOD);
     switch (dwTag & 0xff)
     {
@@ -900,19 +912,19 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         pcOD->Show(false);
         break;
     case FIGHTERBTN_SELECT:
-        if (g_pGame->m_acSelf[0].IsChatEnabled())
+        if (g_pcWorld->m_acSelf[0].IsChatEnabled())
         {
             if (m_dwConfig == -1)
                 pcOD->ShowMessage("Fighter Not Available");
             else
             {
-                g_pClientComm->SendRequestCustomConfig(0, m_dwConfig, m_cName);
+                g_pcComm->SendRequestCustomConfig(0, m_dwConfig, m_cName);
                 pcOD->ShowMessage("Requesting fighter...");
             }
         }
         else
         {
-            g_pGame->ChangeObjectVessel((CGameObj*)&g_pGame->m_acSelf[0], m_cName, "AoAObjects.odb");
+            g_pcWorld->ChangeObjectVessel(&g_pcWorld->m_acSelf[0], m_cName, "AoAObjects.odb");
             pcOD->ShowMessage("Fighter changed");
         }
         break;
@@ -949,10 +961,10 @@ void CFighterView::Update(DWORD dwNow)
     m_sView(2, 2) = m_pvDir->z;
 }
 
-// FUNCTION: 0x466090 ??1CFighterItem@@QAE@XZ
 // FUNCTION: 0x469ae0 ?AddNode@?$CLinkIDList@VCFighterItem@@I@@QAEPAV?$CLinkIDNode@VCFighterItem@@I@@XZ
 // FUNCTION: 0x469c80 ??_G?$CLinkIDNode@VCFighterItem@@I@@UAEPAXI@Z
 // FUNCTION: 0x469e50 ??0?$CLinkIDNode@VCFighterItem@@I@@QAE@PAV?$CLinkIDList@VCFighterItem@@I@@@Z
 // FUNCTION: 0x46a090 ?Add@?$CVarArray@VCDxMesh@@@@QAEIIPBVCDxMesh@@@Z
 // FUNCTION: 0x46a270 ??_ECDxMesh@@UAEPAXI@Z
 // FUNCTION: 0x466570 ??_GCFighterSelectWin@@UAEPAXI@Z
+

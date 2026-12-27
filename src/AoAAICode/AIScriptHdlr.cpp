@@ -1,9 +1,10 @@
 // Reads the AI scripts and runs the AIs (0x4e1920-0x4e3ad1, original
 // directory D:\dv\aoa\src\AoAAICode).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <ctype.h>
-#include "../UtilCode/LogFile.hpp"
-#include "../AoAIncludeCode/AoA_Notify.hpp"
+#include "LogFile.hpp"
+#include "AoA_Notify.hpp"
 #include "AIScript.hpp"
 
 void StrUpper(char* pcStr);             // 0x56d610
@@ -846,7 +847,7 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent)
     }
     if ((iError = NextWord()) != SCRIPT_OK)
         return Fail(iError);
-    float fRange = (float)atof(m_cWord.Str()) * 0.1f;
+    float fRange = (float)atof(m_cWord.Str()) / 10.0f;
     if (fRange == 0.0f)
         return SCRIPT_BAD_RANGE;
     CActionAcquireHostile* pcAction = new CActionAcquireHostile;

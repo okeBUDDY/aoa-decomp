@@ -1,5 +1,6 @@
 // Boxes drawn as lines (0x51db00-0x51e224; the original's file name is unknown).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "DxBox.hpp"
 #include "DxMesh.hpp"
 

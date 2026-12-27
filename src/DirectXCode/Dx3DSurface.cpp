@@ -1,14 +1,15 @@
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
 // D:\dv\aoa\Src\DirectXCode\Dx3DSurface.cpp (partial).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include "Dx7Api.hpp"
 #include "Dx3DSurface.hpp"
-#include "../GfxCode/GfxMesh.hpp"
+#include "GfxMesh.hpp"
 #include "DxErrorString.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 
-// The asserts' name for g_pDx7Api.
-#define g_pcGfx g_pDx7Api
+// The asserts' name for g_pcGfx.
 
 // FUNCTION: 0x518750 ??0CDx3DSurface@@QAE@XZ
 CDx3DSurface::CDx3DSurface()
@@ -69,7 +70,7 @@ static inline float ValueOr(const float& rfValue, float fDefault)
 // FUNCTION: 0x518ae0 ?Create@CDx3DSurface@@QAEXUSRect@@PAVCDxSurface@@@Z
 void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
 {
-#line 106 "D:\\dv\\aoa\\Src\\DirectXCode\\Dx3DSurface.cpp"
+#line 106
     AOA_ASSERT(g_pcGfx->IsInit());
     FreeAll();
     if (pcTarget)

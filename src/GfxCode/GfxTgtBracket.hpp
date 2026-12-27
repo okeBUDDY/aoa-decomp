@@ -5,14 +5,14 @@
 #ifndef GFXTGTBRACKET_HPP
 #define GFXTGTBRACKET_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/Rect.hpp"
+#include "Str.hpp"
+#include "Rect.hpp"
 #include "GfxColor.hpp"
 #include "GdiFont.hpp"
 
-#include "../AoAClientCode/AoA_Gfx.hpp"
+#include "AoA_Gfx.hpp"
 
-class CGameShipLabel;
+class CGfxObj;
 
 class CGfxTgtBracket
 {
@@ -24,7 +24,7 @@ public:
     virtual void Update();                                      // 0x50b9f0 lays the parts out around the target
     virtual void DrawSides(CDxSurface* pcSurface);              // 0x50bd10
     virtual void DrawTop(CDxSurface* pcSurface);                // 0x50c050
-    virtual void DrawUnk5(CDxSurface* pcSurface) {}             // 0x4010f0
+    virtual void DrawUnk5(CDxSurface* pcSurface);               // 0x4010f0
     virtual void DrawTexts(CDxSurface* pcSurface);              // 0x50c160 name, distance and time to target
     virtual void DrawLead(CDxSurface* pcSurface);               // 0x50c570 the point to aim at
     virtual void DrawArrows(CDxSurface* pcSurface);             // 0x50c9f0
@@ -36,8 +36,8 @@ public:
 
     void SetGfx(CAoAGfx* pcGfx);                                // 0x50d180
     int GetMinSize() const { return m_iMinSize; }
-    void SetSelf(CGameShipLabel* pcSelf);                       // 0x50d540
-    void SetTarget(CGameShipLabel* pcTarget);                   // 0x50d560
+    void SetSelf(CGfxObj* pcSelf);                       // 0x50d540
+    void SetTarget(CGfxObj* pcTarget);                   // 0x50d560
     void SetName(const char* pcName);                           // 0x50d580
     void SetTeamColor(const SGfxColor* psColor);                // 0x50d5f0
 
@@ -57,8 +57,8 @@ public:
     }
 
     CAoAGfx*        m_pcGfx;          // +0x04
-    CGameShipLabel* m_pcTarget;       // +0x08
-    CGameShipLabel* m_pcSelf;         // +0x0c
+    CGfxObj* m_pcTarget;       // +0x08
+    CGfxObj* m_pcSelf;         // +0x0c
     CStr            m_cName;          // +0x10
     SGfxPackedColor m_sMain;          // +0x1c
     SGfxPackedColor m_sDark;          // +0x24 m_sMain, darker

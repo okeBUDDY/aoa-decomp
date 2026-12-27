@@ -3,7 +3,7 @@
 #ifndef DXCAM_HPP
 #define DXCAM_HPP
 
-#include "../UtilCode/LinkList.hpp"
+#include "LinkList.hpp"
 
 class CDxCam
 {

@@ -1,15 +1,18 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\ExplosionHdlr.cpp"
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include <fstream.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include <d3d.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/Random.hpp"
-#include "../DirectXCode/DxObj.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
+#include "Random.hpp"
+#include "DxObj.hpp"
 #include "FaceInfo.hpp"
 #include "ExplosionHdlr.hpp"
 
-extern CRandom* g_pRandom;          // 0x5e34ec
+extern CRandom* g_pcRandom;          // 0x5e34ec
 
 static inline void SetFSpeed(SDebrisElement* ps, float f) { ps->m_fSpeed = f; }
 static inline CGfxMesh& GetMesh(SDebrisElement* ps) { return ps->m_cMesh; }
@@ -21,7 +24,7 @@ static inline float DotOf(const CVector& a, const CVector& b) { return (a.x * b.
 SDebrisElement::~SDebrisElement()
 {
     if (pcDxMesh)
-        g_pDx7Api->GetMeshMgr()->Remove(pcDxMesh, NULL);
+        g_pcGfx->GetMeshMgr()->Remove(pcDxMesh, NULL);
 }
 
 // FUNCTION: 0x507920 ??0CExplosionHdlr@@QAE@XZ
@@ -44,7 +47,7 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
     CExplosion* pcExplosion = pcNode->m_pcItem;
     pcExplosion->m_eKind = CExplosion::ceFighter;
     pcExplosion->m_dwStart = dwTime;
-    pcExplosion->m_dwDelay = g_pRandom->RandInt(100, 400);
+    pcExplosion->m_dwDelay = g_pcRandom->RandInt(100, 400);
     pcExplosion->m_dwLifetime = pcExplosion->m_dwDelay + 9200;
     pcExplosion->m_uEffectId = 0;
     pcExplosion->m_dwBreakFrom = 0;
@@ -62,9 +65,9 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
     // it tumbles
     CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
     rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
-    rcFrame.SetSpin(g_pRandom->RandLess(119, 60) * 0.01745329252f, 0.0f, false, 0.0f);
-    rcFrame.m_vSpeed.y = g_pRandom->RandLess(83, 42) * 0.01745329252f;
-    rcFrame.m_vSpeed.z = g_pRandom->RandLess(79, 40) * 0.01745329252f;
+    rcFrame.SetSpin(g_pcRandom->RandLess(119, 60) * 0.01745329252f, 0.0f, false, 0.0f);
+    rcFrame.m_vSpeed.y = g_pcRandom->RandLess(83, 42) * 0.01745329252f;
+    rcFrame.m_vSpeed.z = g_pcRandom->RandLess(79, 40) * 0.01745329252f;
     m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
 
     if (m_pcSfxMgr)
@@ -133,7 +136,7 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime)
     rcFrame.CopyAxes(*pcObj->m_cNode.GetMatrix());
     rcFrame.SetSpin(0.558f, 0.0f, false, 0.0f);
     CVector vVelocity = pcExplosion->m_cObj.m_cNode.m_vVelocity;
-    vVelocity *= 0.01f;
+    vVelocity /= 100.0f;
     pcExplosion->m_cObj.m_cNode.m_vVelocity = vVelocity;
     m_pcObjMgr->AddRef(&pcExplosion->m_cObj, true);
 
@@ -154,7 +157,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
     m_dwTime = psView->m_dwTime;
     m_fNearest = 1e9f;
     m_fFarthest = 0.0f;
-    float fTime = dwElapsed * 0.001f;
+    float fTime = dwElapsed / 1000.0f;
 
     CExplosionNode* pcNode;
     for (pcNode = m_cExplosions.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -219,9 +222,9 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
             {
             CModelFrame* pcDebrisFrame = &psDebrisElement->m_cMesh.m_cNode.m_cFrame;
                 psDebrisElement->m_fSpeed = pcExplosion->m_fSlow * psDebrisElement->m_fSpeed;
-                pcDebrisFrame->m_vSpeed.z = g_pRandom->RandLess(179, 90) * 0.01745329252f;
-                pcDebrisFrame->m_vSpeed.y = g_pRandom->RandLess(219, 110) * 0.01745329252f;
-                pcDebrisFrame->SetSpin(g_pRandom->RandLess(119, 60) * 0.01745329252f, 0.0f, false, 0.0f);
+                pcDebrisFrame->m_vSpeed.z = g_pcRandom->RandLess(179, 90) * 0.01745329252f;
+                pcDebrisFrame->m_vSpeed.y = g_pcRandom->RandLess(219, 110) * 0.01745329252f;
+                pcDebrisFrame->SetSpin(g_pcRandom->RandLess(119, 60) * 0.01745329252f, 0.0f, false, 0.0f);
                 psDebrisElement->m_iSlowed++;
             }
 
@@ -258,7 +261,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
         if (pcOld)
         {
             g_cLog.Printf("Removing Exploding object (%s)", pcOld->m_pcItem->m_cObj.m_cName.Str());
-            g_pDx7Api->m_pcObjMgr->Remove((CDxObj*)pcOld->m_pcItem->m_cObj.FindLink(CGfxItemBase::ceLinkDxMesh));
+            g_pcGfx->m_pcObjMgr->Remove((CDxObj*)pcOld->m_pcItem->m_cObj.FindLink(CGfxItemBase::ceLinkDxMesh));
             delete pcOld;
         }
     }
@@ -267,7 +270,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
 }
 
 // one of the pieces' axes, not yet one long
-#define DEBRIS_RANDOM ((float)g_pRandom->RandRange(-100, 100))
+#define DEBRIS_RANDOM ((float)g_pcRandom->RandRange(-100, 100))
 
 static inline CDxMesh*& GetDxMesh(SDebrisElement* ps) { return ps->pcDxMesh; }
 static inline float GetThickness(CExplosion* pc) { return pc->m_fUnk370; }
@@ -289,7 +292,7 @@ static inline void AddScaled(CVector& rvVec, const CVector& rvDir, float fScale)
 // FUNCTION: 0x508520 ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCGfxObj@@PAVCExplosion@@ABVCVector@@H@Z
 CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, const CVector& rvPos, int iMode)
 {
-    if (!g_pRandom)
+    if (!g_pcRandom)
         return NULL;
     unsigned int uPieces = 0;
     unsigned int uTries = 0;
@@ -332,7 +335,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
             cNewFaces.SetGrowBy(cFaces.m_uCount);
             CVarArray<DWORD> cIndices(true);
             cIndices.SetGrowBy(cFaces.m_uCount * 3);
-            float fDist = (float)g_pRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
+            float fDist = (float)g_pcRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
             for (i = 0; i < cVertices.GetCount(); i++)
             {
                 CVector vRel;
@@ -412,7 +415,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
                 pcFirst = pcNode;
             SDebrisElement* psDebrisElement = pcNode->m_pcItem;
             psDebrisElement->m_vEffect = cBox.m_vCenter;
-            psDebrisElement->pcDxMesh = g_pDx7Api->GetMeshMgr()->Add();
+            psDebrisElement->pcDxMesh = g_pcGfx->GetMeshMgr()->Add();
 #line 654
             AOA_ASSERT(psDebrisElement->pcDxMesh);
             SetUnk208(GetDxMesh(psDebrisElement), true);
@@ -429,7 +432,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
             pcMesh->GetWorldMatrix()->Transform(&vDir);
             psDebrisElement->m_vSpeed = pcFrom->m_cNode.m_vVelocity * 0.9f;
             psDebrisElement->m_vDir = vDir;
-            SetFSpeed(psDebrisElement, (float)(g_pRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) + pcExplosion->m_dwDebris));
+            SetFSpeed(psDebrisElement, (float)(g_pcRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) + pcExplosion->m_dwDebris));
 
             CGfxMatStage* pcStage = GetMat(GetMesh(psDebrisElement)).GetStage(0);
             if (pcStage && !pcStage->m_cName.IsEmpty())

@@ -10,7 +10,7 @@
 #include "DxWin.hpp"
 #include "DxPoster.hpp"
 #include "DxDynamicMeshMgr.hpp"
-#include "../GfxCode/GfxDummy.hpp"
+#include "GfxDummy.hpp"
 
 class CObjectSystems;
 
@@ -53,7 +53,7 @@ public:
 
     CDxCapShipMesh();                               // 0x5210f0
     virtual ~CDxCapShipMesh();                      // 0x521240
-    virtual int Unknown5();                         // 0x521210
+    virtual int Unknown5() { return 1; }            // 0x521210
     virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags);   // 0x522920
     virtual void Unknown7(DWORD dwView);            // 0x5214c0 a new frame
 

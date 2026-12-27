@@ -1,14 +1,16 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
 // AoAClientCode\AoA_TgtWinMgr.cpp: keeps the target windows and the brackets
 // around their targets up to date.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "AoA_TgtWinMgr.hpp"
 #include "AoAGame.h"
 #include "TgtBracketKinds.hpp"
-#include "../AoADBaseCode/AoA_ShipSystem.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoA_ShipSystem.hpp"
+#include "AoA_DispMgr.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "Dx7Api.hpp"
+#include "AoAAssert.hpp"
 
 // FUNCTION: 0x41dff0 ??0CTgtWinMgr@@QAE@XZ
 // FUNCTION: 0x41e130 ??_GCTgtWinMgr@@UAEPAXI@Z
@@ -45,7 +47,7 @@ CTgtWinMgr::~CTgtWinMgr()
 // FUNCTION: 0x41e260 ?Init@CTgtWinMgr@@QAEXIPAVCAoAGame@@PAVCArenaInfo@@@Z
 void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtInfo)
 {
-#line 45 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
+#line 45
     AOA_ASSERT(pcWorld);
     m_pcWorld = pcWorld;
     m_pcSelfRef = m_pcWorld->GetSelf();
@@ -60,7 +62,7 @@ void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtI
             m_cTgtWinArray[j] = NULL;
         }
     }
-#line 58 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
+#line 58
     AOA_ASSERT(uCount == m_cTgtBktArray.GetCount());
     m_cTgtWinArray.SetSize(uCount);
     CStr cName((unsigned int)32);
@@ -79,7 +81,7 @@ void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtI
 void CTgtWinMgr::SetGfxEngine(void* pcGfxEngine)
 {
     CAoAGfx* pcGfx = (CAoAGfx*)pcGfxEngine;
-#line 76 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
+#line 76
     AOA_ASSERT(pcGfx);
     AOA_ASSERT(pcGfx->IsActive());
     if (pcGfx != m_pcGfx)
@@ -108,7 +110,7 @@ void CTgtWinMgr::Draw(unsigned long pcSurface)
             m_cTgtWinArray[i]->SetBracket(NULL);
     }
     m_pcTgtInfoRef->GetFocusShip();
-#line 120 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
+#line 120
     AOA_ASSERT(pcSurface);
     CGfxWinMgr::Draw(pcSurface);
 }
@@ -161,7 +163,7 @@ void CTgtWinMgr::Update()
 {
     if (!m_pcGfx || !m_pcGfx->IsActive())
         return;
-#line 194 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWinMgr.cpp"
+#line 194
     AOA_ASSERT(m_pcTgtInfoRef);
     AOA_ASSERT(m_pcSelfRef);
     BYTE ucWindow;
@@ -180,7 +182,7 @@ void CTgtWinMgr::Update()
         {
             if (pcShip->m_bUnk223)
             {
-                CGameShipLabel* pcLabel = pcShip->GetLabel();
+                CGfxObj* pcLabel = pcShip->GetLabel();
                 for (int j = 0; j < ceNumBrackets; j++)
                     if (j != i && pcLabel == m_cTgtBktArray[j]->m_pcTarget)
                         bShared = true;

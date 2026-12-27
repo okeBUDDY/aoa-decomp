@@ -8,7 +8,7 @@
 #endif
 #include <d3d.h>
 #include "DxSurface.hpp"
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 
 struct SMeshState;
 
@@ -21,6 +21,30 @@ D3DMATRIX ScaleMatrix(const float fScale);                              // 0x518
 D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB);   // 0x5186b0
 // Builds a view matrix from the position, two of the axes and a roll (radians).
 D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const float fRoll);   // 0x518350
+
+// Render state cache (0x2c bytes): the device's defaults and what differs
+// from them now.
+class CDxRenderStates
+{
+public:
+    CDxRenderStates();                                    // 0x53e9f0
+    void Init(IDirect3DDevice7* pDevice);                 // 0x53ea20
+    // a new default, which is set at once
+    void SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue);    // 0x53eab0
+    // everything back to the defaults
+    void Reset();                                         // 0x53eaf0
+    // the states for blending and the alpha test, as a list
+    static void MakeList(CVarArray<struct SMeshState>* pcStates, bool bBlend, bool bAdd, float fAlphaRef);   // 0x53eb60
+    // every state of a list; with bReset, states set before that are not in it
+    // go back to their defaults. Returns the number of changes.
+    int  SetAll(CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x53ed70
+    void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);   // 0x53eff0
+    void ReadDefaults();                                  // 0x53f110
+
+    IDirect3DDevice7* m_pDevice;
+    CVarArray<struct SMeshState> m_cDefaults;       // +0x04 by state
+    CVarArray<struct SMeshState> m_cChanged;        // +0x18
+};
 
 // Texture stage state cache (0x2c bytes): the device's defaults and what
 // differs from them now, by stage.
@@ -49,32 +73,8 @@ public:
     bool Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue);
 
     IDirect3DDevice7* m_pDevice;
-    CVarArray<CVarArray<struct SMeshState> > m_cDefaults; // +0x04 by stage
-    CVarArray<CVarArray<struct SMeshState> > m_cChanged;  // +0x18 by stage
-};
-
-// Render state cache (0x2c bytes): the device's defaults and what differs
-// from them now.
-class CDxRenderStates
-{
-public:
-    CDxRenderStates();                                    // 0x53e9f0
-    void Init(IDirect3DDevice7* pDevice);                 // 0x53ea20
-    // a new default, which is set at once
-    void SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue);    // 0x53eab0
-    // everything back to the defaults
-    void Reset();                                         // 0x53eaf0
-    // the states for blending and the alpha test, as a list
-    static void MakeList(CVarArray<struct SMeshState>* pcStates, bool bBlend, bool bAdd, float fAlphaRef);   // 0x53eb60
-    // every state of a list; with bReset, states set before that are not in it
-    // go back to their defaults. Returns the number of changes.
-    int  SetAll(CVarArray<struct SMeshState>* pcStates, bool bReset);   // 0x53ed70
-    void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);   // 0x53eff0
-    void ReadDefaults();                                  // 0x53f110
-
-    IDirect3DDevice7* m_pDevice;
-    CVarArray<struct SMeshState> m_cDefaults;       // +0x04 by state
-    CVarArray<struct SMeshState> m_cChanged;        // +0x18
+    CVarArray<class CMeshStageStates> m_cDefaults;  // +0x04 by stage
+    CVarArray<class CMeshStageStates> m_cChanged;   // +0x18 by stage
 };
 
 // The Direct3D devices found by EnumDevices.

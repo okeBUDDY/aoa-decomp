@@ -1,26 +1,28 @@
 // AoAClientCode\AoA_TgtWin.cpp: the target windows of the flight view.
 // Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "GfxObj.hpp"
 #include "AoA_TgtWin.hpp"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/TargetWindow.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GdiFont.hpp"
-#include "../GfxCode/GfxTgtBracket.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/Timer.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "AoA_DispMgr.hpp"
+#include "TargetWindow.hpp"
+#pragma hdrstop
+#include "Dx7Api.hpp"
+#include "GdiFont.hpp"
+#include "GfxTgtBracket.hpp"
+#include "DataStream.hpp"
+#include "Timer.hpp"
+#line 18 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
 
-extern CTimer* g_pTimer;                                        // 0x5e350c
+extern CTimer* g_pcTime;                                        // 0x5e350c
 extern int g_iMissileLock;                                      // 0x6077cc how far the missile lock is, 0 to 15
 
 #define TGTWIN_MAGIC    0x7873001d
 #define TGTWIN_VERSION  0x10001
 
 // FUNCTION: 0x41a2f0 ??0CAoATgtWin@@QAE@XZ
-// FUNCTION: 0x41a930 ??_GCAoATgtWin@@UAEPAXI@Z
-// FUNCTION: 0x41a950 ??1CAoATgtWin@@UAE@XZ
 CAoATgtWin::CAoATgtWin()
 {
     m_pcTarget = NULL;
@@ -92,6 +94,12 @@ CAoATgtWin::CAoATgtWin()
     m_cLockSlider.Hide();
 }
 
+// FUNCTION: 0x41a930 ??_GCAoATgtWin@@UAEPAXI@Z
+// FUNCTION: 0x41a950 ??1CAoATgtWin@@UAE@XZ
+CAoATgtWin::~CAoATgtWin()
+{
+}
+
 // FUNCTION: 0x41ab20 ?Enable@CAoATgtWin@@QAEX_N@Z
 void CAoATgtWin::Enable(bool bOn)
 {
@@ -151,25 +159,25 @@ void CAoATgtWin::UpdateView()
     m_dwViewCount++;
     if (!m_bView || !m_pcTarget)
         return;
-    CGameShipLabel* pcLabel = m_pcTarget->GetLabel();
+    CGfxObj* pcLabel = m_pcTarget->GetLabel();
     if (!pcLabel)
         return;
-    CGameShipLabel* pcSelf = g_pGame->GetSelf()->GetLabel();
+    CGfxObj* pcSelf = g_pcWorld->GetSelf()->GetLabel();
     if (!pcSelf)
         return;
-    CVector vDir = (CVector&)pcLabel->m_vUnk158;
+    CVector vDir = (CVector&)pcLabel->m_vToItem;
     CVector vUp(0, 1.0f, 0);
     CVector vRight;
     float fDot = Abs(vUp.Dot(vDir));
     if (fDot > 0.7071f)
     {
-        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
         GetRightAxis(pcFrame, vRight);
         vUp = vDir;
         vUp.CrossWith(vRight);
         if (IsZero(vUp.x) && IsZero(vUp.y) && IsZero(vUp.z))
         {
-            pcFrame = pcSelf->m_cModel.GetFrame();
+            pcFrame = pcSelf->m_cNode.GetMatrix();
             CVector vAxis;
             GetDirAxis(pcFrame, vAxis);
             vUp = vDir;
@@ -182,13 +190,13 @@ void CAoATgtWin::UpdateView()
     }
     else
     {
-        CFrame* pcFrame = pcSelf->m_cModel.GetFrame();
+        CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
         GetUpAxis(pcFrame, vUp);
         vRight = vUp;
         vRight.CrossWith(vDir);
         if (IsZero(vRight.x) && IsZero(vRight.y) && IsZero(vRight.z))
         {
-            pcFrame = pcSelf->m_cModel.GetFrame();
+            pcFrame = pcSelf->m_cNode.GetMatrix();
             CVector vAxis;
             GetDirAxis(pcFrame, vAxis);
             vRight = vDir;
@@ -200,8 +208,8 @@ void CAoATgtWin::UpdateView()
         vUp.NormalizeLen();
     }
     float fHalf = (float)(m_rcView.GetWidth() >> 1);
-    float fDist = GetViewDist(m_rcView.GetWidth(), pcLabel->m_fUnk164, fHalf);
-    CVector vPos = (CVector&)pcLabel->m_cModel.m_cFrame.m_vPos;
+    float fDist = GetViewDist(m_rcView.GetWidth(), pcLabel->m_fRadius, fHalf);
+    CVector vPos = (CVector&)pcLabel->m_cNode.m_cFrame.m_vPos;
     vPos -= fDist * vDir;
     m_bViewDirty = true;
     m_cView.SetAxes(vDir, vRight, vUp, &vPos);
@@ -413,7 +421,7 @@ void CAoATgtWin::DrawGraph()
 {
     if (!m_pcSurface)
         return;
-    DWORD dwNow = g_pTimer->GetNow();
+    DWORD dwNow = g_pcTime->GetNow();
     if (dwNow < m_dwGraphTime)
         return;
     m_dwGraphTime = dwNow + 350;
@@ -510,11 +518,11 @@ void CAoATgtWin::SetGfxEngine(void* pcGfxEngine)
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
     CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
     DWORD uSurfaceID = pcImageMgr->LoadPicture("tdisp1.tga", 0, 1, 0);
-#line 705 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
+#line 705
     AOA_ASSERT(uSurfaceID);
     m_pcImgFlat = pcImageMgr->GetSurface(uSurfaceID, NULL);
     uSurfaceID = pcImageMgr->LoadPicture("tdisp2.tga", 0, 1, 0);
-#line 709 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
+#line 709
     AOA_ASSERT(uSurfaceID);
     m_pcImgView = pcImageMgr->GetSurface(uSurfaceID, NULL);
     SetSize(m_pcImgFlat->GetSurfWidth(), m_pcImgFlat->GetSurfHeight(), true);
@@ -652,10 +660,10 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 
     UpdateView();
     CStr cUnused;
-    CGameShipLabel* pcLabel = m_pcTarget->GetLabel();
+    CGfxObj* pcLabel = m_pcTarget->GetLabel();
     if (!pcLabel)
         return;
-    CShipSystem* pcSystem = g_pGame->GetArena()->GetWindow(m_iWindow)->GetSystem();
+    CShipSystem* pcSystem = g_pcWorld->GetArena()->GetWindow(m_iWindow)->GetSystem();
     if (pcSystem)
     {
         if (!(m_cSystem == pcSystem->m_cName))
@@ -684,11 +692,11 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
 
     CStr cText((unsigned int)64);
-    float f = pcLabel->m_fUnk32c;
+    float f = pcLabel->m_fTimeToMeet;
     m_sTime.m_iX = m_rcTime.left + 12;
     if (f < 9999.0f && f >= 0)
     {
-        if (pcLabel->m_fUnk164 > pcLabel->m_fUnk168)
+        if (pcLabel->m_fRadius > pcLabel->m_fDist)
         {
             cText = "ins";
             m_sTime.MoveX(-3);
@@ -711,7 +719,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_sTime.SetDirty(true);
     }
 
-    f = pcLabel->m_fUnk334 * 0.1f;
+    f = pcLabel->m_fClosing / 10.0f;
     m_sSpeed.m_iX = m_rcSpeed.left + 9;
     if (f < 9999.0f && f > -9999.0f)
     {
@@ -733,7 +741,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
 
     m_sClosing.m_iX = m_rcClosing.left + 2;
-    f = pcLabel->m_fUnk330 * 0.1f;
+    f = pcLabel->m_fSpeed / 10.0f;
     if (f < 9999.0f)
         cText.Format("%d", (int)f);
     else
@@ -744,7 +752,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_sClosing.SetDirty(true);
     }
 
-    f = pcLabel->m_fUnk16c;
+    f = pcLabel->m_fEdgeDist;
     if (f <= 1e8f)
         cText.Format("%d", (int)f / 10);
     else
@@ -791,6 +799,14 @@ void CAoATgtWin::Unfocus(bool bChildOnly)
     CGfxWinBase::Unfocus(bChildOnly);
 }
 
+void CAoATgtWin::OnHover(unsigned long dwTag, SDropItem* pcItem)
+{
+}
+
+void CAoATgtWin::OnLeave(unsigned long dwTag, SDropItem* pcItem)
+{
+}
+
 // FUNCTION: 0x41d6c0 ?OnDown@CAoATgtWin@@UAEXKPAUSDropItem@@@Z
 void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem)
 {
@@ -800,7 +816,7 @@ void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem)
         if (m_pcTarget)
         {
             m_pcTarget->m_iUnk1b4 = m_iShape;
-            if (m_pcTarget->Unknown3() && !g_pGame->m_bUnkddb00)
+            if (m_pcTarget->Unknown3() && !g_pcWorld->m_bUnkddb00)
             {
                 CGameSelf* pcSelf = (CGameSelf*)m_pcTarget;
                 if (pcSelf->m_pPlayer)
@@ -811,6 +827,10 @@ void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem)
         g_cDispMgr.DrawMark(pcItem->m_dwData, m_pcTarget->m_iWindowMode, m_pcSurface,
             (m_rcShape.GetWidth() >> 1) + m_rcShape.left, (m_rcShape.GetHeight() >> 1) + m_rcShape.top);
     }
+}
+
+void CAoATgtWin::OnUp(unsigned long dwTag, SDropItem* pcItem)
+{
 }
 
 // FUNCTION: 0x41d790 ?OnDrawHover@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
@@ -872,6 +892,10 @@ void CAoATgtWin::OnRelease(unsigned long dwTag)
         m_bLockDirty = true;
         m_cLockSlider.Hide();
     }
+}
+
+void CAoATgtWin::OnChange(unsigned long dwTag, int iPos)
+{
 }
 
 // FUNCTION: 0x41d9e0 ?OnDrawState0@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
@@ -969,3 +993,4 @@ SRect CAoATgtWin::GetViewRect()
 // FUNCTION: 0x41de80 ??ZCVector@@QAEAAV0@ABV0@@Z
 // FUNCTION: 0x41deb0 ?Set@SRect@@QAEXHHHH@Z
 // FUNCTION: 0x41def0 ?PackColor@CDxSurface@@QAEKPAUSGfxPackedColor@@@Z
+// FUNCTION: 0x41df90 ?SetAxes@CMatrix@@QAEXABU_D3DVECTOR@@00PBU2@@Z

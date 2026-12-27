@@ -1,12 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
+#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "OCStoreDlg.hpp"
-// Not used here: the number of declarations before OnStoreMissiles, 0x4768a0 and OnStoreGuns
 // decides the order of two register reloads.
-#include "../AoAIncludeCode/KeyMgr.hpp"
+#include "KeyMgr.hpp"
 
 #define IDC_OC_QUANTITY     0x473
 #define IDC_OC_DESCRIPTION  0x474
@@ -116,7 +117,7 @@ void COCStoreDlg::OnInitDialog(HWND hWnd)
     if (m_hWnd && m_hIconDC)
         ReleaseDC(m_hWnd, m_hIconDC);
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     m_hTab = GetDlgItem(m_hWnd, IDC_OC_TAB);
     m_hDescription = GetDlgItem(m_hWnd, IDC_OC_DESCRIPTION);
 
@@ -474,6 +475,16 @@ void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize)
     }
 }
 
+void COCStoreDlg::MakeIconDC(HDC hDC)
+{
+#line 597
+    AOA_ASSERT(m_hIconBitmap);
+    if (m_hWnd && m_hIconDC)
+        DeleteDC(m_hIconDC);
+    m_hIconDC = CreateCompatibleDC(hDC);
+    SelectObject(m_hIconDC, m_hIconBitmap);
+}
+
 // FUNCTION: 0x476f00 ?DrawIcon@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::DrawIcon()
 {
@@ -756,7 +767,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 HWND& rhWnd = s_pStoreDlg->m_hWnd;
                 GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
-                g_pClientComm->m_pcOCHdlr->Buy(g_pGame->m_acSelf[0].m_pPlayer->m_dwId, acItem,
+                g_pcComm->m_pcOCHdlr->Buy(g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acItem,
                                                GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
                 return TRUE;
             }
@@ -767,7 +778,7 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 HWND& rhWnd = s_pStoreDlg->m_hWnd;
                 GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
-                g_pClientComm->m_pcOCHdlr->Sell(g_pGame->m_acSelf[0].m_pPlayer->m_dwId, acItem,
+                g_pcComm->m_pcOCHdlr->Sell(g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acItem,
                                                GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
             }
         }

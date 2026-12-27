@@ -1,10 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCHangerDlg.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCHangerDlg.cpp: the Outerchange hanger page.
 // The player picks a ship, one of its saved configurations, and the missiles
 // and guns on its mounts.
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
-#include "../UtilCode/AoAAssert.hpp"
+#include "AoAAssert.hpp"
 #include "OCHangerDlg.hpp"
 
 // the hanger page
@@ -141,7 +142,7 @@ void COCHangerDlg::OnInitDialog(HWND hWnd)
     if (m_hWnd && m_hIconDC)
         ReleaseDC(m_hWnd, m_hIconDC);
     m_hWnd = hWnd;
-    g_pClientComm->m_pcOCHdlr->AddListener(this);
+    g_pcComm->m_pcOCHdlr->AddListener(this);
     m_hShipList = GetDlgItem(m_hWnd, IDC_OC_SHIPS);
     m_hTab = GetDlgItem(m_hWnd, IDC_OC_TAB);
     m_hConfigCombo = GetDlgItem(m_hWnd, IDC_OC_CONFIG);
@@ -316,6 +317,20 @@ void COCHangerDlg::OnShips(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
+void COCHangerDlg::OnError(SOCReply* psReply)
+{
+}
+
+void COCHangerDlg::MakeIconDC(HDC hDC)
+{
+#line 354
+    AOA_ASSERT(m_hIconBitmap);
+    if (m_hWnd && m_hIconDC)
+        DeleteDC(m_hIconDC);
+    m_hIconDC = CreateCompatibleDC(hDC);
+    SelectObject(m_hIconDC, m_hIconBitmap);
+}
+
 // FUNCTION: 0x473030 ?DrawIcon@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::DrawIcon()
 {
@@ -365,7 +380,7 @@ void COCHangerDlg::SaveConfig()
 {
     char acName[60];
     char acPrice[60];
-    DWORD dwPlayerId = g_pGame->m_acSelf[0].m_pPlayer->m_dwId;
+    DWORD dwPlayerId = g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId;
     GetDlgItemText(m_hWnd, IDC_OC_PRICE, acPrice, sizeof(acPrice));
     int iPrice = atoi(acPrice);
     GetDlgItemText(m_hWnd, IDC_OC_CONFIG, acName, sizeof(acName));
@@ -376,7 +391,7 @@ void COCHangerDlg::SaveConfig()
     }
     int iShip = ListView_GetSelectionMark(m_hShipList);
     SOCShip* pcShip = m_cShips[iShip];
-    g_pClientComm->m_pcOCHdlr->SaveConfig(dwPlayerId, pcShip->m_acName, acName, iPrice);
+    g_pcComm->m_pcOCHdlr->SaveConfig(dwPlayerId, pcShip->m_acName, acName, iPrice);
 }
 
 // FUNCTION: 0x473330 ?OnConfigSaved@COCHangerDlg@@UAEXK@Z
@@ -391,7 +406,7 @@ void COCHangerDlg::OnConfigSaved(DWORD dwConfig)
             for (unsigned int j = 0; j < m_acRacks[i].m_cMissiles.m_uCount; j++)
             {
                 m_iPending++;
-                g_pClientComm->m_pcOCHdlr->AddConfigItem(dwConfig, m_acRacks[i].m_iMount, m_acRacks[i].m_cMissiles[j].m_pcStr);
+                g_pcComm->m_pcOCHdlr->AddConfigItem(dwConfig, m_acRacks[i].m_iMount, m_acRacks[i].m_cMissiles[j].m_pcStr);
             }
         }
         if (m_asGuns[i].m_bUsed)
@@ -399,7 +414,7 @@ void COCHangerDlg::OnConfigSaved(DWORD dwConfig)
             int iSel = SendMessage(m_asGuns[i].m_hCombo, CB_GETCURSEL, 0, 0);
             SendMessage(m_asGuns[i].m_hCombo, CB_GETLBTEXT, iSel, (LPARAM)acGun);
             m_iPending++;
-            g_pClientComm->m_pcOCHdlr->AddConfigItem(dwConfig, m_asGuns[i].m_iMount, acGun);
+            g_pcComm->m_pcOCHdlr->AddConfigItem(dwConfig, m_asGuns[i].m_iMount, acGun);
         }
     }
 }
@@ -410,7 +425,7 @@ void COCHangerDlg::OnConfigItemAdded()
     m_iPending--;
     g_cLog.Printf("COCHangerDlg::OnConfigItemAdded [%d]", m_iPending);
     if (m_iPending == 0)
-        g_pClientComm->m_pcOCHdlr->NotifyChanged();
+        g_pcComm->m_pcOCHdlr->NotifyChanged();
 }
 
 // FUNCTION: 0x473460 ?OnConfigChosen@COCHangerDlg@@QAEXXZ

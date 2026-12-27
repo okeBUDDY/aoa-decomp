@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxObj.cpp"
 // 3D objects (original: D:\dv\aoa\Src\GfxCode\GfxObj.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
 #include "GfxObj.hpp"
 
 // Mark and version of the stored form (placeholder names).
@@ -12,7 +14,7 @@
 // An object with a larger box is hit where its triangles are (placeholder name).
 #define GFXOBJ_BIG          500.0f
 
-extern DWORD g_dwFps;               // 0x5e451c
+DWORD g_dwFps = 0;                  // 0x5e451c
 
 // FUNCTION: 0x503b00 ??0CGfxObj@@QAE@XZ
 CGfxObj::CGfxObj() : m_cCorners(true)
@@ -600,33 +602,13 @@ CGfxItemBase* CGfxObj::FindItem(EType eType, const char* szName)
     switch (eType)
     {
     case ceTypeMesh:
-    {
-        for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->GetItem()->m_cName.Compare(szName, false))
-                return pcNode->m_pcItem;
-        break;
-    }
+        return FindMesh(szName);
     case ceTypeDummy:
-    {
-        for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->GetItem()->m_cName.Compare(szName, false))
-                return pcNode->m_pcItem;
-        break;
-    }
+        return FindDummy(szName);
     case ceTypeLight:
-    {
-        for (CGfxLightNode* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->GetItem()->m_cName.Compare(szName, false))
-                return pcNode->m_pcItem;
-        break;
-    }
+        return FindLight(szName);
     case ceTypeBox:
-    {
-        for (CGfxBoxNode* pcNode = m_cBoxes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-            if (pcNode->GetItem()->m_cName.Compare(szName, false))
-                return pcNode->m_pcItem;
-        break;
-    }
+        return FindBox(szName);
     }
     return NULL;
 }

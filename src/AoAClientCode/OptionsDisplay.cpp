@@ -1,17 +1,21 @@
 // AoAClientCode\OptionsDisplay.cpp: the options window that Esc opens in flight,
 // with the pages for the controls and the fighters.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
 #include "OptionsDisplay.hpp"
-#include "../DirectXCode/Dx3DSurface.hpp"
-#include "../DirectXCode/DxSurface.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../AoAIncludeCode/ResMgr.hpp"
+#pragma hdrstop
+#include "Dx3DSurface.hpp"
+#include "DxSurface.hpp"
+#include "Dx7Api.hpp"
+#include "AoAAssert.hpp"
+#include "Timer.hpp"
+#include "ResMgr.hpp"
+#include "PlayerLoginInfo.hpp"
+#line 16 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
 
 extern CResMgr g_cResMgr;                                               // 0x5e4200
-extern CTimer* g_pTimer;                                                // 0x5e350c
+extern CTimer* g_pcTime;                                                // 0x5e350c
 
 // Only what is needed here: AoAScene.h has its own short forms of the windows.
 class CAoAScene
@@ -19,15 +23,8 @@ class CAoAScene
 public:
     void SetUnk1b6(bool bOn);           // 0x44f230
 };
-extern CAoAScene* g_pScene;                                             // 0x5e3524
+extern CAoAScene* g_pcScene;                                             // 0x5e3524
 
-// How the player flies (AoA_Scene.cpp sets it).
-struct SFlightInput
-{
-    DWORD m_dwUnk0 : 11;
-    DWORD m_bMouse : 1;                 // bit 11 flying with the mouse
-};
-extern SFlightInput g_sFlightInput;                                     // 0x5e3904
 
 D3DMATRIX IdentityMatrix();                                             // 0x518260
 
@@ -67,6 +64,23 @@ void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen
     sInner.top += 2;
     sInner.bottom -= 2;
     m_cFrame.SetFramePosition(8, (RECT*)&sInner, 3.0f, 0, 1.0f);
+}
+
+// Compiled from the headers in this file.
+// FUNCTION: 0x477eb0 ??_GCOptionsMsgWin@@UAEPAXI@Z
+// FUNCTION: 0x477ed0 ??1COptionsMsgWin@@UAE@XZ
+// FUNCTION: 0x478050 ??1COptionsItem@@QAE@XZ
+COptionsItem::~COptionsItem()
+{
+    DeleteWin();
+}
+
+void COptionsMsgWin::CreateText(CDxTextMgr* pcTextMgr, int iLayer)
+{
+    m_pcTextMgr = pcTextMgr;
+    m_iLayer = iLayer;
+    m_dwText = m_pcTextMgr->CreateText("Msg win text", 5, 0, 0x80);
+    Attach(this);
 }
 
 // FUNCTION: 0x4780d0 ?CreateWin@COptionsItem@@QAEXHKPAVCOptionsDisplay@@@Z
@@ -226,7 +240,7 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
     }
 }
 
-inline CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
+CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
 {
     CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode = pcObj->m_cBoxes.GetNode(uIndex);
     if (pcNode)
@@ -241,7 +255,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     m_cFighterWin.Setup(pc3D);
     m_cCtrlWin.Setup(pc3D);
     CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("optionsdisplay");
-#line 369 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
+#line 369
     AOA_ASSERT(pcGfxObj);
     float fDist = ((int)m_pc3D->m_pTarget->GetSurfWidth() >> 1) / (float)tan(1.5707963705062866 / 2);
     SRect sBack;
@@ -249,7 +263,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     m_cBack.Enable(true);
     m_cBack.SetPosition(0, &sBack, 0.99999f, 65535.0f);
     m_cBack.SetAllColors(SGfxColor(0, 0, 0));
-    m_uTextTextureID = g_pDx7Api->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
+    m_uTextTextureID = g_pcGfx->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
 #line 384
     AOA_ASSERT(m_uTextTextureID);
     // the camera that the 3D object was made for
@@ -320,7 +334,7 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
             pcDxMesh->SetGfxItem(pcMesh);
     }
 
-    CDxTextMgr* pcTextMgr = g_pDx7Api->m_pTextMgr;
+    CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
     m_iTextLayer = pcTextMgr->AddLayer();
     m_pcMsgWin = new COptionsMsgWin;
     m_pcMsgWin->SetName("MsgBox");
@@ -372,7 +386,7 @@ void COptionsDisplay::Update(DWORD* pdwNow)
         m_cFighterWin.Update(pdwNow);
     else if (m_cCtrlWin.m_bVisible)
         m_cCtrlWin.UpdateTables((int)pdwNow);
-    g_pDx7Api->m_pTextMgr->SetLayer(m_iTextLayer);
+    g_pcGfx->m_pTextMgr->SetLayer(m_iTextLayer);
     m_dwNow = *pdwNow;
 }
 
@@ -384,16 +398,16 @@ void COptionsDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
         g_cLog.Printf("Debug (COptionsDisplay::WinChangedVisibile) IsVisible(%d)", bOn);
         if (bOn)
         {
-            if (g_pTimer)
+            if (g_pcTime)
             {
-                SetState(1, g_pTimer->m_dwNow);
-                g_pScene->SetUnk1b6(true);
+                SetState(1, g_pcTime->m_dwNow);
+                g_pcScene->SetUnk1b6(true);
             }
         }
-        else if (g_pTimer)
+        else if (g_pcTime)
         {
-            SetState(3, g_pTimer->m_dwNow);
-            g_pScene->SetUnk1b6(!g_sFlightInput.m_bMouse);
+            SetState(3, g_pcTime->m_dwNow);
+            g_pcScene->SetUnk1b6(!g_cLoginInfo.m_sFlags.m_bFlag11);
         }
     }
     else
@@ -514,8 +528,8 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
         return;
     bool bScene = (bool&)iArg;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
+    g_pcGfx->GetImageMgr()->Unknown534390();
     pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_COLORARG2, 0);
@@ -527,7 +541,7 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
     pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
-    g_pDx7Api->m_c3DSurface.SetProjection(1.5707963705f, 10.0f, 2000.0f, false);
+    g_pcGfx->m_c3DSurface.SetProjection(1.5707963705f, 10.0f, 2000.0f, false);
     if (bScene)
         piDevice->BeginScene();
     pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
@@ -542,7 +556,7 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
         m_cCtrlWin.Draw(piDevice, false);
     piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cView.GetView());
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
-    g_pDx7Api->GetImageMgr()->SetTexture(m_uTextTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetTexture(m_uTextTextureID, 0, 0);
     for (COptionsItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         COptionsItem* pcItem = pcNode->GetItem();
@@ -567,10 +581,6 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
     pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
 }
 
-// Compiled from the headers in this file.
-// FUNCTION: 0x477eb0 ??_GCOptionsMsgWin@@UAEPAXI@Z
-// FUNCTION: 0x477ed0 ??1COptionsMsgWin@@UAE@XZ
-// FUNCTION: 0x478050 ??1COptionsItem@@QAE@XZ
 // FUNCTION: 0x4784d0 ??1COptionsDisplay@@UAE@XZ
 // FUNCTION: 0x4784b0 ??_GCOptionsDisplay@@UAEPAXI@Z
 // FUNCTION: 0x466600 ??1CFighterView@@QAE@XZ

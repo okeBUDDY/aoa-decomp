@@ -47,17 +47,6 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x4323a0
 };
-class CPowerDividerRange : public CBarDivider // vtable 0x594fc4: the part between the two ends
-{
-public:
-    CPowerDividerRange()
-    {
-        m_cColors.Set(2, NULL);
-        m_cColors[0].SetRGB(0x46, 0x4c, 0x46);
-        m_cColors[1].SetRGB(0x35, 0x2f, 0x28);
-    }
-    virtual bool ClearDirty();                                  // 0x4329c0
-};
 class CPowerDividerVisMin : public CBarDivider // vtable 0x5950d4: the left end of what the other bars show
 {
 public:
@@ -84,6 +73,17 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x432740
 };
+class CPowerDividerRange : public CBarDivider // vtable 0x594fc4: the part between the two ends
+{
+public:
+    CPowerDividerRange()
+    {
+        m_cColors.Set(2, NULL);
+        m_cColors[0].SetRGB(0x46, 0x4c, 0x46);
+        m_cColors[1].SetRGB(0x35, 0x2f, 0x28);
+    }
+    virtual bool ClearDirty();                                  // 0x4329c0
+};
 
 class CSysPowerBar : public CShipSysBar                         // 0x1d0 bytes, vtables 0x594f38 and 0x594f1c
 {
@@ -103,7 +103,7 @@ public:
     CSysPowerBar();                                             // 0x430cf0
     // implicit destructor 0x430e20
     virtual bool Unknown4();                                    // slot 4 0x431b50 draws the ground
-    virtual bool ClearDirty() { return CGfxWinBase::ClearDirty(); }     // slot 5 0x432230
+    virtual bool ClearDirty();                                  // slot 5 0x432230
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x431a80
     virtual void Unknown17(CGfxWinBase* pcChild, int iX, int iY);       // slot 17 0x431820 a marker was dragged
     virtual void InitDividers();                                // slot 34 0x430e30

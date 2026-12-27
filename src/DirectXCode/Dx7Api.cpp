@@ -1,8 +1,10 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\Dx7Api.cpp"
 // D:\dv\aoa\src\DirectXCode\Dx7Api.cpp (partial).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/Point.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
+#include "AoAAssert.hpp"
+#include "Point.hpp"
 #include "Dx7Api.hpp"
 #include "DxCam.hpp"
 #include "DxErrorString.hpp"
@@ -12,7 +14,7 @@
 #include "DxMesh.hpp"
 #include "DxObj.hpp"
 #include "DxSmokeEmitter.hpp"
-#include "../UtilCode/StrParser.hpp"
+#include "StrParser.hpp"
 #include <dmusicc.h>
 #include <float.h>
 #include <math.h>
@@ -21,11 +23,10 @@
 extern CLogFile g_cReportLog;            // 0x5e41c8
 
 // FUNCTION: 0x519760
+CDx7Api* g_pcGfx;               // 0x6077b0
 SDxSettings g_cDxSettings;
 
 BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID pContext, HMONITOR hMonitor);
-// EnumDisplayModes callback, 0x51bb50 (static in the original; defined once matched).
-HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext);
 
 // FUNCTION: 0x5197b0
 bool CDxDll::Load()
@@ -330,7 +331,26 @@ static inline void SetFpuControl()
     }
 }
 
-inline void CDx7Api::EnumDrivers()
+bool CDx7Api::CheckDll()
+{
+    if (!m_pDll->m_bLoaded)
+    {
+        m_pDll->Load();
+        if (!m_pDll->m_hDDraw)
+        {
+            ::MessageBox(NULL, "Unable to load DirectX DLL [ddraw.dll]", "Fatal Error", MB_OK);
+            return false;
+        }
+        if (!m_pDll->m_bLoaded)
+        {
+            ::MessageBox(NULL, "Unable to locate valid Entry Points in [ddraw.dll]", "Fatal Error", MB_OK);
+            return false;
+        }
+    }
+    return true;
+}
+
+void CDx7Api::EnumDrivers()
 {
     if (!CheckDll())
         return;
@@ -846,12 +866,12 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
     g_cLog.Printf("(Caps) Best texture alpha bit depth(%d)", g_cDxSettings.m_uMaxAlphaBits);
 
     D3DDEVICEDESC7* psDevice = m_c3DDevices.GetCurrent();
-    g_sMaxTexSize.lx = psDevice->dwMaxTextureWidth ? psDevice->dwMaxTextureWidth : 256;
-    g_sMaxTexSize.ly = psDevice->dwMaxTextureHeight ? psDevice->dwMaxTextureHeight : 256;
-    if ((DWORD)g_sMaxTexSize.lx > 512)
-        g_sMaxTexSize.lx = 512;
-    if ((DWORD)g_sMaxTexSize.ly > 512)
-        g_sMaxTexSize.ly = 512;
+    g_cDxSettings.m_sMaxTexSize.lx = psDevice->dwMaxTextureWidth ? psDevice->dwMaxTextureWidth : 256;
+    g_cDxSettings.m_sMaxTexSize.ly = psDevice->dwMaxTextureHeight ? psDevice->dwMaxTextureHeight : 256;
+    if ((DWORD)g_cDxSettings.m_sMaxTexSize.lx > 512)
+        g_cDxSettings.m_sMaxTexSize.lx = 512;
+    if ((DWORD)g_cDxSettings.m_sMaxTexSize.ly > 512)
+        g_cDxSettings.m_sMaxTexSize.ly = 512;
     if (psDevice->dwTextureOpCaps & D3DTEXOPCAPS_BUMPENVMAP)
     {
         g_cReportLog.Printf("(Caps) BUMPENVMAP is supported.");

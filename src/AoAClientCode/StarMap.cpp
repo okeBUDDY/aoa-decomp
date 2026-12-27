@@ -1,10 +1,11 @@
 // See StarMap.hpp.
-#include "StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/Random.hpp"
+#include "Random.hpp"
 #include "StarMap.hpp"
 
-extern CRandom* g_pRandom;                          // 0x5e34ec
+extern CRandom* g_pcRandom;                          // 0x5e34ec
 
 #define STAR_COUNT  3000
 #define STAR_DIST   10000
@@ -34,39 +35,39 @@ void CStarMap::MakeStars()
         case 0:
             do
             {
-                fX = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fY = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fX = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fY = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fLeft = (float)STAR_DIST * STAR_DIST - SQ(fX) - SQ(fY);
             }
             while (fLeft < 0);
             fZ = sqrt(fLeft);
-            iFlip = g_pRandom->RandUpTo(1);
+            iFlip = g_pcRandom->RandUpTo(1);
             if (iFlip == 1)
                 fZ = -fZ;
             break;
         case 1:
             do
             {
-                fX = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fZ = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fX = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fZ = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fLeft = (float)STAR_DIST * STAR_DIST - SQ(fX) - SQ(fZ);
             }
             while (fLeft < 0);
             fY = sqrt(fLeft);
-            iFlip = g_pRandom->RandUpTo(1);
+            iFlip = g_pcRandom->RandUpTo(1);
             if (iFlip == 1)
                 fY = -fY;
             break;
         case 2:
             do
             {
-                fZ = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
-                fY = g_pRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fZ = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
+                fY = g_pcRandom->RandInt(-STAR_DIST, STAR_DIST);
                 fLeft = (float)STAR_DIST * STAR_DIST - SQ(fZ) - SQ(fY);
             }
             while (fLeft < 0);
             fX = sqrt(fLeft);
-            iFlip = g_pRandom->RandUpTo(1);
+            iFlip = g_pcRandom->RandUpTo(1);
             if (iFlip == 1)
                 fX = -fX;
             iAxis = 0;
@@ -80,26 +81,26 @@ void CStarMap::MakeStars()
         m_cPoints.m_pacList[i].m_iZ = (int)(fZ + 0.5f);
 
         // nearly gray, and now and then a bright one
-        int iRed = g_pRandom->RandInt(25, 85);
-        int iGreen = g_pRandom->RandInt(iRed - 9, iRed + 7);
-        int iBlue = g_pRandom->RandInt(iRed - 4, iRed + 20);
+        int iRed = g_pcRandom->RandInt(25, 85);
+        int iGreen = g_pcRandom->RandInt(iRed - 9, iRed + 7);
+        int iBlue = g_pcRandom->RandInt(iRed - 4, iRed + 20);
         if (iGreen < 0)
             iGreen = 0;
         if (iBlue < 0)
             iBlue = 0;
-        if (g_pRandom->RandUpTo(50) == 50)
+        if (g_pcRandom->RandUpTo(50) == 50)
         {
             iRed = (int)(iRed * 1.52);
             iGreen = (int)(iGreen * 1.52);
             iBlue = (int)(iBlue * 1.52);
         }
-        if (g_pRandom->RandUpTo(100) == 100)
+        if (g_pcRandom->RandUpTo(100) == 100)
         {
             iRed = (int)(iRed * 2.32);
             iGreen = (int)(iGreen * 2.32);
             iBlue = (int)(iBlue * 2.32);
         }
-        if (g_pRandom->RandUpTo(500) == 500)
+        if (g_pcRandom->RandUpTo(500) == 500)
         {
             iRed *= 4;
             iGreen *= 4;

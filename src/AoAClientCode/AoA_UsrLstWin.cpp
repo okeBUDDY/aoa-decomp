@@ -1,14 +1,17 @@
 // AoAClientCode\AoA_UsrLstWin.cpp: the in-game list of the players.
 // Placeholder names except where the header says otherwise.
-#include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "AoA_UsrLstWin.hpp"
+#pragma hdrstop
 #include "AoAGfxChatWin.hpp"
 #include "AoAGame.h"
-#include "../AoAIncludeCode/AoA_DispMgr.hpp"
-#include "../AoAIncludeCode/PlayerLoginInfo.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
-#include "../GfxCode/GameWndMgr.hpp"
+#include "AoA_DispMgr.hpp"
+#include "PlayerLoginInfo.hpp"
+#include "Dx7Api.hpp"
+#include "GameWndMgr.hpp"
+#line 15 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
 
 // FUNCTION: 0x41eb10 ??0CUserListWin@@QAE@XZ
 CUserListWin::CUserListWin()
@@ -76,6 +79,9 @@ CUserListWin::CUserListWin()
 
 // FUNCTION: 0x41f140 ??_GCUserListWin@@UAEPAXI@Z
 // FUNCTION: 0x41f160 ??1CUserListWin@@UAE@XZ
+CUserListWin::~CUserListWin()
+{
+}
 
 // FUNCTION: 0x41f2b0 ?Unknown33@CUserListWin@@UAEXK@Z
 void CUserListWin::Unknown33(unsigned long dwArg)
@@ -101,7 +107,7 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
 {
 #line 154
     AOA_ASSERT(pcPlayer);
-    if (pcPlayer->m_dwNetId == g_pGame->GetSelf()->m_dwNetId)
+    if (pcPlayer->m_dwNetId == g_pcWorld->GetSelf()->m_dwNetId)
         ShowDetails(pcPlayer);
     m_cPlayers.AddItem(pcPlayer, pcPlayer->GetNetId(), false);
     m_cTable.SetCell(ceName, m_uRow, pcPlayer->m_szName, pcPlayer->GetNetId());

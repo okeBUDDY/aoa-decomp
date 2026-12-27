@@ -3,8 +3,8 @@
 #ifndef AOA_NOTIFY_HPP
 #define AOA_NOTIFY_HPP
 
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "Str.hpp"
+#include "LinkList.hpp"
 
 class CDataStream;
 
@@ -55,14 +55,11 @@ struct SNotifyKey
     BYTE           m_bRank;          // +0x14 the player's squad rank (ESquadRank)
 };
 
-#include "../UtilCode/DataHandler.hpp"
+#include "DataHandler.hpp"
 
 // A game-server/arena entry from the squad manager.
 struct SArenaInfo
 {
-    // Only destroys the strings; defined out of line in AoA_Client_Comm.cpp,
-    // where the original's copy (0x436160) sits.
-    ~SArenaInfo();
     SArenaInfo() {}
 
     DWORD m_dwId;                       // +0x00 (0: the totals record)

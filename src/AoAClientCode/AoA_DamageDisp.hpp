@@ -4,28 +4,17 @@
 #ifndef AOA_DAMAGEDISP_HPP
 #define AOA_DAMAGEDISP_HPP
 
-#include "../UtilCode/VarArray.hpp"
-#include "../UtilCode/PtrDList.hpp"
-#include "../UtilCode/LinkList.hpp"
-#include "../UtilCode/Point.hpp"
-#include "../GfxCode/GfxColor.hpp"
-#include "../GfxCode/WinMgr.hpp"
-#include "../GfxCode/GfxWinTable.hpp"
+#include "VarArray.hpp"
+#include "PtrDList.hpp"
+#include "LinkList.hpp"
+#include "Point.hpp"
+#include "GfxColor.hpp"
+#include "WinMgr.hpp"
+#include "GfxWinTable.hpp"
 #include "AoAGame.h"
-#include "../AoADBaseCode/AoA_SceneObj.hpp"
-#include "../AoAIncludeCode/GameView.hpp"
-
-// A view on the systems of a ship; the slots IGenObjView names, with nothing
-// to do by default.
-class CShipSystemsView : public CLinkedView<CShipSystems>       // vtable 0x593d14
-{
-public:
-    virtual void OnData(CShipSystems* pcSystems) {}             // slot 6
-    virtual void OnItem(CShipSystems* pcSystems) {}             // slot 7
-    virtual void OnValue(int iValue) {}                         // slot 8
-
-    CShipSystems* GetLinkToBase() { return m_pcLinker ? (CShipSystems*)m_pcLinker->m_pcSelf : NULL; }
-};
+#include "AoA_SceneObj.hpp"
+#include "GameView.hpp"
+#include "ShipSystemsView.hpp"
 
 // What the table shows of a system.
 struct SDamageState                                             // 0x14 bytes
@@ -89,9 +78,8 @@ public:
     };
 
     CDamageDisp();                                              // 0x40b3c0
-    virtual ~CDamageDisp() {}                                   // 0x40bc90
+    virtual ~CDamageDisp();                                   // 0x40bc90
     virtual bool Unknown4();                                    // slot 4 0x40d510 draws the frame
-    virtual bool ClearDirty() { return CGfxWinBase::ClearDirty(); }     // slot 5 0x432230
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x40d290
     virtual void Unknown28();                                   // slot 28 0x40d480
     virtual void Unknown29();                                   // slot 29 0x40d4b0
@@ -120,7 +108,7 @@ public:
 
     // small helpers of SetObject (placeholder names)
     static void SetRow(CPtrDNode<CShipSystem>* pcNode, DWORD dwRow) { pcNode->SetNodeID(dwRow); }
-    void AddState(CShipSystem* pcSystem) { m_cStates.AddNode(pcSystem); }
+    void AddState(CShipSystem* pcSystem) { m_cStates.AddItem(pcSystem); }
     void SetMax(int iMax) { m_iMax = iMax; }
     void SetAuto(int iAuto) { m_iAuto = iAuto; }
     void SetObject(CObjectSystems* pcObj);                      // 0x40be90

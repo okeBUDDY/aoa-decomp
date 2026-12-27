@@ -1,15 +1,17 @@
 // The tutorial behind the mentor display. The texts have '_' and '-' where one
 // expects '.' and ',': that is how they are in the exe.
-#include "StdAfx.h"
-#include "../UtilCode/LogFile.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "LogFile.hpp"
 #include "MentorText.hpp"
 #include "AoAScene.h"
 #include "AoAGfxChatWin.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../UtilCode/Timer.hpp"
-#include "../AoAAICode/AutoPilot.hpp"
+#pragma hdrstop
+#include "DataStream.hpp"
+#include "Timer.hpp"
+#include "AutoPilot.hpp"
 
-extern CTimer* g_pTimer;           // 0x5e350c
+extern CTimer* g_pcTime;           // 0x5e350c
 
 // FUNCTION: 0x46b4e0 ??0CMentorText@@QAE@XZ
 CMentorText::CMentorText()
@@ -42,13 +44,13 @@ void CMentorText::Setup()
 {
     m_pcTitle->AddListener(this);
     InitOrder();
-    m_pcShip = g_pGame->AddBotShip("Mentor", "ym'khtat", "AOAObjects.odb", 0.0f, 0.0f, 300.0f);
+    m_pcShip = g_pcWorld->AddBotShip("Mentor", "ym'khtat", "AOAObjects.odb", 0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
     g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
     g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
     m_pcShip->Fn49f1a0(m_bShown);
     if (m_bShown)
-        g_pGame->m_pcArena->SetTarget(m_pcShip, 0xff);
+        g_pcWorld->m_pcArena->SetTarget(m_pcShip, 0xff);
     m_uLesson = 1;
     m_iTest = 1;
     m_uDone = 0;
@@ -65,14 +67,14 @@ void CMentorText::Show(bool bShow)
         m_pcShip->Fn49f1a0(bShow);
         if (bShow)
         {
-            m_dwTime = g_pTimer->GetNow();
+            m_dwTime = g_pcTime->GetNow();
             ShowLesson();
         }
         else
         {
             for (BYTE i = 0; i < 3; i++)
-                if (g_pGame->m_pcArena->m_pdwWindowTarget[i] == m_pcShip->m_dwNetId)
-                    g_pGame->m_pcArena->SetWindowTarget(i, 0);
+                if (g_pcWorld->m_pcArena->m_pdwWindowTarget[i] == m_pcShip->m_dwNetId)
+                    g_pcWorld->m_pcArena->SetWindowTarget(i, 0);
         }
     }
     if (m_pcChatWin && !bShow)
@@ -127,7 +129,7 @@ void CMentorText::Write(CDataStream* pcStream)
 // FUNCTION: 0x46bb80 ?OnSelect@CMentorText@@UAEXHPAUSWinDropItem@@@Z
 void CMentorText::OnSelect(int iId, SWinDropItem* pcItem)
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTable->SetColumnColor(0, &SWinColor(0xb6, 0x93, 0x64));
     m_uLesson = pcItem->m_dwData;
     m_bHints = true;
@@ -232,26 +234,26 @@ void CMentorText::Stop()
 // FUNCTION: 0x46bf60 ?ResetShips@CMentorText@@QAEXXZ
 void CMentorText::ResetShips()
 {
-    g_pGame->GetSelf()->m_sState.SetPos(0.0f, 0.0f, 0.0f);
+    g_pcWorld->GetSelf()->m_sState.SetPos(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.SetPos(0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-    g_pGame->GetSelf()->m_sState.SetAxes(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    g_pcWorld->GetSelf()->m_sState.SetAxes(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
     g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
-    g_pcFlightEngine->Update48fba0(&g_pGame->GetSelf()->m_sState);
-    g_pcFlightEngine->Update48fef0(&g_pGame->GetSelf()->m_sState);
-    g_pGame->m_pcArena->SetTarget(m_pcShip, 0xff);
+    g_pcFlightEngine->Update48fba0(&g_pcWorld->GetSelf()->m_sState);
+    g_pcFlightEngine->Update48fef0(&g_pcWorld->GetSelf()->m_sState);
+    g_pcWorld->m_pcArena->SetTarget(m_pcShip, 0xff);
     m_pcShip->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.SetUnk0e8(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.StopRoll();
     m_pcShip->m_sState.StopTurn();
     m_pcShip->GetUnk31c()->SetActive(false, m_pcShip);
-    g_pScene->SetPilotTarget(0);
+    g_pcScene->SetPilotTarget(0);
     m_pcGoals->RemoveAll();
-    if (g_pGame->FindObjectByName("@ce"))
-        g_pGame->FindObjectByName("@ce")->m_bDead = true;
-    if (g_pGame->FindObjectByName("@matuer"))
-        g_pGame->FindObjectByName("@matuer")->m_bDead = true;
+    if (g_pcWorld->FindObjectByName("@ce"))
+        g_pcWorld->FindObjectByName("@ce")->m_bDead = true;
+    if (g_pcWorld->FindObjectByName("@matuer"))
+        g_pcWorld->FindObjectByName("@matuer")->m_bDead = true;
     if (m_pcChatWin)
         m_pcChatWin->SetVisible(false);
 }
@@ -363,7 +365,7 @@ void CMentorText::ShowLesson()
 void CMentorText::ShowIntro()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Introduction");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Welcome to Ace of Angels!");
@@ -380,7 +382,7 @@ void CMentorText::ShowIntro()
 void CMentorText::ShowBriefComm()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Brief Communications");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("In the upper left hand corner you will see your");
@@ -397,7 +399,7 @@ void CMentorText::ShowBriefComm()
 void CMentorText::ShowRotating()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Rotating your Ship");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Your joystick or arrow keys will control your");
@@ -413,7 +415,7 @@ void CMentorText::ShowRotating()
 // FUNCTION: 0x46c710 ?ShowThrusting@CMentorText@@QAEXXZ
 void CMentorText::ShowThrusting()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Thrusting");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("I know you're ready to fly- so let's get to it_");
@@ -429,7 +431,7 @@ void CMentorText::ShowThrusting()
 // FUNCTION: 0x46c7e0 ?ShowThrusting2@CMentorText@@QAEXXZ
 void CMentorText::ShowThrusting2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Thrusting");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("works the same as Forward thrust_ To come to a ");
@@ -445,7 +447,7 @@ void CMentorText::ShowThrusting2()
 // FUNCTION: 0x46c8b0 ?ShowMaxSpeed@CMentorText@@QAEXXZ
 void CMentorText::ShowMaxSpeed()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Maximum Speed");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Now that you are getting the hang of thrusting- I");
@@ -461,7 +463,7 @@ void CMentorText::ShowMaxSpeed()
 // FUNCTION: 0x46c980 ?ShowMaxSpeed2@CMentorText@@QAEXXZ
 void CMentorText::ShowMaxSpeed2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Maximum Speed");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("equals key- you can increase your top speed_ The");
@@ -478,7 +480,7 @@ void CMentorText::ShowMaxSpeed2()
 void CMentorText::ShowFirstTest()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     CMentorStopGoal* pcGoal = new CMentorStopGoal;
     pcGoal->SetShip(m_pcShip);
     pcGoal->SetRadius(10000.0f);
@@ -508,7 +510,7 @@ void CMentorText::ShowFirstTest()
 void CMentorText::ShowIntercept()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Using Intercept");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Now I'll show you an easier way");
@@ -524,7 +526,7 @@ void CMentorText::ShowIntercept()
 // FUNCTION: 0x46cde0 ?ShowInterceptTest@CMentorText@@QAEXXZ
 void CMentorText::ShowInterceptTest()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     CMentorStopGoal* pcGoal = new CMentorStopGoal;
     pcGoal->SetShip(m_pcShip);
     pcGoal->SetRadius(10000.0f);
@@ -554,7 +556,7 @@ void CMentorText::ShowInterceptTest()
 void CMentorText::ShowTargeting()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Targeting");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("OK. Now you know how to fly- let's talk about");
@@ -570,7 +572,7 @@ void CMentorText::ShowTargeting()
 // FUNCTION: 0x46d170 ?ShowRadar@CMentorText@@QAEXXZ
 void CMentorText::ShowRadar()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("How to use your RADAR");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Your RADAR is composed of three circles.");
@@ -586,7 +588,7 @@ void CMentorText::ShowRadar()
 // FUNCTION: 0x46d240 ?ShowRadar2@CMentorText@@QAEXXZ
 void CMentorText::ShowRadar2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("RADAR continued");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("primary target_ To the right of my name- you see");
@@ -602,7 +604,7 @@ void CMentorText::ShowRadar2()
 // FUNCTION: 0x46d310 ?ShowDispositions@CMentorText@@QAEXXZ
 void CMentorText::ShowDispositions()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Dispositions");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("dispositions_ Disposition is the attitude you take");
@@ -618,7 +620,7 @@ void CMentorText::ShowDispositions()
 // FUNCTION: 0x46d3e0 ?ShowDispositions2@CMentorText@@QAEXXZ
 void CMentorText::ShowDispositions2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Dispositions");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("letter of the disposition you want the target to");
@@ -635,7 +637,7 @@ void CMentorText::ShowDispositions2()
 void CMentorText::ShowGuns()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Guns");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Now I'll show you how to use your weapons_");
@@ -651,7 +653,7 @@ void CMentorText::ShowGuns()
 // FUNCTION: 0x46d590 ?ShowMissiles@CMentorText@@QAEXXZ
 void CMentorText::ShowMissiles()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Missiles");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Notice the small green text_ It tells you");
@@ -667,7 +669,7 @@ void CMentorText::ShowMissiles()
 // FUNCTION: 0x46d660 ?ShowMissiles2@CMentorText@@QAEXXZ
 void CMentorText::ShowMissiles2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Missiles Continued");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("missile will hit the target_ The missile lock");
@@ -683,8 +685,8 @@ void CMentorText::ShowMissiles2()
 // FUNCTION: 0x46d730 ?ShowLeading@CMentorText@@QAEXXZ
 void CMentorText::ShowLeading()
 {
-    m_dwTime = g_pTimer->GetNow();
-    SShipState* psSelf = &g_pGame->GetSelf()->m_sState;
+    m_dwTime = g_pcTime->GetNow();
+    SShipState* psSelf = &g_pcWorld->GetSelf()->m_sState;
     m_pcShip->GetUnk31c()->SetPos(psSelf->m_vPos.x + 1500.0f, psSelf->m_vPos.y + 700.0f, psSelf->m_vPos.z);
     m_pcShip->GetUnk31c()->SetUnk08(false);
     m_pcShip->GetUnk31c()->SetSpeed(1400.0f);
@@ -705,7 +707,7 @@ void CMentorText::ShowLeading()
 // FUNCTION: 0x46d890 ?ShowDamage@CMentorText@@QAEXXZ
 void CMentorText::ShowDamage()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Observing Damage");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("The red bar over me shows you hit me_ If the bar");
@@ -721,9 +723,9 @@ void CMentorText::ShowDamage()
 // FUNCTION: 0x46d960 ?ShowSparring@CMentorText@@QAEXPBD0@Z
 void CMentorText::ShowSparring(const char* pcName, const char* pcType)
 {
-    m_dwTime = g_pTimer->GetNow();
-    SShipState* psSelf = &g_pGame->GetSelf()->m_sState;
-    g_pGame->SpawnMentor(pcName, pcType, psSelf->m_vPos.x, psSelf->m_vPos.y + 7000.0f, psSelf->m_vPos.z + 5000.0f);
+    m_dwTime = g_pcTime->GetNow();
+    SShipState* psSelf = &g_pcWorld->GetSelf()->m_sState;
+    g_pcWorld->SpawnMentor(pcName, pcType, psSelf->m_vPos.x, psSelf->m_vPos.y + 7000.0f, psSelf->m_vPos.z + 5000.0f);
     CMentorKillGoal* pcGoal = new CMentorKillGoal;
     pcGoal->m_pcName = pcName;
     m_pcGoals->Add(pcGoal, true);
@@ -748,7 +750,7 @@ void CMentorText::ShowSparring(const char* pcName, const char* pcType)
 void CMentorText::ShowMoreComm()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("More Communications");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("While there has not been anyone to talk to_");
@@ -764,10 +766,10 @@ void CMentorText::ShowMoreComm()
 // FUNCTION: 0x46dd10 ?ShowPrivateChat@CMentorText@@QAEXXZ
 void CMentorText::ShowPrivateChat()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     if (!m_pcChatWin)
     {
-        m_pcChatWin = g_pScene->GetChatWin()->OpenPrivate("Private Chat", 1, NULL);
+        m_pcChatWin = g_pcScene->GetChatWin()->OpenPrivate("Private Chat", 1, NULL);
         m_pcChatWin->m_cTarget.AddUnk4c(0);
     }
     if (m_pcChatWin)
@@ -781,7 +783,7 @@ void CMentorText::ShowPrivateChat()
         }
         CTargetFilter cTarget;
         cTarget.AddUnk4c(0);
-        g_pScene->ShowChat(0, &cTarget, "Hello, If I were a real person you could reply to my private message.");
+        g_pcScene->ShowChat(0, &cTarget, "Hello, If I were a real person you could reply to my private message.");
     }
     else
         m_pcChatWin->SetVisible(true);
@@ -800,7 +802,7 @@ void CMentorText::ShowPrivateChat()
 // FUNCTION: 0x46df30 ?ShowPrivateChat2@CMentorText@@QAEXXZ
 void CMentorText::ShowPrivateChat2()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Private Chat");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("sent a private message to_");
@@ -817,7 +819,7 @@ void CMentorText::ShowPrivateChat2()
 void CMentorText::ShowChangingShips()
 {
     ResetShips();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Changing Ships");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("There are a variety of different fighters");
@@ -833,7 +835,7 @@ void CMentorText::ShowChangingShips()
 // FUNCTION: 0x46e0e0 ?ShowKeys@CMentorText@@QAEXXZ
 void CMentorText::ShowKeys()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Key Configuration");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("If you are unhappy with your Keyboard");
@@ -849,7 +851,7 @@ void CMentorText::ShowKeys()
 // FUNCTION: 0x46e1b0 ?ShowMouseFlight@CMentorText@@QAEXXZ
 void CMentorText::ShowMouseFlight()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Mouse Flight");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("If you prefer_ you can fly with your mouse_");
@@ -865,7 +867,7 @@ void CMentorText::ShowMouseFlight()
 // FUNCTION: 0x46e280 ?ShowThankYou@CMentorText@@QAEXXZ
 void CMentorText::ShowThankYou()
 {
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTitle->SetText("Thank You");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Thanks for running through the tutorial_");
@@ -881,8 +883,8 @@ void CMentorText::ShowThankYou()
 // FUNCTION: 0x46e350 ?OnGoalsReached@CMentorText@@QAEXXZ
 void CMentorText::OnGoalsReached()
 {
-    m_dwTime = g_pTimer->GetNow();
-    m_dwTime = g_pTimer->GetNow();
+    m_dwTime = g_pcTime->GetNow();
+    m_dwTime = g_pcTime->GetNow();
     m_pcTable->SetColumnColor(0, &SWinColor(0x8e, 0xc5, 0x82));
     switch (m_iTest)
     {
@@ -909,7 +911,7 @@ void CMentorText::OnGoalsReached()
         m_pcTable->AddLine("Click on Next to Continue.");
         break;
     case 3:
-        if (g_pTimer->m_dwNow - m_dwTime < 35000)
+        if (g_pcTime->m_dwNow - m_dwTime < 35000)
         {
             m_pcTable->RemoveRows(0);
             m_pcTable->AddLine("That was too easy.");
@@ -937,7 +939,7 @@ void CMentorText::OnGoalsReached()
         }
         break;
     case 4:
-        if (g_pTimer->m_dwNow - m_dwTime < 15000)
+        if (g_pcTime->m_dwNow - m_dwTime < 15000)
         {
             m_pcTable->RemoveRows(0);
             m_pcTable->AddLine("Congratulations!");
@@ -983,7 +985,7 @@ void CMentorText::ShowHint()
 // FUNCTION: 0x46e850 ?Update@CMentorText@@QAEXXZ
 void CMentorText::Update()
 {
-    DWORD dwNow = g_pTimer->m_dwNow;
+    DWORD dwNow = g_pcTime->m_dwNow;
     DWORD dwElapsed = dwNow - m_dwTime;
     if (m_bHints && (dwElapsed > 60000 || dwElapsed > 120000))
     {
@@ -995,7 +997,7 @@ void CMentorText::Update()
         return;
     while (pcNode)
     {
-        if (pcNode->m_pcItem->IsReached(g_pGame->GetSelf()))
+        if (pcNode->m_pcItem->IsReached(g_pcWorld->GetSelf()))
         {
             delete pcNode;
             pcNode = m_pcGoals->GetFirstNode();

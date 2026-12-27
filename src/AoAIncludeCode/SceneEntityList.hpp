@@ -5,7 +5,7 @@
 #ifndef SCENEENTITYLIST_HPP
 #define SCENEENTITYLIST_HPP
 
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 #include "GameView.hpp"
 
 class CAoAGame;
@@ -22,7 +22,7 @@ inline T& AddItem(CVarArray<T>& rcArray, unsigned int* puIndex)
     return rcArray.m_pacList[uIndex];
 }
 
-// An array with a few counters in front (CSceneEntityList's entries).
+// An array with a few counters in front (a list's entries).
 template <class T>
 class CItemArray
 {
@@ -60,13 +60,25 @@ struct SEntityEntry
     bool       m_bUnk05;                // +0x05
 };
 
-class CSceneEntityList
+// The base of CSceneEntityList: the clean-up code of its constructor destroys
+// the entries through an object that starts where the list does.
+template <class T>
+class CItemList
+{
+public:
+    virtual void Update(CGameShip* pcShip) = 0;                 // slot 0
+    virtual bool Remove(CGameShip* pcShip) = 0;                 // slot 1
+    virtual void RemoveAll() { m_cItems.m_cEntries.Remove(-1, -1); }    // slot 2 0x4c4360
+
+    CItemArray<T> m_cItems;             // +0x04
+};
+
+class CSceneEntityList : public CItemList<SEntityEntry>
 {
 public:
     CSceneEntityList(bool bFill);                               // 0x4c3be0
     virtual void Update(CGameShip* pcShip);                     // slot 0 0x4c3ff0
     virtual bool Remove(CGameShip* pcShip);                     // slot 1 0x4c4220
-    virtual void RemoveAll();                                   // slot 2 0x4c4360
     virtual ~CSceneEntityList();                                // slot 3 0x4c3da0
     void SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvArg);  // 0x4c3e60
     bool IsWanted(CGameShip* pcShip);                           // 0x4c3eb0
@@ -108,7 +120,6 @@ public:
         return NULL;
     }
 
-    CItemArray<SEntityEntry> m_cItems;      // +0x04
     bool              m_bSelfs;             // +0x2c types 0 and 3
     bool              m_bType1;             // +0x2d
     bool              m_bOthers;            // +0x2e

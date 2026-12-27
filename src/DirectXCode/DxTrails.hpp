@@ -6,8 +6,8 @@
 
 #include "Dx7Api.hpp"
 #include "DxFVF.hpp"
-#include "../GfxCode/GfxLinePath.hpp"
-#include "../UtilCode/LinkList.hpp"
+#include "GfxLinePath.hpp"
+#include "LinkList.hpp"
 
 class CGameShip;
 

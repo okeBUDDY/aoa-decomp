@@ -1,10 +1,13 @@
+#line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunshot.cpp"
 // The shots in flight (original: D:\dv\aoa\src\DirectXCode\DxGunshot.cpp,
 // 0x531700-0x53307a).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <math.h>
-#include "../UtilCode/AoAAssert.hpp"
-#include "../AoAClientCode/AoAGame.h"
-#include "../AoAIncludeCode/AoA_Gunshot.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "GfxObj.hpp"
+#include "AoA_Gunshot.hpp"
 #include "DxGunshot.hpp"
 
 #define SHOT_VERTEX        (D3DFVF_XYZ | D3DFVF_DIFFUSE)
@@ -12,7 +15,6 @@
 #define TEXTURE_SIZE       256.0f
 #define MAX_SHOT_DIST      150000.0f
 #define MIN_OTHER_AHEAD    140.0f       // nearer shots of other ships are left out
-#define MIN_SHOT_COS       0.62469506f
 #define GROW_TIME          50           // ms until a shot has its full length
 #define FAR_SHOT_DIST      22000.0f     // where a shot is half as wide as it should be
 #define MIN_SHOT_WIDTH     0.8f         // in pixels
@@ -22,6 +24,9 @@
 #define NEAR_SHOT          10.0f
 #define END_ON_COS         0.99619f     // 5 degrees
 #define MIN_BEAM_ANGLE     0.0010471975f
+
+// the cosine of the widest angle from the view's axis at which a shot shows
+const float MIN_VIEW_COS = 0.62469506f;      // 0x59f35c
 
 // the value at fX of the line through two points
 static inline float Interpolate(float fX, float fX1, float fY1, float fX2, float fY2)
@@ -70,7 +75,7 @@ CDxGunshot::~CDxGunshot()
 // FUNCTION: 0x531880 ?SetTarget@CDxGunshot@@QAEXPAVCDx3DSurface@@@Z
 void CDxGunshot::SetTarget(CDx3DSurface* pcTarget)
 {
-#line 77 "D:\\dv\\aoa\\src\\DirectXCode\\DxGunshot.cpp"
+#line 77
     AOA_ASSERT(pcTarget);
     m_pcTarget = pcTarget;
     Load(SHOT_TEXTURE, true);
@@ -92,16 +97,16 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
     for (CLinkIDNode<CGunshot, unsigned int>* pcCur = pcNode; pcCur; pcCur = pcCur->m_pcNext)
     {
         CGunshot* pcShot = pcCur->m_pcItem;
-        CGameShipLabel* pcLabel = pcSelf->m_pLabel;
-        sInfo.vDir.SetDiff(*(CVector*)&pcShot->m_vPos, *(CVector*)&pcLabel->m_cModel.m_cFrame.m_vPos);
+        CGfxObj* pcLabel = pcSelf->m_pLabel;
+        sInfo.vDir.SetDiff(*(CVector*)&pcShot->m_vPos, *(CVector*)&pcLabel->m_cNode.m_cFrame.m_vPos);
         sInfo.fDistFromSelf = sInfo.vDir.GetLenDot();
-        CFrame* pcFrame = pcLabel->m_cModel.GetFrame();
+        CFrame* pcFrame = pcLabel->m_cNode.GetMatrix();
         sInfo.vAxis.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
         sInfo.fAhead = sInfo.vDir.Dot(sInfo.vAxis);
         if (sInfo.fDistFromSelf < MAX_SHOT_DIST
             && (pcShot->m_pcShooter->m_dwNetId == pcSelf->m_dwNetId || sInfo.fAhead >= MIN_OTHER_AHEAD))
         {
-            sInfo.fWidth = pcShot->m_dwUnk6c * 0.01f;
+            sInfo.fWidth = pcShot->m_dwUnk6c / 100.0f;
             sInfo.fWidth *= 56.0f;
             sInfo.fWidth /= 36.0f;
             sInfo.fLength = pcShot->m_dwMuzzleSpeed * 2.5f;
@@ -118,7 +123,7 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
             else
                 sInfo.sColor.Set(255, 255, 255, 255);
 
-            if (sInfo.fCos >= MIN_SHOT_COS)
+            if (sInfo.fCos >= MIN_VIEW_COS)
             {
                 if ((DWORD)pcShot->m_iUnk88 >= 5 && (DWORD)pcShot->m_iUnk88 < 7)
                 {
@@ -237,7 +242,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
     {
         CVector vDir;
         vDir = Negated(psInfo->vDir);
-        CFrame* pcFrame = pcSelf->m_pLabel->m_cModel.GetFrame();
+        CFrame* pcFrame = pcSelf->m_pLabel->m_cNode.GetMatrix();
         vUp.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z);
         vRight = vDir;
         vRight.CrossWith(vUp);
@@ -354,7 +359,7 @@ static inline void SetCorners(CGfxList* pcList, int iFirst, const CVector& vPos,
 void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     float fWidth = psInfo->fWidth * 1.1f;
-    CModelFrame* pcFrame = &pcSelf->m_pLabel->m_cModel.m_cFrame;
+    CModelFrame* pcFrame = &pcSelf->m_pLabel->m_cNode.m_cFrame;
     DWORD dwAge = pcShot->m_dwAge;
     CVector vAim = *(CVector*)&pcShot->m_vAim;
     CVector vTo;
@@ -378,7 +383,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     float fSpeed = GetSpeed(pcShot);
     float fTrail;
     float fLength = fTrail = fSpeed * psInfo->fTrailTime;
-    float fTravel = fSpeed * (float)dwAge * 0.001f;
+    float fTravel = fSpeed * (float)dwAge / 1000.0f;
     float fBright = 1.0f;
     if (fTrail > fTravel)
     {
@@ -480,7 +485,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
 // FUNCTION: 0x532f60 ?Draw@CDxGunshot@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxGunshot::Draw(IDirect3DDevice7* piDevice)
 {
-    CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
     CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
@@ -492,7 +497,7 @@ void CDxGunshot::Draw(IDirect3DDevice7* piDevice)
     pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-    g_pDx7Api->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->Unknown534390();
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
     {
         CGfxList* pcList = &m_cLists[i];

@@ -4,10 +4,131 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include "Params.hpp"
-#include "../UtilCode/Str.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "Str.hpp"
+#include "AoAAssert.hpp"
 
 #define PARAMS_END  '~'
+
+// The defaults; params.aoa changes them.
+SParamEntry CParams::s_asParams[] =       // 0x5d75f8
+{
+    { "MaxPerTeam", 5.0f },
+    { "TargettingAIProcessCountPerFrame", 15.0f },
+    { "FlagGameRadius", 275000.0f },
+    { "FlagsCanCarryAtOnce", 1.0f },
+    { "CarryFlagTimer", 120000.0f },
+    { "WarningDistToDock", 5000.0f },
+    { "SHOTPROCESSMINDELTATIME", 125.0f },
+    { "DEFAULTGUNSHOTPROJPLANE", 512.0f },
+    { "MINTARGETBOUNTYBEFORESCOREACCUM", 2.0f },
+    { "SCOREACCUMFACTOR", 0.05f },
+    { "MINRADIUSBEFORESCOREACCUM", 1500.0f },
+    { "ObjectAIECMBreakEvenDist", 100.0f },
+    { "ObjectAISpeedECMIncreases", 3000.0f },
+    { "ObjectAISpeedLockDEgredationFactor", 0.0004f },
+    { "EWBreakEvenDistance", 8000.0f },
+    { "EWEffectiveness", 7.0f },
+    { "MISSILEPREDICTFACTOR", 1.0f },
+    { "ECMEFFECTIVENESS", 2.0f },
+    { "ECMACCELFACTOR", 0.8f },
+    { "MISSILESELFDESTRUCTLOCKFACTOR", 70.0f },
+    { "MissileMinimumLaunchDist", 5000.0f },
+    { "ScaleECMGuessWith", 3000.0f },
+    { "AIBaseAccelFactor", 0.8f },
+    { "EWBaseLockOnLevel", 30.0f },
+    { "MINDISTFORBOUNTYCOUNTENABLED", 150000.0f },
+    { "BASEECFALLOFF", 10.0f },
+    { "BASEECDFACTOR", 1.0f },
+    { "MAXCONSECUTIVEPINGS", 5.0f },
+    { "SYNCEVERY_MS", 50000.0f },
+    { "MINCAREDISTANCE", 10000.0f },
+    { "MAXPEERTOPEER", 0.0f },
+    { "BOUNTYACCUMPERSECOND", 0.05f },
+    { "EVENTPINGSTATION", 10000.0f },
+    { "EVENTPINGPEERS", 3000.0f },
+    { "EVENTCHECKWATCHDOGS", 3000.0f },
+    { "EVENTRETRYMESSAGES", 850.0f },
+    { "EVENTUPDATEPOSITIONS", 55.0f },
+    { "EVENTRESETCOMMSTATS", 1000.0f },
+    { "EVENTREFRESHWORLDINTERNALS", 5000.0f },
+    { "EVENTHOUSEKEEPNAMESERVERRETRIES", 500.0f },
+    { "EVENTSENDLOGINMESSAGE", 60000.0f },
+    { "EVENTAWARDCYCLICFLAGSCORE", 60000.0f },
+    { "EVENTZEROOUTOFRANGE", 2000.0f },
+    { "EVENTCLEARINCOMINGDAMAGE", 1500.0f },
+    { "EVENTCOMPUTEEW", 300.0f },
+    { "EVENTCHECKMISSILELOCKS", 250.0f },
+    { "EVENTRETRYGAMESERVERCONNECT", 1500.0f },
+    { "EVENTSENDSCOREINFO", 1200.0f },
+    { "EVENTREQUESTNOTIFYLIST", 4000.0f },
+    { "EVENTSPAWNFROMOBJECT", 20000.0f },
+    { "EVENTHEARTBEAT", 60000.0f },
+    { "EVENTCHECKMISSILELOCKS", 200.0f },
+    { "EVENTCHECKCHIMES", 7500.0f },
+    { "EVENTCHECKBOUNTYDIST", 5000.0f },
+    { "EventPropogateDelayedFire", 250.0f },
+    { "EventTickStatCollector", 60000.0f },
+    { "EventClientPingStation", 5000.0f },
+    { "EventSendRequestGameServerList", 7000.0f },
+    { "EventDecrementMaintenance", 60000.0f },
+    { "EventComputeSeverities", 400.0f },
+    { "SPAWNAISEVERY", 6000.0f },
+    { "TIMEBETWEENOBJLOADS", 4000.0f },
+    { "GAMESERVERFPS", 20.0f },
+    { "OBJECTZONEUPDATEEVERY", 500.0f },
+    { "OBJECTSYSTEMTICKEVERY", 750.0f },
+    { "RATINGCONSTANT_1", 1.0f },
+    { "RATINGCONSTANT_2", 1.0f },
+    { "RATINGCONSTANT_3", 10.0f },
+    { "MUSICCHUNKSIZE", 150000.0f },
+    { "MUSICBUFFERSIZE", 400000.0f },
+    { "MUSICWATCHTOLERANCE", 90000.0f },
+    { "FLAGDISABLEDFOR", 300.0f },
+    { "FLAGPERCENTONTEAM", 0.6f },
+    { "SAFEZONESIZE", 3000.0f },
+    { "PREDICTORSITEDISTTOFIRINGAT", 0.2f },
+    { "ARENAMODE", 1.0f },
+    { "DISTANCETOWAYPOINTENGINEHAPPY", 1500.0f },
+    { "MAXPOWERUPSPERUNITDENSITY", 10.0f },
+    { "POWERUPUNITDENSITY", 5000.0f },
+    { "NUMBEROFTARGETINGWINDOWS", 3.0f },
+    { "ROTATIONALCORRECTIONCONSTANT", 0.1f },
+    { "POSITIONALCORRECTIONCONSTANT", 0.03f },
+    { "MaxPositionalErrorUntilJump", 5000.0f },
+    { "SKEWREDUCTIONDIVISOR", 4.0f },
+    { "MOSTBYTESTOSENDPERSECOND", 3000.0f },
+    { "MOSTPACKETSTOSENDPERSECOND", 12.0f },
+    { "PermitTransmitResetInterval", 1800.0f },
+    { "WATCHDOGTIMEOUT", 1000.0f },
+    { "STATIONTIMEOUTWATCHDOG", 15000.0f },
+    { "WATCHDOGGRACE", 40000.0f },
+    { "CLIENTWATCHDOG", 1000.0f },
+    { "CLIENTGRACE", 16000.0f },
+    { "MAXLOGINS", 50.0f },
+    { "DAMAGEALARMPERCENTLEVEL", 20.0f },
+    { "OBJECTTEAMSTARTAT", 8960.0f },
+    { "FLIGHTLOOPWATCHDOGTIMEOUT", 10000.0f },
+    { "MILLISECONDSBETWEENPLAYERVISITS", 150.0f },
+    { "GAMESERVERPORT", 5031.0f },
+    { "NAMESERVERPORT", 5032.0f },
+    { "LOCALPORT", 5033.0f },
+    { "SERVERPORT", 5033.0f },
+    { "STATION_RUNONPORT", 5033.0f },
+    { "STATION_TCPJOBPORT", 5034.0f },
+    { "STATION_PINGCONNECTIONS", 4000.0f },
+    { "STATION_CHECKWATCHDOGS", 5000.0f },
+    { "STATION_HOUSEKEEPRETRIES", 500.0f },
+    { "STATION_PINGREGISTEREDSERVERS", 3000.0f },
+    { "STATION_SERVERREGISTERHOLDOFF", 30000.0f },
+    { "STATION_WATCHDOGTIMEOUT", 19000.0f },
+    { "STATION_PLAYERONTIMES", 20000.0f },
+    { "STATION_EventClearMissionCache", 60000.0f },
+    { "FULLLOCKONLEVEL", 100.0f },
+    { "ECMSHIFTLOCKDEGRADEFACTOR", 3.0f },
+    { "MISSILELOCKACCELFACTOR", 4.0f },
+    { "LOCKACCUMPERSECOND", 8.0f },
+    { "~", 0.0f },
+};
 
 // Copies word iWord of pcLine, at most uMax characters (placeholder name).
 char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax);   // 0x56d690
@@ -130,4 +251,9 @@ bool CParams::GetIndexedLookup(const char* pcName, int* piIndex)
     }
     g_cLog.Printf("WARNING CParams::GetIndexedLookup Could not match [%s]", pcName);
     return false;
+}
+
+// Folded with 0x448020 in the exe.
+CParams::~CParams()
+{
 }

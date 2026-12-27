@@ -5,7 +5,7 @@
 #define GFXBOX_HPP
 
 #include <math.h>
-#include "../UtilCode/VarArray.hpp"
+#include "VarArray.hpp"
 #include "GfxMatrix.hpp"
 
 class CDataStream;

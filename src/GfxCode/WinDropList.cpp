@@ -1,11 +1,11 @@
+#line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinDropList.cpp"
 // 2D drop-down list (original: D:\dv\aoa\src\GfxCode\WinDropList.cpp).
-#define LINKLIST_DEFINE_FIND
-#define LINKLIST_DEFINE_ADDID
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "WinDropList.hpp"
 #include "GameWndMgr.hpp"
-#include "../AoAIncludeCode/KeyMgr.hpp"
-#include "../UtilCode/AoAAssert.hpp"
+#include "KeyMgr.hpp"
+#include "AoAAssert.hpp"
 
 // FUNCTION: 0x513010 ??0CWinDropList@@QAE@XZ
 // FUNCTION: 0x513150 ??_GCWinDropList@@UAEPAXI@Z
@@ -42,7 +42,7 @@ CGfxWin* CWinDropList::OnMouse(CGameWndMgr* pcMouse)
 // FUNCTION: 0x5131c0 ?SetParts@CWinDropList@@QAEXPAVCWinTable@@PAVCWinTextBox@@@Z
 void CWinDropList::SetParts(CWinTable* pcDropTable, CWinTextBox* pcEditBox)
 {
-#line 39 "D:\\dv\\aoa\\src\\GfxCode\\WinDropList.cpp"
+#line 39
     AOA_ASSERT(pcDropTable);
     AOA_ASSERT(pcEditBox);
     m_pcDropTable = pcDropTable;

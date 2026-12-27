@@ -1,9 +1,12 @@
 // The disposition manager (original: D:\dv\aoa\Src\AoAIncludeCode\AoA_DispMgr.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../DirectXCode/DxSurface.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
+#include "DxSurface.hpp"
 #include "AoA_DispMgr.hpp"
+#pragma hdrstop
+#line 10 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
 
 #define DISPMGR_FILE "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
 #define DISPMGR_ASSERT(e, line) \
@@ -17,18 +20,21 @@ const uint32 DISPMGRDATA_VER  = 0x10001;
 
 // FUNCTION: 0x49b140
 // FUNCTION: 0x49b160
+int g_iVersionMajor = 2;        // 0x5d16dc
+int g_iVersionMinor = 8;        // 0x5d16e0
+int g_iVersionBuild;        // 0x5e3b40
 CDispMgr g_cDispMgr;            // 0x5e3b48
 
 // FUNCTION: 0x49b170 ??1CDispMgr@@QAE@XZ
 
-inline void SDispInfo::Write(CDataStream& rcStream)
+void SDispInfo::Write(CDataStream& rcStream)
 {
     rcStream.Write(DISPINFODATA_ID);
     rcStream.Write(DISPINFODATA_VER);
     rcStream.Write((uint32)m_bShown);
 }
 
-inline void SDispInfo::Read(CDataStream& rcStream)
+void SDispInfo::Read(CDataStream& rcStream)
 {
     uint32 uID;
     rcStream.Read(uID);

@@ -1,10 +1,12 @@
+#line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxObj.cpp"
 // Direct3D objects (original: D:\dv\aoa\Src\DirectXCode\DxObj.cpp).
-#include "../AoAClientCode/StdAfx.h"
+#include "Str.hpp"
+#include "WinTypes.hpp"
 #include <d3d.h>
 #include "DxObj.hpp"
 #include "DxImageInfo.hpp"
 
-extern bool g_bHideMeshes;          // 0x60784c
+bool g_bHideMeshes = false;         // 0x60784c
 
 int SDxObjId::s_iNextId = 1;
 
@@ -35,10 +37,6 @@ CDxObj::CDxObj()
 }
 
 // FUNCTION: 0x53b720 ?Unknown5@CDxObj@@UAEHXZ
-int CDxObj::Unknown5()
-{
-    return 0;
-}
 
 // FUNCTION: 0x53b730 ??_GCDxObj@@UAEPAXI@Z
 // FUNCTION: 0x53b750 ??1CDxObj@@UAE@XZ
@@ -118,7 +116,7 @@ void CDxObj::RemoveUnk84()
 // FUNCTION: 0x53bc50 ?Build@CDxObj@@QAEXPAVCGfxObj@@_NK@Z
 void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
 {
-#line 301 "D:\\dv\\aoa\\Src\\DirectXCode\\DxObj.cpp"
+#line 301
     AOA_ASSERT(!m_bContentCreated);
     for (CGfxMeshNode* pcNode = pcObj->m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
@@ -143,7 +141,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
                 CGfxMatStage* pcStage = pcMat->GetStage(0);
                 if (pcStage)
                 {
-                    SDxImageInfo* psInfo = g_pDx7Api->m_pImageMgr->FindSize(pcStage->m_cName.m_pcStr);
+                    SDxImageInfo* psInfo = g_pcGfx->m_pImageMgr->FindSize(pcStage->m_cName.m_pcStr);
                     if (psInfo)
                     {
                         int cx = psInfo->cTgaInfo.m_iWidth;
@@ -236,8 +234,8 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
         }
         if (!m_bHideBoxes)
         {
-            CDxStageStates* pcStages = &g_pDx7Api->m_c3DSurface.m_cStageStates;
-            CDxRenderStates* pcStates = &g_pDx7Api->m_c3DSurface.m_cRenderStates;
+            CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
+            CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
             pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
             pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
             pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);

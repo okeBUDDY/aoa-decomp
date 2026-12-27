@@ -1,9 +1,11 @@
+#line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
 // A bounding box with its sphere (original:
 // D:\dv\aoa\Src\GfxCode\GfxBox.cpp).
-#include "../AoAClientCode/StdAfx.h"
-#include "../UtilCode/AoAAssert.hpp"
-#include "../UtilCode/DataStream.hpp"
-#include "../DirectXCode/Dx7Api.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+#include "AoAAssert.hpp"
+#include "DataStream.hpp"
+#include "Dx7Api.hpp"
 #include "GfxBox.hpp"
 
 // FUNCTION: 0x4f7350 ?Reset@CGfxBox@@QAEXXZ
@@ -322,7 +324,7 @@ inline float DotXY(const CVector& rvA, const CVector& rvB)
 // FUNCTION: 0x4f82c0 ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
 float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax, bool bSphere)
 {
-#line 397 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
+#line 397
     AOA_ASSERT(pcHitPos);
     // first half the size along each axis, then one by its square
     float fX = GetHalfSize(m_vMin.x, m_vMax.x);
