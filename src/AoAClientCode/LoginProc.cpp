@@ -120,6 +120,13 @@ bool g_bNewLogin = false;
 // GLOBAL: AOA_2_8_0 0x5E34D1
 bool g_bNewVersion = false;
 
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// DialogBoxParamA among the exe's imports. Made up: the rest.
+int AskLogin(HWND hParent) {
+  return DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN), hParent,
+                        (DLGPROC)LoginDlgProc, 0);
+}
+
 // Steps the resource update dialog.
 // FUNCTION: AOA_2_8_0 0x445AB0
 // ?RefreshUpdateWnd@@YAXXZ
@@ -657,6 +664,16 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
   return LOGINPROC_GO_ON;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: "Other", "Pentium
+// II", "Pentium III" and "Friend" stand here in .data, the choices of an
+// account form. Made up: the rest.
+void FillAccountLists(HWND hComputerList, HWND hHeardFromList) {
+  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Other");
+  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Pentium II");
+  SendMessage(hComputerList, CB_ADDSTRING, 0u, (LPARAM) "Pentium III");
+  SendMessage(hHeardFromList, CB_ADDSTRING, 0u, (LPARAM) "Friend");
+}
+
 // The name is from the dialog's own warning.
 // FUNCTION: AOA_2_8_0 0x447130
 // ?ResourceUpdateDlgProc@@YGHPAUHWND__@@IIJ@Z
@@ -1121,4 +1138,13 @@ void BreakOutThumbnails() {
       }
     }
   }
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// MultiByteToWideChar among the exe's imports, and by the order of its import
+// table one more of KERNEL32.dll beside it that was dropped with it. Made up:
+// which one, and the rest.
+int ToWideText(WCHAR* pwcOut, int iOutLen, const char* pcText) {
+  MultiByteToWideChar(CP_ACP, 0u, pcText, -1, pwcOut, iOutLen);
+  return lstrlen(pcText);
 }

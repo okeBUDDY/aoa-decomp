@@ -68,9 +68,9 @@ inline CMeshStates& ToMeshStates(CDummyStates& rcStates) {
   return (CMeshStates&)rcStates;
 }
 
-// Not in the exe: nothing there adds a part any more, so the linker dropped it.
-// The clean-up states of the destructor 0x521240 show that a function above it
-// needed ~CGfxList; that it was this one is a guess.
+// GUESS: not in the exe, the linker dropped it. Known from: the clean-up states
+// of the destructor 0x521240 show that a function above it needed ~CGfxList.
+// Made up: that it was this one.
 CDxCapShipMesh::SPart::SPart() { m_cList.Setup(false, true, false, 1u); }
 
 // FUNCTION: AOA_2_8_0 0x5210F0

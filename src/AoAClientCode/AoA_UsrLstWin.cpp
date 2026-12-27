@@ -206,6 +206,12 @@ void CUserListWin::ShowDetails(CPlayer* pcSelf) {
   }
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: the text "false" of
+// an assert stands here in .data. Made up: the rest.
+void CheckRow(int iRow) {
+  if (iRow < 0) AOA_ASSERT(false);
+}
+
 // FUNCTION: AOA_2_8_0 0x41F860
 // ?UpdateMinSize@CUserListWin@@QAEXXZ
 void CUserListWin::UpdateMinSize() {

@@ -7,7 +7,6 @@
 
 #include "AIScript.hpp"
 #include "AoAScene.h"
-#include "GfxObj.hpp"
 #include "PracticeDrones.hpp"
 
 #define DRONE_VESSEL "eagle"
@@ -49,6 +48,15 @@ CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
   g_pcWorld->ChangeObjectVessel(pcShip, pcVessel, "AOAObjects.odb");
   g_pcWorld->UpdateWarnings(1);
   return pcShip;
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: "eagle", "Phantom"
+// and "Wraith" stand in front of the texts of Reset. Made up: the rest.
+void AddWingmen(CPracticeDrones* pcDrones) {
+  pcDrones->AddShip("Phantom", DRONE_VESSEL, DRONE_DISTANCE, 0, 0,
+                    DRONE_SHIELD);
+  pcDrones->AddShip("Wraith", DRONE_VESSEL, -DRONE_DISTANCE, 0, 0,
+                    DRONE_SHIELD);
 }
 
 // FUNCTION: AOA_2_8_0 0x4859C0

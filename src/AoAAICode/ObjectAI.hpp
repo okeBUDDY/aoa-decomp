@@ -213,8 +213,6 @@ class CScriptedAI : public CObjectAI  // 0x2B8 bytes
   virtual ~CScriptedAI() {}
   virtual void DoTick();                         // 0x4E3B10
   virtual int GetKind() { return AI_SCRIPTED; }  // 0x4B5270
-  virtual void UnusedSlot(unsigned long dwUnused) {
-  }  // slot 15, 0x44E7F0; nothing calls it
 };
 
 // Flies a torpedo, which keeps going straight until its fuse goes off

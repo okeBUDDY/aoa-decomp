@@ -3,6 +3,7 @@
 #include "FaceInfo.hpp"
 #include <stdio.h>
 #include <stdlib.h>
+#include "AoAAssert.hpp"
 #include "Random.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -148,4 +149,21 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
       }
     }
   }
+}
+
+#define OLD_PIECE_WIDTH 22.0f
+#define OLD_PIECE_HEIGHT 18.0f
+
+// GUESS: not in the exe, the linker dropped it. Known from: "pcNewFace", the
+// assert of a face's SetVertex and the numbers -18, 18 and 22 stand between
+// those of GfxMesh.cpp and GfxObj.cpp, all as in CExplosionHdlr::Break. Made
+// up: the rest; Break has the same three numbers as the size of a piece.
+void AddPieceFace(CVarArray<SMeshFace>& rcFaces, const CVector& rvMiddle) {
+  if (rvMiddle.x > OLD_PIECE_WIDTH || rvMiddle.y > OLD_PIECE_HEIGHT ||
+      rvMiddle.y < -OLD_PIECE_HEIGHT)
+    return;
+  SMeshFace* pcNewFace = &rcFaces[rcFaces.Add(1u, NULL)];
+  AOA_ASSERT(pcNewFace);
+  for (unsigned int i = 0u; i < MESH_FACE_CORNERS; i++)
+    pcNewFace->SetVertex(i, (WORD)i);
 }

@@ -38,6 +38,15 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale) {
   m_fScale = fScale;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: this file's name
+// stands in front of the texts of Predict, so an assert came first. Made up:
+// the rest.
+float GetShotDistance(const CVector* pvFrom, const CVector* pvTo) {
+  AOA_ASSERT(pvFrom && pvTo);
+  CVector vWay = *pvTo - *pvFrom;
+  return vWay.GetLength();
+}
+
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
 // FUNCTION: AOA_2_8_0 0x4C43E0

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Link all our objects into build/link/AoAClient.exe with the VC6 SP4 linker, as the original was.
 
-usage: tools/link.py [--strict]
+usage: tools/link.py [--strict] [--plain]
 Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt.
 The resources come out of orig/AoAClient.exe and xaudio.lib out of the folder library
 beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
+The functions are put in the original's order (tools/linkorder.py) if build/check_full.log is there, unless --plain is given.
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
+The exe gets the original's build time, so two links of the same objects are equal byte for byte.
 Prints the missing and the doubled symbols; the full output is build/link/link.log."""
-import os, re, shutil, subprocess, sys, zipfile
+import array, os, re, shutil, struct, subprocess, sys, zipfile
 from collections import defaultdict
+import pefile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check, exeres, mslink
+import check, exediff, exeres, linkorder, mslink
 
 ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'link')
@@ -48,6 +51,33 @@ def objects():
         now.append(os.path.relpath(obj, ROOT))
     return parts
 
+def stamp(path):
+    """give the exe the original's build time (2002-01-03 09:53:12 UTC) and the checksum that goes with it"""
+    exe = pefile.PE(check.EXE, fast_load=True)
+    data = bytearray(open(path, 'rb').read())
+    header = struct.unpack_from('<I', data, 0x3c)[0]
+    struct.pack_into('<I', data, header + 8, exe.FILE_HEADER.TimeDateStamp)
+    struct.pack_into('<I', data, header + 88, 0)
+    total = sum(array.array('H', bytes(data) + b'\0' * (len(data) % 2)))
+    while total >> 16: total = (total & 0xffff) + (total >> 16)
+    struct.pack_into('<I', data, header + 88, total + len(data))
+    with open(path, 'wb') as f: f.write(data)
+
+def in_order(exe, opts, objs):
+    """link once more, with the functions in the original's order"""
+    log = os.path.join(ROOT, 'build', 'check_full.log'); map_file = os.path.join(OUT, 'AoAClient.map')
+    if not os.path.exists(log): print('no build/check_full.log (tools/checkall.sh): functions not put in order'); return True
+    funcs = linkorder.functions(log)
+    objs, names = linkorder.rename_initialisers(objs, funcs, os.path.join('build', 'link', 'obj'))
+    linkorder.write_list(os.path.join(OUT, 'order.txt'), funcs, objs, names, exediff.Map(map_file))
+    os.remove(exe)
+    out = tool('link', opts + ['/order:@build\\link\\order.txt'] + objs + LIBS + ['build/link/AoAClient.res'])
+    for l in out.splitlines():
+        if 'LNK' in l and 'LNK4089' not in l and 'LNK4097' not in l: print(l)      # 4097: a "*object" line and a name, the name counts
+    if not os.path.exists(exe): return False
+    linkorder.restore_map(map_file, names)
+    return True
+
 def main():
     os.chdir(ROOT); os.makedirs(OUT, exist_ok=True)
     os.environ.pop('TMPDIR', None)      # Wine 9 crashes if it is set
@@ -77,6 +107,8 @@ def main():
     for s, who in sorted(double.items()): print('  %s  %s' % (s, ', '.join([who[0][0]] + [w[1] for w in who])))
     for l in other: print(l)
     ok = os.path.exists(exe)
+    if ok and '--plain' not in sys.argv: ok = in_order(exe, opts, objs)
+    if ok: stamp(exe)
     print('%s' % ('%s, %d bytes' % (os.path.relpath(exe, ROOT), os.path.getsize(exe)) if ok else 'NOT LINKED'))
     return 0 if ok and not missing and not double else 1
 

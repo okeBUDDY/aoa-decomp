@@ -223,7 +223,8 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
         break;
       }
     }
-    if ((!bFriend || bFriendsToo) &&
+    bool bWanted = !bFriend || bFriendsToo;
+    if (bWanted &&
         (pcShip->IsPlayer() || (m_bMissiles && pcShip->m_bMissile) ||
          (m_bScripted && g_pcWorld->m_pcScripts->FindParams(pcShip)) ||
          (m_bTurrets && pcShip->m_iTerrainType == TERRAIN_TURRET))) {

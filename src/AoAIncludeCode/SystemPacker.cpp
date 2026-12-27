@@ -40,6 +40,14 @@ void SSentState::Reset() {
   m_pdwIntervals = NULL;
 }
 
+#define AXIS_PART (1.0f / 3.0f)  // of the sum of three axes
+
+// GUESS: not in the exe, the linker dropped it. Known from: the number 1/3
+// stands in front of this file's numbers. Made up: the rest.
+float GetAxisMean(const CVector& rvPlace) {
+  return (rvPlace.x + rvPlace.y + rvPlace.z) * AXIS_PART;
+}
+
 // FUNCTION: AOA_2_8_0 0x495EE0
 // ??0CSystemPacker@@QAE@XZ
 CSystemPacker::CSystemPacker() {

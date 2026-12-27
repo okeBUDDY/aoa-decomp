@@ -38,6 +38,19 @@ static inline bool GetLogNumber(char* pcFile, int& riNum) {
   return true;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: ".\\%s\\" stands
+// between "0123456789" and "%s%s*%s", where GetNextLogName alone would put it
+// last, so a function above named the first two texts and the format of the new
+// name, but not the pattern. Made up: the rest.
+void GetFollowingLogName(CStr& rcOut, char* pcFile, const char* pcName,
+                         const char* pcDir) {
+  CStr cDir;
+  if (pcDir != NULL) cDir.Format(".\\%s\\", pcDir);
+  int iNum;
+  if (!GetLogNumber(pcFile, iNum)) return;
+  rcOut.Format("%s%s%d%s", cDir.Str(), pcName, iNum + 1, strchr(pcName, '.'));
+}
+
 // The name for a new log: one number higher than the highest one there is.
 // pcName has to contain a dot.
 // FUNCTION: AOA_2_8_0 0x568FA0
@@ -85,6 +98,15 @@ CLogFile::CLogFile() {
   m_bUnused = false;
   m_iUnusedB = 0;
   m_pfnCallback = NULL;
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: the header line of
+// a new log stands in front of the text of Close. Made up: the rest; probably a
+// constructor that took a file name.
+void WriteLogStart(FILE* pfFile) {
+  fprintf(pfFile,
+          "\n\n-----------------------------   New Logfile Start  "
+          "----------------------------\n");
 }
 
 // FUNCTION: AOA_2_8_0 0x569270

@@ -8,6 +8,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#include "AoAAssert.hpp"
 #include "ClassLinker.hpp"
 #include "GfxWinBase.hpp"
 #include "KeyMgr.hpp"
@@ -28,6 +29,18 @@ class CKeyWin : public CGfxWinBase {
 };
 
 CKeyWin::CKeyWin() {}
+
+// GUESS: not in the exe, the linker dropped it. Known from: its texts, in this
+// file's place in .data ("pcKeyMgr" of an assert, the error text,
+// "Description", "General"). Made up: the rest.
+const char* GetKeyColumnName(CKeyWin* pcWin, CKeyMgr* pcKeyMgr,
+                             bool bDescription) {
+  AOA_ASSERT(pcKeyMgr);
+  if (!pcWin)
+    g_cLog.Printf("ERROR[%s]: unable to create comm win frame", __FILE__);
+  if (bDescription) return "Description";
+  return "General";
+}
 
 // FUNCTION: AOA_2_8_0 0x414100
 // ??1CKeyView@@UAE@XZ

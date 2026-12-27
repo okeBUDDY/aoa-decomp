@@ -24,7 +24,7 @@ class CDxGunHeat  // 0x138 bytes
   void SetPos(float fX, float fY);     // 0x530B60 of the center
   void Update(CGunSystemData* pcGun);  // 0x530FB0
   float GetRadius() const { return m_fInner + m_fGap + m_fWidth; }
-  // where the grade is written, to the right of the ring
+  // GUESS: where the grade is written, right of the ring (docs/guesses.md)
   POINT GetTextPos() const {
     POINT ptText;
     ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);

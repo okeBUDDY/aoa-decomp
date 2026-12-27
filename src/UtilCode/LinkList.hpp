@@ -283,7 +283,7 @@ class CLinkIDList {
     if (pcNode) return pcNode->m_pcItem;
     return NULL;
   }
-  // move pcNode to position uIndex
+  // GUESS: move pcNode to position uIndex (docs/guesses.md)
   void MoveNode(CLinkIDNode<T, ID>* pcNode, unsigned int uIndex) {
     if (uIndex >= m_uNodeCount) return;
     CLinkIDNode<T, ID>* pcRefNode = GetNode(uIndex);

@@ -38,7 +38,9 @@ class CStrParser  // 0x48 bytes
   char m_cOpen;        // +0x1B quotes around a word with separators in it
   char m_cClose;       // +0x1C
   CSimpleVarArray<SWord> m_cWords;  // +0x20
-  CVarArray<bool> m_cUnusedFlags;   // +0x34
+  // no bools: the exe keeps CVarArray<bool>::Remove (0x4852D0) from UserListDx,
+  // so no file linked before it had one
+  CVarArray<char> m_cUnusedChars;  // +0x34
 
  private:
   void Clear() {

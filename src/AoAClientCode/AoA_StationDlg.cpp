@@ -230,6 +230,14 @@ void CAOAStationDlg::Shutdown() {
   DeleteObject(m_hRosterBrush);
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: this file's name
+// stands in front of the texts of Activate, so an assert came first. Made up:
+// the rest.
+void ClearListWnd(HWND hListWnd) {
+  AOA_ASSERT(hListWnd);
+  ListView_DeleteAllItems(hListWnd);
+}
+
 // FUNCTION: AOA_2_8_0 0x457770
 // ?Activate@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Activate() {
@@ -269,6 +277,13 @@ void CAOAStationDlg::ReceiveRemoteLogData(SStationText* pMsg,
 #define IDD_ST_NEW_SQUAD 0x88
 #define IDD_ST_SQUAD_MGR 0xBB
 #define IDB_ST_HANDLES 0x81  // loaded and freed again, unused
+
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// CreateDialogParamA among the exe's imports. Made up: the rest.
+HWND MakeSquadMgrWnd(HWND hDlg) {
+  return CreateDialog(GetWindowInstance(hDlg),
+                      MAKEINTRESOURCE(IDD_ST_SQUAD_MGR), hDlg, SquadMgrDlgProc);
+}
 
 // FUNCTION: AOA_2_8_0 0x457810
 // ?InitControls@CAOAStationDlg@@QAEXPAUHWND__@@@Z

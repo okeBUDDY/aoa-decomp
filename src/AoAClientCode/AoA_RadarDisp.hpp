@@ -65,7 +65,7 @@ class CRadarDisplay : public CGfxWinBase,
   int m_iFrontRadius;                  // +0x1C8
   int m_iSideRadius;                   // +0x1CC
   int m_iRingWidth;                    // +0x1D0
-  CVarArray<bool> m_abReserved;        // +0x1D4
+  CVarArray<char> m_acReserved;        // +0x1D4 no bools, see StrParser.hpp
 };
 
 // VTABLE: AOA_2_8_0 0x593FD4 IGfxBtnDrawNotify

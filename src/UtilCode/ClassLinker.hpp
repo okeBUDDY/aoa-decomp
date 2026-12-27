@@ -44,14 +44,14 @@ class CClassLinker {
       AOA_ASSERT(pcView);
       OnRemoveView(pcView);
       pcView->Unlink(UNLINK_ALL);
-      delete pcNode;
+      pcNode->DeleteNode();
     } else {
       for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
-        pcView = pcNode->m_pcItem;
-        if (pcView) {
-          OnRemoveView(pcView);
-          pcView->Unlink(UNLINK_ALL);
+        CView* pcItem = pcNode->m_pcItem;
+        if (pcItem) {
+          OnRemoveView(pcItem);
+          pcItem->Unlink(UNLINK_ALL);
         }
       }
       m_cViews.RemoveAll();

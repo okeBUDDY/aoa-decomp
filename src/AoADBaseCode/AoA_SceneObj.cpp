@@ -137,8 +137,8 @@ void CSceneObj::Read(CDataStream& rcStream) {
   LoadSystemTypes();
 }
 
-// The counterpart of Read, which only SOdbRecord::Write used. The linker
-// dropped both.
+// GUESS: not in the exe, the linker dropped it, the counterpart of Read for
+// SOdbRecord::Write (docs/guesses.md).
 void CSceneObj::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)SCENEOBJDATA_ID);
   rcStream.Write((uint32)SCENEOBJDATA_VER);

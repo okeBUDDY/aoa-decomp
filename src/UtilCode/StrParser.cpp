@@ -8,11 +8,11 @@
 
 // FUNCTION: AOA_2_8_0 0x569B00
 // ??0CStrParser@@QAE@XZ
-CStrParser::CStrParser() : m_cUnusedFlags(true) { Init(); }
+CStrParser::CStrParser() : m_cUnusedChars(true) { Init(); }
 
 // FUNCTION: AOA_2_8_0 0x569BC0
 // ??0CStrParser@@QAE@PBD@Z
-CStrParser::CStrParser(const char* pcText) : m_cUnusedFlags(true) {
+CStrParser::CStrParser(const char* pcText) : m_cUnusedChars(true) {
   Init();
   PutText(pcText);
 }

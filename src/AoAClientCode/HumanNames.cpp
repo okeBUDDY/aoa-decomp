@@ -3,6 +3,16 @@
 // JoyCfgWinDx.cpp, but no function reads it: the linker dropped the functions
 // of this file, because nothing called them. File and variable name are
 // guesses.
+
+// the headers below need these first
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
+#include "AIScript.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "ObjectAI.hpp"
+
 char* g_apcHumanNames[] =  // 0x5C9DD4
     {"Ash",
      "Ahmed",
@@ -126,3 +136,19 @@ char* g_apcHumanNames[] =  // 0x5C9DD4
      "Leopard",
      "Bobcat",
      "Omega"};
+
+#define ROBOT_START_AHEAD 3000.0f
+
+// GUESS: not in the exe, the linker dropped it. Known from: "scripts.aoa",
+// "robot_ai.scr" and the warning stand behind the names, as at the end of
+// CAOAWorld::AddAI, and the number 3000 in this file's place. Made up: the
+// rest.
+void AttachRobot(CAIScriptHdlr* pcScripts, CGameShip* pcShip) {
+  CObjectAI* pcAI = new CRobotAI;
+  pcAI->m_vHome.z = pcShip->m_sState.m_vPos.z + ROBOT_START_AHEAD;
+  if (!pcScripts->ObjectToAI(pcShip, NULL, pcAI, "robot_ai.scr",
+                             "scripts.aoa")) {
+    g_cLog.Printf("WARNING CAOAWorld::AddAI bad b");
+    delete pcAI;
+  }
+}

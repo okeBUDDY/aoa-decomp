@@ -155,6 +155,14 @@ CDxBillboardMgr::CDxBillboardMgr() {
 // ??1CDxBillboardMgr@@QAE@XZ
 CDxBillboardMgr::~CDxBillboardMgr() {}
 
+// GUESS: not in the exe, the linker dropped it. Known from: this file's name
+// stands in front of the texts of Restore, so an assert came first. Made up:
+// the rest.
+void HideBillboard(CDxBillboard* pcBillboard) {
+  AOA_ASSERT(pcBillboard);
+  pcBillboard->SetVisible(false);
+}
+
 // FUNCTION: AOA_2_8_0 0x51CB30
 // ?Restore@CDxBillboardMgr@@QAEXXZ
 void CDxBillboardMgr::Restore() {

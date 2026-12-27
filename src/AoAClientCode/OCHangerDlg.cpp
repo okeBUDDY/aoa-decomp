@@ -53,6 +53,10 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                                 LPARAM lParam);
 
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// SetBkColor among the exe's imports. Made up: the rest.
+void SetListColors(HDC hDC) { SetBkColor(hDC, RGB(0, 0, 0)); }
+
 // FUNCTION: AOA_2_8_0 0x4721E0
 // ??0COCHangerDlg@@QAE@XZ
 COCHangerDlg::COCHangerDlg() {

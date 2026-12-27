@@ -1,5 +1,6 @@
 # Source files in the order of their code in AoAClient.exe (tools/link.py links in this order).
 AoAClientCode/SquadTreatyDlg.cpp
+Unrecovered/UnrecoveredC.c
 AoAClientCode/LoginDlg.cpp
 AoAClientCode/SquadRosterDlg.cpp
 AoAClientCode/SquadsDlg.cpp
@@ -217,6 +218,21 @@ WinUtilCode/MyDialog.cpp
 GfxCode/GfxDummyPhysics.cpp
 AoAAICode/Torpedo_AI.cpp
 # From here on UtilCode.lib, a library of its own: the stub for urlmon.dll lies in front of it.
+# Without a trace but in the tool stamp, so their place is a guess (docs/guesses.md). The C file above must not come first.
+Unrecovered/Unrecovered01.cpp
+Unrecovered/Unrecovered02.cpp
+Unrecovered/Unrecovered03.cpp
+Unrecovered/Unrecovered04.cpp
+Unrecovered/Unrecovered05.cpp
+Unrecovered/Unrecovered06.cpp
+Unrecovered/Unrecovered07.cpp
+Unrecovered/Unrecovered08.cpp
+Unrecovered/Unrecovered09.cpp
+Unrecovered/Unrecovered10.cpp
+Unrecovered/Unrecovered11.cpp
+Unrecovered/Unrecovered12.cpp
+Unrecovered/Unrecovered13.cpp
+Unrecovered/Unrecovered14.cpp
 [UtilCode.lib]
 UtilCode/Str.cpp
 UtilCode/LogFile.cpp

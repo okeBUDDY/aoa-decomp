@@ -195,14 +195,24 @@ void CComm::CloseSocket(SOCKET s) {
   if (m_bStarted) closesocket(s);
 }
 
-// The next four are guesses. The exe imports listen, accept, getsockname,
-// select and WSAGetLastError in the order in which functions between
-// CloseSocket and OpenUdpSocket named them; nothing calls these functions and
-// the linker dropped them.
+#define SHUTDOWN_SEND 1  // SD_SEND of winsock2.h
+
+// GUESS: the next six are not in the exe, the linker dropped them. Known from:
+// the exe imports listen, accept, getsockname, select and WSAGetLastError, in
+// the order in which functions between CloseSocket and OpenUdpSocket named
+// them, and by the order of its import table two more of WSOCK32.dll around
+// WSAGetLastError. Made up: which two, and the rest.
+bool EndSend(SOCKET s) { return shutdown(s, SHUTDOWN_SEND) != SOCKET_ERROR; }
+
+int SetSendRoom(SOCKET s, int iBytes) {
+  if (setsockopt(s, SOL_SOCKET, SO_SNDBUF, (const char*)&iBytes,
+                 sizeof(iBytes)) == SOCKET_ERROR)
+    return WSAGetLastError();
+  return 0;
+}
+
 bool CComm::Listen(SOCKET s, int iBacklog) {
-  if (listen(s, iBacklog) == SOCKET_ERROR)
-    return WSAGetLastError() == WSAEISCONN;
-  return true;
+  return listen(s, iBacklog) != SOCKET_ERROR;
 }
 
 SOCKET CComm::Accept(SOCKET s, CSockAddr* pcFrom) {

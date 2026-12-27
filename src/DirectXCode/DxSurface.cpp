@@ -1223,8 +1223,8 @@ HRESULT CALLBACK EnumTextureCallback(DDPIXELFORMAT* psFormat, void* pvSearch) {
   DWORD dwRGB =
       psFormat->dwFlags & DDPF_RGB ? psFormat->dwFlags & DDPF_RGB : 0u;
   if (dwRGB) {
-    CStr cDesc(SURFACE_DESC_LEN);
     SDxFormatSearch* psSearch = (SDxFormatSearch*)pvSearch;
+    CStr cDesc(SURFACE_DESC_LEN);
     if (!psSearch->sDesc.ddpfPixelFormat.dwRGBBitCount ||
         (psFormat->dwRGBBitCount >= psSearch->uBits &&
          psFormat->dwRGBBitCount - psSearch->uBits <=
@@ -1286,15 +1286,16 @@ HRESULT CALLBACK EnumAlphaTextureCallback(DDPIXELFORMAT* psFormat,
     return DDENUMRET_OK;
   if (psFormat->dwRGBBitCount < PALETTE_BITS) return DDENUMRET_OK;
   CStr cDesc(SURFACE_DESC_LEN);
+  DWORD dwBits = psFormat->dwRGBBitCount;
+  DWORD dwAlphaMask = psFormat->dwRGBAlphaBitMask;
   unsigned int uAlphaBits = 0u;
   for (unsigned int i = 0u; i < PIXEL_MASK_BITS; i++)
-    if (psFormat->dwRGBAlphaBitMask & (1u << i)) uAlphaBits++;
+    if (dwAlphaMask & (1u << i)) uAlphaBits++;
   if (uAlphaBits &&
       (!psSearch->sDesc.ddpfPixelFormat.dwRGBAlphaBitMask ||
        uAlphaBits >= psSearch->uAlphaBits) &&
       uAlphaBits <= psSearch->uMaxAlphaBits) {
-    if (psFormat->dwRGBBitCount == HIGH_COLOR_BITS &&
-        uAlphaBits == FULL_ALPHA_BITS)
+    if (dwBits == HIGH_COLOR_BITS && uAlphaBits == FULL_ALPHA_BITS)
       return DDENUMRET_OK;
     if (uAlphaBits == psSearch->uMaxAlphaBits) psSearch->bFound = true;
     psSearch->uAlphaBits = uAlphaBits;

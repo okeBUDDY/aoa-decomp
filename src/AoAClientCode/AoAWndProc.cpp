@@ -69,6 +69,56 @@ void InitAppResources();  // 0x4483A0
 typedef char CheckScene[sizeof(CAOAScene) == 0x1C0u ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12C0u ? 1 : -1];
 
+// What the new Win32 program of Visual C++ 6.0 has in its resources
+#define MAIN_NAME_LEN 100
+#define IDS_MAIN_TITLE 103
+#define IDS_MAIN_CLASS 109
+#define IDR_MAIN_KEYS 109
+
+// GUESS: the next three are not in the exe, the linker dropped them. Known
+// from: the places of CreateWindowExA and RegisterClassA among the exe's
+// imports, and by the order of its import table seven more of USER32.dll that
+// were dropped with them, and the name of COMCTL32.dll without an import. Made
+// up: the rest. A new Win32 program of Visual C++ calls just seven that the exe
+// doesn't import, the ones below.
+HWND MakeGameWindow() {
+  char acClass[MAIN_NAME_LEN], acTitle[MAIN_NAME_LEN];
+  LoadString(g_hInstance, IDS_MAIN_CLASS, acClass, MAIN_NAME_LEN);
+  LoadString(g_hInstance, IDS_MAIN_TITLE, acTitle, MAIN_NAME_LEN);
+  WNDCLASS sOldClass;
+  memset(&sOldClass, 0, sizeof(sOldClass));
+  sOldClass.lpfnWndProc = AoAWndProc;
+  sOldClass.hInstance = g_hInstance;
+  sOldClass.lpszClassName = acClass;
+  WNDCLASSEX sClass;
+  memset(&sClass, 0, sizeof(sClass));
+  sClass.cbSize = sizeof(sClass);
+  sClass.lpfnWndProc = AoAWndProc;
+  sClass.hInstance = g_hInstance;
+  sClass.lpszClassName = acClass;
+  InitCommonControls();
+  if (!RegisterClassEx(&sClass)) RegisterClass(&sOldClass);
+  return CreateWindow(acClass, acTitle, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, 0,
+                      CW_USEDEFAULT, 0, NULL, NULL, g_hInstance, NULL);
+}
+
+bool TranslateKeys(MSG* psMsg) {
+  HACCEL hKeys = LoadAccelerators(g_hInstance, MAKEINTRESOURCE(IDR_MAIN_KEYS));
+  return TranslateAccelerator(psMsg->hwnd, hKeys, psMsg) != 0;
+}
+
+void PaintGameWindow(HWND hWnd) {
+  PAINTSTRUCT sPaint;
+  if (!BeginPaint(hWnd, &sPaint)) PostQuitMessage(0);
+  EndPaint(hWnd, &sPaint);
+}
+
+// Empty in the original. The exe has them here, joined with other empty
+// functions at 0x448020.
+void LogCallback(const char* pcLine) {}
+
+void ReportLogCallback(const char* pcLine) {}
+
 // FUNCTION: AOA_2_8_0 0x448030
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
                             LPARAM lParam) {
@@ -252,8 +302,3 @@ void FreeAppResources() {
 // Random.hpp's generator constructor, not expanded in InitAppResources.
 // FUNCTION: AOA_2_8_0 0x448960
 // ??0CRandomGen@@QAE@J@Z
-
-// Empty in the original, folded with 0x448020.
-void LogCallback(const char* pcLine) {}
-
-void ReportLogCallback(const char* pcLine) {}

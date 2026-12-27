@@ -51,11 +51,11 @@ const char* DxDriverString(CStr* pcText, const DDDEVICEIDENTIFIER2* psId) {
   return pcText->Str();
 }
 
-// The two for the older structures DDSURFACEDESC and DDSCAPS: nothing calls
-// them, so the linker leaves them out. That the original had them shows in the
-// order of its texts: "ZBuffer(%d)" lies between those of DxSurfaceString,
-// where only DDSURFACEDESC has a depth, and the words of dwCaps lie in front of
-// those of dwCaps2.
+// GUESS: the two for DDSURFACEDESC and DDSCAPS are not in the exe, the linker
+// dropped them. Known from: "ZBuffer(%d)" lies between the texts of
+// DxSurfaceString, where only DDSURFACEDESC has a depth, and the words of
+// dwCaps lie in front of those of dwCaps2. Made up: the rest, after the two for
+// the newer structures.
 const char* DxCapsString(CStr* pcText, const DDSCAPS* psCaps);
 
 const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC* psDesc) {
@@ -241,6 +241,12 @@ const char* DxCapsString(CStr* pcText, const DDSCAPS2* psCaps) {
   ADD_CAPS2(DONOTPERSIST);
   ADD_CAPS2(STEREOSURFACELEFT);
   return pcText->Str();
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: "%s %s\n" stands
+// between the texts of DxCapsString and DxErrorString. Made up: the rest.
+void AddDxLine(CStr* pcText, const char* pcLine) {
+  pcText->Format("%s %s\n", pcText->Str(), pcLine);
 }
 
 // FUNCTION: AOA_2_8_0 0x564800

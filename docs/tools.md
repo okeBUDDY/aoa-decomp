@@ -9,9 +9,11 @@ Every script says at its top how it is called.
 | `tools/checkall.sh` | Clean full check, one check.py per source file in parallel (about a minute); writes `build/check_full.log` and prints progress |
 | `tools/check_refs.py` | Checks that calls and globals in matched functions go to the right addresses, which check.py masks (run after checkall.sh; `-a` includes data) |
 | `tools/strcheck.py`, `tools/check_data.py` | Compare the texts, numbers, jump tables and data that matched functions use; `checkall.sh` runs them |
+| `tools/check_eh.py` | Compares the clean-up tables (states of the exception handling) of all matched functions, which nothing else does; `-v` prints both sides. `checkall.sh` runs it and writes `build/check_eh.log` |
 | `tools/checkdefines.py` | Reports a `#define` name with several values, or one in a `.cpp` that repeats a header's; nothing else shows either. `checkall.sh` runs it and writes `build/checkdefines.log` |
-| `tools/link.py` | Links all objects into `build/link/AoAClient.exe` as the original was; `--strict` fails on missing or doubled symbols |
+| `tools/link.py` | Links all objects into `build/link/AoAClient.exe` as the original was, with the functions in the original's order (`tools/linkorder.py`, needs `build/check_full.log`; `--plain` leaves that out); `--strict` fails on missing or doubled symbols |
 | `tools/exediff.py` | Compares that exe with the original, section by section |
+| `tools/samebytes.py` | Counts the bytes of that exe that equal the original at the same place, per section; `-l` lists what differs |
 | `tools/layout.py` | Puts the layout of `.clang-format` on the sources and keeps the line numbers of the asserts right |
 | `tools/flipfix.py` | Settles functions that flip with the number of declarations in front of them |
 | `tools/reccmp_build.py` | Builds the exe with debug information and runs reccmp on it (see reccmp below) |

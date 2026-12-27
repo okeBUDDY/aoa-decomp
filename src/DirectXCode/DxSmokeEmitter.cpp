@@ -863,7 +863,9 @@ SFxColorKey::SFxColorKey(float fAt, const SGfxColor& rsColor) {
 }
 
 // FUNCTION: AOA_2_8_0 0x5453E0
-// ?SetState@CDxSmokeEmitter@@SAXPAV?$CVarArray@USMeshState@@@@KK@Z
+// ?SetMeshState@@YAXAAV?$CVarArray@USMeshState@@@@KK@Z
+
+// expanded where it is called, so not in the exe
 void CDxSmokeEmitter::SetState(CVarArray<SMeshState>* pcStates, DWORD dwType,
                                DWORD dwValue) {
   SetMeshState(*pcStates, dwType, dwValue);

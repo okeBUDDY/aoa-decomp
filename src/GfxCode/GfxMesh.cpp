@@ -270,6 +270,21 @@ void CGfxMesh::Update() {
   for (i = 0u; i < m_cFaces.m_uCount; i++) UpdatePlane(i);
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: the exe's copy of
+// CVarArray<short>::Add (0x502C70) stands in this object, between those for
+// SMeshPlane and SMeshOldVertex, though nothing here that the game runs calls
+// it. So a function above Read filled a list of short, the type that
+// CDxBox's lists of points have; with WORD it would stand further up. Made
+// up: the rest.
+void ListCorners(CVarArray<short>& rcCorners, const CGfxMesh& rcMesh) {
+  for (unsigned int i = 0u; i < rcMesh.m_cFaces.GetCount(); i++) {
+    const WORD* pwVertex = rcMesh.m_cFaces.m_pacList[i].m_awVertex;
+    rcCorners.Add((short)pwVertex[0]);
+    rcCorners.Add((short)pwVertex[1]);
+    rcCorners.Add((short)pwVertex[2]);
+  }
+}
+
 // the order of two sets of states, by name
 static inline int CompareNames(CMeshRenderConfig* pcConfigA,
                                CMeshRenderConfig* pcConfigB) {

@@ -59,6 +59,21 @@ void CGfxList::operator=(const CGfxList& rcOther) {
   m_cCenters = rcOther.m_cCenters;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: "m_uStride" of an
+// assert and this file's name stand in front of the texts of SetVertices. Made
+// up: the rest. The class only lends the three guesses in this file the members
+// that their asserts name.
+class CGfxListChecks : public CGfxList {
+ public:
+  bool HasStride();
+  bool HasData();
+  bool HasVertices();
+};
+bool CGfxListChecks::HasStride() {
+  AOA_ASSERT(m_uStride);
+  return m_uStride != 0u;
+}
+
 // FUNCTION: AOA_2_8_0 0x52A760
 // ?MakeFVF@CGfxList@@SAK_N000H@Z
 DWORD CGfxList::MakeFVF(bool bRHW, bool bDiffuse, bool bNormal, bool bSpecular,
@@ -243,15 +258,10 @@ WORD CGfxList::AddVertices(unsigned int uCount, bool bKeep) {
 // FUNCTION: AOA_2_8_0 0x52AD00
 // ?AddIndices@CGfxList@@QAEPAGI_N@Z
 WORD* CGfxList::AddIndices(unsigned int uCount, bool bKeep) {
-  // the number of constants decides the order of two loads
-  const long FROM_START = -1;
-  const long TO_END = -1;
-  const unsigned int NO_INDICES = 0u;
-  const int FIRST_INDEX = 0;
-  if (!bKeep) m_cIndices.Remove(FROM_START, TO_END);
-  if (uCount == NO_INDICES) return NULL;
+  if (!bKeep) m_cIndices.Remove(-1, -1);
+  if (uCount == 0u) return NULL;
   int iFirst = m_cIndices.Add(uCount, NULL);
-  if (iFirst < FIRST_INDEX) return NULL;
+  if (iFirst < 0) return NULL;
   return &m_cIndices[iFirst];
 }
 
@@ -469,6 +479,14 @@ void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
   *pfPos = fBottom;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from:
+// "m_cDataArray.GetCount() > 0" of an assert stands between the texts of the
+// functions around it. Made up: the rest.
+bool CGfxListChecks::HasData() {
+  AOA_ASSERT(m_cDataArray.GetCount() > 0);
+  return m_cDataArray.GetCount() > 0u;
+}
+
 // a rectangle of cSegments quads around rvCenter, wound so that the
 // diagonals make a star
 // FUNCTION: AOA_2_8_0 0x52B740
@@ -672,6 +690,14 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin,
   pfUV += uSkip;
   *pfUV++ = fLeft;
   *pfUV = fBottom;
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: "GetStride() > 0"
+// of an assert stands between the texts of the functions around it. Made up:
+// the rest.
+bool CGfxListChecks::HasVertices() {
+  AOA_ASSERT(GetStride() > 0);
+  return GetStride() > 0u;
 }
 
 // FUNCTION: AOA_2_8_0 0x52C220

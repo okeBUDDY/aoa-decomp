@@ -39,5 +39,12 @@ SScriptElement::SScriptElement() {
   strcpy(m_szUnusedText, "---");
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: the number 0.86,
+// the part of the speed that the AIs want, stands in front of those of
+// TimeEvent.cpp. Made up: the rest.
+float GetWantedSpeed(float fCruiseSpeed) {
+  return fCruiseSpeed * AI_SPEED_PART;
+}
+
 // Folded with 0x448020 in the exe.
 SScriptElement::~SScriptElement() {}

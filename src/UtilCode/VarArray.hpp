@@ -152,16 +152,16 @@ void CVarArray<T>::Remove(long lStart, long lEnd) {
     }
   }
   if (lEnd < (long)m_uCount - 1 && lEnd >= 0) {
-    long lMove = m_uCount - lEnd - 1u;
+    long lItems = m_uCount - lEnd - 1u;  // to move
     if (m_bSimpleCopy)
-      memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lMove * sizeof(T));
+      memcpy(m_pacList + lStart, m_pacList + lEnd + 1, lItems * sizeof(T));
     else
-      for (long i = 0; i < lMove; i++) {
+      for (long i = 0; i < lItems; i++) {
         m_pacList[lStart + i] = m_pacList[lEnd + 1 + i];
       }
-    long lRemoved = lEnd + 1 - lStart;
-    m_uCount = m_uCount - lRemoved;
-    m_uFree = m_uFree + lRemoved;
+    lItems = lEnd + 1 - lStart;  // removed
+    m_uCount = m_uCount - lItems;
+    m_uFree = m_uFree + lItems;
     return;
   }
   long lRemoved = (long)m_uCount - lStart;

@@ -15,6 +15,21 @@ inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType) {
   return FindMeshState(rcChanged, dwType);
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: "TEXTURE" stands in
+// this file's place in .data; DxErrorString.cpp has it again. Made up: the
+// rest.
+const char* GetStageArgName(DWORD dwArg) {
+  switch (dwArg & D3DTA_SELECTMASK) {
+    case D3DTA_DIFFUSE:
+      return "DIFFUSE";
+    case D3DTA_CURRENT:
+      return "CURRENT";
+    case D3DTA_TEXTURE:
+      return "TEXTURE";
+  }
+  return "";
+}
+
 // FUNCTION: AOA_2_8_0 0x55EC60
 // ??0CDxStageStates@@QAE@XZ
 CDxStageStates::CDxStageStates() { m_piDevice = NULL; }

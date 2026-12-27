@@ -299,6 +299,14 @@ inline float DotXYZ(const CVector& rvA, const CVector& rvB) {
   return (rvA.x * rvB.x + (rvA.y * rvB.y)) + rvA.z * rvB.z;
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: this file's name
+// stands in front of the texts of HitEllipsoid, so an assert came first. Made
+// up: the rest.
+void GetBoxCenter(CVector* pvCenter, const CGfxBox* pcBox) {
+  AOA_ASSERT(pvCenter);
+  *pvCenter = pcBox->GetCenter();
+}
+
 // FUNCTION: AOA_2_8_0 0x4F82C0
 // ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
 float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart,

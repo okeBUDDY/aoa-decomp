@@ -227,6 +227,13 @@ bool CShipSysText::DrawContent() {
   return CGfxTxtWin::DrawContent();
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: the deleting
+// destructor (0x42C880) stands in front of the constructor below, and the
+// vtable of CGfxWinBase in front of CShipSysView's, both the other way round
+// without a constructor here. Setup is apart from them, too. Made up: that it
+// has no argument.
+CShipSysBarFrame::CShipSysBarFrame() : m_cUnused(true) { Setup(); }
+
 // FUNCTION: AOA_2_8_0 0x42C8A0
 // ??0CShipSysBarFrame@@QAE@PAVCShipSystem@@@Z
 CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem) : m_cUnused(true) {

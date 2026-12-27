@@ -1,8 +1,14 @@
 // Squad treaties page of the Squads window (IDD 0xBA). The original file
 // name is unknown.
 // clang-format off: functions change places otherwise (docs/pch.md)
-#include <fstream.h>  // not used here; the order of the functions asks for a header of about its size at this place
+// not used here; the order of the functions asks for headers of about their
+// size at this place
+#include <math.h>
+#include "LifeLinker.hpp"
+#include "Random.hpp"
 #include "StdAfx.h"
+// not used here either; the order of the libraries in the exe asks for it
+#include <fstream.h>
 // clang-format on
 #include "SquadTreatyDlg.h"
 #include "ActiveSkin.h"

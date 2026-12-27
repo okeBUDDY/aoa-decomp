@@ -13,6 +13,10 @@
 // GLOBAL: AOA_2_8_0 0x5E2E18
 CFrameStats g_cFrameStats;
 
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// LoadCursorA among the exe's imports. Made up: the rest.
+HCURSOR GetArrowCursor() { return LoadCursor(NULL, IDC_ARROW); }
+
 // FUNCTION: AOA_2_8_0 0x40B150
 // ?Tick@CFrameStats@@QAEXK@Z
 void CFrameStats::Tick(DWORD dwNow) {

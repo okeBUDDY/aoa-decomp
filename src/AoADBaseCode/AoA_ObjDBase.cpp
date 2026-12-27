@@ -48,9 +48,9 @@ void SOdbRecord::Clear() {
   m_iType = 0;
 }
 
-// The counterpart of Read. The linker dropped it since nothing calls it; only
-// its texts are left in the exe, in front of those of Read. The type's name is
-// written in one place behind the four texts, the rest is taken from Read.
+// GUESS: not in the exe, the linker dropped it. Known from: its texts, in front
+// of those of Read; the type's name is written in one place behind the four
+// texts. Made up: the rest, as the counterpart of Read.
 void SOdbRecord::Write(CDataStream& rcStream) {
   const char* pcType;
 

@@ -48,9 +48,14 @@ bool CScenarioHdlr::GetScenario(const char* pcName, CMission* pcMissionData) {
 
   CDataStream cStream;
   cStream.SetBuffer(pcData, uSize);
-  pcMissionData->Read(cStream);
-  cStream.Free();
-  return true;
+  // always true, so VC6 drops the test; its table of clean-up states keeps the
+  // two of the second way out
+  if (cStream.m_szDataBuf) {
+    pcMissionData->Read(cStream);
+    cStream.Free();
+    return true;
+  }
+  return false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C3770

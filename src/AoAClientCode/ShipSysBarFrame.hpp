@@ -79,6 +79,7 @@ class CShipSysBarFrame
     ceNumWidths
   };
 
+  CShipSysBarFrame();                       // a guess, see the .cpp
   CShipSysBarFrame(CShipSystem* pcSystem);  // 0x42C8A0
   virtual ~CShipSysBarFrame();              // 0x42CC10
   virtual bool DrawBackground();  // slot 4 0x42D380 draws the focus frame

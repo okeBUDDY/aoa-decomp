@@ -48,7 +48,7 @@
 // a shield below so many times the damage lets some of it through
 #define BLEED_SHIELD_FACTOR 2.5f
 #define BLEED_PART 0.05f  // how much of what the shield lacks may come through
-#line 97 "Z:\\Src\\AoADBaseCode\\AoA_ShipSystem.cpp"
+#line 96 "Z:\\Src\\AoADBaseCode\\AoA_ShipSystem.cpp"
 
 // SYNTHETIC: AOA_2_8_0 0x4D19A0
 // $E
@@ -125,9 +125,8 @@ void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems) {
 void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems) {
   CPtrDNode<CShipSystem>* pcLast = NULL;
   for (unsigned int i = 0u; i < m_cEntries.GetCount(); i++) {
-    SSystemConfigEntry* psEntry = &m_cEntries[i];
     CPtrDNode<CShipSystem>* pcFound = NULL;
-    if (psEntry->m_cName.IsEmpty()) continue;
+    if (m_cEntries[i].m_cName.IsEmpty()) continue;
     CPtrDNode<CShipSystem>* pcNode;
     pcNode = pcLast ? pcLast : rcSystems.GetFirstNode();
     int iFound = 0;
@@ -140,15 +139,17 @@ void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems) {
     if (!pcFound || iFound > 1) {
       for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode;
            pcNode = pcNode->m_pcNext) {
-        if (pcNode->m_pcItem->m_iType == psEntry->m_iType &&
-            pcNode->m_pcItem->m_dwId == psEntry->m_uId)
+        CShipSystem* pcSystem = pcNode->m_pcItem;
+        if (pcSystem->m_iType == m_cEntries[i].m_iType &&
+            pcSystem->m_dwId == m_cEntries[i].m_uId)
           pcFound = pcNode;
       }
     }
     if (!pcFound) {
       for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode;
            pcNode = pcNode->m_pcNext) {
-        if (pcNode->m_pcItem->m_iType == psEntry->m_iType) pcFound = pcNode;
+        if (pcNode->m_pcItem->m_iType == m_cEntries[i].m_iType)
+          pcFound = pcNode;
       }
       if (!pcFound) return;
     }
@@ -669,6 +670,13 @@ void CShipSystem::AddTypeName(CStr& rcName, bool bShort) {
   }
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: "bLinkFound", the
+// assert of SetLinkData, stands between "%sPower" and "pcSystem". Made up: the
+// rest.
+void SetSystemLink(CLifeLinker* pcItem, CShipSystem* pcSystem, DWORD dwData) {
+  pcItem->SetLinkData(pcSystem, dwData);
+}
+
 // FUNCTION: AOA_2_8_0 0x4D4340
 // ?SetDefinition@CShipSystem@@UAEXPBUSShipSystemDef@@@Z
 void CShipSystem::SetDefinition(const SShipSystemDef* pcDef) {
@@ -878,8 +886,8 @@ void CShipSystemManager::Read(CDataStream& rcStream) {
   Notify(0u, SYSTEMSLINK_CHANGED, (unsigned long)this);
 }
 
-// The counterpart of Read, which only CSceneObj::Write used. The linker dropped
-// both.
+// GUESS: not in the exe, the linker dropped it, the counterpart of Read for
+// CSceneObj::Write (docs/guesses.md).
 void CShipSystemManager::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)SYSTEM_MANAGER_DATA_ID);
   rcStream.Write((uint32)SYSTEM_MANAGER_DATA_VER);
@@ -1771,6 +1779,10 @@ void CShipSystemManager::DoDamage(float fCracking, float fDetune) {
     }
   }
 }
+
+// GUESS: not in the exe, the linker dropped it. Known from: "ECM" stands behind
+// the texts of DoDamage. Made up: the rest.
+void SetECMName(CStr& rcName) { rcName = "ECM"; }
 
 // FUNCTION: AOA_2_8_0 0x4DA6A0
 // ?FindMainSystems@CShipSystemManager@@QAEXXZ

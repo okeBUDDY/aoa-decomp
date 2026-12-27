@@ -463,7 +463,7 @@ CAOAWorld::~CAOAWorld() {
   DeletePtr(m_pcSquadMgr);
   DeletePtr(m_pcZones);
   DeletePtr(m_pcIgnoreList);
-  SAFE_DELETE(m_pcPrefs);
+  DeletePtr(m_pcPrefs);
   SAFE_DELETE(m_pcSettings);
   SAFE_DELETE(m_pcCollisions);
   SAFE_DELETE(m_pcHitLog);
@@ -989,6 +989,14 @@ void CAOAWorld::ObjectToMissile(CGameShip* pcObj, SObjectMissile* psMissile) {
     if (GetWarningNotify() && pcObjFiredAt == &m_acSelf[0])
       GetWarningNotify()->OnMissile(pcObj, g_pcTime->GetNow());
   }
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: its text,
+// "::CollideMissile Offline collision". Made up: the rest.
+void HitOffline(CGameShip* pcObj, CGameShip* pcMissile) {
+  pcObj->SetAttacker(pcMissile->GetNetId());
+  g_cLog.Printf("::CollideMissile Offline collision");
+  pcMissile->m_bDead = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A75A0
@@ -3912,6 +3920,15 @@ void CAOAWorld::ProcessTurretGroupStatus(STurretGroupStatus* psMsg) {
   }
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: ~SSquadData
+// (0x4B1550) stands in front of SetSquadInfo, though VC6 writes it behind the
+// first function that destroys a squad, so one stood above. Made up: the rest.
+void ClearSquad(CAOAWorld* pcWorld, DWORD dwSquad) {
+  SSquadData sSquad;
+  sSquad.SetId(dwSquad);
+  pcWorld->GetSquadMgr()->UpdateSquad(&sSquad);
+}
+
 // FUNCTION: AOA_2_8_0 0x4B16E0
 // ?SetSquadInfo@CAOAWorld@@QAEXPAUSSquadInfo@@PAUSSquadInfoMember@@I@Z
 void CAOAWorld::SetSquadInfo(SSquadInfo* psInfo, SSquadInfoMember* psMembers,
@@ -4409,6 +4426,13 @@ static inline void SetSelfControls(CPlayer* pcSelf, DWORD dwBits) {
     pcSelf->m_pcNet->m_psSent->m_adwNext[UPDATE_CONTROLS] = 0u;
     g_pcComm->SetNextEvent(EVENT_UPDATE_POSITIONS);
   }
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: the ship types
+// "Mkulat" and "Kafic" stand here in .data. Made up: the rest.
+void AddGuards(CAOAWorld* pcWorld, const CVector& rvPos) {
+  pcWorld->AddAI("Mkulat", rvPos.x, rvPos.y, rvPos.z, NULL);
+  pcWorld->AddAI("Kafic", rvPos.x, rvPos.y, rvPos.z, NULL);
 }
 
 // FUNCTION: AOA_2_8_0 0x4B2C10

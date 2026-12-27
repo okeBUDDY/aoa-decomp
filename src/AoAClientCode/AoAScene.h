@@ -104,7 +104,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
   bool UpdateActiveEntityList();  // 0x44C090 (name from its log text)
   // inline in AoA_Scene.cpp: moves the view and the ships
   void UpdateShips(class CPlayer* pcSelf, class CGfxObj* pcGfxObj);
-  void ShowMessage(const char* pcText);  // 0x44EB70
+  void AddMessageText(const char* pcText);  // 0x44EB70
   void MessageFrom(int iFrom, class CTargetFilter* pcTarget,
                    const char* pcText);      // 0x44ECC0
   void AddEntity(SShipState* psState);       // 0x44EF80

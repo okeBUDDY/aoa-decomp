@@ -2308,6 +2308,10 @@ void CAOAComm::SendQuitToStation(CPlayer* pcObj, const char* pcCenter) {
     g_cLog.Printf("CAOAComm::SendQuitToStation bad pcObj");
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: the place of
+// atof among the exe's imports. Made up: the rest.
+float ReadInterval(const char* pcText) { return (float)atof(pcText); }
+
 // FUNCTION: AOA_2_8_0 0x48C4C0
 void CAOAComm::CancelAccount(SAccountInfo* pInfo) {
   if (pInfo != NULL && m_pcPeerAddr != NULL) {

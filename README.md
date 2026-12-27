@@ -5,9 +5,14 @@ The goal is C++ source that gives the same machine code as the shipped exe when 
 
 ## Status
 
-As of 2026-12-27: all 4,474 functions of the game match, 1,461,644 bytes, with their texts, numbers, jump tables, call targets and globals.
+As of 2026-12-27: all 4,474 functions of the game match, 1,461,631 bytes, with their texts, numbers, jump tables, call targets and globals.
 `tools/checkall.sh` gives the current numbers, `tools/reccmp_build.py` those of reccmp.
-The linked exe as a whole isn't identical yet: functions that nothing called, and that the linker dropped, still shift data and imports.
+The linked exe is the original byte for byte (`tools/samebytes.py`, sha256 809ecfc42c9b...). What does not come from our source:
+- The resources, which `tools/link.py` takes out of the original exe, and the build time that it writes into the header.
+- The order of the functions, which the linker gets as a list, as a linker script would give it: which of several equal functions
+  it keeps depends on functions that the original dropped without a trace (`tools/linkorder.py`).
+- Code and files that the game never uses are guesses where only traces of them are left (`docs/guesses.md`), among them 15 empty
+  files in `src/Unrecovered/`, of which the exe holds nothing but their number.
 
 Two functions keep `#pragma auto_inline(off)`, 0x4c7b00 and 0x4af420, with the reason beside them. The linked exe has been
 played side by side with the original without a real difference: station, flight, fights, flags, tutorial, terrain editor,
@@ -92,6 +97,7 @@ The folders are the original's own; asserts and log texts in the exe hold the pa
 - [docs/pch.md](docs/pch.md): include order and precompiled headers of the original
 - [docs/tools.md](docs/tools.md): all scripts, with reccmp and the permuter in detail
 - [docs/our-names.md](docs/our-names.md): names in the source that are ours
+- [docs/guesses.md](docs/guesses.md): functions that the game never calls and the linker dropped, written as guesses from their traces
 - [docs/BOOT.md](docs/BOOT.md) and [docs/AUTOLOGIN.md](docs/AUTOLOGIN.md): how the program starts, and how to start it quickly
 - `docs/versions/2.8.0/functions.txt`, `docs/versions/2.8.0/source_files.txt`, `docs/versions/2.8.0/library_functions.txt`: addresses of all functions, source files and library functions
 

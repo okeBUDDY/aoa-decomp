@@ -64,6 +64,7 @@ their own that are not in this repo ("RULES" below). Include order and precompil
 - A destructor that stores no vtable at its start was made by the compiler; one that does was written, even if empty.
 - The exception table counts the objects of a function, also those whose code has vanished. A state that is skipped in a constructor is a base or member whose own constructor was expanded.
 - `<memory>`, `<new>` and every STL header declare `operator delete` as `throw()`. In files that include one, the state stores around a `delete` are missing. So the exe shows which files did.
+- The clean-up code in the table names stack slots (`[ebp-10h]`) even where the object lives in registers. The slot counts the variables of the function and of everything expanded in it, so a function can match while its table shows a variable too many or too few in our text; `tools/check_eh.py` compares them. Seven tables showed that `CVarArray::Remove` uses one variable for both of its counts.
 - An early `return` in a function with a destructible local or parameter keeps the exception frame; with a single exit it can vanish.
 
 ## What the linker does

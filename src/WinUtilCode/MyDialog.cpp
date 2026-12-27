@@ -125,6 +125,15 @@ inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
   }
 }
 
+// GUESS: not in the exe, the linker dropped it. Known from: this file's name
+// stands in front of the texts of OnCtrlCommand, so an assert came first. Made
+// up: the rest.
+void SetListText(CListCtrl* pcListCtrl, int iItem, int iColumn,
+                 const char* pcText) {
+  AOA_ASSERT(pcListCtrl);
+  pcListCtrl->SetItemText(iItem, iColumn, pcText);
+}
+
 // Hands what a control reports to the listeners, by the class of its window.
 // FUNCTION: AOA_2_8_0 0x5672E0
 // ?OnCtrlCommand@CMyDialog@@QAE_NPAUHWND__@@II@Z

@@ -45,10 +45,11 @@ CDataFile::CDataFile(const char* pcPath, int iMode) {
   m_iMode = FILE_READ;
   m_cLine.Reserve(LINE_LEN);
   if (pcPath) {
+    int iResult;
     if (iMode & FILE_LOAD)
-      Load(pcPath, iMode);
+      iResult = Load(pcPath, iMode);
     else
-      Open(pcPath, iMode);
+      iResult = Open(pcPath, iMode);
   }
 }
 

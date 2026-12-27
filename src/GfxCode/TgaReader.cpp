@@ -3,6 +3,7 @@
 // D:\dv\aoa\Src\GfxCode\TgaReader.cpp).
 #include "TgaReader.hpp"
 #include "AoAAssert.hpp"
+#include "GfxObj.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
@@ -118,6 +119,13 @@ int CTgaInfo::Load(char*& rszTgaBuf, const char* pcFile) {
   AOA_ASSERT(rszTgaBuf);
   CopyPixels(rszTgaBuf, pcPixels);
   return m_iSize;
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: "Texture" and
+// "pcMat" of an assert stand behind this file's texts. Made up: the rest.
+void CheckTextureMat(CGfxObj* pcObj) {
+  CGfxMat* pcMat = pcObj->FindMat("Texture");
+  AOA_ASSERT(pcMat);
 }
 
 // emitted here from headers

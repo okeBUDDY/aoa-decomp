@@ -62,7 +62,7 @@
 #define RANGE_NEAR_EDGE_COLOR 0x74, 0x7C, 0xB9
 #define RANGE_NEAR_LINE_COLOR 0x29, 0x2C, 0x42
 #define RANGE_UNUSED_GREEN_COLOR 0xA2, 0xFA, 0xBB
-#define RESERVED_FLAGS 11u
+#define RESERVED_CHARS 11u
 #define BTN_LAMP_UP 6        // the lamp in a button, from its bottom
 #define RANGE_FAR_SIGN_UP 5  // the sign in the button, likewise
 
@@ -82,9 +82,9 @@ CRadarDisplay::CRadarDisplay() {
   SetFont(RADAR_FONT);
   GetFont()->SetBold(true);
   SetSizable(false, false);
-  m_abReserved.SetGrowBy(1u);
-  m_abReserved.SetSize(RESERVED_FLAGS);
-  m_abReserved.Fill(true);
+  m_acReserved.SetGrowBy(1u);
+  m_acReserved.SetSize(RESERVED_CHARS);
+  m_acReserved.Fill(1u);
   m_apcBtns.SetGrowBy(1u);
   m_apcBtns.SetSize(ceNumBtns);
   CStr cName(BTN_NAME_LEN);

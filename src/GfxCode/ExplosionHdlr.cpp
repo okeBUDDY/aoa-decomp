@@ -422,7 +422,8 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       for (i = 0u; i < cVertices.GetCount(); i++) {
         CVector vRel;
         vRel.SetDiff(cVertices.m_pacList[i].m_vPos, rvPos);
-        if (GetDot(vRel, vDir) < fDist) continue;
+        float fAlong = GetDot(vRel, vDir);
+        if (fAlong < fDist) continue;
         float fSide = GetDot(vRel, vSide);
         if (fSide > PIECE_WIDTH || fSide < -PIECE_WIDTH) continue;
         float fUp = GetDot(vRel, vUp);
@@ -432,7 +433,8 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         int iFace = 0;
         for (unsigned int j = 0u; j < uCount; j++) {
           SMeshFace& rsFace = cFaces.m_pacList[iFace];
-          if (rsFace.FindCorner(i) != FACE_NO_CORNER) {
+          int iCorner = rsFace.FindCorner(i);
+          if (iCorner != FACE_NO_CORNER) {
             cNewFaces.Add(rsFace);
             for (unsigned int k = 0u; k < TRIANGLE_CORNERS; k++)
               cIndices.Add((DWORD)rsFace.GetVertex(k));
@@ -450,7 +452,8 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
 
       // only the vertices that the piece uses
       CVarArray<SMeshVertex> cNewVertices(true);
-      cNewVertices.SetGrowBy(uNewFaces * TRIANGLE_CORNERS);
+      unsigned int uMaxVertices = uNewFaces * TRIANGLE_CORNERS;
+      cNewVertices.SetGrowBy(uMaxVertices);
       CVarArray<bool> cUsed(true);
       cUsed.SetSize(cIndices.m_uCount);
       cUsed.Fill(0u);

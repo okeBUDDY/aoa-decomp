@@ -93,7 +93,10 @@ class CDxMesh : public CGfxList,
     pwIndex[1] = rsFace.m_awVertex[1];
   }
   void RemoveMaterial() {
-    if (g_pcGfx && m_pcMat) g_pcGfx->m_pcMatMgr->Remove(m_pcMat);
+    if (g_pcGfx && m_pcMat) {
+      CDxMat* pcMat = m_pcMat;
+      g_pcGfx->m_pcMatMgr->Remove(pcMat);
+    }
   }
 
   // +0x000 CLifeLinker, +0x020 CDxTexView, +0x078 CGfxList, +0x0E0 CGfxNamed

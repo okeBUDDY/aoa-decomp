@@ -204,7 +204,7 @@
 #define KEYMAP_ROOM 0x20000u
 #define LOGIN_INFO_ROOM 0x20000u
 #pragma hdrstop
-#line 362 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
+#line 345 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
 
 extern HWND g_hResDlg;  // 0x5E3504
 
@@ -253,7 +253,7 @@ inline void CAOAScene::RecallKeymap(int iConfig) {
     cText.Format("Keymap[%d] Recalled.", iConfig);
   else
     cText.Format("Status (RecallKeymap) keymap[%d] not available.", iConfig);
-  ShowMessage(cText);
+  AddMessageText(cText);
 }
 
 // Frame statistics kept by the main window's obj (0x40B150).
@@ -297,7 +297,7 @@ static float s_fSeeRangeSq = s_fMaxRange * s_fMaxRange;  // not read anywhere
 // FUNCTION: AOA_2_8_0 0x449CD0
 // ?ShowSceneMessage@@YAXPBD@Z
 void ShowSceneMessage(const char* pcText) {
-  if (g_pcScene) g_pcScene->ShowMessage(pcText);
+  if (g_pcScene) g_pcScene->AddMessageText(pcText);
 }
 
 #define WAKEUP_TIMER 0x23434u  // number of the timer that keeps the scene going
@@ -319,6 +319,23 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime) {
   }
   g_pcComm->SendKeepAlive(0u, eAlive);
 }
+
+// GUESS: not in the exe, the linker dropped it. Known from: "m_pcTexture" of an
+// assert stands in front of the texts of the constructor. Made up: the rest.
+struct STextureHolder {
+  bool HasTexture();
+  CDxTex* m_pcTexture;
+};
+bool STextureHolder::HasTexture() {
+  AOA_ASSERT(m_pcTexture);
+  return m_pcTexture != NULL;
+}
+
+// GUESS: not in the exe, the linker dropped it. Known from: the exe's copies of
+// ~CDxDropList and of the destructors under it (0x449D80 to 0x44A6E0) stand
+// here, though nothing else in this file destroys a drop list. Made up: name
+// and use; with two lists VC6 calls the destructor instead of expanding it.
+void TryDropLists() { CDxDropList cFirst, cSecond; }
 
 // FUNCTION: AOA_2_8_0 0x44A730
 // ??0CAOAScene@@QAE@XZ
@@ -877,27 +894,27 @@ inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcGfxObj) {
   // say when it enters or leaves a zone
   if (pcSelf->m_bInSafeZone) {
     if (!m_bWasInSafeZone) {
-      ShowMessage("Entering Safe Zone");
+      AddMessageText("Entering Safe Zone");
       pcSelf->m_sState.m_dwControls &= ~CONTROL_FIRE;
       g_pcWorld->OnEnterSafeZone(pcSelf);
     }
     m_bWasInSafeZone = true;
   } else {
-    if (m_bWasInSafeZone) ShowMessage("Leaving Safe Zone");
+    if (m_bWasInSafeZone) AddMessageText("Leaving Safe Zone");
     m_bWasInSafeZone = false;
   }
   if (pcSelf->m_bInHeatZone) {
-    if (!m_bWasInHeatZone) ShowMessage("Entering Heat Zone!");
+    if (!m_bWasInHeatZone) AddMessageText("Entering Heat Zone!");
     m_bWasInHeatZone = true;
   } else {
-    if (m_bWasInHeatZone) ShowMessage("Leaving Heat Zone!");
+    if (m_bWasInHeatZone) AddMessageText("Leaving Heat Zone!");
     m_bWasInHeatZone = false;
   }
   if (pcSelf->m_bInRadiationZone) {
-    if (!m_bWasInRadiationZone) ShowMessage("Entering Radiation Zone!");
+    if (!m_bWasInRadiationZone) AddMessageText("Entering Radiation Zone!");
     m_bWasInRadiationZone = true;
   } else {
-    if (m_bWasInRadiationZone) ShowMessage("Leaving Radiation Zone!");
+    if (m_bWasInRadiationZone) AddMessageText("Leaving Radiation Zone!");
     m_bWasInRadiationZone = false;
   }
 
@@ -1574,7 +1591,7 @@ void CAOAScene::OnObjectDied(CGameShip* pcShip, bool bSelf) {
   if (!pcGfxObj || pcGfxObj->m_fRadius >= BIG_SHIP_RADIUS) return;
   CStr cText;
   cText.Format("Exploding (%s)", pcGfxObj->m_cName.Str());
-  ShowMessage(cText.m_pcStr);
+  AddMessageText(cText.m_pcStr);
   g_cLog.Printf("Exploding (%s)", pcGfxObj->m_cName.Str());
   if (pcShip->m_bMissile) {
     if (!pcShip->m_bHidden)
@@ -1625,9 +1642,11 @@ void CAOAScene::OnSelfSpectates(CGameShip* pcShip, bool bSelf) {
 // the exit code of the last message
 // SYNTHETIC: AOA_2_8_0 0x44ECA0
 // $E
+// VC6 sorts s_cLastMessage and its flag by a hash of this function's name, and
+// the exe's order rules out most names, but doesn't prove this one.
 // FUNCTION: AOA_2_8_0 0x44EB70
-// ?ShowMessage@CAOAScene@@QAEXPBD@Z
-void CAOAScene::ShowMessage(const char* pcText) {
+// ?AddMessageText@CAOAScene@@QAEXPBD@Z
+void CAOAScene::AddMessageText(const char* pcText) {
   static CStr s_cLastMessage((unsigned int)LINE_LEN);  // 0x5E3518
   if (!m_cEntries[TEXTWIN_MESSAGES].IsVisible()) {
     m_cEntries[TEXTWIN_MESSAGES].Clear();
@@ -1747,13 +1766,13 @@ void CAOAScene::SetMouseFlight(bool bOn) {
     m_bCursorMode =
         (m_pcKeyMgr->m_byModifiers & ~KEYMOD_EXTENDED) == KEYMOD_SHIFT;
     m_pcWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
-    ShowMessage("Switching to flight using mouse.");
+    AddMessageText("Switching to flight using mouse.");
   } else {
     m_bCursorMode = true;
     g_pcWorld->GetSelf()->m_sState.m_fTurnX = 0;
     g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
     g_pcWorld->SetSelfGunState(-1, false);
-    ShowMessage("Switching to flight using joystick.");
+    AddMessageText("Switching to flight using joystick.");
   }
 }
 
@@ -2583,7 +2602,7 @@ void CAOAScene::SetDefaultKeys() {
   m_pcKeyMgr->UseDefaults(false);
   m_pcKeyMgr->RestoreDefaults();
   g_cLog.Printf("Default keymap loaded successfully");
-  ShowMessage("Default keymap loaded.");
+  AddMessageText("Default keymap loaded.");
 }
 
 // Names the groups of actions and asks for the keys the scene acts on.
@@ -2751,7 +2770,7 @@ void CAOAScene::StoreShipSettings(int iConfig) {
     pcSystems->StoreConfig(iConfig);
     cText.Format("Store Ship Settings [%d: %s]", iConfig + 1,
                  pcSystems->GetNamedConfig(iConfig)->GetName().Str());
-    ShowMessage(cText.m_pcStr);
+    AddMessageText(cText.m_pcStr);
   }
   SaveShipSettings();
 }
@@ -2764,7 +2783,7 @@ bool CAOAScene::RecallShipSettings(int iConfig) {
     CStr cText(SCREEN_MESSAGE_LEN);
     if (pcSystems->RecallConfig(iConfig)) {
       cText.Format("Recall Ship Settings [%d]", iConfig + 1);
-      ShowMessage(cText.m_pcStr);
+      AddMessageText(cText.m_pcStr);
       if (m_pcShipSysWin != NULL) {
         m_pcShipSysWin->LinkToObject(g_pcWorld->GetSelf());
       }
@@ -2798,7 +2817,7 @@ bool CAOAScene::SaveShipSettings() {
     if (((filebuf*)cFile.ios::rdbuf())->fd() == -1) {
       g_cLog.Printf("ERROR unable to create output file");
       cPath += (" - ERROR creating file!");
-      ShowMessage(cPath);
+      AddMessageText(cPath);
       return false;
     }
     cFile.clear();
@@ -2835,7 +2854,7 @@ bool CAOAScene::LoadShipSettings() {
     RecallShipSettings(0);
     if (m_pcWeaponGroups) m_pcWeaponGroups->LinkToObject(g_pcWorld->GetSelf());
     cPath += (" - loaded.");
-    ShowMessage(cPath);
+    AddMessageText(cPath);
     return true;
   }
   g_cLog.Printf("Status (LoadShipSettings) Ship settings not available.");
@@ -2849,7 +2868,7 @@ void CAOAScene::SaveKeymap(int iConfig) {
   SaveKeymaps();
   CStr cText(SCREEN_MESSAGE_LEN);
   cText.Format("Keymap[%d] Saved.", iConfig);
-  ShowMessage(cText);
+  AddMessageText(cText);
 }
 
 // FUNCTION: AOA_2_8_0 0x453680
@@ -2940,7 +2959,7 @@ void CAOAScene::OnKeyDown(CKeyInfo* pcKey) {
     case ACTION_MENTOR:
       if (g_cLoginInfo.IsNewAccount() && g_cLoginInfo.IsOffline()) {
         if (!g_pcWorld->GetSelf()->m_bInSafeZone && !m_pcMentor->IsVisible())
-          ShowMessage("You must be in a Safe Zone to enter Mentor Mode");
+          AddMessageText("You must be in a Safe Zone to enter Mentor Mode");
         else {
           m_pcMentor->Show(!m_pcMentor->IsVisible());
           g_pcWorld->SetMentorMode(!m_pcMentor->IsVisible());
@@ -3261,7 +3280,7 @@ void CAOAScene::EndWakeupTimer() {
 // ?ShowServerLost@CAOAScene@@QAEXXZ
 void CAOAScene::ShowServerLost() {
   m_cEntries[TEXTWIN_MESSAGES].SetTimed(false, -1);
-  ShowMessage("Server Not Responding");
+  AddMessageText("Server Not Responding");
 }
 
 // FUNCTION: AOA_2_8_0 0x454D50
