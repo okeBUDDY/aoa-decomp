@@ -103,69 +103,56 @@ void CGfxTgtBracket::Update()
 #define IS_INSIDE(rcClip, iLeft, iTop, iRight, iBottom) \
     ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && (iBottom) <= (rcClip).bottom)
 
-// a "(" with its middle at pt
-static inline void DrawLeft(CDxSurface* pcSurface, POINT pt, DWORD dwColor)
-{
-    int i;
-    int x = pt.x;
-    int y = pt.y;
-    for (i = 5; i < 8; i++)
-        pcSurface->DrawHLine(x + i, y - i, 2, dwColor);
-    int x2 = x + 5;
-    pcSurface->DrawPixel(x2 - 1, y - 4, dwColor);
-    for (i = 0; i < 4; i++)
-        pcSurface->DrawHLine(x + i, y - i, 5 - i, dwColor);
-    for (i = 1; i < 4; i++)
-        pcSurface->DrawHLine(x + i, y + i, 5 - i, dwColor);
-    pcSurface->DrawPixel(x2 - 1, y + 4, dwColor);
-    for (i = 5; i < 8; i++)
-        pcSurface->DrawHLine(x + i, y + i, 2, dwColor);
-}
-
-// a ")" with its middle at x and the height of pt
-static inline void DrawRight(CDxSurface* pcSurface, int x, const POINT& pt, DWORD dwColor)
-{
-    int i;
-    int x2 = x - 4;
-    int y = pt.y;
-    for (i = 0; i < 3; i++)
-        pcSurface->DrawHLine(x2 - 1 - i, y - 5 - i, -2, dwColor);
-    pcSurface->DrawPixel(x2, y - 4, dwColor);
-    for (i = 0; i < 4; i++)
-        pcSurface->DrawHLine(x2, y - i, 5 - i, dwColor);
-    for (i = 1; i < 4; i++)
-        pcSurface->DrawHLine(x2, y + i, 5 - i, dwColor);
-    int y2 = y + 5;
-    pcSurface->DrawPixel(x2, y2 - 1, dwColor);
-    int y3 = y2;
-    int x3 = x2 - 1;
-    for (i = 3; i > 0; i--)
-    {
-        pcSurface->DrawHLine(x3, y3, -2, dwColor);
-        y3++;
-        x3--;
-    }
-}
-
 // FUNCTION: 0x50bd10 ?DrawSides@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
-// Near miss: two pairs of loads in the middle loops of the right half.
 void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
     SRect rc = m_rcSides;
-    int iCut = rc.GetHeight() / 2 - 7;
-    rc.top += iCut;
-    rc.bottom -= iCut;
+    int i = rc.GetHeight() / 2 - 7; // what is cut off, later the line of a bracket
+    rc.top += i;
+    rc.bottom -= i;
     rc.left -= 3;
     rc.right += 3;
     if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom))
     {
         DWORD dwColor = m_sTeam.m_dwPacked;
+
+        // a "(" with its middle at pt
         POINT pt;
         pt.x = rc.left;
         pt.y = m_ptCenter.y;
-        DrawLeft(pcSurface, pt, dwColor);
-        DrawRight(pcSurface, rc.right, m_ptCenter, dwColor);
+        for (i = 5; i < 8; i++)
+            pcSurface->DrawHLine(pt.x + i, pt.y - i, 2, dwColor);
+        int x2 = pt.x + 5;
+        pcSurface->DrawPixel(x2 - 1, pt.y - 4, dwColor);
+        for (i = 0; i < 4; i++)
+            pcSurface->DrawHLine(pt.x + i, pt.y - i, 5 - i, dwColor);
+        for (i = 1; i < 4; i++)
+            pcSurface->DrawHLine(pt.x + i, pt.y + i, 5 - i, dwColor);
+        pcSurface->DrawPixel(x2 - 1, pt.y + 4, dwColor);
+        for (i = 5; i < 8; i++)
+            pcSurface->DrawHLine(pt.x + i, pt.y + i, 2, dwColor);
+
+        // a ")" with its inner column at pt.x
+        pt.x = rc.right - 4;
+        pt.y = m_ptCenter.y;
+        for (i = 0; i < 3; i++)
+            pcSurface->DrawHLine(pt.x - 1 - i, pt.y - 5 - i, -2, dwColor);
+        pcSurface->DrawPixel(pt.x, pt.y - 4, dwColor);
+        for (i = 0; i < 4; i++)
+            pcSurface->DrawHLine(pt.x, pt.y - i, 5 - i, dwColor);
+        for (i = 1; i < 4; i++)
+            pcSurface->DrawHLine(pt.x, pt.y + i, 5 - i, dwColor);
+        int y2 = pt.y + 5;
+        pcSurface->DrawPixel(pt.x, y2 - 1, dwColor);
+        int y3 = y2;
+        int x3 = pt.x - 1;
+        for (int j = 0; j < 3; j++)
+        {
+            pcSurface->DrawHLine(x3, y3, -2, dwColor);
+            y3++;
+            x3--;
+        }
     }
 }
 
@@ -517,5 +504,16 @@ void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
     POINT pt;
     pt.x = rc.left + ((prcArea->right - prcArea->left - 8) >> 1);
     pt.y = prcArea->top + (prcArea->GetHeight() >> 1);
-    DrawLeft(pcSurface, pt, dwColor);
+    int i;
+    for (i = 5; i < 8; i++)
+        pcSurface->DrawHLine(pt.x + i, pt.y - i, 2, dwColor);
+    int x2 = pt.x + 5;
+    pcSurface->DrawPixel(x2 - 1, pt.y - 4, dwColor);
+    for (i = 0; i < 4; i++)
+        pcSurface->DrawHLine(pt.x + i, pt.y - i, 5 - i, dwColor);
+    for (i = 1; i < 4; i++)
+        pcSurface->DrawHLine(pt.x + i, pt.y + i, 5 - i, dwColor);
+    pcSurface->DrawPixel(x2 - 1, pt.y + 4, dwColor);
+    for (i = 5; i < 8; i++)
+        pcSurface->DrawHLine(pt.x + i, pt.y + i, 2, dwColor);
 }

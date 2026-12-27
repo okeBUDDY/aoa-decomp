@@ -360,9 +360,9 @@ bool CDxSmokeEmitter::Update(CDx7Api::SView* psView)
                                 vPush += GetDir(*pcShape) * GetKeyValue(GetKeys(*pcShape), 0.0f, 0.0f);
                     }
                 }
-                // nothing in the exe uses vPush, but the order of its sums shows that x and z were looked at
-                if (vPush.x != 0.0f || vPush.z != 0.0f)
-                    continue;
+                // the push's speed over the ground; nothing uses it. The order of the sums above shows that
+                // x and z were named here and y was not, but not what for.
+                fSpeed = (float)sqrt(vPush.x * vPush.x + vPush.z * vPush.z);
             }
             // close the gaps between them, or mark the ones that are too near
             int iCount = m_cParticles.GetCount();

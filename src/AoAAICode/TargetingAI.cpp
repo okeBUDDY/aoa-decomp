@@ -325,11 +325,6 @@ void CTargetingAI::AssignTargets()
     }
 }
 
-inline float LengthSq(float fX, float fY, float fZ)
-{
-    return fX * fX + fY * fY + fZ * fZ;
-}
-
 // makes a vector one long and returns its old length
 inline float Normalize(CVector& rvVec)
 {

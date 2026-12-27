@@ -931,13 +931,13 @@ void* CDxSurface::Lock(bool bWait, int iIndex, RECT* prc)
     return rcBuf.sDDSD.lpSurface;
 }
 
-// the original calls Unlock everywhere; keep /Ob2 from inlining it
-#pragma auto_inline(off)
 // FUNCTION: 0x54ace0
 void CDxSurface::Unlock(int iIndex, RECT* prc)
 {
     if (iIndex < 0)
+    {
         iIndex = m_uCurrent;
+    }
     SDxSurfaceBuffer& rcBuf = m_cSurfaceList[iIndex];
     IDirectDrawSurface7* piSurface = rcBuf.piDxSurface;
     if (!rcBuf.m_bLocked)
@@ -946,15 +946,16 @@ void CDxSurface::Unlock(int iIndex, RECT* prc)
         return;
     }
     if (m_bUnk94 && rcBuf.piDxSurfaceBkp && IsVideoMemory(iIndex))
+    {
         piSurface = rcBuf.piDxSurfaceBkp;
+    }
     HRESULT hr = piSurface->Unlock(prc);
-    if (hr)
+    if (hr != DD_OK)
     {
 #line 1213
         DxReportError(hr, "(Warning) Unlock", __FILE__, __LINE__);
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x54ad90 ?BlendRect@CDxSurface@@QAEJPAUtagRECT@@K@Z
 HRESULT CDxSurface::BlendRect(RECT* prc, DWORD dwColor)

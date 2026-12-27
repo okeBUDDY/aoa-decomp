@@ -126,6 +126,11 @@ public:
         m_bFading = false;
         m_bFadeOut = TRUE;
     }
+    SRect& GetTex() { return m_sTex; }
+    int GetVertex() { return m_sQuad.m_iVertex; }
+    void SetVertex(int iVertex) { m_sQuad.m_iVertex = iVertex; }
+    // makes the window as large as its image
+    void FitTex() { SetSize(m_sTex.GetWidth(), m_sTex.GetHeight()); }
 
     SRect m_sUnk134;                 // +0x134
     SRect m_sTex;                    // +0x144
@@ -138,6 +143,8 @@ public:
 struct SUserSize
 {
     void Set(int iWidth, int iHeight) { m_iWidth = iWidth; m_iHeight = iHeight; }
+    int GetWidth() { return m_iWidth; }
+    int GetHeight() { return m_iHeight; }
 
     int m_iWidth;
     int m_iHeight;
@@ -189,6 +196,11 @@ private:
     SUserColumn* FindColumn(const unsigned int& ruId) { return m_cColumns.GetItem(ruId); }
     SUserColumn* GetColumn(unsigned int uId) { return m_cColumns.GetItem(uId); }
     int  AddTableBodySeg();                         // 0x480220 (original name)
+    CUserPanel& GetPanel(int iPanel)
+    {
+        unsigned int uPanel = iPanel;
+        return m_cPanels[uPanel];
+    }
     void ShowColumn(int iColumn, bool bOn);         // 0x480630
     void Layout();                                  // 0x481000 places the texts
     void AdjustBodySize();                          // 0x4812e0 (original name)

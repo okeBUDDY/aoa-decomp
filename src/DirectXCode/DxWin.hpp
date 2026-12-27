@@ -272,7 +272,8 @@ public:
 
     bool         m_bFrame;              // +0x138 drawn as a frame
     SWinPoint    m_sFrameWidth;         // +0x13c
-    SWinPoint    m_sTexSize;            // +0x144
+    int          m_iTexWidth;           // +0x144
+    int          m_iTexHeight;          // +0x148
     SDxBtnState  m_asStates[DXBTN_STATES];  // +0x14c
     CDxFVFBlock* m_pcBlock;             // +0x1a0
     int          m_iBlock;              // +0x1a4

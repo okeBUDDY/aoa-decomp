@@ -1,4 +1,4 @@
-// 2D window base and button (original: D:\dv\aoa\src\GfxCode\WinBase.cpp).
+// 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp).
 #include "../AoAClientCode/StdAfx.h"
 #include "WinMgr.hpp"
 #include "GameWndMgr.hpp"
@@ -75,7 +75,6 @@ CGfxWin::CGfxWin(const char* pcName)
     m_cUnkF8.SetSimpleCopy(true);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511020 ??1CGfxWin@@UAE@XZ
 CGfxWin::~CGfxWin()
 {
@@ -87,9 +86,7 @@ CGfxWin::~CGfxWin()
         m_pcChildMgr = 0;
     }
 }
-#pragma auto_inline(on)
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511100 ?Attach@CGfxWin@@QAEXPAVIWinNotify@@@Z
 void CGfxWin::Attach(IWinNotify* pcNotify)
 {
@@ -100,7 +97,6 @@ void CGfxWin::Attach(IWinNotify* pcNotify)
             return;
     m_cNotify.Add(1, &pcNotify);
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x511240 ?Detach@CGfxWin@@QAEXPAVIWinNotify@@@Z
 void CGfxWin::Detach(IWinNotify* pcNotify)
@@ -130,7 +126,6 @@ void CGfxWin::AddChild(CGfxWin* pcWin, bool bOwnsWin)
     m_pcChildMgr->Add(pcWin, bOwnsWin);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511370 ?SetName@CGfxWin@@QAEXPBD@Z
 void CGfxWin::SetName(const char* pcName)
 {
@@ -141,7 +136,6 @@ void CGfxWin::SetName(const char* pcName)
             m_cNotify[i]->OnWinName(&m_sRef, &m_sRef.m_cName);
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x511400 ?SetMgr@CGfxWin@@QAEXPAVCWinMgr@@@Z
 void CGfxWin::SetMgr(CWinMgr* pcMgr)
@@ -324,7 +318,6 @@ void CGfxWin::SetCanActivate(bool bOn)
         Activate(false);
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x511c10 ?SetCanHover@CGfxWin@@QAEX_N@Z
 void CGfxWin::SetCanHover(bool bOn)
 {
@@ -332,7 +325,6 @@ void CGfxWin::SetCanHover(bool bOn)
     if (!bOn && m_bHover)
         SetHover(false);
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x511c40 ?SetAutoHide@CGfxWin@@QAEX_NH@Z
 void CGfxWin::SetAutoHide(bool bOn, int iShowFor)
@@ -456,7 +448,6 @@ void CGfxWin::RestoreState(bool bShowOnly)
     }
 }
 
-#pragma auto_inline(off)
 // Inline here only: the other files call it out of line.
 // FUNCTION: 0x512290 ?GetInnerScreenRect@CGfxWin@@QAEXPAUSRect@@@Z
 inline void CGfxWin::GetInnerScreenRect(SRect* psRect)
@@ -510,7 +501,6 @@ bool CGfxWin::HitTest(int iX, int iY)
     bool b = iY <= m_sScreen.bottom;
     return b;
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x5123d0 ?OnKey@CGfxWin@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWin::OnKey(CKeyMgr* pcKeyMgr)
@@ -639,99 +629,6 @@ void CGfxWin::BringToTop()
 {
     if (m_pcMgr)
         m_pcMgr->BringToTop(this);
-}
-
-// FUNCTION: 0x512bc0 ??0CWinBtn@@QAE@PBD@Z
-CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)
-{
-    if (pcName)
-        SetName(pcName);
-    m_uUnk110 = 0;
-    m_bPressed = 0;
-    m_bDragX = 0;
-    m_bDragY = 0;
-    m_bUnk5b2 = 0;
-    m_bUnk5b3 = 0;
-    m_bGrabCursor = 0;
-    Show(true);
-    SetCanHover(true);
-    m_iMode = 0;
-    m_dwUnk118 = 0;
-    m_dwUnk11c = 120;
-    m_cBtnNotify.SetSimpleCopy(true);
-}
-
-// FUNCTION: 0x512ca0 ??_GCWinBtn@@UAEPAXI@Z
-// FUNCTION: 0x512cc0 ??1CWinBtn@@UAE@XZ
-
-// FUNCTION: 0x512d30 ?SetMode@CWinBtn@@QAEXH@Z
-void CWinBtn::SetMode(int iMode)
-{
-    if (m_iMode != iMode)
-        m_iMode = iMode;
-}
-
-// Near miss: register choice (the button state in eax, ours edx).
-// FUNCTION: 0x512d50 ?OnMouse@CWinBtn@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
-CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse)
-{
-    CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
-    if (pcMouse->m_bChanged)
-    {
-        bool bInside = HitTest(pcMouse->GetX(), pcMouse->GetY());
-        if (m_iMode == 0)
-        {
-            if (pcHit && pcMouse->m_sButtons.m_bLeft == 1)
-            {
-                if (m_bPressed)
-                    return pcHit;
-                Press(true, bInside, true);
-                return pcHit;
-            }
-            Press(false, bInside, true);
-            SetHover(false);
-            return pcHit;
-        }
-        if (m_iMode == 1)
-            if (pcHit && pcMouse->m_sButtons.m_bLeft == 1)
-                Press(!m_bPressed, bInside, true);
-    }
-    return pcHit;
-}
-
-// FUNCTION: 0x512e10 ?Press@CWinBtn@@QAEX_N00@Z
-void CWinBtn::Press(bool bDown, bool bInside, bool bNotify)
-{
-    if (bDown)
-    {
-        if (!m_bPressed)
-        {
-            m_bPressed = 1;
-            OnPress(true, false);
-            if (bNotify)
-                for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
-                    m_cBtnNotify[i]->OnPress(this, true, false);
-        }
-    }
-    else if (m_bPressed)
-    {
-        m_bPressed = 0;
-        OnPress(false, bInside);
-        if (bNotify)
-            for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
-                m_cBtnNotify[i]->OnPress(this, false, bInside);
-    }
-}
-
-// FUNCTION: 0x512ed0 ?AddListener@CWinBtn@@QAEXPAVIWinBtnNotify@@PAVIWinNotify@@@Z
-void CWinBtn::AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify)
-{
-    if (pcNotify)
-        Attach(pcNotify);
-    for (unsigned int i = 0; i < m_cBtnNotify.GetCount(); i++)
-        if (m_cBtnNotify[i] == pcBtnNotify)
-            return;
-    m_cBtnNotify.Add(1, &pcBtnNotify);
 }
 
 // Compiled from headers in this file:

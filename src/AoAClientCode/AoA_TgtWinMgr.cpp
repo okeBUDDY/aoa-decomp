@@ -42,7 +42,6 @@ CTgtWinMgr::~CTgtWinMgr()
     DeleteWins();
 }
 
-// Near miss: one register in the loop that deletes the old windows.
 // FUNCTION: 0x41e260 ?Init@CTgtWinMgr@@QAEXIPAVCAoAGame@@PAVCArenaInfo@@@Z
 void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtInfo)
 {

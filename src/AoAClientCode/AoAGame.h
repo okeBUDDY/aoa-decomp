@@ -373,6 +373,7 @@ public:
         m_dwRateFrames = 0;
     }
     void Tick(DWORD dwNow);           // 0x40b150
+    DWORD GetDelta() const { return m_dwDelta; }
 
     DWORD m_dwTime;                   // +0x00
     DWORD m_dwDelta;                  // +0x04 since the last frame
@@ -792,6 +793,7 @@ public:
     SShipUnk328* GetUnk328() const { return m_psUnk328; }
     bool IsUnk222() const { return m_bUnk222; }
     bool IsUnk2d9() const { return m_bUnk2d9; }
+    bool IsUnk2d5() const { return m_bUnk2d5; }
     bool IsChaseTarget() const { return m_bChaseTarget; }
     CGameSelf* GetOwner() const { return m_pcOwner; }
 

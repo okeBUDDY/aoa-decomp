@@ -79,7 +79,6 @@ void CEntityListView::OnEvent14()
 
 // FUNCTION: 0x4c4310 ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
 // FUNCTION: 0x4c4340 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
-// 10 bytes off: ours restores ebx and ebp after the last call, not before it.
 // FUNCTION: 0x455d10 ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAV?$CClassLinker@VCAoAGame@@@@K@Z
 // FUNCTION: 0x455e00 ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
 // FUNCTION: 0x40e380 ?Unlink@?$CLinkedView@VCAoAGame@@@@UAEXK@Z
@@ -129,31 +128,38 @@ void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvA
     m_pvRemovalArg = pvArg;
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x4c3eb0 ?IsWanted@CSceneEntityList@@QAE_NPAVCGameShip@@@Z
 bool CSceneEntityList::IsWanted(CGameShip* pcShip)
 {
-    if (!pcShip || !pcShip->m_bUnk223)
+    if (pcShip == NULL || !pcShip->m_bUnk223)
         return false;
     bool bWanted = false;
     switch (pcShip->m_iUnk1d8)
     {
     case 1:
         if (m_bType1)
+        {
             bWanted = true;
+        }
         break;
     case 0:
     case 3:
         if (m_bSelfs && pcShip->m_bUnk1ec)
+        {
             bWanted = true;
+        }
         break;
     default:
         if (m_bOthers && (pcShip->Unknown3() || !pcShip->m_bUnk1ec))
+        {
             return true;
+        }
         break;
     }
-    if (bWanted && m_pFilter)
+    if (bWanted && m_pFilter != NULL)
+    {
         return m_pFilter(pcShip, m_pvFilterArg);
+    }
     return bWanted;
 }
 
@@ -162,14 +168,21 @@ void CSceneEntityList::Fill()
 {
     unsigned int i;
     for (i = 0; i < g_pGame->m_usLimit; i++)
-        Update(g_pGame->GetShip(i));
-    for (CGameShip* pcShip = g_pGame->m_pShips->m_pFirst; pcShip; pcShip = pcShip->m_pNext)
+    {
+        CGameShip* pcObj = g_pGame->GetShip(i);
+        Update(pcObj);
+    }
+    for (CGameShip* pcShip = g_pGame->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->GetNext())
+    {
         Update(pcShip);
+    }
     for (i = 0; i < g_pGame->m_ucGameType; i++)
-        Update(&g_pGame->m_acSelf[i]);
+    {
+        CGameShip* pcSelf = &g_pGame->m_acSelf[i];
+        Update(pcSelf);
+    }
 }
 
-#pragma auto_inline(on)
 // FUNCTION: 0x4c3ff0 ?Update@CSceneEntityList@@UAEXPAVCGameShip@@@Z
 void CSceneEntityList::Update(CGameShip* pcShip)
 {

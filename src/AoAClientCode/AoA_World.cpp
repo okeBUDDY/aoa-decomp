@@ -3,8 +3,6 @@
 #define LINKLIST_DEFINE_FIND
 #define LINKLIST_DEFINE_ADDID
 #include "StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x4b0860.
-#include "../UtilCode/Str.hpp"      // unused
 #include "AoAScene.h"
 #include "AoAGame.h"
 #include "../UtilCode/Random.hpp"
@@ -254,7 +252,6 @@ void CAoAGame::UpdateTimers()
     }
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x4b2460 ?Update4b2460@CAoAGame@@QAEXXZ
 void CAoAGame::Update4b2460()
 {
@@ -262,13 +259,16 @@ void CAoAGame::Update4b2460()
     {
         CMission* pcMission = m_cMissions.m_pList[i];
         int j;
-        for (j = 0; j < (int)pcMission->m_cGroups.m_uCount; j++)
+        for (j = 0; j < (int)pcMission->m_cGroups.GetCount(); j++)
+        {
             Update4b2740(pcMission, &pcMission->m_cGroups.m_pacList[j]);
-        for (j = 0; j < (int)pcMission->m_cShips.m_uCount; j++)
+        }
+        for (j = 0; j < (int)pcMission->m_cShips.GetCount(); j++)
+        {
             Update4b28f0(pcMission, pcMission->m_cShips.m_pacList[j]);
+        }
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x4a7b40 ?Update4a7b40@CAoAGame@@QAEXH@Z
 void CAoAGame::Update4a7b40(int iArg)
@@ -745,9 +745,8 @@ void CAoAGame::ObjectToTeam(SObjectTeam* pRequest)
     }
     if (m_pcGameRules->m_bActive && m_pcGameRules->HasTeam(pcTeam))
     {
-        // the original stores this flag to the stack before testing it
-        volatile bool bSelf = (pcObj->m_dwNetId & 0x80000000) ? true : false;
-        if (bSelf)
+        const bool& rbSelf = (pcObj->m_dwNetId & NETID_SELF) ? true : false;
+        if (rbSelf)
             m_pcGameRules->AddToTeam(pcTeam, pcObj);
     }
     pcObj->Fn49eea0(GetSelf()->m_pTeam);
@@ -1045,28 +1044,29 @@ void CAoAGame::SetAllAttitudesByTeam(CTeam* pcTeam)
     }
 }
 
-// The original calls it out of line (SpawnMentor).
-#pragma auto_inline(off)
 // FUNCTION: 0x4af590 ?OnEnterSafeZone@CAoAGame@@QAEXPAVCGameSelf@@@Z
 void CAoAGame::OnEnterSafeZone(CGameSelf* pcSelf)
 {
     for (unsigned short i = 0; i < m_usLimit; i++)
     {
         CGameShip* pcShip = GetShip(i);
-        if (pcShip->m_pcOwner == pcSelf && !pcShip->m_bUnk30e)
+        if (pcShip->m_pcOwner == pcSelf && pcShip->m_bUnk30e == false)
         {
             pcShip->m_bDead = true;
             if (m_bUnkddb00)
             {
                 for (BYTE j = 1; j < m_ucGameType; j++)
+                {
                     g_pClientComm->SendRemoveObject(j, i);
+                }
             }
             else
+            {
                 g_pClientComm->SendShipKilled(0, pcShip);
+            }
         }
     }
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x4b19a0 ?SetNewSquadLeader@CAoAGame@@QAEXPAUSNewSquadLeader@@@Z
 void CAoAGame::SetNewSquadLeader(SNewSquadLeader* psNewSquadLeader)
@@ -2332,8 +2332,8 @@ void CAoAGame::ReleaseShip(CGameShip* pcShip)
     m_pcAllies->RemoveObject((CGameSelf*)pcShip);
     FindNewTeamLeader(pcShip->m_pTeam, pcShip);
     m_pTeams->Remove(pcShip);
-    volatile bool bSelf = (pcShip->m_dwNetId & NETID_SELF) ? true : false;
-    if (bSelf)
+    const bool& rbSelf = (pcShip->m_dwNetId & NETID_SELF) ? true : false;
+    if (rbSelf)
         m_pcGameRules->Remove(pcShip);
     if (m_pcTracker)
         m_pcTracker->OnObjectGone(pcShip);
@@ -2498,8 +2498,6 @@ void CAoAGame::PickStartPos(CGameShip* pcShip)
     } while (bTaken);
 }
 
-// NEAR MISS: 48 of 512 bytes: the loop that moves the list items reads [ecx-4] behind its lea in the original.
-// Counting down before the item is moved comes nearest (3 lines, but the address in two steps); 600 forms tried.
 // FUNCTION: 0x4b1fa0 ?StartMission@CAoAGame@@QAEXPAVCMission@@@Z
 void CAoAGame::StartMission(CMission* pcMission)
 {

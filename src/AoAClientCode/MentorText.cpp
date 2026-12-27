@@ -761,7 +761,6 @@ void CMentorText::ShowMoreComm()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// near-miss: the exe reads the window's top again, where we know it is 0
 // FUNCTION: 0x46dd10 ?ShowPrivateChat@CMentorText@@QAEXXZ
 void CMentorText::ShowPrivateChat()
 {

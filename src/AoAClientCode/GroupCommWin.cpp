@@ -490,6 +490,7 @@ bool CPrivateChatWin::Unknown4()
     {
         // the frame of the scroll bar: its two ends, and the last pixels of the
         // upper one between them
+        SRect& rcPlace = m_rcBarPlace;
         POINT pt;
         SetPoint(pt, m_rcBarPlace.left, m_rcBarPlace.top);
         SRect rc = m_rcBar;
@@ -500,8 +501,7 @@ bool CPrivateChatWin::Unknown4()
         m_pcImgFrame->Blit(pcSurface, &pt, &rc);
         iPos = m_rcBarPlace.top;
         iPos += rc.GetHeight();
-        iLen = m_rcBarPlace.GetHeight();
-        iLen -= rc.GetHeight() << 1;
+        iLen = rcPlace.GetHeight() - (rc.GetHeight() << 1);
         int iEnd = m_rcFrame.right;
         for (i = iEnd - 9; i <= iEnd; i++)
             pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
@@ -554,7 +554,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
         CStr cName;
         if (iColumn == ceName)
         {
-            if (dwFlags & ceRowName)
+            if ((dwFlags & ceRowName) != 0)
             {
                 SGfxTableCell* psItem = m_cTable.CellAt(ceName, iRow);
 #line 687
@@ -567,7 +567,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
         }
         else if (iColumn == ceType)
         {
-            if (dwFlags & ceRowType)
+            if ((dwFlags & ceRowType) != 0)
             {
                 SGfxTableCell* psItem = m_cTable.CellAt(ceType, iRow);
                 DWORD dwMode = psItem->m_dwData;
@@ -578,7 +578,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
                 }
             }
         }
-        if (cTarget.m_dwFlags)
+        if (cTarget.m_dwFlags != 0)
             if (strcmp(cName.Str(), m_cText.Str()) != 0)
             {
                 CGfxChatWin* pcGenChatWin = (CGfxChatWin*)m_pcWinMgr->Find("Chat Window");

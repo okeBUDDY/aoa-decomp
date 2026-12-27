@@ -296,12 +296,6 @@ static inline CVector GetScaled(const CVector& rvFrom, float fScale)
     return vTo;
 }
 
-// the same product three times; where the sums begin decides the order of the exe's loads
-static inline float DotPlain(const CVector& rvA, const CVector& rvB)
-{
-    return rvA.x * rvB.x + rvA.z * rvB.z + rvA.y * rvB.y;
-}
-
 static inline float DotXz(const CVector& rvA, const CVector& rvB)
 {
     return (rvA.x * rvB.x + rvA.z * rvB.z) + rvA.y * rvB.y;

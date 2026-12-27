@@ -14,12 +14,6 @@
 #define LINE_FADE           200         // ms in which a line fades out
 #define TRAIL_BEHIND        10.0f       // the trail goes this far past its first point
 
-// the value at fX of the line through two points
-static inline float Interpolate(float fX, float fX1, float fY1, float fX2, float fY2)
-{
-    return ((fY2 - fY1) * fX - (fX1 * fY2 - fX2 * fY1)) / (fX2 - fX1);
-}
-
 // FUNCTION: 0x55de10 ??0CDxTrails@@QAE@XZ
 CDxTrails::CDxTrails()
 {

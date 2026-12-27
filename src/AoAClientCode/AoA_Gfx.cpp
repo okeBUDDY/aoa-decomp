@@ -2,8 +2,6 @@
 // 3D view of the game, its marks, texts and head-up display.
 #include "StdAfx.h"
 #include "../UtilCode/NoThrowDelete.hpp"
-// Not used here: the number of declarations decides the order of two reloads in 0x441fb0.
-#include "../UtilCode/XYZ.hpp"      // unused
 #include "../UtilCode/Timer.hpp"
 #include "AoAScene.h"
 #include "../UtilCode/AoAAssert.hpp"
@@ -30,7 +28,6 @@
 #include "../AoAIncludeCode/AoA_DispMgr.hpp"
 #include "../UtilCode/DataFile.hpp"
 #include "../DirectXCode/DxErrorString.hpp"
-#include "../AoAIncludeCode/aoa_sound.hpp"     // unused, for the number of declarations (0x441fb0)
 #include <math.h>
 #include <vector>
 
@@ -579,8 +576,6 @@ inline void GetAhead(const CFrame* pcFrame, CVector* pvAhead)
     pvAhead->NormalizeLen();
 }
 
-// Near miss: 19 of 1,052 lines. In the loop over the zones and behind DrawShipTexts the exe is one place
-// further in handing out eax, ecx and edx.
 inline CGameShipList* GetShips(CAoAGame* pcGame) { return pcGame->m_pShips; }
 inline bool IsInView(CGameShipLabel* pcGfxObj) { return pcGfxObj->m_bInView; }
 
@@ -957,7 +952,6 @@ inline int DistToAlpha(int iDist)
 inline CGameShip* GetShip(CGfxLinkItem* pcItem) { return pcItem->m_pcShip; }
 inline int GetWindow(CGfxLinkItem* pcItem) { return pcItem->m_iWindow; }
 
-// Near miss: 109 of 645 lines; ebx and edi trade places through the whole loop: pcItem and pcGfxObj weigh the same, and so do the two colours.
 // FUNCTION: 0x43c260 ?DrawShipTexts@CAoAGfx@@QAEXPAVCArenaInfo@@@Z
 void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
 {

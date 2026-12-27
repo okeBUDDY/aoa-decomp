@@ -315,11 +315,11 @@ void CShipSysMgrWin::Layout()
 // FUNCTION: 0x42fa60 ?Unknown4@CShipSysMgrWin@@UAE_NXZ
 bool CShipSysMgrWin::Unknown4()
 {
-    CShipSysMgrWin* pcThis = this;
     CGfxWinBase::Unknown4();
-    int iX = m_rcFrame.left + 36;
-    int iWidth = iX - m_rcFrame.left + 1;
-    m_pcSurface->DrawHLineRGBA(m_rcFrame.left + 2, 7, iWidth - 1, m_cColors[1].GetARGB());
+    SRect& rsFrame = m_rcFrame;
+    int iX = rsFrame.left + 36;
+    int iWidth = iX - rsFrame.left + 1;
+    m_pcSurface->DrawHLineRGBA(rsFrame.left + 2, 7, iWidth - 1, m_cColors[1].GetARGB());
     m_pcSurface->DrawHLineRGBA(m_rcFrame.left, 8, iWidth, m_cColors[1].GetARGB());
     iWidth = ((SRect&)m_rcFrame).GetWidth();
     m_pcSurface->DrawHLineRGBA(m_rcFrame.left, m_rcFrame.bottom - 1, iWidth, m_cColors[1].GetARGB());
@@ -333,14 +333,14 @@ bool CShipSysMgrWin::Unknown4()
     m_pcSurface->DrawVLineRGBA(iX, 2, 5, m_cColors[1].GetARGB());
     m_pcSurface->DrawVLineRGBA(iX + 1, 2, 5, m_cColors[1].GetARGB());
     HFONT hFont = m_pcTitleFont->GetHandle();
-    HDC hDC = pcThis->m_pcSurface->GetDC();
+    HDC hDC = m_pcSurface->GetDC();
     SetBkMode(hDC, TRANSPARENT);
     SelectObject(hDC, hFont);
     SetTextColor(hDC, m_cColors[3].GetRef() & 0xffffff);
     SetTextCharacterExtra(hDC, 1);
     TEXTMETRIC tm;
     GetTextMetrics(hDC, &tm);
-    if (IsStrEmpty(m_cText))
+    if (IsStrEmpty(GetText()))
         SetText("No Title");
     TextOut(hDC, iX + 10, 4 - tm.tmInternalLeading, m_cText.Str(), m_cText.GetLength());
     m_pcSurface->ReleaseDC(hDC);

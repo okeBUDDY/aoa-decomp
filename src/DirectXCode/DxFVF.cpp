@@ -516,8 +516,9 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CV
 
     unsigned int uColumns = cSegments.lx + 1;
     int uStride = m_uStride;
-    float* pfRow = (float*)&rcData[iFirst * uStride];
-    int uRow = uStride * uColumns;
+    DWORD* pdwRow = &rcData[iFirst * uStride];
+    float* pfRow = (float*)pdwRow;
+    int uRow = m_uStride * uColumns;
     int iRow;
     for (iRow = 0; iRow <= cSegments.ly; iRow++)
     {

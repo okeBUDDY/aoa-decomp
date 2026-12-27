@@ -75,15 +75,29 @@ enum ERequestKind
     REQUEST_SOLICITATION                // a player asks to join the own squad
 };
 
+// The squad of a request: a struct of its own around the name, which the copy
+// loop in MoveItem (0x4c7090) shows.
+struct SRequestSquad
+{
+    CStr m_cName;                       // +0x00
+};
+
+// The number and the kind of a request, also a struct of their own: only so does
+// CVarArray::Assign expand in GetRequestList (0x407470).
+struct SRequestId
+{
+    DWORD m_dwUnk24;                    // +0x00
+    DWORD m_dwUnk28;                    // +0x04 kind (ERequestKind)
+};
+
 struct SStationEntry
 {
     CStr  m_cStr0;                      // +0x00
     CStr  m_cStr0c;                     // +0x0c
-    CStr  m_cStr18;                     // +0x18
-    DWORD m_dwUnk24;                    // +0x24
-    DWORD m_dwUnk28;                    // +0x28 kind (ERequestKind)
+    SRequestSquad m_sSquad;             // +0x18
+    SRequestId m_sId;                   // +0x24
     const char* GetFrom() { return m_cStr0c.m_pcStr; }
-    const char* GetSquad() { return m_cStr18.m_pcStr; }
+    const char* GetSquad() { return m_sSquad.m_cName.m_pcStr; }
 };
 
 // Element of the list at +0xe4 (8 bytes).

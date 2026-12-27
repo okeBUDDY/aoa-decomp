@@ -575,18 +575,22 @@ void CGfxChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMg
     }
 }
 
-// Near miss: 64 lines, registers. The original reads m_cImages[1] and tests it somewhere at the end without effect; the
-// place of that test is a guess. pcFrame should lose its register between the top and the bottom corners.
 // FUNCTION: 0x4244e0 ?Unknown4@CGfxChatWin@@UAE_NXZ
 bool CGfxChatWin::Unknown4()
 {
-    CDxSurface* pcFrame = m_cImages[0];
-    CDxSurface* pcBack = m_cImages[1];
+    CDxSurface* pcTop = m_cImages.GetList()[0];
+    CDxSurface* pcBottom = m_cImages.GetList()[1];
     int iStep;
     if (m_bFocused)
-        iStep = (g_pTimer->m_dwNow - m_dwFocusAt) / m_dwStepTime;
+    {
+        DWORD dwTime = g_pTimer->m_dwNow - m_dwFocusAt;
+        iStep = dwTime / m_dwStepTime;
+    }
     else
-        iStep = m_iLastStep - (g_pTimer->m_dwNow - m_dwBlurAt) / m_dwStepTime;
+    {
+        DWORD dwTime = g_pTimer->m_dwNow - m_dwBlurAt;
+        iStep = m_iLastStep - dwTime / m_dwStepTime;
+    }
     if (iStep > m_iLastStep)
         iStep = m_iLastStep;
     if (iStep < m_iFirstStep)
@@ -606,36 +610,37 @@ bool CGfxChatWin::Unknown4()
         m_pcSurface->FillArea(0);
     }
 
-    if (pcFrame->m_bLocked && iStep >= m_iFirstStep && iStep <= m_iLastStep)
+    if (pcTop->m_bLocked && iStep >= m_iFirstStep && iStep <= m_iLastStep)
     {
         POINT pt;
         pt.x = 0;
         pt.y = 0;
-        pcFrame->Blit(m_pcSurface, &pt, &m_rcTopLeft);
+        pcTop->Blit(m_pcSurface, &pt, &m_rcTopLeft);
         pt.x = m_rcFrame.right - m_rcTopRight.GetRange();
         pt.y = 0;
-        pcFrame->Blit(m_pcSurface, &pt, &m_rcTopRight);
+        pcTop->Blit(m_pcSurface, &pt, &m_rcTopRight);
         m_rcBottomLeft.SetPos(m_rcBottomLeft.left, m_rcBottomLeft.GetHeight() * iStep);
         m_rcBottomRight.SetPos(m_rcBottomRight.left, m_rcBottomRight.GetHeight() * iStep);
-        int iY = m_rcFrame.bottom - m_rcBottomLeft.GetHeight();
+        int iHeight = m_rcBottomLeft.GetHeight();
+        int iY = m_rcFrame.bottom - iHeight;
         pt.x = 0;
         pt.y = iY;
-        pcFrame->Blit(m_pcSurface, &pt, &m_rcBottomLeft);
+        pcBottom->Blit(m_pcSurface, &pt, &m_rcBottomLeft);
         pt.x = m_rcFrame.right - m_rcBottomRight.GetRange();
         pt.y = iY;
-        pcFrame->Blit(m_pcSurface, &pt, &m_rcBottomRight);
+        pcBottom->Blit(m_pcSurface, &pt, &m_rcBottomRight);
 
         // the edges between the corners go on with the last pixels of the corners
         int i;
-        int iPos = m_rcTop.bottom + 1;
         int iLen = m_rcBottom.top - m_rcTop.bottom - 1;
+        int iPos = m_rcTop.bottom + 1;
         for (i = 0; i < 3; i++)
             m_pcSurface->DrawVLine(i, iPos, iLen, m_pcSurface->GetPixel(i, iPos - 1));
         i = m_rcFrame.right - 13;
         int iEnd = i + 13;
         for (; i < iEnd; i++)
             m_pcSurface->DrawVLine(i, iPos, iLen, m_pcSurface->GetPixel(i, iPos - 1));
-        iLen = m_rcWin.GetWidth() - pcFrame->GetSurfWidth();
+        iLen = m_rcWin.GetWidth() - pcTop->GetSurfWidth();
         if (iLen > 0)
         {
             for (i = m_rcTop.top + 1; i <= m_rcTop.bottom; i++)
@@ -661,8 +666,6 @@ bool CGfxChatWin::Unknown4()
     }
     else if (iStep <= m_iFirstStep)
         return true;
-    if (pcBack)
-        return false;
     return false;
 }
 

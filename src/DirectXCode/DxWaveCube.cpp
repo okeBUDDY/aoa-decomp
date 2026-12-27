@@ -18,18 +18,8 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ
     return (float)sqrt(fXX + fYY + fZZ);
 }
 
-inline void SetUV(SFVFUV& r, float f) { r.u = f; r.v = f; }
 inline void SetPair(SFVFUV& r, float u, float v) { r.u = u; r.v = v; }
 inline void SetPair(SDxTexSize& r, long u, long v) { r.lx = u; r.ly = v; }
-inline SGfxColor MakeCubeColor(BYTE ucAlpha)
-{
-    SGfxColor sColor;
-    sColor.m_ucRed = 0x0a;
-    sColor.m_ucGreen = 0x23;
-    sColor.m_ucBlue = 0x5d;
-    sColor.m_ucAlpha = ucAlpha;
-    return sColor;
-}
 
 // FUNCTION: 0x55ff40 ??0CDxWaveCube@@QAE@XZ
 CDxWaveCube::CDxWaveCube()

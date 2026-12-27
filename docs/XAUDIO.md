@@ -1,7 +1,7 @@
 # Xaudio SDK in AoAClient.exe
 
 The MP3 library linked into the exe is third-party code, the **Xaudio SDK 3.2.8c** of MpegTV: the static library `lib/static/mt/xaudio.lib`.
-All 34 objects that the exe takes from it are byte-identical to the SDK's, so nothing of it is decompiled.
+All 34 objects that the exe takes from it are byte-identical to the SDK's, so nothing of it is decompiled. `tools/link.py` links the library itself.
 
 - The library stands at 0x56DCC0–0x583F80, in one piece and in the library's order (control_win32.obj first, layerI.obj last).
 - memory.obj, fft.obj and event_forwarder.obj are in the library, but nothing needs them, so they are not in the exe.
@@ -20,7 +20,7 @@ It searches the exe for each object's code, addresses masked, and finds 34 of 37
 The SDK's license doesn't allow copies to be given to others, so none of its files are in this repo. The scripts take them from the zips in
 `toolchain/xaudio/` of the folder `library`:
 
-- `xasdk328c.zip`: the library, to compare with.
+- `xasdk328c.zip`: the library for `tools/link.py`.
 - `xasdk328.zip`: the headers and `lib/cpp/XaudioPlayer.cpp`/`.h`, which `tools/setup.sh` unpacks unchanged into `orig/xaudio`.
   `XAUDIO_SDK` can name another zip. `tools/check.py` puts that folder on the include path.
 

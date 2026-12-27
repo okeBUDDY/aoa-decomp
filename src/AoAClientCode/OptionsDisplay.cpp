@@ -226,24 +226,6 @@ void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
     }
 }
 
-// makes the vector one long, by way of GetLength
-inline void NormalizeBy(CVector& rvVec)
-{
-    float fLen = rvVec.GetLength();
-    rvVec.x /= fLen;
-    rvVec.y /= fLen;
-    rvVec.z /= fLen;
-}
-
-// the same with the squares added in the other order
-inline void NormalizeByZyx(CVector& rvVec)
-{
-    float fLen = (float)sqrt(rvVec.z * rvVec.z + rvVec.y * rvVec.y + rvVec.x * rvVec.x);
-    rvVec.x /= fLen;
-    rvVec.y /= fLen;
-    rvVec.z /= fLen;
-}
-
 inline CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
 {
     CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode = pcObj->m_cBoxes.GetNode(uIndex);

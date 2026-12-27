@@ -207,7 +207,10 @@ void CVarArray<T>::Remove(long lStart, long lEnd)
             m_uFree = 0;
             return;
         }
-        lStart = 0;
+        else
+        {
+            lStart = 0;
+        }
     }
     if (lEnd < (long)m_uCount - 1 && lEnd >= 0)
     {
@@ -251,12 +254,12 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)
         m_pacList = pacNewList;
     }
 
-    if (pcSrc != NULL)
+    if (pcSrc && uNum >= 1)
     {
         if (m_bSimpleCopy && uNum > 1)
             memcpy(m_pacList + m_uCount, pcSrc, uNum * sizeof(T));
-        else
-            for (unsigned int i = 0; i < uNum; i++)
+        else if (uNum >= 1)
+            for (unsigned int i = 0; uNum > i; i++)
                 m_pacList[m_uCount + i] = pcSrc[i];
     }
 

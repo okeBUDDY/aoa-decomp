@@ -199,7 +199,6 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
     delete [] pcNames;
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x5697c0
 void CLogFile::SetFlags(int iFlags)
 {
@@ -210,20 +209,30 @@ void CLogFile::SetFlags(int iFlags)
     m_bMillisec = false;
     m_bNewHeader = false;
     if ((iFlags & LOG_OVERWRITE) == LOG_OVERWRITE)
+    {
         m_bOverwrite = true;
+    }
     if ((iFlags & LOG_FLAG_02) == LOG_FLAG_02)
+    {
         m_bFlag02 = true;
+    }
     if ((iFlags & LOG_DISABLED) == LOG_DISABLED)
+    {
         m_bEnabled = false;
+    }
     if ((iFlags & LOG_MILLISEC) == LOG_MILLISEC)
+    {
         m_bMillisec = true;
+    }
     if ((iFlags & LOG_NOTIME) == LOG_NOTIME)
+    {
         m_bTimestamp = false;
+    }
     if ((iFlags & LOG_NEWHEADER) == LOG_NEWHEADER)
+    {
         m_bNewHeader = true;
+    }
 }
-
-#pragma auto_inline(on)
 
 // FUNCTION: 0x569830
 void CLogFile::Close()

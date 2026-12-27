@@ -27,13 +27,6 @@
 #define MAX_DRAW_DIST       12000.0f
 #define MIN_HIT_COS         0.6246950626373291f
 
-// the value at x of the line through two points
-template <class T>
-inline T Interpolate(T x, T x1, T y1, T x2, T y2)
-{
-    return ((y2 - y1) * x - (x1 * y2 - x2 * y1)) / (x2 - x1);
-}
-
 // one axis of a frame
 inline void GetAxis(CVector* pvAxis, const D3DVECTOR& rvVec)
 {
@@ -177,7 +170,6 @@ void CDxShotHit::SetTarget(CDx3DSurface* pcTarget)
 }
 
 // FUNCTION: 0x53faa0 ?OnHit@CDxShotHit@@UAEXKPAVCGfxItemBase@@PAVCGunshot@@PAUSGfxHit@@@Z
-// Near miss: two registers in the first lines: this in edi, the mesh in ebx.
 void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit* psHit)
 {
     float fEdgeDist = pcItem->m_fEdgeDist;

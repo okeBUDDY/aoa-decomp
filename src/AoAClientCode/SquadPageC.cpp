@@ -84,7 +84,7 @@ BOOL CSquadPageC::OnInitDialog()
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        sItem.lParam = cList.m_pacList[i].m_sId.m_dwUnk24;
         CStr cText;
         cText = cList.m_pacList[i].m_cStr0;
         sItem.pszText = cText.GetBuffer();
@@ -140,20 +140,20 @@ void CSquadPageC::OnCommand44f()
     DWORD dwId = sItem.lParam;
     for (unsigned int j = 0; j < cList.m_uCount; j++)
     {
-        if (cList.m_pacList[j].m_dwUnk24 == dwId)
+        if (cList.m_pacList[j].m_sId.m_dwUnk24 == dwId)
         {
-            switch (cList.m_pacList[j].m_dwUnk28)
+            switch (cList.m_pacList[j].m_sId.m_dwUnk28)
             {
             case REQUEST_NOTE:
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             case REQUEST_INVITATION:
                 m_pcSquadMgr->AcceptInvitation(g_cLoginInfo.m_cName.Str(), cList.m_pacList[j].GetFrom());
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             case REQUEST_SOLICITATION:
                 m_pcSquadMgr->AcceptInvitationB(cList.m_pacList[j].GetFrom(), cList.m_pacList[j].GetSquad());
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             }
         }
@@ -167,7 +167,7 @@ void CSquadPageC::OnCommand44f()
         sItem.iItem = i;
         sItem.iSubItem = 0;
         // The original stores the answered item's id in every row.
-        sItem.lParam = cList.m_pacList[iItem].m_dwUnk24;
+        sItem.lParam = cList.m_pacList[iItem].m_sId.m_dwUnk24;
         CStr cText;
         cText = cList.m_pacList[i].m_cStr0;
         sItem.pszText = cText.GetBuffer();
@@ -192,20 +192,20 @@ void CSquadPageC::OnCommand450()
     DWORD dwId = sItem.lParam;
     for (unsigned int j = 0; j < cList.m_uCount; j++)
     {
-        if (cList.m_pacList[j].m_dwUnk24 == dwId)
+        if (cList.m_pacList[j].m_sId.m_dwUnk24 == dwId)
         {
-            switch (cList.m_pacList[j].m_dwUnk28)
+            switch (cList.m_pacList[j].m_sId.m_dwUnk28)
             {
             case REQUEST_NOTE:
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             case REQUEST_INVITATION:
                 m_pcSquadMgr->DenyAllInvites(g_cLoginInfo.m_cName.Str(), cList.m_pacList[j].GetFrom());
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             case REQUEST_SOLICITATION:
                 m_pcSquadMgr->DenySolicitation(cList.m_pacList[j].GetFrom(), cList.m_pacList[j].GetSquad());
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_dwUnk24);
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[j].m_sId.m_dwUnk24);
                 break;
             }
         }
@@ -218,7 +218,7 @@ void CSquadPageC::OnCommand450()
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        sItem.lParam = cList.m_pacList[i].m_sId.m_dwUnk24;
         CStr cText;
         cText = cList.m_pacList[i].m_cStr0;
         sItem.pszText = cText.GetBuffer();
@@ -252,8 +252,8 @@ void CSquadPageC::OnCommand453()
     {
         for (unsigned int k = 0; k < cList.m_uCount; k++)
         {
-            if (cList.m_pacList[k].m_dwUnk24 == cIds.m_pacList[j])
-                m_pcSquadMgr->RemoveRequest(cList.m_pacList[k].m_dwUnk24);
+            if (cList.m_pacList[k].m_sId.m_dwUnk24 == cIds.m_pacList[j])
+                m_pcSquadMgr->RemoveRequest(cList.m_pacList[k].m_sId.m_dwUnk24);
         }
     }
     ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
@@ -264,7 +264,7 @@ void CSquadPageC::OnCommand453()
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        sItem.lParam = cList.m_pacList[i].m_sId.m_dwUnk24;
         CStr cText;
         cText = cList.m_pacList[i].m_cStr0;
         sItem.pszText = cText.GetBuffer();
@@ -300,7 +300,7 @@ void CSquadPageC::SquadEvent13()
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = cList.m_pacList[i].m_dwUnk24;
+        sItem.lParam = cList.m_pacList[i].m_sId.m_dwUnk24;
         CStr cText;
         cText = cList.m_pacList[i].m_cStr0;
         sItem.pszText = cText.GetBuffer();
@@ -359,7 +359,7 @@ void CSquadPageC::OnCommand451()
     ::SendMessage(hList, LVM_DELETEALLITEMS, 0, 0);
     CVarArray<SStationEntry> cList = m_pcSquadMgr->GetRequestList();
     for (unsigned int i = 0; i < cList.m_uCount; i++)
-        m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_dwUnk24);
+        m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_sId.m_dwUnk24);
 }
 
 // FUNCTION: 0x406690

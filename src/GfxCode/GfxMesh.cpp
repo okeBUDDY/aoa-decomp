@@ -4,8 +4,6 @@
 #include "../UtilCode/AoAAssert.hpp"
 #include "../UtilCode/DataStream.hpp"
 #include "GfxMesh.hpp"
-// Not used here: the number of declarations decides the inlining and registers in 0x4fea70.
-#include "../UtilCode/Compress.hpp"      // unused
 
 // Mark and version of the stored form (placeholder names).
 #define GFXMESH_DATAID      0x3492da7a
@@ -669,11 +667,6 @@ static inline float DotOf(const CVector& rvA, const CVector& rvB)
 }
 
 // FUNCTION: 0x5009d0 ?SetDiff@CVector@@QAEXABV1@0@Z
-// DotOf with every product in brackets
-static inline float DotOfParts(const CVector& rvA, const CVector& rvB)
-{
-    return ((rvA.x * rvB.x) + (rvA.y * rvB.y)) + (rvA.z * rvB.z);
-}
 
 // DotOf with the terms added in another order
 static inline float DotXZY(const CVector& rvA, const CVector& rvB)

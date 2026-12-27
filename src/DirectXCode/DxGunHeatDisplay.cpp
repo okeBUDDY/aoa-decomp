@@ -211,25 +211,30 @@ void CDxGunHeat::Build()
     }
 }
 
+// a point of a quarter circle
+static inline CVector& GetPoint(CVarArray<CVector>& rcEdge, int iPoint)
+{
+    unsigned int uPoint = iPoint;
+    return rcEdge[uPoint];
+}
+
 // FUNCTION: 0x530b60 ?SetPos@CDxGunHeat@@QAEXMM@Z
-// pcThis makes no code of its own; it only moves the compiler's numbering, which settles one address sum in the last loop.
 void CDxGunHeat::SetPos(float fX, float fY)
 {
-    CDxGunHeat* pcThis = this;
-    if (fX == m_vPos.x && fY == pcThis->m_vPos.y)
+    if (fX == m_vPos.x && fY == m_vPos.y)
         return;
     m_vPos.Set(fX, fY, 0.0f);
-    if (pcThis->m_dwText && g_pDx7Api)
+    if (m_dwText && g_pDx7Api)
     {
         POINT ptText;
         ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
-        ptText.y = (int)pcThis->m_vPos.y - 4;
-        g_pDx7Api->m_pTextMgr->PlaceText(0, pcThis->m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
+        ptText.y = (int)m_vPos.y - 4;
+        g_pDx7Api->m_pTextMgr->PlaceText(0, m_dwText, NULL, 0x963c7ace, TEXT_FLAGS, &ptText, false, 0);
     }
 
     float* pfDisc = m_cDisc.GetVertex(0);
     WORD wDiscSkip = m_cDisc.GetStride() - 2;
-    WORD wRingSkip = pcThis->m_cRing.GetStride() - 2;
+    WORD wRingSkip = m_cRing.GetStride() - 2;
     WORD wQuarter = m_iSegments >> 2;
 
     float* pfRing = m_cRing.GetVertex(0);
@@ -239,30 +244,31 @@ void CDxGunHeat::SetPos(float fX, float fY)
     pf += wSkip + 1
 
     int i;
-    PUT_POINT(pfDisc, wDiscSkip, m_vPos.x, pcThis->m_vPos.y);
+    CVector& rvCenter = m_vPos;
+    PUT_POINT(pfDisc, wDiscSkip, rvCenter.x, rvCenter.y);
     for (i = 0; i < wQuarter; i++)
     {
-        PUT_POINT(pfRing, wRingSkip, pcThis->m_vPos.x - m_cOuterEdge[i].x, m_vPos.y - pcThis->m_cOuterEdge[i].y);
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cInnerEdge[i].x, m_vPos.y - m_cInnerEdge[i].y);
-        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - m_cDiscEdge[i].x, m_vPos.y - m_cDiscEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - GetPoint(m_cOuterEdge, i).x, m_vPos.y - GetPoint(m_cOuterEdge, i).y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - GetPoint(m_cInnerEdge, i).x, m_vPos.y - GetPoint(m_cInnerEdge, i).y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - GetPoint(m_cDiscEdge, i).x, m_vPos.y - GetPoint(m_cDiscEdge, i).y);
     }
     for (i = wQuarter; i > 0; i--)
     {
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cOuterEdge[i].x, m_vPos.y + m_cOuterEdge[i].y);
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x - m_cInnerEdge[i].x, m_vPos.y + m_cInnerEdge[i].y);
-        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - m_cDiscEdge[i].x, m_vPos.y + m_cDiscEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - GetPoint(m_cOuterEdge, i).x, m_vPos.y + GetPoint(m_cOuterEdge, i).y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x - GetPoint(m_cInnerEdge, i).x, m_vPos.y + GetPoint(m_cInnerEdge, i).y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x - GetPoint(m_cDiscEdge, i).x, m_vPos.y + GetPoint(m_cDiscEdge, i).y);
     }
     for (i = 0; i < wQuarter; i++)
     {
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cOuterEdge[i].x, m_vPos.y + m_cOuterEdge[i].y);
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cInnerEdge[i].x, m_vPos.y + m_cInnerEdge[i].y);
-        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + m_cDiscEdge[i].x, m_vPos.y + m_cDiscEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + GetPoint(m_cOuterEdge, i).x, m_vPos.y + GetPoint(m_cOuterEdge, i).y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + GetPoint(m_cInnerEdge, i).x, m_vPos.y + GetPoint(m_cInnerEdge, i).y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + GetPoint(m_cDiscEdge, i).x, m_vPos.y + GetPoint(m_cDiscEdge, i).y);
     }
     for (i = wQuarter; i > 0; i--)
     {
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cOuterEdge[i].x, m_vPos.y - m_cOuterEdge[i].y);
-        PUT_POINT(pfRing, wRingSkip, m_vPos.x + m_cInnerEdge[i].x, m_vPos.y - m_cInnerEdge[i].y);
-        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + m_cDiscEdge[i].x, m_vPos.y - m_cDiscEdge[i].y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + GetPoint(m_cOuterEdge, i).x, m_vPos.y - GetPoint(m_cOuterEdge, i).y);
+        PUT_POINT(pfRing, wRingSkip, m_vPos.x + GetPoint(m_cInnerEdge, i).x, m_vPos.y - GetPoint(m_cInnerEdge, i).y);
+        PUT_POINT(pfDisc, wDiscSkip, m_vPos.x + GetPoint(m_cDiscEdge, i).x, m_vPos.y - GetPoint(m_cDiscEdge, i).y);
     }
     // the last points close the circles
     float fRadius = GetRadius();

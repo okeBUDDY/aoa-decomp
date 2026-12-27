@@ -655,20 +655,19 @@ void CGameListenerList::RemoveRequest(DWORD dwId)
 {
     g_pClientComm->SendRemoveRequest(dwId);
     for (unsigned int i = 0; i < m_cRequests.GetCount(); i++)
-        if (m_cRequests[i].m_dwUnk24 == dwId)
+        if (m_cRequests[i].m_sId.m_dwUnk24 == dwId)
             m_cRequests.Remove(i, i);
 }
 
 // FUNCTION: 0x4c7090 ?AddMessage@CGameListenerList@@QAEXPAUSSquadMessage@@@Z
-// Near miss: registers only; in MoveItem's first loop the byte offset lives in ebx and the count on the stack.
 void CGameListenerList::AddMessage(SSquadMessage* pMsg)
 {
     SStationEntry sEntry;
     sEntry.m_cStr0 = pMsg->m_acText;
     sEntry.m_cStr0c = pMsg->m_acArgA;
-    sEntry.m_cStr18 = pMsg->m_acArgB;
-    sEntry.m_dwUnk24 = pMsg->m_dwId;
-    sEntry.m_dwUnk28 = pMsg->m_byType;
+    sEntry.m_sSquad.m_cName = pMsg->m_acArgB;
+    sEntry.m_sId.m_dwUnk24 = pMsg->m_dwId;
+    sEntry.m_sId.m_dwUnk28 = pMsg->m_byType;
     unsigned int uNew = m_cRequests.Add(sEntry);
     m_cRequests.MoveItem(uNew, 0);
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)

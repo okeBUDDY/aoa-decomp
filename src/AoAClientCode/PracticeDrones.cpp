@@ -13,7 +13,6 @@ CPracticeDrones::CPracticeDrones()
     m_dwUnk38 = 0;
 }
 
-// NEAR MISS: the original calls Remove(-1, -1) for m_cDrones, we expand it.
 // FUNCTION: 0x485840 ??1CPracticeDrones@@UAE@XZ
 CPracticeDrones::~CPracticeDrones()
 {

@@ -72,19 +72,6 @@ void CCollisions::OnObjectGone(CGameShip* pcShip)
 #define LINK_ITEM_SYSTEM    0x51870004  // from a model item to its system
 #define LINK_SYSTEM_ITEM    0x51870005  // and back
 
-// a direction; its squares are added up in another order than in CVector::Normalize
-struct CDirVector : public CVector
-{
-    float MakeUnit()
-    {
-        float fLen = (float)sqrt((float)(y * y) + x * x + z * z);
-        x /= fLen;
-        y /= fLen;
-        z /= fLen;
-        return fLen;
-    }
-};
-
 static inline void MoveBack(CVector& rvPos, const CVector& rvWay)
 {
     rvPos.x -= rvWay.x;
@@ -92,9 +79,6 @@ static inline void MoveBack(CVector& rvPos, const CVector& rvWay)
     rvPos.z -= rvWay.z;
 }
 
-// NEAR MISS: the same instructions, five of them elsewhere: the frame time is loaded later in the exe, because it goes to eax
-// (ecx here): it, or fRadius, was a variable for the compiler there and not a temporary. The address of cTest is loaded one
-// place later, too. The accessor g_cFrameStats.GetDelta() gives eax, but then pcGfx and pcOther change registers.
 // FUNCTION: 0x4b6080 ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update()
 {
@@ -121,7 +105,7 @@ void CCollisions::Update()
                 continue;
             g_pGame->Update4a5bc0((CGameSelf*)pcObj);
         }
-        if (pcObj->m_bChaseTarget || pcObj->m_bInSafeZone)
+        if (pcObj->IsChaseTarget() || pcObj->m_bInSafeZone)
             continue;
         for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode(); pcNode2; pcNode2 = pcNode2->GetNext())
         {
@@ -129,7 +113,7 @@ void CCollisions::Update()
             CGfxObj* pcOtherGfx = (CGfxObj*)pcOther->m_pLabel;
             if (!pcOtherGfx || !pcOtherGfx->m_bViewed || !pcOtherGfx->IsDrawn())
                 continue;
-            if (pcOther == pcObj || pcOther == pcSelf || !pcOther->m_bUnk2d9 || !pcOther->m_bUnk2d5)
+            if (pcOther == pcObj || pcOther == pcSelf || !pcOther->IsUnk2d9() || !pcOther->IsUnk2d5())
                 continue;
             float fDist = pcOtherGfx->GetPos().GetDistance(pcGfx->GetPos());
             float fBoth = pcGfx->GetRadius() + pcOtherGfx->GetRadius();
@@ -150,18 +134,24 @@ void CCollisions::Update()
                     CollideWithFlag(pcObj, pcOther);
                 break;
             case 9:
+                if (bSelf)
+                    CollideWithCaptureFlag(pcObj, pcOther);
+                break;
             case 10:
                 if (bSelf)
                     CollideWithCaptureFlag(pcObj, pcOther);
                 break;
             default:
-                if (pcOther->m_pcOwner == pcObj)
+                if (pcOther->GetOwner() == pcObj)
                     break;
                 CObjectSystems* pcSystems = pcOther->m_pcSystems;
                 if (pcSystems->m_iObjClass == OBJCLASS_UNK5002)
                 {
+                    const CVector& rvPos = pcGfx->GetWorldPosRef();
                     CVector vPos;
-                    vPos = pcGfx->GetWorldPosRef();
+                    vPos.x = rvPos.x;
+                    vPos.y = rvPos.y;
+                    vPos.z = rvPos.z;
                     float fRadius = pcGfx->m_fRadius;
                     CGfxHitTest cTest;
                     cTest.SetUnk0c1(true);
@@ -173,10 +163,10 @@ void CCollisions::Update()
                         if (pcItem && pcSystem->m_fLevel > 0.0f)
                         {
                             const CVector& rvShield = pcItem->GetWorldPosRef();
-                            CDirVector vDir;
+                            CVector vDir;
                             vDir.SetDiff(rvShield, vPos);
-                            vDir.MakeUnit();
-                            float fBack = 10.0f + sqrtf(pcGfx->GetVelocity().GetLengthSq()) * (g_cFrameStats.m_dwDelta * 0.001f);
+                            vDir.Normalize();
+                            float fBack = 10.0f + sqrtf(pcGfx->GetVelocity().GetLengthSq()) * (g_cFrameStats.GetDelta() * 0.001f);
                             MoveBack(vPos, vDir * fBack);
                             if (pcItem->HitTest(vPos, vDir, fBack + fRadius, &cTest))
                             {
@@ -202,8 +192,6 @@ void CCollisions::Update()
     }
 }
 
-// NEAR MISS: the exe calls GetLengthSq for vDir, and has pcObj in ebp and its model in ebx (here
-// the other way round).
 // Makes a vector one long, unless it has no length, and returns the old length.
 static inline float NormalizeVec(CVector& rvVec)
 {

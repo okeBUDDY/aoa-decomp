@@ -65,14 +65,18 @@ extern SFlightInput g_sFlightInput;      // 0x5e3904
 
 extern bool g_bLoginCheck1;            // 0x5e34d1
 
+inline CGfxTxtWin& CAoAScene::GetEntry(int iEntry)
+{
+    return m_cEntries[iEntry];
+}
+
 // FUNCTION: 0x44fdb0 ?Initialize@CAoAScene@@QAE_NXZ
 bool CAoAScene::Initialize()
 {
     g_cLog.Printf("ENTER [CAOAScene::Initialize]");
     m_cVersion.Format("Ace of Angels v%d.%d.%d\n", g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
-    CAoAScene* pcThis = this;
-    pcThis->m_rcVersion.SetPos(pcThis->m_pcGfx->m_uWidth - 201, pcThis->m_pcGfx->GetHeight() - pcThis->m_pcGfx->GetAppFont()->GetSize());
-    pcThis->m_rcVersion.SetSize(200, pcThis->m_pcGfx->GetAppFont()->GetSize());
+    m_rcVersion.SetPos(m_pcGfx->m_uWidth - 201, m_pcGfx->GetHeight() - m_pcGfx->GetAppFont()->GetSize());
+    m_rcVersion.SetSize(200, m_pcGfx->GetAppFont()->GetSize());
     if (m_pcSquadList)
         g_pGame->GetListenerList()->AddListener(m_pcSquadList);
     for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
@@ -91,37 +95,37 @@ bool CAoAScene::Initialize()
     m_cInput.m_sSideY = pcRadar->m_ptSide.y;
     m_pcRefresh->Show();
 
-    m_cEntries[3].SetText("Ahmed Info Win");
-    m_cEntries[3].SetUnk14c(1);
-    m_cEntries[3].SetTextColor(SGfxColor(0x40, 0x7f, 0xaf, 0xff));
-    m_cEntries[3].ClearBackColor();
-    m_cEntries[3].SetFont("Verdana", 8, 5);
-    m_cEntries[3].SetUnk12c1(false);
-    m_cEntries[3].SetBorder(1, 1, &SGfxColor(0xff, 0, 0, 0xff));
-    m_cEntries[3].Hide();
-    m_cEntries[3].SetScreenPos(300, 200, true);
-    m_cEntries[3].SetSize(200, 80, true);
-    m_cEntries[3].SetRow(0, "Ahmed's Debug:")->SetColor(0xff);
+    GetEntry(3).SetText("Ahmed Info Win");
+    GetEntry(3).SetUnk14c(1);
+    GetEntry(3).SetTextColor(SGfxColor(0x40, 0x7f, 0xaf, 0xff));
+    GetEntry(3).ClearBackColor();
+    GetEntry(3).SetFont("Verdana", 8, 5);
+    GetEntry(3).SetUnk12c1(false);
+    GetEntry(3).SetBorder(1, 1, &SGfxColor(0xff, 0, 0, 0xff));
+    GetEntry(3).Hide();
+    GetEntry(3).SetScreenPos(300, 200, true);
+    GetEntry(3).SetSize(200, 80, true);
+    GetEntry(3).SetRow(0, "Ahmed's Debug:")->SetColor(0xff);
 
-    m_cEntries[1].SetText("AoA Debug");
-    m_cEntries[1].SetBorder(2, 2, &SGfxColor(0x9f, 0x7f, 0, 0xff));
-    m_cEntries[1].SetPadding(2, 2);
-    m_cEntries[1].SetTextColor(SGfxColor(0x40, 0x7f, 0xaf, 0xff));
-    m_cEntries[1].SetBackColor(SGfxColor(0, 0, 0, 0xff));
+    GetEntry(1).SetText("AoA Debug");
+    GetEntry(1).SetBorder(2, 2, &SGfxColor(0x9f, 0x7f, 0, 0xff));
+    GetEntry(1).SetPadding(2, 2);
+    GetEntry(1).SetTextColor(SGfxColor(0x40, 0x7f, 0xaf, 0xff));
+    GetEntry(1).SetBackColor(SGfxColor(0, 0, 0, 0xff));
 
-    m_cEntries[2].SetText("Arena Info Win");
-    m_cEntries[2].SetUnk14c(3);
-    m_cEntries[2].SetTextColor(SGfxColor(0xbb, 0xbb, 0));
-    m_cEntries[2].SetUnk7c(2, 0);
-    m_cEntries[2].ClearBackColor();
-    m_cEntries[2].SetCanFocus(false);
-    m_cEntries[2].SetUnk12c1(true);
-    m_cEntries[2].SetTimed(true, 4000);
-    m_cEntries[2].SetUnk12c2(false);
+    GetEntry(2).SetText("Arena Info Win");
+    GetEntry(2).SetUnk14c(3);
+    GetEntry(2).SetTextColor(SGfxColor(0xbb, 0xbb, 0));
+    GetEntry(2).SetUnk7c(2, 0);
+    GetEntry(2).ClearBackColor();
+    GetEntry(2).SetCanFocus(false);
+    GetEntry(2).SetUnk12c1(true);
+    GetEntry(2).SetTimed(true, 4000);
+    GetEntry(2).SetUnk12c2(false);
 
-    m_cEntries[0].SetText("Player Info");
-    m_cEntries[0].SetUnk14c(2);
-    m_cEntries[0].ClearBackColor();
+    GetEntry(0).SetText("Player Info");
+    GetEntry(0).SetUnk14c(2);
+    GetEntry(0).ClearBackColor();
 
     InitPlayerShipControl(g_pGame->GetSelf());
 
@@ -132,7 +136,7 @@ bool CAoAScene::Initialize()
     m_pcJoyWin->Setup();
     m_pcJoyWin->MoveTo(m_pcGfx->m_uWidth - 150, 200);
     ResetHudDisplays();
-    m_cEntries[2].BringToFront();
+    GetEntry(2).BringToFront();
     m_pcTextPages->BringToFront();
     g_cLog.Printf("EXIT [CAOAScene::Initialize]");
     return true;
@@ -306,8 +310,7 @@ void CAoAScene::Quit()
 inline void CAoAScene::GetConfigName(CStr& rcName, const char* pcWindows)
 {
     rcName.Empty();
-    CAoAGfx* pcGfx = m_pcGfx;
-    if (pcGfx && pcGfx->m_bActive && pcWindows)
+    if (m_pcGfx && m_pcGfx->m_bActive && pcWindows)
     {
         rcName.Format("Hud%s_%dx%d", pcWindows, m_pcGfx->GetWidth(), m_pcGfx->GetHeight());
         g_cLog.Printf("ConfigName (%s)", rcName.Str());
@@ -493,7 +496,6 @@ bool CAoAScene::PrepareArena()
 // FUNCTION: 0x451800 ??1CDataStream@@QAE@XZ
 // FUNCTION: 0x4518b0 ?Free@CDataStream@@QAEXXZ
 
-#pragma auto_inline(off)
 // The keys a new player starts with.
 // FUNCTION: 0x451910 ?SetDefaultKeys@CAoAScene@@QAEXXZ
 void CAoAScene::SetDefaultKeys()
@@ -774,22 +776,23 @@ void CAoAScene::OnKeyUp(CKeyInfo* pcKey)
 bool CAoAScene::RecallShipSettings(int iConfig)
 {
     CObjectSystems* pcSystems = g_pGame->GetSelf()->GetSystems();
-    if (pcSystems)
+    if (pcSystems != NULL)
     {
         CStr cText(128);
         if (pcSystems->RecallConfig(iConfig))
         {
             cText.Format("Recall Ship Settings [%d]", iConfig + 1);
             ShowMessage(cText.m_pcStr);
-            if (m_pcShipSysWin)
+            if (m_pcShipSysWin != NULL)
+            {
                 m_pcShipSysWin->LinkToObject(g_pGame->GetSelf());
+            }
             return true;
         }
     }
     return false;
 }
 
-#pragma auto_inline(on)
 // FUNCTION: 0x452e80 ?SaveShipSettings@CAoAScene@@QAE_NXZ
 bool CAoAScene::SaveShipSettings()
 {
@@ -1330,67 +1333,64 @@ void CAoAScene::Unknown454d50()
 }
 
 // Puts the windows and displays back as SaveSettings left them.
-// NEAR MISS: the original reads m_bActive twice, ours once (6 instructions, 16 bytes). 1,900 forms of both tests, of Empty and
-// of what stands between them did not change that.
 // FUNCTION: 0x454d70 ?LoadSettings@CAoAScene@@QAEXXZ
 void CAoAScene::LoadSettings()
 {
-    if (m_pcGfx && m_pcGfx->m_bActive)
+    if (!m_pcGfx || !m_pcGfx->m_bActive)
+        return;
+    CStr cName;
+    CDataStream* pcStream;
+    GetConfigName(cName, "Win");
+    pcStream = m_cPrefs.GetStream(cName, false);
+    bool bReset = false;
+    if (pcStream && pcStream->m_uBufSize)
     {
-        CStr cName;
-        CDataStream* pcStream;
-        GetConfigName(cName, "Win");
-        pcStream = m_cPrefs.GetStream(cName, false);
-        bool bReset = false;
-        if (pcStream && pcStream->m_uBufSize)
-        {
-            m_pcGfxWinMgr->Read(*pcStream);
-            if (m_pcUserList)
-                m_pcUserList->SetVisible(false);
-        }
-        else
-            bReset = true;
-        GetConfigName(cName, "TgtWin");
-        pcStream = m_cPrefs.GetStream(cName, false);
-        if (pcStream && pcStream->m_uBufSize)
-            m_pcTgtWinMgr->Read(*pcStream);
-        else
-            bReset = true;
-        GetConfigName(cName, "DxTgtWin");
-        pcStream = m_cPrefs.GetStream(cName, false);
-        if (pcStream && pcStream->m_uBufSize)
-            m_pcTgtWins->Read(pcStream);
-        else
-            bReset = true;
-        GetConfigName(cName, "NewWin");
-        pcStream = m_cPrefs.GetStream(cName, false);
-        if (pcStream && pcStream->m_uBufSize)
-            m_pcWinMgr->Read(pcStream);
-        if (bReset)
-            ResetHudDisplays();
-        pcStream = m_cPrefs.GetStream("DispConfig", false);
-        if (pcStream && pcStream->m_uBufSize)
-        {
-            g_cDispMgr.Read(*pcStream);
-            if (m_pcRadar)
-                m_pcRadar->UpdateBtns();
-        }
-        pcStream = m_cPrefs.GetStream("TgtVisRange", false);
-        if (pcStream && pcStream->m_uBufSize)
-        {
-            uint32 uSizeX;
-            uint32 uSizeY;
-            pcStream->Read(uSizeX);
-            pcStream->Read(uSizeY);
-            if (m_pcMap)
-                m_pcMap->SetRange(uSizeX / 10, uSizeY / 10);
-        }
-        if (g_bLoginCheck1)
-            m_pcTextPages->Show();
-        else
-            m_pcTextPages->Hide();
-        m_cEntries[3].Hide();
+        m_pcGfxWinMgr->Read(*pcStream);
+        if (m_pcUserList)
+            m_pcUserList->SetVisible(false);
     }
+    else
+        bReset = true;
+    GetConfigName(cName, "TgtWin");
+    pcStream = m_cPrefs.GetStream(cName, false);
+    if (pcStream && pcStream->m_uBufSize)
+        m_pcTgtWinMgr->Read(*pcStream);
+    else
+        bReset = true;
+    GetConfigName(cName, "DxTgtWin");
+    pcStream = m_cPrefs.GetStream(cName, false);
+    if (pcStream && pcStream->m_uBufSize)
+        m_pcTgtWins->Read(pcStream);
+    else
+        bReset = true;
+    GetConfigName(cName, "NewWin");
+    pcStream = m_cPrefs.GetStream(cName, false);
+    if (pcStream && pcStream->m_uBufSize)
+        m_pcWinMgr->Read(pcStream);
+    if (bReset)
+        ResetHudDisplays();
+    pcStream = m_cPrefs.GetStream("DispConfig", false);
+    if (pcStream && pcStream->m_uBufSize)
+    {
+        g_cDispMgr.Read(*pcStream);
+        if (m_pcRadar)
+            m_pcRadar->UpdateBtns();
+    }
+    pcStream = m_cPrefs.GetStream("TgtVisRange", false);
+    if (pcStream && pcStream->m_uBufSize)
+    {
+        uint32 uSizeX;
+        uint32 uSizeY;
+        pcStream->Read(uSizeX);
+        pcStream->Read(uSizeY);
+        if (m_pcMap)
+            m_pcMap->SetRange(uSizeX / 10, uSizeY / 10);
+    }
+    if (g_bLoginCheck1)
+        m_pcTextPages->Show();
+    else
+        m_pcTextPages->Hide();
+    m_cEntries[3].Hide();
 }
 
 // FUNCTION: 0x455230 ?Fn455230@CAoAScene@@QAEXPBD00@Z

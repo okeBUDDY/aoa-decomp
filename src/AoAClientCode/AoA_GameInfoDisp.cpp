@@ -2,7 +2,7 @@
 // game. Placeholder names except where the header says otherwise.
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of two reloads in 0x412da0.
-#include "../UtilCode/Timer.hpp"      // unused
+#include "../UtilCode/Str.hpp"      // unused
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
 #include "../UtilCode/Point.hpp"

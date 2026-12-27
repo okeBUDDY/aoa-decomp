@@ -303,8 +303,6 @@ inline void SetRectInline(SRect* prc, int iLeft, int iTop, int iWidth, int iHeig
     prc->bottom = iTop - 1 + iHeight;
 }
 
-// Near miss: this and pFrame swap ebx/ebp, and the original multiplies each
-// pair (x, y then height, width) with the scale loaded once.
 // FUNCTION: 0x54eda0 ?AddFrame@CDxTex@@QAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
 void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
 {
@@ -465,8 +463,6 @@ SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock
     return psBlock;
 }
 
-// Near miss: only the loop exit differs (the original jumps to a shared
-// "return false"; ours repeats the epilogue at the loop bottom).
 // FUNCTION: 0x54f880 ?FindBlock@SDxTexFrame@@QAE_NHHPAUSDxBlockReq@@@Z
 bool SDxTexFrame::FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq)
 {
@@ -927,8 +923,6 @@ void SDxTexFrame::Restore()
 }
 
 // Template code the linker kept from this obj:
-// Near miss (1 byte): the original tests rcName's pointer in ebp, before the
-// copy to esi; ours tests the copy. The permuter can't parse the template loop.
 // FUNCTION: 0x550f60 ?FindUse@SDxTexFrame@@QAEPAUSDxFrameUse@@ABVCStr@@@Z
 SDxFrameUse* SDxTexFrame::FindUse(const CStr& rcName)
 {

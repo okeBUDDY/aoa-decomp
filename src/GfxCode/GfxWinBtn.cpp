@@ -85,24 +85,25 @@ bool CGfxWinBtn::ClearDirty()
     return false;
 }
 
-#pragma auto_inline(off)
 // FUNCTION: 0x4f0c70 ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@USRect@@@Z
 void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
 {
     if (pcImage)
     {
         if (m_rcClient.GetWidth() < rcSrc.GetWidth())
+        {
             rcSrc.right = rcSrc.left + m_rcClient.GetWidth() - 1;
+        }
         if (m_rcClient.GetHeight() < rcSrc.GetHeight())
+        {
             rcSrc.right = rcSrc.left + m_rcClient.GetHeight() - 1;
+        }
         POINT pt;
         pt.x = m_rcClient.left;
         pt.y = m_rcClient.top;
         pcImage->Blit(m_pcSurface, &pt, (SRect*)&rcSrc);
     }
 }
-
-#pragma auto_inline(on)
 
 // FUNCTION: 0x4f0d20 ?DrawDown@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawDown()

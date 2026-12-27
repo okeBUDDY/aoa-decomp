@@ -12,7 +12,6 @@
 // FUNCTION: 0x420870 ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp()
 {
-    CWeaponGroupDisp* pcThis = this;
     m_pcObject = NULL;
     m_iTopHeight = 0;
     m_iTableHeight = 0;
@@ -32,20 +31,21 @@ CWeaponGroupDisp::CWeaponGroupDisp()
     GetFont()->m_iSpacing = 1;
     m_sGroundColor.m_sColor.SetRGB(0x18, 0x1b, 0x26);
 
-    AddChild(&m_cTable, false);
-    m_cTable.SetHeaderShown(false);
-    m_cTable.SetRedrawOnFocus(true);
-    SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Description"), 100);
+    CGfxWinTable& rcTable = m_cTable;
+    AddChild(&rcTable, false);
+    rcTable.SetHeaderShown(false);
+    rcTable.SetRedrawOnFocus(true);
+    SGfxTableCol* psColumn = rcTable.AddColumn(CStr("Description"), 100);
     psColumn->m_cFont.SetColor(0x70, 0x84, 0xc7);
     psColumn->m_cFont.Create(CStr("Small Fonts"), 8, 0);
     psColumn->m_cFont.SetSpacing(1);
     psColumn->SetAlign(2);
     psColumn->m_bEditable = true;
     psColumn->m_iIndent = 5;
-    m_cTable.SetPadding(5, 0);
-    m_cTable.SetRowGap(2);
-    m_cTable.SetNotify(pcThis);
-    m_cTable.Show();
+    rcTable.SetPadding(5, 0);
+    rcTable.SetRowGap(2);
+    rcTable.SetNotify(this);
+    rcTable.Show();
     m_bReady = false;
 
     m_cBtns.SetSize(6);

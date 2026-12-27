@@ -119,7 +119,8 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
         const CSimpleVarArray<SMeshState>& rcStates = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
         sLook.m_acStageStates[i] = rcStates;
     }
-    sLook.m_cStates = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
+    const CSimpleVarArray<SMeshState>& rcMore = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
+    sLook.m_cStates = rcMore;
     unsigned int uBlock = g_pDx7Api->m_cQuadBlocks.Add(sLook, 0, pcQuad);
     pcQuad->m_uBlock = uBlock;
     return pcQuad;

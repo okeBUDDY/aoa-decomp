@@ -1,8 +1,5 @@
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x4ed550.
-#include "../UtilCode/Random.hpp"      // unused
-#include "../UtilCode/Timer.hpp"      // unused
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/AoAAssert.hpp"
 #include "WinMgr.hpp"
@@ -148,8 +145,6 @@ bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return bHandled;
 }
 
-// Near miss: pcRow and its text swap ebx and ebp, and the exe loads the 1 for
-// m_bDirty and the 1 it returns separately.
 // FUNCTION: 0x4ece90 ?AddChar@CGfxTxtWin@@UAE_ND@Z
 bool CGfxTxtWin::AddChar(char c)
 {

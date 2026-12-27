@@ -1,10 +1,10 @@
 // The joystick device's obj (the switch at 0x5650d0 to 0x566490). It starts
 // with the global.
-#define INITGUID
 #include "../AoAClientCode/StdAfx.h"
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/Str.hpp"
 #include "Joystick.hpp"
+#pragma comment(lib, "dinput.lib")
 
 extern HWND g_hMainWnd;
 extern HINSTANCE g_hInstance;

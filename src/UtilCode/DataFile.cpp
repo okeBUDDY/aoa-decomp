@@ -30,7 +30,6 @@ CDataFile::CDataFile()
     m_cLine.Reserve(0x80);
 }
 
-// Near miss: 2 bytes, the last m_pFile goes through edx instead of eax.
 // FUNCTION: 0x56a350 ??0CDataFile@@QAE@PBDH@Z
 CDataFile::CDataFile(const char* pcPath, int iMode)
 {
@@ -84,7 +83,6 @@ int CDataFile::Load(const char* pcPath, int iMode)
     return 2;
 }
 
-// Near miss: 4 bytes, m_pFile goes through the next scratch register, twice.
 // FUNCTION: 0x56a7e0
 int CDataFile::Open(const char* pcPath, int iMode)
 {

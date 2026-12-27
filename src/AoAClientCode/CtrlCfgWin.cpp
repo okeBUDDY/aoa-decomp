@@ -1,8 +1,6 @@
 // AoAClientCode\CtrlCfgWin.cpp: the window that shows and changes what the keys
 // and the joystick do.
 #include "StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x462b80.
-#include "../UtilCode/Random.hpp"      // unused
 #include "CtrlCfgWin.hpp"
 #include "AoAScene.h"
 #include "../DirectXCode/DxSurface.hpp"
@@ -35,8 +33,7 @@ CCtrlCfgWin::CCtrlCfgWin()
     m_cBlock.Setup(1, 1, 0, 1);
     m_cBtnBlock.Setup(1, 1, 0, 1);
     SetCanActivate(true);
-    CCtrlCfgWin* pcThis = this;
-    Attach(pcThis);
+    Attach(this);
     m_cKeys.SetName("Key Table");
     AddChild(&m_cKeys, false);
     m_cKeys.MoveTo(100, 100);
@@ -55,8 +52,9 @@ CCtrlCfgWin::CCtrlCfgWin()
     m_cEdit.AddListener(this, this);
     m_cEdit.m_bUnk218 = true;
     m_cEdit.SetMargins(6, 3, 0, 0);
-    m_cActions.SetSize(CTRLACTION_COUNT);
-    for (unsigned int i = 0; i < m_cActions.GetCount(); i++)
+    CVarArray<SCtrlBtn>& rcActions = m_cActions;
+    rcActions.SetSize(CTRLACTION_COUNT);
+    for (unsigned int i = 0; i < rcActions.GetCount(); i++)
     {
         SCtrlBtn* psBtn = &m_cActions[i];
         psBtn->m_pcBtn = new CWinBtn(NULL);

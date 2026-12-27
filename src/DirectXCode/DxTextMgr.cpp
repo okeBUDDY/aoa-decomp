@@ -1,7 +1,5 @@
 // DirectXCode\DxTextMgr.cpp: text strings drawn from bitmap fonts.
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x555820.
-#include "../UtilCode/Random.hpp"      // unused
 #include "Dx7Api.hpp"
 #include "DxImageMgr.hpp"
 #include "DxErrorString.hpp"
@@ -14,8 +12,6 @@ DWORD CDxTextMgr::s_dwNextId = 1;
 // FUNCTION: 0x5530a0
 CDxSurface g_cTextSurface;               // 0x607a68
 
-// Near miss: only scheduling differs (the original stores the vtable and the
-// three flags before it records the m_cText EH state).
 // FUNCTION: 0x5530b0 ??0CDxTextItem@@QAE@XZ
 CDxTextItem::CDxTextItem()
 {

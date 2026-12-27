@@ -59,8 +59,17 @@ public:
     void RemoveOld(DWORD dwTime);                       // 0x5407a0
     void Draw(IDirect3DDevice7* piDevice);              // 0x5408a0
 
-    CItemHits* FindHits(CGfxItemBase* pcItem) { CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.Find(pcItem); return pcNode ? pcNode->m_pcItem : NULL; }
-    CItemHits* AddHits(CGfxItemBase* pcItem) { return m_cItems.AddItem(pcItem); }
+    CItemHits* FindHits(CGfxItemBase* pcItem)
+    {
+        CGfxItemBase* const& rpcID = pcItem;
+        CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.Find(rpcID);
+        return pcNode ? pcNode->m_pcItem : NULL;
+    }
+    CItemHits* AddHits(CGfxItemBase* pcItem)
+    {
+        CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.AddNode(pcItem);
+        return pcNode->m_pcItem;
+    }
 
     void AddHit() { m_uActiveHitCount++; }
 

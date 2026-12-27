@@ -255,6 +255,13 @@ public:
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}
 };
 
+// Two values of a button that nothing in the exe reads (roles unknown).
+struct SWinBtnTimes
+{
+    unsigned long m_dwUnk0;
+    unsigned long m_dwUnk4;          // 120 at first
+};
+
 class CWinBtn : public CGfxWin
 {
 public:
@@ -270,8 +277,7 @@ public:
     unsigned char m_bUnk10c1 : 1;
     unsigned long m_uUnk110 : 30;    // +0x110
     int           m_iMode;           // +0x114 0 = push button, 1 = toggle
-    unsigned long m_dwUnk118;        // +0x118 nothing in the exe reads this one and the next
-    unsigned long m_dwUnk11c;        // +0x11c 120 at first
+    SWinBtnTimes  m_sTimes;          // +0x118
     CVarArray<IWinBtnNotify*> m_cBtnNotify;   // +0x120
 };
 

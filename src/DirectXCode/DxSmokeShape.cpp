@@ -81,11 +81,26 @@ void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 }
 
 // FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
-// Near miss: 20 bytes, four products in the loop over the axes have their factors swapped.
 void CFxShape::SetPos(float fX, float fY, float fZ)
 {
-    m_vPos.Set(fX, fY, fZ);
-    UpdateWorld();
+    CVector& rvWorldPos = m_vWorldPos;
+    CVector& rvWorldDir = m_vWorldDir;
+    CFxMatrix& rcMatrix = m_cMatrix;
+    CVector& rvPos = m_vPos;
+    rvPos.Set(fX, fY, fZ);
+
+    // the steps of UpdateWorld
+    rvWorldPos = m_vPos;
+    rvWorldDir = m_vDir;
+    m_cWorld = m_cFrame;
+    m_cMatrix.Rotate(&m_vWorldPos);
+    rcMatrix.Move(&m_vWorldPos);
+    rcMatrix.TransformDir(&m_vWorldDir);
+    for (int i = 0; i < ceFrameAxes; i++)
+    {
+        CVector* pvAxis = (CVector*)&((SMatrixRow*)&m_cWorld)[i].m_vAxis;
+        m_cMatrix.TransformAxis(pvAxis, false);
+    }
 }
 
 // FUNCTION: 0x547480 ?SetDir@CFxShape@@QAEXMMM@Z

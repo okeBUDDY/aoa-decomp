@@ -280,13 +280,6 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
     }
 }
 
-static inline void SwapHits(CVarArray<SGfxHit>& rcHits, int iA, int iB)
-{
-    SGfxHit sHit = rcHits[iA];
-    rcHits[iA] = rcHits[iB];
-    rcHits[iB] = sHit;
-}
-
 // from the frame's axes to the ones that it is given in
 // FUNCTION: 0x504d30 ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* psSel)

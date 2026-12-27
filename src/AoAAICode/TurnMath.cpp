@@ -71,15 +71,6 @@ inline float GetTurretScale()
     return g_pGame->m_fTurretOcv;
 }
 
-// The length with the first square apart (placeholder name)
-struct CWayVector : public CVector
-{
-    float GetSquare() const { return (float)(x * x) + y * y + z * z; }
-    float GetLen() const { return sqrtf(GetSquare()); }
-};
-
-// NEAR MISS: the load of pvDir comes two instructions too late, everything else is the
-// original's. The scaled vVelocity is never used there either.
 // FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGameShipLabel@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
 void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                           CVector vVelocity)
@@ -87,14 +78,16 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
     if (!pcGfx)
         return;
     CModelFrame& rcFrame = ((CGfxItemBase*)pcGfx)->m_cNode.m_cFrame;
-    float fLen = ((CWayVector&)vVelocity).GetLen();
+    float fLen = vVelocity.GetLenRoot();
     if (fLen > 0.0f)
         vVelocity.DivideBy(fLen);
     CVector vDir = *(const CVector*)pvDir;
     CVector vCross;
 
     // about the up axis
-    vCross.Cross(rcFrame.m_vUp, vDir);
+    vCross.x = rcFrame.m_vUp.y * vDir.z - rcFrame.m_vUp.z * vDir.y;
+    vCross.y = rcFrame.m_vUp.z * vDir.x - rcFrame.m_vUp.x * vDir.z;
+    vCross.z = rcFrame.m_vUp.x * vDir.y - rcFrame.m_vUp.y * vDir.x;
     fLen = vCross.GetLenRoot();
     vCross.DivideBy(fLen);
     float fSide = vDir.Dot(*(CVector*)&rcFrame.m_vRight);
@@ -120,7 +113,9 @@ void CTurnMath::TurnFrame(CGameShipLabel* pcGfx, const CVector& rvMaxRates, cons
     rcFrame.m_vSpeed.y = GetTurretScale() * fRate;
 
     // about the right axis
-    vCross.Cross(vDir, rcFrame.m_vRight);
+    vCross.x = vDir.y * rcFrame.m_vRight.z - vDir.z * rcFrame.m_vRight.y;
+    vCross.y = vDir.z * rcFrame.m_vRight.x - vDir.x * rcFrame.m_vRight.z;
+    vCross.z = vDir.x * rcFrame.m_vRight.y - vDir.y * rcFrame.m_vRight.x;
     fLen = vCross.GetLenRoot();
     vCross.DivideBy(fLen);
     fSide = vDir.Dot(*(CVector*)&rcFrame.m_vUp);

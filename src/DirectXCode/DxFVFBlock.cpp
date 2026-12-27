@@ -8,13 +8,6 @@
 #define VERTICES_PER_RECT 4
 #define INDICES_PER_RECT  6
 
-// The vertex of index iIndex in a list of rectangles: 0 1 2, 1 2 3 of each
-static inline WORD GetRectIndex(WORD wFirst, int iIndex)
-{
-    WORD wCorner = iIndex % INDICES_PER_RECT;
-    return wFirst + wCorner % 3 + iIndex / INDICES_PER_RECT * VERTICES_PER_RECT + (wCorner >> 2);
-}
-
 // FUNCTION: 0x52c7c0 ??0CDxFVFBlock@@QAE@H@Z
 CDxFVFBlock::CDxFVFBlock(int iArg)
 {

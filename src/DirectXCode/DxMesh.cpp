@@ -373,13 +373,14 @@ void CDxMesh::SetMaterial(CGfxMat* pcMat)
 }
 
 // FUNCTION: 0x537920 ?DrawPrimitive@CDxMesh@@QAEXPAVCGfxItemBase@@PAUIDirect3DDevice7@@K@Z
-// Near miss: pcPlace is loaded into ecx before the test in the exe, 6 instructions.
 void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DWORD dwFlags)
 {
     D3DMATRIX sMatrix;
     CGfxItemBase* pcPlace = (CGfxItemBase*)GetLinkByData(CGfxItemBase::ceLinkPlaceItem);
-    CGfxMesh* pcMesh = (CGfxMesh*)pcItem;
-    if (!pcMesh || !pcMesh->IsMesh())
+    CGfxMesh* pcMesh;
+    if (pcItem && pcItem->IsMesh())
+        pcMesh = (CGfxMesh*)pcItem;
+    else
         pcMesh = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
     if (m_pcMat)
         m_pcMat->Use(false);
@@ -574,11 +575,11 @@ void CDxMesh::SetFacingEdges(const CVector& rvDir)
 }
 
 // FUNCTION: 0x538380 ?ProjectTexture@CDxMesh@@QAEXIABVCVector@@0PBV2@@Z
-// Near miss: the exe loads the list into ecx and copies it to esi, 5 instructions.
 void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const CVector& rvDir, const CVector* pvUp)
 {
     if (uStage < m_uVertexUVCount)
     {
+        CVarArray<DWORD>& rcData = m_cDataArray;
         CVector vRight;
         CVector vUp;
         if (pvUp == NULL)
@@ -600,9 +601,9 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const
             vRight.NormalizeLen();
         }
         CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
-        float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2];
-        DWORD* pdwPos = m_cDataArray.GetList();
         float fSize = pcBase->m_fRadius * 2;
+        float* pfUV = (float*)&m_cDataArray[m_uTex1Index + uStage * 2];
+        DWORD* pdwPos = &rcData[0];
         unsigned int uStride = m_uStride;
         for (unsigned int i = 0; i < GetVertexCount(); i++)
         {

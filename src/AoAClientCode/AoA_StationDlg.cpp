@@ -34,12 +34,6 @@ BOOL CALLBACK FindPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
 BOOL CALLBACK SquadNullDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);     // 0x45d9c0
 BOOL CALLBACK SquadNoteDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);     // 0x45daa0
 
-static inline void EnableDlgItem(HWND hDlg, int iId, BOOL bEnable)
-{
-    EnableWindow(GetDlgItem(hDlg, iId), bEnable);
-}
-
-// The same with the control in a local first, which changes the push order.
 static inline void EnableControl(HWND hDlg, int iId, BOOL bEnable)
 {
     HWND hCtl = GetDlgItem(hDlg, iId);
@@ -571,7 +565,6 @@ void SStationPair::NextSortState(bool bThreeState)
 #define IDC_INFO_HANDLE         0x482
 #define IDC_HANDLE_CREATE       0x4a7
 #define IDC_ST_TEXT_ANCHOR      0x436   // where the text window sits
-#define IDC_ST_HELP_LINK        0x70b   // rich-edit link to the manual
 
 #define IDD_ST_SERVERS          0x83
 #define IDD_ST_ROSTER_PANE      0x85    // panes of the squad window
@@ -2169,7 +2162,7 @@ BOOL CALLBACK MOTDPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
             {
                 CAOAStationDlg* pDlg = g_pAOAStationDlg;
                 for (unsigned int i = 0; i < pDlg->m_cEntries.m_uCount; i++)
-                    g_pGame->GetListenerList()->RemoveRequest(pDlg->m_cEntries[i].m_dwUnk24);
+                    g_pGame->GetListenerList()->RemoveRequest(pDlg->m_cEntries[i].m_sId.m_dwUnk24);
                 pDlg->UpdateSquadButtons();
             }
             break;
@@ -2819,7 +2812,7 @@ void CAOAStationDlg::UpdateSquadButtons()
         sItem.mask = LVIF_TEXT | LVIF_PARAM;
         sItem.iItem = i;
         sItem.iSubItem = 0;
-        sItem.lParam = m_cEntries.m_pacList[i].m_dwUnk24;
+        sItem.lParam = m_cEntries.m_pacList[i].m_sId.m_dwUnk24;
         CStr cText;
         cText = m_cEntries.m_pacList[i].m_cStr0;
         sItem.pszText = cText.m_pcStr;
@@ -2842,25 +2835,25 @@ void CAOAStationDlg::AcceptRequest()
     DWORD dwId = sItem.lParam;
     for (unsigned int i = 0; i < m_cEntries.m_uCount; i++)
     {
-        if (m_cEntries.m_pacList[i].m_dwUnk24 == dwId)
+        if (m_cEntries.m_pacList[i].m_sId.m_dwUnk24 == dwId)
         {
-            switch (m_cEntries.m_pacList[i].m_dwUnk28)
+            switch (m_cEntries.m_pacList[i].m_sId.m_dwUnk28)
             {
             case REQUEST_NOTE:
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 break;
             case REQUEST_INVITATION:
                 g_pGame->GetListenerList()->AddListener(this);
                 g_pClientComm->AddChatListener(this);
                 g_pGame->GetListenerList()->AcceptInvitation(g_pGame->m_acSelf[0].m_szName, m_cEntries.m_pacList[i].GetFrom());
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 ShowSquadMgr();
                 break;
             case REQUEST_SOLICITATION:
                 g_pGame->GetListenerList()->AddListener(this);
                 g_pClientComm->AddChatListener(this);
                 g_pGame->GetListenerList()->AcceptInvitationB(m_cEntries.m_pacList[i].GetFrom(), m_cEntries.m_pacList[i].GetSquad());
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 break;
             }
         }
@@ -2882,26 +2875,26 @@ void CAOAStationDlg::DenyRequest()
     DWORD dwId = sItem.lParam;
     for (unsigned int i = 0; i < m_cEntries.m_uCount; i++)
     {
-        if (m_cEntries.m_pacList[i].m_dwUnk24 == dwId)
+        if (m_cEntries.m_pacList[i].m_sId.m_dwUnk24 == dwId)
         {
-            switch (m_cEntries.m_pacList[i].m_dwUnk28)
+            switch (m_cEntries.m_pacList[i].m_sId.m_dwUnk28)
             {
             case REQUEST_NOTE:
                 g_pGame->GetListenerList()->AddListener(this);
                 g_pClientComm->AddChatListener(this);
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 break;
             case REQUEST_INVITATION:
                 g_pGame->GetListenerList()->AddListener(this);
                 g_pClientComm->AddChatListener(this);
                 g_pGame->GetListenerList()->DenyAllInvites(g_pGame->m_acSelf[0].m_szName, m_cEntries.m_pacList[i].GetFrom());
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 break;
             case REQUEST_SOLICITATION:
                 g_pGame->GetListenerList()->AddListener(this);
                 g_pClientComm->AddChatListener(this);
                 g_pGame->GetListenerList()->DenySolicitation(m_cEntries.m_pacList[i].GetFrom(), m_cEntries.m_pacList[i].GetSquad());
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_dwUnk24);
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[i].m_sId.m_dwUnk24);
                 break;
             }
         }
@@ -2931,8 +2924,8 @@ void CAOAStationDlg::DeleteRequests()
     {
         for (unsigned int j = 0; j < m_cEntries.m_uCount; j++)
         {
-            if (m_cEntries.m_pacList[j].m_dwUnk24 == cIds[i])
-                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[j].m_dwUnk24);
+            if (m_cEntries.m_pacList[j].m_sId.m_dwUnk24 == cIds[i])
+                g_pGame->GetListenerList()->RemoveRequest(m_cEntries.m_pacList[j].m_sId.m_dwUnk24);
         }
     }
     UpdateSquadButtons();
@@ -2998,7 +2991,7 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg)
     itoa(iHours, acValue, 10);
     cValues.Add(acValue);
 
-    for (unsigned int i = 0; i < cNames.m_uCount; i++)
+    for (unsigned int i = 0; i < cNames.GetCount(); i++)
     {
         LVITEM sName;
         memset(&sName, 0, sizeof(sName));

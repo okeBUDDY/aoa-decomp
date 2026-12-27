@@ -741,14 +741,7 @@ void CDxTgtWin::SetCurrent(bool bCurrent)
     }
 }
 
-// a block in the colour of a disposition (placeholder name)
-static inline void SetBlockColor(CDxFVFBlock* pcBlock, int iBlock, int iDisposition)
-{
-    pcBlock->SetColor(iBlock, (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[0].m_sColor);
-}
-
 // FUNCTION: 0x55cfb0 ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
-// Near miss: the exe works out iDisposition * sizeof(SDispInfo) once for the key's text and again for its colour.
 void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 {
     m_bViewDirty = false;
@@ -781,6 +774,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         return;
 
     int iDisposition = m_pcTarget->m_iWindowMode;
+    int iColor = 0;             // the full colour, not the darker one
     UpdateView();
     CShipSystem* pcSystem = g_pGame->GetArena()->GetWindow(m_iWindow)->GetSystem();
     if (pcSystem)
@@ -812,7 +806,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
         m_bShapeDirty = true;
         m_cTexts[ceTextKey].m_bDirty = true;
         SDispInfo* psNew = &g_cDispMgr.m_cInfos[iDisposition];
-        SWinColor* psColor = (SWinColor*)&psNew->m_asColors[0].m_sColor;
+        SWinColor* psColor = (SWinColor*)&psNew->m_asColors[iColor].m_sColor;
         m_cShapeList.SetColor(psColor);
         m_cBlock.SetColor(m_cTexts[ceTextKey].m_iBlock, psColor);
         if (bCurrent)
@@ -831,7 +825,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     m_cTexts[ceTextName].SetText(CStr(m_pcTarget->GetName()));
     m_cTexts[ceTextKey].SetText(CStr(g_cDispMgr.m_cInfos[iDisposition].m_acKey));
     if (m_cTexts[ceTextKey].m_bDirty)
-        SetBlockColor(&m_cBlock, m_cTexts[ceTextKey].m_iBlock, iDisposition);
+        m_cBlock.SetColor(m_cTexts[ceTextKey].m_iBlock, (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition].m_asColors[iColor].m_sColor);
     STgtText* psText = &m_cTexts[ceTextTime];
     float f = pcLabel->m_fUnk32c;
     psText->m_dwUnk1c = 12;

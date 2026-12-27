@@ -91,7 +91,6 @@ void CAIScriptHdlr::Update(int iArg)
 }
 
 // FUNCTION: 0x4e1a60 ?DeleteRemoved@CAIScriptHdlr@@QAEXXZ
-#pragma auto_inline(off)    // the original calls it
 void CAIScriptHdlr::DeleteRemoved()
 {
     bool bDeleted;
@@ -100,16 +99,22 @@ void CAIScriptHdlr::DeleteRemoved()
         bDeleted = false;
         CObjectAI* pcPrev = NULL;
         CObjectAI* pcAI = m_pcFirstAI;
-        while (pcAI)
+        while (pcAI != NULL)
         {
-            if (pcAI->m_bRemove)
+            if (pcAI->m_bRemove != false)
             {
                 if (pcAI == m_pcLastAI)
+                {
                     m_pcLastAI = NULL;
-                if (pcPrev)
+                }
+                if (pcPrev != NULL)
+                {
                     pcPrev->m_pcNext = pcAI->m_pcNext;
+                }
                 else
+                {
                     m_pcFirstAI = pcAI->m_pcNext;
+                }
                 delete pcAI;
                 bDeleted = true;
                 break;
@@ -119,7 +124,6 @@ void CAIScriptHdlr::DeleteRemoved()
         }
     } while (bDeleted);
 }
-#pragma auto_inline(on)
 
 // FUNCTION: 0x4e1ab0 ?FindAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@@Z
 CObjectAI* CAIScriptHdlr::FindAI(CGameShip* pcShip)
@@ -477,22 +481,23 @@ int CAIScriptHdlr::ParseActions(CTimeEvent* pcEvent)
     }
 }
 
-// NEAR MISS: 47 bytes: the exe has the second return Fail(iError) in front of the return
-// SCRIPT_OK. 80 structures (breaks, nested ifs, the switch in a function) did not give it.
 // FUNCTION: 0x4e2750 ?ParseParams@CAIScriptHdlr@@QAEHPAUSAIParams@@@Z
 int CAIScriptHdlr::ParseParams(SAIParams* psParams)
 {
-    int iError;
+    int iError = SCRIPT_OK;
 
     if (!psParams)
     {
         g_cLog.Printf("PANIC ::ParseParams NULL psParams");
         return SCRIPT_NULL;
     }
-    while (1)
+    while (iError == SCRIPT_OK)
     {
         if ((iError = NextWord()) != SCRIPT_OK)
-            return Fail(iError);
+        {
+            Fail(iError);
+            continue;
+        }
         if (strcmp(m_szWord, "PARAMEND") == 0)
             return SCRIPT_OK;
         int iParam = FindKeyword(s_apcParams);
@@ -502,7 +507,10 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams)
             return SCRIPT_UNKNOWN_PARAM;
         }
         if ((iError = NextWord()) != SCRIPT_OK)
-            return Fail(iError);
+        {
+            Fail(iError);
+            continue;
+        }
         int iValue = (int)atof(m_szWord);
         float fValue = (float)atof(m_szWord);
         switch (iParam)
@@ -573,6 +581,7 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams)
             return SCRIPT_UNHANDLED_PARAM;
         }
     }
+    return m_iError;
 }
 
 // FUNCTION: 0x4e2ae0 ?ParseElement@CAIScriptHdlr@@QAEHXZ

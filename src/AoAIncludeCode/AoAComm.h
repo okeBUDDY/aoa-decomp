@@ -205,7 +205,6 @@ public:
     // expanded in Poll
     void SendConfirm(CSockAddr* pcPacket, DWORD dwId);
     void SendConfirm(DWORD dwId);
-    void ReceiveConfirm();
     void ReceiveRatings();
     void ReceiveShiftScore();
     void ReceiveHaveDied();

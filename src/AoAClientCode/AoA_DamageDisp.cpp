@@ -11,7 +11,6 @@
 // FUNCTION: 0x40b3c0 ??0CDamageDisp@@QAE@XZ
 CDamageDisp::CDamageDisp()
 {
-    CDamageDisp* pcThis = this;
     m_pcImgFrame = NULL;
     m_bReady = false;
     m_iColsWidth = 50;
@@ -25,38 +24,39 @@ CDamageDisp::CDamageDisp()
     m_sGroundColor.m_sColor.SetRGB(0x18, 0x1b, 0x26);
     m_cTable.SetText("DamageTable");
     m_cTable.SetBackColor(SGfxColor(10, 10, 10));
-    pcThis->m_cTable.HideHeader();
+    m_cTable.HideHeader();
     m_cTable.SetPadding(2, 0);
     m_cTable.m_bWordWrap = false;
     m_cTable.SetNotify(this);
     m_cTable.Show();
-    AddChild(&m_cTable.m_cSlider, false);
-    m_cTable.m_cSlider.SetUpSize(5);
-    m_cTable.m_cSlider.SetDownSize(5);
-    m_cTable.m_cSlider.SetVisibleParts(true, true, true);
-    m_cTable.m_cSlider.SetHasHover(true, true, true);
+    CGfxSlider& rcSlider = m_cTable.m_cSlider;
+    AddChild(&rcSlider, false);
+    rcSlider.SetUpSize(5);
+    rcSlider.SetDownSize(5);
+    rcSlider.SetVisibleParts(true, true, true);
+    rcSlider.SetHasHover(true, true, true);
 
     m_cSliders.SetSize(ceNumSliders);
-    m_cSliders[ceAutoPoint].SetText("AutoPointSlider");
-    m_cSliders[ceCurrentPoint].SetText("CurrentPointSlider");
+    m_cSliders.m_pacList[ceAutoPoint].SetText("AutoPointSlider");
+    m_cSliders.m_pacList[ceCurrentPoint].SetText("CurrentPointSlider");
     unsigned int i;
     for (i = 0; i < m_cSliders.GetCount(); i++)
     {
-        AddChild(&m_cSliders[i], false);
-        m_cSliders[i].SetVertical(false);
-        m_cSliders[i].SetNotify(this, this);
-        m_cSliders[i].ClearBackColor();
-        m_cSliders[i].SetVisibleParts(false, true, false);
-        m_cSliders[i].Hide();
+        AddChild(&m_cSliders.m_pacList[i], false);
+        m_cSliders.m_pacList[i].SetVertical(false);
+        m_cSliders.m_pacList[i].SetNotify(this, this);
+        m_cSliders.m_pacList[i].ClearBackColor();
+        m_cSliders.m_pacList[i].SetVisibleParts(false, true, false);
+        m_cSliders.m_pacList[i].Hide();
     }
-    m_cSliders[ceAutoPoint].SetHasHover(false, true, false);
-    m_cSliders[ceCurrentPoint].SetCanFocus(false);
+    m_cSliders.m_pacList[ceAutoPoint].SetHasHover(false, true, false);
+    m_cSliders.m_pacList[ceCurrentPoint].SetCanFocus(false);
 
     m_cBtns.SetSize(ceNumBtns);
     for (i = 0; i < m_cBtns.GetCount(); i++)
     {
         AddChild(&m_cBtns.m_pacList[i], false);
-        m_cBtns.m_pacList[i].AddListener(pcThis, NULL);
+        m_cBtns.m_pacList[i].AddListener(this, NULL);
         m_cBtns.m_pacList[i].SetMode(false, true);
         m_cBtns.m_pacList[i].Press();
     }
@@ -71,25 +71,26 @@ CDamageDisp::CDamageDisp()
         m_cDetailBtns[i].SetMode(false, false);
     }
 
-    SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("System"), GetFont()->m_iWidth * 15);
-    psColumn = m_cTable.AddColumn(CStr("Auto"), 10);
-    m_cBtns[ceBtnAuto].SetTag(psColumn->lColumn);
+    CGfxWinTable& rcTable = m_cTable;
+    SGfxTableCol* psColumn = rcTable.AddColumn("System", GetFont()->m_iWidth * 15);
+    psColumn = rcTable.AddColumn("Auto", 10);
+    m_cBtns.m_pacList[ceBtnAuto].SetTag(psColumn->lColumn);
     psColumn->m_bHover = true;
     psColumn->m_bOwnerDraw = true;
-    psColumn = m_cTable.AddColumn(CStr("Damage"), GetFont()->m_iWidth * 5);
+    psColumn = rcTable.AddColumn("Damage", GetFont()->m_iWidth * 5);
     psColumn->m_iAlign = TABLE_ALIGN_RIGHT;
     psColumn->m_iIndent = 3;
-    psColumn = m_cTable.AddColumn(CStr("Percent"), 36);
+    psColumn = rcTable.AddColumn("Percent", 36);
     psColumn->m_bOwnerDraw = true;
-    psColumn = m_cTable.AddColumn(CStr("Active"), 10);
+    psColumn = rcTable.AddColumn("Active", 10);
     psColumn->m_iAlign = TABLE_ALIGN_CENTER;
     psColumn->m_bOwnerDraw = true;
-    psColumn = m_cTable.AddColumn(CStr("Repair"), 10);
-    m_cBtns[ceBtnRepair].SetTag(psColumn->lColumn);
+    psColumn = rcTable.AddColumn("Repair", 10);
+    m_cBtns.m_pacList[ceBtnRepair].SetTag(psColumn->lColumn);
     psColumn->m_bHover = true;
     psColumn->m_bOwnerDraw = true;
-    psColumn = m_cTable.AddColumn(CStr("Status"), GetFont()->m_iWidth * 10);
-    m_cBtns[ceBtnStatus].SetTag(psColumn->lColumn);
+    psColumn = rcTable.AddColumn("Status", GetFont()->m_iWidth * 10);
+    m_cBtns.m_pacList[ceBtnStatus].SetTag(psColumn->lColumn);
 
     m_cSmallFont.Create(CStr("Small Fonts"), 6, 0);
     m_cSmallFont.m_iSpacing = 1;

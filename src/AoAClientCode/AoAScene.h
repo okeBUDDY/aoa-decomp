@@ -117,6 +117,7 @@ public:
     void EndWakeupTimer();           // 0x454cc0 (name from its log text)
 
     // the windows and displays that the scene owns (placeholder names)
+    CGfxTxtWin& GetEntry(int iEntry);         // inline in AoA_SceneSetup.cpp
     CTgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
     CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
     CUserListDx* GetUserListDx() { return m_pcUserListDx; }

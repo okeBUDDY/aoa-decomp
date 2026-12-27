@@ -102,17 +102,6 @@ SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook)
     return *this;
 }
 
-// whether two lists of states are the same
-static inline bool SameStates(const CMeshStates& rcStates, const CMeshStates& rcOther)
-{
-    if (rcStates.GetCount() != rcOther.GetCount())
-        return false;
-    for (unsigned int i = 0; i < rcStates.GetCount(); i++)
-        if (rcStates.m_pacList[i] != rcOther.m_pacList[i])
-            return false;
-    return true;
-}
-
 // FUNCTION: 0x52e800 ??8SDxFVFLook@@QBE_NABU0@@Z
 bool SDxFVFLook::operator==(const SDxFVFLook& rsLook) const
 {

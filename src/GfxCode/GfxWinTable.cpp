@@ -1,7 +1,5 @@
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
 #include "../AoAClientCode/StdAfx.h"
-// Not used here: the number of declarations decides the order of reloads in 0x4f61d0.
-#include "../UtilCode/Timer.hpp"      // unused
 #define LINKLIST_DEFINE_ADDID
 #define LINKLIST_DEFINE_FIND
 #include "../UtilCode/LogFile.hpp"

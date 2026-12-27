@@ -3,6 +3,7 @@
 #include "StdAfx.h"
 // Not used here: the number of declarations decides the order of reloads in 0x4849e0.
 #include "../UtilCode/Timer.hpp"      // unused
+#include "../UtilCode/Rect.hpp"      // unused
 #define LINKLIST_DEFINE_FIND
 #include "../UtilCode/LogFile.hpp"
 #include "../UtilCode/DataStream.hpp"
@@ -169,40 +170,40 @@ CUserListDx::~CUserListDx()
 // FUNCTION: 0x47e040 ?Setup@CUserListDx@@QAEXXZ
 void CUserListDx::Setup()
 {
-    CUserListDx* pcThis = this;
-    pcThis->m_cBackground.Empty();
-    pcThis->m_cPanelList.Empty();
-    pcThis->m_iBackFrame = pcThis->m_cBackFrame.AddFrame(true);
-    pcThis->m_cBackFrame.SetColor(pcThis->m_iBackFrame, 8, 0x94181b26);
+    m_cBackground.Empty();
+    m_cPanelList.Empty();
+    m_iBackFrame = m_cBackFrame.AddFrame(true);
+    m_cBackFrame.SetColor(m_iBackFrame, 8, 0x94181b26);
 
     // the corners and sides of the frame, the same below it for the columns
-    pcThis->m_cFrameParts.SetSize(11);
+    m_cFrameParts.SetSize(11);
     int iBorder;
     unsigned int i;
+    SUserSize& rsCorner = m_sCorner;
     for (i = 0; i < 11; i++)
     {
-        SUserFramePart* psPart = &pcThis->m_cFrameParts[i];
+        SUserFramePart* psPart = &m_cFrameParts[i];
         switch (i)
         {
         case 0:
-            psPart->m_sTex.SetPosSize(100, 19, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
+            psPart->m_sTex.SetPosSize(100, 19, rsCorner.GetWidth(), rsCorner.GetHeight());
             break;
         case 1:
-            psPart->m_sTex.SetPosSize(127 - m_sCorner.m_iWidth, 19, m_sCorner.m_iWidth, m_sCorner.m_iHeight);
+            psPart->m_sTex.SetPosSize(127 - rsCorner.GetWidth(), 19, rsCorner.GetWidth(), m_sCorner.GetHeight());
             break;
         case 2:
         case 9:
-            psPart->m_sTex.SetPosSize(127 - pcThis->m_sCorner.m_iWidth, 73 - pcThis->m_sCorner.m_iHeight, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
+            psPart->m_sTex.SetPosSize(127 - m_sCorner.GetWidth(), 73 - m_sCorner.GetHeight(), m_sCorner.GetWidth(), m_sCorner.GetHeight());
             break;
         case 3:
         case 8:
-            psPart->m_sTex.SetPosSize(100, 73 - pcThis->m_sCorner.m_iHeight, pcThis->m_sCorner.m_iWidth, pcThis->m_sCorner.m_iHeight);
+            psPart->m_sTex.SetPosSize(100, 73 - m_sCorner.GetHeight(), m_sCorner.GetWidth(), m_sCorner.GetHeight());
             break;
         case 4:
-            psPart->m_sTex.SetPosSize(100, 27, pcThis->m_iBorder, 38);
+            psPart->m_sTex.SetPosSize(100, 27, m_iBorder, 38);
             break;
         case 6:
-            psPart->m_sTex.SetPosSize(127 - pcThis->m_iBorder, 27, pcThis->m_iBorder, 38);
+            psPart->m_sTex.SetPosSize(127 - m_iBorder, 27, m_iBorder, 38);
             break;
         case 5:
             psPart->m_sTex.SetPosSize(108, 19, 11, m_iBorder);
@@ -213,98 +214,98 @@ void CUserListDx::Setup()
             psPart->m_sTex.SetPosSize(108, 73 - iBorder, 11, iBorder);
             break;
         }
-        psPart->m_iVertex = pcThis->m_cBackground.Enable(true);
-        pcThis->m_cBackground.SetTexRect(psPart->m_iVertex, 0, &psPart->m_sTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+        psPart->m_iVertex = m_cBackground.Enable(true);
+        m_cBackground.SetTexRect(psPart->m_iVertex, 0, &psPart->m_sTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
     }
-    pcThis->m_cBackground.SetAllColors(SGfxColor(0xff, 0xff, 0xff));
+    m_cBackground.SetAllColors(SGfxColor(0xff, 0xff, 0xff));
     Attach(this);
 
     // the headers
-    pcThis->m_cPanels.SetSize(USERPANEL_COUNT);
-    int iX = pcThis->m_iBorder;
+    m_cPanels.SetSize(USERPANEL_COUNT);
+    int iX = m_iBorder;
     int iTexY = 0;
     CUserPanel* pcPanel;
     for (i = 0; i <= USERCOL_SCORE; i++)
     {
-        pcPanel = &pcThis->m_cPanels[i];
+        pcPanel = &GetPanel(i);
         pcPanel->SetName("HdrBtn");
         pcPanel->SetTag(USERTAG_HEADER | i);
         AddChild(pcPanel, false);
         switch (i)
         {
         case USERCOL_NAME:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 87, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 87, 17);
             break;
         case USERCOL_SCORE:
-            pcPanel->m_sTex.SetPosSize(0, 18, 44, 17);
+            pcPanel->GetTex().SetPosSize(0, 18, 44, 17);
             break;
         case USERCOL_DISPOSITION:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 21, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 21, 17);
             break;
         case USERCOL_TEAM:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 28, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 28, 17);
             break;
         case USERCOL_PING:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 27, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 27, 17);
             break;
         case USERCOL_FPS:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 20, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 20, 17);
             break;
         case USERCOL_SHIELDS:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 27, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 27, 17);
             break;
         case USERCOL_SQUAD:
-            pcPanel->m_sTex.SetPosSize(0, iTexY, 64, 17);
+            pcPanel->GetTex().SetPosSize(0, iTexY, 64, 17);
             break;
         case USERCOL_KILLS:
-            pcPanel->m_sTex.SetPosSize(0, 144, 51, 17);
+            pcPanel->GetTex().SetPosSize(0, 144, 51, 17);
             break;
         }
         iTexY += 18;
-        pcPanel->m_sQuad.m_iVertex = pcThis->m_cPanelList.Enable(true);
-        pcThis->m_cPanelList.SetColor(pcPanel->m_sQuad.m_iVertex, 4, 0xffffffff);
-        SRect& rsTex = pcPanel->m_sTex;
-        pcThis->m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+        pcPanel->SetVertex(m_cPanelList.Enable(true));
+        m_cPanelList.SetColor(pcPanel->GetVertex(), 4, 0xffffffff);
+        SRect& rsTex = pcPanel->GetTex();
+        m_cPanelList.SetTexRect(pcPanel->GetVertex(), 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
         pcPanel->Attach(this);
         pcPanel->AddListener(this, NULL);
         pcPanel->MoveTo(iX, 0);
-        pcPanel->SetSize(rsTex.GetWidth(), rsTex.GetHeight());
+        pcPanel->FitTex();
         pcPanel->Show(true);
         iX += rsTex.GetWidth();
         SUserColumn* psColumn = AddColumn(i);
         psColumn->m_iWidth = pcPanel->m_sWindow.GetWidth();
     }
-    pcThis->m_iHeaderHeight = pcThis->m_cPanels[0].m_sWindow.GetHeight();
-    int iWidth = iX + pcThis->m_iMarginRight + pcThis->m_iBorder;
+    m_iHeaderHeight = GetPanel(0).m_sWindow.GetHeight();
+    int iWidth = iX + m_iMarginRight + m_iBorder;
 
-    pcPanel = &pcThis->m_cPanels[USERPANEL_CLOSE];
+    pcPanel = &GetPanel(USERPANEL_CLOSE);
     pcPanel->SetTag(USERTAG_CLOSE | USERPANEL_CLOSE);
     pcPanel->SetName("CLoseBtn");
     AddChild(pcPanel, false);
     pcPanel->BringToTop();
     {
-        SRect& rsTex = pcPanel->m_sTex;
+        SRect& rsTex = pcPanel->GetTex();
         rsTex.SetPosSize(0, 179, 19, 15);
-        pcPanel->m_sQuad.m_iVertex = pcThis->m_cPanelList.Enable(true);
-        pcThis->m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
-        pcThis->m_cPanelList.SetColor(pcPanel->m_sQuad.m_iVertex, 4, 0xffffffff);
+        pcPanel->SetVertex(m_cPanelList.Enable(true));
+        m_cPanelList.SetTexRect(pcPanel->GetVertex(), 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+        m_cPanelList.SetColor(pcPanel->GetVertex(), 4, 0xffffffff);
         pcPanel->Attach(this);
         pcPanel->AddListener(this, NULL);
         pcPanel->MoveTo(0, 18);
-        pcPanel->SetSize(rsTex.GetWidth(), rsTex.GetHeight());
+        pcPanel->FitTex();
     }
     pcPanel->Show(true);
     pcPanel->m_bFadeOut = TRUE;
     pcPanel->m_sQuad.m_dwFadeStart = 0;
     pcPanel->m_bFading = true;
 
-    pcPanel = &pcThis->m_cPanels[USERPANEL_SIZEBAR];
+    pcPanel = &GetPanel(USERPANEL_SIZEBAR);
     pcPanel->SetTag(USERTAG_SIZEBAR | USERPANEL_SIZEBAR);
     AddChild(pcPanel, false);
-    pcPanel->m_sTex.SetPosSize(0, 163, 23, 15);
-    pcPanel->m_sQuad.m_iVertex = pcThis->m_cPanelList.Enable(true);
-    pcThis->m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &SRect(106, 19, 119, 22), USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
-    pcThis->m_cPanelList.SetColor(pcPanel->m_sQuad.m_iVertex, 4, 0xff7da0e7);
+    pcPanel->GetTex().SetPosSize(0, 163, 23, 15);
+    pcPanel->SetVertex(m_cPanelList.Enable(true));
+    m_cPanelList.SetTexRect(pcPanel->GetVertex(), 0, &SRect(106, 19, 119, 22), USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+    m_cPanelList.SetColor(pcPanel->GetVertex(), 4, 0xff7da0e7);
     pcPanel->SetDrag(false, true);
     pcPanel->Attach(this);
     pcPanel->AddListener(this, NULL);
@@ -313,34 +314,34 @@ void CUserListDx::Setup()
     pcPanel->SetSize(100, 8);
     pcPanel->Show(true);
 
-    pcPanel = &pcThis->m_cPanels[USERPANEL_SLIDER];
+    pcPanel = &GetPanel(USERPANEL_SLIDER);
     pcPanel->SetTag(USERTAG_SLIDER | USERPANEL_SLIDER);
     pcPanel->SetName("VSlider");
     AddChild(pcPanel, false);
     pcPanel->SetDrag(false, true);
-    pcPanel->m_sTex.SetPosSize(34, 163, 5, 20);
-    pcPanel->m_sQuad.m_iVertex = pcThis->m_cPanelList.Enable(true);
-    pcThis->m_cPanelList.Enable(true);
-    pcThis->m_cPanelList.Enable(true);
-    pcThis->m_cPanelList.SetColor(pcPanel->m_sQuad.m_iVertex, 12, 0xffffffff);
+    pcPanel->GetTex().SetPosSize(34, 163, 5, 20);
+    pcPanel->SetVertex(m_cPanelList.Enable(true));
+    m_cPanelList.Enable(true);
+    m_cPanelList.Enable(true);
+    m_cPanelList.SetColor(pcPanel->GetVertex(), 12, 0xffffffff);
     pcPanel->Attach(this);
     pcPanel->AddListener(this, NULL);
     pcPanel->SetGrabCursor(true);
-    pcThis->m_iSliderMiddle = pcPanel->m_sTex.GetHeight() - (pcThis->m_iSliderEnd << 1);
+    m_iSliderMiddle = pcPanel->GetTex().GetHeight() - (m_iSliderEnd << 1);
     pcPanel->MoveTo(0, 0);
-    pcPanel->SetSize(pcPanel->m_sTex.GetWidth(), pcPanel->m_sTex.GetHeight());
+    pcPanel->FitTex();
     pcPanel->Show(true);
 
-    pcPanel = &pcThis->m_cHoverCell;
+    pcPanel = &m_cHoverCell;
     pcPanel->SetTag(USERTAG_CELL);
     AddChild(pcPanel, false);
     pcPanel->SetDrag(false, false);
-    pcPanel->m_sTex.SetPosSize(0, 0, 10, 10);
+    pcPanel->GetTex().SetPosSize(0, 0, 10, 10);
     pcPanel->Attach(this);
     pcPanel->AddListener(this, NULL);
     pcPanel->SetCanFocus(false);
     pcPanel->MoveTo(0, 0);
-    pcPanel->SetSize(pcPanel->m_sTex.GetWidth(), pcPanel->m_sTex.GetHeight());
+    pcPanel->FitTex();
     pcPanel->Show(false);
 
     // the buttons that show and hide the columns
@@ -375,14 +376,14 @@ void CUserListDx::Setup()
             iButton = 13;
             break;
         }
-        pcPanel = &pcThis->m_cPanels.m_pacList[i];
+        pcPanel = &m_cPanels.m_pacList[i];
         pcPanel->SetTag(USERTAG_COLUMN | i);
         AddChild(pcPanel, false);
-        pcPanel->m_sQuad.m_iVertex = pcThis->m_cPanelList.Enable(true);
-        SRect& rsTex = pcPanel->m_sTex;
+        pcPanel->SetVertex(m_cPanelList.Enable(true));
+        SRect& rsTex = pcPanel->GetTex();
         rsTex.SetPosSize(iX, 195, iButton, 13);
-        pcThis->m_cPanelList.SetColor(pcPanel->m_sQuad.m_iVertex, 4, 0xffffffff);
-        pcThis->m_cPanelList.SetTexRect(pcPanel->m_sQuad.m_iVertex, 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
+        m_cPanelList.SetColor(pcPanel->GetVertex(), 4, 0xffffffff);
+        m_cPanelList.SetTexRect(pcPanel->GetVertex(), 0, &rsTex, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE);
         iX += iButton;
         pcPanel->Attach(this);
         pcPanel->AddListener(this, NULL);
@@ -392,10 +393,10 @@ void CUserListDx::Setup()
         pcPanel->m_bFading = true;
     }
 
-    pcThis->m_cBars.SetSize(3);
-    for (i = 0; i < pcThis->m_cBars.GetCount(); i++)
+    m_cBars.SetSize(3);
+    for (i = 0; i < m_cBars.GetCount(); i++)
     {
-        CGfxWin* pcBar = &pcThis->m_cBars.m_pacList[i];
+        CGfxWin* pcBar = &m_cBars.m_pacList[i];
         AddChild(pcBar, false);
         pcBar->SetDrag(false, false);
         pcBar->SetUnk5b(false, false);
@@ -407,21 +408,21 @@ void CUserListDx::Setup()
         pcBar->Show(true);
     }
 
-    int iHeight = pcThis->m_iMarginBottom + pcThis->m_iHeaderHeight + pcThis->m_iBorder;
-    SetSize(iWidth, iHeight + pcThis->m_iLineHeight * 10);
-    if (!pcThis->m_bDetails)
+    int iHeight = m_iMarginBottom + m_iHeaderHeight + m_iBorder;
+    SetSize(iWidth, iHeight + m_iLineHeight * 10);
+    if (!m_bDetails)
     {
         ShowColumn(USERCOL_SHIELDS, false);
         ShowColumn(USERCOL_FPS, false);
-        pcThis->m_cPanels[USERPANEL_SLIDER + USERCOL_SHIELDS].Show(false);
-        pcThis->m_cPanels[USERPANEL_SLIDER + USERCOL_FPS].Show(false);
+        GetPanel(USERPANEL_SLIDER + USERCOL_SHIELDS).Show(false);
+        GetPanel(USERPANEL_SLIDER + USERCOL_FPS).Show(false);
     }
-    SetMinSize(0, iHeight + pcThis->m_iLineHeight * 3);
-    SetMaxSize(pcThis->m_sWindow.GetWidth(), USERLIST_TEX_SIZE / pcThis->m_iLineHeight * pcThis->m_iLineHeight + iHeight);
+    SetMinSize(0, iHeight + m_iLineHeight * 3);
+    SetMaxSize(m_sWindow.GetWidth(), USERLIST_TEX_SIZE / m_iLineHeight * m_iLineHeight + iHeight);
     SRect sLimits;
-    sLimits.SetPosSize(0, pcThis->m_sMinSize.cy, 1, pcThis->m_sMaxSize.cy - pcThis->m_sMinSize.cy + pcThis->m_cPanels[USERPANEL_SIZEBAR].m_sWindow.GetHeight());
-    pcThis->m_cPanels[USERPANEL_SIZEBAR].SetLimits(false, true, &sLimits);
-    pcThis->m_cPanels[USERPANEL_SIZEBAR].Show(false);
+    sLimits.SetPosSize(0, m_sMinSize.cy, 1, m_sMaxSize.cy - m_sMinSize.cy + GetPanel(USERPANEL_SIZEBAR).m_sWindow.GetHeight());
+    GetPanel(USERPANEL_SIZEBAR).SetLimits(false, true, &sLimits);
+    GetPanel(USERPANEL_SIZEBAR).Show(false);
 }
 
 // FUNCTION: 0x47ed10 ?Write@CUserListDx@@UAEXPAVCDataStream@@@Z
@@ -1170,19 +1171,19 @@ void CUserListDx::AdjustBodySize()
 // FUNCTION: 0x4813d0 ?DrawTexts@CUserListDx@@AAEXXZ
 void CUserListDx::DrawTexts()
 {
-    CUserListDx* pcThis = this;
-    if (!pcThis->m_pc3D)
+    CVarArray<SBodySeg>& rcBody = m_cBody;
+    if (!m_pc3D)
         return;
     CDxImageMgr* pcImageMgr = g_pDx7Api->m_pImageMgr;
-    unsigned int uTopLine = pcThis->m_iTopLine;
-    if (uTopLine >= pcThis->m_cEntries.m_uNodeCount)
+    unsigned int uTopLine = m_iTopLine;
+    if (uTopLine >= m_cEntries.m_uNodeCount)
         return;
-    CLinkIDNode<SUserEntry, unsigned int>* pcNode = pcThis->m_cEntries.GetNodeAt(uTopLine);
-    int iSegLines = USERLIST_SEG_SIZE / pcThis->m_iLineHeight;
-    int iLeft = pcThis->m_lBodyHeight / pcThis->m_iLineHeight;
-    for (unsigned int i = 0; i < pcThis->m_cBody.GetCount(); i++)
+    CLinkIDNode<SUserEntry, unsigned int>* pcNode = m_cEntries.GetNodeAt(uTopLine);
+    int iSegLines = USERLIST_SEG_SIZE / m_iLineHeight;
+    int iLeft = m_lBodyHeight / m_iLineHeight;
+    for (unsigned int i = 0; i < rcBody.GetCount(); i++)
     {
-        SBodySeg& rsSeg = pcThis->m_cBody[i];
+        SBodySeg& rsSeg = rcBody[i];
         if (!rsSeg.m_bShown)
             continue;
         CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(rsSeg.m_dwTexture, NULL);
@@ -1904,13 +1905,10 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 // FUNCTION: 0x4837e0 ?MoveBefore@?$CLinkIDNode@USUserEntry@@I@@QAEXPAV1@@Z
 // FUNCTION: 0x483940 ??_G?$CLinkIDNode@USUserEntry@@I@@UAEPAXI@Z
 // FUNCTION: 0x483a70 ??_G?$CLinkIDNode@USUserColumn@@I@@UAEPAXI@Z
-// Near miss: the exe calls Remove for the second list too and expands the deletion of the texts further.
 // FUNCTION: 0x483ba0 ??1SUserEntry@@QAE@XZ
 // FUNCTION: 0x483c50 ??1SUserColumn@@QAE@XZ
 // FUNCTION: 0x483c80 ?Add@?$CVarArray@USBodySeg@CUserListDx@@@@QAEIIPBUSBodySeg@CUserListDx@@@Z
 // FUNCTION: 0x483ed0 ?Remove@?$CVarArray@VCUserPanel@@@@QAEXJJ@Z
-// Near miss: the two xors that copy the flags in the second loop; two more numbered expressions behind the first loop
-// would turn them (all bytes match then), the wording that has them is not found.
 // FUNCTION: 0x484160 ?Add@?$CVarArray@VCUserPanel@@@@QAEIIPBVCUserPanel@@@Z
 // FUNCTION: 0x484580 ?Remove@?$CVarArray@VCGfxWin@@@@QAEXJJ@Z
 // FUNCTION: 0x4849e0 ?Add@?$CVarArray@VCGfxWin@@@@QAEIIPBVCGfxWin@@@Z

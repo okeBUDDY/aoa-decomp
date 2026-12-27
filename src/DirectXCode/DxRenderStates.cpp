@@ -60,7 +60,9 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend, boo
     PUT_STATE(pcStates, D3DRENDERSTATE_ALPHATESTENABLE, (dwTest = fAlphaRef >= 0.0f ? true : false));
     PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAFUNC, (dwTest = dwTest ? D3DCMP_GREATEREQUAL : D3DCMP_ALWAYS));
     if (dwTest)
+    {
         PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAREF, (DWORD)(fAlphaRef * 255.0f));
+    }
 }
 
 // FUNCTION: 0x53ed70 ?SetAll@CDxRenderStates@@QAEHPAV?$CVarArray@USMeshState@@@@_N@Z

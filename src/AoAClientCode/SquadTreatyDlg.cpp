@@ -212,8 +212,6 @@ void CSquadTreatyDlg::OnTreatyCanceled(int iArg, bool bNotify)
 }
 
 // FUNCTION: 0x402070 ?SquadEvent7@CSquadTreatyDlg@@UAEXXZ
-// Near-miss: the original calls CVarArray::Remove(-1, -1) (0x403290) out of
-// line in the by-value copy for FillSquadList; ours inlines it.
 void CSquadTreatyDlg::SquadEvent7()
 {
     CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();

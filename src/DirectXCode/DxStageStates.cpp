@@ -118,7 +118,6 @@ BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dw
 }
 
 // FUNCTION: 0x55f180 ?MakeList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N111@Z
-// NEAR MISS: we keep D3DTA_DIFFUSE (0) in ebx for the last ALPHAARG2 (1,500 forms of the last block and of the macro tried).
 void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, bool bLinear, bool bMip, bool bWrap)
 {
     if (bModulate)
@@ -127,7 +126,9 @@ void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, b
         PUT_STATE(pcStates, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     }
     else
+    {
         PUT_STATE(pcStates, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    }
     PUT_STATE(pcStates, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     if (bLinear)
     {
@@ -140,9 +141,13 @@ void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, b
         PUT_STATE(pcStates, D3DTSS_MINFILTER, D3DTFN_POINT);
     }
     if (bMip)
+    {
         PUT_STATE(pcStates, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+    }
     else
+    {
         PUT_STATE(pcStates, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
+    }
     if (bWrap)
     {
         if (bModulate)
@@ -151,11 +156,15 @@ void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, b
             PUT_STATE(pcStates, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
         }
         else
+        {
             PUT_STATE(pcStates, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+        }
         PUT_STATE(pcStates, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     }
     else
+    {
         PUT_STATE(pcStates, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    }
 }
 
 // FUNCTION: 0x55f620 ?MakePlainList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N@Z
@@ -169,7 +178,9 @@ void CDxStageStates::MakePlainList(CVarArray<SMeshState>* pcStates, bool bAlpha)
         PUT_STATE(pcStates, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     }
     else
+    {
         PUT_STATE(pcStates, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    }
 }
 
 // FUNCTION: 0x55f7a0 ?SetModulate@CDxStageStates@@QAEXK@Z

@@ -68,20 +68,71 @@ static inline void SetCross(CVector& rvOut, const D3DVECTOR& rvA, const D3DVECTO
     rvOut.y = rvA.z * rvB.x - rvA.x * rvB.z;
     rvOut.z = rvA.x * rvB.y - rvA.y * rvB.x;
 }
+class CQuadFrame : public CFrame    // placeholder name
+{
+public:
+    // the same as CFrame::TransformPos, with the sums worked out first
+    void PlacePoint(CVector* pvVec)
+    {
+        float fZ = (m_vRight.z * pvVec->x) + (m_vUp.z * pvVec->y) + (m_vDir.z * pvVec->z);
+        float fY = (m_vRight.y * pvVec->x) + (m_vUp.y * pvVec->y) + (m_vDir.y * pvVec->z);
+        float fX = (m_vRight.x * pvVec->x) + (m_vUp.x * pvVec->y) + (m_vDir.x * pvVec->z);
+        pvVec->x = fX;
+        pvVec->y = fY;
+        pvVec->z = fZ;
+        pvVec->x += m_vPos.x;
+        pvVec->y += m_vPos.y;
+        pvVec->z += m_vPos.z;
+    }
+    // the same code as CFrame::Transform, for one axis of a matrix
+    void TurnAxis(D3DVECTOR* pvAxis)    // 0x53d690
+    {
+        float fZ = (m_vDir.z * pvAxis->z) + (m_vRight.z * pvAxis->x) + (m_vUp.z * pvAxis->y);
+        float fY = (m_vDir.y * pvAxis->z) + (m_vRight.y * pvAxis->x) + (m_vUp.y * pvAxis->y);
+        pvAxis->x = (m_vDir.x * pvAxis->z) + (m_vRight.x * pvAxis->x) + (m_vUp.x * pvAxis->y);
+        pvAxis->y = fY;
+        pvAxis->z = fZ;
+    }
+};
+
+class CQuadPlace : public CMatrix   // placeholder name
+{
+public:
+    // turns the axes into pcFrame, like CMatrix::SetFrame
+    void TurnAxes(CFrame* pcFrame)
+    {
+        ((CQuadFrame*)pcFrame)->TurnAxis(&m_vRight);
+        ((CQuadFrame*)pcFrame)->TurnAxis(&m_vUp);
+        ((CQuadFrame*)pcFrame)->TurnAxis(&m_vDir);
+    }
+};
+
+// make an axis one long, like CVector::NormalizeLen
+static inline void NormalizeRight(CVector& rvAxis)
+{
+    float fLen = (float)(sqrt((rvAxis.GetLengthSq())));
+    rvAxis.DivideBy(fLen);
+}
+static inline void NormalizeDir(CVector& rvAxis)
+{
+    float fLen = rvAxis.GetLenRoot();
+    rvAxis.x /= fLen;
+    rvAxis.y /= fLen;
+    rvAxis.z /= fLen;
+}
 
 // FUNCTION: 0x53d0c0 ?Update@CDxQuad@@QAE_NPAUSView@CDx7Api@@PAVCFrame@@@Z
-// Near miss: only the order of the operands where m_cPlace.Turn expands CFrame::Transform.
 bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
-    CVector* pvPos = &m_vPos;
-    CVector vPos = *pvPos;
+    CVector vPos = m_vPos;
     if (pcFrame)
-        pcFrame->TransformPos(&vPos);
+        ((CQuadFrame*)pcFrame)->PlacePoint(&vPos);
     m_cPlace.PutPos(vPos);
 
     m_vToQuad.SetDiff(vPos, (const CVector&)psView->m_vPos);
-    m_fDist = m_vToQuad.GetLen();
-    if (m_fDist < 0.001f)
+    m_fDist = m_vToQuad.GetLenRoot();
+    float fDist = m_fDist;
+    if (fDist < 0.001f)
     {
         m_bVisible = false;
         return false;
@@ -131,16 +182,16 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     if (m_bTurns)
     {
         SetCross(m_vRight, m_vUp, m_vToQuad);
-        m_vRight.NormalizeLen();
+        NormalizeRight(m_vRight);
     }
     m_vDir.Cross(m_vRight, m_vUp);
-    m_vDir.NormalizeLen();
+    NormalizeDir(m_vDir);
     SetRight(m_cPlace, m_vRight);
     SetUp(m_cPlace, m_vUp);
     SetDir(m_cPlace, m_vDir);
     if (!m_bTurns)
     {
-        m_cPlace.Turn(pcFrame);
+        ((CQuadPlace&)m_cPlace).TurnAxes(pcFrame);
     }
     if (m_fSpin != 0.0f)
     {
@@ -153,7 +204,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     return true;
 }
 
-// FUNCTION: 0x53d690 ?Transform@CFrame@@QAEXPAU_D3DVECTOR@@@Z
+// FUNCTION: 0x53d690 ?TurnAxis@CQuadFrame@@QAEXPAU_D3DVECTOR@@@Z
 // FUNCTION: 0x53d6e0 ?Fill@CDxQuad@@UAE_NPAVCGfxList@@GGGPAG1@Z
 bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex, WORD wBase,
                    WORD* pwVertices, WORD* pwIndices)

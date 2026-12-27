@@ -153,8 +153,8 @@ inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue)
 
 // Sets a state of a list, or adds it. A macro: the exe works out the value
 // after the search, and expands all of them (DxRenderStates, DxStageStates).
+// Plain braces, no do-while: that adds a block behind each one.
 #define PUT_STATE(pcStates, dwType, dwValue) \
-    do \
     { \
         int iPlace = FindMeshState(*pcStates, dwType); \
         DWORD dwNew = dwValue; \
@@ -162,7 +162,7 @@ inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue)
             pcStates->Add(SMeshState(dwType, dwNew)); \
         else \
             (*pcStates)[iPlace].m_dwValue = dwNew; \
-    } while (0)
+    }
 
 // One way to draw a mesh (0x78 bytes).
 class CMeshRenderConfig

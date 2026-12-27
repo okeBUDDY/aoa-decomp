@@ -49,12 +49,20 @@ void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame, const SWinP
     else
         m_pcBlock->Show(m_iBlock);
     if (pcFrame)
-        m_sTexSize.Set(pcFrame->m_pcSurface->m_dwSurfWidth, pcFrame->m_pcSurface->m_dwSurfHeight);
+    {
+        int iWidth = pcFrame->m_pcSurface->m_dwSurfWidth;
+        int iHeight = pcFrame->m_pcSurface->m_dwSurfHeight;
+        m_iTexWidth = iWidth;
+        m_iTexHeight = iHeight;
+    }
     else
-        m_sTexSize = *psTexSize;
+    {
+        m_iTexWidth = psTexSize->x;
+        m_iTexHeight = psTexSize->y;
+    }
     int iState = GetState();
     m_pcBlock->SetColor(m_iBlock, &m_asStates[iState].m_sColor);
-    m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_sTexSize.x, m_sTexSize.y);
+    m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_iTexWidth, m_iTexHeight);
     m_pcBlock->SetRect(m_iBlock, &m_sScreen);
     if (pcFrame)
     {
@@ -83,7 +91,7 @@ void CDxWinBtn::SetState(int iState, const SWinColor* psColor, const SRect* psTe
     {
         m_asStates[iState].m_sTex = *psTex;
         if (!m_bFrame && iState == iNow)
-            m_pcBlock->SetTex(m_iBlock, &m_asStates[iNow].m_sTex, m_sTexSize.x, m_sTexSize.y);
+            m_pcBlock->SetTex(m_iBlock, &m_asStates[iNow].m_sTex, m_iTexWidth, m_iTexHeight);
     }
     if (psTextColor)
     {
@@ -109,7 +117,7 @@ void CDxWinBtn::OnPress(bool bDown, bool bInside)
         if (m_asStates[iState].m_bColor)
             m_pcBlock->SetColor(m_iBlock, &m_asStates[iState].m_sColor);
         if (m_asStates[iState].m_bTex && !m_bFrame)
-            m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_sTexSize.x, m_sTexSize.y);
+            m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_iTexWidth, m_iTexHeight);
         m_cText.SetColor(&m_asStates[iState].m_sTextColor);
     }
 }
@@ -165,7 +173,7 @@ void CDxWinBtn::OnWinHover(SWinRef* pcRef, bool bOn)
         if (m_asStates[iState].m_bColor)
             m_pcBlock->SetColor(m_iBlock, &m_asStates[iState].m_sColor);
         if (m_asStates[iState].m_bTex && !m_bFrame)
-            m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_sTexSize.x, m_sTexSize.y);
+            m_pcBlock->SetTex(m_iBlock, &m_asStates[iState].m_sTex, m_iTexWidth, m_iTexHeight);
         m_cText.SetColor(&m_asStates[iState].m_sTextColor);
     }
 }

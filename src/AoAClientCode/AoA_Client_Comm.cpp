@@ -99,8 +99,6 @@ CClientComm::CClientComm()
 
 // FUNCTION: 0x432c30 ??_GCClientComm@@UAEPAXI@Z
 
-// The station request queue's inline destructor differs: the original copies
-// the head into a second register before deleting it (near-miss).
 // FUNCTION: 0x432c50
 inline void CClientComm::FreeRecs()
 {

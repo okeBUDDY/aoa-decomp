@@ -466,6 +466,7 @@ inline void CGunshotMgr::Notify(CGameShipLabel* pcLabel, CGunshot* pcShot, SGfxH
 // NEAR MISS: 51 bytes: pcShot is in ebp from the second test on in the exe, in esi here.
 // It weighs less there: a block ends between the copy of the list and the test (a probe with a
 // test at that place gives the right registers), but no wording found leaves no code.
+// The braces around single statements count: they give the room to expand Remove in the last return.
 bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* pcLabel, CGfxHitTest* pcHit)
 {
     CGfxItemBase* pcItem = (CGfxItemBase*)pcLabel;
@@ -473,7 +474,9 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
     {
         bool bHit = pcItem->HitTest((CVector&)pcShot->m_vLastPos, (CVector&)pcShot->m_vAim, pcShot->m_fTravel, pcHit);
         if (bHit)
+        {
             Notify(pcLabel, pcShot, pcHit->m_cHits.GetList());
+        }
         return bHit;
     }
     if (pcShot->m_fTravel >= 0.01f)
@@ -524,9 +527,13 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGameShipLabel* p
                         if (pcSystem->TakeDamage(&fPercent, &fDamage, &fScale))
                         {
                             if (fDamage < 0.0f)
+                            {
                                 fDamage = 0;
+                            }
                             if (fScale < 0.0f)
+                            {
                                 fScale = 0;
+                            }
                             pcShot->m_usDamage = (unsigned short)fDamage;
                             pcShot->m_fDamageScale = fScale;
                             Notify(pcLabel, pcShot, psHit);

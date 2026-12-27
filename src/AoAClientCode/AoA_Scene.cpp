@@ -446,8 +446,6 @@ struct SFlightInput
     DWORD m_bMouse : 1;             // bit 11 flying with the mouse
     DWORD m_dwUnk12 : 1;
     DWORD m_bJoystick : 1;          // bit 13 flying with the joystick
-
-    bool IsJoystick() const { return m_bJoystick; }
 };
 extern SFlightInput g_sFlightInput;  // 0x5e3904
 
@@ -732,9 +730,6 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGameShipLabel* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// NEAR MISS: 10 bytes, only registers: dwControls is in ebx and lPos in edx in the exe, here in edx and edi. dwControls
-// weighs 7 and lPos 6 (weights.py). With m_fTurnY stored in both ways of IsInvertY() the weights turn, but then the 0
-// loses ebp; a second test of lPos around the store of m_fTurnX brings it back (0 bytes on a copy, both ways the same).
 // FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {
@@ -763,7 +758,7 @@ bool CAoAScene::UpdateActiveEntityList()
         return true;
     if (g_pGame->m_bUnkddb5c)
         return true;
-    if (!g_sFlightInput.IsJoystick())
+    if (!g_cLoginInfo.IsJoystick())
         return true;
 
     CGameSelf* pcPlayer = g_pGame->GetSelf();
@@ -783,8 +778,9 @@ bool CAoAScene::UpdateActiveEntityList()
                 fOut = -fOut;
             fOut = g_cJoystick.m_iRangeY * fOut;
             if (g_cLoginInfo.IsInvertY())
-                fOut = -fOut;
-            pcPlayer->m_sState.m_fTurnY = fOut;
+                pcPlayer->m_sState.m_fTurnY = -fOut;
+            else
+                pcPlayer->m_sState.m_fTurnY = fOut;
         }
         if (!(dwControls & SHIP_CTRL_LOCK_X))
         {
