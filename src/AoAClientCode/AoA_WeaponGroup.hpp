@@ -26,18 +26,18 @@ class CWeaponGroupDisp : public CGfxWinBase, public IGfxBtnListener, public IGfx
 {
 public:
     CWeaponGroupDisp();                                         // 0x420870
-    virtual bool Unknown4();                                    // slot 4 0x421a50 draws the frame
+    virtual bool DrawBackground();                              // slot 4 0x421a50 draws the frame
     virtual bool ClearDirty();                                  // slot 5 0x4221a0
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x421880
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x421060
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x4215e0
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x4215e0
 
     // IGfxBtnListener
     virtual void OnPress(unsigned long dwTag);                  // 0x422260
     virtual void OnRelease(unsigned long dwTag);                // 0x422310
     // IGfxBtnDrawNotify
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4223c0
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4223c0
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x4223c0
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x4223c0
     // IGfxTableNotify
     virtual void OnSelect(unsigned long dwTag, int iRow, unsigned long dwData);     // 0x4221b0
     // CShipSystemsView
@@ -50,10 +50,10 @@ public:
     void SetGroup(int iGroup);                                  // 0x422400
 
     CDxSurface* GetImgFrame() const { return m_pcImgFrame; }
-    CShipSystems* GetSystems() { return (CShipSystems*)m_pcObject->m_pcSystems; }
-    CGunShipSystem* GetGun(unsigned int uGun)
+    CShipSystemManager* GetSystems() { return (CShipSystemManager*)m_pcObject->m_pcSceneObj; }
+    CGunSystemData* GetGun(unsigned int uGun)
     {
-        return (CGunShipSystem*)GetSystems()->GetSystem(SHIPSYS_TYPE_GUNS, uGun);
+        return (CGunSystemData*)GetSystems()->GetSystem(ceSystemGun, uGun);
     }
     void UpdateMinSize()
     {
@@ -70,9 +70,9 @@ public:
             SetMinSize(iWidth, iHeight);
         }
     }
-    static CGunShipSystem* GetGun(CShipSystems* pcSystems, unsigned int uGun)
+    static CGunSystemData* GetGun(CShipSystemManager* pcSystems, unsigned int uGun)
     {
-        return (CGunShipSystem*)pcSystems->GetSystem(SHIPSYS_TYPE_GUNS, uGun);
+        return (CGunSystemData*)pcSystems->GetSystem(ceSystemGun, uGun);
     }
     void SetGunOn(int i, bool bOn)
     {
@@ -91,10 +91,10 @@ public:
     {
         if (m_pcObject)
         {
-            CShipSystems* pcSystems = GetSystems();
+            CShipSystemManager* pcSystems = GetSystems();
             for (int i = 0; i < m_iGuns; i++)
             {
-                CGunShipSystem* pcGun = GetGun(pcSystems, i);
+                CGunSystemData* pcGun = GetGun(pcSystems, i);
                 SetGunOn(i, pcGun && pcGun->HasGun(iGroup));
             }
         }
@@ -104,10 +104,10 @@ public:
     {
         if (m_pcObject)
         {
-            CShipSystems* pcSystems = GetSystems();
+            CShipSystemManager* pcSystems = GetSystems();
             for (int i = 0; i < m_iGuns; i++)
             {
-                CGunShipSystem* pcGun = GetGun(pcSystems, i);
+                CGunSystemData* pcGun = GetGun(pcSystems, i);
                 if (pcGun && pcGun->HasGun(iGroup))
                     m_cBtns[i].Press();
                 else

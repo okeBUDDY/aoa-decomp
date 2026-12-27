@@ -83,23 +83,16 @@ void CGunshotMgr::ClearNotify(CGunshotNotify* pcNotify)
     }
 }
 
-// FUNCTION: AOA_2_8_0 0x490fe0
-// ?SetProjPlane@CGunshotMgr@@QAEXM@Z
-void CGunshotMgr::SetProjPlane(float fProjPlane)
-{
-    ApplyProjPlane(fProjPlane);
-}
-
 // FUNCTION: AOA_2_8_0 0x490d50
-// ?OnEvent10@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
-void CGunshotMgr::OnEvent10(CGameShip* pcShip, bool bSelf)
+// ?OnObjectGfxChanged@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
+void CGunshotMgr::OnObjectGfxChanged(CGameShip* pcShip, bool bSelf)
 {
     AddTarget(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x490d60
-// ?OnEvent7@CGunshotMgr@@UAEXPAVCGameShip@@@Z
-void CGunshotMgr::OnEvent7(CGameShip* pcShip)
+// ?OnObjectRemoved@CGunshotMgr@@UAEXPAVCGameShip@@@Z
+void CGunshotMgr::OnObjectRemoved(CGameShip* pcShip)
 {
     for (CLinkIDNode<CGunshot, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
          pcNode != NULL; pcNode = pcNode->m_pcNext)
@@ -117,8 +110,8 @@ void CGunshotMgr::OnEvent7(CGameShip* pcShip)
 }
 
 // FUNCTION: AOA_2_8_0 0x490ea0
-// ?OnEvent8@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
-void CGunshotMgr::OnEvent8(CGameShip* pcShip, bool bSelf)
+// ?OnSelfRemoved@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
+void CGunshotMgr::OnSelfRemoved(CGameShip* pcShip, bool bSelf)
 {
     for (CLinkIDNode<CGunshot, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
          pcNode != NULL; pcNode = pcNode->m_pcNext)
@@ -133,6 +126,79 @@ void CGunshotMgr::OnEvent8(CGameShip* pcShip, bool bSelf)
                 i++;
         }
     }
+}
+
+// FUNCTION: AOA_2_8_0 0x490fe0
+// ?SetProjPlane@CGunshotMgr@@QAEXM@Z
+void CGunshotMgr::SetProjPlane(float fProjPlane)
+{
+    ApplyProjPlane(fProjPlane);
+}
+
+// FUNCTION: AOA_2_8_0 0x491000
+// ?TargetScore@CGunshotMgr@@QAEMPAVCGunshot@@PAVCGameShip@@@Z
+float CGunshotMgr::TargetScore(CGunshot* pcShot, CGameShip* pcShip)
+{
+    float fScore = 25.0f;
+    CGfxObj* pcLabel = pcShip->m_pLabel;
+    float fDist;
+    if (pcShot->m_bUnk60)
+        fDist = pcLabel->m_fDist;
+    else
+    {
+        float fX = pcLabel->m_cNode.m_cFrame.m_vPos.x - pcShot->m_vOrigin.x;
+        float fY = pcLabel->m_cNode.m_cFrame.m_vPos.y - pcShot->m_vOrigin.y;
+        float fZ = pcLabel->m_cNode.m_cFrame.m_vPos.z - pcShot->m_vOrigin.z;
+        fDist = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
+    }
+    float fUnk164 = pcLabel->m_fRadius;
+    if (pcShip->m_bMissile)
+    {
+        fScore = 45.0f - fUnk164;
+        if (fScore < 0.0f)
+            fScore = 0.0f;
+        float fDist2 = fDist + fDist;
+        if (fDist2 > 3500.0f)
+            fScore += (1.0f - 3500.0f / fDist2) * (fUnk164 * 2.5f);
+    }
+    else if (fDist > 3500.0f && fUnk164 < 500.0f)
+        return (1.0f - 3500.0f / fDist) * (fUnk164 * 0.45f);
+    return fScore;
+}
+
+// FUNCTION: AOA_2_8_0 0x491110
+// ?InReach@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@@Z
+// CVector::Set stays a call here because six or more inline calls follow the subtraction.
+bool CGunshotMgr::InReach(CGunshot* pcShot, CGameShip* pcShip)
+{
+    CGfxObj* pcLabel = pcShip->m_pLabel;
+    if (pcLabel != NULL && pcShip->m_bActive && !pcShip->m_bChaseTarget && pcShip->m_bEnabled &&
+        pcShip->m_dwNetId != pcShot->m_dwOwner)
+    {
+        float fLeft = (pcShot->m_dwLifetime - pcShot->m_dwAge) / 1000.0f;
+        float fRange = fLeft * pcShot->m_fSpeed;
+        CVector vDir;
+        vDir = (const CVector&)pcLabel->m_cNode.m_cFrame.m_vPos - (const CVector&)pcShot->m_vPos;
+        float fDist = vDir.Normalize();
+        float fAlong = vDir.Dot((const CVector&)pcShot->m_vDir) * fDist;
+        pcLabel = pcShip->GetLabel();
+        if (pcLabel != NULL)
+        {
+            float fUnk164 = pcLabel->GetRadius();
+            float fExtra;
+            if (pcShip->m_bMissile || fUnk164 < 35.0f)
+                fExtra = (45.0f - fUnk164) * 2.5f;
+            else
+                fExtra = fUnk164;
+            if (fExtra > 500.0f)
+                fExtra = 0.0f;
+            float fRadius = pcLabel->GetVelocity().GetLength() * fLeft + (fUnk164 + fExtra);
+            if ((fAlong > 0.0f || -fAlong <= fRadius) && (fRange >= fAlong || fAlong - fRadius <= fRange) &&
+                Sqr(fDist) - Sqr(fAlong) <= Sqr(fRadius))
+                return true;
+        }
+    }
+    return false;
 }
 
 // FUNCTION: AOA_2_8_0 0x491340
@@ -170,72 +236,6 @@ inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
         rsTarget.m_pcShip = pcShip;
         rsTarget.m_fScore = TargetScore(pcShot, pcShip);
     }
-}
-
-// FUNCTION: AOA_2_8_0 0x491000
-// ?TargetScore@CGunshotMgr@@QAEMPAVCGunshot@@PAVCGameShip@@@Z
-float CGunshotMgr::TargetScore(CGunshot* pcShot, CGameShip* pcShip)
-{
-    float fScore = 25.0f;
-    CGfxObj* pcLabel = pcShip->m_pLabel;
-    float fDist;
-    if (pcShot->m_bUnk60)
-        fDist = pcLabel->m_fDist;
-    else
-    {
-        float fX = pcLabel->m_cNode.m_cFrame.m_vPos.x - pcShot->m_vOrigin.x;
-        float fY = pcLabel->m_cNode.m_cFrame.m_vPos.y - pcShot->m_vOrigin.y;
-        float fZ = pcLabel->m_cNode.m_cFrame.m_vPos.z - pcShot->m_vOrigin.z;
-        fDist = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
-    }
-    float fUnk164 = pcLabel->m_fRadius;
-    if (pcShip->m_bUnk1ed)
-    {
-        fScore = 45.0f - fUnk164;
-        if (fScore < 0.0f)
-            fScore = 0.0f;
-        float fDist2 = fDist + fDist;
-        if (fDist2 > 3500.0f)
-            fScore += (1.0f - 3500.0f / fDist2) * (fUnk164 * 2.5f);
-    }
-    else if (fDist > 3500.0f && fUnk164 < 500.0f)
-        return (1.0f - 3500.0f / fDist) * (fUnk164 * 0.45f);
-    return fScore;
-}
-
-// FUNCTION: AOA_2_8_0 0x491110
-// ?InReach@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@@Z
-// CVector::Set stays a call here because six or more inline calls follow the subtraction.
-bool CGunshotMgr::InReach(CGunshot* pcShot, CGameShip* pcShip)
-{
-    CGfxObj* pcLabel = pcShip->m_pLabel;
-    if (pcLabel != NULL && pcShip->m_bUnk223 && !pcShip->m_bChaseTarget && pcShip->m_bUnk2d5 &&
-        pcShip->m_dwNetId != pcShot->m_dwOwner)
-    {
-        float fLeft = (pcShot->m_dwLifetime - pcShot->m_dwAge) / 1000.0f;
-        float fRange = fLeft * pcShot->m_fSpeed;
-        CVector vDir;
-        vDir = (const CVector&)pcLabel->m_cNode.m_cFrame.m_vPos - (const CVector&)pcShot->m_vPos;
-        float fDist = vDir.Normalize();
-        float fAlong = vDir.Dot((const CVector&)pcShot->m_vDir) * fDist;
-        pcLabel = pcShip->GetLabel();
-        if (pcLabel != NULL)
-        {
-            float fUnk164 = pcLabel->GetRadius();
-            float fExtra;
-            if (pcShip->m_bUnk1ed || fUnk164 < 35.0f)
-                fExtra = (45.0f - fUnk164) * 2.5f;
-            else
-                fExtra = fUnk164;
-            if (fExtra > 500.0f)
-                fExtra = 0.0f;
-            float fRadius = pcLabel->GetVelocity().GetLength() * fLeft + (fUnk164 + fExtra);
-            if ((fAlong > 0.0f || -fAlong <= fRadius) && (fRange >= fAlong || fAlong - fRadius <= fRange) &&
-                Sqr(fDist) - Sqr(fAlong) <= Sqr(fRadius))
-                return true;
-        }
-    }
-    return false;
 }
 
 // GLOBAL: AOA_2_8_0 0x5e393c
@@ -282,8 +282,8 @@ void CGunshotMgr::Advance(DWORD dwTime)
 }
 
 // FUNCTION: AOA_2_8_0 0x491520
-// ?Add@CGunshotMgr@@QAEXPAVCGameShip@@PAVCGunShipSystem@@@Z
-void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
+// ?Add@CGunshotMgr@@QAEXPAVCGameShip@@PAVCGunSystemData@@@Z
+void CGunshotMgr::Add(CGameShip* pcShooter, CGunSystemData* pcGun)
 {
     if (pcShooter == NULL || pcGun == NULL)
     {
@@ -301,19 +301,19 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
     pcShot->m_pcShooter = pcShooter;
     pcShot->m_dwOwner = pcShooter->m_dwNetId;
     pcShot->m_bUnk60 = pcShot->m_dwOwner == g_pcWorld->GetSelf()->m_dwNetId;
-    pcShot->m_dwUnk6c = pcGun->GetGradeValue();
-    pcShot->m_dwMuzzleSpeed = pcGun->m_usRange;
+    pcShot->m_dwCaliber = pcGun->GetCaliber();
+    pcShot->m_dwMuzzleSpeed = pcGun->m_usMuzzleSpeed;
     pcShot->m_dwSystemId = pcGun->m_dwId;
     pcShot->m_usDamage = pcGun->m_usDamage;
     pcShot->m_fDamageScale = pcGun->GetDamageScale();
-    pcShot->m_dwLifetime = pcGun->m_us122;
-    pcShot->m_iUnk88 = (char)pcGun->m_iGrade;
+    pcShot->m_dwLifetime = pcGun->m_usShotLife;
+    pcShot->m_iGrade = (char)pcGun->m_iGrade;
     pcShot->m_dwAge = 0;
     pcShot->m_dwLastProcess = g_cFrameStats.m_dwTime;
     pcShot->m_bProcess = true;
     CVector vAim;
     vAim = pcItem->GetWorldDirRef();
-    if (pcGun->m_dw160 != 0x11)
+    if (pcGun->m_dwGunType != ceSystemTurret)
     {
         CVector vOff;
         vOff.x = -pcItem->m_cNode.m_cFrame.m_vPos.x;
@@ -332,8 +332,8 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
     ((CVector&)pcShot->m_vUp).CrossWith((CVector&)pcShot->m_vRight);
     ((CVector&)pcShot->m_vUp).Normalize();
     pcShot->m_vAim = vAim;
-    pcShot->m_vDir = vAim * (float)pcGun->m_usRange;
-    CVector vShip(pcShooter->m_sState.m_vUnk054.x, pcShooter->m_sState.m_vUnk054.y, pcShooter->m_sState.m_vUnk054.z);
+    pcShot->m_vDir = vAim * (float)pcGun->m_usMuzzleSpeed;
+    CVector vShip(pcShooter->m_sState.m_vVelocity.x, pcShooter->m_sState.m_vVelocity.y, pcShooter->m_sState.m_vVelocity.z);
     ((CVector&)pcShot->m_vDir) += vShip;
     pcShot->m_fSpeed = ((CVector&)pcShot->m_vDir).GetLenRoot();
     ((CVector&)pcShot->m_vDir).Normalize();
@@ -343,13 +343,13 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
     pcShot->m_vOrigin = pcShot->m_vPos;
 
     unsigned int i;
-    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
         AddTarget(pcShot, g_pcWorld->GetShip(i));
     for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
         AddTarget(pcShot, pcShip);
-    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
-        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
+        CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
         AddTarget(pcShot, pcSelf);
     }
     if (g_pcWorld->m_pcWatchShip == NULL)
@@ -378,12 +378,12 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
 void CGunshotMgr::Update()
 {
     CGfxHitTest sHit;
-    sHit.m_bUnk0c0 = true;
+    sHit.m_bMeshes = true;
     sHit.m_fRadius = 0.0f;
     sHit.m_fMaxDist = 500.0f;
     sHit.m_bSpheres = true;
-    sHit.m_bUnk10 = true;
-    CGameSelf* pcSelf = g_pcWorld->GetSelf();
+    sHit.m_bFirstOnly = true;
+    CPlayer* pcSelf = g_pcWorld->GetSelf();
     if (pcSelf != NULL && pcSelf->m_pLabel != NULL)
     {
         for (CLinkIDNode<CGfxMesh, unsigned int>* pcLink = pcSelf->m_pLabel->m_cMeshes.m_pcFirstNode;
@@ -409,11 +409,11 @@ void CGunshotMgr::Update()
             CGfxObj* pcLabel = pcObj->m_pLabel;
             if (pcLabel == NULL)
                 continue;
-            if (pcObj->GetNetId() == pcShot->m_dwOwner && !pcObj->m_bUnk1f8)
+            if (pcObj->GetNetId() == pcShot->m_dwOwner && !pcObj->m_bHitBySelf)
                 continue;
             if (pcObj != pcSelf && !pcLabel->m_bEnabled)
                 continue;
-            if (pcObj->m_bUnk1ed)
+            if (pcObj->m_bMissile)
             {
                 sHit.m_bList = true;
                 sHit.m_fRadius = TargetScore(pcShot, rsTarget.m_pcShip);
@@ -423,7 +423,7 @@ void CGunshotMgr::Update()
                 sHit.m_bList = false;
                 sHit.m_fRadius = rsTarget.m_fScore;
             }
-            if (pcObj->m_iUnk1d8 >= 8 && pcObj->m_iUnk1d8 <= 10)
+            if (pcObj->m_iTerrainType >= 8 && pcObj->m_iTerrainType <= 10)
                 continue;
             if (!HitTest(pcShot, pcObj, pcLabel, &sHit))
                 continue;
@@ -432,17 +432,17 @@ void CGunshotMgr::Update()
                 g_pcSound->Play(6, 0, 1);
             pcObj->SetAttacker(pcShot->m_dwOwner);
             pcObj->m_dwLastAttacker = pcShot->m_dwOwner;
-            if (!pcObj->m_bUnk1ec && pcObj->m_pLabel != NULL && pcObj->m_pLabel->m_fRadius < 1000.0f)
+            if (!pcObj->m_bTerrain && pcObj->m_pLabel != NULL && pcObj->m_pLabel->m_fRadius < 1000.0f)
                 g_pcFlightEngine->Start(&pcObj->m_sState.m_sShake, 0.025f, 1.0f, 0.8f);
             CGameShip* pcShooter = pcShot->m_pcShooter;
             float fScale = pcShot->m_fDamageScale;
             float fDamage = pcShot->m_usDamage;
             if (pcShooter == g_pcWorld->GetSelf())
-                DoFromSelfTrivia((CGameSelf*)pcShooter, pcObj, fDamage, fScale);
+                DoFromSelfTrivia((CPlayer*)pcShooter, pcObj, fDamage, fScale);
             float fMul = 1.0f;
-            if (pcObj == g_pcWorld->GetSelf() && !pcShooter->m_bUnk1ec)
+            if (pcObj == g_pcWorld->GetSelf() && !pcShooter->m_bTerrain)
             {
-                char cMod = (char)pcShooter->m_fUnk218;
+                char cMod = (char)pcShooter->m_fDamageMod;
                 if (cMod < 0)
                     fMul = 1.0f - cMod * -0.01f;
             }
@@ -450,12 +450,12 @@ void CGunshotMgr::Update()
             pcObj->TakeDamage(fDamage, fScale);
             pcObj->SetAttacker(pcShooter->GetNetId());
             if (pcObj == g_pcWorld->GetSelf())
-                g_pcWorld->m_pcHitTakenLog->Add(pcShot->m_dwOwner, (char)pcShot->m_dwSystemId);
+                g_pcWorld->m_pcHitTakenLog->AddEntry(pcShot->m_dwOwner, (char)pcShot->m_dwSystemId);
             else if (pcShot->m_bUnk60)
             {
-                g_pcWorld->IncPlayerUnk40();
-                if (pcObj->m_bUnk1b8)
-                    g_pcWorld->GetHitLog()->Add(pcObj->GetNetId(), (char)pcShot->m_dwSystemId);
+                g_pcWorld->IncShotsHit();
+                if (pcObj->m_bLogHits)
+                    g_pcWorld->GetHitLog()->AddEntry(pcObj->GetNetId(), (char)pcShot->m_dwSystemId);
             }
             g_pcComm->SetNextEvent(6);
             if (pcLabel->m_fRadius < sHit.m_fMaxDist)
@@ -510,18 +510,18 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
         bool bHit = pcItem->HitTest((CVector&)pcShot->m_vLastPos, (CVector&)pcShot->m_vAim, pcShot->m_fTravel, pcHit);
         if (bHit)
         {
-            Notify(pcItem, pcShot, pcHit->m_cHits.GetList());
+            Notify(pcItem, pcShot, pcHit->m_cHitItemList.GetList());
         }
         return bHit;
     }
     if (pcShot->m_fTravel >= 0.01f)
     {
         CGfxHitTest cHit;
-        cHit.SetUnk0c1(true);
-        cHit.SetUnk0c0(true);
+        cHit.SetDummies(true);
+        cHit.SetMeshes(true);
         cHit.m_fMaxDist = 500.0f;
         cHit.m_bSpheres = true;
-        cHit.m_bUnk10 = false;
+        cHit.m_bFirstOnly = false;
         cHit.m_cSkipIds = pcShot->m_cSkipIds;
         bool bTouch;
         {
@@ -543,10 +543,10 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
         if (fDamage != 0.0f)
         {
             SGfxHit* psHull = NULL;
-            for (unsigned int i = 0; i < cHit.m_cHits.GetCount(); i++)
+            for (unsigned int i = 0; i < cHit.m_cHitItemList.GetCount(); i++)
             {
-                SGfxHit* psHit = &cHit.m_cHits[i];
-                CGfxItemBase* pcGfxItem = cHit.m_cHits[i].m_pcItem;
+                SGfxHit* psHit = &cHit.m_cHitItemList[i];
+                CGfxItemBase* pcGfxItem = cHit.m_cHitItemList[i].pcGfxItem;
 #line 865
                 AOA_ASSERT(pcGfxItem);
                 pcShot->m_cSkipIds.Add((DWORD&)pcGfxItem);
@@ -559,7 +559,7 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
                     CShipSystem* pcSystem = (CShipSystem*)(CLifeLinkItem*)pcGfxItem->FindLink(ceLinkItemSystem);
                     if (pcSystem != NULL && pcSystem->m_fLevel > 0.0f)
                     {
-                        if (pcSystem->m_iType == 4 && psHull != NULL)
+                        if (pcSystem->m_iType == ceSystemShield && psHull != NULL)
                         {
                             break;
                         }
@@ -576,12 +576,12 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
                             pcShot->m_usDamage = (unsigned short)fDamage;
                             pcShot->m_fDamageScale = fScale;
                             Notify(pcItem, pcShot, psHit);
-                            SShipListEntry sEntry;
+                            SSystemDamage sEntry;
                             sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
                             sEntry.m_fCracking = fDamage;
                             sEntry.m_fDeharm = fScale;
                             sEntry.m_pcObj = pcShip;
-                            g_pcWorld->AddSelfEntry(sEntry);
+                            g_pcWorld->AddSystemDamage(sEntry);
                             if (fPercent >= 100.0f)
                             {
                                 g_cBeams.OnSystemDestroyed(pcSystem, pcGfxItem);
@@ -608,7 +608,7 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
 // ?ShakeShip@CGunshotMgr@@QAEXPAVCGameShip@@@Z
 void CGunshotMgr::ShakeShip(CGameShip* pcShip)
 {
-    if (!pcShip->m_bUnk1ec && pcShip->m_pLabel != NULL && pcShip->m_pLabel->m_fRadius < 1000.0f)
+    if (!pcShip->m_bTerrain && pcShip->m_pLabel != NULL && pcShip->m_pLabel->m_fRadius < 1000.0f)
         g_pcFlightEngine->Start(&pcShip->m_sState.m_sShake, 0.025f, 1.0f, 0.8f);
 }
 
@@ -619,7 +619,7 @@ void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage
     if (pcShooter == g_pcWorld->GetSelf())
     {
         // the body of DoFromSelfTrivia, repeated here
-        CGameSelf* pcSelf = (CGameSelf*)pcShooter;
+        CPlayer* pcSelf = (CPlayer*)pcShooter;
         CGamePlayer* pPlayer = pcSelf->m_pPlayer;
         if (pPlayer == NULL)
             g_cLog.Printf("WARNING CGunshot::DoFromSelfTrivia null player info");
@@ -633,9 +633,9 @@ void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage
         }
     }
     float fMul = 1.0f;
-    if (pcTarget == g_pcWorld->GetSelf() && !pcShooter->m_bUnk1ec)
+    if (pcTarget == g_pcWorld->GetSelf() && !pcShooter->m_bTerrain)
     {
-        char cMod = (char)pcShooter->m_fUnk218;
+        char cMod = (char)pcShooter->m_fDamageMod;
         if (cMod < 0)
             fMul = 1.0f - cMod * -0.01f;
     }
@@ -644,9 +644,9 @@ void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage
 }
 
 // FUNCTION: AOA_2_8_0 0x4925c0
-// ?DoFromSelfTrivia@CGunshotMgr@@QAEXPAVCGameSelf@@PAVCGameShip@@MM@Z
+// ?DoFromSelfTrivia@CGunshotMgr@@QAEXPAVCPlayer@@PAVCGameShip@@MM@Z
 #pragma auto_inline(off)    // the original calls it
-void CGunshotMgr::DoFromSelfTrivia(CGameSelf* pcSelf, CGameShip* pcTarget, float fDamage, float fArg)
+void CGunshotMgr::DoFromSelfTrivia(CPlayer* pcSelf, CGameShip* pcTarget, float fDamage, float fArg)
 {
     CGamePlayer* pPlayer = pcSelf->m_pPlayer;
     if (pPlayer == NULL)

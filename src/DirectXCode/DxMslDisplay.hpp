@@ -10,7 +10,7 @@
 #include "LinkList.hpp"
 #include "GfxWin.hpp"
 
-class CObjectSystems;
+class CSceneObj;
 
 // Clicks on the button of a missile, whose tag is its CMountSlot.
 // VTABLE: AOA_2_8_0 0x59f458
@@ -20,10 +20,10 @@ public:
     CMslSlotNotify() { m_pcSystems = NULL; }
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);     // 0x539340
 
-    CObjectSystems* m_pcSystems;        // +0x04
+    CSceneObj* m_pcSystems;                                             // +0x04
 };
 
-// Clicks on the button of a mount, whose tag is its CMountShipSystem.
+// Clicks on the button of a mount, whose tag is its CMountSystemData.
 // VTABLE: AOA_2_8_0 0x59f454
 class CMslMountNotify : public IWinBtnNotify
 {
@@ -31,7 +31,7 @@ public:
     CMslMountNotify() { m_pcSystems = NULL; }
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);     // 0x539410
 
-    CObjectSystems* m_pcSystems;        // +0x04
+    CSceneObj* m_pcSystems;                                             // +0x04
 };
 
 // VTABLE: AOA_2_8_0 0x59f45c IWinBtnNotify
@@ -62,20 +62,20 @@ public:
     // IWinNotify, for the window itself
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);   // 0x53a7e0
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x53a800
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x565840 (folded)
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);                   // 0x565840 (folded)
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);     // 0x53b940 (folded)
 
     void Setup();                                   // 0x539a00 makes the texture
-    void SetSystems(CObjectSystems* pcSystems);     // 0x539c20
+    void SetSystems(CSceneObj* pcSystems);          // 0x539c20
     void Place();                                   // 0x53a340
     // presses the button of a mount, and with it the one of its first loaded missile
     void ToggleMount(unsigned int uMount);          // 0x53a640
 
     CDxFVFBlock              m_cBlock;              // +0x114
-    SDxTexFrame*             m_pcTexture;           // +0x1bc
-    CObjectSystems*          m_pcShownSystems;      // +0x1c0
-    CObjectSystems*          m_pcSystems;           // +0x1c4
+    CDxTex*             m_pcTexture;           // +0x1bc
+    CSceneObj*          m_pcShownSystems;      // +0x1c0
+    CSceneObj*          m_pcSystems;                // +0x1c4
     CStr                     m_cShipName;           // +0x1c8
     SWinColor                m_sEmptyColor;         // +0x1d4 of a count of 0
     SWinColor                m_sCountColor;         // +0x1d8

@@ -68,7 +68,7 @@ struct SDxSurfaceBuffer
     SDxChannel           m_sGreen;                // +0x9c
     SDxChannel           m_sBlue;                 // +0xa8
     SDxChannel           m_sAlpha;                // +0xb4
-    DWORD                m_dwUnkc0;               // +0xc0 bit counts, 4 bits each: alpha, red, green, blue
+    DWORD                m_dwBitCounts;           // +0xc0 bit counts, 4 bits each: alpha, red, green, blue
 };
 
 
@@ -128,26 +128,26 @@ public:
     // makes surface uIndex current and points m_pbBits at m_rcArea in it
     void SetCurrent(unsigned int uIndex);         // 0x54aa60
     // sets m_rcArea; on a locked surface, points m_pbBits at its top left
-    void SetArea(const RECT* prc);                // 0x54ab00
-    HRESULT Fill(RECT* prc, int iArg);            // 0x54af80
-    HRESULT BlendRect(RECT* prc, DWORD dwColor);// 0x54ad90
+    void SetArea(const SRect* prc);               // 0x54ab00
+    HRESULT Fill(SRect* prc, int iColor);           // 0x54af80
+    HRESULT BlendRect(SRect* prc, DWORD dwColor);  // 0x54ad90
     // blts surface iIndex's prcSrc (relative to m_rcArea, all of it when
     // NULL) onto piDest at prcDest; both rects are inclusive
-    HRESULT BltTo(IDirectDrawSurface7* piDest, RECT* prcDest, int iIndex, RECT* prcSrc); // 0x54b2d0
+    HRESULT BltTo(IDirectDrawSurface7* piDest, SRect* prcDest, int iIndex, SRect* prcSrc);  // 0x54b2d0
     HRESULT Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc);  // 0x54b150
-    // unlocks surface iIndex (current when negative); with m_bUnk94 a
+    // unlocks surface iIndex (current when negative); with m_bUseBackup a
     // video-memory surface's backup copy is the one unlocked
-    void Unlock(int iIndex, RECT* prc);           // 0x54ace0
+    void Unlock(int iIndex, SRect* prc);          // 0x54ace0
     // the current surface's device context, shared by nested calls
     HDC GetDC()
     {
-        IDirectDrawSurface7* piSurface = m_cSurfaceList[m_uCurrent].piDxSurface;
+        IDirectDrawSurface7* piSurface = m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface;
         DXSURFACE_ASSERT(piSurface, "m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface", 536);
         if (!m_hCurDC)
         {
             HRESULT ret = piSurface->GetDC(&m_hCurDC);
             if (ret != DD_OK)
-                g_cLog.Printf("Surface[0x%X] GetDC() failed: %s", m_cSurfaceList[m_uCurrent].piDxSurface,
+                g_cLog.Printf("Surface[0x%X] GetDC() failed: %s", m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface,
                     DxErrorString(ret));
             DXSURFACE_ASSERT(ret == DD_OK, "ret == DD_OK", 543);
         }
@@ -156,40 +156,40 @@ public:
     }
     void ReleaseDC(HDC hDC)
     {
-        DXSURFACE_ASSERT(m_cSurfaceList[m_uCurrent].piDxSurface,
+        DXSURFACE_ASSERT(m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface,
             "m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface", 522);
         DXSURFACE_ASSERT(hDC == m_hCurDC, "hDC == m_hCurDC", 523);
         if (--m_iDCCount <= 0)
         {
-            m_cSurfaceList[m_uCurrent].piDxSurface->ReleaseDC(hDC);
+            m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface->ReleaseDC(hDC);
             m_hCurDC = NULL;
         }
     }
-    void FillArea(int iArg) { Fill((RECT*)&m_rcArea, iArg); }
+    void FillArea(int iColor) { Fill(&m_rcArea, iColor); }
     // sets the source colour key (dwLow..dwColor, just dwColor when dwLow is 0)
     // of surface iIndex (current when negative) and of its backup
     void SetTransparencyColor(DWORD dwColor, DWORD dwLow, int iIndex);   // 0x54b3c0
     // reads surface iIndex's pixel format and splits its channel masks
     void InitPixelMaskInfo(int iIndex);           // 0x54b460
     // locks surface iIndex (current when negative); returns its pixels
-    void* Lock(bool bWait, int iIndex, RECT* prc);    // 0x54ab60
+    void* Lock(bool bWait, int iIndex, SRect* prc);   // 0x54ab60
     // copies prcSrc (inclusive) of a 32-bit image iSrcPitch pixels wide to
     // *pptDest on the current surface
     void CopyImage32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54d570
     // the same for a 16-bit image, a pixel at a time
     void CopyImage16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54cdd0
     // convert a 24- or 32-bit image into the current format, a pixel at a time
-    void SetImage24To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54cfb0
+    void SetImage_16From24(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest);  // 0x54cfb0
     void SetImage32To24(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54d2b0
     void SetImage24To32(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54d6d0
     // converts a 32-bit ARGB image into the current 16-bit format; formats
-    // without alpha go through SetImage32To4444
+    // without alpha go through SetImage_32to4444
     void SetImage32To16(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54d990
-    void SetImage32To4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest); // 0x54ded0
+    void SetImage_32to4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest);  // 0x54ded0
     // packs an 8-bit-per-channel ARGB colour into the current surface's format
     DWORD PackColor(DWORD dwColor)
     {
-        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uCurrent];
+        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
         return ((((dwColor >> 16) & 0xff) >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift) |
                ((((dwColor >> 8) & 0xff) >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift) |
                (((dwColor & 0xff) >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift) |
@@ -197,7 +197,7 @@ public:
     }
     DWORD PackColor(DWORD dwRed, DWORD dwGreen, DWORD dwBlue, DWORD dwAlpha)
     {
-        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uCurrent];
+        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
         dwRed = (dwRed >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift;
         dwGreen = (dwGreen >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift;
         dwBlue = (dwBlue >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift;
@@ -207,7 +207,7 @@ public:
     // the same for a colour that keeps its packed value beside it (0x41def0)
     DWORD PackColor(SGfxPackedColor* psColor)
     {
-        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uCurrent];
+        SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
         psColor->m_dwPacked = (psColor->m_sColor.m_ucRed >> (8 - rcSurf.m_sRed.m_uBits)) << rcSurf.m_sRed.m_uShift;
         psColor->m_dwPacked |= (psColor->m_sColor.m_ucGreen >> (8 - rcSurf.m_sGreen.m_uBits)) << rcSurf.m_sGreen.m_uShift;
         psColor->m_dwPacked |= (psColor->m_sColor.m_ucBlue >> (8 - rcSurf.m_sBlue.m_uBits)) << rcSurf.m_sBlue.m_uShift;
@@ -221,13 +221,13 @@ public:
     // copies pixels from pSrcBuf with the routine for its bits per pixel
     void CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcDest, int iPitch, POINT* pptSrc); // 0x54de40
 
-    DWORD GetBitCounts() { return m_cSurfaceList[m_uCurrent].m_dwUnkc0; }
+    DWORD GetBitCounts() { return m_cSurfaceList[m_uActiveSurfaceIndex].m_dwBitCounts; }
 
     // the surface at uIndex, or the current one when uIndex is negative
     SDxSurfaceBuffer& GetSurface(int iIndex)
     {
         if (iIndex < 0)
-            iIndex = m_uCurrent;
+            iIndex = m_uActiveSurfaceIndex;
         return m_cSurfaceList[iIndex];
     }
     // bits set in the current surface's alpha mask, 0 without a surface
@@ -265,11 +265,11 @@ public:
     void  SetPixel32(unsigned int i, DWORD dwColor);  // 0x54a040
 
     // for the routines a format has not got
-    void NoGradient(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x402060 (folded)
-    void NoUnk158(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x402060 (folded)
+    void NoGradient(SRect* prc, DWORD dwLeft, DWORD dwRight, SRect* prcAll);  // 0x402060 (folded)
+    void NoUnk158(SRect* prc, DWORD dwLeft, DWORD dwRight, SRect* prcAll);  // 0x402060 (folded)
     void NoCopy(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest);  // 0x402060 (folded)
     // fills prc with its part of a horizontal run of colours over prcAll
-    void Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x54ca30
+    void Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight, SRect* prcAll);  // 0x54ca30
     // line routines by bits per pixel (see DxSurface.cpp)
     void Line16(int x1, int y1, int x2, int y2, DWORD dwColor);      // 0x54b980
     void LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor);  // 0x54bb70
@@ -286,10 +286,10 @@ public:
 
     CStr             m_cName;                     // +0x04
     DWORD            m_dwId;                      // +0x10 from a running counter
-    DWORD            m_dwUnk14;                   // +0x14
+    DWORD            m_dwKind;                    // +0x14
     CVarArray<SDxSurfaceBuffer> m_cSurfaceList;       // +0x18
     CVarArray<DWORD> m_cRowStarts;                // +0x2c bytes from the first row to each, grows by 1
-    unsigned int     m_uCurrent;                  // +0x40 index of the current surface
+    unsigned int     m_uActiveSurfaceIndex;                  // +0x40 index of the current surface
     DWORD            m_dwBackBuffer;              // +0x44 toggled by Flip
     SDxSurfaceBuffer* m_pcCurrent;                // +0x48 the current surface
     LONG             m_lPitch;                    // +0x4c bytes per row when locked
@@ -304,9 +304,9 @@ public:
     DWORD            m_dwUnk70;                   // +0x70
     SRect            m_rcArea;                    // +0x74 (passed to Fill)
     SRect            m_rcSurface;                 // +0x84 whole surface
-    bool             m_bUnk94;                    // +0x94
+    bool             m_bUseBackup;                // +0x94
     bool             m_bOpaque;                   // +0x95 cleared while a window on it has a back colour
-    bool             m_bUnk96;                    // +0x96
+    bool             m_bConfigInit;               // +0x96
     bool             m_bLocked;                   // +0x97
     DDSURFACEDESC2   m_ddsd;                      // +0x98 description to create from
     HDC              m_hCurDC;                    // +0x114 (name from an assert)
@@ -326,8 +326,8 @@ public:
     void  (CDxSurface::*m_pfnVLine)(int x, int y, int iLen, DWORD dwColor);  // +0x14c
     void  (CDxSurface::*m_pfnVLineRGBA)(int x, int y, int iLen, DWORD dwColor);  // +0x150
     // fills prc with the part it covers of a horizontal run of colours over prcAll
-    void  (CDxSurface::*m_pfnGradient)(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // +0x154
-    void  (CDxSurface::*m_pfnUnk158)(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // +0x158 never drawn
+    void  (CDxSurface::*m_pfnGradient)(SRect* prc, DWORD dwLeft, DWORD dwRight, SRect* prcAll);  // +0x154
+    void  (CDxSurface::*m_pfnUnk158)(SRect* prc, DWORD dwLeft, DWORD dwRight, SRect* prcAll);  // +0x158 never drawn
     // CopyFromBuffer's routines for 16, 24 and 32 bit sources
     typedef void (CDxSurface::*PFN_COPY)(const void* pSrcBuf, SRect*, int, POINT*);
     PFN_COPY         m_pfnCopy16;                 // +0x15c
@@ -340,7 +340,7 @@ public:
     void DrawPixelRGBA(int x, int y, DWORD dwColor) { (this->*m_pfnSetPixelRGBA)(x, y, dwColor); }
     void DrawHLineRGBA(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnHLineRGBA)(x, y, iLen, dwColor); }
     void DrawVLineRGBA(int x, int y, int iLen, DWORD dwColor) { (this->*m_pfnVLineRGBA)(x, y, iLen, dwColor); }
-    void DrawGradient(RECT* prc, const SGfxColor& rsLeft, const SGfxColor& rsRight, RECT* prcAll)
+    void DrawGradient(SRect* prc, const SGfxColor& rsLeft, const SGfxColor& rsRight, SRect* prcAll)
     {
         (this->*m_pfnGradient)(prc, rsLeft.GetARGB(), rsRight.GetARGB(), prcAll);
     }

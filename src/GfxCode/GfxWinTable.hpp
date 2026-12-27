@@ -45,11 +45,11 @@ struct SGfxTableCol
     unsigned char m_bOwnerDraw : 1;  //        bit 6
     unsigned char m_bFocusEdit : 1;  //        bit 7 the edit window gets the focus
     unsigned long m_dwUnk24;         // +0x024
-    SGfxWinUnk84  m_sUnk28;          // +0x028
+    SGfxWinBorder  m_sUnk28;         // +0x028
     int           m_iAlign;          // +0x044 TABLE_ALIGN_*
     int           m_iHeaderAlign;    // +0x048
-    CGfx50a250    m_cHeaderFont;     // +0x04c
-    CGfx50a250    m_cFont;           // +0x488
+    CGdiFont    m_cHeaderFont;     // +0x04c
+    CGdiFont    m_cFont;           // +0x488
     SGfxColor     m_sHoverColor;     // +0x8c4 text of the cell under the cursor
     SRect         m_rcScreen;        // +0x8c8
 };
@@ -114,7 +114,7 @@ public:
     virtual bool OnEdit(unsigned long dwTag, SGfxTableCell* psCell, bool bBegin, CGfxTxtWin* pcEdit) { return true; }
     virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse) {}
     virtual void OnHover(unsigned long dwTag, SGfxTableCell* psCell, CGameWndMgr* pcMouse) {}
-    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface) {}
+    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface) {}
     // the edited text is about to be stored; false refuses
     virtual bool OnEdited(unsigned long dwTag, SGfxTableCell* psCell, CStr* pcText) { return true; }
     // a key was typed into the edited cell; true if pcText was changed
@@ -132,18 +132,18 @@ public:
     virtual ~CGfxWinTable();                         // 0x4f2e50
 
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4f6640
-    virtual bool Unknown4() { return true; }                 // slot 4 0x4f0bc0 (folded)
+    virtual bool DrawBackground();                   // slot 4 0x4f0bc0 (folded)
     virtual bool ClearDirty();                       // slot 5 0x4f46b0 draws the table
-    virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);         // slot 6 0x4f61d0
+    virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);         // slot 6 0x4f61d0
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw); // slot 15 0x4f4300
     virtual void Hide();                             // slot 21 0x4f3160
     virtual void Show();                             // slot 23 0x4f3180
     virtual void Unfocus(bool bChildOnly);           // slot 25 0x4f67f0
-    virtual void Unknown28();                        // slot 28 0x4f31a0 scroll up a row
-    virtual void Unknown29();                        // slot 29 0x4f3250 scroll down a row
-    virtual void Unknown30();                        // slot 30 0x4f3320 scroll to the first row
-    virtual void Unknown31();                        // slot 31 0x4f33d0 scroll to the last row, or back
-    virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4f5b70
+    virtual void ScrollUp();                         // slot 28 0x4f31a0 scroll up a row
+    virtual void ScrollDown();                       // slot 29 0x4f3250 scroll down a row
+    virtual void ScrollToTop();                      // slot 30 0x4f3320 scroll to the first row
+    virtual void ScrollToEnd();                      // slot 31 0x4f33d0 scroll to the last row, or back
+    virtual void SetSurface(unsigned long dwSurface);    // slot 33 0x4f5b70
 
     // IGfxSliderNotify
     virtual void OnChange(unsigned long dwTag, int iPos);        // 0x4f6830

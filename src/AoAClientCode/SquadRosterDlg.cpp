@@ -6,6 +6,16 @@
 #include "AoA_Notify.hpp"
 
 #define DISPID_BUTTON_CLICK 1
+// Skin controls, named by their captions.
+#define IDC_INFO_PANEL          0x550
+#define IDC_LIST_PANEL          0x551
+#define IDC_KICK                0x552
+#define IDC_SUSPEND             0x553
+#define IDC_MAKE_MEMBER         0x554
+#define IDC_MAKE_FLIGHT_LEADER  0x555
+#define IDC_MAKE_DEPUTY         0x556
+#define IDC_MAKE_EXECUTIVE      0x557
+#define IDC_TRANSFER_LEADER     0x558   // "Transfer Wingleader Status"
 #define ROSTER_HANDLE_LEN   60
 
 // FUNCTION: AOA_2_8_0 0x403d30
@@ -42,7 +52,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad)
     for (unsigned int i = 0; i < cMembers.m_uCount; i++)
     {
         SNotifyKey cKey;
-        if (g_pcComm->GetSquadMgr()->Fetch((SNotifyRecord*)&cKey, cMembers.m_pacList[i]))
+        if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, cMembers.m_pacList[i]))
         {
             CStr cHandle(cKey.m_cName);
             DWORD dwId = cKey.m_dwId;
@@ -96,23 +106,23 @@ BOOL CSquadRosterDlg::OnInitDialog()
     ::SendMessage(hList, LVM_INSERTCOLUMN, 1, (LPARAM)&sColumn);
 
     ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-    ISkinPanelPtr pPanel1 = GetDlgItem(0x550)->GetControlUnknown();
-    pPanel1->raw_ApplySkin(pForm, NULL);
-    ISkinPanelPtr pPanel2 = GetDlgItem(0x551)->GetControlUnknown();
-    pPanel2->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pExpel = GetDlgItem(0x552)->GetControlUnknown();
-    pExpel->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pSuspend = GetDlgItem(0x553)->GetControlUnknown();
+    ISkinPanelPtr pInfoPanel = GetDlgItem(IDC_INFO_PANEL)->GetControlUnknown();
+    pInfoPanel->raw_ApplySkin(pForm, NULL);
+    ISkinPanelPtr pListPanel = GetDlgItem(IDC_LIST_PANEL)->GetControlUnknown();
+    pListPanel->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pKick = GetDlgItem(IDC_KICK)->GetControlUnknown();
+    pKick->raw_ApplySkin(pForm, NULL);
+    ISkinButtonPtr pSuspend = GetDlgItem(IDC_SUSPEND)->GetControlUnknown();
     pSuspend->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pMember = GetDlgItem(0x554)->GetControlUnknown();
+    ISkinButtonPtr pMember = GetDlgItem(IDC_MAKE_MEMBER)->GetControlUnknown();
     pMember->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pFlightLeader = GetDlgItem(0x555)->GetControlUnknown();
+    ISkinButtonPtr pFlightLeader = GetDlgItem(IDC_MAKE_FLIGHT_LEADER)->GetControlUnknown();
     pFlightLeader->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pDeputy = GetDlgItem(0x556)->GetControlUnknown();
+    ISkinButtonPtr pDeputy = GetDlgItem(IDC_MAKE_DEPUTY)->GetControlUnknown();
     pDeputy->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pExecutive = GetDlgItem(0x557)->GetControlUnknown();
+    ISkinButtonPtr pExecutive = GetDlgItem(IDC_MAKE_EXECUTIVE)->GetControlUnknown();
     pExecutive->raw_ApplySkin(pForm, NULL);
-    ISkinButtonPtr pLeader = GetDlgItem(0x558)->GetControlUnknown();
+    ISkinButtonPtr pLeader = GetDlgItem(IDC_TRANSFER_LEADER)->GetControlUnknown();
     pLeader->raw_ApplySkin(pForm, NULL);
 
     // As macros: three more inline calls would leave no budget for the last
@@ -127,17 +137,17 @@ BOOL CSquadRosterDlg::OnInitDialog()
 // FUNCTION: AOA_2_8_0 0x404770
 // ?GetEventSinkMap@CSquadRosterDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CSquadRosterDlg, CDialog)
-    ON_EVENT(CSquadRosterDlg, 0x552, DISPID_BUTTON_CLICK, OnExpel, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x556, DISPID_BUTTON_CLICK, OnMakeDeputy, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x557, DISPID_BUTTON_CLICK, OnMakeExecutive, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x555, DISPID_BUTTON_CLICK, OnMakeFlightLeader, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x554, DISPID_BUTTON_CLICK, OnMakeMember, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x553, DISPID_BUTTON_CLICK, OnSuspend, VTS_NONE)
-    ON_EVENT(CSquadRosterDlg, 0x558, DISPID_BUTTON_CLICK, OnClick558, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_KICK, DISPID_BUTTON_CLICK, OnKick, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_MAKE_DEPUTY, DISPID_BUTTON_CLICK, OnMakeDeputy, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_MAKE_EXECUTIVE, DISPID_BUTTON_CLICK, OnMakeExecutive, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_MAKE_FLIGHT_LEADER, DISPID_BUTTON_CLICK, OnMakeFlightLeader, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_MAKE_MEMBER, DISPID_BUTTON_CLICK, OnMakeMember, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_SUSPEND, DISPID_BUTTON_CLICK, OnSuspend, VTS_NONE)
+    ON_EVENT(CSquadRosterDlg, IDC_TRANSFER_LEADER, DISPID_BUTTON_CLICK, OnTransferLeader, VTS_NONE)
 END_EVENTSINK_MAP()
 
 // FUNCTION: AOA_2_8_0 0x404780
-void CSquadRosterDlg::OnExpel()
+void CSquadRosterDlg::OnKick()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
     int iItem = ::SendMessage(pList->m_hWnd, LVM_GETSELECTIONMARK, 0, 0);
@@ -258,7 +268,7 @@ void CSquadRosterDlg::OnSuspend()
 }
 
 // FUNCTION: AOA_2_8_0 0x404af0
-void CSquadRosterDlg::OnClick558()
+void CSquadRosterDlg::OnTransferLeader()
 {
     m_iRank = RANK_SQUAD_LEADER;
 }

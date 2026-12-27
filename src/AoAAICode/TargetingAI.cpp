@@ -1,7 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAAICode\\TargetingAI.cpp"
 // Picks targets for a ship's turrets (0x4e6db0-0x4e9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
-#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <memory.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -10,7 +10,7 @@
 #include "AIScript.hpp"
 #include "ObjectAI.hpp"
 
-extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CAOAWorld* g_pcWorld;               // 0x5e34f4
 
 // m_cRules' values
 enum
@@ -21,14 +21,14 @@ enum
 
 // SYNTHETIC: AOA_2_8_0 0x4e6db0
 // $E
-// TEMPLATE: AOA_2_8_0 0x4e6dd0
-// ??0?$CUpdateCounter@VCUpdateUser@@@@QAE@I@Z
+// FUNCTION: AOA_2_8_0 0x4e6dd0
+// ??0CUpdateCounter@@QAE@I@Z
 // SYNTHETIC: AOA_2_8_0 0x4e6e20
 // $E
-// TEMPLATE: AOA_2_8_0 0x4e6e40
-// ??1?$CUpdateCounter@VCUpdateUser@@@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e6e40
+// ??1CUpdateCounter@@QAE@XZ
 // GLOBAL: AOA_2_8_0 0x5e42a0
-CUpdateCounter<CUpdateUser> CTargetingAI::s_cCounter(10);
+CUpdateCounter CTargetingAI::s_cCounter(10);
 
 inline int Round(float f)
 {
@@ -75,8 +75,8 @@ void OnTargetRemoved(CGameShip* pcShip, void* uData)
 // ??0CTargetingAI@@QAE@XZ
 // FUNCTION: AOA_2_8_0 0x4e7450
 // ??1CUpdateUser@@QAE@XZ
-// TEMPLATE: AOA_2_8_0 0x4e7580
-// ?Add@?$CUpdateCounter@VCUpdateUser@@@@QAEIPAVCUpdateUser@@@Z
+// FUNCTION: AOA_2_8_0 0x4e7580
+// ?Add@CUpdateCounter@@QAEIPAVCUpdateUser@@@Z
 // SYNTHETIC: AOA_2_8_0 0x4e7680
 // ??_GCTargetingAI@@UAEPAXI@Z
 CTargetingAI::CTargetingAI()
@@ -88,7 +88,7 @@ CTargetingAI::CTargetingAI()
     m_bUnk138 = true;
     m_bUnk139 = false;
     m_bUnk13a = true;
-    m_bUnk13b = false;
+    m_bAllies = false;
     m_dwRange = 15000;
     m_dwMinRadius = 100;
     m_dwUnk14c = 0;
@@ -193,10 +193,10 @@ void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker)
 
 // FUNCTION: AOA_2_8_0 0x4e7ea0
 // ?Update@CTargetingAI@@QAEXK@Z
-// TEMPLATE: AOA_2_8_0 0x4e8120
-// ?Remove@?$CUpdateCounter@VCUpdateUser@@@@QAEXPAVCUpdateUser@@@Z
-// TEMPLATE: AOA_2_8_0 0x4e8240
-// ?IsTurn@?$CUpdateCounter@VCUpdateUser@@@@QAE_NPAVCUpdateUser@@K@Z
+// FUNCTION: AOA_2_8_0 0x4e8120
+// ?Remove@CUpdateCounter@@QAEXPAVCUpdateUser@@@Z
+// FUNCTION: AOA_2_8_0 0x4e8240
+// ?IsTurn@CUpdateCounter@@QAE_NPAVCUpdateUser@@K@Z
 void CTargetingAI::Update(DWORD dwNow)
 {
     if (m_dwNow == dwNow)
@@ -231,7 +231,7 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip)
 {
     CTeam* pcTeam = pcShip->m_pTeam;
     CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pLabel;
-    if (pcShip->m_bUnk2d5 && pcShip->m_bUnk223 && pcGfx)
+    if (pcShip->m_bEnabled && pcShip->m_bActive && pcGfx)
     {
         DWORD dwTeam = pcTeam ? pcTeam->m_dwTag : 0;
         bool bFriend = false;
@@ -254,8 +254,8 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip)
             }
         }
         if ((!bFriend || bFriendsToo) &&
-            (pcShip->Unknown3() || (m_bUnk13a && pcShip->m_bUnk1ed) ||
-             (m_bUnk13b && g_pcWorld->m_pcAllies->FindParams(pcShip)) || (m_bUnk139 && pcShip->m_iUnk1d8 == 1)))
+            (pcShip->IsPlayer() || (m_bUnk13a && pcShip->m_bMissile) ||
+             (m_bAllies && g_pcWorld->m_pcAllies->FindParams(pcShip)) || (m_bUnk139 && pcShip->m_iTerrainType == 1)))
         {
             int iRadius = (int)pcGfx->m_fRadius;
             CVector vDiff;
@@ -305,7 +305,7 @@ void CTargetingAI::UpdateObstacle(CGameShip* pcShip)
 {
     CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pLabel;
     CGfxItemBase* pcSelf = GetGfx();
-    if (pcShip->m_bUnk2d5 && pcShip->m_bUnk223 && pcGfx && pcSelf != pcGfx && pcGfx->m_fRadius > 3000.0f)
+    if (pcShip->m_bEnabled && pcShip->m_bActive && pcGfx && pcSelf != pcGfx && pcGfx->m_fRadius > 3000.0f)
     {
         CVector vDiff;
         vDiff.SetDiff(pcGfx->m_cNode.GetPos(), m_vPos);
@@ -477,13 +477,13 @@ void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld)
 // FUNCTION: AOA_2_8_0 0x4e9020
 // ?IsBlocked@CTargetingAI@@QAE_NPAVCGfxItemBase@@ABVCVector@@1M0@Z
 // TEMPLATE: AOA_2_8_0 0x4e9180
-// ?Delete@?$CIndexList@USToken@?$CUpdateCounter@VCUpdateUser@@@@@@QAEXK@Z
+// ?Delete@?$CIndexList@USToken@CUpdateCounter@@@@QAEXK@Z
 bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart, const CVector& rvDir, float fDist,
                              CGfxItemBase* pcSelf)
 {
     CGfxHitTest cTest;
     cTest.m_fMaxDist = 500.0f;
-    cTest.m_dwUnk0c |= 1;
+    cTest.m_dwKinds |= 1;
     cTest.m_bSpheres = false;
     if (pcSelf && pcSelf->HitTest(rvStart, rvDir, fDist, &cTest))
         return true;

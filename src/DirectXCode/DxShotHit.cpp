@@ -174,7 +174,7 @@ void CDxShotHit::SetTarget(CDx3DSurface* pcTarget)
 #line 177
     AOA_ASSERT(pcTarget);
     m_pcTarget = pcTarget;
-    Load(HIT_TEXTURE, true);
+    SetTexture(HIT_TEXTURE, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x53faa0
@@ -184,10 +184,10 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
     float fEdgeDist = pcItem->m_fEdgeDist;
     if (fEdgeDist > MAX_HIT_DIST)
         return;
-    if (psHit->m_pcItem)
+    if (psHit->pcGfxItem)
     {
         CDxCapShipMesh* pcMesh = (CDxCapShipMesh*)pcItem->FindLink(CGfxItemBase::ceLinkDxMesh);
-        if (pcMesh && pcMesh->Unknown5() == 1)
+        if (pcMesh && pcMesh->GetKind() == 1)
         {
             pcMesh->OnHit(dwTime, (DWORD)pcShot, psHit);
             return;
@@ -200,7 +200,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGf
         pcHits = AddHits(pcItem);
     unsigned int uIndex = pcHits->Add();
     pcHits->SetTimes(uIndex, dwTime, dwTime + HIT_LIFETIME);
-    if (psHit && psHit->m_bUnk04)
+    if (psHit && psHit->m_bHasPoint)
     {
         const CVector& rvNormal = (const CVector&)psHit->m_vLocalNormal;
         CVector vPos = (const CVector&)psHit->m_vPos + rvNormal * HIT_HEIGHT;

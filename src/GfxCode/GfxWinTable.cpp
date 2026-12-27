@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
-#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -86,7 +86,7 @@ CGfxWinTable::CGfxWinTable()
     m_bRedrawOnFocus = false;
     m_bEditable = true;
     SetDrag(false, false);
-    m_bUnk6b3 = false;
+    m_bTakesMouse = false;
     m_bHover = true;
     m_psHoverCell = NULL;
     m_pcEdit = new CGfxTxtWin("Table item Edit win");
@@ -94,12 +94,12 @@ CGfxWinTable::CGfxWinTable()
     m_pcEdit->Hide();
     m_pcEdit->m_bRedrawOnFocus = false;
     m_pcEdit->SetDrag(false, false);
-    m_pcEdit->SetUnk5(false, false);
-    m_pcEdit->m_bUnk12c1 = false;
+    m_pcEdit->SetSizable(false, false);
+    m_pcEdit->m_bAutoScroll = false;
     m_pcEdit->SetEditable(true);
-    m_pcEdit->m_bUnk12c0 = true;
+    m_pcEdit->m_bShowCursor = true;
     m_pcEdit->SetBackColor(SGfxColor(10, 10, 10));
-    m_pcEdit->SetUnk4(false, false);
+    m_pcEdit->SetKeepIn(false, false);
     m_pcEdit->SetFollowLast(true);
     m_pcEdit->SetTextColor(SGfxColor(200, 40, 0));
     m_pcEdit->GetFont()->SetBold(true);
@@ -156,8 +156,8 @@ void CGfxWinTable::Show()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f31a0
-// ?Unknown28@CGfxWinTable@@UAEXXZ
-void CGfxWinTable::Unknown28()
+// ?ScrollUp@CGfxWinTable@@UAEXXZ
+void CGfxWinTable::ScrollUp()
 {
     if (m_pcTopRow && m_pcTopRow->m_pcPrev)
     {
@@ -174,8 +174,8 @@ void CGfxWinTable::Unknown28()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f3250
-// ?Unknown29@CGfxWinTable@@UAEXXZ
-void CGfxWinTable::Unknown29()
+// ?ScrollDown@CGfxWinTable@@UAEXXZ
+void CGfxWinTable::ScrollDown()
 {
     if (m_pcTopRow)
     {
@@ -193,14 +193,14 @@ void CGfxWinTable::Unknown29()
             CountRows();
         }
         else
-            Unknown31();
+            ScrollToEnd();
         m_bDirty = true;
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x4f3320
-// ?Unknown30@CGfxWinTable@@UAEXXZ
-void CGfxWinTable::Unknown30()
+// ?ScrollToTop@CGfxWinTable@@UAEXXZ
+void CGfxWinTable::ScrollToTop()
 {
     if (m_pcTopRow && m_cRows.m_pcFirstNode)
     {
@@ -217,8 +217,8 @@ void CGfxWinTable::Unknown30()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f33d0
-// ?Unknown31@CGfxWinTable@@UAEXXZ
-void CGfxWinTable::Unknown31()
+// ?ScrollToEnd@CGfxWinTable@@UAEXXZ
+void CGfxWinTable::ScrollToEnd()
 {
     if (m_pcTopRow && m_cRows.m_pcLastNode)
     {
@@ -603,6 +603,12 @@ inline RECT ToRect(const SRect& rrc)
     return rc;
 }
 
+// Folded with 0x4f0bc0 in the exe.
+bool CGfxWinTable::DrawBackground()
+{
+    return true;
+}
+
 // FUNCTION: AOA_2_8_0 0x4f46b0
 // ?ClearDirty@CGfxWinTable@@UAE_NXZ
 bool CGfxWinTable::ClearDirty()
@@ -610,9 +616,9 @@ bool CGfxWinTable::ClearDirty()
     if (m_bDirty || m_cDirtyCols.GetCount())
     {
         GetFont()->GetHandle();
-        CGfxWinPart* pcSurface = m_pcSurface;
+        CGfxWinSurface* pcSurface = m_pcSurface;
         HDC hDC;
-        SRect& rcClient = *(SRect*)&m_rcClient;
+        SRect& rcClient = *&m_rcClient;
         CGdiText cText;
         SRect rc = rcClient;
         for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -623,10 +629,10 @@ bool CGfxWinTable::ClearDirty()
                 if (m_byBackAlpha)
                 {
                     if (!psColumn->m_bNoFill)
-                        pcSurface->BlendRect((RECT*)&pcNode->GetItem()->m_rcScreen, m_dwBackColor);
+                        pcSurface->BlendRect(&pcNode->GetItem()->m_rcScreen, m_dwBackColor);
                 }
                 else if (!psColumn->m_bNoFill)
-                    pcSurface->Fill((RECT*)&pcNode->GetItem()->m_rcScreen, 0);
+                    pcSurface->Fill(&pcNode->GetItem()->m_rcScreen, 0);
             }
         }
         if (!m_bShowHeader || (!m_bColsChanged && !m_bRedraw))
@@ -643,9 +649,9 @@ bool CGfxWinTable::ClearDirty()
             SRect rcHeader = rcClient;
             rcHeader.SetHeight(iHeight);
             if (!m_byBackAlpha)
-                pcSurface->Fill((RECT*)&rcHeader, 0);
+                pcSurface->Fill(&rcHeader, 0);
             else
-                pcSurface->BlendRect((RECT*)&rcHeader, m_dwBackColor);
+                pcSurface->BlendRect(&rcHeader, m_dwBackColor);
             hDC = pcSurface->GetDC();
             SetBkMode(hDC, TRANSPARENT);
             cText.m_hDC = hDC;
@@ -859,7 +865,7 @@ inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop, int iRi
 int CGfxWinTable::MeasureHeader()
 {
     HDC hDC = NULL;
-    CGfxWinPart* pcSurface = m_pcSurface;
+    CGfxWinSurface* pcSurface = m_pcSurface;
     if (m_bColsChanged && pcSurface)
     {
         hDC = pcSurface->GetDC();
@@ -872,7 +878,7 @@ int CGfxWinTable::MeasureHeader()
             cText.m_pcDefFont = GetFont();
             cText.SetFont(GetFont());
             HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
-            SRect rc = *(SRect*)&m_rcClient;
+            SRect rc = *&m_rcClient;
             for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             {
                 SGfxTableCol* psColumn = pcNode->GetItem();
@@ -913,7 +919,7 @@ int CGfxWinTable::MeasureHeader()
 // ?MeasureRow@CGfxWinTable@@QAEHPAUSGfxTableRow@@@Z
 int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
 {
-    CGfxWinPart* pcSurface = m_pcSurface;
+    CGfxWinSurface* pcSurface = m_pcSurface;
     if (!pcSurface || !pcSurface->m_bLocked)
         return 0;
     HDC hDC = pcSurface->GetDC();
@@ -922,7 +928,7 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
     cText.m_pcDefFont = GetFont();
     cText.SetFont(GetFont());
     HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
-    SRect rc = *(SRect*)&m_rcClient;
+    SRect rc = *&m_rcClient;
     int iRowHeight = 0;
     CGfxTableCellNode* pcCellNode = psRow->m_cCells.m_pcFirstNode;
     for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -977,17 +983,17 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
 }
 
 // FUNCTION: AOA_2_8_0 0x4f5b70
-// ?Unknown33@CGfxWinTable@@UAEXK@Z
-void CGfxWinTable::Unknown33(unsigned long dwArg)
+// ?SetSurface@CGfxWinTable@@UAEXK@Z
+void CGfxWinTable::SetSurface(unsigned long dwSurface)
 {
-    CDxSurface* pcSurface = (CDxSurface*)dwArg;
+    CDxSurface* pcSurface = (CDxSurface*)dwSurface;
     pcSurface->PackColor(&m_sSelectColor);
     pcSurface->PackColor(&m_sMarkColor);
     pcSurface->PackColor(&m_sDisabledColor);
     for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        pcNode->GetItem()->m_cHeaderFont.SetSurface((CDxSurface*)dwArg);
-        pcNode->GetItem()->m_cFont.SetSurface((CDxSurface*)dwArg);
+        pcNode->GetItem()->m_cHeaderFont.SetSurface((CDxSurface*)dwSurface);
+        pcNode->GetItem()->m_cFont.SetSurface((CDxSurface*)dwSurface);
     }
     MeasureHeader();
     m_iRowsHeight = 0;
@@ -1027,7 +1033,7 @@ void CGfxWinTable::ScrollToRow(int iRow)
             m_bDirty = true;
             return;
         }
-    Unknown31();
+    ScrollToEnd();
 }
 
 #pragma auto_inline(off)
@@ -1082,7 +1088,7 @@ void CGfxWinTable::EditCell(SGfxTableCell* psCell)
         if (rc.right > m_rcClient.right)
             rc.right = m_rcClient.right;
         rc.Offset(-m_rcClient.left, -m_rcClient.top);
-        m_pcEdit->SetRect((RECT*)&rc);
+        m_pcEdit->SetRect(&rc);
         bool bOk = true;
         if (m_pcNotify && m_pcEdit)
             bOk = m_pcNotify->OnEdit(GetTag(), psCell, true, m_pcEdit);
@@ -1145,17 +1151,17 @@ inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX, SGfxT
 
 #line 1423
 // FUNCTION: AOA_2_8_0 0x4f61d0
-// ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
-CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
+// ?MouseHit@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse)
 {
-    CGfxWinBase* pcWin = CGfxWinBase::Unknown6(pcMouse);
+    CGfxWinBase* pcWin = CGfxWinBase::MouseHit(pcMouse);
     SGfxTableCell* psCell = NULL;
     SGfxTableCol* psHitColumn = NULL;
     if (pcWin == NULL || pcWin == this)
     {
-        int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sUnk84.top;
-        int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sUnk84.left;
-        SRect rc = *(SRect*)&m_rcClient;
+        int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sBorder.top;
+        int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sBorder.left;
+        SRect rc = *&m_rcClient;
         rc.Offset(-rc.left, -rc.top);
         if (!IsInside(rc, iX, iY))
         {
@@ -1252,7 +1258,7 @@ bool CGfxWinTable::SetKeyMgr(CKeyMgr* pcKeyMgr)
 #line 1513
     AOA_ASSERT(pcKeyMgr);
     unsigned char c = pcKeyMgr->m_byLastChar;
-    if (c && pcKeyMgr->m_bUnk1150 && c == '\r' && m_pcEdit && m_psEditCell)
+    if (c && pcKeyMgr->m_bKeyDown && c == '\r' && m_pcEdit && m_psEditCell)
     {
         m_pcEdit->NewLine();
         return true;
@@ -1291,9 +1297,9 @@ void CGfxWinTable::Unfocus(bool bChildOnly)
 void CGfxWinTable::OnChange(unsigned long dwTag, int iPos)
 {
     if (m_cSlider.ThumbAtTop())
-        Unknown30();
+        ScrollToTop();
     else if (m_cSlider.ThumbAtBottom())
-        Unknown31();
+        ScrollToEnd();
     else
         ScrollTo(iPos);
 }

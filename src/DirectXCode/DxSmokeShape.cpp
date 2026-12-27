@@ -21,9 +21,9 @@ CFxShape::CFxShape() : m_cKeys(true)
     m_vDir.Set(0.0f, 1.0f, 0.0f);
     m_vSpeed.Clear();
     m_fStrength = fDefault;
-    m_vUnk04.SetAll(fDefault);
-    m_vUnk10.Clear();
-    m_vUnk1c.SetAll(30.0f);
+    m_vFalloff.SetAll(fDefault);
+    m_vInner.Clear();
+    m_vOuter.SetAll(30.0f);
     m_vUnk28.Set(1.0f, 1.0f, 0.2f);
     m_vWorldDir = m_vDir;
     m_vWorldPos = m_vPos;
@@ -38,9 +38,9 @@ CFxShape::CFxShape() : m_cKeys(true)
 void CFxShape::operator=(const CFxShape& rcOther)
 {
     m_fStrength = rcOther.m_fStrength;
-    m_vUnk04 = rcOther.m_vUnk04;
-    m_vUnk10 = rcOther.m_vUnk10;
-    m_vUnk1c = rcOther.m_vUnk1c;
+    m_vFalloff = rcOther.m_vFalloff;
+    m_vInner = rcOther.m_vInner;
+    m_vOuter = rcOther.m_vOuter;
     m_vUnk28 = rcOther.m_vUnk28;
     m_vSpeed = rcOther.m_vSpeed;
     m_cMatrix = rcOther.m_cMatrix;
@@ -58,9 +58,9 @@ void CFxShape::operator=(const CFxShape& rcOther)
 void CFxShape::Scale(float fScale)
 {
     m_fStrength *= fScale;
-    m_vUnk04 *= fScale;
-    m_vUnk10 *= fScale;
-    m_vUnk1c *= fScale;
+    m_vFalloff *= fScale;
+    m_vInner *= fScale;
+    m_vOuter *= fScale;
     m_vSpeed *= fScale;
     m_vPos *= fScale;
     for (unsigned int i = 0; i < m_cKeys.m_uCount; i++)
@@ -95,21 +95,21 @@ inline float AbsF(float f) { return f > 0.0f ? f : -f; }
 bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag)
 {
     m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
-    if (m_fStrength == 0.0f || (m_vUnk10.x > m_vUnk1c.x || m_vUnk10.y > m_vUnk1c.y || m_vUnk10.z > m_vUnk1c.z))
+    if (m_fStrength == 0.0f || (m_vInner.x > m_vOuter.x || m_vInner.y > m_vOuter.y || m_vInner.z > m_vOuter.z))
         return false;
     g_pcRandom->Ran1();
     float fDistX = AbsF(psParticle->m_vPos.x - m_vWorldPos.x);
     float fDistY = AbsF(psParticle->m_vPos.y - m_vWorldPos.y);
     float fDistZ = AbsF(psParticle->m_vPos.z - m_vWorldPos.z);
     float fX = 1.0f;
-    if (m_vUnk04.x != 0.0f && fDistX >= m_vUnk10.x)
-        fX = 1.0f - (fDistX - m_vUnk10.x) * m_vUnk04.x / (m_vUnk1c.x - m_vUnk10.x);
+    if (m_vFalloff.x != 0.0f && fDistX >= m_vInner.x)
+        fX = 1.0f - (fDistX - m_vInner.x) * m_vFalloff.x / (m_vOuter.x - m_vInner.x);
     float fY = 1.0f;
-    if (m_vUnk04.y != 0.0f && fDistY >= m_vUnk10.y)
-        fY = 1.0f - (fDistY - m_vUnk10.y) * m_vUnk04.y / (m_vUnk1c.y - m_vUnk10.y);
+    if (m_vFalloff.y != 0.0f && fDistY >= m_vInner.y)
+        fY = 1.0f - (fDistY - m_vInner.y) * m_vFalloff.y / (m_vOuter.y - m_vInner.y);
     float fZ = 1.0f;
-    if (m_vUnk04.z != 0.0f && fDistZ >= m_vUnk10.z)
-        fZ = 1.0f - (fDistZ - m_vUnk10.z) * m_vUnk04.z / (m_vUnk1c.z - m_vUnk10.z);
+    if (m_vFalloff.z != 0.0f && fDistZ >= m_vInner.z)
+        fZ = 1.0f - (fDistZ - m_vInner.z) * m_vFalloff.z / (m_vOuter.z - m_vInner.z);
     if (fX < 0.0f)
         fX = 0.0f;
     if (fY < 0.0f)
@@ -224,18 +224,18 @@ bool CFxShape::Read(CDataStream* pcStream)
     ((CVector&)m_cFrame.m_vDir).Set(-m_vDir.x, m_vDir.z, rvDir.y);
     ((CVector&)m_cFrame.m_vRight).Cross(m_cFrame.m_vUp, m_cFrame.m_vDir);
     pcStream->Read(m_fStrength);
-    float fUnk04;
-    pcStream->Read(fUnk04);
-    if (fUnk04 != 0.0f)
-        m_vUnk04.SetAll(fUnk04);
-    pcStream->Read((CXYZ_f&)m_vUnk10);
-    pcStream->Read((CXYZ_f&)m_vUnk1c);
+    float fFalloff;
+    pcStream->Read(fFalloff);
+    if (fFalloff != 0.0f)
+        m_vFalloff.SetAll(fFalloff);
+    pcStream->Read((CXYZ_f&)m_vInner);
+    pcStream->Read((CXYZ_f&)m_vOuter);
     pcStream->Read((CXYZ_f&)m_vUnk28);
     unsigned int uMinor = uVersion & 0xffff;
     if (uMinor >= 2)
         pcStream->Read(m_cName);
     if (uMinor >= 3)
-        pcStream->Read((CXYZ_f&)m_vUnk04);
+        pcStream->Read((CXYZ_f&)m_vFalloff);
     if (uMinor >= 4)
     {
         unsigned int uCount;

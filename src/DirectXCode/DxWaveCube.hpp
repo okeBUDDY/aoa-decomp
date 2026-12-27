@@ -16,24 +16,6 @@ public:
     enum { ceUpdateTime = 33, ceMaxDist = 40000, ceMaxAlpha = 200, ceWaveTime = 9000 };
 
     CDxWaveCube();                                      // 0x55ff40
-    // Written out, not the compiler's: the array of zones matches only with a
-    // void one.
-    void operator=(const CDxWaveCube& rcOther)
-    {
-        m_dwTexture = rcOther.m_dwTexture;
-        m_eType = rcOther.m_eType;
-        for (int i = 0; i < ceFaceCount; i++)
-            m_acFaces[i] = rcOther.m_acFaces[i];
-        m_dwTime = rcOther.m_dwTime;
-        m_sSegments = rcOther.m_sSegments;
-        m_sSize = rcOther.m_sSize;
-        m_uAlpha = rcOther.m_uAlpha;
-        m_cEdges = rcOther.m_cEdges;
-        m_cOrder = rcOther.m_cOrder;
-        m_cBox = rcOther.m_cBox;
-        m_vCenter = rcOther.m_vCenter;
-    }
-
     CGfxList& GetFace(int iFace) { return m_acFaces[iFace]; }
     void LoadTexture();                                 // 0x560050
     void Update(CDx7Api::SView* psView);                // 0x560080

@@ -140,7 +140,7 @@ CObjectAI* CAIScriptHdlr::FindAI(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
     {
-        if (pcAI->m_pcShip == pcShip)
+        if (pcAI->m_pcObjControlling == pcShip)
             return pcAI;
     }
     return NULL;
@@ -152,7 +152,7 @@ SAIParams* CAIScriptHdlr::FindParams(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
     {
-        if (pcAI->m_pcShip == pcShip)
+        if (pcAI->m_pcObjControlling == pcShip)
             return &pcAI->m_sParams;
     }
     return NULL;
@@ -164,7 +164,7 @@ void CAIScriptHdlr::RemoveObject(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
     {
-        if (pcAI->m_pcShip == pcShip)
+        if (pcAI->m_pcObjControlling == pcShip)
         {
             if (pcAI == m_pcLastAI)
                 m_pcLastAI = NULL;
@@ -173,12 +173,12 @@ void CAIScriptHdlr::RemoveObject(CGameShip* pcShip)
             {
                 for (SEventSubscriber* psSub = m_apsSubscribers[i]; psSub; psSub = psSub->m_psNext)
                 {
-                    if (psSub->m_pcAI == pcAI)
+                    if (psSub->pcObject == pcAI)
                         psSub->m_bDone = true;
                 }
                 DeleteDone(i);
             }
-            pcAI->SetObject(NULL);
+            pcAI->SetObjectControlling(NULL);
         }
     }
 }
@@ -201,7 +201,7 @@ CObjectAI* CAIScriptHdlr::ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem, C
         return NULL;
     }
     pcAI->m_pcScript = pcNew;
-    pcAI->SetObject(pcShip);
+    pcAI->SetObjectControlling(pcShip);
     pcAI->SetName(pcShip->m_szName);
     pcAI->m_pcSystem = pcSystem;
     pcNew->m_pcAI = pcAI;
@@ -288,7 +288,7 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript, const char* pcDataba
             g_cLog.Printf("PANIC ::NewAIScript [%s] not valid scenario, and datafile null", pcDatabase);
             return NULL;
         }
-        CDataHdlr cData(pcDatabase, 0);
+        CDataHandler cData(pcDatabase, 0);
         if (!cData.m_bOpen)
         {
             g_cLog.Printf("PANIC ::NewAIScript [%s] not valid datafile", pcDatabase);
@@ -357,9 +357,9 @@ void CAIScriptHdlr::ProcessEvent(SAlliesTick* psEvent)
     bool bAnyDone = false;
     for (SEventSubscriber* psSub = m_apsSubscribers[psEvent->m_dwUnk00]; psSub; psSub = psSub->m_psNext)
     {
-        if (!psSub->m_pcAI)
+        if (!psSub->pcObject)
             g_cLog.Printf("CAIScriptHdlr::ProcessEvent null I->pcObject");
-        else if (psSub->m_pcAI->ProcessEvent(psEvent))
+        else if (psSub->pcObject->ProcessEvent(psEvent))
         {
             bAnyDone = true;
             psSub->m_bDone = true;
@@ -375,11 +375,11 @@ void CAIScriptHdlr::Subscribe(CObjectAI* pcAI, int iType)
 {
     for (SEventSubscriber* psSub = m_apsSubscribers[iType]; psSub; psSub = psSub->m_psNext)
     {
-        if (psSub->m_pcAI == pcAI)
+        if (psSub->pcObject == pcAI)
             return;
     }
     SEventSubscriber* psNew = new SEventSubscriber;
-    psNew->m_pcAI = pcAI;
+    psNew->pcObject = pcAI;
     psNew->m_psNext = m_apsSubscribers[iType];
     m_apsSubscribers[iType] = psNew;
 }

@@ -8,13 +8,10 @@
 #include <d3d.h>
 #include "Rect.hpp"
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 #include "GfxColor.hpp"
 
 class CGfxBox;
-
-// Element type of an array in AoA_Gfx.hpp. Only its size matters so far.
-struct SGfxElem41ea50 { DWORD m_dw; };
 
 struct SFVFUV
 {
@@ -57,7 +54,7 @@ public:
     WORD AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor, const D3DVECTOR* pvStart, DWORD dwStartColor);  // 0x52b330
     WORD Enable(bool bKeep);                             // 0x52b410 a rectangle
     WORD AddFrame(bool bKeep);                           // 0x52b4f0 a bevelled one
-    void SetFramePosition(int iVertex, const RECT* prc, float fBevel, float fZ, float fRhw);   // 0x52b620
+    void SetFramePosition(int iVertex, const SRect* prc, float fBevel, float fZ, float fRhw);  // 0x52b620
     WORD AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const struct SDxTexSize& rcSegments);   // 0x52b740
 
     // vertex values

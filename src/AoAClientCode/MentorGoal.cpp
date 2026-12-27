@@ -16,11 +16,11 @@ CMentorStopGoal::CMentorStopGoal()
 CMentorKillGoal::CMentorKillGoal()
 {
     m_iUnk08 = 1;
-    m_bUnk10 = false;
+    m_bSeen = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x47c510
-bool CMentorStopGoal::IsReached(CGameSelf* pcSelf)
+bool CMentorStopGoal::IsReached(CPlayer* pcSelf)
 {
     if (pcSelf->m_sState.m_vPos.x <= m_cPos.x + m_fRadius && pcSelf->m_sState.m_vPos.x >= m_cPos.x - m_fRadius && pcSelf->m_sState.m_vPos.y <= m_cPos.y + m_fRadius && pcSelf->m_sState.m_vPos.y >= m_cPos.y - m_fRadius && pcSelf->m_sState.m_vPos.z <= m_cPos.z + m_fRadius && pcSelf->m_sState.m_vPos.z >= m_cPos.z - m_fRadius && (m_fMaxSpeed == -1.0f || pcSelf->m_sState.m_fSpeed == m_fMaxSpeed))
         return true;
@@ -28,14 +28,14 @@ bool CMentorStopGoal::IsReached(CGameSelf* pcSelf)
 }
 
 // FUNCTION: AOA_2_8_0 0x47c5a0
-bool CMentorKillGoal::IsReached(CGameSelf* pcSelf)
+bool CMentorKillGoal::IsReached(CPlayer* pcSelf)
 {
-    if (g_pcWorld->FindObjectByName(m_pcName)->m_bUnk223)
+    if (g_pcWorld->FindObjectByName(m_pcName)->m_bActive)
     {
-        m_bUnk10 = true;
+        m_bSeen = true;
         return false;
     }
-    if (m_bUnk10 == true && !g_pcWorld->FindObjectByName(m_pcName)->m_bUnk223)
+    if (m_bSeen == true && !g_pcWorld->FindObjectByName(m_pcName)->m_bActive)
         return true;
     return false;
 }

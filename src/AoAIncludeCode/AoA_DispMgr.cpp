@@ -2,6 +2,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAAssert.hpp"
+#include <fstream.h>             // a guess: a header of about this size stood here (docs/pch.md)
 #include "DataStream.hpp"
 #include "DxSurface.hpp"
 #include "AoA_DispMgr.hpp"
@@ -253,15 +254,5 @@ void CDispMgr::PackColors(CDxSurface* pcSurface)
 
 // FUNCTION: AOA_2_8_0 0x49c790
 // ?Scale@SGfxColor@@QAEAAU1@M@Z
-SGfxColor& SGfxColor::Scale(float fScale)
-{
-    float fUsed = fScale > 1.0f ? 1.0f : fScale;
-    m_ucRed = (BYTE)(m_ucRed * fUsed + 0.5f);
-    m_ucGreen = (BYTE)(m_ucGreen * fUsed + 0.5f);
-    m_ucBlue = (BYTE)(m_ucBlue * fUsed + 0.5f);
-    m_ucAlpha = (BYTE)(m_ucAlpha * fUsed + 0.5f);
-    return *this;
-}
-
 // FUNCTION: AOA_2_8_0 0x49c830
 // ??0SDispInfo@@QAE@XZ

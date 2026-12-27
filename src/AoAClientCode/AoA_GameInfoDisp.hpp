@@ -28,24 +28,24 @@ public:
     CGameInfoDisp();                                            // 0x410b20
     virtual ~CGameInfoDisp();                                 // slot 0 0x411040 (0x410f20 deleting)
 
-    virtual bool Unknown4();                                    // slot 4 0x411730
+    virtual bool DrawBackground();                              // slot 4 0x411730
     virtual bool ClearDirty();                                  // slot 5 0x411940
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x411550
-    virtual void Unknown28();                                   // slot 28 0x448020 (folded)
-    virtual void Unknown29();                                   // slot 29 0x412870
-    virtual void Unknown30();                                   // slot 30 0x4128a0
-    virtual void Unknown31();                                   // slot 31 0x4128d0
+    virtual void ScrollUp();                                    // slot 28 0x448020 (folded)
+    virtual void ScrollDown();                                  // slot 29 0x412870
+    virtual void ScrollToTop();                                 // slot 30 0x4128a0
+    virtual void ScrollToEnd();                                 // slot 31 0x4128d0
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x411190
 
     // IDropListNotify
     virtual void OnDown(unsigned long dwTag, SDropItem* pcItem);        // 0x411bc0
-    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);   // 0x411c50
-    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);    // 0x411ea0
-    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);      // 0x4120f0
+    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);   // 0x411c50
+    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);    // 0x411ea0
+    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);      // 0x4120f0
     // IGfxBtnDrawNotify
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);       // 0x53b940 (folded)
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);       // 0x53b940 (folded)
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);       // 0x53b940 (folded)
 
     void ShowTutorial();                                        // 0x412340
     void ShowPage(int iPage);                                   // 0x4123e0
@@ -72,7 +72,7 @@ public:
         POINT pt;
         pt.x = iX;
         pt.y = iY;
-        m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rrcPart);
+        m_pcImgFrame->Blit(pcSurface, &pt, &rrcPart);
     }
 
     CVarArray<CGfxWinTable>         m_cPages;           // +0x134

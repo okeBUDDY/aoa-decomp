@@ -1,5 +1,4 @@
-// The teams of the game (0x4c9940-0x4c9d9a). The class names in the log texts are
-// CTeamHdlr's; the header still calls it CTeamList.
+// The teams of the game (0x4c9940-0x4c9d9a).
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -29,21 +28,21 @@ CTeam::~CTeam()
 }
 
 // FUNCTION: AOA_2_8_0 0x4c99b0
-CTeamList::CTeamList()
+CTeamHdlr::CTeamHdlr()
 {
     m_pcFirst = NULL;
     m_dwLastTag = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c99c0
-CTeamList::~CTeamList()
+CTeamHdlr::~CTeamHdlr()
 {
     while (m_pcFirst)
         Delete(m_pcFirst);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9a30
-CTeam* CTeamList::Create(const char* pcName, DWORD dwTag)
+CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag)
 {
     CTeam* pcTeam = NULL;
     for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
@@ -78,7 +77,7 @@ CTeam* CTeamList::Create(const char* pcName, DWORD dwTag)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9b40
-void CTeamList::Remove(CGameShip* pcShip)
+void CTeamHdlr::Remove(CGameShip* pcShip)
 {
     if (!pcShip)
         return;
@@ -92,7 +91,7 @@ void CTeamList::Remove(CGameShip* pcShip)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9bd0
-CTeam* CTeamList::Add(CGameShip* pcShip, CTeam* pcTeam)
+CTeam* CTeamHdlr::ObjectToTeam(CGameShip* pcShip, CTeam* pcTeam)
 {
     if (!pcTeam)
     {
@@ -118,7 +117,7 @@ CTeam* CTeamList::Add(CGameShip* pcShip, CTeam* pcTeam)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9cd0
-CTeam* CTeamList::ObjectToTeam(CGameShip* pcShip, const char* pcName, DWORD dwTag)
+CTeam* CTeamHdlr::ObjectToTeam(CGameShip* pcShip, const char* pcName, DWORD dwTag)
 {
     if (!pcShip)
         return NULL;
@@ -128,11 +127,11 @@ CTeam* CTeamList::ObjectToTeam(CGameShip* pcShip, const char* pcName, DWORD dwTa
         g_cLog.Printf("WARNING CTeamHdlr::ObjectToTeam3 T NULL");
         return NULL;
     }
-    return Add(pcShip, pcTeam);
+    return ObjectToTeam(pcShip, pcTeam);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9d20
-CTeam* CTeamList::Find(const char* pcName)
+CTeam* CTeamHdlr::Find(const char* pcName)
 {
     if (pcName)
         for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
@@ -142,7 +141,7 @@ CTeam* CTeamList::Find(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c9d80
-CTeam* CTeamList::FindByTag(DWORD dwTag)
+CTeam* CTeamHdlr::FindByTag(DWORD dwTag)
 {
     for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)
         if (pc->m_dwTag == dwTag)

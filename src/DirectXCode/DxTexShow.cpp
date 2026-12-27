@@ -97,7 +97,7 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         while (m_uTexture > 0)
         {
             m_uTexture--;
-            if (g_pcGfx->m_pImageMgr->Find(m_uTexture, 0))
+            if (g_pcGfx->m_pcImageMgr->GetTexture(m_uTexture, 0))
                 break;
         }
     }
@@ -106,12 +106,12 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         while (m_uTexture < MAX_TEXTURE)
         {
             m_uTexture++;
-            if (g_pcGfx->m_pImageMgr->Find(m_uTexture, 0))
+            if (g_pcGfx->m_pcImageMgr->GetTexture(m_uTexture, 0))
                 break;
         }
     }
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
-    SDxTexFrame* pcFrame = pcImageMgr->Find(m_uTexture, 0);
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
+    CDxTex* pcFrame = pcImageMgr->GetTexture(m_uTexture, 0);
     CStr cText;
     if (pcFrame)
     {
@@ -124,22 +124,22 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 }
 
 // FUNCTION: AOA_2_8_0 0x563240
-// ?Unknown3@CDxTexShow@@UAEXXZ
-void CDxTexShow::Unknown3()
+// ?OnRestore@CDxTexShow@@UAEXXZ
+void CDxTexShow::OnRestore()
 {
     if (m_pcFrame)
         m_pcFrame->Free();
-    m_pcFrame = g_pcGfx->m_pImageMgr->NewFrame(FRAME_WIDTH, FRAME_HEIGHT);
+    m_pcFrame = g_pcGfx->m_pcImageMgr->AllocTextCompatibleTexture(FRAME_WIDTH, FRAME_HEIGHT);
     m_pcFrame->m_pcSurface->FillArea(COLOR_RED);
     m_cInfo.SetBlock(&m_cBlock, m_pcFrame);
     m_cNext.SetBlock(&m_cBlock, m_pcFrame, &(SWinPoint&)CSize(m_pcFrame->GetSize()));
     m_cPrev.SetBlock(&m_cBlock, m_pcFrame, &(SWinPoint&)CSize(m_pcFrame->GetSize()));
 
     SDxFrameUse* psUse = m_pcFrame->Alloc(16, 16, 0);
-    m_pcFrame->m_pcSurface->BlendRect((RECT*)&psUse->rcArea, COLOR_GRAY);
-    m_cNext.SetState(DXBTN_UP, NULL, (SRect*)&psUse->rcArea, NULL);
-    m_cPrev.SetState(DXBTN_UP, NULL, (SRect*)&psUse->rcArea, NULL);
-    SRect sTex = *(SRect*)&psUse->rcArea;
+    m_pcFrame->m_pcSurface->BlendRect(&psUse->rcArea, COLOR_GRAY);
+    m_cNext.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
+    m_cPrev.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
+    SRect sTex = *&psUse->rcArea;
     m_cBlock.SetFrameTex(m_iBorder, &sTex, &sTex, &sTex, &sTex, FRAME_WIDTH, FRAME_HEIGHT);
     m_cBlock.SetColor(m_iBorder, COLOR_GREEN);
 
@@ -167,10 +167,10 @@ void CDxTexShow::Draw()
     rcStageStates.Set(0, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
     g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
-    if (pcImageMgr->Find(m_uTexture, 0))
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
+    if (pcImageMgr->GetTexture(m_uTexture, 0))
     {
-        g_pcGfx->m_pImageMgr->SetTexture(m_uTexture, 0, 0);
+        g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_uTexture, 0, 0);
         m_cPicture.Draw(piDevice, (DWORD)-1);
     }
     m_pcFrame->Select(0);

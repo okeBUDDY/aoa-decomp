@@ -21,7 +21,7 @@ public:
     BYTE m_abPad09[3];
     // the round parts of the radar's picture (CRadarDisplay)
     short m_sFrontRadius;            // +0x0c
-    short m_sUnk0e;
+    short m_sRingWidth;
     short m_sSideRadius;             // +0x10
     short m_sFrontX;                 // +0x12
     short m_sFrontY;                 // +0x14

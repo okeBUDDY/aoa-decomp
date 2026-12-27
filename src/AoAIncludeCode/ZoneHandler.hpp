@@ -1,4 +1,4 @@
-// The zones of the terrain (CAOAZoneHandler in its log texts, 0x494e70-0x4956e5).
+// The zones of the terrain (0x494e70-0x4956e5).
 // The original file name is not known.
 #ifndef ZONEHANDLER_HPP
 #define ZONEHANDLER_HPP
@@ -41,11 +41,11 @@ struct SGameIdNode
     SGameIdNode*     m_pNext;           // +0x08
 };
 
-// The terrain's zones (+0xddc80). Its log texts call it CAOAZoneHandler.
-struct SGameIdList
+// The terrain's zones (+0xddc80).
+struct CAOAZoneHandler
 {
-    SGameIdList();                                  // 0x494e70
-    ~SGameIdList();                                 // 0x494e80
+    CAOAZoneHandler();                                  // 0x494e70
+    ~CAOAZoneHandler();                                 // 0x494e80
     // log text: "::ProcessZones"; which zones pcObj is in
     void ProcessZones(class CGameShip* pcObj);      // 0x494f60
     void AddSafeZone(class CGameShip* pcObj, float fX, float fY, float fZ, float fSize);        // 0x495080
@@ -54,8 +54,7 @@ struct SGameIdList
     // log text: "::AddPowerupZone"; fDensity is in percent
     void AddPowerupZone(class CGameShip* pcObj, float fX, float fY, float fZ, float fSize, char cType,
                         float fDensity);            // 0x4953b0
-    // log text: "GetNearestSafeZone"
-    void GetPathPos(struct SShipState* psState, float* pfX, float* pfY, float* pfZ);  // 0x4955b0
+    void GetNearestSafeZone(struct SShipState* psState, float* pfX, float* pfY, float* pfZ);  // 0x4955b0
 
     static void FreeZones(SGameIdNode*& rpsFirst)
     {

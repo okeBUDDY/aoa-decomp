@@ -143,7 +143,7 @@ void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
 {
     m_cBlock.SetFrame(m_iThumb, psThumb, &SWinPoint(3, 4));
     float fPos = iPos * 0.25f;
-    g_cLoginInfo.m_fB4 = m_fCurve = 0.5f - fPos / 99.0f;
+    g_cLoginInfo.m_fJoyCurve = m_fCurve = 0.5f - fPos / 99.0f;
     UpdateCurve();
 }
 
@@ -260,7 +260,7 @@ void CJoyCfgWin::Draw()
     IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_pDevice;
 #line 295
     AOA_ASSERT(piDev);
-    g_pcGfx->GetImageMgr()->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_dwTexture, 0, 0);
     CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
@@ -274,7 +274,7 @@ void CJoyCfgWin::Draw()
     pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
     m_cBlock.Draw(piDev);
     m_cTitle.Draw(piDev);
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     m_cCurve.Draw(piDev, 0);
     pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);

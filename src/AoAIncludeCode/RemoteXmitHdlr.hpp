@@ -12,8 +12,7 @@ struct SStationText;
 class CRemoteXmitHdlr
 {
 public:
-    // log text: "CRemoteXmitHdlr::ReceiveRemoteLogData"
-    virtual void OnStationText(SStationText* psRemoteData, CGamePlayer* pcLastPacketFrom);   // 0x4c3370
+    virtual void ReceiveRemoteLogData(SStationText* psRemoteData, CGamePlayer* pcLastPacketFrom);  // 0x4c3370
 };
 
 #endif

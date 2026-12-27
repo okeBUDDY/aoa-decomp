@@ -33,10 +33,10 @@ public:
     virtual void OnLeave(unsigned long dwTag, SDropItem* pcItem) {}      // down/hover -> up
     virtual void OnDown(unsigned long dwTag, SDropItem* pcItem) {}       // -> down
     virtual void OnUp(unsigned long dwTag, SDropItem* pcItem) {}         // -> up
-    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
-    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
-    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
-    virtual void OnDrawOff(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
+    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface) {}
+    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface) {}
+    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface) {}
+    virtual void OnDrawOff(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface) {}
 };
 
 // VTABLE: AOA_2_8_0 0x59e8a0
@@ -46,14 +46,14 @@ public:
     CGfxDropList();                                  // 0x4ea270
     // implicit destructor 0x410f40 (0x4ea2e0 deleting)
     virtual void Init();                             // slot 1 0x4ea300
-    virtual bool Unknown4();                         // slot 4 0x4ea3c0 fills the back colour
+    virtual bool DrawBackground();                   // slot 4 0x4ea3c0 fills the back colour
     virtual bool ClearDirty();                       // slot 5 0x4ea3f0 lays out and draws the items
-    virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);   // slot 6 0x4ea860
+    virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);   // slot 6 0x4ea860
     virtual void Hide();                             // slot 21 0x4ea7f0
-    virtual void DrawDown(SDropItem* pcItem, CGfxWinPart* pcSurface);    // slot 34 0x4ea550
-    virtual void DrawUp(SDropItem* pcItem, CGfxWinPart* pcSurface);      // slot 35 0x4ea590
-    virtual void DrawOff(SDropItem* pcItem, CGfxWinPart* pcSurface);     // slot 36 0x4ea610
-    virtual void DrawHover(SDropItem* pcItem, CGfxWinPart* pcSurface);   // slot 37 0x4ea5d0
+    virtual void DrawDown(SDropItem* pcItem, CGfxWinSurface* pcSurface);    // slot 34 0x4ea550
+    virtual void DrawUp(SDropItem* pcItem, CGfxWinSurface* pcSurface);      // slot 35 0x4ea590
+    virtual void DrawOff(SDropItem* pcItem, CGfxWinSurface* pcSurface);     // slot 36 0x4ea610
+    virtual void DrawHover(SDropItem* pcItem, CGfxWinSurface* pcSurface);   // slot 37 0x4ea5d0
     virtual void SetHover(SDropItem* pcItem);        // slot 38 0x4ea6d0
     virtual void Leave(SDropItem* pcItem);           // slot 39 0x4ea710
     virtual void SetDown(SDropItem* pcItem);         // slot 40 0x4ea650

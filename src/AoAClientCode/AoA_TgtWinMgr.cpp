@@ -50,8 +50,8 @@ CTgtWinMgr::~CTgtWinMgr()
 }
 
 // FUNCTION: AOA_2_8_0 0x41e260
-// ?Init@CTgtWinMgr@@QAEXIPAVCAoAGame@@PAVCArenaInfo@@@Z
-void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtInfo)
+// ?Init@CTgtWinMgr@@QAEXIPAVCAOAWorld@@PAVCAOATarget@@@Z
+void CTgtWinMgr::Init(unsigned int uCount, CAOAWorld* pcWorld, CAOATarget* pcTgtInfo)
 {
 #line 45
     AOA_ASSERT(pcWorld);
@@ -87,7 +87,7 @@ void CTgtWinMgr::Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtI
 // ?SetGfxEngine@CTgtWinMgr@@UAEXPAX@Z
 void CTgtWinMgr::SetGfxEngine(void* pcGfxEngine)
 {
-    CAoAGfx* pcGfx = (CAoAGfx*)pcGfxEngine;
+    CAOAGfx* pcGfx = (CAOAGfx*)pcGfxEngine;
 #line 76
     AOA_ASSERT(pcGfx);
     AOA_ASSERT(pcGfx->IsActive());
@@ -193,7 +193,7 @@ void CTgtWinMgr::Update()
         m_cTgtWinArray[i]->SetLockPercent((int)m_pcTgtInfoRef->GetPercentLock(i));
         if (pcShip)
         {
-            if (pcShip->m_bUnk223)
+            if (pcShip->m_bActive)
             {
                 CGfxObj* pcLabel = pcShip->GetLabel();
                 for (int j = 0; j < ceNumBrackets; j++)
@@ -205,7 +205,7 @@ void CTgtWinMgr::Update()
                     m_cTgtBktArray[i]->SetTeamColor(&g_cDispMgr.m_cInfos[pcShip->m_iWindowMode].m_asColors[0].m_sColor);
                     m_cTgtBktArray[i]->SetName(pcShip->m_szName);
                     m_cTgtBktArray[i]->m_bSelected = (BYTE)m_pcTgtInfoRef->m_cWindow == ucWindow;
-                    UINT uRange = m_pcSelfRef->GetSystems()->Update();
+                    UINT uRange = m_pcSelfRef->GetSceneObj()->Update();
                     m_cTgtBktArray[i]->m_fRange = (float)uRange;
                     DWORD dwAttacker = pcShip->m_dwLastAttacker;
                     if (dwAttacker)

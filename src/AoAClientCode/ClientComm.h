@@ -43,142 +43,8 @@ enum
     CONNECT_ERR20 = 20
 };
 
-// Window message for the station request sockets (CClientComm::OnSocketMessage).
+// Window message for the station request sockets (CClientComm::DoWMCommand).
 #define WM_STATION_SOCKET (WM_APP + 0xa)
-
-// Extra data a station request can carry (unknown layout).
-struct SStationReqData
-{
-    BYTE m_abData[0xee];
-};
-
-// A request to the station server, sent over its own TCP socket.
-struct SStationRequest
-{
-    SOCKET          m_hSocket;          // +0x00
-    unsigned int    m_uReceived;        // +0x04 bytes of the reply so far
-    unsigned int    m_uSize;            // +0x08 size of the reply (its first four bytes)
-    DWORD           m_dwState;          // +0x0c 0 = file download, 1 = station job
-    bool            m_bDone;            // +0x10 the whole reply is here
-    char*           m_pcData;           // +0x14 the reply
-    char            m_acName[0x3c];     // +0x18
-    DWORD           m_dwPlayerId;       // +0x54
-    char            m_acPassword[0x40]; // +0x58
-    BYTE            m_byType;           // +0x98
-    BYTE            m_byPlayerUnk97;    // +0x99
-    BYTE            m_abUnk9a[0xc];     // +0x9a
-    SStationReqData m_cData;            // +0xa6
-};
-
-// One queued request (0x19c bytes).
-struct SStationReqNode
-{
-    SStationReqNode() { m_pNext = NULL; }
-
-    SStationRequest  m_cReq;            // +0x000
-    int              m_iId;             // +0x194
-    SStationReqNode* m_pNext;           // +0x198
-
-};
-
-inline void IChatListener::OnRequestDone(SStationReqNode sNode) {}
-
-// The queue of pending station requests.
-class CStationReqQueue
-{
-public:
-    CStationReqQueue()
-    {
-        m_pHead = NULL;
-        m_pCur = NULL;
-        m_pTail = NULL;
-        m_iNextId = 1;
-        m_iCount = 0;
-    }
-    ~CStationReqQueue();                // 0x4398f0
-    int Add(SStationRequest* pcReq);    // 0x439980 returns the new request's id
-
-    SStationRequest* GetFirst()
-    {
-        m_pCur = m_pHead;
-        return (SStationRequest*)m_pCur;
-    }
-    SStationRequest* GetNext()
-    {
-        if (m_pCur != NULL)
-            m_pCur = m_pCur->m_pNext;
-        if (m_pCur == NULL)
-            return NULL;
-        return &m_pCur->m_cReq;
-    }
-    void Remove(SStationRequest* psReq)
-    {
-        if (m_pHead == NULL || psReq == NULL)
-            return;
-        SStationReqNode* pPrev = NULL;
-        for (SStationReqNode* pCur = m_pHead; pCur != NULL; pCur = pCur->m_pNext)
-        {
-            if (&pCur->m_cReq == psReq)
-            {
-                SStationReqNode* pNext = pCur->m_pNext;
-                if (pPrev != NULL)
-                    pPrev->m_pNext = pNext;
-                else
-                    m_pHead = pNext;
-                if (m_pTail == pCur)
-                    m_pTail = pPrev;
-                if (m_pCur == pCur)
-                    m_pCur = pPrev;
-                delete pCur;
-                m_iCount--;
-                return;
-            }
-            pPrev = pCur;
-        }
-    }
-
-    SStationReqNode* m_pHead;           // +0x00
-    SStationReqNode* m_pTail;           // +0x04
-    SStationReqNode* m_pCur;            // +0x08 GetFirst/GetNext
-    int              m_iNextId;         // +0x0c
-    int              m_iCount;          // +0x10
-};
-
-inline CStationReqQueue::~CStationReqQueue()
-{
-    while (m_pHead != NULL)
-    {
-        SStationReqNode* pNext = m_pHead->m_pNext;
-        SStationReqNode* pNode = m_pHead;
-        delete pNode;
-        m_pHead = pNext;
-    }
-    m_iNextId = 1;
-    m_pTail = NULL;
-    m_pCur = NULL;
-    m_iCount = 0;
-}
-
-inline int CStationReqQueue::Add(SStationRequest* pcReq)
-{
-    SStationReqNode* pNode = new SStationReqNode;
-    pNode->m_cReq = *pcReq;
-    pNode->m_iId = m_iNextId;
-    m_iNextId++;
-    if (m_pTail != NULL)
-    {
-        m_pTail->m_pNext = pNode;
-        m_pTail = pNode;
-        m_iCount++;
-    }
-    else
-    {
-        m_pHead = pNode;
-        m_pTail = pNode;
-        m_iCount++;
-    }
-    return pNode->m_iId;
-}
 
 // A file the station offers for download (0xa8 bytes). An earlier version of
 // the file, known by its checksum, can be brought up to date with a patch.
@@ -194,7 +60,6 @@ struct SDownload
     DWORD m_adwPatchSize[DOWNLOAD_PATCHES]; // +0x88
 };
 
-// Objects the client comm owns (unknown types, named by their destructors).
 // What a position update carries besides the ship's state (placeholder names).
 struct SPositionStatus
 {
@@ -214,13 +79,13 @@ struct SPositionData
 {
     struct SShipState*     m_psState;       // +0x00
     STargetShares*         m_psTargets;     // +0x04
-    class CHitLog*         m_pcHitLog;      // +0x08
+    class CPerceivedDamage*         m_pcHitLog;      // +0x08
     SPositionStatus*       m_psStatus;      // +0x0c
     struct SShotStats*     m_psStats;       // +0x10
     class CGameShip*       m_pcShip;        // +0x14
-    struct SShipEntryList* m_pcEntries;     // +0x18
-    BYTE*                  m_pubHostiles;   // +0x1c 1 for each player that is hostile (name from a log text)
-    BYTE*                  m_pubAllied;     // +0x20 5 for allies (name from a log text)
+    struct SSystemDamageList* m_pcEntries;  // +0x18
+    BYTE*                  pubHostiles;     // +0x1c 1 for each player that is hostile (name from a log text)
+    BYTE*                  pubAllied;       // +0x20 5 for allies (name from a log text)
     int                    m_iPlayers;      // +0x24 the last index of both
     char                   m_cEcm;          // +0x28
     char                   m_cEccm;         // +0x29
@@ -232,13 +97,13 @@ struct SPositionData
     float                  m_fGuessZ;       // +0x38
 };
 // Packs and unpacks position updates.
-class CClientCommF88
+class CSystemPacker
 {
 public:
-    CClientCommF88();               // 0x495ee0
-    ~CClientCommF88();              // 0x495f00
-    void Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psData, struct SNetFireState* psFire);  // 0x495f10
-    int  Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags);     // 0x497b90 returns the length
+    CSystemPacker();               // 0x495ee0
+    ~CSystemPacker();              // 0x495f00
+    void PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psSU, struct SNetFireState* psFire); // 0x495f10
+    int  Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags); // 0x497b90 returns the length
     DWORD* m_pdwBuffer;             // +0x00
     DWORD  m_dwSize;                // +0x04 how many
 };
@@ -252,11 +117,11 @@ struct SNameEntry
     SNameEntry* m_psNext;           // +0x80
 };
 // The game's data files, and the files that stand in for their entries.
-class CClientCommF8c
+class CDataFileNames
 {
 public:
-    CClientCommF8c();                                       // 0x4959e0
-    ~CClientCommF8c();                                      // 0x495a20
+    CDataFileNames();                                       // 0x4959e0
+    ~CDataFileNames();                                      // 0x495a20
     void SetNames(char** ppcNames, int iCount);             // 0x495aa0
     void AddName(const char* pcEntry, const char* pcFile);  // 0x495b80 (placeholder name)
     void FreeNames()
@@ -286,7 +151,7 @@ struct SClientCommRec
     SClientCommRec* m_pNext;            // +0x8c
 };
 
-class CGameSelf;
+class CPlayer;
 class CGameShip;
 
 // The MOTD messages the server sends (0x7e count, 0x7f messages).
@@ -336,7 +201,7 @@ struct SChatLineMsg                 // 0x126 bytes
 {
     SChatLineMsg()
     {
-        m_ucUnk0 = 0;
+        m_ucFrom = 0;
         m_usTargets = 0;
         m_wFlags = 0;
         m_ucUnk125 = 0;
@@ -346,7 +211,7 @@ struct SChatLineMsg                 // 0x126 bytes
     // one bit for each player (self index)
     void AddTarget(BYTE ucSelf) { m_adwTargets[ucSelf / 32] |= 1 << (ucSelf % 32); }
 
-    BYTE           m_ucUnk0;            // +0x00
+    BYTE           m_ucFrom;            // +0x00
     unsigned short m_usTargets;         // +0x01
     union
     {
@@ -435,7 +300,7 @@ struct SSquadList
 
 // 0x89: a message for the squad manager's list.
 // An invitation or solicitation from the server, one of a numbered series
-// (CAoAGame::AddInvite / AddSolicitation). Placeholder field names.
+// (CAOAWorld::AddInvite / AddSolicitation). Placeholder field names.
 struct SSquadInvite
 {
     DWORD m_dwIndex;                    // +0x00 "%ld of %ld"
@@ -445,15 +310,47 @@ struct SSquadInvite
     bool  m_bSeen;                      // +0x4c cleared when added
 };
 
-// The body of a squad note (packet 0x0e) as the squad manager fills it in;
-// the comm object copies it after its own header. 0x1d2 bytes.
-struct SSquadNotePacket
+#pragma pack(push, 1)
+// A text of the server for one player (packet 0x87).
+struct SDirectMessage
 {
-    BYTE  m_abUnk00[0xa];               // +0x000 filled in by the comm object
-    char  m_acTo[0x20];                 // +0x00a
-    char  m_acFrom[0x20];               // +0x02a
-    char  m_acText[0x188];              // +0x04a
+    DWORD m_dwFrom;                     // +0x00
+    DWORD m_dwUnk04;                    // +0x04
+    char  m_acText[0x101];              // +0x08
 };
+
+// Asks the client to end and run an updater (packet 0x12).
+struct SRunUpdate
+{
+    char m_acExe[0x40];                 // +0x00
+    char m_acArg1[0x40];                // +0x40
+    char m_acArg2[0x40];                // +0x80
+};
+
+// A command for the station's squad database (packet 0x7a); the comm object
+// fills in the header; SSquadReturn is the answer. 0x1d2 bytes.
+struct SSquadRequest
+{
+    char  m_cCommand;                   // +0x000 SQUAD_*
+    BYTE  m_abUnk01[3];
+    DWORD m_dwRequest;                  // +0x004 a number for each
+    BYTE  m_abUnk08[2];
+    char  m_acHandle[0x20];             // +0x00a or the squad, if that is all
+    char  m_acSquad[0x20];              // +0x02a
+    union
+    {
+        char  m_acText[0x188];          // +0x04a of a new squad
+        struct
+        {
+            BYTE  m_abUnk4a[0x20];
+            int   m_iKind;              // +0x06a of a treaty, or a rank
+            BYTE  m_abUnk6e[0x3c];
+            DWORD m_dwSquad;            // +0x0aa
+            BYTE  m_abUnkae[0x124];
+        };
+    };
+};
+#pragma pack(pop)
 
 struct SSquadMessage
 {
@@ -541,12 +438,12 @@ struct SOnlinePlayer
 {
     char           m_acName[0x20];      // +0x00
     DWORD          m_dwId;              // +0x20
-    int            m_iArena;            // +0x24
+    int            m_iUnk24;            // +0x24
     char           m_acUnk28[0x1c];     // +0x28
-    int            m_iUnk44;            // +0x44
-    BYTE           m_byUnk48;           // +0x48
+    int            m_iSquad;            // +0x44
+    BYTE           m_byArena;           // +0x48
     BYTE           m_abUnk49[3];
-    unsigned short m_usUnk4c;           // +0x4c
+    unsigned short m_usMinutesOnline;           // +0x4c
     BYTE           m_abUnk4e[2];
     BYTE           m_byRank;            // +0x50
     BYTE           m_abUnk51[3];
@@ -558,7 +455,7 @@ struct SOnlinePlayer
 #define OC_REPLY_SIZE 0x22
 
 // VTABLE: AOA_2_8_0 0x5952f4
-class CClientComm : public CAoAComm
+class CClientComm : public CAOAComm
 {
 public:
     CClientComm();                                              // 0x432af0
@@ -573,8 +470,8 @@ public:
     virtual void SetSquad(DWORD dwSquad);                       // 0x433430 slot 6 (placeholder name)
     virtual bool IsPlayerKnown(const char* pcName, DWORD* pdwId);       // 0x434d20
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom);           // 0x434de0
-    void RequestPassword(const char* pcEmail);                  // 0x438a00
-    void SwitchHandle(const char* pcHandle);                    // 0x438930
+    void SendRequestPassword(const char* pcEmail);              // 0x438a00
+    void SendSwitchToAlias(const char* szAlias);                // 0x438930
     void SetRecvFileState(int iState);
     // Message handlers (placeholder names); the body is in m_cPeer.m_abData.
     void ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount);    // 0x4361f0 (job 8)
@@ -587,8 +484,8 @@ public:
     void ReceiveShipListMsg();                                  // 0x436d40
     void ReceiveSquad();                                        // 0x438420
     void SendRequest5();                                        // 0x4389f0
-    void ReceiveUnk436b20();                                    // 0x436b20 deletes the notify and execchk files
-    void ReceiveUnk436fd0();                                    // 0x436fd0
+    void ReceiveRunUpdate();                                    // 0x436b20 deletes the notify and execchk files
+    void ReceiveRestart();                                    // 0x436fd0
     void ReceiveSquadList();                                    // 0x436c40 (0x88)
     void ReceiveSquadMessage();                                 // 0x436cb0 (0x89)
     void ReceiveChangePassword();                               // 0x436d60 (0x8e)
@@ -602,20 +499,19 @@ public:
     void ReceiveObjectToTeam();                                 // 0x4358f0
     void GetRecvProgress(DWORD* pdwTotal, DWORD* pdwDone, DWORD* pdwRate,
                          DWORD* pdwA, DWORD* pdwB);             // 0x4338f0
-    void GetUnkFcc(DWORD* pdwA, DWORD* pdwB);                   // 0x4339a0
-    char* GetUnk10ee();                                         // 0x4339c0
-    void SendCommand3(const SStationReqData* pcData);
-    void SetUnkf64(const char* pcStr);
+    void GetVerifyProgress(DWORD* pdwA, DWORD* pdwB);                   // 0x4339a0
+    char* GetDataFileText();                                         // 0x4339c0
+    void SendCommand3(const SOCRequest* pcData);
+    void SetVessel(const char* pcStr);
     void SetServerAddr(const char* pcHost, int iId);
     int  SetLoginServer(const char* pcHost, unsigned short usPort);
     int  ConnectToStation(SStationLogin* pLogin, int iId, char cMode);
     int  RequestGameserverConnect(int iServer);
     int  GetState(char* pcA, char* pcB, char* pcC);
-    void Send(const char* pcName, const char* pcPassword, BYTE byType, const SStationReqData* pcData); // 0x433ed0
-    void SendInfo(const char* pcText, unsigned int uLen, DWORD dwArg);   // 0x433e00 ("SendReportLogData")
+    void Send(const char* pcName, const char* pcPassword, BYTE byType, const SOCRequest* pcData); // 0x433ed0
+    void SendReportLogData(const char* pcText, unsigned int uLen, DWORD dwArg);  // 0x433e00
     void ReceiveYouDie();                                       // 0x4352a0
-    bool OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x433760 (WM_USER 0x800a)
-    // log text: "::DownloadFile"
+    bool DoWMCommand(UINT uMsg, WPARAM wParam, LPARAM lParam);      // 0x433760 (WM_USER 0x800a)
     void DownloadFile(const char* pcFile, const char* pcHost, const char* pcName, DWORD dwSize, WORD wPort);  // 0x433470
     int  ReceiveAckConnect();                                   // 0x434f00
     void ReceiveSpawnPowerup();                                 // 0x4355d0
@@ -623,10 +519,10 @@ public:
     void SetRecvStart(DWORD dwNow) { m_dwRecvStart = dwNow; }
     void ReceiveOnlineGameInfo(struct SOnlinePlayer* psPlayers, unsigned int uCount);   // 0x4365e0
     void ReceiveDownloadList(const char* pcHost, SDownload* psFiles, unsigned int uCount);  // 0x436790 (placeholder name)
-    void ReceiveChatText();                                     // 0x436b60 (placeholder name)
+    void ReceiveDirectMessage();                                // 0x436b60 (named after SendDirectMessage)
     virtual void ReceivePrivateChat();                          // 0x437020 (placeholder name)
     void ReceiveMissileImpact();                                // 0x437700
-    virtual void Unknown14();                                   // 0x434080 one packet that the base does not know
+    virtual void ReceiveExtraPacket();                                  // 0x434080 one packet that the base does not know
     // the inline handlers of the packets that need only a few lines
     void ReceiveLoadObject();
     void ReceiveEnterFlightLoop();
@@ -647,7 +543,7 @@ public:
     void ReceivePlaySound();
     void ReceiveGunGrade();
     void ReceiveSelfPlayerInfo();
-    void ReceiveToggle1f8();
+    void ReceiveToggleHitBySelf();
     void ReceiveSwapVessel();
     void ReceiveMovePowerupTo();
     void ReceiveSpecMode();
@@ -719,9 +615,9 @@ public:
     char           m_cUnkf61;               // +0xf61
     char           m_cUnkf62;               // +0xf62
     BYTE           m_bUnkf63;               // +0xf63
-    char           m_acUnkf64[0x24];        // +0xf64
-    CClientCommF88* m_pUnkf88;             // +0xf88
-    CClientCommF8c* m_pUnkf8c;             // +0xf8c
+    char           m_acVessel[0x24];        // +0xf64
+    CSystemPacker* m_pcPacker;             // +0xf88
+    CDataFileNames* m_pcFileNames;             // +0xf8c
     int            m_iUnkf90;               // +0xf90 -1 at the start
     unsigned int   m_uDownloadErrors;       // +0xf94
     int            m_iSocketsLost;          // +0xf98 downloads the server closed too soon
@@ -734,48 +630,48 @@ public:
     DWORD          m_dwRecvDone;            // +0xfb4 bytes of the file received so far
     DWORD          m_dwRecvTotal;           // +0xfb8 file size
     DWORD          m_dwRecvStart;           // +0xfbc tick count at the start
-    DWORD          m_dwUnkfc0;              // +0xfc0
-    DWORD          m_dwUnkfc4;              // +0xfc4 (capped at m_dwUnkfc0)
+    DWORD          m_dwDownloadTotal;              // +0xfc0
+    DWORD          m_dwDownloadDone;              // +0xfc4 (capped at m_dwDownloadTotal)
     DWORD          m_dwDownloadCount;       // +0xfc8 files to fetch
-    DWORD          m_dwUnkfcc;              // +0xfcc
-    DWORD          m_dwUnkfd0;              // +0xfd0
+    DWORD          m_dwVerifyTotal;              // +0xfcc
+    DWORD          m_dwVerifyDone;              // +0xfd0
     bool           m_bUnkfd4;               // +0xfd4
-    bool           m_bUnkfd5;               // +0xfd5 the file counts toward m_dwUnkfc4
+    bool           m_bCountDownload;               // +0xfd5 the file counts toward m_dwDownloadDone
     char           m_acHttpRequest[0x100];  // +0xfd6
-    char           m_acUnk10d6[0x18];       // +0x10d6 the name of the file being fetched
-    char           m_acUnk10ee[0x18];       // +0x10ee copy of m_acUnk10d6 with '$' as ' '
+    char           m_acDataFile[0x18];       // +0x10d6 the name of the file being fetched
+    char           m_acDataFileText[0x18];       // +0x10ee copy of m_acDataFile with '$' as ' '
     char           m_acLocalFile[0x1a];     // +0x1106
-    char*          m_pUnk1120;              // +0x1120 the HTTP reply's header (0x1000 bytes)
-    char*          m_pUnk1124;              // +0x1124 receive buffer (0x2000 bytes)
+    char*          m_pcHttpHeader;              // +0x1120 the HTTP reply's header (0x1000 bytes)
+    char*          m_pcRecvBuffer;              // +0x1124 receive buffer (0x2000 bytes)
     BYTE           m_abUnk1128[4];          // +0x1128
     CMutex         m_cMutex112c;            // +0x112c
     BYTE           m_bUnk1130;              // +0x1130
     bool           m_bUnk1131;              // +0x1131
     BYTE           m_abUnk1132[2];          // +0x1132
     HWND           m_hActiveWnd;            // +0x1134 set on WM_ACTIVATE
-    int            m_iUnk1138;              // +0x1138
+    int            m_iTCPJob;              // +0x1138
     BYTE           m_abUnrecovered1[0x80];  // +0x113c
     SGameServer*   m_pGameServers;          // +0x11bc
-    DWORD          m_dwUnk11c0;             // +0x11c0 the entries of m_pGameServers
+    DWORD          m_dwGameServerCount;             // +0x11c0 the entries of m_pGameServers
     bool           m_bToStation;            // +0x11c4
     BYTE           m_byUnk11c5;             // +0x11c5 3 at the start
     BYTE           m_abUnk11c6[2];
     long           m_lWatchdog;             // +0x11c8 CLIENTWATCHDOG (1000)
     long           m_lGrace;                // +0x11cc CLIENTGRACE (7000)
     COCHdlr* m_pcOCHdlr;                   // +0x11d0
-    char           m_acUnk11d4[0x20];       // +0x11d4
+    char           m_acRestartText[0x20];       // +0x11d4
     int            m_iNotifyUnk11f4;        // +0x11f4 the last number of notify_state.dat
     bool           m_bNotifyAutoLogin;      // +0x11f8 set from notify_state.dat
-    bool           m_bUnk11f9;              // +0x11f9
+    bool           m_bResumeFlight;              // +0x11f9
     BYTE           m_abUnk11fa[2];
-    float          m_afNotify[3];           // +0x11fc three more from notify_state.dat
+    float          m_afNotifyPos[3];           // +0x11fc where the ship was, from notify_state.dat
     in_addr        m_cNotifyAddr;           // +0x1208 server address from notify_state.dat
-    bool           m_bUnk120c;              // +0x120c
-    bool           m_bUnk120d;              // +0x120d
-    bool           m_bUnk120e;              // +0x120e
+    bool           m_bRunPings;              // +0x120c
+    bool           m_bPingsRunning;              // +0x120d
+    bool           m_bSquadNoticeShown;              // +0x120e
     BYTE           m_byUnk120f;             // +0x120f
     unsigned short m_usStationPort;         // +0x1210 port for station requests
-    CStationReqQueue m_cStationReqs;        // +0x1214
+    CIDQueue<SStationRequest> m_cStationReqs;   // +0x1214
     char           m_acDownloadHost[0x80];  // +0x1228
     int            m_iDownload;             // +0x12a8 index into m_cDownloads, counting down
     CVarArray<SDownload> m_cDownloads;      // +0x12ac

@@ -1,14 +1,14 @@
 // AoAClientCode\AoA_UsrLstWin.cpp: the in-game list of the players.
 // Placeholder names except where the header says otherwise.
-#include "Str.hpp"
-#include "WinTypes.hpp"
 #include "LogFile.hpp"
-#include "AoA_UsrLstWin.hpp"
-#pragma hdrstop
-#include "AoAGfxChatWin.hpp"
 #include "AoAGame.h"
+#include "Str.hpp"
+#include "AoA_UsrLstWin.hpp"
+#include "AoAGfxChatWin.hpp"
 #include "AoA_DispMgr.hpp"
+#pragma hdrstop
 #include "PlayerLoginInfo.hpp"
+#include "WinTypes.hpp"
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
 #line 15 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
@@ -87,11 +87,11 @@ CUserListWin::~CUserListWin()
 }
 
 // FUNCTION: AOA_2_8_0 0x41f2b0
-// ?Unknown33@CUserListWin@@UAEXK@Z
-void CUserListWin::Unknown33(unsigned long dwArg)
+// ?SetSurface@CUserListWin@@UAEXK@Z
+void CUserListWin::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sGroundColor);
 }
 
@@ -107,8 +107,8 @@ inline void CopyColor(SGfxColor& rsTo, const SGfxColor& rsFrom)
 }
 
 // FUNCTION: AOA_2_8_0 0x41f370
-// ?AddPlayer@CUserListWin@@QAEXPAVCGameSelf@@@Z
-void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
+// ?AddPlayer@CUserListWin@@QAEXPAVCPlayer@@@Z
+void CUserListWin::AddPlayer(CPlayer* pcPlayer)
 {
 #line 154
     AOA_ASSERT(pcPlayer);
@@ -133,7 +133,7 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
     int iMode = pcPlayer->m_iWindowMode;
     CopyColor(m_cTable.SetCell(ceDisposition, m_uRow, g_cDispMgr.m_cInfos[pcPlayer->m_iWindowMode].m_acKey, iMode)->m_sColor,
         GetDispColor(iMode));
-    m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cUnk2b0.Str(), 0);
+    m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cVesselName.Str(), 0);
     if (pcPlayer->m_pTeam)
     {
         cText.Format("%s", pcPlayer->m_pTeam->m_szName);
@@ -157,12 +157,12 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
 }
 
 // FUNCTION: AOA_2_8_0 0x41f670
-// ?ShowDetails@CUserListWin@@QAEXPAVCGameSelf@@@Z
-void CUserListWin::ShowDetails(CGameSelf* pcSelf)
+// ?ShowDetails@CUserListWin@@QAEXPAVCPlayer@@@Z
+void CUserListWin::ShowDetails(CPlayer* pcSelf)
 {
     if (!pcSelf->m_pPlayer)
         return;
-    if (pcSelf->m_pPlayer->m_dwUnk97 == 3 || pcSelf->m_pPlayer->m_dwUnk97 == 4)
+    if (pcSelf->m_pPlayer->m_dwAccess == 3 || pcSelf->m_pPlayer->m_dwAccess == 4)
     {
         if (!m_bDetails)
         {
@@ -225,44 +225,44 @@ bool CUserListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_rcScroll.Offset(iX, 0);
         m_rcScroll.bottom += iY;
         m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
-        m_cTable.m_cSlider.SetRect((RECT*)&m_rcScroll);
+        m_cTable.m_cSlider.SetRect(&m_rcScroll);
         m_cTable.SetColumnWidth(ceName, m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
     }
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x41fa60
-// ?Unknown28@CUserListWin@@UAEXXZ
-void CUserListWin::Unknown28()
+// ?ScrollUp@CUserListWin@@UAEXXZ
+void CUserListWin::ScrollUp()
 {
-    m_cTable.Unknown28();
+    m_cTable.ScrollUp();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x41fa90
-// ?Unknown29@CUserListWin@@UAEXXZ
-void CUserListWin::Unknown29()
+// ?ScrollDown@CUserListWin@@UAEXXZ
+void CUserListWin::ScrollDown()
 {
-    m_cTable.Unknown29();
+    m_cTable.ScrollDown();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x41fac0
-// ?Unknown30@CUserListWin@@UAEXXZ
-void CUserListWin::Unknown30()
+// ?ScrollToTop@CUserListWin@@UAEXXZ
+void CUserListWin::ScrollToTop()
 {
-    m_cTable.Unknown30();
+    m_cTable.ScrollToTop();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x41faf0
-// ?Unknown31@CUserListWin@@UAEXXZ
-void CUserListWin::Unknown31()
+// ?ScrollToEnd@CUserListWin@@UAEXXZ
+void CUserListWin::ScrollToEnd()
 {
-    m_cTable.Unknown31();
+    m_cTable.ScrollToEnd();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
@@ -291,7 +291,7 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine)
     m_rcScroll.SetSize(5, 74);
     m_rcSide.SetPos(0, 12);
     m_rcSide.SetSize(16, 60);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
 
     m_rcTopLeft.SetPos(0, 0);
     m_rcTopLeft.SetSize(iLeftWidth, 12);
@@ -308,11 +308,11 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine)
     SRect rcDown;
     for (unsigned int i = 0; i < m_cBtns.GetCount(); i++)
     {
-        m_cBtns[i].SetRect((RECT*)&rc);
+        m_cBtns[i].SetRect(&rc);
         rcDown = rc;
-        m_cBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rc);
+        m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rc);
         rcDown.Offset(rc.GetWidth(), 0);
-        m_cBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcDown);
+        m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcDown);
         m_cBtns[i].Show();
         rc.Offset(0, rc.GetHeight());
         SetColumnVisible(m_cBtns[i].m_dwTag, m_cBtns[i].m_bDown);
@@ -322,15 +322,15 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine)
 }
 
 // FUNCTION: AOA_2_8_0 0x41ff40
-// ?Unknown4@CUserListWin@@UAE_NXZ
-bool CUserListWin::Unknown4()
+// ?DrawBackground@CUserListWin@@UAE_NXZ
+bool CUserListWin::DrawBackground()
 {
     CDxSurface* pcSurface = m_pcSurface;
     pcSurface->FillArea(0);
     if (m_bFocused)
     {
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
         pcSurface->DrawHLine(m_rcGround.left + 3, 4, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
         pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
     }
@@ -407,7 +407,7 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndM
         if (iColumn == ceName)
         {
             pcWin = pcChatWin->OpenPrivate(psCell->m_cText.Str(), 0, NULL);
-            pcWin->m_cTarget.AddUnk4c(psCell->m_dwData);
+            pcWin->m_cTarget.AddPlayerId(psCell->m_dwData);
         }
         else if (iColumn == ceDisposition)
         {
@@ -415,14 +415,14 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndM
             DWORD dwMode = psCell->m_dwData;
             cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwMode].m_acKey[0]);
             pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, 0, NULL);
-            pcWin->m_cTarget.AddUnk38(dwMode);
+            pcWin->m_cTarget.AddDisp(dwMode);
         }
         else if (iColumn == ceTeam)
         {
             CStr cName;
             cName.Format("Team %s", psCell->m_cText.Str());
             pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, 0, NULL);
-            pcWin->m_cTarget.AddId(psCell->m_dwData);
+            pcWin->m_cTarget.AddTeamTag(psCell->m_dwData);
         }
         else
             return;
@@ -436,10 +436,10 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndM
 }
 
 // TEMPLATE: AOA_2_8_0 0x420520
-// ?Add@?$CPtrDataList@VCGameSelf@@@@QAEPAV?$CPtrDNode@VCGameSelf@@@@PAVCGameSelf@@ABK_N@Z
+// ?Add@?$CPtrDataList@VCPlayer@@@@QAEPAV?$CPtrDNode@VCPlayer@@@@PAVCPlayer@@ABK_N@Z
 // SYNTHETIC: AOA_2_8_0 0x420700
-// ??_G?$CPtrDNode@VCGameSelf@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@VCPlayer@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x594550
-// class CPtrDNode<CGameSelf>
+// class CPtrDNode<CPlayer>
 // FUNCTION: AOA_2_8_0 0x420830
 // ?FindCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@II@Z

@@ -16,8 +16,6 @@ int g_iMissileLock = 0;                 // how far the missile lock is, 0 to 15
 // GLOBAL: AOA_2_8_0 0x5dd5a0
 static int s_iLockShown = -1;
 
-static inline int Width(const RECT& rc) { return rc.right - rc.left + 1; }
-static inline int Height(const RECT& rc) { return rc.bottom - rc.top + 1; }
 static inline int Width(const SRect& rc) { return rc.right - rc.left + 1; }
 static inline int Height(const SRect& rc) { return rc.bottom - rc.top + 1; }
 
@@ -47,13 +45,13 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     AOA_ASSERT(pcTextureSurface);
 
     IDirectDrawSurface7* piSurface = pcTextureSurface->GetSurface(0).piDxSurface;
-    m_dwImage = g_pcGfx->GetImageMgr()->LoadSurface("CenterAim.tga", 0, piSurface);
+    m_dwImage = g_pcGfx->GetImageMgr()->LoadPlainImage("CenterAim.tga", 0, piSurface);
     CDxSurface* pcImageSurface = g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 49
     AOA_ASSERT(pcImageSurface);
 
     SRect rcImage(0, 0, 127, 79);
-    SRect rcBlock = *(SRect*)GetFrameRect(0);
+    SRect rcBlock = *GetFrameRect(0);
     g_cLog.Printf("(CDxCenterAim) TextureID(%s:%d) BlockID(%d) BlockRect(%d %d %d %d) ExtentSize(%d %d)",
         GetTexName(), GetTexID(), GetBlockID(),
         rcBlock.left, rcBlock.top, rcBlock.right, rcBlock.bottom,
@@ -102,7 +100,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     pcTextureSurface = m_cLockTexView.GetFrame(0)->m_pcSurface;
 #line 112
     AOA_ASSERT(pcTextureSurface);
-    rcBlock = *(SRect*)m_cLockTexView.GetFrameRect(0);
+    rcBlock = *m_cLockTexView.GetFrameRect(0);
     g_cLog.Printf("(CDxCenterAim) TextureID(%d) BlockID(%d) BlockRect(%d %d %d %d) ExtentSize(%d %d)",
         m_cLockTexView.GetTexID(), m_cLockTexView.GetBlockID(),
         rcBlock.left, rcBlock.top, rcBlock.right, rcBlock.bottom,
@@ -133,8 +131,8 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 }
 
 // FUNCTION: AOA_2_8_0 0x523570
-// ?Unknown3@CDxCenterAim@@UAEXXZ
-void CDxCenterAim::Unknown3()
+// ?OnRestore@CDxCenterAim@@UAEXXZ
+void CDxCenterAim::OnRestore()
 {
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
 #line 146
@@ -145,7 +143,7 @@ void CDxCenterAim::Unknown3()
 
     SRect rcImage;
     rcImage.Set(0, 0, 127, 79);
-    RECT rcBlock = *GetFrameRect(0);
+    SRect rcBlock = *GetFrameRect(0);
     pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top), &rcImage);
 }
 

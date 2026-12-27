@@ -35,10 +35,10 @@ public:
     virtual ~CDxObj();                              // 0x53b750
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x53b940
     virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);     // 0x53b940 (folded)
-    virtual int Unknown5() { return 0; }            // 0x53b720
+    virtual int GetKind() { return 0; }            // 0x53b720
     // pcObj is the one to draw, if it is linked to this; with NULL each is
     virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags);   // 0x53c0c0
-    virtual void Unknown7(DWORD dwArg) {}           // 0x44e7f0
+    virtual void OnFrame(DWORD dwView) {}           // 0x44e7f0
 
     void Show(bool bShow);                          // 0x53b950
     void SetGfxObj(CGfxObj* pcObj);                 // 0x53b980
@@ -122,7 +122,7 @@ public:
     void SetSurface(CDx3DSurface* pcSurface);       // 0x53c420
     void RemoveUnused();                            // 0x53c450 those without a model
     void Remove(CDxObj* pcDxObj);                   // 0x53c4c0
-    void Unknown7(DWORD dwArg);                     // 0x53c500
+    void OnFrame(DWORD dwView);                     // 0x53c500
     void RemoveAll();                               // 0x53c530
     CDxObj* Find(const CStr& rcName);               // 0x53c5e0
     CDxObj* Add(const CStr& rcName);                // 0x53c690

@@ -51,7 +51,7 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool 
         psGroup->m_uId = s_uNextGroup++;
         psGroup->m_cName.Set(pcName);
         if (g_pcGfx->m_bActive)
-            psGroup->m_dwTexture = g_pcGfx->m_pImageMgr->Load(pcName, 0, 0, 0);
+            psGroup->m_dwTexture = g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
         return psGroup;
     }
     return NULL;
@@ -97,13 +97,13 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     const char* pcName = pcDummy->m_cName.Str();
     pcQuad->m_cName = pcName;
     m_cOrder.Add(SSortItem(0, uSlot));
-    const char* pcTexture = pcDummy->m_cUnk224.Str();
+    const char* pcTexture = pcDummy->m_cImage.Str();
     SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
 #line 457
     AOA_ASSERT(psGroup);
     DWORD dwTexture = psGroup->m_dwTexture;
     pcQuad->m_dwTexture = dwTexture;
-    SDxTexFrame* pcFrame = GetFrame(psGroup->m_dwTexture);
+    CDxTex* pcFrame = GetFrame(psGroup->m_dwTexture);
     if (pcFrame != NULL)
     {
         SIZE sSize = pcFrame->GetSize();

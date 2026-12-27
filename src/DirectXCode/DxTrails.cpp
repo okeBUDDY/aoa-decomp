@@ -44,7 +44,7 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset)
         pcPath = &psTrailInfo->m_cPath;
         pcPath->m_fUnk20 = 100.0f;
         pcPath->m_fUnk24 = 1.0e9f;
-        if (pcShip->m_bUnk1ed)
+        if (pcShip->m_bMissile)
             psTrailInfo->m_cLines.SetupLines(true, false);
         else
             psTrailInfo->m_cLines.SetupLines(false, false);
@@ -59,7 +59,7 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset)
     psTrailInfo->m_dwLastTime = 0;
     psTrailInfo->m_bReleased = false;
     psTrailInfo->m_dwColor = g_cDispMgr.m_cInfos[pcShip->m_iWindowMode].m_asColors[0].m_sColor.GetARGB() & 0xffffff;
-    if (pcShip->m_bUnk1ed)
+    if (pcShip->m_bMissile)
     {
         psTrailInfo->m_cPath.m_dwMaxAge = 8000;
         pcPath->SetLimits(1.0f * 3.14159265f / 180.0f, 150);
@@ -133,7 +133,7 @@ void CDxTrails::Update(CDx7Api::SView* psView)
             int i = 0;
             if (psInfo->m_iKind == STrailInfo::KIND_LINE && iCount > 1)
             {
-                float fScale = psView->m_fUnk98;
+                float fScale = psView->m_fViewDist;
                 float fNear = fScale * 0.5f;
                 float fBase = fNear * 0.5f - FAR_TRAIL_DIST;
                 float fRange = FAR_TRAIL_DIST - fNear;
@@ -220,7 +220,7 @@ void CDxTrails::Update(CDx7Api::SView* psView)
 // ?LoadTexture@CDxTrails@@QAEXXZ
 void CDxTrails::LoadTexture()
 {
-    m_dwTexture = g_pcGfx->m_pImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
+    m_dwTexture = g_pcGfx->m_pcImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x55e7b0
@@ -237,7 +237,7 @@ void CDxTrails::Draw(IDirect3DDevice7* piDevice)
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
     pcStates->Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
     pcStages->SetModulate(0);
-    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
     pcStages->Set(0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);

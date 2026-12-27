@@ -70,7 +70,7 @@ void CGameRuleHdlr::AddToTeam(CTeam* pcTeam, CGameShip* pcShip)
             SPlayer* pcPlayer = new SPlayer;
             pcPlayer->m_pcShip = pcShip;
             g_cLog.Printf("CGameRuleHdlr::AddToTeam adding [%s] to [%s]", pcShip->m_szName, pcTeam->m_szName);
-            CGamePlayer* pcInfo = ((CGameSelf*)pcShip)->m_pPlayer;
+            CGamePlayer* pcInfo = ((CPlayer*)pcShip)->m_pPlayer;
             if (!pcInfo)
                 g_cLog.Printf("WARNING CGameRuleHdlr::AddToTeam null player info [%s]", pcShip->m_szName);
             else

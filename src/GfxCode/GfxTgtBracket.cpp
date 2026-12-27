@@ -367,7 +367,7 @@ static inline void DiagD(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->
 // ?DrawLock@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
 {
-    CAoAGfx* pcGfx = m_pcGfx;
+    CAOAGfx* pcGfx = m_pcGfx;
     SRect rc = m_rcBox;
     int iCut = (m_rcBox.GetHeight() - m_iSideHeight) >> 1;
     rc.left += iCut;
@@ -461,8 +461,8 @@ void CGfxTgtBracket::DrawAttacker(CDxSurface* pcSurface)
 }
 
 // FUNCTION: AOA_2_8_0 0x50d180
-// ?SetGfx@CGfxTgtBracket@@QAEXPAVCAoAGfx@@@Z
-void CGfxTgtBracket::SetGfx(CAoAGfx* pcGfx)
+// ?SetGfx@CGfxTgtBracket@@QAEXPAVCAOAGfx@@@Z
+void CGfxTgtBracket::SetGfx(CAOAGfx* pcGfx)
 {
 #line 682
     AOA_ASSERT(pcGfx);

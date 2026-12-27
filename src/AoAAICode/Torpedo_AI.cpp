@@ -5,7 +5,7 @@
 #include "LogFile.hpp"
 #include "GfxItemBase.hpp"
 #include "AoA_SceneObj.hpp"
-#include "TunedSystemData.hpp"
+#include "MissileSystemData.hpp"
 #include "ObjectAI.hpp"
 
 // FUNCTION: AOA_2_8_0 0x568560
@@ -31,17 +31,17 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
 {
     if (!pcTorpedo || !pcTarget)
         return;
-    SetObject(pcTorpedo);
-    if (!pcTorpedo->m_pcSystems)
+    SetObjectControlling(pcTorpedo);
+    if (!pcTorpedo->m_pcSceneObj)
         return;
-    CTunedShipSystem* pcSystem = (CTunedShipSystem*)pcTorpedo->m_pcSystems->Get(ceSystem);
+    CMissileSystemData* pcSystem = (CMissileSystemData*)pcTorpedo->m_pcSceneObj->Get(ceSystem);
     if (!pcSystem)
         return;
     if (pcSystem->GetFC() == ceFuseDistance)
     {
         CGfxItemBase* pcGfx = (CGfxItemBase*)pcTorpedo->m_pLabel;
         CGfxItemBase* pcTargetGfx = (CGfxItemBase*)pcTarget->m_pLabel;
-        CObjectSystems* pcTargetSystems = (CObjectSystems*)pcTarget->m_pcSystems;
+        CSceneObj* pcTargetSystems = (CSceneObj*)pcTarget->m_pcSceneObj;
         if (!pcGfx || !pcTargetGfx || !pcTargetSystems)
             return;
         const CVector& rvPos = pcGfx->GetWorldPosRef();
@@ -51,8 +51,8 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
         float fDist = Distance(rvPos, rvTarget) - fRadius;
         float fMaxDist = fRadius + fRadius + fDist;
         CGfxHitTest cHits;
-        if (pcTargetSystems->HitTest(rvPos, rvDir, fMaxDist, &cHits, false) && cHits.m_cHits.GetCount() && cHits.m_cHits[0].m_bUnk04)
-            fDist = sqrtf(cHits.m_cHits[0].m_fDist);
+        if (pcTargetSystems->HitTest(rvPos, rvDir, fMaxDist, &cHits, false) && cHits.m_cHitItemList.GetCount() && cHits.m_cHitItemList[0].m_bHasPoint)
+            fDist = sqrtf(cHits.m_cHitItemList[0].m_fDist);
         float fSpeed = pcTorpedo->m_sState.m_fSpeed;
         int iTime = (int)(fDist * 1000.0f / fSpeed);
         m_dwLaunched = g_cFrameStats.m_dwTime;
@@ -79,10 +79,10 @@ void CTorpedoAI::DoTick()
         return;
     if (!m_dwLaunched)
         return;
-    CGameShip* pcShip = m_pcShip;
-    if (!pcShip || !pcShip->m_bUnk223)
+    CGameShip* pcShip = m_pcObjControlling;
+    if (!pcShip || !pcShip->m_bActive)
         return;
-    CTunedShipSystem* pcSystem = (CTunedShipSystem*)pcShip->m_pcSystems->Get(ceSystem);
+    CMissileSystemData* pcSystem = (CMissileSystemData*)pcShip->m_pcSceneObj->Get(ceSystem);
     if (!pcSystem || pcSystem->m_iKind != 4)
     {
         g_cLog.Printf("WARNING: CTorpedoAI::DoTick() system not attached to object.");

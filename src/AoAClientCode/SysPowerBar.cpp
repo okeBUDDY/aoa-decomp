@@ -66,7 +66,7 @@ void CSysPowerBar::InitDividers()
             break;
         }
         m_cDividerList[i] = pcDivider;
-        pcDivider->SetUnk5(true, false);
+        pcDivider->SetSizable(true, false);
         AddChild(pcDivider, false);
         cName.Format("Power Div %d", i);
         pcDivider->SetText(cName);
@@ -82,7 +82,7 @@ void CSysPowerBar::InitDividers()
     m_cDividerList[ceVisMin]->m_bCanFocus = true;
     m_cDividerList[ceVisRange]->SetOffset(0, 0);
     m_cDividerList[ceVisRange]->SetDrag(true, false);
-    m_cDividerList[ceVisRange]->SetUnk4(true, true);
+    m_cDividerList[ceVisRange]->SetKeepIn(true, true);
     m_cDividerList[ceVisRange]->m_bCanFocus = true;
     m_cDividerList[ceVisMax]->SetOffset(2, 0);
     m_cDividerList[ceVisMax]->SetDrag(true, false);
@@ -127,22 +127,22 @@ void CSysPowerBar::OnState(SShipSystemState* psState)
 {
     if (!m_pcSurface)
         return;
-    int iPos = ToPos(psState->m_f74);
+    int iPos = ToPos(psState->m_fMaxRate);
     if (m_cPos[ceVisMost] != iPos)
     {
-        SetLimits(0, psState->m_f74);
+        SetLimits(0, psState->m_fMaxRate);
         m_cDividerList[ceVisMax]->SetLimitsX(0, iPos);
         m_cDividerList[ceVisRange]->SetLimitsX(0, iPos);
         m_cDividerList[ceVisMost]->SetScreenPos(iPos, 0, true);
         m_cPos[ceVisMost] = iPos;
     }
-    iPos = ToPos(psState->m_f7c);
+    iPos = ToPos(psState->m_fWantedPower);
     if (m_cPos[ceVisWant] != iPos)
     {
         m_cDividerList[ceVisWant]->SetScreenPos(iPos, 0, true);
         m_cPos[ceVisWant] = iPos;
     }
-    iPos = ToPos(psState->m_f80);
+    iPos = ToPos(psState->m_fDrawnPower);
     if (m_cPos[ceVisUsed] != iPos)
     {
         m_cDividerList[ceVisUsed]->SetScreenPos(iPos, 0, true);
@@ -175,8 +175,8 @@ void CSysPowerBar::OnState(SShipSystemState* psState)
 }
 
 // FUNCTION: AOA_2_8_0 0x431820
-// ?Unknown17@CSysPowerBar@@UAEXPAVCGfxWinBase@@HH@Z
-void CSysPowerBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
+// ?OnChildMoved@CSysPowerBar@@UAEXPAVCGfxWinBase@@HH@Z
+void CSysPowerBar::OnChildMoved(CGfxWinBase* pcChild, int iX, int iY)
 {
     if (!iX || !pcChild)
         return;
@@ -227,14 +227,14 @@ bool CSysPowerBar::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: AOA_2_8_0 0x431b50
-// ?Unknown4@CSysPowerBar@@UAE_NXZ
-bool CSysPowerBar::Unknown4()
+// ?DrawBackground@CSysPowerBar@@UAE_NXZ
+bool CSysPowerBar::DrawBackground()
 {
     SRect sBack = (SRect&)m_rcClient;
     sBack.left -= 7;
     sBack.right += 7;
-    m_pcSurface->BlendRect((RECT*)&sBack, m_cColors[0].GetARGB());
-    if (m_sUnk84.m_bOn)
+    m_pcSurface->BlendRect(&sBack, m_cColors[0].GetARGB());
+    if (m_sBorder.m_bOn)
     {
         // two frames with their corners cut off
         SRect sFrame = (SRect&)m_rcFrame;

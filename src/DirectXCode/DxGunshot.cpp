@@ -83,7 +83,7 @@ void CDxGunshot::SetTarget(CDx3DSurface* pcTarget)
 #line 77
     AOA_ASSERT(pcTarget);
     m_pcTarget = pcTarget;
-    Load(SHOT_TEXTURE, true);
+    SetTexture(SHOT_TEXTURE, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x5318c0
@@ -112,7 +112,7 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
         if (sInfo.fDistFromSelf < MAX_SHOT_DIST
             && (pcShot->m_pcShooter->m_dwNetId == pcSelf->m_dwNetId || sInfo.fAhead >= MIN_OTHER_AHEAD))
         {
-            sInfo.fWidth = pcShot->m_dwUnk6c / 100.0f;
+            sInfo.fWidth = pcShot->m_dwCaliber / 100.0f;
             sInfo.fWidth *= 56.0f;
             sInfo.fWidth /= 36.0f;
             sInfo.fLength = pcShot->m_dwMuzzleSpeed * 2.5f;
@@ -124,14 +124,14 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
             }
             sInfo.vDir /= sInfo.fDistFromSelf;
             sInfo.fCos = sInfo.fAhead / sInfo.fDistFromSelf;
-            if ((DWORD)pcShot->m_iUnk88 >= 7)
+            if ((DWORD)pcShot->m_iGrade >= 7)
                 sInfo.sColor.Set(255, 180, 180, 255);
             else
                 sInfo.sColor.Set(255, 255, 255, 255);
 
             if (sInfo.fCos >= MIN_VIEW_COS)
             {
-                if ((DWORD)pcShot->m_iUnk88 >= 5 && (DWORD)pcShot->m_iUnk88 < 7)
+                if ((DWORD)pcShot->m_iGrade >= 5 && (DWORD)pcShot->m_iGrade < 7)
                 {
                     sInfo.fTrailTime = 0.1f;
                     sInfo.dwColor = 0xffff9700;
@@ -140,9 +140,9 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
                     sInfo.dwLineEndColor = 0x32f54d19;
                     AddBeam(pcSelf, pcShot, &sInfo, psView);
                 }
-                else if ((DWORD)pcShot->m_iUnk88 >= 7)
+                else if ((DWORD)pcShot->m_iGrade >= 7)
                 {
-                    if ((DWORD)pcShot->m_iUnk88 >= 8)
+                    if ((DWORD)pcShot->m_iGrade >= 8)
                         sInfo.sColor.Set(0x2e, 0xff, 0xe9, 255);
                     else
                         sInfo.sColor.Set(255, 0xa8, 0, 255);
@@ -230,7 +230,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
         return;
 
     float fDist = psInfo->fDistFromSelf;
-    float fView = psView->m_fUnk98;
+    float fView = psView->m_fViewDist;
     float fMinDist = fWidth;
     fMinDist *= fView * 0.3125f;
     if (fDist > fMinDist)
@@ -379,7 +379,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
         vTo = vRel;
     }
     bool bFlag = true;
-    float fView = psView->m_fUnk98;
+    float fView = psView->m_fViewDist;
     if (DotParts(vAim, *(CVector*)&pcFrame->m_vDir) < 0.0f)
         bFlag = false;
     // nothing can be said of a shot right beside the camera
@@ -508,7 +508,7 @@ void CDxGunshot::Draw(IDirect3DDevice7* piDevice)
     pcStages->Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     pcStages->Set(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
     pcStages->Set(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
     {
         CGfxList* pcList = &m_cLists[i];

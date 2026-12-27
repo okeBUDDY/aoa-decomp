@@ -4,7 +4,7 @@
 #define GFXSPLINE_HPP
 
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 class CGfxSpline
 {

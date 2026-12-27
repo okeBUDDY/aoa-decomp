@@ -32,11 +32,11 @@ CGfxSlider::CGfxSlider()
     m_pcNotify = NULL;
     m_rcTrack.Set(0, 0, 0, 0);
     SetDrag(false, false);
-    SetUnk5(false, false);
+    SetSizable(false, false);
     SGfxColor sBack;
     sBack.SetRGB(10, 10, 10);
     SetBackColor(sBack);
-    SetUnk4(false, false);
+    SetKeepIn(false, false);
     m_bRedrawOnFocus = 0;
     m_sLight.m_sColor.SetRGB(0x31, 0x42, 0x67);
     m_sDark.m_sColor.SetRGB(0x1f, 0x2a, 0x42);
@@ -191,23 +191,29 @@ int CGfxSlider::ThumbToPos()
 }
 
 // FUNCTION: AOA_2_8_0 0x4eb940
-// ?Unknown17@CGfxSlider@@UAEXPAVCGfxWinBase@@HH@Z
-void CGfxSlider::Unknown17(CGfxWinBase* pcChild, int, int)
+// ?OnChildMoved@CGfxSlider@@UAEXPAVCGfxWinBase@@HH@Z
+void CGfxSlider::OnChildMoved(CGfxWinBase* pcChild, int, int)
 {
     if (pcChild->m_dwTag == m_cThumb.m_dwTag)
         ThumbToPos();
 }
 
 // FUNCTION: AOA_2_8_0 0x4eb960
-// ?Unknown33@CGfxSlider@@UAEXK@Z
-void CGfxSlider::Unknown33(unsigned long dwArg)
+// ?SetSurface@CGfxSlider@@UAEXK@Z
+void CGfxSlider::SetSurface(unsigned long dwSurface)
 {
-    CGfxWinBase::Unknown33(dwArg);
-    CDxSurface* pcSurface = (CDxSurface*)dwArg;
+    CGfxWinBase::SetSurface(dwSurface);
+    CDxSurface* pcSurface = (CDxSurface*)dwSurface;
     pcSurface->PackColor(&m_sLight);
     pcSurface->PackColor(&m_sDark);
     pcSurface->PackColor(&m_sFill);
     pcSurface->PackColor(&m_sEdge);
+}
+
+// Folded with 0x4f0bc0 in the exe.
+bool CGfxSlider::DrawBackground()
+{
+    return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4ebc00
@@ -219,10 +225,10 @@ bool CGfxSlider::ClearDirty()
         if (!m_byBackAlpha)
         {
             if (!m_pcParent)
-                m_pcSurface->Fill((RECT*)&m_rcTrackAbs, 0);
+                m_pcSurface->Fill(&m_rcTrackAbs, 0);
         }
         else
-            m_pcSurface->BlendRect((RECT*)&m_rcTrackAbs, m_dwBackColor);
+            m_pcSurface->BlendRect(&m_rcTrackAbs, m_dwBackColor);
         m_bDirty = false;
         m_bChildDirty = 1;
     }
@@ -364,13 +370,13 @@ void CGfxSlider::OnPress(unsigned long dwTag)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ec030
-// ?OnDrawState0@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CGfxSlider::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState0@CGfxSlider@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CGfxSlider::OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     int iX = prcClient->left + 2;
     if (dwTag == m_cThumb.m_dwTag)
     {
-        int iLen = ((SRect*)prcClient)->GetHeight();
+        int iLen = prcClient->GetHeight();
         pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
         pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
         iLen -= 2;
@@ -397,13 +403,13 @@ void CGfxSlider::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
 }
 
 // FUNCTION: AOA_2_8_0 0x4ec1e0
-// ?OnDrawState2@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CGfxSlider::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState2@CGfxSlider@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CGfxSlider::OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     int iX = prcClient->left + 2;
     if (dwTag == m_cThumb.m_dwTag)
     {
-        int iLen = ((SRect*)prcClient)->GetHeight();
+        int iLen = prcClient->GetHeight();
         pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
         pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
         iLen -= 2;
@@ -430,14 +436,14 @@ void CGfxSlider::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
 }
 
 // FUNCTION: AOA_2_8_0 0x4ec390
-// ?OnDrawState1@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CGfxSlider::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState1@CGfxSlider@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CGfxSlider::OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     int iX = prcClient->left + 2;
     if (dwTag == m_cThumb.m_dwTag)
     {
         int iX = prcClient->left + 2;
-        int iLen = ((SRect*)prcClient)->GetHeight();
+        int iLen = prcClient->GetHeight();
         pcSurface->DrawHLine(iX - 1, prcClient->top, 3, m_sEdge.m_dwPacked);
         pcSurface->DrawHLine(iX - 1, prcClient->bottom, 3, m_sEdge.m_dwPacked);
         iLen -= 2;

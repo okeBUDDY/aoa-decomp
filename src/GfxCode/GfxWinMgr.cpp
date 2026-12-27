@@ -107,13 +107,13 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
 
 #line 132
 // FUNCTION: AOA_2_8_0 0x4f1a50
-// ?Unknown4f1a50@CGfxWinMgr@@QAEXK@Z
-void CGfxWinMgr::Unknown4f1a50(unsigned long pcSurface)
+// ?SetSurface@CGfxWinMgr@@QAEXK@Z
+void CGfxWinMgr::SetSurface(unsigned long pcSurface)
 {
 #line 135
     AOA_ASSERT(pcSurface);
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown4efb50();
+        pcNode->m_pcItem->CreateSurface();
 }
 
 // FUNCTION: AOA_2_8_0 0x4f1aa0
@@ -189,7 +189,7 @@ CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
     {
         if (pcNode->m_pcItem)
         {
-            CGfxWinBase* pcHit = pcNode->m_pcItem->Unknown6(pcMouseHdlr);
+            CGfxWinBase* pcHit = pcNode->m_pcItem->MouseHit(pcMouseHdlr);
             if (pcHit)
                 return pcHit;
         }

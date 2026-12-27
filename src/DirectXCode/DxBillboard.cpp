@@ -69,8 +69,8 @@ void CDxBillboard::SetArea(const SRect* prcItem, float fViewDist, const SRect* p
 }
 
 // FUNCTION: AOA_2_8_0 0x51c6d0
-// ?OnFrameAlloc@CDxBillboard@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
-void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
+// ?OnFrameAlloc@CDxBillboard@@UAEXPAUCDxTex@@PAUSDxFrameUse@@@Z
+void CDxBillboard::OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse)
 {
     DWORD dwColor = g_pcGfx->m_cPrimary.PackColor((DWORD)0);
     pcFrame->m_pcSurface->SetTransparencyColor(dwColor, dwColor, -1);
@@ -111,7 +111,7 @@ void CDxBillboard::PlaceTexture()
 {
     if (m_cFrames.GetCount() == 0)
         return;
-    RECT* prcAll = GetTextureRect(0);
+    SRect* prcAll = GetTextureRect(0);
     SRect rcTex(m_rcTex);
     float fWidth = (float)(prcAll->right - prcAll->left + 1);
     float fHeight = (float)(prcAll->bottom - prcAll->top + 1);

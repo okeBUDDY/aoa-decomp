@@ -29,11 +29,6 @@ CAIEvent::CAIEvent(int iType)
 
 // FUNCTION: AOA_2_8_0 0x4e0dd0
 // ?PerformActions@CAIEvent@@UAE_NPAUSAlliesTick@@PAVCObjectAI@@@Z
-bool CAIEvent::PerformActions(SAlliesTick* psEvent, CObjectAI* pcObjAI)
-{
-    return true;
-}
-
 // FUNCTION: AOA_2_8_0 0x4e0e30
 // ??1CAIEvent@@UAE@XZ
 CAIEvent::~CAIEvent()

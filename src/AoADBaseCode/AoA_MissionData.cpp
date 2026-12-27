@@ -1,5 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
 // The mission file (0x4c9da0-0x4cde31).
+#include <memory.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -65,9 +66,9 @@ void CMission::Write(CDataStream& rcStream)
         for (k = 0; k < m_cGroups.GetList()[i].m_cMembers.GetCount(); k++)
         {
             rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cName);
-            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cUnk0c);
-            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cUnk18);
-            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cUnk24);
+            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cSquad);
+            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cVessel);
+            rcStream.Write(m_cGroups.GetList()[i].m_cMembers[k].m_cShipName);
         }
         rcStream.Write(m_cGroups.GetList()[i].m_cUnk3c);
         rcStream.Write(m_cGroups.GetList()[i].m_cUnk48);
@@ -84,17 +85,17 @@ void CMission::Write(CDataStream& rcStream)
             rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk70);
             rcStream.Write((uint32)m_cGroups.GetList()[i].m_cGoals[k].m_dwUnk74);
         }
-        rcStream.Write(m_cGroups.GetList()[i].m_cUnk94.GetCount());
-        for (k = 0; k < m_cGroups.GetList()[i].m_cUnk94.GetCount(); k++)
+        rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints.GetCount());
+        for (k = 0; k < m_cGroups.GetList()[i].m_cWaypoints.GetCount(); k++)
         {
-            rcStream.Write(m_cGroups.GetList()[i].m_cUnk94[k].m_cName);
-            rcStream.Write(m_cGroups.GetList()[i].m_cUnk94[k].m_cUnk0c);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwX);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwY);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwZ);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk24);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwSpeed);
-            rcStream.WriteULong(m_cGroups.GetList()[i].m_cUnk94[k].m_dwUnk2c);
+            rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cName);
+            rcStream.Write(m_cGroups.GetList()[i].m_cWaypoints[k].m_cUnk0c);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwX);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwY);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwZ);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwUnk24);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwSpeed);
+            rcStream.WriteULong(m_cGroups.GetList()[i].m_cWaypoints[k].m_dwStop);
         }
     }
 }
@@ -153,9 +154,9 @@ void CMission::Read(CDataStream& rcStream)
             for (; uItems > 0; uItems--)
             {
                 rcStream.Read(sMember.m_cName);
-                rcStream.Read(sMember.m_cUnk0c);
-                rcStream.Read(sMember.m_cUnk18);
-                rcStream.Read(sMember.m_cUnk24);
+                rcStream.Read(sMember.m_cSquad);
+                rcStream.Read(sMember.m_cVessel);
+                rcStream.Read(sMember.m_cShipName);
                 sGroup.m_cMembers.Add(1, &sMember);
             }
             rcStream.Read(sGroup.m_cUnk3c);
@@ -177,18 +178,18 @@ void CMission::Read(CDataStream& rcStream)
                 sGroup.m_cGoals.Add(1, &sGoal);
             }
             rcStream.Read(uItems);
-            SMissionUnk94 sUnk94;
+            SMissionWaypoint sWaypoint;
             for (; uItems > 0; uItems--)
             {
-                rcStream.Read(sUnk94.m_cName);
-                rcStream.Read(sUnk94.m_cUnk0c);
-                rcStream.ReadULong(sUnk94.m_dwX);
-                rcStream.ReadULong(sUnk94.m_dwY);
-                rcStream.ReadULong(sUnk94.m_dwZ);
-                rcStream.ReadULong(sUnk94.m_dwUnk24);
-                rcStream.ReadULong(sUnk94.m_dwSpeed);
-                rcStream.ReadULong(sUnk94.m_dwUnk2c);
-                sGroup.m_cUnk94.Add(1, &sUnk94);
+                rcStream.Read(sWaypoint.m_cName);
+                rcStream.Read(sWaypoint.m_cUnk0c);
+                rcStream.ReadULong(sWaypoint.m_dwX);
+                rcStream.ReadULong(sWaypoint.m_dwY);
+                rcStream.ReadULong(sWaypoint.m_dwZ);
+                rcStream.ReadULong(sWaypoint.m_dwUnk24);
+                rcStream.ReadULong(sWaypoint.m_dwSpeed);
+                rcStream.ReadULong(sWaypoint.m_dwStop);
+                sGroup.m_cWaypoints.Add(1, &sWaypoint);
             }
             m_cGroups.Add(1, &sGroup);
         }
@@ -226,13 +227,13 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 // FUNCTION: AOA_2_8_0 0x4cbb70
 // ??1SMissionGoal@@QAE@XZ
 // FUNCTION: AOA_2_8_0 0x4cbbf0
-// ??1SMissionUnk94@@QAE@XZ
+// ??1SMissionWaypoint@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4cbd80
 // ??1?$CVarArray@USMissionMember@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4cbdc0
 // ??1?$CVarArray@USMissionGoal@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4cbe00
-// ??1?$CVarArray@USMissionUnk94@@@@QAE@XZ
+// ??1?$CVarArray@USMissionWaypoint@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4cbe80
 // ??1?$CVarArray@USMissionLists@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4cbed0
@@ -248,9 +249,9 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 // TEMPLATE: AOA_2_8_0 0x4cc510
 // ?Add@?$CVarArray@USMissionGoal@@@@QAEIIPBUSMissionGoal@@@Z
 // TEMPLATE: AOA_2_8_0 0x4cc840
-// ?Remove@?$CVarArray@USMissionUnk94@@@@QAEXJJ@Z
+// ?Remove@?$CVarArray@USMissionWaypoint@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x4cc9e0
-// ?Add@?$CVarArray@USMissionUnk94@@@@QAEIIPBUSMissionUnk94@@@Z
+// ?Add@?$CVarArray@USMissionWaypoint@@@@QAEIIPBUSMissionWaypoint@@@Z
 // TEMPLATE: AOA_2_8_0 0x4ccc80
 // ?Add@?$CVarArray@USMissionString@@@@QAEIIPBUSMissionString@@@Z
 // TEMPLATE: AOA_2_8_0 0x4cce60
@@ -266,7 +267,7 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 // TEMPLATE: AOA_2_8_0 0x4cda70
 // ?Remove@?$CVarArray@USMissionUnk84@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x4cdb90
-// ??4?$CVarArray@USMissionUnk94@@@@QAEAAV0@ABV0@@Z
+// ??4?$CVarArray@USMissionWaypoint@@@@QAEAAV0@ABV0@@Z
 // TEMPLATE: AOA_2_8_0 0x4cdbf0
 // ??4?$CVarArray@PAVCGameShip@@@@QAEAAV0@ABV0@@Z
 // TEMPLATE: AOA_2_8_0 0x4cdd20
@@ -274,10 +275,4 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 // TEMPLATE: AOA_2_8_0 0x4cdd80
 // ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
 // TEMPLATE: AOA_2_8_0 0x4cdde0
-// ?Set@?$CVarArray@USMissionUnk94@@@@QAEXIPBUSMissionUnk94@@@Z
-
-// emitted here from headers
-// FUNCTION: AOA_2_8_0 0x445a80
-// ??0SMissionMember@@QAE@XZ
-// FUNCTION: AOA_2_8_0 0x4e1910
-// ??1SMissionUnk84@@QAE@XZ
+// ?Set@?$CVarArray@USMissionWaypoint@@@@QAEXIPBUSMissionWaypoint@@@Z

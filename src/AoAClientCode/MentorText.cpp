@@ -49,9 +49,9 @@ void CMentorText::Setup()
     InitOrder();
     m_pcShip = g_pcWorld->AddBotShip("Mentor", "ym'khtat", "AOAObjects.odb", 0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-    g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
-    g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
-    m_pcShip->Fn49f1a0(m_bShown);
+    g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
+    g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
+    m_pcShip->SetEnabled(m_bShown);
     if (m_bShown)
         g_pcWorld->m_pcArena->SetTarget(m_pcShip, 0xff);
     m_uLesson = 1;
@@ -68,7 +68,7 @@ void CMentorText::Show(bool bShow)
     m_bShown = bShow;
     if (m_pcShip)
     {
-        m_pcShip->Fn49f1a0(bShow);
+        m_pcShip->SetEnabled(bShow);
         if (bShow)
         {
             m_dwTime = g_pcTime->GetNow();
@@ -251,16 +251,16 @@ void CMentorText::ResetShips()
     m_pcShip->m_sState.SetPos(0.0f, 0.0f, 300.0f);
     m_pcShip->m_sState.SetAxes(-1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f);
     g_pcWorld->GetSelf()->m_sState.SetAxes(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    g_pcFlightEngine->Update48fba0(&m_pcShip->m_sState);
-    g_pcFlightEngine->Update48fef0(&m_pcShip->m_sState);
-    g_pcFlightEngine->Update48fba0(&g_pcWorld->GetSelf()->m_sState);
-    g_pcFlightEngine->Update48fef0(&g_pcWorld->GetSelf()->m_sState);
+    g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
+    g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
+    g_pcFlightEngine->UpdateAxes(&g_pcWorld->GetSelf()->m_sState);
+    g_pcFlightEngine->UpdateServerAxes(&g_pcWorld->GetSelf()->m_sState);
     g_pcWorld->m_pcArena->SetTarget(m_pcShip, 0xff);
     m_pcShip->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
-    m_pcShip->m_sState.SetUnk0e8(0.0f, 0.0f, 0.0f);
+    m_pcShip->m_sState.SetWantVelocity(0.0f, 0.0f, 0.0f);
     m_pcShip->m_sState.StopRoll();
     m_pcShip->m_sState.StopTurn();
-    m_pcShip->GetUnk31c()->SetActive(false, m_pcShip);
+    m_pcShip->GetAutoPilot()->SetActive(false, m_pcShip);
     g_pcScene->SetPilotTarget(0);
     m_pcGoals->RemoveAll();
     if (g_pcWorld->FindObjectByName("@ce"))
@@ -510,11 +510,11 @@ void CMentorText::ShowFirstTest()
     CVector vPos(30000.0f, 67000.0f, 50000.0f);
     pcGoal->SetPos(vPos);
     m_pcGoals->Add(pcGoal, true);
-    m_pcShip->GetUnk31c()->SetPos(30000.0f, 67000.0f, 50000.0f);
-    m_pcShip->GetUnk31c()->SetUnk08(false);
-    m_pcShip->GetUnk31c()->SetSpeed(30000.0f);
-    m_pcShip->GetUnk31c()->SetUnk04(0.0f);
-    m_pcShip->GetUnk31c()->SetActive(true, NULL);
+    m_pcShip->GetAutoPilot()->SetPos(30000.0f, 67000.0f, 50000.0f);
+    m_pcShip->GetAutoPilot()->SetFromEdge(false);
+    m_pcShip->GetAutoPilot()->SetSpeed(30000.0f);
+    m_pcShip->GetAutoPilot()->SetRange(0.0f);
+    m_pcShip->GetAutoPilot()->SetActive(true, NULL);
     m_iTest = 1;
     m_pcTitle->SetText("First Test");
     m_pcTable->RemoveRows(0);
@@ -559,11 +559,11 @@ void CMentorText::ShowInterceptTest()
     pcGoal->SetPos(vPos);
     m_pcGoals->Add(pcGoal, true);
     m_iTest = 2;
-    m_pcShip->GetUnk31c()->SetPos(30000.0f, 67000.0f, 50000.0f);
-    m_pcShip->GetUnk31c()->SetUnk08(false);
-    m_pcShip->GetUnk31c()->SetSpeed(30000.0f);
-    m_pcShip->GetUnk31c()->SetUnk04(0.0f);
-    m_pcShip->GetUnk31c()->SetActive(true, NULL);
+    m_pcShip->GetAutoPilot()->SetPos(30000.0f, 67000.0f, 50000.0f);
+    m_pcShip->GetAutoPilot()->SetFromEdge(false);
+    m_pcShip->GetAutoPilot()->SetSpeed(30000.0f);
+    m_pcShip->GetAutoPilot()->SetRange(0.0f);
+    m_pcShip->GetAutoPilot()->SetActive(true, NULL);
     m_pcTitle->SetText("Testing Intercept");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("Let's try that first test again. This time");
@@ -720,11 +720,11 @@ void CMentorText::ShowLeading()
 {
     m_dwTime = g_pcTime->GetNow();
     SShipState* psSelf = &g_pcWorld->GetSelf()->m_sState;
-    m_pcShip->GetUnk31c()->SetPos(psSelf->m_vPos.x + 1500.0f, psSelf->m_vPos.y + 700.0f, psSelf->m_vPos.z);
-    m_pcShip->GetUnk31c()->SetUnk08(false);
-    m_pcShip->GetUnk31c()->SetSpeed(1400.0f);
-    m_pcShip->GetUnk31c()->SetUnk04(-15000.0f);
-    m_pcShip->GetUnk31c()->SetActive(true, NULL);
+    m_pcShip->GetAutoPilot()->SetPos(psSelf->m_vPos.x + 1500.0f, psSelf->m_vPos.y + 700.0f, psSelf->m_vPos.z);
+    m_pcShip->GetAutoPilot()->SetFromEdge(false);
+    m_pcShip->GetAutoPilot()->SetSpeed(1400.0f);
+    m_pcShip->GetAutoPilot()->SetRange(-15000.0f);
+    m_pcShip->GetAutoPilot()->SetActive(true, NULL);
     m_pcTitle->SetText("Leading your Target");
     m_pcTable->RemoveRows(0);
     m_pcTable->AddLine("I'm going to fly around- try to keep me in");
@@ -807,7 +807,7 @@ void CMentorText::ShowPrivateChat()
     if (!m_pcChatWin)
     {
         m_pcChatWin = g_pcScene->GetChatWin()->OpenPrivate("Private Chat", 1, NULL);
-        m_pcChatWin->m_cTarget.AddUnk4c(0);
+        m_pcChatWin->m_cTarget.AddPlayerId(0);
     }
     if (m_pcChatWin)
     {
@@ -819,8 +819,8 @@ void CMentorText::ShowPrivateChat()
             m_pcChatWin->SetScreenPos(iX, iY, true);
         }
         CTargetFilter cTarget;
-        cTarget.AddUnk4c(0);
-        g_pcScene->ShowChat(0, &cTarget, "Hello, If I were a real person you could reply to my private message.");
+        cTarget.AddPlayerId(0);
+        g_pcScene->MessageFrom(0, &cTarget, "Hello, If I were a real person you could reply to my private message.");
     }
     else
         m_pcChatWin->SetVisible(true);

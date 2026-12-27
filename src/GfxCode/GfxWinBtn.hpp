@@ -26,10 +26,10 @@ public:
 class IGfxBtnDrawNotify
 {
 public:
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
-    virtual void OnDrawState3(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
+    virtual void OnDrawState3(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
 };
 
 enum
@@ -49,9 +49,9 @@ public:
     CGfxWinBtn(const CStr& rcText);                  // 0x4f0a20
 
     virtual void Init();                             // slot 1 0x4f0af0
-    virtual bool Unknown4();                         // slot 4 0x4f0bc0
+    virtual bool DrawBackground();                   // slot 4 0x4f0bc0
     virtual bool ClearDirty();                       // slot 5 0x4f0bd0
-    virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);   // slot 6 0x4f1040
+    virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);   // slot 6 0x4f1040
     virtual void DrawDown();                         // slot 34 0x4f0d20
     virtual void DrawUp();                           // slot 35 0x4f0da0
     virtual void DrawOff();                          // slot 36 0x4f0ea0
@@ -61,7 +61,7 @@ public:
     virtual void OnEnter();                          // slot 40 0x4f0fc0
     virtual void OnLeave();                          // slot 41 0x4f1000
 
-    void DrawImage(CGfxWinPart* pcImage, SRect rcSrc);   // 0x4f0c70
+    void DrawImage(CGfxWinSurface* pcImage, SRect rcSrc);   // 0x4f0c70
     void Press();                                    // 0x4f1200
     void SetMode(bool bRepeat, bool bToggle) { m_bRepeat = bRepeat; m_bToggle = bToggle; }
     void Release();                                  // 0x4f1220
@@ -74,9 +74,9 @@ public:
     }
     void AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify);    // 0x4f1240
     void RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify); // 0x4f13c0
-    void SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc);    // 0x4f1530
-    void SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc);      // 0x4f1570
-    void SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc);   // 0x4f15b0
+    void SetDownImage(CGfxWinSurface* pcImage, const SRect* prcSrc);    // 0x4f1530
+    void SetUpImage(CGfxWinSurface* pcImage, const SRect* prcSrc);      // 0x4f1570
+    void SetHoverImage(CGfxWinSurface* pcImage, const SRect* prcSrc);   // 0x4f15b0
 
     void SetHasHover(bool b)
     {
@@ -98,7 +98,7 @@ public:
     unsigned char m_bOff : 1;        //        bit 6 drawn with the "off" image
     unsigned long m_uUnk130 : 25;    // +0x130
     int           m_iState;          // +0x134 BTN_STATE_*
-    CVarArray<CGfxWinPart*> m_cImages;   // +0x138 one per state
+    CVarArray<CGfxWinSurface*> m_cImages;   // +0x138 one per state
     CVarArray<SRect> m_cSrcRects;    // +0x14c
     unsigned long m_dwRepeatAt;      // +0x160
     unsigned long m_dwRepeatDelay;   // +0x164 120 ms by default

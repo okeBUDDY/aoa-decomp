@@ -8,7 +8,7 @@
 #endif
 #include <d3d.h>
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 struct SShipState;                                  // AoAGame.h
 

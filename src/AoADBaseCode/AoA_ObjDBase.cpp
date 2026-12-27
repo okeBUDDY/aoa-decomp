@@ -110,7 +110,7 @@ void SOdbRecord::Read(CDataStream& rcStream)
     {
         m_iType = ODBTYPE_SCENEOBJ;
         if (!m_pcSceneObj)
-            m_pcSceneObj = new CObjectSystems(NULL);
+            m_pcSceneObj = new CSceneObj(NULL);
         m_pcSceneObj->Read(rcStream);
         m_cName = m_pcSceneObj->m_cTypeName;
     }
@@ -198,7 +198,7 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType, c
         switch (iType)
         {
         case ODBTYPE_SCENEOBJ:
-            psRecord->m_pcSceneObj = new CObjectSystems(NULL);
+            psRecord->m_pcSceneObj = new CSceneObj(NULL);
             psRecord->m_pcSceneObj->m_cTypeName = psRecord->m_cName;
             break;
         case ODBTYPE_GFXOBJ:
@@ -264,21 +264,21 @@ void CResMgr::SetExt(CStr& rcName, const char* szExt)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ceb20
-// ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@VCStr@@@Z
-CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
+// ?GetDataHdlr@CResMgr@@QAEPAVCDataHandler@@VCStr@@@Z
+CDataHandler* CResMgr::GetDataHdlr(CStr cFile)
 {
-    CPtrIDNode<CDataHdlr, CStr>* pcNode;
+    CPtrIDNode<CDataHandler, CStr>* pcNode;
     for (pcNode = m_cHandlers.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         if (cFile.Compare(pcNode->GetItem()->m_acFile, false))
             break;
     if (pcNode)
         return pcNode->m_pcItem;
-    CDataHdlr* pcDataHdlr = new CDataHdlr(NULL, 0);
+    CDataHandler* pcDataHdlr = new CDataHandler(NULL, 0);
 #line 491 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
     AOA_ASSERT(pcDataHdlr);
     pcDataHdlr->m_bCaseSensitive = false;
     pcDataHdlr->m_bWild = true;
-    bool bOk = pcDataHdlr->Create(cFile, 0);
+    bool bOk = pcDataHdlr->ReadIn(cFile, 0);
     if (!bOk)
     {
         g_cLog.Printf("[GetDataHdlr] unable to find data file [%s]", cFile.Str());
@@ -317,8 +317,8 @@ CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
 }
 
 // FUNCTION: AOA_2_8_0 0x4cee20
-// ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@PBD@Z
-CDataHdlr* CResMgr::GetDataHdlr(const char* pcFile)
+// ?GetDataHdlr@CResMgr@@QAEPAVCDataHandler@@PBD@Z
+CDataHandler* CResMgr::GetDataHdlr(const char* pcFile)
 {
     return GetDataHdlr(CStr(pcFile));
 }
@@ -330,7 +330,7 @@ CDataHdlr* CResMgr::GetDataHdlr(const char* pcFile)
 // ?GetNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
 void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase)
 {
-    CDataHdlr* pcDataHdlr = GetDataHdlr(CStr(pcDataBase));
+    CDataHandler* pcDataHdlr = GetDataHdlr(CStr(pcDataBase));
     CStr cName(0x40u);
     SDataEntry sEntry;
     for (unsigned int i = 0; pcDataHdlr->GetEntryInfo(i, &sEntry); i++)
@@ -348,25 +348,25 @@ void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase)
                 psRecord = AddRecord(false, ODBTYPE_SCENEOBJ, 0, cName);
                 psRecord->Read(cStream);
             }
-            CObjectSystems* pcSceneObj = psRecord->GetSceneObj();
+            CSceneObj* pcSceneObj = psRecord->GetSceneObj();
             if (!pcSceneObj)
                 return;
-            if (pcSceneObj->GetUnk17c() == 2)
+            if (pcSceneObj->GetRole() == 2)
                 pcNames->Add(1, pcSceneObj->GetTypeNamePtr());
         }
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x4cf160
-// ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@PBD@Z
-SObjTypeRec* CResMgr::FindObjType(const char* pcName)
+// ?FindObjType@CResMgr@@QAEPAVCSceneObj@@PBD@Z
+CSceneObj* CResMgr::FindObjType(const char* pcName)
 {
     SOdbRecord* psRecord = FindRecordWild(ODBTYPE_SCENEOBJ, pcName);
     if (psRecord)
     {
         if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty())
         {
-            CDataHdlr* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
+            CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 804 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
             AOA_ASSERT(pcDataHdlr);
             CStr cName(0x40, CStr::CLEAR_BUFFER);
@@ -381,14 +381,14 @@ SObjTypeRec* CResMgr::FindObjType(const char* pcName)
                 psRecord->Read(cStream);
             }
         }
-        return (SObjTypeRec*)psRecord->GetSceneObj();
+        return psRecord->GetSceneObj();
     }
     return NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4cf3c0
-// ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@I@Z
-SObjTypeRec* CResMgr::FindObjType(unsigned int uId)
+// ?FindObjType@CResMgr@@QAEPAVCSceneObj@@I@Z
+CSceneObj* CResMgr::FindObjType(unsigned int uId)
 {
     if (m_psIndex && (uId & 0x4000))
     {
@@ -410,7 +410,7 @@ void* CResMgr::Load(const char* pcName)
     {
         if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty())
         {
-            CDataHdlr* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
+            CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 885 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
             AOA_ASSERT(pcDataHdlr);
             CStr cName(0x40, CStr::CLEAR_BUFFER);
@@ -439,7 +439,7 @@ CShipSystem* CResMgr::FindSystem(const char* pcName)
     {
         if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty())
         {
-            CDataHdlr* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
+            CDataHandler* pcDataHdlr = GetDataHdlr(psRecord->m_cFile);
 #line 1102 "D:\\dv\\aoa\\Src\\AoADBaseCode\\AoA_ObjDBase.cpp"
             AOA_ASSERT(pcDataHdlr);
             CStr cName(0x40, CStr::CLEAR_BUFFER);
@@ -481,10 +481,10 @@ CShipSystem* CResMgr::FindSystem(unsigned int uId)
 // VTABLE: AOA_2_8_0 0x59df3c
 // class CLinkIDNode<SOdbRecord, unsigned int>
 // TEMPLATE: AOA_2_8_0 0x4cfbf0
-// ?Add@?$CPtrIDList@VCDataHdlr@@VCStr@@@@QAEPAV?$CPtrIDNode@VCDataHdlr@@VCStr@@@@PAVCDataHdlr@@ABVCStr@@_N@Z
+// ?Add@?$CPtrIDList@VCDataHandler@@VCStr@@@@QAEPAV?$CPtrIDNode@VCDataHandler@@VCStr@@@@PAVCDataHandler@@ABVCStr@@_N@Z
 // SYNTHETIC: AOA_2_8_0 0x4cfe80
-// ??_G?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAEPAXI@Z
+// ??_G?$CPtrIDNode@VCDataHandler@@VCStr@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59df44
-// class CPtrIDNode<CDataHdlr, class CStr>
+// class CPtrIDNode<CDataHandler, class CStr>
 // TEMPLATE: AOA_2_8_0 0x4cfea0
-// ??1?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAE@XZ
+// ??1?$CPtrIDNode@VCDataHandler@@VCStr@@@@UAE@XZ

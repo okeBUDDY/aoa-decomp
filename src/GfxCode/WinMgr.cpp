@@ -104,8 +104,8 @@ void CWinMgr::UpdateScreenRects()
 }
 
 // FUNCTION: AOA_2_8_0 0x514540
-// ?OnWinShown@CWinMgr@@UAEXPAUSWinRef@@_N@Z
-void CWinMgr::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CWinMgr@@UAEXPAUSWinRef@@_N@Z
+void CWinMgr::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == 0)
         return;
@@ -227,11 +227,11 @@ void CWinMgr::HideAll()
 }
 
 // FUNCTION: AOA_2_8_0 0x514980
-// ?Unknown514980@CWinMgr@@QAEXXZ
-void CWinMgr::Unknown514980()
+// ?Restore@CWinMgr@@QAEXXZ
+void CWinMgr::Restore()
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
-        pcNode->m_pcItem->Unknown3();
+        pcNode->m_pcItem->OnRestore();
 }
 
 // FUNCTION: AOA_2_8_0 0x5149a0
@@ -310,11 +310,11 @@ bool CWinMgr::Read(CDataStream* pcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x514ec0
-// ?Unknown514ec0@CWinMgr@@QAEX_N@Z
-void CWinMgr::Unknown514ec0(bool bOn)
+// ?TellShown@CWinMgr@@QAEX_N@Z
+void CWinMgr::TellShown(bool bOn)
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown8(bOn);
+        pcNode->m_pcItem->OnTopShown(bOn);
 }
 
 // Template instances emitted with this obj (PtrDList.hpp).

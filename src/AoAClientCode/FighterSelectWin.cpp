@@ -27,8 +27,8 @@ struct SFullColor : public SGfxColor
     SFullColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue, BYTE ucAlpha) { Set(ucRed, ucGreen, ucBlue, ucAlpha); }
 };
 
-inline const CVector& GetMin(const CGfxBox& rcBox) { return *(CVector*)&rcBox.m_vMin; }
-inline const CVector& GetMax(const CGfxBox& rcBox) { return *(CVector*)&rcBox.m_vMax; }
+inline const CVector& GetMin(const CGfxBox& rcBox) { return rcBox.m_vMin; }
+inline const CVector& GetMax(const CGfxBox& rcBox) { return rcBox.m_vMax; }
 inline unsigned int GetWidth(CDx7Api* pcApi) { return pcApi->m_uWidth; }
 inline unsigned int GetHeight(CDx7Api* pcApi) { return pcApi->m_uHeight; }
 
@@ -59,7 +59,7 @@ void SortNames(CVarArray<CStr>& rcNames)
     for (int i = 1; i < (int)rcNames.GetCount(); i++)
     {
         for (int j = i - 1; j >= 0; j--)
-            if (_stricmp(rcNames[i].Str(), rcNames[j].Str()) >= 0)
+            if (stricmp(rcNames[i].Str(), rcNames[j].Str()) >= 0)
                 break;
         j++;
         if (j != i - 1)
@@ -122,9 +122,9 @@ CFighterSelectWin::CFighterSelectWin()
     m_iTextLayer = 1;
     m_fScale = 1.0f;
     m_cMeshes.SetSize(2);
-    m_cHitTest.m_bUnk10 = true;
+    m_cHitTest.m_bFirstOnly = true;
     m_iPage = 1;
-    m_cHitTest.SetUnk0c0(true);
+    m_cHitTest.SetMeshes(true);
     m_cBlock.Setup(1, 1, 0, 1);
     m_iTrack = m_cBlock.AddRects(1, 0);
     m_cBlock.SetColor(m_iTrack, 0xff000000);
@@ -298,9 +298,9 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
             SRect sRect;
             Project(&sRect, pcMesh, &pcCamera->GetPos(), fDist);
             m_sListSize.Set(sRect.GetWidth(), sRect.GetHeight());
-            m_cFighters.SetRect((RECT*)&sRect);
+            m_cFighters.SetRect(&sRect);
             SWinPoint sPos(m_cFighters.m_rcWin.left, m_cFighters.m_rcWin.top);
-            sPos.x += ((SRect*)&m_cFighters.m_rcWin)->GetWidth() + 42;
+            sPos.x += m_cFighters.m_rcWin.GetWidth() + 42;
             sPos.y -= 21;
             m_sNamePos.Set(sPos.x, sPos.y);
         }
@@ -309,7 +309,7 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
             SRect sRect;
             Project(&sRect, pcMesh, &pcCamera->GetPos(), fDist);
             m_sConfigSize.Set(sRect.GetWidth(), sRect.GetHeight());
-            m_cConfigs.SetRect((RECT*)&sRect);
+            m_cConfigs.SetRect(&sRect);
             pcItem->m_bShown = false;
         }
         else if (pcMesh->m_cName.Compare("SliderRect", false))
@@ -453,14 +453,14 @@ CGfxWin* CFighterSelectWin::OnMouse(CGameWndMgr* pcMouse)
 {
     if (!m_bVisible)
         return NULL;
-    m_cConfigs.Unknown6(pcMouse);
-    m_cFighters.Unknown6(pcMouse);
+    m_cConfigs.MouseHit(pcMouse);
+    m_cFighters.MouseHit(pcMouse);
     return CGfxWin::OnMouse(pcMouse);
 }
 
 // FUNCTION: AOA_2_8_0 0x467f50
-// ?Update@CFighterSelectWin@@QAEXPAK@Z
-void CFighterSelectWin::Update(DWORD* pdwNow)
+// ?Update@CFighterSelectWin@@QAEXPAUSView@CDx7Api@@@Z
+void CFighterSelectWin::Update(CDx7Api::SView* pView)
 {
     if (!m_bVisible)
         return;
@@ -484,9 +484,9 @@ void CFighterSelectWin::Update(DWORD* pdwNow)
         pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_TAGCONFIG], NULL, 0xff879972, 0x10, (POINT*)&m_sTagConfigPos, false, 0);
         pcText->PlaceText(m_iTextLayer, m_cTexts[FIGHTERTEXT_MAKER], NULL, 0xffaca493, 0x10, (POINT*)&m_sMakerPos, false, 0);
     }
-    m_cFrontFrame.Update(*pdwNow);
-    m_cBackFrame.Update(*pdwNow);
-    m_cEdgeView.Update(*pdwNow);
+    m_cFrontFrame.Update(pView->m_dwTime);
+    m_cBackFrame.Update(pView->m_dwTime);
+    m_cEdgeView.Update(pView->m_dwTime);
     m_cMeshes[0].SetFacingEdges(*(CVector*)m_cEdgeView.m_pvDir);
 }
 
@@ -519,7 +519,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     if (!m_bVisible)
         return;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_COLORARG2, 0);
     pcStages->Set(0, D3DTSS_ALPHAOP, 3);
@@ -605,7 +605,7 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     piDevice->SetViewport(&sView);
     m_pc3D->SetSize(sView.dwWidth, sView.dwHeight, false);
     m_pc3D->SetFov(0.52359879f);
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_ALPHAOP, 3);
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
@@ -628,7 +628,7 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     if (!g_pcGfx || !g_pcGfx->IsActive())
         return;
     CDxObjMgr* pcObjMgr = g_pcGfx->m_pcObjMgr;
-    SObjTypeRec* psType = g_cResMgr.FindObjType(pcName);
+    CSceneObj* psType = g_cResMgr.FindObjType(pcName);
     if (!psType)
         return;
 
@@ -659,12 +659,12 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     else
         m_cConfigs.AddRow(0, "Custom Configs Not Available Offline", 0);
 
-    if (m_cName == psType->m_cName)
+    if (m_cName == psType->m_cTypeName)
         return;
-    m_cName = psType->m_cName;
+    m_cName = psType->m_cTypeName;
     if (m_pcDxObj)
         pcObjMgr->Remove(m_pcDxObj);
-    const char* pcModel = psType->m_cModel.Str();
+    const char* pcModel = psType->m_cGfxName.Str();
     m_pcShowGfxObj = (CGfxObj*)g_cResMgr.Load(pcModel);
 #line 962
     AOA_ASSERT(m_pcShowGfxObj);
@@ -714,16 +714,16 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_cSideView.Update(0);
 
     CDxTextMgr* pcText = g_pcGfx->m_pTextMgr;
-    pcText->SetText(m_cTexts[FIGHTERTEXT_NAME], psType->m_cName.Str());
+    pcText->SetText(m_cTexts[FIGHTERTEXT_NAME], psType->m_cTypeName.Str());
     CStr cText(0x80u);
     cText.Append('"');
     AppendStr(cText, psType->m_cTitle);
     cText.Append('"');
     pcText->SetText(m_cTexts[FIGHTERTEXT_TITLE], cText);
-    pcText->SetText(m_cTexts[FIGHTERTEXT_MODEL], psType->m_cName2.Str());
-    if (!psType->m_cName2.IsEmpty())
+    pcText->SetText(m_cTexts[FIGHTERTEXT_MODEL], psType->m_cId.Str());
+    if (!psType->m_cId.IsEmpty())
     {
-        char cClass = psType->m_cName2.Str()[0];
+        char cClass = psType->m_cId.Str()[0];
         switch (cClass)
         {
         case 'A':
@@ -883,7 +883,7 @@ void CFighterSelectWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-void CFighterSelectWin::OnWinShown(SWinRef* pcRef, bool bOn)
+void CFighterSelectWin::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
 }
 

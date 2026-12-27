@@ -1,5 +1,4 @@
-// Original: AoAIncludeCode\KeyMgr.cpp (ctor 0x4b9d30). Partial layout: only the
-// members the matched functions touch are named so far.
+// Original: AoAIncludeCode\KeyMgr.cpp (ctor 0x4b9d30).
 #ifndef KEYMGR_HPP
 #define KEYMGR_HPP
 
@@ -17,7 +16,7 @@ struct CPtrNodeID<CKeyInfo>
     typedef unsigned char ID;
 };
 
-// The joystick's position, hat and button state (CJoystick::m_sState; the key
+// The joystick's position, hat and button state (CInputDx::m_sState; the key
 // manager keeps a copy).
 struct SJoyState
 {
@@ -51,9 +50,9 @@ struct SJoyState
 // What a key action calls (8 bytes).
 struct SKeyNotify
 {
-    SKeyNotify() { m_dwArg = 0; pcNotify = NULL; }
+    SKeyNotify() { m_dwGroups = 0; pcNotify = NULL; }
 
-    DWORD m_dwArg;                      // +0x00
+    DWORD m_dwGroups;                   // +0x00 KEYGROUP_... bits
     IKeyNotify* pcNotify;               // +0x04 (member name from the assert)
 };
 
@@ -197,7 +196,7 @@ public:
 };
 
 #include "MultiConfig.hpp"
-#include "LinkedView.hpp"
+#include "ClassLinker.hpp"
 
 // A view on the key manager: told about the keys of the group on show.
 // VTABLE: AOA_2_8_0 0x593ee4
@@ -222,7 +221,7 @@ public:
     // adding any default key that pcKeys lacks.
     virtual void ApplyConfig(CKeyList* pcKeys, unsigned int uConfig);   // 0x4bea70
     virtual void InitConfig(CKeyList* pcKeys, unsigned int uConfig);    // 0x4beb60
-    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);   // 0x4bf360
+    virtual void UpdateView(CView* pcGenView, int iWhat, int iArg);   // 0x4bf360
     void Write(CDataStream& rcStream);              // 0x4bde70
     bool Read(CDataStream& rcStream);               // 0x4be0d0
     bool ReadOld(CDataStream& rcStream, unsigned int uConfig);  // 0x4be3d0 one list, the first version
@@ -231,18 +230,21 @@ public:
     bool IsDown(int iKey);                          // 0x4bf4e0
     bool IsTypingChar();                            // 0x4bdda0
     CKeyInfo* FindById(int iId);                    // 0x4bddd0
-    void SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNotify);   // 0x4bdc70
+    void SetNotify(DWORD dwGroups, unsigned short usAction, IKeyNotify* pcNotify);  // 0x4bdc70
     // names the action whose bit is set in dwMask
     void SetActionName(DWORD dwMask, const char* pcName);   // 0x4bdd40
     void SetJoyState(const SJoyState* psState);     // 0x4ba380
-    void Unknown4ba440(bool bSame);                 // 0x4ba440
-    // Mark the joystick-bound keys for the last character as held; returns the first.
-    CKeyInfo* Unknown4ba990();                      // 0x4ba990
+    // Put the keys without a character (joystick buttons, hats, modifiers) that
+    // changed in m_cDown and m_cUp; bSame: the state is the old one.
+    void UpdateJoyKeys(bool bSame);                 // 0x4ba440
+    // Put the keys of the last character in m_cDown; returns the first.
+    CKeyInfo* PressCharKeys();                      // 0x4ba990
     // Press or release pcKey and tell its action's listener.
     void OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown);    // 0x4bacc0
     // Empty m_cDown and put the held keys in m_cUp.
-    void Unknown4ba290();                           // 0x4ba290
-    void Unknown4baa60();                           // 0x4baa60
+    void ReleaseAllKeys();                          // 0x4ba290
+    // Tell the listeners of the keys in m_cUp and m_cDown and empty the two.
+    void SendKeys();                                // 0x4baa60
     void OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);   // 0x4ba580 a window key message
     // show the held keys in the help windows (placeholder name)
     void ShowHeldKeys();                            // 0x4befb0
@@ -251,13 +253,13 @@ public:
     // use the default keys, or those of the configuration in use again (placeholder name)
     void UseDefaults(bool bDefaults);               // 0x4bedb0
     // Rebuild the lookups from the key list.
-    // the same as Unknown4ba290, expanded
+    // the same as ReleaseAllKeys, expanded
     void ReleaseKeys()
     {
         m_cDown.RemoveAll();
         for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
             m_cUp.Add(pcNode->m_pcItem, false);
-        Unknown4ba990();
+        PressCharKeys();
     }
     // the same as LoadKeys: RestoreDefaults and UseDefaults have it expanded this way
     void ReloadKeys()
@@ -272,7 +274,7 @@ public:
     }
     void LoadKeys()
     {
-        Unknown4ba290();
+        ReleaseAllKeys();
         ClearKeys();
         m_pcKeys->CopyTo(&m_cAllKeys);
         for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
@@ -326,7 +328,7 @@ public:
     int  FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound);  // 0x4bb800 how many
     void UnmapKey(CKeyInfo* pcKey);                 // 0x4bb960
     void RemoveKey(CKeyInfo* pcKey);                // 0x4bbb30
-    bool ParseKey(CStr* pcText, CKeyInfo* pcKey);   // 0x4bd190
+    bool TextToKey(CStr* pcText, CKeyInfo* pcKey);  // 0x4bd190
     void RestoreDefaults();                         // 0x4beb70
     void SetHelpBox(CWinTextBox* pcBox);            // 0x4bef90
     void ShowGroup(int iGroup);                     // 0x4bf0a0 tells the views the keys of a group
@@ -369,7 +371,7 @@ public:
     unsigned char             m_byModifiers;             // +0x10e1 modifier bits held; text input ignores 0x10 and 0x40, and bits 1-2 with Backspace copy the previous row
     unsigned char             m_byUnk10e2;               // +0x10e2
     CKeyInfo                  m_cJoyKey;                 // +0x10e4 the joystick as a key (hats, buttons in m_uMask)
-    bool                      m_bUnk1150;                // +0x1150 set: the stick does not turn the chase view
+    bool                      m_bKeyDown;                // +0x1150 a key other than Shift, Ctrl or Alt is down
     unsigned char             m_abUnrecovered4[3];       // +0x1151
     SJoyState               m_sJoy;                    // +0x1154 last state passed to SetJoyState
     class CGfxTxtWin*         m_pcHelpWin;               // +0x1170 placeholder name

@@ -141,7 +141,7 @@ CShipSysMgrWin::CShipSysMgrWin()
     m_pcSystems = NULL;
     ClearBackColor();
     m_bRedrawOnFocus = false;
-    m_pcTitleFont = new CGfx50a250;
+    m_pcTitleFont = new CGdiFont;
     m_cColors.Set(5, NULL);
     m_cColors[0].SetRGB(0x0a, 0x0a, 0x0a);
     m_cColors[1].SetRGB(0x38, 0x35, 0x29);
@@ -169,8 +169,8 @@ CShipSysMgrWin::~CShipSysMgrWin()
 }
 
 // FUNCTION: AOA_2_8_0 0x42f2a0
-// ?Unknown33@CShipSysMgrWin@@UAEXK@Z
-void CShipSysMgrWin::Unknown33(unsigned long dwArg)
+// ?SetSurface@CShipSysMgrWin@@UAEXK@Z
+void CShipSysMgrWin::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
 #line 261
@@ -229,8 +229,8 @@ void CShipSysMgrWin::MoveFrame(CShipSysBarFrame* pcFrame, bool bDown)
 }
 
 // FUNCTION: AOA_2_8_0 0x42f790
-// ?Unknown19@CShipSysMgrWin@@UAEXPAVCGfxWinBase@@@Z
-void CShipSysMgrWin::Unknown19(CGfxWinBase* pcChild)
+// ?OnChildPressed@CShipSysMgrWin@@UAEXPAVCGfxWinBase@@@Z
+void CShipSysMgrWin::OnChildPressed(CGfxWinBase* pcChild)
 {
     if (pcChild == m_pcOrderBtn)
     {
@@ -255,7 +255,7 @@ int CShipSysMgrWin::GetNeededHeight()
         AOA_ASSERT(pcBar);
         iHeight += ceRowHeight;
     }
-    return m_sUnk84.top + m_sUnk84.bottom + iHeight + 5;
+    return m_sBorder.top + m_sBorder.bottom + iHeight + 5;
 }
 
 // FUNCTION: AOA_2_8_0 0x42f830
@@ -334,10 +334,10 @@ void CShipSysMgrWin::Layout()
 }
 
 // FUNCTION: AOA_2_8_0 0x42fa60
-// ?Unknown4@CShipSysMgrWin@@UAE_NXZ
-bool CShipSysMgrWin::Unknown4()
+// ?DrawBackground@CShipSysMgrWin@@UAE_NXZ
+bool CShipSysMgrWin::DrawBackground()
 {
-    CGfxWinBase::Unknown4();
+    CGfxWinBase::DrawBackground();
     SRect& rsFrame = m_rcFrame;
     int iX = rsFrame.left + 36;
     int iWidth = iX - rsFrame.left + 1;
@@ -393,7 +393,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject)
         delete m_pcPowerBar;
         m_pcPowerBar = NULL;
     }
-    CShipSystems* pcSystems = (CShipSystems*)pcObject->m_pcSystems;
+    CShipSystemManager* pcSystems = pcObject->m_pcSceneObj;
     m_pcSystems = pcSystems;
     CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode;
     if (!pcNode)
@@ -403,7 +403,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject)
     if (pcData)
     {
         m_pcPowerBar->SetLinker(pcData, 0);
-        m_fMax = pcData->GetF70() + 20.0f;
+        m_fMax = pcData->GetCapacity() + 20.0f;
         m_fMin = 0.0f;
         UpdateRange();
         m_pcPowerBar->SetText(pcData->GetName());
@@ -418,20 +418,20 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject)
         pcData = pcNode->m_pcItem;
 #line 547
         AOA_ASSERT(pcData);
-        if (pcData->IsGunSystem() && !(char)((CGunShipSystem*)pcData)->m_iGrade)
+        if (pcData->IsGunSystem() && !(char)((CGunSystemData*)pcData)->m_iGrade)
             continue;
         switch (pcData->m_iType)
         {
-        case 4:
-        case 7:
-        case 8:
-        case SHIPSYS_TYPE_GUNS:
+        case ceSystemShield:
+        case ceSystemScanner:
+        case ceSystemECM:
+        case ceSystemGun:
             {
                 CShipSysBarFrame* pcFrame = m_cFrames.AddItem(new CShipSysBarFrame(pcData), (DWORD&)pcData, true);
                 pcFrame->SetPowerBar(m_pcPowerBar);
                 AddToOrder(pcFrame);
-                if (pcData->GetF70() > fMax)
-                    fMax = pcData->GetF70();
+                if (pcData->GetCapacity() > fMax)
+                    fMax = pcData->GetCapacity();
                 if (pcFrame)
                 {
                     pcFrame->SetText(pcData->GetName());
@@ -442,25 +442,25 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject)
                 }
             }
             break;
-        case 0:
-        case 1:
-        case 2:
-        case 3:
-        case 6:
-        case 9:
-        case 10:
-        case 11:
-        case SHIPSYS_TYPE_MISSILE:
-        case SHIPSYS_TYPE_MOUNTS:
-        case 21:
-        case 22:
-        case 23:
-        case 24:
-        case 25:
-        case 26:
-        case 27:
-        case 28:
-        case 29:
+        case ceSystemPowerPlant:
+        case ceSystemEngine:
+        case ceSystemHyperDrive:
+        case ceSystemInternalFuel:
+        case ceSystemHull:
+        case ceSystemCommunication:
+        case ceSystemCargo:
+        case ceSystemHangar:
+        case ceSystemMissile:
+        case ceSystemRackMount:
+        case ceSystemInternalHull:
+        case ceSystemMissileLauncher:
+        case ceSystemGravDrive:
+        case ceSystemIDrive:
+        case ceSystemEWCenter:
+        case ceSystemBridge:
+        case ceSystemFlagBridge:
+        case ceSystemAuxCon:
+        case ceSystemReactor:
             break;
         default:
             g_cLog.Printf("CShipSysMgrWin::LinkToObject Unhandled [%d]", pcData->m_iType);

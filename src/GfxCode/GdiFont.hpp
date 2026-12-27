@@ -10,12 +10,12 @@
 
 class CDxSurface;
 
-class CGfx50a250 : public CGfxNamed
+class CGdiFont : public CGfxNamed
 {
 public:
-    CGfx50a250();                                            // 0x50a250
-    CGfx50a250(const char* pcName, int iSize, int iWidth);  // 0x50a300
-    ~CGfx50a250();                                           // 0x50a400
+    CGdiFont();                                            // 0x50a250
+    CGdiFont(const char* pcName, int iSize, int iWidth);  // 0x50a300
+    ~CGdiFont();                                           // 0x50a400
     void SetSurface(CDxSurface* pcSurface);                  // 0x50a430 makes the font for its device context
     void Free();                                             // 0x50a490
     void Create(const CStr& rcName, int iSize, int iWidth); // 0x50a4b0 (re)creates m_hFont
@@ -28,8 +28,8 @@ public:
                 Create(GetName(), m_iSize, m_iWidth);
         return m_hFont;
     }
-    CGfx50a250& operator=(const CGfx50a250& rcFont);         // 0x50abb0
-    bool operator==(const CGfx50a250& rcFont) const
+    CGdiFont& operator=(const CGdiFont& rcFont);         // 0x50abb0
+    bool operator==(const CGdiFont& rcFont) const
     {
         return rcFont.m_iWidth == m_iWidth && rcFont.m_iSize == m_iSize && strcmp(m_cName.Str(), rcFont.m_cName.Str()) == 0 &&
             m_bBold == rcFont.m_bBold && m_bItalic == rcFont.m_bItalic && m_bUnderline == rcFont.m_bUnderline &&
@@ -102,14 +102,14 @@ class CGdiText
 public:
     CGdiText();                                              // 0x50a7f0
     void SetColor(unsigned long dwColor);                    // 0x50a820
-    void SetFont(CGfx50a250* pcFont);                        // 0x50a840
+    void SetFont(CGdiFont* pcFont);                        // 0x50a840
 
     HFONT GetFontHandle() const { return m_hFont; }
 
     HDC           m_hDC;              // +0x000
     unsigned long m_dwColor;          // +0x004
-    CGfx50a250    m_cFont;            // +0x008 copy of the font selected
-    CGfx50a250*   m_pcDefFont;        // +0x444 used where a font leaves something unset
+    CGdiFont    m_cFont;            // +0x008 copy of the font selected
+    CGdiFont*   m_pcDefFont;        // +0x444 used where a font leaves something unset
     bool          m_bUnk448;          // +0x448
     bool          m_bChanged;         // +0x449 select the font again even if it looks the same
     HFONT         m_hFont;            // +0x44c

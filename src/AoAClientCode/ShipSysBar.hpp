@@ -122,10 +122,10 @@ public:
     CShipSysBar();                                              // 0x4284e0
     CShipSysBar(const CStr& rcName, CShipSystem* pcSystem);     // 0x4285f0
     virtual ~CShipSysBar();                                     // 0x428980
-    virtual bool Unknown4();                                    // slot 4 0x4295b0 draws the ground
+    virtual bool DrawBackground();                              // slot 4 0x4295b0 draws the ground
     virtual bool ClearDirty();                                  // slot 5 0x4298f0 draws the bar
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42a1a0
-    virtual void Unknown17(CGfxWinBase* pcChild, int iX, int iY);       // slot 17 0x42a2a0 a marker was dragged
+    virtual void OnChildMoved(CGfxWinBase* pcChild, int iX, int iY);    // slot 17 0x42a2a0 a marker was dragged
     virtual void InitDividers();                                // slot 34 0x428b10
 
     // CShipSysView
@@ -181,8 +181,8 @@ public:
     }
     void SetRange(float fMin, float fMax) { m_fMin = fMin; m_fMax = fMax; }
     void SetPowerBar(CShipSysBar* pcBar) { m_pcPowerBar = pcBar; }
-    CBarDivider* AddDivider() { return m_cDividers.AddNew()->GetItem(); }
-    void AddDivider(CBarDivider* pcDivider) { m_cDividers.Add(pcDivider, true); }
+    CBarDivider* AddDivider() { return m_cDividers.AddItem(); }
+    void AddDivider(CBarDivider* pcDivider) { m_cDividers.AddItem(pcDivider); }
     void SetDivFocus(int iDiv, bool b) { m_cDividerList[iDiv]->m_bCanFocus = b; }
     bool IsInside(int iX) { return iX <= m_rcClient.right && iX >= m_rcClient.left; }
 

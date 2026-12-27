@@ -36,7 +36,7 @@ void CGfxWinBtn::Init()
 {
     m_bDragX = 0;
     m_bDragY = 0;
-    SetUnk5(false, false);
+    SetSizable(false, false);
     m_bRedrawOnFocus = 1;
     m_bEditable = 0;
     m_bUnk4b5 = 1;
@@ -44,7 +44,7 @@ void CGfxWinBtn::Init()
     m_bCanFocus = 1;
     m_pcDrawNotify = NULL;
     m_iState = BTN_STATE_NONE;
-    m_bUnk6b3 = 0;
+    m_bTakesMouse = 0;
     m_bDown = 0;
     m_bHover = 0;
     m_bRepeat = 0;
@@ -61,8 +61,8 @@ void CGfxWinBtn::Init()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f0bc0
-// ?Unknown4@CGfxWinBtn@@UAE_NXZ
-inline bool CGfxWinBtn::Unknown4()
+// ?DrawBackground@CGfxWinBtn@@UAE_NXZ
+bool CGfxWinBtn::DrawBackground()
 {
     return true;
 }
@@ -94,8 +94,8 @@ bool CGfxWinBtn::ClearDirty()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f0c70
-// ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@USRect@@@Z
-void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
+// ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinSurface@@USRect@@@Z
+void CGfxWinBtn::DrawImage(CGfxWinSurface* pcImage, SRect rcSrc)
 {
     if (pcImage)
     {
@@ -110,7 +110,7 @@ void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
         POINT pt;
         pt.x = m_rcClient.left;
         pt.y = m_rcClient.top;
-        pcImage->Blit(m_pcSurface, &pt, (SRect*)&rcSrc);
+        pcImage->Blit(m_pcSurface, &pt, &rcSrc);
     }
 }
 
@@ -123,7 +123,7 @@ void CGfxWinBtn::DrawDown()
         if (m_cImages.m_pacList[BTN_STATE_DOWN])
             DrawImage(m_cImages.m_pacList[BTN_STATE_DOWN], m_cSrcRects.m_pacList[BTN_STATE_DOWN]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState0(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
+            m_pcDrawNotify->OnDrawState0(m_dwTag, m_pcSurface, &m_rcClient);
         m_iState = BTN_STATE_DOWN;
     }
 }
@@ -137,7 +137,7 @@ void CGfxWinBtn::DrawUp()
         if (m_cImages.m_pacList[BTN_STATE_UP])
             DrawImage(m_cImages.m_pacList[BTN_STATE_UP], m_cSrcRects.m_pacList[BTN_STATE_UP]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState1(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
+            m_pcDrawNotify->OnDrawState1(m_dwTag, m_pcSurface, &m_rcClient);
         m_iState = BTN_STATE_UP;
     }
 }
@@ -151,7 +151,7 @@ void CGfxWinBtn::DrawHover()
         if (m_cImages.m_pacList[BTN_STATE_HOVER])
             DrawImage(m_cImages.m_pacList[BTN_STATE_HOVER], m_cSrcRects.m_pacList[BTN_STATE_HOVER]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState2(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
+            m_pcDrawNotify->OnDrawState2(m_dwTag, m_pcSurface, &m_rcClient);
         m_iState = BTN_STATE_HOVER;
     }
 }
@@ -165,7 +165,7 @@ void CGfxWinBtn::DrawOff()
         if (m_cImages.m_pacList[BTN_STATE_OFF])
             DrawImage(m_cImages.m_pacList[BTN_STATE_OFF], m_cSrcRects.m_pacList[BTN_STATE_OFF]);
         if (m_pcDrawNotify)
-            m_pcDrawNotify->OnDrawState3(m_dwTag, m_pcSurface, (RECT*)&m_rcClient);
+            m_pcDrawNotify->OnDrawState3(m_dwTag, m_pcSurface, &m_rcClient);
         m_iState = BTN_STATE_OFF;
     }
 }
@@ -175,7 +175,7 @@ void CGfxWinBtn::DrawOff()
 void CGfxWinBtn::OnPress()
 {
     if (m_pcListener)
-        m_pcListener->Unknown19(this);
+        m_pcListener->OnChildPressed(this);
     if (m_cListeners.m_uCount)
         for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
             m_cListeners.m_pacList[i]->OnPress(m_dwTag);
@@ -186,7 +186,7 @@ void CGfxWinBtn::OnPress()
 void CGfxWinBtn::OnRelease()
 {
     if (m_pcListener)
-        m_pcListener->Unknown19(this);
+        m_pcListener->OnChildPressed(this);
     if (m_cListeners.m_uCount)
         for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
             m_cListeners.m_pacList[i]->OnRelease(m_dwTag);
@@ -211,10 +211,10 @@ void CGfxWinBtn::OnLeave()
 }
 
 // FUNCTION: AOA_2_8_0 0x4f1040
-// ?Unknown6@CGfxWinBtn@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
-CGfxWinBase* CGfxWinBtn::Unknown6(CGameWndMgr* pcMouse)
+// ?MouseHit@CGfxWinBtn@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse)
 {
-    if (CGfxWinBase::Unknown6(pcMouse) == NULL)
+    if (CGfxWinBase::MouseHit(pcMouse) == NULL)
     {
         if (!HitTest(pcMouse->GetX(), pcMouse->GetY()))
         {
@@ -349,8 +349,8 @@ void CGfxWinBtn::RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* 
 }
 
 // FUNCTION: AOA_2_8_0 0x4f1530
-// ?SetDownImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
-void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc)
+// ?SetDownImage@CGfxWinBtn@@QAEXPAVCGfxWinSurface@@PBUSRect@@@Z
+void CGfxWinBtn::SetDownImage(CGfxWinSurface* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_DOWN] = pcImage;
     m_cSrcRects.m_pacList[BTN_STATE_DOWN] = *prcSrc;
@@ -358,8 +358,8 @@ void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 }
 
 // FUNCTION: AOA_2_8_0 0x4f1570
-// ?SetUpImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
-void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc)
+// ?SetUpImage@CGfxWinBtn@@QAEXPAVCGfxWinSurface@@PBUSRect@@@Z
+void CGfxWinBtn::SetUpImage(CGfxWinSurface* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_UP] = pcImage;
     m_cSrcRects.m_pacList[BTN_STATE_UP] = *prcSrc;
@@ -367,8 +367,8 @@ void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 }
 
 // FUNCTION: AOA_2_8_0 0x4f15b0
-// ?SetHoverImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
-void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc)
+// ?SetHoverImage@CGfxWinBtn@@QAEXPAVCGfxWinSurface@@PBUSRect@@@Z
+void CGfxWinBtn::SetHoverImage(CGfxWinSurface* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_HOVER] = pcImage;
     m_cSrcRects.m_pacList[BTN_STATE_HOVER] = *prcSrc;
@@ -379,8 +379,3 @@ void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc)
     }
     m_bDirty = true;
 }
-
-// Out-of-line copies of inline and template code that the linker kept
-// from this obj (or from an earlier obj with the same code):
-// TEMPLATE: AOA_2_8_0 0x485480
-// ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z

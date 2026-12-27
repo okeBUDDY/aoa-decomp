@@ -13,7 +13,7 @@
 #include "GfxWinTable.hpp"
 #include "DxSurface.hpp"
 
-class CGameSelf;
+class CPlayer;
 
 // The smallest size of the window.
 struct SMinSize
@@ -59,14 +59,14 @@ public:
     }
     CUserListWin();                                             // 0x41eb10
     virtual ~CUserListWin();                                  // 0x41f160
-    virtual bool Unknown4();                                    // slot 4 0x41ff40 draws the frame
+    virtual bool DrawBackground();                              // slot 4 0x41ff40 draws the frame
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x41f910
-    virtual void Unknown28();                                   // slot 28 0x41fa60
-    virtual void Unknown29();                                   // slot 29 0x41fa90
-    virtual void Unknown30();                                   // slot 30 0x41fac0
-    virtual void Unknown31();                                   // slot 31 0x41faf0
+    virtual void ScrollUp();                                    // slot 28 0x41fa60
+    virtual void ScrollDown();                                  // slot 29 0x41fa90
+    virtual void ScrollToTop();                                 // slot 30 0x41fac0
+    virtual void ScrollToEnd();                                 // slot 31 0x41faf0
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x41fb20
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x41f2b0
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x41f2b0
 
     // IGfxBtnListener
     virtual void OnPress(unsigned long dwTag);                  // 0x420260
@@ -74,8 +74,8 @@ public:
     // IGfxTableNotify
     virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse);     // 0x420320
 
-    void AddPlayer(CGameSelf* pcPlayer);                        // 0x41f370
-    void ShowDetails(CGameSelf* pcSelf);                        // 0x41f670 the columns only some players see
+    void AddPlayer(CPlayer* pcPlayer);                        // 0x41f370
+    void ShowDetails(CPlayer* pcSelf);                        // 0x41f670 the columns only some players see
     void UpdateMinSize();                                       // 0x41f860
     void AdjustWindowSize()
     {
@@ -116,7 +116,7 @@ public:
     }
 
     CGfxWinTable            m_cTable;           // +0x134 "UserListTable"
-    CPtrDataList<CGameSelf> m_cPlayers;         // +0x94c by net ID
+    CPtrDataList<CPlayer> m_cPlayers;         // +0x94c by net ID
     CVarArray<CGfxWinBtn>   m_cBtns;            // +0x95c
     unsigned int            m_uRow;             // +0x970 the next row to fill
     DWORD                   m_dwUnk974;         // +0x974

@@ -1,6 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_SquadListWin.cpp"
 // AoAClientCode\AoA_SquadListWin.cpp: the in-game list of squads and the
 // window of one squad. Placeholder names except where the header says otherwise.
+#include <process.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -92,11 +93,11 @@ CSquadListWin::~CSquadListWin()
 }
 
 // FUNCTION: AOA_2_8_0 0x4178d0
-// ?Unknown33@CSquadListWin@@UAEXK@Z
-void CSquadListWin::Unknown33(unsigned long dwArg)
+// ?SetSurface@CSquadListWin@@UAEXK@Z
+void CSquadListWin::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sGroundColor);
     m_cSmallFont.SetSurface(pcSurface);
 }
@@ -128,7 +129,7 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     m_rcSide.SetSize(16, 73);
     SetPoint(m_ptDetails, 24, 90);
     SetExtent(m_sBtnSize, 16, 16);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
 
     m_rcTopLeft.SetOrigin(0, 0);
     m_rcTopLeft.SetSize(115, 12);
@@ -147,11 +148,11 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     unsigned int i;
     for (i = 0; i < m_cBtns.GetCount(); i++)
     {
-        m_cBtns[i].SetRect((RECT*)&rc);
+        m_cBtns[i].SetRect(&rc);
         rcDown = rc;
-        m_cBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rc);
+        m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rc);
         rcDown.Offset(rc.GetWidth(), 0);
-        m_cBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcDown);
+        m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcDown);
         m_cBtns[i].Show();
         SetColumnVisible(m_cBtns[i].m_dwTag, m_cBtns[i].m_bDown);
         rc.Offset(0, rc.GetHeight());
@@ -163,11 +164,11 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     rcUp.SetSize(m_sBtnSize.cx, m_sBtnSize.cy);
     for (i = 0; i < m_cDetailBtns.GetCount(); i++)
     {
-        m_cDetailBtns[i].SetRect((RECT*)&rc);
-        m_cDetailBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rcUp);
+        m_cDetailBtns[i].SetRect(&rc);
+        m_cDetailBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rcUp);
         rcDown = rcUp;
         rcDown.Offset(0, m_rcDetails.GetHeight());
-        m_cDetailBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcDown);
+        m_cDetailBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcDown);
         m_cDetailBtns[i].Show();
         rc.Offset(rc.GetWidth(), 0);
         rcUp.Offset(rc.GetWidth(), 0);
@@ -175,7 +176,7 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     m_bReady = true;
     AdjustWindowSize(true);
     SetSize(512, 512, true);
-    Unknown4efb50();
+    CreateSurface();
     SetSize(100, 100, true);
 }
 
@@ -183,7 +184,7 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
 // ?UpdateMinSize@CSquadListWin@@QAEXXZ
 void CSquadListWin::UpdateMinSize()
 {
-    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uCurrent].piDxSurface)
+    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uActiveSurfaceIndex].piDxSurface)
         return;
     m_iColsWidth = 0;
     for (unsigned int i = 0; i < m_cTable.m_cCols.GetCount(); i++)
@@ -238,7 +239,7 @@ bool CSquadListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_rcScroll.Offset(iX, 0);
         m_rcScroll.bottom += iY;
         m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
-        m_cTable.m_cSlider.SetRect((RECT*)&m_rcScroll);
+        m_cTable.m_cSlider.SetRect(&m_rcScroll);
         m_cTable.SetColumnWidth(ceSquad, ((SRect&)m_cTable.m_rcClient).GetWidth() - m_iColsWidth);
         for (unsigned int i = 0; i < m_cDetailBtns.GetCount(); i++)
             m_cDetailBtns[i].MoveTo(0, iY, true);
@@ -247,39 +248,39 @@ bool CSquadListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // The first three share the code of CDamageDisp's.
-void CSquadListWin::Unknown28()
+void CSquadListWin::ScrollUp()
 {
-    m_cTable.Unknown28();
+    m_cTable.ScrollUp();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
-void CSquadListWin::Unknown29()
+void CSquadListWin::ScrollDown()
 {
-    m_cTable.Unknown29();
+    m_cTable.ScrollDown();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
-void CSquadListWin::Unknown30()
+void CSquadListWin::ScrollToTop()
 {
-    m_cTable.Unknown30();
+    m_cTable.ScrollToTop();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x418250
-// ?Unknown31@CSquadListWin@@UAEXXZ
-void CSquadListWin::Unknown31()
+// ?ScrollToEnd@CSquadListWin@@UAEXXZ
+void CSquadListWin::ScrollToEnd()
 {
-    m_cTable.Unknown31();
+    m_cTable.ScrollToEnd();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x418280
-// ?Unknown4@CSquadListWin@@UAE_NXZ
-bool CSquadListWin::Unknown4()
+// ?DrawBackground@CSquadListWin@@UAE_NXZ
+bool CSquadListWin::DrawBackground()
 {
     if (m_bAdjust)
     {
@@ -291,7 +292,7 @@ bool CSquadListWin::Unknown4()
     if (m_bFocused)
     {
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
         pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
         pcSurface->DrawHLine(m_rcGround.left + 3, 6, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
     }
@@ -305,7 +306,7 @@ bool CSquadListWin::Unknown4()
     DrawPart(pcSurface, iRight, 0, m_rcTopRight);
     DrawPart(pcSurface, iRight, iBottom, m_rcBottomRight);
     if (m_bFocused)
-        m_pcImgFrame->Blit(pcSurface, &m_ptTitle, (SRect*)&m_rcTitle);
+        m_pcImgFrame->Blit(pcSurface, &m_ptTitle, &m_rcTitle);
 
     // the edges between the corners go on with the last pixels of the corners
     int i;
@@ -345,10 +346,10 @@ bool CSquadListWin::Unknown4()
 }
 
 // FUNCTION: AOA_2_8_0 0x418600
-// ?SquadEvent0@CSquadListWin@@UAEXH@Z
-void CSquadListWin::SquadEvent0(int iSquad)
+// ?OnSquadAdded@CSquadListWin@@UAEXPAUSSquadData@@@Z
+void CSquadListWin::OnSquadAdded(struct SSquadData* psSquad)
 {
-    m_cTable.AddRow(ceSquad, ((SSquadData*)iSquad)->GetName(), 0);
+    m_cTable.AddRow(ceSquad, psSquad->GetName(), 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x418620
@@ -396,8 +397,8 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWnd
 }
 
 // FUNCTION: AOA_2_8_0 0x418890
-// ?OnDrawCell@CSquadListWin@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
-void CSquadListWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
+// ?OnDrawCell@CSquadListWin@@UAEXKHHPAUSRect@@PAVCGfxWinSurface@@@Z
+void CSquadListWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface)
 {
 }
 
@@ -504,7 +505,7 @@ void CSquadPopupWin::SetGfxEngine(void* pcGfxEngine)
     m_rcTable.Offset(-34, -18);
     m_rcClose.SetOrigin(113, 23);
     m_rcClose.SetSize(14, 12);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
 
     m_rcTopLeft.SetOrigin(34, 18);
     m_rcTopLeft.SetSize(80, 13);
@@ -517,36 +518,36 @@ void CSquadPopupWin::SetGfxEngine(void* pcGfxEngine)
 
     SRect rc = m_rcClose;
     rc.Offset(-34, -18);
-    m_cCloseBtn.SetRect((RECT*)&rc);
-    m_cCloseBtn.SetUpImage((CGfxWinPart*)m_pcImgFrame, &m_rcClose);
+    m_cCloseBtn.SetRect(&rc);
+    m_cCloseBtn.SetUpImage((CGfxWinSurface*)m_pcImgFrame, &m_rcClose);
     rc = m_rcClose;
     rc.Offset(0, m_rcClose.GetHeight());
     m_cCloseBtn.SetHasHover(true);
-    m_cCloseBtn.SetHoverImage((CGfxWinPart*)m_pcImgFrame, &rc);
+    m_cCloseBtn.SetHoverImage((CGfxWinSurface*)m_pcImgFrame, &rc);
     rc.Offset(0, m_rcClose.GetHeight());
-    m_cCloseBtn.SetDownImage((CGfxWinPart*)m_pcImgFrame, &rc);
+    m_cCloseBtn.SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rc);
     m_cCloseBtn.Show();
     m_bReady = true;
     AdjustWindowSize();
-    Unknown4efb50();
+    CreateSurface();
 }
 
 // FUNCTION: AOA_2_8_0 0x4193f0
-// ?Unknown33@CSquadPopupWin@@UAEXK@Z
-void CSquadPopupWin::Unknown33(unsigned long dwArg)
+// ?SetSurface@CSquadPopupWin@@UAEXK@Z
+void CSquadPopupWin::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sGroundColor);
     m_cNameFont.SetSurface(pcSurface);
     SetText(m_cText.Str());
 }
 
 // FUNCTION: AOA_2_8_0 0x4194d0
-// ?Unknown6@CSquadPopupWin@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
-CGfxWinBase* CSquadPopupWin::Unknown6(CGameWndMgr* pcMouse)
+// ?MouseHit@CSquadPopupWin@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+CGfxWinBase* CSquadPopupWin::MouseHit(CGameWndMgr* pcMouse)
 {
-    CGfxWinBase* pcHit = CGfxWinBase::Unknown6(pcMouse);
+    CGfxWinBase* pcHit = CGfxWinBase::MouseHit(pcMouse);
     if (pcHit == this && pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
     {
         CPoint pt(pcMouse->GetX(), pcMouse->GetY());
@@ -559,7 +560,7 @@ CGfxWinBase* CSquadPopupWin::Unknown6(CGameWndMgr* pcMouse)
                 CPrivateChatWin* pcGroupWin = pcChatWin->OpenPrivate(m_cText.Str(), 0, NULL);
 #line 789
                 AOA_ASSERT(pcGroupWin);
-                pcGroupWin->m_cTarget.AddName(m_cText);
+                pcGroupWin->m_cTarget.AddSquad(m_cText);
                 pcGroupWin->Focus();
                 if (pcGroupWin->m_rcWin.left == 0 && pcGroupWin->m_rcWin.top == 0)
                     pcGroupWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
@@ -596,8 +597,8 @@ bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 inline void SetX(POINT& rpt, int iX) { rpt.x = iX; }
 
 // FUNCTION: AOA_2_8_0 0x419720
-// ?Unknown4@CSquadPopupWin@@UAE_NXZ
-bool CSquadPopupWin::Unknown4()
+// ?DrawBackground@CSquadPopupWin@@UAE_NXZ
+bool CSquadPopupWin::DrawBackground()
 {
     if (m_bAdjust)
     {
@@ -609,7 +610,7 @@ bool CSquadPopupWin::Unknown4()
     if (m_bFocused)
     {
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
     }
     else
         m_cTable.ClearBackColor();
@@ -640,7 +641,7 @@ bool CSquadPopupWin::Unknown4()
         rc.right = rc.left + m_iNameRoom;
         SetX(pt, m_rcName.left + iExtra + 5);
         pt.y = 0;
-        m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rc);
+        m_pcImgFrame->Blit(pcSurface, &pt, &rc);
         iExtra = pt.x - rc.left;
         for (i = pt.y; i < pt.y + rc.GetHeight(); i++)
             pcSurface->DrawHLine(pt.x, i, iExtra, pcSurface->GetPixel(rc.left - 1, i));
@@ -681,37 +682,37 @@ bool CSquadPopupWin::Unknown4()
 }
 
 // FUNCTION: AOA_2_8_0 0x419d20
-// ?Unknown28@CSquadPopupWin@@UAEXXZ
-void CSquadPopupWin::Unknown28()
+// ?ScrollUp@CSquadPopupWin@@UAEXXZ
+void CSquadPopupWin::ScrollUp()
 {
-    m_cTable.Unknown28();
+    m_cTable.ScrollUp();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x419d50
-// ?Unknown29@CSquadPopupWin@@UAEXXZ
-void CSquadPopupWin::Unknown29()
+// ?ScrollDown@CSquadPopupWin@@UAEXXZ
+void CSquadPopupWin::ScrollDown()
 {
-    m_cTable.Unknown29();
+    m_cTable.ScrollDown();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x419d80
-// ?Unknown30@CSquadPopupWin@@UAEXXZ
-void CSquadPopupWin::Unknown30()
+// ?ScrollToTop@CSquadPopupWin@@UAEXXZ
+void CSquadPopupWin::ScrollToTop()
 {
-    m_cTable.Unknown30();
+    m_cTable.ScrollToTop();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x419db0
-// ?Unknown31@CSquadPopupWin@@UAEXXZ
-void CSquadPopupWin::Unknown31()
+// ?ScrollToEnd@CSquadPopupWin@@UAEXXZ
+void CSquadPopupWin::ScrollToEnd()
 {
-    m_cTable.Unknown31();
+    m_cTable.ScrollToEnd();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
@@ -720,7 +721,7 @@ void CSquadPopupWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWn
 {
 }
 
-void CSquadPopupWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
+void CSquadPopupWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface)
 {
 }
 
@@ -751,7 +752,7 @@ void CSquadPopupWin::OnRelease(unsigned long dwTag)
 // ?UpdateMinSize@CSquadPopupWin@@QAEXXZ
 void CSquadPopupWin::UpdateMinSize()
 {
-    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uCurrent].piDxSurface)
+    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uActiveSurfaceIndex].piDxSurface)
         return;
     int iWidth = 96;
     int iExtra = GetExtraWidth();
@@ -769,11 +770,11 @@ void CSquadPopupWin::UpdateMinSize()
 // VTABLE: AOA_2_8_0 0x5941f0
 // class CLinkedView<SSquadData>
 // TEMPLATE: AOA_2_8_0 0x419fc0
-// ?Add@?$CPtrDataList@V?$CClassViewOf@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@PAV?$CClassViewOf@USSquadData@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@USSquadData@@@@@@PAV?$CLinkedView@USSquadData@@@@ABK_N@Z
 // SYNTHETIC: AOA_2_8_0 0x41a1a0
-// ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@USSquadData@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x5942e4
-// class CPtrDNode<CClassViewOf<SSquadData>>
+// class CPtrDNode<CLinkedView<SSquadData>>
 // SYNTHETIC: AOA_2_8_0 0x41a2d0
 // ??_ECSquadListWin@@WBDM@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x41a2e0

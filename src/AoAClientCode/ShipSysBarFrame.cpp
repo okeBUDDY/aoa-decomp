@@ -109,16 +109,16 @@ void CShipSysText::Init()
     SetBorder(3, 2, NULL);
     SetFont("Tahoma", 8, 0);
     m_iCharExtra = 1;
-    m_bUnk12c2 = false;
+    m_bShowTail = false;
     SetPadding(1, 1);
     SetTextColor(SGfxColor(0x98, 0x90, 0x6f));
 }
 
 // FUNCTION: AOA_2_8_0 0x42c520
-// ?Unknown4@CShipSysText@@UAE_NXZ
-bool CShipSysText::Unknown4()
+// ?DrawBackground@CShipSysText@@UAE_NXZ
+bool CShipSysText::DrawBackground()
 {
-    if (m_sUnk84.m_bOn)
+    if (m_sBorder.m_bOn)
     {
         // a border with its corners cut off
         int iX = m_rcFrame.left;
@@ -147,7 +147,7 @@ bool CShipSysText::ClearDirty()
 {
     if (!m_bDirty)
         return true;
-    m_pcSurface->BlendRect((RECT*)&m_rcClient, m_cColors[0].GetARGB());
+    m_pcSurface->BlendRect(&m_rcClient, m_cColors[0].GetARGB());
     return CGfxTxtWin::ClearDirty();
 }
 
@@ -189,7 +189,7 @@ void CShipSysBarFrame::Setup()
     m_bCanFocus = true;
     m_bDragX = false;
     m_bDragY = false;
-    SetUnk5(true, false);
+    SetSizable(true, false);
     m_bRedrawOnFocus = true;
     ClearBackColor();
 }
@@ -271,8 +271,8 @@ void CShipSysBarFrame::OnState(SShipSystemState* psState)
 }
 
 // FUNCTION: AOA_2_8_0 0x42d290
-// ?Unknown19@CShipSysBarFrame@@UAEXPAVCGfxWinBase@@@Z
-void CShipSysBarFrame::Unknown19(CGfxWinBase* pcChild)
+// ?OnChildPressed@CShipSysBarFrame@@UAEXPAVCGfxWinBase@@@Z
+void CShipSysBarFrame::OnChildPressed(CGfxWinBase* pcChild)
 {
     CShipSysMgrWin* pcMgr = (CShipSysMgrWin*)m_pcParent;
     if (pcChild == m_cParts[cePartUp])
@@ -320,8 +320,8 @@ void CShipSysBarFrame::Unfocus(bool bChildOnly)
 }
 
 // FUNCTION: AOA_2_8_0 0x42d380
-// ?Unknown4@CShipSysBarFrame@@UAE_NXZ
-bool CShipSysBarFrame::Unknown4()
+// ?DrawBackground@CShipSysBarFrame@@UAE_NXZ
+bool CShipSysBarFrame::DrawBackground()
 {
     if (m_bFocused && m_bRedrawOnFocus && m_bCanFocus)
     {
@@ -370,12 +370,12 @@ bool CShipSysBarFrame::ClearDirty()
 bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     // the bar gets what the others leave
-    int iRest = iWidth - m_sUnk84.left - m_sUnk84.right;
+    int iRest = iWidth - m_sBorder.left - m_sBorder.right;
     for (int i = 0; i < ceNumWidths; i++)
         iRest -= m_cWidths[i];
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
         return false;
-    int iY = m_sUnk84.top;
+    int iY = m_sBorder.top;
     int iX = m_cWidths[ceGapName];
     m_cParts[cePartName]->SetScreenPos(iX, iY, true);
     m_cParts[cePartName]->SetSize(m_cWidths[ceWidthName], ((SRect&)m_rcClient).GetHeight(), true);
@@ -389,7 +389,7 @@ bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
     int iBtnHeight = (((SRect&)m_rcClient).GetHeight() - 2) / 2;
     m_cParts[cePartUp]->SetScreenPos(iX, iY + 1, true);
     m_cParts[cePartUp]->SetSize(m_cWidths[ceWidthBtn], iBtnHeight, true);
-    m_cParts[cePartDown]->SetScreenPos(iX, m_rcWin.bottom - m_rcWin.top - m_sUnk84.bottom - iBtnHeight, true);
+    m_cParts[cePartDown]->SetScreenPos(iX, m_rcWin.bottom - m_rcWin.top - m_sBorder.bottom - iBtnHeight, true);
     m_cParts[cePartDown]->SetSize(m_cWidths[ceWidthBtn], iBtnHeight, true);
     SShipSystemState sState;
     if (GetLinkToBase())

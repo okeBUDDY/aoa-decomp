@@ -107,9 +107,9 @@ char   g_szHost[MAX_PATH];
 // GLOBAL: AOA_2_8_0 0x5e34a0
 SDlgAccount g_sDlgAccount;
 // GLOBAL: AOA_2_8_0 0x5e34d0
-bool   g_bLoginCheck0 = false;
+bool   g_bNewLogin = false;
 // GLOBAL: AOA_2_8_0 0x5e34d1
-bool   g_bLoginCheck1 = false;
+bool   g_bNewVersion = false;
 
 // Steps the resource update dialog (placeholder name).
 // FUNCTION: AOA_2_8_0 0x445ab0
@@ -221,10 +221,10 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
     pPrefs->m_cServerAddr.s_addr = inet_addr(g_szHost);
 
     g_cLoginInfo.m_sFlags.m_bOffline = bOffline;
-    g_bLoginCheck0 = g_pcScene->CheckLoginName(g_cLoginInfo.m_cName, false);
-    g_bLoginCheck1 = g_pcScene->CheckLoginName(g_cLoginInfo.m_cName, true);
-    g_cLoginInfo.m_bD4 = g_bLoginCheck0;
-    g_cLoginInfo.m_bD5 = g_bLoginCheck1;
+    g_bNewLogin = g_pcScene->CheckLoginName(g_cLoginInfo.m_cName, false);
+    g_bNewVersion = g_pcScene->CheckLoginName(g_cLoginInfo.m_cName, true);
+    g_cLoginInfo.m_bNewLogin = g_bNewLogin;
+    g_cLoginInfo.m_bNewVersion = g_bNewVersion;
 
     GetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, g_pcWorld->m_pPrefs->m_acLastLogin, 0x3c);
     g_cLoginInfo.m_cLogin = g_pcWorld->m_pPrefs->m_acLastLogin;
@@ -457,7 +457,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
             g_iUpdateState = UPDATE_DOWNLOAD;
             if (!g_pcComm->m_bNotifyAutoLogin)
                 DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_UPDATE), g_hMain, ResourceUpdateDlgProc, 0);
-            g_pcComm->StartStation();
+            g_pcComm->SendPacketBeginSerialLoad();
             goto Connected;
 
         default:
@@ -555,7 +555,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
             sprintf(acText, "Request password for email account \"%s\"?", acEmail);
             if (MessageBox(hWnd, acText, "Status", MB_OKCANCEL) != IDOK)
                 break;
-            g_pcComm->RequestPassword(acEmail);
+            g_pcComm->SendRequestPassword(acEmail);
             MessageBox(hWnd, "Password sent", "Status", 0);
             return -1;
         }
@@ -721,8 +721,8 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
             switch (iRecvState)
             {
             case 3:
-                g_pcComm->GetUnkFcc(&dwVerifyTotal, &dwVerifyDone);
-                g_pcComm->m_bUnkee0 = false;
+                g_pcComm->GetVerifyProgress(&dwVerifyTotal, &dwVerifyDone);
+                g_pcComm->m_bPingStation = false;
                 if (dwVerifyTotal != 0)
                     SendMessage(GetDlgItem(hWnd, IDC_UPD_FILE_BAR), PBM_SETPOS, dwVerifyDone * 100 / dwVerifyTotal, 0);
                 SetDlgItemText(hWnd, IDC_UPD_FILE, "Verifying");
@@ -732,7 +732,7 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
             case 1:
             case 2:
                 g_bUpdateTranslating = false;
-                g_pcComm->m_bUnkee0 = false;
+                g_pcComm->m_bPingStation = false;
                 g_pcComm->GetRecvProgress(&dwFileTotal, &dwFileDone, &dwRate, &dwTotal, &dwDone);
                 sprintf(acText, "%.2f", dwRate / 1000.0f);
                 SetDlgItemText(hWnd, IDC_UPD_RATE, acText);
@@ -752,21 +752,21 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
                 }
                 sprintf(acText, "%d/%d", dwFileDone, dwFileTotal);
                 SetDlgItemText(hWnd, IDC_UPD_FILE_COUNT, acText);
-                if (g_pcComm->GetUnk10ee()[0] == '~')
+                if (g_pcComm->GetDataFileText()[0] == '~')
                 {
-                    SetDlgItemText(hWnd, IDC_UPD_FILE, &g_pcComm->m_acUnk10ee[0x18]);
+                    SetDlgItemText(hWnd, IDC_UPD_FILE, &g_pcComm->m_acDataFileText[0x18]);
                     SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "---");
                 }
                 else
                 {
-                    SetDlgItemText(hWnd, IDC_UPD_FILE, g_pcComm->GetUnk10ee());
-                    SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, &g_pcComm->m_acUnk10ee[0x18]);
+                    SetDlgItemText(hWnd, IDC_UPD_FILE, g_pcComm->GetDataFileText());
+                    SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, &g_pcComm->m_acDataFileText[0x18]);
                 }
                 return -1;
 
             case 4:
                 g_iUpdateState = UPDATE_SOUND_LIST;
-                g_pcComm->m_bUnkee0 = true;
+                g_pcComm->m_bPingStation = true;
                 SetDlgItemText(hWnd, IDC_UPD_FILE, "Checking Sound List");
                 SetDlgItemText(hWnd, IDC_UPD_NEXT_FILE, "Checking Sound List");
                 SetDlgItemText(hWnd, IDC_UPD_TEXT415, "---");
@@ -790,11 +790,11 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
                 SetDlgItemText(hWnd, IDC_UPD_LABEL491, "Translating Sound");
                 g_iUpdateState = UPDATE_SOUNDS;
                 g_bUpdateTranslating = true;
-                if (!g_pcSound->CheckSounds("schk.dat"))
+                if (!g_pcSound->IsSFXCurrent("schk.dat"))
                 {
                     SetDlgItemText(hWnd, IDC_UPD_FILE, "schk.dat");
                     SetDlgItemText(hWnd, IDC_UPD_LABEL492, "Progress");
-                    g_pcSound->TranslateSounds("schk.dat");
+                    g_pcSound->MakeSFXCurrent("schk.dat");
                 }
                 g_bUpdateTranslating = false;
             }
@@ -1090,7 +1090,7 @@ const char* g_apcThumbnails[] =
 void BreakOutThumbnails()
 {
     CDataFile cFile;
-    CDataHdlr cImages("images.aoa", 0);
+    CDataHandler cImages("images.aoa", 0);
     char acPath[256];
     unsigned int uSize;
     char* pcData;

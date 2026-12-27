@@ -41,37 +41,37 @@ void SShipState::Reset()
     m_vPos.x = 0.0f;
     m_vPos.y = 0.0f;
     m_vPos.z = 0.0f;
-    m_vUnk03c.x = 0.0f;
-    m_vUnk03c.y = 0.0f;
-    m_vUnk03c.z = 0.0f;
+    m_vTurnNow.x = 0.0f;
+    m_vTurnNow.y = 0.0f;
+    m_vTurnNow.z = 0.0f;
     m_vUnk048.x = 0.0f;
     m_vUnk048.y = 0.0f;
     m_vUnk048.z = 0.0f;
-    m_vUnk054.x = 0.0f;
-    m_vUnk054.y = 0.0f;
-    m_vUnk054.z = 0.0f;
-    m_vUnk060.x = 0.0f;
-    m_vUnk060.y = 0.0f;
-    m_vUnk060.z = 0.0f;
-    m_fUnk06c = 0.0f;
-    m_vUnk070.y = 0.0f;
-    m_vUnk070.z = 0.0f;
-    m_vUnk070.x = 0.0f;
-    m_vUnk07c.x = 1.0f;
-    m_vUnk07c.y = 0.0f;
-    m_vUnk07c.z = 0.0f;
-    m_vUnk088.x = 0.0f;
-    m_vUnk088.y = 0.0f;
-    m_vUnk088.z = 1.0f;
-    m_aafUnk094[0][0] = 1.0f;
-    m_aafUnk094[1][1] = 1.0f;
-    m_aafUnk094[2][2] = 1.0f;
-    m_aafUnk094[0][1] = 0.0f;
-    m_aafUnk094[0][2] = 0.0f;
-    m_aafUnk094[1][0] = 0.0f;
-    m_aafUnk094[1][2] = 0.0f;
-    m_aafUnk094[2][0] = 0.0f;
-    m_aafUnk094[2][1] = 0.0f;
+    m_vVelocity.x = 0.0f;
+    m_vVelocity.y = 0.0f;
+    m_vVelocity.z = 0.0f;
+    m_vAccel.x = 0.0f;
+    m_vAccel.y = 0.0f;
+    m_vAccel.z = 0.0f;
+    m_fEnginePower = 0.0f;
+    m_vServerPos.y = 0.0f;
+    m_vServerPos.z = 0.0f;
+    m_vServerPos.x = 0.0f;
+    m_vServerRight.x = 1.0f;
+    m_vServerRight.y = 0.0f;
+    m_vServerRight.z = 0.0f;
+    m_vServerDir.x = 0.0f;
+    m_vServerDir.y = 0.0f;
+    m_vServerDir.z = 1.0f;
+    m_aafServerAxis[0][0] = 1.0f;
+    m_aafServerAxis[1][1] = 1.0f;
+    m_aafServerAxis[2][2] = 1.0f;
+    m_aafServerAxis[0][1] = 0.0f;
+    m_aafServerAxis[0][2] = 0.0f;
+    m_aafServerAxis[1][0] = 0.0f;
+    m_aafServerAxis[1][2] = 0.0f;
+    m_aafServerAxis[2][0] = 0.0f;
+    m_aafServerAxis[2][1] = 0.0f;
     m_aafAxis[0][0] = 1.0f;
     m_aafAxis[1][1] = 1.0f;
     m_aafAxis[2][2] = 1.0f;
@@ -84,19 +84,19 @@ void SShipState::Reset()
     m_fTurnX = 0.0f;
     m_fTurnY = 0.0f;
     m_fTurnZ = 0.0f;
-    m_vUnk0e8.x = 0.0f;
-    m_vUnk0e8.y = 0.0f;
-    m_vUnk0e8.z = 0.0f;
+    m_vWantVelocity.x = 0.0f;
+    m_vWantVelocity.y = 0.0f;
+    m_vWantVelocity.z = 0.0f;
     m_dwControls = 0;
     m_dwTime = 0;
     m_bUnk0fc = false;
     m_bUnk0fd = false;
-    m_dwUnk100 = 0;
-    m_dwUnk104 = 0;
+    m_dwPowerupType = 0;
+    m_dwCollisionEnd = 0;
     m_bUnk108 = false;
     memset(&m_sThrottle, 0, 0x14);
-    m_sUnk144.Reset();
-    m_dwUnk02c = 1;
+    m_sFlightScale.Reset();
+    m_dwDirection = 1;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c0fd0
@@ -113,21 +113,21 @@ void SShipState::SetPos(float fX, float fY, float fZ)
     m_vPos.x = fX;
     m_vPos.y = fY;
     m_vPos.z = fZ;
-    m_vUnk070.x = fX;
-    m_vUnk070.y = fY;
-    m_vUnk070.z = fZ;
+    m_vServerPos.x = fX;
+    m_vServerPos.y = fY;
+    m_vServerPos.z = fZ;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c1020
 // ?SetVelocity@SShipState@@QAEXMMM@Z
 void SShipState::SetVelocity(float fX, float fY, float fZ)
 {
-    m_vUnk054.x = fX;
-    m_vUnk054.y = fY;
-    m_vUnk054.z = fZ;
-    m_vUnk0e8.x = fX;
-    m_vUnk0e8.y = fY;
-    m_vUnk0e8.z = fZ;
+    m_vVelocity.x = fX;
+    m_vVelocity.y = fY;
+    m_vVelocity.z = fZ;
+    m_vWantVelocity.x = fX;
+    m_vWantVelocity.y = fY;
+    m_vWantVelocity.z = fZ;
     m_fSpeed = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
 }
 

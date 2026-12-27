@@ -19,7 +19,7 @@ class CMentorGoal
 {
 public:
     CMentorGoal() { m_bUnk04 = false; }
-    virtual bool IsReached(CGameSelf* pcSelf) = 0;
+    virtual bool IsReached(CPlayer* pcSelf) = 0;
 
     bool  m_bUnk04;                     // +0x04
     int   m_iUnk08;                     // +0x08 1
@@ -31,7 +31,7 @@ class CMentorStopGoal : public CMentorGoal          // 0x24 bytes
 {
 public:
     CMentorStopGoal();                              // 0x47c4d0
-    virtual bool IsReached(CGameSelf* pcSelf);      // 0x47c510
+    virtual bool IsReached(CPlayer* pcSelf);      // 0x47c510
 
     void SetShip(CGameShip* pcShip) { m_pcShip = pcShip; }
     void SetRadius(float fRadius) { m_fRadius = fRadius; }
@@ -50,10 +50,10 @@ class CMentorKillGoal : public CMentorGoal          // 0x14 bytes
 {
 public:
     CMentorKillGoal();                              // 0x47c4f0
-    virtual bool IsReached(CGameSelf* pcSelf);      // 0x47c5a0
+    virtual bool IsReached(CPlayer* pcSelf);      // 0x47c5a0
 
     const char* m_pcName;               // +0x0c the ship's name
-    bool        m_bUnk10;               // +0x10
+    bool        m_bSeen;                // +0x10
 };
 
 // The kinds of lesson, by title.

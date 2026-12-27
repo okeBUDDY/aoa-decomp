@@ -19,6 +19,7 @@ import bisect, glob, json, os, re, struct, subprocess, sys, time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capstone
 import check, link, marks, objdiff
 from coff import Obj
 
@@ -88,16 +89,28 @@ def map_symbols():
             if m: out[m[1]].add(int(m[2], 16))
     return out
 
-def follow(pairs, back, pdb, there, ours):
-    """Adds the objects that no code names, only another object: the entries of the message and event maps."""
+def follow(pairs, back, pdb, there, ours, data, calls, game):
+    """Adds what only another object names: the entries of the message and event maps, the functions that set up variables, and what library functions use."""
     (img, base), (our, ourbase) = there, ours
-    places = sorted(pdb); todo = list(pairs)
+    places = sorted(pdb) + [ourbase + len(our)]; todo = list(pairs); end = next(x for x in pdb if pdb[x][1] == '___xc_z'); code = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32); code.detail = True
+    def values(data, start, a, size):
+        for i in code.disasm(bytes(data[a - start:a - start + size]), a):
+            yield i.mnemonic, i.mnemonic == 'call' or i.mnemonic[0] == 'j', [o.imm if o.type == capstone.x86.X86_OP_IMM else o.mem.disp if o.type == capstone.x86.X86_OP_MEM else 0 for o in i.operands]
     while todo:
         a = todo.pop(); b = pairs[a].most_common(1)[0][0]; n = pdb.get(b)
-        if not n or not re.match(r'\?_?(message|eventsink)(Map|Entries)@', n[1]): continue
-        for at in range(0, places[bisect.bisect(places, b)] - b, 4):
-            x, y = (struct.unpack_from('<I', i, p + at - q)[0] for i, p, q in ((img, a, base), (our, b, ourbase)))
-            if y not in pdb or pdb[y][0] == 'FUNCTION' or not base <= x < base + len(img): continue
+        if not n: continue
+        size = (end if n[1] == '___xc_a' else places[bisect.bisect(places, b)]) - b; found = []
+        if re.match(r'\?_?(message|eventsink)(Map|Entries)@|___xc_a$', n[1]):
+            for at in range(0, size, 4):
+                x, y = (struct.unpack_from('<I', i, p + at - q)[0] for i, p, q in ((img, a, base), (our, b, ourbase)))
+                if y in pdb and (y >= data or n[1] == '___xc_a'): found.append((x, y))
+        elif b < data and b not in game:
+            for (m, jump, xs), (m2, _, ys) in zip(values(img, base, a, size), values(our, ourbase, b, size)):
+                if m != m2 or len(xs) != len(ys): break
+                named = [(x, y) for x, y in zip(xs, ys) if y in pdb and (n[2][:2] == '$E' or pdb[y][1][:4] != '??_7')]; found += named
+                if jump: calls.update(x for x, y in named if y < data)
+        for x, y in found:
+            if not base <= x < base + len(img): continue
             if x not in pairs: todo.append(x)
             pairs[x][y] += 1; back[y][x] += 1
 
@@ -130,15 +143,19 @@ def write_csv(skip=True):
             a, b = (struct.unpack_from('<I', i, x + rva - off - y)[0] - add & 0xffffffff for i, x, y in ((img, orig, base), (our, here, ourbase)))
             if typ == 0x14: a, b = a + orig + rva - off + 4 & 0xffffffff, b + here + rva - off + 4 & 0xffffffff; calls.add(a)
             pairs[a][b] += 1; back[b][a] += 1; users[a].add(os.path.basename(m[4]).lower())
-    follow(pairs, back, pdb, (img, base), (our, ourbase))
+    def header(i, at): return struct.unpack_from('<I', i, struct.unpack_from('<I', i, 60)[0] + at)[0]
+    rdata = ourbase + header(our, 48)               # BaseOfData: code lies in front of it
+    a, b = base + header(img, 40), ourbase + header(our, 40)    # the entry point, which nothing calls
+    calls.add(a); pairs[a][b] += 1; back[b][a] += 1
+    follow(pairs, back, pdb, (img, base), (our, ourbase), rdata, calls, used)
     left, marked = [], {o for l in used.values() for o, _ in l}
     for a, bs in pairs.items():
         b = bs.most_common(1)[0][0]; n = pdb.get(b)
-        if not n or n[0] == 'FLOAT' or a in marked or n[0] == 'STRING' and our[b - ourbase] >= 32: continue
+        if not n or n[0] == 'FLOAT' or a in marked or not n[1] and re.match(r'\$E\d', n[2]) or n[0] == 'STRING' and our[b - ourbase] >= 32: continue
         if len(bs) > 1 or len(back[b]) > 1:
             left.append('  %x %s: %s' % (a, n[1] or n[2], ', '.join('%x' % x for x in list(bs) + list(back[b]))))
             if back[b].most_common(1)[0][0] != a: continue
-        rows[a] = 'library' if a in calls else 'vtable' if n[1].startswith('??_7') else n[0].lower() if n[0] in ('STRING', 'WIDECHAR') else 'global', n[1], '' if n[1] else n[2]
+        rows[a] = 'library' if a in calls or n[0] == 'FUNCTION' or b < rdata else 'vtable' if n[1].startswith('??_7') else n[0].lower() if n[0] in ('STRING', 'WIDECHAR') else 'global', n[1], '' if n[1] else n[2]
     for here, origs in used.items():
         n = pdb.get(here)
         if n and n[1] and len({o for o, _ in origs}) == 1:
@@ -157,16 +174,19 @@ def write_csv(skip=True):
 
 def different():
     """report.json -> different.txt"""
-    files = {a: os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for a, *_ in marks.read(f)}
+    files = {a: os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for a, *_ in marks.read(f) + marks.read_data(f)}
     with open('report.json') as f: rows = [x for x in json.load(f)['data'] if x['matching'] < 1]
-    funcs = 0
+    count = Counter()
     with open('different.txt', 'w') as f:
         for x in sorted(rows, key=lambda x: (x['type'] != 1, files.get(int(x['address'], 16), '~'), int(x['address'], 16))):
             parts = [b for h in x.get('diff') or [] for b in h[1] if 'orig' in b]
+            sides = [[re.sub(r'\$E[\d()]+', '$E', l[1]) for b in parts for l in b[k] or []] for k in ('orig', 'recomp')]
+            if parts and sides[0] == sides[1]: count['numbers'] += 1; continue     # only the compiler's numbers of $E functions
             first = ' | '.join((parts[0][k] or [['', '-']])[0][1].split(' \t')[0] for k in ('orig', 'recomp')) if parts else ''
-            f.write('%s %5.1f%% %s  [%s]  %s\n' % (x['address'], 100 * x['matching'], x['name'], files.get(int(x['address'], 16), 'library or vtable'), first))
-            funcs += x['type'] == 1
-    print('build/reccmp/different.txt: %d functions and %d vtables' % (funcs, len(rows) - funcs))
+            file = files.get(int(x['address'], 16), 'library')
+            f.write('%s %5.1f%% %s  [%s]  %s\n' % (x['address'], 100 * x['matching'], x['name'], file, first))
+            count['vtable' if x['type'] != 1 else 'library' if file == 'library' else 'game'] += 1
+    print('build/reccmp/different.txt: %d functions and %d vtables; %d functions of the libraries; left out %d that differ in the number of a $E function only' % (count['game'], count['vtable'], count['library'], count['numbers']))
 
 def main():
     os.chdir(ROOT); os.makedirs(OUT, exist_ok=True); os.environ.pop('TMPDIR', None)

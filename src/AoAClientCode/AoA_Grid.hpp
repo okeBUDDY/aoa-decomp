@@ -4,7 +4,7 @@
 #define AOA_GRID_HPP
 
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 struct SShipState;
 

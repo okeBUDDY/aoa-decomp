@@ -38,7 +38,7 @@ public:
     // IWinNotify
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x46fa60
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x46faa0
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);          // 0x46fac0
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);  // 0x46fac0
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);          // 0x46f990
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);             // 0x46faf0

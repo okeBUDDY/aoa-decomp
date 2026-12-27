@@ -40,13 +40,13 @@ struct SGfxHit
 {
     SGfxHit()
     {
-        m_pcItem = NULL;
-        m_bUnk04 = false;
+        pcGfxItem = NULL;
+        m_bHasPoint = false;
         m_fDist = 0;
     }
 
-    CGfxItemBase* m_pcItem;     // +0x00
-    bool          m_bUnk04;     // the next three are filled in
+    CGfxItemBase* pcGfxItem;     // +0x00
+    bool          m_bHasPoint;  // the next three are filled in
     float         m_fDist;      // +0x08
     D3DVECTOR     m_vLocalNormal;   // +0x0c in the item's axes
     D3DVECTOR     m_vNormal;    // +0x18
@@ -61,28 +61,28 @@ public:
     bool IsSkipped(DWORD dwId);     // 0x4f8ce0
     bool IsSpheres() const { return m_bSpheres; }
     bool IsList() const { return m_bList; }
-    bool GetUnk02() const { return m_bUnk02; }
-    bool GetUnk0c0() const { return m_bUnk0c0; }
-    bool GetUnk0c1() const { return m_bUnk0c1; }
-    void SetUnk0c0(bool b) { m_bUnk0c0 = b; }
-    void SetUnk0c1(bool b) { m_bUnk0c1 = b; }
+    bool IsEllipsoid() const { return m_bEllipsoid; }
+    bool IsMeshes() const { return m_bMeshes; }
+    bool IsDummies() const { return m_bDummies; }
+    void SetMeshes(bool b) { m_bMeshes = b; }
+    void SetDummies(bool b) { m_bDummies = b; }
 
     bool               m_bSpheres;  // +0x00 the bounding spheres are enough
-    bool               m_bList;     // +0x01 fill in m_cHits
-    bool               m_bUnk02;
+    bool               m_bList;     // +0x01 fill in m_cHitItemList
+    bool               m_bEllipsoid;    // the item's box as an ellipsoid is enough
     float              m_fMaxDist;  // +0x04
     float              m_fRadius;   // +0x08 of the ray
     union
     {
-        DWORD          m_dwUnk0c;
+        DWORD          m_dwKinds;
         struct
         {
-            DWORD      m_bUnk0c0 : 1;
-            DWORD      m_bUnk0c1 : 1;
+            DWORD      m_bMeshes : 1;       // look through the meshes
+            DWORD      m_bDummies : 1;      // and the dummies
         };
     };
-    bool               m_bUnk10;
-    CVarArray<SGfxHit> m_cHits;     // +0x14
+    bool               m_bFirstOnly;    // stop at the first item that is hit
+    CVarArray<SGfxHit> m_cHitItemList;     // +0x14
     CVarArray<DWORD>   m_cSkipIds;  // +0x28
 };
 
@@ -184,7 +184,7 @@ public:
     CStr      m_cText;              // +0x138
     CGfxItemBase* m_pcParent;       // +0x144
     int       m_iItemId;            // +0x148
-    DWORD     m_dwUnk14c;
+    DWORD     m_dwShield;           // +0x14c a shield dummy: its number in DxCapShipMesh
     bool      m_bEnabled;           // +0x150
     bool      m_bVisible;           // +0x151
     bool      m_bSizeOk;            // +0x152

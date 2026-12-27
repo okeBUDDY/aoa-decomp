@@ -1,16 +1,16 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game. Placeholder names except where the header says otherwise.
-#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
-#include "StrParser.hpp"
-#include "Str.hpp"
-#include "WinTypes.hpp"
+#include <memory.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include "Point.hpp"
 #include <ctype.h>
 #include "AoA_GameInfoDisp.hpp"
-#pragma hdrstop
-#include "Point.hpp"
+#include "WinTypes.hpp"
 #include "Dx7Api.hpp"
 #include "DataFile.hpp"
-#line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
+#pragma hdrstop
+#include "StrParser.hpp"
+#include "Str.hpp"
+#line 13 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
 
 // FUNCTION: AOA_2_8_0 0x410b20
 // ??0CGameInfoDisp@@QAE@XZ
@@ -99,7 +99,7 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcList.SetSize(69, 10);
     m_rcListStart = m_rcList;
     for (unsigned int i = 0; i < m_cPages.GetCount(); i++)
-        m_cPages[i].SetRect((RECT*)&m_rcPage);
+        m_cPages[i].SetRect(&m_rcPage);
 
     m_rcTopLeft.SetPos(0, 0);
     m_rcTopLeft.SetSize(100, 22);
@@ -111,7 +111,7 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
     SRect& rrcCorner = m_rcBottomRight;
     rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(), 6);
 
-    m_cPageList.SetRect((RECT*)&m_rcList);
+    m_cPageList.SetRect(&m_rcList);
     m_cPageList.AddItem(cePageNotes, m_rcList.GetHeight(), "Notes");
     m_cPageList.AddItem(cePageTutorial, m_rcList.GetHeight(), "Tutorial");
     m_cPageList.AddItem(cePageContact, m_rcList.GetHeight(), "Contact Info");
@@ -150,19 +150,19 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
             CGfxWinTable& rcPage = m_cPages.GetList()[i];
             rcPage.SetSize(m_rcPage.GetWidth(), m_rcPage.GetHeight(), true);
             rcPage.SetColumnWidth(0, rcPage.m_rcClient.GetWidth());
-            rcPage.m_cSlider.SetRect((RECT*)&m_rcScroll);
+            rcPage.m_cSlider.SetRect(&m_rcScroll);
         }
     }
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x411730
-// ?Unknown4@CGameInfoDisp@@UAE_NXZ
-bool CGameInfoDisp::Unknown4()
+// ?DrawBackground@CGameInfoDisp@@UAE_NXZ
+bool CGameInfoDisp::DrawBackground()
 {
     CDxSurface* pcSurface = m_pcSurface;
     pcSurface->FillArea(0);
-    pcSurface->BlendRect((RECT*)&m_rcGround, 0x101010);
+    pcSurface->BlendRect(&m_rcGround, 0x101010);
 
     int iBottom = -m_rcBottomLeft.GetHeight() + m_rcWin.GetHeight();
     DrawPart(pcSurface, 0, 0, m_rcTopLeft);
@@ -214,7 +214,7 @@ bool CGameInfoDisp::ClearDirty()
             SetBkMode(hDC, TRANSPARENT);
             CGdiText cText;
             cText.m_hDC = hDC;
-            CGfx50a250* pcFont = GetFont();
+            CGdiFont* pcFont = GetFont();
             cText.m_pcDefFont = pcFont;
             cText.SetFont(GetFont());
             cText.SetColor(0xffff6d28);
@@ -227,7 +227,7 @@ bool CGameInfoDisp::ClearDirty()
     return true;
 }
 
-void CGameInfoDisp::Unknown28()
+void CGameInfoDisp::ScrollUp()
 {
 }
 
@@ -239,8 +239,8 @@ void CGameInfoDisp::OnDown(unsigned long dwTag, SDropItem* pcItem)
 }
 
 // FUNCTION: AOA_2_8_0 0x411c50
-// ?OnDrawHover@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?OnDrawHover@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
     {
@@ -257,8 +257,8 @@ void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinP
 }
 
 // FUNCTION: AOA_2_8_0 0x411ea0
-// ?OnDrawDown@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?OnDrawDown@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
     {
@@ -275,8 +275,8 @@ void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPa
 }
 
 // FUNCTION: AOA_2_8_0 0x4120f0
-// ?OnDrawUp@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?OnDrawUp@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
     {
@@ -293,15 +293,15 @@ void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart
 }
 
 // These three are folded with 0x53b940.
-void CGameInfoDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+void CGameInfoDisp::OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
 }
 
-void CGameInfoDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+void CGameInfoDisp::OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
 }
 
-void CGameInfoDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+void CGameInfoDisp::OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
 }
 
@@ -388,27 +388,27 @@ void CGameInfoDisp::SetPageText(const char* pcText, int iPage)
 }
 
 // FUNCTION: AOA_2_8_0 0x412870
-// ?Unknown29@CGameInfoDisp@@UAEXXZ
-void CGameInfoDisp::Unknown29()
+// ?ScrollDown@CGameInfoDisp@@UAEXXZ
+void CGameInfoDisp::ScrollDown()
 {
     if (m_iPage >= 0)
-        m_cPages[m_iPage].Unknown29();
+        m_cPages[m_iPage].ScrollDown();
 }
 
 // FUNCTION: AOA_2_8_0 0x4128a0
-// ?Unknown30@CGameInfoDisp@@UAEXXZ
-void CGameInfoDisp::Unknown30()
+// ?ScrollToTop@CGameInfoDisp@@UAEXXZ
+void CGameInfoDisp::ScrollToTop()
 {
     if (m_iPage >= 0)
-        m_cPages[m_iPage].Unknown30();
+        m_cPages[m_iPage].ScrollToTop();
 }
 
 // FUNCTION: AOA_2_8_0 0x4128d0
-// ?Unknown31@CGameInfoDisp@@UAEXXZ
-void CGameInfoDisp::Unknown31()
+// ?ScrollToEnd@CGameInfoDisp@@UAEXXZ
+void CGameInfoDisp::ScrollToEnd()
 {
     if (m_iPage >= 0)
-        m_cPages[m_iPage].Unknown31();
+        m_cPages[m_iPage].ScrollToEnd();
 }
 
 // FUNCTION: AOA_2_8_0 0x4126d0

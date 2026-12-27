@@ -32,8 +32,8 @@ enum
     CTRLTEXT_KEY   = 0xfa00
 };
 
-// A button with a frame and a text: the groups above the table and the two actions.
-struct SCtrlBtn                                     // 0x14 bytes
+// A button with a frame and a text for one of the groups above the table.
+struct SCtrlGroupBtn                                // 0x14 bytes
 {
     int      m_iBlock;                  // +0x00
     int      m_iLine;                   // +0x04
@@ -56,6 +56,17 @@ struct SCtrlRowBtn                                  // 0x10 bytes
     int      m_iIcon;                   // +0x04
     int      m_iIndex;                  // +0x08 CTRLROW_*
     CWinBtn* m_pcBtn;                   // +0x0c
+};
+
+// The same for the two actions below it. A type of its own: the exe has the
+// functions of its list behind those of SCtrlRowBtn's.
+struct SCtrlActionBtn                               // 0x14 bytes
+{
+    int      m_iBlock;                  // +0x00
+    int      m_iLine;                   // +0x04
+    int      m_iUnk08;                  // +0x08 not used
+    int      m_iWidth;                  // +0x0c
+    CWinBtn* m_pcBtn;                   // +0x10
 };
 
 // VTABLE: AOA_2_8_0 0x59565c IWinNotify
@@ -95,7 +106,7 @@ public:
     // IWinNotify
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x4631b0
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x4632a0
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);          // 0x462b20
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);  // 0x462b20
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);          // 0x462810
 
     void Setup(CDx3DSurface* pc3D);                 // 0x4639a0
@@ -106,7 +117,7 @@ public:
     void UnmapKey(int iRow);                        // 0x4650b0
     void RestoreKey(int iRow);                      // 0x465200
     void Layout();                                  // 0x4653a0
-    void UpdateTables(int iArg);                    // 0x465560
+    void UpdateTables(CDx7Api::SView* pView);       // 0x465560
     void Draw(IDirect3DDevice7* piDevice, bool bScene);         // 0x465a10
     void Unknown465b80(int iArg) {}                 // 0x465b80
 
@@ -140,11 +151,11 @@ public:
     SWinColor     m_sWarnColor;         // +0xa00
     bool          m_bShowHint;          // +0xa04
     int           m_iHintRow;           // +0xa08 the last row of m_cStatus
-    CVarArray<SCtrlBtn>    m_cGroups;   // +0xa0c
+    CVarArray<SCtrlGroupBtn>  m_cGroups;    // +0xa0c
     int           m_iGroup;             // +0xa20 the one on show
-    CVarArray<SCtrlRowBtn> m_cRowBtns;  // +0xa24
+    CVarArray<SCtrlRowBtn>    m_cRowBtns;   // +0xa24
     CDxFVFBlock   m_cBtnBlock;          // +0xa38
-    CVarArray<SCtrlBtn>    m_cActions;  // +0xae0
+    CVarArray<SCtrlActionBtn> m_cActions;   // +0xae0
 };
 
 #endif

@@ -150,17 +150,17 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     m_fDrawnWidth = m_sSize.m_fWidth;
     m_fDrawnHeight = m_sSize.m_fHeight;
     float fSize = m_sSize.m_fWidth > m_sSize.m_fHeight ? m_sSize.m_fWidth : m_sSize.m_fHeight;
-    float fScreenSize = fSize * psView->m_fUnk98 / m_fDist;
+    float fScreenSize = fSize * psView->m_fViewDist / m_fDist;
     if (fScreenSize < m_fMinSize)
     {
-        m_fDrawnWidth = m_sSize.m_fWidth * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
-        m_fDrawnHeight = m_sSize.m_fHeight * m_fMinSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnWidth = m_sSize.m_fWidth * m_fMinSize / fSize * m_fDist / psView->m_fViewDist;
+        m_fDrawnHeight = m_sSize.m_fHeight * m_fMinSize / fSize * m_fDist / psView->m_fViewDist;
         fSize = m_fMinSize;
     }
     else if (fScreenSize > m_fMaxSize)
     {
-        m_fDrawnWidth = m_sSize.m_fWidth * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
-        m_fDrawnHeight = m_sSize.m_fHeight * m_fMaxSize / fSize * m_fDist / psView->m_fUnk98;
+        m_fDrawnWidth = m_sSize.m_fWidth * m_fMaxSize / fSize * m_fDist / psView->m_fViewDist;
+        m_fDrawnHeight = m_sSize.m_fHeight * m_fMaxSize / fSize * m_fDist / psView->m_fViewDist;
         fSize = m_fMaxSize;
     }
 

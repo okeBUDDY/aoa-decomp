@@ -4,6 +4,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "CtrlCfgWin.hpp"
+#include "KeyActions.hpp"
 #include "AoAScene.h"
 #include "DxSurface.hpp"
 #include "GameWndMgr.hpp"
@@ -53,13 +54,13 @@ CCtrlCfgWin::CCtrlCfgWin()
     m_cEdit.Show(false);
     m_cEdit.m_bReadOnly = true;
     m_cEdit.AddListener(this, this);
-    m_cEdit.m_bUnk218 = true;
+    m_cEdit.m_bHidesUnfocused = true;
     m_cEdit.SetMargins(6, 3, 0, 0);
-    CVarArray<SCtrlBtn>& rcActions = m_cActions;
+    CVarArray<SCtrlActionBtn>& rcActions = m_cActions;
     rcActions.SetSize(CTRLACTION_COUNT);
     for (unsigned int i = 0; i < rcActions.GetCount(); i++)
     {
-        SCtrlBtn* psBtn = &m_cActions[i];
+        SCtrlActionBtn* psBtn = &m_cActions[i];
         psBtn->m_pcBtn = new CWinBtn(NULL);
         psBtn->m_pcBtn->SetTag(CTRLBTN_ACTION | i);
         AddChild(psBtn->m_pcBtn, true);
@@ -83,7 +84,7 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn)
     if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_GROUP)
     {
         int iBtn = pcRef->m_dwTag & 0xffff;
-        SCtrlBtn* psBtn = &m_cGroups[iBtn];
+        SCtrlGroupBtn* psBtn = &m_cGroups[iBtn];
         SWinColor sColor;
         if (bOn)
         {
@@ -99,7 +100,7 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn)
     }
     else if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_ACTION)
     {
-        SCtrlBtn* psBtn = &m_cActions[pcRef->m_dwTag & 0xffff];
+        SCtrlActionBtn* psBtn = &m_cActions[pcRef->m_dwTag & 0xffff];
         if (bOn)
         {
             m_cBlock.SetColor(psBtn->m_iBlock, &SWinColor(0, 0xff, 0));
@@ -166,8 +167,8 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn)
 }
 
 // FUNCTION: AOA_2_8_0 0x462b20
-// ?OnWinShown@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
-void CCtrlCfgWin::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
+void CCtrlCfgWin::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId())
     {
@@ -188,7 +189,7 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         if (!bDown)
             return;
         int iBtn = pcBtn->GetTag() & 0xffff;
-        SCtrlBtn* psBtn = &m_cGroups[iBtn];
+        SCtrlGroupBtn* psBtn = &m_cGroups[iBtn];
         if (iBtn == m_iGroup)
             return;
         SRect sLeft, sTop, sRight, sBottom;
@@ -224,7 +225,7 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     else if ((pcBtn->GetTag() & CTRLBTN_KIND) == CTRLBTN_ACTION)
     {
         int iBtn = pcBtn->GetTag() & 0xffff;
-        SCtrlBtn* psBtn = &m_cActions[iBtn];
+        SCtrlActionBtn* psBtn = &m_cActions[iBtn];
         if (iBtn == CTRLACTION_SAVE)
         {
             if (bDown)
@@ -289,7 +290,7 @@ void CCtrlCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
         Layout();
     else if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_GROUP)
     {
-        SCtrlBtn* psBtn = &m_cGroups[pcRef->m_dwTag & 0xffff];
+        SCtrlGroupBtn* psBtn = &m_cGroups[pcRef->m_dwTag & 0xffff];
         m_cBlock.SetFrame(psBtn->m_iBlock, psScreen, &SWinPoint(6, 6));
         SRect sText;
         sText.SetPosSize(psScreen->left, psScreen->top + 6, psScreen->GetWidth() - 6, 17);
@@ -329,7 +330,7 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
     if (CGfxWin::OnKey(pcKeyMgr))
         return true;
     bool bUsed = false;
-    if (pcKeyMgr->m_bUnk1150)
+    if (pcKeyMgr->m_bKeyDown)
     {
         if (m_cEdit.m_bVisible)
         {
@@ -355,7 +356,7 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
 void CCtrlCfgWin::OnEnter(int iId, CStr* pcText)
 {
     CKeyInfo cKey(0);
-    if (m_pcKeyMgr->ParseKey(pcText, &cKey))
+    if (m_pcKeyMgr->TextToKey(pcText, &cKey))
     {
         m_pcKeyMgr->BindKey(m_cEdit.GetTag(), &cKey);
         CVarArray<CKeyInfo*> cSame(true);
@@ -528,7 +529,7 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     m_cBlock.SetColor(iBlock, &SWinColor(0x5a, 0x5a, 0x5a));
 
     SRect sMiddle;
-    SCtrlBtn* psBtn = &m_cActions[CTRLACTION_DEFAULTS];
+    SCtrlActionBtn* psBtn = &m_cActions[CTRLACTION_DEFAULTS];
     psBtn->m_iBlock = m_cBlock.AddFrame(3, 0);
     sMiddle.SetPosSize(0x5c, 0x26, 31, 31);
     sLeft.SetPosSize(0x3c, 0x26, 9, 31);
@@ -620,18 +621,18 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
         &sLeft, &sRight, 128, 128);
     Layout();
 
-    AddGroup("Movement", 1);
-    AddGroup("Weapons", 0x10);
-    AddGroup("Targetting", 4);
-    AddGroup("Communication", 8);
-    AddGroup("Other", 0x22);
+    AddGroup("Movement", KEYGROUP_MOVEMENT);
+    AddGroup("Weapons", KEYGROUP_WEAPONS);
+    AddGroup("Targetting", KEYGROUP_TARGETING);
+    AddGroup("Communication", KEYGROUP_COMM);
+    AddGroup("Other", KEYGROUP_DISPLAY | KEYGROUP_OTHER);
     m_cBlock.BringToFront(m_cGroups[0].m_iBlock);
 
     CKeyMgr* pcKeyMgr = g_pcScene->m_pcKeyMgr;
 #line 1227
     AOA_ASSERT(pcKeyMgr);
     m_pcKeyMgr = pcKeyMgr;
-    pcKeyMgr->AddView((CClassView*)(CKeyView*)this);
+    pcKeyMgr->AddView(this);
     pcKeyMgr->ShowGroup(1);
 
     m_cRowBtns.SetSize(CTRLROW_COUNT);
@@ -659,7 +660,7 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
     for (unsigned int i = 0; i < m_cGroups.GetCount(); i++)
         iX += m_cGroups[i].m_iWidth - 5;
     int iBtn = m_cGroups.Add(1, NULL);
-    SCtrlBtn* psBtn = &m_cGroups[iBtn];
+    SCtrlGroupBtn* psBtn = &m_cGroups[iBtn];
     psBtn->m_iGroup = iGroup;
     psBtn->m_iBlock = m_cBlock.AddFrame(4, 0);
     SWinColor sColor(0xd2, 0xb1, 0x8f);
@@ -880,11 +881,11 @@ void CCtrlCfgWin::Layout()
 }
 
 // FUNCTION: AOA_2_8_0 0x465560
-// ?UpdateTables@CCtrlCfgWin@@QAEXH@Z
-void CCtrlCfgWin::UpdateTables(int iArg)
+// ?UpdateTables@CCtrlCfgWin@@QAEXPAUSView@CDx7Api@@@Z
+void CCtrlCfgWin::UpdateTables(CDx7Api::SView* pView)
 {
-    ((CGfxWin*)&m_cKeys)->Update();
-    ((CGfxWin*)&m_cStatus)->Update();
+    m_cKeys.Update();
+    m_cStatus.Update();
 }
 
 // FUNCTION: AOA_2_8_0 0x465590
@@ -1020,7 +1021,7 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
         return;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -1033,14 +1034,14 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextureID, 0, 0);
     if (bScene)
         piDevice->BeginScene();
     m_cBlock.Draw(piDevice);
     m_cText.Draw(piDevice);
-    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextureID, 0, 0);
     m_cEdit.Draw(piDevice);
-    g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextureID, 0, 0);
     m_cBtnBlock.Draw(piDevice);
     if (bScene)
         piDevice->EndScene();
@@ -1049,9 +1050,9 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 // TEMPLATE: AOA_2_8_0 0x465b90
 // ?Add@?$CVarArray@USCtrlRowBtn@@@@QAEIIPBUSCtrlRowBtn@@@Z
 // TEMPLATE: AOA_2_8_0 0x465d00
-// ?Remove@?$CVarArray@USCtrlBtn@@@@QAEXJJ@Z
+// ?Remove@?$CVarArray@USCtrlActionBtn@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x465df0
-// ?Add@?$CVarArray@USCtrlBtn@@@@QAEIIPBUSCtrlBtn@@@Z
+// ?Add@?$CVarArray@USCtrlActionBtn@@@@QAEIIPBUSCtrlActionBtn@@@Z
 
 // emitted here from headers
 // TEMPLATE: AOA_2_8_0 0x443260

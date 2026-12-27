@@ -17,9 +17,9 @@ class CDataStream;
 struct SMissionMember
 {
     CStr m_cName;                               // +0x00
-    CStr m_cUnk0c;                              // +0x0c
-    CStr m_cUnk18;                              // +0x18
-    CStr m_cUnk24;                              // +0x24
+    CStr m_cSquad;                              // +0x0c
+    CStr m_cVessel;                             // +0x18
+    CStr m_cShipName;                           // +0x24
 };
 
 struct SMissionGroup;
@@ -42,7 +42,7 @@ struct SMissionGoal
 };
 
 // A point that a group flies to (0x3c bytes).
-struct SMissionUnk94
+struct SMissionWaypoint
 {
     CStr  m_cName;                              // +0x00
     CStr  m_cUnk0c;                             // +0x0c
@@ -51,7 +51,7 @@ struct SMissionUnk94
     DWORD m_dwZ;                                // +0x20
     DWORD m_dwUnk24;                            // +0x24
     DWORD m_dwSpeed;                            // +0x28 0: as fast as it can
-    DWORD m_dwUnk2c;                            // +0x2c
+    DWORD m_dwStop;                             // +0x2c 0: it flies on without slowing down
     DWORD m_dwUnk30;                            // +0x30 these three are not in the file
     float m_fSwitchDist;                        // +0x34 how near the ship has to come (placeholder name)
     float m_fLastDist;                          // +0x38
@@ -76,7 +76,7 @@ struct SMissionGroup
     CStr                     m_cUnk60;          // +0x60
     CVarArray<SMissionMember> m_cMembers;       // +0x6c who flies in it
     CVarArray<SMissionGoal>  m_cGoals;          // +0x80
-    CVarArray<SMissionUnk94> m_cUnk94;          // +0x94
+    CVarArray<SMissionWaypoint> m_cWaypoints;   // +0x94
     CVarArray<CGameShip*>    m_cShips;          // +0xa8
     CGameShip*               m_pcLeader;        // +0xbc (placeholder name)
 };

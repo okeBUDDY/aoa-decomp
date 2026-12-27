@@ -4,7 +4,7 @@
 #ifndef SHIPSYSVIEW_HPP
 #define SHIPSYSVIEW_HPP
 
-#include "LinkedView.hpp"
+#include "ClassLinker.hpp"
 #include "AoA_ShipSystem.hpp"
 
 // A view on a ship system.

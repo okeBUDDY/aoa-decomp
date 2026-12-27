@@ -6,10 +6,11 @@
 #include "GfxWinBase.hpp"
 #include "AoAGame.h"
 #include "GameView.hpp"
+#include "GunSystemData.hpp"
 #include "ShipSysView.hpp"
 #pragma hdrstop
 #include "ShipSysBar.hpp"
-#line 13 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
+#line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
 
 // FUNCTION: AOA_2_8_0 0x4284e0
 // ??0CShipSysBar@@QAE@XZ
@@ -36,7 +37,7 @@ void CShipSysBar::Setup()
     m_fMin = 0;
     m_fMax = 100.0f;
     memset(&m_sState, 0, sizeof(m_sState));
-    SetUnk5(true, false);
+    SetSizable(true, false);
     m_uDivWidth = 5;
     SetOffset(2, 0);
     SetBorder(4, 1, NULL);
@@ -107,7 +108,7 @@ void CShipSysBar::InitDividers()
             break;
         }
         m_cDividerList[i] = pcDivider;
-        pcDivider->SetUnk5(true, false);
+        pcDivider->SetSizable(true, false);
         AddChild(pcDivider, false);
         cName.Format("Div %d", i);
         pcDivider->SetText(cName);
@@ -151,7 +152,7 @@ void CShipSysBar::OnState(SShipSystemState* psState)
 {
     if (!m_bVisible)
         return;
-    int iPos = ToPos(psState->m_f70);
+    int iPos = ToPos(psState->m_fCapacity);
     if (m_cPos[ceDivMax] != iPos)
     {
         m_cDividerList[ceDivMax]->SetScreenPos(iPos, 0, true);
@@ -160,19 +161,19 @@ void CShipSysBar::OnState(SShipSystemState* psState)
         m_cDividerList[ceDivLevel]->SetMaxX(iPos);
     }
     // what the power bar still has to give limits the power for this one
-    float fSpare = m_pcPowerBar->m_sState.m_f74 - m_pcPowerBar->m_sState.m_f80;
+    float fSpare = m_pcPowerBar->m_sState.m_fMaxRate - m_pcPowerBar->m_sState.m_fDrawnPower;
     if (fSpare < 0)
         fSpare = 0;
-    float fMore = psState->m_f80 - m_sState.m_f80;
+    float fMore = psState->m_fDrawnPower - m_sState.m_fDrawnPower;
     if (fMore > fSpare)
         fMore = fSpare;
-    psState->m_f80 = fMore + m_sState.m_f80;
-    float fLimit = psState->m_f80 + fSpare;
-    if (fLimit > psState->m_f70)
-        fLimit = psState->m_f70;
+    psState->m_fDrawnPower = fMore + m_sState.m_fDrawnPower;
+    float fLimit = psState->m_fDrawnPower + fSpare;
+    if (fLimit > psState->m_fCapacity)
+        fLimit = psState->m_fCapacity;
     m_cDividerList[ceDivPower]->SetMaxX(ToPos(fLimit));
 
-    iPos = ToPos(psState->m_f78);
+    iPos = ToPos(psState->m_fMinPower);
     if (m_cPos[ceDivMin] != iPos)
     {
         m_cDividerList[ceDivMin]->SetScreenPos(iPos, 0, true);
@@ -183,14 +184,14 @@ void CShipSysBar::OnState(SShipSystemState* psState)
 
     int iWant = -1;
     bool bRedrawWant = true;
-    iPos = ToPos(psState->m_f7c);
+    iPos = ToPos(psState->m_fWantedPower);
     if (m_cPos[ceDivWant] != iPos)
     {
         iWant = iPos;
         m_cPos[ceDivWant] = iPos;
     }
     bool bRedraw = true;
-    iPos = ToPos(psState->m_f80);
+    iPos = ToPos(psState->m_fDrawnPower);
     if (iWant >= 0 && m_cPos[ceDivWant] < iPos)
     {
         iPos = m_cPos[ceDivWant];
@@ -209,7 +210,7 @@ void CShipSysBar::OnState(SShipSystemState* psState)
     if (iWant >= 0)
         m_cDividerList[ceDivWant]->SetScreenPos(iWant, 0, bRedrawWant);
 
-    iPos = ToPos(psState->m_f84);
+    iPos = ToPos(psState->m_fEnergy);
     if (m_cPos[ceDivLevel] != iPos)
     {
         m_cPos[ceDivLevel] = iPos;
@@ -220,10 +221,10 @@ void CShipSysBar::OnState(SShipSystemState* psState)
 }
 
 // FUNCTION: AOA_2_8_0 0x4295b0
-// ?Unknown4@CShipSysBar@@UAE_NXZ
-bool CShipSysBar::Unknown4()
+// ?DrawBackground@CShipSysBar@@UAE_NXZ
+bool CShipSysBar::DrawBackground()
 {
-    if (m_sUnk84.m_bOn)
+    if (m_sBorder.m_bOn)
     {
         // a border with its corners cut off
         int iX = m_rcFrame.left;
@@ -243,7 +244,7 @@ bool CShipSysBar::Unknown4()
         m_pcSurface->DrawHLineRGBA(iX + 2, iY, iWidth - 4, m_cColors[1].GetARGB());
         m_pcSurface->DrawHLineRGBA(iX + 2, m_rcFrame.bottom, iWidth - 4, m_cColors[1].GetARGB());
     }
-    m_pcSurface->BlendRect((RECT*)&m_rcClient, m_cColors[0].GetARGB());
+    m_pcSurface->BlendRect(&m_rcClient, m_cColors[0].GetARGB());
     return true;
 }
 
@@ -281,7 +282,7 @@ bool CShipSysBar::ClearDirty()
         sRect.SetPos(iX, m_rcClient.top + 2);
         sRect.SetSize(m_cPos[ceDivPower] - m_cPos[ceDivMin], iHeight + 4);
         if (ClipRect(&sRect))
-            m_pcSurface->BlendRect((RECT*)&sRect, m_cColors[13].GetARGB());
+            m_pcSurface->BlendRect(&sRect, m_cColors[13].GetARGB());
         iY = m_rcClient.top + 3;
         iLen = m_cPos[ceDivPower] - m_cPos[ceDivMin];
         if (ClipLine(iX, iLen))
@@ -296,15 +297,15 @@ bool CShipSysBar::ClearDirty()
         sRect.SetPos(m_cPos[ceDivPower] + m_rcClient.left, iY);
         sRect.SetSize(m_cPos[ceDivWant] - m_cPos[ceDivPower], iHeight);
         if (ClipRect(&sRect))
-            m_pcSurface->BlendRect((RECT*)&sRect, m_cColors[11].GetARGB());
+            m_pcSurface->BlendRect(&sRect, m_cColors[11].GetARGB());
         sRect.SetPos(m_cPos[ceDivWant] + m_rcClient.left, iY);
         sRect.SetSize(m_cPos[ceDivMax] - m_cPos[ceDivWant] + 3, iHeight);
         if (ClipRect(&sRect))
-            m_pcSurface->BlendRect((RECT*)&sRect, m_cColors[12].GetARGB());
+            m_pcSurface->BlendRect(&sRect, m_cColors[12].GetARGB());
         sRect.SetPos(m_cPos[ceDivMax] + m_rcClient.left + 2, m_rcClient.top);
         sRect.SetSize(m_rcClient.right - m_cPos[ceDivMax] - 1, InnerHeight());
         if (ClipRect(&sRect))
-            m_pcSurface->BlendRect((RECT*)&sRect, m_cColors[0].GetARGB());
+            m_pcSurface->BlendRect(&sRect, m_cColors[0].GetARGB());
 
         // the level
         iY++;
@@ -323,14 +324,14 @@ bool CShipSysBar::ClearDirty()
         if (m_cPos[ceDivLevel] <= m_cPos[ceDivPower])
             sRect.right = m_cPos[ceDivLevel] + m_rcClient.left;
         if (ClipRect(&sRect))
-            m_pcSurface->DrawGradient((RECT*)&sRect, m_cColors[4], m_cColors[5], (RECT*)&sAll);
+            m_pcSurface->DrawGradient(&sRect, m_cColors[4], m_cColors[5], &sAll);
         if (m_cPos[ceDivLevel] > m_cPos[ceDivPower])
         {
             sAll.Set(m_cPos[ceDivPower] + m_rcClient.left, iY, m_cPos[ceDivMax] + m_rcClient.left, iHeight + iY - 1);
             sRect = sAll;
             sRect.right = m_rcClient.left + m_cPos[ceDivLevel];
             if (ClipRect(&sRect))
-                m_pcSurface->DrawGradient((RECT*)&sRect, m_cColors[6], m_cColors[7], (RECT*)&sAll);
+                m_pcSurface->DrawGradient(&sRect, m_cColors[6], m_cColors[7], &sAll);
         }
         iX = m_cPos[ceDivLevel] + m_rcClient.left;
         if (IsInside(iX))
@@ -372,24 +373,24 @@ bool CShipSysBar::SetSize(int iWidth, int iHeight, bool bRedraw)
 
 #line 542
 // FUNCTION: AOA_2_8_0 0x42a2a0
-// ?Unknown17@CShipSysBar@@UAEXPAVCGfxWinBase@@HH@Z
-void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
+// ?OnChildMoved@CShipSysBar@@UAEXPAVCGfxWinBase@@HH@Z
+void CShipSysBar::OnChildMoved(CGfxWinBase* pcChild, int iX, int iY)
 {
     if (!iX)
         return;
     if (pcChild == m_cDividerList[ceDivWant])
     {
         float fValue = ToValue(m_cDividerList[ceDivWant]->GetX());
-        if (fValue < m_sState.m_f78)
-            fValue = m_sState.m_f78;
-        GetLinkToBase()->m_f7c = fValue;
+        if (fValue < m_sState.m_fMinPower)
+            fValue = m_sState.m_fMinPower;
+        GetLinkToBase()->m_fWantedPower = fValue;
     }
     else if (pcChild == m_cDividerList[ceDivPower])
     {
         float fValue = ToValue(m_cDividerList[ceDivPower]->GetX());
-        if (fValue < m_sState.m_f78)
-            fValue = m_sState.m_f78;
-        GetLinkToBase()->m_f80 = fValue;
+        if (fValue < m_sState.m_fMinPower)
+            fValue = m_sState.m_fMinPower;
+        GetLinkToBase()->m_fDrawnPower = fValue;
     }
     else
     {
@@ -407,7 +408,7 @@ CBarDivider::CBarDivider()
     m_bRedrawOnFocus = false;
     m_bUnk4b6 = false;
     Show();
-    SetUnk4(false, true);
+    SetKeepIn(false, true);
     m_bCanFocus = true;
 }
 
@@ -465,9 +466,9 @@ bool CBarDivider::ClearDirty()
 // VTABLE: AOA_2_8_0 0x594be8
 // class CPtrDNode<CBarDivider>
 // SYNTHETIC: AOA_2_8_0 0x42b460
-// ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@VCShipSystem@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x594bf0
-// class CPtrDNode<CClassViewOf<CShipSystem>>
+// class CPtrDNode<CLinkedView<CShipSystem>>
 // SYNTHETIC: AOA_2_8_0 0x42b7f0
 // ??_GCShipSysView@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x42b810
@@ -475,7 +476,7 @@ bool CBarDivider::ClearDirty()
 // TEMPLATE: AOA_2_8_0 0x42b6b0
 // ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
 // TEMPLATE: AOA_2_8_0 0x42b280
-// ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@VCShipSystem@@@@@@PAV?$CLinkedView@VCShipSystem@@@@ABK_N@Z
 
 // emitted here from headers
 // SYNTHETIC: AOA_2_8_0 0x42b7e0

@@ -1,5 +1,5 @@
-// CClientCommF88: packs and unpacks position updates (0x495ec0-0x4984ad). Its log
-// text calls it CSystemPacker; the original file name is not known.
+// CSystemPacker: packs and unpacks position updates (0x495ec0-0x4984ad). The
+// original file name is not known.
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -22,16 +22,16 @@ void SNetFireState::Reset()
 }
 
 // FUNCTION: AOA_2_8_0 0x495ee0
-// ??0CClientCommF88@@QAE@XZ
-CClientCommF88::CClientCommF88()
+// ??0CSystemPacker@@QAE@XZ
+CSystemPacker::CSystemPacker()
 {
     m_dwSize = 5000;
     m_pdwBuffer = new DWORD[5000];
 }
 
 // FUNCTION: AOA_2_8_0 0x495f00
-// ??1CClientCommF88@@QAE@XZ
-CClientCommF88::~CClientCommF88()
+// ??1CSystemPacker@@QAE@XZ
+CSystemPacker::~CSystemPacker()
 {
     delete[] m_pdwBuffer;
 }
@@ -66,14 +66,14 @@ static inline bool IsDue(int i)
     }
 
 // FUNCTION: AOA_2_8_0 0x495f10
-// ?Encode@CClientCommF88@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
-void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psData, SNetFireState* psFire)
+// ?PackSystemInfo@CSystemPacker@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
+void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psSU, SNetFireState* psFire)
 {
-    if (!pbOut || !pdwLen || !pdwFlags || !psData || !psFire || !psFire->m_pdwIntervals || !psData->m_psStats)
+    if (!pbOut || !pdwLen || !pdwFlags || !psSU || !psFire || !psFire->m_pdwIntervals || !psSU->m_psStats)
         return;
     BYTE* pbStart = pbOut;
-    SShipState* psState = psData->m_psState;
-    CGameShip* pcShip = psData->m_pcShip;
+    SShipState* psState = psSU->m_psState;
+    CGameShip* pcShip = psSU->m_pcShip;
     *pdwLen = 0;
     g_psSent = psFire;
     g_pdwIntervals = psFire->m_pdwIntervals;
@@ -112,9 +112,9 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
         }
         if (IsDue(UPDATE_VELOCITY))
         {
-            iX = (int)psState->m_vUnk054.x - g_psSent->m_sVelocity.x;
-            iY = (int)psState->m_vUnk054.y - g_psSent->m_sVelocity.y;
-            iZ = (int)psState->m_vUnk054.z - g_psSent->m_sVelocity.z;
+            iX = (int)psState->m_vVelocity.x - g_psSent->m_sVelocity.x;
+            iY = (int)psState->m_vVelocity.y - g_psSent->m_sVelocity.y;
+            iZ = (int)psState->m_vVelocity.z - g_psSent->m_sVelocity.z;
             uX = iX > 0 ? iX : -iX;
             uY = iY > 0 ? iY : -iY;
             uZ = iZ > 0 ? iZ : -iZ;
@@ -144,22 +144,22 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
             {
                 *pdwFlags |= 0x1;
                 g_psSent->m_adwSent[UPDATE_VELOCITY]--;
-                *(float*)pbOut = psState->m_vUnk054.x;
+                *(float*)pbOut = psState->m_vVelocity.x;
                 pbOut += 4;
-                *(float*)pbOut = psState->m_vUnk054.y;
+                *(float*)pbOut = psState->m_vVelocity.y;
                 pbOut += 4;
-                *(float*)pbOut = psState->m_vUnk054.z;
+                *(float*)pbOut = psState->m_vVelocity.z;
                 pbOut += 4;
             }
-            g_psSent->m_sVelocity.x = (int)psState->m_vUnk054.x;
-            g_psSent->m_sVelocity.y = (int)psState->m_vUnk054.y;
-            g_psSent->m_sVelocity.z = (int)psState->m_vUnk054.z;
+            g_psSent->m_sVelocity.x = (int)psState->m_vVelocity.x;
+            g_psSent->m_sVelocity.y = (int)psState->m_vVelocity.y;
+            g_psSent->m_sVelocity.z = (int)psState->m_vVelocity.z;
         }
-        if (IsDue(UPDATE_UNKE8))
+        if (IsDue(UPDATE_WANT_VELOCITY))
         {
-            iX = (int)psState->m_vUnk0e8.x - g_psSent->m_sUnk0e8.x;
-            iY = (int)psState->m_vUnk0e8.y - g_psSent->m_sUnk0e8.y;
-            iZ = (int)psState->m_vUnk0e8.z - g_psSent->m_sUnk0e8.z;
+            iX = (int)psState->m_vWantVelocity.x - g_psSent->m_sWantVelocity.x;
+            iY = (int)psState->m_vWantVelocity.y - g_psSent->m_sWantVelocity.y;
+            iZ = (int)psState->m_vWantVelocity.z - g_psSent->m_sWantVelocity.z;
             if (iX || iY || iZ || bFull)
             {
                 uX = iX > 0 ? iX : -iX;
@@ -168,7 +168,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 if (uX < 0x7f && uY < 0x7f && uZ < 0x7f && !bFull)
                 {
                     *pdwFlags |= 0x20;
-                    g_psSent->m_adwSent[UPDATE_UNKE8_CHAR]++;
+                    g_psSent->m_adwSent[UPDATE_WANT_VELOCITY_CHAR]++;
                     *(char*)pbOut = iX;
                     pbOut += 1;
                     *(char*)pbOut = iY;
@@ -179,7 +179,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 else if (uX < 0x7fff && uY < 0x7fff && uZ < 0x7fff && !bFull)
                 {
                     *pdwFlags |= 0x10;
-                    g_psSent->m_adwSent[UPDATE_UNKE8_SHORT]++;
+                    g_psSent->m_adwSent[UPDATE_WANT_VELOCITY_SHORT]++;
                     *(short*)pbOut = iX;
                     pbOut += 2;
                     *(short*)pbOut = iY;
@@ -190,24 +190,24 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 else if (uX || uY || uZ || g_pcRandom->RandInt(1, 10) == 10)
                 {
                     *pdwFlags |= 0x8;
-                    g_psSent->m_adwSent[UPDATE_UNKE8]--;
-                    *(float*)pbOut = psState->m_vUnk0e8.x;
+                    g_psSent->m_adwSent[UPDATE_WANT_VELOCITY]--;
+                    *(float*)pbOut = psState->m_vWantVelocity.x;
                     pbOut += 4;
-                    *(float*)pbOut = psState->m_vUnk0e8.y;
+                    *(float*)pbOut = psState->m_vWantVelocity.y;
                     pbOut += 4;
-                    *(float*)pbOut = psState->m_vUnk0e8.z;
+                    *(float*)pbOut = psState->m_vWantVelocity.z;
                     pbOut += 4;
                 }
-                g_psSent->m_sUnk0e8.x = (int)psState->m_vUnk0e8.x;
-                g_psSent->m_sUnk0e8.y = (int)psState->m_vUnk0e8.y;
-                g_psSent->m_sUnk0e8.z = (int)psState->m_vUnk0e8.z;
+                g_psSent->m_sWantVelocity.x = (int)psState->m_vWantVelocity.x;
+                g_psSent->m_sWantVelocity.y = (int)psState->m_vWantVelocity.y;
+                g_psSent->m_sWantVelocity.z = (int)psState->m_vWantVelocity.z;
             }
         }
-        if (IsDue(UPDATE_UNK60))
+        if (IsDue(UPDATE_ACCEL))
         {
-            iX = (int)psState->m_vUnk060.x - g_psSent->m_sUnk060.x;
-            iY = (int)psState->m_vUnk060.y - g_psSent->m_sUnk060.y;
-            iZ = (int)psState->m_vUnk060.z - g_psSent->m_sUnk060.z;
+            iX = (int)psState->m_vAccel.x - g_psSent->m_sAccel.x;
+            iY = (int)psState->m_vAccel.y - g_psSent->m_sAccel.y;
+            iZ = (int)psState->m_vAccel.z - g_psSent->m_sAccel.z;
             if (iX || iY || iZ || bFull)
             {
                 uX = iX > 0 ? iX : -iX;
@@ -216,7 +216,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 if (!bFull && uX < 0x7f && uY < 0x7f && uZ < 0x7f)
                 {
                     *pdwFlags |= 0x100000;
-                    g_psSent->m_adwSent[UPDATE_UNK60_CHAR]++;
+                    g_psSent->m_adwSent[UPDATE_ACCEL_CHAR]++;
                     *(char*)pbOut = iX;
                     pbOut += 1;
                     *(char*)pbOut = iY;
@@ -227,7 +227,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 else if (!bFull && uX < 0x7fff && uY < 0x7fff && uZ < 0x7fff)
                 {
                     *pdwFlags |= 0x80000;
-                    g_psSent->m_adwSent[UPDATE_UNK60_SHORT]++;
+                    g_psSent->m_adwSent[UPDATE_ACCEL_SHORT]++;
                     *(short*)pbOut = iX;
                     pbOut += 2;
                     *(short*)pbOut = iY;
@@ -238,17 +238,17 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 else if (uX || uY || uZ || g_pcRandom->RandInt(1, 10) == 10)
                 {
                     *pdwFlags |= 0x40000;
-                    g_psSent->m_adwSent[UPDATE_UNK60]--;
-                    *(float*)pbOut = psState->m_vUnk060.x;
+                    g_psSent->m_adwSent[UPDATE_ACCEL]--;
+                    *(float*)pbOut = psState->m_vAccel.x;
                     pbOut += 4;
-                    *(float*)pbOut = psState->m_vUnk060.y;
+                    *(float*)pbOut = psState->m_vAccel.y;
                     pbOut += 4;
-                    *(float*)pbOut = psState->m_vUnk060.z;
+                    *(float*)pbOut = psState->m_vAccel.z;
                     pbOut += 4;
                 }
-                g_psSent->m_sUnk060.x = (int)psState->m_vUnk060.x;
-                g_psSent->m_sUnk060.y = (int)psState->m_vUnk060.y;
-                g_psSent->m_sUnk060.z = (int)psState->m_vUnk060.z;
+                g_psSent->m_sAccel.x = (int)psState->m_vAccel.x;
+                g_psSent->m_sAccel.y = (int)psState->m_vAccel.y;
+                g_psSent->m_sAccel.z = (int)psState->m_vAccel.z;
             }
         }
     }
@@ -275,7 +275,7 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     }
     if (psState->m_dwControls != g_psSent->m_dwControls || IsDue(UPDATE_CONTROLS))
     {
-        if ((int)psState->m_dwUnk02c < 0)
+        if ((int)psState->m_dwDirection < 0)
             psState->m_dwControls |= 0x1000;
         else
             psState->m_dwControls &= ~0x1000;
@@ -294,26 +294,26 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
         }
         g_psSent->m_dwControls = psState->m_dwControls;
     }
-    if (((int)psState->m_vUnk03c.z != (int)g_psSent->m_fUnk03cZ && IsDue(UPDATE_UNK3C_Z)) || bFull)
+    if (((int)psState->m_vTurnNow.z != (int)g_psSent->m_fTurnNowZ && IsDue(UPDATE_TURN_NOW_Z)) || bFull)
     {
         *pdwFlags |= 0x1000;
-        *(float*)pbOut = psState->m_vUnk03c.z;
+        *(float*)pbOut = psState->m_vTurnNow.z;
         pbOut += 4;
-        g_psSent->m_fUnk03cZ = psState->m_vUnk03c.z;
+        g_psSent->m_fTurnNowZ = psState->m_vTurnNow.z;
     }
-    if (((int)psState->m_vUnk03c.y != (int)g_psSent->m_fUnk03cY && IsDue(UPDATE_UNK3C_Y)) || bFull)
+    if (((int)psState->m_vTurnNow.y != (int)g_psSent->m_fTurnNowY && IsDue(UPDATE_TURN_NOW_Y)) || bFull)
     {
         *pdwFlags |= 0x2000;
-        *(float*)pbOut = psState->m_vUnk03c.y;
+        *(float*)pbOut = psState->m_vTurnNow.y;
         pbOut += 4;
-        g_psSent->m_fUnk03cY = psState->m_vUnk03c.y;
+        g_psSent->m_fTurnNowY = psState->m_vTurnNow.y;
     }
-    if (((int)psState->m_vUnk03c.x != (int)g_psSent->m_fUnk03cX && IsDue(UPDATE_UNK3C_X)) || bFull)
+    if (((int)psState->m_vTurnNow.x != (int)g_psSent->m_fTurnNowX && IsDue(UPDATE_TURN_NOW_X)) || bFull)
     {
         *pdwFlags |= 0x4000;
-        *(float*)pbOut = psState->m_vUnk03c.x;
+        *(float*)pbOut = psState->m_vTurnNow.x;
         pbOut += 4;
-        g_psSent->m_fUnk03cX = psState->m_vUnk03c.x;
+        g_psSent->m_fTurnNowX = psState->m_vTurnNow.x;
     }
     if ((int)psState->m_vUnk048.z != (int)g_psSent->m_fUnk048Z && IsDue(UPDATE_UNK48_Z))
     {
@@ -435,15 +435,15 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
             g_psSent->m_sRight.z = (int)fZ;
         }
     }
-    if (pcShip->m_pcSystems && (IsDue(UPDATE_GUNS) || bFull))
+    if (pcShip->m_pcSceneObj && (IsDue(UPDATE_GUNS) || bFull))
     {
         bool bChanged = false;
         CPtrDNode<CShipSystem>* pcNode;
-        for (pcNode = pcShip->m_pcSystems->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
+        for (pcNode = pcShip->m_pcSceneObj->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
         {
             if (pcNode->GetItem()->IsGunSystem())
             {
-                CGunShipSystem* pcGun = (CGunShipSystem*)pcNode->GetItem();
+                CGunSystemData* pcGun = (CGunSystemData*)pcNode->GetItem();
                 float fRate = pcGun->GetSentRate();
                 if (fRate != pcGun->GetLastRate())
                 {
@@ -456,11 +456,11 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
         {
             BYTE* pbCount = pbOut++;
             *pbCount = 0;
-            for (pcNode = pcShip->m_pcSystems->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
+            for (pcNode = pcShip->m_pcSceneObj->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->GetNext())
             {
                 if (pcNode->GetItem()->IsGunSystem())
                 {
-                    CGunShipSystem* pcGun = (CGunShipSystem*)pcNode->GetItem();
+                    CGunSystemData* pcGun = (CGunSystemData*)pcNode->GetItem();
                     (*pbCount)++;
                     if (pcGun->m_dwId > 65000)
                         g_cLog.Printf("WARNING CSystemPacker::PackSystemInfo Unique ID[%d] too large for 16-bit", pcGun->m_dwId);
@@ -470,24 +470,24 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
                 }
             }
             *pdwFlags |= 0x10000000;
-            if (pcShip->m_bUnk198)
+            if (pcShip->m_bSequentialFire)
                 *pbCount |= 0x80;
         }
     }
     if (IsDue(UPDATE_GUESS))
     {
-        float fGuess = psData->m_fGuessX;
-        fGuess += psData->m_fGuessY;
-        fGuess += psData->m_fGuessZ;
+        float fGuess = psSU->m_fGuessX;
+        fGuess += psSU->m_fGuessY;
+        fGuess += psSU->m_fGuessZ;
         if (g_psSent->m_fGuess != fGuess)
         {
             g_psSent->m_fGuess = fGuess;
             *pdwFlags |= 0x20000000;
-            *(float*)pbOut = psData->m_fGuessX;
+            *(float*)pbOut = psSU->m_fGuessX;
             pbOut += 4;
-            *(float*)pbOut = psData->m_fGuessY;
+            *(float*)pbOut = psSU->m_fGuessY;
             pbOut += 4;
-            *(float*)pbOut = psData->m_fGuessZ;
+            *(float*)pbOut = psSU->m_fGuessZ;
             pbOut += 4;
         }
     }
@@ -524,39 +524,39 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
             pbOut++;
         }
     }
-    if (psData->m_pcHitLog && IsDue(UPDATE_HITS))
+    if (psSU->m_pcHitLog && IsDue(UPDATE_HITS))
     {
         START_MORE();
         *pdwFlags |= 0x2;
-        if (psData->m_pcHitLog->m_dwCount >= 0xff)
+        if (psSU->m_pcHitLog->m_dwCount >= 0xff)
             return;
-        *pbOut++ = (BYTE)psData->m_pcHitLog->m_dwCount;
-        for (i = 0; i < (int)psData->m_pcHitLog->m_dwCount; i++)
+        *pbOut++ = (BYTE)psSU->m_pcHitLog->m_dwCount;
+        for (i = 0; i < (int)psSU->m_pcHitLog->m_dwCount; i++)
         {
-            *(DWORD*)pbOut = psData->m_pcHitLog->m_adwNetIds[i];
+            *(DWORD*)pbOut = psSU->m_pcHitLog->m_adwNetIds[i];
             pbOut += 4;
-            *pbOut++ = psData->m_pcHitLog->m_acGuns[i];
-            *pbOut++ = psData->m_pcHitLog->m_abHits[i];
+            *pbOut++ = psSU->m_pcHitLog->m_acGuns[i];
+            *pbOut++ = psSU->m_pcHitLog->m_abHits[i];
         }
         g_pcWorld->m_pcHitLog->Clear();
     }
-    if (psData->m_psStatus)
+    if (psSU->m_psStatus)
     {
         if (IsDue(UPDATE_DAMAGE))
         {
-            if (psData->m_psStatus->m_cDamageLevel)
+            if (psSU->m_psStatus->m_cDamageLevel)
             {
                 START_MORE();
                 *pdwFlags |= 0x20;
-                *pbOut++ = psData->m_psStatus->m_cDamageLevel;
+                *pbOut++ = psSU->m_psStatus->m_cDamageLevel;
             }
         }
         if (IsDue(UPDATE_PING))
         {
-            if (psData->m_psStatus->m_dwPing)
+            if (psSU->m_psStatus->m_dwPing)
             {
                 START_MORE();
-                DWORD dwPing = psData->m_psStatus->m_dwPing / 10;
+                DWORD dwPing = psSU->m_psStatus->m_dwPing / 10;
                 if (dwPing > 0xff)
                     dwPing = 0xff;
                 *pdwFlags |= 0x4;
@@ -565,94 +565,94 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
         }
         if (IsDue(UPDATE_FPS))
         {
-            if (psData->m_psStatus->m_byFps)
+            if (psSU->m_psStatus->m_byFps)
             {
                 START_MORE();
                 *pdwFlags |= 0x8;
-                *pbOut++ = psData->m_psStatus->m_byFps;
+                *pbOut++ = psSU->m_psStatus->m_byFps;
             }
         }
         if (IsDue(UPDATE_SHIELDS))
         {
-            if (psData->m_psStatus->m_sShields)
+            if (psSU->m_psStatus->m_sShields)
             {
                 START_MORE();
                 *pdwFlags |= 0x10;
-                *(short*)pbOut = psData->m_psStatus->m_sShields;
+                *(short*)pbOut = psSU->m_psStatus->m_sShields;
                 pbOut += 2;
             }
         }
     }
     if (IsDue(UPDATE_ECM))
     {
-        if (psData->m_cEcm)
+        if (psSU->m_cEcm)
         {
             START_MORE();
             *pdwFlags |= 0x40;
-            *pbOut++ = psData->m_cEcm;
-            *pbOut++ = psData->m_cEccm;
+            *pbOut++ = psSU->m_cEcm;
+            *pbOut++ = psSU->m_cEccm;
         }
     }
     if (IsDue(UPDATE_SCORE))
     {
-        if (psData->m_psStats->m_bValid && !psData->m_psStats->m_bUnk21)
+        if (psSU->m_psStats->m_bValid && !psSU->m_psStats->m_bFullStats)
         {
             START_MORE();
             *pdwFlags |= 0x100;
-            *(short*)pbOut = psData->m_psStats->m_sKills;
+            *(short*)pbOut = psSU->m_psStats->m_sKills;
             pbOut += 2;
-            *(short*)pbOut = psData->m_psStats->m_sDeaths;
+            *(short*)pbOut = psSU->m_psStats->m_sDeaths;
             pbOut += 2;
-            *(short*)pbOut = psData->m_sBounty;
+            *(short*)pbOut = psSU->m_sBounty;
             pbOut += 2;
             *(short*)pbOut = 0;
             pbOut += 2;
-            *(long*)pbOut = psData->m_psStats->m_lScore;
+            *(long*)pbOut = psSU->m_psStats->m_lScore;
             pbOut += 4;
         }
     }
     if (IsDue(UPDATE_STATS))
     {
-        if (psData->m_psStats->m_bUnk21)
+        if (psSU->m_psStats->m_bFullStats)
         {
             START_MORE();
             *pdwFlags |= 0x200;
-            *(short*)pbOut = psData->m_psStats->m_sKills;
+            *(short*)pbOut = psSU->m_psStats->m_sKills;
             pbOut += 2;
-            *(short*)pbOut = psData->m_psStats->m_sDeaths;
+            *(short*)pbOut = psSU->m_psStats->m_sDeaths;
             pbOut += 2;
-            *(short*)pbOut = psData->m_sBounty;
+            *(short*)pbOut = psSU->m_sBounty;
             pbOut += 2;
             *(short*)pbOut = 0;
             pbOut += 2;
-            *(DWORD*)pbOut = psData->m_psStats->m_dwShotsFired;
+            *(DWORD*)pbOut = psSU->m_psStats->m_dwShotsFired;
             pbOut += 4;
-            *(DWORD*)pbOut = psData->m_psStats->m_dwShotsHit;
+            *(DWORD*)pbOut = psSU->m_psStats->m_dwShotsHit;
             pbOut += 4;
-            *(WORD*)pbOut = psData->m_psStats->m_wUnk14;
+            *(WORD*)pbOut = psSU->m_psStats->m_wUnk14;
             pbOut += 2;
-            *(DWORD*)pbOut = psData->m_psStats->m_dwUnk18;
+            *(DWORD*)pbOut = psSU->m_psStats->m_dwUnk18;
             pbOut += 4;
-            *(DWORD*)pbOut = psData->m_psStats->m_dwUnk1c;
+            *(DWORD*)pbOut = psSU->m_psStats->m_dwUnk1c;
             pbOut += 4;
-            *(long*)pbOut = psData->m_psStats->m_lScore;
+            *(long*)pbOut = psSU->m_psStats->m_lScore;
             pbOut += 4;
         }
     }
     if (IsDue(UPDATE_ALLIED))
     {
-        if (psData->m_psStats->m_bValid)
+        if (psSU->m_psStats->m_bValid)
         {
             START_MORE();
             int j = 0;
-            for (i = 1; i < g_pcWorld->m_ucGameType; i++)
+            for (i = 1; i < g_pcWorld->m_ucMaxPlayers; i++)
                 if (g_pcWorld->m_acSelf[i].m_iWindowMode == 5)
                     j++;
             if (j)
             {
                 *pdwFlags |= 0x800;
                 *pbOut++ = j;
-                for (i = 1; i < g_pcWorld->m_ucGameType; i++)
+                for (i = 1; i < g_pcWorld->m_ucMaxPlayers; i++)
                 {
                     if (g_pcWorld->m_acSelf[i].m_iWindowMode == 5)
                     {
@@ -667,11 +667,11 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     }
     if (IsDue(UPDATE_CHECKSUM))
     {
-        if (psData->m_bHasChecksum)
+        if (psSU->m_bHasChecksum)
         {
             START_MORE();
             *pdwFlags |= 0x80;
-            *(WORD*)pbOut = psData->m_wChecksum;
+            *(WORD*)pbOut = psSU->m_wChecksum;
             pbOut += 2;
         }
     }
@@ -679,112 +679,112 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
 }
 
 // FUNCTION: AOA_2_8_0 0x497b90
-// ?Decode@CClientCommF88@@QAEHPAEPAUSPositionData@@K@Z
-int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
+// ?Decode@CSystemPacker@@QAEHPAEPAUSPositionData@@K@Z
+int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags)
 {
     int i;
-    SShipState* psState = psData->m_psState;
-    STargetShares* psTargets = psData->m_psTargets;
-    CGameShip* pcShip = psData->m_pcShip;
-    psData->m_cEcm = 0;
-    psData->m_cEccm = 0;
-    psData->m_psStats->m_bValid = false;
-    psData->m_psStats->m_bUnk21 = false;
-    psData->m_bHasChecksum = false;
-    if (psData->m_pcHitLog)
-        psData->m_pcHitLog->m_dwCount = 0;
+    SShipState* psState = psSU->m_psState;
+    STargetShares* psTargets = psSU->m_psTargets;
+    CGameShip* pcShip = psSU->m_pcShip;
+    psSU->m_cEcm = 0;
+    psSU->m_cEccm = 0;
+    psSU->m_psStats->m_bValid = false;
+    psSU->m_psStats->m_bFullStats = false;
+    psSU->m_bHasChecksum = false;
+    if (psSU->m_pcHitLog)
+        psSU->m_pcHitLog->m_dwCount = 0;
     BYTE* pbStart = pbData;
     if (dwFlags & 0x40)
     {
-        psState->m_vUnk070.x = *(float*)pbData;
+        psState->m_vServerPos.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk070.y = *(float*)pbData;
+        psState->m_vServerPos.y = *(float*)pbData;
         pbData += 4;
-        D3DVECTOR & rvPos = psState->m_vUnk070;
+        D3DVECTOR & rvPos = psState->m_vServerPos;
         rvPos.z = *(float*)pbData;
         pbData += 4;
-        if (pcShip->m_bUnk310)
+        if (pcShip->m_bSnapToServer)
             psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
     }
     if (dwFlags & 0x1)
     {
-        psState->m_vUnk054.x = *(float*)pbData;
+        psState->m_vVelocity.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk054.y = *(float*)pbData;
+        psState->m_vVelocity.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk054.z = *(float*)pbData;
+        psState->m_vVelocity.z = *(float*)pbData;
         pbData += 4;
     }
     else if (dwFlags & 0x2)
     {
-        psState->m_vUnk054.x += *(short*)pbData;
+        psState->m_vVelocity.x += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk054.y += *(short*)pbData;
+        psState->m_vVelocity.y += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk054.z += *(short*)pbData;
+        psState->m_vVelocity.z += *(short*)pbData;
         pbData += 2;
     }
     else if (dwFlags & 0x4)
     {
-        psState->m_vUnk054.x += *(char*)pbData;
+        psState->m_vVelocity.x += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk054.y += *(char*)pbData;
+        psState->m_vVelocity.y += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk054.z += *(char*)pbData;
+        psState->m_vVelocity.z += *(char*)pbData;
         pbData += 1;
     }
     if (dwFlags & 0x8)
     {
-        psState->m_vUnk0e8.x = *(float*)pbData;
+        psState->m_vWantVelocity.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk0e8.y = *(float*)pbData;
+        psState->m_vWantVelocity.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk0e8.z = *(float*)pbData;
+        psState->m_vWantVelocity.z = *(float*)pbData;
         pbData += 4;
     }
     else if (dwFlags & 0x10)
     {
-        psState->m_vUnk0e8.x += *(short*)pbData;
+        psState->m_vWantVelocity.x += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk0e8.y += *(short*)pbData;
+        psState->m_vWantVelocity.y += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk0e8.z += *(short*)pbData;
+        psState->m_vWantVelocity.z += *(short*)pbData;
         pbData += 2;
     }
     else if (dwFlags & 0x20)
     {
-        psState->m_vUnk0e8.x += *(char*)pbData;
+        psState->m_vWantVelocity.x += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk0e8.y += *(char*)pbData;
+        psState->m_vWantVelocity.y += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk0e8.z += *(char*)pbData;
+        psState->m_vWantVelocity.z += *(char*)pbData;
         pbData += 1;
     }
     if (dwFlags & 0x40000)
     {
-        psState->m_vUnk060.x = *(float*)pbData;
+        psState->m_vAccel.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk060.y = *(float*)pbData;
+        psState->m_vAccel.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk060.z = *(float*)pbData;
+        psState->m_vAccel.z = *(float*)pbData;
         pbData += 4;
     }
     else if (dwFlags & 0x80000)
     {
-        psState->m_vUnk060.x += *(short*)pbData;
+        psState->m_vAccel.x += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk060.y += *(short*)pbData;
+        psState->m_vAccel.y += *(short*)pbData;
         pbData += 2;
-        psState->m_vUnk060.z += *(short*)pbData;
+        psState->m_vAccel.z += *(short*)pbData;
         pbData += 2;
     }
     else if (dwFlags & 0x100000)
     {
-        psState->m_vUnk060.x += *(char*)pbData;
+        psState->m_vAccel.x += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk060.y += *(char*)pbData;
+        psState->m_vAccel.y += *(char*)pbData;
         pbData += 1;
-        psState->m_vUnk060.z += *(char*)pbData;
+        psState->m_vAccel.z += *(char*)pbData;
         pbData += 1;
     }
     if (dwFlags & 0x80)
@@ -816,17 +816,17 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
     }
     if (dwFlags & 0x1000)
     {
-        psState->m_vUnk03c.z = *(float*)pbData;
+        psState->m_vTurnNow.z = *(float*)pbData;
         pbData += 4;
     }
     if (dwFlags & 0x2000)
     {
-        psState->m_vUnk03c.y = *(float*)pbData;
+        psState->m_vTurnNow.y = *(float*)pbData;
         pbData += 4;
     }
     if (dwFlags & 0x4000)
     {
-        psState->m_vUnk03c.x = *(float*)pbData;
+        psState->m_vTurnNow.x = *(float*)pbData;
         pbData += 4;
     }
     if (dwFlags & 0x8000)
@@ -846,72 +846,72 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
     }
     if (dwFlags & 0x200000)
     {
-        psState->m_vUnk088.x = *(float*)pbData;
+        psState->m_vServerDir.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk088.y = *(float*)pbData;
+        psState->m_vServerDir.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk088.z = *(float*)pbData;
+        psState->m_vServerDir.z = *(float*)pbData;
         pbData += 4;
     }
     else if (dwFlags & 0x400000)
     {
-        psState->m_vUnk088.x += *(short*)pbData * 0.0000005f;
+        psState->m_vServerDir.x += *(short*)pbData * 0.0000005f;
         pbData += 2;
-        psState->m_vUnk088.y += *(short*)pbData * 0.0000005f;
+        psState->m_vServerDir.y += *(short*)pbData * 0.0000005f;
         pbData += 2;
-        psState->m_vUnk088.z += *(short*)pbData * 0.0000005f;
+        psState->m_vServerDir.z += *(short*)pbData * 0.0000005f;
         pbData += 2;
     }
     else if (dwFlags & 0x800000)
     {
-        psState->m_vUnk088.x += *(char*)pbData * 0.0000005f;
+        psState->m_vServerDir.x += *(char*)pbData * 0.0000005f;
         pbData += 1;
-        psState->m_vUnk088.y += *(char*)pbData * 0.0000005f;
+        psState->m_vServerDir.y += *(char*)pbData * 0.0000005f;
         pbData += 1;
-        psState->m_vUnk088.z += *(char*)pbData * 0.0000005f;
+        psState->m_vServerDir.z += *(char*)pbData * 0.0000005f;
         pbData += 1;
     }
     if (dwFlags & 0x1000000)
     {
-        psState->m_vUnk07c.x = *(float*)pbData;
+        psState->m_vServerRight.x = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk07c.y = *(float*)pbData;
+        psState->m_vServerRight.y = *(float*)pbData;
         pbData += 4;
-        psState->m_vUnk07c.z = *(float*)pbData;
+        psState->m_vServerRight.z = *(float*)pbData;
         pbData += 4;
     }
     else if (dwFlags & 0x2000000)
     {
-        psState->m_vUnk07c.x += *(short*)pbData * 0.0000005f;
+        psState->m_vServerRight.x += *(short*)pbData * 0.0000005f;
         pbData += 2;
-        psState->m_vUnk07c.y += *(short*)pbData * 0.0000005f;
+        psState->m_vServerRight.y += *(short*)pbData * 0.0000005f;
         pbData += 2;
-        psState->m_vUnk07c.z += *(short*)pbData * 0.0000005f;
+        psState->m_vServerRight.z += *(short*)pbData * 0.0000005f;
         pbData += 2;
     }
     else if (dwFlags & 0x4000000)
     {
-        psState->m_vUnk07c.x += *(char*)pbData * 0.0000005f;
+        psState->m_vServerRight.x += *(char*)pbData * 0.0000005f;
         pbData += 1;
-        psState->m_vUnk07c.y += *(char*)pbData * 0.0000005f;
+        psState->m_vServerRight.y += *(char*)pbData * 0.0000005f;
         pbData += 1;
-        psState->m_vUnk07c.z += *(char*)pbData * 0.0000005f;
+        psState->m_vServerRight.z += *(char*)pbData * 0.0000005f;
         pbData += 1;
     }
     if (dwFlags & 0x10000000)
     {
         memset(m_pdwBuffer, 0, m_dwSize * sizeof(DWORD));
         BYTE ucGuns = *pbData++;
-        pcShip->m_bUnk198 = ucGuns >> 7;
+        pcShip->m_bSequentialFire = ucGuns >> 7;
         ucGuns &= 0x7f;
         for (i = 0; i < ucGuns; i++)
         {
             unsigned int uGun = *(WORD*)pbData;
             pbData += 2;
             float fRate = *pbData / 10.0f;
-            if (pcShip->m_pcSystems)
+            if (pcShip->m_pcSceneObj)
             {
-                CGunShipSystem* pcGun = (CGunShipSystem*)pcShip->m_pcSystems->FindGunById(uGun, m_pdwBuffer[uGun]);
+                CGunSystemData* pcGun = (CGunSystemData*)pcShip->m_pcSceneObj->FindGunById(uGun, m_pdwBuffer[uGun]);
                 if (pcGun)
                     pcGun->SetRate(fRate);
                 m_pdwBuffer[uGun]++;
@@ -919,16 +919,16 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
             pbData++;
         }
     }
-    psData->m_fGuessX = 0.0f;
-    psData->m_fGuessY = 0.0f;
-    psData->m_fGuessZ = 0.0f;
+    psSU->m_fGuessX = 0.0f;
+    psSU->m_fGuessY = 0.0f;
+    psSU->m_fGuessZ = 0.0f;
     if (dwFlags & 0x20000000)
     {
-        psData->m_fGuessX = *(float*)pbData;
+        psSU->m_fGuessX = *(float*)pbData;
         pbData += 4;
-        psData->m_fGuessY = *(float*)pbData;
+        psSU->m_fGuessY = *(float*)pbData;
         pbData += 4;
-        psData->m_fGuessZ = *(float*)pbData;
+        psSU->m_fGuessZ = *(float*)pbData;
         pbData += 4;
     }
     if (dwFlags & 0x40000000)
@@ -952,103 +952,103 @@ int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
                     ucShare &= 0x7f;
                     psTargets->m_dwTarget = psTargets->m_adwIds[i];
                 }
-                CGameSelf* pcSelf = g_pcWorld->FindSelfByNetId(psTargets->m_adwIds[i]);
+                CPlayer* pcSelf = g_pcWorld->FindSelfByNetId(psTargets->m_adwIds[i]);
                 if (pcSelf)
                     psTargets->m_adwShares[(BYTE)pcSelf->m_dwNetId] = ucShare;
             }
         }
         if (dwFlags & 0x2)
         {
-            psData->m_pcHitLog->m_dwCount = *pbData++;
-            for (i = 0; i < (int)psData->m_pcHitLog->m_dwCount; i++)
+            psSU->m_pcHitLog->m_dwCount = *pbData++;
+            for (i = 0; i < (int)psSU->m_pcHitLog->m_dwCount; i++)
             {
-                psData->m_pcHitLog->m_adwNetIds[i] = *(DWORD*)pbData;
+                psSU->m_pcHitLog->m_adwNetIds[i] = *(DWORD*)pbData;
                 pbData += 4;
-                psData->m_pcHitLog->m_acGuns[i] = *pbData++;
-                psData->m_pcHitLog->m_abHits[i] = *pbData++;
+                psSU->m_pcHitLog->m_acGuns[i] = *pbData++;
+                psSU->m_pcHitLog->m_abHits[i] = *pbData++;
             }
         }
         if (dwFlags & 0x20)
-            psData->m_psStatus->m_cDamageLevel = *pbData++;
+            psSU->m_psStatus->m_cDamageLevel = *pbData++;
         if (dwFlags & 0x4)
         {
-            psData->m_psStatus->m_dwPing = *pbData++;
-            psData->m_psStatus->m_dwPing *= 10;
+            psSU->m_psStatus->m_dwPing = *pbData++;
+            psSU->m_psStatus->m_dwPing *= 10;
         }
         if (dwFlags & 0x8)
-            psData->m_psStatus->m_byFps = *pbData++;
+            psSU->m_psStatus->m_byFps = *pbData++;
         if (dwFlags & 0x10)
         {
-            psData->m_psStatus->m_sShields = *(short*)pbData;
+            psSU->m_psStatus->m_sShields = *(short*)pbData;
             pbData += 2;
         }
         if (dwFlags & 0x40)
         {
-            psData->m_cEcm = *pbData++;
-            psData->m_cEccm = *pbData++;
+            psSU->m_cEcm = *pbData++;
+            psSU->m_cEccm = *pbData++;
         }
         else
-            psData->m_cEcm = 0;
+            psSU->m_cEcm = 0;
         if (dwFlags & 0x100)
         {
-            psData->m_psStats->m_bValid = true;
-            psData->m_psStats->m_sKills = *(short*)pbData;
+            psSU->m_psStats->m_bValid = true;
+            psSU->m_psStats->m_sKills = *(short*)pbData;
             pbData += 2;
-            psData->m_psStats->m_sDeaths = *(short*)pbData;
+            psSU->m_psStats->m_sDeaths = *(short*)pbData;
             pbData += 2;
-            psData->m_sBounty = (short)*(long*)pbData;
+            psSU->m_sBounty = (short)*(long*)pbData;
             pbData += 4;
-            psData->m_psStats->m_lScore = *(long*)pbData;
+            psSU->m_psStats->m_lScore = *(long*)pbData;
             pbData += 4;
         }
         if (dwFlags & 0x200)
         {
-            psData->m_psStats->m_bUnk21 = true;
-            psData->m_psStats->m_sKills = *(short*)pbData;
+            psSU->m_psStats->m_bFullStats = true;
+            psSU->m_psStats->m_sKills = *(short*)pbData;
             pbData += 2;
-            psData->m_psStats->m_sDeaths = *(short*)pbData;
+            psSU->m_psStats->m_sDeaths = *(short*)pbData;
             pbData += 2;
-            psData->m_sBounty = (short)*(long*)pbData;
+            psSU->m_sBounty = (short)*(long*)pbData;
             pbData += 4;
-            psData->m_psStats->m_dwShotsFired = *(DWORD*)pbData;
+            psSU->m_psStats->m_dwShotsFired = *(DWORD*)pbData;
             pbData += 4;
-            psData->m_psStats->m_dwShotsHit = *(DWORD*)pbData;
+            psSU->m_psStats->m_dwShotsHit = *(DWORD*)pbData;
             pbData += 4;
-            psData->m_psStats->m_wUnk14 = *(WORD*)pbData;
+            psSU->m_psStats->m_wUnk14 = *(WORD*)pbData;
             pbData += 10;
-            psData->m_psStats->m_lScore = *(long*)pbData;
+            psSU->m_psStats->m_lScore = *(long*)pbData;
             pbData += 4;
         }
         if (dwFlags & 0x400)
         {
-            if (!psData->m_pubHostiles)
+            if (!psSU->pubHostiles)
                 g_cLog.Printf("WARNING: psSU->pubHostiles was NULL");
             else
-                for (int j = 0; j < psData->m_iPlayers + 1; j++)
-                    psData->m_pubHostiles[j] = 0;
+                for (int j = 0; j < psSU->m_iPlayers + 1; j++)
+                    psSU->pubHostiles[j] = 0;
             for (i = *pbData++; i > 0; i--)
             {
-                if (psData->m_pubHostiles)
-                    psData->m_pubHostiles[i] = *pbData;
+                if (psSU->pubHostiles)
+                    psSU->pubHostiles[i] = *pbData;
                 pbData++;
             }
         }
         if (dwFlags & 0x800)
         {
-            if (!psData->m_pubAllied)
+            if (!psSU->pubAllied)
                 g_cLog.Printf("WARNING: psSU->pubAllied was NULL");
             else
             {
-                for (i = 0; i < psData->m_iPlayers + 1; i++)
-                    psData->m_pubAllied[i] = 0;
+                for (i = 0; i < psSU->m_iPlayers + 1; i++)
+                    psSU->pubAllied[i] = 0;
                 for (i = *pbData++; i > 0; i--)
-                    psData->m_pubAllied[*pbData++] = 5;
+                    psSU->pubAllied[*pbData++] = 5;
             }
         }
         if (dwFlags & 0x80)
         {
-            psData->m_bHasChecksum = true;
-            psData->m_wChecksum = *(WORD*)pbData;
+            psSU->m_bHasChecksum = true;
+            psSU->m_wChecksum = *(WORD*)pbData;
             pbData += 2;
         }
         return pbData - pbStart;

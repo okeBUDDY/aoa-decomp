@@ -1,4 +1,5 @@
 // Three practice ships (0x4857d0-0x485e07); see PracticeDrones.hpp.
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAGame.h"
@@ -28,8 +29,8 @@ CPracticeDrones::~CPracticeDrones()
 CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel, float fX, float fY, float fZ, DWORD dwShield)
 {
     CGameShip* pcShip = g_pcWorld->AllocNewObject(0, -1, 0);
-    pcShip->m_dwUnk1e0 = 0;
-    pcShip->m_iUnk1b4 = 4;
+    pcShip->m_dwDeathType = 0;
+    pcShip->m_iBlipType = 4;
     pcShip->m_fMaxShield = (float)dwShield;
     pcShip->SetShieldPercent((float)dwShield);
     g_pcWorld->SetObjectTeam(pcShip, (const STeamName*)g_pcWorld->GetSelf()->m_pTeam);
@@ -37,11 +38,17 @@ CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel, fl
     pcShip->m_iOtherTeamSlot = 3;
     pcShip->m_sState.SetPos(fX, fY, fZ);
     pcShip->m_bUnk2e4 = false;
-    pcShip->Fn49eea0(g_pcWorld->GetSelf()->m_pTeam);
+    pcShip->SetModeByTeam(g_pcWorld->GetSelf()->m_pTeam);
     pcShip->SetName(pcName, 1);
     g_pcWorld->ChangeObjectVessel(pcShip, pcVessel, "AOAObjects.odb");
-    g_pcWorld->Update4a7b40(1);
+    g_pcWorld->UpdateWarnings(1);
     return pcShip;
+}
+
+// FUNCTION: AOA_2_8_0 0x4859c0
+// ??1SDrone@CPracticeDrones@@QAE@XZ
+CPracticeDrones::SDrone::~SDrone()
+{
 }
 
 // FUNCTION: AOA_2_8_0 0x4859f0
@@ -61,7 +68,7 @@ void CPracticeDrones::Reset()
     sDrone.m_iMode = 0;
     sDrone.m_bUnkc0 = false;
     sDrone.m_bActive = true;
-    sDrone.m_cPilot.SetUnk04(0);
+    sDrone.m_cPilot.SetRange(0);
     sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
     sDrone.m_cPilot.SetOffset(-1200.0f, 0, -1200.0f);
     sDrone.m_cPilot.SetActive(false, NULL);
@@ -72,7 +79,7 @@ void CPracticeDrones::Reset()
     sDrone.m_iMode = 0;
     sDrone.m_bUnkc0 = false;
     sDrone.m_bActive = true;
-    sDrone.m_cPilot.SetUnk04(0);
+    sDrone.m_cPilot.SetRange(0);
     sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
     sDrone.m_cPilot.SetOffset(1200.0f, 0, -1200.0f);
     sDrone.m_cPilot.SetActive(false, NULL);
@@ -83,7 +90,7 @@ void CPracticeDrones::Reset()
     sDrone.m_iMode = 0;
     sDrone.m_bUnkc0 = false;
     sDrone.m_bActive = true;
-    sDrone.m_cPilot.SetUnk04(0);
+    sDrone.m_cPilot.SetRange(0);
     sDrone.m_cPilot.SetTarget(g_pcWorld->GetSelf());
     sDrone.m_cPilot.SetOffset(0, 0, -2400.0f);
     sDrone.m_cPilot.SetActive(false, NULL);
@@ -91,8 +98,8 @@ void CPracticeDrones::Reset()
 }
 
 // FUNCTION: AOA_2_8_0 0x485c60
-// ?OnEvent7@CPracticeDrones@@UAEXPAVCGameShip@@@Z
-void CPracticeDrones::OnEvent7(CGameShip* pcShip)
+// ?OnObjectRemoved@CPracticeDrones@@UAEXPAVCGameShip@@@Z
+void CPracticeDrones::OnObjectRemoved(CGameShip* pcShip)
 {
     unsigned int i;
     for (i = 0; i < m_cDrones.m_uCount; i++)
@@ -125,8 +132,6 @@ void CPracticeDrones::OnEvent7(CGameShip* pcShip)
 }
 
 // Compiled from the headers.
-// FUNCTION: AOA_2_8_0 0x4859c0
-// ??1SDrone@CPracticeDrones@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x485e10
 // ??1?$CVarArray@USDrone@CPracticeDrones@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x485e60

@@ -1,20 +1,24 @@
 // A ship's systems and the list that holds them. __FILE__ is
-// Z:\Src\AoADBaseCode\AoA_ShipSystem.cpp (0x4d247e-0x4d9f90). Most of the obj
-// is still unwritten.
+// Z:\Src\AoADBaseCode\AoA_ShipSystem.cpp (0x4d247e-0x4d9f90).
 #define AOA_BUILT_FROM_Z
 #include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoA_ShipSystem.hpp"
+#include "ShipSysView.hpp"
+#include "ShipSystemsView.hpp"
 #include "GunSystemData.hpp"
-#include "TunedSystemData.hpp"
+#include "MissileSystemData.hpp"
 #include "Timer.hpp"
 #include "Random.hpp"
 #include "GfxObj.hpp"
 #include "AOAStationDlg.h"
 #line 16 "Z:\\Src\\AoADBaseCode\\AoA_ShipSystem.cpp"
 
-extern CTimer g_cTimer;              // 0x5e4268
+// SYNTHETIC: AOA_2_8_0 0x4d19a0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e4268
+CTimer g_cTimer;
 
 extern CRandom* g_pcRandom;          // 0x5e34ec
 
@@ -45,44 +49,119 @@ static int s_aiHitSystems[5][5] =
 };
 
 
+// FUNCTION: AOA_2_8_0 0x4d19b0
+// ??0CSystemConfig@@QAE@XZ
+CSystemConfig::CSystemConfig()
+{
+    m_iGunGroup = 0;
+    m_uId = (unsigned int)-1;
+}
+
+// FUNCTION: AOA_2_8_0 0x4d19e0
+// ?Save@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
+void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems)
+{
+    m_cEntries.SetSize(rcSystems.GetCount());
+    unsigned int i = 0;
+    for (CPtrDNode<CShipSystem>* pcNode = rcSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    {
+        CShipSystem* pcSystem = pcNode->m_pcItem;
+        if (!pcSystem->m_cName.IsEmpty())
+        {
+            m_cEntries[i].m_cName = pcSystem->m_cName;
+            m_cEntries[i].m_iType = pcSystem->m_iType;
+            if (pcSystem->IsGunSystem())
+                m_cEntries[i].m_iGrade = (signed char)((CGunSystemData*)pcSystem)->m_iGrade;
+            else
+                m_cEntries[i].m_iGrade = 0;
+            m_cEntries[i].m_uId = pcSystem->m_dwId;
+            m_cEntries[i].m_fDrawnPower = pcSystem->GetDrawnPower();
+            m_cEntries[i].m_fWantedPower = pcSystem->GetWantedPower();
+            i++;
+        }
+    }
+}
+
+// FUNCTION: AOA_2_8_0 0x4d1aa0
+// ?Apply@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
+void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems)
+{
+    CPtrDNode<CShipSystem>* pcLast = NULL;
+    for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
+    {
+        SSystemConfigEntry* psEntry = &m_cEntries[i];
+        CPtrDNode<CShipSystem>* pcFound = NULL;
+        if (psEntry->m_cName.IsEmpty())
+            continue;
+        CPtrDNode<CShipSystem>* pcNode;
+        pcNode = pcLast ? pcLast : rcSystems.GetFirstNode();
+        int iFound = 0;
+        for (; pcNode; pcNode = pcNode->m_pcNext)
+        {
+            if (pcNode->m_pcItem->m_cName == m_cEntries[i].m_cName)
+            {
+                iFound++;
+                pcFound = pcNode;
+            }
+        }
+        if (!pcFound || iFound > 1)
+        {
+            for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode; pcNode = pcNode->m_pcNext)
+            {
+                if (pcNode->m_pcItem->m_iType == psEntry->m_iType && pcNode->m_pcItem->m_dwId == psEntry->m_uId)
+                    pcFound = pcNode;
+            }
+        }
+        if (!pcFound)
+        {
+            for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode; pcNode = pcNode->m_pcNext)
+            {
+                if (pcNode->m_pcItem->m_iType == psEntry->m_iType)
+                    pcFound = pcNode;
+            }
+            if (!pcFound)
+                return;
+        }
+        if (pcLast != pcFound)
+        {
+            if (!pcLast)
+                pcFound->MoveBefore(rcSystems.m_pcFirstNode);
+            else
+                pcFound->MoveAfter(pcLast);
+            pcLast = pcFound;
+        }
+        CShipSystem* pcSystem = pcFound->m_pcItem;
+        pcSystem->SetDrawnPower(m_cEntries[i].m_fDrawnPower);
+        pcSystem->SetWantedPower(m_cEntries[i].m_fWantedPower);
+    }
+}
+
+// FUNCTION: AOA_2_8_0 0x4d1ef0
+// ?Write@CSystemConfig@@QAEXAAVCDataStream@@@Z
+void CSystemConfig::Write(CDataStream& rcStream)
+{
+    rcStream.Write((uint32)SYSTEMCONFIGID);
+    rcStream.Write((uint32)SYSTEMCONFIG_VERSION);
+    uint32 uBlock = rcStream.BeginBlock();
+    rcStream.Write(m_cEntries.GetCount());
+    for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
+    {
+        SSystemConfigEntry& rsEntry = m_cEntries[i];
+        rcStream.Write(rsEntry.m_cName);
+        rcStream.Write((uint32)rsEntry.m_iType);
+        rcStream.Write((uint32)rsEntry.m_iGrade);
+        rcStream.Write((uint32)rsEntry.m_uId);
+        rcStream.Write(rsEntry.m_fDrawnPower);
+        rcStream.Write(rsEntry.m_fWantedPower);
+    }
+    rcStream.Write((uint32)m_iGunGroup);
+    rcStream.EndBlock(uBlock);
+}
+
 // FUNCTION: AOA_2_8_0 0x4d2280
 // ?EndBlock@CDataStream@@QAEII@Z
 // (inline in DataStream.hpp)
 
-// FUNCTION: AOA_2_8_0 0x4d2ca0
-// ??0CShipSystem@@QAE@XZ
-// SYNTHETIC: AOA_2_8_0 0x4d2dc0
-// ??_GCShipSystem@@UAEPAXI@Z
-// FUNCTION: AOA_2_8_0 0x4d2de0
-// ??1CLifeLinkItem@@UAE@XZ
-// FUNCTION: AOA_2_8_0 0x443700
-// ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
-// FUNCTION: AOA_2_8_0 0x4d4f80
-// ?Notify@CLifeLinker@@QAEHKKK@Z
-// TEMPLATE: AOA_2_8_0 0x4c0ae0
-// ?RemoveAll@?$CPtrDataList@VCShipSystem@@@@QAEXXZ
-// SYNTHETIC: AOA_2_8_0 0x4d2f00
-// ??_GCLifeLinkItem@@UAEPAXI@Z
-// SYNTHETIC: AOA_2_8_0 0x4d63e0
-// ??_GCDamageScaleShipSystem@@UAEPAXI@Z
-// SYNTHETIC: AOA_2_8_0 0x4d6b10
-// ??_GCShipSystemType7@@UAEPAXI@Z
-// TEMPLATE: AOA_2_8_0 0x4dae80
-// ?RebuildIndex@?$CClassLinker@VCShipSystem@@@@QAEXXZ
-// TEMPLATE: AOA_2_8_0 0x4da850
-// ??1?$CClassLinker@VCShipSystem@@@@UAE@XZ
-// VTABLE: AOA_2_8_0 0x59e004
-// class CClassLinker<CShipSystem>
-// TEMPLATE: AOA_2_8_0 0x4b4c60
-// ?RemoveView@?$CClassLinker@VCShipSystem@@@@UAEXPAVCClassView@@@Z
-// TEMPLATE: AOA_2_8_0 0x4b4e10
-// ?GetViewData@?$CClassLinker@VCShipSystem@@@@UAEKH@Z
-// TEMPLATE: AOA_2_8_0 0x4b5190
-// ?UpdateView@?$CClassLinker@VCShipSystem@@@@UAEXPAVIGenObjView@@HH@Z
-// SYNTHETIC: AOA_2_8_0 0x4dae20
-// ??_G?$CClassLinker@VCShipSystem@@@@UAEPAXI@Z
-// TEMPLATE: AOA_2_8_0 0x4daec0
-// ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@ABK_N@Z
 // FUNCTION: AOA_2_8_0 0x4d23f0
 // ?Read@CSystemConfig@@QAEXAAVCDataStream@@@Z
 void CSystemConfig::Read(CDataStream& rcStream)
@@ -113,8 +192,8 @@ void CSystemConfig::Read(CDataStream& rcStream)
         rcStream.Read(uValue);
         psEntry->m_iGrade = uValue;
         rcStream.Read(psEntry->m_uId);
-        rcStream.Read(psEntry->m_f1c);
-        rcStream.Read(psEntry->m_f18);
+        rcStream.Read(psEntry->m_fDrawnPower);
+        rcStream.Read(psEntry->m_fWantedPower);
     }
     rcStream.Read((uint32&)m_iGunGroup);
 }
@@ -132,8 +211,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
         {
             SSystemConfigEntry* psEntry = &m_cEntries[i];
             psEntry->m_cName.Read(rcStream);
-            rcStream.Read(psEntry->m_f1c);
-            rcStream.Read(psEntry->m_f18);
+            rcStream.Read(psEntry->m_fDrawnPower);
+            rcStream.Read(psEntry->m_fWantedPower);
             uint32 uId;
             rcStream.Read(uId);
         }
@@ -149,8 +228,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
         {
             SSystemConfigEntry* psEntry = &m_cEntries[i];
             psEntry->m_cName.Read(rcStream);
-            rcStream.Read(psEntry->m_f1c);
-            rcStream.Read(psEntry->m_f18);
+            rcStream.Read(psEntry->m_fDrawnPower);
+            rcStream.Read(psEntry->m_fWantedPower);
             uint32 uId;
             rcStream.Read(uId);
         }
@@ -166,8 +245,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
         {
             SSystemConfigEntry* psEntry = &m_cEntries[i];
             psEntry->m_cName.Read(rcStream);
-            rcStream.Read(psEntry->m_f1c);
-            rcStream.Read(psEntry->m_f18);
+            rcStream.Read(psEntry->m_fDrawnPower);
+            rcStream.Read(psEntry->m_fWantedPower);
             uint32 uId;
             rcStream.Read(uId);
         }
@@ -184,8 +263,8 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
         {
             SSystemConfigEntry* psEntry = &m_cEntries[i];
             psEntry->m_cName.Read(rcStream);
-            rcStream.Read(psEntry->m_f1c);
-            rcStream.Read(psEntry->m_f18);
+            rcStream.Read(psEntry->m_fDrawnPower);
+            rcStream.Read(psEntry->m_fWantedPower);
         }
         rcStream.Read((uint32&)m_iGunGroup);
     }
@@ -197,16 +276,48 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
 // ?GetNodeAt@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@I@Z
 // TEMPLATE: AOA_2_8_0 0x4d1970
 // ?GetViewCount@?$CClassLinker@VCShipSystem@@@@UAEIXZ
+// FUNCTION: AOA_2_8_0 0x4d2ca0
+// ??0CShipSystem@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4d2dc0
+// ??_GCShipSystem@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4d2de0
+// ??1CLifeLinkItem@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x443700
+// ?Unlink@CLifeLinker@@QAEXPAV1@_N@Z
+// FUNCTION: AOA_2_8_0 0x4d4f80
+// ?Notify@CLifeLinker@@QAEHKKK@Z
+// SYNTHETIC: AOA_2_8_0 0x4d2f00
+// ??_GCLifeLinkItem@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4d63e0
+// ??_GCShieldSystemData@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4d6b10
+// ??_GCScannerSystemData@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4dae80
+// ?RebuildIndex@?$CClassLinker@VCShipSystem@@@@QAEXXZ
+// TEMPLATE: AOA_2_8_0 0x4da850
+// ??1?$CClassLinker@VCShipSystem@@@@UAE@XZ
+// VTABLE: AOA_2_8_0 0x59e004
+// class CClassLinker<CShipSystem>
+// TEMPLATE: AOA_2_8_0 0x4b4c60
+// ?RemoveView@?$CClassLinker@VCShipSystem@@@@UAEXPAV?$CLinkedView@VCShipSystem@@@@@Z
+// TEMPLATE: AOA_2_8_0 0x4b4e10
+// ?GetViewData@?$CClassLinker@VCShipSystem@@@@UAEKH@Z
+// TEMPLATE: AOA_2_8_0 0x4b5190
+// ?UpdateView@?$CClassLinker@VCShipSystem@@@@UAEXPAV?$CLinkedView@VCShipSystem@@@@HH@Z
+// SYNTHETIC: AOA_2_8_0 0x4dae20
+// ??_G?$CClassLinker@VCShipSystem@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4daec0
+// ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@ABK_N@Z
 // FUNCTION: AOA_2_8_0 0x4d9d10
 // ?SetLinkData@CLifeLinker@@QAEXPAV1@K@Z
 // TEMPLATE: AOA_2_8_0 0x4dacc0
 // ?MoveBefore@?$CPtrDNode@VCShipSystem@@@@QAEXPAV1@@Z
 // SYNTHETIC: AOA_2_8_0 0x4dae40
-// ??_G?$CClassLinker@VCShipSystems@@@@UAEPAXI@Z
+// ??_G?$CClassLinker@VCShipSystemManager@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59e070
-// class CClassLinker<CShipSystems>
+// class CClassLinker<CShipSystemManager>
 // TEMPLATE: AOA_2_8_0 0x4daa30
-// ??1?$CClassLinker@VCShipSystems@@@@UAE@XZ
+// ??1?$CClassLinker@VCShipSystemManager@@@@UAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x4dae60
 // ??_G?$CMultiConfig@VCSystemConfig@@I@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59e060
@@ -226,23 +337,23 @@ void CSystemConfig::ReadOld(CDataStream& rcStream, uint32 uVer)
 // TEMPLATE: AOA_2_8_0 0x4db820
 // ?DeleteAll@?$CIndexList@V?$CPtrDataList@VCShipSystem@@@@@@QAEXXZ
 // FUNCTION: AOA_2_8_0 0x4d8e90
-// ?HasGun@CGunShipSystem@@QAE_NH@Z
+// ?HasGun@CGunSystemData@@QAE_NH@Z
 // SYNTHETIC: AOA_2_8_0 0x4d49f0
-// ??_GCShipSystems@@UAEPAXI@Z
+// ??_GCShipSystemManager@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x4d9720
-// ??1CGunShipSystem@@UAE@XZ
+// ??1CGunSystemData@@UAE@XZ
 CShipSystem::CShipSystem()
-    : m_dwUnkA0(s_dwNextSystemId++)
+    : m_dwSystemId(s_dwNextSystemId++)
 {
     Init();
-    m_dwId = m_dwUnkA0;
+    m_dwId = m_dwSystemId;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d2f20
 // ?IsGunSystem@CShipSystem@@UAE_NXZ
 bool CShipSystem::IsGunSystem()
 {
-    return m_iType == SHIPSYS_TYPE_GUNS;
+    return m_iType == ceSystemGun;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d2f30
@@ -260,7 +371,7 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
     m_dwB8 = pcSrc->m_dwB8;
     m_dwBC = pcSrc->m_dwBC;
     m_dwC0 = pcSrc->m_dwC0;
-    m_bA8 = pcSrc->m_bA8;
+    m_bCustom = pcSrc->m_bCustom;
     if (bAll)
         m_dwId = pcSrc->m_dwId;
     SShipSystemDef cDef;
@@ -277,28 +388,28 @@ void CShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 // ?Reset@CShipSystem@@UAEXXZ
 void CShipSystem::Reset()
 {
-    m_iType = 0x1f;
-    m_f8c = 0;
+    m_iType = ceSystemNone;
+    m_fReceived = 0;
     m_fMax = 0;
     m_fLevel = 0;
-    m_f70 = 0;
-    m_f84 = 0;
-    m_f74 = 0;
-    m_f90 = 0;
-    m_f78 = 0;
+    m_fCapacity = 0;
+    m_fEnergy = 0;
+    m_fMaxRate = 0;
+    m_fMaxReceive = 0;
+    m_fMinPower = 0;
     m_bEnabled = false;
-    m_f7c = 0;
-    m_f80 = 0;
+    m_fWantedPower = 0;
+    m_fDrawnPower = 0;
     m_cAC.Empty();
     m_dwB8 = 0xf;
     m_dwBC = 0;
     m_dwC0 = 0;
-    m_bA8 = true;
-    m_b95 = false;
-    m_b96 = false;
-    m_b97 = false;
-    m_b98 = false;
-    m_b99 = false;
+    m_bCustom = true;
+    m_bRepair = false;
+    m_bAutoRepair = false;
+    m_bGetsRepair = false;
+    m_bInHeatZone = false;
+    m_bInRadiationZone = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d3210
@@ -340,7 +451,7 @@ void CShipSystem::Write(CDataStream* pcStream)
     pcStream->WriteData(&sDef, sizeof(sDef));
     pcStream->Write(m_sItem.m_cName);
     pcStream->Write((uint32)m_sItem.m_dwType);
-    pcStream->Write((uint32)m_bA8);
+    pcStream->Write((uint32)m_bCustom);
     pcStream->Write(m_cAC);
     pcStream->Write((uint32)m_dwB8);
     pcStream->Write((uint32)m_dwBC);
@@ -374,8 +485,9 @@ void CShipSystem::Read(CDataStream* pcStream)
         m_cName.Read(*pcStream);
         SShipSystemDef sProperties;
         pcStream->ReadData(&sProperties, sizeof(sProperties));
-        if (sProperties.eSystemType == 0xd || sProperties.eSystemType == 0xe || sProperties.eSystemType == 0x11)
-            sProperties.eSystemType = SHIPSYS_TYPE_GUNS;
+        if (sProperties.eSystemType == ceSystemCannon || sProperties.eSystemType == 0xe ||
+            sProperties.eSystemType == ceSystemTurret)
+            sProperties.eSystemType = ceSystemGun;
 #line 514
         AOA_ASSERT(sProperties.eSystemType != ceDepricated16);
         SetDefinition(&sProperties);
@@ -385,7 +497,7 @@ void CShipSystem::Read(CDataStream* pcStream)
         m_sItem.m_dwType = uD0;
         uint32 uValue;
         pcStream->Read(uValue);
-        m_bA8 = uValue != 0;
+        m_bCustom = uValue != 0;
         pcStream->Read(m_cAC);
         pcStream->Read(uValue);
         m_dwB8 = uValue;
@@ -435,139 +547,139 @@ void CShipSystem::AddTypeName(CStr& rcName, bool bShort)
 {
     switch (m_iType)
     {
-    case 0x0:
+    case ceSystemPowerPlant:
         if (bShort)
             rcName.Format("%sPower", rcName.Str());
         else
             rcName.Format("%sPower Plant", rcName.Str());
         break;
-    case 0x1:
+    case ceSystemEngine:
         rcName.Format("%sEngine", rcName.Str());
         break;
-    case 0x2:
+    case ceSystemHyperDrive:
         if (bShort)
             rcName.Format("%sHypDrv", rcName.Str());
         else
             rcName.Format("%sHyper Drive", rcName.Str());
         break;
-    case 0x3:
+    case ceSystemInternalFuel:
         if (bShort)
             rcName.Format("%sIntFuel", rcName.Str());
         else
             rcName.Format("%sInternal Fuel Tank", rcName.Str());
         break;
-    case 0x4:
+    case ceSystemShield:
         rcName.Format("%sShield", rcName.Str());
         break;
-    case 0x5:
+    case ceSystemShieldGenerator:
         if (bShort)
             rcName.Format("%sShlGen", rcName.Str());
         else
             rcName.Format("%sShield Generator", rcName.Str());
         break;
-    case 0x6:
+    case ceSystemHull:
         rcName.Format("%sHull", rcName.Str());
         break;
-    case 0x15:
+    case ceSystemInternalHull:
         if (bShort)
             rcName.Format("%sI-Hull", rcName.Str());
         else
             rcName.Format("%sInternal Hull", rcName.Str());
         break;
-    case 0x7:
+    case ceSystemScanner:
         if (bShort)
             rcName.Format("%sECCM", rcName.Str());
         else
             rcName.Format("%sScanner", rcName.Str());
         break;
-    case 0x8:
+    case ceSystemECM:
         rcName.Format("%sECM", rcName.Str());
         break;
-    case 0x9:
+    case ceSystemCommunication:
         if (bShort)
             rcName.Format("%sComm", rcName.Str());
         else
             rcName.Format("%sCommunication", rcName.Str());
         break;
-    case 0xa:
+    case ceSystemCargo:
         rcName.Format("%sCargo", rcName.Str());
         break;
-    case 0xb:
+    case ceSystemHangar:
         rcName.Format("%sHangar", rcName.Str());
         break;
-    case 0xc:
-        ((CGunShipSystem*)this)->AddGradeName(rcName);
+    case ceSystemGun:
+        ((CGunSystemData*)this)->AddGradeName(rcName);
         break;
-    case 0xf:
+    case ceSystemMissile:
         rcName.Format("%sMissle", rcName.Str());
         break;
-    case 0x12:
+    case ceSystemExternalPod:
         if (bShort)
             rcName.Format("%sExtPod", rcName.Str());
         else
             rcName.Format("%sExternal Pod", rcName.Str());
         break;
-    case 0x13:
+    case ceSystemExternalFuel:
         if (bShort)
             rcName.Format("%sExtFuel", rcName.Str());
         else
             rcName.Format("%sExternal Fuel Tank", rcName.Str());
         break;
-    case 0x14:
+    case ceSystemRackMount:
         if (bShort)
             rcName.Format("%sRack", rcName.Str());
         else
             rcName.Format("%sRack Mount", rcName.Str());
         break;
-    case 0x16:
+    case ceSystemMissileLauncher:
         if (bShort)
             rcName.Format("%sMisl", rcName.Str());
         else
             rcName.Format("%sMissile Launcher", rcName.Str());
         break;
-    case 0x17:
+    case ceSystemGravDrive:
         if (bShort)
             rcName.Format("%sGDrv", rcName.Str());
         else
             rcName.Format("%sGrav Drive", rcName.Str());
         break;
-    case 0x18:
+    case ceSystemIDrive:
         if (bShort)
             rcName.Format("%sIDrv", rcName.Str());
         else
             rcName.Format("%sI Drive", rcName.Str());
         break;
-    case 0x19:
+    case ceSystemEWCenter:
         if (bShort)
             rcName.Format("%sEWc", rcName.Str());
         else
             rcName.Format("%sEW Center", rcName.Str());
         break;
-    case 0x1a:
+    case ceSystemBridge:
         if (bShort)
             rcName.Format("%sBrdg", rcName.Str());
         else
             rcName.Format("%sBridge", rcName.Str());
         break;
-    case 0x1b:
+    case ceSystemFlagBridge:
         if (bShort)
             rcName.Format("%sFBrdg", rcName.Str());
         else
             rcName.Format("%sFlag Bridge", rcName.Str());
         break;
-    case 0x1c:
+    case ceSystemAuxCon:
         if (bShort)
             rcName.Format("%sACon", rcName.Str());
         else
             rcName.Format("%sAux Con", rcName.Str());
         break;
-    case 0x1d:
+    case ceSystemReactor:
         if (bShort)
             rcName.Format("%sReac", rcName.Str());
         else
             rcName.Format("%sReactor", rcName.Str());
         break;
-    case 0x1f:
+    case ceSystemNone:
         rcName.Format("%s.none.", rcName.Str());
         break;
     default:
@@ -581,11 +693,11 @@ void CShipSystem::AddTypeName(CStr& rcName, bool bShort)
 void CShipSystem::SetDefinition(const SShipSystemDef* pcDef)
 {
     m_fMax = pcDef->m_fMax;
-    m_f70 = pcDef->m_f70;
-    SetF7c(pcDef->m_f7c);
-    m_f80 = pcDef->m_f80;
-    m_f74 = pcDef->m_f74;
-    m_f78 = pcDef->m_f78;
+    m_fCapacity = pcDef->m_fCapacity;
+    SetWantedPower(pcDef->m_fWantedPower);
+    m_fDrawnPower = pcDef->m_fDrawnPower;
+    m_fMaxRate = pcDef->m_fMaxRate;
+    m_fMinPower = pcDef->m_fMinPower;
     m_iType = pcDef->eSystemType;
     m_fLevel = m_fMax;
 }
@@ -595,15 +707,15 @@ void CShipSystem::SetDefinition(const SShipSystemDef* pcDef)
 void CShipSystem::Load(const SShipSystemRec* pcRec)
 {
     m_fMax = pcRec->m_fMax;
-    m_f70 = pcRec->m_f70;
-    SetF7c(pcRec->m_f7c);
-    m_f80 = pcRec->m_f80;
-    m_f74 = pcRec->m_f74;
-    m_f78 = pcRec->m_f78;
+    m_fCapacity = pcRec->m_fCapacity;
+    SetWantedPower(pcRec->m_fWantedPower);
+    m_fDrawnPower = pcRec->m_fDrawnPower;
+    m_fMaxRate = pcRec->m_fMaxRate;
+    m_fMinPower = pcRec->m_fMinPower;
     m_iType = pcRec->m_iType;
     m_fLevel = m_fMax;
     if (IsGunSystem())
-        ((CGunShipSystem*)this)->LoadGuns((const SGunSystemRec*)pcRec->m_abGuns);
+        ((CGunSystemData*)this)->LoadGuns((const SGunSystemRec*)pcRec->m_abGuns);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d43e0
@@ -612,11 +724,11 @@ void CShipSystem::GetDefinition(SShipSystemDef* pcDef)
 {
     memset(pcDef, 0, sizeof(SShipSystemDef));
     pcDef->m_fMax = m_fMax;
-    pcDef->m_f70 = m_f70;
-    pcDef->m_f7c = m_f7c;
-    pcDef->m_f80 = m_f80;
-    pcDef->m_f74 = m_f74;
-    pcDef->m_f78 = m_f78;
+    pcDef->m_fCapacity = m_fCapacity;
+    pcDef->m_fWantedPower = m_fWantedPower;
+    pcDef->m_fDrawnPower = m_fDrawnPower;
+    pcDef->m_fMaxRate = m_fMaxRate;
+    pcDef->m_fMinPower = m_fMinPower;
     pcDef->eSystemType = m_iType;
 }
 
@@ -625,15 +737,15 @@ void CShipSystem::GetDefinition(SShipSystemDef* pcDef)
 void CShipSystem::GetState(SShipSystemState* pcState)
 {
     pcState->m_fMax = m_fMax;
-    pcState->m_f70 = m_f70;
-    pcState->m_f7c = GetF7c();
-    pcState->m_f80 = m_f80;
-    pcState->m_f74 = m_f74;
-    pcState->m_f78 = m_f78;
-    pcState->m_f84 = m_f84;
+    pcState->m_fCapacity = m_fCapacity;
+    pcState->m_fWantedPower = GetWantedPower();
+    pcState->m_fDrawnPower = m_fDrawnPower;
+    pcState->m_fMaxRate = m_fMaxRate;
+    pcState->m_fMinPower = m_fMinPower;
+    pcState->m_fEnergy = m_fEnergy;
     pcState->m_fLevel = m_fLevel;
-    pcState->m_f8c = m_f8c;
-    pcState->m_f90 = m_f90;
+    pcState->m_fReceived = m_fReceived;
+    pcState->m_fMaxReceive = m_fMaxReceive;
     pcState->m_bEnabled = m_bEnabled;
 }
 
@@ -647,8 +759,8 @@ void CShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
         *pfOut = 0.0f;
         return;
     }
-    m_f8c = fTime * m_f78;
-    *pfUsed = fTime * m_f80;
+    m_fReceived = fTime * m_fMinPower;
+    *pfUsed = fTime * m_fDrawnPower;
     *pfOut = 0.0f;
 }
 
@@ -658,17 +770,17 @@ float CShipSystem::Charge(float fAvail)
 {
     if (!m_bEnabled)
         return 0.0f;
-    float fRoom = m_f90 - m_f8c;
+    float fRoom = m_fMaxReceive - m_fReceived;
     float fAmount = fRoom * 0.25f;
-    float fMin = m_f70 * 0.2f;
+    float fMin = m_fCapacity * 0.2f;
     if (fAmount < fMin)
         fAmount = fMin;
     if (fAmount > fAvail)
         fAmount = fAvail;
     if (fAmount > fRoom)
         fAmount = fRoom;
-    m_f84 += fAmount;
-    m_f8c += fAmount;
+    m_fEnergy += fAmount;
+    m_fReceived += fAmount;
     return fAmount;
 }
 
@@ -681,8 +793,8 @@ void CShipSystem::Tick(float)
 
 #line 788
 // FUNCTION: AOA_2_8_0 0x4d46f0
-// ?UpdateView@CShipSystem@@UAEXPAVIGenObjView@@HH@Z
-void CShipSystem::UpdateView(IGenObjView* pcGenView, int iWhat, int)
+// ?UpdateView@CShipSystem@@UAEXPAV?$CLinkedView@VCShipSystem@@@@HH@Z
+void CShipSystem::UpdateView(CLinkedView<CShipSystem>* pcGenView, int iWhat, int)
 {
 #line 1014
     AOA_ASSERT(pcGenView);
@@ -695,7 +807,7 @@ void CShipSystem::UpdateView(IGenObjView* pcGenView, int iWhat, int)
         {
             SShipSystemState cState;
             GetState(&cState);
-            pcGenView->OnData(&cState);
+            ((CShipSysView*)pcGenView)->OnState(&cState);
         }
         break;
     }
@@ -721,15 +833,15 @@ bool CShipSystem::TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d4830
-// ??0CShipSystems@@QAE@XZ
-CShipSystems::CShipSystems()
+// ??0CShipSystemManager@@QAE@XZ
+CShipSystemManager::CShipSystemManager()
 {
     Init();
 }
 
 // FUNCTION: AOA_2_8_0 0x4d4a10
-// ??1CShipSystems@@UAE@XZ
-CShipSystems::~CShipSystems()
+// ??1CShipSystemManager@@UAE@XZ
+CShipSystemManager::~CShipSystemManager()
 {
     if (m_psMain)
     {
@@ -740,9 +852,9 @@ CShipSystems::~CShipSystems()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d4d10
-// ?RemoveAllSystems@CShipSystems@@QAEXXZ
+// ?RemoveAllSystems@CShipSystemManager@@QAEXXZ
 // Drop every system and group, then tell the linked partners (1: cleared).
-void CShipSystems::RemoveAllSystems()
+void CShipSystemManager::RemoveAllSystems()
 {
     m_fLastTick = 0.0f;
     m_cGroups.DeleteAll();
@@ -753,14 +865,14 @@ void CShipSystems::RemoveAllSystems()
 }
 
 // Adds a system that has no definition yet (placeholder name).
-static inline CShipSystem* MakeSystem(CShipSystems* pcSystems, const CStr& rcName, int eType)
+static inline CShipSystem* MakeSystem(CShipSystemManager* pcSystems, const CStr& rcName, int eType)
 {
     return pcSystems->AddSystem(rcName, eType);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d4e70
-// ?CopyFrom@CShipSystems@@QAEXPAV1@_N@Z
-void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
+// ?CopyFrom@CShipSystemManager@@QAEXPAV1@_N@Z
+void CShipSystemManager::CopyFrom(CShipSystemManager* pcSrc, bool bAppend)
 {
     if (!bAppend)
         Clear();
@@ -775,8 +887,8 @@ void CShipSystems::CopyFrom(CShipSystems* pcSrc, bool bAppend)
 
 #line 1219
 // FUNCTION: AOA_2_8_0 0x4d4fe0
-// ?Read@CShipSystems@@QAEXAAVCDataStream@@@Z
-void CShipSystems::Read(CDataStream& rcStream)
+// ?Read@CShipSystemManager@@QAEXAAVCDataStream@@@Z
+void CShipSystemManager::Read(CDataStream& rcStream)
 {
     uint32 uID;
     rcStream.Read(uID);
@@ -804,25 +916,25 @@ void CShipSystems::Read(CDataStream& rcStream)
     {
         uint32 uType;
         rcStream.Read(uType);
-        if (uType == 0xd || uType == 0xe || uType == 0x11)
-            uType = SHIPSYS_TYPE_GUNS;
+        if (uType == ceSystemCannon || uType == 0xe || uType == ceSystemTurret)
+            uType = ceSystemGun;
 #line 1260
         AOA_ASSERT(uType != ceDepricated16);
         CShipSystem* pcSystem = AddSystem(CStr(""), uType);
 #line 1263
         AOA_ASSERT(pcSystem);
         pcSystem->Read(&rcStream);
-        if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->GetGrade() == 0 &&
-            m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+        if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+            m_cGroups.IsUsed(ceSystemGun))
         {
-            m_cGroups[SHIPSYS_TYPE_GUNS]->RemoveAll();
+            m_cGroups[ceSystemGun]->RemoveAll();
         }
     }
     Notify(0, 2, (unsigned long)this);
 }
 
-// The counterpart of Read, which only CObjectSystems::Write used. The linker dropped both.
-void CShipSystems::Write(CDataStream& rcStream)
+// The counterpart of Read, which only CSceneObj::Write used. The linker dropped both.
+void CShipSystemManager::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)SYSTEM_MANAGER_DATA_ID);
     rcStream.Write((uint32)SYSTEM_MANAGER_DATA_VER);
@@ -837,8 +949,8 @@ void CShipSystems::Write(CDataStream& rcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5440
-// ?ReadOld@CShipSystems@@QAE_NAAVCDataStream@@I@Z
-bool CShipSystems::ReadOld(CDataStream& rcStream, uint32 uVer)
+// ?ReadOld@CShipSystemManager@@QAE_NAAVCDataStream@@I@Z
+bool CShipSystemManager::ReadOld(CDataStream& rcStream, uint32 uVer)
 {
     if (uVer == 1)
     {
@@ -856,10 +968,10 @@ bool CShipSystems::ReadOld(CDataStream& rcStream, uint32 uVer)
             if (!pcSystem)
                 pcSystem = AddSystem(cName, sDef.eSystemType);
             pcSystem->SetDefinition(&sDef);
-            if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->GetGrade() == 0 &&
-                m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+            if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+                m_cGroups.IsUsed(ceSystemGun))
             {
-                m_cGroups[SHIPSYS_TYPE_GUNS]->RemoveAll();
+                m_cGroups[ceSystemGun]->RemoveAll();
             }
         }
         return true;
@@ -868,22 +980,22 @@ bool CShipSystems::ReadOld(CDataStream& rcStream, uint32 uVer)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5800
-// ?AddSystemDef@CShipSystems@@QAEPAVCShipSystem@@ABVCStr@@PBUSShipSystemDef@@@Z
-CShipSystem* CShipSystems::AddSystemDef(const CStr& rcName, const SShipSystemDef* pcDef)
+// ?AddSystemDef@CShipSystemManager@@QAEPAVCShipSystem@@ABVCStr@@PBUSShipSystemDef@@@Z
+CShipSystem* CShipSystemManager::AddSystemDef(const CStr& rcName, const SShipSystemDef* pcDef)
 {
     CShipSystem* pcSystem = AddSystem(rcName, pcDef->eSystemType);
     pcSystem->SetDefinition(pcDef);
-    if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->GetGrade() == 0 &&
-        m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+    if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->GetGrade() == 0 &&
+        m_cGroups.IsUsed(ceSystemGun))
     {
-        m_cGroups[SHIPSYS_TYPE_GUNS]->RemoveAll();
+        m_cGroups[ceSystemGun]->RemoveAll();
     }
     return pcSystem;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5910
-// ?TickSystems@CShipSystems@@QAEXXZ
-void CShipSystems::TickSystems()
+// ?TickSystems@CShipSystemManager@@QAEXXZ
+void CShipSystemManager::TickSystems()
 {
     float fNow = (float)g_cTimer.Now();
     if (m_fLastTick == 0.0f)
@@ -903,14 +1015,14 @@ void CShipSystems::TickSystems()
     {
         CShipSystem* pcSys = pcNode->m_pcItem;
         if (pcSys->m_fLevel <= 0.0f)
-            pcSys->m_f84 = 0.0f;
+            pcSys->m_fEnergy = 0.0f;
         else if (pcSys->m_bEnabled)
         {
-            float f = pcSys->Unknown13(fTime);
+            float f = pcSys->GetPower(fTime);
             if (f != 0.0f)
                 fCharged += f;
             else
-                fIdle += pcSys->GetF74() * fTime;
+                fIdle += pcSys->GetMaxRate() * fTime;
         }
     }
     for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -918,21 +1030,21 @@ void CShipSystems::TickSystems()
         CShipSystem* pcSys = pcNode->m_pcItem;
         if (pcSys->m_fLevel != 0.0f && pcSys->m_bEnabled)
         {
-            float f = pcSys->Unknown13(fTime);
+            float f = pcSys->GetPower(fTime);
             if (f != 0.0f)
                 fCharged += f;
             else
-                fIdle += pcSys->GetF74() * fTime;
+                fIdle += pcSys->GetMaxRate() * fTime;
         }
     }
     for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Tick(fTime);
-    DistributeEnergy(fTime, 1.0f);
+    RepairSystems(fTime, 1.0f);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5aa0
-// ?TickPower@CShipSystems@@QAEXM@Z
-void CShipSystems::TickPower(float)
+// ?TickPower@CShipSystemManager@@QAEXM@Z
+void CShipSystemManager::TickPower(float)
 {
     float fA;
     float fB;
@@ -957,10 +1069,10 @@ void CShipSystems::TickPower(float)
     {
         CShipSystem* pcSys = pcNode->m_pcItem;
         if (pcSys->m_fLevel <= 0.0f)
-            pcSys->m_f84 = 0.0f;
+            pcSys->m_fEnergy = 0.0f;
         else if (pcSys->m_bEnabled)
         {
-            float f = pcSys->Unknown13(fTime);
+            float f = pcSys->GetPower(fTime);
             if (f != 0.0f)
             {
                 fSupply += f;
@@ -971,7 +1083,7 @@ void CShipSystems::TickPower(float)
                 fA = 0.0f;
                 fB = 0.0f;
                 pcSys->Drain(fTime, &fA, &fB);
-                fDrawn += fTime * pcSys->m_f80;
+                fDrawn += fTime * pcSys->m_fDrawnPower;
                 if (fA > 0.0f)
                     fUsed += fA;
                 if (fB > 0.0f)
@@ -981,9 +1093,9 @@ void CShipSystems::TickPower(float)
     }
     if (!pcSource)
         return;
-    pcSource->m_f80 = fDrawn / fTime;
+    pcSource->m_fDrawnPower = fDrawn / fTime;
     float fTotal = fUsed;
-    pcSource->m_f7c = fUsed / fTime;
+    pcSource->m_fWantedPower = fUsed / fTime;
     if (fWanted > 0.0f)
     {
         fSupply -= fUsed;
@@ -995,14 +1107,14 @@ void CShipSystems::TickPower(float)
             {
                 CShipSystem* pcSys = pcNode->m_pcItem;
                 if (pcSys->m_fLevel <= 0.0f)
-                    pcSys->m_f84 = 0.0f;
-                else if (pcSys->m_bEnabled && pcSys->m_iType != 0)
+                    pcSys->m_fEnergy = 0.0f;
+                else if (pcSys->m_bEnabled && pcSys->m_iType != ceSystemPowerPlant)
                 {
-                    if (pcSys->GetF84() >= pcSys->GetF70())
-                        pcSys->m_f84 = pcSys->GetF70();
+                    if (pcSys->GetEnergy() >= pcSys->GetCapacity())
+                        pcSys->m_fEnergy = pcSys->GetCapacity();
                     else
                     {
-                        if (pcSys->m_f8c < pcSys->m_f90)
+                        if (pcSys->m_fReceived < pcSys->m_fMaxReceive)
                         {
                             float f = pcSys->Charge(fSupply);
                             fTotal += f;
@@ -1016,15 +1128,15 @@ void CShipSystems::TickPower(float)
         }
     }
 done:
-    pcSource->m_f7c = fTotal / fTime;
+    pcSource->m_fWantedPower = fTotal / fTime;
     for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Tick(fTime);
-    DistributeEnergy(fTime, 1.0f);
+    RepairSystems(fTime, 1.0f);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5db0
-// ?GetAt@CShipSystems@@QAEPAVCShipSystem@@H@Z
-CShipSystem* CShipSystems::GetAt(int iIndex)
+// ?GetAt@CShipSystemManager@@QAEPAVCShipSystem@@H@Z
+CShipSystem* CShipSystemManager::GetAt(int iIndex)
 {
     CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
     for (int i = 0; pcNode; i++)
@@ -1037,8 +1149,8 @@ CShipSystem* CShipSystems::GetAt(int iIndex)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5de0
-// ?FindById@CShipSystems@@QAEPAVCShipSystem@@K@Z
-CShipSystem* CShipSystems::FindById(DWORD dwId)
+// ?FindById@CShipSystemManager@@QAEPAVCShipSystem@@K@Z
+CShipSystem* CShipSystemManager::FindById(DWORD dwId)
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         if (pcNode->m_pcItem->m_dwId == dwId)
@@ -1047,10 +1159,10 @@ CShipSystem* CShipSystems::FindById(DWORD dwId)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d5e10
-// ?FindGunById@CShipSystems@@QAEPAVCShipSystem@@KH@Z
+// ?FindGunById@CShipSystemManager@@QAEPAVCShipSystem@@KH@Z
 // iIndex 0 finds the first gun system with that ID; otherwise the iIndex'th,
 // or the last one when there are fewer.
-CShipSystem* CShipSystems::FindGunById(DWORD dwId, int iIndex)
+CShipSystem* CShipSystemManager::FindGunById(DWORD dwId, int iIndex)
 {
     CPtrDNode<CShipSystem>* pcNode;
     if (iIndex == 0)
@@ -1089,128 +1201,128 @@ CShipSystem* CShipSystems::FindGunById(DWORD dwId, int iIndex)
 
 #line 2063
 // SYNTHETIC: AOA_2_8_0 0x4d7170
-// ??_GCShipSystemType8@@UAEPAXI@Z
+// ??_GCECMSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d7190
-// ??_GCScaledShipSystem2@@UAEPAXI@Z
+// ??_GCReactorSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d71b0
-// ??_GCAbsorbShipSystem5@@UAEPAXI@Z
+// ??_GCAuxConSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d71d0
-// ??_GCAbsorbShipSystem4@@UAEPAXI@Z
+// ??_GCEWCenterSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d71f0
-// ??_GCAbsorbShipSystem3@@UAEPAXI@Z
+// ??_GCFlagBridgeSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d7210
-// ??_GCAbsorbShipSystem2@@UAEPAXI@Z
+// ??_GCGravDriveSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d7230
-// ??_GCAbsorbShipSystem@@UAEPAXI@Z
+// ??_GCIDriveSystemData@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x4d7250
-// ??1CScaledShipSystem@@UAE@XZ
+// ??1CPowerPlantSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7440
-// ??1CRateShipSystem@@UAE@XZ
+// ??1CEngineSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7630
-// ??1CShipSystemType8@@UAE@XZ
+// ??1CECMSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7820
-// ??1CScaledShipSystem2@@UAE@XZ
+// ??1CReactorSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7a10
-// ??1CAbsorbShipSystem5@@UAE@XZ
+// ??1CAuxConSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7c00
-// ??1CAbsorbShipSystem4@@UAE@XZ
+// ??1CEWCenterSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7df0
-// ??1CAbsorbShipSystem3@@UAE@XZ
+// ??1CFlagBridgeSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d7fe0
-// ??1CAbsorbShipSystem2@@UAE@XZ
+// ??1CGravDriveSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d81d0
-// ??1CAbsorbShipSystem@@UAE@XZ
+// ??1CIDriveSystemData@@UAE@XZ
 
 // FUNCTION: AOA_2_8_0 0x4d65f0
-// ?Drain@CDamageScaleShipSystem@@UAEXMPAM0@Z
+// ?Drain@CShieldSystemData@@UAEXMPAM0@Z
 // FUNCTION: AOA_2_8_0 0x4d66e0
-// ?Tick@CDamageScaleShipSystem@@UAEXM@Z
+// ?Tick@CShieldSystemData@@UAEXM@Z
 // FUNCTION: AOA_2_8_0 0x4d6940
-// ?TakeDamage@CDamageScaleShipSystem@@UAE_NPAM00@Z
+// ?TakeDamage@CShieldSystemData@@UAE_NPAM00@Z
 // FUNCTION: AOA_2_8_0 0x4d69d0
-// ?Drain@CRateShipSystem@@UAEXMPAM0@Z
+// ?Drain@CEngineSystemData@@UAEXMPAM0@Z
 // FUNCTION: AOA_2_8_0 0x4d6a60
-// ?Charge@CRateShipSystem@@UAEMM@Z
+// ?Charge@CEngineSystemData@@UAEMM@Z
 // FUNCTION: AOA_2_8_0 0x4d6d20
-// ?Drain@CShipSystemType7@@UAEXMPAM0@Z
+// ?Drain@CScannerSystemData@@UAEXMPAM0@Z
 // FUNCTION: AOA_2_8_0 0x4d6e20
-// ?Drain@CShipSystemType8@@UAEXMPAM0@Z
+// ?Drain@CECMSystemData@@UAEXMPAM0@Z
 // FUNCTION: AOA_2_8_0 0x4d6f00
-// ?Tick@CShipSystemType8@@UAEXM@Z
+// ?Tick@CECMSystemData@@UAEXM@Z
 // FUNCTION: AOA_2_8_0 0x4d7080
-// ?Unknown13@CScaledShipSystem@@UAEMM@Z
+// ?GetPower@CPowerPlantSystemData@@UAEMM@Z
 // FUNCTION: AOA_2_8_0 0x4d70a0
-// ?Charge@CScaledShipSystem@@UAEMM@Z
+// ?Charge@CPowerPlantSystemData@@UAEMM@Z
 // FUNCTION: AOA_2_8_0 0x4d70b0
-// ?TakeDamage@CAbsorbShipSystem@@UAE_NPAM00@Z
+// ?TakeDamage@CIDriveSystemData@@UAE_NPAM00@Z
 
 // FUNCTION: AOA_2_8_0 0x4d5ed0
 // ?Create@CShipSystem@@SAPAV1@PBDI@Z
-// Makes the system for one type and names it. 0xd, 0xe and 0x11 are older gun
-// types; ceDepricated16 is fatal.
+// Makes the system for one type and names it. 0xd, 0xe and 0x11 are
+// guns as well; ceDepricated16 is fatal.
 CShipSystem* CShipSystem::Create(const char* pszName, unsigned int eType)
 {
     CShipSystem* pcSystem;
-    if (eType == 0xd || eType == 0xe || eType == 0x11)
-        eType = SHIPSYS_TYPE_GUNS;
+    if (eType == ceSystemCannon || eType == 0xe || eType == ceSystemTurret)
+        eType = ceSystemGun;
 #line 1785
     AOA_ASSERT(eType != ceDepricated16);
     switch (eType)
     {
-    case SHIPSYS_TYPE_GUNS:
-        pcSystem = new CGunShipSystem;
+    case ceSystemGun:
+        pcSystem = new CGunSystemData;
         break;
-    case 4:
-        pcSystem = new CDamageScaleShipSystem;
+    case ceSystemShield:
+        pcSystem = new CShieldSystemData;
         break;
-    case 0:
-        pcSystem = new CScaledShipSystem;
+    case ceSystemPowerPlant:
+        pcSystem = new CPowerPlantSystemData;
         break;
-    case 1:
-        pcSystem = new CRateShipSystem;
+    case ceSystemEngine:
+        pcSystem = new CEngineSystemData;
         break;
-    case 8:
-        pcSystem = new CShipSystemType8;
+    case ceSystemECM:
+        pcSystem = new CECMSystemData;
         break;
-    case 7:
-        pcSystem = new CShipSystemType7;
+    case ceSystemScanner:
+        pcSystem = new CScannerSystemData;
         break;
-    case 0x14:
-        pcSystem = new CMountShipSystem;
+    case ceSystemRackMount:
+        pcSystem = new CMountSystemData;
         break;
-    case 0xf:
-        pcSystem = new CTunedShipSystem;
+    case ceSystemMissile:
+        pcSystem = new CMissileSystemData;
         break;
-    case 0x1d:
-        pcSystem = new CScaledShipSystem2;
+    case ceSystemReactor:
+        pcSystem = new CReactorSystemData;
         break;
-    case 0x1c:
-        pcSystem = new CAbsorbShipSystem5;
+    case ceSystemAuxCon:
+        pcSystem = new CAuxConSystemData;
         break;
-    case 0x19:
-        pcSystem = new CAbsorbShipSystem4;
+    case ceSystemEWCenter:
+        pcSystem = new CEWCenterSystemData;
         break;
-    case 0x1b:
-        pcSystem = new CAbsorbShipSystem3;
+    case ceSystemFlagBridge:
+        pcSystem = new CFlagBridgeSystemData;
         break;
-    case 0x17:
-        pcSystem = new CAbsorbShipSystem2;
+    case ceSystemGravDrive:
+        pcSystem = new CGravDriveSystemData;
         break;
-    case 0x18:
-        pcSystem = new CAbsorbShipSystem;
+    case ceSystemIDrive:
+        pcSystem = new CIDriveSystemData;
         break;
-    case 2:
-    case 3:
-    case 5:
-    case 6:
-    case 9:
-    case 0xa:
-    case 0xb:
-    case 0x12:
-    case 0x13:
-    case 0x15:
-    case 0x16:
-    case 0x1a:
+    case ceSystemHyperDrive:
+    case ceSystemInternalFuel:
+    case ceSystemShieldGenerator:
+    case ceSystemHull:
+    case ceSystemCommunication:
+    case ceSystemCargo:
+    case ceSystemHangar:
+    case ceSystemExternalPod:
+    case ceSystemExternalFuel:
+    case ceSystemInternalHull:
+    case ceSystemMissileLauncher:
+    case ceSystemBridge:
         pcSystem = new CShipSystem;
         break;
     default:
@@ -1227,18 +1339,18 @@ CShipSystem* CShipSystem::Create(const char* pszName, unsigned int eType)
 }
 
 // GLOBAL: AOA_2_8_0 0x5e427c
-float CDamageScaleShipSystem::s_fScale;
+float CShieldSystemData::s_fScale;
 
 // The subclasses' deleting dtors call their (compiler-made) dtors, which
 // inline ~CShipSystem.
 // SYNTHETIC: AOA_2_8_0 0x4d7130
-// ??_GCScaledShipSystem@@UAEPAXI@Z
+// ??_GCPowerPlantSystemData@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d7150
-// ??_GCRateShipSystem@@UAEPAXI@Z
+// ??_GCEngineSystemData@@UAEPAXI@Z
 #line 1659
 // FUNCTION: AOA_2_8_0 0x4d83c0
-// ?AddSystem@CShipSystems@@QAEPAVCShipSystem@@ABVCStr@@H@Z
-CShipSystem* CShipSystems::AddSystem(const CStr& rcName, int eType)
+// ?AddSystem@CShipSystemManager@@QAEPAVCShipSystem@@ABVCStr@@H@Z
+CShipSystem* CShipSystemManager::AddSystem(const CStr& rcName, int eType)
 {
 #line 1881
     AOA_ASSERT(eType < ceSystemLast);
@@ -1247,17 +1359,17 @@ CShipSystem* CShipSystems::AddSystem(const CStr& rcName, int eType)
     AOA_ASSERT(pcSystem);
     if (!m_cGroups.IsUsed(eType))
         m_cGroups.MakeAt(eType);
-    unsigned long dwKey = pcSystem->m_dwUnkA0;
+    unsigned long dwKey = pcSystem->m_dwSystemId;
     m_cGroups[eType]->AddItem(pcSystem, dwKey, false);
-    dwKey = pcSystem->m_dwUnkA0;
+    dwKey = pcSystem->m_dwSystemId;
     m_cSystems.AddItem(pcSystem, dwKey, true);
     RecountSystems();
     return pcSystem;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d84b0
-// ?FindByName@CShipSystems@@QAEPAVCShipSystem@@PBD@Z
-CShipSystem* CShipSystems::FindByName(const char* pcName)
+// ?FindByName@CShipSystemManager@@QAEPAVCShipSystem@@PBD@Z
+CShipSystem* CShipSystemManager::FindByName(const char* pcName)
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         if (pcNode->GetItem()->m_cName == pcName)
@@ -1266,8 +1378,8 @@ CShipSystem* CShipSystems::FindByName(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8530
-// ?GetLevelPercent@CShipSystems@@QAECXZ
-signed char CShipSystems::GetLevelPercent()
+// ?GetLevelPercent@CShipSystemManager@@QAECXZ
+signed char CShipSystemManager::GetLevelPercent()
 {
     float fLevel = 0;
     float fCount = 0;
@@ -1297,73 +1409,73 @@ signed char CShipSystems::GetLevelPercent()
     return cPercent;
 }
 
-inline unsigned int CShipSystems::CalcGunRange()
+inline unsigned int CShipSystemManager::CalcMuzzleSpeed()
 {
     unsigned int uSum = 0;
     int iWeight = 0;
-    for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[SHIPSYS_TYPE_GUNS]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[ceSystemGun]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        CGunShipSystem* pcGuns = (CGunShipSystem*)pcNode->m_pcItem;
+        CGunSystemData* pcGuns = (CGunSystemData*)pcNode->m_pcItem;
         if (pcGuns->IsReady())
         {
             int iGunWeight = ((signed char)pcGuns->m_iGrade >> 2) + 1;
-            uSum += pcGuns->m_usRange * iGunWeight;
+            uSum += pcGuns->m_usMuzzleSpeed * iGunWeight;
             iWeight += iGunWeight;
         }
     }
     if (iWeight)
-        return m_uGunRange = (uSum + (iWeight >> 1)) / iWeight;
-    return m_uGunRange;
+        return m_uMuzzleSpeed = (uSum + (iWeight >> 1)) / iWeight;
+    return m_uMuzzleSpeed;
 }
 // FUNCTION: AOA_2_8_0 0x4d8600
-// ?Update@CShipSystems@@QAEIXZ
-unsigned int CShipSystems::Update()
+// ?Update@CShipSystemManager@@QAEIXZ
+unsigned int CShipSystemManager::Update()
 {
-    if (!m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+    if (!m_cGroups.IsUsed(ceSystemGun))
         return 0;
-    return CalcGunRange();
+    return CalcMuzzleSpeed();
 }
 
 #line 2597
 // Compiled from the headers (inlines, template members and deleting destructors).
 // FUNCTION: AOA_2_8_0 0x4d6400
-// ??1CDamageScaleShipSystem@@UAE@XZ
+// ??1CShieldSystemData@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x4d6b30
-// ??1CShipSystemType7@@UAE@XZ
+// ??1CScannerSystemData@@UAE@XZ
 
-// The deleting destructor as called through the second base class (for CShipSystems also the third).
+// The deleting destructor as called through the second base class (for CShipSystemManager also the third).
 // SYNTHETIC: AOA_2_8_0 0x4db950
-// ??_ECAbsorbShipSystem4@@WEA@AEPAXI@Z
+// ??_ECEWCenterSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db960
-// ??_ECRateShipSystem@@WEA@AEPAXI@Z
+// ??_ECEngineSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db970
-// ??_ECAbsorbShipSystem3@@WEA@AEPAXI@Z
+// ??_ECFlagBridgeSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db980
-// ??_ECShipSystemType7@@WEA@AEPAXI@Z
+// ??_ECScannerSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db990
-// ??_ECAbsorbShipSystem2@@WEA@AEPAXI@Z
+// ??_ECGravDriveSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9a0
-// ??_ECShipSystemType8@@WEA@AEPAXI@Z
+// ??_ECECMSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9b0
-// ??_ECScaledShipSystem2@@WEA@AEPAXI@Z
+// ??_ECReactorSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9c0
-// ??_ECAbsorbShipSystem5@@WEA@AEPAXI@Z
+// ??_ECAuxConSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9d0
 // ??_ECShipSystem@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9e0
-// ??_ECShipSystems@@WEA@AEPAXI@Z
+// ??_ECShipSystemManager@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4db9f0
-// ??_ECShipSystems@@WFI@AEPAXI@Z
+// ??_ECShipSystemManager@@WFI@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4dba00
-// ??_ECAbsorbShipSystem@@WEA@AEPAXI@Z
+// ??_ECIDriveSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4dba10
-// ??_ECScaledShipSystem@@WEA@AEPAXI@Z
+// ??_ECPowerPlantSystemData@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4dba20
-// ??_ECDamageScaleShipSystem@@WEA@AEPAXI@Z
+// ??_ECShieldSystemData@@WEA@AEPAXI@Z
 
 // FUNCTION: AOA_2_8_0 0x4d86a0
-// ?MoveSystem@CShipSystems@@QAEXPAVCShipSystem@@H@Z
-void CShipSystems::MoveSystem(CShipSystem* pcSystem, int iIndex)
+// ?MoveSystem@CShipSystemManager@@QAEXPAVCShipSystem@@H@Z
+void CShipSystemManager::MoveSystem(CShipSystem* pcSystem, int iIndex)
 {
     CPtrDNode<CShipSystem>* pcNode = m_cSystems.FindNode(pcSystem);
 #line 2042
@@ -1381,65 +1493,65 @@ void CShipSystems::MoveSystem(CShipSystem* pcSystem, int iIndex)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d89e0
-// ?GetNthUntyped@CShipSystems@@QAEPAVCShipSystem@@H@Z
-CShipSystem* CShipSystems::GetNthUntyped(int iIndex)
+// ?GetNthUntyped@CShipSystemManager@@QAEPAVCShipSystem@@H@Z
+CShipSystem* CShipSystemManager::GetNthUntyped(int iIndex)
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSystem* pcSystem = pcNode->m_pcItem;
-        if (pcSystem && pcSystem->m_iType == 0 && iIndex-- == 0)
+        if (pcSystem && pcSystem->m_iType == ceSystemPowerPlant && iIndex-- == 0)
             return pcSystem;
     }
     return NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8a20
-// ?DistributeEnergy@CShipSystems@@QAEXMM@Z
-void CShipSystems::DistributeEnergy(float fTime, float fScale)
+// ?RepairSystems@CShipSystemManager@@QAEXMM@Z
+void CShipSystemManager::RepairSystems(float fTime, float fScale)
 {
     float fWanting = 0.0f;
     CPtrDNode<CShipSystem>* pcNode;
     for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSystem* pcSys = pcNode->m_pcItem;
-        if (pcSys->m_iType == 4)
+        if (pcSys->m_iType == ceSystemShield)
             continue;
-        if ((m_f80 > 0.0f && pcSys->m_b95) || (m_f80 > m_f8c && pcSys->m_b96))
+        if ((m_fRepairPoints > 0.0f && pcSys->m_bRepair) || (m_fRepairPoints > m_fAutoRepairPoint && pcSys->m_bAutoRepair))
         {
             fWanting += 1.0f;
-            pcSys->m_b97 = true;
+            pcSys->m_bGetsRepair = true;
         }
         else
         {
-            pcSys->m_b95 = false;
-            pcSys->m_b97 = false;
+            pcSys->m_bRepair = false;
+            pcSys->m_bGetsRepair = false;
         }
     }
     if (fWanting > 0.0f)
     {
-        fTime = fTime * m_f88 / fWanting * fScale;
+        fTime = fTime * m_fRepairRate / fWanting * fScale;
         for (pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
             CShipSystem* pcSys = pcNode->m_pcItem;
-            if (pcSys->m_b97 && m_f80 > 0.0f)
+            if (pcSys->m_bGetsRepair && m_fRepairPoints > 0.0f)
             {
                 pcSys->m_fLevel = pcSys->GetLevel() + fTime;
                 if (!m_bUnlimited)
-                    m_f80 -= fTime;
+                    m_fRepairPoints -= fTime;
                 if (pcSys->GetLevel() > pcSys->GetMax())
                     pcSys->m_fLevel = pcSys->GetMax();
             }
-            pcSys->m_b97 = false;
+            pcSys->m_bGetsRepair = false;
         }
-        if (m_f80 < 0.0f)
-            m_f80 = 0.0f;
+        if (m_fRepairPoints < 0.0f)
+            m_fRepairPoints = 0.0f;
     }
     NotifyViews(1, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8cc0
-// ?SaveConfig@CShipSystems@@UAEXPAVCSystemConfig@@I@Z
-void CShipSystems::SaveConfig(CSystemConfig* pcConfig, unsigned int uConfig)
+// ?SaveConfig@CShipSystemManager@@UAEXPAVCSystemConfig@@I@Z
+void CShipSystemManager::SaveConfig(CSystemConfig* pcConfig, unsigned int uConfig)
 {
     pcConfig->Save(m_cSystems);
     pcConfig->m_uId = uConfig;
@@ -1448,24 +1560,24 @@ void CShipSystems::SaveConfig(CSystemConfig* pcConfig, unsigned int uConfig)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8cf0
-// ?ApplyConfig@CShipSystems@@UAEXPAVCSystemConfig@@I@Z
-void CShipSystems::ApplyConfig(CSystemConfig* pcConfig, unsigned int uConfig)
+// ?ApplyConfig@CShipSystemManager@@UAEXPAVCSystemConfig@@I@Z
+void CShipSystemManager::ApplyConfig(CSystemConfig* pcConfig, unsigned int uConfig)
 {
     pcConfig->Apply(m_cSystems);
     SetCurrentValue(pcConfig->m_iGunGroup);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8ee0
-// ?InitConfig@CShipSystems@@UAEXPAVCSystemConfig@@I@Z
-void CShipSystems::InitConfig(CSystemConfig* pcConfig, unsigned int uConfig)
+// ?InitConfig@CShipSystemManager@@UAEXPAVCSystemConfig@@I@Z
+void CShipSystemManager::InitConfig(CSystemConfig* pcConfig, unsigned int uConfig)
 {
     pcConfig->m_uId = uConfig;
 }
 
 // the system of the type that best matches the ID and name (both, else either)
 // FUNCTION: AOA_2_8_0 0x4d8ef0
-// ?FindBest@CShipSystems@@QAEPAVCShipSystem@@HKPBD@Z
-CShipSystem* CShipSystems::FindBest(int iType, DWORD dwId, const char* pcName)
+// ?FindBest@CShipSystemManager@@QAEPAVCShipSystem@@HKPBD@Z
+CShipSystem* CShipSystemManager::FindBest(int iType, DWORD dwId, const char* pcName)
 {
     CPtrDNode<CShipSystem>* pcBest = NULL;
     unsigned int uBest = 0;
@@ -1494,20 +1606,20 @@ CShipSystem* CShipSystems::FindBest(int iType, DWORD dwId, const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d8fb0
-// ?WriteWeaponConfig@CShipSystems@@QAEXAAVCDataStream@@@Z
-void CShipSystems::WriteWeaponConfig(CDataStream& rcStream)
+// ?WriteWeaponConfig@CShipSystemManager@@QAEXAAVCDataStream@@@Z
+void CShipSystemManager::WriteWeaponConfig(CDataStream& rcStream)
 {
     rcStream.Write((uint32)WEAPONCONFIGID);
     rcStream.Write((uint32)WEAPONCONFIGVER);
-    if (!m_cGroups.IsUsed(SHIPSYS_TYPE_GUNS))
+    if (!m_cGroups.IsUsed(ceSystemGun))
     {
         rcStream.Write((uint32)0);
         return;
     }
-    rcStream.Write(m_cGroups[SHIPSYS_TYPE_GUNS]->GetCount());
-    for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[SHIPSYS_TYPE_GUNS]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+    rcStream.Write(m_cGroups[ceSystemGun]->GetCount());
+    for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[ceSystemGun]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
-        CGunShipSystem* pcGun = (CGunShipSystem*)pcNode->m_pcItem;
+        CGunSystemData* pcGun = (CGunSystemData*)pcNode->m_pcItem;
         rcStream.Write((uint32)pcGun->m_iType);
         rcStream.Write((uint32)pcGun->m_dwId);
         rcStream.Write(pcGun->m_cName);
@@ -1517,8 +1629,8 @@ void CShipSystems::WriteWeaponConfig(CDataStream& rcStream)
 
 #line 2098
 // FUNCTION: AOA_2_8_0 0x4d9310
-// ?ReadWeaponConfig@CShipSystems@@QAE_NAAVCDataStream@@@Z
-bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
+// ?ReadWeaponConfig@CShipSystemManager@@QAE_NAAVCDataStream@@@Z
+bool CShipSystemManager::ReadWeaponConfig(CDataStream& rcStream)
 {
     uint32 uID;
     rcStream.Read(uID);
@@ -1543,14 +1655,14 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
                 return false;
 #line 2293
             AOA_ASSERT(pcSys->IsGunSystem());
-            if (!((CGunShipSystem*)pcSys)->LoadConfig(&rcStream))
+            if (!((CGunSystemData*)pcSys)->LoadConfig(&rcStream))
                 return false;
         }
     }
     else if ((uVer & 0xffff) == 2)
     {
         CStr cName(0x80);
-        CGunShipSystem cUnknown;        // reads past a gun that is gone
+        CGunSystemData cUnknown;        // reads past a gun that is gone
         for (uint32 i = 0; i < uCount; i++)
         {
             cName.Empty();
@@ -1559,7 +1671,7 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
             uint32 uId;
             rcStream.Read(uId);
             rcStream.Read(cName);
-            CGunShipSystem* pcGun = (CGunShipSystem*)FindBest(uType, uId, cName);
+            CGunSystemData* pcGun = (CGunSystemData*)FindBest(uType, uId, cName);
             if (pcGun)
                 pcGun->LoadConfig(&rcStream);
             else
@@ -1572,18 +1684,18 @@ bool CShipSystems::ReadWeaponConfig(CDataStream& rcStream)
 // (placeholder name) CIndexList::IsUsed in one step; SetCurrentValue has room for HasGun only this way
 static inline bool HasGuns(CIndexList<CPtrDataList<CShipSystem> >& rcGroups)
 {
-    return SHIPSYS_TYPE_GUNS < rcGroups.m_cPtrList.m_uCount && rcGroups.GetSlot(SHIPSYS_TYPE_GUNS);
+    return ceSystemGun < rcGroups.m_cPtrList.m_uCount && rcGroups.GetSlot(ceSystemGun);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9940
-// ?SetGunState@CShipSystems@@QAEXH_N@Z
-void CShipSystems::SetGunState(int iGun, bool bOn)
+// ?SetGunState@CShipSystemManager@@QAEXH_N@Z
+void CShipSystemManager::SetGunState(int iGun, bool bOn)
 {
     if (HasGuns(m_cGroups))
     {
-        for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[SHIPSYS_TYPE_GUNS]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
+        for (CPtrDNode<CShipSystem>* pcNode = m_cGroups[ceSystemGun]->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
-            CGunShipSystem* pcGuns = (CGunShipSystem*)pcNode->m_pcItem;
+            CGunSystemData* pcGuns = (CGunSystemData*)pcNode->m_pcItem;
             if (pcGuns->HasGun(iGun))
                 pcGuns->SetGunState(iGun, bOn);
         }
@@ -1591,8 +1703,8 @@ void CShipSystems::SetGunState(int iGun, bool bOn)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d99d0
-// ?GetCurrentValue@CShipSystems@@QAEHXZ
-int CShipSystems::GetCurrentValue()
+// ?GetCurrentValue@CShipSystemManager@@QAEHXZ
+int CShipSystemManager::GetCurrentValue()
 {
     CSystemConfig* pcConfig = GetConfig(m_idCurConfig);
     if (pcConfig)
@@ -1601,8 +1713,8 @@ int CShipSystems::GetCurrentValue()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9a10
-// ?SetCurrentValue@CShipSystems@@QAEXH@Z
-void CShipSystems::SetCurrentValue(int iGroup)
+// ?SetCurrentValue@CShipSystemManager@@QAEXH@Z
+void CShipSystemManager::SetCurrentValue(int iGroup)
 {
     SetGuns(false);
     m_i98 = iGroup;
@@ -1622,9 +1734,9 @@ inline void CShipSystem::LinkItem(CGfxItemBase* pcItem)
             pcItem->SetLinkData(this, ceLinkItemSystem);
 }
 // FUNCTION: AOA_2_8_0 0x4d9bd0
-// ?LinkGfxItems@CShipSystems@@QAEXPAVCGfxObj@@@Z
+// ?LinkGfxItems@CShipSystemManager@@QAEXPAVCGfxObj@@@Z
 // Link each system to the item of the model that its m_sItem.m_cName names.
-void CShipSystems::LinkGfxItems(CGfxObj* pcGfx)
+void CShipSystemManager::LinkGfxItems(CGfxObj* pcGfx)
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
@@ -1650,8 +1762,8 @@ void CShipSystems::LinkGfxItems(CGfxObj* pcGfx)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9d80
-// ?Get@CShipSystems@@QAEPAVCShipSystem@@H@Z
-CShipSystem* CShipSystems::Get(int iGroup)
+// ?Get@CShipSystemManager@@QAEPAVCShipSystem@@H@Z
+CShipSystem* CShipSystemManager::Get(int iGroup)
 {
     m_iIterGroup = iGroup;
     if (iGroup == -1)
@@ -1665,8 +1777,8 @@ CShipSystem* CShipSystems::Get(int iGroup)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9de0
-// ?GetNext@CShipSystems@@QAEPAVCShipSystem@@XZ
-CShipSystem* CShipSystems::GetNext()
+// ?GetNext@CShipSystemManager@@QAEPAVCShipSystem@@XZ
+CShipSystem* CShipSystemManager::GetNext()
 {
     if (m_pcIter)
         m_pcIter = m_pcIter->GetNext();
@@ -1674,59 +1786,59 @@ CShipSystem* CShipSystems::GetNext()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9e10
-// ?GetFirstMount@CShipSystems@@QAEPAVCShipSystem@@H@Z
-CShipSystem* CShipSystems::GetFirstMount(int iType)
+// ?GetFirstMount@CShipSystemManager@@QAEPAVCShipSystem@@H@Z
+CShipSystem* CShipSystemManager::GetFirstMount(int iType)
 {
     m_iMountType = iType;
-    CShipSystem* pcSystem = Get(SHIPSYS_TYPE_MOUNTS);
-    while (pcSystem && !((CMountShipSystem*)pcSystem)->IsAttachable(iType))
+    CShipSystem* pcSystem = Get(ceSystemRackMount);
+    while (pcSystem && !((CMountSystemData*)pcSystem)->IsAttachable(iType))
         pcSystem = GetNextMount();
     return pcSystem;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d9f00
-// ?GetNextMount@CShipSystems@@QAEPAVCShipSystem@@XZ
-CShipSystem* CShipSystems::GetNextMount()
+// ?GetNextMount@CShipSystemManager@@QAEPAVCShipSystem@@XZ
+CShipSystem* CShipSystemManager::GetNextMount()
 {
-    m_iIterGroup = SHIPSYS_TYPE_MOUNTS;
+    m_iIterGroup = ceSystemRackMount;
     CShipSystem* pcSystem = GetNext();
-    while (pcSystem && !((CMountShipSystem*)pcSystem)->IsAttachable(m_iMountType))
+    while (pcSystem && !((CMountSystemData*)pcSystem)->IsAttachable(m_iMountType))
         pcSystem = GetNext();
     return pcSystem;
 }
 
 #line 1857
 // FUNCTION: AOA_2_8_0 0x4d9f80
-// ?UpdateView@CShipSystems@@UAEXPAVIGenObjView@@HH@Z
-void CShipSystems::UpdateView(IGenObjView* pcGenView, int iWhat, int)
+// ?UpdateView@CShipSystemManager@@UAEXPAV?$CLinkedView@VCShipSystemManager@@@@HH@Z
+void CShipSystemManager::UpdateView(CLinkedView<CShipSystemManager>* pcGenView, int iWhat, int)
 {
 #line 2521
     AOA_ASSERT(pcGenView);
     switch (iWhat)
     {
     case 1:
-        pcGenView->OnData(this);
+        ((CShipSystemsView*)pcGenView)->OnData(this);
         break;
     case 2:
-        pcGenView->OnItem(this);
+        ((CShipSystemsView*)pcGenView)->OnItem(this);
         break;
     case 3:
-        pcGenView->OnValue(GetCurrentValue());
+        ((CShipSystemsView*)pcGenView)->OnValue(GetCurrentValue());
         break;
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x4da030
-// ?DoDamage@CShipSystems@@QAEXMM@Z
-void CShipSystems::DoDamage(float fDamage, float fDetune)
+// ?DoDamage@CShipSystemManager@@QAEXMM@Z
+void CShipSystemManager::DoDamage(float fDamage, float fDetune)
 {
-    CShipSystem* pcShield = Get(4);
+    CShipSystem* pcShield = Get(ceSystemShield);
     if (!pcShield)
     {
         g_cLog.Printf("WARNING CShipSystemManager::DoDamage no shield system.. normal?");
         return;
     }
-    float fReforce = 1.0f - pcShield->m_fLevel / pcShield->m_fMax * (pcShield->GetF84() / 1000.0f);
+    float fReforce = 1.0f - pcShield->m_fLevel / pcShield->m_fMax * (pcShield->GetEnergy() / 1000.0f);
     if (fReforce < 0.0f)
         fReforce = 0.0f;
     g_cLog.Printf("reforce[%f] Cracking[%.1f] Detune[%.1f]", fReforce, fDamage, fDetune);
@@ -1762,7 +1874,7 @@ void CShipSystems::DoDamage(float fDamage, float fDetune)
             iPlace++;
         if (iPlace >= 5)
         {
-            CShipSystem* pcSystem = GetMain(9);
+            CShipSystem* pcSystem = GetMain(SMainSystems::ceMainInternalHull);
             if (pcSystem)
                 pcSystem->Hit();
         }
@@ -1770,22 +1882,22 @@ void CShipSystems::DoDamage(float fDamage, float fDetune)
         {
             switch (s_aiHitSystems[iRow][iPlace])
             {
-            case 0:
+            case SMainSystems::ceMainHull:
                 g_pcSound->Play(9, 0, 1);
                 break;
-            case 1:
-            case 2:
+            case SMainSystems::ceMainMissiles:
+            case SMainSystems::ceMainGun:
                 g_pcSound->Play(0xc, 0, 1);
                 break;
-            case 5:
+            case SMainSystems::ceMainCommunication:
                 g_pcSound->Play(0xb, 0, 1);
                 break;
-            case 6:
-            case 8:
+            case SMainSystems::ceMainEngine:
+            case SMainSystems::ceMainPowerPlant:
                 g_pcSound->Play(0x2d, 0, 1);
                 break;
-            case 3:
-            case 4:
+            case SMainSystems::ceMainECM:
+            case SMainSystems::ceMainScanner:
                 g_pcSound->Play(4, 0, 1);
                 break;
             }
@@ -1793,19 +1905,19 @@ void CShipSystems::DoDamage(float fDamage, float fDetune)
             if (s_aiHitSystems[iRow][iPlace] == SMainSystems::ceMainMissiles)
             {
                 GetFirstMount(0x5003);
-                CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(0x5003);
+                CMountSystemData* pcMount = (CMountSystemData*)GetFirstMount(0x5003);
                 if (pcMount)
                 {
                     CMountSlot* pcSlot = pcMount->FindSlot(0x5003);
                     pcSlot->AddCount(0);
-                    pcMount->m_bUnkDD = false;
+                    pcMount->m_bArmed = false;
                 }
             }
             else if (s_aiHitSystems[iRow][iPlace] == SMainSystems::ceMainGun)
             {
-                int iGuns = GetGroupSize(SHIPSYS_TYPE_GUNS);
+                int iGuns = GetGroupSize(ceSystemGun);
                 if (iGuns)
-                    m_psMain->m_apcSystems[s_aiHitSystems[iRow][iPlace]] = GetSystem(SHIPSYS_TYPE_GUNS, g_pcRandom->RandRange(0, iGuns - 1));
+                    m_psMain->m_apcSystems[s_aiHitSystems[iRow][iPlace]] = GetSystem(ceSystemGun, g_pcRandom->RandRange(0, iGuns - 1));
             }
             CShipSystem* pcSystem = GetMain(s_aiHitSystems[iRow][iPlace]);
             if (pcSystem)
@@ -1815,19 +1927,19 @@ void CShipSystems::DoDamage(float fDamage, float fDetune)
 }
 
 // FUNCTION: AOA_2_8_0 0x4da6a0
-// ?RecountSystems@CShipSystems@@QAEXXZ
-void CShipSystems::RecountSystems()
+// ?RecountSystems@CShipSystemManager@@QAEXXZ
+void CShipSystemManager::RecountSystems()
 {
     for (int i = 0; i < SMainSystems::ceCount; i++)
         m_psMain->m_apcSystems[i] = NULL;
-    m_psMain->m_apcSystems[0] = Get(6);
-    m_psMain->m_apcSystems[3] = Get(8);
-    m_psMain->m_apcSystems[4] = Get(7);
-    m_psMain->m_apcSystems[6] = Get(1);
-    m_psMain->m_apcSystems[7] = Get(5);
-    m_psMain->m_apcSystems[8] = Get(0);
-    m_psMain->m_apcSystems[5] = Get(9);
-    m_psMain->m_apcSystems[9] = Get(0x15);
+    m_psMain->m_apcSystems[SMainSystems::ceMainHull] = Get(ceSystemHull);
+    m_psMain->m_apcSystems[SMainSystems::ceMainECM] = Get(ceSystemECM);
+    m_psMain->m_apcSystems[SMainSystems::ceMainScanner] = Get(ceSystemScanner);
+    m_psMain->m_apcSystems[SMainSystems::ceMainEngine] = Get(ceSystemEngine);
+    m_psMain->m_apcSystems[SMainSystems::ceMainShieldGen] = Get(ceSystemShieldGenerator);
+    m_psMain->m_apcSystems[SMainSystems::ceMainPowerPlant] = Get(ceSystemPowerPlant);
+    m_psMain->m_apcSystems[SMainSystems::ceMainCommunication] = Get(ceSystemCommunication);
+    m_psMain->m_apcSystems[SMainSystems::ceMainInternalHull] = Get(ceSystemInternalHull);
 }
 
 // emitted here from headers

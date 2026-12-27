@@ -115,7 +115,7 @@ public:
     CSimpleVarArray<WORD>    m_cUnsorted;       // +0x1c4 the same before the sort
     CSimpleVarArray<CVector> m_cCenters;        // +0x1d8 of the triangles
 
-    static CUpdateCounter<CUpdateUser> s_cCounter;  // 0x6077d0
+    static CUpdateCounter s_cCounter;  // 0x6077d0
 
 private:
     void UpdateVertices();                          // 0x524ee0

@@ -15,6 +15,8 @@ public:
     // a ship and what flies it
     struct SDrone
     {
+        ~SDrone();                      // 0x4859c0
+
         int        m_iMode;             // +0x00
         CGameShip* m_pcShip;            // +0x04
         CAutoPilot m_cPilot;            // +0x08
@@ -26,7 +28,7 @@ public:
 
     CPracticeDrones();                              // 0x4857d0
     virtual ~CPracticeDrones();                     // 0x485840
-    virtual void OnEvent7(CGameShip* pcShip);       // 0x485c60 it is gone
+    virtual void OnObjectRemoved(CGameShip* pcShip);  // 0x485c60 it is gone
 
     CGameShip* AddShip(const char* pcName, const char* pcVessel, float fX, float fY, float fZ, DWORD dwShield);    // 0x4858e0
     void Reset();                                   // 0x4859f0

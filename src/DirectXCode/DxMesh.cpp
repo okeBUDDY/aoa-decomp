@@ -12,11 +12,11 @@ CDxMesh::CDxMesh() : m_cFaceCenters(true)
 {
     m_pcMgr = NULL;
     m_pcMat = NULL;
-    m_bUnk20b = false;
+    m_bGrown = false;
     m_cFaceLines.Show(false);
     m_cVertexLines.Show(false);
     SetPos(true, false);
-    m_bUnk208 = true;
+    m_bObjShown = true;
     m_bUseMatrix = true;
     m_bUseTextures = true;
     m_cBox.Reset();
@@ -58,8 +58,8 @@ void CDxMesh::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 }
 
 // FUNCTION: AOA_2_8_0 0x536920
-// ?OnFrameAlloc@CDxMesh@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
-void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
+// ?OnFrameAlloc@CDxMesh@@UAEXPAUCDxTex@@PAUSDxFrameUse@@@Z
+void CDxMesh::OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse)
 {
     float fWidth = (float)(int)pcFrame->m_pcSurface->m_dwSurfWidth;
     int iWidth = psUse->rcArea.GetWidth();
@@ -96,9 +96,9 @@ CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther)
     m_pcMat = NULL;
     m_cFaceLines = rcOther.m_cFaceLines;
     m_cVertexLines = rcOther.m_cVertexLines;
-    m_bUnk208 = rcOther.m_bUnk208;
+    m_bObjShown = rcOther.m_bObjShown;
     m_bUseMatrix = rcOther.m_bUseMatrix;
-    m_bUnk20b = rcOther.m_bUnk20b;
+    m_bGrown = rcOther.m_bGrown;
     m_bUseTextures = rcOther.m_bUseTextures;
     m_cBox = rcOther.m_cBox;
     return *this;
@@ -255,7 +255,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFl
         pdwSpecular += uStride;
         pfUV += uStride;
     }
-    m_bUnk20b = true;
+    m_bGrown = true;
     return wFirst;
 }
 
@@ -417,19 +417,19 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DW
                 pcStates->SetAll(i, &pcMesh->m_pcActiveRenderConfig->m_cStageStates[i], true);
         }
         CGfxMatStage* pcStage = pcMesh->m_pcActiveRenderConfig->m_cMat.FindStage(1);
-        if (pcStage && pcStage->m_sTile.m_bUnk14)
+        if (pcStage && pcStage->m_sTile.m_bBySize)
         {
             CGfxItemBase* pcParent = (CGfxItemBase*)pcMesh->GetLinkByData(ceLinkItemParent);
             if (pcParent)
             {
                 float fSize = pcParent->m_fSize;
-                if (fSize < pcStage->m_sTile.m_fUnk10)
-                    fSize = pcStage->m_sTile.m_fUnk10;
-                float fScale = 1.0f - pcStage->m_sTile.m_fUnk10 / fSize;
+                if (fSize < pcStage->m_sTile.m_fMinSize)
+                    fSize = pcStage->m_sTile.m_fMinSize;
+                float fScale = 1.0f - pcStage->m_sTile.m_fMinSize / fSize;
                 int iStage = pcStage->m_iIndex;
                 float f00 = fScale * pcStage->m_sTile.m_fScaleX;
-                float f01 = fScale * pcStage->m_sTile.m_fUnk04;
-                float f10 = fScale * pcStage->m_sTile.m_fUnk08;
+                float f01 = fScale * pcStage->m_sTile.m_fSkewXY;
+                float f10 = fScale * pcStage->m_sTile.m_fSkewYX;
                 float f11 = fScale * pcStage->m_sTile.m_fScaleY;
                 pcStates->Set(iStage, D3DTSS_BUMPENVMAT00, *(DWORD*)&f00);
                 pcStates->Set(iStage, D3DTSS_BUMPENVMAT01, *(DWORD*)&f01);
@@ -499,9 +499,9 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
     {
         SetPos(true, false);
         SetNormal(true);
-        if (pcMesh->m_bUnk296)
+        if (pcMesh->m_bDiffuse)
             SetDiffuse(true);
-        unsigned int uTexCount = pcMesh->m_uUnk274;
+        unsigned int uTexCount = pcMesh->m_uTexCount;
         if (uTexCount > 0)
         {
             if (pcMesh->HasConfig(CGfxMesh::ceBumpMapped))
@@ -523,7 +523,7 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
         MakeFaceLines();
     if (m_cVertexLines.m_bShown)
         MakeVertexLines();
-    D3DDEVICEDESC7* psDevice = g_pcGfx->m_c3DDevices.GetCurrent();
+    D3DDEVICEDESC7* psDevice = g_pcGfx->m_sDeviceEnum.GetCurrent();
     for (unsigned int uStage = 0; uStage < 3; uStage++)
     {
         CMeshStates& rcStates = pcMesh->m_pcActiveRenderConfig->m_cStageStates[uStage];
@@ -556,10 +556,10 @@ void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat)
         SetFVF(0);
         SetPos(true, false);
         SetNormal(true);
-        if (pcMesh->m_bUnk296)
+        if (pcMesh->m_bDiffuse)
             SetDiffuse(true);
-        if (pcMesh->m_uUnk274 > 0)
-            SetTexCount(pcMesh->m_uUnk274);
+        if (pcMesh->m_uTexCount > 0)
+            SetTexCount(pcMesh->m_uTexCount);
         else
             ClearTex();
     }
@@ -758,7 +758,7 @@ void CDxMeshMgr::SortByTexture()
     while (pcNode)
     {
         CDxMesh* pcMesh = pcNode->m_pcItem;
-        SDxTexFrame* psFrame = pcMesh->GetFrame(0);
+        CDxTex* psFrame = pcMesh->GetFrame(0);
         CDxMeshNode* pcBefore = pcNode->m_pcPrev;
         CDxMeshNode* pcThis = pcNode;
         pcNode = pcNode->m_pcNext;
@@ -787,7 +787,7 @@ void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice)
     for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CDxMesh* pcMesh = pcNode->m_pcItem;
-        if (pcMesh->m_bUnk208 && pcMesh->m_bShown)
+        if (pcMesh->m_bObjShown && pcMesh->m_bShown)
         {
             for (unsigned int i = 0; i < pcMesh->m_cLinks.m_uCount; i++)
             {

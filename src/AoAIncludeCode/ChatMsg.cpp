@@ -42,14 +42,14 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
     const char* pc = pcText;
     if (!pc)
     {
-        psMsg->m_bUnk84 = true;
-        psMsg->m_cUnk78 = "No Msg";
+        psMsg->m_bError = true;
+        psMsg->m_cError = "No Msg";
         return false;
     }
     const char* pcName = NULL;
     const char* pcEnd = NULL;
-    psMsg->m_iUnk60 = 0;
-    psMsg->m_iUnk64 = 0;
+    psMsg->m_iTextStart = 0;
+    psMsg->m_iTextSize = 0;
     while (*pc == ' ' && *pc)
         pc++;
     if (!*pc)
@@ -62,7 +62,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
             if (*pc == '\\')
             {
                 pc++;
-                psMsg->m_cTarget.SetFlag20(true);
+                psMsg->m_cTarget.SetAll(true);
             }
             else
             {
@@ -106,10 +106,10 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             BYTE ucSelf = g_pcWorld->m_acSelf[0].m_ucLastSender;
                             if (!ucSelf)
                                 return false;
-                            CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
-                            if (!pcSelf || !pcSelf->m_bUnk223)
+                            CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
+                            if (!pcSelf || !pcSelf->m_bActive)
                                 goto Fail;
-                            psMsg->m_cTarget.AddUnk4c(pcSelf->m_dwNetId);
+                            psMsg->m_cTarget.AddPlayerId(pcSelf->m_dwNetId);
                             pcName = pcSelf->m_szName;
                             pcEnd = pcName + strlen(pcName) + 1;
                         }
@@ -136,14 +136,14 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                             CStr cName;
                             cName.Set(pcName, pcEnd - pcName);
                             g_cLog.Printf("Seek Name [%s]", cName.Str());
-                            CGameSelf* pcSelf = g_pcWorld->FindSelfByName(cName, true);
+                            CPlayer* pcSelf = g_pcWorld->FindSelfByName(cName, true);
                             if (!pcSelf)
                             {
-                                psMsg->m_bUnk84 = true;
-                                psMsg->m_cUnk78 = "Player Not Found";
+                                psMsg->m_bError = true;
+                                psMsg->m_cError = "Player Not Found";
                                 goto Fail;
                             }
-                            psMsg->m_cTarget.AddUnk4c(pcSelf->GetNetId());
+                            psMsg->m_cTarget.AddPlayerId(pcSelf->GetNetId());
                         }
                     }
                 }
@@ -154,7 +154,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                         unsigned int uDisp = g_cDispMgr.Find(*pc);
                         if (uDisp)
                         {
-                            psMsg->m_cTarget.AddUnk38(uDisp);
+                            psMsg->m_cTarget.AddDisp(uDisp);
                             pc++;
                         }
                         else
@@ -162,20 +162,20 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
                     }
                     if (*pc == ':')
                         pc++;
-                    if (!*pc || !pc[1] || !psMsg->m_cTarget.m_cUnk38.m_uCount)
+                    if (!*pc || !pc[1] || !psMsg->m_cTarget.m_cDisps.m_uCount)
                         return false;
                 }
                 if (pcName && pcEnd)
-                    SetPart(psMsg->m_cUnk68, pcName, pcEnd - pcName);
+                    SetPart(psMsg->m_cToName, pcName, pcEnd - pcName);
             }
         }
         else if (!psMsg->m_cTarget.HasConditions(1))
-            psMsg->m_cTarget.SetFlag20(true);
+            psMsg->m_cTarget.SetAll(true);
     }
     else
     {
         pc++;
-        psMsg->m_cTarget.SetFlag10(true);
+        psMsg->m_cTarget.SetCommand(true);
         while (*pc == ' ' && *pc)
             pc++;
         if (!*pc)
@@ -187,8 +187,8 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
     }
     while (*pc == ' ' && *pc)
         pc++;
-    psMsg->m_iUnk60 = pc - pcText;
-    psMsg->m_iUnk64 = strlen(pc) + 1;
+    psMsg->m_iTextStart = pc - pcText;
+    psMsg->m_iTextSize = strlen(pc) + 1;
     return true;
 Fail:
     return false;

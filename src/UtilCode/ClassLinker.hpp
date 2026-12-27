@@ -7,46 +7,7 @@
 #include "VarArray.hpp"
 #include "LinkList.hpp"
 
-// What a scene object reports its state to (UpdateView). Placeholder: only
-// the slots the ship systems call are named.
-class IGenObjView
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2();
-    virtual void Unknown3();
-    virtual void Unknown4();
-    virtual void OnUpdate(int iArg);                           // slot 5
-    virtual void OnData(const void* pvData);                   // slot 6
-    virtual void OnItem(const void* pvData);                   // slot 7
-    virtual void OnValue(int iValue);                          // slot 8
-};
-
-// A view the scene-object base keeps track of (ClassLinker.hpp). Placeholder:
-// only the slot and field its removal touches.
-class CClassView
-{
-public:
-    virtual void Unknown0();
-    virtual void Unknown1();
-    virtual void Unknown2(void* pvLinker, unsigned long dwFlags);  // slot 2
-    virtual void Unknown3();
-    virtual void Unknown4(unsigned long dwFlags);              // slot 4
-    unsigned long GetViewId() const { return m_dwViewId; }
-    unsigned long m_dwUnk04;    // +0x04
-    unsigned long m_dwUnk08;    // +0x08
-    unsigned long m_dwViewId;   // +0x0c node ID of its entry
-};
-
-// The views of one kind of linker have a list type of their own: the exe has
-// a CPtrDataList Add for each. Placeholder name.
-template <class SELF>
-class CClassViewOf
-{
-public:
-    virtual ~CClassViewOf();
-};
+template <class LINKER> class CLinkedView;
 
 // The object base a ship system shares with other scene objects (vtable
 // 0x59e004, scalar deleting dtor 0x4dae20). Placeholder name and slots.
@@ -54,21 +15,22 @@ template <class SELF>
 class CClassLinker
 {
 public:
-    typedef CPtrDNode<CClassView> CNode;
+    typedef CLinkedView<SELF> CView;
+    typedef CPtrDNode<CView> CNode;
 
     CClassLinker()
     {
         m_pcSelf = (SELF*)this;
-        m_dwUnk3c = 0;
+        m_dwHeld = 0;
         m_cPending.SetUnique(true);
     }
     virtual ~CClassLinker() { RemoveView(NULL); }              // slot 0
-    virtual void Unknown1(CClassView*) {}                       // slot 1 0x44e7f0
-    virtual void Unknown2(CClassView*) {}                       // slot 2 0x44e7f0
+    virtual void OnAddView(CView*) {}                       // slot 1 0x44e7f0
+    virtual void OnRemoveView(CView*) {}                       // slot 2 0x44e7f0
 
     // slot 3 (0x4b4c60, original ..\..\Src\UtilCode\ClassLinker.hpp):
     // drop one view, or every view when pcView is NULL
-    virtual void RemoveView(CClassView* pcView)
+    virtual void RemoveView(CView* pcView)
     {
         if (pcView)
         {
@@ -79,8 +41,8 @@ public:
             pcView = pcNode->m_pcItem;
 #line 118
             AOA_ASSERT(pcView);
-            Unknown2(pcView);
-            pcView->Unknown4(0xffff);
+            OnRemoveView(pcView);
+            pcView->Unlink(0xffff);
             delete pcNode;
         }
         else
@@ -90,8 +52,8 @@ public:
                 pcView = pcNode->m_pcItem;
                 if (pcView)
                 {
-                    Unknown2(pcView);
-                    pcView->Unknown4(0xffff);
+                    OnRemoveView(pcView);
+                    pcView->Unlink(0xffff);
                 }
             }
             m_cViews.RemoveAll();
@@ -100,13 +62,13 @@ public:
     }
 
     // link a view that is not linked yet
-    void AddView(CClassView* pcView)
+    void AddView(CView* pcView)
     {
         unsigned long dwViewId = pcView->GetViewId();
-        ((CPtrDataList< CClassViewOf<SELF> >&)m_cViews).AddItem((CClassViewOf<SELF>*)pcView, dwViewId, false);
+        m_cViews.AddItem(pcView, dwViewId, false);
         RebuildIndex();
-        pcView->Unknown2(this, 0xffff);
-        Unknown1(pcView);
+        pcView->SetLinker(this, 0xffff);
+        OnAddView(pcView);
     }
 
     // refill m_cIndex with the view nodes in list order (0x4dae80)
@@ -124,7 +86,7 @@ public:
     {
         for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
-            if (pcNode->m_dwUnk14 == dwId)
+            if (pcNode->m_dwNodeID == dwId)
                 return pcNode;
         }
         return NULL;
@@ -133,7 +95,7 @@ public:
     // whether changes go to the views at once (0x4b5240)
     bool CanNotify()
     {
-        if (!m_dwUnk3c)
+        if (!m_dwHeld)
         {
             if (GetViewData(0) != 0)
                 return true;
@@ -143,7 +105,7 @@ public:
 
     SELF* GetSelf() { return m_pcSelf; }
 
-    // Tell every view that uWhat changed. While updates are held (m_dwUnk3c)
+    // Tell every view that uWhat changed. While updates are held (m_dwHeld)
     // or there is no first view, remember uWhat instead (0 = everything) so
     // it can be sent later. Inlined into its callers (ClassLinker.hpp).
     void NotifyViews(unsigned int uWhat, int iArg)
@@ -151,7 +113,7 @@ public:
         if (CanNotify())
         {
             for (CNode* pcNode = m_cViews.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-                UpdateView((IGenObjView*)pcNode->GetItem(), uWhat, iArg);
+                UpdateView(pcNode->GetItem(), uWhat, iArg);
             CLinkIDNode<unsigned int, unsigned int>* pcHeld = m_cPending.Find(uWhat);
             if (pcHeld)
                 pcHeld->DeleteNode();
@@ -165,7 +127,7 @@ public:
         }
     }
 
-    CClassView* GetView(int iIndex)
+    CView* GetView(int iIndex)
     {
         return m_cIndex.GetCount() ? m_cIndex[iIndex]->GetItem() : NULL;
     }
@@ -173,25 +135,83 @@ public:
     // slot 4 0x4b4e10: field +8 of view iIndex's item, 0 without one
     virtual unsigned long GetViewData(int iIndex)
     {
-        CClassView* pcView = GetView(iIndex);
+        CView* pcView = GetView(iIndex);
         if (pcView)
-            return pcView->m_dwUnk08;
+            return (unsigned long)pcView->m_pcSelf;
         return 0;
     }
     virtual unsigned int GetViewCount() { return m_cViews.m_uNodeCount; }   // slot 5 0x4d1970
     // slot 6 0x4b5190: report what iWhat names to pcGenView
-    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
+    virtual void UpdateView(CView* pcGenView, int iWhat, int iArg)
     {
 #line 252
         AOA_ASSERT(pcGenView);
         pcGenView->OnUpdate(iWhat);
     }
 
-    CPtrDList<CNode>                      m_cViews;             // +0x04
+    CPtrDataList<CView>                   m_cViews;             // +0x04
     CVarArray<CNode*>                     m_cIndex;             // +0x14
     CLinkIDList<unsigned int>             m_cPending;           // +0x28 changes held back (ids)
     SELF*                                 m_pcSelf;             // +0x38
-    unsigned long                         m_dwUnk3c;            // +0x3c
+    unsigned long                         m_dwHeld;             // +0x3c
+};
+
+// A view linked to a CClassLinker: what a class derives from to be told of the
+// changes of a LINKER.
+template <class LINKER>
+class CLinkedView
+{
+public:
+    CLinkedView()
+    {
+        m_pcSelf = this;
+        m_pcLinker = NULL;
+        m_dwViewId = ((DWORD)this & 0xffffff) | 0x14000000;
+    }
+    virtual ~CLinkedView()                                      // slot 0 0x455e00
+    {
+        if (m_pcLinker)
+        {
+            NotifyUnlinked();
+            m_pcLinker->RemoveView(this);
+        }
+    }
+    void NotifyUnlinked() { LINKER* pcSelf = m_pcLinker->m_pcSelf; OnUnlinked(pcSelf); }
+    virtual void OnLinked(LINKER* pcSelf) {}      // slot 1 0x44e7f0
+    virtual void SetLinker(CClassLinker<LINKER>* pcLinkBase, DWORD dwFlags)   // slot 2 0x455d10
+    {
+#line 346
+        AOA_ASSERT(pcLinkBase);
+        if (m_pcLinker)
+            m_pcLinker->RemoveView(this);
+        if (dwFlags == 0xffff)
+            m_pcLinker = pcLinkBase;
+        else
+        {
+            pcLinkBase->AddView(this);
+            m_pcLinker = pcLinkBase;
+        }
+        OnLinked(m_pcLinker->m_pcSelf);
+    }
+    virtual void OnUnlinked(LINKER* pcSelf) {}    // slot 3 0x44e7f0
+    virtual void Unlink(DWORD dwFlags)                          // slot 4 0x40e380
+    {
+        if (m_pcLinker)
+        {
+            OnUnlinked(m_pcLinker->m_pcSelf);
+            if (dwFlags == 0xffff)
+                m_pcLinker = NULL;
+            else
+                m_pcLinker->RemoveView(this);
+        }
+    }
+    virtual void OnUpdate(int iWhat) {}                         // slot 5 0x44e7f0
+
+    unsigned long GetViewId() const { return m_dwViewId; }
+
+    CClassLinker<LINKER>* m_pcLinker;   // +0x04
+    CLinkedView* m_pcSelf;              // +0x08
+    DWORD        m_dwViewId;            // +0x0c
 };
 
 #endif

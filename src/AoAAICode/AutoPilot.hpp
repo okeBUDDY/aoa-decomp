@@ -5,7 +5,7 @@
 #define AUTOPILOT_HPP
 
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 class CGameShip;
 class CGfxObj;
@@ -34,7 +34,7 @@ class CAutoPilot
 public:
     CAutoPilot();                       // 0x4e3e90
 
-    float GetUnk0c() const { return m_fUnk0c; }
+    float GetDist() const { return m_fDist; }
     void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
     // the point to fly to, off the target (in its own axes)
     void SetOffset(float fX, float fY, float fZ)
@@ -43,8 +43,8 @@ public:
         m_vOffset.y = fY;
         m_vOffset.z = fZ;
     }
-    void SetUnk08(bool bOn) { m_bUnk08 = bOn; }
-    void SetUnk04(float fArg);                      // 0x4e3f70
+    void SetFromEdge(bool bOn) { m_bFromEdge = bOn; }
+    void SetRange(float fRange);                      // 0x4e3f70
     void SetTarget(CGameShip* pcTarget);            // 0x4e3f80
     // turn the pilot on or off for pcShip
     void SetActive(bool bOn, CGameShip* pcShip);    // 0x4e3fd0
@@ -54,31 +54,31 @@ public:
     void Update(CGameShip* pcShip);                 // 0x4e4bb0
 
     CGameShip*          m_pTarget;      // +0x00
-    float               m_fUnk04;       // +0x04
-    bool                m_bUnk08;       // +0x08
-    float               m_fUnk0c;       // +0x0c
-    float               m_fUnk10;       // +0x10
-    float               m_fUnk14;       // +0x14
-    float               m_fUnk18;       // +0x18
-    bool                m_bUnk1c;       // +0x1c
-    bool                m_bUnk1d;       // +0x1d
-    bool                m_bUnk1e;       // +0x1e
-    CVector             m_vUnk20;       // +0x20
-    float               m_fUnk2c;       // +0x2c
+    float               m_fRange;       // +0x04
+    bool                m_bFromEdge;    // +0x08
+    float               m_fDist;        // +0x0c
+    float               m_fClosing;     // +0x10
+    float               m_fEta;         // +0x14
+    float               m_fStopTime;    // +0x18
+    bool                m_bClosing;     // +0x1c
+    bool                m_bAccelerate;  // +0x1d
+    bool                m_bMatch;       // +0x1e
+    CVector             m_vWay;         // +0x20
+    float               m_fWantSpeed;   // +0x2c
     CVector             m_vDir;         // +0x30 to turn to
-    bool                m_bUnk3c;       // +0x3c
+    bool                m_bBrake;       // +0x3c
     CVector             m_vOffset;      // +0x40
-    bool                m_bUnk4c;       // +0x4c
+    bool                m_bMeet;        // +0x4c
     CVector             m_vGoal;        // +0x50
     float               m_fTargetSize;  // +0x5c
-    bool                m_bUnk60;       // +0x60 on
-    float               m_fUnk64;       // +0x64
-    CVector             m_vUnk68;       // +0x68 velocity to match
+    bool                m_bOn;          // +0x60 on
+    float               m_fDistLeft;    // +0x64
+    CVector             m_vMatch;       // +0x68 velocity to match
     DWORD               m_dwTime;       // +0x74 when m_vVelocity was taken
     CVector             m_vVelocity;    // +0x78 the pilot's own
     CVarArray<CVector>  m_cGoals;       // +0x84
     int                 m_iGoal;        // +0x98
-    float               m_fUnk9c;       // +0x9c
+    float               m_fLastTargetSpeed; // +0x9c
     CTurnMath           m_cTurn;        // +0xa0
     CGfxTxtWin*         m_pcWindow;     // +0xa4 shows what the pilot works out
     unsigned int        m_uFirstRow;    // +0xa8 of m_pcWindow

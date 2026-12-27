@@ -13,7 +13,7 @@ class CDxTexShow : public CGfxWin, public IWinNotify, public IWinBtnNotify      
 public:
     CDxTexShow();                                   // 0x562b20
     // implicit dtor (0x562df0)
-    virtual void Unknown3();                        // slot 3 0x563240 makes what the device lost
+    virtual void OnRestore();                       // slot 3 0x563240 makes what the device lost
     virtual void Draw();                            // slot 5 0x563450
 
     // IWinNotify, for the window itself
@@ -23,7 +23,7 @@ public:
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);              // 0x5630c0
 
     unsigned int  m_uTexture;           // +0x114 the handle of the one that is shown
-    SDxTexFrame*  m_pcFrame;            // +0x118 the pictures of the window itself
+    CDxTex*  m_pcFrame;            // +0x118 the pictures of the window itself
     CGfxList      m_cPicture;           // +0x11c
     CDxFVFBlock   m_cBlock;             // +0x184
     int           m_iBorder;            // +0x22c

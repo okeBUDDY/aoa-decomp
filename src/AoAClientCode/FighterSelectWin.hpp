@@ -154,7 +154,7 @@ public:
     // IWinNotify
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x469760
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x4697f0
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x565840 (folded)
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);                   // 0x565840 (folded)
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);          // 0x469880
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);             // 0x469970
@@ -164,7 +164,7 @@ public:
     virtual void OnSlide(int iId, int iPos, SRect* psThumb);    // 0x469a60
 
     void Setup(CDx3DSurface* pc3D);                 // 0x466b50
-    void Update(DWORD* pdwNow);                     // 0x467f50
+    void Update(CDx7Api::SView* pView);             // 0x467f50
     void Draw(IDirect3DDevice7* piDevice, bool bScene);         // 0x4681b0
     void SelectFighter(const char* pcName, int iArg);           // 0x468c50
     // the rectangle on the screen that covers an item's box as seen from pvEye
@@ -177,7 +177,7 @@ public:
         pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
         pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
         pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        g_pcGfx->GetImageMgr()->SetTexture(m_uTextureID, 0, 0);
+        g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextureID, 0, 0);
         for (CFighterItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
             CFighterItem* pcItem = pcNode->GetItem();

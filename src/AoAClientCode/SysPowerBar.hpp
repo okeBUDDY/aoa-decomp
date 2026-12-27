@@ -110,10 +110,10 @@ public:
 
     CSysPowerBar();                                             // 0x430cf0
     // implicit destructor 0x430e20
-    virtual bool Unknown4();                                    // slot 4 0x431b50 draws the ground
+    virtual bool DrawBackground();                              // slot 4 0x431b50 draws the ground
     virtual bool ClearDirty();                                  // slot 5 0x432230
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x431a80
-    virtual void Unknown17(CGfxWinBase* pcChild, int iX, int iY);       // slot 17 0x431820 a marker was dragged
+    virtual void OnChildMoved(CGfxWinBase* pcChild, int iX, int iY);    // slot 17 0x431820 a marker was dragged
     virtual void InitDividers();                                // slot 34 0x430e30
 
     // CShipSysView

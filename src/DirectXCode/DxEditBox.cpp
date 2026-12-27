@@ -92,7 +92,7 @@ void CDxEditBox::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 // ?OnWinActivate@CDxEditBox@@UAEXPAUSWinRef@@_N@Z
 void CDxEditBox::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
-    if (pcRef->m_iId == GetId() && m_bUnk218 && !bOn)
+    if (pcRef->m_iId == GetId() && m_bHidesUnfocused && !bOn)
         Show(false);
 }
 
@@ -124,7 +124,7 @@ void CDxEditBox::Draw(IDirect3DDevice7* piDevice)
     if (m_bVisible)
     {
         if (m_dwTexture)
-            g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+            g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
         m_cBlock.Draw(piDevice);
         m_cTextBlock.Draw(piDevice);
     }

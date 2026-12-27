@@ -1,7 +1,6 @@
 // The game's Direct3D layer (original: ..\..\Src\AoAClientCode\AoA_Gfx.hpp;
 // AoA_Gfx.cpp, ctor 0x43a2a0, dtor 0x43aa10, sizeof 0x4694). The scene owns it
-// as m_pcGfx and publishes it as g_pcGfx. Member and helper class names are
-// placeholders named after their offsets or constructor addresses.
+// as m_pcGfx and publishes it as g_pcGfx.
 #ifndef AOA_GFX_HPP
 #define AOA_GFX_HPP
 
@@ -22,12 +21,10 @@
 #include "ShotPredictor.hpp"
 #include "StarMap.hpp"
 
-// Element types of the arrays below. Only their identity matters so far: each
-// one gets its own CVarArray<T>::Remove (0x41ea50, 0x441c10, 0x441ce0, ...).
-// A ship's name tag (m_a2cb8; CVarArray Remove 0x465d00).
-struct SGfxElem465d00
+// A ship's name tag (m_cShipTags; CVarArray Remove 0x465d00).
+struct SShipNameTag
 {
-    SGfxElem465d00()
+    SShipNameTag()
     {
         m_pcItem = NULL;
         m_dwShipId = 0;
@@ -67,19 +64,19 @@ struct SElemSize
     int cy;
 };
 
-// 0x68-byte record of m_a2af0: a placed image with its own use of a texture
-// frame (CVarArray<SGfxElem4424e0>::Remove is 0x4424e0 and Add 0x442660).
-struct SGfxElem4424e0
+// 0x68-byte record of m_cPreRenderItems: a placed image with its own use of a texture
+// frame (CVarArray<SPlacedImage>::Remove is 0x4424e0 and Add 0x442660).
+struct SPlacedImage
 {
-    SGfxElem4424e0();                    // 0x43a1f0
-    ~SGfxElem4424e0();                   // 0x43a220
+    SPlacedImage();                    // 0x43a1f0
+    ~SPlacedImage();                   // 0x43a220
     void MoveTo(int iLeft, int iTop);    // 0x43a260 (placeholder name)
 
     D3DMATRIX m_sMatrix;                 // +0x00
     CGfxItemBase* m_pcItem;              // +0x40 the item in the picture
     DWORD     uTextureID;                // +0x44 (original name)
     DWORD     m_dwUseId;                 // +0x48 the use to free
-    DWORD     m_dwUnk4c;
+    DWORD     m_dwItemId;
     SElemSize m_sSize;                   // +0x50
     SRect     m_rcPlace;                 // +0x58
 };
@@ -93,8 +90,8 @@ struct SMarkSides
     CVector m_avUp[256];                 // +0xc00
 };
 
-// What the screen shows of a ship, keyed by its net id. SShipMark in
-// DxTgtIcon.hpp is the same record; what is shown is worked out by DrawArena.
+// What the screen shows of a ship, keyed by its net id. What is
+// shown is worked out by DrawArena, and CDxTgtIcon draws it.
 class CGfxLinkItem                                       // 0x54 bytes
 {
 public:
@@ -106,7 +103,7 @@ public:
         m_bNamed = false;
         m_bShowDist = false;
         m_bDot = false;
-        m_bUnk10 = false;
+        m_bAlwaysShown = false;
         m_bInView = false;
         m_iDist = -1;
         m_bFocus = false;
@@ -122,8 +119,8 @@ public:
     bool  m_bShowDist;                                   // +0x0a
     bool  m_bDot;                                        // +0x0b
     int   m_iDist;                                       // +0x0c
-    bool  m_bUnk10;                                      // +0x10 set by CAoAGfx::SetShipFlag
-    int   m_iPoint;                                      // +0x14 its place in m_a45ec
+    bool  m_bAlwaysShown;                                      // +0x10 set by CAOAGfx::SetAlwaysShown
+    int   m_iPoint;                                      // +0x14 its place in m_cMarkPoints
     bool  m_bInView;                                     // +0x18
     bool  m_bFocus;                                      // +0x19 the current target
     int   m_iWindow;                                     // +0x1c the target window it is in, 3 and 4 for others, or -1
@@ -159,27 +156,27 @@ class CAoAGfxBase : public CDx7Api
 extern float g_fGfxFov;       // 0x5c5030 75 degrees (placeholder name)
 
 // VTABLE: AOA_2_8_0 0x595344
-class CAoAGfx : public CAoAGfxBase
+class CAOAGfx : public CAoAGfxBase
 {
 public:
-    CAoAGfx();                       // 0x43a2a0
-    virtual ~CAoAGfx();              // 0x43aa10
+    CAOAGfx();                       // 0x43a2a0
+    virtual ~CAOAGfx();              // 0x43aa10
     virtual void ResetSurfaces();    // 0x43ae80
 
-    CGfx50a250* GetAppFont()
+    CGdiFont* GetAppFont()
     {
 #line 162
         AOA_ASSERT(m_pcAppFont);
         return m_pcAppFont;
     }
 
-    CDxTrails* GetTrails() { return m_p45b0; }
-    bool GetUnk26e8() const { return m_bUnk26e8; }
+    CDxTrails* GetTrails() { return m_pcTrails; }
+    bool IsNebulae() const { return m_bNebulae; }
     void DrawCursor(int x, int y, bool bScene);   // 0x440d90
-    void SetOption4(bool bOn);                 // 0x43e250 login option bit 4 changed
-    void SetUnk26eb(bool bOn);                 // 0x43e240
+    void SetBillboarding(bool bOn);                 // 0x43e250 login option bit 4 changed
+    void ShowCenterSight(bool bOn);            // 0x43e240
     // room for a picture that is drawn before the rest, NULL without any
-    SGfxElem4424e0* AddPreRenderItem(int cx, int cy);   // 0x43e680
+    SPlacedImage* AddPreRenderItem(int cx, int cy);   // 0x43e680
     void ClearPicture(bool bZOnly);            // 0x43fac0 (placeholder name)
     void UpdateView(CDx7Api::SView* pView);    // 0x43e310 takes over the camera (placeholder name)
     // the parts of a frame; bScene: with a scene of their own (placeholder names)
@@ -190,27 +187,27 @@ public:
     void DrawPreRendered(bool bScene);         // 0x440c60
     // the ship shown at a point of the screen, or NULL
     class CGameShip* FindShipAt(int iX, int iY);   // 0x440470 (placeholder name)
-    void DrawArena(class CArenaInfo* pcArena, CDx7Api::SView* pView);   // 0x43b390
+    void DrawArena(class CAOATarget* pcArena, CDx7Api::SView* pView);   // 0x43b390
     // the names and distances of the ships that DrawArena marked (placeholder name)
-    void DrawShipTexts(class CArenaInfo* pcArena);   // 0x43c260
+    void DrawShipTexts(class CAOATarget* pcArena);   // 0x43c260
     DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr);
     DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr, const char* pcText);   // inline in AoA_Gfx.cpp
-    void AddShipLabel(class CObjectSystems* pcSystems, CGfxObj* pcLabel);   // 0x440fd0
+    void AddShipLabel(class CSceneObj* pcSystems, CGfxObj* pcLabel);                // 0x440fd0
     void AddZone(const CGfxBox* pcBox);        // 0x441090 (placeholder name)
     void DrawZones();                          // 0x4411f0 (placeholder name)
-    void SetShipFlag(class CGameShip* pcShip, bool bOn);   // 0x43b350 (placeholder name)
+    void SetAlwaysShown(class CGameShip* pcShip, bool bOn);   // 0x43b350 (placeholder name)
     // widens the near/far range to include fNear..fFar, then keeps it sane
     void ExtendRange(float fNear, float fFar);   // 0x43cbe0 (placeholder name)
-    // shows iValue bottom left with the first text of m_a2ca4 (when it changes)
+    // shows iValue bottom left with the first text of m_cHudTexts (when it changes)
     void ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue);   // 0x440f60 (placeholder name)
     // draws pre-rendered items and billboards on their textures
     void UpdateRenderElements(bool bScene);    // 0x43e850
-    // the iIndex'th m_a2af0 record, NULL past the end
-    SGfxElem4424e0* GetUnk2af0(int iIndex);    // 0x43e820 (placeholder name)
+    // the iIndex'th m_cPreRenderItems record, NULL past the end
+    SPlacedImage* GetPreRenderItem(int iIndex);         // 0x43e820
     void CaptureScreenImage(const char* pcFile);   // 0x441300 as a TGA file
-    // detaches m_p2c94 from the gunshot manager
+    // detaches m_pcShotHits from the gunshot manager
     virtual void Shutdown();                   // 0x43cc90 (does not call the base)
-    virtual void Init();                       // 0x43ccc0
+    virtual void On3dGfxInitialized();         // 0x43ccc0
     class CDxMeshMgr* GetMeshMgr();            // 0x441a90 (placeholder name)
     // resets the projection and hands the new view distance to the parts that draw
     void ResetProjection();                    // 0x43e280 (placeholder name)
@@ -222,18 +219,18 @@ public:
     void SetupShip(class CGameShip* pcShip, bool bSelf);    // 0x43afe0
     void RemoveShip(class CGameShip* pcShip);               // 0x43b1b0
     // the tag of a ship, or NULL (placeholder name)
-    SGfxElem465d00* GetShipTag(DWORD dwShipId)
+    SShipNameTag* GetShipTag(DWORD dwShipId)
     {
-        for (unsigned int i = 0; i < m_a2cb8.GetCount(); i++)
-            if (m_a2cb8[i].m_dwShipId == dwShipId)
-                return &m_a2cb8[i];
+        for (unsigned int i = 0; i < m_cShipTags.GetCount(); i++)
+            if (m_cShipTags[i].m_dwShipId == dwShipId)
+                return &m_cShipTags[i];
         return NULL;
     }
-    // the place of a ship's tag in m_a2cb8, -1 without one (placeholder name)
+    // the place of a ship's tag in m_cShipTags, -1 without one (placeholder name)
     int FindShipTag(DWORD dwShipId)
     {
-        for (int i = 0; i < (int)m_a2cb8.m_uCount; i++)
-            if (m_a2cb8.m_pacList[i].m_dwShipId == dwShipId)
+        for (int i = 0; i < (int)m_cShipTags.m_uCount; i++)
+            if (m_cShipTags.m_pacList[i].m_dwShipId == dwShipId)
                 return i;
         return -1;
     }
@@ -244,71 +241,71 @@ public:
     CVector                         m_vCamRight;              // +0x26b8
     BYTE                            m_abUnrecovered1[0x10];   // +0x26c4
     CVarArray<CGfxElem26d4>         m_a26d4;                  // +0x26d4
-    void SetUnk26e8(bool bOn) { m_bUnk26e8 = bOn; }
-    bool                            m_bUnk26e8;               // +0x26e8
-    bool                            m_bUnk26e9;
-    bool                            m_bUnk26ea;
-    bool                            m_bUnk26eb;
+    void SetNebulae(bool bOn) { m_bNebulae = bOn; }
+    bool                            m_bNebulae;               // +0x26e8
+    bool                            m_bShowGrid;
+    bool                            m_bShowStars;
+    bool                            m_bShowCenterSight;
     bool                            m_bZones;                 // +0x26ec there are some
     bool                            m_bShowZones;             // +0x26ed
-    BYTE                            m_byOption4;              // +0x26ee login option bit 4, if the device allows it
-    bool                            m_bUnk26ef;
-    bool                            m_bUnk26f0;
+    BYTE                            m_byBillboarding;         // +0x26ee login option bit 4, if the device allows it
+    bool                            m_bShowTexts;
+    bool                            m_bShowTgtIcon;
     bool                            m_bUnk26f1;
-    bool                            m_bUnk26f2;
-    bool                            m_bUnk26f3;
+    bool                            m_bShowReticle;
+    bool                            m_bShowHud;
     CVarArray<CGfxZone>             m_aZones;                 // +0x26f4
     CGfxList                        m_acLists[3];             // +0x2708
     SGfxColor                       m_cColor;                 // +0x2840
-    DWORD                           m_dwUnk2844;              // +0x2844
-    CGfxList                        m_cList2848;              // +0x2848
-    CDxSurface                      m_c28b0;                  // +0x28b0
-    CGfxList                        m_cList2a18;              // +0x2a18
-    CGfxList                        m_cList2a80;              // +0x2a80
+    DWORD                           m_dwCursorTexture;        // +0x2844
+    CGfxList                        m_cCursorQuad;            // +0x2848
+    CDxSurface                      m_cPreRenderZBuffer;      // +0x28b0
+    CGfxList                        m_cSight;                 // +0x2a18
+    CGfxList                        m_cPicture;               // +0x2a80
     float                           m_fUnk2ae8;               // +0x2ae8 how much smaller than 800 the picture is, in percent
     DWORD                           m_uIconsTextureID;        // +0x2aec (original name)
-    CVarArray<SGfxElem4424e0>       m_a2af0;                  // +0x2af0
-    CSimpleVarArray<SGfxElem41ea50> m_a2b04;                  // +0x2b04
-    CSimpleVarArray<SGfxElem41ea50> m_a2b18;                  // +0x2b18
-    float                           m_afUnk2b2c[2];           // +0x2b2c
-    DWORD                           m_dwUnk2b34;              // +0x2b34 the texture of m_a2af0
-    DWORD                           m_dwUnk2b38;              // +0x2b38 the next number in m_a2af0
+    CVarArray<SPlacedImage>         m_cPreRenderItems;        // +0x2af0
+    CSimpleVarArray<DWORD>          m_cTagTexts;              // +0x2b04
+    CSimpleVarArray<DWORD>          m_cTimeTexts;             // +0x2b18
+    float                           m_afDepthRange[2];        // +0x2b2c the nearest and the farthest
+    DWORD                           m_dwPreRenderTexture;     // +0x2b34 the texture of all
+    DWORD                           m_dwNextItemId;           // +0x2b38 the next number in m_cPreRenderItems
     DWORD                           m_dwLight;                // +0x2b3c its number in m_pcLightMgr
-    CGfxList                        m_cList2b40;              // +0x2b40
+    CGfxList                        m_cShieldBar;             // +0x2b40
     CGfxList                        m_cList2ba8;              // +0x2ba8
-    CGridView                       m_c2c10;                  // +0x2c10
+    CGridView                       m_cDustView;              // +0x2c10
     SRect                           m_rcCursor;               // +0x2c78 its picture, from the point it is at
-    CDxBillboardMgr*                m_p2c88;                  // +0x2c88
-    CDxTgtIcon*                     m_p2c8c;                  // +0x2c8c
-    CDxGunshot*                     m_p2c90;                  // +0x2c90
-    CDxShotHit*                     m_p2c94;                  // +0x2c94
+    CDxBillboardMgr*                m_pcBillboardMgr;         // +0x2c88
+    CDxTgtIcon*                     m_pcTgtIcon;              // +0x2c8c
+    CDxGunshot*                     m_pcGunshots;             // +0x2c90
+    CDxShotHit*                     m_pcShotHits;             // +0x2c94
     CDxStarmap*                     m_pcDxStarmap;            // +0x2c98
-    CDxGunHeatDisplay* GetGunHeatDisplay() { return m_p2c9c; }
-    CDxGunHeatDisplay*                     m_p2c9c;                  // +0x2c9c
-    CDxCenterAim*              m_pWarning;               // +0x2ca0
-    CSimpleVarArray<SGfxElem41ea50> m_a2ca4;                  // +0x2ca4
-    CSimpleVarArray<SGfxElem465d00> m_a2cb8;                  // +0x2cb8
+    CDxGunHeatDisplay* GetGunHeatDisplay() { return m_pcGunHeatDisplay; }
+    CDxGunHeatDisplay*              m_pcGunHeatDisplay;       // +0x2c9c
+    CDxCenterAim*                   m_pWarning;               // +0x2ca0
+    CSimpleVarArray<DWORD>          m_cHudTexts;              // +0x2ca4
+    CSimpleVarArray<SShipNameTag>   m_cShipTags;              // +0x2cb8
     DWORD                           m_dwUnk2ccc;              // +0x2ccc
     DWORD                           m_dwUnk2cd0;              // +0x2cd0
     DWORD                           m_dwUnk2cd4;              // +0x2cd4
-    CVarArray<CGfxSpline>           m_a2cd8;                  // +0x2cd8
-    CVarArray<CGfxList>             m_a2cec;                  // +0x2cec
+    CVarArray<CGfxSpline>           m_cArcs;                  // +0x2cd8
+    CVarArray<CGfxList>             m_cArcLines;              // +0x2cec
     // the blocks that show what is at the points of the grid, one of 256 brightnesses each
     CDxFVFBlock                     m_cMarkBlock;             // +0x2d00
     DWORD                           m_dwMarkRects;            // +0x2da8
     SMarkSides                      m_sMarkSides;             // +0x2dac
-    DWORD                           m_dwUnk45ac;              // +0x45ac
-    CDxTrails*                      m_p45b0;                  // +0x45b0
+    DWORD                           m_dwStarTexture;          // +0x45ac
+    CDxTrails*                      m_pcTrails;               // +0x45b0
     CWinMgr                         m_cWinMgr;                // +0x45b4
-    CGfx50a250*                     m_pcAppFont;            // +0x45d4
-    CPointProjection*                m_pcProjector;            // +0x45d8
-    CGfxLinkList                      m_c45dc;                  // +0x45dc
-    CSimpleVarArray<CVector>        m_a45ec;                  // +0x45ec the places of the marked ships on the screen
-    CShotPredictor                  m_cPredictor;                 // +0x4600
-    CVarArray<SGfxElem41ea50>       m_cMarkColors;            // +0x4610 by brightness
+    CGdiFont*                       m_pcAppFont;              // +0x45d4
+    CPointProjection*               m_pcProjector;            // +0x45d8
+    CGfxLinkList                    m_cShipMarks;             // +0x45dc
+    CSimpleVarArray<CVector>        m_cMarkPoints;            // +0x45ec the places of the marked ships on the screen
+    CShotPredictor                  m_cPredictor;             // +0x4600
+    CVarArray<DWORD>                m_cMarkColors;            // +0x4610 by brightness
     CStarMap*                       m_pcStarMap;              // +0x4624
-    CGfxList                        m_cList4628;              // +0x4628
-    DWORD                           m_dwUnk4690;              // +0x4690
+    CGfxList                        m_cCrossHair;             // +0x4628
+    DWORD                           m_dwReticle;              // +0x4690
 };
 
 #endif

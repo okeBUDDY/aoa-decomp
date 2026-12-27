@@ -302,7 +302,7 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
 {
 #line 565
     AOA_ASSERT(psSel);
-    psSel->m_cHits.RemoveAll();
+    psSel->m_cHitItemList.RemoveAll();
     if (fMaxDist < 0.001f)
         return false;
     if (psSel->m_bList)
@@ -317,7 +317,7 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
 
     bool bHit = false;
     SGfxHit sHit;
-    if (psSel->GetUnk0c0())
+    if (psSel->IsMeshes())
     {
         for (CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
@@ -326,12 +326,12 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
                 && pcMesh->HitTest(rvStart, rvDir, fMaxDist, psSel))
             {
                 bHit = true;
-                if (psSel->m_bUnk10)
+                if (psSel->m_bFirstOnly)
                     break;
             }
         }
     }
-    if (psSel->GetUnk0c1() && !(bHit & psSel->m_bUnk10))
+    if (psSel->IsDummies() && !(bHit & psSel->m_bFirstOnly))
     {
         for (CGfxDummyNode* pcNode = m_cDummies.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
@@ -339,7 +339,7 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
             if (!psSel->IsSkipped((DWORD)pcDummy) && pcDummy->HitTest(rvStart, rvDir, fMaxDist, psSel))
             {
                 bHit = true;
-                if (psSel->m_bUnk10)
+                if (psSel->m_bFirstOnly)
                     break;
             }
         }
@@ -347,10 +347,10 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
     if (bHit)
     {
         CFrame* pcFrame = m_cNode.GetMatrix();
-        CVarArray<SGfxHit>& rcHits = psSel->m_cHits;
+        CVarArray<SGfxHit>& rcHits = psSel->m_cHitItemList;
         // the nearest first
         int i = 0;
-        int iHits = psSel->m_cHits.m_uCount;
+        int iHits = psSel->m_cHitItemList.m_uCount;
         for (; i < iHits; )
         {
             int iTo = i;
@@ -382,12 +382,12 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
         }
         for (i = 0; i < iHits; i++)
         {
-            SGfxHit& rsHit = psSel->m_cHits[i];
-            if (rsHit.m_bUnk04)
+            SGfxHit& rsHit = psSel->m_cHitItemList[i];
+            if (rsHit.m_bHasPoint)
             {
                 (CVector&)rsHit.m_vNormal = (CVector&)rsHit.m_vLocalNormal;
                 pcFrame->Rotate((CVector*)&rsHit.m_vNormal);
-                *(CVector*)&rsHit.m_vPos += rsHit.m_pcItem->GetPos();
+                *(CVector*)&rsHit.m_vPos += rsHit.pcGfxItem->GetPos();
             }
         }
     }
@@ -782,7 +782,7 @@ bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion)
             CGfxMeshNode* pcNode = m_cMeshes.AddNode();
             ReadItem(pcNode->GetItem(), rcStream);
             CGfxMesh* pcMesh = pcNode->GetItem();
-            CGfxMat* pcMat = FindMat(pcMesh->m_cUnk204.Str());
+            CGfxMat* pcMat = FindMat(pcMesh->m_cMatName.Str());
             if (pcMat && pcMat->m_cStages.GetCount() > pcMesh->m_pcActiveRenderConfig->m_cMat.m_cStages.GetCount())
             {
                 CGfxMat& rcMat = pcMesh->m_pcActiveRenderConfig->m_cMat;

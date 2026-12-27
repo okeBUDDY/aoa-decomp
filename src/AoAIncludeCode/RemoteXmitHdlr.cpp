@@ -9,8 +9,8 @@
 extern CLogFile g_cReportLog;       // 0x5e41c8
 
 // FUNCTION: AOA_2_8_0 0x4c3370
-// ?OnStationText@CRemoteXmitHdlr@@UAEXPAUSStationText@@PAVCGamePlayer@@@Z
-void CRemoteXmitHdlr::OnStationText(SStationText* psRemoteData, CGamePlayer* pcLastPacketFrom)
+// ?ReceiveRemoteLogData@CRemoteXmitHdlr@@UAEXPAUSStationText@@PAVCGamePlayer@@@Z
+void CRemoteXmitHdlr::ReceiveRemoteLogData(SStationText* psRemoteData, CGamePlayer* pcLastPacketFrom)
 {
     char acName[0x40];
     psRemoteData->m_acText[sizeof(psRemoteData->m_acText) - 1] = '\0';

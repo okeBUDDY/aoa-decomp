@@ -116,7 +116,7 @@ void CSpeedDisplay::Layout()
 // ?OnWinMoved@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow)
 {
-    m_cList.SetFramePosition(m_iFrame, (RECT*)&m_sScreen, 4.0f, 0, 1.0f);
+    m_cList.SetFramePosition(m_iFrame, &m_sScreen, 4.0f, 0, 1.0f);
     Layout();
 }
 
@@ -124,7 +124,7 @@ void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow)
 // ?OnWinSized@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CSpeedDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
-    m_cList.SetFramePosition(m_iFrame, (RECT*)&m_sScreen, 4.0f, 0, 1.0f);
+    m_cList.SetFramePosition(m_iFrame, &m_sScreen, 4.0f, 0, 1.0f);
     Layout();
 }
 
@@ -134,7 +134,7 @@ void CSpeedDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_pcTextMgr || !m_bVisible)
         return;
-    m_pcImages->Unknown534390();
+    m_pcImages->UnbindAll();
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);

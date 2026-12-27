@@ -62,7 +62,7 @@ public:
     void SetName(int iDisp, char cKey, const char* pcName);     // 0x49bcc0
     // the disposition of a letter, DISP_NONE if there is none
     unsigned int Find(char cKey);                   // 0x49bd00
-    // a small mark of kind iKind (a ship's m_iUnk1b4) in the colour of a disposition
+    // a small mark of kind iKind (a ship's m_iBlipType) in the colour of a disposition
     void DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int iX, int iY);  // 0x49bd40
     // packs the colours for the format of a surface
     void PackColors(CDxSurface* pcSurface);         // 0x49c1e0

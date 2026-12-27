@@ -12,14 +12,15 @@
 #include "Rect.hpp"
 #include "DxSurface.hpp"
 
-class CGfx50a250;
+class CGdiFont;
 class CGfxWinBase;
 class CKeyMgr;
 class CGameWndMgr;
 
-// A window's drawing surface (the DxSurface.cpp class; the name is a
-// placeholder kept for the existing symbols).
-class CGfxWinPart : public CDxSurface
+// A window's drawing surface. The object itself is a plain CDxSurface, but nine
+// functions (DrawImage 0x4f0c70's callers, 0x42b9c0, 0x42dbe0, 0x42fa60 ...) only
+// match when the member's pointer is converted at each use. Placeholder name.
+class CGfxWinSurface : public CDxSurface
 {
 };
 
@@ -40,7 +41,7 @@ public:
     virtual void SetGfxEngine(void* pcGfxEngine);    // slot 3 0x4f1860
 
     void Remove(CGfxWinBase* pcGfxWin);              // 0x4f19a0
-    void Unknown4f1a50(unsigned long dwSurface);     // 0x4f1a50
+    void SetSurface(unsigned long dwSurface);        // 0x4f1a50
     CGfxWinBase* Find(const char* pcText);           // 0x4f1b60
     CGfxWinBase* Find(const CStr& rcName);           // inline in GfxWinMgr.cpp
     CGfxWinBase* MouseHit(CGameWndMgr* pcMouseHdlr); // 0x4f1be0
@@ -62,9 +63,9 @@ public:
 
 // The border: its four insets, then how it is drawn (0x1c bytes). Zeroed, then
 // enabled by the window constructor.
-struct SGfxWinUnk84 : public RECT
+struct SGfxWinBorder : public RECT
 {
-    SGfxWinUnk84() { memset(this, 0, sizeof(*this)); m_bOn = true; }
+    SGfxWinBorder() { memset(this, 0, sizeof(*this)); m_bOn = true; }
     unsigned long m_dwColor;         // ARGB
     unsigned long m_dwStyle;         // drawn when 0
     bool          m_bOn;
@@ -88,9 +89,9 @@ public:
     virtual void Init();                             // slot 1 0x4ee530
     virtual void SetText(const char* pcText) { m_cText.Set(pcText); }   // slot 2 0x40e560
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4ee790
-    virtual bool Unknown4();                         // slot 4 0x4ee870
+    virtual bool DrawBackground();                   // slot 4 0x4ee870
     virtual bool ClearDirty();                       // slot 5 0x432230 (folded)
-    virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);   // slot 6 0x4eea40
+    virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);   // slot 6 0x4eea40
     virtual void Invalidate() { m_bDirty = m_bRedraw = true; }          // slot 7 0x40e570
     // the window's place and settings for the layout file
     virtual void Write(class CDataStream& rcStream);        // slot 8 0x4f0400
@@ -101,10 +102,10 @@ public:
     virtual void SetScreenPos(int iX, int iY, bool bRedraw);            // slot 13 0x4ef1e0
     virtual bool MoveTo(int iX, int iY, bool bRedraw);                  // slot 14 0x4ef220
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4ef400 true if the size changed
-    virtual void SetRect(const RECT* prc);                              // slot 16 0x4ef1a0
-    virtual void Unknown17(CGfxWinBase* pcChild, int, int);         // slot 17 0x53b940 (folded)
+    virtual void SetRect(const SRect* prc);                              // slot 16 0x4ef1a0
+    virtual void OnChildMoved(CGfxWinBase* pcChild, int, int);      // slot 17 0x53b940 (folded)
     virtual void OnChildFocus(CGfxWinBase* pcChild, bool bFocused) {}  // slot 18 0x44e7e0
-    virtual void Unknown19(CGfxWinBase* pcChild) {}                   // slot 19 0x44e7f0
+    virtual void OnChildPressed(CGfxWinBase* pcChild) {}                   // slot 19 0x44e7f0
     virtual void OnChildHidden(CGfxWinBase* pcChild) { m_bDirty = true; } // slot 20 0x40e5b0
     virtual void Hide();                             // slot 21 0x4ef810
     virtual void SetVisible(bool bShow) { if (bShow) Show(); else Hide(); } // slot 22 0x40e5c0
@@ -113,27 +114,27 @@ public:
     virtual void Unfocus(bool bChildOnly);           // slot 25 0x4ef910
     virtual void ToggleVisible();                    // slot 26 0x4ef9a0
     virtual void ToggleFocus();                      // slot 27 0x4ef9b0
-    virtual void Unknown28();                        // slot 28 0x4ef9d0 (forwarded to the focused child)
-    virtual void Unknown29();                        // slot 29 0x4ef9f0
-    virtual void Unknown30();                        // slot 30 0x4efa10
-    virtual void Unknown31();                        // slot 31 0x4efa30
+    virtual void ScrollUp();                         // slot 28 0x4ef9d0 (forwarded to the focused child)
+    virtual void ScrollDown();                       // slot 29 0x4ef9f0
+    virtual void ScrollToTop();                      // slot 30 0x4efa10
+    virtual void ScrollToEnd();                      // slot 31 0x4efa30
     virtual void SetGfxEngine(void* pcGfxEngine);    // slot 32 0x4efa90
-    virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4ee500
+    virtual void SetSurface(unsigned long dwSurface);    // slot 33 0x4ee500
 
     void AddChild(CGfxWinBase* pcWin, bool bOwnsWin);   // 0x4ee6a0
     void Draw(unsigned long dwDest);                 // 0x4ee730
     void Update(bool bArg);                          // 0x4ee7d0
-    void Unknown4efb50();                            // 0x4efb50
-    void Unknown4efd90();                            // 0x4efd90
+    void CreateSurface();                            // 0x4efb50
+    void UpdatePos();                                // 0x4efd90
     void SetFont(const CStr& rcName, int iSize, int iWeight);   // 0x4eec10
-    CGfx50a250* GetFont();                           // 0x4eece0 (from the parent if unset)
+    CGdiFont* GetFont();                           // 0x4eece0 (from the parent if unset)
     void ClearBackColor();                           // 0x4ef0b0
     void SetBackColor(const SGfxColor& rsColor);     // 0x4ef0e0
     void SetBorder(int iX, int iY, const SGfxColor* psColor);        // 0x4eee20 NULL keeps the colour
     void SetBorder(int iLeft, int iTop, int iRight, int iBottom, const SGfxColor* psColor);   // 0x4eef60
     void SetMinSize(int iWidth, int iHeight);        // 0x4ef130
     void SetPadding(int iX, int iY);                 // 0x4ef610
-    void SetUnk7c(int iA, int iB);                   // 0x4ef720
+    void SetAlign(int iA, int iB);                   // 0x4ef720
     bool HitTest(int iX, int iY);                    // 0x4ef740
     void SetTimed(bool bTimed, int iTimeout);        // 0x4ef790
     void SaveState();                                // 0x4ef7b0
@@ -154,12 +155,12 @@ public:
     bool IsHit(int iX, int iY) const { return m_bVisible && m_rcHit.Contains(iX, iY); }
     bool IsVisible() const { return m_bVisible; }
     void SetTag(unsigned long dwTag) { m_dwTag = dwTag; }
-    void SetUnk5(bool b2, bool b3) { m_bUnk5b2 = b2; m_bUnk5b3 = b3; }
-    void SetUnk4(bool b3, bool b4) { m_bUnk4b3 = b3; m_bUnk4b4 = b4; }
+    void SetSizable(bool b2, bool b3) { m_bSizeX = b2; m_bSizeY = b3; }
+    void SetKeepIn(bool b3, bool b4) { m_bKeepInX = b3; m_bKeepInY = b4; }
     void SetCanFocus(bool b) { m_bCanFocus = b; }
     void SetRedrawOnFocus(bool b) { m_bRedrawOnFocus = b; }
     void SetDrag(bool bX, bool bY) { m_bDragX = bX; m_bDragY = bY; }
-    void SetUnk6b3(bool b) { m_bUnk6b3 = b; }
+    void SetTakesMouse(bool b) { m_bTakesMouse = b; }
     void SetUnk4b6(bool b) { m_bUnk4b6 = b; }
     void SetListener(CGfxWinBase* pcListener) { m_pcListener = pcListener; }
     void SetLimited(bool bX, bool bY) { m_bLimitX = bX; m_bLimitY = bY; }
@@ -167,29 +168,29 @@ public:
     unsigned char m_bVisible : 1;    // +0x04 bit 0
     unsigned char m_bFocused : 1;    //       bit 1
     unsigned char m_bScrolled : 1;   //       bit 2 text window scrolled back (GfxTxtWin)
-    unsigned char m_bUnk4b3 : 1;     //       bit 3
-    unsigned char m_bUnk4b4 : 1;     //       bit 4
+    unsigned char m_bKeepInX : 1;    //       bit 3
+    unsigned char m_bKeepInY : 1;    //       bit 4
     unsigned char m_bUnk4b5 : 1;     //       bit 5
     unsigned char m_bUnk4b6 : 1;     //       bit 6
     unsigned char m_bCanFocus : 1;   //       bit 7
     unsigned char m_bDragX : 1;      // +0x05 bit 0 drags horizontally (slider thumb)
     unsigned char m_bDragY : 1;      //       bit 1 drags vertically
-    unsigned char m_bUnk5b2 : 1;     //       bit 2
-    unsigned char m_bUnk5b3 : 1;     //       bit 3
+    unsigned char m_bSizeX : 1;      //       bit 2
+    unsigned char m_bSizeY : 1;      //       bit 3
     unsigned char m_bRedrawOnFocus : 1; //    bit 4
     unsigned char m_bEditable : 1;   //       bit 5 takes typed text (GfxTxtWin)
-    unsigned char m_bUnk5b6 : 1;     //       bit 6
+    unsigned char m_bFitting : 1;    //       bit 6
     unsigned char m_bTimed : 1;      //       bit 7
     unsigned char m_bLimitX : 1;     // +0x06 bit 0 X limits set (SetLimitsX)
     unsigned char m_bLimitY : 1;     //       bit 1 Y limits set
     unsigned char m_bChildDirty : 1; //       bit 2 children need redrawing
-    unsigned char m_bUnk6b3 : 1;     //       bit 3
+    unsigned char m_bTakesMouse : 1; //       bit 3
     unsigned long m_uUnk08 : 12;     // +0x08
     SGfxWinState  m_sSaved;          // +0x0c (SaveState)
     bool          m_bFlag30;         // +0x30
     bool          m_bFlag31;         // +0x31
     bool          m_bCapsLock;       // +0x32
-    bool          m_bUnk33;          // +0x33
+    bool          m_bPosDirty;       // +0x33
     bool          m_bDirty;          // +0x34
     bool          m_bRedraw;         // +0x35
     CStr          m_cText;           // +0x38
@@ -202,16 +203,16 @@ public:
     int           m_iOffY;           // +0x68
     SIZE          m_sMinSize;        // +0x6c
     SIZE          m_sScreen;         // +0x74 display size (SetGfxEngine)
-    SIZE          m_sUnk7c;          // +0x7c
-    SGfxWinUnk84  m_sUnk84;          // +0x84
+    SIZE          m_sAlign;          // +0x7c cx: 1 right, 2 centred (GfxTxtWin)
+    SGfxWinBorder  m_sBorder;        // +0x84
     unsigned long m_dwBackColor;     // +0xa0 ARGB
     unsigned char m_byBackAlpha;     // +0xa4 0 = no back colour
-    CGfx50a250*   m_pcGfx;           // +0xa8
+    CGdiFont*   m_pcGfx;           // +0xa8
     SRect         m_rcPad;           // +0xac inner padding
     SRect         m_rcWin;           // +0xbc
     SRect         m_rcClient;        // +0xcc frame minus border and padding
     void*         m_pcGfxEngine;     // +0xdc the CDx7Api (SetGfxEngine)
-    CGfxWinPart*  m_pcSurface;       // +0xe0 owned unless the window has a parent
+    CGfxWinSurface*  m_pcSurface;       // +0xe0 owned unless the window has a parent
     unsigned long m_dwUnke4;         // +0xe4
     SRect         m_rcFrame;         // +0xe8
     SRect         m_rcHit;           // +0xf8

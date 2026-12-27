@@ -16,29 +16,12 @@ class CDx3DSurface;
 class CGameShip;
 
 // What the HUD shows of one ship (0x54 bytes).
-struct SShipMark
-{
-    CGameShip*      m_pcShip;           // +0x00
-    CGfxItemBase*   m_pcItem;           // +0x04 its label
-    BYTE            m_ucUnk08;          // +0x08
-    bool            m_bNamed;           // +0x09
-    bool            m_bUnk0a;           // +0x0a
-    bool            m_bDot;             // +0x0b
-    int             m_iDist;            // +0x0c
-    bool            m_bUnk10;           // +0x10
-    int             m_iPoint;           // +0x14 its position in the list of points
-    bool            m_bInView;          // +0x18
-    bool            m_bFocus;           // +0x19 the current target
-    int             m_iWindow;          // +0x1c the target window it is in, 3 and 4 for others, or -1
-    bool            m_bWarned;          // +0x20
-    int             m_iTimeLeft;        // +0x24
-    SShotPrediction m_sLead;            // +0x28 where to aim
-};
+class CGfxLinkItem;                 // AoA_Gfx.hpp
 
-typedef CLinkIDList<SShipMark, unsigned int> CShipMarkList;
+typedef CLinkIDList<CGfxLinkItem, unsigned int> CShipMarkList;
 
 // VTABLE: AOA_2_8_0 0x59f640
-class CDxTgtIcon : public CDxTex                    // 0x344 bytes
+class CDxTgtIcon : public CDxTexView                    // 0x344 bytes
 {
 public:
     CDxTgtIcon();                                   // 0x5561e0
@@ -48,12 +31,12 @@ public:
     void Draw(IDirect3DDevice7* piDevice);          // 0x557c60
 
     // the marks at pvPos on the screen
-    void AddAttacker(SShipMark* psMark, SGfxPoint* pvPos);  // 0x556950
-    void AddDot(SShipMark* psMark, SGfxPoint* pvPos);       // 0x556ab0
-    void AddLead(SShipMark* psMark, SGfxPoint* pvPos);      // 0x556c00
+    void AddAttacker(CGfxLinkItem* psMark, SGfxPoint* pvPos);  // 0x556950
+    void AddDot(CGfxLinkItem* psMark, SGfxPoint* pvPos);       // 0x556ab0
+    void AddLead(CGfxLinkItem* psMark, SGfxPoint* pvPos);      // 0x556c00
     void AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor, SGfxPoint* pvPos);   // 0x556ea0
-    void AddBrackets(SShipMark* psMark, SGfxPoint* pvPos);  // 0x557080
-    void AddArrow(SShipMark* psMark);                       // 0x5573b0
+    void AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos);  // 0x557080
+    void AddArrow(CGfxLinkItem* psMark);                       // 0x5573b0
 
     enum
     {
@@ -75,6 +58,6 @@ public:
     CDxPoster           m_acRings[ceWindowCount];   // +0x170 around the systems targeted
 };
 
-typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344 && sizeof(SShipMark) == 0x54 ? 1 : -1];
+typedef char CDxTgtIconSizeCheck[sizeof(CDxTgtIcon) == 0x344 ? 1 : -1];
 
 #endif

@@ -271,7 +271,7 @@ public:
     bool ReadOld(CDataStream& rcStream, uint32 uVersion);   // 0x4ffdf0
     void SetAxes(const CMatrix3& rcAxes)
     {
-        m_cUnk228 = rcAxes;
+        m_cAxes = rcAxes;
         m_cNode.SetAxes(rcAxes);
     }
 
@@ -296,20 +296,20 @@ public:
         return pcNode->m_pcItem;
     }
 
-    CStr     m_cUnk204;
+    CStr     m_cMatName;
     DWORD    m_dwUnk210;
     CLinkIDList<CMeshRenderConfig, unsigned int> m_cConfigs;    // +0x214
     CMeshRenderConfig* m_pcActiveRenderConfig;      // +0x224
-    CMatrix3 m_cUnk228;
+    CMatrix3 m_cAxes;
     CVarArray<SMeshVertex> m_cVertices;             // +0x24c
     CVarArray<SMeshFace>   m_cFaces;                // +0x260
-    unsigned int m_uUnk274;
+    unsigned int m_uTexCount;
     CVarArray<SMeshPlane>  m_cPlanes;               // +0x278 one for each triangle
     DWORD    m_dwUnk28c;
     DWORD    m_dwUnk290;
     bool     m_bUnk294;
     bool     m_bTiled;              // +0x295 some texture place is outside 0 to 1
-    bool     m_bUnk296;
+    bool     m_bDiffuse;
 };
 
 typedef char CGfxMeshSizeCheck[sizeof(CGfxMesh) == 0x298 && sizeof(SMeshVertex) == 0x40

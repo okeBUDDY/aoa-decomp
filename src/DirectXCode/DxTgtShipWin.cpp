@@ -45,8 +45,8 @@ CDxTgtShipWin::~CDxTgtShipWin()
 }
 
 // FUNCTION: AOA_2_8_0 0x558030
-// ?Unknown3@CDxTgtShipWin@@UAEXXZ
-void CDxTgtShipWin::Unknown3()
+// ?OnRestore@CDxTgtShipWin@@UAEXXZ
+void CDxTgtShipWin::OnRestore()
 {
     if (m_pcSystems)
         SetShip(m_pcSystems, m_pcLabel, true);
@@ -94,7 +94,7 @@ void CDxTgtShipWin::Update()
     }
     m_cMeshes.Update(psView, pcPlace);
     m_cMarks.Update(psView, pcPlace);
-    CArenaInfo* pcArena = g_pcWorld->m_pcArena;
+    CAOATarget* pcArena = g_pcWorld->m_pcArena;
     BYTE ucWindow = pcArena->m_cWindow;
     CTargetWindow* pcWindow = pcArena->GetWindow(ucWindow);
     if (!m_cPoints.GetCount())
@@ -183,8 +183,8 @@ static inline void SetDummyColor(CGfxDummy* pcDummy, const SGfxColor& rsColor)
 }
 
 // FUNCTION: AOA_2_8_0 0x558480
-// ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystems@@PAVCGfxObj@@_N@Z
-void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAgain)
+// ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystemManager@@PAVCGfxObj@@_N@Z
+void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj, bool bAgain)
 {
     if (m_pcSystems && !m_bVisible)
         return;
@@ -250,7 +250,7 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
     m_cPoints.Empty();
     m_cQuads.Empty();
     m_cMarks.Clear();
-    for (CShipSystem* pcSystem = pcSystems->Get(12); pcSystem; pcSystem = pcSystems->GetNext())
+    for (CShipSystem* pcSystem = pcSystems->Get(ceSystemGun); pcSystem; pcSystem = pcSystems->GetNext())
     {
         CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->LookUpLink(CGfxItemBase::ceLinkGfxItemBase);
         if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy)
@@ -274,7 +274,7 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
     pcGfxObj = (CGfxObj*)g_cResMgr.Load("BoxCorners");
 #line 350
     AOA_ASSERT(pcGfxObj);
-    for (pcSystem = pcSystems->Get(23); pcSystem; pcSystem = pcSystems->GetNext())
+    for (pcSystem = pcSystems->Get(ceSystemGravDrive); pcSystem; pcSystem = pcSystems->GetNext())
     {
         CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->LookUpLink(CGfxItemBase::ceLinkGfxItemBase);
         if (pcItem && pcItem->m_eType == CGfxItemBase::ceTypeDummy)
@@ -322,8 +322,8 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
 // ?Add@?$CVarArray@USPick@CDxTgtShipWin@@@@QAEIIPBUSPick@CDxTgtShipWin@@@Z
 
 // FUNCTION: AOA_2_8_0 0x559020
-// ?OnWinShown@CDxTgtShipWin@@UAEXPAUSWinRef@@_N@Z
-void CDxTgtShipWin::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CDxTgtShipWin@@UAEXPAUSWinRef@@_N@Z
+void CDxTgtShipWin::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (bOn)
         SetShip(m_pcSystems, m_pcLabel, true);

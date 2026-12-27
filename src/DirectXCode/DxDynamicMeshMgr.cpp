@@ -14,7 +14,7 @@
 // SYNTHETIC: AOA_2_8_0 0x524650
 // $E
 // GLOBAL: AOA_2_8_0 0x6077d0
-CUpdateCounter<CUpdateUser> CDxDynamicMesh::s_cCounter(10);
+CUpdateCounter CDxDynamicMesh::s_cCounter(10);
 
 // FUNCTION: AOA_2_8_0 0x524670
 // ??0CDxDynamicMesh@@QAE@XZ
@@ -325,7 +325,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     {
         SLOD* psLOD = &m_cLODList[i];
         bool bShown = false;
-        float fSize = ((float)((m_fRadius + m_fRadius)) * psView->m_fUnk98 / m_fDist);
+        float fSize = ((float)((m_fRadius + m_fRadius)) * psView->m_fViewDist / m_fDist);
         float fCos = ((float)(psView->m_cFrame.m_vDir.z * m_vDir.z) + m_vDir.x * psView->m_cFrame.m_vDir.x) + psView->m_cFrame.m_vDir.y * m_vDir.y;
         bool bInRange = fSize >= psLOD->m_fMinSize && fSize < psLOD->m_fMaxSize;
         if (fCos > 0.5f)
@@ -454,13 +454,13 @@ CDxDynamicMeshMgr::~CDxDynamicMeshMgr()
 // the picture of the dummy, or else of the mesh
 static inline DWORD LoadTexture(const char* pcName)
 {
-    return g_pcGfx->m_pImageMgr->Load(pcName, 0, 0, 0);
+    return g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
 }
 static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy)
 {
     DWORD dwTexture = 0;
-    if (pcDummy != NULL && !pcDummy->m_cUnk224.IsEmpty())
-        dwTexture = LoadTexture(pcDummy->m_cUnk224.Str());
+    if (pcDummy != NULL && !pcDummy->m_cImage.IsEmpty())
+        dwTexture = LoadTexture(pcDummy->m_cImage.Str());
     else if (pcMat != NULL)
     {
         CGfxMatStage* pcStage = pcMat->FindStage(0);
@@ -505,7 +505,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh, CGfxDummy* pcDummy)
         pcStageStates, SDxFVFLook::ceTSSCount, pcStates);
     if (pcDummy != NULL)
     {
-        pcMesh->m_iScale = pcDummy->m_dwUnk214;
+        pcMesh->m_iScale = pcDummy->m_dwScale;
         pcMesh->m_bMoved = true;
     }
     pcMesh->SetLODSizes(0, pcGfxMesh->m_fMinSize, pcGfxMesh->m_fMaxSize);

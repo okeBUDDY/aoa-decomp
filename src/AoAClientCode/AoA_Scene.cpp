@@ -1,12 +1,19 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Scene.cpp (ctor 0x44a730 onward).
-// Only the small functions are here so far.
+// The include order follows from the places of its inline functions (docs/pch.md).
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
 #include "Timer.hpp"
 #include <math.h>
-#include "Dx7Api.hpp"
+#include "Dx3DSurface.hpp"
+#include "GfxWinBase.hpp"
+#include "DxFVF.hpp"
+#include "GfxTxtWin.hpp"
+#include "GdiFont.hpp"
+#include "GfxWin.hpp"
 #include "DataStream.hpp"
+#include "Dx7Api.hpp"
+#include "AoAScene.h"
 #include "AoAGfxChatWin.hpp"
 #include "ChatMsg.h"
 #include "AoA_DamageDisp.hpp"
@@ -35,6 +42,7 @@
 #include "ClientComm.h"
 #include "PlayerLoginInfo.hpp"
 #include "KeyInfo.hpp"
+#include "KeyActions.hpp"
 #include "DxGunHeatDisplay.hpp"
 #include "AoAAssert.hpp"
 #include "AoA_Gunshot.hpp"
@@ -45,29 +53,22 @@
 #include "AutoPilot.hpp"
 #include "ZoneHandler.hpp"
 #include "aoa_sound.hpp"
-#include "GfxTxtWin.hpp"
 #include "AOAStationDlg.h"
 #include "DxShotHit.hpp"
 #include "AoA_SquadListWin.hpp"
-#include "SquadMgr.hpp"
-#include "ChaseView.hpp"
-#include "WinDropList.hpp"
-#include "GfxWin.hpp"
 #include "AoA_UsrLstWin.hpp"
 #include "AoA_InfoWin.hpp"
-#include "AoA_PrefChange.hpp"
 #include "DataFile.hpp"
 #include "TargetWindow.hpp"
 #include <fstream.h>
 #include "PracticeDrones.hpp"
-#include "AoAScene.h"
 #pragma hdrstop
 #line 66 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Scene.cpp"
 
 extern HWND g_hResDlg;            // 0x5e3504
 
 // GLOBAL: AOA_2_8_0 0x5e3524
-CAoAScene*     g_pcScene;
+CAOAScene*     g_pcScene;
 // GLOBAL: AOA_2_8_0 0x5e352c
 CDxTexShow*    g_pcDxTexShow;
 // GLOBAL: AOA_2_8_0 0x5e3530
@@ -99,14 +100,14 @@ extern int g_iSceneExit;                 // 0x5e35bc nonzero ends the frame loop
 extern bool g_bDrawGfxWins;              // 0x5c6d8c
 
 
-extern bool g_bLoginCheck1;            // 0x5e34d1
+extern bool g_bNewVersion;            // 0x5e34d1
 
-inline CGfxTxtWin& CAoAScene::GetEntry(int iEntry)
+inline CGfxTxtWin& CAOAScene::GetEntry(int iEntry)
 {
     return m_cEntries[iEntry];
 }
 
-inline void CAoAScene::RecallKeymap(int iConfig)
+inline void CAOAScene::RecallKeymap(int iConfig)
 {
     CStr cText(128);
     if (m_pcKeyMgr->RecallConfig(iConfig))
@@ -166,7 +167,7 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime)
 {
     if (uTimer != 0x23434 || !g_pcScene)
         return;
-    int eAlive = !g_pcScene->m_bUnk1b4;
+    int eAlive = !g_pcScene->m_bFlightModeActive;
     if (g_bQuit)
         return;
     if (eAlive == 0 && !g_pcScene->m_pcGfx->IsActive())
@@ -186,39 +187,39 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime)
 
 #line 107
 // FUNCTION: AOA_2_8_0 0x44a730
-// ??0CAoAScene@@QAE@XZ
-CAoAScene::CAoAScene()
+// ??0CAOAScene@@QAE@XZ
+CAOAScene::CAOAScene()
 {
     memset(m_szUpdateExe, 0, sizeof(m_szUpdateExe));
     memset(m_szUpdateArg1, 0, sizeof(m_szUpdateArg1));
     memset(m_szUpdateArg2, 0, sizeof(m_szUpdateArg2));
-    m_pfnUnk18 = NULL;
+    m_pfnMouse = NULL;
     m_pfnDraw = NULL;
-    m_bUnk184 = false;
+    m_bQuitting = false;
     m_cDwords.SetSimpleCopy(true);
     m_cDwords.SetSize(5);
-    m_bUnk1b4 = false;
-    m_iUnkF0 = 0x42;
+    m_bFlightModeActive = false;
+    m_iWakeupTime = 0x42;
     m_uWakeupTimer = 0;
     m_iWakeups = 0;
-    m_bUnk1b5 = false;
-    m_bUnk1b6 = true;
+    m_bMouseFlight = false;
+    m_bCursorMode = true;
     m_dwFpsTime = 0;
     m_dwRefreshTime = 0;
     m_dwFpsFrames = 0;
-    m_dwUnkE8 = 0;
-    m_iUnkFC = -1;
-    m_iUnkC4 = 1;
+    m_dwSlotCount = 0;
+    m_iLastThrottle = -1;
+    m_iChaseFixed = 1;
     m_dwLastTick = 0;
     m_dwFrameTime = 0;
     m_dwFrameCount = 0;
     m_dwFps = 0;
-    m_bUnk1ba = true;
+    m_bUseTgtWinMgr = true;
 
     m_pacSlots = new SSceneSlot[400];
     memset(m_pacSlots, 0, 100 * sizeof(DWORD));
 
-    m_pcGfx = new CAoAGfx;
+    m_pcGfx = new CAOAGfx;
 #line 510
     AOA_ASSERT(m_pcGfx);
     g_pcGfx = m_pcGfx;
@@ -262,26 +263,26 @@ CAoAScene::CAoAScene()
     CreateHud();
     m_pcUserListDx->Setup();
     m_pcUserListDx->SetChatWin(m_pcChatWin);
-    m_bUnk1b4 = false;
-    m_dwUnk18c = 0;
+    m_bFlightModeActive = false;
+    m_dwNextMood = 0;
     m_pcMusic = new CMusicEngine;
-    m_bUnk1b7 = false;
-    m_bUnk1b8 = false;
-    m_bUnk1b9 = false;
+    m_bWasInSafeZone = false;
+    m_bWasInHeatZone = false;
+    m_bWasInRadiationZone = false;
     m_pcPilot = new CAutoPilot;
     m_pcMentor = new CMentorDisplay;
 }
 
 // FUNCTION: AOA_2_8_0 0x44aeb0
-// ?GetViewTarget@CAoAScene@@QAEPAUSView@CDx7Api@@XZ
-CDx7Api::SView* CAoAScene::GetViewTarget()
+// ?GetViewTarget@CAOAScene@@QAEPAUSView@CDx7Api@@XZ
+CDx7Api::SView* CAOAScene::GetViewTarget()
 {
     return m_pcGfx != NULL ? &m_pcGfx->m_cView : NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x44aed0
-// ?Release@CAoAScene@@QAEXXZ
-void CAoAScene::Release()
+// ?Release@CAOAScene@@QAEXXZ
+void CAOAScene::Release()
 {
     if (g_pcWorld != NULL)
         g_pcWorld->UnregisterWarningNotify(m_pcGfx->m_pWarning);
@@ -293,13 +294,13 @@ void CAoAScene::Release()
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
 // FUNCTION: AOA_2_8_0 0x44af20
-// ??1CAoAScene@@UAE@XZ
-CAoAScene::~CAoAScene()
+// ??1CAOAScene@@UAE@XZ
+CAOAScene::~CAOAScene()
 {
     SAFE_DELETE(m_pcMentor);
-    if (m_pcSquadList && g_pcWorld && g_pcWorld->GetListenerList())
+    if (m_pcSquadList && g_pcWorld && g_pcWorld->GetSquadMgr())
     {
-        g_pcWorld->GetListenerList()->RemoveListener(m_pcSquadList);
+        g_pcWorld->GetSquadMgr()->RemoveListener(m_pcSquadList);
         delete m_pcSquadList;
     }
     SAFE_DELETE(m_pcJoyWin);
@@ -322,33 +323,33 @@ CAoAScene::~CAoAScene()
 }
 
 // FUNCTION: AOA_2_8_0 0x44b350
-// ?ActivateGfxEngine@CAoAScene@@QAEPAVCAoAGfx@@HH_N@Z
-CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
+// ?ActivateGfxEngine@CAOAScene@@QAEPAVCAOAGfx@@HH_N@Z
+CAOAGfx* CAOAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 {
     SetCursor(NULL);
     g_cLog.Printf("Activating Gfx Engine");
     g_cLog.Printf("(LoginTrace) ActivateGfxEngine()..Begin");
     g_pcGfx = m_pcGfx;
-    m_pcGfx->SetOption4(g_cLoginInfo.IsFlag4());
+    m_pcGfx->SetBillboarding(g_cLoginInfo.IsBillboarding());
     if (!g_bTerrainLoaded)
     {
         const char* pcTerrain = g_pcWorld->m_cTerrain.Str();
-        CGameShipList* pcShips = g_pcWorld->m_pShips;
-        pcShips->SetTerrain((CGfxItemBase*)g_cResMgr.Load(pcTerrain), NULL);
+        CTerrainObjectHandler* pcShips = g_pcWorld->m_pShips;
+        pcShips->CreateTerrainFromGfxInfo((CGfxItemBase*)g_cResMgr.Load(pcTerrain), NULL);
         g_cLog.Printf("CAOAScene::ActivateGfxEngine Loading [%s]", g_pcWorld->m_cTerrain.Str());
         g_bTerrainLoaded = true;
     }
-    m_pcGfx->SetUnk26e8(g_cLoginInfo.IsFlag5());
+    m_pcGfx->SetNebulae(g_cLoginInfo.IsNebulae());
     if (bExclusive)
     {
         g_cLog.Printf("(LoginTrace) initializing device in EXCLUSIVE mode");
-        CAoAGfx* pcGfx = m_pcGfx;
+        CAOAGfx* pcGfx = m_pcGfx;
         pcGfx->InitDevice(g_hMain, iDevice, 2);
     }
     else
     {
         g_cLog.Printf("(LoginTrace) initializing device in NORMAL mode");
-        CAoAGfx* pcGfx = m_pcGfx;
+        CAOAGfx* pcGfx = m_pcGfx;
         pcGfx->InitDevice(g_hMain, iDevice, 1);
     }
     g_cLog.Printf("(LoginTrace) setting display mode (%d)", iMode);
@@ -365,9 +366,9 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     m_pcSpeedDisplay->Setup(m_pcGfx->GetTextMgr(), m_pcGfx->GetImageMgr(), &m_pcGfx->m_c3DSurface);
     m_pcMslDisplay->Setup();
     m_pcMslDisplay->MoveTo(1, m_pcGfx->GetHeight() - 200);
-    if (g_pcWorld->m_acSelf[0].m_pcSystems != 0)
-        m_pcMslDisplay->SetSystems(g_pcWorld->m_acSelf[0].m_pcSystems);
-    m_pcWinMgr->Unknown514980();
+    if (g_pcWorld->m_acSelf[0].m_pcSceneObj != 0)
+        m_pcMslDisplay->SetSystems(g_pcWorld->m_acSelf[0].m_pcSceneObj);
+    m_pcWinMgr->Restore();
     g_pcDxTexShow->Show(false);
     g_cDispMgr.PackColors(&m_pcGfx->m_cPrimary);
     g_cLog.Printf("Gfx mode Activated");
@@ -410,14 +411,14 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     m_pcGfxWinMgr->RestoreState();
     m_pcOptions->Show(false);
 
-    m_pcScale->Set(g_cLoginInfo.GetF28());
+    m_pcScale->Set(g_cLoginInfo.GetGamma());
     g_pcGunShotsMgr->SetProjPlane(g_pcGfx->GetViewDist());
     LoadSettings();
     m_pcWinMgr->SaveState();
-    if (!m_bUnk1b4)
+    if (!m_bFlightModeActive)
         m_pcWinMgr->HideAll();
     m_pcGfxWinMgr->SaveState();
-    if (!m_bUnk1b4)
+    if (!m_bFlightModeActive)
         m_pcGfxWinMgr->HideAll();
     m_pcGfx->ClearPicture(0);
     m_pcGfx->PageFlip(true);
@@ -447,30 +448,30 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
                  m_pcGfx->GetDriverDesc(),
                  m_pcGfx->GetDriverCount());
     int iLen = cInfo.m_uLength + 1;
-    g_pcComm->SendInfo(cInfo.m_pcStr, iLen < 490 ? iLen : 490, 0);
+    g_pcComm->SendReportLogData(cInfo.m_pcStr, iLen < 490 ? iLen : 490, 0);
 
     CDxCenterAim* pcWarning = m_pcGfx->m_pWarning;
     pcWarning->m_pcSelf = g_pcWorld->GetSelf();
     g_pcWorld->RegisterWarningNotify(pcWarning);
 
-    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
     {
         CGameShip* pcShip = g_pcWorld->GetShip(i);
-        if (pcShip->m_bUnk223 && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
-            m_pcGfx->AddShipLabel(pcShip->m_pcSystems, pcShip->m_pLabel);
+        if (pcShip->m_bActive && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
+            m_pcGfx->AddShipLabel(pcShip->m_pcSceneObj, pcShip->m_pLabel);
         g_pcComm->Poll();
     }
-    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
         CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
-        if (pcShip->m_bUnk223 && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
-            m_pcGfx->AddShipLabel(pcShip->m_pcSystems, pcShip->m_pLabel);
+        if (pcShip->m_bActive && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
+            m_pcGfx->AddShipLabel(pcShip->m_pcSceneObj, pcShip->m_pLabel);
         g_pcComm->Poll();
     }
     for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL; pcShip = pcShip->m_pNext)
     {
-        if (pcShip->m_bUnk223 && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
-            m_pcGfx->AddShipLabel(pcShip->m_pcSystems, pcShip->m_pLabel);
+        if (pcShip->m_bActive && pcShip->m_pLabel != NULL && !pcShip->m_pLabel->m_cName.IsEmpty())
+            m_pcGfx->AddShipLabel(pcShip->m_pcSceneObj, pcShip->m_pLabel);
         if (pcShip == g_pcWorld->m_pShips->GetLast())
             break;
         g_pcComm->Poll();
@@ -479,7 +480,7 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     g_cLog.Printf("(LoginTrace) initializing interfaces");
     for (SGameIdNode* pNode = g_pcWorld->m_pIdList->m_pFirst; pNode != NULL; pNode = pNode->m_pNext)
         m_pcGfx->AddZone(pNode->m_pcBox);
-    Set44f140(g_cLoginInfo.IsFlag11());
+    SetMouseFlight(g_cLoginInfo.IsMouseFlight());
     if (g_cLoginInfo.IsNewAccount())
         m_pcMentor->Show(true);
     else
@@ -488,8 +489,8 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 }
 
 // FUNCTION: AOA_2_8_0 0x44bca0
-// ?Restore@CAoAScene@@QAEXXZ
-void CAoAScene::Restore()
+// ?Restore@CAOAScene@@QAEXXZ
+void CAOAScene::Restore()
 {
     g_cLog.Printf("(LoginTrace) Restore()..Begin");
     if (m_pcGfx != NULL && m_pcGfx->m_bActive)
@@ -522,20 +523,20 @@ void CAoAScene::Restore()
 }
 
 // FUNCTION: AOA_2_8_0 0x44be00
-// ?Update44be00@CAoAScene@@QAEXXZ
-void CAoAScene::Update44be00()
+// ?UpdateMusicEngine@CAOAScene@@QAEXXZ
+void CAOAScene::UpdateMusicEngine()
 {
     if (!m_pcMusic->m_bReady)
         return;
     m_pcMusic->Update();
     m_pcMusic->Stop();
-    if (g_pcTime->m_dwNow <= m_dwUnk18c)
+    if (g_pcTime->m_dwNow <= m_dwNextMood)
         return;
-    m_dwUnk18c = g_pcTime->m_dwNow + 1000;
+    m_dwNextMood = g_pcTime->m_dwNow + 1000;
 
     // the mood goes with the shields and down with the ships that are after the own one
     unsigned int uMood;
-    CShipSystem* pcShields = g_pcWorld->GetSelf()->m_pcSystems->Get(4);
+    CShipSystem* pcShields = g_pcWorld->GetSelf()->m_pcSceneObj->Get(ceSystemShield);
     if (pcShields)
     {
         float fShields = pcShields->m_fLevel / pcShields->m_fMax;
@@ -553,7 +554,7 @@ void CAoAScene::Update44be00()
             uMood = 7;
         else
             uMood = 8;
-        for (unsigned int i = 0; i < g_pcWorld->m_usLimit; i++)
+        for (unsigned int i = 0; i < g_pcWorld->m_usMaxObjects; i++)
         {
             CGameShip* pcShip = g_pcWorld->GetShip(i);
             if (!pcShip)
@@ -561,7 +562,7 @@ void CAoAScene::Update44be00()
                 g_cLog.Printf("WARNING CAOAScene::UpdateMusicEngine obj %d did not index", i);
                 continue;
             }
-            if (pcShip->m_bUnk223 && pcShip->m_bUnk1ed && pcShip->m_pcUnk2bc == g_pcWorld->m_acSelf && uMood > 0)
+            if (pcShip->m_bActive && pcShip->m_bMissile && pcShip->m_pcTargetShip == g_pcWorld->m_acSelf && uMood > 0)
                 uMood--;
         }
     }
@@ -571,8 +572,8 @@ void CAoAScene::Update44be00()
 }
 
 // FUNCTION: AOA_2_8_0 0x44bfc0
-// ?UpdateTime@CAoAScene@@QAEXXZ
-void CAoAScene::UpdateTime()
+// ?UpdateTime@CAOAScene@@QAEXXZ
+void CAOAScene::UpdateTime()
 {
     DWORD dwNow = g_pcTime->Now();
     if (m_dwLastTick == 0)
@@ -594,12 +595,12 @@ void CAoAScene::UpdateTime()
     if (dwNow >= m_dwRefreshTime + 1500)
     {
         m_dwRefreshTime = dwNow;
-        if (m_pcRefresh != NULL && m_pcRefresh->IsVisible())
-            m_pcRefresh->UpdateSystems();
+        if (m_pcDamageDisp != NULL && m_pcDamageDisp->IsVisible())
+            m_pcDamageDisp->UpdateSystems();
     }
 }
 
-extern CJoystick g_cJoystick;
+extern CInputDx g_cJoystick;
 extern bool  g_bAppActive;            // 0x5e3514         // 0x607c50
 extern int   g_iJoyMode;              // 0x5e2f78 0 analog, 1 digital
 extern float g_fLookX;                // 0x5e35d4 mouse-look offset still to apply
@@ -614,16 +615,16 @@ static float s_fChaseDist = 0.0f;
 
 
 // Moves the view and the ships, and lists the ships in sight.
-inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
+inline void CAOAScene::UpdateShips(CPlayer* pcSelf, CGfxObj* pcLabel)
 {
     CGameShip* pcTarget = pcSelf->m_pTarget;
-    if (pcTarget != NULL && (!pcTarget->m_bUnk223 || pcTarget->m_bDead))
+    if (pcTarget != NULL && (!pcTarget->m_bActive || pcTarget->m_bDead))
     {
-        g_pcWorld->SetTarget(pcSelf, NULL, false);
+        g_pcWorld->SetupSpecMode(pcSelf, NULL, false);
         pcTarget = NULL;
     }
     CRangeDisplay* pcMap = m_pcMap;
-    CArenaInfo* pcArena = g_pcWorld->GetArena();
+    CAOATarget* pcArena = g_pcWorld->GetArena();
     pcArena->SetSize(pcMap->m_iNear * 10, pcMap->m_iFar * 10);
 
     if (pcSelf->m_bChaseTarget && pcTarget != NULL)
@@ -635,7 +636,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
         cMatrix.SetAxes(*m_pcChaseView->m_pvDir, *m_pcChaseView->m_pvRight,
                         *m_pcChaseView->m_pvUp, NULL);
         D3DVECTOR vEye;
-        if (m_iUnkC4 == 1)
+        if (m_iChaseFixed == 1)
             vEye = *m_pcChaseView->m_pvPos;
         else
         {
@@ -656,9 +657,9 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
                 (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f), &m_pcGfx->m_ptCenter);
         if (pcArena->IsVisible(pcTarget))
         {
-            m_pacSlots[m_dwUnkE8].m_pShip = pcTarget;
+            m_pacSlots[m_dwSlotCount].m_pShip = pcTarget;
             AddEntity(&pcTarget->m_sState);
-            m_dwUnkE8++;
+            m_dwSlotCount++;
         }
     }
     else
@@ -685,7 +686,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
         bool bKeys = false;
         float fTurnX = pcSelf->m_sState.m_usTurnRateX * fDx * 0.004f;
         float fTurnY = pcSelf->m_sState.m_usTurnRateY * fDy * 0.004f;
-        if (m_bUnk1b5 && !m_bUnk1b6)
+        if (m_bMouseFlight && !m_bCursorMode)
         {
             bKeys = m_pcKeyMgr->IsDown(6);
             bKeys |= m_pcKeyMgr->IsDown(7);
@@ -717,7 +718,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
             }
         }
         pcSelf->Update(m_dwFrameTime);
-        if (m_bUnk1b5 && !m_bUnk1b6 && !bKeys && (g_fLookY > 0.0f || g_fLookX > 0.0f))
+        if (m_bMouseFlight && !m_bCursorMode && !bKeys && (g_fLookY > 0.0f || g_fLookX > 0.0f))
         {
             int iDriftX = ROUND(tanf(g_fDriftX) * 512.0f);
             int iDriftY = ROUND(tanf(g_fDriftY) * 512.0f);
@@ -745,49 +746,49 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
     pcSelf->m_dwPing = pcSelf->m_pNet->GetPing();
     CDx7Api::SView* pView = &m_pcGfx->m_cView;
     pcSelf->Project(pcSelf, pView, true);
-    CShipSystem* pcShields = pcSelf->GetSystems()->Get(4);
+    CShipSystem* pcShields = pcSelf->GetSceneObj()->Get(ceSystemShield);
     if (pcShields != NULL)
         pcSelf->m_iShields = (int)pcShields->m_fLevel;
 
     if (pcSelf->m_bInSafeZone)
     {
-        if (!m_bUnk1b7)
+        if (!m_bWasInSafeZone)
         {
             ShowMessage("Entering Safe Zone");
             pcSelf->m_sState.m_dwControls &= ~0x40;
             g_pcWorld->OnEnterSafeZone(pcSelf);
         }
-        m_bUnk1b7 = true;
+        m_bWasInSafeZone = true;
     }
     else
     {
-        if (m_bUnk1b7)
+        if (m_bWasInSafeZone)
             ShowMessage("Leaving Safe Zone");
-        m_bUnk1b7 = false;
+        m_bWasInSafeZone = false;
     }
     if (pcSelf->m_bInHeatZone)
     {
-        if (!m_bUnk1b8)
+        if (!m_bWasInHeatZone)
             ShowMessage("Entering Heat Zone!");
-        m_bUnk1b8 = true;
+        m_bWasInHeatZone = true;
     }
     else
     {
-        if (m_bUnk1b8)
+        if (m_bWasInHeatZone)
             ShowMessage("Leaving Heat Zone!");
-        m_bUnk1b8 = false;
+        m_bWasInHeatZone = false;
     }
     if (pcSelf->m_bInRadiationZone)
     {
-        if (!m_bUnk1b9)
+        if (!m_bWasInRadiationZone)
             ShowMessage("Entering Radiation Zone!");
-        m_bUnk1b9 = true;
+        m_bWasInRadiationZone = true;
     }
     else
     {
-        if (m_bUnk1b9)
+        if (m_bWasInRadiationZone)
             ShowMessage("Leaving Radiation Zone!");
-        m_bUnk1b9 = false;
+        m_bWasInRadiationZone = false;
     }
 
     int i;
@@ -795,36 +796,36 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
     {
         for (i = 0; i < g_pcWorld->m_pcArena->m_ucEntries; i++)
         {
-            CArenaInfo* pcInfo = g_pcWorld->m_pcArena;
+            CAOATarget* pcInfo = g_pcWorld->m_pcArena;
             if (!pcInfo->IsTargetable(pcInfo->GetEntry(i), 0))
                 g_pcWorld->m_pcArena->ResetEntry(1, 0, i);
         }
     }
 
-    if (pcSelf->m_pcSystems != NULL && m_bUnk1b4)
+    if (pcSelf->m_pcSceneObj != NULL && m_bFlightModeActive)
     {
-        CShipSystem* pcShields2 = pcSelf->m_pcSystems->Get(4);
-        CShipSystem* pcHull = pcSelf->m_pcSystems->Get(0x15);
+        CShipSystem* pcShields2 = pcSelf->m_pcSceneObj->Get(ceSystemShield);
+        CShipSystem* pcHull = pcSelf->m_pcSceneObj->Get(ceSystemInternalHull);
         if (pcHull == NULL)
             g_cLog.Printf("WARNING -- CAOAScene::UpdateActiveEntityList No internal hull");
         else if (pcShields2 == NULL)
             g_cLog.Printf("WARNING -- CAOAScene::UpdateActiveEntityList No shields 2");
         else if (pcHull->m_fLevel <= 0.5f)
-            g_pcWorld->DoHaveDiedTrivia(pcSelf, g_pcWorld->FindSelfByNetId(pcSelf->GetUnk2c8()));
+            g_pcWorld->DoHaveDiedTrivia(pcSelf, g_pcWorld->FindSelfByNetId(pcSelf->GetKiller()));
     }
-    pcSelf->m_pcSystems->Update();
+    pcSelf->m_pcSceneObj->Update();
 
-    int iCount = g_pcWorld->m_ucGameType;
+    int iCount = g_pcWorld->m_ucMaxPlayers;
     for (i = 1; i <= iCount; i++)
     {
-        CGameSelf* pcShip = &g_pcWorld->m_acSelf[i];
-        if (pcShip->m_bUnk223 && pcShip != pcTarget)
+        CPlayer* pcShip = &g_pcWorld->m_acSelf[i];
+        if (pcShip->m_bActive && pcShip != pcTarget)
         {
             DWORD dwId = pcShip->m_dwNetId;
             pcShip->Update(m_dwFrameTime);
             if (pcShip->m_bDead)
                 g_pcWorld->RemoveSelf((BYTE)pcShip->m_dwNetId);
-            else if (pcShip->m_bUnk223)
+            else if (pcShip->m_bActive)
             {
                 pcShip->Project(pcSelf, pView, false);
                 if (g_pcWorld->m_pcArena->HasShip(dwId))
@@ -832,19 +833,19 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
                         (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f), &m_pcGfx->m_ptCenter);
                 if (pcArena->IsVisible(pcShip))
                 {
-                    m_pacSlots[m_dwUnkE8].m_pShip = pcShip;
+                    m_pacSlots[m_dwSlotCount].m_pShip = pcShip;
                     AddEntity(&pcShip->m_sState);
-                    m_dwUnkE8++;
+                    m_dwSlotCount++;
                 }
             }
         }
     }
 
-    int iLimit = g_pcWorld->m_usLimit;
+    int iLimit = g_pcWorld->m_usMaxObjects;
     for (i = 0; i <= iLimit; i++)
     {
         CGameShip* pcShip = g_pcWorld->GetShip(i);
-        if (!pcShip->m_bUnk223 || pcShip == pcTarget)
+        if (!pcShip->m_bActive || pcShip == pcTarget)
             continue;
         if (pcShip->m_bDead)
             g_pcWorld->RemoveShip((unsigned short)pcShip->m_dwNetId);
@@ -852,17 +853,17 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
         {
             DWORD dwId = pcShip->m_dwNetId;
             pcShip->Update(m_dwFrameTime);
-            if (pcShip->m_bUnk223)
+            if (pcShip->m_bActive)
             {
                 pcShip->Project(pcSelf, pView, false);
-                if (g_pcWorld->m_pcArena->HasShip(dwId) || pcShip->m_bUnk1ed)
+                if (g_pcWorld->m_pcArena->HasShip(dwId) || pcShip->m_bMissile)
                     pcShip->m_pLabel->Project(pcModel,
                         (int)(m_pcGfx->m_c3DSurface.m_fViewDist + 0.5f), &m_pcGfx->m_ptCenter);
                 if (pcShip->m_pLabel != NULL && pcArena->IsVisible(pcShip))
                 {
-                    m_pacSlots[m_dwUnkE8].m_pShip = pcShip;
+                    m_pacSlots[m_dwSlotCount].m_pShip = pcShip;
                     AddEntity(&pcShip->m_sState);
-                    m_dwUnkE8++;
+                    m_dwSlotCount++;
                 }
             }
         }
@@ -871,7 +872,7 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
     CGameShip* pcLock = m_pcPilot->m_pTarget;
     if (pcLock != NULL)
     {
-        if (pcLock->m_bUnk223 && pcLock->m_bUnk2d5)
+        if (pcLock->m_bActive && pcLock->m_bEnabled)
             m_pcPilot->Update(g_pcWorld->GetSelf());
         else
             SetPilotTarget(0);
@@ -879,35 +880,35 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
 
     g_pcWorld->UpdateTimers();
     g_pcWorld->UpdateActiveTerrain(m_dwFrameTime, pView);
-    g_pcWorld->Update4a7b40(0);
-    g_pcWorld->Update4a5bc0(g_pcWorld->GetSelf());
+    g_pcWorld->UpdateWarnings(0);
+    g_pcWorld->ProcessZones(g_pcWorld->GetSelf());
     g_pcGunShotsMgr->Advance(g_cFrameStats.m_dwTime);
     if (!m_pcOptions->m_bVisible && m_pcGfx->m_bActive)
     {
         m_pcGfx->UpdateView(pView);
         m_pcGfx->DrawArena(g_pcWorld->m_pcArena, pView);
         CGameShip* pcFocus = g_pcWorld->m_pcArena->GetFocusShip();
-        if (g_pcDxTgtShip != NULL && pcFocus != NULL && pcFocus->m_pcSystems != NULL)
-            g_pcDxTgtShip->SetShip(pcFocus->m_pcSystems, (CGfxObj*)pcFocus->m_pLabel, false);
+        if (g_pcDxTgtShip != NULL && pcFocus != NULL && pcFocus->m_pcSceneObj != NULL)
+            g_pcDxTgtShip->SetShip(pcFocus->m_pcSceneObj, pcFocus->m_pLabel, false);
     }
-    Update44f560();
+    RefreshUserList();
     m_pcMentor->m_pcText->Update();
 }
 
 // FUNCTION: AOA_2_8_0 0x44c090
-// ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
-bool CAoAScene::UpdateActiveEntityList()
+// ?UpdateActiveEntityList@CAOAScene@@QAE_NXZ
+bool CAOAScene::UpdateActiveEntityList()
 {
-    (this->*m_pfnUnk18)();
+    (this->*m_pfnMouse)();
     g_pcComm->Poll();
-    m_dwUnkE8 = 0;
+    m_dwSlotCount = 0;
     memset(m_pacSlots, 0, 100 * sizeof(DWORD));
 
-    CGameSelf* pcSelf = g_pcWorld->GetSelf();
+    CPlayer* pcSelf = g_pcWorld->GetSelf();
     CGfxObj* pcLabel = pcSelf->m_pLabel;
     if (pcLabel != NULL)
         UpdateShips(pcSelf, pcLabel);
-    Update44be00();
+    UpdateMusicEngine();
     if (g_pcWorld->m_bTrackTerrain)
         g_pcWorld->UpdateTerrain();
 
@@ -919,14 +920,14 @@ bool CAoAScene::UpdateActiveEntityList()
     g_cJoystick.Poll();
     if (m_pcKeyMgr != NULL)
         m_pcKeyMgr->SetJoyState(&g_cJoystick.m_sState);
-    if (m_bUnk1b5)
+    if (m_bMouseFlight)
         return true;
-    if (g_pcWorld->m_bUnkddb5c)
+    if (g_pcWorld->m_bSelfOnAI)
         return true;
     if (!g_cLoginInfo.IsJoystick())
         return true;
 
-    CGameSelf* pcPlayer = g_pcWorld->GetSelf();
+    CPlayer* pcPlayer = g_pcWorld->GetSelf();
     if (g_iJoyMode == 0)
     {
         float fSens = m_pcJoyWin != NULL ? m_pcJoyWin->GetCurve() : 0.5f;
@@ -997,7 +998,7 @@ bool CAoAScene::UpdateActiveEntityList()
 
     if (g_pcWorld->GetSelf()->m_bChaseTarget)
     {
-        if (!m_pcKeyMgr->m_bUnk1150)
+        if (!m_pcKeyMgr->m_bKeyDown)
         {
             m_pcChaseView->TurnPitch(-(g_cJoystick.m_lY * 1.57f / g_cJoystick.m_iRangeY), 0);
             m_pcChaseView->TurnYaw(-(g_cJoystick.m_lX * 1.57f / g_cJoystick.m_iRangeX), 0);
@@ -1009,14 +1010,14 @@ bool CAoAScene::UpdateActiveEntityList()
             if (s_fChaseDist != fDist)
                 pcView->m_fDist = fDist;
             s_fChaseDist = fDist;
-            m_iUnkFC = -1;
+            m_iLastThrottle = -1;
         }
         if (g_pcWorld->GetSelf()->m_bChaseTarget)
             return true;
     }
 
-    CGameSelf* pcMe = g_pcWorld->GetSelf();
-    SFlightLimits* psLimits = pcMe->m_pcSystems->GetLimits();
+    CPlayer* pcMe = g_pcWorld->GetSelf();
+    SFlightLimits* psLimits = pcMe->m_pcSceneObj->GetLimits();
     if (g_cLoginInfo.IsJoyThrottleTrim())
     {
         int iRange = g_cJoystick.m_iRangeThrottle;
@@ -1037,7 +1038,7 @@ bool CAoAScene::UpdateActiveEntityList()
                 pcMe->m_sState.m_dwControls &= ~0x21;
         }
     }
-    else if (!g_pcWorld->m_bUnkddb48)
+    else if (!g_pcWorld->m_bThrottleLocked)
     {
         float fMax = (float)psLimits->m_usMaxSpeed;
         float fRange = (float)g_cJoystick.m_iRangeThrottle;
@@ -1045,19 +1046,19 @@ bool CAoAScene::UpdateActiveEntityList()
         fRange = (int)((fRange - g_cJoystick.GetThrottle()) / 10.0f) * 10.0f;
         float fThrottle = fMax + (fRange * fRange * fRange) * fK;
         double dThrottle = fThrottle >= 0.0f ? fThrottle + 0.5 : fThrottle - 0.5;
-        if (m_iUnkFC >= 0 && m_iUnkFC != g_cJoystick.GetThrottle())
+        if (m_iLastThrottle >= 0 && m_iLastThrottle != g_cJoystick.GetThrottle())
             pcMe->m_sState.m_sThrottle = (short)dThrottle;
-        if (m_iUnkFC >= 0 || g_cJoystick.GetThrottle() != 0)
-            m_iUnkFC = g_cJoystick.GetThrottle();
+        if (m_iLastThrottle >= 0 || g_cJoystick.GetThrottle() != 0)
+            m_iLastThrottle = g_cJoystick.GetThrottle();
     }
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x44d410
-// ?Frame@CAoAScene@@QAE_NXZ
-bool CAoAScene::Frame()
+// ?Frame@CAOAScene@@QAE_NXZ
+bool CAOAScene::Frame()
 {
-    if (g_bQuit || m_bUnk184)
+    if (g_bQuit || m_bQuitting)
         return false;
 
     UpdateTime();
@@ -1077,14 +1078,14 @@ bool CAoAScene::Frame()
         m_pcOptions->Tick(g_pcTime->m_dwNow);
         if (m_pcOptions->m_bVisible)
         {
-            m_pcOptions->Update((DWORD*)&g_pcGfx->m_cView);
+            m_pcOptions->Update(&g_pcGfx->m_cView);
             if (g_bQuit)
                 return true;
             IDirect3DDevice7* piDevice = m_pcGfx->m_c3DSurface.m_pDevice;
             m_pcOptions->Render(piDevice, 1);
             piDevice->BeginScene();
             m_pcGfx->m_pTextMgr->Draw(piDevice);
-            if (m_pWndMgr->m_bShowCursor && m_bUnk1b6)
+            if (m_pWndMgr->m_bShowCursor && m_bCursorMode)
                 m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
             piDevice->EndScene();
         }
@@ -1104,7 +1105,7 @@ bool CAoAScene::Frame()
                 m_pcJoyWin->Draw();
                 m_pcWinMgr->DrawOverlays();
                 m_pcMentor->Draw(piDevice, 0);
-                if (m_pWndMgr->m_bShowCursor && m_bUnk1b6)
+                if (m_pWndMgr->m_bShowCursor && m_bCursorMode)
                     m_pcGfx->DrawCursor(m_pWndMgr->GetX(), m_pWndMgr->GetY(), 0);
                 piDevice->EndScene();
             }
@@ -1131,8 +1132,8 @@ struct CShipVector : public CVector
 };
 
 // FUNCTION: AOA_2_8_0 0x44d690
-// ?DrawFlight@CAoAScene@@QAEXXZ
-void CAoAScene::DrawFlight()
+// ?DrawFlight@CAOAScene@@QAEXXZ
+void CAOAScene::DrawFlight()
 {
     if (g_pcWorld->GetSelf()->m_bInSafeZone)
     {
@@ -1142,7 +1143,7 @@ void CAoAScene::DrawFlight()
     else
         g_pcWorld->GetArena()->UpdateLocks();
 
-    if (IsUnk1ba())
+    if (UsesTgtWinMgr())
         GetTgtWinMgr()->Update();
     else
         m_pcTgtWins->Update();
@@ -1155,19 +1156,19 @@ void CAoAScene::DrawFlight()
         IDirect3DDevice7* piDevice = m_pcGfx->GetDev();
         // the pictures of the target windows
         unsigned int i;
-        if (IsUnk1ba())
+        if (UsesTgtWinMgr())
         {
             for (i = 0; i < 3; i++)
             {
                 CAoATgtWin* pcWin = GetTgtWinMgr()->GetIndexedWin(i);
-                SGfxElem4424e0* psView = m_pcGfx->GetUnk2af0(i);
+                SPlacedImage* psView = m_pcGfx->GetPreRenderItem(i);
                 if (!psView)
                     pcWin->Enable(false);
                 else if (pcWin && pcWin->m_bView && pcWin->m_bViewDirty && pcWin->m_pcTarget && pcWin->IsVisible())
                 {
                     SRect rcView = pcWin->GetViewRect();
                     CGameShip* pcTarget = pcWin->m_pcTarget;
-                    psView->m_pcItem = (CGfxItemBase*)pcTarget->GetLabel();
+                    psView->m_pcItem = pcTarget->GetLabel();
                     CDxMesh::ToD3DInverse(&psView->m_sMatrix, pcWin->GetView());
                     psView->MoveTo(pcWin->m_rcHit.left + rcView.left, pcWin->m_rcHit.top + rcView.top);
                 }
@@ -1180,14 +1181,14 @@ void CAoAScene::DrawFlight()
             for (i = 0; i < CDxTgtWinSet::WIN_COUNT; i++)
             {
                 CDxTgtWin* pcWin = m_pcTgtWins->GetWin(i);
-                SGfxElem4424e0* psView = m_pcGfx->GetUnk2af0(i);
+                SPlacedImage* psView = m_pcGfx->GetPreRenderItem(i);
                 if (!psView)
                     pcWin->SetView(false);
                 else if (pcWin && pcWin->m_bView && pcWin->m_bViewDirty && pcWin->m_pcTarget && pcWin->IsVisible())
                 {
                     SRect* prcView = pcWin->GetViewRect();
                     CGameShip* pcTarget = pcWin->m_pcTarget;
-                    psView->m_pcItem = (CGfxItemBase*)pcTarget->GetLabel();
+                    psView->m_pcItem = pcTarget->GetLabel();
                     CDxMesh::ToD3DInverse(&psView->m_sMatrix, pcWin->GetView());
                     psView->MoveTo(pcWin->m_sScreen.left + prcView->left, pcWin->m_sScreen.top + prcView->top);
                 }
@@ -1208,10 +1209,10 @@ void CAoAScene::DrawFlight()
         }
         if (g_pcWorld->GetSelf()->GetFlag())
         {
-            cText.Format("Flag: %.1f", g_pcWorld->GetSelf()->GetUnk1c4() / 1000.0f);
+            cText.Format("Flag: %.1f", g_pcWorld->GetSelf()->GetCarryTime() / 1000.0f);
             g_pcGfx->GetTextMgr()->PlaceText(0, m_cDwords[1], cText, 0xffff0000, 16, &SScreenPoint(m_pcGfx->m_uWidth >> 1, 30), false, 2);
         }
-        if (m_pcPilot->m_bUnk60)
+        if (m_pcPilot->m_bOn)
         {
             g_pcGfx->GetTextMgr()->PlaceText(0, m_cDwords[2], NULL, 0xffff0000, 16, &SScreenPoint(m_pcGfx->m_uWidth >> 1, (m_pcGfx->m_uHeight >> 1) - 85), false, 2);
         }
@@ -1225,9 +1226,9 @@ void CAoAScene::DrawFlight()
         }
 
         GetPointProjWin()->Update(g_pcTime->GetNow());
-        m_pcGfx->ClearPicture(m_pcGfx->GetUnk26e8());
+        m_pcGfx->ClearPicture(m_pcGfx->IsNebulae());
         piDevice->BeginScene();
-        if (m_pcGfx->GetUnk26e8())
+        if (m_pcGfx->IsNebulae())
             m_pcGfx->DrawBackground(0);
         m_pcGfx->DrawStars(0);
         m_pcGfx->DrawWorld(0);
@@ -1238,14 +1239,14 @@ void CAoAScene::DrawFlight()
         GetUserListDx()->Update(g_pcTime->GetNow());
         GetUserListDx()->Draw(piDevice);
         m_pcOptions->Render(piDevice, 0);
-        if (!IsUnk1ba())
+        if (!UsesTgtWinMgr())
             m_pcTgtWins->Draw();
         m_pcGfx->DrawPreRendered(0);
-        if (!g_bDrawGfxWins && GetWndMgr()->m_bShowCursor && m_bUnk1b6)
+        if (!g_bDrawGfxWins && GetWndMgr()->m_bShowCursor && m_bCursorMode)
             m_pcGfx->DrawCursor(GetWndMgr()->GetX(), GetWndMgr()->GetY(), 0);
         piDevice->EndScene();
         GetShipSysWin()->Unknown430750(NULL);
-        if (g_bDrawGfxWins && IsUnk1ba())
+        if (g_bDrawGfxWins && UsesTgtWinMgr())
             GetTgtWinMgr()->Draw((unsigned long)m_pcGfx->GetTarget());
     }
 
@@ -1256,27 +1257,27 @@ void CAoAScene::DrawFlight()
 }
 
 // FUNCTION: AOA_2_8_0 0x44dde0
-// ?StationGameLoop@CAoAScene@@QAEXXZ
-void CAoAScene::StationGameLoop()
+// ?StationGameLoop@CAOAScene@@QAEXXZ
+void CAOAScene::StationGameLoop()
 {
     if (m_pcGfx->m_bActive)
         m_pcGfx->Clear();
-    if (!g_pcWorld->m_bUnkddb5d && g_dwPlayTime > 30000)
+    if (!g_pcWorld->m_bOffline && g_dwPlayTime > 30000)
     {
         g_cLog.Printf("Status (StationGameLoop) forcing game into flight loop.");
-        StartOffline();
+        SetupFlightMode();
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x44de30
-// ?StartOffline@CAoAScene@@QAE_NXZ
-bool CAoAScene::StartOffline()
+// ?SetupFlightMode@CAOAScene@@QAE_NXZ
+bool CAOAScene::SetupFlightMode()
 {
     g_cLog.Printf("(LoginTrace) SetupFlightMode()..Begin");
     g_cLog.Printf("ENTER [CAOAScene::SetupFlightMode]");
-    m_bUnk1b4 = true;
+    m_bFlightModeActive = true;
     g_pcComm->SetNextEvent(9);
-    m_pfnUnk18 = &CAoAScene::Fn44f730;
+    m_pfnMouse = &CAOAScene::HandleMouse;
     CGamePlayer* pcPlayer = g_pcWorld->GetSelf()->m_pPlayer;
     if (pcPlayer)
         g_pcWorld->GetSelf()->m_sState.SetPos(pcPlayer->m_fX, pcPlayer->m_fY, pcPlayer->m_fZ);
@@ -1296,10 +1297,10 @@ bool CAoAScene::StartOffline()
     m_pcRadar->Show();
     m_pcMap->Show();
     m_pcScale->SetVisible(false);
-    m_pcGfx->m_p2c9c->SetVisible(true);
+    m_pcGfx->m_pcGunHeatDisplay->SetVisible(true);
     m_pcWinMgr->RestoreState();
     m_pcOptions->Show(false);
-    m_pfnDraw = &CAoAScene::DrawFlight;
+    m_pfnDraw = &CAOAScene::DrawFlight;
     EndWakeupTimer();
     m_cEntries[3].Hide();
     if (!g_pcGfx->m_bActive)
@@ -1308,14 +1309,14 @@ bool CAoAScene::StartOffline()
     return true;
 }
 // FUNCTION: AOA_2_8_0 0x44e040
-// ?PrepareArena@CAoAScene@@QAE_NXZ
-bool CAoAScene::PrepareArena()
+// ?SetupWorldMode@CAOAScene@@QAE_NXZ
+bool CAOAScene::SetupWorldMode()
 {
     g_cLog.Printf("[CAOAScene::SetupWorldMode]");
     g_iSceneExit = 0;
     g_cLog.Printf("(LoginTrace) SetupWorldMode().. Begin");
-    m_pfnDraw = &CAoAScene::StationGameLoop;
-    if (m_bUnk1b4)
+    m_pfnDraw = &CAOAScene::StationGameLoop;
+    if (m_bFlightModeActive)
         g_cLog.Printf("CAOAScene::SetupWorldMode m_bFlightModeActive <TRUE>");
     else
     {
@@ -1360,22 +1361,22 @@ bool CAoAScene::PrepareArena()
             m_pcGfx->ClearPicture(false);
         }
     }
-    m_bUnk1b4 = false;
-    m_pfnUnk18 = &CAoAScene::Fn44f730;
+    m_bFlightModeActive = false;
+    m_pfnMouse = &CAOAScene::HandleMouse;
     g_cLog.Printf("(LoginTrace) SetupWorldMode().. End");
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x44e370
-// ?OnEvent1@CAoAScene@@UAEXPAVCGameShip@@@Z
-void CAoAScene::OnEvent1(CGameShip* pcShip)
+// ?OnObjectAllocated@CAOAScene@@UAEXPAVCGameShip@@@Z
+void CAOAScene::OnObjectAllocated(CGameShip* pcShip)
 {
     m_pcGfx->AddShip(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x44e390
-// ?OnEvent2@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent2(CGameShip* pcShip, bool bSelf)
+// ?OnSelfAdded@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnSelfAdded(CGameShip* pcShip, bool bSelf)
 {
     if (!bSelf)
         m_pcGfx->AddShip(pcShip);
@@ -1384,45 +1385,45 @@ void CAoAScene::OnEvent2(CGameShip* pcShip, bool bSelf)
 }
 
 // FUNCTION: AOA_2_8_0 0x44e3d0
-// ?OnEvent6@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent6(CGameShip* pcShip, bool bSelf)
+// ?OnObjectNameChanged@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnObjectNameChanged(CGameShip* pcShip, bool bSelf)
 {
     m_pcGfx->UpdateShipName(pcShip);
-    if (pcShip->Unknown3())
+    if (pcShip->IsPlayer())
         m_pcUserListDx->Refresh(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x44e400
-// ?OnEvent4@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent4(CGameShip* pcShip, bool bSelf)
+// ?OnPlayerLoaded@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnPlayerLoaded(CGameShip* pcShip, bool bSelf)
 {
     CStr cText;
     cText.Format("%s entering scene", pcShip->m_szName);
-    ShowChat(0, NULL, cText.m_pcStr);
+    MessageFrom(0, NULL, cText.m_pcStr);
     if (bSelf)
-        m_pcUserListDx->ShowDetails(((CGameSelf*)pcShip)->m_pPlayer->m_dwUnk97 >= 2);
+        m_pcUserListDx->ShowDetails(((CPlayer*)pcShip)->m_pPlayer->m_dwAccess >= 2);
     m_pcUserListDx->Refresh(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x44e4b0
-// ?OnEvent7@CAoAScene@@UAEXPAVCGameShip@@@Z
-void CAoAScene::OnEvent7(CGameShip* pcShip)
+// ?OnObjectRemoved@CAOAScene@@UAEXPAVCGameShip@@@Z
+void CAOAScene::OnObjectRemoved(CGameShip* pcShip)
 {
     m_pcGfx->RemoveShip(pcShip);
     if (g_pcWorld->GetArena()->HasShip(pcShip->GetNetId()))
     {
-        CArenaInfo* pcArena = g_pcWorld->m_pcArena;
+        CAOATarget* pcArena = g_pcWorld->m_pcArena;
         pcArena->SetWindowTarget(pcArena->FindWindow(pcShip->GetNetId()), 0);
     }
     m_pcTgtWinMgr->Drop(pcShip);
     m_pcTgtWins->RemoveShip(pcShip);
-    if (pcShip->Unknown3() || pcShip->m_bUnk1d5)
+    if (pcShip->IsPlayer() || pcShip->m_bPlayer)
         m_pcUserListDx->RemovePlayer(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x44e550
-// ?OnEvent8@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent8(CGameShip* pcShip, bool bSelf)
+// ?OnSelfRemoved@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnSelfRemoved(CGameShip* pcShip, bool bSelf)
 {
     m_pcGfx->RemoveShip(pcShip);
     m_pcTgtWinMgr->Drop(pcShip);
@@ -1433,30 +1434,30 @@ void CAoAScene::OnEvent8(CGameShip* pcShip, bool bSelf)
             g_pcWorld->m_pcArena->SetWindowTarget(i, 0);
     CStr cText;
     cText.Format("%s leaving scene", pcShip->m_szName);
-    ShowChat(0, NULL, cText.m_pcStr);
+    MessageFrom(0, NULL, cText.m_pcStr);
 }
 
 #line 1593
 // FUNCTION: AOA_2_8_0 0x44e640
-// ?OnEvent9@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent9(CGameShip* pcObject, bool bSelf)
+// ?OnObjectVesselChanged@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnObjectVesselChanged(CGameShip* pcObject, bool bSelf)
 {
 #line 2497
     AOA_ASSERT(pcObject);
     if (bSelf)
     {
-        g_cLog.Printf("(LoginTrace) initializing player vessel(%s)..Begin", pcObject->m_pcSystems->GetTypeNamePtr()->Str());
+        g_cLog.Printf("(LoginTrace) initializing player vessel(%s)..Begin", pcObject->m_pcSceneObj->GetTypeNamePtr()->Str());
         LoadShipSettings();
-        InitPlayerShipControl(pcObject);
+        InitPlayerShipControls(pcObject);
         if (m_pcShipSysWin)
             m_pcShipSysWin->LinkToObject(pcObject);
         if (m_pcWeaponGroups)
             m_pcWeaponGroups->LinkToObject(pcObject);
-        if (m_pcRefresh)
-            m_pcRefresh->SetObject(pcObject->m_pcSystems);
-        CObjectSystems* pcSystems = pcObject->m_pcSystems;
-        if (pcSystems->m_uUnk17c == 2)
-            g_cLoginInfo.m_cStr8c = pcSystems->m_cTypeName.m_pcStr;
+        if (m_pcDamageDisp)
+            m_pcDamageDisp->SetObject(pcObject->m_pcSceneObj);
+        CSceneObj* pcSystems = pcObject->m_pcSceneObj;
+        if (pcSystems->m_uRole == 2)
+            g_cLoginInfo.m_cVessel = pcSystems->m_cTypeName.m_pcStr;
         m_pcOptions->SelectFighter(pcSystems->m_cTypeName.m_pcStr, 1);
         if (m_pcGfx->m_bActive)
             m_pcMslDisplay->SetSystems(pcSystems);
@@ -1464,33 +1465,33 @@ void CAoAScene::OnEvent9(CGameShip* pcObject, bool bSelf)
     }
     else
     {
-        if (!pcObject->m_bUnk1ec)
+        if (!pcObject->m_bTerrain)
         {
             m_pcTgtWinMgr->Refresh(pcObject);
             m_pcTgtWins->UpdateShip(pcObject);
         }
-        if (pcObject->m_bUnk1d5)
+        if (pcObject->m_bPlayer)
             m_pcUserListDx->AddPlayer(pcObject, false);
     }
     if (m_pcGfx)
         m_pcGfx->SetupShip(pcObject, bSelf);
-    if (pcObject->Unknown3() && (WORD)pcObject->m_dwNetId)
+    if (pcObject->IsPlayer() && (WORD)pcObject->m_dwNetId)
         m_pcUserListDx->Refresh(pcObject);
-    m_iUnkFC = -1;
+    m_iLastThrottle = -1;
 }
 
 // FUNCTION: AOA_2_8_0 0x44e800
-// ?OnEvent10@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent10(CGameShip* pcShip, bool bSelf)
+// ?OnObjectGfxChanged@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnObjectGfxChanged(CGameShip* pcShip, bool bSelf)
 {
     CGfxObj* pcLabel = pcShip->m_pLabel;
     if (m_pcGfx && m_pcGfx->m_bActive && !bSelf && pcLabel)
-        m_pcGfx->AddShipLabel(pcShip->m_pcSystems, pcLabel);
+        m_pcGfx->AddShipLabel(pcShip->m_pcSceneObj, pcLabel);
 }
 
 // FUNCTION: AOA_2_8_0 0x44e840
-// ?OnEvent11@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent11(CGameShip* pcShip, bool bSelf)
+// ?OnObjectDied@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnObjectDied(CGameShip* pcShip, bool bSelf)
 {
     if (g_iSceneExit || g_bQuit)
         return;
@@ -1501,41 +1502,41 @@ void CAoAScene::OnEvent11(CGameShip* pcShip, bool bSelf)
     cText.Format("Exploding (%s)", pcLabel->m_cName.Str());
     ShowMessage(cText.m_pcStr);
     g_cLog.Printf("Exploding (%s)", pcLabel->m_cName.Str());
-    if (pcShip->m_bUnk1ed)
+    if (pcShip->m_bMissile)
     {
-        if (!pcShip->m_bUnk1ee)
-            m_pcExplosions->ExplodeMissile((CGfxObj*)pcLabel, g_pcTime->m_dwNow);
+        if (!pcShip->m_bHidden)
+            m_pcExplosions->ExplodeMissile(pcLabel, g_pcTime->m_dwNow);
     }
     else
     {
-        switch (pcShip->m_iUnk1d8)
+        switch (pcShip->m_iTerrainType)
         {
         case 1:
-            m_pcExplosions->ExplodeMine((CGfxObj*)pcLabel, g_pcTime->m_dwNow);
+            m_pcExplosions->ExplodeMine(pcLabel, g_pcTime->m_dwNow);
             break;
         default:
-            m_pcExplosions->ExplodeFighter((CGfxObj*)pcLabel, g_pcTime->m_dwNow);
+            m_pcExplosions->ExplodeFighter(pcLabel, g_pcTime->m_dwNow);
             break;
         }
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x44e990
-// ?OnEvent12@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent12(CGameShip* pcShip, bool bSelf)
+// ?OnKtxParamChange@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnKtxParamChange(CGameShip* pcShip, bool bSelf)
 {
     if (bSelf)
     {
         g_cLog.Printf("CAOAScene::OnKtxParamChange initting controls for[%s]", pcShip->m_szName);
-        InitPlayerShipControl(pcShip);
+        InitPlayerShipControls(pcShip);
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x44e9d0
-// ?OnEvent13@CAoAScene@@UAEXPAVCGameShip@@_N@Z
-void CAoAScene::OnEvent13(CGameShip* pcShip, bool bSelf)
+// ?OnSelfSpectates@CAOAScene@@UAEXPAVCGameShip@@_N@Z
+void CAOAScene::OnSelfSpectates(CGameShip* pcShip, bool bSelf)
 {
-    CGameShip* pcTarget = ((CGameSelf*)pcShip)->m_pTarget;
+    CGameShip* pcTarget = ((CPlayer*)pcShip)->m_pTarget;
     if (!pcTarget)
         return;
     CVector vRight(1.0f, 0.0f, 0.0f);
@@ -1556,8 +1557,8 @@ void CAoAScene::OnEvent13(CGameShip* pcShip, bool bSelf)
 // SYNTHETIC: AOA_2_8_0 0x44eca0
 // $E
 // FUNCTION: AOA_2_8_0 0x44eb70
-// ?ShowMessage@CAoAScene@@QAEXPBD@Z
-void CAoAScene::ShowMessage(const char* pcText)
+// ?ShowMessage@CAOAScene@@QAEXPBD@Z
+void CAOAScene::ShowMessage(const char* pcText)
 {
     static CStr s_cLastMessage(0x80);
     if (!m_cEntries[2].IsVisible())
@@ -1576,14 +1577,14 @@ void CAoAScene::ShowMessage(const char* pcText)
 }
 
 // FUNCTION: AOA_2_8_0 0x44ecc0
-// ?ShowChat@CAoAScene@@QAEXHPAVCTargetFilter@@PBD@Z
-void CAoAScene::ShowChat(int iFrom, CTargetFilter* pcTarget, const char* pcText)
+// ?MessageFrom@CAOAScene@@QAEXHPAVCTargetFilter@@PBD@Z
+void CAOAScene::MessageFrom(int iFrom, CTargetFilter* pcTarget, const char* pcText)
 {
     SChatMsg sMsg;
     if (pcTarget)
         sMsg.m_cTarget = *pcTarget;
     else
-        sMsg.m_cTarget.SetFlag40(true);
+        sMsg.m_cTarget.SetSystem(true);
     unsigned int uLength = strlen(pcText);
     char* pcLine = new char[uLength + 1];
     pcLine[uLength] = '\0';
@@ -1603,8 +1604,8 @@ void CAoAScene::ShowChat(int iFrom, CTargetFilter* pcTarget, const char* pcText)
 
 #line 2603
 // FUNCTION: AOA_2_8_0 0x44ee80
-// ?InitPlayerShipControl@CAoAScene@@QAEXPAVCGameShip@@@Z
-void CAoAScene::InitPlayerShipControl(CGameShip* pcObject)
+// ?InitPlayerShipControls@CAOAScene@@QAEXPAVCGameShip@@@Z
+void CAOAScene::InitPlayerShipControls(CGameShip* pcObject)
 {
 #line 2715
     AOA_ASSERT(pcObject);
@@ -1620,20 +1621,20 @@ void CAoAScene::InitPlayerShipControl(CGameShip* pcObject)
     if (!(pcObject->m_sState.m_dwControls & 0x8000))
     {
         DWORD dwThrottle = g_pcWorld->m_dwSavedThrottle;
-        g_pcWorld->m_bUnkddb48 = false;
+        g_pcWorld->m_bThrottleLocked = false;
         pcObject->m_sState.m_sThrottle = (short)dwThrottle;
     }
     else
         pcObject->m_sState.m_sThrottle = 30000;
-    m_iUnkFC = -1;
+    m_iLastThrottle = -1;
 }
 
 // where a direction is left on the radar's round parts: front to the side, side to the back
 #define SCAN_ABS(val) ((val) > 0.0f ? (val) : -(val))
 
 // FUNCTION: AOA_2_8_0 0x44ef80
-// ?AddEntity@CAoAScene@@QAEXPAUSShipState@@@Z
-void CAoAScene::AddEntity(SShipState* psState)
+// ?AddEntity@CAOAScene@@QAEXPAUSShipState@@@Z
+void CAOAScene::AddEntity(SShipState* psState)
 {
     bool bFront = true;
     SShipState& rsSelf = g_pcWorld->GetSelf()->m_sState;
@@ -1657,37 +1658,37 @@ void CAoAScene::AddEntity(SShipState* psState)
         bFront = false;
     }
     else
-        fRadius = ((0.78539816f - (fAngle - 0.78539816f)) / 0.78539816f) * m_cInput.m_sUnk0e + m_cInput.m_sFrontRadius;
+        fRadius = ((0.78539816f - (fAngle - 0.78539816f)) / 0.78539816f) * m_cInput.m_sRingWidth + m_cInput.m_sFrontRadius;
     float fScale = fRadius / fLen;
     fScale = SCAN_ABS(fScale);
     if (bFront)
     {
-        m_pacSlots[m_dwUnkE8].m_wX = (short)(fX * fScale) + m_cInput.m_sFrontX;
-        m_pacSlots[m_dwUnkE8].m_wY = (short)(fY * fScale) + m_cInput.m_sFrontY;
+        m_pacSlots[m_dwSlotCount].m_wX = (short)(fX * fScale) + m_cInput.m_sFrontX;
+        m_pacSlots[m_dwSlotCount].m_wY = (short)(fY * fScale) + m_cInput.m_sFrontY;
     }
     else
     {
-        m_pacSlots[m_dwUnkE8].m_wX = (short)(fX * fScale) + m_cInput.m_sSideX;
-        m_pacSlots[m_dwUnkE8].m_wY = (short)(fY * fScale) + m_cInput.m_sSideY;
+        m_pacSlots[m_dwSlotCount].m_wX = (short)(fX * fScale) + m_cInput.m_sSideX;
+        m_pacSlots[m_dwSlotCount].m_wY = (short)(fY * fScale) + m_cInput.m_sSideY;
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x44f140
-// ?Set44f140@CAoAScene@@QAEX_N@Z
-void CAoAScene::Set44f140(bool bArg)
+// ?SetMouseFlight@CAOAScene@@QAEX_N@Z
+void CAOAScene::SetMouseFlight(bool bArg)
 {
-    m_bUnk1b5 = bArg;
-    g_cLoginInfo.m_sFlags.m_bFlag11 = bArg;
-    g_cLoginInfo.m_sFlags.m_bFlag13 = (BYTE)!bArg & (BYTE)g_cJoystick.m_dwOptions;
+    m_bMouseFlight = bArg;
+    g_cLoginInfo.m_sFlags.m_bMouseFlight = bArg;
+    g_cLoginInfo.m_sFlags.m_bJoystick = (BYTE)!bArg & (BYTE)g_cJoystick.m_dwOptions;
     if (bArg)
     {
-        m_bUnk1b6 = (m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10;
+        m_bCursorMode = (m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10;
         m_pWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
         ShowMessage("Switching to flight using mouse.");
     }
     else
     {
-        m_bUnk1b6 = true;
+        m_bCursorMode = true;
         g_pcWorld->GetSelf()->m_sState.m_fTurnX = 0;
         g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
         g_pcWorld->SetSelfGunState(-1, false);
@@ -1703,10 +1704,10 @@ void CAoAScene::Set44f140(bool bArg)
 // ?Add@?$CVarArray@I@@QAEIIPBI@Z
 
 // FUNCTION: AOA_2_8_0 0x44f230
-// ?SetUnk1b6@CAoAScene@@QAEX_N@Z
-void CAoAScene::SetUnk1b6(bool bOn)
+// ?SetCursorMode@CAOAScene@@QAEX_N@Z
+void CAOAScene::SetCursorMode(bool bOn)
 {
-    bool bWas = m_bUnk1b6;
+    bool bWas = m_bCursorMode;
     if (bWas == bOn)
         return;
     if (bOn)
@@ -1717,20 +1718,20 @@ void CAoAScene::SetUnk1b6(bool bOn)
             g_pcWorld->GetSelf()->m_sState.m_fTurnY = 0;
             g_pcWorld->SetSelfGunState(-1, false);
         }
-        m_bUnk1b6 = true;
+        m_bCursorMode = true;
         return;
     }
     if (bWas)
         m_pWndMgr->SetCenter(m_pcGfx->m_uWidth >> 1, m_pcGfx->m_uHeight >> 1);
-    m_bUnk1b6 = false;
+    m_bCursorMode = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x44f2c0
-// ?OnMouseButton@CAoAScene@@QAEXI@Z
-void CAoAScene::OnMouseButton(UINT uMsg)
+// ?OnMouseButton@CAOAScene@@QAEXI@Z
+void CAOAScene::OnMouseButton(UINT uMsg)
 {
     m_pWndMgr->OnButton(uMsg);
-    if (m_bUnk1b5 && !m_bUnk1b6)
+    if (m_bMouseFlight && !m_bCursorMode)
     {
         if (m_pWndMgr->m_sLeft.m_bPressed)
         {
@@ -1754,11 +1755,11 @@ void CAoAScene::OnMouseButton(UINT uMsg)
 }
 
 // FUNCTION: AOA_2_8_0 0x44f390
-// ?OnMouseWheel@CAoAScene@@QAEXI@Z
-void CAoAScene::OnMouseWheel(unsigned int uDelta)
+// ?OnMouseWheel@CAOAScene@@QAEXI@Z
+void CAOAScene::OnMouseWheel(unsigned int uDelta)
 {
     m_pWndMgr->OnWheel((short)uDelta);
-    if (m_bUnk1b5 && !m_bUnk1b6)
+    if (m_bMouseFlight && !m_bCursorMode)
     {
         int iWheel = m_pWndMgr->m_iWheel;
         if (iWheel > 0)
@@ -1769,42 +1770,42 @@ void CAoAScene::OnMouseWheel(unsigned int uDelta)
 }
 
 // FUNCTION: AOA_2_8_0 0x44f410
-// ?OnMouseMove@CAoAScene@@QAEXHH@Z
-void CAoAScene::OnMouseMove(int x, int y)
+// ?OnMouseMove@CAOAScene@@QAEXHH@Z
+void CAOAScene::OnMouseMove(int x, int y)
 {
     m_pWndMgr->SetCursor(x, y);
 }
 
 // FUNCTION: AOA_2_8_0 0x44f430
-// ?OnKey@CAoAScene@@QAEXIIJ@Z
-void CAoAScene::OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam)
+// ?OnKey@CAOAScene@@QAEXIIJ@Z
+void CAOAScene::OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    if (m_pfnDraw != &CAoAScene::DrawFlight)
+    if (m_pfnDraw != &CAOAScene::DrawFlight)
         return;
     m_pcKeyMgr->OnMessage(uMsg, wParam, lParam);
-    if (m_bUnk1b5 && !m_pcOptions->m_bVisible)
-        SetUnk1b6((m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10);
+    if (m_bMouseFlight && !m_pcOptions->m_bVisible)
+        SetCursorMode((m_pcKeyMgr->m_byModifiers & ~0x40) == 0x10);
     if (!m_pcWinMgr->OnKey(m_pcKeyMgr) && !m_pcGfxWinMgr->SetKeyMgr(m_pcKeyMgr))
-        m_pcKeyMgr->Unknown4ba990();
-    m_pcKeyMgr->Unknown4baa60();
+        m_pcKeyMgr->PressCharKeys();
+    m_pcKeyMgr->SendKeys();
 }
 
 // GLOBAL: AOA_2_8_0 0x5e35cc
 static DWORD s_dwNextRosterRefresh = 0;
 
 // FUNCTION: AOA_2_8_0 0x44f560
-// ?Update44f560@CAoAScene@@QAEXXZ
-void CAoAScene::Update44f560()
+// ?RefreshUserList@CAOAScene@@QAEXXZ
+void CAOAScene::RefreshUserList()
 {
     if (g_pcTime->m_dwNow >= s_dwNextRosterRefresh)
     {
         s_dwNextRosterRefresh = g_pcTime->m_dwNow + 2500;
         if (m_pcUserListDx->m_bVisible)
         {
-            for (unsigned int i = 0; i < g_pcWorld->m_ucGameType; i++)
+            for (unsigned int i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
             {
-                CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
-                if (pcSelf->m_bUnk223)
+                CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
+                if (pcSelf->m_bActive)
                     m_pcUserListDx->Refresh(pcSelf);
             }
         }
@@ -1812,49 +1813,49 @@ void CAoAScene::Update44f560()
 }
 
 // FUNCTION: AOA_2_8_0 0x44f5e0
-// ?Fn44f5e0@CAoAScene@@QAEXXZ
-void CAoAScene::Fn44f5e0()
+// ?UpdateDamageDisp@CAOAScene@@QAEXXZ
+void CAOAScene::UpdateDamageDisp()
 {
-    if (m_pcRefresh && m_pcRefresh->IsVisible())
-        m_pcRefresh->UpdateSystems();
+    if (m_pcDamageDisp && m_pcDamageDisp->IsVisible())
+        m_pcDamageDisp->UpdateSystems();
 }
 
 // FUNCTION: AOA_2_8_0 0x44f600
-// ?SetupDamageWindow@CAoAScene@@QAEXPAVCGameShip@@@Z
-void CAoAScene::SetupDamageWindow(CGameShip* pcShip)
+// ?SetupDamageWindow@CAOAScene@@QAEXPAVCGameShip@@@Z
+void CAOAScene::SetupDamageWindow(CGameShip* pcObject)
 {
-    if (!pcShip)
+    if (!pcObject)
     {
         g_cLog.Printf("WARNING: CAOAScene:: NULL passed for pcObject");
         return;
     }
-    if (pcShip != g_pcWorld->GetSelf())
+    if (pcObject != g_pcWorld->GetSelf())
     {
-        g_cLog.Printf("CAOAScene::SetupDamageWindow   PANIC ----- !!!!!!!!! ------- told to set up for [%s]", pcShip->m_szName);
+        g_cLog.Printf("CAOAScene::SetupDamageWindow   PANIC ----- !!!!!!!!! ------- told to set up for [%s]", pcObject->m_szName);
         return;
     }
-    CObjectSystems* pcSystems = pcShip->m_pcSystems;
+    CSceneObj* pcSystems = pcObject->m_pcSceneObj;
     if (!pcSystems)
     {
         g_cLog.Printf("WARNING: CAOAScene:: No System Manager found");
         return;
     }
-    g_cLog.Printf("CAOAScene::SetupDamageWindow Setting it up for [%s]", pcShip->m_szName);
+    g_cLog.Printf("CAOAScene::SetupDamageWindow Setting it up for [%s]", pcObject->m_szName);
     CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode;
-    pcSystems->m_f88 = 0.1f;
-    pcSystems->m_f80 = pcSystems->m_f84 = 50.0f;
-    pcSystems->m_f8c = 0;
+    pcSystems->m_fRepairRate = 0.1f;
+    pcSystems->m_fRepairPoints = pcSystems->m_fMaxRepair = 50.0f;
+    pcSystems->m_fAutoRepairPoint = 0;
     pcSystems->FindByName("Hull");
     for (; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSystem* pcSystem = pcNode->m_pcItem;
         pcSystem->m_fLevel = pcSystem->GetMax();
-        if (pcSystem->m_f70 != 0.0f)
-            pcSystem->m_b96 = true;
+        if (pcSystem->m_fCapacity != 0.0f)
+            pcSystem->m_bAutoRepair = true;
     }
-    m_pcRefresh->SetObject(pcShip->m_pcSystems);
-    if (m_pcRefresh && m_pcRefresh->IsVisible())
-        m_pcRefresh->UpdateSystems();
+    m_pcDamageDisp->SetObject(pcObject->m_pcSceneObj);
+    if (m_pcDamageDisp && m_pcDamageDisp->IsVisible())
+        m_pcDamageDisp->UpdateSystems();
 }
 
 // GLOBAL: AOA_2_8_0 0x5c6d8e
@@ -1863,10 +1864,10 @@ static bool s_bShipFlag = true;      // the flag a double click gives a ship (pl
 static bool s_bPicked = false;       // a click has chosen a ship, until the mouse changes (placeholder name)
 
 // FUNCTION: AOA_2_8_0 0x44f730
-// ?Fn44f730@CAoAScene@@QAEXXZ
-void CAoAScene::Fn44f730()
+// ?HandleMouse@CAOAScene@@QAEXXZ
+void CAOAScene::HandleMouse()
 {
-    if (!m_pcGfx->m_bActive || !m_bUnk1b6)
+    if (!m_pcGfx->m_bActive || !m_bCursorMode)
         return;
     if (m_pWndMgr->m_sLeft.m_bPressed)
         s_bShipFlag = true;
@@ -1882,11 +1883,11 @@ void CAoAScene::Fn44f730()
     }
     if (m_pcWinMgr->OnMouse(m_pWndMgr))
         return;
-    if (!m_bUnk1ba && m_pcTgtWins->OnMouse(m_pWndMgr))
+    if (!m_bUseTgtWinMgr && m_pcTgtWins->OnMouse(m_pWndMgr))
         return;
     if (!s_bPicked && m_pWndMgr->m_pcGrabWin)
     {
-        m_pWndMgr->m_pcGrabWin->Unknown6(m_pWndMgr);
+        m_pWndMgr->m_pcGrabWin->MouseHit(m_pWndMgr);
         return;
     }
     CGfxWinBase* pcWin = NULL;
@@ -1901,7 +1902,7 @@ void CAoAScene::Fn44f730()
         }
         if (pcWin && m_pWndMgr->IsHeld(1))
             {
-            CArenaInfo* pcArena = g_pcWorld->m_pcArena;
+            CAOATarget* pcArena = g_pcWorld->m_pcArena;
             pcArena->m_cWindow = (char)m_pcTgtWinMgr->GetFocusedWin();
         }
     }
@@ -1912,7 +1913,7 @@ void CAoAScene::Fn44f730()
         {
             if (m_pWndMgr->IsHeld(8))
             {
-                m_pcGfx->SetShipFlag(pcShip, s_bShipFlag);
+                m_pcGfx->SetAlwaysShown(pcShip, s_bShipFlag);
                 s_bPicked = true;
             }
             if (m_pWndMgr->IsHeld(1))
@@ -1928,8 +1929,8 @@ void CAoAScene::Fn44f730()
 
 // The rest is from the first half (AoA_Scene.cpp); it is here for RecallKeymap.
 // FUNCTION: AOA_2_8_0 0x44f950
-// ?CreateHud@CAoAScene@@QAEXXZ
-void CAoAScene::CreateHud()
+// ?CreateHud@CAOAScene@@QAEXXZ
+void CAOAScene::CreateHud()
 {
     m_pcChatWin = new CGfxChatWin;
     m_pcChatWin->SetText("Chat Window");
@@ -1964,15 +1965,15 @@ void CAoAScene::CreateHud()
     m_pcTextPages->LoadTutorial("AoATutorial.txt");
     m_pcTextPages->ShowTutorial();
 
-    m_pcRefresh = new CDamageDisp;
-    m_pcRefresh->SetText("Damage Display");
-    m_pcGfxWinMgr->Add(m_pcRefresh, true);
+    m_pcDamageDisp = new CDamageDisp;
+    m_pcDamageDisp->SetText("Damage Display");
+    m_pcGfxWinMgr->Add(m_pcDamageDisp, true);
 
-    m_pcUnk168 = new CGfxWinBase;
-    m_pcUnk168->SetText("Player Ship Display");
-    m_pcGfxWinMgr->Add(m_pcUnk168, true);
-    m_pcUnk168->SetBorder(1, 1, &SGfxColor(40, 40, 55, 255));
-    m_pcUnk168->Hide();
+    m_pcPlayerShipWin = new CGfxWinBase;
+    m_pcPlayerShipWin->SetText("Player Ship Display");
+    m_pcGfxWinMgr->Add(m_pcPlayerShipWin, true);
+    m_pcPlayerShipWin->SetBorder(1, 1, &SGfxColor(40, 40, 55, 255));
+    m_pcPlayerShipWin->Hide();
 
     m_pcSquadList = new CSquadListWin;
     m_pcSquadList->SetText("Squad List");
@@ -1987,37 +1988,37 @@ void CAoAScene::CreateHud()
 }
 
 // FUNCTION: AOA_2_8_0 0x44fdb0
-// ?Initialize@CAoAScene@@QAE_NXZ
-bool CAoAScene::Initialize()
+// ?Initialize@CAOAScene@@QAE_NXZ
+bool CAOAScene::Initialize()
 {
     g_cLog.Printf("ENTER [CAOAScene::Initialize]");
     m_cVersion.Format("Ace of Angels v%d.%d.%d\n", g_iVersionMajor, g_iVersionMinor, g_iVersionBuild);
     m_rcVersion.SetPos(m_pcGfx->m_uWidth - 201, m_pcGfx->GetHeight() - m_pcGfx->GetAppFont()->GetSize());
     m_rcVersion.SetSize(200, m_pcGfx->GetAppFont()->GetSize());
     if (m_pcSquadList)
-        g_pcWorld->GetListenerList()->AddListener(m_pcSquadList);
+        g_pcWorld->GetSquadMgr()->AddListener(m_pcSquadList);
     for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
         m_pcGfxWinMgr->Add(&m_cEntries[i], false);
-    ShowChat(0, NULL, "Welcome to the Ace of Angels Beta Test.");
+    MessageFrom(0, NULL, "Welcome to the Ace of Angels Beta Test.");
     m_pcUserList->AddPlayer(g_pcWorld->GetSelf());
     m_pcShipSysWin->SetMouseHdlr(m_pWndMgr);
     m_pcRadar->SetArena(g_pcWorld->m_pcArena);
     CRadarDisplay* pcRadar = m_pcRadar;
-    m_cInput.m_sFrontRadius = pcRadar->GetUnk1c8();
-    m_cInput.m_sUnk0e = pcRadar->GetUnk1d0();
+    m_cInput.m_sFrontRadius = pcRadar->GetFrontRadius();
+    m_cInput.m_sRingWidth = pcRadar->GetRingWidth();
     m_cInput.m_sSideRadius = pcRadar->GetSideRadius();
     m_cInput.m_sFrontX = pcRadar->m_ptFront.x;
     m_cInput.m_sFrontY = pcRadar->m_ptFront.y;
     m_cInput.m_sSideX = pcRadar->m_ptSide.x;
     m_cInput.m_sSideY = pcRadar->m_ptSide.y;
-    m_pcRefresh->Show();
+    m_pcDamageDisp->Show();
 
     GetEntry(3).SetText("Ahmed Info Win");
-    GetEntry(3).SetUnk14c(1);
+    GetEntry(3).SetRowGap(1);
     GetEntry(3).SetTextColor(SGfxColor(0x40, 0x7f, 0xaf, 0xff));
     GetEntry(3).ClearBackColor();
     GetEntry(3).SetFont("Verdana", 8, 5);
-    GetEntry(3).SetUnk12c1(false);
+    GetEntry(3).SetAutoScroll(false);
     GetEntry(3).SetBorder(1, 1, &SGfxColor(0xff, 0, 0, 0xff));
     GetEntry(3).Hide();
     GetEntry(3).SetScreenPos(300, 200, true);
@@ -2031,20 +2032,20 @@ bool CAoAScene::Initialize()
     GetEntry(1).SetBackColor(SGfxColor(0, 0, 0, 0xff));
 
     GetEntry(2).SetText("Arena Info Win");
-    GetEntry(2).SetUnk14c(3);
+    GetEntry(2).SetRowGap(3);
     GetEntry(2).SetTextColor(SGfxColor(0xbb, 0xbb, 0));
-    GetEntry(2).SetUnk7c(2, 0);
+    GetEntry(2).SetAlign(2, 0);
     GetEntry(2).ClearBackColor();
     GetEntry(2).SetCanFocus(false);
-    GetEntry(2).SetUnk12c1(true);
+    GetEntry(2).SetAutoScroll(true);
     GetEntry(2).SetTimed(true, 4000);
-    GetEntry(2).SetUnk12c2(false);
+    GetEntry(2).SetShowTail(false);
 
     GetEntry(0).SetText("Player Info");
-    GetEntry(0).SetUnk14c(2);
+    GetEntry(0).SetRowGap(2);
     GetEntry(0).ClearBackColor();
 
-    InitPlayerShipControl(g_pcWorld->GetSelf());
+    InitPlayerShipControls(g_pcWorld->GetSelf());
 
     CInfoWin* pcInfo = new CInfoWin;
     pcInfo->SetText("AoA Info Win");
@@ -2060,8 +2061,8 @@ bool CAoAScene::Initialize()
 }
 
 // FUNCTION: AOA_2_8_0 0x450410
-// ?ResetHudDisplays@CAoAScene@@QAEXXZ
-void CAoAScene::ResetHudDisplays()
+// ?ResetHudDisplays@CAOAScene@@QAEXXZ
+void CAOAScene::ResetHudDisplays()
 {
     if (!m_pcGfx || !m_pcGfx->m_bActive)
         return;
@@ -2069,11 +2070,11 @@ void CAoAScene::ResetHudDisplays()
     CPrefs* pcPrefs = g_pcWorld->m_pPrefs;
     CGfxWinBase* pcWin;
 
-    m_pcRefresh->SetVisible(false);
+    m_pcDamageDisp->SetVisible(false);
     if ((pcPrefs->m_asOptions[2].m_rcWin.left | pcPrefs->m_asOptions[2].m_rcWin.top | pcPrefs->m_asOptions[2].m_rcWin.right | pcPrefs->m_asOptions[2].m_rcWin.bottom) == 0)
-        m_pcRefresh->SetScreenPos(10, 170, true);
+        m_pcDamageDisp->SetScreenPos(10, 170, true);
     else
-        m_pcRefresh->SetRect((RECT*)&pcPrefs->m_asOptions[2].m_rcWin);
+        m_pcDamageDisp->SetRect(&pcPrefs->m_asOptions[2].m_rcWin);
 
     m_pcShipSysWin->SetVisible(false);
     if ((pcPrefs->m_asOptions[4].m_rcWin.left | pcPrefs->m_asOptions[4].m_rcWin.top | pcPrefs->m_asOptions[4].m_rcWin.right | pcPrefs->m_asOptions[4].m_rcWin.bottom) == 0)
@@ -2082,7 +2083,7 @@ void CAoAScene::ResetHudDisplays()
         m_pcShipSysWin->SetScreenPos(m_pcGfx->m_uWidth - 260, 0, true);
     }
     else
-        m_pcShipSysWin->SetRect((RECT*)&pcPrefs->m_asOptions[4].m_rcWin);
+        m_pcShipSysWin->SetRect(&pcPrefs->m_asOptions[4].m_rcWin);
 
     m_pcChatWin->SetVisible(pcPrefs->m_asOptions[0].m_bOn);
     if ((pcPrefs->m_asOptions[0].m_rcWin.left | pcPrefs->m_asOptions[0].m_rcWin.top | pcPrefs->m_asOptions[0].m_rcWin.right | pcPrefs->m_asOptions[0].m_rcWin.bottom) == 0)
@@ -2091,7 +2092,7 @@ void CAoAScene::ResetHudDisplays()
         m_pcChatWin->SetScreenPos(10, 20, true);
     }
     else
-        m_pcChatWin->SetRect((RECT*)&pcPrefs->m_asOptions[0].m_rcWin);
+        m_pcChatWin->SetRect(&pcPrefs->m_asOptions[0].m_rcWin);
 
     m_pcUserList->SetVisible(false);
     if ((pcPrefs->m_asOptions[1].m_rcWin.left | pcPrefs->m_asOptions[1].m_rcWin.top | pcPrefs->m_asOptions[1].m_rcWin.right | pcPrefs->m_asOptions[1].m_rcWin.bottom) == 0)
@@ -2102,7 +2103,7 @@ void CAoAScene::ResetHudDisplays()
     }
     else
     {
-        m_pcUserList->SetRect((RECT*)&pcPrefs->m_asOptions[1].m_rcWin);
+        m_pcUserList->SetRect(&pcPrefs->m_asOptions[1].m_rcWin);
         m_pcUserListDx->MoveTo(pcPrefs->m_asOptions[1].m_rcWin);
     }
     m_pcPointProjWin->MoveTo(m_pcGfx->m_uWidth - 120, m_pcGfx->m_uHeight - 50);
@@ -2117,7 +2118,7 @@ void CAoAScene::ResetHudDisplays()
     CRangeDisplay* pcRange = m_pcMap;
     pcRange->SetVisible(pcPrefs->m_asOptions[12].m_bOn);
     if ((pcPrefs->m_asOptions[12].m_rcWin.left | pcPrefs->m_asOptions[12].m_rcWin.top | pcPrefs->m_asOptions[12].m_rcWin.right | pcPrefs->m_asOptions[12].m_rcWin.bottom) == 0)
-        pcRange->SetScreenPos(m_pcRadar->m_rcHit.left + m_pcMap->m_iUnk19c - pcRange->GetWidth() - 5,
+        pcRange->SetScreenPos(m_pcRadar->m_rcHit.left + m_pcMap->m_iOverlap - pcRange->GetWidth() - 5,
                               ((m_pcRadar->GetHeight() - m_pcMap->GetHeight()) >> 1) + m_pcRadar->m_rcHit.top, true);
     else
         pcRange->SetScreenPos(pcPrefs->m_asOptions[12].m_rcWin.left, pcPrefs->m_asOptions[12].m_rcWin.top, true);
@@ -2125,15 +2126,15 @@ void CAoAScene::ResetHudDisplays()
     pcWin = m_pcWeaponGroups;
     pcWin->SetVisible(pcPrefs->m_asOptions[15].m_bOn);
     if ((pcPrefs->m_asOptions[15].m_rcWin.left | pcPrefs->m_asOptions[15].m_rcWin.top | pcPrefs->m_asOptions[15].m_rcWin.right | pcPrefs->m_asOptions[15].m_rcWin.bottom) == 0)
-        pcWin->SetScreenPos(m_pcRefresh->m_rcWin.left, m_pcRefresh->m_rcWin.bottom + 10, true);
+        pcWin->SetScreenPos(m_pcDamageDisp->m_rcWin.left, m_pcDamageDisp->m_rcWin.bottom + 10, true);
     else
-        pcWin->SetRect((RECT*)&pcPrefs->m_asOptions[15].m_rcWin);
+        pcWin->SetRect(&pcPrefs->m_asOptions[15].m_rcWin);
 
     pcWin = m_pcTextPages;
     if (pcPrefs->m_asOptions[14].m_rcWin.IsNull())
         pcWin->SetScreenPos((m_pcGfx->m_uWidth - pcWin->GetWidth()) / 2, (m_pcGfx->m_uHeight - pcWin->GetHeight()) / 2, true);
     else
-        pcWin->SetRect((RECT*)&pcPrefs->m_asOptions[14].m_rcWin);
+        pcWin->SetRect(&pcPrefs->m_asOptions[14].m_rcWin);
 
     m_cEntries[1].SetVisible(pcPrefs->m_asOptions[3].m_bOn);
     if ((pcPrefs->m_asOptions[3].m_rcWin.left | pcPrefs->m_asOptions[3].m_rcWin.top | pcPrefs->m_asOptions[3].m_rcWin.right | pcPrefs->m_asOptions[3].m_rcWin.bottom) == 0)
@@ -2142,7 +2143,7 @@ void CAoAScene::ResetHudDisplays()
         m_cEntries[1].SetSize(g_pcGfx->m_uWidth / 2, 100, true);
     }
     else
-        m_cEntries[1].SetRect((RECT*)&pcPrefs->m_asOptions[3].m_rcWin);
+        m_cEntries[1].SetRect(&pcPrefs->m_asOptions[3].m_rcWin);
 
     m_cEntries[2].SetScreenPos(m_pcGfx->m_uWidth / 2 - 200, 100, true);
     m_cEntries[2].SetSize(400, 60, true);
@@ -2182,22 +2183,22 @@ void CAoAScene::ResetHudDisplays()
         m_cEntries[0].SetSize(260, 80, true);
     }
     else
-        m_cEntries[0].SetRect((RECT*)&pcPrefs->m_asOptions[7].m_rcWin);
+        m_cEntries[0].SetRect(&pcPrefs->m_asOptions[7].m_rcWin);
 
-    m_pcUnk168->SetSize(100, 100, true);
-    m_pcUnk168->SetScreenPos(m_pcGfx->m_uWidth - m_pcUnk168->GetWidth(), m_pcGfx->m_uHeight - m_pcUnk168->GetHeight() - 40, true);
-    m_pcUnk168->SetScreenPos(110, 220, true);
-    m_pcGfx->m_p2c9c->SetScreenPos(30, 380, true);
-    if (g_bLoginCheck1)
+    m_pcPlayerShipWin->SetSize(100, 100, true);
+    m_pcPlayerShipWin->SetScreenPos(m_pcGfx->m_uWidth - m_pcPlayerShipWin->GetWidth(), m_pcGfx->m_uHeight - m_pcPlayerShipWin->GetHeight() - 40, true);
+    m_pcPlayerShipWin->SetScreenPos(110, 220, true);
+    m_pcGfx->m_pcGunHeatDisplay->SetScreenPos(30, 380, true);
+    if (g_bNewVersion)
         m_pcTextPages->Show();
     else
         m_pcTextPages->Hide();
-    m_pcUnk168->Hide();
+    m_pcPlayerShipWin->Hide();
     m_pcSquadList->Hide();
 }
 
 // Tells the server and ends the frame loop.
-inline void CAoAScene::EndGame()
+inline void CAOAScene::EndGame()
 {
     g_pcComm->SendImQuitting(0, 0);
     if (g_pcWorld)
@@ -2210,12 +2211,12 @@ inline void CAoAScene::EndGame()
 }
 
 // FUNCTION: AOA_2_8_0 0x450db0
-// ?Quit@CAoAScene@@QAEXXZ
-void CAoAScene::Quit()
+// ?Quit@CAOAScene@@QAEXXZ
+void CAOAScene::Quit()
 {
-    m_bUnk184 = true;
+    m_bQuitting = true;
     SaveSettings();
-    if (g_pcComm->m_bUnk11f9)
+    if (g_pcComm->m_bResumeFlight)
     {
         strcpy(m_szUpdateExe, "renexe.exe");
         strcpy(m_szUpdateArg1, "AoAClient.ex_");
@@ -2226,7 +2227,7 @@ void CAoAScene::Quit()
         EndGame();
 }
 
-inline void CAoAScene::GetConfigName(CStr& rcName, const char* pcWindows)
+inline void CAOAScene::GetConfigName(CStr& rcName, const char* pcWindows)
 {
     rcName.Empty();
     if (m_pcGfx && m_pcGfx->m_bActive && pcWindows)
@@ -2238,10 +2239,10 @@ inline void CAoAScene::GetConfigName(CStr& rcName, const char* pcWindows)
 
 #line 320
 // FUNCTION: AOA_2_8_0 0x450f00
-// ?SaveSettings@CAoAScene@@QAEXXZ
-void CAoAScene::SaveSettings()
+// ?SaveSettings@CAOAScene@@QAEXXZ
+void CAOAScene::SaveSettings()
 {
-    if (m_pcGfx->IsActive() && m_bUnk1b4)
+    if (m_pcGfx->IsActive() && m_bFlightModeActive)
     {
         CStr cName;
         CDataStream* pcStream;
@@ -2305,113 +2306,113 @@ void CAoAScene::SaveSettings()
 
 // The keys a new player starts with.
 // FUNCTION: AOA_2_8_0 0x451910
-// ?SetDefaultKeys@CAoAScene@@QAEXXZ
-void CAoAScene::SetDefaultKeys()
+// ?SetDefaultKeys@CAOAScene@@QAEXXZ
+void CAOAScene::SetDefaultKeys()
 {
     g_cLog.Printf("Loading default keymap");
     m_pcKeyMgr->UseDefaults(true);
     m_cInput.AddKeys(m_pcKeyMgr);
-    m_pcKeyMgr->AddCharKey(0x67, "Comm mode toggle", VK_INSERT, 0x40);
-    m_pcKeyMgr->AddCharKey(0xa4, "Focus last group comm window", VK_DELETE, 0x40);
-    m_pcKeyMgr->AddCharKey(0xa6, "Toggle options display", VK_ESCAPE, 0);
-    m_pcKeyMgr->AddCharKey(0xb0, "Toggle flight using mouse", 'M', 6);
-    m_pcKeyMgr->AddCharKey(0xb1, "Toggle Mentor", VK_F2, 0);
-    m_pcKeyMgr->AddCharKey(0xb2, "Toggle Joystick Curve window", VK_F3, 0);
-    m_pcKeyMgr->AddCharKey(0xb3, "Enter Key", VK_RETURN, 0);
-    m_pcKeyMgr->AddCharKey(0xc1, "Toggle ship system targetting win", 0xc0, 0);
-    m_pcKeyMgr->AddCharKey(0x78, "Comm focus lock mode toggle", VK_SCROLL, 0);
-    m_pcKeyMgr->AddCharKey(0x16, "ceKeyGfxTest1", 'B', 0);
-    m_pcKeyMgr->AddCharKey(0xa8, "TestKey 1", '1', 0x10);
-    m_pcKeyMgr->AddCharKey(0xa9, "TestKey 2", '2', 0x10);
-    m_pcKeyMgr->AddCharKey(0xaa, "TestKey 3", '3', 0x10);
-    m_pcKeyMgr->AddCharKey(0xab, "TestKey 4", '4', 0x10);
-    m_pcKeyMgr->AddCharKey(0xac, "TestKey 5", '5', 0x10);
-    m_pcKeyMgr->AddCharKey(0xb4, "Screen capture to file", VK_F5, 0);
-    m_pcKeyMgr->AddCharKey(0xad, "Intercept Target", 'I', 0);
-    m_pcKeyMgr->AddCharKey(0xae, "Open chat window to last incoming private", VK_DELETE, 0x46);
-    m_pcKeyMgr->AddCharKey(0x9e, "Spectate primary target (toggle)", VK_F7, 0);
-    m_pcKeyMgr->AddCharKey(0x9f, "Spectate mode chase view fixed/relative toggle", VK_F8, 0);
-    m_pcKeyMgr->AddCharKey(0x68, "Release selection focus", VK_ESCAPE, 0);
-    m_pcKeyMgr->AddCharKey(0x69, "Move display Up", VK_UP, 0x41);
-    m_pcKeyMgr->AddCharKey(0x6a, "Move display Down", VK_DOWN, 0x41);
-    m_pcKeyMgr->AddCharKey(0x6b, "Move display Left", VK_LEFT, 0x41);
-    m_pcKeyMgr->AddCharKey(0x6c, "Move display Right", VK_RIGHT, 0x41);
-    m_pcKeyMgr->AddCharKey(0x6d, "Increase vertical size of window", VK_UP, 0x46);
-    m_pcKeyMgr->AddCharKey(0x6e, "Decrease vertical size of window", VK_DOWN, 0x46);
-    m_pcKeyMgr->AddCharKey(0x6f, "Increase horizontal size of window", VK_RIGHT, 0x46);
-    m_pcKeyMgr->AddCharKey(0x70, "Decrease horizontal size of window", VK_LEFT, 0x46);
-    m_pcKeyMgr->AddCharKey(0x71, "Hide selected display", 'X', 1);
-    m_pcKeyMgr->AddCharKey(0x72, "Scroll display Up", VK_UP, 0x50);
-    m_pcKeyMgr->AddCharKey(0x73, "Scroll display Down", VK_DOWN, 0x50);
-    m_pcKeyMgr->AddCharKey(0x74, "Scroll display PageUp", VK_PRIOR, 0x40);
-    m_pcKeyMgr->AddCharKey(0x75, "Scroll display PageDown", VK_NEXT, 0x40);
-    m_pcKeyMgr->AddCharKey(0x76, "Scroll display to top", VK_HOME, 0x40);
-    m_pcKeyMgr->AddCharKey(0x77, "Scroll display to bottom", VK_END, 0x40);
-    m_pcKeyMgr->AddCharKey(0x92, "Help display visible toggle", VK_F1, 0);
-    m_pcKeyMgr->AddCharKey(0x5a, "Show AoA Logo", VK_F1, 7);
-    m_pcKeyMgr->AddCharKey(0x65, "Arena messages visible toggle", 'A', 1);
-    m_pcKeyMgr->AddCharKey(0x61, "Comm display visible toggle", 'C', 1);
-    m_pcKeyMgr->AddCharKey(0x66, "Damage display visible toggle", 'D', 1);
-    m_pcKeyMgr->AddCharKey(0x62, "Debug display visible toggle", 'D', 3);
-    m_pcKeyMgr->AddCharKey(0x64, "Connection information visible toggle", 'I', 1);
-    m_pcKeyMgr->AddCharKey(0x5c, "Keyboard configuration visible toggle", 'K', 1);
-    m_pcKeyMgr->AddCharKey(0x7d, "Range display visible toggle", 'G', 1);
-    m_pcKeyMgr->AddCharKey(0x7c, "Radar display visible toggle", 'R', 1);
-    m_pcKeyMgr->AddCharKey(0x4c, "System manager visible toggle", 'S', 1);
-    m_pcKeyMgr->AddCharKey(0x60, "User list visible toggle", 'U', 1);
-    m_pcKeyMgr->AddCharKey(0xaf, "Time display visible toggle", 'T', 7);
-    m_pcKeyMgr->AddCharKey(0x80, "Target visible toggle (all)", 'T', 1);
-    m_pcKeyMgr->AddCharKey(0x5d, "Target display 1 visible toggle", '1', 1);
-    m_pcKeyMgr->AddCharKey(0x5e, "Target display 2 visible toggle", '2', 1);
-    m_pcKeyMgr->AddCharKey(0x5f, "Target display 3 visible toggle", '3', 1);
-    m_pcKeyMgr->AddCharKey(0x82, "Target Under Reticle", 'Y', 0);
-    m_pcKeyMgr->AddButtonKey(0x82, "JBtn-Target Under Reticle", 4, 0, 2);
-    m_pcKeyMgr->AddButtonKey(0xad, "JBtn-Intercept Target", 4, 6, 0);
-    m_pcKeyMgr->AddCharKey(0xb5, "Cycle center reticule shapes", 'Y', 1);
-    m_pcKeyMgr->AddCharKey(0xb6, "Cycle capship sub-targets", 0xdd, 0);
-    m_pcKeyMgr->AddHatKey(0x1b, "Focus Forward", 0, 0x01, 0, 0);
-    m_pcKeyMgr->AddHatKey(0x1c, "Focus Backwards", 0, 0x10, 0, 0);
-    m_pcKeyMgr->AddHatKey(0x27, "Hat-Cycle Hostile Forward", 0, 0x04, 0, 0);
-    m_pcKeyMgr->AddHatKey(0x28, "Hat-Cycle Hostile Reverse", 0, 0x40, 0, 0);
-    m_pcKeyMgr->AddHatKey(0x1f, "Hat-Cycle Allied Forward", 0, 0x04, 6, 0);
-    m_pcKeyMgr->AddHatKey(0x20, "Hat-Cycle Allied Reverse", 0, 0x40, 6, 0);
-    m_pcKeyMgr->AddCharKey(0x4d, "Space background visible toggle", VK_F2, 1);
-    m_pcKeyMgr->AddCharKey(0x4e, "Stars visible toggle", VK_F3, 1);
-    m_pcKeyMgr->AddCharKey(0x4f, "Movement cue grid visible toggle", VK_F4, 1);
-    m_pcKeyMgr->AddCharKey(0x51, "Center target sight visible toggle", 'L', 1);
-    m_pcKeyMgr->AddCharKey(0x52, "Save fighter system settings (1)", VK_F9, 6);
-    m_pcKeyMgr->AddCharKey(0x53, "Save fighter system settings (2)", VK_F10, 6);
-    m_pcKeyMgr->AddCharKey(0x54, "Save fighter system settings (3)", VK_F11, 6);
-    m_pcKeyMgr->AddCharKey(0x55, "Save fighter system settings (4)", VK_F12, 6);
-    m_pcKeyMgr->AddCharKey(0x56, "Recall fighter system settings (1)", VK_F9, 0);
-    m_pcKeyMgr->AddCharKey(0x57, "Recall fighter system settings (2)", VK_F10, 0);
-    m_pcKeyMgr->AddCharKey(0x58, "Recall fighter system settings (3)", VK_F11, 0);
-    m_pcKeyMgr->AddCharKey(0x59, "Recall fighter system settings (4)", VK_F12, 0);
-    m_pcKeyMgr->AddCharKey(0x7b, "Reset to default keymap", 'K', 0x16);
-    m_pcKeyMgr->AddCharKey(0x83, "Save keymap (1)", VK_F1, 0x16);
-    m_pcKeyMgr->AddCharKey(0x84, "Save keymap (2)", VK_F2, 0x16);
-    m_pcKeyMgr->AddCharKey(0x85, "Save keymap (3)", VK_F3, 0x16);
-    m_pcKeyMgr->AddCharKey(0x86, "Save keymap (4)", VK_F4, 0x16);
-    m_pcKeyMgr->AddCharKey(0x87, "Recall keymap (1)", VK_F1, 0x10);
-    m_pcKeyMgr->AddCharKey(0x88, "Recall keymap (2)", VK_F2, 0x10);
-    m_pcKeyMgr->AddCharKey(0x89, "Recall keymap (3)", VK_F3, 0x10);
-    m_pcKeyMgr->AddCharKey(0x8a, "Recall keymap (4)", VK_F4, 0x10);
-    m_pcKeyMgr->AddCharKey(0x7e, "Reset Hud displays", 'H', 0x16);
-    m_pcKeyMgr->AddCharKey(0x81, "Reset fighter systems", 'S', 0x16);
-    m_pcKeyMgr->AddCharKey(0x9c, "Cycle next available missile", 0xbe, 0);
-    m_pcKeyMgr->AddCharKey(0x9d, "Cycle prev available missile", 0xbc, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_COMM_MODE, "Comm mode toggle", VK_INSERT, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_COMM_LAST_GROUP, "Focus last group comm window", VK_DELETE, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_OPTIONS, "Toggle options display", VK_ESCAPE, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_MOUSE_FLIGHT, "Toggle flight using mouse", 'M', KEYMOD_CTRL);
+    m_pcKeyMgr->AddCharKey(ACTION_MENTOR, "Toggle Mentor", VK_F2, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_JOYSTICK_CURVE, "Toggle Joystick Curve window", VK_F3, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_ENTER, "Enter Key", VK_RETURN, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_SHIP_SYSTEM_TARGETING, "Toggle ship system targetting win", 0xc0, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_COMM_FOCUS_LOCK, "Comm focus lock mode toggle", VK_SCROLL, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_GFX_TEST_1, "ceKeyGfxTest1", 'B', 0);
+    m_pcKeyMgr->AddCharKey(ACTION_TEST_1, "TestKey 1", '1', KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_TEST_2, "TestKey 2", '2', KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_TEST_3, "TestKey 3", '3', KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_TEST_4, "TestKey 4", '4', KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_TEST_5, "TestKey 5", '5', KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_SCREEN_CAPTURE, "Screen capture to file", VK_F5, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_INTERCEPT_TARGET, "Intercept Target", 'I', 0);
+    m_pcKeyMgr->AddCharKey(ACTION_COMM_LAST_PRIVATE, "Open chat window to last incoming private", VK_DELETE, KEYMOD_CTRL | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SPECTATE, "Spectate primary target (toggle)", VK_F7, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_SPECTATE_FIXED, "Spectate mode chase view fixed/relative toggle", VK_F8, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_RELEASE_FOCUS, "Release selection focus", VK_ESCAPE, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_MOVE_UP, "Move display Up", VK_UP, KEYMOD_ALT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_MOVE_DOWN, "Move display Down", VK_DOWN, KEYMOD_ALT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_MOVE_LEFT, "Move display Left", VK_LEFT, KEYMOD_ALT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_MOVE_RIGHT, "Move display Right", VK_RIGHT, KEYMOD_ALT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_GROW_VERTICAL, "Increase vertical size of window", VK_UP, KEYMOD_CTRL | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SHRINK_VERTICAL, "Decrease vertical size of window", VK_DOWN, KEYMOD_CTRL | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_GROW_HORIZONTAL, "Increase horizontal size of window", VK_RIGHT, KEYMOD_CTRL | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SHRINK_HORIZONTAL, "Decrease horizontal size of window", VK_LEFT, KEYMOD_CTRL | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_HIDE_DISPLAY, "Hide selected display", 'X', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_UP, "Scroll display Up", VK_UP, KEYMOD_SHIFT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_DOWN, "Scroll display Down", VK_DOWN, KEYMOD_SHIFT | KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_PAGE_UP, "Scroll display PageUp", VK_PRIOR, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_PAGE_DOWN, "Scroll display PageDown", VK_NEXT, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_TOP, "Scroll display to top", VK_HOME, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_SCROLL_BOTTOM, "Scroll display to bottom", VK_END, KEYMOD_EXTENDED);
+    m_pcKeyMgr->AddCharKey(ACTION_HELP, "Help display visible toggle", VK_F1, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_LOGO, "Show AoA Logo", VK_F1, KEYMOD_CTRL | KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_ARENA_MESSAGES, "Arena messages visible toggle", 'A', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_COMM_DISPLAY, "Comm display visible toggle", 'C', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_DAMAGE_DISPLAY, "Damage display visible toggle", 'D', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_DEBUG_DISPLAY, "Debug display visible toggle", 'D', KEYMOD_LCTRL | KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_CONNECTION_INFO, "Connection information visible toggle", 'I', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_KEYBOARD_CONFIG, "Keyboard configuration visible toggle", 'K', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_RANGE_DISPLAY, "Range display visible toggle", 'G', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_RADAR, "Radar display visible toggle", 'R', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_SYSTEM_MANAGER, "System manager visible toggle", 'S', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_USER_LIST, "User list visible toggle", 'U', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TIME_DISPLAY, "Time display visible toggle", 'T', KEYMOD_CTRL | KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_DISPLAYS, "Target visible toggle (all)", 'T', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_DISPLAY_1, "Target display 1 visible toggle", '1', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_DISPLAY_2, "Target display 2 visible toggle", '2', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_DISPLAY_3, "Target display 3 visible toggle", '3', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_UNDER_RETICLE, "Target Under Reticle", 'Y', 0);
+    m_pcKeyMgr->AddButtonKey(ACTION_TARGET_UNDER_RETICLE, "JBtn-Target Under Reticle", 4, 0, 2);
+    m_pcKeyMgr->AddButtonKey(ACTION_INTERCEPT_TARGET, "JBtn-Intercept Target", 4, 6, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_CYCLE_RETICLE, "Cycle center reticule shapes", 'Y', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_CYCLE_SUBTARGETS, "Cycle capship sub-targets", 0xdd, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_FOCUS_FORWARD, "Focus Forward", 0, 0x01, 0, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_FOCUS_REVERSE, "Focus Backwards", 0, 0x10, 0, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_HOSTILE_FORWARD, "Hat-Cycle Hostile Forward", 0, 0x04, 0, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_HOSTILE_REVERSE, "Hat-Cycle Hostile Reverse", 0, 0x40, 0, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_ALLIED_FORWARD, "Hat-Cycle Allied Forward", 0, 0x04, 6, 0);
+    m_pcKeyMgr->AddHatKey(ACTION_CYCLE_ALLIED_REVERSE, "Hat-Cycle Allied Reverse", 0, 0x40, 6, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_BACKGROUND, "Space background visible toggle", VK_F2, KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_STARS, "Stars visible toggle", VK_F3, KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_GRID, "Movement cue grid visible toggle", VK_F4, KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_CENTER_SIGHT, "Center target sight visible toggle", 'L', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_SETTINGS_1, "Save fighter system settings (1)", VK_F9, KEYMOD_CTRL);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_SETTINGS_2, "Save fighter system settings (2)", VK_F10, KEYMOD_CTRL);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_SETTINGS_3, "Save fighter system settings (3)", VK_F11, KEYMOD_CTRL);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_SETTINGS_4, "Save fighter system settings (4)", VK_F12, KEYMOD_CTRL);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_SETTINGS_1, "Recall fighter system settings (1)", VK_F9, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_SETTINGS_2, "Recall fighter system settings (2)", VK_F10, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_SETTINGS_3, "Recall fighter system settings (3)", VK_F11, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_SETTINGS_4, "Recall fighter system settings (4)", VK_F12, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_DEFAULT_KEYMAP, "Reset to default keymap", 'K', KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_KEYMAP_1, "Save keymap (1)", VK_F1, KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_KEYMAP_2, "Save keymap (2)", VK_F2, KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_KEYMAP_3, "Save keymap (3)", VK_F3, KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_SAVE_KEYMAP_4, "Save keymap (4)", VK_F4, KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_KEYMAP_1, "Recall keymap (1)", VK_F1, KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_KEYMAP_2, "Recall keymap (2)", VK_F2, KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_KEYMAP_3, "Recall keymap (3)", VK_F3, KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RECALL_KEYMAP_4, "Recall keymap (4)", VK_F4, KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RESET_HUD, "Reset Hud displays", 'H', KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_RESET_SYSTEMS, "Reset fighter systems", 'S', KEYMOD_CTRL | KEYMOD_SHIFT);
+    m_pcKeyMgr->AddCharKey(ACTION_NEXT_MISSILE, "Cycle next available missile", 0xbe, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_PREV_MISSILE, "Cycle prev available missile", 0xbc, 0);
     CStr cText;
     for (unsigned int i = 0; i <= 8; i++)
     {
         cText.Format("Activate rack (%d)", i + 1);
-        m_pcKeyMgr->AddCharKey(0xb7 + i, cText.m_pcStr, VK_NUMPAD1 + i, 0);
+        m_pcKeyMgr->AddCharKey(ACTION_RACK_1 + i, cText.m_pcStr, VK_NUMPAD1 + i, 0);
     }
-    m_pcKeyMgr->AddCharKey(0xc0, "Activate rack (10)", VK_NUMPAD0, 0);
-    m_pcKeyMgr->AddCharKey(0x91, "Weapon Config visible toggle", 'W', 1);
-    m_pcKeyMgr->AddCharKey(0x99, "Player Ship visible toggle", 'H', 1);
-    m_pcKeyMgr->AddCharKey(0x9a, "Target display ship visible toggle", 'J', 1);
-    m_pcKeyMgr->AddCharKey(0xa0, "Eject (n/a)", 'E', 1);
-    m_pcKeyMgr->AddCharKey(0x5b, "Quit Game (no prompt)", 'Q', 1);
+    m_pcKeyMgr->AddCharKey(ACTION_RACK_10, "Activate rack (10)", VK_NUMPAD0, 0);
+    m_pcKeyMgr->AddCharKey(ACTION_WEAPON_CONFIG, "Weapon Config visible toggle", 'W', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_PLAYER_SHIP, "Player Ship visible toggle", 'H', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_TARGET_SHIP_VIEW, "Target display ship visible toggle", 'J', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_EJECT, "Eject (n/a)", 'E', KEYMOD_ALT);
+    m_pcKeyMgr->AddCharKey(ACTION_QUIT, "Quit Game (no prompt)", 'Q', KEYMOD_ALT);
     if (m_pcWeaponGroups)
         m_pcWeaponGroups->SetKeys(m_pcKeyMgr);
     m_pcKeyMgr->Restore();
@@ -2435,8 +2436,8 @@ void CAoAScene::SetDefaultKeys()
 
 // Names the groups of actions and asks for the keys the scene acts on.
 // FUNCTION: AOA_2_8_0 0x452380
-// ?CreateViews@CAoAScene@@QAEXXZ
-void CAoAScene::CreateViews()
+// ?CreateViews@CAOAScene@@QAEXXZ
+void CAOAScene::CreateViews()
 {
     m_pcKeyMgr->SetActionName(0x00, "General");
     m_pcKeyMgr->SetActionName(0x01, "Movement");
@@ -2446,133 +2447,133 @@ void CAoAScene::CreateViews()
     m_pcKeyMgr->SetActionName(0x10, "Weapons");
     m_pcKeyMgr->SetActionName(0x20, "Configurations");
     m_cInput.SetNotifies(m_pcKeyMgr);
-    m_pcKeyMgr->SetNotify(0x08, 0x67, this);
-    m_pcKeyMgr->SetNotify(0x08, 0xa4, this);
-    m_pcKeyMgr->SetNotify(0x08, 0x78, this);
-    m_pcKeyMgr->SetNotify(0x08, 0xae, this);
-    m_pcKeyMgr->SetNotify(0x22, 0xa6, this);
-    m_pcKeyMgr->SetNotify(0x20, 0xb0, this);
-    m_pcKeyMgr->SetNotify(0x02, 0xb1, this);
-    m_pcKeyMgr->SetNotify(0x02, 0xb2, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xb3, this);
-    m_pcKeyMgr->SetNotify(0x06, 0xc1, this);
-    m_pcKeyMgr->SetNotify(0x00, 0x16, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xa8, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xa9, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xaa, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xab, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xac, this);
-    m_pcKeyMgr->SetNotify(0x20, 0xb4, this);
-    m_pcKeyMgr->SetNotify(0x05, 0xad, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x68, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x69, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6a, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6b, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6c, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6d, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6e, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x6f, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x70, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x71, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x72, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x73, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x74, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x75, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x76, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x77, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x5a, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x65, this);
-    m_pcKeyMgr->SetNotify(0x0a, 0x61, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x66, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x62, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x64, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x5c, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x4c, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x60, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x9b, this);
-    m_pcKeyMgr->SetNotify(0x02, 0xaf, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x80, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x5d, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x5e, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x5f, this);
-    m_pcKeyMgr->SetNotify(0x04, 0x82, this);
-    m_pcKeyMgr->SetNotify(0x02, 0xb5, this);
-    m_pcKeyMgr->SetNotify(0x04, 0xb6, this);
-    m_pcKeyMgr->SetNotify(0x04, 0x9e, this);
-    m_pcKeyMgr->SetNotify(0x04, 0x9f, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x4d, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x4e, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x4f, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x51, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x56, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x52, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x57, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x53, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x58, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x54, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x59, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x55, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x7b, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x83, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x84, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x85, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x86, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x87, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x88, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x89, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x8a, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x7c, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x7d, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x7e, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x81, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x9c, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x9d, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x8b, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x8c, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x8d, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x8e, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x8f, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x90, this);
-    m_pcKeyMgr->SetNotify(0x12, 0x91, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x92, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x93, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x94, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x95, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x96, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x97, this);
-    m_pcKeyMgr->SetNotify(0x10, 0x98, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_COMM, ACTION_COMM_MODE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_COMM, ACTION_COMM_LAST_GROUP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_COMM, ACTION_COMM_FOCUS_LOCK, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_COMM, ACTION_COMM_LAST_PRIVATE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_OTHER, ACTION_OPTIONS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_MOUSE_FLIGHT, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_MENTOR, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_JOYSTICK_CURVE, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_ENTER, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_SHIP_SYSTEM_TARGETING, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_GFX_TEST_1, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_TEST_1, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_TEST_2, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_TEST_3, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_TEST_4, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_TEST_5, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SCREEN_CAPTURE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT | KEYGROUP_TARGETING, ACTION_INTERCEPT_TARGET, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_RELEASE_FOCUS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_MOVE_UP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_MOVE_DOWN, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_MOVE_LEFT, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_MOVE_RIGHT, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_GROW_VERTICAL, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SHRINK_VERTICAL, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_GROW_HORIZONTAL, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SHRINK_HORIZONTAL, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_HIDE_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_UP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_DOWN, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_PAGE_UP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_PAGE_DOWN, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_TOP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SCROLL_BOTTOM, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_LOGO, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_ARENA_MESSAGES, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_COMM, ACTION_COMM_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_DAMAGE_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_DEBUG_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_CONNECTION_INFO, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_KEYBOARD_CONFIG, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_SYSTEM_MANAGER, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_USER_LIST, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_UNKNOWN_9B, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_TIME_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_TARGET_DISPLAYS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_TARGET_DISPLAY_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_TARGET_DISPLAY_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_TARGET_DISPLAY_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_UNDER_RETICLE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_CYCLE_RETICLE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_SUBTARGETS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SPECTATE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SPECTATE_FIXED, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_BACKGROUND, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_STARS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_GRID, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_CENTER_SIGHT, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_SETTINGS_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_SETTINGS_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_SETTINGS_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_SETTINGS_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_SETTINGS_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_SETTINGS_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_SETTINGS_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_SETTINGS_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_DEFAULT_KEYMAP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_KEYMAP_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_KEYMAP_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_KEYMAP_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_SAVE_KEYMAP_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_KEYMAP_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_KEYMAP_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_KEYMAP_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RECALL_KEYMAP_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_RADAR, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_RANGE_DISPLAY, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RESET_HUD, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_RESET_SYSTEMS, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_NEXT_MISSILE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_PREV_MISSILE, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_5, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_GROUP_6, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_WEAPONS, ACTION_WEAPON_CONFIG, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_HELP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_1, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_2, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_3, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_4, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_5, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SELECT_GROUP_6, this);
     for (unsigned int i = 0; i <= 9; i++)
-        m_pcKeyMgr->SetNotify(0x10, 0xb7 + i, this);
-    m_pcKeyMgr->SetNotify(0x02, 0x99, this);
-    m_pcKeyMgr->SetNotify(0x06, 0x9a, this);
-    m_pcKeyMgr->SetNotify(0x00, 0xa0, this);
-    m_pcKeyMgr->SetNotify(0x20, 0x5b, this);
+        m_pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_RACK_1 + i, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY, ACTION_PLAYER_SHIP, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_TARGET_SHIP_VIEW, this);
+    m_pcKeyMgr->SetNotify(0, ACTION_EJECT, this);
+    m_pcKeyMgr->SetNotify(KEYGROUP_OTHER, ACTION_QUIT, this);
 }
 
 // FUNCTION: AOA_2_8_0 0x452b00
-// ?OnKeyUp@CAoAScene@@UAEXPAVCKeyInfo@@@Z
-void CAoAScene::OnKeyUp(CKeyInfo* pcKey)
+// ?OnKeyUp@CAOAScene@@UAEXPAVCKeyInfo@@@Z
+void CAOAScene::OnKeyUp(CKeyInfo* pcKey)
 {
     if (m_pcOptions->m_bVisible)
         return;
     switch (pcKey->GetAction())
     {
-    case 0x5b:
+    case ACTION_QUIT:
         Quit();
         break;
-    case 0x8b:
-    case 0x8c:
-    case 0x8d:
-    case 0x8e:
-    case 0x8f:
-    case 0x90:
+    case ACTION_FIRE_GROUP_1:
+    case ACTION_FIRE_GROUP_2:
+    case ACTION_FIRE_GROUP_3:
+    case ACTION_FIRE_GROUP_4:
+    case ACTION_FIRE_GROUP_5:
+    case ACTION_FIRE_GROUP_6:
         {
-            int iGroup = pcKey->GetAction() - 0x8b;
+            int iGroup = pcKey->GetAction() - ACTION_FIRE_GROUP_1;
             m_pcWeaponGroups->SelectGroup(iGroup);
             g_pcWorld->SetSelfGunState(iGroup, false);
         }
         break;
-    case 0xc1:
+    case ACTION_SHIP_SYSTEM_TARGETING:
         if (g_pcDxTgtShip)
         {
             g_cLog.Printf("HUD Toggle Ship system targeting display (off).");
@@ -2583,9 +2584,9 @@ void CAoAScene::OnKeyUp(CKeyInfo* pcKey)
 }
 
 // Saves the ship's settings as configuration iConfig.
-void CAoAScene::StoreShipSettings(int iConfig)
+void CAOAScene::StoreShipSettings(int iConfig)
 {
-    CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
+    CSceneObj* pcSystems = g_pcWorld->GetSelf()->GetSceneObj();
     if (pcSystems)
     {
         CStr cText(128);
@@ -2597,10 +2598,10 @@ void CAoAScene::StoreShipSettings(int iConfig)
 }
 
 // FUNCTION: AOA_2_8_0 0x452d50
-// ?RecallShipSettings@CAoAScene@@QAE_NH@Z
-bool CAoAScene::RecallShipSettings(int iConfig)
+// ?RecallShipSettings@CAOAScene@@QAE_NH@Z
+bool CAOAScene::RecallShipSettings(int iConfig)
 {
-    CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
+    CSceneObj* pcSystems = g_pcWorld->GetSelf()->GetSceneObj();
     if (pcSystems != NULL)
     {
         CStr cText(128);
@@ -2619,10 +2620,10 @@ bool CAoAScene::RecallShipSettings(int iConfig)
 }
 
 // FUNCTION: AOA_2_8_0 0x452e80
-// ?SaveShipSettings@CAoAScene@@QAE_NXZ
-bool CAoAScene::SaveShipSettings()
+// ?SaveShipSettings@CAOAScene@@QAE_NXZ
+bool CAOAScene::SaveShipSettings()
 {
-    CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
+    CSceneObj* pcSystems = g_pcWorld->GetSelf()->GetSceneObj();
     if (!pcSystems)
         return false;
     if (pcSystems->GetTypeNamePtr()->IsEmpty())
@@ -2662,10 +2663,10 @@ bool CAoAScene::SaveShipSettings()
 
 #line 4350
 // FUNCTION: AOA_2_8_0 0x4532f0
-// ?LoadShipSettings@CAoAScene@@QAE_NXZ
-bool CAoAScene::LoadShipSettings()
+// ?LoadShipSettings@CAOAScene@@QAE_NXZ
+bool CAOAScene::LoadShipSettings()
 {
-    CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
+    CSceneObj* pcSystems = g_pcWorld->GetSelf()->GetSceneObj();
     if (!pcSystems)
         return false;
     if (pcSystems->GetTypeNamePtr()->IsEmpty())
@@ -2698,8 +2699,8 @@ bool CAoAScene::LoadShipSettings()
 }
 
 // FUNCTION: AOA_2_8_0 0x453580
-// ?SaveKeymap@CAoAScene@@QAEXH@Z
-void CAoAScene::SaveKeymap(int iConfig)
+// ?SaveKeymap@CAOAScene@@QAEXH@Z
+void CAOAScene::SaveKeymap(int iConfig)
 {
     m_pcKeyMgr->StoreConfig(iConfig);
     SaveKeymaps();
@@ -2709,8 +2710,8 @@ void CAoAScene::SaveKeymap(int iConfig)
 }
 
 // FUNCTION: AOA_2_8_0 0x453680
-// ?SaveKeymaps@CAoAScene@@QAE_NXZ
-bool CAoAScene::SaveKeymaps()
+// ?SaveKeymaps@CAOAScene@@QAE_NXZ
+bool CAOAScene::SaveKeymaps()
 {
     if (g_cLoginInfo.m_cName.IsEmpty())
     {
@@ -2735,8 +2736,8 @@ bool CAoAScene::SaveKeymaps()
 
 #line 4467
 // FUNCTION: AOA_2_8_0 0x4539d0
-// ?LoadKeymaps@CAoAScene@@QAE_NXZ
-bool CAoAScene::LoadKeymaps()
+// ?LoadKeymaps@CAOAScene@@QAE_NXZ
+bool CAOAScene::LoadKeymaps()
 {
     if (g_cLoginInfo.m_cName.IsEmpty())
     {
@@ -2774,8 +2775,8 @@ bool CAoAScene::LoadKeymaps()
 }
 
 // FUNCTION: AOA_2_8_0 0x453be0
-// ?OnKeyDown@CAoAScene@@UAEXPAVCKeyInfo@@@Z
-void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
+// ?OnKeyDown@CAOAScene@@UAEXPAVCKeyInfo@@@Z
+void CAOAScene::OnKeyDown(CKeyInfo* pcKey)
 {
     int iHeld = pcKey->m_sData.iHeldTime;
     bool bFirst = iHeld == 0;
@@ -2785,31 +2786,31 @@ void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
         goto Held;
     switch (pcKey->GetAction())
     {
-    case 0xa8:
-    case 0xa9:
-    case 0xaa:
-    case 0xab:
-    case 0xac:
+    case ACTION_TEST_1:
+    case ACTION_TEST_2:
+    case ACTION_TEST_3:
+    case ACTION_TEST_4:
+    case ACTION_TEST_5:
         g_bDrawGfxWins = !g_bDrawGfxWins;
         break;
-    case 0xc1:
+    case ACTION_SHIP_SYSTEM_TARGETING:
         if (g_pcDxTgtShip)
         {
             g_cLog.Printf("HUD Toggle Ship system targeting display (on).");
             g_pcDxTgtShip->Show(true);
         }
         break;
-    case 0xb0:
-        Set44f140(!m_bUnk1b5);
+    case ACTION_MOUSE_FLIGHT:
+        SetMouseFlight(!m_bMouseFlight);
         break;
-    case 0xb4:
+    case ACTION_SCREEN_CAPTURE:
         {
             CStr cName;
             GetNextLogName(cName, "AoAImg.tga", "Capture Images");
             m_pcGfx->CaptureScreenImage(cName.m_pcStr);
         }
         break;
-    case 0xb1:
+    case ACTION_MENTOR:
         if (g_cLoginInfo.IsNewAccount() && g_cLoginInfo.IsOffline())
         {
             if (!g_pcWorld->GetSelf()->m_bInSafeZone && !m_pcMentor->IsVisible())
@@ -2821,209 +2822,209 @@ void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
             }
         }
         break;
-    case 0xb5:
-        m_pcGfx->m_dwUnk4690 = (m_pcGfx->m_dwUnk4690 - 1) & 1;
-        g_cLoginInfo.m_uB8 = m_pcGfx->m_dwUnk4690;
+    case ACTION_CYCLE_RETICLE:
+        m_pcGfx->m_dwReticle = (m_pcGfx->m_dwReticle - 1) & 1;
+        g_cLoginInfo.m_uReticle = m_pcGfx->m_dwReticle;
         break;
-    case 0xb6:
+    case ACTION_CYCLE_SUBTARGETS:
         g_pcWorld->m_pcArena->GetWindow(g_pcWorld->m_pcArena->GetCurWindow())->SelectNext(true);
         break;
-    case 0xb2:
+    case ACTION_JOYSTICK_CURVE:
         m_pcJoyWin->Show(!m_pcJoyWin->IsVisible());
         break;
-    case 0xb3:
+    case ACTION_ENTER:
         m_pcMentor->OnKey(m_pcKeyMgr);
         break;
-    case 0xad:
+    case ACTION_INTERCEPT_TARGET:
         g_pcWorld->UnDockObject(g_pcWorld->GetSelf());
         SetPilotTarget(g_pcWorld->m_pcArena->GetFocusShip());
-        if (g_pcWorld->m_pcArena->GetFocusShip() && g_pcWorld->GetArena()->GetFocusShip()->m_iUnk1d8 == 0xb)
-            m_pcPilot->SetUnk04(100.0f);
+        if (g_pcWorld->m_pcArena->GetFocusShip() && g_pcWorld->GetArena()->GetFocusShip()->m_iTerrainType == 0xb)
+            m_pcPilot->SetRange(100.0f);
         else
-            m_pcPilot->SetUnk04(5000.0f);
+            m_pcPilot->SetRange(5000.0f);
         break;
-    case 0xae:
+    case ACTION_COMM_LAST_PRIVATE:
         m_pcChatWin->ReplyToLast();
         break;
-    case 0xa6:
+    case ACTION_OPTIONS:
         if (!m_pcGfxWinMgr->m_pcFocus && !m_pcWinMgr->GetActiveWin())
         {
             m_pcOptions->Show(true);
-            m_pcOptions->SelectFighter(g_pcWorld->GetSelf()->m_pcSystems->m_cTypeName.m_pcStr, 0);
+            m_pcOptions->SelectFighter(g_pcWorld->GetSelf()->m_pcSceneObj->m_cTypeName.m_pcStr, 0);
         }
         break;
-    case 0x9e:
-        g_pcWorld->SetTarget(g_pcWorld->GetSelf(), g_pcWorld->GetArena()->GetFocusShip(), !g_pcWorld->GetSelf()->m_bChaseTarget);
+    case ACTION_SPECTATE:
+        g_pcWorld->SetupSpecMode(g_pcWorld->GetSelf(), g_pcWorld->GetArena()->GetFocusShip(), !g_pcWorld->GetSelf()->m_bChaseTarget);
         break;
-    case 0x9f:
-        m_iUnkC4 = !m_iUnkC4;
+    case ACTION_SPECTATE_FIXED:
+        m_iChaseFixed = !m_iChaseFixed;
         break;
-    case 0x9c:
-        g_pcWorld->GetSelf()->m_pcSystems->CycleMissiles(true);
+    case ACTION_NEXT_MISSILE:
+        g_pcWorld->GetSelf()->m_pcSceneObj->CycleMissiles(true);
         break;
-    case 0x9d:
-        g_pcWorld->GetSelf()->m_pcSystems->CycleMissiles(false);
+    case ACTION_PREV_MISSILE:
+        g_pcWorld->GetSelf()->m_pcSceneObj->CycleMissiles(false);
         break;
-    case 0x78:
+    case ACTION_COMM_FOCUS_LOCK:
         m_pcChatWin->ToggleScrollLock();
         break;
-    case 0x80:
+    case ACTION_TARGET_DISPLAYS:
         m_pcTgtWinMgr->ToggleWindows();
         break;
-    case 0x4d:
-        m_pcGfx->m_bUnk26e8 = !m_pcGfx->m_bUnk26e8;
+    case ACTION_BACKGROUND:
+        m_pcGfx->m_bNebulae = !m_pcGfx->m_bNebulae;
         break;
-    case 0x4e:
-        m_pcGfx->m_bUnk26ea = !m_pcGfx->m_bUnk26ea;
+    case ACTION_STARS:
+        m_pcGfx->m_bShowStars = !m_pcGfx->m_bShowStars;
         break;
-    case 0x4f:
-        m_pcGfx->m_bUnk26e9 = !m_pcGfx->m_bUnk26e9;
+    case ACTION_GRID:
+        m_pcGfx->m_bShowGrid = !m_pcGfx->m_bShowGrid;
         break;
-    case 0x51:
-        m_pcGfx->SetUnk26eb(!m_pcGfx->m_bUnk26eb);
+    case ACTION_CENTER_SIGHT:
+        m_pcGfx->ShowCenterSight(!m_pcGfx->m_bShowCenterSight);
         break;
-    case 0x7b:
+    case ACTION_DEFAULT_KEYMAP:
         m_pcKeyMgr->RestoreDefaults();
         break;
-    case 0x52:
+    case ACTION_SAVE_SETTINGS_1:
         StoreShipSettings(0);
         break;
-    case 0x53:
+    case ACTION_SAVE_SETTINGS_2:
         StoreShipSettings(1);
         break;
-    case 0x54:
+    case ACTION_SAVE_SETTINGS_3:
         StoreShipSettings(2);
         break;
-    case 0x55:
+    case ACTION_SAVE_SETTINGS_4:
         StoreShipSettings(3);
         break;
-    case 0x56:
+    case ACTION_RECALL_SETTINGS_1:
         RecallShipSettings(0);
         break;
-    case 0x57:
+    case ACTION_RECALL_SETTINGS_2:
         RecallShipSettings(1);
         break;
-    case 0x58:
+    case ACTION_RECALL_SETTINGS_3:
         RecallShipSettings(2);
         break;
-    case 0x59:
+    case ACTION_RECALL_SETTINGS_4:
         RecallShipSettings(3);
         break;
-    case 0x83:
+    case ACTION_SAVE_KEYMAP_1:
         SaveKeymap(0);
         break;
-    case 0x84:
+    case ACTION_SAVE_KEYMAP_2:
         SaveKeymap(1);
         break;
-    case 0x85:
+    case ACTION_SAVE_KEYMAP_3:
         SaveKeymap(2);
         break;
-    case 0x86:
+    case ACTION_SAVE_KEYMAP_4:
         SaveKeymap(3);
         break;
-    case 0x87:
+    case ACTION_RECALL_KEYMAP_1:
         RecallKeymap(0);
         break;
-    case 0x88:
+    case ACTION_RECALL_KEYMAP_2:
         RecallKeymap(1);
         break;
-    case 0x89:
+    case ACTION_RECALL_KEYMAP_3:
         RecallKeymap(2);
         break;
-    case 0x8a:
+    case ACTION_RECALL_KEYMAP_4:
         RecallKeymap(3);
         break;
-    case 0x5a:
+    case ACTION_LOGO:
         m_pcGfxWinMgr->Find("AoA Info Win")->Show();
         break;
-    case 0x5c:
+    case ACTION_KEYBOARD_CONFIG:
         m_pcOptions->ShowControls();
         break;
-    case 0x5d:
+    case ACTION_TARGET_DISPLAY_1:
         m_pcTgtWinMgr->GetIndexedWin(0)->ToggleVisible();
         break;
-    case 0x5e:
+    case ACTION_TARGET_DISPLAY_2:
         m_pcTgtWinMgr->GetIndexedWin(1)->ToggleVisible();
         break;
-    case 0x5f:
+    case ACTION_TARGET_DISPLAY_3:
         m_pcTgtWinMgr->GetIndexedWin(2)->ToggleVisible();
         break;
-    case 0x4c:
+    case ACTION_SYSTEM_MANAGER:
         m_pcShipSysWin->ToggleVisible();
         break;
-    case 0x60:
-        ((CGfxWin*)m_pcUserListDx)->ToggleShow();
+    case ACTION_USER_LIST:
+        m_pcUserListDx->ToggleShow();
         break;
-    case 0xaf:
-        ((CGfxWin*)m_pcPointProjWin)->ToggleShow();
+    case ACTION_TIME_DISPLAY:
+        m_pcPointProjWin->ToggleShow();
         break;
-    case 0x66:
-        m_pcRefresh->ToggleVisible();
+    case ACTION_DAMAGE_DISPLAY:
+        m_pcDamageDisp->ToggleVisible();
         break;
-    case 0x61:
+    case ACTION_COMM_DISPLAY:
         m_pcChatWin->ToggleVisible();
         break;
-    case 0x65:
+    case ACTION_ARENA_MESSAGES:
         m_cEntries[2].ToggleVisible();
         break;
-    case 0x7c:
+    case ACTION_RADAR:
         m_pcRadar->ToggleVisible();
         break;
-    case 0x7d:
+    case ACTION_RANGE_DISPLAY:
         m_pcMap->ToggleVisible();
         break;
-    case 0x67:
+    case ACTION_COMM_MODE:
         m_pcChatWin->ToggleFocus();
         break;
-    case 0xa4:
+    case ACTION_COMM_LAST_GROUP:
         m_pcChatWin->ToggleLast();
         break;
-    case 0x7e:
+    case ACTION_RESET_HUD:
         g_pcWorld->ResetHud();
         ResetHudDisplays();
         break;
-    case 0x91:
+    case ACTION_WEAPON_CONFIG:
         m_pcWeaponGroups->ToggleVisible();
         break;
-    case 0x8b:
-    case 0x8c:
-    case 0x8d:
-    case 0x8e:
-    case 0x8f:
-    case 0x90:
+    case ACTION_FIRE_GROUP_1:
+    case ACTION_FIRE_GROUP_2:
+    case ACTION_FIRE_GROUP_3:
+    case ACTION_FIRE_GROUP_4:
+    case ACTION_FIRE_GROUP_5:
+    case ACTION_FIRE_GROUP_6:
         if (!SetPilotTarget(NULL))
         {
-            int iGroup = pcKey->GetAction() - 0x8b;
+            int iGroup = pcKey->GetAction() - ACTION_FIRE_GROUP_1;
             m_pcWeaponGroups->SelectGroup(iGroup);
             g_pcWorld->SetSelfGunState(iGroup, true);
         }
         break;
-    case 0x93:
-    case 0x94:
-    case 0x95:
-    case 0x96:
-    case 0x97:
-    case 0x98:
-        m_pcWeaponGroups->SetGroup(pcKey->GetAction() - 0x93);
+    case ACTION_SELECT_GROUP_1:
+    case ACTION_SELECT_GROUP_2:
+    case ACTION_SELECT_GROUP_3:
+    case ACTION_SELECT_GROUP_4:
+    case ACTION_SELECT_GROUP_5:
+    case ACTION_SELECT_GROUP_6:
+        m_pcWeaponGroups->SetGroup(pcKey->GetAction() - ACTION_SELECT_GROUP_1);
         break;
-    case 0xb7:
-    case 0xb8:
-    case 0xb9:
-    case 0xba:
-    case 0xbb:
-    case 0xbc:
-    case 0xbd:
-    case 0xbe:
-    case 0xbf:
-    case 0xc0:
+    case ACTION_RACK_1:
+    case ACTION_RACK_2:
+    case ACTION_RACK_3:
+    case ACTION_RACK_4:
+    case ACTION_RACK_5:
+    case ACTION_RACK_6:
+    case ACTION_RACK_7:
+    case ACTION_RACK_8:
+    case ACTION_RACK_9:
+    case ACTION_RACK_10:
         if (m_pcMslDisplay)
-            m_pcMslDisplay->ToggleMount(pcKey->GetAction() - 0xb7);
+            m_pcMslDisplay->ToggleMount(pcKey->GetAction() - ACTION_RACK_1);
         break;
-    case 0x92:
+    case ACTION_HELP:
         g_pcWorld->m_bUnkddd90 = true;
         m_pcTextPages->ToggleVisible();
         break;
-    case 0x9a:
+    case ACTION_TARGET_SHIP_VIEW:
         {
             CAoATgtWin* pcWin = m_pcTgtWinMgr->GetCurWin();
             if (pcWin)
@@ -3032,7 +3033,7 @@ void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
         break;
     }
 Held:
-    if (pcKey->GetAction() == 0x82)
+    if (pcKey->GetAction() == ACTION_TARGET_UNDER_RETICLE)
     {
         CGameShip* pcShip = m_pcGfx->GetPickedShip();
         if (pcShip)
@@ -3046,52 +3047,52 @@ Held:
     {
         switch (pcKey->GetAction())
         {
-        case 0x68:
+        case ACTION_RELEASE_FOCUS:
             g_cLog.Printf("ActiveWin(%s)", pcActive->m_cText.Str());
             pcActive->Unfocus(true);
             break;
-        case 0x69:
+        case ACTION_MOVE_UP:
             pcActive->MoveTo(0, -10, true);
             break;
-        case 0x6a:
+        case ACTION_MOVE_DOWN:
             pcActive->MoveTo(0, 10, true);
             break;
-        case 0x6b:
+        case ACTION_MOVE_LEFT:
             pcActive->MoveTo(-10, 0, true);
             break;
-        case 0x6c:
+        case ACTION_MOVE_RIGHT:
             pcActive->MoveTo(10, 0, true);
             break;
-        case 0x6d:
+        case ACTION_GROW_VERTICAL:
             pcActive->MoveTo(0, -10, true);
             pcActive->SetSize(pcActive->GetWidth(), pcActive->GetHeight() + 10, true);
             break;
-        case 0x6e:
+        case ACTION_SHRINK_VERTICAL:
             pcActive->MoveTo(0, 10, true);
             pcActive->SetSize(pcActive->GetWidth(), pcActive->GetHeight() - 10, true);
             break;
-        case 0x6f:
+        case ACTION_GROW_HORIZONTAL:
             pcActive->SetSize(pcActive->GetWidth() + 10, pcActive->GetHeight(), true);
             break;
-        case 0x70:
+        case ACTION_SHRINK_HORIZONTAL:
             pcActive->SetSize(pcActive->GetWidth() - 10, pcActive->GetHeight(), true);
             break;
-        case 0x71:
+        case ACTION_HIDE_DISPLAY:
             pcActive->Hide();
             break;
-        case 0x72:
-        case 0x74:
-            pcActive->Unknown28();
+        case ACTION_SCROLL_UP:
+        case ACTION_SCROLL_PAGE_UP:
+            pcActive->ScrollUp();
             break;
-        case 0x73:
-        case 0x75:
-            pcActive->Unknown29();
+        case ACTION_SCROLL_DOWN:
+        case ACTION_SCROLL_PAGE_DOWN:
+            pcActive->ScrollDown();
             break;
-        case 0x76:
-            pcActive->Unknown30();
+        case ACTION_SCROLL_TOP:
+            pcActive->ScrollToTop();
             break;
-        case 0x77:
-            pcActive->Unknown31();
+        case ACTION_SCROLL_BOTTOM:
+            pcActive->ScrollToEnd();
             break;
         }
     }
@@ -3099,13 +3100,13 @@ Held:
 
 // Asks for the timer that keeps the scene going while the window is not active.
 // FUNCTION: AOA_2_8_0 0x454c30
-// ?StartWakeupTimer@CAoAScene@@QAEXXZ
-void CAoAScene::StartWakeupTimer()
+// ?StartWakeupTimer@CAOAScene@@QAEXXZ
+void CAOAScene::StartWakeupTimer()
 {
     if (m_uWakeupTimer == 0 && m_iWakeups <= 0)
     {
         m_iWakeups = 0;
-        m_uWakeupTimer = SetTimer(g_hMain, 0x23434, m_iUnkF0, WakeupTimerProc);
+        m_uWakeupTimer = SetTimer(g_hMain, 0x23434, m_iWakeupTime, WakeupTimerProc);
         if (m_uWakeupTimer == 0)
             g_cLog.Printf("System Error: Unable to activate wakeup timer!");
     }
@@ -3117,8 +3118,8 @@ void CAoAScene::StartWakeupTimer()
 }
 
 // FUNCTION: AOA_2_8_0 0x454cc0
-// ?EndWakeupTimer@CAoAScene@@QAEXXZ
-void CAoAScene::EndWakeupTimer()
+// ?EndWakeupTimer@CAOAScene@@QAEXXZ
+void CAOAScene::EndWakeupTimer()
 {
     m_iWakeups--;
     if (m_uWakeupTimer && m_iWakeups <= 0)
@@ -3131,24 +3132,24 @@ void CAoAScene::EndWakeupTimer()
 }
 
 // FUNCTION: AOA_2_8_0 0x454d20
-// ?Unknown454d20@CAoAScene@@QAEXXZ
-void CAoAScene::Unknown454d20()
+// ?ShowServerLost@CAOAScene@@QAEXXZ
+void CAOAScene::ShowServerLost()
 {
     m_cEntries[2].SetTimed(false, -1);
     ShowMessage("Server Not Responding");
 }
 
 // FUNCTION: AOA_2_8_0 0x454d50
-// ?Unknown454d50@CAoAScene@@QAEXXZ
-void CAoAScene::Unknown454d50()
+// ?HideServerLost@CAOAScene@@QAEXXZ
+void CAOAScene::HideServerLost()
 {
     m_cEntries[2].SetTimed(true, -1);
 }
 
 // Puts the windows and displays back as SaveSettings left them.
 // FUNCTION: AOA_2_8_0 0x454d70
-// ?LoadSettings@CAoAScene@@QAEXXZ
-void CAoAScene::LoadSettings()
+// ?LoadSettings@CAOAScene@@QAEXXZ
+void CAOAScene::LoadSettings()
 {
     if (!m_pcGfx || !m_pcGfx->m_bActive)
         return;
@@ -3200,7 +3201,7 @@ void CAoAScene::LoadSettings()
         if (m_pcMap)
             m_pcMap->SetRange(uSizeX / 10, uSizeY / 10);
     }
-    if (g_bLoginCheck1)
+    if (g_bNewVersion)
         m_pcTextPages->Show();
     else
         m_pcTextPages->Hide();
@@ -3208,8 +3209,8 @@ void CAoAScene::LoadSettings()
 }
 
 // FUNCTION: AOA_2_8_0 0x455230
-// ?Fn455230@CAoAScene@@QAEXPBD00@Z
-void CAoAScene::Fn455230(const char* pcExe, const char* pcArg1, const char* pcArg2)
+// ?RunUpdate@CAOAScene@@QAEXPBD00@Z
+void CAOAScene::RunUpdate(const char* pcExe, const char* pcArg1, const char* pcArg2)
 {
     strcpy(m_szUpdateExe, pcExe);
     strcpy(m_szUpdateArg1, pcArg1);
@@ -3218,8 +3219,8 @@ void CAoAScene::Fn455230(const char* pcExe, const char* pcArg1, const char* pcAr
 }
 
 // FUNCTION: AOA_2_8_0 0x455320
-// ?SetMusicMood@CAoAScene@@QAEXH@Z
-void CAoAScene::SetMusicMood(int iMood)
+// ?SetMusicMood@CAOAScene@@QAEXH@Z
+void CAOAScene::SetMusicMood(int iMood)
 {
     if (iMood < 0 || iMood >= 12)
     {
@@ -3227,12 +3228,12 @@ void CAoAScene::SetMusicMood(int iMood)
         return;
     }
     m_pcMusic->SetMood(iMood);
-    m_dwUnk18c = g_pcTime->m_dwNow + 4000;
+    m_dwNextMood = g_pcTime->m_dwNow + 4000;
 }
 
 // FUNCTION: AOA_2_8_0 0x455370
-// ?SetUnk455370@CAoAScene@@QAEX_N@Z
-void CAoAScene::SetUnk455370(bool bArg)
+// ?StartMusic@CAOAScene@@QAEX_N@Z
+void CAOAScene::StartMusic(bool bArg)
 {
     if (bArg && !m_pcMusic->m_bReady)
     {
@@ -3250,16 +3251,16 @@ float g_fLookY = 0.0f;
 
 // Makes the pilot fly to pcTarget, or gives the controls back; returns whether it flew.
 // FUNCTION: AOA_2_8_0 0x4553b0
-// ?SetPilotTarget@CAoAScene@@QAE_NPAVCGameShip@@@Z
-bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
+// ?SetPilotTarget@CAOAScene@@QAE_NPAVCGameShip@@@Z
+bool CAOAScene::SetPilotTarget(CGameShip* pcTarget)
 {
     bool bWasOn = m_pcPilot->m_pTarget != NULL;
     if (!pcTarget && !bWasOn)
         return false;
-    if (pcTarget && m_pcPilot->m_pTarget != pcTarget && !m_pcPilot->m_bUnk60)
+    if (pcTarget && m_pcPilot->m_pTarget != pcTarget && !m_pcPilot->m_bOn)
     {
         SShipState* psState = g_pcWorld->GetSelf()->GetState();
-        if (!g_pcWorld->m_bUnkddb48 && !m_pcPilot->m_pTarget)
+        if (!g_pcWorld->m_bThrottleLocked && !m_pcPilot->m_pTarget)
             g_pcWorld->m_dwSavedThrottle = (WORD)psState->m_sThrottle;
         s_bHadControl2 = (psState->m_dwControls >> 1) & 1;
         m_pcPilot->SetTarget(pcTarget);
@@ -3273,9 +3274,9 @@ bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
             psState->m_dwControls &= ~2;
         psState->m_dwControls &= ~0x8d;
         m_pcPilot->SetTarget(NULL);
-        psState->m_vUnk0e8.x = psState->m_vUnk054.x;
-        psState->m_vUnk0e8.y = psState->m_vUnk054.y;
-        psState->m_vUnk0e8.z = psState->m_vUnk054.z;
+        psState->m_vWantVelocity.x = psState->m_vVelocity.x;
+        psState->m_vWantVelocity.y = psState->m_vVelocity.y;
+        psState->m_vWantVelocity.z = psState->m_vVelocity.z;
         if (!(psState->m_dwControls & 0x8000))
         {
             g_pcWorld->m_dwLockedThrottle = 30000;
@@ -3286,22 +3287,22 @@ bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
 }
 
 // FUNCTION: AOA_2_8_0 0x4554d0
-// ?Fn4554d0@CAoAScene@@QAEXM@Z
-void CAoAScene::Fn4554d0(float fArg)
+// ?SetPilotRange@CAOAScene@@QAEXM@Z
+void CAOAScene::SetPilotRange(float fRange)
 {
-    m_pcPilot->SetUnk04(fArg);
+    m_pcPilot->SetRange(fRange);
 }
 
 // FUNCTION: AOA_2_8_0 0x4554f0
-// ?IsPilotOn@CAoAScene@@QAE_NXZ
-bool CAoAScene::IsPilotOn()
+// ?IsPilotOn@CAOAScene@@QAE_NXZ
+bool CAOAScene::IsPilotOn()
 {
     return m_pcPilot->m_pTarget ? true : false;
 }
 
 // FUNCTION: AOA_2_8_0 0x455500
-// ?CheckLoginName@CAoAScene@@QAE_NABVCStr@@_N@Z
-bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
+// ?CheckLoginName@CAOAScene@@QAE_NABVCStr@@_N@Z
+bool CAOAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 {
     if (IsStrEmpty(rcName) || rcName == "---")
         return false;
@@ -3334,8 +3335,8 @@ bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 // ??1CPlayerLoginInfo@@QAE@XZ
 
 // FUNCTION: AOA_2_8_0 0x455950
-// ?SaveLoginInfo@CAoAScene@@QAEXXZ
-void CAoAScene::SaveLoginInfo()
+// ?SaveLoginInfo@CAOAScene@@QAEXXZ
+void CAOAScene::SaveLoginInfo()
 {
     if (IsStrEmpty(g_cLoginInfo.GetLoginStr()) || g_cLoginInfo.GetLoginStr() == "---")
         return;
@@ -3358,8 +3359,8 @@ void CAoAScene::SaveLoginInfo()
 #define DATAFILE_READ   5
 
 // FUNCTION: AOA_2_8_0 0x455c10
-// ?LoadLoginInfo@CAoAScene@@QAE_NPAVCPlayerLoginInfo@@PBD@Z
-bool CAoAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin)
+// ?LoadLoginInfo@CAOAScene@@QAE_NPAVCPlayerLoginInfo@@PBD@Z
+bool CAOAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin)
 {
     CDataFile cFile;
     CStr cPath;
@@ -3408,11 +3409,11 @@ bool CAoAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin)
 // FUNCTION: AOA_2_8_0 0x414150
 // ??1CKeyInfo@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x44ae10
-// ??_GCAoAScene@@UAEPAXI@Z
+// ??_GCAOAScene@@UAEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x456030
-// ??_G?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@VCAOAWorld@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x595588
-// class CPtrDNode<CClassViewOf<CAoAGame>>
+// class CPtrDNode<CLinkedView<CAOAWorld>>
 // TEMPLATE: AOA_2_8_0 0x456160
 // ?Add@?$CVarArray@VCGfxTxtWin@@@@QAEIIPBVCGfxTxtWin@@@Z
 // SYNTHETIC: AOA_2_8_0 0x4568d0

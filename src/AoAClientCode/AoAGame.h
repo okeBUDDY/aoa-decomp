@@ -7,17 +7,18 @@
 #include "SockAddr.hpp"
 #include "Str.hpp"
 #include "Dx7Api.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 #include "Rect.hpp"
 
+class CMatrix;
 class CGameShip;
-class CGameSelf;
+class CPlayer;
 class CTeam;
 
 class CWarningNotify;
 
 // Whether a window of the flight view shows and its place, all zero for the
-// default one (CAoAScene::ResetHudDisplays).
+// default one (CAOAScene::ResetHudDisplays).
 struct SPrefOption
 {
     bool           m_bOn;                   // +0x00
@@ -30,7 +31,7 @@ class CPrefs
 public:
     unsigned short GetPort() const { return m_usPort; }
     SPrefOption    m_asOptions[16];         // +0x000 (ResetHud)
-    // The numbers at +0x140 have defaults (CAoAGame::Init) of unknown meaning.
+    // The numbers at +0x140 have defaults (CAOAWorld::Init) of unknown meaning.
     BYTE           m_ucUnk140;              // +0x140
     float          m_fUnk144;               // +0x144
     BYTE           m_ucUnk148;              // +0x148
@@ -84,24 +85,24 @@ enum
     UPDATE_VELOCITY         = 0,
     UPDATE_VELOCITY_SHORT   = 1,        // just counted: how often the short forms did
     UPDATE_VELOCITY_CHAR    = 2,
-    UPDATE_UNKE8            = 3,
-    UPDATE_UNKE8_SHORT      = 4,
-    UPDATE_UNKE8_CHAR       = 5,
+    UPDATE_WANT_VELOCITY    = 3,
+    UPDATE_WANT_VELOCITY_SHORT = 4,
+    UPDATE_WANT_VELOCITY_CHAR  = 5,
     UPDATE_POSITION         = 6,
     UPDATE_TURN_Z           = 7,
     UPDATE_TURN_Y           = 8,
     UPDATE_TURN_X           = 9,
     UPDATE_CONTROLS         = 10,
     UPDATE_CONTROLS_SHORT   = 11,
-    UPDATE_UNK3C_Z          = 12,
-    UPDATE_UNK3C_Y          = 13,
-    UPDATE_UNK3C_X          = 14,
+    UPDATE_TURN_NOW_Z       = 12,
+    UPDATE_TURN_NOW_Y       = 13,
+    UPDATE_TURN_NOW_X       = 14,
     UPDATE_UNK48_Z          = 15,
     UPDATE_UNK48_Y          = 16,
     UPDATE_UNK48_X          = 17,
-    UPDATE_UNK60            = 18,
-    UPDATE_UNK60_SHORT      = 19,
-    UPDATE_UNK60_CHAR       = 20,
+    UPDATE_ACCEL            = 18,
+    UPDATE_ACCEL_SHORT      = 19,
+    UPDATE_ACCEL_CHAR       = 20,
     UPDATE_AXES             = 21,
     UPDATE_AXES_SHORT       = 22,
     UPDATE_AXES_CHAR        = 23,
@@ -140,10 +141,10 @@ struct SNetFireState
     SNetFireState() { Reset(); }
     void Reset();                           // 0x495ec0 (placeholder name)
 
-    SIntVector m_sVelocity;                 // +0x00 of SShipState::m_vUnk054
-    SIntVector m_sUnk0e8;                   // +0x0c
+    SIntVector m_sVelocity;                 // +0x00
+    SIntVector m_sWantVelocity;             // +0x0c
     SIntVector m_sPos;                      // +0x18
-    SIntVector m_sUnk060;                   // +0x24
+    SIntVector m_sAccel;                    // +0x24
     SIntVector m_sDir;                      // +0x30 in units of 1 / 2,000,000
     SIntVector m_sRight;                    // +0x3c
     float      m_fTurnZ;                    // +0x48
@@ -152,9 +153,9 @@ struct SNetFireState
     float      m_fUnk048Z;                  // +0x54
     float      m_fUnk048Y;                  // +0x58
     float      m_fUnk048X;                  // +0x5c
-    float      m_fUnk03cZ;                  // +0x60
-    float      m_fUnk03cY;                  // +0x64
-    float      m_fUnk03cX;                  // +0x68
+    float      m_fTurnNowZ;                 // +0x60
+    float      m_fTurnNowY;                 // +0x64
+    float      m_fTurnNowX;                 // +0x68
     DWORD      m_dwControls;                // +0x6c
     short      m_sThrottle;                 // +0x70
     float      m_fGuess;                    // +0x74 sum of the point the ship aims at
@@ -190,6 +191,11 @@ public:
     DWORD     m_dwUnk5a8;                   // +0x5a8
 };
 
+// CGamePlayer::m_dwFlags
+#define PLAYER_SQUAD_LEADER         4
+#define PLAYER_DENIES_INVITES       8       // the station's check box for squad invitations
+#define PLAYER_DENIES_SOLICITATIONS 0x10    // and the one for players asking to join
+
 // The local player object (packed: the id at +0x87 is unaligned).
 #pragma pack(push, 1)
 class CGamePlayer
@@ -197,12 +203,12 @@ class CGamePlayer
 public:
     char  m_szName[0x2d];               // +0x00 (placeholder)
     BYTE  m_ucLevel;                    // +0x2d account level
-    DWORD m_dwUnk2e;                    // +0x2e sent with SwitchToAlias
-    DWORD m_dwFlags;                    // +0x32 bit 2 set by CAoAGame::MarkPlayer
+    DWORD m_dwRecord;                   // +0x2e sent with SwitchToAlias
+    DWORD m_dwFlags;                    // +0x32 PLAYER_... bits
     BYTE  m_abUnk36[2];
-    DWORD m_dwUnk38;                    // +0x38 group id compared by CAoAGame::MarkPlayer
-    DWORD m_dwUnk3c;                    // +0x3c counter (CAoAGame::IncPlayerUnk3c)
-    DWORD m_dwUnk40;                    // +0x40 counter (CAoAGame::IncPlayerUnk40)
+    DWORD m_dwSquad;                    // +0x38 0 for a player without one
+    DWORD m_dwShotsFired;                    // +0x3c
+    DWORD m_dwShotsHit;                    // +0x40
     WORD  m_wUnk44;                     // +0x44
     DWORD m_dwUnk46;                    // +0x46
     DWORD m_dwUnk4a;                    // +0x4a
@@ -217,16 +223,16 @@ public:
     int   m_iKills;                     // +0x8b
     int   m_iDeaths;                    // +0x8f
     float m_fRating;                    // +0x93
-    DWORD m_dwUnk97;                    // +0x97 4 for the offline player
+    DWORD m_dwAccess;                    // +0x97 4 for the offline player
     BYTE  m_abUnk9b[0x41];
     char  m_acLogin[64];                // +0xdc
-    int GetShotsFired() { return m_dwUnk3c; }
-    int GetShotsHit() { return m_dwUnk40; }
+    int GetShotsFired() { return m_dwShotsFired; }
+    int GetShotsHit() { return m_dwShotsHit; }
     long GetScore() { return (long)m_lScore; }
     int GetRating() { return (int)m_fRating; }
     int GetKills() { return (int)m_iKills; }
-    DWORD GetAccess() { return m_dwUnk97; }
-    DWORD GetSquad() { return m_dwUnk38; }
+    DWORD GetAccess() { return m_dwAccess; }
+    DWORD GetSquad() { return m_dwSquad; }
     int GetDeaths() { return (int)m_iDeaths; }
     BYTE  m_abUnk11c[0x82];             // +0x11c (0x19e in all)
 };
@@ -234,15 +240,14 @@ public:
 
 template <class T, class ID> class CLinkIDNode;     // LinkList.hpp
 
-// Records gunshot hits for the HUD (two instances in CAoAGame). The original's
-// log text calls it CPerceivedDamage. Up to 250 (net id, gun) entries.
+// Records gunshot hits for the HUD (two instances in CAOAWorld). Up to 250 (net id, gun) entries.
 #define HITLOG_MAX  250
-class CHitLog
+class CPerceivedDamage
 {
 public:
-    CHitLog() { Clear(); }
+    CPerceivedDamage() { Clear(); }
     void Clear();                               // 0x495c00 (placeholder name)
-    void Add(DWORD dwNetId, char cGun);         // 0x495c20
+    void AddEntry(DWORD dwNetId, char cGun);    // 0x495c20
 
     DWORD m_dwCount;                    // +0x000
     DWORD m_adwNetIds[HITLOG_MAX];      // +0x004
@@ -319,11 +324,11 @@ public:
     void SetCorrection(SCorrection sCorrection);    // 0x48d410 (placeholder name)
     void Start(SShake* psShake, float fStrength, float fRate, float fLimit);   // 0x4902e0
     // moves a ship's flight state on by the ping (placeholder name)
-    void Update48fba0(struct SShipState* psState);  // 0x48fba0 (placeholder names)
-    void Update48fef0(struct SShipState* psState);  // 0x48fef0
-    void Fn48f2f0(struct SShipState* psState, float fTime);     // 0x48f2f0
+    void UpdateAxes(struct SShipState* psState);                               // 0x48fba0 (placeholder names)
+    void UpdateServerAxes(struct SShipState* psState);     // 0x48fef0
+    void Advance(struct SShipState* psState, float fTime); // 0x48f2f0
     static void FixAxes(struct SShipState* psState);       // 0x490560 (placeholder names)
-    static void FixAxes094(struct SShipState* psState);    // 0x4907d0
+    static void FixServerAxes(struct SShipState* psState); // 0x4907d0
     float Aim(struct SShipState* psFrom, struct SShipState* psTo);     // 0x490530 (placeholder name)
     void ProcessKinetics(struct SShipState* psState, float fPing, bool bMode, float fDist);   // 0x48d430
 
@@ -338,22 +343,23 @@ public:
 typedef char CheckFlightEngine[sizeof(CFlightEngine) == 0x20 ? 1 : -1];
 extern CFlightEngine* g_pcFlightEngine;         // 0x5e34e0
 
-// How much of a ship's turning is left with its loaded missiles (ship +0x144).
+// How much of its acceleration and turning a ship keeps with its loaded missiles
+// (ship +0x144).
 // Placeholder.
-struct SShipUnk144
+struct SFlightScale
 {
-    SShipUnk144();                                  // 0x4c1100
+    SFlightScale();                                 // 0x4c1100
     void Reset();                                   // 0x4c1120 (placeholder name)
     float Add(int iCount, int iArg, float fArg);    // 0x4c1170
     void Set(float fArg);                           // 0x4c1140
-    float Get() const { return m_f00; }
+    float Get() const { return m_fAccel; }
 
-    float m_f00;                                    // +0x00
-    float m_f04;                                    // +0x04
-    float m_fMax;                                   // +0x08 limits of m_f00
-    float m_fMin;                                   // +0x0c
-    float m_fMax04;                                 // +0x10 limits of m_f04
-    float m_fMin04;                                 // +0x14
+    float m_fAccel;                                 // +0x00
+    float m_fTurn;                                  // +0x04
+    float m_fMaxAccel;                              // +0x08 limits of m_fAccel
+    float m_fMinAccel;                              // +0x0c
+    float m_fMaxTurn;                               // +0x10 limits of m_fTurn
+    float m_fMinTurn;                               // +0x14
 };
 
 // The ship's flight state (+0x04). The scene queues its address.
@@ -374,12 +380,12 @@ struct SShipState
         m_vDir.x = fDirX;
         m_vDir.y = fDirY;
         m_vDir.z = fDirZ;
-        m_vUnk07c.x = fRightX;
-        m_vUnk07c.y = fRightY;
-        m_vUnk07c.z = fRightZ;
-        m_vUnk088.x = fDirX;
-        m_vUnk088.y = fDirY;
-        m_vUnk088.z = fDirZ;
+        m_vServerRight.x = fRightX;
+        m_vServerRight.y = fRightY;
+        m_vServerRight.z = fRightZ;
+        m_vServerDir.x = fDirX;
+        m_vServerDir.y = fDirY;
+        m_vServerDir.z = fDirZ;
     }
     // the same with the nose first (placeholder names)
     void SetDirRight(float fDirX, float fDirY, float fDirZ, float fRightX, float fRightY, float fRightZ)
@@ -390,36 +396,36 @@ struct SShipState
         m_vDir.x = fDirX;
         m_vDir.y = fDirY;
         m_vDir.z = fDirZ;
-        m_vUnk07c.x = fRightX;
-        m_vUnk07c.y = fRightY;
-        m_vUnk07c.z = fRightZ;
-        m_vUnk088.x = fDirX;
-        m_vUnk088.y = fDirY;
-        m_vUnk088.z = fDirZ;
+        m_vServerRight.x = fRightX;
+        m_vServerRight.y = fRightY;
+        m_vServerRight.z = fRightZ;
+        m_vServerDir.x = fDirX;
+        m_vServerDir.y = fDirY;
+        m_vServerDir.z = fDirZ;
     }
     void SetRoll(float fZ, float fY, float fX)
     {
-        m_vUnk03c.x = fX;
-        m_vUnk03c.y = fY;
-        m_vUnk03c.z = fZ;
+        m_vTurnNow.x = fX;
+        m_vTurnNow.y = fY;
+        m_vTurnNow.z = fZ;
         m_fTurnZ = fZ;
         m_fTurnY = fY;
         m_fTurnX = fX;
     }
-    void SetUnk0e8(float fX, float fY, float fZ)
+    void SetWantVelocity(float fX, float fY, float fZ)
     {
-        m_vUnk0e8.x = fX;
-        m_vUnk0e8.y = fY;
-        m_vUnk0e8.z = fZ;
+        m_vWantVelocity.x = fX;
+        m_vWantVelocity.y = fY;
+        m_vWantVelocity.z = fZ;
     }
-    void SetUnk03c(float fX, float fY, float fZ)
+    void SetTurnNow(float fX, float fY, float fZ)
     {
-        m_vUnk03c.x = fX;
-        m_vUnk03c.y = fY;
-        m_vUnk03c.z = fZ;
+        m_vTurnNow.x = fX;
+        m_vTurnNow.y = fY;
+        m_vTurnNow.z = fZ;
     }
     const D3DVECTOR& GetPos() const { return m_vPos; }
-    const D3DVECTOR& GetVelocity() const { return m_vUnk054; }
+    const D3DVECTOR& GetVelocity() const { return m_vVelocity; }
     void StopTurn() { m_fTurnX = m_fTurnY = m_fTurnZ = 0.0f; }
     // turns at a rate in the units of GetTurnRate (placeholder names)
     void SetTurnRateX(float fRate)
@@ -442,7 +448,7 @@ struct SShipState
     }
     void StopRoll()
     {
-        SetUnk03c(0.0f, 0.0f, 0.0f);
+        SetTurnNow(0.0f, 0.0f, 0.0f);
         StopTurn();
     }
 
@@ -450,41 +456,41 @@ struct SShipState
     D3DVECTOR      m_vDir;              // ship +0x010 heading
     D3DVECTOR      m_vUp;               // ship +0x01c
     float          m_fSpeed;            // ship +0x028 compared with the docking speed limit
-    DWORD          m_dwUnk02c;          // ship +0x02c
-    D3DVECTOR      m_vPos;              // ship +0x030 position (CAoAGame::IsNearSelf)
-    D3DVECTOR      m_vUnk03c;           // ship +0x03c
+    DWORD          m_dwDirection;       // ship +0x02c 1 flying ahead, -1 backwards
+    D3DVECTOR      m_vPos;              // ship +0x030 position (CAOAWorld::IsNearSelf)
+    D3DVECTOR      m_vTurnNow;          // ship +0x03c follows m_fTurnX, Y and Z
     D3DVECTOR      m_vUnk048;           // ship +0x048
-    D3DVECTOR      m_vUnk054;           // ship +0x054 velocity (IsInWarningRange)
-    D3DVECTOR      m_vUnk060;           // ship +0x060
-    float          m_fUnk06c;           // ship +0x06c 1.0 at rest
-    D3DVECTOR      m_vUnk070;           // ship +0x070 set with m_vPos by SetPos
-    D3DVECTOR      m_vUnk07c;           // ship +0x07c m_vRight, m_vDir and m_aafAxis of a moment ago
-    D3DVECTOR      m_vUnk088;           // ship +0x088
-    float          m_aafUnk094[3][3];   // ship +0x094
+    D3DVECTOR      m_vVelocity;         // ship +0x054 (IsInWarningRange)
+    D3DVECTOR      m_vAccel;            // ship +0x060 a missile's push at the launch
+    float          m_fEnginePower;      // ship +0x06c what damage leaves of the engine (0.1 to 1)
+    D3DVECTOR      m_vServerPos;        // ship +0x070 m_vPos moves there; a warp gate's exit, a zone's size in x
+    D3DVECTOR      m_vServerRight;      // ship +0x07c the attitude that the server sent, m_aafAxis turns to it
+    D3DVECTOR      m_vServerDir;        // ship +0x088
+    float          m_aafServerAxis[3][3]; // ship +0x094
     float          m_aafAxis[3][3];     // ship +0x0b8 attitude: right, up and forward per world axis
     float          m_fTurnX;            // ship +0x0dc
     float          m_fTurnY;            // ship +0x0e0
     float          m_fTurnZ;            // ship +0x0e4
-    D3DVECTOR      m_vUnk0e8;           // ship +0x0e8 taken from the focus ship
+    D3DVECTOR      m_vWantVelocity;     // ship +0x0e8 that the pilot asks for
     DWORD          m_dwControls;        // ship +0x0f4
     DWORD          m_dwTime;            // ship +0x0f8
     bool           m_bUnk0fc;           // ship +0x0fc
     bool           m_bUnk0fd;           // ship +0x0fd
-    DWORD          m_dwUnk100;          // ship +0x100
-    DWORD          m_dwUnk104;          // ship +0x104
+    DWORD          m_dwPowerupType;     // ship +0x100 of a powerup; else 1 while CObjectAI turns the ship round
+    DWORD          m_dwCollisionEnd;    // ship +0x104 no steering until then
     bool           m_bUnk108;           // ship +0x108 cleared when the ship is activated
     BYTE           m_abUnk109[3];
     short          m_sThrottle;         // ship +0x10c
-    WORD           m_wUnk10e;
+    WORD           m_wAccel;            // ship +0x10e
     unsigned short m_usTurnRateZ;       // ship +0x110
-    unsigned short m_usTurnUnkZ;        // ship +0x112 set with Z (CAoAGame::SetSelfTurnRates)
+    unsigned short m_usTurnAccelZ;      // ship +0x112
     unsigned short m_usTurnRateY;       // ship +0x114
-    unsigned short m_usTurnUnkY;        // ship +0x116
+    unsigned short m_usTurnAccelY;      // ship +0x116
     unsigned short m_usTurnRateX;       // ship +0x118
-    unsigned short m_usTurnUnkX;        // ship +0x11a
+    unsigned short m_usTurnAccelX;      // ship +0x11a
     BYTE           m_abUnk11c[4];
     SShake         m_sShake;            // ship +0x120 hit shake
-    SShipUnk144    m_sUnk144;           // ship +0x144
+    SFlightScale   m_sFlightScale;     // ship +0x144
     BYTE           m_abUnk15c[0xc];
     DWORD          m_dwControlsEnd;     // ship +0x168 when m_dwControls is out of date (placeholder name)
 };
@@ -512,20 +518,20 @@ struct SShipUnk194
 // Extra data of a terrain object (CGameShip::SetTerrainExtraInfo). Placeholder.
 struct STerrainExtraInfo
 {
-    void SetUnk34(const D3DVECTOR& rvPos) { m_vUnk34 = rvPos; }
+    void SetGateExit(const D3DVECTOR& rvPos) { m_vGateExit = rvPos; }
 
     D3DVECTOR m_vPos;                   // +0x00
     D3DVECTOR m_vDir;                   // +0x0c
     D3DVECTOR m_vRight;                 // +0x18
     float     m_fSize;                  // +0x24 of a zone
-    DWORD     m_dwUnk28;                // +0x28 the type of a powerup zone
+    DWORD     m_dwPowerupType;          // +0x28 of a powerup zone
     int       m_iType;                  // +0x2c TERRAIN_*
     float     m_fDensity;               // +0x30 of a powerup zone, in percent
-    D3DVECTOR m_vUnk34;                 // +0x34 for a warp gate
+    D3DVECTOR m_vGateExit;              // +0x34 for a warp gate
     BYTE      m_abUnk40[0xc0];
 };
 
-// What a terrain object is (CGameShip::m_iUnk1d8; names from the objects made for them).
+// What a terrain object is (CGameShip::m_iTerrainType; names from the objects made for them).
 enum
 {
     TERRAIN_NONE            = 0,
@@ -542,19 +548,19 @@ enum
 };
 
 // A record copied into a ship at +0x328 (0x2c bytes). Placeholder.
-struct SShipGroup                       // what m_dwUnk320 points to
+struct SShipGroup                       // what m_dwGroup points to
 {
     BYTE  m_abUnk00[0x38];
     DWORD m_dwId;                       // +0x38
 };
-struct SShipUnk328
+struct SShipMission
 {
-    SShipUnk328()
+    SShipMission()
     {
         m_dwUnk00 = 0;
         m_dwUnk04 = 0;
         m_dwUnk08 = 0;
-        m_iUnk0c = -1;
+        m_iWaypoint = -1;
         m_pcMission = NULL;
         m_psGroup = NULL;
     }
@@ -562,40 +568,40 @@ struct SShipUnk328
     DWORD            m_dwUnk00;
     DWORD            m_dwUnk04;
     DWORD            m_dwUnk08;
-    int              m_iUnk0c;          // +0x0c the waypoint it flies to, -1 before the start
+    int              m_iWaypoint;               // +0x0c the waypoint it flies to, -1 before the start
     CVarArray<class CGameShip*> m_cNeighbours;  // +0x10 (placeholder name)
     class CMission*  m_pcMission;       // +0x24
     struct SMissionGroup* m_psGroup;    // +0x28 the ship's group in it
 };
 
-// A pointer-sized-count list that starts with room for 10 entries (0x10 bytes
-// each) and is built with the ship (+0x33c). Placeholder.
-struct SShipListEntry                   // a hit on a system that the server is told of
+// A hit on a system, told to the server or by it (placeholder names).
+struct SSystemDamage
 {
-    class CGameShip* m_pcObj;           // +0x00 (placeholder names)
+    class CGameShip* m_pcObj;           // +0x00
     unsigned short   m_usSystemId;      // +0x04
     float            m_fDeharm;         // +0x08
     float            m_fCracking;       // +0x0c
 };
-struct SShipEntryList
+// A list of them that starts with room for 10 (placeholder name).
+struct SSystemDamageList
 {
-    SShipEntryList()
+    SSystemDamageList()
     {
         m_pList = NULL;
         m_uCount = 0;
         m_uAlloc = 10;
-        m_pList = new SShipListEntry[m_uAlloc];
+        m_pList = new SSystemDamage[m_uAlloc];
     }
-    ~SShipEntryList() { delete [] m_pList; }
+    ~SSystemDamageList() { delete [] m_pList; }
     // put rsEntry in front of entry uIndex; the list grows by half when full
-    void Insert(unsigned int uIndex, const SShipListEntry& rsEntry)
+    void Insert(unsigned int uIndex, const SSystemDamage& rsEntry)
     {
         if (m_uCount >= m_uAlloc)
         {
-            SShipListEntry* psOld = m_pList;
+            SSystemDamage* psOld = m_pList;
             m_uAlloc += m_uAlloc >> 1;
-            m_pList = new SShipListEntry[m_uAlloc];
-            memcpy(m_pList, psOld, m_uCount * sizeof(SShipListEntry));
+            m_pList = new SSystemDamage[m_uAlloc];
+            memcpy(m_pList, psOld, m_uCount * sizeof(SSystemDamage));
             delete [] psOld;
         }
         if (uIndex >= m_uCount)
@@ -609,11 +615,11 @@ struct SShipEntryList
         }
         m_uCount++;
     }
-    void Add(const SShipListEntry& rsEntry) { Insert(m_uCount, rsEntry); }
+    void Add(const SSystemDamage& rsEntry) { Insert(m_uCount, rsEntry); }
 
     unsigned int    m_uCount;           // +0x00
     unsigned int    m_uAlloc;           // +0x04
-    SShipListEntry* m_pList;            // +0x08
+    SSystemDamage* m_pList;             // +0x08
 };
 
 // A ship in the game's tables (0x348 bytes). Placeholder names.
@@ -623,30 +629,29 @@ class CGameShip
 public:
     CGameShip();                        // 0x49c920
     virtual ~CGameShip();               // slot 0, 0x49cca0
-    virtual void Unknown1();            // slot 1, 0x49daf0 back to an empty slot
-    virtual void Unknown2();            // slot 2, 0x49dd20 activate
-    virtual bool Unknown3();            // slot 3, true for a self ship
+    virtual void Reset();               // slot 1, 0x49daf0 back to an empty slot of the table
+    virtual void Activate();            // slot 2, 0x49dd20
+    virtual bool IsPlayer();            // slot 3, true for a CPlayer
     // The station disables its message list and chat edit when this is false.
     virtual bool IsChatEnabled();       // slot 4
-    virtual void Unknown5();            // slot 5, 0x49f030 predict the flight state
-    virtual void Unknown6() {}          // slot 6, 0x403850 empty
+    virtual void PredictState();        // slot 5, 0x49f030 predict the flight state
+    virtual void UpdateWatching() {}          // slot 6, 0x403850 empty
 
-    void Fn49d070(DWORD dwArg);         // 0x49d070
+    void UpdateTimers(DWORD dwArg);     // 0x49d070
     void SetChaseTarget(bool bOn);      // 0x49ce10 (placeholder name)
-    // log text: "CObject::SetTerrainType"
     void SetTerrainType(int iType);     // 0x49ce30
-    void ToggleUnk198();                // 0x49e850
-    void FreeUnk328();                  // 0x49e870
-    class CAutoPilot* GetUnk31c();           // 0x49e8d0
-    DWORD GetUnk2c4Left();              // 0x49e940 time since +0x2c4, 0 when unset
+    void ToggleSequentialFire();        // 0x49e850
+    void FreeMission();                 // 0x49e870
+    class CAutoPilot* GetAutoPilot();   // 0x49e8d0
+    DWORD GetLifeLeft();                // 0x49e940 0 when it has no end
     int GetShields();                   // 0x49e960
     signed char GetDamageLevel();       // 0x49e970 (name from its log text)
-    float GetUnk20c();                  // 0x49ea10
-    float GetUnk210();                  // 0x49ea50
-    void SetUnk2c4(DWORD dwTime);       // 0x49eab0 0 clears it, else now + dwTime
-    void SetUnk2a4(const char* pcStr2b0, const char* pcStr2a4);     // 0x49eae0
-    void SetUnk320(DWORD dwArg1, DWORD dwArg2);     // 0x49eca0
-    void SetUnk328(const SShipUnk328* psData);      // 0x49ecc0
+    float GetECM();                     // 0x49ea10
+    float GetECCM();                    // 0x49ea50
+    void SetLifeTime(DWORD dwTime);     // 0x49eab0 0 clears it, else now + dwTime
+    void SetVesselNames(const char* pcVessel, const char* pcDatabase); // 0x49eae0
+    void SetGroup(DWORD dwArg1, DWORD dwArg2);      // 0x49eca0
+    void SetMission(const SShipMission* psData);    // 0x49ecc0
     // log text: "CObject::ChangeGfxObj" (pcName NULL: the systems' own)
     bool ChangeGfxObj(const char* pcName);          // 0x49dd80
     // log text: "::DoMissileImpact"; this missile hits pcObj
@@ -654,20 +659,19 @@ public:
     void Refill();                      // 0x49e060 everything back to full (placeholder name)
     // log text: "CObject::DoSimpleDamage"; true when m_fShield ran out
     bool DoSimpleDamage(float fDamage); // 0x49e490
-    void Fn49eba0();                    // 0x49eba0
-    void Fn49f1f0();                    // 0x49f1f0 the own ship's part of Update
+    void ComputeEW();                   // 0x49eba0
+    void UpdateSelf();                  // 0x49f1f0 the own ship's part of Update
     void TriggerPCGunshots();           // 0x49d180 (name from its log text)
     void TriggerGunshots();             // 0x49d5e0 the same for the other ships
     void SetWindowSlot(int iSlot);      // 0x49ee20 the reverse of SetWindowMode
-    void AllocUnk178(unsigned int uCount);          // 0x49ef60 zeroed
-    // log text: "SetTerrainExtraInfo"
+    void AllocLoadTimes(unsigned int uCount); // 0x49ef60 zeroed
     void SetTerrainExtraInfo(const STerrainExtraInfo* psT);  // 0x49efc0
 
     void Update(DWORD dwFrameTime);     // 0x49cea0
     void Update2(DWORD dwNow);          // 0x49d910
-    void Project(CGameSelf* pcViewer, CDx7Api::SView* pView, bool bSelf);  // 0x49e180
-    void Fn49eea0(CTeam* pcSelfTeam);   // 0x49eea0 after a team change
-    void Fn49f1a0(bool bArg);           // 0x49f1a0
+    void Project(CPlayer* pcViewer, CDx7Api::SView* pView, bool bSelf);  // 0x49e180
+    void SetModeByTeam(CTeam* pcSelfTeam); // 0x49eea0 after a team change
+    void SetEnabled(bool bArg);                     // 0x49f1a0
     void TakeDamage(float fDamage, float fScale);   // 0x49e1d0
     void SetAttacker(DWORD dwNetId);    // 0x49ea90
     int GetWindowSlot() const { return m_iWindowSlot; }
@@ -681,9 +685,9 @@ public:
     float GetMaxShield() const { return m_fMaxShield; }
     int GetOwnTeamSlot() const { return m_iOwnTeamSlot; }
     int GetOtherTeamSlot() const { return m_iOtherTeamSlot; }
-    int GetUnk1d8() const { return m_iUnk1d8; }
-    void SetUnk1ec(bool b) { m_bUnk1ec = b; }
-    void SetUnk1b4(int i) { m_iUnk1b4 = i; }
+    int GetTerrainType() const { return m_iTerrainType; }
+    void SetTerrain(bool b) { m_bTerrain = b; }
+    void SetBlipType(int i) { m_iBlipType = i; }
     void SetOwnTeamSlot(int iSlot) { m_iOwnTeamSlot = iSlot; }
     void SetOtherTeamSlot(int iSlot) { m_iOtherTeamSlot = iSlot; }
     CGameShip* GetNext() const { return m_pNext; }
@@ -691,68 +695,68 @@ public:
     const char* GetName() const { return m_szName; }
     DWORD GetNetId() const { return m_dwNetId; }
     CTeam* GetTeam() const { return m_pTeam; }
-    CObjectSystems* GetSystems() const { return m_pcSystems; }
-    DWORD GetUnk2c8() const { return m_dwUnk2c8; }
-    SShipUnk328* GetUnk328() const { return m_psUnk328; }
-    bool IsUnk222() const { return m_bUnk222; }
-    bool IsUnk2d9() const { return m_bUnk2d9; }
-    bool IsUnk2d5() const { return m_bUnk2d5; }
+    CSceneObj* GetSceneObj() const { return m_pcSceneObj; }
+    DWORD GetKiller() const { return m_dwKiller; }
+    SShipMission* GetMission() const { return m_psMission; }
+    bool IsClipping() const { return m_bClipping; }
+    bool IsSolid() const { return m_bSolid; }
+    bool IsEnabled() const { return m_bEnabled; }
     bool IsChaseTarget() const { return m_bChaseTarget; }
-    CGameSelf* GetOwner() const { return m_pcOwner; }
+    CPlayer* GetOwner() const { return m_pcOwner; }
 
     SShipState      m_sState;           // +0x004 copied whole to a missile (0x168 bytes)
     DWORD           m_dwLastAttacker;   // +0x16c net ID of the last ship that hit it
     DWORD           m_dwLastHitTime;    // +0x170 frame time of the last hit
     DWORD           m_dwNetId;          // +0x174 bit 31 set for the game's own ships
-    DWORD*          m_pdwUnk178;        // +0x178 (AllocUnk178)
+    DWORD*          m_pdwLoadTimes;     // +0x178 per self ship, when it was last sent there (AllocLoadTimes)
     CGameShip*      m_pNext;            // +0x17c next in the game's ship list
     CGameShip*      m_pUnk180;          // +0x180
     bool            m_bChaseTarget;     // +0x184 the camera follows m_pTarget
-    bool            m_bUnk185;          // +0x185 set by CAoAGame::SetObjectFlag185
+    bool            m_bHeldInZone;      // +0x185 put back into the nearest safe zone when it leaves (SetHeldInZone)
     BYTE            m_abUnk186[2];
-    CObjectSystems* m_pcSystems;        // +0x188
+    CSceneObj* m_pcSceneObj;            // +0x188
     DWORD           m_dwUnk18c;         // +0x18c
     CGfxObj* m_pLabel;           // +0x190
     SShipUnk194*    m_psUnk194;         // +0x194
-    BYTE            m_bUnk198;          // +0x198
-    bool            m_bUnk199;          // +0x199
+    BYTE            m_bSequentialFire;  // +0x198 the coolest gun fires, not all of them
+    bool            m_bFiring;          // +0x199 the trigger was held in the last frame
     BYTE            m_abUnk19a[2];
     CStr            m_cSquadName;       // +0x19c
-    DWORD           m_dwUnk1a8;         // +0x1a8
+    DWORD           m_dwNextRepair;     // +0x1a8 when a docked ship is repaired next
     int             m_iWindowSlot;      // +0x1ac 0-5, from m_iWindowMode by SetWindowMode
     int             m_iWindowMode;      // +0x1b0
-    int             m_iUnk1b4;          // +0x1b4
-    bool            m_bUnk1b8;          // +0x1b8 hits on it are logged
+    int             m_iBlipType;          // +0x1b4
+    bool            m_bLogHits;           // +0x1b8 hits on it are logged
     bool            m_bInWarningRange;  // +0x1b9 reported to the warning indicator this frame
     BYTE            m_abUnk1ba[2];      // +0x1ba
-    DWORD           m_dwUnk1bc;         // +0x1bc
-    int             m_iUnk1c0;          // +0x1c0 -1 for a dock or resupply center that is open
-    int GetUnk1c4() const { return m_iUnk1c4; }
+    DWORD           m_dwFrameTime;      // +0x1bc
+    int             m_iDormant;         // +0x1c0 ms until it wakes, -1 awake, 0 for good
+    int GetCarryTime() const { return m_iCarryTime; }
     DWORD GetPingTime() const { return m_dwPing; }
     DWORD GetFps() const { return m_dwFps; }
     CGameShip* GetFlag() const { return m_pcFlag; }
-    int             m_iUnk1c4;          // +0x1c4
+    int             m_iCarryTime;       // +0x1c4 ms that it may still carry its flag
     int             m_iUnk1c8;          // +0x1c8
     float           m_fShield;          // +0x1cc (SetShieldPercent)
     float           m_fMaxShield;       // +0x1d0 the highest m_fShield so far
-    bool            m_bUnk1d4;          // +0x1d4 set from the vessel class by CAoAGame::ApplyObjectVessel
-    bool            m_bUnk1d5;          // +0x1d5 set for the self ships
+    bool            m_bSimpleDamage;    // +0x1d4 one shield value, no systems (DoSimpleDamage)
+    bool            m_bPlayer;          // +0x1d5 set by CPlayer
     BYTE            m_abUnk1d6[2];
-    int             m_iUnk1d8;          // +0x1d8 states 8-10 ignore gunshots
-    bool            m_bUnk1dc;          // +0x1dc
+    int             m_iTerrainType;     // +0x1d8 TERRAIN_*
+    bool            m_bZone;            // +0x1dc
     BYTE            m_abUnk1dd[3];
-    DWORD           m_dwUnk1e0;         // +0x1e0
+    DWORD           m_dwDeathType;      // +0x1e0 as in the terrain file: 3 for turrets, 4 for the lasting ones
     CTeam*          m_pTeam;            // +0x1e4 the team the ship is on
     CGameShip*      m_pcParent;         // +0x1e8 the terrain object it belongs to (placeholder name)
-    bool            m_bUnk1ec;          // +0x1ec no hit shake or damage scaling
-    bool            m_bUnk1ed;          // +0x1ed always labelled
-    bool            m_bUnk1ee;          // +0x1ee
+    bool            m_bTerrain;         // +0x1ec no hit shake or damage scaling
+    bool            m_bMissile;         // +0x1ed
+    bool            m_bHidden;          // +0x1ee no trail, no explosion, no target
     bool            m_bDead;            // +0x1ef
-    bool            m_bUnk1f0;          // +0x1f0
+    bool            m_bPowerup;         // +0x1f0
     char            m_cPowerUp;         // +0x1f1 its type
     BYTE            m_abUnk1f2[2];
     long            m_lMaxPowerUps;     // +0x1f4 powerups that fit in its zone
-    bool            m_bUnk1f8;          // +0x1f8 its own shots can hit it
+    bool            m_bHitBySelf;       // +0x1f8 its own shots can hit it
     BYTE            m_abUnk1f9[3];      // +0x1f9
     DWORD           m_dwPing;           // +0x1fc
     DWORD           m_dwFps;            // +0x200
@@ -760,33 +764,33 @@ public:
     signed char     m_cDamageLevel;     // +0x208 percent, as the server reports it
     bool            m_bDamageAlarm;     // +0x209 shields are below m_fDamageAlarm
     BYTE            m_abUnk20a[2];
-    float           m_fUnk20c;          // +0x20c used when m_bUnk214 is set
-    float           m_fUnk210;          // +0x210 used when m_bUnk215 is set
-    bool            m_bUnk214;          // +0x214
-    bool            m_bUnk215;          // +0x215
+    float           m_fECM;             // +0x20c from the server, used when m_bHasECM is set
+    float           m_fECCM;            // +0x210 the same with m_bHasECCM
+    bool            m_bHasECM;          // +0x214
+    bool            m_bHasECCM;         // +0x215
     BYTE            m_abUnk216[2];
-    float           m_fUnk218;          // +0x218 negative values reduce damage taken (1% per point)
-    float           m_fUnk21c;          // +0x21c
+    float           m_fDamageMod;       // +0x218 negative values reduce damage taken (1% per point)
+    float           m_fECMShift;        // +0x21c what its ECM takes off the own ship's lock
     bool            m_bInvulnerable;    // +0x220
-    bool            m_bUnk221;          // +0x221
-    bool            m_bUnk222;          // +0x222
-    bool            m_bUnk223;          // +0x223
+    bool            m_bImmobile;        // +0x221 the chat command nomove
+    bool            m_bClipping;        // +0x222 the chat command clip: no collisions
+    bool            m_bActive;          // +0x223 the slot of the table is in use
     char            m_szName[0x40];     // +0x224 (logged by the gunshot code)
     char            m_szUpperName[0x40];    // +0x264 the name in upper case
-    CStr            m_cUnk2a4;          // +0x2a4
-    CStr            m_cUnk2b0;          // +0x2b0
-    CGameSelf*      m_pcUnk2bc;         // +0x2bc the self ship it is after (CAoAGame::PlayLockWarning)
-    CGameSelf*      m_pcOwner;          // +0x2c0 the self ship that launched it
-    DWORD           m_dwUnk2c4;         // +0x2c4 a time (SetUnk2c4)
-    DWORD           m_dwUnk2c8;         // +0x2c8
-    DWORD           m_dwUnk2cc;         // +0x2cc when m_dwUnk2c8 was set
+    CStr            m_cDatabaseName;        // +0x2a4 of its vessel (SetVesselNames)
+    CStr            m_cVesselName;          // +0x2b0
+    CPlayer*      m_pcTargetShip;     // +0x2bc the self ship it is after (CAOAWorld::PlayLockWarning)
+    CPlayer*      m_pcOwner;          // +0x2c0 the self ship that launched it
+    DWORD           m_dwLifeEnd;      // +0x2c4 when it dies by itself, 0 never (SetLifeTime)
+    DWORD           m_dwKiller;       // +0x2c8 net ID of the last attacker (SetAttacker)
+    DWORD           m_dwKillerTime;     // +0x2cc
     BYTE            m_abUnk2d0[4];
     bool            m_bUnk2d4;          // +0x2d4
-    bool            m_bUnk2d5;          // +0x2d5
+    bool            m_bEnabled;         // +0x2d5 seen and hit; off while a taken powerup moves
     bool            m_bInSafeZone;      // +0x2d6
     bool            m_bInRadiationZone; // +0x2d7
     bool            m_bInHeatZone;      // +0x2d8
-    bool            m_bUnk2d9;          // +0x2d9
+    bool            m_bSolid;           // +0x2d9 takes part in collisions
     BYTE            m_abUnk2da[2];
     CGameShip*      m_pcLastFlag;       // +0x2dc the flag it ran into last
     DWORD           m_dwFlagTime;       // +0x2e0 until when that flag does not count again
@@ -795,35 +799,35 @@ public:
     STerrainExtraInfo* m_psTerrainExtra;    // +0x2e8
     class CObjectAI* m_pcAI;             // +0x2ec
     DWORD           m_dwUnk2f0;         // +0x2f0
-    bool            m_bUnk2f4;          // +0x2f4
+    bool            m_bAITarget;        // +0x2f4 the AI ships attack it like a player
     BYTE            m_abUnk2f5[3];
     float           m_fDamageAlarm;     // +0x2f8 server param DAMAGEALARMPERCENTLEVEL / 100
     int             m_iOwnTeamSlot;     // +0x2fc window slot while on the own ship's team
     int             m_iOtherTeamSlot;   // +0x300 window slot while on another team
-    bool            m_bUnk304;          // +0x304 takes part in team attitudes
+    bool            m_bFollowsTeam;     // +0x304 its window mode depends on its team (SetModeByTeam)
     BYTE            m_abUnk305[3];
     float           m_fBounty;          // +0x308
-    bool            m_bUnk30c;          // +0x30c
+    bool            m_bReportKill;      // +0x30c the server is told when its shield runs out
     bool            m_bSelfNear;        // +0x30d another self ship is within range
-    bool            m_bUnk30e;          // +0x30e
-    bool            m_bPrivMode;        // +0x30f set by CAoAGame::ProcessEnterPrivMode
-    bool            m_bUnk310;          // +0x310
+    bool            m_bKeepInSafeZone;  // +0x30e does not die when its owner enters a safe zone
+    bool            m_bPrivMode;        // +0x30f set by CAOAWorld::ProcessEnterPrivMode
+    bool            m_bSnapToServer;    // +0x310 jumps to the server's position
     bool            m_bUnk311;          // +0x311
-    bool            m_bDocked;          // +0x312 cleared by CAoAGame::UnDockObject
+    bool            m_bDocked;          // +0x312 cleared by CAOAWorld::UnDockObject
     BYTE            m_abUnk313[1];
     CGameShip*      m_pcFlag;           // +0x314 the flag it carries (placeholder name)
-    int             m_iUnk318;          // +0x318 ms until m_bUnk2d5 is set
-    class CAutoPilot*    m_pcUnk31c;         // +0x31c (GetUnk31c)
-    DWORD           m_dwUnk320;         // +0x320
+    int             m_iReturnTime;      // +0x318 ms until m_bEnabled is set again
+    class CAutoPilot*    m_pcAutoPilot; // +0x31c (GetAutoPilot)
+    DWORD           m_dwGroup;          // +0x320 its SShipGroup
     DWORD           m_dwUnk324;         // +0x324
-    SShipUnk328*    m_psUnk328;         // +0x328
+    SShipMission*    m_psMission;       // +0x328
     bool            m_bNearNotified;    // +0x32c "Near Dock"/"Near Resupply" shown
     bool            m_bUnk32d;          // +0x32d
     BYTE            m_abUnk32e[2];
     float           m_fSpacing;         // +0x330 distances in its formation (placeholder names)
     int             m_iFormation;       // +0x334
     int             m_iFormationSlot;   // +0x338
-    SShipEntryList  m_cUnk33c;          // +0x33c
+    SSystemDamageList  m_cSystemHits;   // +0x33c told to the server
 };
 
 // A player record as the server sends it: a 4-byte header, then the player.
@@ -833,13 +837,13 @@ struct SPlayerInfoMsg
     CGamePlayer m_cPlayer;              // +0x04
 };
 
-// The last few values given to a self ship (+0x36c), to see each only once.
-// Placeholder.
-class CSelfUnk36c
+// The ids of the last few packets that a peer sent again (+0x36c), to handle each only
+// once. Placeholder names.
+class CRecentIds
 {
 public:
-    CSelfUnk36c(unsigned int uMax);     // 0x4c3410
-    ~CSelfUnk36c();                     // 0x495f00
+    CRecentIds(unsigned int uMax);      // 0x4c3410
+    ~CRecentIds();                      // 0x495f00
     void Reset();                       // 0x4c3450 (placeholder name)
     bool Add(DWORD dwValue);            // 0x4c3470 false when it is there already
 
@@ -851,16 +855,16 @@ public:
 // The local player's ships (0x398 bytes): a ship plus its network peer and
 // player record. The game reaches the first one as GetSelf().
 // VTABLE: AOA_2_8_0 0x59d3c0
-class CGameSelf : public CGameShip
+class CPlayer : public CGameShip
 {
 public:
-    CGameSelf();                        // 0x49f8b0
-    virtual ~CGameSelf();               // 0x49fa20
-    virtual void Unknown1();            // 0x49fc10
-    virtual void Unknown2();            // 0x49fb30
-    virtual bool Unknown3();            // 0x4dbbc0 (folded)
+    CPlayer();                        // 0x49f8b0
+    virtual ~CPlayer();               // 0x49fa20
+    virtual void Reset();             // 0x49fc10
+    virtual void Activate();          // 0x49fb30
+    virtual bool IsPlayer() { return true; }    // 0x4dbbc0 (folded)
     virtual bool IsChatEnabled();       // 0x49ffb0
-    virtual void Unknown6();            // 0x448020 (folded)
+    virtual void UpdateWatching();      // 0x448020 (folded)
     CGameNet* GetPeer() { return m_pNet; }
     CGamePlayer* GetPlayer() { return m_pPlayer; }
     // Logs "CPlayer::SetPlayerInfo" and stores a copy as m_pPlayer.
@@ -883,16 +887,16 @@ public:
     bool         m_bUnk367;             // +0x367
     bool         m_bPlayerInfoSet;      // +0x368 cleared while SetPlayerInfo runs (placeholder)
     BYTE         m_abUnk369[3];
-    CSelfUnk36c* m_pcUnk36c;            // +0x36c
+    CRecentIds* m_pcRetryIds;           // +0x36c ids of the repeated packets that came already
     CStr         m_cVersion;            // +0x370 client version, "%03d%03d%03d"
     DWORD        m_dwActiveSquad;       // +0x37c
     DWORD*       m_pdwSquads;           // +0x380 (SetSquadList)
     unsigned int m_uSquads;             // +0x384
     DWORD        m_dwUnk388;            // +0x388
-    bool         m_bUnk38c;             // +0x38c
+    bool         m_bRetries;            // +0x38c packets are sent again until they are confirmed
     BYTE         m_abUnk38d[3];
-    void*        m_pvUnk390;            // +0x390
-    bool         m_bUnk394;             // +0x394 cleared on docking
+    void*        m_pvCustomVessel;      // +0x390 an SSelfShipData for the next refit
+    bool         m_bRefitted;           // +0x394 m_pvCustomVessel was put on at this dock
     BYTE         m_abUnk395[3];
 };
 
@@ -950,21 +954,18 @@ struct STerrainKinetics                 // 0x34 bytes
 
 class CGfxItemBase;
 
-// The terrain objects (+0xddc50). Its log texts call it CTerrainObjectHandler.
-class CGameShipList
+// The terrain objects (+0xddc50).
+class CTerrainObjectHandler
 {
 public:
-    CGameShipList();                    // 0x4984b0
-    ~CGameShipList();                   // 0x498510
+    CTerrainObjectHandler();                    // 0x4984b0
+    ~CTerrainObjectHandler();                   // 0x498510
     void Clear();                       // 0x498520 (placeholder name)
-    // log text: "CreateTerrainFromGfxInfo"
-    void SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix);  // 0x498630
-    // log text: "::ReadInTerrain"
-    void ReadTerrain(const char* pcFile);       // 0x499030
-    // log text: "::WriteOutTerrain"
-    void WriteTerrain(const char* pcFile);      // 0x499490
-    // log text: "::AddTerrainObject"; bSave writes them all to temp.trn after it
-    CGameShip* AddObject(const char* pcDatabase, const char* pcName, STerrainExtraInfo* psInfo, bool bSave);    // 0x499a50
+    void CreateTerrainFromGfxInfo(CGfxItemBase* pcGfx, const CMatrix* pcMatrix);  // 0x498630
+    void ReadInTerrain(const char* pcFile);     // 0x499030
+    void WriteOutTerrain(const char* pcFile);   // 0x499490
+    // bSave writes them all to temp.trn after it
+    CGameShip* AddTerrainObject(const char* pcDatabase, const char* pcName, STerrainExtraInfo* psInfo, bool bSave);  // 0x499a50
     // the same, placed as psState (placeholder name)
     CGameShip* AddObjectAt(const char* pcDatabase, const char* pcName, SShipState* psState, int iType, bool bSave);  // 0x49a100
     // These change the object at a place (placeholder names).
@@ -977,8 +978,8 @@ public:
     CGameShip* FindTerrain(SShipState* psState);    // 0x49aaa0
     CGameShip* GetLast();               // 0x49a990
     CGameShip* Add(const char* pcName); // 0x49a9b0 (placeholder name)
-    void Fn49a250();                    // 0x49a250 turns the turrets of the groups on or off
-    void Fn49a690(const BYTE* pbMsg);   // 0x49a690 log name SetKineticsByPacket (a client comm message)
+    void UpdateTurretGroups();          // 0x49a250 turns the turrets of the groups on or off
+    void SetKineticsByPacket(const BYTE* pbMsg);  // 0x49a690 (a client comm message)
     void BuildGroups();                 // 0x49a7c0 (placeholder name)
     void AddArenaObjects();             // 0x49ac30 the terrain's gates, docks and cubes (placeholder name)
 
@@ -1001,24 +1002,24 @@ public:
     bool IsUnk18() const { return m_bUnk18; }
 
     CGameShip* m_pFirst;                // +0x00
-    bool       m_bOffline;              // +0x04 set by CAoAGame::GetObject
-    bool       m_bUnk05;                // +0x05
+    bool       m_bOffline;              // +0x04 set by CAOAWorld::GetObject
+    bool       m_bAllowOnline;          // +0x05
     DWORD      m_dwNextId;              // +0x08 NETID_LIST to start (placeholder name)
     STerrainGroup* m_psGroups;          // +0x0c
     float      m_fFlagPercent;          // +0x10 server param "FLAGPERCENTONTEAM"
     long       m_lObjectTeamStart;      // +0x14 server param "OBJECTTEAMSTARTAT"
     bool       m_bUnk18;                // +0x18
-    bool       m_bUnk19;                // +0x19
+    bool       m_bLoadReported;         // +0x19
 };
 
-struct SGameIdList;                     // the terrain's zones (+0xddc80; ZoneHandler.hpp)
+struct CAOAZoneHandler;                     // the terrain's zones (+0xddc80; ZoneHandler.hpp)
 
 // The arena the game is in (+0xddc9c). Placeholder.
-class CArenaInfo
+class CAOATarget
 {
 public:
-    CArenaInfo(BYTE ucWindows);                 // 0x4a1fc0
-    ~CArenaInfo();                              // 0x4a2290
+    CAOATarget(BYTE ucWindows);                 // 0x4a1fc0
+    ~CAOATarget();                              // 0x4a2290
     CGameShip* GetEntry(BYTE ucWindow);         // 0x4a2390
     // whether pcShip can be shown in a target window of mode iWindowMode (0: any)
     bool  IsTargetable(CGameShip* pcShip, int iWindowMode); // 0x4a3430
@@ -1049,7 +1050,7 @@ public:
     void SetWindowFlag(char cOn, BYTE ucWindow);         // 0x4a3260
     void SetSlotTarget(BYTE ucSlot, BYTE ucWindow);      // 0x4a2f30
     // show pcShip in a window (0xff: the current one)
-    void SetTarget(CGameShip* pcShip, BYTE ucWindow);    // 0x4a32d0
+    void SetTarget(CGameShip* pcObj, BYTE ucWindow);     // 0x4a32d0
     void SetWindowShip(BYTE ucWindow, int iMode, DWORD dwNetId);   // 0x4a36a0 (placeholder name)
     DWORD FindTarget(int iMode);                         // 0x4a3850 (placeholder name)
     // give every window a default target, then read the lock tuning values
@@ -1069,9 +1070,9 @@ public:
     float* m_pfWindowLock;              // +0x18 lock level of each target window
     BYTE* m_pbWindowFlag;               // +0x1c per-window on/off flag
     DWORD* m_pdwModeTarget;             // +0x20 the last target of each window mode
-    BYTE  m_ucUnk24;                    // +0x24 clamped to 4
+    BYTE  m_ucContext;                  // +0x24 clamped to 4
     BYTE  m_abUnk25[3];
-    DWORD m_adwUnk28[41];               // +0x28 indexed (m_ucUnk24+1)*(slot+1)
+    DWORD m_adwSlotTarget[41];          // +0x28 indexed (m_ucContext+1)*(slot+1)
     CVarArray<class CTargetWindow*> m_cWindows; // +0xcc one per target window
     float m_fLockScale;                 // +0xe0 what a 100% lock is (FULLLOCKONLEVEL)
     float m_fEcmShiftLockDegrade;       // +0xe4 ECMSHIFTLOCKDEGRADEFACTOR
@@ -1081,27 +1082,27 @@ public:
     DWORD m_dwTableShip;                // +0xf4 the last table ship targeted
 };
 
-// New turn rates for the own ship (CAoAGame::SetSelfTurnRates). A pair with
+// New turn rates for the own ship (CAOAWorld::SetSelfTurnRates). A pair with
 // a zero first word is left alone. Placeholder names.
 struct STurnRates
 {
-    unsigned short m_usUnkX;            // +0x00
+    unsigned short m_usAccelX;          // +0x00
     unsigned short m_usRateX;           // +0x02
-    unsigned short m_usUnkY;            // +0x04
+    unsigned short m_usAccelY;          // +0x04
     unsigned short m_usRateY;           // +0x06
-    unsigned short m_usUnkZ;            // +0x08
+    unsigned short m_usAccelZ;          // +0x08
     unsigned short m_usRateZ;           // +0x0a
 };
 
-// Request handed to CAoAGame::ObjectToTeam (0x30 bytes, built on the stack).
+// Request handed to CAOAWorld::ObjectToTeam (0x30 bytes, built on the stack).
 struct SObjectTeam
 {
     DWORD m_dwObjectId;                 // +0x00 the ship's net id
     DWORD m_dwTeamTag;                  // +0x04
-    DWORD m_dwUnk08;                    // +0x08 never set by the builders
+    DWORD m_dwOwner;                    // +0x08 the team's owner; never set by the builders
     char  m_szTeam[0x20];               // +0x0c
     bool  m_bFound;                     // +0x2c cleared by ObjectToTeam
-    bool  m_bUnk2d;                     // +0x2d
+    bool  m_bEnabled;                   // +0x2d
     BYTE  m_abPad2e[2];
 
     void SetObject(DWORD dwObjectId) { m_dwObjectId = dwObjectId; }
@@ -1139,17 +1140,17 @@ public:
     BYTE       m_abUnk25[3];
     int        m_iShips;                // +0x28 how many ships are on it
     CTeam*     m_pcNext;                // +0x2c
-    CGameSelf* m_pcOwner;               // +0x30
-    CGameSelf* GetOwner() const { return m_pcOwner; }
+    CPlayer* m_pcOwner;               // +0x30
+    CPlayer* GetOwner() const { return m_pcOwner; }
     STeamMember* m_pcMembers;           // +0x34
 };
 
-// The game's team handler (+0xddb54, "m_pcteamHdlr"; its log text calls it CTeamHdlr).
-class CTeamList
+// The game's team handler (+0xddb54, "m_pcteamHdlr").
+class CTeamHdlr
 {
 public:
-    CTeamList();                        // 0x4c99b0
-    ~CTeamList();                       // 0x4c99c0
+    CTeamHdlr();                        // 0x4c99b0
+    ~CTeamHdlr();                       // 0x4c99c0
     CTeam* Find(const char* pcName);    // 0x4c9d20 by name
     CTeam* FindByTag(DWORD dwTag);      // 0x4c9d80
     // log text: "CTeamHdlr::ObjectToTeam3"
@@ -1157,7 +1158,7 @@ public:
     CTeam* Create(const char* pcName, DWORD dwTag);     // 0x4c9a30
     void   Remove(CGameShip* pcShip);   // 0x4c9b40 takes the ship off its team
     // log text: "CTeamHdlr::ObjectToTeam1"
-    CTeam* Add(CGameShip* pcShip, CTeam* pcTeam);       // 0x4c9bd0
+    CTeam* ObjectToTeam(CGameShip* pcShip, CTeam* pcTeam);  // 0x4c9bd0
 
     // Takes pcTeam off the list and deletes it (placeholder name).
     void Delete(CTeam* pcTeam)
@@ -1256,7 +1257,7 @@ public:
     void SetScenario(const char* pcName, CMission* pcMission);  // 0x4c3770
     const char* GetNameList();                          // 0x4c38d0
 
-    class CDataHdlr* m_pcDataHdlr;      // +0x00
+    class CDataHandler* m_pcDataHdlr;      // +0x00
     DWORD            m_dwUnk04;         // +0x04
     char*            m_pcNameList;      // +0x08 what GetNameList returns
     BYTE             m_abUnk0c[0x40];
@@ -1294,15 +1295,15 @@ struct SIgnoredName
 };
 
 // The players whose messages are not shown (+0xddc7c). Placeholder.
-class CIgnoreList
+class CIgnore
 {
 public:
-    CIgnoreList();                              // 0x4c49d0 (folded)
-    ~CIgnoreList();                             // 0x4956f0
-    void Add(const char* pcName);               // 0x495730 log name AddToIgnoreList
+    CIgnore();                              // 0x4c49d0 (folded)
+    ~CIgnore();                             // 0x4956f0
+    void AddToIgnoreList(const char* pcName);   // 0x495730
     void Remove(const char* pcName);            // 0x4957d0 (placeholder name)
-    void Load(const char* pcFile);              // 0x495860 log name ReadInIgnoreList
-    void Save(const char* pcFile);              // 0x495920 log name WriteOutIgnoreList
+    void ReadInIgnoreList(const char* pcFile);  // 0x495860
+    void WriteOutIgnoreList(const char* pcFile);  // 0x495920
     void Clear()
     {
         while (m_psFirst)
@@ -1364,7 +1365,6 @@ public:
     void RemoveAll();                           // 0x4c49e0 (placeholder name)
     void Add(CGameShip* pcSpawner, const char* pcName, const char* pcType, float fX,
              float fY, float fZ, DWORD dwInterval);   // 0x4c4a20 (placeholder name)
-    // log text: "CSpawnObjectHdlr::ClearSpawnedObject"
     void ClearSpawnedObject(CGameShip* pcShip); // 0x4c4c40
 
     SSpawner* Find(CGameShip* pcShip)
@@ -1393,7 +1393,7 @@ struct SLoadPlayer
     float       m_fY;                       // +0x1e8
     float       m_fZ;                       // +0x1ec
     bool        m_bHasPlayer;               // +0x1f0 m_cPlayer is filled in
-    BYTE        m_ucUnk1f1;                 // +0x1f1
+    BYTE        m_ucCustomConfig;                 // +0x1f1
 };
 
 // The packet that LoadObject takes (placeholder name).
@@ -1406,7 +1406,7 @@ struct SLoadObject
     char        m_szName[0x20];             // +0x40
     DWORD       m_dwNetId;                  // +0x60
     int         m_iTerrainType;             // +0x64
-    DWORD       m_dwTime;                   // +0x68 for CGameShip::SetUnk2c4
+    DWORD       m_dwTime;                   // +0x68 for CGameShip::SetLifeTime
     char        m_szTeam[0x20];             // +0x6c
     DWORD       m_dwTeamTag;                // +0x8c 0: gets a numbered team
     BYTE        m_ucOwnTeamSlot;            // +0x90
@@ -1414,21 +1414,21 @@ struct SLoadObject
     float       m_fX;                       // +0x92
     float       m_fY;                       // +0x96
     float       m_fZ;                       // +0x9a
-    D3DVECTOR   m_vUnk9e;                   // +0x9e for terrain type 7
+    D3DVECTOR   m_vGateExit;                // +0x9e for terrain type 7
     DWORD       m_dwOwnerId;                // +0xaa
-    DWORD       m_dwUnkae;                  // +0xae m_usTurnUnkX of some
+    DWORD       m_dwTurnAccelX;             // +0xae m_usTurnAccelX of some
     BYTE        m_abUnkb2[8];               // +0xb2
     bool        m_bTarget;                  // +0xba shown in the target window
 };
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-// Turns an object into a missile, as the server sends it (CAoAGame::ObjectToMissile).
+// Turns an object into a missile, as the server sends it (CAOAWorld::ObjectToMissile).
 struct SObjectMissile
 {
     enum { ceMaxNameSize = 0x20 };
 
-    float m_fUnk00;                         // +0x00 percent
+    float m_fLock;                          // +0x00 percent
     DWORD m_dwTarget;                       // +0x04
     DWORD m_dwOwner;                        // +0x08 the ship that fired it
     int   m_iCount;                         // +0x0c missiles in this launch
@@ -1447,30 +1447,30 @@ struct SShotStats
     short m_sDeaths;                        // +0x02
     long  m_lScore;                         // +0x04
     float m_fRating;                        // +0x08
-    DWORD m_dwShotsFired;                   // +0x0c CGamePlayer::m_dwUnk3c
-    DWORD m_dwShotsHit;                     // +0x10 CGamePlayer::m_dwUnk40
+    DWORD m_dwShotsFired;                   // +0x0c
+    DWORD m_dwShotsHit;                     // +0x10
     WORD  m_wUnk14;                         // +0x14
     DWORD m_dwUnk18;                        // +0x18
     DWORD m_dwUnk1c;                        // +0x1c
     bool  m_bValid;                         // +0x20
-    bool  m_bUnk21;                         // +0x21
+    bool  m_bFullStats;                         // +0x21 with the shots (UPDATE_STATS)
 };
 
 class CCrc                                  // only its name is known, from a log text
 {
 };
 
-// The scores (+0xddc8c; CScoreHdlr in its log text).
-class CDeathStats
+// The scores (+0xddc8c).
+class CScoreHdlr
 {
 public:
-    CDeathStats(float fRating1, float fRating2, float fRating3);    // 0x495cb0
-    ~CDeathStats();                                             // 0x495cf0
+    CScoreHdlr(float fRating1, float fRating2, float fRating3);    // 0x495cb0
+    ~CScoreHdlr();                                             // 0x495cf0
     WORD GetChecksum(CGamePlayer* psPlayer);                    // 0x495d10 (placeholder name)
-    void GetStats(CGamePlayer* psPlayer, SShotStats* psStats);  // 0x495d80 (placeholder name)
-    void SetStats(SShotStats sStats, CGamePlayer* psPlayer);    // 0x495e20 (placeholder name)
-    void ProcessDeathStats(CGameSelf* pcSelf, CGamePlayer* psPlayer);   // 0x495e70
-    void SetRatings(float fRating1, float fRating2, float fRating3);    // 0x495ea0 (placeholder name)
+    void GetStats(CGamePlayer* psPlayer, SShotStats* psStats);  // 0x495d80
+    void SetStats(SShotStats sStats, CGamePlayer* psPlayer);    // 0x495e20
+    void ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer);   // 0x495e70
+    void SetRatings(float fRating1, float fRating2, float fRating3);    // 0x495ea0
 
     CCrc*       m_pcCrc;                                        // +0x00 (its log text calls it so)
     float       m_afRating[3];                                  // +0x04 server params "RATINGCONSTANT_1" to 3
@@ -1485,7 +1485,7 @@ struct STurretGroupStatus
     char      m_szTeam[0x20];                   // +0xcc
 };
 
-// What CAoAGame::UpdateTimers hands CAIScriptHdlr::OnSecond (placeholder layout).
+// What CAOAWorld::UpdateTimers hands CAIScriptHdlr::OnSecond (placeholder layout).
 struct SAlliesTick
 {
     DWORD m_dwUnk00;                    // +0x00 always 0
@@ -1500,8 +1500,8 @@ struct SPlayerSquadTransfer
     DWORD m_dwSquad;                    // +0x08 the new squad (0 = none)
 };
 
-// Sets an object's m_bUnk185 (placeholder layout).
-struct SObjectFlag
+// Turns an object's m_bHeldInZone on or off (placeholder names).
+struct SHeldInZone
 {
     DWORD m_dwObjectId;                 // +0x00
     BYTE  m_bFlag;                      // +0x04
@@ -1510,46 +1510,19 @@ struct SObjectFlag
 // A squad leader change as the server sends it (placeholder layout).
 struct SNewSquadLeader
 {
-    DWORD m_dwSquad;                    // +0x00 compared with the player's m_dwUnk38
+    DWORD m_dwSquad;                    // +0x00 compared with the player's m_dwSquad
     DWORD m_dwOldLeader;                // +0x04
     DWORD m_dwNewLeader;                // +0x08
 };
 
-// A view the game forwards ship events to (assert text "pcGenView"). Slots 0-5
-// are not recovered; the bool arguments say whether the ship is the own one.
-class IGenView
-{
-public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void OnEvent1(CGameShip* pShip);                // slot 6
-    virtual void OnEvent2(CGameShip* pShip, bool bSelf);    // slot 7
-    virtual void OnEvent3(CGameShip* pShip);                // slot 8
-    virtual void OnEvent5(CGameShip* pShip);                // slot 9
-    virtual void OnEvent6(CGameShip* pShip, bool bSelf);    // slot 10
-    virtual void OnEvent4(CGameShip* pShip, bool bSelf);    // slot 11
-    virtual void OnEvent7(CGameShip* pShip);                // slot 12
-    virtual void OnEvent8(CGameShip* pShip, bool bSelf);    // slot 13
-    virtual void OnEvent9(CGameShip* pShip, bool bSelf);    // slot 14
-    virtual void OnEvent10(CGameShip* pShip, bool bSelf);   // slot 15
-    virtual void OnEvent12(CGameShip* pShip, bool bSelf);   // slot 16
-    virtual void OnEvent11(CGameShip* pShip, bool bSelf);   // slot 17
-    virtual void OnEvent13(CGameShip* pShip, bool bSelf);   // slot 18
-    virtual void OnEvent14();                               // slot 19
-};
-
-// A game parameter the server sets by name (CAoAGame::SetParam).
+// A game parameter the server sets by name (CAOAWorld::SetParam).
 struct SGameParam
 {
     char  m_acName[0x40];               // +0x00 lower-cased in place
     float m_fValue;                     // +0x40
 };
 
-// A self ship's vessel and what it carries (CAoAGame::SetSelfShip).
+// A self ship's vessel and what it carries (CAOAWorld::SetSelfShip).
 #pragma pack(push, 1)
 struct SSelfShipData
 {
@@ -1567,7 +1540,7 @@ struct SSelfShipData
 };
 #pragma pack(pop)
 
-// A growable pointer list kept inline in CAoAGame: count, room (10 to start)
+// A growable pointer list kept inline in CAOAWorld: count, room (10 to start)
 // and the buffer, grown by half when full (placeholder name).
 template <class T>
 struct CGrowList
@@ -1619,16 +1592,6 @@ struct CGrowList
     void Add(const T& rcItem) { Insert(m_uCount, rcItem); }
 };
 
-// Damage the server reports for one system of an object (placeholder names).
-struct SSystemDamage
-{
-    CGameShip*     m_pcObject;           // +0x00
-    unsigned short m_usSystemId;         // +0x04
-    WORD           m_wPad06;
-    float          m_fArg3;              // +0x08 TakeDamage's third argument
-    float          m_fDamage;            // +0x0c
-};
-
 #pragma pack(push, 1)
 // An order to the wing (placeholder name).
 struct SWingTarget
@@ -1652,26 +1615,33 @@ struct STransferFlag
 {
     DWORD m_dwFlag;                         // +0x00
     DWORD m_dwHolder;                       // +0x04 0 for none
-    BYTE  m_byShow;                         // +0x08
+    bool  m_bShow;                          // +0x08
     float m_fX, m_fY, m_fZ;                 // +0x09
     bool  m_bToTeam;                        // +0x15 it joins the holder's team
+};
+// A player begins or ends watching another ship.
+struct SSpecMode
+{
+    bool  m_bOn;                            // +0x00
+    DWORD m_dwSelfId;                       // +0x01
+    DWORD m_dwTargetId;                     // +0x05
 };
 #pragma pack(pop)
 
 // VTABLE: AOA_2_8_0 0x59dc68 IChatListener
-// VTABLE: AOA_2_8_0 0x59dc88 CClassLinker<CAoAGame>
-// class CAoAGame
-class CAoAGame : public CClassLinker<class CAoAGame>, public IChatListener
+// VTABLE: AOA_2_8_0 0x59dc88 CClassLinker<CAOAWorld>
+// class CAOAWorld
+class CAOAWorld : public CClassLinker<class CAOAWorld>, public IChatListener
 {
 public:
-    CAoAGame();                                 // 0x4a43a0
-    virtual ~CAoAGame();
+    CAOAWorld();                                 // 0x4a43a0
+    virtual ~CAOAWorld();
     void FreeNames();                           // expanded in the destructor (placeholder name)
     void Init();                                // 0x4a4ad0 (placeholder name)
     void SetNewSquadLeader(SNewSquadLeader* psNewSquadLeader);   // 0x4b19a0
     // Sets the first self's m_bSelfNear when another self ship is in range.
     void CheckSelfNear();                       // 0x4afb60
-    void SetObjectFlag185(SObjectFlag* psFlag); // 0x4b1ad0 (placeholder name)
+    void SetHeldInZone(SHeldInZone* psFlag);    // 0x4b1ad0 (placeholder name)
     // Adds iShift to the score of the self ship dwId.
     void ShiftScore(DWORD dwId, long lShift);   // 0x4b1250
     void PlayerSquadTransfer(SPlayerSquadTransfer* psPlayerSquadTransfer);   // 0x4b0490
@@ -1686,7 +1656,7 @@ public:
     // A line typed into a chat window: a command, or text for other players.
     bool ProcessUserCommand(const char* pcText, struct SChatMsg* psMsg);    // 0x4aae40
     // Whether the first self's account may use a command of dwLevel.
-    bool CanUse(DWORD dwLevel) { return GetSelf()->GetPlayer()->m_dwUnk97 >= dwLevel; }
+    bool CanUse(DWORD dwLevel) { return GetSelf()->GetPlayer()->m_dwAccess >= dwLevel; }
     void ProcessAsCommand(const char* pcText);  // 0x4ab250
     void AddTargetOnlyObject(const char* pcVessel, const char* pcName, float fX, float fY, float fZ);
     void SwitchToNewScene(const char* pcScene);
@@ -1712,13 +1682,13 @@ public:
             return NULL;
         if (dwId & NETID_SELF)
         {
-            for (DWORD i = 0; i < m_ucGameType; i++)
+            for (DWORD i = 0; i < m_ucMaxPlayers; i++)
                 if (m_acSelf[i].m_dwNetId == dwId)
                     return &m_acSelf[i];
         }
         else if (dwId & NETID_SHIP)
         {
-            for (DWORD i = 0; i < m_usLimit; i++)
+            for (DWORD i = 0; i < m_usMaxObjects; i++)
                 if (m_acShips[i].m_dwNetId == dwId)
                     return &m_acShips[i];
         }
@@ -1736,16 +1706,16 @@ public:
         }
         return NULL;
     }
-    CGameSelf* FindSelfByNetId(DWORD dwId)
+    CPlayer* FindSelfByNetId(DWORD dwId)
     {
         if (dwId != 0 && (dwId & NETID_SELF))
-            for (DWORD i = 0; i < m_ucGameType; i++)
+            for (DWORD i = 0; i < m_ucMaxPlayers; i++)
                 if (m_acSelf[i].m_dwNetId == dwId)
                     return &m_acSelf[i];
         return NULL;
     }
     // The same through the accessors: some callers have this form (placeholder name).
-    CGameSelf* FindPlayer(DWORD dwId)
+    CPlayer* FindPlayer(DWORD dwId)
     {
         if (dwId == 0)
             return NULL;
@@ -1755,32 +1725,32 @@ public:
                     return &m_acSelf[i];
         return NULL;
     }
-    CGameSelf* FindSelf(DWORD dwId)
+    CPlayer* FindSelf(DWORD dwId)
     {
-        for (DWORD i = 0; i < m_ucGameType; i++)
+        for (DWORD i = 0; i < m_ucMaxPlayers; i++)
             if (m_acSelf[i].m_dwNetId == dwId)
                 return &m_acSelf[i];
         return NULL;
     }
     class CAIScriptHdlr* GetAllies() { return m_pcAllies; }
-    BYTE GetSelfCount() { return m_ucGameType; }
-    WORD GetShipCount() { return m_usLimit; }
+    BYTE GetSelfCount() { return m_ucMaxPlayers; }
+    WORD GetShipCount() { return m_usMaxObjects; }
     // the index of the first object that is not in use, lIndex if all are
     long FindFreeObject(long lIndex)
     {
         for (unsigned int i = 1; i < MAX_OBJECTS; i++)
         {
-            if (!m_acShips[i].m_bUnk223 && !m_acShips[i].m_bUnk1ec)
+            if (!m_acShips[i].m_bActive && !m_acShips[i].m_bTerrain)
                 return i;
         }
         return lIndex;
     }
-    // m_usLimit goes past the index of pcShip
+    // m_usMaxObjects goes past the index of pcShip
     void CountObject(CGameShip* pcShip)
     {
         unsigned short usIndex = (unsigned short)pcShip->m_dwNetId;
-        if ((unsigned short)(usIndex & 0xfff) >= m_usLimit)
-            m_usLimit = usIndex + 1;
+        if ((unsigned short)(usIndex & 0xfff) >= m_usMaxObjects)
+            m_usMaxObjects = usIndex + 1;
     }
     // The same through the accessors: other callers have this form (placeholder name).
     CGameShip* FindObject(DWORD dwId)
@@ -1813,15 +1783,15 @@ public:
         }
         return NULL;
     }
-    void Fn4a6700(const char* pcVessel);        // 0x4a6700 the own ship gets another vessel
-    void Fn4b47e0(struct SWingTarget* psTarget);    // 0x4b47e0
+    void SwapVessel(const char* pcVessel);      // 0x4a6700 the own ship gets another vessel
+    void ProcessWingTarget(struct SWingTarget* psTarget); // 0x4b47e0
     void SetupTfcGame(int bTfc);                // 0x4b0470 only logs
     void UnDockObject(CGameShip* pcObj);        // 0x4b0620
-    void DockObject(CGameSelf* pcSelf, CGameShip* pcDock);    // 0x4b0570
+    void DockObject(CPlayer* pcObj, CGameShip* pcDockingWith); // 0x4b0570
     CGameShip* GetTableShip(DWORD i);           // 0x4b09f0
     void SetSelfPlayerInfo(SPlayerInfoMsg* psMsg);  // 0x4b1210
-    void IncPlayerUnk3c();                      // 0x4b1230
-    void IncPlayerUnk40();                      // 0x4b1240
+    void IncShotsFired();                      // 0x4b1230
+    void IncShotsHit();                      // 0x4b1240
     void NotifyTracker(DWORD dwArg);            // 0x4aee60
     void TrackObject(DWORD dwId, DWORD dwArg);  // 0x4b2200 (placeholder name)
     void SetObjectDormant(CGameShip* pcObj, int iState);    // 0x4a8630
@@ -1850,36 +1820,34 @@ public:
     // repeat delay, 100-1000 by the nearest one's distance, 500 if none
     // (placeholder name).
     int PlayLockWarning();                      // 0x4afc30
-    void Update4b2460();                        // 0x4b2460 every 1.5 seconds
-    void Update4b2740(CMission* pcMission, SMissionGroup* psEntry);  // 0x4b2740
-    void Update4b28f0(CMission* pcMission, CGameShip* pcShip);         // 0x4b28f0
+    void UpdateMissions();                      // 0x4b2460 every 1.5 seconds
+    void UpdateMissionGroup(CMission* pcMission, SMissionGroup* psEntry); // 0x4b2740
+    void UpdateMissionShip(CMission* pcMission, CGameShip* pcShip); // 0x4b28f0
     void ToggleInvulnerable();                  // 0x4afbf0
     // log text: "CAOAWorld::SetupSpecMode"; a self ship watches pcTarget, or stops
-    void SetTarget(CGameSelf* pcSelf, CGameShip* pcTarget, bool bOn);  // 0x4b0d40
-    void OnEnterSafeZone(CGameSelf* pcSelf);    // 0x4af590
+    void SetupSpecMode(CPlayer* pcSelf, CGameShip* pcTarget, bool bOn);  // 0x4b0d40
+    void OnEnterSafeZone(CPlayer* pcSelf);    // 0x4af590
     // log text: "::DoHaveDiedTrivia"; pcKiller may be NULL
     void DoHaveDiedTrivia(CGameShip* pcKilled, CGameShip* pcKiller);    // 0x4a7820
     void DoHaveDiedTrivia(DWORD dwKilled, DWORD dwKiller);              // 0x4a75a0
     void RefillSelf(int iSelf);                 // 0x4a66e0 (placeholder name)
-    void AddSelfEntry(const SShipListEntry& rsEntry);   // 0x4a5d10 (placeholder name)
-    // log text: "CAOAWorld::WriteArenaMessage"
+    void AddSystemDamage(const SSystemDamage& rsEntry); // 0x4a5d10 (placeholder name)
     void WriteArenaMessage(const char* pcText); // 0x4aa2c0
     // The listed arenas on a server, NULL if there are none (placeholder name).
     CVarArray<SArenaListEntry>* FindArenas(CStr& rcServer);     // 0x4b0860
     void ProcessTurretGroupStatus(STurretGroupStatus* psMsg);   // 0x4b1330
     // log texts: "CAOAWorld::LoadMissionGroupPlayerMembers", "...SquadMembers"
-    void LoadMissionGroupPlayerMembers(CGameSelf* pcSelf, CMission* pcMission, SMissionGroup* psGroup);  // 0x4b24f0
+    void LoadMissionGroupPlayerMembers(CPlayer* pcSelf, CMission* pcMission, SMissionGroup* psGroup);  // 0x4b24f0
     void LoadMissionGroupSquadMembers(SMissionGroup* psGroup, DWORD dwUnk24);    // 0x4b3de0
     void LoadMissionGroupBots(SMissionGroup* psGroup, DWORD dwUnk24);            // 0x4b40d0 (placeholder name)
     void ReleaseShip(CGameShip* pcShip);        // 0x4aac20 drops every reference to it (placeholder name)
     void PickStartPos(CGameShip* pcShip);           // 0x4afe40
-    // log text: "CAOAWorld::ChangeObjectGfx"
     bool ChangeObjectGfx(CGameShip* pcShip, const char* pcName);    // 0x4a9ac0
     // What AllocNewObject makes. Target-only objects live in m_cTableShips, terrain in m_pShips.
     enum
     {
         OBJECT_SHIP = 0,
-        OBJECT_UNK1 = 1,
+        OBJECT_POWERUP = 1,
         OBJECT_TERRAIN = 2,
         OBJECT_MISSILE = 3,
         OBJECT_TARGET = 4,
@@ -1888,15 +1856,15 @@ public:
     // lIndex < 0 picks a free slot (or the id's low word).
     CGameShip* AllocNewObject(int iType, long lIndex, DWORD dwId);  // 0x4a7cd0
     // log text: "[LoadPlayer complete]"
-    CGameSelf* LoadPlayer(SLoadPlayer* psPlayer);   // 0x4a86e0
+    CPlayer* LoadPlayer(SLoadPlayer* psPlayer);   // 0x4a86e0
     // Adds a ship of the bot team (placeholder name).
     CGameShip* AddBotShip(const char* pcName, const char* szVesselName, const char* szDataBaseName,
                           float fX, float fY, float fZ);    // 0x4a9800
     // The next ones are named by their log texts; the packets' layouts are not known yet.
-    void SetBlendScale(float fScale)       { m_fBlendScale = fScale; }
+    void SetEWEffectiveness(float fScale)       { m_fEWEffectiveness = fScale; }
     void SetMissilePredict(float fPredict) { m_fMissilePredict = fPredict; }
     void SetECMAccel(float fAccel)         { m_fECMAccel = fAccel; }
-    void SetAIUnk8c(float fUnk)            { m_fAIUnk8c = fUnk; }
+    void SetECMEffectiveness(float fUnk)            { m_fECMEffectiveness = fUnk; }
     void ObjectToMissile(CGameShip* pcObj, struct SObjectMissile* psMissile);   // 0x4a6be0
     void ProcessHitFlag(struct SHitFlag* psHit);                    // 0x4af660
     void ProcessTransferFlag(struct STransferFlag* psTransfer);     // 0x4b0010
@@ -1905,7 +1873,7 @@ public:
     // Starts the mission that the server sent.
     void StartMission(char* szBuffer, unsigned int uSize);  // 0x4b1cb0
     // The self ship with that name; bWild matches the start only.
-    CGameSelf* FindSelfByName(CStr cName, bool bWild);      // 0x4b2d30
+    CPlayer* FindSelfByName(CStr cName, bool bWild);      // 0x4b2d30
     // sends a line typed into a chat window; false if its command or names are
     // wrong (placeholder name)
     // Puts pcShip in a group; the others in it become its neighbours (placeholder names).
@@ -1915,100 +1883,98 @@ public:
     enum
     {
         GAMEVIEW_OBJECT_ALLOCATED = 1,
-        GAMEVIEW_SELF_ADDED     = 2,
-        GAMEVIEW_OBJECT_CREATED = 3,
-        GAMEVIEW_PLAYER_LOADED  = 4,
-        GAMEVIEW_OBJECT_LOADED  = 5,
-        GAMEVIEW_OBJECT_NAME    = 6,
-        GAMEVIEW_OBJECT_GFX     = 10,
-        GAMEVIEW_OBJECT_DIED    = 11,
-        GAMEVIEW_OBJECT_VESSEL  = 9,
-        GAMEVIEW_SELF_REMOVED   = 8,
-        GAMEVIEW_SELF_CONTROLS  = 12,
-        GAMEVIEW_SELF_SPECTATES = 13,
-        GAMEVIEW_WORLD_GONE     = 14,
+        GAMEVIEW_SELF_ADDED       = 2,
+        GAMEVIEW_OBJECT_CREATED   = 3,
+        GAMEVIEW_PLAYER_LOADED    = 4,
+        GAMEVIEW_OBJECT_LOADED    = 5,
+        GAMEVIEW_OBJECT_NAME      = 6,
+        GAMEVIEW_OBJECT_REMOVED   = 7,
+        GAMEVIEW_SELF_REMOVED     = 8,
+        GAMEVIEW_OBJECT_VESSEL    = 9,
+        GAMEVIEW_OBJECT_GFX       = 10,
+        GAMEVIEW_OBJECT_DIED      = 11,
+        GAMEVIEW_KTX_PARAM        = 12,
+        GAMEVIEW_SELF_SPECTATES   = 13,
+        GAMEVIEW_WORLD_GONE       = 14,
     };
     void SetSelfTurnRates(const STurnRates* psRates);   // 0x4a6510
-    void SetSelfThrottle(WORD wUnk10e, short sThrottle);   // 0x4a6380 (placeholder name)
-    void PrepareObject(CGameShip* pcShip);      // 0x4a6a60 (placeholder name)
+    void SetSelfThrottle(WORD wAccel, short sThrottle); // 0x4a6380 (placeholder name)
+    void EnumerateTurrets(CGameShip* pcObject);         // 0x4a6a60 gives each turret and the ship itself its AI
     // A new object (built by 0x49a9b0) is announced to the views and the tracker.
     void OnObjectCreated(CGameShip* pcObject);   // 0x4a90b0
     void RemoveSelf(BYTE ucNetId);              // 0x4a92d0
     void RemoveShip(unsigned short usNetId);    // 0x4a9460
     void RemoveObject(CGameShip* pcShip);       // 0x4a9490 (placeholder name)
-    // log text: "ApplyDamageToSystem"
     void ApplyDamageToSystem(SSystemDamage* psDamage, int iCount);   // 0x4a5be0
     // Removes the objects of a 0-terminated net id list of up to 100 (placeholder name).
     void RemoveObjects(const DWORD* pdwIds);    // 0x4a96b0
-    void Update4a7b40(int iArg);                // 0x4a7b40
+    void UpdateWarnings(int iArg);              // 0x4a7b40
     bool IsInWarningRange(SShipState* psShip, SShipState* psSelf);  // 0x4a48a0 (placeholder name)
-    void Update4a5bc0(CGameSelf* pcSelf);       // 0x4a5bc0
+    void ProcessZones(CPlayer* pcSelf);       // 0x4a5bc0
     void UpdateTerrain();                       // 0x4aedf0 (AoA_World.cpp)
-    void MarkPlayer(DWORD dwGroup, DWORD dwId); // 0x4b1a60 (AoA_World.cpp)
+    void SetSquadLeader(DWORD dwSquad, DWORD dwLeader); // 0x4b1a60 (AoA_World.cpp)
     void FreeResources();                   // 0x4a7c60
     void Update();                          // 0x4aee90 (AoA_World.cpp)
-    class CGameListenerList* GetListenerList();     // 0x4b1c00
-    virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);   // slot 6 0x4a59c0
+    class CSquadMgr* GetSquadMgr();     // 0x4b1c00
+    virtual void UpdateView(CView* pcGenView, int iWhat, int iArg);   // slot 6 0x4a59c0
     // names a ship and tells the views
     void SetObjectName(CGameShip* pcShip, const char* pcName);  // 0x4a8490 (placeholder name)
     void AddInvite(struct SSquadInvite* psInvite);          // 0x4a5e20
     void AddSolicitation(struct SSquadInvite* psInvite);    // 0x4a6070
-    CGameSelf* FindSelfById(DWORD dwId);            // 0x4b2f00 (matches CGamePlayer::m_dwId)
+    CPlayer* FindSelfById(DWORD dwId);            // 0x4b2f00 (matches CGamePlayer::m_dwId)
     void LoadTune(char* pcFile);                    // 0x4010f0 empty, folded (placeholder name)
     CGameShip* FindObjectByName(const char* szName);    // 0x4b2f80
     // load iCount missiles of type pcType into the first mount with room
     void SetParam(SGameParam* psParam);             // 0x4aa1d0
     // update a self ship, keeping the own ship's shield share (placeholder names)
     void SetSelfShip(SSelfShipData* psData);        // 0x4a6930
-    // log text: "CAOAWorld::ChangeObjectVesselCustom"
-    bool ChangeObjectVesselCustom(CGameSelf* pcObject, SSelfShipData* psConfig);  // 0x4a9d60
-    // log text: "PreProcessPodAttach"
-    void PreProcessPodAttach(CGameSelf* pcObject, struct SObjTypeRec* psType);   // 0x4aa590
+    bool ChangeObjectVesselCustom(CPlayer* pcObject, SSelfShipData* psConfig);  // 0x4a9d60
+    void PreProcessPodAttach(CPlayer* pcObject, class CSceneObj* psType);       // 0x4aa590
     void LoadObjectMissiles(CGameShip* pcObject, const char* pcType, int iCount);  // 0x4b3d30
     void SetPlayerName(const char* pcName);         // 0x4b21a0
     void SetSquadName(const char* pcName);          // 0x4b21d0
     // Sets up the first self ship for dwId; bOnline says whether a server is in charge.
     CGameShip* GetObject(DWORD dwId, bool bOnline);  // 0x4a7c90
     // log text: "AllocNewPlayer". lIndex < 0 picks a free slot (or the id's low word).
-    CGameSelf* AddSelf(long lIndex, DWORD dwId);      // 0x4a81a0 (placeholder name)
+    CPlayer* AddSelf(long lIndex, DWORD dwId);      // 0x4a81a0 (placeholder name)
     enum { MAX_PLAYERS = 50 };
-    // Placeholder names: two blends of the arguments with m_fBlendDefault /
-    // m_fBlendScale (a weight of -1 means "use the default").
-    float Blend4a9240(float fBase, float fA, float fB, float fUnused, float fWeight);   // 0x4a9240
-    float Blend4a9290(float fBase, float fScale, float fUnused, float fWeight);         // 0x4a9290
+    // Electronic warfare: what a target's ECM takes off the lock at a distance, and how
+    // far a scanner reaches (a weight of -1 means m_fEWBreakEvenDist; placeholder names).
+    float GetECMShift(float fBase, float fA, float fB, float fUnused, float fWeight); // 0x4a9240
+    float GetECCMRange(float fBase, float fScale, float fUnused, float fWeight); // 0x4a9290
     // Asks the server to turn mentor mode on or off for the first self.
     void SetMentorMode(bool bOn);                   // 0x4a9980
     // Gives pcObject the vessel szVesselName from the object database szDataBaseName.
     bool ChangeObjectVessel(CGameShip* pcObject, const char* szVesselName, const char* szDataBaseName);  // 0x4aa140
-    bool LoadObjectVessel(CGameShip* pcObject, const char* szVesselName, const char* szDataBaseName);    // 0x4aa8c0
+    bool PreLoadObjectVessel(CGameShip* pcObject, const char* szVesselName, const char* szDataBaseName); // 0x4aa8c0
     bool ApplyObjectVessel(CGameShip* pcObject);     // 0x4aaaf0
-    void SetUnk4a62c0(bool bArg);                   // 0x4a62c0
+    void SetOffline(bool bOffline);                  // 0x4a62c0
     void ResetHud();                                // 0x4a62f0 clear the HUD option table, then switch the defaults on
     // lock the own ship's throttle or give the player's back (placeholder names)
     DWORD LockThrottle()
     {
-        m_bUnkddb48 = true;
+        m_bThrottleLocked = true;
         return m_dwLockedThrottle;
     }
     DWORD UnlockThrottle()
     {
-        m_bUnkddb48 = false;
+        m_bThrottleLocked = false;
         return m_dwSavedThrottle;
     }
     unsigned int LaunchActiveMissiles(CGameShip* pcShip);   // 0x4b3160 (middle click)
 
     // Reached as g_pcWorld->GetSelf()->GetPeer() (assert text in LoginArena).
-    CGameSelf* GetSelf() { return &m_acSelf[0]; }
-    CHitLog* GetHitLog() const { return m_pcHitLog; }
-    bool IsUnkddb00() const { return m_bUnkddb00; }
+    CPlayer* GetSelf() { return &m_acSelf[0]; }
+    CPerceivedDamage* GetHitLog() const { return m_pcHitLog; }
+    bool IsServer() const { return m_bServer; }
     // The own index stands for the first (placeholder name).
-    CGameSelf* GetSelfByIndex(BYTE byIndex)
+    CPlayer* GetSelfByIndex(BYTE byIndex)
     {
         if (byIndex == (BYTE)m_acSelf[0].m_dwNetId)
             byIndex = 0;
         return &m_acSelf[byIndex];
     }
-    class CDeathStats* GetDeathStats() { return m_pcDeathStats; }
+    class CScoreHdlr* GetDeathStats() { return m_pcDeathStats; }
     DWORD GetSelfTag() { return GetSelf()->m_dwNetId; }
     CParams* GetParams() { return m_pParams; }
     CWarningNotify* GetWarningNotify() const { return m_pcWarningIndicatorNotify; }
@@ -2016,82 +1982,82 @@ public:
     void RegisterWarningNotify(CWarningNotify* pcNotify);     // 0x4a4810
     // Clears the warning-indicator listener if it is pcNotify.
     void UnregisterWarningNotify(CWarningNotify* pcNotify);   // 0x4a4850
-    bool DoesObjectHaveTurrets(CGameShip* pcSceneObj);       // 0x4a6a00
+    bool DoesObjectHaveTurrets(CGameShip* pcObject);          // 0x4a6a00
 
     // +0x000 to +0x03f: the scene-object base; +0x040: the chat listener's vtable
     long         m_lSelfShots;              // +0x000044 shots fired by the own ship (gunshot trace)
     long         m_lWatchShots;             // +0x000048 shots fired by m_pcWatchShip
     CGameShip    m_acShips[1025];           // +0x00004c
-    CGameSelf    m_acSelf[51];              // +0x0d2394 (count m_ucGameType)
+    CPlayer    m_acSelf[51];                // +0x0d2394 (count m_ucMaxPlayers)
     CVarArray<CGameShip*> m_cTableShips;    // +0x0ddadc ships with ids 0x4000 and up (type 4)
     // PreProcessPodAttach's divisors; ChangeObjectVesselCustom clears them for each item (placeholder names)
     float        m_fShieldPods;             // +0x0ddaf0
     float        m_fECMPods;                // +0x0ddaf4
     float        m_fScannerPods;            // +0x0ddaf8
     float        m_fWarningSlope;           // +0x0ddafc how far off its aim a ship sets off the warning (placeholder name)
-    bool         m_bUnkddb00;               // +0x0ddb00 refresh the ship list after a team change
+    bool         m_bServer;                 // +0x0ddb00 this is the game server (always false in the client)
     BYTE         m_abUnkddb01[3];
-    float        m_fBlendDefault;           // +0x0ddb04 weight used when a caller passes -1
-    float        m_fBlendScale;             // +0x0ddb08
+    float        m_fEWBreakEvenDist;        // +0x0ddb04 server param "EWBreakEvenDistance"
+    float        m_fEWEffectiveness;        // +0x0ddb08 server param "EWEFFECTIVENESS"
     float        m_fMissilePredict;         // +0x0ddb0c server param "MISSILEPREDICTFACTOR"
     float        m_fECMAccel;               // +0x0ddb10 server param "ECMACCELFACTOR"
     // server params for the AIs (placeholder names)
-    float        m_fAIUnk8c;                // +0x0ddb14 percent
+    float        m_fECMEffectiveness;       // +0x0ddb14 percent
     float        m_fMissileSelfDestruct;    // +0x0ddb18 server param "MISSILESELFDESTRUCTLOCKFACTOR"
     float        m_fAIScanWeight;           // +0x0ddb1c
     float        m_fAIFastSpeed;            // +0x0ddb20
     float        m_fAIFastFactor;           // +0x0ddb24
     float        m_fGuessRange;             // +0x0ddb28 how far off its target an AI may aim
-    float        m_fMissileUnkddb2c;        // +0x0ddb2c scales a missile's own rates
+    float        m_fAIBaseAccelFactor;      // +0x0ddb2c server param "AIBaseAccelFactor", scales a missile's own rates
     float        m_fMinLaunchDist;          // +0x0ddb30 server param "minlaunchdist"
     int          m_iLaunchCount;            // +0x0ddb34 server param "launchcount"
     float        m_fTurretOcv;              // +0x0ddb38 server param "turretocv" (percent / 100)
     CWarningNotify* m_pcWarningIndicatorNotify;       // +0x0ddb3c ("m_pcWarningIndicatorNotify")
     DWORD        m_dwLockedThrottle;        // +0x0ddb40 the throttle while it is locked
     DWORD        m_dwSavedThrottle;         // +0x0ddb44 the own ship's throttle when it was taken over
-    bool         m_bUnkddb48;               // +0x0ddb48 throttle locked
+    bool         m_bThrottleLocked;         // +0x0ddb48
     BYTE         m_abUnkddb49[3];           // +0x0ddb49
     class CAIScriptHdlr* GetScripts() { return m_pcAllies; }
-    class CArenaInfo* GetArena() { return m_pcArena; }
-    bool IsLocalMissions() const { return m_bUnkddb5d; }
+    class CAOATarget* GetArena() { return m_pcArena; }
+    bool IsOffline() const { return m_bOffline; }
     class CAIScriptHdlr* m_pcAllies;          // +0x0ddb4c placeholder name
     class CScenarioHdlr* m_pcMissions;      // +0x0ddb50 placeholder name
-    CTeamList*   m_pTeams;                  // +0x0ddb54
+    CTeamHdlr*   m_pcteamHdlr;              // +0x0ddb54
     char**       m_ppcNames;                // +0x0ddb58 ends with a name that starts with 0xff (placeholder)
-    bool         m_bUnkddb5c;               // +0x0ddb5c
-    bool         m_bUnkddb5d;               // +0x0ddb5d missions are loaded locally
+    bool         m_bSelfOnAI;               // +0x0ddb5c the chat command auto: an AI flies the own ship
+    bool         m_bOffline;                // +0x0ddb5d no server; missions are loaded locally
     bool         m_bTrackTerrain;           // +0x0ddb5e UpdateTerrain runs each frame
     BYTE         m_abUnkddb5f;              // +0x0ddb5f
     CGameShip*   m_pcTerrain;               // +0x0ddb60 terrain under the player
     CPrefs*      m_pPrefs;                  // +0x0ddb64
-    class CGameListenerList* m_pcSquadMgr;  // +0x0ddb68 created by GetListenerList
-    BYTE         m_ucGameType;              // +0x0ddb6c (2 = offline test arena; also the m_acSelf count)
+    class CSquadMgr* m_pcSquadMgr;  // +0x0ddb68 created by GetSquadMgr
+    BYTE         m_ucMaxPlayers;            // +0x0ddb6c (2 = offline test arena; also the m_acSelf count)
     BYTE         m_ucUnkddb6d;              // +0x0ddb6d
-    unsigned short m_usLimit;               // +0x0ddb6e (200 offline; the m_acShips count)
+    unsigned short m_usMaxObjects;          // +0x0ddb6e (200 offline; the m_acShips count)
     DWORD        m_dwUnkddb70;              // +0x0ddb70
     DWORD        m_dwUnkddb74;              // +0x0ddb74
-    class CDataHdlr* m_pcSettings;          // +0x0ddb78 settings.aoa (placeholder name)
-    char         m_szUnkddb7c[0x14];        // +0x0ddb7c
+    class CDataHandler* m_pcSettings;          // +0x0ddb78 settings.aoa (placeholder name)
+    char         m_szRemotePassword[0x14];     // +0x0ddb7c for the server's remote commands
     char         m_szObjectFile[0x50];      // +0x0ddb90 "AoAObjects.odb" (placeholder name)
     char         m_szUnkddbe0[0x50];        // +0x0ddbe0
     CVarArray<void*> m_cUnkddc30;           // +0x0ddc30
     class CCollisions* m_pcTracker;         // +0x0ddc44 placeholder name
-    class CHitLog* m_pcHitLog;              // +0x0ddc48 hits by the own ship (placeholder)
-    class CHitLog* m_pcHitTakenLog;         // +0x0ddc4c hits on the own ship (placeholder)
-    CGameShipList* m_pShips;                // +0x0ddc50
+    class CPerceivedDamage* m_pcHitLog;              // +0x0ddc48 hits by the own ship (placeholder)
+    class CPerceivedDamage* m_pcHitTakenLog;         // +0x0ddc4c hits on the own ship (placeholder)
+    CTerrainObjectHandler* m_pShips;                // +0x0ddc50
     CStr         m_cTerrain;                // +0x0ddc54 terrain to load
     CStr         m_cBackground;             // +0x0ddc60
-    bool         m_bUnkddc6c;               // +0x0ddc6c
+    bool         m_bSoundOn;                // +0x0ddc6c the chat command mute
     SShipState*  m_psFlight;                // +0x0ddc70 what the controls fly, NULL for the own ship
     SShipState*  m_psQueuedState;           // +0x0ddc74 of the terrain object that the QT command found
     DWORD        m_dwUnkddc78;              // +0x0ddc78
-    CIgnoreList* m_pcIgnoreList;            // +0x0ddc7c (placeholder name)
-    SGameIdList* m_pIdList;                 // +0x0ddc80
+    CIgnore* m_pcIgnoreList;            // +0x0ddc7c (placeholder name)
+    CAOAZoneHandler* m_pIdList;                 // +0x0ddc80
     DWORD        m_dwUnkddc84;              // +0x0ddc84
     CParams*     m_pParams;                 // +0x0ddc88
-    class CDeathStats* m_pcDeathStats;      // +0x0ddc8c placeholder name
+    class CScoreHdlr* m_pcDeathStats;      // +0x0ddc8c placeholder name
     CVector      m_vBeforeSpec;             // +0x0ddc90 where the own ship was before it watched another
-    CArenaInfo*  m_pcArena;                 // +0x0ddc9c
+    CAOATarget*  m_pcArena;                 // +0x0ddc9c
     CVarArray<CStr> m_cUnkddca0;            // +0x0ddca0
     CSpawnObjectHdlr* m_pcSpawnHdlr;        // +0x0ddcb4 told when a ship is removed
     BYTE         m_ucSelfSerial;            // +0x0ddcb8 bumped for each new self ship (high word of its net id)
@@ -2099,10 +2065,10 @@ public:
     float        m_fBountyPerSecond;        // +0x0ddcbc (placeholder name)
     CGameShip*   m_pcWatchShip;             // +0x0ddcc0 the gunshot code logs its shots (placeholder)
     float        m_fSelfNearRange;          // +0x0ddcc4 (placeholder name)
-    DWORD        m_dwUnkddcc8;              // +0x0ddcc8
+    DWORD        m_dwNextSecond;            // +0x0ddcc8 of UpdateTimers
     bool         m_bMissionRunning;         // +0x0ddccc cleared by LoadMission (placeholder name)
     BYTE         m_abUnkddccd[3];
-    DWORD        m_dwUnkddcd0;              // +0x0ddcd0
+    DWORD        m_dwMissionSeconds;             // +0x0ddcd0 how long the mission has run
     class CGameRuleHdlr* m_pcGameRules;          // +0x0ddcd4 placeholder name
     bool         m_bAnnounceLeader;         // +0x0ddcd8 (placeholder name)
     BYTE         m_abUnkddcd9[3];
@@ -2134,13 +2100,13 @@ public:
     DWORD        m_dwUnkddd78;              // +0x0ddd78
     CGrowList<CMission*> m_cMissions;      // +0x0ddd7c
     CMission*    m_pcMission;               // +0x0ddd88 the running one (placeholder name)
-    DWORD        m_dwNextUpdate;            // +0x0ddd8c when UpdateTimers next runs Update4b2460
+    DWORD        m_dwNextUpdate;            // +0x0ddd8c when UpdateTimers next runs UpdateMissions
     bool         m_bUnkddd90;               // +0x0ddd90
     char         m_szPlayerName[0x40];      // +0x0ddd91 handle the game was entered with
     char         m_szSquadName[0x40];       // +0x0dddd1
 };
 
-extern CAoAGame* g_pcWorld;                   // 0x5e34f4
+extern CAOAWorld* g_pcWorld;                   // 0x5e34f4
 // The original's name for g_pcWorld, seen in an assert string.
 
 // Releases the app's resources before an early exit (logs

@@ -1,13 +1,13 @@
 // The utility library's archive of files (.gob, .odb): a key block, a header, the
 // directory and the data, all of it enciphered and each entry compressed.
-// The original calls the class CDataHandler (its log messages name it).
+// The class name is from a log message.
 #ifndef DATAHANDLER_HPP
 #define DATAHANDLER_HPP
 
 class CCompress;
 class CCipher;
 
-// An entry of a CDataHdlr's directory, as it is in the file.
+// An entry of a CDataHandler's directory, as it is in the file.
 struct SDataEntry                    // 0x118 bytes
 {
     char    m_acName[0xfe];          // +0x00
@@ -19,13 +19,13 @@ struct SDataEntry                    // 0x118 bytes
 };
 
 // UtilCode store the records are serialized in.
-class CDataHdlr                      // 0x178 bytes
+class CDataHandler                      // 0x178 bytes
 {
 public:
-    CDataHdlr(const char* pcFile = NULL, bool bNew = false);           // 0x56a980
-    ~CDataHdlr();                                       // 0x56aa60
+    CDataHandler(const char* pcFile = NULL, bool bNew = false);           // 0x56a980
+    ~CDataHandler();                                       // 0x56aa60
     // Open the file and read its directory, or start a new one when bNew is set.
-    bool Create(const char* pcFile, bool bNew);         // 0x56b320
+    bool ReadIn(const char* pcFile, bool bNew);         // 0x56b320
     // The entry called pcName as a new heap buffer (NULL if there is none).
     char* GetEntry(const char* pcName, unsigned int* puSize);   // 0x56b590
     // the same; rcName becomes the name as it is stored (placeholder name)

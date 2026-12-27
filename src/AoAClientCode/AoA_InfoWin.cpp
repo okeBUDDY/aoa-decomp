@@ -43,8 +43,8 @@ CInfoWin::~CInfoWin()
 }
 
 // FUNCTION: AOA_2_8_0 0x413d90
-// ?Unknown4@CInfoWin@@UAE_NXZ
-bool CInfoWin::Unknown4()
+// ?DrawBackground@CInfoWin@@UAE_NXZ
+bool CInfoWin::DrawBackground()
 {
     m_pcSurface->FillArea(0);
     return true;
@@ -76,8 +76,8 @@ bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     CDxSurface* pcImage = m_apcImages[0];
     if (pcImage && pcImage->m_bLocked)
     {
-        iWidth = pcImage->m_dwSurfWidth + m_sUnk84.right + m_sUnk84.left;
-        iHeight = pcImage->m_dwSurfHeight + m_sUnk84.bottom + m_sUnk84.top;
+        iWidth = pcImage->m_dwSurfWidth + m_sBorder.right + m_sBorder.left;
+        iHeight = pcImage->m_dwSurfHeight + m_sBorder.bottom + m_sBorder.top;
     }
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
@@ -90,7 +90,7 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine)
         return;
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
     CStr cFile("hud.aoa");
-    CDataHdlr cData(cFile.m_pcStr, 0);
+    CDataHandler cData(cFile.m_pcStr, 0);
     if (!cData.IsValid())
     {
         g_cLog.Printf("ERROR[%s]: unable to locate <%s>", "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_InfoWin.cpp", cFile.Str());
@@ -118,6 +118,6 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine)
     pcImage->m_bOpaque = false;
 }
 
-void CInfoWin::Unknown33(unsigned long dwArg)
+void CInfoWin::SetSurface(unsigned long dwArg)
 {
 }

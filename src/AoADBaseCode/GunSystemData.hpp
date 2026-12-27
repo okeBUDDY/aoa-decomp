@@ -24,7 +24,7 @@ enum
 
 // VTABLE: AOA_2_8_0 0x59e50c CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59e520 CClassLinker<CShipSystem>
-class CGunShipSystem : public CShipSystem
+class CGunSystemData : public CShipSystem
 {
 public:
     virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);       // slot 17 0x4dcf80
@@ -36,10 +36,15 @@ public:
     void RandomizeReload();                                     // 0x4dd100 (placeholder name)
     void Cool(float fCool);                                     // 0x4dd490 Drain's cooling step
     void AddGradeName(CStr& rcName);                            // 0x4dd540 append "G250".."C850"
-    CGunShipSystem();                                           // 0x4dba30
-    virtual void SetEnabled(bool bEnabled);                     // slot 10 0x4dbbd0 not while grade 0
+    CGunSystemData();                                           // 0x4dba30
+    virtual bool IsGunSystem() { return true; }                 // slot 7 0x4dbbc0
+    // slot 10 0x4dbbd0 not while grade 0
+    virtual void SetEnabled(bool bEnabled)
+    {
+        if (m_iGrade != 0)
+            m_bEnabled = bEnabled;
+    }
     virtual void Reset();                                       // slot 12 0x4dbc90
-    virtual bool IsGunSystem();                                 // slot 7
     void LoadGuns(const SGunSystemRec* pcRec);                  // 0x4dd070
     virtual void SetDefinition(const SShipSystemDef* pcDef);    // slot 9 0x4dd1b0
     virtual void GetDefinition(SShipSystemDef* pcDef);          // slot 11 0x4dd250
@@ -55,7 +60,7 @@ public:
     void AddGun(int lGroup);                                    // 0x4dc410
     void RemoveGun(int lGroup);                                 // 0x4dc4b0
     bool IsReady();                                             // 0x4dc330
-    int GetGradeValue();                                        // 0x4dbc10 (placeholder name)
+    int GetCaliber();                                           // 0x4dbc10 (placeholder name)
     void SetGrade(char cGrade);                                 // 0x4dbd50 stats from the grade table
     // the gun groups to and from a saved ship (placeholder names)
     virtual void Write(CDataStream* pcStream);                  // slot 15 0x4dc890
@@ -77,11 +82,11 @@ public:
     // Read through an accessor: the original copies it with fld/fstp.
     float GetDamageScale() { return m_fDamageScale; }
 
-    bool GetFlagD4();                                           // 0x4dc370
-    void SetFlagD4(bool b);                                     // 0x4dc380
+    bool IsTriggered();                                         // 0x4dc370
+    void SetTriggered(bool b);                                  // 0x4dc380
     float GetRate() { return m_fRate; }
     // the rate it fires at now, 0 when it is too hot (placeholder name)
-    float GetSentRate() { return m_bD5 && m_sHeat < m_sHeatHigh ? m_fRate : 0.0f; }
+    float GetSentRate() { return m_bTriggerToSend && m_sHeat < m_sHeatHigh ? m_fRate : 0.0f; }
     float GetLastRate() { return m_fSentRate; }
     void SetRate(float fRate);                                  // 0x4dc0b0
     void OnShot();                                              // 0x4dc2c0 reset the charge after a shot
@@ -89,10 +94,10 @@ public:
     // everything of its own from another gun; the original's is probably the
     void SetLastShot(DWORD dwAt) { m_dwLastShot = dwAt; }
     // compiler's assignment of a struct at +0xd4 (placeholder name)
-    void CopyGun(const CGunShipSystem* pcSrc)
+    void CopyGun(const CGunSystemData* pcSrc)
     {
-        m_bD4 = pcSrc->m_bD4;
-        m_bD5 = pcSrc->m_bD5;
+        m_bTriggered = pcSrc->m_bTriggered;
+        m_bTriggerToSend = pcSrc->m_bTriggerToSend;
         m_dwOnGuns = pcSrc->m_dwOnGuns;
         m_dwResetAt = pcSrc->m_dwResetAt;
         m_dwRefireTime = pcSrc->m_dwRefireTime;
@@ -100,13 +105,13 @@ public:
         m_fMissing = pcSrc->m_fMissing;
         m_dwReadyAt = pcSrc->m_dwReadyAt;
         m_dwGunMask = pcSrc->m_dwGunMask;
-        m_iF4 = pcSrc->m_iF4;
+        m_iShotsLeft = pcSrc->m_iShotsLeft;
         m_dwLastShot = pcSrc->m_dwLastShot;
         m_fRate = pcSrc->m_fRate;
         m_sHeat = pcSrc->m_sHeat;
         m_sHeatPerShot = pcSrc->m_sHeatPerShot;
         m_sCooling = pcSrc->m_sCooling;
-        m_s106 = pcSrc->m_s106;
+        m_sHeatWarm = pcSrc->m_sHeatWarm;
         m_sHeatHigh = pcSrc->m_sHeatHigh;
         m_dw10c = pcSrc->m_dw10c;
         m_dw110 = pcSrc->m_dw110;
@@ -114,35 +119,35 @@ public:
         m_us118 = pcSrc->m_us118;
         m_usDamage = pcSrc->m_usDamage;
         m_fDamageScale = pcSrc->m_fDamageScale;
-        m_usRange = pcSrc->m_usRange;
-        m_us122 = pcSrc->m_us122;
-        m_b124 = pcSrc->m_b124;
-        m_cStr128 = pcSrc->m_cStr128;
+        m_usMuzzleSpeed = pcSrc->m_usMuzzleSpeed;
+        m_usShotLife = pcSrc->m_usShotLife;
+        m_bTurretFire = pcSrc->m_bTurretFire;
+        m_cFireSound = pcSrc->m_cFireSound;
         m_cStr134 = pcSrc->m_cStr134;
         m_fSentRate = pcSrc->m_fSentRate;
         m_v144 = pcSrc->m_v144;
         m_v150 = pcSrc->m_v150;
         m_iGrade = pcSrc->m_iGrade;
-        m_dw160 = pcSrc->m_dw160;
+        m_dwGunType = pcSrc->m_dwGunType;
     }
 
-    bool  m_bD4;                // +0xd4
-    bool  m_bD5;                // +0xd5 latches once m_bD4 is set
+    bool  m_bTriggered;         // +0xd4 the fire key is down, or the AI fires
+    bool  m_bTriggerToSend;     // +0xd5 stays set until EVENT_PROPAGATE_DELAYED_FIRE
     BYTE  m_abUnkD6[0x2];       // +0xd6
     DWORD m_dwOnGuns;           // +0xd8 one bit per gun group that is on
     DWORD m_dwResetAt;          // +0xdc timer tick of the last Reset
     DWORD m_dwRefireTime;       // +0xe0 ticks between the last two full charges
     DWORD m_dwChargedAt;        // +0xe4 tick it was last full
-    float m_fMissing;           // +0xe8 m_f70 - m_f84 at the last tick
+    float m_fMissing;           // +0xe8 m_fCapacity - m_fEnergy at the last tick
     DWORD m_dwReadyAt;          // +0xec timer tick (g_pcTime) it is ready again
     uint32 m_dwGunMask;         // +0xf0 one bit per gun group
-    int   m_iF4;                // +0xf4 counts down once per shot
+    int   m_iShotsLeft;         // +0xf4 of a gun pod; -1 no limit
     DWORD m_dwLastShot;         // +0xf8 timer tick of the last shot, backdated by the reload
-    float m_fRate;              // +0xfc shots per second; 0 means m_f74 / m_f70
+    float m_fRate;              // +0xfc shots per second; 0 means m_fMaxRate / m_fCapacity
     short m_sHeat;              // +0x100 raised by m_sHeatPerShot per shot, cools in Drain
     short m_sHeatPerShot;       // +0x102
     short m_sCooling;           // +0x104 heat lost per second at full level
-    short m_s106;               // +0x106
+    short m_sHeatWarm;          // +0x106 the heat display turns from yellow to red there
     short m_sHeatHigh;          // +0x108 above it the gun cools at a third of the rate
     BYTE  m_abUnk10a[2];        // +0x10a
     DWORD m_dw10c;              // +0x10c
@@ -151,33 +156,33 @@ public:
     unsigned short m_us118;     // +0x118
     unsigned short m_usDamage;  // +0x11a damage per hit
     float m_fDamageScale;       // +0x11c
-    unsigned short m_usRange;   // +0x120
-    unsigned short m_us122;     // +0x122
-    bool  m_b124;               // +0x124
+    unsigned short m_usMuzzleSpeed; // +0x120 speed of a shot
+    unsigned short m_usShotLife; // +0x122 ms a shot flies
+    bool  m_bTurretFire;        // +0x124 set by the turret AI
     BYTE  m_abUnk125[0x3];      // +0x125
-    CStr  m_cStr128;            // +0x128
+    CStr  m_cFireSound;         // +0x128
     CStr  m_cStr134;            // +0x134
     float m_fSentRate;          // +0x140 the rate the server was last told
     CXYZ_f m_v144;             // +0x144
     CXYZ_f m_v150;             // +0x150
     int   m_iGrade;             // +0x15c the gun's weight in Update is (signed char)m_iGrade / 4 + 1
-    DWORD m_dw160;              // +0x160 (the factory news 0x164 bytes)
+    DWORD m_dwGunType;          // +0x160 ceSystemGun, ceSystemCannon or ceSystemTurret (the factory news 0x164 bytes)
 };
 
 // One row of the gun grade table (0x24 bytes, indexed by grade 0 to 11).
 struct SGunGrade
 {
-    int   iUnk00;               // +0x00 250 to 850, not used by the client
-    unsigned short usRange;     // +0x04
-    unsigned short us02;        // +0x06
+    int   iCaliber;             // +0x00 250 to 850, not read: GetCaliber has its own
+    unsigned short usMuzzleSpeed; // +0x04
+    unsigned short usShotLife;  // +0x06
     unsigned short us04;        // +0x08
     unsigned short usDamage;    // +0x0a
     float fDamageScale;         // +0x0c
-    float f0c;                  // +0x10
-    float f10;                  // +0x14
+    float fMaxRate;             // +0x10
+    float fCapacity;            // +0x14
     short sHeatPerShot;         // +0x18
     short sCooling;             // +0x1a
-    short s18;                  // +0x1c
+    short sHeatWarm;            // +0x1c
     short sHeatHigh;            // +0x1e
     char  cName;                // +0x20 index into the sound name table
 };

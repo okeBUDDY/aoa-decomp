@@ -106,8 +106,8 @@ void CDxWinTable::OnDrawCell(int iId, SWinTableDraw* psDraw)
         if (!iBlock)
         {
             iBlock = pcBlock->AddRects(1, dwCell);
-            pcBlock->SetTex(iBlock, &psDraw->m_psImage->m_sSource, psDraw->m_psImage->m_sUnk28.x,
-                psDraw->m_psImage->m_sUnk28.y);
+            pcBlock->SetTex(iBlock, &psDraw->m_psImage->m_sSource, psDraw->m_psImage->m_sTexSize.x,
+                psDraw->m_psImage->m_sTexSize.y);
         }
         pcBlock->SetRect(iBlock, &psDraw->m_psImage->m_sDrawn);
     }
@@ -120,7 +120,7 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
     if (m_bVisible)
     {
         if (m_dwTexture)
-            g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+            g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
         m_cBlock.Draw(piDevice);
         m_cText.Draw(piDevice);
         unsigned int uImage = 0;
@@ -129,7 +129,7 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
             if (pcNode->m_cID != uImage)
             {
                 uImage = pcNode->m_cID;
-                g_pcGfx->m_pImageMgr->SetTexture(uImage, 0, 0);
+                g_pcGfx->m_pcImageMgr->SetCurrentTexture(uImage, 0, 0);
             }
             pcNode->m_pcItem->Draw(piDevice);
         }

@@ -9,7 +9,8 @@
 // Its initializer is the inlined constructor.
 // SYNTHETIC: AOA_2_8_0 0x503000
 // $E
-static CRandomGen s_cRandom(0);     // 0x5e42f0 not used
+// GLOBAL: AOA_2_8_0 0x5e42f0
+static CRandomGen s_cRandom(0);     // not used
 
 // The helpers of this file have placeholder names.
 static inline WORD GetIndex(const SMeshFace& rsFace, int iCorner) { return rsFace.m_awVertex[iCorner]; }

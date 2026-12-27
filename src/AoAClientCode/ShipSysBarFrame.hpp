@@ -32,7 +32,7 @@ class CShipSysText : public CGfxTxtWin                          // 0x188 bytes
 public:
     CShipSysText(const CStr& rcName);
     virtual void Init();                                        // slot 1 0x42c410
-    virtual bool Unknown4();                                    // slot 4 0x42c520 draws the border
+    virtual bool DrawBackground();                              // slot 4 0x42c520 draws the border
     virtual bool ClearDirty();                                  // slot 5 0x42c830
 
     CVarArray<SGfxColor> m_cColors;     // +0x174
@@ -69,10 +69,10 @@ public:
 
     CShipSysBarFrame(CShipSystem* pcSystem);                    // 0x42c8a0
     virtual ~CShipSysBarFrame();                              // 0x42cc10
-    virtual bool Unknown4();                                    // slot 4 0x42d380 draws the focus frame
+    virtual bool DrawBackground();                              // slot 4 0x42d380 draws the focus frame
     virtual bool ClearDirty();                                  // slot 5 0x42d680
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42d7d0
-    virtual void Unknown19(CGfxWinBase* pcChild);               // slot 19 0x42d290 a button was pressed
+    virtual void OnChildPressed(CGfxWinBase* pcChild);          // slot 19 0x42d290 a button was pressed
     virtual void Focus();                                       // slot 24 0x42d320
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x42d350
     virtual void InitParts();                                   // slot 34 0x42cd20

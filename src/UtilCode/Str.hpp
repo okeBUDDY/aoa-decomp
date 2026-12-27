@@ -70,7 +70,7 @@ public:
     void MakeLower()
     {
         if (m_pcStr != 0)
-            _strlwr(m_pcStr);
+            strlwr(m_pcStr);
     }
     bool IsEmpty() const
     {

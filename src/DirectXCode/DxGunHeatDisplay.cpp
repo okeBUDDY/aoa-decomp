@@ -2,6 +2,7 @@
 // FLAGS: /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS
 // The round heat gauges of the guns (original:
 // D:\dv\aoa\src\DirectXCode\DxGunHeatDisplay.cpp, 0x52fd60-0x5316fb).
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -26,9 +27,9 @@ static inline int Round(float f)
 CDxGunHeatDisplay::CDxGunHeatDisplay()
 {
     m_pcSystems = NULL;
-    SetUnk5(false, false);
+    SetSizable(false, false);
     m_bRedrawOnFocus = false;
-    m_bUnk6b3 = false;
+    m_bTakesMouse = false;
     m_cText.Set("GunDisplay");
 }
 
@@ -73,9 +74,9 @@ bool CDxGunHeatDisplay::MoveTo(int iX, int iY, bool bRedraw)
     return bMoved;
 }
 
-bool CDxGunHeatDisplay::Unknown4()
+bool CDxGunHeatDisplay::DrawBackground()
 {
-    return CGfxWinBase::Unknown4();
+    return CGfxWinBase::DrawBackground();
 }
 
 bool CDxGunHeatDisplay::ClearDirty()
@@ -84,8 +85,8 @@ bool CDxGunHeatDisplay::ClearDirty()
 }
 
 // FUNCTION: AOA_2_8_0 0x530220
-// ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystems@@@Z
-void CDxGunHeatDisplay::SetSystems(CShipSystems* pcSceneObj)
+// ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystemManager@@@Z
+void CDxGunHeatDisplay::SetSystems(CShipSystemManager* pcSceneObj)
 {
 #line 84
     AOA_ASSERT(pcSceneObj);
@@ -119,7 +120,7 @@ void CDxGunHeatDisplay::UpdateGauges()
         {
             if (pcSystem->IsGunSystem())
             {
-                pcNode->m_pcItem->Update((CGunShipSystem*)pcSystem);
+                pcNode->m_pcItem->Update((CGunSystemData*)pcSystem);
                 pcNode = pcNode->m_pcNext;
             }
         }
@@ -135,7 +136,7 @@ void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice)
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
     pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
     pcStages->Set(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -300,8 +301,8 @@ void CDxGunHeat::SetPos(float fX, float fY)
 }
 
 // FUNCTION: AOA_2_8_0 0x530fb0
-// ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
-void CDxGunHeat::Update(CGunShipSystem* pcGun)
+// ?Update@CDxGunHeat@@QAEXPAVCGunSystemData@@@Z
+void CDxGunHeat::Update(CGunSystemData* pcGun)
 {
     if (m_cDisc.GetVertexCount() == 0 || m_cRing.GetVertexCount() == 0)
         return;
@@ -330,8 +331,8 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     }
 
     // the ring shows how much of the charge is there
-    float fCharge = pcGun->GetF84();
-    int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetF70());
+    float fCharge = pcGun->GetEnergy();
+    int iLit = (int)(m_cRing.GetVertexCount() * fCharge / pcGun->GetCapacity());
     DWORD* pdwColor = m_cRing.GetDiffuse(0);
     WORD wStride = m_cRing.GetStride();
     if (iLit > (int)m_cRing.GetVertexCount())
@@ -352,7 +353,7 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
         else
             pdwColor[wAt] = 0x1e8e7212;
     }
-    m_iCharge = (int)pcGun->GetF84();
+    m_iCharge = (int)pcGun->GetEnergy();
 
     // the disc shows the heat, from blue to red
     PALETTEENTRY sDisc;
@@ -363,7 +364,7 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
         if (iHeat > iHigh)
             iHeat = iHigh;
         int iSegment = m_iSegments * iHeat / iHigh;
-        int iWarm = pcGun->m_s106;
+        int iWarm = pcGun->m_sHeatWarm;
         SGfxColor sSlice;
         if (iHeat <= iWarm)
         {

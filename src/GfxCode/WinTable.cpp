@@ -275,7 +275,7 @@ void CWinTable::Update()
         SWinTableCol* pcItem = pcColNode->m_pcItem;
         SWinTableCol* pcCol = pcItem;
         SWinTableDraw* psDraw = &cDraw[pcCol->m_iIndex];
-        psDraw->m_dwUnk0c = pcCol->m_dwUnk28;
+        psDraw->m_dwColData = pcCol->m_dwData;
         psDraw->m_psColor = &pcCol->m_sColor;
         psDraw->m_sScreen.left = pcCol->m_iIndent + iEdge;
         psDraw->m_sScreen.right = iEdge + pcCol->m_iWidth - 1;
@@ -694,7 +694,7 @@ void CWinTable::SetCell(int iRow, unsigned int uCol, const char* pcText, unsigne
 // FUNCTION: AOA_2_8_0 0x517490
 // ?SetCellImage@CWinTable@@QAEXHIKPAUSRect@@PAUSWinPoint@@@Z
 void CWinTable::SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage, SRect* psSource,
-    SWinPoint* psUnk)
+    SWinPoint* psTexSize)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
     if (!pcCol)
@@ -705,7 +705,7 @@ void CWinTable::SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage,
     pcCell->m_sImage.m_bSet = true;
     pcCell->m_sImage.m_dwImage = dwImage;
     pcCell->m_sImage.m_sSource = *psSource;
-    pcCell->m_sImage.m_sUnk28 = *psUnk;
+    pcCell->m_sImage.m_sTexSize = *psTexSize;
     pcCell->m_uDirty |= TABLE_DIRTY_IMAGE;
 }
 
@@ -797,7 +797,5 @@ int CWinTable::FindRow(int iCol, unsigned long dwData)
 // Compiled from headers in this file:
 // FUNCTION: AOA_2_8_0 0x403860
 // ?OnWinSized@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
-// TEMPLATE: AOA_2_8_0 0x47a040
-// ?GetNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@I@Z
 // FUNCTION: AOA_2_8_0 0x517e40
 // ??1SWinTableRow@@QAE@XZ

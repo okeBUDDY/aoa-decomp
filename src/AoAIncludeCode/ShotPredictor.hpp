@@ -3,7 +3,7 @@
 #ifndef SHOTPREDICTOR_HPP
 #define SHOTPREDICTOR_HPP
 
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 class CGfxItemBase;
 

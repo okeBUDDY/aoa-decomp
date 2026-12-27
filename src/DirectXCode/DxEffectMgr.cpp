@@ -102,7 +102,7 @@ CGfxSfx* CGfxSfxMgr::Find(const char* pcName, unsigned int uId)
 static inline void LoadSmokeImage(const char* pcFile)
 {
     if (g_pcGfx && g_pcGfx->m_bActive)
-        g_pcGfx->m_pImageMgr->Load(pcFile, false, 0, 0);
+        g_pcGfx->m_pcImageMgr->Load(pcFile, false, 0, 0);
 }
 
 static inline CDataStream* GetData(CDataFile& rcFile) { return &rcFile.m_cData; }
@@ -120,7 +120,7 @@ static inline SFxFile* AddFile(CGfxSfxMgr* pcMgr, const char* pcName, unsigned i
 static inline void RemoveFile(CGfxSfxMgr* pcMgr, unsigned int uIndex) { pcMgr->m_cFiles.Remove(uIndex, uIndex); }
 
 // reads an entry of the archive; false if it is empty
-static inline bool ReadEntry(CDataHdlr& rcArchive, SDataEntry* psEntry, unsigned int* puSize, char** ppcData)
+static inline bool ReadEntry(CDataHandler& rcArchive, SDataEntry* psEntry, unsigned int* puSize, char** ppcData)
 {
     char* pcData = rcArchive.GetEntry(psEntry->m_acName, puSize);
     *ppcData = pcData;
@@ -129,20 +129,12 @@ static inline bool ReadEntry(CDataHdlr& rcArchive, SDataEntry* psEntry, unsigned
     return true;
 }
 
-// names a file after its entry in the archive
-static inline void SetFileName(SFxFile* psFile, SDataEntry& rsEntry)
-{
-    const char* pcName = rsEntry.m_acName;
-    CStr& rcName = psFile->m_cName;
-    rcName = pcName;
-}
-
 // FUNCTION: AOA_2_8_0 0x527a60
 // ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
 bool CGfxSfxMgr::LoadArchive(const char* pcFile)
 {
-    CDataHdlr cArchive;
-    if (!cArchive.Create(pcFile, 0))
+    CDataHandler cArchive;
+    if (!cArchive.ReadIn(pcFile, 0))
         return false;
     const WORD& rusEntries = cArchive.m_usEntries;
     unsigned int uNum = rusEntries;
@@ -164,7 +156,7 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile)
                 {
                     uIndex = m_cFiles.Add(1, NULL);
                     psFile = &m_cFiles[uIndex];
-                    SetFileName(psFile, sEntry);
+                    psFile->m_cName = sEntry.m_acName;
                 }
                 if (!Load(psFile, &cData, false))
                     RemoveFile(this, uIndex);
@@ -263,8 +255,8 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
                     g_cLog.Printf("Cache effect(%s) has no texture defined", psFile->m_cName.Str());
                 if (!IsStrEmpty(pcEmitter->m_cTexture))
                 {
-                    if (!g_pcGfx->m_pImageMgr->Find(0, pcEmitter->m_cTexture.Str()))
-                        g_pcGfx->m_pImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0, 0);
+                    if (!g_pcGfx->m_pcImageMgr->GetTexture(0, pcEmitter->m_cTexture.Str()))
+                        g_pcGfx->m_pcImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0, 0);
                 }
             }
         }
@@ -334,14 +326,14 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
 // ?BindTexture@CGfxSfxMgr@@QAEXK@Z
 void CGfxSfxMgr::BindTexture(DWORD dwHandle)
 {
-    g_pcGfx->m_pImageMgr->SetTexture(dwHandle, NULL, 0);
+    g_pcGfx->m_pcImageMgr->SetCurrentTexture(dwHandle, NULL, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x528800
 // ?LoadTexture@CGfxSfxMgr@@QAEKPBD@Z
 DWORD CGfxSfxMgr::LoadTexture(const char* pcFile)
 {
-    return g_pcGfx->m_pImageMgr->Load(pcFile, false, 0, 0);
+    return g_pcGfx->m_pcImageMgr->Load(pcFile, false, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x528820

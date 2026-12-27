@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\MentorDisplay.cpp"
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
-#include <math.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <tchar.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAScene.h"
@@ -72,7 +72,7 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
     m_dwTexture = g_pcGfx->GetImageMgr()->Load("mentor.tga", 0, 0, 0);
-    SDxTexFrame* pcTex = g_pcGfx->GetImageMgr()->Find(m_dwTexture, 0);
+    CDxTex* pcTex = g_pcGfx->GetImageMgr()->GetTexture(m_dwTexture, 0);
 #line 77
     AOA_ASSERT(pcTex);
     CDxSurface* pcSurface = pcTex->m_pcSurface;
@@ -235,8 +235,8 @@ void CMentorDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 }
 
 // FUNCTION: AOA_2_8_0 0x46fac0
-// ?OnWinShown@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
-void CMentorDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
+void CMentorDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         m_pcText->Show(bOn);
@@ -267,7 +267,7 @@ void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         break;
     case MENTORBTN_CLOSE:
         Show(false);
-        m_pcText->m_pcShip->Fn49f1a0(false);
+        m_pcText->m_pcShip->SetEnabled(false);
         break;
     }
 }
@@ -353,7 +353,7 @@ void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
     pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     pcStates->Set(D3DRENDERSTATE_ZENABLE, FALSE);
-    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
     if (bScene)
         piDevice->BeginScene();
     m_cBlock.Draw(piDevice);

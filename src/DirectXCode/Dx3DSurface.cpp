@@ -143,7 +143,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
         iZBits = 16;
 
     g_cLog.Printf("(LoginTrace) Attaching Z-Buffer");
-    IDirectDrawSurface7* piDDS = m_pTarget->m_cSurfaceList[m_pTarget->m_uCurrent].piDxSurface;
+    IDirectDrawSurface7* piDDS = m_pTarget->m_cSurfaceList[m_pTarget->m_uActiveSurfaceIndex].piDxSurface;
 #line 181
     AOA_ASSERT(piDDS);
     m_pBackBuffer = new CDxSurface;
@@ -236,7 +236,7 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
 #line 282
         AOA_ASSERT(false);
     }
-    m_pTarget->Fill((RECT*)&m_pTarget->m_rcArea, 0);
+    m_pTarget->Fill(&m_pTarget->m_rcArea, 0);
 
     SetProjection(ValueOr(m_fFov, 0.785398185f), ValueOr(m_fNear, 10.0f), ValueOr(m_fFar, 70000.0f), false);
     g_cLog.Printf("[Gfx] D3D Initialized.");
@@ -338,7 +338,7 @@ int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY)
         rc.right = rc.left + (rcTarget.right - rcTarget.left);
         rc.top += m_iY;
         rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
-        return m_pTarget->BltTo(pDest->m_cSurfaceList[0].piDxSurface, (RECT*)&rc, 0, NULL);
+        return m_pTarget->BltTo(pDest->m_cSurfaceList[0].piDxSurface, &rc, 0, NULL);
     }
     else
     {

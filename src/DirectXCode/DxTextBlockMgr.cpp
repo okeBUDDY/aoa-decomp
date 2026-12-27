@@ -32,7 +32,7 @@ void CDxTextBlock::Setup(CDx7Api* pcApi)
 {
     m_pcApi = pcApi;
     m_pcTextMgr = pcApi->m_pTextMgr;
-    m_pcImageMgr = pcApi->m_pImageMgr;
+    m_pcImageMgr = pcApi->m_pcImageMgr;
 }
 
 inline unsigned int CDxTextBlock::GetBlock(unsigned long dwFrame)
@@ -174,7 +174,7 @@ void CDxTextBlock::Draw(IDirect3DDevice7* piDevice)
 {
     for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++)
     {
-        m_pcImageMgr->SetTexture(m_cBlocks[i].GetImage(), 0, 0);
+        m_pcImageMgr->SetCurrentTexture(m_cBlocks[i].GetImage(), 0, 0);
         m_cBlocks[i].DrawAll(piDevice);
     }
 }

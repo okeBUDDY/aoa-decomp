@@ -37,7 +37,7 @@ CGfxWinBase::CGfxWinBase()
     m_pcListener = NULL;
     m_bFlag30 = false;
     m_bFlag31 = false;
-    m_bUnk5b6 = false;
+    m_bFitting = false;
     m_bCapsLock = GetKeyState(VK_CAPITAL) != 0;
     m_dwShownAt = 0;
     m_bTimed = false;
@@ -104,12 +104,12 @@ CGfxWinBase::~CGfxWinBase()
 }
 
 // FUNCTION: AOA_2_8_0 0x4ee500
-// ?Unknown33@CGfxWinBase@@UAEXK@Z
-void CGfxWinBase::Unknown33(unsigned long dwArg)
+// ?SetSurface@CGfxWinBase@@UAEXK@Z
+void CGfxWinBase::SetSurface(unsigned long dwSurface)
 {
     if (m_pcGfx)
-        m_pcGfx->SetSurface((CDxSurface*)dwArg);
-    m_pcChildMgr->Unknown4f1a50(dwArg);
+        m_pcGfx->SetSurface((CDxSurface*)dwSurface);
+    m_pcChildMgr->SetSurface(dwSurface);
 }
 
 // FUNCTION: AOA_2_8_0 0x4ee530
@@ -122,29 +122,29 @@ void CGfxWinBase::Init()
         m_pcSurface = NULL;
     }
     m_dwUnke4 = 0;
-    m_bUnk6b3 = true;
+    m_bTakesMouse = true;
     m_bVisible = false;
     m_bFocused = false;
     m_bScrolled = false;
-    m_bUnk4b3 = true;
-    m_bUnk4b4 = true;
+    m_bKeepInX = true;
+    m_bKeepInY = true;
     m_bUnk4b5 = true;
     m_bUnk4b6 = false;
     m_bCanFocus = true;
     m_bDragX = true;
     m_bDragY = true;
-    m_bUnk5b2 = true;
-    m_bUnk5b3 = true;
+    m_bSizeX = true;
+    m_bSizeY = true;
     m_bRedrawOnFocus = true;
     m_bEditable = false;
     m_bFlag30 = false;
     m_bFlag31 = false;
     m_bCapsLock = GetKeyState(VK_CAPITAL) != 0;
-    m_bUnk33 = true;
+    m_bPosDirty = true;
     m_bRedraw = true;
-    memset(&m_sUnk84, 0, sizeof(m_sUnk84));
-    m_sUnk84.m_dwColor = 0xf0f000;
-    m_sUnk84.m_bOn = false;
+    memset(&m_sBorder, 0, sizeof(m_sBorder));
+    m_sBorder.m_dwColor = 0xf0f000;
+    m_sBorder.m_bOn = false;
     m_rcLimits.Set(0, 0, 0, 0);
     SetPoint((POINT&)m_iOffX, 0, 0);    // as one point; two members in the class, see operator= 0x4104c0
     ClearBackColor();
@@ -156,7 +156,7 @@ void CGfxWinBase::Init()
     m_rcClient.Set(0, 0, 0, 0);
     SetExtent(m_sMinSize, 0, 0);
     SetExtent(m_sScreen, 1024, 1024);
-    SetUnk7c(0, 0);
+    SetAlign(0, 0);
     ClearChildren();
 }
 
@@ -176,7 +176,7 @@ void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin)
         pcOld->m_bChildDirty = true;
     }
     pcGfxWin->m_pcParent = this;
-    pcGfxWin->Unknown4efb50();
+    pcGfxWin->CreateSurface();
     m_bChildDirty = true;
 }
 
@@ -207,10 +207,10 @@ void CGfxWinBase::Update(bool bArg)
 {
     if (m_bTimed && g_pcTime && g_pcTime->m_dwNow > m_dwTimeout + m_dwShownAt)
         Hide();
-    Unknown4efd90();
+    UpdatePos();
     if (m_bVisible)
     {
-        Unknown4efb50();
+        CreateSurface();
         if (m_pcSurface)
         {
             if (m_bRedraw)
@@ -219,7 +219,7 @@ void CGfxWinBase::Update(bool bArg)
                 m_bChildDirty = true;
             }
             bool bRedraw = m_bRedraw;
-            if (m_bRedraw && Unknown4())
+            if (m_bRedraw && DrawBackground())
                 bRedraw = false;
             if (ClearDirty())
             {
@@ -232,55 +232,55 @@ void CGfxWinBase::Update(bool bArg)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ee870
-// ?Unknown4@CGfxWinBase@@UAE_NXZ
-bool CGfxWinBase::Unknown4()
+// ?DrawBackground@CGfxWinBase@@UAE_NXZ
+bool CGfxWinBase::DrawBackground()
 {
     SRect rcFrame = m_rcFrame;
     SRect rcClient = m_rcClient;
     SRect rc;
-    if (m_sUnk84.m_bOn && m_bRedraw && m_sUnk84.m_dwStyle == 0)
+    if (m_sBorder.m_bOn && m_bRedraw && m_sBorder.m_dwStyle == 0)
     {
         rc = rcFrame;
-        if (m_sUnk84.top)
+        if (m_sBorder.top)
         {
-            rc.SetHeight(m_sUnk84.top);
-            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+            rc.SetHeight(m_sBorder.top);
+            m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
         }
-        if (m_sUnk84.bottom)
+        if (m_sBorder.bottom)
         {
-            rc.SetHeight(m_sUnk84.bottom);
-            rc.Offset(0, rcFrame.bottom - m_sUnk84.bottom - rcFrame.top + 1);
-            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+            rc.SetHeight(m_sBorder.bottom);
+            rc.Offset(0, rcFrame.bottom - m_sBorder.bottom - rcFrame.top + 1);
+            m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
         }
         rc = rcFrame;
-        if (m_sUnk84.left)
+        if (m_sBorder.left)
         {
-            rc.SetWidth(m_sUnk84.left);
-            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+            rc.SetWidth(m_sBorder.left);
+            m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
         }
-        if (m_sUnk84.right)
+        if (m_sBorder.right)
         {
-            rc.Offset(rcFrame.right - m_sUnk84.right - rcFrame.left + 1, 0);
-            rc.SetWidth(m_sUnk84.right);
-            m_pcSurface->BlendRect((RECT*)&rc, m_sUnk84.m_dwColor);
+            rc.Offset(rcFrame.right - m_sBorder.right - rcFrame.left + 1, 0);
+            rc.SetWidth(m_sBorder.right);
+            m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
         }
     }
     if (m_bFocused && m_bRedrawOnFocus && m_bCanFocus)
     {
         rc = rcFrame;
         rc.bottom = rc.top;
-        m_pcSurface->BlendRect((RECT*)&rc, ~m_sUnk84.m_dwColor);
+        m_pcSurface->BlendRect(&rc, ~m_sBorder.m_dwColor);
     }
     if (m_byBackAlpha)
-        m_pcSurface->BlendRect((RECT*)&rcClient, m_dwBackColor);
+        m_pcSurface->BlendRect(&rcClient, m_dwBackColor);
     else if (!m_pcParent)
-        m_pcSurface->BlendRect((RECT*)&rcClient, 0);
+        m_pcSurface->BlendRect(&rcClient, 0);
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4eea40
-// ?Unknown6@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
-CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
+// ?MouseHit@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
+CGfxWinBase* CGfxWinBase::MouseHit(CGameWndMgr* pcMouse)
 {
     if (!m_bVisible)
     {
@@ -288,8 +288,8 @@ CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
             pcMouse->m_pcGrabWin = NULL;
         return NULL;
     }
-    if (m_bUnk33)
-        Unknown4efd90();
+    if (m_bPosDirty)
+        UpdatePos();
     if (pcMouse->m_pcGrabWin != this && !IsUnder(this, pcMouse))
         return m_pcChildMgr->MouseHit(pcMouse);
     if (!pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && !m_bCanFocus)
@@ -301,12 +301,12 @@ CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
         CGfxWinBase* pcChild = m_pcChildMgr->MouseHit(pcMouse);
         if (pcChild)
         {
-            if (!pcChild->m_bUnk6b3)
+            if (!pcChild->m_bTakesMouse)
                 bFocus = false;
             else
                 pcHit = pcChild;
         }
-        if (m_bUnk6b3 && bFocus && m_bVisible && pcMouse->m_sLeft.m_bPressed)
+        if (m_bTakesMouse && bFocus && m_bVisible && pcMouse->m_sLeft.m_bPressed)
             Focus();
     }
     if (pcHit == this && (m_bDragX | m_bDragY) && pcMouse->IsHeld(MOUSE_HELD_LEFT))
@@ -355,7 +355,7 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
     }
     if (!rcName.IsEmpty())
     {
-        m_pcGfx = new CGfx50a250(rcName.Str(), iSize, iWeight);
+        m_pcGfx = new CGdiFont(rcName.Str(), iSize, iWeight);
         if (m_pcSurface)
             m_pcGfx->SetSurface(m_pcSurface);
         m_bDirty = true;
@@ -363,18 +363,18 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
 }
 
 // FUNCTION: AOA_2_8_0 0x4eece0
-// ?GetFont@CGfxWinBase@@QAEPAVCGfx50a250@@XZ
-CGfx50a250* CGfxWinBase::GetFont()
+// ?GetFont@CGfxWinBase@@QAEPAVCGdiFont@@XZ
+CGdiFont* CGfxWinBase::GetFont()
 {
     if (!m_pcGfx)
     {
         if (m_pcParent)
         {
-            CGfx50a250* pcFont = m_pcParent->GetFont();
-            m_pcGfx = new CGfx50a250(pcFont->m_cName.Str(), pcFont->GetSize(), pcFont->GetWidth());
+            CGdiFont* pcFont = m_pcParent->GetFont();
+            m_pcGfx = new CGdiFont(pcFont->m_cName.Str(), pcFont->GetSize(), pcFont->GetWidth());
         }
         else
-            m_pcGfx = new CGfx50a250("Verdana", 9, 6);
+            m_pcGfx = new CGdiFont("Verdana", 9, 6);
     }
     if (!m_pcGfx->IsValid() && m_pcSurface)
     {
@@ -389,16 +389,16 @@ CGfx50a250* CGfxWinBase::GetFont()
 void CGfxWinBase::SetBorder(int iX, int iY, const SGfxColor* psColor)
 {
     if (psColor)
-        m_sUnk84.m_dwColor = psColor->GetARGB();
-    m_sUnk84.left = iX;
-    m_sUnk84.top = iY;
-    m_sUnk84.right = iX;
-    m_sUnk84.bottom = iY;
-    m_sUnk84.m_bOn = true;
-    m_sUnk84.m_dwStyle = 0;
+        m_sBorder.m_dwColor = psColor->GetARGB();
+    m_sBorder.left = iX;
+    m_sBorder.top = iY;
+    m_sBorder.right = iX;
+    m_sBorder.bottom = iY;
+    m_sBorder.m_bOn = true;
+    m_sBorder.m_dwStyle = 0;
     CalcClientRect();
     m_bRedraw = true;
-    m_bUnk33 = true;
+    m_bPosDirty = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4eef60
@@ -406,16 +406,16 @@ void CGfxWinBase::SetBorder(int iX, int iY, const SGfxColor* psColor)
 void CGfxWinBase::SetBorder(int iLeft, int iTop, int iRight, int iBottom, const SGfxColor* psColor)
 {
     if (psColor)
-        m_sUnk84.m_dwColor = psColor->GetARGB();
-    m_sUnk84.left = iLeft;
-    m_sUnk84.top = iTop;
-    m_sUnk84.right = iRight;
-    m_sUnk84.bottom = iBottom;
-    m_sUnk84.m_bOn = true;
-    m_sUnk84.m_dwStyle = 0;
+        m_sBorder.m_dwColor = psColor->GetARGB();
+    m_sBorder.left = iLeft;
+    m_sBorder.top = iTop;
+    m_sBorder.right = iRight;
+    m_sBorder.bottom = iBottom;
+    m_sBorder.m_bOn = true;
+    m_sBorder.m_dwStyle = 0;
     CalcClientRect();
     m_bRedraw = true;
-    m_bUnk33 = true;
+    m_bPosDirty = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4ef0b0
@@ -458,8 +458,8 @@ void CGfxWinBase::SetMinSize(int iWidth, int iHeight)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ef1a0
-// ?SetRect@CGfxWinBase@@UAEXPBUtagRECT@@@Z
-void CGfxWinBase::SetRect(const RECT* prc)
+// ?SetRect@CGfxWinBase@@UAEXPBUSRect@@@Z
+void CGfxWinBase::SetRect(const SRect* prc)
 {
     SetScreenPos(prc->left, prc->top, true);
     SetSize(prc->right - prc->left + 1, prc->bottom - prc->top + 1, true);
@@ -479,7 +479,7 @@ void CGfxWinBase::SetScreenPos(int iX, int iY, bool bRedraw)
 // ?MoveTo@CGfxWinBase@@UAE_NHH_N@Z
 bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw)
 {
-    bRedraw |= m_bUnk5b6;
+    bRedraw |= m_bFitting;
     if (!m_bDragX && !m_bDragY && !bRedraw)
         return false;
     iX = m_bDragX || bRedraw ? iX : 0;
@@ -511,8 +511,8 @@ bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw)
         m_pcParent->Invalidate();
     }
     if (m_pcListener && (iX || iY) && (m_bDragX || m_bDragY) && !bRedraw)
-        m_pcListener->Unknown17(this, iX, iY);
-    m_bUnk33 = true;
+        m_pcListener->OnChildMoved(this, iX, iY);
+    m_bPosDirty = true;
     return true;
 }
 
@@ -540,13 +540,13 @@ bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw)
         iHeight = m_sScreen.cy;
         bRedraw = true;
     }
-    if (!(m_bUnk5b6 | bRedraw))
+    if (!(m_bFitting | bRedraw))
     {
-        if (!m_bUnk5b2 && !m_bUnk5b3)
+        if (!m_bSizeX && !m_bSizeY)
             return false;
-        if (!m_bUnk5b2)
+        if (!m_bSizeX)
             iWidth = m_rcWin.GetWidth();
-        if (!m_bUnk5b3)
+        if (!m_bSizeY)
             iHeight = m_rcWin.GetHeight();
     }
     if (iWidth == m_rcWin.GetWidth() && iHeight == m_rcWin.GetHeight())
@@ -557,7 +557,7 @@ bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw)
     CalcClientRect();
     if (m_pcParent)
         m_pcParent->Invalidate();
-    m_bUnk33 = true;
+    m_bPosDirty = true;
     m_bRedraw = true;
     return true;
 }
@@ -573,15 +573,15 @@ void CGfxWinBase::SetPadding(int iX, int iY)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ef720
-// ?SetUnk7c@CGfxWinBase@@QAEXHH@Z
-void CGfxWinBase::SetUnk7c(int iA, int iB)
+// ?SetAlign@CGfxWinBase@@QAEXHH@Z
+void CGfxWinBase::SetAlign(int iA, int iB)
 {
-    m_sUnk7c.cx = iA;
-    m_sUnk7c.cy = iB;
+    m_sAlign.cx = iA;
+    m_sAlign.cy = iB;
 }
 
 // Folded with 0x53b940.
-void CGfxWinBase::Unknown17(CGfxWinBase* pcChild, int, int)
+void CGfxWinBase::OnChildMoved(CGfxWinBase* pcChild, int, int)
 {
 }
 
@@ -729,35 +729,35 @@ void CGfxWinBase::ToggleFocus()
 }
 
 // FUNCTION: AOA_2_8_0 0x4ef9d0
-// ?Unknown28@CGfxWinBase@@UAEXXZ
-void CGfxWinBase::Unknown28()
+// ?ScrollUp@CGfxWinBase@@UAEXXZ
+void CGfxWinBase::ScrollUp()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
-        m_pcChildMgr->m_pcFocus->Unknown28();
+        m_pcChildMgr->m_pcFocus->ScrollUp();
 }
 
 // FUNCTION: AOA_2_8_0 0x4ef9f0
-// ?Unknown29@CGfxWinBase@@UAEXXZ
-void CGfxWinBase::Unknown29()
+// ?ScrollDown@CGfxWinBase@@UAEXXZ
+void CGfxWinBase::ScrollDown()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
-        m_pcChildMgr->m_pcFocus->Unknown29();
+        m_pcChildMgr->m_pcFocus->ScrollDown();
 }
 
 // FUNCTION: AOA_2_8_0 0x4efa10
-// ?Unknown30@CGfxWinBase@@UAEXXZ
-void CGfxWinBase::Unknown30()
+// ?ScrollToTop@CGfxWinBase@@UAEXXZ
+void CGfxWinBase::ScrollToTop()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
-        m_pcChildMgr->m_pcFocus->Unknown30();
+        m_pcChildMgr->m_pcFocus->ScrollToTop();
 }
 
 // FUNCTION: AOA_2_8_0 0x4efa30
-// ?Unknown31@CGfxWinBase@@UAEXXZ
-void CGfxWinBase::Unknown31()
+// ?ScrollToEnd@CGfxWinBase@@UAEXXZ
+void CGfxWinBase::ScrollToEnd()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
-        m_pcChildMgr->m_pcFocus->Unknown31();
+        m_pcChildMgr->m_pcFocus->ScrollToEnd();
 }
 
 // FUNCTION: AOA_2_8_0 0x4efa50
@@ -801,12 +801,12 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
 }
 
 // FUNCTION: AOA_2_8_0 0x4efb50
-// ?Unknown4efb50@CGfxWinBase@@QAEXXZ
-void CGfxWinBase::Unknown4efb50()
+// ?CreateSurface@CGfxWinBase@@QAEXXZ
+void CGfxWinBase::CreateSurface()
 {
     if (!m_pcSurface)
     {
-        m_bUnk33 = true;
+        m_bPosDirty = true;
         m_bRedraw = true;
         m_bDirty = true;
         if (m_pcParent)
@@ -815,12 +815,12 @@ void CGfxWinBase::Unknown4efb50()
                 m_pcListener = m_pcParent;
             m_pcSurface = m_pcParent->m_pcSurface;
             m_dwUnke4 = m_pcParent->m_dwUnke4;
-            Unknown4efd90();
+            UpdatePos();
             if (m_pcSurface)
-                Unknown33((unsigned long)m_pcSurface);
+                SetSurface((unsigned long)m_pcSurface);
         }
         else
-            m_pcSurface = (CGfxWinPart*)new CDxSurface;
+            m_pcSurface = (CGfxWinSurface*)new CDxSurface;
     }
     if (!m_pcParent && m_rcWin.IsSet() && m_pcSurface)
     {
@@ -833,9 +833,9 @@ void CGfxWinBase::Unknown4efb50()
             m_pcSurface->Allocate(1, true, false);
             m_pcSurface->SetTransparencyColor(0, 0, 0);
             m_pcSurface->m_bOpaque = m_byBackAlpha == 0;
-            Unknown4efd90();
+            UpdatePos();
             m_pcSurface->BlendRect(NULL, 0);
-            Unknown33((unsigned long)m_pcSurface);
+            SetSurface((unsigned long)m_pcSurface);
         }
         if (!m_pcSurface->m_bLocked)
         {
@@ -851,26 +851,26 @@ void CGfxWinBase::Unknown4efb50()
 }
 
 // FUNCTION: AOA_2_8_0 0x4efd90
-// ?Unknown4efd90@CGfxWinBase@@QAEXXZ
-void CGfxWinBase::Unknown4efd90()
+// ?UpdatePos@CGfxWinBase@@QAEXXZ
+void CGfxWinBase::UpdatePos()
 {
     if (!m_pcSurface)
         return;
     if (m_pcParent)
     {
-        m_rcHit.SetPos(m_pcParent->m_rcHit.left + m_pcParent->m_rcPad.left + m_pcParent->m_sUnk84.left + m_rcWin.left,
-                       m_pcParent->m_rcHit.top + m_pcParent->m_rcPad.top + m_pcParent->m_sUnk84.top + m_rcWin.top);
+        m_rcHit.SetPos(m_pcParent->m_rcHit.left + m_pcParent->m_rcPad.left + m_pcParent->m_sBorder.left + m_rcWin.left,
+                       m_pcParent->m_rcHit.top + m_pcParent->m_rcPad.top + m_pcParent->m_sBorder.top + m_rcWin.top);
         m_rcFrame.SetPos(m_pcParent->m_rcClient.left + m_rcWin.left, m_pcParent->m_rcClient.top + m_rcWin.top);
         CalcClientRect();
     }
-    if (!m_bUnk33)
+    if (!m_bPosDirty)
         return;
-    m_bUnk33 = false;
+    m_bPosDirty = false;
     if (!m_pcParent)
     {
         SRect rcScreen;
         rcScreen = ((CDx7Api*)m_pcGfxEngine)->m_rcClip;
-        m_bUnk5b6 = true;
+        m_bFitting = true;
         if (m_rcHit.GetWidth() > rcScreen.GetWidth())
         {
             SetScreenPos(rcScreen.left, m_rcHit.top, false);
@@ -901,8 +901,8 @@ void CGfxWinBase::Unknown4efd90()
     }
     else
     {
-        m_bUnk5b6 = true;
-        if (m_bUnk4b3)
+        m_bFitting = true;
+        if (m_bKeepInX)
         {
             SRect rcParent;
             rcParent = m_pcParent->m_rcClient;
@@ -916,7 +916,7 @@ void CGfxWinBase::Unknown4efd90()
             if (m_rcFrame.right > rcParent.right)
                 MoveTo(rcParent.right - m_rcFrame.right, 0, false);
         }
-        if (m_bUnk4b4)
+        if (m_bKeepInY)
         {
             SRect rcParent;
             rcParent = m_pcParent->m_rcClient;
@@ -931,7 +931,7 @@ void CGfxWinBase::Unknown4efd90()
                 MoveTo(0, rcParent.bottom - m_rcFrame.bottom, false);
         }
     }
-    m_bUnk5b6 = false;
+    m_bFitting = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4f02b0
@@ -939,12 +939,12 @@ void CGfxWinBase::Unknown4efd90()
 void CGfxWinBase::CalcClientRect()
 {
     m_rcClient = m_rcFrame;
-    if (m_sUnk84.m_bOn)
+    if (m_sBorder.m_bOn)
     {
-        m_rcClient.left += m_sUnk84.left;
-        m_rcClient.top += m_sUnk84.top;
-        m_rcClient.right -= m_sUnk84.right;
-        m_rcClient.bottom -= m_sUnk84.bottom;
+        m_rcClient.left += m_sBorder.left;
+        m_rcClient.top += m_sBorder.top;
+        m_rcClient.right -= m_sBorder.right;
+        m_rcClient.bottom -= m_sBorder.bottom;
     }
     m_rcClient.left += m_rcPad.left;
     m_rcClient.top += m_rcPad.top;
@@ -1029,7 +1029,7 @@ bool CGfxWinBase::Read(CDataStream& rcStream)
     rcStream.Read(uSize);
     SRect rcWin;
     rcStream.Read(rcWin);
-    SetRect((RECT*)&rcWin);
+    SetRect(&rcWin);
     uint32 uShown;
     rcStream.Read(uShown);
     SetVisible(uShown != 0);

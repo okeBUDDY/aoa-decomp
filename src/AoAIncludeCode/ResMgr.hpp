@@ -8,8 +8,8 @@
 
 // An object type from the object database. Placeholder layout.
 #define OBJCLASS_UNK5001 0x5001     // target windows show the systems of this class and the next (placeholder)
-#define OBJCLASS_UNK5002 0x5002     // vessels of this class keep m_bUnk1d4 clear (placeholder)
-#define OBJCLASS_POWER_POD   0x500a // what CAoAGame::PreProcessPodAttach adds to the ship
+#define OBJCLASS_UNK5002 0x5002     // vessels of this class keep m_bSimpleDamage clear (placeholder)
+#define OBJCLASS_POWER_POD   0x500a // what CAOAWorld::PreProcessPodAttach adds to the ship
 #define OBJCLASS_GUN_POD     0x500b
 #define OBJCLASS_CANNON_POD  0x500c
 #define OBJCLASS_ENERGY_POD  0x500f
@@ -17,29 +17,12 @@
 #define OBJCLASS_SCANNER_POD 0x5014
 #define OBJCLASS_SHIELD_POD  0x501a
 #define OBJCLASS_MISSILE 0x5003     // the attachment type of missiles (0x5000-0x5005)
-struct SObjTypeRec
-{
-    // the type's systems: a CObjectSystems with the same members at the same places
-    class CObjectSystems* GetSystems() { return (class CObjectSystems*)this; }
-
-    unsigned char m_abUnk000[0x58];
-    CLifeLinker   m_cLinker;        // +0x58 mount slots holding this type link here
-    unsigned char m_abUnk078[0xfc - 0x78];
-    CStr          m_cName;          // +0xfc
-    int           m_iClass;         // +0x108 OBJCLASS_*
-    unsigned char m_abUnk10c[0x134 - 0x10c];
-    CStr          m_cName2;         // +0x134
-    CStr          m_cNation;        // +0x140
-    unsigned char m_abUnk14c[0x158 - 0x14c];
-    CStr          m_cModel;         // +0x158 what CResMgr::Load gets
-    CStr          m_cTitle;         // +0x164 the name in its people's language
-    int           m_iMaker;         // +0x170 where it was built, 1 to 20
-};
+class CSceneObj;               // AoA_SceneObj.hpp
 
 // The kinds of record the object database holds.
 enum
 {
-    ODBTYPE_SCENEOBJ = 0xdb00,          // "Sco" a CObjectSystems
+    ODBTYPE_SCENEOBJ = 0xdb00,          // "Sco" a CSceneObj
     ODBTYPE_GFXOBJ,                     // "Gob" a CGfxObj
     ODBTYPE_MISSION,                    // "Msn" a CMission
     ODBTYPE_SHIPSYSTEM                  // "Shs" a CShipSystem
@@ -60,7 +43,7 @@ struct SOdbRecord
     void Read(class CDataStream& rcStream);     // 0x4cdf80
     void Write(class CDataStream& rcStream);    // called by nothing, so not in the exe
 
-    class CObjectSystems* GetSceneObj() { return m_pcSceneObj; }
+    class CSceneObj* GetSceneObj() { return m_pcSceneObj; }
     class CGfxObj* GetGfxObj() { return m_pcGfxObj; }
     class CShipSystem* GetSystem() { return m_pcSystem; }
 
@@ -71,7 +54,7 @@ struct SOdbRecord
     union                               // +0x20 the object, NULL until it is loaded
     {
         void*                 pcVoidUnionPtr;
-        class CObjectSystems* m_pcSceneObj;
+        class CSceneObj* m_pcSceneObj;
         class CGfxObj*        m_pcGfxObj;
         class CMission*       m_pcMission;
         class CShipSystem*    m_pcSystem;
@@ -103,9 +86,9 @@ public:
     void* Load(const char* pcName, int iArg);
     // the names of the fighters in an object database (placeholder name)
     void GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase);    // 0x4ceec0
-    SObjTypeRec* FindObjType(const char* pcName);   // 0x4cf160 (placeholder name)
+    CSceneObj* FindObjType(const char* pcName);                         // 0x4cf160 (placeholder name)
     // by the id of the name table: bit 14 marks types, bit 15 systems (placeholder names)
-    SObjTypeRec* FindObjType(unsigned int uId);     // 0x4cf3c0
+    CSceneObj* FindObjType(unsigned int uId);           // 0x4cf3c0
     class CShipSystem* FindSystem(const char* pcName);  // 0x4cf670 (placeholder name)
     class CShipSystem* FindSystem(unsigned int uId);    // 0x4cf8d0
 
@@ -114,8 +97,8 @@ public:
     // the type rcName's extension stands for, which is cut off; 0 if there is none (placeholder name)
     int GetType(CStr& rcName);                  // 0x4ce8e0
     // the open data file, reading its directory the first time
-    class CDataHdlr* GetDataHdlr(CStr cFile);   // 0x4ceb20
-    class CDataHdlr* GetDataHdlr(const char* pcFile);   // 0x4cee20
+    class CDataHandler* GetDataHdlr(CStr cFile);   // 0x4ceb20
+    class CDataHandler* GetDataHdlr(const char* pcFile);   // 0x4cee20
 
     // the record of a type with that name, or NULL (placeholder names)
     SOdbRecord* FindRecord(int iType, const char* pcName)
@@ -140,7 +123,7 @@ public:
     }
     void RemoveRecords() { m_cRecords.RemoveAll(); }
     SOdbRecord* NewRecord(unsigned int& ruId) { return m_cRecords.AddNode(ruId)->m_pcItem; }
-    void AddDataHdlr(class CDataHdlr* pcDataHdlr, const CStr& rcFile) { m_cHandlers.Add(pcDataHdlr, rcFile, true); }
+    void AddDataHdlr(class CDataHandler* pcDataHdlr, const CStr& rcFile) { m_cHandlers.Add(pcDataHdlr, rcFile, true); }
     static void AddExt(CStr& rcName, const char* szExt)
     {
         rcName += '.';
@@ -151,7 +134,7 @@ public:
 
     CLinkIDList<SOdbRecord, unsigned int> m_cRecords;   // +0x20
     CVarArray<IOdbListener*>              m_cListeners; // +0x30
-    CPtrIDList<class CDataHdlr, CStr>     m_cHandlers;  // +0x44 the open data files, by name
+    CPtrIDList<class CDataHandler, CStr>     m_cHandlers;  // +0x44 the open data files, by name
     DWORD                                 m_dwUnk54;    // +0x54
     int                                   m_iUnk58;     // +0x58
     bool                                  m_bClosing;   // +0x5c no notices while the records go

@@ -1,5 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxMesh.cpp"
 // Meshes (original: D:\dv\aoa\Src\GfxCode\GfxMesh.cpp).
+#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -43,8 +44,8 @@ CGfxMesh::CGfxMesh(const char* pcName) : m_cVertices(true), m_cFaces(true), m_cP
     m_dwUnk210 = 0;
     m_bUnk294 = false;
     m_bTiled = false;
-    m_bUnk296 = false;
-    m_uUnk274 = 1;
+    m_bDiffuse = false;
+    m_uTexCount = 1;
     m_pcActiveRenderConfig = AddConfig();
     m_pcActiveRenderConfig->m_cName.Set("SimpleTextured");
     CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[0];
@@ -162,13 +163,13 @@ bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
 void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
 {
     Copy(cMesh);
-    SetAxes(cMesh.m_cUnk228);
+    SetAxes(cMesh.m_cAxes);
     m_cVertices = cMesh.m_cVertices;
     m_cFaces = cMesh.m_cFaces;
     m_cPlanes = cMesh.m_cPlanes;
-    m_cUnk228 = cMesh.m_cUnk228;
+    m_cAxes = cMesh.m_cAxes;
     m_dwUnk210 = cMesh.m_dwUnk210;
-    m_cUnk204 = cMesh.m_cUnk204;
+    m_cMatName = cMesh.m_cMatName;
     m_bTiled = cMesh.m_bTiled;
     m_bUnk294 = cMesh.m_bUnk294;
     m_cConfigs.RemoveAll();
@@ -189,8 +190,8 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
     AOA_ASSERT(m_pcActiveRenderConfig);
     m_dwUnk28c = 0;
     m_dwUnk290 = 0;
-    m_bUnk296 = cMesh.m_bUnk296;
-    m_uUnk274 = cMesh.m_uUnk274;
+    m_bDiffuse = cMesh.m_bDiffuse;
+    m_uTexCount = cMesh.m_uTexCount;
 }
 
 // FUNCTION: AOA_2_8_0 0x4fea70
@@ -198,9 +199,9 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
 void CGfxMesh::CopyLook(const CGfxMesh& cMesh)
 {
     Copy(cMesh);
-    SetAxes(cMesh.m_cUnk228);
-    m_cUnk228 = cMesh.m_cUnk228;
-    m_cUnk204 = cMesh.m_cUnk204;
+    SetAxes(cMesh.m_cAxes);
+    m_cAxes = cMesh.m_cAxes;
+    m_cMatName = cMesh.m_cMatName;
     m_dwUnk210 = cMesh.m_dwUnk210;
     m_cConfigs.RemoveAll();
     m_pcActiveRenderConfig = NULL;
@@ -220,8 +221,8 @@ void CGfxMesh::CopyLook(const CGfxMesh& cMesh)
     AOA_ASSERT(m_pcActiveRenderConfig);
     m_dwUnk28c = 0;
     m_dwUnk290 = 0;
-    m_bUnk296 = cMesh.m_bUnk296;
-    m_uUnk274 = cMesh.m_uUnk274;
+    m_bDiffuse = cMesh.m_bDiffuse;
+    m_uTexCount = cMesh.m_uTexCount;
 }
 
 // FUNCTION: AOA_2_8_0 0x4fed40
@@ -316,8 +317,8 @@ void CGfxMesh::Write(CDataStream& rcStream)
     const uint32 uVersion = GFXMESH_VERSION;
     rcStream.Write(uDataID);
     rcStream.Write(uVersion);
-    rcStream.WriteData(&m_cUnk228, sizeof(m_cUnk228));
-    rcStream.Write(m_cUnk204);
+    rcStream.WriteData(&m_cAxes, sizeof(m_cAxes));
+    rcStream.Write(m_cMatName);
     rcStream.Write(m_cVertices.GetCount());
     rcStream.Write(m_cFaces.GetCount());
     rcStream.WriteData(m_cVertices.m_pacList, m_cVertices.GetCount() * uVertexSize);
@@ -341,8 +342,8 @@ void CGfxMesh::Write(CDataStream& rcStream)
         rcStream.WriteData(pcConfig->m_cStates.m_pacList, pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
     }
     rcStream.Write((uint32)m_dwUnk210);
-    rcStream.Write((uint32)m_bUnk296);
-    rcStream.Write(m_uUnk274);
+    rcStream.Write((uint32)m_bDiffuse);
+    rcStream.Write(m_uTexCount);
 }
 
 static inline void ReadName(CDataStream& rcStream, CStr& rcName)
@@ -401,8 +402,8 @@ void CGfxMesh::Read(CDataStream& rcStream)
         return;
     }
     uint32 uMinor = uVersion & 0xffff;
-    rcStream.ReadData(&m_cUnk228, sizeof(m_cUnk228));
-    rcStream.Read(m_cUnk204);
+    rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
+    rcStream.Read(m_cMatName);
     uint32 uVertices;
     rcStream.Read(uVertices);
     uint32 uFaces;
@@ -487,7 +488,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
         rcStream.Read(*(uint32*)&m_dwUnk210);
         uint32 uTemp;
         rcStream.Read(uTemp);
-        m_bUnk296 = uTemp != 0;
+        m_bDiffuse = uTemp != 0;
         if (uMinor == 2)
         {
             CSimpleVarArray<DWORD> cColors;
@@ -502,7 +503,7 @@ void CGfxMesh::Read(CDataStream& rcStream)
         }
     }
     if (uMinor >= 3)
-        rcStream.Read(m_uUnk274);
+        rcStream.Read(m_uTexCount);
     Update();
     m_dwUnk28c = 0;
     m_dwUnk290 = 0;
@@ -532,8 +533,8 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
     if (uVersion == 0)
     {
         uint32 uTemp;
-        rcStream.ReadData(&m_cUnk228, sizeof(m_cUnk228));
-        SetAxes(m_cUnk228);
+        rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
+        SetAxes(m_cAxes);
         rcStream.Read(uTemp);
         m_cVertices.SetSize(uTemp);
         rcStream.Read(uTemp);
@@ -547,7 +548,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
             CMeshGroup cGroup;
             ReadGroup(cGroup, rcStream);
             if (i == 0)
-                CopyName(m_cUnk204, cGroup.m_cName);
+                CopyName(m_cMatName, cGroup.m_cName);
         }
         CMatrix cMatrix(true);
         cMatrix.SetIdentity();
@@ -558,9 +559,9 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
     if (uVersion == 0x10001)
     {
         uint32 uTemp;
-        rcStream.ReadData(&m_cUnk228, sizeof(m_cUnk228));
-        SetAxes(m_cUnk228);
-        rcStream.Read(m_cUnk204);
+        rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
+        SetAxes(m_cAxes);
+        rcStream.Read(m_cMatName);
         rcStream.Read(uTemp);
         m_cVertices.SetSize(uTemp);
         rcStream.Read(uTemp);
@@ -734,22 +735,22 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
     TurnBack((CMatrix*)GetWorldMatrix(), vDir);
     if (!CGfxItemBase::HitTest(vStart, vDir, fMaxDist, pcTest))
         return false;
-    if (pcTest->GetUnk02())
+    if (pcTest->IsEllipsoid())
     {
         CVector vHit;
         if (m_cBox.HitEllipsoid(&vHit, vStart, vDir, fMaxDist, true) == 0.0f)
             return false;
-        SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
+        SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
         psHit->m_vPos = vHit;
-        psHit->m_pcItem = this;
+        psHit->pcGfxItem = this;
         return true;
     }
     if (pcTest->IsList())
     {
-        SGfxHit* psHit = &pcTest->m_cHits[0];
+        SGfxHit* psHit = &pcTest->m_cHitItemList[0];
         float fRoot = sqrtf(psHit->m_fDist);
         psHit->m_vPos = vDir * fRoot + vStart;
-        psHit->m_pcItem = this;
+        psHit->pcGfxItem = this;
         return true;
     }
 
@@ -769,8 +770,8 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
         return false;
     if (m_fRadius < pcTest->m_fMaxDist)
     {
-        SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
-        psHit->m_pcItem = this;
+        SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+        psHit->pcGfxItem = this;
         // (z is not squared in the original)
         psHit->m_fDist = vStart.x * vStart.x + vStart.y * vStart.y + vStart.z + vStart.z - m_fRadius;
         return true;
@@ -837,12 +838,12 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxD
             float fCorner = DotXZYParts(&rvSide2, rvSide1) / (fLength2 * fLength1);
             if (fCos < fCorner || fCos > 1.0)
                 continue;
-            SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
-            psHit->m_pcItem = this;
+            SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+            psHit->pcGfxItem = this;
             psHit->m_fDist = fDist;
             if (pcTest->IsSpheres())
             {
-                psHit->m_bUnk04 = true;
+                psHit->m_bHasPoint = true;
                 psHit->m_vLocalNormal = rvNormal;
                 psHit->m_vPos = vHit;
             }

@@ -31,7 +31,7 @@ void CGfxDropList::Init()
     m_pcNotify = NULL;
     m_bDragX = 0;
     m_bDragY = 0;
-    SetUnk5(false, false);
+    SetSizable(false, false);
     m_bRedrawOnFocus = 1;
     m_bEditable = 0;
     m_bUnk4b5 = 1;
@@ -42,7 +42,7 @@ void CGfxDropList::Init()
     m_bCloseOnLeave = 0;
     m_bCloseOnPick = 0;
     ZeroRect(&m_rcUnk160);
-    m_bUnk6b3 = 0;
+    m_bTakesMouse = 0;
     m_iHeight = 0;
     m_pcTopNode = NULL;
     m_pcHotNode = NULL;
@@ -62,11 +62,11 @@ void CGfxDropList::SetCloseOnLeave(bool bClose)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea3c0
-// ?Unknown4@CGfxDropList@@UAE_NXZ
-bool CGfxDropList::Unknown4()
+// ?DrawBackground@CGfxDropList@@UAE_NXZ
+bool CGfxDropList::DrawBackground()
 {
     if (m_byBackAlpha)
-        m_pcSurface->BlendRect((RECT*)&m_rcFrame, m_dwBackColor);
+        m_pcSurface->BlendRect(&m_rcFrame, m_dwBackColor);
     return true;
 }
 
@@ -86,7 +86,7 @@ bool CGfxDropList::ClearDirty()
         m_pcTopNode = FirstNode(m_cItems);
     SRect rc = m_rcClient;
     int iY = m_rcClient.top;
-    CGfxWinPart* pcSurface = m_pcSurface;
+    CGfxWinSurface* pcSurface = m_pcSurface;
     for (CDropNode* pcNode = m_pcTopNode; pcNode != NULL; pcNode = pcNode->m_pcNext)
     {
         SDropItem* pcItem = pcNode->m_pcItem;
@@ -119,8 +119,8 @@ bool CGfxDropList::ClearDirty()
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea550
-// ?DrawDown@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGfxDropList::DrawDown(SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?DrawDown@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGfxDropList::DrawDown(SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_DOWN || m_bRedraw)
     {
@@ -131,8 +131,8 @@ void CGfxDropList::DrawDown(SDropItem* pcItem, CGfxWinPart* pcSurface)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea590
-// ?DrawUp@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGfxDropList::DrawUp(SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?DrawUp@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGfxDropList::DrawUp(SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_UP || m_bRedraw)
     {
@@ -143,8 +143,8 @@ void CGfxDropList::DrawUp(SDropItem* pcItem, CGfxWinPart* pcSurface)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea5d0
-// ?DrawHover@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGfxDropList::DrawHover(SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?DrawHover@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGfxDropList::DrawHover(SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_HOVER || m_bRedraw)
     {
@@ -155,8 +155,8 @@ void CGfxDropList::DrawHover(SDropItem* pcItem, CGfxWinPart* pcSurface)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea610
-// ?DrawOff@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
-void CGfxDropList::DrawOff(SDropItem* pcItem, CGfxWinPart* pcSurface)
+// ?DrawOff@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinSurface@@@Z
+void CGfxDropList::DrawOff(SDropItem* pcItem, CGfxWinSurface* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_OFF || m_bRedraw)
     {
@@ -250,11 +250,11 @@ void CGfxDropList::Hide()
 }
 
 // FUNCTION: AOA_2_8_0 0x4ea860
-// ?Unknown6@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
-CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
+// ?MouseHit@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse)
 {
     bool bHit = HitTest(pcMouse->GetX(), pcMouse->GetY());
-    if (!m_bVisible || CGfxWinBase::Unknown6(pcMouse) != NULL)
+    if (!m_bVisible || CGfxWinBase::MouseHit(pcMouse) != NULL)
     {
         if (bHit)
             Focus();

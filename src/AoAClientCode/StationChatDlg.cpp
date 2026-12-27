@@ -109,7 +109,7 @@ void CStationChatDlg::OnChangeChatEdit()
         {
             cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - 2);
             if (g_pcAOAStationDlg)
-                g_pcComm->SendChat(g_pcAOAStationDlg->GetPlayerId(), cText, 0);
+                g_pcComm->SendChatTextToStation(g_pcAOAStationDlg->GetPlayerId(), cText, 0);
         }
         pcEdit->SetWindowText("");
     }

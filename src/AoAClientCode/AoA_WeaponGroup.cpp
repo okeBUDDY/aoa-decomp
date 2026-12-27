@@ -77,8 +77,8 @@ void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject)
 #line 70
     AOA_ASSERT(pcObject);
     Unlink(0);
-    CShipSystems* pcSystems = (CShipSystems*)pcObject->m_pcSystems;
-    m_iGuns = pcSystems->GetGroupSize(SHIPSYS_TYPE_GUNS);
+    CShipSystemManager* pcSystems = pcObject->m_pcSceneObj;
+    m_iGuns = pcSystems->GetGroupSize(ceSystemGun);
     if (m_iGuns > (int)m_cBtns.GetCount())
     {
         m_pcObject = NULL;
@@ -133,7 +133,7 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcTable = m_rcInner;
     m_rcTable.SetHeight(m_iTableHeight);
     m_rcTable.Offset(0, m_iTopHeight);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
     SetPoint(m_sTitlePos, 8, 0);
     m_rcTitle.SetPos(8, 12);
     m_rcTitle.SetSize(121, 12);
@@ -146,8 +146,8 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     rcUp.Offset(m_iGunWidth, 0);
     for (int i = 0; i < (int)m_cBtns.GetCount(); i++)
     {
-        m_cBtns[i].SetUpImage((CGfxWinPart*)m_pcImgGunA, &rcUp);
-        m_cBtns[i].SetDownImage((CGfxWinPart*)m_pcImgGunA, &rcDown);
+        m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgGunA, &rcUp);
+        m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgGunA, &rcDown);
     }
 
     m_rcTopLeft.SetPos(0, 0);
@@ -173,11 +173,11 @@ void CWeaponGroupDisp::SetKeys(CKeyMgr* pcKeyMgr)
 }
 
 // FUNCTION: AOA_2_8_0 0x4215e0
-// ?Unknown33@CWeaponGroupDisp@@UAEXK@Z
-void CWeaponGroupDisp::Unknown33(unsigned long dwArg)
+// ?SetSurface@CWeaponGroupDisp@@UAEXK@Z
+void CWeaponGroupDisp::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sOnColor);
     pcSurface->PackColor(&m_sOffColor);
     pcSurface->PackColor(&m_sWireColor);
@@ -216,15 +216,15 @@ bool CWeaponGroupDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: AOA_2_8_0 0x421a50
-// ?Unknown4@CWeaponGroupDisp@@UAE_NXZ
-bool CWeaponGroupDisp::Unknown4()
+// ?DrawBackground@CWeaponGroupDisp@@UAE_NXZ
+bool CWeaponGroupDisp::DrawBackground()
 {
     CDxSurface* pcSurface = m_pcSurface;
     pcSurface->FillArea(0);
     if (m_bFocused)
     {
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
         pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
     }
     else
@@ -310,9 +310,9 @@ void CWeaponGroupDisp::DrawGuns()
         pcSurface->DrawHLine(iGunX - 1, ptStart.y - 6, 3, dwColor);
         pcSurface->DrawHLine(iGunX - 1, ptStart.y + 1, 3, m_sOffColor.m_dwPacked);
     }
-    ((CDxSurface*)m_pcSurface)->DrawHLine(ptStart.x - 1, ptStart.y, GetSpan(ptStart, ptEnd), m_sOnColor.m_dwPacked);
+    m_pcSurface->DrawHLine(ptStart.x - 1, ptStart.y, GetSpan(ptStart, ptEnd), m_sOnColor.m_dwPacked);
 
-    CShipSystems* pcSystems = GetSystems();
+    CShipSystemManager* pcSystems = GetSystems();
     HDC hDC = pcSurface->GetDC();
     CGdiText cText;
     cText.m_hDC = hDC;
@@ -325,7 +325,7 @@ void CWeaponGroupDisp::DrawGuns()
     {
         cName.Empty();
         int iGunX = i * m_iGunWidth + ptStart.x;
-        CGunShipSystem* pcGun = (CGunShipSystem*)pcSystems->GetSystem(SHIPSYS_TYPE_GUNS, i);
+        CGunSystemData* pcGun = (CGunSystemData*)pcSystems->GetSystem(ceSystemGun, i);
         if (pcGun)
             pcGun->AddGradeName(cName);
         if (m_cBtns[i].m_bDown)
@@ -357,7 +357,7 @@ void CWeaponGroupDisp::OnSelect(unsigned long dwTag, int iRow, unsigned long dwD
 // ?OnPress@CWeaponGroupDisp@@UAEXK@Z
 void CWeaponGroupDisp::OnPress(unsigned long dwTag)
 {
-    CGunShipSystem* pcGun = GetGun(dwTag);
+    CGunSystemData* pcGun = GetGun(dwTag);
     if (pcGun)
     {
         int iGroup = m_cTable.GetSelectedRow();
@@ -370,7 +370,7 @@ void CWeaponGroupDisp::OnPress(unsigned long dwTag)
 // ?OnRelease@CWeaponGroupDisp@@UAEXK@Z
 void CWeaponGroupDisp::OnRelease(unsigned long dwTag)
 {
-    CGunShipSystem* pcGun = GetGun(dwTag);
+    CGunSystemData* pcGun = GetGun(dwTag);
     if (pcGun)
     {
         int iGroup = m_cTable.GetSelectedRow();
@@ -380,14 +380,14 @@ void CWeaponGroupDisp::OnRelease(unsigned long dwTag)
 }
 
 // FUNCTION: AOA_2_8_0 0x4223c0
-// ?OnDrawState0@CWeaponGroupDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CWeaponGroupDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState0@CWeaponGroupDisp@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CWeaponGroupDisp::OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     if (dwTag < m_iGuns)
         DrawGuns();
 }
 
-void CWeaponGroupDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+void CWeaponGroupDisp::OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     if (dwTag < m_iGuns)
         DrawGuns();
@@ -405,7 +405,7 @@ void CWeaponGroupDisp::SelectGroup(int iGroup)
 // ?SetGroup@CWeaponGroupDisp@@QAEXH@Z
 void CWeaponGroupDisp::SetGroup(int iGroup)
 {
-    CShipSystems* pcSceneObj = GetSystems();
+    CShipSystemManager* pcSceneObj = GetSystems();
 #line 510
     AOA_ASSERT(pcSceneObj);
     pcSceneObj->SetCurrentValue(iGroup);

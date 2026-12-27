@@ -23,11 +23,11 @@ public:
     struct STile
     {
         float m_fScaleX;
-        float m_fUnk04;
-        float m_fUnk08;
+        float m_fSkewXY;
+        float m_fSkewYX;
         float m_fScaleY;
-        float m_fUnk10;
-        bool  m_bUnk14;
+        float m_fMinSize;
+        bool  m_bBySize;
     };
 
     CGfxMatStage(const char* pcName = NULL);        // 0x4fd670

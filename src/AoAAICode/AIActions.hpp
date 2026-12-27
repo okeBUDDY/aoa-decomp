@@ -104,7 +104,7 @@ class CAIEvent
 public:
     CAIEvent(int iType);                    // 0x4e0db0
     // true once it is over
-    virtual bool PerformActions(struct SAlliesTick* psEvent, CObjectAI* pcObjAI);   // 0x4e0dd0
+    virtual bool PerformActions(struct SAlliesTick* psEvent, CObjectAI* pcObjAI) { return true; }   // 0x4e0dd0
     virtual ~CAIEvent();                    // 0x4e0e30
 
     void AddAction(CAIAction* pcAction);    // 0x4e0e70

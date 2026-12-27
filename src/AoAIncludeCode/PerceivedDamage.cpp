@@ -1,13 +1,13 @@
-// CHitLog: the hits that the HUD shows (0x495c00-0x495ca2). Its log text calls it
-// CPerceivedDamage; the original file name is not known.
+// CPerceivedDamage: the hits that the HUD shows (0x495c00-0x495ca2).
+// The original file name is not known.
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
 #include "AoAGame.h"
 
 // FUNCTION: AOA_2_8_0 0x495c00
-// ?Clear@CHitLog@@QAEXXZ
-void CHitLog::Clear()
+// ?Clear@CPerceivedDamage@@QAEXXZ
+void CPerceivedDamage::Clear()
 {
     m_dwCount = 0;
     for (int i = 0; i < HITLOG_MAX; i++)
@@ -15,8 +15,8 @@ void CHitLog::Clear()
 }
 
 // FUNCTION: AOA_2_8_0 0x495c20
-// ?Add@CHitLog@@QAEXKD@Z
-void CHitLog::Add(DWORD dwNetId, char cGun)
+// ?AddEntry@CPerceivedDamage@@QAEXKD@Z
+void CPerceivedDamage::AddEntry(DWORD dwNetId, char cGun)
 {
     for (DWORD i = 0; i < m_dwCount; i++)
     {

@@ -6,9 +6,9 @@
 #include "LogFile.hpp"
 #include "GfxItemBase.hpp"
 #include "ObjectAI.hpp"
-#include "TunedSystemData.hpp"
+#include "MissileSystemData.hpp"
 
-extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CAOAWorld* g_pcWorld;               // 0x5e34f4
 
 // FUNCTION: AOA_2_8_0 0x4e4d40
 // ??0CMissileAI@@QAE@XZ
@@ -21,14 +21,14 @@ extern CAoAGame* g_pcWorld;               // 0x5e34f4
 CMissileAI::CMissileAI()
 {
     m_fThrottleRate = -1.0f;
-    m_fTurnUnk = 0;
+    m_fTurnAccel = 0;
     m_fTurnRate = 0;
     m_dwSystemId = 0;
     m_iGfxItemId = 0;
-    m_cPilot.SetUnk08(false);
-    m_cPilot.SetUnk04(-5000.0f);
+    m_cPilot.SetFromEdge(false);
+    m_cPilot.SetRange(-5000.0f);
     m_cPilot.SetSpeed(60000.0f);
-    m_cPilot.m_bUnk4c = true;
+    m_cPilot.m_bMeet = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e4e40
@@ -39,7 +39,7 @@ CMissileAI::~CMissileAI()
 
 inline float GetMissileScale()
 {
-    return g_pcWorld->m_fMissileUnkddb2c;
+    return g_pcWorld->m_fAIBaseAccelFactor;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e4eb0
@@ -49,16 +49,16 @@ void CMissileAI::DoTick()
     CObjectAI::DoTick();
     if (m_bRemove)
         return;
-    CGameShip* pcShip = m_pcShip;
-    if (!pcShip || !pcShip->m_bUnk223)
+    CGameShip* pcShip = m_pcObjControlling;
+    if (!pcShip || !pcShip->m_bActive)
         return;
     SShipState* psState = &pcShip->m_sState;
     SShipState* psTarget = &m_pcTarget->m_sState;
     if (m_fThrottleRate == -1.0f)
     {
         m_dwScanTime = 0;
-        m_fThrottleRate = GetMissileScale() * pcShip->m_sState.m_wUnk10e;
-        m_fTurnUnk = GetMissileScale() * pcShip->m_sState.m_usTurnUnkY;
+        m_fThrottleRate = GetMissileScale() * pcShip->m_sState.m_wAccel;
+        m_fTurnAccel = GetMissileScale() * pcShip->m_sState.m_usTurnAccelY;
         m_fTurnRate = GetMissileScale() * pcShip->m_sState.m_usTurnRateY;
     }
     if (!m_pcTarget)
@@ -66,12 +66,12 @@ void CMissileAI::DoTick()
         g_cLog.Printf("PANIC ::DoTick() m_pcTarget NULL");
         return;
     }
-    if (!m_pcTarget->m_bUnk223)
+    if (!m_pcTarget->m_bActive)
     {
         pcShip->m_bDead = true;
         return;
     }
-    CTunedShipSystem* pcSystem = (CTunedShipSystem*)pcShip->m_pcSystems->Get(0xf);
+    CMissileSystemData* pcSystem = (CMissileSystemData*)pcShip->m_pcSceneObj->Get(ceSystemMissile);
     if (!pcSystem)
     {
         g_cLog.Printf("WARNING: CMissileAI::DoTick() missile system not attached to missile object.");
@@ -80,20 +80,20 @@ void CMissileAI::DoTick()
     float fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
     if (fAccuracy > m_fAccuracy)
         m_fAccuracy = fAccuracy;
-    if (!(m_pcShip->m_sState.m_dwControls & 0x2000))
+    if (!(m_pcObjControlling->m_sState.m_dwControls & 0x2000))
         m_fAccuracy = pcSystem->m_dwAccuracy / 100.0f;
     float fScale;
     if (psState->DistanceTo(psTarget) > 11000.0f)
         fScale = m_fAccuracy * m_fAccuracy;
     else
         fScale = m_fAccuracy * m_fAccuracy / 1.1f;
-    pcShip->m_sState.m_wUnk10e = (WORD)(fScale * m_fThrottleRate);
+    pcShip->m_sState.m_wAccel = (WORD)(fScale * m_fThrottleRate);
     pcShip->m_sState.m_usTurnRateZ = (WORD)(fScale * m_fTurnRate);
-    pcShip->m_sState.m_usTurnUnkZ = (WORD)(fScale * m_fTurnUnk);
+    pcShip->m_sState.m_usTurnAccelZ = (WORD)(fScale * m_fTurnAccel);
     pcShip->m_sState.m_usTurnRateY = (WORD)(fScale * m_fTurnRate);
-    pcShip->m_sState.m_usTurnUnkY = (WORD)(fScale * m_fTurnUnk);
+    pcShip->m_sState.m_usTurnAccelY = (WORD)(fScale * m_fTurnAccel);
     pcShip->m_sState.m_usTurnRateX = (WORD)(fScale * m_fTurnRate);
-    pcShip->m_sState.m_usTurnUnkX = (WORD)(fScale * m_fTurnUnk);
+    pcShip->m_sState.m_usTurnAccelX = (WORD)(fScale * m_fTurnAccel);
     m_cPilot.SetTarget(m_pcTarget);
     m_cPilot.Update(pcShip);
 }
@@ -105,7 +105,7 @@ void CMissileAI::Launch(DWORD dwSystemId)
     CGameShip* pcTgtObj = m_pcTarget;
     if (!pcTgtObj)
         return;
-    CShipSystem* pcSystem = pcTgtObj->GetSystems()->FindById(dwSystemId);
+    CShipSystem* pcSystem = pcTgtObj->GetSceneObj()->FindById(dwSystemId);
     if (pcSystem && GetGfxLink(pcSystem))
     {
         m_dwSystemId = dwSystemId;

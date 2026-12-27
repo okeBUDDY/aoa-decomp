@@ -6,7 +6,7 @@
 
 #include <math.h>
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 class CDataStream;
 

@@ -1,12 +1,11 @@
-// The game's sounds (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp). Its log
-// texts call the class CAOASound; ours is the older name.
+// The game's sounds (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp).
 #ifndef AOA_SOUND_HPP
 #define AOA_SOUND_HPP
 
 #include <stdio.h>
 #include "XaudioPlayer.h"
 
-class CDataHdlr;
+class CDataHandler;
 class CSoundNames;
 
 enum
@@ -38,25 +37,22 @@ struct SWaveHeader
 
 // Plays the sounds, and unpacks them from .mp3 to .wav with the Xaudio player.
 // VTABLE: AOA_2_8_0 0x59d270
-class CSound : public XaudioPlayer
+class CAOASound : public XaudioPlayer
 {
 public:
-    CSound(HINSTANCE hInstance);        // 0x492b30
-    virtual ~CSound();                  // 0x492bc0
+    CAOASound(HINSTANCE hInstance);        // 0x492b30
+    virtual ~CAOASound();                  // 0x492bc0
 
     // Check the list of unpacked sounds; false when some are missing or out of
-    // date, and then TranslateSounds unpacks them, the next one each time
-    // (placeholder names; the log texts have IsSFXCurrent and MakeSFXCurrent).
-    bool CheckSounds(const char* pcList);           // 0x492cf0
-    void TranslateSounds(const char* pcList);       // 0x492f80
+    // date, and then MakeSFXCurrent unpacks them, the next one each time.
+    bool IsSFXCurrent(const char* pcList);          // 0x492cf0
+    void MakeSFXCurrent(const char* pcList);        // 0x492f80
     void SetMuted(bool bMuted);                     // 0x493570 (placeholder name)
     void StartStreams();                            // 0x4935e0 (placeholder name)
-    // log text: "InitSound"
-    void Init();                                    // 0x493610
+    void InitSound();                               // 0x493610
     // A sound streamed from a file (names from the log texts).
     void CreateStreamBuffer(int iSound, SWaveHeader* psHeader, int iBytes);     // 0x493740
-    void Fn4937e0(int iSound, bool bLoop);          // 0x4937e0 plays it from where it is
-    // log text: "ReadSound"
+    void PlayBuffer(int iSound, bool bLoop);        // 0x4937e0 plays it from where it is
     void ReadSound(const char* pcName, int iSound); // 0x4938c0
     // a buffer of iBytes, or one for each layer (placeholder name)
     void CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec, WORD wBitsPerSample, WORD wBlockAlign, bool bStereo);  // 0x493c40
@@ -72,10 +68,9 @@ public:
     int  FindLayer(int iSound, long lVolume);       // 0x494660 (placeholder name)
     // whether it can be played; reads it when it is not loaded (placeholder name)
     bool IsReady(int iSound);                       // 0x494770
-    int  GetWritePos(int iSound);                   // 0x494800
-    int  GetPlayPos(int iSound);                    // 0x494870
-    // log text: "StreamChunkFromFile"
-    void FillStream(int iSound, FILE* pFile, int iBytes, int iPos);     // 0x4948e0
+    int  GetWritePosition(int iSound);              // 0x494800
+    int  GetPlayPosition(int iSound);               // 0x494870
+    void StreamChunkFromFile(int iSound, FILE* pFile, int iBytes, int iPos);  // 0x4948e0
     CSoundNames* GetNames() { return m_pcNames; }
     void LogError(HRESULT hResult, const char* pcFile, int iLine);      // 0x4949f0 (placeholder name)
     void OpenData();                                // 0x494c00 (placeholder name)
@@ -96,7 +91,7 @@ public:
     bool         m_bTranslating;                    // +0x17 set while the player unpacks a sound
     bool         m_bTranslated;                     // +0x18 set after the last one
     DWORD        m_dwUnk1c;
-    CDataHdlr*   m_pcData;                          // +0x20 sounds.aoa
+    CDataHandler*   m_pcData;                          // +0x20 sounds.aoa
     CSoundNames* m_pcNames;                         // +0x24
     DWORD        m_dwUnk28;
     int*         m_piFileSizes;                     // +0x2c of each sound, less 0x34
@@ -113,6 +108,6 @@ public:
     int          m_iLayer;                          // +0x294 the one to play next, or -1
     DWORD        m_dwUnk298;                        // +0x298
 };
-extern CSound* g_pcSound;                // 0x5e34f0
+extern CAOASound* g_pcSound;                // 0x5e34f0
 
 #endif

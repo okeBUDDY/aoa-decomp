@@ -1,5 +1,5 @@
-// CIgnoreList: the players whose messages are not shown (0x4956f0-0x4959d2). Its
-// log texts call it CIgnore; the original file name is not known.
+// CIgnore: the players whose messages are not shown (0x4956f0-0x4959d2).
+// The original file name is not known.
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -7,15 +7,15 @@
 #include <stdio.h>
 
 // FUNCTION: AOA_2_8_0 0x4956f0
-// ??1CIgnoreList@@QAE@XZ
-CIgnoreList::~CIgnoreList()
+// ??1CIgnore@@QAE@XZ
+CIgnore::~CIgnore()
 {
     Clear();
 }
 
 // FUNCTION: AOA_2_8_0 0x495730
-// ?Add@CIgnoreList@@QAEXPBD@Z
-void CIgnoreList::Add(const char* pcName)
+// ?AddToIgnoreList@CIgnore@@QAEXPBD@Z
+void CIgnore::AddToIgnoreList(const char* pcName)
 {
     if (!pcName)
         return;
@@ -30,8 +30,8 @@ void CIgnoreList::Add(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4957d0
-// ?Remove@CIgnoreList@@QAEXPBD@Z
-void CIgnoreList::Remove(const char* pcName)
+// ?Remove@CIgnore@@QAEXPBD@Z
+void CIgnore::Remove(const char* pcName)
 {
     if (!m_psFirst || !pcName)
         return;
@@ -53,8 +53,8 @@ void CIgnoreList::Remove(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x495860
-// ?Load@CIgnoreList@@QAEXPBD@Z
-void CIgnoreList::Load(const char* pcFile)
+// ?ReadInIgnoreList@CIgnore@@QAEXPBD@Z
+void CIgnore::ReadInIgnoreList(const char* pcFile)
 {
     char acName[0x40];
     FILE* pFile = fopen(pcFile, "r");
@@ -65,13 +65,13 @@ void CIgnoreList::Load(const char* pcFile)
     }
     Clear();
     while (fscanf(pFile, "%64s", acName) > 0)
-        Add(acName);
+        AddToIgnoreList(acName);
     fclose(pFile);
 }
 
 // FUNCTION: AOA_2_8_0 0x495920
-// ?Save@CIgnoreList@@QAEXPBD@Z
-void CIgnoreList::Save(const char* pcFile)
+// ?WriteOutIgnoreList@CIgnore@@QAEXPBD@Z
+void CIgnore::WriteOutIgnoreList(const char* pcFile)
 {
     FILE* pFile = fopen(pcFile, "wb");
     if (!pFile)
@@ -85,8 +85,8 @@ void CIgnoreList::Save(const char* pcFile)
 }
 
 // FUNCTION: AOA_2_8_0 0x4959a0
-// ?IsIgnored@CIgnoreList@@QAE_NPBD@Z
-bool CIgnoreList::IsIgnored(const char* pcName)
+// ?IsIgnored@CIgnore@@QAE_NPBD@Z
+bool CIgnore::IsIgnored(const char* pcName)
 {
     if (pcName)
         for (SIgnoredName* psName = m_psFirst; psName; psName = psName->m_psNext)
@@ -96,7 +96,7 @@ bool CIgnoreList::IsIgnored(const char* pcName)
 }
 
 // Folded with 0x4c49d0 in the exe.
-CIgnoreList::CIgnoreList()
+CIgnore::CIgnore()
 {
     m_psFirst = NULL;
 }

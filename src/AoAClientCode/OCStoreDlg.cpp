@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
-#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <sys/stat.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"

@@ -1,8 +1,6 @@
 // The user list of the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // UserListDx.cpp, 0x47d6e0-0x483414): a table of the players that is drawn with
-// textured rectangles. AoASceneParts.h has an older view of the window for the
-// files that only see the scene. Placeholder names, except those in the log and
-// assert texts.
+// textured rectangles.
 #ifndef USERLISTDX_HPP
 #define USERLISTDX_HPP
 
@@ -131,7 +129,7 @@ public:
     virtual void OnWinMoved(SWinRef* pcRef, SRect* psWindow);                   // 0x482760
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x482790
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x482590
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                          // 0x482d20
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);                  // 0x482d20
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);                          // 0x482aa0
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);             // 0x482f20
@@ -205,7 +203,7 @@ private:
     int           m_iHoverSeg;       // +0x368 its body texture, -1 for none
     CGfxList      m_cBackFrame;      // +0x36c what is behind it all
     int           m_iBackFrame;      // +0x3d4 its first vertex
-    CDxTex        m_cTexture;        // +0x3d8
+    CDxTexView        m_cTexture;        // +0x3d8
     DWORD         m_uSourceSurfaceID;    // +0x430 (original name)
     bool          m_bDetails;        // +0x434
     SUserSize     m_sCorner;         // +0x438

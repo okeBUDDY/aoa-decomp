@@ -21,9 +21,9 @@ CWinDropList::CWinDropList() : CGfxWin(NULL), m_cDropNotify(true)
     m_sUnk11c.SetAll(0, 0, 0, 0);
     m_iDropHeight = 10;
     m_sTextMargins.SetAll(0, 0, 0, 0);
-    m_bUnk11a = true;
-    m_bUnk11b = false;
-    m_bUnk119 = false;
+    m_bShowEdit = true;
+    m_bShowBack = false;
+    m_bShowPicture = false;
     m_pcDropTable = NULL;
     m_pcEditBox = NULL;
     Attach(this);
@@ -61,10 +61,10 @@ void CWinDropList::SetParts(CWinTable* pcDropTable, CWinTextBox* pcEditBox)
 }
 
 // FUNCTION: AOA_2_8_0 0x5132e0
-// ?SetUnk119@CWinDropList@@QAEX_N@Z
-void CWinDropList::SetUnk119(bool bOn)
+// ?SetShowPicture@CWinDropList@@QAEX_N@Z
+void CWinDropList::SetShowPicture(bool bOn)
 {
-    m_bUnk119 = bOn;
+    m_bShowPicture = bOn;
     Layout();
 }
 
@@ -240,7 +240,7 @@ void CWinDropList::Layout()
         SRect sRect;
         sRect.SetPosSize(0, 0, m_sWindow.GetWidth(), m_sWindow.GetHeight());
         m_pcEditBox->SetRect(&sRect);
-        if (m_bUnk11a || m_bUnk119)
+        if (m_bShowEdit || m_bShowPicture)
             sRect.top = sRect.bottom + 1;
         sRect.bottom = sRect.top + m_iDropHeight - 1;
         m_pcDropTable->SetRect(&sRect);

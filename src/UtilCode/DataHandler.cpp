@@ -22,7 +22,7 @@ static const WORD s_wVersion = DATA_VERSION;
 #define DATA_HEADER_SIZE (DATA_KEY_SIZE + 2 * sizeof(WORD))
 
 // FUNCTION: AOA_2_8_0 0x56a980
-CDataHdlr::CDataHdlr(const char* pcFile, bool bNew)
+CDataHandler::CDataHandler(const char* pcFile, bool bNew)
 {
     m_pcCompress = new CCompress;
     m_pcCipher = new CCipher(NULL);
@@ -32,13 +32,13 @@ CDataHdlr::CDataHdlr(const char* pcFile, bool bNew)
     if (pcFile == NULL)
         m_bOpen = false;
     else
-        Create(pcFile, bNew);
+        ReadIn(pcFile, bNew);
     m_bCaseSensitive = false;
     m_bWild = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x56aa60
-CDataHdlr::~CDataHdlr()
+CDataHandler::~CDataHandler()
 {
     if (m_pcCompress)
     {
@@ -63,7 +63,7 @@ CDataHdlr::~CDataHdlr()
 }
 
 // FUNCTION: AOA_2_8_0 0x56aad0
-bool CDataHdlr::GetEntryInfo(WORD usIndex, SDataEntry* psEntry)
+bool CDataHandler::GetEntryInfo(WORD usIndex, SDataEntry* psEntry)
 {
     if (!m_bOpen)
         return false;
@@ -74,7 +74,7 @@ bool CDataHdlr::GetEntryInfo(WORD usIndex, SDataEntry* psEntry)
 }
 
 // FUNCTION: AOA_2_8_0 0x56ab20
-bool CDataHdlr::FindEntry(const char* pcName, SDataEntry* psEntry)
+bool CDataHandler::FindEntry(const char* pcName, SDataEntry* psEntry)
 {
     if (!m_bOpen)
         return false;
@@ -86,7 +86,7 @@ bool CDataHdlr::FindEntry(const char* pcName, SDataEntry* psEntry)
 }
 
 // FUNCTION: AOA_2_8_0 0x56ac00
-bool CDataHdlr::WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
+bool CDataHandler::WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
                             int iCipher, int iCompress)
 {
     if (!m_bOpen)
@@ -186,12 +186,12 @@ bool CDataHdlr::WriteRecord(const char* pcName, const void* pvData, int iCount, 
     fclose(m_pFile);
     if (pbData)
         delete [] pbData;
-    Create(m_acFile, false);
+    ReadIn(m_acFile, false);
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x56b070
-void CDataHdlr::WriteDirectory()
+void CDataHandler::WriteDirectory()
 {
     unsigned int uSize = m_usEntries * sizeof(SDataEntry);
     BYTE* pbOut = new BYTE[uSize + 2 * sizeof(WORD)];
@@ -212,7 +212,7 @@ void CDataHdlr::WriteDirectory()
 }
 
 // FUNCTION: AOA_2_8_0 0x56b180
-bool CDataHdlr::ReadDirectory()
+bool CDataHandler::ReadDirectory()
 {
     BYTE abBuf[DATA_KEY_SIZE];
     fread(abBuf, 1, sizeof(abBuf), m_pFile);
@@ -253,7 +253,7 @@ bool CDataHdlr::ReadDirectory()
 }
 
 // FUNCTION: AOA_2_8_0 0x56b320
-bool CDataHdlr::Create(const char* pcFile, bool bNew)
+bool CDataHandler::ReadIn(const char* pcFile, bool bNew)
 {
     m_iError = 0;
     m_bOpen = true;
@@ -297,8 +297,8 @@ bool CDataHdlr::Create(const char* pcFile, bool bNew)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b470
-// ?GetEntry@CDataHdlr@@QAEPADHPAI@Z
-char* CDataHdlr::GetEntry(int iIndex, unsigned int* puSize)
+// ?GetEntry@CDataHandler@@QAEPADHPAI@Z
+char* CDataHandler::GetEntry(int iIndex, unsigned int* puSize)
 {
     if (!m_bOpen)
         return NULL;
@@ -329,8 +329,8 @@ char* CDataHdlr::GetEntry(int iIndex, unsigned int* puSize)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b590
-// ?GetEntry@CDataHdlr@@QAEPADPBDPAI@Z
-char* CDataHdlr::GetEntry(const char* pcName, unsigned int* puSize)
+// ?GetEntry@CDataHandler@@QAEPADPBDPAI@Z
+char* CDataHandler::GetEntry(const char* pcName, unsigned int* puSize)
 {
     if (puSize)
         *puSize = 0;
@@ -344,8 +344,8 @@ char* CDataHdlr::GetEntry(const char* pcName, unsigned int* puSize)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b650
-// ?GetEntry@CDataHdlr@@QAEPADAAVCStr@@PAI@Z
-char* CDataHdlr::GetEntry(CStr& rcName, unsigned int* puSize)
+// ?GetEntry@CDataHandler@@QAEPADAAVCStr@@PAI@Z
+char* CDataHandler::GetEntry(CStr& rcName, unsigned int* puSize)
 {
     if (m_bOpen)
     {
@@ -360,7 +360,7 @@ char* CDataHdlr::GetEntry(CStr& rcName, unsigned int* puSize)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b6b0
-WORD CDataHdlr::UpdateCrc(const char* pcName)
+WORD CDataHandler::UpdateCrc(const char* pcName)
 {
     WORD usIndex = Find(CStr(pcName));
     if (usIndex != DATA_NO_ENTRY)
@@ -398,7 +398,7 @@ WORD CDataHdlr::UpdateCrc(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b880
-WORD CDataHdlr::GetEntryCrc(const char* pcName)
+WORD CDataHandler::GetEntryCrc(const char* pcName)
 {
     WORD usIndex = Find(CStr(pcName));
     if (usIndex != DATA_NO_ENTRY)
@@ -407,7 +407,7 @@ WORD CDataHdlr::GetEntryCrc(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x56b940
-bool CDataHdlr::GetEntrySize(const char* pcName, unsigned int* puSize)
+bool CDataHandler::GetEntrySize(const char* pcName, unsigned int* puSize)
 {
     if (puSize)
         *puSize = 0;
@@ -443,7 +443,7 @@ bool CDataHdlr::GetEntrySize(const char* pcName, unsigned int* puSize)
 }
 
 // FUNCTION: AOA_2_8_0 0x56bad0
-WORD CDataHdlr::Find(CStr& rcName)
+WORD CDataHandler::Find(CStr& rcName)
 {
     if (!m_bOpen)
         return DATA_NO_ENTRY;

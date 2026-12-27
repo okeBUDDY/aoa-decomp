@@ -127,7 +127,7 @@ public:
     // IWinNotify
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);  // 0x479b90
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);             // 0x479b10
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);          // 0x479630
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);  // 0x479630
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);          // 0x4799e0
     // IWinBtnNotify
     virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);             // 0x479720
@@ -136,10 +136,10 @@ public:
     void SelectFighter(const char* pcName, int iArg);           // 0x479530
     void ShowMessage(const char* pcText);           // 0x479550
     void ShowControls();                            // 0x4795a0
-    void Update(DWORD* pdwNow);                     // 0x4795d0
+    void Update(CDx7Api::SView* pView);             // 0x4795d0
     void Render(IDirect3DDevice7* piDevice, int iArg);          // 0x479c10
     // the rectangle on the screen that covers a box
-    void Project(const CVector* pvBox, SRect* psRect);          // 0x4788c0
+    void Project(const CGfxBox* pcBox, SRect* psRect);          // 0x4788c0
     // the item with a tag or, if there is none, a name; NULL if there is neither
     COptionsItemNode* FindNode(DWORD dwTag, const char* pcName)                 // 0x47a370
     {
@@ -159,7 +159,7 @@ public:
     {
         pcItem->CreateWin(COptionsItem::ceKindButton, dwTag, this);
         SRect sRect;
-        Project((CVector*)&pcMesh->m_cBox, &sRect);
+        Project(&pcMesh->m_cBox, &sRect);
         CGfxWin* pcWin = pcItem->m_pcWin;
         pcWin->SetName(pcName);
         pcWin->SetRect(&sRect);

@@ -49,7 +49,7 @@ CDxWaveCube::CDxWaveCube()
 void CDxWaveCube::LoadTexture()
 {
     if (m_eType == ceTypeWavy)
-        m_dwTexture = g_pcGfx->m_pImageMgr->Load("technotexture.tga", 0, 0, 0);
+        m_dwTexture = g_pcGfx->m_pcImageMgr->Load("technotexture.tga", 0, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x560080
@@ -500,7 +500,7 @@ void CDxWaveCube::Draw(IDirect3DDevice7* piDevice)
         rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
         rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
         rcRenderStates.Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVDESTCOLOR);
-        g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+        g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
         for (i = 0; i < m_cOrder.GetCount(); i++)
             m_acFaces[m_cOrder[i]].Draw(piDevice, 0);
         rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);

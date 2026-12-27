@@ -12,7 +12,7 @@
 #include "ShotPredictor.hpp"
 
 class CAIScript;
-class CGunShipSystem;
+class CGunSystemData;
 class CGfxItemBase;
 struct SAlliesTick;
 
@@ -89,7 +89,7 @@ public:
     virtual ~CObjectAI();                       // slot 0, 0x4e5520
     virtual void DoTick();                      // slot 1, 0x4e5600
     virtual int GetKind() { return 0; }         // slot 2, 0x53b720 (folded), 2 for a missile
-    virtual void SetObject(CGameShip* pcShip);  // slot 3, 0x4e59e0
+    virtual void SetObjectControlling(CGameShip* pcShip);  // slot 3, 0x4e59e0
     virtual void SetTarget(CGameShip* pcTarget) { m_pcTarget = pcTarget; }  // slot 4
     virtual bool ProcessEvent(SAlliesTick* psEvent);    // slot 5, 0x4e6060
     // one for each mode (placeholder names)
@@ -104,7 +104,6 @@ public:
     virtual bool UpdateTeam();                  // slot 14, 0x4e59f0
 
     void InitInterceptAI(CGameShip* pcTarget);  // 0x4e57b0
-    // log text: "CObjectAI::InitInterceptAI"
     void InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298, const SAIWaypoint* psWaypoint);    // 0x4e5830
     CTargetingAI* Start();                      // 0x4e5950
     void SetGuess(float fX, float fY, float fZ);    // 0x4e5a40
@@ -112,29 +111,20 @@ public:
     // -100 to 100: how much pcShip is a danger (placeholder name)
     int GetThreat(CGameShip* pcShip);           // 0x4e5aa0
     void TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed);  // 0x4e5b60 (placeholder name)
-    // log text: "::AquireHostileTarget"
     CGameShip* AquireHostileTarget();           // 0x4e5e40
     float GetPredictorAngleCos(CGameShip* pcShip);  // 0x4e6280
-    // log text: "CObjectAI::GetPredictorAngleCos"
     float GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt);  // 0x4e62d0
 
     // how straight pcShip aims at this one
     float GetAimAtMeCos(CGameShip* pcShip)
     {
-        if (!m_pcShip->m_pLabel)
+        if (!m_pcObjControlling->m_pLabel)
             return 0.0f;
         if (!pcShip->m_pLabel)
             return 0.0f;
-        return GetPredictorAngleCos((CGfxItemBase*)pcShip->m_pLabel, (CGfxItemBase*)m_pcShip->m_pLabel);
+        return GetPredictorAngleCos((CGfxItemBase*)pcShip->m_pLabel, (CGfxItemBase*)m_pcObjControlling->m_pLabel);
     }
-    void DeletePilot()
-    {
-        if (m_pcPilot)
-        {
-            delete m_pcPilot;
-            m_pcPilot = NULL;
-        }
-    }
+    void DeletePilot();                         // inline in ObjectAI.cpp
 
     float GetAccuracy() const { return m_fAccuracy; }
     CTargetingAI* GetTargeting() { return m_pcTargeting; }
@@ -144,7 +134,7 @@ public:
     bool            m_bOnTarget;                // +0x00c (placeholder name)
     CAIScript*      m_pcScript;                 // +0x010
     SAIParams       m_sParams;                  // +0x014
-    CGameShip*      m_pcShip;                   // +0x05c
+    CGameShip*      m_pcObjControlling;                   // +0x05c
     CShipSystem*    m_pcSystem;                 // +0x060 the system it controls, NULL for the ship
     DWORD           m_dwScanTime;               // +0x064 when to look for a target again
     int             m_iTargetDist;              // +0x068
@@ -156,16 +146,16 @@ public:
     CGameShip*      m_pcTarget;                 // +0x080
     float           m_fECMRatio;                // +0x084 (placeholder name)
     float           m_fAccuracy;                // +0x088 0 to m_fMaxAccuracy (placeholder name)
-    float           m_fUnk8c;                   // +0x08c
+    float           m_fECMEffect;               // +0x08c
     float           m_fMaxAccuracy;             // +0x090 for a missile: from the server's message
     DWORD           m_dwUnk94;                  // +0x094
     float           m_fScanWeight;              // +0x098 (placeholder name)
     float           m_fFastSpeed;               // +0x09c (placeholder name)
     float           m_fFastFactor;              // +0x0a0 (placeholder name)
-    D3DVECTOR       m_vUnka4;                   // +0x0a4
-    float           m_fUnkb0;                   // +0x0b0
+    D3DVECTOR       m_vHome;                    // +0x0a4
+    float           m_fHomeDist;                // +0x0b0
     D3DVECTOR       m_vWaypoint;                // +0x0b4
-    float           m_fUnkc0;                   // +0x0c0
+    float           m_fCruiseSpeed;             // +0x0c0
     float           m_fWaypointRange;           // +0x0c4 DISTANCETOWAYPOINTENGINEHAPPY
     D3DVECTOR       m_vGuess;                   // +0x0c8 off the target's position
     DWORD           m_dwUnkd4;                  // +0x0d4
@@ -190,7 +180,7 @@ class CScriptedAI : public CObjectAI            // 0x2b8 bytes
 {
 public:
     virtual ~CScriptedAI() {}
-    virtual void DoTick() { CObjectAI::DoTick(); }  // 0x4e3b10
+    virtual void DoTick();                      // 0x4e3b10
     virtual int GetKind() { return 6; }         // 0x4b5270
     virtual void Unknown15(unsigned long dwArg) {}  // slot 15, 0x44e7f0
 };
@@ -201,7 +191,7 @@ public:
 class CTorpedoAI : public CObjectAI             // 0x2c8 bytes
 {
 public:
-    // CTunedShipSystem::m_dwFC of the torpedo's system
+    // CMissileSystemData::m_dwFC of the torpedo's system
     enum EFuse { ceFuseDistance = 1, ceFuseTime = 2 };
     enum { ceSystem = 0xf, ceMissTime = 5000 };
 
@@ -233,7 +223,7 @@ public:
     void Launch(DWORD dwSystemId);              // 0x4e5110 (placeholder name)
 
     float      m_fThrottleRate;                 // +0x2b8 the missile's own rates when it was new, -1: not yet known
-    float      m_fTurnUnk;                      // +0x2bc
+    float      m_fTurnAccel;                    // +0x2bc
     float      m_fTurnRate;                     // +0x2c0
     DWORD      m_dwSystemId;                    // +0x2c4 the system of the target that it flies to
     int        m_iGfxItemId;                    // +0x2c8 of the object that shows it
@@ -256,27 +246,27 @@ public:
     virtual void TickMode3();                   // 0x4e66e0 after the target
     virtual void TickIdle();                    // 0x4e68b0
     virtual void TickMode2();                   // 0x4e6940 hit, before it returns fire
-    virtual void TickMode5();                   // 0x4e6a20 back to m_vUnka4
+    virtual void TickMode5();                   // 0x4e6a20 back to m_vHome
 
     void Jink();                                // 0x4e6b10 a random turn (placeholder name)
 
     // the self ship it is after
-    CGameSelf* GetPrey() { return m_pcShip->m_pcUnk2bc; }
+    CPlayer* GetPrey() { return m_pcObjControlling->m_pcTargetShip; }
     // the engine by the distance to the target
     void SetEngine()
     {
         if ((DWORD)m_iTargetDist < 4000)
         {
-            m_pcShip->m_sState.m_dwControls &= ~1;
-            m_pcShip->m_sState.m_dwControls |= 0x20;
+            m_pcObjControlling->m_sState.m_dwControls &= ~1;
+            m_pcObjControlling->m_sState.m_dwControls |= 0x20;
         }
         else
         {
             if ((DWORD)m_iTargetDist < 11000)
-                m_pcShip->m_sState.m_dwControls &= ~1;
+                m_pcObjControlling->m_sState.m_dwControls &= ~1;
             else
-                m_pcShip->m_sState.m_dwControls |= 1;
-            m_pcShip->m_sState.m_dwControls &= ~0x20;
+                m_pcObjControlling->m_sState.m_dwControls |= 1;
+            m_pcObjControlling->m_sState.m_dwControls &= ~0x20;
         }
     }
 
@@ -285,7 +275,7 @@ public:
     DWORD      m_dwDodgeTime;                   // +0x2c0 when to stop dodging
     bool       m_bNew;                          // +0x2c4
     float      m_fThrottle;                     // +0x2c8 the ship's own when it was new
-    CGameSelf* m_pcAssigned;                    // +0x2cc the ship to go after, NULL: any
+    CPlayer* m_pcAssigned;                    // +0x2cc the ship to go after, NULL: any
 };
 
 // Aims and fires a turret (0x59e7b4, 0x59e7f0). A turret is an object of its
@@ -299,7 +289,7 @@ public:
                                                 // slot 0, 0x4e94c0 the compiler's own
     virtual void DoTick();                      // slot 1, 0x4e9660
     virtual int GetKind() { return 3; }         // slot 2, 0x4e9490
-    virtual void SetObject(CGameShip* pcShip);  // slot 3, 0x4e9cb0
+    virtual void SetObjectControlling(CGameShip* pcShip);  // slot 3, 0x4e9cb0
     // log text: "CTurretAI::SetTarget"; ChangeTarget is the one to call
     virtual void SetTarget(CGameShip* pcTarget);    // slot 4, 0x4e9520
 
@@ -307,7 +297,7 @@ public:
     virtual bool ChangeTarget(CGameShip* pcTarget); // slot 1, 0x4e9550
     virtual CGfxItemBase* GetGfx();             // slot 2, 0x4e9610
 
-    CGunShipSystem* GetGun() { return (CGunShipSystem*)m_pcSystem; }
+    CGunSystemData* GetGun() { return (CGunSystemData*)m_pcSystem; }
     // sets m_bOnTarget by how far it still has to turn: nearer than 15 km it
     // may be up to 10 degrees off, else 2
     void CheckAim(float fDist);

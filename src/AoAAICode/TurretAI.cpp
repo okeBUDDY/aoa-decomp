@@ -9,7 +9,7 @@
 #include "ObjectAI.hpp"
 
 #define GUN_GROUP       12              // of a ship's systems
-#define CLASS_SHIP      0x5002          // CObjectSystems::m_iObjClass
+#define CLASS_SHIP      0x5002          // CSceneObj::m_iObjClass
 #define CONTROL_FIRE    0x40            // SShipState::m_dwControls
 #define SCAN_TIME       500             // ms
 #define MAX_TARGET_TIME 10000           // ms on one target
@@ -51,11 +51,11 @@ bool CTurretAI::ChangeTarget(CGameShip* pcTarget)
     bool bChanged = CTargetSeeker::ChangeTarget(pcTarget);
     if (bChanged)
     {
-        CGunShipSystem* pcGun = GetGun();
+        CGunSystemData* pcGun = GetGun();
         if (pcGun)
         {
-            pcGun->SetFlagD4(false);
-            pcGun->m_b124 = false;
+            pcGun->SetTriggered(false);
+            pcGun->m_bTurretFire = false;
             if (m_bShipGun)
             {
                 CGfxItemBase* pcGfx = (CGfxItemBase*)GetGfxLink(pcGun);
@@ -70,7 +70,7 @@ bool CTurretAI::ChangeTarget(CGameShip* pcTarget)
         }
         if (!m_bShipGun)
         {
-            CGameShip* pcShip = m_pcShip;
+            CGameShip* pcShip = m_pcObjControlling;
             pcShip->m_sState.m_dwControls &= ~CONTROL_FIRE;
             pcShip->m_sState.StopRoll();
         }
@@ -87,8 +87,8 @@ CGfxItemBase* CTurretAI::GetGfx()
         if (m_pcSystem)
             return (CGfxItemBase*)GetGfxLink(m_pcSystem);
     }
-    else if (m_pcShip)
-        return (CGfxItemBase*)m_pcShip->m_pLabel;
+    else if (m_pcObjControlling)
+        return (CGfxItemBase*)m_pcObjControlling->m_pLabel;
     return NULL;
 }
 
@@ -119,22 +119,22 @@ void CTurretAI::DoTick()
     CObjectAI::DoTick();
     if (m_bRemove)
         return;
-    CGameShip* pcShip = m_pcShip;
+    CGameShip* pcShip = m_pcObjControlling;
     if (!pcShip)
     {
         g_cLog.Printf("WARNING CTurretAI::DoTick m_pcObjControlling is NULL");
         return;
     }
-    CObjectSystems* pcSystems = pcShip->m_pcSystems;
+    CSceneObj* pcSystems = pcShip->m_pcSceneObj;
     if (!pcSystems)
     {
         g_cLog.Printf("WARNING CTurretAI::DoTick SceneObj not found");
         return;
     }
-    CGunShipSystem* pcGun = GetGun();
+    CGunSystemData* pcGun = GetGun();
     if (!pcGun)
     {
-        pcGun = (CGunShipSystem*)pcSystems->GetSystemItem(GUN_GROUP, 0);
+        pcGun = (CGunSystemData*)pcSystems->GetSystemItem(GUN_GROUP, 0);
         if (pcGun)
             m_pcSystem = pcGun;
         else
@@ -177,9 +177,9 @@ void CTurretAI::DoTick()
     CGameShip* pcTarget = CTargetSeeker::m_pcTarget;
     SShipSystemState sState;
     pcGun->GetState(&sState);
-    pcGun->SetRate(sState.m_f74 / sState.m_f70);
-    float fRange = pcGun->m_usRange;
-    if (pcShip->m_iUnk1c0 == -1 && !g_pcWorld->m_bTrackTerrain && pcTarget)
+    pcGun->SetRate(sState.m_fMaxRate / sState.m_fCapacity);
+    float fSpeed = pcGun->m_usMuzzleSpeed;
+    if (pcShip->m_iDormant == -1 && !g_pcWorld->m_bTrackTerrain && pcTarget)
     {
         if (m_bShipGun)
         {
@@ -187,7 +187,7 @@ void CTurretAI::DoTick()
             CVector& rvTargetSpeed = ((CGfxItemBase*)pcTarget->m_pLabel)->m_cNode.m_vVelocity;
             pcGfx->m_cNode.m_vVelocity = pcShipNode->m_vVelocity;
             SShotPrediction sShot;
-            m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->m_pLabel, fRange);
+            m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->m_pLabel, fSpeed);
             if (sShot.m_iResult == SShotPrediction::SHOT_NEAR || sShot.m_iResult == SShotPrediction::SHOT_INRANGE)
             {
                 CVector vDir;
@@ -207,21 +207,21 @@ void CTurretAI::DoTick()
                 m_bOnTarget = false;
             if (m_bOnTarget && pcGun->m_fLevel > 0.0f)
             {
-                if (!pcGun->GetFlagD4())
+                if (!pcGun->IsTriggered())
                     pcGun->RandomizeReload();
-                pcGun->SetFlagD4(true);
-                pcGun->m_b124 = true;
+                pcGun->SetTriggered(true);
+                pcGun->m_bTurretFire = true;
             }
             else
             {
-                pcGun->SetFlagD4(false);
-                pcGun->m_b124 = false;
+                pcGun->SetTriggered(false);
+                pcGun->m_bTurretFire = false;
             }
         }
         else
         {
             SShotPrediction sShot;
-            m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->m_pLabel, fRange);
+            m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->m_pLabel, fSpeed);
             if (sShot.m_iResult == SShotPrediction::SHOT_NEAR || sShot.m_iResult == SShotPrediction::SHOT_INRANGE)
             {
                 CVector vDir;
@@ -246,25 +246,25 @@ void CTurretAI::DoTick()
     }
     pcShip->m_sState.m_dwControls &= ~CONTROL_FIRE;
     if (pcGun)
-        pcGun->SetFlagD4(false);
+        pcGun->SetTriggered(false);
 }
 
 // FUNCTION: AOA_2_8_0 0x4e9cb0
-// ?SetObject@CTurretAI@@UAEXPAVCGameShip@@@Z
-void CTurretAI::SetObject(CGameShip* pcShip)
+// ?SetObjectControlling@CTurretAI@@UAEXPAVCGameShip@@@Z
+void CTurretAI::SetObjectControlling(CGameShip* pcShip)
 {
     if (!pcShip)
     {
         g_cLog.Printf("WARNING CTurretAI::SetObjectControlling Null object");
         return;
     }
-    if (pcShip == m_pcShip)
+    if (pcShip == m_pcObjControlling)
         return;
-    CObjectAI::SetObject(pcShip);
+    CObjectAI::SetObjectControlling(pcShip);
     CObjectAI* pcParentAI = pcShip->m_pcAI;
     CShipSystem* pcSystem = m_pcSystem;
     CTargetingAI* pcTargeting;
-    if (pcShip->m_pcSystems && pcShip->m_pcSystems->m_iObjClass == CLASS_SHIP)
+    if (pcShip->m_pcSceneObj && pcShip->m_pcSceneObj->m_iObjClass == CLASS_SHIP)
     {
         pcTargeting = pcParentAI ? pcParentAI->GetTargeting() : NULL;
         if (!pcTargeting)

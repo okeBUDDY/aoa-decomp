@@ -54,13 +54,13 @@ public:
 
     virtual void Init();                             // slot 1 0x4ecb40
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);       // slot 3 0x4ecd80
-    virtual bool Unknown4();                         // slot 4 0x4ed540
+    virtual bool DrawBackground();                   // slot 4 0x4ed540
     virtual bool ClearDirty();                       // slot 5 0x4ed550
-    virtual void Unknown28();                        // slot 28 0x4edcd0 scroll up a row
-    virtual void Unknown29();                        // slot 29 0x4edd10 scroll down a row
-    virtual void Unknown30();                        // slot 30 0x4edd50 scroll to the top
-    virtual void Unknown31();                        // slot 31 0x4edd90 back to the saved row
-    virtual void Unknown33(unsigned long dwArg);     // slot 33 0x4ecae0 remeasures every row
+    virtual void ScrollUp();                         // slot 28 0x4edcd0 scroll up a row
+    virtual void ScrollDown();                       // slot 29 0x4edd10 scroll down a row
+    virtual void ScrollToTop();                      // slot 30 0x4edd50 scroll to the top
+    virtual void ScrollToEnd();                      // slot 31 0x4edd90 back to the saved row
+    virtual void SetSurface(unsigned long dwSurface);    // slot 33 0x4ecae0 remeasures every row
     virtual void Printf(const char* pcFormat, ...);  // slot 34 0x4ed2b0
     virtual bool AddChar(char c);                    // slot 35 0x4ece90
     virtual void NewLine();                          // slot 36 0x4ecfe0
@@ -78,28 +78,28 @@ public:
     void SetSavedTop(CRowNode* pcNode) { m_pcSavedTop = pcNode; }
     void SetEditable(bool b) { m_bEditable = b; }
     void SetFollowLast(bool b) { m_bFollowLast = b; }
-    void SetUnk14c(int iValue) { m_iUnk14c = iValue; }
-    void SetUnk12c1(bool b) { m_bUnk12c1 = b; }
-    void SetUnk12c0(bool b) { m_bUnk12c0 = b; }
-    void SetUnk12c2(bool b) { m_bUnk12c2 = b; }
-    void SetUnk138(unsigned long dwValue)
+    void SetRowGap(int iValue) { m_iRowGap = iValue; }
+    void SetAutoScroll(bool b) { m_bAutoScroll = b; }
+    void SetShowCursor(bool b) { m_bShowCursor = b; }
+    void SetShowTail(bool b) { m_bShowTail = b; }
+    void SetCursorStyle(unsigned long dwValue)
     {
-        m_dwUnk138 = dwValue;
+        m_dwCursorStyle = dwValue;
         m_bDirty = true;
     }
     void SetNotify(IGfxTxtNotify* pcNotify);         // 0x4ede40
 
-    unsigned char m_bUnk12c0 : 1;    // +0x12c bit 0
-    unsigned char m_bUnk12c1 : 1;    //        bit 1
-    unsigned char m_bUnk12c2 : 1;    //        bit 2
+    unsigned char m_bShowCursor : 1; // +0x12c bit 0
+    unsigned char m_bAutoScroll : 1; //        bit 1
+    unsigned char m_bShowTail : 1;   //        bit 2
     unsigned long m_uUnk130 : 29;    // +0x130 only ever copied
     bool          m_bFollowLast;     // +0x134 keep the last row in view
-    unsigned long m_dwUnk138;        // +0x138
+    unsigned long m_dwCursorStyle;   // +0x138
     unsigned long m_dwUnk13c;        // +0x13c
     unsigned int  m_uMaxRows;        // +0x140 100 by default
     int           m_iCharExtra;      // +0x144 SetTextCharacterExtra
     unsigned long m_dwTextColor;     // +0x148
-    int           m_iUnk14c;         // +0x14c
+    int           m_iRowGap;         // +0x14c
     unsigned int  m_uCursor;         // +0x150 column in the last row
     unsigned long m_dwRowCount;      // +0x154 ID of the last row
     CPtrDataList<CGfxTextRow> m_cTextRowLL;   // +0x158

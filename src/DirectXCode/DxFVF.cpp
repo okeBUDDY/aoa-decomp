@@ -475,8 +475,8 @@ WORD CGfxList::AddFrame(bool bKeep)
 }
 
 // FUNCTION: AOA_2_8_0 0x52b620
-// ?SetFramePosition@CGfxList@@QAEXHPBUtagRECT@@MMM@Z
-void CGfxList::SetFramePosition(int iVertex, const RECT* prc, float fBevel, float fZ, float fRhw)
+// ?SetFramePosition@CGfxList@@QAEXHPBUSRect@@MMM@Z
+void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel, float fZ, float fRhw)
 {
 #line 695
     AOA_ASSERT(m_uFlags & D3DFVF_XYZRHW);
@@ -560,7 +560,9 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CV
             CVector* pvPos = (CVector*)pfPos;
             *pvPos = vPos;
             pfPos += uStride;
-            vPos.x = vPos.x + vStepX.x, vPos.y += vStepX.y, vPos.z += vStepX.z;
+            vPos.x = vPos.x + vStepX.x;
+            vPos.y = vStepX.y + vPos.y;
+            vPos.z = vStepX.z + vPos.z;
         }
     }
 

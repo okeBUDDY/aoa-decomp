@@ -31,7 +31,7 @@ public:
     CDxQuad* Add(const char* pcName, const char* pcTexture, DWORD dwUnused);        // 0x53df20
     CDxQuad* AddDummy(CGfxDummy* pcDummy);                      // 0x53e190
     CDxQuad* GetQuad(unsigned int uId) { return uId ? m_cQuads.Get(uId) : NULL; }
-    static SDxTexFrame* GetFrame(DWORD dwTexture) { return g_pcGfx->m_pImageMgr->Find(dwTexture, 0); }
+    static CDxTex* GetFrame(DWORD dwTexture) { return g_pcGfx->m_pcImageMgr->GetTexture(dwTexture, 0); }
     void Clear();                                               // 0x53e5a0
     void Show(unsigned int uQuad, bool bShown);                 // 0x53e630
     void Update(CDx7Api::SView* psView, CFrame* pcFrame);       // 0x53e670

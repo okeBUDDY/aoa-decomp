@@ -3,6 +3,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "KeyMgr.hpp"
+#include "KeyActions.hpp"
 #include "WinDropList.hpp"
 #include "KeyInfo.hpp"
 #include "AoAAssert.hpp"
@@ -30,7 +31,7 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0)
     m_byUnk10e2 = 0;
     m_pcHelpWin = NULL;
     m_pcHelpBox = NULL;
-    m_bUnk1150 = false;
+    m_bKeyDown = false;
     Restore();
     m_byLastChar = 0;
     m_cTypedChar = 0;
@@ -60,18 +61,18 @@ void CKeyMgr::Restore()
 // The original always calls this one (SetKeyList 0x4bea70 does).
 #pragma auto_inline(off)
 // FUNCTION: AOA_2_8_0 0x4ba290
-// ?Unknown4ba290@CKeyMgr@@QAEXXZ
-void CKeyMgr::Unknown4ba290()
+// ?ReleaseAllKeys@CKeyMgr@@QAEXXZ
+void CKeyMgr::ReleaseAllKeys()
 {
     m_cDown.RemoveAll();
     for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         m_cUp.Add(pcNode->m_pcItem, false);
-    Unknown4ba990();
+    PressCharKeys();
 }
 #pragma auto_inline(on)
 
 // Near miss, 1 byte: the last test jumps to the other copy of the closing
-// Unknown4baa60 call.
+// SendKeys call.
 // FUNCTION: AOA_2_8_0 0x4ba380
 // ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState)
@@ -82,18 +83,18 @@ void CKeyMgr::SetJoyState(const SJoyState* psState)
         m_cJoyKey.m_uMask = m_sJoy.m_dwButtons;
         for (unsigned int i = 0; i < 4; i++)
             m_cJoyKey.SetHat(i, m_sJoy.m_abHats[i]);
-        Unknown4ba440(false);
+        UpdateJoyKeys(false);
         if (m_sJoy.m_dwButtons != 0 || m_sJoy.m_abHats[0])
             ShowHeldKeys();
     }
     else
-        Unknown4ba440(true);
-    Unknown4baa60();
+        UpdateJoyKeys(true);
+    SendKeys();
 }
 
 // FUNCTION: AOA_2_8_0 0x4ba440
-// ?Unknown4ba440@CKeyMgr@@QAEX_N@Z
-void CKeyMgr::Unknown4ba440(bool bSame)
+// ?UpdateJoyKeys@CKeyMgr@@QAEX_N@Z
+void CKeyMgr::UpdateJoyKeys(bool bSame)
 {
     CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode();
     if (!bSame)
@@ -130,34 +131,34 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     m_cTypedChar = 0;
     if (uMsg == WM_CHAR)
     {
-        if (!(m_byModifiers & 7))
+        if (!(m_byModifiers & (KEYMOD_CTRL | KEYMOD_ALT)))
             m_cTypedChar = (char)wParam;
         return;
     }
     MapVirtualKey(wParam, 2);
     bool bExtended = ((DWORD)lParam >> 24) & 1;
     if (bExtended)
-        m_byModifiers |= 0x40;
+        m_byModifiers |= KEYMOD_EXTENDED;
     else
-        m_byModifiers &= ~0x40;
+        m_byModifiers &= ~KEYMOD_EXTENDED;
     unsigned char byKey = (unsigned char)wParam;
     if (uMsg == WM_SYSKEYUP)
     {
         if (byKey != VK_SHIFT)
-            m_bUnk1150 = false;
+            m_bKeyDown = false;
         else
-            m_byModifiers &= ~0x10;
+            m_byModifiers &= ~KEYMOD_SHIFT;
         if (!(lParam & 0x20000000))
-            m_byModifiers &= ~1;
+            m_byModifiers &= ~KEYMOD_ALT;
     }
     else if (uMsg == WM_SYSKEYDOWN)
     {
         if (lParam & 0x20000000)
-            m_byModifiers |= 1;
+            m_byModifiers |= KEYMOD_ALT;
         if (byKey == VK_SHIFT)
-            m_byModifiers |= 0x10;
+            m_byModifiers |= KEYMOD_SHIFT;
         else
-            m_bUnk1150 = true;
+            m_bKeyDown = true;
     }
     else if (uMsg == WM_KEYUP)
     {
@@ -170,21 +171,21 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
             m_byNumLock = 0;
             break;
         case VK_MENU:
-            m_byModifiers &= ~1;
+            m_byModifiers &= ~KEYMOD_ALT;
             break;
         case VK_CONTROL:
             if (bExtended)
-                m_byModifiers &= ~4;
+                m_byModifiers &= ~KEYMOD_RCTRL;
             else
-                m_byModifiers &= ~2;
+                m_byModifiers &= ~KEYMOD_LCTRL;
             break;
         case VK_SHIFT:
-            m_byModifiers &= ~0x10;
+            m_byModifiers &= ~KEYMOD_SHIFT;
             break;
         case VK_SCROLL:
             m_byScrollLock = 0;
         default:
-            m_bUnk1150 = false;
+            m_bKeyDown = false;
             break;
         }
     }
@@ -193,16 +194,16 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         switch (byKey)
         {
         case VK_MENU:
-            m_byModifiers |= 1;
+            m_byModifiers |= KEYMOD_ALT;
             break;
         case VK_CONTROL:
             if (bExtended)
-                m_byModifiers |= 4;
+                m_byModifiers |= KEYMOD_RCTRL;
             else
-                m_byModifiers |= 2;
+                m_byModifiers |= KEYMOD_LCTRL;
             break;
         case VK_SHIFT:
-            m_byModifiers |= 0x10;
+            m_byModifiers |= KEYMOD_SHIFT;
             break;
         case VK_CAPITAL:
             m_byCapsLock = 1;
@@ -213,7 +214,7 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case VK_SCROLL:
             m_byScrollLock = 1;
         default:
-            m_bUnk1150 = true;
+            m_bKeyDown = true;
             break;
         }
     }
@@ -225,7 +226,7 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case VK_CONTROL:
     case VK_MENU:
         if (uRepeat == 1)
-            Unknown4ba440(false);
+            UpdateJoyKeys(false);
         break;
     case VK_CAPITAL:
     case VK_NUMLOCK:
@@ -235,20 +236,20 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     m_cJoyKey.SetChar(m_byLastChar);
-    if (m_bUnk1150 && uRepeat == 1 && m_byLastChar != VK_RETURN)
+    if (m_bKeyDown && uRepeat == 1 && m_byLastChar != VK_RETURN)
         ShowHeldKeys();
 }
 
 // FUNCTION: AOA_2_8_0 0x4ba990
-// ?Unknown4ba990@CKeyMgr@@QAEPAVCKeyInfo@@XZ
-CKeyInfo* CKeyMgr::Unknown4ba990()
+// ?PressCharKeys@CKeyMgr@@QAEPAVCKeyInfo@@XZ
+CKeyInfo* CKeyMgr::PressCharKeys()
 {
     if (m_byLastChar == 0)
         return NULL;
     CKeyInfo* pcFirst = NULL;
     if (m_cJoyKey.m_sData.cKey == 0)
         return NULL;
-    if (m_bUnk1150)
+    if (m_bKeyDown)
     {
         for (CPtrDNode<CKeyInfo>* pcNode = m_acCharKeys[m_byLastChar].m_pcFirstNode;
              pcNode; pcNode = pcNode->m_pcNext)
@@ -274,12 +275,12 @@ CKeyInfo* CKeyMgr::Unknown4ba990()
 }
 
 // FUNCTION: AOA_2_8_0 0x4baa60
-// ?Unknown4baa60@CKeyMgr@@QAEXXZ
-void CKeyMgr::Unknown4baa60()
+// ?SendKeys@CKeyMgr@@QAEXXZ
+void CKeyMgr::SendKeys()
 {
     unsigned int uNow = g_pcTime->Now();
     CPtrDNode<CKeyInfo>* pcNode;
-    if (!m_bUnk1150)
+    if (!m_bKeyDown)
     {
         for (pcNode = m_cHeld.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
         {
@@ -293,7 +294,7 @@ void CKeyMgr::Unknown4baa60()
         OnKey(uNow, pcNode->GetItem(), false);
     for (pcNode = m_cDown.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
         OnKey(uNow, pcNode->GetItem(), true);
-    m_byModifiers &= ~0x40;
+    m_byModifiers &= ~KEYMOD_EXTENDED;
     m_cJoyKey.m_sData.byMods = m_byModifiers;
     m_cUp.RemoveAll();
     m_cDown.RemoveAll();
@@ -450,7 +451,7 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
     {
         CKeyInfo* pcKey = pcNode->GetItem();
         int iAction = pcKey->GetAction();
-        if (iAction >= 0x8b && iAction <= 0x90)
+        if (iAction >= ACTION_FIRE_GROUP_1 && iAction <= ACTION_FIRE_GROUP_6)
         {
             cText.Empty();
             pcTable->SetCell(0, iRow, pcKey->m_sData.acDesc, (unsigned long)pcKey);
@@ -485,7 +486,7 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
             bHats |= m_sJoy.m_abHats[i] != 0;
         if (dwButtons == 0 && !bHats)
         {
-            if (m_bUnk1150)
+            if (m_bKeyDown)
                 byKey = m_byLastChar;
             else
                 byKey = 0;
@@ -503,15 +504,15 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
     case VK_NUMLOCK:
         return false;
     }
-    if (byMods & 1)
+    if (byMods & KEYMOD_ALT)
         *pcText += "Alt + ";
-    if (byMods & 0x10)
+    if (byMods & KEYMOD_SHIFT)
         *pcText += "Shift + ";
-    if ((byMods & 2) && (byMods & 4))
+    if ((byMods & KEYMOD_LCTRL) && (byMods & KEYMOD_RCTRL))
         *pcText += "Ctrl + ";
-    else if (byMods & 2)
+    else if (byMods & KEYMOD_LCTRL)
         *pcText += "LCtrl + ";
-    else if (byMods & 4)
+    else if (byMods & KEYMOD_RCTRL)
         *pcText += "RCtrl + ";
     if (byKey)
     {
@@ -521,7 +522,7 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
             pcText->Format("%sF%d", pcText->Str(), byKey - VK_F1 + 1);
         else if (byKey >= VK_NUMPAD0 && byKey <= VK_NUMPAD9)
             pcText->Format("%sNum_%d", pcText->Str(), byKey - VK_NUMPAD0);
-        else if (byMods & 0x40)
+        else if (byMods & KEYMOD_EXTENDED)
         {
             switch (byKey)
             {
@@ -742,13 +743,13 @@ bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
 static inline void MakeUpper(CStr& rcText)
 {
     if (rcText.m_pcStr != 0)
-        _strupr(rcText.m_pcStr);
+        strupr(rcText.m_pcStr);
 }
 
 // NEAR MISS: 1 byte; the exe stores the first i = 0 from eax (uWord), ours from edi (a zero kept there).
 // FUNCTION: AOA_2_8_0 0x4bd190
-// ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
-bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
+// ?TextToKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
+bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey)
 {
     CStrParser cParser;
     cParser.SetSeparators("+ \n");
@@ -1001,7 +1002,7 @@ bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
 #line 1264
 // FUNCTION: AOA_2_8_0 0x4bdc70
 // ?SetNotify@CKeyMgr@@QAEXKGPAVIKeyNotify@@@Z
-void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNotify)
+void CKeyMgr::SetNotify(DWORD dwGroups, unsigned short usAction, IKeyNotify* pcNotify)
 {
     unsigned int uCount = m_cNotifyArray.GetCount();
     unsigned int uiAction = usAction;
@@ -1018,7 +1019,7 @@ void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNoti
         AOA_ASSERT(m_cNotifyArray[ uiAction ].pcNotify == NULL);
     }
     m_cNotifyArray[uiAction].pcNotify = pcNotify;
-    m_cNotifyArray[uiAction].m_dwArg = dwArg;
+    m_cNotifyArray[uiAction].m_dwGroups = dwGroups;
 }
 
 // FUNCTION: AOA_2_8_0 0x4bdd40
@@ -1133,7 +1134,7 @@ bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig)
     }
     CStr cName(0x80);
     cName.Read(rcStream);
-    Unknown4ba290();
+    ReleaseAllKeys();
     ClearKeys();
     m_pcKeys = FindConfig(uConfig);
     if (!m_pcKeys)
@@ -1282,7 +1283,7 @@ void CKeyMgr::ShowGroup(int iGroup)
     for (CPtrDNode<CKeyInfo>* pcNode = m_cAllKeys.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
         CKeyInfo* pcKey = pcNode->GetItem();
-        if (m_cNotifyArray.m_pacList[pcKey->GetAction()].m_dwArg & iGroup)
+        if (m_cNotifyArray.m_pacList[pcKey->GetAction()].m_dwGroups & iGroup)
             NotifyViews(0, (int)pcKey);
     }
 }
@@ -1297,8 +1298,8 @@ CKeyInfo* CKeyList::FindKeyById(int iId)
 
 #line 1867
 // FUNCTION: AOA_2_8_0 0x4bf360
-// ?UpdateView@CKeyMgr@@UAEXPAVIGenObjView@@HH@Z
-void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
+// ?UpdateView@CKeyMgr@@UAEXPAV?$CLinkedView@VCKeyMgr@@@@HH@Z
+void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat, int iArg)
 {
 #line 2046
     AOA_ASSERT(pcGenView);
@@ -1319,10 +1320,10 @@ void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
     switch (iWhat)
     {
     case 0:
-        pcView->OnKeyAdded(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwArg);
+        pcView->OnKeyAdded(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwGroups);
         break;
     case 1:
-        pcView->OnKeyChanged(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwArg);
+        pcView->OnKeyChanged(pcKey, m_cNotifyArray[pcKey->GetAction()].m_dwGroups);
         break;
     case 2:
         pcView->OnKeyRemoved(pcKey);
@@ -1574,7 +1575,7 @@ void CKeyList::Read(CDataStream& rcStream)
 // TEMPLATE: AOA_2_8_0 0x4c0440
 // ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
 // TEMPLATE: AOA_2_8_0 0x4c0ae0
-// ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
+// ?RemoveAll@?$CPtrDataList@V?$CLinkedView@VCKeyMgr@@@@@@QAEXXZ
 // TEMPLATE: AOA_2_8_0 0x4c05e0
 // ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
 // SYNTHETIC: AOA_2_8_0 0x4c0760

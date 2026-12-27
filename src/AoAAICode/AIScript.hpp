@@ -65,11 +65,11 @@ struct SEventSubscriber
     SEventSubscriber()
     {
         m_psNext = NULL;
-        m_pcAI = NULL;
+        pcObject = NULL;
         m_bDone = false;
     }
 
-    CObjectAI*        m_pcAI;               // +0x00
+    CObjectAI*        pcObject;               // +0x00
     SEventSubscriber* m_psNext;             // +0x04
     bool              m_bDone;              // +0x08 to be removed
 };
@@ -112,7 +112,6 @@ public:
     SAIParams* FindParams(CGameShip* pcShip);   // 0x4e1ad0
     void RemoveObject(CGameShip* pcShip);   // 0x4e1b00
     // Gives pcShip (or one system of it) an AI that runs pcScript of pcDatabase; 0 on failure.
-    // log text: "::ObjectToAI"
     CObjectAI* ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem, CObjectAI* pcAI,
                           const char* pcScript, const char* pcDatabase);    // 0x4e1bc0
     CAIScript* NewAIScript(const char* pcScript, const char* pcDatabase, SAIParams* psParams);  // 0x4e1d40
@@ -159,7 +158,6 @@ public:
         return iLine;
     }
 
-    // log text: "::ParseEvent"
     int ParseEvent();
     int ParseTerrain();
     int CheckEvent(int iEvent);
@@ -227,7 +225,7 @@ public:
     char         m_szRawWord[0x100];        // +0x118 as written
     CStr         m_cWord;                   // +0x218 as written
     CAIScript*   m_pcCurrentScript;         // +0x224
-    class CAoAGame* m_pcGame;               // +0x228
+    class CAOAWorld* m_pcGame;               // +0x228
     char*        m_pcText;                  // +0x22c
     int          m_iError;                  // +0x230
     unsigned int m_uTextPos;                // +0x234

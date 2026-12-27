@@ -2,6 +2,7 @@
 // What a kind of ship, missile or pod is, and the configurations of a ship's
 // systems (0x4d0010-0x4d2280). __FILE__ is
 // D:\dv\aoa\src\AoADBaseCode\AoA_SceneObj.cpp.
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -18,15 +19,15 @@ extern CResMgr g_cResMgr;           // 0x5e4200
 static unsigned int s_uNextSerial = 1;
 
 // SYNTHETIC: AOA_2_8_0 0x4d0150
-// ??_GCObjectSystems@@UAEPAXI@Z
+// ??_GCSceneObj@@UAEPAXI@Z
 
 // FUNCTION: AOA_2_8_0 0x4d0010
-// ??0CObjectSystems@@QAE@PBD@Z
-CObjectSystems::CObjectSystems(const char* pcName)
+// ??0CSceneObj@@QAE@PBD@Z
+CSceneObj::CSceneObj(const char* pcName)
 {
     m_iObjClass = 0;
-    m_uUnk17c = 0;
-    m_uUnk178 = 0;
+    m_uRole = 0;
+    m_uMass = 0;
     m_dwUnk180 = 0;
     m_sLimits.Clear();
     m_sUnk124.Clear();
@@ -38,17 +39,16 @@ CObjectSystems::CObjectSystems(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d0170
-// ??1CObjectSystems@@UAE@XZ
-CObjectSystems::~CObjectSystems()
+// ??1CSceneObj@@UAE@XZ
+CSceneObj::~CSceneObj()
 {
     m_iObjClass = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d0270
-// ?CopyFrom@CObjectSystems@@QAEXPBUSObjTypeRec@@_N@Z
-void CObjectSystems::CopyFrom(const SObjTypeRec* psType, bool bSerial)
+// ?CopyFrom@CSceneObj@@QAEXPAV1@_N@Z
+void CSceneObj::CopyFrom(CSceneObj* pcSrc, bool bSerial)
 {
-    CObjectSystems* pcSrc = (CObjectSystems*)psType;
     m_cTypeName = pcSrc->m_cTypeName;
     m_iObjClass = pcSrc->m_iObjClass;
     m_sLimits = pcSrc->m_sLimits;
@@ -58,26 +58,26 @@ void CObjectSystems::CopyFrom(const SObjTypeRec* psType, bool bSerial)
     m_iMaker = pcSrc->m_iMaker;
     m_cUnk14c = pcSrc->m_cUnk14c;
     m_cGfxName = pcSrc->m_cGfxName;
-    m_uUnk178 = pcSrc->m_uUnk178;
-    m_uUnk17c = pcSrc->m_uUnk17c;
+    m_uMass = pcSrc->m_uMass;
+    m_uRole = pcSrc->m_uRole;
     m_uUnk174 = pcSrc->m_uUnk174;
     m_cTitle = pcSrc->m_cTitle;
     if (bSerial)
         m_uSerial = pcSrc->m_uSerial;
-    CShipSystems::CopyFrom(pcSrc, false);
+    CShipSystemManager::CopyFrom(pcSrc, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d03a0
-// ?SetGfxObj@CObjectSystems@@QAEXPAVCGfxObj@@@Z
-void CObjectSystems::SetGfxObj(CGfxObj* pcGfx)
+// ?SetGfxObj@CSceneObj@@QAEXPAVCGfxObj@@@Z
+void CSceneObj::SetGfxObj(CGfxObj* pcGfx)
 {
     if (pcGfx)
-        LinkGfxItems((class CGfxObj*)pcGfx);
+        LinkGfxItems(pcGfx);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d03c0
-// ?Reset@CObjectSystems@@QAEXXZ
-void CObjectSystems::Reset()
+// ?Reset@CSceneObj@@QAEXXZ
+void CSceneObj::Reset()
 {
     m_iObjClass = 0;
     m_sLimits.Clear();
@@ -90,16 +90,16 @@ void CObjectSystems::Reset()
     RemoveAllSystems();
     m_uUnk174 = 0;
     m_sLimits.m_usMaxSpeed = 900;
-    m_sLimits.m_usUnk02 = 300;
-    m_sLimits.m_sUnk0e = m_sLimits.m_sUnk0c = 45;
-    m_sLimits.m_sUnk0a = m_sLimits.m_sUnk08 = 45;
-    m_sLimits.m_sUnk06 = m_sLimits.m_sUnk04 = 45;
+    m_sLimits.m_usAccel = 300;
+    m_sLimits.m_sTurnAccelX = m_sLimits.m_sTurnRateX = 45;
+    m_sLimits.m_sTurnAccelY = m_sLimits.m_sTurnRateY = 45;
+    m_sLimits.m_sTurnAccelZ = m_sLimits.m_sTurnRateZ = 45;
     m_sLimits.m_iUnk10 = 100;
 }
 
 // FUNCTION: AOA_2_8_0 0x4d04f0
-// ?Read@CObjectSystems@@QAEXAAVCDataStream@@@Z
-void CObjectSystems::Read(CDataStream& rcStream)
+// ?Read@CSceneObj@@QAEXAAVCDataStream@@@Z
+void CSceneObj::Read(CDataStream& rcStream)
 {
     uint32 uID;
     uint32 uVer;
@@ -121,11 +121,11 @@ void CObjectSystems::Read(CDataStream& rcStream)
     m_cNation.Read(rcStream);
     m_cUnk14c.Read(rcStream);
     m_cGfxName.Read(rcStream);
-    rcStream.Read(m_uUnk17c);
-    rcStream.Read(m_uUnk178);
+    rcStream.Read(m_uRole);
+    rcStream.Read(m_uMass);
     rcStream.ReadData(&m_sLimits, sizeof(m_sLimits));
     rcStream.ReadData(&m_sUnk124, sizeof(m_sUnk124));
-    CShipSystems::Read(rcStream);
+    CShipSystemManager::Read(rcStream);
     rcStream.Read(m_uUnk174);
     rcStream.Read(m_cTitle);
     uint32 uMaker;
@@ -137,7 +137,7 @@ void CObjectSystems::Read(CDataStream& rcStream)
 }
 
 // The counterpart of Read, which only SOdbRecord::Write used. The linker dropped both.
-void CObjectSystems::Write(CDataStream& rcStream)
+void CSceneObj::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)SCENEOBJDATA_ID);
     rcStream.Write((uint32)SCENEOBJDATA_VER);
@@ -147,11 +147,11 @@ void CObjectSystems::Write(CDataStream& rcStream)
     rcStream.Write(m_cNation);
     rcStream.Write(m_cUnk14c);
     rcStream.Write(m_cGfxName);
-    rcStream.Write(m_uUnk17c);
-    rcStream.Write(m_uUnk178);
+    rcStream.Write(m_uRole);
+    rcStream.Write(m_uMass);
     rcStream.WriteData(&m_sLimits, sizeof(m_sLimits));
     rcStream.WriteData(&m_sUnk124, sizeof(m_sUnk124));
-    CShipSystems::Write(rcStream);
+    CShipSystemManager::Write(rcStream);
     rcStream.Write(m_uUnk174);
     rcStream.Write(m_cTitle);
     rcStream.Write((uint32)m_iMaker);
@@ -159,8 +159,8 @@ void CObjectSystems::Write(CDataStream& rcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d08e0
-// ?ReadOld@CObjectSystems@@QAE_NAAVCDataStream@@I@Z
-bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
+// ?ReadOld@CSceneObj@@QAE_NAAVCDataStream@@I@Z
+bool CSceneObj::ReadOld(CDataStream& rcStream, unsigned int uVer)
 {
     if (uVer == 1)
     {
@@ -176,21 +176,21 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
         cUnused.Read(rcStream);
         m_cUnk14c.Read(rcStream);
         m_cGfxName.Read(rcStream);
-        rcStream.Read(m_uUnk17c);
-        rcStream.Read(m_uUnk178);
+        rcStream.Read(m_uRole);
+        rcStream.Read(m_uMass);
         SOldFlightLimits sOld;
         rcStream.ReadData(&sOld, sizeof(sOld));
         m_sLimits.m_usMaxSpeed = sOld.m_usMaxSpeed;
-        m_sLimits.m_usUnk02 = sOld.m_usUnk02;
-        m_sLimits.m_sUnk04 = sOld.m_sUnk04;
-        m_sLimits.m_sUnk06 = sOld.m_sUnk06;
-        m_sLimits.m_sUnk08 = sOld.m_sUnk08;
-        m_sLimits.m_sUnk0a = sOld.m_sUnk0a;
-        m_sLimits.m_sUnk0c = sOld.m_sUnk0c;
-        m_sLimits.m_sUnk0e = sOld.m_sUnk0e;
+        m_sLimits.m_usAccel = sOld.m_usAccel;
+        m_sLimits.m_sTurnRateZ = sOld.m_sTurnRateZ;
+        m_sLimits.m_sTurnAccelZ = sOld.m_sTurnAccelZ;
+        m_sLimits.m_sTurnRateY = sOld.m_sTurnRateY;
+        m_sLimits.m_sTurnAccelY = sOld.m_sTurnAccelY;
+        m_sLimits.m_sTurnRateX = sOld.m_sTurnRateX;
+        m_sLimits.m_sTurnAccelX = sOld.m_sTurnAccelX;
         m_sLimits.m_iUnk10 = sOld.m_iUnk14;
         rcStream.ReadData(GetUnk124(), sizeof(m_sUnk124));
-        CShipSystems::Read(rcStream);
+        CShipSystemManager::Read(rcStream);
         return true;
     }
     else if (uVer == 2 || uVer == 3)
@@ -207,11 +207,11 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
         cUnused.Read(rcStream);
         m_cUnk14c.Read(rcStream);
         m_cGfxName.Read(rcStream);
-        rcStream.Read(m_uUnk17c);
-        rcStream.Read(m_uUnk178);
+        rcStream.Read(m_uRole);
+        rcStream.Read(m_uMass);
         rcStream.ReadData(GetLimits(), sizeof(m_sLimits));
         rcStream.ReadData(GetUnk124(), sizeof(m_sUnk124));
-        CShipSystems::Read(rcStream);
+        CShipSystemManager::Read(rcStream);
         if (uVer == 3)
             rcStream.Read(m_uUnk174);
     }
@@ -220,8 +220,8 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d0ea0
-// ?WriteConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
-bool CObjectSystems::WriteConfig(CDataStream& rcStream)
+// ?WriteConfig@CSceneObj@@QAE_NAAVCDataStream@@@Z
+bool CSceneObj::WriteConfig(CDataStream& rcStream)
 {
     rcStream.Write(CStr("VESSEL"));
     rcStream.Write(m_cTypeName);
@@ -239,8 +239,8 @@ bool CObjectSystems::WriteConfig(CDataStream& rcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d1110
-// ?ReadConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
-bool CObjectSystems::ReadConfig(CDataStream& rcStream)
+// ?ReadConfig@CSceneObj@@QAE_NAAVCDataStream@@@Z
+bool CSceneObj::ReadConfig(CDataStream& rcStream)
 {
     CStr cTag((unsigned int)0x80);
     cTag.Read(rcStream);
@@ -270,12 +270,12 @@ bool CObjectSystems::ReadConfig(CDataStream& rcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x4d1490
-// ?LoadSystemTypes@CObjectSystems@@QAEXXZ
-void CObjectSystems::LoadSystemTypes()
+// ?LoadSystemTypes@CSceneObj@@QAEXXZ
+void CSceneObj::LoadSystemTypes()
 {
     for (CShipSystem* pcSystem = Get(-1); pcSystem; pcSystem = GetNext())
     {
-        if (!pcSystem->m_bA8 && !pcSystem->m_cName.IsEmpty() && pcSystem->m_iType != SHIPSYS_TYPE_MOUNTS)
+        if (!pcSystem->m_bCustom && !pcSystem->m_cName.IsEmpty() && pcSystem->m_iType != ceSystemRackMount)
         {
             CStr cType(pcSystem->m_cName);
             cType.StripFromLast('_');
@@ -283,29 +283,29 @@ void CObjectSystems::LoadSystemTypes()
             if (pcType)
             {
                 pcSystem->CopyFrom(pcType, false);
-                pcSystem->m_bA8 = false;
+                pcSystem->m_bCustom = false;
             }
         }
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x4d1580
-// ?CycleMissiles@CObjectSystems@@QAEX_N@Z
-void CObjectSystems::CycleMissiles(bool bCycle)
+// ?CycleMissiles@CSceneObj@@QAEX_N@Z
+void CSceneObj::CycleMissiles(bool bCycle)
 {
-    CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE);
+    CMountSystemData* pcMount = (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE);
     if (pcMount)
         pcMount->CycleMissileSlot(bCycle);
 }
 
 // FUNCTION: AOA_2_8_0 0x4d15a0
-// ?HasMissiles@CObjectSystems@@QAE_NXZ
-bool CObjectSystems::HasMissiles()
+// ?HasMissiles@CSceneObj@@QAE_NXZ
+bool CSceneObj::HasMissiles()
 {
-    for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
-         pcMount = (CMountShipSystem*)GetNextMount())
+    for (CMountSystemData* pcMount = (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
+         pcMount = (CMountSystemData*)GetNextMount())
     {
-        if (pcMount->m_bUnkDD)
+        if (pcMount->m_bArmed)
         {
             for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot())
             {
@@ -318,19 +318,19 @@ bool CObjectSystems::HasMissiles()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d1600
-// ?ReloadMissile@CObjectSystems@@QAE_NXZ
-bool CObjectSystems::ReloadMissile()
+// ?ReloadMissile@CSceneObj@@QAE_NXZ
+bool CSceneObj::ReloadMissile()
 {
-    for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
-         pcMount = (CMountShipSystem*)GetNextMount())
+    for (CMountSystemData* pcMount = (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
+         pcMount = (CMountSystemData*)GetNextMount())
     {
-        if (pcMount->m_bUnkDD)
+        if (pcMount->m_bArmed)
         {
             for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot())
             {
                 if (pcSlot->m_iLoaded > 0)
                 {
-                    pcSlot->m_iUnk4c = 1;
+                    pcSlot->m_iSelected = 1;
                     pcSlot->m_bChanged = true;
                     return true;
                 }
@@ -341,19 +341,19 @@ bool CObjectSystems::ReloadMissile()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d1670
-// ?ReloadMissiles@CObjectSystems@@QAEXXZ
-void CObjectSystems::ReloadMissiles()
+// ?ReloadMissiles@CSceneObj@@QAEXXZ
+void CSceneObj::ReloadMissiles()
 {
-    for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
-         pcMount = (CMountShipSystem*)GetNextMount())
+    for (CMountSystemData* pcMount = (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
+         pcMount = (CMountSystemData*)GetNextMount())
     {
-        if (pcMount->m_bUnkDD)
+        if (pcMount->m_bArmed)
         {
             for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot())
             {
                 if (pcSlot->m_iLoaded > 0)
                 {
-                    pcSlot->m_iUnk4c = 1;
+                    pcSlot->m_iSelected = 1;
                     pcSlot->m_bChanged = true;
                 }
             }
@@ -362,11 +362,11 @@ void CObjectSystems::ReloadMissiles()
 }
 
 // FUNCTION: AOA_2_8_0 0x4d16d0
-// ?HitTest@CObjectSystems@@QAE_NABVCVector@@0MPAVCGfxHitTest@@_N@Z
-bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcHits, bool bAlive)
+// ?HitTest@CSceneObj@@QAE_NABVCVector@@0MPAVCGfxHitTest@@_N@Z
+bool CSceneObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcHits, bool bAlive)
 {
     if (pcHits)
-        pcHits->m_cHits.RemoveAll();
+        pcHits->m_cHitItemList.RemoveAll();
     bool bHit = false;
     for (CShipSystem* pcSystem = Get(4); pcSystem; pcSystem = GetNext())
     {
@@ -378,7 +378,7 @@ bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float
             if (pcItem->HitTest(rvStart, rvDir, fMaxDist, pcHits))
             {
                 bHit = true;
-                if (pcHits && pcHits->m_bUnk10)
+                if (pcHits && pcHits->m_bFirstOnly)
                     break;
             }
         }
@@ -388,29 +388,29 @@ bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float
         // nearest first
         SGfxHit sHit;
         int i = 0;
-        int iCount = pcHits->m_cHits.GetCount();
+        int iCount = pcHits->m_cHitItemList.GetCount();
         while (i < iCount)
         {
             int j;
             for (j = i; j + 1 < iCount; j++)
             {
-                if (!(pcHits->m_cHits[j].m_fDist > pcHits->m_cHits[j + 1].m_fDist))
+                if (!(pcHits->m_cHitItemList[j].m_fDist > pcHits->m_cHitItemList[j + 1].m_fDist))
                     break;
             }
             if (j != i)
             {
-                sHit = pcHits->m_cHits[j];
-                pcHits->m_cHits[j] = pcHits->m_cHits[i];
-                pcHits->m_cHits[i] = sHit;
+                sHit = pcHits->m_cHitItemList[j];
+                pcHits->m_cHitItemList[j] = pcHits->m_cHitItemList[i];
+                pcHits->m_cHitItemList[i] = sHit;
                 continue;
             }
             for (j = 0; j < iCount; j++)
             {
-                if (pcHits->m_cHits[j].m_fDist > pcHits->m_cHits[i].m_fDist)
+                if (pcHits->m_cHitItemList[j].m_fDist > pcHits->m_cHitItemList[i].m_fDist)
                 {
-                    sHit = pcHits->m_cHits[j];
-                    pcHits->m_cHits[j] = pcHits->m_cHits[i];
-                    pcHits->m_cHits[i] = sHit;
+                    sHit = pcHits->m_cHitItemList[j];
+                    pcHits->m_cHitItemList[j] = pcHits->m_cHitItemList[i];
+                    pcHits->m_cHitItemList[i] = sHit;
                     break;
                 }
             }
@@ -418,137 +418,23 @@ bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float
         }
         for (int k = 0; k < iCount; k++)
         {
-            SGfxHit* psHit = &pcHits->m_cHits[k];
-            if (psHit->m_bUnk04)
+            SGfxHit* psHit = &pcHits->m_cHitItemList[k];
+            if (psHit->m_bHasPoint)
             {
                 psHit->m_vNormal = psHit->m_vLocalNormal;
-                psHit->m_pcItem->GetWorldMatrix()->Transform(&psHit->m_vNormal);
-                const CVector& rvPos = psHit->m_pcItem->GetPos();
-                *(CVector*)&psHit->m_vPos += rvPos;
+                psHit->pcGfxItem->GetWorldMatrix()->Transform(&psHit->m_vNormal);
+                const CVector& rvPos = psHit->pcGfxItem->GetPos();
+                psHit->m_vPos += rvPos;
             }
         }
     }
     return bHit;
 }
 
-// SYNTHETIC: AOA_2_8_0 0x4d19a0
-// $E
-// GLOBAL: AOA_2_8_0 0x5e4268
-CTimer g_cTimer;
-
-// FUNCTION: AOA_2_8_0 0x4d19b0
-// ??0CSystemConfig@@QAE@XZ
-CSystemConfig::CSystemConfig()
-{
-    m_iGunGroup = 0;
-    m_uId = (unsigned int)-1;
-}
-
-// FUNCTION: AOA_2_8_0 0x4d19e0
-// ?Save@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
-void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems)
-{
-    m_cEntries.SetSize(rcSystems.GetCount());
-    unsigned int i = 0;
-    for (CPtrDNode<CShipSystem>* pcNode = rcSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        CShipSystem* pcSystem = pcNode->m_pcItem;
-        if (!pcSystem->m_cName.IsEmpty())
-        {
-            m_cEntries[i].m_cName = pcSystem->m_cName;
-            m_cEntries[i].m_iType = pcSystem->m_iType;
-            if (pcSystem->IsGunSystem())
-                m_cEntries[i].m_iGrade = (signed char)((CGunShipSystem*)pcSystem)->m_iGrade;
-            else
-                m_cEntries[i].m_iGrade = 0;
-            m_cEntries[i].m_uId = pcSystem->m_dwId;
-            m_cEntries[i].m_f1c = pcSystem->GetF80();
-            m_cEntries[i].m_f18 = pcSystem->GetF7c();
-            i++;
-        }
-    }
-}
-
-// FUNCTION: AOA_2_8_0 0x4d1aa0
-// ?Apply@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
-void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems)
-{
-    CPtrDNode<CShipSystem>* pcLast = NULL;
-    for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
-    {
-        SSystemConfigEntry* psEntry = &m_cEntries[i];
-        CPtrDNode<CShipSystem>* pcFound = NULL;
-        if (psEntry->m_cName.IsEmpty())
-            continue;
-        CPtrDNode<CShipSystem>* pcNode;
-        pcNode = pcLast ? pcLast : rcSystems.GetFirstNode();
-        int iFound = 0;
-        for (; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            if (pcNode->m_pcItem->m_cName == m_cEntries[i].m_cName)
-            {
-                iFound++;
-                pcFound = pcNode;
-            }
-        }
-        if (!pcFound || iFound > 1)
-        {
-            for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode; pcNode = pcNode->m_pcNext)
-            {
-                if (pcNode->m_pcItem->m_iType == psEntry->m_iType && pcNode->m_pcItem->m_dwId == psEntry->m_uId)
-                    pcFound = pcNode;
-            }
-        }
-        if (!pcFound)
-        {
-            for (pcNode = pcLast ? pcLast : rcSystems.GetFirstNode(); pcNode; pcNode = pcNode->m_pcNext)
-            {
-                if (pcNode->m_pcItem->m_iType == psEntry->m_iType)
-                    pcFound = pcNode;
-            }
-            if (!pcFound)
-                return;
-        }
-        if (pcLast != pcFound)
-        {
-            if (!pcLast)
-                pcFound->MoveBefore(rcSystems.m_pcFirstNode);
-            else
-                pcFound->MoveAfter(pcLast);
-            pcLast = pcFound;
-        }
-        CShipSystem* pcSystem = pcFound->m_pcItem;
-        pcSystem->SetF80(m_cEntries[i].m_f1c);
-        pcSystem->SetF7c(m_cEntries[i].m_f18);
-    }
-}
-
-// FUNCTION: AOA_2_8_0 0x4d1ef0
-// ?Write@CSystemConfig@@QAEXAAVCDataStream@@@Z
-void CSystemConfig::Write(CDataStream& rcStream)
-{
-    rcStream.Write((uint32)SYSTEMCONFIGID);
-    rcStream.Write((uint32)SYSTEMCONFIG_VERSION);
-    uint32 uBlock = rcStream.BeginBlock();
-    rcStream.Write(m_cEntries.GetCount());
-    for (unsigned int i = 0; i < m_cEntries.GetCount(); i++)
-    {
-        SSystemConfigEntry& rsEntry = m_cEntries[i];
-        rcStream.Write(rsEntry.m_cName);
-        rcStream.Write((uint32)rsEntry.m_iType);
-        rcStream.Write((uint32)rsEntry.m_iGrade);
-        rcStream.Write((uint32)rsEntry.m_uId);
-        rcStream.Write(rsEntry.m_f1c);
-        rcStream.Write(rsEntry.m_f18);
-    }
-    rcStream.Write((uint32)m_iGunGroup);
-    rcStream.EndBlock(uBlock);
-}
-
 // emitted here from headers
 // TEMPLATE: AOA_2_8_0 0x456a40
 // ?MakeConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAVCSystemConfig@@I@Z
 // SYNTHETIC: AOA_2_8_0 0x4d1980
-// ??_ECObjectSystems@@WEA@AEPAXI@Z
+// ??_ECSceneObj@@WEA@AEPAXI@Z
 // SYNTHETIC: AOA_2_8_0 0x4d1990
-// ??_ECObjectSystems@@WFI@AEPAXI@Z
+// ??_ECSceneObj@@WFI@AEPAXI@Z

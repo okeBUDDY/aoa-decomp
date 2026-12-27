@@ -12,7 +12,7 @@
 #include "GfxWin.hpp"
 
 class CShipSystem;
-class CShipSystems;
+class CShipSystemManager;
 class CGfxObj;
 
 // VTABLE: AOA_2_8_0 0x59f664 IWinNotify
@@ -37,14 +37,14 @@ public:
 
     CDxTgtShipWin();                                // 0x557db0
     virtual ~CDxTgtShipWin();                       // 0x557f30
-    virtual void Unknown3();                        // slot 3 0x558030 loads the ship again
+    virtual void OnRestore();                       // slot 3 0x558030 loads the ship again
     virtual void Update();                          // slot 4 0x558050
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);      // 0x559020
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);  // 0x559020
 
     // shows that ship; with bAgain also when it is the one shown already
-    void SetShip(CShipSystems* pcSystems, CGfxObj* pcLabel, bool bAgain);   // 0x558480
+    void SetShip(CShipSystemManager* pcSystems, CGfxObj* pcLabel, bool bAgain);   // 0x558480
 
-    CShipSystems*     m_pcSystems;                  // +0x110
+    CShipSystemManager*     m_pcSystems;                  // +0x110
     CGfxObj*          m_pcLabel;                    // +0x114
     CDxDynamicMeshMgr m_cMeshes;                    // +0x118
     CDxPoster         m_cMarks;                     // +0x16c

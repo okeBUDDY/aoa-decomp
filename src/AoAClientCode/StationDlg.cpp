@@ -6,7 +6,7 @@ void __cdecl operator delete(void* pvMem) throw();
 
 #include "ActiveSkin.h"
 #include "StationDlg.h"
-#include "StationChildB.h"
+#include "SquadsDlg.h"
 #include "ClientComm.h"
 #include "AoAClient.h"
 #include "PlayerLoginInfo.hpp"
@@ -15,7 +15,7 @@ void __cdecl operator delete(void* pvMem) throw();
 CStationDlg::CStationDlg()
     : CMyDialog(0),
       m_pcChatDlg(new CStationChatDlg(NULL)),
-      m_pcChildB(new CStationChildB(NULL))
+      m_pcSquadsDlg(new CSquadsDlg(NULL))
 {
 }
 
@@ -71,7 +71,7 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define IDC_SKIN_LIST_MODE0     0x50c   // player list filter tabs
 #define IDC_SKIN_LIST_MODE1     0x50d
 #define IDC_SKIN_LIST_MODE3     0x50e
-#define IDC_SKIN_CHANGE_PASSWORD 0x52d  // options page
+#define IDC_SKIN_RESET_HUD 0x52d  // options page
 #define IDC_SKIN_PROFILE_PASSWORD 0x52f // profile page
 #define IDC_SKIN_ADD_HANDLE     0x530
 #define IDC_SKIN_COMMIT         0x531
@@ -83,44 +83,44 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 // Servers page
 #define IDC_SRV_PANEL1          0x514
 #define IDC_SRV_PANEL2          0x515
-#define IDC_SRV_LABEL1          0x50f
-#define IDC_SRV_LABEL2          0x510
-#define IDC_SRV_LABEL3          0x511
-#define IDC_SRV_LABEL4          0x508
+#define IDC_SRV_SELECTED_LABEL          0x50f
+#define IDC_SRV_ALL_LABEL          0x510
+#define IDC_SRV_STATION_LABEL          0x511
+#define IDC_SRV_LOGINS_LABEL          0x508
 #define IDC_SHOW_ONLINE_SELECTED 0x427
 #define IDC_SHOW_ONLINE_STATION 0x42c
 #define IDC_SHOW_ONLINE_ALL     0x42a
 #define IDC_PLAYER_LIST         0x42b
-#define IDC_SRV_TEXT1           0x42e
-#define IDC_SRV_TEXT2           0x42d
-#define IDC_SRV_TEXT3           0x429
+#define IDC_SRV_ARENA_PLAYERS           0x42e
+#define IDC_SRV_TOTAL_PLAYERS2           0x42d
+#define IDC_SRV_TOTAL_PLAYERS           0x429
 // Options page
 #define IDC_OPT_PANEL1          0x51e
 #define IDC_OPT_PANEL2          0x523
 #define IDC_OPT_PANEL3          0x522
 #define IDC_OPT_PANEL4          0x521
-#define IDC_OPT_LABEL1          0x527
-#define IDC_OPT_LABEL2          0x528
-#define IDC_OPT_LABEL3          0x529
-#define IDC_OPT_LABEL4          0x52c
-#define IDC_OPT_LABEL5          0x52b
-#define IDC_OPT_LABEL6          0x51f
-#define IDC_OPT_LABEL7          0x520
-#define IDC_OPT_LABEL8          0x52e
-#define IDC_OPT_LABEL9          0x524
-#define IDC_OPT_LABEL10         0x525
-#define IDC_OPT_LABEL11         0x526
+#define IDC_OPT_DEVICE_LABEL          0x527
+#define IDC_OPT_MODE_LABEL          0x528
+#define IDC_OPT_SAFE_ZONE_LABEL          0x529
+#define IDC_OPT_NEBULAE_LABEL          0x52c
+#define IDC_OPT_BILLBOARDING_LABEL          0x52b
+#define IDC_OPT_SOUND_LABEL          0x51f
+#define IDC_OPT_MUSIC_LABEL          0x520
+#define IDC_OPT_GAMMA_LABEL          0x52e
+#define IDC_OPT_CONTROL_LABEL          0x524
+#define IDC_OPT_THROTTLE_LABEL         0x525
+#define IDC_OPT_INVERT_Y_LABEL         0x526
 #define IDC_DEVICE              0x401   // display device combo box
 #define IDC_MODE                0x402   // display mode combo box
-#define IDC_OPT_COMBO1          0x48b
-#define IDC_OPT_COMBO2          0x48c
+#define IDC_OPT_FLIGHT_CONTROL          0x48b
+#define IDC_OPT_THROTTLE_TRIM          0x48c
 #define IDC_OPT_BACK            0x406   // "<-"
-#define IDC_OPT_CHECK1          0x3fc
-#define IDC_OPT_CHECK2          0x3fa
-#define IDC_OPT_CHECK3          0x3fb
-#define IDC_OPT_CHECK4          0x48a
-#define IDC_OPT_CHECK5          0x3ff
-#define IDC_OPT_CHECK6          0x400
+#define IDC_OPT_SIMPLE_SAFE_ZONE          0x3fc
+#define IDC_OPT_BILLBOARDING          0x3fa
+#define IDC_OPT_NEBULAE          0x3fb
+#define IDC_OPT_INVERT_Y          0x48a
+#define IDC_OPT_SOUND          0x3ff
+#define IDC_OPT_MUSIC          0x400
 #define IDC_GAMMA_M2            0x423   // "-2"
 #define IDC_GAMMA_M1            0x422   // "-1"
 #define IDC_GAMMA_NORMAL        0x41f   // "Normal"
@@ -128,16 +128,16 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define IDC_GAMMA_P2            0x421   // "+2"
 // Profile page
 #define IDC_PRF_PANEL           0x535
-#define IDC_PRF_LABEL1          0x536
-#define IDC_PRF_LABEL2          0x537
-#define IDC_PRF_LABEL3          0x532
-#define IDC_PRF_LABEL4          0x533
-#define IDC_PRF_LABEL5          0x534
-#define IDC_PRF_COMBO1          0x442
-#define IDC_PRF_COMBO2          0x441
-#define IDC_PRF_EDIT1           0x489
-#define IDC_PRF_EDIT2           0x474
-#define IDC_PRF_EDIT3           0x475
+#define IDC_PRF_HANDLE_LABEL          0x536
+#define IDC_PRF_SQUAD_LABEL          0x537
+#define IDC_PRF_OLD_LABEL          0x532
+#define IDC_PRF_NEW_LABEL          0x533
+#define IDC_PRF_CONFIRM_LABEL          0x534
+#define IDC_PRF_HANDLE          0x442
+#define IDC_PRF_SQUAD          0x441
+#define IDC_PRF_OLD_PASSWORD           0x489
+#define IDC_PRF_NEW_PASSWORD           0x474
+#define IDC_PRF_CONFIRM_PASSWORD           0x475
 
 #define STATION_WIDTH       575
 #define STATION_HEIGHT      400
@@ -159,7 +159,7 @@ BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
     ON_EVENT(CStationDlg, IDC_SKIN_OUTERCHANGE, DISPID_BUTTON_CLICK, OnClickOuterchange, VTS_NONE)
     ON_EVENT(CStationDlg, IDC_SKIN_PLAY, DISPID_BUTTON_CLICK, OnClickPlay, VTS_NONE)
     ON_EVENT(CStationDlg, IDC_SKIN_QUIT, DISPID_BUTTON_CLICK, OnClickQuit, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_CHANGE_PASSWORD, DISPID_BUTTON_CLICK, OnClickChangePassword, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_RESET_HUD, DISPID_BUTTON_CLICK, OnClickResetHud, VTS_NONE)
     ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK, OnClickProfilePassword, VTS_NONE)
 END_EVENTSINK_MAP()
 
@@ -216,8 +216,8 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
         HWND hHandles = GetDlgItem(IDC_HANDLE_LIST)->m_hWnd;
         if (ListView_GetItemCount(hHandles))
         {
-            m_pcChildB->Create(IDD_STATION_SQUADS, this);
-            m_pcChildB->ShowWindow(SW_SHOW);
+            m_pcSquadsDlg->Create(IDD_STATION_SQUADS, this);
+            m_pcSquadsDlg->ShowWindow(SW_SHOW);
         }
     }
     if (SkinObject == pMissions)
@@ -253,14 +253,14 @@ BOOL CStationDlg::OnInitDialog()
     pSrvPanel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinPanelPtr pSrvPanel2 = GetDlgItem(IDC_SRV_PANEL2)->GetControlUnknown();
     pSrvPanel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pSrvLabel4 = GetDlgItem(IDC_SRV_LABEL4)->GetControlUnknown();
-    pSrvLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pSrvLabel1 = GetDlgItem(IDC_SRV_LABEL1)->GetControlUnknown();
-    pSrvLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pSrvLabel2 = GetDlgItem(IDC_SRV_LABEL2)->GetControlUnknown();
-    pSrvLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pSrvLabel3 = GetDlgItem(IDC_SRV_LABEL3)->GetControlUnknown();
-    pSrvLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pLoginsLabel = GetDlgItem(IDC_SRV_LOGINS_LABEL)->GetControlUnknown();
+    pLoginsLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSelectedLabel = GetDlgItem(IDC_SRV_SELECTED_LABEL)->GetControlUnknown();
+    pSelectedLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pAllLabel = GetDlgItem(IDC_SRV_ALL_LABEL)->GetControlUnknown();
+    pAllLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pStationLabel = GetDlgItem(IDC_SRV_STATION_LABEL)->GetControlUnknown();
+    pStationLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinButtonPtr pListMode1 = GetDlgItem(IDC_SKIN_LIST_MODE1)->GetControlUnknown();
     ISkinButtonPtr pListMode3 = GetDlgItem(IDC_SKIN_LIST_MODE3)->GetControlUnknown();
     ISkinButtonPtr pListMode0 = GetDlgItem(IDC_SKIN_LIST_MODE0)->GetControlUnknown();
@@ -276,47 +276,47 @@ BOOL CStationDlg::OnInitDialog()
 
     ISkinPanelPtr pOptPanel1 = GetDlgItem(IDC_OPT_PANEL1)->GetControlUnknown();
     pOptPanel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel1 = GetDlgItem(IDC_OPT_LABEL1)->GetControlUnknown();
-    pOptLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel2 = GetDlgItem(IDC_OPT_LABEL2)->GetControlUnknown();
-    pOptLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel3 = GetDlgItem(IDC_OPT_LABEL3)->GetControlUnknown();
-    pOptLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel5 = GetDlgItem(IDC_OPT_LABEL5)->GetControlUnknown();
-    pOptLabel5->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel4 = GetDlgItem(IDC_OPT_LABEL4)->GetControlUnknown();
-    pOptLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinButtonPtr pChangePassword = GetDlgItem(IDC_SKIN_CHANGE_PASSWORD)->GetControlUnknown();
-    pChangePassword->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel8 = GetDlgItem(IDC_OPT_LABEL8)->GetControlUnknown();
-    pOptLabel8->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pDeviceLabel = GetDlgItem(IDC_OPT_DEVICE_LABEL)->GetControlUnknown();
+    pDeviceLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pModeLabel = GetDlgItem(IDC_OPT_MODE_LABEL)->GetControlUnknown();
+    pModeLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSafeZoneLabel = GetDlgItem(IDC_OPT_SAFE_ZONE_LABEL)->GetControlUnknown();
+    pSafeZoneLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pBillboardingLabel = GetDlgItem(IDC_OPT_BILLBOARDING_LABEL)->GetControlUnknown();
+    pBillboardingLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pNebulaeLabel = GetDlgItem(IDC_OPT_NEBULAE_LABEL)->GetControlUnknown();
+    pNebulaeLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinButtonPtr pResetHud = GetDlgItem(IDC_SKIN_RESET_HUD)->GetControlUnknown();
+    pResetHud->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pGammaLabel = GetDlgItem(IDC_OPT_GAMMA_LABEL)->GetControlUnknown();
+    pGammaLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinPanelPtr pOptPanel4 = GetDlgItem(IDC_OPT_PANEL4)->GetControlUnknown();
     pOptPanel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel6 = GetDlgItem(IDC_OPT_LABEL6)->GetControlUnknown();
-    pOptLabel6->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel7 = GetDlgItem(IDC_OPT_LABEL7)->GetControlUnknown();
-    pOptLabel7->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSoundLabel = GetDlgItem(IDC_OPT_SOUND_LABEL)->GetControlUnknown();
+    pSoundLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pMusicLabel = GetDlgItem(IDC_OPT_MUSIC_LABEL)->GetControlUnknown();
+    pMusicLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinPanelPtr pOptPanel3 = GetDlgItem(IDC_OPT_PANEL3)->GetControlUnknown();
     pOptPanel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel9 = GetDlgItem(IDC_OPT_LABEL9)->GetControlUnknown();
-    pOptLabel9->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel11 = GetDlgItem(IDC_OPT_LABEL11)->GetControlUnknown();
-    pOptLabel11->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pOptLabel10 = GetDlgItem(IDC_OPT_LABEL10)->GetControlUnknown();
-    pOptLabel10->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pControlLabel = GetDlgItem(IDC_OPT_CONTROL_LABEL)->GetControlUnknown();
+    pControlLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pInvertYLabel = GetDlgItem(IDC_OPT_INVERT_Y_LABEL)->GetControlUnknown();
+    pInvertYLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pThrottleLabel = GetDlgItem(IDC_OPT_THROTTLE_LABEL)->GetControlUnknown();
+    pThrottleLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
 
     ISkinPanelPtr pPrfPanel = GetDlgItem(IDC_PRF_PANEL)->GetControlUnknown();
     pPrfPanel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pPrfLabel1 = GetDlgItem(IDC_PRF_LABEL1)->GetControlUnknown();
-    pPrfLabel1->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pPrfLabel2 = GetDlgItem(IDC_PRF_LABEL2)->GetControlUnknown();
-    pPrfLabel2->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pPrfLabel3 = GetDlgItem(IDC_PRF_LABEL3)->GetControlUnknown();
-    pPrfLabel3->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pPrfLabel4 = GetDlgItem(IDC_PRF_LABEL4)->GetControlUnknown();
-    pPrfLabel4->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
-    ISkinLabelPtr pPrfLabel5 = GetDlgItem(IDC_PRF_LABEL5)->GetControlUnknown();
-    pPrfLabel5->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pHandleLabel = GetDlgItem(IDC_PRF_HANDLE_LABEL)->GetControlUnknown();
+    pHandleLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pSquadLabel = GetDlgItem(IDC_PRF_SQUAD_LABEL)->GetControlUnknown();
+    pSquadLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pOldLabel = GetDlgItem(IDC_PRF_OLD_LABEL)->GetControlUnknown();
+    pOldLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pNewLabel = GetDlgItem(IDC_PRF_NEW_LABEL)->GetControlUnknown();
+    pNewLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
+    ISkinLabelPtr pConfirmLabel = GetDlgItem(IDC_PRF_CONFIRM_LABEL)->GetControlUnknown();
+    pConfirmLabel->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinButtonPtr pProfilePassword = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD)->GetControlUnknown();
     pProfilePassword->raw_ApplySkin(pForm.GetInterfacePtr(), NULL);
     ISkinButtonPtr pAddHandle = GetDlgItem(IDC_SKIN_ADD_HANDLE)->GetControlUnknown();
@@ -418,13 +418,13 @@ void CStationDlg::ShowServersPage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_SRV_PANEL2);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_LABEL1);
+    pWnd = GetDlgItem(IDC_SRV_SELECTED_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_LABEL2);
+    pWnd = GetDlgItem(IDC_SRV_ALL_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_LABEL3);
+    pWnd = GetDlgItem(IDC_SRV_STATION_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_LABEL4);
+    pWnd = GetDlgItem(IDC_SRV_LOGINS_LABEL);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_SKIN_PLAY);
     pWnd->ShowWindow(nCmdShow);
@@ -442,11 +442,11 @@ void CStationDlg::ShowServersPage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_PLAYER_LIST);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_TEXT1);
+    pWnd = GetDlgItem(IDC_SRV_ARENA_PLAYERS);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_TEXT2);
+    pWnd = GetDlgItem(IDC_SRV_TOTAL_PLAYERS2);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SRV_TEXT3);
+    pWnd = GetDlgItem(IDC_SRV_TOTAL_PLAYERS);
     pWnd->ShowWindow(nCmdShow);
 }
 
@@ -462,51 +462,51 @@ void CStationDlg::ShowOptionsPage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_OPT_PANEL4);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL1);
+    pWnd = GetDlgItem(IDC_OPT_DEVICE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL2);
+    pWnd = GetDlgItem(IDC_OPT_MODE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL3);
+    pWnd = GetDlgItem(IDC_OPT_SAFE_ZONE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL4);
+    pWnd = GetDlgItem(IDC_OPT_NEBULAE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL5);
+    pWnd = GetDlgItem(IDC_OPT_BILLBOARDING_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL6);
+    pWnd = GetDlgItem(IDC_OPT_SOUND_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL7);
+    pWnd = GetDlgItem(IDC_OPT_MUSIC_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL8);
+    pWnd = GetDlgItem(IDC_OPT_GAMMA_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL9);
+    pWnd = GetDlgItem(IDC_OPT_CONTROL_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL10);
+    pWnd = GetDlgItem(IDC_OPT_THROTTLE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_LABEL11);
+    pWnd = GetDlgItem(IDC_OPT_INVERT_Y_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_SKIN_CHANGE_PASSWORD);
+    pWnd = GetDlgItem(IDC_SKIN_RESET_HUD);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_DEVICE);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_MODE);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_COMBO1);
+    pWnd = GetDlgItem(IDC_OPT_FLIGHT_CONTROL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_COMBO2);
+    pWnd = GetDlgItem(IDC_OPT_THROTTLE_TRIM);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_OPT_BACK);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK1);
+    pWnd = GetDlgItem(IDC_OPT_SIMPLE_SAFE_ZONE);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK2);
+    pWnd = GetDlgItem(IDC_OPT_BILLBOARDING);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK3);
+    pWnd = GetDlgItem(IDC_OPT_NEBULAE);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK4);
+    pWnd = GetDlgItem(IDC_OPT_INVERT_Y);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK5);
+    pWnd = GetDlgItem(IDC_OPT_SOUND);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_OPT_CHECK6);
+    pWnd = GetDlgItem(IDC_OPT_MUSIC);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_GAMMA_M2);
     pWnd->ShowWindow(nCmdShow);
@@ -526,15 +526,15 @@ void CStationDlg::ShowProfilePage(int nCmdShow)
     CWnd* pWnd;
     pWnd = GetDlgItem(IDC_PRF_PANEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_LABEL1);
+    pWnd = GetDlgItem(IDC_PRF_HANDLE_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_LABEL2);
+    pWnd = GetDlgItem(IDC_PRF_SQUAD_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_LABEL3);
+    pWnd = GetDlgItem(IDC_PRF_OLD_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_LABEL4);
+    pWnd = GetDlgItem(IDC_PRF_NEW_LABEL);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_LABEL5);
+    pWnd = GetDlgItem(IDC_PRF_CONFIRM_LABEL);
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD);
     pWnd->ShowWindow(nCmdShow);
@@ -544,15 +544,15 @@ void CStationDlg::ShowProfilePage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
     pWnd = GetDlgItem(IDC_SKIN_COMMIT);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_COMBO1);
+    pWnd = GetDlgItem(IDC_PRF_HANDLE);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_COMBO2);
+    pWnd = GetDlgItem(IDC_PRF_SQUAD);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_EDIT1);
+    pWnd = GetDlgItem(IDC_PRF_OLD_PASSWORD);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_EDIT2);
+    pWnd = GetDlgItem(IDC_PRF_NEW_PASSWORD);
     pWnd->ShowWindow(nCmdShow);
-    pWnd = GetDlgItem(IDC_PRF_EDIT3);
+    pWnd = GetDlgItem(IDC_PRF_CONFIRM_PASSWORD);
     pWnd->ShowWindow(nCmdShow);
 }
 
@@ -600,7 +600,7 @@ void CStationDlg::OnClickQuit()
 }
 
 // FUNCTION: AOA_2_8_0 0x40ae70
-void CStationDlg::OnClickChangePassword()
+void CStationDlg::OnClickResetHud()
 {
     SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
 }
@@ -619,7 +619,7 @@ void CStationDlg::OnClickProfilePassword()
 // FUNCTION: AOA_2_8_0 0x40af90
 void CStationDlg::OnClose()
 {
-    g_pcComm->m_bUnk11f9 = false;
+    g_pcComm->m_bResumeFlight = false;
     g_pcAOAStationDlg->Close();
     EndDialog(IDOK);
     g_bQuit = true;

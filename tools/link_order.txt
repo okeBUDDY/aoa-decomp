@@ -2,8 +2,8 @@
 AoAClientCode/SquadTreatyDlg.cpp
 AoAClientCode/LoginDlg.cpp
 AoAClientCode/SquadRosterDlg.cpp
-AoAClientCode/StationChildB.cpp
-AoAClientCode/SquadPageC.cpp
+AoAClientCode/SquadsDlg.cpp
+AoAClientCode/SquadMessagesDlg.cpp
 AoAClientCode/LoginUI.cpp
 AoAClientCode/AoAClient.cpp
 AoAClientCode/StationChatDlg.cpp
@@ -95,7 +95,7 @@ AoAIncludeCode/TargetFilter.cpp
 AoAIncludeCode/RemoteMsgQueue.cpp
 AoAIncludeCode/ReportLog.cpp
 AoAIncludeCode/RemoteXmitHdlr.cpp
-AoAIncludeCode/SelfUnk36c.cpp
+AoAIncludeCode/RecentIds.cpp
 AoAIncludeCode/ScenarioHdlr.cpp
 AoAIncludeCode/SceneEntityList.cpp
 AoAIncludeCode/ShotPredictor.cpp
@@ -109,7 +109,7 @@ AoADBaseCode/AoA_ObjDBase.cpp
 AoADBaseCode/AoA_SceneObj.cpp
 AoADBaseCode/AoA_ShipSystem.cpp
 AoADBaseCode/GunSystemData.cpp
-AoADBaseCode/TunedSystemData.cpp
+AoADBaseCode/MissileSystemData.cpp
 AoADBaseCode/MountSystemData.cpp
 AoAAICode/AIActions.cpp
 AoAAICode/AIEvent.cpp

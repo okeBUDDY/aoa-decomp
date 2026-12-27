@@ -9,19 +9,19 @@ struct SChatMsg                         // 0x88 bytes
 {
     SChatMsg()
     {
-        m_iUnk60 = 0;
-        m_iUnk64 = 0;
-        m_iUnk74 = 0;
-        m_bUnk84 = false;
+        m_iTextStart = 0;
+        m_iTextSize = 0;
+        m_iTargets = 0;
+        m_bError = false;
     }
 
     CTargetFilter m_cTarget;            // +0x00
-    int  m_iUnk60;                      // +0x60 where the text starts in the line
-    int  m_iUnk64;                      // +0x64 size of the text
-    CStr m_cUnk68;                      // +0x68 name of the player it goes to
-    int  m_iUnk74;                      // +0x74 how many players it goes to
-    CStr m_cUnk78;                      // +0x78 what is wrong with it
-    bool m_bUnk84;                      // +0x84 m_cUnk78 is set
+    int  m_iTextStart;                  // +0x60 where the text starts in the line
+    int  m_iTextSize;                   // +0x64 size of the text
+    CStr m_cToName;                     // +0x68 name of the player it goes to
+    int  m_iTargets;                    // +0x74 how many players it goes to
+    CStr m_cError;                      // +0x78 what is wrong with it
+    bool m_bError;                      // +0x84 m_cError is set
 };
 
 // splits a typed line; false if it can't be sent (placeholder name)

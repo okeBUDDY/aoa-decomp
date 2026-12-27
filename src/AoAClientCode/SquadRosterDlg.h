@@ -28,9 +28,9 @@ enum ESquadRank
 };
 
 // VTABLE: AOA_2_8_0 0x592e00 IChatListener
-// VTABLE: AOA_2_8_0 0x592e20 IStationBase2
+// VTABLE: AOA_2_8_0 0x592e20 ISquadListener
 // VTABLE: AOA_2_8_0 0x592e80 CDialog
-class CSquadRosterDlg : public CDialog, public IStationBase2, public IChatListener
+class CSquadRosterDlg : public CDialog, public ISquadListener, public IChatListener
 {
 public:
     CSquadRosterDlg(CWnd* pcParent);
@@ -41,19 +41,19 @@ public:
 
     // Click events of the skin buttons 0x552-0x558. Each acts on the member
     // selected in the list, if our own rank allows it.
-    void OnExpel();                         // 0x404780 (0x552, placeholder name)
+    void OnKick();                         // 0x404780 (0x552)
     void OnSuspend();                       // 0x404a50 (0x553)
     void OnMakeMember();                    // 0x4049c0 (0x554)
     void OnMakeFlightLeader();              // 0x404930 (0x555)
     void OnMakeDeputy();                    // 0x404810 (0x556)
     void OnMakeExecutive();                 // 0x4048a0 (0x557)
-    void OnClick558();                      // 0x404af0
+    void OnTransferLeader();                      // 0x404af0
 
     void ShowSquad(CString strSquad);       // 0x403e30 fill the list with its members
     void SetRank(int iRank);                // 0x404b00
     CStr GetRankName(BYTE bRank);           // 0x404b10
 
-    CGameListenerList* m_pcSquadMgr;        // +0x68
+    CSquadMgr* m_pcSquadMgr;        // +0x68
     CString m_strSquad;                     // +0x6c
     int     m_iRank;                        // +0x70 our rank in the squad (ESquadRank)
 

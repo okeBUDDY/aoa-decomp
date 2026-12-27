@@ -8,10 +8,10 @@
 CTargetFilter::CTargetFilter()
 {
     m_dwFlags = 0;
-    m_cIds.SetSimpleCopy(true);
-    m_cUnk38.SetSimpleCopy(true);
-    m_cUnk4c.SetSimpleCopy(true);
-    m_cUnk4c.SetGrowBy(10);
+    m_cTeamTags.SetSimpleCopy(true);
+    m_cDisps.SetSimpleCopy(true);
+    m_cPlayerIds.SetSimpleCopy(true);
+    m_cPlayerIds.SetGrowBy(10);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2590
@@ -19,11 +19,11 @@ CTargetFilter::CTargetFilter()
 void CTargetFilter::Clear()
 {
     m_dwFlags = 0;
-    m_cIds.Remove(-1, -1);
-    m_cNames.Remove(-1, -1);
-    m_cUnk38.RemoveAll();
-    m_cUnk4c.RemoveAll();
-    m_cUnk04.Free();
+    m_cTeamTags.Remove(-1, -1);
+    m_cSquads.Remove(-1, -1);
+    m_cDisps.RemoveAll();
+    m_cPlayerIds.RemoveAll();
+    m_cStationFrom.Free();
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2600
@@ -31,11 +31,11 @@ void CTargetFilter::Clear()
 void CTargetFilter::operator=(const CTargetFilter& rcOther)
 {
     m_dwFlags = rcOther.m_dwFlags;
-    m_cIds = rcOther.m_cIds;
-    m_cNames = rcOther.m_cNames;
-    m_cUnk38 = rcOther.m_cUnk38;
-    m_cUnk4c = rcOther.m_cUnk4c;
-    m_cUnk04 = rcOther.m_cUnk04;
+    m_cTeamTags = rcOther.m_cTeamTags;
+    m_cSquads = rcOther.m_cSquads;
+    m_cDisps = rcOther.m_cDisps;
+    m_cPlayerIds = rcOther.m_cPlayerIds;
+    m_cStationFrom = rcOther.m_cStationFrom;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c26e0
@@ -43,7 +43,7 @@ void CTargetFilter::operator=(const CTargetFilter& rcOther)
 bool CTargetFilter::HasConditions(int iCount)
 {
     int iFound = 0;
-    DWORD dwFlags = m_dwFlags & ~(FILTER_FLAG10 | FILTER_FLAG20 | FILTER_FLAG40);
+    DWORD dwFlags = m_dwFlags & ~(FILTER_COMMAND | FILTER_ALL | FILTER_SYSTEM);
     for (unsigned int i = 0; i < 4; i++)
     {
         if (dwFlags & (1 << i))
@@ -58,178 +58,178 @@ bool CTargetFilter::HasConditions(int iCount)
 // ?IsSame@CTargetFilter@@QAE_NPBV1@E@Z
 bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat)
 {
-    if (byWhat & FILTER_IDS)
+    if (byWhat & FILTER_TEAMS)
     {
-        if (m_cIds.m_uCount != pcOther->m_cIds.m_uCount)
+        if (m_cTeamTags.m_uCount != pcOther->m_cTeamTags.m_uCount)
             return false;
-        if (m_cIds.m_uCount && memcmp(m_cIds.m_pacList, pcOther->m_cIds.m_pacList, m_cIds.m_uCount * sizeof(DWORD)) != 0)
+        if (m_cTeamTags.m_uCount && memcmp(m_cTeamTags.m_pacList, pcOther->m_cTeamTags.m_pacList, m_cTeamTags.m_uCount * sizeof(DWORD)) != 0)
             return false;
     }
-    if (byWhat & FILTER_NAMES)
+    if (byWhat & FILTER_SQUADS)
     {
-        if (m_cNames.m_uCount != pcOther->m_cNames.m_uCount)
+        if (m_cSquads.m_uCount != pcOther->m_cSquads.m_uCount)
             return false;
-        if (m_cNames.m_uCount)
+        if (m_cSquads.m_uCount)
         {
-            for (unsigned int i = 0; i < m_cNames.m_uCount; i++)
+            for (unsigned int i = 0; i < m_cSquads.m_uCount; i++)
             {
-                if (!(m_cNames.m_pacList[i] == pcOther->m_cNames.m_pacList[i]))
+                if (!(m_cSquads.m_pacList[i] == pcOther->m_cSquads.m_pacList[i]))
                     return false;
             }
         }
     }
-    if (byWhat & FILTER_UNK38)
+    if (byWhat & FILTER_DISPS)
     {
-        if (m_cUnk38.m_uCount != pcOther->m_cUnk38.m_uCount)
+        if (m_cDisps.m_uCount != pcOther->m_cDisps.m_uCount)
             return false;
-        if (m_cUnk38.m_uCount && memcmp(m_cUnk38.m_pacList, pcOther->m_cUnk38.m_pacList, m_cUnk38.m_uCount * sizeof(DWORD)) != 0)
+        if (m_cDisps.m_uCount && memcmp(m_cDisps.m_pacList, pcOther->m_cDisps.m_pacList, m_cDisps.m_uCount * sizeof(DWORD)) != 0)
             return false;
     }
-    if (byWhat & FILTER_UNK4C)
+    if (byWhat & FILTER_PLAYERS)
     {
-        if (m_cUnk4c.m_uCount != pcOther->m_cUnk4c.m_uCount)
+        if (m_cPlayerIds.m_uCount != pcOther->m_cPlayerIds.m_uCount)
             return false;
-        if (m_cUnk4c.m_uCount && memcmp(m_cUnk4c.m_pacList, pcOther->m_cUnk4c.m_pacList, m_cUnk4c.m_uCount * sizeof(DWORD)) != 0)
+        if (m_cPlayerIds.m_uCount && memcmp(m_cPlayerIds.m_pacList, pcOther->m_cPlayerIds.m_pacList, m_cPlayerIds.m_uCount * sizeof(DWORD)) != 0)
             return false;
     }
-    if ((byWhat & FILTER_FLAG10) && IsFlag10On() != pcOther->IsFlag10On())
+    if ((byWhat & FILTER_COMMAND) && IsCommandOn() != pcOther->IsCommandOn())
         return false;
-    if ((byWhat & FILTER_FLAG20) && IsFlag20On() != pcOther->IsFlag20On())
+    if ((byWhat & FILTER_ALL) && IsAllOn() != pcOther->IsAllOn())
         return false;
-    if ((byWhat & FILTER_FLAG40) && IsFlag40On() != pcOther->IsFlag40On())
+    if ((byWhat & FILTER_SYSTEM) && IsSystemOn() != pcOther->IsSystemOn())
         return false;
     return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c28e0
-// ?SetFlag20@CTargetFilter@@QAEX_N@Z
-void CTargetFilter::SetFlag20(bool bOn)
+// ?SetAll@CTargetFilter@@QAEX_N@Z
+void CTargetFilter::SetAll(bool bOn)
 {
     if (bOn)
-        m_bFlag20 = 1;
+        m_bAll = 1;
     else
-        m_bFlag20 = 0;
+        m_bAll = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2900
-// ?SetFlag10@CTargetFilter@@QAEX_N@Z
-void CTargetFilter::SetFlag10(bool bOn)
+// ?SetCommand@CTargetFilter@@QAEX_N@Z
+void CTargetFilter::SetCommand(bool bOn)
 {
     if (bOn)
-        m_bFlag10 = 1;
+        m_bCommand = 1;
     else
-        m_bFlag10 = 0;
+        m_bCommand = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2920
-// ?SetFlag40@CTargetFilter@@QAEX_N@Z
-void CTargetFilter::SetFlag40(bool bOn)
+// ?SetSystem@CTargetFilter@@QAEX_N@Z
+void CTargetFilter::SetSystem(bool bOn)
 {
     if (bOn)
-        m_bFlag40 = 1;
+        m_bSystem = 1;
     else
-        m_bFlag40 = 0;
+        m_bSystem = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2940
-// ?SetFlag80@CTargetFilter@@QAEX_N@Z
-void CTargetFilter::SetFlag80(bool bOn)
+// ?SetStation@CTargetFilter@@QAEX_N@Z
+void CTargetFilter::SetStation(bool bOn)
 {
     if (bOn)
-        m_bFlag80 = 1;
+        m_bStation = 1;
     else
-        m_bFlag80 = 0;
+        m_bStation = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2960
-// ?AddId@CTargetFilter@@QAEXK@Z
-void CTargetFilter::AddId(DWORD dwId)
+// ?AddTeamTag@CTargetFilter@@QAEXK@Z
+void CTargetFilter::AddTeamTag(DWORD dwTag)
 {
-    if (!IsIdsOn())
-        m_cIds.RemoveAll();
+    if (!IsTeamsOn())
+        m_cTeamTags.RemoveAll();
     else
     {
-        unsigned int uNum = m_cIds.m_uCount;
+        unsigned int uNum = m_cTeamTags.m_uCount;
         for (unsigned int i = 0; i < uNum; i++)
         {
-            DWORD dwItem = m_cIds.m_pacList[i];
-            if (dwItem == dwId)
+            DWORD dwItem = m_cTeamTags.m_pacList[i];
+            if (dwItem == dwTag)
                 return;
         }
     }
-    m_bIds = 1;
-    unsigned int uIndex = m_cIds.Add(dwId);
+    m_bTeams = 1;
+    unsigned int uIndex = m_cTeamTags.Add(dwTag);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2a90
-// ?AddName@CTargetFilter@@QAEXABVCStr@@@Z
-void CTargetFilter::AddName(const CStr& rcName)
+// ?AddSquad@CTargetFilter@@QAEXABVCStr@@@Z
+void CTargetFilter::AddSquad(const CStr& rcName)
 {
-    if (!IsNamesOn())
-        m_cNames.Remove(-1, -1);
+    if (!IsSquadsOn())
+        m_cSquads.Remove(-1, -1);
     else
     {
         const char* pcName = rcName.Str();
-        for (unsigned int i = 0; i < m_cNames.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cSquads.m_uCount; i++)
         {
-            if (m_cNames.m_pacList[i] == pcName)
+            if (m_cSquads.m_pacList[i] == pcName)
                 return;
         }
     }
-    m_bNames = 1;
-    m_cNames.Add(rcName);
+    m_bSquads = 1;
+    m_cSquads.Add(rcName);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2b70
-// ?AddUnk38@CTargetFilter@@QAEXK@Z
-void CTargetFilter::AddUnk38(DWORD dwValue)
+// ?AddDisp@CTargetFilter@@QAEXK@Z
+void CTargetFilter::AddDisp(DWORD dwDisp)
 {
     // the wrong bit is tested here first
-    if (!IsUnk4cOn())
-        m_cUnk38.RemoveAll();
-    else if (IsUnk38On())
+    if (!IsPlayersOn())
+        m_cDisps.RemoveAll();
+    else if (IsDispsOn())
     {
-        unsigned int uNum = m_cUnk38.m_uCount;
+        unsigned int uNum = m_cDisps.m_uCount;
         for (unsigned int i = 0; i < uNum; i++)
         {
-            DWORD dwItem = m_cUnk38.m_pacList[i];
-            if (dwItem == dwValue)
+            DWORD dwItem = m_cDisps.m_pacList[i];
+            if (dwItem == dwDisp)
                 return;
         }
     }
-    m_bUnk38 = 1;
-    m_cUnk38.Add(dwValue);
+    m_bDisps = 1;
+    m_cDisps.Add(dwDisp);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2cb0
-// ?AddUnk4c@CTargetFilter@@QAEXK@Z
-void CTargetFilter::AddUnk4c(DWORD dwValue)
+// ?AddPlayerId@CTargetFilter@@QAEXK@Z
+void CTargetFilter::AddPlayerId(DWORD dwNetId)
 {
-    if (!IsUnk4cOn())
-        m_cUnk4c.RemoveAll();
+    if (!IsPlayersOn())
+        m_cPlayerIds.RemoveAll();
     else
     {
-        unsigned int uNum = m_cUnk4c.m_uCount;
+        unsigned int uNum = m_cPlayerIds.m_uCount;
         for (unsigned int i = 0; i < uNum; i++)
         {
-            DWORD dwItem = m_cUnk4c.m_pacList[i];
-            if (dwItem == dwValue)
+            DWORD dwItem = m_cPlayerIds.m_pacList[i];
+            if (dwItem == dwNetId)
                 return;
         }
     }
-    m_bUnk4c = 1;
-    unsigned int uIndex = m_cUnk4c.Add(dwValue);
+    m_bPlayers = 1;
+    unsigned int uIndex = m_cPlayerIds.Add(dwNetId);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2de0
-// ?HasUnk4c@CTargetFilter@@QAE_NK@Z
-bool CTargetFilter::HasUnk4c(DWORD dwValue)
+// ?HasPlayerId@CTargetFilter@@QAE_NK@Z
+bool CTargetFilter::HasPlayerId(DWORD dwNetId)
 {
-    if (IsUnk4cOn())
+    if (IsPlayersOn())
     {
-        for (unsigned int i = 0; i < m_cUnk4c.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cPlayerIds.m_uCount; i++)
         {
-            if (m_cUnk4c.m_pacList[i] == dwValue)
+            if (m_cPlayerIds.m_pacList[i] == dwNetId)
                 return true;
         }
     }
@@ -237,14 +237,14 @@ bool CTargetFilter::HasUnk4c(DWORD dwValue)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2e20
-// ?HasId@CTargetFilter@@QAE_NK@Z
-bool CTargetFilter::HasId(DWORD dwId)
+// ?HasTeamTag@CTargetFilter@@QAE_NK@Z
+bool CTargetFilter::HasTeamTag(DWORD dwTag)
 {
-    if (IsIdsOn())
+    if (IsTeamsOn())
     {
-        for (unsigned int i = 0; i < m_cIds.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cTeamTags.m_uCount; i++)
         {
-            if (m_cIds.m_pacList[i] == dwId)
+            if (m_cTeamTags.m_pacList[i] == dwTag)
                 return true;
         }
     }
@@ -252,14 +252,14 @@ bool CTargetFilter::HasId(DWORD dwId)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2e50
-// ?HasName@CTargetFilter@@QAE_NPBD@Z
-bool CTargetFilter::HasName(const char* pcName)
+// ?HasSquad@CTargetFilter@@QAE_NPBD@Z
+bool CTargetFilter::HasSquad(const char* pcName)
 {
-    if (IsNamesOn())
+    if (IsSquadsOn())
     {
-        for (unsigned int i = 0; i < m_cNames.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cSquads.m_uCount; i++)
         {
-            if (m_cNames.m_pacList[i] == pcName)
+            if (m_cSquads.m_pacList[i] == pcName)
                 return true;
         }
     }
@@ -267,14 +267,14 @@ bool CTargetFilter::HasName(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c2ed0
-// ?HasUnk38@CTargetFilter@@QAE_NK@Z
-bool CTargetFilter::HasUnk38(DWORD dwValue)
+// ?HasDisp@CTargetFilter@@QAE_NK@Z
+bool CTargetFilter::HasDisp(DWORD dwDisp)
 {
-    if (IsUnk38On())
+    if (IsDispsOn())
     {
-        for (unsigned int i = 0; i < m_cUnk38.m_uCount; i++)
+        for (unsigned int i = 0; i < m_cDisps.m_uCount; i++)
         {
-            if (m_cUnk38.m_pacList[i] == dwValue)
+            if (m_cDisps.m_pacList[i] == dwDisp)
                 return true;
         }
     }
@@ -286,5 +286,3 @@ bool CTargetFilter::HasUnk38(DWORD dwValue)
 // ??0CStr@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x45ff00
 // ??_ECStr@@QAEPAXI@Z
-// TEMPLATE: AOA_2_8_0 0x426270
-// ?Remove@?$CVarArray@VCStr@@@@QAEXJJ@Z

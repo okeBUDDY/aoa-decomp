@@ -48,8 +48,8 @@ public:
 };
 
 // VTABLE: AOA_2_8_0 0x59f52c CGunshotNotify
-// VTABLE: AOA_2_8_0 0x59f530 CDxTex
-class CDxShotHit : public CDxTex, public CGunshotNotify // 0x88 bytes
+// VTABLE: AOA_2_8_0 0x59f530 CDxTexView
+class CDxShotHit : public CDxTexView, public CGunshotNotify // 0x88 bytes
 {
 public:
     CDxShotHit();                                       // 0x53f800

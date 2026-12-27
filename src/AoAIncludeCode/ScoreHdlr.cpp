@@ -1,5 +1,5 @@
-// CDeathStats: the players' scores (0x495cb0-0x495eb7). Its log text calls it
-// CScoreHdlr; the original file name is not known.
+// CScoreHdlr: the players' scores (0x495cb0-0x495eb7). The original file name is
+// not known.
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -7,8 +7,8 @@
 #include "Compress.hpp"
 
 // FUNCTION: AOA_2_8_0 0x495cb0
-// ??0CDeathStats@@QAE@MMM@Z
-CDeathStats::CDeathStats(float fRating1, float fRating2, float fRating3)
+// ??0CScoreHdlr@@QAE@MMM@Z
+CScoreHdlr::CScoreHdlr(float fRating1, float fRating2, float fRating3)
 {
     m_pcCrc = new CCrc;
     m_afRating[0] = fRating1;
@@ -19,8 +19,8 @@ CDeathStats::CDeathStats(float fRating1, float fRating2, float fRating3)
 }
 
 // FUNCTION: AOA_2_8_0 0x495cf0
-// ??1CDeathStats@@QAE@XZ
-CDeathStats::~CDeathStats()
+// ??1CScoreHdlr@@QAE@XZ
+CScoreHdlr::~CScoreHdlr()
 {
     if (m_pcCrc)
     {
@@ -30,8 +30,8 @@ CDeathStats::~CDeathStats()
 }
 
 // FUNCTION: AOA_2_8_0 0x495d10
-// ?GetChecksum@CDeathStats@@QAEGPAVCGamePlayer@@@Z
-WORD CDeathStats::GetChecksum(CGamePlayer* psPlayer)
+// ?GetChecksum@CScoreHdlr@@QAEGPAVCGamePlayer@@@Z
+WORD CScoreHdlr::GetChecksum(CGamePlayer* psPlayer)
 {
     if (!psPlayer)
     {
@@ -45,8 +45,8 @@ WORD CDeathStats::GetChecksum(CGamePlayer* psPlayer)
 }
 
 // FUNCTION: AOA_2_8_0 0x495d80
-// ?GetStats@CDeathStats@@QAEXPAVCGamePlayer@@PAUSShotStats@@@Z
-void CDeathStats::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
+// ?GetStats@CScoreHdlr@@QAEXPAVCGamePlayer@@PAUSShotStats@@@Z
+void CScoreHdlr::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
 {
     memset(psStats, 0, sizeof(*psStats));
     if (!psPlayer)
@@ -60,8 +60,8 @@ void CDeathStats::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
         return;
     }
     psStats->m_fRating = psPlayer->m_fRating;
-    psStats->m_dwShotsFired = psPlayer->m_dwUnk3c;
-    psStats->m_dwShotsHit = psPlayer->m_dwUnk40;
+    psStats->m_dwShotsFired = psPlayer->m_dwShotsFired;
+    psStats->m_dwShotsHit = psPlayer->m_dwShotsHit;
     psStats->m_wUnk14 = psPlayer->m_wUnk44;
     psStats->m_dwUnk18 = psPlayer->m_dwUnk46;
     psStats->m_dwUnk1c = psPlayer->m_dwUnk4a;
@@ -70,12 +70,12 @@ void CDeathStats::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
     psStats->m_sDeaths = (short)psPlayer->m_iDeaths;
     psStats->m_lScore = psPlayer->m_lScore;
     psStats->m_bValid = true;
-    psStats->m_bUnk21 = true;
+    psStats->m_bFullStats = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x495e20
-// ?SetStats@CDeathStats@@QAEXUSShotStats@@PAVCGamePlayer@@@Z
-void CDeathStats::SetStats(SShotStats sStats, CGamePlayer* psPlayer)
+// ?SetStats@CScoreHdlr@@QAEXUSShotStats@@PAVCGamePlayer@@@Z
+void CScoreHdlr::SetStats(SShotStats sStats, CGamePlayer* psPlayer)
 {
     if (!psPlayer)
     {
@@ -89,8 +89,8 @@ void CDeathStats::SetStats(SShotStats sStats, CGamePlayer* psPlayer)
 }
 
 // FUNCTION: AOA_2_8_0 0x495e70
-// ?ProcessDeathStats@CDeathStats@@QAEXPAVCGameSelf@@PAVCGamePlayer@@@Z
-void CDeathStats::ProcessDeathStats(CGameSelf* pcSelf, CGamePlayer* psPlayer)
+// ?ProcessDeathStats@CScoreHdlr@@QAEXPAVCPlayer@@PAVCGamePlayer@@@Z
+void CScoreHdlr::ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer)
 {
     if (!psPlayer)
     {
@@ -101,8 +101,8 @@ void CDeathStats::ProcessDeathStats(CGameSelf* pcSelf, CGamePlayer* psPlayer)
 }
 
 // FUNCTION: AOA_2_8_0 0x495ea0
-// ?SetRatings@CDeathStats@@QAEXMMM@Z
-void CDeathStats::SetRatings(float fRating1, float fRating2, float fRating3)
+// ?SetRatings@CScoreHdlr@@QAEXMMM@Z
+void CScoreHdlr::SetRatings(float fRating1, float fRating2, float fRating3)
 {
     m_afRating[0] = fRating1;
     m_afRating[1] = fRating2;

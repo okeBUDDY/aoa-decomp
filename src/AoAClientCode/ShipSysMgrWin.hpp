@@ -36,11 +36,11 @@ public:
 
     CShipSysMgrWin();                                           // 0x42eec0
     virtual ~CShipSysMgrWin();                                  // 0x42f080
-    virtual bool Unknown4();                                    // slot 4 0x42fa60 draws the frame and the title
+    virtual bool DrawBackground();                              // slot 4 0x42fa60 draws the frame and the title
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42f830
     virtual void OnChildFocus(CGfxWinBase* pcWin, bool bFocused);       // slot 18 0x42f3b0
-    virtual void Unknown19(CGfxWinBase* pcChild);               // slot 19 0x42f790 a button was pressed
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x42f2a0 the surface: makes the font
+    virtual void OnChildPressed(CGfxWinBase* pcChild);          // slot 19 0x42f790 a button was pressed
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x42f2a0 the surface: makes the font
 
     void MoveFrame(CShipSysBarFrame* pcFrame, bool bDown);      // 0x42f3f0
     int GetNeededHeight();                                      // 0x42f7d0
@@ -57,13 +57,13 @@ public:
     {
         for (CPtrDNode<CShipSysBarFrame>* pcNode = m_cFrames.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         {
-            if (pcNode->m_pcItem->GetLinkToBase()->m_iType != 0)
+            if (pcNode->m_pcItem->GetLinkToBase()->m_iType != ceSystemPowerPlant)
                 pcNode->m_pcItem->SetRange(m_fMin, m_fMax);
         }
     }
 
     CVarArray<SGfxColor> m_cColors;     // +0x12c
-    CGfx50a250*      m_pcTitleFont;     // +0x140 (the original's name)
+    CGdiFont*      m_pcTitleFont;     // +0x140 (the original's name)
     CPtrDataList<CShipSysBarFrame> m_cFrames;   // +0x144 owns them, in the player's order
     CPtrDataList<CShipSysBarFrame> m_cFrames2;  // +0x154 in the ship's order
     CSysPowerBar*    m_pcPowerBar;      // +0x164
@@ -72,7 +72,7 @@ public:
     float            m_fMax;            // +0x170
     CPtrDataList<CShipSysBarFrame>* m_pcCurList;    // +0x174 the one shown
     CShipSysOrderBtn* m_pcOrderBtn;     // +0x178
-    CShipSystems*    m_pcSystems;       // +0x17c
+    CShipSystemManager*    m_pcSystems;       // +0x17c
     CGameWndMgr*     m_pcMouseHdlr;     // +0x180
 };
 

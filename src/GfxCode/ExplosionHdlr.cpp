@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\ExplosionHdlr.cpp"
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
-#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -16,8 +16,6 @@ extern CRandom* g_pcRandom;          // 0x5e34ec
 
 static inline void SetFSpeed(SDebrisElement* ps, float f) { ps->m_fSpeed = f; }
 static inline CGfxMesh& GetMesh(SDebrisElement* ps) { return ps->m_cMesh; }
-// Nothing uses this one, but Break (0x508520) only matches for a few numbers of declarations in this file.
-static inline CGfxMat& GetMat(SDebrisElement* ps) { return ps->m_cMesh.m_pcActiveRenderConfig->m_cMat; }
 static inline CGfxMat& GetMat(CGfxMesh& rc) { return rc.m_pcActiveRenderConfig->m_cMat; }
 static inline float DotOf(const CVector& a, const CVector& b) { return (a.x * b.x) + (a.y * b.y) + (a.z * b.z); }
 // FUNCTION: AOA_2_8_0 0x5078c0
@@ -58,7 +56,7 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
     pcExplosion->m_dwDebris = 45;
     pcExplosion->m_iSlowTime = 1000;
     pcExplosion->m_fSlow = 8.0f;
-    pcExplosion->m_fUnk370 = 15.0f;
+    pcExplosion->m_fThickness = 15.0f;
     pcExplosion->m_dwLastTime = dwTime;
     pcExplosion->m_cObj.Copy(*pcObj);
     pcExplosion->m_cObj.SetEnabled(true);
@@ -99,7 +97,7 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime)
     pcExplosion->m_dwDebris = 45;
     pcExplosion->m_iSlowTime = 0;
     pcExplosion->m_fSlow = 8.0f;
-    pcExplosion->m_fUnk370 = 15.0f;
+    pcExplosion->m_fThickness = 15.0f;
     pcExplosion->m_dwLastTime = dwTime;
     pcExplosion->m_cObj.Copy(*pcObj);
     pcExplosion->m_cObj.SetEnabled(true);
@@ -132,7 +130,7 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime)
     pcExplosion->m_dwBreakTime = 500;
     pcExplosion->m_iSlowTime = 0;
     pcExplosion->m_fSlow = 1.0f;
-    pcExplosion->m_fUnk370 = 1.0f;
+    pcExplosion->m_fThickness = 1.0f;
     pcExplosion->m_dwLastTime = dwTime;
     pcExplosion->m_dwDebris = 200;
     pcExplosion->m_cObj.Copy(*pcObj);
@@ -279,13 +277,13 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView)
 #define DEBRIS_RANDOM ((float)g_pcRandom->RandRange(-100, 100))
 
 static inline CDxMesh*& GetDxMesh(SDebrisElement* ps) { return ps->pcDxMesh; }
-static inline float GetThickness(CExplosion* pc) { return pc->m_fUnk370; }
+static inline float GetThickness(CExplosion* pc) { return pc->m_fThickness; }
 static inline bool IsShared(const SFaceEdges& rs, int i) { return rs.m_abShared[i]; }
 static inline float GetLength(const CVector& v) { return v.GetLen(); }
 static inline bool IsUsed(CVarArray<bool>& rc, unsigned int i) { return rc[i]; }
 static inline void PutCorner(SMeshFace* pcFace, int iCorner, WORD wVertex) { WORD* pwCorner = &pcFace->m_awVertex[iCorner]; *pwCorner = wVertex; }
 static inline WORD GetCorner(const SMeshFace* psFace, int iCorner) { const WORD* pwCorner = &psFace->m_awVertex[iCorner]; return *pwCorner; }
-static inline void SetUnk208(CDxMesh* pcMesh, bool b) { pcMesh->m_bUnk208 = b; }
+static inline void SetObjShown(CDxMesh* pcMesh, bool b) { pcMesh->m_bObjShown = b; }
 static inline void SetUseMatrix(CDxMesh* pcMesh, bool b) { pcMesh->m_bUseMatrix = b; }
 static inline void CopyMatrix(const CMatrix* pcFrom, CModelFrame* pcTo) { *(CMatrix*)pcTo = *pcFrom; }
 static inline void AddScaled(CVector& rvVec, const CVector& rvDir, float fScale)
@@ -425,7 +423,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
             psDebrisElement->pcDxMesh = g_pcGfx->GetMeshMgr()->Add();
 #line 654
             AOA_ASSERT(psDebrisElement->pcDxMesh);
-            SetUnk208(GetDxMesh(psDebrisElement), true);
+            SetObjShown(GetDxMesh(psDebrisElement), true);
             SetUseMatrix(GetDxMesh(psDebrisElement), true);
             psDebrisElement->m_cMesh.CopyLook(*pcMesh);
             GetDxMesh(psDebrisElement)->SetPlaceItem(&GetMesh(psDebrisElement));
@@ -433,7 +431,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
             GetMesh(psDebrisElement).SetLinkData(GetDxMesh(psDebrisElement), CGfxItemBase::ceLinkDxMesh);
             GetMesh(psDebrisElement).m_bVisible = true;
             CopyMatrix(pcMesh->GetWorldMatrix(), &GetMesh(psDebrisElement).m_cNode.m_cFrame);
-            CGfxMat* pcMat = pcFrom->FindMat(pcMesh->m_cUnk204.Str());
+            CGfxMat* pcMat = pcFrom->FindMat(pcMesh->m_cMatName.Str());
             if (pcMat)
                 GetDxMesh(psDebrisElement)->SetMaterial(pcMat);
             pcMesh->GetWorldMatrix()->Transform(&vDir);

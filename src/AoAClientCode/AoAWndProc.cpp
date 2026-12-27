@@ -30,9 +30,9 @@ DWORD          g_dwUnused10;          // 0x5e34e8 the same
 // GLOBAL: AOA_2_8_0 0x5e34ec
 CRandom*       g_pcRandom;
 // GLOBAL: AOA_2_8_0 0x5e34f0
-CSound*        g_pcSound;
+CAOASound*        g_pcSound;
 // GLOBAL: AOA_2_8_0 0x5e34f4
-CAoAGame*      g_pcWorld;
+CAOAWorld*      g_pcWorld;
 // GLOBAL: AOA_2_8_0 0x5e34f8
 BYTE*          g_pabShiftHeap;         // a block of random size that shifts the heap (placeholder name)
 // GLOBAL: AOA_2_8_0 0x5e34fc
@@ -53,7 +53,7 @@ bool           g_bAutoLogin = false;
 
 void InitAppResources();            // 0x4483a0
 
-typedef char CheckScene[sizeof(CAoAScene) == 0x1c0 ? 1 : -1];
+typedef char CheckScene[sizeof(CAOAScene) == 0x1c0 ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12c0 ? 1 : -1];
 
 // FUNCTION: AOA_2_8_0 0x448030
@@ -150,7 +150,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
         return 0;
 
     case WM_AOA_SOCKET:
-        g_pcComm->OnSocketMessage(WM_AOA_SOCKET, wParam, lParam);
+        g_pcComm->DoWMCommand(WM_AOA_SOCKET, wParam, lParam);
         return 0;
 
     case WM_MOUSEWHEEL:
@@ -163,11 +163,11 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPara
     return 0;
 }
 
-extern CJoystick g_cJoystick;       // 0x607c50
+extern CInputDx g_cJoystick;       // 0x607c50
 
-typedef char CheckGame[sizeof(CAoAGame) == 0xdde14 ? 1 : -1];
+typedef char CheckGame[sizeof(CAOAWorld) == 0xdde14 ? 1 : -1];
 typedef char CheckGunshotMgr[sizeof(CGunshotMgr) == 0x3c ? 1 : -1];
-typedef char CheckSound[sizeof(CSound) == 0x29c ? 1 : -1];
+typedef char CheckSound[sizeof(CAOASound) == 0x29c ? 1 : -1];
 typedef char CheckRandom[sizeof(CRandom) == 0x228 ? 1 : -1];
 
 // FUNCTION: AOA_2_8_0 0x4483a0
@@ -176,10 +176,10 @@ void InitAppResources()
 {
     g_cLog.Printf("(LoginTrace) InitAppResources()... Enter");
     g_pcTime = new CTimer;
-    g_pcScene = new CAoAScene;
+    g_pcScene = new CAOAScene;
     g_pcRandom = new CRandom;
     g_pabShiftHeap = new BYTE[g_pcRandom->RandRange(500, 5000)];
-    g_pcWorld = new CAoAGame;
+    g_pcWorld = new CAOAWorld;
     g_pcWorld->Init();
 
     g_pcFlightEngine = new CFlightEngine;
@@ -192,11 +192,11 @@ void InitAppResources()
 
     g_pcComm = new CClientComm;
     g_pcComm->Init(0);
-    g_pcComm->m_bUnkf20 = true;
+    g_pcComm->m_bAcceptPackets = true;
     g_pcComm->AddChatListener(g_pcWorld);
     g_pcScene->SetLinker(g_pcWorld, 0);
 
-    g_pcSound = new CSound(g_hInstance);
+    g_pcSound = new CAOASound(g_hInstance);
     g_pcGunShotsMgr = new CGunshotMgr;
     g_pcGunShotsMgr->LoadParams();
 

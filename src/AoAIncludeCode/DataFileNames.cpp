@@ -12,8 +12,8 @@ static char* s_apcDataFiles[] =
 };
 
 // FUNCTION: AOA_2_8_0 0x4959e0
-// ??0CClientCommF8c@@QAE@XZ
-CClientCommF8c::CClientCommF8c()
+// ??0CDataFileNames@@QAE@XZ
+CDataFileNames::CDataFileNames()
 {
     for (m_iCount = 0; s_apcDataFiles[m_iCount][0] != '~'; m_iCount++)
         ;
@@ -23,8 +23,8 @@ CClientCommF8c::CClientCommF8c()
 }
 
 // FUNCTION: AOA_2_8_0 0x495a20
-// ??1CClientCommF8c@@QAE@XZ
-CClientCommF8c::~CClientCommF8c()
+// ??1CDataFileNames@@QAE@XZ
+CDataFileNames::~CDataFileNames()
 {
     FreeNames();
     while (m_psFirst)
@@ -40,8 +40,8 @@ CClientCommF8c::~CClientCommF8c()
 }
 
 // FUNCTION: AOA_2_8_0 0x495aa0
-// ?SetNames@CClientCommF8c@@QAEXPAPADH@Z
-void CClientCommF8c::SetNames(char** ppcNames, int iCount)
+// ?SetNames@CDataFileNames@@QAEXPAPADH@Z
+void CDataFileNames::SetNames(char** ppcNames, int iCount)
 {
     FreeNames();
     m_iCount = iCount;
@@ -57,8 +57,8 @@ void CClientCommF8c::SetNames(char** ppcNames, int iCount)
 }
 
 // FUNCTION: AOA_2_8_0 0x495b80
-// ?AddName@CClientCommF8c@@QAEXPBD0@Z
-void CClientCommF8c::AddName(const char* pcEntry, const char* pcFile)
+// ?AddName@CDataFileNames@@QAEXPBD0@Z
+void CDataFileNames::AddName(const char* pcEntry, const char* pcFile)
 {
     SNameEntry* psNew = new SNameEntry;
     strcpy(psNew->m_szFile, pcFile);

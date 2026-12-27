@@ -200,10 +200,10 @@ CGfxMatStage::CGfxMatStage(const char* pcName)
     m_iIndex = 0;
     m_dwType = 0;
     m_sTile.m_fScaleX = m_sTile.m_fScaleY = 1.0f;
-    m_sTile.m_bUnk14 = false;
-    m_sTile.m_fUnk10 = 25.0f;
-    m_sTile.m_fUnk08 = 0;
-    m_sTile.m_fUnk04 = 0;
+    m_sTile.m_bBySize = false;
+    m_sTile.m_fMinSize = 25.0f;
+    m_sTile.m_fSkewYX = 0;
+    m_sTile.m_fSkewXY = 0;
     m_uUnk20 = 0;
 }
 

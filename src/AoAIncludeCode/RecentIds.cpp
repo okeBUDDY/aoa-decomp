@@ -1,11 +1,11 @@
-// CSelfUnk36c (0x4c3410-0x4c34bd; the original's file and names are unknown).
+// CRecentIds (0x4c3410-0x4c34bd; the original's file and names are unknown).
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAGame.h"
 
 // FUNCTION: AOA_2_8_0 0x4c3410
-// ??0CSelfUnk36c@@QAE@I@Z
-CSelfUnk36c::CSelfUnk36c(unsigned int uMax)
+// ??0CRecentIds@@QAE@I@Z
+CRecentIds::CRecentIds(unsigned int uMax)
 {
     m_uMax = uMax;
     m_pdwList = new DWORD[m_uMax];
@@ -15,8 +15,8 @@ CSelfUnk36c::CSelfUnk36c(unsigned int uMax)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3450
-// ?Reset@CSelfUnk36c@@QAEXXZ
-void CSelfUnk36c::Reset()
+// ?Reset@CRecentIds@@QAEXXZ
+void CRecentIds::Reset()
 {
     for (unsigned int i = 0; i < m_uMax; i++)
         m_pdwList[i] = 0;
@@ -24,8 +24,8 @@ void CSelfUnk36c::Reset()
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3470
-// ?Add@CSelfUnk36c@@QAE_NK@Z
-bool CSelfUnk36c::Add(DWORD dwValue)
+// ?Add@CRecentIds@@QAE_NK@Z
+bool CRecentIds::Add(DWORD dwValue)
 {
     for (unsigned int i = 0; i < m_uMax; i++)
     {
@@ -43,7 +43,7 @@ bool CSelfUnk36c::Add(DWORD dwValue)
 }
 
 // Folded with 0x495f00 in the exe.
-CSelfUnk36c::~CSelfUnk36c()
+CRecentIds::~CRecentIds()
 {
     delete[] m_pdwList;
 }

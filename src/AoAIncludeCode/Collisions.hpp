@@ -3,7 +3,7 @@
 #define COLLISIONS_HPP
 
 #include "PtrDList.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 #include "AoAGame.h"
 
 // An object that takes part in collisions. Placeholder name.
@@ -22,7 +22,7 @@ struct SCollisionObj
 };
 
 // The collisions between the game's ships (Collisions.cpp; the class name is
-// from its log texts). Ticked first in CAoAGame::Update.
+// from its log texts). Ticked first in CAOAWorld::Update.
 class CCollisions
 {
 public:

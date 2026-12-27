@@ -1,5 +1,5 @@
 // The game's connection base (AoAIncludeCode, ctor 0x486f90, vtable 0x59d180).
-// CClientComm derives from it. Class and member names are placeholders.
+// CClientComm derives from it.
 #ifndef AOACOMM_H
 #define AOACOMM_H
 
@@ -7,6 +7,8 @@
 #include "SockAddr.hpp"
 #include "Mutex.hpp"
 #include "VarArray.hpp"
+#include "ChatListener.h"
+#include "IDQueue.hpp"
 
 // Login request sent to a station server (0x19e bytes; built by the login
 // dialog, copied by CClientComm::ConnectToStation).
@@ -30,11 +32,11 @@ struct SStationLogin
 // What the account form collects (0x102 bytes; the strings' names are guesses).
 struct SAccountInfo
 {
-    char m_acText0[0x40];               // +0x00 IDC_ACCOUNT_TEXT0
-    char m_acText1[0x40];               // +0x40
-    char m_acText2[0x40];               // +0x80
-    bool m_bCheck0;                     // +0xc0
-    bool m_bCheck1;                     // +0xc1
+    char m_acFirstName[0x40];               // +0x00 IDC_ACCOUNT_FIRST_NAME
+    char m_acLastName[0x40];               // +0x40
+    char m_acEmail[0x40];               // +0x80
+    bool m_bNotifyUpdates;                     // +0xc0
+    bool m_bNotifyEvents;                     // +0xc1
     char m_acProcessor[0x20];           // +0xc2
     char m_acVideoCard[0x20];           // +0xe2
 };
@@ -73,14 +75,13 @@ enum
 };
 
 class CRemoteXmitHdlr;
-class IChatListener;
-class CGameSelf;
+class CPlayer;
 class CGameShip;
 class CGamePlayer;
 class CTeam;
 class CStr;
 struct SChatLineMsg;
-struct SSquadNotePacket;
+struct SSquadRequest;
 struct SObjectMissile;
 
 // A packet that is sent again until the other side confirms it (0x20 bytes).
@@ -111,75 +112,18 @@ struct SSquadQuery
     char  m_acUnk00[0x40];          // +0x00
     DWORD m_dwSquad;                // +0x40
 };
-struct SSquadQueryNode
-{
-    SSquadQueryNode() { m_pNext = NULL; }
-
-    SSquadQuery      m_sQuery;      // +0x00
-    int              m_iId;         // +0x44
-    SSquadQueryNode* m_pNext;       // +0x48
-};
-class CSquadQueryList               // like CStationReqQueue
-{
-public:
-    CSquadQueryList()
-    {
-        m_pHead = NULL;
-        m_pCur = NULL;
-        m_pTail = NULL;
-        m_iNextId = 1;
-        m_iCount = 0;
-    }
-    ~CSquadQueryList();                 // 0x48d330
-    void Clear()
-    {
-        while (m_pHead != NULL)
-        {
-            SSquadQueryNode* pNext = m_pHead->m_pNext;
-            SSquadQueryNode* pNode = m_pHead;
-            delete pNode;
-            m_pHead = pNext;
-        }
-        m_iNextId = 1;
-        m_pTail = NULL;
-        m_pCur = NULL;
-        m_iCount = 0;
-    }
-    int Add(SSquadQuery* psQuery);      // 0x48d370 returns the new entry's id
-
-    SSquadQuery* GetFirst()
-    {
-        m_pCur = m_pHead;
-        return (SSquadQuery*)m_pCur;
-    }
-    SSquadQuery* GetNext()
-    {
-        if (m_pCur != NULL)
-            m_pCur = m_pCur->m_pNext;
-        if (m_pCur == NULL)
-            return NULL;
-        return &m_pCur->m_sQuery;
-    }
-
-    SSquadQueryNode* m_pHead;           // +0x00
-    SSquadQueryNode* m_pTail;           // +0x04
-    SSquadQueryNode* m_pCur;            // +0x08 GetFirst/GetNext
-    int              m_iNextId;         // +0x0c
-    int              m_iCount;          // +0x10
-};
-
 // How often the parts of a position update go out depends on the range to the
 // player who gets them.
 #define UPDATE_RANGES 7
 
 // VTABLE: AOA_2_8_0 0x59d180
-class CAoAComm : public CComm
+class CAOAComm : public CComm
 {
 public:
     class CRemoteMsgQueue* GetMsgQueue() { return m_pcMsgQueue; }
-    class CSquadMgr* GetSquadMgr() { return m_pSquadMgr; }
-    CAoAComm();                                                 // 0x486f90
-    virtual ~CAoAComm();                                        // 0x487240
+    class CAOANotify* GetAOANotify() { return m_pcNotify; }
+    CAOAComm();                                                 // 0x486f90
+    virtual ~CAOAComm();                                        // 0x487240
     void Init(WORD wPort);                                      // 0x4876a0 (placeholder name)
     virtual void Poll() = 0;                                    // slot 2, body 0x488e40
     virtual void RequestTreatiesTo(const char* pcSquad) {}      // slot 3
@@ -187,14 +131,14 @@ public:
     virtual void RequestTreatiesWith(const char* pcSquad) {}    // slot 5
     virtual void SetSquad(DWORD dwSquad) {}                     // slot 6 (placeholder name)
     virtual bool IsPlayerKnown(const char* pcName, DWORD* pdwId);       // slot 7, 0x4886f0
-    virtual void Unknown8() {}                                  // after a packet that came with an id
-    virtual void Unknown9() {}                                  // a retried packet was confirmed
+    virtual void OnRetriedPacket() {}                                  // after a packet that came with an id
+    virtual void OnPacketConfirmed() {}                                  // a retried packet was confirmed
     virtual int  Unknown10(int iA, int iB) { return 0; }        // 0x435280
     virtual void Unknown11() {}
     virtual void ReceivePrivateChat() {}                         // a chat text for the flight scene came
     // Which of the own ships a packet came from; 0xff for an unknown sender.
     virtual BYTE GetWhoSentServer(CSockAddr* pcFrom) = 0;       // slot 13
-    virtual void Unknown14();                                   // 0x4889b0
+    virtual void ReceiveExtraPacket();                                  // 0x4889b0
     virtual void BouncePing();                                  // 0x489750
     virtual bool IsBanned(DWORD dwAddr) { return false; }       // 0x435290
     void AddListener(CRemoteXmitHdlr* pListener);                 // 0x48d100
@@ -233,7 +177,7 @@ public:
     void ReceiveRemoteXmit();
     void ReceiveToggleInvulnerable();
     void ReceiveNewSquadLeader();
-    void ReceiveObjectFlag();
+    void ReceiveHeldInZone();
     void ReceiveRemoveObjects();
     void ReceiveMessageBox();
     void ReceiveHandleMissing();
@@ -246,23 +190,23 @@ public:
 
     // Connecting.
     void SetTimeout(DWORD dwMs);                                // 0x4899a0
-    int  Connect(SStationLogin* pLogin, CSockAddr* pAddr, char cMode);  // 0x4899d0 (log "SendConnectRequest")
+    int  SendConnectRequest(SStationLogin* pLogin, CSockAddr* pAddr, char cMode);  // 0x4899d0
     void SetServerHost(const char* pcHost);                     // 0x4889d0
     void RunOffline();                                          // 0x488a10
     void BeginConnect();                                        // 0x488c70
     void EndConnect();                                          // 0x488cb0
-    void StartStation();                                        // 0x48ba50 (log "SendPacketBeginSerialLoad")
+    void SendPacketBeginSerialLoad();                           // 0x48ba50
     void SendKeepAlive(BYTE ucSelf, int eAlive);                // 0x488070
     void SendImQuitting(BYTE ucSelf, int iReason);              // 0x489d10
     void SendReportAttemptGameserverConnect(DWORD dwServer, BYTE bOk);  // 0x48c780
     void SendStationPing();                                     // 0x48c950 (placeholder name)
 
     // The account.
-    void UpdateAccount(const char* pcName, const char* pcPassword, BYTE bNew);  // 0x48c2c0 (log "SendRequestHandleAttach")
+    void SendRequestHandleAttach(const char* szHandle, const char* psPassword, BYTE bNew);  // 0x48c2c0
     void CancelAccount(struct SAccountInfo* pInfo);             // 0x48c4c0
     void ChangePassword(DWORD dwId, const char* pcOld, const char* pcNew);      // 0x48ce00
     char* GetChatText();                                        // 0x48d0f0
-    void SendChat(DWORD dwFrom, const char* pcText, BYTE bArg); // 0x48cfa0 (log "SendChatTextToStation")
+    void SendChatTextToStation(DWORD dwFrom, const char* pcText, BYTE bArg);  // 0x48cfa0
     void Unknown565840(int iSelf, int iState);  // 0x565840 empty, folded (placeholder name)
     void SetCommParam(int iId, float fValue);   // 0x565840 empty, folded (placeholder name)
     void SendGetMOTDList();                                     // 0x48bef0
@@ -274,7 +218,7 @@ public:
     // The game.
     void RequestNewShipLoad(const char* pcShip);                // 0x488180
     // ucSelf 0xff: to all of them
-    void SendImpactMissile(BYTE ucSelf, CGameShip* pcMissile, CGameShip* pcObj, BYTE bTarget);   // 0x488230
+    void SendImpactMissile(BYTE ucSelf, CGameShip* pcObjMissile, CGameShip* pcObj, BYTE bTarget);  // 0x488230
     void SendHitPowerup(DWORD dwNetId);                         // 0x488680
     // whether the terrain is loaded, to the server or to every player (placeholder name)
     void SendTerrainLoaded(BYTE bLoaded);                       // 0x488700
@@ -299,9 +243,9 @@ public:
     void SendRemoteLogout(BYTE ucSelf, DWORD dwArg);                   // 0x48be80 (placeholder name)
     void SendDirectMessage(BYTE ucSelf, DWORD dwFromId, DWORD dwUnk04, CStr* pcText);   // 0x48c090
     void SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, BYTE bOn);       // 0x48c150
-    void SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcType, float fX,
+    void SendSpawnMentorAI(BYTE ucSelf, const char* pcName, const char* pcType, float fX,
                          float fY, float fZ);                   // 0x48c1d0 (log "SendSpawnMentorAI")
-    void SendQuitToStation(CGameSelf* pcSelf, const char* pcCenter);    // 0x48c3e0
+    void SendQuitToStation(CPlayer* pcObj, const char* pcCenter);     // 0x48c3e0
     void RequestObject(BYTE byWho, WORD wId, BYTE ucSelf);      // 0x48c510 (placeholder name)
     void SendRequestStats(BYTE ucSelf, BYTE byWho);             // 0x48c580
     void SendPlayerInfo(WORD wSelf, WORD wWho, CGamePlayer* pcPlayer);  // 0x48c660 (placeholder name)
@@ -317,9 +261,9 @@ public:
     void SendInviteToSquad(const char* pcHandle, const char* pcSquad);       // 0x48a220
     void SendUnInviteToSquad(const char* pcHandle, const char* pcSquad);     // 0x48a2e0
     void SendAcceptInvitation(const char* pcHandle, const char* pcSquad);    // 0x48a3a0
-    void SendAcceptInvitationB(const char* pcHandle, const char* pcSquad);   // 0x48a460
+    void SendAcceptSolicitation(const char* pcHandle, const char* pcSquad);   // 0x48a460
     void SetSquadLeader(const char* pcHandle, const char* pcSquad);          // 0x48a520
-    void SendSquadNote(SSquadNotePacket* psNote);                            // 0x48a5e0
+    void SendCreateSquad(SSquadRequest* psNote);                            // 0x48a5e0
     void SendPurgeSquad(const char* pcSquad);                                // 0x48a650
     void SendRetireSquad(const char* pcSquad);                               // 0x48a6f0
     void SendLeaveSquad(const char* pcHandle, const char* pcSquad);          // 0x48a790
@@ -327,22 +271,22 @@ public:
     void SendSolicitInvitation(const char* pcHandle, const char* pcSquad);   // 0x48a910
     void SendUnSolicitInvitation(const char* pcHandle, const char* pcSquad); // 0x48a9d0
     void SendDenySolicitation(const char* pcHandle, const char* pcSquad);    // 0x48aa90
-    void SendRemovePlayerFromSquadB(const char* pcName);                     // 0x48ab50
-    void SendRemovePlayerFromSquadC(const char* pcName);                     // 0x48abf0
+    void SendDenyAllSolicitations(const char* pcName);                     // 0x48ab50
+    void SendUndenyAllSolicitations(const char* pcName);                     // 0x48abf0
     void SendRequestSquadList(const char* pcName);                           // 0x48ac90
     void SendRequestSearchOfPlayerName(const char* pcName);                  // 0x48ad30
     void SendChangeMySquad(const char* pcHandle, const char* pcSquad);       // 0x48add0
     void SendRequestSearchOfSquadName(const char* pcName);                   // 0x48ae90
     void SendRemoveRequest(DWORD dwId);                                      // 0x48af30 (placeholder name)
     void SendRequestSquadListByPlayer();                                     // 0x48af90
-    // All three log "SendProposeSquadTreaty"; the forwarders' callers tell them apart.
-    void SendTreatyAction(const char* pcSquad, char* pcOther, int iAction);  // 0x48b000
-    void SendTreatyReply(const char* pcSquad, char* pcOther, int iType);     // 0x48b0d0
-    void SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x48b1a0
+    // All three log "SendCancelSquadTreaty"; the forwarders' callers tell them apart.
+    void SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iAction);  // 0x48b000
+    void SendAcceptSquadTreaty(const char* pcSquad, char* pcOther, int iType);     // 0x48b0d0
+    void SendCancelSquadTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x48b1a0
     void SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank);     // 0x48b270 sets any rank
-    void SendDenyAllInvites(const char* pcHandle, const char* pcSquad);      // 0x48b340
-    void SendDenyAllInvitesB(const char* pcName);                            // 0x48b400
-    void SendDenyAllInvitesC(const char* pcName);                            // 0x48b4a0
+    void SendDenyInvite(const char* pcHandle, const char* pcSquad);      // 0x48b340
+    void SendDenyAllInvites(const char* pcName);                            // 0x48b400
+    void SendUndenyAllInvites(const char* pcName);                            // 0x48b4a0
 
     void RemoveRetry(DWORD dwId)
     {
@@ -367,8 +311,8 @@ public:
     CSockAddr        m_cPeer;               // +0x350
     BYTE             m_bySender;            // +0x8b8 GetWhoSentServer's last answer
     BYTE             m_abUnk8b9[3];
-    CGameSelf*       m_pcSender;            // +0x8bc
-    CGameSelf*       m_pcDefaultSender;     // +0x8c0
+    CPlayer*       m_pcSender;            // +0x8bc
+    CPlayer*       m_pcDefaultSender;     // +0x8c0
     DWORD            m_adwNextEvent[EVENT_COUNT];   // +0x8c4 when each event is due
     long             m_alEventPeriod[EVENT_COUNT];  // +0x92c ms, -1 for never
     SOCKET           m_hSocket;             // +0x994
@@ -379,7 +323,7 @@ public:
     int*             m_apiIntervals4[UPDATE_RANGES];    // +0x9ec
     BYTE             m_abUnka08[0x64];      // +0xa08
     DWORD            m_dwTimeout;           // +0xa6c tick count
-    DWORD            m_dwUnka70;            // +0xa70 when to ask again
+    DWORD            m_dwNextConnectTry;            // +0xa70 when to ask again
     CSockAddr*       m_pcPeerAddr;          // +0xa74 the station's address (may be NULL)
     DWORD            m_dwLastRequest;       // +0xa78 number of the last squad request
     int              m_iGameServer;         // +0xa7c
@@ -387,15 +331,15 @@ public:
     bool             m_bConnecting;         // +0xa98
     BYTE             m_abUnka99[3];         // +0xa99
     class CRemoteMsgQueue* m_pcMsgQueue;    // +0xa9c the MOTD messages
-    class CSquadMgr* m_pSquadMgr;           // +0xaa0
+    class CAOANotify* m_pcNotify;              // +0xaa0
     char             m_acChatLine[0x200];   // +0xaa4 "name: text" (GetChatText)
     char             m_acChatText[0x200];   // +0xca4 the text alone
     char             m_acChatFrom[0x20];    // +0xea4 the name
     bool             m_bPasswordChanged;    // +0xec4 last ChangePassword reply's ok flag
     BYTE             m_abUnkec5[3];
     CMutex           m_cMutexEc8;           // +0xec8
-    CSquadQueryList  m_cSquadQueries;       // +0xecc
-    bool             m_bUnkee0;             // +0xee0 cleared while files download, set when done
+    CIDQueue<SSquadQuery> m_cSquadQueries;       // +0xecc
+    bool             m_bPingStation;             // +0xee0 cleared while files download, set when done
     BYTE             m_abUnkee1[0xf];
     DWORD            m_dwUnkef0;            // +0xef0
     DWORD            m_dwUnkef4;            // +0xef4
@@ -403,7 +347,7 @@ public:
     DWORD            m_dwNextRetry;         // +0xf14 id of the next packet to be confirmed
     SRetryPacket*    m_psRetries;           // +0xf18
     BYTE             m_abUnkf1c[4];
-    bool             m_bUnkf20;             // +0xf20 set by InitAppResources
+    bool             m_bAcceptPackets;             // +0xf20 set by InitAppResources
     BYTE             m_abUnkf21[3];
     long             m_lTimeBetweenObjLoads;    // +0xf24 (TIMEBETWEENOBJLOADS)
     bool             m_bHostSet;            // +0xf28 by SetServerHost

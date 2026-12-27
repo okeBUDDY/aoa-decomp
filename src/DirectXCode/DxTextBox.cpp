@@ -40,8 +40,8 @@ CDxWinText::~CDxWinText()
 }
 
 // FUNCTION: AOA_2_8_0 0x552ba0
-// ?SetBlock@CDxWinText@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@@Z
-void CDxWinText::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame)
+// ?SetBlock@CDxWinText@@QAEXPAVCDxFVFBlock@@PAUCDxTex@@@Z
+void CDxWinText::SetBlock(CDxFVFBlock* pcBlock, CDxTex* pcFrame)
 {
     m_pcBlock = pcBlock;
     if (m_bVisible && !m_cText.IsEmpty())
@@ -121,14 +121,14 @@ void CDxWinText::Update()
         m_psTexBlock = m_pcFrame->Alloc(m_sTextSize.x, m_sTextSize.y, 0);
 #line 131
     AOA_ASSERT(m_psTexBlock);
-    RECT rcText = *(RECT*)&m_psTexBlock->rcArea;
+    SRect rcText = m_psTexBlock->rcArea;
     rcText.right = rcText.left + m_sTextSize.x - 1;
     rcText.bottom = rcText.top + m_sTextSize.y - 1;
     if (!m_cText.IsEmpty())
         pcTextMgr->DrawString(&m_cText, pcSurface, &rcText, m_iFont, 1);
     else
         pcTextMgr->ClearTextSurface(pcSurface, &rcText);
-    m_pcBlock->SetTex(m_iBlock, (SRect*)&rcText, pcSurface->m_dwSurfWidth, pcSurface->m_dwSurfHeight);
+    m_pcBlock->SetTex(m_iBlock, &rcText, pcSurface->m_dwSurfWidth, pcSurface->m_dwSurfHeight);
     PlaceBlock();
     m_bRedraw = false;
 }
@@ -164,8 +164,8 @@ void CDxWinText::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 }
 
 // FUNCTION: AOA_2_8_0 0x553000
-// ?OnWinShown@CDxWinText@@UAEXPAUSWinRef@@_N@Z
-void CDxWinText::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CDxWinText@@UAEXPAUSWinRef@@_N@Z
+void CDxWinText::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (bOn)
     {

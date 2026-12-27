@@ -71,47 +71,13 @@ public:
         return pcConfig;
     }
     // the same as MakeConfig, with GetConfig: StoreConfig needs this one (placeholder name)
-    T* GetOrMakeConfig(ID idConfig)
-    {
-        T* pcConfig = GetConfig(idConfig);
-        if (!pcConfig)
-        {
-            pcConfig = &m_cConfigs.AddNode(idConfig)->GetItem()->m_cConfig;
-            m_idCurConfig = idConfig;
-            InitConfig(pcConfig, idConfig);
-        }
-        return pcConfig;
-    }
+    T* GetOrMakeConfig(ID idConfig);
     // put configuration iConfig in use, the current one again if it is negative
-    bool RecallConfig(int iConfig)
-    {
-        if (iConfig < 0)
-            iConfig = m_idCurConfig;
-        CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
-        CConfig* psConfig = pcNode ? pcNode->m_pcItem : NULL;
-        if (!psConfig)
-            return false;
-        m_idCurConfig = iConfig;
-        ApplyConfig(&psConfig->m_cConfig, iConfig);
-        return true;
-    }
+    bool RecallConfig(int iConfig);
     // configuration iConfig with its name, or the current one; NULL if there is none
-    CConfig* GetNamedConfig(int iConfig)
-    {
-        if (iConfig < 0)
-            iConfig = m_idCurConfig;
-        CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
-        if (pcNode && pcNode->m_pcItem)
-            return pcNode->m_pcItem;
-        return NULL;
-    }
+    CConfig* GetNamedConfig(int iConfig);
     // save this object as configuration iConfig, or as the current one
-    void StoreConfig(int iConfig)
-    {
-        int idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
-        m_idCurConfig = idConfig;
-        SaveConfig(GetOrMakeConfig(idConfig), idConfig);
-    }
+    void StoreConfig(int iConfig);
     bool WriteConfigs(CDataStream& rcStream)
     {
         if (m_cConfigs.GetCount() == 0)
@@ -147,5 +113,51 @@ public:
     CLinkIDList<CConfig, ID> m_cConfigs;    // +0x04
     ID                       m_idCurConfig; // +0x14
 };
+
+template <class T, class ID>
+T* CMultiConfig<T, ID>::GetOrMakeConfig(ID idConfig)
+{
+    T* pcConfig = GetConfig(idConfig);
+    if (!pcConfig)
+    {
+        pcConfig = &m_cConfigs.AddNode(idConfig)->GetItem()->m_cConfig;
+        m_idCurConfig = idConfig;
+        InitConfig(pcConfig, idConfig);
+    }
+    return pcConfig;
+}
+
+template <class T, class ID>
+bool CMultiConfig<T, ID>::RecallConfig(int iConfig)
+{
+    if (iConfig < 0)
+        iConfig = m_idCurConfig;
+    CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
+    CConfig* psConfig = pcNode ? pcNode->m_pcItem : NULL;
+    if (!psConfig)
+        return false;
+    m_idCurConfig = iConfig;
+    ApplyConfig(&psConfig->m_cConfig, iConfig);
+    return true;
+}
+
+template <class T, class ID>
+SMultiConfig<T, ID>* CMultiConfig<T, ID>::GetNamedConfig(int iConfig)
+{
+    if (iConfig < 0)
+        iConfig = m_idCurConfig;
+    CConfigNode* pcNode = m_cConfigs.FindNode(iConfig);
+    if (pcNode && pcNode->m_pcItem)
+        return pcNode->m_pcItem;
+    return NULL;
+}
+
+template <class T, class ID>
+void CMultiConfig<T, ID>::StoreConfig(int iConfig)
+{
+    int idConfig = iConfig < 0 ? m_idCurConfig : iConfig;
+    m_idCurConfig = idConfig;
+    SaveConfig(GetOrMakeConfig(idConfig), idConfig);
+}
 
 #endif

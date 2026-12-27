@@ -33,7 +33,7 @@ public:
     // how its picture is placed
     struct SFlags
     {
-        DWORD m_bUnk0 : 1;
+        DWORD m_bPassable : 1;
         DWORD m_bUpright : 1;       // as the camera is
         DWORD m_bTurns : 1;         // towards the camera
         DWORD m_uUnk3 : 29;
@@ -61,7 +61,7 @@ public:
     void SetShape(DWORD dwShape);                   // 0x50fad0
     virtual bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest);  // 0x50faf0
     virtual void OnBoxChanged(CGfxBox& rcBox);      // 0x4010f0
-    void SetImage(const CStr& rcName) { m_cUnk224 = rcName; }
+    void SetImage(const CStr& rcName) { m_cImage = rcName; }
     void SetTurns(bool b) { m_sFlags.m_bTurns = b; }
     void SetUpright(bool b) { m_sFlags.m_bUpright = b; }
     void SetSource(const SRect& rs) { m_sSrc = rs; }
@@ -85,16 +85,16 @@ public:
     }
 
     DWORD       m_dwShape;          // +0x204 EShape
-    DWORD       m_dwUnk208;
-    DWORD       m_dwUnk20c;
+    DWORD       m_dwKind;           // what stands there: a model, in a terrain a turret, buoy..
+    DWORD       m_dwVariant;        // of the turret in a terrain
     SFlags      m_sFlags;           // +0x210
-    DWORD       m_dwUnk214;
-    CStr        m_cUnk218;
-    CStr        m_cUnk224;
+    DWORD       m_dwScale;          // +0x214 CDxDynamicMesh::EScale
+    CStr        m_cObjName;
+    CStr        m_cImage;
     SRect       m_sSrc;             // +0x230
     SGfxColor   m_sColor;           // +0x240
     float       m_fUnk244;
-    DWORD       m_dwUnk248;
+    DWORD       m_dwPart;           // +0x248 of the ship, 4: a shield
     CVarArray<CDummyStates> m_cStageStates;  // +0x24c one list for each texture stage
     CVarArray<SDummyState> m_cStates;  // +0x260 render states
     SUnk274     m_sUnk274;

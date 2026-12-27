@@ -32,7 +32,7 @@ public:
     CGunshot() : m_cSkipIds(true)
     {
         m_pcShooter = NULL;
-        m_iUnk88 = 0;
+        m_iGrade = 0;
         m_dwAge = 0;
         m_dwLastProcess = 0;
         m_cTargets.SetGrowBy(100);
@@ -53,7 +53,7 @@ public:
     BYTE      m_abUnk61[3];
     DWORD     m_dwOwner;                        // +0x64 net ID of the ship that fired
     DWORD     m_dwSystemId;                     // +0x68 the gun, passed to the hit logs
-    DWORD     m_dwUnk6c;                        // +0x6c from the gun (CGunShipSystem::GetGradeValue)
+    DWORD     m_dwCaliber;                      // +0x6c from the gun (CGunSystemData::GetCaliber)
     DWORD     m_dwMuzzleSpeed;                  // +0x70 the gun's speed
     unsigned short m_usDamage;                  // +0x74 0 once the shot is spent
     BYTE      m_abUnk76[2];
@@ -62,20 +62,20 @@ public:
     float     m_fSpeed;                         // +0x80 units per second
     bool      m_bProcess;                       // +0x84 hit-test this frame
     BYTE      m_abUnk85[3];
-    int       m_iUnk88;                         // +0x88 from the gun
+    int       m_iGrade;                         // +0x88 from the gun
     CGameShip* m_pcShooter;                     // +0x8c
     CVarArray<DWORD> m_cSkipIds;                // +0x90 the items it went through
     CVarArray<SGunshotTarget> m_cTargets;       // +0xa4 ships in reach
 };
 
-class CGunShipSystem;
+class CGunSystemData;
 
 // Fires beam guns (Collisions.cpp area, global at 0x5e3da4; placeholder).
 class CBeamHdlr
 {
 public:
     CBeamHdlr() {}
-    void Fire(CGunShipSystem* pcGun, class CGfxItemBase* pcItem);  // 0x4b8f10
+    void Fire(CGunSystemData* pcGun, class CGfxItemBase* pcItem);                     // 0x4b8f10
     // a system's level reached 0 (placeholder name)
     void OnSystemDestroyed(class CShipSystem* pcSystem, class CGfxItemBase* pcItem);  // 0x4b8e80
     // a missile hit a system; does nothing (0x402060, folded; placeholder name)
@@ -110,12 +110,12 @@ public:
         m_fProjPlane = fProjPlane;
         m_fProjScale = 3500.0f / m_fProjPlane;
     }
-    virtual void OnEvent7(CGameShip* pcShip);                // 0x490d60 the ship is gone
-    virtual void OnEvent8(CGameShip* pcShip, bool bSelf);    // 0x490ea0 the ship was destroyed
-    virtual void OnEvent10(CGameShip* pcShip, bool bSelf);   // 0x490d50 a new ship
+    virtual void OnObjectRemoved(CGameShip* pcShip);         // 0x490d60 the ship is gone
+    virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf);  // 0x490ea0 the ship was destroyed
+    virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf);  // 0x490d50 a new ship
     void AddTarget(CGameShip* pcShip);          // 0x491340
     // A new shot from pcGun on pcShooter, with every ship in reach as a target.
-    void Add(CGameShip* pcShooter, CGunShipSystem* pcGun);     // 0x491520
+    void Add(CGameShip* pcShooter, CGunSystemData* pcGun);    // 0x491520
     float TargetScore(CGunshot* pcShot, CGameShip* pcShip);   // 0x491000
     void AddTarget(CGunshot*& pcShot, CGameShip* pcShip);
     bool InReach(CGunshot* pcShot, CGameShip* pcShip);        // 0x491110
@@ -128,7 +128,7 @@ public:
     // Applies a hit by pcShooter on pcTarget.
     void DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage, float fScale);   // 0x4924c0
     // Adds to the local player's score for a hit on a worthwhile target.
-    void DoFromSelfTrivia(class CGameSelf* pcSelf, CGameShip* pcTarget, float fDamage, float fArg);  // 0x4925c0
+    void DoFromSelfTrivia(class CPlayer* pcSelf, CGameShip* pcTarget, float fDamage, float fArg);  // 0x4925c0
 
     CLinkIDList<CGunshot> m_cShots;             // +0x10
     CGunshotNotify* m_pcNotify;                 // +0x20

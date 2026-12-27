@@ -13,7 +13,7 @@ public:
 
     CWinMgr();
 
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);         // slot 9
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);         // slot 9
     virtual void OnWinFocus(SWinRef* pcRef, bool bOn);         // slot 10
     virtual void OnWinActivate(SWinRef* pcRef, bool bOn);      // slot 11
     virtual ~CWinMgr();                                        // slot 17
@@ -29,13 +29,13 @@ public:
     void BringToTop(CGfxWin* pcWin);
     void SaveState();
     void HideAll();
-    void Unknown514980();
+    void Restore();
     void Draw();
     void DrawOverlays();
     void RestoreState();
     void Write(CDataStream* pcStream);
     bool Read(CDataStream* pcStream);                       // 0x514bd0
-    void Unknown514ec0(bool bOn);
+    void TellShown(bool bOn);
 
     CNode* FindNode(int iId)
     {

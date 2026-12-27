@@ -34,8 +34,8 @@ public:
     DECLARE_EVENTSINK_MAP()
 };
 
-// A modeless dialog (template 0x84) the Squads skin button opens (StationChildB.h).
-class CStationChildB;
+// A modeless dialog (template 0x84) the Squads skin button opens (SquadsDlg.h).
+class CSquadsDlg;
 
 #define IDD_STATION_SQUADS  0x84
 
@@ -68,7 +68,7 @@ public:
     afx_msg void OnClickOuterchange();              // 0x40ae00
     afx_msg void OnClickPlay();                     // 0x40ae20
     afx_msg void OnClickQuit();                     // 0x40ae50
-    afx_msg void OnClickChangePassword();           // 0x40ae70
+    afx_msg void OnClickResetHud();           // 0x40ae70
     afx_msg void OnClickProfilePassword();          // 0x40ae90
 
     // Show or hide the controls of one lobby page.
@@ -77,7 +77,7 @@ public:
     void ShowProfilePage(int nCmdShow);             // 0x40ac50
 
     std::auto_ptr<CStationChatDlg> m_pcChatDlg;     // +0xdc
-    std::auto_ptr<CStationChildB> m_pcChildB;     // +0xe4
+    std::auto_ptr<CSquadsDlg> m_pcSquadsDlg;     // +0xe4
 
     DECLARE_MESSAGE_MAP()
     DECLARE_EVENTSINK_MAP()

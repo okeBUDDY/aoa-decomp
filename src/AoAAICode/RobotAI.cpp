@@ -22,7 +22,7 @@ CRobotAI::CRobotAI()
     m_iThreat = 0;
     m_dwModeTime = 0;
     m_dwDodgeTime = 0;
-    m_fUnkb0 = 0;
+    m_fHomeDist = 0;
     m_pcAssigned = NULL;
     m_bNew = true;
 }
@@ -31,27 +31,27 @@ CRobotAI::CRobotAI()
 // ?DoTick@CRobotAI@@UAEXXZ
 void CRobotAI::DoTick()
 {
-    if (m_bNew && m_pcShip)
+    if (m_bNew && m_pcObjControlling)
     {
         m_bNew = false;
-        m_fThrottle = (unsigned short)m_pcShip->m_sState.m_sThrottle;
-        m_pcShip->m_bUnk198 = true;
+        m_fThrottle = (unsigned short)m_pcObjControlling->m_sState.m_sThrottle;
+        m_pcObjControlling->m_bSequentialFire = true;
     }
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return;
     CObjectAI::DoTick();
     if (m_bRemove)
         return;
-    float fX = m_pcShip->m_sState.m_vPos.x;
-    float fY = m_pcShip->m_sState.m_vPos.y;
-    float fZ = m_pcShip->m_sState.m_vPos.z;
-    m_fUnkb0 = (float)sqrt((fX - m_vUnka4.x) * (fX - m_vUnka4.x) + (fY - m_vUnka4.y) * (fY - m_vUnka4.y) +
-        (fZ - m_vUnka4.z) * (fZ - m_vUnka4.z));
-    if (m_pcShip->m_iUnk1c0 != -1)
+    float fX = m_pcObjControlling->m_sState.m_vPos.x;
+    float fY = m_pcObjControlling->m_sState.m_vPos.y;
+    float fZ = m_pcObjControlling->m_sState.m_vPos.z;
+    m_fHomeDist = (float)sqrt((fX - m_vHome.x) * (fX - m_vHome.x) + (fY - m_vHome.y) * (fY - m_vHome.y) +
+        (fZ - m_vHome.z) * (fZ - m_vHome.z));
+    if (m_pcObjControlling->m_iDormant != -1)
     {
-        m_pcShip->m_sState.m_dwControls &= ~1;
-        m_pcShip->m_sState.m_dwControls &= ~0x20;
-        m_pcShip->m_sState.m_dwControls |= 0x80;
+        m_pcObjControlling->m_sState.m_dwControls &= ~1;
+        m_pcObjControlling->m_sState.m_dwControls &= ~0x20;
+        m_pcObjControlling->m_sState.m_dwControls |= 0x80;
         return;
     }
     if (!m_pcAssigned)
@@ -60,16 +60,16 @@ void CRobotAI::DoTick()
         {
             m_dwScanTime = m_sParams.m_iMsToReacquire + g_pcTime->GetNow();
             AquireHostileTarget();
-            m_pcShip->m_pcUnk2bc = (CGameSelf*)m_pcTarget;
+            m_pcObjControlling->m_pcTargetShip = (CPlayer*)m_pcTarget;
         }
     }
     else
     {
-        m_pcShip->m_pcUnk2bc = m_pcAssigned;
+        m_pcObjControlling->m_pcTargetShip = m_pcAssigned;
         SetTarget(m_pcAssigned);
-        m_iTargetDist = (int)m_pcAssigned->m_sState.DistanceTo(&m_pcShip->m_sState);
+        m_iTargetDist = (int)m_pcAssigned->m_sState.DistanceTo(&m_pcObjControlling->m_sState);
     }
-    if (!m_pcAssigned && (!m_pcShip->m_pcUnk2bc || m_fUnkb0 > 40000.0f) && m_sParams.m_cInitialMode)
+    if (!m_pcAssigned && (!m_pcObjControlling->m_pcTargetShip || m_fHomeDist > 40000.0f) && m_sParams.m_cInitialMode)
     {
         m_sParams.m_cInitialMode = MODE_GO_HOME;
         return;
@@ -81,18 +81,18 @@ void CRobotAI::DoTick()
     }
     m_iThreat = GetThreat(GetPrey());
     if (GetPredictorAngleCos(GetPrey()) + 0.005 > 1.0 && (DWORD)m_iTargetDist < 10000)
-        m_pcShip->m_sState.m_dwControls |= 0x40;
+        m_pcObjControlling->m_sState.m_dwControls |= 0x40;
     else
-        m_pcShip->m_sState.m_dwControls &= ~0x40;
+        m_pcObjControlling->m_sState.m_dwControls &= ~0x40;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e66a0
 // ?TickMode1@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode1()
 {
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return;
-    m_pcShip->m_sState.m_dwControls &= ~2;
+    m_pcObjControlling->m_sState.m_dwControls &= ~2;
     DWORD dwNow = g_pcTime->GetNow();
     if (m_dwModeTime < dwNow)
     {
@@ -105,10 +105,10 @@ void CRobotAI::TickMode1()
 // ?TickMode3@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode3()
 {
-    if (!m_pcShip->m_pcUnk2bc)
+    if (!m_pcObjControlling->m_pcTargetShip)
         return;
-    m_pcShip->m_sState.m_sThrottle = (short)m_sParams.m_fTargetSpeed;
-    m_pcShip->m_sState.m_dwControls &= ~2;
+    m_pcObjControlling->m_sState.m_sThrottle = (short)m_sParams.m_fTargetSpeed;
+    m_pcObjControlling->m_sState.m_dwControls &= ~2;
     if (m_dwModeTime < g_pcTime->GetNow())
     {
         m_dwModeTime = m_sParams.m_iMsToReturnFire + g_pcTime->GetNow();
@@ -121,22 +121,22 @@ void CRobotAI::TickMode3()
         }
     }
     float fRange = 0.0f;
-    CObjectSystems* pcSystems = m_pcShip->m_pcSystems;
-    m_pcShip->m_bUnk198 = true;
-    CGunShipSystem* pcGun = (CGunShipSystem*)pcSystems->Get(0xc);
+    CSceneObj* pcSystems = m_pcObjControlling->m_pcSceneObj;
+    m_pcObjControlling->m_bSequentialFire = true;
+    CGunSystemData* pcGun = (CGunSystemData*)pcSystems->Get(ceSystemGun);
     while (pcGun)
     {
-        fRange += pcGun->m_usRange;
-        pcGun->SetRate(pcGun->m_f74 / pcGun->m_f70 * 0.5f);
-        pcGun = (CGunShipSystem*)pcSystems->GetNext();
+        fRange += pcGun->m_usMuzzleSpeed;
+        pcGun->SetRate(pcGun->m_fMaxRate / pcGun->m_fCapacity * 0.5f);
+        pcGun = (CGunSystemData*)pcSystems->GetNext();
     }
     SAimPoint sPoint;
-    sPoint.m_vPos.x = m_pcShip->m_pcUnk2bc->m_sState.m_vPos.x;
-    sPoint.m_vPos.y = m_pcShip->m_pcUnk2bc->m_sState.m_vPos.y;
-    sPoint.m_vPos.z = m_pcShip->m_pcUnk2bc->m_sState.m_vPos.z;
-    sPoint.m_vVelocity.x = m_pcShip->m_pcUnk2bc->m_sState.m_vUnk0e8.x;
-    sPoint.m_vVelocity.y = m_pcShip->m_pcUnk2bc->m_sState.m_vUnk0e8.y;
-    sPoint.m_vVelocity.z = m_pcShip->m_pcUnk2bc->m_sState.m_vUnk0e8.z;
+    sPoint.m_vPos.x = m_pcObjControlling->m_pcTargetShip->m_sState.m_vPos.x;
+    sPoint.m_vPos.y = m_pcObjControlling->m_pcTargetShip->m_sState.m_vPos.y;
+    sPoint.m_vPos.z = m_pcObjControlling->m_pcTargetShip->m_sState.m_vPos.z;
+    sPoint.m_vVelocity.x = m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.x;
+    sPoint.m_vVelocity.y = m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.y;
+    sPoint.m_vVelocity.z = m_pcObjControlling->m_pcTargetShip->m_sState.m_vWantVelocity.z;
     TurnTo(&sPoint, 1.0f, fRange * 0.86f);
     SetEngine();
 }
@@ -145,15 +145,15 @@ void CRobotAI::TickMode3()
 // ?TickIdle@CRobotAI@@UAEXXZ
 void CRobotAI::TickIdle()
 {
-    m_pcShip->m_sState.m_dwControls |= 0x80;
-    m_pcShip->m_sState.SetUnk0e8(0, 0, 0);
-    m_pcShip->m_sState.StopTurn();
-    m_pcShip->m_sState.m_dwControls = 0;
+    m_pcObjControlling->m_sState.m_dwControls |= 0x80;
+    m_pcObjControlling->m_sState.SetWantVelocity(0, 0, 0);
+    m_pcObjControlling->m_sState.StopTurn();
+    m_pcObjControlling->m_sState.m_dwControls = 0;
     m_dwModeTime = 0;
     m_dwDodgeTime = 0;
     m_dwScanTime = 0;
-    m_pcShip->m_sState.m_sThrottle = (short)m_fThrottle;
-    if (m_pcShip->m_pcUnk2bc)
+    m_pcObjControlling->m_sState.m_sThrottle = (short)m_fThrottle;
+    if (m_pcObjControlling->m_pcTargetShip)
         m_sParams.m_cInitialMode = MODE_ATTACK;
 }
 
@@ -168,8 +168,8 @@ void CRobotAI::TickMode2()
         m_sParams.m_cInitialMode = MODE_JINK;
         return;
     }
-    m_pcShip->m_sState.StopTurn();
-    m_pcShip->m_sState.m_dwControls = 0;
+    m_pcObjControlling->m_sState.StopTurn();
+    m_pcObjControlling->m_sState.m_dwControls = 0;
     DWORD dwNow = g_pcTime->GetNow();
     if (m_dwDodgeTime < dwNow)
     {
@@ -184,22 +184,22 @@ void CRobotAI::TickMode2()
 void CRobotAI::TickMode5()
 {
     SAimPoint sPoint;
-    sPoint.m_vPos.x = m_vUnka4.x;
-    sPoint.m_vPos.y = m_vUnka4.y;
-    sPoint.m_vPos.z = m_vUnka4.z;
+    sPoint.m_vPos.x = m_vHome.x;
+    sPoint.m_vPos.y = m_vHome.y;
+    sPoint.m_vPos.z = m_vHome.z;
     sPoint.m_vVelocity.x = 0;
     sPoint.m_vVelocity.y = 0;
     sPoint.m_vVelocity.z = 0;
-    TurnTo(&sPoint, 1.0f, m_fUnkc0 * 0.86f);
-    m_pcShip->m_sState.m_dwControls |= 2;
-    m_pcShip->m_sState.m_dwControls &= ~0x40;
-    m_pcShip->m_sState.m_dwControls |= 1;
-    m_pcShip->m_sState.m_dwControls &= ~0x20;
-    m_pcShip->m_sState.m_sThrottle = (short)m_sParams.m_fWaypointSpeed;
-    if (m_fUnkb0 < m_fWaypointRange)
+    TurnTo(&sPoint, 1.0f, m_fCruiseSpeed * 0.86f);
+    m_pcObjControlling->m_sState.m_dwControls |= 2;
+    m_pcObjControlling->m_sState.m_dwControls &= ~0x40;
+    m_pcObjControlling->m_sState.m_dwControls |= 1;
+    m_pcObjControlling->m_sState.m_dwControls &= ~0x20;
+    m_pcObjControlling->m_sState.m_sThrottle = (short)m_sParams.m_fWaypointSpeed;
+    if (m_fHomeDist < m_fWaypointRange)
     {
-        m_pcShip->m_sState.m_dwControls &= ~1;
-        m_pcShip->m_sState.m_dwControls |= 0x80;
+        m_pcObjControlling->m_sState.m_dwControls &= ~1;
+        m_pcObjControlling->m_sState.m_dwControls |= 0x80;
         m_sParams.m_cInitialMode = MODE_IDLE;
     }
 }
@@ -216,10 +216,10 @@ static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip)
 void CRobotAI::Jink()
 {
     m_dwModeTime = g_pcTime->GetNow() + m_sParams.m_iMsToNextJink;
-    int iX = g_pcRandom->RandRange(-m_pcShip->m_sState.m_usTurnRateX, m_pcShip->m_sState.m_usTurnRateX);
-    int iMinY = -m_pcShip->m_sState.m_usTurnRateY;
-    int iY = g_pcRandom->RandRange(iMinY, m_pcShip->m_sState.m_usTurnRateY);
-    int iZ = RandRoll(g_pcRandom, m_pcShip);
-    m_pcShip->m_sState.SetTurn(iX * 0.33333334f, iY * 0.33333334f, iZ * 0.25f);
-    m_pcShip->m_sState.m_dwControls |= g_pcRandom->RandBit() ? 1 : 0x20;
+    int iX = g_pcRandom->RandRange(-m_pcObjControlling->m_sState.m_usTurnRateX, m_pcObjControlling->m_sState.m_usTurnRateX);
+    int iMinY = -m_pcObjControlling->m_sState.m_usTurnRateY;
+    int iY = g_pcRandom->RandRange(iMinY, m_pcObjControlling->m_sState.m_usTurnRateY);
+    int iZ = RandRoll(g_pcRandom, m_pcObjControlling);
+    m_pcObjControlling->m_sState.SetTurn(iX * 0.33333334f, iY * 0.33333334f, iZ * 0.25f);
+    m_pcObjControlling->m_sState.m_dwControls |= g_pcRandom->RandBit() ? 1 : 0x20;
 }

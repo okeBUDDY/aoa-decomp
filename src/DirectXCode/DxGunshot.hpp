@@ -13,7 +13,7 @@ class CDx3DSurface;
 template <class T, class ID> class CLinkIDNode;     // LinkList.hpp
 
 // VTABLE: AOA_2_8_0 0x59f360
-class CDxGunshot : public CDxTex                    // 0x78 bytes
+class CDxGunshot : public CDxTexView                    // 0x78 bytes
 {
 public:
     // how one shot looks from the own ship

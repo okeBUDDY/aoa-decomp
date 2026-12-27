@@ -16,15 +16,6 @@
 // GLOBAL: AOA_2_8_0 0x5e3da4
 CBeamHdlr g_cBeams;
 
-// FUNCTION: AOA_2_8_0 0x4b8f90
-// ?GetTopParent@CGfxItemBase@@QAEPAV1@XZ
-inline CGfxItemBase* CGfxItemBase::GetTopParent()
-{
-    if (m_pcParent)
-        return m_pcParent->GetTopParent();
-    return this;
-}
-
 // FUNCTION: AOA_2_8_0 0x4b8e80
 // ?OnSystemDestroyed@CBeamHdlr@@QAEXPAVCShipSystem@@PAVCGfxItemBase@@@Z
 void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem)
@@ -46,13 +37,13 @@ void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem)
 }
 
 // FUNCTION: AOA_2_8_0 0x4b8f10
-// ?Fire@CBeamHdlr@@QAEXPAVCGunShipSystem@@PAVCGfxItemBase@@@Z
-void CBeamHdlr::Fire(CGunShipSystem* pcGun, CGfxItemBase* pcItem)
+// ?Fire@CBeamHdlr@@QAEXPAVCGunSystemData@@PAVCGfxItemBase@@@Z
+void CBeamHdlr::Fire(CGunSystemData* pcGun, CGfxItemBase* pcItem)
 {
     if (!pcItem || !g_pcGfx)
         return;
     CGfxItemBase* pcTop = pcItem->GetTopParent();
-    if ((unsigned int)pcGun->GetGradeValue() >= CANNON_GRADE)
+    if ((unsigned int)pcGun->GetCaliber() >= CANNON_GRADE)
     {
         CMatrix* pcMatrix = pcItem->GetWorldMatrix();
         int iItemId = pcTop->m_iItemId;
@@ -61,6 +52,15 @@ void CBeamHdlr::Fire(CGunShipSystem* pcGun, CGfxItemBase* pcItem)
         if (pcSfx)
             pcSfx->Attach(pcTop);
     }
+}
+
+// FUNCTION: AOA_2_8_0 0x4b8f90
+// ?GetTopParent@CGfxItemBase@@QAEPAV1@XZ
+CGfxItemBase* CGfxItemBase::GetTopParent()
+{
+    if (m_pcParent)
+        return m_pcParent->GetTopParent();
+    return this;
 }
 
 // Folded with another empty function in the exe (0x402060).

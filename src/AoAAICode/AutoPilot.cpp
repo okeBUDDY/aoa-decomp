@@ -23,26 +23,26 @@ inline float Abs(float f)
 // ??0CAutoPilot@@QAE@XZ
 CAutoPilot::CAutoPilot() : m_cGoals(true)
 {
-    m_fUnk04 = 1000.0f;
-    m_fUnk0c = 0;
-    m_fUnk10 = 0;
-    m_fUnk14 = 0;
-    m_fUnk18 = 0;
-    m_fUnk2c = 0;
-    m_bUnk1c = false;
-    m_bUnk1d = false;
-    m_bUnk4c = false;
-    m_bUnk1e = false;
+    m_fRange = 1000.0f;
+    m_fDist = 0;
+    m_fClosing = 0;
+    m_fEta = 0;
+    m_fStopTime = 0;
+    m_fWantSpeed = 0;
+    m_bClosing = false;
+    m_bAccelerate = false;
+    m_bMeet = false;
+    m_bMatch = false;
     m_fTargetSize = 0;
-    m_bUnk60 = false;
-    m_fUnk64 = 0;
+    m_bOn = false;
+    m_fDistLeft = 0;
     m_uFirstRow = 0;
-    m_fUnk9c = 0;
-    m_bUnk3c = false;
+    m_fLastTargetSpeed = 0;
+    m_bBrake = false;
     m_vOffset.x = 0;
     m_vOffset.y = 0;
     m_vOffset.z = 0;
-    m_bUnk08 = true;
+    m_bFromEdge = true;
     m_pTarget = NULL;
     m_dwTime = 0;
     m_vVelocity.x = 0;
@@ -50,17 +50,17 @@ CAutoPilot::CAutoPilot() : m_cGoals(true)
     m_vVelocity.z = 0;
     m_fSpeed = 30000.0f;
     m_iGoal = 0;
-    m_vUnk68.x = 0;
-    m_vUnk68.y = 0;
-    m_vUnk68.z = 0;
+    m_vMatch.x = 0;
+    m_vMatch.y = 0;
+    m_vMatch.z = 0;
     m_pcWindow = NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e3f70
-// ?SetUnk04@CAutoPilot@@QAEXM@Z
-void CAutoPilot::SetUnk04(float fArg)
+// ?SetRange@CAutoPilot@@QAEXM@Z
+void CAutoPilot::SetRange(float fRange)
 {
-    m_fUnk04 = fArg;
+    m_fRange = fRange;
 }
 
 inline float GetRadius(CGfxItemBase* pcGfx)
@@ -80,27 +80,27 @@ void CAutoPilot::SetTarget(CGameShip* pcTarget)
         m_fTargetSize = GetRadius(pcGfx);
     else
         m_fTargetSize = 0;
-    m_bUnk60 = pcTarget != NULL;
+    m_bOn = pcTarget != NULL;
     m_dwTime = 0;
-    m_fUnk9c = 0;
+    m_fLastTargetSpeed = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e3fd0
 // ?SetActive@CAutoPilot@@QAEX_NPAVCGameShip@@@Z
 void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip)
 {
-    m_bUnk60 = bOn;
+    m_bOn = bOn;
     if (!bOn && pcShip)
     {
         if (pcShip->m_sState.m_dwControls & 2)
             pcShip->m_sState.m_dwControls &= ~2;
         pcShip->m_sState.m_dwControls &= ~0xfad;
-        pcShip->m_sState.m_vUnk0e8.x = pcShip->m_sState.m_vUnk054.x;
-        pcShip->m_sState.m_vUnk0e8.y = pcShip->m_sState.m_vUnk054.y;
-        pcShip->m_sState.m_vUnk0e8.z = pcShip->m_sState.m_vUnk054.z;
-        pcShip->m_sState.m_fTurnY = pcShip->m_sState.m_vUnk03c.y;
-        pcShip->m_sState.m_fTurnX = pcShip->m_sState.m_vUnk03c.x;
-        pcShip->m_sState.m_fTurnZ = pcShip->m_sState.m_vUnk03c.z;
+        pcShip->m_sState.m_vWantVelocity.x = pcShip->m_sState.m_vVelocity.x;
+        pcShip->m_sState.m_vWantVelocity.y = pcShip->m_sState.m_vVelocity.y;
+        pcShip->m_sState.m_vWantVelocity.z = pcShip->m_sState.m_vVelocity.z;
+        pcShip->m_sState.m_fTurnY = pcShip->m_sState.m_vTurnNow.y;
+        pcShip->m_sState.m_fTurnX = pcShip->m_sState.m_vTurnNow.x;
+        pcShip->m_sState.m_fTurnZ = pcShip->m_sState.m_vTurnNow.z;
     }
 }
 
@@ -113,8 +113,8 @@ void CAutoPilot::SetPos(float fX, float fY, float fZ)
     m_pTarget = NULL;
     m_vGoal.Set(fX, fY, fZ);
     m_fTargetSize = 0;
-    m_bUnk60 = true;
-    m_fUnk9c = 0;
+    m_bOn = true;
+    m_fLastTargetSpeed = 0;
     m_dwTime = 0;
     m_cGoals.SetSize(1);
     m_cGoals.m_pacList[0] = m_vGoal;
@@ -125,7 +125,7 @@ void CAutoPilot::SetPos(float fX, float fY, float fZ)
 // ?HasArrived@CAutoPilot@@QAE_NM@Z
 bool CAutoPilot::HasArrived(float fRange)
 {
-    if (m_fUnk10 <= 40.0f && ABS(m_fUnk64) < fRange)
+    if (m_fClosing <= 40.0f && ABS(m_fDistLeft) < fRange)
         return true;
     return false;
 }
@@ -177,9 +177,9 @@ struct CWayVector : public CVector
 void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel)
 {
     CGfxItemBase* pcTarget = (CGfxItemBase*)pcTargetLabel;
-    m_bUnk3c = false;
-    m_bUnk1d = false;
-    m_bUnk1e = false;
+    m_bBrake = false;
+    m_bAccelerate = false;
+    m_bMatch = false;
     if (!m_dwTime || m_dwTime + 500 < g_pcTime->GetNow())
     {
         m_vVelocity = ((CGfxItemBase*)pcGfxLabel)->m_cNode.m_vVelocity;
@@ -210,30 +210,30 @@ void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel
         }
         else
             ToWorld(pcTarget->m_cNode.GetMatrix(), &vOffset);
-        m_vUnk20.SetDiff(pcTarget->m_cNode.GetPos(), ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
+        m_vWay.SetDiff(pcTarget->m_cNode.GetPos(), ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
     }
     else
-        m_vUnk20.SetDiff(m_vGoal, ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
-    m_vUnk20 += vOffset;
-    float fDist = sqrtf(((CWayVector&)m_vUnk20).GetSquare());
-    m_fUnk0c = fDist;
+        m_vWay.SetDiff(m_vGoal, ((CGfxItemBase*)pcGfxLabel)->m_cNode.GetPos());
+    m_vWay += vOffset;
+    float fDist = sqrtf(((CWayVector&)m_vWay).GetSquare());
+    m_fDist = fDist;
     if (fDist == 0.0f)
     {
-        m_bUnk1e = true;
-        m_fUnk2c = 0;
-        m_fUnk9c = 0;
+        m_bMatch = true;
+        m_fWantSpeed = 0;
+        m_fLastTargetSpeed = 0;
         return;
     }
 
     float fLead = 0.0f;
     float fOffWay = 0.0f;
     float fFactor = 0.0f;
-    m_vUnk68 = vTarget;
-    if (fTargetSpeed != 0.0f && m_bUnk4c)
+    m_vMatch = vTarget;
+    if (fTargetSpeed != 0.0f && m_bMeet)
     {
         // meet the target on its way
         CVector vBack;
-        vBack = -m_vUnk20;
+        vBack = -m_vWay;
         float fAlong = DotX(vBack, vTarget) / fTargetSpeed;
         float fSq = fDist * fDist - fAlong * fAlong;
         if (fSq > 0.0f)
@@ -241,7 +241,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel
         else
             fOffWay = 0.0f;
         float fScale = fAlong / fTargetSpeed;
-        CVector vWay = vTarget * fScale + m_vUnk20;
+        CVector vWay = vTarget * fScale + m_vWay;
         float fX = vWay.x;
         float fY = vWay.y;
         float fZ = vWay.z;
@@ -255,56 +255,56 @@ void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel
         {
             CVector vLead = vTarget * fLead;
             fFactor = 1.0f - (float)exp(fOffWay * -0.000125f);
-            m_vUnk20 += vLead * fFactor;
+            m_vWay += vLead * fFactor;
         }
     }
-    float fLen = sqrtf(m_vUnk20.GetLengthSq());
-    m_fUnk0c = fLen;
+    float fLen = sqrtf(m_vWay.GetLengthSq());
+    m_fDist = fLen;
     if (fLen == 0.0f)
         return;
-    m_vDir = m_vUnk20;
-    m_vUnk20 /= fLen;
+    m_vDir = m_vWay;
+    m_vWay /= fLen;
     float fMatch = fLead > 2.5f ? 1.0f - fFactor : 1.0f;
-    m_vUnk68 *= fMatch;
-    float fWant = sqrtf(m_vUnk68.GetLengthSq());
-    float fClose = DotBack(m_vUnk20, m_vVelocity);
-    float fTargetClose = vTarget.Dot(m_vUnk20);
+    m_vMatch *= fMatch;
+    float fWant = sqrtf(m_vMatch.GetLengthSq());
+    float fClose = DotBack(m_vWay, m_vVelocity);
+    float fTargetClose = vTarget.Dot(m_vWay);
     float fMatchTime;
     if (fWant != 0.0f)
     {
-        float fAlong = DotBack(m_vUnk68, m_vVelocity) / fWant;
+        float fAlong = DotBack(m_vMatch, m_vVelocity) / fWant;
         fWant -= fAlong;
         fMatchTime = Abs(fWant) / fAccel;
     }
     else
-        fMatchTime = SolveQuadratic(fAccel * 0.5f, fClose, m_fUnk0c * 0.5f) * 2.0f;
-    float fSpeedUp = fTargetSpeed - m_fUnk9c;
-    m_fUnk64 = m_fUnk0c - m_fUnk04;
-    if (m_bUnk08)
-        m_fUnk64 -= ((CGfxItemBase*)pcGfxLabel)->m_fRadius + m_fTargetSize;
+        fMatchTime = SolveQuadratic(fAccel * 0.5f, fClose, m_fDist * 0.5f) * 2.0f;
+    float fSpeedUp = fTargetSpeed - m_fLastTargetSpeed;
+    m_fDistLeft = m_fDist - m_fRange;
+    if (m_bFromEdge)
+        m_fDistLeft -= ((CGfxItemBase*)pcGfxLabel)->m_fRadius + m_fTargetSize;
     float fRelative = fClose - fTargetClose;
-    m_fUnk10 = fRelative;
+    m_fClosing = fRelative;
     float fStop = fSpeed / fAccel;
     float fTargetStop = fTargetSpeed / fAccel;
-    m_fUnk18 = fStop;
+    m_fStopTime = fStop;
     float fRelStop = fRelative / fAccel;
     float fEta;
     if (fRelative != 0.0f)
-        fEta = m_fUnk64 / fRelative;
+        fEta = m_fDistLeft / fRelative;
     else
         fEta = -1.0f;
-    m_fUnk14 = fEta;
+    m_fEta = fEta;
     float fBrake = (float)(fRelStop * fRelStop) * fAccel * 0.125f + fRelStop * fClose * 0.5f;
-    if (m_fUnk64 > 10.0f)
+    if (m_fDistLeft > 10.0f)
     {
         if (fEta > 0.0f && fEta < fMatchTime)
-            m_bUnk1e = true;
-        else if (fEta < 0.0f || (fSpeedUp < 0.0f && fStop < fTargetStop) || fBrake < m_fUnk64)
-            m_bUnk1d = true;
+            m_bMatch = true;
+        else if (fEta < 0.0f || (fSpeedUp < 0.0f && fStop < fTargetStop) || fBrake < m_fDistLeft)
+            m_bAccelerate = true;
         else
         {
-            m_bUnk1e = true;
-            if (m_fUnk64 < 1000.0f && m_iGoal < (int)m_cGoals.GetCount() - 1)
+            m_bMatch = true;
+            if (m_fDistLeft < 1000.0f && m_iGoal < (int)m_cGoals.GetCount() - 1)
             {
                 m_iGoal++;
                 m_vGoal = m_cGoals[m_iGoal];
@@ -313,63 +313,63 @@ void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel
     }
     else
     {
-        m_bUnk1e = true;
-        if (m_fUnk64 > 0.0f && fSpeed > 50.0f)
+        m_bMatch = true;
+        if (m_fDistLeft > 0.0f && fSpeed > 50.0f)
             m_vDir = m_vVelocity;
     }
-    m_bUnk1c = fRelative > 0.0f;
-    m_fUnk2c = m_fSpeed;
-    if (m_bUnk1d)
+    m_bClosing = fRelative > 0.0f;
+    m_fWantSpeed = m_fSpeed;
+    if (m_bAccelerate)
     {
-        float fSq = fAccel * m_fUnk64 * 2.0f + fSpeed * fSpeed;
+        float fSq = fAccel * m_fDistLeft * 2.0f + fSpeed * fSpeed;
         if (fSq >= 0.0f)
-            m_fUnk2c = (float)sqrt(fSq);
+            m_fWantSpeed = (float)sqrt(fSq);
         else
-            m_fUnk2c = 0;
+            m_fWantSpeed = 0;
     }
-    else if (m_bUnk3c)
-        m_fUnk2c = 0;
+    else if (m_bBrake)
+        m_fWantSpeed = 0;
     else
-        m_fUnk2c = fTargetClose;
+        m_fWantSpeed = fTargetClose;
     if (m_pcWindow)
     {
         unsigned int uRow = m_uFirstRow;
         CStr cText;
-        cText.Format("A(%d) B(%d) M(%d)", m_bUnk1d, m_bUnk3c, m_bUnk1e);
+        cText.Format("A(%d) B(%d) M(%d)", m_bAccelerate, m_bBrake, m_bMatch);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("Eti(%.1f) Match(%.1f) Meet(%.1f)", m_fUnk14, fMatchTime, fRelStop);
+        cText.Format("Eti(%.1f) Match(%.1f) Meet(%.1f)", m_fEta, fMatchTime, fRelStop);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fUnk10 / 10.0f, fClose / 10.0f, fFactor);
+        cText.Format("CS(%.1f) Sm(%.1f) Fac(%.2f)", m_fClosing / 10.0f, fClose / 10.0f, fFactor);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
-        cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fUnk0c / 10.0f, fOffWay / 10.0f, fBrake / 10.0f);
+        cText.Format("Dist(%.1f) Dp(%.1f) DE(%.1f)", m_fDist / 10.0f, fOffWay / 10.0f, fBrake / 10.0f);
         m_pcWindow->SetRow(uRow++, cText.m_pcStr);
         cText.Format("Speed  %.1f  %.1f  Match %.1f)", fSpeed / 10.0f, fTargetSpeed / 10.0f, fMatchTime);
         m_pcWindow->SetRow(uRow, cText.m_pcStr);
     }
-    m_fUnk9c = fTargetSpeed;
+    m_fLastTargetSpeed = fTargetSpeed;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e4bb0
 // ?Update@CAutoPilot@@QAEXPAVCGameShip@@@Z
 void CAutoPilot::Update(CGameShip* pcShip)
 {
-    if (!m_bUnk60)
+    if (!m_bOn)
         return;
     CGfxObj* pcGfx = pcShip->m_pLabel;
     CGfxObj* pcTargetGfx = m_pTarget ? m_pTarget->m_pLabel : NULL;
     if (!pcGfx)
         return;
-    Steer(pcGfx, pcShip->m_sState.m_wUnk10e * pcShip->m_sState.m_fUnk06c, pcTargetGfx);
+    Steer(pcGfx, pcShip->m_sState.m_wAccel * pcShip->m_sState.m_fEnginePower, pcTargetGfx);
     m_cTurn.TurnShip(pcShip, &m_vDir);
-    if (!m_bUnk1e && m_bUnk1d && !m_bUnk3c)
+    if (!m_bMatch && m_bAccelerate && !m_bBrake)
     {
         CVector vDir = m_vDir;
         float fLen = vDir.GetLenDot();
         if (fLen != 0.0f)
-            vDir *= m_fUnk2c / fLen;
-        pcShip->m_sState.m_vUnk0e8.x = vDir.x;
-        pcShip->m_sState.m_vUnk0e8.y = vDir.y;
-        pcShip->m_sState.m_vUnk0e8.z = vDir.z;
+            vDir *= m_fWantSpeed / fLen;
+        pcShip->m_sState.m_vWantVelocity.x = vDir.x;
+        pcShip->m_sState.m_vWantVelocity.y = vDir.y;
+        pcShip->m_sState.m_vWantVelocity.z = vDir.z;
         pcShip->m_sState.m_sThrottle = (short)m_fSpeed;
         pcShip->m_sState.m_dwControls &= ~0x82;
         pcShip->m_sState.m_dwControls |= 1;
@@ -379,15 +379,15 @@ void CAutoPilot::Update(CGameShip* pcShip)
         pcShip->m_sState.m_dwControls &= ~0x83;
         if (m_pTarget)
         {
-            pcShip->m_sState.m_vUnk0e8.x = m_vUnk68.x;
-            pcShip->m_sState.m_vUnk0e8.y = m_vUnk68.y;
-            pcShip->m_sState.m_vUnk0e8.z = m_vUnk68.z;
+            pcShip->m_sState.m_vWantVelocity.x = m_vMatch.x;
+            pcShip->m_sState.m_vWantVelocity.y = m_vMatch.y;
+            pcShip->m_sState.m_vWantVelocity.z = m_vMatch.z;
         }
         else
         {
-            pcShip->m_sState.m_vUnk0e8.x = 0;
-            pcShip->m_sState.m_vUnk0e8.y = 0;
-            pcShip->m_sState.m_vUnk0e8.z = 0;
+            pcShip->m_sState.m_vWantVelocity.x = 0;
+            pcShip->m_sState.m_vWantVelocity.y = 0;
+            pcShip->m_sState.m_vWantVelocity.z = 0;
         }
     }
 }

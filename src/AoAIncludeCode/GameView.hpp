@@ -4,30 +4,30 @@
 #ifndef GAMEVIEW_HPP
 #define GAMEVIEW_HPP
 
-#include "LinkedView.hpp"
+#include "ClassLinker.hpp"
 
-class CAoAGame;
+class CAOAWorld;
 class CGameShip;
 
-// A view on the game: the slots IGenView names, with nothing to do by default.
+// A view on the game: what CAOAWorld::UpdateView calls, with nothing to do by default.
 // VTABLE: AOA_2_8_0 0x5954d4
-class CGameView : public CLinkedView<CAoAGame>
+class CGameView : public CLinkedView<CAOAWorld>
 {
 public:
-    virtual void OnEvent1(CGameShip* pcShip) {}                 // slot 6
-    virtual void OnEvent2(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent3(CGameShip* pcShip) {}
-    virtual void OnEvent5(CGameShip* pcShip) {}
-    virtual void OnEvent6(CGameShip* pcShip, bool bSelf) {}     // slot 10
-    virtual void OnEvent4(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent7(CGameShip* pcShip) {}
-    virtual void OnEvent8(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent9(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent10(CGameShip* pcShip, bool bSelf) {}    // slot 15
-    virtual void OnEvent12(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent11(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent13(CGameShip* pcShip, bool bSelf) {}
-    virtual void OnEvent14() {}                                 // slot 19
+    virtual void OnObjectAllocated(CGameShip* pcShip) {}        // slot 6
+    virtual void OnSelfAdded(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnObjectCreated(CGameShip* pcShip) {}
+    virtual void OnObjectLoaded(CGameShip* pcShip) {}
+    virtual void OnObjectNameChanged(CGameShip* pcShip, bool bSelf) {}     // slot 10
+    virtual void OnPlayerLoaded(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnObjectRemoved(CGameShip* pcShip) {}
+    virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnObjectVesselChanged(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf) {}    // slot 15
+    virtual void OnKtxParamChange(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnObjectDied(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnSelfSpectates(CGameShip* pcShip, bool bSelf) {}
+    virtual void OnWorldGone() {}                                 // slot 19
 };
 
 #endif

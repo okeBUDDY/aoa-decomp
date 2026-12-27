@@ -6,7 +6,7 @@
 #include "Random.hpp"
 #include "MusicEngine.hpp"
 
-extern CSound*  g_pcSound;           // 0x5e34f0
+extern CAOASound*  g_pcSound;           // 0x5e34f0
 extern CRandom* g_pcRandom;          // 0x5e34ec
 
 #define MUSIC_SOUND             0x38        // the sound slot the music plays in
@@ -143,7 +143,7 @@ void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin)
 void CMusicEngine::Stop()
 {
     if (m_bReady)
-        g_pcSound->Fn4937e0(MUSIC_SOUND, 1);
+        g_pcSound->PlayBuffer(MUSIC_SOUND, 1);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c1450
@@ -169,8 +169,8 @@ void CMusicEngine::Update()
 {
     if (!m_bReady)
         return;
-    int iPlayPos = g_pcSound->GetPlayPos(MUSIC_SOUND);
-    g_pcSound->GetWritePos(MUSIC_SOUND);
+    int iPlayPos = g_pcSound->GetPlayPosition(MUSIC_SOUND);
+    g_pcSound->GetWritePosition(MUSIC_SOUND);
     if (m_iFillPos < iPlayPos)
     {
         if (iPlayPos < m_iBufferSize - m_iMargin + m_iFillPos)
@@ -186,13 +186,13 @@ void CMusicEngine::Update()
     int iLeft = m_iPieceSize - m_iPieceDone;
     if (iLeft < m_iChunk)
     {
-        g_pcSound->FillStream(MUSIC_SOUND, m_pFile, iLeft, m_iFillPos);
+        g_pcSound->StreamChunkFromFile(MUSIC_SOUND, m_pFile, iLeft, m_iFillPos);
         m_iPieceDone += iLeft;
         m_iFillPos += iLeft;
     }
     else
     {
-        g_pcSound->FillStream(MUSIC_SOUND, m_pFile, m_iChunk, m_iFillPos);
+        g_pcSound->StreamChunkFromFile(MUSIC_SOUND, m_pFile, m_iChunk, m_iFillPos);
         m_iPieceDone += m_iChunk;
         m_iFillPos += m_iChunk;
     }
@@ -209,13 +209,13 @@ void CMusicEngine::StartPiece(int iSound, int iPiece)
     m_iPiece = iPiece;
     if (m_iPieceSize < m_iChunk)
     {
-        g_pcSound->FillStream(iSound, m_pFile, m_iPieceSize, m_iFillPos);
+        g_pcSound->StreamChunkFromFile(iSound, m_pFile, m_iPieceSize, m_iFillPos);
         m_iPieceDone = m_iPieceSize;
         m_iFillPos += m_iPieceSize;
     }
     else
     {
-        g_pcSound->FillStream(iSound, m_pFile, m_iChunk, m_iFillPos);
+        g_pcSound->StreamChunkFromFile(iSound, m_pFile, m_iChunk, m_iFillPos);
         m_iPieceDone = m_iChunk;
         m_iFillPos += m_iChunk;
     }

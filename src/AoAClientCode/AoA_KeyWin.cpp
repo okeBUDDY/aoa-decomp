@@ -6,7 +6,7 @@
 #include "WinTypes.hpp"
 #include "WinMgr.hpp"
 #include "GfxWinBase.hpp"
-#include "LinkedView.hpp"
+#include "ClassLinker.hpp"
 #include "KeyMgr.hpp"
 
 // SYNTHETIC: AOA_2_8_0 0x414090
@@ -37,8 +37,8 @@ CKeyWin::CKeyWin() {}
 // VTABLE: AOA_2_8_0 0x593f0c
 // class CLinkedView<CKeyMgr>
 // TEMPLATE: AOA_2_8_0 0x4142b0
-// ?Add@?$CPtrDataList@V?$CClassViewOf@VCKeyMgr@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCKeyMgr@@@@@@PAV?$CClassViewOf@VCKeyMgr@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@VCKeyMgr@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@VCKeyMgr@@@@@@PAV?$CLinkedView@VCKeyMgr@@@@ABK_N@Z
 // SYNTHETIC: AOA_2_8_0 0x414490
-// ??_G?$CPtrDNode@V?$CClassViewOf@VCKeyMgr@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@VCKeyMgr@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x593f24
-// class CPtrDNode<CClassViewOf<CKeyMgr>>
+// class CPtrDNode<CLinkedView<CKeyMgr>>

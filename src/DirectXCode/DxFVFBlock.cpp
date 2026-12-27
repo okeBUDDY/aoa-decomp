@@ -17,9 +17,9 @@ CDxFVFBlock::CDxFVFBlock(int iArg)
     m_cBlocks.SkipFirst();
     m_cVertices.Setup(true, true, false, 0);
     ResetCounts();
-    m_dwUnk08 = 0;
+    m_dwImage = 0;
     m_iUnk0c = iArg;
-    m_bUnk00 = true;
+    m_bPacked = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x52c8b0
@@ -454,12 +454,12 @@ bool CDxFVFBlock::Hide(int iBlock)
     {
         if (psOther == psBlock || !psOther->m_bShown)
             continue;
-        if (m_bUnk00 && psOther->m_uFirstVertex > psBlock->m_uFirstVertex)
+        if (m_bPacked && psOther->m_uFirstVertex > psBlock->m_uFirstVertex)
             psOther->m_uFirstVertex -= wVertices;
         if (psOther->m_uFirstIndex > psBlock->m_uFirstIndex)
             psOther->m_uFirstIndex -= psBlock->m_uIndices;
     }
-    if (m_bUnk00)
+    if (m_bPacked)
     {
         psBlock->m_uFirstVertex = m_cVertices.MoveVertices(psBlock->m_uFirstVertex, m_uVertices, psBlock->m_uVertices, true);
         m_uVertices -= psBlock->m_uVertices;
@@ -484,16 +484,16 @@ bool CDxFVFBlock::Show(int iBlock)
         {
             if (psOther == psBlock || psOther->m_bShown)
                 continue;
-            if (m_bUnk00 && psOther->m_uFirstVertex < psBlock->m_uFirstVertex)
+            if (m_bPacked && psOther->m_uFirstVertex < psBlock->m_uFirstVertex)
                 psOther->m_uFirstVertex += psBlock->m_uVertices;
             if (psOther->m_uFirstIndex < psBlock->m_uFirstIndex)
                 psOther->m_uFirstIndex += psBlock->m_uIndices;
         }
-        if (m_bUnk00)
+        if (m_bPacked)
             psBlock->m_uFirstVertex = m_cVertices.MoveVertices(psBlock->m_uFirstVertex, m_uVertices, psBlock->m_uVertices, true);
         psBlock->m_uFirstIndex = m_cVertices.MoveIndices(psBlock->m_uFirstIndex, m_uIndices, psBlock->m_uIndices);
     }
-    if (m_bUnk00)
+    if (m_bPacked)
         m_uVertices += psBlock->m_uVertices;
     m_uIndices += psBlock->m_uIndices;
     return true;

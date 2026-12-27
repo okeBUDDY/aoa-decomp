@@ -41,7 +41,7 @@ CDxObj::CDxObj()
 }
 
 // FUNCTION: AOA_2_8_0 0x53b720
-// ?Unknown5@CDxObj@@UAEHXZ
+// ?GetKind@CDxObj@@UAEHXZ
 
 // SYNTHETIC: AOA_2_8_0 0x53b730
 // ??_GCDxObj@@UAEPAXI@Z
@@ -69,7 +69,7 @@ void CDxObj::Show(bool bShow)
 {
     m_bShown = bShow;
     for (unsigned int i = 0; i < m_cMeshes.GetCount(); i++)
-        m_cMeshes[i]->m_bUnk208 = bShow;
+        m_cMeshes[i]->m_bObjShown = bShow;
 }
 
 // FUNCTION: AOA_2_8_0 0x53b980
@@ -156,7 +156,7 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
             else
                 pcDxMesh->Build(pcMesh, true);
             pcDxMesh->SetGfxItem(pcMesh);
-            pcDxMesh->m_bUnk208 = m_bShown;
+            pcDxMesh->m_bObjShown = m_bShown;
             if (bMaterials)
             {
                 CGfxMat* pcMat = &pcMesh->m_pcActiveRenderConfig->m_cMat;
@@ -165,25 +165,25 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
                 CGfxMatStage* pcStage = pcMat->GetStage(0);
                 if (pcStage)
                 {
-                    SDxImageInfo* psInfo = g_pcGfx->m_pImageMgr->FindSize(pcStage->m_cName.m_pcStr);
+                    SDxImageInfo* psInfo = g_pcGfx->m_pcImageMgr->FindSize(pcStage->m_cName.m_pcStr);
                     if (psInfo)
                     {
                         int cx = psInfo->cTgaInfo.m_iWidth;
                         int cy = psInfo->cTgaInfo.m_iHeight;
                         bool bTiled = pcMesh->m_bTiled;
                         if (cx < 128 || cy < 128)
-                            pcDxMesh->m_dwUnk28 = 3;
+                            pcDxMesh->m_dwKind = 3;
                         else if (cx < 256 && cy < 256)
                         {
-                            pcDxMesh->m_dwUnk28 = 4;
+                            pcDxMesh->m_dwKind = 4;
                             bTiled = true;
                         }
                         else
                         {
-                            pcDxMesh->m_dwUnk28 = 0;
+                            pcDxMesh->m_dwKind = 0;
                             bTiled = true;
                         }
-                        pcDxMesh->Load(pcStage->m_cName.m_pcStr, bTiled);
+                        pcDxMesh->SetTexture(pcStage->m_cName.m_pcStr, bTiled);
                     }
                 }
                 for (unsigned int i = 1; i < pcMat->m_cStages.GetCount(); i++)
@@ -335,11 +335,11 @@ void CDxObjMgr::Remove(CDxObj* pcDxObj)
 }
 
 // FUNCTION: AOA_2_8_0 0x53c500
-// ?Unknown7@CDxObjMgr@@QAEXK@Z
-void CDxObjMgr::Unknown7(DWORD dwArg)
+// ?OnFrame@CDxObjMgr@@QAEXK@Z
+void CDxObjMgr::OnFrame(DWORD dwView)
 {
     for (CDxObjNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        pcNode->m_pcItem->Unknown7(dwArg);
+        pcNode->m_pcItem->OnFrame(dwView);
 }
 
 // FUNCTION: AOA_2_8_0 0x53c530

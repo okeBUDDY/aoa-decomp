@@ -1,4 +1,4 @@
-// A ship system whose tuning values are set by a kind (vtable 0x59e590,
+// The missile and torpedo system; its values are set by a kind (vtable 0x59e590,
 // linked right after GunSystemData.cpp). The class and member names are
 // placeholders; kind 4 gets its own table of values.
 #include "Str.hpp"
@@ -6,7 +6,7 @@
 #include "LogFile.hpp"
 #include "DataStream.hpp"
 #include "AoA_ShipSystem.hpp"
-#include "TunedSystemData.hpp"
+#include "MissileSystemData.hpp"
 
 enum { TUNED_KIND_SPECIAL = 4 };
 
@@ -19,32 +19,32 @@ enum
 };
 
 // FUNCTION: AOA_2_8_0 0x4dd720
-// ??0CTunedShipSystem@@QAE@XZ
+// ??0CMissileSystemData@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x4dd790
-// ??_GCTunedShipSystem@@UAEPAXI@Z
-CTunedShipSystem::CTunedShipSystem()
+// ??_GCMissileSystemData@@UAEPAXI@Z
+CMissileSystemData::CMissileSystemData()
 {
     m_iKind = 1;
     Reset();
 }
 
 // FUNCTION: AOA_2_8_0 0x4dd7b0
-// ??1CTunedShipSystem@@UAE@XZ
-CTunedShipSystem::~CTunedShipSystem()
+// ??1CMissileSystemData@@UAE@XZ
+CMissileSystemData::~CMissileSystemData()
 {
 }
 
 // FUNCTION: AOA_2_8_0 0x4dd7d0
-// ?Reset@CTunedShipSystem@@UAEXXZ
-void CTunedShipSystem::Reset()
+// ?Reset@CMissileSystemData@@UAEXXZ
+void CMissileSystemData::Reset()
 {
     CShipSystem::Reset();
     SetKind(m_iKind);
 }
 
 // FUNCTION: AOA_2_8_0 0x4dd7f0
-// ?SetKind@CTunedShipSystem@@QAEXH@Z
-void CTunedShipSystem::SetKind(int iKind)
+// ?SetKind@CMissileSystemData@@QAEXH@Z
+void CMissileSystemData::SetKind(int iKind)
 {
     if (iKind != TUNED_KIND_SPECIAL)
     {
@@ -77,29 +77,9 @@ void CTunedShipSystem::SetKind(int iKind)
     m_iKind = iKind;
 }
 
-// FUNCTION: AOA_2_8_0 0x4de030
-// ?CopyFrom@CTunedShipSystem@@UAEXPAVCShipSystem@@_N@Z
-void CTunedShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
-{
-    CShipSystem::CopyFrom(pcSrc, bAll);
-    CTunedShipSystem* pcTuned = (CTunedShipSystem*)pcSrc;
-    m_fCracking = pcTuned->m_fCracking;
-    m_fDeharm = pcTuned->m_fDeharm;
-    m_dwDC = pcTuned->m_dwDC;
-    m_dwAccuracy = pcTuned->m_dwAccuracy;
-    m_fE4 = pcTuned->m_fE4;
-    m_dwMinRange = pcTuned->m_dwMinRange;
-    m_dwRange = pcTuned->m_dwRange;
-    m_dwF0 = pcTuned->m_dwF0;
-    m_fF4 = pcTuned->m_fF4;
-    m_dwFC = pcTuned->m_dwFC;
-    m_iKind = pcTuned->m_iKind;
-    m_dwF8 = pcTuned->m_dwF8;
-}
-
 // FUNCTION: AOA_2_8_0 0x4dd8d0
-// ?Write@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
-void CTunedShipSystem::Write(CDataStream* pcStream)
+// ?Write@CMissileSystemData@@UAEXPAVCDataStream@@@Z
+void CMissileSystemData::Write(CDataStream* pcStream)
 {
     CShipSystem::Write(pcStream);
     pcStream->Write((uint32)TUNEDDATAID);
@@ -121,8 +101,8 @@ void CTunedShipSystem::Write(CDataStream* pcStream)
 }
 
 // FUNCTION: AOA_2_8_0 0x4ddc90
-// ?Read@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
-void CTunedShipSystem::Read(CDataStream* pcStream)
+// ?Read@CMissileSystemData@@UAEXPAVCDataStream@@@Z
+void CMissileSystemData::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);
     if (pcStream->GetReadLeft() < sizeof(uint32))
@@ -163,6 +143,26 @@ void CTunedShipSystem::Read(CDataStream* pcStream)
     }
 }
 
+// FUNCTION: AOA_2_8_0 0x4de030
+// ?CopyFrom@CMissileSystemData@@UAEXPAVCShipSystem@@_N@Z
+void CMissileSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll)
+{
+    CShipSystem::CopyFrom(pcSrc, bAll);
+    CMissileSystemData* pcTuned = (CMissileSystemData*)pcSrc;
+    m_fCracking = pcTuned->m_fCracking;
+    m_fDeharm = pcTuned->m_fDeharm;
+    m_dwDC = pcTuned->m_dwDC;
+    m_dwAccuracy = pcTuned->m_dwAccuracy;
+    m_fE4 = pcTuned->m_fE4;
+    m_dwMinRange = pcTuned->m_dwMinRange;
+    m_dwRange = pcTuned->m_dwRange;
+    m_dwF0 = pcTuned->m_dwF0;
+    m_fF4 = pcTuned->m_fF4;
+    m_dwFC = pcTuned->m_dwFC;
+    m_iKind = pcTuned->m_iKind;
+    m_dwF8 = pcTuned->m_dwF8;
+}
+
 // The deleting destructor as called through the second base class.
 // SYNTHETIC: AOA_2_8_0 0x4de0e0
-// ??_ECTunedShipSystem@@WEA@AEPAXI@Z
+// ??_ECMissileSystemData@@WEA@AEPAXI@Z

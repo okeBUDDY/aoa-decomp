@@ -107,7 +107,7 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
 // FUNCTION: AOA_2_8_0 0x403d00
 void CLoginDlg::OnClose()
 {
-    g_pcComm->m_bUnk11f9 = false;
+    g_pcComm->m_bResumeFlight = false;
     EndDialog(1);
     g_bQuit = true;
     CMyDialog::OnClose();

@@ -62,7 +62,7 @@ public:
 
     CAoATgtWin();                                               // 0x41a2f0
     virtual ~CAoATgtWin();                                    // slot 0 0x41a950 (0x41a930 deleting)
-    virtual bool Unknown4();                                    // slot 4 0x41b390
+    virtual bool DrawBackground();                              // slot 4 0x41b390
     virtual bool ClearDirty();                                  // slot 5 0x41b5d0
     virtual void Write(CDataStream& rcStream);                  // slot 8 0x41ab50
     virtual bool Read(CDataStream& rcStream);                   // slot 9 0x41acd0
@@ -70,20 +70,20 @@ public:
     virtual void OnChildHidden(CGfxWinBase* pcChild);           // slot 20 0x41b550
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x41d6a0
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x41c410
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x41ca40
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x41ca40
 
     // IDropListNotify: the shapes a target can be marked with
     virtual void OnHover(unsigned long dwTag, SDropItem* pcItem);       // 0x565840 (folded, also the next)
     virtual void OnLeave(unsigned long dwTag, SDropItem* pcItem);
     virtual void OnDown(unsigned long dwTag, SDropItem* pcItem);        // 0x41d6c0
     virtual void OnUp(unsigned long dwTag, SDropItem* pcItem);          // 0x565840 (folded)
-    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);   // 0x41d790
-    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);    // 0x41d880
-    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);      // 0x41d900
+    virtual void OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);   // 0x41d790
+    virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);    // 0x41d880
+    virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinSurface* pcSurface);      // 0x41d900
     // IGfxBtnDrawNotify: the button and the slider's thumb
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x41d9e0
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x41db90
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x41dc70
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x41d9e0
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x41db90
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x41dc70
     // IGfxBtnListener: the button shows the lock slider
     virtual void OnPress(unsigned long dwTag);                  // 0x41d9a0
     virtual void OnRelease(unsigned long dwTag);                // 0x41d9c0
@@ -114,7 +114,7 @@ public:
         POINT pt;
         pt.x = rrcPart.left;
         pt.y = rrcPart.top;
-        pcImage->Blit(m_pcSurface, &pt, (SRect*)&rrcPart);
+        pcImage->Blit(m_pcSurface, &pt, &rrcPart);
     }
 
     CVarArray<CGfxWinBtn> m_cBtns;                              // +0x13c
@@ -162,7 +162,7 @@ public:
     SGfxPackedColor m_sFocusGround;                             // +0x950
     SGfxPackedColor m_sFocusText;                               // +0x958
     CVarArray<SGfxPackedColor> m_cColors;                       // +0x960
-    int             m_iShape;                                   // +0x974 the ship's m_iUnk1b4
+    int             m_iShape;                                   // +0x974 the ship's m_iBlipType
     STgtWinText        m_sUnk978;                                  // +0x978
     CGfxDropList    m_cShapeList;                               // +0x98c
     CGfxTgtBracket* m_pcBracket;                                // +0xb00

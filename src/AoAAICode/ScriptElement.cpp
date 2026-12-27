@@ -1,8 +1,16 @@
-// An ELEMENT block of an AI script (0x4e3b20, original directory
+// A ship that only does what its script says, and an ELEMENT block of an AI script (0x4e3b10-0x4e3b20, original directory
 // D:\dv\aoa\src\AoAAICode; the file name is a guess).
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AIScript.hpp"
+#include "ObjectAI.hpp"
+
+// FUNCTION: AOA_2_8_0 0x4e3b10
+// ?DoTick@CScriptedAI@@UAEXXZ
+void CScriptedAI::DoTick()
+{
+    CObjectAI::DoTick();
+}
 
 // FUNCTION: AOA_2_8_0 0x4e3b20
 // ??0SScriptElement@@QAE@XZ

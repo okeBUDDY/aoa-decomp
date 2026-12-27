@@ -199,8 +199,6 @@ void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
     }
 }
 
-// Template instantiations (Remove's copy in the exe comes from another obj via ICF/COMDAT):
-// TEMPLATE: AOA_2_8_0 0x4852d0
-// ?Remove@?$CVarArray@E@@QAEXJJ@Z
+// Template instantiations (Remove's copy in the exe, 0x4852d0, comes from UserListDx.cpp):
 // TEMPLATE: AOA_2_8_0 0x4b9c10
 // ?Add@?$CVarArray@E@@QAEIIPBE@Z

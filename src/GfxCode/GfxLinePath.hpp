@@ -5,7 +5,7 @@
 #define GFXLINEPATH_HPP
 
 #include "VarArray.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 
 class CDataStream;
 

@@ -18,7 +18,7 @@ const char* GetDIErrorName(HRESULT hr);      // 0x5650d0
 // SYNTHETIC: AOA_2_8_0 0x5653e0
 // $E
 // GLOBAL: AOA_2_8_0 0x607c50
-CJoystick g_cJoystick;
+CInputDx g_cJoystick;
 
 // What Init hands EnumJoysticks.
 struct SJoyEnum
@@ -73,15 +73,15 @@ BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance, void* pvContext)
     g_cLog.Printf("(Input Device) Caps: Flags(0x%.8x) Axis(%d) Buttons(%d) POVs(%d)",
                   sCaps.dwFlags, sCaps.dwAxes, sCaps.dwButtons, sCaps.dwPOVs);
     psDevice->m_sInstance = *psInstance;
-    psDevice->m_piDevice = piDevice;
+    psDevice->piDxInputDevice = piDevice;
     psDevice->m_bPolled = bPolled;
     psEnum->m_iCount++;
     return DIENUM_CONTINUE;
 }
 
 // FUNCTION: AOA_2_8_0 0x565690
-// ??0CJoystick@@QAE@XZ
-CJoystick::CJoystick()
+// ??0CInputDx@@QAE@XZ
+CInputDx::CInputDx()
 {
     m_iRangeX = 1;
     m_iRangeY = 1;
@@ -110,8 +110,8 @@ CJoystick::CJoystick()
 }
 
 // FUNCTION: AOA_2_8_0 0x565740
-// ??1CJoystick@@QAE@XZ
-CJoystick::~CJoystick()
+// ??1CInputDx@@QAE@XZ
+CInputDx::~CInputDx()
 {
     m_pcDevice = NULL;
     m_cDevices.RemoveAll();
@@ -119,21 +119,21 @@ CJoystick::~CJoystick()
 }
 
 // FUNCTION: AOA_2_8_0 0x565830
-// ?Enable@CJoystick@@QAEXXZ
-void CJoystick::Enable()
+// ?Enable@CInputDx@@QAEXXZ
+void CInputDx::Enable()
 {
     m_bEnabled = true;
 }
 
-void CJoystick::SetWindow(HWND hWnd, HINSTANCE hInstance)
+void CInputDx::SetWindow(HWND hWnd, HINSTANCE hInstance)
 {
 }
 
-inline void CJoystick::Acquire()
+inline void CInputDx::Acquire()
 {
-    if (m_pcDevice && m_pcDevice->m_pcItem->m_piDevice)
+    if (m_pcDevice && m_pcDevice->m_pcItem->piDxInputDevice)
     {
-        HRESULT hr = m_pcDevice->m_pcItem->m_piDevice->Acquire();
+        HRESULT hr = m_pcDevice->m_pcItem->piDxInputDevice->Acquire();
         if (FAILED(hr))
         {
             SJoyDevice* psDevice = m_pcDevice->m_pcItem;
@@ -144,15 +144,15 @@ inline void CJoystick::Acquire()
 }
 
 // Use the device at m_uDevice.
-inline void CJoystick::SelectDevice()
+inline void CInputDx::SelectDevice()
 {
     CJoyDeviceNode* pcOld = m_pcDevice;
     m_pcDevice = m_cDevices.GetNode(m_uDevice);
     if (m_pcDevice)
     {
-        IDirectInputDevice7* piDevice = m_pcDevice->m_pcItem->m_piDevice;
-        if (pcOld && pcOld->m_pcItem->m_piDevice != piDevice)
-            pcOld->m_pcItem->m_piDevice->Unacquire();
+        IDirectInputDevice7* piDevice = m_pcDevice->m_pcItem->piDxInputDevice;
+        if (pcOld && pcOld->m_pcItem->piDxInputDevice != piDevice)
+            pcOld->m_pcItem->piDxInputDevice->Unacquire();
         Acquire();
         m_sCaps.dwSize = sizeof(m_sCaps);
         piDevice->GetCapabilities(&m_sCaps);
@@ -160,8 +160,8 @@ inline void CJoystick::SelectDevice()
 }
 
 // FUNCTION: AOA_2_8_0 0x565850
-// ?Init@CJoystick@@QAE_NHH@Z
-bool CJoystick::Init(int iRange, int iDeadZone)
+// ?Init@CInputDx@@QAE_NHH@Z
+bool CInputDx::Init(int iRange, int iDeadZone)
 {
     m_pcDevice = NULL;
     m_cDevices.RemoveAll();
@@ -199,8 +199,8 @@ bool CJoystick::Init(int iRange, int iDeadZone)
 }
 
 // FUNCTION: AOA_2_8_0 0x565ac0
-// ?Free@CJoystick@@QAEXXZ
-void CJoystick::Free()
+// ?Free@CInputDx@@QAEXXZ
+void CInputDx::Free()
 {
     Unacquire();
     m_pcDevice = NULL;
@@ -209,8 +209,8 @@ void CJoystick::Free()
 }
 
 // FUNCTION: AOA_2_8_0 0x565b90
-// ?SetRange@CJoystick@@QAE_NHHHH@Z
-bool CJoystick::SetRange(int iX, int iY, int iZ, int iThrottle)
+// ?SetRange@CInputDx@@QAE_NHHHH@Z
+bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle)
 {
     IDirectInputDevice7* piDevice = GetDevice();
     if (!piDevice)
@@ -297,8 +297,8 @@ bool CJoystick::SetRange(int iX, int iY, int iZ, int iThrottle)
 }
 
 // FUNCTION: AOA_2_8_0 0x565df0
-// ?SetDeadZone@CJoystick@@QAE_NH@Z
-bool CJoystick::SetDeadZone(int iPercent)
+// ?SetDeadZone@CInputDx@@QAE_NH@Z
+bool CInputDx::SetDeadZone(int iPercent)
 {
     IDirectInputDevice7* piDevice = GetDevice();
     if (!piDevice)
@@ -336,13 +336,13 @@ bool CJoystick::SetDeadZone(int iPercent)
 }
 
 // FUNCTION: AOA_2_8_0 0x565f20
-// ?Poll@CJoystick@@QAE_NXZ
-bool CJoystick::Poll()
+// ?Poll@CInputDx@@QAE_NXZ
+bool CInputDx::Poll()
 {
     if (!m_pcDevice)
         return false;
     SJoyDevice* psDevice = m_pcDevice->m_pcItem;
-    IDirectInputDevice7* piDevice = psDevice->m_piDevice;
+    IDirectInputDevice7* piDevice = psDevice->piDxInputDevice;
     if (!piDevice)
     {
         g_cLog.Printf("(Error) updating joystick... piDxInputDevice not available.");

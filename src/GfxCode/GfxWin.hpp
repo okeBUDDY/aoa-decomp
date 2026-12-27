@@ -50,7 +50,7 @@ public:
     virtual void OnWinMargins(SWinRef* pcRef, SRect* psMargins) {}                   // slot 6
     virtual void Unknown7(int, int) {}
     virtual void Unknown8(int, int) {}
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn) {}                             // slot 9
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn) {}                             // slot 9
     virtual void OnWinFocus(SWinRef* pcRef, bool bOn) {}                             // slot 10
     virtual void OnWinActivate(SWinRef* pcRef, bool bOn) {}                          // slot 11
     virtual void Unknown12(int) {}
@@ -113,12 +113,12 @@ public:
     virtual ~CGfxWin();                              // 0x511020
     virtual void Write(CDataStream* pcStream);       // slot 1 0x5126f0
     virtual bool Read(CDataStream* pcStream, bool bSize);   // slot 2 0x5128f0
-    virtual void Unknown3();                         // slot 3 0x511410
+    virtual void OnRestore();                        // slot 3 0x511410 the graphics were set up again; one name with CDxTexView's
     virtual void Update();                           // slot 4 0x511420
     virtual void Draw();                             // slot 5 0x511430 (visible windows only)
     virtual bool OnKey(CKeyMgr* pcKeyMgr);           // slot 6 0x5123d0
     virtual CGfxWin* OnMouse(CGameWndMgr* pcMouse);  // slot 7 0x5124a0
-    virtual void Unknown8(bool bOn);      // slot 8 0x511e00
+    virtual void OnTopShown(bool bOn);            // slot 8 0x511e00
     virtual void OnChanged(bool bMoved, bool bSized) {}     // slot 9 0x44e7e0
 
     void Attach(IWinNotify* pcNotify);               // 0x511100

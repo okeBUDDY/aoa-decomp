@@ -1,5 +1,5 @@
 // The in-game chat window (original:
-// D:\dv\aoa\src\AoAClientCode\AoAGfxChatWin.cpp, 0x422490-0x42642f, vtable
+// D:\dv\aoa\src\AoAClientCode\AoAGfxChatWin.cpp, 0x422490-0x42641f, vtable
 // 0x594678). The table's and the edit window's names and psRet, pcWin and
 // psItem are the original's, the other names are placeholders.
 #ifndef AOAGFXCHATWIN_HPP
@@ -31,26 +31,26 @@ public:
     CGfxChatWin();                                              // 0x422570
     virtual ~CGfxChatWin();                                     // 0x422c20
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);                  // slot 3 0x425540
-    virtual bool Unknown4();                                    // slot 4 0x4244e0 draws the frame
+    virtual bool DrawBackground();                              // slot 4 0x4244e0 draws the frame
     virtual bool ClearDirty();                                  // slot 5 0x4221a0 (folded)
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x425260
     virtual void Focus();                                       // slot 24 0x425910
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x425930
     virtual void ToggleFocus();                                 // slot 27 0x422ed0
-    virtual void Unknown28();                                   // slot 28 0x425bd0
-    virtual void Unknown29();                                   // slot 29 0x425c00
-    virtual void Unknown30();                                   // slot 30 0x425c30
-    virtual void Unknown31();                                   // slot 31 0x425c60
+    virtual void ScrollUp();                                    // slot 28 0x425bd0
+    virtual void ScrollDown();                                  // slot 29 0x425c00
+    virtual void ScrollToTop();                                 // slot 30 0x425c30
+    virtual void ScrollToEnd();                                 // slot 31 0x425c60
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x424890
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x424f20
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x424f20
     virtual void AddChar(char c);                               // slot 34 0x425520 types into the edit window
     virtual void Printf(const char* pcFormat, ...);             // slot 35 0x425830
     virtual void SetUnkad8(bool b);                             // slot 36 0x426420
 
     // IGfxBtnDrawNotify: the parts of the scroll bar
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x425dc0
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x425ed0
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x426080
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x425dc0
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x425ed0
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x426080
     // IGfxTxtNotify
     virtual void OnLine(unsigned long dwTag, CStr* pcText);     // 0x424040
     // IGroupCommNotify

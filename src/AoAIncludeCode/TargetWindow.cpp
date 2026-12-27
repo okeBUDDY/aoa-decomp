@@ -29,6 +29,15 @@ void CSystemFilter::AddType(unsigned short usType, unsigned short usMask)
     m_cTypes.Add(sType);
 }
 
+// Always expanded; its place shows in the exe, as ??_G and the destructor follow it.
+CSystemFilters::CSystemFilters()
+    : m_cSelected(true)
+{
+    m_iChannel = 0;
+    m_cSelected.SetSize(5);
+    m_cSelected.Fill(0);
+}
+
 // Compiled from the headers.
 // SYNTHETIC: AOA_2_8_0 0x4c8810
 // ??_GCSystemFilters@@UAEPAXI@Z
@@ -63,7 +72,7 @@ CTargetWindow::~CTargetWindow()
 
 // Refill the list from pcSystems with what the filters let through (placeholder name;
 // always inlined).
-inline void CTargetWindow::ListSystems(CObjectSystems* pcSystems)
+inline void CTargetWindow::ListSystems(CSceneObj* pcSystems)
 {
     m_cSystems.RemoveAll();
     for (CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -81,9 +90,9 @@ void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool
     {
         g_cLog.Printf("Channel(%d): Remove systems link(%d)", m_iChannel, dwOwnerId);
         m_pcSystems = NULL;
-        CArenaInfo* pcArena = g_pcWorld->m_pcArena;
+        CAOATarget* pcArena = g_pcWorld->m_pcArena;
         CGameShip* pcShip = pcArena->GetEntry(m_iChannel);
-        SetSystems(pcShip ? pcShip->m_pcSystems : NULL);
+        SetSystems(pcShip ? pcShip->m_pcSceneObj : NULL);
     }
 }
 
@@ -110,7 +119,7 @@ void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsi
 }
 
 // pcSystems if it is a vessel's, else NULL (placeholder name)
-inline CObjectSystems* AsVessel(CObjectSystems* pcSystems)
+inline CSceneObj* AsVessel(CSceneObj* pcSystems)
 {
     if (pcSystems)
         return pcSystems->m_iObjClass >= OBJCLASS_UNK5001 && pcSystems->m_iObjClass <= OBJCLASS_UNK5002 ? pcSystems : NULL;
@@ -118,9 +127,9 @@ inline CObjectSystems* AsVessel(CObjectSystems* pcSystems)
 }
 
 // FUNCTION: AOA_2_8_0 0x4c8f00
-void CTargetWindow::SetSystems(CObjectSystems* pcArg)
+void CTargetWindow::SetSystems(CSceneObj* pcArg)
 {
-    CObjectSystems* pcSystems = AsVessel(pcArg);
+    CSceneObj* pcSystems = AsVessel(pcArg);
     if (m_pcSystems != pcSystems)
     {
         if (m_pcSystems)
@@ -156,7 +165,7 @@ CShipSystem* CTargetWindow::SelectNext(bool bUnused)
         {
             pcSystem = pcNode->m_pcItem;
             m_cSelected.MoveItem(m_cSelected.GetCount(), 0);
-            m_cSelected[0] = pcSystem->m_dwUnkA0;
+            m_cSelected[0] = pcSystem->m_dwSystemId;
             CPtrDNode<CShipSystem>* pcPrev = pcNode->m_pcPrev;
             while (pcPrev)
             {
@@ -181,7 +190,7 @@ bool CTargetWindow::Select(CShipSystem* pcSystem)
             if (pcNode->m_pcPrev)       // to the front
                 pcNode->MoveBefore(m_cSystems.m_pcFirstNode);
             m_cSelected.MoveItem(m_cSelected.GetCount(), 0);
-            m_cSelected[0] = pcSystem->m_dwUnkA0;
+            m_cSelected[0] = pcSystem->m_dwSystemId;
             return true;
         }
     }

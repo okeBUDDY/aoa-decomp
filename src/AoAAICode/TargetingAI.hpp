@@ -6,7 +6,7 @@
 #include "LifeLinker.hpp"
 #include "RadixSort.hpp"
 #include "UpdateCounter.hpp"
-#include "GfxMatrix.hpp"
+#include "GfxVector.hpp"
 #include "SceneEntityList.hpp"
 
 class CGameShip;
@@ -113,7 +113,7 @@ public:
     bool                       m_bUnk138;       // +0x138
     bool                       m_bUnk139;       // +0x139 ships in state 1
     bool                       m_bUnk13a;       // +0x13a labelled ships
-    bool                       m_bUnk13b;       // +0x13b ships with a script
+    bool                       m_bAllies;       // +0x13b ships with a script
     DWORD                      m_dwMinRadius;   // +0x13c
     DWORD                      m_dwRange;       // +0x140
     DWORD                      m_dwNow;         // +0x144 of the last Update
@@ -125,7 +125,7 @@ public:
     CVector                    m_vPos;          // +0x164 the ship's
     int                        m_iRadius;       // +0x170
 
-    static CUpdateCounter<CUpdateUser> s_cCounter;      // 0x5e42a0
+    static CUpdateCounter s_cCounter;      // 0x5e42a0
 };
 
 typedef char CheckTargetingAI[sizeof(CTargetingAI) == 0x174 ? 1 : -1];

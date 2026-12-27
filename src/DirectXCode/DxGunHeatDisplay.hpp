@@ -8,8 +8,8 @@
 #include "LinkList.hpp"
 #include "LifeLinker.hpp"
 
-class CGunShipSystem;
-class CShipSystems;
+class CGunSystemData;
+class CShipSystemManager;
 
 // The gauge of one gun: a disc for the heat with a ring around it for the
 // charge, and the gun's grade beside it.
@@ -20,7 +20,7 @@ public:
     ~CDxGunHeat();                              // 0x530770
     void Build();                               // 0x5308b0
     void SetPos(float fX, float fY);            // 0x530b60 of the center
-    void Update(CGunShipSystem* pcGun);         // 0x530fb0
+    void Update(CGunSystemData* pcGun);         // 0x530fb0
     float GetRadius() const { return m_fInner + m_fGap + m_fWidth; }
     // where the grade is written, to the right of the ring
     POINT GetTextPos() const
@@ -61,20 +61,20 @@ class CDxGunHeatDisplay : public CGfxWinBase, public CLifeLinker    // 0x160 byt
 public:
     CDxGunHeatDisplay();                                        // 0x52fd60
     // implicit dtor (0x52fe50)
-    virtual bool Unknown4();                                        // slot 4 0x4ed540
+    virtual bool DrawBackground();                                  // slot 4 0x4ed540
     virtual bool ClearDirty();                                        // slot 5 0x4ea110
     virtual bool MoveTo(int iX, int iY, bool bRedraw);          // 0x530110
     // the ship went away
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x530050
     // shows the guns of a ship
-    void SetSystems(CShipSystems* pcSceneObj);                  // 0x530220
+    void SetSystems(CShipSystemManager* pcSceneObj);                  // 0x530220
     void UpdateGauges();                                        // 0x530500
     void DrawGauges(IDirect3DDevice7* piDevice);                // 0x530560
 
 private:
     void PlaceGauges();
 
-    CShipSystems* m_pcSystems;              // +0x14c
+    CShipSystemManager* m_pcSystems;              // +0x14c
     CLinkIDList<CDxGunHeat> m_cGauges;      // +0x150 one for each gun
 };
 

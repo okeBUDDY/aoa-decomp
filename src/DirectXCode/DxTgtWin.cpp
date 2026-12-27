@@ -20,7 +20,7 @@
 #include "DxErrorString.hpp"
 #include "DxTgtWin.hpp"
 
-extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CAOAWorld* g_pcWorld;               // 0x5e34f4
 extern CTimer* g_pcTime;                // 0x5e350c
 
 #define TGTWIN_MAGIC    0x7873001d
@@ -40,7 +40,7 @@ SDxFrameUse* CDxTgtWin::ms_psBlankBlock = NULL;
 // GLOBAL: AOA_2_8_0 0x607c44
 SDxFrameUse* CDxTgtWin::ms_psSelectedBlock = NULL;
 // GLOBAL: AOA_2_8_0 0x607c48
-SDxTexFrame* CDxTgtWin::ms_pcTexture = NULL;
+CDxTex* CDxTgtWin::ms_pcTexture = NULL;
 
 // FUNCTION: AOA_2_8_0 0x559240
 // ??1CDxTgtWinSet@@UAE@XZ
@@ -74,7 +74,7 @@ void CDxTgtWinSet::Setup()
 // ?Update@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Update()
 {
-    CArenaInfo* pcArena = g_pcWorld->m_pcArena;
+    CAOATarget* pcArena = g_pcWorld->m_pcArena;
     for (BYTE i = 0; i < WIN_COUNT; i++)
     {
         CGameShip* pcShip = pcArena->GetEntry(i);
@@ -226,10 +226,10 @@ void CDxTgtWin::Update()
         if (rsText.m_bDirty)
         {
             if (!rsText.m_cText.IsEmpty())
-                pcTextMgr->DrawAligned(&rsText.m_cText, ms_pcTexture->m_pcSurface, *(RECT*)&rsText.psTexBlock->rcArea,
+                pcTextMgr->DrawAligned(&rsText.m_cText, ms_pcTexture->m_pcSurface, rsText.psTexBlock->rcArea,
                     rsText.m_iFont, true, rsText.m_iAlign);
             else
-                pcTextMgr->ClearTextSurface(ms_pcTexture->m_pcSurface, (RECT*)&rsText.psTexBlock->rcArea);
+                pcTextMgr->ClearTextSurface(ms_pcTexture->m_pcSurface, &rsText.psTexBlock->rcArea);
             rsText.m_bDirty = false;
         }
     }
@@ -280,7 +280,7 @@ void CDxTgtWin::OnWinActivate(SWinRef* pcRef, bool bOn)
 void CDxTgtWin::OnSelect(int iId, SWinDropItem* pcItem)
 {
     if (iId == m_cShapeList.GetId() && m_pcTarget)
-        m_pcTarget->m_iUnk1b4 = pcItem->m_dwData;
+        m_pcTarget->m_iBlipType = pcItem->m_dwData;
 }
 
 // puts rc where rcAt lies on the window's rect psScreen
@@ -319,7 +319,7 @@ void CDxTgtWin::Place(SRect* psScreen)
 void CDxTgtWin::Setup(CDx7Api* pcGfx)
 {
     SRect rcIcon;
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
 #line 359
     AOA_ASSERT(pcFontSurface);
@@ -383,7 +383,7 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx)
     if (!ms_psBlankBlock)
     {
         ms_psBlankBlock = ms_pcTexture->Alloc(16, 16, 0);
-        ms_pcTexture->m_pcSurface->BlendRect((RECT*)&ms_psBlankBlock->rcArea, 0xffffffff);
+        ms_pcTexture->m_pcSurface->BlendRect(&ms_psBlankBlock->rcArea, 0xffffffff);
     }
     m_rcBlank = ms_psBlankBlock->rcArea;
     m_cShapeList.Setup(g_pcGfx, ms_pcTexture->m_dwHandle, &m_rcBlank, &SWinPoint(TEXTURE_SIZE, TEXTURE_SIZE));
@@ -391,8 +391,8 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx)
     if (!ms_psIconBlock)
     {
         ms_psIconBlock = ms_pcTexture->Alloc(ICON_COUNT * ICON_SIZE, ICON_SIZE, 0);
-        g_pcGfx->m_pImageMgr->LoadSurface(ICON_TEXTURE, false, piLike);
-        CDxSurface* pcIconSrc = g_pcGfx->m_pImageMgr->GetSurface(0, ICON_TEXTURE);
+        g_pcGfx->m_pcImageMgr->LoadPlainImage(ICON_TEXTURE, false, piLike);
+        CDxSurface* pcIconSrc = g_pcGfx->m_pcImageMgr->GetSurface(0, ICON_TEXTURE);
 #line 450
         AOA_ASSERT(pcIconSrc);
         SRect rcSrc(0, 0, ICON_COUNT * ICON_SIZE - 1, ICON_SIZE - 1);
@@ -409,7 +409,7 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx)
     }
     m_cShapeList.SetDropHeight((m_cShapeList.m_pcDropTable->m_iRowGap + ICON_SIZE) * ICON_COUNT);
     m_cShapeList.m_pcDropTable->SetColumnIndent(0, 0);
-    m_cShapeList.SetUnk119(true);
+    m_cShapeList.SetShowPicture(true);
     rcIcon = ms_psIconBlock->rcArea;
     rcIcon.SetWidth(ICON_SIZE);
     for (unsigned int uIcon = 0; uIcon < ICON_COUNT; uIcon++)
@@ -547,7 +547,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
             if (m_cTexts[i].psTexBlock)
                 ms_pcTexture->FreeUse(m_cTexts[i].psTexBlock->uId);
     }
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     CDxSurface* pcFontSurface = pcImageMgr->GetSurface(GetFontSurface(GetFont(g_pcGfx->GetTextMgr(), FONT_SURFACE)), NULL);
 #line 611
     AOA_ASSERT(pcFontSurface);
@@ -560,7 +560,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
     m_pcGraphBlock = ms_pcTexture->Alloc(m_rcGraph.GetWidth(), m_rcGraph.GetHeight(), 0);
 #line 621
     AOA_ASSERT(m_pcGraphBlock);
-    ms_pcTexture->m_pcSurface->BlendRect((RECT*)&m_pcGraphBlock->rcArea, 0xffffff00);
+    ms_pcTexture->m_pcSurface->BlendRect(&m_pcGraphBlock->rcArea, 0xffffff00);
     rcTex.SetPosSize(m_pcGraphBlock->rcArea.left, m_pcGraphBlock->rcArea.top, m_rcGraph.GetWidth(), m_rcGraph.GetHeight());
     m_cBlock.SetTex(m_iGraphBlock, &rcTex, TEXTURE_SIZE, TEXTURE_SIZE);
     m_cGraph.PackColor(&m_sGridColor);
@@ -579,7 +579,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
         CStr cText("100");
         CDxSurface* pcSurface = ms_pcTexture->m_pcSurface;
         g_pcGfx->GetTextMgr()->DrawString(&cText, pcSurface,
-            (RECT*)&psUpdateInfo->psTexBlock->rcArea, psUpdateInfo->m_iFont, 1);
+            &psUpdateInfo->psTexBlock->rcArea, psUpdateInfo->m_iFont, 1);
     }
     m_cShapeList.SetRect(&m_rcIcon);
     SetSize(ms_psSkinTextureBlock->cPixelSize.cx, ms_psSkinTextureBlock->cPixelSize.cy);
@@ -595,9 +595,9 @@ void CDxTgtWin::LoadSkin(const char* pcFile)
     CDxSurface* pcTgtSurface = ms_pcTexture->m_pcSurface;
 #line 654
     AOA_ASSERT(pcTgtSurface);
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     IDirectDrawSurface7* piLike = pcTgtSurface->m_cSurfaceList[0].piDxSurface;
-    DWORD uSkinImageID = pcImageMgr->LoadSurface(pcFile, false, piLike);
+    DWORD uSkinImageID = pcImageMgr->LoadPlainImage(pcFile, false, piLike);
 #line 658
     AOA_ASSERT(uSkinImageID);
     CDxSurface* pcSkinSurface = pcImageMgr->GetSurface(uSkinImageID, NULL);
@@ -701,10 +701,10 @@ void CDxTgtWin::UpdateGraph()
         return;
     m_dwGraphTime = dwNow + 350;
     m_cGraph.FillArea(0);
-    if (m_pcTarget && m_pcTarget->GetSystems()->FindByName("Shield"))
+    if (m_pcTarget && m_pcTarget->GetSceneObj()->FindByName("Shield"))
     {
         DWORD dwColor = m_cGraph.PackColor(g_cDispMgr.m_cInfos[m_pcTarget->m_iWindowMode].m_asColors[0].m_sColor.GetARGB());
-        int iMax = (int)m_pcTarget->GetSystems()->FindByName("Shield")->GetMax();
+        int iMax = (int)m_pcTarget->GetSceneObj()->FindByName("Shield")->GetMax();
         int iHeight = m_rcGraph.GetHeight() - 1;
         int iShields = m_pcTarget->GetShields();
         int iDamage = m_pcTarget->GetDamageLevel();
@@ -822,13 +822,13 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
     else
     {
-        if (!(m_cTexts[ceTextSystem].m_cText == m_pcTarget->GetSystems()->m_cTypeName))
+        if (!(m_cTexts[ceTextSystem].m_cText == m_pcTarget->GetSceneObj()->m_cTypeName))
         {
-            m_cTexts[ceTextSystem].m_cText = m_pcTarget->GetSystems()->m_cTypeName;
+            m_cTexts[ceTextSystem].m_cText = m_pcTarget->GetSceneObj()->m_cTypeName;
             m_cTexts[ceTextSystem].m_bDirty = true;
         }
     }
-    int iShape = m_pcTarget->m_iUnk1b4;
+    int iShape = m_pcTarget->m_iBlipType;
     if (m_iShape != iShape)
     {
         m_iShape = iShape;
@@ -922,7 +922,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     psText->SetText(cText);
 
     psText = &m_cTexts[ceTextDamage];
-    cText.Format("%d", (signed char)m_pcTarget->m_fUnk21c);
+    cText.Format("%d", (signed char)m_pcTarget->m_fECMShift);
     psText->SetText(cText);
 
     psText = &m_cTexts[ceTextBounty];

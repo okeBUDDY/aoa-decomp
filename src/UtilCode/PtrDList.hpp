@@ -85,7 +85,7 @@ public:
         m_pcParent->m_uNodeCount++;
         m_pcItem = pcItem;
         if (pdwNodeID)
-            m_dwUnk14 = *pdwNodeID;
+            m_dwNodeID = *pdwNodeID;
         m_bOwnsItem = true;
     }
     D* GetItem() { return m_pcItem; }
@@ -120,8 +120,8 @@ public:
         m_pcParent->m_uNodeCount--;
     }
 
-    virtual void SetNodeID(const ID& rdwNodeID) { m_dwUnk14 = rdwNodeID; }   // slot 1 0x441aa0
-    ID GetNodeID() const { return m_dwUnk14; }
+    virtual void SetNodeID(const ID& rdwNodeID) { m_dwNodeID = rdwNodeID; }   // slot 1 0x441aa0
+    ID GetNodeID() const { return m_dwNodeID; }
 
     // relink this node right after pcRefNode
     void MoveAfter(CPtrDNode* pcRefNode)
@@ -210,7 +210,7 @@ public:
     CPtrDNode* m_pcNext;            // +0x08
     CList*     m_pcParent;          // +0x0c
     D*         m_pcItem;            // +0x10
-    ID         m_dwUnk14;           // +0x14
+    ID         m_dwNodeID;          // +0x14
     bool       m_bOwnsItem;         // +0x18
 };
 
@@ -258,6 +258,12 @@ public:
 #line 351
         AOA_ASSERT(pcNode != NULL);
         return pcNode;
+    }
+    // the same as GetItemAt, by a call of GetNodeAt (placeholder name)
+    D* GetNodeItem(unsigned int uIndex)
+    {
+        CNode* pcNode = GetNodeAt(uIndex);
+        return pcNode ? pcNode->m_pcItem : NULL;
     }
     D* GetItemAt(unsigned int uIndex)
     {
@@ -328,6 +334,9 @@ public:
     }
     // a new item that the list owns
     CNode* AddNew() { return Add(new D, true); }
+    // Add or AddNew, returning the item (ShipSysBar.cpp's order shows that such members stood between)
+    D* AddItem() { return AddNew()->GetItem(); }
+    D* AddItem(D* pcItem) { return Add(pcItem, true)->GetItem(); }
     // delete every node (each node unlinks itself in its virtual dtor)
     void RemoveAll()
     {

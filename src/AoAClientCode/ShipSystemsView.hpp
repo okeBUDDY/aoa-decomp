@@ -4,21 +4,21 @@
 #ifndef SHIPSYSTEMSVIEW_HPP
 #define SHIPSYSTEMSVIEW_HPP
 
-#include "LinkedView.hpp"
+#include "ClassLinker.hpp"
 
-class CShipSystems;
+class CShipSystemManager;
 
-// A view on the systems of a ship; the slots IGenObjView names, with nothing
+// A view on the systems of a ship; what CShipSystemManager::UpdateView calls, with nothing
 // to do by default.
 // VTABLE: AOA_2_8_0 0x593d14
-class CShipSystemsView : public CLinkedView<CShipSystems>
+class CShipSystemsView : public CLinkedView<CShipSystemManager>
 {
 public:
-    virtual void OnData(CShipSystems* pcSystems) {}             // slot 6
-    virtual void OnItem(CShipSystems* pcSystems) {}             // slot 7
+    virtual void OnData(CShipSystemManager* pcSystems) {}             // slot 6
+    virtual void OnItem(CShipSystemManager* pcSystems) {}             // slot 7
     virtual void OnValue(int iValue) {}                         // slot 8
 
-    CShipSystems* GetLinkToBase() { return m_pcLinker ? (CShipSystems*)m_pcLinker->m_pcSelf : NULL; }
+    CShipSystemManager* GetLinkToBase() { return m_pcLinker ? (CShipSystemManager*)m_pcLinker->m_pcSelf : NULL; }
 };
 
 #endif

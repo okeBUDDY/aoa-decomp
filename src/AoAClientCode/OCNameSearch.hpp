@@ -9,14 +9,14 @@
 // sizeof 0xc. It listens to the squad manager, which
 // delivers the search results.
 // VTABLE: AOA_2_8_0 0x595abc
-class COCNameSearch : public IStationBase2
+class COCNameSearch : public ISquadListener
 {
 public:
     COCNameSearch();                                // 0x475270
     ~COCNameSearch();                               // 0x475280
 
-    virtual void SquadEvent6();                     // 0x475470
-    virtual void SquadEvent7();                     // 0x4752d0
+    virtual void OnPlayersFound();                     // 0x475470
+    virtual void OnSquadsFound();                     // 0x4752d0
 
     void Create(HINSTANCE hInstance, HWND hParent, int iArg);   // 0x475290
     void OnInitDialog(HWND hWnd);                   // 0x475670

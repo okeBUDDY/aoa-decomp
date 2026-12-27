@@ -25,17 +25,17 @@ public:
         float m_fInner;                 // +0x18 the angles of its cone, in degrees
         float m_fOuter;                 // +0x1c
     };
-    struct SUnk234
+    struct SFade
     {
         void Set(float f0, float f4, float f8, float fc)
         {
-            m_fUnk0 = f0;
-            m_fUnk4 = f4;
-            m_fUnk8 = f8;
-            m_fUnkc = fc;
+            m_fConstant = f0;
+            m_fLinear = f4;
+            m_fSquare = f8;
+            m_fFalloff = fc;
         }
 
-        float m_fUnk0, m_fUnk4, m_fUnk8, m_fUnkc;
+        float m_fConstant, m_fLinear, m_fSquare, m_fFalloff;
     };
 
     CGfxLight(const CStr& rcName = CStr(""), DWORD dwLightType = 0);   // 0x4fc4d0
@@ -47,7 +47,7 @@ public:
     DWORD   m_dwLightType;          // +0x204
     CRGB_f  m_cColor;               // +0x208
     SData   m_sData;                // +0x214
-    SUnk234 m_sUnk234;              // +0x234
+    SFade m_sFade;                  // +0x234
 };
 
 #endif

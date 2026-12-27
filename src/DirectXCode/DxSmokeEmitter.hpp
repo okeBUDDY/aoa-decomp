@@ -103,7 +103,7 @@ inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt)
 // One puff of smoke.
 struct SFxParticle                          // 0x4c bytes
 {
-    SFxParticle() { m_dwUnk48 = 0; }
+    SFxParticle() { m_dwShorten = 0; }
     CVector m_vPos;                         // +0x00
     CVector m_vDir;                         // +0x0c
     CVector m_vSpeed;                       // +0x18 of the emitter
@@ -112,7 +112,7 @@ struct SFxParticle                          // 0x4c bytes
     float   m_fSize;                        // +0x2c
     CVector m_vRight;                       // +0x30 of the view
     CVector m_vUp;                          // +0x3c
-    DWORD   m_dwUnk48;
+    DWORD   m_dwShorten;                    // +0x48 it stands too near to another
 };
 
 // a row of a matrix
@@ -210,9 +210,9 @@ public:
     }
 
     float   m_fStrength;                    // +0x000
-    CVector m_vUnk04;
-    CVector m_vUnk10;
-    CVector m_vUnk1c;
+    CVector m_vFalloff;
+    CVector m_vInner;
+    CVector m_vOuter;
     CVector m_vUnk28;
     CStr    m_cName;                        // +0x034
     DWORD   m_dwId;                         // +0x040
@@ -283,10 +283,10 @@ public:
     CStr          m_cName;                  // +0x004
     CStr          m_cGroup;                 // +0x010
     CStr          m_cTexture;               // +0x01c
-    bool          m_bUnk28;
-    bool          m_bUnk29;
+    bool          m_bFillGaps;
+    bool          m_bThinOut;
     bool          m_bPushed;                // +0x02a
-    bool          m_bUnk2b;
+    bool          m_bCentered;
     bool          m_bPlaced;                // +0x02c its group has a matrix
     int           m_iKind;                  // +0x030
     unsigned int  m_uThermal;               // +0x034 1 for the thermal view
@@ -296,7 +296,7 @@ public:
     DWORD         m_dwDuration;             // +0x1dc
     SGfxColor     m_sColor1;                // +0x1e0
     SGfxColor     m_sColor2;                // +0x1e4
-    float         m_fUnk1e8;
+    float         m_fRate;
     SFloatPair    m_sGrowth;                // +0x1ec of a particle's width and height, a second
     SFloatPair    m_sSize;                  // +0x1f4 at first
     DWORD         m_dwLifetime;             // +0x1fc of a particle
@@ -309,7 +309,7 @@ public:
     CFxKeys       m_cDrags;                 // +0x258
     CFxKeys       m_cFollows;               // +0x26c
     CVarArray<SFxColorKey> m_cColors;       // +0x280
-    CFxKeys       m_cUnk294;
+    CFxKeys       m_cTurns;
     CVector       m_vLastPos;               // +0x2a8
     DWORD         m_dwTexture;              // +0x2b4
     bool          m_bNewTexture;            // +0x2b8
@@ -317,7 +317,7 @@ public:
     CGfxList      m_cList;                  // +0x2c0
     DWORD         m_dwAge;                  // +0x328
     DWORD         m_dwLastTime;             // +0x32c
-    DWORD         m_dwUnk330;
+    DWORD         m_dwRest;
     DWORD         m_dwStart;                // +0x334
     int           m_iStartDelay;            // +0x338
     CVector       m_vBoxMin;                // +0x33c
@@ -325,18 +325,18 @@ public:
     CVector       m_vUnk354;
     CVector       m_vUnk360;
     CVarArray<SFxParticle> m_cParticles;    // +0x36c
-    DWORD         m_dwUnk380;
-    float         m_fUnk384;
+    DWORD         m_dwVertices;
+    float         m_fFadePart;
     float         m_fUnk388;
     DWORD         m_dwUnk38c;
     SFloatPair    m_sTexSize;               // +0x390 of a frame in the texture
     int           m_iTexColumns;            // +0x398
     int           m_iTexFrames;             // +0x39c
-    DWORD         m_dwUnk3a0;
+    DWORD         m_dwTexTime;
     bool          m_bDone;                  // +0x3a4
     bool          m_bSingle;                // +0x3a5
     bool          m_bUnk3a6;
-    bool          m_bUnk3a7;
+    bool          m_bAlongPath;
 };
 
 // The emitters of one running effect. They follow an item, if there is one.

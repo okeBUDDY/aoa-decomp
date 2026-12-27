@@ -97,7 +97,7 @@ public:
     virtual void OnMouse(SWinRef* pcRef, CGameWndMgr* pcMouse);                         // 0x513840
 
     void SetParts(CWinTable* pcDropTable, CWinTextBox* pcEditBox);               // 0x5131c0
-    void SetUnk119(bool bOn);                        // 0x5132e0
+    void SetShowPicture(bool bOn);                        // 0x5132e0
     void SetTextMargins(int iLeft, int iTop, int iRight, int iBottom);           // 0x513300
     void Select(int iRow, SWinTableCell* pcCell);    // 0x513350
     void SetRowHeight(int iHeight);                  // 0x513440
@@ -112,9 +112,9 @@ public:
     bool IsOpen() const { return m_pcDropTable ? m_pcDropTable->m_bVisible : false; }
 
     bool          m_bUnk118;         // +0x118
-    bool          m_bUnk119;         // +0x119 open below the edit box
-    bool          m_bUnk11a;         // +0x11a
-    bool          m_bUnk11b;         // +0x11b
+    bool          m_bShowPicture;         // +0x119 open below the edit box
+    bool          m_bShowEdit;         // +0x11a
+    bool          m_bShowBack;         // +0x11b
     SRect         m_sUnk11c;         // +0x11c
     int           m_iDropHeight;     // +0x12c
     CLinkIDList<SWinDropItem, unsigned int> m_cItems;     // +0x130

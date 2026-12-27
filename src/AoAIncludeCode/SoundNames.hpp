@@ -11,7 +11,6 @@ class CSoundNames
 {
 public:
     int  Find(CStr* pcName);                        // 0x4c4920 its index, or SOUND_UNKNOWN
-    // log text: "::GetNameByIndex"
     void GetNameByIndex(int iIndex, CStr* pcStr);   // 0x4c4960
 };
 

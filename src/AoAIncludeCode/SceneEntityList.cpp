@@ -11,62 +11,62 @@
 static CEntityListView* g_pcListView;
 DWORD g_adwUnused4[2];                      // 0x5e41f0 nothing in the exe refers to it (placeholder name)
 
-CEntityListView::CEntityListView()
-    : m_cLists(true)
-{
-#line 42
-    AOA_ASSERT(g_pcWorld);
-    g_pcWorld->AddView((CClassView*)this);
-}
-
 // FUNCTION: AOA_2_8_0 0x4c3a20
-// ?OnEvent1@CEntityListView@@UAEXPAVCGameShip@@@Z
-void CEntityListView::OnEvent1(CGameShip* pcShip)
+// ?OnObjectAllocated@CEntityListView@@UAEXPAVCGameShip@@@Z
+void CEntityListView::OnObjectAllocated(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3a50
-// ?OnEvent2@CEntityListView@@UAEXPAVCGameShip@@_N@Z
-void CEntityListView::OnEvent2(CGameShip* pcShip, bool bSelf)
+// ?OnSelfAdded@CEntityListView@@UAEXPAVCGameShip@@_N@Z
+void CEntityListView::OnSelfAdded(CGameShip* pcShip, bool bSelf)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
-void CEntityListView::OnEvent3(CGameShip* pcShip)
+void CEntityListView::OnObjectCreated(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
-void CEntityListView::OnEvent5(CGameShip* pcShip)
+void CEntityListView::OnObjectLoaded(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
-void CEntityListView::OnEvent4(CGameShip* pcShip, bool bSelf)
+void CEntityListView::OnPlayerLoaded(CGameShip* pcShip, bool bSelf)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3a80
-// ?OnEvent7@CEntityListView@@UAEXPAVCGameShip@@@Z
-void CEntityListView::OnEvent7(CGameShip* pcShip)
+// ?OnObjectRemoved@CEntityListView@@UAEXPAVCGameShip@@@Z
+void CEntityListView::OnObjectRemoved(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Remove(pcShip);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3ab0
-// ?OnEvent8@CEntityListView@@UAEXPAVCGameShip@@_N@Z
-void CEntityListView::OnEvent8(CGameShip* pcShip, bool bSelf)
+// ?OnSelfRemoved@CEntityListView@@UAEXPAVCGameShip@@_N@Z
+void CEntityListView::OnSelfRemoved(CGameShip* pcShip, bool bSelf)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Remove(pcShip);
+}
+
+CEntityListView::CEntityListView()
+    : m_cLists(true)
+{
+#line 42
+    AOA_ASSERT(g_pcWorld);
+    g_pcWorld->AddView(this);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x4c3ae0
@@ -76,12 +76,12 @@ void CEntityListView::OnEvent8(CGameShip* pcShip, bool bSelf)
 CEntityListView::~CEntityListView()
 {
     if (g_pcWorld)
-        g_pcWorld->RemoveView((CClassView*)this);
+        g_pcWorld->RemoveView(this);
 }
 
 // FUNCTION: AOA_2_8_0 0x4c3ba0
-// ?OnEvent14@CEntityListView@@UAEXXZ
-void CEntityListView::OnEvent14()
+// ?OnWorldGone@CEntityListView@@UAEXXZ
+void CEntityListView::OnWorldGone()
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->RemoveAll();
@@ -89,17 +89,17 @@ void CEntityListView::OnEvent14()
 }
 
 // TEMPLATE: AOA_2_8_0 0x4c4310
-// ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
+// ??0?$CLinkedView@VCAOAWorld@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x4c4340
-// ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
+// ?AddItem@?$CPtrDataList@V?$CLinkedView@VCAOAWorld@@@@@@QAEPAV?$CLinkedView@VCAOAWorld@@@@PAV2@ABK_N@Z
 // TEMPLATE: AOA_2_8_0 0x455d10
-// ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAV?$CClassLinker@VCAoAGame@@@@K@Z
+// ?SetLinker@?$CLinkedView@VCAOAWorld@@@@UAEXPAV?$CClassLinker@VCAOAWorld@@@@K@Z
 // SYNTHETIC: AOA_2_8_0 0x455e00
-// ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
+// ??_G?$CLinkedView@VCAOAWorld@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59552c
-// class CLinkedView<CAoAGame>
+// class CLinkedView<CAOAWorld>
 // TEMPLATE: AOA_2_8_0 0x40e380
-// ?Unlink@?$CLinkedView@VCAoAGame@@@@UAEXK@Z
+// ?Unlink@?$CLinkedView@VCAOAWorld@@@@UAEXK@Z
 // FUNCTION: AOA_2_8_0 0x4c3be0
 // ??0CSceneEntityList@@QAE@_N@Z
 CSceneEntityList::CSceneEntityList(bool bFill)
@@ -154,10 +154,10 @@ void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvA
 // ?IsWanted@CSceneEntityList@@QAE_NPAVCGameShip@@@Z
 bool CSceneEntityList::IsWanted(CGameShip* pcShip)
 {
-    if (pcShip == NULL || !pcShip->m_bUnk223)
+    if (pcShip == NULL || !pcShip->m_bActive)
         return false;
     bool bWanted = false;
-    switch (pcShip->m_iUnk1d8)
+    switch (pcShip->m_iTerrainType)
     {
     case 1:
         if (m_bType1)
@@ -167,13 +167,13 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip)
         break;
     case 0:
     case 3:
-        if (m_bSelfs && pcShip->m_bUnk1ec)
+        if (m_bSelfs && pcShip->m_bTerrain)
         {
             bWanted = true;
         }
         break;
     default:
-        if (m_bOthers && (pcShip->Unknown3() || !pcShip->m_bUnk1ec))
+        if (m_bOthers && (pcShip->IsPlayer() || !pcShip->m_bTerrain))
         {
             return true;
         }
@@ -191,7 +191,7 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip)
 void CSceneEntityList::Fill()
 {
     unsigned int i;
-    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
     {
         CGameShip* pcObj = g_pcWorld->GetShip(i);
         Update(pcObj);
@@ -200,7 +200,7 @@ void CSceneEntityList::Fill()
     {
         Update(pcShip);
     }
-    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
         CGameShip* pcSelf = &g_pcWorld->m_acSelf[i];
         Update(pcSelf);
@@ -220,7 +220,7 @@ void CSceneEntityList::Update(CGameShip* pcShip)
         unsigned int uIndex;
         SEntityEntry& rsEntry = AddItem(m_cItems.m_cEntries, &uIndex);
         rsEntry.m_pcShip = pcShip;
-        rsEntry.m_bUnk04 = true;
+        rsEntry.m_bActive = true;
         rsEntry.m_bUnk05 = true;
         m_cItems.m_cEntries.MoveItem(uIndex, m_cItems.m_iFirst + m_cItems.m_iShown);
     }
@@ -257,4 +257,4 @@ bool CSceneEntityList::Remove(CGameShip* pcShip)
 // TEMPLATE: AOA_2_8_0 0x4c4360
 // ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
 // TEMPLATE: AOA_2_8_0 0x455e50
-// ?Add@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@PAV?$CClassViewOf@VCAoAGame@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@VCAOAWorld@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@VCAOAWorld@@@@@@PAV?$CLinkedView@VCAOAWorld@@@@ABK_N@Z

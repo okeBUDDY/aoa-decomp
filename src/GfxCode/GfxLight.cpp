@@ -14,7 +14,7 @@ CGfxLight::CGfxLight(const CStr& rcName, DWORD dwLightType)
     SetType(ceTypeLight);
     m_sData.Reset();
     m_dwLightType = dwLightType;
-    m_sUnk234.Set(1.0f, 0, 0, 1.0f);
+    m_sFade.Set(1.0f, 0, 0, 1.0f);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x4fc590
@@ -33,10 +33,10 @@ CGfxLight& CGfxLight::operator=(const CGfxLight& rcOther)
     m_dwLightType = rcOther.m_dwLightType;
     m_cColor = rcOther.m_cColor;
     m_sData = rcOther.m_sData;
-    m_sUnk234.m_fUnk0 = rcOther.m_sUnk234.m_fUnk0;
-    m_sUnk234.m_fUnk4 = rcOther.m_sUnk234.m_fUnk4;
-    m_sUnk234.m_fUnk8 = rcOther.m_sUnk234.m_fUnk8;
-    m_sUnk234.m_fUnkc = rcOther.m_sUnk234.m_fUnkc;
+    m_sFade.m_fConstant = rcOther.m_sFade.m_fConstant;
+    m_sFade.m_fLinear = rcOther.m_sFade.m_fLinear;
+    m_sFade.m_fSquare = rcOther.m_sFade.m_fSquare;
+    m_sFade.m_fFalloff = rcOther.m_sFade.m_fFalloff;
     return *this;
 }
 

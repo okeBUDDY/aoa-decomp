@@ -141,13 +141,7 @@ public:
     // append uNum zeroed elements
     unsigned int AddNew(unsigned int uNum) { return Add(uNum, NULL); }
     // append one zeroed element; its index goes to *puIndex, if given
-    T& AddNewItem(unsigned int* puIndex)
-    {
-        unsigned int uIndex = Add(1, NULL);
-        if (puIndex)
-            *puIndex = uIndex;
-        return m_pacList[uIndex];
-    }
+    T& AddNewItem(unsigned int* puIndex);
     // append one element
     unsigned int Add(const T& rcItem) { return Add(1, &rcItem); }
 
@@ -275,9 +269,18 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)
     if (pacOld != NULL)
         delete [] pacOld;
 
-    m_uFree -= uNum;
-    m_uCount += uNum;
+    m_uFree = m_uFree - uNum;
+    m_uCount = m_uCount + uNum;
     return m_uCount - uNum;
+}
+
+template <class T>
+inline T& CVarArray<T>::AddNewItem(unsigned int* puIndex)
+{
+    unsigned int uIndex = Add(1, NULL);
+    if (puIndex)
+        *puIndex = uIndex;
+    return m_pacList[uIndex];
 }
 
 // A CVarArray that copies with memcpy from the start.

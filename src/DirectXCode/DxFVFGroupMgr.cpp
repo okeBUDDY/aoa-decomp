@@ -268,7 +268,7 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
         m_iGroup = pcCat->m_iGroup;
     }
     if (pcCat->m_dwTexture != 0)
-        g_pcGfx->GetImageMgr()->SetTexture(pcCat->m_dwTexture, 0, 0);
+        g_pcGfx->GetImageMgr()->SetCurrentTexture(pcCat->m_dwTexture, 0, 0);
 
     CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
     for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++)

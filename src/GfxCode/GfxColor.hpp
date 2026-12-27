@@ -41,7 +41,15 @@ struct SGfxColor
         m_ucBlue = ucBlue;
     }
     // multiplies every channel by fScale, at most 1 (0x49c790)
-    SGfxColor& Scale(float fScale);
+    SGfxColor& Scale(float fScale)
+    {
+        float fUsed = fScale > 1.0f ? 1.0f : fScale;
+        m_ucRed = (BYTE)(m_ucRed * fUsed + 0.5f);
+        m_ucGreen = (BYTE)(m_ucGreen * fUsed + 0.5f);
+        m_ucBlue = (BYTE)(m_ucBlue * fUsed + 0.5f);
+        m_ucAlpha = (BYTE)(m_ucAlpha * fUsed + 0.5f);
+        return *this;
+    }
     bool SameRGB(const SGfxColor& rsColor) const
     {
         return m_ucRed == rsColor.m_ucRed && m_ucGreen == rsColor.m_ucGreen && m_ucBlue == rsColor.m_ucBlue;

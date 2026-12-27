@@ -11,8 +11,8 @@
 // (inline in Str.hpp)
 
 // FUNCTION: AOA_2_8_0 0x50a250
-// ??0CGfx50a250@@QAE@XZ
-CGfx50a250::CGfx50a250()
+// ??0CGdiFont@@QAE@XZ
+CGdiFont::CGdiFont()
 {
     m_hFont = NULL;
     m_pcSurface = NULL;
@@ -32,8 +32,8 @@ CGfx50a250::CGfx50a250()
 }
 
 // FUNCTION: AOA_2_8_0 0x50a300
-// ??0CGfx50a250@@QAE@PBDHH@Z
-CGfx50a250::CGfx50a250(const char* pcName, int iSize, int iWidth)
+// ??0CGdiFont@@QAE@PBDHH@Z
+CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth)
 {
     m_hFont = NULL;
     m_pcSurface = NULL;
@@ -50,8 +50,8 @@ CGfx50a250::CGfx50a250(const char* pcName, int iSize, int iWidth)
 }
 
 // FUNCTION: AOA_2_8_0 0x50a400
-// ??1CGfx50a250@@QAE@XZ
-CGfx50a250::~CGfx50a250()
+// ??1CGdiFont@@QAE@XZ
+CGdiFont::~CGdiFont()
 {
     if (m_hFont)
         DeleteObject(m_hFont);
@@ -59,8 +59,8 @@ CGfx50a250::~CGfx50a250()
 }
 
 // FUNCTION: AOA_2_8_0 0x50a430
-// ?SetSurface@CGfx50a250@@QAEXPAVCDxSurface@@@Z
-void CGfx50a250::SetSurface(CDxSurface* pcSurface)
+// ?SetSurface@CGdiFont@@QAEXPAVCDxSurface@@@Z
+void CGdiFont::SetSurface(CDxSurface* pcSurface)
 {
 #line 53
     AOA_ASSERT(pcSurface);
@@ -70,8 +70,8 @@ void CGfx50a250::SetSurface(CDxSurface* pcSurface)
 }
 
 // FUNCTION: AOA_2_8_0 0x50a490
-// ?Free@CGfx50a250@@QAEXXZ
-void CGfx50a250::Free()
+// ?Free@CGdiFont@@QAEXXZ
+void CGdiFont::Free()
 {
     if (m_hFont)
         DeleteObject(m_hFont);
@@ -79,8 +79,8 @@ void CGfx50a250::Free()
 }
 
 // FUNCTION: AOA_2_8_0 0x50a4b0
-// ?Create@CGfx50a250@@QAEXABVCStr@@HH@Z
-void CGfx50a250::Create(const CStr& rcName, int iSize, int iWidth)
+// ?Create@CGdiFont@@QAEXABVCStr@@HH@Z
+void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth)
 {
     Free();
     m_cName = rcName;
@@ -147,10 +147,10 @@ void CGdiText::SetColor(unsigned long dwColor)
 }
 
 // FUNCTION: AOA_2_8_0 0x50ab70
-// ?GetHandle@CGfx50a250@@QAEPAUHFONT__@@XZ
+// ?GetHandle@CGdiFont@@QAEPAUHFONT__@@XZ
 // FUNCTION: AOA_2_8_0 0x50abb0
-// ??4CGfx50a250@@QAEAAV0@ABV0@@Z
-inline CGfx50a250& CGfx50a250::operator=(const CGfx50a250& rcFont)
+// ??4CGdiFont@@QAEAAV0@ABV0@@Z
+inline CGdiFont& CGdiFont::operator=(const CGdiFont& rcFont)
 {
     Free();
     m_iHeight = rcFont.m_iHeight;
@@ -171,8 +171,8 @@ inline CGfx50a250& CGfx50a250::operator=(const CGfx50a250& rcFont)
 }
 
 // FUNCTION: AOA_2_8_0 0x50a840
-// ?SetFont@CGdiText@@QAEXPAVCGfx50a250@@@Z
-void CGdiText::SetFont(CGfx50a250* pcFont)
+// ?SetFont@CGdiText@@QAEXPAVCGdiFont@@@Z
+void CGdiText::SetFont(CGdiFont* pcFont)
 {
     if (pcFont->m_bColorSet)
         SetColor(pcFont->m_dwColor);

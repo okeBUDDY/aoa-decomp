@@ -6,6 +6,7 @@
 
 #include "LinkList.hpp"
 #include "GfxObj.hpp"
+#include "DxSmokeEmitter.hpp"
 
 // A piece of debris (an assert has psDebrisElement->pcDxMesh).
 struct SDebrisElement
@@ -60,28 +61,13 @@ public:
     DWORD    m_dwDebris;            // +0x364 percent or number
     int      m_iSlowTime;           // +0x368 when the debris slows down
     float    m_fSlow;               // +0x36c and by how much
-    float    m_fUnk370;
+    float    m_fThickness;
     DWORD    m_dwLastTime;          // +0x374 of the last update
     EKind    m_eKind;               // +0x378
 };
 
 typedef CLinkIDNode<SDebrisElement, unsigned int>    CDebrisNode;
 typedef CLinkIDNode<CExplosion, unsigned int> CExplosionNode;
-
-// The effects of .sfx files.
-class CGfxSfx
-{
-public:
-    BYTE         m_abUnk00[0x34];
-    unsigned int m_uId;             // +0x34
-    void Attach(class CGfxItemBase* pcGfxItem);     // 0x545840 its emitters follow the item (placeholder name)
-};
-class CGfxSfxMgr
-{
-public:
-    CGfxSfx* Add(const char* szFile, const CVector* pvPos, unsigned int uId, const CVector* pvDir, const CVector* pvUp);     // 0x528590
-    void SetMatrix(unsigned int uId, const CMatrix* pcMatrix);    // 0x528820
-};
 
 class CDxObjMgr;
 

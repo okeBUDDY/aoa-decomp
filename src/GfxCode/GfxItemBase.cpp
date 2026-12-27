@@ -13,15 +13,15 @@ const float MIN_VIEW_COS = 0.62469506f;
 
 // FUNCTION: AOA_2_8_0 0x4f8c90
 // ??0CGfxHitTest@@QAE@XZ
-CGfxHitTest::CGfxHitTest() : m_bUnk02(false), m_cHits(true), m_cSkipIds(true)
+CGfxHitTest::CGfxHitTest() : m_bEllipsoid(false), m_cHitItemList(true), m_cSkipIds(true)
 {
-    m_dwUnk0c = 0;
-    m_bUnk10 = true;
+    m_dwKinds = 0;
+    m_bFirstOnly = true;
     m_bSpheres = false;
     m_bList = false;
     m_fMaxDist = 500.0f;
     m_fRadius = 0;
-    m_cHits.SetGrowBy(5);
+    m_cHitItemList.SetGrowBy(5);
 }
 
 // FUNCTION: AOA_2_8_0 0x4f8ce0
@@ -64,7 +64,7 @@ CGfxItemBase::CGfxItemBase() : m_cNode(CGfxKtx::ceNodeNone), m_iItemId(s_iNextId
     m_fMinSize = 5.0f;
     m_fMaxSize = 4096.0f;
     m_pcParent = NULL;
-    m_dwUnk14c = 0;
+    m_dwShield = 0;
 }
 
 // SYNTHETIC: AOA_2_8_0 0x4f8ea0
@@ -330,7 +330,7 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
     if (m_fDist != 0.0f)
     {
         m_fSize = m_fRadius + m_fRadius;
-        m_fSize = pView->m_fUnk98 / m_fDist * m_fSize;
+        m_fSize = pView->m_fViewDist / m_fDist * m_fSize;
         if (m_fSize > 4000.0f)
             m_fSize = 4000.0f;
         if (m_fSize < 10.0f)
@@ -375,7 +375,7 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SV
         ((CMatrix*)&pView->m_cFrame.m_vRight)->TransformBackAll(cPoints.m_pacList, cPoints.GetCount());
         float fCenterX = (float)pView->m_iCenterX;
         float fCenterY = (float)pView->m_iCenterY;
-        float fScale = pView->m_fUnk98;
+        float fScale = pView->m_fViewDist;
         CVector vPos = GetWorldPosRef() - *(CVector*)&pView->m_vPos;
         ((CFrame*)&pView->m_cFrame.m_vRight)->TransformBack(&vPos, false);
         if (vPos.z < pView->m_fNearZ)
@@ -440,8 +440,8 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir, float f
     {
         if (pcTest->m_bList && pcTest->m_bSpheres)
         {
-            SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.Add(1, NULL)];
-            psHit->m_pcItem = this;
+            SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.Add(1, NULL)];
+            psHit->pcGfxItem = this;
             psHit->m_fDist = fReach;
         }
         return true;
@@ -455,8 +455,8 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir, float f
         return false;
     if (pcTest->m_bList && pcTest->m_bSpheres)
     {
-        SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.Add(1, NULL)];
-        psHit->m_pcItem = this;
+        SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.Add(1, NULL)];
+        psHit->pcGfxItem = this;
         psHit->m_fDist = fAlong > 0.0f ? fAlong : 0.0f;
     }
     return true;

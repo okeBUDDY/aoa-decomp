@@ -11,7 +11,7 @@
 #include "Dx7Api.hpp"
 
 class CGameShip;
-class CGameSelf;
+class CPlayer;
 
 // The game tells it what threatens the own ship.
 // VTABLE: AOA_2_8_0 0x59f15c
@@ -25,12 +25,12 @@ public:
     // a ship came within warning range of the own ship
     virtual void OnShipInRange(CGameShip* pcShip) {}                    // slot 2
 
-    CGameSelf* m_pcSelf;                    // +0x04
+    CPlayer* m_pcSelf;                    // +0x04
 };
 
 // VTABLE: AOA_2_8_0 0x59f13c CWarningNotify
-// VTABLE: AOA_2_8_0 0x59f148 CDxTex
-class CDxCenterAim : public CDxTex, public CWarningNotify               // 0x2fc bytes
+// VTABLE: AOA_2_8_0 0x59f148 CDxTexView
+class CDxCenterAim : public CDxTexView, public CWarningNotify               // 0x2fc bytes
 {
 public:
     enum { MAX_WARNINGS = 4 };
@@ -62,7 +62,7 @@ public:
 
     CDxCenterAim();                                                     // 0x522b70
     // implicit dtor (0x522c70)
-    virtual void Unknown3();                                            // 0x523570 draws the sight again
+    virtual void OnRestore();                                           // 0x523570 draws the sight again
 
     void Setup(CDx3DSurface* pc3D);                                     // 0x522e00
     void Update();                                                      // 0x523660
@@ -74,7 +74,7 @@ public:
 
     CGfxList        m_cAimMesh;             // +0x060
     CGfxList        m_cLockMesh;            // +0x0c8
-    CDxTex          m_cLockTexView;         // +0x130
+    CDxTexView          m_cLockTexView;         // +0x130
     POINT           m_ptLock;               // +0x188 in the texture
     SRect           m_rcLock;               // +0x190 in the picture
     SWarning        m_asMissiles[MAX_WARNINGS]; // +0x1a0

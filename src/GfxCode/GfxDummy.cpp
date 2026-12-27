@@ -27,15 +27,15 @@ CGfxDummy::CGfxDummy(const CStr& rcName)
     : m_cStates(true)
 {
     SetType(ceTypeDummy);
-    m_dwUnk208 = 1;
-    m_dwUnk20c = 0;
+    m_dwKind = 1;
+    m_dwVariant = 0;
     memset(&m_sFlags, 0, sizeof(m_sFlags));
-    m_dwUnk214 = 0;
+    m_dwScale = 0;
     m_dwShape = ceShapeBox;
     m_sSrc.Set(0, 0, 0, 0);
     m_sColor.Set(0xff, 0xff, 0xff, 0xff);
     m_fUnk244 = 0;
-    m_dwUnk248 = (DWORD)-1;
+    m_dwPart = (DWORD)-1;
     m_cStageStates.SetSize(ceTSSCount);
     SetName(rcName);
 }
@@ -57,16 +57,16 @@ void CGfxDummy::Copy(const CGfxDummy& rcOther)
 // ?CopyData@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::CopyData(const CGfxDummy& rcOther)
 {
-    m_dwUnk208 = rcOther.m_dwUnk208;
-    m_dwUnk20c = rcOther.m_dwUnk20c;
+    m_dwKind = rcOther.m_dwKind;
+    m_dwVariant = rcOther.m_dwVariant;
     m_sFlags = rcOther.m_sFlags;
-    m_cUnk218 = rcOther.m_cUnk218;
-    m_cUnk224 = rcOther.m_cUnk224;
+    m_cObjName = rcOther.m_cObjName;
+    m_cImage = rcOther.m_cImage;
     m_sSrc = rcOther.m_sSrc;
     m_sColor = rcOther.m_sColor;
     m_fUnk244 = rcOther.m_fUnk244;
-    m_dwUnk248 = rcOther.m_dwUnk248;
-    m_dwUnk214 = rcOther.m_dwUnk214;
+    m_dwPart = rcOther.m_dwPart;
+    m_dwScale = rcOther.m_dwScale;
     m_dwShape = rcOther.m_dwShape;
     m_cStageStates = rcOther.m_cStageStates;
     m_cStates = rcOther.m_cStates;
@@ -79,15 +79,15 @@ void CGfxDummy::Write(CDataStream& rcStream)
     CGfxItemBase::Write(rcStream);
     rcStream.Write((uint32)GFXDUMMY_DATAID);
     rcStream.Write((uint32)GFXDUMMY_VERSION);
-    rcStream.Write((uint32)m_dwUnk208);
-    rcStream.Write((uint32)m_dwUnk20c);
+    rcStream.Write((uint32)m_dwKind);
+    rcStream.Write((uint32)m_dwVariant);
     rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
-    rcStream.Write(m_cUnk218);
-    rcStream.Write(m_cUnk224);
+    rcStream.Write(m_cObjName);
+    rcStream.Write(m_cImage);
     rcStream.Write(m_sSrc);
     rcStream.Write(m_sColor);
     rcStream.Write(m_fUnk244);
-    rcStream.Write((uint32)m_dwUnk248);
+    rcStream.Write((uint32)m_dwPart);
     uint32 uCount = m_cStageStates.GetCount();
     rcStream.Write(uCount);
     for (uint32 i = 0; i < uCount; i++)
@@ -101,7 +101,7 @@ void CGfxDummy::Write(CDataStream& rcStream)
     rcStream.Write(uCount);
     if (uCount)
         rcStream.WriteData(m_cStates.GetList(), m_cStates.GetCount() * sizeof(SDummyState));
-    rcStream.Write((uint32)m_dwUnk214);
+    rcStream.Write((uint32)m_dwScale);
 }
 
 // FUNCTION: AOA_2_8_0 0x50f4e0
@@ -127,18 +127,18 @@ void CGfxDummy::Read(CDataStream& rcStream)
     {
         uint32 uTemp;
         rcStream.Read(uTemp);
-        m_dwUnk208 = uTemp;
-        rcStream.Read((uint32&)m_dwUnk20c);
+        m_dwKind = uTemp;
+        rcStream.Read((uint32&)m_dwVariant);
         rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
     }
     if (uMinor >= 2)
     {
-        rcStream.Read(m_cUnk218);
-        rcStream.Read(m_cUnk224);
+        rcStream.Read(m_cObjName);
+        rcStream.Read(m_cImage);
         rcStream.Read(m_sSrc);
         rcStream.Read(m_sColor);
         rcStream.Read(m_fUnk244);
-        rcStream.Read(*(uint32*)&m_dwUnk248);
+        rcStream.Read(*(uint32*)&m_dwPart);
         uint32 uCount;
         rcStream.Read(uCount);
 #line 443
@@ -162,7 +162,7 @@ void CGfxDummy::Read(CDataStream& rcStream)
     {
         uint32 uTemp;
         rcStream.Read(uTemp);
-        m_dwUnk214 = uTemp;
+        m_dwScale = uTemp;
     }
 }
 
@@ -213,8 +213,8 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMax
             vTo = vStart + vDir * fMaxDist;
             if (m_cBox.CrossesLine(vTo, vFrom))
             {
-                SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
-                psHit->m_pcItem = this;
+                SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+                psHit->pcGfxItem = this;
                 psHit->m_fDist = vStart.GetDistanceSq(m_cNode.GetPos());
                 if (pcTest->m_bSpheres)
                     psHit->m_vPos = CVector(0, 0, 0);
@@ -245,12 +245,12 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMax
             }
             if (fDist >= 0.0f)
             {
-                SGfxHit* psHit = &pcTest->m_cHits.m_pacList[pcTest->m_cHits.AddNew(1)];
-                psHit->m_pcItem = this;
+                SGfxHit* psHit = &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1)];
+                psHit->pcGfxItem = this;
                 psHit->m_fDist = fDist * fDist;
                 if (pcTest->m_bSpheres)
                 {
-                    psHit->m_bUnk04 = true;
+                    psHit->m_bHasPoint = true;
                     SetHitPos(psHit, vHit);
                     SetHitNormal(psHit, vNormal);
                     GetWorldMatrix()->Transform(&psHit->m_vNormal);

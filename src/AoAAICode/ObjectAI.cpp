@@ -11,7 +11,7 @@
 #include "AIScript.hpp"
 
 extern CTimer* g_pcTime;                // 0x5e350c
-extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CAOAWorld* g_pcWorld;               // 0x5e34f4
 
 // FUNCTION: AOA_2_8_0 0x4e5260
 // ?Reset@SAIParams@@QAEXXZ
@@ -27,7 +27,7 @@ CObjectAI::CObjectAI()
     m_bUnk288 = false;
     m_pcNext = NULL;
     m_pcScript = NULL;
-    m_pcShip = NULL;
+    m_pcObjControlling = NULL;
     m_bRemove = false;
     m_bUnkdd = false;
     m_dwScanTime = 0;
@@ -40,7 +40,7 @@ CObjectAI::CObjectAI()
     m_dwUnkd4 = 0;
     m_dwUnkd8 = 0;
     m_iTargetDist = 0;
-    m_fUnk8c = g_pcWorld->m_fAIUnk8c / 100.0f;
+    m_fECMEffect = g_pcWorld->m_fECMEffectiveness / 100.0f;
     m_fScanWeight = g_pcWorld->m_fAIScanWeight;
     m_fFastSpeed = g_pcWorld->m_fAIFastSpeed;
     m_fFastFactor = g_pcWorld->m_fAIFastFactor;
@@ -53,14 +53,14 @@ CObjectAI::CObjectAI()
     m_bUnk289 = true;
     m_bOnTarget = false;
     m_pcSystem = NULL;
-    m_vUnka4.x = 0;
-    m_vUnka4.y = 0;
-    m_vUnka4.z = 0;
-    m_fUnkb0 = 0;
+    m_vHome.x = 0;
+    m_vHome.y = 0;
+    m_vHome.z = 0;
+    m_fHomeDist = 0;
     m_vWaypoint.x = 0;
     m_vWaypoint.y = 0;
     m_vWaypoint.z = 0;
-    m_fUnkc0 = 0;
+    m_fCruiseSpeed = 0;
     m_vGuess.x = 0;
     m_vGuess.y = 0;
     m_vGuess.z = 0;
@@ -99,7 +99,7 @@ CObjectAI::~CObjectAI()
 // ?DoTick@CObjectAI@@UAEXXZ
 void CObjectAI::DoTick()
 {
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return;
     UpdateTeam();
     if (m_pcTargeting)
@@ -107,13 +107,13 @@ void CObjectAI::DoTick()
     if (m_pcTarget)
     {
         // how well the target shows on the scanner
-        float fRatio = g_pcWorld->Blend4a9240(m_pcShip->m_sState.DistanceTo(&m_pcTarget->m_sState),
-            m_pcShip->GetUnk210(), m_pcTarget->GetUnk20c(), m_fScanWeight, -1.0f);
+        float fRatio = g_pcWorld->GetECMShift(m_pcObjControlling->m_sState.DistanceTo(&m_pcTarget->m_sState),
+            m_pcObjControlling->GetECCM(), m_pcTarget->GetECM(), m_fScanWeight, -1.0f);
         m_fECMRatio = fRatio;
         float fMax = m_fMaxAccuracy;
         m_fAccuracy = fMax;
         if (fRatio < 0)
-            m_fAccuracy = fRatio * m_fUnk8c + fMax;
+            m_fAccuracy = fRatio * m_fECMEffect + fMax;
         if (m_pcTarget->m_sState.m_fSpeed > m_fFastSpeed)
             m_fAccuracy *= m_fFastFactor * m_pcTarget->m_sState.m_fSpeed;
         if (m_fAccuracy < 0)
@@ -185,16 +185,16 @@ CTargetingAI* CObjectAI::Start()
         return m_pcTargeting;
     m_pcTargeting = new CTargetingAI;
     UpdateTeam();
-    if (m_pcShip)
-        m_pcTargeting->SetGfxObj(m_pcShip->m_pLabel);
+    if (m_pcObjControlling)
+        m_pcTargeting->SetGfxObj(m_pcObjControlling->m_pLabel);
     return m_pcTargeting;
 }
 
 // FUNCTION: AOA_2_8_0 0x4e59e0
-// ?SetObject@CObjectAI@@UAEXPAVCGameShip@@@Z
-void CObjectAI::SetObject(CGameShip* pcShip)
+// ?SetObjectControlling@CObjectAI@@UAEXPAVCGameShip@@@Z
+void CObjectAI::SetObjectControlling(CGameShip* pcShip)
 {
-    m_pcShip = pcShip;
+    m_pcObjControlling = pcShip;
     UpdateTeam();
 }
 
@@ -202,9 +202,9 @@ void CObjectAI::SetObject(CGameShip* pcShip)
 // ?UpdateTeam@CObjectAI@@UAE_NXZ
 bool CObjectAI::UpdateTeam()
 {
-    if (!m_pcShip || !m_pcShip->m_pTeam)
+    if (!m_pcObjControlling || !m_pcObjControlling->m_pTeam)
         return false;
-    DWORD dwTeam = m_pcShip->m_pTeam->m_dwTag;
+    DWORD dwTeam = m_pcObjControlling->m_pTeam->m_dwTag;
     if (dwTeam == m_dwTeam)
         return false;
     if (m_pcTargeting)
@@ -238,9 +238,9 @@ int CObjectAI::GetThreat(CGameShip* pcShip)
 {
     if (!pcShip)
         return 0;
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return 0;
-    int iThreat = pcShip->m_pTeam != m_pcShip->m_pTeam ? 50 : -50;
+    int iThreat = pcShip->m_pTeam != m_pcObjControlling->m_pTeam ? 50 : -50;
     float fWeight = 2.0f;
     if (!(pcShip->m_sState.m_dwControls & 0x40))
         fWeight = 1.0f;
@@ -259,16 +259,16 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
 {
     if (!psPoint)
         return;
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return;
-    SShipState& rsState = m_pcShip->m_sState;
+    SShipState& rsState = m_pcObjControlling->m_sState;
     float fDZ = psPoint->GetPosZ() - rsState.m_vPos.z;
     float fDY = psPoint->m_vPos.y - rsState.m_vPos.y;
     float fDX = psPoint->m_vPos.x - rsState.m_vPos.x;
     float fAhead = fDX * rsState.m_aafAxis[0][2] + fDY * rsState.m_aafAxis[1][2] + fDZ * rsState.m_aafAxis[2][2];
-    float fVZ = psPoint->m_vVelocity.z - rsState.m_vUnk054.z;
-    float fVY = psPoint->m_vVelocity.y - rsState.m_vUnk054.y;
-    float fVX = psPoint->m_vVelocity.x - rsState.m_vUnk054.x;
+    float fVZ = psPoint->m_vVelocity.z - rsState.m_vVelocity.z;
+    float fVY = psPoint->m_vVelocity.y - rsState.m_vVelocity.y;
+    float fVX = psPoint->m_vVelocity.x - rsState.m_vVelocity.x;
     float fTime = fAhead / (fSpeed -
                    ((fVX * rsState.m_aafAxis[0][2] + fVY * rsState.m_aafAxis[1][2]) + fVZ * rsState.m_aafAxis[2][2]));
     float fX = (((fVY * rsState.m_aafAxis[1][0] + fVZ * rsState.m_aafAxis[2][0]) + fVX * rsState.m_aafAxis[0][0]) * fTime +
@@ -283,9 +283,9 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
     if (fAhead < 0)
     {
         // behind the ship: turn round as fast as possible
-        if (rsState.m_dwUnk100 == 0)
+        if (rsState.m_dwPowerupType == 0)
         {
-            rsState.m_dwUnk100 = 1;
+            rsState.m_dwPowerupType = 1;
             rsState.StopRoll();
         }
         fX = -fX;
@@ -295,13 +295,13 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
     }
     else
     {
-        rsState.m_dwUnk100 = 0;
+        rsState.m_dwPowerupType = 0;
         if (fabs(fX * 0.002f) < fAim && fabs(fY * 0.002f) < fAim)
             m_bOnTarget = true;
         else
             m_bOnTarget = false;
     }
-    rsState.m_dwUnk104 = 0;
+    rsState.m_dwCollisionEnd = 0;
     fTurnX *= fRate;
     fTurnY *= fRate;
     if (fX < 0)
@@ -335,18 +335,18 @@ CGameShip* CObjectAI::AquireHostileTarget()
     }
     else
     {
-        fX = m_pcShip->m_sState.m_vPos.x;
-        fY = m_pcShip->m_sState.m_vPos.y;
-        fZ = m_pcShip->m_sState.m_vPos.z;
+        fX = m_pcObjControlling->m_sState.m_vPos.x;
+        fY = m_pcObjControlling->m_sState.m_vPos.y;
+        fZ = m_pcObjControlling->m_sState.m_vPos.z;
     }
     float fBest = m_sParams.m_fMaxAcquireRange2;
     m_pcTarget = NULL;
     m_iTargetDist = 0;
     int i;
-    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
         CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
-        if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget)
+        if (pcShip->m_bActive && pcShip->m_pTeam != m_pcObjControlling->m_pTeam && !pcShip->m_bChaseTarget)
         {
             float fDZ = pcShip->m_sState.m_vPos.z - fZ;
             float fDY = pcShip->m_sState.m_vPos.y - fY;
@@ -360,10 +360,10 @@ CGameShip* CObjectAI::AquireHostileTarget()
             }
         }
     }
-    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
     {
         CGameShip* pcShip = g_pcWorld->GetShip(i);
-        if (pcShip->m_bUnk223 && pcShip->m_pTeam != m_pcShip->m_pTeam && !pcShip->m_bChaseTarget && pcShip->m_bUnk2f4)
+        if (pcShip->m_bActive && pcShip->m_pTeam != m_pcObjControlling->m_pTeam && !pcShip->m_bChaseTarget && pcShip->m_bAITarget)
         {
             float fDZ = pcShip->m_sState.m_vPos.z - fZ;
             float fDY = pcShip->m_sState.m_vPos.y - fY;
@@ -393,35 +393,44 @@ bool CObjectAI::ProcessEvent(SAlliesTick* psEvent)
 // ?TickWaypoint@CObjectAI@@UAEXXZ
 void CObjectAI::TickWaypoint()
 {
-    float fX = m_pcShip->m_sState.m_vPos.x;
-    float fY = m_pcShip->m_sState.m_vPos.y;
-    float fZ = m_pcShip->m_sState.m_vPos.z;
+    float fX = m_pcObjControlling->m_sState.m_vPos.x;
+    float fY = m_pcObjControlling->m_sState.m_vPos.y;
+    float fZ = m_pcObjControlling->m_sState.m_vPos.z;
     if ((float)sqrt((fX - m_vWaypoint.x) * (fX - m_vWaypoint.x) + (fY - m_vWaypoint.y) * (fY - m_vWaypoint.y) +
         (fZ - m_vWaypoint.z) * (fZ - m_vWaypoint.z)) < m_fWaypointRange)
     {
         m_sParams.m_cInitialMode = MODE_IDLE;
-        m_pcShip->m_sState.m_dwControls &= ~1;
-        m_pcShip->m_sState.m_dwControls |= 0x80;
+        m_pcObjControlling->m_sState.m_dwControls &= ~1;
+        m_pcObjControlling->m_sState.m_dwControls |= 0x80;
     }
     SAimPoint sPoint;
     sPoint.m_vPos = m_vWaypoint;
     sPoint.m_vVelocity.x = 0;
     sPoint.m_vVelocity.y = 0;
     sPoint.m_vVelocity.z = 0;
-    TurnTo(&sPoint, 1.0f, m_fUnkc0 * 0.86f);
-    m_pcShip->m_sState.m_dwControls |= 2;
-    m_pcShip->m_sState.m_dwControls &= ~0x40;
-    m_pcShip->m_sState.m_sThrottle = (short)m_sParams.m_fWaypointSpeed;
-    m_pcShip->m_sState.m_dwControls |= 1;
+    TurnTo(&sPoint, 1.0f, m_fCruiseSpeed * 0.86f);
+    m_pcObjControlling->m_sState.m_dwControls |= 2;
+    m_pcObjControlling->m_sState.m_dwControls &= ~0x40;
+    m_pcObjControlling->m_sState.m_sThrottle = (short)m_sParams.m_fWaypointSpeed;
+    m_pcObjControlling->m_sState.m_dwControls |= 1;
+}
+
+inline void CObjectAI::DeletePilot()
+{
+    if (m_pcPilot)
+    {
+        delete m_pcPilot;
+        m_pcPilot = NULL;
+    }
 }
 
 // FUNCTION: AOA_2_8_0 0x4e61a0
 // ?TickIntercept@CObjectAI@@UAEXXZ
 void CObjectAI::TickIntercept()
 {
-    if (m_pcPilot && m_pcShip)
+    if (m_pcPilot && m_pcObjControlling)
     {
-        m_pcPilot->Update(m_pcShip);
+        m_pcPilot->Update(m_pcObjControlling);
         if (m_pcPilot->HasArrived(100.0f))
         {
             g_cLog.Printf("Intercept Achieved");
@@ -454,13 +463,13 @@ void CObjectAI::TickWait()
 // ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGameShip@@@Z
 float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip)
 {
-    if (!m_pcShip)
+    if (!m_pcObjControlling)
         return 0.0f;
-    if (!m_pcShip->m_pLabel)
+    if (!m_pcObjControlling->m_pLabel)
         return 0.0f;
     if (!pcShip)
         return 0.0f;
-    return GetPredictorAngleCos((CGfxItemBase*)m_pcShip->m_pLabel, (CGfxItemBase*)pcShip->m_pLabel);
+    return GetPredictorAngleCos(m_pcObjControlling->m_pLabel, pcShip->m_pLabel);
 }
 
 // The dot product with the first vector passed by value (placeholder name)

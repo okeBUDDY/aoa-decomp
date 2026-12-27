@@ -11,16 +11,16 @@ struct SJoyDevice
     SJoyDevice()
     {
         memset(&m_sInstance, 0, sizeof(m_sInstance));
-        m_piDevice = NULL;
+        piDxInputDevice = NULL;
         m_bPolled = true;
     }
     ~SJoyDevice()
     {
-        if (m_piDevice)
-            m_piDevice->Release();
+        if (piDxInputDevice)
+            piDxInputDevice->Release();
     }
 
-    IDirectInputDevice7* m_piDevice;    // +0x000
+    IDirectInputDevice7* piDxInputDevice;    // +0x000
     DIDEVICEINSTANCE     m_sInstance;   // +0x004
     DIDEVCAPS            m_sCaps;       // +0x248
     bool                 m_bPolled;     // +0x274 has to be polled before it is read
@@ -28,20 +28,20 @@ struct SJoyDevice
 
 typedef CLinkIDNode<SJoyDevice, unsigned int> CJoyDeviceNode;
 
-// CJoystick::m_dwOptions
+// CInputDx::m_dwOptions
 #define JOY_READY           0x01        // a joystick was found and set up
 #define JOY_INVERT_X        2           // bit numbers from here on
 #define JOY_INVERT_Y        3
 #define JOY_INVERT_THROTTLE 4
 #define JOY_INVERT_Z        5
 
-// The joystick device (0x607c50). SJoyState is in KeyMgr.hpp. Its messages call
-// it DxJoystickInput and, in SetRange, CInputDx.
-class CJoystick
+// The joystick device (0x607c50). SJoyState is in KeyMgr.hpp. The class name
+// is the one in SetRange; other messages say DxJoystickInput.
+class CInputDx
 {
 public:
-    CJoystick();                      // 0x565690
-    ~CJoystick();                     // 0x565740
+    CInputDx();                      // 0x565690
+    ~CInputDx();                     // 0x565740
     void Enable();                    // 0x565830 start reading in Poll
     void SetWindow(HWND hWnd, HINSTANCE hInstance);     // 0x565840 empty (placeholder name)
     // find the joysticks and use the one picked; true when there is one
@@ -55,7 +55,7 @@ public:
     IDirectInputDevice7* GetDevice() const
     {
         if (m_pcDevice)
-            return m_pcDevice->m_pcItem->m_piDevice;
+            return m_pcDevice->m_pcItem->piDxInputDevice;
         return NULL;
     }
     bool HasOption(int iBit) const { return (m_dwOptions >> iBit) & 1; }

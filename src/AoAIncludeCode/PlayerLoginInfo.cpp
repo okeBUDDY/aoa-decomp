@@ -47,10 +47,10 @@ CPlayerLoginInfo g_cLoginInfo;
 // ??0CPlayerLoginInfo@@QAE@XZ
 CPlayerLoginInfo::CPlayerLoginInfo()
 {
-    m_cRecords.SetSimpleCopy(true);
-    m_cRecords.SetGrowBy(16);
-    m_cRecords8.SetSimpleCopy(true);
-    m_cRecords8.SetGrowBy(10);
+    m_cPlayerMarks.SetSimpleCopy(true);
+    m_cPlayerMarks.SetGrowBy(16);
+    m_cNotifies.SetSimpleCopy(true);
+    m_cNotifies.SetGrowBy(10);
     Reset();
 }
 
@@ -61,26 +61,26 @@ void CPlayerLoginInfo::Reset()
     m_uVersionMajor = 0;
     m_uVersionMinor = 0;
     m_uVersionBuild = 0;
-    m_bD4 = false;
-    m_bD5 = false;
+    m_bNewLogin = false;
+    m_bNewVersion = false;
     m_cName.Empty();
     m_cPassword.Empty();
     m_cLogin.Empty();
     m_cStr50.Empty();
     m_cStr5c.Empty();
     m_cStr68.Empty();
-    m_cStr8c.Set("Ym Khtat");
+    m_cVessel.Set("Ym Khtat");
     memset(&m_sFlags, 0, sizeof(m_sFlags));
     m_sFlags.m_bFlag0 = 1;
     m_sFlags.m_bFlag1 = 1;
-    m_sFlags.m_bFlag3 = 1;
-    m_sFlags.m_bFlag4 = 1;
-    m_sFlags.m_bFlag5 = 1;
+    m_sFlags.m_bMusic = 1;
+    m_sFlags.m_bBillboarding = 1;
+    m_sFlags.m_bNebulae = 1;
     m_sFlags.m_bSound = 1;
     m_sFlags.m_bSavePassword = 1;
     m_sFlags.m_bGraphicsMode = 1;
-    m_sFlags.m_bFlag13 = 1;
-    m_uB8 = 0;
+    m_sFlags.m_bJoystick = 1;
+    m_uReticle = 0;
     m_cResolution.Set("1024x768");
     m_cDevice.Set("Primary");
     m_i18 = 0;
@@ -88,17 +88,17 @@ void CPlayerLoginInfo::Reset()
     m_i20 = 0;
     m_i24 = 0;
     m_iId = -1;
-    m_cRecords.Remove(-1, -1);
-    m_f28 = 0.5f;
-    m_fB4 = 0.5f;
-    m_cRecords8.Remove(-1, -1);
+    m_cPlayerMarks.Remove(-1, -1);
+    m_fGamma = 0.5f;
+    m_fJoyCurve = 0.5f;
+    m_cNotifies.Remove(-1, -1);
 }
 
 // FUNCTION: AOA_2_8_0 0x47b100
 // ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition)
 {
-    m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)].m_dwState = eDisposition;
+    m_cPlayerMarks.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)].m_dwDisp = eDisposition;
     g_cLog.Printf("(CPlayerLoginInfo::StorePlayerDisp) uPlayerGlobalUniqueID(%d), Disposition(%s)",
                   uPlayerGlobalUniqueID, g_cDispMgr.m_cInfos.m_pacList[eDisposition].m_acKey);
 }
@@ -108,19 +108,19 @@ void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDispositi
 void CPlayerLoginInfo::StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipType)
 {
     int lIndex = FindOrAddRecord(uPlayerGlobalUniqueID);
-    m_cRecords.m_pacList[lIndex].m_dwUnk08 = eBlipType;
+    m_cPlayerMarks.m_pacList[lIndex].m_dwBlipType = eBlipType;
     g_cLog.Printf("(CPlayerLoginInfo::StorePlayerBlipType) uPlayerGlobalUniqueID(%d), EBlipType(%d)",
                   uPlayerGlobalUniqueID, eBlipType);
 }
 
 // FUNCTION: AOA_2_8_0 0x47b230
-// ?SetPlayerState@CPlayerLoginInfo@@QAEXHH@Z
-void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
+// ?SetNotify@CPlayerLoginInfo@@QAEXHH@Z
+void CPlayerLoginInfo::SetNotify(int iId, int iState)
 {
     int lIndex = -1;
-    for (int i = 0; i < (int)m_cRecords8.m_uCount; i++)
+    for (int i = 0; i < (int)m_cNotifies.m_uCount; i++)
     {
-        if (m_cRecords8.m_pacList[i].m_dwA == (DWORD)iId)
+        if (m_cNotifies.m_pacList[i].m_dwId == (DWORD)iId)
         {
             lIndex = i;
             break;
@@ -128,28 +128,28 @@ void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
     }
     if (lIndex < 0)
     {
-        lIndex = m_cRecords8.AddNew(1);
-        m_cRecords8[lIndex].m_dwA = iId;
+        lIndex = m_cNotifies.AddNew(1);
+        m_cNotifies[lIndex].m_dwId = iId;
 #line 118
         AOA_ASSERT(lIndex >= 0);
     }
-    m_cRecords8[lIndex].m_dwB = iState;
+    m_cNotifies[lIndex].m_dwNotify = iState;
 }
 
 // FUNCTION: AOA_2_8_0 0x47b2c0
-// ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z
-DWORD CPlayerLoginInfo::GetPlayerState(int iId)
+// ?GetPlayerDisp@CPlayerLoginInfo@@QAEKH@Z
+DWORD CPlayerLoginInfo::GetPlayerDisp(int iId)
 {
     int i = FindRecord(iId);
-    return i >= 0 ? m_cRecords.m_pacList[i].m_dwState : 0;
+    return i >= 0 ? m_cPlayerMarks.m_pacList[i].m_dwDisp : 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x47b320
-// ?GetPlayerUnk08@CPlayerLoginInfo@@QAEKH@Z
-DWORD CPlayerLoginInfo::GetPlayerUnk08(int iId)
+// ?GetPlayerBlipType@CPlayerLoginInfo@@QAEKH@Z
+DWORD CPlayerLoginInfo::GetPlayerBlipType(int iId)
 {
     int i = FindRecord(iId);
-    return i >= 0 ? m_cRecords.m_pacList[i].m_dwUnk08 : 0;
+    return i >= 0 ? m_cPlayerMarks.m_pacList[i].m_dwBlipType : 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x47b380
@@ -168,25 +168,25 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream)
     rcStream.Write(m_cStr5c);
     rcStream.Write(m_cStr68);
     rcStream.WriteData(&m_sFlags, sizeof(m_sFlags));
-    rcStream.Write(m_cStr8c);
+    rcStream.Write(m_cVessel);
     rcStream.Write(m_cDevice);
     rcStream.Write(m_cResolution);
     rcStream.Write((uint32)m_i18);
     rcStream.Write(m_u1c);
     rcStream.Write((uint32)m_i20);
     rcStream.Write((uint32)m_i24);
-    rcStream.Write(m_f28);
-    uint32 uCount = m_cRecords.GetCount();
+    rcStream.Write(m_fGamma);
+    uint32 uCount = m_cPlayerMarks.GetCount();
     rcStream.Write(uCount);
     if (uCount)
-        rcStream.WriteData(m_cRecords.GetList(), m_cRecords.GetCount() * sizeof(SLoginRecord64));
-    uCount = m_cRecords8.GetCount();
+        rcStream.WriteData(m_cPlayerMarks.GetList(), m_cPlayerMarks.GetCount() * sizeof(SPlayerMark));
+    uCount = m_cNotifies.GetCount();
     rcStream.Write(uCount);
     if (uCount)
-        rcStream.WriteData(m_cRecords8.GetList(), m_cRecords8.GetCount() * sizeof(SLoginRecord8));
+        rcStream.WriteData(m_cNotifies.GetList(), m_cNotifies.GetCount() * sizeof(SNotifySetting));
     rcStream.Write(m_cStr98);
-    rcStream.Write(m_fB4);
-    rcStream.Write(m_uB8);
+    rcStream.Write(m_fJoyCurve);
+    rcStream.Write(m_uReticle);
 }
 
 // FUNCTION: AOA_2_8_0 0x47b7b0
@@ -221,7 +221,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     m_sFlags.m_bFlag2 = 0;
 
     if ((uVer & 0xffff) >= 2)
-        rcStream.Read(m_cStr8c);
+        rcStream.Read(m_cVessel);
     if ((uVer & 0xffff) >= 3)
     {
         rcStream.Read(m_cDevice);
@@ -229,7 +229,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
     }
     else
     {
-        m_sFlags.m_bFlag4 = 0;
+        m_sFlags.m_bBillboarding = 0;
         m_sFlags.m_bSavePassword = 0;
         m_sFlags.m_bOffline = 0;
     }
@@ -245,62 +245,57 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
         m_i24 = uValue;
     }
     if ((uVer & 0xffff) >= 5)
-        rcStream.Read(m_f28);
+        rcStream.Read(m_fGamma);
     if ((uVer & 0xffff) < 6)
-        m_sFlags.m_bFlag10 = 0;
+        m_sFlags.m_bSimpleSafeZone = 0;
 
-    m_cRecords.Empty();
+    m_cPlayerMarks.Empty();
     if ((uVer & 0xffff) >= 7)
     {
         uint32 uValue = 0;
         rcStream.Read(uValue);
         if (uValue)
         {
-            m_cRecords.SetSize(uValue);
-            rcStream.ReadData(m_cRecords.GetList(), m_cRecords.GetCount() * sizeof(SLoginRecord64));
+            m_cPlayerMarks.SetSize(uValue);
+            rcStream.ReadData(m_cPlayerMarks.GetList(), m_cPlayerMarks.GetCount() * sizeof(SPlayerMark));
         }
     }
-    m_cRecords8.Empty();
+    m_cNotifies.Empty();
     if ((uVer & 0xffff) >= 8)
     {
         uint32 uValue = 0;
         rcStream.Read(uValue);
         if (uValue)
         {
-            m_cRecords8.SetSize(uValue);
-            rcStream.ReadData(m_cRecords8.GetList(), m_cRecords8.GetCount() * sizeof(SLoginRecord8));
+            m_cNotifies.SetSize(uValue);
+            rcStream.ReadData(m_cNotifies.GetList(), m_cNotifies.GetCount() * sizeof(SNotifySetting));
         }
     }
     if ((uVer & 0xffff) >= 9)
         rcStream.Read(m_cStr98);
     if ((uVer & 0xffff) <= 10)
     {
-        m_sFlags.m_bFlag11 = 0;
-        m_sFlags.m_bFlag12 = 0;
-        m_sFlags.m_bFlag13 = 1;
-        m_sFlags.m_bFlag14 = 0;
+        m_sFlags.m_bMouseFlight = 0;
+        m_sFlags.m_bInvertY = 0;
+        m_sFlags.m_bJoystick = 1;
+        m_sFlags.m_bJoyThrottleTrim = 0;
     }
     if ((uVer & 0xffff) >= 11)
-        rcStream.Read(m_fB4);
+        rcStream.Read(m_fJoyCurve);
     else
-        m_fB4 = 0.5f;
+        m_fJoyCurve = 0.5f;
     if ((uVer & 0xffff) >= 13)
-        rcStream.Read(m_uB8);
+        rcStream.Read(m_uReticle);
     else
-        m_uB8 = 0;
+        m_uReticle = 0;
     m_sFlags.m_bNewAccount = 0;
     return true;
 }
 
 // The out-of-line Add copy for the 64-byte records.
 // TEMPLATE: AOA_2_8_0 0x47bec0
-// ?Add@?$CVarArray@USLoginRecord64@@@@QAEIIPBUSLoginRecord64@@@Z
+// ?Add@?$CVarArray@USPlayerMark@@@@QAEIIPBUSPlayerMark@@@Z
 
 // CVarArray<8-byte POD>::Remove, folded by the linker with every other 8-byte instance.
 // TEMPLATE: AOA_2_8_0 0x545fb0
-// ?Remove@?$CVarArray@USLoginRecord8@@@@QAEXJJ@Z
-
-// Out-of-line copies of inline and template code that the linker kept
-// from this obj (or from an earlier obj with the same code):
-// TEMPLATE: AOA_2_8_0 0x502480
-// ?Remove@?$CVarArray@USLoginRecord64@@@@QAEXJJ@Z
+// ?Remove@?$CVarArray@USNotifySetting@@@@QAEXJJ@Z

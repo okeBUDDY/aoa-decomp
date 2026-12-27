@@ -104,7 +104,7 @@ struct SWinTableCol
     SWinColor     m_sHoverColor;     // +0x21
     bool          m_bVisible;        // +0x25
     bool          m_bHover;          // +0x26 cells light up under the cursor
-    unsigned long m_dwUnk28;         // +0x28 passed on to the owner's draw
+    unsigned long m_dwData;         // +0x28 passed on to the owner's draw
 };
 
 struct SWinPoint
@@ -125,7 +125,7 @@ struct SWinTableImage
     unsigned long m_dwImage;         // +0x04
     SRect         m_sSource;         // +0x08
     SRect         m_sDrawn;          // +0x18 on screen
-    SWinPoint     m_sUnk28;          // +0x28
+    SWinPoint     m_sTexSize;          // +0x28
 };
 
 struct SWinTableCell
@@ -167,7 +167,7 @@ struct SWinTableDraw
     SWinTableCell* m_pcCell;         // +0x00
     unsigned long m_dwData;          // +0x04
     SWinColor*    m_psColor;         // +0x08
-    unsigned long m_dwUnk0c;         // +0x0c the column's m_dwUnk28
+    unsigned long m_dwColData;         // +0x0c the column's m_dwData
     SRect         m_sScreen;         // +0x10
     int           m_iRow;            // +0x20
     int           m_iCol;            // +0x24
@@ -237,7 +237,7 @@ public:
     void SetCell(int iRow, unsigned int uCol, const char* pcText, unsigned long dwData,
         SWinColor* psColor);                         // 0x517340
     void SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage, SRect* psSource,
-        SWinPoint* psUnk);                           // 0x517490
+        SWinPoint* psTexSize);                           // 0x517490
     void SetRowGap(int iGap) { m_iRowGap = iGap; }
     void RemoveRow(int iRow);                        // 0x517550
     SWinTableCell* FindCell(int iRow, int iCol);     // 0x5175f0

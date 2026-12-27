@@ -18,7 +18,7 @@
 #include "FlagPlace.hpp"
 #include "Params.hpp"
 #include "ResMgr.hpp"
-#include "TunedSystemData.hpp"
+#include "MissileSystemData.hpp"
 #line 23 "Z:\\Src\\AoAIncludeCode\\Collisions.cpp"
 
 extern CTimer* g_pcTime;           // 0x5e350c
@@ -45,13 +45,13 @@ void CCollisions::OnObjectCreated(CGameShip* pcObject)
 {
     if (m_lFlagTime == 0)
         g_pcWorld->GetParams()->GetValue("FLAGDISABLEDFOR", &m_lFlagTime);
-    CGameShip* pcShip = (CGameShip*)pcObject;
+    CGameShip* pcShip = pcObject;
     if (Find(m_cObjects, pcShip))
         return;
     if (Find(m_cMissiles, pcShip))
         return;
     CPtrDNode<SCollisionObj>* pcNode;
-    if (pcShip->m_bUnk1ed)
+    if (pcShip->m_bMissile)
         pcNode = m_cMissiles.Add(new SCollisionObj(pcShip), true);
     else
         pcNode = m_cObjects.Add(new SCollisionObj(pcShip), true);
@@ -74,8 +74,6 @@ void CCollisions::OnObjectGone(CGameShip* pcShip)
 }
 
 #define MAX_COLLISION_DIST  40000.0f    // other ships farther away are left out
-#define SHIPSYS_SHIELD      4
-#define SHIPSYS_WARHEAD     0xf         // CTunedShipSystem
 #define LINK_ITEM_SYSTEM    0x51870004  // from a model item to its system
 #define LINK_SYSTEM_ITEM    0x51870005  // and back
 
@@ -93,41 +91,41 @@ void CCollisions::Update()
     if (m_cObjects.GetCount() == 0)
         return;
     UpdateMissiles();
-    if (g_pcWorld->m_bUnkddb00)
+    if (g_pcWorld->m_bServer)
         return;
-    CGameSelf* pcSelf = g_pcWorld->GetSelf();
+    CPlayer* pcSelf = g_pcWorld->GetSelf();
     for (CPtrDNode<SCollisionObj>* pcNode = m_cObjects.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
         CGameShip* pcObj = pcNode->GetItem()->m_pcObj;
         bool bSelf = pcObj == pcSelf;
-        if (!pcObj->Unknown3())
+        if (!pcObj->IsPlayer())
             continue;
-        if (bSelf && pcObj->m_bUnk222)
+        if (bSelf && pcObj->m_bClipping)
             continue;
-        CGfxObj* pcGfx = (CGfxObj*)pcObj->m_pLabel;
+        CGfxObj* pcGfx = pcObj->m_pLabel;
         if (!pcGfx)
             continue;
         if (!bSelf)
         {
             if (pcGfx->m_fDist > MAX_COLLISION_DIST)
                 continue;
-            g_pcWorld->Update4a5bc0((CGameSelf*)pcObj);
+            g_pcWorld->ProcessZones((CPlayer*)pcObj);
         }
         if (pcObj->IsChaseTarget() || pcObj->m_bInSafeZone)
             continue;
         for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode(); pcNode2; pcNode2 = pcNode2->GetNext())
         {
             CGameShip* pcOther = pcNode2->GetItem()->m_pcObj;
-            CGfxObj* pcOtherGfx = (CGfxObj*)pcOther->m_pLabel;
+            CGfxObj* pcOtherGfx = pcOther->m_pLabel;
             if (!pcOtherGfx || !pcOtherGfx->m_bViewed || !pcOtherGfx->IsDrawn())
                 continue;
-            if (pcOther == pcObj || pcOther == pcSelf || !pcOther->IsUnk2d9() || !pcOther->IsUnk2d5())
+            if (pcOther == pcObj || pcOther == pcSelf || !pcOther->IsSolid() || !pcOther->IsEnabled())
                 continue;
             float fDist = pcOtherGfx->GetPos().GetDistance(pcGfx->GetPos());
             float fBoth = pcGfx->GetRadius() + pcOtherGfx->GetRadius();
             if (fDist >= fBoth)
                 continue;
-            switch (pcOther->m_iUnk1d8)
+            switch (pcOther->m_iTerrainType)
             {
             case 6:
                 if (bSelf)
@@ -152,7 +150,7 @@ void CCollisions::Update()
             default:
                 if (pcOther->GetOwner() == pcObj)
                     break;
-                CObjectSystems* pcSystems = pcOther->m_pcSystems;
+                CSceneObj* pcSystems = pcOther->m_pcSceneObj;
                 if (pcSystems->m_iObjClass == OBJCLASS_UNK5002)
                 {
                     const CVector& rvPos = pcGfx->GetWorldPosRef();
@@ -162,10 +160,10 @@ void CCollisions::Update()
                     vPos.z = rvPos.z;
                     float fRadius = pcGfx->m_fRadius;
                     CGfxHitTest cTest;
-                    cTest.SetUnk0c1(true);
-                    cTest.SetUnk0c0(false);
+                    cTest.SetDummies(true);
+                    cTest.SetMeshes(false);
                     cTest.m_bSpheres = true;
-                    for (CShipSystem* pcSystem = pcSystems->Get(SHIPSYS_SHIELD); pcSystem; pcSystem = pcSystems->GetNext())
+                    for (CShipSystem* pcSystem = pcSystems->Get(ceSystemShield); pcSystem; pcSystem = pcSystems->GetNext())
                     {
                         CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->FindLink(LINK_SYSTEM_ITEM);
                         if (pcItem && pcSystem->m_fLevel > 0.0f)
@@ -178,8 +176,8 @@ void CCollisions::Update()
                             MoveBack(vPos, vDir * fBack);
                             if (pcItem->HitTest(vPos, vDir, fBack + fRadius, &cTest))
                             {
-                                if (cTest.m_cHits[0].m_bUnk04)
-                                    DoShieldReflection(pcObj, pcOther, (CVector*)&cTest.m_cHits[0].m_vNormal);
+                                if (cTest.m_cHitItemList[0].m_bHasPoint)
+                                    DoShieldReflection(pcObj, pcOther, (CVector*)&cTest.m_cHitItemList[0].m_vNormal);
                                 return;
                             }
                         }
@@ -213,7 +211,7 @@ static inline float NormalizeVec(CVector& rvVec)
 // ?UpdateMissiles@CCollisions@@QAEXXZ
 void CCollisions::UpdateMissiles()
 {
-    if (g_pcWorld->IsUnkddb00())
+    if (g_pcWorld->IsServer())
         return;
     for (CPtrDNode<SCollisionObj>* pcNode = m_cMissiles.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
     {
@@ -221,7 +219,7 @@ void CCollisions::UpdateMissiles()
         CGameShip* pcMissile = psMissile->m_pcObj;
         if (!pcMissile || pcMissile->m_bDead)
             continue;
-        CGfxObj* pcGfx = (CGfxObj*)pcMissile->m_pLabel;
+        CGfxObj* pcGfx = pcMissile->m_pLabel;
         if (!pcGfx)
             continue;
         CMissileAI* pcAI = (CMissileAI*)pcMissile->m_pcAI;
@@ -236,14 +234,14 @@ void CCollisions::UpdateMissiles()
             for (CPtrDNode<SCollisionObj>* pcNode2 = m_cObjects.GetFirstNode(); pcNode2; pcNode2 = pcNode2->GetNext())
             {
                 CGameShip* pcObj = pcNode2->GetItem()->m_pcObj;
-                if (!pcObj || pcObj->IsUnk222() || pcObj->IsChaseTarget() || pcObj->m_bDead || !pcObj->IsUnk2d9() || !pcObj->m_bUnk2d5)
+                if (!pcObj || pcObj->IsClipping() || pcObj->IsChaseTarget() || pcObj->m_bDead || !pcObj->IsSolid() || !pcObj->m_bEnabled)
                     continue;
-                if (pcObj->m_bUnk1ed && pcObj->GetOwner() == pcMissile->m_pcOwner)
+                if (pcObj->m_bMissile && pcObj->GetOwner() == pcMissile->m_pcOwner)
                     continue;
-                CGfxObj* pcObjGfx = (CGfxObj*)pcObj->m_pLabel;
+                CGfxObj* pcObjGfx = pcObj->m_pLabel;
                 if (!pcObjGfx || pcMissile->GetOwner() == pcObj)
                     continue;
-                CTunedShipSystem* pcWarhead = (CTunedShipSystem*)pcMissile->GetSystems()->Get(SHIPSYS_WARHEAD);
+                CMissileSystemData* pcWarhead = (CMissileSystemData*)pcMissile->GetSceneObj()->Get(ceSystemMissile);
                 if (!pcWarhead)
                 {
                     pcMissile->m_bDead = true;
@@ -251,12 +249,12 @@ void CCollisions::UpdateMissiles()
                 }
                 float fRange = (float)pcWarhead->GetRange();
                 float fAside = fRange * 0.3f;
-                if (!pcMissile->m_pcUnk2bc)
+                if (!pcMissile->m_pcTargetShip)
                 {
                     pcMissile->m_bDead = true;
                     continue;
                 }
-                if (pcMissile->m_pcUnk2bc != pcObj)
+                if (pcMissile->m_pcTargetShip != pcObj)
                 {
                     fRange = 400.0f;
                     fAside = 80.0f;
@@ -267,15 +265,15 @@ void CCollisions::UpdateMissiles()
                 float fObjRadius = pcObjGfx->m_fRadius;
                 if (fDist - fObjRadius - fRange > 0.0f)
                     continue;
-                if (pcObj->GetSystems()->m_iObjClass == OBJCLASS_UNK5002)
+                if (pcObj->GetSceneObj()->m_iObjClass == OBJCLASS_UNK5002)
                 {
                     CGfxHitTest cTest;
-                    if (pcObj->GetSystems()->HitTest(psMissile->m_vLastPos, vDir, fMoved, &cTest, true))
+                    if (pcObj->GetSceneObj()->HitTest(psMissile->m_vLastPos, vDir, fMoved, &cTest, true))
                     {
                         bHit = true;
-                        for (unsigned int i = 0; i < cTest.m_cHits.GetCount(); i++)
+                        for (unsigned int i = 0; i < cTest.m_cHitItemList.GetCount(); i++)
                         {
-                            CGfxItemBase* pcItem = cTest.m_cHits[i].m_pcItem;
+                            CGfxItemBase* pcItem = cTest.m_cHitItemList[i].pcGfxItem;
                             CShipSystem* pcSystem = (CShipSystem*)(CLifeLinkItem*)pcItem->FindLink(LINK_ITEM_SYSTEM);
                             float fCracking = pcWarhead->m_fCracking;
                             float fDeharm = pcWarhead->m_fDeharm;
@@ -287,16 +285,16 @@ void CCollisions::UpdateMissiles()
                                 pcWarhead->SetCracking(fCracking);
                                 pcWarhead->SetDeharm(fDeharm);
                                 g_cBeams.OnMissileHit(pcWarhead, pcGfx, pcObjGfx, pcItem);
-                                SShipListEntry sEntry;
+                                SSystemDamage sEntry;
                                 sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
                                 sEntry.m_fCracking = fCracking;
                                 sEntry.m_fDeharm = fDeharm;
                                 sEntry.m_pcObj = pcObj;
-                                g_pcWorld->AddSelfEntry(sEntry);
+                                g_pcWorld->AddSystemDamage(sEntry);
                             }
                         }
                     }
-                    if (pcObj == pcMissile->m_pcUnk2bc)
+                    if (pcObj == pcMissile->m_pcTargetShip)
                     {
                         CGfxItemBase* pcItem = pcObjGfx->FindItem(pcAI->GetGfxItemId());
                         if (pcItem)
@@ -315,12 +313,12 @@ void CCollisions::UpdateMissiles()
                                     pcWarhead->SetCracking(fCracking);
                                     pcWarhead->SetDeharm(fDeharm);
                                     g_cBeams.OnMissileHit(pcWarhead, pcGfx, pcObjGfx, pcItem);
-                                    SShipListEntry sEntry;
+                                    SSystemDamage sEntry;
                                     sEntry.m_usSystemId = (unsigned short)pcSystem->GetId();
                                     sEntry.m_fCracking = fCracking;
                                     sEntry.m_fDeharm = fDeharm;
                                     sEntry.m_pcObj = pcObj;
-                                    g_pcWorld->AddSelfEntry(sEntry);
+                                    g_pcWorld->AddSystemDamage(sEntry);
                                 }
                             }
                         }
@@ -339,20 +337,20 @@ void CCollisions::UpdateMissiles()
                     {
                         if (!pcGfx->IsAhead(pcObjGfx, fRange, fAside))
                             continue;
-                        bTarget = pcObj == pcMissile->m_pcUnk2bc;
+                        bTarget = pcObj == pcMissile->m_pcTargetShip;
                         g_cLog.Printf("Status: Missile hit small object(%s) and detonated. Was it the Target: (%d)", pcObj->GetName(), bTarget);
                     }
                 }
-                if (!g_pcWorld->m_bUnkddb5d)
+                if (!g_pcWorld->m_bOffline)
                 {
-                    if (pcMissile->m_pcUnk2bc == g_pcWorld->GetSelf())
+                    if (pcMissile->m_pcTargetShip == g_pcWorld->GetSelf())
                         g_pcComm->SendImpactMissile(0, pcMissile, pcObj, bTarget);
                     continue;
                 }
                 if (bTarget)
                 {
                     pcObj->SetAttacker(pcMissile->GetNetId());
-                    if (pcObj->m_bUnk1d4)
+                    if (pcObj->m_bSimpleDamage)
                     {
                         pcObj->DoSimpleDamage(pcWarhead->GetCracking());
                         g_cLog.Printf("::CollideMissile Offline collision");
@@ -399,7 +397,7 @@ static DWORD s_dwLastShieldTime = 0;
 void CCollisions::Track(CGameShip* pcShip, CGameShip* pcSelf, const CVector* pvVelocity)
 {
     SShipState* psState = &pcSelf->m_sState;
-    CVector vVelocity(psState->m_vUnk054.x, psState->m_vUnk054.y, psState->m_vUnk054.z);
+    CVector vVelocity(psState->m_vVelocity.x, psState->m_vVelocity.y, psState->m_vVelocity.z);
     float fCos = vVelocity.Dot(pvVelocity->x, pvVelocity->y, pvVelocity->z) / (pvVelocity->GetLength() * vVelocity.GetLength());
     if (fCos > 1.0)
     {
@@ -418,16 +416,16 @@ void CCollisions::Track(CGameShip* pcShip, CGameShip* pcSelf, const CVector* pvV
 // ?Notify@CCollisions@@QAEXPAVCGameShip@@0M@Z
 void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
 {
-    if (pcObj->m_bUnk1ec)
+    if (pcObj->m_bTerrain)
         return;
     SShipState* psState = &pcObj->m_sState;
     if (fHit != 0.0f)
     {
         g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, 0.5f);
-        float fMax = ((float)psState->m_usTurnUnkX + psState->m_usTurnUnkY + psState->m_usTurnUnkZ) * fHit * 0.5f;
-        psState->m_vUnk03c.x = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
-        psState->m_vUnk03c.y = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
-        psState->m_vUnk03c.z = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+        float fMax = ((float)psState->m_usTurnAccelX + psState->m_usTurnAccelY + psState->m_usTurnAccelZ) * fHit * 0.5f;
+        psState->m_vTurnNow.x = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+        psState->m_vTurnNow.y = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
+        psState->m_vTurnNow.z = (float)g_pcRandom->RandRange(-(int)fMax, (int)fMax);
     }
     if (g_pcSound->IsAudible(5, &g_pcWorld->GetSelf()->m_sState, psState))
         g_pcSound->Play(5, 0, 1);
@@ -443,17 +441,15 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
 {
     SShipState* psStateS = &pcObjS->m_sState;
     SShipState* psStateT = &pcObjT->m_sState;
-    CVector vVelS(psStateS->m_vUnk054.x, psStateS->m_vUnk054.y, psStateS->m_vUnk054.z);
-    CVector vVelT(psStateT->m_vUnk054.x, psStateT->m_vUnk054.y, psStateT->m_vUnk054.z);
-#define GetSceneObj GetSystems
+    CVector vVelS(psStateS->m_vVelocity.x, psStateS->m_vVelocity.y, psStateS->m_vVelocity.z);
+    CVector vVelT(psStateT->m_vVelocity.x, psStateT->m_vVelocity.y, psStateT->m_vVelocity.z);
 #line 639
     AOA_ASSERT(pcObjS->GetSceneObj());
     AOA_ASSERT(pcObjT->GetSceneObj());
-#undef GetSceneObj
     if (pcObjS->m_bInSafeZone || pcObjT->m_bInSafeZone)
         return;
-    float fMassS = (float)pcObjS->GetSystems()->m_uUnk178;
-    float fMassT = (float)pcObjT->GetSystems()->m_uUnk178;
+    float fMassS = (float)pcObjS->GetSceneObj()->m_uMass;
+    float fMassT = (float)pcObjT->GetSceneObj()->m_uMass;
     if (fMassS <= 0.0f && fMassT <= 0.0f)
     {
         g_cLog.Printf("ERROR (CCollisions::DoCollisionReflections) m1, m2 = 0");
@@ -470,11 +466,11 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
     int iTime = COLLISION_TIME;
     float fSpeed = GetSpeed(vVelS);
     float fHit = 0.0f;
-    bool bAgain = psStateS->m_dwUnk104 > g_pcTime->GetNow();
+    bool bAgain = psStateS->m_dwCollisionEnd > g_pcTime->GetNow();
     if (psTouch->m_bHasNormal)
     {
         iTime = REFLECT_TIME;
-        const CVector* pvNormal = (CVector*)&psTouch->m_vNormal;
+        const CVector* pvNormal = &psTouch->m_vNormal;
         CVector vNormal = *pvNormal;
         float fDot = vNewS.Dot(pvNormal->x, pvNormal->y, pvNormal->z);
         if (fDot < 0.0f)
@@ -495,8 +491,8 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
             psStateS->m_vPos.z - psStateT->m_vPos.z);
         float fDist = vApart.GetLenDot();
         vApart /= fDist;
-        float fRadiusS = ((CGfxItemBase*)pcObjS->m_pLabel)->m_fRadius;
-        float fRadiusT = ((CGfxItemBase*)pcObjT->m_pLabel)->m_fRadius;
+        float fRadiusS = pcObjS->m_pLabel->m_fRadius;
+        float fRadiusT = pcObjT->m_pLabel->m_fRadius;
         vApart *= fRadiusS - (fDist - fRadiusT);
         psStateS->SetPos(vApart.x + psStateS->m_vPos.x, vApart.y + psStateS->m_vPos.y, vApart.z + psStateS->m_vPos.z);
     }
@@ -519,13 +515,13 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
     }
     int iWait = (int)(iTime * fHit + 0.5f);
     if (bAgain)
-        iWait += psStateS->m_dwUnk104 - g_pcTime->GetNow();
-    psStateS->m_dwUnk104 = g_pcTime->GetNow() + iWait;
-    if (!pcObjS->m_bUnk1ec)
+        iWait += psStateS->m_dwCollisionEnd - g_pcTime->GetNow();
+    psStateS->m_dwCollisionEnd = g_pcTime->GetNow() + iWait;
+    if (!pcObjS->m_bTerrain)
         psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
-    if (!pcObjT->m_bUnk1ec)
+    if (!pcObjT->m_bTerrain)
         psStateT->SetVelocity(vNewT.x, vNewT.y, vNewT.z);
-    if (g_pcWorld->GetSelf()->IsChatEnabled() && pcObjT->Unknown3())
+    if (g_pcWorld->GetSelf()->IsChatEnabled() && pcObjT->IsPlayer())
         g_pcComm->SendCollisionKtx(0, pcObjS->GetNetId(), pcObjT->GetNetId(), &vNewT);
     Notify(pcObjS, pcObjT, fHit);
 }
@@ -533,7 +529,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, S
 // A ship's velocity.
 static inline CVector GetVel(const SShipState& rs)
 {
-    return CVector(rs.m_vUnk054.x, rs.m_vUnk054.y, rs.m_vUnk054.z);
+    return CVector(rs.m_vVelocity.x, rs.m_vVelocity.y, rs.m_vVelocity.z);
 }
 
 // The difference of two vectors, its x rounded to a float (placeholder name).
@@ -548,17 +544,15 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
 {
     SShipState* psStateS = &pcObjS->m_sState;
     CVector vVelS;
-    vVelS.Set(psStateS->m_vUnk054.x, psStateS->m_vUnk054.y, psStateS->m_vUnk054.z);
+    vVelS.Set(psStateS->m_vVelocity.x, psStateS->m_vVelocity.y, psStateS->m_vVelocity.z);
     CVector vVelT = GetVel(pcObjT->m_sState);
-#define GetSceneObj GetSystems
 #line 796
     AOA_ASSERT(pcObjS->GetSceneObj());
     AOA_ASSERT(pcObjT->GetSceneObj());
-#undef GetSceneObj
     if (pcObjS->m_bInSafeZone || pcObjT->m_bInSafeZone)
         return;
-    float fMassS = (float)pcObjS->GetSystems()->m_uUnk178;
-    float fMassT = (float)pcObjT->GetSystems()->m_uUnk178;
+    float fMassS = (float)pcObjS->GetSceneObj()->m_uMass;
+    float fMassT = (float)pcObjT->GetSceneObj()->m_uMass;
     if (fMassS <= 0.0f && fMassT <= 0.0f)
     {
         g_cLog.Printf("ERROR (CCollisions::DoCollisionReflections) m1, m2 = 0");
@@ -595,7 +589,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     vNormal = *pvNormal;
     vNormal *= Ramp(fOldSpeed, 150.0f, 1.0f, 10.0f);
     psStateS->SetPos(vNormal.x + psStateS->m_vPos.x, vNormal.y + psStateS->m_vPos.y, vNormal.z + psStateS->m_vPos.z);
-    psStateS->m_dwUnk104 = g_pcTime->m_dwNow + COLLISION_TIME;
+    psStateS->m_dwCollisionEnd = g_pcTime->m_dwNow + COLLISION_TIME;
     psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
     Notify(pcObjS, pcObjT, 0.05f);
 }
@@ -617,17 +611,17 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
     }
     if (pcPowerup->m_cPowerUp >= 5)
         g_cLog.Printf("WARNING ::CollideWithPowerup bad powerup type %d", pcPowerup->m_cPowerUp);
-    pcPowerup->Fn49f1a0(false);
+    pcPowerup->SetEnabled(false);
     g_pcSound->Play(0, 0, 1);
     g_pcComm->SendHitPowerup(pcPowerup->GetNetId());
     switch (pcPowerup->m_cPowerUp)
     {
     case 0:
     {
-        CObjectSystems* pcSystems = pcObj->GetSystems();
+        CSceneObj* pcSystems = pcObj->GetSceneObj();
         for (CShipSystem* pcSystem = pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcSystem; pcSystem = pcSystems->GetNextMount())
         {
-            CMountShipSystem* pcMount = (CMountShipSystem*)pcSystem;
+            CMountSystemData* pcMount = (CMountSystemData*)pcSystem;
             for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcMount->GetNextSlot())
             {
                 if (pcSlot->m_iLoaded < pcSlot->m_iCount)
@@ -635,7 +629,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
                     pcSlot->AddCount(1);
                     if (iMissiles <= 0)
                     {
-                        pcSlot->m_iUnk4c = 1;
+                        pcSlot->m_iSelected = 1;
                         pcSlot->SetChanged();
                     }
                     ShowSceneMessage("Missile Added");
@@ -647,9 +641,9 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
         break;
     }
     case 1:
-        if (pcObj->GetSystems())
+        if (pcObj->GetSceneObj())
         {
-            CShipSystem* pcShield = pcObj->GetSystems()->FindByName("Shield");
+            CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
             if (pcShield)
             {
                 pcShield->m_fLevel += 5.0f;
@@ -660,9 +654,9 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
         }
         break;
     case 2:
-        if (pcObj->GetSystems())
+        if (pcObj->GetSceneObj())
         {
-            CShipSystem* pcShield = pcObj->GetSystems()->FindByName("Shield");
+            CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
             if (pcShield)
             {
                 pcShield->m_fLevel += 10.0f;
@@ -673,9 +667,9 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
         }
         break;
     case 3:
-        if (pcObj->GetSystems())
+        if (pcObj->GetSceneObj())
         {
-            CShipSystem* pcShield = pcObj->GetSystems()->FindByName("Shield");
+            CShipSystem* pcShield = pcObj->GetSceneObj()->FindByName("Shield");
             if (pcShield)
             {
                 pcShield->m_fLevel += 20.0f;
@@ -686,18 +680,18 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
         }
         break;
     case 4:
-        if (pcObj->GetSystems())
+        if (pcObj->GetSceneObj())
         {
-            CObjectSystems* pcSystems = pcObj->GetSystems();
-            pcSystems->m_f88 = 0.1f;
-            pcSystems->m_f84 = 50.0f;
-            pcSystems->m_f80 = 50.0f;
-            pcSystems->m_f8c = 0.0f;
+            CSceneObj* pcSystems = pcObj->GetSceneObj();
+            pcSystems->m_fRepairRate = 0.1f;
+            pcSystems->m_fMaxRepair = 50.0f;
+            pcSystems->m_fRepairPoints = 50.0f;
+            pcSystems->m_fAutoRepairPoint = 0.0f;
             int iRepairs = 2;
             for (CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
             {
                 CShipSystem* pcSystem = pcNode->GetItem();
-                if (pcSystem->GetLevel() < pcSystem->GetMax() && pcSystem->m_iType != 4)
+                if (pcSystem->GetLevel() < pcSystem->GetMax() && pcSystem->m_iType != ceSystemShield)
                 {
                     pcSystem->m_fLevel = pcSystem->GetMax();
                     ShowSceneMessage("Systems Repaired");
@@ -711,7 +705,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
         g_cLog.Printf("WARNING ::CollideWithPowerup default case reached [%d]", pcPowerup->m_cPowerUp);
         break;
     }
-    pcPowerup->m_sState.m_dwUnk104 = g_pcTime->GetNow() + 750;
+    pcPowerup->m_sState.m_dwCollisionEnd = g_pcTime->GetNow() + 750;
 }
 
 // FUNCTION: AOA_2_8_0 0x4b8230
@@ -728,13 +722,13 @@ void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp)
         g_cLog.Printf("WARNING ::CollideWithWarp pcWarp NULL");
         return;
     }
-    const CVector& rvVelocity = *(CVector*)&pcObj->m_sState.m_vUnk054;
+    const CVector& rvVelocity = *(CVector*)&pcObj->m_sState.m_vVelocity;
     float fSpeed = rvVelocity.GetLength();
     if (fSpeed < 100.0f)
         fSpeed = 100.0f;
-    pcObj->m_sState.SetPos(rvVelocity.x / fSpeed * 1000.0f + pcWarp->m_sState.m_vUnk070.x,
-        rvVelocity.y / fSpeed * 1000.0f + pcWarp->m_sState.m_vUnk070.y,
-        rvVelocity.z / fSpeed * 1000.0f + pcWarp->m_sState.m_vUnk070.z);
+    pcObj->m_sState.SetPos(rvVelocity.x / fSpeed * 1000.0f + pcWarp->m_sState.m_vServerPos.x,
+        rvVelocity.y / fSpeed * 1000.0f + pcWarp->m_sState.m_vServerPos.y,
+        rvVelocity.z / fSpeed * 1000.0f + pcWarp->m_sState.m_vServerPos.z);
     g_pcSound->Play(0x29, 0, 1);
     g_pcComm->SendEmitSound(0, g_pcWorld->GetSelf()->GetNetId(), 0x29);
 }
@@ -761,7 +755,7 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag)
     g_cLog.Printf("CCollisions::CollideWithFlag [%s]->[%s]", pcObj->GetName(), pcFlag->GetName());
     pcObj->m_pcLastFlag = pcFlag;
     pcObj->m_dwFlagTime = g_pcTime->GetNow() + m_lFlagTime;
-    if (g_pcWorld->m_bUnkddb5d)
+    if (g_pcWorld->m_bOffline)
     {
         g_pcWorld->OnEnterSafeZone(g_pcWorld->GetSelf());
         CGameShip* pcShip;
@@ -917,7 +911,7 @@ void CCollisions::CollideWithCaptureFlag(CGameShip* pcObj, CGameShip* pcFlag)
         g_cLog.Printf("WARNING ::CollideWithCaptureFlag pcFlag NULL");
         return;
     }
-    if (pcObj->Unknown3() && !pcObj->m_pcFlag)
+    if (pcObj->IsPlayer() && !pcObj->m_pcFlag)
     {
         if (pcObj->m_pcLastFlag == pcFlag && pcObj->m_dwFlagTime > g_pcTime->GetNow())
         {

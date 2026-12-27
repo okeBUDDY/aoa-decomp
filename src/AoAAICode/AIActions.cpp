@@ -20,7 +20,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
         g_cLog.Printf("WARNING CActionAcquireHostile::DoAction pcObjAI null");
         return;
     }
-    CGameShip* pcObj = pcObjAI->m_pcShip;
+    CGameShip* pcObj = pcObjAI->m_pcObjControlling;
     CShipSystem* pcSystem = pcObjAI->m_pcSystem;
     if (!pcObj)
     {
@@ -50,10 +50,10 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
     float fBest2 = m_fRange2;
     pcObjAI->m_iTargetDist = 0;
     int i;
-    for (i = 0; i < g_pcWorld->m_ucGameType; i++)
+    for (i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
-        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
-        if (pcSelf->m_bUnk223 && pcSelf->m_pTeam != pcObj->m_pTeam && !pcSelf->m_bChaseTarget)
+        CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
+        if (pcSelf->m_bActive && pcSelf->m_pTeam != pcObj->m_pTeam && !pcSelf->m_bChaseTarget)
         {
             float fDZ = pcSelf->m_sState.m_vPos.z - fZ;
             float fDY = pcSelf->m_sState.m_vPos.y - fY;
@@ -67,11 +67,11 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
             }
         }
     }
-    for (i = 0; i < g_pcWorld->m_usLimit; i++)
+    for (i = 0; i < g_pcWorld->m_usMaxObjects; i++)
     {
         CGameShip* pcShip = g_pcWorld->GetShip(i);
-        if (pcShip->m_bUnk223 && pcShip->m_pTeam != pcObj->m_pTeam && !pcShip->m_bChaseTarget &&
-            pcShip->m_bUnk2f4)
+        if (pcShip->m_bActive && pcShip->m_pTeam != pcObj->m_pTeam && !pcShip->m_bChaseTarget &&
+            pcShip->m_bAITarget)
         {
             float fDZ = pcShip->m_sState.m_vPos.z - fZ;
             float fDY = pcShip->m_sState.m_vPos.y - fY;
@@ -143,15 +143,15 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI)
         g_cLog.Printf("WARNING CActionEmit::DoAction null pcObjAI");
         return;
     }
-    CGameShip* pcObj = pcObjAI->m_pcShip;
+    CGameShip* pcObj = pcObjAI->m_pcObjControlling;
     if (!pcObj)
     {
         g_cLog.Printf("WARNING CActionEmit::DoAction null O");
         return;
     }
-    for (int i = 1; i < g_pcWorld->m_ucGameType; i++)
+    for (int i = 1; i < g_pcWorld->m_ucMaxPlayers; i++)
     {
-        CGameSelf* pcSelf = &g_pcWorld->m_acSelf[i];
+        CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
         switch (m_iEmitType)
         {
         case EMIT_HOSTILE:
@@ -195,14 +195,14 @@ CActionGuessTargetPosition::CActionGuessTargetPosition()
 // ?DoAction@CActionGuessTargetPosition@@UAEXPAVCObjectAI@@@Z
 void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
 {
-    if (!g_pcWorld->m_bUnkddb00)
+    if (!g_pcWorld->m_bServer)
         return;
     if (!pcObjAI)
     {
         g_cLog.Printf("WARNING CActionGuessTargetPosition::DoAction null pcObjAI");
         return;
     }
-    if (!pcObjAI->m_pcShip)
+    if (!pcObjAI->m_pcObjControlling)
     {
         g_cLog.Printf("WARNING CActionGuessTargetPosition::DoAction [%s] null Object Controlling", pcObjAI->m_szName);
         return;

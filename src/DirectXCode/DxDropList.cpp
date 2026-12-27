@@ -54,7 +54,7 @@ void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* ps
     m_dwTexture = dwTexture;
     m_cTable.Setup(&pcApi->m_c3DSurface);
     m_cTable.SetBack(m_dwTexture, psTex, psTexSize, &SWinColor(10, 10, 10));
-    m_bUnk11b = m_dwTexture != 0;
+    m_bShowBack = m_dwTexture != 0;
     m_cTable.SetColumnColor(0, &SWinColor(0x9a, 0x97, 0xb8));
 
     m_cEdit.Setup(pcApi, m_dwTexture, psTex, psTexSize);
@@ -106,7 +106,7 @@ void CDxDropList::OnSelect(int iId, SWinDropItem* pcItem)
     m_bHover = false;
     SWinTableImage* psImage = m_cTable.GetCellImage(pcItem->m_uRow, 0);
     if (psImage)
-        m_cBlock.SetTex(m_iPictureBlock, &psImage->m_sSource, psImage->m_sUnk28.x, psImage->m_sUnk28.y);
+        m_cBlock.SetTex(m_iPictureBlock, &psImage->m_sSource, psImage->m_sTexSize.x, psImage->m_sTexSize.y);
 }
 
 // FUNCTION: AOA_2_8_0 0x524380
@@ -155,7 +155,7 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
     rcStageStates.Set(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
     m_cBlock.HideAll();
-    if (m_bUnk11b && m_cTable.m_bVisible)
+    if (m_bShowBack && m_cTable.m_bVisible)
     {
         m_cBlock.Show(m_iBlock);
         SRect sRect = m_sScreen;
@@ -164,18 +164,18 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
         m_cBlock.Draw(piDevice);
         m_cBlock.Hide(m_iBlock);
     }
-    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
     m_cTable.Draw(piDevice);
     if (m_cTable.m_bVisible && m_bHover)
         m_cBlock.Show(m_iHoverBlock);
-    if (m_bUnk119)
+    if (m_bShowPicture)
         m_cBlock.Show(m_iPictureBlock);
-    if (m_bUnk11a)
+    if (m_bShowEdit)
     {
-        g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+        g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
         m_cEdit.Draw(piDevice);
     }
-    g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
+    g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_dwTexture, 0, 0);
     m_cBlock.Draw(piDevice);
 }
 // FUNCTION: AOA_2_8_0 0x449d80

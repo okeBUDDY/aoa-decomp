@@ -7,7 +7,7 @@
 #include "GfxItemBase.hpp"
 #include "AutoPilot.hpp"
 
-extern CAoAGame* g_pcWorld;               // 0x5e34f4
+extern CAOAWorld* g_pcWorld;               // 0x5e34f4
 
 // what a ship's turn rates are multiplied by to give radians, about
 #define TURN_UNITS      5.6868f
@@ -60,10 +60,10 @@ void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir)
     if (!pcShip)
         return;
     pcShip->m_sState.SetTurnRateX(GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vRight,
-        pcShip->m_sState.m_vUnk03c.x / TURN_UNITS, pcShip->m_sState.m_usTurnUnkX / TURN_UNITS,
+        pcShip->m_sState.m_vTurnNow.x / TURN_UNITS, pcShip->m_sState.m_usTurnAccelX / TURN_UNITS,
         pcShip->m_sState.m_usTurnRateX / TURN_UNITS));
     pcShip->m_sState.SetTurnRateY(GetTurnRate(pvDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vDir, &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode.GetMatrix()->m_vUp,
-        pcShip->m_sState.m_vUnk03c.y / TURN_UNITS, pcShip->m_sState.m_usTurnUnkY / TURN_UNITS,
+        pcShip->m_sState.m_vTurnNow.y / TURN_UNITS, pcShip->m_sState.m_usTurnAccelY / TURN_UNITS,
         pcShip->m_sState.m_usTurnRateY / TURN_UNITS));
     CGfxKtx* pcNode = &((CGfxItemBase*)pcShip->m_pLabel)->m_cNode;
     m_fAngle = (float)acos(((const CVector*)pvDir)->Dot(*(const CVector*)&pcNode->GetMatrix()->m_vDir));

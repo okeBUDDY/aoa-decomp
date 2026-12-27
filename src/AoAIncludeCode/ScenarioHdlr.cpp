@@ -34,7 +34,7 @@ CScenarioHdlr::~CScenarioHdlr()
 // ?Init@CScenarioHdlr@@QAEXPBDK@Z
 void CScenarioHdlr::Init(const char* pcFile, DWORD dwArg)
 {
-    m_pcDataHdlr = new CDataHdlr(pcFile, 0);
+    m_pcDataHdlr = new CDataHandler(pcFile, 0);
     if (!m_pcDataHdlr->m_bOpen)
     {
         g_cLog.Printf("WARNING CScenarioHdlr::Init [%s] not valid", pcFile);

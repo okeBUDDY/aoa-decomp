@@ -9,28 +9,28 @@
 class CDataStream;
 
 // 64-byte record list stored in the .lgn, one per player id (mostly unrecovered)
-struct SLoginRecord64
+struct SPlayerMark
 {
     // zeroes every field (the out-of-line Add 0x47bec0 runs it on each new element)
-    SLoginRecord64()
+    SPlayerMark()
     {
         m_iId = 0;
-        m_dwState = 0;
-        m_dwUnk08 = m_dwState;
+        m_dwDisp = 0;
+        m_dwBlipType = m_dwDisp;
         memset(m_acData, 0, sizeof(m_acData));
     }
 
     int   m_iId;           // +0x00 player id
-    DWORD m_dwState;       // +0x04 (placeholder)
-    DWORD m_dwUnk08;       // +0x08
+    DWORD m_dwDisp;       // +0x04 (placeholder)
+    DWORD m_dwBlipType;       // +0x08
     char  m_acData[52];    // +0x0c
 };
 
 // 8-byte record list stored in the .lgn (contents not recovered yet)
-struct SLoginRecord8
+struct SNotifySetting
 {
-    DWORD m_dwA;
-    DWORD m_dwB;
+    DWORD m_dwId;
+    DWORD m_dwNotify;
 };
 
 // Login option bits (+0xbc). Default after Reset is 0x22fb.
@@ -39,18 +39,18 @@ struct SLoginFlags
     unsigned m_bFlag0          : 1;
     unsigned m_bFlag1          : 1;
     unsigned m_bFlag2          : 1;     // cleared on read
-    unsigned m_bFlag3          : 1;     // passed to the scene on entering the arena (0x455370)
-    unsigned m_bFlag4          : 1;
-    unsigned m_bFlag5          : 1;
+    unsigned m_bMusic          : 1;     // passed to the scene on entering the arena (0x455370)
+    unsigned m_bBillboarding          : 1;
+    unsigned m_bNebulae          : 1;
     unsigned m_bSound          : 1;     // init sound on entering the arena
     unsigned m_bSavePassword   : 1;     // "remember password" box
     unsigned m_bOffline        : 1;     // set by Login(1): local test arena, no game server
     unsigned m_bGraphicsMode   : 1;     // switch display mode (else windowed)
-    unsigned m_bFlag10         : 1;
-    unsigned m_bFlag11         : 1;
-    unsigned m_bFlag12         : 1;
-    unsigned m_bFlag13         : 1;
-    unsigned m_bFlag14         : 1;
+    unsigned m_bSimpleSafeZone         : 1;
+    unsigned m_bMouseFlight         : 1;
+    unsigned m_bInvertY         : 1;
+    unsigned m_bJoystick         : 1;
+    unsigned m_bJoyThrottleTrim         : 1;
     unsigned m_bNewAccount     : 1;     // set by the create-account button
     unsigned m_uFlags16        : 16;
 };
@@ -62,23 +62,23 @@ public:
     void Reset();                       // 0x47afe0
     void Write(CDataStream& rcStream);  // 0x47b380
     bool Read(CDataStream& rcStream);   // 0x47b7b0
-    void SetPlayerState(int iId, int iState);   // 0x47b230
+    void SetNotify(int iId, int iState);   // 0x47b230
     void StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition);  // 0x47b100
     void StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipType); // 0x47b1a0
-    DWORD GetPlayerState(int iId);              // 0x47b2c0 (placeholder name)
-    DWORD GetPlayerUnk08(int iId);              // 0x47b320 (placeholder name)
+    DWORD GetPlayerDisp(int iId);              // 0x47b2c0 (placeholder name)
+    DWORD GetPlayerBlipType(int iId);              // 0x47b320 (placeholder name)
 
     // index of iId's record, remembered in m_iId; -1 if there is none
     int FindRecord(int iId)
     {
         int iIndex = m_iId;
-        int iCount = m_cRecords.m_uCount;
-        if (iIndex >= 0 && iIndex < iCount && m_cRecords.m_pacList[iIndex].m_iId == iId)
+        int iCount = m_cPlayerMarks.m_uCount;
+        if (iIndex >= 0 && iIndex < iCount && m_cPlayerMarks.m_pacList[iIndex].m_iId == iId)
             return iIndex;
         int iFound = -1;
         for (int i = 0; i < iCount; i++)
         {
-            if (m_cRecords.m_pacList[i].m_iId == iId)
+            if (m_cPlayerMarks.m_pacList[i].m_iId == iId)
             {
                 iFound = i;
                 break;
@@ -93,13 +93,13 @@ public:
     int FindOrAddRecord(int iId)
     {
         int iIndex = m_iId;
-        int iCount = m_cRecords.m_uCount;
-        if (iIndex >= 0 && iIndex < iCount && m_cRecords.m_pacList[iIndex].m_iId == iId)
+        int iCount = m_cPlayerMarks.m_uCount;
+        if (iIndex >= 0 && iIndex < iCount && m_cPlayerMarks.m_pacList[iIndex].m_iId == iId)
             return iIndex;
         int iFound = -1;
         for (int i = 0; i < iCount; i++)
         {
-            if (m_cRecords.m_pacList[i].m_iId == iId)
+            if (m_cPlayerMarks.m_pacList[i].m_iId == iId)
             {
                 iFound = i;
                 break;
@@ -107,8 +107,8 @@ public:
         }
         if (iFound < 0)
         {
-            iFound = m_cRecords.Add(1, NULL);
-            m_cRecords.m_pacList[iFound].m_iId = iId;
+            iFound = m_cPlayerMarks.Add(1, NULL);
+            m_cPlayerMarks.m_pacList[iFound].m_iId = iId;
         }
         if (iFound)
             m_iId = iFound;
@@ -120,13 +120,13 @@ public:
     DWORD GetNotify(DWORD dwId)
     {
         int iIndex = FindNotify(dwId, false);
-        return iIndex >= 0 ? m_cRecords8.m_pacList[iIndex].m_dwB : 0;
+        return iIndex >= 0 ? m_cNotifies.m_pacList[iIndex].m_dwNotify : 0;
     }
 
     // flag tests as shifts of the whole word
-    bool IsFlag3() const { return (m_dwFlags >> 3) & 1; }
-    bool IsFlag4() const { return (m_dwFlags >> 4) & 1; }
-    bool IsFlag5() const { return (m_dwFlags >> 5) & 1; }
+    bool IsMusic() const { return (m_dwFlags >> 3) & 1; }
+    bool IsBillboarding() const { return (m_dwFlags >> 4) & 1; }
+    bool IsNebulae() const { return (m_dwFlags >> 5) & 1; }
     bool IsSound() const { return (m_dwFlags >> 6) & 1; }
     const CStr& GetLoginStr() const { return m_cLogin; }
     const char* GetLogin() const { return m_cLogin.Str(); }
@@ -135,31 +135,31 @@ public:
     void SetSavePassword(bool bOn) { m_sFlags.m_bSavePassword = bOn; }
     void SetNewAccount(bool bOn) { m_sFlags.m_bNewAccount = bOn; }
     void SetSound(bool bOn) { m_sFlags.m_bSound = bOn; }
-    void SetFlag3(bool bOn) { m_sFlags.m_bFlag3 = bOn; }
-    void SetFlag4(bool bOn) { m_sFlags.m_bFlag4 = bOn; }
-    void SetFlag10(bool bOn) { m_sFlags.m_bFlag10 = bOn; }
-    void SetFlag11(bool bOn) { m_sFlags.m_bFlag11 = bOn; }
-    void SetJoystick(bool bOn) { m_sFlags.m_bFlag13 = bOn; }
-    void SetInvertY(bool bOn) { m_sFlags.m_bFlag12 = bOn; }
-    void SetJoyThrottleTrim(bool bOn) { m_sFlags.m_bFlag14 = bOn; }
+    void SetMusic(bool bOn) { m_sFlags.m_bMusic = bOn; }
+    void SetBillboarding(bool bOn) { m_sFlags.m_bBillboarding = bOn; }
+    void SetSimpleSafeZone(bool bOn) { m_sFlags.m_bSimpleSafeZone = bOn; }
+    void SetMouseFlight(bool bOn) { m_sFlags.m_bMouseFlight = bOn; }
+    void SetJoystick(bool bOn) { m_sFlags.m_bJoystick = bOn; }
+    void SetInvertY(bool bOn) { m_sFlags.m_bInvertY = bOn; }
+    void SetJoyThrottleTrim(bool bOn) { m_sFlags.m_bJoyThrottleTrim = bOn; }
     bool IsOffline() const { return (m_dwFlags >> 8) & 1; }
     bool IsGraphicsMode() const { return (m_dwFlags >> 9) & 1; }
-    bool IsFlag11() const { return (m_dwFlags >> 11) & 1; }
+    bool IsMouseFlight() const { return (m_dwFlags >> 11) & 1; }
     bool IsInvertY() const { return (m_dwFlags >> 12) & 1; }
     bool IsJoystick() const { return (m_dwFlags >> 13) & 1; }
     bool IsJoyThrottleTrim() const { return (m_dwFlags >> 14) & 1; }
     bool IsNewAccount() const { return (m_dwFlags >> 15) & 1; }
 
-    float GetJoyCurve() const { return m_fB4; }
+    float GetJoyCurve() const { return m_fJoyCurve; }
 
     int          m_iId;                 // +0x00 cached record index (-1 after Reset)
-    CVarArray<SLoginRecord64> m_cRecords;   // +0x04
+    CVarArray<SPlayerMark> m_cPlayerMarks;   // +0x04
     int          m_i18;                 // +0x18
     unsigned int m_u1c;                 // +0x1c
     int          m_i20;                 // +0x20
     int          m_i24;                 // +0x24
-    float GetF28() const { return m_f28; }
-    float        m_f28;                 // +0x28 (0.5 after Reset)
+    float GetGamma() const { return m_fGamma; }
+    float        m_fGamma;                 // +0x28 (0.5 after Reset)
     const CStr& GetNameStr() const { return m_cName; }
     const char* GetName() { return m_cName.Str(); }
     CStr         m_cName;               // +0x2c player name
@@ -170,22 +170,22 @@ public:
     CStr         m_cStr68;              // +0x68
     CStr         m_cResolution;         // +0x74 "1024x768"
     CStr         m_cDevice;             // +0x80 "Primary"
-    CStr         m_cStr8c;              // +0x8c "Ym Khtat"
+    CStr         m_cVessel;              // +0x8c "Ym Khtat"
     CStr         m_cStr98;              // +0x98
     DWORD        m_dwA4;                // +0xa4
     unsigned int m_uVersionMajor;      // +0xa8 game version that wrote the file
     unsigned int m_uVersionMinor;      // +0xac
     unsigned int m_uVersionBuild;      // +0xb0
-    float        m_fB4;                 // +0xb4 curve of the joystick (0.5 after Reset)
-    unsigned int m_uB8;                 // +0xb8
+    float        m_fJoyCurve;                 // +0xb4 curve of the joystick (0.5 after Reset)
+    unsigned int m_uReticle;            // +0xb8
     union
     {
         DWORD       m_dwFlags;          // +0xbc
         SLoginFlags m_sFlags;
     };
-    CVarArray<SLoginRecord8> m_cRecords8;   // +0xc0
-    bool         m_bD4;                 // +0xd4
-    bool         m_bD5;                 // +0xd5
+    CVarArray<SNotifySetting> m_cNotifies;   // +0xc0
+    bool         m_bNewLogin;                 // +0xd4
+    bool         m_bNewVersion;                 // +0xd5
 };
 
 extern CPlayerLoginInfo g_cLoginInfo;   // 0x5e3848

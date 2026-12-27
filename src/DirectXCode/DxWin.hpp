@@ -15,7 +15,7 @@
 
 class CDx7Api;
 class CDx3DSurface;
-struct SDxTexFrame;
+struct CDxTex;
 class CDxTextMgr;
 struct SDxFrameUse;
 class CDxImageMgr;
@@ -60,10 +60,10 @@ public:
         int iTexWidth, int iTexHeight);             // 0x52d7c0
     void SetFrameTex(int iBlock, const SRect* psMiddle, const SRect* psLeft, const SRect* psRight,
         int iTexWidth, int iTexHeight);             // 0x52da50 a frame of three
-    unsigned long GetImage() const { return m_dwUnk08; }
+    unsigned long GetImage() const { return m_dwImage; }
     // all the blocks, also the hidden ones
     void DrawAll(IDirect3DDevice7* piDevice) { m_cVertices.Draw(piDevice, 0); }
-    void SetImage(unsigned long dwImage) { m_dwUnk08 = dwImage; }
+    void SetImage(unsigned long dwImage) { m_dwImage = dwImage; }
     void ResetCounts() { m_uIndices = 0; m_uVertices = 0; }
     void HideAll();                                 // 0x52def0
     void BringToFront(int iBlock);                  // 0x52df60
@@ -81,19 +81,19 @@ public:
     void SetVertices(const CGfxList& rcVertices) { m_cVertices = rcVertices; }
     void operator=(const CDxFVFBlock& rcOther)
     {
-        m_bUnk00 = rcOther.m_bUnk00;
+        m_bPacked = rcOther.m_bPacked;
         m_uIndices = rcOther.m_uIndices;
         m_uVertices = rcOther.m_uVertices;
-        m_dwUnk08 = rcOther.m_dwUnk08;
+        m_dwImage = rcOther.m_dwImage;
         m_iUnk0c = rcOther.m_iUnk0c;
         SetBlocks(rcOther.m_cBlocks);
         SetVertices(rcOther.m_cVertices);
     }
 
-    bool               m_bUnk00;        // +0x00 hiding moves the vertices too
+    bool               m_bPacked;       // +0x00 hiding moves the vertices too
     unsigned short     m_uIndices;      // +0x02 of the blocks that are shown
     unsigned short     m_uVertices;     // +0x04
-    unsigned long      m_dwUnk08;       // +0x08
+    unsigned long      m_dwImage;       // +0x08
     int                m_iUnk0c;        // +0x0c
     CIndexList<SBlock> m_cBlocks;       // +0x10
     CGfxList           m_cVertices;     // +0x40
@@ -184,10 +184,10 @@ public:
     // IWinNotify, for the window itself
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);   // 0x552ff0
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x552fe0
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x553000
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);                   // 0x553000
 
     // the block that draws it and the frame that holds its picture
-    void SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame);   // 0x552ba0
+    void SetBlock(CDxFVFBlock* pcBlock, CDxTex* pcFrame);   // 0x552ba0
     void SetText(const char* pcText);               // 0x552c30
     void SetColor(const SWinColor* psColor);        // 0x552ce0
     void SetFont(int iFont);                        // 0x552d10
@@ -215,7 +215,7 @@ public:
     int            m_iAlign;            // +0x12c DXTEXT_CENTER
     bool           m_bRedraw;           // +0x130
     CDxFVFBlock*   m_pcBlock;           // +0x134
-    SDxTexFrame*   m_pcFrame;           // +0x138
+    CDxTex*   m_pcFrame;           // +0x138
     SDxFrameUse*   m_psTexBlock;        // +0x13c its place in the frame
     int            m_iBlock;            // +0x140
 };
@@ -255,11 +255,11 @@ public:
     // IWinNotify, for the button itself
     virtual void OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen);   // 0x562160
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x5621e0
-    virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x562230
+    virtual void WinChangedVisibile(SWinRef* pcRef, bool bOn);                   // 0x562230
     virtual void OnWinHover(SWinRef* pcRef, bool bOn);                           // 0x562270
 
     // pcFrame, for a button with a text, or else psTexSize gives the texture's size
-    void SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame, const SWinPoint* psTexSize);  // 0x561db0
+    void SetBlock(CDxFVFBlock* pcBlock, CDxTex* pcFrame, const SWinPoint* psTexSize);  // 0x561db0
     // any of the three can be NULL
     void SetState(int iState, const SWinColor* psColor, const SRect* psTex, const SWinColor* psTextColor);  // 0x561f40
     int  GetState() const { return m_bPressed ? DXBTN_DOWN : DXBTN_UP; }
@@ -340,7 +340,7 @@ public:
 
     CDxTextBlock  m_cTextBlock;         // +0x138
     CDxFVFBlock   m_cBlock;             // +0x170
-    bool          m_bUnk218;            // +0x218 it hides when it loses the keys
+    bool          m_bHidesUnfocused;    // +0x218 it hides when it loses the keys
     bool          m_bBack;              // +0x219
     int           m_iFont;              // +0x21c 5
     int           m_iBlock;             // +0x220

@@ -24,13 +24,13 @@ public:
 struct SOldFlightLimits
 {
     unsigned short m_usMaxSpeed;
-    unsigned short m_usUnk02;
-    short          m_sUnk04;
-    short          m_sUnk06;
-    short          m_sUnk08;
-    short          m_sUnk0a;
-    short          m_sUnk0c;
-    short          m_sUnk0e;
+    unsigned short m_usAccel;
+    short          m_sTurnRateZ;
+    short          m_sTurnAccelZ;
+    short          m_sTurnRateY;
+    short          m_sTurnAccelY;
+    short          m_sTurnRateX;
+    short          m_sTurnAccelX;
     int            m_iUnk10;            // not kept
     int            m_iUnk14;            // now SFlightLimits::m_iUnk10
 };
@@ -41,13 +41,13 @@ struct SFlightLimits
     void Clear() { memset(this, 0, sizeof(*this)); }
 
     unsigned short m_usMaxSpeed;        // +0x00 throttle at full stick
-    unsigned short m_usUnk02;           // +0x02 how fast a missile flies
-    short          m_sUnk04;            // +0x04
-    short          m_sUnk06;
-    short          m_sUnk08;
-    short          m_sUnk0a;
-    short          m_sUnk0c;
-    short          m_sUnk0e;
+    unsigned short m_usAccel;           // +0x02 how fast a missile flies
+    short          m_sTurnRateZ;        // +0x04
+    short          m_sTurnAccelZ;
+    short          m_sTurnRateY;
+    short          m_sTurnAccelY;
+    short          m_sTurnRateX;
+    short          m_sTurnAccelX;
     int            m_iUnk10;            // +0x10
 };
 
@@ -58,16 +58,15 @@ struct SSceneObjUnk124                  // placeholder
     DWORD m_adwUnk00[4];
 };
 
-// SObjTypeRec (ResMgr.hpp) names the same members for the code that only looks
-// types up. Placeholder name.
+// A vessel's data and systems; CResMgr keeps one for each type. Named after the asserts' GetSceneObj().
 // VTABLE: AOA_2_8_0 0x59df4c CLifeLinker
 // VTABLE: AOA_2_8_0 0x59df5c CMultiConfig<CSystemConfig, unsigned int>
-// VTABLE: AOA_2_8_0 0x59df6c CClassLinker<CShipSystems>
-class CObjectSystems : public CSceneObjName, public CShipSystems
+// VTABLE: AOA_2_8_0 0x59df6c CClassLinker<CShipSystemManager>
+class CSceneObj : public CSceneObjName, public CShipSystemManager
 {
 public:
-    CObjectSystems(const char* pcName);         // 0x4d0010
-    virtual ~CObjectSystems();                  // 0x4d0170
+    CSceneObj(const char* pcName);              // 0x4d0010
+    virtual ~CSceneObj();                       // 0x4d0170
     void Reset();                               // 0x4d03c0 (placeholder name)
     void Read(class CDataStream& rcStream);     // 0x4d04f0
     void Write(class CDataStream& rcStream);    // called by nothing, so not in the exe
@@ -80,7 +79,7 @@ public:
     void SetGfxObj(class CGfxObj* pcGfx);   // 0x4d03a0 (placeholder name)
 
     // Takes over the type's systems (placeholder name).
-    void CopyFrom(const struct SObjTypeRec* psType, bool bSerial);  // 0x4d0270
+    void CopyFrom(CSceneObj* pcSrc, bool bSerial); // 0x4d0270
 
     // the missiles; placeholder names
     void CycleMissiles(bool bCycle);            // 0x4d1580
@@ -91,14 +90,14 @@ public:
     // whether a ray hits the mesh of a system (CGfxItemBase::HitTest), with
     // bAlive only of one that is not shot to pieces; pcHits lists the hits,
     // nearest first (placeholder name)
-    bool HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, class CGfxHitTest* pcHits, bool bAlive);  // 0x4d16d0
+    bool HitTest(const class CVector& rvStart, const CVector& rvDir, float fMaxDist, class CGfxHitTest* pcHits, bool bAlive);  // 0x4d16d0
 
     SFlightLimits* GetLimits() { return &m_sLimits; }
     SSceneObjUnk124* GetUnk124() { return &m_sUnk124; }
     void SetObjClass(int iClass) { m_iObjClass = iClass; }
     void WriteWeapons(CDataStream& rcStream) { WriteWeaponConfig(rcStream); }
     const char* GetTypeName() const { return m_cTypeName; }
-    int GetUnk17c() const { return m_uUnk17c; }
+    int GetRole() const { return m_uRole; }
     const CStr* GetTypeNamePtr() const { return &m_cTypeName; }
 
     int             m_iObjClass;        // +0x108 OBJCLASS_* of the vessel
@@ -112,8 +111,8 @@ public:
     CStr            m_cTitle;           // +0x164 the name in its people's language
     int             m_iMaker;           // +0x170 where it was built, 1 to 20
     unsigned int    m_uUnk174;          // +0x174
-    unsigned int    m_uUnk178;          // +0x178
-    unsigned int    m_uUnk17c;          // +0x17c 2: one of the fighters to choose from
+    unsigned int    m_uMass;            // +0x178
+    unsigned int    m_uRole;            // +0x17c 2: one of the fighters to choose from
     DWORD           m_dwUnk180;         // +0x180
 };
 

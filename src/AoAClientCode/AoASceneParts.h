@@ -1,4 +1,4 @@
-// The objects CAoAScene's constructor (0x44a730) creates. Names are
+// The objects CAOAScene's constructor (0x44a730) creates. Names are
 // placeholders taken from the source file each constructor sits in; only the
 // sizes, constructors and the few members the scene touches are recovered.
 #ifndef AOASCENEPARTS_H
@@ -37,7 +37,7 @@ struct SSceneSlot
     CGameShip* m_pShip;              // +0x04
 };
 
-#include "ChaseView.hpp"
+class CChaseView;                    // ChaseView.hpp
 
 class CDxSurface;
 
@@ -61,11 +61,11 @@ class CTgtWinMgr;                    // AoA_TgtWinMgr.hpp
 class CUserListDx;                   // UserListDx.hpp
 class CWinMgr;                       // WinMgr.hpp
 
-#include "KeyMgr.hpp"
+class CKeyMgr;                       // KeyMgr.hpp
 #include "MusicEngine.hpp"
 class CGameShip;
-class CGameSelf;
-typedef char CDxTexSizeCheck[sizeof(CDxTex) == 0x58 ? 1 : -1];
+class CPlayer;
+typedef char CDxTexSizeCheck[sizeof(CDxTexView) == 0x58 ? 1 : -1];
 extern CDxTexShow*    g_pcDxTexShow;        // 0x5e352c
 extern CDxTgtShipWin* g_pcDxTgtShip;    // 0x5e3530
 extern CGameWndMgr*   g_pcGameWndMgr;    // 0x6077a8

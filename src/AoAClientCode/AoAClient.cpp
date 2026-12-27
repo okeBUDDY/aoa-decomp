@@ -165,7 +165,7 @@ int CAoAClientApp::Run()
                     g_pcScene->Release();
                     g_pcScene->Unlink(0);
                     SAFE_DELETE(g_pcScene);
-                    g_pcScene = new CAoAScene;
+                    g_pcScene = new CAOAScene;
                     g_pcGfx->Setup(NULL, NULL);
                     ::ShowWindow(g_hMain, SW_MINIMIZE);
                     ::InvalidateRect(NULL, NULL, TRUE);

@@ -1,17 +1,17 @@
-// The type 0xf ship system (TunedSystemData.cpp; placeholder names).
-#ifndef TUNEDSYSTEMDATA_HPP
-#define TUNEDSYSTEMDATA_HPP
+// The missile and torpedo system (0x4dd720 to 0x4de0e0). Placeholder names, also of the file.
+#ifndef MISSILESYSTEMDATA_HPP
+#define MISSILESYSTEMDATA_HPP
 
 #include "AoA_ShipSystem.hpp"
 #include "DataStream.hpp"
 
 // VTABLE: AOA_2_8_0 0x59e57c CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59e590 CClassLinker<CShipSystem>
-class CTunedShipSystem : public CShipSystem
+class CMissileSystemData : public CShipSystem
 {
 public:
-    CTunedShipSystem();
-    virtual ~CTunedShipSystem();
+    CMissileSystemData();
+    virtual ~CMissileSystemData();
     virtual void Reset();                                       // slot 12
     virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);       // slot 17
     virtual void Write(CDataStream* pcStream);                  // slot 15

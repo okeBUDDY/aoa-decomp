@@ -4,16 +4,13 @@
 #ifndef AOA_DAMAGEDISP_HPP
 #define AOA_DAMAGEDISP_HPP
 
-#include "VarArray.hpp"
-#include "PtrDList.hpp"
-#include "LinkList.hpp"
+#include "GfxWinBase.hpp"
 #include "Point.hpp"
-#include "GfxColor.hpp"
+#include "GameView.hpp"
 #include "WinMgr.hpp"
 #include "GfxWinTable.hpp"
 #include "AoAGame.h"
 #include "AoA_SceneObj.hpp"
-#include "GameView.hpp"
 #include "ShipSystemsView.hpp"
 
 // What the table shows of a system.
@@ -40,8 +37,8 @@ struct SDamageState                                             // 0x14 bytes
     float     m_fDamage;                // +0x00 part of it that is lost
     float     m_fLevel;                 // +0x04
     int       m_iState;                 // +0x08
-    bool      m_bAuto;                  // +0x0c CShipSystem::m_b96
-    bool      m_bRepair;                // +0x0d CShipSystem::m_b95
+    bool      m_bAuto;                  // +0x0c CShipSystem::m_bAutoRepair
+    bool      m_bRepair;                // +0x0d CShipSystem::m_bRepair
     SGfxColor m_sColor;                 // +0x0e
 };
 
@@ -85,30 +82,30 @@ public:
 
     CDamageDisp();                                              // 0x40b3c0
     virtual ~CDamageDisp();                                   // 0x40bc90
-    virtual bool Unknown4();                                    // slot 4 0x40d510 draws the frame
+    virtual bool DrawBackground();                              // slot 4 0x40d510 draws the frame
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x40d290
-    virtual void Unknown28();                                   // slot 28 0x40d480
-    virtual void Unknown29();                                   // slot 29 0x40d4b0
-    virtual void Unknown30();                                   // slot 30 0x40d4e0
-    virtual void Unknown31();                                   // slot 31 0x418250
+    virtual void ScrollUp();                                    // slot 28 0x40d480
+    virtual void ScrollDown();                                  // slot 29 0x40d4b0
+    virtual void ScrollToTop();                                 // slot 30 0x40d4e0
+    virtual void ScrollToEnd();                                 // slot 31 0x418250
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x40c900
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x40c2f0
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x40c2f0
 
     // CShipSystemsView
-    virtual void OnData(CShipSystems* pcSystems);               // 0x40c2c0
+    virtual void OnData(CShipSystemManager* pcSystems);               // 0x40c2c0
     // IGfxBtnListener
     virtual void OnPress(unsigned long dwTag);                  // 0x40dcb0
     virtual void OnRelease(unsigned long dwTag);                // 0x40dd60
     virtual void OnEnter(unsigned long dwTag) {}
     virtual void OnLeave(unsigned long dwTag) {}
     // IGfxBtnDrawNotify: the thumbs of the sliders
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x40e130
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x40e1b0
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x40e230
-    virtual void OnDrawState3(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e130
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e1b0
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e230
+    virtual void OnDrawState3(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
     // IGfxTableNotify
     virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse);     // 0x40de10
-    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface);    // 0x40dea0
+    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface);    // 0x40dea0
     // IGfxSliderNotify
     virtual void OnChange(unsigned long dwTag, int iPos);       // 0x40e0e0
 
@@ -117,7 +114,7 @@ public:
     void AddState(CShipSystem* pcSystem) { m_cStates.AddItem(pcSystem); }
     void SetMax(int iMax) { m_iMax = iMax; }
     void SetAuto(int iAuto) { m_iAuto = iAuto; }
-    void SetObject(CObjectSystems* pcObj);                      // 0x40be90
+    void SetObject(CSceneObj* pcObj);                           // 0x40be90
     void UpdateSystems();                                       // 0x40c480
     void UpdateSystem(CShipSystem* pcSystem);                   // 0x40c4b0
     void UpdateMinSize();                                       // 0x40d120
@@ -158,7 +155,7 @@ public:
         POINT pt;
         pt.x = iX;
         pt.y = iY;
-        m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rrcPart);
+        m_pcImgFrame->Blit(pcSurface, &pt, &rrcPart);
     }
     void DrawDetails(bool bAutoMark);                           // 0x40d830
 
@@ -189,7 +186,7 @@ public:
     SRect                           m_rcActiveOff;      // +0xac4
     SRect                           m_rcCurrentSlider;  // +0xad4 on the window
     SRect                           m_rcAutoSlider;     // +0xae4 on the window
-    CGfx50a250                      m_cSmallFont;       // +0xaf4
+    CGdiFont                      m_cSmallFont;       // +0xaf4
     int                             m_iMax;             // +0xf30
     int                             m_iAuto;            // +0xf34
     CPoint                          m_ptDetails;        // +0xf38 on the window
@@ -201,7 +198,7 @@ public:
     bool                            m_bAdjust;          // +0xf6d fit the window before it is drawn
     bool                            m_bDetails;         // +0xf6e
     CDxSurface*                     m_pcImgFrame;       // +0xf70 the picture
-    CObjectSystems*                 m_pcObject;         // +0xf74
+    CSceneObj*                 m_pcObject;              // +0xf74
 };
 
 typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xf78 ? 1 : -1];

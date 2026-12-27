@@ -12,9 +12,9 @@
 
 class CDxBillboardMgr;
 
-// VTABLE: AOA_2_8_0 0x59f0d0 CDxTex
+// VTABLE: AOA_2_8_0 0x59f0d0 CDxTexView
 // VTABLE: AOA_2_8_0 0x59f0e4 CLifeLinker
-class CDxBillboard : public CLifeLinker, public CDxTex
+class CDxBillboard : public CLifeLinker, public CDxTexView
 {
 public:
     enum
@@ -25,7 +25,7 @@ public:
 
     CDxBillboard(unsigned int uId);         // 0x51c2a0
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x51c5b0
-    virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);    // 0x51c6d0
+    virtual void OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse);    // 0x51c6d0
 
     // prcItem is the item on the screen, for a view fViewDist from it, and
     // prcTex the part of the texture with its picture

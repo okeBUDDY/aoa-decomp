@@ -1,17 +1,18 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship. Placeholder names except where the header says otherwise.
 #include <math.h>
-#include "WinTypes.hpp"
 #include "LifeLinker.hpp"
-#include "Str.hpp"
+#include "WinTypes.hpp"
 #include "ShipSystemsView.hpp"
+#include "Str.hpp"
 #include "GunSystemData.hpp"
 #include "AoA_DamageDisp.hpp"
 #include "Dx7Api.hpp"
-#include "DxImageMgr.hpp"
 #include "GameWndMgr.hpp"
+#include "ClientComm.h"
+#include "DxImageMgr.hpp"
 #pragma hdrstop
-#line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
+#line 16 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
 
 // FUNCTION: AOA_2_8_0 0x40b3c0
 // ??0CDamageDisp@@QAE@XZ
@@ -115,34 +116,34 @@ CDamageDisp::~CDamageDisp()
 }
 
 // FUNCTION: AOA_2_8_0 0x40be90
-// ?SetObject@CDamageDisp@@QAEXPAVCObjectSystems@@@Z
-void CDamageDisp::SetObject(CObjectSystems* pcObj)
+// ?SetObject@CDamageDisp@@QAEXPAVCSceneObj@@@Z
+void CDamageDisp::SetObject(CSceneObj* pcObj)
 {
     m_cSystems.RemoveAll();
     m_cStates.RemoveAll();
     m_cTable.RemoveRows();
-    pcObj->AddView((CClassView*)(CShipSystemsView*)this);
+    pcObj->AddView(this);
     for (CPtrDNode<CShipSystem>* pcNode = pcObj->m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         CShipSystem* pcSystem = pcNode->GetItem();
-        if (pcSystem->IsGunSystem() && ((CGunShipSystem*)pcSystem)->m_iGrade == 0)
+        if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->m_iGrade == 0)
             continue;
         switch (pcSystem->m_iType)
         {
-        case 4:
-        case 5:
-        case SHIPSYS_TYPE_MISSILE:
-        case 0x12:
-        case 0x13:
-        case SHIPSYS_TYPE_MOUNTS:
-        case 0x16:
-        case 0x17:
-        case 0x18:
-        case 0x19:
-        case 0x1a:
-        case 0x1b:
-        case 0x1c:
-        case 0x1d:
+        case ceSystemShield:
+        case ceSystemShieldGenerator:
+        case ceSystemMissile:
+        case ceSystemExternalPod:
+        case ceSystemExternalFuel:
+        case ceSystemRackMount:
+        case ceSystemMissileLauncher:
+        case ceSystemGravDrive:
+        case ceSystemIDrive:
+        case ceSystemEWCenter:
+        case ceSystemBridge:
+        case ceSystemFlagBridge:
+        case ceSystemAuxCon:
+        case ceSystemReactor:
             break;
         default:
             {
@@ -150,18 +151,18 @@ void CDamageDisp::SetObject(CObjectSystems* pcObj)
                 unsigned int uRow = m_cTable.m_cRows.m_uNodeCount;
                 SetRow(pcNew, uRow);
                 AddState(pcNode->GetItem());
-                m_cTable.SetCell(ceSystem, uRow, pcSystem->GetName(), pcSystem->m_dwUnkA0);
-                m_cTable.SetRowData(uRow, pcSystem->m_dwUnkA0);
+                m_cTable.SetCell(ceSystem, uRow, pcSystem->GetName(), pcSystem->m_dwSystemId);
+                m_cTable.SetRowData(uRow, pcSystem->m_dwSystemId);
             }
             break;
         }
     }
-    SetMax((int)pcObj->m_f84);
+    SetMax((int)pcObj->m_fMaxRepair);
     for (unsigned int i = 0; i < m_cSliders.GetCount(); i++)
         m_cSliders[i].SetRange(0, m_iMax);
     SetAuto(m_iMax * 20 / 100);
     m_cSliders[ceAutoPoint].SetPos(m_iAuto, false);
-    m_cSliders[ceCurrentPoint].SetPos((int)pcObj->m_f80, false);
+    m_cSliders[ceCurrentPoint].SetPos((int)pcObj->m_fRepairPoints, false);
 
     static CStr s_cLastType(64);                                // 0x5e2e38
     if (!m_pcObject)
@@ -175,18 +176,18 @@ void CDamageDisp::SetObject(CObjectSystems* pcObj)
 }
 
 // FUNCTION: AOA_2_8_0 0x40c2c0
-// ?OnData@CDamageDisp@@UAEXPAVCShipSystems@@@Z
-void CDamageDisp::OnData(CShipSystems* pcSystems)
+// ?OnData@CDamageDisp@@UAEXPAVCShipSystemManager@@@Z
+void CDamageDisp::OnData(CShipSystemManager* pcSystems)
 {
-    m_cSliders[ceCurrentPoint].SetPos((int)pcSystems->m_f80, false);
+    m_cSliders[ceCurrentPoint].SetPos((int)pcSystems->m_fRepairPoints, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x40c2f0
-// ?Unknown33@CDamageDisp@@UAEXK@Z
-void CDamageDisp::Unknown33(unsigned long dwArg)
+// ?SetSurface@CDamageDisp@@UAEXK@Z
+void CDamageDisp::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sGroundColor);
     m_cSmallFont.SetSurface(pcSurface);
     for (unsigned int i = 0; i < m_cColors.GetCount(); i++)
@@ -224,8 +225,8 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
     SGfxColor sColor = sGood;
     switch (pcSystem->m_iType)
     {
-    case 2:
-    case 9:
+    case ceSystemHyperDrive:
+    case ceSystemCommunication:
         if (fLevel < 1.0f)
         {
             sColor = sBad;
@@ -234,7 +235,7 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
         else
             iState = SDamageState::ceOnline;
         break;
-    case 6:
+    case ceSystemHull:
         iState = SDamageState::ceOnline;
         if (fLevel == 0)
         {
@@ -248,19 +249,19 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
         else
             sColor = sGood;
         break;
-    case 0:
-    case 1:
-    case 3:
-    case 5:
-    case 7:
-    case 8:
-    case 0xa:
-    case 0xb:
-    case SHIPSYS_TYPE_GUNS:
-    case SHIPSYS_TYPE_MISSILE:
-    case 0x12:
-    case 0x13:
-    case 0x15:
+    case ceSystemPowerPlant:
+    case ceSystemEngine:
+    case ceSystemInternalFuel:
+    case ceSystemShieldGenerator:
+    case ceSystemScanner:
+    case ceSystemECM:
+    case ceSystemCargo:
+    case ceSystemHangar:
+    case ceSystemGun:
+    case ceSystemMissile:
+    case ceSystemExternalPod:
+    case ceSystemExternalFuel:
+    case ceSystemInternalHull:
         iState = SDamageState::ceOnline;
         if (fLevel == 0)
         {
@@ -298,25 +299,25 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
             cText = "unknown";
             break;
         }
-        m_cTable.SetCell(ceStatus, pcNode->m_dwUnk14, cText.m_pcStr, 0);
+        m_cTable.SetCell(ceStatus, pcNode->m_dwNodeID, cText.m_pcStr, 0);
         psPrevState->m_iState = iState;
     }
     if (!psPrevState->m_sColor.SameRGB(sColor))
     {
-        m_cTable.SetCellColor(ceStatus, pcNode->m_dwUnk14, sColor);
-        m_cTable.SetCellColor(ceDamage, pcNode->m_dwUnk14, sColor);
+        m_cTable.SetCellColor(ceStatus, pcNode->m_dwNodeID, sColor);
+        m_cTable.SetCellColor(ceDamage, pcNode->m_dwNodeID, sColor);
         psPrevState->m_sColor = sColor;
     }
     if (pcSystem->GetLevel() != psPrevState->m_fLevel)
     {
         cText.Format("%d", (int)pcSystem->GetLevel());
-        m_cTable.SetCell(ceDamage, pcNode->m_dwUnk14, cText.m_pcStr, 0);
+        m_cTable.SetCell(ceDamage, pcNode->m_dwNodeID, cText.m_pcStr, 0);
         psPrevState->m_fLevel = pcSystem->GetLevel();
     }
-    if (psPrevState->m_bAuto != pcSystem->IsAuto())
+    if (psPrevState->m_bAuto != pcSystem->IsAutoRepair())
     {
         m_cTable.InvalidateColumn(ceAuto);
-        psPrevState->m_bAuto = pcSystem->IsAuto();
+        psPrevState->m_bAuto = pcSystem->IsAutoRepair();
     }
     if (psPrevState->m_bRepair != pcSystem->IsRepairing())
     {
@@ -375,7 +376,7 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     SetExtent(m_sBtnSize, 16, 16);
     m_rcCurrentSlider.SetOrigin(43, 96);
     m_rcCurrentSlider.SetSize(80, 5);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
 
     m_rcTopLeft.SetOrigin(0, 0);
     m_rcTopLeft.SetSize(150, 12);
@@ -394,11 +395,11 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     unsigned int i;
     for (i = 0; i < m_cBtns.GetCount(); i++)
     {
-        m_cBtns[i].SetRect((RECT*)&rc);
+        m_cBtns[i].SetRect(&rc);
         rcDown = rc;
-        m_cBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rc);
+        m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rc);
         rcDown.Offset(rc.GetWidth(), 0);
-        m_cBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcDown);
+        m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcDown);
         m_cBtns[i].Show();
         SetColumnVisible(m_cBtns[i].m_dwTag, m_cBtns[i].m_bDown);
         rc.Offset(0, rc.GetHeight());
@@ -407,11 +408,11 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     rc.SetSize(m_sBtnSize.cx, m_sBtnSize.cy);
     for (i = 0; i < m_cDetailBtns.GetCount(); i++)
     {
-        m_cDetailBtns[i].SetRect((RECT*)&rc);
-        m_cDetailBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rc);
+        m_cDetailBtns[i].SetRect(&rc);
+        m_cDetailBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rc);
         rcDown = rc;
         rcDown.Offset(rc.GetWidth(), -rc.GetHeight());
-        m_cDetailBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcDown);
+        m_cDetailBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcDown);
         m_cDetailBtns[i].Show();
         rc.Offset(rc.GetWidth(), 0);
     }
@@ -419,14 +420,14 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     m_rcAutoSlider = m_rcCurrentSlider;
     m_rcAutoSlider.Inflate(5, 4);
     m_cSliders[ceAutoPoint].SetMinThumb(11);
-    m_cSliders[ceAutoPoint].SetRect((RECT*)&m_rcAutoSlider);
+    m_cSliders[ceAutoPoint].SetRect(&m_rcAutoSlider);
     m_cSliders[ceCurrentPoint].SetMinThumb(3);
-    m_cSliders[ceCurrentPoint].SetRect((RECT*)&m_rcCurrentSlider);
+    m_cSliders[ceCurrentPoint].SetRect(&m_rcCurrentSlider);
     m_cBtns[ceBtnDetails].Press();
     m_bReady = true;
     AdjustWindowSize(true);
     SetSize(512, 512, true);
-    Unknown4efb50();
+    CreateSurface();
     SetSize(0, 0, true);
 }
 
@@ -434,7 +435,7 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
 // ?UpdateMinSize@CDamageDisp@@QAEXXZ
 void CDamageDisp::UpdateMinSize()
 {
-    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uCurrent].piDxSurface)
+    if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uActiveSurfaceIndex].piDxSurface)
         return;
     m_iColsWidth = 0;
     for (unsigned int i = 0; i < m_cTable.m_cCols.GetCount(); i++)
@@ -492,7 +493,7 @@ bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_rcScroll.Offset(iX, 0);
         m_rcScroll.bottom += iY;
         m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
-        m_cTable.m_cSlider.SetRect((RECT*)&m_rcScroll);
+        m_cTable.m_cSlider.SetRect(&m_rcScroll);
         m_cTable.SetColumnWidth(ceSystem, ((SRect&)m_cTable.m_rcClient).GetWidth() - m_iColsWidth);
         for (unsigned int i = 0; i < m_cDetailBtns.GetCount(); i++)
             m_cDetailBtns[i].MoveTo(0, iY, true);
@@ -503,43 +504,43 @@ bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: AOA_2_8_0 0x40d480
-// ?Unknown28@CDamageDisp@@UAEXXZ
-void CDamageDisp::Unknown28()
+// ?ScrollUp@CDamageDisp@@UAEXXZ
+void CDamageDisp::ScrollUp()
 {
-    m_cTable.Unknown28();
+    m_cTable.ScrollUp();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x40d4b0
-// ?Unknown29@CDamageDisp@@UAEXXZ
-void CDamageDisp::Unknown29()
+// ?ScrollDown@CDamageDisp@@UAEXXZ
+void CDamageDisp::ScrollDown()
 {
-    m_cTable.Unknown29();
+    m_cTable.ScrollDown();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x40d4e0
-// ?Unknown30@CDamageDisp@@UAEXXZ
-void CDamageDisp::Unknown30()
+// ?ScrollToTop@CDamageDisp@@UAEXXZ
+void CDamageDisp::ScrollToTop()
 {
-    m_cTable.Unknown30();
+    m_cTable.ScrollToTop();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // Shares its code (0x418250) with CSquadListWin's.
-void CDamageDisp::Unknown31()
+void CDamageDisp::ScrollToEnd()
 {
-    m_cTable.Unknown31();
+    m_cTable.ScrollToEnd();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x40d510
-// ?Unknown4@CDamageDisp@@UAE_NXZ
-bool CDamageDisp::Unknown4()
+// ?DrawBackground@CDamageDisp@@UAE_NXZ
+bool CDamageDisp::DrawBackground()
 {
     if (m_bAdjust)
     {
@@ -551,7 +552,7 @@ bool CDamageDisp::Unknown4()
     if (m_bFocused)
     {
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
         pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
         pcSurface->DrawHLine(m_rcGround.left + 3, 6, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
     }
@@ -565,7 +566,7 @@ bool CDamageDisp::Unknown4()
     DrawPart(pcSurface, iRight, 0, m_rcTopRight);
     DrawPart(pcSurface, iRight, iBottom, m_rcBottomRight);
     if (m_bFocused)
-        m_pcImgFrame->Blit(pcSurface, &m_ptTitle, (SRect*)&m_rcTitle);
+        m_pcImgFrame->Blit(pcSurface, &m_ptTitle, &m_rcTitle);
 
     // the edges between the corners go on with the last pixels of the corners
     int i;
@@ -610,8 +611,8 @@ bool CDamageDisp::Unknown4()
 void CDamageDisp::DrawDetails(bool bAutoMark)
 {
     CDxSurface* pcSurface = m_pcSurface;
-    m_pcImgFrame->Blit(pcSurface, &m_ptDetails, (SRect*)&m_rcDetails);
-    pcSurface->BlendRect((RECT*)&m_rcCurrentSlider, 0xff);
+    m_pcImgFrame->Blit(pcSurface, &m_ptDetails, &m_rcDetails);
+    pcSurface->BlendRect(&m_rcCurrentSlider, 0xff);
     int iWidth = m_rcCurrentSlider.GetWidth();
     pcSurface->DrawHLineRGBA(m_rcCurrentSlider.left, m_rcCurrentSlider.top, iWidth, 0x404040);
     pcSurface->DrawHLineRGBA(m_rcCurrentSlider.left, m_rcCurrentSlider.bottom, iWidth, 0x404040);
@@ -691,18 +692,18 @@ void CDamageDisp::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMg
     switch (iColumn)
     {
     case ceAuto:
-        pcSystem->m_b96 = !pcSystem->m_b96;
+        pcSystem->m_bAutoRepair = !pcSystem->m_bAutoRepair;
         break;
     case ceRepair:
-        pcSystem->m_b95 = !pcSystem->m_b95;
+        pcSystem->m_bRepair = !pcSystem->m_bRepair;
         break;
     }
     m_cTable.InvalidateColumn(iColumn);
 }
 
 // FUNCTION: AOA_2_8_0 0x40dea0
-// ?OnDrawCell@CDamageDisp@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
-void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
+// ?OnDrawCell@CDamageDisp@@UAEXKHHPAUSRect@@PAVCGfxWinSurface@@@Z
+void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface)
 {
     if (dwTag != m_cTable.m_dwTag)
         return;
@@ -714,28 +715,28 @@ void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* 
         return;
     if (iColumn == ceAuto)
     {
-        if (pcSystem->m_b96)
+        if (pcSystem->m_bAutoRepair)
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcAutoOn);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcAutoOn);
         }
         else
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcAutoOff);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcAutoOff);
         }
     }
     else if (iColumn == ceRepair)
     {
-        if (pcSystem->m_b95)
+        if (pcSystem->m_bRepair)
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcRepairOn);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcRepairOn);
         }
         else
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcRepairOff);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcRepairOff);
         }
     }
     else if (iColumn == ceActive)
@@ -743,12 +744,12 @@ void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* 
         if (pcSystem->IsActive())
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcActiveOn);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcActiveOn);
         }
         else
         {
             POINT pt = { prcCell->left, prcCell->top };
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&m_rcActiveOff);
+            m_pcImgFrame->Blit(pcSurface, &pt, &m_rcActiveOff);
         }
     }
     else if (iColumn == cePercent)
@@ -767,11 +768,11 @@ void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* 
             rcLost.left = rcLost.right - iLost + 1;
             pt.x = prcCell->right - iLost + 1;
             pt.y = prcCell->top;
-            m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rcLost);
+            m_pcImgFrame->Blit(pcSurface, &pt, &rcLost);
         }
         pt.x = iLeft;
         pt.y = prcCell->top;
-        m_pcImgFrame->Blit(pcSurface, &pt, (SRect*)&rcLeft);
+        m_pcImgFrame->Blit(pcSurface, &pt, &rcLeft);
     }
 }
 
@@ -782,18 +783,18 @@ void CDamageDisp::OnChange(unsigned long dwTag, int iPos)
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
     {
         m_iAuto = iPos;
-        GetLinkToBase()->m_f8c = (float)iPos;
+        GetLinkToBase()->m_fAutoRepairPoint = (float)iPos;
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x40e130
-// ?OnDrawState0@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CDamageDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState0@CDamageDisp@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CDamageDisp::OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
     {
         DrawDetails(false);
-        int iX = (((SRect*)prcClient)->GetWidth() >> 1) + prcClient->left;
+        int iX = (prcClient->GetWidth() >> 1) + prcClient->left;
         int iY = prcClient->bottom - 3;
         DWORD dwColor = m_cColors[2].m_dwPacked;
         pcSurface->DrawPixel(iX, iY, dwColor);
@@ -803,12 +804,12 @@ void CDamageDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 }
 
 // FUNCTION: AOA_2_8_0 0x40e1b0
-// ?OnDrawState2@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CDamageDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState2@CDamageDisp@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CDamageDisp::OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
     {
-        int iX = (((SRect*)prcClient)->GetWidth() >> 1) + prcClient->left;
+        int iX = (prcClient->GetWidth() >> 1) + prcClient->left;
         int iY = prcClient->bottom - 4;
         DWORD dwColor = m_cColors[1].m_dwPacked;
         pcSurface->DrawPixel(iX, iY, dwColor);
@@ -819,8 +820,8 @@ void CDamageDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 }
 
 // FUNCTION: AOA_2_8_0 0x40e230
-// ?OnDrawState1@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
-void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+// ?OnDrawState1@CDamageDisp@@UAEXKPAVCGfxWinSurface@@PAUSRect@@@Z
+void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag || dwTag == m_cSliders[ceCurrentPoint].m_cThumb.m_dwTag)
         DrawDetails(true);
@@ -838,15 +839,15 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // SYNTHETIC: AOA_2_8_0 0x40c2a0
 // $E
 // TEMPLATE: AOA_2_8_0 0x40e260
-// ??0?$CLinkedView@VCShipSystems@@@@QAE@XZ
+// ??0?$CLinkedView@VCShipSystemManager@@@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x40e290
-// ?SetLinker@?$CLinkedView@VCShipSystems@@@@UAEXPAV?$CClassLinker@VCShipSystems@@@@K@Z
+// ?SetLinker@?$CLinkedView@VCShipSystemManager@@@@UAEXPAV?$CClassLinker@VCShipSystemManager@@@@K@Z
 // TEMPLATE: AOA_2_8_0 0x40e3c0
 // ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@_N@Z
 // SYNTHETIC: AOA_2_8_0 0x40e5e0
-// ??_G?$CLinkedView@VCShipSystems@@@@UAEPAXI@Z
+// ??_G?$CLinkedView@VCShipSystemManager@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x593d38
-// class CLinkedView<CShipSystems>
+// class CLinkedView<CShipSystemManager>
 // SYNTHETIC: AOA_2_8_0 0x40e620
 // ??_G?$CPtrDNode@VCShipSystem@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x593d6c
@@ -858,7 +859,7 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // FUNCTION: AOA_2_8_0 0x40e930
 // ?OnEditKey@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCKeyMgr@@PAVCStr@@@Z
 // TEMPLATE: AOA_2_8_0 0x40e750
-// ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CClassViewOf@VCShipSystems@@@@PAV2@ABK_N@Z
+// ?AddItem@?$CPtrDataList@V?$CLinkedView@VCShipSystemManager@@@@@@QAEPAV?$CLinkedView@VCShipSystemManager@@@@PAV2@ABK_N@Z
 // TEMPLATE: AOA_2_8_0 0x40e770
 // ?AddNode@?$CLinkIDList@USDamageState@@PAVCShipSystem@@@@QAEPAV?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@ABQAVCShipSystem@@@Z
 // SYNTHETIC: AOA_2_8_0 0x40e940
@@ -866,11 +867,11 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // VTABLE: AOA_2_8_0 0x593d74
 // class CLinkIDNode<SDamageState, class CShipSystem *>
 // TEMPLATE: AOA_2_8_0 0x40ea70
-// ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@PAV?$CClassViewOf@VCShipSystems@@@@ABK_N@Z
+// ?Add@?$CPtrDataList@V?$CLinkedView@VCShipSystemManager@@@@@@QAEPAV?$CPtrDNode@V?$CLinkedView@VCShipSystemManager@@@@@@PAV?$CLinkedView@VCShipSystemManager@@@@ABK_N@Z
 // SYNTHETIC: AOA_2_8_0 0x40ec50
-// ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@UAEPAXI@Z
+// ??_G?$CPtrDNode@V?$CLinkedView@VCShipSystemManager@@@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x593d7c
-// class CPtrDNode<CClassViewOf<CShipSystems>>
+// class CPtrDNode<CLinkedView<CShipSystemManager>>
 // TEMPLATE: AOA_2_8_0 0x40ed80
 // ?Remove@?$CVarArray@VCGfxWinBtn@@@@QAEXJJ@Z
 // TEMPLATE: AOA_2_8_0 0x40f060
@@ -890,7 +891,7 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // TEMPLATE: AOA_2_8_0 0x4108d0
 // ??4?$CVarArray@USRect@@@@QAEAAV0@ABV0@@Z
 // TEMPLATE: AOA_2_8_0 0x410920
-// ?Set@?$CVarArray@PAVCGfxWinPart@@@@QAEXIPBQAVCGfxWinPart@@@Z
+// ?Set@?$CVarArray@PAVCGfxWinSurface@@@@QAEXIPBQAVCGfxWinSurface@@@Z
 // TEMPLATE: AOA_2_8_0 0x410a40
 // ?Set@?$CVarArray@USRect@@@@QAEXIPBUSRect@@@Z
 // SYNTHETIC: AOA_2_8_0 0x410a80
@@ -901,7 +902,5 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 // ??4CGfxWinBase@@QAEAAV0@ABV0@@Z
 // FUNCTION: AOA_2_8_0 0x410890
 // ??4SGfxWinState@@QAEAAU0@ABU0@@Z
-// TEMPLATE: AOA_2_8_0 0x485390
-// ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
 // FUNCTION: AOA_2_8_0 0x410a90
 // ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z

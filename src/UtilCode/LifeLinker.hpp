@@ -41,10 +41,7 @@ public:
         m_cLinks.SetSimpleCopy(true);
         m_dwUnk1c = (unsigned long)-1;
     }
-    virtual ~CLifeLinker()
-    {
-        UnlinkAll();
-    }
+    virtual ~CLifeLinker();
 
     // link to pcLink, storing dwData with it (0 keeps the old value of an
     // existing link); bBoth also links pcLink back to us. Out-of-line copy at
@@ -89,26 +86,7 @@ public:
     }
 
     // drop the link to pcLink; bBoth also drops pcLink's link back to us
-    void Unlink(CLifeLinker* pcLink, bool bBoth)
-    {
-        long lIndex = -1;
-        for (long i = 0; i < (long)m_cLinks.m_uCount; i++)
-        {
-            if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
-            {
-                lIndex = i;
-                break;
-            }
-        }
-#line 184
-        AOA_ASSERT(lIndex >= 0);
-        SLifeLink* psLink = &m_cLinks.m_pacList[lIndex];
-        unsigned long dwId = psLink->m_pcLink->m_dwOwnerId;
-        OnUnlink(dwId, psLink->m_dwData, !bBoth);
-        if (bBoth)
-            psLink->m_pcLink->Unlink(this, false);
-        m_cLinks.Remove(lIndex, lIndex);
-    }
+    void Unlink(CLifeLinker* pcLink, bool bBoth);
 
     // pass (dwArg1, dwArg2) to every partner stored with dwData (0: all);
     // returns how many heard it
@@ -185,6 +163,32 @@ public:
     unsigned long        m_dwOwnerId;   // +0x18 passed to partners
     unsigned long        m_dwUnk1c;     // +0x1c
 };
+
+inline CLifeLinker::~CLifeLinker()
+{
+    UnlinkAll();
+}
+
+inline void CLifeLinker::Unlink(CLifeLinker* pcLink, bool bBoth)
+{
+    long lIndex = -1;
+    for (long i = 0; i < (long)m_cLinks.m_uCount; i++)
+    {
+        if (m_cLinks.m_pacList[i].m_pcLink == pcLink)
+        {
+            lIndex = i;
+            break;
+        }
+    }
+#line 184
+    AOA_ASSERT(lIndex >= 0);
+    SLifeLink* psLink = &m_cLinks.m_pacList[lIndex];
+    unsigned long dwId = psLink->m_pcLink->m_dwOwnerId;
+    OnUnlink(dwId, psLink->m_dwData, !bBoth);
+    if (bBoth)
+        psLink->m_pcLink->Unlink(this, false);
+    m_cLinks.Remove(lIndex, lIndex);
+}
 
 // The base of the Direct3D meshes and objects and of the ship systems. It adds
 // nothing but a vtable of its own (0x59dff0). Placeholder name.

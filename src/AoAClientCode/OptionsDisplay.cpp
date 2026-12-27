@@ -3,6 +3,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
+#include "AoAScene.h"
 #include "OptionsDisplay.hpp"
 #pragma hdrstop
 #include "Dx3DSurface.hpp"
@@ -16,14 +17,6 @@
 
 extern CResMgr g_cResMgr;                                               // 0x5e4200
 extern CTimer* g_pcTime;                                                // 0x5e350c
-
-// Only what is needed here: AoAScene.h has its own short forms of the windows.
-class CAoAScene
-{
-public:
-    void SetUnk1b6(bool bOn);           // 0x44f230
-};
-extern CAoAScene* g_pcScene;                                             // 0x5e3524
 
 
 D3DMATRIX IdentityMatrix();                                             // 0x518260
@@ -47,26 +40,26 @@ COptionsMsgWin::COptionsMsgWin()
 // ?OnWinScreenMoved@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void COptionsMsgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
-    m_cFrame.SetFramePosition(0, (RECT*)psScreen, 4.0f, 0, 1.0f);
+    m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
     SRect sInner = *psScreen;
     sInner.left += 2;
     sInner.right -= 2;
     sInner.top += 2;
     sInner.bottom -= 2;
-    m_cFrame.SetFramePosition(8, (RECT*)&sInner, 3.0f, 0, 1.0f);
+    m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
 }
 
 // FUNCTION: AOA_2_8_0 0x477fe0
 // ?OnWinSized@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
-    m_cFrame.SetFramePosition(0, (RECT*)psScreen, 4.0f, 0, 1.0f);
+    m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
     SRect sInner = *psScreen;
     sInner.left += 2;
     sInner.right -= 2;
     sInner.top += 2;
     sInner.bottom -= 2;
-    m_cFrame.SetFramePosition(8, (RECT*)&sInner, 3.0f, 0, 1.0f);
+    m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
 }
 
 // Compiled from the headers in this file.
@@ -163,7 +156,7 @@ bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr)
     if (CGfxWin::OnKey(pcKeyMgr))
         return true;
     bool bUsed = false;
-    if (pcKeyMgr->m_bUnk1150)
+    if (pcKeyMgr->m_bKeyDown)
     {
         switch (pcKeyMgr->m_byLastChar)
         {
@@ -205,16 +198,16 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
 }
 
 // FUNCTION: AOA_2_8_0 0x4788c0
-// ?Project@COptionsDisplay@@QAEXPBVCVector@@PAUSRect@@@Z
-void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
+// ?Project@COptionsDisplay@@QAEXPBVCGfxBox@@PAUSRect@@@Z
+void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect)
 {
     if (!m_pc3D || !psRect)
         return;
     CDxSurface* pcTarget = m_pc3D->m_pTarget;
     double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
     float fDist = fMiddleX / (float)tan(1.5707963705062866 / 2);
-    CVector vMin = pvBox[0] - *(CVector*)m_cView.m_pvPos;
-    CVector vMax = pvBox[1] - *(CVector*)m_cView.m_pvPos;
+    CVector vMin = pcBox->m_vMin - *(CVector*)m_cView.m_pvPos;
+    CVector vMax = pcBox->m_vMax - *(CVector*)m_cView.m_pvPos;
     CFighterView* pcView = &m_cView;
     ToFrame(pcView, &vMin);
     ToFrame(pcView, &vMax);
@@ -393,22 +386,22 @@ void COptionsDisplay::ShowControls()
 }
 
 // FUNCTION: AOA_2_8_0 0x4795d0
-// ?Update@COptionsDisplay@@QAEXPAK@Z
-void COptionsDisplay::Update(DWORD* pdwNow)
+// ?Update@COptionsDisplay@@QAEXPAUSView@CDx7Api@@@Z
+void COptionsDisplay::Update(CDx7Api::SView* pView)
 {
     if (!m_bVisible)
         return;
     if (m_cFighterWin.m_bVisible)
-        m_cFighterWin.Update(pdwNow);
+        m_cFighterWin.Update(pView);
     else if (m_cCtrlWin.m_bVisible)
-        m_cCtrlWin.UpdateTables((int)pdwNow);
+        m_cCtrlWin.UpdateTables(pView);
     g_pcGfx->m_pTextMgr->SetLayer(m_iTextLayer);
-    m_dwNow = *pdwNow;
+    m_dwNow = pView->m_dwTime;
 }
 
 // FUNCTION: AOA_2_8_0 0x479630
-// ?OnWinShown@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
-void COptionsDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
+void COptionsDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId())
     {
@@ -418,13 +411,13 @@ void COptionsDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
             if (g_pcTime)
             {
                 SetState(1, g_pcTime->m_dwNow);
-                g_pcScene->SetUnk1b6(true);
+                g_pcScene->SetCursorMode(true);
             }
         }
         else if (g_pcTime)
         {
             SetState(3, g_pcTime->m_dwNow);
-            g_pcScene->SetUnk1b6(!g_cLoginInfo.m_sFlags.m_bFlag11);
+            g_pcScene->SetCursorMode(!g_cLoginInfo.m_sFlags.m_bMouseFlight);
         }
     }
     else
@@ -551,7 +544,7 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
     bool bScene = (bool&)iArg;
     CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
-    g_pcGfx->GetImageMgr()->Unknown534390();
+    g_pcGfx->GetImageMgr()->UnbindAll();
     pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
     pcStages->Set(0, D3DTSS_COLOROP, 3);
     pcStages->Set(0, D3DTSS_COLORARG2, 0);
@@ -578,7 +571,7 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
         m_cCtrlWin.Draw(piDevice, false);
     piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cView.GetView());
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
-    g_pcGfx->GetImageMgr()->SetTexture(m_uTextTextureID, 0, 0);
+    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextTextureID, 0, 0);
     for (COptionsItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     {
         COptionsItem* pcItem = pcNode->GetItem();

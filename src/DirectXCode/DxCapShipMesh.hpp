@@ -12,7 +12,7 @@
 #include "DxDynamicMeshMgr.hpp"
 #include "GfxDummy.hpp"
 
-class CObjectSystems;
+class CSceneObj;
 
 // VTABLE: AOA_2_8_0 0x59f114
 class CDxCapShipMesh : public CDxObj
@@ -54,13 +54,13 @@ public:
 
     CDxCapShipMesh();                               // 0x5210f0
     virtual ~CDxCapShipMesh();                      // 0x521240
-    virtual int Unknown5() { return 1; }            // 0x521210
+    virtual int GetKind() { return 1; }            // 0x521210
     virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags);   // 0x522920
-    virtual void Unknown7(DWORD dwView);            // 0x5214c0 a new frame
+    virtual void OnFrame(DWORD dwView);            // 0x5214c0 a new frame
 
     // fNear goes from 0, at the shield, to 1
     void WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, float fNear);    // 0x5218b0
-    void SetShip(CObjectSystems* pcSystems, CGfxObj* pcObj);    // 0x521ca0
+    void SetShip(CSceneObj* pcSystems, CGfxObj* pcObj);                             // 0x521ca0
     void OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit);   // 0x521ef0
     void BuildDummies();                            // 0x522180
 
@@ -74,7 +74,7 @@ public:
         m_pcObj = NULL;
     }
 
-    CObjectSystems*    m_pcSystems;     // +0xc0
+    CSceneObj*    m_pcSystems;          // +0xc0
     CGfxObj*           m_pcObj;         // +0xc4
     CDxFVFBlock        m_cBlock;        // +0xc8
     CDxPoster          m_cPoster;       // +0x170

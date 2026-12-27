@@ -35,7 +35,7 @@ public:
     virtual void DrawTopMark(CDxSurface* pcSurface);            // 0x50bfc0
     virtual void DrawLock(CDxSurface* pcSurface);               // 0x50cc50
 
-    void SetGfx(CAoAGfx* pcGfx);                                // 0x50d180
+    void SetGfx(CAOAGfx* pcGfx);                                // 0x50d180
     int GetMinSize() const { return m_iMinSize; }
     void SetSelf(CGfxObj* pcSelf);                       // 0x50d540
     void SetTarget(CGfxObj* pcTarget);                   // 0x50d560
@@ -57,7 +57,7 @@ public:
         }
     }
 
-    CAoAGfx*        m_pcGfx;          // +0x04
+    CAOAGfx*        m_pcGfx;          // +0x04
     CGfxObj* m_pcTarget;       // +0x08
     CGfxObj* m_pcSelf;         // +0x0c
     CStr            m_cName;          // +0x10
@@ -92,7 +92,7 @@ public:
     bool            m_bAttacker;      // +0xcc somebody shot the target
     bool            m_bAttackerSelf;  // +0xcd it was the player
     bool            m_bSelected;      // +0xce
-    CGfx50a250      m_acFont[2];      // +0xd0 the name's font, the other texts'
+    CGdiFont      m_acFont[2];      // +0xd0 the name's font, the other texts'
 };
 
 typedef char CGfxTgtBracketSizeCheck[sizeof(CGfxTgtBracket) == 0x948 ? 1 : -1];

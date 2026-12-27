@@ -80,16 +80,16 @@ public:
     virtual ~CPrivateChatWin();                               // 0x426a10
     virtual void SetText(const char* pcText);                   // slot 2 0x426b40
     virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);                  // slot 3 0x426eb0
-    virtual bool Unknown4();                                    // slot 4 0x427a60 draws the frame
+    virtual bool DrawBackground();                              // slot 4 0x427a60 draws the frame
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x427780
     virtual void Focus();                                       // slot 24 0x427a30
     virtual void Unfocus(bool bChildOnly);                      // slot 25 0x427090
-    virtual void Unknown28();                                   // slot 28 0x427970
-    virtual void Unknown29();                                   // slot 29 0x4279a0
-    virtual void Unknown30();                                   // slot 30 0x4279d0
-    virtual void Unknown31();                                   // slot 31 0x427a00
+    virtual void ScrollUp();                                    // slot 28 0x427970
+    virtual void ScrollDown();                                  // slot 29 0x4279a0
+    virtual void ScrollToTop();                                 // slot 30 0x4279d0
+    virtual void ScrollToEnd();                                 // slot 31 0x427a00
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x4271b0
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x4270d0
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x4270d0
 
     // IGfxBtnListener
     virtual void OnPress(unsigned long dwTag);                  // 0x428120
@@ -125,7 +125,7 @@ public:
     CGfxWinTable        m_cTable;       // +0x138 "Squad Table"
     CGfxTxtWin          m_cEdit;        // +0x950 "GroupCommEditWin"
     void Place(class CGameWndMgr* pcMouse);
-    int                 m_iUnkac4;      // +0xac4
+    int                 m_iOpenedBy;    // +0xac4 1: the menu, 2: ReplyToLast, else 0
     CVarArray<CGfxWinBtn> m_cBtns;      // +0xac8
     CTargetFilter       m_cTarget;      // +0xadc whom the lines go to
     IGroupCommNotify*   m_pcNotify;     // +0xb3c
@@ -142,7 +142,7 @@ public:
     SRect               m_rcBarPlace;   // +0xbc4 and in the window
     SRect               m_rcSlider;     // +0xbd4
     int                 m_iTitleWidth;  // +0xbe4 width of the title in the picture
-    CGfx50a250          m_cTitleFont;   // +0xbe8
+    CGdiFont          m_cTitleFont;   // +0xbe8
     SGfxPackedColor     m_sGroundColor; // +0x1024
     bool                m_bReady;       // +0x102c SetGfxEngine is done
     bool                m_bKeepFocus;   // +0x102d a typed line leaves the focus where it is

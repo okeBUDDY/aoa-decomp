@@ -1,6 +1,6 @@
 // The user list of the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // UserListDx.cpp, 0x47d6e0-0x483414).
-#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -46,8 +46,8 @@ bool SUserEntry::Update(unsigned int uColumn)
     bool bChanged = false;
     CStr cText;
     CGamePlayer* pPlayer;
-    if (GetShip()->Unknown3())
-        pPlayer = ((CGameSelf*)m_pcShip)->m_pPlayer;
+    if (GetShip()->IsPlayer())
+        pPlayer = ((CPlayer*)m_pcShip)->m_pPlayer;
     else
         pPlayer = NULL;
     for (unsigned int i = 0; i <= USERCOL_SCORE; i++)
@@ -515,7 +515,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
             if (uColumn == USERCOL_NAME)
             {
                 pcChat = m_pcChatWin->OpenPrivate(psEntry->m_cTexts[USERCOL_NAME], true, NULL);
-                pcChat->m_cTarget.AddUnk4c(psEntry->m_pcShip->m_dwNetId);
+                pcChat->m_cTarget.AddPlayerId(psEntry->m_pcShip->m_dwNetId);
             }
             else if (uColumn == USERCOL_DISPOSITION)
             {
@@ -523,7 +523,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
                 int iDisp = psEntry->m_pcShip->m_iWindowMode;
                 cName.Format("Disp-%c", g_cDispMgr.m_cInfos.m_pacList[iDisp].m_acKey[0]);
                 pcChat = m_pcChatWin->OpenPrivate(cName.m_pcStr, true, NULL);
-                pcChat->m_cTarget.AddUnk38(iDisp);
+                pcChat->m_cTarget.AddDisp(iDisp);
             }
             else if (uColumn == USERCOL_TEAM)
             {
@@ -532,7 +532,7 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
                     CStr cName;
                     cName.Format("Team %s", psEntry->m_cTexts[USERCOL_TEAM].Str());
                     pcChat = m_pcChatWin->OpenPrivate(cName.m_pcStr, true, NULL);
-                    pcChat->m_cTarget.AddId(psEntry->m_pcShip->GetTeam()->m_dwTag);
+                    pcChat->m_cTarget.AddTeamTag(psEntry->m_pcShip->GetTeam()->m_dwTag);
                 }
             }
             if (pcChat)
@@ -666,7 +666,7 @@ void CUserListDx::RemovePlayer(CGameShip* pShip)
         g_cLog.Printf("Debug (RemovePlayer) player entry in texture should be cleared...");
         if (g_pcGfx && g_pcGfx->IsActive())
         {
-            CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+            CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
             if (psEntry->m_iLine >= m_iTopLine)
             {
                 int iLast = m_cEntries.m_uNodeCount - m_iTopLine - 1;
@@ -680,9 +680,9 @@ void CUserListDx::RemovePlayer(CGameShip* pShip)
                         AOA_ASSERT(pcTextTexture);
                         SRect sLine;
                         sLine.SetPosSize(0, m_iLineHeight * iLast, USERLIST_TEX_SIZE, m_iLineHeight);
-                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&sLine);
+                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &sLine);
                         sLine.Offset(0, USERLIST_SEG_SIZE);
-                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&sLine);
+                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &sLine);
                     }
                     else
                         g_cLog.Printf("WARNING CUserListDx::RemovePlayer %ld out of range %d", lSeg, m_cBody.GetCount());
@@ -713,7 +713,7 @@ void CUserListDx::Refresh(CGameShip* pShip)
 // compares two texts, upper and lower case being the same
 static inline int CompareNoCase(const CStr& rcLeft, const CStr& rcRight)
 {
-    return _stricmp(rcLeft.Str(), rcRight.Str());
+    return stricmp(rcLeft.Str(), rcRight.Str());
 }
 
 // The player's own line stays the first.
@@ -829,14 +829,14 @@ int CUserListDx::AddTableBodySeg()
             return i;
         }
     }
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
     DWORD dwSurface = pcTextMgr->m_cFonts[2].m_dwSurface;
     CDxSurface* pcCompatibleSurface = pcImageMgr->GetSurface(dwSurface, NULL);
 #line 0x413 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(pcCompatibleSurface);
     LPDIRECTDRAWSURFACE7 piSurface = pcCompatibleSurface->GetSurface(-1).piDxSurface;
-    SDxTexFrame* pcTex = pcImageMgr->AllocCompatibleTexture(iTexWidth, iTexHeight,
+    CDxTex* pcTex = pcImageMgr->AllocCompatibleTexture(iTexWidth, iTexHeight,
         piSurface);
 #line 0x416 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(pcTex);
@@ -844,7 +844,7 @@ int CUserListDx::AddTableBodySeg()
     CDxSurface* pcTextTexture = pcTex->m_pcSurface;
 #line 0x41a "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(pcTextTexture);
-    g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&pcTextTexture->m_rcArea);
+    g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &pcTextTexture->m_rcArea);
     g_cLog.Printf("Debug (CUserListDx::AddTableBodySeg) compatible text surface ID(%d) uTextureID(%d)",
                   dwSurface, pcTex->m_dwHandle);
 
@@ -1009,7 +1009,7 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn)
 void CUserListDx::SetSurface(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     g_cLog.Printf("CUserListDx : creating frame texture.");
     m_cTexture.SetFormat(32, 8);
     SDxFrameUse* psBlock = pcImageMgr->AddTex(&m_cTexture, USERLIST_TEX_SIZE, USERLIST_TEX_SIZE, 32, true);
@@ -1020,12 +1020,12 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D)
     AOA_ASSERT(pcTexture);
     g_cLog.Printf("CUserListDx : loading source image.");
     LPDIRECTDRAWSURFACE7 piSurface = pcTexture->GetSurface(-1).piDxSurface;
-    m_uSourceSurfaceID = pcImageMgr->LoadSurface("newuserlist.tga", false, piSurface);
+    m_uSourceSurfaceID = pcImageMgr->LoadPlainImage("newuserlist.tga", false, piSurface);
 #line 0x4fc "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(m_uSourceSurfaceID);
 
-    float fTexWidth = ((SRect*)m_cTexture.GetTextureRect(0))->GetWidth();
-    float fTexHeight = ((SRect*)m_cTexture.GetTextureRect(0))->GetHeight();
+    float fTexWidth = m_cTexture.GetTextureRect(0)->GetWidth();
+    float fTexHeight = m_cTexture.GetTextureRect(0)->GetHeight();
     m_cTexture.GetFrameRect(0);
     m_cTexture.GetFrameRect(0);
 
@@ -1075,7 +1075,7 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D)
 // ?Restore@CUserListDx@@QAEXXZ
 void CUserListDx::Restore()
 {
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     CDxSurface* pcTexture = m_cTexture.GetFrame(0)->m_pcSurface;
 #line 0x53d "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
     AOA_ASSERT(pcTexture);
@@ -1089,7 +1089,7 @@ void CUserListDx::Restore()
         CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(m_cBody[i].m_dwTexture, NULL);
 #line 0x547 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
         AOA_ASSERT(pcTextTexture);
-        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&pcTextTexture->m_rcArea);
+        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &pcTextTexture->m_rcArea);
     }
     for (CLinkIDNode<SUserEntry, unsigned int>* pcNode = m_cEntries.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->m_iLine = -1;
@@ -1209,7 +1209,7 @@ void CUserListDx::DrawTexts()
 {
     if (!m_pc3D)
         return;
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     CVarArray<SBodySeg>& rcBody = m_cBody;
     unsigned int uTopLine = m_iTopLine;
     if (uTopLine >= m_cEntries.m_uNodeCount)
@@ -1293,9 +1293,9 @@ void CUserListDx::DrawEntry(unsigned int uSegment, CDxSurface* pcTexture, SUserE
                 m_cBody[uSegment].m_cList.SetColor(psColumn->m_cVertices[uSegment] + iLine * 4, 4, dwColor);
             }
             if (psColumn->m_uId >= USERCOL_DISPOSITION && psColumn->m_uId <= USERCOL_SHIELDS)
-                pcTextMgr->DrawString(&psEntry->m_cTexts[psColumn->m_uId], pcTexture, (RECT*)&sCell, 3, 1);
+                pcTextMgr->DrawString(&psEntry->m_cTexts[psColumn->m_uId], pcTexture, &sCell, 3, 1);
             else
-                pcTextMgr->DrawString(&psEntry->m_cTexts[psColumn->m_uId], pcTexture, (RECT*)&sCell, 2, 1);
+                pcTextMgr->DrawString(&psEntry->m_cTexts[psColumn->m_uId], pcTexture, &sCell, 2, 1);
         }
     }
     psEntry->m_iSegment = uSegment;
@@ -1368,7 +1368,7 @@ void CUserListDx::LayoutBars(SRect* psWindow)
 // ?LayoutFrame@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::LayoutFrame(SRect* psScreen)
 {
-    m_cBackFrame.SetFramePosition(m_iBackFrame, (RECT*)psScreen, 6.0f, 0, 1.0f);
+    m_cBackFrame.SetFramePosition(m_iBackFrame, psScreen, 6.0f, 0, 1.0f);
     int iWidth = psScreen->GetWidth() - m_iMarginRight;
     int iHeight = psScreen->GetHeight() - m_iMarginBottom;
 #line 0x6be "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
@@ -1766,8 +1766,8 @@ void CUserListDx::OnWinHover(SWinRef* pcRef, bool bOn)
 
 // Shown panels come first in the vertex list.
 // FUNCTION: AOA_2_8_0 0x482d20
-// ?OnWinShown@CUserListDx@@UAEXPAUSWinRef@@_N@Z
-void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CUserListDx@@UAEXPAUSWinRef@@_N@Z
+void CUserListDx::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     unsigned int uIndex = pcRef->m_dwTag & USERTAG_INDEX;
     DWORD dwKind = pcRef->m_dwTag & USERTAG_KIND;
@@ -1867,7 +1867,7 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
                     int iUsed = (int)m_cEntries.m_uNodeCount % iSegLines;
                     g_cLog.Printf("Debug (ResizingDisplay) clearing offscreen texture space. lStartSeg(%d) lUsedRowCount(%d) lVisRowPerSeg(%d) SegCount(%d)",
                                   iSegment, iUsed, iSegLines, m_cBody.GetCount());
-                    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+                    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
                     if (iSegment < (int)m_cBody.GetCount())
                     {
                         CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(m_cBody[iSegment].m_dwTexture, NULL);
@@ -1875,16 +1875,16 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
                         AOA_ASSERT(pcTextTexture);
                         SRect sRect;
                         sRect.SetPosSize(0, m_iLineHeight * iUsed, USERLIST_TEX_SIZE, (iSegLines - iUsed) * m_iLineHeight);
-                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&sRect);
+                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &sRect);
                         sRect.Offset(0, USERLIST_SEG_SIZE);
-                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&sRect);
+                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &sRect);
                     }
                     for (unsigned int i = iSegment + 1; i < m_cBody.GetCount(); i++)
                     {
                         CDxSurface* pcTextTexture = pcImageMgr->GetTextureSurface(m_cBody[i].m_dwTexture, NULL);
 #line 0x931 "D:\\dv\\aoa\\src\\AoAClientCode\\UserListDx.cpp"
                         AOA_ASSERT(pcTextTexture);
-                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, (RECT*)&pcTextTexture->m_rcArea);
+                        g_pcGfx->m_pTextMgr->ClearTextSurface(pcTextTexture, &pcTextTexture->m_rcArea);
                     }
                 }
                 DrawTexts();
@@ -1926,7 +1926,7 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
         SBodySeg* psSeg = &m_cBody[i];
         if (psSeg->m_bShown)
         {
-            g_pcGfx->m_pImageMgr->SetTexture(psSeg->m_dwTexture, 0, 0);
+            g_pcGfx->m_pcImageMgr->SetCurrentTexture(psSeg->m_dwTexture, 0, 0);
             int iVertices = psSeg->m_iVertices;
             if (m_cHoverCell.m_bVisible && m_iHoverSeg == i)
                 iVertices += 4;

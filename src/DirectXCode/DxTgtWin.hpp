@@ -99,7 +99,7 @@ public:
     int              m_iLockPercent;                // +0x248
     bool             m_bCurrent;                    // +0x24c the target window that is in use
     int              m_iDisposition;                // +0x250 the ship's m_iWindowMode
-    int              m_iShape;                      // +0x254 the ship's m_iUnk1b4
+    int              m_iShape;                      // +0x254 the ship's m_iBlipType
     CDxDropList      m_cShapeList;                  // +0x258
     SRect            m_rcIcon;                      // +0x944
     SRect            m_rcGraph;                     // +0x954
@@ -133,7 +133,7 @@ public:
     static SDxFrameUse* ms_psIconBlock;             // 0x607c3c
     static SDxFrameUse* ms_psBlankBlock;            // 0x607c40
     static SDxFrameUse* ms_psSelectedBlock;         // 0x607c44
-    static SDxTexFrame* ms_pcTexture;               // 0x607c48 for the texts and pictures of all windows
+    static CDxTex* ms_pcTexture;               // 0x607c48 for the texts and pictures of all windows
 };
 
 typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xb98 ? 1 : -1];

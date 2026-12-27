@@ -21,16 +21,16 @@
 // Launches from this slot of its mount only.
 void SelectSlot(CMountSlot* pcAttachment)
 {
-    pcAttachment->m_iUnk4c = 1;
+    pcAttachment->m_iSelected = 1;
     pcAttachment->SetChanged();
-    CMountShipSystem* pcParentMount = pcAttachment->GetMount();
+    CMountSystemData* pcParentMount = pcAttachment->GetMount();
 #line 19
     AOA_ASSERT(pcParentMount);
     for (CMountSlot* pcSlot = pcParentMount->FindSlot(OBJCLASS_MISSILE); pcSlot; pcSlot = pcParentMount->GetNextSlot())
     {
         if (pcSlot != pcAttachment)
         {
-            pcSlot->m_iUnk4c = 0;
+            pcSlot->m_iSelected = 0;
             pcSlot->SetChanged();
         }
     }
@@ -43,7 +43,7 @@ static inline void FormatCount(CStr& rcText, int iCount)
 
 static inline void DeselectSlot(CMountSlot* pcAttachment)
 {
-    pcAttachment->m_iUnk4c = 0;
+    pcAttachment->m_iSelected = 0;
     pcAttachment->SetChanged();
 }
 
@@ -67,10 +67,10 @@ void CMslSlotNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 // ?OnPress@CMslMountNotify@@UAEXPAVCWinBtn@@_N1@Z
 void CMslMountNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
-    CMountShipSystem* pcMount = (CMountShipSystem*)pcBtn->GetTag();
+    CMountSystemData* pcMount = (CMountSystemData*)pcBtn->GetTag();
 #line 78
     AOA_ASSERT(pcMount);
-    pcMount->m_bUnkDD = bDown;
+    pcMount->m_bArmed = bDown;
     if (bDown)
         m_pcSystems->ReloadMissiles();
 }
@@ -106,11 +106,11 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL)
 // ??_GCDxMslDisplay@@UAEPAXI@Z
 
 // (placeholder)
-static inline void RemoveTexture(SDxTexFrame* pcTexture)
+static inline void RemoveTexture(CDxTex* pcTexture)
 {
     if (pcTexture)
     {
-        CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+        CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
         pcImageMgr->RemoveTexture(pcTexture);
     }
 }
@@ -137,7 +137,7 @@ CDxMslDisplay::~CDxMslDisplay()
 // ?Setup@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Setup()
 {
-    CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
+    CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
     if (m_pcTexture)
         pcImageMgr->RemoveTexture(m_pcTexture);
     CDxSurface* pcFontSurface = pcImageMgr->GetSurface(g_pcGfx->m_pTextMgr->m_cFonts[FONT_SURFACE].m_dwSurface, NULL);
@@ -145,7 +145,7 @@ void CDxMslDisplay::Setup()
     AOA_ASSERT(pcFontSurface);
     IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
     m_pcTexture = pcImageMgr->AllocCompatibleTexture(TEXTURE_SIZE, TEXTURE_SIZE, piLike);
-    CDxSurface* pcSrcSurface = pcImageMgr->GetSurface(pcImageMgr->LoadSurface(MSL_TEXTURE, false, piLike), NULL);
+    CDxSurface* pcSrcSurface = pcImageMgr->GetSurface(pcImageMgr->LoadPlainImage(MSL_TEXTURE, false, piLike), NULL);
 #line 151
     AOA_ASSERT(pcSrcSurface);
     SRect rcSrc;
@@ -164,8 +164,8 @@ void CDxMslDisplay::Setup()
 }
 
 // FUNCTION: AOA_2_8_0 0x539c20
-// ?SetSystems@CDxMslDisplay@@QAEXPAVCObjectSystems@@@Z
-void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
+// ?SetSystems@CDxMslDisplay@@QAEXPAVCSceneObj@@@Z
+void CDxMslDisplay::SetSystems(CSceneObj* pcSystems)
 {
 #line 178
     AOA_ASSERT(m_pcTexture);
@@ -184,8 +184,8 @@ void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
     CStr cText;
     SWinPoint sTexSize(m_pcTexture->m_pcSurface->GetSurfWidth(), m_pcTexture->m_pcSurface->GetSurfHeight());
     SRect rcTex;
-    for (CMountShipSystem* pcMount = (CMountShipSystem*)pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcMount;
-         pcMount = (CMountShipSystem*)m_pcShownSystems->GetNextMount())
+    for (CMountSystemData* pcMount = (CMountSystemData*)pcSystems->GetFirstMount(OBJCLASS_MISSILE); pcMount;
+         pcMount = (CMountSystemData*)m_pcShownSystems->GetNextMount())
     {
         SMount* psMount = m_cMounts.AddItem();
         CDxWinBtn* pcBtn = psMount->m_cBtns.AddItem();
@@ -360,11 +360,11 @@ void CDxMslDisplay::ToggleMount(unsigned int uMount)
 #line 427
     AOA_ASSERT(pcBtnNode);
     CDxWinBtn* pcBtn = pcBtnNode->GetItem();
-    CMountShipSystem* pcMount = (CMountShipSystem*)pcBtn->GetTag();
+    CMountSystemData* pcMount = (CMountSystemData*)pcBtn->GetTag();
 #line 431
     AOA_ASSERT(pcMount);
-    bool bOn = !pcMount->m_bUnkDD;
-    pcMount->SetUnkDD(bOn);
+    bool bOn = !pcMount->m_bArmed;
+    pcMount->SetArmed(bOn);
     pcBtn->Press(bOn, true, false);
     for (pcBtnNode = pcBtnNode->m_pcNext; pcBtnNode; pcBtnNode = pcBtnNode->m_pcNext)
     {
@@ -405,7 +405,7 @@ void CDxMslDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         Place();
 }
 
-void CDxMslDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
+void CDxMslDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
 }
 
@@ -427,14 +427,14 @@ void CDxMslDisplay::Update()
 #line 506
         AOA_ASSERT(pcBtnNode);
         CDxWinBtn* pcBtn = pcBtnNode->GetItem();
-        CMountShipSystem* pcMount = (CMountShipSystem*)pcBtn->GetTag();
+        CMountSystemData* pcMount = (CMountSystemData*)pcBtn->GetTag();
 #line 510
         AOA_ASSERT(pcMount);
         if (pcMount->IsChanged())
         {
-            if (pcMount->m_bUnkDD != pcBtn->m_bPressed)
+            if (pcMount->m_bArmed != pcBtn->m_bPressed)
             {
-                bool bOn = pcMount->m_bUnkDD;
+                bool bOn = pcMount->m_bArmed;
                 pcBtn->Press(bOn, true, false);
             }
             CTextNode* pcTextNode = psMount->m_cCounts.m_pcFirstNode;

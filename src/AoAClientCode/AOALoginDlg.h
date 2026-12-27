@@ -58,8 +58,8 @@ extern bool   g_bUpdateAborted;                 // 0x5e2eac set by the comm code
 extern char   g_szHost[MAX_PATH];            // 0x5e339c server address typed in the dialog
 
 // Results of the scene's login-name checks (0x455500), mirrored into g_cLoginInfo.
-extern bool   g_bLoginCheck0;                   // 0x5e34d0
-extern bool   g_bLoginCheck1;                   // 0x5e34d1
+extern bool   g_bNewLogin;                   // 0x5e34d0
+extern bool   g_bNewVersion;                   // 0x5e34d1
 
 // Filled in by the account dialogs that LoginToStation opens.
 struct SDlgAccount

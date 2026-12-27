@@ -8,7 +8,7 @@
 #include "VarArray.hpp"
 #include "GameView.hpp"
 
-class CAoAGame;
+class CAOAWorld;
 class CGameShip;
 
 // Append a zeroed element and return it; *puIndex gets its index. (A member of
@@ -36,17 +36,17 @@ public:
         SetGiven(0);
     }
 
-    void  SetMost(DWORD dwMost) { m_dwUnk00 = dwMost; }
-    DWORD GetTime() const { return m_dwUnk10; }
-    void  SetTime(DWORD dwNow) { m_dwUnk10 = dwNow; }
+    void  SetMost(DWORD dwMost) { m_dwMost = dwMost; }
+    DWORD GetTime() const { return m_dwTime; }
+    void  SetTime(DWORD dwNow) { m_dwTime = dwNow; }
     void  SetShown(int iShown) { m_iShown = iShown; }
-    void  SetGiven(DWORD dwGiven) { m_dwUnk0c = dwGiven; }
+    void  SetGiven(DWORD dwGiven) { m_dwGiven = dwGiven; }
 
-    DWORD        m_dwUnk00;             // +0x00 how many GetNext gives in a frame, 0: all
+    DWORD        m_dwMost;              // +0x00 how many GetNext gives in a frame, 0: all
     int          m_iFirst;              // +0x04 new entries go to m_iFirst + m_iShown
     int          m_iShown;              // +0x08
-    DWORD        m_dwUnk0c;             // +0x0c how many it has given in this one
-    DWORD        m_dwUnk10;             // +0x10 the frame's time
+    DWORD        m_dwGiven;             // +0x0c how many it has given in this one
+    DWORD        m_dwTime;              // +0x10 the frame's time
     CVarArray<T> m_cEntries;            // +0x14
 };
 
@@ -56,7 +56,7 @@ typedef void (*PFN_ENTITYREMOVED)(CGameShip* pcShip, void* pvArg);
 struct SEntityEntry
 {
     CGameShip* m_pcShip;                // +0x00
-    bool       m_bUnk04;                // +0x04
+    bool       m_bActive;               // +0x04
     bool       m_bUnk05;                // +0x05
 };
 
@@ -68,10 +68,16 @@ class CItemList
 public:
     virtual void Update(CGameShip* pcShip) = 0;                 // slot 0
     virtual bool Remove(CGameShip* pcShip) = 0;                 // slot 1
-    virtual void RemoveAll() { m_cItems.m_cEntries.Remove(-1, -1); }    // slot 2 0x4c4360
+    virtual void RemoveAll();                                   // slot 2 0x4c4360
 
     CItemArray<T> m_cItems;             // +0x04
 };
+
+template <class T>
+void CItemList<T>::RemoveAll()
+{
+    m_cItems.m_cEntries.Remove(-1, -1);
+}
 
 // VTABLE: AOA_2_8_0 0x59de88
 class CSceneEntityList : public CItemList<SEntityEntry>
@@ -105,16 +111,16 @@ public:
             m_cItems.SetGiven(0);
             m_cItems.m_iFirst = uFirst;
         }
-        unsigned int uMost = m_cItems.m_dwUnk00 && m_cItems.m_dwUnk00 < uCount ? m_cItems.m_dwUnk00 : uCount;
-        while (m_cItems.m_dwUnk0c < uMost)
+        unsigned int uMost = m_cItems.m_dwMost && m_cItems.m_dwMost < uCount ? m_cItems.m_dwMost : uCount;
+        while (m_cItems.m_dwGiven < uMost)
         {
-            if (!m_cItems.m_dwUnk00 && m_cItems.m_iShown == uCount)
+            if (!m_cItems.m_dwMost && m_cItems.m_iShown == uCount)
                 break;
             unsigned int uIndex = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
             m_cItems.m_iShown++;
-            if (m_cItems.m_cEntries[uIndex].m_bUnk04)
+            if (m_cItems.m_cEntries[uIndex].m_bActive)
             {
-                m_cItems.m_dwUnk0c++;
+                m_cItems.m_dwGiven++;
                 return m_cItems.m_cEntries[uIndex].m_pcShip;
             }
         }
@@ -154,14 +160,14 @@ class CEntityListView : public CGameView
 public:
     CEntityListView();
     virtual ~CEntityListView();                                 // slot 0 0x4c3b00
-    virtual void OnEvent1(CGameShip* pcShip);                   // 0x4c3a20
-    virtual void OnEvent2(CGameShip* pcShip, bool bSelf);       // 0x4c3a50
-    virtual void OnEvent3(CGameShip* pcShip);
-    virtual void OnEvent5(CGameShip* pcShip);
-    virtual void OnEvent4(CGameShip* pcShip, bool bSelf);
-    virtual void OnEvent7(CGameShip* pcShip);                   // 0x4c3a80
-    virtual void OnEvent8(CGameShip* pcShip, bool bSelf);       // 0x4c3ab0
-    virtual void OnEvent14();                                   // 0x4c3ba0
+    virtual void OnObjectAllocated(CGameShip* pcShip);          // 0x4c3a20
+    virtual void OnSelfAdded(CGameShip* pcShip, bool bSelf);    // 0x4c3a50
+    virtual void OnObjectCreated(CGameShip* pcShip);
+    virtual void OnObjectLoaded(CGameShip* pcShip);
+    virtual void OnPlayerLoaded(CGameShip* pcShip, bool bSelf);
+    virtual void OnObjectRemoved(CGameShip* pcShip);            // 0x4c3a80
+    virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf);  // 0x4c3ab0
+    virtual void OnWorldGone();                                 // 0x4c3ba0
 
     void AddList(CSceneEntityList* pcList)
     {

@@ -22,30 +22,30 @@ public:
     enum { ceNumBtns = 5, ceMaxDisposition = 5 };
     CRadarDisplay();                                            // 0x4145c0
     virtual ~CRadarDisplay();                                 // slot 0 0x4149b0 (0x414990 deleting)
-    virtual bool Unknown4();                                    // slot 4 0x414ab0
+    virtual bool DrawBackground();                              // slot 4 0x414ab0
     virtual bool ClearDirty();                                  // slot 5 0x414b30
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x414b50
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x414ba0
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x414ee0
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x414ee0
 
     // IGfxBtnListener: the buttons show and hide the marks of a disposition
     virtual void OnPress(unsigned long dwTag);                  // 0x415530
     virtual void OnRelease(unsigned long dwTag);                // 0x415550
     // IGfxBtnDrawNotify
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x415570
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4155f0
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4156a0
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x415570
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x4155f0
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x4156a0
 
-    void SetArena(CArenaInfo* pcArena) { m_pcArena = pcArena; }
-    int GetUnk1c8() const { return m_iUnk1c8; }
+    void SetArena(CAOATarget* pcArena) { m_pcArena = pcArena; }
+    int GetFrontRadius() const { return m_iFrontRadius; }
     int GetSideRadius() const { return m_iSideRadius; }
-    int GetUnk1d0() const { return m_iUnk1d0; }
+    int GetRingWidth() const { return m_iRingWidth; }
     void UpdateBtns();                                          // 0x414a60
     void DrawShips();                                           // 0x415220
 
     CDxSurface*             m_pcImgFrame;                       // +0x134
     CVarArray<CGfxWinBtn*>  m_apcBtns;                          // +0x138
-    CArenaInfo*             m_pcArena;                          // +0x14c
+    CAOATarget*             m_pcArena;                          // +0x14c
     SGfxPackedColor         m_sBtnLight;                        // +0x150
     SGfxPackedColor         m_sUnk158;                          // +0x158
     SGfxPackedColor         m_sUnk160;                          // +0x160
@@ -57,9 +57,9 @@ public:
     SRect                   m_rcSide;                           // +0x1a8 the smaller one
     CPoint                  m_ptFront;                          // +0x1b8 their centres
     CPoint                  m_ptSide;                           // +0x1c0
-    int                     m_iUnk1c8;                          // +0x1c8
+    int                     m_iFrontRadius;                     // +0x1c8
     int                     m_iSideRadius;                      // +0x1cc
-    int                     m_iUnk1d0;                          // +0x1d0
+    int                     m_iRingWidth;                       // +0x1d0
     CVarArray<bool>         m_abUnk1d4;                         // +0x1d4
 };
 
@@ -75,18 +75,18 @@ public:
 
     CRangeDisplay();                                            // 0x415830
     virtual ~CRangeDisplay();                                   // slot 0 0x415b00 (0x415ae0 deleting)
-    virtual bool Unknown4();                                    // slot 4 0x415c00
+    virtual bool DrawBackground();                              // slot 4 0x415c00
     virtual bool ClearDirty();                                  // slot 5 0x415c80
-    virtual CGfxWinBase* Unknown6(CGameWndMgr* pcMouse);        // slot 6 0x415e50
+    virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);        // slot 6 0x415e50
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x414b50 (folded)
-    virtual void Unknown17(CGfxWinBase* pcChild, int, int);     // slot 17 0x416f00 a thumb was moved
+    virtual void OnChildMoved(CGfxWinBase* pcChild, int, int);  // slot 17 0x416f00 a thumb was moved
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x415e70
-    virtual void Unknown33(unsigned long dwArg);                // slot 33 0x416550
+    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x416550
 
     // IGfxBtnDrawNotify: the thumbs
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x4169a0
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x416c40
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);    // 0x416c60
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x4169a0
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x416c40
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x416c60
 
     void SetRange(int iNear, int iFar);                         // 0x416450
     void DrawShips();                                           // 0x4166c0
@@ -119,7 +119,7 @@ public:
     int                     m_iMaxRange;                        // +0x190
     int                     m_iNear;                            // +0x194
     int                     m_iFar;                             // +0x198
-    int                     m_iUnk19c;                          // +0x19c
+    int                     m_iOverlap;                         // +0x19c
     int                     m_iFarPos;                          // +0x1a0 of the thumbs on the window
     int                     m_iNearPos;                         // +0x1a4
     DWORD                   m_dwGround;                         // +0x1a8 the colour behind the bar

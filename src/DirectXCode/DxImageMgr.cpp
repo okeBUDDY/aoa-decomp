@@ -62,7 +62,7 @@ CDxImageMgr::CDxImageMgr() : m_cTexList(true), m_cFreeTextures(true), m_cStages(
     m_dwColorArg1 = 0;
     m_dwColorArg2 = 0;
     m_cTexList.SetGrowBy(16);
-    m_cTexList.Add((SDxTexFrame*)NULL);
+    m_cTexList.Add((CDxTex*)NULL);
     m_cFreeTextures.SetGrowBy(16);
     m_dwTextSurface = 0;
 }
@@ -86,14 +86,14 @@ CDxImageMgr::~CDxImageMgr()
     RemoveTextures();
 }
 
-static inline bool HasSize(CDxTex* pcTex)
+static inline bool HasSize(CDxTexView* pcTex)
 {
     return pcTex->m_cSize.lx || pcTex->m_cSize.ly;
 }
 
 // FUNCTION: AOA_2_8_0 0x5333f0
-// ?AddTex@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTex@@HHH_N@Z
-SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, bool bNew)
+// ?AddTex@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTexView@@HHH_N@Z
+SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy, int iBits, bool bNew)
 {
 #line 73
     AOA_ASSERT(pcTexView);
@@ -132,7 +132,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         i = 1;
         while (i < m_cTexList.GetCount())
         {
-            SDxTexFrame* pcOld = m_cTexList[i];
+            CDxTex* pcOld = m_cTexList[i];
 #line 112
             AOA_ASSERT(m_cTexList[i]);
             CDxSurface* pcSurface = pcOld->m_pcSurface;
@@ -151,7 +151,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         }
     }
 
-    SDxTexFrame* pcTex = NULL;
+    CDxTex* pcTex = NULL;
     if (uTex)
         pcTex = m_cTexList[uTex];
     if (!pcTex)
@@ -169,11 +169,11 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
         }
         bool bOK;
         if (pcTexView->m_pcSurface)
-            bOK = pcTex->CreateLike(cSize.lx, cSize.ly, pcTexView->m_pcSurface->m_cSurfaceList[0].piDxSurface, 0);
+            bOK = pcTex->AllocCompatibleTexture(cSize.lx, cSize.ly, pcTexView->m_pcSurface->m_cSurfaceList[0].piDxSurface, 0);
         else
-            bOK = pcTex->Create(cSize.lx, cSize.ly, iBits, pcTexView->m_uAlphaBits, 0, pcTexView->m_b3DDevice, 0);
-        pcTex->m_pcSurface->m_dwUnk14 = pcTexView->m_dwUnk28;
-        pcTexView->Unknown2(pcTex);
+            bOK = pcTex->AllocTexture(cSize.lx, cSize.ly, iBits, pcTexView->m_uAlphaBits, 0, pcTexView->m_b3DDevice, 0);
+        pcTex->m_pcSurface->m_dwKind = pcTexView->m_dwKind;
+        pcTexView->OnFrameMade(pcTex);
         sBlock.Reset();
         bOK = pcTex->FindBlock(cx, cy, &sBlock);
         if (!bOK)
@@ -189,11 +189,11 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTex* pcTexView, int cx, int cy, int iBits, b
 }
 
 // FUNCTION: AOA_2_8_0 0x533740
-// ?AllocCompatibleTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@HHPAUIDirectDrawSurface7@@@Z
-SDxTexFrame* CDxImageMgr::AllocCompatibleTexture(int cx, int cy, IDirectDrawSurface7* piLike)
+// ?AllocCompatibleTexture@CDxImageMgr@@QAEPAUCDxTex@@HHPAUIDirectDrawSurface7@@@Z
+CDxTex* CDxImageMgr::AllocCompatibleTexture(int cx, int cy, IDirectDrawSurface7* piLike)
 {
-    SDxTexFrame* pcTex = AddTexture();
-    if (!pcTex->CreateLike(cx, cy, piLike, 0))
+    CDxTex* pcTex = AddTexture();
+    if (!pcTex->AllocCompatibleTexture(cx, cy, piLike, 0))
     {
         g_cLog.Printf("(Warning) CDxImageMgr::AllocCompatibleTexture: Unable to create compatible texture(%s)", pcTex->m_cName.Str());
         return NULL;
@@ -202,8 +202,8 @@ SDxTexFrame* CDxImageMgr::AllocCompatibleTexture(int cx, int cy, IDirectDrawSurf
 }
 
 // FUNCTION: AOA_2_8_0 0x533790
-// ?NewFrame@CDxImageMgr@@QAEPAUSDxTexFrame@@HH@Z
-SDxTexFrame* CDxImageMgr::NewFrame(int cx, int cy)
+// ?AllocTextCompatibleTexture@CDxImageMgr@@QAEPAUCDxTex@@HH@Z
+CDxTex* CDxImageMgr::AllocTextCompatibleTexture(int cx, int cy)
 {
     if (!m_dwTextSurface)
     {
@@ -214,8 +214,8 @@ SDxTexFrame* CDxImageMgr::NewFrame(int cx, int cy)
 #line 204
     AOA_ASSERT(pcFontSurface);
     IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0].piDxSurface;
-    SDxTexFrame* pcTex = AddTexture();
-    if (!pcTex->CreateLike(cx, cy, piLike, 0))
+    CDxTex* pcTex = AddTexture();
+    if (!pcTex->AllocCompatibleTexture(cx, cy, piLike, 0))
     {
         g_cLog.Printf("(Warning) CDxImageMgr::AllocTextCompatibleTexture: Unable to create compatible texture(%s)", pcTex->m_cName.Str());
         return NULL;
@@ -224,8 +224,8 @@ SDxTexFrame* CDxImageMgr::NewFrame(int cx, int cy)
 }
 
 // FUNCTION: AOA_2_8_0 0x533880
-// ?LoadTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@PBD0_N1@Z
-SDxTexFrame* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, bool bSystem, bool b3DDevice)
+// ?LoadTexture@CDxImageMgr@@QAEPAUCDxTex@@PBD0_N1@Z
+CDxTex* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, bool bSystem, bool b3DDevice)
 {
     SDxImageInfo* psInfo = FindImage(m_cImages, pcName);
     if (!psInfo && pcData)
@@ -241,17 +241,17 @@ SDxTexFrame* CDxImageMgr::LoadTexture(const char* pcName, const char* pcData, bo
 #line 236
         AOA_ASSERT(psInfo->cTgaInfo.IsValidHeader());
     }
-    SDxTexFrame* pcTex = Find(0, pcName);
+    CDxTex* pcTex = GetTexture(0, pcName);
     if (!pcTex)
         pcTex = AddTexture(pcName);
     if (psInfo && psInfo->m_pcPixels)
-        pcTex->SetImage(psInfo->m_pcPixels, psInfo->cTgaInfo.m_iWidth, psInfo->cTgaInfo.m_iHeight, psInfo->cTgaInfo.m_iBits, bSystem, b3DDevice, NULL);
+        pcTex->CreateContentFromRawData(psInfo->m_pcPixels, psInfo->cTgaInfo.m_iWidth, psInfo->cTgaInfo.m_iHeight, psInfo->cTgaInfo.m_iBits, bSystem, b3DDevice, NULL);
     return pcTex;
 }
 
 // FUNCTION: AOA_2_8_0 0x533a60
-// ?AddTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@XZ
-SDxTexFrame* CDxImageMgr::AddTexture()
+// ?AddTexture@CDxImageMgr@@QAEPAUCDxTex@@XZ
+CDxTex* CDxImageMgr::AddTexture()
 {
     CStr cName;
     cName.Format("Tex%d", s_uNextTexture++);
@@ -259,14 +259,12 @@ SDxTexFrame* CDxImageMgr::AddTexture()
 }
 
 // FUNCTION: AOA_2_8_0 0x533af0
-// ?AddTexture@CDxImageMgr@@QAEPAUSDxTexFrame@@PBD@Z
+// ?AddTexture@CDxImageMgr@@QAEPAUCDxTex@@PBD@Z
 // Near miss: 200 bytes, the exe stores pcTex on the stack once behind the new, ours in both of its branches.
-SDxTexFrame* CDxImageMgr::AddTexture(const char* szName)
+CDxTex* CDxImageMgr::AddTexture(const char* szName)
 {
-#define GetTexture Find
 #line 281
     AOA_ASSERT(GetTexture( 0, szName ) == NULL);
-#undef GetTexture
     unsigned int uSlot;
     if (m_cFreeTextures.GetCount())
     {
@@ -275,8 +273,8 @@ SDxTexFrame* CDxImageMgr::AddTexture(const char* szName)
         m_cFreeTextures.Remove(uLast, uLast);
     }
     else
-        uSlot = m_cTexList.Add((SDxTexFrame*)NULL);
-    SDxTexFrame* pcTex = new SDxTexFrame;
+        uSlot = m_cTexList.Add((CDxTex*)NULL);
+    CDxTex* pcTex = new CDxTex;
     m_cTexList[uSlot] = pcTex;
     pcTex->m_dwHandle = uSlot;
     pcTex->SetName(szName);
@@ -287,14 +285,14 @@ SDxTexFrame* CDxImageMgr::AddTexture(const char* szName)
 }
 
 // FUNCTION: AOA_2_8_0 0x533cf0
-// ?Alloc@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTex@@HHH@Z
-SDxFrameUse* CDxImageMgr::Alloc(CDxTex* pcView, int cx, int cy, int iArg)
+// ?Alloc@CDxImageMgr@@QAEPAUSDxFrameUse@@PAVCDxTexView@@HHH@Z
+SDxFrameUse* CDxImageMgr::Alloc(CDxTexView* pcView, int cx, int cy, int iFlags)
 {
     DWORD dwFrame = pcView->m_dwCurFrame;
-    bool bNew = (BYTE)iArg & 1;
+    bool bNew = (BYTE)iFlags & 1;
     if (!bNew && dwFrame)
     {
-        SDxTexFrame* pcTex = pcView->GetFrame(dwFrame);
+        CDxTex* pcTex = pcView->GetFrame(dwFrame);
 #line 320
         AOA_ASSERT(pcTex);
         if (pcTex->Fits(dwFrame, cx, cy, 1))
@@ -309,8 +307,8 @@ SDxFrameUse* CDxImageMgr::Alloc(CDxTex* pcView, int cx, int cy, int iArg)
 }
 
 // FUNCTION: AOA_2_8_0 0x533db0
-// ?RemoveTexture@CDxImageMgr@@QAEXPAUSDxTexFrame@@@Z
-void CDxImageMgr::RemoveTexture(SDxTexFrame* pcTex)
+// ?RemoveTexture@CDxImageMgr@@QAEXPAUCDxTex@@@Z
+void CDxImageMgr::RemoveTexture(CDxTex* pcTex)
 {
     if (!pcTex)
         return;
@@ -339,11 +337,11 @@ void CDxImageMgr::Select(const char* szFilename)
     if (!pFile)
         return;
     fclose(pFile);
-    CLinkIDNode<CDataHdlr, CStr>* pcNode = m_cArchives.AddNode();
+    CLinkIDNode<CDataHandler, CStr>* pcNode = m_cArchives.AddNode();
     pcNode->SetNodeID(cName);
-    CDataHdlr* pcArchive = pcNode->m_pcItem;
+    CDataHandler* pcArchive = pcNode->m_pcItem;
     pcArchive->SetCaseSensitive(false);
-    pcArchive->Create(szFilename, 0);
+    pcArchive->ReadIn(szFilename, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x5340d0
@@ -353,7 +351,7 @@ SDxImageInfo* CDxImageMgr::FindSize(const char* pcName)
     SDxImageInfo* psInfo = FindImage(m_cImages, pcName);
     if (!psInfo)
     {
-        for (CLinkIDNode<CDataHdlr, CStr>* pcArchive = m_cArchives.m_pcFirstNode; pcArchive; pcArchive = pcArchive->m_pcNext)
+        for (CLinkIDNode<CDataHandler, CStr>* pcArchive = m_cArchives.m_pcFirstNode; pcArchive; pcArchive = pcArchive->m_pcNext)
         {
             char* pcData = pcArchive->m_pcItem->GetEntry(pcName, NULL);
             if (pcData)
@@ -371,8 +369,8 @@ SDxImageInfo* CDxImageMgr::FindSize(const char* pcName)
 }
 
 // FUNCTION: AOA_2_8_0 0x534230
-// ?Bind@CDxImageMgr@@QAEXPAUSDxTexFrame@@K@Z
-void CDxImageMgr::Bind(SDxTexFrame* pcFrame, DWORD dwStage)
+// ?Bind@CDxImageMgr@@QAEXPAUCDxTex@@K@Z
+void CDxImageMgr::Bind(CDxTex* pcFrame, DWORD dwStage)
 {
     if (pcFrame == m_cStages[dwStage] || !g_pcGfx)
         return;
@@ -399,8 +397,8 @@ void CDxImageMgr::Bind(SDxTexFrame* pcFrame, DWORD dwStage)
 }
 
 // FUNCTION: AOA_2_8_0 0x534390
-// ?Unknown534390@CDxImageMgr@@QAEXXZ
-void CDxImageMgr::Unknown534390()
+// ?UnbindAll@CDxImageMgr@@QAEXXZ
+void CDxImageMgr::UnbindAll()
 {
     if (m_bBound && g_pcGfx)
     {
@@ -428,8 +426,8 @@ void CDxImageMgr::Restore()
 }
 
 // FUNCTION: AOA_2_8_0 0x534580
-// ?Unbind@CDxImageMgr@@QAEXPAUSDxTexFrame@@@Z
-void CDxImageMgr::Unbind(SDxTexFrame* pcTex)
+// ?Unbind@CDxImageMgr@@QAEXPAUCDxTex@@@Z
+void CDxImageMgr::Unbind(CDxTex* pcTex)
 {
     for (unsigned int i = 0; i < m_cStages.GetCount(); i++)
         if (m_cStages[i] == pcTex)
@@ -444,7 +442,7 @@ DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, bool bSystem, bool b3D
     if (cName.Compare("Space4.tga", false) && g_cDxSettings.m_sMaxTexSize.IsSmaller(512))
         cName = "Space4-2.tga";
     const char* pcName = cName.m_pcStr;
-    SDxTexFrame* pcTex = Find(0, pcName);
+    CDxTex* pcTex = GetTexture(0, pcName);
     if (!bReload && pcTex)
         return pcTex->m_dwHandle;
     if (!FindSize(pcName))
@@ -476,8 +474,8 @@ DWORD CDxImageMgr::LoadPicture(const char* pcFile, bool bReload, bool bSystem, b
 }
 
 // FUNCTION: AOA_2_8_0 0x5347d0
-// ?LoadSurface@CDxImageMgr@@UAEKPBD_NPAUIDirectDrawSurface7@@@Z
-DWORD CDxImageMgr::LoadSurface(const char* pcFile, bool bReload, IDirectDrawSurface7* piCompatibleSurface)
+// ?LoadPlainImage@CDxImageMgr@@UAEKPBD_NPAUIDirectDrawSurface7@@@Z
+DWORD CDxImageMgr::LoadPlainImage(const char* pcFile, bool bReload, IDirectDrawSurface7* piCompatibleSurface)
 {
 #line 595
     AOA_ASSERT(piCompatibleSurface);
@@ -509,10 +507,10 @@ DWORD CDxImageMgr::LoadSurface(const char* pcFile, bool bReload, IDirectDrawSurf
 }
 
 // FUNCTION: AOA_2_8_0 0x534940
-// ?SetTexture@CDxImageMgr@@UAE_NKPBDH@Z
-bool CDxImageMgr::SetTexture(DWORD dwHandle, const char* pcName, int iUnused)
+// ?SetCurrentTexture@CDxImageMgr@@UAE_NKPBDH@Z
+bool CDxImageMgr::SetCurrentTexture(DWORD dwHandle, const char* pcName, int iUnused)
 {
-    SDxTexFrame* pcTex = Find(dwHandle, pcName);
+    CDxTex* pcTex = GetTexture(dwHandle, pcName);
     if (pcTex)
         pcTex->Select(0);
     else
@@ -524,7 +522,7 @@ bool CDxImageMgr::SetTexture(DWORD dwHandle, const char* pcName, int iUnused)
 // ?GetTextureSurface@CDxImageMgr@@UAEPAVCDxSurface@@KPBD@Z
 CDxSurface* CDxImageMgr::GetTextureSurface(DWORD dwHandle, const char* pcName)
 {
-    SDxTexFrame* pcTex = Find(dwHandle, pcName);
+    CDxTex* pcTex = GetTexture(dwHandle, pcName);
     if (pcTex)
         return pcTex->m_pcSurface;
     return NULL;
@@ -547,8 +545,8 @@ void CDxImageMgr::ForgetCurrent()
 }
 
 // FUNCTION: AOA_2_8_0 0x534a10
-// ?Find@CDxImageMgr@@QAEPAUSDxTexFrame@@KPBD@Z
-SDxTexFrame* CDxImageMgr::Find(DWORD dwHandle, const char* pcName)
+// ?GetTexture@CDxImageMgr@@QAEPAUCDxTex@@KPBD@Z
+CDxTex* CDxImageMgr::GetTexture(DWORD dwHandle, const char* pcName)
 {
     if (dwHandle)
     {
@@ -587,10 +585,10 @@ SDxTexFrame* CDxImageMgr::Find(DWORD dwHandle, const char* pcName)
 // TEMPLATE: AOA_2_8_0 0x534e60
 // ??1?$CLinkIDNode@USDxImageInfo@@VCStr@@@@UAE@XZ
 // TEMPLATE: AOA_2_8_0 0x534ff0
-// ??0?$CLinkIDNode@VCDataHdlr@@VCStr@@@@QAE@PAV?$CLinkIDList@VCDataHdlr@@VCStr@@@@@Z
+// ??0?$CLinkIDNode@VCDataHandler@@VCStr@@@@QAE@PAV?$CLinkIDList@VCDataHandler@@VCStr@@@@@Z
 // SYNTHETIC: AOA_2_8_0 0x535120
-// ??_G?$CLinkIDNode@VCDataHdlr@@VCStr@@@@UAEPAXI@Z
+// ??_G?$CLinkIDNode@VCDataHandler@@VCStr@@@@UAEPAXI@Z
 // VTABLE: AOA_2_8_0 0x59f3e0
-// class CLinkIDNode<CDataHdlr, class CStr>
+// class CLinkIDNode<CDataHandler, class CStr>
 // TEMPLATE: AOA_2_8_0 0x535140
-// ??1?$CLinkIDNode@VCDataHdlr@@VCStr@@@@UAE@XZ
+// ??1?$CLinkIDNode@VCDataHandler@@VCStr@@@@UAE@XZ

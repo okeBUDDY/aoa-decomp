@@ -41,10 +41,10 @@ void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 }
 
 // FUNCTION: AOA_2_8_0 0x4752d0
-// ?SquadEvent7@COCNameSearch@@UAEXXZ
-void COCNameSearch::SquadEvent7()
+// ?OnSquadsFound@COCNameSearch@@UAEXXZ
+void COCNameSearch::OnSquadsFound()
 {
-    CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetSquadList();
+    CVarArray<SSquadListEntry> cList = g_pcWorld->GetSquadMgr()->GetSquadList();
     ShowResults(cList);
 }
 
@@ -57,16 +57,16 @@ void COCNameSearch::OnSearch()
     GetDlgItemText(m_hWnd, IDC_OC_NAME, acName, 32);
     cName.Set(acName);
     if (SendMessage(GetDlgItem(m_hWnd, IDC_OC_SQUADS), BM_GETCHECK, 0, 0) == BST_CHECKED)
-        g_pcWorld->GetListenerList()->SearchSquadName(cName.m_pcStr);
+        g_pcWorld->GetSquadMgr()->SearchSquadName(cName.m_pcStr);
     else
-        g_pcWorld->GetListenerList()->SearchPlayerName(cName.m_pcStr);
+        g_pcWorld->GetSquadMgr()->SearchPlayerName(cName.m_pcStr);
 }
 
 // FUNCTION: AOA_2_8_0 0x475470
-// ?SquadEvent6@COCNameSearch@@UAEXXZ
-void COCNameSearch::SquadEvent6()
+// ?OnPlayersFound@COCNameSearch@@UAEXXZ
+void COCNameSearch::OnPlayersFound()
 {
-    CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetPlayerList();
+    CVarArray<SSquadListEntry> cList = g_pcWorld->GetSquadMgr()->GetPlayerList();
     ShowResults(cList);
 }
 
@@ -106,7 +106,7 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList)
 void COCNameSearch::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
-    g_pcWorld->GetListenerList()->AddListener(this);
+    g_pcWorld->GetSquadMgr()->AddListener(this);
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_SQUADS), BM_SETCHECK, BST_CHECKED, 0);
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_PLAYERS), BM_SETCHECK, BST_UNCHECKED, 0);
     m_hResultsListWnd = GetDlgItem(m_hWnd, IDC_OC_RESULTS);

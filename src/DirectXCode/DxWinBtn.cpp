@@ -39,8 +39,8 @@ CDxWinBtn::~CDxWinBtn()
 }
 
 // FUNCTION: AOA_2_8_0 0x561db0
-// ?SetBlock@CDxWinBtn@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@PBUSWinPoint@@@Z
-void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame, const SWinPoint* psTexSize)
+// ?SetBlock@CDxWinBtn@@QAEXPAVCDxFVFBlock@@PAUCDxTex@@PBUSWinPoint@@@Z
+void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, CDxTex* pcFrame, const SWinPoint* psTexSize)
 {
     if (m_pcBlock == pcBlock)
         return;
@@ -157,8 +157,8 @@ void CDxWinBtn::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 
 // (hides the button when it is shown, as the original does)
 // FUNCTION: AOA_2_8_0 0x562230
-// ?OnWinShown@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
-void CDxWinBtn::OnWinShown(SWinRef* pcRef, bool bOn)
+// ?WinChangedVisibile@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
+void CDxWinBtn::WinChangedVisibile(SWinRef* pcRef, bool bOn)
 {
     if (m_iBlock && m_pcBlock && pcRef->m_iId == GetId())
     {

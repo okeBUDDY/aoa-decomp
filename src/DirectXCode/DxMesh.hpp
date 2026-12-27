@@ -31,9 +31,9 @@ struct SDxMeshUses
     int m_iCount;
 };
 
-// VTABLE: AOA_2_8_0 0x59f424 CDxTex
+// VTABLE: AOA_2_8_0 0x59f424 CDxTexView
 // VTABLE: AOA_2_8_0 0x59f438 CLifeLinkItem
-class CDxMesh : public CGfxList, public CLifeLinkItem, public CGfxNamed, public CDxTex
+class CDxMesh : public CGfxList, public CLifeLinkItem, public CGfxNamed, public CDxTexView
 {
 public:
     CDxMesh();                                      // 0x536450
@@ -44,7 +44,7 @@ public:
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);  // 0x5368f0
     virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);    // 0x536910
     // moves the texture places to the block that the texture got
-    virtual void OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse);   // 0x536920
+    virtual void OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse);   // 0x536920
 
     void Clear();                                   // 0x536790
     void SetMgr(CDxMeshMgr* pcMgr);                 // 0x536ae0
@@ -92,7 +92,7 @@ public:
             g_pcGfx->m_pcMatMgr->Remove(m_pcMat);
     }
 
-                                    // +0x000 CLifeLinker, +0x020 CDxTex, +0x078 CGfxList, +0x0e0 CGfxNamed
+                                    // +0x000 CLifeLinker, +0x020 CDxTexView, +0x078 CGfxList, +0x0e0 CGfxNamed
     SDxMeshUses  m_sUses;           // +0x0ec
     CDxMeshMgr*  m_pcMgr;           // +0x0f0
     CDxMat*      m_pcMat;           // +0x0f4
@@ -100,10 +100,10 @@ public:
     CGfxList     m_cVertexLines;    // +0x160
     CGfxBox      m_cBox;            // +0x1c8
     CVarArray<CVector> m_cFaceCenters;   // +0x1f4
-    bool         m_bUnk208;
+    bool         m_bObjShown;
     bool         m_bUseMatrix;      // +0x209
     bool         m_bUseTextures;    // +0x20a
-    bool         m_bUnk20b;         // set when vertices were added
+    bool         m_bGrown;          // set when vertices were added
 };
 
 typedef CLinkIDNode<CDxMesh, unsigned int> CDxMeshNode;

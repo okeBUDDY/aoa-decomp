@@ -17,7 +17,7 @@ struct SSystemTypeMask
         m_usMask = 0;
     }
 
-    unsigned short m_usType;                    // +0x00 SHIPSYS_TYPE_*
+    unsigned short m_usType;                    // +0x00 ceSystem...
     unsigned short m_usMask;                    // +0x02
 };
 
@@ -50,13 +50,7 @@ typedef CLinkIDNode<CSystemFilter, unsigned int> CSystemFilterNode;
 class CSystemFilters
 {
 public:
-    CSystemFilters()
-        : m_cSelected(true)
-    {
-        m_iChannel = 0;
-        m_cSelected.SetSize(5);
-        m_cSelected.Fill(0);
-    }
+    CSystemFilters();
     virtual ~CSystemFilters();                // 0x4c8830
     // the filter that lets a type through, or NULL
     CSystemFilter* FindFilter(int iType, int iBit); // 0x4c8930
@@ -78,15 +72,15 @@ public:
     virtual void OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsigned long dwArg2);  // 0x4c8d50
     // they went away
     virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x4c8ce0
-    void SetSystems(CObjectSystems* pcSystems);     // 0x4c8f00
-    void ListSystems(CObjectSystems* pcSystems);  // inline in TargetWindow.cpp
+    void SetSystems(CSceneObj* pcSystems);                                              // 0x4c8f00
+    void ListSystems(CSceneObj* pcSystems);     // inline in TargetWindow.cpp
     CShipSystem* GetSystem();                   // 0x4c97c0 the first of m_cSystems
     // select the next system and move it to the front of the list
     CShipSystem* SelectNext(bool bUnused);      // 0x4c9320
     // the same for a system of the list; false if it isn't there (placeholder name)
     bool Select(CShipSystem* pcSystem);         // 0x4c9580
 
-    CObjectSystems*           m_pcSystems;      // +0x4c
+    CSceneObj*           m_pcSystems;           // +0x4c
     CPtrDataList<CShipSystem> m_cSystems;       // +0x50 the ones that pass the filters
 };
 

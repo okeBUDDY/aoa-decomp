@@ -30,28 +30,7 @@ enum
     OC_SAVE_CONFIG           = 20
 };
 
-#define OC_NAME_MAX 60
-
 #pragma pack(push, 1)
-// The payload of a station request of type 3 (SStationReqData's 0xee bytes).
-struct SOCRequest
-{
-    char  m_cType;                      // +0x00 OC_*
-    DWORD m_dwPlayerId;                 // +0x01
-    int   m_iCredits;                   // +0x05
-    char  m_acTo[OC_NAME_MAX];          // +0x09
-    int   m_iSquad;                     // +0x45
-    int   m_iQuantity;                  // +0x49
-    BYTE  m_abUnk4d[0x18];              // +0x4d
-    char  m_cStorePage;                 // +0x65
-    char  m_acItem[OC_NAME_MAX];        // +0x66
-    int   m_iAmount;                    // +0xa2
-    int   m_iConfig;                     // +0xa6
-    int   m_iMount;                     // +0xaa
-    char  m_acConfig[OC_NAME_MAX];     // +0xae
-    int   m_iCost;                     // +0xea
-};
-
 // The start of every reply.
 struct SOCReply
 {
@@ -192,7 +171,7 @@ public:
     CVarArray<IOCNotify*> m_cListeners;     // +0x04
 
 private:
-    void Send(SOCRequest* psReq) { g_pcComm->SendCommand3((SStationReqData*)psReq); }
+    void Send(SOCRequest* psReq) { g_pcComm->SendCommand3(psReq); }
 };
 
 #endif

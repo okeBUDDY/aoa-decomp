@@ -154,10 +154,10 @@ void CGfxWin::SetMgr(CWinMgr* pcMgr)
 }
 
 // FUNCTION: AOA_2_8_0 0x511410
-// ?Unknown3@CGfxWin@@UAEXXZ
-void CGfxWin::Unknown3()
+// ?OnRestore@CGfxWin@@UAEXXZ
+void CGfxWin::OnRestore()
 {
-    m_pcChildMgr->Unknown514980();
+    m_pcChildMgr->Restore();
 }
 
 // FUNCTION: AOA_2_8_0 0x511420
@@ -397,17 +397,17 @@ void CGfxWin::Show(bool bShow)
                 Focus(false);
         }
         if (!m_pcParent)
-            m_pcChildMgr->Unknown514ec0(bShow);
+            m_pcChildMgr->TellShown(bShow);
         for (unsigned int i = 0; i < m_cNotify.GetCount(); i++)
-            m_cNotify[i]->OnWinShown(&m_sRef, m_bVisible);
+            m_cNotify[i]->WinChangedVisibile(&m_sRef, m_bVisible);
     }
 }
 
 // FUNCTION: AOA_2_8_0 0x511e00
-// ?Unknown8@CGfxWin@@UAEX_N@Z
-void CGfxWin::Unknown8(bool bOn)
+// ?OnTopShown@CGfxWin@@UAEX_N@Z
+void CGfxWin::OnTopShown(bool bOn)
 {
-    m_pcChildMgr->Unknown514ec0(bOn);
+    m_pcChildMgr->TellShown(bOn);
 }
 
 // FUNCTION: AOA_2_8_0 0x511e20

@@ -41,17 +41,17 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
 
 // Template and inline members this obj emits out of line:
 // FUNCTION: AOA_2_8_0 0x5671e0
-// ??1SDlgString@@QAE@XZ
+// ??1SEditInfo@@QAE@XZ
 // TEMPLATE: AOA_2_8_0 0x5683d0
-// ?SetKey@?$CLinkList@USDlgString@@@@UAEXABI@Z
+// ?SetKey@?$CLinkList@USEditInfo@@@@UAEXABI@Z
 // TEMPLATE: AOA_2_8_0 0x5684c0
-// ?Find@?$CLinkList@USDlgString@@@@QAEPAV1@ABI@Z
+// ?Find@?$CLinkList@USEditInfo@@@@QAEPAV1@ABI@Z
 // SYNTHETIC: AOA_2_8_0 0x5684f0
-// ??_GSDlgString@@QAEPAXI@Z
+// ??_GSEditInfo@@QAEPAXI@Z
 // TEMPLATE: AOA_2_8_0 0x5683e0
-// ??1?$CLinkList@USDlgString@@@@QAE@XZ
+// ??1?$CLinkList@USEditInfo@@@@QAE@XZ
 // VTABLE: AOA_2_8_0 0x59fa20
-// class CLinkList<SDlgString>
+// class CLinkList<SEditInfo>
 
 // FUNCTION: AOA_2_8_0 0x566fb0
 // ??1CMyDialog@@UAE@XZ

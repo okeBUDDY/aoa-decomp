@@ -8,10 +8,10 @@
 #include "AoA_TgtWin.hpp"
 #include "VarArray.hpp"
 
-class CAoAGame;
-class CAoAGfx;
-class CArenaInfo;
-class CGameSelf;
+class CAOAWorld;
+class CAOAGfx;
+class CAOATarget;
+class CPlayer;
 class CGameShip;
 class CGfxTgtBracket;
 
@@ -26,7 +26,7 @@ public:
     virtual void Draw(unsigned long dwDest);                    // slot 1 0x41e520
     virtual void SetGfxEngine(void* pcGfxEngine);               // slot 3 0x41e480
 
-    void Init(unsigned int uCount, CAoAGame* pcWorld, CArenaInfo* pcTgtInfo);   // 0x41e260
+    void Init(unsigned int uCount, CAOAWorld* pcWorld, CAOATarget* pcTgtInfo);   // 0x41e260
     unsigned int GetFocusedWin();                               // 0x41e5b0 focuses the first if none is
     void Refresh(CGameShip* pcShip);                            // 0x41e5f0 the windows that show pcShip
     void Drop(CGameShip* pcShip);                               // 0x41e630 pcShip is gone
@@ -56,12 +56,12 @@ public:
         }
     }
 
-    void SetArena(CArenaInfo* pcArena) { m_pcTgtInfoRef = pcArena; }
+    void SetArena(CAOATarget* pcArena) { m_pcTgtInfoRef = pcArena; }
 
-    CAoAGfx*        m_pcGfx;                                    // +0x24
-    CGameSelf*      m_pcSelfRef;                                // +0x28
-    CAoAGame*       m_pcWorld;                                  // +0x2c
-    CArenaInfo*     m_pcTgtInfoRef;                             // +0x30
+    CAOAGfx*        m_pcGfx;                                    // +0x24
+    CPlayer*      m_pcSelfRef;                                // +0x28
+    CAOAWorld*       m_pcWorld;                                  // +0x2c
+    CAOATarget*     m_pcTgtInfoRef;                             // +0x30
     CVarArray<CAoATgtWin*>     m_cTgtWinArray;                  // +0x34
     CVarArray<CGfxTgtBracket*> m_cTgtBktArray;                  // +0x48 one for each window
 };

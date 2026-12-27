@@ -20,6 +20,14 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
         SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
+// Stands in this file: in the exe it comes behind the last copies of AoAGfxChatWin.cpp.
+// FUNCTION: AOA_2_8_0 0x426420
+// ?SetUnkad8@CGfxChatWin@@UAEX_N@Z
+void CGfxChatWin::SetUnkad8(bool b)
+{
+    m_bUnkad8 = b;
+}
+
 // FUNCTION: AOA_2_8_0 0x426430
 // ??0CPrivateChatWin@@QAE@XZ
 CPrivateChatWin::CPrivateChatWin()
@@ -28,7 +36,7 @@ CPrivateChatWin::CPrivateChatWin()
     m_bReady = false;
     m_iColsWidth = 0;
     m_iTitleWidth = 0;
-    m_iUnkac4 = 0;
+    m_iOpenedBy = 0;
     m_pcNotify = NULL;
     SetFont(CStr("Verdana"), 9, 6);
     AddChild(&m_cTable, false);
@@ -56,16 +64,16 @@ CPrivateChatWin::CPrivateChatWin()
     m_cEdit.SetFollowLast(true);
     m_cEdit.SetRedrawOnFocus(false);
     m_cEdit.SetDrag(false, false);
-    m_cEdit.SetUnk5(false, false);
+    m_cEdit.SetSizable(false, false);
     m_cEdit.Focus();
     m_cEdit.SetPadding(1, 0);
     m_cEdit.SetBackColor(SGfxColor(0, 10, 10));
-    m_cEdit.SetUnk12c0(true);
+    m_cEdit.SetShowCursor(true);
     m_cEdit.SetUnk4b6(false);
-    m_cEdit.SetUnk12c2(true);
+    m_cEdit.SetShowTail(true);
     m_cEdit.m_uMaxRows = 3;
     m_cEdit.SetEditable(true);
-    m_cEdit.SetUnk138(1);
+    m_cEdit.SetCursorStyle(1);
     m_cEdit.SetNotify(this);
 
     m_cBtns.SetSize(ceNumBtns);
@@ -178,7 +186,7 @@ void CPrivateChatWin::Clear()
     m_cTable.RemoveRows();
     m_cEdit.Clear();
     m_cTarget.Clear();
-    m_iUnkac4 = 0;
+    m_iOpenedBy = 0;
 }
 
 // FUNCTION: AOA_2_8_0 0x426eb0
@@ -186,7 +194,7 @@ void CPrivateChatWin::Clear()
 bool CPrivateChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
     bool bRet = false;
-    if (pcKeyMgr->m_bUnk1150 && pcKeyMgr->m_byLastChar == 'k' && (pcKeyMgr->m_byModifiers & 6))
+    if (pcKeyMgr->m_bKeyDown && pcKeyMgr->m_byLastChar == 'k' && (pcKeyMgr->m_byModifiers & 6))
     {
         m_cBtns[ceBtnList].Toggle();
         bRet = true;
@@ -258,11 +266,11 @@ void CPrivateChatWin::Unfocus(bool bChildOnly)
 }
 
 // FUNCTION: AOA_2_8_0 0x4270d0
-// ?Unknown33@CPrivateChatWin@@UAEXK@Z
-void CPrivateChatWin::Unknown33(unsigned long dwArg)
+// ?SetSurface@CPrivateChatWin@@UAEXK@Z
+void CPrivateChatWin::SetSurface(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
-    CGfxWinBase::Unknown33(dwArg);
+    CGfxWinBase::SetSurface(dwArg);
     pcSurface->PackColor(&m_sGroundColor);
     m_cTitleFont.SetSurface(pcSurface);
     SetText(m_cText.Str());
@@ -294,12 +302,12 @@ void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine)
     m_rcSlider = m_rcBarPlace;
     m_rcSlider.Inflate(-2, -3);
     m_rcSlider.Offset(-1, 0);
-    m_cTable.SetRect((RECT*)&m_rcTable);
+    m_cTable.SetRect(&m_rcTable);
 
     SRect rc;
     rc.SetOrigin(8, 70);
     rc.SetSize(118, 10);
-    m_cEdit.SetRect((RECT*)&rc);
+    m_cEdit.SetRect(&rc);
     m_cEdit.Show();
     m_cEdit.SetBackColor(SGfxColor(0x1a, 0x23, 0x38));
 
@@ -317,13 +325,13 @@ void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine)
     rcUp.SetSize(14, 11);
     for (unsigned int i = 0; i < m_cBtns.GetCount(); i++)
     {
-        m_cBtns[i].SetRect((RECT*)&rcUp);
+        m_cBtns[i].SetRect(&rcUp);
         SRect rcImage = rcUp;
-        m_cBtns[i].SetUpImage((CGfxWinPart*)m_pcImgFrame, &rcUp);
+        m_cBtns[i].SetUpImage((CGfxWinSurface*)m_pcImgFrame, &rcUp);
         rcImage.Offset(0, rcUp.GetHeight());
-        m_cBtns[i].SetHoverImage((CGfxWinPart*)m_pcImgFrame, &rcImage);
+        m_cBtns[i].SetHoverImage((CGfxWinSurface*)m_pcImgFrame, &rcImage);
         rcImage.Offset(0, rcUp.GetHeight());
-        m_cBtns[i].SetDownImage((CGfxWinPart*)m_pcImgFrame, &rcImage);
+        m_cBtns[i].SetDownImage((CGfxWinSurface*)m_pcImgFrame, &rcImage);
         m_cBtns[i].Show();
         rcUp.Offset(16, 0);
     }
@@ -331,7 +339,7 @@ void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine)
         m_cTable.Show();
     m_bReady = true;
     UpdateMinSize();
-    Unknown4efb50();
+    CreateSurface();
     SetSize(m_rcWin.GetRange() + 111, 0, true);
 }
 
@@ -383,7 +391,7 @@ bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
         m_cEdit.MoveTo(0, iY, true);
         m_cEdit.SetSize(m_cEdit.m_rcWin.GetWidth() + iX, m_cEdit.m_rcWin.GetHeight(), true);
         m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
-        m_cTable.m_cSlider.SetRect((RECT*)&m_rcSlider);
+        m_cTable.m_cSlider.SetRect(&m_rcSlider);
         m_cTable.SetColumnWidth(ceMessage, m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
         for (unsigned int i = 0; i < m_cBtns.GetCount(); i++)
             m_cBtns[i].MoveTo(iX, 0, true);
@@ -392,37 +400,37 @@ bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 // FUNCTION: AOA_2_8_0 0x427970
-// ?Unknown28@CPrivateChatWin@@UAEXXZ
-void CPrivateChatWin::Unknown28()
+// ?ScrollUp@CPrivateChatWin@@UAEXXZ
+void CPrivateChatWin::ScrollUp()
 {
-    m_cTable.Unknown28();
+    m_cTable.ScrollUp();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4279a0
-// ?Unknown29@CPrivateChatWin@@UAEXXZ
-void CPrivateChatWin::Unknown29()
+// ?ScrollDown@CPrivateChatWin@@UAEXXZ
+void CPrivateChatWin::ScrollDown()
 {
-    m_cTable.Unknown29();
+    m_cTable.ScrollDown();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4279d0
-// ?Unknown30@CPrivateChatWin@@UAEXXZ
-void CPrivateChatWin::Unknown30()
+// ?ScrollToTop@CPrivateChatWin@@UAEXXZ
+void CPrivateChatWin::ScrollToTop()
 {
-    m_cTable.Unknown30();
+    m_cTable.ScrollToTop();
     if (m_cTable.m_bScrolled)
         m_bScrolled = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x427a00
-// ?Unknown31@CPrivateChatWin@@UAEXXZ
-void CPrivateChatWin::Unknown31()
+// ?ScrollToEnd@CPrivateChatWin@@UAEXXZ
+void CPrivateChatWin::ScrollToEnd()
 {
-    m_cTable.Unknown31();
+    m_cTable.ScrollToEnd();
     if (!m_cTable.m_bScrolled)
         m_bScrolled = false;
 }
@@ -439,8 +447,8 @@ void CPrivateChatWin::Focus()
 
 // Near miss: the scroll bar frame at the end, two registers and the order of one sum.
 // FUNCTION: AOA_2_8_0 0x427a60
-// ?Unknown4@CPrivateChatWin@@UAE_NXZ
-bool CPrivateChatWin::Unknown4()
+// ?DrawBackground@CPrivateChatWin@@UAE_NXZ
+bool CPrivateChatWin::DrawBackground()
 {
     CDxSurface* pcSurface = m_pcSurface;
     pcSurface->FillArea(0);
@@ -448,7 +456,7 @@ bool CPrivateChatWin::Unknown4()
     {
         m_cTitleFont.SetColor(0xff, 0, 0);
         m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-        pcSurface->BlendRect((RECT*)&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+        pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
         pcSurface->DrawHLine(m_rcGround.left + 3, 5, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
         pcSurface->DrawHLine(m_rcGround.left + 3, 6, m_rcGround.GetRange() - 2, m_sGroundColor.m_dwPacked);
     }
@@ -592,7 +600,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
 #line 687
                 AOA_ASSERT(psItem);
                 DWORD dwId = psItem->m_dwData;
-                cTarget.AddUnk4c(dwId);
+                cTarget.AddPlayerId(dwId);
                 CStr& rcText = psItem->m_cText;
                 cName = rcText;
             }
@@ -605,7 +613,7 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameW
                 DWORD dwMode = psItem->m_dwData;
                 if (dwMode != 0)
                 {
-                    cTarget.AddUnk38(dwMode);
+                    cTarget.AddDisp(dwMode);
                     cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwMode].m_acKey[0]);
                 }
             }

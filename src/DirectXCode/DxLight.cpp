@@ -93,10 +93,10 @@ void CDxLight::Apply()
     m_sLight.dvPosition = SLightVector(GetPos());
     m_sLight.dvDirection = SLightVector(*(CVector*)&m_sData.m_vTarget - GetPos());
     SetF(m_sLight.dvRange, m_sData.m_fRange);
-    SetF(m_sLight.dvFalloff, m_sUnk234.m_fUnkc);
-    SetF(m_sLight.dvAttenuation0, m_sUnk234.m_fUnk0);
-    SetF(m_sLight.dvAttenuation1, m_sUnk234.m_fUnk4);
-    SetF(m_sLight.dvAttenuation2, m_sUnk234.m_fUnk8);
+    SetF(m_sLight.dvFalloff, m_sFade.m_fFalloff);
+    SetF(m_sLight.dvAttenuation0, m_sFade.m_fConstant);
+    SetF(m_sLight.dvAttenuation1, m_sFade.m_fLinear);
+    SetF(m_sLight.dvAttenuation2, m_sFade.m_fSquare);
     SetCone(m_sLight.dvTheta, m_sLight.dvPhi, m_sData.m_fInner, m_sData.m_fOuter);
     if (g_pcGfx && g_pcGfx->GetDev())
         g_pcGfx->GetDev()->SetLight(m_dwIndex, &m_sLight);
