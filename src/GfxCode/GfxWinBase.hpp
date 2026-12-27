@@ -56,7 +56,7 @@ class CGfxWinMgr {
   virtual void SetGfxEngine(void* pcGfxEngine);  // slot 3 0x4F1860
 
   void Remove(CGfxWinBase* pcGfxWin);               // 0x4F19A0
-  void SetSurface(unsigned long dwSurface);         // 0x4F1A50
+  void SetSurface(unsigned long pcSurface);         // 0x4F1A50
   CGfxWinBase* Find(const char* pcText);            // 0x4F1B60
   CGfxWinBase* Find(const CStr& rcName);            // inline in GfxWinMgr.cpp
   CGfxWinBase* MouseHit(CGameWndMgr* pcMouseHdlr);  // 0x4F1BE0
@@ -107,7 +107,8 @@ class CGfxWinBase {
   }  // slot 2 0x40E560
   virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);  // slot 3 0x4EE790
   virtual bool DrawBackground();              // slot 4 0x4EE870
-  virtual bool ClearDirty();                  // slot 5 0x432230 (folded)
+  // draws what the window shows when m_bDirty; Update draws the children then
+  virtual bool DrawContent();  // slot 5 0x432230 (folded)
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);        // slot 6 0x4EEA40
   virtual void Invalidate() { m_bDirty = m_bRedraw = true; }  // slot 7 0x40E570
   // the window's place and settings for the layout file
@@ -119,12 +120,15 @@ class CGfxWinBase {
   virtual void SetUnusedState2(bool b) {
     m_bUnusedState2 = b;
   }  // slot 11 0x40E590
-  virtual void SetCapsLock(bool b) { m_bCapsLock = b; }     // slot 12 0x40E5A0
-  virtual void SetScreenPos(int iX, int iY, bool bRedraw);  // slot 13 0x4EF1E0
-  virtual bool MoveTo(int iX, int iY, bool bRedraw);        // slot 14 0x4EF220
+  virtual void SetCapsLock(bool b) { m_bCapsLock = b; }  // slot 12 0x40E5A0
+  // SetWinPos takes a place in the parent (on the screen without one), MoveBy
+  // a distance. bForce: also a window that can't be dragged or resized, and
+  // the listener isn't told
+  virtual void SetWinPos(int iX, int iY, bool bForce);  // slot 13 0x4EF1E0
+  virtual bool MoveBy(int iX, int iY, bool bForce);     // slot 14 0x4EF220
   virtual bool SetSize(
       int iWidth, int iHeight,
-      bool bRedraw);  // slot 15 0x4EF400 true if the size changed
+      bool bForce);  // slot 15 0x4EF400 false if the window can't be resized
   virtual void SetRect(const SRect* prc);  // slot 16 0x4EF1A0
   virtual void OnChildMoved(CGfxWinBase* pcChild, int,
                             int);  // slot 17 0x53B940 (folded)
@@ -153,17 +157,17 @@ class CGfxWinBase {
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x4EFA90
   virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x4EE500
 
-  void AddChild(CGfxWinBase* pcWin, bool bOwnsWin);          // 0x4EE6A0
-  void Draw(unsigned long dwDest);                           // 0x4EE730
-  void Update(bool bUnused);                                 // 0x4EE7D0
-  void CreateSurface();                                      // 0x4EFB50
-  void UpdatePos();                                          // 0x4EFD90
-  void SetFont(const CStr& rcName, int iSize, int iWeight);  // 0x4EEC10
+  void AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin);      // 0x4EE6A0
+  void Draw(unsigned long dwDest);                          // 0x4EE730
+  void Update(bool bUnused);                                // 0x4EE7D0
+  void CreateSurface();                                     // 0x4EFB50
+  void UpdatePos();                                         // 0x4EFD90
+  void SetFont(const CStr& rcName, int iSize, int iWidth);  // 0x4EEC10
   CGdiFont* GetFont();    // 0x4EECE0 (from the parent if unset)
   void ClearBackColor();  // 0x4EF0B0
   void SetBackColor(const SGfxColor& rsColor);  // 0x4EF0E0
   void SetBorder(int iX, int iY,
-                 const SGfxColor* psColor);  // 0x4EEE20 NULL keeps the colour
+                 const SGfxColor* psColor);  // 0x4EEE20 NULL keeps the color
   void SetBorder(int iLeft, int iTop, int iRight, int iBottom,
                  const SGfxColor* psColor);  // 0x4EEF60
   void SetMinSize(int iWidth, int iHeight);  // 0x4EF130
@@ -258,8 +262,8 @@ class CGfxWinBase {
   SIZE m_sAlign;                // +0x7C cx: WINALIGN_.. (GfxTxtWin)
   SGfxWinBorder m_sBorder;      // +0x84
   unsigned long m_dwBackColor;  // +0xA0 ARGB
-  unsigned char m_byBackAlpha;  // +0xA4 0 = no back colour
-  CGdiFont* m_pcGfx;            // +0xA8
+  unsigned char m_byBackAlpha;  // +0xA4 0 = no back color
+  CGdiFont* m_pcFont;           // +0xA8
   SRect m_rcPad;                // +0xAC inner padding
   SRect m_rcWin;                // +0xBC
   SRect& GetClientRect() { return m_rcClient; }

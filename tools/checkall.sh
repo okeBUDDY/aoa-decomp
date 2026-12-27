@@ -22,4 +22,5 @@ for l in build/checkparts/*.log; do grep -q 'annotated functions match' "$l" || 
 python3 tools/progress.py
 python3 tools/strcheck.py > build/strcheck.log && tail -1 build/strcheck.log     # texts and numbers, which check.py masks
 python3 tools/check_data.py -v > build/check_data.log && tail -1 build/check_data.log   # jump tables, initialised data and vtables
+{ python3 tools/checkdefines.py > build/checkdefines.log || true; }; tail -1 build/checkdefines.log   # names of constants with two meanings
 if grep -q Traceback build/check_full.log; then echo 'check.py crashed on some files' >&2; exit 1; fi

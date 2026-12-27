@@ -10,6 +10,7 @@
 // GLOBAL: AOA_2_8_0 0x59F0B8
 extern const float g_fPi = 3.14159265358979323846f;
 
+// a matrix with nothing but zeros
 static inline D3DMATRIX MakeZero() {
   D3DMATRIX sRet;
   for (int i = 0; i < MATRIX_SIZE; i++)
@@ -28,28 +29,30 @@ D3DMATRIX IdentityMatrix() {
   return sRet;
 }
 
+// a dot product, summed up in the order x, z, y
 static inline float AxisDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB) {
-  float f = rvA.x * rvB.x;
-  f += rvA.z * rvB.z;
-  f += rvA.y * rvB.y;
-  return f;
+  float fSum = rvA.x * rvB.x;
+  fSum += rvA.z * rvB.z;
+  fSum += rvA.y * rvB.y;
+  return fSum;
 }
 // FUNCTION: AOA_2_8_0 0x5182B0
 // ?ProjectionMatrix@@YA?AU_D3DMATRIX@@MMMM@Z
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV) {
-  float fW = 1.0f / (float)tan(fFovH * 0.5);
-  float fH = 1.0f / (float)tan(fFovV * 0.5);
-  float fQ = fFar / (fFar - fNear);
+  float fScaleX = 1.0f / (float)tan(fFovH * 0.5);
+  float fScaleY = 1.0f / (float)tan(fFovV * 0.5);
+  float fDepthScale = fFar / (fFar - fNear);
 
   D3DMATRIX sRet = MakeZero();
-  sRet(0, 0) = fW;
-  sRet(1, 1) = fH;
-  sRet(2, 2) = fQ;
-  sRet(3, 2) = -fQ * fNear;
+  sRet(0, 0) = fScaleX;
+  sRet(1, 1) = fScaleY;
+  sRet(2, 2) = fDepthScale;
+  sRet(3, 2) = -fDepthScale * fNear;
   sRet(2, 3) = 1.0f;
   return sRet;
 }
 
+// a turn about the z axis
 static inline D3DMATRIX RotateZMatrix(const float fAngle) {
   float fCos = (float)cos(fAngle);
   float fSin = (float)sin(fAngle);

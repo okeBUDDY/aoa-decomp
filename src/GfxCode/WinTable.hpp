@@ -172,7 +172,7 @@ struct SWinTableDraw {
   SRect m_sScreen;            // +0x10
   int m_iRow;                 // +0x20
   int m_iCol;                 // +0x24
-  int m_iLine;                // +0x28 row on screen
+  int m_iLine;                // +0x28 cells before it in view
   unsigned int m_uDirty;      // +0x2C TABLE_DIRTY_*
   SWinTableImage* m_psImage;  // +0x30
 };
@@ -273,7 +273,7 @@ class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify {
   int m_iRowGap;                                    // +0x140
   unsigned long m_dwUnusedD;                        // +0x144
   unsigned int m_uDirty;         // +0x148 TABLE_DIRTY_* for every cell
-  int m_iLines;                  // +0x14C rows drawn by the last Update
+  int m_iLines;                  // +0x14C cells the last Update came to
   int m_iTextY;                  // +0x150 added to every cell's top
   bool m_bMouseOver;             // +0x154
   CWinTableRowNode* m_pcTopRow;  // +0x158 first row in view

@@ -1,6 +1,6 @@
 // Squad treaties page of the Squads window (IDD 0xBA). The original file
 // name is unknown.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include <fstream.h>  // not used here; the order of the functions asks for a header of about its size at this place
 #include "StdAfx.h"
 // clang-format on
@@ -29,24 +29,19 @@
 #define IDC_BREAK_TREATY 0x545   // "Break"
 #define IDC_REFUSE_TREATY 0x546  // beside "YES", without a caption
 #define IDC_ACCEPT_TREATY 0x547  // "YES"
-#define TREATY_EDIT_LEN 0x20
 #define DISPID_BUTTON_CLICK 1
 #define DISPID_SKIN_DBLCLICK 6  // _ISkinFormEvents::DblClick
 #define TREATY_NAME_LEN 60
 #define IDR_TREATY_PROPOSE_MENU 0xBC
 #define IDR_TREATY_CANCEL_MENU 0xBD
-#define TREATY_COLUMN_WIDTH 95  // of the squad and of the treaty with it
-#define FOUND_COLUMN_WIDTH 145  // of the squads that a search found
+#define TREATY_COLUMN_WIDTH 95   // of the squad and of the treaty with it
+#define SQUADS_COLUMN_WIDTH 145  // of the squads that a search found
 
-// Treaty types, as the server numbers them.
-enum {
-  TREATY_NONE = 0,
-  TREATY_WAR,
-  TREATY_NON_AGGRESSION,
-  TREATY_NEUTRALITY,
-  TREATY_STRATEGIC_PARTNER,
-  TREATY_ALLIANCE,
-};
+// Columns of the three treaty lists. The original gives them the wrong
+// headings: the first one is called "With", "To" or "From" and holds the kind
+// of the treaty, the second is called "Treaty" and holds the other squad.
+#define TREATYCOL_KIND 0
+#define TREATYCOL_SQUAD 1
 
 // Context menu commands. The original has the numbers of "Non-Aggression" and
 // "Neutrality Pact" the wrong way round, here and in the two buttons.
@@ -157,30 +152,30 @@ BOOL CSquadTreatyDlg::OnInitDialog() {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "With";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_KIND, &sColumn);
   sColumn.pszText = "Treaty";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 1, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_SQUAD, &sColumn);
   hList = GetDlgItem(IDC_TREATY_TO_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "To";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_KIND, &sColumn);
   sColumn.pszText = "Treaty";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 1, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_SQUAD, &sColumn);
   hList = GetDlgItem(IDC_TREATY_FROM_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "From";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_KIND, &sColumn);
   sColumn.pszText = "Treaty";
   sColumn.cx = TREATY_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 1, &sColumn);
+  ListView_InsertColumn(hList, TREATYCOL_SQUAD, &sColumn);
   hList = GetDlgItem(IDC_TREATY_SQUAD_LIST)->m_hWnd;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Squad";
-  sColumn.cx = FOUND_COLUMN_WIDTH;
+  sColumn.cx = SQUADS_COLUMN_WIDTH;
   ListView_InsertColumn(hList, 0, &sColumn);
 
   OnContextMenu(this, CPoint(MENU_X, MENU_Y));
@@ -220,7 +215,7 @@ void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
@@ -248,7 +243,7 @@ void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList) {
 
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     strcpy(acSquad, pcList->m_pacList[i].m_cOtherSquad.Str());
     sItem.pszText = acSquad;
     ListView_InsertItem(hList, &sItem);
@@ -266,7 +261,7 @@ void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
@@ -294,7 +289,7 @@ void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList) {
 
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     strcpy(acSquad, pcList->m_pacList[i].m_cOtherSquad.Str());
     sItem.pszText = acSquad;
     ListView_InsertItem(hList, &sItem);
@@ -312,7 +307,7 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     char* pcKind;
     switch (pcList->m_pacList[i].m_iKind) {
       case TREATY_WAR:
@@ -340,7 +335,7 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList) {
 
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     strcpy(acSquad, pcList->m_pacList[i].m_cOtherSquad.Str());
     sItem.pszText = acSquad;
     ListView_InsertItem(hList, &sItem);
@@ -377,19 +372,18 @@ END_EVENTSINK_MAP()
 void CSquadTreatyDlg::OnFind() {
   CStr cName;
   char acName[LINE_LEN];
-  GetDlgItemText(IDC_TREATY_FIND_NAME, acName, TREATY_EDIT_LEN);
+  GetDlgItemText(IDC_TREATY_FIND_NAME, acName, NAME_LEN);
   cName = acName;
   m_pcSquadMgr->SearchSquadName(cName);
 }
 
 // FUNCTION: AOA_2_8_0 0x402060
-void CSquadTreatyDlg::OnSkinDblClick(LPDISPATCH pItem, long lArg, short sArg1,
-                                     short sArg2) {}
+void CSquadTreatyDlg::OnSkinDblClick(LPDISPATCH pItem, long, short, short) {}
 
 // FUNCTION: AOA_2_8_0 0x402070
 // ?OnSquadsFound@CSquadTreatyDlg@@UAEXXZ
 void CSquadTreatyDlg::OnSquadsFound() {
-  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
+  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetFoundSquads();
   FillSquadList(cList);
 }
 
@@ -414,7 +408,7 @@ void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList) {
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;
     sItem.iSubItem = 0;
-    sItem.lParam = -1;
+    sItem.lParam = NO_MATCHES_ID;
     sItem.pszText = "No Matches";
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
@@ -451,32 +445,32 @@ void CSquadTreatyDlg::OnMenuCancelTreaty() {
   CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_TREATY_WITH_LIST);
   int iItem = pList->GetNextItem(-1, LVNI_SELECTED);
   LVITEM sItem;
-  char acType[TREATY_NAME_LEN];
+  char acKind[TREATY_NAME_LEN];
   char acSquad[TREATY_NAME_LEN];
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = TREATYCOL_KIND;
   sItem.cchTextMax = TREATY_NAME_LEN;
-  sItem.pszText = acType;
+  sItem.pszText = acKind;
   pList->GetItem(&sItem);
 
-  int iType;
-  if (!strcmp(acType, "War"))
-    iType = TREATY_WAR;
-  else if (!strcmp(acType, "Non-Aggression"))
-    iType = TREATY_NON_AGGRESSION;
-  else if (!strcmp(acType, "Neutrality Pact"))
-    iType = TREATY_NEUTRALITY;
-  else if (!strcmp(acType, "Strategic Partner"))
-    iType = TREATY_STRATEGIC_PARTNER;
+  int iKind;
+  if (!strcmp(acKind, "War"))
+    iKind = TREATY_WAR;
+  else if (!strcmp(acKind, "Non-Aggression"))
+    iKind = TREATY_NON_AGGRESSION;
+  else if (!strcmp(acKind, "Neutrality Pact"))
+    iKind = TREATY_NEUTRALITY;
+  else if (!strcmp(acKind, "Strategic Partner"))
+    iKind = TREATY_STRATEGIC_PARTNER;
   else
-    iType = strcmp(acType, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+    iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
 
-  sItem.iSubItem = 1;
+  sItem.iSubItem = TREATYCOL_SQUAD;
   sItem.pszText = acSquad;
   pList->GetItem(&sItem);
-  if (iType) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iType);
+  if (iKind) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iKind);
 }
 
 // FUNCTION: AOA_2_8_0 0x402540
@@ -576,32 +570,32 @@ void CSquadTreatyDlg::OnAcceptTreaty() {
     CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_TREATY_FROM_LIST);
     int iItem = pList->GetNextItem(-1, LVNI_SELECTED);
     LVITEM sItem;
-    char acType[TREATY_NAME_LEN];
+    char acKind[TREATY_NAME_LEN];
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = iItem;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     sItem.cchTextMax = TREATY_NAME_LEN;
-    sItem.pszText = acType;
+    sItem.pszText = acKind;
     pList->GetItem(&sItem);
 
-    int iType;
-    if (!strcmp(acType, "War"))
-      iType = TREATY_WAR;
-    else if (!strcmp(acType, "Non-Aggression"))
-      iType = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acType, "Neutrality Pact"))
-      iType = TREATY_NEUTRALITY;
-    else if (!strcmp(acType, "Strategic Partner"))
-      iType = TREATY_STRATEGIC_PARTNER;
+    int iKind;
+    if (!strcmp(acKind, "War"))
+      iKind = TREATY_WAR;
+    else if (!strcmp(acKind, "Non-Aggression"))
+      iKind = TREATY_NON_AGGRESSION;
+    else if (!strcmp(acKind, "Neutrality Pact"))
+      iKind = TREATY_NEUTRALITY;
+    else if (!strcmp(acKind, "Strategic Partner"))
+      iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iType = strcmp(acType, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
 
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
-    if (iType) m_pcSquadMgr->AcceptTreaty(m_strSquad, acSquad, iType);
+    if (iKind) m_pcSquadMgr->AcceptTreaty(m_strSquad, acSquad, iKind);
   } else
     MessageBox("Only Squad Leaders may perform this function");
 }
@@ -612,32 +606,32 @@ void CSquadTreatyDlg::OnBreakTreaty() {
     CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_TREATY_WITH_LIST);
     int iItem = pList->GetNextItem(-1, LVNI_SELECTED);
     LVITEM sItem;
-    char acType[TREATY_NAME_LEN];
+    char acKind[TREATY_NAME_LEN];
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = iItem;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     sItem.cchTextMax = TREATY_NAME_LEN;
-    sItem.pszText = acType;
+    sItem.pszText = acKind;
     pList->GetItem(&sItem);
 
-    int iType;
-    if (!strcmp(acType, "War"))
-      iType = TREATY_WAR;
-    else if (!strcmp(acType, "Non-Aggression"))
-      iType = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acType, "Neutrality Pact"))
-      iType = TREATY_NEUTRALITY;
-    else if (!strcmp(acType, "Strategic Partner"))
-      iType = TREATY_STRATEGIC_PARTNER;
+    int iKind;
+    if (!strcmp(acKind, "War"))
+      iKind = TREATY_WAR;
+    else if (!strcmp(acKind, "Non-Aggression"))
+      iKind = TREATY_NON_AGGRESSION;
+    else if (!strcmp(acKind, "Neutrality Pact"))
+      iKind = TREATY_NEUTRALITY;
+    else if (!strcmp(acKind, "Strategic Partner"))
+      iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iType = strcmp(acType, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
 
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
-    if (iType) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iType);
+    if (iKind) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iKind);
   } else
     MessageBox("Only Squad Leaders may perform this function");
 }
@@ -725,32 +719,32 @@ void CSquadTreatyDlg::OnRefuseTreaty() {
     CListCtrl* pList = (CListCtrl*)GetDlgItem(IDC_TREATY_FROM_LIST);
     int iItem = pList->GetNextItem(-1, LVNI_SELECTED);
     LVITEM sItem;
-    char acType[TREATY_NAME_LEN];
+    char acKind[TREATY_NAME_LEN];
     char acSquad[TREATY_NAME_LEN];
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = iItem;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = TREATYCOL_KIND;
     sItem.cchTextMax = TREATY_NAME_LEN;
-    sItem.pszText = acType;
+    sItem.pszText = acKind;
     pList->GetItem(&sItem);
 
-    int iType;
-    if (!strcmp(acType, "War"))
-      iType = TREATY_WAR;
-    else if (!strcmp(acType, "Non-Aggression"))
-      iType = TREATY_NON_AGGRESSION;
-    else if (!strcmp(acType, "Neutrality Pact"))
-      iType = TREATY_NEUTRALITY;
-    else if (!strcmp(acType, "Strategic Partner"))
-      iType = TREATY_STRATEGIC_PARTNER;
+    int iKind;
+    if (!strcmp(acKind, "War"))
+      iKind = TREATY_WAR;
+    else if (!strcmp(acKind, "Non-Aggression"))
+      iKind = TREATY_NON_AGGRESSION;
+    else if (!strcmp(acKind, "Neutrality Pact"))
+      iKind = TREATY_NEUTRALITY;
+    else if (!strcmp(acKind, "Strategic Partner"))
+      iKind = TREATY_STRATEGIC_PARTNER;
     else
-      iType = strcmp(acType, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
+      iKind = strcmp(acKind, "Alliance") ? TREATY_NONE : TREATY_ALLIANCE;
 
-    sItem.iSubItem = 1;
+    sItem.iSubItem = TREATYCOL_SQUAD;
     sItem.pszText = acSquad;
     pList->GetItem(&sItem);
-    if (iType) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iType);
+    if (iKind) m_pcSquadMgr->CancelTreaty(m_strSquad, acSquad, iKind);
   } else
     MessageBox("Only Squad Leaders may perform this function");
 }
@@ -793,7 +787,7 @@ void CSquadTreatyDlg::SetRank(int iRank) { m_iRank = iRank; }
 
 // Out-of-line copies of inline code from this obj:
 // FUNCTION: AOA_2_8_0 0x4038B0
-// ?GetSquadList@CSquadMgr@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// ?GetFoundSquads@CSquadMgr@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
 // TEMPLATE: AOA_2_8_0 0x403730
 // ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // FUNCTION: AOA_2_8_0 0x403870

@@ -1,5 +1,5 @@
 // AoAClientCode\AoA_TgtWin.cpp: the target windows of the flight view.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include "WinTypes.hpp"
 #include "TargetWindow.hpp"
 // clang-format on
@@ -16,7 +16,7 @@
 #pragma hdrstop
 #include "AoA_DispMgr.hpp"
 #include "Dx7Api.hpp"
-#line 133 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
+#line 131 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_TgtWin.cpp"
 
 extern CTimer* g_pcTime;    // 0x5E350C
 extern int g_iMissileLock;  // 0x6077CC how far the missile lock is, 0 to 15
@@ -24,20 +24,20 @@ extern int g_iMissileLock;  // 0x6077CC how far the missile lock is, 0 to 15
 
 #define NAME_FONT_SIZE 9
 #define NAME_FONT_WIDTH 5
-#define TEXT_COLOR 0x79, 0x6C, 0x59
+#define TARGETWIN_TEXT_COLOR 0x79, 0x6C, 0x59
 #define GRID_COLOR 0x34, 0x33, 0x0A
-#define UNUSED_COLOR 0, 0xFF, 0
-#define GRAPH_COLOR 0xA2, 0xFA, 0xBB
+#define TARGETWIN_UNUSED_COLOR 0, 0xFF, 0
+#define TARGETWIN_GRAPH_COLOR 0xA2, 0xFA, 0xBB
 #define FOCUS_GROUND_COLOR 0x68, 0x74, 0x94
 #define FOCUS_TEXT_COLOR 5, 0x42, 0x59
 #define LOCK_LINE_COLOR 0x6D, 0x6F, 0x73
-#define BTN_FACE_COLOR 0x20, 0x24, 0x30
+#define TARGETWIN_BTN_FACE_COLOR 0x20, 0x24, 0x30
 #define BTN_UP_COLOR 0x2E, 0x36, 0x4A
 #define LOCK_FILL_COLOR 0x3B, 0x44, 0x5D
 #define LOCK_MARK_COLOR 0xA5, 0xA8, 0xAE
 #define LOCK_EDGE_COLOR 0x8E, 0x7D, 0x5E
 #define MARK_COLOR 0x77, 0x9E, 0x68
-#define GROUND_COLOR 0x121212u
+#define TARGETWIN_GROUND_COLOR 0x121212u
 #define SHAPE_GROUND_COLOR 0xA0A0Au
 #define NO_SHAPE_COLOR 0x808080u  // the line for "none" in the list
 #define NUMBER_COLOR 0x54BDFFu    // of the window, blue first
@@ -101,7 +101,7 @@ extern int g_iMissileLock;  // 0x6077CC how far the missile lock is, 0 to 15
 #define SLIDER_LEFT_SPACE 4  // the slider reaches further than the bar
 #define SLIDER_RIGHT_SPACE 5
 #define SLIDER_BORDER 3
-#define THUMB_SMALLEST 11
+#define TARGETWIN_THUMB_SMALLEST 11
 #define LOCK_PERCENT_START 85
 #define EMPTY_SHAPE_ITEM 0xFFu  // the first one in the list
 #define MAX_DIST_SHOWN 1e8f     // 9999999 meters
@@ -131,10 +131,10 @@ CAoATgtWin::CAoATgtWin() {
   SetFont(CStr("Tahoma"), NAME_FONT_SIZE, NAME_FONT_WIDTH);
   GetFont()->SetBold(true);
   SetSizable(false, false);
-  m_sText.m_sColor.SetRGB(TEXT_COLOR);
+  m_sText.m_sColor.SetRGB(TARGETWIN_TEXT_COLOR);
   m_sGrid.m_sColor.SetRGB(GRID_COLOR);
-  m_sUnusedGreen.m_sColor.SetRGB(UNUSED_COLOR);
-  m_sGraph.m_sColor.SetRGB(GRAPH_COLOR);
+  m_sUnusedGreen.m_sColor.SetRGB(TARGETWIN_UNUSED_COLOR);
+  m_sGraph.m_sColor.SetRGB(TARGETWIN_GRAPH_COLOR);
   m_sFocusGround.m_sColor.SetRGB(FOCUS_GROUND_COLOR);
   m_sFocusText.m_sColor.SetRGB(FOCUS_TEXT_COLOR);
   m_iGraphPos = 0;
@@ -162,7 +162,7 @@ CAoATgtWin::CAoATgtWin() {
 
   m_cColors.SetSize(ceNumColors);
   m_cColors[ceLockLine].m_sColor.SetRGB(LOCK_LINE_COLOR);
-  m_cColors[ceBtnFace].m_sColor.SetRGB(BTN_FACE_COLOR);
+  m_cColors[ceBtnFace].m_sColor.SetRGB(TARGETWIN_BTN_FACE_COLOR);
   m_cColors[ceBtnUp].m_sColor.SetRGB(BTN_UP_COLOR);
   m_cColors[ceLockFill].m_sColor.SetRGB(LOCK_FILL_COLOR);
   m_cColors[ceLockMark].m_sColor.SetRGB(LOCK_MARK_COLOR);
@@ -301,9 +301,9 @@ bool CAoATgtWin::DrawBackground() {
   if (pcImage) {
     {
       POINT pt = {0, 0};
-      pcImage->m_bOpaque = false;
+      pcImage->m_bTransparent = false;
       pcImage->Blit(m_pcSurface, &pt, NULL);
-      pcImage->m_bOpaque = true;
+      pcImage->m_bTransparent = true;
     }
 
     // the grid under the graph, on the picture itself
@@ -342,9 +342,9 @@ void CAoATgtWin::OnChildHidden(CGfxWinBase* pcChild) {
   if (pcChild->GetTag() == m_cShapeList.GetTag()) {
     SRect& rrc = m_cShapeList.m_rcWin;
     CDxSurface* pcImage = GetImage();
-    pcImage->m_bOpaque = false;
+    pcImage->m_bTransparent = false;
     DrawPart(pcImage, rrc);
-    pcImage->m_bOpaque = true;
+    pcImage->m_bTransparent = true;
     m_bShapeDirty = true;
   }
 }
@@ -358,9 +358,10 @@ static inline RECT ToRect(const SRect& rs) {
 static inline bool IsUp(CGfxWinBtn& rcBtn) { return !rcBtn.m_bDown; }
 
 // FUNCTION: AOA_2_8_0 0x41B5D0
-// ?ClearDirty@CAoATgtWin@@UAE_NXZ
-bool CAoATgtWin::ClearDirty() {
+// ?DrawContent@CAoATgtWin@@UAE_NXZ
+bool CAoATgtWin::DrawContent() {
   if (!m_bDirty) return true;
+  // First the background of every field whose content has changed
   CDxSurface* pcImage = GetImage();
   if (m_bNameDirty) {
     SRect rc = m_rcName;
@@ -386,7 +387,7 @@ bool CAoATgtWin::ClearDirty() {
     if (m_cBtns[TARGETBTN_LOCK].m_bDown) DrawLock();
   }
   if (m_bShapeDirty && m_iDisposition) {
-    m_pcSurface->BlendRect(&m_rcShape, SHAPE_GROUND_COLOR);
+    m_pcSurface->FillRGBA(&m_rcShape, SHAPE_GROUND_COLOR);
     int iX = (m_rcShape.GetWidth() >> 1) + m_rcShape.left;
     int iY = (m_rcShape.GetHeight() >> 1) + m_rcShape.top;
     if (m_iShape)
@@ -394,6 +395,7 @@ bool CAoATgtWin::ClearDirty() {
   }
   DrawGraph();
 
+  // then the texts, all with one device context
   bool bText = m_sBounty.m_bDirty | m_bLockDirty | m_bSystemDirty |
                m_sECMShift.m_bDirty | m_sDistance.m_bDirty | m_bNameDirty |
                m_sSpeed.m_bDirty | m_sTime.m_bDirty | m_sClosing.m_bDirty |
@@ -497,13 +499,13 @@ void CAoATgtWin::DrawGraph() {
   if (dwNow < m_dwGraphTime) return;
   m_dwGraphTime = dwNow + TGTWIN_GRAPH_STEP;
   CDxSurface* pcImage = GetImage();
-  pcImage->m_bOpaque = false;
+  pcImage->m_bTransparent = false;
   {
     POINT pt;
     SetPoint(pt, m_rcGraph.left, m_rcGraph.top);
     pcImage->Blit(m_pcSurface, &pt, &m_rcGraph);
   }
-  pcImage->m_bOpaque = true;
+  pcImage->m_bTransparent = true;
   if (!m_pcTarget || !m_pcTarget->GetSceneObj()->FindByName("Shield")) return;
 
   DWORD dwColor = g_cDispMgr.m_cInfos.m_pacList[m_pcTarget->GetDisposition()]
@@ -573,13 +575,13 @@ void CAoATgtWin::DrawLock() {
 
 // FUNCTION: AOA_2_8_0 0x41C3B0
 // ?SetSize@CAoATgtWin@@UAE_NHH_N@Z
-bool CAoATgtWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CAoATgtWin::SetSize(int iWidth, int iHeight, bool bForce) {
   CDxSurface* pcImage = GetImage();
-  if (pcImage && pcImage->m_bLocked) {
+  if (pcImage && pcImage->m_bAllocated) {
     iWidth = pcImage->GetSurfWidth();
     iHeight = pcImage->GetSurfHeight();
   }
-  return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
 // FUNCTION: AOA_2_8_0 0x41C410
@@ -588,17 +590,17 @@ void CAoATgtWin::SetGfxEngine(void* pcGfxEngine) {
   if (m_pcGfxEngine) return;
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
-  DWORD uSurfaceID = pcImageMgr->LoadPicture("tdisp1.tga", 0, 1, 0);
+  DWORD uSurfaceID = pcImageMgr->LoadPicture("tdisp1.tga", false, true, false);
   AOA_ASSERT(uSurfaceID);
   m_pcImgFlat = pcImageMgr->GetSurface(uSurfaceID, NULL);
-  uSurfaceID = pcImageMgr->LoadPicture("tdisp2.tga", 0, 1, 0);
+  uSurfaceID = pcImageMgr->LoadPicture("tdisp2.tga", false, true, false);
 #line 709
   AOA_ASSERT(uSurfaceID);
   m_pcImgView = pcImageMgr->GetSurface(uSurfaceID, NULL);
   SetSize(m_pcImgFlat->GetSurfWidth(), m_pcImgFlat->GetSurfHeight(), true);
   m_pcImgFlat->SetTransparencyColor(0u, 0u, 0);
   m_pcImgView->SetTransparencyColor(0u, 0u, 0);
-  m_dwGround = m_pcImgFlat->PackColor(GROUND_COLOR);
+  m_dwGround = m_pcImgFlat->PackColor(TARGETWIN_GROUND_COLOR);
 
   m_rcName.SetPos(NAME_POS);
   m_rcName.SetSize(NAME_SIZE);
@@ -636,7 +638,7 @@ void CAoATgtWin::SetGfxEngine(void* pcGfxEngine) {
   for (unsigned int i = 1u; i < ceNumShapes; i++)
     m_cShapeList.AddItem(i, m_rcShape.GetHeight(), NULL);
 
-  m_cBtns[TARGETBTN_LOCK].SetScreenPos(LOCK_BTN_POS, true);
+  m_cBtns[TARGETBTN_LOCK].SetWinPos(LOCK_BTN_POS, true);
   m_cBtns[TARGETBTN_LOCK].SetSize(LOCK_BTN_SIZE, true);
   m_cBtns[TARGETBTN_LOCK].Show();
   m_rcLock.SetPos(LOCK_POS);
@@ -648,7 +650,7 @@ void CAoATgtWin::SetGfxEngine(void* pcGfxEngine) {
   rc.right += SLIDER_RIGHT_SPACE;
   rc.bottom += SLIDER_BORDER;
   rc.Offset(0, SLIDER_BORDER);
-  GetLockSlider().SetMinThumb(THUMB_SMALLEST);
+  GetLockSlider().SetMinThumb(TARGETWIN_THUMB_SMALLEST);
   GetLockSlider().SetRect(&rc);
   GetLockSlider().SetRange(1, FULL_PERCENT);
   GetLockSlider().SetPos(LOCK_PERCENT_START, false);
@@ -691,6 +693,7 @@ void CAoATgtWin::SetLockPercent(int iPercent) {
 // ?SetTarget@CAoATgtWin@@QAEXPAVCGameShip@@_N@Z
 void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   m_bViewDirty = false;
+  // the target is gone: empty all fields
   if (m_pcTarget && !pcTarget) {
     m_cSystem.Empty();
     m_bLockDirty = true;
@@ -708,6 +711,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
     Invalidate();
   }
   if (!m_pcTarget && pcTarget) Invalidate();
+  // another target: the graph of shields and damage starts anew
   if (m_pcTarget != pcTarget) {
     m_pcTarget = pcTarget;
     int i;
@@ -726,11 +730,13 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   if (!m_pcTarget) return;
 
   UpdateView();
+  // From here on each field is only marked as changed when its text differs.
+  // The name of the chosen system, or else the type of the ship
   CStr cUnused;
   CGfxObj* pcGfxObj = m_pcTarget->GetGfxObj();
   if (!pcGfxObj) return;
   CShipSystem* pcSystem =
-      g_pcWorld->GetArena()->GetWindow(m_iWindow)->GetSystem();
+      g_pcWorld->GetTargets()->GetWindow(m_iWindow)->GetSystem();
   if (pcSystem) {
     if (!(m_cSystem == pcSystem->m_cName)) {
       m_cSystem = pcSystem->m_cName;
@@ -753,6 +759,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   }
 
   CStr cText((unsigned int)OBJECT_NAME_LEN);
+  // the time until the ships meet; "ins" means inside the target
   float f = pcGfxObj->m_fTimeToMeet;
   m_sTime.m_iX = m_rcTime.left + TIME_TEXT_LEFT;
   if (f < TGTWIN_MAX_SHOWN && f >= 0) {
@@ -774,6 +781,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
     m_sTime.SetDirty(true);
   }
 
+  // how fast the distance shrinks, in m/s
   f = pcGfxObj->m_fClosing / UNITS_PER_METER_F;
   m_sClosing.m_iX = m_rcClosing.left + CLOSING_TEXT_LEFT;
   if (f < TGTWIN_MAX_SHOWN && f > -TGTWIN_MAX_SHOWN) {
@@ -802,6 +810,7 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
     m_sSpeed.SetDirty(true);
   }
 
+  // the distance to its surface, in m
   f = pcGfxObj->m_fEdgeDist;
   if (f <= MAX_DIST_SHOWN)
     cText.Format("%d", (int)f / UNITS_PER_METER);
@@ -858,11 +867,12 @@ void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem) {
       m_pcTarget->m_iBlipType = m_iShape;
       if (m_pcTarget->IsPlayer() && !g_pcWorld->m_bServer) {
         CPlayer* pcSelf = (CPlayer*)m_pcTarget;
-        if (pcSelf->m_pPlayer)
-          g_cLoginInfo.StorePlayerBlipType(pcSelf->m_pPlayer->m_dwId, m_iShape);
+        if (pcSelf->m_pcPlayer)
+          g_cLoginInfo.StorePlayerBlipType(pcSelf->m_pcPlayer->m_dwId,
+                                           m_iShape);
       }
     }
-    m_pcSurface->BlendRect(&m_rcShape, SHAPE_GROUND_COLOR);
+    m_pcSurface->FillRGBA(&m_rcShape, SHAPE_GROUND_COLOR);
     g_cDispMgr.DrawMark(pcItem->m_dwData, m_pcTarget->m_iDisposition,
                         m_pcSurface,
                         (m_rcShape.GetWidth() >> 1) + m_rcShape.left,
@@ -911,7 +921,7 @@ void CAoATgtWin::OnDrawDown(unsigned long dwTag, SDropItem* pcItem,
 void CAoATgtWin::OnDrawUp(unsigned long dwTag, SDropItem* pcItem,
                           CGfxWinSurface* pcSurface) {
   if (m_pcTarget && pcItem->m_iIndex >= 1) {
-    pcSurface->BlendRect(&pcItem->m_rc, SHAPE_GROUND_COLOR);
+    pcSurface->FillRGBA(&pcItem->m_rc, SHAPE_GROUND_COLOR);
     if (!pcItem->m_dwData)
       pcSurface->DrawHLineRGBA(pcItem->m_rc.left, pcItem->m_rc.top,
                                pcItem->m_rc.GetWidth(), NO_SHAPE_COLOR);

@@ -1,8 +1,9 @@
 // The wizard's view window (0x40B100-0x40B119); the file name is the wizard's
 // too.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "ChildView.h"
 
 CChildView::CChildView() {}

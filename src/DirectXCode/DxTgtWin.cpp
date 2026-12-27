@@ -1,12 +1,12 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtWin.cpp"
 // See DxTgtWin.hpp.
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "LogFile.hpp"
-// clang-format on
-#include "DxTgtWin.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
@@ -16,6 +16,7 @@
 #include "DataStream.hpp"
 #include "Dx3DSurface.hpp"
 #include "DxErrorString.hpp"
+#include "DxTgtWin.hpp"
 #include "GfxObj.hpp"
 #include "Point.hpp"
 #include "StrParser.hpp"
@@ -31,7 +32,7 @@
 // of the window, until the player moves it
 #define FIRST_TARGET_WIN_POS 100, 100
 // left, top, width and height of the window's parts
-#define TITLE_RECT 26, 4, 113, 12
+#define TGTPANEL_TITLE_RECT 26, 4, 113, 12
 #define NAME_RECT 30, 4, 105, 12
 #define SYSTEM_RECT 50, 21, 78, 12
 #define TIME_RECT 145, 28, 28, 11
@@ -45,7 +46,7 @@
 #define OTHER_TEXT_RECT 0, 0, 5, 5
 #define GRAPH_SLANT 5.0f  // what the graph's lower edge rises at its corners
 #define BLANK_SIZE 16
-#define GRAPH_COLOR 0xFFFFFF00u
+#define TGTPANEL_GRAPH_COLOR 0xFFFFFF00u
 #define TIME_INSET 12u
 #define TIME_INSIDE_INSET 3u  // less when the ships are inside each other
 #define CLOSING_INSET 9u
@@ -54,7 +55,7 @@
 #define LONGEST_SHOWN_DIST 9999999.0f
 #define MAX_SHOWN_BOUNTY 99999
 #define UNITS_PER_KILO 1000.0f  // for "k"
-#define VALUE_TEXT_LEN 64
+#define TGTPANEL_VALUE_TEXT_LEN 64
 #define SKIN_WORD_LEN 128
 #define HEIGHT_WORD 3  // the last of four numbers: left, top, width, height
 #define ALPHA_WORD 3u  // red, green, blue, alpha
@@ -69,9 +70,10 @@ extern CTimer* g_pcTime;      // 0x5E350C
 #define ICON_SIZE 10
 #define SELECTED_WIDTH 32  // the title of the current target
 #define SELECTED_HEIGHT 16
-#define TITLE_COLOR 0, 0, 0, 0xB1
+#define TGTPANEL_TITLE_COLOR 0, 0, 0, 0xB1
 #define SELECTED_COLOR 0x52, 0x5B, 0x75
-#define TARGET_FONT_SURFACE 3u  // the font that the texture is made like
+// the font that the texture is made like
+#define TARGET_FONT_SURFACE DXFONT_SMALLEST
 
 // GLOBAL: AOA_2_8_0 0x607C38
 SDxFrameUse* CDxTgtWin::ms_psSkinTextureBlock = NULL;
@@ -112,12 +114,12 @@ void CDxTgtWinSet::Setup() {
 // FUNCTION: AOA_2_8_0 0x5593B0
 // ?Update@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Update() {
-  CAOATarget* pcArena = g_pcWorld->m_pcArena;
+  CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
   for (BYTE i = 0u; i < WIN_COUNT; i++) {
-    CGameShip* pcShip = pcArena->GetEntry(i);
-    m_acWins[i].SetTarget(pcShip, (BYTE)pcArena->m_cWindow == i);
+    CGameShip* pcShip = pcTargets->GetEntry(i);
+    m_acWins[i].SetTarget(pcShip, (BYTE)pcTargets->m_cWindow == i);
     m_acWins[i].Update();
-    m_acWins[i].SetLockPercent((int)pcArena->GetPercentLock(i));
+    m_acWins[i].SetLockPercent((int)pcTargets->GetPercentLock(i));
   }
 }
 
@@ -136,7 +138,7 @@ void CDxTgtWinSet::Draw() {
   rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
   rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
   rcStageStates.Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-  DrawOverlays();
+  CWinMgr::Draw();
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, TRUE);
@@ -242,7 +244,7 @@ bool CDxTgtWin::Read(CDataStream* pcStream, bool bSize) {
 void CDxTgtWin::Update() {
   UpdateGraph();
   m_cShapeList.Update();
-  CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
+  CDxTextMgr* pcTextMgr = g_pcGfx->m_pcTextMgr;
   for (unsigned int i = 0u; i < m_cTexts.GetCount(); i++) {
     STgtText& rsText = m_cTexts[i];
     if (rsText.m_bDirty) {
@@ -285,7 +287,7 @@ void CDxTgtWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen) {
 // ?OnWinActivate@CDxTgtWin@@UAEXPAUSWinRef@@_N@Z
 void CDxTgtWin::OnWinActivate(SWinRef* pcRef, bool bOn) {
   if (pcRef->m_iId == GetId() && g_pcWorld) {
-    if (bOn) g_pcWorld->m_pcArena->m_cWindow = m_iWindow;
+    if (bOn) g_pcWorld->m_pcTargets->m_cWindow = m_iWindow;
     if (g_pcWorld && m_bCurrent != bOn) SetCurrent(bOn);
   }
 }
@@ -333,15 +335,17 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
   SRect rcIcon;
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
-      g_pcGfx->m_pTextMgr->m_cFonts[TARGET_FONT_SURFACE].m_dwSurface, NULL);
+      g_pcGfx->m_pcTextMgr->m_cFonts[TARGET_FONT_SURFACE].m_dwSurface, NULL);
 #line 359
   AOA_ASSERT(pcFontSurface);
   IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0u].piDxSurface;
+  // one texture for all three windows
   if (!ms_pcTexture)
     ms_pcTexture = pcImageMgr->AllocCompatibleTexture(
         TARGET_TEXTURE_SIZE, TARGET_TEXTURE_SIZE, piLike);
+  // the rectangles that it is drawn with
   m_iTitleBlock = m_cBlock.AddRects(1, 0);
-  m_rcTitle.SetPosSize(TITLE_RECT);
+  m_rcTitle.SetPosSize(TGTPANEL_TITLE_RECT);
   m_iSkinBlock = m_cBlock.AddRects(2, 0);
   m_iGraphBlock = m_iSkinBlock + 1;
   for (unsigned int i = 0u; i < m_cTexts.GetCount(); i++) {
@@ -392,14 +396,17 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
         break;
     }
   }
+  // a white place in the texture, to draw areas in one color
   if (!ms_psBlankBlock) {
     ms_psBlankBlock = ms_pcTexture->Alloc(BLANK_SIZE, BLANK_SIZE, 0);
-    ms_pcTexture->m_pcSurface->BlendRect(&ms_psBlankBlock->rcArea, COLOR_WHITE);
+    ms_pcTexture->m_pcSurface->FillRGBA(&ms_psBlankBlock->rcArea, COLOR_WHITE);
   }
   m_rcBlank = ms_psBlankBlock->rcArea;
   m_cShapeList.Setup(g_pcGfx, ms_pcTexture->m_dwHandle, &m_rcBlank,
                      &SWinPoint(TARGET_TEXTURE_SIZE, TARGET_TEXTURE_SIZE));
+  // places and colors from the file of the skin
   LoadConfig("tgtwin2.cfg");
+  // the signs, and the mark of the selected one
   if (!ms_psIconBlock) {
     ms_psIconBlock = ms_pcTexture->Alloc(ICON_COUNT * ICON_SIZE, ICON_SIZE, 0);
     g_pcGfx->m_pcImageMgr->LoadPlainImage(ICON_TEXTURE, false, piLike);
@@ -420,6 +427,7 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
       pcIconSrc->Blit(ms_pcTexture->m_pcSurface, &pt, &rcIcon);
     }
   }
+  // the list of the signs to choose from
   m_cShapeList.SetDropHeight(
       (m_cShapeList.m_pcDropTable->m_iRowGap + ICON_SIZE) * ICON_COUNT);
   m_cShapeList.m_pcDropTable->SetColumnIndent(0u, 0);
@@ -437,17 +445,17 @@ void CDxTgtWin::Setup(CDx7Api* pcGfx) {
   m_rcSelected = ms_psSelectedBlock->rcArea;
   m_cBlock.SetTex(m_iTitleBlock, &m_rcBlank, TARGET_TEXTURE_SIZE,
                   TARGET_TEXTURE_SIZE);
-  m_cBlock.SetColor(m_iTitleBlock, &SWinColor(TITLE_COLOR));
+  m_cBlock.SetColor(m_iTitleBlock, &SWinColor(TGTPANEL_TITLE_COLOR));
 }
 
 // A text as atoi takes it.
 static inline const char* GetText(const CStr& rcText) { return rcText.Str(); }
 
-// A rectangle as left, top, width and height, and a colour, from the words from
+// A rectangle as left, top, width and height, and a color, from the words from
 // iWord on. The operand order of all 14 rectangles depends
 // on how many variables ReadRect takes, the calls behind them on its length.
 static inline void ReadRect(CStrParser& rcParser, int iWord, SRect* psRect) {
-  CStr cText((unsigned int)VALUE_TEXT_LEN);
+  CStr cText((unsigned int)TGTPANEL_VALUE_TEXT_LEN);
   {
     rcParser.GetWord(cText, iWord);
     psRect->left = (long)atoi(cText.Str());
@@ -466,9 +474,10 @@ static inline void ReadRect(CStrParser& rcParser, int iWord, SRect* psRect) {
   }
 }
 
+// a color from a line of the file, a word for each part
 static inline void ReadColor(CStrParser& rcParser, unsigned int uWord,
                              SGfxColor* psColor) {
-  CStr cText((unsigned int)VALUE_TEXT_LEN);
+  CStr cText((unsigned int)TGTPANEL_VALUE_TEXT_LEN);
   rcParser.GetWord(cText, uWord);
   psColor->m_ucRed = atoi(GetText(cText));
   rcParser.GetWord(cText, uWord + 1u);
@@ -491,6 +500,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
   CStr cWord((unsigned int)SKIN_WORD_LEN);
   SRect rcTex;
   unsigned int i;
+  // a line is *name followed by its values
   for (i = 0u; i < uCount; i++) {
     if (*cParser.GetWordStart(i) != '*') continue;
     if (cParser.CompareWord(i, 1, "Texture")) {
@@ -538,18 +548,21 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
       ReadColor(cParser, i + 1u, &m_sTitleColor.m_sColor);
   }
 
+  // the curves of the shields and the damage
   uCount = m_rcGraph.GetWidth() * 2;
   m_aiShields.Remove(-1, -1);
   m_aiShields.Add(uCount, NULL);
   uCount = m_rcGraph.GetWidth() * 2;
   m_aiDamage.Remove(-1, -1);
   m_aiDamage.Add(uCount, NULL);
+  // give back the places in the texture that an earlier file took
   if (ms_pcTexture) {
     if (m_pcGraphBlock != NULL) ms_pcTexture->FreeUse(m_pcGraphBlock->uId);
     for (i = 0u; i < m_cTexts.GetCount(); i++)
       if (m_cTexts[i].psTexBlock)
         ms_pcTexture->FreeUse(m_cTexts[i].psTexBlock->uId);
   }
+  // new ones in the sizes of this file
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
       g_pcGfx->GetTextMgr()->m_cFonts[TARGET_FONT_SURFACE].m_dwSurface, NULL);
@@ -567,7 +580,8 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
       ms_pcTexture->Alloc(m_rcGraph.GetWidth(), m_rcGraph.GetHeight(), 0);
 #line 621
   AOA_ASSERT(m_pcGraphBlock);
-  ms_pcTexture->m_pcSurface->BlendRect(&m_pcGraphBlock->rcArea, GRAPH_COLOR);
+  ms_pcTexture->m_pcSurface->FillRGBA(&m_pcGraphBlock->rcArea,
+                                      TGTPANEL_GRAPH_COLOR);
   rcTex.SetPosSize(m_pcGraphBlock->rcArea.left, m_pcGraphBlock->rcArea.top,
                    m_rcGraph.GetWidth(), m_rcGraph.GetHeight());
   m_cBlock.SetTex(m_iGraphBlock, &rcTex, TARGET_TEXTURE_SIZE,
@@ -575,6 +589,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
   m_cGraph.PackColor(&m_sGridColor);
   m_cGraph.PackColor(&m_sLineColor);
   m_cGraph.PackColor(&m_sDamageColor);
+  // a place and a color for each text
   for (i = 0u; i < m_cTexts.GetCount(); i++) {
     STgtText* psUpdateInfo = &m_cTexts[i];
     m_cBlock.SetColor(psUpdateInfo->m_iBlock,
@@ -593,7 +608,7 @@ void CDxTgtWin::LoadConfig(const char* pcFile) {
     CDxSurface* pcSurface = ms_pcTexture->m_pcSurface;
     g_pcGfx->GetTextMgr()->ComposeTextTexture(&cText, pcSurface,
                                               &psUpdateInfo->psTexBlock->rcArea,
-                                              psUpdateInfo->m_iFont, 1);
+                                              psUpdateInfo->m_iFont, true);
   }
   m_cShapeList.SetRect(&m_rcIcon);
   SetSize(ms_psSkinTextureBlock->cPixelSize.cx,
@@ -644,12 +659,15 @@ void CDxTgtWin::LoadSkin(const char* pcFile) {
 static inline void GetRightAxis(const CFrame* pcFrame, CVector& rvVec) {
   rvVec.Set(pcFrame->m_vRight.x, pcFrame->m_vRight.y, pcFrame->m_vRight.z);
 }
+// the way up of a frame
 static inline void GetUpAxis(const CFrame* pcFrame, CVector& rvVec) {
   rvVec.Set(pcFrame->m_vUp.x, pcFrame->m_vUp.y, pcFrame->m_vUp.z);
 }
+// the way ahead of a frame
 static inline void GetDirAxis(const CFrame* pcFrame, CVector& rvVec) {
   rvVec.Set(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
 }
+// whether a number is 0
 static inline bool IsZero(float f) { return f == 0; }
 
 // FUNCTION: AOA_2_8_0 0x55C540
@@ -661,6 +679,7 @@ void CDxTgtWin::UpdateView() {
   CGfxObj* pcGfxObj = m_pcTarget ? m_pcTarget->GetGfxObj() : NULL;
   if (!pcGfxObj) return;
   CGfxObj* pcSelf = g_pcWorld->m_acSelf[0].GetGfxObj();
+  // it looks the way the player looks at the target, with up as in the own ship
   CVector vDir = pcGfxObj->m_vToItem;
   CVector vUp(0, 1.0f, 0);
   CVector vRight;
@@ -695,6 +714,7 @@ void CDxTgtWin::UpdateView() {
     vUp.CrossWith(vRight);
     vUp.NormalizeLen();
   }
+  // as far away as it takes to fill the picture
   float fTan = (float)tan(TGTVIEW_HALF_ANGLE);
   float fHalf = (float)(m_rcView.GetWidth() >> 1);
   float fDist = (m_rcView.GetWidth() >> 1) / fTan * pcGfxObj->m_fRadius *
@@ -784,7 +804,7 @@ void CDxTgtWin::SetCurrent(bool bCurrent) {
   } else {
     m_cBlock.SetTex(m_iTitleBlock, &m_rcBlank, TARGET_TEXTURE_SIZE,
                     TARGET_TEXTURE_SIZE);
-    m_cBlock.SetColor(m_iTitleBlock, &SWinColor(TITLE_COLOR));
+    m_cBlock.SetColor(m_iTitleBlock, &SWinColor(TGTPANEL_TITLE_COLOR));
     m_cBlock.SetColor(m_cTexts[ceTextName].m_iBlock,
                       (SWinColor*)&m_sTextColor.m_sColor);
   }
@@ -794,6 +814,7 @@ void CDxTgtWin::SetCurrent(bool bCurrent) {
 // ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
 void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   m_bViewDirty = false;
+  // no target any more: empty
   if (m_pcTarget && !pcTarget) {
     m_cTexts[ceTextSystem].m_cText.Empty();
     for (unsigned int i = 0u; i < m_cTexts.GetCount(); i++) m_cTexts[i].Empty();
@@ -802,6 +823,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
     m_bDirty = true;
   }
   if (!m_pcTarget && pcTarget) m_bDirty = true;
+  // another one: its curves start anew
   if (m_pcTarget != pcTarget) {
     m_pcTarget = pcTarget;
     int i;
@@ -816,10 +838,11 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   if (m_pcTarget == NULL) return;
 
   int iDisposition = m_pcTarget->m_iDisposition;
-  int iColor = 0;  // the full colour, not the darker one
+  int iColor = 0;  // the full color, not the darker one
   UpdateView();
+  // the system aimed at, or the type of the ship
   CShipSystem* pcSystem =
-      g_pcWorld->GetArena()->GetWindow(m_iWindow)->GetSystem();
+      g_pcWorld->GetTargets()->GetWindow(m_iWindow)->GetSystem();
   if (pcSystem) {
     if (!(m_cTexts[ceTextSystem].m_cText == pcSystem->m_cName)) {
       m_cTexts[ceTextSystem].m_cText = pcSystem->m_cName;
@@ -832,6 +855,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
       m_cTexts[ceTextSystem].m_bDirty = true;
     }
   }
+  // the sign of its kind, in the color of friend or foe
   int iShape = m_pcTarget->m_iBlipType;
   if (m_iShape != iShape) {
     m_iShape = iShape;
@@ -855,7 +879,8 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
   CGfxObj* pcGfxObj = m_pcTarget->GetGfxObj();
   if (!pcGfxObj) return;
 
-  CStr cText((unsigned int)VALUE_TEXT_LEN);
+  CStr cText((unsigned int)TGTPANEL_VALUE_TEXT_LEN);
+  // the texts
   m_cTexts[ceTextName].SetText(CStr(m_pcTarget->GetName()));
   m_cTexts[ceTextKey].SetText(CStr(g_cDispMgr.m_cInfos[iDisposition].m_acKey));
   if (m_cTexts[ceTextKey].m_bDirty)
@@ -863,6 +888,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
                       (SWinColor*)&g_cDispMgr.m_cInfos[iDisposition]
                           .m_asColors[iColor]
                           .m_sColor);
+  // the seconds until they meet
   STgtText* psText = &m_cTexts[ceTextTime];
   float f = pcGfxObj->m_fTimeToMeet;
   psText->m_dwInset = TIME_INSET;
@@ -882,6 +908,7 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent) {
     cText = "---";
   psText->SetText(cText);
 
+  // how fast it comes nearer
   psText = &m_cTexts[ceTextClosing];
   f = pcGfxObj->m_fClosing / UNITS_PER_METER_F;
   psText->m_dwInset = CLOSING_INSET;

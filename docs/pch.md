@@ -43,9 +43,11 @@ The compiler always compiles the needed function with the smallest place next. T
 
 ## The order of the #include rows and the layout
 
-- `tools/layout.py` puts the layout of .clang-format on the sources and sorts the #include rows. Where the order decides, the
-  rows stand between `// clang-format off` and `on`: either a header needs one in front of it, or a function flips, or the
-  functions of the object change places. Headers whose own rows are held: AoA_Gfx.hpp, GfxMesh.hpp, AoA_DamageDisp.hpp.
+- `tools/layout.py` puts the layout of .clang-format on the sources and sorts the #include rows. Where only
+  some headers have to come first, they stand in a block of their own with a blank row behind it, which clang-format sorts for
+  itself; don't close that gap. Only where the order inside the block decides too, the rows stand between `// clang-format off`
+  and `on` with the reason: the headers need each other in that order, a function flips, or the functions of the object change
+  places. Each was tried sorted (32 .cpp files). Headers whose own rows are held: GfxMesh.hpp, AoA_DamageDisp.hpp.
 - An order can fit every function and still call the wrong copy of an inline one (ExplosionHdlr.cpp, 0x507dd0). Only
   `tools/check_refs.py -a` and reccmp show that.
 - `tools/flipfix.py` moves rows as before and puts them between off and on.

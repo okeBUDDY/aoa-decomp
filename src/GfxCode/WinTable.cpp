@@ -1,12 +1,13 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinTable.cpp"
 // 2D table window (original: D:\dv\aoa\src\GfxCode\WinTable.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "WinTable.hpp"
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
+#include "WinTable.hpp"
 
 #define DEFAULT_ROW_HEIGHT 16
 #define DISABLED_TABLE_COLOR 40u, 40u, 40u, 255u
@@ -45,10 +46,10 @@ SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate) {
 CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true) {
   if (pcName) SetName(pcName);
   m_uDirty = TABLE_DIRTY_ALL;
-  m_bDragX = 0u;
-  m_bDragY = 0u;
-  m_bSizeX = 0u;
-  m_bSizeY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
+  m_bSizeX = false;
+  m_bSizeY = false;
   m_iRowHeight = DEFAULT_ROW_HEIGHT;
   m_iColGap = 0;
   m_iRowGap = 2;
@@ -134,6 +135,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
        pcColNode = pcColNode->m_pcNext)
     cCols[pcColNode->m_pcItem->m_iIndex] = pcColNode->m_pcItem;
   bool bOver = HitTest(iX, iY);
+  // the wheel turns the slider
   if (m_pcSlider && bOver && pcMouse->m_bWheelMoved) {
     int iWheel = pcMouse->m_iWheel;
     CWinSlider* pcSlider = m_pcSlider;
@@ -142,6 +144,7 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
   if (bOver && pcMouse->m_bShowCursor) {
     iX -= m_sScreen.left;
     iY -= m_sScreen.top;
+    // the column under the mouse, then the row
     int iCol = -1;
     int iLeft = m_sInner.left;
     for (pcColNode = m_cCols.m_pcFirstNode; pcColNode;
@@ -165,11 +168,12 @@ CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse) {
         int iHeight = psRow->m_iHeight > 0 ? psRow->m_iHeight : m_iRowHeight;
         if (iY >= iTop && iY < iHeight + iTop) {
           SWinTableCell* pcCell = psRow->GetCell(iCol, false);
+          // another cell than before
           if (pcCell != m_pcHoverCell) {
             if (m_pcHoverCell) {
               if (cCols[m_pcHoverCell->m_iCol]->m_bHover)
                 m_pcHoverCell->m_bHoverChanged = true;
-              NotifyLeave(-1);
+              NotifyLeave(TABLEROW_LEFT_CELL);
             }
             if (pcCell) {
               if (cCols[pcCell->m_iCol]->m_bHover)
@@ -195,8 +199,8 @@ Leave:
   if (m_pcHoverCell && cCols[m_pcHoverCell->m_iCol]->m_bHover)
     m_pcHoverCell->m_bHoverChanged = true;
   {
-    int iRow = -1;
-    if (!bOver && m_bMouseOver) iRow = -2;
+    int iRow = TABLEROW_LEFT_CELL;
+    if (!bOver && m_bMouseOver) iRow = TABLEROW_LEFT_TABLE;
     if (m_pcHoverCell || (!bOver && m_bMouseOver)) NotifyLeave(iRow);
   }
   m_pcHoverCell = NULL;
@@ -238,6 +242,7 @@ void CWinTable::Update() {
   GetInnerScreenRect(&sInner);
   // the left edge of the next column, later the bottom edge of the row
   int iEdge = sInner.left;
+  // what is the same for all cells of a column
   for (CWinTableColNode* pcColNode = m_cCols.m_pcFirstNode; pcColNode;
        pcColNode = pcColNode->m_pcNext) {
     SWinTableCol* pcItem = pcColNode->m_pcItem;
@@ -253,6 +258,7 @@ void CWinTable::Update() {
   int iTop = sInner.top;
   int iOldLines = m_iLines;
   m_iLines = 0;
+  // the rows that fit in the window
   for (CWinTableRowNode* pcRowNode = m_pcTopRow; pcRowNode;
        pcRowNode = pcRowNode->m_pcNext) {
     SWinTableRow* pcRow = pcRowNode->m_pcItem;
@@ -276,6 +282,7 @@ void CWinTable::Update() {
       pcCell->m_sScreen = psDraw->m_sScreen;
       if (m_uDirty == TABLE_DIRTY_ALL && !pcCell->m_sImage.m_dwImage)
         m_uDirty = TABLE_DIRTY_ALL & ~TABLE_DIRTY_IMAGE;
+      // a picture that has moved is drawn anew
       if (pcCell->m_sImage.m_dwImage) {
         if (pcCell->m_sImage.m_sDrawn.left != psDraw->m_sScreen.left ||
             pcCell->m_sImage.m_sDrawn.top != psDraw->m_sScreen.top)
@@ -288,6 +295,7 @@ void CWinTable::Update() {
       } else
         psDraw->m_psImage = NULL;
       psDraw->m_sScreen.top += m_iTextY;
+      // the color of the text
       if (pcCell->m_bEnabled) {
         if (pcCell->m_bHoverChanged) {
           pcCell->m_bHoverChanged = false;
@@ -305,6 +313,7 @@ void CWinTable::Update() {
       } else
         psDraw->m_psColor = &m_sDisabledColor;
       if (m_uDirty) pcCell->m_uDirty |= m_uDirty;
+      // only what has changed is drawn
       if (pcRow->m_bDirty || pcCell->m_uDirty) {
         psDraw->m_uDirty = pcCell->m_uDirty;
         DrawCell(m_pcDrawNotify, GetId(), psDraw);
@@ -315,6 +324,7 @@ void CWinTable::Update() {
     pcRow->m_bDirty = false;
   }
   m_pcDrawNotify->OnDrawn(GetId(), m_iLines);
+  // tell the ones who wait for it that the number has changed
   if (m_iLines != iOldLines) {
     for (unsigned int i = 0u; i < m_cTableNotify.m_uCount; i++)
       m_cTableNotify[i]->OnLinesChanged(GetId(), m_iLines, iOldLines);
@@ -509,6 +519,7 @@ void CWinTable::SetRowHeight(int iRow, int iHeight) {
 // ?SetRowHeight@CWinTable@@QAEXH@Z
 void CWinTable::SetRowHeight(int iHeight) { m_iRowHeight = iHeight; }
 
+// a new cell of a column; it is drawn at the next chance
 static inline void SetNewCell(SWinTableCell* pcCell, SWinTableCol* pcCol,
                               unsigned long dwData, const SWinColor* psColor) {
   pcCell->m_iCol = pcCol->m_iIndex;

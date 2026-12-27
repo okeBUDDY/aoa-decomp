@@ -95,21 +95,25 @@ enum {
   SOUND_LAYERS = 3  // buffers of a sound that can play more than once at a time
 };
 
+#define SOUND_NAME_LEN 0x40
+#define WAVE_TAG_LEN 4        // of the four letters in front of a part
+#define FULL_VOLUME_F 255.0f  // of SetVolume
+
 // The start of a .wav file.
 struct SWaveHeader {
-  char m_acRiff[4];         // +0x00
-  DWORD m_dwRiffSize;       // +0x04
-  char m_acWave[4];         // +0x08
-  char m_acFormat[4];       // +0x0C
-  DWORD m_dwFormatSize;     // +0x10
-  short m_sFormatTag;       // +0x14
-  short m_sChannels;        // +0x16
-  DWORD m_dwSamplesPerSec;  // +0x18
-  int m_iBytesPerSec;       // +0x1C
-  WORD m_wBlockAlign;       // +0x20
-  WORD m_wBitsPerSample;    // +0x22
-  char m_acData[4];         // +0x24
-  int m_iDataSize;          // +0x28
+  char m_acRiff[WAVE_TAG_LEN];    // +0x00
+  DWORD m_dwRiffSize;             // +0x04
+  char m_acWave[WAVE_TAG_LEN];    // +0x08
+  char m_acFormat[WAVE_TAG_LEN];  // +0x0C
+  DWORD m_dwFormatSize;           // +0x10
+  short m_sFormatTag;             // +0x14
+  short m_sChannels;              // +0x16
+  DWORD m_dwSamplesPerSec;        // +0x18
+  int m_iBytesPerSec;             // +0x1C
+  WORD m_wBlockAlign;             // +0x20
+  WORD m_wBitsPerSample;          // +0x22
+  char m_acData[WAVE_TAG_LEN];    // +0x24
+  int m_iDataSize;                // +0x28
 };
 
 // Plays the sounds, and unpacks them from .mp3 to .wav with the Xaudio player.
@@ -188,10 +192,10 @@ class CAOASound : public XaudioPlayer {
   int m_iSoundsDone;             // +0x244
   int m_iPercent;                // +0x248 of the current sound
   DWORD m_dwUnusedD;
-  FILE* m_pfList;            // +0x250 the list of unpacked sounds
-  char m_acSoundFile[0x40];  // +0x254 name of the current sound
-  int m_iLayer;              // +0x294 the one to play next, or -1
-  DWORD m_dwUnusedE;         // +0x298
+  FILE* m_pfList;                      // +0x250 the list of unpacked sounds
+  char m_acSoundFile[SOUND_NAME_LEN];  // +0x254 name of the current sound
+  int m_iLayer;                        // +0x294 the one to play next, or -1
+  DWORD m_dwUnusedE;                   // +0x298
 };
 extern CAOASound* g_pcSound;  // 0x5E34F0
 

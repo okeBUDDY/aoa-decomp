@@ -1,15 +1,17 @@
 // The station's text window: a rich edit control that takes marked text.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "RichTextWnd.hpp"
+
 #include <richedit.h>
+#include "RichTextWnd.hpp"
 
 #define ID_RICH_TEXT 0x12345
 #define RICH_TEXT_END 0x1000  // past the last character
 #define RICH_TEXT_HEIGHT 158  // twips
 
+// A missing text is an empty one.
 inline void CopyText(char* pcTo, const char* pcFrom) {
   if (pcTo) {
     if (pcFrom)
@@ -20,7 +22,7 @@ inline void CopyText(char* pcTo, const char* pcFrom) {
 }
 
 #define REPORT_TEXT_MAX 490
-#define FIRST_SIZE 30  // until the window is laid out
+#define START_WIN_SIZE 30  // until the window is laid out
 // The tags in a text: <clr 255 0 0>, <font Arial> and <size 10>
 #define TAG_COLOR "clr"
 #define TAG_FONT "font"
@@ -47,7 +49,7 @@ void CRichTextWnd::Create(HWND hParent) {
       WS_EX_STATICEDGE, "RichEdit20A", NULL,
       WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_READONLY | ES_AUTOVSCROLL |
           ES_MULTILINE,
-      0, 0, FIRST_SIZE, FIRST_SIZE, m_hParent, (HMENU)ID_RICH_TEXT,
+      0, 0, START_WIN_SIZE, START_WIN_SIZE, m_hParent, (HMENU)ID_RICH_TEXT,
       (HINSTANCE)GetWindowLong(hParent, GWL_HINSTANCE), NULL);
   SendMessage(m_hWnd, EM_EXLIMITTEXT, 0u, m_iMaxText);
   SendMessage(m_hWnd, EM_AUTOURLDETECT, TRUE, 0);
@@ -144,6 +146,9 @@ void CRichTextWnd::AddLink(const char* pcText) {
   SendMessage(m_hWnd, EM_LINESCROLL, 0u, 1);
 }
 
+// Takes the marks for color, font and size out of the text and puts what they
+// say into psFormat. There is one format for the whole text, so the last mark
+// of each kind counts.
 // FUNCTION: AOA_2_8_0 0x5669C0
 // ?ParseMarks@CRichTextWnd@@QAE_NPBDPAVCStr@@PAUCHARFORMAT2A@@@Z
 bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut,

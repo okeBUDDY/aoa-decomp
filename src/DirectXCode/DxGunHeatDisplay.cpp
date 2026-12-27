@@ -21,9 +21,9 @@
 #define EMPTY_OUTER 0x6E8E7212u
 #define DISC_ALPHA 0x5Au
 // the disc's color at half the heat; from blue to it, then to red
-#define HALF_RED 164
-#define HALF_GREEN 162
-#define HALF_BLUE 114
+#define HALF_HEAT_RED 164
+#define HALF_HEAT_GREEN 162
+#define HALF_HEAT_BLUE 114
 #define NO_GUN (-2)
 #define GAUGE_TEXT_FONT DXFONT_SMALLEST
 #define TEXT_LENGTH 32
@@ -54,7 +54,7 @@ CDxGunHeatDisplay::CDxGunHeatDisplay() {
 // FUNCTION: AOA_2_8_0 0x530050
 // ?OnUnlink@CDxGunHeatDisplay@@UAEXKK_N@Z
 void CDxGunHeatDisplay::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                                 bool bLast) {
+                                 bool bByPartner) {
   m_pcSystems = NULL;
   m_cGauges.RemoveAll();
 }
@@ -73,9 +73,9 @@ inline void CDxGunHeatDisplay::PlaceGauges() {
 }
 
 // FUNCTION: AOA_2_8_0 0x530110
-// ?MoveTo@CDxGunHeatDisplay@@UAE_NHH_N@Z
-bool CDxGunHeatDisplay::MoveTo(int iX, int iY, bool bRedraw) {
-  bool bMoved = CGfxWinBase::MoveTo(iX, iY, bRedraw);
+// ?MoveBy@CDxGunHeatDisplay@@UAE_NHH_N@Z
+bool CDxGunHeatDisplay::MoveBy(int iX, int iY, bool bForce) {
+  bool bMoved = CGfxWinBase::MoveBy(iX, iY, bForce);
   if (bMoved) {
     PlaceGauges();
     UpdateGauges();
@@ -87,7 +87,7 @@ bool CDxGunHeatDisplay::DrawBackground() {
   return CGfxWinBase::DrawBackground();
 }
 
-bool CDxGunHeatDisplay::ClearDirty() { return CGfxWinBase::ClearDirty(); }
+bool CDxGunHeatDisplay::DrawContent() { return CGfxWinBase::DrawContent(); }
 
 // FUNCTION: AOA_2_8_0 0x530220
 // ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystemManager@@@Z
@@ -167,7 +167,7 @@ CDxGunHeat::CDxGunHeat()
 // FUNCTION: AOA_2_8_0 0x530770
 // ??1CDxGunHeat@@QAE@XZ
 CDxGunHeat::~CDxGunHeat() {
-  if (g_pcGfx && m_dwText) g_pcGfx->m_pTextMgr->RemoveText(m_dwText);
+  if (g_pcGfx && m_dwText) g_pcGfx->m_pcTextMgr->RemoveText(m_dwText);
   m_dwText = 0u;
 }
 
@@ -240,9 +240,9 @@ void CDxGunHeat::SetPos(float fX, float fY) {
     POINT ptText;
     ptText.x = (int)(GetRadius() + m_vPos.x + 2.0f);
     ptText.y = (int)m_vPos.y - GAUGE_TEXT_RISE;
-    g_pcGfx->m_pTextMgr->PlaceText(0, m_dwText, NULL, MOVED_COLOR,
-                                   TEXT_SIZE_UNUSED, &ptText, false,
-                                   DXTEXT_LEFT);
+    g_pcGfx->m_pcTextMgr->PlaceText(0, m_dwText, NULL, MOVED_COLOR,
+                                    TEXT_SIZE_UNUSED, &ptText, false,
+                                    DXTEXT_LEFT);
   }
 
   float* pfDisc = m_cDisc.GetVertex(0u);
@@ -303,7 +303,8 @@ void CDxGunHeat::SetPos(float fX, float fY) {
 void CDxGunHeat::Update(CGunSystemData* pcGun) {
   if (m_cDisc.GetVertexCount() == 0u || m_cRing.GetVertexCount() == 0u) return;
 
-  if ((char)pcGun->m_iGrade == 0) {
+  // no gun: gray
+  if ((char)pcGun->m_iGrade == GUNGRADE_NONE) {
     if (m_iCharge != NO_GUN) {
       m_cDisc.SetAllColors(SGfxColor(OFF_DISC_GRAY, OFF_DISC_GRAY,
                                      OFF_DISC_GRAY, OFF_DISC_GRAY));
@@ -313,6 +314,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
     m_iCharge = NO_GUN;
   }
 
+  // the grade of the gun beside it
   CStr cGrade((unsigned int)TEXT_LENGTH);
   pcGun->AddGradeName(cGrade);
   if (m_dwText)
@@ -356,6 +358,7 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
   int iHigh = pcGun->m_sHeatHigh;
   if (iHeat != m_iHeat && iHigh != 0) {
     if (iHeat > iHigh) iHeat = iHigh;
+    // a slice as large as the heat, from blue over yellow to red
     int iSegment = m_iSegments * iHeat / iHigh;
     int iWarm = pcGun->m_sHeatWarm;
     SGfxColor sSlice;
@@ -368,19 +371,22 @@ void CDxGunHeat::Update(CGunSystemData* pcGun) {
                     0u);
     }
 
+    // the disc behind it, from blue over a middle color to red
     sDisc.peFlags = DISC_ALPHA;
     int iHalf = iHigh >> 1;
     int iPart = iHeat;
     if (iPart < 0) iPart = 0;
     if (iPart <= iHalf) {
-      sDisc.peBlue = COLOR_MAX - iPart * (COLOR_MAX - HALF_BLUE) / iHalf;
-      sDisc.peGreen = iPart * HALF_GREEN / iHalf;
-      sDisc.peRed = iPart * HALF_RED / iHalf;
+      sDisc.peBlue = COLOR_MAX - iPart * (COLOR_MAX - HALF_HEAT_BLUE) / iHalf;
+      sDisc.peGreen = iPart * HALF_HEAT_GREEN / iHalf;
+      sDisc.peRed = iPart * HALF_HEAT_RED / iHalf;
     } else {
       iPart -= iHalf;
-      sDisc.peBlue = HALF_BLUE - iPart * HALF_BLUE / (iHigh - iHalf);
-      sDisc.peGreen = HALF_GREEN - iPart * HALF_GREEN / (iHigh - iHalf);
-      sDisc.peRed = HALF_RED + iPart * (COLOR_MAX - HALF_RED) / (iHigh - iHalf);
+      sDisc.peBlue = HALF_HEAT_BLUE - iPart * HALF_HEAT_BLUE / (iHigh - iHalf);
+      sDisc.peGreen =
+          HALF_HEAT_GREEN - iPart * HALF_HEAT_GREEN / (iHigh - iHalf);
+      sDisc.peRed =
+          HALF_HEAT_RED + iPart * (COLOR_MAX - HALF_HEAT_RED) / (iHigh - iHalf);
     }
 
     BYTE ucAlpha = iHeat * COLOR_MAX / iHigh;

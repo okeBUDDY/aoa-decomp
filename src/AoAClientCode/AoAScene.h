@@ -32,7 +32,7 @@ class CJoyCfgWin;       // JoyCfgWinDx.hpp
 class CMentorDisplay;   // MentorDisplay.hpp
 class COptionsDisplay;  // OptionsDisplay.hpp
 class CSpeedDisplay;    // SpeedDisplay.hpp
-class CPointProjWin;    // TimeWinDx.hpp
+class CTimeWin;         // TimeWinDx.hpp
 class CRadarDisplay;    // AoA_RadarDisp.hpp
 class CRangeDisplay;    // AoA_RadarDisp.hpp
 class CAoATgtWinMgr;    // AoA_TgtWinMgr.hpp
@@ -72,9 +72,9 @@ class CWeaponGroupDisp;  // AoA_WeaponGroup.hpp
 // 8-byte slot, 400 of them at scene +0xE4 (only the first 100 words are
 // cleared each frame). UpdateActiveEntityList fills one per visible ship.
 struct SSceneSlot {
-  WORD m_wX;           // +0x00 its place in the radar window
-  WORD m_wY;           // +0x02
-  CGameShip* m_pShip;  // +0x04
+  WORD m_wX;            // +0x00 its place in the radar window
+  WORD m_wY;            // +0x02
+  CGameShip* m_pcShip;  // +0x04
 };
 
 // It acts on the keys and is told about the game's ships.
@@ -84,8 +84,8 @@ class CAOAScene : public IKeyNotify, public CGameView {
  public:
   CAOAScene();
   virtual ~CAOAScene();
-  void RunUpdate(const char* pcExe, const char* pcArg1,
-                 const char* pcArg2);  // 0x455230 (a client comm message)
+  void RunUpdate(const char* pcExe, const char* pcPackedExe,
+                 const char* pcTarget);  // 0x455230 (a client comm message)
   void Quit();          // 0x450DB0 starts the updater if there is an update
   void EndGame();       // inline in AoA_Scene.cpp
   void SaveSettings();  // 0x450F00 where the windows are
@@ -136,8 +136,8 @@ class CAOAScene : public IKeyNotify, public CGameView {
   void SetupDamageWindow(
       CGameShip* pcObject);  // 0x44F600 only for the own ship
   // hands the controls to pcShip
-  void InitPlayerShipControls(CGameShip* pcShip);  // 0x44EE80
-  void StartMusic(bool bEnabled);                  // 0x455370
+  void InitPlayerShipControls(CGameShip* pcObject);  // 0x44EE80
+  void StartMusic(bool bEnabled);                    // 0x455370
   void SaveKeymap(int iConfig);  // 0x453580 (name from its message; 0 when the
                                  // control settings close)
   // Turning m_bCursorMode on stops the turn and resets the guns; off recentres
@@ -161,7 +161,7 @@ class CAOAScene : public IKeyNotify, public CGameView {
   virtual void OnPlayerLoaded(CGameShip* pcShip, bool bSelf);       // 0x44E400
   virtual void OnObjectRemoved(CGameShip* pcShip);                  // 0x44E4B0
   virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf);        // 0x44E550
-  virtual void OnObjectVesselChanged(CGameShip* pcShip,
+  virtual void OnObjectVesselChanged(CGameShip* pcObject,
                                      bool bSelf);                  // 0x44E640
   virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf);  // 0x44E800
   virtual void OnKtxParamChange(CGameShip* pcShip, bool bSelf);    // 0x44E990
@@ -187,8 +187,8 @@ class CAOAScene : public IKeyNotify, public CGameView {
   CAoATgtWinMgr* GetTgtWinMgr() { return m_pcTgtWinMgr; }
   CShipSysMgrWin* GetShipSysWin() { return m_pcShipSysWin; }
   CUserListDx* GetUserListDx() { return m_pcUserListDx; }
-  CPointProjWin* GetPointProjWin() { return m_pcPointProjWin; }
-  CGameWndMgr* GetWndMgr() { return m_pWndMgr; }
+  CTimeWin* GetTimeWin() { return m_pcTimeWin; }
+  CGameWndMgr* GetWndMgr() { return m_pcWndMgr; }
   CSpeedDisplay* GetSpeedDisplay() { return m_pcSpeedDisplay; }
   CDxMslDisplay* GetMslDisplay() { return m_pcMslDisplay; }
   bool UsesTgtWinMgr() const { return m_bUseTgtWinMgr; }
@@ -242,11 +242,11 @@ class CAOAScene : public IKeyNotify, public CGameView {
   CExplosionHdlr* m_pcExplosions;      // +0x164
   CGfxWinBase* m_pcPlayerShipWin;      // +0x168
   CUserListDx* m_pcUserListDx;         // +0x16C
-  CPointProjWin* m_pcPointProjWin;     // +0x170
+  CTimeWin* m_pcTimeWin;               // +0x170
   class CAutoPilot* m_pcPilot;         // +0x174
   CMentorDisplay* m_pcMentor;          // +0x178
   CKeyMgr* m_pcKeyMgr;                 // +0x17C
-  CGameWndMgr* m_pWndMgr;              // +0x180
+  CGameWndMgr* m_pcWndMgr;             // +0x180
   bool m_bQuitting;                    // +0x184
   CMusicEngine* m_pcMusic;             // +0x188
   DWORD m_dwNextMood;                  // +0x18C

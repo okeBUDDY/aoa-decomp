@@ -9,16 +9,16 @@
 // One login/station server. The list is a chain owned by its head.
 struct SServerEntry {
   SServerEntry() {
-    m_pNext = NULL;
+    m_psNext = NULL;
     m_iId = 0;
     m_dwUnused = 0u;
   }
-  ~SServerEntry() { SAFE_DELETE(m_pNext); }
+  ~SServerEntry() { SAFE_DELETE(m_psNext); }
 
-  int m_iId;              // +0x000
-  CSockAddr m_cAddr;      // +0x004
-  DWORD m_dwUnused;       // +0x56C
-  SServerEntry* m_pNext;  // +0x570
+  int m_iId;               // +0x000
+  CSockAddr m_cAddr;       // +0x004
+  DWORD m_dwUnused;        // +0x56C
+  SServerEntry* m_psNext;  // +0x570
 };
 
 #endif

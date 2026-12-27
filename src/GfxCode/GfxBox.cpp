@@ -1,16 +1,17 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxBox.cpp"
 // A bounding box with its sphere (original:
 // D:\dv\aoa\Src\GfxCode\GfxBox.cpp).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "Dx7Api.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "GfxBox.hpp"
 
-#define BOX_CORNERS 8u
+#define BOX_POINTS 8u
 
 // FUNCTION: AOA_2_8_0 0x4F7350
 // ?Reset@CGfxBox@@QAEXXZ
@@ -39,22 +40,22 @@ void CGfxBox::Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax) {
 // FUNCTION: AOA_2_8_0 0x4F73C0
 // ?Normalize@CGfxBox@@QAEXXZ
 void CGfxBox::Normalize() {
-  float fTemp;
-  for (unsigned int i = 0u; i < SET_FLAGS; i++) m_abSet[i] = true;
+  float fOldMin;
+  for (unsigned int i = 0u; i < AXIS_SET_FLAGS; i++) m_abSet[i] = true;
   if (m_vMax.x < m_vMin.x) {
-    fTemp = m_vMin.x;
+    fOldMin = m_vMin.x;
     m_vMin.x = m_vMax.x;
-    m_vMax.x = fTemp;
+    m_vMax.x = fOldMin;
   }
   if (m_vMax.y < m_vMin.y) {
-    fTemp = m_vMin.y;
+    fOldMin = m_vMin.y;
     m_vMin.y = m_vMax.y;
-    m_vMax.y = fTemp;
+    m_vMax.y = fOldMin;
   }
   if (m_vMax.z < m_vMin.z) {
-    fTemp = m_vMin.z;
+    fOldMin = m_vMin.z;
     m_vMin.z = m_vMax.z;
-    m_vMax.z = fTemp;
+    m_vMax.z = fOldMin;
   }
   UpdateCenter();
 }
@@ -62,23 +63,23 @@ void CGfxBox::Normalize() {
 // FUNCTION: AOA_2_8_0 0x4F74C0
 // ?GetCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCorners(CVarArray<CVector>& rcPoints) {
-  if (rcPoints.m_uCount < BOX_CORNERS)
-    rcPoints.Add(BOX_CORNERS - rcPoints.m_uCount, NULL);
-  rcPoints[0u] = m_vMax;
-  rcPoints[1u] = m_vMin;
-  rcPoints[2u].Set(m_vMin.x, m_vMax.y, m_vMax.z);
-  rcPoints[5u].Set(m_vMax.x, m_vMin.y, m_vMax.z);
-  rcPoints[6u].Set(m_vMax.x, m_vMax.y, m_vMin.z);
-  rcPoints[3u].Set(m_vMax.x, m_vMin.y, m_vMin.z);
-  rcPoints[4u].Set(m_vMin.x, m_vMax.y, m_vMin.z);
-  rcPoints[7u].Set(m_vMin.x, m_vMin.y, m_vMax.z);
+  if (rcPoints.m_uCount < BOX_POINTS)
+    rcPoints.Add(BOX_POINTS - rcPoints.m_uCount, NULL);
+  rcPoints[BOX_ALL_HIGH] = m_vMax;
+  rcPoints[BOX_ALL_LOW] = m_vMin;
+  rcPoints[BOX_LOW_X].Set(m_vMin.x, m_vMax.y, m_vMax.z);
+  rcPoints[BOX_LOW_Y].Set(m_vMax.x, m_vMin.y, m_vMax.z);
+  rcPoints[BOX_LOW_Z].Set(m_vMax.x, m_vMax.y, m_vMin.z);
+  rcPoints[BOX_HIGH_X].Set(m_vMax.x, m_vMin.y, m_vMin.z);
+  rcPoints[BOX_HIGH_Y].Set(m_vMin.x, m_vMax.y, m_vMin.z);
+  rcPoints[BOX_HIGH_Z].Set(m_vMin.x, m_vMin.y, m_vMax.z);
 }
 
 // FUNCTION: AOA_2_8_0 0x4F75A0
 // ?GetCrossCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCrossCorners(CVarArray<CVector>& rcPoints) {
-  if (rcPoints.m_uCount < BOX_CORNERS)
-    rcPoints.Add(BOX_CORNERS - rcPoints.m_uCount, NULL);
+  if (rcPoints.m_uCount < BOX_POINTS)
+    rcPoints.Add(BOX_POINTS - rcPoints.m_uCount, NULL);
   rcPoints[0u].Set(m_vCenter.x, m_vMax.y, m_vMin.z);
   rcPoints[1u].Set(m_vCenter.x, m_vMax.y, m_vMax.z);
   rcPoints[2u].Set(m_vCenter.x, m_vMin.y, m_vMax.z);
@@ -195,6 +196,8 @@ bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd) {
   fDirX /= fLen;
   fDirY /= fLen;
   fDirZ /= fLen;
+  // where the line goes through the two sides across x: is it inside the box
+  // there?
   const CVector* pvLow;
   const CVector* pvHigh;
   if (rvStart.x < rvEnd.x) {
@@ -223,6 +226,7 @@ bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd) {
     } else if (!bCrossed && (pvLow->x < m_vMin.x || pvHigh->x > m_vMax.x))
       return false;
   }
+  // the same across y
   if (rvStart.y < rvEnd.y) {
     pvLow = &rvStart;
     pvHigh = &rvEnd;
@@ -249,6 +253,7 @@ bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd) {
     } else if (!bCrossed && (pvLow->y < m_vMin.y || pvHigh->y > m_vMax.y))
       return false;
   }
+  // and across z
   if (rvStart.z < rvEnd.z) {
     pvLow = &rvStart;
     pvHigh = &rvEnd;
@@ -284,11 +289,13 @@ inline float GetHalfSize(float fMin, float fMax) {
   return (fMax - fMin + 1.0f) * 0.5f;
 }
 
+// a vector with a factor for each part
 inline void ScaleVec(CVector& rvOut, const CVector& rvVec, float fX, float fY,
                      float fZ) {
   rvOut.Set((rvVec.x * fX), rvVec.y * fY, rvVec.z * fZ);
 }
-inline float DotXY(const CVector& rvA, const CVector& rvB) {
+// a dot product, summed up in the order x, y, z
+inline float DotXYZ(const CVector& rvA, const CVector& rvB) {
   return (rvA.x * rvB.x + (rvA.y * rvB.y)) + rvA.z * rvB.z;
 }
 
@@ -320,8 +327,8 @@ float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart,
   ScaleVec(vScaledDir, rvDir, fX, fY, fZ);
   CVector vScaledRel;
   ScaleVec(vScaledRel, vRel, fX, fY, fZ);
-  float fA = DotXY(vScaledDir, rvDir);
-  float fB = DotXY(vScaledRel, rvDir);
+  float fA = DotXYZ(vScaledDir, rvDir);
+  float fB = DotXYZ(vScaledRel, rvDir);
   float fDist = -1.0f;
   float fC = vRel.Dot(vScaledRel) - 1.0f;
   float fRoot = fB * fB - fC * fA;

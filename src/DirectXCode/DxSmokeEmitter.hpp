@@ -15,16 +15,19 @@
 #include "LinkList.hpp"
 #include "PtrDList.hpp"
 
+// which axis points up in the places and directions of an emitter
+#define FX_UP_AXIS_Y 0
+#define FX_UP_AXIS_Z 1
 #define FX_TEXTURE_STAGES 3
 
 class CGfxSfxMgr;
 
-inline void SGfxColor::Blend(const SGfxColor& rsOther, float f) {
-  float fOther = 1.0f - f;
-  m_ucRed = (BYTE)(rsOther.m_ucRed * fOther + m_ucRed * f + 0.5f);
-  m_ucGreen = (BYTE)(rsOther.m_ucGreen * fOther + m_ucGreen * f + 0.5f);
-  m_ucBlue = (BYTE)(rsOther.m_ucBlue * fOther + m_ucBlue * f + 0.5f);
-  m_ucAlpha = (BYTE)(rsOther.m_ucAlpha * fOther + m_ucAlpha * f + 0.5f);
+inline void SGfxColor::Blend(const SGfxColor& rsOther, float fOwn) {
+  float fOther = 1.0f - fOwn;
+  m_ucRed = (BYTE)(rsOther.m_ucRed * fOther + m_ucRed * fOwn + 0.5f);
+  m_ucGreen = (BYTE)(rsOther.m_ucGreen * fOther + m_ucGreen * fOwn + 0.5f);
+  m_ucBlue = (BYTE)(rsOther.m_ucBlue * fOther + m_ucBlue * fOwn + 0.5f);
+  m_ucAlpha = (BYTE)(rsOther.m_ucAlpha * fOther + m_ucAlpha * fOwn + 0.5f);
 }
 
 // A value that holds from a time (0 to 1 of the lifetime) or a distance on.
@@ -70,12 +73,14 @@ inline float GetKeyValue(const CFxKeys& rcKeys, float fAt, float fNone) {
                            : fNone;
 }
 
+// a color as one number
 inline DWORD GetARGB(const SGfxColor& rsColor) { return rsColor.GetARGB(); }
+// the color of a key as one number
 inline DWORD GetARGB(const SFxColorKey& rsKey) {
   return rsKey.m_sColor.GetARGB();
 }
 
-// the colour of rcKeys at fAt, for Direct3D
+// the color of rcKeys at fAt, for Direct3D
 inline DWORD GetKeyColor(const CVarArray<SFxColorKey>& rcKeys, float fAt) {
   for (unsigned int i = 0u; i < rcKeys.m_uCount; i++) {
     if (rcKeys.m_pacList[i].m_fAt >= fAt) {
@@ -243,8 +248,8 @@ class CFxShapeList : public CLinkIDList<CFxShape, unsigned int> {
 class CDxSmokeEmitter  // 0x3A8 bytes
 {
  public:
-  CDxSmokeEmitter(int iKind = 0);  // 0x540CE0
-  ~CDxSmokeEmitter();              // 0x541440
+  CDxSmokeEmitter(int iUpAxis = FX_UP_AXIS_Y);  // 0x540CE0
+  ~CDxSmokeEmitter();                           // 0x541440
   void operator=(const CDxSmokeEmitter& rcOther) { Assign(rcOther); }
   void Assign(const CDxSmokeEmitter& rcOther);  // 0x541640
   CStr& GetName() { return m_cName; }
@@ -275,14 +280,14 @@ class CDxSmokeEmitter  // 0x3A8 bytes
   bool m_bPushed;  // +0x02A
   bool m_bCentered;
   bool m_bPlaced;                         // +0x02C its group has a matrix
-  int m_iKind;                            // +0x030
+  int m_iUpAxis;                          // +0x030 FX_UP_AXIS_..
   unsigned int m_uThermal;                // +0x034 1 for the thermal view
   CFxShape m_cShape;                      // +0x038
   CVarArray<SMeshState> m_cRenderStates;  // +0x18C
   CSimpleVarArray<SMeshState> m_acStageStates[FX_TEXTURE_STAGES];  // +0x1A0
   DWORD m_dwDuration;                                              // +0x1DC
-  SGfxColor m_sColor1;                                             // +0x1E0
-  SGfxColor m_sColor2;                                             // +0x1E4
+  SGfxColor m_sStartColor;                                         // +0x1E0
+  SGfxColor m_sEndColor;                                           // +0x1E4
   float m_fRate;
   SFloatPair m_sGrowth;  // +0x1EC of a particle's width and height, a second
   SFloatPair m_sSize;    // +0x1F4 at first
@@ -493,7 +498,7 @@ class CGfxSfxMgr : public CFxSphereHdlr  // 0x8C bytes
   bool m_bThermal;  // +0x45 draws the emitters for the thermal view
   DWORD m_dwUnused;
   CFxShapeList m_cShapes;       // +0x4C
-  int m_iKind;                  // +0x60 of new emitters
+  int m_iUpAxis;                // +0x60 FX_UP_AXIS_.. of new emitters
   CVarArray<SFxFile> m_cFiles;  // +0x64
   CVarArray<SFxFile> m_cUnusedFiles;
 

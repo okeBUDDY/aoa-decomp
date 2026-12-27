@@ -42,7 +42,9 @@ int g_iMissileLock = 0;  // how far the missile lock is, 0 to 15
 // GLOBAL: AOA_2_8_0 0x5DD5A0
 static int s_iLockShown = -1;
 
+// a rectangle's width, with both edges
 static inline int Width(const SRect& rc) { return rc.right - rc.left + 1; }
+// and its height
 static inline int Height(const SRect& rc) { return rc.bottom - rc.top + 1; }
 
 // FUNCTION: AOA_2_8_0 0x522B70
@@ -59,6 +61,7 @@ CDxCenterAim::CDxCenterAim() { m_pc3D = NULL; }
 void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   m_pc3D = pc3D;
 
+  // a texture to draw on, and the picture that its parts come from
   g_cLog.Printf("(CDxCenterAim) creating texture...");
   SetFormat(ALPHA_COLOR_BITS, FULL_ALPHA_BITS);
   g_pcGfx->GetImageMgr()->AddTex(this, AIM_SIZE, AIM_SIZE, ALPHA_COLOR_BITS,
@@ -69,7 +72,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
 
   IDirectDrawSurface7* piSurface = pcTextureSurface->GetSurface(0).piDxSurface;
   m_dwImage =
-      g_pcGfx->GetImageMgr()->LoadPlainImage("CenterAim.tga", 0, piSurface);
+      g_pcGfx->GetImageMgr()->LoadPlainImage("CenterAim.tga", false, piSurface);
   CDxSurface* pcImageSurface =
       g_pcGfx->GetImageMgr()->GetSurface(m_dwImage, NULL);
 #line 49
@@ -90,21 +93,23 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
   pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top),
                        &rcImage);
 
-  int iScreenWidth = pc3D->m_pTarget->m_dwSurfWidth;
-  int iScreenHeight = pc3D->m_pTarget->m_dwSurfHeight;
+  // in the middle of the screen, as large as the screen allows
+  int iScreenWidth = pc3D->m_pcTarget->m_dwSurfWidth;
+  int iScreenHeight = pc3D->m_pcTarget->m_dwSurfHeight;
   int iWidth = rcBlock.GetWidth() * iScreenWidth / PICTURE_SCREEN;
   int iHeight = rcBlock.GetHeight() * iScreenWidth / PICTURE_SCREEN;
   SRect rcScreen;
   rcScreen.SetPosSize((iScreenWidth - iWidth) >> 1,
                       (iScreenHeight - iHeight) >> 1, iWidth, iHeight);
   m_cAimMesh.Setup(true, true, false, 1u);
-  m_cAimMesh.Enable(true);
+  m_cAimMesh.AddRect(true);
   m_cAimMesh.SetPosition(0, &rcScreen, 0.0f, 1.0f);
   const SRect& rcArea = pcTextureSurface->m_rcArea;
   m_cAimMesh.SetTexRect(0, 0, &rcBlock, (float)rcArea.GetWidth(),
                         (float)rcArea.GetHeight());
   m_cAimMesh.SetColor(0, RECT_CORNERS, COLOR_WHITE);
 
+  // the parts that light up: where in the picture, and where they go
   m_asMissiles[0].m_rcLit.SetPosSize(MISSILE_LEFT_RECT);
   m_asMissiles[1].m_rcLit.SetPosSize(MISSILE_RIGHT_RECT);
   m_asMissiles[2].m_rcLit.SetPosSize(MISSILE_BACK_RIGHT_RECT);
@@ -123,6 +128,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
     m_asShips[i].m_rcLit.Offset(AIM_SIZE, 0);
   }
 
+  // the same for the warning that a missile has locked on, below it
   g_cLog.Printf("(CDxCenterAim) initializing missile lock texture...");
   m_cLockTexView.SetFormat(ALPHA_COLOR_BITS, FULL_ALPHA_BITS);
   g_pcGfx->GetImageMgr()->AddTex(&m_cLockTexView, AIM_SIZE, AIM_SIZE,
@@ -153,7 +159,7 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D) {
 
   g_cLog.Printf("(CDxCenterAim) initializing missile lock mesh...");
   m_cLockMesh.Setup(true, true, false, 1u);
-  int iVertex = m_cLockMesh.Enable(true);
+  int iVertex = m_cLockMesh.AddRect(true);
   int iBelow = (iHeight >> 1) - LOCK_RISE;
   iWidth = rcBlock.GetWidth() * iScreenWidth / PICTURE_SCREEN;
   iHeight = rcBlock.GetHeight() * iScreenWidth / PICTURE_SCREEN;

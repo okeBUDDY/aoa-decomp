@@ -1,9 +1,10 @@
 // The teams of a game with rules and their players (0x4B8FB0-0x4B91F1).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAGame.h"
 
 // FUNCTION: AOA_2_8_0 0x4B8FB0
@@ -63,7 +64,7 @@ void CGameRuleHdlr::AddToTeam(CTeam* pcTeam, CGameShip* pcShip) {
       pcPlayer->m_pcShip = pcShip;
       g_cLog.Printf("CGameRuleHdlr::AddToTeam adding [%s] to [%s]",
                     pcShip->m_szName, pcTeam->m_szName);
-      CGamePlayer* pcInfo = ((CPlayer*)pcShip)->m_pPlayer;
+      CGamePlayer* pcInfo = ((CPlayer*)pcShip)->m_pcPlayer;
       if (!pcInfo)
         g_cLog.Printf("WARNING CGameRuleHdlr::AddToTeam null player info [%s]",
                       pcShip->m_szName);

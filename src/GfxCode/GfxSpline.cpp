@@ -1,11 +1,12 @@
 // Curves (0x50E130-0x50E4BB; the original's file name is unknown).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
+#include <d3d.h>
 #include <math.h>
 #include "AoAAssert.hpp"
-#include <d3d.h>
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "GfxSpline.hpp"
 
 // FUNCTION: AOA_2_8_0 0x50E130
@@ -29,10 +30,11 @@ CVarArray<CVector>* CGfxSpline::Build() {
   if (m_iSteps != 0) {
     float fStep = 1.0f / (m_iSteps + 1);
     for (int i = 1; i <= m_iSteps; i++) {
-      float f = i * fStep;
-      float f2 = f * f;
-      float f3 = f2 * f;
-      m_cPoints[i] = vCubic * f3 + vSquare * f2 + m_vStartDir * f + m_vStart;
+      float fAt = i * fStep;
+      float fAtSq = fAt * fAt;
+      float fAtCube = fAtSq * fAt;
+      m_cPoints[i] =
+          vCubic * fAtCube + vSquare * fAtSq + m_vStartDir * fAt + m_vStart;
     }
   }
   return &m_cPoints;

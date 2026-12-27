@@ -22,7 +22,7 @@
 
 #define SHIELD_REST_TIME 100u   // ms before the same shield is hit again
 #define POWERUP_REST_TIME 750u  // ms before a powerup can be taken again
-#line 221 "Z:\\Src\\AoAIncludeCode\\Collisions.cpp"
+#line 205 "Z:\\Src\\AoAIncludeCode\\Collisions.cpp"
 
 extern CTimer* g_pcTime;     // 0x5E350C
 extern CRandom* g_pcRandom;  // 0x5E34EC
@@ -46,7 +46,7 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 
 #define SHIELD_STEP_BACK 10.0f  // more than the way of one frame
 #define TOUCH_SHAKE 0.05f       // how much a shield's push shakes a ship
-#define SHAKE_TIME 0.5f
+#define SHAKE_DECAY 0.5f
 #define SHAKE_TURN_PART 0.5f  // of the turning that a hit gives
 #define POWERUP_SHIELD5_LEVEL 5.0f
 #define POWERUP_SHIELD10_LEVEL 10.0f
@@ -98,6 +98,7 @@ void CCollisions::OnObjectGone(CGameShip* pcShip) {
 
 #define MAX_COLLISION_DIST 40000.0f  // other ships farther away are left out
 
+// Takes a point back by a way.
 static inline void MoveBack(CVector& rvPos, const CVector& rvWay) {
   rvPos.x -= rvWay.x;
   rvPos.y -= rvWay.y;
@@ -111,6 +112,7 @@ void CCollisions::Update() {
   UpdateMissiles();
   if (g_pcWorld->m_bServer) return;
   CPlayer* pcSelf = g_pcWorld->GetSelf();
+  // every player against every solid object that is in view
   for (CPtrDNode<SCollisionObj>* pcNode = m_cObjects.GetFirstNode(); pcNode;
        pcNode = pcNode->GetNext()) {
     CGameShip* pcObj = pcNode->GetItem()->m_pcObj;
@@ -136,6 +138,8 @@ void CCollisions::Update() {
       float fDist = pcOtherGfx->GetPos().GetDistance(pcGfx->GetPos());
       float fBoth = pcGfx->GetRadius() + pcOtherGfx->GetRadius();
       if (fDist >= fBoth) continue;
+      // The bounding spheres touch. Only for the own ship things happen at a
+      // zone, a gate or a flag
       switch (pcOther->m_iTerrainType) {
         case TERRAIN_POWERUP_ZONE:
           if (bSelf) CollideWithPowerup(pcObj, pcOther);
@@ -156,6 +160,8 @@ void CCollisions::Update() {
           if (pcOther->GetOwner() == pcObj) break;
           CSceneObj* pcSystems = pcOther->m_pcSceneObj;
           if (pcSystems->m_iObjClass == OBJCLASS_CAPSHIP) {
+            // A capital ship's shields that are up come first: a ray from a
+            // step back along the way to the middle of the shield
             const CVector& rvPos = pcGfx->GetWorldPosRef();
             CVector vPos;
             vPos.x = rvPos.x;
@@ -165,7 +171,7 @@ void CCollisions::Update() {
             CGfxHitTest cTest;
             cTest.SetDummies(true);
             cTest.SetMeshes(false);
-            cTest.m_bSpheres = true;
+            cTest.m_bDetails = true;
             for (CShipSystem* pcSystem = pcSystems->Get(ceSystemShield);
                  pcSystem; pcSystem = pcSystems->GetNext()) {
               CGfxItemBase* pcItem =
@@ -187,6 +193,7 @@ void CCollisions::Update() {
                 }
               }
             }
+            // no shield in the way, so the hull itself
             SGfxTouch sTouch;
             if (pcGfx->Touches(pcOtherGfx, &sTouch))
               DoCollisionReflections(pcObj, pcOther, &sTouch);
@@ -222,6 +229,7 @@ void CCollisions::UpdateMissiles() {
     CMissileAI* pcAI = (CMissileAI*)pcMissile->m_pcAI;
     if (!pcAI || pcAI->GetKind() != AI_MISSILE) continue;
     if (psMissile->m_dwLastTime) {
+      // the way that the missile went since the last frame
       const CVector& rvPos = pcGfx->GetPos();
       CVector vDir;
       vDir.SetDiff(pcGfx->GetPos(), psMissile->m_vLastPos);
@@ -236,18 +244,20 @@ void CCollisions::UpdateMissiles() {
           continue;
         CGfxObj* pcObjGfx = pcObj->m_pcGfxObj;
         if (!pcObjGfx || pcMissile->GetOwner() == pcObj) continue;
+        // a missile without a warhead or a target is taken away
         CMissileSystemData* pcWarhead =
             (CMissileSystemData*)pcMissile->GetSceneObj()->Get(ceSystemMissile);
         if (!pcWarhead) {
           pcMissile->m_bDead = true;
           continue;
         }
-        float fRange = (float)pcWarhead->GetRange();
+        float fRange = (float)pcWarhead->GetFuseRange();
         float fAside = fRange * MISSILE_ASIDE_PART;
         if (!pcMissile->m_pcTargetShip) {
           pcMissile->m_bDead = true;
           continue;
         }
+        // it has to come closer to ships that it does not aim at
         if (pcMissile->m_pcTargetShip != pcObj) {
           fRange = OTHER_SHIP_RANGE;
           fAside = OTHER_SHIP_ASIDE;
@@ -258,6 +268,7 @@ void CCollisions::UpdateMissiles() {
         float fObjRadius = pcObjGfx->m_fRadius;
         if (fDist - fObjRadius - fRange > 0.0f) continue;
         if (pcObj->GetSceneObj()->m_iObjClass == OBJCLASS_CAPSHIP) {
+          // did it fly through systems (shields) of a capital ship?
           CGfxHitTest cTest;
           if (pcObj->GetSceneObj()->HitTest(psMissile->m_vLastPos, vDir, fMoved,
                                             &cTest, true)) {
@@ -289,6 +300,7 @@ void CCollisions::UpdateMissiles() {
               }
             }
           }
+          // or come near enough to the one system that it aims at?
           if (pcObj == pcMissile->m_pcTargetShip) {
             CGfxItemBase* pcItem = pcObjGfx->FindItem(pcAI->GetGfxItemId());
             if (pcItem) {
@@ -322,6 +334,8 @@ void CCollisions::UpdateMissiles() {
             }
           }
         }
+        // everything else: a big object has to be touched, near a small one it
+        // goes off
         if (!bHit) {
           if (pcObjGfx->m_fRadius > fRange) {
             SGfxTouch sTouch;
@@ -338,6 +352,7 @@ void CCollisions::UpdateMissiles() {
                 pcObj->GetName(), bTarget);
           }
         }
+        // online the server decides; the target's own client reports the impact
         if (!g_pcWorld->m_bOffline) {
           if (pcMissile->m_pcTargetShip == g_pcWorld->GetSelf())
             g_pcComm->SendImpactMissile(0u, pcMissile, pcObj, bTarget);
@@ -379,7 +394,7 @@ inline float Ramp(float fX, float fMaxX, float fMin, float fMax) {
 }
 
 // GLOBAL: AOA_2_8_0 0x5E3D9C
-static CGameShip* s_pcLastShield = NULL;  // the last shield that was hit
+static CGameShip* s_pcLastShieldShip = NULL;  // whose shield was hit last
 // GLOBAL: AOA_2_8_0 0x5E3DA0
 static DWORD s_dwLastShieldTime = 0u;
 
@@ -396,6 +411,7 @@ void CCollisions::DeflectShip(CGameShip* pcShip, CGameShip* pcSelf,
     g_cLog.Printf("WARNING: Angle [%.2f]", fCos);
     return;
   }
+  // one that flies against it keeps its velocity
   if (fCos < 0.0f) fCos = 1.0f;
   vVelocity *= fCos;
   CVector vAdd = *pvVelocity * (1.0f - fCos);
@@ -409,7 +425,7 @@ void CCollisions::ShakeShip(CGameShip* pcObj, CGameShip* pcOther, float fHit) {
   if (pcObj->m_bTerrain) return;
   SShipState* psState = &pcObj->m_sState;
   if (fHit != 0.0f) {
-    g_pcFlightEngine->Start(&psState->m_sShake, fHit, fHit, SHAKE_TIME);
+    g_pcFlightEngine->StartShake(&psState->m_sShake, fHit, fHit, SHAKE_DECAY);
     float fMax = ((float)psState->m_sLimits.m_usTurnAccelX +
                   psState->m_sLimits.m_usTurnAccelY +
                   psState->m_sLimits.m_usTurnAccelZ) *
@@ -451,6 +467,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
     return;
   }
   const float fBounce = 0.8f;  // the speed that is left
+  // the velocities after an elastic hit in one line, and a part of them is lost
   CVector vNewS;
   CVector vNewT;
   vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
@@ -462,6 +479,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
   float fSpeed = GetSpeed(vVelS);
   float fHit = 0.0f;
   bool bAgain = psStateS->m_dwCollisionEnd > g_pcTime->GetNow();
+  // S is thrown back from the surface that it touched
   if (psTouch->m_bHasNormal) {
     iTime = REFLECT_TIME;
     const CVector* pvNormal = &psTouch->m_vNormal;
@@ -480,6 +498,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
                      vNormal.y + psStateS->m_vPos.y,
                      vNormal.z + psStateS->m_vPos.z);
   } else {
+    // without a surface it is moved away until the two spheres only touch
     CVector vApart(psStateS->m_vPos.x - psStateT->m_vPos.x,
                    psStateS->m_vPos.y - psStateT->m_vPos.y,
                    psStateS->m_vPos.z - psStateT->m_vPos.z);
@@ -492,6 +511,7 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
                      vApart.y + psStateS->m_vPos.y,
                      vApart.z + psStateS->m_vPos.z);
   }
+  // how hard the hit was, from 0 to 1, by the change of speed
   if (fSpeed != 0.0f) {
     float fAlong = vVelS.Dot(vNewS) / fSpeed;
     float fChange = vVelS.GetLenDot() - fAlong;
@@ -507,12 +527,14 @@ void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT,
       fHit = 0.0f;
     vNewS *= ABS(fAlong);
   }
+  // for this long the ship does not answer to its controls
   int iWait = (int)(iTime * fHit + 0.5f);
   if (bAgain) iWait += psStateS->m_dwCollisionEnd - g_pcTime->GetNow();
   psStateS->m_dwCollisionEnd = g_pcTime->GetNow() + iWait;
   if (!pcObjS->m_bTerrain) psStateS->SetVelocity(vNewS.x, vNewS.y, vNewS.z);
   if (!pcObjT->m_bTerrain) psStateT->SetVelocity(vNewT.x, vNewT.y, vNewT.z);
-  if (g_pcWorld->GetSelf()->IsChatEnabled() && pcObjT->IsPlayer())
+  // the other player has to be told
+  if (g_pcWorld->GetSelf()->IsOnline() && pcObjT->IsPlayer())
     g_pcComm->SendCollisionKtx(0u, pcObjS->GetNetId(), pcObjT->GetNetId(),
                                &vNewT);
   ShakeShip(pcObjS, pcObjT, fHit);
@@ -547,8 +569,9 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
     g_cLog.Printf("ERROR (CCollisions::DoCollisionReflections) m1, m2 = 0");
     return;
   }
+  // not again so soon with the same ship
   if (g_pcTime->m_dwNow - s_dwLastShieldTime < SHIELD_REST_TIME &&
-      s_pcLastShield == pcObjT)
+      s_pcLastShieldShip == pcObjT)
     return;
   float fSpeed = vVelS.GetLenRoot();
   g_cLog.Printf(
@@ -557,8 +580,10 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
       g_pcTime->m_dwNow, vVelS.GetLenRoot(), psStateS->m_vPos.x,
       psStateS->m_vPos.y, psStateS->m_vPos.z, pvNormal->x, pvNormal->y,
       pvNormal->z);
-  s_pcLastShield = pcObjT;
+  s_pcLastShieldShip = pcObjT;
   s_dwLastShieldTime = g_pcTime->m_dwNow;
+  // the speed after an elastic push between the two masses, but never a very
+  // slow one
   CVector vNewS;
   CVector vNewT;
   vNewT = (2 * fMassS) * vVelS - (fMassS - fMassT) * vVelT;
@@ -571,6 +596,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
     vNewS = *pvNormal * BOUNCE_LEAST_SPEED;
   else if (fSpeed < BOUNCE_SPEED)
     vNewS *= BOUNCE_SPEED / fSpeed;
+  // turn it away from the shield
   CVector vNormal = *pvNormal;
   float fDot = vNewS.Dot(pvNormal->x, pvNormal->y, pvNormal->z);
   if (fDot < 0.0f) {
@@ -579,6 +605,7 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT,
   }
   vNormal *= fDot + fDot;
   vNewS = vNormal - vNewS;
+  // move the ship out of the shield, further when it was fast
   vNormal = *pvNormal;
   vNormal *= Ramp(fOldSpeed, PUSH_FULL_SPEED, PUSH_LEAST, PUSH_MOST);
   psStateS->SetPos(vNormal.x + psStateS->m_vPos.x,
@@ -604,19 +631,21 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
   if (pcPowerup->m_cPowerUp >= POWERUP_TYPES)
     g_cLog.Printf("WARNING ::CollideWithPowerup bad powerup type %d",
                   pcPowerup->m_cPowerUp);
+  // it vanishes, and the server is told
   pcPowerup->SetEnabled(false);
   g_pcSound->Play(ceSoundSWITCH1, false, true);
   g_pcComm->SendHitPowerup(pcPowerup->GetNetId());
   switch (pcPowerup->m_cPowerUp) {
     case POWERUP_MISSILE: {
+      // one missile more in the first slot with room
       CSceneObj* pcSystems = pcObj->GetSceneObj();
       for (CShipSystem* pcSystem = pcSystems->GetFirstMount(OBJCLASS_MISSILE);
            pcSystem; pcSystem = pcSystems->GetNextMount()) {
         CMountSystemData* pcMount = (CMountSystemData*)pcSystem;
         for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot;
              pcSlot = pcMount->GetNextSlot()) {
-          if (pcSlot->m_iLoaded < pcSlot->m_iCount) {
-            pcSlot->AddCount(1);
+          if (pcSlot->m_iLoaded < pcSlot->m_iCapacity) {
+            pcSlot->AddLoaded(1);
             if (iMissiles <= 0) {
               pcSlot->m_iSelected = 1;
               pcSlot->SetChanged();
@@ -624,7 +653,7 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
             ShowSceneMessage("Missile Added");
             break;
           }
-          iMissiles += pcSlot->GetCount();
+          iMissiles += pcSlot->GetReadyCount();
         }
       }
       break;
@@ -664,6 +693,8 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup) {
       break;
     case POWERUP_REPAIR:
       if (pcObj->GetSceneObj()) {
+        // repairs damaged systems other than the shields, up to a certain
+        // number, and lets the ship repair itself for a while
         CSceneObj* pcSystems = pcObj->GetSceneObj();
         pcSystems->m_fRepairRate = REPAIR_RATE;
         pcSystems->m_fMaxRepair = REPAIR_POINTS;
@@ -724,6 +755,7 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {
     g_cLog.Printf("WARNING ::CollideWithFlag pcFlag NULL");
     return;
   }
+  // a ship that stays at a flag sets it off only once
   if (pcObj->m_pcLastFlag == pcFlag &&
       pcObj->m_dwFlagTime > g_pcTime->GetNow()) {
     pcObj->m_dwFlagTime = g_pcTime->GetNow() + m_lFlagTime;
@@ -733,11 +765,14 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {
                 pcFlag->GetName());
   pcObj->m_pcLastFlag = pcFlag;
   pcObj->m_dwFlagTime = g_pcTime->GetNow() + m_lFlagTime;
+  // offline each flag of the practice arena calls up its own opponents
   if (g_pcWorld->m_bOffline) {
     g_pcWorld->OnEnterSafeZone(g_pcWorld->GetSelf());
     CGameShip* pcShip;
     for (int i = 0; g_asFlags[i].m_szName[0] != '~'; i++) {
       if (strcmp(pcFlag->GetName(), g_asFlags[i].m_szName) == 0) {
+        // the opponents appear at a short distance around the flag; the player
+        // owns them
         switch (i) {
           case FLAG_ONE_YM_KHTAT:
             pcShip = g_pcWorld->AddAI(
@@ -916,6 +951,7 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag) {
       }
     }
   } else
+    // online the server decides
     g_pcComm->SendHitFlag(0u, pcFlag->GetNetId(), true,
                           g_pcWorld->GetSelf()->GetNetId());
 }

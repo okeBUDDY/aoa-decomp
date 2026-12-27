@@ -1,10 +1,11 @@
 // Original: D:\dv\aoa\src\AoAIncludeCode\AoA_Notify.cpp
 // Station notify records and the comm object's list of them (CAOANotify).
-// clang-format off: the headers below need these first
-#include <windows.h>
+
+// the headers below need these first
 #include <stdlib.h>
+#include <windows.h>
 #include "LogFile.hpp"
-// clang-format on
+
 #include "DataStream.hpp"
 #include "WinTypes.hpp"
 #pragma hdrstop
@@ -24,11 +25,11 @@ enum {
 // FUNCTION: AOA_2_8_0 0x4A0560
 // ??0SNotifyRecord@@QAE@XZ
 SNotifyRecord::SNotifyRecord() {
-  m_iArena = -1;
+  m_iArena = ARENA_OFFLINE;
   m_iSquad = 0;
   m_bFlagged = 0u;
   m_usMinutesOnline = 0u;
-  m_pNext = NULL;
+  m_psNext = NULL;
   m_dwRank = 0u;
 }
 
@@ -55,13 +56,13 @@ bool SNotifyKey::Read(CDataStream& rcStream) {
       rcStream.Read((uint32&)m_dwId);
       rcStream.Read(m_cName);
       rcStream.ReadData(&m_dwType, sizeof(m_dwType));
-      m_bRank = 0u;
+      m_byRank = 0u;
       return true;
     case NOTIFY_VERSION:
       rcStream.Read((uint32&)m_dwId);
       rcStream.Read(m_cName);
       rcStream.ReadData(&m_dwType, sizeof(m_dwType));
-      rcStream.ReadByte(m_bRank);
+      rcStream.ReadByte(m_byRank);
       return true;
     default:
       rcStream.Rewind(sizeof(uVersion));
@@ -75,13 +76,13 @@ void SNotifyKey::Write(CDataStream& rcStream) {
   rcStream.Write((uint32)m_dwId);
   rcStream.Write(m_cName);
   rcStream.WriteData(&m_dwType, sizeof(m_dwType));
-  rcStream.WriteByte(m_bRank);
+  rcStream.WriteByte(m_byRank);
 }
 
 // FUNCTION: AOA_2_8_0 0x4A08E0
 // ??0CAOANotify@@QAE@XZ
 CAOANotify::CAOANotify() {
-  m_pFirst = NULL;
+  m_psFirst = NULL;
   m_pcDataHdlr = NULL;
   m_pcNotify = NULL;
   m_iFillIndex = -1;
@@ -124,8 +125,8 @@ void CAOANotify::RemoveListener(INotifyListener* pcNotify) {
 // FUNCTION: AOA_2_8_0 0x4A0BA0
 // ?Find@CAOANotify@@QAEPAUSNotifyRecord@@H@Z
 SNotifyRecord* CAOANotify::Find(int iId) {
-  for (SNotifyRecord* psRecord = m_pFirst; psRecord;
-       psRecord = psRecord->m_pNext)
+  for (SNotifyRecord* psRecord = m_psFirst; psRecord;
+       psRecord = psRecord->m_psNext)
     if (psRecord->m_dwId == (DWORD)iId) return psRecord;
   return NULL;
 }
@@ -141,10 +142,10 @@ void CAOANotify::Init(const char* pcFile) {
         "file(%s) old(%s)",
         pcFile, m_pcDataHdlr->m_acFile);
   SAFE_DELETE(m_pcDataHdlr);
-  m_pcDataHdlr = new CDataHandler(pcFile, 0);
+  m_pcDataHdlr = new CDataHandler(pcFile, false);
 #line 163
   AOA_ASSERT(m_pcDataHdlr);
-  if (!m_pcDataHdlr->m_bOpen) m_pcDataHdlr->ReadIn(pcFile, 1);
+  if (!m_pcDataHdlr->m_bOpen) m_pcDataHdlr->ReadIn(pcFile, true);
   if (!m_pcDataHdlr->m_bOpen) {
     g_cLog.Printf("PANIC CAOANotify::Init -- unable to open [%s]", pcFile);
     SAFE_DELETE(m_pcDataHdlr);
@@ -256,7 +257,8 @@ int CAOANotify::GetTotalPlayers() {
   for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cArenas.m_pcFirstNode;
        pcNode; pcNode = pcNode->m_pcNext) {
     SArenaInfo* psArena = pcNode->m_pcItem;
-    if (psArena->m_dwId != (DWORD)-1 && psArena->m_dwId != 0u)
+    if (psArena->m_dwId != (DWORD)ARENA_OFFLINE &&
+        psArena->m_dwId != ARENA_STATION)
       iPlayers += psArena->m_iPlayers;
   }
   return iPlayers;
@@ -270,7 +272,7 @@ SNotifyRecord* CAOANotify::AddNotificationEntry(SNotifyKey* pcRecord) {
     return NULL;
   }
   SNotifyRecord* pcEntry;
-  for (pcEntry = m_pFirst; pcEntry; pcEntry = pcEntry->m_pNext) {
+  for (pcEntry = m_psFirst; pcEntry; pcEntry = pcEntry->m_psNext) {
     if (pcEntry->m_dwId == pcRecord->m_dwId) {
       g_cLog.Printf(
           "WARNING CAOANotify::AddNotificationEntry adding duplicate [%d]",
@@ -282,11 +284,11 @@ SNotifyRecord* CAOANotify::AddNotificationEntry(SNotifyKey* pcRecord) {
   pcEntry->m_dwType = pcRecord->m_dwType;
   pcEntry->m_dwId = pcRecord->m_dwId;
   pcEntry->m_cName = pcRecord->m_cName;
-  pcEntry->m_bRank = pcRecord->m_bRank;
+  pcEntry->m_byRank = pcRecord->m_byRank;
   pcEntry->m_bFlagged = 0u;
-  pcEntry->m_pNext = m_pFirst;
-  m_pFirst = pcEntry;
-  if (m_pcNotify) m_pcNotify->AddPlayer(pcEntry, 0);
+  pcEntry->m_psNext = m_psFirst;
+  m_psFirst = pcEntry;
+  if (m_pcNotify) m_pcNotify->AddPlayer(pcEntry, PLAYERCHANGE_NONE);
   return pcEntry;
 }
 
@@ -331,16 +333,16 @@ void CAOANotify::PurgeFlagged() {
   do {
     bFound = false;
     SNotifyRecord* psPrev = NULL;
-    for (SNotifyRecord* psRecord = m_pFirst; psRecord;
-         psRecord = psRecord->m_pNext) {
+    for (SNotifyRecord* psRecord = m_psFirst; psRecord;
+         psRecord = psRecord->m_psNext) {
       if (psRecord->m_bFlagged) {
-        psRecord->m_iArena = -1;
+        psRecord->m_iArena = ARENA_OFFLINE;
         psRecord->m_usMinutesOnline = 0u;
         if (m_pcNotify) m_pcNotify->RemovePlayer(psRecord->m_dwId);
         if (psPrev)
-          psPrev->m_pNext = psRecord->m_pNext;
+          psPrev->m_psNext = psRecord->m_psNext;
         else
-          m_pFirst = psRecord->m_pNext;
+          m_psFirst = psRecord->m_psNext;
         delete psRecord;
         bFound = true;
         break;
@@ -364,7 +366,8 @@ void CAOANotify::AddFileRecord(SNotifyKey* pcRecord, int iUnused) {
 #line 612
   AOA_ASSERT(m_pcDataHdlr);
   if (!m_pcDataHdlr->PutData(acName, pcStream->GetBuffer(), 1,
-                             pcStream->GetWritten(), 1, 0))
+                             pcStream->GetWritten(), DATA_CIPHER_FILE_KEY,
+                             DATA_COMPRESS))
     g_cLog.Printf(
         "PANIC -- CAOANotify::AddFileRecord %s did NOT write successfully 1",
         acName);
@@ -382,7 +385,7 @@ void CAOANotify::UpdatePlayer(const char* pcName, DWORD dwId, int iRank,
   SNotifyKey sKey;
   sKey.m_cName.Set(pcName);
   sKey.m_dwId = dwId;
-  sKey.m_bRank = iRank;
+  sKey.m_byRank = iRank;
   AddFileRecord(&sKey, iUnused);
 }
 
@@ -431,16 +434,16 @@ void CAOANotify::SetGameServerInfo(SArenaInfo* psGameServer) {
 // FUNCTION: AOA_2_8_0 0x4A1B90
 // ?FlagRecords@CAOANotify@@QAEXXZ
 void CAOANotify::FlagRecords() {
-  for (SNotifyRecord* psRecord = m_pFirst; psRecord;
-       psRecord = psRecord->m_pNext)
+  for (SNotifyRecord* psRecord = m_psFirst; psRecord;
+       psRecord = psRecord->m_psNext)
     psRecord->m_bFlagged = 1u;
 }
 
 // FUNCTION: AOA_2_8_0 0x4A1BB0
 // ?UnflagRecord@CAOANotify@@QAE_NK@Z
 bool CAOANotify::UnflagRecord(DWORD dwId) {
-  for (SNotifyRecord* psRecord = m_pFirst; psRecord;
-       psRecord = psRecord->m_pNext) {
+  for (SNotifyRecord* psRecord = m_psFirst; psRecord;
+       psRecord = psRecord->m_psNext) {
     if (psRecord->m_dwId == dwId) {
       psRecord->m_bFlagged = 0u;
       return true;

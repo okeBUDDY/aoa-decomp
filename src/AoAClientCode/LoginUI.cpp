@@ -1,8 +1,9 @@
 // Font and scaling shared by the lobby dialogs (0x407740-0x4079F4). The
 // original file name is unknown.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "LoginDlg.h"
 
 // Size of the dialog template's own font, which the controls were laid out for.

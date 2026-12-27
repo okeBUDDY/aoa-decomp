@@ -82,6 +82,6 @@ class CInputDx {
   long m_lThrottle;      // +0xD4
   long m_lZ;             // +0xD8
   DWORD m_dwButtons;     // +0xDC
-  DWORD m_dwUnkE0;
+  DWORD m_dwUnused;      // +0xE0 set to 0, nothing reads it
 };
 #endif

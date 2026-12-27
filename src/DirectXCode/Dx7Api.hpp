@@ -22,6 +22,8 @@
 #define MAX_DEVICES 5
 
 class CDxImageMgr;  // DxImageMgr.cpp
+// iFlags of CDxImageMgr::Alloc and CDxTexView::Resize
+#define ALLOC_NEW_TEXTURE 1u  // a texture of its own, not room in another
 
 struct SDxFVFLook;  // these three: DxFVFGroupMgr.hpp
 struct SDxFVFItem;
@@ -78,8 +80,9 @@ class CDxImageMgr  // 0x88 bytes
                                  int iUnused);  // slot 1 0x534940
   // loads a picture into a surface like piLike; returns its number, also
   // when it was there already unless bReload
-  virtual DWORD LoadPlainImage(const char* pcFile, bool bReload,
-                               IDirectDrawSurface7* piLike);  // slot 2 0x5347D0
+  virtual DWORD LoadPlainImage(
+      const char* pcFile, bool bReload,
+      IDirectDrawSurface7* piCompatibleSurface);  // slot 2 0x5347D0
   virtual DWORD LoadPicture(const char* pcFile, bool bReload, bool bSystem,
                             bool b3DDevice);  // slot 3 0x534700 its number
   // loads a picture as a texture and returns its handle
@@ -110,15 +113,14 @@ class CDxImageMgr  // 0x88 bytes
                       bool b3DDevice);     // 0x533880
   CDxTex* AddTexture();                    // 0x533A60 with a name of its own
   CDxTex* AddTexture(const char* szName);  // 0x533AF0
-  // finds or makes room for pcTex at the given size
-  struct SDxFrameUse* Alloc(class CDxTexView* pcTex, int cx, int cy,
+  // finds or makes room for pcView at the given size; iFlags: ALLOC_..
+  struct SDxFrameUse* Alloc(class CDxTexView* pcView, int cx, int cy,
                             int iFlags);  // 0x533CF0
   void RemoveTexture(CDxTex* pcTex);      // 0x533DB0
   void RemoveTextures();                  // all of them
   void Select(const char* szFilename);    // 0x533F00 opens an image archive
-  // the picture pcName, read from an archive if needed; NULL without one. It
-  // begins with its size.
-  SDxImageInfo* FindSize(const char* pcName);  // 0x5340D0
+  // the picture pcName, read from an archive if needed; NULL without one
+  SDxImageInfo* GetImageInfo(const char* pcName);  // 0x5340D0
   // makes pcFrame the texture of stage dwStage
   void Bind(CDxTex* pcFrame, DWORD dwStage);  // 0x534230
   void UnbindAll();  // 0x534390 no texture any more; before the windows draw
@@ -223,19 +225,20 @@ struct SDxBlockReq {
 };
 
 // Only the kind is known.
+#define TEX_KIND_BUMP_MAP 1  // du/dv
 struct SDxTexKind {
   DWORD m_adwUnused[3];  // +0x00
-  int m_iKind;           // +0x0C 1 = du/dv bump map
+  int m_iKind;           // +0x0C TEX_KIND_..
 };
 
 // A texture's entry for one frame (the item of CDxTexView::m_cFrames).
 struct SDxTexFrameRef {
   SDxTexFrameRef() {
-    m_pFrame = NULL;
+    m_pcFrame = NULL;
     m_uId = 0u;
   }
 
-  CDxTex* m_pFrame;    // +0x00
+  CDxTex* m_pcFrame;   // +0x00
   unsigned int m_uId;  // +0x04
   SRect m_rc;          // +0x08 source rectangle in the frame
 };
@@ -265,7 +268,8 @@ class CDxTexView {
   // makes frame dwId (0 = the current one) the stage 0 texture and binds
   // the handles in m_cHandles to stages 1 and up; always true
   bool Select(DWORD dwId);  // 0x54E6F0
-  // resizes the texture area to cx by cy; the block it got, if any
+  // resizes the texture area to cx by cy (iFlags: ALLOC_..); the block it got,
+  // if any
   SDxFrameUse* Resize(int cx, int cy, int iFlags);  // 0x54EEB0
   // whole-texture rectangle of frame dwId, 0 = the current one
   SRect* GetTextureRect(DWORD dwId);  // 0x54ED40
@@ -290,8 +294,8 @@ class CDxTexView {
   void RemoveFrames(DWORD dwHandle, bool bDetach);  // 0x54EE40
   // adds frame psDesc->m_dwId of pFrame unless it is there
   void AddFrame(CDxTex* pFrame, SDxFrameUse* psDesc);  // 0x54EDA0
-  // stores val at index idx of m_cHandles when idx is in range
-  void SetSlot(unsigned int idx, DWORD val);  // 0x54E6D0
+  // stores dwHandle in m_cHandles if there is such a slot
+  void SetSlot(unsigned int uSlot, DWORD dwHandle);  // 0x54E6D0
 
   unsigned int m_uBitCount;     // +0x04 bits per pixel
   unsigned int m_uAlphaBits;    // +0x08 alpha bits per pixel
@@ -403,18 +407,25 @@ class CDxTextItem : public CDxTexView {
   SFVFUV m_sMaxUV;      // +0x78
   unsigned int m_dwId;  // +0x80
   int m_iNumber;        // +0x84 the value shown by PlaceNumber
-  BYTE m_bFree;         // +0x88
-  bool m_bLayered;      // +0x89 drawn from the layer lists, not batched at once
+  // +0x88 made by CreateText for one user, who may change it; FindText hands
+  // out the others to all who ask for the same text
+  BYTE m_bPrivate;
+  bool m_bLayered;  // +0x89 drawn from the layer lists, not batched at once
   BYTE m_abPadding[2];
   int m_iRefs;  // +0x8C
 };
+
+// How a text is drawn, and the index of its list of batches.
+#define TEXT_FILTER_POINT 0
+#define TEXT_FILTER_LINEAR 1
+#define TEXT_FILTERS 2
 
 // One string placed on a layer for drawing.
 struct SDxTextDraw {
   DWORD m_dwTextId;  // +0x00 the CDxTextItem's m_dwId
   DWORD m_dwColor;   // +0x04
   SRect m_rc;        // +0x08 screen rectangle
-  int m_iFilter;     // +0x18 0 = point sampled, 1 = linear
+  int m_iFilter;     // +0x18 one of TEXT_FILTER_..
 };
 
 typedef CLinkIDNode<CDxTextItem, unsigned int> CDxTextNode;
@@ -479,7 +490,7 @@ class CDxTextMgr {
   int AddLayer();  // 0x5534C0 returns its number
   void ClearTextSurface(CDxSurface* pcSurface, SRect* prc);  // 0x554680
   void Draw(IDirect3DDevice7* piDevice);                     // 0x554B50
-  // Places pcItem at *ppt (iAlign 1 = right-aligned, 2 = centred): queued on
+  // Places pcItem at *ppt (iAlign: DXTEXT_..): queued on
   // layer iLayer if the item is layered, else batched straight away.
   void PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
                  POINT* ppt, bool bLinear, int iAlign);  // 0x5541E0
@@ -500,7 +511,7 @@ class CDxTextMgr {
   void PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor,
                  DWORD dwUnused, POINT* ppt, bool bLinear,
                  int iAlign);  // 0x5540E0
-  // draws pcText into rc on pcSurface (iAlign 1 = right, 2 = centred)
+  // draws pcText into rc on pcSurface (iAlign: DXTEXT_..)
   void DrawAligned(CStr* pcText, CDxSurface* pcSurface, SRect rc, int iFont,
                    bool bClear,
                    int iAlign);  // 0x5546C0
@@ -538,18 +549,19 @@ class CDxTextMgr {
   static DWORD s_dwNextId;  // 0x5DF19C
 
   CLinkIDList<CGfxList>
-      m_acBatches[2];  // +0x00 vertex batches by texture, one list per filter
-  DWORD m_dwUnused;    // +0x20
-  DWORD m_dwUnused2;   // +0x24
-  DWORD m_dwUnusedYellow;  // +0x28 a colour
-  DWORD m_dwUnusedOrange;  // +0x2C a colour
+      m_acBatches[TEXT_FILTERS];  // +0x00 vertex batches by texture, one list
+                                  // per filter
+  DWORD m_dwUnused;               // +0x20
+  DWORD m_dwUnused2;              // +0x24
+  DWORD m_dwUnusedYellow;         // +0x28 a color
+  DWORD m_dwUnusedOrange;         // +0x2C a color
   // the strings placed on one layer
   struct SLayer {
     CLinkIDList<SDxTextDraw> m_cDraws;
   };
   CVarArray<SLayer> m_cLayers;  // +0x30
   int m_iLayer;                 // +0x44
-  CDx3DSurface* m_pTarget;      // +0x48
+  CDx3DSurface* m_pcTarget;     // +0x48
   CDxImageMgr* m_pcImageMgr;    // +0x4C
   CVarArray<SDxFont> m_cFonts;  // +0x50
 };
@@ -658,14 +670,14 @@ class CDx7Api {
   // load the DirectX DLLs on first use; a missing DLL or entry point is fatal
   bool CheckDll();
   void EnumDrivers();
-  void EnumModes();                              // 0x51A7E0
-  void FillDeviceCombo(HWND hCombo, int iSel);   // 0x51A640
-  void FillModeCombo(HWND hCombo, CStr* pcSel);  // 0x51A830
-  void ReadMemory();                             // 0x51B810
-  void TestCaps(IDirect3DDevice7* piDevice);     // 0x51BBD0 sets g_cDxSettings
+  void EnumModes();                                 // 0x51A7E0
+  void FillDeviceCombo(HWND hListHwnd, int iSel);   // 0x51A640
+  void FillModeCombo(HWND hListHwnd, CStr* pcSel);  // 0x51A830
+  void ReadMemory();                                // 0x51B810
+  void TestCaps(IDirect3DDevice7* piDevice);  // 0x51BBD0 sets g_cDxSettings
   bool InitDevice(HWND hWnd, int iDevice, int iCoopLevel);  // 0x51A9F0
   void SetMode(int iMode);                                  // 0x51B790
-  void SetDisplayMode(DDSURFACEDESC2* pMode);               // 0x51B400
+  void SetDisplayMode(DDSURFACEDESC2* psDDSD);              // 0x51B400
   int PageFlip(bool bWait);                                 // 0x51BA30
   void Clear();                                             // 0x51C180
   void SelectImage(const char* pcFile);                     // 0x51C1C0
@@ -680,12 +692,12 @@ class CDx7Api {
   bool IsInit() { return m_piDD != NULL; }  // (original name)
   IDirectDraw7* GetDD() { return m_piDD; }
   IDirect3D7* GetD3D() { return m_c3DSurface.m_piD3D; }
-  IDirect3DDevice7* GetDev() { return m_c3DSurface.m_pDevice; }
-  CDxSurface* GetTarget() { return m_c3DSurface.m_pTarget; }
-  CDxTextMgr* GetTextMgr() { return m_pTextMgr; }
+  IDirect3DDevice7* GetDev() { return m_c3DSurface.m_piDevice; }
+  CDxSurface* GetTarget() { return m_c3DSurface.m_pcTarget; }
+  CDxTextMgr* GetTextMgr() { return m_pcTextMgr; }
 
   HWND m_hWnd;                    // +0x004
-  CLogFile* m_pLog;               // +0x008
+  CLogFile* m_pcLog;              // +0x008
   IDirectDraw7* m_piDD;           // +0x00C
   CDxSurface m_cPrimary;          // +0x010
   CDx3DSurface m_c3DSurface;      // +0x178 (0x1E0 bytes)
@@ -764,7 +776,7 @@ class CDx7Api {
   class CDxCamMgr* m_pcCamMgr;      // +0x25B4
   CDxImageMgr* GetImageMgr() { return m_pcImageMgr; }
   CDxImageMgr* m_pcImageMgr;     // +0x25B8
-  CDxTextMgr* m_pTextMgr;        // +0x25BC
+  CDxTextMgr* m_pcTextMgr;       // +0x25BC
   CDxFVFGroupMgr m_cQuadBlocks;  // +0x25C0
   class CGfxSfxMgr* m_pcSfxMgr;  // +0x2658 handed to the explosion handler
   class CDxGamma* m_pcGamma;     // +0x265C
@@ -783,12 +795,12 @@ struct SDxSettings {
   }
   void SetDefaults() {
     m_dwUnused = 0u;
-    m_bNeed3DDeviceCaps = 0u;
-    m_bVideoMemFill = 1u;
+    m_bNeed3DDeviceCaps = false;
+    m_bVideoMemFill = true;
     m_uMaxAlphaBits = SAFE_ALPHA_BITS;
     m_sMaxTexSize.Set(SAFE_MAX_TEXTURE);
-    m_bVidMemTextures = 1u;
-    m_bRenderTextureFill = 1u;
+    m_bVidMemTextures = true;
+    m_bRenderTextureFill = true;
   }
 
   union {

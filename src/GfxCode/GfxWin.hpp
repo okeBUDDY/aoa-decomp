@@ -60,7 +60,7 @@ class IWinNotify {
   virtual void OnWinHover(SWinRef* pcRef, bool bOn) {}  // slot 16
 };
 
-// 4-byte colour with an opaque default (AoA_Gfx.hpp's SGfxColor has the same
+// 4-byte color with an opaque default (AoA_Gfx.hpp's SGfxColor has the same
 // layout; this header stays free of the scene headers).
 struct SWinColor {
   SWinColor() { m_ucAlpha = WIN_COLOR_OPAQUE; }
@@ -192,7 +192,7 @@ class CGfxWin {
     m_bSizeY = bY;
   }
   void SetGrabCursor(bool bOn) { m_bGrabCursor = bOn; }
-  void SetTag(unsigned long dw) { m_sRef.m_dwTag = dw; }
+  void SetTag(unsigned long dwTag) { m_sRef.m_dwTag = dwTag; }
   unsigned long GetTag() const { return m_sRef.m_dwTag; }
   void SetId(int iId) { m_sRef.m_iId = iId; }
   int GetId() const { return m_sRef.m_iId; }

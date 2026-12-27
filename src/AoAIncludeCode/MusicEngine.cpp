@@ -65,13 +65,13 @@ CMusicEngine::CMusicEngine() {
   m_piSequence = NULL;
   m_bReady = false;
   m_psHeader = NULL;
-  m_pFile = NULL;
+  m_pfFile = NULL;
   m_iMood = MUSICMOOD_START;
   m_piEnds = NULL;
   m_piStarts = NULL;
   m_piUnusedList = NULL;
   m_iSequencePos = 0;
-  m_iPiece = 0;
+  m_iPiece = PIECE_SILENCE;
   m_bFirst = false;
   m_iPieceDone = 0;
 }
@@ -81,7 +81,7 @@ CMusicEngine::CMusicEngine() {
 CMusicEngine::~CMusicEngine() {
   SAFE_DELETE_ARRAY(m_piSequence);
   SAFE_DELETE(m_psHeader);
-  if (m_pFile) fclose(m_pFile);
+  if (m_pfFile) fclose(m_pfFile);
   SAFE_DELETE_ARRAY(m_piEnds);
   SAFE_DELETE_ARRAY(m_piStarts);
   SAFE_DELETE_ARRAY(m_piUnusedList);
@@ -91,10 +91,10 @@ CMusicEngine::~CMusicEngine() {
 // ?Init@CMusicEngine@@QAEXHHH@Z
 void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin) {
   g_cLog.Printf("CMusicEngine::Init()");
-  m_pFile = fopen("music.wav", "rb");
-  if (!m_pFile) return;
+  m_pfFile = fopen("music.wav", "rb");
+  if (!m_pfFile) return;
   m_psHeader = new SWaveHeader;
-  fread(m_psHeader, sizeof(SWaveHeader), 1u, m_pFile);
+  fread(m_psHeader, sizeof(SWaveHeader), 1u, m_pfFile);
   m_iChunk = iChunk;
   m_iBufferSize = iBufferSize;
   m_iMargin = iMargin;
@@ -121,7 +121,7 @@ void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin) {
 
   m_bReady = true;
   m_iFillPos = 0;
-  StartPiece(ceSoundSTREAMBUFFER, 0);
+  StartPiece(ceSoundSTREAMBUFFER, PIECE_SILENCE);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C1430
@@ -157,12 +157,12 @@ void CMusicEngine::Update() {
   }
   int iLeft = m_iPieceSize - m_iPieceDone;
   if (iLeft < m_iChunk) {
-    g_pcSound->StreamChunkFromFile(ceSoundSTREAMBUFFER, m_pFile, iLeft,
+    g_pcSound->StreamChunkFromFile(ceSoundSTREAMBUFFER, m_pfFile, iLeft,
                                    m_iFillPos);
     m_iPieceDone += iLeft;
     m_iFillPos += iLeft;
   } else {
-    g_pcSound->StreamChunkFromFile(ceSoundSTREAMBUFFER, m_pFile, m_iChunk,
+    g_pcSound->StreamChunkFromFile(ceSoundSTREAMBUFFER, m_pfFile, m_iChunk,
                                    m_iFillPos);
     m_iPieceDone += m_iChunk;
     m_iFillPos += m_iChunk;
@@ -174,14 +174,14 @@ void CMusicEngine::Update() {
 // ?StartPiece@CMusicEngine@@QAEXHH@Z
 void CMusicEngine::StartPiece(int iSound, int iPiece) {
   m_iPieceSize = m_piEnds[iPiece] - m_piStarts[iPiece];
-  fseek(m_pFile, m_piStarts[iPiece], SEEK_SET);
+  fseek(m_pfFile, m_piStarts[iPiece], SEEK_SET);
   m_iPiece = iPiece;
   if (m_iPieceSize < m_iChunk) {
-    g_pcSound->StreamChunkFromFile(iSound, m_pFile, m_iPieceSize, m_iFillPos);
+    g_pcSound->StreamChunkFromFile(iSound, m_pfFile, m_iPieceSize, m_iFillPos);
     m_iPieceDone = m_iPieceSize;
     m_iFillPos += m_iPieceSize;
   } else {
-    g_pcSound->StreamChunkFromFile(iSound, m_pFile, m_iChunk, m_iFillPos);
+    g_pcSound->StreamChunkFromFile(iSound, m_pfFile, m_iChunk, m_iFillPos);
     m_iPieceDone = m_iChunk;
     m_iFillPos += m_iChunk;
   }
@@ -191,12 +191,15 @@ void CMusicEngine::StartPiece(int iSound, int iPiece) {
 // FUNCTION: AOA_2_8_0 0x4C1600
 // ?GetNextInSequence@CMusicEngine@@QAEHXZ
 int CMusicEngine::GetNextInSequence() {
+  // a fixed sequence first, as long as the mood stays the same
   if (m_iSequencePos < m_iSequenceCount && !m_bMoodChanged) {
     int iPiece = m_piSequence[m_iSequencePos++];
     m_iCurrent = iPiece;
     return iPiece;
   }
 
+  // then the pieces in the order of the file, up to one after which there is a
+  // choice
   bool bChoose = false;
   for (int i = 0; s_aiLastPieces[i] != PIECES_END; i++) {
     if (s_aiLastPieces[i] == m_iPiece) bChoose = true;
@@ -207,6 +210,7 @@ int CMusicEngine::GetNextInSequence() {
   m_bMoodChanged = false;
   int iRoll;  // in percent; each piece has the share up to its number
   int iNext;
+  // choose a piece that fits the mood, but not the same one again
   do {
     switch (m_iMood) {
       case MUSICMOOD_SHIELDS_UNDER_10:

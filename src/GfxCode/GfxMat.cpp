@@ -116,10 +116,10 @@ void CGfxMat::Write(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FD090
 // ?Read@CGfxMat@@QAEXAAVCDataStream@@@Z
 void CGfxMat::Read(CDataStream& rcStream) {
-  uint32 uTemp;
-  rcStream.Read(uTemp);
-  if (uTemp != GFXMAT_DATAID) {
-    rcStream.Rewind(sizeof(uTemp));
+  uint32 uDataId;
+  rcStream.Read(uDataId);
+  if (uDataId != GFXMAT_DATAID) {
+    rcStream.Rewind(sizeof(uDataId));
     ReadOld(rcStream, 0u);
     return;
   }

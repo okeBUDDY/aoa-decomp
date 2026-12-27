@@ -15,14 +15,14 @@
 
 // Where things lie: X, Y or Z is an axis, L its low side and H its high side.
 // The corners of the box, by x, y and z.
-#define CORNER_LLL 0
-#define CORNER_LLH 1
-#define CORNER_LHL 2
-#define CORNER_LHH 3
-#define CORNER_HLL 4
-#define CORNER_HLH 5
-#define CORNER_HHL 6
-#define CORNER_HHH 7
+#define CORNER_LLL 0u
+#define CORNER_LLH 1u
+#define CORNER_LHL 2u
+#define CORNER_LHH 3u
+#define CORNER_HLL 4u
+#define CORNER_HLH 5u
+#define CORNER_HHL 6u
+#define CORNER_HHH 7u
 // Its edges: the axis along which they run, then the sides of the other two.
 #define EDGE_X_LL 0u
 #define EDGE_X_LH 1u
@@ -111,26 +111,27 @@ class CDxRoundBox : public CGfxList {
     return (m_wPoints - 3u) * wFace + m_wFirstFace + m_wFacePoints +
            (FACE_CORNERS - 1u);
   }
-  void AddStrip(WORD*& rpwIndex, WORD w1, WORD w2, WORD w3, WORD w4, WORD w5,
-                WORD w6, WORD w7, WORD w8) {
-    *rpwIndex++ = w5;
-    *rpwIndex++ = w3;
-    *rpwIndex++ = w6;
-    *rpwIndex++ = w3;
-    *rpwIndex++ = w2;
-    *rpwIndex++ = w6;
-    *rpwIndex++ = w6;
-    *rpwIndex++ = w2;
-    *rpwIndex++ = w1;
-    *rpwIndex++ = w2;
-    *rpwIndex++ = w7;
-    *rpwIndex++ = w1;
-    *rpwIndex++ = w2;
-    *rpwIndex++ = w4;
-    *rpwIndex++ = w7;
-    *rpwIndex++ = w4;
-    *rpwIndex++ = w8;
-    *rpwIndex++ = w7;
+  void AddStrip(WORD*& rpwIndex, WORD wCorner, WORD wFacePoint, WORD wBorderA,
+                WORD wBorderB, WORD wEdgeANext, WORD wEdgeA, WORD wEdgeB,
+                WORD wEdgeBNext) {
+    *rpwIndex++ = wEdgeANext;
+    *rpwIndex++ = wBorderA;
+    *rpwIndex++ = wEdgeA;
+    *rpwIndex++ = wBorderA;
+    *rpwIndex++ = wFacePoint;
+    *rpwIndex++ = wEdgeA;
+    *rpwIndex++ = wEdgeA;
+    *rpwIndex++ = wFacePoint;
+    *rpwIndex++ = wCorner;
+    *rpwIndex++ = wFacePoint;
+    *rpwIndex++ = wEdgeB;
+    *rpwIndex++ = wCorner;
+    *rpwIndex++ = wFacePoint;
+    *rpwIndex++ = wBorderB;
+    *rpwIndex++ = wEdgeB;
+    *rpwIndex++ = wBorderB;
+    *rpwIndex++ = wEdgeBNext;
+    *rpwIndex++ = wEdgeB;
   }
   // the triangles between an edge and the border of a face beside it
   void SetEdgeColor(const SGfxColor& rsColor) {

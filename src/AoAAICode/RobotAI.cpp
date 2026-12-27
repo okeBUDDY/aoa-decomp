@@ -1,9 +1,10 @@
 // What flies a computer player's ship (0x4E6420-0x4E6DA0; the original file
 // name is unknown, directory D:\dv\aoa\src\AoAAICode).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include <math.h>
 #include "GunSystemData.hpp"
 #include "ObjectAI.hpp"
@@ -41,7 +42,7 @@ CRobotAI::CRobotAI() {
 void CRobotAI::DoTick() {
   if (m_bNew && m_pcObjControlling) {
     m_bNew = false;
-    m_fThrottle = m_pcObjControlling->m_sState.m_sLimits.m_usMaxSpeed;
+    m_fMaxSpeed = m_pcObjControlling->m_sState.m_sLimits.m_usMaxSpeed;
     m_pcObjControlling->m_bSequentialFire = true;
   }
   if (!m_pcObjControlling) return;
@@ -53,7 +54,7 @@ void CRobotAI::DoTick() {
   m_fHomeDist = (float)sqrt((fX - m_vHome.x) * (fX - m_vHome.x) +
                             (fY - m_vHome.y) * (fY - m_vHome.y) +
                             (fZ - m_vHome.z) * (fZ - m_vHome.z));
-  if (m_pcObjControlling->m_iDormant != -1) {
+  if (m_pcObjControlling->m_iDormant != SHIP_AWAKE) {
     m_pcObjControlling->m_sState.m_dwControls &= ~CONTROL_FORWARD;
     m_pcObjControlling->m_sState.m_dwControls &= ~CONTROL_BACK;
     m_pcObjControlling->m_sState.m_dwControls |= CONTROL_BRAKE;
@@ -73,7 +74,7 @@ void CRobotAI::DoTick() {
   }
   if (!m_pcAssigned &&
       (!m_pcObjControlling->m_pcTargetShip || m_fHomeDist > MAX_HOME_DIST) &&
-      m_sParams.m_cInitialMode) {
+      m_sParams.m_cInitialMode != MODE_IDLE) {
     m_sParams.m_cInitialMode = MODE_GO_HOME;
     return;
   }
@@ -151,7 +152,7 @@ void CRobotAI::TickIdle() {
   m_dwDodgeTime = 0u;
   m_dwScanTime = 0u;
   m_pcObjControlling->m_sState.m_sLimits.m_usMaxSpeed =
-      (unsigned short)m_fThrottle;
+      (unsigned short)m_fMaxSpeed;
   if (m_pcObjControlling->m_pcTargetShip)
     m_sParams.m_cInitialMode = MODE_ATTACK;
 }

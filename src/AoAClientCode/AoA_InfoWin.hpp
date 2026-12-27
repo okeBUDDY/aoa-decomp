@@ -16,9 +16,9 @@ class CInfoWin : public CGfxWinBase {
   CInfoWin();                     // 0x413BE0
   virtual ~CInfoWin();            // slot 0 0x413CE0 (0x413CC0 deleting)
   virtual bool DrawBackground();  // slot 4 0x413D90
-  virtual bool ClearDirty();      // slot 5 0x413DB0
+  virtual bool DrawContent();     // slot 5 0x413DB0
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x413E10
+                       bool bForce);                 // slot 15 0x413E10
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x413E80
   virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x4010F0
 

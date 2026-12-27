@@ -65,7 +65,7 @@ class CGfxTgtBracket {
   SGfxPackedColor m_sTeam;         // +0x2C
   SGfxPackedColor m_sAttackSelf;   // +0x34 red
   SGfxPackedColor m_sAttackOther;  // +0x3C purple
-  float m_fRange;                  // +0x44 how far the own guns reach
+  float m_fMuzzleSpeed;            // +0x44 of the own guns, only stored
   bool m_bNoUpdate;                // +0x48
   bool m_bUnusedA;                 // +0x49
   bool m_bUnusedB;                 // +0x4A

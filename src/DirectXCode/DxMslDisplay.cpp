@@ -13,8 +13,8 @@
 
 #define MSL_TEXTURE "msldisp1.tga"
 #define MISSILE_TEXTURE_SIZE 256
-#define MISSILE_FONT_SURFACE 2u
-#define MISSILE_TEXT_FONT 3
+#define MISSILE_FONT_SURFACE DXFONT_SMALL
+#define MISSILE_TEXT_FONT DXFONT_SMALLEST
 #define MISSILE_LINE_HEIGHT 15  // of a missile
 #define SLOT_WIDTH 88           // of a missile's button
 #define SLOT_HEIGHT 17
@@ -22,7 +22,7 @@
 #define MOUNT_WIDTH 15
 #define MOUNT_HEIGHT 14
 #define MOUNT_PICTURE 109  // the height of all that
-#define LINE_TOP 60
+#define MISSILES_LINE_TOP 60
 #define LINE_END_TOP 104
 #define HOOK_WIDTH 8  // from a mount to its missiles
 #define HOOK_HEIGHT 11
@@ -39,7 +39,7 @@
 #define MOUNT_GAP 5
 #define NAME_LEFT 6  // in a missile's button
 #define COUNT_LEFT 77
-#define TEXT_TOP 3
+#define MISSILES_TEXT_TOP 3
 #define PLAIN_COLOR 255u, 255u, 255u, 255u
 
 // Launches from this slot of its mount only.
@@ -58,10 +58,12 @@ void SelectSlot(CMountSlot* pcAttachment) {
   }
 }
 
+// a number as text
 static inline void FormatCount(CStr& rcText, int iCount) {
   rcText.Format("%d", iCount);
 }
 
+// takes back the choice of missiles in a slot
 static inline void DeselectSlot(CMountSlot* pcAttachment) {
   pcAttachment->m_iSelected = 0;
   pcAttachment->SetChanged();
@@ -88,7 +90,7 @@ void CMslMountNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
 #line 78
   AOA_ASSERT(pcMount);
   pcMount->m_bArmed = bDown;
-  if (bDown) m_pcSystems->ReloadMissiles();
+  if (bDown) m_pcSystems->SelectMissiles();
 }
 
 // FUNCTION: AOA_2_8_0 0x539460
@@ -120,6 +122,7 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL) {
 // SYNTHETIC: AOA_2_8_0 0x5396F0
 // ??_GCDxMslDisplay@@UAEPAXI@Z
 
+// gives a texture back, if there is one
 static inline void RemoveTexture(CDxTex* pcTexture) {
   if (pcTexture) {
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
@@ -142,7 +145,7 @@ void CDxMslDisplay::Setup() {
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   if (m_pcTexture) pcImageMgr->RemoveTexture(m_pcTexture);
   CDxSurface* pcFontSurface = pcImageMgr->GetSurface(
-      g_pcGfx->m_pTextMgr->m_cFonts[MISSILE_FONT_SURFACE].m_dwSurface, NULL);
+      g_pcGfx->m_pcTextMgr->m_cFonts[MISSILE_FONT_SURFACE].m_dwSurface, NULL);
 #line 144
   AOA_ASSERT(pcFontSurface);
   IDirectDrawSurface7* piLike = pcFontSurface->m_cSurfaceList[0u].piDxSurface;
@@ -193,6 +196,7 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
   SWinPoint sTexSize(m_pcTexture->m_pcSurface->GetSurfWidth(),
                      m_pcTexture->m_pcSurface->GetSurfHeight());
   SRect rcTex;
+  // a button for each mount with missiles; the first one looks different
   for (CMountSystemData* pcMount =
            (CMountSystemData*)pcSystems->GetFirstMount(OBJCLASS_MISSILE);
        pcMount; pcMount = (CMountSystemData*)m_pcShownSystems->GetNextMount()) {
@@ -216,6 +220,7 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
       pcBtn->SetState(DXBTN_DOWN, &SWinColor(PLAIN_COLOR), &rcTex, NULL);
     }
     psMount->m_iSlots = 0;
+    // below it a button, a name and a number for each missile slot
     for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot;
          pcSlot = pcMount->GetNextSlot(), psMount->m_iSlots++) {
       pcBtn = psMount->m_cBtns.AddItem();
@@ -245,6 +250,8 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
     }
   }
 
+  // the lines that join the mounts, and the hooks at them; the last line is
+  // shorter
   unsigned int i;
   if (m_iHookBlocks) {
     for (i = 0u; i < m_uMounts; i++) m_cBlock.Remove(m_iHookBlocks + i);
@@ -260,7 +267,7 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
   m_iLineBlocks = m_cBlock.AddRects(m_uMounts, 0);
   m_iHookBlocks = m_cBlock.AddRects(m_uMounts, 0);
   rcTex = m_cTexBlocks[BLOCK_MOUNT]->rcArea;
-  rcTex.top += LINE_TOP;
+  rcTex.top += MISSILES_LINE_TOP;
   rcTex.SetHeight(MOUNT_HEIGHT);
   SRect* psHook = &m_cTexBlocks[BLOCK_HOOK]->rcArea;
   int iTexWidth = m_pcTexture->m_pcSurface->GetSurfWidth();
@@ -280,6 +287,7 @@ void CDxMslDisplay::SetSystems(CSceneObj* pcSystems) {
 // ?Place@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Place() {
   if (!m_pcSystems || !m_iLineBlocks) return;
+  // the button of the first mount, and the line below it
   SRect rcMount;
   rcMount.SetPosSize(0, 1, MOUNT_WIDTH, MOUNT_HEIGHT);
   SRect rcLine;
@@ -289,9 +297,11 @@ void CDxMslDisplay::Place() {
   int iHookWidth = rcHookTex.GetWidth();
   int iHookHeight = rcHookTex.GetHeight();
   int iHookY = (MOUNT_WIDTH - iHookHeight) >> 1;
+  // the first of its slots, right of the hook
   SRect rcSlot;
   rcSlot.SetPosSize(iHookWidth + HOOK_SPACE, 0, SLOT_WIDTH, SLOT_HEIGHT);
   int i = 0;
+  // mount by mount, from top to bottom
   for (CMountNode* pcNode = m_cMounts.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CBtnNode* pcBtnNode = pcNode->GetItem()->m_cBtns.m_pcFirstNode;
@@ -299,11 +309,12 @@ void CDxMslDisplay::Place() {
     SRect rcName;
     rcName = rcSlot;
     rcName.left += NAME_LEFT;
-    rcName.top += TEXT_TOP;
+    rcName.top += MISSILES_TEXT_TOP;
     SRect rcCount;
     rcCount = rcSlot;
     rcCount.left += COUNT_LEFT;
-    rcCount.top += TEXT_TOP;
+    rcCount.top += MISSILES_TEXT_TOP;
+    // its slots, their names and their numbers
     int iHeight = 0;
     for (pcBtnNode = pcBtnNode->m_pcNext; pcBtnNode;
          pcBtnNode = pcBtnNode->m_pcNext) {
@@ -322,6 +333,8 @@ void CDxMslDisplay::Place() {
       pcTextNode->GetItem()->SetRect(&rcCount);
       rcCount.Offset(0, MISSILE_LINE_HEIGHT);
     }
+    // the button stands in the middle beside them; the line from the one before
+    // ends there
     if (iHeight < MISSILE_LINE_HEIGHT) iHeight = MISSILE_LINE_HEIGHT;
     int iMiddle = (iHeight - BOX_SIZE) >> 1;
     if (i > 0) {
@@ -341,6 +354,7 @@ void CDxMslDisplay::Place() {
     m_cBlock.SetRect(m_iHookBlocks + i, &rcHook);
     i++;
   }
+  // the line below the last one is short
   rcLine.SetHeight(LINE_END_HEIGHT);
   m_cBlock.SetRect(m_iLineBlocks + i - 1, &rcLine);
 }
@@ -430,7 +444,7 @@ void CDxMslDisplay::Update() {
           pcTextNode->GetItem()->SetColor(&m_sEmptyColor);
         else
           pcTextNode->GetItem()->SetColor(&m_sCountColor);
-        if ((unsigned int)pcAttachment->GetCount() > 0u)
+        if ((unsigned int)pcAttachment->GetReadyCount() > 0u)
           pcSlotBtn->Press(true, true, false);
         else
           pcSlotBtn->Press(false, true, false);
@@ -444,7 +458,7 @@ void CDxMslDisplay::Update() {
 // FUNCTION: AOA_2_8_0 0x53AA20
 // ?Draw@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Draw() {
-  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_piDevice;
   CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
   pcStages->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
   pcStages->Set(0u, D3DTSS_ALPHAOP, D3DTOP_MODULATE);

@@ -8,6 +8,8 @@
 
 #define KEYINFO_MAGIC 0x61438000u
 #define KEYINFO_VERSION 2u
+#define KEYINFO_VERSION_BUTTONS 1u   // the first with the buttons
+#define KEYINFO_VERSION_HATS 2u      // the first with the hats
 #define KEYINFO_VERSION_BITS 0xFFFu  // of the header; the rest is KEYINFO_MAGIC
 
 #define MAXKEYDESCLEN 60u
@@ -31,10 +33,12 @@
 #define JOYBTN_COUNT 32
 
 #define JOYHAT_COUNT 4u
+#define JOYHAT_ANY -1  // CKeyInfo::IsHatMapped: a bit for each mapped one
 
 // SKeyData::byFlags
 #define KEYFLAG_DOWN 0x01u     // pressed
 #define KEYFLAG_REPEATS 0x02u  // repeats while the stick is held
+#define KEYFLAG_REPEATS_SHIFT 1u
 
 // What CKeyInfo::Compare looks at
 #define KEYCMP_KEY 0x01u

@@ -1,11 +1,12 @@
 // Reads the AI scripts and runs the AIs (0x4E1920-0x4E3B0E, original
 // directory D:\dv\aoa\src\AoAAICode).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <ctype.h>
 #include "LogFile.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AIScript.hpp"
 #include "AoA_Notify.hpp"
 
@@ -223,6 +224,7 @@ inline int CAIScriptHdlr::CheckEvent(int iEvent) {
   return SCRIPT_OK;
 }
 
+// The words behind "event". Only the time event is known.
 inline int CAIScriptHdlr::ParseEvent() {
   int iError;
 
@@ -239,6 +241,7 @@ inline int CAIScriptHdlr::ParseEvent() {
   return iError;
 }
 
+// The next word is the name of the script's terrain.
 inline int CAIScriptHdlr::ParseTerrain() {
   int iError;
 
@@ -258,6 +261,7 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript,
                                       SAIParams* psParams) {
   SAFE_DELETE(m_pcText);
 
+  // the script may be a file of its own or an entry of a data file
   FILE* pf = fopen(pcScript, "r");
   if (pf) {
     m_uTextSize = GetFileLength(pf);
@@ -286,6 +290,7 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript,
     }
   }
 
+  // read it part by part; each begins with its own word
   m_iError = SCRIPT_OK;
   m_pcCurrentScript = new CAIScript;
   m_uTextPos = 0u;
@@ -450,6 +455,7 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams) {
       Fail(iError);
       continue;
     }
+    // pairs of a name and a number, up to PARAMEND
     if (strcmp(m_szWord, "PARAMEND") == 0) return SCRIPT_OK;
     int iParam = FindKeyword(s_apcParams);
     if (*s_apcParams[iParam] == '~') {
@@ -529,11 +535,14 @@ int CAIScriptHdlr::ParseElement() {
     g_cLog.Printf("PANIC ::ParseElement CurrentScript is NULL");
     return SCRIPT_NULL;
   }
+  // "USES" and the name of an element. The original looks that element up, but
+  // does nothing with it.
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
   if (strcmp(m_szWord, "USES") != 0) return SCRIPT_NO_USES;
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
   m_pcCurrentScript->FindElement(m_szWord);
   SScriptElement* psElement = m_pcCurrentScript->AddElement();
+  // then pairs of a keyword and its value, up to "ELEMENTEND"
   while (1) {
     if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
     if (strcmp(m_szWord, "ELEMENTEND") == 0) return SCRIPT_OK;
@@ -565,6 +574,7 @@ int CAIScriptHdlr::ParseElement() {
         psElement->m_vVelocity.z = fValue;
         break;
       case ELEMENT_ORIENT:
+        // nine numbers, the rows of the matrix
         psElement->m_aafOrient[0][0] = fValue;
         if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
         fValue = (float)atof(m_szWord);
@@ -656,6 +666,7 @@ int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent) {
     return SCRIPT_NULL;
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
+  // who reads the text
   if (m_cWord.CompareWild("Hostiles", false))
     iType = CActionEmit::EMIT_HOSTILE;
   else if (m_cWord.CompareWild("Friend", false))
@@ -677,6 +688,7 @@ int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent) {
   else
     return SCRIPT_BAD_EMIT_TYPE;
 
+  // the text in quotes
   unsigned int uStart = m_uTextPos;
   while (m_pcText[m_uTextPos] != '"' && m_pcText[m_uTextPos]) m_uTextPos++;
   if (!m_pcText[m_uTextPos]) {
@@ -709,7 +721,7 @@ int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent) {
 // ?ParseGuessTargetPositionAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent) {
   int iError;
-  int iAccuracy;
+  int iMissBy;
 
   if (!pcEvent) {
     g_cLog.Printf("::ParseGuessTargetPositionAction pcEvent NULL");
@@ -717,9 +729,9 @@ int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent) {
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
   if (m_cWord.Compare("ECM", false))
-    iAccuracy = CActionGuessTargetPosition::ACCURACY_ECM;
+    iMissBy = CActionGuessTargetPosition::MISS_BY_ECM;
   else if (m_cWord.Compare("RANDOM", false))
-    iAccuracy = CActionGuessTargetPosition::ACCURACY_RANDOM;
+    iMissBy = CActionGuessTargetPosition::MISS_BY_RANDOM;
   else {
     g_cLog.Printf(
         "WARNING ::ParseGuessTargetPositionAction bad guess target %s",
@@ -727,16 +739,16 @@ int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent) {
     return SCRIPT_BAD_GUESS_TARGET;
   }
   if ((iError = NextWord()) != SCRIPT_OK) return Fail(iError);
-  int iTarget = atoi(m_cWord.Str());
-  if (iTarget < 0 || iTarget > FULL_PERCENT) {
+  int iAccuracy = atoi(m_cWord.Str());
+  if (iAccuracy < 0 || iAccuracy > FULL_PERCENT) {
     g_cLog.Printf(
         "WARNING ::ParseGuessTargetPositionAction bad guess accuracy %d",
-        iTarget);
+        iAccuracy);
     return SCRIPT_BAD_GUESS_ACCURACY;
   }
   CActionGuessTargetPosition* pcAction = new CActionGuessTargetPosition;
-  pcAction->m_iAccuracy = iAccuracy;
-  pcAction->m_iTarget = iTarget;
+  pcAction->m_iMissBy = iMissBy;
+  pcAction->m_iUnusedAccuracy = iAccuracy;
   pcEvent->AddAction(pcAction);
   return SCRIPT_OK;
 }
@@ -755,6 +767,8 @@ int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent) {
   if (fRange == 0.0f) return SCRIPT_BAD_RANGE;
   CActionAcquireHostile* pcAction = new CActionAcquireHostile;
   if (!pcAction) return SCRIPT_NULL;
+  // divided and not squared, so that hardly any ship is near enough: the
+  // original's mistake
   pcAction->m_fRange2 = fRange;
   pcEvent->AddAction(pcAction);
   return SCRIPT_OK;

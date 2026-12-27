@@ -2,14 +2,15 @@
 // clang-format off: tools/check.py reads the row whole
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 // clang-format on
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "Compress.hpp"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
-#include "Compress.hpp"
 #include "Comm.hpp"
 #include "LogFile.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 
 #define COMP_WORK_SIZE 0x10000u
@@ -33,6 +34,8 @@ CCompress::~CCompress() {
   SAFE_DELETE_ARRAY(m_pbUnusedByte);
 }
 
+// Packs, several times over if that helps, and appends a byte that tells how
+// (and the check sum in front of it).
 // FUNCTION: AOA_2_8_0 0x56C6F0
 BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
                           bool bCrc, bool bMultiPass) {
@@ -40,8 +43,8 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
   unsigned int uLen = uPrev;
   if (uPrev == 0u) return pbSrc;
 
-  m_bPasses = 0u;
-  m_bRatio = 1u;
+  m_byPasses = 0u;
+  m_byRatio = 1u;
   m_bCrc = true;
   if (bCrc) {
     m_wCrc = CalcCrc16(pbSrc, uLen, 0u);
@@ -50,6 +53,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
 
   BYTE* pbCur = Pass(pbSrc, &uLen, bSmall, false);
 
+  // no gain: store it as it is
   if (uPrev < uLen - 1u) {
     uLen = uPrev;
     if (bCrc) {
@@ -75,16 +79,16 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
   }
 
   delete[] pbSrc;
-  m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
+  m_byRatio = __max(uPrev / uLen + 1u, m_byRatio);
   if (!bMultiPass) {
-    m_bPasses++;
+    m_byPasses++;
   } else {
     for (;;) {
       uPrev = uLen;
       BYTE* pbNext = Pass(pbCur, &uLen, bSmall, false);
-      m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
-      m_bPasses++;
-      if (uPrev <= uLen || m_bPasses >= MAX_PASSES) {
+      m_byRatio = __max(uPrev / uLen + 1u, m_byRatio);
+      m_byPasses++;
+      if (uPrev <= uLen || m_byPasses >= MAX_PASSES) {
         uLen = uPrev;
         delete[] pbNext;
         break;
@@ -94,19 +98,20 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
     }
   }
 
+  // what the unpacker has to know
   BYTE* pbOut;
   if (bCrc) {
     pbOut = new BYTE[uLen + COMP_CRC_TRAILER_LEN];
     memcpy(pbOut, pbCur, uLen);
     pbOut[uLen + COMP_CRC_LEN] =
-        (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses | COMP_HAS_CRC;
+        (m_byRatio << COMP_RATIO_SHIFT) + m_byPasses | COMP_HAS_CRC;
     if (bSmall) pbOut[uLen + COMP_CRC_LEN] |= COMP_SMALL;
     *(WORD*)&pbOut[uLen] = m_wCrc;
     uLen += COMP_CRC_TRAILER_LEN;
   } else {
     pbOut = new BYTE[uLen + 1u];
     memcpy(pbOut, pbCur, uLen);
-    pbOut[uLen] = (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses;
+    pbOut[uLen] = (m_byRatio << COMP_RATIO_SHIFT) + m_byPasses;
     if (bSmall) pbOut[uLen] |= COMP_SMALL;
     uLen++;
   }
@@ -115,12 +120,15 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
   return pbOut;
 }
 
+// Packs the data where it lies, over and over with bMultiPass until it no
+// longer gets smaller. One byte behind it says how it was packed, with the
+// checksum of the plain data in front of that byte if bCrc.
 // FUNCTION: AOA_2_8_0 0x56C9C0
 void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
                                 bool bCrc, bool bMultiPass) {
   unsigned int uLen = *puLen;
-  m_bPasses = 0u;
-  m_bRatio = 1u;
+  m_byPasses = 0u;
+  m_byRatio = 1u;
   if (bCrc) {
     m_bCrc = true;
     m_wCrc = CalcCrc16(pbBuf, uLen, 0u);
@@ -150,16 +158,16 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
     return;
   }
 
-  m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
+  m_byRatio = __max(uPrev / uLen + 1u, m_byRatio);
   if (!bMultiPass) {
-    m_bPasses++;
+    m_byPasses++;
   } else {
     for (;;) {
       uPrev = uLen;
       BYTE* pbNext = Pass(pbCur, &uLen, bSmall, false);
-      m_bRatio = __max(uPrev / uLen + 1u, m_bRatio);
-      m_bPasses++;
-      if (uPrev <= uLen || m_bPasses >= MAX_PASSES) {
+      m_byRatio = __max(uPrev / uLen + 1u, m_byRatio);
+      m_byPasses++;
+      if (uPrev <= uLen || m_byPasses >= MAX_PASSES) {
         uLen = uPrev;
         delete[] pbNext;
         break;
@@ -172,13 +180,13 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
   if (bCrc) {
     memcpy(pbBuf, pbCur, uLen);
     pbBuf[uLen + COMP_CRC_LEN] =
-        (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses | COMP_HAS_CRC;
+        (m_byRatio << COMP_RATIO_SHIFT) + m_byPasses | COMP_HAS_CRC;
     if (bSmall) pbBuf[uLen + COMP_CRC_LEN] |= COMP_SMALL;
     *(WORD*)&pbBuf[uLen] = m_wCrc;
     uLen += COMP_CRC_TRAILER_LEN;
   } else {
     memcpy(pbBuf, pbCur, uLen);
-    pbBuf[uLen] = (m_bRatio << COMP_RATIO_SHIFT) + m_bPasses;
+    pbBuf[uLen] = (m_byRatio << COMP_RATIO_SHIFT) + m_byPasses;
     if (bSmall) pbBuf[uLen] |= COMP_SMALL;
     uLen++;
   }
@@ -189,12 +197,14 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bSmall,
 // what the last byte says about the buffer
 static inline void ReadTrailer(CCompress* pcCompress,
                                const SCompTrailer* psTrailer) {
-  pcCompress->m_bRatio = psTrailer->uRatio;
-  pcCompress->m_bPasses = psTrailer->uPasses;
+  pcCompress->m_byRatio = psTrailer->uRatio;
+  pcCompress->m_byPasses = psTrailer->uPasses;
   pcCompress->m_bSmall = psTrailer->bSmall;
   pcCompress->m_bCrc = psTrailer->bCrc;
 }
 
+// Undoes CompressInPlace into a new buffer. Data that was not packed comes back
+// in the old one. m_bCrc is false afterwards if the checksum is wrong.
 // FUNCTION: AOA_2_8_0 0x56CC00
 char* CCompress::Expand(char* pcBuf, unsigned int* puLen) {
   unsigned int uLen = *puLen;
@@ -205,10 +215,10 @@ char* CCompress::Expand(char* pcBuf, unsigned int* puLen) {
     m_wCrc = CONTAINING_RECORD(psTrailer, SCompCrcTrailer, sTrailer)->wCrc;
     uLen -= COMP_CRC_LEN;
   }
-  if (m_bPasses) {
-    BYTE* pbData = DoDecompress((BYTE*)pcBuf, &uLen, m_bSmall, m_bRatio, true);
-    for (BYTE i = 1u; i < m_bPasses; i++)
-      pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
+  if (m_byPasses) {
+    BYTE* pbData = DoDecompress((BYTE*)pcBuf, &uLen, m_bSmall, m_byRatio, true);
+    for (BYTE i = 1u; i < m_byPasses; i++)
+      pbData = DoDecompress(pbData, &uLen, m_bSmall, m_byRatio, true);
     pcBuf = new char[uLen];
     memcpy(pcBuf, pbData, uLen);
     delete[] pbData;
@@ -222,6 +232,8 @@ char* CCompress::Expand(char* pcBuf, unsigned int* puLen) {
   return pcBuf;
 }
 
+// Undoes CompressInPlace where the data lies. If the result does not fit into
+// uMax bytes, the buffer stays as it was.
 // FUNCTION: AOA_2_8_0 0x56CD30
 void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
                            unsigned int uMax) {
@@ -235,15 +247,15 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
   }
   BYTE* pbData = new BYTE[uLen + 1u];
   memcpy(pbData, pbBuf, uLen);
-  if (m_bPasses) {
-    pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
+  if (m_byPasses) {
+    pbData = DoDecompress(pbData, &uLen, m_bSmall, m_byRatio, true);
     if (uLen >= uMax) {
       delete[] pbData;
       m_bCrc = false;
       return;
     }
-    for (BYTE i = 1u; i < m_bPasses; i++) {
-      pbData = DoDecompress(pbData, &uLen, m_bSmall, m_bRatio, true);
+    for (BYTE i = 1u; i < m_byPasses; i++) {
+      pbData = DoDecompress(pbData, &uLen, m_bSmall, m_byRatio, true);
       if (uLen >= uMax) break;
     }
   }
@@ -264,7 +276,7 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen,
 BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
                       bool bFree) {
   BYTE* pbOut =
-      new BYTE[*puLen + (*puLen + BYTES_PER_FLAGS - 1) / BYTES_PER_FLAGS];
+      new BYTE[*puLen + (*puLen + BYTES_PER_FLAGS - 1u) / BYTES_PER_FLAGS];
   BYTE* pbDest = pbOut;
   BYTE* pbIn = pbSrc;
   if (bSmall) {
@@ -315,12 +327,14 @@ BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
   return pbDest;
 }
 
+// Undoes one pass: a set bit says that the table guessed the byte, a clear one
+// that it follows.
 // FUNCTION: AOA_2_8_0 0x56D030
 BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
-                              BYTE bRatio, bool bFree) {
+                              BYTE byRatio, bool bFree) {
   int iFlags;
   BYTE* pbIn = pbSrc;
-  int iMax = (bRatio + 1u) * *puLen + 1u;
+  int iMax = (byRatio + 1u) * *puLen + 1u;
   BYTE* pbOut = new BYTE[iMax];
   BYTE* pbDest = pbOut;
   m_wHash = 0u;

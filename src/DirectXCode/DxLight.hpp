@@ -11,7 +11,7 @@
 
 // A Direct3D light with setters.
 struct SLight7 : public D3DLIGHT7 {
-  void SetRange(float f) { dvRange = f; }
+  void SetRange(float fRange) { dvRange = fRange; }
 };
 
 // A light and its place in the device.

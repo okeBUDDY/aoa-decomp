@@ -9,7 +9,7 @@
 
 class CGameWndMgr;
 
-// The colours of an order button
+// The colors of an order button
 #define ORDERBTN_ARROW 0u  // the arrow, pressed
 #define ORDERBTN_ARROW_EDGE 1u
 #define ORDERBTN_ARROW_OFF 2u  // the arrow, not pressed
@@ -33,7 +33,7 @@ class CShipSysOrderBtn : public CGfxWinBtn  // 0x194 bytes
   CVarArray<SGfxColor> m_cColors;  // +0x180
 };
 
-// The colours of the systems window
+// The colors of the systems window
 #define SYSWIN_GROUND 0u
 #define SYSWIN_FRAME 1u
 #define SYSWIN_LIGHT 2u  // the bright lines of the title
@@ -56,7 +56,7 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   virtual bool
   DrawBackground();  // slot 4 0x42FA60 draws the frame and the title
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x42F830
+                       bool bForce);  // slot 15 0x42F830
   virtual void OnChildFocus(CGfxWinBase* pcWin,
                             bool bFocused);  // slot 18 0x42F3B0
   virtual void OnChildPressed(
@@ -72,7 +72,7 @@ class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
   void CheckBar(CShipSysBarFrame* pcBar);       // 0x430750 only an assert
   void SetRange(float fMin, float fMax);        // 0x430790
 
-  // puts a row at the end of the order on the screen
+  // puts a row at the end of the list in the ship's order
   void AddToOrder(CShipSysBarFrame* pcFrame) {
     m_cFramesInShipOrder.Add(pcFrame, false);
   }

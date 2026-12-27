@@ -1,5 +1,5 @@
 // The dispositions a ship can have towards the player: their names, keys and
-// colours (AoA_DispMgr.cpp).
+// colors (AoA_DispMgr.cpp).
 #ifndef AOA_DISPMGR_HPP
 #define AOA_DISPMGR_HPP
 
@@ -26,7 +26,7 @@ enum EDisposition {
   DISP_COUNT
 };
 
-// The colours of a disposition (SDispInfo::m_asColors)
+// The colors of a disposition (SDispInfo::m_asColors)
 #define DISPCOLOR_PLAIN 0
 #define DISPCOLOR_DARK 1  // the same darker
 #define DISP_DARK_SCALE 0.6f
@@ -64,10 +64,10 @@ class CDispMgr {
   void SetName(int iDisp, char cKey, const char* pcName);  // 0x49BCC0
   // the disposition of a letter, DISP_NONE if there is none
   unsigned int Find(char cKey);  // 0x49BD00
-  // a small mark, BLIP_*, in the colour of a disposition
+  // a small mark, BLIP_*, in the color of a disposition
   void DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface, int iX,
                 int iY);  // 0x49BD40
-  // packs the colours for the format of a surface
+  // packs the colors for the format of a surface
   void PackColors(CDxSurface* pcSurface);  // 0x49C1E0
 
   void Show(int iDisp, bool bShown) { m_cInfos[iDisp].Show(bShown); }

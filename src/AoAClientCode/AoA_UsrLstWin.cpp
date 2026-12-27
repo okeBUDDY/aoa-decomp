@@ -1,5 +1,5 @@
 // AoAClientCode\AoA_UsrLstWin.cpp: the in-game list of the players.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include "LogFile.hpp"
 #include "AoAGame.h"
 // clang-format on
@@ -51,7 +51,7 @@
 #define USERLIST_LINE_TOP 4
 #define USERLIST_LINE_BOTTOM 5
 #define USERLIST_LINE_CUT 2
-#line 69 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
+#line 67 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
 
 // FUNCTION: AOA_2_8_0 0x41EB10
 // ??0CUserListWin@@QAE@XZ
@@ -92,6 +92,8 @@ CUserListWin::CUserListWin() {
   psColumn = AddCol(CStr("Rating"), PLAYER_RATING_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
+  // This tag takes the place of the one above, so the score button shows and
+  // hides only the "Win/Loss" column.
   psColumn = AddCol(CStr("Win/Loss"), PLAYER_WINLOSS_CHARS);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
@@ -145,14 +147,14 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
   m_cTable.SetRowData(m_uRow, pcPlayer->GetNetId());
 
   CStr cText((unsigned int)NAME_LEN);
-  if (pcPlayer->m_pPlayer)
-    cText.Format("%.3f", pcPlayer->m_pPlayer->m_fRating * RATING_SHOWN);
+  if (pcPlayer->m_pcPlayer)
+    cText.Format("%.3f", pcPlayer->m_pcPlayer->m_fRating * RATING_SHOWN);
   else
     cText.Format("n/a");
   m_cTable.SetCell(ceRating, m_uRow, cText, 0u);
-  if (pcPlayer->m_pPlayer)
-    cText.Format("%d/%d", pcPlayer->m_pPlayer->m_iKills,
-                 pcPlayer->m_pPlayer->m_iDeaths);
+  if (pcPlayer->m_pcPlayer)
+    cText.Format("%d/%d", pcPlayer->m_pcPlayer->m_iKills,
+                 pcPlayer->m_pcPlayer->m_iDeaths);
   else
     cText.Format("n/a");
   m_cTable.SetCell(ceWinLoss, m_uRow, cText, 0u);
@@ -166,8 +168,8 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
           ->m_sColor,
       g_cDispMgr.m_cInfos[iDisposition].m_asColors[DISPCOLOR_PLAIN].m_sColor);
   m_cTable.SetCell(ceShip, m_uRow, pcPlayer->m_cVesselName.Str(), 0u);
-  if (pcPlayer->m_pTeam) {
-    cText.Format("%s", pcPlayer->m_pTeam->m_szName);
+  if (pcPlayer->m_pcTeam) {
+    cText.Format("%s", pcPlayer->m_pcTeam->m_szName);
     m_cTable.SetCell(ceTeam, m_uRow, cText, pcPlayer->GetTeam()->m_dwTag);
   } else {
     cText.Format(" ");
@@ -187,9 +189,9 @@ void CUserListWin::AddPlayer(CPlayer* pcPlayer) {
 // FUNCTION: AOA_2_8_0 0x41F670
 // ?ShowDetails@CUserListWin@@QAEXPAVCPlayer@@@Z
 void CUserListWin::ShowDetails(CPlayer* pcSelf) {
-  if (!pcSelf->m_pPlayer) return;
-  if (pcSelf->m_pPlayer->m_dwAccess == ACCESS_MOD ||
-      pcSelf->m_pPlayer->m_dwAccess == ACCESS_SUPERMOD) {
+  if (!pcSelf->m_pcPlayer) return;
+  if (pcSelf->m_pcPlayer->m_dwAccess == ACCESS_MOD ||
+      pcSelf->m_pcPlayer->m_dwAccess == ACCESS_SUPERMOD) {
     if (!m_bDetails) {
       m_cTable.ShowColumn(CStr("Shield"));
       m_cTable.ShowColumn(CStr("FPS"));
@@ -224,21 +226,21 @@ void CUserListWin::UpdateMinSize() {
 
 // FUNCTION: AOA_2_8_0 0x41F910
 // ?SetSize@CUserListWin@@UAE_NHH_N@Z
-bool CUserListWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CUserListWin::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
   if (iWidth < m_sMinSize.uWidth) iWidth = m_sMinSize.uWidth;
   if (iHeight < m_sMinSize.uHeight) iHeight = m_sMinSize.uHeight;
-  if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
+  if (!CGfxWinBase::SetSize(iWidth, iHeight, bForce)) return false;
   if (m_bReady) {
-    int iX = m_rcWin.GetWidth() - iOldWidth;
-    int iY = m_rcWin.GetHeight() - iOldHeight;
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcTable.right += iX;
-    m_rcTable.bottom += iY;
-    m_rcScroll.Offset(iX, 0);
-    m_rcScroll.bottom += iY;
+    int iWider = m_rcWin.GetWidth() - iOldWidth;
+    int iTaller = m_rcWin.GetHeight() - iOldHeight;
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcTable.right += iWider;
+    m_rcTable.bottom += iTaller;
+    m_rcScroll.Offset(iWider, 0);
+    m_rcScroll.bottom += iTaller;
     m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
     m_cTable.m_cSlider.SetRect(&m_rcScroll);
     m_cTable.SetColumnWidth(ceName,
@@ -284,7 +286,7 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine) {
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = pcImageMgr->GetSurface(
-      pcImageMgr->LoadPicture("UserList.tga", 0, 1, 0), NULL);
+      pcImageMgr->LoadPicture("UserList.tga", false, true, false), NULL);
 #line 371
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
@@ -337,7 +339,7 @@ bool CUserListWin::DrawBackground() {
   pcSurface->FillArea(0);
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-    pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+    pcSurface->FillRGBA(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
     pcSurface->DrawHLine(
         m_rcGround.left + USERLIST_LINE_INDENT, USERLIST_LINE_TOP,
         m_rcGround.GetRange() - USERLIST_LINE_CUT, m_sGroundColor.m_dwPacked);
@@ -408,25 +410,25 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
     SGfxTableCell* psCell = m_cTable.CellAt(iColumn, iRow);
     CPrivateChatWin* pcWin;
     if (iColumn == ceName) {
-      pcWin = pcChatWin->OpenPrivate(psCell->m_cText.Str(), 0, NULL);
+      pcWin = pcChatWin->OpenPrivate(psCell->m_cText.Str(), false, NULL);
       pcWin->m_cTarget.AddPlayerId(psCell->m_dwData);
     } else if (iColumn == ceDisposition) {
       CStr cName;
       DWORD dwDisp = psCell->m_dwData;
       cName.Format("Disp-%c", g_cDispMgr.m_cInfos[dwDisp].m_acKey[0]);
-      pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, 0, NULL);
+      pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, false, NULL);
       pcWin->m_cTarget.AddDisp(dwDisp);
     } else if (iColumn == ceTeam) {
       CStr cName;
       cName.Format("Team %s", psCell->m_cText.Str());
-      pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, 0, NULL);
+      pcWin = pcChatWin->OpenPrivate(cName.m_pcStr, false, NULL);
       pcWin->m_cTarget.AddTeamTag(psCell->m_dwData);
     } else
       return;
     if (pcWin) {
       pcWin->Focus();
       if (pcWin->m_rcWin.left == 0 && pcWin->m_rcWin.top == 0)
-        pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+        pcWin->SetWinPos(pcMouse->GetX(), pcMouse->GetY(), true);
     }
   }
 }

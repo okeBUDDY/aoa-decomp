@@ -1,11 +1,12 @@
 // Steers a ship or a missile (0x4E3E90-0x4E4D36; the original file name is
 // unknown, directory ..\..\Src\AoAAICode).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "AoAGame.h"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AutoPilot.hpp"
 #include "GfxItemBase.hpp"
 #include "GfxTxtWin.hpp"
@@ -26,13 +27,14 @@ float SolveQuadratic(float fA, float fB, float fC);  // SolveQuadratic.cpp
 #define NO_WAY_LEFT 10.0f
 #define NEXT_GOAL_DIST 1000.0f  // so near to a goal it goes on to the next one
 
-#define DEFAULT_RANGE 1000.0f   // how near to its target it wants to get
+// how near to its target it wants to get
+#define AUTOPILOT_DEFAULT_RANGE 1000.0f
 #define TURN_LEAST_SPEED 50.0f  // so slow it does not turn the way it flies
 
 // FUNCTION: AOA_2_8_0 0x4E3E90
 // ??0CAutoPilot@@QAE@XZ
 CAutoPilot::CAutoPilot() : m_cGoals(true) {
-  m_fRange = DEFAULT_RANGE;
+  m_fRange = AUTOPILOT_DEFAULT_RANGE;
   m_fDist = 0;
   m_fClosing = 0;
   m_fEta = 0;
@@ -52,7 +54,7 @@ CAutoPilot::CAutoPilot() : m_cGoals(true) {
   m_vOffset.y = 0;
   m_vOffset.z = 0;
   m_bFromEdge = true;
-  m_pTarget = NULL;
+  m_pcTarget = NULL;
   m_dwTime = 0u;
   m_vVelocity.x = 0;
   m_vVelocity.y = 0;
@@ -69,13 +71,14 @@ CAutoPilot::CAutoPilot() : m_cGoals(true) {
 // ?SetRange@CAutoPilot@@QAEXM@Z
 void CAutoPilot::SetRange(float fRange) { m_fRange = fRange; }
 
+// The radius of the sphere around a model.
 inline float GetRadius(CGfxItemBase* pcGfx) { return pcGfx->m_fRadius; }
 
 // FUNCTION: AOA_2_8_0 0x4E3F80
 // ?SetTarget@CAutoPilot@@QAEXPAVCGameShip@@@Z
 void CAutoPilot::SetTarget(CGameShip* pcTarget) {
-  if (m_pTarget == pcTarget) return;
-  m_pTarget = pcTarget;
+  if (m_pcTarget == pcTarget) return;
+  m_pcTarget = pcTarget;
   CGfxItemBase* pcGfx =
       (CGfxItemBase*)(pcTarget ? pcTarget->GetGfxObj() : NULL);
   if (pcGfx)
@@ -110,7 +113,7 @@ void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip) {
 // ?SetPos@CAutoPilot@@QAEXMMM@Z
 void CAutoPilot::SetPos(float fX, float fY, float fZ) {
   if (m_vGoal.x == fX && m_vGoal.y == fY && m_vGoal.z == fZ) return;
-  m_pTarget = NULL;
+  m_pcTarget = NULL;
   m_vGoal.Set(fX, fY, fZ);
   m_fTargetSize = 0;
   m_bOn = true;
@@ -128,6 +131,7 @@ bool CAutoPilot::HasArrived(float fRange) {
   return false;
 }
 
+// The dot product, with its terms from z to x.
 inline float DotBack(const CVector& rvA, const CVector& rvB) {
   return rvA.z * rvB.z + rvA.y * rvB.y + rvA.x * rvB.x;
 }
@@ -147,6 +151,7 @@ inline void ToWorld(const CVector& rvRight, const CVector& rvUp,
   rv.z = fZ;
 }
 
+// The same for a model's frame; the vector is changed in its place.
 inline void ToWorld(const CFrame* pcAxes, CVector* pv) {
   float fZ = pcAxes->m_vRight.z * pv->x + pcAxes->m_vUp.z * pv->y +
              pcAxes->m_vDir.z * pv->z;
@@ -173,10 +178,12 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   m_bBrake = false;
   m_bAccelerate = false;
   m_bMatch = false;
+  // the ship's velocity is read anew only now and then
   if (!m_dwTime || m_dwTime + VELOCITY_KEEP_TIME < g_pcTime->GetNow()) {
     m_vVelocity = ((CGfxItemBase*)pcGfxObj)->m_cNode.m_vVelocity;
     m_dwTime = g_pcTime->GetNow();
   }
+  // the way to the goal: the target with the offset, or a fixed point
   CVector vTarget(0, 0, 0);
   if (pcTarget) vTarget = pcTarget->m_cNode.m_vVelocity;
   float fSpeed = sqrtf(m_vVelocity.GetLengthSq());
@@ -212,6 +219,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     return;
   }
 
+  // where to fly: to the target, or ahead of it
   float fLead = 0.0f;
   float fOffWay = 0.0f;
   float fFactor = 0.0f;
@@ -245,6 +253,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
       m_vWay += vLead * fFactor;
     }
   }
+  // the direction, and how much of the target's velocity to take over
   float fLen = sqrtf(m_vWay.GetLengthSq());
   m_fDist = fLen;
   if (fLen == 0.0f) return;
@@ -252,6 +261,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   m_vWay /= fLen;
   float fMatch = fLead > LONG_LEAD_TIME ? 1.0f - fFactor : 1.0f;
   m_vMatch *= fMatch;
+  // how long it takes to get to that velocity
   float fWant = sqrtf(m_vMatch.GetLengthSq());
   float fClose = DotBack(m_vWay, m_vVelocity);
   float fTargetClose = vTarget.Dot(m_vWay);
@@ -262,12 +272,15 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     fMatchTime = ABS(fWant) / fAccel;
   } else
     fMatchTime = SolveQuadratic(fAccel * 0.5f, fClose, m_fDist * 0.5f) * 2.0f;
+  // how far it still is, how fast the ship comes nearer, and when it will be
+  // there
   float fSpeedUp = fTargetSpeed - m_fLastTargetSpeed;
   m_fDistLeft = m_fDist - m_fRange;
   if (m_bFromEdge)
     m_fDistLeft -= ((CGfxItemBase*)pcGfxObj)->m_fRadius + m_fTargetSize;
   float fRelative = fClose - fTargetClose;
   m_fClosing = fRelative;
+  // the time to stop, and the time until we are there
   float fStop = fSpeed / fAccel;
   float fTargetStop = fTargetSpeed / fAccel;
   m_fStopTime = fStop;
@@ -278,8 +291,11 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
   else
     fEta = -1.0f;
   m_fEta = fEta;
+  // the way that braking takes
   float fBrake =
       (float)(fRelStop * fRelStop) * fAccel * 0.125f + fRelStop * fClose * 0.5f;
+  // speed up, or match the target's speed; at the end of a leg go on to the
+  // next goal
   if (m_fDistLeft > NO_WAY_LEFT) {
     if (fEta > 0.0f && fEta < fMatchTime)
       m_bMatch = true;
@@ -298,6 +314,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     m_bMatch = true;
     if (m_fDistLeft > 0.0f && fSpeed > TURN_LEAST_SPEED) m_vDir = m_vVelocity;
   }
+  // the speed that goes with it
   m_bClosing = fRelative > 0.0f;
   m_fWantSpeed = m_fSpeed;
   if (m_bAccelerate) {
@@ -310,6 +327,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
     m_fWantSpeed = 0;
   else
     m_fWantSpeed = fTargetClose;
+  // show the numbers for testing
   if (m_pcWindow) {
     unsigned int uRow = m_uFirstRow;
     CStr cText;
@@ -336,7 +354,7 @@ void CAutoPilot::Steer(CGfxObj* pcGfxObj, float fAccel,
 void CAutoPilot::Update(CGameShip* pcShip) {
   if (!m_bOn) return;
   CGfxObj* pcGfx = pcShip->m_pcGfxObj;
-  CGfxObj* pcTargetGfx = m_pTarget ? m_pTarget->m_pcGfxObj : NULL;
+  CGfxObj* pcTargetGfx = m_pcTarget ? m_pcTarget->m_pcGfxObj : NULL;
   if (!pcGfx) return;
   Steer(pcGfx,
         pcShip->m_sState.m_sLimits.m_usAccel * pcShip->m_sState.m_fEnginePower,
@@ -355,7 +373,7 @@ void CAutoPilot::Update(CGameShip* pcShip) {
   } else {
     pcShip->m_sState.m_dwControls &=
         ~(CONTROL_FORWARD | CONTROL_HOLD | CONTROL_BRAKE);
-    if (m_pTarget) {
+    if (m_pcTarget) {
       pcShip->m_sState.m_vWantVelocity.x = m_vMatch.x;
       pcShip->m_sState.m_vWantVelocity.y = m_vMatch.y;
       pcShip->m_sState.m_vWantVelocity.z = m_vMatch.z;

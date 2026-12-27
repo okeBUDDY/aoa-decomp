@@ -14,12 +14,18 @@ class CSceneObj;  // AoA_SceneObj.hpp
 #define ITEMID_OBJECT 0x4000u  // a CSceneObj
 #define ITEMID_SYSTEM 0x8000u  // a CShipSystem
 
+// The extensions that name the kind of a record in a data file.
+#define ODBEXT_SCENEOBJ "Sco"
+#define ODBEXT_GFXOBJ "Gob"
+#define ODBEXT_MISSION "Msn"
+#define ODBEXT_SHIPSYSTEM "Shs"
+
 // The kinds of record the object database holds.
 enum {
-  ODBTYPE_SCENEOBJ = 0xDB00,  // "Sco" a CSceneObj
-  ODBTYPE_GFXOBJ,             // "Gob" a CGfxObj
-  ODBTYPE_MISSION,            // "Msn" a CMission
-  ODBTYPE_SHIPSYSTEM          // "Shs" a CShipSystem
+  ODBTYPE_SCENEOBJ = 0xDB00,  // a CSceneObj
+  ODBTYPE_GFXOBJ,             // a CGfxObj
+  ODBTYPE_MISSION,            // a CMission
+  ODBTYPE_SHIPSYSTEM          // a CShipSystem
 };
 enum {
   ODBLINK_CHANGED = 0xDB850001u
@@ -73,13 +79,14 @@ class IOdbListener {
 // VTABLE: AOA_2_8_0 0x59DF2C
 class CResMgr : public CLifeLinker {
  public:
-  CResMgr();                       // 0x4CE340
-  virtual ~CResMgr();              // 0x4CE3E0
-  void* Load(const char* pcName);  // 0x4CF410 a graphics object
-  void* Load(const char* pcName, int iUnused);
+  CResMgr();                             // 0x4CE340
+  virtual ~CResMgr();                    // 0x4CE3E0
+  void* FindGfxObj(const char* pcName);  // 0x4CF410 a graphics object
+  void* FindGfxObj(const char* pcName, int iUnused);
   // the names of the fighters in an object database
-  void GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase);  // 0x4CEEC0
-  CSceneObj* FindObjType(const char* pcName);                       // 0x4CF160
+  void GetFighterNames(CVarArray<CStr>* pcNames,
+                       const char* pcDataBase);  // 0x4CEEC0
+  CSceneObj* FindObjType(const char* pcName);    // 0x4CF160
   // by the id of the name table: bit 14 marks types, bit 15 systems
   CSceneObj* FindObjType(unsigned int uId);           // 0x4CF3C0
   class CShipSystem* FindSystem(const char* pcName);  // 0x4CF670

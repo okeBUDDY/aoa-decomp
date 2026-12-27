@@ -4,9 +4,9 @@
 #ifndef AOA_GFX_HPP
 #define AOA_GFX_HPP
 
-// clang-format off: the headers below need these first
+// the headers below need this one first
 #include "Dx7Api.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "AoA_Grid.hpp"
 #include "AoA_Gunshot.hpp"
@@ -153,15 +153,15 @@ class CGfxObj;
 // VTABLE: AOA_2_8_0 0x595358
 class CAoAGfxBase : public CDx7Api {};
 
-// how fast the field of view changes, radians a millisecond
-// 50 degrees a second
+// how fast the field of view changes, in radians a millisecond: 50 degrees a
+// second
 #define GFX_FOV_SPEED ((float)(3.14159265 * 50.0 / 180.0 / 1000.0))
 
 extern float g_fGfxFov;  // 0x5C5030 75 degrees
 
-// CAOAGfx::m_afDepthRange: how deep the scene goes
 // Windows whose pictures a frame may draw in front of the scene
 #define PRE_RENDER_WINDOWS 3
+// CAOAGfx::m_afDepthRange: how deep the scene goes
 #define DEPTH_NEAREST 0
 #define DEPTH_FARTHEST 1
 #define DEPTH_NEAR_CLIP 10.0f
@@ -204,10 +204,11 @@ class CAOAGfx : public CAoAGfxBase {
   void DrawHud(bool bScene);          // 0x440930
   void DrawPreRendered(bool bScene);  // 0x440C60
   // the ship shown at a point of the screen, or NULL
-  class CGameShip* FindShipAt(int iX, int iY);                       // 0x440470
-  void DrawArena(class CAOATarget* pcArena, CDx7Api::SView* pView);  // 0x43B390
+  class CGameShip* FindShipAt(int iX, int iY);  // 0x440470
+  void DrawArena(class CAOATarget* pcTargets,
+                 CDx7Api::SView* pView);  // 0x43B390
   // the names and distances of the ships that DrawArena marked
-  void DrawShipTexts(class CAOATarget* pcArena);  // 0x43C260
+  void DrawShipTexts(class CAOATarget* pcTargets);  // 0x43C260
   DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr);
   DWORD NextText(int& riNext, class CDxTextMgr* pcTextMgr,
                  const char* pcText);  // inline in AoA_Gfx.cpp
@@ -301,7 +302,7 @@ class CAOAGfx : public CAoAGfxBase {
   CDxStarmap* m_pcDxStarmap;          // +0x2C98
   CDxGunHeatDisplay* GetGunHeatDisplay() { return m_pcGunHeatDisplay; }
   CDxGunHeatDisplay* m_pcGunHeatDisplay;      // +0x2C9C
-  CDxCenterAim* m_pWarning;                   // +0x2CA0
+  CDxCenterAim* m_pcWarning;                  // +0x2CA0
   CSimpleVarArray<DWORD> m_cHudTexts;         // +0x2CA4 HUDTEXT_..
   CSimpleVarArray<SShipNameTag> m_cShipTags;  // +0x2CB8
   DWORD m_dwUnusedA;                          // +0x2CCC

@@ -22,15 +22,15 @@ class CWinMgr : public IWinNotify {
   int Add(CGfxWin* pcWin, bool bOwnsWin);
   void Remove(CGfxWin* pcWin);
   void UpdateScreenRects();
-  void Update(unsigned long dwNow);
+  void Tick(unsigned long dwNow);
   bool OnKey(CKeyMgr* pcKeyMgr);
   CGfxWin* OnMouse(CGameWndMgr* pcMouseHdlr);
   void BringToTop(CGfxWin* pcWin);
   void SaveState();
   void HideAll();
   void Restore();
-  void Draw();
-  void DrawOverlays();
+  void Update();
+  void Draw();  // the visible ones
   void RestoreState();
   void Write(CDataStream* pcStream);
   bool Read(CDataStream* pcStream);  // 0x514BD0

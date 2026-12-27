@@ -5,6 +5,7 @@
 
 #define MIN_VECTOR_LEN 0.001f
 
+// a number times itself
 inline float Sqr(float f) { return f * f; }
 
 // A vector with helpers.

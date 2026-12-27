@@ -1,11 +1,12 @@
 // One AI script (0x4E1520-0x4E191F, original directory
 // D:\dv\aoa\src\AoAAICode). The handler's functions sit in another file:
 // they call even the smallest of these without expanding them.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AIScript.hpp"
 
 void StrUpper(char* pcStr);  // 0x56D610

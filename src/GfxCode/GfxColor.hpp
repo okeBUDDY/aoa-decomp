@@ -12,7 +12,7 @@ typedef unsigned long DWORD;
 #define COLOR_BYTE_MASK 0xFFu
 #define COLOR_MAX 255  // full strength of one color or of the alpha
 #define COLOR_MAX_F 255.0f
-#define COLOR_VALUES 256  // all values of one color
+#define COLOR_VALUES 256u  // all values of one color
 #define COLOR_TO_SHARE (1.0f / 255.0f)
 #define COLOR_OPAQUE 0xFF000000u  // alpha that lets nothing through
 #define COLOR_WHITE 0xFFFFFFFFu
@@ -26,7 +26,7 @@ typedef unsigned long DWORD;
 #define BITS_PER_COLOR 8u  // of red, green or blue in a packed color
 #define RGB_BYTES 3u       // of a true color pixel
 
-// A colour whose alpha starts opaque.
+// A color whose alpha starts opaque.
 struct SGfxColor {
   SGfxColor() { m_ucAlpha = COLOR_MAX; }
   SGfxColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue) {
@@ -38,7 +38,7 @@ struct SGfxColor {
   SGfxColor(BYTE ucRed, BYTE ucGreen, BYTE ucBlue, BYTE ucAlpha) {
     Set(ucRed, ucGreen, ucBlue, ucAlpha);
   }
-  // from a Direct3D colour (alpha on top; 0x4FFDC0)
+  // from a Direct3D color (alpha on top; 0x4FFDC0)
   SGfxColor& operator=(DWORD dwColor) {
     m_ucBlue = (BYTE)dwColor;
     m_ucGreen = (BYTE)(dwColor >> GREEN_SHIFT);
@@ -86,7 +86,7 @@ struct SGfxColor {
 // the original's name (assert text of CDataStream::Read)
 typedef SGfxColor SRGB;
 
-// A colour with its value in a surface's pixel format beside it, set by
+// A color with its value in a surface's pixel format beside it, set by
 // CDxSurface::PackColor. Packed: the user list keeps one at
 // an odd offset.
 #pragma pack(push, 1)

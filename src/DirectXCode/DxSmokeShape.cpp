@@ -80,14 +80,14 @@ static inline float GetConeDist(float fX, float fY, float fAngle) {
 // FUNCTION: AOA_2_8_0 0x546C50
 // ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle) {
-  float fA = g_pcRandom->Ran1() - 0.5f;
-  float fB = g_pcRandom->Ran1() - 0.5f;
+  float fAside = g_pcRandom->Ran1() - 0.5f;
+  float fUpward = g_pcRandom->Ran1() - 0.5f;
   CVector& rvDir = psParticle->m_vDir;
-  float fDist = GetConeDist(fB, fA, fAngle);
+  float fDist = GetConeDist(fUpward, fAside, fAngle);
   CVector vSide(-m_vWorldDir.x, m_vWorldDir.z, m_vWorldDir.y);
   CVector vUp;
   vUp.Cross(m_vWorldDir, vSide);
-  rvDir = m_vWorldDir * fDist + vSide * fA + vUp * fB;
+  rvDir = m_vWorldDir * fDist + vSide * fAside + vUp * fUpward;
   rvDir.Normalize();
 }
 
@@ -101,6 +101,7 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
        m_vInner.z > m_vOuter.z))
     return false;
   g_pcRandom->Ran1();
+  // full strength in the inner box, then less and less up to the outer one
   float fDistX = ABS(psParticle->m_vPos.x - m_vWorldPos.x);
   float fDistY = ABS(psParticle->m_vPos.y - m_vWorldPos.y);
   float fDistZ = ABS(psParticle->m_vPos.z - m_vWorldPos.z);
@@ -119,12 +120,14 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle,
   if (fX < 0.0f) fX = 0.0f;
   if (fY < 0.0f) fY = 0.0f;
   if (fZ < 0.0f) fZ = 0.0f;
+  // it has to be inside along all three axes
   float fOldX = fX;
   float fOldY = fY;
   fX *= fZ * fY;
   fY *= fOldX * fZ;
   fZ *= fOldY * fOldX;
   if (fX == 0.0f && fY == 0.0f && fZ == 0.0f) return false;
+  // move it, and let it fly that way from now on
   CVector vPush = psParticle->m_vDir;
   float fScale = dwTime * m_fStrength / MS_PER_SECOND_F;
   fScale *= fDrag;

@@ -1,11 +1,12 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinMgr.cpp"
 // The list of windows a window (or the scene) owns
 // (original: D:\dv\aoa\src\GfxCode\GfxWinMgr.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "GfxWinBase.hpp"
@@ -234,8 +235,9 @@ void CGfxWinMgr::Write(CDataStream& rcStream) {
     // AOA_ASSERT(pcWin->GetName().IsEmpty() == false), but with the test as a
     // single expression
     if (!(pcWin->GetName().IsBlank() == false)) {
+#line 316
       g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN",
-                    "pcWin->GetName().IsEmpty() == false", __FILE__, 317);
+                    "pcWin->GetName().IsEmpty() == false", __FILE__, __LINE__);
       _exit(2);
     }
     pcWin->GetName().Write(rcStream);

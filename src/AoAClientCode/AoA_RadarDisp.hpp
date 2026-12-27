@@ -24,9 +24,9 @@ class CRadarDisplay : public CGfxWinBase,
   CRadarDisplay();                // 0x4145C0
   virtual ~CRadarDisplay();       // slot 0 0x4149B0 (0x414990 deleting)
   virtual bool DrawBackground();  // slot 4 0x414AB0
-  virtual bool ClearDirty();      // slot 5 0x414B30
+  virtual bool DrawContent();     // slot 5 0x414B30
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x414B50
+                       bool bForce);                 // slot 15 0x414B50
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x414BA0
   virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x414EE0
 
@@ -41,7 +41,7 @@ class CRadarDisplay : public CGfxWinBase,
   virtual void OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
                            SRect* prcClient);  // 0x4156A0
 
-  void SetArena(CAOATarget* pcArena) { m_pcArena = pcArena; }
+  void SetTargets(CAOATarget* pcTargets) { m_pcTargets = pcTargets; }
   int GetFrontRadius() const { return m_iFrontRadius; }
   int GetSideRadius() const { return m_iSideRadius; }
   int GetRingWidth() const { return m_iRingWidth; }
@@ -50,7 +50,7 @@ class CRadarDisplay : public CGfxWinBase,
 
   CDxSurface* m_pcImgFrame;            // +0x134
   CVarArray<CGfxWinBtn*> m_apcBtns;    // +0x138
-  CAOATarget* m_pcArena;               // +0x14C
+  CAOATarget* m_pcTargets;             // +0x14C
   SGfxPackedColor m_sBtnLight;         // +0x150
   SGfxPackedColor m_sUnusedDarkColor;  // +0x158
   SGfxPackedColor m_sUnusedGray;       // +0x160
@@ -90,10 +90,10 @@ class CRangeDisplay : public CGfxWinBase,
   CRangeDisplay();                // 0x415830
   virtual ~CRangeDisplay();       // slot 0 0x415B00 (0x415AE0 deleting)
   virtual bool DrawBackground();  // slot 4 0x415C00
-  virtual bool ClearDirty();      // slot 5 0x415C80
+  virtual bool DrawContent();     // slot 5 0x415C80
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);  // slot 6 0x415E50
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x414B50 (folded)
+                       bool bForce);  // slot 15 0x414B50 (folded)
   virtual void OnChildMoved(CGfxWinBase* pcChild, int,
                             int);  // slot 17 0x416F00 a thumb was moved
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x415E70
@@ -140,7 +140,7 @@ class CRangeDisplay : public CGfxWinBase,
   int m_iOverlap;                // +0x19C
   int m_iFarPos;                 // +0x1A0 of the thumbs on the window
   int m_iNearPos;                // +0x1A4
-  DWORD m_dwGround;              // +0x1A8 the colour behind the bar
+  DWORD m_dwGround;              // +0x1A8 the color behind the bar
   CVarArray<DWORD> m_adwCounts;  // +0x1AC ships drawn on each line
 };
 

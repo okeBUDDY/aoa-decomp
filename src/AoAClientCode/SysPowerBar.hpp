@@ -6,14 +6,13 @@
 
 #include "ShipSysBar.hpp"
 
-// The markers of the power bar and their colours.
-// an arrow
+// The markers of the power bar and their colors: an arrow
 #define ARROWMARK_TIP 0u
 #define ARROWMARK_MIDDLE 1u
 #define ARROWMARK_LOWER 2u
 #define ARROWMARK_BASE 3u
 #define ARROWMARK_COLORS 4u
-// an end of the part that the other bars show
+// and an end of the part that the other bars show
 #define ENDMARK_CORE 0u
 #define ENDMARK_EDGE 1u
 #define ENDMARK_DARK 2u
@@ -47,7 +46,7 @@ class CPowerDividerMost : public CBarDivider  // : what the plant gives
     m_cColors[BARMARK_DIM_ENDS].SetRGB(POWER_DIM_ENDS_COLOR);
     m_cColors[BARMARK_UNUSED].SetRGB(BARMARK_UNUSED_COLOR);
   }
-  virtual bool ClearDirty();  // 0x432240
+  virtual bool DrawContent();  // 0x432240
 };
 // VTABLE: AOA_2_8_0 0x5951E4
 class CPowerDividerUsed
@@ -61,7 +60,7 @@ class CPowerDividerUsed
     m_cColors[ARROWMARK_LOWER].SetRGB(USED_LOWER_COLOR);
     m_cColors[ARROWMARK_BASE].SetRGB(POWERBAR_INNER_COLOR);
   }
-  virtual bool ClearDirty();  // 0x432250
+  virtual bool DrawContent();  // 0x432250
 };
 // VTABLE: AOA_2_8_0 0x59515C
 class CPowerDividerWant
@@ -75,7 +74,7 @@ class CPowerDividerWant
     m_cColors[ARROWMARK_LOWER].SetRGB(WANT_LOWER_COLOR);
     m_cColors[ARROWMARK_BASE].SetRGB(POWERBAR_INNER_COLOR);
   }
-  virtual bool ClearDirty();  // 0x4323A0
+  virtual bool DrawContent();  // 0x4323A0
 };
 // VTABLE: AOA_2_8_0 0x5950D4
 class CPowerDividerVisMin
@@ -89,7 +88,7 @@ class CPowerDividerVisMin
     m_cColors[ENDMARK_DARK].SetRGB(END_DARK_COLOR);
     m_cColors[ENDMARK_LIGHT].SetRGB(END_LIGHT_COLOR);
   }
-  virtual bool ClearDirty();  // 0x4324C0
+  virtual bool DrawContent();  // 0x4324C0
 };
 // VTABLE: AOA_2_8_0 0x59504C
 class CPowerDividerVisMax : public CBarDivider  // : the right end
@@ -102,7 +101,7 @@ class CPowerDividerVisMax : public CBarDivider  // : the right end
     m_cColors[ENDMARK_DARK].SetRGB(END_DARK_COLOR);
     m_cColors[ENDMARK_LIGHT].SetRGB(END_LIGHT_COLOR);
   }
-  virtual bool ClearDirty();  // 0x432740
+  virtual bool DrawContent();  // 0x432740
 };
 // VTABLE: AOA_2_8_0 0x594FC4
 class CPowerDividerRange
@@ -114,10 +113,10 @@ class CPowerDividerRange
     m_cColors[RANGEMARK_LINE].SetRGB(RANGE_LINE_COLOR);
     m_cColors[RANGEMARK_EDGE].SetRGB(POWERBAR_INNER_COLOR);
   }
-  virtual bool ClearDirty();  // 0x4329C0
+  virtual bool DrawContent();  // 0x4329C0
 };
 
-// The colours of the power bar
+// The colors of the power bar
 #define POWERBAR_GROUND 0u
 #define POWERBAR_FRAME 1u
 #define POWERBAR_FRAME_INNER 2u
@@ -145,9 +144,9 @@ class CSysPowerBar
   CSysPowerBar();  // 0x430CF0
   // implicit destructor 0x430E20
   virtual bool DrawBackground();  // slot 4 0x431B50 draws the ground
-  virtual bool ClearDirty();      // slot 5 0x432230
+  virtual bool DrawContent();     // slot 5 0x432230
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x431A80
+                       bool bForce);  // slot 15 0x431A80
   virtual void OnChildMoved(CGfxWinBase* pcChild, int iX,
                             int iY);  // slot 17 0x431820 a marker was dragged
   virtual void InitDividers();        // slot 34 0x430E30

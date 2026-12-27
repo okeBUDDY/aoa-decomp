@@ -1,5 +1,5 @@
 // The Squads window (template 0x84). The original file name is unknown.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
 #include "SquadsDlg.h"
@@ -111,7 +111,7 @@ BOOL CSquadsDlg::OnInitDialog() {
     else {
       SNotifyKey cKey;
       if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, m_dwPlayerId))
-        iRank = cKey.m_bRank;
+        iRank = cKey.m_byRank;
     }
     m_pcRoster->SetRank(iRank);
     m_pcRoster->ShowSquad(strSquad);
@@ -149,7 +149,7 @@ void CSquadsDlg::OnActiveSquad(int iSquadId) {
           else {
             SNotifyKey cKey;
             if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, m_dwPlayerId))
-              iRank = cKey.m_bRank;
+              iRank = cKey.m_byRank;
           }
         }
       }
@@ -178,7 +178,7 @@ void CSquadsDlg::OnSelChangeSquad() {
     // GetFileRecord fills only the record's leading (key) fields.
     SNotifyKey cKey;
     if (g_pcComm->GetAOANotify()->GetFileRecord(&cKey, m_dwPlayerId))
-      iRank = cKey.m_bRank;
+      iRank = cKey.m_byRank;
   }
 
   m_pcTreaty->ShowSquad(strSquad);
@@ -216,12 +216,13 @@ END_EVENTSINK_MAP()
 // FUNCTION: AOA_2_8_0 0x4058C0
 void CSquadsDlg::OnRosters() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-  ISkinButtonPtr pFirst = GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
-  pFirst->raw_ApplySkin(pForm, NULL);
-  ISkinButtonPtr pSecond = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
-  pSecond->raw_ApplySkin(pForm, NULL);
-  pFirst->put_Pressed(0);
-  pSecond->put_Pressed(0);
+  ISkinButtonPtr pMessages =
+      GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
+  pMessages->raw_ApplySkin(pForm, NULL);
+  ISkinButtonPtr pTreaty = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
+  pTreaty->raw_ApplySkin(pForm, NULL);
+  pMessages->put_Pressed(VARIANT_FALSE);
+  pTreaty->put_Pressed(VARIANT_FALSE);
   m_pcRoster->ShowWindow(SW_SHOW);
   m_pcTreaty->ShowWindow(SW_HIDE);
   m_pcMessages->ShowWindow(SW_HIDE);
@@ -230,12 +231,13 @@ void CSquadsDlg::OnRosters() {
 // FUNCTION: AOA_2_8_0 0x405A90
 void CSquadsDlg::OnDiplomacy() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-  ISkinButtonPtr pFirst = GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
-  pFirst->raw_ApplySkin(pForm, NULL);
-  ISkinButtonPtr pSecond = GetDlgItem(IDC_ROSTERS)->GetControlUnknown();
-  pSecond->raw_ApplySkin(pForm, NULL);
-  pFirst->put_Pressed(0);
-  pSecond->put_Pressed(0);
+  ISkinButtonPtr pMessages =
+      GetDlgItem(IDC_SQUAD_MESSAGES)->GetControlUnknown();
+  pMessages->raw_ApplySkin(pForm, NULL);
+  ISkinButtonPtr pRoster = GetDlgItem(IDC_ROSTERS)->GetControlUnknown();
+  pRoster->raw_ApplySkin(pForm, NULL);
+  pMessages->put_Pressed(VARIANT_FALSE);
+  pRoster->put_Pressed(VARIANT_FALSE);
   m_pcRoster->ShowWindow(SW_HIDE);
   m_pcTreaty->ShowWindow(SW_SHOW);
   m_pcMessages->ShowWindow(SW_HIDE);
@@ -244,12 +246,12 @@ void CSquadsDlg::OnDiplomacy() {
 // FUNCTION: AOA_2_8_0 0x405C60
 void CSquadsDlg::OnMessages() {
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
-  ISkinButtonPtr pFirst = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
-  pFirst->raw_ApplySkin(pForm, NULL);
-  ISkinButtonPtr pSecond = GetDlgItem(IDC_ROSTERS)->GetControlUnknown();
-  pSecond->raw_ApplySkin(pForm, NULL);
-  pFirst->put_Pressed(0);
-  pSecond->put_Pressed(0);
+  ISkinButtonPtr pTreaty = GetDlgItem(IDC_DIPLOMACY)->GetControlUnknown();
+  pTreaty->raw_ApplySkin(pForm, NULL);
+  ISkinButtonPtr pRoster = GetDlgItem(IDC_ROSTERS)->GetControlUnknown();
+  pRoster->raw_ApplySkin(pForm, NULL);
+  pTreaty->put_Pressed(VARIANT_FALSE);
+  pRoster->put_Pressed(VARIANT_FALSE);
   m_pcRoster->ShowWindow(SW_HIDE);
   m_pcTreaty->ShowWindow(SW_HIDE);
   m_pcMessages->ShowWindow(SW_SHOW);

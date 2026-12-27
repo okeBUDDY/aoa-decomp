@@ -23,13 +23,13 @@ compile.sh compiles a candidate with VC6 (tools/perm_compile.py) and target.o
 holds the original bytes; both are normalised by tools/perm_norm.py and
 wrapped as ELF i386 objects so the permuter's x86 objdump scorer can read them.
 """
-import sys, os, re, base64, subprocess
+import sys, os, re, base64, shutil, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import check
 import perm_norm
 
-PERMUTER = (os.environ.get('PERMUTER') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'ext', 'decomp-permuter'))
+PERMUTER = os.environ.get('PERMUTER') or os.path.join(os.path.dirname(ROOT), 'ext', 'decomp-permuter')
 
 def b64(text):
     # process_pragmas adds a newline after the decoded text
@@ -259,10 +259,11 @@ def main():
     open(os.path.join(outdir, 'function.txt'), 'w').write(fname + '\n')
 
     rel = os.path.relpath(src, ROOT)
+    cl = os.path.dirname(shutil.which('cl') or sys.exit('cl is not in PATH, see README "Setup"'))
     with open(os.path.join(outdir, 'compile.sh'), 'w') as f:
         f.write('#!/bin/bash\n# usage: compile.sh in.c -o out.o\n'
-                'export PATH=$HOME/vc6/vc6sp4/bin:$PATH\n'
-                'exec python3 %s "$1" "$3" %s %s\n' % (os.path.join(ROOT, 'tools', 'perm_compile.py'), rel, symbol))
+                'export PATH=%s:$PATH\n'
+                'exec python3 %s "$1" "$3" %s %s\n' % (cl, os.path.join(ROOT, 'tools', 'perm_compile.py'), rel, symbol))
     os.chmod(os.path.join(outdir, 'compile.sh'), 0o755)
     open(os.path.join(outdir, 'settings.toml'), 'w').write('func_name = "%s"\ncompiler_type = "base"\n%s' % (fname, WEIGHTS))
     perm_norm.write_target(addr, os.path.join(outdir, 'target.o'))

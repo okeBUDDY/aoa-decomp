@@ -5,6 +5,10 @@
 
 #include "KeyNotify.hpp"
 
+// What the joystick does (g_iJoyMode)
+#define JOYMODE_TURN 0  // turns the ship
+#define JOYMODE_SKEW 1  // moves it aside, while ACTION_JOYSTICK_SKEW is held
+
 // VTABLE: AOA_2_8_0 0x5953FC
 class CInputProc : public IKeyNotify {
  public:

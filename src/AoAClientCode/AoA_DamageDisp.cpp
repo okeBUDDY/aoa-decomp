@@ -1,6 +1,6 @@
 // AoAClientCode\AoA_DamageDisp.cpp: the window that lists what is left of the
 // systems of a ship.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include <math.h>
 #include "LifeLinker.hpp"
 #include "WinTypes.hpp"
@@ -14,7 +14,7 @@
 #include "DxImageMgr.hpp"
 #include "GameWndMgr.hpp"
 #pragma hdrstop
-#line 75 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
+#line 73 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
 
 // Below these parts of its strength a system is shown in red or yellow
 #define LEVEL_BAD 0.3
@@ -23,29 +23,29 @@
 #define AUTO_REPAIR_PERCENT 20  // of the highest value, at the start
 
 // DmgDisp.tga, the picture of the window, cut into its corners
-#define PIC_LEFT_WIDTH 150
+#define DAMAGE_PIC_LEFT_WIDTH 150
 #define PIC_LEFT_TOP_HEIGHT 12
 #define PIC_RIGHT_TOP_HEIGHT 23
-#define PIC_BOTTOM_HEIGHT 18
+#define DAMAGE_PIC_BOTTOM_HEIGHT 18
 // the rows and columns of the corners that the edges between them repeat
-#define EDGE_TOP_START 2
+#define DAMAGE_EDGE_TOP_START 2
 #define EDGE_TOP_END 7
 #define EDGE_LEFT_START 11
 #define EDGE_LEFT_END 16
-#define EDGE_RIGHT_WIDTH 9
+#define DAMAGE_EDGE_RIGHT_WIDTH 9
 
 // the places in it
 #define GROUND_ORIGIN 13, 6
-#define GROUND_SIZE 154, 87
-#define TITLE_ORIGIN 32, 45  // the title of the window with the focus
-#define TITLE_SIZE 84, 12
-#define TITLE_POS 17, 0
+#define DAMAGE_GROUND_SIZE 154, 87
+#define DAMAGE_TITLE_ORIGIN 32, 45  // the title of the window with the focus
+#define DAMAGE_TITLE_SIZE 84, 12
+#define DAMAGE_TITLE_POS 17, 0
 #define TABLE_ORIGIN 16, 12
-#define TABLE_SIZE 149, 78
-#define SCROLL_ORIGIN 168, 19
-#define SCROLL_SIZE 5, 73
-#define DETAILS_ORIGIN 40, 57
-#define DETAILS_SIZE 123, 17
+#define DAMAGE_TABLE_SIZE 149, 78
+#define DAMAGE_SCROLL_ORIGIN 168, 19
+#define DAMAGE_SCROLL_SIZE 5, 73
+#define DAMAGE_DETAILS_ORIGIN 40, 57
+#define DAMAGE_DETAILS_SIZE 123, 17
 #define DETAILS_POS 24, 90
 #define SIDE_ORIGIN 0, 14
 #define SIDE_SIZE 16, 73
@@ -53,8 +53,9 @@
 #define BTN_SIZE 16, 16
 #define BAR_ORIGIN 105, 21
 #define BAR_SIZE 36, 10
-#define MARK_HEIGHT 10  // the other picture of a mark lies below the first
-#define MARK_SIZE 9, MARK_HEIGHT
+// the other picture of a mark lies below the first
+#define DAMAGE_MARK_HEIGHT 10
+#define MARK_SIZE 9, DAMAGE_MARK_HEIGHT
 #define REPAIR_MARK_ORIGIN 79, 21
 #define AUTO_MARK_ORIGIN 94, 21
 #define ACTIVE_MARK_ORIGIN 145, 21
@@ -74,7 +75,7 @@
 #define GROUND_TOP_SHORTER 2
 
 #define DISP_FONT CStr("Verdana"), 8, 5
-#define SMALL_FONT CStr("Small Fonts"), 6, 0
+#define DAMAGE_SMALL_FONT CStr("Small Fonts"), 6, 0
 #define TABLE_PADDING 2, 0
 #define START_COLS_WIDTH 50
 #define SYSTEM_COL_MIN 65
@@ -88,14 +89,14 @@
 #define LARGEST_SIZE 512, 512  // for the window's surface
 #define DETAIL_BTNS 4u
 #define DAMAGE_TEXT_LEN 30u
-#define VALUE_TEXT_LEN 32u
+#define DAMAGE_VALUE_TEXT_LEN 32u
 
-#define GROUND_COLOR 0x18, 0x1B, 0x26
+#define DAMAGE_GROUND_COLOR 0x18, 0x1B, 0x26
 #define TABLE_BACK_COLOR 10, 10, 10
 #define AUTO_MARK_COLOR 0x79, 0xC7, 0x77
 #define THUMB_HOVER_COLOR 0xF3, 0xEC, 0x30
 #define THUMB_DOWN_COLOR 0xFF, 0x00, 0x00
-#define FRAME_COLOR 0x97, 0x8F, 0x4D
+#define DAMAGE_FRAME_COLOR 0x97, 0x8F, 0x4D
 #define BAD_COLOR 0xAA, 0x24, 0x3C
 #define LOW_COLOR 0xA5, 0xA5, 0x50
 #define GOOD_COLOR 0x32, 0x79, 0x32
@@ -116,7 +117,7 @@ CDamageDisp::CDamageDisp() {
   SetFont(DISP_FONT);
   AddChild(&m_cTable, false);
   ClearBackColor();
-  m_sGroundColor.m_sColor.SetRGB(GROUND_COLOR);
+  m_sGroundColor.m_sColor.SetRGB(DAMAGE_GROUND_COLOR);
   m_cTable.SetText("DamageTable");
   m_cTable.SetBackColor(SGfxColor(TABLE_BACK_COLOR));
   m_cTable.HideHeader();
@@ -187,14 +188,14 @@ CDamageDisp::CDamageDisp() {
       rcTable.AddColumn("Status", GetFont()->m_iWidth * STATUS_COL_CHARS);
   m_cBtns.m_pacList[ceBtnStatus].SetTag(psColumn->lColumn);
 
-  m_cSmallFont.Create(SMALL_FONT);
+  m_cSmallFont.Create(DAMAGE_SMALL_FONT);
   m_cSmallFont.m_iSpacing = 1;
   m_cSmallFont.UseColor();
   m_cColors.SetSize(DAMAGEDISP_COLORS);
   m_cColors[DAMAGEDISP_AUTO_MARK].m_sColor.SetRGB(AUTO_MARK_COLOR);
   m_cColors[DAMAGEDISP_THUMB_HOVER].m_sColor.SetRGB(THUMB_HOVER_COLOR);
   m_cColors[DAMAGEDISP_THUMB_DOWN].m_sColor.SetRGB(THUMB_DOWN_COLOR);
-  m_cColors[DAMAGEDISP_FRAME].m_sColor.SetRGB(FRAME_COLOR);
+  m_cColors[DAMAGEDISP_FRAME].m_sColor.SetRGB(DAMAGE_FRAME_COLOR);
 }
 
 // FUNCTION: AOA_2_8_0 0x40BC90
@@ -211,7 +212,8 @@ void CDamageDisp::SetObject(CSceneObj* pcObj) {
   for (CPtrDNode<CShipSystem>* pcNode = pcObj->m_cSystems.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
     CShipSystem* pcSystem = pcNode->GetItem();
-    if (pcSystem->IsGunSystem() && ((CGunSystemData*)pcSystem)->m_iGrade == 0)
+    if (pcSystem->IsGunSystem() &&
+        ((CGunSystemData*)pcSystem)->m_iGrade == GUNGRADE_NONE)
       continue;
     switch (pcSystem->m_iType) {
       case ceSystemShield:
@@ -401,23 +403,23 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine) {
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = pcImageMgr->GetSurface(
-      pcImageMgr->LoadPicture("DmgDisp.tga", 0, 1, 0), NULL);
+      pcImageMgr->LoadPicture("DmgDisp.tga", false, true, false), NULL);
 #line 524
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
 
   m_rcGround.SetOrigin(GROUND_ORIGIN);
-  m_rcGround.SetSize(GROUND_SIZE);
-  m_rcTitle.SetOrigin(TITLE_ORIGIN);
-  m_rcTitle.SetSize(TITLE_SIZE);
-  SetPoint(m_ptTitle, TITLE_POS);
+  m_rcGround.SetSize(DAMAGE_GROUND_SIZE);
+  m_rcTitle.SetOrigin(DAMAGE_TITLE_ORIGIN);
+  m_rcTitle.SetSize(DAMAGE_TITLE_SIZE);
+  SetPoint(m_ptTitle, DAMAGE_TITLE_POS);
   m_rcTable.SetOrigin(TABLE_ORIGIN);
-  m_rcTable.SetSize(TABLE_SIZE);
-  m_rcScroll.SetOrigin(SCROLL_ORIGIN);
-  m_rcScroll.SetSize(SCROLL_SIZE);
-  m_rcDetails.SetOrigin(DETAILS_ORIGIN);
-  m_rcDetails.SetSize(DETAILS_SIZE);
+  m_rcTable.SetSize(DAMAGE_TABLE_SIZE);
+  m_rcScroll.SetOrigin(DAMAGE_SCROLL_ORIGIN);
+  m_rcScroll.SetSize(DAMAGE_SCROLL_SIZE);
+  m_rcDetails.SetOrigin(DAMAGE_DETAILS_ORIGIN);
+  m_rcDetails.SetSize(DAMAGE_DETAILS_SIZE);
   m_rcSide.SetOrigin(SIDE_ORIGIN);
   m_rcSide.SetSize(SIDE_SIZE);
   m_rcBar.SetOrigin(BAR_ORIGIN);
@@ -425,15 +427,15 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine) {
   m_rcRepairOff.SetOrigin(REPAIR_MARK_ORIGIN);
   m_rcRepairOff.SetSize(MARK_SIZE);
   m_rcRepairOn = m_rcRepairOff;
-  m_rcRepairOn.Offset(0, MARK_HEIGHT);
+  m_rcRepairOn.Offset(0, DAMAGE_MARK_HEIGHT);
   m_rcAutoOff.SetOrigin(AUTO_MARK_ORIGIN);
   m_rcAutoOff.SetSize(MARK_SIZE);
   m_rcAutoOn = m_rcAutoOff;
-  m_rcAutoOn.Offset(0, MARK_HEIGHT);
+  m_rcAutoOn.Offset(0, DAMAGE_MARK_HEIGHT);
   m_rcActiveOn.SetOrigin(ACTIVE_MARK_ORIGIN);
   m_rcActiveOn.SetSize(MARK_SIZE);
   m_rcActiveOff = m_rcActiveOn;
-  m_rcActiveOff.Offset(0, MARK_HEIGHT);
+  m_rcActiveOff.Offset(0, DAMAGE_MARK_HEIGHT);
   SetPoint(m_ptDetails, DETAILS_POS);
   SetExtent(m_sBtnSize, BTN_SIZE);
   m_rcCurrentSlider.SetOrigin(CURRENT_SLIDER_ORIGIN);
@@ -441,17 +443,17 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine) {
   m_cTable.SetRect(&m_rcTable);
 
   m_rcTopLeft.SetOrigin(0, 0);
-  m_rcTopLeft.SetSize(PIC_LEFT_WIDTH, PIC_LEFT_TOP_HEIGHT);
+  m_rcTopLeft.SetSize(DAMAGE_PIC_LEFT_WIDTH, PIC_LEFT_TOP_HEIGHT);
   m_rcTopRight.SetOrigin(m_rcTopLeft.right + 1, 0);
   m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(),
                        PIC_RIGHT_TOP_HEIGHT);
-  m_rcBottomLeft.SetOrigin(0,
-                           m_pcImgFrame->GetSurfHeight() - PIC_BOTTOM_HEIGHT);
-  m_rcBottomLeft.SetSize(PIC_LEFT_WIDTH, PIC_BOTTOM_HEIGHT);
+  m_rcBottomLeft.SetOrigin(
+      0, m_pcImgFrame->GetSurfHeight() - DAMAGE_PIC_BOTTOM_HEIGHT);
+  m_rcBottomLeft.SetSize(DAMAGE_PIC_LEFT_WIDTH, DAMAGE_PIC_BOTTOM_HEIGHT);
   m_rcBottomRight.SetOrigin(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
   SRect& rrcCorner = m_rcBottomRight;
   rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(),
-                    PIC_BOTTOM_HEIGHT);
+                    DAMAGE_PIC_BOTTOM_HEIGHT);
 
   SRect rc;
   rc.SetOrigin(SIDE_BTNS_ORIGIN);
@@ -532,31 +534,31 @@ void CDamageDisp::AdjustWindowSize(bool bAutoVertical) {
 
 // FUNCTION: AOA_2_8_0 0x40D290
 // ?SetSize@CDamageDisp@@UAE_NHH_N@Z
-bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
-  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bForce);
   if (!bSized) return bSized;
-  int iX = m_rcWin.GetWidth() - iOldWidth;
-  int iY = m_rcWin.GetHeight() - iOldHeight;
-  if (m_bReady && (iX != 0 || iY != 0)) {
-    m_ptDetails.Offset(0, iY);
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcTable.right += iX;
-    m_rcTable.bottom += iY;
-    m_rcCurrentSlider.Offset(0, iY);
-    m_rcAutoSlider.Offset(0, iY);
-    m_rcScroll.Offset(iX, 0);
-    m_rcScroll.bottom += iY;
+  int iWider = m_rcWin.GetWidth() - iOldWidth;
+  int iTaller = m_rcWin.GetHeight() - iOldHeight;
+  if (m_bReady && (iWider != 0 || iTaller != 0)) {
+    m_ptDetails.Offset(0, iTaller);
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcTable.right += iWider;
+    m_rcTable.bottom += iTaller;
+    m_rcCurrentSlider.Offset(0, iTaller);
+    m_rcAutoSlider.Offset(0, iTaller);
+    m_rcScroll.Offset(iWider, 0);
+    m_rcScroll.bottom += iTaller;
     m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
     m_cTable.m_cSlider.SetRect(&m_rcScroll);
     m_cTable.SetColumnWidth(ceSystem,
                             m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
     for (unsigned int i = 0u; i < m_cDetailBtns.GetCount(); i++)
-      m_cDetailBtns[i].MoveTo(0, iY, true);
-    m_cSliders[ceAutoPoint].MoveTo(0, iY, true);
-    m_cSliders[ceCurrentPoint].MoveTo(0, iY, true);
+      m_cDetailBtns[i].MoveBy(0, iTaller, true);
+    m_cSliders[ceAutoPoint].MoveBy(0, iTaller, true);
+    m_cSliders[ceCurrentPoint].MoveBy(0, iTaller, true);
   }
   return true;
 }
@@ -599,7 +601,7 @@ bool CDamageDisp::DrawBackground() {
   pcSurface->FillArea(0);
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-    pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+    pcSurface->FillRGBA(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
     pcSurface->DrawHLine(m_rcGround.left + GROUND_TOP_INDENT, GROUND_TOP_ROW,
                          m_rcGround.GetRange() - GROUND_TOP_SHORTER,
                          m_sGroundColor.m_dwPacked);
@@ -622,7 +624,7 @@ bool CDamageDisp::DrawBackground() {
   int iPos, iLen;
   iLen = iRight - m_rcTopLeft.right - 1;
   iPos = m_rcTopLeft.right + 1;
-  for (i = EDGE_TOP_START; i < EDGE_TOP_END; i++)
+  for (i = DAMAGE_EDGE_TOP_START; i < EDGE_TOP_END; i++)
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   {
     int iEnd = m_rcBottomLeft.GetHeight() + iBottom;
@@ -641,7 +643,7 @@ bool CDamageDisp::DrawBackground() {
     iPos = m_rcTopRight.bottom + 1;
     int iEnd = m_rcFrame.right;
     iLen = iBottom - iPos;
-    for (i = iEnd - EDGE_RIGHT_WIDTH; i <= iEnd; i++)
+    for (i = iEnd - DAMAGE_EDGE_RIGHT_WIDTH; i <= iEnd; i++)
       pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   }
 
@@ -655,7 +657,7 @@ bool CDamageDisp::DrawBackground() {
 void CDamageDisp::DrawDetails(bool bAutoMark) {
   CDxSurface* pcSurface = m_pcSurface;
   m_pcImgFrame->Blit(pcSurface, &m_ptDetails, &m_rcDetails);
-  pcSurface->BlendRect(&m_rcCurrentSlider, SLIDER_GROUND_COLOR);
+  pcSurface->FillRGBA(&m_rcCurrentSlider, SLIDER_GROUND_COLOR);
   int iWidth = m_rcCurrentSlider.GetWidth();
   pcSurface->DrawHLineRGBA(m_rcCurrentSlider.left, m_rcCurrentSlider.top,
                            iWidth, SLIDER_EDGE_COLOR);
@@ -688,7 +690,7 @@ void CDamageDisp::DrawDetails(bool bAutoMark) {
   CGdiText cFont;
   cFont.m_hDC = hDC;
   cFont.SetFont(&m_cSmallFont);
-  CStr cText(VALUE_TEXT_LEN);
+  CStr cText(DAMAGE_VALUE_TEXT_LEN);
   int iValue = m_cSliders[ceCurrentPoint].m_iPos;
   cText.Format("%d", iValue);
   RECT rcText;

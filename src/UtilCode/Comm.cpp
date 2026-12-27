@@ -10,6 +10,8 @@
 #include "LogFile.hpp"
 #include "SockAddr.hpp"
 
+#define CIPHER_KEY_SIZE 256  // read from scrty.bin
+
 #define DUMP_LINE_LEN 100
 #define DUMP_LINE_BYTES 20
 
@@ -62,31 +64,33 @@ void CSockAddr::Set(unsigned long ulAddr, unsigned short usPort) {
   if (usPort != 0u) m_cAddr.sin_port = htons(usPort);
 }
 
+// Starts Winsock and reads the key for the packets from scrty.bin. Without the
+// file nothing can be sent.
 // FUNCTION: AOA_2_8_0 0x56BCE0
 CComm::CComm() {
   WSADATA cWsaData;
-  BYTE abKey[256];
+  BYTE abKey[CIPHER_KEY_SIZE];
 
   m_bStarted = false;
   m_ulLocalAddr = 0u;
   m_acLocalHost[0] = '\0';
   m_bUnused = false;
-  m_pCompress = NULL;
-  m_pCipher = NULL;
+  m_pcCompress = NULL;
+  m_pcCipher = NULL;
   m_pbUnusedByte = NULL;
 
   int iResult = WSAStartup(MAKEWORD(1, 1), &cWsaData);
   if (iResult != 0) return;
 
-  m_pCompress = new CCompress;
+  m_pcCompress = new CCompress;
   m_pbUnusedByte = new BYTE;
-  m_pCipher = new CCipher(NULL);
+  m_pcCipher = new CCipher(NULL);
 
   FILE* pFile = fopen("scrty.bin", "rb");
   if (pFile == NULL) return;
   fread(abKey, sizeof(abKey), 1u, pFile);
   fclose(pFile);
-  m_pCipher->Init(abKey);
+  m_pcCipher->Init(abKey);
   memset(abKey, 0, sizeof(abKey));
 
   sprintf(m_acLocalHost, "127.0.0.1");
@@ -97,11 +101,12 @@ CComm::CComm() {
 // FUNCTION: AOA_2_8_0 0x56BEB0
 CComm::~CComm() {
   WSACleanup();
-  if (m_pCompress != NULL) delete m_pCompress;
+  if (m_pcCompress != NULL) delete m_pcCompress;
   if (m_pbUnusedByte != NULL) delete m_pbUnusedByte;
-  if (m_pCipher != NULL) delete m_pCipher;
+  if (m_pcCipher != NULL) delete m_pcCipher;
 }
 
+// Writes a packet to the log in hex.
 // FUNCTION: AOA_2_8_0 0x56BF00
 void CComm::DumpPacket(CSockAddr* pcPacket) {
   char szLine[DUMP_LINE_LEN] = {0, 0};
@@ -125,6 +130,8 @@ void CComm::DumpPacket(CSockAddr* pcPacket) {
   if (szLine[0]) g_cLog.Printf(szLine);
 }
 
+// Adds the trailer, packs, encrypts and sends. This spoils the packet, so
+// bKeepBody puts back what was in it, for sending it again.
 // FUNCTION: AOA_2_8_0 0x56C030
 void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody) {
   if (!m_bStarted || pcPacket == NULL || pcPacket->m_bNoSend) return;
@@ -148,9 +155,9 @@ void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody) {
   *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize] =
       pcPacket->m_cTrailer;
   pcPacket->m_uSize += sizeof(SPacketTrailer);
-  m_pCompress->CompressInPlace(pcPacket->m_abData, &pcPacket->m_uSize, false,
-                               false, true);
-  m_pCipher->Encrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+  m_pcCompress->CompressInPlace(pcPacket->m_abData, &pcPacket->m_uSize, false,
+                                false, true);
+  m_pcCipher->Encrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
   m_uLastSentSize = pcPacket->m_uSize;
   sendto(s, (const char*)pcPacket->m_abData, pcPacket->m_uSize, 0,
          (sockaddr*)&pcPacket->m_cAddr, sizeof(sockaddr_in));
@@ -171,9 +178,9 @@ bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket) {
   if (pcPacket->m_uSize == SOCKET_ERROR) return false;
 
   m_uLastRecvSize = pcPacket->m_uSize;
-  m_pCipher->Decrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
-  m_pCompress->Decompress(pcPacket->m_abData, &pcPacket->m_uSize,
-                          PACKET_MAX_DATA);
+  m_pcCipher->Decrypt(pcPacket->m_abData, pcPacket->m_uSize, 0);
+  m_pcCompress->Decompress(pcPacket->m_abData, &pcPacket->m_uSize,
+                           PACKET_MAX_DATA);
   pcPacket->m_uSize -= sizeof(SPacketTrailer);
   pcPacket->m_cTrailer =
       *(SPacketTrailer*)&pcPacket->m_abData[pcPacket->m_uSize];

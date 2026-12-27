@@ -1,9 +1,10 @@
 // Outerchange request/reply handler (COCHdlr). The obj sits between
 // OCHangerDlg.cpp and OCNameSearch.cpp.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "OCHdlr.hpp"
 
 // FUNCTION: AOA_2_8_0 0x4747E0
@@ -219,7 +220,7 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
     m_cListeners.m_pacList[i]->OnReply();
     switch (iType) {
       case OC_BUY:
-        if (!psReply->m_bOk) {
+        if (!psReply->m_bFailed) {
           m_cListeners.m_pacList[i]->OnReply();
           m_cListeners.m_pacList[i]->OnChanged();
         } else {
@@ -228,7 +229,7 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
         }
         break;
       case OC_SELL:
-        if (!psReply->m_bOk) {
+        if (!psReply->m_bFailed) {
           m_cListeners.m_pacList[i]->OnReply();
           m_cListeners.m_pacList[i]->OnChanged();
         } else {
@@ -237,7 +238,7 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
         }
         break;
       case OC_TRANSFER:
-        if (!psReply->m_bOk)
+        if (!psReply->m_bFailed)
           m_cListeners.m_pacList[i]->OnReply();
         else {
           m_cListeners.m_pacList[i]->OnReply();
@@ -245,9 +246,9 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize,
         }
         break;
       case OC_SAVE_CONFIG:
-        if (!psReply->m_bOk) {
+        if (!psReply->m_bFailed) {
           m_cListeners.m_pacList[i]->OnReply();
-          m_cListeners.m_pacList[i]->OnConfigSaved(psReply->m_dwError);
+          m_cListeners.m_pacList[i]->OnConfigSaved(psReply->m_dwConfig);
         } else {
           m_cListeners.m_pacList[i]->OnReply();
           m_cListeners.m_pacList[i]->OnError(psReply);

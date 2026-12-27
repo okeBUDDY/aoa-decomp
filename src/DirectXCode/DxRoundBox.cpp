@@ -9,8 +9,10 @@
 #define BORDERS_PER_AXIS 8u
 // points of an edge that a row inside a face doesn't have
 #define FACE_ROW_LOSS 4u
-#define EDGE_ENDS 2u    // the corners, which an edge shares with others
-#define BORDER_ROWS 3u  // rows of points along each corner's three borders
+#define BORDERS 24u         // of all faces
+#define CORNER_INDICES 18u  // of six triangles
+#define EDGE_ENDS 2u        // the corners, which an edge shares with others
+#define BORDER_ROWS 3u      // rows of points along each corner's three borders
 
 // FUNCTION: AOA_2_8_0 0x51E230
 // ??0CDxRoundBox@@QAE@XZ
@@ -251,6 +253,7 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
     vPos.z = vPos.z + pvStep->z;
   }
 
+  // all of it around the center
   pdwVertex = m_cDataArray.m_pacList;
   for (i = 0u; i < GetVertexCount(); i++) {
     CVector* pvPos = (CVector*)pdwVertex;
@@ -261,9 +264,13 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
     pdwVertex += uStride;
   }
 
+  // the triangles between each edge and the borders at both sides of it
   WORD wCount = m_wPoints - FACE_ROW_LOSS;
-  // six for each step along the 24 borders and 18 for each face corner
-  WORD* pwIndex = AddIndices((wCount * 9u + 27u) * 16u, false);
+  // two triangles for each step along a border; the room for the corners of
+  // the faces stays empty
+  WORD* pwIndex = AddIndices(
+      wCount * (BORDERS * INDICES_PER_RECT) + FACE_CORNERS * CORNER_INDICES,
+      false);
   AddEdge(pwIndex, GetFaceStart(BORDER_ZL_YL), GetEdgeStart(EDGE_X_LL) + 1u,
           wCount);
   AddEdge(pwIndex, GetEdgeStart(EDGE_X_HL) + 1u, GetFaceStart(BORDER_ZL_YH),
@@ -312,6 +319,7 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints) {
           wCount);
   AddEdge(pwIndex, GetEdgeStart(EDGE_Z_HL) + 1u, GetFaceStart(BORDER_YL_XH),
           wCount);
+  // and at each corner, for the three faces that meet there
   AddStrip(pwIndex, CORNER_LLL, m_wFirstFace + FACE_POINT_ZL_LLL,
            GetFaceStart(BORDER_ZL_XL), GetFaceStart(BORDER_ZL_YL),
            GetEdgeStart(EDGE_Y_LL) + 1u, GetEdgeStart(EDGE_Y_LL),

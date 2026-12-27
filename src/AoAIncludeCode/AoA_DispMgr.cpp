@@ -1,11 +1,12 @@
 // The disposition manager (original:
 // D:\dv\aoa\Src\AoAIncludeCode\AoA_DispMgr.cpp).
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+
+// the headers below need these first
+#include <fstream.h>  // a guess: a header of about this size stood here (docs/pch.md)
+#include "AoAAssert.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "AoAAssert.hpp"
-#include <fstream.h>  // a guess: a header of about this size stood here (docs/pch.md)
-// clang-format on
+
 #include "AoA_DispMgr.hpp"
 #include "DataStream.hpp"
 #include "DxSurface.hpp"
@@ -95,6 +96,7 @@ CDispMgr::CDispMgr() {
   SetName(DISP_USER3, '3', "User3");
   SetName(DISP_USER4, '4', "User4");
   SetName(DISP_USER5, '5', "User5");
+  // twice in the original too
   SetName(DISP_USER5, '5', "User5");
   SetName(DISP_NONE, 'X', "None");
 }
@@ -144,9 +146,9 @@ unsigned int CDispMgr::Find(char cKey) {
   return DISP_NONE;
 }
 
-// The lines of kinds 1 and 4 are placed by their end and their length: with
-// plain iX - 1 and iX - 2 VC6 keeps those values for the pixels, where the exe
-// works them out again.
+// The lines of the ship and the drone are placed by their end and their length:
+// with plain iX - 1 and iX - 2 VC6 keeps those values for the pixels, where the
+// exe works them out again.
 // FUNCTION: AOA_2_8_0 0x49BD40
 // ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
 // A picture drawn pixel by pixel: the numbers are places in it.
@@ -181,7 +183,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
       pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
       break;
-    case BLIP_WEDGE:  // a wedge
+    case BLIP_WEDGE:
       pcSurface->DrawHLine(iX - 2, iY - 1, 5, dwColor);
       pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
       pcSurface->DrawPixel(iX, iY + 1, dwColor);
@@ -196,7 +198,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX, iY - 2, dwColor);
       pcSurface->DrawPixel(iX, iY + 2, dwColor);
       break;
-    case BLIP_X:  // an X
+    case BLIP_X:
       pcSurface->DrawPixel(iX - 2, iY - 2, dwColor);
       pcSurface->DrawPixel(iX + 2, iY - 2, dwColor);
       pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
@@ -207,7 +209,7 @@ void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
       pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
       pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
       break;
-    case BLIP_CROSS:  // a cross
+    case BLIP_CROSS:
       pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
       pcSurface->DrawHLine(iX - 2, iY, 5, dwColor);
       break;

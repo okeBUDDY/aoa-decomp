@@ -9,21 +9,22 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define COUNTER_STEP 10u
+#define MESHES_PER_FRAME 10u   // the others wait for their turn
 #define DEFAULT_MIN_SIZE 5.0f  // pixels
 #define DEFAULT_MAX_SIZE 4096.0f
 #define FULL_RANGE_SIZE 4000.0f  // a mesh for all sizes is shown at once
 #define MIN_VIEW_DIST 0.001f
-#define MIN_MESH_ANGLE_SIZE 10.0f  // pixels, smaller ones count as points
-#define ALWAYS_SHOWN_DIST 250.0f   // from the mesh's edge
-#define SORT_AGAIN_COS 0.7071f     // 45 degrees
+#define MAX_POINT_SIZE 10.0f      // pixels; up to this it counts as a point
+#define ALWAYS_SHOWN_DIST 250.0f  // from the mesh's edge
+#define LEAST_VIEW_COS 0.5f       // 60 degrees
+#define SORT_AGAIN_COS 0.7071f    // 45 degrees
 
 // SYNTHETIC: AOA_2_8_0 0x524630
 // $E
 // SYNTHETIC: AOA_2_8_0 0x524650
 // $E
 // GLOBAL: AOA_2_8_0 0x6077D0
-CUpdateCounter CDxDynamicMesh::s_cCounter(COUNTER_STEP);
+CUpdateCounter CDxDynamicMesh::s_cCounter(MESHES_PER_FRAME);
 
 // FUNCTION: AOA_2_8_0 0x524670
 // ??0CDxDynamicMesh@@QAE@XZ
@@ -182,6 +183,7 @@ static inline float GetSpaceDiagonal(float fX, float fY, float fZ) {
   return (float)sqrt(fSq);
 }
 
+// moves all points of a list the same way
 static inline void MovePoints(CVector* pvPoints, unsigned int uCount,
                               const D3DVECTOR& rvMove) {
   for (unsigned int i = 0u; i < uCount; i++) {
@@ -213,11 +215,13 @@ void CDxDynamicMesh::UpdateVertices() {
       vScale.Set(1.0f, 1.0f, 1.0f);
       break;
   }
+  // its radius in that size
   float fX = (m_cBox.m_vMax.x - m_cBox.m_vMin.x + 1.0f) * vScale.x;
   float fY = (m_cBox.m_vMax.y - m_cBox.m_vMin.y + 1.0f) * vScale.y;
   float fZ = (m_cBox.m_vMax.z - m_cBox.m_vMin.z + 1.0f) * vScale.z;
   m_fRadius = GetSpaceDiagonal(fX, fY, fZ);
 
+  // scale each vertex, turn it and move it to its place
   float* pfTo = (float*)m_cVertices.GetList();
   for (unsigned int i = 0u; i < m_cLODList.GetCount(); i++) {
     SLOD* psLOD = &m_cLODList[i];
@@ -248,6 +252,7 @@ void CDxDynamicMesh::UpdateVertices() {
     }
   }
 
+  // the same for the centers of the triangles
   if (m_bSorted) {
     unsigned int uCount = m_cCenters.GetCount();
     m_cFrame.RotateAll(m_cCenters.GetList(), uCount);
@@ -288,6 +293,7 @@ void CDxDynamicMesh::Rebuild() {
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   if (!s_cCounter.IsTurn(m_cUser.get(), psView->m_dwTime)) return;
 
+  // how far away it is and in which direction
   CVector vPos = (const CVector&)m_cFrame.m_vPos;
   if (pcFrame != NULL) pcFrame->TransformPos(&vPos);
   m_vDir.SetDiff(vPos, (const CVector&)psView->m_vPos);
@@ -299,6 +305,7 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_vDir /= m_fDist;
 
   m_bVisible = false;
+  // of its forms, the one for its size on the screen, if it is in sight
   unsigned int uCount = m_cLODList.GetCount();
   for (unsigned int i = 0u; i < uCount; i++) {
     SLOD* psLOD = &m_cLODList[i];
@@ -309,8 +316,8 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
                   m_vDir.x * psView->m_cFrame.m_vDir.x) +
                  psView->m_cFrame.m_vDir.y * m_vDir.y;
     bool bInRange = fSize >= psLOD->m_fMinSize && fSize < psLOD->m_fMaxSize;
-    if (fCos > 0.5f) {
-      if (fSize > MIN_MESH_ANGLE_SIZE)
+    if (fCos > LEAST_VIEW_COS) {
+      if (fSize > MAX_POINT_SIZE)
         fCos =
             ((float)cos((float)acos(fCos) - (float)asin(m_fRadius / m_fDist)));
       if (fCos >= 0.0f && fCos >= psView->m_fMinCos &&
@@ -330,10 +337,12 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   }
   if (!m_bVisible) return;
 
+  // bring the vertices up to date
   if (m_bRebuild) Rebuild();
   if (m_bMoved) UpdateVertices();
   if (!m_bSorted) return;
 
+  // the order of the triangles, once the camera has moved around it far enough
   CVector vToCamera = (const CVector&)psView->m_vPos;
   if (pcFrame != NULL) {
     vToCamera -= (const CVector&)pcFrame->m_vPos;
@@ -416,8 +425,9 @@ CDxDynamicMeshMgr::~CDxDynamicMeshMgr() {
 
 // the picture of the dummy, or else of the mesh
 static inline DWORD LoadTexture(const char* pcName) {
-  return g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
+  return g_pcGfx->m_pcImageMgr->Load(pcName, false, false, false);
 }
+// the picture of a dummy or, if it has none, of a material
 static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy) {
   DWORD dwTexture = 0u;
   if (pcDummy != NULL && !pcDummy->m_cImage.IsEmpty())
@@ -483,6 +493,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh,
 CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
 #line 688
   AOA_ASSERT(pcGfxObj);
+  // the vertices to copy from, made only once for each object
   CStr cName;
   cName.Format("Dy%s", pcGfxObj->m_cName.Str());
   CDxObj* pcDxObj = g_pcGfx->GetObjMgr()->Find(cName);
@@ -496,6 +507,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
   }
 #line 709
   AOA_ASSERT(pcDxObj->GetMeshCount());
+  // its first mesh, with the texture and states of the dummy if there is one
   CDxMesh* pcDxMesh = pcDxObj->GetMesh(0);
   CGfxMesh* pcMesh =
       (CGfxMesh*)pcDxMesh->GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -513,6 +525,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy) {
               pcStageStates, SDxFVFLook::ceTSSCount, pcStates);
   pcNew->SetLODSizes(0u, pcMesh->m_fMinSize, pcMesh->m_fMaxSize);
 
+  // the other meshes are the same object in other sizes
   for (int i = 1; i < pcDxObj->GetMeshCount(); i++) {
     pcDxMesh = pcDxObj->GetMesh(i);
     pcMesh =
@@ -575,6 +588,7 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Get(unsigned int uId) {
 
 // CIndexList::Delete with the place by reference; as a member it changes four
 // functions of other files, which depend on the number of declarations
+// deletes the item of a slot and frees the slot
 template <class T>
 static inline void DeleteAt(CIndexList<T>& rcList, const unsigned int& uSlot) {
   if (rcList.IsUsed(uSlot)) {

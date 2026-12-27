@@ -1,4 +1,4 @@
-// Reads uncompressed true-colour Targa images (original:
+// Reads uncompressed true-color Targa images (original:
 // D:\dv\aoa\Src\GfxCode\TgaReader.cpp, 0x50E8C0-0x50ED22). m_bHdrOk, rszTgaBuf
 // and IsValidHeader are the original's names, from its assert texts.
 #ifndef TGAREADER_HPP
@@ -9,13 +9,13 @@ struct STgaHeader {
   unsigned char m_ucIdLength;      // +0x00
   unsigned char m_ucColorMapType;  // +0x01
   unsigned char m_ucImageType;     // +0x02 TGA_TRUECOLOR
-  unsigned short m_wMapFirst;      // +0x03
-  unsigned short m_wMapLength;     // +0x05
+  unsigned short m_usMapFirst;     // +0x03
+  unsigned short m_usMapLength;    // +0x05
   unsigned char m_ucMapBits;       // +0x07
-  unsigned short m_wOriginX;       // +0x08
-  unsigned short m_wOriginY;       // +0x0A
-  unsigned short m_wWidth;         // +0x0C
-  unsigned short m_wHeight;        // +0x0E
+  unsigned short m_usOriginX;      // +0x08
+  unsigned short m_usOriginY;      // +0x0A
+  unsigned short m_usWidth;        // +0x0C
+  unsigned short m_usHeight;       // +0x0E
   unsigned char m_ucBits;          // +0x10 per pixel
   unsigned char m_ucDescriptor;    // +0x11 TGA_TOP_DOWN ..
 };
@@ -58,8 +58,8 @@ class CTgaInfo {
     if (sHdr.m_ucImageType != TGA_TRUECOLOR) return 0;
     m_iBits = sHdr.m_ucBits;
     m_iDescriptor = sHdr.m_ucDescriptor;
-    m_iWidth = sHdr.m_wWidth;
-    m_iHeight = sHdr.m_wHeight;
+    m_iWidth = sHdr.m_usWidth;
+    m_iHeight = sHdr.m_usHeight;
     m_iBytes = m_iBits >> 3;
     m_iPitch = m_iWidth * m_iBytes;
     m_iSize = m_iPitch * m_iHeight;

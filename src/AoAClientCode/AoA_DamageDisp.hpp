@@ -38,8 +38,8 @@ struct SDamageState  // 0x14 bytes
   SGfxColor m_sColor;  // +0x0E
 };
 
-// The colours of the damage window (m_cColors)
-// below the slider, where repairs begin by themselves
+// The colors of the damage window (m_cColors); the first one is below the
+// slider, where repairs begin by themselves
 #define DAMAGEDISP_AUTO_MARK 0u
 #define DAMAGEDISP_THUMB_HOVER 1u  // its thumb under the mouse
 #define DAMAGEDISP_THUMB_DOWN 2u   // its thumb while it is dragged
@@ -71,7 +71,7 @@ class CDamageDisp : public CGfxWinBase,
   virtual ~CDamageDisp();         // 0x40BC90
   virtual bool DrawBackground();  // slot 4 0x40D510 draws the frame
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x40D290
+                       bool bForce);                 // slot 15 0x40D290
   virtual void ScrollUp();                           // slot 28 0x40D480
   virtual void ScrollDown();                         // slot 29 0x40D4B0
   virtual void ScrollToTop();                        // slot 30 0x40D4E0

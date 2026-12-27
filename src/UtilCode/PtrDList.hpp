@@ -230,8 +230,8 @@ class CPtrDataList {
     }
     return NULL;
   }
-  // add an item under a node ID; with m_bUniqueIDs set an existing node for the
-  // same ID is replaced
+  // add an item under a node ID; with m_bUniqueIDs set a node that
+  // holds pcItem already is returned, and one with the same ID replaced
   CNode* Add(D* pcItem, const unsigned long& rcID, bool bOwnsItem) {
 #line 382
     AOA_ASSERT(pcItem);
@@ -267,7 +267,7 @@ class CPtrDataList {
     pcNode->m_bOwnsItem = bOwnsItem;
     return m_pcLastNode;
   }
-  // Add, returning the item its node holds
+  // Add, returning the item that its node holds
   D* AddItem(D* pcItem, const unsigned long& rdwNodeID, bool bOwnsItem) {
     return Add(pcItem, rdwNodeID, bOwnsItem)->m_pcItem;
   }

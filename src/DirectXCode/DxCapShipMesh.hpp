@@ -47,9 +47,9 @@ class CDxCapShipMesh : public CDxObj {
     CGfxList m_cList;  // +0x0C
   };
 
-  CDxCapShipMesh();                    // 0x5210F0
-  virtual ~CDxCapShipMesh();           // 0x521240
-  virtual int GetKind() { return 1; }  // 0x521210
+  CDxCapShipMesh();                                 // 0x5210F0
+  virtual ~CDxCapShipMesh();                        // 0x521240
+  virtual int GetKind() { return DXOBJ_CAP_SHIP; }  // 0x521210
   virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
                     DWORD dwFlags);    // 0x522920
   virtual void OnFrame(DWORD dwView);  // 0x5214C0 a new frame

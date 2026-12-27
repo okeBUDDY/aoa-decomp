@@ -22,7 +22,7 @@ struct SFloatPair {
   float x, y;
 };
 
-// A colour in floats (named in the same assert text).
+// A color in floats (named in the same assert text).
 struct CRGB_f {
   float r, g, b;
 };

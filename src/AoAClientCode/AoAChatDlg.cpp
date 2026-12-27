@@ -1,11 +1,12 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAChatDlg.cpp"
 // The NOGFX_DIALOG chat window: D:\dv\aoa\src\AoAClientCode\AoAChatDlg.cpp.
 // It stands in for the game's own chat window when there are no graphics.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include <windowsx.h>
 #include "AOAStationDlg.h"
 #include "AoAAssert.hpp"
@@ -19,6 +20,10 @@
 #define IDC_CHAT_ACTIVATE 0x3F6  // check box: give the game window the focus
 #define IDC_CHAT_LINE 0x40F
 #define IDC_CHAT_MESSAGES 0x43B
+// the columns of the list
+#define CHATCOL_FROM 0
+#define CHATCOL_TYPE 1
+#define CHATCOL_MESSAGE 2
 #define FROM_COLUMN_WIDTH 75
 #define TYPE_COLUMN_WIDTH 40
 #define LIST_FRAME_WIDTH 8  // the columns leave that much free
@@ -63,14 +68,14 @@ void CAOAChatDlg::Open(HWND hParent) {
     sCol.pszText = "From";
     sCol.cx = FROM_COLUMN_WIDTH;
     iWidth -= sCol.cx;
-    ListView_InsertColumn(m_hListWnd, 0, &sCol);
+    ListView_InsertColumn(m_hListWnd, CHATCOL_FROM, &sCol);
     sCol.pszText = "Type";
     sCol.cx = TYPE_COLUMN_WIDTH;
     iWidth -= sCol.cx;
-    ListView_InsertColumn(m_hListWnd, 1, &sCol);
+    ListView_InsertColumn(m_hListWnd, CHATCOL_TYPE, &sCol);
     sCol.pszText = "Message";
     sCol.cx = iWidth - LIST_FRAME_WIDTH;
-    ListView_InsertColumn(m_hListWnd, 2, &sCol);
+    ListView_InsertColumn(m_hListWnd, CHATCOL_MESSAGE, &sCol);
     SendMessage(m_hWnd, WM_COMMAND, IDC_CHAT_ACTIVATE, 0);
   }
 }
@@ -84,18 +89,18 @@ void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = ListView_GetItemCount(m_hListWnd);
-    sItem.iSubItem = 0;
+    sItem.iSubItem = CHATCOL_FROM;
     CStr cText(pSender->m_cFrom);
     sItem.pszText = cText.m_pcStr;
     sItem.iItem = ListView_InsertItem(m_hListWnd, &sItem);
     ListView_EnsureVisible(m_hListWnd, sItem.iItem, FALSE);
     cText = pSender->m_cType;
     sItem.pszText = cText.m_pcStr;
-    sItem.iSubItem = 1;
+    sItem.iSubItem = CHATCOL_TYPE;
     ListView_SetItem(m_hListWnd, &sItem);
     cText = pcText;
     sItem.pszText = cText.m_pcStr;
-    sItem.iSubItem = 2;
+    sItem.iSubItem = CHATCOL_MESSAGE;
     ListView_SetItem(m_hListWnd, &sItem);
   }
 }

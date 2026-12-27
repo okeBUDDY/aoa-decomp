@@ -4,7 +4,7 @@
 
 #include "OCHdlr.hpp"
 
-// The tabs of the store
+// The places of the store's tabs
 #define STORETAB_SHIPS 0
 #define STORETAB_MISSILES 1
 #define STORETAB_PODS 2
@@ -13,7 +13,7 @@
 
 #define IDD_OC_STORE 0x92
 
-// The store's tabs, from 1.
+// What a tab shows, as its item data and ShowItem have it: its place + 1.
 enum {
   OC_TAB_SHIPS = 1,
   OC_TAB_MISSILES = 2,

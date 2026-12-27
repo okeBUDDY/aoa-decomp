@@ -78,11 +78,11 @@ class CAoATgtWin : public CGfxWinBase,
   CAoATgtWin();                   // 0x41A2F0
   virtual ~CAoATgtWin();          // slot 0 0x41A950 (0x41A930 deleting)
   virtual bool DrawBackground();  // slot 4 0x41B390
-  virtual bool ClearDirty();      // slot 5 0x41B5D0
+  virtual bool DrawContent();     // slot 5 0x41B5D0
   virtual void Write(CDataStream& rcStream);  // slot 8 0x41AB50
   virtual bool Read(CDataStream& rcStream);   // slot 9 0x41ACD0
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x41C3B0
+                       bool bForce);                 // slot 15 0x41C3B0
   virtual void OnChildHidden(CGfxWinBase* pcChild);  // slot 20 0x41B550
   virtual void Unfocus(bool bChildOnly);             // slot 25 0x41D6A0
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x41C410

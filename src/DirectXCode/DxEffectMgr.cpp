@@ -30,7 +30,7 @@ CGfxSfxMgr::CGfxSfxMgr() {
   m_pcCurEmitter = NULL;
   m_pcCurGroup = NULL;
   m_fScale = DEFAULT_EFFECT_SCALE;
-  m_iKind = 0;
+  m_iUpAxis = FX_UP_AXIS_Y;
   s_pcLast = this;
   m_cFiles.SetGrowBy(FILES_STEP);
   m_cUnusedFiles.SetGrowBy(FILES_STEP);
@@ -47,7 +47,7 @@ CGfxSfxMgr::~CGfxSfxMgr() {}
 // ?AddEmitter@CGfxSfxMgr@@QAEPAVCDxSmokeEmitter@@I@Z
 CDxSmokeEmitter* CGfxSfxMgr::AddEmitter(unsigned int uGroup) {
   CDxSmokeEmitter* pcEmitter =
-      m_cEmitters.Add(new CDxSmokeEmitter(m_iKind), true)->GetItem();
+      m_cEmitters.Add(new CDxSmokeEmitter(m_iUpAxis), true)->GetItem();
   pcEmitter->SetId(s_uNextEmitter++);
   CStr cName;
   cName.Format("Emitter-%d", pcEmitter->GetId());
@@ -90,14 +90,17 @@ CGfxSfx* CGfxSfxMgr::Find(const char* pcName, unsigned int uId) {
   return NULL;
 }
 
+// loads the picture of a puff while the graphics run
 static inline void LoadSmokeImage(const char* pcFile) {
   if (g_pcGfx && g_pcGfx->m_bActive)
-    g_pcGfx->m_pcImageMgr->Load(pcFile, false, 0, 0);
+    g_pcGfx->m_pcImageMgr->Load(pcFile, false, false, false);
 }
 
+// the contents of an open data file
 static inline CDataStream* GetData(CDataFile& rcFile) {
   return &rcFile.m_cData;
 }
+// empties the record for a search through a folder
 static inline void ClearFindData(WIN32_FIND_DATA& rsFind) {
   memset(&rsFind, 0, sizeof(rsFind));
 }
@@ -111,6 +114,7 @@ static inline SFxFile* AddFile(CGfxSfxMgr* pcMgr, const char* pcName,
   return psFile;
 }
 
+// drops a smoke file from the list
 static inline void RemoveFile(CGfxSfxMgr* pcMgr, unsigned int uIndex) {
   pcMgr->m_cFiles.Remove(uIndex, uIndex);
 }
@@ -128,9 +132,9 @@ static inline bool ReadEntry(CDataHandler& rcArchive, SDataEntry* psEntry,
 // ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
 bool CGfxSfxMgr::LoadArchive(const char* pcFile) {
   CDataHandler cArchive;
-  if (!cArchive.ReadIn(pcFile, 0)) return false;
-  const WORD& rusEntries = cArchive.m_usEntries;
-  unsigned int uNum = rusEntries;
+  if (!cArchive.ReadIn(pcFile, false)) return false;
+  const WORD& rwEntries = cArchive.m_wEntries;
+  unsigned int uNum = rwEntries;
   for (unsigned int i = 0u; i < uNum; i++) {
     SDataEntry sEntry;
     if (cArchive.GetEntryInfo(i, &sEntry)) {
@@ -229,8 +233,8 @@ bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal) {
         if (!IsStrEmpty(pcEmitter->m_cTexture)) {
           if (!g_pcGfx->m_pcImageMgr->GetTexture(0u,
                                                  pcEmitter->m_cTexture.Str()))
-            g_pcGfx->m_pcImageMgr->Load(pcEmitter->m_cTexture.Str(), false, 0,
-                                        0);
+            g_pcGfx->m_pcImageMgr->Load(pcEmitter->m_cTexture.Str(), false,
+                                        false, false);
         }
       }
     }
@@ -248,11 +252,13 @@ static inline void SetAxesOf(CMatrix& rcMatrix, const CVector& rvRight,
   rcMatrix.m_vDir = rvDir;
 }
 
+// moves the place where smoke comes out
 static inline void MoveEmitter(CDxSmokeEmitter* pcEmitter,
                                const CVector& rvMove) {
   pcEmitter->m_cShape.SetPos(rvMove + pcEmitter->m_cShape.GetPos());
 }
 
+// turns the way in which smoke comes out
 static inline void TurnEmitter(CDxSmokeEmitter* pcEmitter, CMatrix& rcMatrix) {
   pcEmitter->m_cShape.Turn(rcMatrix);
 }
@@ -295,7 +301,7 @@ void CGfxSfxMgr::BindTexture(DWORD dwHandle) {
 // FUNCTION: AOA_2_8_0 0x528800
 // ?LoadTexture@CGfxSfxMgr@@QAEKPBD@Z
 DWORD CGfxSfxMgr::LoadTexture(const char* pcFile) {
-  return g_pcGfx->m_pcImageMgr->Load(pcFile, false, 0, 0);
+  return g_pcGfx->m_pcImageMgr->Load(pcFile, false, false, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x528820

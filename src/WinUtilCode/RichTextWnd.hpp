@@ -1,4 +1,4 @@
-// A read-only rich edit window that takes text with colour, font and size
+// A read-only rich edit window that takes text with color, font and size
 // marks (0x5664A0-0x566D80).
 #ifndef RICHTEXTWND_HPP
 #define RICHTEXTWND_HPP

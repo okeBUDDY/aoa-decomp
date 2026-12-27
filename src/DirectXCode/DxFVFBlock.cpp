@@ -6,11 +6,6 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-// rectangles of a frame: four sides and four corners,
-#define FRAME_WITH_CORNERS 8u
-#define FRAME_SIDES 4u  // only the sides
-#define FRAME_OPEN 3u   // or three sides
-
 // FUNCTION: AOA_2_8_0 0x52C7C0
 // ??0CDxFVFBlock@@QAE@H@Z
 CDxFVFBlock::CDxFVFBlock(int iUnused) {
@@ -28,8 +23,8 @@ void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal,
                         unsigned int uTexCount) {
   m_cBlocks.DeleteAll();
   m_cVertices.Clear(true);
-  m_uIndices = 0u;
-  m_uVertices = 0u;
+  m_usIndices = 0u;
+  m_usVertices = 0u;
   m_cVertices.Setup(bRHW, bDiffuse, bNormal, uTexCount);
 }
 
@@ -62,16 +57,16 @@ int CDxFVFBlock::AddRects(int iRects, int iId) {
   for (WORD w = 0u; w < iRects; w++) {
     SBlock* psBlock = m_cBlocks.m_cPtrList[psFirst->m_uNumber + w];
     psBlock->eType = ceRHWRectangle;
-    psBlock->m_uFirstVertex = wFirst + w * RECT_CORNERS;
-    psBlock->m_uFirstIndex = wFirstIndex + w * INDICES_PER_RECT;
-    psBlock->m_uVertices = RECT_CORNERS;
-    psBlock->m_uIndices = INDICES_PER_RECT;
+    psBlock->m_usFirstVertex = wFirst + w * RECT_CORNERS;
+    psBlock->m_usFirstIndex = wFirstIndex + w * INDICES_PER_RECT;
+    psBlock->m_usVertices = RECT_CORNERS;
+    psBlock->m_usIndices = INDICES_PER_RECT;
     psBlock->m_iId = iId;
     psBlock->m_bShown = true;
-    m_cVertices.SetColor(psBlock->m_uFirstVertex, RECT_CORNERS, COLOR_WHITE);
+    m_cVertices.SetColor(psBlock->m_usFirstVertex, RECT_CORNERS, COLOR_WHITE);
   }
-  m_uVertices += wVertices;
-  m_uIndices += wIndices;
+  m_usVertices += wVertices;
+  m_usIndices += wIndices;
   return psFirst->m_uNumber;
 }
 
@@ -89,16 +84,16 @@ int CDxFVFBlock::AddFrame(int iRects, int iId) {
   m_cBlocks.AddNew(&uSlot)->m_uNumber = uSlot;
   SBlock* psBlock = m_cBlocks.m_cPtrList[uSlot];
   psBlock->eType = ceRHWFrame;
-  psBlock->m_uFirstVertex = wFirst;
-  psBlock->m_uFirstIndex = wFirstIndex;
-  psBlock->m_uVertices = iRects * RECT_CORNERS;
-  psBlock->m_uIndices = wIndices;
+  psBlock->m_usFirstVertex = wFirst;
+  psBlock->m_usFirstIndex = wFirstIndex;
+  psBlock->m_usVertices = iRects * RECT_CORNERS;
+  psBlock->m_usIndices = wIndices;
   psBlock->uRectCount = iRects;
   psBlock->m_iId = iId;
   psBlock->m_bShown = true;
   m_cVertices.SetColor(wFirst, wVertices, COLOR_WHITE);
-  m_uVertices += wVertices;
-  m_uIndices += wIndices;
+  m_usVertices += wVertices;
+  m_usIndices += wIndices;
   return psBlock->m_uNumber;
 }
 
@@ -118,19 +113,19 @@ int CDxFVFBlock::Add3DRects(int iRects) {
     SBlock* psNew = m_cBlocks.AddNew(&uSlot, bSeveral);
     psNew->m_uNumber = uSlot;
   }
-  SBlock* psFirst = m_cBlocks.m_cPtrList[uSlot - iRects + 1];
+  SBlock* psFirst = m_cBlocks.m_cPtrList[uSlot - iRects + 1u];
   for (WORD w = 0u; w < iRects; w++) {
     SBlock* psBlock = m_cBlocks.m_cPtrList[psFirst->m_uNumber + w];
     psBlock->eType = ce3DRectangle;
-    psBlock->m_uFirstVertex = wFirst + w * RECT_CORNERS;
-    psBlock->m_uFirstIndex = wFirstIndex + w * INDICES_PER_RECT;
-    psBlock->m_uVertices = RECT_CORNERS;
-    psBlock->m_uIndices = INDICES_PER_RECT;
+    psBlock->m_usFirstVertex = wFirst + w * RECT_CORNERS;
+    psBlock->m_usFirstIndex = wFirstIndex + w * INDICES_PER_RECT;
+    psBlock->m_usVertices = RECT_CORNERS;
+    psBlock->m_usIndices = INDICES_PER_RECT;
     psBlock->m_bShown = true;
-    m_cVertices.SetColor(psBlock->m_uFirstVertex, RECT_CORNERS, COLOR_WHITE);
+    m_cVertices.SetColor(psBlock->m_usFirstVertex, RECT_CORNERS, COLOR_WHITE);
   }
-  m_uVertices += wVertices;
-  m_uIndices += wIndices;
+  m_usVertices += wVertices;
+  m_usIndices += wIndices;
   return psFirst->m_uNumber;
 }
 
@@ -139,23 +134,23 @@ int CDxFVFBlock::Add3DRects(int iRects) {
 void CDxFVFBlock::Remove(int iBlock) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
-    WORD wVertices = psBlock->m_uVertices;
+    WORD wVertices = psBlock->m_usVertices;
     for (SBlock* psOther = m_cBlocks.GetFirst(); psOther;
          psOther = m_cBlocks.GetNext()) {
       if (psOther == psBlock) continue;
-      if (psOther->m_uFirstVertex > psBlock->m_uFirstVertex) {
-        psOther->m_uFirstVertex -= wVertices;
-        WORD* pwIndex = &m_cVertices.m_cIndices[psOther->m_uFirstIndex];
-        for (unsigned int i = 0u; i < psOther->m_uIndices; i++)
+      if (psOther->m_usFirstVertex > psBlock->m_usFirstVertex) {
+        psOther->m_usFirstVertex -= wVertices;
+        WORD* pwIndex = &m_cVertices.m_cIndices[psOther->m_usFirstIndex];
+        for (unsigned int i = 0u; i < psOther->m_usIndices; i++)
           *pwIndex++ -= wVertices;
       }
-      if (psOther->m_uFirstIndex > psBlock->m_uFirstIndex)
-        psOther->m_uFirstIndex -= psBlock->m_uIndices;
+      if (psOther->m_usFirstIndex > psBlock->m_usFirstIndex)
+        psOther->m_usFirstIndex -= psBlock->m_usIndices;
     }
-    m_uVertices -= psBlock->m_uVertices;
-    m_uIndices -= psBlock->m_uIndices;
-    m_cVertices.RemoveVertices(psBlock->m_uFirstVertex, psBlock->m_uVertices);
-    m_cVertices.RemoveIndices(psBlock->m_uFirstIndex, psBlock->m_uIndices);
+    m_usVertices -= psBlock->m_usVertices;
+    m_usIndices -= psBlock->m_usIndices;
+    m_cVertices.RemoveVertices(psBlock->m_usFirstVertex, psBlock->m_usVertices);
+    m_cVertices.RemoveIndices(psBlock->m_usFirstIndex, psBlock->m_usIndices);
     m_cBlocks.Delete(iBlock);
   }
 }
@@ -166,7 +161,7 @@ float* CDxFVFBlock::GetVertices(int iBlock, int* piStride) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock == NULL) return NULL;
   if (piStride != NULL) *piStride = m_cVertices.GetStride();
-  return m_cVertices.GetVertex(psBlock->m_uFirstVertex);
+  return m_cVertices.GetVertex(psBlock->m_usFirstVertex);
 }
 
 // FUNCTION: AOA_2_8_0 0x52D060
@@ -186,7 +181,7 @@ void CDxFVFBlock::Set3DRect(int iBlock, const CVector* pvCenter,
   if (psBlock != NULL) {
 #line 426
     AOA_ASSERT(psBlock->eType == ce3DRectangle);
-    float* pfPos = m_cVertices.GetVertex(psBlock->m_uFirstVertex);
+    float* pfPos = m_cVertices.GetVertex(psBlock->m_usFirstVertex);
     unsigned int uSkip = m_cVertices.GetStride() - POSITION_FLOATS;
     *pfPos++ = pvCenter->x - pvRight->x + pvUp->x;
     *pfPos++ = pvCenter->y - pvRight->y + pvUp->y;
@@ -214,7 +209,7 @@ void CDxFVFBlock::SetRect(int iBlock, const SRect* psRect) {
 #line 466
     AOA_ASSERT(psBlock->eType == ceRHWRectangle);
     psBlock->m_sRect = *psRect;
-    m_cVertices.SetPosition(psBlock->m_uFirstVertex, psRect, 0.0f, 1.0f);
+    m_cVertices.SetPosition(psBlock->m_usFirstVertex, psRect, 0.0f, 1.0f);
   }
 }
 
@@ -227,13 +222,13 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect,
 #line 484
     AOA_ASSERT(psBlock->eType == ceRHWFrame);
     psBlock->m_sRect = *psRect;
-    if (psBlock->uRectCount == FRAME_WITH_CORNERS) {
+    if (psBlock->uRectCount == FRAME_PARTS_ALL) {
       SRect sRect;
       int iWidth =
           (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
       int iHeight = psRect->GetHeight() - 2 * psWidth->y;
       sRect.SetPosSize(psRect->left, psRect->top, psWidth->x, psWidth->y);
-      WORD wVertex = psBlock->m_uFirstVertex;
+      WORD wVertex = psBlock->m_usFirstVertex;
       m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
       wVertex += RECT_CORNERS;
       sRect.SetPosSize(psRect->left, psRect->top + psWidth->y + iHeight,
@@ -265,12 +260,12 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect,
       sRect.SetPosSize(psRect->left + psWidth->x + iWidth,
                        psRect->top + psWidth->y, psWidth->x, iHeight);
       m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
-    } else if (psBlock->uRectCount == FRAME_SIDES) {
+    } else if (psBlock->uRectCount == FRAME_PARTS_SIDES) {
       SRect sRect;
       int iWidth =
           (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
       int iHeight = psRect->GetHeight();
-      WORD wVertex = psBlock->m_uFirstVertex;
+      WORD wVertex = psBlock->m_usFirstVertex;
       sRect.SetPosSize(psRect->left + psWidth->x, psRect->top, iWidth,
                        psWidth->y);
       m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
@@ -285,12 +280,12 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect,
       sRect.SetPosSize(psRect->left + psWidth->x + iWidth, psRect->top,
                        psWidth->x, iHeight);
       m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
-    } else if (psBlock->uRectCount == FRAME_OPEN) {
+    } else if (psBlock->uRectCount == FRAME_PARTS_BAR) {
       SRect sRect;
       int iWidth =
           (psRect->right - psWidth->x) - (psRect->left + psWidth->x) + 1;
       int iHeight = psRect->GetHeight();
-      WORD wVertex = psBlock->m_uFirstVertex;
+      WORD wVertex = psBlock->m_usFirstVertex;
       sRect.SetPosSize(psRect->left + psWidth->x, psRect->top, iWidth, iHeight);
       m_cVertices.SetPosition(wVertex, &sRect, 0.0f, 1.0f);
       wVertex += RECT_CORNERS;
@@ -320,7 +315,7 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTopLeft,
     AOA_ASSERT(psBlock->uRectCount == 8);
     float fWidth = iTexWidth;
     float fHeight = iTexHeight;
-    WORD wVertex = psBlock->m_uFirstVertex;
+    WORD wVertex = psBlock->m_usFirstVertex;
     m_cVertices.SetTexRect(wVertex, 0, psTopLeft, fWidth, fHeight);
     wVertex += RECT_CORNERS;
     m_cVertices.SetTexRect(wVertex, 0, psBottomLeft, fWidth, fHeight);
@@ -341,9 +336,9 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTopLeft,
 
 // FUNCTION: AOA_2_8_0 0x52D940
 // ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@000HH@Z
-void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psLeft,
-                              const SRect* psTop, const SRect* psRight,
-                              const SRect* psBottom, int iTexWidth,
+void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTop,
+                              const SRect* psBottom, const SRect* psLeft,
+                              const SRect* psRight, int iTexWidth,
                               int iTexHeight) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
@@ -352,14 +347,14 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psLeft,
     AOA_ASSERT(psBlock->uRectCount == 4);
     float fWidth = iTexWidth;
     float fHeight = iTexHeight;
-    WORD wVertex = psBlock->m_uFirstVertex;
-    m_cVertices.SetTexRect(wVertex, 0, psLeft, fWidth, fHeight);
-    wVertex += RECT_CORNERS;
+    WORD wVertex = psBlock->m_usFirstVertex;
     m_cVertices.SetTexRect(wVertex, 0, psTop, fWidth, fHeight);
     wVertex += RECT_CORNERS;
-    m_cVertices.SetTexRect(wVertex, 0, psRight, fWidth, fHeight);
-    wVertex += RECT_CORNERS;
     m_cVertices.SetTexRect(wVertex, 0, psBottom, fWidth, fHeight);
+    wVertex += RECT_CORNERS;
+    m_cVertices.SetTexRect(wVertex, 0, psLeft, fWidth, fHeight);
+    wVertex += RECT_CORNERS;
+    m_cVertices.SetTexRect(wVertex, 0, psRight, fWidth, fHeight);
   }
 }
 
@@ -375,7 +370,7 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psMiddle,
     AOA_ASSERT(psBlock->uRectCount == 3);
     float fWidth = iTexWidth;
     float fHeight = iTexHeight;
-    WORD wVertex = psBlock->m_uFirstVertex;
+    WORD wVertex = psBlock->m_usFirstVertex;
     m_cVertices.SetTexRect(wVertex, 0, psMiddle, fWidth, fHeight);
     wVertex += RECT_CORNERS;
     m_cVertices.SetTexRect(wVertex, 0, psLeft, fWidth, fHeight);
@@ -390,7 +385,7 @@ void CDxFVFBlock::SetColor(int iBlock, const SWinColor* psColor) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
     m_cVertices.SetColor(
-        psBlock->m_uFirstVertex, psBlock->m_uVertices,
+        psBlock->m_usFirstVertex, psBlock->m_usVertices,
         ((((psColor->m_ucAlpha << BITS_PER_COLOR) | psColor->m_ucRed)
               << BITS_PER_COLOR |
           psColor->m_ucGreen)
@@ -404,7 +399,7 @@ void CDxFVFBlock::SetColor(int iBlock, const SWinColor* psColor) {
 void CDxFVFBlock::SetColor(int iBlock, unsigned long dwColor) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
-    m_cVertices.SetColor(psBlock->m_uFirstVertex, psBlock->m_uVertices,
+    m_cVertices.SetColor(psBlock->m_usFirstVertex, psBlock->m_usVertices,
                          dwColor);
   }
 }
@@ -415,7 +410,7 @@ void CDxFVFBlock::SetTex(int iBlock, const SRect* psPart, int iTexWidth,
                          int iTexHeight) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
-    m_cVertices.SetTexRect(psBlock->m_uFirstVertex, 0, psPart, iTexWidth,
+    m_cVertices.SetTexRect(psBlock->m_usFirstVertex, 0, psPart, iTexWidth,
                            iTexHeight);
   }
 }
@@ -425,7 +420,7 @@ void CDxFVFBlock::SetTex(int iBlock, const SRect* psPart, int iTexWidth,
 void CDxFVFBlock::SetTex(int iBlock, const float* pfMin, const float* pfMax) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock != NULL) {
-    m_cVertices.SetTexCoords(psBlock->m_uFirstVertex, 0, pfMin, pfMax);
+    m_cVertices.SetTexCoords(psBlock->m_usFirstVertex, 0, pfMin, pfMax);
   }
 }
 
@@ -435,23 +430,23 @@ void CDxFVFBlock::SetTex(int iBlock, const float* pfMin, const float* pfMax) {
 bool CDxFVFBlock::Hide(int iBlock) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock == NULL || !psBlock->m_bShown) return false;
-  WORD wVertices = psBlock->m_uVertices;
+  WORD wVertices = psBlock->m_usVertices;
   for (SBlock* psOther = m_cBlocks.GetFirst(); psOther;
        psOther = m_cBlocks.GetNext()) {
     if (psOther == psBlock || !psOther->m_bShown) continue;
-    if (m_bPacked && psOther->m_uFirstVertex > psBlock->m_uFirstVertex)
-      psOther->m_uFirstVertex -= wVertices;
-    if (psOther->m_uFirstIndex > psBlock->m_uFirstIndex)
-      psOther->m_uFirstIndex -= psBlock->m_uIndices;
+    if (m_bPacked && psOther->m_usFirstVertex > psBlock->m_usFirstVertex)
+      psOther->m_usFirstVertex -= wVertices;
+    if (psOther->m_usFirstIndex > psBlock->m_usFirstIndex)
+      psOther->m_usFirstIndex -= psBlock->m_usIndices;
   }
   if (m_bPacked) {
-    psBlock->m_uFirstVertex = m_cVertices.MoveVertices(
-        psBlock->m_uFirstVertex, m_uVertices, psBlock->m_uVertices, true);
-    m_uVertices -= psBlock->m_uVertices;
+    psBlock->m_usFirstVertex = m_cVertices.MoveVertices(
+        psBlock->m_usFirstVertex, m_usVertices, psBlock->m_usVertices, true);
+    m_usVertices -= psBlock->m_usVertices;
   }
-  psBlock->m_uFirstIndex = m_cVertices.MoveIndices(
-      psBlock->m_uFirstIndex, m_uIndices, psBlock->m_uIndices);
-  m_uIndices -= psBlock->m_uIndices;
+  psBlock->m_usFirstIndex = m_cVertices.MoveIndices(
+      psBlock->m_usFirstIndex, m_usIndices, psBlock->m_usIndices);
+  m_usIndices -= psBlock->m_usIndices;
   psBlock->m_bShown = false;
   return true;
 }
@@ -462,31 +457,31 @@ bool CDxFVFBlock::Show(int iBlock) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
   if (psBlock == NULL || psBlock->m_bShown) return false;
   psBlock->m_bShown = true;
-  if (psBlock->m_uFirstVertex != m_uVertices) {
+  if (psBlock->m_usFirstVertex != m_usVertices) {
     for (SBlock* psOther = m_cBlocks.GetFirst(); psOther;
          psOther = m_cBlocks.GetNext()) {
       if (psOther == psBlock || psOther->m_bShown) continue;
-      if (m_bPacked && psOther->m_uFirstVertex < psBlock->m_uFirstVertex)
-        psOther->m_uFirstVertex += psBlock->m_uVertices;
-      if (psOther->m_uFirstIndex < psBlock->m_uFirstIndex)
-        psOther->m_uFirstIndex += psBlock->m_uIndices;
+      if (m_bPacked && psOther->m_usFirstVertex < psBlock->m_usFirstVertex)
+        psOther->m_usFirstVertex += psBlock->m_usVertices;
+      if (psOther->m_usFirstIndex < psBlock->m_usFirstIndex)
+        psOther->m_usFirstIndex += psBlock->m_usIndices;
     }
     if (m_bPacked)
-      psBlock->m_uFirstVertex = m_cVertices.MoveVertices(
-          psBlock->m_uFirstVertex, m_uVertices, psBlock->m_uVertices, true);
-    psBlock->m_uFirstIndex = m_cVertices.MoveIndices(
-        psBlock->m_uFirstIndex, m_uIndices, psBlock->m_uIndices);
+      psBlock->m_usFirstVertex = m_cVertices.MoveVertices(
+          psBlock->m_usFirstVertex, m_usVertices, psBlock->m_usVertices, true);
+    psBlock->m_usFirstIndex = m_cVertices.MoveIndices(
+        psBlock->m_usFirstIndex, m_usIndices, psBlock->m_usIndices);
   }
-  if (m_bPacked) m_uVertices += psBlock->m_uVertices;
-  m_uIndices += psBlock->m_uIndices;
+  if (m_bPacked) m_usVertices += psBlock->m_usVertices;
+  m_usIndices += psBlock->m_usIndices;
   return true;
 }
 
 // FUNCTION: AOA_2_8_0 0x52DEF0
 // ?HideAll@CDxFVFBlock@@QAEXXZ
 void CDxFVFBlock::HideAll() {
-  m_uIndices = 0u;
-  m_uVertices = 0u;
+  m_usIndices = 0u;
+  m_usVertices = 0u;
   for (SBlock* psBlock = m_cBlocks.GetFirst(); psBlock;
        psBlock = m_cBlocks.GetNext())
     psBlock->m_bShown = false;
@@ -497,23 +492,23 @@ void CDxFVFBlock::HideAll() {
 // ?BringToFront@CDxFVFBlock@@QAEXH@Z
 void CDxFVFBlock::BringToFront(int iBlock) {
   SBlock* psBlock = m_cBlocks.GetAt(iBlock);
-  if (psBlock == NULL || psBlock->m_uFirstIndex >= m_uIndices) return;
+  if (psBlock == NULL || psBlock->m_usFirstIndex >= m_usIndices) return;
   for (SBlock* psOther = m_cBlocks.GetFirst(); psOther;
        psOther = m_cBlocks.GetNext()) {
     if (psOther == psBlock || !psOther->m_bShown) continue;
-    if (psOther->m_uFirstIndex > psBlock->m_uFirstIndex)
-      psOther->m_uFirstIndex -= psBlock->m_uIndices;
+    if (psOther->m_usFirstIndex > psBlock->m_usFirstIndex)
+      psOther->m_usFirstIndex -= psBlock->m_usIndices;
   }
-  for (unsigned int i = 0u; i < psBlock->m_uIndices; i++)
-    m_cVertices.m_cIndices.MoveItem(psBlock->m_uFirstIndex, m_uIndices - 1u);
-  psBlock->m_uFirstIndex = m_uIndices - psBlock->m_uIndices;
+  for (unsigned int i = 0u; i < psBlock->m_usIndices; i++)
+    m_cVertices.m_cIndices.MoveItem(psBlock->m_usFirstIndex, m_usIndices - 1u);
+  psBlock->m_usFirstIndex = m_usIndices - psBlock->m_usIndices;
 }
 
 // FUNCTION: AOA_2_8_0 0x52E0F0
 // ?Draw@CDxFVFBlock@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxFVFBlock::Draw(IDirect3DDevice7* piDevice) {
-  if (m_uIndices != 0u)
-    m_cVertices.DrawCount(piDevice, m_uVertices, m_uIndices, 0u);
+  if (m_usIndices != 0u)
+    m_cVertices.DrawCount(piDevice, m_usVertices, m_usIndices, 0u);
 }
 
 // TEMPLATE: AOA_2_8_0 0x52E120

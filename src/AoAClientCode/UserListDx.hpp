@@ -135,7 +135,7 @@ struct SUserSize {
   int m_iHeight;
 };
 
-// A window without a drawing of its own.
+// The window with the list; the scene calls its Draw.
 // VTABLE: AOA_2_8_0 0x595E34 IWinBtnNotify
 // VTABLE: AOA_2_8_0 0x595E38 IWinNotify
 // VTABLE: AOA_2_8_0 0x595E7C CGfxWin

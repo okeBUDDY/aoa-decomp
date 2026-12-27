@@ -1,5 +1,5 @@
 // Squad roster dialog (IDD 0xBC). The original file name is unknown.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
 #include "SquadRosterDlg.h"
@@ -19,6 +19,8 @@
 #define IDC_MAKE_EXECUTIVE 0x557
 #define IDC_TRANSFER_LEADER 0x558  // "Transfer Wingleader Status"
 #define ROSTER_HANDLE_LEN 60
+#define ROSTERCOL_HANDLE 0
+#define ROSTERCOL_RANK 1
 #define HANDLE_COLUMN_WIDTH 80
 #define RANK_COLUMN_WIDTH 130
 
@@ -56,13 +58,13 @@ void CSquadRosterDlg::ShowSquad(CString strSquad) {
       if (dwId == m_pcSquadMgr->FindSquad(m_strSquad)->GetLeader())
         cRank = "Squad Leader";
       else
-        cRank = GetRankName(cKey.m_bRank);
+        cRank = GetRankName(cKey.m_byRank);
 
       LVITEM sItem;
       memset(&sItem, 0, sizeof(sItem));
       sItem.mask = LVIF_TEXT | LVIF_PARAM;
       sItem.iItem = i;
-      sItem.iSubItem = 0;
+      sItem.iSubItem = ROSTERCOL_HANDLE;
       sItem.lParam = cMembers.m_pacList[i];
       sItem.pszText = cHandle.GetBuffer();
       ListView_InsertItem(hList, &sItem);
@@ -70,7 +72,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad) {
 
       sItem.mask = LVIF_TEXT;
       sItem.iItem = i;
-      sItem.iSubItem = 1;
+      sItem.iSubItem = ROSTERCOL_RANK;
       sItem.pszText = cRank.GetBuffer();
       ListView_InsertItem(hList, &sItem);
       ListView_SetItem(hList, &sItem);
@@ -95,10 +97,10 @@ BOOL CSquadRosterDlg::OnInitDialog() {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Handle";
   sColumn.cx = HANDLE_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn);
+  ListView_InsertColumn(hList, ROSTERCOL_HANDLE, &sColumn);
   sColumn.pszText = "Rank";
   sColumn.cx = RANK_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 1, &sColumn);
+  ListView_InsertColumn(hList, ROSTERCOL_RANK, &sColumn);
 
   ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
   ISkinPanelPtr pInfoPanel = GetDlgItem(IDC_INFO_PANEL)->GetControlUnknown();
@@ -157,7 +159,7 @@ void CSquadRosterDlg::OnKick() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -175,7 +177,7 @@ void CSquadRosterDlg::OnMakeDeputy() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -193,7 +195,7 @@ void CSquadRosterDlg::OnMakeExecutive() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -211,7 +213,7 @@ void CSquadRosterDlg::OnMakeFlightLeader() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -229,7 +231,7 @@ void CSquadRosterDlg::OnMakeMember() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -247,7 +249,7 @@ void CSquadRosterDlg::OnSuspend() {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = ROSTERCOL_HANDLE;
   sItem.cchTextMax = ROSTER_HANDLE_LEN;
   sItem.pszText = acHandle;
   pList->GetItem(&sItem);
@@ -267,8 +269,8 @@ void CSquadRosterDlg::SetRank(int iRank) {
 }
 
 // FUNCTION: AOA_2_8_0 0x404B10
-CStr CSquadRosterDlg::GetRankName(BYTE bRank) {
-  switch (bRank) {
+CStr CSquadRosterDlg::GetRankName(BYTE byRank) {
+  switch (byRank) {
     case RANK_MEMBER:
       return CStr("Member");
     case RANK_SUSPENDED:

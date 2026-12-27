@@ -34,9 +34,9 @@ class CGfxChatWin : public CGfxWinBase,
   virtual ~CGfxChatWin();                     // 0x422C20
   virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);  // slot 3 0x425540
   virtual bool DrawBackground();              // slot 4 0x4244E0 draws the frame
-  virtual bool ClearDirty();                  // slot 5 0x4221A0 (folded)
+  virtual bool DrawContent();                 // slot 5 0x4221A0 (folded)
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x425260
+                       bool bForce);                 // slot 15 0x425260
   virtual void Focus();                              // slot 24 0x425910
   virtual void Unfocus(bool bChildOnly);             // slot 25 0x425930
   virtual void ToggleFocus();                        // slot 27 0x422ED0
@@ -75,7 +75,7 @@ class CGfxChatWin : public CGfxWinBase,
                             bool bVisible);                         // 0x423240
   void SendText(SChatMsg* psMsg, const char* pcText);               // 0x423390
   void Receive(DWORD dwFrom, SChatMsg* psMsg, const char* pcText);  // 0x423620
-  // fills in the names and the colour of a line
+  // fills in the names and the color of a line
   void FillLine(SChatLine* psRet, SChatMsg* psMsg, const char* pcText,
                 bool bSent);                            // 0x423820
   void AddLine(SChatLine* psLine, const char* pcText);  // 0x423F30
@@ -129,7 +129,7 @@ class CGfxChatWin : public CGfxWinBase,
   int m_iFirstStep;    // +0xADC
   int m_iLastStep;     // +0xAE0
   DWORD m_dwStepTime;  // +0xAE4 ms
-  // the scroll bar's colours
+  // the scroll bar's colors
   SGfxPackedColor m_sBarColor;  // +0xAE8
   SGfxPackedColor m_sBarDark;   // +0xAF0
   SGfxPackedColor m_sBarLight;  // +0xAF8

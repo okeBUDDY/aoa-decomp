@@ -14,7 +14,7 @@
 
 const char* DxErrorString(HRESULT hr);  // 0x564800
 
-// How one 8-bit colour channel packs into a pixel: keep the top uBits bits
+// How one 8-bit color channel packs into a pixel: keep the top uBits bits
 // and shift them up by uShift.
 struct SDxChannel {
   DWORD m_dwMask;         // +0x00
@@ -53,7 +53,7 @@ inline void CalcShiftBits(DWORD dwMask, unsigned int& uBits,
 // entry 0).
 struct SDxSurfaceBuffer {
   DDSURFACEDESC2 sDDSD;    // +0x00
-  DDCOLORKEY m_sColorKey;  // +0x7C source colour key (SetTransparencyColor)
+  DDCOLORKEY m_sColorKey;  // +0x7C source color key (SetTransparencyColor)
   bool m_bColorKey;        // +0x84 m_sColorKey is set
   bool m_bLocked;          // +0x85
   IDirectDrawSurface7* piDxSurface;  // +0x88 (name from an assert)
@@ -126,10 +126,10 @@ class CDxSurface {
                    int iIndex);  // 0x54DC80
   // makes surface uIndex current and points m_pbBits at m_rcArea in it
   void SetCurrent(unsigned int uIndex);  // 0x54AA60
-  // sets m_rcArea; on a locked surface, points m_pbBits at its top left
-  void SetArea(const SRect* prc);                // 0x54AB00
-  HRESULT Fill(SRect* prc, int iColor);          // 0x54AF80
-  HRESULT BlendRect(SRect* prc, DWORD dwColor);  // 0x54AD90
+  // sets m_rcArea; once Allocate has run, points m_pbBits there
+  void SetArea(const SRect* prc);               // 0x54AB00
+  HRESULT Fill(SRect* prc, int iColor);         // 0x54AF80, a packed color
+  HRESULT FillRGBA(SRect* prc, DWORD dwColor);  // 0x54AD90
   // blts surface iIndex's prcSrc (relative to m_rcArea, all of it when
   // NULL) onto piDest at prcDest; both rects are inclusive
   HRESULT BltTo(IDirectDrawSurface7* piDest, SRect* prcDest, int iIndex,
@@ -145,9 +145,10 @@ class CDxSurface {
     // AOA_ASSERT(m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface), but with
     // the pointer that was just read (0x42FA60)
     if (!piSurface) {
+#line 534
       g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN",
                     "m_cSurfaceList[m_uActiveSurfaceIndex].piDxSurface",
-                    __FILE__, 536);
+                    __FILE__, __LINE__);
       _exit(2);
     }
     if (!m_hCurDC) {
@@ -172,7 +173,7 @@ class CDxSurface {
     }
   }
   void FillArea(int iColor) { Fill(&m_rcArea, iColor); }
-  // sets the source colour key (dwLow..dwColor, just dwColor when dwLow is 0)
+  // sets the source color key (dwLow..dwColor, just dwColor when dwLow is 0)
   // of surface iIndex (current when negative) and of its backup
   void SetTransparencyColor(DWORD dwColor, DWORD dwLow,
                             int iIndex);  // 0x54B3C0
@@ -200,7 +201,7 @@ class CDxSurface {
                       POINT* pptDest);  // 0x54D990
   void SetImage_32to4444(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch,
                          POINT* pptDest);  // 0x54DED0
-  // packs an 8-bit-per-channel ARGB colour into the current surface's format
+  // packs an 8-bit-per-channel ARGB color into the current surface's format
   DWORD PackColor(DWORD dwColor) {
     SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
     return ((((dwColor >> RED_SHIFT) & COLOR_BYTE_MASK) >>
@@ -228,7 +229,7 @@ class CDxSurface {
               << rcSurf.m_sAlpha.m_uShift;
     return dwRed | dwGreen | dwBlue | dwAlpha;
   }
-  // the same for a colour that keeps its packed value beside it (0x41DEF0)
+  // the same for a color that keeps its packed value beside it (0x41DEF0)
   DWORD PackColor(SGfxPackedColor* psColor) {
     SDxSurfaceBuffer& rcSurf = m_cSurfaceList[m_uActiveSurfaceIndex];
     psColor->m_dwPacked =
@@ -245,15 +246,15 @@ class CDxSurface {
                            << rcSurf.m_sAlpha.m_uShift;
     return psColor->m_dwPacked;
   }
-  // makes the surface, like piLike
+  // makes the surface with the format of piDDSurface
   bool CreateLike(IDirectDrawSurface7* piDDSurface, int cx, int cy,
                   bool bTexture, bool bSystem);  // 0x54A0D0
   // makes the surface and fills it with a picture
   bool Load(int iWidth, int iHeight, int iBits, const char* pubRGBData,
             bool bSystem, bool b3DDevice);  // 0x54A540
   // copies pixels from pSrcBuf with the routine for its bits per pixel
-  void CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcDest,
-                      int iPitch, POINT* pptSrc);  // 0x54DE40
+  void CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcSrc,
+                      int iSrcPitch, POINT* pptDest);  // 0x54DE40
 
   DWORD GetBitCounts() {
     return m_cSurfaceList[m_uActiveSurfaceIndex].m_dwBitCounts;
@@ -277,7 +278,7 @@ class CDxSurface {
            0u;
   }
 
-  // packs an 8-bit-per-channel ARGB colour into the current surface's format
+  // packs an 8-bit-per-channel ARGB color into the current surface's format
   void SetPixelRGBA16(int x, int y, DWORD dwColor);    // 0x549D50
   void SetPixelRGBA16(unsigned int i, DWORD dwColor);  // 0x549E90
   // pixel slot the current format can't do (DxSurface.hpp line 432)
@@ -302,7 +303,7 @@ class CDxSurface {
               SRect* prcAll);  // 0x402060 (folded)
   void NoCopy(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch,
               POINT* pptDest);  // 0x402060 (folded)
-  // fills prc with its part of a horizontal run of colours over prcAll
+  // fills prc with its part of a horizontal run of colors over prcAll
   void Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight,
                   SRect* prcAll);  // 0x54CA30
   // line routines by bits per pixel (see DxSurface.cpp)
@@ -338,12 +339,14 @@ class CDxSurface {
   unsigned int m_uWidth;               // +0x68 pixels per row
   unsigned int m_uHeight;              // +0x6C
   DWORD m_dwUnused;                    // +0x70
-  SRect m_rcArea;                      // +0x74 (passed to Fill)
+  SRect m_rcArea;                      // +0x74 the part that is drawn on
   SRect m_rcSurface;                   // +0x84 whole surface
   bool m_bUseBackup;                   // +0x94
-  bool m_bOpaque;      // +0x95 cleared while a window on it has a back colour
-  bool m_bConfigInit;  // +0x96
-  bool m_bLocked;      // +0x97
+  // +0x95 Blit leaves out the pixels of the transparency color; not set
+  // while a window on it has a back color
+  bool m_bTransparent;
+  bool m_bConfigInit;     // +0x96
+  bool m_bAllocated;      // +0x97 set by Allocate, cleared by Free
   DDSURFACEDESC2 m_ddsd;  // +0x98 description to create from
   HDC m_hCurDC;           // +0x114 (name from an assert)
   int m_iDCCount;         // +0x118 GetDC calls still open
@@ -369,7 +372,7 @@ class CDxSurface {
                                  DWORD dwColor);  // +0x14C
   void (CDxSurface::*m_pfnVLineRGBA)(int x, int y, int iLen,
                                      DWORD dwColor);  // +0x150
-  // fills prc with the part it covers of a horizontal run of colours over
+  // fills prc with the part it covers of a horizontal run of colors over
   // prcAll
   void (CDxSurface::*m_pfnGradient)(SRect* prc, DWORD dwLeft, DWORD dwRight,
                                     SRect* prcAll);  // +0x154

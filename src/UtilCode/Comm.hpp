@@ -45,8 +45,8 @@ class CComm {
   void SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody);
   bool RecvPacket(SOCKET s, CSockAddr* pcPacket);
 
-  CCompress* m_pCompress;        // +0x004
-  CCipher* m_pCipher;            // +0x008
+  CCompress* m_pcCompress;       // +0x004
+  CCipher* m_pcCipher;           // +0x008
   BYTE* m_pbUnusedByte;          // +0x00C 1-byte allocation
   bool m_bStarted;               // +0x010 WSAStartup succeeded
   BYTE m_abSavedBody[0x203];     // +0x011 SendPacket keeps the body here

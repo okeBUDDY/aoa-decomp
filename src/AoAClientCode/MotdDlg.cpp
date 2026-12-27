@@ -1,11 +1,12 @@
 // The saved messages of the day. The obj starts at 0x4711C0.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "MotdDlg.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
+#include "MotdDlg.hpp"
 
 #define MOTD_BACK_COLOR RGB(75, 75, 75)
 #define MOTD_TEXT_COLOR RGB(0, 255, 64)  // green
@@ -13,6 +14,8 @@
 #define IDC_MOTD_TEXT 0x473
 #define IDC_MOTD_MESSAGES 0x49B
 #define IDC_MOTD_READ 0x4F9
+#define MOTDCOL_DATE 0
+#define MOTDCOL_SUBJECT 1
 #define DATE_COLUMN_WIDTH 125
 #define SUBJECT_COLUMN_WIDTH 300
 
@@ -53,12 +56,12 @@ CMotdDlg::~CMotdDlg() {
 void CMotdDlg::ShowMessage(int iUnused) {
   SSavedMotd sMotd;
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName,
-               g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
+  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+               g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   int iSel = ListView_GetSelectionMark(GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES));
   if (iSel == -1) return;
-  iSel++;
+  iSel++;  // from here on counted from 1
   fseek(pFile, iSel * sizeof(SSavedMotd) - sizeof(SSavedMotd), SEEK_SET);
   fread(&sMotd, sizeof(sMotd), 1u, pFile);
   fclose(pFile);
@@ -68,6 +71,8 @@ void CMotdDlg::ShowMessage(int iUnused) {
   m_pcTextDlg->Show();
 }
 
+// Takes the selected message out of the file: reads what stands in front of it
+// and behind it, and writes both again.
 // FUNCTION: AOA_2_8_0 0x4713D0
 // ?DeleteMessage@CMotdDlg@@QAEXXZ
 void CMotdDlg::DeleteMessage() {
@@ -77,12 +82,12 @@ void CMotdDlg::DeleteMessage() {
   if (iSel == -1) return;
   int iAfter = ListView_GetItemCount(GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES));
   ListView_DeleteItem(GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES), iSel);
-  iSel++;
+  iSel++;  // from here on counted from 1
   iAfter -= iSel;
 
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName,
-               g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
+  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+               g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   if (iSel > 1) {
     pcBefore = new char[iSel * sizeof(SSavedMotd) - sizeof(SSavedMotd)];
@@ -93,23 +98,25 @@ void CMotdDlg::DeleteMessage() {
   iAfter = fread(pcAfter, sizeof(SSavedMotd), iAfter, pFile);
   fclose(pFile);
 
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName,
-               g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
+  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+               g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   pFile = fopen(cPath.Str(), "w");
   if (iSel > 1) fwrite(pcBefore, sizeof(SSavedMotd), iBefore, pFile);
   fwrite(pcAfter, sizeof(SSavedMotd), iAfter, pFile);
   fclose(pFile);
 }
 
+// Fills the list with the date and subject of each saved message.
 // FUNCTION: AOA_2_8_0 0x4715C0
 // ?ListMessages@CMotdDlg@@QAEXXZ
 void CMotdDlg::ListMessages() {
   SSavedMotd asMotds[MAX_SAVED_MOTDS];
   CStr cPath;
-  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pPlayer->m_szName,
-               g_pcWorld->m_acSelf[0].m_pPlayer->m_szName);
+  cPath.Format("%s\\%s.motd", g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName,
+               g_pcWorld->m_acSelf[0].m_pcPlayer->m_szName);
   FILE* pFile = fopen(cPath.Str(), "r");
   if (pFile == NULL) return;
+  // The original never closes the file here.
   m_uMessages = fread(asMotds, sizeof(SSavedMotd), MAX_SAVED_MOTDS, pFile);
   HWND hList = GetDlgItem(m_hWnd, IDC_MOTD_MESSAGES);
   ListView_DeleteAllItems(hList);
@@ -118,11 +125,11 @@ void CMotdDlg::ListMessages() {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = MOTDCOL_DATE;
     sItem.pszText = asMotds[i].m_acDate;
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
-    sItem.iSubItem = 1;
+    sItem.iSubItem = MOTDCOL_SUBJECT;
     sItem.pszText = asMotds[i].m_acSubject;
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
@@ -159,10 +166,10 @@ void CMotdDlg::OnInitDialog(HWND hWnd) {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Date";
   sColumn.cx = DATE_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn);
+  ListView_InsertColumn(hList, MOTDCOL_DATE, &sColumn);
   sColumn.pszText = "Subject";
   sColumn.cx = SUBJECT_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 1, &sColumn);
+  ListView_InsertColumn(hList, MOTDCOL_SUBJECT, &sColumn);
   ListView_SetBkColor(hList, MOTD_BACK_COLOR);
   ListView_SetTextBkColor(hList, MOTD_BACK_COLOR);
   ListView_SetTextColor(hList, MOTD_TEXT_COLOR);
@@ -180,9 +187,9 @@ BOOL CALLBACK MotdDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
       return FALSE;
     case WM_COMMAND:
       if (wId == IDC_MOTD_DELETE) {
-        if (wNotify == 0u) g_pcMotdDlg->DeleteMessage();
+        if (wNotify == BN_CLICKED) g_pcMotdDlg->DeleteMessage();
       } else if (wId == IDC_MOTD_READ) {
-        if (wNotify == 0u) g_pcMotdDlg->ShowMessage(0);
+        if (wNotify == BN_CLICKED) g_pcMotdDlg->ShowMessage(0);
       }
       return FALSE;
     case WM_CLOSE:

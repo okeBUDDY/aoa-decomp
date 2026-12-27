@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\ExplosionHdlr.cpp"
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -15,18 +15,20 @@
 
 #define BURN_TIME 9200u   // ms
 #define BREAK_TIME 1200u  // pieces come off that long
-#define PIECE_COUNT 45u
+#define PIECE_SPEED 45u   // units a second, and up to half as much more
 #define PIECE_THICKNESS 15.0f
 #define PIECE_WIDTH 22.0f  // half of it, across
 #define PIECE_HEIGHT 18.0f
 #define MISSILE_BURN_TIME 4200u
 #define MISSILE_BREAK_TIME 500u
-#define MISSILE_PIECES 200u
-#define COLD_GRAY 100  // pieces go from white down to this
-#define MIN_DELAY 100  // ms until it starts
+#define MISSILE_PIECE_SPEED 200u
+#define PIECES_PER_FRAME 2        // and as many tries
+#define MIN_SOLID_THICKNESS 2.0f  // thinner pieces are a sheet without sides
+#define COLD_GRAY 100             // pieces go from white down to this
+#define MIN_DELAY 100             // ms until it starts
 #define MAX_DELAY 400
-#define SLOW_TIME 1000  // ms after which a piece slows down
-#define SLOW_FACTOR 8.0f
+#define SPEED_UP_TIME 1000  // ms after which the pieces fly off faster
+#define SPEED_UP_FACTOR 8.0f
 #define MISSILE_SPIN 0.558f  // 32 degrees a second
 #define MISSILE_SLOWDOWN 100.0f
 #define NOTHING_NEAR 1e9f
@@ -47,9 +49,12 @@
 
 extern CRandom* g_pcRandom;  // 0x5E34EC
 
-static inline void SetFSpeed(SDebrisElement* ps, float f) { ps->m_fSpeed = f; }
+// how fast a piece flies
+static inline void SetSpeed(SDebrisElement* ps, float f) { ps->m_fSpeed = f; }
+// the shape of a piece
 static inline CGfxMesh& GetMesh(SDebrisElement* ps) { return ps->m_cMesh; }
-static inline float DotOf(const CVector& a, const CVector& b) {
+// a dot product
+static inline float GetDot(const CVector& a, const CVector& b) {
   return (a.x * b.x) + (a.y * b.y) + (a.z * b.z);
 }
 // FUNCTION: AOA_2_8_0 0x5078C0
@@ -82,9 +87,9 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime) {
   pcExplosion->m_uEffectId = 0u;
   pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = BREAK_TIME;
-  pcExplosion->m_dwDebris = PIECE_COUNT;
-  pcExplosion->m_iSlowTime = SLOW_TIME;
-  pcExplosion->m_fSlow = SLOW_FACTOR;
+  pcExplosion->m_dwDebrisSpeed = PIECE_SPEED;
+  pcExplosion->m_iSpeedUpTime = SPEED_UP_TIME;
+  pcExplosion->m_fSpeedUp = SPEED_UP_FACTOR;
   pcExplosion->m_fThickness = PIECE_THICKNESS;
   pcExplosion->m_dwLastTime = dwTime;
   pcExplosion->m_cObj.Copy(*pcObj);
@@ -121,9 +126,9 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime) {
   pcExplosion->m_uEffectId = 0u;
   pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = BREAK_TIME;
-  pcExplosion->m_dwDebris = PIECE_COUNT;
-  pcExplosion->m_iSlowTime = 0;
-  pcExplosion->m_fSlow = SLOW_FACTOR;
+  pcExplosion->m_dwDebrisSpeed = PIECE_SPEED;
+  pcExplosion->m_iSpeedUpTime = 0;
+  pcExplosion->m_fSpeedUp = SPEED_UP_FACTOR;
   pcExplosion->m_fThickness = PIECE_THICKNESS;
   pcExplosion->m_dwLastTime = dwTime;
   pcExplosion->m_cObj.Copy(*pcObj);
@@ -152,11 +157,11 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime) {
   pcExplosion->m_uEffectId = 0u;
   pcExplosion->m_dwBreakFrom = 0u;
   pcExplosion->m_dwBreakTime = MISSILE_BREAK_TIME;
-  pcExplosion->m_iSlowTime = 0;
-  pcExplosion->m_fSlow = 1.0f;
+  pcExplosion->m_iSpeedUpTime = 0;
+  pcExplosion->m_fSpeedUp = 1.0f;
   pcExplosion->m_fThickness = 1.0f;
   pcExplosion->m_dwLastTime = dwTime;
-  pcExplosion->m_dwDebris = MISSILE_PIECES;
+  pcExplosion->m_dwDebrisSpeed = MISSILE_PIECE_SPEED;
   pcExplosion->m_cObj.Copy(*pcObj);
 
   CModelFrame& rcFrame = pcExplosion->m_cObj.m_cNode.m_cFrame;
@@ -194,6 +199,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
     int iAge =
         psView->m_dwTime - pcExplosion->m_dwDelay - pcExplosion->m_dwStart;
 
+    // how far the picture has to reach
     const D3DVECTOR* pvPos = pcExplosion->m_cObj.GetWorldPos();
     CVector vToObj;
     vToObj.x = pvPos->x - psView->m_vPos.x;
@@ -207,14 +213,16 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
 
     m_pcSfxMgr->SetMatrix(pcExplosion->m_cObj.m_iItemId, pcFrame);
 
+    // for a while pieces break off, each with a trail of smoke
     int iSinceStart = psView->m_dwTime - pcExplosion->m_dwStart;
     DWORD dwSinceStart = ABS(iSinceStart);
     DWORD dwFrom = pcExplosion->m_dwBreakFrom + pcExplosion->m_dwDelay;
     if (psView->m_dwTime - pcExplosion->m_dwLastTime < MAX_UPDATE_GAP &&
         dwSinceStart > dwFrom &&
         dwSinceStart < pcExplosion->m_dwBreakTime + dwFrom) {
-      for (CDebrisNode* pcNew = Break(&pcExplosion->m_cObj, pcExplosion,
-                                      CVector(0.0f, 0.0f, 0.0f), 2);
+      for (CDebrisNode* pcNew =
+               Break(&pcExplosion->m_cObj, pcExplosion,
+                     CVector(0.0f, 0.0f, 0.0f), PIECES_PER_FRAME);
            pcNew; pcNew = pcNew->m_pcNext) {
         SDebrisElement* psDebrisElement = pcNew->m_pcItem;
         psDebrisElement->m_dwStart = psView->m_dwTime;
@@ -238,6 +246,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
     }
     pcExplosion->m_dwLastTime = psView->m_dwTime;
 
+    // the pieces that fly already
     for (CDebrisNode* pcDebris = pcExplosion->m_cDebris.m_pcFirstNode; pcDebris;
          pcDebris = pcDebris->m_pcNext) {
       SDebrisElement* psDebrisElement = pcDebris->m_pcItem;
@@ -250,17 +259,20 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
                        COLD_GRAY);
       }
 
-      if (psDebrisElement->m_iSlowed == 0 && iAge > pcExplosion->m_iSlowTime) {
+      // once, after a moment: faster, and turning
+      if (psDebrisElement->m_iSpedUp == 0 &&
+          iAge > pcExplosion->m_iSpeedUpTime) {
         CModelFrame* pcDebrisFrame = &psDebrisElement->m_cMesh.m_cNode.m_cFrame;
         psDebrisElement->m_fSpeed =
-            pcExplosion->m_fSlow * psDebrisElement->m_fSpeed;
+            pcExplosion->m_fSpeedUp * psDebrisElement->m_fSpeed;
         pcDebrisFrame->m_vSpeed.z = g_pcRandom->RandLess(PIECE_TURN_Z) * DEGREE;
         pcDebrisFrame->m_vSpeed.y = g_pcRandom->RandLess(PIECE_TURN_Y) * DEGREE;
         pcDebrisFrame->SetSpin(g_pcRandom->RandLess(PIECE_SPIN) * DEGREE, 0.0f,
                                false, 0.0f);
-        psDebrisElement->m_iSlowed++;
+        psDebrisElement->m_iSpedUp++;
       }
 
+      // it moves by its own speed and that of the ship
       CModelFrame* pcDebrisFrame = &psDebrisElement->m_cMesh.m_cNode.m_cFrame;
       float fSpeed = psDebrisElement->m_fSpeed;
       CVector vOwn(psDebrisElement->m_vDir.x * fSpeed,
@@ -283,6 +295,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
               vToDebris.y * psView->m_cFrame.m_vDir.y;
       AddRange(fDist, fRadius);
 
+      // its trail goes with it
       if (psDebrisElement->m_uEffectId != 0u) {
         CMatrix cMatrix = *pcDebrisFrame;
         cMatrix.m_vPos.x += psDebrisElement->m_vEffect.x;
@@ -293,6 +306,7 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
     }
   }
 
+  // drop the explosions that are over
   for (pcNode = m_cExplosions.m_pcFirstNode; pcNode;) {
     CExplosionNode* pcOld = NULL;
     if (psView->m_dwTime - pcNode->m_pcItem->m_dwStart >
@@ -311,33 +325,44 @@ void CExplosionHdlr::Update(CDx7Api::SView* psView) {
   if (m_fNearest < 0.0f || m_fNearest >= MAX_NEAREST) m_fNearest = 0.0f;
 }
 
-// one of the pieces' axes, not yet one long
-#define DEBRIS_RANDOM ((float)g_pcRandom->RandRange(-100, 100))
+// a part of a random axis, before the axis is made one long
+#define RANDOM_AXIS_PART ((float)g_pcRandom->RandRange(-100, 100))
 
+// what is drawn of a piece
 static inline CDxMesh*& GetDxMesh(SDebrisElement* ps) { return ps->pcDxMesh; }
+// how thick the pieces of an explosion are
 static inline float GetThickness(CExplosion* pc) { return pc->m_fThickness; }
+// whether another face of the piece has a face's side i too
 static inline bool IsShared(const SFaceEdges& rs, int i) {
   return rs.m_abShared[i];
 }
+// the length of a vector
 static inline float GetLength(const CVector& v) { return v.GetLen(); }
+// whether corner i has the number of its new vertex already
 static inline bool IsUsed(CVarArray<bool>& rc, unsigned int i) { return rc[i]; }
+// sets the vertex of a corner
 static inline void PutCorner(SMeshFace* pcFace, int iCorner, WORD wVertex) {
   WORD* pwCorner = &pcFace->m_awVertex[iCorner];
   *pwCorner = wVertex;
 }
+// and reads it
 static inline WORD GetCorner(const SMeshFace* psFace, int iCorner) {
   const WORD* pwCorner = &psFace->m_awVertex[iCorner];
   return *pwCorner;
 }
+// shows or hides a mesh
 static inline void SetObjShown(CDxMesh* pcMesh, bool b) {
   pcMesh->m_bObjShown = b;
 }
+// whether a mesh is drawn with a matrix of its own
 static inline void SetUseMatrix(CDxMesh* pcMesh, bool b) {
   pcMesh->m_bUseMatrix = b;
 }
+// gives a piece the object's place and axes
 static inline void CopyMatrix(const CMatrix* pcFrom, CModelFrame* pcTo) {
   *(CMatrix*)pcTo = *pcFrom;
 }
+// goes fScale times rvDir on
 static inline void AddScaled(CVector& rvVec, const CVector& rvDir,
                              float fScale) {
   rvVec.x += rvDir.x * fScale;
@@ -348,7 +373,7 @@ static inline void AddScaled(CVector& rvVec, const CVector& rvDir,
 // FUNCTION: AOA_2_8_0 0x508520
 // ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCGfxObj@@PAVCExplosion@@ABVCVector@@H@Z
 CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
-                                   const CVector& rvPos, int iMode) {
+                                   const CVector& rvPos, int iMaxPieces) {
   if (!g_pcRandom) return NULL;
   unsigned int uPieces = 0u;
   unsigned int uTries = 0u;
@@ -360,17 +385,17 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
     CVarArray<SMeshFace> cFaces(true);
     cFaces = pcMesh->m_cFaces;
     cVertices = pcMesh->m_cVertices;
-    while (uPieces < iMode && uTries < iMode) {
+    while (uPieces < iMaxPieces && uTries < iMaxPieces) {
       unsigned int i;
       // the piece is what lies in a random beam from rvPos on
-      CVector vDir(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
+      CVector vDir(RANDOM_AXIS_PART, RANDOM_AXIS_PART, RANDOM_AXIS_PART);
       float fLen = GetLength(vDir);
       if (fLen < MIN_DIR_LEN) {
         uTries++;
         continue;
       }
       vDir.DivideBy(fLen);
-      CVector vUp(DEBRIS_RANDOM, DEBRIS_RANDOM, DEBRIS_RANDOM);
+      CVector vUp(RANDOM_AXIS_PART, RANDOM_AXIS_PART, RANDOM_AXIS_PART);
       fLen = GetLength(vUp);
       if (fLen < MIN_DIR_LEN) {
         uTries++;
@@ -379,6 +404,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       vUp.x /= fLen;
       vUp.y /= fLen;
       vUp.z /= fLen;
+      // two directions at right angles to the beam
       CVector vSide = vUp;
       vSide.CrossWith(vDir);
       vSide.NormalizeLen();
@@ -392,13 +418,14 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       cIndices.SetGrowBy(cFaces.m_uCount * TRIANGLE_CORNERS);
       float fDist =
           (float)g_pcRandom->RandRange(0, (unsigned int)pcMesh->m_fRadius >> 2);
+      // the vertices in the beam
       for (i = 0u; i < cVertices.GetCount(); i++) {
         CVector vRel;
         vRel.SetDiff(cVertices.m_pacList[i].m_vPos, rvPos);
-        if (DotOf(vRel, vDir) < fDist) continue;
-        float fSide = DotOf(vRel, vSide);
+        if (GetDot(vRel, vDir) < fDist) continue;
+        float fSide = GetDot(vRel, vSide);
         if (fSide > PIECE_WIDTH || fSide < -PIECE_WIDTH) continue;
-        float fUp = DotOf(vRel, vUp);
+        float fUp = GetDot(vRel, vUp);
         if (fUp > PIECE_HEIGHT || fUp < -PIECE_HEIGHT) continue;
         // its triangles move over to the piece
         unsigned int uCount = cFaces.m_uCount;
@@ -452,6 +479,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
         }
       }
 
+      // the piece: a mesh of its own that looks like the one it came from
       CDebrisNode* pcNode = pcExplosion->m_cDebris.AddNode();
       if (!pcFirst) pcFirst = pcNode;
       SDebrisElement* psDebrisElement = pcNode->m_pcItem;
@@ -473,14 +501,17 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
                  &GetMesh(psDebrisElement).m_cNode.m_cFrame);
       CGfxMat* pcMat = pcFrom->FindMat(pcMesh->m_cMatName.Str());
       if (pcMat) GetDxMesh(psDebrisElement)->SetMaterial(pcMat);
+      // it flies off along the beam
       pcMesh->GetWorldMatrix()->Transform(&vDir);
       psDebrisElement->m_vSpeed =
           pcFrom->m_cNode.m_vVelocity * PIECE_SPEED_PART;
       psDebrisElement->m_vDir = vDir;
-      SetFSpeed(psDebrisElement,
-                (float)(g_pcRandom->RandRange(0, pcExplosion->m_dwDebris >> 1) +
-                        pcExplosion->m_dwDebris));
+      SetSpeed(
+          psDebrisElement,
+          (float)(g_pcRandom->RandRange(0, pcExplosion->m_dwDebrisSpeed >> 1) +
+                  pcExplosion->m_dwDebrisSpeed));
 
+      // with the texture if there is one
       CGfxMatStage* pcStage =
           GetMesh(psDebrisElement).m_pcActiveRenderConfig->m_cMat.GetStage(0u);
       if (pcStage && !pcStage->m_cName.IsEmpty()) {
@@ -501,6 +532,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
             .SetStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
         GetDxMesh(psDebrisElement)->Setup(false, true, true, 0u);
       }
+      // its front
       GetDxMesh(psDebrisElement)->AddVertices(cNewVertices, true, false);
       if (GetDxMesh(psDebrisElement)->m_uVertexUVCount)
         GetDxMesh(psDebrisElement)
@@ -510,7 +542,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
                                                   (WORD)cIndices.m_pacList[n]);
       GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0u, false);
 
-      if (GetThickness(pcExplosion) > 2.0f) {
+      if (GetThickness(pcExplosion) > MIN_SOLID_THICKNESS) {
         // it gets a back, and sides along the edges that no other
         // triangle shares
         CVarArray<SFaceEdges> cEdges;
@@ -561,6 +593,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
           }
         }
       }
+      // the back is the front turned over and moved by the thickness
       unsigned int uBase = cNewVertices.GetCount();
       for (n = 0u; n < uNewFaces; n++) {
         cNewFaces.GetList()[n].Shift(0, (short)uBase);
@@ -575,6 +608,7 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
       GetDxMesh(psDebrisElement)->AddFaces(cNewFaces, 0u, false);
       uPieces++;
     }
+    // the mesh keeps the triangles that are left
     if (uPieces) {
       pcMesh->m_cFaces = cFaces;
       CDxMesh* pcDxMesh =

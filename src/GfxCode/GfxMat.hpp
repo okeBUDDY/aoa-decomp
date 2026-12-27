@@ -1,4 +1,4 @@
-// Materials: colours, amounts and up to five texture stages (original:
+// Materials: colors, amounts and up to five texture stages (original:
 // D:\dv\aoa\Src\GfxCode\GfxMat.cpp, 0x4FC980-0x4FDECF). The original's names
 // here: lStage.
 #ifndef GFXMAT_HPP

@@ -25,7 +25,7 @@
 // while the billboards are drawn
 #define BILLBOARD_CLIP_RANGE 10.0f, 2000000.0f
 #define UNUSED_POINTS 8u
-#define UNUSED_WAIT 10.0f
+#define BILLBOARD_UNUSED_WAIT 10.0f
 
 // GLOBAL: AOA_2_8_0 0x5DD488
 unsigned int CDxBillboardMgr::s_uNextId = 1u;
@@ -46,7 +46,7 @@ CDxBillboard::CDxBillboard(unsigned int uId)
   m_fRight = START_HALF_SIZE;
   m_fBottom = -START_HALF_SIZE;
   m_vPos.Set(START_PLACE);
-  m_fUnusedWait = UNUSED_WAIT;
+  m_fUnusedWait = BILLBOARD_UNUSED_WAIT;
   m_bRedraw = false;
   m_fSize = NEVER_DRAWN_SIZE;
   SetVisible(false);
@@ -60,13 +60,13 @@ CDxBillboard::CDxBillboard(unsigned int uId)
   rdwUnused = 0u;
   Set3DDevice(true);
   m_cList.Setup(false, true, false, 1u);
-  m_cList.Enable(true);
+  m_cList.AddRect(true);
 }
 
 // FUNCTION: AOA_2_8_0 0x51C5B0
 // ?OnUnlink@CDxBillboard@@UAEXKK_N@Z
 void CDxBillboard::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                            bool bLast) {
+                            bool bByPartner) {
   if (dwData == ceLinkItem && m_pcMgr) m_bRemove = true;
 }
 
@@ -164,7 +164,7 @@ void CDxBillboardMgr::Restore() {
     CGfxItemBase* pcItem = pcBillboard->GetGfxItem();
     if (pcItem && pcItem->m_bInView && !pcItem->IsDrawn() &&
         pcBillboard->m_bVisible) {
-      pcBillboard->m_fUnusedWait = UNUSED_WAIT;
+      pcBillboard->m_fUnusedWait = BILLBOARD_UNUSED_WAIT;
       pcBillboard->m_bRedraw = true;
     }
   }
@@ -239,6 +239,7 @@ static inline CVector GetUp(CGfxItemBase* pcItem) {
 void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
 #line 381
   AOA_ASSERT(m_pcGfxRef);
+  // drop the ones that are no longer wanted
   CDxBillboardNode* pcNode = m_cList.m_pcFirstNode;
   while (pcNode) {
     CDxBillboardNode* pcOld = NULL;
@@ -253,6 +254,7 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
     CDxBillboard* pcBillboard = pcNode->m_pcItem;
     CGfxItemBase* pcItem =
         (CGfxItemBase*)pcBillboard->GetLinkByData(CDxBillboard::ceLinkItem);
+    // not needed while the item is out of sight or drawn itself
     if (!pcItem || !pcItem->m_bInView || pcItem->IsDrawn()) {
       pcBillboard->m_bRedraw = false;
       pcBillboard->m_bVisible = false;
@@ -266,6 +268,7 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
       pcBillboard->SetEdgeDist(pcItem->m_fEdgeDist);
       pcBillboard->m_vPos = pcItem->GetPos();
       float fSize;
+      // too near, too far or too small
       if (pcBillboard->m_fDist < MIN_BILLBOARD_DIST ||
           pcBillboard->m_fEdgeDist > MAX_BILLBOARD_DIST) {
         pcBillboard->m_bVisible = false;
@@ -276,6 +279,8 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
         pcBillboard->m_bVisible = false;
         continue;
       }
+      // a new picture once the item is seen from another side or in another
+      // size
       const D3DVECTOR& rvDir = pcItem->m_cNode.GetMatrix()->m_vDir;
       CVector vItemDir(rvDir.x, rvDir.y, rvDir.z);
       const D3DVECTOR& rvRight = pcItem->m_cNode.GetMatrix()->m_vRight;
@@ -304,8 +309,9 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera) {
         pcBillboard->m_fTurnRight = fTurnRight;
         pcBillboard->m_fTurnDir = fTurnDir;
         pcBillboard->m_fSize = fSize;
-        pcBillboard->m_cMatrix.SetAxes3(vRight, vUp, pcItem->m_vToItem);
+        pcBillboard->m_cMatrix.SetRightUpDir(vRight, vUp, pcItem->m_vToItem);
       }
+      // the farther, the darker
       pcBillboard->m_bVisible = true;
       DWORD dwDist = (DWORD)pcBillboard->m_fEdgeDist;
       DWORD dwShade;

@@ -62,12 +62,12 @@ class CDxGunHeatDisplay : public CGfxWinBase,
  public:
   CDxGunHeatDisplay();  // 0x52FD60
   // implicit dtor (0x52FE50)
-  virtual bool DrawBackground();                      // slot 4 0x4ED540
-  virtual bool ClearDirty();                          // slot 5 0x4EA110
-  virtual bool MoveTo(int iX, int iY, bool bRedraw);  // 0x530110
+  virtual bool DrawBackground();                     // slot 4 0x4ED540
+  virtual bool DrawContent();                        // slot 5 0x4EA110
+  virtual bool MoveBy(int iX, int iY, bool bForce);  // 0x530110
   // the ship went away
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);  // 0x530050
+                        bool bByPartner);  // 0x530050
   // shows the guns of a ship
   void SetSystems(CShipSystemManager* pcSceneObj);  // 0x530220
   void UpdateGauges();                              // 0x530500

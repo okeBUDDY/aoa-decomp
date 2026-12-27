@@ -1,10 +1,11 @@
 // CIgnore: the players whose messages are not shown (0x4956F0-0x4959D2).
 // The original file name is not known.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include <stdio.h>
 #include "AoAGame.h"
 
@@ -54,6 +55,7 @@ void CIgnore::ReadInIgnoreList(const char* pcFile) {
     return;
   }
   Clear();
+  // a name of 64 letters writes its 0 behind acName
   while (fscanf(pFile, "%64s", acName) > 0) AddToIgnoreList(acName);
   fclose(pFile);
 }

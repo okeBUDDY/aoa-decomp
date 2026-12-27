@@ -10,9 +10,9 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define Z_BITS_HIGH 32  // of a pixel's depth
-#define Z_BITS_MIDDLE 24
-#define Z_BITS_LOW 16
+#define PIXEL_BITS_HIGH 32  // of a pixel's depth, or of its color
+#define PIXEL_BITS_MIDDLE 24
+#define PIXEL_BITS_LOW 16
 #define DEFAULT_NEAR 10.0f
 #define DEFAULT_FAR 70000.0f
 #define DEVICE_TEXT_LEN 0x800u
@@ -23,10 +23,10 @@
 // ??0CDx3DSurface@@QAE@XZ
 CDx3DSurface::CDx3DSurface() {
   m_bOwnTarget = true;
-  m_pBackBuffer = NULL;
-  m_pTarget = NULL;
+  m_pcZBuffer = NULL;
+  m_pcTarget = NULL;
   m_piD3D = NULL;
-  m_pDevice = NULL;
+  m_piDevice = NULL;
   m_psHal = NULL;
   memset(&m_sCaps, 0, sizeof(m_sCaps));
   m_dwRenderDepths = 0u;
@@ -60,10 +60,11 @@ void CDx3DSurface::Destroy() { FreeAll(); }
 // FUNCTION: AOA_2_8_0 0x518AB0
 // ?ResetTargets@CDx3DSurface@@QAEXXZ
 void CDx3DSurface::ResetTargets() {
-  if (m_pBackBuffer) m_pBackBuffer->Reset(0, 0);
-  if (m_pTarget) m_pTarget->Reset(0, 0);
+  if (m_pcZBuffer) m_pcZBuffer->Reset(false, 0);
+  if (m_pcTarget) m_pcTarget->Reset(false, 0);
 }
 
+// a value, or fDefault where it is 0
 static inline float ValueOr(const float& rfValue, float fDefault) {
   if (rfValue != 0.0f) return rfValue;
   return fDefault;
@@ -75,19 +76,21 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
 #line 106
   AOA_ASSERT(g_pcGfx->IsInit());
   FreeAll();
+  // draw on the surface given, or on one of its own
   if (pcTarget) {
     m_bOwnTarget = false;
-    m_pTarget = pcTarget;
+    m_pcTarget = pcTarget;
   } else {
     m_bOwnTarget = true;
-    m_pTarget = new CDxSurface;
-    m_pTarget->SetPlain(rc.right - rc.left + 1, rc.bottom - rc.top + 1, 0,
-                        true);
-    m_pTarget->Allocate(1u, false, false);
+    m_pcTarget = new CDxSurface;
+    m_pcTarget->SetPlain(rc.right - rc.left + 1, rc.bottom - rc.top + 1, 0,
+                         true);
+    m_pcTarget->Allocate(1u, false, false);
   }
-  m_iWidth = m_pTarget->GetSurfWidth();
-  m_iHeight = m_pTarget->GetSurfHeight();
+  m_iWidth = m_pcTarget->GetSurfWidth();
+  m_iHeight = m_pcTarget->GetSurfHeight();
 
+  // Direct3D, and the device to use: the graphics card if it can
   HRESULT hr =
       g_pcGfx->m_piDD->QueryInterface(IID_IDirect3D7, (void**)&m_piD3D);
   if (hr != DD_OK) {
@@ -115,50 +118,53 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   m_dwRenderDepths = dwDepths;
   m_dwZDepths = psDesc->dwDeviceZBufferBitDepth;
 
+  // the depth buffer, as small as the device can
   int iZBits = 0;
   if (!(m_dwZDepths & DDBD_16)) {
     if (!(m_dwZDepths & DDBD_24)) {
       if (!(m_dwZDepths & DDBD_32))
         g_cLog.Printf("ERROR: Unsupported Z-Buffer depth [%x]", m_dwZDepths);
       else
-        iZBits = Z_BITS_HIGH;
+        iZBits = PIXEL_BITS_HIGH;
     } else
-      iZBits = Z_BITS_MIDDLE;
+      iZBits = PIXEL_BITS_MIDDLE;
   } else
-    iZBits = Z_BITS_LOW;
+    iZBits = PIXEL_BITS_LOW;
 
   g_cLog.Printf("(LoginTrace) Attaching Z-Buffer");
   IDirectDrawSurface7* piDDS =
-      m_pTarget->m_cSurfaceList[m_pTarget->m_uActiveSurfaceIndex].piDxSurface;
+      m_pcTarget->m_cSurfaceList[m_pcTarget->m_uActiveSurfaceIndex].piDxSurface;
 #line 181
   AOA_ASSERT(piDDS);
-  m_pBackBuffer = new CDxSurface;
-  m_pBackBuffer->SetZBuffer(m_pTarget->m_dwSurfWidth, m_pTarget->m_dwSurfHeight,
-                            iZBits);
-  m_pBackBuffer->Allocate(1u, false, false);
-  IDirectDrawSurface7* piZ = m_pBackBuffer->m_cSurfaceList[0u].piDxSurface;
+  m_pcZBuffer = new CDxSurface;
+  m_pcZBuffer->SetZBuffer(m_pcTarget->m_dwSurfWidth, m_pcTarget->m_dwSurfHeight,
+                          iZBits);
+  m_pcZBuffer->Allocate(1u, false, false);
+  IDirectDrawSurface7* piZ = m_pcZBuffer->m_cSurfaceList[0u].piDxSurface;
   hr = piDDS->AddAttachedSurface(piZ);
   if (hr != DD_OK)
     DxLog(g_pcGfx, "Unable to attach Z-Buffer to Render Target [%s]",
           DxErrorString(hr));
 
+  // the depth of the target, to tell why creating the device failed
   DWORD dwDepth = 0u;
-  switch (m_pTarget->m_uBitCount) {
-    case Z_BITS_HIGH:
+  switch (m_pcTarget->m_uBitCount) {
+    case PIXEL_BITS_HIGH:
       dwDepth = DDBD_32;
       break;
-    case Z_BITS_MIDDLE:
+    case PIXEL_BITS_MIDDLE:
       dwDepth = DDBD_24;
       break;
-    case Z_BITS_LOW:
+    case PIXEL_BITS_LOW:
       dwDepth = DDBD_16;
       break;
   }
 
   g_cLog.Printf("(LoginTrace) Creating 3D Device");
+  // the 3D device: the graphics card, then the two that calculate it
   bool bCreated = false;
   if (m_psHal) {
-    hr = m_piD3D->CreateDevice(IID_IDirect3DHALDevice, piDDS, &m_pDevice);
+    hr = m_piD3D->CreateDevice(IID_IDirect3DHALDevice, piDDS, &m_piDevice);
     if (hr == DD_OK)
       bCreated = true;
     else {
@@ -169,10 +175,10 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
     g_cLog.Printf("WARNING: D3D Hardware Abstraction Layer unavailable.");
   if (!bCreated) {
     g_cLog.Printf("[Gfx] Trying MMX.");
-    hr = m_piD3D->CreateDevice(IID_IDirect3DMMXDevice, piDDS, &m_pDevice);
+    hr = m_piD3D->CreateDevice(IID_IDirect3DMMXDevice, piDDS, &m_piDevice);
     if (hr != DD_OK) {
       g_cLog.Printf("[Gfx] Trying RGB.");
-      hr = m_piD3D->CreateDevice(IID_IDirect3DRGBDevice, piDDS, &m_pDevice);
+      hr = m_piD3D->CreateDevice(IID_IDirect3DRGBDevice, piDDS, &m_piDevice);
       if (hr != DD_OK) {
         FreeAll();
         if ((dwDepth & m_dwRenderDepths) != dwDepth) {
@@ -189,17 +195,18 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
     }
   }
 
-  hr = m_pDevice->GetCaps(&m_sCaps);
+  // what it can do
+  hr = m_piDevice->GetCaps(&m_sCaps);
   if (hr != DD_OK) {
-#line 255
     DxReportError(hr, "(Warning) D3D GetCaps", __FILE__, __LINE__);
   }
   if (!m_psHal && (m_sCaps.dwDevCaps & D3DDEVCAPS_HWRASTERIZATION))
     m_psHal = &m_sCaps;
 
-  m_cStageStates.Init(m_pDevice);
-  m_cRenderStates.Init(m_pDevice);
+  m_cStageStates.Init(m_piDevice);
+  m_cRenderStates.Init(m_piDevice);
 
+  // it draws on the whole surface
   D3DVIEWPORT7 sViewport;
   sViewport.dwX = 0u;
   sViewport.dwY = 0u;
@@ -207,14 +214,14 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget) {
   sViewport.dwHeight = m_iHeight;
   sViewport.dvMinZ = 0.0f;
   sViewport.dvMaxZ = 1.0f;
-  hr = m_pDevice->SetViewport(&sViewport);
+  hr = m_piDevice->SetViewport(&sViewport);
   if (hr != DD_OK) {
 #line 282
     DxReportError(hr, "(Error) D3D SetViewport", __FILE__, __LINE__);
 #line 282
     AOA_ASSERT(false);
   }
-  m_pTarget->Fill(&m_pTarget->m_rcArea, 0);
+  m_pcTarget->Fill(&m_pcTarget->m_rcArea, 0);
 
   SetProjection(ValueOr(m_fFov, QUARTER_PI), ValueOr(m_fNear, DEFAULT_NEAR),
                 ValueOr(m_fFar, DEFAULT_FAR), false);
@@ -273,7 +280,7 @@ void CDx3DSurface::SetSize(int iWidth, int iHeight, bool bUpdate) {
 // ?SetProjection@CDx3DSurface@@QAEXMMM_N@Z
 void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar,
                                  bool bForce) {
-  if (m_pTarget == NULL) return;
+  if (m_pcTarget == NULL) return;
   if (!bForce && m_fFov == fFov && m_fNear == fNear && m_fFar == fFar) return;
 
   m_fFov = fFov;
@@ -285,11 +292,12 @@ void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar,
   float fFovV = 2.0f * (float)atan(iHalfH / m_fViewDist);
 
   m_mProjection = ProjectionMatrix(fNear, fFar, fFov, fFovV);
-  IDirect3DDevice7* pDevice = m_pDevice;
+  IDirect3DDevice7* pDevice = m_piDevice;
   if (pDevice != NULL)
     pDevice->SetTransform(D3DTRANSFORMSTATE_PROJECTION, &m_mProjection);
 }
 
+// a copy of a rectangle
 static inline SRect CopyOf(const SRect& rcFrom) {
   SRect rc;
   rc = rcFrom;
@@ -300,19 +308,19 @@ static inline SRect CopyOf(const SRect& rcFrom) {
 // ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY) {
   if (pDest->m_cSurfaceList[0u].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) {
-    const SRect& rcTarget = m_pTarget->m_rcArea;
+    const SRect& rcTarget = m_pcTarget->m_rcArea;
     SRect rc = CopyOf(pDest->m_rcArea);
     rc.left += m_iX;
     rc.right = rc.left + (rcTarget.right - rcTarget.left);
     rc.top += m_iY;
     rc.bottom = rc.top + (rcTarget.bottom - rcTarget.top);
-    return m_pTarget->BltTo(pDest->m_cSurfaceList[0u].piDxSurface, &rc, 0,
-                            NULL);
+    return m_pcTarget->BltTo(pDest->m_cSurfaceList[0u].piDxSurface, &rc, 0,
+                             NULL);
   } else {
     POINT pt;
     pt.x = iX;
     pt.y = iY;
-    return m_pTarget->Blit(pDest, &pt, NULL);
+    return m_pcTarget->Blit(pDest, &pt, NULL);
   }
 }
 

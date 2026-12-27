@@ -6,14 +6,15 @@
 #include "AoAGame.h"
 #include "GfxBox.hpp"
 
-// A zone of the terrain: a box and the object that it belongs to.
-struct SGameIdNode {
-  SGameIdNode() {
-    m_pNext = NULL;
+// One zone: a box and the object that it belongs to.
+struct SZone {
+  SZone() {
+    m_psNext = NULL;
     m_pcBox = NULL;
     m_pcBox = new CGfxBox;
   }
-  ~SGameIdNode() { SAFE_DELETE(m_pcBox); }
+  ~SZone() { SAFE_DELETE(m_pcBox); }
+  // a cube around the point, fSize to each side
   void SetBox(float fX, float fY, float fZ, float fSize) {
     CVector vMax;
     CVector vMin;
@@ -28,7 +29,7 @@ struct SGameIdNode {
 
   CGfxBox* m_pcBox;          // +0x00
   class CGameShip* m_pcObj;  // +0x04
-  SGameIdNode* m_pNext;      // +0x08
+  SZone* m_psNext;           // +0x08
 };
 
 // The terrain's zones (+0xDDC80).
@@ -50,15 +51,15 @@ struct CAOAZoneHandler {
   void GetNearestSafeZone(struct SShipState* psState, float* pfX, float* pfY,
                           float* pfZ);  // 0x4955B0
 
-  static void FreeZones(SGameIdNode*& rpsFirst) {
+  static void FreeZones(SZone*& rpsFirst) {
     while (rpsFirst) {
-      SGameIdNode* psNext = rpsFirst->m_pNext;
+      SZone* psNext = rpsFirst->m_psNext;
       SAFE_DELETE(rpsFirst);
       rpsFirst = psNext;
     }
   }
-  static bool IsInZone(SGameIdNode* psZone, class CGameShip* pcObj) {
-    for (; psZone; psZone = psZone->m_pNext)
+  static bool IsInZone(SZone* psZone, class CGameShip* pcObj) {
+    for (; psZone; psZone = psZone->m_psNext)
       if (psZone->m_pcBox->Contains(pcObj->m_sState.m_vPos.x,
                                     pcObj->m_sState.m_vPos.y,
                                     pcObj->m_sState.m_vPos.z))
@@ -66,10 +67,10 @@ struct CAOAZoneHandler {
     return false;
   }
 
-  SGameIdNode* m_pFirst;       // +0x00 the safe zones
-  SGameIdNode* m_pcRadiation;  // +0x04
-  SGameIdNode* m_pcHeat;       // +0x08
-  SGameIdNode* m_pcPowerUps;   // +0x0C
+  SZone* m_psSafe;       // +0x00 the safe zones
+  SZone* m_psRadiation;  // +0x04
+  SZone* m_psHeat;       // +0x08
+  SZone* m_psPowerUps;   // +0x0C
 };
 
 #endif

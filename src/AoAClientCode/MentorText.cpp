@@ -1,6 +1,6 @@
 // The tutorial behind the mentor display. The texts have '_' and '-' where one
 // expects '.' and ',': that is how they are in the exe.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -15,10 +15,10 @@
 
 extern CTimer* g_pcTime;  // 0x5E350C
 
-// The two flight tests: fly to this place, as the mentor does
 #define PRACTICE_SHIP_DIST 300.0f  // ahead
 #define HINT_TIME 60000u           // ms without progress
 #define HINT_TIME_LONG 120000u
+// The two flight tests: fly to this place, as the mentor does
 #define TEST_GOAL_POS 30000.0f, 67000.0f, 50000.0f
 #define TEST_GOAL_RADIUS 10000.0f
 #define TEST_MENTOR_SPEED 30000.0f
@@ -33,7 +33,8 @@ extern CTimer* g_pcTime;  // 0x5E350C
 // praised in the second
 #define SPARRING_FAST_TIME 35000u
 #define SPARRING2_FAST_TIME 15000u
-// The lessons' names in the list
+#define MENTOR_TARGET_WINDOWS 3u  // the target windows on the screen
+#define CHAT_ABOVE_GAP 18         // pixels between chat and mentor window
 // The rows of the list of topics
 #define TOPICROW_INTRO 0u
 #define TOPICROW_FLIGHT 1u
@@ -42,6 +43,7 @@ extern CTimer* g_pcTime;  // 0x5E350C
 #define TOPICROW_WEAPONS 4u
 #define TOPICROW_COMM 5u
 #define TOPICROW_OPTIONS 6u
+// The lessons' names in the list
 #define LESSONCOLOR_DONE 100, 100, 100
 #define LESSONCOLOR_OPEN 200, 200, 200
 
@@ -81,7 +83,8 @@ void CMentorText::Setup() {
   g_pcFlightEngine->UpdateAxes(&m_pcShip->m_sState);
   g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
   m_pcShip->SetEnabled(m_bShown);
-  if (m_bShown) g_pcWorld->m_pcArena->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
+  if (m_bShown)
+    g_pcWorld->m_pcTargets->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
   m_uLesson = PLACE_INTRO;
   m_iTest = MENTORTEST_FIRST;
   m_uDone = 0u;
@@ -98,9 +101,9 @@ void CMentorText::Show(bool bShow) {
       m_dwTime = g_pcTime->GetNow();
       ShowLesson();
     } else {
-      for (BYTE i = 0u; i < 3u; i++)
-        if (g_pcWorld->m_pcArena->m_pdwWindowTarget[i] == m_pcShip->m_dwNetId)
-          g_pcWorld->m_pcArena->SetWindowTarget(i, 0u);
+      for (BYTE i = 0u; i < MENTOR_TARGET_WINDOWS; i++)
+        if (g_pcWorld->m_pcTargets->m_pdwWindowTarget[i] == m_pcShip->m_dwNetId)
+          g_pcWorld->m_pcTargets->SetWindowTarget(i, 0u);
     }
   }
   if (m_pcChatWin && !bShow) m_pcChatWin->SetVisible(false);
@@ -275,10 +278,10 @@ void CMentorText::ResetShips() {
   g_pcFlightEngine->UpdateServerAxes(&m_pcShip->m_sState);
   g_pcFlightEngine->UpdateAxes(&g_pcWorld->GetSelf()->m_sState);
   g_pcFlightEngine->UpdateServerAxes(&g_pcWorld->GetSelf()->m_sState);
-  g_pcWorld->m_pcArena->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
+  g_pcWorld->m_pcTargets->SetTarget(m_pcShip, TARGETWINDOW_CURRENT);
   m_pcShip->m_sState.SetVelocity(0.0f, 0.0f, 0.0f);
   m_pcShip->m_sState.SetWantVelocity(0.0f, 0.0f, 0.0f);
-  m_pcShip->m_sState.StopRoll();
+  m_pcShip->m_sState.StopTurning();
   m_pcShip->m_sState.StopTurn();
   m_pcShip->GetAutoPilot()->SetActive(false, m_pcShip);
   g_pcScene->SetPilotTarget(0);
@@ -801,15 +804,17 @@ void CMentorText::ShowMoreComm() {
 void CMentorText::ShowPrivateChat() {
   m_dwTime = g_pcTime->GetNow();
   if (!m_pcChatWin) {
-    m_pcChatWin = g_pcScene->GetChatWin()->OpenPrivate("Private Chat", 1, NULL);
+    m_pcChatWin =
+        g_pcScene->GetChatWin()->OpenPrivate("Private Chat", true, NULL);
     m_pcChatWin->m_cTarget.AddPlayerId(0u);
   }
   if (m_pcChatWin) {
     m_pcChatWin->Unfocus(true);
     if (!m_pcChatWin->m_rcWin.left && !m_pcChatWin->m_rcWin.top) {
       int iX = m_pcTable->m_sScreen.left;
-      int iY = m_pcTable->m_sScreen.top - m_pcChatWin->m_rcWin.GetHeight() - 18;
-      m_pcChatWin->SetScreenPos(iX, iY, true);
+      int iY = m_pcTable->m_sScreen.top - m_pcChatWin->m_rcWin.GetHeight() -
+               CHAT_ABOVE_GAP;
+      m_pcChatWin->SetWinPos(iX, iY, true);
     }
     CTargetFilter cTarget;
     cTarget.AddPlayerId(0u);

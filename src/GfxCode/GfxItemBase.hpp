@@ -52,19 +52,21 @@ class CGfxHitTest {
  public:
   CGfxHitTest();               // 0x4F8C90
   bool IsSkipped(DWORD dwId);  // 0x4F8CE0
-  bool IsSpheres() const { return m_bSpheres; }
-  bool IsList() const { return m_bList; }
+  bool WantsDetails() const { return m_bDetails; }
+  bool IsSpheresOnly() const { return m_bSpheresOnly; }
   bool IsEllipsoid() const { return m_bEllipsoid; }
   bool IsMeshes() const { return m_bMeshes; }
   bool IsDummies() const { return m_bDummies; }
   void SetMeshes(bool b) { m_bMeshes = b; }
   void SetDummies(bool b) { m_bDummies = b; }
 
-  bool m_bSpheres;    // +0x00 the bounding spheres are enough
-  bool m_bList;       // +0x01 fill in m_cHitItemList
-  bool m_bEllipsoid;  // the item's box as an ellipsoid is enough
-  float m_fMaxDist;   // +0x04
-  float m_fRadius;    // +0x08 of the ray
+  // +0x00 fill in where each item is hit; with m_bSpheresOnly nothing is put
+  // into the list without it
+  bool m_bDetails;
+  bool m_bSpheresOnly;  // +0x01 the bounding spheres are enough
+  bool m_bEllipsoid;    // the item's box as an ellipsoid is enough
+  float m_fBoxRadius;   // +0x04 of a mesh smaller than that the box is enough
+  float m_fRadius;      // +0x08 of the ray
   union {
     DWORD m_dwKinds;
     struct {
@@ -100,7 +102,7 @@ class CGfxItemBase : public CLifeLinker, public CGfxNamed {
   CGfxItemBase();           // 0x4F8D10
   virtual ~CGfxItemBase();  // 0x4F8EC0, slot 3
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);  // 0x4F9370
+                        bool bByPartner);  // 0x4F9370
   // a new frame: moves the node on and forgets what was worked out
   virtual bool SetTime(DWORD dwTime);         // 0x4F9330, slot 4
   virtual void Write(CDataStream& rcStream);  // 0x4FA5B0

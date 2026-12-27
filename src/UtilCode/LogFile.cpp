@@ -14,7 +14,7 @@
 
 #define SPARE_LOG_NAMES 5
 #define LINE_START_LEN 0x100u
-#define MESSAGE_LEN 0x1000u
+#define LOG_MESSAGE_LEN 0x1000u
 
 // The static init (ctor inlined + atexit) and its atexit destructor.
 // SYNTHETIC: AOA_2_8_0 0x568F70
@@ -38,6 +38,8 @@ static inline bool GetLogNumber(char* pcFile, int& riNum) {
   return true;
 }
 
+// The name for a new log: one number higher than the highest one there is.
+// pcName has to contain a dot.
 // FUNCTION: AOA_2_8_0 0x568FA0
 void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir) {
   CStr cDir;
@@ -75,7 +77,7 @@ void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir) {
 
 // FUNCTION: AOA_2_8_0 0x5691C0
 CLogFile::CLogFile() {
-  m_pFile = NULL;
+  m_pfFile = NULL;
   m_pcName = new CStr("Default.log");
   SetFlags(0);
   m_pcUnusedText = new CStr;
@@ -98,20 +100,22 @@ void CLogFile::OpenLog(const char* pcName) {
   if (m_bEnabled) {
     m_pcName->Set(pcName);
     if (m_bNewHeader) {
-      m_pFile = fopen(m_pcName->Str(), m_bOverwrite ? "w" : "a");
-      if (m_pFile != NULL) {
-        fprintf(m_pFile,
+      m_pfFile = fopen(m_pcName->Str(), m_bOverwrite ? "w" : "a");
+      if (m_pfFile != NULL) {
+        fprintf(m_pfFile,
                 "\n\n-----------------------------   New Logfile Start  "
                 "----------------------------\n");
         CloseFile();
       }
     } else {
       remove(m_pcName->Str());
-      m_pFile = NULL;
+      m_pfFile = NULL;
     }
   }
 }
 
+// Opens number 1 of the logs. The older ones move up by one number first, and
+// those from iKeep on are deleted.
 // FUNCTION: AOA_2_8_0 0x5693E0
 void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep) {
   int iNum = iKeep + SPARE_LOG_NAMES;
@@ -187,9 +191,9 @@ void CLogFile::SetFlags(int iFlags) {
 
 // FUNCTION: AOA_2_8_0 0x569830
 void CLogFile::Close() {
-  if (m_pFile == NULL) Printf("Closing log successfully.");
+  if (m_pfFile == NULL) Printf("Closing log successfully.");
   if (m_pcName != NULL) m_pcName->Set("Default.log");
-  m_pFile = NULL;
+  m_pfFile = NULL;
 }
 
 // Opens the log's file for one more line (in the original
@@ -197,11 +201,13 @@ void CLogFile::Close() {
 // other files).
 static inline void OpenFile(CLogFile* pcLog) {
   if (pcLog->m_pcName != NULL && !pcLog->m_pcName->IsEmpty()) {
-    if (pcLog->m_pFile == NULL) pcLog->OpenLog(pcLog->m_pcName->Str());
-    pcLog->m_pFile = fopen(pcLog->m_pcName->Str(), "a");
+    if (pcLog->m_pfFile == NULL) pcLog->OpenLog(pcLog->m_pcName->Str());
+    pcLog->m_pfFile = fopen(pcLog->m_pcName->Str(), "a");
   }
 }
 
+// Writes a line with the time in front and hands it to the callback too. The
+// mutex is unlocked at the end even if the log is off and it was never locked.
 // FUNCTION: AOA_2_8_0 0x569860
 void CLogFile::Printf(const char* pcFormat, ...) {
   if (pcFormat == NULL || pcFormat[0] == '\0') return;
@@ -220,7 +226,7 @@ void CLogFile::Printf(const char* pcFormat, ...) {
   } else if (m_bMillisec)
     cLine.Format("%03d> ", GetTickCount() % MS_PER_SECOND);
 
-  CStr cMsg(MESSAGE_LEN);
+  CStr cMsg(LOG_MESSAGE_LEN);
   va_list args;
   va_start(args, pcFormat);
   vsprintf(cMsg.m_pcStr, pcFormat, args);
@@ -230,11 +236,11 @@ void CLogFile::Printf(const char* pcFormat, ...) {
   if (m_bEnabled) {
     m_cMutex.Lock();
     OpenFile(this);
-    if (m_pFile == NULL) {
+    if (m_pfFile == NULL) {
       m_cMutex.Unlock();
       return;
     }
-    fwrite(cLine.Str(), 1u, cLine.GetLength(), m_pFile);
+    fwrite(cLine.Str(), 1u, cLine.GetLength(), m_pfFile);
     CloseFile();
   }
   if (m_pfnCallback != NULL) m_pfnCallback(cLine.Str());

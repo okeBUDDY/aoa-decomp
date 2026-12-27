@@ -1,3 +1,6 @@
+#!/usr/bin/env python3
+"""Finds functions of a static library in an exe by their bytes without the relocated fields.
+usage: libmatch.py LIB EXE FROM TO      (addresses in hexadecimal)"""
 import sys, struct, re, pefile
 def ar_members(data):
     assert data[:8]==b'!<arch>\n'
@@ -58,4 +61,6 @@ def main(lib,exe,lo,hi):
             else: misses.append((mname.split('\\')[-1],fname,len(b)))
     print(f'{lib}: functions {nh}/{nf} found, bytes {hit}/{tot}; covered {len(covered)} of range {hi-lo}')
     for m in sorted(misses,key=lambda x:-x[2])[:15]: print('  miss',m)
-if __name__=='__main__': main(sys.argv[1],sys.argv[2],int(sys.argv[3],16),int(sys.argv[4],16))
+if __name__=='__main__':
+    if len(sys.argv)<5: sys.exit(__doc__)
+    main(sys.argv[1],sys.argv[2],int(sys.argv[3],16),int(sys.argv[4],16))

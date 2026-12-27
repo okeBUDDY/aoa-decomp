@@ -10,7 +10,7 @@
 // ??0CDxEditBox@@QAE@XZ
 CDxEditBox::CDxEditBox() : m_cBlock(0) {
   SetName("DxEditBox");
-  m_cBlock.Setup(1, 1, 0, 1u);
+  m_cBlock.Setup(true, true, false, 1u);
   m_iBlock = m_cBlock.AddRects(1, 0);
   m_iLine = 0;
   m_dwTexture = 0u;

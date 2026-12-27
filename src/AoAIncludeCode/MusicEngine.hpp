@@ -30,7 +30,7 @@ class CMusicEngine {
   int* m_piEnds;            // +0x14 file offsets of the pieces
   int* m_piStarts;          // +0x18
   int* m_piUnusedList;      // +0x1C
-  FILE* m_pFile;            // +0x20
+  FILE* m_pfFile;           // +0x20
   int m_iUnused;            // +0x24
   int m_iPieceDone;         // +0x28 bytes of the piece already streamed
   int m_iPieceSize;         // +0x2C

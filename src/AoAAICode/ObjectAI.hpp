@@ -13,10 +13,10 @@
 
 // The AIs give TurnTo this part of the speed they want
 #define AI_SPEED_PART 0.86f
-// The cosine of the angle to a ship may be this much below 1 where one faces
-// the other
 #define AI_BACK_DIST 4000u    // a target nearer than that lets it back off
 #define AI_COAST_DIST 11000u  // and one nearer than that lets it coast
+// The cosine of the angle to a ship may be this much below 1 where one faces
+// the other
 #define AI_FACING_SLACK 0.005
 
 // what holds when a script says nothing about it
@@ -180,7 +180,7 @@ class CObjectAI  // 0x2B8 bytes, 0x59E714
   float m_fECMEffect;           // +0x08C
   float m_fMaxAccuracy;    // +0x090 for a missile: from the server's message
   DWORD m_dwUnusedD;       // +0x094
-  float m_fScanWeight;     // +0x098
+  float m_fBreakEvenDist;  // +0x098
   float m_fFastSpeed;      // +0x09C
   float m_fFastFactor;     // +0x0A0
   CVector m_vHome;         // +0x0A4
@@ -255,13 +255,13 @@ class CMissileAI : public CObjectAI  // 0x37C bytes
 
   void Launch(DWORD dwSystemId);  // 0x4E5110
 
-  float m_fThrottleRate;  // +0x2B8 the missile's own rates when it was new, -1:
-                          // not yet known
-  float m_fTurnAccel;     // +0x2BC
-  float m_fTurnRate;      // +0x2C0
-  DWORD m_dwSystemId;     // +0x2C4 the system of the target that it flies to
-  int m_iGfxItemId;       // +0x2C8 of the object that shows it
-  CAutoPilot m_cPilot;    // +0x2CC
+  // +0x2B8 the missile's own limits when it was new, -1: not yet known
+  float m_fAccel;
+  float m_fTurnAccel;   // +0x2BC
+  float m_fTurnRate;    // +0x2C0
+  DWORD m_dwSystemId;   // +0x2C4 the system of the target that it flies to
+  int m_iGfxItemId;     // +0x2C8 of the object that shows it
+  CAutoPilot m_cPilot;  // +0x2CC
 };
 
 // Flies a computer player's ship by robot_ai.scr (0x59E75C).
@@ -301,7 +301,7 @@ class CRobotAI : public CObjectAI  // 0x2D0 bytes
   DWORD m_dwModeTime;     // +0x2BC when to leave the mode
   DWORD m_dwDodgeTime;    // +0x2C0 when to stop dodging
   bool m_bNew;            // +0x2C4
-  float m_fThrottle;      // +0x2C8 the ship's own when it was new
+  float m_fMaxSpeed;      // +0x2C8 the ship's own when it was new
   CPlayer* m_pcAssigned;  // +0x2CC the ship to go after, NULL: any
 };
 

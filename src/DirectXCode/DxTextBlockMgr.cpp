@@ -30,7 +30,7 @@ CDxTextBlock::CDxTextBlock() {
 // ?Setup@CDxTextBlock@@QAEXPAVCDx7Api@@@Z
 void CDxTextBlock::Setup(CDx7Api* pcApi) {
   m_pcApi = pcApi;
-  m_pcTextMgr = pcApi->m_pTextMgr;
+  m_pcTextMgr = pcApi->m_pcTextMgr;
   m_pcImageMgr = pcApi->m_pcImageMgr;
 }
 

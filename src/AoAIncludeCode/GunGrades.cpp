@@ -1,10 +1,11 @@
 // The table of the guns by grade. In the exe it stands between the texts of
 // GameRuleHdlr.cpp and the data of KeyInfo.cpp, so it had a file of its own
 // there (the name is a guess).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "GunSystemData.hpp"
 #include "aoa_sound.hpp"
 

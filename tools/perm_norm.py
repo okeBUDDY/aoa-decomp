@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Normalise function bytes for decomp-permuter and wrap them as an ELF i386 .o.
 
 Both sides get the same treatment so that a byte match (as check.py defines it)

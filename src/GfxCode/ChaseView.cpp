@@ -1,14 +1,15 @@
 // The chase camera (0x50D830-0x50E12F; the original's file name is unknown).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "Dx7Api.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "ChaseView.hpp"
 
-#define VIEW_RANGE 0.0f, 1000.0f
+#define CHASE_DIST_RANGE 0.0f, 1000.0f
 
 // FUNCTION: AOA_2_8_0 0x50D830
 // ??0CChaseView@@QAE@XZ
@@ -33,7 +34,7 @@ CChaseView::CChaseView() : CMatrix(true), m_cMoves(true) {
   m_fDist = 0.0f;
   m_fDistSpeed = 0.0f;
   m_bFollow = false;
-  m_sRange.Set(VIEW_RANGE);
+  m_sRange.Set(CHASE_DIST_RANGE);
   m_iMove = 0;
   m_bLoop = false;
 }
@@ -147,6 +148,7 @@ void CChaseView::Update(DWORD dwNow) {
   if (!dwElapsed) return;
   float fTime = (float)dwElapsed;
   fTime /= MS_PER_SECOND_F;
+  // the list of moves: do one, wait as long as it says, then the next
   int iCount = m_cMoves.m_uCount;
   if (m_iMove < iCount) {
     SChaseMove* psMove = &m_cMoves[m_iMove];
@@ -161,6 +163,7 @@ void CChaseView::Update(DWORD dwNow) {
     }
     if (m_bLoop && m_iMove >= iCount) m_iMove = 0;
   }
+  // turn at a steady speed along each axis, up to its limit if it has one
   if (m_fPitchSpeed != 0.0f) {
     float fAngle = fTime * m_fPitchSpeed;
     if (m_fPitchLimit != 0.0f)
@@ -191,6 +194,7 @@ void CChaseView::Update(DWORD dwNow) {
       m_fRollTurned += fAngle;
     }
   }
+  // come nearer or go farther away
   if (m_fDistSpeed != 0.0f) {
     m_fDist += fTime * m_fDistSpeed;
     if (m_fDist < m_sRange.m_fMin) m_fDist = m_sRange.m_fMin;

@@ -2,14 +2,16 @@
 // (0x49FFC0; the original's file is unknown). The forms are "/command",
 // "@command", "\\text" to all, "\p name: text" or "\p: text" to a player, "\s
 // ..." to a squad, and "\letters text" to the players of those dispositions.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "ChatMsg.h"
+
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
+#include "ChatMsg.h"
 
+// A letter or a digit, in any locale.
 inline bool IsAlnum(BYTE c) {
   return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
          (c >= '0' && c <= '9');
@@ -46,9 +48,11 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
   psMsg->m_iTextSize = 0;
   while (*pc == ' ' && *pc) pc++;
   if (!*pc) return false;
+  // @ or / starts a command, a backslash names the receivers
   if (*pc != '@' && *pc != '/') {
     if (*pc == '\\') {
       pc++;
+      // two backslashes: to everyone
       if (*pc == '\\') {
         pc++;
         psMsg->m_cTarget.SetAll(true);
@@ -57,6 +61,8 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
         if (!*pc) goto Fail;
         const char* pcNext = pc + 1;
         if (!*pcNext) goto Fail;
+        // P or S alone is a player or a squad, anything else a row of letters
+        // for dispositions
         if (!IsAlnum(*pcNext)) {
           switch (*pc) {
             case 'P':
@@ -78,16 +84,17 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
             if (!g_pcWorld) return false;
             if (iTo == CHAT_TO_PLAYER) {
               // the player who wrote last
-              BYTE ucSelf = g_pcWorld->m_acSelf[0].m_ucLastSender;
-              if (!ucSelf) return false;
-              CPlayer* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
-              if (!pcSelf || !pcSelf->m_bActive) goto Fail;
-              psMsg->m_cTarget.AddPlayerId(pcSelf->m_dwNetId);
-              pcName = pcSelf->m_szName;
+              BYTE ucSender = g_pcWorld->m_acSelf[0].m_ucLastSender;
+              if (!ucSender) return false;
+              CPlayer* pcSender = &g_pcWorld->m_acSelf[ucSender];
+              if (!pcSender || !pcSender->m_bActive) goto Fail;
+              psMsg->m_cTarget.AddPlayerId(pcSender->m_dwNetId);
+              pcName = pcSender->m_szName;
               pcEnd = pcName + strlen(pcName) + 1u;
             }
             pc = pcNext + 1;
           } else {
+            // the name goes up to the colon, without the spaces in front of it
             pcName = pcNext;
             const char* pcColon = pcNext;
             while (*pcColon != ':' && *pcColon) pcColon++;
@@ -101,16 +108,17 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
               CStr cName;
               cName.Set(pcName, pcEnd - pcName);
               g_cLog.Printf("Seek Name [%s]", cName.Str());
-              CPlayer* pcSelf = g_pcWorld->FindSelfByName(cName, true);
-              if (!pcSelf) {
+              CPlayer* pcPlayer = g_pcWorld->FindSelfByName(cName, true);
+              if (!pcPlayer) {
                 psMsg->m_bError = true;
                 psMsg->m_cError = "Player Not Found";
                 goto Fail;
               }
-              psMsg->m_cTarget.AddPlayerId(pcSelf->GetNetId());
+              psMsg->m_cTarget.AddPlayerId(pcPlayer->GetNetId());
             }
           }
         } else {
+          // each letter adds the players of one disposition
           while (IsAlnum(*pc)) {
             unsigned int uDisp = g_cDispMgr.Find(*pc);
             if (uDisp) {
@@ -132,6 +140,7 @@ bool ParseChatLine(const char* pcText, SChatMsg* psMsg) {
     psMsg->m_cTarget.SetCommand(true);
     while (*pc == ' ' && *pc) pc++;
     if (!*pc) return false;
+    // the text starts behind the word of the command
     while (IsAlnum(*pc) && *pc) pc++;
     while (*pc == ' ' && *pc) pc++;
   }

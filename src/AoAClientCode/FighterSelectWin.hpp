@@ -20,7 +20,7 @@
 
 class CFighterSelectWin;
 
-#define RIGHT_ANGLE 1.5707963705f
+#define RIGHT_ANGLE_RADIANS 1.5707963705f
 
 // Turns a vector into the frame's own axes.
 inline void ToFrame(CFrame* pcFrame, CVector* pvVec) {
@@ -40,10 +40,10 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec) {
 class CFighterView : public CChaseView  // 0xF8 bytes
 {
  public:
-  const CVector& GetR() { return *(CVector*)m_pvRight; }
-  const CVector& GetU() { return *(CVector*)m_pvUp; }
-  const CVector& GetD() { return *(CVector*)m_pvDir; }
-  const CVector& GetP() { return *(CVector*)m_pvPos; }
+  const CVector& GetViewRight() { return *(CVector*)m_pvRight; }
+  const CVector& GetViewUp() { return *(CVector*)m_pvUp; }
+  const CVector& GetViewDir() { return *(CVector*)m_pvDir; }
+  const CVector& GetViewPos() { return *(CVector*)m_pvPos; }
   virtual void Update(DWORD dwNow)  // 0x469DB0
   {
     CChaseView::Update(dwNow);
@@ -64,9 +64,9 @@ class CFighterView : public CChaseView  // 0xF8 bytes
 
   // the view's position part, and the whole
   D3DMATRIX* GetView() {
-    m_sView(3, 0) = -GetR().Dot(GetP());
-    m_sView(3, 1) = -GetU().Dot(GetP());
-    m_sView(3, 2) = -GetD().Dot(GetP());
+    m_sView(3, 0) = -GetViewRight().Dot(GetViewPos());
+    m_sView(3, 1) = -GetViewUp().Dot(GetViewPos());
+    m_sView(3, 2) = -GetViewDir().Dot(GetViewPos());
     return &m_sView;
   }
 

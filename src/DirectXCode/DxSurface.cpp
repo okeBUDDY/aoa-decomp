@@ -1,10 +1,11 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxSurface.cpp"
 // DirectXCode\DxSurface.cpp: the DirectDraw surface wrapper.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <ddraw.h>
 #include "DxErrorString.hpp"
-// clang-format on
+#include "WinTypes.hpp"
+
 #include "Dx7Api.hpp"
 #include "Str.hpp"
 #include "TgaReader.hpp"
@@ -13,7 +14,7 @@
 #define BUMP_BITS 16u  // bump map: how the height changes to the right and down
 #define BUMP_DU_MASK 0xFFu
 #define BUMP_DV_MASK 0xFF00u
-#define BUMP_DV_SHIFT 8
+#define BUMP_DV_SHIFT 8u
 #define PALETTE_BITS 8u  // formats with that few bits use a palette
 #define Z_BUFFER_BITS 16u
 #define ARGB_BYTES 4
@@ -37,8 +38,8 @@ DWORD g_dwDxSurfaceCount = 1u;
 CDxSurface::CDxSurface() {
   m_dwId = g_dwDxSurfaceCount;
   g_dwDxSurfaceCount++;
-  m_bLocked = false;
-  m_bOpaque = false;
+  m_bAllocated = false;
+  m_bTransparent = false;
   m_dwBackBuffer = 0u;
   m_hCurDC = NULL;
   m_iDCCount = 0;
@@ -275,6 +276,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   IDirectDraw7* piDD = g_pcGfx->GetDD();
 #line 322
   AOA_ASSERT(g_pcGfx->GetDD());
+  // what to ask DirectDraw for
   m_uWidth = m_ddsd.dwWidth;
   m_uHeight = m_ddsd.dwHeight;
   if (bSystem) SetSystemMemory();
@@ -287,6 +289,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_ddsd.ddsCaps.dwCaps |= DDSCAPS_FLIP;
     }
   }
+  // make the surface; where the card cannot do it, ask for less and try again
   CStr cDesc(SURFACE_DESC_LEN);
   m_cSurfaceList.SetSize(uSurfaceCount);
   m_cSurfaceList.Fill(0u);
@@ -356,6 +359,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
     }
   } while (hr);
   AOA_ASSERT(psInfo->piDxSurface);
+  // what we have got
   if (!m_ddsd.dwWidth || !m_ddsd.dwHeight) {
     DDSURFACEDESC2 sDesc = m_ddsd;
     piDD->GetDisplayMode(&sDesc);
@@ -370,6 +374,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
   m_rcArea = m_rcSurface;
   DxLog(g_pcGfx, "(%s) surface(%d) created[%s]", m_cName.Str(), 0,
         DxSurfaceString(&cDesc, &psInfo->sDDSD));
+  // a copy in the main memory for each surface that can get lost
   if (bBackup && (m_ddsd.ddsCaps.dwCaps & DDSCAPS_ZBUFFER) != DDSCAPS_ZBUFFER &&
       (m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) !=
           DDSCAPS_PRIMARYSURFACE) {
@@ -398,12 +403,14 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       }
     }
   }
+  // the length of a row and how a pixel is built up
   if (!(psInfo->sDDSD.ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY)) {
     Lock(true, 0, NULL);
     Unlock(0, NULL);
   }
   SetCurrent(0u);
   InitPixelMaskInfo(0);
+  // the same for the back buffers
   for (unsigned int i = 1u; i < m_cSurfaceList.m_uCount; i++) {
     DDSCAPS2 sCaps;
     memset(&sCaps, 0, sizeof(sCaps));
@@ -431,6 +438,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       m_rcArea = m_rcSurface;
     }
   }
+  // begin with a black screen
   if ((m_ddsd.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) &&
       g_pcGfx->m_iCoopLevel == GFXMODE_EXCLUSIVE) {
     Fill(&m_rcArea, 0);
@@ -439,6 +447,7 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
       Fill(&m_rcArea, 0);
     }
   }
+  // the drawing functions for the number of bits per pixel
   m_uBitCount =
       m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.ddpfPixelFormat.dwRGBBitCount;
   m_dwSurfWidth = m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.dwWidth;
@@ -507,9 +516,10 @@ bool CDxSurface::Allocate(unsigned int uSurfaceCount, bool bSystem,
 #line 667
       AOA_ASSERT(false);
   }
+  // where each row begins
   m_cRowStarts.SetSize(m_dwSurfHeight);
   for (int y = 0; y < (int)m_dwSurfHeight; y++) m_cRowStarts[y] = y * m_lPitch;
-  m_bLocked = true;
+  m_bAllocated = true;
   return true;
 }
 
@@ -754,7 +764,7 @@ bool CDxSurface::Load(int iWidth, int iHeight, int iBits,
   AOA_ASSERT(pubRGBData);
   int iFormat = iBits == ALPHA_COLOR_BITS ? iBits : 0;
   if (g_cDxSettings.m_uMaxAlphaBits < FULL_ALPHA_BITS)
-    iFormat = iBits == ALPHA_COLOR_BITS ? HIGH_COLOR_BITS : 0;
+    iFormat = iBits == ALPHA_COLOR_BITS ? HIGH_COLOR_BITS : 0u;
   SetPlain(iWidth, iHeight, iFormat, b3DDevice);
   bool bOK = Allocate(1u, bSystem, true);
   if (bOK) {
@@ -803,7 +813,7 @@ void CDxSurface::Free() {
   m_rcSurface.SetAll(0, 0, 0, 0);
   m_bUseBackup = false;
   m_bConfigInit = false;
-  m_bLocked = false;
+  m_bAllocated = false;
   m_pcCurrent = NULL;
   m_lPitch = 0;
   m_uPitchPixels = 0u;
@@ -911,7 +921,7 @@ void CDxSurface::SetCurrent(unsigned int uIndex) {
 // ?SetArea@CDxSurface@@QAEXPBUSRect@@@Z
 void CDxSurface::SetArea(const SRect* prc) {
   m_rcArea = *prc;
-  if (m_bLocked)
+  if (m_bAllocated)
     m_pbBits = (BYTE*)m_cSurfaceList[m_uActiveSurfaceIndex].sDDSD.lpSurface +
                m_lPitch * m_rcArea.top + m_rcArea.left * m_uBytesPerPixel;
 }
@@ -974,8 +984,8 @@ void CDxSurface::Unlock(int iIndex, SRect* prc) {
 }
 
 // FUNCTION: AOA_2_8_0 0x54AD90
-// ?BlendRect@CDxSurface@@QAEJPAUSRect@@K@Z
-HRESULT CDxSurface::BlendRect(SRect* prc, DWORD dwColor) {
+// ?FillRGBA@CDxSurface@@QAEJPAUSRect@@K@Z
+HRESULT CDxSurface::FillRGBA(SRect* prc, DWORD dwColor) {
   HRESULT hr = E_NOTIMPL;
   SDxSurfaceBuffer& rcBuf = m_cSurfaceList[m_uActiveSurfaceIndex];
   if (IsVideoMemory(ACTIVE_SURFACE) && !g_cDxSettings.m_bVideoMemFill)
@@ -1078,8 +1088,8 @@ HRESULT DxBltFast(IDirectDrawSurface7* piDest, POINT* psPos,
 // ?Blit@CDxSurface@@QAEJPAV1@PAUtagPOINT@@PAUSRect@@@Z
 HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc) {
   SDxSurfaceBuffer& rcBuf = m_cSurfaceList[m_uActiveSurfaceIndex];
-  DWORD dwKey = rcBuf.m_bColorKey && m_bOpaque ? DDBLTFAST_SRCCOLORKEY
-                                               : DDBLTFAST_NOCOLORKEY;
+  DWORD dwKey = rcBuf.m_bColorKey && m_bTransparent ? DDBLTFAST_SRCCOLORKEY
+                                                    : DDBLTFAST_NOCOLORKEY;
   SRect rcFrom;
   RECT rc;
   if (prc) {
@@ -1100,13 +1110,13 @@ HRESULT CDxSurface::Blit(CDxSurface* pcDest, POINT* ppt, SRect* prc) {
           .piDxSurface->BltFast(ppt->x, ppt->y, rcBuf.piDxSurface, &rc, dwKey);
   if (hr != DD_OK && hr != DDERR_WASSTILLDRAWING) {
     if (hr == DDERR_INVALIDRECT) {
+#line 1450
       DxLog(g_pcGfx,
             "(Error) File(%s) Line(%d) INVALID RECT(%s) TgtPos(%d %d) "
             "sTagRect(%d %d %d %d)",
-            __FILE__, 1453, m_cName.Str(), ppt->x, ppt->y, rc.left, rc.top,
+            __FILE__, __LINE__, m_cName.Str(), ppt->x, ppt->y, rc.left, rc.top,
             rc.right, rc.bottom);
     } else
-#line 1456
       DxLog(g_pcGfx, "(Error) File(%s) Line(%d) HRESULT(%s) ", __FILE__,
             __LINE__, DxErrorString(hr));
     DxReportError(hr, "(Warning) BltFast", __FILE__, __LINE__);
@@ -1161,7 +1171,7 @@ void CDxSurface::SetTransparencyColor(DWORD dwColor, DWORD dwLow, int iIndex) {
   }
   rcBuf.piDxSurface->SetColorKey(DDCKEY_SRCBLT, psKey);
   rcBuf.m_bColorKey = true;
-  m_bOpaque = true;
+  m_bTransparent = true;
   if (rcBuf.piDxSurfaceBkp)
     rcBuf.piDxSurfaceBkp->SetColorKey(DDCKEY_SRCBLT, psKey);
 }
@@ -1437,6 +1447,7 @@ void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor) {
   int iAbsY = abs(iDY);
   int iAbsX = abs(iDX);
   int iBoth;
+  // flat: one step in x at a time, and one in y when the error is large enough
   if (iAbsX > iAbsY) {
     int x, y, iEnd;
     if (iDX > 0) {
@@ -1474,6 +1485,7 @@ void CDxSurface::LineRGBA16(int x1, int y1, int x2, int y2, DWORD dwColor) {
     }
   } else {
     int x, y, iEnd;
+    // steep: the same with x and y changed
     if (iDY > 0) {
       y = y1;
       x = x1;
@@ -1783,7 +1795,7 @@ void CDxSurface::HLine24(int x, int y, int iLen, DWORD dwColor) {
     }
     if (iLen >= 0) return;
     pVid += x * RGB_BYTES + lPitch * y;
-    for (BYTE* p = pVid + iLen * RGB_BYTES + 1; p <= pVid; p += RGB_BYTES)
+    for (BYTE* p = pVid + iLen * RGB_BYTES + 1u; p <= pVid; p += RGB_BYTES)
       *(DWORD*)p = dwColor;
   }
 }
@@ -1996,19 +2008,19 @@ void CDxSurface::Gradient16(SRect* prc, DWORD dwLeft, DWORD dwRight,
   int iRedStep = -iRed;
   int iBlueStep = -iBlue;
   int iGreenStep = -iGreen;
-  int iB = iPos * iBlue + iHalf;
-  int iG = iPos * iGreen + iHalf;
-  int iR = iPos * iRed + iHalf;
+  int iBlueSum = iPos * iBlue + iHalf;
+  int iGreenSum = iPos * iGreen + iHalf;
+  int iRedSum = iPos * iRed + iHalf;
   do {
     if (iPos >= 0 && iPos <= iAll) {
-      ucRed = (BYTE)(iR / iAll + ucRed1);
-      ucGreen = (BYTE)(iG / iAll + ucGreen1);
-      ucBlue = (BYTE)(iB / iAll + ucBlue1);
+      ucRed = (BYTE)(iRedSum / iAll + ucRed1);
+      ucGreen = (BYTE)(iGreenSum / iAll + ucGreen1);
+      ucBlue = (BYTE)(iBlueSum / iAll + ucBlue1);
     }
     iPos--;
-    iR += iRedStep;
-    iG += iGreenStep;
-    iB += iBlueStep;
+    iRedSum += iRedStep;
+    iGreenSum += iGreenStep;
+    iBlueSum += iBlueStep;
     cRow[--i] = (WORD)PackColor(ucRed, ucGreen, ucBlue, 0u);
   } while (i);
   unsigned int uDest = iY * uPitch + iX;
@@ -2270,6 +2282,7 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
   int iBytes = iPitch / m_dwSurfWidth;
   int iSkip = iPitch - iBytes * iWidth;
   int iLastX = iWidth - 1;
+  // a pixel holds how much brighter the ones right of it and below it are
   for (int y = 0; y < iHeight - 1; y++) {
     for (int x = 0; x < iLastX; x++) {
       WORD wPixel = pbSrc[0];
@@ -2285,6 +2298,7 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
     pbSrc += RGB_BYTES;
     pbDest += iBytes + iSkip;
   }
+  // the last row has none below it
   for (int x = 0; x < iLastX; x++) {
     WORD wPixel = pbSrc[0];
     WORD wRight = pbSrc[RGB_BYTES];
@@ -2304,19 +2318,19 @@ void CDxSurface::FillBumpMap(const char* pcPixels, int iWidth, int iHeight,
 
 // FUNCTION: AOA_2_8_0 0x54DE40
 // ?CopyFromBuffer@CDxSurface@@QAEXPBXHPAUSRect@@HPAUtagPOINT@@@Z
-void CDxSurface::CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcDest,
-                                int iPitch, POINT* pptSrc) {
+void CDxSurface::CopyFromBuffer(const void* pSrcBuf, int iBits, SRect* prcSrc,
+                                int iSrcPitch, POINT* pptDest) {
 #line 3596
   AOA_ASSERT(pSrcBuf);
   switch (iBits) {
     case HIGH_COLOR_BITS:
-      (this->*m_pfnCopy16)(pSrcBuf, prcDest, iPitch, pptSrc);
+      (this->*m_pfnCopy16)(pSrcBuf, prcSrc, iSrcPitch, pptDest);
       break;
     case TRUE_COLOR_BITS:
-      (this->*m_pfnCopy24)(pSrcBuf, prcDest, iPitch, pptSrc);
+      (this->*m_pfnCopy24)(pSrcBuf, prcSrc, iSrcPitch, pptDest);
       break;
     case ALPHA_COLOR_BITS:
-      (this->*m_pfnCopy32)(pSrcBuf, prcDest, iPitch, pptSrc);
+      (this->*m_pfnCopy32)(pSrcBuf, prcSrc, iSrcPitch, pptDest);
       break;
   }
 }

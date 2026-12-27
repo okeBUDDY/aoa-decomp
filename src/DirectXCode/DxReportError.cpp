@@ -4,7 +4,7 @@
 #include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#define DIRECTINPUT_VERSION 0x0700
+#define DIRECTINPUT_VERSION 0x0700u
 #include <dinput.h>
 
 extern CLogFile g_cReportLog;  // 0x5E41C8

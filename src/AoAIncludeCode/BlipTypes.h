@@ -2,9 +2,8 @@
 #define BLIPTYPES_H
 
 // The mark of an object on the radar, 1 to 11 (CGameShip::m_iBlipType): what a
-// new one gets.
-// The player can choose another in the target window, also
-// the three that nothing here sets.
+// new one gets. The player can choose another in the target window, also the
+// three that nothing here sets.
 #define BLIP_SHIP 1
 #define BLIP_CROSS 2
 #define BLIP_FLAG 3

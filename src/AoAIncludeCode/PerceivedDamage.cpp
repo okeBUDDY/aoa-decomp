@@ -1,10 +1,11 @@
 // CPerceivedDamage: the hits that the HUD shows (0x495C00-0x495CA2).
 // The original file name is not known.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAGame.h"
 
 // FUNCTION: AOA_2_8_0 0x495C00

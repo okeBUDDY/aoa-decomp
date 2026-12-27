@@ -18,7 +18,7 @@ struct SDebrisElement {
     m_dwStart = 0u;
     m_dwUnusedB = 0u;
     pcDxMesh = NULL;
-    m_iSlowed = 0;
+    m_iSpedUp = 0;
     m_vEffect.x = 0.0f;
     m_vEffect.y = 0.0f;
     m_vEffect.z = 0.0f;
@@ -31,7 +31,7 @@ struct SDebrisElement {
   DWORD m_dwStart;  // +0x0C
   DWORD m_dwUnusedB;
   CVector m_vEffect;        // +0x14 where the trail starts
-  int m_iSlowed;            // +0x20 m_fSpeed has its end value
+  int m_iSpedUp;            // +0x20 m_fSpeed has its end value
   CVector m_vSpeed;         // +0x24 the object's own
   CVector m_vDir;           // +0x30 away from the middle
   class CDxMesh* pcDxMesh;  // +0x3C
@@ -51,9 +51,9 @@ class CExplosion {
   DWORD m_dwBreakFrom;       // +0x358 after the delay
   DWORD m_dwBreakTime;       // +0x35C how long it may break after that
   unsigned int m_uEffectId;  // +0x360
-  DWORD m_dwDebris;          // +0x364 percent or number
-  int m_iSlowTime;           // +0x368 when the debris slows down
-  float m_fSlow;             // +0x36C and by how much
+  DWORD m_dwDebrisSpeed;     // +0x364 along SDebrisElement::m_vDir
+  int m_iSpeedUpTime;        // +0x368 ms, when the debris gets faster
+  float m_fSpeedUp;          // +0x36C and by how much
   float m_fThickness;
   DWORD m_dwLastTime;  // +0x374 of the last update
   EKind m_eKind;       // +0x378
@@ -74,9 +74,10 @@ class CExplosionHdlr {
   // moves the explosions on and removes the old ones; the view is of the last
   // frame
   void Update(CDx7Api::SView* psView);  // 0x507DD0
-  // breaks some triangles off pcFrom; gives the first new piece
+  // breaks up to iMaxPieces pieces of some triangles each off pcFrom, in as
+  // many tries; gives the first new piece
   CDebrisNode* Break(CGfxObj* pcFrom, CExplosion* pcExplosion,
-                     const CVector& rvPos, int iMode);  // 0x508520
+                     const CVector& rvPos, int iMaxPieces);  // 0x508520
 
   void SetSfxMgr(CGfxSfxMgr* pcSfxMgr) { m_pcSfxMgr = pcSfxMgr; }
 

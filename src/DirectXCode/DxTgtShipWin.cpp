@@ -1,16 +1,16 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxTgtShipWin.cpp"
 // See DxTgtShipWin.hpp.
 #define VARARRAY_DEFINE_COPY_AS
-// clang-format off: the headers below need these first
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "DxTgtShipWin.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoA_ShipSystem.hpp"
 #include "Dx3DSurface.hpp"
+#include "DxTgtShipWin.hpp"
 #include "GfxDummy.hpp"
 #include "GfxObj.hpp"
 #include "ResMgr.hpp"
@@ -31,7 +31,7 @@ extern CResMgr g_cResMgr;  // 0x5E4200
 #define SUBTARGET_MARK_SIZE 32.0f  // of a system's mark
 #define MARK_SHOWN 16.0f           // the same on the screen, near and far
 #define SUBTARGET_MARK_COLOR 255, 0, 0
-#define PICKED_COLOR 255, 255, 255
+#define TGTSHIP_PICKED_COLOR 255, 255, 255
 #define FAR_RADIUS 800.0f  // ships that big are not shown as a model
 #define PICK_DIST 400.0f   // squared, in pixels
 
@@ -87,6 +87,7 @@ static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs,
 void CDxTgtShipWin::Update() {
   if (!m_bVisible) return;
   CDx7Api::SView* psView = &g_pcGfx->m_cView;
+  // at the place of the ship itself, or in front of the camera
   CMatrix* pcPlace;
   CVector vPos;
   if (m_bInPlace) {
@@ -100,17 +101,19 @@ void CDxTgtShipWin::Update() {
   }
   m_cMeshes.Update(psView, pcPlace);
   m_cMarks.Update(psView, pcPlace);
-  CAOATarget* pcArena = g_pcWorld->m_pcArena;
-  BYTE ucWindow = pcArena->m_cWindow;
-  CTargetWindow* pcWindow = pcArena->GetWindow(ucWindow);
+  CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
+  BYTE ucWindow = pcTargets->m_cWindow;
+  CTargetWindow* pcWindow = pcTargets->GetWindow(ucWindow);
   if (!m_cPoints.GetCount()) return;
 
   float fViewDist = g_pcGfx->GetViewDist();
+  // the marks as the camera sees them
   CVarArray<CVector> cPoints(m_cPoints, true);
   pcPlace->TransformAll(cPoints.GetList(), cPoints.GetCount());
   CFrame* pcView = (CFrame*)&psView->m_cFrame.m_vRight;
   TurnBackAll(pcView, cPoints.GetList(), cPoints.GetCount(), false);
   pcView->TransformBack(&vPos, false);
+  // the mark nearest to the middle of the screen
   int iBest = -1;
   float fBest = fViewDist * fViewDist;
   unsigned int i = 0u;
@@ -125,12 +128,13 @@ void CDxTgtShipWin::Update() {
     }
     i++;
   }
+  // aim at its system and color it
   if (iBest >= 0) {
     pcWindow->Select(m_cPicks[iBest].m_pcSystem);
     if (m_iPick >= 0 && m_cPicks[m_iPick].m_pcQuad)
       m_cPicks[m_iPick].m_pcQuad->SetColor(SGfxColor(SUBTARGET_MARK_COLOR));
     if (m_cPicks[iBest].m_pcQuad)
-      m_cPicks[iBest].m_pcQuad->SetColor(SGfxColor(PICKED_COLOR));
+      m_cPicks[iBest].m_pcQuad->SetColor(SGfxColor(TGTSHIP_PICKED_COLOR));
     m_iPick = iBest;
   }
 }
@@ -141,36 +145,43 @@ static inline unsigned int GetMeshId(CDxDynamicMesh* pcMesh) {
   return pcMesh->m_uId;
 }
 
+// sets the three parts of a vector
 static inline void SetVector(CVector* pvVec, float fX, float fY, float fZ) {
   pvVec->Set(fX, fY, fZ);
 }
 
+// a vector times a number
 static inline void SetScaled(CVector* pvVec, const CVector& rvFrom,
                              float fScale) {
   SetVector(pvVec, rvFrom.x * fScale, rvFrom.y * fScale, rvFrom.z * fScale);
 }
 
+// where an item is in the window's small picture of the ship
 static inline CVector GetScaledPos(CDxTgtShipWin* pcWin, CGfxItemBase* pcItem) {
   CVector vPos;
   SetScaled(&vPos, pcItem->m_cNode.GetPos(), pcWin->m_fScale);
   return vPos;
 }
 
+// the length of a vector
 static inline float GetVectorLen(const CVector& rvVec) {
   return (float)sqrt(rvVec.x * rvVec.x +
                      (rvVec.y * rvVec.y + (rvVec.z * rvVec.z)));
 }
 
+// which system a click on an item chooses
 static inline void SetPick(CDxTgtShipWin::SPick* psPick, CShipSystem* pcSystem,
                            CGfxItemBase* pcItem) {
   psPick->m_pcSystem = pcSystem;
   psPick->m_pcItem = pcItem;
 }
 
+// the picture that marks it
 static inline void SetPickQuad(CDxTgtShipWin::SPick* psPick, CDxQuad* pcQuad) {
   psPick->m_pcQuad = pcQuad;
 }
 
+// the color of a dummy
 static inline void SetDummyColor(CGfxDummy* pcDummy, const SGfxColor& rsColor) {
   pcDummy->m_sColor = rsColor;
 }
@@ -181,9 +192,10 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
                             bool bAgain) {
   if (m_pcSystems && !m_bVisible) return;
   if (!pcGfxObj) return;
-  g_cResMgr.Load(pcGfxObj->m_cName);
+  g_cResMgr.FindGfxObj(pcGfxObj->m_cName);
   if (m_pcLabel == pcGfxObj && !bAgain) return;
   if (!pcSystems) return;
+  // drop what it showed before
   m_iPick = -1;
   for (unsigned int i = 0u; i < m_cModels.GetCount(); i++)
     m_cMeshes.Remove(GetMeshId(m_cModels[i]));
@@ -192,6 +204,8 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_pcLabel = pcGfxObj;
   m_bInPlace = false;
   m_cPlace.SetIdentity();
+  // a large ship that is near is shown where it is, any other at one size in
+  // the middle
   CDx7Api::SView* psView = &g_pcGfx->m_cView;
   CMatrix* pcWorld = pcGfxObj->GetWorldMatrix();
   CVector vPos;
@@ -213,6 +227,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   float fScaled = fRadius * m_fScale;
   m_fDist = fScaled * fViewDist / (fHeight * VIEW_DIST_PART);
 
+  // the ship, so that one can see through it
   CGfxDummy cDummy;
   CDxStageStates::MakePlainList(
       (CVarArray<SMeshState>*)&cDummy.m_cStageStates[0u], true);
@@ -237,6 +252,7 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
   m_cPoints.Empty();
   m_cQuads.Empty();
   m_cMarks.Clear();
+  // a mark that can be picked at each gun
   for (CShipSystem* pcSystem = pcSystems->Get(ceSystemGun); pcSystem;
        pcSystem = pcSystems->GetNext()) {
     CGfxItemBase* pcItem = (CGfxItemBase*)GetGfxLink(pcSystem);
@@ -257,7 +273,8 @@ void CDxTgtShipWin::SetShip(CShipSystemManager* pcSystems, CGfxObj* pcGfxObj,
       m_cPoints.Add(pcQuad->m_vPos);
     }
   }
-  pcGfxObj = (CGfxObj*)g_cResMgr.Load("BoxCorners");
+  // the same for each GravDrive, with the corners of a box around it
+  pcGfxObj = (CGfxObj*)g_cResMgr.FindGfxObj("BoxCorners");
 #line 350
   AOA_ASSERT(pcGfxObj);
   for (pcSystem = pcSystems->Get(ceSystemGravDrive); pcSystem;

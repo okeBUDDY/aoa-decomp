@@ -21,7 +21,7 @@ class CAoATgtWinMgr : public CGfxWinMgr {
 
   CAoATgtWinMgr();           // 0x41DFF0
   virtual ~CAoATgtWinMgr();  // slot 0 0x41E180 (0x41E130 deleting)
-  virtual void Draw(unsigned long dwDest);       // slot 1 0x41E520
+  virtual void Draw(unsigned long pcSurface);    // slot 1 0x41E520
   virtual void SetGfxEngine(void* pcGfxEngine);  // slot 3 0x41E480
 
   void Init(unsigned int uCount, CAOAWorld* pcWorld,
@@ -50,7 +50,7 @@ class CAoATgtWinMgr : public CGfxWinMgr {
     }
   }
 
-  void SetArena(CAOATarget* pcArena) { m_pcTgtInfoRef = pcArena; }
+  void SetTargets(CAOATarget* pcTargets) { m_pcTgtInfoRef = pcTargets; }
 
   CAOAGfx* m_pcGfx;                           // +0x24
   CPlayer* m_pcSelfRef;                       // +0x28

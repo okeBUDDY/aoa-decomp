@@ -1,11 +1,12 @@
 // Login dialog. The original file name is unknown.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "LoginDlg.h"
+
 #include "ActiveSkin.h"
 #include "AoAClient.h"
 #include "ClientComm.h"
+#include "LoginDlg.h"
 
 // Buttons behind the skin's named objects (see LoginDlgProc, LoginProc.cpp).
 #define IDC_PLAY_ONLINE 0x3F4     // "PlayOnlineButton"
@@ -47,9 +48,9 @@ END_MESSAGE_MAP()
 // ?DefWindowProcA@CLoginDlg@@UAEJIIJ@Z
 LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   LRESULT lResult = LoginDlgProc(m_hWnd, message, wParam, lParam);
-  if (lResult == -1)
+  if (lResult == LOGINPROC_GO_ON)
     lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
-  if (lResult == 2) EndDialog(1);
+  if (lResult == LOGINPROC_CONNECTED) EndDialog(IDOK);
   return lResult;
 }
 

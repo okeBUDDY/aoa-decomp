@@ -1,13 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinBtn.cpp"
 // Push button window (original: D:\dv\aoa\src\GfxCode\GfxWinBtn.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "GfxWinBtn.hpp"
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
+#include "GfxWinBtn.hpp"
 #include "Timer.hpp"
 
 #define DEFAULT_REPEAT_DELAY 120u  // ms
@@ -32,24 +33,24 @@ CGfxWinBtn::CGfxWinBtn(const CStr& rcText) {
 // FUNCTION: AOA_2_8_0 0x4F0AF0
 // ?Init@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::Init() {
-  m_bDragX = 0u;
-  m_bDragY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
   SetSizable(false, false);
-  m_bRedrawOnFocus = 1u;
-  m_bEditable = 0u;
-  m_bUnused = 1u;
-  m_bUnusedFlag = 0u;
-  m_bCanFocus = 1u;
+  m_bRedrawOnFocus = true;
+  m_bEditable = false;
+  m_bUnused = true;
+  m_bUnusedFlag = false;
+  m_bCanFocus = true;
   m_pcDrawNotify = NULL;
   m_iState = BTN_STATE_NONE;
-  m_bTakesMouse = 0u;
-  m_bDown = 0u;
-  m_bHover = 0u;
-  m_bRepeat = 0u;
-  m_bReleaseOff = 0u;
-  m_bToggle = 0u;
-  m_bHasHover = 0u;
-  m_bOff = 0u;
+  m_bTakesMouse = false;
+  m_bDown = false;
+  m_bHover = false;
+  m_bRepeat = false;
+  m_bAutoRelease = false;
+  m_bToggle = false;
+  m_bHasHover = false;
+  m_bOff = false;
   m_dwRepeatAt = 0u;
   m_dwRepeatDelay = DEFAULT_REPEAT_DELAY;
   m_cImages.SetSize(BTN_STATE_NONE);
@@ -63,8 +64,8 @@ void CGfxWinBtn::Init() {
 bool CGfxWinBtn::DrawBackground() { return true; }
 
 // FUNCTION: AOA_2_8_0 0x4F0BD0
-// ?ClearDirty@CGfxWinBtn@@UAE_NXZ
-bool CGfxWinBtn::ClearDirty() {
+// ?DrawContent@CGfxWinBtn@@UAE_NXZ
+bool CGfxWinBtn::DrawContent() {
   if (m_bDirty) {
     if (m_bCanFocus) {
       if (m_bDown)
@@ -90,6 +91,7 @@ void CGfxWinBtn::DrawImage(CGfxWinSurface* pcImage, SRect rcSrc) {
       rcSrc.right = rcSrc.left + m_rcClient.GetWidth() - 1;
     }
     if (m_rcClient.GetHeight() < rcSrc.GetHeight()) {
+      // the original sets the right side here too, not the bottom
       rcSrc.right = rcSrc.left + m_rcClient.GetHeight() - 1;
     }
     POINT pt;
@@ -189,6 +191,7 @@ void CGfxWinBtn::OnLeave() {
 // ?MouseHit@CGfxWinBtn@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
   if (CGfxWinBase::MouseHit(pcMouse) == NULL) {
+    // the mouse has left it
     if (!HitTest(pcMouse->GetX(), pcMouse->GetY())) {
       if (m_bDown && !m_bToggle) {
         m_bDirty = true;
@@ -201,11 +204,13 @@ CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
       }
     }
   } else {
+    // the mouse has come over it
     if (m_bRedrawOnFocus && !m_bHover && pcMouse->m_sButtons.m_bLeft != 1u) {
       m_bHover = true;
       OnEnter();
       m_bDirty = true;
     }
+    // pressed; a repeating one again and again while the button is held
     if (!m_bRepeat || pcMouse->m_sButtons.m_bLeft != 1u ||
         pcMouse->m_sLeft.m_bPressed)
       m_dwRepeatAt = 0u;
@@ -223,6 +228,7 @@ CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
       OnPress();
       return this;
     }
+    // let go: a switch with the next click, any other with the mouse button
     if (m_bToggle) {
       if (m_bDown && pcMouse->m_sLeft.m_bPressed) {
         m_bDown = false;
@@ -231,7 +237,7 @@ CGfxWinBase* CGfxWinBtn::MouseHit(CGameWndMgr* pcMouse) {
         return this;
       }
     } else if (m_bDown &&
-               (pcMouse->m_sButtons.m_bLeft != 1u || m_bReleaseOff)) {
+               (pcMouse->m_sButtons.m_bLeft != 1u || m_bAutoRelease)) {
       m_bDown = false;
       m_bDirty = true;
       OnRelease();

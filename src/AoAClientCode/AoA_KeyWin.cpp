@@ -3,10 +3,11 @@
 // Nothing makes one, so the linker dropped its own code: only the names of its
 // pictures and the parts of its view on the key manager are left. What CKeyWin
 // holds is not known.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "ClassLinker.hpp"
 #include "GfxWinBase.hpp"
 #include "KeyMgr.hpp"

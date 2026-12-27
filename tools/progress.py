@@ -4,7 +4,7 @@
 Game code is every function in docs/versions/2.8.0/functions.txt inside 0x401000-0x56dcc0
 (the game objs; the Xaudio SDK starts at 0x56dcc0, the CRT follows it, and MFC
 is a DLL). A function's size runs to the next function's start, without the
-padding, so its jump tables count too. The sizes in docs/versions/2.8.0/functions.txt are
+padding and without an import's thunk, so its jump tables count too. The sizes in docs/versions/2.8.0/functions.txt are
 Ghidra's; they leave out tables and stop early in some functions. The matched set is read from a check.py log (lines starting "OK").
 
 usage: tools/progress.py [check.log]     (default: build/check_full.log)
@@ -16,6 +16,7 @@ import check, objdiff
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME_LO, GAME_HI = 0x401000, 0x56dcc0
+IMPORT_THUNK = 0x568890
 
 
 def main():
@@ -30,7 +31,11 @@ def main():
     img, base = objdiff.exe_image(check.EXE)
     starts = sorted(game) + [GAME_HI]
     for a, end in zip(starts, starts[1:]):
-        game[a] = len(img[a - base:end - base].rstrip(b'\x90\xcc'))
+        code = img[a - base:end - base].rstrip(b'\x90\xcc')
+        # the linker put the thunk of one import between two game functions (0x568890)
+        if a < IMPORT_THUNK < end and code[IMPORT_THUNK - a:][:2] == b'\xff\x25':
+            code = code[:IMPORT_THUNK - a].rstrip(b'\x90\xcc')
+        game[a] = len(code)
     total_bytes = sum(game.values())
     ok = {}
     written = set()

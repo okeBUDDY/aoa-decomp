@@ -11,7 +11,6 @@
 #define COLUMN_WIDTH 100
 #define COLUMN_INDENT 5
 #define DROP_LIST_BACK_COLOR 0u, 0u, 0u, 180u
-#define HOVER_FRAME_PARTS 4
 #define TABLE_TEXT_COLOR 0x9Au, 0x97u, 0xB8u
 #define DROP_EDIT_TEXT_COLOR 0xD6u, 0x56u, 0x16u
 #define HOVERED_ENTRY_COLOR 255u, 0u, 0u
@@ -20,7 +19,7 @@
 // ??0CDxDropList@@QAE@XZ
 CDxDropList::CDxDropList() : m_cBlock(0) {
   SetName("DxDropList");
-  m_cBlock.Setup(1, 1, 0, 1u);
+  m_cBlock.Setup(true, true, false, 1u);
   m_iFont = DXFONT_MEDIUM_SANS;
   m_dwTexture = 0u;
 
@@ -36,14 +35,14 @@ CDxDropList::CDxDropList() : m_cBlock(0) {
   m_cTable.Show(false);
   m_cTable.AddColumn("Drop Item", COLUMN_WIDTH, 0);
   m_cTable.SetColumnHover(0u, true);
-  m_cTable.SetColumnIndent(0, COLUMN_INDENT);
+  m_cTable.SetColumnIndent(0u, COLUMN_INDENT);
   m_iBlock = m_cBlock.AddRects(1, 0);
   m_cBlock.SetColor(m_iBlock, &SWinColor(DROP_LIST_BACK_COLOR));
 
   AddChild(&m_cTable, false);
   AddChild(&m_cEdit, false);
   SetParts(&m_cTable, &m_cEdit);
-  m_iHoverBlock = m_cBlock.AddFrame(HOVER_FRAME_PARTS, 0);
+  m_iHoverBlock = m_cBlock.AddFrame(FRAME_PARTS_SIDES, 0);
   m_bHover = false;
   m_iPictureBlock = m_cBlock.AddRects(1, 0);
   m_cBlock.HideAll();

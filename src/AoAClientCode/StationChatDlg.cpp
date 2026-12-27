@@ -1,8 +1,9 @@
 // Lobby chat window: a list box of chat lines and an edit box, shown from the
 // station dialog's "ChatButton". The original file name is unknown.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "AOAStationDlg.h"
 #include "ActiveSkin.h"
 #include "ClientComm.h"
@@ -16,6 +17,7 @@
 
 #define CHAT_UI_WIDTH 0x20D
 #define CHAT_LINE_LEN 70  // characters per list box line
+#define LINE_END_LEN 2u   // "\r\n"
 #define CHAT_TEXT_COLOR RGB(0x00, 0x40, 0xFF)
 
 // FUNCTION: AOA_2_8_0 0x4081E0
@@ -96,10 +98,10 @@ void CStationChatDlg::OnChangeChatEdit() {
     pSend->raw_ExecuteScript(L"goto - OnMouseDown");
 
     if (strlen(cText.GetBuffer(0)) > 1u) {
-      cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - 2u);
+      cText.GetBufferSetLength(strlen(cText.GetBuffer(0)) - LINE_END_LEN);
       if (g_pcAOAStationDlg)
         g_pcComm->SendChatTextToStation(g_pcAOAStationDlg->GetPlayerId(), cText,
-                                        0);
+                                        false);
     }
     pcEdit->SetWindowText("");
   }

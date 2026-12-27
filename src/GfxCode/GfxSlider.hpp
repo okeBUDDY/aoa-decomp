@@ -26,13 +26,13 @@ class CGfxSlider : public CGfxWinBase,
   virtual ~CGfxSlider();  // 0x4EB0D0
 
   virtual bool DrawBackground();  // slot 4 0x4F0BC0 (folded)
-  virtual bool ClearDirty();      // slot 5 0x4EBC00
+  virtual bool DrawContent();     // slot 5 0x4EBC00
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x4EB330
+                       bool bForce);  // slot 15 0x4EB330
   virtual void OnChildMoved(CGfxWinBase* pcChild, int,
                             int);  // slot 17 0x4EB940
   virtual void SetSurface(
-      unsigned long dwSurface);  // slot 33 0x4EB960 repacks the colours
+      unsigned long dwSurface);  // slot 33 0x4EB960 repacks the colors
 
   // IGfxBtnListener
   virtual void OnPress(unsigned long dwTag);  // 0x4EBFE0 arrows step the value
@@ -62,8 +62,8 @@ class CGfxSlider : public CGfxWinBase,
   void SetNotify(
       IGfxSliderNotify* pcNotify,
       IGfxBtnDrawNotify* pcDrawNotify);  // 0x4EBC70 the owner draws the parts
-  void SetVisibleParts(bool bSelf, bool bThumb, bool bDown);  // 0x4EBD40
-  void SetHasHover(bool bUp, bool bThumb, bool bDown);        // 0x4EBDA0
+  void SetVisibleParts(bool bUp, bool bThumb, bool bDown);  // 0x4EBD40
+  void SetHasHover(bool bUp, bool bThumb, bool bDown);      // 0x4EBDA0
   void SetHasHover(bool b) { SetHasHover(b, b, b); }
   void SetPos(int iPos, bool bNotify);  // 0x4EBE30
   void SetRange(int iMin, int iMax);    // 0x4EBF80

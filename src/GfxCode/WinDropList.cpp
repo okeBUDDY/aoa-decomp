@@ -1,28 +1,29 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinDropList.cpp"
 // 2D drop-down list (original: D:\dv\aoa\src\GfxCode\WinDropList.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "WinDropList.hpp"
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "KeyMgr.hpp"
+#include "WinDropList.hpp"
 
-#define DEFAULT_DROP_LINES 10
+#define DEFAULT_DROP_HEIGHT 10
 
 // FUNCTION: AOA_2_8_0 0x513010
 // ??0CWinDropList@@QAE@XZ
 // SYNTHETIC: AOA_2_8_0 0x513150
 // ??_GCWinDropList@@UAEPAXI@Z
 CWinDropList::CWinDropList() : CGfxWin(NULL), m_cDropNotify(true) {
-  m_bDragX = 0u;
-  m_bDragY = 0u;
-  m_bSizeX = 0u;
-  m_bSizeY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
+  m_bSizeX = false;
+  m_bSizeY = false;
   m_bUnusedF = true;
   m_sUnused.SetAll(0, 0, 0, 0);
-  m_iDropHeight = DEFAULT_DROP_LINES;
+  m_iDropHeight = DEFAULT_DROP_HEIGHT;
   m_sTextMargins.SetAll(0, 0, 0, 0);
   m_bShowEdit = true;
   m_bShowBack = false;

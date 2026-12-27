@@ -1,13 +1,16 @@
 // The Outerchange bank page: credits, inventory, transaction history and
 // credit transfers. The obj starts at 0x471990.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "OCBankDlg.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
+#include "OCBankDlg.hpp"
 
+#define INVENTORYCOLUMN_ITEM 0
+#define INVENTORYCOLUMN_QUANTITY 1
 #define HISTORYCOLUMN_DATE 0
 #define HISTORYCOLUMN_TYPE 1
 #define HISTORYCOLUMN_PARTNER 2  // who it went to or came from
@@ -83,10 +86,10 @@ void COCBankDlg::OnInitDialog(HWND hWnd) {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = ITEM_COLUMN_WIDTH;
-  ListView_InsertColumn(hInventory, 0, &sColumn);
+  ListView_InsertColumn(hInventory, INVENTORYCOLUMN_ITEM, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = QUANTITY_COLUMN_WIDTH;
-  ListView_InsertColumn(hInventory, 1, &sColumn);
+  ListView_InsertColumn(hInventory, INVENTORYCOLUMN_QUANTITY, &sColumn);
 
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Date";
@@ -124,7 +127,7 @@ bool COCBankDlg::Transfer() {
   GetDlgItemText(m_hWnd, IDC_OC_TRANSFER_TO, acTo, sizeof(acTo));
   if (acTo != NULL)
     g_pcComm->m_pcOCHdlr->TransferCredits(
-        iCredits, g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acTo, 0);
+        iCredits, g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acTo, 0);
   else {
     MessageBox(NULL, "Unable to Transfer credits cannot find Player or Squad",
                "Transaction", MB_OK);
@@ -148,11 +151,11 @@ void COCBankDlg::OnInventory(char* pcData, unsigned int uSize) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = INVENTORYCOLUMN_ITEM;
     sItem.pszText = psEntry->m_acName;
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
-    sItem.iSubItem = 1;
+    sItem.iSubItem = INVENTORYCOLUMN_QUANTITY;
     // the original writes the quantity over the name in the reply buffer
     itoa(psEntry->m_iQuantity, sItem.pszText, DECIMAL_RADIX);
     ListView_InsertItem(hList, &sItem);
@@ -247,15 +250,15 @@ BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     case WM_COMMAND:
       switch (wId) {
         case IDC_OC_TRANSFER:
-          if (wNotify == 0u && s_pBankDlg != NULL) {
+          if (wNotify == BN_CLICKED && s_pBankDlg != NULL) {
             if (!s_pBankDlg->Transfer()) return FALSE;
           }
           break;
         case IDC_OC_SEARCH:
-          if (wNotify == 0u && s_pBankDlg != NULL) {
-            COCNameSearch*& rpc = s_pBankDlg->m_pcNameSearch;
-            rpc->Create(NULL, s_pBankDlg->m_hWnd, 0);
-            rpc->Show();
+          if (wNotify == BN_CLICKED && s_pBankDlg != NULL) {
+            COCNameSearch*& rpcNameSearch = s_pBankDlg->m_pcNameSearch;
+            rpcNameSearch->Create(NULL, s_pBankDlg->m_hWnd, 0);
+            rpcNameSearch->Show();
           }
           break;
       }

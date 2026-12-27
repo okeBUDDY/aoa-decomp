@@ -9,6 +9,14 @@
 #include "Str.hpp"
 
 #define IP_TEXT_LEN 0x12  // of an address
+
+// The files of an update of the client: the program that puts the new exe in
+// place, the exe as it is sent and as it is started, and its checksum.
+#define UPDATER_FILE "renexe.exe"
+#define PACKED_CLIENT_FILE "AoAClient.ex_"
+#define CLIENT_FILE "AoAClient.exe"
+#define EXE_CHECK_FILE "execchk.bin"
+
 // One entry of the game server list.
 struct SGameServer {
   char m_acName[NAME_LEN];        // +0x00
@@ -18,7 +26,7 @@ struct SGameServer {
   unsigned short m_usPort;        // +0x72
   unsigned short GetPort() const { return m_usPort; }
   DWORD m_dwPlayers;  // +0x74
-  BYTE m_byIndex;     // +0x78 its place in m_pGameServers
+  BYTE m_byIndex;     // +0x78 its place in m_psGameServers
   int m_iMinLevel;    // +0x7C under 99 for a server players can see
 };
 
@@ -28,13 +36,15 @@ struct SGameServer {
 #define REPORT_STATION_TEXT 3u  // for the text window of the station
 
 #define BITS_PER_DWORD 32
+#define PLAYER_BITS 256  // one for each player a message can go to
+#define PLACE_AXES 3
 #define DATA_FILE_NAME_LEN 0x18
 #define LOCAL_FILE_LEN 0x1A
 #define VESSEL_NAME_LEN 0x24
 
 // Steps of the picture shown while an arena loads (OnLoadStep).
-#define LOADSTEP_START 3
-#define LOADSTEP_PLAYER 4  // the own player's data is here
+#define LOADSTEP_START 3u
+#define LOADSTEP_PLAYER 4u  // the own player's data is here
 
 // Reasons of SendImQuitting.
 #define QUIT_LEFT 0
@@ -45,7 +55,7 @@ struct SGameServer {
 // Connect results from CClientComm::ConnectToStation, RequestGameserverConnect
 // and GetState. The names follow the dialogs shown for them.
 enum {
-  CONNECT_OK = 0,  // 15 does the same
+  CONNECT_OK = 0,  // CONNECT_OK_ALSO does the same
   CONNECT_NO_SERVER = 3,
   CONNECT_REFUSED = 4,
   CONNECT_BAD_LOGIN = 5,
@@ -123,7 +133,7 @@ class CSystemPacker {
   ~CSystemPacker();  // 0x495F00
   void PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
                       SPositionData* psSU,
-                      struct SNetFireState* psFire);  // 0x495F10
+                      struct SSentState* psSent);  // 0x495F10
   int Decode(BYTE* pbData, SPositionData* psSU,
              DWORD dwFlags);  // 0x497B90 returns the length
   DWORD* m_pdwBuffer;         // +0x00
@@ -164,8 +174,8 @@ class COCHdlr;  // Outerchange requests (OCHdlr.hpp)
 
 // A chain of records the client comm frees on shutdown.
 struct SClientCommRec {
-  BYTE m_abUnused[0x8C];    // +0x00
-  SClientCommRec* m_pNext;  // +0x8C
+  BYTE m_abUnused[0x8C];     // +0x00
+  SClientCommRec* m_psNext;  // +0x8C
 };
 
 class CPlayer;
@@ -231,7 +241,7 @@ struct SChatLineMsg  // 0x126 bytes
   }
   // one bit for each player (self index)
   void AddTarget(BYTE ucSelf) {
-    m_adwTargets[ucSelf / BITS_PER_DWORD] |= 1 << (ucSelf % BITS_PER_DWORD);
+    m_adwTargets[ucSelf / BITS_PER_DWORD] |= 1u << (ucSelf % BITS_PER_DWORD);
   }
 
   BYTE m_ucFrom;               // +0x00
@@ -246,8 +256,8 @@ struct SChatLineMsg  // 0x126 bytes
       WORD m_bSquads : 1;
     };
   };
-  DWORD m_adwTargets[256 / BITS_PER_DWORD];  // +0x05
-  char m_acText[TEXT_LEN];                   // +0x25
+  DWORD m_adwTargets[PLAYER_BITS / BITS_PER_DWORD];  // +0x05
+  char m_acText[TEXT_LEN];                           // +0x25
   char m_cEnd;  // +0x125 0, ends a text that fills m_acText
 };
 #pragma pack(pop)
@@ -259,13 +269,16 @@ struct SWysiwygDamage {
   BYTE m_byGun;      // +0x02 gun system id
 };
 
+#define TARGETWINDOW_KEEP -1
+#define DISPOSITION_KEEP -1
+
 // The server moves a ship into an arena target window (handler 0x435CE0).
 struct STargetWindow {
   DWORD m_dwTargetId;   // +0x00 the ship put in the window
   DWORD m_dwOwnerId;    // +0x04 whose target it is
   char m_cStep;         // +0x08 window step, signed
-  char m_cWindow;       // +0x09 -1 keeps the current window
-  char m_cDisposition;  // +0x0A -1 leaves the ship's
+  char m_cWindow;       // +0x09 TARGETWINDOW_KEEP: the current window
+  char m_cDisposition;  // +0x0A DISPOSITION_KEEP: the ship's own
 };
 
 // A ship plays a sound for everyone in range (handler 0x435A40).
@@ -463,9 +476,9 @@ class CClientComm : public CAOAComm {
   void SetVessel(const char* pcStr);
   void SetServerAddr(const char* pcHost, int iId);
   int SetLoginServer(const char* pcHost, unsigned short usPort);
-  int ConnectToStation(CGamePlayer* pLogin, int iId, char cMode);
+  int ConnectToStation(CGamePlayer* pLogin, int iId, char cWithAccount);
   int RequestGameserverConnect(int iServer);
-  int GetState(char* pcA, char* pcB, char* pcC);
+  int GetState(char* pcParamA, char* pcParamB, char* pcParamB2);
   void Send(const char* pcName, const char* pcPassword, BYTE byType,
             const SOCRequest* pcData);  // 0x433ED0
   void SendReportLogData(const char* pcText, unsigned int uLen,
@@ -564,17 +577,17 @@ class CClientComm : public CAOAComm {
   }
 
   SServerEntry* FindServer(int iId) {
-    for (SServerEntry* pEntry = m_pServers; pEntry != NULL;
-         pEntry = pEntry->m_pNext) {
+    for (SServerEntry* pEntry = m_psServers; pEntry != NULL;
+         pEntry = pEntry->m_psNext) {
       if (pEntry->m_iId == iId) return pEntry;
     }
     return NULL;
   }
 
-  SServerEntry* m_pServers;          // +0xF54
-  CGamePlayer* m_pStationLogin;      // +0xF58
+  SServerEntry* m_psServers;         // +0xF54
+  CGamePlayer* m_pcStationLogin;     // +0xF58
   BYTE* m_pbUnusedBuffer;            // +0xF5C
-  char m_cMode;                      // +0xF60
+  char m_cWithAccount;               // +0xF60 see SendConnectRequest
   char m_cConnectParamA;             // +0xF61
   char m_cConnectParamB;             // +0xF62
   BYTE m_byConnectParamC;            // +0xF63
@@ -616,24 +629,25 @@ class CClientComm : public CAOAComm {
   HWND m_hActiveWnd;        // +0x1134 set on WM_ACTIVATE
   int m_iTCPJob;            // +0x1138
   BYTE m_abUnusedB[0x80];   // +0x113C
-  SGameServer* m_pGameServers;  // +0x11BC
-  DWORD m_dwGameServerCount;    // +0x11C0 the entries of m_pGameServers
-  bool m_bToStation;            // +0x11C4
-  BYTE m_byLoadStep;  // +0x11C5 what OnLoadStep was told last, 3 at the start;
-                      // never read
-  long m_lWatchdog;   // +0x11C8 CLIENTWATCHDOG (1000)
-  long m_lGrace;      // +0x11CC CLIENTGRACE (7000)
+  SGameServer* m_psGameServers;  // +0x11BC
+  DWORD m_dwGameServerCount;     // +0x11C0 the entries of m_psGameServers
+  bool m_bToStation;             // +0x11C4
+  // +0x11C5 what OnLoadStep was told last; never read
+  BYTE m_byLoadStep;
+  long m_lWatchdog;                // +0x11C8 CLIENTWATCHDOG (1000)
+  long m_lGrace;                   // +0x11CC CLIENTGRACE (7000)
   COCHdlr* m_pcOCHdlr;             // +0x11D0
   char m_acRestartText[NAME_LEN];  // +0x11D4
   int m_iNotifyNumber;      // +0x11F4 the last number of notify_state.dat
   bool m_bNotifyAutoLogin;  // +0x11F8 set from notify_state.dat
   bool m_bResumeFlight;     // +0x11F9
-  float m_afNotifyPos[3];   // +0x11FC where the ship was, from notify_state.dat
-  in_addr m_cNotifyAddr;    // +0x1208 server address from notify_state.dat
-  bool m_bRunPings;         // +0x120C
-  bool m_bPingsRunning;     // +0x120D
-  bool m_bSquadNoticeShown;        // +0x120E
-  BYTE m_byPadding;                // +0x120F
+  float m_afNotifyPos[PLACE_AXES];  // +0x11FC where the ship was, from
+                                    // notify_state.dat
+  in_addr m_cNotifyAddr;     // +0x1208 server address from notify_state.dat
+  bool m_bRunPings;          // +0x120C
+  bool m_bPingsRunning;      // +0x120D
+  bool m_bSquadNoticeShown;  // +0x120E
+  BYTE m_byPadding;          // +0x120F
   unsigned short m_usStationPort;  // +0x1210 port for station requests
   CIDQueue<SStationRequest> m_cStationReqs;  // +0x1214
   char m_acDownloadHost[DOWNLOAD_HOST_LEN];  // +0x1228

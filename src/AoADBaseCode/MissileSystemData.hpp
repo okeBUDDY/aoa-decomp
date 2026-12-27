@@ -6,7 +6,8 @@
 #include "DataStream.hpp"
 
 // CMissileSystemData::m_iKind, 1 to 4
-#define TUNED_KIND_TORPEDO 4  // flown by a CTorpedoAI
+#define MISSILEKIND_START 1    // until its type is read
+#define MISSILEKIND_TORPEDO 4  // flown by a CTorpedoAI
 
 // VTABLE: AOA_2_8_0 0x59E57C CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59E590 CClassLinker<CShipSystem>
@@ -23,7 +24,7 @@ class CMissileSystemData : public CShipSystem {
   // read through accessors: callers copy them with fld/fstp
   float GetCracking() const { return m_fCracking; }
   float GetDeharm() const { return m_fDeharm; }
-  DWORD GetRange() const { return m_dwRange; }
+  DWORD GetFuseRange() const { return m_dwFuseRange; }
   void SetCracking(float f) { m_fCracking = f; }
   void SetDeharm(float f) { m_fDeharm = f; }
   DWORD GetLifeTime() const { return m_dwLifeTime; }
@@ -38,12 +39,12 @@ class CMissileSystemData : public CShipSystem {
   DWORD m_dwAccuracy;
   float m_fUnused;        // +0xE4
   DWORD m_dwMinRange;     // +0xE8 not fired at anything nearer
-  DWORD m_dwRange;        // +0xEC how near it has to be to go off
+  DWORD m_dwFuseRange;    // +0xEC how near it has to be to go off
   DWORD m_dwUnusedTimeA;  // +0xF0
   float m_fECCM;          // +0xF4
   DWORD m_dwUnusedTimeB;  // +0xF8
   DWORD m_dwFuse;         // +0xFC what sets a torpedo off, CTorpedoAI::EFuse
-  int m_iKind;            // +0x100 1 to 4, 4 is TUNED_KIND_TORPEDO
+  int m_iKind;            // +0x100 1 to 4, 4 is MISSILEKIND_TORPEDO
 };
 
 #endif

@@ -1,14 +1,15 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Input_Proc.cpp"
 // D:\dv\aoa\src\AoAClientCode\AoA_Input_Proc.cpp: the flight controls.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "AoA_Input_Proc.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "AoAScene.h"
 #include "AoA_DispMgr.hpp"
+#include "AoA_Input_Proc.hpp"
 #include "ChaseView.hpp"
 #include "ClientComm.h"
 #include "KeyActions.hpp"
@@ -16,18 +17,18 @@
 #include "PlayerLoginInfo.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5E2F78
-int g_iJoyMode;  // 0 the stick turns the ship, 1 it skews
+int g_iJoyMode;  // JOYMODE_..
 
+#define SPEED_STEP 10u  // of the throttle, for one press of the key
 // up to this speed a ship in a safe zone stops at once ("too fast to brake
 // instantly (>500)")
-#define SPEED_STEP 10u  // of the throttle, for one press of the key
 #define INSTANT_BRAKE_SPEED 5000.0f
 
-// Gives the self ships the target window slots stored for their players.
 // How the flight keys move the camera behind the ship, per second
 #define CHASE_TURN_SPEED 0.8f  // radians
 #define CHASE_DIST_SPEED 720.0f
 
+// Gives the ships the dispositions and icons stored for their players.
 // FUNCTION: AOA_2_8_0 0x443F90
 // ?RecallDispositions@@YAXXZ
 void RecallDispositions() {
@@ -317,7 +318,7 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
       g_pcWorld->SetSelfGunState(-1, false);
       break;
     case ACTION_JOYSTICK_SKEW:
-      g_iJoyMode = 0;
+      g_iJoyMode = JOYMODE_TURN;
       psState->m_dwControls &= ~CONTROL_MOVE_ASIDE;
       break;
     case ACTION_PITCH_UP:
@@ -373,9 +374,9 @@ void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
   }
 }
 
-// Remembers the window mode just given to the focus ship, if a player flies it.
+// Remembers the disposition just given to the focus ship, if a player flies it.
 static inline void StoreFocusDisp(int iDisposition) {
-  CGameShip* pcShip = g_pcWorld->m_pcArena->GetFocusShip();
+  CGameShip* pcShip = g_pcWorld->m_pcTargets->GetFocusShip();
   if (pcShip && pcShip->IsPlayer() && !g_pcWorld->m_bServer) {
     CGamePlayer* pcPlayer = ((CPlayer*)pcShip)->GetPlayer();
     if (pcPlayer) g_cLoginInfo.StorePlayerDisp(pcPlayer->m_dwId, iDisposition);
@@ -417,46 +418,47 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
         RecallDispositions();
         break;
       case ACTION_TARGET_NEAREST:
-        g_pcWorld->m_pcArena->TargetNearest(DISP_NONE);
+        g_pcWorld->m_pcTargets->TargetNearest(DISP_NONE);
         break;
       case ACTION_TARGET_NEAREST_HOSTILE:
-        g_pcWorld->m_pcArena->TargetNearest(DISP_HOSTILE);
+        g_pcWorld->m_pcTargets->TargetNearest(DISP_HOSTILE);
         break;
       case ACTION_TARGET_WINGMANS_TARGET_NEXT:
         g_pcComm->AskWingmanTarget(
             0u,
-            g_pcWorld->m_pcArena
-                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
+            g_pcWorld->m_pcTargets
+                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcTargets->m_cWindow],
             1);
         break;
       case ACTION_TARGET_WINGMANS_TARGET_PREV:
         g_pcComm->AskWingmanTarget(
             0u,
-            g_pcWorld->m_pcArena
-                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
+            g_pcWorld->m_pcTargets
+                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcTargets->m_cWindow],
             -1);
         break;
       case ACTION_SEQUENTIAL_FIRE_TOGGLE:
         g_pcWorld->GetSelf()->ToggleSequentialFire();
         break;
       case ACTION_SET_TARGET_TO_HOSTILE:
-        g_pcWorld->m_pcArena->MakeTarget(DISP_HOSTILE, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->MakeTarget(DISP_HOSTILE, TARGETWINDOW_CURRENT);
         StoreFocusDisp(DISP_HOSTILE);
         break;
       case ACTION_SET_TARGET_TO_FRIENDLY:
-        g_pcWorld->m_pcArena->MakeTarget(DISP_FRIENDLY, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->MakeTarget(DISP_FRIENDLY, TARGETWINDOW_CURRENT);
         StoreFocusDisp(DISP_FRIENDLY);
         break;
       case ACTION_SET_TARGET_TO_UNFRIENDLY:
-        g_pcWorld->m_pcArena->MakeTarget(DISP_UNFRIENDLY, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->MakeTarget(DISP_UNFRIENDLY,
+                                           TARGETWINDOW_CURRENT);
         StoreFocusDisp(DISP_UNFRIENDLY);
         break;
       case ACTION_SET_TARGET_TO_ALLIED:
-        g_pcWorld->m_pcArena->MakeTarget(DISP_ALLIED, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->MakeTarget(DISP_ALLIED, TARGETWINDOW_CURRENT);
         StoreFocusDisp(DISP_ALLIED);
         break;
       case ACTION_SET_TARGET_TO_NEUTRAL:
-        g_pcWorld->m_pcArena->MakeTarget(DISP_NEUTRAL, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->MakeTarget(DISP_NEUTRAL, TARGETWINDOW_CURRENT);
         StoreFocusDisp(DISP_NEUTRAL);
         break;
       case ACTION_TARGET_SET_4:
@@ -466,7 +468,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       case ACTION_TARGET_SET_2:
         ucContext++;
       case ACTION_TARGET_SET_1:
-        g_pcWorld->m_pcArena->SetContext(ucContext);
+        g_pcWorld->m_pcTargets->SetContext(ucContext);
         break;
       case ACTION_SAVE_TARGET_9:
         iSlot++;
@@ -487,7 +489,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       case ACTION_SAVE_TARGET_1:
         iSlot++;
       case ACTION_SAVE_TARGET_0:
-        g_pcWorld->m_pcArena->SetSlotTarget(iSlot, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->SetSlotTarget(iSlot, TARGETWINDOW_CURRENT);
         break;
       case ACTION_RECALL_TARGET_9:
         iSlot++;
@@ -508,10 +510,10 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       case ACTION_RECALL_TARGET_1:
         iSlot++;
       case ACTION_RECALL_TARGET_0:
-        g_pcWorld->m_pcArena->RecallSlotTarget(iSlot, TARGETWINDOW_CURRENT);
+        g_pcWorld->m_pcTargets->RecallSlotTarget(iSlot, TARGETWINDOW_CURRENT);
         break;
       case ACTION_JOYSTICK_SKEW:
-        g_iJoyMode = 1;
+        g_iJoyMode = JOYMODE_SKEW;
         break;
       case ACTION_VECTOR_LOCK_TOGGLE:
         psState->m_dwControls ^= CONTROL_HOLD;
@@ -526,7 +528,7 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
         }
         break;
       case ACTION_IMMEDIATE_VECTOR_STOP:
-        if (!g_pcWorld->GetSelf()->IsChatEnabled() ||
+        if (!g_pcWorld->GetSelf()->IsOnline() ||
             (g_pcWorld->GetSelf()->GetPlayer() &&
              g_pcWorld->GetSelf()->GetPlayer()->m_dwAccess > ACCESS_REF)) {
           psState->m_vVelocity.x = 0;
@@ -576,55 +578,57 @@ void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
       if (!g_pcScene->SetPilotTarget(0)) g_pcWorld->SetSelfGunState(-1, true);
       break;
     case ACTION_CYCLE_FOCUS_FORWARD:
-      g_pcWorld->m_pcArena->StepWindow(true);
+      g_pcWorld->m_pcTargets->StepWindow(true);
       break;
     case ACTION_CYCLE_FOCUS_REVERSE:
-      g_pcWorld->m_pcArena->StepWindow(false);
+      g_pcWorld->m_pcTargets->StepWindow(false);
       break;
     case ACTION_CYCLE_ALL_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_NONE, TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_NONE, TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_ALL_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_NONE, TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_NONE,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_FRIENDLY_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_FRIENDLY,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_FRIENDLY,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_FRIENDLY_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_FRIENDLY,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_FRIENDLY,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_ALLIED_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_ALLIED, TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_ALLIED,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_ALLIED_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_ALLIED,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_ALLIED,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_UNFRIENDLY_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_UNFRIENDLY,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_UNFRIENDLY,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_UNFRIENDLY_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_UNFRIENDLY,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_UNFRIENDLY,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_NEUTRAL_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_NEUTRAL,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_NEUTRAL,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_NEUTRAL_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_NEUTRAL,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_NEUTRAL,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_HOSTILE_FORWARD:
-      g_pcWorld->m_pcArena->ResetEntry(true, DISP_HOSTILE,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(true, DISP_HOSTILE,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_CYCLE_HOSTILE_REVERSE:
-      g_pcWorld->m_pcArena->ResetEntry(false, DISP_HOSTILE,
-                                       TARGETWINDOW_CURRENT);
+      g_pcWorld->m_pcTargets->StepTarget(false, DISP_HOSTILE,
+                                         TARGETWINDOW_CURRENT);
       break;
     case ACTION_PITCH_UP:
       psState->m_dwControls |= CONTROL_PITCH;

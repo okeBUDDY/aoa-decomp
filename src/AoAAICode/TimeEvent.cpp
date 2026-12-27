@@ -1,11 +1,12 @@
 // The script's event that happens at a time (0x4E3C60-0x4E3DD1, original
 // directory D:\dv\aoa\src\AoAAICode; the file name is a guess). A file of its
 // own: AIScript.cpp calls the constructor without expanding it.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AIActions.hpp"
 #include "Timer.hpp"
 
@@ -38,6 +39,8 @@ void CTimeEvent::SetTime(int iHours, int iMinutes, int iSeconds,
           MS_PER_SECOND +
       g_pcTime->m_dwNow;
   m_bMission = bMission;
+  // the time of day a second time, not the mission's start: the original's
+  // mistake
   if (bMission) m_dwTime += g_pcTime->m_dwNow;
 }
 

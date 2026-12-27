@@ -1,7 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAAICode\\TargetingAI.cpp"
 // Picks targets for a ship's turrets (0x4E6DB0-0x4E9410, original file
 // D:\dv\aoa\src\AoAAICode\TargetingAI.cpp).
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: a function flips otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "GfxItemBase.hpp"
@@ -12,7 +12,7 @@
 // clang-format on
 
 #define UPDATE_SPREAD 10u  // only one in so many updates its lists at a time
-#define DEFAULT_RANGE 15000u
+#define TARGETING_DEFAULT_RANGE 15000u
 #define DEFAULT_LEAST_RADIUS 100u
 #define LIST_GROW_BY 100u
 #define DEFAULT_MAX_SEEKERS 6u
@@ -43,7 +43,7 @@ CUpdateCounter CTargetingAI::s_cCounter(UPDATE_SPREAD);
 #define SELF_BLOCK_RADIUS 200.0f
 // the line of sight begins this much behind the seeker
 #define SIGHT_START_BACK 10.0f
-#define SIGHT_TEST_DIST 500.0f
+#define SIGHT_BOX_RADIUS 500.0f
 
 // FUNCTION: AOA_2_8_0 0x4E6EE0
 // ?OnObstacleRemoved@@YAXPAVCGameShip@@PAX@Z
@@ -90,20 +90,20 @@ CTargetingAI::CTargetingAI()
   m_bUnused = true;
   m_bTurrets = false;
   m_bMissiles = true;
-  m_bAllies = false;
-  m_dwRange = DEFAULT_RANGE;
+  m_bScripted = false;
+  m_dwRange = TARGETING_DEFAULT_RANGE;
   m_dwMinRadius = DEFAULT_LEAST_RADIUS;
   m_dwUnusedA = 0u;
   m_cObstacles.SetGrowBy(LIST_GROW_BY);
   m_cTargets.SetGrowBy(LIST_GROW_BY);
   AddRule(RULE_UNUSED);
   m_uMaxSeekers = DEFAULT_MAX_SEEKERS;
-  m_cTargetList.SetMost(MOST_TARGETS);
-  m_cTargetList.SetOthers(true);
+  m_cTargetList.SetMostPerFrame(MOST_TARGETS);
+  m_cTargetList.SetShips(true);
   m_cTargetList.SetRemovalCallback(OnTargetRemoved, this);
-  m_cObstacleList.SetMost(MOST_OBSTACLES);
-  m_cObstacleList.SetOthers(true);
-  m_cObstacleList.SetSelfs(true);
+  m_cObstacleList.SetMostPerFrame(MOST_OBSTACLES);
+  m_cObstacleList.SetShips(true);
+  m_cObstacleList.SetSolids(true);
   m_cObstacleList.SetTurrets(true);
   m_cObstacleList.SetRemovalCallback(OnObstacleRemoved, this);
   m_cTargetList.Fill();
@@ -204,7 +204,7 @@ void CTargetingAI::Update(DWORD dwNow) {
 // TEMPLATE: AOA_2_8_0 0x4E9280
 // ?Add@?$CVarArray@USTargetShip@@@@QAEIIPBUSTargetShip@@@Z
 void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
-  CTeam* pcTeam = pcShip->m_pTeam;
+  CTeam* pcTeam = pcShip->m_pcTeam;
   CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pcGfxObj;
   if (pcShip->m_bEnabled && pcShip->m_bActive && pcGfx) {
     DWORD dwTeam = pcTeam ? pcTeam->m_dwTag : 0u;
@@ -225,7 +225,7 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip) {
     }
     if ((!bFriend || bFriendsToo) &&
         (pcShip->IsPlayer() || (m_bMissiles && pcShip->m_bMissile) ||
-         (m_bAllies && g_pcWorld->m_pcScripts->FindParams(pcShip)) ||
+         (m_bScripted && g_pcWorld->m_pcScripts->FindParams(pcShip)) ||
          (m_bTurrets && pcShip->m_iTerrainType == TERRAIN_TURRET))) {
       int iRadius = (int)pcGfx->m_fRadius;
       CVector vDiff;
@@ -418,9 +418,9 @@ bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart,
                              const CVector& rvDir, float fDist,
                              CGfxItemBase* pcSelf) {
   CGfxHitTest cTest;
-  cTest.m_fMaxDist = SIGHT_TEST_DIST;
-  cTest.m_dwKinds |= 1u;
-  cTest.m_bSpheres = false;
+  cTest.m_fBoxRadius = SIGHT_BOX_RADIUS;
+  cTest.SetMeshes(true);
+  cTest.m_bDetails = false;
   if (pcSelf && pcSelf->HitTest(rvStart, rvDir, fDist, &cTest)) return true;
   for (unsigned int i = 0u; i < m_cObstacles.GetCount(); i++) {
     CGfxItemBase* pcGfx =

@@ -66,7 +66,7 @@ struct SEventSubscriber {
     m_bDone = false;
   }
 
-  CObjectAI* pcObject;         // +0x00
+  CObjectAI* pcObject;         // +0x00 (member name from a log text)
   SEventSubscriber* m_psNext;  // +0x04
   bool m_bDone;                // +0x08 to be removed
 };

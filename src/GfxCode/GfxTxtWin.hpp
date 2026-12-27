@@ -8,6 +8,7 @@
 #include "GfxWinBase.hpp"
 
 #define ROW_TEXT_LEN 0x400u
+#define TEXTROW_HAS_COLOR 1u  // in m_dwFlags of a row: m_dwColor is set
 
 // One line of text (0x24 bytes).
 // VTABLE: AOA_2_8_0 0x59E9F8
@@ -23,13 +24,13 @@ class CGfxTextRow {
   void AddWidth(int iWidth) { m_iWidth += iWidth; }
   void SetColor(unsigned long dwColor) {
     m_dwColor = dwColor;
-    SetBit(m_dwFlags, 1u);
+    SetBit(m_dwFlags, TEXTROW_HAS_COLOR);
   }
   static void SetBit(unsigned long& rdwFlags, unsigned long dwBit) {
     rdwFlags |= dwBit;
   }
 
-  unsigned long m_dwFlags;       // +0x04 bit 0 m_dwColor is set
+  unsigned long m_dwFlags;       // +0x04 TEXTROW_HAS_COLOR
   int m_iWidth;                  // +0x08 in pixels
   CStr m_cText;                  // +0x0C
   unsigned long m_dwColor;       // +0x18 RGB from a "[clr r g b]" tag
@@ -59,7 +60,7 @@ class CGfxTxtWin : public CGfxWinBase {
   virtual void Init();                        // slot 1 0x4ECB40
   virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);  // slot 3 0x4ECD80
   virtual bool DrawBackground();              // slot 4 0x4ED540
-  virtual bool ClearDirty();                  // slot 5 0x4ED550
+  virtual bool DrawContent();                 // slot 5 0x4ED550
   virtual void ScrollUp();     // slot 28 0x4EDCD0 scroll up a row
   virtual void ScrollDown();   // slot 29 0x4EDD10 scroll down a row
   virtual void ScrollToTop();  // slot 30 0x4EDD50 scroll to the top
@@ -97,19 +98,19 @@ class CGfxTxtWin : public CGfxWinBase {
   }
   void SetNotify(IGfxTxtNotify* pcNotify);  // 0x4EDE40
 
-  unsigned char m_bShowCursor : 1;         // +0x12C bit 0
-  unsigned char m_bAutoScroll : 1;         //        bit 1
-  unsigned char m_bShowTail : 1;           //        bit 2
-  unsigned long m_uUnusedB : 29;           // +0x130 only ever copied
-  bool m_bFollowLast;                      // +0x134 keep the last row in view
-  unsigned long m_dwCursorStyle;           // +0x138 TXTCURSOR_..
-  unsigned long m_dwUnused;                // +0x13C
-  unsigned int m_uMaxRows;                 // +0x140 100 by default
-  int m_iCharExtra;                        // +0x144 SetTextCharacterExtra
-  unsigned long m_dwTextColor;             // +0x148
-  int m_iRowGap;                           // +0x14C
-  unsigned int m_uCursor;                  // +0x150 column in the last row
-  unsigned long m_dwRowCount;              // +0x154 ID of the last row
+  unsigned char m_bShowCursor : 1;  // +0x12C bit 0
+  unsigned char m_bAutoScroll : 1;  //        bit 1 rows move up when full
+  unsigned char m_bShowTail : 1;    //        bit 2 the end of long rows
+  unsigned long m_uUnusedB : 29;    // +0x130 only ever copied
+  bool m_bFollowLast;               // +0x134 keep the last row in view
+  unsigned long m_dwCursorStyle;    // +0x138 TXTCURSOR_..
+  unsigned long m_dwUnused;         // +0x13C
+  unsigned int m_uMaxRows;          // +0x140 100 by default
+  int m_iCharExtra;                 // +0x144 SetTextCharacterExtra
+  unsigned long m_dwTextColor;      // +0x148
+  int m_iRowGap;                    // +0x14C
+  unsigned int m_uCursor;           // +0x150 column in the last row
+  unsigned long m_dwRowCount;       // +0x154 ID of the last row
   CPtrDataList<CGfxTextRow> m_cTextRowLL;  // +0x158
   CRowNode* m_pcTopRow;                    // +0x168 first row drawn
   CRowNode* m_pcSavedTop;                  // +0x16C

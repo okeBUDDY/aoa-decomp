@@ -48,9 +48,9 @@ extern bool g_bUpdateTranslating;
 extern bool g_bUpdateAborted;  // 0x5E2EAC set by the comm code when the
                                // download fails
 
-// Steps of the resource update dialog.
 #define EDIT_TEXT_MAX 250  // read from an edit field
 
+// Steps of the resource update dialog.
 #define UPDATE_DOWNLOAD 0
 #define UPDATE_SOUND_LIST 1
 #define UPDATE_SOUNDS 2
@@ -65,9 +65,9 @@ extern bool g_bNewVersion;  // 0x5E34D1
 
 // Filled in by the account dialogs that LoginToStation opens.
 struct SDlgAccount {
-  CStr m_cFirstName;  // +0x00
+  CStr m_cFirstName;  // +0x00 NewHandleDlgProc keeps the new handle here
   CStr m_cLastName;   // +0x0C
-  CStr m_cLogin;      // +0x18
+  CStr m_cEmail;      // +0x18
   CStr m_cPassword;   // +0x24
 };
 extern SDlgAccount g_sDlgAccount;  // 0x5E34A0

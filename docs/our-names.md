@@ -209,7 +209,7 @@ AoAAICode/ObjectAI.hpp
 - CObjectAI::m_bOnTarget
 - CObjectAI::m_fECMRatio
 - CObjectAI::m_fAccuracy
-- CObjectAI::m_fScanWeight
+- CObjectAI::m_fBreakEvenDist
 - CObjectAI::m_fFastSpeed
 - CObjectAI::m_fFastFactor
 - CScriptedAI
@@ -241,10 +241,10 @@ AoAClientCode/AoAGame.h
 - CPingStats::Add() 0x49C8D0
 - CPingStats::m_dwMin
 - SIntVector
-- SNetFireState
-- SNetFireState::Reset() 0x495EC0
+- SSentState
+- SSentState::Reset() 0x495EC0
 - CGameNet::Reset() 0x4C23F0
-- CGameNet::StartFire() 0x4C2440
+- CGameNet::StartUpdates() 0x4C2440
 - CGameNet::Touch() 0x4C2500
 - CPerceivedDamage::Clear() 0x495C00
 - CONTROL_FORWARD
@@ -354,7 +354,7 @@ AoAClientCode/AoAGame.h
 - CAOAWorld::m_pcHitLog
 - CAOAWorld::m_pcHitTakenLog
 - CAOAWorld::m_pcIgnoreList
-- CAOAWorld::m_pcDeathStats
+- CAOAWorld::m_pcScores
 - CAOAWorld::m_fBountyPerSecond
 - CAOAWorld::m_pcWatchShip
 - CAOAWorld::m_fSelfNearRange
@@ -540,7 +540,7 @@ AoADBaseCode/AoA_ShipSystem.hpp
 - CShipSystem::AddTypeName() 0x4D3CA0
 - CShipSystem::IsActive() 0x4F0BC0
 - CMountSystemData
-- CMountSystemData::FindFreeSlot() 0x4DF8B0
+- CMountSystemData::FindSlotOfType() 0x4DF8B0
 - CMountSystemData::RemoveSlots() 0x4DF9A0
 - CMountSystemData::MoveSlot() 0x4DFAC0
 - CMountSystemData::AddSlot() 0x4DF640
@@ -580,7 +580,7 @@ AoADBaseCode/MissileSystemData.hpp
 
 - CMissileSystemData::m_dwAccuracy
 - CMissileSystemData::m_dwMinRange
-- CMissileSystemData::m_dwRange
+- CMissileSystemData::m_dwFuseRange
 
 AoAIncludeCode/AoAComm.cpp
 
@@ -602,7 +602,6 @@ AoAIncludeCode/AoAComm.h
 - CAOAComm::SetCommParam() 0x565840
 - CAOAComm::SendDeleteMOTD() 0x48BF40
 - CAOAComm::SendRenumberMOTD() 0x48C040
-- CAOAComm::SendTerrainLoaded() 0x488700
 - CAOAComm::SendRemoteCommand() 0x489B00
 - CAOAComm::SendChatLine() 0x48B540
 - CAOAComm::SendTurretStatus() 0x48BB40
@@ -694,7 +693,7 @@ AoAIncludeCode/PlayerLoginInfo.hpp
 AoAIncludeCode/ResMgr.hpp
 
 - IOdbListener
-- CResMgr::GetNames() 0x4CEEC0
+- CResMgr::GetFighterNames() 0x4CEEC0
 - CResMgr::FindObjType() 0x4CF160
 - CResMgr::FindSystem() 0x4CF670
 - CResMgr::AddRecord() 0x4CE660

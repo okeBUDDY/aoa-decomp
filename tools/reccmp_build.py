@@ -17,7 +17,6 @@ build/reccmp/marks.csv tells reccmp what the marks in src/ can't:
 It needs build/check_full.log (tools/checkall.sh). RECCMP=... is the folder with the reccmp programs."""
 import bisect, glob, json, os, re, struct, subprocess, sys, time
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import capstone
 import check, link, marks, objdiff
@@ -25,7 +24,8 @@ from coff import Obj
 
 ROOT = check.ROOT
 OUT = os.path.join(ROOT, 'build', 'reccmp')
-BIN = (os.environ.get('RECCMP') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'ext', 'reccmp-venv/bin'))
+VENV = os.environ.get('RECCMP_VENV') or os.path.join(os.path.dirname(ROOT), 'ext', 'reccmp-venv')       # as in tools/setup.sh
+BIN = os.environ.get('RECCMP') or os.path.join(VENV, 'bin')
 
 def compile_all():
     names = [l.strip() for l in open(os.path.join(ROOT, 'tools', 'link_order.txt')) if l.strip() and l[0] not in '#[']
@@ -40,13 +40,7 @@ def compile_all():
         if r.returncode:
             if os.path.exists(obj): os.remove(obj)
             return n + '\n' + r.stdout
-    # files that #import a type library all write the same ActiveSkin.tlh, so they run one after another
-    def imports(n):
-        with open(os.path.join(ROOT, 'src', n), encoding='latin1') as f: return re.search(r'#include ".*ActiveSkin\.h"|^#import', f.read(), re.M)
-    alone = [n for n in names if imports(n)]
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        first = pool.submit(lambda: [one(n) for n in alone])
-        bad = [r for r in list(pool.map(one, [n for n in names if n not in alone])) + first.result() if r]
+    bad = [r for r in check.for_all(one, names) if r]
     if bad: sys.exit('COMPILE ERROR ' + '\n'.join(bad))
 
 def link_exe():

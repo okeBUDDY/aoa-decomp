@@ -41,8 +41,8 @@ static WORD s_awCrcTable[256] = {
 WORD CalcCrc16(const BYTE* pbData, unsigned int uLen, WORD wInit) {
   const BYTE* pbNext = pbData;
   for (unsigned int i = 0u; i < uLen; i++) {
-    BYTE bIndex = (BYTE)((wInit >> 8) ^ *pbNext++);
-    wInit = (wInit << 8) ^ s_awCrcTable[bIndex];
+    BYTE byIndex = (BYTE)((wInit >> 8) ^ *pbNext++);
+    wInit = (wInit << 8) ^ s_awCrcTable[byIndex];
   }
   return wInit;
 }

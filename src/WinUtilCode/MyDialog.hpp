@@ -103,10 +103,10 @@ class CMyDialog : public CDialog {
   bool m_bUnusedA;                  // +0x8C
   bool m_bUnusedB;                  // +0x8D
   int m_iUnusedC;                   // +0x90
-  CRect m_rcClient;                 // +0x94 in parent coordinates
-  SEditInfo m_sEdit;                // +0xA4
-  CPtrDList<CMyDlgNode> m_cNodes;   // +0xB0
-  CVarArray<CMyCtrl*> m_cCtrls;     // +0xC0
+  CRect m_rcInParent;  // +0x94 the same in coordinates of the parent
+  SEditInfo m_sEdit;   // +0xA4
+  CPtrDList<CMyDlgNode> m_cNodes;  // +0xB0
+  CVarArray<CMyCtrl*> m_cCtrls;    // +0xC0
 
   static int s_iNextId;  // 0x5E11A0
 

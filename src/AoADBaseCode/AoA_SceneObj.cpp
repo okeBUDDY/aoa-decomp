@@ -2,11 +2,12 @@
 // What a kind of ship, missile or pod is, and the configurations of a ship's
 // systems (0x4D0010-0x4D2280). __FILE__ is
 // D:\dv\aoa\src\AoADBaseCode\AoA_SceneObj.cpp.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoA_SceneObj.hpp"
 #include "DataStream.hpp"
 #include "GfxItemBase.hpp"
@@ -18,7 +19,7 @@
 #define DEFAULT_MAX_SPEED 900u
 #define DEFAULT_ACCEL 300u
 #define DEFAULT_TURN_RATE 45u  // degrees a second, also its acceleration
-#define DEFAULT_UNUSED_LIMIT 100
+#define DEFAULT_UNUSED_LIMIT 100u
 // The versions of a saved type: before SCENEOBJDATA_VER a plain number, since
 // then minor versions.
 #define OLD_OBJECT_VER_FIRST 1u         // with SOldFlightLimits
@@ -278,10 +279,10 @@ void CSceneObj::LoadSystemTypes() {
 
 // FUNCTION: AOA_2_8_0 0x4D1580
 // ?CycleMissiles@CSceneObj@@QAEX_N@Z
-void CSceneObj::CycleMissiles(bool bCycle) {
+void CSceneObj::CycleMissiles(bool bNext) {
   CMountSystemData* pcMount =
       (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE);
-  if (pcMount) pcMount->CycleMissileSlot(bCycle);
+  if (pcMount) pcMount->CycleMissileSlot(bNext);
 }
 
 // FUNCTION: AOA_2_8_0 0x4D15A0
@@ -293,7 +294,7 @@ bool CSceneObj::HasMissiles() {
     if (pcMount->m_bArmed) {
       for (CMountSlot* pcSlot = pcMount->FindSlot(OBJCLASS_MISSILE); pcSlot;
            pcSlot = pcMount->GetNextSlot()) {
-        if (pcSlot->GetCount()) return true;
+        if (pcSlot->GetReadyCount()) return true;
       }
     }
   }
@@ -301,8 +302,8 @@ bool CSceneObj::HasMissiles() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4D1600
-// ?ReloadMissile@CSceneObj@@QAE_NXZ
-bool CSceneObj::ReloadMissile() {
+// ?SelectFirstMissile@CSceneObj@@QAE_NXZ
+bool CSceneObj::SelectFirstMissile() {
   for (CMountSystemData* pcMount =
            (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE);
        pcMount; pcMount = (CMountSystemData*)GetNextMount()) {
@@ -321,8 +322,8 @@ bool CSceneObj::ReloadMissile() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4D1670
-// ?ReloadMissiles@CSceneObj@@QAEXXZ
-void CSceneObj::ReloadMissiles() {
+// ?SelectMissiles@CSceneObj@@QAEXXZ
+void CSceneObj::SelectMissiles() {
   for (CMountSystemData* pcMount =
            (CMountSystemData*)GetFirstMount(OBJCLASS_MISSILE);
        pcMount; pcMount = (CMountSystemData*)GetNextMount()) {

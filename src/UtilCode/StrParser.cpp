@@ -21,6 +21,8 @@ CStrParser::CStrParser(const char* pcText) : m_cUnusedFlags(true) {
 // ?SetText@CStrParser@@QAEXPBD@Z
 void CStrParser::SetText(const char* pcText) { PutText(pcText); }
 
+// Splits the text into words. A group in brackets is one word, without its
+// outer brackets and with its separators.
 // FUNCTION: AOA_2_8_0 0x569D40
 // ?Parse@CStrParser@@QAEXXZ
 void CStrParser::Parse() {

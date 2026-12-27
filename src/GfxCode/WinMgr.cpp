@@ -1,13 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinMgr.cpp"
 // Window manager for 2D windows. Original: D:\dv\aoa\src\GfxCode\WinMgr.cpp.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "WinMgr.hpp"
+
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "GameWndMgr.hpp"
+#include "WinMgr.hpp"
 
 // what the saved windows begin with
 #define WINMGR_MAGIC 0x8E331600u
@@ -135,8 +136,8 @@ void CWinMgr::OnWinActivate(SWinRef* pcRef, bool bOn) {
 }
 
 // FUNCTION: AOA_2_8_0 0x514650
-// ?Update@CWinMgr@@QAEXK@Z
-void CWinMgr::Update(unsigned long dwNow) {
+// ?Tick@CWinMgr@@QAEXK@Z
+void CWinMgr::Tick(unsigned long dwNow) {
   for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     pcNode->m_pcItem->Tick(dwNow);
 }
@@ -206,15 +207,15 @@ void CWinMgr::Restore() {
 }
 
 // FUNCTION: AOA_2_8_0 0x5149A0
-// ?Draw@CWinMgr@@QAEXXZ
-void CWinMgr::Draw() {
+// ?Update@CWinMgr@@QAEXXZ
+void CWinMgr::Update() {
   for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     pcNode->m_pcItem->Update();
 }
 
 // FUNCTION: AOA_2_8_0 0x5149C0
-// ?DrawOverlays@CWinMgr@@QAEXXZ
-void CWinMgr::DrawOverlays() {
+// ?Draw@CWinMgr@@QAEXXZ
+void CWinMgr::Draw() {
   for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
     if (pcNode->m_pcItem->m_bVisible) pcNode->m_pcItem->Draw();
 }

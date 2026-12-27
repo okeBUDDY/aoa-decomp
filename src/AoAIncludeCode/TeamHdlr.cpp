@@ -1,9 +1,10 @@
 // The teams of the game (0x4C9940-0x4C9D9A).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAGame.h"
 
 // FUNCTION: AOA_2_8_0 0x4C9940
@@ -68,10 +69,10 @@ CTeam* CTeamHdlr::Create(const char* pcName, DWORD dwTag) {
 // FUNCTION: AOA_2_8_0 0x4C9B40
 void CTeamHdlr::Remove(CGameShip* pcShip) {
   if (!pcShip) return;
-  CTeam* pcTeam = pcShip->m_pTeam;
+  CTeam* pcTeam = pcShip->m_pcTeam;
   if (!pcTeam) return;
   pcTeam->m_iShips--;
-  pcShip->m_pTeam = NULL;
+  pcShip->m_pcTeam = NULL;
   if (pcTeam->m_iShips <= 0) Delete(pcTeam);
 }
 
@@ -87,14 +88,14 @@ CTeam* CTeamHdlr::ObjectToTeam(CGameShip* pcShip, CTeam* pcTeam) {
       g_cLog.Printf(
           "PANIC--CTeamHdlr::ObjectToTeam [%s] has same tag as [%s] : %d",
           pc->m_szName, pcTeam->m_szName, pc->m_dwTag);
-  CTeam* pcOld = pcShip->m_pTeam;
+  CTeam* pcOld = pcShip->m_pcTeam;
   if (pcOld) {
     pcOld->m_iShips--;
-    pcShip->m_pTeam = NULL;
+    pcShip->m_pcTeam = NULL;
     if (pcOld->m_iShips <= 0) Delete(pcOld);
   }
   pcTeam->m_iShips++;
-  pcShip->m_pTeam = pcTeam;
+  pcShip->m_pcTeam = pcTeam;
   return pcTeam;
 }
 

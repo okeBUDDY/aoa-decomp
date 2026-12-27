@@ -49,9 +49,9 @@ void CGfxLight::Write(CDataStream& rcStream) {
 // ?Read@CGfxLight@@UAEXAAVCDataStream@@@Z
 void CGfxLight::Read(CDataStream& rcStream) {
   CGfxItemBase::Read(rcStream);
-  uint32 uTemp;
-  rcStream.Read(uTemp);
-  m_dwLightType = uTemp;
+  uint32 uLightType;
+  rcStream.Read(uLightType);
+  m_dwLightType = uLightType;
   rcStream.Read(m_cColor);
   rcStream.ReadData(&m_sData, sizeof(m_sData));
 }

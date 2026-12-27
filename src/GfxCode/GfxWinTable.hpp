@@ -54,7 +54,7 @@ struct SGfxTableCell {
   SGfxTableCell() {
     lColumn = -1;
     lRow = -1;
-    m_sColor.Set(0, 0, 0, COLOR_MAX);
+    m_sColor.Set(0u, 0u, 0u, COLOR_MAX);
     m_bEditable = false;
     m_bEnabled = true;
   }
@@ -136,10 +136,10 @@ class CGfxWinTable : public CGfxWinBase,
 
   virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);  // slot 3 0x4F6640
   virtual bool DrawBackground();              // slot 4 0x4F0BC0 (folded)
-  virtual bool ClearDirty();                  // slot 5 0x4F46B0 draws the table
+  virtual bool DrawContent();                 // slot 5 0x4F46B0 draws the table
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);  // slot 6 0x4F61D0
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);     // slot 15 0x4F4300
+                       bool bForce);      // slot 15 0x4F4300
   virtual void Hide();                    // slot 21 0x4F3160
   virtual void Show();                    // slot 23 0x4F3180
   virtual void Unfocus(bool bChildOnly);  // slot 25 0x4F67F0

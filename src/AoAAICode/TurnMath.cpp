@@ -75,6 +75,7 @@ void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir) {
                       ->Dot((const CVector&)pcNode->GetMatrix()->m_vDir));
 }
 
+// The server scales how fast turrets turn.
 inline float GetTurretScale() { return g_pcWorld->m_fTurretOcv; }
 
 // FUNCTION: AOA_2_8_0 0x4E11A0

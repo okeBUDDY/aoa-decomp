@@ -11,6 +11,10 @@
 
 class CDxObjMgr;
 
+// what CDxObj::GetKind returns
+#define DXOBJ_PLAIN 0
+#define DXOBJ_CAP_SHIP 1  // CDxCapShipMesh
+
 // Numbers the objects.
 struct SDxObjId {
   SDxObjId() {
@@ -30,10 +34,10 @@ class CDxObj : public CLifeLinkItem, public CGfxNamed {
   CDxObj();           // 0x53B5B0
   virtual ~CDxObj();  // 0x53B750
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);  // 0x53B940
+                        bool bByPartner);  // 0x53B940
   virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData,
-                      bool bLast);     // 0x53B940 (folded)
-  virtual int GetKind() { return 0; }  // 0x53B720
+                      bool bByPartner);          // 0x53B940 (folded)
+  virtual int GetKind() { return DXOBJ_PLAIN; }  // 0x53B720
   // pcObj is the one to draw, if it is linked to this; with NULL each is
   virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj,
                     DWORD dwFlags);      // 0x53C0C0

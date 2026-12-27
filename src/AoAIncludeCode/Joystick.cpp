@@ -1,10 +1,11 @@
 // The joystick device's obj (the switch at 0x5650D0 to 0x566490). It starts
 // with the global.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "Joystick.hpp"
 
 // DirectInput gives a dead zone in hundredths of a percent; the twist has one
@@ -117,7 +118,7 @@ CInputDx::CInputDx() {
   m_lZ = 0;
   m_dwButtons = 0u;
   m_uDevice = 0u;
-  m_dwUnkE0 = 0u;
+  m_dwUnused = 0u;
   memset(&m_sCaps, 0, sizeof(m_sCaps));
   memset(&m_sRaw, 0, sizeof(m_sRaw));
   m_sRaw.rgdwPOV[0] = HAT_NOT_READ;
@@ -140,6 +141,7 @@ void CInputDx::Enable() { m_bEnabled = true; }
 
 void CInputDx::SetWindow(HWND hWnd, HINSTANCE hInstance) {}
 
+// Takes hold of the current device, which DirectInput wants before it is read.
 inline void CInputDx::Acquire() {
   if (m_pcDevice && m_pcDevice->m_pcItem->piDxInputDevice) {
     HRESULT hr = m_pcDevice->m_pcItem->piDxInputDevice->Acquire();
@@ -224,6 +226,7 @@ bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle) {
     g_cLog.Printf("ERROR(CInputDx::SetRange) Unaquire() failed(%s)",
                   GetDIErrorName(hr));
 
+  // a stick without X and Y is of no use, the other axes may be missing
   DIPROPRANGE sRange;
   sRange.diph.dwSize = sizeof(sRange);
   sRange.diph.dwHeaderSize = sizeof(sRange.diph);
@@ -251,6 +254,7 @@ bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle) {
     m_bHasXY = false;
     return false;
   }
+  // turning the stick, for the roll
   m_bHasZ = true;
   sRange.diph.dwObj = DIJOFS_RZ;
   sRange.lMin = -iZ;
@@ -263,6 +267,7 @@ bool CInputDx::SetRange(int iX, int iY, int iZ, int iThrottle) {
           GetDIErrorName(hr));
     m_bHasZ = false;
   }
+  // the throttle, from 0 up
   m_bHasThrottle = true;
   sRange.diph.dwObj = DIJOFS_SLIDER(0u);
   sRange.lMin = 0;
@@ -362,6 +367,7 @@ bool CInputDx::Poll() {
     return true;
   }
 
+  // ask the device, and get it back once if another program had it
   HRESULT hr;
   if (psDevice->m_bPolled) {
     hr = piDevice->Poll();
@@ -398,6 +404,7 @@ bool CInputDx::Poll() {
     }
   }
 
+  // the axes, turned round where the player wants it
   if (m_bHasXY) {
     m_lX = HasOption(JOY_INVERT_X) ? -m_sRaw.lX : m_sRaw.lX;
     m_lY = HasOption(JOY_INVERT_Y) ? -m_sRaw.lY : m_sRaw.lY;
@@ -414,6 +421,8 @@ bool CInputDx::Poll() {
     m_sState.m_lZ = m_lZ;
   }
 
+  // a hat gives an angle, or a value for its middle; it becomes one bit for
+  // each direction
   unsigned int i;
   for (i = 0u; i < m_sCaps.dwPOVs; i++) {
     DWORD dwPOV = m_sRaw.rgdwPOV[i];

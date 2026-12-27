@@ -14,9 +14,9 @@ float SolveQuadratic(float fA, float fB, float fC) {
     fRoot = (float)sqrt(fDisc);
   else
     fRoot = 0.0f;
-  float f2A = fA + fA;
-  float f1 = (fRoot - fB) / f2A;
-  float f2 = (-fB - fRoot) / f2A;
-  if (f1 >= 0.0f && (f2 < 0.0f || f1 < f2)) return f1;
-  return f2;
+  float fTwoA = fA + fA;
+  float fRootA = (fRoot - fB) / fTwoA;
+  float fRootB = (-fB - fRoot) / fTwoA;
+  if (fRootA >= 0.0f && (fRootB < 0.0f || fRootA < fRootB)) return fRootA;
+  return fRootB;
 }

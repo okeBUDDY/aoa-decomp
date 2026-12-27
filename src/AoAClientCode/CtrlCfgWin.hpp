@@ -33,6 +33,8 @@ enum {
   CTRLTEXT_KEY = 0xFA00,
   CTRLTEXT_ROW_SHIFT = 16
 };
+// the texts of the status table: this and the row
+#define CTRLTEXT_STATUS CTRLBTN_GROUP
 
 // A button with a frame and a text for one of the groups above the table.
 struct SCtrlGroupBtn  // 0x14 bytes

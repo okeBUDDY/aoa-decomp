@@ -1,13 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
 // Where to aim to hit a moving ship: the original's
 // D:\dv\aoa\src\AoAIncludeCode\ShotPredictor.cpp (0x4C4390-0x4C4910).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "GfxItemBase.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "ShotPredictor.hpp"
 
 #define DEFAULT_RANGE_TIME 2.5f  // s, a shot that flies longer falls short
@@ -46,6 +47,8 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
 #line 109
   AOA_ASSERT(pcSelf);
   AOA_ASSERT(pcTgt);
+  // The shot meets the target when |distance + velocity * t| = speed * t, a
+  // quadratic equation for the time t
   CVector vVel(pcTgt->m_cNode.m_vVelocity);
   vVel.D3DVECTOR::operator-=(pcSelf->m_cNode.m_vVelocity);
   const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
@@ -76,6 +79,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
     psResult->Clear();
     return;
   }
+  // the earlier of the two times that lie ahead
   if (fTime1 >= 0 && fTime2 >= 0) {
     if (fTime1 < fTime2)
       fTime = fTime1;
@@ -92,6 +96,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
     return;
   }
 
+  // where the target is by then, and the way there
   CVector vAim = vVel * fTime + rvTgt;
   CVector vTo;
   vTo.SetDiff(vAim, rvSelf);
@@ -105,6 +110,7 @@ void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
   else if (m_fMaxTime + NEAR_RANGE_TIME > fTime)
     psResult->SetResult(SShotPrediction::SHOT_NEAR);
 
+  // where that point is on the screen
   if (m_fScale != 0) {
     CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
     if (SquareMagnitude(vVel) != 0) {

@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
 // The mission file (0x4C9DA0-0x4CDE31).
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include <memory.h>
 #include "Str.hpp"
@@ -110,6 +110,7 @@ void CMission::Read(CDataStream& rcStream) {
     uint32 uNum;
     uint32 uItems;
     rcStream.Read(uNum);
+    // the teams, each with its lists of names
     m_cTeams.Empty();
     for (; uNum > 0u; uNum--) {
       SMissionTeam sTeam;
@@ -124,6 +125,7 @@ void CMission::Read(CDataStream& rcStream) {
       }
       m_cTeams.Add(1u, &sTeam);
     }
+    // the groups: members, then goals, then waypoints
     uint32 uGroups;
     rcStream.Read(uGroups);
     for (; uGroups > 0u; uGroups--) {

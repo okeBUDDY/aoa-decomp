@@ -6,8 +6,9 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define PAGE_SIZE 256  // pixels, of a texture for texts and of a font's picture
-#define FONT_CHARS 96  // from '!' on
+// pixels, of a texture for texts and of a font's picture
+#define FONT_PAGE_SIZE 256
+#define FONT_CHARS 96   // from '!' on
 #define FONT_WIDTH 96u  // two fonts stand side by side in a picture
 #define CELL_SIZE 16    // of a sign
 #define LARGE_WIDTH 32  // of one in the largest font
@@ -44,9 +45,9 @@ CDxTextItem::CDxTextItem() {
   m_dwId = 0u;
   m_iFont = DXFONT_BANK_GOTHIC;
   m_bLayered = true;
-  m_bFree = 1u;
+  m_bPrivate = 1u;
   m_iRefs = 1;
-  m_cSize.Set(PAGE_SIZE, PAGE_SIZE);
+  m_cSize.Set(FONT_PAGE_SIZE, FONT_PAGE_SIZE);
   SetFormat(ALPHA_COLOR_BITS, FULL_ALPHA_BITS);
   m_dwKind = DXPAGE_TEXT;
   m_iNumber = NO_NUMBER;
@@ -66,7 +67,7 @@ void CDxTextItem::OnFrameMade(CDxTex* pcFrame) {
 // FUNCTION: AOA_2_8_0 0x5531F0
 // ??0CDxTextMgr@@QAE@XZ
 CDxTextMgr::CDxTextMgr() {
-  m_pTarget = NULL;
+  m_pcTarget = NULL;
   m_pcImageMgr = NULL;
   m_cFonts.SetSize(FONT_COUNT);
   for (unsigned int i = 0u; i <= LAST_SMALL_FONT; i++)
@@ -116,7 +117,6 @@ SIZE* CDxTextMgr::GetTextSize(DWORD dwId) {
 // FUNCTION: AOA_2_8_0 0x553530
 // ?GetTextInfo@CDxTextMgr@@QAE_NKPAUSDxTextInfo@@@Z
 bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo) {
-#line 120
   AOA_ASSERT(psRetInfo);
   CDxTextNode* pcNode = Find(dwId);
   if (pcNode == NULL) return false;
@@ -154,12 +154,13 @@ inline void SetFontSpacing(SDxFont& rsFont, unsigned int uFont) {
 // FUNCTION: AOA_2_8_0 0x5535F0
 // ?SetTargets@CDxTextMgr@@QAEXPAVCDx3DSurface@@PAVCDxImageMgr@@@Z
 void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
-  m_pTarget = pTarget;
+  m_pcTarget = pTarget;
   m_pcImageMgr = pImageMgr;
-  if (m_pTarget == NULL || m_pcImageMgr == NULL) return;
+  if (m_pcTarget == NULL || m_pcImageMgr == NULL) return;
   int iLeft = CELL_SIZE;
+  // an empty surface like the ones of the textures for texts
   CDxTextItem cItem;
-  cItem.Resize(PAGE_SIZE, PAGE_SIZE, 0);
+  cItem.Resize(FONT_PAGE_SIZE, FONT_PAGE_SIZE, 0);
   CDxSurface* pcCompatibleSurface = cItem.GetFrame(0u)->m_pcSurface;
 #line 152
   AOA_ASSERT(pcCompatibleSurface);
@@ -174,6 +175,7 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
                             false, true);
   g_cTextSurface.FillArea(0);
 
+  // the fonts: find each letter in the picture of its font
   int iCellWidth = 0;
   int iCellHeight = 0;
   unsigned int i;
@@ -202,7 +204,8 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
     if (!pcTextSurface->Lock(false, -1, NULL)) continue;
     SRect rcCell;
     rcCell.SetPosSize(iLeft, 0, iCellWidth, iCellHeight);
-    BYTE ucRows = PAGE_SIZE / iCellHeight;
+    // the letters stand below each other, from ! on
+    BYTE ucRows = FONT_PAGE_SIZE / iCellHeight;
     int iColumns = FONT_CHARS / ucRows;
     BYTE ucFirst, ucLast;
     BYTE ucColumn = 0u;
@@ -213,28 +216,28 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         if (i <= LAST_SMALL_FONT) {
           switch (ucColumn) {
             case 0u:
-              ucFirst = 0x21u;
-              ucLast = 0x30u;
+              ucFirst = '!';
+              ucLast = '0';
               break;
             case 1u:
-              ucFirst = 0x31u;
-              ucLast = 0x3Fu;
+              ucFirst = '1';
+              ucLast = '?';
               break;
             case 2u:
-              ucFirst = 0x40u;
-              ucLast = 0x4Fu;
+              ucFirst = '@';
+              ucLast = 'O';
               break;
             case 3u:
-              ucFirst = 0x50u;
-              ucLast = 0x5Fu;
+              ucFirst = 'P';
+              ucLast = '_';
               break;
             case 4u:
-              ucFirst = 0x60u;
-              ucLast = 0x6Fu;
+              ucFirst = '`';
+              ucLast = 'o';
               break;
             case 5u:
-              ucFirst = 0x70u;
-              ucLast = 0x7Eu;
+              ucFirst = 'p';
+              ucLast = '~';
               break;
           }
         } else {
@@ -252,18 +255,21 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
         iLeft += iCellWidth;
       }
     }
+    // the blank is an empty place at the lower right
     SDxGlyph& rsSpace = rsFont.m_cGlyphs[' '];
     rsSpace.m_sSize.Set(SPACE_WIDTH, iCellHeight);
-    rsSpace.m_rc.SetOrigin(PAGE_SIZE - 1 - iCellWidth,
-                           PAGE_SIZE - 1 - iCellHeight);
+    rsSpace.m_rc.SetOrigin(FONT_PAGE_SIZE - 1 - iCellWidth,
+                           FONT_PAGE_SIZE - 1 - iCellHeight);
     rsSpace.m_rc.SetSize(rsSpace.m_sSize.cx, rsSpace.m_sSize.cy);
     pcTextSurface->Unlock(-1, NULL);
   }
+  // texts that there are already take the new fonts
   for (i = 0u; i < m_cFonts.m_uCount; i++) {
     CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
     SDxFont& rsFont = m_cFonts[i];
     CDxSurface* pcCompatibleSurface =
         m_pcImageMgr->GetSurface(rsFont.m_dwSurface, NULL);
+#line 272
     AOA_ASSERT(pcCompatibleSurface);
     for (; pcNode != NULL; pcNode = pcNode->m_pcNext)
       pcNode->m_pcItem->SetSurface(pcCompatibleSurface);
@@ -274,7 +280,7 @@ void CDxTextMgr::SetTargets(CDx3DSurface* pTarget, CDxImageMgr* pImageMgr) {
 // ?RestoreSurfaces@CDxTextMgr@@QAEXXZ
 void CDxTextMgr::RestoreSurfaces() {
   g_cLog.Printf("Debug (CDxTextMgr::RestoreSurfaces)...");
-  if (g_cTextSurface.Reset(0, 0)) g_cTextSurface.FillArea(0);
+  if (g_cTextSurface.Reset(false, 0)) g_cTextSurface.FillArea(0);
   for (unsigned int i = 0u; i < m_cFonts.m_uCount; i++) {
     for (CDxTextNode* pcNode = m_cFonts[i].m_cItems.m_pcFirstNode;
          pcNode != NULL; pcNode = pcNode->m_pcNext)
@@ -287,7 +293,7 @@ void CDxTextMgr::RestoreSurfaces() {
 DWORD CDxTextMgr::FindText(const char* pcText, int iFont) {
   for (CDxTextNode* pcNode = m_cFonts[iFont].m_cItems.m_pcFirstNode;
        pcNode != NULL; pcNode = pcNode->m_pcNext) {
-    if (!pcNode->m_pcItem->m_bFree && pcText &&
+    if (!pcNode->m_pcItem->m_bPrivate && pcText &&
         pcNode->m_pcItem->m_cText == pcText)
       break;
   }
@@ -297,10 +303,10 @@ DWORD CDxTextMgr::FindText(const char* pcText, int iFont) {
   }
   CDxTextItem* pcItem = NewItem(iFont);
   pcItem->m_iFont = iFont;
-  pcItem->m_bFree = false;
+  pcItem->m_bPrivate = false;
   pcItem->m_bLayered = false;
   pcItem->m_iRefs = 1;
-  if (m_pTarget)
+  if (m_pcTarget)
     pcItem->SetSurface(
         m_pcImageMgr->GetSurface(m_cFonts[iFont].m_dwSurface, NULL));
   pcItem->m_cText = pcText;
@@ -316,7 +322,7 @@ DWORD CDxTextMgr::CreateText(const char* pcText, int iFont, bool bLayered,
   CDxTextItem* pcItem = NewItem(iFont);
   pcItem->m_iFont = iFont;
   pcItem->m_bLayered = bLayered;
-  pcItem->m_bFree = true;
+  pcItem->m_bPrivate = true;
   pcItem->m_iRefs = 1;
   SIZE* pSize = &pcItem->m_size;
   if (pcText) {
@@ -327,7 +333,7 @@ DWORD CDxTextMgr::CreateText(const char* pcText, int iFont, bool bLayered,
     Measure("Q", &m_cFonts[iFont], pSize);
     pSize->cx = iWidth;
   }
-  if (m_pTarget) {
+  if (m_pcTarget) {
     pcItem->SetSurface(
         m_pcImageMgr->GetSurface(m_cFonts[iFont].m_dwSurface, NULL));
     pcItem->Resize(pSize->cx, pSize->cy, 0);
@@ -375,7 +381,7 @@ void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText,
     CDxTextItem* pcItem = pcNode->m_pcItem;
     if (!(pcItem->m_cText == pcText)) {
       pcItem->m_cText = pcText;
-      RenderText(pcItem, !pcItem->m_bFree);
+      RenderText(pcItem, !pcItem->m_bPrivate);
     }
   }
   PlaceText(iLayer, pcNode->m_pcItem, dwColor, dwUnused, ppt, bLinear, iAlign);
@@ -435,17 +441,18 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor,
     psDraw->m_rc.top = rc.top;
     psDraw->m_rc.right = rc.right;
     psDraw->m_rc.bottom = rc.bottom;
-    psDraw->m_iFilter = bLinear ? 1 : 0;
+    psDraw->m_iFilter = bLinear ? TEXT_FILTER_LINEAR : TEXT_FILTER_POINT;
     return;
   }
   CGfxList* pcFVF =
-      GetBatch(m_acBatches, bLinear ? 1 : 0, pcItem->GetFrame(0u)->m_dwHandle);
+      GetBatch(m_acBatches, bLinear ? TEXT_FILTER_LINEAR : TEXT_FILTER_POINT,
+               pcItem->GetFrame(0u)->m_dwHandle);
 #line 607
   AOA_ASSERT(pcFVF);
-  int wVertex = pcFVF->Enable(1);
-  pcFVF->SetColor(wVertex, RECT_CORNERS, dwColor);
-  pcFVF->SetPosition(wVertex, &rc, 0, 1.0f);
-  pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_sMinUV.u, &pcItem->m_sMaxUV.u);
+  int iVertex = pcFVF->AddRect(true);
+  pcFVF->SetColor(iVertex, RECT_CORNERS, dwColor);
+  pcFVF->SetPosition(iVertex, &rc, 0, 1.0f);
+  pcFVF->SetTexCoords(iVertex, 0, &pcItem->m_sMinUV.u, &pcItem->m_sMaxUV.u);
 }
 
 // FUNCTION: AOA_2_8_0 0x5543E0
@@ -493,7 +500,7 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize) {
 // FUNCTION: AOA_2_8_0 0x554540
 // ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
 void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize) {
-  if (m_pTarget == NULL || m_pcImageMgr == NULL || !g_pcGfx->m_bActive) return;
+  if (m_pcTarget == NULL || m_pcImageMgr == NULL || !g_pcGfx->m_bActive) return;
   Measure(pcItem->m_cText, &m_cFonts[pcItem->m_iFont], &pcItem->m_size);
   if (bResize) pcItem->Resize(pcItem->m_size.cx, pcItem->m_size.cy, 0);
   CDxTex* psFrame = pcItem->GetFrame(0u);
@@ -501,7 +508,7 @@ void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize) {
   SRect* prc = pcItem->GetFrameRect(0u);
   int iWidth = prc->right - prc->left + 1;
   ClearTextSurface(pcSurface, prc);
-  ComposeTextTexture(&pcItem->m_cText, pcSurface, prc, pcItem->m_iFont, 0);
+  ComposeTextTexture(&pcItem->m_cText, pcSurface, prc, pcItem->m_iFont, false);
   int iUsed = iWidth;
   if (iWidth >= pcItem->m_size.cx) iUsed = pcItem->m_size.cx;
   SRect* prcTex = pcItem->GetTextureRect(0u);
@@ -536,7 +543,7 @@ void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, SRect rc,
   } else if (iAlign == DXTEXT_RIGHT) {
     if (size.cx < rc.right - rc.left + 1) rc.left = rc.right - size.cx + 1;
   }
-  ComposeTextTexture(pcText, pcSurface, &rc, iFont, 0);
+  ComposeTextTexture(pcText, pcSurface, &rc, iFont, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x554780
@@ -548,6 +555,7 @@ void CDxTextMgr::ComposeTextTexture(CStr* pcText, CDxSurface* pcSurface,
   CDxSurface* pcFontSurface =
       m_pcImageMgr->GetSurface(psFont->m_dwSurface, NULL);
   if (pcFontSurface == NULL) return;
+  // an empty background
   if (bClear) {
     CSize cSize(prc->right - prc->left + 1, prc->bottom - prc->top + 1);
     if (cSize.cx == 0 || cSize.cy == 0) {
@@ -573,6 +581,7 @@ void CDxTextMgr::ComposeTextTexture(CStr* pcText, CDxSurface* pcSurface,
   int iDotWidth = psFont->m_cGlyphs['.'].m_sSize.cx;
   int iLast = pcText->GetLength() - 1u;
   int i = 0;
+  // letter by letter; a text that is too long ends in a dot
   while (!bCut) {
     if (i > iLast) break;
     unsigned char c = pcChars[i];
@@ -665,10 +674,10 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {
         CGfxList* pcFVF = GetDrawBatch(m_acBatches, psDraw, pcItem);
 #line 999
         AOA_ASSERT(pcFVF);
-        int wVertex = pcFVF->Enable(1);
-        pcFVF->SetColor(wVertex, RECT_CORNERS, psDraw->m_dwColor);
-        pcFVF->SetPosition(wVertex, &psDraw->m_rc, 0, 1.0f);
-        pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_sMinUV.u,
+        int iVertex = pcFVF->AddRect(true);
+        pcFVF->SetColor(iVertex, RECT_CORNERS, psDraw->m_dwColor);
+        pcFVF->SetPosition(iVertex, &psDraw->m_rc, 0, 1.0f);
+        pcFVF->SetTexCoords(iVertex, 0, &pcItem->m_sMinUV.u,
                             &pcItem->m_sMaxUV.u);
       }
     }
@@ -677,7 +686,7 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {
   CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
   pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-  CDxStageStates* pcStage = &m_pTarget->m_cStageStates;
+  CDxStageStates* pcStage = &m_pcTarget->m_cStageStates;
   pcStage->Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
   pcStage->Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
   pcStage->Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
@@ -685,14 +694,14 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice) {
   pcStage->Set(0u, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
   pcStage->Set(0u, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 
-  for (unsigned int i = 0u; i < 2u; i++) {
+  for (unsigned int i = 0u; i < TEXT_FILTERS; i++) {
     if (m_acBatches[i].m_uNodeCount == 0u) continue;
     switch (i) {
-      case 0u:
+      case TEXT_FILTER_POINT:
         pcStage->Set(0u, D3DTSS_MINFILTER, D3DTFN_POINT);
         pcStage->Set(0u, D3DTSS_MAGFILTER, D3DTFG_POINT);
         break;
-      case 1u:
+      case TEXT_FILTER_LINEAR:
         pcStage->Set(0u, D3DTSS_MINFILTER, D3DTFN_LINEAR);
         pcStage->Set(0u, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
         break;

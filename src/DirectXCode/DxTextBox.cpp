@@ -96,7 +96,7 @@ inline bool CDxWinText::CheckTexBlock() {
 // ?Update@CDxWinText@@UAEXXZ
 void CDxWinText::Update() {
   if (!m_bRedraw || !m_pcFrame || !m_iBlock) return;
-  CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
+  CDxTextMgr* pcTextMgr = g_pcGfx->m_pcTextMgr;
   CDxSurface* pcSurface = m_pcFrame->m_pcSurface;
   m_sTextSize.Set(1, 1);
   pcTextMgr->Measure(m_cText, m_iFont, (SIZE*)&m_sTextSize);
@@ -108,7 +108,7 @@ void CDxWinText::Update() {
   rcText.right = rcText.left + m_sTextSize.x - 1;
   rcText.bottom = rcText.top + m_sTextSize.y - 1;
   if (!m_cText.IsEmpty())
-    pcTextMgr->ComposeTextTexture(&m_cText, pcSurface, &rcText, m_iFont, 1);
+    pcTextMgr->ComposeTextTexture(&m_cText, pcSurface, &rcText, m_iFont, true);
   else
     pcTextMgr->ClearTextSurface(pcSurface, &rcText);
   m_pcBlock->SetTex(m_iBlock, &rcText, pcSurface->m_dwSurfWidth,

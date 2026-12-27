@@ -177,7 +177,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
     psFVFItem->m_cSort.Sort();
     unsigned int uBlocks = psFVFItem->m_cSort.GetCount();
     DWORD* pdwOrder = psFVFItem->m_cSort.m_pdwOrder;
-    unsigned int u = 0u;
+    unsigned int uBlock = 0u;
     WORD wVertex = 0u;
     WORD wIndex = 0u;
     uVCount = 0u;
@@ -185,15 +185,15 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
     WORD wFirstVertex = 0u;
     WORD wFirstIndex = 0u;
     unsigned int uLook = 0u;
-    while (u < uBlocks) {
+    while (uBlock < uBlocks) {
       SDxFVFBlock* psBlock =
           psFVFItem->m_cBlocks
-              .m_cPtrList[psFVFItem->m_cSort[pdwOrder[u]].m_dwData];
+              .m_cPtrList[psFVFItem->m_cSort[pdwOrder[uBlock]].m_dwData];
       if (psBlock == NULL || psBlock->m_pcSource == NULL) {
-        u++;
+        uBlock++;
         continue;
       }
-      if (u > 0u && psBlock->m_uLook != uLook) {
+      if (uBlock > 0u && psBlock->m_uLook != uLook) {
         Draw(uLook, psFVFItem, wFirstVertex, wVertex - wFirstVertex,
              wFirstIndex, wIndex - wFirstIndex);
         wFirstVertex = wVertex;
@@ -205,7 +205,7 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice) {
         wIndex += uICount;
         wVertex += uVCount;
         uLook = psBlock->m_uLook;
-        u++;
+        uBlock++;
       } else {
         // the list is full: draw it and start again
         Draw(psBlock->m_uLook, psFVFItem, wFirstVertex, wVertex - wFirstVertex,
@@ -232,17 +232,19 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
                           WORD wFirstVertex, WORD wVertices, WORD wFirstIndex,
                           WORD wIndices) {
   if (wVertices == 0u || wIndices == 0u) return;
+  // count what is drawn
   unsigned int uStats = SDxDrawStats::s_cStats.AddNew(1u);
   SDxDrawStats* psStats = &SDxDrawStats::s_cStats[uStats];
   psStats->Clear();
   psStats->m_dwIndices += wIndices;
   psStats->m_dwVertices += wVertices;
-  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_piDevice;
   CMatrix cIdentity(true);
   cIdentity.SetIdentity();
   SDxFVFLook* pcCat = m_cLooks.m_cPtrList[uLook];
 #line 258
   AOA_ASSERT(pcCat);
+  // its place, only when it is another one than before
   if (pcCat->m_iGroup != m_iGroup) {
     CMatrix* pcMatrix = m_cGroups.IsUsed(pcCat->m_iGroup)
                             ? m_cGroups.m_cPtrList[pcCat->m_iGroup]
@@ -253,6 +255,7 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem,
   if (pcCat->m_dwTexture != 0u)
     g_pcGfx->GetImageMgr()->SetCurrentTexture(pcCat->m_dwTexture, 0, 0);
 
+  // its states for the texture stages; the first without any is the last
   CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;
   for (unsigned int i = 0u; i < SDxFVFLook::ceTSSCount; i++) {
     if (pcCat->m_acStageStates[i].GetCount() == 0u) {

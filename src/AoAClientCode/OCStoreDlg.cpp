@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include "StdAfx.h"
 #include "ClientComm.h"
 #include "AoAGame.h"
@@ -28,6 +28,10 @@
 #define IDC_STORE_PRICE 0x4AE
 #define IDC_OC_ITEM2 0x4AF
 #define IDC_OC_TOTAL 0x4B0
+// the columns of its lists
+#define STORECOL_NAME 0
+#define STORECOL_QUANTITY 1
+#define STORECOL_PRICE 2
 #define STORE_FONT_HEIGHT 12
 #define ITEM_ICON_PLACE 1, 1  // inside its frame
 #define ITEM_ICON_SIZE 128, 128
@@ -126,27 +130,27 @@ void COCStoreDlg::OnInitDialog(HWND hWnd) {
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Ships";
-  sTab.lParam = STORETAB_SHIPS + 1;
+  sTab.lParam = OC_TAB_SHIPS;
   TabCtrl_InsertItem(m_hTab, STORETAB_SHIPS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Missiles";
-  sTab.lParam = STORETAB_MISSILES + 1;
+  sTab.lParam = OC_TAB_MISSILES;
   TabCtrl_InsertItem(m_hTab, STORETAB_MISSILES, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Pods";
-  sTab.lParam = STORETAB_PODS + 1;
+  sTab.lParam = OC_TAB_PODS;
   TabCtrl_InsertItem(m_hTab, STORETAB_PODS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Guns";
-  sTab.lParam = STORETAB_GUNS + 1;
+  sTab.lParam = OC_TAB_GUNS;
   TabCtrl_InsertItem(m_hTab, STORETAB_GUNS, &sTab);
   memset(&sTab, 0, sizeof(sTab));
   sTab.mask = TCIF_TEXT | TCIF_PARAM;
   sTab.pszText = "Sell";
-  sTab.lParam = STORETAB_SELL + 1;
+  sTab.lParam = OC_TAB_SELL;
   TabCtrl_InsertItem(m_hTab, STORETAB_SELL, &sTab);
 
   m_hShipList = GetDlgItem(m_hWnd, IDC_OC_SHIPS);
@@ -158,53 +162,53 @@ void COCStoreDlg::OnInitDialog(HWND hWnd) {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = LIST_NAME_WIDTH;
-  ListView_InsertColumn(m_hShipList, 0, &sColumn);
+  ListView_InsertColumn(m_hShipList, STORECOL_NAME, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hShipList, 1, &sColumn);
+  ListView_InsertColumn(m_hShipList, STORECOL_QUANTITY, &sColumn);
   sColumn.pszText = "Selling Price";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hShipList, 2, &sColumn);
+  ListView_InsertColumn(m_hShipList, STORECOL_PRICE, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = LIST_NAME_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 0, &sColumn);
+  ListView_InsertColumn(m_hMissileList, STORECOL_NAME, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 1, &sColumn);
+  ListView_InsertColumn(m_hMissileList, STORECOL_QUANTITY, &sColumn);
   sColumn.pszText = "Selling Price";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 2, &sColumn);
+  ListView_InsertColumn(m_hMissileList, STORECOL_PRICE, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = LIST_NAME_WIDTH;
-  ListView_InsertColumn(m_hPodList, 0, &sColumn);
+  ListView_InsertColumn(m_hPodList, STORECOL_NAME, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hPodList, 1, &sColumn);
+  ListView_InsertColumn(m_hPodList, STORECOL_QUANTITY, &sColumn);
   sColumn.pszText = "Selling Price";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hPodList, 2, &sColumn);
+  ListView_InsertColumn(m_hPodList, STORECOL_PRICE, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = LIST_NAME_WIDTH;
-  ListView_InsertColumn(m_hGunList, 0, &sColumn);
+  ListView_InsertColumn(m_hGunList, STORECOL_NAME, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hGunList, 1, &sColumn);
+  ListView_InsertColumn(m_hGunList, STORECOL_QUANTITY, &sColumn);
   sColumn.pszText = "Selling Price";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hGunList, 2, &sColumn);
+  ListView_InsertColumn(m_hGunList, STORECOL_PRICE, &sColumn);
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item Name";
   sColumn.cx = LIST_NAME_WIDTH;
-  ListView_InsertColumn(m_hOwnedList, 0, &sColumn);
+  ListView_InsertColumn(m_hOwnedList, STORECOL_NAME, &sColumn);
   sColumn.pszText = "Quantity";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hOwnedList, 1, &sColumn);
+  ListView_InsertColumn(m_hOwnedList, STORECOL_QUANTITY, &sColumn);
   sColumn.pszText = "Buying Price";
   sColumn.cx = LIST_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hOwnedList, 2, &sColumn);
+  ListView_InsertColumn(m_hOwnedList, STORECOL_PRICE, &sColumn);
 }
 
 // FUNCTION: AOA_2_8_0 0x475F00
@@ -248,16 +252,16 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = STORECOL_NAME;
     sItem.pszText = psItems[i].m_acName;
     ListView_InsertItem(m_hOwnedList, &sItem);
     ListView_SetItem(m_hOwnedList, &sItem);
-    sItem.iSubItem = 1;
+    sItem.iSubItem = STORECOL_QUANTITY;
     // the original writes the numbers over the name in the reply buffer
     itoa(psItems[i].m_iQuantity, sItem.pszText, DECIMAL_RADIX);
     ListView_InsertItem(m_hOwnedList, &sItem);
     ListView_SetItem(m_hOwnedList, &sItem);
-    sItem.iSubItem = 2;
+    sItem.iSubItem = STORECOL_PRICE;
     itoa((int)((float)dwPrice - (dwPrice * fDiscount)), sItem.pszText,
          DECIMAL_RADIX);
     ListView_InsertItem(m_hOwnedList, &sItem);
@@ -297,16 +301,16 @@ void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize) {
       memset(&sItem, 0, sizeof(sItem));
       sItem.mask = LVIF_TEXT;
       sItem.iItem = i - iSkipped;
-      sItem.iSubItem = 0;
+      sItem.iSubItem = STORECOL_NAME;
       sItem.pszText = psItems[i].m_acName;
       ListView_InsertItem(m_hShipList, &sItem);
       ListView_SetItem(m_hShipList, &sItem);
-      sItem.iSubItem = 1;
+      sItem.iSubItem = STORECOL_QUANTITY;
       // the original writes the numbers over the name in the reply buffer
       itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hShipList, &sItem);
       ListView_SetItem(m_hShipList, &sItem);
-      sItem.iSubItem = 2;
+      sItem.iSubItem = STORECOL_PRICE;
       itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hShipList, &sItem);
       ListView_SetItem(m_hShipList, &sItem);
@@ -347,16 +351,16 @@ void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize) {
       memset(&sItem, 0, sizeof(sItem));
       sItem.mask = LVIF_TEXT;
       sItem.iItem = i - iSkipped;
-      sItem.iSubItem = 0;
+      sItem.iSubItem = STORECOL_NAME;
       sItem.pszText = psItems[i].m_acName;
       ListView_InsertItem(m_hMissileList, &sItem);
       ListView_SetItem(m_hMissileList, &sItem);
-      sItem.iSubItem = 1;
+      sItem.iSubItem = STORECOL_QUANTITY;
       // the original writes the numbers over the name in the reply buffer
       itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hMissileList, &sItem);
       ListView_SetItem(m_hMissileList, &sItem);
-      sItem.iSubItem = 2;
+      sItem.iSubItem = STORECOL_PRICE;
       itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hMissileList, &sItem);
       ListView_SetItem(m_hMissileList, &sItem);
@@ -398,16 +402,16 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize) {
       memset(&sItem, 0, sizeof(sItem));
       sItem.mask = LVIF_TEXT;
       sItem.iItem = i - iSkipped;
-      sItem.iSubItem = 0;
+      sItem.iSubItem = STORECOL_NAME;
       sItem.pszText = psItems[i].m_acName;
       ListView_InsertItem(m_hPodList, &sItem);
       ListView_SetItem(m_hPodList, &sItem);
-      sItem.iSubItem = 1;
+      sItem.iSubItem = STORECOL_QUANTITY;
       // the original writes the numbers over the name in the reply buffer
       itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hPodList, &sItem);
       ListView_SetItem(m_hPodList, &sItem);
-      sItem.iSubItem = 2;
+      sItem.iSubItem = STORECOL_PRICE;
       itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hPodList, &sItem);
       ListView_SetItem(m_hPodList, &sItem);
@@ -448,16 +452,16 @@ void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize) {
       memset(&sItem, 0, sizeof(sItem));
       sItem.mask = LVIF_TEXT;
       sItem.iItem = i - iSkipped;
-      sItem.iSubItem = 0;
+      sItem.iSubItem = STORECOL_NAME;
       sItem.pszText = psItems[i].m_acName;
       ListView_InsertItem(m_hGunList, &sItem);
       ListView_SetItem(m_hGunList, &sItem);
-      sItem.iSubItem = 1;
+      sItem.iSubItem = STORECOL_QUANTITY;
       // the original writes the numbers over the name in the reply buffer
       itoa(psItems[i].m_dwStock, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hGunList, &sItem);
       ListView_SetItem(m_hGunList, &sItem);
-      sItem.iSubItem = 2;
+      sItem.iSubItem = STORECOL_PRICE;
       itoa(iPrice, sItem.pszText, DECIMAL_RADIX);
       ListView_InsertItem(m_hGunList, &sItem);
       ListView_SetItem(m_hGunList, &sItem);
@@ -525,13 +529,13 @@ void COCStoreDlg::ShowItem(int iItem, int iTab) {
   memset(&sItem, 0, sizeof(sItem));
   sItem.mask = LVIF_TEXT | LVIF_PARAM;
   sItem.iItem = iItem;
-  sItem.iSubItem = 0;
+  sItem.iSubItem = STORECOL_NAME;
   sItem.cchTextMax = sizeof(acName);
   sItem.pszText = acName;
   ListView_GetItem(hList, &sItem);
   SetDlgItemText(m_hWnd, IDC_OC_ITEM, acName);
   SetDlgItemText(m_hWnd, IDC_OC_ITEM2, acName);
-  sItem.iSubItem = 2;
+  sItem.iSubItem = STORECOL_PRICE;
   sItem.pszText = acPrice;
   ListView_GetItem(hList, &sItem);
   SetDlgItemInt(
@@ -668,7 +672,7 @@ void COCStoreDlg::ShowOwned() {
 void COCStoreDlg::Show() {
   if (m_hWnd) {
     ShowWindow(m_hWnd, SW_SHOW);
-    TabCtrl_SetCurSel(m_hTab, 0);
+    TabCtrl_SetCurSel(m_hTab, STORETAB_SHIPS);
     ShowTab();
   }
 }
@@ -677,7 +681,7 @@ void COCStoreDlg::Show() {
 // ?Hide@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::Hide() {
   if (m_hWnd) {
-    TabCtrl_SetCurSel(m_hTab, 0);
+    TabCtrl_SetCurSel(m_hTab, STORETAB_SHIPS);
     ShowTab();
     ShowWindow(m_hWnd, SW_HIDE);
   }
@@ -756,20 +760,20 @@ BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
       return FALSE;
     case WM_COMMAND:
       if (wId == IDC_OC_BUY) {
-        if (wNotify == 0u) {
+        if (wNotify == BN_CLICKED) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Buy(
-              g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acItem,
+              g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acItem,
               GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
           return TRUE;
         }
       } else if (wId == IDC_OC_SELL) {
-        if (wNotify == 0u) {
+        if (wNotify == BN_CLICKED) {
           HWND& rhWnd = s_pStoreDlg->m_hWnd;
           GetDlgItemText(rhWnd, IDC_OC_ITEM, acItem, sizeof(acItem));
           g_pcComm->m_pcOCHdlr->Sell(
-              g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId, acItem,
+              g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId, acItem,
               GetDlgItemInt(rhWnd, IDC_OC_QUANTITY, NULL, FALSE));
         }
       }

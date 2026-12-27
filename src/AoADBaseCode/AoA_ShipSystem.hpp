@@ -101,8 +101,8 @@ struct SGunSystemRec {
   short sHeatWarm;               // +0x05
   short sHeatHigh;               // +0x07
   unsigned short usUnused;       // +0x09
-  unsigned short usDamage;       // +0x0B
-  float fDamageScale;            // +0x0D
+  unsigned short usCracking;     // +0x0B
+  float fDeharm;                 // +0x0D
   unsigned short usMuzzleSpeed;  // +0x11
   unsigned short usShotLife;     // +0x13
 };
@@ -236,12 +236,12 @@ struct SSystemItem {
 
 #define ANY_SYSTEM (-1)  // as the group to look for
 
-// One of a ship's systems. MSVC places the bases with vtables first, so the
-// declaration order (name first) gives the original's layout and the
-// original's destruction order (life linker, scene object, then name).
 // of its maximum, how much of a hit a system keeps from the next one
 #define SOAK_PART 0.05f
 
+// One of a ship's systems. MSVC places the bases with vtables first, so the
+// declaration order (name first) gives the original's layout and the
+// original's destruction order (life linker, scene object, then name).
 // VTABLE: AOA_2_8_0 0x59DF88 CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59DF9C CClassLinker<CShipSystem>
 class CShipSystem : public CShipSysName,
@@ -266,24 +266,25 @@ class CShipSystem : public CShipSysName,
   virtual void GetDefinition(SShipSystemDef* pcDef);    // slot 11
   virtual void Reset();                                 // slot 12
   virtual float GetPower(float fTime) { return 0.0f; }  // slot 13
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage,
-                          float* pfArg3);           // slot 14
+  // slot 14, takes a hit: cracking hurts the hull and the systems, deharm the
+  // shields (names from log texts)
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
   virtual void Write(class CDataStream* pcStream);  // slot 15 0x4D3220
   virtual void Read(class CDataStream* pcStream);   // slot 16 0x4D35B0
   virtual void CopyFrom(CShipSystem* pcSrc,
-                        bool bAll);  // slot 17 bAll: the ID and C4/D0 too
-  virtual void Drain(float fTime, float* pfUsed, float* pfOut);  // slot 18
+                        bool bAll);  // slot 17 bAll: its ID and its item too
+  virtual void Drain(float fTime, float* pfUsed, float* pfWanted);  // slot 18
   virtual float Charge(float fAvail);  // slot 19 takes what it can of fAvail
   virtual void Tick(float fTime);      // slot 20 0x4D4580
 
   // TakeDamage of the systems that always tell the share of the level lost
-  bool SoakDamage(float* pfPercent, float* pfDamage) {
+  bool SoakDamage(float* pfPercent, float* pfCracking) {
     if (m_fLevel <= 0.0f) return false;
     float fAbsorb = m_fMax * SOAK_PART;
-    if (fAbsorb > *pfDamage) fAbsorb = *pfDamage;
+    if (fAbsorb > *pfCracking) fAbsorb = *pfCracking;
     float fOld = m_fLevel;
-    m_fLevel -= *pfDamage;
-    *pfDamage -= fAbsorb;
+    m_fLevel -= *pfCracking;
+    *pfCracking -= fAbsorb;
     *pfPercent = (fOld - m_fLevel) / fOld * PERCENT_PER_WHOLE;
     return true;
   }
@@ -364,21 +365,22 @@ extern float g_fShieldScale;
 class CShieldSystemData : public CShipSystem {
  public:
   CShieldSystemData() { g_fShieldScale = 1.0f; }
-  virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+  virtual void Drain(float fTime, float* pfUsed, float* pfWanted);
   virtual void Tick(float fTime);
-  virtual bool TakeDamage(float* pfPercent, float* pfScale, float* pfDamage);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 
   float m_fLeastEnergy;  // +0xD4 it loses no more in this tick (Drain)
 };
 
-inline void CShieldSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
+inline void CShieldSystemData::Drain(float fTime, float* pfUsed,
+                                     float* pfWanted) {
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
     m_fReceived = fTime * m_fMinPower;
     *pfUsed = fTime * m_fDrawnPower;
   }
-  *pfOut = 0.0f;
+  *pfWanted = 0.0f;
   float fStep = fTime * m_fMaxRate / SHIELD_POWER_STEPS;
   float fBase = fTime * m_fEnergy;
   m_fMaxReceive = fTime * m_fWantedPower;
@@ -390,7 +392,7 @@ inline void CShieldSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
   m_fLeastEnergy = m_fMaxReceive - fStep * 2;
   m_fEnergy = fTime * m_fDrawnPower;
   m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfOut = m_fMaxReceive - m_fEnergy;
+  *pfWanted = m_fMaxReceive - m_fEnergy;
 }
 
 // Turns the drawn amount into a rate; while it runs over half of m_fCapacity
@@ -411,16 +413,17 @@ inline void CShieldSystemData::Tick(float fTime) {
   NotifyViews(SYSVIEW_STATE, 0);
 }
 
-inline bool CShieldSystemData::TakeDamage(float* pfPercent, float* pfScale,
-                                          float* pfDamage) {
+inline bool CShieldSystemData::TakeDamage(float* pfPercent, float* pfCracking,
+                                          float* pfDeharm) {
   if (m_fLevel <= 0.0f) return false;
-  if (*pfDamage > m_fLevel) {
+  if (*pfDeharm > m_fLevel) {
     m_fLevel = 0.0f;
-    *pfDamage = 0.0f;
+    *pfDeharm = 0.0f;
     return true;
   }
-  m_fLevel -= *pfDamage;
-  if (m_fLevel < m_fMax * 0.5f) *pfScale *= (1.0f - m_fLevel / m_fMax) + 1.0f;
+  m_fLevel -= *pfDeharm;
+  if (m_fLevel < m_fMax * 0.5f)
+    *pfCracking *= (1.0f - m_fLevel / m_fMax) + 1.0f;
   return true;
 }
 
@@ -429,25 +432,26 @@ inline bool CShieldSystemData::TakeDamage(float* pfPercent, float* pfScale,
 // VTABLE: AOA_2_8_0 0x59E3E0 CClassLinker<CShipSystem>
 class CEngineSystemData : public CShipSystem {
  public:
-  virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+  virtual void Drain(float fTime, float* pfUsed, float* pfWanted);
   virtual float Charge(float fAvail);
 };
 
-inline void CEngineSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
+inline void CEngineSystemData::Drain(float fTime, float* pfUsed,
+                                     float* pfWanted) {
   if (!m_bEnabled)
     *pfUsed = 0.0f;
   else {
     m_fReceived = fTime * m_fMinPower;
     *pfUsed = fTime * m_fDrawnPower;
   }
-  *pfOut = 0.0f;
+  *pfWanted = 0.0f;
   float fCharge = fTime * m_fCapacity;
   m_fMaxReceive = fCharge;
   fTime *= m_fDrawnPower;
   if (m_fCapacity <= m_fDrawnPower)
     m_fReceived = fCharge;
   else {
-    *pfOut = fCharge - fTime;
+    *pfWanted = fCharge - fTime;
     m_fReceived = fTime;
   }
 }
@@ -477,21 +481,21 @@ inline float CEngineSystemData::Charge(float fAvail) {
 class CScannerSystemData : public CShipSystem {
  public:
   CScannerSystemData() { m_fCap = 0; }
-  virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+  virtual void Drain(float fTime, float* pfUsed, float* pfWanted);
   virtual void Tick(float fTime);  // 0x4D6F00 (folded with CECMSystemData's)
 
   float m_fCap;  // +0xD4 most m_fMaxReceive gets a second
 };
 
 inline void CScannerSystemData::Drain(float fTime, float* pfUsed,
-                                      float* pfOut) {
+                                      float* pfWanted) {
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
     m_fReceived = fTime * m_fMinPower;
     *pfUsed = fTime * m_fDrawnPower;
   }
-  *pfOut = 0.0f;
+  *pfWanted = 0.0f;
   float fStep = fTime * m_fMaxRate;
   float fBase = fTime * m_fEnergy;
   float fWant = fTime * m_fWantedPower;
@@ -504,7 +508,7 @@ inline void CScannerSystemData::Drain(float fTime, float* pfUsed,
     m_fMaxReceive = fBase + fStep;
   m_fEnergy = fTime * m_fDrawnPower;
   m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfOut = m_fMaxReceive - m_fEnergy;
+  *pfWanted = m_fMaxReceive - m_fEnergy;
 }
 
 inline void CScannerSystemData::Tick(float fTime) {
@@ -517,12 +521,12 @@ inline void CScannerSystemData::Tick(float fTime) {
 // VTABLE: AOA_2_8_0 0x59E0A0 CClassLinker<CShipSystem>
 class CIDriveSystemData : public CShipSystem {
  public:
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 };
 
-inline bool CIDriveSystemData::TakeDamage(float* pfPercent, float* pfDamage,
-                                          float* pfArg3) {
-  return SoakDamage(pfPercent, pfDamage);
+inline bool CIDriveSystemData::TakeDamage(float* pfPercent, float* pfCracking,
+                                          float* pfDeharm) {
+  return SoakDamage(pfPercent, pfCracking);
 }
 
 // A system whose slot 13 scales by the level left and that takes no charge
@@ -547,24 +551,25 @@ inline float CPowerPlantSystemData::Charge(float fAvail) { return 0.0f; }
 // VTABLE: AOA_2_8_0 0x59E1D8 CClassLinker<CShipSystem>
 class CEWCenterSystemData : public CShipSystem {
  public:
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 };
 
-inline bool CEWCenterSystemData::TakeDamage(float* pfPercent, float* pfDamage,
-                                            float* pfArg3) {
-  return SoakDamage(pfPercent, pfDamage);
+inline bool CEWCenterSystemData::TakeDamage(float* pfPercent, float* pfCracking,
+                                            float* pfDeharm) {
+  return SoakDamage(pfPercent, pfCracking);
 }
 
 // VTABLE: AOA_2_8_0 0x59E15C CLifeLinkItem
 // VTABLE: AOA_2_8_0 0x59E170 CClassLinker<CShipSystem>
 class CFlagBridgeSystemData : public CShipSystem {
  public:
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 };
 
-inline bool CFlagBridgeSystemData::TakeDamage(float* pfPercent, float* pfDamage,
-                                              float* pfArg3) {
-  return SoakDamage(pfPercent, pfDamage);
+inline bool CFlagBridgeSystemData::TakeDamage(float* pfPercent,
+                                              float* pfCracking,
+                                              float* pfDeharm) {
+  return SoakDamage(pfPercent, pfCracking);
 }
 
 // The other four with that slot 14 (vtables 0x59E108, 0x59E170, 0x59E1D8,
@@ -575,12 +580,13 @@ inline bool CFlagBridgeSystemData::TakeDamage(float* pfPercent, float* pfDamage,
 // VTABLE: AOA_2_8_0 0x59E108 CClassLinker<CShipSystem>
 class CGravDriveSystemData : public CShipSystem {
  public:
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 };
 
-inline bool CGravDriveSystemData::TakeDamage(float* pfPercent, float* pfDamage,
-                                             float* pfArg3) {
-  return SoakDamage(pfPercent, pfDamage);
+inline bool CGravDriveSystemData::TakeDamage(float* pfPercent,
+                                             float* pfCracking,
+                                             float* pfDeharm) {
+  return SoakDamage(pfPercent, pfCracking);
 }
 
 // The ECM: its own drain (0x4D6E20) and slot 20 (0x4D6F00).
@@ -588,18 +594,18 @@ inline bool CGravDriveSystemData::TakeDamage(float* pfPercent, float* pfDamage,
 // VTABLE: AOA_2_8_0 0x59E378 CClassLinker<CShipSystem>
 class CECMSystemData : public CShipSystem {
  public:
-  virtual void Drain(float fTime, float* pfUsed, float* pfOut);
+  virtual void Drain(float fTime, float* pfUsed, float* pfWanted);
   virtual void Tick(float fTime);
 };
 
-inline void CECMSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
+inline void CECMSystemData::Drain(float fTime, float* pfUsed, float* pfWanted) {
   if (!m_bEnabled) {
     *pfUsed = 0.0f;
   } else {
     m_fReceived = fTime * m_fMinPower;
     *pfUsed = fTime * m_fDrawnPower;
   }
-  *pfOut = 0.0f;
+  *pfWanted = 0.0f;
   float fStep = fTime * m_fMaxRate;
   float fBase = fTime * m_fEnergy;
   m_fMaxReceive = fTime * m_fWantedPower;
@@ -610,7 +616,7 @@ inline void CECMSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
   }
   m_fEnergy = fTime * m_fDrawnPower;
   m_fReceived += m_fEnergy - fTime * m_fMinPower;
-  *pfOut = m_fMaxReceive - m_fEnergy;
+  *pfWanted = m_fMaxReceive - m_fEnergy;
 }
 
 inline void CECMSystemData::Tick(float fTime) {
@@ -638,12 +644,12 @@ inline float CReactorSystemData::Charge(float fAvail) { return 0.0f; }
 // VTABLE: AOA_2_8_0 0x59E240 CClassLinker<CShipSystem>
 class CAuxConSystemData : public CShipSystem {
  public:
-  virtual bool TakeDamage(float* pfPercent, float* pfDamage, float* pfArg3);
+  virtual bool TakeDamage(float* pfPercent, float* pfCracking, float* pfDeharm);
 };
 
-inline bool CAuxConSystemData::TakeDamage(float* pfPercent, float* pfDamage,
-                                          float* pfArg3) {
-  return SoakDamage(pfPercent, pfDamage);
+inline bool CAuxConSystemData::TakeDamage(float* pfPercent, float* pfCracking,
+                                          float* pfDeharm) {
+  return SoakDamage(pfPercent, pfCracking);
 }
 
 class CSceneObj;
@@ -662,14 +668,14 @@ class CMountSlot : public CLifeLinker {
  public:
   // the type it held went away (slot 1)
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);
+                        bool bByPartner);
   CMountSlot();                  // in MountSystemData.cpp, expanded everywhere
   virtual ~CMountSlot();         // 0x4DE110
   CMountSystemData* GetMount();  // 0x4DE270
   void SetMount(CMountSystemData* pcMount);  // 0x4DE2A0 relink to pcMount
   bool Read(class CDataStream* pcStream);    // 0x4DE6B0
   void Write(class CDataStream* pcStream);   // inline in MountSystemData.cpp
-  void SetType(CSceneObj* psType);           // 0x4DE470
+  void SetType(CSceneObj* pcType);           // 0x4DE470
   void CopyFrom(const CMountSlot* pcSrc);  // inline in MountSystemData.cpp; the
                                            // type's record isn't linked
   const CStr& GetName() const { return m_cName; }
@@ -679,9 +685,9 @@ class CMountSlot : public CLifeLinker {
     m_iLoaded = i;
   }
   int GetLoaded() const { return m_iLoaded; }
-  int GetCount();             // 0x4DE620 what it can use now
-  void SetCount(int iCount);  // 0x4DE630
-  int AddCount(int iDelta);   // 0x4DE660 returns the new count
+  int GetReadyCount();              // 0x4DE620 what it can use now
+  void SetLoadedCount(int iCount);  // 0x4DE630
+  int AddLoaded(int iDelta);        // 0x4DE660 returns the new count
 
   DWORD m_dwSlotId;     // +0x20 serial number
   bool m_bChanged;      // +0x24
@@ -689,7 +695,7 @@ class CMountSlot : public CLifeLinker {
   CStr m_cName;         // +0x2C
   CStr m_cTypeModel;    // +0x38 its type's m_cModel
   CSceneObj* m_psType;  // +0x44
-  int m_iCount;         // +0x48 most it holds
+  int m_iCapacity;      // +0x48 most it holds
   int m_iSelected;      // +0x4C set to 1 when missiles are refilled
   int m_iLoaded;        // +0x50
   bool m_bLoaded;       // +0x54
@@ -710,8 +716,8 @@ class CMountSystemData : public CShipSystem {
   virtual void Read(class CDataStream* pcStream);        // slot 16 0x4DF0E0
   virtual void CopyFrom(CShipSystem* pcSrc, bool bAll);  // slot 17 0x4DF400
   bool IsAttachable(int iType);                          // 0x4DED40
-  // the slot already holding type psType (same class and names), or NULL
-  CMountSlot* FindFreeSlot(CSceneObj* psType);  // 0x4DF8B0
+  // the slot already holding type pcType (same class and names), or NULL
+  CMountSlot* FindSlotOfType(CSceneObj* pcType);  // 0x4DF8B0
   // the first slot holding attachments of type iType (0: any); GetNextSlot goes
   // on
   CMountSlot* FindSlot(int iType);  // 0x4DFC90
@@ -719,11 +725,12 @@ class CMountSystemData : public CShipSystem {
   void RemoveSlots();               // 0x4DF9A0
   void MoveSlot(CMountSlot* pcSlot,
                 unsigned int uIndex);  // 0x4DFAC0
-  // one more of psType: counts up the slot holding it, or adds a slot
-  CMountSlot* AddSlot(CSceneObj* psType);  // 0x4DF640
-  // bCycle: send the first missile slot to the back, then keep cycling
-  // until a loaded one is first; returns it
-  CMountSlot* CycleMissileSlot(bool bCycle);  // 0x4DFD50
+  // one more of pcType: counts up the slot holding it, or adds a slot
+  CMountSlot* AddSlot(CSceneObj* pcType);  // 0x4DF640
+  // bNext: send the first missile slot to the back, then go on until a
+  // loaded one is first; returns it. Without bNext it does nothing, so the
+  // key for the previous missile has no effect.
+  CMountSlot* CycleMissileSlot(bool bNext);  // 0x4DFD50
   void SetChanged() { m_bChanged = true; }
   void SetArmed(bool b) { m_bArmed = b; }
   bool IsChanged();     // 0x4DFA70 the mount or any slot
@@ -802,7 +809,8 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   // make a system of type eType named rcName and file it in its group and the
   // full list
   CShipSystem* AddSystem(const CStr& rcName, int eType);  // 0x4D83C0
-  void RecountSystems();                                  // 0x4DA6A0
+  void FindMainSystems();  // fills m_psMain                                  //
+                           // 0x4DA6A0
   CShipSystem* AddSystemDef(const CStr& rcName,
                             const SShipSystemDef* pcDef);  // 0x4D5800
   // first/next mount system that can take an object of class iType
@@ -813,7 +821,7 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   CShipSystem* FindByName(const char* pcName);
   CShipSystem* FindGunById(DWORD dwId, int iIndex);
   CShipSystem* FindBest(int iType, DWORD dwId, const char* pcName);
-  CShipSystem* GetNthUntyped(int iIndex);
+  CShipSystem* GetNthPowerPlant(int iIndex);
   void Clear() { RemoveAllSystems(); }
   // the constructor's defaults
   void Init() {
@@ -839,7 +847,7 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   }
   // make the guns go by the group in use again
   void UpdateGunGroup() { SetGunGroup(GetGunGroup()); }
-  void DoDamage(float fDamage, float fDetune);  // 0x4DA030
+  void DoDamage(float fCracking, float fDetune);  // 0x4DA030
   CShipSystem* GetMain(int i) { return m_psMain->m_apcSystems[i]; }
   float GetMaxRepair() const { return m_fMaxRepair; }
   // how many systems a group has
@@ -860,10 +868,10 @@ class CShipSystemManager : public CClassLinker<CShipSystemManager>,
   signed char
   GetLevelPercent();  // 0x4D8530 over the systems that aren't type 4
   void UpdateView(CView* pcGenView, int iWhat, int iSubject);
-  unsigned int
-  Update();  // 0x4D8600 the average range of the ready guns, 0 without guns
-  unsigned int CalcMuzzleSpeed();  // inline in Update
-  void SetGunState(int iGun, bool bOn);
+  unsigned int UpdateMuzzleSpeed();  // 0x4D8600 the average muzzle speed of the
+                                     // ready guns, 0 without guns
+  unsigned int CalcMuzzleSpeed();    // inline in UpdateMuzzleSpeed
+  void SetGunState(int iGroup, bool bOn);
   // copy pcSrc's systems; without bAppend drop ours first
   void CopyFrom(CShipSystemManager* pcSrc, bool bAppend);  // 0x4D4E70
   void RemoveAllSystems();                                 // 0x4D4D10

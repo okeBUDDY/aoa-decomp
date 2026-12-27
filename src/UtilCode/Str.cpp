@@ -50,6 +50,8 @@ bool CStr::Compare(const char* pcStr, bool bCaseSensitive) {
   return false;
 }
 
+// Compares only up to the first * in either text. Without one the length of
+// pcStr counts, so a longer own text still fits.
 // FUNCTION: AOA_2_8_0 0x5689C0
 // ?CompareWild@CStr@@QAE_NPBD_N@Z
 bool CStr::CompareWild(const char* pcStr, bool bCaseSensitive) {
@@ -112,6 +114,8 @@ const char* CStr::Format(const char* pcFormat, ...) {
   return m_pcStr;
 }
 
+// printf behind the text there is. The new part must fit into the shared
+// buffer, and so must the old text behind it if there is too little room.
 // FUNCTION: AOA_2_8_0 0x568B40
 // ?AppendFormat@CStr@@QAAPBDPBDZZ
 const char* CStr::AppendFormat(const char* pcFormat, ...) {
@@ -140,6 +144,8 @@ const char* CStr::AppendFormat(const char* pcFormat, ...) {
   return m_pcStr;
 }
 
+// Splits at the last slash; the slash stays with the directory. Either result
+// may be NULL if it is not wanted.
 // FUNCTION: AOA_2_8_0 0x568CA0
 bool SplitPath(const CStr& rcPath, CStr* pcDir, CStr* pcFile) {
   if (rcPath.m_pcStr == NULL) return false;

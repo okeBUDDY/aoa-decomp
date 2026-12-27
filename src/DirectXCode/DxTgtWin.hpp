@@ -91,7 +91,7 @@ class CDxTgtWin : public CGfxWin,
   void Place(SRect* psScreen);  // 0x55A050 the parts, for a place of the window
   void Setup(CDx7Api* pcGfx);   // 0x55A1F0
   void LoadConfig(
-      const char* pcFile);  // 0x55A800 where the parts are, and their colours
+      const char* pcFile);  // 0x55A800 where the parts are, and their colors
   void LoadSkin(const char* pcFile);                   // 0x55C380
   void UpdateView();                                   // 0x55C540
   void UpdateGraph();                                  // 0x55CA70

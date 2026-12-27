@@ -16,7 +16,7 @@ enum {
   LOG_NOTIME = 0x20,
 };
 
-// m_pFile after a write: "was open, now closed" (NULL means "never opened")
+// m_pfFile after a write: "was open, now closed" (NULL means "never opened")
 #define LOG_FILE_CLOSED ((FILE*)0xFFFF)
 
 typedef void (*LOGCALLBACK)(const char* pcLine);
@@ -33,14 +33,14 @@ class CLogFile {
   void Printf(const char* pcFormat, ...);
 
   void CloseFile() {
-    if (m_pFile != NULL) {
-      fflush(m_pFile);
-      fclose(m_pFile);
-      m_pFile = LOG_FILE_CLOSED;
+    if (m_pfFile != NULL) {
+      fflush(m_pfFile);
+      fclose(m_pfFile);
+      m_pfFile = LOG_FILE_CLOSED;
     }
   }
 
-  FILE* m_pFile;              // +0x00
+  FILE* m_pfFile;             // +0x00
   CStr* m_pcName;             // +0x04
   CStr* m_pcUnusedText;       // +0x08
   int m_iUnusedA;             // +0x0C

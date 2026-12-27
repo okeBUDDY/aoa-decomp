@@ -5,7 +5,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define DEFAULT_RANGE 0.0f, 1000.0f
+#define FRAME_DEFAULT_RANGE 0.0f, 1000.0f
 
 // FUNCTION: AOA_2_8_0 0x50AC70
 // ??0CModelFrame@@QAE@XZ
@@ -20,7 +20,7 @@ CModelFrame::CModelFrame() : CMatrix(true) {
   m_fDist = 0.0f;
   m_fDistSpeed = 0.0f;
   m_bOrbit = false;
-  m_sRange.Set(DEFAULT_RANGE);
+  m_sRange.Set(FRAME_DEFAULT_RANGE);
   m_fAccel = 0.0f;
   m_fTarget = 0.0f;
   m_fTurned = 0.0f;

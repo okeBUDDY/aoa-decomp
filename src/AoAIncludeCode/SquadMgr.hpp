@@ -59,6 +59,13 @@ inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
 #define SQUAD_TREATY_PROPOSE 0x1A
 #define SQUAD_SET_RANK 0x1B
 #define SQUAD_LIST_BY_PLAYER 0x1C
+// Kinds of treaty (STreaty::m_iKind), as the server numbers them.
+#define TREATY_NONE 0
+#define TREATY_WAR 1
+#define TREATY_NON_AGGRESSION 2
+#define TREATY_NEUTRALITY 3
+#define TREATY_STRATEGIC_PARTNER 4
+#define TREATY_ALLIANCE 5
 // SSquadReturn::m_cResult, as far as the listeners show what they mean
 #define SQUADRESULT_OK 0
 #define SQUADRESULT_NAME_TAKEN 2
@@ -137,9 +144,9 @@ struct SSquadFound {
 struct SSquadReturn {
   char m_cCommand;      // +0x00
   char m_cResult;       // +0x01 0 when it worked
-  WORD m_usCount;       // +0x02 entries of m_asFound
+  WORD m_wCount;        // +0x02 entries of m_asFound
   BYTE m_abUnusedA[6];  // +0x04
-  unsigned int GetCount() const { return m_usCount; }
+  unsigned int GetCount() const { return m_wCount; }
   char m_acOwnSquad[NAME_LEN];    // +0x0A treaties
   char m_acOtherSquad[NAME_LEN];  // +0x2A
   BYTE m_abUnusedB[0x20];         // +0x4A
@@ -198,8 +205,8 @@ class CSquadMgr : public CGameView {
   void SetMemberRank(char* pcHandle, const char* pcSquad,
                      int iRank);  // 0x4C7530
   void OnOwnSquadList();          // 0x4C8130
-  // The three treaty lists (proposals we made, proposals to us, in force).
-  // Ask the server for the treaty lists of a squad.
+  // Ask the server for a treaty list of a squad: those in force, the proposals
+  // to it and the ones it made.
   void RequestTreatiesWith(const char* pcSquad);  // 0x4C7510
   void RequestTreatiesTo(const char* pcSquad);    // 0x4C74D0
   void RequestTreatiesFrom(const char* pcSquad);  // 0x4C74F0
@@ -241,17 +248,21 @@ class CSquadMgr : public CGameView {
   void RequestSquadList(const char* pcName);                      // 0x4C6370
   // Treaty list actions.
   void ProposeTreaty(const char* pcSquad, char* pcOther,
-                     int iAction);                                   // 0x4C7470
-  void AcceptTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x4C7490
-  void CancelTreaty(const char* pcSquad, char* pcOther, int iType);  // 0x4C74B0
+                     int iKind);                                     // 0x4C7470
+  void AcceptTreaty(const char* pcSquad, char* pcOther, int iKind);  // 0x4C7490
+  void CancelTreaty(const char* pcSquad, char* pcOther, int iKind);  // 0x4C74B0
   void SetTreatiesTo(CVarArray<struct STreaty>* pcList);             // 0x4C8210
   void SetTreatiesFrom(CVarArray<struct STreaty>* pcList);           // 0x4C8240
   void SetTreatiesWith(CVarArray<struct STreaty>* pcList);           // 0x4C8270
 
   // Copies of the lists. VC6 never expands a function that returns an object
   // with a destructor, so these are out-of-line COMDATs.
-  CVarArray<SSquadListEntry> GetSquadList() { return m_cSquads; }    // 0x4038B0
-  CVarArray<SSquadListEntry> GetPlayerList() { return m_cMembers; }  // 0x407420
+  CVarArray<SSquadListEntry> GetFoundSquads() {
+    return m_cFoundSquads;
+  }  // 0x4038B0
+  CVarArray<SSquadListEntry> GetFoundPlayers() {
+    return m_cFoundPlayers;
+  }  // 0x407420
   CVarArray<SSquadRequestEntry> GetRequestList() {
     return m_cRequests;
   }  // 0x407470
@@ -285,8 +296,9 @@ class CSquadMgr : public CGameView {
       m_cInvites;  // +0xCC invitations to the own player
   CVarArray<struct SSolicitEntry>
       m_cSolicits;  // +0xE0 solicitations to the own squad
-  CVarArray<SSquadListEntry> m_cMembers;  // +0xF4 players the search found
-  CVarArray<struct SSquadListEntry> m_cSquads;  // +0x108
+  // +0xF4 what the searches found
+  CVarArray<SSquadListEntry> m_cFoundPlayers;
+  CVarArray<struct SSquadListEntry> m_cFoundSquads;  // +0x108
   CVarArray<SSquadRequestEntry>
       m_cRequests;  // +0x11C the list of the messages page
 };

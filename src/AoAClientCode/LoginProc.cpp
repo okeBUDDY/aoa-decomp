@@ -1,7 +1,7 @@
 // Login window logic: LoginDlgProc and the CAOALoginDlg helpers.
 // It has no assert, so the original file's name is not known. In the exe it
 // stands between AoA_Input_Proc.cpp and AoAWndProc.cpp.
-// clang-format off: the headers below need these first
+// clang-format off: the headers need each other in this order
 #include "StdAfx.h"
 #include <windowsx.h>
 #include <stdio.h>
@@ -20,20 +20,21 @@
 #include "PlayerLoginInfo.hpp"
 #include "Str.hpp"
 
-// Login dialog controls (IDD 0x7F).
 #define WINDOWS_NT4 4u
 #define HOST_LEN 28             // of a server's name
 #define SERVER_LIST_SLEEP 100u  // ms between two looks
 #define LOGIN_SLEEP 10u
 #define LOGIN_RETRY_SLEEP 50u
 #define BYTES_PER_KB_SHOWN 1000.0f
+#define SOUND_LIST_FILE "schk.dat"
+// Login dialog controls (IDD 0x7F).
 #define IDC_LOGIN_EMAIL 0x3F1
 #define IDC_SAVE_PASSWORD 0x3F2
 #define IDC_SAVE_LOGIN 0x3F3
 #define IDC_LOGIN 0x3F4
 #define IDC_SERVER 0x3F5
-#define IDC_LOGIN_NEW 0x3F6
-#define IDC_TUTORIAL_MODE 0x3F7  // "TutorialModeButton": offline login
+#define IDC_PLAY_OFFLINE 0x3F6
+#define IDC_TUTORIAL_MODE 0x3F7  // "Tutorial Mode": offline too
 #define IDC_SEND_PASSWORD 0x3F8
 #define IDC_PASSWORD 0x3F9
 #define IDC_QUIT 0x432
@@ -132,7 +133,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
   m_hWnd = hWnd;
 
   HWND hServer = GetDlgItem(hWnd, IDC_SERVER);
-  CPrefs* pPrefs = g_pcWorld->m_pPrefs;
+  CPrefs* pPrefs = g_pcWorld->m_pcPrefs;
 
   CStr cTitle;
   cTitle.Format("Ace of Angels (v%d.%d.%d Beta)", g_iVersionMajor,
@@ -149,9 +150,9 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
   EnableWindow(GetDlgItem(m_hWnd, IDC_CREATE_ACCOUNT), FALSE);
   SetDlgItemText(m_hWnd, IDC_LOGIN_STATUS,
                  "Searching for connection to Internet...");
-  SetFocus(GetDlgItem(m_hWnd, IDC_LOGIN_NEW));
+  SetFocus(GetDlgItem(m_hWnd, IDC_PLAY_OFFLINE));
 
-  g_pcWorld->m_pParams->GetValue("STATION_RUNONPORT", &pPrefs->m_usPort);
+  g_pcWorld->m_pcParams->GetValue("STATION_RUNONPORT", &pPrefs->m_usPort);
 
   if (g_bAutoLogin) {
     SendMessage(m_hWnd, WM_COMMAND, IDC_LOGIN, 0);
@@ -166,7 +167,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
   cVersion.dwOSVersionInfoSize = sizeof(cVersion);
   if (!GetVersionEx(&cVersion)) {
     MessageBox(m_hWnd, "Fatal Error: unable to detect OS version.",
-               "Fatal Error", 0u);
+               "Fatal Error", MB_OK);
     FreeAppResources();
     exit(1);
   }
@@ -176,7 +177,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd) {
                "Ace of Angels is not supported on Windows NT\n"
                "machines due to the lack of DirectX support.\n"
                "Compatible OS's include: Windows 95, 98, ME, Win2K.",
-               "Compatability Error", 0u);
+               "Compatability Error", MB_OK);
     FreeAppResources();
     exit(1);
   }
@@ -201,14 +202,15 @@ void CAOALoginDlg::FillFields() {
 // FUNCTION: AOA_2_8_0 0x445E00
 // ?LoginToStation@CAOALoginDlg@@QAEJ_N@Z
 // Login button handler: connects to the station server and loops until the
-// server accepts the login or the user gives up. Returns 2 to end the dialog.
+// server accepts the login or the user gives up. Returns LOGINPROC_CONNECTED to
+// end the dialog.
 LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
   g_cLog.Printf("(LoginTrace) LoginToStation(%d)", bOffline);
   ShowWindow(m_hWnd, SW_HIDE);
 
   CGamePlayer cLogin;
   memset(&cLogin, 0, sizeof(cLogin));
-  CPrefs* pPrefs = g_pcWorld->m_pPrefs;
+  CPrefs* pPrefs = g_pcWorld->m_pcPrefs;
 
   GetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, cLogin.m_acEmail,
                  sizeof(cLogin.m_acEmail));
@@ -229,9 +231,9 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
   g_cLoginInfo.m_bNewLogin = g_bNewLogin;
   g_cLoginInfo.m_bNewVersion = g_bNewVersion;
 
-  GetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, g_pcWorld->m_pPrefs->m_acLastLogin,
+  GetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, g_pcWorld->m_pcPrefs->m_acLastLogin,
                  EMAIL_LEN);
-  g_cLoginInfo.m_cLogin = g_pcWorld->m_pPrefs->m_acLastLogin;
+  g_cLoginInfo.m_cLogin = g_pcWorld->m_pcPrefs->m_acLastLogin;
 
   char acPassword[TEXT_LEN];
   GetDlgItemText(m_hWnd, IDC_PASSWORD, acPassword, sizeof(acPassword) - 1u);
@@ -246,7 +248,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
                    ResourceUpdateDlgProc, 0);
     g_pcComm->RunOffline();
   } else {
-    char cMode = 0;
+    char cWithAccount = false;
     char acHost[NAME_LEN] = "";
     if (g_bAutoLogin) {
       in_addr cNotifyAddr = g_pcComm->m_cNotifyAddr;
@@ -259,7 +261,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
         if (cLastAddr.s_addr != 0u)
           strcpy(acHost, inet_ntoa(cLastAddr));
         else
-          strcpy(acHost, "66.154.81.18");
+          strcpy(acHost, STATION_ADDRESS);
       }
       strcpy(g_szHost, acHost);
       pPrefs->m_cServerAddr.s_addr = inet_addr(g_szHost);
@@ -267,7 +269,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
       g_pcComm->SetServerHost(acHost);
     } else {
       GetDlgItemText(m_hWnd, IDC_SERVER, g_szHost, IP_TEXT_LEN);
-      CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pNet;
+      CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pcNet;
       pNet->m_cServer.Set(inet_addr(g_szHost), pPrefs->GetPort());
     }
 
@@ -277,7 +279,7 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
       Sleep(SERVER_LIST_SLEEP);
       g_pcComm->BeginConnect();
       g_cLog.Printf("STATUS [AoA_Main.cpp]: Requesting a connection.");
-      int iResult = g_pcComm->ConnectToStation(&cLogin, iServer, cMode);
+      int iResult = g_pcComm->ConnectToStation(&cLogin, iServer, cWithAccount);
       while (iResult == CONNECT_PENDING) {
         g_pcComm->Poll();
         iResult = g_pcComm->GetState(NULL, NULL, NULL);
@@ -347,13 +349,13 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
         case CONNECT_NO_USER: {
           ShowWindow(m_hWnd, SW_HIDE);
           strcpy(cLogin.m_szName, cLogin.m_acEmail);
-          int nAt = 0;
+          int iAtSigns = 0;
           for (unsigned int i = 0u; i < strlen(cLogin.m_acEmail); i++) {
-            if (cLogin.m_acEmail[i] == '@') nAt++;
+            if (cLogin.m_acEmail[i] == '@') iAtSigns++;
           }
-          if (nAt == 0) {
+          if (iAtSigns == 0) {
             if (cLogin.m_acPassword[0] == '\0') {
-              MessageBox(m_hWnd, "Please specify a password", "Status", 0u);
+              MessageBox(m_hWnd, "Please specify a password", "Status", MB_OK);
               ShowWindow(m_hWnd, SW_RESTORE);
               goto Fail;
             }
@@ -367,14 +369,14 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
                              "Handle may not contain '@'");
               goto Fail;
             }
-            g_sDlgAccount.m_cLogin = cLogin.m_acEmail;
+            g_sDlgAccount.m_cEmail = cLogin.m_acEmail;
             cLogin.m_bNewHandle = true;
             strcpy(cLogin.m_acFirstName, "D-First");
             strcpy(cLogin.m_acLastName, "D-Last");
-            cMode = 1;
+            cWithAccount = true;
             ShowWindow(m_hWnd, SW_RESTORE);
             break;
-          } else if (nAt == 1) {
+          } else if (iAtSigns == 1) {
             g_cLog.Printf(
                 "CStationServer::ReceiveStoredFromNameserver email [%s] is not "
                 "an email",
@@ -413,10 +415,10 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
 
         case CONNECT_NEW_ACCOUNT:
           g_sDlgAccount.m_cPassword.Empty();
-          g_sDlgAccount.m_cLogin = cLogin.m_acEmail;
+          g_sDlgAccount.m_cEmail = cLogin.m_acEmail;
           cLogin.m_bRelogin = false;
           if (DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_ACCOUNT_INFO),
-                             g_hMain, NewAccountDlgProc, 0) != 1) {
+                             g_hMain, NewAccountDlgProc, 0) != IDOK) {
             ShowWindow(m_hWnd, SW_HIDE);
             DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_LOGIN_ERR), g_hMain,
                            LoginErrDlgProc, CONNECT_NEW_ACCOUNT);
@@ -425,12 +427,12 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           }
           strcpy(cLogin.m_acFirstName, g_sDlgAccount.m_cFirstName.Str());
           strcpy(cLogin.m_acLastName, g_sDlgAccount.m_cLastName.Str());
-          cMode = 1;
+          cWithAccount = true;
           cLogin.m_bNewAccount = true;
           break;
 
         case CONNECT_RELOGIN:
-          g_sDlgAccount.m_cLogin.Empty();
+          g_sDlgAccount.m_cEmail.Empty();
           g_sDlgAccount.m_cPassword.Empty();
           strcpy(cLogin.m_szName, cLogin.m_acEmail);
           if (!DialogBoxParam(g_hInstance, MAKEINTRESOURCE(IDD_RELOGIN),
@@ -443,9 +445,9 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
             SetDlgItemText(m_hWnd, IDC_STATUS_LINE, "Enter login information.");
             goto Fail;
           }
-          cMode = 1;
+          cWithAccount = true;
           cLogin.m_bRelogin = true;
-          strcpy(cLogin.m_acEmail, g_sDlgAccount.m_cLogin.Str());
+          strcpy(cLogin.m_acEmail, g_sDlgAccount.m_cEmail.Str());
           strcpy(cLogin.m_acPassword2, g_sDlgAccount.m_cPassword.Str());
           break;
 
@@ -468,14 +470,14 @@ LRESULT CAOALoginDlg::LoginToStation(bool bOffline) {
           g_cLog.Printf("unhandled connect result [%d]", iResult);
           break;
       }
-      if (bFailed) return -1;
+      if (bFailed) return LOGINPROC_GO_ON;
     }
   Connected:;
   }
   g_pcWorld->FreeResources();
-  return 2;
+  return LOGINPROC_CONNECTED;
 Fail:
-  return -1;
+  return LOGINPROC_GO_ON;
 }
 
 // FUNCTION: AOA_2_8_0 0x446A20
@@ -483,12 +485,12 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                               LPARAM lParam) {
   CPrefs* pPrefs;
   WORD wNotify = HIWORD(wParam);
-  if (g_pcWorld != NULL) pPrefs = g_pcWorld->m_pPrefs;
+  if (g_pcWorld != NULL) pPrefs = g_pcWorld->m_pcPrefs;
 
   switch (uMsg) {
     case WM_INITDIALOG:
       g_cAOALoginDlg.SetLoginWnd(hWnd);
-      return -1;
+      return LOGINPROC_GO_ON;
 
     case WM_CLOSE:
       return 0;
@@ -501,7 +503,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (g_cAOALoginDlg.m_hBitmap != NULL) {
         DeleteObject(g_cAOALoginDlg.m_hBitmap);
         g_cAOALoginDlg.m_hBitmap = NULL;
-        return -1;
+        return LOGINPROC_GO_ON;
       }
       break;
 
@@ -519,7 +521,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           }
           g_bQuit = true;
           EndDialog(hWnd, 0);
-          return -1;
+          return LOGINPROC_GO_ON;
 
         case IDC_CREATE_ACCOUNT: {
           HWND hParent = GetParent(hWnd);
@@ -529,18 +531,18 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             break;
           if (g_cLoginInfo.m_cName.IsEmpty() ||
               g_cLoginInfo.m_cPassword.IsEmpty()) {
-            MessageBox(hWnd, "Please enter non-blank fields", "Status", 0u);
-            return -1;
+            MessageBox(hWnd, "Please enter non-blank fields", "Status", MB_OK);
+            return LOGINPROC_GO_ON;
           }
           SetDlgItemText(hWnd, IDC_LOGIN_EMAIL, g_cLoginInfo.m_cLogin.Str());
           SetDlgItemText(hWnd, IDC_PASSWORD, g_cLoginInfo.m_cPassword.Str());
           SetDlgItemText(hWnd, IDC_LOGIN_STATUS,
                          "Press 'Login' to connect to game...");
-          return g_cAOALoginDlg.LoginToStation(0);
+          return g_cAOALoginDlg.LoginToStation(false);
         }
 
         case IDC_LOGIN:
-          return g_cAOALoginDlg.LoginToStation(0);
+          return g_cAOALoginDlg.LoginToStation(false);
 
         case IDC_SEND_PASSWORD: {
           char acEmail[EMAIL_LEN];
@@ -550,15 +552,15 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                   acEmail);
           if (MessageBox(hWnd, acText, "Status", MB_OKCANCEL) != IDOK) break;
           g_pcComm->SendRequestPassword(acEmail);
-          MessageBox(hWnd, "Password sent", "Status", 0u);
-          return -1;
+          MessageBox(hWnd, "Password sent", "Status", MB_OK);
+          return LOGINPROC_GO_ON;
         }
 
         case IDC_TUTORIAL_MODE:
           g_cLoginInfo.SetNewAccount(true);
-          return g_cAOALoginDlg.LoginToStation(1);
-        case IDC_LOGIN_NEW:
-          return g_cAOALoginDlg.LoginToStation(1);
+          return g_cAOALoginDlg.LoginToStation(true);
+        case IDC_PLAY_OFFLINE:
+          return g_cAOALoginDlg.LoginToStation(true);
 
         case IDC_LOGIN_EMAIL: {
           if (wNotify != EN_KILLFOCUS) break;
@@ -568,21 +570,21 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           g_cLoginInfo.m_cLogin.Set(acText);
           if (g_pcScene->LoadLoginInfo(&g_cLoginInfo, acText)) {
             g_cAOALoginDlg.FillFields();
-            return -1;
+            return LOGINPROC_GO_ON;
           }
           SetDlgItemText(hWnd, IDC_PASSWORD, "");
-          return -1;
+          return LOGINPROC_GO_ON;
         }
 
         case IDC_SAVE_LOGIN:
           pPrefs->m_bSaveLogin =
               IsDlgButtonChecked(hWnd, LOWORD(wParam)) == BST_CHECKED;
-          return -1;
+          return LOGINPROC_GO_ON;
 
         case IDC_SAVE_PASSWORD:
           g_cLoginInfo.SetSavePassword(
               IsDlgButtonChecked(hWnd, LOWORD(wParam)) == BST_CHECKED);
-          return -1;
+          return LOGINPROC_GO_ON;
 
         case IDC_SERVER: {
           if (wNotify != CBN_KILLFOCUS) break;
@@ -591,7 +593,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           GetDlgItemText(hWnd, IDC_SERVER, acText, HOST_LEN);
           if (ComboBox_FindStringExact(hServer, -1, acText) != CB_ERR) break;
           ComboBox_AddString(hServer, acText);
-          return -1;
+          return LOGINPROC_GO_ON;
         }
       }
       break;
@@ -603,11 +605,13 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       }
       break;
 
+    // The address of the game's server has come in. An address that was saved
+    // before is offered next to it
     case WM_HOSTLOOKUP: {
       UINT uError = WSAGETASYNCERROR((DWORD)lParam);
       if (uError != 0u) {
         g_cLog.Printf("PANIC LoginDlgProc error [%d]", uError);
-        return -1;
+        return LOGINPROC_GO_ON;
       }
 
       char acOverride[NAME_LEN] = "";
@@ -629,7 +633,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           g_cLog.Printf(
               "PANIC -- LoginDlgProc Cute, string just added, now Windows "
               "denies it exists");
-        CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pNet;
+        CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pcNet;
         pNet->m_cServer.Set(inet_addr(acOverride), pPrefs->GetPort());
       } else {
         ComboBox_AddString(hServer, acHost);
@@ -638,7 +642,7 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           g_cLog.Printf(
               "PANIC -- LoginDlgProc Cute2, string just added, now Windows "
               "denies it exists");
-        CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pNet;
+        CGameNet* pNet = g_pcWorld->m_acSelf[0].m_pcNet;
         pNet->m_cServer.Set(inet_addr(acHost), pPrefs->GetPort());
       }
       ComboBox_SetCurSel(hServer, iSel);
@@ -647,10 +651,10 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       EnableWindow(GetDlgItem(hWnd, IDC_LOGIN), TRUE);
       EnableWindow(GetDlgItem(hWnd, IDC_CREATE_ACCOUNT), TRUE);
       SetFocus(GetDlgItem(hWnd, IDC_LOGIN));
-      return -1;
+      return LOGINPROC_GO_ON;
     }
   }
-  return -1;
+  return LOGINPROC_GO_ON;
 }
 
 // The name is from the dialog's own warning.
@@ -780,10 +784,10 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             SetDlgItemText(hWnd, IDC_UPD_GONE_ACTION, "Translating Sound");
             g_iUpdateState = UPDATE_SOUNDS;
             g_bUpdateTranslating = true;
-            if (!g_pcSound->IsSFXCurrent("schk.dat")) {
-              SetDlgItemText(hWnd, IDC_UPD_FILE, "schk.dat");
+            if (!g_pcSound->IsSFXCurrent(SOUND_LIST_FILE)) {
+              SetDlgItemText(hWnd, IDC_UPD_FILE, SOUND_LIST_FILE);
               SetDlgItemText(hWnd, IDC_UPD_RESOURCE_LABEL, "Progress");
-              g_pcSound->MakeSFXCurrent("schk.dat");
+              g_pcSound->MakeSFXCurrent(SOUND_LIST_FILE);
             }
             g_bUpdateTranslating = false;
           }
@@ -941,7 +945,7 @@ BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       switch (LOWORD(wParam)) {
         case IDC_ACCOUNT_OK:
           GetDlgItemText(hWnd, IDC_RELOGIN_EMAIL, acText, EDIT_TEXT_MAX);
-          g_sDlgAccount.m_cLogin.Set(acText);
+          g_sDlgAccount.m_cEmail.Set(acText);
           GetDlgItemText(hWnd, IDC_PASSWORD, acText, EDIT_TEXT_MAX);
           g_sDlgAccount.m_cPassword.Set(acText);
           EndDialog(hWnd, 1);
@@ -988,7 +992,7 @@ BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
             g_cLoginInfo.m_cLogin.Set(acText);
             GetDlgItemText(hWnd, IDC_PASSWORD, acText, sizeof(acText) - 1u);
             g_cLoginInfo.m_cPassword.Set(acText);
-            EndDialog(hWnd, 1);
+            EndDialog(hWnd, IDOK);
           }
           return -1;
         case IDCANCEL:
@@ -1008,7 +1012,7 @@ BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
     case WM_COMMAND:
       switch (LOWORD(wParam)) {
         case IDC_ACCOUNT_OK:
-          EndDialog(hWnd, 1);
+          EndDialog(hWnd, IDOK);
           return -1;
         case IDC_ACCOUNT_CANCEL:
           EndDialog(hWnd, 0);
@@ -1020,7 +1024,7 @@ BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       return -1;
 
     case WM_INITDIALOG:
-      SetDlgItemText(hWnd, IDC_NEW_ACCOUNT_EMAIL, g_sDlgAccount.m_cLogin.Str());
+      SetDlgItemText(hWnd, IDC_NEW_ACCOUNT_EMAIL, g_sDlgAccount.m_cEmail.Str());
       SetFocus(GetDlgItem(hWnd, IDC_NEW_ACCOUNT_FOCUS));
       return FALSE;
   }

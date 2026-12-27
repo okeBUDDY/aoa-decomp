@@ -105,10 +105,10 @@ class CSceneObj : public CSceneObjName, public CShipSystemManager {
   void CopyFrom(CSceneObj* pcSrc, bool bSerial);  // 0x4D0270
 
   // the missiles
-  void CycleMissiles(bool bCycle);  // 0x4D1580
-  bool HasMissiles();               // 0x4D15A0
-  bool ReloadMissile();             // 0x4D1600
-  void ReloadMissiles();            // 0x4D1670
+  void CycleMissiles(bool bNext);  // 0x4D1580
+  bool HasMissiles();              // 0x4D15A0
+  bool SelectFirstMissile();       // 0x4D1600
+  void SelectMissiles();           // 0x4D1670
 
   // whether a ray hits the mesh of a system (CGfxItemBase::HitTest), with
   // bAlive only of one that is not shot to pieces; pcHits lists the hits,

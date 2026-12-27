@@ -8,7 +8,18 @@
 #include "GfxVector.hpp"
 #include "VarArray.hpp"
 
-#define SET_FLAGS 4u
+#define AXIS_SET_FLAGS 4u
+
+// The corners of GetCorners and CDxBox: two opposite ones, and each of the
+// others by the one coordinate in which it differs from one of these.
+#define BOX_ALL_HIGH 0u
+#define BOX_ALL_LOW 1u
+#define BOX_LOW_X 2u
+#define BOX_HIGH_X 3u
+#define BOX_HIGH_Y 4u
+#define BOX_LOW_Y 5u
+#define BOX_LOW_Z 6u
+#define BOX_HIGH_Z 7u
 
 class CDataStream;
 
@@ -82,7 +93,8 @@ class CGfxBox {
   CVector m_vMax;  // +0x0C
   union            // +0x18
   {
-    bool m_abSet[SET_FLAGS];  // x, y and z have a value; the fourth is unused
+    bool m_abSet[AXIS_SET_FLAGS];  // x, y and z have a value; the fourth is
+                                   // unused
     DWORD m_dwSet;
   };
   float m_fRadius;    // +0x1C

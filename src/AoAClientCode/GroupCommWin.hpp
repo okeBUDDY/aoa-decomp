@@ -69,7 +69,7 @@ class CPrivateChatWin : public CGfxWinBase,
   virtual bool SetKeyMgr(CKeyMgr* pcKeyMgr);  // slot 3 0x426EB0
   virtual bool DrawBackground();              // slot 4 0x427A60 draws the frame
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x427780
+                       bool bForce);                 // slot 15 0x427780
   virtual void Focus();                              // slot 24 0x427A30
   virtual void Unfocus(bool bChildOnly);             // slot 25 0x427090
   virtual void ScrollUp();                           // slot 28 0x427970

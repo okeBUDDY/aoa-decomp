@@ -40,27 +40,17 @@ END_MESSAGE_MAP()
 // ?DefWindowProcA@CStationDlg@@UAEJIIJ@Z
 LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   LRESULT lResult = StationDlgProc(m_hWnd, message, wParam, lParam);
-  if (lResult == -1)
+  if (lResult == STATION_DEFAULT)
     lResult = CMyDialog::DefWindowProc(message, wParam, lParam);
   return lResult;
 }
 
 #define IDC_STATION_SKIN 0x504  // ActiveSkin form control
-#define IDC_PLAYER_LIST 0x3E8   // the players, see PLAYERLIST_..
-#define IDC_MESSAGES 0x443
-#define DISPID_SKIN_CLICK 5    // _ISkinFormEvents::Click
-#define DISPID_BUTTON_CLICK 1  // _ISkinButtonEvents::Click
+#define DISPID_SKIN_CLICK 5     // _ISkinFormEvents::Click
+#define DISPID_BUTTON_CLICK 1   // _ISkinButtonEvents::Click
 
-// Classic push buttons in the station dialog template (IDD 0x80).
-#define IDC_PLAY 0x3F4
-#define IDC_BUG_REPORT 0x3F5
-#define IDC_ADD_HANDLE 0x3F6
-#define IDC_QUIT 0x432
-#define IDC_COMMIT 0x47E
-#define IDC_CHANGE_PASSWORD 0x481
-#define IDC_OUTERCHANGE 0x49A
-
-// ActiveSkin buttons (SkinButton controls) drawn over them.
+// ActiveSkin buttons (SkinButton controls) drawn over the classic push buttons
+// of the dialog template (IDC_ST_.. in AOAStationDlg.h).
 #define IDC_SKIN_PLAY 0x509
 #define IDC_SKIN_QUIT 0x50A
 #define IDC_SKIN_BUG_REPORT 0x50B
@@ -83,13 +73,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 #define IDC_SRV_ALL_LABEL 0x510
 #define IDC_SRV_STATION_LABEL 0x511
 #define IDC_SRV_LOGINS_LABEL 0x508
-#define IDC_SHOW_ONLINE_SELECTED 0x427
-#define IDC_SHOW_ONLINE_STATION 0x42C
-#define IDC_SHOW_ONLINE_ALL 0x42A
-#define IDC_SERVER_LIST 0x42B
-#define IDC_SRV_ARENA_PLAYERS 0x42E
-#define IDC_SRV_TOTAL_PLAYERS2 0x42D
-#define IDC_SRV_TOTAL_PLAYERS 0x429
 // Options page
 #define IDC_OPT_PANEL1 0x51E
 #define IDC_OPT_PANEL2 0x523
@@ -106,22 +89,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 #define IDC_OPT_CONTROL_LABEL 0x524
 #define IDC_OPT_THROTTLE_LABEL 0x525
 #define IDC_OPT_INVERT_Y_LABEL 0x526
-#define IDC_DEVICE 0x401  // display device combo box
-#define IDC_MODE 0x402    // display mode combo box
-#define IDC_OPT_FLIGHT_CONTROL 0x48B
-#define IDC_OPT_THROTTLE_TRIM 0x48C
-#define IDC_OPT_BACK 0x406  // "<-"
-#define IDC_OPT_SIMPLE_SAFE_ZONE 0x3FC
-#define IDC_OPT_BILLBOARDING 0x3FA
-#define IDC_OPT_NEBULAE 0x3FB
-#define IDC_OPT_INVERT_Y 0x48A
-#define IDC_OPT_SOUND 0x3FF
-#define IDC_OPT_MUSIC 0x400
-#define IDC_GAMMA_M2 0x423      // "-2"
-#define IDC_GAMMA_M1 0x422      // "-1"
-#define IDC_GAMMA_NORMAL 0x41F  // "Normal"
-#define IDC_GAMMA_P1 0x420      // "+1"
-#define IDC_GAMMA_P2 0x421      // "+2"
 // Profile page
 #define IDC_PRF_PANEL 0x535
 #define IDC_PRF_HANDLE_LABEL 0x536
@@ -129,11 +96,6 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
 #define IDC_PRF_OLD_LABEL 0x532
 #define IDC_PRF_NEW_LABEL 0x533
 #define IDC_PRF_CONFIRM_LABEL 0x534
-#define IDC_PRF_HANDLE 0x442
-#define IDC_PRF_SQUAD 0x441
-#define IDC_PRF_OLD_PASSWORD 0x489
-#define IDC_PRF_NEW_PASSWORD 0x474
-#define IDC_PRF_CONFIRM_PASSWORD 0x475
 
 #define STATION_WIDTH 575
 #define STATION_HEIGHT 400
@@ -215,7 +177,7 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject) {
     ShowProfilePage(SW_SHOW);
   }
   if (SkinObject == pSquads) {
-    HWND hPlayers = GetDlgItem(IDC_PLAYER_LIST)->m_hWnd;
+    HWND hPlayers = GetDlgItem(IDC_ST_PLAYER_LIST)->m_hWnd;
     if (ListView_GetItemCount(hPlayers)) {
       m_pcSquadsDlg->Create(IDD_STATION_SQUADS, this);
       m_pcSquadsDlg->ShowWindow(SW_SHOW);
@@ -223,7 +185,8 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject) {
   }
   if (SkinObject == pMissions)
     MessageBox("Missions not yet implemented", "Ace of Angels");
-  if (SkinObject == pMessages) SendDlgItemMessage(IDC_MESSAGES, BM_CLICK, 0, 0);
+  if (SkinObject == pMessages)
+    SendDlgItemMessage(IDC_ST_MESSAGES, BM_CLICK, 0, 0);
   if (SkinObject == pChat) m_pcChatDlg->ShowWindow(SW_SHOW);
 }
 
@@ -240,11 +203,11 @@ BOOL CStationDlg::OnInitDialog() {
   CLoginUI::Create(STATION_WIDTH, this);
 
   ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
-  CListCtrl* pcPlayers = (CListCtrl*)GetDlgItem(IDC_PLAYER_LIST);
+  CListCtrl* pcPlayers = (CListCtrl*)GetDlgItem(IDC_ST_PLAYER_LIST);
   ListView_SetTextBkColor(pcPlayers->m_hWnd, LISTS_BACK_COLOR);
   ListView_SetBkColor(pcPlayers->m_hWnd, LISTS_BACK_COLOR);
   ListView_SetTextColor(pcPlayers->m_hWnd, LISTS_TEXT_COLOR);
-  CListCtrl* pcServers = (CListCtrl*)GetDlgItem(IDC_SERVER_LIST);
+  CListCtrl* pcServers = (CListCtrl*)GetDlgItem(IDC_SRV_LIST);
   ListView_SetTextBkColor(pcServers->m_hWnd, LISTS_BACK_COLOR);
   ListView_SetBkColor(pcServers->m_hWnd, LISTS_BACK_COLOR);
   ListView_SetTextColor(pcServers->m_hWnd, LISTS_TEXT_COLOR);
@@ -400,10 +363,10 @@ void CStationDlg::OnShowAll() {
   ISkinFormPtr pForm = GetDlgItem(IDC_STATION_SKIN)->GetControlUnknown();
   ISkinButtonPtr pOnlineSelected =
       GetDlgItem(IDC_SKIN_ONLINE_SELECTED)->GetControlUnknown();
-  pOnlineSelected->put_Pressed(0);
+  pOnlineSelected->put_Pressed(VARIANT_FALSE);
   ISkinButtonPtr pOnlineStation =
       GetDlgItem(IDC_SKIN_ONLINE_STATION)->GetControlUnknown();
-  pOnlineStation->put_Pressed(0);
+  pOnlineStation->put_Pressed(VARIANT_FALSE);
 }
 
 // FUNCTION: AOA_2_8_0 0x40A540
@@ -452,15 +415,15 @@ void CStationDlg::ShowServersPage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_SKIN_QUIT);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_SHOW_ONLINE_SELECTED);
+  pWnd = GetDlgItem(IDC_SRV_SHOW_SELECTED);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_SHOW_ONLINE_STATION);
+  pWnd = GetDlgItem(IDC_SRV_SHOW_STATION);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_SHOW_ONLINE_ALL);
+  pWnd = GetDlgItem(IDC_SRV_SHOW_ONLINE);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_PLAYER_LIST);
+  pWnd = GetDlgItem(IDC_ST_PLAYER_LIST);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_SERVER_LIST);
+  pWnd = GetDlgItem(IDC_SRV_LIST);
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_SRV_ARENA_PLAYERS);
   pWnd->ShowWindow(nCmdShow);
@@ -505,15 +468,15 @@ void CStationDlg::ShowOptionsPage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_SKIN_RESET_HUD);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_DEVICE);
+  pWnd = GetDlgItem(IDC_OPT_DEVICE);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_MODE);
+  pWnd = GetDlgItem(IDC_OPT_MODE);
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_OPT_FLIGHT_CONTROL);
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_OPT_THROTTLE_TRIM);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_OPT_BACK);
+  pWnd = GetDlgItem(IDC_OPT_DETECT);
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_OPT_SIMPLE_SAFE_ZONE);
   pWnd->ShowWindow(nCmdShow);
@@ -527,15 +490,15 @@ void CStationDlg::ShowOptionsPage(int nCmdShow) {
   pWnd->ShowWindow(nCmdShow);
   pWnd = GetDlgItem(IDC_OPT_MUSIC);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_GAMMA_M2);
+  pWnd = GetDlgItem(IDC_OPT_GAMMA_M2);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_GAMMA_M1);
+  pWnd = GetDlgItem(IDC_OPT_GAMMA_M1);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_GAMMA_NORMAL);
+  pWnd = GetDlgItem(IDC_OPT_GAMMA_NORMAL);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_GAMMA_P1);
+  pWnd = GetDlgItem(IDC_OPT_GAMMA_P1);
   pWnd->ShowWindow(nCmdShow);
-  pWnd = GetDlgItem(IDC_GAMMA_P2);
+  pWnd = GetDlgItem(IDC_OPT_GAMMA_P2);
   pWnd->ShowWindow(nCmdShow);
 }
 
@@ -577,7 +540,7 @@ void CStationDlg::ShowProfilePage(int nCmdShow) {
 // FUNCTION: AOA_2_8_0 0x40AD90
 void CStationDlg::OnClickAddHandle() {
   if (!g_cLoginInfo.IsOffline())
-    SendDlgItemMessage(IDC_ADD_HANDLE, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_ST_ADD_HANDLE, BM_CLICK, 0, 0);
   else
     MessageBox("Not Available Offline", "Ace of Angels");
 }
@@ -585,34 +548,36 @@ void CStationDlg::OnClickAddHandle() {
 // FUNCTION: AOA_2_8_0 0x40ADC0
 void CStationDlg::OnClickBugReport() {
   if (!g_cLoginInfo.IsOffline())
-    SendDlgItemMessage(IDC_BUG_REPORT, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_ST_BUG_REPORT, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40ADE0
 void CStationDlg::OnClickCommit() {
-  if (!g_cLoginInfo.IsOffline()) SendDlgItemMessage(IDC_COMMIT, BM_CLICK, 0, 0);
+  if (!g_cLoginInfo.IsOffline())
+    SendDlgItemMessage(IDC_ST_COMMIT, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40AE00
 void CStationDlg::OnClickOuterchange() {
   if (!g_cLoginInfo.IsOffline())
-    SendDlgItemMessage(IDC_OUTERCHANGE, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_ST_OUTERCHANGE, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40AE20
 void CStationDlg::OnClickPlay() {
   m_pcChatDlg->ShowWindow(SW_HIDE);
-  SendDlgItemMessage(IDC_PLAY, BM_CLICK, 0, 0);
+  SendDlgItemMessage(IDC_ST_PLAY, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40AE50
 void CStationDlg::OnClickQuit() {
-  SendDlgItemMessage(IDC_QUIT, BM_CLICK, 0, 0);
+  SendDlgItemMessage(IDC_ST_QUIT, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40AE70
 void CStationDlg::OnClickResetHud() {
-  SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
+  // the original presses the wrong button here
+  SendDlgItemMessage(IDC_ST_CHANGE_PASSWORD, BM_CLICK, 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x40AE90
@@ -620,7 +585,7 @@ void CStationDlg::OnClickProfilePassword() {
   ISkinButtonPtr pButton =
       GetDlgItem(IDC_SKIN_PROFILE_PASSWORD)->GetControlUnknown();
   if (!g_cLoginInfo.IsOffline()) {
-    SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
+    SendDlgItemMessage(IDC_ST_CHANGE_PASSWORD, BM_CLICK, 0, 0);
     pButton->put_Pressed(1);
   }
 }

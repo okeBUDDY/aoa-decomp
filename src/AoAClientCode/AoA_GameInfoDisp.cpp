@@ -1,6 +1,6 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: a function flips otherwise (docs/pch.md)
 #include <afxwin.h>
 #include <ddraw.h>
 #include "GfxColor.hpp"
@@ -17,26 +17,26 @@
 #include "StrParser.hpp"
 
 // GInfoWin.tga, the picture of the window, cut into its corners
-#define PIC_LEFT_WIDTH 100
-#define PIC_TOP_HEIGHT 22
-#define PIC_BOTTOM_HEIGHT 6
-#define EDGE_TOP_START 3  // the rows above are empty
+#define GAMEINFO_PIC_LEFT_WIDTH 100
+#define GAMEINFO_PIC_TOP_HEIGHT 22
+#define GAMEINFO_PIC_BOTTOM_HEIGHT 6
+#define GAMEINFO_EDGE_TOP_START 3  // the rows above are empty
 #define EDGE_LEFT_WIDTH 3
-#define EDGE_RIGHT_WIDTH 9
+#define GAMEINFO_EDGE_RIGHT_WIDTH 9
 
 // the places in it
-#define GROUND_POS 3, 7
-#define GROUND_SIZE 188, 48
+#define GAMEINFO_GROUND_POS 3, 7
+#define GAMEINFO_GROUND_SIZE 188, 48
 #define PAGE_POS 5, 22
-#define PAGE_SIZE 184, 31
-#define SCROLL_POS 193, 19
-#define SCROLL_SIZE 5, 35
+#define GAMEINFO_PAGE_SIZE 184, 31
+#define GAMEINFO_SCROLL_POS 193, 19
+#define GAMEINFO_SCROLL_SIZE 5, 35
 #define LIST_POS 117, 6
 #define LIST_SIZE 69, 10
 #define START_SIZE 310, 400
 
 #define PAGE_FONT CStr("Verdana"), 9, 6
-#define LIST_FONT CStr("Small Fonts"), 8, 0
+#define GAMEINFO_LIST_FONT CStr("Small Fonts"), 8, 0
 #define TEXT_COL_WIDTH 100
 #define PAGE_PADDING 2, 0
 #define SCROLL_BTN_HEIGHT 5
@@ -47,10 +47,10 @@
 
 #define PAGE_TEXT_COLOR 0x70, 0x84, 0xC7
 #define PAGE_BACK_COLOR 10, 10, 10
-#define LIST_BACK_COLOR 0x20, 0x29, 0x3D
-#define GROUND_COLOR 0x101010u
+#define GAMEINFO_LIST_BACK_COLOR 0x20, 0x29, 0x3D
+#define GAMEINFO_GROUND_COLOR 0x101010u
 // the names of the pages in the list; GDI's order: blue, green, red
-#define PICKED_COLOR 0xFFFF6D28u
+#define GAMEINFO_PICKED_COLOR 0xFFFF6D28u
 #define ITEM_HOVER_COLOR 0xFFB99357u
 #define ITEM_DOWN_COLOR 0xFF0000FFu
 #define ITEM_COLOR 0xFF566D72u
@@ -88,8 +88,8 @@ CGameInfoDisp::CGameInfoDisp() {
   }
   m_cPageList.SetText("Category DropList");
   AddChild(&m_cPageList, false);
-  m_cPageList.SetBackColor(SGfxColor(LIST_BACK_COLOR));
-  m_cPageList.SetFont(LIST_FONT);
+  m_cPageList.SetBackColor(SGfxColor(GAMEINFO_LIST_BACK_COLOR));
+  m_cPageList.SetFont(GAMEINFO_LIST_FONT);
   m_cPageList.SetNotify(this);
   m_cPageList.SetHoverItems(true);
   m_cPageList.SetCloseOnLeave(true);
@@ -121,18 +121,18 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = pcImageMgr->GetSurface(
-      pcImageMgr->LoadPicture("GInfoWin.tga", 0, 1, 0), NULL);
+      pcImageMgr->LoadPicture("GInfoWin.tga", false, true, false), NULL);
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   GetSurfSize(m_pcImgFrame, m_sPicSize);
   SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
 
-  m_rcGround.SetPos(GROUND_POS);
-  m_rcGround.SetSize(GROUND_SIZE);
+  m_rcGround.SetPos(GAMEINFO_GROUND_POS);
+  m_rcGround.SetSize(GAMEINFO_GROUND_SIZE);
   m_rcPage.SetPos(PAGE_POS);
-  m_rcPage.SetSize(PAGE_SIZE);
-  m_rcScroll.SetPos(SCROLL_POS);
-  m_rcScroll.SetSize(SCROLL_SIZE);
+  m_rcPage.SetSize(GAMEINFO_PAGE_SIZE);
+  m_rcScroll.SetPos(GAMEINFO_SCROLL_POS);
+  m_rcScroll.SetSize(GAMEINFO_SCROLL_SIZE);
   m_rcList.SetPos(LIST_POS);
   m_rcList.SetSize(LIST_SIZE);
   m_rcListStart = m_rcList;
@@ -140,16 +140,17 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
     m_cPages[i].SetRect(&m_rcPage);
 
   m_rcTopLeft.SetPos(0, 0);
-  m_rcTopLeft.SetSize(PIC_LEFT_WIDTH, PIC_TOP_HEIGHT);
+  m_rcTopLeft.SetSize(GAMEINFO_PIC_LEFT_WIDTH, GAMEINFO_PIC_TOP_HEIGHT);
   m_rcTopRight.SetPos(m_rcTopLeft.right + 1, 0);
   m_rcTopRight.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcTopLeft.GetWidth(),
-                       PIC_TOP_HEIGHT);
-  m_rcBottomLeft.SetPos(0, m_pcImgFrame->GetSurfHeight() - PIC_BOTTOM_HEIGHT);
-  m_rcBottomLeft.SetSize(PIC_LEFT_WIDTH, PIC_BOTTOM_HEIGHT);
+                       GAMEINFO_PIC_TOP_HEIGHT);
+  m_rcBottomLeft.SetPos(
+      0, m_pcImgFrame->GetSurfHeight() - GAMEINFO_PIC_BOTTOM_HEIGHT);
+  m_rcBottomLeft.SetSize(GAMEINFO_PIC_LEFT_WIDTH, GAMEINFO_PIC_BOTTOM_HEIGHT);
   m_rcBottomRight.SetPos(m_rcBottomLeft.right + 1, m_rcBottomLeft.top);
   SRect& rrcCorner = m_rcBottomRight;
   rrcCorner.SetSize(m_pcImgFrame->GetSurfWidth() - m_rcBottomLeft.GetWidth(),
-                    PIC_BOTTOM_HEIGHT);
+                    GAMEINFO_PIC_BOTTOM_HEIGHT);
 
   m_cPageList.SetRect(&m_rcList);
   m_cPageList.AddItem(cePageNotes, m_rcList.GetHeight(), "Notes");
@@ -162,23 +163,23 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine) {
 
 // FUNCTION: AOA_2_8_0 0x411550
 // ?SetSize@CGameInfoDisp@@UAE_NHH_N@Z
-bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
   if ((DWORD)iWidth < (DWORD)m_sPicSize.cx) iWidth = m_sPicSize.cx;
   if ((DWORD)iHeight < (DWORD)m_sPicSize.cy) iHeight = m_sPicSize.cy;
-  if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
+  if (!CGfxWinBase::SetSize(iWidth, iHeight, bForce)) return false;
   if (m_bReady) {
-    int iX = m_rcWin.GetWidth() - iOldWidth;
-    int iY = m_rcWin.GetHeight() - iOldHeight;
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcPage.right += iX;
-    m_rcPage.bottom += iY;
-    m_rcScroll.Offset(iX, 0);
-    m_rcScroll.bottom += iY;
-    m_rcList.Offset(iX, 0);
-    m_cPageList.MoveTo(iX, 0, true);
+    int iWider = m_rcWin.GetWidth() - iOldWidth;
+    int iTaller = m_rcWin.GetHeight() - iOldHeight;
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcPage.right += iWider;
+    m_rcPage.bottom += iTaller;
+    m_rcScroll.Offset(iWider, 0);
+    m_rcScroll.bottom += iTaller;
+    m_rcList.Offset(iWider, 0);
+    m_cPageList.MoveBy(iWider, 0, true);
     m_cPageList.m_rcOpen.SetAll(0, 0, m_rcList.right - m_rcList.left,
                                 m_rcList.bottom - m_rcList.top);
     for (unsigned int i = 0u; i < m_cPages.GetCount(); i++) {
@@ -196,7 +197,7 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw) {
 bool CGameInfoDisp::DrawBackground() {
   CDxSurface* pcSurface = m_pcSurface;
   pcSurface->FillArea(0);
-  pcSurface->BlendRect(&m_rcGround, GROUND_COLOR);
+  pcSurface->FillRGBA(&m_rcGround, GAMEINFO_GROUND_COLOR);
 
   int iBottom = -m_rcBottomLeft.GetHeight() + m_rcWin.GetHeight();
   DrawPart(m_pcImgFrame, pcSurface, 0, 0, m_rcTopLeft);
@@ -210,7 +211,7 @@ bool CGameInfoDisp::DrawBackground() {
   int iPos, iLen;
   iLen = iRight - m_rcTopLeft.right - 1;
   iPos = m_rcTopLeft.right + 1;
-  for (i = EDGE_TOP_START; i < PIC_TOP_HEIGHT; i++)
+  for (i = GAMEINFO_EDGE_TOP_START; i < GAMEINFO_PIC_TOP_HEIGHT; i++)
     pcSurface->DrawHLine(iPos, i, iLen, pcSurface->GetPixel(iPos - 1, i));
   {
     int iEnd = m_rcBottomLeft.GetHeight() + iBottom;
@@ -224,7 +225,7 @@ bool CGameInfoDisp::DrawBackground() {
   {
     iPos = m_rcTopLeft.bottom + 1;
     int iEnd = m_rcWin.GetWidth();
-    for (i = iEnd - EDGE_RIGHT_WIDTH; i < iEnd; i++)
+    for (i = iEnd - GAMEINFO_EDGE_RIGHT_WIDTH; i < iEnd; i++)
       pcSurface->DrawVLine(i, iPos, iLen, pcSurface->GetPixel(i, iPos - 1));
   }
   return true;
@@ -236,8 +237,8 @@ static inline void DrawTextAt(HDC hDC, int iX, int iY, const char* pcText,
 }
 
 // FUNCTION: AOA_2_8_0 0x411940
-// ?ClearDirty@CGameInfoDisp@@UAE_NXZ
-bool CGameInfoDisp::ClearDirty() {
+// ?DrawContent@CGameInfoDisp@@UAE_NXZ
+bool CGameInfoDisp::DrawContent() {
   if (m_bDirty) {
     CDxSurface* pcSurface = m_pcSurface;
     if (!m_cPageList.m_bVisible) {
@@ -248,7 +249,7 @@ bool CGameInfoDisp::ClearDirty() {
       CGdiFont* pcFont = GetFont();
       cText.m_pcDefFont = pcFont;
       cText.SetFont(GetFont());
-      cText.SetColor(PICKED_COLOR);
+      cText.SetColor(GAMEINFO_PICKED_COLOR);
       SDropItem* pcItem = m_cPageList.FindItem(m_iPage);
       DrawTextAt(hDC, m_cPageList.m_rcWin.left, m_cPageList.m_rcWin.top,
                  pcItem->GetText().Str(), pcItem->GetText().GetLength());

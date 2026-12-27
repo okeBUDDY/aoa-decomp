@@ -233,7 +233,7 @@ class CDataStream {
     rcXYZ = *(CXYZ_f*)m_szReadPtr;
     m_szReadPtr += sizeof(CXYZ_f);
   }
-  // a pair of floats (likewise)
+  // a pair of floats (an overload of Read in the original)
   void ReadPair(SFloatPair& rcObj) {
 #line 364
     AOA_ASSERT(m_szReadPtr);
@@ -465,7 +465,7 @@ class CDataStream {
   char* m_szReadPtr;                     // +0x08
   uint32 m_uBufSize;                     // +0x0C
   CVarArray<SDataMark> m_cResCellArray;  // +0x10 the open blocks
-  CVarArray<uint32> m_cOffsets;          // +0x24
+  CVarArray<uint32> m_cOffsets;          // +0x24 nothing is ever put in
 };
 
 #endif

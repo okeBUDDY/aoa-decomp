@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\GfxKtx.cpp"
 // The node of a model (original: D:\dv\aoa\Src\GfxCode\GfxKtx.cpp).
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAAssert.hpp"
@@ -121,6 +121,7 @@ void CGfxKtx::Write(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FB640
 // ?Read@CGfxKtx@@QAEXAAVCDataStream@@@Z
 void CGfxKtx::Read(CDataStream& rcStream) {
+  // two older forms
   uint32 uTemp;
   rcStream.Read(uTemp);
   if (uTemp == KTXOBJ_DATAID_OLD) {
@@ -138,12 +139,14 @@ void CGfxKtx::Read(CDataStream& rcStream) {
   rcStream.Read(uTemp);
 #line 373
   AOA_ASSERT(m_eNodeType == (EType)uTemp);
+  // what it hangs on
   rcStream.Read(m_uParentId);
   rcStream.Read(uTemp);
   m_eParentType = (EType)uTemp;
   rcStream.Read(m_uReserved);
   rcStream.Read((CXYZ_f&)m_vPivot);
   rcStream.Read(uTemp);
+  // its places in time; it begins at the first
   uint32 uKeys = uTemp;
   m_cKeys.RemoveAll();
   m_cKeys.AddNew(uKeys);
@@ -157,6 +160,7 @@ void CGfxKtx::Read(CDataStream& rcStream) {
                            psKey->m_fRotZ);
     SetPos(m_cKeys.m_pacList->m_vPos);
   }
+  // later versions added more at the end
   uVersion = VERSION_MINOR(uVersion);
   if (uVersion > KTX_VER_KEYS) rcStream.Read(m_uId);
   if (uVersion >= KTX_VER_MATRIX) {

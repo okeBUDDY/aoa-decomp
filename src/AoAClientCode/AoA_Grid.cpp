@@ -1,13 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Grid.cpp"
 // D:\dv\aoa\src\AoAClientCode\AoA_Grid.cpp: the points of space around the own
 // ship that are in view.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "AoAGame.h"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "AoAGame.h"
-// clang-format on
-#include "AoA_Grid.hpp"
+
 #include "AoAAssert.hpp"
+#include "AoA_Grid.hpp"
 
 // FUNCTION: AOA_2_8_0 0x443B20
 // ??0CGridView@@QAE@XZ

@@ -1,8 +1,9 @@
 // Third page of the Squads window (IDD 0xC0). The original file name is
 // unknown.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "SquadMessagesDlg.h"
 #pragma hdrstop
 #include "AoA_Notify.hpp"
@@ -23,7 +24,6 @@
 #define IDC_SOLICIT 0x46A
 #define IDC_SEARCH 0x46D
 #define IDC_SQUAD_INFO 0x553
-#define SQUAD_NAME_LEN 0x20
 #define PLAYER_COLUMN_WIDTH 150
 #define REQUEST_COLUMN_WIDTH 400
 
@@ -85,8 +85,8 @@ BOOL CSquadMessagesDlg::OnInitDialog() {
   HWND hList = GetDlgItem(IDC_MESSAGES_LIST)->m_hWnd;
   CButton* pcPlayers = (CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS);
   CButton* pcSquads = (CButton*)GetDlgItem(IDC_MESSAGES_SQUADS);
-  pcPlayers->SetCheck(1);
-  pcSquads->SetCheck(0);
+  pcPlayers->SetCheck(BST_CHECKED);
+  pcSquads->SetCheck(BST_UNCHECKED);
   LVCOLUMN sColumn;
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Player";
@@ -94,11 +94,11 @@ BOOL CSquadMessagesDlg::OnInitDialog() {
   ListView_InsertColumn(hList, 0, &sColumn);
 
   hList = GetDlgItem(IDC_MESSAGES_REQUESTS)->m_hWnd;
-  LVCOLUMN sColumn2;
-  sColumn2.mask = LVCF_WIDTH | LVCF_TEXT;
-  sColumn2.pszText = "Message";
-  sColumn2.cx = REQUEST_COLUMN_WIDTH;
-  ListView_InsertColumn(hList, 0, &sColumn2);
+  LVCOLUMN sRequestColumn;
+  sRequestColumn.mask = LVCF_WIDTH | LVCF_TEXT;
+  sRequestColumn.pszText = "Message";
+  sRequestColumn.cx = REQUEST_COLUMN_WIDTH;
+  ListView_InsertColumn(hList, 0, &sRequestColumn);
 
   CVarArray<SSquadRequestEntry> cList = m_pcSquadMgr->GetRequestList();
   for (unsigned int i = 0u; i < cList.m_uCount; i++) {
@@ -131,7 +131,8 @@ void CSquadMessagesDlg::OnInvite() {
     ListView_GetItem(hList, &sItem);
     DWORD dwId = sItem.lParam;
     SNotifyKey cKey;
-    if (dwId != -1 && g_pcComm->GetAOANotify()->GetFileRecord(&cKey, dwId)) {
+    if (dwId != NO_MATCHES_ID &&
+        g_pcComm->GetAOANotify()->GetFileRecord(&cKey, dwId)) {
       CStr cHandle(cKey.m_cName);
       if (m_iRank == RANK_SQUAD_LEADER) {
         if (cHandle != g_cLoginInfo.m_cName)
@@ -155,7 +156,7 @@ void CSquadMessagesDlg::OnSolicit() {
     sItem.iSubItem = 0;
     ListView_GetItem(hList, &sItem);
     DWORD dwId = sItem.lParam;
-    if (dwId != -1) {
+    if (dwId != NO_MATCHES_ID) {
       CStr cHandle(g_cLoginInfo.m_cName);
       if (m_pcSquadMgr->FindSquadById(dwId))
         m_pcSquadMgr->SolicitInvitation(
@@ -168,7 +169,7 @@ void CSquadMessagesDlg::OnSolicit() {
 void CSquadMessagesDlg::OnSearch() {
   CStr cName;
   char acName[LINE_LEN];
-  GetDlgItemText(IDC_MESSAGES_NAME, acName, SQUAD_NAME_LEN);
+  GetDlgItemText(IDC_MESSAGES_NAME, acName, NAME_LEN);
   cName = acName;
   if (((CButton*)GetDlgItem(IDC_MESSAGES_PLAYERS))->GetCheck())
     m_pcSquadMgr->SearchPlayerName(cName);
@@ -328,14 +329,14 @@ void CSquadMessagesDlg::OnDeleteRequests() {
 
 // FUNCTION: AOA_2_8_0 0x406F50
 void CSquadMessagesDlg::OnPlayersFound() {
-  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetPlayerList();
+  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetFoundPlayers();
   FillList(cList);
 }
 
 // FUNCTION: AOA_2_8_0 0x407010
 // ?OnSquadsFound@CSquadMessagesDlg@@UAEXXZ
 void CSquadMessagesDlg::OnSquadsFound() {
-  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
+  CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetFoundSquads();
   FillList(cList);
 }
 
@@ -359,7 +360,7 @@ void CSquadMessagesDlg::FillList(CVarArray<SSquadListEntry> cList) {
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;
     sItem.iSubItem = 0;
-    sItem.lParam = -1;
+    sItem.lParam = NO_MATCHES_ID;
     sItem.pszText = "No Matches";
     ListView_InsertItem(hList, &sItem);
     ListView_SetItem(hList, &sItem);
@@ -403,6 +404,6 @@ void CSquadMessagesDlg::OnShowWindow(BOOL bShow, UINT nStatus) {
 // TEMPLATE: AOA_2_8_0 0x4073E0
 // ??1?$CVarArray@USSquadRequestEntry@@@@QAE@XZ
 // FUNCTION: AOA_2_8_0 0x407420
-// ?GetPlayerList@CSquadMgr@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// ?GetFoundPlayers@CSquadMgr@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
 // FUNCTION: AOA_2_8_0 0x407470
 // ?GetRequestList@CSquadMgr@@QAE?AV?$CVarArray@USSquadRequestEntry@@@@XZ

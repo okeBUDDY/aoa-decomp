@@ -1,10 +1,11 @@
 // Matrices (0x50AF10-0x50B7AF; the original's file name is unknown).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "Dx7Api.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "GfxMatrix.hpp"
 
 #define MATRIX_SIZE 4
@@ -72,7 +73,8 @@ void CMatrix::InitTables() {
 // ?Apply@CMatrix@@QAEXPAV1@@Z
 void CMatrix::Apply(CMatrix* pcMatrix) {
   float aafSrc[MATRIX_SIZE][MATRIX_SIZE];
-  const float (*pafThis)[4] = (const float (*)[4]) & m_vRight;
+  const float (*pafThis)[MATRIX_SIZE] =
+      (const float (*)[MATRIX_SIZE]) & m_vRight;
   float (*pafDst)[MATRIX_SIZE] = (float (*)[MATRIX_SIZE]) & pcMatrix->m_vRight;
   memcpy(aafSrc, pcMatrix, sizeof(aafSrc));
   memset(pcMatrix, 0, sizeof(aafSrc));

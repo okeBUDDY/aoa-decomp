@@ -123,16 +123,17 @@ class CFrame {
     for (unsigned int i = 0u; i < uNum; i++) Rotate(&pvVecs[i]);
   }
   void GetPos(D3DVECTOR* pvPos) const;  // 0x4FA3D0
-  void SetAxes3(const D3DVECTOR& r, const D3DVECTOR& u, const D3DVECTOR& d) {
-    m_vRight.x = r.x;
-    m_vRight.y = r.y;
-    m_vRight.z = r.z;
-    m_vUp.x = u.x;
-    m_vUp.y = u.y;
-    m_vUp.z = u.z;
-    m_vDir.x = d.x;
-    m_vDir.y = d.y;
-    m_vDir.z = d.z;
+  void SetRightUpDir(const D3DVECTOR& rvRight, const D3DVECTOR& rvUp,
+                     const D3DVECTOR& rvDir) {
+    m_vRight.x = rvRight.x;
+    m_vRight.y = rvRight.y;
+    m_vRight.z = rvRight.z;
+    m_vUp.x = rvUp.x;
+    m_vUp.y = rvUp.y;
+    m_vUp.z = rvUp.z;
+    m_vDir.x = rvDir.x;
+    m_vDir.y = rvDir.y;
+    m_vDir.z = rvDir.z;
   }
 
   D3DVECTOR m_vRight;  // +0x00

@@ -1,10 +1,11 @@
 // 2D button window, 0x512BC0 to 0x512FF0.
 // (a file of its own: the exe calls functions of CGfxWin here that VC6 would
-// expand if they stood in this file; the name is)
-// clang-format off: the headers below need these first
+// expand if they stood in this file; the file's name is ours)
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "WinMgr.hpp"
@@ -16,12 +17,12 @@
 CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0) {
   if (pcName) SetName(pcName);
   m_uUnusedB = 0u;
-  m_bPressed = 0u;
-  m_bDragX = 0u;
-  m_bDragY = 0u;
-  m_bSizeX = 0u;
-  m_bSizeY = 0u;
-  m_bGrabCursor = 0u;
+  m_bPressed = false;
+  m_bDragX = false;
+  m_bDragY = false;
+  m_bSizeX = false;
+  m_bSizeY = false;
+  m_bGrabCursor = false;
   Show(true);
   SetCanHover(true);
   m_iMode = BTNMODE_PUSH;
@@ -69,14 +70,14 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse) {
 void CWinBtn::Press(bool bDown, bool bInside, bool bNotify) {
   if (bDown) {
     if (!m_bPressed) {
-      m_bPressed = 1u;
+      m_bPressed = true;
       OnPress(true, false);
       if (bNotify)
         for (unsigned int i = 0u; i < m_cBtnNotify.GetCount(); i++)
           m_cBtnNotify[i]->OnPress(this, true, false);
     }
   } else if (m_bPressed) {
-    m_bPressed = 0u;
+    m_bPressed = false;
     OnPress(false, bInside);
     if (bNotify)
       for (unsigned int i = 0u; i < m_cBtnNotify.GetCount(); i++)

@@ -159,7 +159,7 @@ class COCHangerDlg : public IOCNotify {
   unsigned int m_uConfigItems;      // +0x74
   int m_iPending;                   // +0x78 configuration items on their way
   BYTE m_abUnused[0x80];            // +0x7C
-  SOCRack m_acRacks[OC_MAX_RACKS];  // +0xFC
+  SOCRack m_asRacks[OC_MAX_RACKS];  // +0xFC
   SOCGun m_asGuns[OC_MAX_GUNS];     // +0x23C
   bool m_bShips;                    // +0x69C which lists have come
   bool m_bConfigs;                  // +0x69D

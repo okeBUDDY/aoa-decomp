@@ -1,4 +1,5 @@
-// Small helpers for texts and files (0x56D610-0x56D690). The file name is a
+// Small helpers for texts and files (0x56D610-0x56D690). The file's name is
+// ours.
 // They were not in Cipher.cpp: the seed counter of Random.hpp in
 // that file has a start value, so VC6 would have put it behind s_acWord. The
 // exe has nothing behind s_acWord and four unused bytes in front of it, so

@@ -2,7 +2,7 @@
 // D:\dv\aoa\src\AoAClientCode\OCHangerDlg.cpp: the Outerchange hanger page.
 // The player picks a ship, one of its saved configurations, and the missiles
 // and guns on its mounts.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
 #include "OCHangerDlg.hpp"
@@ -33,6 +33,10 @@
 #define IDC_OC_NEXT_RACK 0x53A
 
 #define OC_EMPTY_CONFIG "--EMPTY--"
+// the columns of the list of missiles
+#define MISSILECOL_NAME 0
+#define MISSILECOL_SIZE 1  // "Mount"
+#define MISSILECOL_SPACE 2
 #define SHIP_COLUMN_WIDTH 75
 #define MISSILE_COLUMN_WIDTH 85
 #define MOUNT_COLUMN_WIDTH 45
@@ -218,21 +222,21 @@ void COCHangerDlg::OnMissileList(char* pcData, unsigned int uSize) {
     memset(&sItem, 0, sizeof(sItem));
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = i;
-    sItem.iSubItem = 0;
+    sItem.iSubItem = MISSILECOL_NAME;
     sItem.lParam = psMissiles[i].m_dwId;
     sItem.pszText = psMissiles[i].m_acName;
     ListView_InsertItem(m_hMissileList, &sItem);
     ListView_SetItem(m_hMissileList, &sItem);
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 1;
+    sItem.iSubItem = MISSILECOL_SIZE;
     itoa(psMissiles[i].m_uSize, acText, DECIMAL_RADIX);
     sItem.pszText = acText;
     ListView_InsertItem(m_hMissileList, &sItem);
     ListView_SetItem(m_hMissileList, &sItem);
     sItem.mask = LVIF_TEXT;
     sItem.iItem = i;
-    sItem.iSubItem = 2;
+    sItem.iSubItem = MISSILECOL_SPACE;
     itoa(psMissiles[i].m_uSpace, acText, DECIMAL_RADIX);
     sItem.pszText = acText;
     ListView_InsertItem(m_hMissileList, &sItem);
@@ -336,7 +340,7 @@ void COCHangerDlg::ShowPrice(int iShip) {
 void COCHangerDlg::SaveConfig() {
   char acName[OC_NAME_MAX];
   char acPrice[OC_NAME_MAX];
-  DWORD dwPlayerId = g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId;
+  DWORD dwPlayerId = g_pcWorld->m_acSelf[0].m_pcPlayer->m_dwId;
   GetDlgItemText(m_hWnd, IDC_HANGER_PRICE, acPrice, sizeof(acPrice));
   int iPrice = atoi(acPrice);
   GetDlgItemText(m_hWnd, IDC_OC_CONFIG, acName, sizeof(acName));
@@ -347,8 +351,8 @@ void COCHangerDlg::SaveConfig() {
     return;
   }
   int iShip = ListView_GetSelectionMark(m_hShipList);
-  SOCItem* pcShip = m_cShips[iShip];
-  g_pcComm->m_pcOCHdlr->SaveConfig(dwPlayerId, pcShip->m_acName, acName,
+  SOCItem* psShip = m_cShips[iShip];
+  g_pcComm->m_pcOCHdlr->SaveConfig(dwPlayerId, psShip->m_acName, acName,
                                    iPrice);
 }
 
@@ -358,12 +362,12 @@ void COCHangerDlg::OnConfigSaved(DWORD dwConfig) {
   char acGun[OC_NAME_MAX];
   m_iPending = 0;
   for (int i = 0; i < OC_MAX_RACKS; i++) {
-    if (m_acRacks[i].m_bUsed) {
-      for (unsigned int j = 0u; j < m_acRacks[i].m_cMissiles.m_uCount; j++) {
+    if (m_asRacks[i].m_bUsed) {
+      for (unsigned int j = 0u; j < m_asRacks[i].m_cMissiles.m_uCount; j++) {
         m_iPending++;
         g_pcComm->m_pcOCHdlr->AddConfigItem(
-            dwConfig, m_acRacks[i].m_iMount,
-            m_acRacks[i].m_cMissiles[j].m_pcStr);
+            dwConfig, m_asRacks[i].m_iMount,
+            m_asRacks[i].m_cMissiles[j].m_pcStr);
       }
     }
     if (m_asGuns[i].m_bUsed) {
@@ -389,8 +393,8 @@ void COCHangerDlg::OnConfigItemAdded() {
 void COCHangerDlg::OnConfigChosen() {
   int i;
   for (i = 0; i < OC_MAX_RACKS; i++) {
-    m_acRacks[i].m_uSpaceLeft = m_acRacks[i].m_uSpace;
-    m_acRacks[i].m_cMissiles.Empty();
+    m_asRacks[i].m_uSpaceLeft = m_asRacks[i].m_uSpace;
+    m_asRacks[i].m_cMissiles.Empty();
     ComboBox_SetCurSel(m_asGuns[i].m_hCombo, 0);
   }
   SOCConfigItem* psItems = m_psConfigItems;
@@ -401,7 +405,7 @@ void COCHangerDlg::OnConfigChosen() {
     for (unsigned int j = 0u; j < m_uConfigItems; j++) {
       if (dwConfig == psItems[j].m_dwConfigId) {
         for (unsigned int k = 0u; k < OC_MAX_RACKS; k++) {
-          if (m_acRacks[k].m_iMount == psItems[j].m_iMount)
+          if (m_asRacks[k].m_iMount == psItems[j].m_iMount)
             LoadRack(k, psItems[j].m_dwItemId);
         }
         for (i = 0; i < OC_MAX_GUNS; i++) {
@@ -457,8 +461,8 @@ void COCHangerDlg::LoadRack(int iRack, DWORD dwItem) {
     for (unsigned int i = 0u; i < m_uMissiles; i++) {
       if (psMissiles[i].m_dwId == dwItem) {
         strcpy(acName, psMissiles[i].m_acName);
-        m_acRacks[iRack].m_cMissiles.Add(acName);
-        m_acRacks[iRack].m_uSpaceLeft -= psMissiles[i].m_uSpace;
+        m_asRacks[iRack].m_cMissiles.Add(acName);
+        m_asRacks[iRack].m_uSpaceLeft -= psMissiles[i].m_uSpace;
       }
     }
   }
@@ -483,11 +487,11 @@ void COCHangerDlg::ShowShip(int iShip) {
   int iRacks = 0;
   int iGuns = 0;
   for (i = 0; i < OC_MAX_RACKS; i++) {
-    m_acRacks[i].m_uSpace = 0u;
-    m_acRacks[i].m_uSpaceLeft = 0u;
-    m_acRacks[i].m_iMount = 0;
-    m_acRacks[i].m_uSize = 0u;
-    m_acRacks[i].m_cMissiles.Empty();
+    m_asRacks[i].m_uSpace = 0u;
+    m_asRacks[i].m_uSpaceLeft = 0u;
+    m_asRacks[i].m_iMount = 0;
+    m_asRacks[i].m_uSize = 0u;
+    m_asRacks[i].m_cMissiles.Empty();
   }
   for (i = 0; i < OC_GUN_COMBOS; i++) {
     m_asGuns[i].m_uSize = 0u;
@@ -503,10 +507,10 @@ void COCHangerDlg::ShowShip(int iShip) {
       if (dwShip == psMounts[j].m_dwShipId) {
         if (psMounts[j].m_iType == OC_MOUNT_RACK) {
           // the original never sets m_bUsed here, so racks are never saved
-          m_acRacks[iRacks].m_uSpace = psMounts[j].m_uSpace;
-          m_acRacks[iRacks].m_uSpaceLeft = psMounts[j].m_uSpace;
-          m_acRacks[iRacks].m_iMount = psMounts[j].m_iId;
-          m_acRacks[iRacks].m_uSize = psMounts[j].m_uSize;
+          m_asRacks[iRacks].m_uSpace = psMounts[j].m_uSpace;
+          m_asRacks[iRacks].m_uSpaceLeft = psMounts[j].m_uSpace;
+          m_asRacks[iRacks].m_iMount = psMounts[j].m_iId;
+          m_asRacks[iRacks].m_uSize = psMounts[j].m_uSize;
           iRacks++;
         } else if (psMounts[j].m_iType == OC_MOUNT_GUN ||
                    psMounts[j].m_iType == OC_MOUNT_TURRET) {
@@ -610,7 +614,8 @@ BOOL CALLBACK HangerDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       return FALSE;
     case WM_COMMAND:
       if (wId == IDC_OC_SAVE) {
-        if (wNotify == 0u && s_pHangerDlg != NULL) s_pHangerDlg->SaveConfig();
+        if (wNotify == BN_CLICKED && s_pHangerDlg != NULL)
+          s_pHangerDlg->SaveConfig();
       } else if (wId == IDC_OC_CONFIG) {
         if (wNotify == CBN_SELCHANGE && s_pHangerDlg != NULL)
           s_pHangerDlg->OnConfigChosen();
@@ -624,19 +629,19 @@ BOOL CALLBACK HangerDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
 // ?ShowRack@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::ShowRack() {
   char acText[OC_NUMBER_LEN];
-  itoa(m_acRacks[m_uRack - 1u].m_uSize, acText, DECIMAL_RADIX);
+  itoa(m_asRacks[m_uRack - 1u].m_uSize, acText, DECIMAL_RADIX);
   SetDlgItemText(m_hRacksWnd, IDC_OC_RACK_SIZE, acText);
-  itoa(m_acRacks[m_uRack - 1u].m_uSpace, acText, DECIMAL_RADIX);
+  itoa(m_asRacks[m_uRack - 1u].m_uSpace, acText, DECIMAL_RADIX);
   SetDlgItemText(m_hRacksWnd, IDC_OC_RACK_SPACE, acText);
-  itoa(m_acRacks[m_uRack - 1u].m_uSpaceLeft, acText, DECIMAL_RADIX);
+  itoa(m_asRacks[m_uRack - 1u].m_uSpaceLeft, acText, DECIMAL_RADIX);
   SetDlgItemText(m_hRacksWnd, IDC_OC_RACK_LEFT, acText);
   itoa(m_uRack, acText, DECIMAL_RADIX);
   SetDlgItemText(m_hRacksWnd, IDC_OC_RACK, acText);
   HWND hList = GetDlgItem(m_hRacksWnd, IDC_OC_RACK_LIST);
   ListBox_ResetContent(hList);
-  for (unsigned int i = 0u; i < m_acRacks[m_uRack - 1u].m_cMissiles.m_uCount;
+  for (unsigned int i = 0u; i < m_asRacks[m_uRack - 1u].m_cMissiles.m_uCount;
        i++)
-    ListBox_AddString(hList, m_acRacks[m_uRack - 1u].m_cMissiles[i].Str());
+    ListBox_AddString(hList, m_asRacks[m_uRack - 1u].m_cMissiles[i].Str());
 }
 
 // FUNCTION: AOA_2_8_0 0x473F50
@@ -657,14 +662,14 @@ void COCHangerDlg::AddMissile() {
   if (psMissiles) {
     for (unsigned int i = 0u; i < m_uMissiles; i++) {
       if (psMissiles[i].m_dwId == dwItem) {
-        if (m_acRacks[m_uRack - 1u].m_uSize < psMissiles[i].m_uSize)
+        if (m_asRacks[m_uRack - 1u].m_uSize < psMissiles[i].m_uSize)
           MessageBox(NULL, "Too big for the Rack", "Ace of Angels", MB_OK);
-        else if (m_acRacks[m_uRack - 1u].m_uSpaceLeft < psMissiles[i].m_uSpace)
+        else if (m_asRacks[m_uRack - 1u].m_uSpaceLeft < psMissiles[i].m_uSpace)
           MessageBox(NULL, "Not enough space left", "Ace of Angels", MB_OK);
         else {
           strcpy(acName, psMissiles[i].m_acName);
-          m_acRacks[m_uRack - 1u].m_cMissiles.Add(acName);
-          m_acRacks[m_uRack - 1u].m_uSpaceLeft -= psMissiles[i].m_uSpace;
+          m_asRacks[m_uRack - 1u].m_cMissiles.Add(acName);
+          m_asRacks[m_uRack - 1u].m_uSpaceLeft -= psMissiles[i].m_uSpace;
         }
       }
     }
@@ -685,11 +690,11 @@ void COCHangerDlg::RemoveMissile() {
     unsigned int i;
     for (i = 0u; i < m_uMissiles; i++) {
       if (strcmp(psMissiles[i].m_acName, acName) == 0)
-        m_acRacks[m_uRack - 1u].m_uSpaceLeft += psMissiles[i].m_uSpace;
+        m_asRacks[m_uRack - 1u].m_uSpaceLeft += psMissiles[i].m_uSpace;
     }
-    for (i = 0u; i < m_acRacks[m_uRack - 1u].m_cMissiles.m_uCount; i++) {
-      if (strcmp(m_acRacks[m_uRack - 1u].m_cMissiles[i].Str(), acName) == 0)
-        m_acRacks[m_uRack - 1u].m_cMissiles.Remove(i, i);
+    for (i = 0u; i < m_asRacks[m_uRack - 1u].m_cMissiles.m_uCount; i++) {
+      if (strcmp(m_asRacks[m_uRack - 1u].m_cMissiles[i].Str(), acName) == 0)
+        m_asRacks[m_uRack - 1u].m_cMissiles.Remove(i, i);
     }
   }
   ShowRack();
@@ -705,13 +710,13 @@ void COCHangerDlg::OnInitRacks(HWND hWnd) {
   sColumn.mask = LVCF_WIDTH | LVCF_TEXT;
   sColumn.pszText = "Item";
   sColumn.cx = MISSILE_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 0, &sColumn);
+  ListView_InsertColumn(m_hMissileList, MISSILECOL_NAME, &sColumn);
   sColumn.pszText = "Mount";
   sColumn.cx = MOUNT_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 1, &sColumn);
+  ListView_InsertColumn(m_hMissileList, MISSILECOL_SIZE, &sColumn);
   sColumn.pszText = "Space";
   sColumn.cx = SPACE_COLUMN_WIDTH;
-  ListView_InsertColumn(m_hMissileList, 2, &sColumn);
+  ListView_InsertColumn(m_hMissileList, MISSILECOL_SPACE, &sColumn);
   itoa(m_uRack, acRack, DECIMAL_RADIX);
   SetDlgItemText(m_hRacksWnd, IDC_OC_RACK, acRack);
 }
@@ -732,7 +737,7 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
     case WM_COMMAND:
       switch (wId) {
         case IDC_OC_NEXT_RACK:
-          if (wNotify == 0u && s_pHangerDlg != NULL) {
+          if (wNotify == BN_CLICKED && s_pHangerDlg != NULL) {
             s_pHangerDlg->m_uRack++;
             if (s_pHangerDlg->m_uRack > s_pHangerDlg->m_uRacks)
               s_pHangerDlg->m_uRack = 1u;
@@ -740,7 +745,7 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           }
           break;
         case IDC_OC_PREV_RACK:
-          if (wNotify == 0u && s_pHangerDlg != NULL) {
+          if (wNotify == BN_CLICKED && s_pHangerDlg != NULL) {
             s_pHangerDlg->m_uRack--;
             if (s_pHangerDlg->m_uRack < 1u)
               s_pHangerDlg->m_uRack = s_pHangerDlg->m_uRacks;
@@ -748,14 +753,14 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
           }
           break;
         case IDC_OC_ADD_MISSILE:
-          if (wNotify == 0u && s_pHangerDlg != NULL)
+          if (wNotify == BN_CLICKED && s_pHangerDlg != NULL)
             s_pHangerDlg->AddMissile();
           else
             break;
           // the original has no break here: adding also removes the chosen
           // missile
         case IDC_OC_REMOVE_MISSILE:
-          if (wNotify == 0u && s_pHangerDlg != NULL)
+          if (wNotify == BN_CLICKED && s_pHangerDlg != NULL)
             s_pHangerDlg->RemoveMissile();
           break;
       }

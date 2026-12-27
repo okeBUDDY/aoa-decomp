@@ -25,6 +25,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
     return;
   }
   pcObjAI->SetTarget(NULL);
+  // where it looks from: the turret or the ship
   float fX, fY, fZ;
   if (pcSystem) {
     CGfxObj* pcGfx = GetGfxLink(pcSystem);
@@ -41,6 +42,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
     fY = pcObj->GetState()->m_vPos.y;
     fZ = pcObj->GetState()->m_vPos.z;
   }
+  // the nearest player of another team in range
   float fBest2 = m_fRange2;
   pcObjAI->m_iTargetDist = 0;
   int i;
@@ -59,6 +61,7 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI) {
       }
     }
   }
+  // or a nearer ship that the computer may attack
   for (i = 0; i < g_pcWorld->GetShipCount(); i++) {
     CGameShip* pcShip = g_pcWorld->GetShip(i);
     if (pcShip->m_bActive && pcShip->GetTeam() != pcObj->GetTeam() &&
@@ -99,8 +102,9 @@ void CActionEmit::SetStringToEmit(const char* pcStr) {
   strcpy(m_pcString, pcStr);
 }
 
-static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText) {
-  g_pcComm->SendDirectMessage(iSelf, dwTo, 0u, &rcText);
+// Sends player iSelf a text that comes from object dwFromId.
+static inline void Tell(int iSelf, DWORD dwFromId, CStr& rcText) {
+  g_pcComm->SendDirectMessage(iSelf, dwFromId, 0u, &rcText);
 }
 
 // FUNCTION: AOA_2_8_0 0x4E06B0
@@ -129,7 +133,7 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI) {
       case EMIT_NEUTRAL:
         break;
       case EMIT_TEAM:
-        if (pcObj->GetTeam() == pcSelf->m_pTeam)
+        if (pcObj->GetTeam() == pcSelf->m_pcTeam)
           Tell(i, pcObj->m_dwNetId, CStr(m_pcString));
         break;
       case EMIT_NOT_TEAM:
@@ -154,8 +158,8 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI) {
 // FUNCTION: AOA_2_8_0 0x4E09C0
 // ??0CActionGuessTargetPosition@@QAE@XZ
 CActionGuessTargetPosition::CActionGuessTargetPosition() {
-  m_iTarget = 0;
-  m_iAccuracy = ACCURACY_ECM;
+  m_iUnusedAccuracy = 0;
+  m_iMissBy = MISS_BY_ECM;
   m_fLastAccuracy = 0;
 }
 
@@ -183,7 +187,7 @@ void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI) {
   }
   float fMiss = 1.0f - pcObjAI->GetAccuracy();
   float fRange = g_pcWorld->m_fGuessRange;
-  if (m_iAccuracy == ACCURACY_RANDOM) fMiss = 1.0f;
+  if (m_iMissBy == MISS_BY_RANDOM) fMiss = 1.0f;
   float fX = g_pcRandom->RandUpTo(fRange) * fMiss;
   float fY = g_pcRandom->RandUpTo(fRange) * fMiss;
   float fZ = g_pcRandom->RandUpTo(fRange) * fMiss;

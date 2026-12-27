@@ -1,20 +1,21 @@
 // CScoreHdlr: the players' scores (0x495CB0-0x495EB7). The original file name
 // is not known.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAGame.h"
 #include "Compress.hpp"
 
 // FUNCTION: AOA_2_8_0 0x495CB0
 // ??0CScoreHdlr@@QAE@MMM@Z
-CScoreHdlr::CScoreHdlr(float fRating1, float fRating2, float fRating3) {
+CScoreHdlr::CScoreHdlr(float fConstant1, float fConstant2, float fConstant3) {
   m_pcCrc = new CCrc;
-  m_afRating[0] = fRating1;
-  m_afRating[1] = fRating2;
-  m_afRating[2] = fRating3;
+  m_afRatingConstants[0] = fConstant1;
+  m_afRatingConstants[1] = fConstant2;
+  m_afRatingConstants[2] = fConstant3;
   if (!m_pcCrc) g_cLog.Printf("FATAL ERROR ::CScoreHdlr CRC creation failed");
 }
 
@@ -89,9 +90,10 @@ void CScoreHdlr::ProcessDeathStats(CPlayer* pcSelf, CGamePlayer* psPlayer) {
 }
 
 // FUNCTION: AOA_2_8_0 0x495EA0
-// ?SetRatings@CScoreHdlr@@QAEXMMM@Z
-void CScoreHdlr::SetRatings(float fRating1, float fRating2, float fRating3) {
-  m_afRating[0] = fRating1;
-  m_afRating[1] = fRating2;
-  m_afRating[2] = fRating3;
+// ?SetRatingConstants@CScoreHdlr@@QAEXMMM@Z
+void CScoreHdlr::SetRatingConstants(float fConstant1, float fConstant2,
+                                    float fConstant3) {
+  m_afRatingConstants[0] = fConstant1;
+  m_afRatingConstants[1] = fConstant2;
+  m_afRatingConstants[2] = fConstant3;
 }

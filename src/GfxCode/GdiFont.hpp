@@ -44,10 +44,10 @@ class CGdiFont : public CGfxNamed {
   int GetWidth() const { return m_iWidth; }
   int GetSpacing() const { return m_iSpacing; }
   bool IsValid() const { return m_hFont != NULL; }
-  void SetBold(bool b) {
-    if (m_bBold != b) {
+  void SetBold(bool bBold) {
+    if (m_bBold != bBold) {
       m_bRecreate = true;
-      m_bBold = b;
+      m_bBold = bBold;
     }
   }
   void SetItalic(bool b) {
@@ -59,19 +59,19 @@ class CGdiFont : public CGfxNamed {
   void SetColor(unsigned char ucRed, unsigned char ucGreen,
                 unsigned char ucBlue) {
     m_sColor.SetRGB(ucRed, ucGreen, ucBlue);
-    m_bColorSet = 1u;
+    m_bColorSet = true;
     m_dwColor = m_sColor.GetRef();
   }
 
   void SetColor(const SGfxColor& rsColor) {
     m_sColor = rsColor;
-    m_bColorSet = 1u;
+    m_bColorSet = true;
     m_dwColor = m_sColor.GetRef();
   }
 
-  void UseColor() { m_bColorSet = 1u; }
+  void UseColor() { m_bColorSet = true; }
   void SetSpacing(int iSpacing) { m_iSpacing = iSpacing; }
-  void ClearColor() { m_bColorSet = 0u; }
+  void ClearColor() { m_bColorSet = false; }
 
   HFONT m_hFont;   // +0x0C
   int m_iWidth;    // +0x10 average character width, 0 for the default
@@ -92,7 +92,7 @@ class CGdiFont : public CGfxNamed {
   CDxSurface* m_pcSurface;  // +0x438 whose device context the font is made for
 };
 
-// Selects fonts and text colours into a device context, skipping what is
+// Selects fonts and text colors into a device context, skipping what is
 // already selected (0x450 bytes, ctor 0x50A7F0).
 class CGdiText {
  public:

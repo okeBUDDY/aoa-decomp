@@ -6,7 +6,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define CELL_FONT 7
+#define CELL_FONT DXFONT_LUCINDA
 #define CELL_LINE_SHIFT 16  // a cell's number is its line and its column
 
 // FUNCTION: AOA_2_8_0 0x562320

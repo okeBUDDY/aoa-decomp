@@ -32,10 +32,10 @@ class ISquadListener {
   virtual void OnPlayersFound() {}
   virtual void OnSquadsFound() {}
   virtual void OnInviteSent() {}
-  virtual void OnUnusedSquadEvent() {}
-  virtual void SquadEvent10() {}
-  virtual void SquadEvent11() {}
-  virtual void SquadEvent12() {}
+  virtual void OnUnusedSquadEvent9() {}
+  virtual void OnUnusedSquadEvent10() {}
+  virtual void OnUnusedSquadEvent11() {}
+  virtual void OnUnusedSquadEvent12() {}
   virtual void OnRequestsChanged() {}
   virtual void OnActiveSquad(int iSquadId) {}  // 4
   virtual void OnLeaderChanged() {}
@@ -232,7 +232,7 @@ class CAOAStationDlg : public INotifyListener,
   virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);
   virtual void OnSquadLeft();  // 0x45BAC0 (folded with OnSquadDisbanded)
   virtual void OnSquadDisbanded();
-  virtual void SquadEvent12();  // 0x45B960 (folded with two others)
+  virtual void OnUnusedSquadEvent12();  // 0x45B960 (folded with two others)
   virtual void OnRequestsChanged();
   virtual void OnLeaderChanged();
   void OnSquadPicked(int iCombo);  // 0x45B6F0
@@ -255,9 +255,9 @@ class CAOAStationDlg : public INotifyListener,
   // Sort the player list by a column and remember it.
   void SortPlayers(int iColumn) {
     if (m_hNotifyListWnd) {
-      SListColumn& rcPair = m_cColumns[iColumn];
-      rcPair.m_dwColumn = iColumn;
-      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
+      SListColumn& rcColumn = m_cColumns[iColumn];
+      rcColumn.m_dwColumn = iColumn;
+      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcColumn);
       m_dwSortColumn = iColumn;
     }
   }
@@ -276,10 +276,10 @@ class CAOAStationDlg : public INotifyListener,
   // A click on a column header: sort by it and turn its order round.
   void OnColumnClick(int iColumn) {
     if (m_hNotifyListWnd) {
-      SListColumn& rcPair = m_cColumns[iColumn];
-      rcPair.m_dwColumn = iColumn;
-      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
-      rcPair.NextSortState(false);
+      SListColumn& rcColumn = m_cColumns[iColumn];
+      rcColumn.m_dwColumn = iColumn;
+      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcColumn);
+      rcColumn.NextSortState(false);
       m_dwSortColumn = iColumn;
     }
   }
@@ -322,13 +322,13 @@ class CAOAStationDlg : public INotifyListener,
   HWND m_hMOTDListWnd;     // +0x48 the list of requests (name from an assert)
   HWND m_ahSquadCombo[2];  // +0x4C combo boxes FillSquadCombo refills
   HWND m_hMessageList;     // +0x54 the lobby chat's list view
-  HGDIOBJ m_hFont;         // +0x58
-  CVarArray<SSquadRequestEntry> m_cEntries;  // +0x5C
-  DWORD* m_pdwSquads;            // +0x70 own squad ids (FillSquadCombo)
-  class CGamePlayer* m_pPlayer;  // +0x74 the local player (set at 0x45BAE0)
-  DWORD m_dwUnusedB;             // +0x78
-  int m_iListMode;               // +0x7C PLAYERLIST_.., set by SetListMode
-  int m_iServer;                 // +0x80 selected game server (-1 = none)
+  HGDIOBJ m_hRosterBrush;  // +0x58
+  CVarArray<SSquadRequestEntry> m_cRequests;  // +0x5C
+  DWORD* m_pdwSquads;             // +0x70 own squad ids (FillSquadCombo)
+  class CGamePlayer* m_pcPlayer;  // +0x74 the local player (set at 0x45BAE0)
+  DWORD m_dwUnusedB;              // +0x78
+  int m_iListMode;                // +0x7C PLAYERLIST_.., set by SetListMode
+  int m_iServer;                  // +0x80 selected game server (-1 = none)
   // Layout measured by MeasureLayout on WM_INITDIALOG.
   RECT m_rcClient;            // +0x84
   SIZE m_sizeInit;            // +0x94 initial window size (WM_SIZING minimum)
@@ -337,9 +337,9 @@ class CAOAStationDlg : public INotifyListener,
   POINT m_ptChatEdit;         // +0xAC IDC_ST_CHAT_EDIT
   POINT m_ptChatEditPos;      // +0xB4 its client position
   POINT m_ptAnchor2;          // +0xBC IDC_ST_ANCHOR2
-  POINT m_ptList1;            // +0xC4 IDC_ST_LIST1
+  POINT m_ptPlayerList;       // +0xC4 IDC_ST_PLAYER_LIST
   int m_iChatEditHeight;      // +0xCC
-  int m_iList1Height;         // +0xD0
+  int m_iPlayerListHeight;    // +0xD0
   int m_iAnchor2Height;       // +0xD4
   SIZE m_sizeSkin;            // +0xD8 client size of the skin window
   CRichTextWnd* m_pcTextWnd;  // +0xE0
@@ -387,12 +387,64 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
 // Set to `this` by the CAOAStationDlg constructor (0x4572A0).
 extern CAOAStationDlg* g_pcAOAStationDlg;  // 0x5E36E4
 
+// StationDlgProc: the message is left to the class of the window
+#define STATION_DEFAULT -1
+
+// lParam of the row "No Matches" in a list of players or squads found; the
+// other rows have the id of the player or squad there.
+#define NO_MATCHES_ID -1
+
 #define IDC_BTN_SQUADMGR 0x464
 
 // Controls MeasureLayout anchors to the bottom-right corner. IDs 0x48E and
 // 0x48F are not in dialog 0x80's own template; their role is unknown.
 #define IDC_ST_ANCHOR1 0x48E
 #define IDC_ST_ANCHOR2 0x48F
-#define IDC_ST_LIST1 1000  // SysListView32 "List1"
+#define IDC_ST_PLAYER_LIST 0x3E8
+
+// Controls of the station window (dialog 0x80), which both AoA_StationDlg.cpp
+// and StationDlg.cpp use: buttons
+#define IDC_ST_PLAY 0x3F4
+#define IDC_ST_BUG_REPORT 0x3F5
+#define IDC_ST_ADD_HANDLE 0x3F6
+#define IDC_ST_QUIT 0x432
+#define IDC_ST_MESSAGES 0x443
+#define IDC_ST_COMMIT 0x47E  // the new password
+#define IDC_ST_CHANGE_PASSWORD 0x481
+#define IDC_ST_OUTERCHANGE 0x49A
+
+// its page of servers
+#define IDC_SRV_SHOW_SELECTED 0x427  // players of the chosen server
+#define IDC_SRV_SHOW_ONLINE 0x42A    // players of all servers
+#define IDC_SRV_SHOW_STATION 0x42C   // players in the station
+#define IDC_SRV_LIST 0x42B
+#define IDC_SRV_TOTAL_PLAYERS 0x429
+#define IDC_SRV_TOTAL_PLAYERS2 0x42D
+#define IDC_SRV_ARENA_PLAYERS 0x42E
+
+// its page of options, and the options dialog
+#define IDC_OPT_BILLBOARDING 0x3FA
+#define IDC_OPT_NEBULAE 0x3FB
+#define IDC_OPT_SIMPLE_SAFE_ZONE 0x3FC
+#define IDC_OPT_SOUND 0x3FF
+#define IDC_OPT_MUSIC 0x400
+#define IDC_OPT_DEVICE 0x401        // combo box of the display devices
+#define IDC_OPT_MODE 0x402          // combo box of the display modes
+#define IDC_OPT_DETECT 0x406        // "<-": detect the display hardware
+#define IDC_OPT_GAMMA_NORMAL 0x41F  // "Normal"
+#define IDC_OPT_GAMMA_P1 0x420      // "+1"
+#define IDC_OPT_GAMMA_P2 0x421      // "+2"
+#define IDC_OPT_GAMMA_M1 0x422      // "-1"
+#define IDC_OPT_GAMMA_M2 0x423      // "-2"
+#define IDC_OPT_INVERT_Y 0x48A
+#define IDC_OPT_FLIGHT_CONTROL 0x48B
+#define IDC_OPT_THROTTLE_TRIM 0x48C
+
+// its page of the player's profile
+#define IDC_PRF_SQUAD 0x441
+#define IDC_PRF_HANDLE 0x442
+#define IDC_PRF_NEW_PASSWORD 0x474
+#define IDC_PRF_CONFIRM_PASSWORD 0x475
+#define IDC_PRF_OLD_PASSWORD 0x489
 
 #endif

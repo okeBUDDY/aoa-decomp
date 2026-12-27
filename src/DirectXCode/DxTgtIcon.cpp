@@ -18,9 +18,9 @@
 #define NUMBER_X 5  // half of a window's number at the end of a tail
 #define NUMBER_Y 8
 #define NUMBER_WAY 0.7f            // more tail in front of it for each window
-#define ATTACKER_COLOR 0xFF0000    // the bar over the player's own attacker
+#define ATTACKER_COLOR 0xFF0000u   // the bar over the player's own attacker
 #define ATTACKER_OTHER_BLUE 0xFFu  // more for one that attacks others
-#define BAR_GAP 4.0f               // from an attacker to the bar over it
+#define TGTICON_BAR_GAP 4.0f       // from an attacker to the bar over it
 #define MARKED_WINDOWS 4  // windows with a bracket of their own in the picture
 #define SUBTARGET_BRACKET 4  // the bracket for a part of a ship
 #define LEAD_WINDOWS 5
@@ -38,7 +38,7 @@
 // a tail's length is the window's number and this much more
 #define TAIL_START 0.3f
 #define TAIL_STEP 1.6f
-#define TAIL_POINTS 4  // of the tail and the cross line at its end
+#define TAIL_POINTS 4u  // of the tail and the cross line at its end
 #define TAIL_COLOR 0x33FFFFFFu
 #define RING_COLOR 255u, 255u, 255u, 160u
 #define RING_SIZE_RANGE 30.0f, 160.0f  // on the screen
@@ -61,7 +61,7 @@ extern CGfxList g_cGfxList;  // 0x607BD0
 #define BRACKET_WIDTH 16
 #define MARK_MARGIN 18
 #define BAR_WIDTH 16  // over an attacker
-#define BAR_HEIGHT 3
+#define TGTICON_BAR_HEIGHT 3
 #define MAX_BAR_SHIP 21.0f  // only over ships that look smaller
 #define MIN_BAR_DIST 12.0f
 #define MAX_BAR_DIST 25.0f
@@ -85,6 +85,7 @@ extern CGfxList g_cGfxList;  // 0x607BD0
 
 #define ROUND_FLOAT(x) ((float)((x) >= 0.0f ? (x) + 0.5 : (x) - 0.5))
 
+// the distance of two points, the second by its parts
 static inline float Distance(const CVector& rvVec, float fOtherX, float fOtherY,
                              float fOtherZ) {
   float fX = rvVec.x - fOtherX;
@@ -123,18 +124,20 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
   unsigned int i;
   for (i = 0u; i < m_cLists.GetCount(); i++) m_cLists[i].Empty();
   g_cGfxList.Empty();
+  // a text for each target window, made once
   if (m_cTexts.GetCount() == 0u) {
     m_cTexts.SetSize(ceWindowCount);
     for (i = 0u; i < m_cTexts.GetCount(); i++) {
-      CDxTextMgr* pcMgr = g_pcGfx->m_pTextMgr;
+      CDxTextMgr* pcMgr = g_pcGfx->m_pcTextMgr;
       m_cTexts[i] =
           pcMgr->CreateText("0", DXFONT_BANK_GOTHIC, false, NUMBER_WIDTH);
     }
   }
+  // the ship that is watched gets no marks
   CPlayer* pcSelf = g_pcWorld->GetSelf();
   CGameShip* pcChased;
   if (pcSelf->m_bChaseTarget)
-    pcChased = pcSelf->m_pTarget;
+    pcChased = pcSelf->m_pcTarget;
   else
     memset(&pcChased, 0, sizeof(pcChased));
   DWORD dwChasedId = pcChased ? pcChased->m_dwNetId : 0u;
@@ -143,6 +146,7 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
     CGfxLinkItem* psMark = pcNode->m_pcItem;
     if (psMark->m_bInView) {
       SGfxPoint vPos;
+      // a target gets a frame as large as it is, any other just a point
       if (psMark->m_iWindow >= 0) {
         SRect* prc = &m_arcMarks[psMark->m_iWindow];
         if (!psMark->m_pcItem->GetScreenRect(prc, &vPos, &g_pcGfx->m_cView))
@@ -167,12 +171,13 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
     if (psMark->m_iWindow >= 0 && psMark->m_pcShip->m_dwNetId != dwChasedId)
       AddArrow(psMark);
   }
-  CAOATarget* pcArena = g_pcWorld->m_pcArena;
+  // a part of a large ship that is aimed at: turning rings around it
+  CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
   for (i = 0u; i < ceWindowCount; i++) {
-    CGameShip* pcShip = pcArena->GetEntry((BYTE)i);
+    CGameShip* pcShip = pcTargets->GetEntry((BYTE)i);
     bool bShown = false;
     if (pcShip && pcShip->m_pcSceneObj->m_iObjClass == OBJCLASS_CAPSHIP) {
-      CShipSystem* pcSystem = pcArena->m_cWindows[(BYTE)i]->GetSystem();
+      CShipSystem* pcSystem = pcTargets->m_cWindows[(BYTE)i]->GetSystem();
       if (pcSystem) {
         CGfxItemBase* pcItem = (CGfxItemBase*)pcSystem->GetLinkByData(
             CGfxItemBase::ceLinkGfxItemBase);
@@ -180,19 +185,20 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints) {
           CPlayer* pcOwn = g_pcWorld->GetSelf();
           CDx7Api::SView* psView = &g_pcGfx->m_cView;
           m_acRings[i].Update(psView, pcItem->GetWorldMatrix());
+          // and where to aim to hit it
           m_asLeads[i].Clear();
           CGfxItemBase* pcOwnItem = pcOwn->m_pcGfxObj;
-          m_cPredictor.Predict(
-              &m_asLeads[i], pcOwnItem, pcItem,
-              (float)((CShipSystemManager*)pcOwn->m_pcSceneObj)->Update());
+          m_cPredictor.Predict(&m_asLeads[i], pcOwnItem, pcItem,
+                               (float)((CShipSystemManager*)pcOwn->m_pcSceneObj)
+                                   ->UpdateMuzzleSpeed());
           CVector vPos = *(CVector*)pcItem->GetWorldPos();
           vPos -= (CVector&)g_pcGfx->m_cView.m_vPos;
           ((CFrame*)&g_pcGfx->m_cView.m_cFrame.m_vRight)->TransformBack(&vPos);
           float fZoom = m_pcTarget->m_fViewDist / vPos.z;
           vPos.x *= fZoom;
           vPos.y *= fZoom;
-          vPos.x += (int)m_pcTarget->m_pTarget->m_dwSurfWidth >> 1;
-          vPos.y = ((int)m_pcTarget->m_pTarget->m_dwSurfHeight >> 1) - vPos.y;
+          vPos.x += (int)m_pcTarget->m_pcTarget->m_dwSurfWidth >> 1;
+          vPos.y = ((int)m_pcTarget->m_pcTarget->m_dwSurfHeight >> 1) - vPos.y;
           AddLead(&m_asLeads[i], i, LEAD_COLOR, (SGfxPoint*)&vPos);
           bShown = true;
         }
@@ -219,14 +225,14 @@ void CDxTgtIcon::AddAttacker(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
     DWORD dwColor = ATTACKER_COLOR +
                     (g_pcWorld->GetSelf()->m_dwNetId != pcShip->m_dwLastAttacker
                          ? ATTACKER_OTHER_BLUE
-                         : 0);
-    WORD wFirst = g_cGfxList.Enable(true);
-    float fTop = pvPos->y - fSize - BAR_GAP;
+                         : 0u);
+    WORD wFirst = g_cGfxList.AddRect(true);
+    float fTop = pvPos->y - fSize - TGTICON_BAR_GAP;
     float fY = ROUND_FLOAT(fTop);
     float fX = ROUND_FLOAT(pvPos->x);
     int iY = (int)fY;
     int iX = (int)fX - BAR_WIDTH / 2;
-    SRect rc(iX, iY, iX + BAR_WIDTH, iY + BAR_HEIGHT);
+    SRect rc(iX, iY, iX + BAR_WIDTH, iY + TGTICON_BAR_HEIGHT);
     g_cGfxList.SetPosition(wFirst, &rc, 0.0f, 1.0f);
     g_cGfxList.SetColor(wFirst, RECT_CORNERS, dwColor | COLOR_OPAQUE);
   }
@@ -286,8 +292,10 @@ void CDxTgtIcon::AddLead(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
     return;
   if (psMark->m_iWindow < 0 || psMark->m_iWindow >= LEAD_WINDOWS) return;
   CGfxList* pcIcons = &m_cLists[ceListIcons];
+  // two pictures on top of each other: one tells how near, the other friend or
+  // foe
   for (unsigned int i = 0u; i < 2u; i++) {
-    WORD wFirst = pcIcons->Enable(true);
+    WORD wFirst = pcIcons->AddRect(true);
     bool bNear = psMark->m_sLead.m_iResult == SShotPrediction::SHOT_NEAR;
     SGfxColor sColor;
     if (psMark->m_pcShip->m_dwLastAttacker)
@@ -320,6 +328,7 @@ void CDxTgtIcon::AddLead(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
     rc.SetAll(iX, iY, iX + (TARGET_MARK_SIZE - 1), iY + (TARGET_MARK_SIZE - 1));
     pcIcons->SetPosition(wFirst, &rc, 0.0f, 1.0f);
   }
+  // and a line from the ship to it
   AddLeadLine(&m_cLists[ceListLines], pvPos, psMark->m_sLead.m_vScreen);
 }
 
@@ -332,7 +341,7 @@ void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor,
     return;
   CGfxList* pcIcons = &m_cLists[ceListIcons];
   for (unsigned int i = 0u; i < 2u; i++) {
-    WORD wFirst = pcIcons->Enable(true);
+    WORD wFirst = pcIcons->AddRect(true);
     if (Distance(psLead->m_vScreen, pvPos->x, pvPos->y, psLead->m_vScreen.z) <
         NEAR_LEAD)
       dwColor |= (DWORD)CLOSE_LEAD_ALPHA << ALPHA_SHIFT;
@@ -366,14 +375,16 @@ void CDxTgtIcon::AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
                       .m_asColors[DISPCOLOR_PLAIN]
                       .m_sColor.GetARGB();
   SRect& rrcMark = m_arcMarks[psMark->m_iWindow];
+  // each window has its own form of brackets, a part of a ship another one
   int iWindow = psMark->m_iWindow;
   if (pcItem != psMark->m_pcShip->m_pcGfxObj) iWindow = SUBTARGET_BRACKET;
   iWindow++;
   if (rrcMark.bottom - pvPos->y < (float)MIN_TEXT_GAP)
     rrcMark.bottom = (int)pvPos->y + MIN_TEXT_GAP;
   SRect rcFrom, rc;
+  // left and right
   for (WORD i = 0u; i < 2u; i++) {
-    WORD wFirst = pcIcons->Enable(true);
+    WORD wFirst = pcIcons->AddRect(true);
     pcIcons->SetColor(wFirst, RECT_CORNERS, dwColor);
     if (i == 0u) {
       rcFrom.SetAll(0, iWindow * BRACKET_HEIGHT, BRACKET_WIDTH - 1,
@@ -396,6 +407,7 @@ void CDxTgtIcon::AddBrackets(CGfxLinkItem* psMark, SGfxPoint* pvPos) {
                         ICON_TEXTURE_SIZE);
     pcIcons->SetPosition(wFirst, &rc, 0.0f, 1.0f);
   }
+  // two triangles that point at the target of the window in use
   if (psMark->m_bFocus) {
     rrcMark.bottom += FOCUS_TEXT_GAP;
     CGfxList* pcTriangles = &m_cLists[ceListTriangles];
@@ -500,9 +512,9 @@ void CDxTgtIcon::AddArrow(CGfxLinkItem* psMark) {
     POINT pt;
     pt.x = (int)(fText * vStep.x + vEnd.x) - NUMBER_X;
     pt.y = (int)(fText * vStep.y + vEnd.y) - NUMBER_Y;
-    g_pcGfx->m_pTextMgr->PlaceNumber(
+    g_pcGfx->m_pcTextMgr->PlaceNumber(
         0, m_cTexts[psMark->m_iWindow], psMark->m_iWindow + 1,
-        dwColor | COLOR_OPAQUE, NUMBER_WIDTH, &pt, true, 0);
+        dwColor | COLOR_OPAQUE, NUMBER_WIDTH, &pt, true, DXTEXT_LEFT);
   }
 }
 
@@ -514,10 +526,11 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
   m_pcTarget = pcTarget;
   SetTexture(ICON_TEXTURE, true);
   float fViewDist = pcTarget->m_fViewDist;
-  int iHeight = pcTarget->m_pTarget->m_dwSurfHeight;
-  int iWidth = pcTarget->m_pTarget->m_dwSurfWidth;
+  int iHeight = pcTarget->m_pcTarget->m_dwSurfHeight;
+  int iWidth = pcTarget->m_pcTarget->m_dwSurfWidth;
   m_cPredictor.SetView((float)iWidth, (float)iHeight, fViewDist);
 
+  // the rings around a part of a ship: how they are drawn
   CGfxDummy cDummy;
   CDxStageStates::MakeList((CVarArray<SMeshState>*)&cDummy.m_cStageStates[0u],
                            true, true, true, true);
@@ -531,6 +544,8 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget) {
   SGfxColor sColor;
   sColor.Set(RING_COLOR);
   cDummy.SetColor(sColor);
+  // three for each window, each from its part of the texture and with its own
+  // spin
   for (unsigned int i = 0u; i < ceWindowCount; i++) {
     SRect rc;
     rc.SetPosSize(0, 0, RING_PART_SIZE, RING_PART_SIZE);

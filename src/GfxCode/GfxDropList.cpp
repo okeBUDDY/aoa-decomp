@@ -1,14 +1,16 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxDropList.cpp"
 // Drop-down list window (original: D:\dv\aoa\src\GfxCode\GfxDropList.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "GfxDropList.hpp"
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
+#include "GfxDropList.hpp"
 
+// an empty rectangle
 static inline void ZeroRect(SRect* prc) {
   prc->left = 0;
   prc->top = 0;
@@ -26,24 +28,24 @@ CGfxDropList::CGfxDropList() { Init(); }
 // ?Init@CGfxDropList@@UAEXXZ
 void CGfxDropList::Init() {
   m_pcNotify = NULL;
-  m_bDragX = 0u;
-  m_bDragY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
   SetSizable(false, false);
-  m_bRedrawOnFocus = 1u;
-  m_bEditable = 0u;
-  m_bUnused = 1u;
-  m_bUnusedFlag = 0u;
-  m_bCanFocus = 1u;
-  m_bHoverItems = 0u;
-  m_bUnusedB = 0u;
-  m_bCloseOnLeave = 0u;
-  m_bCloseOnPick = 0u;
+  m_bRedrawOnFocus = true;
+  m_bEditable = false;
+  m_bUnused = true;
+  m_bUnusedFlag = false;
+  m_bCanFocus = true;
+  m_bHoverItems = false;
+  m_bUnusedB = false;
+  m_bCloseOnLeave = false;
+  m_bCloseOnPick = false;
   ZeroRect(&m_rcUnused);
-  m_bTakesMouse = 0u;
+  m_bTakesMouse = false;
   m_iHeight = 0;
   m_pcTopNode = NULL;
   m_pcHotNode = NULL;
-  m_bPressOnly = 0u;
+  m_bPressOnly = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4EA380
@@ -58,7 +60,7 @@ void CGfxDropList::SetCloseOnLeave(bool bClose) {
 // FUNCTION: AOA_2_8_0 0x4EA3C0
 // ?DrawBackground@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::DrawBackground() {
-  if (m_byBackAlpha) m_pcSurface->BlendRect(&m_rcFrame, m_dwBackColor);
+  if (m_byBackAlpha) m_pcSurface->FillRGBA(&m_rcFrame, m_dwBackColor);
   return true;
 }
 
@@ -69,8 +71,8 @@ static inline CDropNode* FirstNode(
 }
 
 // FUNCTION: AOA_2_8_0 0x4EA3F0
-// ?ClearDirty@CGfxDropList@@UAE_NXZ
-bool CGfxDropList::ClearDirty() {
+// ?DrawContent@CGfxDropList@@UAE_NXZ
+bool CGfxDropList::DrawContent() {
   if (!m_bDirty) return false;
   if (m_pcTopNode == NULL) m_pcTopNode = FirstNode(m_cItems);
   SRect rc = m_rcClient;
@@ -211,6 +213,7 @@ void CGfxDropList::Hide() {
 // FUNCTION: AOA_2_8_0 0x4EA860
 // ?MouseHit@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
+  // the mouse is neither over the field nor over the open list
   bool bHit = HitTest(pcMouse->GetX(), pcMouse->GetY());
   if (!m_bVisible || CGfxWinBase::MouseHit(pcMouse) != NULL) {
     if (bHit) Focus();
@@ -222,6 +225,7 @@ CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
     return NULL;
   }
 
+  // over the field that opens it
   int iX = pcMouse->GetX() - m_rcHit.left;
   int iY = pcMouse->GetY() - m_rcHit.top;
   if (m_bCloseOnLeave && iX >= m_rcOpen.left && iX <= m_rcOpen.right &&
@@ -229,6 +233,7 @@ CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
     Show();
   if (!m_bVisible) return NULL;
 
+  // the button let go over a line that was pressed
   bool bClick;
   if (m_bPressOnly)
     bClick = pcMouse->m_sLeft.m_bPressed;
@@ -249,6 +254,7 @@ CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
   } else if (m_pcHotNode && m_pcHotNode->m_pcItem->m_iState == BTN_STATE_DOWN)
     return this;
 
+  // the line under the mouse; the one before goes back to how it was
   iY = pcMouse->GetY();
   SDropItem* pcHit = NULL;
   CDropNode* pcNode = NodeAt(pcMouse->GetX(), iY);
@@ -265,6 +271,7 @@ CGfxWinBase* CGfxDropList::MouseHit(CGameWndMgr* pcMouse) {
     if (pcHit && m_bHoverItems && pcHit->m_iState != BTN_STATE_HOVER)
       SetHover(pcHit);
   }
+  // press it
   if (bClick && pcHit && pcHit->m_iState != BTN_STATE_DOWN) SetDown(pcHit);
   return this;
 }

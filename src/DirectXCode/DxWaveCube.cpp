@@ -1,11 +1,12 @@
 // The cube around a part of space, plain or with waves on its sides.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+
+// the headers below need these first
+#include <d3d.h>
+#include <math.h>
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-#include <math.h>
-#include <d3d.h>
-// clang-format on
+
 #include "DxWaveCube.hpp"
 
 #define PI 3.14159265f
@@ -18,8 +19,9 @@
 #define WAVES_IN_REACH 4.0f  // half waves
 #define SHADE_BASE 90        // the blue of a point at rest
 #define SHADE_PER_UNIT -1.7187499f  // it is brighter the farther it is out
-#define FADE_WIDTHS 4  // so many widths of the cube away it has faded out
+#define FADE_WIDTHS 4u  // so many widths of the cube away it has faded out
 
+// the distance of two points, the second by its parts
 inline float GetPointDistance(const CVector& rvPos, float fX, float fY,
                               float fZ) {
   float fDX = rvPos.x - fX;
@@ -31,10 +33,12 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY,
   return (float)sqrt(fXX + fYY + fZZ);
 }
 
+// sets a place in a texture
 inline void SetPair(SFVFUV& r, float u, float v) {
   r.u = u;
   r.v = v;
 }
+// sets a size in pixels
 inline void SetPair(SDxTexSize& r, long u, long v) {
   r.lx = u;
   r.ly = v;
@@ -65,7 +69,8 @@ CDxWaveCube::CDxWaveCube() {
 // ?LoadTexture@CDxWaveCube@@QAEXXZ
 void CDxWaveCube::LoadTexture() {
   if (m_eType == ceTypeWavy)
-    m_dwTexture = g_pcGfx->m_pcImageMgr->Load("technotexture.tga", 0, 0, 0);
+    m_dwTexture =
+        g_pcGfx->m_pcImageMgr->Load("technotexture.tga", false, false, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x560080
@@ -95,6 +100,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
     m_acFaces[i].Setup(false, true, false, 0u);
     m_acFaces[i].Clear(true);
   }
+  // the six sides, each a bit smaller than the cube
   float fEdge = m_sSize.u * (2.0f / SIDE_SEGMENTS);
   m_vCenter = (pcBox->m_vMax - pcBox->m_vMin) * 0.5f + pcBox->m_vMin;
   m_sSize.u -= fEdge;
@@ -123,6 +129,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
       CVector(m_vCenter.x, pcBox->GetMin().y, m_vCenter.z),
       CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize,
       m_sSegments);
+  // back to the full size
   m_sSize.u += fEdge;
   m_sSize.v += fEdge;
   m_cBox = *pcBox;
@@ -137,6 +144,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
       CGfxList& rcFace = GetFace(i);
       float* pfUV = rcFace.GetUV(0u);
       unsigned int uStride = rcFace.GetStride();
+      // the picture, repeated over the side
       for (int iY = 0; iY <= m_sSegments.ly; iY++) {
         float fV = iY * PICTURE_TURNS / fSegments;
         for (int iX = 0; iX <= m_sSegments.lx; iX++) {
@@ -155,6 +163,7 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox) {
 void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
   if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime) return;
   m_cOrder.Empty();
+  // the nearer, the less can be seen through it
   unsigned int uDist =
       (unsigned int)((const CVector&)psView->m_vPos).GetDistance(m_vCenter);
   if (uDist > ceMaxDist) return;
@@ -164,6 +173,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
     uAlpha = 0u;
   else
     uAlpha = ceMaxAlpha - uDist * ceMaxAlpha / uRange;
+  // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
   afDist[SIDE_Z_HIGH] =
@@ -198,6 +208,7 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView) {
       }
     }
   }
+  // the color only when it has changed
   if (uAlpha == m_uAlpha) return;
   m_uAlpha = uAlpha;
   m_dwTime = psView->m_dwTime;
@@ -223,6 +234,7 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox) {
     m_acFaces[i].Setup(false, true, false, 1u);
     m_acFaces[i].Clear(true);
   }
+  // the six sides, each a bit smaller than the cube
   float fEdge = m_sSize.u * 2.0f / m_sSegments.lx;
   m_vCenter = (pcBox->m_vMax - pcBox->m_vMin) * 0.5f + pcBox->m_vMin;
   m_sSize.u -= fEdge;
@@ -251,12 +263,14 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox) {
       CVector(m_vCenter.x, pcBox->m_vMin.y, m_vCenter.z),
       CVector(1.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, -1.0f), m_sSize,
       m_sSegments);
+  // back to the full size
   m_sSize.u += fEdge;
   m_sSize.v += fEdge;
   float fSegments = m_sSegments.lx + 1.0f;
   for (i = 0; i < ceFaceCount; i++) {
     float* pfUV = GetFace(i).GetUV(0u);
     unsigned int uStride = GetFace(i).GetStride();
+    // the picture, repeated over the side
     for (int iY = 0; iY <= m_sSegments.ly; iY++) {
       float fV = iY * PICTURE_TURNS / fSegments;
       for (int iX = 0; iX <= m_sSegments.lx; iX++) {
@@ -281,6 +295,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
   if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime) return;
   int iStride = m_acFaces[SIDE_Z_HIGH].GetStride();
   m_cOrder.Empty();
+  // the nearer, the less can be seen through it
   unsigned int uDist =
       (unsigned int)((const CVector&)psView->m_vPos).GetDistance(m_vCenter);
   if (uDist > ceMaxDist) return;
@@ -298,6 +313,7 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView) {
     m_cEdges.SetFaceColor(sColor);
   }
 
+  // the order in which the sides are drawn: the farthest first
   float fHalf = m_sSize.u * 0.5f;
   float afDist[ceFaceCount];
   afDist[SIDE_Z_HIGH] =

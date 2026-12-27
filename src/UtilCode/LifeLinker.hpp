@@ -31,12 +31,13 @@ class CLifeLinker {
   // a partner passes something on (Notify)
   virtual void OnNotify(unsigned long dwOwnerId, unsigned long dwWhat,
                         unsigned long dwSubject) {}
-  // a partner went away; bLast is set when this side did not start the unlink
+  // a partner went away; bByPartner is set when it ended the link, not this
+  // side
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast) {}
-  // a partner linked to us (bLast: we did not start the link)
+                        bool bByPartner) {}
+  // a partner and this side were linked; bByPartner is set when it asked for it
   virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData,
-                      bool bLast) {}
+                      bool bByPartner) {}
 
   CLifeLinker() {
     m_dwOwnerId = ((unsigned long)this & OWNER_ID_MASK) | OWNER_ID_KIND;

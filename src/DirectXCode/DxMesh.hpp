@@ -41,9 +41,9 @@ class CDxMesh : public CGfxList,
 
   // each link counts as a use
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);  // 0x5368F0
+                        bool bByPartner);  // 0x5368F0
   virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData,
-                      bool bLast);  // 0x536910
+                      bool bByPartner);  // 0x536910
   // moves the texture places to the block that the texture got
   virtual void OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse);  // 0x536920
 

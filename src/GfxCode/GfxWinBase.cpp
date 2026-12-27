@@ -39,7 +39,7 @@ CGfxWinBase::CGfxWinBase() {
   m_pcGfxEngine = 0;
   m_pcSurface = NULL;
   m_dwUnusedInherited = 0u;
-  m_pcGfx = NULL;
+  m_pcFont = NULL;
   m_pcWinMgr = NULL;
   m_pcParent = NULL;
   m_pcListener = NULL;
@@ -52,8 +52,8 @@ CGfxWinBase::CGfxWinBase() {
   m_dwTimeout = DEFAULT_TIMEOUT;
   m_dwFocusAt = 0u;
   m_dwBlurAt = 0u;
-  m_bLimitX = 0u;
-  m_bLimitY = 0u;
+  m_bLimitX = false;
+  m_bLimitY = false;
   m_dwTag =
       ((unsigned long)this & TAG_ADDRESS_MASK) | ('S' << TAG_LETTER_SHIFT);
   Init();
@@ -66,7 +66,7 @@ CGfxWinBase::CGfxWinBase(const CStr& rcText) {
   m_pcGfxEngine = 0;
   m_pcSurface = NULL;
   m_dwUnusedInherited = 0u;
-  m_pcGfx = NULL;
+  m_pcFont = NULL;
   m_pcWinMgr = NULL;
   m_pcParent = NULL;
   m_pcListener = NULL;
@@ -78,8 +78,8 @@ CGfxWinBase::CGfxWinBase(const CStr& rcText) {
   m_dwFocusAt = 0u;
   m_dwBlurAt = 0u;
   m_dwTimeout = DEFAULT_TIMEOUT;
-  m_bLimitX = 0u;
-  m_bLimitY = 0u;
+  m_bLimitX = false;
+  m_bLimitY = false;
   m_dwTag =
       ((unsigned long)this & TAG_ADDRESS_MASK) | ('S' << TAG_LETTER_SHIFT);
   Init();
@@ -95,7 +95,7 @@ CGfxWinBase::~CGfxWinBase() {
   }
   Unfocus(false);
   if (m_pcWinMgr) m_pcWinMgr->Remove(this);
-  SAFE_DELETE(m_pcGfx);
+  SAFE_DELETE(m_pcFont);
   SAFE_DELETE(m_pcChildMgr);
   m_pcWinMgr = NULL;
   m_pcListener = NULL;
@@ -104,7 +104,7 @@ CGfxWinBase::~CGfxWinBase() {
 // FUNCTION: AOA_2_8_0 0x4EE500
 // ?SetSurface@CGfxWinBase@@UAEXK@Z
 void CGfxWinBase::SetSurface(unsigned long dwSurface) {
-  if (m_pcGfx) m_pcGfx->SetSurface((CDxSurface*)dwSurface);
+  if (m_pcFont) m_pcFont->SetSurface((CDxSurface*)dwSurface);
   m_pcChildMgr->SetSurface(dwSurface);
 }
 
@@ -206,7 +206,7 @@ void CGfxWinBase::Update(bool bUnused) {
       }
       bool bRedraw = m_bRedraw;
       if (m_bRedraw && DrawBackground()) bRedraw = false;
-      if (ClearDirty()) {
+      if (DrawContent()) {
         m_pcChildMgr->Update(m_bChildDirty);
         m_bChildDirty = false;
       }
@@ -225,33 +225,33 @@ bool CGfxWinBase::DrawBackground() {
     rc = rcFrame;
     if (m_sBorder.top) {
       rc.SetHeight(m_sBorder.top);
-      m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
+      m_pcSurface->FillRGBA(&rc, m_sBorder.m_dwColor);
     }
     if (m_sBorder.bottom) {
       rc.SetHeight(m_sBorder.bottom);
       rc.Offset(0, rcFrame.bottom - m_sBorder.bottom - rcFrame.top + 1);
-      m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
+      m_pcSurface->FillRGBA(&rc, m_sBorder.m_dwColor);
     }
     rc = rcFrame;
     if (m_sBorder.left) {
       rc.SetWidth(m_sBorder.left);
-      m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
+      m_pcSurface->FillRGBA(&rc, m_sBorder.m_dwColor);
     }
     if (m_sBorder.right) {
       rc.Offset(rcFrame.right - m_sBorder.right - rcFrame.left + 1, 0);
       rc.SetWidth(m_sBorder.right);
-      m_pcSurface->BlendRect(&rc, m_sBorder.m_dwColor);
+      m_pcSurface->FillRGBA(&rc, m_sBorder.m_dwColor);
     }
   }
   if (m_bFocused && m_bRedrawOnFocus && m_bCanFocus) {
     rc = rcFrame;
     rc.bottom = rc.top;
-    m_pcSurface->BlendRect(&rc, ~m_sBorder.m_dwColor);
+    m_pcSurface->FillRGBA(&rc, ~m_sBorder.m_dwColor);
   }
   if (m_byBackAlpha)
-    m_pcSurface->BlendRect(&rcClient, m_dwBackColor);
+    m_pcSurface->FillRGBA(&rcClient, m_dwBackColor);
   else if (!m_pcParent)
-    m_pcSurface->BlendRect(&rcClient, 0u);
+    m_pcSurface->FillRGBA(&rcClient, 0u);
   return true;
 }
 
@@ -282,7 +282,7 @@ CGfxWinBase* CGfxWinBase::MouseHit(CGameWndMgr* pcMouse) {
   if (pcHit == this && (m_bDragX | m_bDragY) &&
       pcMouse->IsHeld(MOUSE_HELD_LEFT)) {
     pcMouse->SetGrabWin(this);
-    MoveTo(pcMouse->GetMoveX(), pcMouse->GetMoveY(), false);
+    MoveBy(pcMouse->GetMoveX(), pcMouse->GetMoveY(), false);
     if (m_bLimitX) {
       int iX = m_rcWin.left + m_iOffX;
       if (iX <= m_rcLimits.left || iX >= m_rcLimits.right)
@@ -310,11 +310,11 @@ bool SRect::Contains(int iX, int iY) const {
 
 // FUNCTION: AOA_2_8_0 0x4EEC10
 // ?SetFont@CGfxWinBase@@QAEXABVCStr@@HH@Z
-void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight) {
-  SAFE_DELETE(m_pcGfx);
+void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWidth) {
+  SAFE_DELETE(m_pcFont);
   if (!rcName.IsEmpty()) {
-    m_pcGfx = new CGdiFont(rcName.Str(), iSize, iWeight);
-    if (m_pcSurface) m_pcGfx->SetSurface(m_pcSurface);
+    m_pcFont = new CGdiFont(rcName.Str(), iSize, iWidth);
+    if (m_pcSurface) m_pcFont->SetSurface(m_pcSurface);
     m_bDirty = true;
   }
 }
@@ -322,19 +322,19 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight) {
 // FUNCTION: AOA_2_8_0 0x4EECE0
 // ?GetFont@CGfxWinBase@@QAEPAVCGdiFont@@XZ
 CGdiFont* CGfxWinBase::GetFont() {
-  if (!m_pcGfx) {
+  if (!m_pcFont) {
     if (m_pcParent) {
       CGdiFont* pcFont = m_pcParent->GetFont();
-      m_pcGfx = new CGdiFont(pcFont->m_cName.Str(), pcFont->GetSize(),
-                             pcFont->GetWidth());
+      m_pcFont = new CGdiFont(pcFont->m_cName.Str(), pcFont->GetSize(),
+                              pcFont->GetWidth());
     } else
-      m_pcGfx = new CGdiFont(DEFAULT_FONT);
+      m_pcFont = new CGdiFont(DEFAULT_FONT);
   }
-  if (!m_pcGfx->IsValid() && m_pcSurface) {
-    m_pcGfx->SetSurface(m_pcSurface);
-    m_pcGfx->GetHandle();
+  if (!m_pcFont->IsValid() && m_pcSurface) {
+    m_pcFont->SetSurface(m_pcSurface);
+    m_pcFont->GetHandle();
   }
-  return m_pcGfx;
+  return m_pcFont;
 }
 
 // FUNCTION: AOA_2_8_0 0x4EEE20
@@ -373,7 +373,7 @@ void CGfxWinBase::SetBorder(int iLeft, int iTop, int iRight, int iBottom,
 void CGfxWinBase::ClearBackColor() {
   m_byBackAlpha = 0u;
   m_bDirty = true;
-  if (m_pcSurface && !m_pcParent) m_pcSurface->m_bOpaque = true;
+  if (m_pcSurface && !m_pcParent) m_pcSurface->m_bTransparent = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4EF0E0
@@ -383,7 +383,7 @@ void CGfxWinBase::SetBackColor(const SGfxColor& rsColor) {
   m_dwBackColor = (rsColor.m_ucAlpha << ALPHA_SHIFT) |
                   (rsColor.m_ucRed << RED_SHIFT) |
                   (rsColor.m_ucGreen << GREEN_SHIFT) | rsColor.m_ucBlue;
-  if (m_pcSurface && !m_pcParent) m_pcSurface->m_bOpaque = false;
+  if (m_pcSurface && !m_pcParent) m_pcSurface->m_bTransparent = false;
   m_bDirty = true;
 }
 
@@ -392,37 +392,37 @@ void CGfxWinBase::SetBackColor(const SGfxColor& rsColor) {
 void CGfxWinBase::SetMinSize(int iWidth, int iHeight) {
   m_sMinSize = CSize(iWidth, iHeight);
   if (m_rcWin.IsSet()) {
-    int iW = m_rcWin.GetWidth();
-    int iH = m_rcWin.GetHeight();
-    if (iW < m_sMinSize.cx) iW = m_sMinSize.cx;
-    if (iH < m_sMinSize.cy) iH = m_sMinSize.cy;
-    SetSize(iW, iH, true);
+    int iNewWidth = m_rcWin.GetWidth();
+    int iNewHeight = m_rcWin.GetHeight();
+    if (iNewWidth < m_sMinSize.cx) iNewWidth = m_sMinSize.cx;
+    if (iNewHeight < m_sMinSize.cy) iNewHeight = m_sMinSize.cy;
+    SetSize(iNewWidth, iNewHeight, true);
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x4EF1A0
 // ?SetRect@CGfxWinBase@@UAEXPBUSRect@@@Z
 void CGfxWinBase::SetRect(const SRect* prc) {
-  SetScreenPos(prc->left, prc->top, true);
+  SetWinPos(prc->left, prc->top, true);
   SetSize(prc->right - prc->left + 1, prc->bottom - prc->top + 1, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x4EF1E0
-// ?SetScreenPos@CGfxWinBase@@UAEXHH_N@Z
-void CGfxWinBase::SetScreenPos(int iX, int iY, bool bRedraw) {
+// ?SetWinPos@CGfxWinBase@@UAEXHH_N@Z
+void CGfxWinBase::SetWinPos(int iX, int iY, bool bForce) {
   POINT pt;
   pt.x = iX - m_rcWin.left - m_iOffX;
   pt.y = iY - m_rcWin.top - m_iOffY;
-  MoveTo(pt.x, pt.y, bRedraw);
+  MoveBy(pt.x, pt.y, bForce);
 }
 
 // FUNCTION: AOA_2_8_0 0x4EF220
-// ?MoveTo@CGfxWinBase@@UAE_NHH_N@Z
-bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw) {
-  bRedraw |= m_bFitting;
-  if (!m_bDragX && !m_bDragY && !bRedraw) return false;
-  iX = m_bDragX || bRedraw ? iX : 0;
-  iY = m_bDragY || bRedraw ? iY : 0;
+// ?MoveBy@CGfxWinBase@@UAE_NHH_N@Z
+bool CGfxWinBase::MoveBy(int iX, int iY, bool bForce) {
+  bForce |= m_bFitting;
+  if (!m_bDragX && !m_bDragY && !bForce) return false;
+  iX = m_bDragX || bForce ? iX : 0;
+  iY = m_bDragY || bForce ? iY : 0;
   if (m_bLimitX) {
     int iPos = m_rcWin.left + m_iOffX;
     if (iPos + iX > m_rcLimits.right)
@@ -445,7 +445,7 @@ bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw) {
     m_rcFrame.Offset(iX, iY);
     m_pcParent->Invalidate();
   }
-  if (m_pcListener && (iX || iY) && (m_bDragX || m_bDragY) && !bRedraw)
+  if (m_pcListener && (iX || iY) && (m_bDragX || m_bDragY) && !bForce)
     m_pcListener->OnChildMoved(this, iX, iY);
   m_bPosDirty = true;
   return true;
@@ -453,24 +453,24 @@ bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw) {
 
 // FUNCTION: AOA_2_8_0 0x4EF400
 // ?SetSize@CGfxWinBase@@UAE_NHH_N@Z
-bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bForce) {
   if ((DWORD)iWidth < (DWORD)m_sMinSize.cx) {
     iWidth = m_sMinSize.cx;
-    bRedraw = true;
+    bForce = true;
   }
   if ((DWORD)iHeight < (DWORD)m_sMinSize.cy) {
     iHeight = m_sMinSize.cy;
-    bRedraw = true;
+    bForce = true;
   }
   if ((DWORD)iWidth > (DWORD)m_sScreen.cx) {
     iWidth = m_sScreen.cx;
-    bRedraw = true;
+    bForce = true;
   }
   if ((DWORD)iHeight > (DWORD)m_sScreen.cy) {
     iHeight = m_sScreen.cy;
-    bRedraw = true;
+    bForce = true;
   }
-  if (!(m_bFitting | bRedraw)) {
+  if (!(m_bFitting | bForce)) {
     if (!m_bSizeX && !m_bSizeY) return false;
     if (!m_bSizeX) iWidth = m_rcWin.GetWidth();
     if (!m_bSizeY) iHeight = m_rcWin.GetHeight();
@@ -692,17 +692,17 @@ void CGfxWinBase::CreateSurface() {
     if (m_rcWin.GetWidth() > (int)m_pcSurface->m_dwSurfWidth ||
         m_rcWin.GetHeight() > (int)m_pcSurface->m_dwSurfHeight)
       m_pcSurface->Free();
-    if (!m_pcSurface->m_bLocked) {
+    if (!m_pcSurface->m_bAllocated) {
       m_pcSurface->m_cName.Set("GfxWinBaseSurface");
       m_pcSurface->SetPlain(m_rcWin.GetWidth(), m_rcWin.GetHeight(), 0, false);
       m_pcSurface->Allocate(1u, true, false);
       m_pcSurface->SetTransparencyColor(0u, 0u, 0);
-      m_pcSurface->m_bOpaque = m_byBackAlpha == 0u;
+      m_pcSurface->m_bTransparent = m_byBackAlpha == 0u;
       UpdatePos();
-      m_pcSurface->BlendRect(NULL, 0u);
+      m_pcSurface->FillRGBA(NULL, 0u);
       SetSurface((unsigned long)m_pcSurface);
     }
-    if (!m_pcSurface->m_bLocked) {
+    if (!m_pcSurface->m_bAllocated) {
       g_cLog.Printf("ERROR [GfxWin:%s]: Unable to create render surface.",
                     m_cText.Str());
       m_pcSurface->Free();
@@ -715,6 +715,7 @@ void CGfxWinBase::CreateSurface() {
 // ?UpdatePos@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::UpdatePos() {
   if (!m_pcSurface) return;
+  // it goes with its parent
   if (m_pcParent) {
     m_rcHit.SetPos(m_pcParent->m_rcHit.left + m_pcParent->m_rcPad.left +
                        m_pcParent->m_sBorder.left + m_rcWin.left,
@@ -726,60 +727,63 @@ void CGfxWinBase::UpdatePos() {
   }
   if (!m_bPosDirty) return;
   m_bPosDirty = false;
+  // on the screen: no larger than it, and never quite off it
   if (!m_pcParent) {
     SRect rcScreen;
     rcScreen = ((CDx7Api*)m_pcGfxEngine)->m_rcClip;
     m_bFitting = true;
     if (m_rcHit.GetWidth() > rcScreen.GetWidth()) {
-      SetScreenPos(rcScreen.left, m_rcHit.top, false);
+      SetWinPos(rcScreen.left, m_rcHit.top, false);
       SetSize(rcScreen.GetWidth(), m_rcWin.GetHeight(), false);
     }
     m_rcSrc = m_rcFrame;
     if (m_rcHit.right < rcScreen.left)
-      MoveTo(rcScreen.left - m_rcHit.right + SNAP_MARGIN, 0, false);
+      MoveBy(rcScreen.left - m_rcHit.right + SNAP_MARGIN, 0, false);
     if (m_rcHit.left > rcScreen.right)
-      MoveTo(rcScreen.right - m_rcHit.left - SNAP_MARGIN, 0, false);
+      MoveBy(rcScreen.right - m_rcHit.left - SNAP_MARGIN, 0, false);
+    // what is left to draw when a part is off the screen
     if (m_rcHit.left < rcScreen.left)
       m_rcSrc.left += rcScreen.left - m_rcHit.left;
     if (m_rcHit.right > rcScreen.right)
       m_rcSrc.right += rcScreen.right - m_rcHit.right;
     if ((m_rcHit.bottom - m_rcHit.top + 1) >
         (rcScreen.bottom - rcScreen.top + 1)) {
-      SetScreenPos(m_rcHit.left, rcScreen.top, false);
+      SetWinPos(m_rcHit.left, rcScreen.top, false);
       SetSize(m_rcWin.GetWidth(), rcScreen.GetHeight(), false);
     }
     if (m_rcHit.bottom < rcScreen.top)
-      MoveTo(0, rcScreen.top - m_rcHit.bottom + SNAP_MARGIN, false);
+      MoveBy(0, rcScreen.top - m_rcHit.bottom + SNAP_MARGIN, false);
     if (m_rcHit.top > rcScreen.bottom)
-      MoveTo(0, rcScreen.bottom - m_rcHit.top - SNAP_MARGIN, false);
+      MoveBy(0, rcScreen.bottom - m_rcHit.top - SNAP_MARGIN, false);
     if (m_rcHit.top < rcScreen.top) m_rcSrc.top += rcScreen.top - m_rcHit.top;
     if (m_rcHit.bottom > rcScreen.bottom)
       m_rcSrc.bottom += rcScreen.bottom - m_rcHit.bottom;
   } else {
     m_bFitting = true;
+    // inside its parent, if it has to stay there
     if (m_bKeepInX) {
       SRect rcParent;
       rcParent = m_pcParent->m_rcClient;
       if (m_rcFrame.GetWidth() > rcParent.GetWidth()) {
-        SetScreenPos(rcParent.left, m_rcFrame.top, false);
+        SetWinPos(rcParent.left, m_rcFrame.top, false);
         SetSize(rcParent.GetWidth(), m_rcWin.GetHeight(), false);
       }
       if (m_rcFrame.left < rcParent.left)
-        MoveTo(rcParent.left - m_rcFrame.left, 0, false);
+        MoveBy(rcParent.left - m_rcFrame.left, 0, false);
       if (m_rcFrame.right > rcParent.right)
-        MoveTo(rcParent.right - m_rcFrame.right, 0, false);
+        MoveBy(rcParent.right - m_rcFrame.right, 0, false);
     }
     if (m_bKeepInY) {
       SRect rcParent;
       rcParent = m_pcParent->m_rcClient;
       if (m_rcFrame.GetHeight() > rcParent.GetHeight()) {
-        SetScreenPos(m_rcFrame.left, rcParent.top, false);
+        SetWinPos(m_rcFrame.left, rcParent.top, false);
         SetSize(m_rcWin.GetWidth(), rcParent.GetHeight(), false);
       }
       if (m_rcFrame.top < rcParent.top)
-        MoveTo(0, rcParent.top - m_rcFrame.top, false);
+        MoveBy(0, rcParent.top - m_rcFrame.top, false);
       if (m_rcFrame.bottom > rcParent.bottom)
-        MoveTo(0, rcParent.bottom - m_rcFrame.bottom, false);
+        MoveBy(0, rcParent.bottom - m_rcFrame.bottom, false);
     }
   }
   m_bFitting = false;
@@ -810,7 +814,7 @@ void CGfxWinBase::ClearChildren() { m_pcChildMgr->RemoveAll(); }
 void CGfxWinBase::SetLimitsX(int iMin, int iMax) {
   m_rcLimits.left = iMin;
   m_rcLimits.right = iMax;
-  m_bLimitX = 1u;
+  m_bLimitX = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4F03C0
@@ -818,7 +822,7 @@ void CGfxWinBase::SetLimitsX(int iMin, int iMax) {
 void CGfxWinBase::SetLimitsY(int iMin, int iMax) {
   m_rcLimits.top = iMin;
   m_rcLimits.bottom = iMax;
-  m_bLimitY = 1u;
+  m_bLimitY = true;
 }
 
 // FUNCTION: AOA_2_8_0 0x4F03E0
@@ -875,7 +879,7 @@ bool CGfxWinBase::Read(CDataStream& rcStream) {
 }
 
 // Folded with CSysPowerBar's (0x432230) in the exe.
-bool CGfxWinBase::ClearDirty() {
+bool CGfxWinBase::DrawContent() {
   if (m_bDirty) m_bDirty = false;
   return true;
 }

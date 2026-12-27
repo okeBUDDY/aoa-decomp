@@ -17,9 +17,11 @@ static CRandomGen s_cRandom(0);  // not used
 static inline WORD GetIndex(const SMeshFace& rsFace, int iCorner) {
   return rsFace.m_awVertex[iCorner];
 }
+// whether a corner is the one in question
 static inline bool IsCorner(int iCorner, int iWhich) {
   return iCorner == iWhich;
 }
+// whether two points are at most fDistance apart
 static inline bool IsNear(const CVector& rvA, const CVector& rvB,
                           float fDistance) {
   return rvA.GetDistance(rvB) <= fDistance;
@@ -66,6 +68,7 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
   cUsed.SetBytes();
   CVarArray<SMeshVertex> cMerged(true);
 
+  // vertices at the same place count as one
   uint32 uVertices = cVertices.m_uCount;
   for (uint32 i = 0u; i < uVertices; i++) {
     if (cUsed[i]) continue;
@@ -79,6 +82,7 @@ void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges,
     }
   }
 
+  // then compare the edges of each two triangles
   uint32 uFaces = cFaces.m_uCount;
   rcEdges.SetSize(uFaces);
   rcEdges.Fill(0u);

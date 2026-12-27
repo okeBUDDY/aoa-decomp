@@ -1,12 +1,13 @@
 // The other shapes a target bracket can have. The original file isn't known.
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
-// clang-format on
-#include "TgtBracketKinds.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AoAScene.h"
+#include "TgtBracketKinds.hpp"
 
 // pixels of the mark at the place to aim at, with a screen wider than 800
 #define LEAD_SIZE 15

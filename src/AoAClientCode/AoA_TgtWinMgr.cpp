@@ -52,7 +52,7 @@ void CAoATgtWinMgr::Init(unsigned int uCount, CAOAWorld* pcWorld,
   m_pcSelfRef = m_pcWorld->GetSelf();
   AOA_ASSERT(m_pcSelfRef);
   AOA_ASSERT(pcTgtInfo);
-  SetArena(pcWorld->m_pcArena);
+  SetTargets(pcWorld->m_pcTargets);
   for (unsigned int j = 0u; j < m_cTgtWinArray.GetCount(); j++) {
     SAFE_DELETE(m_cTgtWinArray[j]);
   }
@@ -176,8 +176,8 @@ void CAoATgtWinMgr::Update() {
           m_cTgtBktArray[i]->SetName(pcShip->m_szName);
           m_cTgtBktArray[i]->m_bSelected =
               (BYTE)m_pcTgtInfoRef->m_cWindow == ucWindow;
-          UINT uRange = m_pcSelfRef->GetSceneObj()->Update();
-          m_cTgtBktArray[i]->m_fRange = (float)uRange;
+          UINT uSpeed = m_pcSelfRef->GetSceneObj()->UpdateMuzzleSpeed();
+          m_cTgtBktArray[i]->m_fMuzzleSpeed = (float)uSpeed;
           DWORD dwAttacker = pcShip->m_dwLastAttacker;
           if (dwAttacker) {
             bool bSelf = dwAttacker == m_pcSelfRef->m_dwNetId;

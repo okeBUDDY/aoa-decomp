@@ -15,9 +15,9 @@ class CGammaWin : public CGfxWinBase, public IGfxSliderNotify {
   CGammaWin();           // 0x4E9FA0
   virtual ~CGammaWin();  // 0x4EA0B0
 
-  virtual bool ClearDirty();  // slot 5 0x4EA110
+  virtual bool DrawContent();  // slot 5 0x4EA110
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                    // slot 15 0x4EA140
+                       bool bForce);                     // slot 15 0x4EA140
   virtual void SetGfxEngine(void* pcGfxEngine);          // slot 32 0x4EA120
   virtual void OnChange(unsigned long dwTag, int iPos);  // 0x4EA1F0
 

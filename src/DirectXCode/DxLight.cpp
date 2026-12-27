@@ -1,8 +1,8 @@
-// clang-format off: the headers below need these first
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "DxLight.hpp"
 
 #define DEGREES_PER_HALF_TURN 180.0f
@@ -10,7 +10,7 @@
 // GLOBAL: AOA_2_8_0 0x5DE06C
 unsigned long CDxLight::s_dwNextIndex = 1u;
 
-// colours and vectors as Direct3D has them
+// colors and vectors as Direct3D has them
 struct SLightColor : public D3DCOLORVALUE {
   SLightColor(float fR, float fG, float fB, float fA) {
     r = fR;
@@ -25,15 +25,19 @@ struct SLightColor : public D3DCOLORVALUE {
     a = 1.0f;
   }
 };
+// degrees as radians
 static inline float ToRadians(float fDegrees) {
   fDegrees *= PI_CUT_OFF / DEGREES_PER_HALF_TURN;
   return fDegrees;
 }
-static inline void SetCone(float& rfA, float& rfB, float fA, float fB) {
-  rfA = ToRadians(fA);
-  rfB = ToRadians(fB);
+// the inner and the outer angle of a spotlight, given in degrees
+static inline void SetCone(float& rfInner, float& rfOuter, float fInner,
+                           float fOuter) {
+  rfInner = ToRadians(fInner);
+  rfOuter = ToRadians(fOuter);
 }
-static inline void SetF(float& rf, float f) { rf = f; }
+// sets one of the numbers of a light
+static inline void SetFloat(float& rfValue, float fValue) { rfValue = fValue; }
 struct SLightVector : public D3DVECTOR {
   SLightVector(const CVector& rvVec) {
     x = rvVec.x;
@@ -81,11 +85,11 @@ void CDxLight::Apply() {
   }
   m_sLight.dvPosition = SLightVector(GetPos());
   m_sLight.dvDirection = SLightVector((CVector&)m_sData.m_vTarget - GetPos());
-  SetF(m_sLight.dvRange, m_sData.m_fRange);
-  SetF(m_sLight.dvFalloff, m_sFade.m_fFalloff);
-  SetF(m_sLight.dvAttenuation0, m_sFade.m_fConstant);
-  SetF(m_sLight.dvAttenuation1, m_sFade.m_fLinear);
-  SetF(m_sLight.dvAttenuation2, m_sFade.m_fSquare);
+  SetFloat(m_sLight.dvRange, m_sData.m_fRange);
+  SetFloat(m_sLight.dvFalloff, m_sFade.m_fFalloff);
+  SetFloat(m_sLight.dvAttenuation0, m_sFade.m_fConstant);
+  SetFloat(m_sLight.dvAttenuation1, m_sFade.m_fLinear);
+  SetFloat(m_sLight.dvAttenuation2, m_sFade.m_fSquare);
   SetCone(m_sLight.dvTheta, m_sLight.dvPhi, m_sData.m_fInner, m_sData.m_fOuter);
   if (g_pcGfx && g_pcGfx->GetDev())
     g_pcGfx->GetDev()->SetLight(m_dwIndex, &m_sLight);

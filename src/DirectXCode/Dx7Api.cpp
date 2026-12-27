@@ -1,17 +1,18 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\Dx7Api.cpp"
 // D:\dv\aoa\src\DirectXCode\Dx7Api.cpp: the Direct3D 7 wrapper.
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <windowsx.h>
 #include "LogFile.hpp"
-// clang-format on
-#include "Dx7Api.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include <dmusicc.h>
 #include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include "AoAAssert.hpp"
+#include "Dx7Api.hpp"
 #include "DxCam.hpp"
 #include "DxErrorString.hpp"
 #include "DxGamma.hpp"
@@ -103,6 +104,7 @@ bool CDxDll::DetectVersion() {
   m_iVersionMinor = 0;
   m_iVersionMajor = 0;
   if (!Load()) return false;
+  // this function came with DirectX 7
   if (pfDirectDrawCreateEx) {
     if (FAILED(pfDirectDrawCreateEx(NULL, (LPVOID*)&piDD7, IID_IDirectDraw7,
                                     NULL)))
@@ -112,6 +114,7 @@ bool CDxDll::DetectVersion() {
     piDD7->Release();
     return true;
   }
+  // older ones show it by what a surface can do
   piDD = NULL;
   piSurface = NULL;
   piSurface3 = NULL;
@@ -148,6 +151,7 @@ bool CDxDll::DetectVersion() {
   piSurface4->Release();
   piSurface->Release();
   piDD->Release();
+  // DirectMusic came with 6.1
   piMusic = NULL;
   CoInitialize(NULL);
   if (FAILED(CoCreateInstance(CLSID_DirectMusic, NULL, CLSCTX_INPROC_SERVER,
@@ -188,9 +192,9 @@ CDx7Api::CDx7Api() {
   memset(&m_sDeviceEnum, 0, sizeof(m_sDeviceEnum));
   m_cView.m_dwTime = 0u;
   m_cView.m_dwElapsed = 0u;
-  m_pLog = new CLogFile;
-  m_pLog->SetFlags(LOG_OVERWRITE | LOG_NOTIME);
-  m_pLog->RotateLogs("DxGfx", "Logs", KEPT_LOGS);
+  m_pcLog = new CLogFile;
+  m_pcLog->SetFlags(LOG_OVERWRITE | LOG_NOTIME);
+  m_pcLog->RotateLogs("DxGfx", "Logs", KEPT_LOGS);
   m_b3DCaps = false;
   m_rcClip.Set(0, 0, 0, 0);
   m_bActive = false;
@@ -228,7 +232,7 @@ CDx7Api::CDx7Api() {
   m_pcObjMgr = new CDxObjMgr;
 #line 459
   AOA_ASSERT(m_pcObjMgr);
-  m_pTextMgr = new CDxTextMgr;
+  m_pcTextMgr = new CDxTextMgr;
   m_pcSfxMgr = new CGfxSfxMgr;
   m_pcGamma = new CDxGamma;
   m_pcObjMgr->SetSurface(&m_c3DSurface);
@@ -246,7 +250,7 @@ CDx7Api::CDx7Api() {
 // ??1CDx7Api@@UAE@XZ
 CDx7Api::~CDx7Api() {
   CDx7Api::Shutdown();
-  m_pLog->Close();
+  m_pcLog->Close();
   m_pcObjMgr->RemoveAll();
   SAFE_DELETE(m_pcGamma);
   SAFE_DELETE(m_pcSfxMgr);
@@ -256,8 +260,8 @@ CDx7Api::~CDx7Api() {
   SAFE_DELETE(m_pcCamMgr);
   SAFE_DELETE(m_pcMatMgr);
   SAFE_DELETE(m_pcLightMgr);
-  SAFE_DELETE(m_pTextMgr);
-  SAFE_DELETE(m_pLog);
+  SAFE_DELETE(m_pcTextMgr);
+  SAFE_DELETE(m_pcLog);
   SAFE_DELETE(m_pcDLL);
   WORD wControl = m_wOldFpuControl;
   // clang-format off: it would join the row with the next
@@ -269,7 +273,7 @@ CDx7Api::~CDx7Api() {
 // ?Shutdown@CDx7Api@@UAEXXZ
 void CDx7Api::Shutdown() {
   if (m_piDD) {
-    m_pTextMgr->SetTargets(NULL, NULL);
+    m_pcTextMgr->SetTargets(NULL, NULL);
     DestroySurfaces();
     m_cPrimary.Free();
     if (m_bActive && m_iCoopLevel == GFXMODE_EXCLUSIVE)
@@ -291,7 +295,7 @@ void CDx7Api::ResetSurfaces() {
     m_cPrimary.Reset(false, NULL);
     m_c3DSurface.ResetTargets();
     if (m_pcImageMgr) m_pcImageMgr->Restore();
-    if (m_pTextMgr) m_pTextMgr->RestoreSurfaces();
+    if (m_pcTextMgr) m_pcTextMgr->RestoreSurfaces();
   }
 }
 
@@ -309,9 +313,9 @@ static inline void SetFpuControl() {
     __asm
     {
             mov ax, wTemp
-            and ax, not 0300h
-            or  ax, 3fh
-            and ax, not 0c00h
+            and ax, not FPU_PRECISION_BITS
+            or  ax, FPU_MASK_BITS
+            and ax, not FPU_ROUND_BITS
             mov wTemp, ax
             fldcw wTemp
     }
@@ -342,9 +346,9 @@ void CDx7Api::EnumDrivers() {
       EnumDriversCallback, &m_cDrivers,
       DDENUM_ATTACHEDSECONDARYDEVICES | DDENUM_NONDISPLAYDEVICES);
   for (unsigned int i = 0u; i < m_cDrivers.m_uCount; i++)
-    m_pLog->Printf("Direct Draw Enumeration [%d]: Driver = %s, Desciption = %s",
-                   i, m_cDrivers.m_acNames[i].Str(),
-                   m_cDrivers.m_acDescs[i].Str());
+    m_pcLog->Printf(
+        "Direct Draw Enumeration [%d]: Driver = %s, Desciption = %s", i,
+        m_cDrivers.m_acNames[i].Str(), m_cDrivers.m_acDescs[i].Str());
 }
 
 // FUNCTION: AOA_2_8_0 0x51A440
@@ -433,6 +437,7 @@ void CDx7Api::FillModeCombo(HWND hListHwnd, CStr* pcSel) {
 // ?InitDevice@CDx7Api@@QAE_NPAUHWND__@@HH@Z
 bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   g_cLog.Printf("(LoginTrace) Init DirectX device..Begin.");
+  // nothing to do if all is as it was
   if (m_bActive && m_iCoopLevel == iCoopLevel && m_iDriver == iDevice)
     return false;
   m_hWnd = hWnd;
@@ -457,6 +462,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
       m_cDrivers.m_aGuids[iDevice].Data4[5],
       m_cDrivers.m_aGuids[iDevice].Data4[6],
       m_cDrivers.m_aGuids[iDevice].Data4[7]);
+  // the date of the driver's dll, for the log
   if (!m_cDrivers.m_acNames[iDevice].CompareWild("display", false)) {
     CStr cPath(PATH_TEXT_LEN, CStr::CLEAR_BUFFER);
     ::GetSystemDirectory(cPath.GetBuffer(), cPath.GetSize());
@@ -476,6 +482,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
       ::FindClose(hFind);
     }
   }
+  // DirectDraw itself, anew for another driver
   if (m_piDD == NULL || m_iDriver != iDevice) {
     g_cLog.Printf("(LoginTrace) DirectDrawCreate device(%d)..Begin.", iDevice);
     SAFE_RELEASE(m_piDD);
@@ -501,6 +508,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
                   DxErrorString(hr));
     m_iDriver = iDevice;
   }
+  // the whole screen or a window
   if (m_iCoopLevel != iCoopLevel) {
     DWORD dwFlags = iCoopLevel == GFXMODE_EXCLUSIVE
                         ? DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT
@@ -508,7 +516,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
     if (m_bFpuSet) {
       SetFpuControl();
       dwFlags |= DDSCL_FPUSETUP;
-      m_pLog->Printf("Using FPU Single Precision for Optimal Performance.");
+      m_pcLog->Printf("Using FPU Single Precision for Optimal Performance.");
     }
     HRESULT hr = m_piDD->SetCooperativeLevel(m_hWnd, dwFlags);
     g_cLog.Printf("(LoginTrace) SetCooperativeLevel(%d : %d)..Result(%s)",
@@ -528,6 +536,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   }
   m_c3DSurface.Destroy();
 
+  // the name of the graphics card
   DDDEVICEIDENTIFIER2 sId;
   memset(&sId, 0, sizeof(sId));
   m_piDD->GetDeviceIdentifier(&sId, 0u);
@@ -542,8 +551,9 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
   g_cDxSettings.m_dwUnused = 0u;
   m_cModes.m_sMax.cx = MAX_SCREEN_WIDTH;
   m_cModes.m_sMax.cy = MAX_SCREEN_HEIGHT;
-  g_cDxSettings.m_bBillboarding = 1u;
+  g_cDxSettings.m_bBillboarding = true;
 
+  // which Direct3D devices there are, and the depths they draw in
   IDirect3D7* piD3D = NULL;
   HRESULT hr = m_piDD->QueryInterface(IID_IDirect3D7, (LPVOID*)&piD3D);
   if (hr != DD_OK) {
@@ -566,6 +576,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
       &m_sDeviceEnum.m_asDevices[m_sDeviceEnum.m_iCurrent];
   m_cModes.m_dwDepths = psDevice->dwDeviceRenderBitDepth;
   m_cModes.m_dwZDepths = psDevice->dwDeviceZBufferBitDepth;
+  // what the card can do, how much memory it has, and its screen modes
   memset(&m_sHalCaps, 0, sizeof(m_sHalCaps));
   m_sHalCaps.dwSize = sizeof(m_sHalCaps);
   memset(&m_sHelCaps, 0, sizeof(m_sHelCaps));
@@ -586,7 +597,7 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel) {
 // ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
 void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   g_cLog.Printf("(LoginTrace) SetDisplayMode()..Begin");
-  m_pLog->Printf("SetDisplayMode() Entering.");
+  m_pcLog->Printf("SetDisplayMode() Entering.");
 #line 963
   AOA_ASSERT(m_piDD);
   if (psDDSD)
@@ -600,7 +611,7 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD) {
   int iSurfaces = 1;
   switch (m_iCoopLevel) {
     case GFXMODE_EXCLUSIVE:
-      iSurfaces = 2;
+      iSurfaces = 2;  // with a back buffer to flip
 #line 980
       AOA_ASSERT(psDDSD);
       m_piDD->SetDisplayMode(psDDSD->dwWidth, psDDSD->dwHeight,
@@ -658,9 +669,9 @@ void CDx7Api::SetMode(int iMode) {
 #line 1049
   AOA_ASSERT(m_piDD);
   DDSURFACEDESC2* pMode = &m_cModes.m_aModes[iMode];
-  m_pLog->Printf("Setting Display Mode[%d]: Width[%d] Height[%d] bpp[%d]",
-                 iMode, pMode->dwWidth, pMode->dwHeight,
-                 pMode->ddpfPixelFormat.dwRGBBitCount);
+  m_pcLog->Printf("Setting Display Mode[%d]: Width[%d] Height[%d] bpp[%d]",
+                  iMode, pMode->dwWidth, pMode->dwHeight,
+                  pMode->ddpfPixelFormat.dwRGBBitCount);
   SetDisplayMode(pMode);
 }
 
@@ -705,14 +716,14 @@ void CDx7Api::ReadMemory() {
 #line 1160
     DxReportError(hr, "(Warning) GetAvailableVidMem", __FILE__, __LINE__);
 
-  m_pLog->Printf("Video Memory = %d Total, %d Free", m_sVideoMemory.m_dwTotal,
-                 m_sVideoMemory.m_dwFree);
-  m_pLog->Printf("ALpha Memory = %d Total, %d Free", m_sAlphaMemory.m_dwTotal,
-                 m_sAlphaMemory.m_dwFree);
-  m_pLog->Printf("Texture Memory = %d Total, %d Free", m_sTexMemory.m_dwTotal,
-                 m_sTexMemory.m_dwFree);
-  m_pLog->Printf("ZBuffer Memory = %d Total, %d Free", m_sZMemory.m_dwTotal,
-                 m_sZMemory.m_dwFree);
+  m_pcLog->Printf("Video Memory = %d Total, %d Free", m_sVideoMemory.m_dwTotal,
+                  m_sVideoMemory.m_dwFree);
+  m_pcLog->Printf("ALpha Memory = %d Total, %d Free", m_sAlphaMemory.m_dwTotal,
+                  m_sAlphaMemory.m_dwFree);
+  m_pcLog->Printf("Texture Memory = %d Total, %d Free", m_sTexMemory.m_dwTotal,
+                  m_sTexMemory.m_dwFree);
+  m_pcLog->Printf("ZBuffer Memory = %d Total, %d Free", m_sZMemory.m_dwTotal,
+                  m_sZMemory.m_dwFree);
 }
 
 // FUNCTION: AOA_2_8_0 0x51BA30
@@ -730,7 +741,7 @@ void DxLog(CDx7Api* pApi, const char* pcFormat, ...) {
   va_list args;
   va_start(args, pcFormat);
   vsprintf(pcBuf, pcFormat, args);
-  pApi->m_pLog->Printf("Log: %s", pcBuf);
+  pApi->m_pcLog->Printf("Log: %s", pcBuf);
   if (pcBuf) delete[] pcBuf;
 }
 
@@ -767,6 +778,7 @@ HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext) {
   return DDENUMRET_OK;
 }
 
+// how many bits of a color mask are set
 static inline unsigned int CountBits(DWORD dwMask) {
   unsigned int uBits = 0u;
   for (unsigned int i = 0u; i < PIXEL_MASK_BITS; i++)
@@ -797,18 +809,20 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
         if (hr == E_NOTIMPL) {
           g_cLog.Printf(
               "(Status) Forcing video memory textures to use 3DDevice caps.");
-          g_cDxSettings.m_bNeed3DDeviceCaps = 1u;
+          g_cDxSettings.m_bNeed3DDeviceCaps = true;
           cSurface.Free();
           cSurface.SetFormat(TEST_TEXTURE_SIZE, GetDisplayBits(this), false);
           cSurface.Allocate(1u, false, true);
         }
       }
       g_cLog.Printf("(Status) Testing for video memory texture FillRect caps.");
+      // can it fill a texture with a color?
       hr = cSurface.Fill(&cSurface.m_rcArea, 0);
       if (hr != DD_OK) {
         g_cLog.Printf("(Caps) Video memory texture FillRect NOT supported.");
-        g_cDxSettings.m_bVideoMemFill = 0u;
+        g_cDxSettings.m_bVideoMemFill = false;
       }
+      // and one that can be drawn on?
       cSurface.SetAlphaFormat(TEST_TARGET_SIZE, FULL_ALPHA_BITS, true);
       bool bCreated = cSurface.Allocate(1u, false, false);
       if (bCreated) {
@@ -834,12 +848,14 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
   } else
     g_cLog.Printf("(Status) Failed to create texture Caps test surface.");
 
+  // the finest transparency of a texture
   g_cDxSettings.m_uMaxAlphaBits = CountBits(
       cSurface.SetAlphaFormat(TEST_TEXTURE_SIZE, FULL_ALPHA_BITS, false)
           ->dwRGBAlphaBitMask);
   g_cLog.Printf("(Caps) Best texture alpha bit depth(%d)",
                 g_cDxSettings.m_uMaxAlphaBits);
 
+  // what the device says of itself
   D3DDEVICEDESC7* psDevice = m_sDeviceEnum.GetCurrent();
   g_cDxSettings.m_sMaxTexSize.lx = psDevice->dwMaxTextureWidth
                                        ? psDevice->dwMaxTextureWidth
@@ -858,15 +874,16 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
       g_cReportLog.Printf("(Caps) EMBM is supported.");
       DDDEVICEIDENTIFIER2 sId;
       m_piDD->GetDeviceIdentifier(&sId, 0u);
-      g_cDxSettings.m_bBumpMapping = 0u;
+      // the original asks for the card here and then leaves it off for all
+      g_cDxSettings.m_bBumpMapping = false;
     }
   }
   if (psDevice->dwDevCaps & D3DDEVCAPS_TEXTURENONLOCALVIDMEM)
-    g_cDxSettings.m_bAgpTextures = 1u;
+    g_cDxSettings.m_bAgpTextures = true;
   if (psDevice->dwDevCaps & D3DDEVCAPS_TEXTURESYSTEMMEMORY)
-    g_cDxSettings.m_bSysMemTextures = 1u;
+    g_cDxSettings.m_bSysMemTextures = true;
   if (psDevice->dwDevCaps & D3DDEVCAPS_TEXTUREVIDEOMEMORY)
-    g_cDxSettings.m_bVidMemTextures = 1u;
+    g_cDxSettings.m_bVidMemTextures = true;
   g_cLog.Printf("(Caps) Texture modes supported AGP(%d) VidMem(%d) SysMem(%d)",
                 g_cDxSettings.m_bAgpTextures, g_cDxSettings.m_bVidMemTextures,
                 g_cDxSettings.m_bSysMemTextures);
@@ -884,7 +901,7 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice) {
 // FUNCTION: AOA_2_8_0 0x51C010
 // ?On3dGfxInitialized@CDx7Api@@UAEXXZ
 void CDx7Api::On3dGfxInitialized() {
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   TestCaps(piDevice);
   piDevice->SetRenderState(D3DRENDERSTATE_EXTENTS, FALSE);
   piDevice->SetRenderState(D3DRENDERSTATE_LIGHTING, TRUE);
@@ -892,8 +909,8 @@ void CDx7Api::On3dGfxInitialized() {
   CDx3DSurface* pc3DSurface = &m_c3DSurface;
   m_pcImageMgr->Select("hud.aoa");
   m_pcImageMgr->Select("textures.aoa");
-  m_pTextMgr->SetTargets(pc3DSurface, m_pcImageMgr);
-  m_pcImageMgr->SetTextSurface(m_pTextMgr->GetFontSurface(2));
+  m_pcTextMgr->SetTargets(pc3DSurface, m_pcImageMgr);
+  m_pcImageMgr->SetTextSurface(m_pcTextMgr->GetFontSurface(DXFONT_SMALL));
   m_pcLightMgr->ApplyAll();
   m_pcSfxMgr->LoadArchive("fx.aoa");
   CDxMat* pcMat = m_pcMatMgr->Add(CStr("ViewportBkgdMat"));
@@ -906,7 +923,7 @@ void CDx7Api::On3dGfxInitialized() {
 // FUNCTION: AOA_2_8_0 0x51C180
 // ?Clear@CDx7Api@@QAEXXZ
 void CDx7Api::Clear() {
-  if (FAILED(m_c3DSurface.m_pDevice->Clear(
+  if (FAILED(m_c3DSurface.m_piDevice->Clear(
           1u, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0u, 1.0f, 0u)))
     m_cPrimary.FillArea(1);
 }

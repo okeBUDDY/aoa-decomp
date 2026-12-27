@@ -1,13 +1,14 @@
 // Sorts numbers by their bytes (0x56D8A0-0x56DCC0; the original file name is
 // unknown).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "RadixSort.hpp"
 
-#define KEY_BYTES 4  // sorted by one after the other
-#define BYTE_VALUES 256
+#define KEY_BYTES 4u  // sorted by one after the other
+#define BYTE_VALUES 256u
 #define START_ENTRIES 512u
 
 // FUNCTION: AOA_2_8_0 0x56D8A0
@@ -50,19 +51,21 @@ void CRadixSort::Count(const CVarArray<SSortItem>& rcItems) {
     dwLast = dwKey;
     pdwCounts[*pucKey++]++;
     pdwCounts[BYTE_VALUES + *pucKey++]++;
-    pdwCounts[2 * BYTE_VALUES + *pucKey++]++;
-    pdwCounts[3 * BYTE_VALUES + *pucKey++]++;
+    pdwCounts[2u * BYTE_VALUES + *pucKey++]++;
+    pdwCounts[3u * BYTE_VALUES + *pucKey++]++;
     pucKey += sizeof(DWORD);
   }
   while (pucKey != pucEnd) {
     pdwCounts[*pucKey++]++;
     pdwCounts[BYTE_VALUES + *pucKey++]++;
-    pdwCounts[2 * BYTE_VALUES + *pucKey++]++;
-    pdwCounts[3 * BYTE_VALUES + *pucKey++]++;
+    pdwCounts[2u * BYTE_VALUES + *pucKey++]++;
+    pdwCounts[3u * BYTE_VALUES + *pucKey++]++;
     pucKey += sizeof(DWORD);
   }
 }
 
+// Sorts the order of the items, not the items: one pass for each byte of the
+// key, the lowest first.
 // FUNCTION: AOA_2_8_0 0x56DB50
 // ?Sort@CRadixSort@@QAEXXZ
 void CRadixSort::Sort() {

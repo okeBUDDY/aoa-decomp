@@ -80,7 +80,8 @@ void CStarMap::MakeStars() {
     m_cPoints.m_pacList[i].m_iY = (int)(fY + 0.5f);
     m_cPoints.m_pacList[i].m_iZ = (int)(fZ + 0.5f);
 
-    // nearly gray, and now and then a bright one
+    // Nearly gray, and now and then a bright one. The largest factor can go
+    // past 255, and then only the low byte is left (the original's slip).
     int iRed = g_pcRandom->RandInt(STAR_GRAY_MIN, STAR_GRAY_MAX);
     int iGreen =
         g_pcRandom->RandInt(iRed - STAR_LESS_GREEN, iRed + STAR_MORE_GREEN);

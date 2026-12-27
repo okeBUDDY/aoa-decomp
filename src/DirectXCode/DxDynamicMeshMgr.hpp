@@ -36,7 +36,7 @@ class CDxDynamicMesh : public IDxFVFSource {
 
   CDxDynamicMesh();           // 0x524670
   virtual ~CDxDynamicMesh();  // 0x524890
-  virtual bool Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
+  virtual bool Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex,
                     WORD wBase, WORD* pwVertices, WORD* pwIndices);  // 0x525A90
 
   // returns its place in the list; pcMatrix is the mesh's place in the model
@@ -46,7 +46,7 @@ class CDxDynamicMesh : public IDxFVFSource {
   // scales the mesh to the size of the box
   void SetSize(const CGfxBox* pcBox, bool bHalfDepth);  // 0x524BF0
   void SetColor(DWORD dwColor);                         // 0x524C70
-  // sets the colour, and lowers its alpha with the distance from pvPos
+  // sets the color, and lowers its alpha with the distance from pvPos
   void SetFading(DWORD dwColor, const CVector* pvPos,
                  float fRange);  // 0x524D00
   // with bNow the vertices are up to date when it returns

@@ -50,7 +50,7 @@ class CGfxWinBtn : public CGfxWinBase {
 
   virtual void Init();                                  // slot 1 0x4F0AF0
   virtual bool DrawBackground();                        // slot 4 0x4F0BC0
-  virtual bool ClearDirty();                            // slot 5 0x4F0BD0
+  virtual bool DrawContent();                           // slot 5 0x4F0BD0
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);  // slot 6 0x4F1040
   virtual void DrawDown();                              // slot 34 0x4F0D20
   virtual void DrawUp();                                // slot 35 0x4F0DA0
@@ -89,13 +89,13 @@ class CGfxWinBtn : public CGfxWinBase {
     }
   }
 
-  void SetReleaseOff(bool b) { m_bReleaseOff = b; }
+  void SetAutoRelease(bool b) { m_bAutoRelease = b; }
 
   unsigned char m_bDown : 1;    // +0x12C bit 0
   unsigned char m_bHover : 1;   //        bit 1
   unsigned char m_bRepeat : 1;  //        bit 2 presses again while held
-  unsigned char m_bReleaseOff
-      : 1;  //        bit 3 released when the button is let go
+  // bit 3 goes up by itself after each press, also while the mouse is held
+  unsigned char m_bAutoRelease : 1;
   unsigned char m_bToggle : 1;    //        bit 4
   unsigned char m_bHasHover : 1;  //        bit 5 a hover image is set
   unsigned char m_bOff : 1;       //        bit 6 drawn with the "off" image

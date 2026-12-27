@@ -143,10 +143,11 @@ void CKeyInfo::Read(CDataStream& rcStream) {
   if ((uHeader & ~KEYINFO_VERSION_BITS) != KEYINFO_MAGIC)
     rcStream.Rewind(sizeof(uHeader));
   rcStream.ReadData(&m_sData, sizeof(m_sData));
-  if ((uHeader & KEYINFO_VERSION_BITS) >= 1u) rcStream.Read(m_uMask);
+  if ((uHeader & KEYINFO_VERSION_BITS) >= KEYINFO_VERSION_BUTTONS)
+    rcStream.Read(m_uMask);
   m_sData.iHeldTime = 0;
   m_uDownTime = 0u;
-  if ((uHeader & KEYINFO_VERSION_BITS) >= 2u) {
+  if ((uHeader & KEYINFO_VERSION_BITS) >= KEYINFO_VERSION_HATS) {
     uint32 uCount;
     rcStream.Read(uCount);
     if (uCount != 0u) {

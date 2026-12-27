@@ -1,10 +1,11 @@
 // 2D slider window, 0x5151C0 to 0x515B1F.
 // (a file of its own: CWinTable calls functions of it in the exe that VC6 would
-// expand in the same file; the name is)
-// clang-format off: the headers below need these first
+// expand in the same file; the file's name is ours)
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "WinTable.hpp"
@@ -22,10 +23,10 @@ CWinSlider::CWinSlider()
   m_iPage = 0;
   m_iMinThumb = DEFAULT_MIN_THUMB;
   m_sThumbMargins.SetAll(0, 0, 0, 0);
-  m_bDragX = 0u;
-  m_bDragY = 0u;
-  m_bSizeX = 0u;
-  m_bSizeY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
+  m_bSizeX = false;
+  m_bSizeY = false;
   m_bPlacing = false;
   m_cThumb.SetName("Slider");
   AddChild(&m_cThumb, false);
@@ -49,11 +50,11 @@ CWinSlider::~CWinSlider() {}
 void CWinSlider::SetHorizontal(bool bHorizontal) {
   m_bHorizontal = bHorizontal;
   if (bHorizontal) {
-    m_cThumb.m_bDragX = 1u;
-    m_cThumb.m_bDragY = 0u;
+    m_cThumb.m_bDragX = true;
+    m_cThumb.m_bDragY = false;
   } else {
-    m_cThumb.m_bDragX = 0u;
-    m_cThumb.m_bDragY = 1u;
+    m_cThumb.m_bDragX = false;
+    m_cThumb.m_bDragY = true;
   }
 }
 
@@ -123,6 +124,7 @@ void CWinSlider::PlaceThumb() {
   if (!m_bHorizontal) {
     m_cThumb.SetLimits(false, true, &sTrack);
     m_iTrack = sTrack.GetHeight();
+    // the thumb is to the track what a page is to the whole range
     int iRange = m_iMax - m_iMin;
     if (iRange < m_iPage) iRange = m_iPage;
     int iOld = m_cThumb.m_sWindow.GetHeight();
@@ -130,6 +132,7 @@ void CWinSlider::PlaceThumb() {
     if (iSize < m_iMinThumb) iSize = m_iMinThumb;
     if (iSize != iOld || m_cThumb.m_sWindow.GetWidth() != sTrack.GetWidth())
       m_cThumb.SetSize(sTrack.GetWidth(), iSize);
+    // where it stands in the rest of the track
     int iFree = m_iTrack - iSize;
     if (iFree < 0) iFree = 0;
     int iSteps = iRange - m_iPage - 1;
@@ -139,6 +142,7 @@ void CWinSlider::PlaceThumb() {
     m_cThumb.MoveTo(m_sThumbMargins.left, iPos);
     m_bPlacing = false;
   } else {
+    // the same from left to right
     m_cThumb.SetLimits(true, false, &sTrack);
     m_iTrack = sTrack.GetWidth();
     int iRange = m_iMax - m_iMin;

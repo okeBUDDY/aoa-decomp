@@ -1,12 +1,13 @@
 // What a target window shows of its ship (0x4C8780-0x4C9937).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "TargetWindow.hpp"
+
 #include "AoAGame.h"
 #include "ResMgr.hpp"
+#include "TargetWindow.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5DA060
 unsigned int CSystemFilter::s_uNextId = 1u;
@@ -72,13 +73,13 @@ inline void CTargetWindow::ListSystems(CSceneObj* pcSystems) {
 
 // FUNCTION: AOA_2_8_0 0x4C8CE0
 void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                             bool bLast) {
+                             bool bByPartner) {
   if (!m_pcSystems || m_pcSystems->m_dwOwnerId != dwOwnerId) {
     g_cLog.Printf("Channel(%d): Remove systems link(%d)", m_iChannel,
                   dwOwnerId);
     m_pcSystems = NULL;
-    CAOATarget* pcArena = g_pcWorld->m_pcArena;
-    CGameShip* pcShip = pcArena->GetEntry(m_iChannel);
+    CAOATarget* pcTargets = g_pcWorld->m_pcTargets;
+    CGameShip* pcShip = pcTargets->GetEntry(m_iChannel);
     SetSystems(pcShip ? pcShip->m_pcSceneObj : NULL);
   }
 }

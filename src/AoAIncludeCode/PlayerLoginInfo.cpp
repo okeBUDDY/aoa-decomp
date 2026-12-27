@@ -1,5 +1,5 @@
 // Original: D:\dv\aoa\src\AoAIncludeCode\PlayerLoginInfo.cpp
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include <windows.h>
 // clang-format on
 #include "PlayerLoginInfo.hpp"
@@ -87,15 +87,15 @@ void CPlayerLoginInfo::Reset() {
   m_cUnusedTextC.Empty();
   m_cVessel.Set("Ym Khtat");
   memset(&m_sFlags, 0, sizeof(m_sFlags));
-  m_sFlags.m_bUnusedA = 1u;
-  m_sFlags.m_bUnusedB = 1u;
-  m_sFlags.m_bMusic = 1u;
-  m_sFlags.m_bBillboarding = 1u;
-  m_sFlags.m_bNebulae = 1u;
-  m_sFlags.m_bSound = 1u;
-  m_sFlags.m_bSavePassword = 1u;
-  m_sFlags.m_bGraphicsMode = 1u;
-  m_sFlags.m_bJoystick = 1u;
+  m_sFlags.m_bUnusedA = true;
+  m_sFlags.m_bUnusedB = true;
+  m_sFlags.m_bMusic = true;
+  m_sFlags.m_bBillboarding = true;
+  m_sFlags.m_bNebulae = true;
+  m_sFlags.m_bSound = true;
+  m_sFlags.m_bSavePassword = true;
+  m_sFlags.m_bGraphicsMode = true;
+  m_sFlags.m_bJoystick = true;
   m_uReticle = 0u;
   m_cResolution.Set("1024x768");
   m_cDevice.Set("Primary");
@@ -106,7 +106,7 @@ void CPlayerLoginInfo::Reset() {
   m_iId = -1;
   m_cPlayerMarks.Remove(-1, -1);
   m_fGamma = GAMMA_NORMAL;
-  m_fJoyCurve = 0.5f;
+  m_fJoyCurve = JOY_CURVE_DEFAULT;
   m_cNotifies.Remove(-1, -1);
 }
 
@@ -211,6 +211,7 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream) {
 bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   Reset();
 
+  // another kind of data is left in the stream
   uint32 uMagic;
   rcStream.Read(uMagic);
   if (uMagic != LOGIN_INFO_MAGIC) {
@@ -222,6 +223,7 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   rcStream.Read(uVer);
   if (VERSION_MAJOR(uVer) != VERSION_MAJOR(LOGIN_INFO_VERSION)) return false;
 
+  // what every version has
   rcStream.Read(m_uVersionMajor);
   rcStream.Read(m_uVersionMinor);
   rcStream.Read(m_uVersionBuild);
@@ -232,16 +234,17 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   rcStream.Read(m_cUnusedTextB);
   rcStream.Read(m_cUnusedTextC);
   rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
-  m_sFlags.m_bUnusedC = 0u;
+  m_sFlags.m_bUnusedC = false;
 
+  // What later versions added. Older data gets the defaults.
   if (VERSION_MINOR(uVer) >= LOGINVER_VESSEL) rcStream.Read(m_cVessel);
   if (VERSION_MINOR(uVer) >= LOGINVER_DISPLAY) {
     rcStream.Read(m_cDevice);
     rcStream.Read(m_cResolution);
   } else {
-    m_sFlags.m_bBillboarding = 0u;
-    m_sFlags.m_bSavePassword = 0u;
-    m_sFlags.m_bOffline = 0u;
+    m_sFlags.m_bBillboarding = false;
+    m_sFlags.m_bSavePassword = false;
+    m_sFlags.m_bOffline = false;
   }
   if (VERSION_MINOR(uVer) >= LOGINVER_NUMBERS) {
     uint32 uValue;
@@ -254,7 +257,8 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
     m_iUnusedD = uValue;
   }
   if (VERSION_MINOR(uVer) >= LOGINVER_GAMMA) rcStream.Read(m_fGamma);
-  if (VERSION_MINOR(uVer) < LOGINVER_SAFE_ZONE) m_sFlags.m_bSimpleSafeZone = 0u;
+  if (VERSION_MINOR(uVer) < LOGINVER_SAFE_ZONE)
+    m_sFlags.m_bSimpleSafeZone = false;
 
   m_cPlayerMarks.Empty();
   if (VERSION_MINOR(uVer) >= LOGINVER_MARKS) {
@@ -278,20 +282,20 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream) {
   }
   if (VERSION_MINOR(uVer) >= LOGINVER_TEXT_D) rcStream.Read(m_cUnusedTextD);
   if (VERSION_MINOR(uVer) <= LOGINVER_OLD_JOYSTICK) {
-    m_sFlags.m_bMouseFlight = 0u;
-    m_sFlags.m_bInvertY = 0u;
-    m_sFlags.m_bJoystick = 1u;
-    m_sFlags.m_bJoyThrottleTrim = 0u;
+    m_sFlags.m_bMouseFlight = false;
+    m_sFlags.m_bInvertY = false;
+    m_sFlags.m_bJoystick = true;
+    m_sFlags.m_bJoyThrottleTrim = false;
   }
   if (VERSION_MINOR(uVer) >= LOGINVER_JOYSTICK)
     rcStream.Read(m_fJoyCurve);
   else
-    m_fJoyCurve = 0.5f;
+    m_fJoyCurve = JOY_CURVE_DEFAULT;
   if (VERSION_MINOR(uVer) >= LOGINVER_RETICLE)
     rcStream.Read(m_uReticle);
   else
     m_uReticle = 0u;
-  m_sFlags.m_bNewAccount = 0u;
+  m_sFlags.m_bNewAccount = false;
   return true;
 }
 

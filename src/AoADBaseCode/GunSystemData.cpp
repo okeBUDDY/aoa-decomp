@@ -1,11 +1,12 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoADBaseCode\\GunSystemData.cpp"
 // The gun system (original Z:\Src\AoADBaseCode\GunSystemData.cpp, linked
 // right after AoA_ShipSystem.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "GunSystemData.hpp"
 #include "Random.hpp"
 #include "Timer.hpp"
@@ -39,7 +40,7 @@
 
 extern CTimer* g_pcTime;  // 0x5E350C
 // GLOBAL: AOA_2_8_0 0x5E4284
-DWORD g_dwGunsFiring;   // which guns are firing, one bit per gun or gun group
+DWORD g_dwGunsFiring;   // the own ship's gun groups that fire, a bit each
 DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it
 
 // Compiled from headers in this file:
@@ -56,16 +57,16 @@ DWORD g_adwUnused5[2];  // 0x5E4288 nothing in the exe refers to it
 // ??0CGunSystemData@@QAE@XZ
 CGunSystemData::CGunSystemData() {
   Reset();
-  SetGrade(0);
+  SetGrade(GUNGRADE_NONE);
   m_dwRefireTime = NO_REFIRE_TIME;
   m_fMissing = 0;
   m_dwChargedAt = 0u;
   m_dwReadyAt = 0u;
   m_bTriggered = false;
   m_bTriggerToSend = false;
-  m_dwGunMask = (uint32)-1;
-  m_dwOnGuns = 0u;
-  m_iGrade = 0;
+  m_uGroups = (uint32)-1;
+  m_dwOnGroups = 0u;
+  m_iGrade = GUNGRADE_NONE;
   m_vUnusedNear.Set(UNUSED_NEAR_BOX);
   m_vUnusedFar.Set(UNUSED_FAR_BOX);
 }
@@ -104,7 +105,7 @@ int CGunSystemData::GetCaliber() {
 void CGunSystemData::Reset() {
   CShipSystem::Reset();
   m_dwGunType = ceSystemGun;
-  m_dwLastShot = (DWORD)-1;
+  m_dwNextShot = (DWORD)-1;
   m_sHeat = 0;
   m_fSentRate = 0;
   m_dwResetAt = g_pcTime->m_dwNow;
@@ -123,13 +124,14 @@ void CGunSystemData::Reset() {
 void CGunSystemData::SetGrade(char cGrade) {
   int iGrade = cGrade;
   m_iGrade = iGrade;
-  if (iGrade == 0) SetEnabled(false);
+  if (iGrade == GUNGRADE_NONE) SetEnabled(false);
   if (m_dwGunType != ceSystemTurret) {
     if (cGrade <= LAST_GUN_GRADE)
       m_dwGunType = ceSystemGun;
     else if (cGrade <= LAST_CANNON_GRADE)
       m_dwGunType = ceSystemCannon;
   }
+  // the values of the grade
   m_fCapacity = g_asGunGrades[iGrade].fCapacity;
   m_fWantedPower = g_asGunGrades[iGrade].fCapacity;
   m_fDrawnPower = GUN_POWER;
@@ -139,13 +141,14 @@ void CGunSystemData::SetGrade(char cGrade) {
   m_sHeatWarm = g_asGunGrades[iGrade].sHeatWarm;
   m_sHeatHigh = g_asGunGrades[iGrade].sHeatHigh;
   m_usUnused = g_asGunGrades[iGrade].usUnused;
-  m_usDamage = g_asGunGrades[iGrade].usDamage;
-  m_fDamageScale = g_asGunGrades[iGrade].fDamageScale;
+  m_usCracking = g_asGunGrades[iGrade].usCracking;
+  m_fDeharm = g_asGunGrades[iGrade].fDeharm;
   m_usMuzzleSpeed = g_asGunGrades[iGrade].usMuzzleSpeed;
   m_usShotLife = g_asGunGrades[iGrade].usShotLife;
   CSoundNames cNames;
   cNames.GetNameByIndex(g_asGunGrades[iGrade].cSound, &m_cFireSound);
 
+  // cannons and turrets have other ones, and levels that depend on the caliber
   unsigned int uMax;
   switch (m_dwGunType) {
     case ceSystemCannon:
@@ -184,7 +187,7 @@ void CGunSystemData::SetRate(float fRate) { m_fRate = fRate; }
 
 // FUNCTION: AOA_2_8_0 0x4DC0C0
 // ?Drain@CGunSystemData@@UAEXMPAM0@Z
-void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
+void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfWanted) {
   float fCool = fTime * MS_PER_SECOND_F;
   if (fCool <= MAX_COOLING_STEP) {
     if (m_dwGunType == ceSystemTurret)
@@ -197,10 +200,10 @@ void CGunSystemData::Drain(float fTime, float* pfUsed, float* pfOut) {
       if (m_sHeat < 0) m_sHeat = 0;
     }
   }
-  *pfOut = m_fWantedPower / m_fCapacity * m_fMaxRate * fTime;
+  *pfWanted = m_fWantedPower / m_fCapacity * m_fMaxRate * fTime;
   fTime *= m_fDrawnPower;
   *pfUsed = fTime;
-  m_fMaxReceive = *pfOut - fTime;
+  m_fMaxReceive = *pfWanted - fTime;
   if (m_fMaxReceive + m_fEnergy > m_fCapacity)
     m_fMaxReceive = m_fCapacity - m_fEnergy;
   if (*pfUsed > m_fMaxReceive)
@@ -238,7 +241,7 @@ void CGunSystemData::Tick(float fTime) {
 void CGunSystemData::OnShot() {
   if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
   if (m_iShotsLeft > 0) m_iShotsLeft--;
-  m_dwLastShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
+  m_dwNextShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
   m_fEnergy = 0.0f;
   m_sHeat += m_sHeatPerShot;
 }
@@ -268,30 +271,30 @@ void CGunSystemData::SetTriggered(bool b) {
 
 // FUNCTION: AOA_2_8_0 0x4DC3A0
 // ?SetGunState@CGunSystemData@@QAEXH_N@Z
-void CGunSystemData::SetGunState(int iGun, bool bOn) {
-  if (iGun >= 0) {
-    SetBit(m_dwOnGuns, iGun, bOn);
-    SetTriggered(m_dwOnGuns != 0u);
+void CGunSystemData::SetGunState(int iGroup, bool bOn) {
+  if (iGroup >= 0) {
+    SetBit(m_dwOnGroups, iGroup, bOn);
+    SetTriggered(m_dwOnGroups != 0u);
   } else {
     SetTriggered(bOn);
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC410
-// ?AddGun@CGunSystemData@@QAEXH@Z
-void CGunSystemData::AddGun(int lGroup) {
+// ?AddToGroup@CGunSystemData@@QAEXH@Z
+void CGunSystemData::AddToGroup(int lGroup) {
 #line 328
   AOA_ASSERT(lGroup < 32);
-  m_dwGunMask |= 1u << lGroup;
+  m_uGroups |= 1u << lGroup;
   if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, true);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC4B0
-// ?RemoveGun@CGunSystemData@@QAEXH@Z
-void CGunSystemData::RemoveGun(int lGroup) {
+// ?RemoveFromGroup@CGunSystemData@@QAEXH@Z
+void CGunSystemData::RemoveFromGroup(int lGroup) {
 #line 338
   AOA_ASSERT(lGroup < 32);
-  m_dwGunMask &= ~(1u << lGroup);
+  m_uGroups &= ~(1u << lGroup);
   if (g_dwGunsFiring & (1u << lGroup)) SetGunState(lGroup, false);
 }
 
@@ -300,7 +303,7 @@ void CGunSystemData::RemoveGun(int lGroup) {
 void CGunSystemData::SaveConfig(CDataStream* pcStream) {
   pcStream->Write((uint32)GUNCONFIGID);
   pcStream->Write((uint32)GUNCONFIGVER);
-  pcStream->Write(m_dwGunMask);
+  pcStream->Write(m_uGroups);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DC6C0
@@ -316,7 +319,7 @@ bool CGunSystemData::LoadConfig(CDataStream* pcStream) {
   pcStream->Read(uVer);
 #line 365
   AOA_ASSERT(uVer == GUNCONFIGVER);
-  pcStream->Read(m_dwGunMask);
+  pcStream->Read(m_uGroups);
   return true;
 }
 
@@ -383,8 +386,8 @@ void CGunSystemData::CopyFrom(CShipSystem* pcSrc, bool bAll) {
 #line 464
   AOA_ASSERT(cSys.IsGunSystem());
   CGunSystemData& cGuns = (CGunSystemData&)cSys;
-  m_dwOnGuns = cGuns.m_dwOnGuns;
-  m_dwGunMask = cGuns.m_dwGunMask;
+  m_dwOnGroups = cGuns.m_dwOnGroups;
+  m_uGroups = cGuns.m_uGroups;
   m_vUnusedNear = cGuns.m_vUnusedNear;
   m_vUnusedFar = cGuns.m_vUnusedFar;
   m_iGrade = cGuns.m_iGrade;
@@ -403,14 +406,14 @@ void CGunSystemData::LoadGuns(const SGunSystemRec* pcRec) {
   m_iShotsLeft = -1;
   int iGrade = pcRec->cGrade;
   m_iGrade = iGrade;
-  if (iGrade == 0) SetEnabled(false);
+  if (iGrade == GUNGRADE_NONE) SetEnabled(false);
   m_sHeatPerShot = pcRec->sHeatPerShot;
   m_sCooling = pcRec->sCooling;
   m_sHeatWarm = pcRec->sHeatWarm;
   m_sHeatHigh = pcRec->sHeatHigh;
   m_usUnused = pcRec->usUnused;
-  m_usDamage = pcRec->usDamage;
-  m_fDamageScale = pcRec->fDamageScale;
+  m_usCracking = pcRec->usCracking;
+  m_fDeharm = pcRec->fDeharm;
   m_usMuzzleSpeed = pcRec->usMuzzleSpeed;
   m_usShotLife = pcRec->usShotLife;
 }
@@ -419,11 +422,11 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 
 // FUNCTION: AOA_2_8_0 0x4DD100
 // ?RandomizeReload@CGunSystemData@@QAEXXZ
-// Ready again after ten reloads less up to 200 ticks at random.
+// Ready again after ten reloads and up to 200 ms more at random.
 void CGunSystemData::RandomizeReload() {
   DWORD dwNow = g_pcTime->m_dwNow;
   float fRan = g_pcRandom->Ran1();
-  m_dwLastShot = dwNow - (int)(-MS_PER_SECOND_F / m_fRate * MAX_RELOADS_AHEAD) +
+  m_dwNextShot = dwNow - (int)(-MS_PER_SECOND_F / m_fRate * MAX_RELOADS_AHEAD) +
                  (int)(fRan * RELOAD_SPREAD);
 }
 
@@ -446,23 +449,23 @@ void CGunSystemData::GetDefinition(SShipSystemDef* pcDef) {
   sGuns.sHeatWarm = m_sHeatWarm;
   sGuns.sHeatHigh = m_sHeatHigh;
   sGuns.usUnused = m_usUnused;
-  sGuns.usDamage = m_usDamage;
-  sGuns.fDamageScale = m_fDamageScale;
+  sGuns.usCracking = m_usCracking;
+  sGuns.fDeharm = m_fDeharm;
   sGuns.usMuzzleSpeed = m_usMuzzleSpeed;
   sGuns.usShotLife = m_usShotLife;
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD2F0
 // ?IsReloaded@CGunSystemData@@QAE_NXZ
-// Enabled and past its reload; a last shot more than ten reloads ahead (a
+// Enabled and past its reload; a next shot more than ten reloads ahead (a
 // clock change) is pulled back to one reload from now.
 bool CGunSystemData::IsReloaded() {
   if (m_fRate != 0.0f) {
     float fReload = -MS_PER_SECOND_F / m_fRate;
     DWORD dwNow = g_pcTime->m_dwNow;
-    if (m_dwLastShot > dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
-      m_dwLastShot = dwNow - (int)fReload + 1u;
-    if (m_bEnabled && m_dwLastShot < g_pcTime->m_dwNow) return true;
+    if (m_dwNextShot > dwNow - (int)(fReload * MAX_RELOADS_AHEAD))
+      m_dwNextShot = dwNow - (int)fReload + 1u;
+    if (m_bEnabled && m_dwNextShot < g_pcTime->m_dwNow) return true;
   }
   return false;
 }
@@ -470,20 +473,20 @@ bool CGunSystemData::IsReloaded() {
 // FUNCTION: AOA_2_8_0 0x4DD370
 // ?CheckCharged@CGunSystemData@@QAE_NXZ
 bool CGunSystemData::CheckCharged() {
-  if (m_dwLastShot == (DWORD)-1) m_dwLastShot = 0u;
+  if (m_dwNextShot == (DWORD)-1) m_dwNextShot = 0u;
   if (!(m_fEnergy < m_fCapacity)) {
     DWORD dwLimit = g_pcTime->m_dwNow + MS_PER_SECOND;
-    if (m_dwLastShot > dwLimit) {
-      m_dwLastShot = dwLimit;
+    if (m_dwNextShot > dwLimit) {
+      m_dwNextShot = dwLimit;
       return false;
     }
   }
   if (m_iShotsLeft == 0) return false;
-  if (m_dwLastShot > g_pcTime->m_dwNow) return false;
+  if (m_dwNextShot > g_pcTime->m_dwNow) return false;
   if (!m_bEnabled) return false;
   if (m_sHeat >= m_sHeatHigh) return false;
   if (m_fEnergy + CHARGE_SLACK < m_fCapacity) return false;
-  if (m_iGrade == 0) return false;
+  if (m_iGrade == GUNGRADE_NONE) return false;
   if (m_fLevel <= 0.0f) return false;
   return true;
 }
@@ -492,7 +495,7 @@ bool CGunSystemData::CheckCharged() {
 // ?ResetReload@CGunSystemData@@QAEXXZ
 void CGunSystemData::ResetReload() {
   if (m_fRate == 0.0f) m_fRate = m_fMaxRate / m_fCapacity;
-  m_dwLastShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
+  m_dwNextShot = g_pcTime->m_dwNow - (int)(-MS_PER_SECOND_F / m_fRate);
 }
 
 // FUNCTION: AOA_2_8_0 0x4DD490

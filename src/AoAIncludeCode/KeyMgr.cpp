@@ -1,17 +1,18 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\KeyMgr.cpp"
 // Original: AoAIncludeCode\KeyMgr.cpp (input key bindings and DirectInput
 // state).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "KeyMgr.hpp"
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "GfxTxtWin.hpp"
 #include "GfxWinTable.hpp"
 #include "KeyActions.hpp"
 #include "KeyInfo.hpp"
+#include "KeyMgr.hpp"
 #include "PtrDList.hpp"
 #include "StrParser.hpp"
 #include "Timer.hpp"
@@ -22,6 +23,10 @@
 #define KEYDATA_EXTENDED_SHIFT 24
 #define KEYDATA_FLAGS_SHIFT 16  // of the KF_.. bits
 #define KEYDATA_REPEAT_MASK 0xFF
+#define FIRST_PRESS 1u  // the repeat count of a key that wasn't down before
+
+#define KEYSTATE_TOGGLED 1  // GetKeyState: the lock of the key is on
+#define MAP_KEY_TO_CHAR 2u  // MapVirtualKey: from a key to its character
 #define BUTTON_TEXT_LEN 0x10u
 
 extern CTimer* g_pcTime;
@@ -49,7 +54,7 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0) {
   m_pcHelpWin = NULL;
   m_pcHelpBox = NULL;
   m_bKeyDown = false;
-  Restore();
+  ReadLockKeys();
   m_byLastChar = 0u;
   m_cTypedChar = 0;
   SetActionCount(MAX_ACTIONS);
@@ -65,11 +70,11 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0) {
 // ??1CKeyMgr@@UAE@XZ
 
 // FUNCTION: AOA_2_8_0 0x4BA240
-// ?Restore@CKeyMgr@@QAEXXZ
-void CKeyMgr::Restore() {
-  m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & 1);
-  m_byScrollLock = (unsigned char)(GetKeyState(VK_SCROLL) & 1);
-  m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & 1);
+// ?ReadLockKeys@CKeyMgr@@QAEXXZ
+void CKeyMgr::ReadLockKeys() {
+  m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & KEYSTATE_TOGGLED);
+  m_byScrollLock = (unsigned char)(GetKeyState(VK_SCROLL) & KEYSTATE_TOGGLED);
+  m_byNumLock = (unsigned char)(GetKeyState(VK_NUMLOCK) & KEYSTATE_TOGGLED);
   m_byModifiers = 0u;
   m_cJoyKey.SetMods(0u);
 }
@@ -84,20 +89,20 @@ void CKeyMgr::ReleaseAllKeys() {
   PressCharKeys();
 }
 
-// Near miss, 1 byte: the last test jumps to the other copy of the closing
-// SendKeys call.
 // FUNCTION: AOA_2_8_0 0x4BA380
 // ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState) {
+  bool bInUse = false;  // a button is down or the first hat is off its center
   if (!(m_sJoy == *psState)) {
     m_sJoy = *psState;
     m_cJoyKey.m_uMask = m_sJoy.m_dwButtons;
     for (unsigned int i = 0u; i < JOYHAT_COUNT; i++)
       m_cJoyKey.SetHat(i, m_sJoy.m_abHats[i]);
     UpdateJoyKeys(false);
-    if (m_sJoy.m_dwButtons != 0u || m_sJoy.m_abHats[0]) ShowHeldKeys();
+    bInUse = m_sJoy.m_dwButtons != 0u || m_sJoy.m_abHats[0];
   } else
     UpdateJoyKeys(true);
+  if (bInUse) ShowHeldKeys();
   SendKeys();
 }
 
@@ -113,13 +118,14 @@ void CKeyMgr::UpdateJoyKeys(bool bSame) {
         if (pcKey) m_cUp.AddOnce(pcKey);
     }
   }
-  if (m_cJoyKey.m_uMask || m_cJoyKey.IsHatMapped(-1)) {
+  if (m_cJoyKey.m_uMask || m_cJoyKey.IsHatMapped(JOYHAT_ANY)) {
     for (pcNode = m_acCharKeys[0].GetFirstNode(); pcNode;
          pcNode = pcNode->GetNext()) {
       CKeyInfo* pcKey = pcNode->GetItem();
       if (pcKey->m_sData.cKey == 0 &&
           pcKey->Compare(m_cJoyKey, KEYCMP_MODS | KEYCMP_JOYSTICK)) {
-        if ((((pcKey->m_sData.byFlags >> 1) & bSame) & 1u) ||
+        if ((((pcKey->m_sData.byFlags >> KEYFLAG_REPEATS_SHIFT) & bSame) &
+             1u) ||
             !(pcKey->m_sData.byFlags & KEYFLAG_DOWN))
           if (pcKey) m_cDown.AddOnce(pcKey);
       }
@@ -137,7 +143,8 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
       m_cTypedChar = (char)wParam;
     return;
   }
-  MapVirtualKey(wParam, 2u);
+  MapVirtualKey(wParam, MAP_KEY_TO_CHAR);  // nothing uses the result
+  // the right Ctrl and Alt keys are extended keys
   bool bExtended = ((DWORD)lParam >> KEYDATA_EXTENDED_SHIFT) & 1u;
   if (bExtended)
     m_byModifiers |= KEYMOD_EXTENDED;
@@ -211,13 +218,15 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
         break;
     }
   }
+  // a modifier may change what the joystick's buttons do; other keys are noted
+  // as the last one
   m_cJoyKey.m_sData.byMods = m_byModifiers;
   unsigned int uRepeat = lParam & KEYDATA_REPEAT_MASK;
   switch (byKey) {
     case VK_SHIFT:
     case VK_CONTROL:
     case VK_MENU:
-      if (uRepeat == 1u) UpdateJoyKeys(false);
+      if (uRepeat == FIRST_PRESS) UpdateJoyKeys(false);
       break;
     case VK_CAPITAL:
     case VK_NUMLOCK:
@@ -227,7 +236,8 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam) {
       break;
   }
   m_cJoyKey.SetChar(m_byLastChar);
-  if (m_bKeyDown && uRepeat == 1u && m_byLastChar != VK_RETURN) ShowHeldKeys();
+  if (m_bKeyDown && uRepeat == FIRST_PRESS && m_byLastChar != VK_RETURN)
+    ShowHeldKeys();
 }
 
 // FUNCTION: AOA_2_8_0 0x4BA990
@@ -390,8 +400,8 @@ void CKeyMgr::RemoveKey(CKeyInfo* pcKey) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4BBCA0
-// ?ListJoyKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
-void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable) {
+// ?ListFireGroupKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
+void CKeyMgr::ListFireGroupKeys(CGfxWinTable* pcTable) {
   pcTable->RemoveRows();
   CStr cText((unsigned int)LINE_LEN, true);
   int iRow = 0;
@@ -414,28 +424,30 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable) {
 bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
   unsigned char byKey = 0u;
   unsigned char byMods;
-  unsigned int dwButtons;
+  unsigned int uButtons;
   bool bHats = false;
+  // the given key, or what is pressed right now
   if (pcKey) {
-    dwButtons = pcKey->m_uMask;
+    uButtons = pcKey->m_uMask;
     byMods = pcKey->m_sData.byMods;
-    bHats = pcKey->IsHatMapped(-1) > 0u;
-    if (dwButtons == 0u && !bHats) byKey = pcKey->GetChar();
+    bHats = pcKey->IsHatMapped(JOYHAT_ANY) > 0u;
+    if (uButtons == 0u && !bHats) byKey = pcKey->GetChar();
   } else {
-    dwButtons = m_sJoy.m_dwButtons;
+    uButtons = m_sJoy.m_dwButtons;
     byMods = m_byModifiers;
     for (unsigned int i = 0u; i < JOYHAT_COUNT; i++)
       bHats |= m_sJoy.m_abHats[i] != 0u;
-    if (dwButtons == 0u && !bHats) {
+    if (uButtons == 0u && !bHats) {
       if (m_bKeyDown)
         byKey = m_byLastChar;
       else
         byKey = 0u;
     }
   }
+  // a key that only changes others has no text of its own
   switch (byKey) {
     case 0u:
-      if (dwButtons != 0u || bHats) break;
+      if (uButtons != 0u || bHats) break;
     case VK_SHIFT:
     case VK_CONTROL:
     case VK_MENU:
@@ -443,6 +455,7 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
     case VK_NUMLOCK:
       return false;
   }
+  // the keys that are held with it
   if (byMods & KEYMOD_ALT) *pcText += "Alt + ";
   if (byMods & KEYMOD_SHIFT) *pcText += "Shift + ";
   if ((byMods & KEYMOD_LCTRL) && (byMods & KEYMOD_RCTRL))
@@ -451,6 +464,7 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
     *pcText += "LCtrl + ";
   else if (byMods & KEYMOD_RCTRL)
     *pcText += "RCtrl + ";
+  // the key itself
   if (byKey) {
     if (IsKeyChar(byKey))
       pcText->Format("%s%c", pcText->Str(), byKey);
@@ -470,6 +484,7 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
           *pcText += "LWin";
           break;
         case VK_APPS:
+          // the original's slip: this drops the held keys
           *pcText = "AppMenu";
           break;
         case VK_PRIOR:
@@ -619,12 +634,13 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
       }
     }
   }
-  if (dwButtons) {
+  // the buttons of the joystick
+  if (uButtons) {
     if (byKey && !IsStrEmpty(*pcText)) *pcText += " + ";
     CStr cButton(BUTTON_TEXT_LEN);
     bool bAny = false;
     for (int i = 0; i < JOYBTN_COUNT; i++) {
-      if (dwButtons & (1u << i)) {
+      if (uButtons & (1u << i)) {
         if (bAny) *pcText += " + ";
         cButton.Format("Btn%d", i + 1);
         *pcText += cButton;
@@ -632,8 +648,9 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
       }
     }
   }
+  // and its hats; of each only one direction is written
   if (bHats) {
-    if ((byKey || dwButtons) && !IsStrEmpty(*pcText)) *pcText += " + ";
+    if ((byKey || uButtons) && !IsStrEmpty(*pcText)) *pcText += " + ";
     for (unsigned int i = 0u; i < JOYHAT_COUNT; i++) {
       int iDirs = pcKey ? pcKey->GetHat(i) : m_sJoy.m_abHats[i];
       CStr cHat;
@@ -656,12 +673,11 @@ bool CKeyMgr::KeyToText(CStr* pcText, CKeyInfo* pcKey) {
   return true;
 }
 
+// Turns a text into capitals.
 static inline void MakeUpper(CStr& rcText) {
   if (rcText.m_pcStr != 0) strupr(rcText.m_pcStr);
 }
 
-// NEAR MISS: 1 byte; the exe stores the first i = 0 from eax (uWord), ours from
-// edi (a zero kept there).
 // FUNCTION: AOA_2_8_0 0x4BD190
 // ?TextToKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
@@ -674,11 +690,10 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
   if (cParser.GetWordCount() == 0u) return false;
   g_cLog.Printf("TextToKey: Input[%s]", pcText->Str());
   CStr cWord((unsigned int)NAME_LEN);
-  unsigned int i = 0u;
-  unsigned int uWord = 0u;
-  for (; i < cParser.GetWordCount(); uWord = ++i) {
+  // each word is a key that is held, a key, a button or a hat
+  for (unsigned int i = 0u; i < cParser.GetWordCount(); i++) {
     unsigned char byKey;
-    cParser.GetWord(cWord, uWord);
+    cParser.GetWord(cWord, i);
     MakeUpper(cWord);
     if (cWord.Compare("Alt", false))
       pcKey->m_sData.byMods |= KEYMOD_ALT;
@@ -698,29 +713,33 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
              byKey > 0u)
       pcKey->SetChar(byKey + VK_F1 - 1u);
     else {
+      // digits of the number pad, and its two keys that send an extended code
+      bool bFound = false;
       if (cWord.CompareWild("Num_*", false)) {
         char cKey = cWord.Str()[NUM_KEY_DIGIT_POS];
         byKey = (unsigned char)atoi(cWord.Str() + NUM_KEY_DIGIT_POS);
         if (byKey == 0u) {
           if (cKey == '0') {
             pcKey->SetChar(VK_NUMPAD0);
-            continue;
+            bFound = true;
           }
         } else if (byKey <= LAST_DIGIT) {
           pcKey->SetChar(byKey + VK_NUMPAD0);
-          continue;
+          bFound = true;
         }
-        if (cKey == '/') {
+        if (!bFound && cKey == '/') {
           pcKey->SetChar(VK_DIVIDE);
           pcKey->m_sData.byMods |= KEYMOD_EXTENDED;
-          continue;
+          bFound = true;
         }
-        if (cWord.Compare("Num_Enter", false)) {
+        if (!bFound && cWord.Compare("Num_Enter", false)) {
           pcKey->SetChar(VK_RETURN);
           pcKey->m_sData.byMods |= KEYMOD_EXTENDED;
-          continue;
+          bFound = true;
         }
       }
+      if (bFound) continue;
+      // keys that send an extended code
       if (cWord.Compare("RWin", false)) {
         pcKey->SetChar(VK_RWIN);
         pcKey->m_sData.byMods |= KEYMOD_EXTENDED;
@@ -763,6 +782,7 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
       } else if (cWord.Compare("Delete", false)) {
         pcKey->SetChar(VK_DELETE);
         pcKey->m_sData.byMods |= KEYMOD_EXTENDED;
+        // the other keys
       } else if (cWord.Compare("ESC", false))
         pcKey->SetChar(VK_ESCAPE);
       else if (cWord.Compare("Pause", false))
@@ -805,6 +825,7 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
         pcKey->SetChar(VK_MULTIPLY);
       else if (cWord.Compare("Num_-", false))
         pcKey->SetChar(VK_SUBTRACT);
+      // the "+" behind it was taken as a separator
       else if (cWord.Compare("Num_", false))
         pcKey->SetChar(VK_ADD);
       else if (cWord.Compare("Num_Home", false))
@@ -832,6 +853,7 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
       else if (cWord.Compare("Num_.", false))
         pcKey->SetChar(VK_DECIMAL);
       else {
+        // joystick
         if (cWord.CompareWild("Btn*", false)) {
           byKey = (unsigned char)atoi(cWord.Str() + BTN_NUMBER_POS);
           if (byKey > 0u && byKey <= JOYBTN_COUNT) {
@@ -863,6 +885,7 @@ bool CKeyMgr::TextToKey(CStr* pcText, CKeyInfo* pcKey) {
       }
     }
   }
+  // log what was understood
   cWord.Empty();
   KeyToText(&cWord, pcKey);
   g_cLog.Printf("TextToKey: Output[%s] [%x]", cWord.Str(), pcKey->GetChar());
@@ -936,7 +959,6 @@ CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags) {
 #define KEYMAP_MAGIC 0x58F1D001u
 #define KEYMAP_VERSION 0x58F20002u
 #define KEYMAP_VERSION1 0x58F20001u
-#define KEYLIST_MAGIC 0x58C1D001u
 #define KEYINFO_CHUNK 0x51C50001u
 
 // FUNCTION: AOA_2_8_0 0x4BDE70
@@ -1176,10 +1198,10 @@ void CKeyMgr::UpdateView(CLinkedView<CKeyMgr>* pcGenView, int iWhat,
 
 // FUNCTION: AOA_2_8_0 0x4BF4E0
 // ?IsDown@CKeyMgr@@QAE_NH@Z
-bool CKeyMgr::IsDown(int iKey) {
+bool CKeyMgr::IsDown(int iAction) {
   for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode(); pcNode;
        pcNode = pcNode->GetNext()) {
-    if (pcNode->GetItem()->GetAction() == iKey) return true;
+    if (pcNode->GetItem()->GetAction() == iAction) return true;
   }
   return false;
 }
@@ -1313,7 +1335,7 @@ void CKeyList::Read(CDataStream& rcStream) {
   AOA_ASSERT(m_pcKeyMgr);
   uint32 uMagic;
   rcStream.Read(uMagic);
-  if (uMagic != KEYLIST_MAGIC) {
+  if (uMagic != KEYLIST_ID) {
     g_cLog.Printf("ERROR [KeyMap]: Invalid Data Chunk.");
     return;
   }

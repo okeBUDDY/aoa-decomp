@@ -9,8 +9,8 @@
 
 class CDataStream;
 
-// 64-byte record list stored in the .lgn, one per player id (mostly
-// unrecovered)
+// What the user has chosen for another player: a disposition and a radar mark.
+// The .lgn holds a list of these.
 struct SPlayerMark {
   // zeroes every field (the out-of-line Add 0x47BEC0 runs it on each new
   // element)
@@ -18,16 +18,15 @@ struct SPlayerMark {
     m_iId = 0;
     m_dwDisposition = 0u;
     m_dwBlipType = m_dwDisposition;
-    memset(m_acData, 0, sizeof(m_acData));
+    memset(m_acUnused, 0, sizeof(m_acUnused));
   }
 
   int m_iId;              // +0x00 player id
   DWORD m_dwDisposition;  // +0x04
   DWORD m_dwBlipType;     // +0x08
-  char m_acData[52];      // +0x0C
+  char m_acUnused[52];    // +0x0C
 };
 
-// when to play the sound for a player that comes online
 // The five steps of the brightness (CPlayerLoginInfo::m_fGamma), as the texts
 // of the buttons for it call them
 #define GAMMA_NEG2 0.418f
@@ -35,14 +34,18 @@ struct SPlayerMark {
 #define GAMMA_NORMAL 0.5f
 #define GAMMA_PLUS1 0.532f
 #define GAMMA_PLUS2 0.552f
+
+#define JOY_CURVE_DEFAULT 0.5f
+
+// When to play the sound for a player that comes online
 #define NOTIFY_NEVER 0u
 #define NOTIFY_STATION 1u   // in the station
 #define NOTIFY_SELECTED 2u  // on the server picked in the station's list
 #define NOTIFY_ONLINE 3u    // anywhere
 
-// 8-byte record list stored in the .lgn (contents not recovered yet)
+// When to tell the user that a player came online; also a list in the .lgn.
 struct SNotifySetting {
-  DWORD m_dwId;
+  DWORD m_dwId;      // the player's
   DWORD m_dwNotify;  // NOTIFY_..
 };
 
@@ -190,7 +193,7 @@ class CPlayerLoginInfo {
   int m_iUnusedC;                         // +0x20
   int m_iUnusedD;                         // +0x24
   float GetGamma() const { return m_fGamma; }
-  float m_fGamma;  // +0x28 (0.5 after Reset)
+  float m_fGamma;  // +0x28 GAMMA_NORMAL after Reset
   const CStr& GetNameStr() const { return m_cName; }
   const char* GetName() { return m_cName.Str(); }
   CStr m_cName;                  // +0x2C player name
@@ -207,8 +210,8 @@ class CPlayerLoginInfo {
   unsigned int m_uVersionMajor;  // +0xA8 game version that wrote the file
   unsigned int m_uVersionMinor;  // +0xAC
   unsigned int m_uVersionBuild;  // +0xB0
-  float m_fJoyCurve;        // +0xB4 curve of the joystick (0.5 after Reset)
-  unsigned int m_uReticle;  // +0xB8
+  float m_fJoyCurve;             // +0xB4 curve of the joystick
+  unsigned int m_uReticle;       // +0xB8
   union {
     DWORD m_dwFlags;  // +0xBC
     SLoginFlags m_sFlags;

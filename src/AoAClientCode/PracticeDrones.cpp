@@ -1,13 +1,14 @@
 // Three practice ships (0x4857D0-0x485E07); see PracticeDrones.hpp.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "AoAGame.h"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "AoAGame.h"
-// clang-format on
-#include "PracticeDrones.hpp"
+
 #include "AIScript.hpp"
 #include "AoAScene.h"
 #include "GfxObj.hpp"
+#include "PracticeDrones.hpp"
 
 #define DRONE_VESSEL "eagle"
 #define DRONE_SHIELD 92u  // percent
@@ -33,17 +34,17 @@ CPracticeDrones::~CPracticeDrones() {}
 CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel,
                                     float fX, float fY, float fZ,
                                     DWORD dwShield) {
-  CGameShip* pcShip = g_pcWorld->AllocNewObject(0, -1, 0u);
+  CGameShip* pcShip = g_pcWorld->AllocNewObject(CAOAWorld::OBJECT_SHIP, -1, 0u);
   pcShip->m_dwDeathType = DEATH_DESTROYED;
   pcShip->m_iBlipType = BLIP_DRONE;
   pcShip->m_fMaxShield = (float)dwShield;
   pcShip->SetShieldPercent((float)dwShield);
-  g_pcWorld->SetObjectTeam(pcShip, g_pcWorld->GetSelf()->m_pTeam);
+  g_pcWorld->SetObjectTeam(pcShip, g_pcWorld->GetSelf()->m_pcTeam);
   pcShip->m_iOwnTeamSlot = DISPSLOT_FRIENDLY;
   pcShip->m_iOtherTeamSlot = DISPSLOT_HOSTILE;
   pcShip->m_sState.SetPos(fX, fY, fZ);
   pcShip->m_bUnusedB = false;
-  pcShip->SetAttitudeByTeam(g_pcWorld->GetSelf()->m_pTeam);
+  pcShip->SetAttitudeByTeam(g_pcWorld->GetSelf()->m_pcTeam);
   pcShip->SetName(pcName, SETNAME_TELL_VIEWS);
   g_pcWorld->ChangeObjectVessel(pcShip, pcVessel, "AOAObjects.odb");
   g_pcWorld->UpdateWarnings(1);

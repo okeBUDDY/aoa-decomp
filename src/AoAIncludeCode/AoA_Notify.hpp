@@ -9,7 +9,7 @@
 class CDataStream;
 
 // What the record store keeps of a player, as the comm code fills it before
-// handing it to CAOANotify (0x4A14D0). Its ctor leaves m_bRank alone.
+// handing it to CAOANotify (0x4A14D0). Its ctor leaves m_byRank alone.
 struct SNotifyKey {
   SNotifyKey();                       // 0x4A0590
   bool Read(CDataStream& rcStream);   // 0x4A05B0
@@ -17,13 +17,17 @@ struct SNotifyKey {
   DWORD GetId() const { return m_dwId; }
   bool IsName(const char* pcName) { return m_cName.Compare(pcName, false); }
   void SetId(DWORD dwId) { m_dwId = dwId; }
-  void SetRank(BYTE bRank) { m_bRank = bRank; }
+  void SetRank(BYTE byRank) { m_byRank = byRank; }
 
   DWORD m_dwType;  // +0x00
   DWORD m_dwId;    // +0x04 matched by the lookup at 0x4A11B0
   CStr m_cName;    // +0x08
-  BYTE m_bRank;    // +0x14 the player's squad rank (ESquadRank)
+  BYTE m_byRank;   // +0x14 the player's squad rank (ESquadRank)
 };
+
+// SNotifyRecord::m_iArena, where the player is: the number of an arena, or
+#define ARENA_OFFLINE -1
+#define ARENA_STATION 0
 
 // One station notify entry (a player in the lobby list). Kept in a singly
 // linked list by CAOANotify.
@@ -33,18 +37,18 @@ struct SNotifyRecord : public SNotifyKey  // 0x2C bytes
   // Reset the fields a freshly filled record must not carry over.
   void ClearState() {
     m_bFlagged = 0u;
-    m_pNext = NULL;
-    m_iArena = -1;
+    m_psNext = NULL;
+    m_iArena = ARENA_OFFLINE;
     m_usMinutesOnline = 0u;
     m_iSquad = 0;
   }
 
-  int m_iArena;                      // +0x18 (-1 when empty)
-  int m_iSquad;                      // +0x1C
-  BYTE m_bFlagged;                   // +0x20
+  int m_iArena;     // +0x18 ARENA_OFFLINE, ARENA_STATION or an arena
+  int m_iSquad;     // +0x1C
+  BYTE m_bFlagged;  // +0x20 the server's new list doesn't name it (so far)
   unsigned short m_usMinutesOnline;  // +0x22
-  DWORD m_dwRank;                    // +0x24
-  SNotifyRecord* m_pNext;            // +0x28
+  DWORD m_dwRank;                    // +0x24 as m_byRank; nothing reads it
+  SNotifyRecord* m_psNext;           // +0x28
 };
 
 #include "DataHandler.hpp"
@@ -64,7 +68,9 @@ struct SArenaInfo {
   bool m_bRemoved;          // +0x40 PurgeFlaggedArenas drops these
 };
 
-// What changed about a player, for INotifyListener::AddPlayer; -1: everything
+// What changed about a player, for INotifyListener::AddPlayer.
+#define PLAYERCHANGE_ALL -1
+#define PLAYERCHANGE_NONE 0  // the player is new
 #define PLAYERCHANGE_SQUAD 0x2
 #define PLAYERCHANGE_ARENA 0x4
 #define PLAYERCHANGE_MINUTES 0x8
@@ -148,14 +154,14 @@ class CAOANotify {
 
   // Delete every record in the list.
   void ClearRecords() {
-    while (m_pFirst) {
-      SNotifyRecord* pNext = m_pFirst->m_pNext;
-      delete m_pFirst;
-      m_pFirst = pNext;
+    while (m_psFirst) {
+      SNotifyRecord* pNext = m_psFirst->m_psNext;
+      delete m_psFirst;
+      m_psFirst = pNext;
     }
   }
 
-  SNotifyRecord* m_pFirst;                   // +0x00
+  SNotifyRecord* m_psFirst;                  // +0x00
   CLinkIDList<struct SArenaInfo> m_cArenas;  // +0x04
   CLinkIDNode<struct SArenaInfo, unsigned int>*
       m_pcNextArena;            // +0x14 where NextArena is

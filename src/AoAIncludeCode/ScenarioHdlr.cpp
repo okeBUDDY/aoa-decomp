@@ -6,7 +6,7 @@
 #include "WinTypes.hpp"
 
 #define MISSION_ROOM 0x100000u  // bytes for a mission that is written
-#define MISSION_NAMES_LEN 0x400
+#define MISSION_NAMES_LEN 0x400u
 
 // FUNCTION: AOA_2_8_0 0x4C34C0
 // ??0CScenarioHdlr@@QAE@XZ
@@ -26,7 +26,7 @@ CScenarioHdlr::~CScenarioHdlr() {
 // FUNCTION: AOA_2_8_0 0x4C3510
 // ?Init@CScenarioHdlr@@QAEXPBDK@Z
 void CScenarioHdlr::Init(const char* pcFile, DWORD dwUnused) {
-  m_pcDataHdlr = new CDataHandler(pcFile, 0);
+  m_pcDataHdlr = new CDataHandler(pcFile, false);
   if (!m_pcDataHdlr->m_bOpen) {
     g_cLog.Printf("WARNING CScenarioHdlr::Init [%s] not valid", pcFile);
     SAFE_DELETE(m_pcDataHdlr);
@@ -59,8 +59,8 @@ void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission) {
   if (!m_pcDataHdlr) return;
   CDataStream cStream(MISSION_ROOM);
   pcMission->Write(cStream);
-  m_pcDataHdlr->PutData(pcName, cStream.GetBuffer(), 1, cStream.GetWritten(), 1,
-                        0);
+  m_pcDataHdlr->PutData(pcName, cStream.GetBuffer(), 1, cStream.GetWritten(),
+                        DATA_CIPHER_FILE_KEY, DATA_COMPRESS);
 }
 
 // FUNCTION: AOA_2_8_0 0x4C38D0
@@ -69,7 +69,7 @@ const char* CScenarioHdlr::GetNameList() {
   if (!m_pcNameList) m_pcNameList = new char[MISSION_NAMES_LEN];
   strcpy(m_pcNameList, "Available Missions: ");
   if (m_pcDataHdlr && m_pcDataHdlr->m_bOpen) {
-    for (WORD i = 0u; i < m_pcDataHdlr->m_usEntries; i++) {
+    for (WORD i = 0u; i < m_pcDataHdlr->m_wEntries; i++) {
       SDataEntry sEntry;
       if (m_pcDataHdlr->GetEntryInfo(i, &sEntry)) {
         strcat(m_pcNameList, " \"");

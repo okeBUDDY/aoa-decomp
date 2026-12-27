@@ -58,7 +58,7 @@ class CUserListWin : public CGfxWinBase,
   virtual ~CUserListWin();        // 0x41F160
   virtual bool DrawBackground();  // slot 4 0x41FF40 draws the frame
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x41F910
+                       bool bForce);                 // slot 15 0x41F910
   virtual void ScrollUp();                           // slot 28 0x41FA60
   virtual void ScrollDown();                         // slot 29 0x41FA90
   virtual void ScrollToTop();                        // slot 30 0x41FAC0

@@ -7,6 +7,7 @@
 #define TEXT_ROOM 0x1000u
 #define MASK_BITS 32u  // of a DWORD whose bits stand for those of a pixel
 
+// how many bits a color has, from its mask
 static inline int CountBits(DWORD dwMask) {
   int iBits = 0;
   for (unsigned int i = 0u; i < MASK_BITS; i++)

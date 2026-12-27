@@ -13,9 +13,8 @@
 #define NO_MAX_SIZE 9999999.0f
 #define DEFAULT_QUAD_SIZE 10.0f
 #define MIN_VIEW_DIST 0.001f
-#define MIN_MESH_ANGLE_SIZE 10.0f  // pixels, smaller ones count as points
-#define PYRAMID_CORNERS 5
-#define PYRAMID_TOP 4u  // the last of them
+#define MAX_POINT_SIZE 10.0f  // pixels; up to this it counts as a point
+#define PYRAMID_TOP 4u        // the last of them
 // more than 60 degrees beside the view is not drawn
 #define LEAST_VIEW_COS 0.5f
 
@@ -70,12 +69,15 @@ void CDxQuad::SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax) {
   SetPart(rsMin, rsMax);
 }
 
+// sets the axis that points up
 static inline void SetUp(CMatrix& rcMatrix, const D3DVECTOR& rvUp) {
   rcMatrix.m_vUp = rvUp;
 }
+// sets the axis that points ahead
 static inline void SetDir(CMatrix& rcMatrix, const D3DVECTOR& rvDir) {
   rcMatrix.m_vDir = rvDir;
 }
+// the cross product: a vector at right angles to both
 static inline void SetCross(CVector& rvOut, const D3DVECTOR& rvA,
                             const D3DVECTOR& rvB) {
   rvOut.x = rvA.y * rvB.z - rvA.z * rvB.y;
@@ -103,6 +105,7 @@ static inline void NormalizeRight(CVector& rvAxis) {
   float fLen = (float)(sqrt((rvAxis.GetLengthSq())));
   rvAxis.DivideBy(fLen);
 }
+// makes a vector one long
 static inline void NormalizeDir(CVector& rvAxis) {
   float fLen = rvAxis.GetLenRoot();
   rvAxis.x /= fLen;
@@ -117,6 +120,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   if (pcFrame) PlacePoint(pcFrame, &vPos);
   m_cPlace.PutPos(vPos);
 
+  // not when it is right at the camera
   m_vToQuad.SetDiff(vPos, (const CVector&)psView->m_vPos);
   m_fDist = m_vToQuad.GetLenRoot();
   float fDist = m_fDist;
@@ -127,6 +131,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   m_vToQuad.DivideBy(m_fDist);
   const D3DVECTOR& rvRight = psView->m_cFrame.m_vRight;
 
+  // it stays within its smallest and largest size on the screen
   m_fDrawnWidth = m_sSize.m_fWidth;
   m_fDrawnHeight = m_sSize.m_fHeight;
   float fSize = m_sSize.m_fWidth > m_sSize.m_fHeight ? m_sSize.m_fWidth
@@ -146,7 +151,8 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
     fSize = m_fMaxSize;
   }
 
-  if (!(fSize > MIN_MESH_ANGLE_SIZE && m_bPart)) {
+  // is it in sight?
+  if (!(fSize > MAX_POINT_SIZE && m_bPart)) {
     float fCos =
         m_vToQuad.Dot(psView->m_cFrame.m_vDir.x, psView->m_cFrame.m_vDir.y,
                       psView->m_cFrame.m_vDir.z);
@@ -154,7 +160,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
       m_bVisible = false;
       return false;
     }
-    if (fScreenSize > MIN_MESH_ANGLE_SIZE)
+    if (fScreenSize > MAX_POINT_SIZE)
       fCos = cosf((float)acos(fCos) - asinf(fSize * 0.5f / m_fDist));
     if (fCos != 0.0f && fCos < psView->m_fMinCos) {
       m_bVisible = false;
@@ -162,6 +168,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
     }
   }
 
+  // which way it faces: upright on the screen, turned to the camera, or fixed
   if (m_bUpright) {
     m_vUp.Cross(m_vToQuad, rvRight);
     m_vUp.NormalizeLen();
@@ -178,6 +185,7 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
   if (!m_bTurns) {
     m_cPlace.SetFrame(pcFrame);
   }
+  // it turns around its middle
   if (m_fSpin != 0.0f) {
     m_cPlace.RotateDir(m_fAngle);
     m_fAngle += m_fSpin * (psView->m_dwElapsed / MS_PER_SECOND_F);
@@ -199,6 +207,7 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     return true;
   }
 
+  // from its middle, or from the middle of its lower edge
   float fHalfWidth = m_fDrawnWidth * 0.5f;
   float fHalfHeight = m_fDrawnHeight * 0.5f;
   CVector vRight;
@@ -211,6 +220,7 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
   vRight = (const CVector&)m_cPlace.m_vRight * fHalfWidth;
   vUp = (const CVector&)m_cPlace.m_vUp * fHalfHeight;
 
+  // two triangles
   if (m_eShape == ceRectangle) {
     *pwVertices = RECT_CORNERS;
     *pwIndices = INDICES_PER_RECT;
@@ -241,6 +251,7 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
       *pwIndex++ = (wCorner >> 2) + wCorner % TRIANGLE_CORNERS + wBase +
                    i / INDICES_PER_RECT * RECT_CORNERS;
     }
+    // four triangles that meet in a point in front of the middle
   } else if (m_eShape == cePyramid) {
     *pwVertices = PYRAMID_VERTICES;
     *pwIndices = PYRAMID_INDICES;
@@ -293,7 +304,7 @@ bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,
     *pfUV++ = sMiddle.u;
     *pfUV = sMiddle.v;
     if (pcList->HasDiffuse())
-      pcList->SetColor(wFirstVertex, PYRAMID_CORNERS, m_sColor.GetARGB());
+      pcList->SetColor(wFirstVertex, PYRAMID_VERTICES, m_sColor.GetARGB());
     for (WORD w = 0u; w < RECT_CORNERS; w++) {
       *pwIndex++ = wBase + PYRAMID_TOP;
       *pwIndex++ = wBase + w;

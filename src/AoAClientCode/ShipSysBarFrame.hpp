@@ -8,7 +8,7 @@
 #include "GfxWinBtn.hpp"
 #include "ShipSysBar.hpp"
 
-// The colours of an arrow button
+// The colors of an arrow button
 #define ARROWBTN_BASE 0u  // the longest line
 #define ARROWBTN_EDGE 1u
 #define ARROWBTN_FACE 2u
@@ -30,7 +30,7 @@ class CShipSysArrowBtn : public CGfxWinBtn  // 0x198 bytes
   bool m_bUp;                      // +0x194 points up
 };
 
-// The colours of a text field
+// The colors of a text field
 #define SYSTEXT_GROUND 0u
 #define SYSTEXT_FRAME 1u
 #define SYSTEXT_COLORS 2u
@@ -43,12 +43,12 @@ class CShipSysText : public CGfxTxtWin  // 0x188 bytes
   CShipSysText(const CStr& rcName);
   virtual void Init();            // slot 1 0x42C410
   virtual bool DrawBackground();  // slot 4 0x42C520 draws the border
-  virtual bool ClearDirty();      // slot 5 0x42C830
+  virtual bool DrawContent();     // slot 5 0x42C830
 
   CVarArray<SGfxColor> m_cColors;  // +0x174
 };
 
-// The colours of a row
+// The colors of a row
 #define SYSROW_GROUND 0u
 #define SYSROW_FRAME 1u
 #define SYSROW_LINES 2u  // between the parts
@@ -82,9 +82,9 @@ class CShipSysBarFrame
   CShipSysBarFrame(CShipSystem* pcSystem);  // 0x42C8A0
   virtual ~CShipSysBarFrame();              // 0x42CC10
   virtual bool DrawBackground();  // slot 4 0x42D380 draws the focus frame
-  virtual bool ClearDirty();      // slot 5 0x42D680
+  virtual bool DrawContent();     // slot 5 0x42D680
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x42D7D0
+                       bool bForce);  // slot 15 0x42D7D0
   virtual void OnChildPressed(
       CGfxWinBase* pcChild);  // slot 19 0x42D290 a button was pressed
   virtual void Focus();       // slot 24 0x42D320

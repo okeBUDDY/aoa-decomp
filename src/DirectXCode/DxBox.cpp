@@ -11,7 +11,6 @@
 #define MAX_AXIS 30.0f  // meters
 #define AXIS_ENDS 6u    // a line for each of the three axes
 #define AXIS_SCALE 10.0f
-#define BOX_CORNERS 8
 #define DEFAULT_BOX_COLOR 0xFFFFFFu
 #define LINE_STRIP_LEN 10u  // the box's edges as one line and three pairs
 #define PAIR_INDICES 6u
@@ -22,7 +21,7 @@ CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true) {
   m_cVertices.SetSimpleCopy(true);
   m_cLines.SetSimpleCopy(true);
   m_cPairs.SetSimpleCopy(true);
-  m_iType = 0;
+  m_iUnusedIsSet = 0;
   m_bShowAxes = false;
   m_cAxes.SetupLines(false, false);
   m_cPlace.SetIdentity();
@@ -51,7 +50,7 @@ CDxBox& CDxBox::operator=(const CDxBox& rcOther) {
   CopyList(m_cPairs, rcOther.m_cPairs);
   m_bShowAxes = rcOther.m_bShowAxes;
   m_cAxes = rcOther.m_cAxes;
-  m_iType = rcOther.m_iType;
+  m_iUnusedIsSet = rcOther.m_iUnusedIsSet;
   return *this;
 }
 
@@ -97,41 +96,43 @@ void CDxBox::SetAxes(const CGfxBox* pcBox) {
 // FUNCTION: AOA_2_8_0 0x51DF40
 // ?SetBox@CDxBox@@QAEXPBVCGfxBox@@K@Z
 void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor) {
-  m_iType = 1;
+  m_iUnusedIsSet = 1;
+  // nine edges in one strip, the other three as pairs
   m_cLines.SetSize(LINE_STRIP_LEN);
-  m_cLines[0u] = 5;
-  m_cLines[1u] = 0;
-  m_cLines[2u] = 6;
-  m_cLines[3u] = 3;
-  m_cLines[4u] = 5;
-  m_cLines[5u] = 7;
-  m_cLines[6u] = 1;
-  m_cLines[7u] = 4;
-  m_cLines[8u] = 2;
-  m_cLines[9u] = 7;
+  m_cLines[0u] = BOX_LOW_Y;
+  m_cLines[1u] = BOX_ALL_HIGH;
+  m_cLines[2u] = BOX_LOW_Z;
+  m_cLines[3u] = BOX_HIGH_X;
+  m_cLines[4u] = BOX_LOW_Y;
+  m_cLines[5u] = BOX_HIGH_Z;
+  m_cLines[6u] = BOX_ALL_LOW;
+  m_cLines[7u] = BOX_HIGH_Y;
+  m_cLines[8u] = BOX_LOW_X;
+  m_cLines[9u] = BOX_HIGH_Z;
   m_cPairs.SetSize(PAIR_INDICES);
-  m_cPairs[0u] = 0;
-  m_cPairs[1u] = 2;
-  m_cPairs[2u] = 6;
-  m_cPairs[3u] = 4;
-  m_cPairs[4u] = 3;
-  m_cPairs[5u] = 1;
+  m_cPairs[0u] = BOX_ALL_HIGH;
+  m_cPairs[1u] = BOX_LOW_X;
+  m_cPairs[2u] = BOX_LOW_Z;
+  m_cPairs[3u] = BOX_HIGH_Y;
+  m_cPairs[4u] = BOX_HIGH_X;
+  m_cPairs[5u] = BOX_ALL_LOW;
 
+  // a corner is an end of the box with one coordinate of the other end
   D3DVECTOR avCorners[BOX_CORNERS];
-  avCorners[0] = pcBox->m_vMax;
-  avCorners[1] = pcBox->m_vMin;
-  avCorners[2] = pcBox->m_vMax;
-  avCorners[2].x = pcBox->m_vMin.x;
-  avCorners[5] = pcBox->m_vMax;
-  avCorners[5].y = pcBox->m_vMin.y;
-  avCorners[6] = pcBox->m_vMax;
-  avCorners[6].z = pcBox->m_vMin.z;
-  avCorners[3] = pcBox->m_vMin;
-  avCorners[3].x = pcBox->m_vMax.x;
-  avCorners[4] = pcBox->m_vMin;
-  avCorners[4].y = pcBox->m_vMax.y;
-  avCorners[7] = pcBox->m_vMin;
-  avCorners[7].z = pcBox->m_vMax.z;
+  avCorners[BOX_ALL_HIGH] = pcBox->m_vMax;
+  avCorners[BOX_ALL_LOW] = pcBox->m_vMin;
+  avCorners[BOX_LOW_X] = pcBox->m_vMax;
+  avCorners[BOX_LOW_X].x = pcBox->m_vMin.x;
+  avCorners[BOX_LOW_Y] = pcBox->m_vMax;
+  avCorners[BOX_LOW_Y].y = pcBox->m_vMin.y;
+  avCorners[BOX_LOW_Z] = pcBox->m_vMax;
+  avCorners[BOX_LOW_Z].z = pcBox->m_vMin.z;
+  avCorners[BOX_HIGH_X] = pcBox->m_vMin;
+  avCorners[BOX_HIGH_X].x = pcBox->m_vMax.x;
+  avCorners[BOX_HIGH_Y] = pcBox->m_vMin;
+  avCorners[BOX_HIGH_Y].y = pcBox->m_vMax.y;
+  avCorners[BOX_HIGH_Z] = pcBox->m_vMin;
+  avCorners[BOX_HIGH_Z].z = pcBox->m_vMax.z;
 
   m_cVertices.SetSize(BOX_CORNERS);
   for (unsigned int i = 0u; i < BOX_CORNERS; i++) {

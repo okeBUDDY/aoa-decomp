@@ -29,9 +29,9 @@ class CGameInfoDisp : public CGfxWinBase,
   virtual ~CGameInfoDisp();  // slot 0 0x411040 (0x410F20 deleting)
 
   virtual bool DrawBackground();  // slot 4 0x411730
-  virtual bool ClearDirty();      // slot 5 0x411940
+  virtual bool DrawContent();     // slot 5 0x411940
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);            // slot 15 0x411550
+                       bool bForce);             // slot 15 0x411550
   virtual void ScrollUp();                       // slot 28 0x448020 (folded)
   virtual void ScrollDown();                     // slot 29 0x412870
   virtual void ScrollToTop();                    // slot 30 0x4128A0

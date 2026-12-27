@@ -18,6 +18,7 @@ def ordinals(path):
     return out
 
 if __name__ == '__main__':
+    if len(sys.argv) < 2: sys.exit(__doc__)
     m = ordinals(sys.argv[1])
     if len(sys.argv) > 2:
         for o in sys.argv[2:]:

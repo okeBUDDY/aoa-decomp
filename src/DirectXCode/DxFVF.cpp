@@ -1,24 +1,24 @@
 #line 2 "D:\\dv\\aoa\\Src\\DirectXCode\\DxFVF.cpp"
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// the headers below need these first
+#include "Dx7Api.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "Dx7Api.hpp"
-// clang-format on
+
 #include "DxFVF.hpp"
 #include "GfxBox.hpp"
 
 #define LISTS_STEP 128u  // how the lists grow
 #define NO_VERTEX 0xFFFFu
+// The original adds this to a place that is counted in floats, so only stage 0
+// comes out right; no caller uses another.
 #define TEX_COORD_BYTES (2 * sizeof(float))
-#define THICK_LINE_CORNERS 8u  // a strip of six triangles
-#define THICK_LINE_INDICES 18
-#define THICK_LINE_COLOR 0xB42D4D81u
-#define CENTER_PART (1.0f / 3.0f)
+#define FRAME_INDICES 18  // six triangles
+#define NEW_GRID_COLOR 0xB42D4D81u
 
 // GLOBAL: AOA_2_8_0 0x60781C
-DWORD g_dwFrameStatA = 0u;  // triangles drawn this frame
+DWORD g_dwFrameTriangles = 0u;  // triangles drawn this frame
 // GLOBAL: AOA_2_8_0 0x607820
-DWORD g_dwFrameStatB = 0u;  // vertices
+DWORD g_dwFrameVertices = 0u;  // vertices
 
 // FUNCTION: AOA_2_8_0 0x52A5F0
 // ??0CGfxList@@QAE@XZ
@@ -378,8 +378,8 @@ WORD CGfxList::AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor,
 }
 
 // FUNCTION: AOA_2_8_0 0x52B410
-// ?Enable@CGfxList@@QAEG_N@Z
-WORD CGfxList::Enable(bool bKeep) {
+// ?AddRect@CGfxList@@QAEG_N@Z
+WORD CGfxList::AddRect(bool bKeep) {
 #line 649
   AOA_ASSERT(m_uStride);
   if (!bKeep) {
@@ -401,8 +401,8 @@ WORD CGfxList::Enable(bool bKeep) {
 // FUNCTION: AOA_2_8_0 0x52B4F0
 // ?AddFrame@CGfxList@@QAEG_N@Z
 WORD CGfxList::AddFrame(bool bKeep) {
-  WORD wFirst = AddVertices(THICK_LINE_CORNERS, bKeep);
-  WORD* pwIndex = AddIndices(THICK_LINE_INDICES, bKeep);
+  WORD wFirst = AddVertices(FRAME_CORNERS, bKeep);
+  WORD* pwIndex = AddIndices(FRAME_INDICES, bKeep);
   *pwIndex++ = wFirst;
   *pwIndex++ = wFirst + 1u;
   *pwIndex++ = wFirst + 2u;
@@ -433,7 +433,9 @@ void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
   unsigned int uSkip = m_uStride - 1u;
   float* pfPos = (float*)&m_cDataArray[m_uStride * iVertex];
   float* pfZ = pfPos + 2;
-  for (int i = 0; i < THICK_LINE_INDICES; i++) {
+  // a mistake of the original: it counts the indices, not the corners, and
+  // writes behind the frame
+  for (int i = 0; i < FRAME_INDICES; i++) {
     *pfZ++ = fZ;
     *pfZ = fRhw;
     pfZ += uSkip;
@@ -467,7 +469,7 @@ void CGfxList::SetFramePosition(int iVertex, const SRect* prc, float fBevel,
   *pfPos = fBottom;
 }
 
-// a rectangle of rcSegments quads around rvCenter, wound so that the
+// a rectangle of cSegments quads around rvCenter, wound so that the
 // diagonals make a star
 // FUNCTION: AOA_2_8_0 0x52B740
 // ?AddGrid@CGfxList@@QAEGABVCVector@@00ABUSFVFUV@@ABUSDxTexSize@@@Z
@@ -482,9 +484,10 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   CVarArray<DWORD>& rcData = m_cDataArray;
   WORD wFirst = rcData.Add(m_uStride * iVertices, NULL);
   int iFirst = wFirst / (int)m_uStride;
-  DWORD dwColor = THICK_LINE_COLOR;
+  DWORD dwColor = NEW_GRID_COLOR;
   SetColor(iFirst, iVertices, dwColor);
 
+  // the upper left corner, and the steps to the next vertex
   SFVFUV sPart = rsSize;
   sPart.u = (sPart.u * 0.5f);
   sPart.v = sPart.v * 0.5f;
@@ -494,6 +497,7 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
   CVector vStepX = rvRight * sPart.u;
   CVector vStepY = -rvUp * sPart.v;
 
+  // the vertices, row by row
   unsigned int uColumns = cSegments.lx + 1;
   int uStride = m_uStride;
   DWORD* pdwRow = &rcData[iFirst * uStride];
@@ -514,6 +518,8 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight,
     }
   }
 
+  // two triangles for each square; the way they are cut changes in the middle,
+  // so that the grid is the same in all four quarters
   int iColumns = cSegments.lx + 1;
   const int& riRows = cSegments.ly + 1;
   int iBands = riRows - 1;
@@ -759,13 +765,13 @@ void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags) {
     hr = piDevice->DrawIndexedPrimitive(
         m_ePrimType, m_uFlags, m_cDataArray.m_pacList, iVertices,
         m_cIndices.m_pacList, m_cIndices.m_uCount, dwFlags);
-    g_dwFrameStatA += m_cIndices.GetCount() / TRIANGLE_CORNERS;
+    g_dwFrameTriangles += m_cIndices.GetCount() / TRIANGLE_CORNERS;
   } else {
     hr = piDevice->DrawPrimitive(m_ePrimType, m_uFlags, m_cDataArray.m_pacList,
                                  iVertices, dwFlags);
-    g_dwFrameStatA += iVertices / TRIANGLE_CORNERS;
+    g_dwFrameTriangles += iVertices / TRIANGLE_CORNERS;
   }
-  g_dwFrameStatB += iVertices;
+  g_dwFrameVertices += iVertices;
   if (hr != D3D_OK)
 #line 1304
     DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
@@ -786,13 +792,13 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices,
     hr = piDevice->DrawIndexedPrimitive(
         m_ePrimType, m_uFlags, m_cDataArray.m_pacList, iVertices,
         m_cIndices.m_pacList, iIndices, dwFlags);
-    g_dwFrameStatA += iIndices / TRIANGLE_CORNERS;
+    g_dwFrameTriangles += iIndices / TRIANGLE_CORNERS;
   } else {
     hr = piDevice->DrawPrimitive(m_ePrimType, m_uFlags, m_cDataArray.m_pacList,
                                  iVertices, dwFlags);
-    g_dwFrameStatA += iVertices / TRIANGLE_CORNERS;
+    g_dwFrameTriangles += iVertices / TRIANGLE_CORNERS;
   }
-  g_dwFrameStatB += iVertices;
+  g_dwFrameVertices += iVertices;
   if (hr != D3D_OK)
 #line 1345
     DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);

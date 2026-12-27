@@ -18,7 +18,7 @@
 // the lines of an object that Touches tests: three edges of its box and the way
 // of its middle until the next frame
 #define TOUCH_LINES 4
-#define TOUCH_WAY 3
+#define TOUCH_MIDDLE_LINE 3
 
 // Three axes without a position.
 class CMatrix3 {
@@ -142,6 +142,7 @@ inline int FindMeshState(CMeshStates& rcStates, DWORD dwType) {
     if (rcStates.m_pacList[i].m_dwType == dwType) return i;
   return -1;
 }
+// changes a state of a list, or adds it if the list has none of the kind
 inline void SetMeshState(CMeshStates& rcStates, DWORD dwType, DWORD dwValue) {
   for (unsigned int i = 0u; i < rcStates.m_uCount; i++)
     if (rcStates.m_pacList[i].m_dwType == dwType) {

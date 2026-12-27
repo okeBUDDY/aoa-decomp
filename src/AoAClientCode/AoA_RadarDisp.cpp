@@ -66,19 +66,19 @@
 #define BTN_LAMP_UP 6        // the lamp in a button, from its bottom
 #define RANGE_FAR_SIGN_UP 5  // the sign in the button, likewise
 
-bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bRedraw) {
-  if (m_pcImgFrame && m_pcImgFrame->m_bLocked) {
+bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bForce) {
+  if (m_pcImgFrame && m_pcImgFrame->m_bAllocated) {
     iWidth = m_pcImgFrame->m_dwSurfWidth;
     iHeight = m_pcImgFrame->m_dwSurfHeight;
   }
-  return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
 // FUNCTION: AOA_2_8_0 0x4145C0
 // ??0CRadarDisplay@@QAE@XZ
 CRadarDisplay::CRadarDisplay() {
   m_pcImgFrame = NULL;
-  m_pcArena = NULL;
+  m_pcTargets = NULL;
   SetFont(RADAR_FONT);
   GetFont()->SetBold(true);
   SetSizable(false, false);
@@ -148,10 +148,10 @@ void CRadarDisplay::UpdateBtns() {
 bool CRadarDisplay::DrawBackground() {
   CDxSurface* pcImage = m_pcImgFrame;
   if (pcImage) {
-    pcImage->m_bOpaque = false;
+    pcImage->m_bTransparent = false;
     POINT pt = {0, 0};
     pcImage->Blit(m_pcSurface, &pt, NULL);
-    pcImage->m_bOpaque = true;
+    pcImage->m_bTransparent = true;
   } else
     m_pcSurface->FillArea(0);
   m_pcSurface->Fill(&m_rcBtns, 0);
@@ -159,8 +159,8 @@ bool CRadarDisplay::DrawBackground() {
 }
 
 // FUNCTION: AOA_2_8_0 0x414B30
-// ?ClearDirty@CRadarDisplay@@UAE_NXZ
-bool CRadarDisplay::ClearDirty() {
+// ?DrawContent@CRadarDisplay@@UAE_NXZ
+bool CRadarDisplay::DrawContent() {
   if (!m_bDirty) return true;
   DrawShips();
   m_bDirty = true;
@@ -169,12 +169,12 @@ bool CRadarDisplay::ClearDirty() {
 
 // FUNCTION: AOA_2_8_0 0x414B50
 // ?SetSize@CRadarDisplay@@UAE_NHH_N@Z
-bool CRadarDisplay::SetSize(int iWidth, int iHeight, bool bRedraw) {
-  if (m_pcImgFrame && m_pcImgFrame->m_bLocked) {
+bool CRadarDisplay::SetSize(int iWidth, int iHeight, bool bForce) {
+  if (m_pcImgFrame && m_pcImgFrame->m_bAllocated) {
     iWidth = m_pcImgFrame->m_dwSurfWidth;
     iHeight = m_pcImgFrame->m_dwSurfHeight;
   }
-  return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
 // FUNCTION: AOA_2_8_0 0x414BA0
@@ -190,7 +190,8 @@ void CRadarDisplay::SetGfxEngine(void* pcGfxEngine) {
   }
   CStr cName("rdr1_24.tga");
   CDx7Api* pcEngine = (CDx7Api*)pcGfxEngine;
-  DWORD dwId = pcEngine->GetImageMgr()->LoadPicture(cName.m_pcStr, 0, 1, 0);
+  DWORD dwId =
+      pcEngine->GetImageMgr()->LoadPicture(cName.m_pcStr, false, true, false);
   CDxSurface* pcImage = pcEngine->GetImageMgr()->GetSurface(dwId, NULL);
   m_pcImgFrame = pcImage;
   SetSize(pcImage->GetSurfWidth(), pcImage->GetSurfHeight(), true);
@@ -211,8 +212,8 @@ void CRadarDisplay::SetGfxEngine(void* pcGfxEngine) {
   m_iSideRadius = (m_rcSide.GetWidth() >> 1) - RADAR_SIDE_MARGIN;
   m_iRingWidth = (m_rcFront.GetWidth() >> 1) - RADAR_FRONT_RING_START;
   for (unsigned int i = 0u; i < m_apcBtns.GetCount(); i++) {
-    m_apcBtns[i]->SetScreenPos(i * RADAR_BTN_STEP + m_rcBtns.left, m_rcBtns.top,
-                               true);
+    m_apcBtns[i]->SetWinPos(i * RADAR_BTN_STEP + m_rcBtns.left, m_rcBtns.top,
+                            true);
     m_apcBtns[i]->Show();
   }
 }
@@ -243,20 +244,21 @@ void CRadarDisplay::DrawShips() {
 
   DWORD dwCount = g_pcScene->m_dwSlotCount;
   SSceneSlot* pasSlots = g_pcScene->m_pacSlots;
-  if (!m_pcArena) return;
+  if (!m_pcTargets) return;
   CGameShip* pcTarget = NULL;
   int iTarget = -1;
   for (WORD i = 0u; i < (WORD)dwCount; i++) {
-    CGameShip* pcObject = pasSlots[i].m_pShip;
+    CGameShip* pcObject = pasSlots[i].m_pcShip;
 #line 232
     AOA_ASSERT(pcObject);
     int iDisposition = pcObject->m_iDisposition;
     DWORD dwNetId = pcObject->m_dwNetId;
-    if (m_pcArena->m_pdwWindowTarget[(BYTE)m_pcArena->m_cWindow] == dwNetId) {
+    if (m_pcTargets->m_pdwWindowTarget[(BYTE)m_pcTargets->m_cWindow] ==
+        dwNetId) {
       pcTarget = pcObject;
       iTarget = i;
     } else {
-      m_pcArena->HasShip(dwNetId);
+      m_pcTargets->HasShip(dwNetId);
       g_cDispMgr.DrawMark(pcObject->m_iBlipType, iDisposition, m_pcSurface,
                           pasSlots[i].m_wX, pasSlots[i].m_wY);
     }
@@ -415,10 +417,10 @@ CRangeDisplay::~CRangeDisplay() { SAFE_DELETE(m_pcImgFrame); }
 bool CRangeDisplay::DrawBackground() {
   CDxSurface* pcImage = m_pcImgFrame;
   if (pcImage) {
-    pcImage->m_bOpaque = false;
+    pcImage->m_bTransparent = false;
     POINT pt = {0, 0};
     pcImage->Blit(m_pcSurface, &pt, NULL);
-    pcImage->m_bOpaque = true;
+    pcImage->m_bTransparent = true;
   } else
     m_pcSurface->FillArea(0);
   m_dwGround = m_pcImgFrame->GetPixel(m_rcBar.left + RANGE_GROUND_POINT,
@@ -427,8 +429,8 @@ bool CRangeDisplay::DrawBackground() {
 }
 
 // FUNCTION: AOA_2_8_0 0x415C80
-// ?ClearDirty@CRangeDisplay@@UAE_NXZ
-bool CRangeDisplay::ClearDirty() {
+// ?DrawContent@CRangeDisplay@@UAE_NXZ
+bool CRangeDisplay::DrawContent() {
   if (!m_bDirty) return true;
   m_pcSurface->Fill(&m_rcBar, m_dwGround);
   m_pcSurface->DrawHLine(m_rcBar.left, m_iFarPos, m_rcBar.GetWidth(),
@@ -445,14 +447,14 @@ bool CRangeDisplay::ClearDirty() {
       POINT pt;
       pt.x = m_rcWin.left - RANGE_TEXT_GAP;
       pt.y = m_rcWin.top + m_iFarPos - RANGE_FAR_TEXT_UP;
-      g_pcGfx->m_pTextMgr->PlaceNumber(
+      g_pcGfx->m_pcTextMgr->PlaceNumber(
           0, m_dwText, m_iFar, m_cColors[ceFarFill].m_sColor.GetARGB(),
           TEXT_SIZE_UNUSED, &pt, false, DXTEXT_RIGHT);
     } else if (m_apcBtns[ceNear]->m_bDown) {
       POINT pt;
       pt.x = m_rcWin.left - RANGE_TEXT_GAP;
       pt.y = m_rcWin.top + m_iNearPos - RANGE_NEAR_TEXT_UP;
-      g_pcGfx->m_pTextMgr->PlaceNumber(
+      g_pcGfx->m_pcTextMgr->PlaceNumber(
           0, m_dwText, m_iNear, m_cColors[ceNearFill].m_sColor.GetARGB(),
           TEXT_SIZE_UNUSED, &pt, false, DXTEXT_RIGHT);
     }
@@ -509,9 +511,9 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine) {
   pcBtn->SetLimitsY(m_rcBtns.top, m_rcBtns.bottom - RANGE_BTN_HEIGHT);
   pcBtn->SetOffset(0,
                    m_apcBtns[ceFar]->m_rcWin.GetHeight() - RANGE_FAR_BTN_TIP);
-  pcBtn->SetScreenPos(m_rcBtns.left,
-                      m_rcBtns.top + GetRangePos(m_iFar, m_rcBtns.GetHeight()),
-                      true);
+  pcBtn->SetWinPos(m_rcBtns.left,
+                   m_rcBtns.top + GetRangePos(m_iFar, m_rcBtns.GetHeight()),
+                   true);
   pcBtn->AddListener(this, this);
   pcBtn->SetListener(this);
   pcBtn->SetTakesMouse(true);
@@ -523,9 +525,9 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine) {
   pcBtn = m_apcBtns[ceNear];
   pcBtn->SetLimitsY(m_rcBtns.top + RANGE_BTN_HEIGHT, m_rcBtns.bottom);
   pcBtn->SetOffset(0, RANGE_NEAR_BTN_TIP);
-  pcBtn->SetScreenPos(m_rcBtns.left,
-                      m_rcBtns.top + GetRangePos(m_iNear, m_rcBtns.GetHeight()),
-                      true);
+  pcBtn->SetWinPos(m_rcBtns.left,
+                   m_rcBtns.top + GetRangePos(m_iNear, m_rcBtns.GetHeight()),
+                   true);
   pcBtn->AddListener(this, this);
   pcBtn->SetListener(this);
   pcBtn->SetDrag(false, true);
@@ -535,7 +537,7 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine) {
   pcBtn->Show();
   m_iNearPos = pcBtn->m_rcWin.GetTop() + pcBtn->m_iOffY;
 
-  CDxTextMgr* pcTextMgr = ((CDx7Api*)pcGfxEngine)->m_pTextMgr;
+  CDxTextMgr* pcTextMgr = ((CDx7Api*)pcGfxEngine)->m_pcTextMgr;
   m_dwText =
       pcTextMgr->CreateText(RANGE_WIDEST_TEXT, DXFONT_SMALLEST, false, 0);
   OnChildMoved(NULL, 0, 0);
@@ -547,13 +549,13 @@ void CRangeDisplay::SetRange(int iNear, int iFar) {
   m_iNear = iNear;
   m_iFar = iFar;
   CGfxWinBtn* pcBtn = m_apcBtns[ceFar];
-  pcBtn->SetScreenPos(m_rcBtns.left,
-                      m_rcBtns.top + GetRangePos(iFar, m_rcBtns.GetHeight()),
-                      false);
+  pcBtn->SetWinPos(m_rcBtns.left,
+                   m_rcBtns.top + GetRangePos(iFar, m_rcBtns.GetHeight()),
+                   false);
   pcBtn = m_apcBtns[ceNear];
-  pcBtn->SetScreenPos(m_rcBtns.left,
-                      m_rcBtns.top + GetRangePos(iNear, m_rcBtns.GetHeight()),
-                      false);
+  pcBtn->SetWinPos(m_rcBtns.left,
+                   m_rcBtns.top + GetRangePos(iNear, m_rcBtns.GetHeight()),
+                   false);
 }
 
 // FUNCTION: AOA_2_8_0 0x416550
@@ -571,11 +573,11 @@ void CRangeDisplay::DrawShips() {
   m_adwCounts.Fill(0u);
   int iHalf = (m_rcBar.GetWidth() | 2) >> 1;
   int iHeight = m_rcBar.bottom - m_rcBar.top;
-  int iSelfs = g_pcWorld->m_ucMaxPlayers;
+  int iPlayers = g_pcWorld->m_ucMaxPlayers;
   int iMid = (m_rcBar.GetWidth() >> 1) + m_rcBar.left;
   int i;
   int iRange;
-  for (i = 1; i < iSelfs; i++) {
+  for (i = 1; i < iPlayers; i++) {
     CGameShip* pcShip = &g_pcWorld->m_acSelf[i];
     if (!pcShip->m_bActive) continue;
     int iDisposition = pcShip->m_iDisposition;
@@ -707,14 +709,14 @@ void CRangeDisplay::OnChildMoved(CGfxWinBase* pcChild, int, int) {
   if (dwTag == m_apcBtns[ceFar]->GetTag()) {
     m_iFarPos = m_apcBtns[ceFar]->m_rcWin.top + m_apcBtns[ceFar]->m_iOffY;
     if (m_iFarPos + RANGE_BTNS_GAP > m_iNearPos) {
-      m_apcBtns[ceNear]->MoveTo(0, m_iFarPos - m_iNearPos + RANGE_BTNS_GAP,
+      m_apcBtns[ceNear]->MoveBy(0, m_iFarPos - m_iNearPos + RANGE_BTNS_GAP,
                                 true);
       m_iNearPos = m_apcBtns[ceNear]->m_rcWin.top + m_apcBtns[ceNear]->m_iOffY;
     }
   } else if (dwTag == m_apcBtns[ceNear]->GetTag()) {
     m_iNearPos = m_apcBtns[ceNear]->m_rcWin.top + m_apcBtns[ceNear]->m_iOffY;
     if (m_iNearPos - RANGE_BTNS_GAP < m_iFarPos) {
-      m_apcBtns[ceFar]->MoveTo(0, m_iNearPos - m_iFarPos - RANGE_BTNS_GAP,
+      m_apcBtns[ceFar]->MoveBy(0, m_iNearPos - m_iFarPos - RANGE_BTNS_GAP,
                                true);
       m_iFarPos = m_apcBtns[ceFar]->m_rcWin.top + m_apcBtns[ceFar]->m_iOffY;
     }

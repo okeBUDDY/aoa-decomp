@@ -1,13 +1,14 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCNameSearch.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCNameSearch.cpp: the name search dialog the
 // Outerchange bank page opens.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "OCNameSearch.hpp"
+
 #include <windowsx.h>
 #include "AoAGame.h"
+#include "OCNameSearch.hpp"
 
 #define IDC_OC_NAME 0x473
 #define IDC_OC_SEARCH 0x443
@@ -42,7 +43,7 @@ void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iUnused) {
 // FUNCTION: AOA_2_8_0 0x4752D0
 // ?OnSquadsFound@COCNameSearch@@UAEXXZ
 void COCNameSearch::OnSquadsFound() {
-  CVarArray<SSquadListEntry> cList = g_pcWorld->GetSquadMgr()->GetSquadList();
+  CVarArray<SSquadListEntry> cList = g_pcWorld->GetSquadMgr()->GetFoundSquads();
   ShowResults(cList);
 }
 
@@ -62,7 +63,8 @@ void COCNameSearch::OnSearch() {
 // FUNCTION: AOA_2_8_0 0x475470
 // ?OnPlayersFound@COCNameSearch@@UAEXXZ
 void COCNameSearch::OnPlayersFound() {
-  CVarArray<SSquadListEntry> cList = g_pcWorld->GetSquadMgr()->GetPlayerList();
+  CVarArray<SSquadListEntry> cList =
+      g_pcWorld->GetSquadMgr()->GetFoundPlayers();
   ShowResults(cList);
 }
 
@@ -86,7 +88,7 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList) {
     sItem.mask = LVIF_TEXT | LVIF_PARAM;
     sItem.iItem = 0;
     sItem.iSubItem = 0;
-    sItem.lParam = -1;
+    sItem.lParam = NO_MATCHES_ID;
     sItem.pszText = "No Matches";
     ListView_InsertItem(m_hResultsListWnd, &sItem);
     ListView_SetItem(m_hResultsListWnd, &sItem);
@@ -129,9 +131,9 @@ BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (wParam == SC_CLOSE) EndDialog(hWnd, 1);
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDCLOSE && wNotify == 0u) {
+      if (wId == IDCLOSE && wNotify == BN_CLICKED) {
         if (s_pNameSearch != NULL) CloseWindow(hWnd);
-      } else if (wId == IDC_OC_SEARCH && wNotify == 0u) {
+      } else if (wId == IDC_OC_SEARCH && wNotify == BN_CLICKED) {
         if (s_pNameSearch != NULL) s_pNameSearch->OnSearch();
       }
       return FALSE;

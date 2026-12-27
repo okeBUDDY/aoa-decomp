@@ -32,9 +32,9 @@ class CWeaponGroupDisp : public CGfxWinBase,
  public:
   CWeaponGroupDisp();             // 0x420870
   virtual bool DrawBackground();  // slot 4 0x421A50 draws the frame
-  virtual bool ClearDirty();      // slot 5 0x4221A0
+  virtual bool DrawContent();     // slot 5 0x4221A0
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x421880
+                       bool bForce);                 // slot 15 0x421880
   virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x421060
   virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x4215E0
 
@@ -99,7 +99,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
       CShipSystemManager* pcSystems = GetSystems();
       for (int i = 0; i < m_iGuns; i++) {
         CGunSystemData* pcGun = GetGun(pcSystems, i);
-        SetGunOn(i, pcGun && pcGun->HasGun(iGroup));
+        SetGunOn(i, pcGun && pcGun->IsInGroup(iGroup));
       }
     }
   }
@@ -109,7 +109,7 @@ class CWeaponGroupDisp : public CGfxWinBase,
       CShipSystemManager* pcSystems = GetSystems();
       for (int i = 0; i < m_iGuns; i++) {
         CGunSystemData* pcGun = GetGun(pcSystems, i);
-        if (pcGun && pcGun->HasGun(iGroup))
+        if (pcGun && pcGun->IsInGroup(iGroup))
           m_cBtns[i].Press();
         else
           m_cBtns[i].Release();

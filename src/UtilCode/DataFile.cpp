@@ -2,13 +2,14 @@
 // clang-format off: tools/check.py reads the row whole
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 // clang-format on
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include <windows.h>
-// clang-format on
-#include "DataFile.hpp"
+
 #include <stdio.h>
 #include <string.h>
 #include "Compress.hpp"
+#include "DataFile.hpp"
 
 #define CRC_BLOCK_SIZE 256000u
 #define MODE_TEXT_LEN 3u
@@ -29,7 +30,7 @@ CDataFile::CDataFile() {
   m_bLoaded = false;
   m_dwError = 0u;
   m_uSize = 0u;
-  m_pFile = NULL;
+  m_pfFile = NULL;
   m_iMode = FILE_READ;
   m_cLine.Reserve(LINE_LEN);
 }
@@ -40,7 +41,7 @@ CDataFile::CDataFile(const char* pcPath, int iMode) {
   m_bLoaded = false;
   m_dwError = 0u;
   m_uSize = 0u;
-  m_pFile = NULL;
+  m_pfFile = NULL;
   m_iMode = FILE_READ;
   m_cLine.Reserve(LINE_LEN);
   if (pcPath) {
@@ -67,13 +68,13 @@ int CDataFile::Open(const char* pcPath, int iMode) {
   else if (iMode & FILE_WRITE)
     cMode = "w";
   if (iMode & FILE_BINARY) cMode += "b";
-  m_pFile = fopen(pcPath, cMode.Str());
-  if (m_pFile == NULL) {
+  m_pfFile = fopen(pcPath, cMode.Str());
+  if (m_pfFile == NULL) {
     m_dwError |= DATAFILE_NOT_OPENED;
     return DATAFILE_NOT_OPENED;
   }
   Rewind();
-  m_uSize = FileLength(m_pFile);
+  m_uSize = FileLength(m_pfFile);
   m_bLoaded = true;
   return DATAFILE_OK;
 }
@@ -83,7 +84,7 @@ int CDataFile::Load(const char* pcPath, int iMode) {
   int iResult = Open(pcPath, iMode);
   if (iResult != DATAFILE_OK) return iResult;
   unsigned int uSize = m_uSize;
-  m_cData.ReadFile(m_pFile, uSize);
+  m_cData.ReadFile(m_pfFile, uSize);
   Rewind();
   return DATAFILE_OK;
 }
@@ -91,31 +92,31 @@ int CDataFile::Load(const char* pcPath, int iMode) {
 // FUNCTION: AOA_2_8_0 0x56A890
 void CDataFile::Write(const char* pcData, int iSize) {
   if (IsBinary()) {
-    if (fwrite(pcData, 1u, iSize, m_pFile) != iSize)
+    if (fwrite(pcData, 1u, iSize, m_pfFile) != iSize)
       m_dwError = DATAFILE_NOT_WRITTEN;
   } else
-    fprintf(m_pFile, pcData);
+    fprintf(m_pfFile, pcData);
 }
 
 // FUNCTION: AOA_2_8_0 0x56A8E0
 void CDataFile::Close() {
-  if (m_pFile) {
-    fclose(m_pFile);
-    m_pFile = NULL;
+  if (m_pfFile) {
+    fclose(m_pfFile);
+    m_pfFile = NULL;
     m_bLoaded = false;
   }
 }
 
 // FUNCTION: AOA_2_8_0 0x56A900
 WORD CDataFile::GetCrc() {
-  if (m_pFile == NULL) return 0u;
+  if (m_pfFile == NULL) return 0u;
   BYTE* pbBuf = new BYTE[CRC_BLOCK_SIZE];
   if (pbBuf == NULL) return 0u;
   WORD wCrc = 0u;
   Rewind();
   unsigned int uRead;
   do {
-    uRead = fread(pbBuf, 1u, CRC_BLOCK_SIZE, m_pFile);
+    uRead = fread(pbBuf, 1u, CRC_BLOCK_SIZE, m_pfFile);
     wCrc = CalcCrc16(pbBuf, uRead, wCrc);
   } while (uRead >= CRC_BLOCK_SIZE);
   delete[] pbBuf;

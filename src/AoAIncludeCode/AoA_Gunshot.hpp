@@ -14,15 +14,15 @@
 
 class CGameShip;
 
-// A ship a shot may hit, with its score for the shot.
+// A ship a shot may hit, and the radius of the shot towards it.
 struct SGunshotTarget {
   SGunshotTarget() {
     m_pcShip = NULL;
-    m_fScore = 0;
+    m_fHitRadius = 0;
   }
 
   CGameShip* m_pcShip;  // +0x00
-  float m_fScore;       // +0x04
+  float m_fHitRadius;   // +0x04
 };
 
 // One shot in flight, 0xB8 bytes.
@@ -60,8 +60,8 @@ class CGunshotItem {
   DWORD m_dwSystemId;  // +0x68 the gun, passed to the hit logs
   DWORD m_dwCaliber;   // +0x6C from the gun (CGunSystemData::GetCaliber)
   DWORD m_dwMuzzleSpeed;        // +0x70 the gun's speed
-  unsigned short m_usDamage;    // +0x74 0 once the shot is spent
-  float m_fDamageScale;         // +0x78
+  unsigned short m_usCracking;  // +0x74 0 once the shot is spent
+  float m_fDeharm;              // +0x78
   float m_fTravel;              // +0x7C distance since the last hit test
   float m_fSpeed;               // +0x80 units per second
   bool m_bProcess;              // +0x84 hit-test this frame
@@ -119,8 +119,8 @@ class CGunshot : public CGameView {
                                   bool bSelf);  // 0x490D50 a new ship
   void AddTarget(CGameShip* pcShip);            // 0x491340
   // A new shot from pcGun on pcShooter, with every ship in reach as a target.
-  void Add(CGameShip* pcShooter, CGunSystemData* pcGun);       // 0x491520
-  float TargetScore(CGunshotItem* pcShot, CGameShip* pcShip);  // 0x491000
+  void Add(CGameShip* pcShooter, CGunSystemData* pcGun);        // 0x491520
+  float GetHitRadius(CGunshotItem* pcShot, CGameShip* pcShip);  // 0x491000
   void AddTarget(CGunshotItem*& pcShot, CGameShip* pcShip);
   bool InReach(CGunshotItem* pcShot, CGameShip* pcShip);  // 0x491110
   void Advance(DWORD dwTime);                             // 0x4913F0
@@ -132,11 +132,11 @@ class CGunshot : public CGameView {
   // Shakes a ship that was hit, unless it is far off or exempt.
   void ShakeShip(CGameShip* pcShip);  // 0x492470
   // Applies a hit by pcShooter on pcTarget.
-  void DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage,
-             float fScale);  // 0x4924C0
+  void DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fCracking,
+             float fDeharm);  // 0x4924C0
   // Adds to the local player's score for a hit on a worthwhile target.
   void DoFromSelfTrivia(class CPlayer* pcSelf, CGameShip* pcTarget,
-                        float fDamage, float fScale);  // 0x4925C0
+                        float fCracking, float fDeharm);  // 0x4925C0
 
   CLinkIDList<CGunshotItem> m_cShots;  // +0x10
   CGunshotNotify* m_pcNotify;          // +0x20

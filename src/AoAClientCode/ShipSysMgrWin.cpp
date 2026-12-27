@@ -1,6 +1,6 @@
 // AoAClientCode\ShipSysMgrWin.cpp: the window with a row for every ship
 // system.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "StdAfx.h"
 // clang-format on
 #include "ShipSysMgrWin.hpp"
@@ -12,32 +12,32 @@
 #define ORDER_BTN_HEIGHT 9
 #define ORDER_BTN_RIGHT 32
 #define ORDER_BTN_TOP 15
-#define SIDE_BORDER 1
+#define SYSWIN_SIDE_BORDER 1
 #define BOTTOM_BORDER 2
 #define BOTTOM_SPACE 5
 #define POWER_BAR_MARGIN 5
 #define POWER_BAR_HEIGHT 14
 #define TITLE_LEFT 36
-#define TITLE_WIDTH 123
+#define SYSWIN_TITLE_WIDTH 123
 #define TITLE_INDENT 10
 #define TITLE_TOP 4
 #define TITLE_FONT "Tahoma", 12, 7
 
 // how far the scales go: over the highest value
-#define START_RANGE 100.0f
+#define SYSWIN_START_RANGE 100.0f
 #define CAPACITY_SPACE 20.0f
 #define POWER_SPACE 5.0f
 #define RANGE_SPACE 10.0f
 
-#define GROUND_COLOR 0x0A, 0x0A, 0x0A
-#define FRAME_COLOR 0x38, 0x35, 0x29
-#define LIGHT_COLOR 0x43, 0x4D, 0x5C
-#define TITLE_COLOR 0x98, 0x90, 0x6F
-#define UNUSED_COLOR 0xB4, 0xB4, 0x0B
+#define SYSWIN_GROUND_COLOR 0x0A, 0x0A, 0x0A
+#define SYSWIN_FRAME_COLOR 0x38, 0x35, 0x29
+#define SYSWIN_LIGHT_COLOR 0x43, 0x4D, 0x5C
+#define SYSWIN_TITLE_COLOR 0x98, 0x90, 0x6F
+#define SYSWIN_UNUSED_COLOR 0xB4, 0xB4, 0x0B
 #define BTN_ARROW_COLOR 0xA8, 0x93, 0x7E
 #define BTN_ARROW_EDGE_COLOR 0x7D, 0x6D, 0x5E
 #define BTN_ARROW_OFF_COLOR 0x35, 0x35, 0x35
-#define BTN_FACE_COLOR 0x47, 0x3E, 0x35
+#define SYSWIN_BTN_FACE_COLOR 0x47, 0x3E, 0x35
 #define BTN_RIM_COLOR 0x2E, 0x28, 0x22
 #define BTN_LIGHT_COLOR 0x51, 0x47, 0x3D
 #define BTN_PINS_COLOR 0x3F, 0x37, 0x2F
@@ -59,7 +59,7 @@ void CShipSysOrderBtn::Init() {
   m_cColors[ORDERBTN_ARROW].SetRGB(BTN_ARROW_COLOR);
   m_cColors[ORDERBTN_ARROW_EDGE].SetRGB(BTN_ARROW_EDGE_COLOR);
   m_cColors[ORDERBTN_ARROW_OFF].SetRGB(BTN_ARROW_OFF_COLOR);
-  m_cColors[ORDERBTN_FACE].SetRGB(BTN_FACE_COLOR);
+  m_cColors[ORDERBTN_FACE].SetRGB(SYSWIN_BTN_FACE_COLOR);
   m_cColors[ORDERBTN_RIM].SetRGB(BTN_RIM_COLOR);
   m_cColors[ORDERBTN_LIGHT].SetRGB(BTN_LIGHT_COLOR);
   m_cColors[ORDERBTN_PINS].SetRGB(BTN_PINS_COLOR);
@@ -227,21 +227,21 @@ void CShipSysOrderBtn::DrawUp() {
 // ??0CShipSysMgrWin@@QAE@XZ
 CShipSysMgrWin::CShipSysMgrWin() {
   m_pcObject = NULL;
-  SetBorder(SIDE_BORDER, ceTitleHeight, SIDE_BORDER, BOTTOM_BORDER,
-            &SGfxColor(0u, 0u, 0u));
+  SetBorder(SYSWIN_SIDE_BORDER, ceTitleHeight, SYSWIN_SIDE_BORDER,
+            BOTTOM_BORDER, &SGfxColor(0u, 0u, 0u));
   m_fMin = 0.0f;
-  m_fMax = START_RANGE;
+  m_fMax = SYSWIN_START_RANGE;
   m_pcPowerBar = NULL;
   m_pcSystems = NULL;
   ClearBackColor();
   m_bRedrawOnFocus = false;
   m_pcTitleFont = new CGdiFont;
   m_cColors.Set(SYSWIN_COLORS, NULL);
-  m_cColors[SYSWIN_GROUND].SetRGB(GROUND_COLOR);
-  m_cColors[SYSWIN_FRAME].SetRGB(FRAME_COLOR);
-  m_cColors[SYSWIN_LIGHT].SetRGB(LIGHT_COLOR);
-  m_cColors[SYSWIN_TEXT].SetRGB(TITLE_COLOR);
-  m_cColors[SYSWIN_UNUSED].SetRGB(UNUSED_COLOR);
+  m_cColors[SYSWIN_GROUND].SetRGB(SYSWIN_GROUND_COLOR);
+  m_cColors[SYSWIN_FRAME].SetRGB(SYSWIN_FRAME_COLOR);
+  m_cColors[SYSWIN_LIGHT].SetRGB(SYSWIN_LIGHT_COLOR);
+  m_cColors[SYSWIN_TEXT].SetRGB(SYSWIN_TITLE_COLOR);
+  m_cColors[SYSWIN_UNUSED].SetRGB(SYSWIN_UNUSED_COLOR);
   m_pcOrderBtn = NULL;
   m_pcCurList = &m_cFrames;
 }
@@ -329,13 +329,13 @@ int CShipSysMgrWin::GetNeededHeight() {
 
 // FUNCTION: AOA_2_8_0 0x42F830
 // ?SetSize@CShipSysMgrWin@@UAE_NHH_N@Z
-bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bForce) {
   int iMore = 0;
   if ((unsigned int)iWidth < ceMinWidth) iMore = ceMinWidth - iWidth;
-  if (!CGfxWinBase::SetSize(iWidth + iMore, iHeight, bRedraw)) return false;
+  if (!CGfxWinBase::SetSize(iWidth + iMore, iHeight, bForce)) return false;
   int iBottom = m_rcClient.GetHeight();
   if (m_pcPowerBar) {
-    m_pcPowerBar->SetScreenPos(POWER_BAR_MARGIN, 0, true);
+    m_pcPowerBar->SetWinPos(POWER_BAR_MARGIN, 0, true);
     m_pcPowerBar->SetSize(iWidth - 2 * POWER_BAR_MARGIN, POWER_BAR_HEIGHT,
                           true);
   }
@@ -346,7 +346,7 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
 #line 384
     AOA_ASSERT(pcBar);
     pcBar->SetSize(m_rcClient.GetWidth(), ceRowHeight - 1, true);
-    pcBar->SetScreenPos(0, iY, true);
+    pcBar->SetWinPos(0, iY, true);
     int iNext = iY + ceRowHeight;
     if (iNext > iBottom)
       pcBar->Hide();
@@ -355,7 +355,7 @@ bool CShipSysMgrWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
     iY = iNext;
   }
   if (m_pcOrderBtn)
-    m_pcOrderBtn->SetScreenPos(
+    m_pcOrderBtn->SetWinPos(
         m_rcClient.right - m_rcClient.left - ORDER_BTN_RIGHT, ORDER_BTN_TOP,
         true);
   return true;
@@ -383,7 +383,7 @@ void CShipSysMgrWin::Layout() {
     CShipSysBarFrame* pcBar = pcNode->m_pcItem;
 #line 432
     AOA_ASSERT(pcBar);
-    pcBar->SetScreenPos(0, iY, true);
+    pcBar->SetWinPos(0, iY, true);
     int iNext = iY + ceRowHeight;
     if (iNext > iBottom)
       pcBar->Hide();
@@ -412,9 +412,9 @@ bool CShipSysMgrWin::DrawBackground() {
   m_pcSurface->DrawHLineRGBA(m_rcFrame.left + 2, m_rcFrame.bottom, iWidth - 4,
                              m_cColors[SYSWIN_FRAME].GetARGB());
   // the title's box
-  m_pcSurface->DrawHLineRGBA(iX + 2, 0, TITLE_WIDTH - 3,
+  m_pcSurface->DrawHLineRGBA(iX + 2, 0, SYSWIN_TITLE_WIDTH - 3,
                              m_cColors[SYSWIN_FRAME].GetARGB());
-  m_pcSurface->DrawHLineRGBA(iX + 5, 2, TITLE_WIDTH - 9,
+  m_pcSurface->DrawHLineRGBA(iX + 5, 2, SYSWIN_TITLE_WIDTH - 9,
                              m_cColors[SYSWIN_LIGHT].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX + 3, 3, 3, m_cColors[SYSWIN_LIGHT].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX + 3, 4, 2, m_cColors[SYSWIN_LIGHT].GetARGB());
@@ -433,7 +433,7 @@ bool CShipSysMgrWin::DrawBackground() {
   TextOut(hDC, iX + TITLE_INDENT, TITLE_TOP - tm.tmInternalLeading,
           m_cText.Str(), m_cText.GetLength());
   m_pcSurface->ReleaseDC(hDC);
-  iX += TITLE_WIDTH;
+  iX += SYSWIN_TITLE_WIDTH;
   m_pcSurface->DrawHLineRGBA(iX - 3, 1, 3, m_cColors[SYSWIN_FRAME].GetARGB());
   m_pcSurface->DrawHLineRGBA(iX - 4, 4, -5, m_cColors[SYSWIN_LIGHT].GetARGB());
   m_pcSurface->DrawVLineRGBA(iX - 3, 4, 2, m_cColors[SYSWIN_LIGHT].GetARGB());
@@ -462,7 +462,7 @@ void CShipSysMgrWin::LinkToObject(CGameShip* pcObject) {
   CPtrDNode<CShipSystem>* pcNode = pcSystems->m_cSystems.m_pcFirstNode;
   if (!pcNode) return;
   m_pcPowerBar = new CSysPowerBar;
-  CShipSystem* pcData = pcSystems->GetNthUntyped(0);
+  CShipSystem* pcData = pcSystems->GetNthPowerPlant(0);
   if (pcData) {
     m_pcPowerBar->SetLinker(pcData, 0u);
     m_fMax = pcData->GetCapacity() + CAPACITY_SPACE;
@@ -548,8 +548,9 @@ void CShipSysMgrWin::SetMouseHdlr(CGameWndMgr* pcMouseHdlr) {
 void CShipSysMgrWin::CheckBar(CShipSysBarFrame* pcBar) {
   // the original's check is the wrong way round
   if (pcBar) {
+#line 641
     g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", "pcBar",
-                  __FILE__, 642);
+                  __FILE__, __LINE__);
     _exit(2);
   }
 }

@@ -1,11 +1,12 @@
 // CTorpedoAI (0x568560-0x568896). No assert names the file; the name follows
 // Missile_AI.cpp.
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "LogFile.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AoA_SceneObj.hpp"
 #include "GfxItemBase.hpp"
 #include "MissileSystemData.hpp"
@@ -76,7 +77,7 @@ void CTorpedoAI::DoTick() {
   if (!pcShip || !pcShip->m_bActive) return;
   CMissileSystemData* pcSystem =
       (CMissileSystemData*)pcShip->m_pcSceneObj->Get(ceSystemMissile);
-  if (!pcSystem || pcSystem->m_iKind != TUNED_KIND_TORPEDO) {
+  if (!pcSystem || pcSystem->m_iKind != MISSILEKIND_TORPEDO) {
     g_cLog.Printf(
         "WARNING: CTorpedoAI::DoTick() system not attached to object.");
     return;

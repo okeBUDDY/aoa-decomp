@@ -29,14 +29,14 @@
 #define LIMIT_FAR_COLOR 0x54u, 0x54u, 0x54u
 #define LIMIT_NOTCHES_COLOR 0x22u, 0x1Bu, 0x04u
 
-// A marker on a bar, drawn in a few colours.
+// A marker on a bar, drawn in a few colors.
 // VTABLE: AOA_2_8_0 0x594B54
 class CBarDivider : public CGfxWinBase  // 0x140 bytes
 {
  public:
-  CBarDivider();              // 0x42A4B0
-  virtual ~CBarDivider();     // 0x42A580
-  virtual bool ClearDirty();  // slot 5 0x4EA110
+  CBarDivider();               // 0x42A4B0
+  virtual ~CBarDivider();      // 0x42A580
+  virtual bool DrawContent();  // slot 5 0x4EA110
 
   int GetX() const { return m_rcWin.left + m_iOffX; }
   // keeps the marker between two places
@@ -56,7 +56,7 @@ class CBarDivider : public CGfxWinBase  // 0x140 bytes
 #define BAR_MARK_WIDTH 5u
 #define BAR_MARK_MAX_X 1000  // until the bar's size is known
 
-// The colours of the markers: a line with thicker ends
+// The colors of the markers: a line with thicker ends
 #define BARMARK_LINE 0u
 #define BARMARK_ENDS 1u
 #define BARMARK_DIM_LINE 2u  // for the power that is only wanted
@@ -83,7 +83,7 @@ class CBarDividerPower : public CBarDivider {
     m_cColors[BARMARK_DIM_ENDS].SetRGB(POWER_DIM_ENDS_COLOR);
     m_cColors[BARMARK_UNUSED].SetRGB(BARMARK_UNUSED_COLOR);
   }
-  virtual bool ClearDirty();  // 0x42A5F0
+  virtual bool DrawContent();  // 0x42A5F0
 };
 // VTABLE: AOA_2_8_0 0x5949BC
 class CBarDividerWant : public CBarDivider {
@@ -96,7 +96,7 @@ class CBarDividerWant : public CBarDivider {
     m_cColors[BARMARK_DIM_ENDS].SetRGB(WANT_DIM_ENDS_COLOR);
     m_cColors[BARMARK_UNUSED].SetRGB(BARMARK_UNUSED_COLOR);
   }
-  virtual bool ClearDirty();  // 0x42A790
+  virtual bool DrawContent();  // 0x42A790
 };
 // VTABLE: AOA_2_8_0 0x594ACC
 class CBarDividerLevel : public CBarDivider {
@@ -106,7 +106,7 @@ class CBarDividerLevel : public CBarDivider {
     m_cColors[LEVELMARK_LINE].SetRGB(LEVEL_LINE_COLOR);
     m_cColors[LEVELMARK_UNUSED].SetRGB(LEVEL_EDGE_COLOR);
   }
-  virtual bool ClearDirty();  // 0x42A930
+  virtual bool DrawContent();  // 0x42A930
 };
 // VTABLE: AOA_2_8_0 0x594934
 class CBarDividerMin : public CBarDivider {
@@ -118,7 +118,7 @@ class CBarDividerMin : public CBarDivider {
     m_cColors[LIMITMARK_NOTCHES].SetRGB(LIMIT_NOTCHES_COLOR);
     SetOffset(BAR_MARK_WIDTH / 2u, 0);
   }
-  virtual bool ClearDirty();  // 0x42A9C0
+  virtual bool DrawContent();  // 0x42A9C0
 };
 // VTABLE: AOA_2_8_0 0x5948AC
 class CBarDividerMax : public CBarDivider {
@@ -129,12 +129,12 @@ class CBarDividerMax : public CBarDivider {
     m_cColors[LIMITMARK_FAR].SetRGB(LIMIT_FAR_COLOR);
     m_cColors[LIMITMARK_NOTCHES].SetRGB(LIMIT_NOTCHES_COLOR);
   }
-  virtual bool ClearDirty();  // 0x42AB20
+  virtual bool DrawContent();  // 0x42AB20
 };
 
 typedef CPtrDataList<CBarDivider> CBarDividerList;
 
-// The colours of a bar
+// The colors of a bar
 #define SYSBAR_GROUND 0u
 #define SYSBAR_FRAME 1u
 // the .._UNUSED ones are set, but nothing uses them
@@ -169,9 +169,9 @@ class CShipSysBar
   CShipSysBar(const CStr& rcName, CShipSystem* pcSystem);  // 0x4285F0
   virtual ~CShipSysBar();                                  // 0x428980
   virtual bool DrawBackground();  // slot 4 0x4295B0 draws the ground
-  virtual bool ClearDirty();      // slot 5 0x4298F0 draws the bar
+  virtual bool DrawContent();     // slot 5 0x4298F0 draws the bar
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);  // slot 15 0x42A1A0
+                       bool bForce);  // slot 15 0x42A1A0
   virtual void OnChildMoved(CGfxWinBase* pcChild, int iX,
                             int iY);  // slot 17 0x42A2A0 a marker was dragged
   virtual void InitDividers();        // slot 34 0x428B10
@@ -192,10 +192,6 @@ class CShipSysBar
       return 0.0f;
     }
     return (float)iPos / m_rcClient.GetRange() * (m_fMax - m_fMin) + m_fMin;
-  }
-  void SetLimits(float fMin, float fMax) {
-    m_fMin = fMin;
-    m_fMax = fMax;
   }
   int ToPos(float fValue) {
     return (int)(m_rcClient.GetRange() *

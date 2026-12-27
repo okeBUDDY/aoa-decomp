@@ -22,6 +22,10 @@ class CLoginUI {
 
 // Message handler shared with the account dialogs (AoA_Input_Proc.cpp?).
 // Returns -1 for messages it does not handle, 2 to close the dialog.
+// What LoginDlgProc returns to the dialog
+#define LOGINPROC_GO_ON -1     // the dialog goes on, and MFC gets the message
+#define LOGINPROC_CONNECTED 2  // closes it
+
 LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam,
                               LPARAM lParam);
 

@@ -1,8 +1,9 @@
 // 2D edit box, 0x513C20 to 0x5141D0. The list functions of WinDropList.cpp end
-// at 0x513C1F in the exe, so this is a file of its own; its name is a
-// clang-format off: the headers below need these first
+// at 0x513C1F in the exe, so this is a file of its own; its name is ours.
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "GameWndMgr.hpp"
 #include "KeyMgr.hpp"
@@ -16,10 +17,10 @@ CWinTextBox::CWinTextBox() : CGfxWin(NULL), m_cTextNotify(true) {
   m_bReadOnly = false;
   m_uCursor = 0u;
   SetCanActivate(true);
-  m_bDragX = 0u;
-  m_bDragY = 0u;
-  m_bSizeX = 0u;
-  m_bSizeY = 0u;
+  m_bDragX = false;
+  m_bDragY = false;
+  m_bSizeX = false;
+  m_bSizeY = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x513CE0

@@ -16,7 +16,8 @@ class CTurnMath {
  public:
   CTurnMath();  // 0x4C49D0 (folded)
 
-  // The turn rate, in radians, about the axis whose right angle is pvSide.
+  // The turn rate, in degrees a second, that brings pvAhead round to pvDir;
+  // above 0 turns it to pvSide. fRate is the present one.
   float GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead,
                     const D3DVECTOR* pvSide, float fRate, float fAccel,
                     float fMaxRate);  // 0x4E0E80
@@ -49,39 +50,40 @@ class CAutoPilot {
   void SetActive(bool bOn, CGameShip* pcShip);  // 0x4E3FD0
   void SetPos(float fX, float fY, float fZ);    // 0x4E4050 fly to a point
   bool HasArrived(float fRange);                // 0x4E4100
-  void Steer(CGfxObj* pcGfx, float fAccel, CGfxObj* pcTargetGfx);  // 0x4E4140
-  void Update(CGameShip* pcShip);                                  // 0x4E4BB0
+  void Steer(CGfxObj* pcGfxObj, float fAccel,
+             CGfxObj* pcTargetGfxObj);  // 0x4E4140
+  void Update(CGameShip* pcShip);       // 0x4E4BB0
 
-  CGameShip* m_pTarget;         // +0x00
-  float m_fRange;               // +0x04
-  bool m_bFromEdge;             // +0x08
-  float m_fDist;                // +0x0C
-  float m_fClosing;             // +0x10
-  float m_fEta;                 // +0x14
-  float m_fStopTime;            // +0x18
+  CGameShip* m_pcTarget;        // +0x00
+  float m_fRange;               // +0x04 how near it wants to get
+  bool m_bFromEdge;             // +0x08 m_fRange is between the hulls
+  float m_fDist;                // +0x0C to the goal
+  float m_fClosing;             // +0x10 speed at which m_fDist shrinks
+  float m_fEta;                 // +0x14 s until it is there
+  float m_fStopTime;            // +0x18 s to come to a stop
   bool m_bClosing;              // +0x1C
   bool m_bAccelerate;           // +0x1D
-  bool m_bMatch;                // +0x1E
-  CVector m_vWay;               // +0x20
+  bool m_bMatch;                // +0x1E take on m_vMatch
+  CVector m_vWay;               // +0x20 to the goal, one long
   float m_fWantSpeed;           // +0x2C
   CVector m_vDir;               // +0x30 to turn to
   bool m_bBrake;                // +0x3C
   CVector m_vOffset;            // +0x40
-  bool m_bMeet;                 // +0x4C
-  CVector m_vGoal;              // +0x50
+  bool m_bMeet;                 // +0x4C fly to where the target will be
+  CVector m_vGoal;              // +0x50 the point, without a target
   float m_fTargetSize;          // +0x5C
-  bool m_bOn;                   // +0x60 on
-  float m_fDistLeft;            // +0x64
+  bool m_bOn;                   // +0x60
+  float m_fDistLeft;            // +0x64 until m_fRange is reached
   CVector m_vMatch;             // +0x68 velocity to match
   DWORD m_dwTime;               // +0x74 when m_vVelocity was taken
   CVector m_vVelocity;          // +0x78 the pilot's own
-  CVarArray<CVector> m_cGoals;  // +0x84
-  int m_iGoal;                  // +0x98
+  CVarArray<CVector> m_cGoals;  // +0x84 points to fly to in turn
+  int m_iGoal;                  // +0x98 in m_cGoals
   float m_fLastTargetSpeed;     // +0x9C
   CTurnMath m_cTurn;            // +0xA0
   CGfxTxtWin* m_pcWindow;       // +0xA4 shows what the pilot works out
   unsigned int m_uFirstRow;     // +0xA8 of m_pcWindow
-  float m_fSpeed;               // +0xAC
+  float m_fSpeed;               // +0xAC the most it may fly
 };
 
 #endif

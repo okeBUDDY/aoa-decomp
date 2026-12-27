@@ -1,9 +1,10 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\WinBase.cpp"
 // 2D window base (original: D:\dv\aoa\src\GfxCode\WinBase.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "AoAAssert.hpp"
 #include "DataStream.hpp"
 #include "GameWndMgr.hpp"
@@ -27,31 +28,31 @@ extern CTimer* g_pcTime;  // 0x5E350C
 // ??0CGfxWin@@QAE@PBD@Z
 CGfxWin::CGfxWin(const char* pcName) {
   m_uUnused = 0u;
-  m_bVisible = 0u;
-  m_bCanFocus = 1u;
-  m_bCanActivate = 0u;
-  m_bUnusedA = 0u;
-  m_bCanHover = 0u;
-  m_bFocused = 0u;
-  m_bActive = 0u;
-  m_bUnusedB = 0u;
-  m_bDragX = 1u;
-  m_bDragY = 1u;
-  m_bSizeX = 1u;
-  m_bSizeY = 1u;
-  m_bUnusedC = 0u;
-  m_bRedrawOnActivate = 0u;
-  m_bAutoHide = 0u;
-  m_bLimitX = 0u;
-  m_bLimitY = 0u;
-  m_bResized = 0u;
-  m_bUnusedD = 0u;
-  m_bDirty = 0u;
-  m_bHover = 0u;
-  m_bGrabCursor = 1u;
-  m_bHoverAlone = 1u;
-  m_bUnusedE = 1u;
-  m_bLoadSize = 1u;
+  m_bVisible = false;
+  m_bCanFocus = true;
+  m_bCanActivate = false;
+  m_bUnusedA = false;
+  m_bCanHover = false;
+  m_bFocused = false;
+  m_bActive = false;
+  m_bUnusedB = false;
+  m_bDragX = true;
+  m_bDragY = true;
+  m_bSizeX = true;
+  m_bSizeY = true;
+  m_bUnusedC = false;
+  m_bRedrawOnActivate = false;
+  m_bAutoHide = false;
+  m_bLimitX = false;
+  m_bLimitY = false;
+  m_bResized = false;
+  m_bUnusedD = false;
+  m_bDirty = false;
+  m_bHover = false;
+  m_bGrabCursor = true;
+  m_bHoverAlone = true;
+  m_bUnusedE = true;
+  m_bLoadSize = true;
   if (pcName) m_sRef.m_cName = pcName;
   m_sRef.m_dwTag = 0u;
   m_sRef.m_iId = 0;
@@ -148,11 +149,11 @@ void CGfxWin::OnRestore() { m_pcChildMgr->Restore(); }
 
 // FUNCTION: AOA_2_8_0 0x511420
 // ?Update@CGfxWin@@UAEXXZ
-void CGfxWin::Update() { m_pcChildMgr->Draw(); }
+void CGfxWin::Update() { m_pcChildMgr->Update(); }
 
 // FUNCTION: AOA_2_8_0 0x511430
 // ?Draw@CGfxWin@@UAEXXZ
-void CGfxWin::Draw() { m_pcChildMgr->DrawOverlays(); }
+void CGfxWin::Draw() { m_pcChildMgr->Draw(); }
 
 // FUNCTION: AOA_2_8_0 0x511440
 // ?MoveTo@CGfxWin@@QAE_NHH@Z
@@ -221,8 +222,8 @@ bool CGfxWin::SetSize(int iWidth, int iHeight) {
     m_sWindow.SetSize(iWidth, iHeight);
     CalcClient();
     m_sScreen.SetSize(iWidth, iHeight);
-    m_bResized = 1u;
-    m_bDirty = 1u;
+    m_bResized = true;
+    m_bDirty = true;
     OnChanged(false, true);
     for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinSized(&m_sRef, &m_sWindow, &m_sScreen);
@@ -250,8 +251,8 @@ void CGfxWin::SetLimits(bool bX, bool bY, const SRect* psLimits) {
 void CGfxWin::SetMargins(int iLeft, int iTop, int iRight, int iBottom) {
   m_sMargins.Set(iLeft, iTop, iRight, iBottom);
   CalcInner();
-  m_bResized = 1u;
-  m_bDirty = 1u;
+  m_bResized = true;
+  m_bDirty = true;
   for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
     m_cNotify[i]->OnWinMargins(&m_sRef, &m_sMargins);
 }
@@ -307,7 +308,7 @@ void CGfxWin::SetAutoHide(bool bOn, int iShowFor) {
 // FUNCTION: AOA_2_8_0 0x511C70
 // ?Tick@CGfxWin@@QAEXK@Z
 void CGfxWin::Tick(unsigned long dwNow) {
-  m_pcChildMgr->Update(dwNow);
+  m_pcChildMgr->Tick(dwNow);
   if (m_bAutoHide && m_dwShownAt != 0u)
     if (dwNow > m_dwShownAt + m_dwShowFor) Show(false);
 }
@@ -321,7 +322,7 @@ void CGfxWin::ToggleShow() { Show(!m_bVisible); }
 void CGfxWin::Show(bool bShow) {
   if (m_bVisible != bShow) {
     m_bVisible = bShow;
-    m_bDirty = 1u;
+    m_bDirty = true;
     if (bShow) {
       if (g_pcTime) m_dwShownAt = g_pcTime->m_dwNow;
     } else {
@@ -357,7 +358,7 @@ void CGfxWin::Focus(bool bOn) {
 void CGfxWin::Activate(bool bOn) {
   if (m_bCanActivate && m_bActive != bOn) {
     m_bActive = bOn;
-    if (m_bRedrawOnActivate) m_bDirty = 1u;
+    if (m_bRedrawOnActivate) m_bDirty = true;
     for (unsigned int i = 0u; i < m_cNotify.GetCount(); i++)
       m_cNotify[i]->OnWinActivate(&m_sRef, m_bActive);
   }
@@ -472,6 +473,8 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {
     return 0;
   }
   bool bInside = pcMouse->IsOver(&m_sScreen);
+  // is the mouse over it now? Of some windows only one at a time can be under
+  // it
   if (m_bCanHover) {
     if (bDragged || bInside) {
       if (!m_bHover) {
@@ -485,9 +488,11 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {
       SetHover(false);
   }
   if (m_bCanFocus) {
+    // the windows inside come first
     CGfxWin* pcHit = m_pcChildMgr->OnMouse(pcMouse);
     if (pcHit) return pcHit;
     if (pcMouse->m_bChanged || pcMouse->m_sButtons.m_bLeft == 1u) {
+      // a click brings it to the front and begins to drag it
       if (!bDragged) {
         if (!bInside || !pcMouse->m_bChanged) return 0;
         if (!m_bFocused && m_bCanFocus) Focus(true);
@@ -499,6 +504,7 @@ CGfxWin* CGfxWin::OnMouse(CGameWndMgr* pcMouse) {
         }
       }
       if (pcMouse->m_sButtons.m_bLeft == 1u) {
+        // move it as far as the mouse has moved
         Drag(pcMouse->GetMoveX(), pcMouse->GetMoveY());
         if (m_bGrabCursor)
           pcMouse->SetCenter(m_sGrab.x + m_sScreen.left,

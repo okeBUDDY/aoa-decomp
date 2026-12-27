@@ -69,6 +69,7 @@ static inline float Interpolate(float fX, float fX1, float fY1, float fX2,
   return ((fY2 - fY1) * fX - (fX1 * fY2 - fX2 * fY1)) / (fX2 - fX1);
 }
 
+// a number without its sign
 static inline float Abs(float f) { return f > 0.0f ? f : -f; }
 
 // FUNCTION: AOA_2_8_0 0x531700
@@ -126,6 +127,7 @@ void CDxGunshot::Update(CGameShip* pcSelf,
   SInfo sInfo;
   for (CLinkIDNode<CGunshotItem, unsigned int>* pcCur = pcNode; pcCur;
        pcCur = pcCur->m_pcNext) {
+    // how far away it is and in which direction
     CGunshotItem* pcShot = pcCur->m_pcItem;
     CGfxObj* pcGfxObj = pcSelf->m_pcGfxObj;
     sInfo.vDir.SetDiff((CVector&)pcShot->m_vPos,
@@ -137,6 +139,7 @@ void CDxGunshot::Update(CGameShip* pcSelf,
     if (sInfo.fDistFromSelf < MAX_SHOT_DIST &&
         (pcShot->m_pcShooter->m_dwNetId == pcSelf->m_dwNetId ||
          sInfo.fAhead >= MIN_OTHER_AHEAD)) {
+      // its width by the caliber, its length by the speed
       sInfo.fWidth = pcShot->m_dwCaliber / CALIBER_PER_WIDTH;
       sInfo.fWidth *= TIP_SIZE;
       sInfo.fWidth /= TIP_LIT_SIZE;
@@ -154,6 +157,7 @@ void CDxGunshot::Update(CGameShip* pcSelf,
       else
         sInfo.sColor.Set(SHOT_COLOR);
 
+      // the grade of the gun decides how it looks
       if (sInfo.fCos >= MIN_VIEW_COS) {
         if ((DWORD)pcShot->m_iGrade >= TRACER_GRADE &&
             (DWORD)pcShot->m_iGrade < BLOB_GRADE) {
@@ -189,6 +193,7 @@ void CDxGunshot::Update(CGameShip* pcSelf,
 // FUNCTION: AOA_2_8_0 0x531C40
 // ?SetVertex@CGfxList@@QAEXHABVCVector@@@Z
 
+// the way from rvB to rvA
 static inline void SetWay(CVector& rvTo, const CVector& rvA,
                           const CVector& rvB) {
   float fX = rvA.x - rvB.x;
@@ -196,12 +201,14 @@ static inline void SetWay(CVector& rvTo, const CVector& rvA,
   float fZ = rvA.z - rvB.z;
   rvTo.Set(fX, fY, fZ);
 }
+// the opposite of a vector
 static inline void SetNegative(CVector& rvTo, const CVector& rvVec) {
   float fX = -rvVec.x;
   float fY = -rvVec.y;
   float fZ = -rvVec.z;
   rvTo.Set(fX, fY, fZ);
 }
+// the same as a value
 static inline CVector Negated(const CVector& rvVec) {
   CVector vOut;
   float fX = -rvVec.x;
@@ -210,6 +217,7 @@ static inline CVector Negated(const CVector& rvVec) {
   vOut.Set(fX, fY, fZ);
   return vOut;
 }
+// a vector times a number
 static inline CVector Scaled(const CVector& rvVec, float fScale) {
   float fX = rvVec.x * fScale;
   float fY = rvVec.y * fScale;
@@ -218,11 +226,13 @@ static inline CVector Scaled(const CVector& rvVec, float fScale) {
   vOut.Set(fX, fY, fZ);
   return vOut;
 }
+// one color for the four corners of a square
 static inline void SetQuadColor(CGfxList* pcList, int iFirst,
                                 const SGfxColor& rsColor) {
   pcList->SetColor(iFirst, RECT_CORNERS, rsColor.GetARGB());
 }
 
+// the place in the texture for a corner
 static inline void SetCornerUV(CGfxList* pcList, int iVertex, float fU,
                                float fV) {
   pcList->SetVertexUV(iVertex, 0u, fU, fV);
@@ -240,6 +250,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
   float fNear = m_pcTarget->m_fNear + 2.0f;
   if (psInfo->fAhead < fNear) return;
 
+  // wider when far away; a line when even that is too thin
   float fDist = psInfo->fDistFromSelf;
   float fView = psView->m_fViewDist;
   float fMinDist = fWidth;
@@ -257,6 +268,7 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
     return;
   }
 
+  // the squares face the camera
   CVector vRight;
   CVector vUp;
   {
@@ -280,8 +292,9 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshotItem* pcShot,
     SetNegative(vBack, (CVector&)pcShot->m_vAim);
     vStep = Scaled(vBack, fWidth * BLOB_STEP);
   }
+  // one behind the other, each smaller than the one before
   for (int i = 0; i < MAX_BLOBS; i++) {
-    int iFirst = pcList->Enable(true);
+    int iFirst = pcList->AddRect(true);
     SetQuadColor(pcList, iFirst, psInfo->sColor);
     pcList->SetVertex(iFirst, vPos - vRight + vUp);
     pcList->SetVertex(iFirst + 1, vPos + vRight + vUp);
@@ -309,22 +322,26 @@ static inline void SetScaled(CVector& rvTo, const CVector& rvFrom,
   rvTo.Set(fX, fY, fZ);
 }
 
+// like SetWay, without locals for the parts
 static inline void SetDifference(CVector& rvTo, const CVector& rvA,
                                  const CVector& rvB) {
   rvTo.Set(rvA.x - rvB.x, rvA.y - rvB.y, rvA.z - rvB.z);
 }
 
+// like Scaled, without locals for the parts
 static inline CVector GetScaled(const CVector& rvFrom, float fScale) {
   CVector vTo;
   vTo.Set(rvFrom.x * fScale, rvFrom.y * fScale, rvFrom.z * fScale);
   return vTo;
 }
 
-static inline float DotXz(const CVector& rvA, const CVector& rvB) {
+// a dot product, summed up in the order x, z, y
+static inline float DotXZY(const CVector& rvA, const CVector& rvB) {
   return (rvA.x * rvB.x + rvA.z * rvB.z) + rvA.y * rvB.y;
 }
 
-static inline float DotXy(const CVector& rvA, const CVector& rvB) {
+// the same in the order x, y, z
+static inline float DotXYZ(const CVector& rvA, const CVector& rvB) {
   return (rvA.x * rvB.x + rvA.y * rvB.y) + rvA.z * rvB.z;
 }
 
@@ -336,20 +353,24 @@ static inline float DotParts(const CVector& rvA, const CVector& rvB) {
   return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
 }
 
+// the same with the parts of the first vector handed over
 static inline float DotProduct(float fZ, float fY, float fX,
                                const CVector& rvB) {
   return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
 }
 
+// and that in the order x, z, y
 static inline float DotAhead(float fY, float fZ, float fX, const CVector& rvB) {
   return (fX * rvB.x + fZ * rvB.z) + fY * rvB.y;
 }
 
+// one color for nCount corners
 static inline void SetQuadColor(CGfxList* pcList, int iFirst, int nCount,
                                 DWORD dwColor) {
   pcList->SetColor(iFirst, nCount, dwColor);
 }
 
+// the place of a corner
 static inline void SetCorner(CGfxList* pcList, int iVertex,
                              const CVector& rvPos) {
   pcList->SetVertex(iVertex, rvPos);
@@ -388,6 +409,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
                         pcFrame->m_vRight.x, vTo);
   if (fToAhead == 0.0f || (bAway && fToAhead < NEAR_SHOT)) return;
 
+  // the trail is no longer than the way flown so far
   float fScreenX = fView / fToAhead * vToCam.x;
   float fSpeed = (float)pcShot->m_dwMuzzleSpeed;
   float fTrail;
@@ -400,6 +422,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
       fBright = fTravel / fTrail;
   }
 
+  // where it ends
   CVector vTail = (CVector&)pcShot->m_vPos - GetScaled(vAim, fLength);
   CVector vFrom;
   {
@@ -408,18 +431,20 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     vFrom = vRel;
   }
   CVector vCam;
-  vCam.z = DotXz(vFrom, (CVector&)pcFrame->m_vDir);
+  vCam.z = DotXZY(vFrom, (CVector&)pcFrame->m_vDir);
   if (vCam.z == 0.0f || (!bAway && vCam.z < NEAR_SHOT)) return;
 
+  // from which side it is seen
   float fDist = vTo.GetLenRoot();
   if (fDist < MIN_VECTOR_LEN) return;
   vTo /= fDist;
   vFrom.NormalizeLen();
-  float fToCos = Abs(DotXy(vTo, vAim));
-  float fFromCos = Abs(DotXy(vFrom, vAim));
+  float fToCos = Abs(DotXYZ(vTo, vAim));
+  float fFromCos = Abs(DotXYZ(vFrom, vAim));
   DWORD dwColor = psInfo->dwColor;
   DWORD dwEndColor = psInfo->dwEndColor;
 
+  // the directions of its square, across and along
   CVector vRight;
   CVector vUp;
   CVector vBack;
@@ -441,6 +466,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     vBack = -(CVector&)pcShot->m_vAim;
   }
 
+  // wider when far away; a line when even that is too thin
   float fFullWidth = fWidth;
   float fMinDist = fView * fFullWidth * 0.5f;
   if (fDist > fMinDist)
@@ -452,6 +478,7 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     return;
   }
 
+  // cut off what reaches behind the camera
   if (vCam.z <= NEAR_CUT_DIST) fLength -= NEAR_SHOT - vCam.z + 1.0f;
   SRect rcTip;
   SRect rcBeam;
@@ -462,9 +489,10 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
   vBack *= fLength;
   CVector vPos = (CVector&)pcShot->m_vPos;
   CGfxList* pcList = &m_cLists[ceListQuads];
+  // seen from its end: a round spot
   if (fToCos > END_ON_COS && fFromCos > END_ON_COS) {
     CVector vCenter = vPos + vBack * TIP_PLACE * fBright;
-    int iFirst = pcList->Enable(true);
+    int iFirst = pcList->AddRect(true);
     pcList->SetVertex(iFirst, vCenter + vRight - vUp);
     pcList->SetVertex(iFirst + 1, vCenter + vRight + vUp);
     pcList->SetVertex(iFirst + 2, vCenter - vRight + vUp);
@@ -472,8 +500,9 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshotItem* pcShot, SInfo* psInfo,
     SetQuadColor(pcList, iFirst, RECT_CORNERS, dwColor);
     pcList->SetTexRect(iFirst, 0, &rcTip, SHOT_TEXTURE_SIZE, SHOT_TEXTURE_SIZE);
   }
+  // seen from the side: the beam
   if (bAway) {
-    int iFirst = pcList->Enable(true);
+    int iFirst = pcList->AddRect(true);
     SetCorner(pcList, iFirst, vPos + vRight);
     SetCorners(pcList, iFirst, vPos, vRight, vBack);
     SetQuadColor(pcList, iFirst, 1, dwColor);

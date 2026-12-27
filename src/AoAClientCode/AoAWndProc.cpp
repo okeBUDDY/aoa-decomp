@@ -1,10 +1,11 @@
 // The game window procedure. The original file name is unknown: the code sits
 // between AoA_Input_Proc.cpp and AoA_PrefChange.cpp, after the login procs.
-// CMainFrame::DefWindowProc forwards here, and a return of -1 means "not
-// handled".
-// clang-format off: the headers below need these first
+// CMainFrame::DefWindowProc forwards here, which handles
+// itself what this one doesn't.
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "LogFile.hpp"
 #include "Random.hpp"
 #include "Timer.hpp"
@@ -36,23 +37,24 @@ HINSTANCE g_hInstance;
 DWORD g_dwUnread;
 // GLOBAL: AOA_2_8_0 0x5E34E0
 CFlightEngine* g_pcFlightEngine;
-DWORD g_dwUnused11;  // 0x5E34E4 the same
-DWORD g_dwUnused10;  // 0x5E34E8 the same
+DWORD g_dwUnused11;  // 0x5E34E4 nothing in the exe refers to it
+DWORD g_dwUnused10;  // 0x5E34E8 nothing in the exe refers to it
 // GLOBAL: AOA_2_8_0 0x5E34EC
 CRandom* g_pcRandom;
 // GLOBAL: AOA_2_8_0 0x5E34F0
 CAOASound* g_pcSound;
 // GLOBAL: AOA_2_8_0 0x5E34F4
 CAOAWorld* g_pcWorld;
+// a block of random size that shifts the heap
 // GLOBAL: AOA_2_8_0 0x5E34F8
-BYTE* g_pabShiftHeap;  // a block of random size that shifts the heap
-                       // GLOBAL: AOA_2_8_0 0x5E34FC
+BYTE* g_pabShiftHeap;
+// GLOBAL: AOA_2_8_0 0x5E34FC
 CGunshot* g_pcGunShotsMgr;
 // GLOBAL: AOA_2_8_0 0x5E3500
 CClientComm* g_pcComm;
 // GLOBAL: AOA_2_8_0 0x5E3504
 HWND g_hResDlg;  // the resource update dialog while it is open
-int g_iUnused;   // 0x5E3508 the same
+int g_iUnused;   // 0x5E3508 nothing in the exe refers to it
 // GLOBAL: AOA_2_8_0 0x5E350C
 CTimer* g_pcTime;
 // GLOBAL: AOA_2_8_0 0x5E3514
@@ -78,7 +80,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
 
     case WM_MOVE:
       if (g_pcScene != NULL) {
-        g_pcScene->m_pWndMgr->OnMove(LOWORD(lParam), HIWORD(lParam));
+        g_pcScene->m_pcWndMgr->OnMove(LOWORD(lParam), HIWORD(lParam));
         return 0;
       }
       break;
@@ -117,7 +119,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
       break;
 
     case WM_SETCURSOR:
-      return 1;
+      return TRUE;
 
     case WM_KEYDOWN:
     case WM_KEYUP:
@@ -157,7 +159,7 @@ LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam,
       return 0;
 
     default:
-      return -1;
+      return WNDPROC_NOT_HANDLED;
   }
   return 0;
 }

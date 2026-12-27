@@ -1,11 +1,13 @@
 // Original: D:\dv\aoa\src\AoAIncludeCode\RemoteMsgQueue.cpp (name guessed from
 // its log messages and its place in the exe)
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "ClientComm.h"
 
+// Drops all messages; how many there will be is not known then.
 inline void CRemoteMsgQueue::Clear() {
   g_cLog.Printf("CRemoteMsgQueue::Clear");
   m_cMessages.RemoveAll();

@@ -21,12 +21,12 @@ void CRecentIds::Reset() {
 
 // FUNCTION: AOA_2_8_0 0x4C3470
 // ?Add@CRecentIds@@QAE_NK@Z
-bool CRecentIds::Add(DWORD dwValue) {
+bool CRecentIds::Add(DWORD dwId) {
   for (unsigned int i = 0u; i < m_uMax; i++) {
-    if (m_pdwList[i] == dwValue) return false;
+    if (m_pdwList[i] == dwId) return false;
   }
   if (m_pdwList) {
-    m_pdwList[m_uNext] = dwValue;
+    m_pdwList[m_uNext] = dwId;
     m_uNext++;
     if (m_uNext >= m_uMax) m_uNext = 0u;
   }

@@ -1,11 +1,12 @@
 // What flies a ship by a script (0x4E5260-0x4E6413, original directory
 // D:\dv\aoa\src\AoAAICode).
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <math.h>
 #include "LogFile.hpp"
-// clang-format on
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AIScript.hpp"
 #include "GfxObj.hpp"
 #include "Params.hpp"
@@ -56,7 +57,7 @@ CObjectAI::CObjectAI() {
   m_dwUnusedF = 0u;
   m_iTargetDist = 0;
   m_fECMEffect = g_pcWorld->m_fECMEffectiveness / PERCENT_PER_WHOLE;
-  m_fScanWeight = g_pcWorld->m_fAIScanWeight;
+  m_fBreakEvenDist = g_pcWorld->m_fAIBreakEvenDist;
   m_fFastSpeed = g_pcWorld->m_fAIFastSpeed;
   m_fFastFactor = g_pcWorld->m_fAIFastFactor;
   m_fMaxAccuracy = 1.0f;
@@ -108,7 +109,7 @@ void CObjectAI::DoTick() {
     // how well the target shows on the scanner
     float fRatio = g_pcWorld->GetECMShift(
         m_pcObjControlling->m_sState.DistanceTo(&m_pcTarget->m_sState),
-        m_pcObjControlling->GetECCM(), m_pcTarget->GetECM(), m_fScanWeight,
+        m_pcObjControlling->GetECCM(), m_pcTarget->GetECM(), m_fBreakEvenDist,
         -1.0f);
     m_fECMRatio = fRatio;
     float fMax = m_fMaxAccuracy;
@@ -195,8 +196,8 @@ void CObjectAI::SetObjectControlling(CGameShip* pcShip) {
 // FUNCTION: AOA_2_8_0 0x4E59F0
 // ?UpdateTeam@CObjectAI@@UAE_NXZ
 bool CObjectAI::UpdateTeam() {
-  if (!m_pcObjControlling || !m_pcObjControlling->m_pTeam) return false;
-  DWORD dwTeam = m_pcObjControlling->m_pTeam->m_dwTag;
+  if (!m_pcObjControlling || !m_pcObjControlling->m_pcTeam) return false;
+  DWORD dwTeam = m_pcObjControlling->m_pcTeam->m_dwTag;
   if (dwTeam == m_dwTeam) return false;
   if (m_pcTargeting) {
     m_pcTargeting->RemoveTeam(m_dwTeam);
@@ -223,8 +224,9 @@ void CObjectAI::SetName(const char* pcName) { strcpy(m_szName, pcName); }
 int CObjectAI::GetThreat(CGameShip* pcShip) {
   if (!pcShip) return 0;
   if (!m_pcObjControlling) return 0;
-  int iThreat = pcShip->m_pTeam != m_pcObjControlling->m_pTeam ? THREAT_ENEMY
-                                                               : -THREAT_ENEMY;
+  int iThreat = pcShip->m_pcTeam != m_pcObjControlling->m_pcTeam
+                    ? THREAT_ENEMY
+                    : -THREAT_ENEMY;
   float fWeight = FIRING_WEIGHT;
   if (!(pcShip->m_sState.m_dwControls & CONTROL_FIRE))
     fWeight = NOT_FIRING_WEIGHT;
@@ -271,10 +273,11 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
   float fTurnY = (float)fabs(sin(atan2(fY, fAhead))) * AIM_TURN_GAIN;
   float fAim = m_sParams.m_fPredictorOpenFire * AIM_SCALE;
   if (fAhead < 0) {
-    // behind the ship: turn round as fast as possible
+    // behind the ship: turn round as fast as possible (a ship has no powerup
+    // type of its own, here it says that it is turning round)
     if (rsState.m_dwPowerupType == 0u) {
       rsState.m_dwPowerupType = 1u;
-      rsState.StopRoll();
+      rsState.StopTurning();
     }
     fX = -fX;
     fY = -fY;
@@ -304,6 +307,7 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed) {
 // ?AquireHostileTarget@CObjectAI@@QAEPAVCGameShip@@XZ
 CGameShip* CObjectAI::AquireHostileTarget() {
   float fDist;
+  // where it looks from: the turret or the ship
   float fX, fY, fZ;
   if (m_pcSystem) {
     CGfxObj* pcGfx = GetGfxLink(m_pcSystem);
@@ -320,6 +324,7 @@ CGameShip* CObjectAI::AquireHostileTarget() {
     fY = m_pcObjControlling->GetState()->m_vPos.y;
     fZ = m_pcObjControlling->GetState()->m_vPos.z;
   }
+  // the nearest player of another team in range
   float fBest = m_sParams.m_fMaxAcquireRange2;
   m_pcTarget = NULL;
   m_iTargetDist = 0;
@@ -340,6 +345,7 @@ CGameShip* CObjectAI::AquireHostileTarget() {
       }
     }
   }
+  // or a nearer ship that the computer may attack
   for (i = 0; i < g_pcWorld->GetShipCount(); i++) {
     CGameShip* pcShip = g_pcWorld->GetShip(i);
     if (pcShip->m_bActive &&
@@ -393,6 +399,7 @@ void CObjectAI::TickWaypoint() {
   m_pcObjControlling->m_sState.m_dwControls |= CONTROL_FORWARD;
 }
 
+// Deletes the autopilot, which ends the flight on it.
 inline void CObjectAI::DeletePilot() { SAFE_DELETE(m_pcPilot); }
 
 // FUNCTION: AOA_2_8_0 0x4E61A0

@@ -19,25 +19,30 @@ class CDxTextMgr;
 struct SDxFrameUse;
 class CDxImageMgr;
 
+// How many rectangles a frame has, for CDxFVFBlock::AddFrame
+#define FRAME_PARTS_ALL 8u    // the corners and the sides
+#define FRAME_PARTS_SIDES 4u  // top, bottom, left and right
+#define FRAME_PARTS_BAR 3u    // the middle and both ends
+
 // Rectangles drawn from one vertex list (DxFVFBlock.cpp).
 class CDxFVFBlock  // 0xA8 bytes
 {
  public:
   enum EType { ceRHWRectangle, ceRHWFrame, ce3DRectangle };
 
-  // some rectangles with a place, texture part and colour of their own
+  // some rectangles with a place, texture part and color of their own
   struct SBlock  // 0x2C bytes
   {
-    EType eType;                    // +0x00
-    unsigned int uRectCount;        // +0x04 of a frame
-    unsigned short m_uFirstVertex;  // +0x08
-    unsigned short m_uFirstIndex;   // +0x0A
-    unsigned int m_uNumber;         // +0x0C its place in m_cBlocks
-    unsigned short m_uVertices;     // +0x10
-    unsigned short m_uIndices;      // +0x12
-    bool m_bShown;                  // +0x14
-    int m_iId;                      // +0x18 the owner's
-    SRect m_sRect;                  // +0x1C
+    EType eType;                     // +0x00
+    unsigned int uRectCount;         // +0x04 of a frame
+    unsigned short m_usFirstVertex;  // +0x08
+    unsigned short m_usFirstIndex;   // +0x0A
+    unsigned int m_uNumber;          // +0x0C its place in m_cBlocks
+    unsigned short m_usVertices;     // +0x10
+    unsigned short m_usIndices;      // +0x12
+    bool m_bShown;                   // +0x14
+    int m_iId;                       // +0x18 the owner's
+    SRect m_sRect;                   // +0x1C
   };
 
   CDxFVFBlock(int iUnused = 0);  // 0x52C7C0
@@ -45,7 +50,7 @@ class CDxFVFBlock  // 0xA8 bytes
   void Setup(bool bRHW, bool bDiffuse, bool bNormal,
              unsigned int uTexCount);  // 0x52C8B0
   int AddRects(int iRects, int iId);   // 0x52C980 returns the block
-  int AddFrame(int iRects, int iId);   // 0x52CB20 the four sides of a frame
+  int AddFrame(int iRects, int iId);   // 0x52CB20 iRects: FRAME_PARTS_..
   int Add3DRects(int iRects);          // 0x52CC70
   void Remove(int iBlock);             // 0x52CE10
   float* GetVertices(int iBlock,
@@ -71,13 +76,14 @@ class CDxFVFBlock  // 0xA8 bytes
   void DrawAll(IDirect3DDevice7* piDevice) { m_cVertices.Draw(piDevice, 0u); }
   void SetImage(unsigned long dwImage) { m_dwImage = dwImage; }
   void ResetCounts() {
-    m_uIndices = 0u;
-    m_uVertices = 0u;
+    m_usIndices = 0u;
+    m_usVertices = 0u;
   }
   void HideAll();                 // 0x52DEF0
   void BringToFront(int iBlock);  // 0x52DF60
-  void SetFrameTex(int iBlock, const SRect* psLeft, const SRect* psTop,
-                   const SRect* psRight, const SRect* psBottom, int iTexWidth,
+  // the sides of a frame of four
+  void SetFrameTex(int iBlock, const SRect* psTop, const SRect* psBottom,
+                   const SRect* psLeft, const SRect* psRight, int iTexWidth,
                    int iTexHeight);                     // 0x52D940
   void SetColor(int iBlock, const SWinColor* psColor);  // 0x52DB50
   void SetColor(int iBlock, unsigned long dwColor);     // 0x52DBB0
@@ -92,8 +98,8 @@ class CDxFVFBlock  // 0xA8 bytes
   void SetVertices(const CGfxList& rcVertices) { m_cVertices = rcVertices; }
   void operator=(const CDxFVFBlock& rcOther) {
     m_bPacked = rcOther.m_bPacked;
-    m_uIndices = rcOther.m_uIndices;
-    m_uVertices = rcOther.m_uVertices;
+    m_usIndices = rcOther.m_usIndices;
+    m_usVertices = rcOther.m_usVertices;
     m_dwImage = rcOther.m_dwImage;
     m_iUnused = rcOther.m_iUnused;
     SetBlocks(rcOther.m_cBlocks);
@@ -101,8 +107,8 @@ class CDxFVFBlock  // 0xA8 bytes
   }
 
   bool m_bPacked;                // +0x00 hiding moves the vertices too
-  unsigned short m_uIndices;     // +0x02 of the blocks that are shown
-  unsigned short m_uVertices;    // +0x04
+  unsigned short m_usIndices;    // +0x02 of the blocks that are shown
+  unsigned short m_usVertices;   // +0x04
   unsigned long m_dwImage;       // +0x08
   int m_iUnused;                 // +0x0C
   CIndexList<SBlock> m_cBlocks;  // +0x10
@@ -214,7 +220,7 @@ class CDxWinText : public CGfxWin,
   CStr m_cText;               // +0x110
   SWinPoint m_sTextSize;      // +0x11C
   SWinColor m_sTextColor;     // +0x124
-  int m_iFont;                // +0x128 2
+  int m_iFont;                // +0x128 DXFONT_*
   int m_iAlign;               // +0x12C DXTEXT_..
   bool m_bRedraw;             // +0x130
   CDxFVFBlock* m_pcBlock;     // +0x134
@@ -223,7 +229,7 @@ class CDxWinText : public CGfxWin,
   int m_iBlock;               // +0x140
 };
 
-// A colour that is copied as one number.
+// A color that is copied as one number.
 struct SDxBtnColor : public SWinColor {
   unsigned long GetValue() const { return *(const unsigned long*)this; }
   SDxBtnColor& operator=(const SDxBtnColor& rs) {
@@ -300,7 +306,7 @@ class CDxWinTable : public CWinTable,
   virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);  // 0x562530
 
   void Setup(CDx3DSurface* pc3D);  // 0x562430 (the argument isn't used)
-  // the picture behind the cells, and their colour
+  // the picture behind the cells, and their color
   void SetBack(unsigned long dwTexture, const SRect* psTex,
                const SWinPoint* psTexSize,
                const SWinColor* psColor);  // 0x562450
@@ -355,7 +361,7 @@ class CDxEditBox : public CWinTextBox,
   CDxFVFBlock m_cBlock;       // +0x170
   bool m_bHidesUnfocused;     // +0x218 it hides when it loses the keys
   bool m_bBack;               // +0x219
-  int m_iFont;                // +0x21C 5
+  int m_iFont;                // +0x21C DXFONT_*
   int m_iBlock;               // +0x220
   int m_iLine;                // +0x224 the text's line in the text block
   unsigned long m_dwTexture;  // +0x228

@@ -14,7 +14,8 @@ A long comment behind a declaration goes above it where the format would break "
 -n only lists the files that would change. clang-format 23.1.8 (pip install clang-format==23.1.8), or its path in CLANG_FORMAT."""
 import difflib, glob, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CF = os.environ.get('CLANG_FORMAT') or shutil.which('clang-format', path=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'ext', 'cf-venv', 'bin')) or 'clang-format'
+VENV = os.environ.get('CLANG_FORMAT_VENV') or os.path.join(os.path.dirname(ROOT), 'ext', 'cf-venv')     # as in tools/setup.sh
+CF = os.environ.get('CLANG_FORMAT') or shutil.which('clang-format', path=os.path.join(VENV, 'bin')) or 'clang-format'
 OFF, ON = '// clang-format off', '// clang-format on'
 TOKEN = re.compile(r'//(?:\\\n|[^\n])*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|0[xX][0-9a-fA-F]+[uUlL]*|\.?\d(?:[\w.]|(?<=[eE])[+-])*|[A-Za-z_]\w*|\\\n|\s+|.', re.S)
 LINE = re.compile(r'[ \t]*#[ \t]*line[ \t]+(\d+)[ \t]*("[^\n]*)?$')

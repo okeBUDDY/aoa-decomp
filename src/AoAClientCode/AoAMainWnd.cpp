@@ -1,10 +1,11 @@
 // Main frame window and the frame statistics (0x40B120-0x40B3B8). No __FILE__
 // reference survives.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "AoAMainWnd.h"
+
 #include "AoAGame.h"
+#include "AoAMainWnd.h"
 #include "Dx7Api.hpp"
 
 // SYNTHETIC: AOA_2_8_0 0x40B120
@@ -78,7 +79,8 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs) {
 // ?DefWindowProcA@CMainFrame@@MAEJIIJ@Z
 LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
   LRESULT lResult = AoAWndProc(m_hWnd, message, wParam, lParam);
-  if (lResult == -1) lResult = CWnd::DefWindowProc(message, wParam, lParam);
+  if (lResult == WNDPROC_NOT_HANDLED)
+    lResult = CWnd::DefWindowProc(message, wParam, lParam);
   return lResult;
 }
 

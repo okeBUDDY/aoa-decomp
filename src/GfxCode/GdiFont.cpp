@@ -1,12 +1,13 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GdiFont.cpp"
 // GDI font and text helper (original: D:\dv\aoa\src\GfxCode\GdiFont.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "GdiFont.hpp"
+
 #include "AoAAssert.hpp"
 #include "DxSurface.hpp"
+#include "GdiFont.hpp"
 
 #define DEFAULT_FONT_COLOR 0xA0u, 0xA0u, 0xF0u, 0u
 #define LINE_GAP 3
@@ -24,11 +25,11 @@ CGdiFont::CGdiFont() {
   m_hFont = NULL;
   m_pcSurface = NULL;
   m_bRecreate = true;
-  m_bBold = 0u;
-  m_bItalic = 0u;
-  m_bUnderline = 0u;
-  m_bStrikeOut = 0u;
-  m_bColorSet = 0u;
+  m_bBold = false;
+  m_bItalic = false;
+  m_bUnderline = false;
+  m_bStrikeOut = false;
+  m_bColorSet = false;
   m_sColor.Set(DEFAULT_FONT_COLOR);
   m_dwColor = m_sColor.GetRef();
   m_iHeight = 0;
@@ -44,11 +45,11 @@ CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
   m_hFont = NULL;
   m_pcSurface = NULL;
   m_bRecreate = true;
-  m_bBold = 0u;
-  m_bItalic = 0u;
-  m_bUnderline = 0u;
-  m_bStrikeOut = 0u;
-  m_bColorSet = 0u;
+  m_bBold = false;
+  m_bItalic = false;
+  m_bUnderline = false;
+  m_bStrikeOut = false;
+  m_bColorSet = false;
   m_iSpacing = 0;
   m_sColor.Set(DEFAULT_FONT_COLOR);
   m_dwColor = m_sColor.GetRef();
@@ -98,7 +99,7 @@ void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
       AOA_ASSERT(m_hFont != NULL);
       HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
       SelectObject(hDC, m_hFont);
-      if (!GetCharWidth(hDC, 0, LAST_CHAR, m_aiCharWidth)) {
+      if (!GetCharWidth(hDC, 0u, LAST_CHAR, m_aiCharWidth)) {
         char* pcMsg;
         FormatMessage(
             FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM, NULL,

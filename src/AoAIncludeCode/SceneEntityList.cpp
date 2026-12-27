@@ -1,7 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\SceneEntityList.cpp"
 // Lists of the game's objects that keep themselves up to date: the original's
 // D:\dv\aoa\src\AoAIncludeCode\SceneEntityList.cpp (0x4C3A20-0x4C4381).
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 // clang-format on
@@ -93,9 +93,9 @@ void CEntityListView::OnWorldGone() {
 // FUNCTION: AOA_2_8_0 0x4C3BE0
 // ??0CSceneEntityList@@QAE@_N@Z
 CSceneEntityList::CSceneEntityList(bool bFill) {
-  m_bSelfs = false;
+  m_bSolids = false;
   m_bTurrets = false;
-  m_bOthers = false;
+  m_bShips = false;
   m_pFilter = NULL;
   m_pvFilterArg = NULL;
   m_pRemovalCallback = NULL;
@@ -144,12 +144,12 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip) {
       break;
     case TERRAIN_SOLID:
     case TERRAIN_PASSABLE:
-      if (m_bSelfs && pcShip->m_bTerrain) {
+      if (m_bSolids && pcShip->m_bTerrain) {
         bWanted = true;
       }
       break;
     default:
-      if (m_bOthers && (pcShip->IsPlayer() || !pcShip->m_bTerrain)) {
+      if (m_bShips && (pcShip->IsPlayer() || !pcShip->m_bTerrain)) {
         return true;
       }
       break;
@@ -168,8 +168,8 @@ void CSceneEntityList::Fill() {
     CGameShip* pcObj = g_pcWorld->GetShip(i);
     Update(pcObj);
   }
-  for (CGameShip* pcShip = g_pcWorld->m_pShips->m_pFirst; pcShip != NULL;
-       pcShip = pcShip->GetNext()) {
+  for (CGameShip* pcShip = g_pcWorld->m_pcTerrainObjects->m_pcFirst;
+       pcShip != NULL; pcShip = pcShip->GetNext()) {
     Update(pcShip);
   }
   for (i = 0u; i < g_pcWorld->m_ucMaxPlayers; i++) {
@@ -190,7 +190,8 @@ void CSceneEntityList::Update(CGameShip* pcShip) {
     rsEntry.m_pcShip = pcShip;
     rsEntry.m_bActive = true;
     rsEntry.m_bUnused = true;
-    m_cItems.m_cEntries.MoveItem(uIndex, m_cItems.m_iFirst + m_cItems.m_iShown);
+    m_cItems.m_cEntries.MoveItem(uIndex,
+                                 m_cItems.m_iFirst + m_cItems.m_iPassed);
   } else {
     for (i = 0u; i < m_cItems.m_cEntries.GetCount(); i++) {
       if (m_cItems.m_cEntries[i].m_pcShip == pcShip) {

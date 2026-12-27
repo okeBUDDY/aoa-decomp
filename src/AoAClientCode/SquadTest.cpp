@@ -1,20 +1,23 @@
 // The TESTSQUADS command (0x47D250-0x47D2D9; the original's file is unknown).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "SquadTest.hpp"
+
 #include "AOAStationDlg.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "SquadMgr.hpp"
+#include "SquadTest.hpp"
 
 // FUNCTION: AOA_2_8_0 0x47D250
 // ?Run@CTestSquads@@QAEXXZ
 void CTestSquads::Run() {
   g_pcWorld->GetSquadMgr()->AddListener(this);
-  g_pcWorld->GetSquadMgr()->ProposeTreaty("Testfrom1", "Testto1", 5);
-  g_pcWorld->GetSquadMgr()->ProposeTreaty("Testfrom2", "Testto2", 2);
+  g_pcWorld->GetSquadMgr()->ProposeTreaty("Testfrom1", "Testto1",
+                                          TREATY_ALLIANCE);
+  g_pcWorld->GetSquadMgr()->ProposeTreaty("Testfrom2", "Testto2",
+                                          TREATY_NON_AGGRESSION);
 }
 
 // FUNCTION: AOA_2_8_0 0x47D2A0

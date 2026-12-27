@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: the headers need each other in this order
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -305,10 +305,13 @@ CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo,
   SGfxTableCol* psColumn = GetColumn((int32)uColumn);
 #line 320
   AOA_ASSERT(psColumn);
+  // often it is the same one as the last time
   SGfxTableCell* psItem = m_pcLastCell ? m_pcLastCell->GetItem() : NULL;
   if (psItem && psItem->lColumn == (int32)uColumn &&
       psItem->lRow == psRowInfo->lRow)
     return m_pcLastCell;
+  // the cells of a row are sorted by column, so a new one goes in front of the
+  // first with a higher number
   CGfxTableCellNode* pcItemNode = NULL;
   for (CGfxTableCellNode* pcNext = psRowInfo->m_cCells.m_pcFirstNode; pcNext;
        pcNext = pcNext->m_pcNext) {
@@ -329,6 +332,7 @@ CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo,
       break;
     }
   }
+  // or behind all others
   if (bCreate && !pcItemNode) {
     pcItemNode = psRowInfo->m_cCells.AddNode();
     psItem = pcItemNode->GetItem();
@@ -451,10 +455,10 @@ void CGfxWinTable::ShowColumn(int iColumn) {
 
 // FUNCTION: AOA_2_8_0 0x4F4300
 // ?SetSize@CGfxWinTable@@UAE_NHH_N@Z
-bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
-  if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
+  if (!CGfxWinBase::SetSize(iWidth, iHeight, bForce)) return false;
   if (m_pcEdit) EditCell(NULL);
   if (m_rcWin.GetWidth() - iOldWidth || m_rcWin.GetHeight() - iOldHeight) {
     m_bColsChanged = true;
@@ -546,8 +550,8 @@ inline RECT ToRect(const SRect& rrc) {
 bool CGfxWinTable::DrawBackground() { return true; }
 
 // FUNCTION: AOA_2_8_0 0x4F46B0
-// ?ClearDirty@CGfxWinTable@@UAE_NXZ
-bool CGfxWinTable::ClearDirty() {
+// ?DrawContent@CGfxWinTable@@UAE_NXZ
+bool CGfxWinTable::DrawContent() {
   if (m_bDirty || m_cDirtyCols.GetCount()) {
     GetFont()->GetHandle();
     CGfxWinSurface* pcSurface = m_pcSurface;
@@ -555,17 +559,19 @@ bool CGfxWinTable::ClearDirty() {
     SRect& rcClient = GetClientRect();
     CGdiText cText;
     SRect rc = rcClient;
+    // clear the columns that have changed
     for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
          pcNode = pcNode->m_pcNext) {
       SGfxTableCol* psColumn = pcNode->GetItem();
       if (!psColumn->m_bHidden && (m_bDirty || IsDirty(psColumn->lColumn))) {
         if (m_byBackAlpha) {
           if (!psColumn->m_bNoFill)
-            pcSurface->BlendRect(&pcNode->GetItem()->m_rcScreen, m_dwBackColor);
+            pcSurface->FillRGBA(&pcNode->GetItem()->m_rcScreen, m_dwBackColor);
         } else if (!psColumn->m_bNoFill)
           pcSurface->Fill(&pcNode->GetItem()->m_rcScreen, 0);
       }
     }
+    // the header, unless it still stands there
     if (!m_bShowHeader || (!m_bColsChanged && !m_bRedraw)) {
       rc.top = m_iRowGap + m_iHeaderHeight + rcClient.top;
       hDC = pcSurface->GetDC();
@@ -579,7 +585,7 @@ bool CGfxWinTable::ClearDirty() {
       if (!m_byBackAlpha)
         pcSurface->Fill(&rcHeader, 0);
       else
-        pcSurface->BlendRect(&rcHeader, m_dwBackColor);
+        pcSurface->FillRGBA(&rcHeader, m_dwBackColor);
       hDC = pcSurface->GetDC();
       SetBkMode(hDC, TRANSPARENT);
       cText.m_hDC = hDC;
@@ -600,6 +606,7 @@ bool CGfxWinTable::ClearDirty() {
           if (rc.right > m_rcClient.right) rc.right = m_rcClient.right;
           rc.top = m_iHeaderText - psColumn->m_iHeaderHeight + rcClient.top;
           int iLineWidth = rc.right - rc.left - 1;
+          // a line under the title
           pcSurface->DrawHLine(rc.left + 1, rcClient.top + m_iHeaderHeight - 1,
                                iLineWidth, sLine.m_dwPacked);
           cText.SetFont(&psColumn->m_cHeaderFont);
@@ -623,6 +630,7 @@ bool CGfxWinTable::ClearDirty() {
         }
       }
     }
+    // the rows that fit in the window
     int iLeft = rcClient.left;
     int iTop = m_iHeaderHeight + rcClient.top + m_iRowGap;
     rc.top = iTop;
@@ -635,6 +643,7 @@ bool CGfxWinTable::ClearDirty() {
       int iRowHeight = psRow->m_iHeight;
       rc.left = rcClient.left;
       CGfxTableCellNode* pcCellNode = pcRow->GetItem()->m_cCells.m_pcFirstNode;
+      // their cells
       for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
         SGfxTableCol* psColumn = pcNode->GetItem();
@@ -652,6 +661,7 @@ bool CGfxWinTable::ClearDirty() {
               (m_bDirty || IsDirty(psColumn->lColumn))) {
             psCell->m_rcScreen = rc;
             psCell->m_rcScreen.SetHeight(psRow->m_iHeight + 1);
+            // the font and color of the cell's text
             cText.SetFont(&psColumn->m_cFont);
             UINT dwRGB;
             if (psCell->m_bEnabled) {
@@ -678,6 +688,7 @@ bool CGfxWinTable::ClearDirty() {
                 uFormat |= DT_CENTER;
                 break;
             }
+            // the row grows with its highest text
             RECT rcText = ToRect(rc);
             int iHeight =
                 DrawText(hDC, psCell->m_cText, psCell->m_cText.GetLength(),
@@ -690,6 +701,7 @@ bool CGfxWinTable::ClearDirty() {
           pcCellNode = pcCellNode->m_pcNext;
         if (!pcCellNode) break;
       }
+      // a frame with marked corners around the selected row
       if (pcRow == m_pcSelected && m_bRedrawOnFocus) {
         int iBottom = rc.top + iRowHeight;
         pcSurface->DrawHLine(rcClient.left, rc.top,
@@ -724,6 +736,7 @@ bool CGfxWinTable::ClearDirty() {
     }
     pcSurface->ReleaseDC(hDC);
 
+    // the cells that the owner draws, once the text is done
     rc.top = iTop;
     rc.left = iLeft;
     for (pcRow = m_pcTopRow; pcRow; pcRow = pcRow->m_pcNext) {
@@ -752,6 +765,7 @@ bool CGfxWinTable::ClearDirty() {
       }
       rc.top += psRow->m_iHeight + m_iRowGap;
     }
+    // the slider follows
     int iPage = rc.top - iTop;
     if (iPage > m_iPage) {
       m_iPage = iPage;
@@ -759,6 +773,7 @@ bool CGfxWinTable::ClearDirty() {
     }
     int iRow = m_pcTopRow ? m_pcTopRow->GetItem()->lRow : 0;
     m_cSlider.SetPos(RowToPos(iRow), false);
+    // not at the last row yet: one row further with the next picture
     if (!m_bScrolledAway && m_bFollowLast && pcRow) {
       m_pcTopRow = m_pcTopRow->m_pcNext;
       m_bDirty = true;
@@ -795,6 +810,7 @@ int CGfxWinTable::MeasureHeader() {
       cText.m_pcDefFont = GetFont();
       cText.SetFont(GetFont());
       HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
+      // the highest title of all columns
       SRect rc = GetClientRect();
       for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
            pcNode = pcNode->m_pcNext) {
@@ -819,6 +835,7 @@ int CGfxWinTable::MeasureHeader() {
         psColumn->m_iHeaderHeight =
             MeasureText(hDC, psColumn->m_cText, rc.left, rc.top, rc.right,
                         iBottom, uFormat);
+        // without the part below the line that letters stand on
         TEXTMETRIC tm;
         GetTextMetrics(hDC, &tm);
         psColumn->m_iHeaderHeight -= tm.tmDescent;
@@ -837,7 +854,7 @@ int CGfxWinTable::MeasureHeader() {
 // ?MeasureRow@CGfxWinTable@@QAEHPAUSGfxTableRow@@@Z
 int CGfxWinTable::MeasureRow(SGfxTableRow* psRow) {
   CGfxWinSurface* pcSurface = m_pcSurface;
-  if (!pcSurface || !pcSurface->m_bLocked) return 0;
+  if (!pcSurface || !pcSurface->m_bAllocated) return 0;
   HDC hDC = pcSurface->GetDC();
   CGdiText cText;
   cText.m_hDC = hDC;
@@ -846,6 +863,7 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow) {
   HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
   SRect rc = GetClientRect();
   int iRowHeight = 0;
+  // the highest text of its cells; a row need not have a cell for each column
   CGfxTableCellNode* pcCellNode = psRow->m_cCells.m_pcFirstNode;
   for (CGfxTableColNode* pcNode = m_cCols.m_pcFirstNode; pcNode;
        pcNode = pcNode->m_pcNext) {
@@ -856,11 +874,13 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow) {
         rc.SetWidth(psColumn->m_iWidth);
         rc.left += psColumn->m_iIndent;
         rc.right -= psColumn->m_iIndent;
+        // cells outside the window do not count
         if (rc.left < m_rcClient.left || rc.right < m_rcClient.left ||
             rc.left > m_rcClient.right)
           continue;
         if (rc.right > m_rcClient.right) rc.right = m_rcClient.right;
         cText.SetFont(&psColumn->m_cFont);
+        // how high the text is at the width of the column
         UINT uFormat = (m_bWordWrap ? DT_WORDBREAK : 0u) | DT_CALCRECT;
         switch (psColumn->m_iAlign) {
           case TABLE_ALIGN_LEFT:
@@ -1050,10 +1070,13 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
   SGfxTableCell* psCell = NULL;
   SGfxTableCol* psHitColumn = NULL;
   if (pcWin == NULL || pcWin == this) {
+    // the mouse in the table's own coordinates
     int iY = pcMouse->GetY() - m_rcHit.top - m_rcPad.top - m_sBorder.top;
     int iX = pcMouse->GetX() - m_rcHit.left - m_rcPad.left - m_sBorder.left;
     SRect rc = GetClientRect();
     rc.Offset(-rc.left, -rc.top);
+    // outside: nothing is under the mouse, and a click there takes the
+    // selection away
     if (!IsInside(rc, iX, iY)) {
       if (m_psHoverCell) {
         m_bDirty = true;
@@ -1062,6 +1085,7 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
       if (pcMouse->m_bChanged && m_pcSelected) Select(NULL);
     } else {
       bool bClick = pcMouse->m_sLeft.m_bPressed != 0;
+      // find the row, then the cell in it
       int iRowY = m_iHeaderHeight + m_iRowGap;
       for (CGfxTableRowNode* pcNode = m_pcTopRow; pcNode;
            pcNode = pcNode->m_pcNext) {
@@ -1070,6 +1094,7 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
         AOA_ASSERT(psRow);
         if (iY <= iRowY + psRow->m_iHeight) {
           if (!PickCell(psRow, rc.left, iX, psHitColumn, psCell)) break;
+          // the first click selects the row, the next one edits the cell
           if (bClick) {
             if (m_pcSelected != pcNode)
               Select(pcNode);
@@ -1079,6 +1104,7 @@ CGfxWinBase* CGfxWinTable::MouseHit(CGameWndMgr* pcMouse) {
               m_pcNotify->OnClick(m_dwTag, psHitColumn->lColumn, psRow->lRow,
                                   pcMouse);
           }
+          // tell which cell the mouse is over
           if (m_bHover) {
             if (psHitColumn && psHitColumn->m_bHover) {
               if (m_psHoverCell != psCell) m_bDirty = true;

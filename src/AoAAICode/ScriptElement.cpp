@@ -31,7 +31,7 @@ SScriptElement::SScriptElement() {
   m_aafOrient[2][0] = 0.0f;
   m_aafOrient[2][1] = 0.0f;
   m_aafOrient[2][2] = 1.0f;
-  strcpy(m_szOdbFile, "AoAObjects.odb");
+  strcpy(m_szOdbFile, OBJECT_DATABASE_FILE);
   strcpy(m_szRecord, "---");
   strcpy(m_szAIFile, "Scripts.aoa");
   strcpy(m_szAIRecord, "---");

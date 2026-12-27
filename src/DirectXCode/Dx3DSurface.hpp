@@ -27,6 +27,9 @@ D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA,
 D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir,
                      const D3DVECTOR& rvRight, const float fRoll);  // 0x518350
 
+// CDxRenderStates::MakeList's fAlphaRef for a list without an alpha test
+#define NO_ALPHA_TEST -1.0f
+
 // Render state cache (0x2C bytes): the device's defaults and what differs
 // from them now.
 class CDxRenderStates {
@@ -46,7 +49,7 @@ class CDxRenderStates {
   void Set(D3DRENDERSTATETYPE eState, DWORD dwValue);               // 0x53EFF0
   void ReadDefaults();                                              // 0x53F110
 
-  IDirect3DDevice7* m_pDevice;
+  IDirect3DDevice7* m_piDevice;
   CVarArray<struct SMeshState> m_cDefaults;  // +0x04 by state
   CVarArray<struct SMeshState> m_cChanged;   // +0x18
 };
@@ -80,7 +83,7 @@ class CDxStageStates {
   // the state as it is now, or its default (needs GfxMesh.hpp)
   bool Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue);
 
-  IDirect3DDevice7* m_pDevice;
+  IDirect3DDevice7* m_piDevice;
   CVarArray<class CMeshStageStates> m_cDefaults;  // +0x04 by stage
   CVarArray<class CMeshStageStates> m_cChanged;   // +0x18 by stage
 };
@@ -108,22 +111,22 @@ class CDx3DSurface {
   // surface of its own as large as the rectangle
   void Create(SRect rc, CDxSurface* pcTarget);  // 0x518AE0
   void Destroy();                               // 0x518A50
-  void FreeBackBuffer() {
-    if (m_pBackBuffer) {
-      m_pBackBuffer->Free();
-      delete m_pBackBuffer;
-      m_pBackBuffer = NULL;
+  void FreeZBuffer() {
+    if (m_pcZBuffer) {
+      m_pcZBuffer->Free();
+      delete m_pcZBuffer;
+      m_pcZBuffer = NULL;
     }
   }
   void FreeTarget() {
-    if (m_bOwnTarget && m_pTarget) {
-      m_pTarget->Free();
-      delete m_pTarget;
-      m_pTarget = NULL;
+    if (m_bOwnTarget && m_pcTarget) {
+      m_pcTarget->Free();
+      delete m_pcTarget;
+      m_pcTarget = NULL;
     }
   }
   void FreeAll() {
-    FreeBackBuffer();
+    FreeZBuffer();
     FreeTarget();
     SAFE_RELEASE(m_piD3D);
   }
@@ -139,14 +142,14 @@ class CDx3DSurface {
   void SetProjection(float fFov, float fNear, float fFar,
                      bool bForce);  // 0x519460
   IDirect3D7* GetD3D() { return m_piD3D; }
-  IDirect3DDevice7* GetDevice() { return m_pDevice; }
+  IDirect3DDevice7* GetDevice() { return m_piDevice; }
   float GetViewDist() { return m_fViewDist; }
 
-  CDxSurface* m_pBackBuffer;    // +0x000 always owned
-  CDxSurface* m_pTarget;        // +0x004 nothing is projected until this is set
-  bool m_bOwnTarget;            // +0x008
-  IDirect3D7* m_piD3D;          // +0x00C
-  IDirect3DDevice7* m_pDevice;  // +0x010
+  CDxSurface* m_pcZBuffer;  // +0x000 always owned
+  CDxSurface* m_pcTarget;   // +0x004 nothing is projected until this is set
+  bool m_bOwnTarget;        // +0x008
+  IDirect3D7* m_piD3D;      // +0x00C
+  IDirect3DDevice7* m_piDevice;   // +0x010
   SDx3DDeviceEnum m_sDeviceEnum;  // +0x014 (original name)
   D3DDEVICEDESC7 m_sCaps;         // +0x02C of the device in use
   D3DDEVICEDESC7* m_psHal;        // +0x118 the hardware's, NULL without

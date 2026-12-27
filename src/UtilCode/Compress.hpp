@@ -1,7 +1,7 @@
 // Packet compressor used by the client comm code.
 #ifndef COMPRESS_HPP
 #define COMPRESS_HPP
-#define COMP_CRC_LEN 2  // the checksum in front of the trailer byte
+#define COMP_CRC_LEN 2u  // the checksum in front of the trailer byte
 #define COMP_CRC_TRAILER_LEN (COMP_CRC_LEN + 1)
 #define COMP_RATIO_SHIFT 4  // the ratio in the trailer byte
 
@@ -47,14 +47,15 @@ class CCompress {
                unsigned int* puLen);  // 0x56CC00 a new buffer; frees pcBuf
   BYTE* Pass(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
              bool bFree);  // 0x56CEA0
-  BYTE* DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall, BYTE bRatio,
+  BYTE* DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bSmall,
+                     BYTE byRatio,
                      bool bFree);  // 0x56D030
 
   BYTE* m_pbUnusedByte;  // +0x00 1-byte allocation
   WORD m_wHash;          // +0x04 where the next byte is predicted
   BYTE* m_pbWork;        // +0x08 64 KB work buffer
-  BYTE m_bPasses;        // +0x0C
-  BYTE m_bRatio;         // +0x0D
+  BYTE m_byPasses;       // +0x0C
+  BYTE m_byRatio;        // +0x0D
   WORD m_wCrc;           // +0x0E
   bool m_bSmall;         // +0x10 COMP_SMALL of the buffer
   bool m_bCrc;           // +0x11

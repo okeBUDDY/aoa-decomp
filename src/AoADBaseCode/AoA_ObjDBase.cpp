@@ -10,6 +10,8 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
+#define INDEX_ENTRY_NAME "DataBaseIndex"
+
 // SYNTHETIC: AOA_2_8_0 0x4CDE40
 // $E
 // SYNTHETIC: AOA_2_8_0 0x4CDE60
@@ -54,16 +56,16 @@ void SOdbRecord::Write(CDataStream& rcStream) {
 
   switch (m_iType) {
     case ODBTYPE_SCENEOBJ:
-      pcType = "Sco";
+      pcType = ODBEXT_SCENEOBJ;
       break;
     case ODBTYPE_GFXOBJ:
-      pcType = "Gob";
+      pcType = ODBEXT_GFXOBJ;
       break;
     case ODBTYPE_SHIPSYSTEM:
-      pcType = "Shs";
+      pcType = ODBEXT_SHIPSYSTEM;
       break;
     case ODBTYPE_MISSION:
-      pcType = "Msn";
+      pcType = ODBEXT_MISSION;
       break;
     default:
       return;
@@ -90,17 +92,17 @@ void SOdbRecord::Write(CDataStream& rcStream) {
 // ?Read@SOdbRecord@@QAEXAAVCDataStream@@@Z
 void SOdbRecord::Read(CDataStream& rcStream) {
   CStr cType(rcStream.ReadString());
-  if (cType == "Sco") {
+  if (cType == ODBEXT_SCENEOBJ) {
     m_iType = ODBTYPE_SCENEOBJ;
     if (!m_pcSceneObj) m_pcSceneObj = new CSceneObj(NULL);
     m_pcSceneObj->Read(rcStream);
     m_cName = m_pcSceneObj->m_cTypeName;
-  } else if (cType == "Gob") {
+  } else if (cType == ODBEXT_GFXOBJ) {
     m_iType = ODBTYPE_GFXOBJ;
     if (!m_pcGfxObj) m_pcGfxObj = new CGfxObj;
     m_pcGfxObj->Read(rcStream);
     m_cName = m_pcGfxObj->m_cName;
-  } else if (cType == "Shs") {
+  } else if (cType == ODBEXT_SHIPSYSTEM) {
     m_iType = ODBTYPE_SHIPSYSTEM;
     uint32 uSysType;
     rcStream.Read(uSysType);
@@ -108,7 +110,7 @@ void SOdbRecord::Read(CDataStream& rcStream) {
     m_pcSystem = CShipSystem::Create("", uSysType);
     m_pcSystem->Read(&rcStream);
     m_cName = m_pcSystem->m_cName;
-  } else if (cType == "Msn") {
+  } else if (cType == ODBEXT_MISSION) {
     m_iType = ODBTYPE_MISSION;
     if (!m_pcMission) m_pcMission = new CMission(NULL);
     m_pcMission->Read(rcStream);
@@ -195,13 +197,13 @@ int CResMgr::GetType(CStr& rcName) {
   int iType = 0;
   if (pcDot) {
     CStr cExt(pcDot + 1);
-    if (cExt == "Sco")
+    if (cExt == ODBEXT_SCENEOBJ)
       iType = ODBTYPE_SCENEOBJ;
-    else if (cExt == "Gob")
+    else if (cExt == ODBEXT_GFXOBJ)
       iType = ODBTYPE_GFXOBJ;
-    else if (cExt == "Shs")
+    else if (cExt == ODBEXT_SHIPSYSTEM)
       iType = ODBTYPE_SHIPSYSTEM;
-    else if (cExt == "Msn")
+    else if (cExt == ODBEXT_MISSION)
       iType = ODBTYPE_MISSION;
     if (iType) rcName.Truncate(pcDot - pcStart);
   }
@@ -223,12 +225,12 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
   for (pcNode = m_cHandlers.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
     if (cFile.Compare(pcNode->GetItem()->m_acFile, false)) break;
   if (pcNode) return pcNode->m_pcItem;
-  CDataHandler* pcDataHdlr = new CDataHandler(NULL, 0);
+  CDataHandler* pcDataHdlr = new CDataHandler(NULL, false);
 #line 491
   AOA_ASSERT(pcDataHdlr);
   pcDataHdlr->m_bCaseSensitive = false;
   pcDataHdlr->m_bWild = true;
-  bool bOk = pcDataHdlr->ReadIn(cFile, 0);
+  bool bOk = pcDataHdlr->ReadIn(cFile, false);
   if (!bOk) {
     g_cLog.Printf("[GetDataHdlr] unable to find data file [%s]", cFile.Str());
     return NULL;
@@ -239,7 +241,7 @@ CDataHandler* CResMgr::GetDataHdlr(CStr cFile) {
   CStr cName((unsigned int)OBJECT_NAME_LEN);
   SDataEntry sEntry;
   for (unsigned int i = 0u; pcDataHdlr->GetEntryInfo(i, &sEntry); i++) {
-    if (strcmp(sEntry.m_acName, "DataBaseIndex") == 0) {
+    if (strcmp(sEntry.m_acName, INDEX_ENTRY_NAME) == 0) {
       SAFE_DELETE(m_psIndex);
       unsigned int uSize;
       m_psIndex = (SOdbIndexEntry*)pcDataHdlr->GetEntry(i, &uSize);
@@ -266,8 +268,9 @@ CDataHandler* CResMgr::GetDataHdlr(const char* pcFile) {
 // ??YCStr@@QAEAAV0@D@Z
 
 // FUNCTION: AOA_2_8_0 0x4CEEC0
-// ?GetNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
-void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase) {
+// ?GetFighterNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
+void CResMgr::GetFighterNames(CVarArray<CStr>* pcNames,
+                              const char* pcDataBase) {
   CDataHandler* pcDataHdlr = GetDataHdlr(CStr(pcDataBase));
   CStr cName((unsigned int)OBJECT_NAME_LEN);
   SDataEntry sEntry;
@@ -302,7 +305,7 @@ CSceneObj* CResMgr::FindObjType(const char* pcName) {
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
-      SetExt(cName, "Sco");
+      SetExt(cName, ODBEXT_SCENEOBJ);
       unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {
@@ -328,8 +331,8 @@ CSceneObj* CResMgr::FindObjType(unsigned int uId) {
 }
 
 // FUNCTION: AOA_2_8_0 0x4CF410
-// ?Load@CResMgr@@QAEPAXPBD@Z
-void* CResMgr::Load(const char* pcName) {
+// ?FindGfxObj@CResMgr@@QAEPAXPBD@Z
+void* CResMgr::FindGfxObj(const char* pcName) {
   SOdbRecord* psRecord = FindRecordWild(ODBTYPE_GFXOBJ, pcName);
   if (psRecord) {
     if (!psRecord->pcVoidUnionPtr && !psRecord->m_cFile.IsEmpty()) {
@@ -338,7 +341,7 @@ void* CResMgr::Load(const char* pcName) {
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
-      SetExt(cName, "Gob");
+      SetExt(cName, ODBEXT_GFXOBJ);
       unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {
@@ -363,7 +366,7 @@ CShipSystem* CResMgr::FindSystem(const char* pcName) {
       AOA_ASSERT(pcDataHdlr);
       CStr cName((unsigned int)OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
       cName = psRecord->m_cName;
-      SetExt(cName, "Shs");
+      SetExt(cName, ODBEXT_SHIPSYSTEM);
       unsigned int uSize = 0u;
       char* pcData = pcDataHdlr->GetEntry(cName, &uSize);
       if (pcData) {

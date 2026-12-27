@@ -1,15 +1,16 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxImageMgr.cpp"
 // D:\dv\aoa\src\DirectXCode\DxImageMgr.cpp (0x533080-0x535354): the textures
 // and the surfaces with pictures.
-// clang-format off: the headers below need these first
-#include "Str.hpp"
-#include "WinTypes.hpp"
+
+// the headers below need these first
 #include <stdio.h>
 #include "Dx7Api.hpp"
-// clang-format on
-#include "DxImageMgr.hpp"
+#include "Str.hpp"
+#include "WinTypes.hpp"
+
 #include "AoA_Notify.hpp"
 #include "DxImageInfo.hpp"
+#include "DxImageMgr.hpp"
 #include "GfxMesh.hpp"
 
 #define DEVICE_STAGES 8u
@@ -33,7 +34,7 @@ inline bool CDxStageStates::Get(DWORD dwStage, DWORD dwType, DWORD* pdwValue) {
   return false;
 }
 
-// the node with the name rcName, or NULL
+// the node with the name pcName, or NULL
 inline CLinkIDNode<SDxImageInfo, CStr>* FindImageNode(
     CLinkIDList<SDxImageInfo, CStr>& rcImages, const char* pcName) {
   if (pcName) {
@@ -85,6 +86,7 @@ CDxImageMgr::~CDxImageMgr() {
   RemoveTextures();
 }
 
+// whether a texture was given a size
 static inline bool HasSize(CDxTexView* pcTex) {
   return pcTex->m_cSize.lx || pcTex->m_cSize.ly;
 }
@@ -104,6 +106,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
     if (cy > cMaxSize.ly) cy = cMaxSize.ly;
   }
 
+  // is a picture of that name there already?
   unsigned int i;
   CStr& rcName = pcTexView->m_cName;
   if (!rcName.IsEmpty()) {
@@ -118,12 +121,12 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
     }
   }
 
+  // a free place in a texture of the same kind
   unsigned int uTex = 0u;
   if (!bNew) {
     i = 1u;
     while (i < m_cTexList.GetCount()) {
       CDxTex* pcOld = m_cTexList[i];
-#line 112
       AOA_ASSERT(m_cTexList[i]);
       CDxSurface* pcSurface = pcOld->m_pcSurface;
       if (pcTexView->IsCompatible(pcSurface)) {
@@ -138,6 +141,7 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
     }
   }
 
+  // or else a new texture
   CDxTex* pcTex = NULL;
   if (uTex) pcTex = m_cTexList[uTex];
   if (!pcTex) {
@@ -158,12 +162,13 @@ SDxFrameUse* CDxImageMgr::AddTex(CDxTexView* pcTexView, int cx, int cy,
           pcTexView->m_pcSurface->m_cSurfaceList[0u].piDxSurface, 0);
     else
       bOK = pcTex->AllocTexture(cSize.lx, cSize.ly, iBits,
-                                pcTexView->m_uAlphaBits, 0,
-                                pcTexView->m_b3DDevice, 0);
+                                pcTexView->m_uAlphaBits, false,
+                                pcTexView->m_b3DDevice, false);
     pcTex->m_pcSurface->m_dwKind = pcTexView->m_dwKind;
     pcTexView->OnFrameMade(pcTex);
     sBlock.Reset();
     bOK = pcTex->FindBlock(cx, cy, &sBlock);
+    // if it came out smaller, then all of it
     if (!bOK) {
       DWORD dwWidth = pcTex->m_pcSurface->m_dwSurfWidth;
       DWORD dwHeight = pcTex->m_pcSurface->m_dwSurfHeight;
@@ -277,7 +282,7 @@ CDxTex* CDxImageMgr::AddTexture(const char* szName) {
 SDxFrameUse* CDxImageMgr::Alloc(CDxTexView* pcView, int cx, int cy,
                                 int iFlags) {
   DWORD dwFrame = pcView->m_dwCurFrame;
-  bool bNew = (BYTE)iFlags & 1u;
+  bool bNew = (BYTE)iFlags & ALLOC_NEW_TEXTURE;
   if (!bNew && dwFrame) {
     CDxTex* pcTex = pcView->GetFrame(dwFrame);
 #line 320
@@ -319,12 +324,12 @@ void CDxImageMgr::Select(const char* szFilename) {
   pcNode->SetNodeID(cName);
   CDataHandler* pcArchive = pcNode->m_pcItem;
   pcArchive->SetCaseSensitive(false);
-  pcArchive->ReadIn(szFilename, 0);
+  pcArchive->ReadIn(szFilename, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x5340D0
-// ?FindSize@CDxImageMgr@@QAEPAUSDxImageInfo@@PBD@Z
-SDxImageInfo* CDxImageMgr::FindSize(const char* pcName) {
+// ?GetImageInfo@CDxImageMgr@@QAEPAUSDxImageInfo@@PBD@Z
+SDxImageInfo* CDxImageMgr::GetImageInfo(const char* pcName) {
   SDxImageInfo* psInfo = FindImage(m_cImages, pcName);
   if (!psInfo) {
     for (CLinkIDNode<CDataHandler, CStr>* pcArchive = m_cArchives.m_pcFirstNode;
@@ -347,7 +352,7 @@ SDxImageInfo* CDxImageMgr::FindSize(const char* pcName) {
 // ?Bind@CDxImageMgr@@QAEXPAUCDxTex@@K@Z
 void CDxImageMgr::Bind(CDxTex* pcFrame, DWORD dwStage) {
   if (pcFrame == m_cStages[dwStage] || !g_pcGfx) return;
-  IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDev = g_pcGfx->m_c3DSurface.m_piDevice;
 #line 476
   AOA_ASSERT(piDev);
   piDev->SetTexture(dwStage,
@@ -411,7 +416,7 @@ DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, bool bSystem,
   const char* pcName = cName.m_pcStr;
   CDxTex* pcTex = GetTexture(0u, pcName);
   if (!bReload && pcTex) return pcTex->m_dwHandle;
-  if (!FindSize(pcName)) {
+  if (!GetImageInfo(pcName)) {
     g_cLog.Printf("Error (Load Texture) file not found(%s)", pcName);
     return 0u;
   }
@@ -419,6 +424,7 @@ DWORD CDxImageMgr::Load(const char* pcFile, bool bReload, bool bSystem,
   return pcTex ? pcTex->m_dwHandle : 0u;
 }
 
+// a new, empty surface with the name of its file; it is the current one then
 static inline CDxSurface* AddSurface(CDxImageMgr* pcMgr, const char* pcFile) {
   CLinkIDNode<CDxSurface, unsigned int>* pcNode = pcMgr->m_cSurfaces.AddNode();
   pcMgr->m_pcCurSurface = pcNode;
@@ -432,7 +438,7 @@ static inline CDxSurface* AddSurface(CDxImageMgr* pcMgr, const char* pcFile) {
 // ?LoadPicture@CDxImageMgr@@UAEKPBD_N11@Z
 DWORD CDxImageMgr::LoadPicture(const char* pcFile, bool bReload, bool bSystem,
                                bool b3DDevice) {
-  SDxImageInfo* psImageData = FindSize(pcFile);
+  SDxImageInfo* psImageData = GetImageInfo(pcFile);
 #line 574
   AOA_ASSERT(psImageData);
   CDxSurface* pcSurface = GetSurface(0u, pcFile);
@@ -452,7 +458,7 @@ DWORD CDxImageMgr::LoadPlainImage(const char* pcFile, bool bReload,
 #line 595
   AOA_ASSERT(piCompatibleSurface);
   g_cLog.Printf("CDxImageMgr::LoadPlainImage Trying to load[%s]", pcFile);
-  SDxImageInfo* psImageData = FindSize(pcFile);
+  SDxImageInfo* psImageData = GetImageInfo(pcFile);
 #line 601
   AOA_ASSERT(psImageData);
   CDxSurface* pcSurface = GetSurface(0u, pcFile);
@@ -460,7 +466,7 @@ DWORD CDxImageMgr::LoadPlainImage(const char* pcFile, bool bReload,
   pcSurface = AddSurface(this, pcFile);
   if (!pcSurface->CreateLike(piCompatibleSurface,
                              psImageData->cTgaInfo.GetWidth(),
-                             psImageData->cTgaInfo.GetHeight(), 0, 1))
+                             psImageData->cTgaInfo.GetHeight(), false, true))
     g_cLog.Printf(
         "(Warning) CDxImageMgr::LoadPlainImage: Unable to create compatible "
         "surface (%s)",

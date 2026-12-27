@@ -19,7 +19,7 @@ SShipState::SShipState() { Reset(); }
 void SShipState::Reset() {
   m_sShake.m_fStrength = 0.0f;
   m_sShake.m_fRate = 0.0f;
-  m_sShake.m_fLimit = 0.0f;
+  m_sShake.m_fDecay = 0.0f;
   m_sShake.m_fOffsetX = 0.0f;
   m_sShake.m_fOffsetY = 0.0f;
   m_sShake.m_fOffsetZ = 0.0f;

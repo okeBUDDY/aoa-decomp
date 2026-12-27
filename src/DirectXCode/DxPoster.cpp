@@ -43,7 +43,8 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName,
     psGroup->m_uId = s_uNextGroup++;
     psGroup->m_cName.Set(pcName);
     if (g_pcGfx->m_bActive)
-      psGroup->m_dwTexture = g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
+      psGroup->m_dwTexture =
+          g_pcGfx->m_pcImageMgr->Load(pcName, false, false, false);
     return psGroup;
   }
   return NULL;
@@ -70,7 +71,7 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
   sLook.m_dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
   sLook.m_dwTexture = psGroup->m_dwTexture;
   CDxStageStates::MakeList(&sLook.m_acStageStates[0], true, true, false, true);
-  CDxRenderStates::MakeList(&sLook.m_cStates, true, false, -1.0f);
+  CDxRenderStates::MakeList(&sLook.m_cStates, true, false, NO_ALPHA_TEST);
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
   sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
   pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
@@ -88,6 +89,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   const char* pcName = pcDummy->m_cName.Str();
   pcQuad->m_cName = pcName;
   m_cOrder.Add(SSortItem(0u, uSlot));
+  // the ones with the same texture are drawn together
   const char* pcTexture = pcDummy->m_cImage.Str();
   SDxPosterGroup* psGroup = FindGroup(0u, pcTexture, true);
 #line 457
@@ -95,6 +97,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   DWORD dwTexture = psGroup->m_dwTexture;
   pcQuad->m_dwTexture = dwTexture;
   CDxTex* pcFrame = GetFrame(psGroup->m_dwTexture);
+  // the part of the texture that it shows
   if (pcFrame != NULL) {
     SIZE sSize = pcFrame->GetSize();
     const SRect& rcSrc = pcDummy->m_sSrc;
@@ -109,6 +112,7 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
   pcQuad->m_bUpright = bUpright;
   pcQuad->m_sColor = pcDummy->m_sColor;
 
+  // a place among the squares that are drawn with the same states
   SDxFVFLook sLook;
   sLook.m_bUnusedSwitch = true;
   DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);

@@ -46,10 +46,10 @@ void CCipher::Init(const BYTE* pbKey) {
     int i;
     for (i = 0; i < 256; i++) m_abState[i] = i;
     for (i = 0; i < 256; i++) {
-      BYTE bOther = cRandom.RandRange(i, 255);
-      BYTE bSave = m_abState[i];
-      m_abState[i] = m_abState[bOther];
-      m_abState[bOther] = bSave;
+      BYTE byOther = cRandom.RandRange(i, 255);
+      BYTE bySave = m_abState[i];
+      m_abState[i] = m_abState[byOther];
+      m_abState[byOther] = bySave;
     }
   } else
     memcpy(m_abState, pbKey, sizeof(m_abState));
@@ -62,23 +62,23 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey) {
   const BYTE* pbK = m_abState;
   if (pbKey != NULL) pbK = pbKey;
   uLen--;
-  BYTE bA, bOld;
+  BYTE byA, byOld;
   unsigned int i = 0u;
   do {
-    bA = pbK[(BYTE)(i + 3u)] + pbData[i];
-    bOld = bA;
-    bA ^= (pbK[(BYTE)(i + 4u)] + pbData[i + 1u]) ^ pbK[(BYTE)i];
-    pbData[i + 1u] = bA;
-    pbData[i] = pbK[(BYTE)(i + 1u)] ^ bOld ^ bA;
+    byA = pbK[(BYTE)(i + 3u)] + pbData[i];
+    byOld = byA;
+    byA ^= (pbK[(BYTE)(i + 4u)] + pbData[i + 1u]) ^ pbK[(BYTE)i];
+    pbData[i + 1u] = byA;
+    pbData[i] = pbK[(BYTE)(i + 1u)] ^ byOld ^ byA;
     i++;
   } while (i < uLen);
   int j = uLen - 1u;
   do {
-    bA = pbData[j];
-    bOld = bA;
-    bA ^= pbK[(BYTE)(j + 2)] ^ pbData[j + 1];
-    pbData[j + 1] = bA;
-    pbData[j] = pbK[(BYTE)(j + 3)] ^ bOld ^ bA;
+    byA = pbData[j];
+    byOld = byA;
+    byA ^= pbK[(BYTE)(j + 2)] ^ pbData[j + 1];
+    pbData[j + 1] = byA;
+    pbData[j] = pbK[(BYTE)(j + 3)] ^ byOld ^ byA;
     j--;
   } while (j != 0);
 }
@@ -90,33 +90,36 @@ void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey) {
   uLen--;
   const BYTE* pbK = m_abState;
   if (pbKey != NULL) pbK = pbKey;
-  BYTE bA, bOld;
+  BYTE byA, byOld;
   unsigned int i = 1u;
   do {
-    bA = pbData[i + 1u];
-    bOld = bA;
-    bA ^= pbData[i] ^ pbK[(BYTE)(i + 3u)];
-    pbData[i] = bA;
-    pbData[i + 1u] = pbK[(BYTE)(i + 2u)] ^ bOld ^ bA;
+    byA = pbData[i + 1u];
+    byOld = byA;
+    byA ^= pbData[i] ^ pbK[(BYTE)(i + 3u)];
+    pbData[i] = byA;
+    pbData[i + 1u] = pbK[(BYTE)(i + 2u)] ^ byOld ^ byA;
     i++;
   } while (uLen - 1u >= i);
   i = uLen - 1u;
   do {
-    bA = pbData[i + 1u];
-    bOld = bA;
-    bA ^= pbData[i] ^ pbK[(BYTE)(i + 1u)];
-    pbData[i] = bA - pbK[(BYTE)(i + 3u)];
-    pbData[i + 1u] = (pbK[(BYTE)i] ^ bOld ^ bA) - pbK[(BYTE)(i + 4u)];
+    byA = pbData[i + 1u];
+    byOld = byA;
+    byA ^= pbData[i] ^ pbK[(BYTE)(i + 1u)];
+    pbData[i] = byA - pbK[(BYTE)(i + 3u)];
+    pbData[i + 1u] = (pbK[(BYTE)i] ^ byOld ^ byA) - pbK[(BYTE)(i + 4u)];
     i--;
   } while (i != -1);
 }
 
+// Mixes each byte with its neighbor and the key, once forward and once back, so
+// a change in one byte spreads over the rest.
 // FUNCTION: AOA_2_8_0 0x56D5D0
 // ?Encrypt@CCipher@@QAEXPAEI@Z
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen) {
   Encrypt(pbData, uLen, g_abCipherKey);
 }
 
+// The two passes of Encrypt undone, the last one first.
 // FUNCTION: AOA_2_8_0 0x56D5F0
 // ?Decrypt@CCipher@@QAEXPAEI@Z
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen) {

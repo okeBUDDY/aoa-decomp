@@ -218,7 +218,7 @@ class CLinkIDNode {
   virtual void SetNodeID(const ID& rcID) { m_cID = rcID; }
 
   const ID& GetNodeID() const { return m_cID; }
-  // unlink and delete this node; safe on NULL (a copy is at 0x455E40)
+  // unlink and delete this node (a copy is at 0x455E40)
   void DeleteNode() { delete this; }
 
   CLinkIDNode* m_pcPrev;           // +0x04

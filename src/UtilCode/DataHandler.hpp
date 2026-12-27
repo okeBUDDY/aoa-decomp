@@ -7,6 +7,16 @@
 class CCompress;
 class CCipher;
 
+// How an entry is compressed: iCompress of CDataHandler::PutData
+#define DATA_COMPRESS 0        // with the table of 64 KB
+#define DATA_COMPRESS_SMALL 1  // with the table of 256 bytes, better for text
+// and enciphered: iCipher
+#define DATA_CIPHER_BUILT_IN 0  // with the key in the program
+#define DATA_CIPHER_FILE_KEY 1  // with the file's own
+// m_iError
+#define DATA_FILE_NOT_FOUND 1
+#define DATA_WRONG_VERSION 2
+
 // An entry of a CDataHandler's directory, as it is in the file.
 struct SDataEntry  // 0x118 bytes
 {
@@ -14,11 +24,11 @@ struct SDataEntry  // 0x118 bytes
   WORD m_wCrc;               // +0xFE of the data as it was given
   __int64 m_iPos;            // +0x100 where the data is in the file (an fpos_t)
   DWORD m_dwSize;            // +0x108
-  unsigned int m_uCompress;  // +0x10C 0 or 1: compressed (1 for text)
-  int m_iCipher;  // +0x110 0: with the built-in key, 1: with the file's own
+  unsigned int m_uCompress;  // +0x10C DATA_COMPRESS..; more: not compressed
+  int m_iCipher;             // +0x110 DATA_CIPHER_..
 };
 
-// UtilCode store the records are serialized in.
+// An archive, opened by name. The file itself is open only during a call.
 class CDataHandler  // 0x178 bytes
 {
  public:
@@ -36,7 +46,7 @@ class CDataHandler  // 0x178 bytes
   char* GetEntry(int iIndex, unsigned int* puSize);  // 0x56B470
 
   // The directory entry of entry iIndex; false past the end.
-  bool GetEntryInfo(WORD usIndex,
+  bool GetEntryInfo(WORD wIndex,
                     struct SDataEntry* psEntry);  // 0x56AAD0
   // Add or replace an entry; the file is written anew when its size changes.
   bool PutData(const char* pcName, const void* pvData, int iCount,
@@ -45,8 +55,8 @@ class CDataHandler  // 0x178 bytes
                  struct SDataEntry* psEntry);  // 0x56AB20
   // Work an entry's checksum out again and store it
   WORD UpdateCrc(const char* pcName);  // 0x56B6B0
-  // whether there is an entry pcName; its size goes to *puSize (the same
-  // function)
+  // whether there is an entry pcName; its size goes to *puSize, for which the
+  // whole entry is read and expanded
   bool GetEntrySize(const char* pcName, unsigned int* puSize);  // 0x56B940
   // The entry's number, 0xFFFF if there is none
   WORD Find(CStr& rcName);  // 0x56BAD0
@@ -59,13 +69,13 @@ class CDataHandler  // 0x178 bytes
   WORD m_wVersion;          // +0x0C
   bool m_bOpen;             // +0x0E
   bool m_bKeepKey;       // +0x0F leave the key alone when reading the directory
-  int m_iError;          // +0x10 1: file not found, 2: wrong version
+  int m_iError;          // +0x10 DATA_FILE_NOT_FOUND or DATA_WRONG_VERSION
   char m_acError[0x50];  // +0x14 what went wrong
-  WORD m_usEntries;      // +0x64
+  WORD m_wEntries;       // +0x64
   struct SDataEntry* m_pasEntries;  // +0x68
   unsigned int m_uFileSize;         // +0x6C
   char m_acFile[0x100];             // +0x70 the data file's name
-  struct _iobuf* m_pFile;           // +0x170 open only during a call
+  struct _iobuf* m_pfFile;          // +0x170 open only during a call
   bool m_bCaseSensitive;            // +0x174
   bool m_bWild;                     // +0x175 names may hold wild cards
   bool IsValid() const { return m_bOpen; }

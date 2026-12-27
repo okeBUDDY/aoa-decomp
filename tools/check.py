@@ -11,7 +11,8 @@ Without a symbol the checker picks the obj function whose bytes fit that address
 
 usage: tools/check.py [-v] [src files...]   (default: every file under src/)
 """
-import sys, os, re, subprocess, glob, json
+import sys, os, re, shutil, subprocess, glob, json
+from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from coff import Obj
@@ -61,6 +62,22 @@ def compile_src(src):
         if os.path.exists(obj): os.remove(obj)
         return None, r.stdout + r.stderr
     return obj, ''
+
+def for_all(one, names):
+    """one(name) for many files of src/ that it compiles, several at a time; the results in the order of names"""
+    # Without a running wineserver each cl starts one of its own, which takes over two seconds. This one ends by itself.
+    env = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(shutil.which('cl')))), 'env.sh')
+    subprocess.run(['bash', '-c', '. "$0"; wineserver -p60; wine cmd /c exit', env], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # files that #import a type library all write the same ActiveSkin.tlh, so they run one after another
+    def imports(n):
+        with open(os.path.join(ROOT, 'src', n), encoding='latin1') as f: return re.search(r'#include ".*ActiveSkin\.h"|^#import', f.read(), re.M)
+    alone = [n for n in names if imports(n)]
+    rest = [n for n in names if n not in alone]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        first = pool.submit(lambda: [one(n) for n in alone])
+        results = dict(zip(rest, pool.map(one, rest)))
+        results.update(zip(alone, first.result()))
+    return [results[n] for n in names]
 
 def text_funcs(obj):
     for sec in obj.sections:

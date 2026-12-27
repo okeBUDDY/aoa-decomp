@@ -6,7 +6,7 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define BUTTON_FONT 7
+#define BUTTON_FONT DXFONT_LUCINDA
 #define DEFAULT_BUTTON_COLOR 255u, 255u, 255u, 255u
 #define HOVER_TEXT_COLOR 255u, 255u, 0u, 255u
 #define DOWN_TEXT_COLOR 0u, 255u, 0u, 255u

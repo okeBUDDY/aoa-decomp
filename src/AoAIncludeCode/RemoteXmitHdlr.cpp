@@ -1,13 +1,14 @@
 // CRemoteXmitHdlr, in the original part of the "report" log's obj
 // (ReportLog.cpp); a file of its own here so that the annotations there still
 // name its static init.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "RemoteXmitHdlr.hpp"
+
 #include "AOAStationDlg.h"
 #include "AoAGame.h"
+#include "RemoteXmitHdlr.hpp"
 
 extern CLogFile g_cReportLog;  // 0x5E41C8
 
@@ -22,7 +23,7 @@ void CRemoteXmitHdlr::ReceiveRemoteLogData(SStationText* psRemoteData,
         "WARNING CRemoteXmitHdlr::ReceiveRemoteLogData pcLastPacketFrom null");
     return;
   }
-  if (!psRemoteData) {
+  if (!psRemoteData) {  // too late, it was used above
     g_cLog.Printf(
         "WARNING CRemoteXmitHdlr::ReceiveRemoteLogData psRemoteData null");
     return;

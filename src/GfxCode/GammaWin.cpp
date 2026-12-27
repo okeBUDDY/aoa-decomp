@@ -33,8 +33,8 @@ CGammaWin::CGammaWin() {
 CGammaWin::~CGammaWin() {}
 
 // FUNCTION: AOA_2_8_0 0x4EA110
-// ?ClearDirty@CGammaWin@@UAE_NXZ
-bool CGammaWin::ClearDirty() { return CGfxWinBase::ClearDirty(); }
+// ?DrawContent@CGammaWin@@UAE_NXZ
+bool CGammaWin::DrawContent() { return CGfxWinBase::DrawContent(); }
 
 // FUNCTION: AOA_2_8_0 0x4EA120
 // ?SetGfxEngine@CGammaWin@@UAEXPAX@Z
@@ -45,12 +45,12 @@ void CGammaWin::SetGfxEngine(void* pcGfxEngine) {
 
 // FUNCTION: AOA_2_8_0 0x4EA140
 // ?SetSize@CGammaWin@@UAE_NHH_N@Z
-bool CGammaWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
-  bool bChanged = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+bool CGammaWin::SetSize(int iWidth, int iHeight, bool bForce) {
+  bool bChanged = CGfxWinBase::SetSize(iWidth, iHeight, bForce);
   m_cSlider.SetSize(m_rcClient.GetWidth() - SLIDER_MARGIN, SLIDER_HEIGHT, true);
-  m_cSlider.SetScreenPos((m_rcClient.GetWidth() - m_cSlider.GetWidth()) >> 1,
-                         (m_rcClient.GetHeight() - m_cSlider.GetHeight()) >> 1,
-                         true);
+  m_cSlider.SetWinPos((m_rcClient.GetWidth() - m_cSlider.GetWidth()) >> 1,
+                      (m_rcClient.GetHeight() - m_cSlider.GetHeight()) >> 1,
+                      true);
   m_cSlider.SetRange(0, m_cSlider.m_rcClient.GetWidth());
   return bChanged;
 }

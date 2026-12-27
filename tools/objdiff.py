@@ -1,6 +1,7 @@
+#!/usr/bin/env python3
 """Compare a function compiled into a COFF .obj with the original exe at a given address.
 
-usage: objdiff.py EXE OBJ SYMBOL ADDR [-v]
+usage: objdiff.py EXE OBJ SYMBOL ADDR [-b]      (-b shows bytes)
 Relocated fields are masked (only the non-relocated bytes must match).
 """
 import sys, os, struct, difflib, pefile, capstone
@@ -56,6 +57,7 @@ def compare(exe, obj, symbol, addr):
     return n, diffs, data, mask, orig
 
 def main():
+    if len(sys.argv) < 5: sys.exit(__doc__)
     exe, objf, sym, addr = [a for a in sys.argv[1:] if a != '-b'][:4]
     addr = int(addr, 16)
     obj = Obj(open(objf, 'rb').read(), objf)

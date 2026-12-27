@@ -33,19 +33,19 @@ void SFlightScale::Reset() {
 }
 
 // FUNCTION: AOA_2_8_0 0x4C1140
-// ?Set@SFlightScale@@QAEXM@Z
-void SFlightScale::Set(float fTurn) {
+// ?SetTurn@SFlightScale@@QAEXM@Z
+void SFlightScale::SetTurn(float fTurn) {
   if (fTurn >= m_fMinTurn && fTurn <= m_fMaxTurn) m_fTurn = fTurn;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C1170
-// ?Add@SFlightScale@@QAEMHHM@Z
-float SFlightScale::Add(int iCount, int iFirst, float fPart) {
+// ?CalcAccel@SFlightScale@@QAEMHHM@Z
+float SFlightScale::CalcAccel(int iCount, int iHeavy, float fPart) {
   m_fAccel = m_fMaxAccel;
   for (unsigned int i = 0u; i < (unsigned int)iCount; i++) {
     float fLoss;
-    if (i < (unsigned int)iFirst)
-      fLoss = (iFirst - i) * fPart;
+    if (i < (unsigned int)iHeavy)
+      fLoss = (iHeavy - i) * fPart;
     else
       fLoss = fPart;
     m_fAccel *= 1.0f - fLoss;

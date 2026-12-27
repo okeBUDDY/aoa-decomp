@@ -39,9 +39,9 @@ enum {
 #pragma pack(push, 1)
 // The start of every reply.
 struct SOCReply {
-  char m_cType;     // +0x00 OC_*
-  bool m_bOk;       // +0x01
-  DWORD m_dwError;  // +0x02
+  char m_cType;      // +0x00 OC_*
+  bool m_bFailed;    // +0x01
+  DWORD m_dwConfig;  // +0x02 the number of a saved configuration
 };
 #pragma pack(pop)
 

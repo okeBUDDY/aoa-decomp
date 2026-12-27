@@ -12,7 +12,7 @@
 
 class CDxMatMgr;
 
-// A Direct3D colour from one with byte channels.
+// A Direct3D color from one with byte channels.
 struct SDxColorValue : public D3DCOLORVALUE {
   SDxColorValue(const SGfxColor& rsColor) {
     r = rsColor.m_ucRed * COLOR_TO_SHARE;
@@ -42,7 +42,7 @@ class CDxMat : public IGfxMatTarget {
     m_sMat.specular = SDxColorValue(rsColor);
     m_bChanged = true;
   }
-  // the diffuse colour, wPercent as bright
+  // the diffuse color, wPercent as bright
   void SetGlow(WORD wPercent) {
     float fScale = wPercent / PERCENT_PER_WHOLE;
     D3DMATERIAL7* psMat = &m_sMat;
@@ -52,11 +52,12 @@ class CDxMat : public IGfxMatTarget {
     psMat->emissive.a = fScale * psMat->diffuse.a;
     m_bChanged = true;
   }
-  static void SetValue(D3DCOLORVALUE& rs, float r, float g, float b, float a) {
-    rs.r = r;
-    rs.g = g;
-    rs.b = b;
-    rs.a = a;
+  static void SetValue(D3DCOLORVALUE& rsColor, float r, float g, float b,
+                       float a) {
+    rsColor.r = r;
+    rsColor.g = g;
+    rsColor.b = b;
+    rsColor.a = a;
   }
   void SetBlack() {
     SetValue(m_sMat.diffuse, 0.0f, 0.0f, 0.0f, 0.0f);

@@ -1,14 +1,15 @@
-// The Outerchange window. The obj starts at 0x47A3E0; its file name is a
-// clang-format off: the headers below need these first
+// The Outerchange window. The obj starts at 0x47A3E0; its file's name is ours.
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "OuterchangeDlg.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "ClientComm.h"
 #include "OCBankDlg.hpp"
 #include "OCHangerDlg.hpp"
 #include "OCStoreDlg.hpp"
+#include "OuterchangeDlg.hpp"
 
 // The pages of the window.
 #define OCTAB_ACCOUNT 0
@@ -62,6 +63,7 @@ COuterchangeDlg::~COuterchangeDlg() {
   SAFE_DELETE(m_pcProgress);
 }
 
+// The account changed: ask the station for everything again.
 // FUNCTION: AOA_2_8_0 0x47A590
 // ?OnChanged@COuterchangeDlg@@UAEXXZ
 void COuterchangeDlg::OnChanged() {
@@ -174,6 +176,7 @@ void COuterchangeDlg::Show() {
   if (m_hWnd) ShowWindow(m_hWnd, SW_SHOW);
 }
 
+// Shows the page of the tab that is picked.
 inline void COuterchangeDlg::OnTab() {
   int iTab = TabCtrl_GetCurSel(m_hTab);
   if (iTab == OCTAB_ACCOUNT) {
@@ -215,7 +218,7 @@ BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (wParam == SC_CLOSE) EndDialog(hWnd, 1);
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDC_OC_REFRESH && wNotify == 0u) {
+      if (wId == IDC_OC_REFRESH && wNotify == BN_CLICKED) {
         if (g_pcOuterchangeDlg) g_pcOuterchangeDlg->OnChanged();
       }
       // the original goes on into WM_CLOSE here
@@ -268,7 +271,7 @@ BOOL CALLBACK OCProgressProc(HWND hWnd, UINT uMsg, WPARAM wParam,
       if (g_pcProgressDlg) g_pcProgressDlg->Detach();
       return FALSE;
     case WM_COMMAND:
-      if (wId == IDC_OC_STOP && wNotify == 0u && g_pcProgressDlg)
+      if (wId == IDC_OC_STOP && wNotify == BN_CLICKED && g_pcProgressDlg)
         EndDialog(g_pcProgressDlg->m_hWnd, 1);
       return FALSE;
     case WM_SYSCOMMAND:

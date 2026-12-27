@@ -1,8 +1,9 @@
 // CTargetFilter (0x4C2520-0x4C2F01; the original's file and names are unknown).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
+
 #include "TargetFilter.hpp"
 
 #define FILTER_PLAYER_ROOM 10u
@@ -97,36 +98,36 @@ bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat) {
 // ?SetAll@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetAll(bool bOn) {
   if (bOn)
-    m_bAll = 1u;
+    m_bAll = true;
   else
-    m_bAll = 0u;
+    m_bAll = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2900
 // ?SetCommand@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetCommand(bool bOn) {
   if (bOn)
-    m_bCommand = 1u;
+    m_bCommand = true;
   else
-    m_bCommand = 0u;
+    m_bCommand = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2920
 // ?SetSystem@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetSystem(bool bOn) {
   if (bOn)
-    m_bSystem = 1u;
+    m_bSystem = true;
   else
-    m_bSystem = 0u;
+    m_bSystem = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2940
 // ?SetStation@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetStation(bool bOn) {
   if (bOn)
-    m_bStation = 1u;
+    m_bStation = true;
   else
-    m_bStation = 0u;
+    m_bStation = false;
 }
 
 // FUNCTION: AOA_2_8_0 0x4C2960
@@ -141,7 +142,7 @@ void CTargetFilter::AddTeamTag(DWORD dwTag) {
       if (dwItem == dwTag) return;
     }
   }
-  m_bTeams = 1u;
+  m_bTeams = true;
   unsigned int uIndex = m_cTeamTags.Add(dwTag);
 }
 
@@ -156,7 +157,7 @@ void CTargetFilter::AddSquad(const CStr& rcName) {
       if (m_cSquads.m_pacList[i] == pcName) return;
     }
   }
-  m_bSquads = 1u;
+  m_bSquads = true;
   m_cSquads.Add(rcName);
 }
 
@@ -173,7 +174,7 @@ void CTargetFilter::AddDisp(DWORD dwDisp) {
       if (dwItem == dwDisp) return;
     }
   }
-  m_bDisps = 1u;
+  m_bDisps = true;
   m_cDisps.Add(dwDisp);
 }
 
@@ -189,7 +190,7 @@ void CTargetFilter::AddPlayerId(DWORD dwNetId) {
       if (dwItem == dwNetId) return;
     }
   }
-  m_bPlayers = 1u;
+  m_bPlayers = true;
   unsigned int uIndex = m_cPlayerIds.Add(dwNetId);
 }
 

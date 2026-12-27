@@ -1,16 +1,17 @@
 // The effects of beam guns and of turrets that blow up (0x4B8E80-0x4B8FA9).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoA_Gunshot.hpp"
 #include "Dx7Api.hpp"
 #include "ExplosionHdlr.hpp"
 #include "GfxItemBase.hpp"
 #include "GunSystemData.hpp"
 
-#define CANNON_GRADE 500u  // smaller guns have no effect of their own
+#define CANNON_CALIBER 500u  // smaller guns have no effect of their own
 
 // SYNTHETIC: AOA_2_8_0 0x4B8E70
 // $E
@@ -39,7 +40,7 @@ void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem) {
 void CBeamHdlr::Fire(CGunSystemData* pcGun, CGfxItemBase* pcItem) {
   if (!pcItem || !g_pcGfx) return;
   CGfxItemBase* pcTop = pcItem->GetTopParent();
-  if ((unsigned int)pcGun->GetCaliber() >= CANNON_GRADE) {
+  if ((unsigned int)pcGun->GetCaliber() >= CANNON_CALIBER) {
     CMatrix* pcMatrix = pcItem->GetWorldMatrix();
     int iItemId = pcTop->m_iItemId;
     CGfxSfxMgr* pcSfxMgr = g_pcGfx->m_pcSfxMgr;

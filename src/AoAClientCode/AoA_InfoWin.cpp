@@ -43,11 +43,11 @@ bool CInfoWin::DrawBackground() {
 }
 
 // FUNCTION: AOA_2_8_0 0x413DB0
-// ?ClearDirty@CInfoWin@@UAE_NXZ
-bool CInfoWin::ClearDirty() {
+// ?DrawContent@CInfoWin@@UAE_NXZ
+bool CInfoWin::DrawContent() {
   if (m_bDirty) {
     CDxSurface* pcImage = m_apcImages[0u];
-    if (pcImage->m_bLocked) {
+    if (pcImage->m_bAllocated) {
       POINT pt;
       pt.x = m_rcClient.left;
       pt.y = m_rcClient.top;
@@ -60,13 +60,13 @@ bool CInfoWin::ClearDirty() {
 
 // FUNCTION: AOA_2_8_0 0x413E10
 // ?SetSize@CInfoWin@@UAE_NHH_N@Z
-bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CInfoWin::SetSize(int iWidth, int iHeight, bool bForce) {
   CDxSurface* pcImage = m_apcImages[0u];
-  if (pcImage && pcImage->m_bLocked) {
+  if (pcImage && pcImage->m_bAllocated) {
     iWidth = pcImage->m_dwSurfWidth + m_sBorder.right + m_sBorder.left;
     iHeight = pcImage->m_dwSurfHeight + m_sBorder.bottom + m_sBorder.top;
   }
-  return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  return CGfxWinBase::SetSize(iWidth, iHeight, bForce);
 }
 
 // FUNCTION: AOA_2_8_0 0x413E80
@@ -101,7 +101,7 @@ void CInfoWin::SetGfxEngine(void* pcGfxEngine) {
   }
   SetSize(pcImage->m_dwSurfWidth, pcImage->m_dwSurfHeight, true);
   pcImage->SetTransparencyColor(0u, 0u, 0);
-  pcImage->m_bOpaque = false;
+  pcImage->m_bTransparent = false;
 }
 
 void CInfoWin::SetSurface(unsigned long dwSurface) {}

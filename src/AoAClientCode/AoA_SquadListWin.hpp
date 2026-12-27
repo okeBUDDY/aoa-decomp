@@ -35,7 +35,7 @@ class CSquadListWin : public CGfxWinBase,
   // the buttons that show and hide columns
   enum { ceBtnIcon, ceBtnDisposition, ceBtnScore, ceBtnOnline, ceNumBtns };
 
-  SGfxTableCol* AddCol(const CStr& rcName, int iChars) {
+  SGfxTableCol* AddColumnOfChars(const CStr& rcName, int iChars) {
     int iWidth = GetFont()->m_iWidth;
     return m_cTable.AddColumn(rcName, iWidth * iChars);
   }
@@ -43,7 +43,7 @@ class CSquadListWin : public CGfxWinBase,
   virtual ~CSquadListWin();       // 0x4177C0
   virtual bool DrawBackground();  // slot 4 0x418280 draws the frame
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x4180C0
+                       bool bForce);                 // slot 15 0x4180C0
   virtual void ScrollUp();                           // slot 28 0x40D480
   virtual void ScrollDown();                         // slot 29 0x40D4B0
   virtual void ScrollToTop();                        // slot 30 0x40D4E0
@@ -129,7 +129,7 @@ class CSquadPopupWin : public CGfxWinBase,
   virtual bool DrawBackground();             // slot 4 0x419720 draws the frame
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);  // slot 6 0x4194D0
   virtual bool SetSize(int iWidth, int iHeight,
-                       bool bRedraw);                // slot 15 0x4195F0
+                       bool bForce);                 // slot 15 0x4195F0
   virtual void ScrollUp();                           // slot 28 0x419D20
   virtual void ScrollDown();                         // slot 29 0x419D50
   virtual void ScrollToTop();                        // slot 30 0x419D80

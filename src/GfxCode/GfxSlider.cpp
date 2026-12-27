@@ -1,16 +1,17 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxSlider.cpp"
 // Scroll bar / slider window (original: D:\dv\aoa\src\GfxCode\GfxSlider.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "GfxSlider.hpp"
+
 #include "AoAAssert.hpp"
+#include "GfxSlider.hpp"
 #include "WinMgr.hpp"
 
 #define MIN_THUMB_LEN 17
-#define LIGHT_COLOR 0x31u, 0x42u, 0x67u
+#define SLIDER_LIGHT_COLOR 0x31u, 0x42u, 0x67u
 #define DARK_COLOR 0x1Fu, 0x2Au, 0x42u
 #define FILL_COLOR 0x85u, 0x85u, 0x85u
 #define EDGE_COLOR 0x31u, 0x2Fu, 0x26u
@@ -27,8 +28,8 @@ CGfxSlider::CGfxSlider() {
   m_cUp.AddListener(this, this);
   m_cDown.AddListener(this, this);
   m_cThumb.AddListener(this, this);
-  m_cUp.SetReleaseOff(true);
-  m_cDown.SetReleaseOff(true);
+  m_cUp.SetAutoRelease(true);
+  m_cDown.SetAutoRelease(true);
   m_iUpSize = 1;
   m_iDownSize = 1;
   m_iMax = 1;
@@ -46,8 +47,8 @@ CGfxSlider::CGfxSlider() {
   sBack.SetRGB(WINDOW_BACK_COLOR);
   SetBackColor(sBack);
   SetKeepIn(false, false);
-  m_bRedrawOnFocus = 0u;
-  m_sLight.m_sColor.SetRGB(LIGHT_COLOR);
+  m_bRedrawOnFocus = false;
+  m_sLight.m_sColor.SetRGB(SLIDER_LIGHT_COLOR);
   m_sDark.m_sColor.SetRGB(DARK_COLOR);
   m_sFill.m_sColor.SetRGB(FILL_COLOR);
   m_sEdge.m_sColor.SetRGB(EDGE_COLOR);
@@ -70,8 +71,8 @@ void CGfxSlider::SetVertical(bool bVertical) {
 
 // FUNCTION: AOA_2_8_0 0x4EB330
 // ?SetSize@CGfxSlider@@UAE_NHH_N@Z
-bool CGfxSlider::SetSize(int iWidth, int iHeight, bool bRedraw) {
-  if (CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) {
+bool CGfxSlider::SetSize(int iWidth, int iHeight, bool bForce) {
+  if (CGfxWinBase::SetSize(iWidth, iHeight, bForce)) {
     SetUpSize(m_iUpSize);
     SetDownSize(m_iDownSize);
     LayoutTrack();
@@ -97,12 +98,12 @@ void CGfxSlider::SetDownSize(int iSize) {
   m_iDownSize = iSize;
   if (m_bVertical) {
     m_cDown.SetSize(m_rcWin.right - m_rcWin.left + 1, iSize, true);
-    m_cDown.SetScreenPos(
-        0, m_rcWin.GetHeight() - m_cDown.m_rcWin.GetHeight() - 1, true);
+    m_cDown.SetWinPos(0, m_rcWin.GetHeight() - m_cDown.m_rcWin.GetHeight() - 1,
+                      true);
   } else {
     m_cDown.SetSize(iSize, m_rcWin.bottom - m_rcWin.top + 1, true);
-    m_cDown.SetScreenPos(m_rcWin.GetWidth() - m_cDown.m_rcWin.GetWidth() - 1, 0,
-                         true);
+    m_cDown.SetWinPos(m_rcWin.GetWidth() - m_cDown.m_rcWin.GetWidth() - 1, 0,
+                      true);
   }
 }
 
@@ -204,15 +205,15 @@ void CGfxSlider::SetSurface(unsigned long dwSurface) {
 bool CGfxSlider::DrawBackground() { return true; }
 
 // FUNCTION: AOA_2_8_0 0x4EBC00
-// ?ClearDirty@CGfxSlider@@UAE_NXZ
-bool CGfxSlider::ClearDirty() {
+// ?DrawContent@CGfxSlider@@UAE_NXZ
+bool CGfxSlider::DrawContent() {
   if (m_bDirty) {
     if (!m_byBackAlpha) {
       if (!m_pcParent) m_pcSurface->Fill(&m_rcTrackAbs, 0);
     } else
-      m_pcSurface->BlendRect(&m_rcTrackAbs, m_dwBackColor);
+      m_pcSurface->FillRGBA(&m_rcTrackAbs, m_dwBackColor);
     m_bDirty = false;
-    m_bChildDirty = 1u;
+    m_bChildDirty = true;
   }
   return true;
 }
@@ -278,7 +279,7 @@ void CGfxSlider::SetPos(int iPos, bool bNotify) {
       iPos = m_iMin;
       iRange = 1;
     }
-    m_cThumb.SetScreenPos(
+    m_cThumb.SetWinPos(
         m_cThumb.m_rcWin.left,
         (m_cThumb.m_rcLimits.GetHeight() * (iPos - m_iMin) + (iRange >> 1)) /
                 iRange +
@@ -291,7 +292,7 @@ void CGfxSlider::SetPos(int iPos, bool bNotify) {
       iPos = m_iMin;
       iRange = 1;
     }
-    m_cThumb.SetScreenPos(
+    m_cThumb.SetWinPos(
         (m_cThumb.m_rcLimits.GetWidth() * (iPos - m_iMin) + (iRange >> 1)) /
                 iRange +
             m_cThumb.m_rcLimits.left,

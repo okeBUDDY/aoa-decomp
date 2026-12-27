@@ -2,8 +2,7 @@
 """Link all our objects into build/link/AoAClient.exe with the VC6 SP4 linker, as the original was.
 
 usage: tools/link.py [--strict]
-Objects are taken from build/obj and compiled where they are missing or old (run
-tools/checkall.sh first, it is faster). The order of the objects is tools/link_order.txt.
+Objects are taken from build/obj and compiled where they are missing or old. The order of the objects is tools/link_order.txt.
 The resources come out of orig/AoAClient.exe and xaudio.lib out of the folder library
 beside the clone (or LIBRARY=...). Nothing of that goes into the repo.
 Without --strict the linker writes an exe even if symbols are missing (/FORCE).
@@ -40,10 +39,11 @@ def objects():
             for d, _, fs in os.walk(os.path.join(ROOT, 'src')) for f in fs if re.search(r'\.c(pp)?$', f)}
     if have != set(names):
         sys.exit('link_order.txt: missing %s, too many %s' % (sorted(have - set(names)), sorted(set(names) - have)))
+    compiled = dict(zip(names, check.for_all(lambda n: check.compile_src(os.path.join(ROOT, 'src', n)), names)))
     parts = ([], []); now = parts[0]
     for n in lines:
         if n == '[UtilCode.lib]': now = parts[1]; continue
-        obj, err = check.compile_src(os.path.join(ROOT, 'src', n))
+        obj, err = compiled[n]
         if not obj: sys.exit('COMPILE ERROR %s\n%s' % (n, err))
         now.append(os.path.relpath(obj, ROOT))
     return parts

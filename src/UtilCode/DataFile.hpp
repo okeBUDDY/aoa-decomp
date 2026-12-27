@@ -35,7 +35,7 @@ class CDataFile {
     m_cData.Free();
     m_cPath.Empty();
   }
-  void Rewind() { fseek(m_pFile, 0, SEEK_SET); }
+  void Rewind() { fseek(m_pfFile, 0, SEEK_SET); }
   void Close();  // 0x56A8E0
   bool IsLoaded() const { return m_bLoaded; }
   unsigned int GetSize() const { return m_uSize; }
@@ -47,7 +47,7 @@ class CDataFile {
   bool m_bLoaded;        // +0x00
   DWORD m_dwError;       // +0x04 DATAFILE_..
   unsigned int m_uSize;  // +0x08 bytes read
-  FILE* m_pFile;         // +0x0C
+  FILE* m_pfFile;        // +0x0C
   CDataStream m_cData;   // +0x10 file contents (0x38 bytes)
   CStr m_cPath;          // +0x48
   int m_iMode;           // +0x54 EFileMode

@@ -10,7 +10,7 @@
 #define MAX_ITEM_SIZE 4000.0f   // on the screen, in pixels
 #define MIN_EDGE_SIZE 10.0f     // a smaller one is seen as a point
 #define MAX_ITEM_DIST 61000.0f  // nothing farther away is drawn
-#define DEFAULT_MAX_DIST 500.0f
+#define DEFAULT_BOX_RADIUS 500.0f
 #define HITS_STEP 5u           // how the list grows
 #define DEFAULT_MIN_SIZE 5.0f  // pixels
 #define DEFAULT_MAX_SIZE 4096.0f
@@ -32,9 +32,9 @@ CGfxHitTest::CGfxHitTest()
     : m_bEllipsoid(false), m_cHitItemList(true), m_cSkipIds(true) {
   m_dwKinds = 0u;
   m_bFirstOnly = true;
-  m_bSpheres = false;
-  m_bList = false;
-  m_fMaxDist = DEFAULT_MAX_DIST;
+  m_bDetails = false;
+  m_bSpheresOnly = false;
+  m_fBoxRadius = DEFAULT_BOX_RADIUS;
   m_fRadius = 0;
   m_cHitItemList.SetGrowBy(HITS_STEP);
 }
@@ -172,7 +172,7 @@ bool CGfxItemBase::SetTime(DWORD dwTime) {
 // FUNCTION: AOA_2_8_0 0x4F9370
 // ?OnUnlink@CGfxItemBase@@UAEXKK_N@Z
 void CGfxItemBase::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                            bool bLast) {
+                            bool bByPartner) {
   if (dwData == ceLinkItemParent) m_pcParent = NULL;
 }
 
@@ -399,7 +399,7 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir,
   float fReach = pcTest->m_fRadius + m_fRadius;
   fReach *= fReach;
   if (fDist < m_fRadius) {
-    if (pcTest->m_bList && pcTest->m_bSpheres) {
+    if (pcTest->m_bSpheresOnly && pcTest->m_bDetails) {
       SGfxHit* psHit = &pcTest->m_cHitItemList
                             .m_pacList[pcTest->m_cHitItemList.Add(1u, NULL)];
       psHit->pcGfxItem = this;
@@ -411,7 +411,7 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir,
   float fAlong = vRel.x * rvDir.x + vRel.y * rvDir.y + vRel.z * rvDir.z;
   if (-m_fRadius > fAlong) return false;
   if (fDist * fDist - fAlong * fAlong >= fReach && fAlong >= 0.0f) return false;
-  if (pcTest->m_bList && pcTest->m_bSpheres) {
+  if (pcTest->m_bSpheresOnly && pcTest->m_bDetails) {
     SGfxHit* psHit =
         &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.Add(1u, NULL)];
     psHit->pcGfxItem = this;

@@ -10,22 +10,21 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define WIN_SIZE 150, 14
+#define SPEEDWIN_SIZE 150, 14
 #define WIN_TOP 15  // of the screen
-#define FRAME_BORDER 4.0f
-#define BAR_HEIGHT 5
+#define SPEEDWIN_FRAME_BORDER 4.0f
+#define SPEEDWIN_BAR_HEIGHT 5
 #define BAR_SIDE_SPACE 28  // left and right of the bar, for the two numbers
 #define MAX_SPEED_RIGHT 26
 #define SPEED_LEFT 24  // from the right
-#define TEXT_TOP 2
+#define SPEEDWIN_TEXT_TOP 2
 #define WIDEST_SPEED "6000"
 
-#define FRAME_COLOR 0x96181B26u
-#define BAR_COLOR 0xFF0064FFu
-#define BACK_COLOR 0xFF050523u
+#define SPEEDWIN_FRAME_COLOR 0x96181B26u
+#define SPEEDWIN_BAR_COLOR 0xFF0064FFu
+#define SPEEDWIN_BACK_COLOR 0xFF050523u
 #define MAX_SPEED_COLOR 0xFF868686u
 #define SPEED_COLOR 0xFFBBBBBBu
-#define FRAME_CORNERS 8
 
 // FUNCTION: AOA_2_8_0 0x47C5F0
 // ??0CSpeedDisplay@@QAE@XZ
@@ -41,17 +40,17 @@ CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL) {
   m_uSpeed = 0u;
   m_dwMaxText = 0u;
   m_dwSpeedText = 0u;
-  m_dwFrameColor = FRAME_COLOR;
-  m_dwBarColor = BAR_COLOR;
-  m_dwBackColor = BACK_COLOR;
+  m_dwFrameColor = SPEEDWIN_FRAME_COLOR;
+  m_dwBarColor = SPEEDWIN_BAR_COLOR;
+  m_dwBackColor = SPEEDWIN_BACK_COLOR;
   m_cList.Setup(true, true, false, 0u);
   m_iFrame = m_cList.AddFrame(true);
-  m_iBack = m_cList.Enable(true);
-  m_iBar = m_cList.Enable(true);
+  m_iBack = m_cList.AddRect(true);
+  m_iBar = m_cList.AddRect(true);
   m_cList.SetColor(m_iFrame, FRAME_CORNERS, m_dwFrameColor);
   m_cList.SetColor(m_iBack, RECT_CORNERS, m_dwBackColor);
   m_cList.SetColor(m_iBar, RECT_CORNERS, m_dwBarColor);
-  SetSize(WIN_SIZE);
+  SetSize(SPEEDWIN_SIZE);
   Show(true);
 }
 
@@ -75,7 +74,7 @@ void CSpeedDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages,
   m_pcTextMgr = pcText;
   m_pc3D = pc3D;
   m_pcImages = pcImages;
-  MoveTo((int)(m_pc3D->m_pTarget->m_dwSurfWidth - m_sWindow.GetWidth()) >> 1,
+  MoveTo((int)(m_pc3D->m_pcTarget->m_dwSurfWidth - m_sWindow.GetWidth()) >> 1,
          WIN_TOP);
   m_dwMaxText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
   m_dwSpeedText = pcText->CreateText(WIDEST_SPEED, DXFONT_SMALLEST, true, 0);
@@ -97,18 +96,18 @@ void CSpeedDisplay::Layout() {
     POINT sPos;
     if (m_dwMaxText) {
       sPos.x = sRect.left + MAX_SPEED_RIGHT;
-      sPos.y = sRect.top + TEXT_TOP;
+      sPos.y = sRect.top + SPEEDWIN_TEXT_TOP;
       m_pcTextMgr->PlaceNumber(0, m_dwMaxText, m_uMax, MAX_SPEED_COLOR,
                                TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_RIGHT);
     }
     if (m_dwSpeedText) {
       sPos.x = sRect.right - SPEED_LEFT;
-      sPos.y = sRect.top + TEXT_TOP;
+      sPos.y = sRect.top + SPEEDWIN_TEXT_TOP;
       m_pcTextMgr->PlaceNumber(0, m_dwSpeedText, m_uSpeed, SPEED_COLOR,
                                TEXT_SIZE_UNUSED, &sPos, false, DXTEXT_LEFT);
     }
   }
-  int iMargin = (m_sWindow.GetHeight() - BAR_HEIGHT) >> 1;
+  int iMargin = (m_sWindow.GetHeight() - SPEEDWIN_BAR_HEIGHT) >> 1;
   sRect.left += BAR_SIDE_SPACE;
   sRect.right -= BAR_SIDE_SPACE;
   sRect.top += iMargin;
@@ -127,7 +126,8 @@ void CSpeedDisplay::Layout() {
 // FUNCTION: AOA_2_8_0 0x47CA90
 // ?OnWinMoved@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow) {
-  m_cList.SetFramePosition(m_iFrame, &m_sScreen, FRAME_BORDER, 0, 1.0f);
+  m_cList.SetFramePosition(m_iFrame, &m_sScreen, SPEEDWIN_FRAME_BORDER, 0,
+                           1.0f);
   Layout();
 }
 
@@ -135,7 +135,8 @@ void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow) {
 // ?OnWinSized@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CSpeedDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow,
                                SRect* psScreen) {
-  m_cList.SetFramePosition(m_iFrame, &m_sScreen, FRAME_BORDER, 0, 1.0f);
+  m_cList.SetFramePosition(m_iFrame, &m_sScreen, SPEEDWIN_FRAME_BORDER, 0,
+                           1.0f);
   Layout();
 }
 

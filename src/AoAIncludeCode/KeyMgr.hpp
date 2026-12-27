@@ -70,7 +70,7 @@ struct SKeyNotify {
   IKeyNotify* pcNotify;  // +0x04 (member name from the assert)
 };
 
-#define KEYLIST_ID 0x58C1D001  // in front of saved keys
+#define KEYLIST_ID 0x58C1D001u  // in front of saved keys
 
 // The name of an action, "Undef" until it is set.
 class CActionName : public CStr {
@@ -129,11 +129,11 @@ class CKeyList : public CLinkIDList<CKeyInfo, BYTE> {
     }
     return NULL;
   }
-  // Add a key; NULL if there is one like it.
   // take a key off the list
   void RemoveKey(CKeyNode* pcNode) {
     if (pcNode) delete pcNode;
   }
+  // adds a key; NULL if there is one like it
   CKeyInfo* AddKey(const CKeyInfo& rcKey);  // 0x4BF510
   CKeyInfo* AddCharKey(short sAction, const char* pcDesc, char cKey,
                        unsigned char byMods);  // 0x4BF600
@@ -228,9 +228,10 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   bool Read(CDataStream& rcStream);       // 0x4BE0D0
   bool ReadOld(CDataStream& rcStream,
                unsigned int uConfig);  // 0x4BE3D0 one list, the first version
-  void Restore();
+  // reads the state of the lock keys and forgets the held Shift, Ctrl and Alt
+  void ReadLockKeys();
   CKeyInfo* Find(const CKeyInfo& rcKey, int iFlags);
-  bool IsDown(int iKey);        // 0x4BF4E0
+  bool IsDown(int iAction);     // 0x4BF4E0 a key of the action is held
   bool IsTypingChar();          // 0x4BDDA0
   CKeyInfo* FindById(int iId);  // 0x4BDDD0
   void SetNotify(DWORD dwGroups, unsigned short usAction,
@@ -308,10 +309,10 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
   // Bind a key like pcDefault; the key that was bound so before, or NULL.
   CKeyInfo* BindKey(int iKeyId,
                     CKeyInfo* pcDefault);  // 0x4BB530
-  // describe the held keys into pcText
-  // or pcKey's combination if there is one
+  // Appends the name of pcKey's combination, or without pcKey that of the keys
+  // held now, to pcText; false if there is none.
   bool KeyToText(CStr* pcText,
-                 CKeyInfo* pcKey);  // 0x4BBD70 without a key: the keys held now
+                 CKeyInfo* pcKey);  // 0x4BBD70
   // The parts the control settings window uses.
   CKeyInfo* AddKey(
       const CKeyInfo& rcKey);  // 0x4BAD70 NULL if there is one like it
@@ -322,9 +323,8 @@ class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr> {
                          unsigned char byFlags);  // 0x4BB1A0
   CKeyInfo* AddHatKey(short sAction, const char* pcDesc, int iHat,
                       unsigned char byDirs, unsigned char byMods,
-                      unsigned char byFlags);  // 0x4BB360
-  void ListJoyKeys(
-      class CGfxWinTable* pcTable);  // 0x4BBCA0 the actions 0x8B to 0x90
+                      unsigned char byFlags);           // 0x4BB360
+  void ListFireGroupKeys(class CGfxWinTable* pcTable);  // 0x4BBCA0
   int FindSame(CKeyInfo* pcKey, int iFlags,
                CVarArray<CKeyInfo*>* pcFound);    // 0x4BB800 how many
   void UnmapKey(CKeyInfo* pcKey);                 // 0x4BB960

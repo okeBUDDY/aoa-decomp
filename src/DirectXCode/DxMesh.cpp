@@ -11,7 +11,6 @@
 #define FACE_LINE_END_COLOR 0xFFFFFFu
 #define VERTEX_LINE_COLOR 0xFF1100u
 #define VERTEX_LINE_END_COLOR 0x303030u
-#define CENTER_PART (1.0f / 3.0f)
 #define TEXTURE_STAGES 3u
 #define NAME_TEXT_LEN 128u
 #define MESH_LIGHT_DIST 512.0f
@@ -56,14 +55,14 @@ void CDxMesh::Clear() {
 // FUNCTION: AOA_2_8_0 0x5368F0
 // ?OnUnlink@CDxMesh@@UAEXKK_N@Z
 void CDxMesh::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                       bool bLast) {
+                       bool bByPartner) {
   m_sUses.Release();
 }
 
 // FUNCTION: AOA_2_8_0 0x536910
 // ?OnLink@CDxMesh@@UAEXKK_N@Z
 void CDxMesh::OnLink(unsigned long dwOwnerId, unsigned long dwData,
-                     bool bLast) {
+                     bool bByPartner) {
   m_sUses.Add();
 }
 
@@ -157,6 +156,7 @@ static inline void GetAxes(const CMatrix* pcMatrix, CVector& rvRight,
   rvUp.Set(pcMatrix->m_vUp.x, pcMatrix->m_vUp.y, pcMatrix->m_vUp.z);
   rvDir.Set(pcMatrix->m_vDir.x, pcMatrix->m_vDir.y, pcMatrix->m_vDir.z);
 }
+// the place that a matrix holds
 static inline void GetPosition(const CMatrix* pcMatrix, CVector& rvPos) {
   rvPos.x = pcMatrix->m_vPos.x;
   rvPos.y = pcMatrix->m_vPos.y;
@@ -167,6 +167,7 @@ static inline float DotProduct(float fZ, float fY, float fX,
                                const CVector& rvB) {
   return fX * rvB.x + fY * rvB.y + fZ * rvB.z;
 }
+// puts a vector into a column of a matrix
 static inline void SetColumn(D3DMATRIX* psOut, int iColumn,
                              const CVector& rvVec) {
   psOut->m[0][iColumn] = rvVec.x;
@@ -207,16 +208,18 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
   if (bReplace) m_cBox.Reset();
 #line 262
   AOA_ASSERT(GetStride() > 0);
-  int wFirst = (WORD)CGfxList::AddVertices(rcVertexList.GetCount(), !bReplace);
-  float* pfPos = GetVertex(wFirst);
-  float* pfNormal = GetNormal(wFirst);
-  DWORD* pdwDiffuse = GetDiffuse(wFirst);
-  DWORD* pdwSpecular = GetSpecular(wFirst);
-  float* pfUV = GetUV(wFirst);
+  int iFirst = (WORD)CGfxList::AddVertices(rcVertexList.GetCount(), !bReplace);
+  // where each part of a vertex stands, if it has it
+  float* pfPos = GetVertex(iFirst);
+  float* pfNormal = GetNormal(iFirst);
+  DWORD* pdwDiffuse = GetDiffuse(iFirst);
+  DWORD* pdwSpecular = GetSpecular(iFirst);
+  float* pfUV = GetUV(iFirst);
   unsigned int uStride = m_uStride;
   unsigned int uUVCount = m_uVertexUVCount;
   int iCount = rcVertexList.GetCount();
   DWORD dwFlags = m_uFlags;
+  // copy them, and let the box around the mesh grow
   for (int i = 0; i < iCount; i++) {
     pfPos[0] = D3DVAL(rcVertexList[i].m_vPos.x);
     pfPos[1] = D3DVAL(rcVertexList[i].m_vPos.y);
@@ -247,7 +250,7 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList,
     pfUV += uStride;
   }
   m_bGrown = true;
-  return wFirst;
+  return iFirst;
 }
 
 // FUNCTION: AOA_2_8_0 0x5371E0
@@ -389,6 +392,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
     pcMesh = (CGfxMesh*)pcItem;
   else
     pcMesh = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+  // the material, the textures and how they are combined
   if (m_pcMat) m_pcMat->Use(false);
   CDxStageStates* pcStates = &g_pcGfx->m_c3DSurface.m_cStageStates;
   if (pcMesh && m_bUseTextures) {
@@ -403,6 +407,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
     }
     CGfxMatStage* pcStage =
         pcMesh->m_pcActiveRenderConfig->m_cMat.FindStage(MATSTAGE_BUMP);
+    // the bumps are weaker on a small object
     if (pcStage && pcStage->m_sBump.m_bBySize) {
       CGfxItemBase* pcParent =
           (CGfxItemBase*)pcMesh->GetLinkByData(ceLinkItemParent);
@@ -423,6 +428,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
       }
     }
   }
+  // without an item: at each place where the mesh is used
   if (pcItem == NULL && pcMesh) {
     int iLinks = m_cLinks.GetCount();
     for (int i = 0; i < iLinks; i++) {
@@ -443,6 +449,7 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice,
             CGfxNamed::m_cName.Str(), dwData);
     }
   } else {
+    // at the place of the item
     if (pcPlace == NULL) pcPlace = pcMesh;
     if (m_bUseMatrix && pcPlace) {
       ToD3DMatrix(&sMatrix, pcPlace->GetWorldMatrix());

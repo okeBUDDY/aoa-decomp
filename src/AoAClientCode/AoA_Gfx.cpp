@@ -1,6 +1,6 @@
 // D:\dv\aoa\src\AoAClientCode\AoA_Gfx.cpp (0x43A0E0-0x443CBF): the
 // 3D view of the game, its marks, texts and head-up display.
-// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include <memory.h>
 #include "Timer.hpp"
 #include "WinTypes.hpp"
@@ -74,12 +74,10 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 #define SAFE_ZONE_COLOR 0xFF0000FFu  // of its lines, blue
 #define HALF_SHIP_PART 0.45454545f   // a little less than half its height
 #define BILLBOARD_CORNERS 8          // of the box around the object in it
-#define PLACE_FLOATS 4               // x, y, z and rhw of a corner
+#define PLACE_FLOATS 4u              // x, y, z and rhw of a corner
 #define ALMOST_FARTHEST 0.999f       // depth of a quad behind everything
 #define ZONE_SHOW_RANGE 70000.0f     // farther zones are not drawn
-// The names and distances at ships are clear up to the first distance (as
-// shown, a tenth of the real one) and weakest from the second on
-#define DEPTH_NO_MARGIN_FAR 100.0f  // the first picture's farthest thing
+#define DEPTH_NO_MARGIN_FAR 100.0f   // the first picture's farthest thing
 #define MATRIX_ROWS 4
 #define PRE_RENDER_COLOR 0xD2FFFFFFu  // of the small windows' pictures
 #define TAGS_GROW_BY 32u
@@ -88,6 +86,8 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 // the screen width that the pictures are made for
 #define PICTURE_LAYOUT_WIDTH 800
 #define MARK_LEAST_HALF 7  // of a mark's height, where the text goes below
+// The names and distances at ships are clear up to the first distance (as
+// shown, a tenth of the real one) and weakest from the second on
 #define MARK_NEAR_DIST 500
 #define MARK_FAR_DIST 3000
 #define MARK_TEXT_LEN 64
@@ -104,7 +104,7 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 #define SHIELD_BAR_HEIGHT 7
 #define SHIELD_BAR_FRAME -1, -2
 #define SHIELD_TEXT_UP 18u  // from the bottom
-#define FPS_LABEL_X 22
+#define FPS_LABEL_X 22u
 #define FPS_UP 28u
 #define FPS_LABEL_UP 12u     // from the bottom
 #define SHIP_NAME_RIGHT 10u  // from the right edge
@@ -152,7 +152,7 @@ static CDxFVFBlock s_cSpaceDust(0);  // the grid marks
 
 #define DUST_LEAST_SIZE 2.0f
 #define DUST_MORE_SIZE 6.0f  // of the nearest dust
-#define DUST_INTERVAL 1600   // between two points
+#define DUST_INTERVAL 1600u  // between two points
 #define DUST_PER_AXIS 10u
 #define DUST_RED 189u  // of the brightest dust
 #define DUST_GREEN 213u
@@ -266,7 +266,7 @@ CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   m_pcGunHeatDisplay = new CDxGunHeatDisplay;
   m_cShipTags.SetGrowBy(TAGS_GROW_BY);
   m_cPreRenderItems.SetGrowBy(PRE_RENDER_WINDOWS);
-  m_pWarning = new CDxCenterAim;
+  m_pcWarning = new CDxCenterAim;
   m_pcBillboardMgr = new CDxBillboardMgr;
   m_pcBillboardMgr->Init(this);
   m_pcTgtIcon = new CDxTgtIcon;
@@ -286,12 +286,12 @@ CAOAGfx::CAOAGfx() : m_cPreRenderItems(true), m_cMarkBlock(0) {
   AOA_ASSERT(m_pcDxStarmap);
   m_pcTrails = new CDxTrails;
   for (int i = 0; i < PRE_RENDER_WINDOWS; i++) {
-    m_acLists[i].Setup(1, 1, 0, 1u);
-    m_acLists[i].Enable(1);
+    m_acLists[i].Setup(true, true, false, 1u);
+    m_acLists[i].AddRect(true);
     m_acLists[i].SetColor(0, RECT_CORNERS, PRE_RENDER_COLOR);
   }
-  m_cShieldBar.Setup(1, 1, 0, 0u);
-  m_cShieldBar.Enable(1);
+  m_cShieldBar.Setup(true, true, false, 0u);
+  m_cShieldBar.AddRect(true);
   m_cTagTexts.SetGrowBy(MARK_TEXTS_GROW_BY);
   m_cTimeTexts.SetGrowBy(MARK_TEXTS_GROW_BY);
 }
@@ -316,7 +316,7 @@ CAOAGfx::~CAOAGfx() {
   SAFE_DELETE(m_pcGunshots);
   SAFE_DELETE(m_pcTgtIcon);
   SAFE_DELETE(m_pcBillboardMgr);
-  SAFE_DELETE(m_pWarning);
+  SAFE_DELETE(m_pcWarning);
   SAFE_DELETE(m_pcGunHeatDisplay);
 }
 
@@ -325,7 +325,7 @@ CAOAGfx::~CAOAGfx() {
 void CAOAGfx::ResetSurfaces() {
   CDx7Api::ResetSurfaces();
   if (m_bActive) {
-    m_cPreRenderZBuffer.Reset(0, 0);
+    m_cPreRenderZBuffer.Reset(false, 0);
     m_pcBillboardMgr->Restore();
   }
 }
@@ -395,7 +395,7 @@ void CAOAGfx::AddShip(CGameShip* pcShip) {
   pcTag->SetShipId(pcShip->m_dwNetId);
   if (m_bActive) {
     if (pcShip->IsPlayer()) {
-      CDxTextMgr* pcTextMgr = m_pTextMgr;
+      CDxTextMgr* pcTextMgr = m_pcTextMgr;
       pcTag->SetText(pcTextMgr->FindText(pcShip->m_szName, DXFONT_SMALL));
     } else
       pcTag->SetText(0u);
@@ -443,7 +443,7 @@ void CAOAGfx::UpdateShipName(CGameShip* pcShip) {
     if (pcTag->m_dwShipId == pcShip->m_dwNetId) {
       if (pcShip->IsPlayer())
         pcTag->m_dwNameText =
-            m_pTextMgr->FindText(pcShip->m_szName, DXFONT_SMALL);
+            m_pcTextMgr->FindText(pcShip->m_szName, DXFONT_SMALL);
       return;
     }
   }
@@ -453,7 +453,7 @@ void CAOAGfx::UpdateShipName(CGameShip* pcShip) {
 // ?RemoveShip@CAOAGfx@@QAEXPAVCGameShip@@@Z
 void CAOAGfx::RemoveShip(CGameShip* pcShip) {
   if (pcShip == NULL) return;
-  CDxTextMgr* pcTextMgr = m_pTextMgr;
+  CDxTextMgr* pcTextMgr = m_pcTextMgr;
   for (int i = 0; i < (int)m_cShipTags.m_uCount; i++) {
     if (m_cShipTags.GetList()[i].m_dwShipId == pcShip->m_dwNetId) {
       SShipNameTag* pcTag = &m_cShipTags[i];
@@ -491,7 +491,7 @@ void CAOAGfx::SetAlwaysShown(CGameShip* pcShip, bool bOn) {
 
 extern class CTimer* g_pcTime;  // 0x5E350C
 
-// a mix of two colours; the amounts add up to 255
+// a mix of two colors; the amounts add up to 255
 inline BYTE BlendByte(unsigned int uColor, unsigned int uAmount,
                       unsigned int uOther, unsigned int uOtherAmount) {
   return (BYTE)((uColor * uAmount + uOther * uOtherAmount + COLOR_ROUNDING) /
@@ -504,11 +504,14 @@ inline void GetAhead(const CFrame* pcFrame, CVector* pvAhead) {
   pvAhead->NormalizeLen();
 }
 
+// the world's ships and other objects
 inline CTerrainObjectHandler* GetShips(CAOAWorld* pcGame) {
-  return pcGame->m_pShips;
+  return pcGame->m_pcTerrainObjects;
 }
+// whether the last frame had the object in view
 inline bool IsInView(CGfxObj* pcGfxObj) { return pcGfxObj->m_bInView; }
 
+// the way from rvB to rvA
 inline CVector GetDiff(const CVector& rvA, const CVector& rvB) {
   CVector vDiff;
   vDiff.x = rvA.x - rvB.x;
@@ -519,7 +522,7 @@ inline CVector GetDiff(const CVector& rvA, const CVector& rvB) {
 
 // FUNCTION: AOA_2_8_0 0x43B390
 // ?DrawArena@CAOAGfx@@QAEXPAVCAOATarget@@PAUSView@CDx7Api@@@Z
-void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
+void CAOAGfx::DrawArena(CAOATarget* pcTargets, CDx7Api::SView* pView) {
   if (!IsActive()) return;
   m_cMarkPoints.Remove(-1, -1);
   m_afDepthRange[DEPTH_NEAREST] = DEPTH_NOTHING;
@@ -537,6 +540,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
   s_bCenterDot = false;
   bool bInRange;
   CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode;
+  // what to mark at each ship
   for (pcNode = m_cShipMarks.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
     pcItem->m_sLead.Clear();
@@ -557,9 +561,9 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     }
 
     // which window it is in
-    if (pcArena->HasShip(pcObject->GetNetId())) {
-      pcItem->m_iWindow = (char)pcArena->FindWindow(pcObject->GetNetId());
-      pcItem->m_bFocus = pcArena->GetFocusShip() == pcObject;
+    if (pcTargets->HasShip(pcObject->GetNetId())) {
+      pcItem->m_iWindow = (char)pcTargets->FindWindow(pcObject->GetNetId());
+      pcItem->m_bFocus = pcTargets->GetFocusShip() == pcObject;
     } else {
       pcItem->m_bFocus = false;
       if (pcItem->m_iTimeLeft > 0) pcItem->m_iTimeLeft -= pView->m_dwElapsed;
@@ -578,16 +582,17 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
         pcItem->m_iWindow = -1;
     }
 
+    // too far away for a mark, unless it is in a window
     pcItem->m_iDist = (int)pcGfxObj->m_fDist;
     int iDisposition = pcItem->m_pcShip->m_iDisposition;
     bool bShown = g_cDispMgr.m_cInfos[iDisposition].m_bShown;
     bInRange =
-        (unsigned int)pcItem->m_iDist >= (unsigned int)pcArena->GetNear() &&
-        (unsigned int)pcItem->m_iDist <= (unsigned int)pcArena->GetFar();
-    bool bNear =
-        (unsigned int)pcItem->m_iDist <
-        ((unsigned int)pcArena->GetFar() - (unsigned int)pcArena->GetNear()) >>
-        NEAR_RANGE_SHIFT;
+        (unsigned int)pcItem->m_iDist >= (unsigned int)pcTargets->GetNear() &&
+        (unsigned int)pcItem->m_iDist <= (unsigned int)pcTargets->GetFar();
+    bool bNear = (unsigned int)pcItem->m_iDist <
+                 ((unsigned int)pcTargets->GetFar() -
+                  (unsigned int)pcTargets->GetNear()) >>
+                 NEAR_RANGE_SHIFT;
     if (!pcItem->m_bAlwaysShown && !(bInRange && (bShown || bNear)) &&
         pcItem->m_iWindow < 0) {
       pcItem->m_bMarked = false;
@@ -595,10 +600,11 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
       continue;
     }
 
+    // where to aim at it, and how near and far the picture has to reach
     if (pcGfxObj->m_bInView) {
       if (pcItem->m_iWindow >= 0) {
         CGfxObj* pcSelfGfx = pcSelf->m_pcGfxObj;
-        unsigned int uSpeed = pcSelf->m_pcSceneObj->Update();
+        unsigned int uSpeed = pcSelf->m_pcSceneObj->UpdateMuzzleSpeed();
         m_cPredictor.Predict(&pcItem->m_sLead, pcSelfGfx, pcItem->m_pcItem,
                              (float)uSpeed);
       }
@@ -638,7 +644,7 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
         pcItem->m_bDot =
             pcGfxObj->m_fEdgeDist <= SHOW_SHAPE_RANGE ? false : true;
         if (pcObject->m_iTerrainType == TERRAIN_TURRET) pcItem->m_bNamed = true;
-      } else if (pcObject->m_iDormant == -1)
+      } else if (pcObject->m_iDormant == SHIP_AWAKE)
         pcItem->m_bDot = (bInRange || pcItem->m_bAlwaysShown) ? true : false;
       else
         pcItem->m_bDot = false;
@@ -698,13 +704,15 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     }
   }
 
+  // where the marked ones are on the screen
   if (m_cMarkPoints.GetCount()) {
     m_pcProjector->m_psK = &g_pcWorld->GetSelf()->m_sState;
     m_pcProjector->Project(m_cMarkPoints.GetList(), m_cMarkPoints.GetCount(),
                            true);
   }
 
-  CGameShip* pcFirst = GetShips(g_pcWorld)->m_pFirst;
+  // the picture has to reach as far as all ships in sight
+  CGameShip* pcFirst = GetShips(g_pcWorld)->m_pcFirst;
   CGameShip* pcShip = pcFirst;
   while (pcShip) {
     CGfxObj* pcGfxObj = pcShip->m_pcGfxObj;
@@ -717,10 +725,11 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
       if (pcGfxObj->m_fDepth - fRadius < m_afDepthRange[DEPTH_NEAREST])
         m_afDepthRange[DEPTH_NEAREST] = pcGfxObj->m_fDepth - fRadius;
     }
-    if (pcShip->m_pNext == pcFirst) break;
-    pcShip = pcShip->m_pNext;
+    if (pcShip->m_pcNext == pcFirst) break;
+    pcShip = pcShip->m_pcNext;
   }
 
+  // and the zones that are near and in view
   for (unsigned int i = 0u; i < m_aZones.GetCount(); i++) {
     CGfxObj* pcSelfGfx = pcSelf->m_pcGfxObj;
     CVector vTo = GetDiff(m_aZones[i].m_cBox.m_vCenter,
@@ -746,29 +755,32 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     }
   }
 
+  // (the nearest distance worked out is not used)
   m_afDepthRange[DEPTH_NEAREST] = DEPTH_NEAR_CLIP;
   if (m_afDepthRange[DEPTH_FARTHEST] < DEPTH_LEAST_FAR)
     m_afDepthRange[DEPTH_FARTHEST] = DEPTH_LEAST_FAR;
+  // marks, shots, hits and texts
   m_pcTgtIcon->Update(&m_cShipMarks, &m_cMarkPoints);
   m_pcGunshots->Update(g_pcWorld->GetSelf(),
                        g_pcGunShotsMgr->m_cShots.GetFirstNode(), pView);
   m_pcShotHits->Update(g_pcTime->GetNow(), &m_cShipMarks);
-  DrawShipTexts(pcArena);
+  DrawShipTexts(pcTargets);
 
   CAOAWorld* pcGame = g_pcWorld;
   CPlayer* pcShown = pcGame->GetSelf();
   CStr cText;
   CSceneObj* pcSystems = pcGame->GetSelf()->m_pcSceneObj;
   if (!pcSystems) return;
+  // the name of the own ship, or of the one it watches
   if (pcSelf->m_bChaseTarget) {
     CStr cSpectating(OBJECT_NAME_LEN, CStr::CLEAR_BUFFER);
-    cSpectating.Format("Spectating %s", pcSelf->m_pTarget
-                                            ? pcSelf->m_pTarget->m_szName
+    cSpectating.Format("Spectating %s", pcSelf->m_pcTarget
+                                            ? pcSelf->m_pcTarget->m_szName
                                             : "none");
     GetTextMgr()->SetText(m_cHudTexts[HUDTEXT_SHIP_NAME], cSpectating.m_pcStr);
   } else
-    m_pTextMgr->SetText(m_cHudTexts[HUDTEXT_SHIP_NAME],
-                        pcSystems->GetTypeName());
+    m_pcTextMgr->SetText(m_cHudTexts[HUDTEXT_SHIP_NAME],
+                         pcSystems->GetTypeName());
 
   // the shields, from green to red
   m_cColor.m_ucBlue = 0u;
@@ -793,13 +805,13 @@ void CAOAGfx::DrawArena(CAOATarget* pcArena, CDx7Api::SView* pView) {
     POINT ptText;
     ptText.x = m_uWidth >> 1;
     ptText.y = m_uHeight - SHIELD_TEXT_UP;
-    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIELD], cText.m_pcStr,
-                          m_cColor.GetARGB(), TEXT_SIZE_UNUSED, &ptText, false,
-                          DXTEXT_CENTER);
+    m_pcTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIELD], cText.m_pcStr,
+                           m_cColor.GetARGB(), TEXT_SIZE_UNUSED, &ptText, false,
+                           DXTEXT_CENTER);
   }
 
   if (!g_pcWorld->GetSelf()->m_bChaseTarget && g_pcWorld->GetSelf()->m_bEnabled)
-    m_pWarning->Update();
+    m_pcWarning->Update();
   m_pcGunHeatDisplay->UpdateGauges();
 }
 
@@ -849,6 +861,7 @@ inline int SlotToDisposition(int iSlot) {
   }
 }
 
+// how solid a mark on the screen is: the farther off, the fainter
 inline int DistToAlpha(int iDist) {
   if (iDist < MARK_FAR_DIST) {
     if (iDist > MARK_NEAR_DIST)
@@ -862,15 +875,17 @@ inline int DistToAlpha(int iDist) {
 
 // (as methods in AoA_Gfx.hpp these two turn 0x4813D0, 0x4B0860 and 0x4ED550)
 inline CGameShip* GetShip(CGfxLinkItem* pcItem) { return pcItem->m_pcShip; }
+// the target window that shows an item, or TGTMARK_..
 inline int GetWindow(CGfxLinkItem* pcItem) { return pcItem->m_iWindow; }
 
 // FUNCTION: AOA_2_8_0 0x43C260
 // ?DrawShipTexts@CAOAGfx@@QAEXPAVCAOATarget@@@Z
-void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
+void CAOAGfx::DrawShipTexts(CAOATarget* pcTargets) {
   CTeam* pcTeam = g_pcWorld->GetSelf()->GetTeam();
   DWORD dwSelfTeam = pcTeam ? pcTeam->m_dwTag : 0u;
   CStr cUnused(NAME_LEN);
   CLinkIDNode<CGfxLinkItem, unsigned int>* pcNode;
+  // no texts for ships behind the camera
   for (pcNode = m_cShipMarks.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
     if (pcItem->m_bMarked) {
@@ -886,7 +901,7 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
   CStr cText(NAME_LEN);
   int iText = 0;
   int iTimeText = 0;
-  CDxTextMgr* pcTextMgr = m_pTextMgr;
+  CDxTextMgr* pcTextMgr = m_pcTextMgr;
   for (pcNode = m_cShipMarks.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev) {
     CGfxLinkItem* pcItem = pcNode->GetItem();
     if (!pcItem->m_bMarked) continue;
@@ -896,6 +911,8 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
     CGfxObj* pcGfxObj = pcObject->m_pcGfxObj;
 #line 982
     AOA_ASSERT(pcGfxObj);
+    // half the height of the ship on the screen: the texts stand above and
+    // below it
     int iHalf =
         (int)((pcGfxObj->m_sScreen.bottom - pcGfxObj->m_sScreen.top + 1) *
               HALF_SHIP_PART);
@@ -920,6 +937,7 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
     int iAlpha = DistToAlpha(iDist);
     dwColor |= iAlpha << ALPHA_SHIFT;
 
+    // the name below, for a flag carrier with a sign and the time
     if (pcItem->m_bNamed) {
       DWORD dwText = pcTag->m_dwNameText;
       if (!dwText) dwText = NextText(iText, pcTextMgr);
@@ -955,6 +973,7 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
       }
     }
 
+    // the distance above, in meters or kilometers
     if (pcItem->m_bShowDist && iDist > MARK_NEAR_DIST) {
       if (iDist < MARK_KM_DIST)
         cText.Format("%d", iDist);
@@ -967,6 +986,7 @@ void CAOAGfx::DrawShipTexts(CAOATarget* pcArena) {
                            false, DXTEXT_CENTER);
     }
 
+    // for a target the time until they meet, to the right
     if (GetWindow(pcItem) >= 0 && pcItem->m_bShowDist) {
       float fTime = pcGfxObj->m_fTimeToMeet;
       if (fTime < MARK_MAX_TIME && fTime >= 0.0f &&
@@ -1031,6 +1051,7 @@ void CAOAGfx::Shutdown() {
 // TEMPLATE: AOA_2_8_0 0x5293C0
 // ?RemoveAll@?$CLinkIDList@VCGfxLinkItem@@I@@QAEXXZ
 
+// the same grey for all three parts of a light
 static inline void SetLightColor(CRGB_f& rsColor, float fGrey) {
   rsColor.r = fGrey;
   rsColor.g = fGrey;
@@ -1065,6 +1086,7 @@ void CAOAGfx::On3dGfxInitialized() {
   CDx3DSurface* pc3DSurface = &m_c3DSurface;
   pc3DSurface->SetProjection(g_fGfxFov, VIEW_NEAREST, VIEW_FARTHEST, false);
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
+  // tell the parts that draw what they draw on, and how far away the screen is
   m_pcTgtIcon->SetTarget(pc3DSurface);
   m_pcGunshots->SetTarget(pc3DSurface);
   m_pcShotHits->SetTarget(pc3DSurface);
@@ -1077,6 +1099,7 @@ void CAOAGfx::On3dGfxInitialized() {
   m_pcTrails->LoadTexture();
   rcRenderStates.SetDefault(D3DRENDERSTATE_AMBIENT, AMBIENT_LIGHT);
 
+  // two lights from opposite sides, and a spotlight that goes with the ship
   CDxLight* pcLight = m_pcLightMgr->Add("SceneLight 1");
   pcLight->m_dwLightType = GFXLIGHT_DIRECTIONAL;
   pcLight->SetPos(0.0f, 0.0f, 0.0f);
@@ -1107,6 +1130,7 @@ void CAOAGfx::On3dGfxInitialized() {
   pcLight->m_sData.m_fOuter = fOuter;
   pcLight->Apply();
 
+  // the arc around the middle, as a row of lines
   float fCenterX = (float)(int)(m_uWidth >> 1);
   float fCenterY = (float)(int)(m_uHeight >> 1);
   CGfxSpline* pcCurve = &m_cArcs.m_pacList[0];
@@ -1122,6 +1146,7 @@ void CAOAGfx::On3dGfxInitialized() {
   for (WORD w = 0; w < uIndices; w++) *pwIndex++ = (w >> 1) + w % 2;
   rcLine.SetAllColors(ARC_COLOR);
 
+  // the depth buffer for drawing on textures
   g_cLog.Printf("Initializing Test FVF RHW object with 3d redner texture.");
   m_cPreRenderZBuffer.SetZBuffer(g_cDxSettings.m_sMaxTexSize.lx,
                                  g_cDxSettings.m_sMaxTexSize.ly, ZBUFFER_BITS);
@@ -1135,6 +1160,7 @@ void CAOAGfx::On3dGfxInitialized() {
       (float)((PICTURE_LAYOUT_WIDTH - (int)m_uWidth) * FULL_PERCENT) /
       (int)m_uWidth;
 
+  // the colors of the space dust, by brightness
   m_cMarkColors.SetGrowBy(1u);
   m_cMarkColors.SetSize(COLOR_VALUES);
   for (unsigned int uShade = 0u; uShade < COLOR_VALUES; uShade++) {
@@ -1153,11 +1179,13 @@ void CAOAGfx::On3dGfxInitialized() {
     m_cMarkColors.m_pacList[uShade] = sColor.GetARGB();
   }
 
+  // the font and the box for warnings
   m_pcAppFont->SetSurface(&m_cPrimary);
   m_pcAppFont->Create("Verdana", APP_FONT_HEIGHT, 0);
-  m_pWarning->Setup(pc3DSurface);
+  m_pcWarning->Setup(pc3DSurface);
 #line 1336
   AOA_ASSERT(m_pcAppFont);
+  // the space dust: a square for each grain, in sizes by brightness
   m_cDustView.SetWidth(m_rcClip.GetWidth());
   m_cDustView.SetHeight(m_rcClip.GetHeight());
   m_cDustView.SetInterval(DUST_INTERVAL);
@@ -1176,10 +1204,11 @@ void CAOAGfx::On3dGfxInitialized() {
     m_sMarkSides.m_avRight[n].Set(fSize, 0.0f, 0.0f);
     m_sMarkSides.m_avUp[n].Set(0.0f, fSize, 0.0f);
   }
-  m_dwStarTexture = m_pcImageMgr->Load("spikestar.tga", false, 0, 0);
+  // the stars
+  m_dwStarTexture = m_pcImageMgr->Load("spikestar.tga", false, false, false);
 
-  m_pcProjector->SetSize(pc3DSurface->m_pTarget->GetSurfWidth(),
-                         pc3DSurface->m_pTarget->GetSurfHeight());
+  m_pcProjector->SetSize(pc3DSurface->m_pcTarget->GetSurfWidth(),
+                         pc3DSurface->m_pcTarget->GetSurfHeight());
   m_pcProjector->SetViewer(g_pcWorld->GetSelf()->GetState());
   m_pcStarMap->SetSize(m_rcClip.GetWidth(), m_rcClip.GetHeight());
   m_pcStarMap->SetViewer(g_pcWorld->GetSelf()->GetState());
@@ -1187,7 +1216,9 @@ void CAOAGfx::On3dGfxInitialized() {
   m_pcDxStarmap->SetTarget(pc3DSurface);
   m_pcDxStarmap->SetStars(m_pcStarMap->m_cStars);
 
-  CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load(g_pcWorld->m_cBackground.Str());
+  // the arena's background
+  CGfxObj* pcGfxObj =
+      (CGfxObj*)g_cResMgr.FindGfxObj(g_pcWorld->m_cBackground.Str());
   g_cLog.Printf("CAOAGfx::On3dGfxInitialized Loading [%s]",
                 g_pcWorld->m_cBackground.Str());
 #line 1380
@@ -1198,19 +1229,22 @@ void CAOAGfx::On3dGfxInitialized() {
   pcDxObj->Show(false);
   pcDxObj->m_bCheckDrawn = false;
 
-  m_dwCursorTexture = m_pcImageMgr->Load("Cursor1.tga", false, 0, 0);
+  // the mouse cursor
+  m_dwCursorTexture = m_pcImageMgr->Load("Cursor1.tga", false, false, false);
   CDxTex* pcTexture = m_pcImageMgr->GetTexture(m_dwCursorTexture, NULL);
+#line 1389
   AOA_ASSERT(pcTexture);
   CDxSurface* pcCursorSurface = pcTexture->m_pcSurface;
   AOA_ASSERT(pcCursorSurface);
   pcCursorSurface->SetTransparencyColor(0u, 0u, -1);
   m_cCursorQuad.Setup(true, false, false, 1u);
-  m_cCursorQuad.Enable(true);
+  m_cCursorQuad.AddRect(true);
   m_rcCursor.SetPosSize(0, 0, CURSOR_SIZE);
   m_cCursorQuad.SetTexRect(0, 0, &m_rcCursor,
                            (float)(int)pcCursorSurface->m_dwSurfWidth,
                            (float)(int)pcCursorSurface->m_dwSurfHeight);
 
+  // what always holds when textures are drawn
   DxLog(this, "Min Tex Size [%d %d] Max [%d %d]",
         pc3DSurface->m_sCaps.dwMinTextureWidth,
         pc3DSurface->m_sCaps.dwMinTextureHeight,
@@ -1222,29 +1256,31 @@ void CAOAGfx::On3dGfxInitialized() {
   m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_SPECULARENABLE, FALSE);
   if (!m_bAllowNebulae) m_bNebulae = false;
 
+  // the texts on the screen that are always there
   m_cHudTexts.SetSize(HUDTEXT_COUNT);
   m_cHudTexts[HUDTEXT_FPS] =
-      CreateLayeredText(m_pTextMgr, "199", DXFONT_LCD, 0);
+      CreateLayeredText(m_pcTextMgr, "199", DXFONT_LCD, 0);
   m_cHudTexts[HUDTEXT_FPS_LABEL] =
-      CreateLayeredText(m_pTextMgr, "Fps", DXFONT_LCD, 0);
+      CreateLayeredText(m_pcTextMgr, "Fps", DXFONT_LCD, 0);
   {
     CPoint ptFps(FPS_LABEL_X, m_uHeight - FPS_LABEL_UP);
-    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_FPS_LABEL], NULL,
-                          HUD_TEXT_COLOR, FPS_SIZE_UNUSED, &ptFps, true,
-                          DXTEXT_CENTER);
+    m_pcTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_FPS_LABEL], NULL,
+                           HUD_TEXT_COLOR, FPS_SIZE_UNUSED, &ptFps, true,
+                           DXTEXT_CENTER);
   }
   m_cHudTexts[HUDTEXT_SHIP_NAME] = CreateLayeredText(
-      m_pTextMgr, "Ship Name", DXFONT_BANK_GOTHIC, SHIP_NAME_LEN);
+      m_pcTextMgr, "Ship Name", DXFONT_BANK_GOTHIC, SHIP_NAME_LEN);
   {
     CPoint ptName(m_uWidth - SHIP_NAME_RIGHT, m_uHeight - SHIP_NAME_UP);
-    m_pTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIP_NAME], NULL,
-                          HUD_TEXT_COLOR, SHIP_NAME_SIZE_UNUSED, &ptName, true,
-                          DXTEXT_RIGHT);
+    m_pcTextMgr->PlaceText(0, m_cHudTexts[HUDTEXT_SHIP_NAME], NULL,
+                           HUD_TEXT_COLOR, SHIP_NAME_SIZE_UNUSED, &ptName, true,
+                           DXTEXT_RIGHT);
   }
   m_cHudTexts[HUDTEXT_SHIELD] =
-      CreateLayeredText(m_pTextMgr, "Shield", DXFONT_BANK_GOTHIC, 0);
+      CreateLayeredText(m_pcTextMgr, "Shield", DXFONT_BANK_GOTHIC, 0);
 
-  CDxTextMgr* pcTextMgr = m_pTextMgr;
+  // the ships' names; their other texts are made when they are needed
+  CDxTextMgr* pcTextMgr = m_pcTextMgr;
   for (n = 0u; n < m_cShipTags.GetCount(); n++) {
     SShipNameTag* pcTag = &m_cShipTags[n];
     if (pcTag->m_pcItem) {
@@ -1257,8 +1293,9 @@ void CAOAGfx::On3dGfxInitialized() {
     }
   }
 
+  // the marks at the players' ships
   m_cMarkBlock.Setup(true, true, false, 1u);
-  m_uIconsTextureID = m_pcImageMgr->Load("iconsh1.tga", false, 0, 0);
+  m_uIconsTextureID = m_pcImageMgr->Load("iconsh1.tga", false, false, false);
 #line 1474
   AOA_ASSERT(m_uIconsTextureID);
   CDxTex* pcIconImg = m_pcImageMgr->GetTexture(m_uIconsTextureID, NULL);
@@ -1351,8 +1388,9 @@ void CAOAGfx::On3dGfxInitialized() {
                       SIGHT_COLOR_END.GetARGB());
   }
 
+  // the picture of a ship at the top right
   m_cPicture.Setup(true, true, false, PICTURE_TEXTURES);
-  m_cPicture.Enable(false);
+  m_cPicture.AddRect(false);
   SRect rcPicture;
   rcPicture.SetPosSize(m_uWidth - SHIP_PICTURE_RIGHT, SHIP_PICTURE_TOP,
                        SHIP_PICTURE_SIZE, SHIP_PICTURE_SIZE);
@@ -1362,8 +1400,9 @@ void CAOAGfx::On3dGfxInitialized() {
   m_cPicture.SetAllColors(
       SGfxColor(COLOR_MAX, COLOR_MAX, COLOR_MAX, COLOR_MAX));
 
+  // the crosshair: two meshes of an object, laid flat on the screen
   m_cCrossHair.Setup(true, true, false, 0u);
-  CGfxObj* pcCrossHair = (CGfxObj*)g_cResMgr.Load("crosshair1");
+  CGfxObj* pcCrossHair = (CGfxObj*)g_cResMgr.FindGfxObj("crosshair1");
   if (pcCrossHair) {
     unsigned int uIndex;
     CGfxMesh* pcMesh = pcCrossHair->FindMesh("Center");
@@ -1395,6 +1434,7 @@ void CAOAGfx::On3dGfxInitialized() {
       m_cCrossHair.SetColor(wFirst + (uVertices >> 1), uVertices >> 1,
                             CROSSHAIR_COLOR_BRIGHT.GetARGB());
     }
+    // the same for its frame, in one color
     pcMesh = pcCrossHair->FindMesh("Frame");
     if (pcMesh) {
       WORD wFirst =
@@ -1451,9 +1491,11 @@ void CAOAGfx::ResetProjection() {
   m_pcStarMap->SetViewDist(pcSurface->GetViewDist());
 }
 
+// a vector times a number
 inline CVector ScaleVector(const D3DVECTOR& rv, float f) {
   return (const CVector&)rv * f;
 }
+// hands the camera's matrix to the device
 inline HRESULT SetViewTransform(IDirect3DDevice7*& rpDevice,
                                 D3DMATRIX* psMatrix) {
   return rpDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, psMatrix);
@@ -1501,7 +1543,7 @@ void CAOAGfx::UpdateView(CDx7Api::SView* pView) {
   vRight.z = pView->m_cFrame.m_vRight.z;
   m_vCamRight = vRight;
   m_sViewMatrix = ViewMatrix(m_vCamPos, m_vCamDir, m_vCamRight, 0.0f);
-  HRESULT hr = SetViewTransform(m_c3DSurface.m_pDevice, &m_sViewMatrix);
+  HRESULT hr = SetViewTransform(m_c3DSurface.m_piDevice, &m_sViewMatrix);
   if (hr) DxReportError(hr, "WARNING: set View Transform failed!", NULL, -1);
   m_pcSfxMgr->SetMatrix(0u, NULL);
   m_pcSfxMgr->Update(pView, true);
@@ -1518,10 +1560,10 @@ void CAOAGfx::UpdateView(CDx7Api::SView* pView) {
 // FUNCTION: AOA_2_8_0 0x43E680
 // ?AddPreRenderItem@CAOAGfx@@QAEPAUSPlacedImage@@HH@Z
 SPlacedImage* CAOAGfx::AddPreRenderItem(int cx, int cy) {
-  if (!m_cPreRenderZBuffer.m_bLocked) return NULL;
+  if (!m_cPreRenderZBuffer.m_bAllocated) return NULL;
   if (!m_dwPreRenderTexture) {
     IDirectDrawSurface7* piLike =
-        m_c3DSurface.m_pTarget->GetSurface(ACTIVE_SURFACE).piDxSurface;
+        m_c3DSurface.m_pcTarget->GetSurface(ACTIVE_SURFACE).piDxSurface;
     CDxTex* psFrame = GetImageMgr()->AllocCompatibleTexture(
         g_cDxSettings.m_sMaxTexSize.lx, g_cDxSettings.m_sMaxTexSize.ly, piLike);
     if (psFrame && psFrame->m_pcSurface->IsVideoMemory(ACTIVE_SURFACE)) {
@@ -1568,6 +1610,7 @@ SPlacedImage* CAOAGfx::GetPreRenderItem(int iIndex) {
 inline CMatrix* GetItemFrame(CGfxItemBase* pcGfxObj) {
   return &pcGfxObj->m_cNode.m_cFrame;
 }
+// the item whose picture a billboard shows
 inline void GetBillboardItem(CDxBillboard* pcBillboard,
                              CGfxItemBase*& rpcGfxObj) {
   rpcGfxObj =
@@ -1589,11 +1632,15 @@ inline void TransformBack(CMatrix* pcMatrix, CVector* pvVecs,
     rvVec.z = fZ;
   }
 }
-inline bool IsHideMeshes(CDxObj* pcDxObj) { return pcDxObj->m_bHideMeshes; }
+// whether an object is drawn without its meshes
+inline bool HidesMeshes(CDxObj* pcDxObj) { return pcDxObj->m_bHideMeshes; }
+// draws an object without its meshes, or with them again
 inline void SetHideMeshes(CDxObj* pcDxObj, bool bHide) {
   pcDxObj->m_bHideMeshes = bHide;
 }
+// remembers the texture that was drawn on last
 inline void SetDrawnTex(DWORD dwHandle) { s_dwDrawnTex = dwHandle; }
+// takes iX off a rectangle at the left and right, iY at the top and bottom
 inline void Shrink(SRect& rrc, int iX, int iY) {
   rrc.left += iX;
   rrc.right -= iX;
@@ -1609,8 +1656,9 @@ inline void Shrink(SRect& rrc, int iX, int iY) {
 void CAOAGfx::UpdateRenderElements(bool bScene) {
   CGfxItemBase* pcCamera = g_pcWorld->GetSelf()->m_pcGfxObj;
   if (!pcCamera || !g_cDxSettings.m_bBillboarding ||
-      !m_cPreRenderZBuffer.m_bLocked)
+      !m_cPreRenderZBuffer.m_bAllocated)
     return;
+  // is there anything to draw?
   bool bItems = m_cPreRenderItems.GetCount() > 0u;
   if (m_byBillboarding) m_pcBillboardMgr->Update(pcCamera);
   if (!bItems) {
@@ -1620,8 +1668,9 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
     if (!bRedraw) return;
   }
 
+  // what has to be put back at the end
   CDx3DSurface& rc3DSurface = m_c3DSurface;
-  IDirect3DDevice7* piDevice = rc3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = rc3DSurface.m_piDevice;
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
@@ -1635,6 +1684,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   D3DVIEWPORT7 sOldView;
   memset(&sOldView, 0, sizeof(sOldView));
   piDevice->GetViewport(&sOldView);
+  // how the pictures are drawn
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, TRUE);
@@ -1645,6 +1695,8 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   rcStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_MODULATE);
   rcStageStates.Set(0u, D3DTSS_COLORARG1, D3DTA_TEXTURE);
   rcStageStates.Set(0u, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+  // the texture of the pre-rendered items, and a square that clears a part of
+  // it
   D3DMATRIX sMatrix;
   IDirectDrawSurface7* piTarget = NULL;
   CDxTex* pcTex = m_pcImageMgr->GetTexture(m_dwPreRenderTexture, 0);
@@ -1654,9 +1706,10 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   D3DVIEWPORT7 sView = {0, 0, iTexWidth, iTexHeight, 0.0f, 1.0f};
   CGfxList cQuad;
   cQuad.Setup(true, true, false, 0u);
-  cQuad.Enable(false);
+  cQuad.AddRect(false);
   cQuad.SetAllColors(SGfxColor(0u, 0u, 0u, 0u));
 
+  // one pre-rendered item in each frame, in turn
   if (m_cPreRenderItems.GetCount()) {
     piTarget = pcTex->m_pcSurface->GetSurface(ACTIVE_SURFACE).piDxSurface;
     if (!piTarget) {
@@ -1689,6 +1742,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
     if (pcItem) {
 #line 2048
       AOA_ASSERT(pcTex->GetTextureID() == psItem->uTextureID);
+      // clear the item's part of the texture
       const SRect& rcArea = pcTex->GetUse(psItem->m_dwUseId)->GetArea();
       int iWidth = rcArea.GetWidth();
       int iHeight = rcArea.GetHeight();
@@ -1707,12 +1761,13 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
       m_c3DSurface.m_cStageStates.Set(0u, D3DTSS_COLOROP, D3DTOP_DISABLE);
       cQuad.Draw(piDevice, 0u);
       m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+      // draw the item with all its meshes
       piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &psItem->m_sMatrix);
       CDxObj* pcDxObj =
           (CDxObj*)pcItem->GetLinkByData(CGfxItemBase::ceLinkDxMesh);
       if (pcDxObj) {
         bool bCheckDrawn = pcDxObj->m_bCheckDrawn;
-        bool bHideMeshes = IsHideMeshes(pcDxObj);
+        bool bHideMeshes = HidesMeshes(pcDxObj);
         SetHideMeshes(pcDxObj, false);
         pcDxObj->SetCheckDrawn(false);
         pcDxObj->Draw(piDevice, (CGfxObj*)pcItem, 0u);
@@ -1726,6 +1781,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
     m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
   }
 
+  // the billboards that need a new picture
   if (m_byBillboarding) {
     CDxBillboard* pcBillboard =
         m_pcBillboardMgr->GetFirst(CDxBillboardMgr::ceFindRedraw, 0u);
@@ -1746,6 +1802,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         AOA_ASSERT(pcGfxObj);
         float fDist = pcGfxObj->m_fDist;
         float fRadius = pcGfxObj->m_fRadius;
+        // the corners of the box around the item, as the camera sees them
         pcGfxObj->m_cBox.GetCorners(cCorners);
         GetItemFrame(pcGfxObj)->TransformAll(cCorners.GetList(),
                                              BILLBOARD_CORNERS);
@@ -1757,6 +1814,8 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
           cScreen.m_pacList[i].x = rvCorner.x * fScale;
           cScreen.m_pacList[i].y = -(rvCorner.y * fScale);
         }
+        // the rectangle around the corners; the picture is as large to both
+        // sides of its middle
         float fMinX, fMaxX, fMinY, fMaxY;
         fMaxX = fMinX = cScreen.m_pacList[0].x;
         fMaxY = fMinY = cScreen.m_pacList[0].y;
@@ -1782,6 +1841,8 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
         int iWidth = iHalfWidth * 2 + 2;
         int iHeight = iHalfHeight * 2 + 2;
         if (iWidth && iHeight) {
+          // a place of that size in a texture; if the texture is another one
+          // than before, draw on it from here on
           pcBillboard->Resize(iWidth, iHeight, 0);
           CDxTex* pcTex = pcBillboard->GetFrame(0u);
 #line 2202
@@ -1820,6 +1881,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                             __FILE__, __LINE__);
             if (bScene) piDevice->BeginScene();
           }
+          // clear the place
           const SRect& rcFrame = *pcBillboard->GetFrameRect(0u);
           pcBillboard->GetTextureRect(0u);
           SRect rcArea = rcFrame;
@@ -1842,6 +1904,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
           cQuad.Draw(piDevice, 0u);
           m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ZFUNC,
                                            D3DCMP_LESSEQUAL);
+          // a view that just holds the item, from the camera's place
           int iY = (rcArea.GetHeight() - iHeight + 2) >> 1;
           int iX = (rcArea.GetWidth() - iWidth + 2) >> 1;
           Shrink(rcArea, iX, iY);
@@ -1866,6 +1929,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
                       pcBillboard->m_vRight.z),
               0.0f);
           SetViewTransform(piDevice, &sMatrix);
+          // draw the item; from now on its billboard stands for it
           CDxObj* pcDxObj =
               (CDxObj*)pcGfxObj->GetLinkByData(CGfxItemBase::ceLinkDxMesh);
 #line 2321
@@ -1879,6 +1943,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
           pcBillboard->m_bRedraw = false;
           uDrawn++;
           pcBillboard->SetArea(&rcItem, fViewDist, &rcTex);
+          // the rest has to wait for the next frame when this took too long
           DWORD dwElapsed = g_pcTime->Now() - dwStart;
           bool bEnd = uDrawn > REDRAWS_AT_LEAST && dwElapsed > REDRAW_TIME;
           if (bEnd) break;
@@ -1888,6 +1953,7 @@ void CAOAGfx::UpdateRenderElements(bool bScene) {
   }
 Done:
   HRESULT hr;
+  // back to the screen
   if (piTarget) {
     if (bScene) piDevice->EndScene();
     hr = piTarget->DeleteAttachedSurface(0u, piZBuffer);
@@ -1904,8 +1970,8 @@ Done:
         "ERROR: failed to re-attach backbuffer to render device. (%s)",
         DxErrorString(hr));
   piDevice->SetViewport(&sOldView);
-  rc3DSurface.SetSize(rc3DSurface.m_pTarget->m_dwSurfWidth,
-                      rc3DSurface.m_pTarget->m_dwSurfHeight, false);
+  rc3DSurface.SetSize(rc3DSurface.m_pcTarget->m_dwSurfWidth,
+                      rc3DSurface.m_pcTarget->m_dwSurfHeight, false);
   rc3DSurface.SetProjection(g_fGfxFov, fNear, fFar, false);
 }
 
@@ -1952,16 +2018,16 @@ void CAOAGfx::ClearPicture(bool bZOnly) {
   sRect.x2 = m_uWidth;
   sRect.y2 = m_uHeight;
   if (bZOnly) {
-    HRESULT hr = m_c3DSurface.m_pDevice->Clear(1u, &sRect, D3DCLEAR_ZBUFFER, 0u,
-                                               1.0f, 0u);
+    HRESULT hr = m_c3DSurface.m_piDevice->Clear(1u, &sRect, D3DCLEAR_ZBUFFER,
+                                                0u, 1.0f, 0u);
     if (hr) DxReportError(hr, "Z-Clear", NULL, -1);
     return;
   }
-  HRESULT hr = m_c3DSurface.m_pDevice->Clear(
+  HRESULT hr = m_c3DSurface.m_piDevice->Clear(
       1u, &sRect, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0u, 1.0f, 0u);
   if (hr == E_NOTIMPL) {
     m_cPrimary.FillArea(1);
-    CDxSurface* pcZBuffer = m_c3DSurface.m_pBackBuffer;
+    CDxSurface* pcZBuffer = m_c3DSurface.m_pcZBuffer;
     DDBLTFX sBltFx;
     memset(&sBltFx, 0, sizeof(sBltFx));
     sBltFx.dwSize = sizeof(sBltFx);
@@ -1980,7 +2046,7 @@ void CAOAGfx::ClearPicture(bool bZOnly) {
 // ?DrawBackground@CAOAGfx@@QAEX_N@Z
 void CAOAGfx::DrawBackground(bool bScene) {
   if (!m_bActive) return;
-  IDirect3DDevice7* piDev = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDev = m_c3DSurface.m_piDevice;
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
 #line 2443
   AOA_ASSERT(piDev);
@@ -2037,7 +2103,7 @@ void CAOAGfx::DrawStars(bool bScene) {
 
   m_pcImageMgr->UnbindAll();
   D3DMATRIX sIdentity = IdentityMatrix();
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
   CMatrix cWorld;
   cWorld.PutPos(m_vCamPos);
@@ -2089,17 +2155,19 @@ void CAOAGfx::DrawWorld(bool bScene) {
   pcLight->m_sData.m_vTarget = vDir;
   pcLight->Apply();
 
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
   if (bScene) piDevice->BeginScene();
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &m_sViewMatrix);
   rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
+  // what is far away, without the depth buffer
   if (m_byBillboarding) {
     rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_FALSE);
     piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sIdentity);
     m_pcBillboardMgr->Draw(piDevice);
   }
+  // the objects
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
   m_c3DSurface.SetClip(m_afDepthRange[DEPTH_NEAREST],
@@ -2111,6 +2179,7 @@ void CAOAGfx::DrawWorld(bool bScene) {
   rcStageStates.Reset(0u);
   rcStageStates.Reset(1u);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, FALSE);
+  // what one can see through: zones, smoke, trails
   DrawZones();
   rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
   m_pcSfxMgr->Draw(piDevice, false);
@@ -2121,14 +2190,16 @@ void CAOAGfx::DrawWorld(bool bScene) {
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
   rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
+  // marks and texts, hits and shots
   if (m_bShowTgtIcon) m_pcTgtIcon->Draw(piDevice);
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &m_sViewMatrix);
-  if (m_bShowTexts) m_pTextMgr->Draw(piDevice);
+  if (m_bShowTexts) m_pcTextMgr->Draw(piDevice);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
   m_pcImageMgr->SetCurrentTexture(m_uIconsTextureID, NULL, 0);
   m_cMarkBlock.Draw(piDevice);
   m_pcShotHits->Draw(piDevice);
   m_pcGunshots->Draw(piDevice);
+  // back to what the others expect
   rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_WRAP);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_LIGHTING, TRUE);
@@ -2182,7 +2253,7 @@ struct SSystemHit {
 // ?GetPickedShip@CAOAGfx@@QAEPAVCGameShip@@XZ
 CGameShip* CAOAGfx::GetPickedShip() {
   CGameShip* pcBest = NULL;
-  s_pcPicked = g_pcWorld->m_pcArena->GetFocusShip();
+  s_pcPicked = g_pcWorld->m_pcTargets->GetFocusShip();
   unsigned int uX = m_uWidth / 2u;
   float fCenterX = (float)uX;
   unsigned int uY = m_uHeight / 2u;
@@ -2199,6 +2270,7 @@ CGameShip* CAOAGfx::GetPickedShip() {
     if (!pcItem->m_bInView) continue;
     CSceneObj* pcSystems = pcShip->m_pcSceneObj;
     float fRadius = pcShip->m_pcGfxObj->m_fSize;
+    // of a large ship, each gun near the middle
     if (pcSystems && pcSystems->m_iObjClass == OBJCLASS_CAPSHIP) {
       float fViewDist = m_c3DSurface.GetViewDist();
       for (CShipSystem* pcSystem = pcSystems->Get(ceSystemGun); pcSystem;
@@ -2229,6 +2301,7 @@ CGameShip* CAOAGfx::GetPickedShip() {
         }
       }
     } else {
+      // any other ship as a whole: the nearest to the middle
       if (fRadius < PICK_NEXT_RADIUS) fRadius = PICK_NEXT_RADIUS;
       const CVector& rvPoint = m_cMarkPoints.m_pacList[pcItem->m_iPoint];
       CVector vDiff;
@@ -2245,6 +2318,7 @@ CGameShip* CAOAGfx::GetPickedShip() {
     }
   }
 
+  // is one of the guns nearer?
   CShipSystem* pcBestSystem = NULL;
   for (unsigned int i = 0u; i < cHits.GetCount(); i++) {
     float fLen = cHits[i].m_fDist;
@@ -2257,7 +2331,7 @@ CGameShip* CAOAGfx::GetPickedShip() {
     }
   }
   if (pcBestSystem)
-    g_pcWorld->m_pcArena->GetWindow(g_pcWorld->m_pcArena->GetCurWindow())
+    g_pcWorld->m_pcTargets->GetWindow(g_pcWorld->m_pcTargets->GetCurWindow())
         ->Select(pcBestSystem);
   s_pcPicked = pcBest;
   return pcBest;
@@ -2283,7 +2357,7 @@ void CAOAGfx::DrawHud(bool bScene) {
   m_cShieldBar.SetPosition(0, &rc, 0.0f, 1.0f);
   m_cShieldBar.SetAllColors(m_cColor);
 
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   D3DMATRIX sIdentity = IdentityMatrix();
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &sIdentity);
   piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, &sIdentity);
@@ -2313,7 +2387,7 @@ void CAOAGfx::DrawHud(bool bScene) {
       }
       if (!g_pcWorld->GetSelf()->m_bChaseTarget &&
           g_pcWorld->GetSelf()->m_bEnabled)
-        m_pWarning->Draw(piDevice);
+        m_pcWarning->Draw(piDevice);
     } else if (m_dwReticle == 1u) {
       rcRenderStates.Set(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
       rcRenderStates.Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -2330,8 +2404,8 @@ void CAOAGfx::DrawHud(bool bScene) {
     }
   }
   if (m_bShowHud) m_pcGunHeatDisplay->DrawGauges(piDevice);
+  m_cWinMgr.Update();
   m_cWinMgr.Draw();
-  m_cWinMgr.DrawOverlays();
   if (bScene) piDevice->EndScene();
 }
 
@@ -2339,7 +2413,7 @@ void CAOAGfx::DrawHud(bool bScene) {
 // ?DrawPreRendered@CAOAGfx@@QAEX_N@Z
 void CAOAGfx::DrawPreRendered(bool bScene) {
   if (m_cPreRenderItems.GetCount() == 0u) return;
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   if (bScene) piDevice->BeginScene();
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
@@ -2382,7 +2456,7 @@ void CAOAGfx::DrawCursor(int x, int y, bool bScene) {
   if (!psFrame) return;
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   CDxRenderStates& rcRenderStates = m_c3DSurface.m_cRenderStates;
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   rcRenderStates.Set(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
   rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
   rcRenderStates.Set(D3DRENDERSTATE_ZENABLE, D3DZB_FALSE);
@@ -2413,8 +2487,8 @@ void CAOAGfx::ShowFps(DWORD dwPlayTime, DWORD dwFrames, int iFps) {
   POINT pt;
   pt.y = m_uHeight - FPS_UP;
   pt.x = FPS_LABEL_X;
-  m_pTextMgr->PlaceNumber(0, m_cHudTexts[HUDTEXT_FPS], iFps, FPS_COLOR,
-                          TEXT_SIZE_UNUSED, &pt, false, DXTEXT_CENTER);
+  m_pcTextMgr->PlaceNumber(0, m_cHudTexts[HUDTEXT_FPS], iFps, FPS_COLOR,
+                           TEXT_SIZE_UNUSED, &pt, false, DXTEXT_CENTER);
 }
 
 // FUNCTION: AOA_2_8_0 0x440FD0
@@ -2465,7 +2539,7 @@ void CAOAGfx::DrawZones() {
   if (!m_bZones || !m_bShowZones) return;
 
   m_pcImageMgr->UnbindAll();
-  IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = m_c3DSurface.m_piDevice;
   piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
   CDxStageStates& rcStageStates = m_c3DSurface.m_cStageStates;
   if ((BYTE)g_cLoginInfo.m_sFlags.m_bSimpleSafeZone) {
@@ -2537,6 +2611,7 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
         "surface.");
     return;
   }
+  // (this copies the new, empty surface onto the screen, not the other way)
   DDBLTFX sBltFx;
   memset(&sBltFx, 0, sizeof(sBltFx));
   sBltFx.dwSize = sizeof(sBltFx);
@@ -2550,6 +2625,7 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
     return;
   }
 
+  // a TGA file: the header, then the pixels as they are in memory
   SShotTgaHeader sHeader;
   sHeader.m_byIdLength = 0u;
   sHeader.m_byColorMap = 0u;
@@ -2602,6 +2678,7 @@ void CAOAGfx::CaptureScreenImage(const char* pcFile) {
     }
   } else {
     cFile.Write((const char*)&sHeader, sizeof(sHeader));
+    // the rows stand without gaps: all at once
     unsigned int uFormat = pcScreen->GetBitCounts();
     unsigned int uBytes = pcScreen->m_uBytesPerPixel;
     if (uFormat == BITCOUNTS_565) {

@@ -1,11 +1,12 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoAAICode\\Missile_AI.cpp"
 // What flies a missile after its target (0x4E4D40-0x4E5254, original file
 // D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "GfxItemBase.hpp"
 #include "MissileSystemData.hpp"
 #include "ObjectAI.hpp"
@@ -28,7 +29,7 @@ extern CAOAWorld* g_pcWorld;  // 0x5E34F4
 // FUNCTION: AOA_2_8_0 0x4E4E10
 // ??1CAutoPilot@@QAE@XZ
 CMissileAI::CMissileAI() {
-  m_fThrottleRate = -1.0f;
+  m_fAccel = -1.0f;
   m_fTurnAccel = 0;
   m_fTurnRate = 0;
   m_dwSystemId = 0u;
@@ -43,6 +44,7 @@ CMissileAI::CMissileAI() {
 // ??1CMissileAI@@UAE@XZ
 CMissileAI::~CMissileAI() {}
 
+// The server scales how fast missiles speed up and turn.
 inline float GetMissileScale() { return g_pcWorld->m_fAIBaseAccelFactor; }
 
 // FUNCTION: AOA_2_8_0 0x4E4EB0
@@ -54,9 +56,9 @@ void CMissileAI::DoTick() {
   if (!pcShip || !pcShip->m_bActive) return;
   SShipState* psState = &pcShip->m_sState;
   SShipState* psTarget = &m_pcTarget->m_sState;
-  if (m_fThrottleRate == -1.0f) {
+  if (m_fAccel == -1.0f) {
     m_dwScanTime = 0u;
-    m_fThrottleRate = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usAccel;
+    m_fAccel = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usAccel;
     m_fTurnAccel =
         GetMissileScale() * pcShip->m_sState.m_sLimits.m_usTurnAccelY;
     m_fTurnRate = GetMissileScale() * pcShip->m_sState.m_sLimits.m_usTurnRateY;
@@ -86,7 +88,7 @@ void CMissileAI::DoTick() {
     fScale = m_fAccuracy * m_fAccuracy;
   else
     fScale = m_fAccuracy * m_fAccuracy / MISSILE_NEAR_DIVISOR;
-  pcShip->m_sState.m_sLimits.m_usAccel = (WORD)(fScale * m_fThrottleRate);
+  pcShip->m_sState.m_sLimits.m_usAccel = (WORD)(fScale * m_fAccel);
   pcShip->m_sState.m_sLimits.m_usTurnRateZ = (WORD)(fScale * m_fTurnRate);
   pcShip->m_sState.m_sLimits.m_usTurnAccelZ = (WORD)(fScale * m_fTurnAccel);
   pcShip->m_sState.m_sLimits.m_usTurnRateY = (WORD)(fScale * m_fTurnRate);

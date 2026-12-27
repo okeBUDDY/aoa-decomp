@@ -49,13 +49,15 @@ class CActionEmit : public CAIAction {
 // VTABLE: AOA_2_8_0 0x59E66C
 class CActionGuessTargetPosition : public CAIAction {
  public:
-  enum { ACCURACY_ECM = 0, ACCURACY_RANDOM = 1 };
+  // what decides how far off the guess is: how well the target shows on the
+  // scanner, or chance alone
+  enum { MISS_BY_ECM = 0, MISS_BY_RANDOM = 1 };
 
   CActionGuessTargetPosition();               // 0x4E09C0
   virtual void DoAction(CObjectAI* pcObjAI);  // 0x4E09F0
 
-  int m_iTarget;          // +0x08
-  int m_iAccuracy;        // +0x0C
+  int m_iUnusedAccuracy;  // +0x08 percent, from the script
+  int m_iMissBy;          // +0x0C MISS_BY_..
   float m_fLastAccuracy;  // +0x10 the AI's own at the last guess
 };
 
@@ -70,12 +72,13 @@ class CActionIntercept : public CAIAction {
 
   void SetTimes(float fSpeed, float fDelay, float fInterceptUnused) {
     m_fSpeed = fSpeed;
+    // divided, although m_dwDelay is in ms: the original's mistake
     m_dwDelay = (DWORD)(fDelay / MS_PER_SECOND_F);
     m_fInterceptUnused = fInterceptUnused;
   }
 
   float m_fSpeed;            // +0x08
-  DWORD m_dwDelay;           // +0x0C
+  DWORD m_dwDelay;           // +0x0C ms to wait there
   float m_fInterceptUnused;  // +0x10
   SAIWaypoint m_sWaypoint;   // +0x14
 };
@@ -87,7 +90,7 @@ class CActionAcquireHostile : public CAIAction {
   CActionAcquireHostile() {}
   virtual void DoAction(CObjectAI* pcObjAI);  // 0x4E0300
 
-  float m_fRange2;  // +0x08 squared
+  float m_fRange2;  // +0x08 compared with squares of distances
 };
 
 // Something that can happen, with what to do then (0x59E684).

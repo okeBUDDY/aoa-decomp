@@ -1,7 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxTgtBracket.cpp"
 // The bracket drawn around a target ship (original:
 // D:\dv\aoa\src\GfxCode\GfxTgtBracket.cpp).
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAAssert.hpp"
@@ -11,19 +11,19 @@
 #include "AoAScene.h"
 #include "GfxObj.hpp"
 
-// the box shrinks between these two distances
 #define MIN_SHOWN_DIST 500  // meters, nearer ones have no text
 #define KM_DIST 1200        // from there on kilometers are shown
 #define TEXT_HEIGHT 20
 // the name may be that much wider than the box on each side
 #define BRACKET_TEXT_MARGIN 30
 #define LOCKED_BRACKET_COLOR 0x00A2FABBu
+// the box shrinks between these two distances
 #define NEAR_BOX_DIST 500
 #define FAR_BOX_DIST 8000
 #define MAIN_COLOR 200u, 200u, 140u
 #define ATTACK_SELF_COLOR 255u, 0u, 0u
 #define ATTACK_OTHER_COLOR 200u, 7u, 200u
-#define DEFAULT_GUN_RANGE 4800.0f
+#define DEFAULT_MUZZLE_SPEED 4800.0f
 #define DEFAULT_FAR_DIST 30000
 #define MAX_SHOWN_TIME 9999.0f   // seconds until the ships meet
 #define EXACT_TIME 9.0f          // up to there with one digit behind the point
@@ -46,7 +46,7 @@
 #define ATTACK_MARK_BOTTOM 2
 #define ATTACK_MARK_EXTRA 4
 #define LEAD_SIZE_SMALL 15
-#define LEAD_SIZE 17
+#define BRACKET_LEAD_SIZE 17
 #define LEAD_CLIP_MARGIN 3
 #define LEAD_DOT_SIZE 3
 #define MAX_BOX_SHARE 8u  // of the screen's height
@@ -64,7 +64,7 @@ CGfxTgtBracket::CGfxTgtBracket() {
   m_cName = "---";
   SetMainColor(SGfxColor(MAIN_COLOR));
   SetTeamColor(&m_sMain.m_sColor);
-  m_fRange = DEFAULT_GUN_RANGE;
+  m_fMuzzleSpeed = DEFAULT_MUZZLE_SPEED;
   m_bNoUpdate = true;
   m_bUnusedA = false;
   m_iUnusedFarDist = 200000;
@@ -94,6 +94,8 @@ void CGfxTgtBracket::Update() {
 #line 185
   if (m_bNoUpdate) AOA_ASSERT(false);
   m_ptCenter = m_pcTarget->m_sScreenPos;
+  // the box is as large as the target when it is near, and of a fixed size when
+  // it is far; in between it changes evenly
   float fSize = m_pcTarget->m_fRadius;
   fSize += fSize;
   int iNear =
@@ -112,6 +114,7 @@ void CGfxTgtBracket::Update() {
   m_rcBox.SetSize(iSize, iSize);
   m_rcBox.SetPos(m_ptCenter.x - (iSize >> 1), m_ptCenter.y - (iSize >> 1));
 
+  // the marks at the sides
   SRect& rcText = m_pcTarget->m_sScreen;
   m_iSideGap = rcText.GetWidth() - iSize - BRACKET_TEXT_MARGIN;
   if (m_iSideGap < 0)
@@ -127,16 +130,19 @@ void CGfxTgtBracket::Update() {
   m_iStep = iSize / (GetMinSize() >> 1);
   m_iTopWidth = (m_iSideHeight + TOP_MARK_EXTRA) | 1;
 
+  // both of them with the box between
   int iWidth = m_rcBox.GetWidth() + m_iSideGap * 2 + 2;
   m_rcSides.SetWidth(iWidth);
   m_rcSides.SetHeight(m_iSideHeight);
   m_rcSides.SetPos(m_ptCenter.x - (iWidth >> 1),
                    m_ptCenter.y - (m_iSideHeight >> 1));
 
+  // the mark at the top
   int iHalf = m_iTopWidth >> 1;
   m_rcTop.Set(m_ptCenter.x - iHalf, (m_rcBox.top + m_iStep),
               m_ptCenter.x + iHalf, (m_rcBox.top + m_iStep) + 2);
 
+  // and the one at the bottom, a bit wider
   int iUp = m_iStep - 2;
   int iMore = 1;
   if (m_iTopWidth > GetMinSize()) iMore = 2;
@@ -164,42 +170,42 @@ void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface) {
   rc.left -= SIDE_MARGIN;
   rc.right += SIDE_MARGIN;
   if (IS_INSIDE(rcClip, rc.left, rc.top, rc.right, rc.bottom)) {
-    DWORD dwColor = m_sTeam.m_dwPacked;
+    DWORD wColor = m_sTeam.m_dwPacked;
 
     // a "(" with its middle at pt
     POINT pt;
     pt.x = rc.left;
     pt.y = m_ptCenter.y;
     for (i = SIDE_BEND; i < SIDE_BEND + SIDE_END_ROWS; i++)
-      pcSurface->DrawHLine(pt.x + i, pt.y - i, 2, dwColor);
+      pcSurface->DrawHLine(pt.x + i, pt.y - i, 2, wColor);
     int x2 = pt.x + SIDE_BEND;
-    pcSurface->DrawPixel(x2 - 1, pt.y - SIDE_THICK_ROWS, dwColor);
+    pcSurface->DrawPixel(x2 - 1, pt.y - SIDE_THICK_ROWS, wColor);
     for (i = 0; i < SIDE_THICK_ROWS; i++)
-      pcSurface->DrawHLine(pt.x + i, pt.y - i, SIDE_BEND - i, dwColor);
+      pcSurface->DrawHLine(pt.x + i, pt.y - i, SIDE_BEND - i, wColor);
     for (i = 1; i < SIDE_THICK_ROWS; i++)
-      pcSurface->DrawHLine(pt.x + i, pt.y + i, SIDE_BEND - i, dwColor);
-    pcSurface->DrawPixel(x2 - 1, pt.y + SIDE_THICK_ROWS, dwColor);
+      pcSurface->DrawHLine(pt.x + i, pt.y + i, SIDE_BEND - i, wColor);
+    pcSurface->DrawPixel(x2 - 1, pt.y + SIDE_THICK_ROWS, wColor);
     for (i = SIDE_BEND; i < SIDE_BEND + SIDE_END_ROWS; i++)
-      pcSurface->DrawHLine(pt.x + i, pt.y + i, 2, dwColor);
+      pcSurface->DrawHLine(pt.x + i, pt.y + i, 2, wColor);
 
     // a ")" with its inner column at pt.x
     pt.x = rc.right - SIDE_THICK_ROWS;
     pt.y = m_ptCenter.y;
     for (i = 0; i < SIDE_END_ROWS; i++)
-      pcSurface->DrawHLine(pt.x - 1 - i, pt.y - SIDE_BEND - i, -2, dwColor);
-    pcSurface->DrawPixel(pt.x, pt.y - SIDE_THICK_ROWS, dwColor);
+      pcSurface->DrawHLine(pt.x - 1 - i, pt.y - SIDE_BEND - i, -2, wColor);
+    pcSurface->DrawPixel(pt.x, pt.y - SIDE_THICK_ROWS, wColor);
     for (i = 0; i < SIDE_THICK_ROWS; i++)
-      pcSurface->DrawHLine(pt.x, pt.y - i, SIDE_BEND - i, dwColor);
+      pcSurface->DrawHLine(pt.x, pt.y - i, SIDE_BEND - i, wColor);
     for (i = 1; i < SIDE_THICK_ROWS; i++)
-      pcSurface->DrawHLine(pt.x, pt.y + i, SIDE_BEND - i, dwColor);
-    int y2 = pt.y + SIDE_BEND;
-    pcSurface->DrawPixel(pt.x, y2 - 1, dwColor);
-    int y3 = y2;
-    int x3 = pt.x - 1;
+      pcSurface->DrawHLine(pt.x, pt.y + i, SIDE_BEND - i, wColor);
+    int iBendY = pt.y + SIDE_BEND;
+    pcSurface->DrawPixel(pt.x, iBendY - 1, wColor);
+    int iRowY = iBendY;
+    int iRowX = pt.x - 1;
     for (int j = 0; j < SIDE_END_ROWS; j++) {
-      pcSurface->DrawHLine(x3, y3, -2, dwColor);
-      y3++;
-      x3--;
+      pcSurface->DrawHLine(iRowX, iRowY, -2, wColor);
+      iRowY++;
+      iRowX--;
     }
   }
 }
@@ -251,6 +257,7 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
   cText.m_hDC = hDC;
   cText.SetFont(&m_acFont[0]);
   cText.SetColor(m_sTeam.m_sColor.GetRef());
+  // the name below the box
   RECT rc;
   rc.left = m_rcBox.left - BRACKET_TEXT_MARGIN;
   rc.right = m_rcBox.right + (BRACKET_TEXT_MARGIN + 1);
@@ -259,6 +266,7 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
   DrawText(hDC, m_cName.Str(), m_cName.GetLength(), &rc,
            DT_NOCLIP | DT_SINGLELINE | DT_CENTER);
 
+  // how far away it is above the box, in meters or kilometers
   cText.SetFont(&m_acFont[1]);
   rc.bottom = m_rcBox.top;
   rc.top = m_rcBox.top - TEXT_HEIGHT;
@@ -273,6 +281,7 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
              DT_NOCLIP | DT_SINGLELINE | DT_BOTTOM | DT_CENTER);
   }
 
+  // the seconds until they meet, right of the box
   rc.top = m_rcSides.top;
   rc.bottom = m_rcSides.bottom + 1;
   rc.left = m_rcSides.right + TIME_TEXT_GAP;
@@ -296,7 +305,7 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface) {
 // ?DrawLead@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
   int iSize = LEAD_SIZE_SMALL;
-  if (m_pcGfx->m_uWidth > SMALL_SCREEN_WIDTH) iSize = LEAD_SIZE;
+  if (m_pcGfx->m_uWidth > SMALL_SCREEN_WIDTH) iSize = BRACKET_LEAD_SIZE;
   SRect rc(0, 0, iSize - 1, iSize - 1);
   rc.SetPos(m_ptLead.x, m_ptLead.y);
   iSize >>= 1;
@@ -304,16 +313,19 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
   DWORD dwDark = m_sDark.m_dwPacked;
   DWORD dwColor = m_sMain.m_dwPacked;
   if (m_iLeadState >= 0) dwColor = dwDark;
+  // only when it is on the screen as a whole
   if (rc.left >= LEAD_CLIP_MARGIN &&
       rc.right <= m_pcGfx->m_rcClip.right - LEAD_CLIP_MARGIN &&
       rc.top >= LEAD_CLIP_MARGIN &&
       rc.bottom <= m_pcGfx->m_rcClip.bottom - LEAD_CLIP_MARGIN) {
+    // a line to the ship that it belongs to
     if (m_ptCenter.x >= m_pcGfx->m_rcClip.left &&
         m_ptCenter.x <= m_pcGfx->m_rcClip.right &&
         m_ptCenter.y >= m_pcGfx->m_rcClip.top &&
         m_ptCenter.y <= m_pcGfx->m_rcClip.bottom)
       pcSurface->DrawLine(m_ptLead.x, m_ptLead.y, m_ptCenter.x, m_ptCenter.y,
                           dwDark);
+    // a square standing on its corner, with a dot in the middle
     pcSurface->DrawLine(rc.left, m_ptLead.y - 1, m_ptLead.x - 1, rc.top,
                         dwColor);
     pcSurface->DrawLine(rc.left, m_ptLead.y + 1, m_ptLead.x - 1, rc.bottom,
@@ -324,6 +336,7 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
                         dwColor);
     pcSurface->DrawPixel(m_ptLead.x, m_ptLead.y, dwColor);
 
+    // the corners left and right
     pcSurface->DrawHLine(m_ptLead.x + 4, m_ptLead.y, 2, dwColor);
     pcSurface->DrawPixel(m_ptLead.x + 3, m_ptLead.y - 1, dwColor);
     pcSurface->DrawPixel(m_ptLead.x + 2, m_ptLead.y - 2, dwColor);
@@ -343,6 +356,7 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
     pcSurface->DrawPixel(x2, m_ptLead.y - iSize, dwColor);
     pcSurface->DrawPixel(x2, m_ptLead.y + iSize, dwColor);
 
+    // the sides in the color of the team
     dwColor = m_sTeam.m_dwPacked;
     pcSurface->DrawHLine(x - 1, m_ptLead.y - iSize + 1, 2, dwColor);
     pcSurface->DrawVLine(x + 1, m_ptLead.y - iSize - 1, 2, dwColor);
@@ -353,6 +367,7 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface) {
     pcSurface->DrawHLine(x2, m_ptLead.y + iSize - 1, 2, dwColor);
     pcSurface->DrawVLine(x2 - 1, m_ptLead.y + iSize, 2, dwColor);
 
+    // the middle when it attacks the player
     if (m_bAttacker && m_bAttackerSelf) {
       dwColor = m_sAttackSelf.m_dwPacked;
       pcSurface->DrawHLine(m_ptLead.x - 1, m_ptLead.y, LEAD_DOT_SIZE, dwColor);

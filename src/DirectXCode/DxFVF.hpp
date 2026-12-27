@@ -14,9 +14,11 @@
 #define TRIANGLE_CORNERS 3
 #define BOX_CORNERS 8u
 #define RECT_CORNERS 4
-#define INDICES_PER_RECT 6     // two triangles
-#define POSITION_FLOATS 3      // x, y, z
-#define RHW_POSITION_FLOATS 4  // x, y, z, 1/w
+#define INDICES_PER_RECT 6         // two triangles
+#define FRAME_CORNERS 8u           // of AddFrame, two at each corner
+#define CENTER_PART (1.0f / 3.0f)  // of the sum of three corners
+#define POSITION_FLOATS 3          // x, y, z
+#define RHW_POSITION_FLOATS 4u     // x, y, z, 1/w
 
 class CGfxBox;
 
@@ -66,13 +68,13 @@ class CGfxList {
   // shapes; they return their first vertex
   WORD AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor,
                const D3DVECTOR* pvStart, DWORD dwStartColor);  // 0x52B330
-  WORD Enable(bool bKeep);    // 0x52B410 a rectangle
-  WORD AddFrame(bool bKeep);  // 0x52B4F0 a bevelled one
+  WORD AddRect(bool bKeep);   // 0x52B410 a rectangle
+  WORD AddFrame(bool bKeep);  // 0x52B4F0 one with cut corners
   void SetFramePosition(int iVertex, const SRect* prc, float fBevel, float fZ,
                         float fRhw);  // 0x52B620
   WORD AddGrid(const CVector& rvCenter, const CVector& rvRight,
                const CVector& rvUp, const SFVFUV& rsSize,
-               const struct SDxTexSize& rcSegments);  // 0x52B740
+               const struct SDxTexSize& cSegments);  // 0x52B740
 
   // vertex values
   void SetVertex(int iVertex, float fX, float fY, float fZ);  // 0x52BDF0

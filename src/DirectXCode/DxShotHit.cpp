@@ -2,15 +2,15 @@
 // The flashes where shots hit ships (original: D:\dv\aoa\src\DirectXCode\
 // DxShotHit.cpp, 0x53F210-0x540CD9).
 #define VARARRAY_DEFINE_COPY_AS
-// clang-format off: the headers below need these first
+// the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-// clang-format on
-#include "DxShotHit.hpp"
+
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "AoAGame.h"
 #include "DxCapShipMesh.hpp"
+#include "DxShotHit.hpp"
 #include "LinkList.hpp"
 
 #define HIT_VERTEX (D3DFVF_XYZ | D3DFVF_DIFFUSE)
@@ -50,6 +50,7 @@ inline void MoveBy(CVector& rvPos, const CVector& rvWay) {
   rvPos.z = rvWay.z + rvPos.z;
 }
 
+// goes back by a way
 inline void MoveBack(CVector& rvPos, const CVector& rvWay) {
   rvPos.x = rvPos.x - rvWay.x;
   rvPos.y = rvPos.y - rvWay.y;
@@ -78,6 +79,7 @@ inline CVector& CrossWith(CVector& rvA, const CVector& rvVec) {
   return rvA;
 }
 
+// makes a vector one long
 inline void Unit(CVector& rvVec) { rvVec.Normalize(); }
 
 // FUNCTION: AOA_2_8_0 0x53F210
@@ -107,7 +109,7 @@ CItemHits::CItemHits(CGfxItemBase* pcItem)
 // FUNCTION: AOA_2_8_0 0x53F520
 // ?OnUnlink@CItemHits@@UAEXKK_N@Z
 void CItemHits::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                         bool bLast) {
+                         bool bByPartner) {
   m_cEnds.Fill(0u);
 }
 
@@ -178,10 +180,11 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
                        SGfxHit* psHit) {
   float fEdgeDist = pcItem->m_fEdgeDist;
   if (fEdgeDist > MAX_HIT_DIST) return;
+  // a large ship shows a hit on its shield
   if (psHit->pcGfxItem) {
     CDxCapShipMesh* pcMesh =
         (CDxCapShipMesh*)pcItem->GetLinkByData(CGfxItemBase::ceLinkDxMesh);
-    if (pcMesh && pcMesh->GetKind() == 1) {
+    if (pcMesh && pcMesh->GetKind() == DXOBJ_CAP_SHIP) {
       pcMesh->OnHit(dwTime, (DWORD)pcShot, psHit);
       return;
     }
@@ -192,6 +195,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
   if (!pcHits) pcHits = AddHits(pcItem);
   unsigned int uIndex = pcHits->Add();
   pcHits->SetTimes(uIndex, dwTime, dwTime + HIT_LIFETIME);
+  // where it was hit, or on a ball around it where the shot came from
   if (psHit && psHit->m_bHasPoint) {
     const CVector& rvNormal = psHit->m_vLocalNormal;
     CVector vPos = psHit->m_vPos + rvNormal * HIT_HEIGHT;
@@ -206,6 +210,7 @@ void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
     vPos *= pcItem->GetRadius();
     pcHits->m_cPos[uIndex] = vPos;
   }
+  // the flash lies flat on the ship
   CVector& rvRight = pcHits->m_cRights[uIndex];
   CFrame* pcFrame = pcShot->m_pcShooter->m_pcGfxObj->m_cNode.GetMatrix();
   GetAxis(&rvRight, pcFrame->m_vRight);
@@ -247,6 +252,7 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
     if (!pcHits || !pcItem->m_bInView) continue;
     CGfxList* pcLines = &m_cLists[ceListLines];
     CGfxList* pcQuads = &m_cLists[ceListQuads];
+    // the hits are kept as places on the ship; turn them with it
     CVarArray<CVector> cPos(pcHits->m_cPos, true);
     pcItem->m_cNode.GetMatrix()->TransformAll(&cPos[0u], cPos.GetCount());
     CVarArray<CVector> cRights(pcHits->m_cRights, false);
@@ -265,12 +271,14 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
       CVector vTo = cPos.m_pacList[j] - rvSelf;
       CVector vDir;
       vDir = vTo;
+      // too far away or not in front
       float fDist = vDir.GetLen();
       if (fDist > MAX_DRAW_DIST) continue;
       vDir /= fDist;
       float fCos = vAhead.Dot(vDir);
       if (fCos < MIN_HIT_COS) continue;
-      unsigned int uFirst = pcQuads->Enable(true);
+      // a flash that grows
+      unsigned int uFirst = pcQuads->AddRect(true);
       DWORD dwColor = COLOR_WHITE;
       pcQuads->SetColor(uFirst, RECT_CORNERS, dwColor);
       const CVector& rvRight = cRights[j];
@@ -290,6 +298,7 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
       pcQuads->SetVertex(uFirst + 3u, rvPos.x - (rvUp.x + rvRight.x) * fSize,
                          rvPos.y - (rvUp.y + rvRight.y) * fSize,
                          rvPos.z - (rvUp.z + rvRight.z) * fSize);
+      // which of its pictures
       int iColumn = iFrame % FRAME_COLUMNS;
       int iRow = iFrame / FRAME_COLUMNS;
       float fU = iColumn * FRAME_SIZE;
@@ -300,6 +309,7 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused) {
       pcQuads->SetVertexUV(uFirst + 2u, 0u, sEnd.u, sEnd.v);
       pcQuads->SetVertexUV(uFirst + 3u, 0u, fU, sEnd.v);
       MoveBack(pcHits->m_cPos[j], pcHits->m_cNormals[j] * HIT_SINK);
+      // and a splinter that flies off
       unsigned int uLine = pcLines->AddVertices(2u, true);
       pcLines->SetVertexColor(uLine, SPLINTER_COLOR);
       iNext = uLine + 1u;

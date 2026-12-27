@@ -13,7 +13,7 @@
 // VTABLE: AOA_2_8_0 0x59F20C
 class IDxFVFSource {
  public:
-  // uFirstIndex is the value that the indices count from; the numbers of
+  // wBase is the value that the indices count from; the numbers of
   // vertices and indices written go to the last two. False when the list has
   // no room for them.
   virtual bool Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex,

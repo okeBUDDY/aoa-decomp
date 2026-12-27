@@ -8,7 +8,6 @@
 #include "Str.hpp"
 #include "WinTypes.hpp"
 
-#define GUN_GROUP 12u           // of a ship's systems
 #define SCAN_TIME 500u          // ms
 #define MAX_TARGET_TIME 10000u  // ms on one target
 #define NEAR_DIST 15000.0f
@@ -60,7 +59,7 @@ bool CTurretAI::ChangeTarget(CGameShip* pcTarget) {
     if (!m_bShipGun) {
       CGameShip* pcShip = m_pcObjControlling;
       pcShip->m_sState.m_dwControls &= ~CONTROL_FIRE;
-      pcShip->m_sState.StopRoll();
+      pcShip->m_sState.StopTurning();
     }
   }
   return bChanged;
@@ -89,6 +88,8 @@ inline void ToLocal(const CFrame* pcFrame, D3DVECTOR* pvVec) {
   pvVec->z = fZ;
 }
 
+// Sets whether the gun points well enough at a target so far away: the nearer
+// the target, the larger the angle that is still good.
 inline void CTurretAI::CheckAim(float fDist) {
   float fNear = (NEAR_DIST - fDist) * (1.0f / NEAR_DIST);
   if (fNear < 0.0f) fNear = 0.0f;
@@ -114,7 +115,7 @@ void CTurretAI::DoTick() {
   }
   CGunSystemData* pcGun = GetGun();
   if (!pcGun) {
-    pcGun = (CGunSystemData*)pcSystems->GetSystemItem(GUN_GROUP, 0u);
+    pcGun = (CGunSystemData*)pcSystems->GetSystemItem(ceSystemGun, 0u);
     if (pcGun)
       m_pcSystem = pcGun;
     else {
@@ -125,6 +126,8 @@ void CTurretAI::DoTick() {
   }
   CGfxItemBase* pcGfx = (CGfxItemBase*)GetGfxLink(pcGun);
 
+  // Now and then: let go of a target that the gun cannot hit any more or has
+  // had for long enough
   CTargetingAI* pcTargeting = CTargetSeeker::m_pcTargeting;
   if (m_dwScanTime < g_cFrameStats.m_dwTime && pcTargeting) {
     DWORD dwNow = g_cFrameStats.m_dwTime;
@@ -147,12 +150,16 @@ void CTurretAI::DoTick() {
     }
   }
 
+  // fire as fast as the gun can
   CGameShip* pcTarget = GetTarget();
   SShipSystemState sState;
   pcGun->GetState(&sState);
   pcGun->SetRate(sState.m_fMaxRate / sState.m_fCapacity);
   float fSpeed = pcGun->m_usMuzzleSpeed;
-  if (pcShip->m_iDormant == -1 && !g_pcWorld->m_bTrackTerrain && pcTarget) {
+  if (pcShip->m_iDormant == SHIP_AWAKE && !g_pcWorld->m_bTrackTerrain &&
+      pcTarget) {
+    // a gun on a ship: only the gun turns, and the shot starts with the ship's
+    // velocity
     if (m_bShipGun) {
       CGfxKtx* pcShipNode = &((CGfxItemBase*)pcShip->GetGfxObj())->m_cNode;
       CVector& rvTargetSpeed =
@@ -185,6 +192,7 @@ void CTurretAI::DoTick() {
         pcGun->m_bTurretFire = false;
       }
     } else {
+      // a turret of its own turns as a whole and fires by its controls
       SShotPrediction sShot;
       m_cPredictor.Predict(&sShot, pcGfx, (CGfxItemBase*)pcTarget->GetGfxObj(),
                            fSpeed);

@@ -19,7 +19,7 @@ class CItemHits : public CLifeLinker  // 0x9C bytes
  public:
   CItemHits(CGfxItemBase* pcItem);  // 0x53F210
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);  // 0x53F520
+                        bool bByPartner);  // 0x53F520
 
   unsigned int Add();  // 0x53F550 room for one more; its index
   void Remove(unsigned int uIndex) {

@@ -1,17 +1,18 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\GroupCommWin.cpp"
 // AoAClientCode\GroupCommWin.cpp: the in-game chat windows with one player or a
 // group.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "GroupCommWin.hpp"
+
 #include "AoAAssert.hpp"
 #include "AoAGfxChatWin.hpp"
 #include "AoA_DispMgr.hpp"
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
+#include "GroupCommWin.hpp"
 #include "KeyActions.hpp"
 #include "KeyMgr.hpp"
 #include "Point.hpp"
@@ -73,7 +74,7 @@
 
 inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse) {
   if (m_rcWin.left == 0 && m_rcWin.top == 0)
-    SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+    SetWinPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
 // Stands in this file: in the exe it comes behind the last copies of
@@ -168,7 +169,7 @@ CPrivateChatWin::~CPrivateChatWin() {}
 void CPrivateChatWin::SetText(const char* pcText) {
   m_cText.Set(pcText);
   CDxSurface* pcSurface = m_pcSurface;
-  if (pcSurface && pcSurface->m_bLocked) {
+  if (pcSurface && pcSurface->m_bAllocated) {
     // measure the title
     HDC hDC = pcSurface->GetDC();
     SetBkMode(hDC, TRANSPARENT);
@@ -309,7 +310,7 @@ void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine) {
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   CDxImageMgr* pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = pcImageMgr->GetSurface(
-      pcImageMgr->LoadPicture("GroupComm.tga", 0, 1, 0), NULL);
+      pcImageMgr->LoadPicture("GroupComm.tga", false, true, false), NULL);
 #line 331
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
@@ -398,30 +399,30 @@ void CPrivateChatWin::UpdateMinSize() {
 
 // FUNCTION: AOA_2_8_0 0x427780
 // ?SetSize@CPrivateChatWin@@UAE_NHH_N@Z
-bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
-  if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw)) return false;
-  int iX = m_rcWin.GetWidth() - iOldWidth;
-  int iY = m_rcWin.GetHeight() - iOldHeight;
-  if (m_bReady && (iX || iY)) {
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcTable.right += iX;
-    m_rcTable.bottom += iY;
-    m_rcBarPlace.Offset(iX, 0);
-    m_rcBarPlace.bottom += iY;
-    m_rcSlider.Offset(iX, 0);
-    m_rcSlider.bottom += iY;
-    m_cEdit.MoveTo(0, iY, true);
-    m_cEdit.SetSize(m_cEdit.m_rcWin.GetWidth() + iX,
+  if (!CGfxWinBase::SetSize(iWidth, iHeight, bForce)) return false;
+  int iWider = m_rcWin.GetWidth() - iOldWidth;
+  int iTaller = m_rcWin.GetHeight() - iOldHeight;
+  if (m_bReady && (iWider || iTaller)) {
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcTable.right += iWider;
+    m_rcTable.bottom += iTaller;
+    m_rcBarPlace.Offset(iWider, 0);
+    m_rcBarPlace.bottom += iTaller;
+    m_rcSlider.Offset(iWider, 0);
+    m_rcSlider.bottom += iTaller;
+    m_cEdit.MoveBy(0, iTaller, true);
+    m_cEdit.SetSize(m_cEdit.m_rcWin.GetWidth() + iWider,
                     m_cEdit.m_rcWin.GetHeight(), true);
     m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
     m_cTable.m_cSlider.SetRect(&m_rcSlider);
     m_cTable.SetColumnWidth(ceMessage,
                             m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
     for (unsigned int i = 0u; i < m_cBtns.GetCount(); i++)
-      m_cBtns[i].MoveTo(iX, 0, true);
+      m_cBtns[i].MoveBy(iWider, 0, true);
   }
   return true;
 }
@@ -470,7 +471,7 @@ bool CPrivateChatWin::DrawBackground() {
   if (m_bFocused) {
     m_cTitleFont.SetColor(CHATWIN_TITLE_FOCUS_COLOR);
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-    pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+    pcSurface->FillRGBA(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
     pcSurface->DrawHLine(m_rcGround.left + CHATWIN_GROUND_TOP_INDENT,
                          CHATWIN_GROUND_TOP_ROW,
                          m_rcGround.GetRange() - CHATWIN_GROUND_TOP_SHORTER,
@@ -628,7 +629,8 @@ void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
 #line 708
         AOA_ASSERT(pcGenChatWin);
         const char* pcName = cName.GetBuffer();
-        CPrivateChatWin* pcWin = pcGenChatWin->OpenPrivate(pcName, 0, &cTarget);
+        CPrivateChatWin* pcWin =
+            pcGenChatWin->OpenPrivate(pcName, false, &cTarget);
         pcWin->Focus();
         pcWin->Place(pcMouse);
       }

@@ -270,6 +270,7 @@ void CGfxMesh::Update() {
   for (i = 0u; i < m_cFaces.m_uCount; i++) UpdatePlane(i);
 }
 
+// the order of two sets of states, by name
 static inline int CompareNames(CMeshRenderConfig* pcConfigA,
                                CMeshRenderConfig* pcConfigB) {
   return strcmp(pcConfigA->m_cName.Str(), pcConfigB->m_cName.Str());
@@ -318,6 +319,7 @@ void CGfxMesh::Write(CDataStream& rcStream) {
 }
 
 // uNum zeroed elements in place of the old ones
+// a list of uNum new entries
 template <class T>
 static inline void SetNew(CVarArray<T>& rcList, uint32 uNum) {
   rcList.Set(uNum, NULL);
@@ -329,6 +331,7 @@ static inline void SetNewStates(CMeshRenderConfig* pcConfig, uint32 uStage,
   pcConfig->m_cStageStates[uStage].Set(uNum, NULL);
 }
 
+// reads a texture stage from a file
 static inline void ReadStage(CGfxMatStage* pcStage, CDataStream& rcStream) {
   pcStage->Read(rcStream);
 }
@@ -340,6 +343,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
   CGfxItemBase::Read(rcStream);
   uint32 uDataID;
   rcStream.Read(uDataID);
+  // the forms of older files
   if (uDataID != GFXMESH_DATAID) {
     rcStream.Rewind(sizeof(uDataID));
     ReadOld(rcStream, 0u);
@@ -352,6 +356,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
     return;
   }
   uint32 uMinor = VERSION_MINOR(uVersion);
+  // the vertices and triangles
   rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
   rcStream.Read(m_cMatName);
   uint32 uVertices;
@@ -384,6 +389,8 @@ void CGfxMesh::Read(CDataStream& rcStream) {
                       m_cFaces.GetCount() * sizeof(SMeshFace));
   } else
     m_cFaces.Remove(-1, -1);
+  // the ways to draw it: states for each texture stage, a material, and states
+  // for all
   m_cConfigs.RemoveAll();
   m_pcActiveRenderConfig = NULL;
   uint32 uConfigs;
@@ -422,6 +429,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
       rcStream.Skip(pcConfig->m_cStates.GetCount() * sizeof(SMeshState));
     }
   }
+  // if none is marked as the one in use, the first
   if (!m_pcActiveRenderConfig)
     m_pcActiveRenderConfig =
         m_cConfigs.m_pcFirstNode ? m_cConfigs.m_pcFirstNode->m_pcItem : NULL;
@@ -430,6 +438,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
     uint32 uTemp;
     rcStream.Read(uTemp);
     m_bDiffuse = uTemp != 0u;
+    // only in this version the colors stand by themselves
     if (uMinor == MESH_VER_DIFFUSE) {
       CSimpleVarArray<DWORD> cColors;
       rcStream.Read(uTemp);
@@ -451,6 +460,7 @@ void CGfxMesh::Read(CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FFDC0
 // ??4SGfxColor@@QAEAAU0@K@Z
 
+// reads a named group of faces from a file
 static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream) {
   rcGroup.m_cName.Read(rcStream);
   uint32 uCount;
@@ -463,6 +473,8 @@ static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream) {
 // FUNCTION: AOA_2_8_0 0x4FFDF0
 // ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
+  // the oldest form: groups of faces, of which only the name of the first one's
+  // material is kept
   if (uVersion == 0u) {
     uint32 uTemp;
     rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
@@ -488,6 +500,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     Update();
     return true;
   }
+  // the next one: a material name, and a single set of texture stages
   if (uVersion == VERSION_1_1) {
     uint32 uTemp;
     rcStream.ReadData(&m_cAxes, sizeof(m_cAxes));
@@ -501,6 +514,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
                       m_cVertices.GetCount() * sizeof(SMeshVertex));
     rcStream.ReadData(m_cFaces.m_pacList,
                       m_cFaces.GetCount() * sizeof(SMeshFace));
+    // it becomes the only configuration
     m_cConfigs.RemoveAll();
     CMeshConfigNode* pcNode = m_cConfigs.AddNode();
     m_pcActiveRenderConfig = pcNode->m_pcItem;
@@ -509,6 +523,7 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
     m_pcActiveRenderConfig->m_cMat.RemoveStages();
     for (uint32 i = 0u; i < uTemp; i++)
       ReadStage(m_pcActiveRenderConfig->m_cMat.SetStage(NULL, -1), rcStream);
+    // the states of each stage
     uint32 uStages;
     rcStream.Read(uStages);
     SetNew(m_pcActiveRenderConfig->m_cStageStates, uStages);
@@ -536,17 +551,20 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion) {
 // FUNCTION: AOA_2_8_0 0x500550
 // ??1CMeshGroup@@QAE@XZ
 
+// the lengths of a face's sides
 static inline void SetLengths(SMeshPlane* psPlane) {
   psPlane->m_fLength1 = psPlane->m_vSide1.GetLen();
   psPlane->m_fLength2 = psPlane->m_vSide2.GetLen();
   psPlane->m_fLength3 = psPlane->m_vSide3.GetLen();
 }
 
+// a side of a face, from one corner to the next
 static inline void SetSide(CVector& rvSide, const CVector& rvTo,
                            const CVector& rvFrom) {
   rvSide.SetDiff(rvTo, rvFrom);
 }
 
+// copies a corner of a face
 static inline void SetCorner(CVector& rvCorner, const CVector& rvPos) {
   rvCorner = rvPos;
 }
@@ -577,10 +595,12 @@ CVector CGfxMesh::UpdatePlane(WORD wFace) {
   psFace->m_vUnusedNormal.Clear();
   int iLongest = psFace->m_iLongest;
   SMeshPlane* psPlane = &m_cPlanes.m_pacList[wFace];
+  // the direction that the face looks in
   CVector& rvNormal = psPlane->m_vNormal;
   rvNormal = vC - vB;
   rvNormal.CrossWith(vA - vB);
   rvNormal.NormalizeLen();
+  // two corners and the sides from them, chosen by which side is the longest
   switch (iLongest) {
     case 0:
       SetCorner(psPlane->m_vCorner, vA);
@@ -666,7 +686,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
     psHit->pcGfxItem = this;
     return true;
   }
-  if (pcTest->IsList()) {
+  if (pcTest->IsSpheresOnly()) {
     SGfxHit* psHit = &pcTest->m_cHitItemList[0u];
     float fRoot = sqrtf(psHit->m_fDist);
     psHit->m_vPos = vDir * fRoot + vStart;
@@ -674,6 +694,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
     return true;
   }
 
+  // does the ray go through the box, widened by its own radius?
   CVector vFrom;
   CVector vTo;
   vFrom = vStart;
@@ -685,7 +706,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
     if (!cBox.CrossesLine(vTo, vFrom)) return false;
   } else if (!m_cBox.CrossesLine(vTo, vFrom))
     return false;
-  if (m_fRadius < pcTest->m_fMaxDist) {
+  if (m_fRadius < pcTest->m_fBoxRadius) {
     SGfxHit* psHit =
         &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
     psHit->pcGfxItem = this;
@@ -695,6 +716,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
     return true;
   }
 
+  // then the first triangle of the list that it meets from the front
   float& rfX = vDir.x;
   float& rfY = vDir.y;
   float& rfZ = vDir.z;
@@ -714,6 +736,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
       vRel.SetDiff(vFrom, psPlane->m_vCorner);
       float fDist = DotOf(vRel, rvNormal);
       if (Abs(fDist) > fLen) continue;
+      // the point where it goes through the plane of the triangle
       CVector vDown = rvNormal;
       vDown *= -fDist;
       float fDown = DotXYZ(vDown, vDir);
@@ -724,6 +747,8 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
       vHit *= fDist;
       vHit += vFrom;
       vRel.SetDiff(vHit, psPlane->m_vCorner);
+      // it lies in the triangle when it lies along its sides and the angles
+      // to them fit into its corners
       float fAlong1 = DotOf(psPlane->m_vSide1, vRel);
       if (fAlong1 < 0.0f || fLength1 * fLength1 < fAlong1) continue;
       float fAlong2 = DotOf(vRel, psPlane->m_vSide2);
@@ -754,7 +779,7 @@ bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir,
           &pcTest->m_cHitItemList.m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
       psHit->pcGfxItem = this;
       psHit->m_fDist = fDist;
-      if (pcTest->IsSpheres()) {
+      if (pcTest->WantsDetails()) {
         psHit->m_bHasPoint = true;
         psHit->m_vLocalNormal = rvNormal;
         psHit->m_vPos = vHit;
@@ -790,6 +815,7 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines,
 
   psTouch->m_bHasNormal = false;
   int iFaces = m_cFaces.GetCount();
+  // the lines from this mesh, as directions with a length
   for (int i = 0; i < iLines; i++) {
     avRel[i] = *apvFrom[i] - m_cNode.GetPos();
     avDir[i] = *apvTo[i] - *apvFrom[i];
@@ -798,14 +824,15 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines,
     if (afLen[i] <= 0.0f) return false;
   }
   CVector vWay;
-  vWay = *apvTo[TOUCH_WAY] - *apvFrom[TOUCH_WAY];
-  avDir[TOUCH_WAY] = vWay;
-  afLen[TOUCH_WAY] = vWay.GetLen();
+  vWay = *apvTo[TOUCH_MIDDLE_LINE] - *apvFrom[TOUCH_MIDDLE_LINE];
+  avDir[TOUCH_MIDDLE_LINE] = vWay;
+  afLen[TOUCH_MIDDLE_LINE] = vWay.GetLen();
 
+  // as in HitTest, but only triangles that face the way
   for (int iFace = 0; iFace < iFaces; iFace++) {
     SMeshPlane* psPlane = &m_cPlanes.m_pacList[iFace];
     const CVector& rvNormal = psPlane->m_vNormal;
-    if (afLen[TOUCH_WAY] == 0.0f || vWay.Dot(rvNormal) < 0.0f) {
+    if (afLen[TOUCH_MIDDLE_LINE] == 0.0f || vWay.Dot(rvNormal) < 0.0f) {
       CVector vSide1, vSide2, vSide3;
       vSide1 = psPlane->m_vSide1;
       vSide2 = psPlane->m_vSide2;

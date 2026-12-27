@@ -49,8 +49,8 @@ class CGfxDropList : public CGfxWinBase {
   CGfxDropList();  // 0x4EA270
   // implicit destructor 0x410F40 (0x4EA2E0 deleting)
   virtual void Init();            // slot 1 0x4EA300
-  virtual bool DrawBackground();  // slot 4 0x4EA3C0 fills the back colour
-  virtual bool ClearDirty();  // slot 5 0x4EA3F0 lays out and draws the items
+  virtual bool DrawBackground();  // slot 4 0x4EA3C0 fills the back color
+  virtual bool DrawContent();  // slot 5 0x4EA3F0 lays out and draws the items
   virtual CGfxWinBase* MouseHit(CGameWndMgr* pcMouse);  // slot 6 0x4EA860
   virtual void Hide();                                  // slot 21 0x4EA7F0
   virtual void DrawDown(SDropItem* pcItem,

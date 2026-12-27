@@ -2,11 +2,11 @@
 // original file name is not known.
 #include <stddef.h>
 
-// clang-format off: the headers below need these first
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
+
 #include "AoAGame.h"
 #include "AoA_DispMgr.hpp"
 #include "AoA_ShipSystem.hpp"
@@ -34,9 +34,9 @@ extern CRandom* g_pcRandom;  // 0x5E34EC
 #define PACK_REPEAT 10  // now and then (1 in 10) also what has not changed
 
 // FUNCTION: AOA_2_8_0 0x495EC0
-// ?Reset@SNetFireState@@QAEXXZ
-void SNetFireState::Reset() {
-  memset(this, 0, offsetof(SNetFireState, m_pdwIntervals));
+// ?Reset@SSentState@@QAEXXZ
+void SSentState::Reset() {
+  memset(this, 0, offsetof(SSentState, m_pdwIntervals));
   m_pdwIntervals = NULL;
 }
 
@@ -53,7 +53,7 @@ CSystemPacker::~CSystemPacker() { delete[] m_pdwBuffer; }
 
 // The state being packed into, and how often its parts may be sent.
 // GLOBAL: AOA_2_8_0 0x5E3B30
-static SNetFireState* g_psSent = NULL;
+static SSentState* g_psSent = NULL;
 // GLOBAL: AOA_2_8_0 0x5E3B34
 static DWORD* g_pdwIntervals = NULL;
 
@@ -90,9 +90,9 @@ static inline bool IsDue(int i) {
 #define PACK_ACCEL 0x00040000u
 #define PACK_ACCEL_SHORT 0x00080000u
 #define PACK_ACCEL_CHAR 0x00100000u
-#define PACK_AXES 0x00200000u
-#define PACK_AXES_SHORT 0x00400000u
-#define PACK_AXES_CHAR 0x00800000u
+#define PACK_DIR 0x00200000u
+#define PACK_DIR_SHORT 0x00400000u
+#define PACK_DIR_CHAR 0x00800000u
 #define PACK_RIGHT 0x01000000u
 #define PACK_RIGHT_SHORT 0x02000000u
 #define PACK_RIGHT_CHAR 0x04000000u
@@ -133,20 +133,21 @@ static inline bool IsDue(int i) {
   }
 
 // FUNCTION: AOA_2_8_0 0x495F10
-// ?PackSystemInfo@CSystemPacker@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
+// ?PackSystemInfo@CSystemPacker@@QAEXPAEPAK1PAUSPositionData@@PAUSSentState@@@Z
 void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
-                                   SPositionData* psSU, SNetFireState* psFire) {
-  if (!pbOut || !pdwLen || !pdwFlags || !psSU || !psFire ||
-      !psFire->m_pdwIntervals || !psSU->m_psStats)
+                                   SPositionData* psSU, SSentState* psSent) {
+  if (!pbOut || !pdwLen || !pdwFlags || !psSU || !psSent ||
+      !psSent->m_pdwIntervals || !psSU->m_psStats)
     return;
   BYTE* pbStart = pbOut;
   SShipState* psState = psSU->m_psState;
   CGameShip* pcShip = psSU->m_pcShip;
   *pdwLen = 0u;
-  g_psSent = psFire;
-  g_pdwIntervals = psFire->m_pdwIntervals;
-  psFire->m_dwCalls++;
+  g_psSent = psSent;
+  g_pdwIntervals = psSent->m_pdwIntervals;
+  psSent->m_dwCalls++;
   if (!IsDue(UPDATE_ANY)) return;
+  // a full update sends whole numbers instead of differences
   bool bFull;
   if (IsDue(UPDATE_FULL))
     bFull = true;
@@ -155,6 +156,8 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
   *pdwFlags = 0u;
   int iX, iY, iZ;
   unsigned int uX, uY, uZ;
+  // Where the ship is and how it moves: while the pilot uses the engines, else
+  // only now and then
   if ((psState->m_dwControls & CONTROL_BACK) ||
       (psState->m_dwControls & CONTROL_FORWARD) ||
       (psState->m_dwControls & CONTROL_HOLD) ||
@@ -307,6 +310,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       }
     }
   }
+  // the turn that the pilot asks for
   if ((psState->m_fTurnZ != g_psSent->m_fTurnZ && IsDue(UPDATE_TURN_Z)) ||
       bFull) {
     *pdwFlags |= PACK_TURN_Z;
@@ -330,6 +334,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     pbOut += sizeof(float);
     g_psSent->m_fTurnX = psState->m_fTurnX;
   }
+  // the controls that are pressed
   if (psState->m_dwControls != g_psSent->m_dwControls ||
       IsDue(UPDATE_CONTROLS)) {
     if ((int)psState->m_dwDirection < 0)
@@ -351,6 +356,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     }
     g_psSent->m_dwControls = psState->m_dwControls;
   }
+  // the turn that the ship has now
   if (((int)psState->m_vTurnNow.z != (int)g_psSent->m_fTurnNowZ &&
        IsDue(UPDATE_TURN_NOW_Z)) ||
       bFull) {
@@ -375,6 +381,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     pbOut += sizeof(float);
     g_psSent->m_fTurnNowX = psState->m_vTurnNow.x;
   }
+  // and how fast that turn changes
   if ((int)psState->m_vTurnAccel.z != (int)g_psSent->m_fTurnAccelZ &&
       IsDue(UPDATE_TURN_ACCEL_Z)) {
     *pdwFlags |= PACK_TURN_ACCEL_Z;
@@ -396,6 +403,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     pbOut += sizeof(float);
     g_psSent->m_fTurnAccelX = psState->m_vTurnAccel.x;
   }
+  // the attitude: where the nose and the right wing point
   if (IsDue(UPDATE_AXES)) {
     float fX, fY, fZ;
     fX = psState->m_vDir.x * PACK_AXIS_SCALE;
@@ -410,8 +418,8 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       uZ = ABS(iZ);
       if (uX < PACK_CHAR_LIMIT && uY < PACK_CHAR_LIMIT &&
           uZ < PACK_CHAR_LIMIT && !bFull) {
-        *pdwFlags |= PACK_AXES_CHAR;
-        g_psSent->m_adwSent[UPDATE_AXES_CHAR]++;
+        *pdwFlags |= PACK_DIR_CHAR;
+        g_psSent->m_adwSent[UPDATE_DIR_CHAR]++;
         *(char*)pbOut = iX;
         pbOut += sizeof(char);
         *(char*)pbOut = iY;
@@ -420,8 +428,8 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         pbOut += sizeof(char);
       } else if (uX < PACK_SHORT_LIMIT && uY < PACK_SHORT_LIMIT &&
                  uZ < PACK_SHORT_LIMIT && !bFull) {
-        *pdwFlags |= PACK_AXES_SHORT;
-        g_psSent->m_adwSent[UPDATE_AXES_SHORT]++;
+        *pdwFlags |= PACK_DIR_SHORT;
+        g_psSent->m_adwSent[UPDATE_DIR_SHORT]++;
         *(short*)pbOut = iX;
         pbOut += sizeof(short);
         *(short*)pbOut = iY;
@@ -429,7 +437,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
         *(short*)pbOut = iZ;
         pbOut += sizeof(short);
       } else {
-        *pdwFlags |= PACK_AXES;
+        *pdwFlags |= PACK_DIR;
         *(float*)pbOut = psState->m_vDir.x;
         pbOut += sizeof(float);
         *(float*)pbOut = psState->m_vDir.y;
@@ -486,6 +494,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       g_psSent->m_sRight.z = (int)fZ;
     }
   }
+  // the guns' rates of fire, all of them as soon as one has changed
   if (pcShip->m_pcSceneObj && (IsDue(UPDATE_GUNS) || bFull)) {
     bool bChanged = false;
     CPtrDNode<CShipSystem>* pcNode;
@@ -522,6 +531,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       if (pcShip->m_bSequentialFire) *pbCount |= GUNS_SEQUENTIAL;
     }
   }
+  // the point that the ship aims at
   if (IsDue(UPDATE_GUESS)) {
     float fGuess = psSU->m_fGuessX;
     fGuess += psSU->m_fGuessY;
@@ -545,17 +555,19 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       pbOut += sizeof(WORD);  // the next part overwrites the upper half
     }
   }
+  // What follows belongs to the second set of flags. First the targets in the
+  // target windows
   bool bMore = false;
   int i;
   if (IsDue(UPDATE_TARGETS)) {
     START_MORE();
     *pdwFlags |= MORE_TARGETS;
-    for (i = 0; i < g_pcWorld->m_pcArena->m_ucEntries; i++) {
-      *(DWORD*)pbOut = g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)i];
+    for (i = 0; i < g_pcWorld->m_pcTargets->m_ucEntries; i++) {
+      *(DWORD*)pbOut = g_pcWorld->m_pcTargets->m_pdwWindowTarget[(BYTE)i];
       pbOut += sizeof(DWORD);
-      CGameShip* pcTarget = g_pcWorld->m_pcArena->GetEntry(i);
+      CGameShip* pcTarget = g_pcWorld->m_pcTargets->GetEntry(i);
       if (pcTarget) {
-        if (i == (BYTE)g_pcWorld->m_pcArena->m_cWindow)
+        if (i == (BYTE)g_pcWorld->m_pcTargets->m_cWindow)
           *pbOut = pcTarget->GetDispSlot() | TARGET_SELECTED;
         else
           *pbOut = pcTarget->GetDispSlot();
@@ -564,6 +576,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       pbOut++;
     }
   }
+  // the hits of the ship's own shots since the last update
   if (psSU->m_pcHitLog && IsDue(UPDATE_HITS)) {
     START_MORE();
     *pdwFlags |= MORE_HITS;
@@ -577,6 +590,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
     }
     g_pcWorld->m_pcHitLog->Clear();
   }
+  // the ship's state as other players see it, and the player's connection
   if (psSU->m_psStatus) {
     if (IsDue(UPDATE_DAMAGE)) {
       if (psSU->m_psStatus->m_cDamageLevel) {
@@ -618,6 +632,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       *pbOut++ = psSU->m_cEccm;
     }
   }
+  // the score, either the short form or the one with the shots
   if (IsDue(UPDATE_SCORE)) {
     if (psSU->m_psStats->m_bValid && !psSU->m_psStats->m_bFullStats) {
       START_MORE();
@@ -660,6 +675,7 @@ void CSystemPacker::PackSystemInfo(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags,
       pbOut += sizeof(long);
     }
   }
+  // the numbers of the players who are allied with this one
   if (IsDue(UPDATE_ALLIED)) {
     if (psSU->m_psStats->m_bValid) {
       START_MORE();
@@ -705,6 +721,9 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
   psSU->m_bHasChecksum = false;
   if (psSU->m_pcHitLog) psSU->m_pcHitLog->m_dwCount = 0u;
   BYTE* pbStart = pbData;
+  // The parts stand one behind the other, and each flag says that one of them
+  // is there. Vectors come whole, or as small changes of two bytes or one byte
+  // for each number.
   if (dwFlags & PACK_POSITION) {
     psState->m_vServerPos.x = *(float*)pbData;
     pbData += sizeof(float);
@@ -715,6 +734,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     pbData += sizeof(float);
     if (pcShip->m_bSnapToServer) psState->SetPos(rvPos.x, rvPos.y, rvPos.z);
   }
+  // most vectors come whole, or as a difference in 16 or 8 bits
   if (dwFlags & PACK_VELOCITY) {
     psState->m_vVelocity.x = *(float*)pbData;
     pbData += sizeof(float);
@@ -781,6 +801,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     psState->m_vAccel.z += *(char*)pbData;
     pbData += sizeof(char);
   }
+  // turning, one axis at a time
   if (dwFlags & PACK_TURN_Z) {
     psState->m_fTurnZ = *(float*)pbData;
     pbData += sizeof(float);
@@ -826,21 +847,22 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     psState->m_vTurnAccel.x = *(float*)pbData;
     pbData += sizeof(float);
   }
-  if (dwFlags & PACK_AXES) {
+  // the axes: the nose and the right side
+  if (dwFlags & PACK_DIR) {
     psState->m_vServerDir.x = *(float*)pbData;
     pbData += sizeof(float);
     psState->m_vServerDir.y = *(float*)pbData;
     pbData += sizeof(float);
     psState->m_vServerDir.z = *(float*)pbData;
     pbData += sizeof(float);
-  } else if (dwFlags & PACK_AXES_SHORT) {
+  } else if (dwFlags & PACK_DIR_SHORT) {
     psState->m_vServerDir.x += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
     psState->m_vServerDir.y += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
     psState->m_vServerDir.z += *(short*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(short);
-  } else if (dwFlags & PACK_AXES_CHAR) {
+  } else if (dwFlags & PACK_DIR_CHAR) {
     psState->m_vServerDir.x += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
     psState->m_vServerDir.y += *(char*)pbData * PACK_AXIS_UNIT;
@@ -870,6 +892,8 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     psState->m_vServerRight.z += *(char*)pbData * PACK_AXIS_UNIT;
     pbData += sizeof(char);
   }
+  // The rate of each gun. m_pdwBuffer counts how often a number has come, since
+  // several guns can have the same.
   if (dwFlags & PACK_GUNS) {
     memset(m_pdwBuffer, 0, m_dwSize * sizeof(DWORD));
     BYTE ucGuns = *pbData++;
@@ -904,6 +928,7 @@ int CSystemPacker::Decode(BYTE* pbData, SPositionData* psSU, DWORD dwFlags) {
     psState->m_sLimits.m_usMaxSpeed = *(WORD*)pbData;
     pbData += sizeof(WORD);
   }
+  // the rarer parts have flags of their own
   if (dwFlags & PACK_MORE) {
     dwFlags = *(DWORD*)pbData;
     pbData += sizeof(DWORD);

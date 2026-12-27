@@ -34,12 +34,12 @@
 #define BOTTOM_BORDER_TEX 0, 63, 25, -3
 #define GROUND_TEX 26, 60, 24, 24
 #define FIRST_BTN_TEX_POS 1, 91
-#define BTN_WIDTH 20
+#define MENTOR_BTN_WIDTH 20
 #define BTN_HEIGHT 14
 #define BTN_DOWN_TEX_STEP 17
 #define BTN_HOVER_TEX_STEP 34
 // Where they lie in the window.
-#define SIDE_BORDER 2
+#define MENTOR_SIDE_BORDER 2
 #define EDGE_BORDER 3
 #define BOTTOM_OVERHANG 5  // the lower ends reach beyond the window's sides
 #define BOTTOM_WIDENING 9
@@ -50,7 +50,7 @@
 #define TOPICS_BTN_RIGHT 16
 #define TOPICS_BTN_UP 36
 #define CLOSE_BTN_RIGHT 20
-#define CLOSE_BTN_TOP 3
+#define MENTOR_CLOSE_BTN_TOP 3
 #define TOPICS_LEFT 9
 #define TOPICS_UP 38
 #define TOPICS_RIGHT 19
@@ -59,9 +59,8 @@
 static const uint32 MENTORDATAID = 0x3E470531u;
 static const uint32 MENTORDATAVER = 0x10001u;
 
-#define HINT_COLOR SWinColor(0xD6u, 0x56u, 0x16u)
-#define MENTOR_FONT_HEIGHT 7
-#define MENTOR_FRAME_WIDTH 4
+#define MENTOR_HINT_COLOR SWinColor(0xD6u, 0x56u, 0x16u)
+#define MENTOR_FONT_HEIGHT 7u
 #define MENTOR_ALPHA 180u
 #define MENTOR_TAG_NUMBER 0xFFFFu  // the number in a button's tag
 
@@ -70,7 +69,7 @@ static const uint32 MENTORDATAVER = 0x10001u;
 CMentorDisplay::CMentorDisplay() : CGfxWin(NULL), m_cBlock(0) {
   SetName("Mentor Display");
   m_pc3D = NULL;
-  m_cBlock.Setup(1, 1, 0, 1u);
+  m_cBlock.Setup(true, true, false, 1u);
   m_sTexSize.Set(0, 0);
   m_dwTexture = 0u;
   m_iBorder = 0;
@@ -112,7 +111,7 @@ CMentorDisplay::~CMentorDisplay() { SAFE_DELETE(m_pcText); }
 // ?Setup@CMentorDisplay@@QAEXPAVCDx3DSurface@@@Z
 void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
   m_pc3D = pc3D;
-  m_dwTexture = g_pcGfx->GetImageMgr()->Load("mentor.tga", 0, 0, 0);
+  m_dwTexture = g_pcGfx->GetImageMgr()->Load("mentor.tga", false, false, false);
   CDxTex* pcTex = g_pcGfx->GetImageMgr()->GetTexture(m_dwTexture, 0);
 #line 77
   AOA_ASSERT(pcTex);
@@ -124,7 +123,7 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
   SRect sTex;
   sTex.Set(BOX_TEX);
   m_cHint.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(MENTOR_TEX_SIZE));
-  m_cHint.SetColors(&HINT_COLOR, &SWinColor(0u, 0u, 0u));
+  m_cHint.SetColors(&MENTOR_HINT_COLOR, &SWinColor(0u, 0u, 0u));
   sTex.Set(BOX_TEX);
   m_cTopics.Setup(g_pcGfx, m_dwTexture, &sTex, &SWinPoint(MENTOR_TEX_SIZE));
 
@@ -143,7 +142,7 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
   sPart.SetHeight(m_sTopRight.y);
   m_cBlock.SetTex(m_iTop + 2, &sPart, m_sTexSize.x, m_sTexSize.y);
 
-  m_iBorder = m_cBlock.AddFrame(MENTOR_FRAME_WIDTH, 0);
+  m_iBorder = m_cBlock.AddFrame(FRAME_PARTS_SIDES, 0);
   m_cBlock.SetColor(m_iBorder,
                     &SWinColor(COLOR_MAX, COLOR_MAX, COLOR_MAX, MENTOR_ALPHA));
   SRect sTop, sLeft, sRight, sBottom;
@@ -172,7 +171,7 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
   m_cBlock.SetTex(m_iBottom + 2, &sPart, m_sTexSize.x, m_sTexSize.y);
 
   SWinColor sWhite(COLOR_MAX, COLOR_MAX, COLOR_MAX);
-  sPart.SetPosSize(FIRST_BTN_TEX_POS, BTN_WIDTH, BTN_HEIGHT);
+  sPart.SetPosSize(FIRST_BTN_TEX_POS, MENTOR_BTN_WIDTH, BTN_HEIGHT);
   SRect sHover = sPart;
   SRect sDown = sPart;
   SRect sUp = sPart;
@@ -183,9 +182,9 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D) {
     m_cButtons.GetList()[i].SetState(DXBTN_UP, &sWhite, &sUp, 0);
     m_cButtons.GetList()[i].SetState(DXBTN_HOVER, &sWhite, &sHover, 0);
     m_cButtons.GetList()[i].SetState(DXBTN_DOWN, &sWhite, &sDown, 0);
-    sUp.Offset(BTN_WIDTH, 0);
-    sHover.Offset(BTN_WIDTH, 0);
-    sDown.Offset(BTN_WIDTH, 0);
+    sUp.Offset(MENTOR_BTN_WIDTH, 0);
+    sHover.Offset(MENTOR_BTN_WIDTH, 0);
+    sDown.Offset(MENTOR_BTN_WIDTH, 0);
   }
   m_cTable.Setup(pc3D);
   m_cTable.AddColumn("Text", FULL_PERCENT, 0);
@@ -329,9 +328,10 @@ void CMentorDisplay::Layout() {
   sPlace = sWin;
   sPlace.top += m_sTopLeft.y;
   sPlace.bottom -= m_sBottomEnd.y;
-  m_cBlock.SetFrame(m_iBorder, &sPlace, &SWinPoint(SIDE_BORDER, EDGE_BORDER));
-  sPlace.left += SIDE_BORDER;
-  sPlace.right -= SIDE_BORDER;
+  m_cBlock.SetFrame(m_iBorder, &sPlace,
+                    &SWinPoint(MENTOR_SIDE_BORDER, EDGE_BORDER));
+  sPlace.left += MENTOR_SIDE_BORDER;
+  sPlace.right -= MENTOR_SIDE_BORDER;
   sPlace.top += EDGE_BORDER;
   sPlace.bottom -= EDGE_BORDER;
   m_cBlock.SetRect(m_iBack, &sPlace);
@@ -341,22 +341,22 @@ void CMentorDisplay::Layout() {
   m_cTable.SetMargins(TEXT_MARGINS);
   m_cTable.SetRect(&sPlace);
 
-  sPlace.SetPosSize(BTNS_LEFT, m_sWindow.GetHeight() - BTNS_UP, BTN_WIDTH,
-                    BTN_HEIGHT);
+  sPlace.SetPosSize(BTNS_LEFT, m_sWindow.GetHeight() - BTNS_UP,
+                    MENTOR_BTN_WIDTH, BTN_HEIGHT);
   for (unsigned int i = 0u; i <= MENTORBTN_NEXT; i++) {
     m_cButtons[i].SetRect(&sPlace);
-    sPlace.left += BTN_WIDTH;
-    sPlace.right += BTN_WIDTH;
+    sPlace.left += MENTOR_BTN_WIDTH;
+    sPlace.right += MENTOR_BTN_WIDTH;
   }
   sPlace.left += HINT_GAP;
   sPlace.right = m_sWindow.GetWidth() - HINT_RIGHT;
   m_cHint.SetRect(&sPlace);
   sPlace.SetPosSize(m_sWindow.GetWidth() - TOPICS_BTN_RIGHT,
-                    m_sWindow.GetHeight() - TOPICS_BTN_UP, BTN_WIDTH,
+                    m_sWindow.GetHeight() - TOPICS_BTN_UP, MENTOR_BTN_WIDTH,
                     BTN_HEIGHT);
   m_cButtons[MENTORBTN_TOPICS].SetRect(&sPlace);
-  sPlace.SetPosSize(m_sWindow.GetWidth() - CLOSE_BTN_RIGHT, CLOSE_BTN_TOP,
-                    BTN_WIDTH, BTN_HEIGHT);
+  sPlace.SetPosSize(m_sWindow.GetWidth() - CLOSE_BTN_RIGHT,
+                    MENTOR_CLOSE_BTN_TOP, MENTOR_BTN_WIDTH, BTN_HEIGHT);
   m_cButtons[MENTORBTN_CLOSE].SetRect(&sPlace);
   sPlace.left = TOPICS_LEFT;
   sPlace.top = m_sWindow.GetHeight() - TOPICS_UP;

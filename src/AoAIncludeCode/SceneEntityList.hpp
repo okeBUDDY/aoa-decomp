@@ -24,24 +24,26 @@ template <class T>
 class CItemArray {
  public:
   CItemArray() : m_cEntries(true) {
-    SetMost(0);
+    SetMostPerFrame(0);
     m_iFirst = 0;
-    SetShown(0);
+    SetPassed(0);
     SetTime(0);
     SetGiven(0);
   }
 
-  void SetMost(DWORD dwMost) { m_dwMost = dwMost; }
+  void SetMostPerFrame(DWORD dwMostPerFrame) {
+    m_dwMostPerFrame = dwMostPerFrame;
+  }
   DWORD GetTime() const { return m_dwTime; }
   void SetTime(DWORD dwNow) { m_dwTime = dwNow; }
-  void SetShown(int iShown) { m_iShown = iShown; }
+  void SetPassed(int iPassed) { m_iPassed = iPassed; }
   void SetGiven(DWORD dwGiven) { m_dwGiven = dwGiven; }
 
-  DWORD m_dwMost;           // +0x00 how many GetNext gives in a frame, 0: all
-  int m_iFirst;             // +0x04 new entries go to m_iFirst + m_iShown
-  int m_iShown;             // +0x08
-  DWORD m_dwGiven;          // +0x0C how many it has given in this one
-  DWORD m_dwTime;           // +0x10 the frame's time
+  DWORD m_dwMostPerFrame;  // +0x00 how many GetNext gives in a frame, 0: all
+  int m_iFirst;            // +0x04 where GetNext began in this frame
+  int m_iPassed;    // +0x08 how many it has passed since; new entries go there
+  DWORD m_dwGiven;  // +0x0C how many it has given in this one
+  DWORD m_dwTime;   // +0x10 the frame's time
   CVarArray<T> m_cEntries;  // +0x14
 };
 
@@ -66,6 +68,7 @@ class CItemList {
   CItemArray<T> m_cItems;  // +0x04
 };
 
+// Written behind the class, as the order of the copies in the exe shows.
 template <class T>
 void CItemList<T>::RemoveAll() {
   m_cItems.m_cEntries.Remove(-1, -1);
@@ -83,9 +86,11 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
   bool IsWanted(CGameShip* pcShip);      // 0x4C3EB0
   void Fill();                           // 0x4C3F40
 
-  void SetMost(unsigned int uMost) { m_cItems.SetMost(uMost); }
-  void SetOthers(bool b) { m_bOthers = b; }
-  void SetSelfs(bool b) { m_bSelfs = b; }
+  void SetMostPerFrame(unsigned int uMostPerFrame) {
+    m_cItems.SetMostPerFrame(uMostPerFrame);
+  }
+  void SetShips(bool b) { m_bShips = b; }
+  void SetSolids(bool b) { m_bSolids = b; }
   void SetTurrets(bool b) { m_bTurrets = b; }
 
   // The next ship to look at this frame, NULL when there have been enough.
@@ -94,19 +99,20 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
     unsigned int uCount = m_cItems.m_cEntries.GetCount();
     if (!uCount) return NULL;
     if (dwNow != m_cItems.GetTime()) {
-      unsigned int uFirst = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
+      unsigned int uFirst = (m_cItems.m_iFirst + m_cItems.m_iPassed) % uCount;
       m_cItems.SetTime(dwNow);
-      m_cItems.SetShown(0);
+      m_cItems.SetPassed(0);
       m_cItems.SetGiven(0u);
       m_cItems.m_iFirst = uFirst;
     }
-    unsigned int uMost = m_cItems.m_dwMost && m_cItems.m_dwMost < uCount
-                             ? m_cItems.m_dwMost
-                             : uCount;
-    while (m_cItems.m_dwGiven < uMost) {
-      if (!m_cItems.m_dwMost && m_cItems.m_iShown == uCount) break;
-      unsigned int uIndex = (m_cItems.m_iFirst + m_cItems.m_iShown) % uCount;
-      m_cItems.m_iShown++;
+    unsigned int uMostPerFrame =
+        m_cItems.m_dwMostPerFrame && m_cItems.m_dwMostPerFrame < uCount
+            ? m_cItems.m_dwMostPerFrame
+            : uCount;
+    while (m_cItems.m_dwGiven < uMostPerFrame) {
+      if (!m_cItems.m_dwMostPerFrame && m_cItems.m_iPassed == uCount) break;
+      unsigned int uIndex = (m_cItems.m_iFirst + m_cItems.m_iPassed) % uCount;
+      m_cItems.m_iPassed++;
       if (m_cItems.m_cEntries[uIndex].m_bActive) {
         m_cItems.m_dwGiven++;
         return m_cItems.m_cEntries[uIndex].m_pcShip;
@@ -115,9 +121,9 @@ class CSceneEntityList : public CItemList<SEntityEntry> {
     return NULL;
   }
 
-  bool m_bSelfs;                         // +0x2C types 0 and 3
-  bool m_bTurrets;                       // +0x2D
-  bool m_bOthers;                        // +0x2E
+  bool m_bSolids;   // +0x2C terrain that is TERRAIN_SOLID or _PASSABLE
+  bool m_bTurrets;  // +0x2D
+  bool m_bShips;    // +0x2E
   PFN_ENTITYFILTER m_pFilter;            // +0x30
   void* m_pvFilterArg;                   // +0x34
   PFN_ENTITYREMOVED m_pRemovalCallback;  // +0x38

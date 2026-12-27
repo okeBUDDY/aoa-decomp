@@ -112,6 +112,7 @@ void CGfxDummy::Write(CDataStream& rcStream) {
 // ?Read@CGfxDummy@@UAEXAAVCDataStream@@@Z
 void CGfxDummy::Read(CDataStream& rcStream) {
   CGfxItemBase::Read(rcStream);
+  // older files have no data of their own for it
   if (rcStream.GetReadLeft() < sizeof(uint32)) return;
   if (*(uint32*)rcStream.GetReadPtr(0) != GFXDUMMY_DATAID) return;
   rcStream.Skip(sizeof(uint32));
@@ -120,11 +121,12 @@ void CGfxDummy::Read(CDataStream& rcStream) {
   if (VERSION_MAJOR(uVersion) != VERSION_MAJOR(GFXDUMMY_VERSION))
 #line 417
     AOA_ASSERT(false);
+  // later versions added more at the end
   uint32 uMinor = VERSION_MINOR(uVersion);
   if (uMinor >= DUMMY_VER_KIND) {
-    uint32 uTemp;
-    rcStream.Read(uTemp);
-    m_dwKind = uTemp;
+    uint32 uKind;
+    rcStream.Read(uKind);
+    m_dwKind = uKind;
     rcStream.Read((uint32&)m_dwVariant);
     rcStream.ReadData(&m_sFlags, sizeof(m_sFlags));
   }
@@ -135,6 +137,7 @@ void CGfxDummy::Read(CDataStream& rcStream) {
     rcStream.Read(m_sColor);
     rcStream.Read(m_fUnusedLogoSize);
     rcStream.Read(m_uPart);
+    // the states for each texture stage, then the general ones
     uint32 uCount;
     rcStream.Read(uCount);
 #line 443
@@ -156,9 +159,9 @@ void CGfxDummy::Read(CDataStream& rcStream) {
                         m_cStates.GetCount() * sizeof(SDummyState));
   }
   if (uMinor >= DUMMY_VER_SCALE) {
-    uint32 uTemp;
-    rcStream.Read(uTemp);
-    m_dwScale = uTemp;
+    uint32 uScale;
+    rcStream.Read(uScale);
+    m_dwScale = uScale;
   }
 }
 
@@ -179,6 +182,7 @@ static inline void SetHitPos(SGfxHit* psHit, const CVector& rvPos) {
   psHit->m_vPos = rvPos;
 }
 
+// the way out of the surface that was hit, for the item and for the world
 static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal) {
   psHit->m_vLocalNormal = rvNormal;
   psHit->m_vNormal = rvNormal;
@@ -188,12 +192,14 @@ static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal) {
 // ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
                         float fMaxDist, CGfxHitTest* pcTest) {
+  // the line as the dummy sees it
   CVector vStart = rvStart;
   CVector vDir = rvDir;
   ToLocalPos(&vStart.x, &vStart.y, &vStart.z);
   GetWorldMatrix()->TransformBack(&vDir, false);
   if (CGfxItemBase::HitTest(vStart, vDir, fMaxDist, pcTest)) {
-    if (pcTest->m_bList) return true;
+    if (pcTest->m_bSpheresOnly) return true;
+    // a box: only whether it is hit; the distance is that of its middle
     if (m_dwShape == ceShapeBox) {
       CVector vFrom;
       CVector vTo;
@@ -204,10 +210,11 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
                               .m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
         psHit->pcGfxItem = this;
         psHit->m_fDist = vStart.GetDistanceSq(m_cNode.GetPos());
-        if (pcTest->m_bSpheres) psHit->m_vPos = CVector(0, 0, 0);
+        if (pcTest->m_bDetails) psHit->m_vPos = CVector(0, 0, 0);
         return true;
       }
     } else {
+      // a ball, or one that is stretched to fill the box: also where it is hit
       CVector vHit;
       CVector vNormal;
       float fDist;
@@ -229,7 +236,7 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir,
                               .m_pacList[pcTest->m_cHitItemList.AddNew(1u)];
         psHit->pcGfxItem = this;
         psHit->m_fDist = fDist * fDist;
-        if (pcTest->m_bSpheres) {
+        if (pcTest->m_bDetails) {
           psHit->m_bHasPoint = true;
           SetHitPos(psHit, vHit);
           SetHitNormal(psHit, vNormal);

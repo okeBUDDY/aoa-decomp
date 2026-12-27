@@ -39,7 +39,7 @@ class CGfxObj : public CGfxItemBase {
   void Project(CGfxKtx* pcViewer, int iScale,
                const POINT* psMiddle);  // 0x504920
   virtual bool HitTest(const CVector& rvStart, const CVector& rvDir,
-                       float fMaxDist, CGfxHitTest* pcTest);  // 0x504D30
+                       float fMaxDist, CGfxHitTest* psSel);  // 0x504D30
   // whether the objects' boxes, or a big one's meshes, touch
   bool Touches(CGfxObj* pcOther, SGfxTouch* psTouch);  // 0x505130
   // the same for a big object: whether this one's box, or its way until the
@@ -53,7 +53,7 @@ class CGfxObj : public CGfxItemBase {
   void Copy(const CGfxObj& rcOther);                                // 0x505B50
   virtual void Write(CDataStream& rcStream);                        // 0x505F30
   virtual void Read(CDataStream& rcStream);                         // 0x506320
-  bool ReadOld(CDataStream& rcStream, uint32 uVersion);             // 0x506470
+  bool ReadVersion(CDataStream& rcStream, uint32 uVersion);         // 0x506470
   CGfxItemBase* FindNode(CGfxKtx::EType eType, uint32 uId);         // 0x506980
   // makes each item a child of the one that its node names
   void UpdateParents();  // 0x506A20

@@ -13,15 +13,11 @@ class CGameShip;
 
 // The trail of one point of a ship. The original's names here: psTrailInfo's.
 struct STrailInfo {
-  enum { KIND_LINE, KIND_SHIP };
+  enum { KIND_MISSILE, KIND_SHIP };
 
   bool Is(CGameShip* pcShip, const CVector& rvOffset) {
     return m_pcShip == pcShip && m_vOffset.x == rvOffset.x &&
            m_vOffset.y == rvOffset.y && m_vOffset.z == rvOffset.z;
-  }
-  void SetLast(const CVector& rvPos, DWORD dwTime) {
-    m_vLast = rvPos;
-    m_dwLastTime = dwTime;
   }
 
   CGameShip* m_pcShip;   // +0x00

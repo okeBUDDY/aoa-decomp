@@ -81,10 +81,10 @@ void CDxMat::SetAmbient(const SGfxColor& rsColor) {
 // ?Use@CDxMat@@QAEX_N@Z
 void CDxMat::Use(bool bForce) {
   if (m_bChanged || bForce || g_pcUsedMat != this) {
-    if (g_pcGfx && g_pcGfx->m_c3DSurface.m_pDevice) {
+    if (g_pcGfx && g_pcGfx->m_c3DSurface.m_piDevice) {
       m_bChanged = false;
       g_pcUsedMat = this;
-      g_pcGfx->m_c3DSurface.m_pDevice->SetMaterial(&m_sMat);
+      g_pcGfx->m_c3DSurface.m_piDevice->SetMaterial(&m_sMat);
     }
   }
 }

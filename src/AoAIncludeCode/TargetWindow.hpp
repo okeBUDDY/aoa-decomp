@@ -82,8 +82,8 @@ class CTargetWindow : public CSystemFilters, public CLifeLinker {
                         unsigned long dwSubject);  // 0x4C8D50
   // they went away
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);       // 0x4C8CE0
-  void SetSystems(CSceneObj* pcSystems);   // 0x4C8F00
+                        bool bByPartner);  // 0x4C8CE0
+  void SetSystems(CSceneObj* pcObj);       // 0x4C8F00
   void ListSystems(CSceneObj* pcSystems);  // inline in TargetWindow.cpp
   CShipSystem* GetSystem();                // 0x4C97C0 the first of m_cSystems
   // select the next system and move it to the front of the list

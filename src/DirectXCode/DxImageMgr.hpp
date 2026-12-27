@@ -5,6 +5,7 @@
 
 #include "DxSurface.hpp"
 
+// a surface's number
 inline DWORD GetSurfaceId(CDxSurface* pcSurface) { return pcSurface->m_dwId; }
 
 inline CLinkIDNode<CDxSurface, unsigned int>* CDxImageMgr::FindSurface(

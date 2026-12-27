@@ -1,6 +1,6 @@
 // Application entry: CAoAClientApp and theApp. No __FILE__ reference survives,
 // so the file name follows the AppWizard default for the AoAClient project.
-// clang-format off: the headers below need these first
+// clang-format off: the headers need each other in this order
 #include "StdAfx.h"
 #include "LogFile.hpp"  // before anything that pulls in AoAAssert.hpp
 // clang-format on
@@ -108,8 +108,8 @@ BOOL CAoAClientApp::InitInstance() {
                 g_iVersionMinor, g_iVersionBuild);
 
   g_pLoginDlg = new CLoginDlg(IDD_LOGIN, pMainWnd);
-  int nResult = g_pLoginDlg->DoModal();
-  if (nResult && !g_bQuit) {
+  int iResult = g_pLoginDlg->DoModal();
+  if (iResult && !g_bQuit) {
     g_pStationDlg = new CStationDlg;
     static_cast<CMyDialog*>(g_pStationDlg)->Create(IDD_STATION, pMainWnd);
     g_pStationDlg->SetActiveWindow();
@@ -165,7 +165,7 @@ int CAoAClientApp::Run() {
     }
   }
 
-  int iRet = msg.wParam;
+  int iExitCode = msg.wParam;
   g_cLog.Printf("(LoginTrace) ending game loop");
 
   char szExe[NAME_LEN] = {0};
@@ -188,5 +188,5 @@ int CAoAClientApp::Run() {
 
   if (szExe[0]) _execl(szExe, szExe, szPackedExe, szTarget, NULL);
 
-  return iRet;
+  return iExitCode;
 }

@@ -1,10 +1,11 @@
 #line 2 "D:\\dv\\aoa\\Src\\WinUtilCode\\MyDialog.cpp"
 // Common dialog base. Original: D:\dv\aoa\Src\WinUtilCode\MyDialog.cpp.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
-#include "MyDialog.hpp"
+
 #include "AoAAssert.hpp"
+#include "MyDialog.hpp"
 
 // GLOBAL: AOA_2_8_0 0x5E11A0
 int CMyDialog::s_iNextId = 1;
@@ -24,7 +25,7 @@ CMyDialog::CMyDialog(UINT nIDTemplate) {
   m_cCtrls.SetSimpleCopy(true);
   m_uDialogId = nIDTemplate;
   m_iUnusedC = 0;
-  SetRect(&m_rcClient, 0, 0, 0, 0);
+  SetRect(&m_rcInParent, 0, 0, 0, 0);
 }
 
 // SYNTHETIC: AOA_2_8_0 0x566E90
@@ -41,7 +42,7 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
   m_cCtrls.SetSimpleCopy(true);
   m_uDialogId = nIDTemplate;
   m_iUnusedC = 0;
-  SetRect(&m_rcClient, 0, 0, 0, 0);
+  SetRect(&m_rcInParent, 0, 0, 0, 0);
 }
 
 // Template and inline members this obj emits out of line:
@@ -111,6 +112,7 @@ ON_WM_CLOSE()
 ON_WM_DRAWITEM()
 END_MESSAGE_MAP()
 
+// An edit box got or lost the focus.
 inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
   m_cStrings.Get((WORD)uId);
   switch (LOWORD(uCode)) {
@@ -123,6 +125,7 @@ inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode) {
   }
 }
 
+// Hands what a control reports to the listeners, by the class of its window.
 // FUNCTION: AOA_2_8_0 0x5672E0
 // ?OnCtrlCommand@CMyDialog@@QAE_NPAUHWND__@@II@Z
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode) {
@@ -219,8 +222,8 @@ BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam) {
 void CMyDialog::OnSize(UINT nType, int cx, int cy) {
   Default();
   ::GetWindowRect(m_hWnd, &m_rcWindow);
-  m_rcClient = m_rcWindow;
-  if (GetParent()) GetParent()->ScreenToClient(&m_rcClient);
+  m_rcInParent = m_rcWindow;
+  if (GetParent()) GetParent()->ScreenToClient(&m_rcInParent);
   OnResized(nType, cx, cy);
 }
 
@@ -274,6 +277,7 @@ void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd) {
   }
 }
 
+// Hands what happens in a list view on to the handlers of the controls.
 // FUNCTION: AOA_2_8_0 0x567D10
 // ?OnListNotify@CMyDialog@@QAEHPAUtagNMHDR@@@Z
 int CMyDialog::OnListNotify(NMHDR* pHdr) {
@@ -336,6 +340,7 @@ int CMyDialog::OnListNotify(NMHDR* pHdr) {
       break;
     }
 
+    // F2 changes the name of a row
     case LVN_KEYDOWN:
       if (((NMLVKEYDOWN*)pHdr)->wVKey == VK_F2) {
         int iSel = pcList->GetNextItem(-1, LVNI_SELECTED);
@@ -381,6 +386,7 @@ BOOL CMyDialog::OnInitDialog() {
   return !bFocusSet;
 }
 
+// The ends of a slider.
 inline int TrackBarMin(HWND hWnd) {
   return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0u, 0);
 }
@@ -399,8 +405,8 @@ LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
     } break;
     case WM_MOVE:
     case WM_SIZE:
-      ::GetWindowRect(m_hWnd, &m_rcClient);
-      if (GetParent()) GetParent()->ScreenToClient(&m_rcClient);
+      ::GetWindowRect(m_hWnd, &m_rcInParent);
+      if (GetParent()) GetParent()->ScreenToClient(&m_rcInParent);
       break;
     case WM_SHOWWINDOW: {
       for (UINT i = 0u; i < m_cCtrls.GetCount(); i++)

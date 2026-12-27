@@ -1,8 +1,9 @@
 // The in-game mouse state (see GameWndMgr.hpp). No __FILE__ reference
 // survives.
-// clang-format off: the headers below need these first
+
+// the headers below need these first
 #include "StdAfx.h"
-// clang-format on
+
 #include "GameWndMgr.hpp"
 #include "Timer.hpp"
 
@@ -29,7 +30,7 @@ CGameWndMgr::CGameWndMgr() {
   m_sMiddle.Clear();
   m_bChanged = false;
   m_dwEventTime = 0u;
-  m_iLastEvent = 0;
+  m_iLastEvent = MOUSE_EVENT_MOVE;
   m_bShowCursor = false;
   m_uHideDelay = 0u;
   m_pcDragWin = 0;

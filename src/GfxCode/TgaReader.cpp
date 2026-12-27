@@ -1,5 +1,5 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\TgaReader.cpp"
-// Reads uncompressed true-colour Targa images (original:
+// Reads uncompressed true-color Targa images (original:
 // D:\dv\aoa\Src\GfxCode\TgaReader.cpp).
 #include "TgaReader.hpp"
 #include "AoAAssert.hpp"
@@ -76,7 +76,7 @@ void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels) {
         const char* pcRow = pcPixels + (m_iSize - m_iPitch);
         for (int y = 0; y < m_iHeight; y++) {
           for (int x = 0; x < m_iWidth; x++) {
-            const char* pcFrom = pcRow + (m_iWidth - x - 1) * 3;
+            const char* pcFrom = pcRow + (m_iWidth - x - 1) * TRUE_COLOR_BYTES;
             char* pcTo = pcDest + m_iPitch * y + x * TRUE_COLOR_BYTES;
             pcTo[0] = pcFrom[0];
             pcTo[1] = pcFrom[1];

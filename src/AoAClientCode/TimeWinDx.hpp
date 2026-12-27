@@ -11,12 +11,12 @@ class CDxTextMgr;
 
 // VTABLE: AOA_2_8_0 0x595D9C IWinNotify
 // VTABLE: AOA_2_8_0 0x595DE0 CGfxWin
-class CPointProjWin : public CGfxWin,
-                      public IWinNotify  // 0x188 bytes
+class CTimeWin : public CGfxWin,
+                 public IWinNotify  // 0x188 bytes
 {
  public:
-  CPointProjWin();                                       // 0x47D2E0
-  virtual ~CPointProjWin();                              // 0x47D3C0
+  CTimeWin();                                            // 0x47D2E0
+  virtual ~CTimeWin();                                   // 0x47D3C0
   virtual bool Read(CDataStream* pcStream, bool bSize);  // 0x47D530
 
   void SetTextMgr(CDxTextMgr* pcTextMgr);  // 0x47D4B0 starts the flight's time
@@ -28,6 +28,6 @@ class CPointProjWin : public CGfxWin,
   DWORD m_dwClockText;      // +0x180 items of the text manager
   DWORD m_dwFlightText;     // +0x184
 };
-typedef char CheckPointProjWin[sizeof(CPointProjWin) == 0x188u ? 1 : -1];
+typedef char CheckTimeWin[sizeof(CTimeWin) == 0x188u ? 1 : -1];
 
 #endif

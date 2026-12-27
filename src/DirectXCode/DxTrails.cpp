@@ -48,6 +48,7 @@ CDxTrails::CDxTrails() {
 void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
   STrailInfo* psTrailInfo = Find(pcShip, rvOffset);
   CGfxLinePath* pcPath;
+  // the trail of that place on the ship begins anew if there is one
   if (psTrailInfo) {
     pcPath = &psTrailInfo->m_cPath;
     pcPath->Clear();
@@ -76,12 +77,13 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnused, const CVector& rvOffset) {
                                .m_asColors[DISPCOLOR_PLAIN]
                                .m_sColor.GetARGB() &
                            COLOR_RGB_MASK;
+  // a missile has a strip of smoke, a ship a line
   if (pcShip->m_bMissile) {
     psTrailInfo->m_cPath.m_dwMaxAge = MISSILE_PATH_AGE;
     pcPath->SetLimits(MISSILE_BEND * MATRIX_PI / DEGREES_PER_HALF_TURN,
                       MISSILE_SPAN);
     psTrailInfo->m_dwLife = MISSILE_TRAIL_LIFE;
-    psTrailInfo->m_iKind = STrailInfo::KIND_LINE;
+    psTrailInfo->m_iKind = STrailInfo::KIND_MISSILE;
   } else {
     psTrailInfo->m_cPath.m_dwMaxAge = SHIP_PATH_AGE;
     pcPath->SetLimits(SHIP_BEND * PI_CUT_OFF / DEGREES_PER_HALF_TURN,
@@ -115,6 +117,7 @@ static inline void NextVertex(CVector*& rpvPos, DWORD*& rpdwColor,
   rpfUV += uStride;
 }
 
+// copies a place into three floats
 static inline void SetPoint(float* pfPos, const CVector& rvPos) {
   *(CVector*)pfPos = rvPos;
 }
@@ -130,6 +133,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
                             .m_asColors[DISPCOLOR_PLAIN]
                             .m_sColor.GetARGB() &
                         COLOR_RGB_MASK;
+    // the way gets one more point: where on the ship the trail begins
     CVector vPos = psInfo->m_vOffset;
     CFrame* pcFrame = &pcGfxObj->m_cNode.m_cFrame;
     pcFrame->Transform(&vPos);
@@ -137,6 +141,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
     vPos.y += pcGfxObj->m_cNode.m_cFrame.m_vPos.y;
     vPos.z += pcGfxObj->m_cNode.m_cFrame.m_vPos.z;
     SLinePathPoint* psNew = psInfo->m_cPath.AddPoint(vPos, psView->m_dwTime);
+    // a jump is not a way
     if (psInfo->m_iKind == STrailInfo::KIND_SHIP && psNew &&
         psNew->m_fLength > MAX_TRAIL_STEP)
       psInfo->m_cPath.Clear();
@@ -148,7 +153,8 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
         psInfo->m_cPath.GetCountSince(psView->m_dwTime - dwLife, &iFirst);
     if (iCount > 0 && psInfo->m_pcShip->GetGfxObj()->m_fDist < MAX_TRAIL_DIST) {
       int i = 0;
-      if (psInfo->m_iKind == STrailInfo::KIND_LINE && iCount > 1) {
+      // a strip that turns its flat side to the camera
+      if (psInfo->m_iKind == STrailInfo::KIND_MISSILE && iCount > 1) {
         float fScale = psView->m_fViewDist;
         float fNear = fScale * 0.5f;
         float fBase = fNear * 0.5f - FAR_TRAIL_DIST;
@@ -172,6 +178,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
         pfUV[1] = 0.5f;
         NextVertex(pvPos, pdwColor, pfUV, uStride);
         CStr cText((unsigned int)UNUSED_TEXT_LEN);
+        // two vertices for each point: the older, the paler and wider
         while (psPoint) {
           DWORD dwAge = psView->m_dwTime - psPoint->m_dwTime;
           if (dwAge > dwLife) dwAge = dwLife;
@@ -205,6 +212,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
           psPoint = psInfo->m_cPath.GetNext();
         }
       } else {
+        // lines from point to point that fade at their end
         SLinePathPoint* psPrev = NULL;
         SLinePathPoint* psPoint = psInfo->m_cPath.GetLast();
         for (; psPoint && i < iCount; i++) {
@@ -236,7 +244,7 @@ void CDxTrails::Update(CDx7Api::SView* psView) {
 // FUNCTION: AOA_2_8_0 0x55E780
 // ?LoadTexture@CDxTrails@@QAEXXZ
 void CDxTrails::LoadTexture() {
-  m_dwTexture = g_pcGfx->m_pcImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
+  m_dwTexture = g_pcGfx->m_pcImageMgr->Load(TRAIL_TEXTURE, false, false, false);
 }
 
 // FUNCTION: AOA_2_8_0 0x55E7B0

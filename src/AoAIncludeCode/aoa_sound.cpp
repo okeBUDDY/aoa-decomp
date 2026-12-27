@@ -1,20 +1,21 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\aoa_sound.cpp"
 // CAOASound: the game's sounds, played with DirectSound
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492B30-0x494E6F).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include <dsound.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include <stdio.h>
-#include <mmsystem.h>
-#include <dsound.h>
-#include "LogFile.hpp"
-// clang-format on
-#include "aoa_sound.hpp"
+
 #include "AoAGame.h"
 #include "AoA_Notify.hpp"
 #include "DataFile.hpp"
 #include "Random.hpp"
 #include "SoundNames.hpp"
+#include "aoa_sound.hpp"
 #pragma comment(lib, "dsound.lib")
 
 #define SOUND_FILE "D:\\dv\\aoa\\Src\\AoAIncludeCode\\aoa_sound.cpp"
@@ -26,8 +27,8 @@ extern const char* g_apcSoundNames[];  // 0x5D97E0 (SoundNames.cpp)
 long GetFileLength(FILE* pf);          // 0x56D650
 void RefreshUpdateWnd();               // 0x445AB0
 
-// The sounds with SOUND_LAYERS buffers, the streamed ones, and those that Init
-// loads.
+// The sounds with SOUND_LAYERS buffers, the streamed ones, and those that
+// InitSound should load.
 // GLOBAL: AOA_2_8_0 0x5CEEAC
 static BYTE s_aucLayered[] = {
     ceSoundGUN1,     ceSoundGUN3,    ceSoundGUN4,    ceSoundGUN5,
@@ -77,6 +78,7 @@ static IDirectSound* s_pDirectSound = NULL;
     return;                                    \
   }
 
+// Whether several of this sound may play at once.
 static bool IsLayered(int iSound) {
   for (int i = 0; s_aucLayered[i] != SOUND_LIST_END; i++)
     if (iSound == s_aucLayered[i]) return true;
@@ -132,7 +134,7 @@ CAOASound::~CAOASound() {
 // ?IsSFXCurrent@CAOASound@@QAE_NPBD@Z
 bool CAOASound::IsSFXCurrent(const char* pcList) {
   char acSource[OBJECT_NAME_LEN];
-  char acName[OBJECT_NAME_LEN];
+  char acName[SOUND_NAME_LEN];
   unsigned int uCheck;
 
   m_bTranslating = false;
@@ -177,17 +179,19 @@ bool CAOASound::IsSFXCurrent(const char* pcList) {
 void CAOASound::MakeSFXCurrent(const char* pcList) {
   char acOutput[TEXT_LEN];
   char acSource[OBJECT_NAME_LEN];
-  char acName[OBJECT_NAME_LEN];
+  char acName[SOUND_NAME_LEN];
   unsigned int uCheck;
 
   if (m_iSoundCount == 0) {
     m_iSoundCount = 0;
-    if (!m_pfList) {
+    if (!m_pfList) {  // the original's slip: an open list stays open
       fclose(m_pfList);
       m_pfList = NULL;
     }
     return;
   }
+  // open the list of the sounds, or go on with it: this function is called
+  // again after each sound that was unpacked
   OpenData();
   if (m_pcData && m_pcData->IsValid()) {
     if (!m_pfList) {
@@ -197,6 +201,10 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
         return;
       }
     }
+    // Each row holds the source, the name of the unpacked sound and a number to
+    // check it by. A "~" behind the source or the name means a file, else it is
+    // an entry of the data file. An entry is checked by its checksum, a file by
+    // its size.
     while (fscanf(m_pfList, "%s %s %x", acSource, acName, &uCheck) > 0) {
       if (acSource[strlen(acSource) - 1u] == '~') {
         acSource[strlen(acSource) - 1u] = '\0';
@@ -207,6 +215,7 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
           CDataFile cFile;
           if (cFile.Open(acName, FILE_READ | FILE_BINARY) != DATAFILE_OK ||
               uCheck != cFile.m_uSize) {
+            // the target is missing or old: unpack the file
             InputOpen(acSource);
             sprintf(acOutput, "wav:%s", acName);
             OutputOpen(acOutput);
@@ -236,6 +245,7 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
           CDataFile cFile;
           if (cFile.Open(acName, FILE_READ | FILE_BINARY) != DATAFILE_OK ||
               uCheck != cFile.m_uSize) {
+            // an entry is written to a file first, which is then unpacked
             char* pcData = m_pcData->GetEntry(acSource, &uSize);
             FILE* pf = fopen("~temp.mp3", "wb");
             if (!pf) {
@@ -271,6 +281,7 @@ void CAOASound::MakeSFXCurrent(const char* pcList) {
         }
       }
     }
+    // the end of the list: everything is unpacked
     _unlink("~temp.mp3");
     _unlink("~temp.wav");
     m_bTranslated = true;
@@ -317,6 +328,9 @@ void CAOASound::InitSound() {
 #line 515
     CHECK_SOUND_RETURN(
         s_pDirectSound->SetCooperativeLevel(g_hMain, DSSCL_NORMAL));
+    // The original's slip: it loads as many sounds as the list has, but the
+    // first ones, not those in the list. The others are read when they are
+    // played.
     for (int i = 0; s_aucPreload[i] != SOUND_LIST_END; i++) {
       if (!m_abLoaded[i]) {
         ReadSound(g_apcSoundNames[i], i);
@@ -364,11 +378,11 @@ void CAOASound::PlayBuffer(int iSound, bool bLoop) {
   if (IsLayered(iSound)) {
     if (m_iLayer < 0 && FindLayer(iSound, LAYER_ANY_VOLUME) == -1) return;
 #line 585
-    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, 0u, dwFlags));
+    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, false, dwFlags));
     m_iLayer = -1;
   } else {
 #line 591
-    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, 0u, dwFlags));
+    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, false, dwFlags));
   }
 }
 
@@ -550,7 +564,7 @@ void CAOASound::Play(int iSound, bool bLoop, bool bVary) {
     }
 #line 843
     CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->SetCurrentPosition(0u));
-    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, 0u, dwFlags));
+    CHECK_SOUND_RETURN(s_appLayers[iSound][m_iLayer]->Play(0u, false, dwFlags));
     m_iLayer = -1;
   } else {
     if (bVary) {
@@ -560,7 +574,7 @@ void CAOASound::Play(int iSound, bool bLoop, bool bVary) {
     }
 #line 857
     CHECK_SOUND_RETURN(s_apBuffers[iSound]->SetCurrentPosition(0u));
-    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, 0u, dwFlags));
+    CHECK_SOUND(s_apBuffers[iSound]->Play(0u, false, dwFlags));
   }
 }
 
@@ -568,7 +582,7 @@ void CAOASound::Play(int iSound, bool bLoop, bool bVary) {
 // ?SetVolume@CAOASound@@QAEXHE@Z
 void CAOASound::SetVolume(int iSound, BYTE ucVolume) {
   if (!IsReady(iSound)) return;
-  float fVolume = ucVolume * (1.0f / 255.0f);
+  float fVolume = ucVolume * (1.0f / FULL_VOLUME_F);
   int iVolume = (int)(fVolume * SILENCE - SILENCE);
   if (IsLayered(iSound)) {
     if (m_iLayer < 0 && FindLayer(iSound, iVolume) == -1) return;
@@ -621,7 +635,8 @@ bool CAOASound::SetSoundByKinetics(int iSound, SShipState* pFrom,
       if (IsReady(iSound) && !IsLayered(iSound)) {
         s_hResult = s_apBuffers[iSound]->GetStatus(&dwStatus);
         if (s_hResult != DS_OK)
-          LogError(s_hResult, SOUND_FILE, 1214);
+#line 1214
+          LogError(s_hResult, SOUND_FILE, __LINE__);
         else if (((BYTE&)dwStatus &= DSBSTATUS_PLAYING) && iVolume < lOldVolume)
           return false;
       }
@@ -804,7 +819,7 @@ void CAOASound::LogError(HRESULT hResult, const char* pcFile, int iLine) {
 // FUNCTION: AOA_2_8_0 0x494C00
 // ?OpenData@CAOASound@@QAEXXZ
 void CAOASound::OpenData() {
-  if (!m_pcData) m_pcData = new CDataHandler("sounds.aoa", 0);
+  if (!m_pcData) m_pcData = new CDataHandler("sounds.aoa", false);
   if (!m_pcNames) m_pcNames = new CSoundNames;
 }
 
@@ -843,7 +858,8 @@ void CAOASound::OnTranslated() {
     CDataFile* pcFile = new CDataFile;
     if (pcFile->Load("~temp.wav", FILE_READ | FILE_BINARY) == DATAFILE_OK)
       m_pcData->PutData(m_acSoundFile, pcFile->m_cData.GetBuffer(),
-                        pcFile->GetSize(), 1u, 1, 0);
+                        pcFile->GetSize(), 1u, DATA_CIPHER_FILE_KEY,
+                        DATA_COMPRESS);
     delete pcFile;
     _unlink("~temp.mp3");
     _unlink("~temp.wav");
@@ -854,7 +870,7 @@ void CAOASound::OnTranslated() {
   else {
     m_iSoundCount = 0;
     m_iSoundsDone = 0;
-    if (!m_pfList) {
+    if (!m_pfList) {  // the original's slip: an open list stays open
       fclose(m_pfList);
       m_pfList = NULL;
     }

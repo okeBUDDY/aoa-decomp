@@ -124,10 +124,10 @@ class CTargetingAI : public CLifeLinker  // 0x174 bytes, 0x59E798
   bool m_bUnused;                        // +0x138
   bool m_bTurrets;                       // +0x139 aims at turrets too
   bool m_bMissiles;                      // +0x13A aims at missiles too
-  bool m_bAllies;                        // +0x13B ships with a script
-  DWORD m_dwMinRadius;                   // +0x13C
-  DWORD m_dwRange;                       // +0x140
-  DWORD m_dwNow;                         // +0x144 of the last Update
+  bool m_bScripted;     // +0x13B aims at ships with a script too
+  DWORD m_dwMinRadius;  // +0x13C
+  DWORD m_dwRange;      // +0x140
+  DWORD m_dwNow;        // +0x144 of the last Update
   // +0x148 m_dwRange and what the ship flies in three seconds
   DWORD m_dwMaxGap;
   DWORD m_dwUnusedA;           // +0x14C

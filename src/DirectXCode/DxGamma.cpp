@@ -1,12 +1,13 @@
 // The gamma ramp of the screen (0x52FA30-0x52FD5A; the original file name is
 // unknown).
-// clang-format off: the headers below need these first
+
+// the headers below need these first
+#include "LogFile.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "LogFile.hpp"
-// clang-format on
-#include "DxGamma.hpp"
+
 #include "AoAAssert.hpp"
+#include "DxGamma.hpp"
 
 #define RAMP_SIZE 256u
 #define GAMMA_MAX_F 65535.0f

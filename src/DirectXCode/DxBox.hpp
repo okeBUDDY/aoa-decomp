@@ -29,7 +29,7 @@ class CDxBox : public CGfxNamed, public CLifeLinker {
   CDxBox& operator=(const CDxBox& rcOther);  // 0x51DD60
 
   void SetAxes(
-      const CGfxBox* pcBox);  // 0x51DE40 three coloured lines from the middle
+      const CGfxBox* pcBox);  // 0x51DE40 three colored lines from the middle
   void SetBox(const CGfxBox* pcBox, DWORD dwColor);  // 0x51DF40
   void SetColor(DWORD dwColor);                      // 0x51E160
   // bPlace also sets the box's own place
@@ -44,7 +44,7 @@ class CDxBox : public CGfxNamed, public CLifeLinker {
     pcItem->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
   }
 
-  int m_iType;                          // +0x2C
+  int m_iUnusedIsSet;                   // +0x2C 1 after SetBox
   CVarArray<SDxLitVertex> m_cVertices;  // +0x30
   // no WORDs, which the lists of m_cAxes have, as the destructor of an owner
   // (0x443420) shows

@@ -10,22 +10,22 @@
 // FUNCTION: AOA_2_8_0 0x53E9F0
 // ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates() : m_cDefaults(true), m_cChanged(true) {
-  m_pDevice = NULL;
+  m_piDevice = NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x53EA20
 // ?Init@CDxRenderStates@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxRenderStates::Init(IDirect3DDevice7* pDevice) {
-  m_pDevice = pDevice;
-  m_pDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CCW);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_EXTENTS, FALSE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_LIGHTING, TRUE);
-  m_pDevice->SetRenderState(D3DRENDERSTATE_CLIPPING, TRUE);
+  m_piDevice = pDevice;
+  m_piDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CCW);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_EXTENTS, FALSE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_LIGHTING, TRUE);
+  m_piDevice->SetRenderState(D3DRENDERSTATE_CLIPPING, TRUE);
   ReadDefaults();
 }
 
@@ -40,12 +40,12 @@ void CDxRenderStates::SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue) {
 // FUNCTION: AOA_2_8_0 0x53EAF0
 // ?Reset@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::Reset() {
-  if (m_pDevice == NULL) return;
+  if (m_piDevice == NULL) return;
   for (unsigned int i = 0u; i < m_cChanged.m_uCount; i++) {
     SMeshState* psState = &m_cDefaults[m_cChanged[i].m_dwType];
     if (psState->m_dwType != 0u)
-      m_pDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
-                                psState->m_dwValue);
+      m_piDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
+                                 psState->m_dwValue);
   }
   m_cChanged.Remove(-1, -1);
 }
@@ -58,12 +58,12 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend,
   PUT_STATE(pcStates, D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
   PUT_STATE(pcStates, D3DRENDERSTATE_DESTBLEND,
             bAdd ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA);
-  DWORD dwTest;
+  DWORD dwAlphaTest;
   PUT_STATE(pcStates, D3DRENDERSTATE_ALPHATESTENABLE,
-            (dwTest = fAlphaRef >= 0.0f ? true : false));
+            (dwAlphaTest = fAlphaRef >= 0.0f ? true : false));
   PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAFUNC,
-            (dwTest = dwTest ? D3DCMP_GREATEREQUAL : D3DCMP_ALWAYS));
-  if (dwTest) {
+            (dwAlphaTest = dwAlphaTest ? D3DCMP_GREATEREQUAL : D3DCMP_ALWAYS));
+  if (dwAlphaTest) {
     PUT_STATE(pcStates, D3DRENDERSTATE_ALPHAREF,
               (DWORD)(fAlphaRef * COLOR_MAX_F));
   }
@@ -73,15 +73,15 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend,
 // ?SetAll@CDxRenderStates@@QAEHPAV?$CVarArray@USMeshState@@@@_N@Z
 int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
   int iPlace = 0;
-  if (m_pDevice == NULL) return 0;
+  if (m_piDevice == NULL) return 0;
   int iChanges = 0;
   if (bReset) {
     unsigned int uCount = m_cChanged.m_uCount;
     for (unsigned int i = 0u; i < uCount; i++) {
       if (FindMeshState(*pcStates, m_cChanged[iPlace].m_dwType) < 0) {
         SMeshState* psState = &m_cDefaults[m_cChanged[iPlace].m_dwType];
-        m_pDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
-                                  psState->m_dwValue);
+        m_piDevice->SetRenderState((D3DRENDERSTATETYPE)psState->m_dwType,
+                                   psState->m_dwValue);
         m_cChanged.Remove(iPlace, iPlace);
         iChanges++;
       } else
@@ -99,8 +99,8 @@ int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
       m_cChanged[iPlace].m_dwValue = (*pcStates)[i].m_dwValue;
     } else
       m_cChanged.Add((*pcStates)[i]);
-    m_pDevice->SetRenderState((D3DRENDERSTATETYPE)(*pcStates)[i].m_dwType,
-                              (*pcStates)[i].m_dwValue);
+    m_piDevice->SetRenderState((D3DRENDERSTATETYPE)(*pcStates)[i].m_dwType,
+                               (*pcStates)[i].m_dwValue);
     iChanges++;
   }
   return iChanges;
@@ -109,7 +109,7 @@ int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset) {
 // FUNCTION: AOA_2_8_0 0x53EFF0
 // ?Set@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
 void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue) {
-  if (m_pDevice == NULL) return;
+  if (m_piDevice == NULL) return;
   int iPlace = FindMeshState(m_cChanged, eState);
   if (m_cDefaults[eState].m_dwValue == dwValue) {
     if (iPlace >= 0) m_cChanged.Remove(iPlace, iPlace);
@@ -118,7 +118,7 @@ void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue) {
       m_cChanged[iPlace].m_dwValue = dwValue;
   } else
     m_cChanged.Add(SMeshState(eState, dwValue));
-  m_pDevice->SetRenderState(eState, dwValue);
+  m_piDevice->SetRenderState(eState, dwValue);
 }
 
 // FUNCTION: AOA_2_8_0 0x53F110
@@ -132,7 +132,7 @@ void CDxRenderStates::ReadDefaults() {
   for (unsigned int i = 0u; i < rcDef.m_uCount; i++) {
     SMeshState sState;
     sState.m_dwType = i;
-    if (m_pDevice->GetRenderState((D3DRENDERSTATETYPE)i, &sState.m_dwValue) ==
+    if (m_piDevice->GetRenderState((D3DRENDERSTATETYPE)i, &sState.m_dwValue) ==
         D3D_OK) {
       rcDef[sState.m_dwType] = sState;
     }

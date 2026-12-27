@@ -59,11 +59,11 @@ CDxObj::~CDxObj() { Clear(); }
 // FUNCTION: AOA_2_8_0 0x53B940
 // ?OnUnlink@CDxObj@@UAEXKK_N@Z
 void CDxObj::OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                      bool bLast) {}
+                      bool bByPartner) {}
 
 // Folded with 0x53B940.
-void CDxObj::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast) {
-}
+void CDxObj::OnLink(unsigned long dwOwnerId, unsigned long dwData,
+                    bool bByPartner) {}
 
 // FUNCTION: AOA_2_8_0 0x53B950
 // ?Show@CDxObj@@QAEX_N@Z
@@ -144,13 +144,15 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
       pcDxMesh->SetGfxItem(pcMesh);
       pcDxMesh->m_bObjShown = m_bShown;
       if (bMaterials) {
+        // the material and the textures of its stages
         CGfxMat* pcMat = &pcMesh->m_pcActiveRenderConfig->m_cMat;
         if (pcMat) pcDxMesh->SetMaterial(pcMat);
         CGfxMatStage* pcStage = pcMat->GetStage(0u);
         if (pcStage) {
           SDxImageInfo* psInfo =
-              g_pcGfx->m_pcImageMgr->FindSize(pcStage->m_cName.m_pcStr);
+              g_pcGfx->m_pcImageMgr->GetImageInfo(pcStage->m_cName.m_pcStr);
           if (psInfo) {
+            // small pictures share a texture
             int cx = psInfo->cTgaInfo.m_iWidth;
             int cy = psInfo->cTgaInfo.m_iHeight;
             bool bTiled = pcMesh->m_bTiled;
@@ -169,14 +171,15 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
         for (unsigned int i = 1u; i < pcMat->m_cStages.GetCount(); i++) {
           pcStage = pcMat->GetStage(i);
           if (pcStage && !pcStage->m_cName.IsEmpty()) {
-            DWORD dwImage =
-                m_pcImageMgr->Load(pcStage->m_cName.m_pcStr, 0, 0, 0);
+            DWORD dwImage = m_pcImageMgr->Load(pcStage->m_cName.m_pcStr, false,
+                                               false, false);
             if (dwImage) pcDxMesh->SetSlot(pcStage->m_uIndex, dwImage);
           }
         }
       }
     }
   }
+  // a box of lines for each dummy
   m_cBoxes.RemoveAll();
   for (CGfxDummyNode* pcDummyNode = pcObj->m_cDummies.m_pcFirstNode;
        pcDummyNode; pcDummyNode = pcDummyNode->m_pcNext) {
@@ -195,12 +198,14 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF) {
 void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
   unsigned int uObjs = pcObj ? 1u : m_cLinks.GetCount();
   if (!dwFlags) dwFlags = 0u;
+  // (this loop does nothing)
   if (uObjs == 0u) {
     unsigned int uCount = m_cMeshes.GetCount();
     for (unsigned int i = 0u; i < uCount; i++) {
     }
     return;
   }
+  // one object, or all that look like this one
   for (unsigned int i = 0u; i < uObjs; i++) {
     D3DMATRIX sMatrix;
     CGfxObj* pcDrawn = NULL;
@@ -214,6 +219,7 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
     if (!pcDrawn || !pcDrawn->m_bEnabled ||
         (m_bCheckDrawn && !pcDrawn->IsDrawn()))
       continue;
+    // its meshes
     if (!m_bHideMeshes) {
       if (m_bUseMatrix)
         CDxMesh::ToD3DMatrix(&sMatrix, pcDrawn->m_cNode.GetMatrix());
@@ -229,6 +235,7 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags) {
         }
       }
     }
+    // the boxes of its dummies, in plain colors
     if (!m_bHideBoxes) {
       CDxStageStates* pcStages = &g_pcGfx->m_c3DSurface.m_cStageStates;
       CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;

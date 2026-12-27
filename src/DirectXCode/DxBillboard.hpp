@@ -23,7 +23,7 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
 
   CDxBillboard(unsigned int uId);  // 0x51C2A0
   virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData,
-                        bool bLast);                               // 0x51C5B0
+                        bool bByPartner);                          // 0x51C5B0
   virtual void OnFrameAlloc(CDxTex* pcFrame, SDxFrameUse* psUse);  // 0x51C6D0
 
   // prcItem is the item on the screen, for a view fViewDist from it, and
@@ -36,7 +36,7 @@ class CDxBillboard : public CLifeLinker, public CDxTexView {
   void SetDist(float fDist) { m_fDist = fDist; }
   void SetEdgeDist(float fEdgeDist) { m_fEdgeDist = fEdgeDist; }
   void SetVisible(bool bVisible) { m_bVisible = bVisible; }
-  void Set3DDevice(bool b) { m_b3DDevice = b; }
+  void Set3DDevice(bool b3DDevice) { m_b3DDevice = b3DDevice; }
   CGfxItemBase* GetGfxItem() {
     return (CGfxItemBase*)GetLinkByData(ceLinkItem);
   }

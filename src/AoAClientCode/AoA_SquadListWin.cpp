@@ -1,7 +1,7 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_SquadListWin.cpp"
 // AoAClientCode\AoA_SquadListWin.cpp: the in-game list of squads and the
 // window of one squad.
-// clang-format off: the headers below need these first
+// clang-format off: functions change places otherwise (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -28,25 +28,25 @@
 #define POPUP_TOP_ROWS 6  // the rows and columns of its frame that are drawn on
 #define POPUP_LEFT_COLUMNS 5
 #define POPUP_RIGHT_COLUMNS 4
-#define LIST_FONT "Verdana", 9, 0
-#define SMALL_FONT "Small Fonts", 7, 0
+#define SQUADLIST_FONT "Verdana", 9, 0
+#define SQUADLIST_SMALL_FONT "Small Fonts", 7, 0
 #define COLUMNS_START_WIDTH 50
 #define SQUAD_COLUMN_LEAST_WIDTH 65  // as narrow as the squads' names may get
-#define SURFACE_SIZE 512, 512        // as large as the window can get
+#define SQUADLIST_LARGEST_SIZE 512, 512  // as large as the window can get
 #define LIST_START_SIZE 100, 100
 // Where the parts lie in the picture SquadList.tga, and in the window: place,
 // then size.
 #define GROUND_ORIGIN 13, 6
-#define GROUND_SIZE 121, 87
-#define TITLE_ORIGIN 40, 70
-#define TITLE_SIZE 79, 12
+#define SQUADLIST_GROUND_SIZE 121, 87
+#define SQUADLIST_TITLE_ORIGIN 40, 70
+#define SQUADLIST_TITLE_SIZE 79, 12
 #define TITLE_PLACE 22, 0
 #define TABLE_ORIGIN 16, 12
-#define TABLE_SIZE 115, 78
-#define SCROLL_ORIGIN 134, 19
-#define SCROLL_SIZE 5, 73
-#define DETAILS_ORIGIN 38, 32
-#define DETAILS_SIZE 75, 17
+#define SQUADLIST_TABLE_SIZE 115, 78
+#define SQUADLIST_SCROLL_ORIGIN 134, 19
+#define SQUADLIST_SCROLL_SIZE 5, 73
+#define SQUADLIST_DETAILS_ORIGIN 38, 32
+#define SQUADLIST_DETAILS_SIZE 75, 17
 #define DETAILS_PLACE 24, 90
 #define DETAILS_LEFT 19
 #define SIDE_ORIGIN 0, 14
@@ -92,7 +92,7 @@ CSquadListWin::CSquadListWin() {
   m_iColsWidth = COLUMNS_START_WIDTH;
   m_bAdjust = false;
   m_pcImageMgr = NULL;
-  SetFont(LIST_FONT);
+  SetFont(SQUADLIST_FONT);
   AddChild(&m_cTable, false);
   ClearBackColor();
   m_sGroundColor.m_sColor.SetRGB(GROUND_RED, GROUND_GREEN, GROUND_BLUE);
@@ -128,13 +128,13 @@ CSquadListWin::CSquadListWin() {
   SGfxTableCol* psColumn = m_cTable.AddColumn(CStr("Icon"), SQUAD_ICON_WIDTH);
   m_cBtns[ceBtnIcon].SetTag(psColumn->lColumn);
   psColumn->m_bOwnerDraw = true;
-  psColumn = AddCol(CStr("Squad"), SQUAD_NAME_CHARS);
+  psColumn = AddColumnOfChars(CStr("Squad"), SQUAD_NAME_CHARS);
   psColumn->m_bHover = true;
-  psColumn = AddCol(CStr("Disp"), SQUAD_DISP_CHARS);
+  psColumn = AddColumnOfChars(CStr("Disp"), SQUAD_DISP_CHARS);
   m_cBtns[ceBtnDisposition].SetTag(psColumn->lColumn);
   psColumn->m_iAlign = TABLE_ALIGN_CENTER;
   psColumn->m_iIndent = 1;
-  psColumn = AddCol(CStr("Score"), SQUAD_SCORE_CHARS);
+  psColumn = AddColumnOfChars(CStr("Score"), SQUAD_SCORE_CHARS);
   m_cBtns[ceBtnScore].SetTag(psColumn->lColumn);
   psColumn->m_iIndent = 1;
   psColumn->m_bOwnerDraw = true;
@@ -142,7 +142,7 @@ CSquadListWin::CSquadListWin() {
   m_cBtns[ceBtnOnline].SetTag(psColumn->lColumn);
   psColumn->m_bOwnerDraw = true;
 
-  m_cSmallFont.Create(SMALL_FONT);
+  m_cSmallFont.Create(SQUADLIST_SMALL_FONT);
   m_cSmallFont.SetItalic(true);
   m_cSmallFont.UseColor();
   m_cTable.AddRow(ceSquad, "YoYo", 0u);
@@ -176,23 +176,23 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine) {
   CGfxWinBase::SetGfxEngine(pcGfxEngine);
   m_pcImageMgr = ((CDx7Api*)pcGfxEngine)->GetImageMgr();
   m_pcImgFrame = m_pcImageMgr->GetSurface(
-      m_pcImageMgr->LoadPicture("SquadList.tga", 0, 1, 0), NULL);
+      m_pcImageMgr->LoadPicture("SquadList.tga", false, true, false), NULL);
 #line 164
   AOA_ASSERT(m_pcImgFrame);
   m_pcImgFrame->SetTransparencyColor(0u, 0u, -1);
   SetSize(m_pcImgFrame->m_dwSurfWidth, m_pcImgFrame->m_dwSurfHeight, true);
 
   m_rcGround.SetOrigin(GROUND_ORIGIN);
-  m_rcGround.SetSize(GROUND_SIZE);
-  m_rcTitle.SetOrigin(TITLE_ORIGIN);
-  m_rcTitle.SetSize(TITLE_SIZE);
+  m_rcGround.SetSize(SQUADLIST_GROUND_SIZE);
+  m_rcTitle.SetOrigin(SQUADLIST_TITLE_ORIGIN);
+  m_rcTitle.SetSize(SQUADLIST_TITLE_SIZE);
   SetPoint(m_ptTitle, TITLE_PLACE);
   m_rcTable.SetOrigin(TABLE_ORIGIN);
-  m_rcTable.SetSize(TABLE_SIZE);
-  m_rcScroll.SetOrigin(SCROLL_ORIGIN);
-  m_rcScroll.SetSize(SCROLL_SIZE);
-  m_rcDetails.SetOrigin(DETAILS_ORIGIN);
-  m_rcDetails.SetSize(DETAILS_SIZE);
+  m_rcTable.SetSize(SQUADLIST_TABLE_SIZE);
+  m_rcScroll.SetOrigin(SQUADLIST_SCROLL_ORIGIN);
+  m_rcScroll.SetSize(SQUADLIST_SCROLL_SIZE);
+  m_rcDetails.SetOrigin(SQUADLIST_DETAILS_ORIGIN);
+  m_rcDetails.SetSize(SQUADLIST_DETAILS_SIZE);
   m_rcSide.SetOrigin(SIDE_ORIGIN);
   m_rcSide.SetSize(SIDE_SIZE);
   SetPoint(m_ptDetails, DETAILS_PLACE);
@@ -243,7 +243,7 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine) {
   }
   m_bReady = true;
   AdjustWindowSize(true);
-  SetSize(SURFACE_SIZE, true);
+  SetSize(SQUADLIST_LARGEST_SIZE, true);
   CreateSurface();
   SetSize(LIST_START_SIZE, true);
 }
@@ -286,27 +286,27 @@ void CSquadListWin::AdjustWindowSize(bool bAutoVertical) {
 
 // FUNCTION: AOA_2_8_0 0x4180C0
 // ?SetSize@CSquadListWin@@UAE_NHH_N@Z
-bool CSquadListWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CSquadListWin::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
-  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bForce);
   if (!bSized) return bSized;
-  int iX = m_rcWin.GetWidth() - iOldWidth;
-  int iY = m_rcWin.GetHeight() - iOldHeight;
-  if (m_bReady && (iX != 0 || iY != 0)) {
-    m_ptDetails.Offset(0, iY);
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcTable.right += iX;
-    m_rcTable.bottom += iY;
-    m_rcScroll.Offset(iX, 0);
-    m_rcScroll.bottom += iY;
+  int iWider = m_rcWin.GetWidth() - iOldWidth;
+  int iTaller = m_rcWin.GetHeight() - iOldHeight;
+  if (m_bReady && (iWider != 0 || iTaller != 0)) {
+    m_ptDetails.Offset(0, iTaller);
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcTable.right += iWider;
+    m_rcTable.bottom += iTaller;
+    m_rcScroll.Offset(iWider, 0);
+    m_rcScroll.bottom += iTaller;
     m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
     m_cTable.m_cSlider.SetRect(&m_rcScroll);
     m_cTable.SetColumnWidth(ceSquad,
                             m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
     for (unsigned int i = 0u; i < m_cDetailBtns.GetCount(); i++)
-      m_cDetailBtns[i].MoveTo(0, iY, true);
+      m_cDetailBtns[i].MoveBy(0, iTaller, true);
   }
   return true;
 }
@@ -345,7 +345,7 @@ bool CSquadListWin::DrawBackground() {
   pcSurface->FillArea(0);
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-    pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+    pcSurface->FillRGBA(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
     pcSurface->DrawHLine(m_rcGround.left + HEADER_LINE_INDENT, HEADER_LINE_TOP,
                          m_rcGround.GetRange() - HEADER_LINE_CUT,
                          m_sGroundColor.m_dwPacked);
@@ -427,7 +427,7 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow,
         pcWin = new CSquadPopupWin(m_pcImgFrame);
         pcWin->SetText(psCell->GetText().Str());
         m_pcWinMgr->Add(pcWin, true);
-        pcWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+        pcWin->SetWinPos(pcMouse->GetX(), pcMouse->GetY(), true);
       } else {
         if (pcWin->IsVisible())
           pcMouse->SetCenter(pcWin->m_rcHit.left, pcWin->m_rcHit.top);
@@ -496,7 +496,7 @@ CSquadPopupWin::~CSquadPopupWin() {}
 void CSquadPopupWin::SetText(const char* pcText) {
   CGfxWinBase::SetText(pcText);
   CDxSurface* pcSurface = m_pcSurface;
-  if (pcSurface && pcSurface->m_bLocked) {
+  if (pcSurface && pcSurface->m_bAllocated) {
     HDC hDC = pcSurface->GetDC();
     SetBkMode(hDC, TRANSPARENT);
     CGdiText cText;
@@ -583,13 +583,13 @@ CGfxWinBase* CSquadPopupWin::MouseHit(CGameWndMgr* pcMouse) {
       CGfxChatWin* pcChatWin = (CGfxChatWin*)m_pcWinMgr->Find("Chat Window");
       if (pcChatWin) {
         CPrivateChatWin* pcGroupWin =
-            pcChatWin->OpenPrivate(m_cText.Str(), 0, NULL);
+            pcChatWin->OpenPrivate(m_cText.Str(), false, NULL);
 #line 789
         AOA_ASSERT(pcGroupWin);
         pcGroupWin->m_cTarget.AddSquad(m_cText);
         pcGroupWin->Focus();
         if (pcGroupWin->m_rcWin.left == 0 && pcGroupWin->m_rcWin.top == 0)
-          pcGroupWin->SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
+          pcGroupWin->SetWinPos(pcMouse->GetX(), pcMouse->GetY(), true);
       }
     }
   }
@@ -598,19 +598,19 @@ CGfxWinBase* CSquadPopupWin::MouseHit(CGameWndMgr* pcMouse) {
 
 // FUNCTION: AOA_2_8_0 0x4195F0
 // ?SetSize@CSquadPopupWin@@UAE_NHH_N@Z
-bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw) {
+bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bForce) {
   int iOldWidth = m_rcWin.GetWidth();
   int iOldHeight = m_rcWin.GetHeight();
-  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
+  bool bSized = CGfxWinBase::SetSize(iWidth, iHeight, bForce);
   if (!bSized) return bSized;
-  int iX = m_rcWin.GetWidth() - iOldWidth;
-  int iY = m_rcWin.GetHeight() - iOldHeight;
-  if (m_bReady && (iX != 0 || iY != 0)) {
-    m_rcGround.right += iX;
-    m_rcGround.bottom += iY;
-    m_rcTable.right += iX;
-    m_rcTable.bottom += iY;
-    m_cCloseBtn.MoveTo(iX, 0, true);
+  int iWider = m_rcWin.GetWidth() - iOldWidth;
+  int iTaller = m_rcWin.GetHeight() - iOldHeight;
+  if (m_bReady && (iWider != 0 || iTaller != 0)) {
+    m_rcGround.right += iWider;
+    m_rcGround.bottom += iTaller;
+    m_rcTable.right += iWider;
+    m_rcTable.bottom += iTaller;
+    m_cCloseBtn.MoveBy(iWider, 0, true);
     m_cTable.SetSize(m_rcTable.GetWidth(), m_rcTable.GetHeight(), true);
     m_cTable.SetColumnWidth(0, m_cTable.m_rcClient.GetWidth() - m_iColsWidth);
   }
@@ -630,7 +630,7 @@ bool CSquadPopupWin::DrawBackground() {
   pcSurface->FillArea(0);
   if (m_bFocused) {
     m_cTable.SetBackColor(m_sGroundColor.m_sColor);
-    pcSurface->BlendRect(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
+    pcSurface->FillRGBA(&m_rcGround, m_sGroundColor.m_sColor.GetARGB());
   } else
     m_cTable.ClearBackColor();
 

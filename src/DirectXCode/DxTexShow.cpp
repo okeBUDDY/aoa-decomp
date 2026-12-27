@@ -11,12 +11,11 @@
 #define BORDER_WIDTH 2
 #define BUTTON_WIDTH 64
 #define BUTTON_HEIGHT 20
-#define FRAME_WIDTH 128  // the texture with the window's own pictures
+#define TEXSHOW_FRAME_WIDTH 128  // the texture with the window's own pictures
 #define FRAME_HEIGHT 64
 #define COLOR_RED 0xFFFF0000u
 #define COLOR_GREEN 0xFF00FF00u
 #define COLOR_GRAY 0xFF303030u
-#define BORDER_SIDES 4
 #define BUTTON_SIZE 16
 #define PICTURE_COLOR 255u, 255u, 255u
 
@@ -26,12 +25,12 @@ CDxTexShow::CDxTexShow() : CGfxWin(NULL), m_cBlock(0) {
   SetName("TextureShow");
   m_pcFrame = NULL;
   m_cPicture.Setup(true, true, false, 1u);
-  m_cPicture.Enable(true);
+  m_cPicture.AddRect(true);
   m_cPicture.SetAllColors(SGfxColor(PICTURE_COLOR));
   m_cPicture.SetTexCoords(0, 0, (const float*)&SFVFUV(0.0f, 0.0f),
                           (const float*)&SFVFUV(1.0f, 1.0f));
   m_cBlock.Setup(true, true, false, 1u);
-  m_iBorder = m_cBlock.AddFrame(BORDER_SIDES, 0);
+  m_iBorder = m_cBlock.AddFrame(FRAME_PARTS_SIDES, 0);
   m_uTexture = 1u;
   Show(false);
   SetCanActivate(true);
@@ -109,8 +108,8 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
 // ?OnRestore@CDxTexShow@@UAEXXZ
 void CDxTexShow::OnRestore() {
   if (m_pcFrame) m_pcFrame->Free();
-  m_pcFrame = g_pcGfx->m_pcImageMgr->AllocTextCompatibleTexture(FRAME_WIDTH,
-                                                                FRAME_HEIGHT);
+  m_pcFrame = g_pcGfx->m_pcImageMgr->AllocTextCompatibleTexture(
+      TEXSHOW_FRAME_WIDTH, FRAME_HEIGHT);
   m_pcFrame->m_pcSurface->FillArea(COLOR_RED);
   m_cInfo.SetBlock(&m_cBlock, m_pcFrame);
   m_cNext.SetBlock(&m_cBlock, m_pcFrame,
@@ -119,12 +118,12 @@ void CDxTexShow::OnRestore() {
                    &(SWinPoint&)CSize(m_pcFrame->GetSize()));
 
   SDxFrameUse* psUse = m_pcFrame->Alloc(BUTTON_SIZE, BUTTON_SIZE, 0);
-  m_pcFrame->m_pcSurface->BlendRect(&psUse->rcArea, COLOR_GRAY);
+  m_pcFrame->m_pcSurface->FillRGBA(&psUse->rcArea, COLOR_GRAY);
   m_cNext.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
   m_cPrev.SetState(DXBTN_UP, NULL, &psUse->rcArea, NULL);
   SRect sTex = psUse->rcArea;
-  m_cBlock.SetFrameTex(m_iBorder, &sTex, &sTex, &sTex, &sTex, FRAME_WIDTH,
-                       FRAME_HEIGHT);
+  m_cBlock.SetFrameTex(m_iBorder, &sTex, &sTex, &sTex, &sTex,
+                       TEXSHOW_FRAME_WIDTH, FRAME_HEIGHT);
   m_cBlock.SetColor(m_iBorder, COLOR_GREEN);
 
   m_cPrev.m_cText.SetFont(DXFONT_MEDIUM_SANS);
@@ -149,12 +148,12 @@ void CDxTexShow::Draw() {
   rcStageStates.Set(0u, D3DTSS_ADDRESS, D3DTADDRESS_CLAMP);
   g_pcGfx->m_c3DSurface.m_cRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE,
                                             TRUE);
-  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
+  IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_piDevice;
   CDxImageMgr* pcImageMgr = g_pcGfx->m_pcImageMgr;
   if (pcImageMgr->GetTexture(m_uTexture, 0)) {
     g_pcGfx->m_pcImageMgr->SetCurrentTexture(m_uTexture, 0, 0);
     m_cPicture.Draw(piDevice, (DWORD)-1);
   }
   m_pcFrame->Select(0u);
-  m_cBlock.Draw(g_pcGfx->m_c3DSurface.m_pDevice);
+  m_cBlock.Draw(g_pcGfx->m_c3DSurface.m_piDevice);
 }
