@@ -6,7 +6,8 @@
 #include "AoAGame.h"
 #include "Compress.hpp"
 
-// FUNCTION: 0x495cb0 ??0CDeathStats@@QAE@MMM@Z
+// FUNCTION: AOA_2_8_0 0x495cb0
+// ??0CDeathStats@@QAE@MMM@Z
 CDeathStats::CDeathStats(float fRating1, float fRating2, float fRating3)
 {
     m_pcCrc = new CCrc;
@@ -17,7 +18,8 @@ CDeathStats::CDeathStats(float fRating1, float fRating2, float fRating3)
         g_cLog.Printf("FATAL ERROR ::CScoreHdlr CRC creation failed");
 }
 
-// FUNCTION: 0x495cf0 ??1CDeathStats@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x495cf0
+// ??1CDeathStats@@QAE@XZ
 CDeathStats::~CDeathStats()
 {
     if (m_pcCrc)
@@ -27,7 +29,8 @@ CDeathStats::~CDeathStats()
     }
 }
 
-// FUNCTION: 0x495d10 ?GetChecksum@CDeathStats@@QAEGPAVCGamePlayer@@@Z
+// FUNCTION: AOA_2_8_0 0x495d10
+// ?GetChecksum@CDeathStats@@QAEGPAVCGamePlayer@@@Z
 WORD CDeathStats::GetChecksum(CGamePlayer* psPlayer)
 {
     if (!psPlayer)
@@ -41,7 +44,8 @@ WORD CDeathStats::GetChecksum(CGamePlayer* psPlayer)
     return CalcCrc16((BYTE*)&psPlayer->m_fRating, sizeof(psPlayer->m_fRating), wCrc);
 }
 
-// FUNCTION: 0x495d80 ?GetStats@CDeathStats@@QAEXPAVCGamePlayer@@PAUSShotStats@@@Z
+// FUNCTION: AOA_2_8_0 0x495d80
+// ?GetStats@CDeathStats@@QAEXPAVCGamePlayer@@PAUSShotStats@@@Z
 void CDeathStats::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
 {
     memset(psStats, 0, sizeof(*psStats));
@@ -69,7 +73,8 @@ void CDeathStats::GetStats(CGamePlayer* psPlayer, SShotStats* psStats)
     psStats->m_bUnk21 = true;
 }
 
-// FUNCTION: 0x495e20 ?SetStats@CDeathStats@@QAEXUSShotStats@@PAVCGamePlayer@@@Z
+// FUNCTION: AOA_2_8_0 0x495e20
+// ?SetStats@CDeathStats@@QAEXUSShotStats@@PAVCGamePlayer@@@Z
 void CDeathStats::SetStats(SShotStats sStats, CGamePlayer* psPlayer)
 {
     if (!psPlayer)
@@ -83,7 +88,8 @@ void CDeathStats::SetStats(SShotStats sStats, CGamePlayer* psPlayer)
     psPlayer->m_fRating = sStats.m_fRating;
 }
 
-// FUNCTION: 0x495e70 ?ProcessDeathStats@CDeathStats@@QAEXPAVCGameSelf@@PAVCGamePlayer@@@Z
+// FUNCTION: AOA_2_8_0 0x495e70
+// ?ProcessDeathStats@CDeathStats@@QAEXPAVCGameSelf@@PAVCGamePlayer@@@Z
 void CDeathStats::ProcessDeathStats(CGameSelf* pcSelf, CGamePlayer* psPlayer)
 {
     if (!psPlayer)
@@ -94,7 +100,8 @@ void CDeathStats::ProcessDeathStats(CGameSelf* pcSelf, CGamePlayer* psPlayer)
     psPlayer->m_iDeaths++;
 }
 
-// FUNCTION: 0x495ea0 ?SetRatings@CDeathStats@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x495ea0
+// ?SetRatings@CDeathStats@@QAEXMMM@Z
 void CDeathStats::SetRatings(float fRating1, float fRating2, float fRating3)
 {
     m_afRating[0] = fRating1;

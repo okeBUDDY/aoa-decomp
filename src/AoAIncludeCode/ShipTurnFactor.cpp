@@ -5,10 +5,12 @@
 #include "AoAGame.h"
 
 // Not used by anything (placeholder name).
-// FUNCTION: 0x4c10c0
+// SYNTHETIC: AOA_2_8_0 0x4c10c0
+// $E
 SShipUnk144 g_sTurnFactor;                      // 0x5e3da8
 
-// FUNCTION: 0x4c1100 ??0SShipUnk144@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c1100
+// ??0SShipUnk144@@QAE@XZ
 SShipUnk144::SShipUnk144()
 {
     m_f00 = 1.0f;
@@ -19,7 +21,8 @@ SShipUnk144::SShipUnk144()
     m_fMin04 = 0.0f;
 }
 
-// FUNCTION: 0x4c1120 ?Reset@SShipUnk144@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c1120
+// ?Reset@SShipUnk144@@QAEXXZ
 void SShipUnk144::Reset()
 {
     m_f00 = 1.0f;
@@ -30,14 +33,16 @@ void SShipUnk144::Reset()
     m_fMin04 = 0.0f;
 }
 
-// FUNCTION: 0x4c1140 ?Set@SShipUnk144@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4c1140
+// ?Set@SShipUnk144@@QAEXM@Z
 void SShipUnk144::Set(float fArg)
 {
     if (fArg >= m_fMin04 && fArg <= m_fMax04)
         m_f04 = fArg;
 }
 
-// FUNCTION: 0x4c1170 ?Add@SShipUnk144@@QAEMHHM@Z
+// FUNCTION: AOA_2_8_0 0x4c1170
+// ?Add@SShipUnk144@@QAEMHHM@Z
 float SShipUnk144::Add(int iCount, int iArg, float fArg)
 {
     m_f00 = m_fMax;

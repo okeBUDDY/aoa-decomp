@@ -10,7 +10,8 @@
 #define VERTICES_PER_RECT 4
 #define INDICES_PER_RECT  6
 
-// FUNCTION: 0x52c7c0 ??0CDxFVFBlock@@QAE@H@Z
+// FUNCTION: AOA_2_8_0 0x52c7c0
+// ??0CDxFVFBlock@@QAE@H@Z
 CDxFVFBlock::CDxFVFBlock(int iArg)
 {
     m_cBlocks.SkipFirst();
@@ -21,7 +22,8 @@ CDxFVFBlock::CDxFVFBlock(int iArg)
     m_bUnk00 = true;
 }
 
-// FUNCTION: 0x52c8b0 ?Setup@CDxFVFBlock@@QAEX_N00I@Z
+// FUNCTION: AOA_2_8_0 0x52c8b0
+// ?Setup@CDxFVFBlock@@QAEX_N00I@Z
 void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTexCount)
 {
     m_cBlocks.DeleteAll();
@@ -31,7 +33,8 @@ void CDxFVFBlock::Setup(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTe
     m_cVertices.Setup(bRHW, bDiffuse, bNormal, uTexCount);
 }
 
-// FUNCTION: 0x52c980 ?AddRects@CDxFVFBlock@@QAEHHH@Z
+// FUNCTION: AOA_2_8_0 0x52c980
+// ?AddRects@CDxFVFBlock@@QAEHHH@Z
 int CDxFVFBlock::AddRects(int iRects, int iId)
 {
     WORD wVertices = iRects * VERTICES_PER_RECT;
@@ -70,7 +73,8 @@ int CDxFVFBlock::AddRects(int iRects, int iId)
     return psFirst->m_uNumber;
 }
 
-// FUNCTION: 0x52cb20 ?AddFrame@CDxFVFBlock@@QAEHHH@Z
+// FUNCTION: AOA_2_8_0 0x52cb20
+// ?AddFrame@CDxFVFBlock@@QAEHHH@Z
 int CDxFVFBlock::AddFrame(int iRects, int iId)
 {
     WORD wVertices = iRects * VERTICES_PER_RECT;
@@ -102,7 +106,8 @@ int CDxFVFBlock::AddFrame(int iRects, int iId)
     return psBlock->m_uNumber;
 }
 
-// FUNCTION: 0x52cc70 ?Add3DRects@CDxFVFBlock@@QAEHH@Z
+// FUNCTION: AOA_2_8_0 0x52cc70
+// ?Add3DRects@CDxFVFBlock@@QAEHH@Z
 int CDxFVFBlock::Add3DRects(int iRects)
 {
     WORD wVertices = iRects * VERTICES_PER_RECT;
@@ -140,7 +145,8 @@ int CDxFVFBlock::Add3DRects(int iRects)
     return psFirst->m_uNumber;
 }
 
-// FUNCTION: 0x52ce10 ?Remove@CDxFVFBlock@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x52ce10
+// ?Remove@CDxFVFBlock@@QAEXH@Z
 void CDxFVFBlock::Remove(int iBlock)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -169,7 +175,8 @@ void CDxFVFBlock::Remove(int iBlock)
     }
 }
 
-// FUNCTION: 0x52d010 ?GetVertices@CDxFVFBlock@@QAEPAMHPAH@Z
+// FUNCTION: AOA_2_8_0 0x52d010
+// ?GetVertices@CDxFVFBlock@@QAEPAMHPAH@Z
 float* CDxFVFBlock::GetVertices(int iBlock, int* piStride)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -180,7 +187,8 @@ float* CDxFVFBlock::GetVertices(int iBlock, int* piStride)
     return m_cVertices.GetVertex(psBlock->m_uFirstVertex);
 }
 
-// FUNCTION: 0x52d060 ?FindId@CDxFVFBlock@@QAEHH@Z
+// FUNCTION: AOA_2_8_0 0x52d060
+// ?FindId@CDxFVFBlock@@QAEHH@Z
 int CDxFVFBlock::FindId(int iId)
 {
     for (SBlock* psBlock = m_cBlocks.GetFirst(); psBlock; psBlock = m_cBlocks.GetNext())
@@ -189,7 +197,8 @@ int CDxFVFBlock::FindId(int iId)
     return 0;
 }
 
-// FUNCTION: 0x52d0e0 ?Set3DRect@CDxFVFBlock@@QAEXHPBVCVector@@00@Z
+// FUNCTION: AOA_2_8_0 0x52d0e0
+// ?Set3DRect@CDxFVFBlock@@QAEXHPBVCVector@@00@Z
 void CDxFVFBlock::Set3DRect(int iBlock, const CVector* pvCenter, const CVector* pvRight, const CVector* pvUp)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -217,7 +226,8 @@ void CDxFVFBlock::Set3DRect(int iBlock, const CVector* pvCenter, const CVector* 
     }
 }
 
-// FUNCTION: 0x52d200 ?SetRect@CDxFVFBlock@@QAEXHPBUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x52d200
+// ?SetRect@CDxFVFBlock@@QAEXHPBUSRect@@@Z
 void CDxFVFBlock::SetRect(int iBlock, const SRect* psRect)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -230,7 +240,8 @@ void CDxFVFBlock::SetRect(int iBlock, const SRect* psRect)
     }
 }
 
-// FUNCTION: 0x52d280 ?SetFrame@CDxFVFBlock@@QAEXHPBUSRect@@PBUSWinPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x52d280
+// ?SetFrame@CDxFVFBlock@@QAEXHPBUSRect@@PBUSWinPoint@@@Z
 void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psWidth)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -306,7 +317,8 @@ void CDxFVFBlock::SetFrame(int iBlock, const SRect* psRect, const SWinPoint* psW
     }
 }
 
-// FUNCTION: 0x52d7c0 ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@0000000HH@Z
+// FUNCTION: AOA_2_8_0 0x52d7c0
+// ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@0000000HH@Z
 void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTopLeft, const SRect* psBottomLeft,
     const SRect* psTopRight, const SRect* psBottomRight, const SRect* psTop,
     const SRect* psBottom, const SRect* psLeft, const SRect* psRight, int iTexWidth, int iTexHeight)
@@ -338,7 +350,8 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psTopLeft, const SRect* p
     }
 }
 
-// FUNCTION: 0x52d940 ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@000HH@Z
+// FUNCTION: AOA_2_8_0 0x52d940
+// ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@000HH@Z
 void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psLeft, const SRect* psTop, const SRect* psRight,
     const SRect* psBottom, int iTexWidth, int iTexHeight)
 {
@@ -361,7 +374,8 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psLeft, const SRect* psTo
     }
 }
 
-// FUNCTION: 0x52da50 ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@00HH@Z
+// FUNCTION: AOA_2_8_0 0x52da50
+// ?SetFrameTex@CDxFVFBlock@@QAEXHPBUSRect@@00HH@Z
 void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psMiddle, const SRect* psLeft, const SRect* psRight,
     int iTexWidth, int iTexHeight)
 {
@@ -382,7 +396,8 @@ void CDxFVFBlock::SetFrameTex(int iBlock, const SRect* psMiddle, const SRect* ps
     }
 }
 
-// FUNCTION: 0x52db50 ?SetColor@CDxFVFBlock@@QAEXHPBUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x52db50
+// ?SetColor@CDxFVFBlock@@QAEXHPBUSWinColor@@@Z
 void CDxFVFBlock::SetColor(int iBlock, const SWinColor* psColor)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -393,7 +408,8 @@ void CDxFVFBlock::SetColor(int iBlock, const SWinColor* psColor)
     }
 }
 
-// FUNCTION: 0x52dbb0 ?SetColor@CDxFVFBlock@@QAEXHK@Z
+// FUNCTION: AOA_2_8_0 0x52dbb0
+// ?SetColor@CDxFVFBlock@@QAEXHK@Z
 void CDxFVFBlock::SetColor(int iBlock, unsigned long dwColor)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -403,7 +419,8 @@ void CDxFVFBlock::SetColor(int iBlock, unsigned long dwColor)
     }
 }
 
-// FUNCTION: 0x52dbf0 ?SetTex@CDxFVFBlock@@QAEXHPBUSRect@@HH@Z
+// FUNCTION: AOA_2_8_0 0x52dbf0
+// ?SetTex@CDxFVFBlock@@QAEXHPBUSRect@@HH@Z
 void CDxFVFBlock::SetTex(int iBlock, const SRect* psPart, int iTexWidth, int iTexHeight)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -413,7 +430,8 @@ void CDxFVFBlock::SetTex(int iBlock, const SRect* psPart, int iTexWidth, int iTe
     }
 }
 
-// FUNCTION: 0x52dc40 ?SetTex@CDxFVFBlock@@QAEXHPBM0@Z
+// FUNCTION: AOA_2_8_0 0x52dc40
+// ?SetTex@CDxFVFBlock@@QAEXHPBM0@Z
 void CDxFVFBlock::SetTex(int iBlock, const float* pfMin, const float* pfMax)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -424,7 +442,8 @@ void CDxFVFBlock::SetTex(int iBlock, const float* pfMin, const float* pfMax)
 }
 
 // Moves the block behind the ones that are shown.
-// FUNCTION: 0x52dc80 ?Hide@CDxFVFBlock@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x52dc80
+// ?Hide@CDxFVFBlock@@QAE_NH@Z
 bool CDxFVFBlock::Hide(int iBlock)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -451,7 +470,8 @@ bool CDxFVFBlock::Hide(int iBlock)
     return true;
 }
 
-// FUNCTION: 0x52ddb0 ?Show@CDxFVFBlock@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x52ddb0
+// ?Show@CDxFVFBlock@@QAE_NH@Z
 bool CDxFVFBlock::Show(int iBlock)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -479,7 +499,8 @@ bool CDxFVFBlock::Show(int iBlock)
     return true;
 }
 
-// FUNCTION: 0x52def0 ?HideAll@CDxFVFBlock@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x52def0
+// ?HideAll@CDxFVFBlock@@QAEXXZ
 void CDxFVFBlock::HideAll()
 {
     m_uIndices = 0;
@@ -489,7 +510,8 @@ void CDxFVFBlock::HideAll()
 }
 
 // Moves the block's indices behind the others, so that it is drawn last.
-// FUNCTION: 0x52df60 ?BringToFront@CDxFVFBlock@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x52df60
+// ?BringToFront@CDxFVFBlock@@QAEXH@Z
 void CDxFVFBlock::BringToFront(int iBlock)
 {
     SBlock* psBlock = m_cBlocks.GetAt(iBlock);
@@ -507,11 +529,13 @@ void CDxFVFBlock::BringToFront(int iBlock)
     psBlock->m_uFirstIndex = m_uIndices - psBlock->m_uIndices;
 }
 
-// FUNCTION: 0x52e0f0 ?Draw@CDxFVFBlock@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x52e0f0
+// ?Draw@CDxFVFBlock@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxFVFBlock::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_uIndices != 0)
         m_cVertices.DrawCount(piDevice, m_uVertices, m_uIndices, 0);
 }
 
-// FUNCTION: 0x52e120 ?AddNew@?$CIndexList@USBlock@CDxFVFBlock@@@@QAEPAUSBlock@CDxFVFBlock@@PAI_N@Z
+// TEMPLATE: AOA_2_8_0 0x52e120
+// ?AddNew@?$CIndexList@USBlock@CDxFVFBlock@@@@QAEPAUSBlock@CDxFVFBlock@@PAI_N@Z

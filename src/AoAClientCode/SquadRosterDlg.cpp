@@ -8,7 +8,7 @@
 #define DISPID_BUTTON_CLICK 1
 #define ROSTER_HANDLE_LEN   60
 
-// FUNCTION: 0x403d30
+// FUNCTION: AOA_2_8_0 0x403d30
 CSquadRosterDlg::CSquadRosterDlg(CWnd* pcParent)
     : CDialog(IDD_SQUAD_ROSTER, pcParent)
 {
@@ -18,14 +18,17 @@ void CSquadRosterDlg::DoDataExchange(CDataExchange* pDX)
 {
 }
 
-// FUNCTION: 0x403db0 ??_GCSquadRosterDlg@@UAEPAXI@Z
-// FUNCTION: 0x403dd0 ??1CSquadRosterDlg@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x403db0
+// ??_GCSquadRosterDlg@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x403dd0
+// ??1CSquadRosterDlg@@UAE@XZ
 
-// FUNCTION: 0x403e20 ?GetMessageMap@CSquadRosterDlg@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x403e20
+// ?GetMessageMap@CSquadRosterDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CSquadRosterDlg, CDialog)
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x403e30
+// FUNCTION: AOA_2_8_0 0x403e30
 void CSquadRosterDlg::ShowSquad(CString strSquad)
 {
     CVarArray<DWORD> cMembers(true);
@@ -74,7 +77,7 @@ void CSquadRosterDlg::ShowSquad(CString strSquad)
     }
 }
 
-// FUNCTION: 0x4041a0
+// FUNCTION: AOA_2_8_0 0x4041a0
 BOOL CSquadRosterDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
@@ -121,7 +124,8 @@ BOOL CSquadRosterDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x404770 ?GetEventSinkMap@CSquadRosterDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x404770
+// ?GetEventSinkMap@CSquadRosterDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CSquadRosterDlg, CDialog)
     ON_EVENT(CSquadRosterDlg, 0x552, DISPID_BUTTON_CLICK, OnExpel, VTS_NONE)
     ON_EVENT(CSquadRosterDlg, 0x556, DISPID_BUTTON_CLICK, OnMakeDeputy, VTS_NONE)
@@ -132,7 +136,7 @@ BEGIN_EVENTSINK_MAP(CSquadRosterDlg, CDialog)
     ON_EVENT(CSquadRosterDlg, 0x558, DISPID_BUTTON_CLICK, OnClick558, VTS_NONE)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x404780
+// FUNCTION: AOA_2_8_0 0x404780
 void CSquadRosterDlg::OnExpel()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -152,7 +156,7 @@ void CSquadRosterDlg::OnExpel()
     }
 }
 
-// FUNCTION: 0x404810
+// FUNCTION: AOA_2_8_0 0x404810
 void CSquadRosterDlg::OnMakeDeputy()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -172,7 +176,7 @@ void CSquadRosterDlg::OnMakeDeputy()
     }
 }
 
-// FUNCTION: 0x4048a0
+// FUNCTION: AOA_2_8_0 0x4048a0
 void CSquadRosterDlg::OnMakeExecutive()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -192,7 +196,7 @@ void CSquadRosterDlg::OnMakeExecutive()
     }
 }
 
-// FUNCTION: 0x404930
+// FUNCTION: AOA_2_8_0 0x404930
 void CSquadRosterDlg::OnMakeFlightLeader()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -212,7 +216,7 @@ void CSquadRosterDlg::OnMakeFlightLeader()
     }
 }
 
-// FUNCTION: 0x4049c0
+// FUNCTION: AOA_2_8_0 0x4049c0
 void CSquadRosterDlg::OnMakeMember()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -232,7 +236,7 @@ void CSquadRosterDlg::OnMakeMember()
     }
 }
 
-// FUNCTION: 0x404a50
+// FUNCTION: AOA_2_8_0 0x404a50
 void CSquadRosterDlg::OnSuspend()
 {
     CWnd* pList = GetDlgItem(IDC_ROSTER_LIST);
@@ -253,20 +257,20 @@ void CSquadRosterDlg::OnSuspend()
     }
 }
 
-// FUNCTION: 0x404af0
+// FUNCTION: AOA_2_8_0 0x404af0
 void CSquadRosterDlg::OnClick558()
 {
     m_iRank = RANK_SQUAD_LEADER;
 }
 
-// FUNCTION: 0x404b00
+// FUNCTION: AOA_2_8_0 0x404b00
 void CSquadRosterDlg::SetRank(int iRank)
 {
     // The original ignores the argument.
     m_iRank = RANK_SQUAD_LEADER;
 }
 
-// FUNCTION: 0x404b10
+// FUNCTION: AOA_2_8_0 0x404b10
 CStr CSquadRosterDlg::GetRankName(BYTE bRank)
 {
     switch (bRank)

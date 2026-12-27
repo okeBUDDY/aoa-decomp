@@ -86,6 +86,7 @@ public:
     CVarArray<DWORD>   m_cSkipIds;  // +0x28
 };
 
+// VTABLE: AOA_2_8_0 0x59ecbc
 class CGfxItemBase : public CLifeLinker, public CGfxNamed
 {
 public:
@@ -216,6 +217,7 @@ public:
 typedef char CGfxItemBaseSizeCheck[sizeof(CGfxItemBase) == 0x204 ? 1 : -1];
 
 // An item that is only a box (0x4f8a70-0x4f8c81). Placeholder name.
+// VTABLE: AOA_2_8_0 0x59ec94
 class CGfxBoxItem : public CGfxItemBase
 {
 public:

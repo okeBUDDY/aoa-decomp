@@ -12,9 +12,11 @@ long GetFileLength(FILE* pf);           // 0x56d650
 
 // The keywords of each kind of block; "~" ends a table.
 enum { EVENT_TIME = 0 };
+// GLOBAL: AOA_2_8_0 0x5dae18
 static char* s_apcEvents[] = { "TIME", "DAMAGE", "~" };
 
 enum { ACTION_EMIT, ACTION_GUESS, ACTION_ACQUIRE, ACTION_INTERCEPT };
+// GLOBAL: AOA_2_8_0 0x5dae24
 static char* s_apcActions[] = { "EMITTEXT", "GUESSTARGETPOSITION", "ACQUIREHOSTILE", "INTERCEPT", "~" };
 
 enum
@@ -23,6 +25,7 @@ enum
     PARAM_DODGE, PARAM_JINK, PARAM_PROXIMITY, PARAM_REACQUIRE, PARAM_MODE,
     PARAM_WAYPOINT_SPEED, PARAM_TARGET_SPEED, PARAM_RETURN_FIRE
 };
+// GLOBAL: AOA_2_8_0 0x5dae38
 static char* s_apcParams[] =
 {
     "MAXAQUIRERANGE", "ATTACKIFTHREATLEVELISLESSTHAN", "PREDICTORSITEDISTTOHIGHTHREAT",
@@ -37,13 +40,15 @@ enum
     ELEMENT_ORIENT, ELEMENT_TEAM, ELEMENT_ODBFILE, ELEMENT_RECORDNAME, ELEMENT_AIRECORD,
     ELEMENT_AIFILE, ELEMENT_NUMBER, ELEMENT_NAME
 };
+// GLOBAL: AOA_2_8_0 0x5dae6c
 static char* s_apcElement[] =
 {
     "STARTX", "STARTY", "STARTZ", "VELX", "VELY", "VELZ", "ORIENT", "TEAM", "ODBFILE",
     "RECORDNAME", "AIRECORD", "AIFILE", "NUMBER", "NAME", "~"
 };
 
-// FUNCTION: 0x4e1920 ??0CAIScriptHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1920
+// ??0CAIScriptHdlr@@QAE@XZ
 CAIScriptHdlr::CAIScriptHdlr()
 {
     m_pcFirstAI = NULL;
@@ -57,7 +62,8 @@ CAIScriptHdlr::CAIScriptHdlr()
         m_apsSubscribers[i] = NULL;
 }
 
-// FUNCTION: 0x4e1970 ??1CAIScriptHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1970
+// ??1CAIScriptHdlr@@QAE@XZ
 CAIScriptHdlr::~CAIScriptHdlr()
 {
     if (m_pcText)
@@ -83,7 +89,8 @@ CAIScriptHdlr::~CAIScriptHdlr()
     }
 }
 
-// FUNCTION: 0x4e1a30 ?Update@CAIScriptHdlr@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4e1a30
+// ?Update@CAIScriptHdlr@@QAEXH@Z
 void CAIScriptHdlr::Update(int iArg)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
@@ -91,7 +98,8 @@ void CAIScriptHdlr::Update(int iArg)
     DeleteRemoved();
 }
 
-// FUNCTION: 0x4e1a60 ?DeleteRemoved@CAIScriptHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e1a60
+// ?DeleteRemoved@CAIScriptHdlr@@QAEXXZ
 void CAIScriptHdlr::DeleteRemoved()
 {
     bool bDeleted;
@@ -126,7 +134,8 @@ void CAIScriptHdlr::DeleteRemoved()
     } while (bDeleted);
 }
 
-// FUNCTION: 0x4e1ab0 ?FindAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1ab0
+// ?FindAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@@Z
 CObjectAI* CAIScriptHdlr::FindAI(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
@@ -137,7 +146,8 @@ CObjectAI* CAIScriptHdlr::FindAI(CGameShip* pcShip)
     return NULL;
 }
 
-// FUNCTION: 0x4e1ad0 ?FindParams@CAIScriptHdlr@@QAEPAUSAIParams@@PAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1ad0
+// ?FindParams@CAIScriptHdlr@@QAEPAUSAIParams@@PAVCGameShip@@@Z
 SAIParams* CAIScriptHdlr::FindParams(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
@@ -148,7 +158,8 @@ SAIParams* CAIScriptHdlr::FindParams(CGameShip* pcShip)
     return NULL;
 }
 
-// FUNCTION: 0x4e1b00 ?RemoveObject@CAIScriptHdlr@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1b00
+// ?RemoveObject@CAIScriptHdlr@@QAEXPAVCGameShip@@@Z
 void CAIScriptHdlr::RemoveObject(CGameShip* pcShip)
 {
     for (CObjectAI* pcAI = m_pcFirstAI; pcAI; pcAI = pcAI->m_pcNext)
@@ -172,7 +183,8 @@ void CAIScriptHdlr::RemoveObject(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4e1bc0 ?ObjectToAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@PAVCShipSystem@@PAV2@PBD3@Z
+// FUNCTION: AOA_2_8_0 0x4e1bc0
+// ?ObjectToAI@CAIScriptHdlr@@QAEPAVCObjectAI@@PAVCGameShip@@PAVCShipSystem@@PAV2@PBD3@Z
 CObjectAI* CAIScriptHdlr::ObjectToAI(CGameShip* pcShip, CShipSystem* pcSystem, CObjectAI* pcAI,
                                      const char* pcScript, const char* pcDatabase)
 {
@@ -250,7 +262,8 @@ inline int CAIScriptHdlr::ParseTerrain()
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e1d40 ?NewAIScript@CAIScriptHdlr@@QAEPAVCAIScript@@PBD0PAUSAIParams@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1d40
+// ?NewAIScript@CAIScriptHdlr@@QAEPAVCAIScript@@PBD0PAUSAIParams@@@Z
 CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript, const char* pcDatabase, SAIParams* psParams)
 {
     if (m_pcText)
@@ -335,7 +348,8 @@ CAIScript* CAIScriptHdlr::NewAIScript(const char* pcScript, const char* pcDataba
 
 }
 
-// FUNCTION: 0x4e21b0 ?ProcessEvent@CAIScriptHdlr@@QAEXPAUSAlliesTick@@@Z
+// FUNCTION: AOA_2_8_0 0x4e21b0
+// ?ProcessEvent@CAIScriptHdlr@@QAEXPAUSAlliesTick@@@Z
 void CAIScriptHdlr::ProcessEvent(SAlliesTick* psEvent)
 {
     if (!psEvent)
@@ -355,7 +369,8 @@ void CAIScriptHdlr::ProcessEvent(SAlliesTick* psEvent)
         DeleteDone(psEvent->m_dwUnk00);
 }
 
-// FUNCTION: 0x4e2260 ?Subscribe@CAIScriptHdlr@@QAEXPAVCObjectAI@@H@Z
+// FUNCTION: AOA_2_8_0 0x4e2260
+// ?Subscribe@CAIScriptHdlr@@QAEXPAVCObjectAI@@H@Z
 void CAIScriptHdlr::Subscribe(CObjectAI* pcAI, int iType)
 {
     for (SEventSubscriber* psSub = m_apsSubscribers[iType]; psSub; psSub = psSub->m_psNext)
@@ -369,7 +384,8 @@ void CAIScriptHdlr::Subscribe(CObjectAI* pcAI, int iType)
     m_apsSubscribers[iType] = psNew;
 }
 
-// FUNCTION: 0x4e22d0 ?NextWord@CAIScriptHdlr@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4e22d0
+// ?NextWord@CAIScriptHdlr@@QAEHXZ
 int CAIScriptHdlr::NextWord()
 {
     m_szWord[0] = '\0';
@@ -402,7 +418,8 @@ int CAIScriptHdlr::NextWord()
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e2420 ?ParseTimeEvent@CAIScriptHdlr@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4e2420
+// ?ParseTimeEvent@CAIScriptHdlr@@QAEHXZ
 int CAIScriptHdlr::ParseTimeEvent()
 {
     bool bMission;
@@ -442,7 +459,8 @@ int CAIScriptHdlr::ParseTimeEvent()
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e2590 ?ParseActions@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e2590
+// ?ParseActions@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseActions(CTimeEvent* pcEvent)
 {
     int iError;
@@ -482,7 +500,8 @@ int CAIScriptHdlr::ParseActions(CTimeEvent* pcEvent)
     }
 }
 
-// FUNCTION: 0x4e2750 ?ParseParams@CAIScriptHdlr@@QAEHPAUSAIParams@@@Z
+// FUNCTION: AOA_2_8_0 0x4e2750
+// ?ParseParams@CAIScriptHdlr@@QAEHPAUSAIParams@@@Z
 int CAIScriptHdlr::ParseParams(SAIParams* psParams)
 {
     int iError = SCRIPT_OK;
@@ -585,7 +604,8 @@ int CAIScriptHdlr::ParseParams(SAIParams* psParams)
     return m_iError;
 }
 
-// FUNCTION: 0x4e2ae0 ?ParseElement@CAIScriptHdlr@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4e2ae0
+// ?ParseElement@CAIScriptHdlr@@QAEHXZ
 int CAIScriptHdlr::ParseElement()
 {
     int iError;
@@ -702,7 +722,8 @@ int CAIScriptHdlr::ParseElement()
     }
 }
 
-// FUNCTION: 0x4e30f0 ?ParseWaypoint@CAIScriptHdlr@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4e30f0
+// ?ParseWaypoint@CAIScriptHdlr@@QAEHXZ
 int CAIScriptHdlr::ParseWaypoint()
 {
     int iError;
@@ -734,7 +755,8 @@ int CAIScriptHdlr::ParseWaypoint()
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e3320 ?ParseEmitAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3320
+// ?ParseEmitAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent)
 {
     int iError;
@@ -798,7 +820,8 @@ int CAIScriptHdlr::ParseEmitAction(CTimeEvent* pcEvent)
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e35c0 ?ParseGuessTargetPositionAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e35c0
+// ?ParseGuessTargetPositionAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent)
 {
     int iError;
@@ -835,7 +858,8 @@ int CAIScriptHdlr::ParseGuessTargetPositionAction(CTimeEvent* pcEvent)
     return SCRIPT_OK;
 }
 
-// FUNCTION: 0x4e3720 ?ParseAcquireHostileAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3720
+// ?ParseAcquireHostileAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseAcquireHostileAction(CTimeEvent* pcEvent)
 {
     int iError;
@@ -866,12 +890,14 @@ inline void SetPoint(CActionIntercept* pcAction, SScriptWaypoint* psWaypoint, co
     else
     {
         SAIWaypoint sWaypoint;
-        sWaypoint.m_cName = cName;
+        sWaypoint.m_cName.Set(cName);
         pcAction->SetWaypoint(sWaypoint);
     }
 }
-// FUNCTION: 0x4e3ae0 ??4SAIWaypoint@@QAEAAU0@ABU0@@Z
-// FUNCTION: 0x4e3870 ?ParseInterceptAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3ae0
+// ??4SAIWaypoint@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x4e3870
+// ?ParseInterceptAction@CAIScriptHdlr@@QAEHPAVCTimeEvent@@@Z
 int CAIScriptHdlr::ParseInterceptAction(CTimeEvent* pcEvent)
 {
     int iError;

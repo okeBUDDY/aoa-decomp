@@ -6,7 +6,8 @@
 #include <d3d.h>
 #include "DxQuad.hpp"
 
-// FUNCTION: 0x53ce70 ??0CDxQuad@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53ce70
+// ??0CDxQuad@@QAE@XZ
 CDxQuad::CDxQuad() : m_cPlace(true)
 {
     m_uId = 0;
@@ -36,22 +37,26 @@ CDxQuad::CDxQuad() : m_cPlace(true)
     m_sColor.Set(0xff, 0xff, 0xff, 0xff);
 }
 
-// FUNCTION: 0x53cf70 ??_GCDxQuad@@UAEPAXI@Z
-// FUNCTION: 0x53cf90 ??1CDxQuad@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x53cf70
+// ??_GCDxQuad@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x53cf90
+// ??1CDxQuad@@UAE@XZ
 CDxQuad::~CDxQuad()
 {
     if (m_uBlock && g_pcGfx)
         g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
 }
 
-// FUNCTION: 0x53d010 ?SetAxes@CDxQuad@@QAEXABVCVector@@0@Z
+// FUNCTION: AOA_2_8_0 0x53d010
+// ?SetAxes@CDxQuad@@QAEXABVCVector@@0@Z
 void CDxQuad::SetAxes(const CVector& rvRight, const CVector& rvUp)
 {
     m_vRight = rvRight;
     m_vUp = rvUp;
 }
 
-// FUNCTION: 0x53d050 ?SetUV@CDxQuad@@QAEXABUSFVFUV@@0@Z
+// FUNCTION: AOA_2_8_0 0x53d050
+// ?SetUV@CDxQuad@@QAEXABUSFVFUV@@0@Z
 void CDxQuad::SetUV(const SFVFUV& rsMin, const SFVFUV& rsMax)
 {
     m_sMinUV = rsMin;
@@ -122,7 +127,8 @@ static inline void NormalizeDir(CVector& rvAxis)
     rvAxis.z /= fLen;
 }
 
-// FUNCTION: 0x53d0c0 ?Update@CDxQuad@@QAE_NPAUSView@CDx7Api@@PAVCFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x53d0c0
+// ?Update@CDxQuad@@QAE_NPAUSView@CDx7Api@@PAVCFrame@@@Z
 bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     CVector vPos = m_vPos;
@@ -205,8 +211,10 @@ bool CDxQuad::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     return true;
 }
 
-// FUNCTION: 0x53d690 ?TurnAxis@CQuadFrame@@QAEXPAU_D3DVECTOR@@@Z
-// FUNCTION: 0x53d6e0 ?Fill@CDxQuad@@UAE_NPAVCGfxList@@GGGPAG1@Z
+// FUNCTION: AOA_2_8_0 0x53d690
+// ?TurnAxis@CQuadFrame@@QAEXPAU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x53d6e0
+// ?Fill@CDxQuad@@UAE_NPAVCGfxList@@GGGPAG1@Z
 bool CDxQuad::Fill(CGfxList* pcList, WORD wFirstVertex, WORD wFirstIndex, WORD wBase,
                    WORD* pwVertices, WORD* pwIndices)
 {

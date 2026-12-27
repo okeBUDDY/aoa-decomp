@@ -28,7 +28,8 @@ extern CAoAScene* g_pcScene;                                             // 0x5e
 
 D3DMATRIX IdentityMatrix();                                             // 0x518260
 
-// FUNCTION: 0x477de0 ??0COptionsMsgWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x477de0
+// ??0COptionsMsgWin@@QAE@XZ
 COptionsMsgWin::COptionsMsgWin()
     : CGfxWin(NULL)
 {
@@ -42,7 +43,8 @@ COptionsMsgWin::COptionsMsgWin()
     m_cFrame.SetColor(8, 8, 0x94181b26);
 }
 
-// FUNCTION: 0x477f70 ?OnWinScreenMoved@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x477f70
+// ?OnWinScreenMoved@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void COptionsMsgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     m_cFrame.SetFramePosition(0, (RECT*)psScreen, 4.0f, 0, 1.0f);
@@ -54,7 +56,8 @@ void COptionsMsgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
     m_cFrame.SetFramePosition(8, (RECT*)&sInner, 3.0f, 0, 1.0f);
 }
 
-// FUNCTION: 0x477fe0 ?OnWinSized@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x477fe0
+// ?OnWinSized@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     m_cFrame.SetFramePosition(0, (RECT*)psScreen, 4.0f, 0, 1.0f);
@@ -67,9 +70,12 @@ void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen
 }
 
 // Compiled from the headers in this file.
-// FUNCTION: 0x477eb0 ??_GCOptionsMsgWin@@UAEPAXI@Z
-// FUNCTION: 0x477ed0 ??1COptionsMsgWin@@UAE@XZ
-// FUNCTION: 0x478050 ??1COptionsItem@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x477eb0
+// ??_GCOptionsMsgWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x477ed0
+// ??1COptionsMsgWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x478050
+// ??1COptionsItem@@QAE@XZ
 COptionsItem::~COptionsItem()
 {
     DeleteWin();
@@ -83,7 +89,8 @@ void COptionsMsgWin::CreateText(CDxTextMgr* pcTextMgr, int iLayer)
     Attach(this);
 }
 
-// FUNCTION: 0x4780d0 ?CreateWin@COptionsItem@@QAEXHKPAVCOptionsDisplay@@@Z
+// FUNCTION: AOA_2_8_0 0x4780d0
+// ?CreateWin@COptionsItem@@QAEXHKPAVCOptionsDisplay@@@Z
 void COptionsItem::CreateWin(int iKind, DWORD dwTag, COptionsDisplay* pcParent)
 {
     DeleteWin();
@@ -112,7 +119,8 @@ void COptionsItem::CreateWin(int iKind, DWORD dwTag, COptionsDisplay* pcParent)
     }
 }
 
-// FUNCTION: 0x478240 ??0COptionsDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x478240
+// ??0COptionsDisplay@@QAE@XZ
 COptionsDisplay::COptionsDisplay()
     : CGfxWin(NULL), m_cTexts(true)
 {
@@ -138,14 +146,16 @@ COptionsDisplay::COptionsDisplay()
     m_cCtrlWin.Show(false);
 }
 
-// FUNCTION: 0x478710 ?Read@COptionsDisplay@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x478710
+// ?Read@COptionsDisplay@@UAE_NPAVCDataStream@@_N@Z
 bool COptionsDisplay::Read(CDataStream* pcStream, bool bSize)
 {
     CGfxWin::Read(pcStream, false);
     return false;
 }
 
-// FUNCTION: 0x478730 ?OnKey@COptionsDisplay@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x478730
+// ?OnKey@COptionsDisplay@@UAE_NPAVCKeyMgr@@@Z
 bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr)
 {
     if (!m_bVisible)
@@ -194,7 +204,8 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
     pvVec->z = fZ;
 }
 
-// FUNCTION: 0x4788c0 ?Project@COptionsDisplay@@QAEXPBVCVector@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4788c0
+// ?Project@COptionsDisplay@@QAEXPBVCVector@@PAUSRect@@@Z
 void COptionsDisplay::Project(const CVector* pvBox, SRect* psRect)
 {
     if (!m_pc3D || !psRect)
@@ -248,7 +259,8 @@ CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
     return NULL;
 }
 
-// FUNCTION: 0x478ad0 ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x478ad0
+// ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
 void COptionsDisplay::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -359,25 +371,29 @@ void COptionsDisplay::Setup(CDx3DSurface* pc3D)
     m_cCtrlWin.Show(false);
 }
 
-// FUNCTION: 0x479530 ?SelectFighter@COptionsDisplay@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x479530
+// ?SelectFighter@COptionsDisplay@@QAEXPBDH@Z
 void COptionsDisplay::SelectFighter(const char* pcName, int iArg)
 {
     m_cFighterWin.SelectFighter(pcName, iArg);
 }
 
-// FUNCTION: 0x479550 ?ShowMessage@COptionsDisplay@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x479550
+// ?ShowMessage@COptionsDisplay@@QAEXPBD@Z
 void COptionsDisplay::ShowMessage(const char* pcText)
 {
     SetMessage(pcText);
 }
 
-// FUNCTION: 0x4795a0 ?ShowControls@COptionsDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4795a0
+// ?ShowControls@COptionsDisplay@@QAEXXZ
 void COptionsDisplay::ShowControls()
 {
     OpenControls();
 }
 
-// FUNCTION: 0x4795d0 ?Update@COptionsDisplay@@QAEXPAK@Z
+// FUNCTION: AOA_2_8_0 0x4795d0
+// ?Update@COptionsDisplay@@QAEXPAK@Z
 void COptionsDisplay::Update(DWORD* pdwNow)
 {
     if (!m_bVisible)
@@ -390,7 +406,8 @@ void COptionsDisplay::Update(DWORD* pdwNow)
     m_dwNow = *pdwNow;
 }
 
-// FUNCTION: 0x479630 ?OnWinShown@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x479630
+// ?OnWinShown@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
 void COptionsDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId())
@@ -418,7 +435,8 @@ void COptionsDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x479720 ?OnPress@COptionsDisplay@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x479720
+// ?OnPress@COptionsDisplay@@UAEXPAVCWinBtn@@_N1@Z
 void COptionsDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     DWORD dwTag = pcBtn->GetTag();
@@ -468,7 +486,8 @@ void COptionsDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x4799e0 ?OnWinHover@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4799e0
+// ?OnWinHover@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
 void COptionsDisplay::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     if ((pcRef->m_dwTag & OPTIONSTAG_KIND) != OPTIONSTAG_BUTTON)
@@ -494,7 +513,8 @@ void COptionsDisplay::OnWinHover(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x479b10 ?OnWinScreenMoved@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x479b10
+// ?OnWinScreenMoved@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void COptionsDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     g_cLog.Printf("OD sp 1 ");
@@ -508,7 +528,8 @@ void COptionsDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         FindItem(dwTag);
 }
 
-// FUNCTION: 0x479b90 ?OnWinSized@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x479b90
+// ?OnWinSized@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void COptionsDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     DWORD dwTag = pcRef->m_dwTag;
@@ -521,7 +542,8 @@ void COptionsDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScree
         FindItem(dwTag);
 }
 
-// FUNCTION: 0x479c10 ?Render@COptionsDisplay@@QAEXPAUIDirect3DDevice7@@H@Z
+// FUNCTION: AOA_2_8_0 0x479c10
+// ?Render@COptionsDisplay@@QAEXPAUIDirect3DDevice7@@H@Z
 void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
 {
     if (!m_bVisible || m_iState == 3)
@@ -581,12 +603,23 @@ void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
     pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
 }
 
-// FUNCTION: 0x4784d0 ??1COptionsDisplay@@UAE@XZ
-// FUNCTION: 0x4784b0 ??_GCOptionsDisplay@@UAEPAXI@Z
-// FUNCTION: 0x466600 ??1CFighterView@@QAE@XZ
-// FUNCTION: 0x469ab0 ??1?$CVarArray@VCDxMesh@@@@QAE@XZ
-// FUNCTION: 0x47a040 ?GetNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@I@Z
-// FUNCTION: 0x47a0a0 ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
-// FUNCTION: 0x47a240 ??_G?$CLinkIDNode@VCOptionsItem@@I@@UAEPAXI@Z
-// FUNCTION: 0x47a370 ?FindNode@COptionsDisplay@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@KPBD@Z
-// FUNCTION: 0x456650 ?Remove@?$CVarArray@USChaseMove@@@@QAEXJJ@Z
+// FUNCTION: AOA_2_8_0 0x4784d0
+// ??1COptionsDisplay@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4784b0
+// ??_GCOptionsDisplay@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x466600
+// ??1CFighterView@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x469ab0
+// ??1?$CVarArray@VCDxMesh@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x47a040
+// ?GetNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@I@Z
+// TEMPLATE: AOA_2_8_0 0x47a0a0
+// ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x47a240
+// ??_G?$CLinkIDNode@VCOptionsItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595c48
+// class CLinkIDNode<COptionsItem, unsigned int>
+// FUNCTION: AOA_2_8_0 0x47a370
+// ?FindNode@COptionsDisplay@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@KPBD@Z
+// TEMPLATE: AOA_2_8_0 0x456650
+// ?Remove@?$CVarArray@USChaseMove@@@@QAEXJJ@Z

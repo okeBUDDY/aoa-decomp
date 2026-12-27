@@ -25,19 +25,22 @@ extern CTimer* g_pcTime;           // 0x5e350c
 extern CRandom* g_pcRandom;         // 0x5e34ec
 
 
-// FUNCTION: 0x4b5b60 ??0CCollisions@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4b5b60
+// ??0CCollisions@@QAE@XZ
 CCollisions::CCollisions()
 {
     m_lFlagTime = 0;
 }
 
-// FUNCTION: 0x4b5b80 ??1CCollisions@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4b5b80
+// ??1CCollisions@@QAE@XZ
 CCollisions::~CCollisions()
 {
     Reset();
 }
 
-// FUNCTION: 0x4b5dc0 ?OnObjectCreated@CCollisions@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4b5dc0
+// ?OnObjectCreated@CCollisions@@QAEXPAVCGameShip@@@Z
 void CCollisions::OnObjectCreated(CGameShip* pcObject)
 {
     if (m_lFlagTime == 0)
@@ -55,7 +58,8 @@ void CCollisions::OnObjectCreated(CGameShip* pcObject)
     pcNode->SetNodeID(pcShip->GetNetId());
 }
 
-// FUNCTION: 0x4b6030 ?OnObjectGone@CCollisions@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4b6030
+// ?OnObjectGone@CCollisions@@QAEXPAVCGameShip@@@Z
 void CCollisions::OnObjectGone(CGameShip* pcShip)
 {
     CPtrDNode<SCollisionObj>* pcNode = Find(m_cObjects, pcShip);
@@ -82,7 +86,8 @@ static inline void MoveBack(CVector& rvPos, const CVector& rvWay)
     rvPos.z -= rvWay.z;
 }
 
-// FUNCTION: 0x4b6080 ?Update@CCollisions@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4b6080
+// ?Update@CCollisions@@QAEXXZ
 void CCollisions::Update()
 {
     if (m_cObjects.GetCount() == 0)
@@ -204,7 +209,8 @@ static inline float NormalizeVec(CVector& rvVec)
     return fLen;
 }
 
-// FUNCTION: 0x4b6610 ?UpdateMissiles@CCollisions@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4b6610
+// ?UpdateMissiles@CCollisions@@QAEXXZ
 void CCollisions::UpdateMissiles()
 {
     if (g_pcWorld->IsUnkddb00())
@@ -383,10 +389,13 @@ inline float Ramp(float fX, float fMaxX, float fMin, float fMax)
     return fPart / fMaxX + fMin;
 }
 
-static CGameShip* s_pcLastShield = NULL;   // 0x5e3d9c the last shield that was hit
-static DWORD s_dwLastShieldTime = 0;    // 0x5e3da0
+// GLOBAL: AOA_2_8_0 0x5e3d9c
+static CGameShip* s_pcLastShield = NULL;   // the last shield that was hit
+// GLOBAL: AOA_2_8_0 0x5e3da0
+static DWORD s_dwLastShieldTime = 0;
 
-// FUNCTION: 0x4b6de0 ?Track@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x4b6de0
+// ?Track@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::Track(CGameShip* pcShip, CGameShip* pcSelf, const CVector* pvVelocity)
 {
     SShipState* psState = &pcSelf->m_sState;
@@ -405,7 +414,8 @@ void CCollisions::Track(CGameShip* pcShip, CGameShip* pcSelf, const CVector* pvV
     psState->SetVelocity(vVelocity.x, vVelocity.y, vVelocity.z);
 }
 
-// FUNCTION: 0x4b6f50 ?Notify@CCollisions@@QAEXPAVCGameShip@@0M@Z
+// FUNCTION: AOA_2_8_0 0x4b6f50
+// ?Notify@CCollisions@@QAEXPAVCGameShip@@0M@Z
 void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
 {
     if (pcObj->m_bUnk1ec)
@@ -427,7 +437,8 @@ void CCollisions::Notify(CGameShip* pcObj, CGameShip* pcOther, float fHit)
 static inline float GetSpeedSq(const CVector& rvVel) { return rvVel.GetLengthSq(); }
 static inline float GetSpeed(const CVector& rvVel) { return sqrtf(GetSpeedSq(rvVel)); }
 
-// FUNCTION: 0x4b7280 ?DoCollisionReflections@CCollisions@@QAEXPAVCGameShip@@0PAUSGfxTouch@@@Z
+// FUNCTION: AOA_2_8_0 0x4b7280
+// ?DoCollisionReflections@CCollisions@@QAEXPAVCGameShip@@0PAUSGfxTouch@@@Z
 void CCollisions::DoCollisionReflections(CGameShip* pcObjS, CGameShip* pcObjT, SGfxTouch* psTouch)
 {
     SShipState* psStateS = &pcObjS->m_sState;
@@ -531,7 +542,8 @@ static inline CVector Subtract(const CVector& rvA, const CVector& rvB)
     return CVector((float)(rvA.x - rvB.x), rvA.y - rvB.y, rvA.z - rvB.z);
 }
 
-// FUNCTION: 0x4b79a0 ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x4b79a0
+// ?DoShieldReflection@CCollisions@@QAEXPAVCGameShip@@0PBVCVector@@@Z
 void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const CVector* pvNormal)
 {
     SShipState* psStateS = &pcObjS->m_sState;
@@ -588,7 +600,8 @@ void CCollisions::DoShieldReflection(CGameShip* pcObjS, CGameShip* pcObjT, const
     Notify(pcObjS, pcObjT, 0.05f);
 }
 
-// FUNCTION: 0x4b7f30 ?CollideWithPowerup@CCollisions@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x4b7f30
+// ?CollideWithPowerup@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
 {
     int iMissiles = 0;
@@ -701,7 +714,8 @@ void CCollisions::CollideWithPowerup(CGameShip* pcObj, CGameShip* pcPowerup)
     pcPowerup->m_sState.m_dwUnk104 = g_pcTime->GetNow() + 750;
 }
 
-// FUNCTION: 0x4b8230 ?CollideWithWarp@CCollisions@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x4b8230
+// ?CollideWithWarp@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp)
 {
     if (!pcObj)
@@ -725,7 +739,8 @@ void CCollisions::CollideWithWarp(CGameShip* pcObj, CGameShip* pcWarp)
     g_pcComm->SendEmitSound(0, g_pcWorld->GetSelf()->GetNetId(), 0x29);
 }
 
-// FUNCTION: 0x4b8310 ?CollideWithFlag@CCollisions@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x4b8310
+// ?CollideWithFlag@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag)
 {
     if (!pcObj)
@@ -888,7 +903,8 @@ void CCollisions::CollideWithFlag(CGameShip* pcObj, CGameShip* pcFlag)
         g_pcComm->SendHitFlag(0, pcFlag->GetNetId(), true, g_pcWorld->GetSelf()->GetNetId());
 }
 
-// FUNCTION: 0x4b8b90 ?CollideWithCaptureFlag@CCollisions@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x4b8b90
+// ?CollideWithCaptureFlag@CCollisions@@QAEXPAVCGameShip@@0@Z
 void CCollisions::CollideWithCaptureFlag(CGameShip* pcObj, CGameShip* pcFlag)
 {
     if (!pcObj)
@@ -915,5 +931,9 @@ void CCollisions::CollideWithCaptureFlag(CGameShip* pcObj, CGameShip* pcFlag)
     }
 }
 
-// FUNCTION: 0x4b8c90 ??0?$CPtrDNode@USCollisionObj@@@@QAE@PAV?$CPtrDataList@USCollisionObj@@@@PAUSCollisionObj@@PBK@Z
-// FUNCTION: 0x4b8d40 ??_G?$CPtrDNode@USCollisionObj@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4b8c90
+// ??0?$CPtrDNode@USCollisionObj@@@@QAE@PAV?$CPtrDataList@USCollisionObj@@@@PAUSCollisionObj@@PBK@Z
+// SYNTHETIC: AOA_2_8_0 0x4b8d40
+// ??_G?$CPtrDNode@USCollisionObj@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ddc8
+// class CPtrDNode<SCollisionObj>

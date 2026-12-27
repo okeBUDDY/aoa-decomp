@@ -5,12 +5,14 @@
 #include "LogFile.hpp"
 #include "ClientComm.h"
 
-static char* s_apcDataFiles[] =         // 0x5cf6e8
+// GLOBAL: AOA_2_8_0 0x5cf6e8
+static char* s_apcDataFiles[] =
 {
     "cursors.aoa", "data.aoa", "hud.aoa", "sounds.aoa", "terrain.aoa", "scripts.aoa", "~"
 };
 
-// FUNCTION: 0x4959e0 ??0CClientCommF8c@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4959e0
+// ??0CClientCommF8c@@QAE@XZ
 CClientCommF8c::CClientCommF8c()
 {
     for (m_iCount = 0; s_apcDataFiles[m_iCount][0] != '~'; m_iCount++)
@@ -20,7 +22,8 @@ CClientCommF8c::CClientCommF8c()
     SetNames(s_apcDataFiles, m_iCount);
 }
 
-// FUNCTION: 0x495a20 ??1CClientCommF8c@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x495a20
+// ??1CClientCommF8c@@QAE@XZ
 CClientCommF8c::~CClientCommF8c()
 {
     FreeNames();
@@ -36,7 +39,8 @@ CClientCommF8c::~CClientCommF8c()
     }
 }
 
-// FUNCTION: 0x495aa0 ?SetNames@CClientCommF8c@@QAEXPAPADH@Z
+// FUNCTION: AOA_2_8_0 0x495aa0
+// ?SetNames@CClientCommF8c@@QAEXPAPADH@Z
 void CClientCommF8c::SetNames(char** ppcNames, int iCount)
 {
     FreeNames();
@@ -52,7 +56,8 @@ void CClientCommF8c::SetNames(char** ppcNames, int iCount)
     }
 }
 
-// FUNCTION: 0x495b80 ?AddName@CClientCommF8c@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x495b80
+// ?AddName@CClientCommF8c@@QAEXPBD0@Z
 void CClientCommF8c::AddName(const char* pcEntry, const char* pcFile)
 {
     SNameEntry* psNew = new SNameEntry;

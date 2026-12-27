@@ -4,7 +4,8 @@
 #include "LogFile.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x4b8fb0 ??0CGameRuleHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4b8fb0
+// ??0CGameRuleHdlr@@QAE@XZ
 CGameRuleHdlr::CGameRuleHdlr()
 {
     m_pcTeams = NULL;
@@ -15,7 +16,8 @@ CGameRuleHdlr::CGameRuleHdlr()
     m_bActive = false;
 }
 
-// FUNCTION: 0x4b8fd0 ?RemoveAll@CGameRuleHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4b8fd0
+// ?RemoveAll@CGameRuleHdlr@@QAEXXZ
 void CGameRuleHdlr::RemoveAll()
 {
     for (STeam* pcTeam = m_pcTeams; pcTeam; pcTeam = pcTeam->m_pcNext)
@@ -48,7 +50,8 @@ void CGameRuleHdlr::AddTeam(CTeam* pcTeam)
     g_cLog.Printf("CGameRuleHdlr::AddTeam [%s]", pcTeam->m_szName);
 }
 
-// FUNCTION: 0x4b9030 ?AddToTeam@CGameRuleHdlr@@QAEXPAVCTeam@@PAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4b9030
+// ?AddToTeam@CGameRuleHdlr@@QAEXPAVCTeam@@PAVCGameShip@@@Z
 // The team is made when it is missing.
 void CGameRuleHdlr::AddToTeam(CTeam* pcTeam, CGameShip* pcShip)
 {
@@ -81,7 +84,8 @@ void CGameRuleHdlr::AddToTeam(CTeam* pcTeam, CGameShip* pcShip)
     AddToTeam(pcTeam, pcShip);
 }
 
-// FUNCTION: 0x4b9140 ?Remove@CGameRuleHdlr@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4b9140
+// ?Remove@CGameRuleHdlr@@QAEXPAVCGameShip@@@Z
 // Takes the ship out of every team, and the first team left without players.
 void CGameRuleHdlr::Remove(CGameShip* pcShip)
 {
@@ -115,7 +119,8 @@ void CGameRuleHdlr::Remove(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4b91d0 ?HasTeam@CGameRuleHdlr@@QAE_NPAVCTeam@@@Z
+// FUNCTION: AOA_2_8_0 0x4b91d0
+// ?HasTeam@CGameRuleHdlr@@QAE_NPAVCTeam@@@Z
 bool CGameRuleHdlr::HasTeam(CTeam* pcTeam)
 {
     for (STeam* pc = m_pcTeams; pc; pc = pc->m_pcNext)

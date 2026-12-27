@@ -45,7 +45,8 @@ public:
 
 typedef CLinkIDNode<CSystemFilter, unsigned int> CSystemFilterNode;
 
-// The filters of a window (vtable 0x59df10).
+// The filters of a window.
+// VTABLE: AOA_2_8_0 0x59df10
 class CSystemFilters
 {
 public:
@@ -66,6 +67,8 @@ public:
 };
 
 // Vtables 0x59df14 and 0x59df18.
+// VTABLE: AOA_2_8_0 0x59df14 CSystemFilters
+// VTABLE: AOA_2_8_0 0x59df18 CLifeLinker
 class CTargetWindow : public CSystemFilters, public CLifeLinker
 {
 public:

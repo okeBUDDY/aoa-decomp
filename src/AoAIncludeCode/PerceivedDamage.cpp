@@ -5,7 +5,8 @@
 #include "LogFile.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x495c00 ?Clear@CHitLog@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x495c00
+// ?Clear@CHitLog@@QAEXXZ
 void CHitLog::Clear()
 {
     m_dwCount = 0;
@@ -13,7 +14,8 @@ void CHitLog::Clear()
         m_adwNetIds[i] = 0;
 }
 
-// FUNCTION: 0x495c20 ?Add@CHitLog@@QAEXKD@Z
+// FUNCTION: AOA_2_8_0 0x495c20
+// ?Add@CHitLog@@QAEXKD@Z
 void CHitLog::Add(DWORD dwNetId, char cGun)
 {
     for (DWORD i = 0; i < m_dwCount; i++)

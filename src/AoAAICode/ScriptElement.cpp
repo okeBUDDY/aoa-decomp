@@ -4,7 +4,8 @@
 #include "WinTypes.hpp"
 #include "AIScript.hpp"
 
-// FUNCTION: 0x4e3b20 ??0SScriptElement@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e3b20
+// ??0SScriptElement@@QAE@XZ
 SScriptElement::SScriptElement()
 {
     m_psNext = NULL;

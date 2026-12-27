@@ -22,7 +22,8 @@ extern int g_iMissileLock;                                      // 0x6077cc how 
 #define TGTWIN_MAGIC    0x7873001d
 #define TGTWIN_VERSION  0x10001
 
-// FUNCTION: 0x41a2f0 ??0CAoATgtWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x41a2f0
+// ??0CAoATgtWin@@QAE@XZ
 CAoATgtWin::CAoATgtWin()
 {
     m_pcTarget = NULL;
@@ -94,13 +95,16 @@ CAoATgtWin::CAoATgtWin()
     m_cLockSlider.Hide();
 }
 
-// FUNCTION: 0x41a930 ??_GCAoATgtWin@@UAEPAXI@Z
-// FUNCTION: 0x41a950 ??1CAoATgtWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x41a930
+// ??_GCAoATgtWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x41a950
+// ??1CAoATgtWin@@UAE@XZ
 CAoATgtWin::~CAoATgtWin()
 {
 }
 
-// FUNCTION: 0x41ab20 ?Enable@CAoATgtWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x41ab20
+// ?Enable@CAoATgtWin@@QAEX_N@Z
 void CAoATgtWin::Enable(bool bOn)
 {
     if (m_bView != bOn)
@@ -111,7 +115,8 @@ void CAoATgtWin::Enable(bool bOn)
     }
 }
 
-// FUNCTION: 0x41ab50 ?Write@CAoATgtWin@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x41ab50
+// ?Write@CAoATgtWin@@UAEXAAVCDataStream@@@Z
 void CAoATgtWin::Write(CDataStream& rcStream)
 {
     CGfxWinBase::Write(rcStream);
@@ -120,7 +125,8 @@ void CAoATgtWin::Write(CDataStream& rcStream)
     rcStream.Write((uint32)m_bView);
 }
 
-// FUNCTION: 0x41acd0 ?Read@CAoATgtWin@@UAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x41acd0
+// ?Read@CAoATgtWin@@UAE_NAAVCDataStream@@@Z
 bool CAoATgtWin::Read(CDataStream& rcStream)
 {
     bool bRet = CGfxWinBase::Read(rcStream);
@@ -152,7 +158,8 @@ static inline float GetViewDist(int iWidth, float fSize, float fHalf)
     return (iWidth >> 1) / fTan * fSize * 0.8f / fHalf;
 }
 
-// FUNCTION: 0x41ae50 ?UpdateView@CAoATgtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x41ae50
+// ?UpdateView@CAoATgtWin@@QAEXXZ
 // Looks along the way to the target, turned so that the own ship's up is up.
 void CAoATgtWin::UpdateView()
 {
@@ -215,7 +222,8 @@ void CAoATgtWin::UpdateView()
     m_cView.SetAxes(vDir, vRight, vUp, &vPos);
 }
 
-// FUNCTION: 0x41b390 ?Unknown4@CAoATgtWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x41b390
+// ?Unknown4@CAoATgtWin@@UAE_NXZ
 bool CAoATgtWin::Unknown4()
 {
     CDxSurface* pcImage = GetImage();
@@ -259,7 +267,8 @@ bool CAoATgtWin::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x41b550 ?OnChildHidden@CAoATgtWin@@UAEXPAVCGfxWinBase@@@Z
+// FUNCTION: AOA_2_8_0 0x41b550
+// ?OnChildHidden@CAoATgtWin@@UAEXPAVCGfxWinBase@@@Z
 void CAoATgtWin::OnChildHidden(CGfxWinBase* pcChild)
 {
     if (pcChild->GetTag() == m_cShapeList.GetTag())
@@ -278,7 +287,8 @@ static inline RECT ToRect(const SRect& rs) { RECT r = { rs.left, rs.top, rs.righ
 // the lock button is not pressed
 static inline bool IsUp(CGfxWinBtn& rcBtn) { return !rcBtn.m_bDown; }
 
-// FUNCTION: 0x41b5d0 ?ClearDirty@CAoATgtWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x41b5d0
+// ?ClearDirty@CAoATgtWin@@UAE_NXZ
 bool CAoATgtWin::ClearDirty()
 {
     if (!m_bDirty)
@@ -415,7 +425,8 @@ bool CAoATgtWin::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x41bf10 ?DrawGraph@CAoATgtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x41bf10
+// ?DrawGraph@CAoATgtWin@@QAEXXZ
 // Three times a second another point of the target's shields and damage.
 void CAoATgtWin::DrawGraph()
 {
@@ -466,7 +477,8 @@ void CAoATgtWin::DrawGraph()
     }
 }
 
-// FUNCTION: 0x41c1b0 ?DrawLock@CAoATgtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x41c1b0
+// ?DrawLock@CAoATgtWin@@QAEXXZ
 void CAoATgtWin::DrawLock()
 {
     SRect rc = m_rcLock;
@@ -489,7 +501,8 @@ void CAoATgtWin::DrawLock()
     m_pcSurface->DrawHLine(iX, m_rcLock.top + 2, iPos - iX, m_cColors[ceLockLine].m_dwPacked);
 }
 
-// FUNCTION: 0x41c3b0 ?SetSize@CAoATgtWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x41c3b0
+// ?SetSize@CAoATgtWin@@UAE_NHH_N@Z
 bool CAoATgtWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     CDxSurface* pcImage = GetImage();
@@ -510,7 +523,8 @@ static inline void Widen(SRect& rc, int iLeft, int iTop, int iRight, int iBottom
     rc.bottom += iBottom;
 }
 
-// FUNCTION: 0x41c410 ?SetGfxEngine@CAoATgtWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x41c410
+// ?SetGfxEngine@CAoATgtWin@@UAEXPAX@Z
 void CAoATgtWin::SetGfxEngine(void* pcGfxEngine)
 {
     if (m_pcGfxEngine)
@@ -580,7 +594,8 @@ void CAoATgtWin::SetGfxEngine(void* pcGfxEngine)
     GetLockSlider().SetPos(85, false);
 }
 
-// FUNCTION: 0x41ca40 ?Unknown33@CAoATgtWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x41ca40
+// ?Unknown33@CAoATgtWin@@UAEXK@Z
 void CAoATgtWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -596,7 +611,8 @@ void CAoATgtWin::Unknown33(unsigned long dwArg)
         pcSurface->PackColor(&m_cColors[i]);
 }
 
-// FUNCTION: 0x41cdb0 ?SetLockPercent@CAoATgtWin@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x41cdb0
+// ?SetLockPercent@CAoATgtWin@@QAEXH@Z
 void CAoATgtWin::SetLockPercent(int iPercent)
 {
     if (m_bCurrent)
@@ -612,7 +628,8 @@ void CAoATgtWin::SetLockPercent(int iPercent)
     }
 }
 
-// FUNCTION: 0x41ce00 ?SetTarget@CAoATgtWin@@QAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x41ce00
+// ?SetTarget@CAoATgtWin@@QAEXPAVCGameShip@@_N@Z
 void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 {
     m_bViewDirty = false;
@@ -782,7 +799,8 @@ void CAoATgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     }
 }
 
-// FUNCTION: 0x41d680 ?SetBracket@CAoATgtWin@@QAEXPAVCGfxTgtBracket@@@Z
+// FUNCTION: AOA_2_8_0 0x41d680
+// ?SetBracket@CAoATgtWin@@QAEXPAVCGfxTgtBracket@@@Z
 void CAoATgtWin::SetBracket(CGfxTgtBracket* pcBracket)
 {
     if (pcBracket != m_pcBracket)
@@ -792,7 +810,8 @@ void CAoATgtWin::SetBracket(CGfxTgtBracket* pcBracket)
     }
 }
 
-// FUNCTION: 0x41d6a0 ?Unfocus@CAoATgtWin@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x41d6a0
+// ?Unfocus@CAoATgtWin@@UAEX_N@Z
 void CAoATgtWin::Unfocus(bool bChildOnly)
 {
     m_bCurrent = false;
@@ -807,7 +826,8 @@ void CAoATgtWin::OnLeave(unsigned long dwTag, SDropItem* pcItem)
 {
 }
 
-// FUNCTION: 0x41d6c0 ?OnDown@CAoATgtWin@@UAEXKPAUSDropItem@@@Z
+// FUNCTION: AOA_2_8_0 0x41d6c0
+// ?OnDown@CAoATgtWin@@UAEXKPAUSDropItem@@@Z
 void CAoATgtWin::OnDown(unsigned long dwTag, SDropItem* pcItem)
 {
     if (pcItem->m_iIndex >= 1)
@@ -833,7 +853,8 @@ void CAoATgtWin::OnUp(unsigned long dwTag, SDropItem* pcItem)
 {
 }
 
-// FUNCTION: 0x41d790 ?OnDrawHover@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x41d790
+// ?OnDrawHover@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CAoATgtWin::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (m_pcTarget && pcItem->m_iIndex >= 1)
@@ -850,7 +871,8 @@ void CAoATgtWin::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart
     }
 }
 
-// FUNCTION: 0x41d880 ?OnDrawDown@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x41d880
+// ?OnDrawDown@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CAoATgtWin::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (m_pcTarget && pcItem->m_iIndex >= 1)
@@ -861,7 +883,8 @@ void CAoATgtWin::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart*
     }
 }
 
-// FUNCTION: 0x41d900 ?OnDrawUp@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x41d900
+// ?OnDrawUp@CAoATgtWin@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CAoATgtWin::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (m_pcTarget && pcItem->m_iIndex >= 1)
@@ -874,7 +897,8 @@ void CAoATgtWin::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* p
     }
 }
 
-// FUNCTION: 0x41d9a0 ?OnPress@CAoATgtWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x41d9a0
+// ?OnPress@CAoATgtWin@@UAEXK@Z
 void CAoATgtWin::OnPress(unsigned long dwTag)
 {
     if (dwTag == 0)
@@ -884,7 +908,8 @@ void CAoATgtWin::OnPress(unsigned long dwTag)
     }
 }
 
-// FUNCTION: 0x41d9c0 ?OnRelease@CAoATgtWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x41d9c0
+// ?OnRelease@CAoATgtWin@@UAEXK@Z
 void CAoATgtWin::OnRelease(unsigned long dwTag)
 {
     if (dwTag == 0)
@@ -898,7 +923,8 @@ void CAoATgtWin::OnChange(unsigned long dwTag, int iPos)
 {
 }
 
-// FUNCTION: 0x41d9e0 ?OnDrawState0@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x41d9e0
+// ?OnDrawState0@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CAoATgtWin::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == 0)
@@ -931,7 +957,8 @@ void CAoATgtWin::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x41db90 ?OnDrawState2@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x41db90
+// ?OnDrawState2@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CAoATgtWin::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == 0)
@@ -950,7 +977,8 @@ void CAoATgtWin::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x41dc70 ?OnDrawState1@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x41dc70
+// ?OnDrawState1@CAoATgtWin@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CAoATgtWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == 0)
@@ -982,15 +1010,21 @@ void CAoATgtWin::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x41de20 ?GetViewRect@CAoATgtWin@@QAE?AUSRect@@XZ
+// FUNCTION: AOA_2_8_0 0x41de20
+// ?GetViewRect@CAoATgtWin@@QAE?AUSRect@@XZ
 SRect CAoATgtWin::GetViewRect()
 {
     return m_rcView;
 }
 
 // Inline functions whose out-of-line copies ended up in this obj:
-// FUNCTION: 0x41de50 ??D@YA?AVCVector@@MABV0@@Z
-// FUNCTION: 0x41de80 ??ZCVector@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x41deb0 ?Set@SRect@@QAEXHHHH@Z
-// FUNCTION: 0x41def0 ?PackColor@CDxSurface@@QAEKPAUSGfxPackedColor@@@Z
-// FUNCTION: 0x41df90 ?SetAxes@CMatrix@@QAEXABU_D3DVECTOR@@00PBU2@@Z
+// FUNCTION: AOA_2_8_0 0x41de50
+// ??D@YA?AVCVector@@MABV0@@Z
+// FUNCTION: AOA_2_8_0 0x41de80
+// ??ZCVector@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x41deb0
+// ?Set@SRect@@QAEXHHHH@Z
+// FUNCTION: AOA_2_8_0 0x41def0
+// ?PackColor@CDxSurface@@QAEKPAUSGfxPackedColor@@@Z
+// FUNCTION: AOA_2_8_0 0x41df90
+// ?SetAxes@CMatrix@@QAEXABU_D3DVECTOR@@00PBU2@@Z

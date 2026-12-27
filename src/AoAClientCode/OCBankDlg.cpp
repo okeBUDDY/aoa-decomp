@@ -15,21 +15,27 @@
 #define IDC_OC_TRANSFER     0x4a5
 #define IDC_OC_INVENTORY    0x4f2
 
-// FUNCTION: 0x471990
-// FUNCTION: 0x4719b0
-COCBankDlg g_cOCBankDlg;                // 0x5e3820
-static COCBankDlg* s_pBankDlg = NULL;   // 0x5e3830
+// SYNTHETIC: AOA_2_8_0 0x471990
+// $E
+// SYNTHETIC: AOA_2_8_0 0x4719b0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e3820
+COCBankDlg g_cOCBankDlg;
+// GLOBAL: AOA_2_8_0 0x5e3830
+static COCBankDlg* s_pBankDlg = NULL;
 
 BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-// FUNCTION: 0x4719f0 ??0COCBankDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4719f0
+// ??0COCBankDlg@@QAE@XZ
 COCBankDlg::COCBankDlg()
 {
     m_hWnd = NULL;
     m_pcNameSearch = new COCNameSearch;
 }
 
-// FUNCTION: 0x471a50 ??1COCBankDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x471a50
+// ??1COCBankDlg@@QAE@XZ
 COCBankDlg::~COCBankDlg()
 {
     m_hWnd = NULL;
@@ -40,7 +46,8 @@ COCBankDlg::~COCBankDlg()
     }
 }
 
-// FUNCTION: 0x471a90 ?Create@COCBankDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x471a90
+// ?Create@COCBankDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
 void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 {
     RECT sRect;
@@ -59,7 +66,8 @@ void COCBankDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
                sBottomRight.y - sTopLeft.y, TRUE);
 }
 
-// FUNCTION: 0x471b40 ?OnInitDialog@COCBankDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x471b40
+// ?OnInitDialog@COCBankDlg@@QAEXPAUHWND__@@@Z
 void COCBankDlg::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
@@ -97,7 +105,8 @@ void COCBankDlg::OnInitDialog(HWND hWnd)
     ListView_InsertColumn(m_hHistoryList, 5, &sColumn);
 }
 
-// FUNCTION: 0x471ca0 ?OnCredits@COCBankDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x471ca0
+// ?OnCredits@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnCredits(char* pcData, unsigned int uSize)
 {
     float* pfCredits = (float*)pcData;
@@ -120,7 +129,8 @@ bool COCBankDlg::Transfer()
     return true;
 }
 
-// FUNCTION: 0x471cd0 ?OnInventory@COCBankDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x471cd0
+// ?OnInventory@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnInventory(char* pcData, unsigned int uSize)
 {
     LVITEM sItem;
@@ -147,7 +157,8 @@ void COCBankDlg::OnInventory(char* pcData, unsigned int uSize)
     }
 }
 
-// FUNCTION: 0x471de0 ?OnTransactions@COCBankDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x471de0
+// ?OnTransactions@COCBankDlg@@UAEXPADI@Z
 void COCBankDlg::OnTransactions(char* pcData, unsigned int uSize)
 {
     LVITEM sItem;
@@ -210,7 +221,8 @@ void COCBankDlg::Unknown20(DWORD dwArg)
 {
 }
 
-// FUNCTION: 0x472040 ?Hide@COCBankDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x472040
+// ?Hide@COCBankDlg@@QAEXXZ
 void COCBankDlg::Hide()
 {
     if (m_hWnd)
@@ -223,7 +235,8 @@ void COCBankDlg::Show()
         ShowWindow(m_hWnd, SW_SHOW);
 }
 
-// FUNCTION: 0x472060 ?BankDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x472060
+// ?BankDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK BankDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);

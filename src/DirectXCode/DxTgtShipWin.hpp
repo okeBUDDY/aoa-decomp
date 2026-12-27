@@ -15,6 +15,8 @@ class CShipSystem;
 class CShipSystems;
 class CGfxObj;
 
+// VTABLE: AOA_2_8_0 0x59f664 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f6a8 CGfxWin
 class CDxTgtShipWin : public CGfxWin, public IWinNotify     // 0x2b4 bytes
 {
 public:

@@ -18,20 +18,25 @@ static char* s_apcShotNames[] =         // 0x5cec40
     "Shot 650", "Shot 750", "Shot 850"
 };
 
-// FUNCTION: 0x490a40
+// FUNCTION: AOA_2_8_0 0x490a40
+// ??0CGunshotMgr@@QAE@XZ
 CGunshotMgr::CGunshotMgr()
 {
     m_pcNotify = NULL;
 }
 
-// FUNCTION: 0x490a80 ??_GCGunshotMgr@@UAEPAXI@Z
-// FUNCTION: 0x490aa0
-// FUNCTION: 0x44ae40 ??1CGameView@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x490a80
+// ??_GCGunshotMgr@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x490aa0
+// ??1CGunshotMgr@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x44ae40
+// ??1CGameView@@UAE@XZ
 CGunshotMgr::~CGunshotMgr()
 {
 }
 
-// FUNCTION: 0x490bb0
+// FUNCTION: AOA_2_8_0 0x490bb0
+// ?LoadParams@CGunshotMgr@@QAEXXZ
 void CGunshotMgr::LoadParams()
 {
     if (g_pcWorld)
@@ -53,7 +58,8 @@ void CGunshotMgr::LoadParams()
     ApplyProjPlane(m_fProjPlane);
 }
 
-// FUNCTION: 0x490c90
+// FUNCTION: AOA_2_8_0 0x490c90
+// ?SetNotify@CGunshotMgr@@QAEXPAVCGunshotNotify@@@Z
 void CGunshotMgr::SetNotify(CGunshotNotify* pcNotify)
 {
     if (m_pcNotify == pcNotify)
@@ -65,7 +71,8 @@ void CGunshotMgr::SetNotify(CGunshotNotify* pcNotify)
 }
 
 #line 113
-// FUNCTION: 0x490d00
+// FUNCTION: AOA_2_8_0 0x490d00
+// ?ClearNotify@CGunshotMgr@@QAEXPAVCGunshotNotify@@@Z
 void CGunshotMgr::ClearNotify(CGunshotNotify* pcNotify)
 {
     if (pcNotify && m_pcNotify)
@@ -76,19 +83,22 @@ void CGunshotMgr::ClearNotify(CGunshotNotify* pcNotify)
     }
 }
 
-// FUNCTION: 0x490fe0
+// FUNCTION: AOA_2_8_0 0x490fe0
+// ?SetProjPlane@CGunshotMgr@@QAEXM@Z
 void CGunshotMgr::SetProjPlane(float fProjPlane)
 {
     ApplyProjPlane(fProjPlane);
 }
 
-// FUNCTION: 0x490d50
+// FUNCTION: AOA_2_8_0 0x490d50
+// ?OnEvent10@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
 void CGunshotMgr::OnEvent10(CGameShip* pcShip, bool bSelf)
 {
     AddTarget(pcShip);
 }
 
-// FUNCTION: 0x490d60
+// FUNCTION: AOA_2_8_0 0x490d60
+// ?OnEvent7@CGunshotMgr@@UAEXPAVCGameShip@@@Z
 void CGunshotMgr::OnEvent7(CGameShip* pcShip)
 {
     for (CLinkIDNode<CGunshot, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
@@ -106,7 +116,8 @@ void CGunshotMgr::OnEvent7(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x490ea0 ?OnEvent8@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x490ea0
+// ?OnEvent8@CGunshotMgr@@UAEXPAVCGameShip@@_N@Z
 void CGunshotMgr::OnEvent8(CGameShip* pcShip, bool bSelf)
 {
     for (CLinkIDNode<CGunshot, unsigned int>* pcNode = m_cShots.m_pcFirstNode;
@@ -124,7 +135,8 @@ void CGunshotMgr::OnEvent8(CGameShip* pcShip, bool bSelf)
     }
 }
 
-// FUNCTION: 0x491340 ?AddTarget@CGunshotMgr@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x491340
+// ?AddTarget@CGunshotMgr@@QAEXPAVCGameShip@@@Z
 void CGunshotMgr::AddTarget(CGameShip* pcShip)
 {
     if (pcShip->m_pLabel == NULL)
@@ -160,7 +172,8 @@ inline void CGunshotMgr::AddTarget(CGunshot*& pcShot, CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x491000
+// FUNCTION: AOA_2_8_0 0x491000
+// ?TargetScore@CGunshotMgr@@QAEMPAVCGunshot@@PAVCGameShip@@@Z
 float CGunshotMgr::TargetScore(CGunshot* pcShot, CGameShip* pcShip)
 {
     float fScore = 25.0f;
@@ -190,7 +203,8 @@ float CGunshotMgr::TargetScore(CGunshot* pcShot, CGameShip* pcShip)
     return fScore;
 }
 
-// FUNCTION: 0x491110 ?InReach@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x491110
+// ?InReach@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@@Z
 // CVector::Set stays a call here because six or more inline calls follow the subtraction.
 bool CGunshotMgr::InReach(CGunshot* pcShot, CGameShip* pcShip)
 {
@@ -224,10 +238,12 @@ bool CGunshotMgr::InReach(CGunshot* pcShot, CGameShip* pcShip)
     return false;
 }
 
-static DWORD s_dwLastAdvance;                   // 0x5e393c
+// GLOBAL: AOA_2_8_0 0x5e393c
+static DWORD s_dwLastAdvance;
 DWORD g_adwUnused3[4];                          // 0x5e3940 nothing in the exe refers to it (placeholder name)
 
-// FUNCTION: 0x4913f0
+// FUNCTION: AOA_2_8_0 0x4913f0
+// ?Advance@CGunshotMgr@@QAEXK@Z
 void CGunshotMgr::Advance(DWORD dwTime)
 {
     DWORD dwDelta = dwTime - s_dwLastAdvance;
@@ -265,7 +281,8 @@ void CGunshotMgr::Advance(DWORD dwTime)
     }
 }
 
-// FUNCTION: 0x491520
+// FUNCTION: AOA_2_8_0 0x491520
+// ?Add@CGunshotMgr@@QAEXPAVCGameShip@@PAVCGunShipSystem@@@Z
 void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
 {
     if (pcShooter == NULL || pcGun == NULL)
@@ -347,11 +364,17 @@ void CGunshotMgr::Add(CGameShip* pcShooter, CGunShipSystem* pcGun)
 
 #line 395
 // Template instantiations emitted in this obj (code in UtilCode\LinkList.hpp):
-// FUNCTION: 0x492650 ?AddNode@?$CLinkIDList@VCGunshot@@I@@QAEPAV?$CLinkIDNode@VCGunshot@@I@@XZ
-// FUNCTION: 0x492800 ??_G?$CLinkIDNode@VCGunshot@@I@@UAEPAXI@Z
-// FUNCTION: 0x492930 ??1CGunshot@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x492650
+// ?AddNode@?$CLinkIDList@VCGunshot@@I@@QAEPAV?$CLinkIDNode@VCGunshot@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x492800
+// ??_G?$CLinkIDNode@VCGunshot@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59d268
+// class CLinkIDNode<CGunshot, unsigned int>
+// FUNCTION: AOA_2_8_0 0x492930
+// ??1CGunshot@@QAE@XZ
 
-// FUNCTION: 0x491b70
+// FUNCTION: AOA_2_8_0 0x491b70
+// ?Update@CGunshotMgr@@QAEXXZ
 void CGunshotMgr::Update()
 {
     CGfxHitTest sHit;
@@ -474,7 +497,8 @@ inline void CGunshotMgr::Notify(CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit*
 // Whether a shot hits the ship on its way since the last test. Far off the
 // ship's sphere is enough; near by the shot goes through the systems it meets,
 // losing some of its strength to each, until one stops it or it meets the hull.
-// FUNCTION: 0x491fb0 ?HitTest@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@PAVCGfxItemBase@@PAVCGfxHitTest@@@Z
+// FUNCTION: AOA_2_8_0 0x491fb0
+// ?HitTest@CGunshotMgr@@QAE_NPAVCGunshot@@PAVCGameShip@@PAVCGfxItemBase@@PAVCGfxHitTest@@@Z
 // NEAR MISS: 51 bytes: pcShot is in ebp from the second test on in the exe, in esi here.
 // It weighs less there: a block ends between the copy of the list and the test (a probe with a
 // test at that place gives the right registers), but no wording found leaves no code.
@@ -580,14 +604,16 @@ bool CGunshotMgr::HitTest(CGunshot* pcShot, CGameShip* pcShip, CGfxItemBase* pcI
     return false;
 }
 
-// FUNCTION: 0x492470
+// FUNCTION: AOA_2_8_0 0x492470
+// ?ShakeShip@CGunshotMgr@@QAEXPAVCGameShip@@@Z
 void CGunshotMgr::ShakeShip(CGameShip* pcShip)
 {
     if (!pcShip->m_bUnk1ec && pcShip->m_pLabel != NULL && pcShip->m_pLabel->m_fRadius < 1000.0f)
         g_pcFlightEngine->Start(&pcShip->m_sState.m_sShake, 0.025f, 1.0f, 0.8f);
 }
 
-// FUNCTION: 0x4924c0
+// FUNCTION: AOA_2_8_0 0x4924c0
+// ?DoHit@CGunshotMgr@@QAEXPAVCGameShip@@0MM@Z
 void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage, float fScale)
 {
     if (pcShooter == g_pcWorld->GetSelf())
@@ -617,7 +643,8 @@ void CGunshotMgr::DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage
     pcTarget->SetAttacker(pcShooter->GetNetId());
 }
 
-// FUNCTION: 0x4925c0
+// FUNCTION: AOA_2_8_0 0x4925c0
+// ?DoFromSelfTrivia@CGunshotMgr@@QAEXPAVCGameSelf@@PAVCGameShip@@MM@Z
 #pragma auto_inline(off)    // the original calls it
 void CGunshotMgr::DoFromSelfTrivia(CGameSelf* pcSelf, CGameShip* pcTarget, float fDamage, float fArg)
 {
@@ -640,4 +667,5 @@ void CGunshotMgr::DoFromSelfTrivia(CGameSelf* pcSelf, CGameShip* pcTarget, float
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x466590 ??1CGfxHitTest@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x466590
+// ??1CGfxHitTest@@QAE@XZ

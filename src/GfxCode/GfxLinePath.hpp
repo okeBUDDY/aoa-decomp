@@ -19,6 +19,7 @@ struct SLinePathPoint
     float   m_fCos;                 // +0x24 of the bend at the point before
 };
 
+// VTABLE: AOA_2_8_0 0x59ee40
 class CGfxLinePath
 {
 public:

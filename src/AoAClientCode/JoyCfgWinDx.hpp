@@ -9,6 +9,10 @@
 #include "DxWin.hpp"
 #include "Dx7Api.hpp"
 
+// VTABLE: AOA_2_8_0 0x595870 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x595874 IWinNotify
+// VTABLE: AOA_2_8_0 0x5958b8 ISliderNotify
+// VTABLE: AOA_2_8_0 0x5958bc CGfxWin
 class CJoyCfgWin : public CGfxWin, public ISliderNotify, public IWinNotify, public IWinBtnNotify    // 0x9fc bytes
 {
 public:

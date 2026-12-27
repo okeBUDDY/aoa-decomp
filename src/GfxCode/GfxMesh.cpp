@@ -13,7 +13,8 @@ DWORD g_dwUnused2;          // 0x5e42e8 nothing in the exe refers to it (placeho
 #define GFXMESH_DATAID      0x3492da7a
 #define GFXMESH_VERSION     0x20005
 
-// FUNCTION: 0x4fded0 ?Shift@SMeshFace@@QAEXHF@Z
+// FUNCTION: AOA_2_8_0 0x4fded0
+// ?Shift@SMeshFace@@QAEXHF@Z
 void SMeshFace::Shift(int iFrom, short sDelta)
 {
     for (int i = 0; i < 3; i++)
@@ -21,7 +22,8 @@ void SMeshFace::Shift(int iFrom, short sDelta)
             m_awVertex[i] += sDelta;
 }
 
-// FUNCTION: 0x4fdf00 ?Flip@SMeshFace@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4fdf00
+// ?Flip@SMeshFace@@QAEXXZ
 void SMeshFace::Flip()
 {
     WORD wFirst = m_awVertex[0];
@@ -29,7 +31,8 @@ void SMeshFace::Flip()
     m_awVertex[2] = wFirst;
 }
 
-// FUNCTION: 0x4fdf10 ??0CGfxMesh@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4fdf10
+// ??0CGfxMesh@@QAE@PBD@Z
 CGfxMesh::CGfxMesh(const char* pcName) : m_cVertices(true), m_cFaces(true), m_cPlanes(true)
 {
     if (pcName)
@@ -54,10 +57,13 @@ CGfxMesh::CGfxMesh(const char* pcName) : m_cVertices(true), m_cFaces(true), m_cP
     rcStates[uFirst + 2].m_dwValue = D3DTFN_LINEAR;
 }
 
-// FUNCTION: 0x4fe1c0 ??0SMeshState@@QAE@XZ
-// FUNCTION: 0x4fe1d0 ??_GCGfxMesh@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4fe1c0
+// ??0SMeshState@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4fe1d0
+// ??_GCGfxMesh@@UAEPAXI@Z
 
-// FUNCTION: 0x4fe1f0 ?HasConfig@CGfxMesh@@QAE_NW4EConfig@1@@Z
+// FUNCTION: AOA_2_8_0 0x4fe1f0
+// ?HasConfig@CGfxMesh@@QAE_NW4EConfig@1@@Z
 bool CGfxMesh::HasConfig(EConfig eConfig)
 {
     CStr cName;
@@ -68,12 +74,14 @@ bool CGfxMesh::HasConfig(EConfig eConfig)
     return false;
 }
 
-// FUNCTION: 0x4fe2d0 ??1CGfxMesh@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4fe2d0
+// ??1CGfxMesh@@UAE@XZ
 CGfxMesh::~CGfxMesh()
 {
 }
 
-// FUNCTION: 0x4fe440 ?SetStageState@CGfxMesh@@QAEXHKK@Z
+// FUNCTION: AOA_2_8_0 0x4fe440
+// ?SetStageState@CGfxMesh@@QAEXHKK@Z
 void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue)
 {
 #line 251
@@ -91,7 +99,8 @@ void CGfxMesh::SetStageState(int iStage, DWORD dwType, DWORD dwValue)
     rcStates.Add(1, &sState);
 }
 
-// FUNCTION: 0x4fe4e0 ?RemoveStageState@CGfxMesh@@QAEXHK@Z
+// FUNCTION: AOA_2_8_0 0x4fe4e0
+// ?RemoveStageState@CGfxMesh@@QAEXHK@Z
 void CGfxMesh::RemoveStageState(int iStage, DWORD dwType)
 {
     CMeshStates& rcStates = m_pcActiveRenderConfig->m_cStageStates.m_pacList[iStage];
@@ -110,7 +119,8 @@ void CGfxMesh::RemoveStageState(int iStage, DWORD dwType)
         rcStates.Empty();
 }
 
-// FUNCTION: 0x4fe5f0 ?GetStates@CGfxMesh@@QAEPAV?$CVarArray@USMeshState@@@@XZ
+// FUNCTION: AOA_2_8_0 0x4fe5f0
+// ?GetStates@CGfxMesh@@QAEPAV?$CVarArray@USMeshState@@@@XZ
 CMeshStates* CGfxMesh::GetStates()
 {
 #line 305
@@ -118,7 +128,8 @@ CMeshStates* CGfxMesh::GetStates()
     return &m_pcActiveRenderConfig->m_cStates;
 }
 
-// FUNCTION: 0x4fe630 ?SetConfig@CGfxMesh@@QAE_NPBD_N@Z
+// FUNCTION: AOA_2_8_0 0x4fe630
+// ?SetConfig@CGfxMesh@@QAE_NPBD_N@Z
 bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
 {
 #line 321
@@ -146,7 +157,8 @@ bool CGfxMesh::SetConfig(const char* szName, bool bCreate)
     return bNew;
 }
 
-// FUNCTION: 0x4fe6e0 ?CopyMesh@CGfxMesh@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x4fe6e0
+// ?CopyMesh@CGfxMesh@@QAEXABV1@@Z
 void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
 {
     Copy(cMesh);
@@ -181,7 +193,8 @@ void CGfxMesh::CopyMesh(const CGfxMesh& cMesh)
     m_uUnk274 = cMesh.m_uUnk274;
 }
 
-// FUNCTION: 0x4fea70 ?CopyLook@CGfxMesh@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x4fea70
+// ?CopyLook@CGfxMesh@@QAEXABV1@@Z
 void CGfxMesh::CopyLook(const CGfxMesh& cMesh)
 {
     Copy(cMesh);
@@ -211,7 +224,8 @@ void CGfxMesh::CopyLook(const CGfxMesh& cMesh)
     m_uUnk274 = cMesh.m_uUnk274;
 }
 
-// FUNCTION: 0x4fed40 ?SnapUVs@CGfxMesh@@QAE_NM@Z
+// FUNCTION: AOA_2_8_0 0x4fed40
+// ?SnapUVs@CGfxMesh@@QAE_NM@Z
 bool CGfxMesh::SnapUVs(float fTolerance)
 {
     bool bSnapped = false;
@@ -254,7 +268,8 @@ bool CGfxMesh::SnapUVs(float fTolerance)
     return bSnapped;
 }
 
-// FUNCTION: 0x4fee70 ?Update@CGfxMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4fee70
+// ?Update@CGfxMesh@@QAEXXZ
 void CGfxMesh::Update()
 {
     SnapUVs(0.1f);
@@ -290,7 +305,8 @@ static inline int CompareNames(CMeshRenderConfig* pcConfigA, CMeshRenderConfig* 
     return strcmp(pcConfigA->m_cName.Str(), pcConfigB->m_cName.Str());
 }
 
-// FUNCTION: 0x4fef80 ?Write@CGfxMesh@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fef80
+// ?Write@CGfxMesh@@UAEXAAVCDataStream@@@Z
 void CGfxMesh::Write(CDataStream& rcStream)
 {
     const uint32 uVertexSize = sizeof(SMeshVertex);
@@ -363,7 +379,8 @@ static inline uint32 GetStatesSize(const CMeshStates& rcStates)
     return rcStates.GetCount() * sizeof(SMeshState);
 }
 
-// FUNCTION: 0x4ff490 ?Read@CGfxMesh@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4ff490
+// ?Read@CGfxMesh@@UAEXAAVCDataStream@@@Z
 void CGfxMesh::Read(CDataStream& rcStream)
 {
     uint32 i;
@@ -491,7 +508,8 @@ void CGfxMesh::Read(CDataStream& rcStream)
     m_dwUnk290 = 0;
 }
 
-// FUNCTION: 0x4ffdc0 ??4SGfxColor@@QAEAAU0@K@Z
+// FUNCTION: AOA_2_8_0 0x4ffdc0
+// ??4SGfxColor@@QAEAAU0@K@Z
 
 static inline void ReadGroup(CMeshGroup& rcGroup, CDataStream& rcStream)
 {
@@ -507,7 +525,8 @@ static inline void CopyName(CStr& rcTo, const CStr& rcFrom)
     rcTo = rcFrom;
 }
 
-// FUNCTION: 0x4ffdf0 ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x4ffdf0
+// ?ReadOld@CGfxMesh@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion == 0)
@@ -577,8 +596,10 @@ bool CGfxMesh::ReadOld(CDataStream& rcStream, uint32 uVersion)
     return false;
 }
 
-// FUNCTION: 0x500500 ??0CMeshNamed@@QAE@PBD@Z
-// FUNCTION: 0x500550 ??1CMeshGroup@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x500500
+// ??0CMeshNamed@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x500550
+// ??1CMeshGroup@@QAE@XZ
 
 static inline void SetLength(float& rfLength, float fLength)
 {
@@ -615,7 +636,8 @@ static inline void MeasureSides(SMeshFace* psFace, const CVector& rvA, const CVe
         psFace->m_iLongest = 2;
 }
 
-// FUNCTION: 0x5005c0 ?UpdatePlane@CGfxMesh@@QAE?AVCVector@@G@Z
+// FUNCTION: AOA_2_8_0 0x5005c0
+// ?UpdatePlane@CGfxMesh@@QAE?AVCVector@@G@Z
 CVector CGfxMesh::UpdatePlane(WORD wFace)
 {
     SMeshFace* psFace = &m_cFaces.m_pacList[wFace];
@@ -670,7 +692,8 @@ static inline float DotOf(const CVector& rvA, const CVector& rvB)
     return rvA.x * rvB.x + rvA.y * rvB.y + rvA.z * rvB.z;
 }
 
-// FUNCTION: 0x5009d0 ?SetDiff@CVector@@QAEXABV1@0@Z
+// FUNCTION: AOA_2_8_0 0x5009d0
+// ?SetDiff@CVector@@QAEXABV1@0@Z
 
 // DotOf with the terms added in another order
 static inline float DotXZY(const CVector& rvA, const CVector& rvB)
@@ -701,7 +724,8 @@ static inline void TurnBack(const CMatrix* pcMatrix, CVector& rvVec)
               (pcMatrix->m_vDir.x * fX) + (pcMatrix->m_vDir.y * fY) + (pcMatrix->m_vDir.z * fZ));
 }
 
-// FUNCTION: 0x500a00 ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// FUNCTION: AOA_2_8_0 0x500a00
+// ?HitTest@CGfxMesh@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxMesh::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vStart = rvStart;
@@ -840,7 +864,8 @@ static inline float DotFromZ(const D3DVECTOR& rvA, const D3DVECTOR& rvB)
     return ((float)(rvA.z * rvB.z) + rvA.y * rvB.y) + rvA.x * rvB.x;
 }
 
-// FUNCTION: 0x501280 ?Touches@CGfxMesh@@QAE_NPAPAVCVector@@0HPAUSGfxTouch@@@Z
+// FUNCTION: AOA_2_8_0 0x501280
+// ?Touches@CGfxMesh@@QAE_NPAPAVCVector@@0HPAUSGfxTouch@@@Z
 bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch* psTouch)
 {
     CVector avDir[4];
@@ -934,23 +959,43 @@ bool CGfxMesh::Touches(CVector** apvFrom, CVector** apvTo, int iLines, SGfxTouch
     return false;
 }
 
-// FUNCTION: 0x501a70 ?Set@?$CVarArray@G@@QAEXIPBG@Z
+// TEMPLATE: AOA_2_8_0 0x501a70
+// ?Set@?$CVarArray@G@@QAEXIPBG@Z
 
 // Compiled from the headers (template members):
-// FUNCTION: 0x501bb0 ?AddNode@?$CLinkIDList@VCMeshRenderConfig@@I@@QAEPAV?$CLinkIDNode@VCMeshRenderConfig@@I@@XZ
-// FUNCTION: 0x501d70 ??1?$CVarArray@VCMeshStageStates@@@@QAE@XZ
-// FUNCTION: 0x501db0 ??_G?$CLinkIDNode@VCMeshRenderConfig@@I@@UAEPAXI@Z
-// FUNCTION: 0x501ee0 ??1CMeshRenderConfig@@QAE@XZ
-// FUNCTION: 0x501f70 ?Add@?$CVarArray@USMeshState@@@@QAEIIPBUSMeshState@@@Z
-// FUNCTION: 0x5020c0 ?Remove@?$CVarArray@VCMeshStageStates@@@@QAEXJJ@Z
-// FUNCTION: 0x502220 ?Add@?$CVarArray@VCMeshStageStates@@@@QAEIIPBVCMeshStageStates@@@Z
-// FUNCTION: 0x502480 ?Remove@?$CVarArray@USMeshVertex@@@@QAEXJJ@Z
-// FUNCTION: 0x502570 ?Add@?$CVarArray@USMeshVertex@@@@QAEIIPBUSMeshVertex@@@Z
-// FUNCTION: 0x502730 ?Remove@?$CVarArray@USMeshFace@@@@QAEXJJ@Z
-// FUNCTION: 0x502820 ?Add@?$CVarArray@USMeshFace@@@@QAEIIPBUSMeshFace@@@Z
-// FUNCTION: 0x5029b0 ?Remove@?$CVarArray@USMeshPlane@@@@QAEXJJ@Z
-// FUNCTION: 0x502ad0 ?Add@?$CVarArray@USMeshPlane@@@@QAEIIPBUSMeshPlane@@@Z
-// FUNCTION: 0x5019d0 ?Set@?$CVarArray@USMeshState@@@@QAEXIPBUSMeshState@@@Z
-// FUNCTION: 0x501a10 ?Set@?$CVarArray@VCMeshStageStates@@@@QAEXIPBVCMeshStageStates@@@Z
-// FUNCTION: 0x502db0 ?Remove@?$CVarArray@USMeshOldVertex@@@@QAEXJJ@Z
-// FUNCTION: 0x502ea0 ?Add@?$CVarArray@USMeshOldVertex@@@@QAEIIPBUSMeshOldVertex@@@Z
+// TEMPLATE: AOA_2_8_0 0x501bb0
+// ?AddNode@?$CLinkIDList@VCMeshRenderConfig@@I@@QAEPAV?$CLinkIDNode@VCMeshRenderConfig@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x501d70
+// ??1?$CVarArray@VCMeshStageStates@@@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x501db0
+// ??_G?$CLinkIDNode@VCMeshRenderConfig@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed38
+// class CLinkIDNode<CMeshRenderConfig, unsigned int>
+// FUNCTION: AOA_2_8_0 0x501ee0
+// ??1CMeshRenderConfig@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x501f70
+// ?Add@?$CVarArray@USMeshState@@@@QAEIIPBUSMeshState@@@Z
+// TEMPLATE: AOA_2_8_0 0x5020c0
+// ?Remove@?$CVarArray@VCMeshStageStates@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502220
+// ?Add@?$CVarArray@VCMeshStageStates@@@@QAEIIPBVCMeshStageStates@@@Z
+// TEMPLATE: AOA_2_8_0 0x502480
+// ?Remove@?$CVarArray@USMeshVertex@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502570
+// ?Add@?$CVarArray@USMeshVertex@@@@QAEIIPBUSMeshVertex@@@Z
+// TEMPLATE: AOA_2_8_0 0x502730
+// ?Remove@?$CVarArray@USMeshFace@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502820
+// ?Add@?$CVarArray@USMeshFace@@@@QAEIIPBUSMeshFace@@@Z
+// TEMPLATE: AOA_2_8_0 0x5029b0
+// ?Remove@?$CVarArray@USMeshPlane@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502ad0
+// ?Add@?$CVarArray@USMeshPlane@@@@QAEIIPBUSMeshPlane@@@Z
+// TEMPLATE: AOA_2_8_0 0x5019d0
+// ?Set@?$CVarArray@USMeshState@@@@QAEXIPBUSMeshState@@@Z
+// TEMPLATE: AOA_2_8_0 0x501a10
+// ?Set@?$CVarArray@VCMeshStageStates@@@@QAEXIPBVCMeshStageStates@@@Z
+// TEMPLATE: AOA_2_8_0 0x502db0
+// ?Remove@?$CVarArray@USMeshOldVertex@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502ea0
+// ?Add@?$CVarArray@USMeshOldVertex@@@@QAEIIPBUSMeshOldVertex@@@Z

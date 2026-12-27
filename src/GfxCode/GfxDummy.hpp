@@ -19,6 +19,7 @@ struct SDummyState
 
 typedef CVarArray<SDummyState> CDummyStates;
 
+// VTABLE: AOA_2_8_0 0x59ee1c
 class CGfxDummy : public CGfxItemBase
 {
 public:

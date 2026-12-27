@@ -2,9 +2,11 @@
 """Compile annotated sources and check each annotated function against the original exe.
 
 Annotate a function in a .cpp/.c file under src/ with a comment on the line(s) above it:
-    // FUNCTION: 0x401100
+    // FUNCTION: AOA_2_8_0 0x401100
 or, to pin the obj symbol explicitly:
-    // FUNCTION: 0x401100 ?GetMessageMap@CFoo@@MBEPBUAFX_MSGMAP@@XZ
+    // FUNCTION: AOA_2_8_0 0x401100
+    // ?GetMessageMap@CFoo@@MBEPBUAFX_MSGMAP@@XZ
+(the marks of reccmp; all forms are in tools/marks.py)
 Without a symbol the checker picks the obj function whose bytes fit that address best.
 
 usage: tools/check.py [-v] [src files...]   (default: every file under src/)
@@ -13,12 +15,11 @@ import sys, os, re, subprocess, glob, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from coff import Obj
-import objdiff
+import objdiff, marks
 
 EXE = os.path.join(ROOT, 'orig', 'AoAClient.exe')
 BUILD = os.path.join(ROOT, 'build', 'obj')
 FLAGS = '/nologo /c /MD /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_AFXDLL /D_MBCS'.split()
-ANN = re.compile(r'//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:\s+(\S+))?')
 
 def file_flags(src):
     """extra per-file flags: a line '// FLAGS: /Ox ...' anywhere in the first 20 lines replaces the defaults"""
@@ -80,10 +81,7 @@ def orig_size(addr):
     return _sizes.get(addr)
 
 def check_file(src, verbose):
-    anns = []
-    for line in open(src, encoding='latin1'):
-        m = ANN.search(line)
-        if m: anns.append((int(m.group(1), 16), m.group(2)))
+    anns = [m[:2] for m in marks.read(src)]
     if not anns: return []
     objf, err = compile_src(src)
     if not objf:

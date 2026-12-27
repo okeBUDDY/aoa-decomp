@@ -16,8 +16,10 @@
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
-COuterchangeDlg* g_pcOuterchangeDlg;     // 0x5e3840
-COCProgressDlg*  g_pcProgressDlg;        // 0x5e3844
+// GLOBAL: AOA_2_8_0 0x5e3840
+COuterchangeDlg* g_pcOuterchangeDlg;
+// GLOBAL: AOA_2_8_0 0x5e3844
+COCProgressDlg*  g_pcProgressDlg;
 
 BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 BOOL CALLBACK OCProgressProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -31,7 +33,8 @@ inline void COCProgressDlg::Create(HWND hParent, int iReplies)
     OnReply();
 }
 
-// FUNCTION: 0x47a3e0 ??0COuterchangeDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47a3e0
+// ??0COuterchangeDlg@@QAE@XZ
 COuterchangeDlg::COuterchangeDlg()
 {
     m_hWnd = NULL;
@@ -41,7 +44,8 @@ COuterchangeDlg::COuterchangeDlg()
     m_pcProgress = new COCProgressDlg;
 }
 
-// FUNCTION: 0x47a4d0 ??1COuterchangeDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47a4d0
+// ??1COuterchangeDlg@@QAE@XZ
 COuterchangeDlg::~COuterchangeDlg()
 {
     SetCursor(CopyCursor(m_hArrow));
@@ -54,7 +58,8 @@ COuterchangeDlg::~COuterchangeDlg()
     SAFE_DELETE(m_pcProgress);
 }
 
-// FUNCTION: 0x47a590 ?OnChanged@COuterchangeDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x47a590
+// ?OnChanged@COuterchangeDlg@@UAEXXZ
 void COuterchangeDlg::OnChanged()
 {
     SAFE_DELETE(m_pcProgress);
@@ -75,7 +80,8 @@ void COuterchangeDlg::OnChanged()
     g_pcComm->m_pcOCHdlr->RequestMounts();
 }
 
-// FUNCTION: 0x47a7d0 ?Open@COuterchangeDlg@@QAEXPBDPAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x47a7d0
+// ?Open@COuterchangeDlg@@QAEXPBDPAUHWND__@@H@Z
 void COuterchangeDlg::Open(const char* pcTitle, HWND hParent, int iArg)
 {
     if (!m_hWnd)
@@ -86,7 +92,8 @@ void COuterchangeDlg::Open(const char* pcTitle, HWND hParent, int iArg)
     }
 }
 
-// FUNCTION: 0x47a810 ?OnInitDialog@COuterchangeDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x47a810
+// ?OnInitDialog@COuterchangeDlg@@QAEXPAUHWND__@@@Z
 void COuterchangeDlg::OnInitDialog(HWND hWnd)
 {
     TCITEM sTab;
@@ -138,7 +145,8 @@ void COuterchangeDlg::OnInitDialog(HWND hWnd)
     g_pcComm->m_pcOCHdlr->RequestMounts();
 }
 
-// FUNCTION: 0x47ab80 ?Show@COuterchangeDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x47ab80
+// ?Show@COuterchangeDlg@@QAEXXZ
 void COuterchangeDlg::Show()
 {
     if (m_hWnd)
@@ -175,7 +183,8 @@ inline void COuterchangeDlg::OnClose()
         DeleteObject(m_hFont);
 }
 
-// FUNCTION: 0x47aba0 ?OuterchangeMainProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x47aba0
+// ?OuterchangeMainProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -209,14 +218,16 @@ BOOL CALLBACK OuterchangeMainProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
     return FALSE;
 }
 
-// FUNCTION: 0x47ad10 ?Detach@COCProgressDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x47ad10
+// ?Detach@COCProgressDlg@@QAEXXZ
 void COCProgressDlg::Detach()
 {
     if (g_pcComm)
         g_pcComm->m_pcOCHdlr->RemoveListener(this);
 }
 
-// FUNCTION: 0x47ad30 ?OnReply@COCProgressDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x47ad30
+// ?OnReply@COCProgressDlg@@UAEXXZ
 void COCProgressDlg::OnReply()
 {
     m_iReplies++;
@@ -225,7 +236,8 @@ void COCProgressDlg::OnReply()
         EndDialog(m_hWnd, 1);
 }
 
-// FUNCTION: 0x47ad80 ?OnStep@COCProgressDlg@@UAEXE@Z
+// FUNCTION: AOA_2_8_0 0x47ad80
+// ?OnStep@COCProgressDlg@@UAEXE@Z
 void COCProgressDlg::OnStep(BYTE byStep)
 {
     if (byStep == 3)
@@ -240,7 +252,8 @@ inline void COCProgressDlg::OnInitDialog(HWND hWnd)
     SendMessage(GetDlgItem(m_hWnd, IDC_OC_PROGRESS), PBM_SETPOS, 0, 0);
 }
 
-// FUNCTION: 0x47ad90 ?OCProgressProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x47ad90
+// ?OCProgressProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK OCProgressProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);

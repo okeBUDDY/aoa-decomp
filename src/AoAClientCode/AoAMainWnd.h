@@ -3,6 +3,7 @@
 #ifndef AOAMAINWND_H
 #define AOAMAINWND_H
 
+// VTABLE: AOA_2_8_0 0x593b28
 class CMainFrame : public CWnd
 {
     DECLARE_DYNAMIC(CMainFrame)

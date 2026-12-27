@@ -21,7 +21,8 @@ static inline int Round(float f)
     return (int)(f >= 0.0f ? f + 0.5 : f - 0.5);
 }
 
-// FUNCTION: 0x52fd60 ??0CDxGunHeatDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52fd60
+// ??0CDxGunHeatDisplay@@QAE@XZ
 CDxGunHeatDisplay::CDxGunHeatDisplay()
 {
     m_pcSystems = NULL;
@@ -31,11 +32,14 @@ CDxGunHeatDisplay::CDxGunHeatDisplay()
     m_cText.Set("GunDisplay");
 }
 
-// FUNCTION: 0x52fe30 ??_GCDxGunHeatDisplay@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x52fe30
+// ??_GCDxGunHeatDisplay@@UAEPAXI@Z
 
-// FUNCTION: 0x52fe50 ??1CDxGunHeatDisplay@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x52fe50
+// ??1CDxGunHeatDisplay@@UAE@XZ
 
-// FUNCTION: 0x530050 ?OnUnlink@CDxGunHeatDisplay@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x530050
+// ?OnUnlink@CDxGunHeatDisplay@@UAEXKK_N@Z
 void CDxGunHeatDisplay::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     m_pcSystems = NULL;
@@ -56,7 +60,8 @@ inline void CDxGunHeatDisplay::PlaceGauges()
     }
 }
 
-// FUNCTION: 0x530110 ?MoveTo@CDxGunHeatDisplay@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x530110
+// ?MoveTo@CDxGunHeatDisplay@@UAE_NHH_N@Z
 bool CDxGunHeatDisplay::MoveTo(int iX, int iY, bool bRedraw)
 {
     bool bMoved = CGfxWinBase::MoveTo(iX, iY, bRedraw);
@@ -78,7 +83,8 @@ bool CDxGunHeatDisplay::ClearDirty()
     return CGfxWinBase::ClearDirty();
 }
 
-// FUNCTION: 0x530220 ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystems@@@Z
+// FUNCTION: AOA_2_8_0 0x530220
+// ?SetSystems@CDxGunHeatDisplay@@QAEXPAVCShipSystems@@@Z
 void CDxGunHeatDisplay::SetSystems(CShipSystems* pcSceneObj)
 {
 #line 84
@@ -102,7 +108,8 @@ void CDxGunHeatDisplay::SetSystems(CShipSystems* pcSceneObj)
     UpdateGauges();
 }
 
-// FUNCTION: 0x530500 ?UpdateGauges@CDxGunHeatDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x530500
+// ?UpdateGauges@CDxGunHeatDisplay@@QAEXXZ
 void CDxGunHeatDisplay::UpdateGauges()
 {
     if (m_pcSystems)
@@ -119,7 +126,8 @@ void CDxGunHeatDisplay::UpdateGauges()
     }
 }
 
-// FUNCTION: 0x530560 ?DrawGauges@CDxGunHeatDisplay@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x530560
+// ?DrawGauges@CDxGunHeatDisplay@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice)
 {
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
@@ -138,7 +146,8 @@ void CDxGunHeatDisplay::DrawGauges(IDirect3DDevice7* piDevice)
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
-// FUNCTION: 0x530630 ??0CDxGunHeat@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x530630
+// ??0CDxGunHeat@@QAE@XZ
 CDxGunHeat::CDxGunHeat() : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(true)
 {
     m_cDisc.Setup(true, true, false, 0);
@@ -155,7 +164,8 @@ CDxGunHeat::CDxGunHeat() : m_cOuterEdge(true), m_cDiscEdge(true), m_cInnerEdge(t
     SetPos(100.0f, 300.0f);
 }
 
-// FUNCTION: 0x530770 ??1CDxGunHeat@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x530770
+// ??1CDxGunHeat@@QAE@XZ
 CDxGunHeat::~CDxGunHeat()
 {
     if (g_pcGfx && m_dwText)
@@ -163,7 +173,8 @@ CDxGunHeat::~CDxGunHeat()
     m_dwText = 0;
 }
 
-// FUNCTION: 0x5308b0 ?Build@CDxGunHeat@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5308b0
+// ?Build@CDxGunHeat@@QAEXXZ
 void CDxGunHeat::Build()
 {
     int iDiscVertices = m_iSegments + 2;
@@ -228,7 +239,8 @@ static inline CVector& GetPoint(CVarArray<CVector>& rcEdge, int iPoint)
     return rcEdge[uPoint];
 }
 
-// FUNCTION: 0x530b60 ?SetPos@CDxGunHeat@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x530b60
+// ?SetPos@CDxGunHeat@@QAEXMM@Z
 void CDxGunHeat::SetPos(float fX, float fY)
 {
     if (fX == m_vPos.x && fY == m_vPos.y)
@@ -287,7 +299,8 @@ void CDxGunHeat::SetPos(float fX, float fY)
     *pfRing = *pfDisc = m_vPos.y - m_fInner;
 }
 
-// FUNCTION: 0x530fb0 ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
+// FUNCTION: AOA_2_8_0 0x530fb0
+// ?Update@CDxGunHeat@@QAEXPAVCGunShipSystem@@@Z
 void CDxGunHeat::Update(CGunShipSystem* pcGun)
 {
     if (m_cDisc.GetVertexCount() == 0 || m_cRing.GetVertexCount() == 0)
@@ -393,8 +406,13 @@ void CDxGunHeat::Update(CGunShipSystem* pcGun)
     }
 }
 
-// FUNCTION: 0x531460 ?AddNode@?$CLinkIDList@VCDxGunHeat@@I@@QAEPAV?$CLinkIDNode@VCDxGunHeat@@I@@XZ
-// FUNCTION: 0x5315c0 ??_G?$CLinkIDNode@VCDxGunHeat@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x531460
+// ?AddNode@?$CLinkIDList@VCDxGunHeat@@I@@QAEPAV?$CLinkIDNode@VCDxGunHeat@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x5315c0
+// ??_G?$CLinkIDNode@VCDxGunHeat@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f354
+// class CLinkIDNode<CDxGunHeat, unsigned int>
 
 // emitted here from headers
-// FUNCTION: 0x5316f0 ??_ECDxGunHeatDisplay@@WBCM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x5316f0
+// ??_ECDxGunHeatDisplay@@WBCM@AEPAXI@Z

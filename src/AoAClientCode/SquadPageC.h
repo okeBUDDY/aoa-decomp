@@ -6,6 +6,9 @@
 #include "SquadRosterDlg.h"
 
 #define IDD_SQUAD_PAGE_C    0xc0
+// VTABLE: AOA_2_8_0 0x593320 IChatListener
+// VTABLE: AOA_2_8_0 0x593340 IStationBase2
+// VTABLE: AOA_2_8_0 0x5933a0 CDialog
 class CSquadPageC : public CDialog, public IStationBase2, public IChatListener
 {
 public:

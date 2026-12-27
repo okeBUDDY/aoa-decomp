@@ -15,6 +15,12 @@
 
 class CDxImageMgr;
 
+// VTABLE: AOA_2_8_0 0x59407c CSquadDataView
+// VTABLE: AOA_2_8_0 0x5940a4 IStationBase2
+// VTABLE: AOA_2_8_0 0x594104 IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x594120 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x594130 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x594140 CGfxWinBase
 class CSquadListWin : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify,
     public IGfxTableNotify, public IStationBase2, public CSquadDataView     // 0xe98 bytes
 {
@@ -125,6 +131,10 @@ public:
 };
 
 // A squad's own window.
+// VTABLE: AOA_2_8_0 0x594208 CSquadDataView
+// VTABLE: AOA_2_8_0 0x594230 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x594240 IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x59425c CGfxWinBase
 class CSquadPopupWin : public CGfxWinBase, public IGfxTableNotify, public IGfxBtnListener,
     public CSquadDataView                                       // 0xfb0 bytes
 {

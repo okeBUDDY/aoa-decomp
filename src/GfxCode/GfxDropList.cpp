@@ -15,14 +15,17 @@ static inline void ZeroRect(SRect* prc)
     prc->bottom = 0;
 }
 
-// FUNCTION: 0x4ea2e0 ??_GCGfxDropList@@UAEPAXI@Z
-// FUNCTION: 0x4ea270
+// SYNTHETIC: AOA_2_8_0 0x4ea2e0
+// ??_GCGfxDropList@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4ea270
+// ??0CGfxDropList@@QAE@XZ
 CGfxDropList::CGfxDropList()
 {
     Init();
 }
 
-// FUNCTION: 0x4ea300 ?Init@CGfxDropList@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ea300
+// ?Init@CGfxDropList@@UAEXXZ
 void CGfxDropList::Init()
 {
     m_pcNotify = NULL;
@@ -46,7 +49,8 @@ void CGfxDropList::Init()
     m_bPressOnly = 0;
 }
 
-// FUNCTION: 0x4ea380
+// FUNCTION: AOA_2_8_0 0x4ea380
+// ?SetCloseOnLeave@CGfxDropList@@QAEX_N@Z
 void CGfxDropList::SetCloseOnLeave(bool bClose)
 {
     if (m_bCloseOnLeave != bClose)
@@ -57,7 +61,8 @@ void CGfxDropList::SetCloseOnLeave(bool bClose)
     }
 }
 
-// FUNCTION: 0x4ea3c0
+// FUNCTION: AOA_2_8_0 0x4ea3c0
+// ?Unknown4@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::Unknown4()
 {
     if (m_byBackAlpha)
@@ -71,7 +76,8 @@ static inline CDropNode* FirstNode(CLinkIDList<SDropItem, unsigned int>& rcList)
     return rcList.m_pcFirstNode ? rcList.m_pcFirstNode : NULL;
 }
 
-// FUNCTION: 0x4ea3f0 ?ClearDirty@CGfxDropList@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4ea3f0
+// ?ClearDirty@CGfxDropList@@UAE_NXZ
 bool CGfxDropList::ClearDirty()
 {
     if (!m_bDirty)
@@ -112,7 +118,8 @@ bool CGfxDropList::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x4ea550
+// FUNCTION: AOA_2_8_0 0x4ea550
+// ?DrawDown@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGfxDropList::DrawDown(SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_DOWN || m_bRedraw)
@@ -123,7 +130,8 @@ void CGfxDropList::DrawDown(SDropItem* pcItem, CGfxWinPart* pcSurface)
     }
 }
 
-// FUNCTION: 0x4ea590
+// FUNCTION: AOA_2_8_0 0x4ea590
+// ?DrawUp@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGfxDropList::DrawUp(SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_UP || m_bRedraw)
@@ -134,7 +142,8 @@ void CGfxDropList::DrawUp(SDropItem* pcItem, CGfxWinPart* pcSurface)
     }
 }
 
-// FUNCTION: 0x4ea5d0
+// FUNCTION: AOA_2_8_0 0x4ea5d0
+// ?DrawHover@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGfxDropList::DrawHover(SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_HOVER || m_bRedraw)
@@ -145,7 +154,8 @@ void CGfxDropList::DrawHover(SDropItem* pcItem, CGfxWinPart* pcSurface)
     }
 }
 
-// FUNCTION: 0x4ea610
+// FUNCTION: AOA_2_8_0 0x4ea610
+// ?DrawOff@CGfxDropList@@UAEXPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGfxDropList::DrawOff(SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (pcItem->m_iDrawState != BTN_STATE_OFF || m_bRedraw)
@@ -156,7 +166,8 @@ void CGfxDropList::DrawOff(SDropItem* pcItem, CGfxWinPart* pcSurface)
     }
 }
 
-// FUNCTION: 0x4ea650
+// FUNCTION: AOA_2_8_0 0x4ea650
+// ?SetDown@CGfxDropList@@UAEXPAUSDropItem@@@Z
 void CGfxDropList::SetDown(SDropItem* pcItem)
 {
     if (pcItem->m_iState != BTN_STATE_DOWN)
@@ -168,7 +179,8 @@ void CGfxDropList::SetDown(SDropItem* pcItem)
     }
 }
 
-// FUNCTION: 0x4ea690
+// FUNCTION: AOA_2_8_0 0x4ea690
+// ?SetUp@CGfxDropList@@UAEXPAUSDropItem@@@Z
 void CGfxDropList::SetUp(SDropItem* pcItem)
 {
     if (pcItem->m_iState != BTN_STATE_UP)
@@ -180,7 +192,8 @@ void CGfxDropList::SetUp(SDropItem* pcItem)
     }
 }
 
-// FUNCTION: 0x4ea6d0
+// FUNCTION: AOA_2_8_0 0x4ea6d0
+// ?SetHover@CGfxDropList@@UAEXPAUSDropItem@@@Z
 void CGfxDropList::SetHover(SDropItem* pcItem)
 {
     if (pcItem->m_iState != BTN_STATE_HOVER)
@@ -192,7 +205,8 @@ void CGfxDropList::SetHover(SDropItem* pcItem)
     }
 }
 
-// FUNCTION: 0x4ea710
+// FUNCTION: AOA_2_8_0 0x4ea710
+// ?Leave@CGfxDropList@@UAEXPAUSDropItem@@@Z
 void CGfxDropList::Leave(SDropItem* pcItem)
 {
     if (pcItem->m_iState == BTN_STATE_HOVER || pcItem->m_iState == BTN_STATE_DOWN)
@@ -204,7 +218,8 @@ void CGfxDropList::Leave(SDropItem* pcItem)
     }
 }
 
-// FUNCTION: 0x4ea750
+// FUNCTION: AOA_2_8_0 0x4ea750
+// ?NodeAt@CGfxDropList@@QAEPAV?$CLinkIDNode@USDropItem@@I@@HH@Z
 CDropNode* CGfxDropList::NodeAt(int iX, int iY)
 {
     int iLX = m_rcWin.left - m_rcHit.left + iX;
@@ -226,14 +241,16 @@ CDropNode* CGfxDropList::NodeAt(int iX, int iY)
     return NULL;
 }
 
-// FUNCTION: 0x4ea7f0
+// FUNCTION: AOA_2_8_0 0x4ea7f0
+// ?Hide@CGfxDropList@@UAEXXZ
 void CGfxDropList::Hide()
 {
     ClearHot();
     CGfxWinBase::Hide();
 }
 
-// FUNCTION: 0x4ea860 ?Unknown6@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4ea860
+// ?Unknown6@CGfxDropList@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
 {
     bool bHit = HitTest(pcMouse->GetX(), pcMouse->GetY());
@@ -307,7 +324,8 @@ CGfxWinBase* CGfxDropList::Unknown6(CGameWndMgr* pcMouse)
     return this;
 }
 
-// FUNCTION: 0x4eaa90
+// FUNCTION: AOA_2_8_0 0x4eaa90
+// ?SetNotify@CGfxDropList@@QAEXPAVIDropListNotify@@@Z
 void CGfxDropList::SetNotify(IDropListNotify* pcNotify)
 {
     if (m_pcNotify != pcNotify)
@@ -319,7 +337,8 @@ void CGfxDropList::SetNotify(IDropListNotify* pcNotify)
     }
 }
 
-// FUNCTION: 0x4eab10
+// FUNCTION: AOA_2_8_0 0x4eab10
+// ?AddItem@CGfxDropList@@QAEPAUSDropItem@@IHPBD@Z
 SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight, const char* pcText)
 {
     CDropNode* pcNode = m_cItems.AddNode();
@@ -342,9 +361,14 @@ SDropItem* CGfxDropList::AddItem(unsigned int uData, int iHeight, const char* pc
 }
 
 // The list's node code (LinkList.hpp template COMDATs).
-// FUNCTION: 0x4eabe0 ?AddNode@?$CLinkIDList@USDropItem@@I@@QAEPAV?$CLinkIDNode@USDropItem@@I@@XZ
-// FUNCTION: 0x4ead30 ??_G?$CLinkIDNode@USDropItem@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4eabe0
+// ?AddNode@?$CLinkIDList@USDropItem@@I@@QAEPAV?$CLinkIDNode@USDropItem@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x4ead30
+// ??_G?$CLinkIDNode@USDropItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59e948
+// class CLinkIDNode<SDropItem, unsigned int>
 
 // Compiled from headers in this file:
-// FUNCTION: 0x511010 ??1SDropItem@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x511010
+// ??1SDropItem@@QAE@XZ
 

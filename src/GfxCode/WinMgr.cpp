@@ -11,9 +11,11 @@
 #define WINMGR_MAGIC    0x8e331600
 #define WINMGR_VERSION  0x00010001
 
+// GLOBAL: AOA_2_8_0 0x5dc4ec
 int CWinMgr::s_iNextId = 1;
 
-// FUNCTION: 0x5141e0
+// FUNCTION: AOA_2_8_0 0x5141e0
+// ??0CWinMgr@@QAE@XZ
 CWinMgr::CWinMgr()
 {
     m_pcActive = 0;
@@ -21,8 +23,10 @@ CWinMgr::CWinMgr()
     m_pcOwner = 0;
 }
 
-// FUNCTION: 0x514200 ??_GCWinMgr@@UAEPAXI@Z
-// FUNCTION: 0x514220
+// SYNTHETIC: AOA_2_8_0 0x514200
+// ??_GCWinMgr@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x514220
+// ??1CWinMgr@@UAE@XZ
 CWinMgr::~CWinMgr()
 {
     m_pcFocus = 0;
@@ -37,13 +41,15 @@ CWinMgr::~CWinMgr()
     m_cWins.RemoveAll();
 }
 
-// FUNCTION: 0x5143e0
+// FUNCTION: AOA_2_8_0 0x5143e0
+// ?SetOwner@CWinMgr@@QAEXPAVCGfxWin@@@Z
 void CWinMgr::SetOwner(CGfxWin* pcOwner)
 {
     m_pcOwner = pcOwner;
 }
 
-// FUNCTION: 0x5143f0
+// FUNCTION: AOA_2_8_0 0x5143f0
+// ?GetActiveWin@CWinMgr@@QAEPAVCGfxWin@@XZ
 CGfxWin* CWinMgr::GetActiveWin()
 {
     if (m_pcActive)
@@ -51,7 +57,8 @@ CGfxWin* CWinMgr::GetActiveWin()
     return 0;
 }
 
-// FUNCTION: 0x514400
+// FUNCTION: AOA_2_8_0 0x514400
+// ?Add@CWinMgr@@QAEHPAVCGfxWin@@_N@Z
 int CWinMgr::Add(CGfxWin* pcWin, bool bOwnsWin)
 {
     CNode* pcNode = m_cWins.FindNode(pcWin);
@@ -69,7 +76,8 @@ int CWinMgr::Add(CGfxWin* pcWin, bool bOwnsWin)
     return pcWin->GetId();
 }
 
-// FUNCTION: 0x5144a0
+// FUNCTION: AOA_2_8_0 0x5144a0
+// ?Remove@CWinMgr@@QAEXPAVCGfxWin@@@Z
 void CWinMgr::Remove(CGfxWin* pcWin)
 {
     CNode* pcNode = m_cWins.FindNode(pcWin);
@@ -86,7 +94,8 @@ void CWinMgr::Remove(CGfxWin* pcWin)
     delete pcNode;
 }
 
-// FUNCTION: 0x514520
+// FUNCTION: AOA_2_8_0 0x514520
+// ?UpdateScreenRects@CWinMgr@@QAEXXZ
 void CWinMgr::UpdateScreenRects()
 {
     if (m_pcOwner)
@@ -94,7 +103,8 @@ void CWinMgr::UpdateScreenRects()
             pcNode->m_pcItem->UpdateScreenRect();
 }
 
-// FUNCTION: 0x514540
+// FUNCTION: AOA_2_8_0 0x514540
+// ?OnWinShown@CWinMgr@@UAEXPAUSWinRef@@_N@Z
 void CWinMgr::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == 0)
@@ -109,7 +119,8 @@ void CWinMgr::OnWinShown(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x514590
+// FUNCTION: AOA_2_8_0 0x514590
+// ?OnWinFocus@CWinMgr@@UAEXPAUSWinRef@@_N@Z
 void CWinMgr::OnWinFocus(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == 0)
@@ -124,7 +135,8 @@ void CWinMgr::OnWinFocus(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x5145f0
+// FUNCTION: AOA_2_8_0 0x5145f0
+// ?OnWinActivate@CWinMgr@@UAEXPAUSWinRef@@_N@Z
 void CWinMgr::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == 0)
@@ -138,14 +150,16 @@ void CWinMgr::OnWinActivate(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x514650
+// FUNCTION: AOA_2_8_0 0x514650
+// ?Update@CWinMgr@@QAEXK@Z
 void CWinMgr::Update(unsigned long dwNow)
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
         pcNode->m_pcItem->Tick(dwNow);
 }
 
-// FUNCTION: 0x514680
+// FUNCTION: AOA_2_8_0 0x514680
+// ?OnKey@CWinMgr@@QAE_NPAVCKeyMgr@@@Z
 bool CWinMgr::OnKey(CKeyMgr* pcKeyMgr)
 {
 #line 213
@@ -163,7 +177,8 @@ bool CWinMgr::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-// FUNCTION: 0x514700
+// FUNCTION: AOA_2_8_0 0x514700
+// ?OnMouse@CWinMgr@@QAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinMgr::OnMouse(CGameWndMgr* pcMouseHdlr)
 {
 #line 242
@@ -182,7 +197,8 @@ CGfxWin* CWinMgr::OnMouse(CGameWndMgr* pcMouseHdlr)
     return 0;
 }
 
-// FUNCTION: 0x514780
+// FUNCTION: AOA_2_8_0 0x514780
+// ?BringToTop@CWinMgr@@QAEXPAVCGfxWin@@@Z
 void CWinMgr::BringToTop(CGfxWin* pcWin)
 {
 #line 264
@@ -194,35 +210,40 @@ void CWinMgr::BringToTop(CGfxWin* pcWin)
         pcNode->MoveAfter(m_cWins.m_pcLastNode);
 }
 
-// FUNCTION: 0x514940
+// FUNCTION: AOA_2_8_0 0x514940
+// ?SaveState@CWinMgr@@QAEXXZ
 void CWinMgr::SaveState()
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->SaveState();
 }
 
-// FUNCTION: 0x514960
+// FUNCTION: AOA_2_8_0 0x514960
+// ?HideAll@CWinMgr@@QAEXXZ
 void CWinMgr::HideAll()
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
         pcNode->m_pcItem->Show(false);
 }
 
-// FUNCTION: 0x514980
+// FUNCTION: AOA_2_8_0 0x514980
+// ?Unknown514980@CWinMgr@@QAEXXZ
 void CWinMgr::Unknown514980()
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
         pcNode->m_pcItem->Unknown3();
 }
 
-// FUNCTION: 0x5149a0
+// FUNCTION: AOA_2_8_0 0x5149a0
+// ?Draw@CWinMgr@@QAEXXZ
 void CWinMgr::Draw()
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
         pcNode->m_pcItem->Update();
 }
 
-// FUNCTION: 0x5149c0
+// FUNCTION: AOA_2_8_0 0x5149c0
+// ?DrawOverlays@CWinMgr@@QAEXXZ
 void CWinMgr::DrawOverlays()
 {
     for (CNode* pcNode = m_cWins.m_pcLastNode; pcNode; pcNode = pcNode->m_pcPrev)
@@ -230,14 +251,16 @@ void CWinMgr::DrawOverlays()
             pcNode->m_pcItem->Draw();
 }
 
-// FUNCTION: 0x5149e0
+// FUNCTION: AOA_2_8_0 0x5149e0
+// ?RestoreState@CWinMgr@@QAEXXZ
 void CWinMgr::RestoreState()
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->RestoreState(true);
 }
 
-// FUNCTION: 0x514a00 ?Write@CWinMgr@@QAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x514a00
+// ?Write@CWinMgr@@QAEXPAVCDataStream@@@Z
 void CWinMgr::Write(CDataStream* pcStream)
 {
     pcStream->Write((uint32)WINMGR_MAGIC);
@@ -255,7 +278,8 @@ void CWinMgr::Write(CDataStream* pcStream)
     }
 }
 
-// FUNCTION: 0x514bd0 ?Read@CWinMgr@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x514bd0
+// ?Read@CWinMgr@@QAE_NPAVCDataStream@@@Z
 bool CWinMgr::Read(CDataStream* pcStream)
 {
     uint32 uMagic;
@@ -285,7 +309,8 @@ bool CWinMgr::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x514ec0
+// FUNCTION: AOA_2_8_0 0x514ec0
+// ?Unknown514ec0@CWinMgr@@QAEX_N@Z
 void CWinMgr::Unknown514ec0(bool bOn)
 {
     for (CNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -293,5 +318,9 @@ void CWinMgr::Unknown514ec0(bool bOn)
 }
 
 // Template instances emitted with this obj (PtrDList.hpp).
-// FUNCTION: 0x514ef0 ?Add@?$CPtrDataList@VCGfxWin@@@@QAEPAV?$CPtrDNode@VCGfxWin@@@@PAVCGfxWin@@_N@Z
-// FUNCTION: 0x515090 ??_G?$CPtrDNode@VCGfxWin@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x514ef0
+// ?Add@?$CPtrDataList@VCGfxWin@@@@QAEPAV?$CPtrDNode@VCGfxWin@@@@PAVCGfxWin@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x515090
+// ??_G?$CPtrDNode@VCGfxWin@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59efb4
+// class CPtrDNode<CGfxWin>

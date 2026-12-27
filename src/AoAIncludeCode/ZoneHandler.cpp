@@ -10,7 +10,8 @@
 #include "Params.hpp"
 #include "ZoneHandler.hpp"
 
-// FUNCTION: 0x494e70 ??0SGameIdList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x494e70
+// ??0SGameIdList@@QAE@XZ
 SGameIdList::SGameIdList()
 {
     m_pFirst = NULL;
@@ -19,7 +20,8 @@ SGameIdList::SGameIdList()
     m_pcPowerUps = NULL;
 }
 
-// FUNCTION: 0x494e80 ??1SGameIdList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x494e80
+// ??1SGameIdList@@QAE@XZ
 SGameIdList::~SGameIdList()
 {
     FreeZones(m_pFirst);
@@ -28,7 +30,8 @@ SGameIdList::~SGameIdList()
     FreeZones(m_pcPowerUps);
 }
 
-// FUNCTION: 0x494f60 ?ProcessZones@SGameIdList@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x494f60
+// ?ProcessZones@SGameIdList@@QAEXPAVCGameShip@@@Z
 void SGameIdList::ProcessZones(CGameShip* pcObj)
 {
     if (!pcObj)
@@ -64,7 +67,8 @@ void SGameIdList::ProcessZones(CGameShip* pcObj)
     }
 }
 
-// FUNCTION: 0x495080 ?AddSafeZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
+// FUNCTION: AOA_2_8_0 0x495080
+// ?AddSafeZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
 void SGameIdList::AddSafeZone(CGameShip* pcObj, float fX, float fY, float fZ, float fSize)
 {
     pcObj->m_bUnk1dc = true;
@@ -75,7 +79,8 @@ void SGameIdList::AddSafeZone(CGameShip* pcObj, float fX, float fY, float fZ, fl
     psZone->m_pcObj = pcObj;
 }
 
-// FUNCTION: 0x495190 ?AddHeatZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
+// FUNCTION: AOA_2_8_0 0x495190
+// ?AddHeatZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
 void SGameIdList::AddHeatZone(CGameShip* pcObj, float fX, float fY, float fZ, float fSize)
 {
     pcObj->m_bUnk1dc = true;
@@ -86,7 +91,8 @@ void SGameIdList::AddHeatZone(CGameShip* pcObj, float fX, float fY, float fZ, fl
     psZone->m_pcObj = pcObj;
 }
 
-// FUNCTION: 0x4952a0 ?AddRadiationZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
+// FUNCTION: AOA_2_8_0 0x4952a0
+// ?AddRadiationZone@SGameIdList@@QAEXPAVCGameShip@@MMMM@Z
 void SGameIdList::AddRadiationZone(CGameShip* pcObj, float fX, float fY, float fZ, float fSize)
 {
     pcObj->m_bUnk1dc = true;
@@ -97,7 +103,8 @@ void SGameIdList::AddRadiationZone(CGameShip* pcObj, float fX, float fY, float f
     psZone->m_pcObj = pcObj;
 }
 
-// FUNCTION: 0x4953b0 ?AddPowerupZone@SGameIdList@@QAEXPAVCGameShip@@MMMMDM@Z
+// FUNCTION: AOA_2_8_0 0x4953b0
+// ?AddPowerupZone@SGameIdList@@QAEXPAVCGameShip@@MMMMDM@Z
 void SGameIdList::AddPowerupZone(CGameShip* pcObj, float fX, float fY, float fZ, float fSize, char cType,
                                  float fDensity)
 {
@@ -127,7 +134,8 @@ void SGameIdList::AddPowerupZone(CGameShip* pcObj, float fX, float fY, float fZ,
 }
 
 // The middle of the safe zone that is nearest to psState; all 0 without one.
-// FUNCTION: 0x4955b0 ?GetPathPos@SGameIdList@@QAEXPAUSShipState@@PAM11@Z
+// FUNCTION: AOA_2_8_0 0x4955b0
+// ?GetPathPos@SGameIdList@@QAEXPAUSShipState@@PAM11@Z
 void SGameIdList::GetPathPos(SShipState* psState, float* pfX, float* pfY, float* pfZ)
 {
     if (!pfX)

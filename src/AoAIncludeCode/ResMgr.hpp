@@ -93,6 +93,7 @@ public:
     virtual void OnRecord(int iType, const char* pcName, void* pcObj) = 0;
 };
 
+// VTABLE: AOA_2_8_0 0x59df2c
 class CResMgr : public CLifeLinker
 {
 public:

@@ -11,7 +11,8 @@
 
 enum { NOTIFY_DATAID = 0x806761d1, NOTIFY_VERSION = 0x10002, NOTIFY_VERSION_OLD = 0x10001 };
 
-// FUNCTION: 0x4a0560
+// FUNCTION: AOA_2_8_0 0x4a0560
+// ??0SNotifyRecord@@QAE@XZ
 SNotifyRecord::SNotifyRecord()
 {
     m_dwType = 0;
@@ -24,14 +25,16 @@ SNotifyRecord::SNotifyRecord()
     m_dwUnk24 = 0;
 }
 
-// FUNCTION: 0x4a0590
+// FUNCTION: AOA_2_8_0 0x4a0590
+// ??0SNotifyKey@@QAE@XZ
 SNotifyKey::SNotifyKey()
 {
     m_dwType = 0;
     m_dwId = 0;
 }
 
-// FUNCTION: 0x4a05b0
+// FUNCTION: AOA_2_8_0 0x4a05b0
+// ?Read@SNotifyRecord@@QAE_NAAVCDataStream@@@Z
 bool SNotifyRecord::Read(CDataStream& rcStream)
 {
     uint32 uId;
@@ -73,7 +76,8 @@ void SNotifyKey::Write(CDataStream& rcStream)
     rcStream.WriteByte(m_bRank);
 }
 
-// FUNCTION: 0x4a08e0
+// FUNCTION: AOA_2_8_0 0x4a08e0
+// ??0CSquadMgr@@QAE@XZ
 CSquadMgr::CSquadMgr()
 {
     m_pFirst = NULL;
@@ -83,7 +87,8 @@ CSquadMgr::CSquadMgr()
     m_pcItem = 0;
 }
 
-// FUNCTION: 0x4a0910
+// FUNCTION: AOA_2_8_0 0x4a0910
+// ??1CSquadMgr@@QAE@XZ
 CSquadMgr::~CSquadMgr()
 {
     if (m_pcNotify)
@@ -103,7 +108,8 @@ CSquadMgr::~CSquadMgr()
     }
 }
 
-// FUNCTION: 0x4a0b20
+// FUNCTION: AOA_2_8_0 0x4a0b20
+// ?SetNotify@CSquadMgr@@QAEXPAVISquadNotify@@@Z
 void CSquadMgr::SetNotify(ISquadNotify* pcNotify)
 {
 #line 122
@@ -111,7 +117,8 @@ void CSquadMgr::SetNotify(ISquadNotify* pcNotify)
     m_pcNotify = pcNotify;
 }
 
-// FUNCTION: 0x4a0b60
+// FUNCTION: AOA_2_8_0 0x4a0b60
+// ?RemoveListener@CSquadMgr@@QAEXPAVISquadNotify@@@Z
 void CSquadMgr::RemoveListener(ISquadNotify* pcNotify)
 {
     if (m_pcNotify)
@@ -122,7 +129,8 @@ void CSquadMgr::RemoveListener(ISquadNotify* pcNotify)
     }
 }
 
-// FUNCTION: 0x4a0ba0 ?Find@CSquadMgr@@QAEPAUSNotifyRecord@@H@Z
+// FUNCTION: AOA_2_8_0 0x4a0ba0
+// ?Find@CSquadMgr@@QAEPAUSNotifyRecord@@H@Z
 SNotifyRecord* CSquadMgr::Find(int iId)
 {
     for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
@@ -131,7 +139,8 @@ SNotifyRecord* CSquadMgr::Find(int iId)
     return NULL;
 }
 
-// FUNCTION: 0x4a0bc0
+// FUNCTION: AOA_2_8_0 0x4a0bc0
+// ?Init@CSquadMgr@@QAEXPBD@Z
 void CSquadMgr::Init(const char* pcFile)
 {
     if (m_pcNotify)
@@ -161,7 +170,8 @@ void CSquadMgr::Init(const char* pcFile)
     }
 }
 
-// FUNCTION: 0x4a0d20
+// FUNCTION: AOA_2_8_0 0x4a0d20
+// ?Fetch@CSquadMgr@@QAE_NPAUSNotifyRecord@@H@Z
 bool CSquadMgr::Fetch(SNotifyRecord* pcFillInfo, int iId)
 {
     if (!m_pcDataHdlr)
@@ -182,7 +192,8 @@ bool CSquadMgr::Fetch(SNotifyRecord* pcFillInfo, int iId)
     return true;
 }
 
-// FUNCTION: 0x4a0f50 ?FindPlayer@CSquadMgr@@QAE_NPAUSNotifyKey@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4a0f50
+// ?FindPlayer@CSquadMgr@@QAE_NPAUSNotifyKey@@PBD@Z
 bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
 {
     if (!m_pcDataHdlr)
@@ -216,7 +227,8 @@ bool CSquadMgr::FindPlayer(SNotifyKey* pcKey, const char* pcName)
     return bFound;
 }
 
-// FUNCTION: 0x4a11b0
+// FUNCTION: AOA_2_8_0 0x4a11b0
+// ?GetRecord@CSquadMgr@@QAE_NPAUSNotifyRecord@@H@Z
 bool CSquadMgr::GetRecord(SNotifyRecord* pcFillInfo, int iId)
 {
 #line 265
@@ -233,7 +245,8 @@ bool CSquadMgr::GetRecord(SNotifyRecord* pcFillInfo, int iId)
     return true;
 }
 
-// FUNCTION: 0x4a1280
+// FUNCTION: AOA_2_8_0 0x4a1280
+// ?FillNext@CSquadMgr@@QAE_NPAUSNotifyRecord@@_N@Z
 bool CSquadMgr::FillNext(SNotifyRecord* pcFillRecord, bool bRestart)
 {
 #line 327
@@ -252,7 +265,8 @@ bool CSquadMgr::FillNext(SNotifyRecord* pcFillRecord, bool bRestart)
     return true;
 }
 
-// FUNCTION: 0x4a1450 ?NextArena@CSquadMgr@@QAEPAUSArenaInfo@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4a1450
+// ?NextArena@CSquadMgr@@QAEPAUSArenaInfo@@_N@Z
 SArenaInfo* CSquadMgr::NextArena(bool bRestart)
 {
     m_pcItem = NULL;
@@ -261,7 +275,8 @@ SArenaInfo* CSquadMgr::NextArena(bool bRestart)
     return m_pcItem ? m_pcItem->m_pcItem : NULL;
 }
 
-// FUNCTION: 0x4a1470 ?FindArena@CSquadMgr@@QAEPAUSArenaInfo@@H@Z
+// FUNCTION: AOA_2_8_0 0x4a1470
+// ?FindArena@CSquadMgr@@QAEPAUSArenaInfo@@H@Z
 SArenaInfo* CSquadMgr::FindArena(int iId)
 {
     for (CLinkIDNode<SArenaInfo, unsigned int>* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -270,7 +285,8 @@ SArenaInfo* CSquadMgr::FindArena(int iId)
     return NULL;
 }
 
-// FUNCTION: 0x4a14a0
+// FUNCTION: AOA_2_8_0 0x4a14a0
+// ?GetTotalPlayers@CSquadMgr@@QAEHXZ
 int CSquadMgr::GetTotalPlayers()
 {
     int iPlayers = 0;
@@ -283,7 +299,8 @@ int CSquadMgr::GetTotalPlayers()
     return iPlayers;
 }
 
-// FUNCTION: 0x4a14d0
+// FUNCTION: AOA_2_8_0 0x4a14d0
+// ?AddNotificationEntry@CSquadMgr@@QAEPAUSNotifyRecord@@PAUSNotifyKey@@@Z
 SNotifyRecord* CSquadMgr::AddNotificationEntry(SNotifyKey* pcRecord)
 {
     if (pcRecord == NULL)
@@ -313,7 +330,8 @@ SNotifyRecord* CSquadMgr::AddNotificationEntry(SNotifyKey* pcRecord)
     return pcEntry;
 }
 
-// FUNCTION: 0x4a15b0
+// FUNCTION: AOA_2_8_0 0x4a15b0
+// ?FlagItems@CSquadMgr@@QAEXXZ
 void CSquadMgr::FlagItems()
 {
     if (m_pcNotify)
@@ -321,7 +339,8 @@ void CSquadMgr::FlagItems()
             pcNode->m_pcItem->m_bRemoved = true;
 }
 
-// FUNCTION: 0x4a15d0
+// FUNCTION: AOA_2_8_0 0x4a15d0
+// ?PurgeFlaggedItems@CSquadMgr@@QAEXXZ
 void CSquadMgr::PurgeFlaggedItems()
 {
     if (!m_pcNotify)
@@ -352,7 +371,8 @@ void CSquadMgr::PurgeFlaggedItems()
     }
 }
 
-// FUNCTION: 0x4a1650 ?PurgeFlagged@CSquadMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4a1650
+// ?PurgeFlagged@CSquadMgr@@QAEXXZ
 void CSquadMgr::PurgeFlagged()
 {
     bool bFound;
@@ -381,7 +401,8 @@ void CSquadMgr::PurgeFlagged()
     } while (bFound);
 }
 
-// FUNCTION: 0x4a16c0 ?AddFileRecord@CSquadMgr@@QAEXPAUSNotifyKey@@H@Z
+// FUNCTION: AOA_2_8_0 0x4a16c0
+// ?AddFileRecord@CSquadMgr@@QAEXPAUSNotifyKey@@H@Z
 void CSquadMgr::AddFileRecord(SNotifyKey* pcRecord, int iArg)
 {
     if (!pcRecord)
@@ -402,7 +423,8 @@ void CSquadMgr::AddFileRecord(SNotifyKey* pcRecord, int iArg)
     delete pcStream;
 }
 
-// FUNCTION: 0x4a1990
+// FUNCTION: AOA_2_8_0 0x4a1990
+// ?UpdatePlayer@CSquadMgr@@QAEXPBDKHH@Z
 void CSquadMgr::UpdatePlayer(const char* pcName, DWORD dwId, int iRank, int iArg)
 {
     SNotifyKey sKey;
@@ -412,7 +434,8 @@ void CSquadMgr::UpdatePlayer(const char* pcName, DWORD dwId, int iRank, int iArg
     AddFileRecord(&sKey, iArg);
 }
 
-// FUNCTION: 0x4a1a30
+// FUNCTION: AOA_2_8_0 0x4a1a30
+// ?SetPlayerState@CSquadMgr@@QAEXKHGHK@Z
 void CSquadMgr::SetPlayerState(DWORD dwId, int iArg1, unsigned short usArg2, int iArg3, DWORD dwArg4)
 {
     SNotifyRecord* p = Find(dwId);
@@ -440,7 +463,8 @@ void CSquadMgr::SetPlayerState(DWORD dwId, int iArg1, unsigned short usArg2, int
     }
 }
 
-// FUNCTION: 0x4a1ab0 ?SetGameServerInfo@CSquadMgr@@QAEXPAUSArenaInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x4a1ab0
+// ?SetGameServerInfo@CSquadMgr@@QAEXPAUSArenaInfo@@@Z
 void CSquadMgr::SetGameServerInfo(SArenaInfo* psGameServer)
 {
     if (!psGameServer)
@@ -457,14 +481,16 @@ void CSquadMgr::SetGameServerInfo(SArenaInfo* psGameServer)
         m_pcNotify->OnArenaUpdate(psItem, pcOld == NULL);
 }
 
-// FUNCTION: 0x4a1b90
+// FUNCTION: AOA_2_8_0 0x4a1b90
+// ?FlagRecords@CSquadMgr@@QAEXXZ
 void CSquadMgr::FlagRecords()
 {
     for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
         p->m_bUnk20 = 1;
 }
 
-// FUNCTION: 0x4a1bb0
+// FUNCTION: AOA_2_8_0 0x4a1bb0
+// ?UnflagRecord@CSquadMgr@@QAE_NK@Z
 bool CSquadMgr::UnflagRecord(DWORD dwId)
 {
     for (SNotifyRecord* p = m_pFirst; p; p = p->m_pNext)
@@ -479,8 +505,15 @@ bool CSquadMgr::UnflagRecord(DWORD dwId)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x4a1be0 ?Rewind@CDataStream@@QAEXJ@Z
-// FUNCTION: 0x4a1c20 ?AddNode@?$CLinkIDList@USArenaInfo@@I@@QAEPAV?$CLinkIDNode@USArenaInfo@@I@@XZ
-// FUNCTION: 0x4a1d90 ??_G?$CLinkIDNode@USArenaInfo@@I@@UAEPAXI@Z
-// FUNCTION: 0x4a1ec0 ?WriteByte@CDataStream@@QAEXE@Z
-// FUNCTION: 0x4a1f40 ?ReadByte@CDataStream@@QAEXAAE@Z
+// FUNCTION: AOA_2_8_0 0x4a1be0
+// ?Rewind@CDataStream@@QAEXJ@Z
+// TEMPLATE: AOA_2_8_0 0x4a1c20
+// ?AddNode@?$CLinkIDList@USArenaInfo@@I@@QAEPAV?$CLinkIDNode@USArenaInfo@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x4a1d90
+// ??_G?$CLinkIDNode@USArenaInfo@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59d3dc
+// class CLinkIDNode<SArenaInfo, unsigned int>
+// FUNCTION: AOA_2_8_0 0x4a1ec0
+// ?WriteByte@CDataStream@@QAEXE@Z
+// FUNCTION: AOA_2_8_0 0x4a1f40
+// ?ReadByte@CDataStream@@QAEXAAE@Z

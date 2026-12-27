@@ -8,3 +8,4 @@ names/
 permuter/
 debug_compiled_object.o
 debug_source.c
+reccmp-user.yml

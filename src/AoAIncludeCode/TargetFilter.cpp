@@ -3,7 +3,8 @@
 #include "WinTypes.hpp"
 #include "TargetFilter.hpp"
 
-// FUNCTION: 0x4c2520 ??0CTargetFilter@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c2520
+// ??0CTargetFilter@@QAE@XZ
 CTargetFilter::CTargetFilter()
 {
     m_dwFlags = 0;
@@ -13,7 +14,8 @@ CTargetFilter::CTargetFilter()
     m_cUnk4c.SetGrowBy(10);
 }
 
-// FUNCTION: 0x4c2590 ?Clear@CTargetFilter@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c2590
+// ?Clear@CTargetFilter@@QAEXXZ
 void CTargetFilter::Clear()
 {
     m_dwFlags = 0;
@@ -24,7 +26,8 @@ void CTargetFilter::Clear()
     m_cUnk04.Free();
 }
 
-// FUNCTION: 0x4c2600 ??4CTargetFilter@@QAEXABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4c2600
+// ??4CTargetFilter@@QAEXABV0@@Z
 void CTargetFilter::operator=(const CTargetFilter& rcOther)
 {
     m_dwFlags = rcOther.m_dwFlags;
@@ -35,7 +38,8 @@ void CTargetFilter::operator=(const CTargetFilter& rcOther)
     m_cUnk04 = rcOther.m_cUnk04;
 }
 
-// FUNCTION: 0x4c26e0 ?HasConditions@CTargetFilter@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x4c26e0
+// ?HasConditions@CTargetFilter@@QAE_NH@Z
 bool CTargetFilter::HasConditions(int iCount)
 {
     int iFound = 0;
@@ -50,7 +54,8 @@ bool CTargetFilter::HasConditions(int iCount)
     return false;
 }
 
-// FUNCTION: 0x4c2710 ?IsSame@CTargetFilter@@QAE_NPBV1@E@Z
+// FUNCTION: AOA_2_8_0 0x4c2710
+// ?IsSame@CTargetFilter@@QAE_NPBV1@E@Z
 bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat)
 {
     if (byWhat & FILTER_IDS)
@@ -96,7 +101,8 @@ bool CTargetFilter::IsSame(const CTargetFilter* pcOther, BYTE byWhat)
     return true;
 }
 
-// FUNCTION: 0x4c28e0 ?SetFlag20@CTargetFilter@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4c28e0
+// ?SetFlag20@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetFlag20(bool bOn)
 {
     if (bOn)
@@ -105,7 +111,8 @@ void CTargetFilter::SetFlag20(bool bOn)
         m_bFlag20 = 0;
 }
 
-// FUNCTION: 0x4c2900 ?SetFlag10@CTargetFilter@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4c2900
+// ?SetFlag10@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetFlag10(bool bOn)
 {
     if (bOn)
@@ -114,7 +121,8 @@ void CTargetFilter::SetFlag10(bool bOn)
         m_bFlag10 = 0;
 }
 
-// FUNCTION: 0x4c2920 ?SetFlag40@CTargetFilter@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4c2920
+// ?SetFlag40@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetFlag40(bool bOn)
 {
     if (bOn)
@@ -123,7 +131,8 @@ void CTargetFilter::SetFlag40(bool bOn)
         m_bFlag40 = 0;
 }
 
-// FUNCTION: 0x4c2940 ?SetFlag80@CTargetFilter@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4c2940
+// ?SetFlag80@CTargetFilter@@QAEX_N@Z
 void CTargetFilter::SetFlag80(bool bOn)
 {
     if (bOn)
@@ -132,7 +141,8 @@ void CTargetFilter::SetFlag80(bool bOn)
         m_bFlag80 = 0;
 }
 
-// FUNCTION: 0x4c2960 ?AddId@CTargetFilter@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c2960
+// ?AddId@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddId(DWORD dwId)
 {
     if (!IsIdsOn())
@@ -151,7 +161,8 @@ void CTargetFilter::AddId(DWORD dwId)
     unsigned int uIndex = m_cIds.Add(dwId);
 }
 
-// FUNCTION: 0x4c2a90 ?AddName@CTargetFilter@@QAEXABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4c2a90
+// ?AddName@CTargetFilter@@QAEXABVCStr@@@Z
 void CTargetFilter::AddName(const CStr& rcName)
 {
     if (!IsNamesOn())
@@ -169,7 +180,8 @@ void CTargetFilter::AddName(const CStr& rcName)
     m_cNames.Add(rcName);
 }
 
-// FUNCTION: 0x4c2b70 ?AddUnk38@CTargetFilter@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c2b70
+// ?AddUnk38@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddUnk38(DWORD dwValue)
 {
     // the wrong bit is tested here first
@@ -189,7 +201,8 @@ void CTargetFilter::AddUnk38(DWORD dwValue)
     m_cUnk38.Add(dwValue);
 }
 
-// FUNCTION: 0x4c2cb0 ?AddUnk4c@CTargetFilter@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c2cb0
+// ?AddUnk4c@CTargetFilter@@QAEXK@Z
 void CTargetFilter::AddUnk4c(DWORD dwValue)
 {
     if (!IsUnk4cOn())
@@ -208,7 +221,8 @@ void CTargetFilter::AddUnk4c(DWORD dwValue)
     unsigned int uIndex = m_cUnk4c.Add(dwValue);
 }
 
-// FUNCTION: 0x4c2de0 ?HasUnk4c@CTargetFilter@@QAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4c2de0
+// ?HasUnk4c@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasUnk4c(DWORD dwValue)
 {
     if (IsUnk4cOn())
@@ -222,7 +236,8 @@ bool CTargetFilter::HasUnk4c(DWORD dwValue)
     return false;
 }
 
-// FUNCTION: 0x4c2e20 ?HasId@CTargetFilter@@QAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4c2e20
+// ?HasId@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasId(DWORD dwId)
 {
     if (IsIdsOn())
@@ -236,7 +251,8 @@ bool CTargetFilter::HasId(DWORD dwId)
     return false;
 }
 
-// FUNCTION: 0x4c2e50 ?HasName@CTargetFilter@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c2e50
+// ?HasName@CTargetFilter@@QAE_NPBD@Z
 bool CTargetFilter::HasName(const char* pcName)
 {
     if (IsNamesOn())
@@ -250,7 +266,8 @@ bool CTargetFilter::HasName(const char* pcName)
     return false;
 }
 
-// FUNCTION: 0x4c2ed0 ?HasUnk38@CTargetFilter@@QAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4c2ed0
+// ?HasUnk38@CTargetFilter@@QAE_NK@Z
 bool CTargetFilter::HasUnk38(DWORD dwValue)
 {
     if (IsUnk38On())
@@ -265,6 +282,9 @@ bool CTargetFilter::HasUnk38(DWORD dwValue)
 }
 
 // Copies of inline code that the linker kept from earlier objs:
-// FUNCTION: 0x403620 ??0CStr@@QAE@XZ
-// FUNCTION: 0x45ff00 ??_ECStr@@QAEPAXI@Z
-// FUNCTION: 0x426270 ?Remove@?$CVarArray@VCStr@@@@QAEXJJ@Z
+// FUNCTION: AOA_2_8_0 0x403620
+// ??0CStr@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x45ff00
+// ??_ECStr@@QAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x426270
+// ?Remove@?$CVarArray@VCStr@@@@QAEXJJ@Z

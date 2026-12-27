@@ -4,17 +4,20 @@
 #include "WinTypes.hpp"
 #include "OCHdlr.hpp"
 
-// FUNCTION: 0x4747e0 ??0COCHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4747e0
+// ??0COCHdlr@@QAE@XZ
 COCHdlr::COCHdlr()
 {
 }
 
-// FUNCTION: 0x474800 ??1COCHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x474800
+// ??1COCHdlr@@QAE@XZ
 COCHdlr::~COCHdlr()
 {
 }
 
-// FUNCTION: 0x474830 ?RequestCredits@COCHdlr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x474830
+// ?RequestCredits@COCHdlr@@QAEXK@Z
 void COCHdlr::RequestCredits(DWORD dwPlayerId)
 {
     SOCRequest sReq;
@@ -24,7 +27,8 @@ void COCHdlr::RequestCredits(DWORD dwPlayerId)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474870 ?TransferCredits@COCHdlr@@QAEXHKPBDH@Z
+// FUNCTION: AOA_2_8_0 0x474870
+// ?TransferCredits@COCHdlr@@QAEXHKPBDH@Z
 void COCHdlr::TransferCredits(int iCredits, DWORD dwPlayerId, const char* pcTo, int iSquad)
 {
     SOCRequest sReq;
@@ -37,7 +41,8 @@ void COCHdlr::TransferCredits(int iCredits, DWORD dwPlayerId, const char* pcTo, 
     Send(&sReq);
 }
 
-// FUNCTION: 0x4748f0 ?Buy@COCHdlr@@QAEXKPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4748f0
+// ?Buy@COCHdlr@@QAEXKPBDH@Z
 void COCHdlr::Buy(DWORD dwPlayerId, const char* pcItem, int iAmount)
 {
     SOCRequest sReq;
@@ -50,7 +55,8 @@ void COCHdlr::Buy(DWORD dwPlayerId, const char* pcItem, int iAmount)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474970 ?Sell@COCHdlr@@QAEXKPBDH@Z
+// FUNCTION: AOA_2_8_0 0x474970
+// ?Sell@COCHdlr@@QAEXKPBDH@Z
 void COCHdlr::Sell(DWORD dwPlayerId, const char* pcItem, int iAmount)
 {
     SOCRequest sReq;
@@ -63,7 +69,8 @@ void COCHdlr::Sell(DWORD dwPlayerId, const char* pcItem, int iAmount)
     Send(&sReq);
 }
 
-// FUNCTION: 0x4749f0 ?AddConfigItem@COCHdlr@@QAEXHHPBD@Z
+// FUNCTION: AOA_2_8_0 0x4749f0
+// ?AddConfigItem@COCHdlr@@QAEXHHPBD@Z
 void COCHdlr::AddConfigItem(int iArg1, int iArg2, const char* pcItem)
 {
     SOCRequest sReq;
@@ -75,7 +82,8 @@ void COCHdlr::AddConfigItem(int iArg1, int iArg2, const char* pcItem)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474a70 ?SaveConfig@COCHdlr@@QAEXKPBD0H@Z
+// FUNCTION: AOA_2_8_0 0x474a70
+// ?SaveConfig@COCHdlr@@QAEXKPBD0H@Z
 void COCHdlr::SaveConfig(DWORD dwPlayerId, const char* pcItem, const char* pcConfig, int iArg)
 {
     SOCRequest sReq;
@@ -88,7 +96,8 @@ void COCHdlr::SaveConfig(DWORD dwPlayerId, const char* pcItem, const char* pcCon
     Send(&sReq);
 }
 
-// FUNCTION: 0x474b20 ?RequestConfigItems@COCHdlr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x474b20
+// ?RequestConfigItems@COCHdlr@@QAEXK@Z
 void COCHdlr::RequestConfigItems(DWORD dwPlayerId)
 {
     SOCRequest sReq;
@@ -98,7 +107,8 @@ void COCHdlr::RequestConfigItems(DWORD dwPlayerId)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474b60 ?RequestShips@COCHdlr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x474b60
+// ?RequestShips@COCHdlr@@QAEXK@Z
 void COCHdlr::RequestShips(DWORD dwPlayerId)
 {
     SOCRequest sReq;
@@ -108,7 +118,8 @@ void COCHdlr::RequestShips(DWORD dwPlayerId)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474ba0 ?RequestMissileList@COCHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x474ba0
+// ?RequestMissileList@COCHdlr@@QAEXXZ
 void COCHdlr::RequestMissileList()
 {
     SOCRequest sReq;
@@ -117,7 +128,8 @@ void COCHdlr::RequestMissileList()
     Send(&sReq);
 }
 
-// FUNCTION: 0x474be0 ?RequestGunList@COCHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x474be0
+// ?RequestGunList@COCHdlr@@QAEXXZ
 void COCHdlr::RequestGunList()
 {
     SOCRequest sReq;
@@ -126,7 +138,8 @@ void COCHdlr::RequestGunList()
     Send(&sReq);
 }
 
-// FUNCTION: 0x474c20 ?RequestConfigs@COCHdlr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x474c20
+// ?RequestConfigs@COCHdlr@@QAEXK@Z
 void COCHdlr::RequestConfigs(DWORD dwPlayerId)
 {
     SOCRequest sReq;
@@ -136,7 +149,8 @@ void COCHdlr::RequestConfigs(DWORD dwPlayerId)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474c60 ?RequestMounts@COCHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x474c60
+// ?RequestMounts@COCHdlr@@QAEXXZ
 void COCHdlr::RequestMounts()
 {
     SOCRequest sReq;
@@ -145,7 +159,8 @@ void COCHdlr::RequestMounts()
     Send(&sReq);
 }
 
-// FUNCTION: 0x474ca0 ?RequestTransactions@COCHdlr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x474ca0
+// ?RequestTransactions@COCHdlr@@QAEXK@Z
 void COCHdlr::RequestTransactions(DWORD dwPlayerId)
 {
     SOCRequest sReq;
@@ -155,7 +170,8 @@ void COCHdlr::RequestTransactions(DWORD dwPlayerId)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474ce0 ?RequestInventory@COCHdlr@@QAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x474ce0
+// ?RequestInventory@COCHdlr@@QAEXKH@Z
 void COCHdlr::RequestInventory(DWORD dwPlayerId, int iPage)
 {
     SOCRequest sReq;
@@ -166,7 +182,8 @@ void COCHdlr::RequestInventory(DWORD dwPlayerId, int iPage)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474d30 ?RequestOwned@COCHdlr@@QAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x474d30
+// ?RequestOwned@COCHdlr@@QAEXKH@Z
 void COCHdlr::RequestOwned(DWORD dwPlayerId, int iPage)
 {
     SOCRequest sReq;
@@ -177,7 +194,8 @@ void COCHdlr::RequestOwned(DWORD dwPlayerId, int iPage)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474d80 ?RequestStore@COCHdlr@@QAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x474d80
+// ?RequestStore@COCHdlr@@QAEXKH@Z
 void COCHdlr::RequestStore(DWORD dwPlayerId, int iPage)
 {
     SOCRequest sReq;
@@ -194,14 +212,16 @@ void COCHdlr::RequestStore(DWORD dwPlayerId, int iPage)
     Send(&sReq);
 }
 
-// FUNCTION: 0x474e00 ?NotifyChanged@COCHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x474e00
+// ?NotifyChanged@COCHdlr@@QAEXXZ
 void COCHdlr::NotifyChanged()
 {
     for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)
         m_cListeners.m_pacList[i]->OnChanged();
 }
 
-// FUNCTION: 0x474e30 ?HandleStructureReturned@COCHdlr@@QAEXPADIPAUSOCReply@@@Z
+// FUNCTION: AOA_2_8_0 0x474e30
+// ?HandleStructureReturned@COCHdlr@@QAEXPADIPAUSOCReply@@@Z
 void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize, SOCReply* psReply)
 {
     int iType = psReply->m_cType;
@@ -307,7 +327,8 @@ void COCHdlr::HandleStructureReturned(char* pcData, unsigned int uSize, SOCReply
     }
 }
 
-// FUNCTION: 0x4750b0 ?AddListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x4750b0
+// ?AddListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
 void COCHdlr::AddListener(IOCNotify* pcNotify)
 {
     if (pcNotify == NULL)
@@ -320,7 +341,8 @@ void COCHdlr::AddListener(IOCNotify* pcNotify)
     m_cListeners.Add(1, &pcNotify);
 }
 
-// FUNCTION: 0x4751b0 ?RemoveListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x4751b0
+// ?RemoveListener@COCHdlr@@QAEXPAVIOCNotify@@@Z
 void COCHdlr::RemoveListener(IOCNotify* pcNotify)
 {
     for (unsigned int i = 0; i < m_cListeners.m_uCount; i++)

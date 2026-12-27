@@ -14,7 +14,8 @@ class COCStoreDlg;
 #define IDD_OC_PROGRESS     0xa1
 
 // Counts the replies and closes itself after the last one.
-// vtable 0x595c50, sizeof 0x10
+// sizeof 0x10
+// VTABLE: AOA_2_8_0 0x595c50
 class COCProgressDlg : public IOCNotify
 {
 public:
@@ -46,7 +47,8 @@ public:
     int  m_iExpected;                   // +0x0c
 };
 
-// vtable 0x595ca4, sizeof 0x28
+// sizeof 0x28
+// VTABLE: AOA_2_8_0 0x595ca4
 class COuterchangeDlg : public IOCNotify
 {
 public:

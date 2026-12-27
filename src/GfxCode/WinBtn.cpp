@@ -6,7 +6,8 @@
 #include "GameWndMgr.hpp"
 #include "AoAAssert.hpp"
 
-// FUNCTION: 0x512bc0 ??0CWinBtn@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x512bc0
+// ??0CWinBtn@@QAE@PBD@Z
 CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)
 {
     if (pcName)
@@ -26,17 +27,21 @@ CWinBtn::CWinBtn(const char* pcName) : CGfxWin(0)
     m_cBtnNotify.SetSimpleCopy(true);
 }
 
-// FUNCTION: 0x512ca0 ??_GCWinBtn@@UAEPAXI@Z
-// FUNCTION: 0x512cc0 ??1CWinBtn@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x512ca0
+// ??_GCWinBtn@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x512cc0
+// ??1CWinBtn@@UAE@XZ
 
-// FUNCTION: 0x512d30 ?SetMode@CWinBtn@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x512d30
+// ?SetMode@CWinBtn@@QAEXH@Z
 void CWinBtn::SetMode(int iMode)
 {
     if (m_iMode != iMode)
         m_iMode = iMode;
 }
 
-// FUNCTION: 0x512d50 ?OnMouse@CWinBtn@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x512d50
+// ?OnMouse@CWinBtn@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
@@ -63,7 +68,8 @@ CGfxWin* CWinBtn::OnMouse(CGameWndMgr* pcMouse)
     return pcHit;
 }
 
-// FUNCTION: 0x512e10 ?Press@CWinBtn@@QAEX_N00@Z
+// FUNCTION: AOA_2_8_0 0x512e10
+// ?Press@CWinBtn@@QAEX_N00@Z
 void CWinBtn::Press(bool bDown, bool bInside, bool bNotify)
 {
     if (bDown)
@@ -87,7 +93,8 @@ void CWinBtn::Press(bool bDown, bool bInside, bool bNotify)
     }
 }
 
-// FUNCTION: 0x512ed0 ?AddListener@CWinBtn@@QAEXPAVIWinBtnNotify@@PAVIWinNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x512ed0
+// ?AddListener@CWinBtn@@QAEXPAVIWinBtnNotify@@PAVIWinNotify@@@Z
 void CWinBtn::AddListener(IWinBtnNotify* pcBtnNotify, IWinNotify* pcNotify)
 {
     if (pcNotify)

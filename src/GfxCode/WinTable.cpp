@@ -6,7 +6,8 @@
 #include "GameWndMgr.hpp"
 #include "AoAAssert.hpp"
 
-// FUNCTION: 0x515b20 ?GetCell@SWinTableRow@@QAEPAUSWinTableCell@@H_N@Z
+// FUNCTION: AOA_2_8_0 0x515b20
+// ?GetCell@SWinTableRow@@QAEPAUSWinTableCell@@H_N@Z
 SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate)
 {
     CWinTableCellNode* pcNode = m_cCells.m_pcFirstNode;
@@ -34,8 +35,10 @@ SWinTableCell* SWinTableRow::GetCell(int iCol, bool bCreate)
     return pcNew ? pcNew->m_pcItem : NULL;
 }
 
-// FUNCTION: 0x515cd0 ??0CWinTable@@QAE@PBD@Z
-// FUNCTION: 0x515e40 ??_GCWinTable@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x515cd0
+// ??0CWinTable@@QAE@PBD@Z
+// SYNTHETIC: AOA_2_8_0 0x515e40
+// ??_GCWinTable@@UAEPAXI@Z
 CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true)
 {
     if (pcName)
@@ -61,7 +64,8 @@ CWinTable::CWinTable(const char* pcName) : CGfxWin(NULL), m_cTableNotify(true)
     Attach(this);
 }
 
-// FUNCTION: 0x515e60 ?AddListener@CWinTable@@QAEXPAVITableNotify@@PAVIWinNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x515e60
+// ?AddListener@CWinTable@@QAEXPAVITableNotify@@PAVIWinNotify@@@Z
 void CWinTable::AddListener(ITableNotify* pcTableNotify, IWinNotify* pcNotify)
 {
     if (pcNotify)
@@ -80,7 +84,8 @@ void CWinTable::AddListener(ITableNotify* pcTableNotify, IWinNotify* pcNotify)
     m_cTableNotify.Add(1, &pcTableNotify);
 }
 
-// FUNCTION: 0x515fa0 ?SetDrawNotify@CWinTable@@QAEXPAVITableDrawNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x515fa0
+// ?SetDrawNotify@CWinTable@@QAEXPAVITableDrawNotify@@@Z
 void CWinTable::SetDrawNotify(ITableDrawNotify* pcDrawNotify)
 {
 #line 96
@@ -89,7 +94,8 @@ void CWinTable::SetDrawNotify(ITableDrawNotify* pcDrawNotify)
     m_pcDrawNotify = pcDrawNotify;
 }
 
-// FUNCTION: 0x516010 ?GetCellRect@CWinTable@@QAEPAUSRect@@HH@Z
+// FUNCTION: AOA_2_8_0 0x516010
+// ?GetCellRect@CWinTable@@QAEPAUSRect@@HH@Z
 SRect* CWinTable::GetCellRect(int iRow, int iCol)
 {
     SWinTableCell* pcCell = GetCell(iRow, iCol, false);
@@ -102,7 +108,8 @@ SRect* CWinTable::GetCellRect(int iRow, int iCol)
     return NULL;
 }
 
-// FUNCTION: 0x516060 ?GetLinesInView@CWinTable@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x516060
+// ?GetLinesInView@CWinTable@@QAEHXZ
 int CWinTable::GetLinesInView()
 {
     if (m_iRowHeight)
@@ -110,7 +117,8 @@ int CWinTable::GetLinesInView()
     return 1;
 }
 
-// FUNCTION: 0x516090 ?GetCellImage@CWinTable@@QAEPAUSWinTableImage@@HH@Z
+// FUNCTION: AOA_2_8_0 0x516090
+// ?GetCellImage@CWinTable@@QAEPAUSWinTableImage@@HH@Z
 SWinTableImage* CWinTable::GetCellImage(int iRow, int iCol)
 {
     SWinTableCell* pcCell = GetCell(iRow, iCol, false);
@@ -124,7 +132,8 @@ SWinTableCol* CWinTable::GetLastColumn()
     return m_cCols.m_pcLastNode->m_pcItem;
 }
 
-// FUNCTION: 0x5160b0 ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x5160b0
+// ?OnMouse@CWinTable@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinTable::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
@@ -223,7 +232,8 @@ Done:
     return pcHit;
 }
 
-// FUNCTION: 0x516480 ?SetSlider@CWinTable@@QAEXPAVCWinSlider@@@Z
+// FUNCTION: AOA_2_8_0 0x516480
+// ?SetSlider@CWinTable@@QAEXPAVCWinSlider@@@Z
 void CWinTable::SetSlider(CWinSlider* pcSlider)
 {
 #line 301
@@ -238,7 +248,8 @@ static inline void DrawCell(ITableDrawNotify* pcNotify, int iId, SWinTableDraw* 
     pcNotify->OnDrawCell(iId, psDraw);
 }
 
-// FUNCTION: 0x5164e0 ?Update@CWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x5164e0
+// ?Update@CWinTable@@UAEXXZ
 void CWinTable::Update()
 {
     if (GetColumnCount() == 0 || !m_pcDrawNotify)
@@ -351,7 +362,8 @@ void CWinTable::Update()
     m_uDirty = 0;
 }
 
-// FUNCTION: 0x516910 ?RemoveRows@CWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x516910
+// ?RemoveRows@CWinTable@@QAEXH@Z
 void CWinTable::RemoveRows(int iFirst)
 {
     if (!m_cRows.m_uNodeCount)
@@ -401,19 +413,22 @@ void CWinTable::ScrollTo(int iRow)
     }
 }
 
-// FUNCTION: 0x516a60 ?OnSlide@CWinTable@@UAEXHHPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x516a60
+// ?OnSlide@CWinTable@@UAEXHHPAUSRect@@@Z
 void CWinTable::OnSlide(int iId, int iPos, SRect* psThumb)
 {
     ScrollTo(iPos);
 }
 
-// FUNCTION: 0x516ab0 ?OnWinScreenMoved@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x516ab0
+// ?OnWinScreenMoved@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CWinTable::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     m_uDirty |= TABLE_DIRTY_MOVED;
 }
 
-// FUNCTION: 0x516ac0 ?GetRow@CWinTable@@QAEPAUSWinTableRow@@H_N@Z
+// FUNCTION: AOA_2_8_0 0x516ac0
+// ?GetRow@CWinTable@@QAEPAUSWinTableRow@@H_N@Z
 SWinTableRow* CWinTable::GetRow(int iRow, bool bCreate)
 {
     CWinTableRowNode* pcNode = m_cRows.m_pcFirstNode;
@@ -447,7 +462,8 @@ SWinTableCol* CWinTable::ColumnAt(unsigned int uCol)
     return pcNode ? pcNode->m_pcItem : NULL;
 }
 
-// FUNCTION: 0x516c70 ?GetCell@CWinTable@@QAEPAUSWinTableCell@@HI_N@Z
+// FUNCTION: AOA_2_8_0 0x516c70
+// ?GetCell@CWinTable@@QAEPAUSWinTableCell@@HI_N@Z
 SWinTableCell* CWinTable::GetCell(int iRow, unsigned int uCol, bool bCreate)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
@@ -471,7 +487,8 @@ SWinTableCell* CWinTable::GetCell(int iRow, unsigned int uCol, bool bCreate)
     return pcCell;
 }
 
-// FUNCTION: 0x516d40 ?GetColumn@CWinTable@@QAEPAUSWinTableCol@@H_N@Z
+// FUNCTION: AOA_2_8_0 0x516d40
+// ?GetColumn@CWinTable@@QAEPAUSWinTableCol@@H_N@Z
 SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate)
 {
     CWinTableColNode* pcNode = m_cCols.m_pcFirstNode;
@@ -498,7 +515,8 @@ SWinTableCol* CWinTable::GetColumn(int iCol, bool bCreate)
     return NULL;
 }
 
-// FUNCTION: 0x516ed0 ?AddColumn@CWinTable@@QAEHPBDHH@Z
+// FUNCTION: AOA_2_8_0 0x516ed0
+// ?AddColumn@CWinTable@@QAEHPBDHH@Z
 int CWinTable::AddColumn(const char* pcText, int iWidth, int iUnk18)
 {
     CWinTableColNode* pcNode = m_cCols.AddNode();
@@ -516,7 +534,8 @@ int CWinTable::AddColumn(const char* pcText, int iWidth, int iUnk18)
     return pcCol->m_iIndex;
 }
 
-// FUNCTION: 0x516f60 ?SetColumnWidth@CWinTable@@QAEXIH@Z
+// FUNCTION: AOA_2_8_0 0x516f60
+// ?SetColumnWidth@CWinTable@@QAEXIH@Z
 void CWinTable::SetColumnWidth(unsigned int uCol, int iWidth)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
@@ -527,7 +546,8 @@ void CWinTable::SetColumnWidth(unsigned int uCol, int iWidth)
     }
 }
 
-// FUNCTION: 0x516fe0 ?SetColumnHover@CWinTable@@QAEXI_N@Z
+// FUNCTION: AOA_2_8_0 0x516fe0
+// ?SetColumnHover@CWinTable@@QAEXI_N@Z
 void CWinTable::SetColumnHover(unsigned int uCol, bool bHover)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
@@ -538,7 +558,8 @@ void CWinTable::SetColumnHover(unsigned int uCol, bool bHover)
     }
 }
 
-// FUNCTION: 0x517060 ?SetColumnColor@CWinTable@@QAEXIPAUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x517060
+// ?SetColumnColor@CWinTable@@QAEXIPAUSWinColor@@@Z
 void CWinTable::SetColumnColor(unsigned int uCol, SWinColor* psColor)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
@@ -549,7 +570,8 @@ void CWinTable::SetColumnColor(unsigned int uCol, SWinColor* psColor)
     }
 }
 
-// FUNCTION: 0x517100 ?SetColumnIndent@CWinTable@@QAEXIH@Z
+// FUNCTION: AOA_2_8_0 0x517100
+// ?SetColumnIndent@CWinTable@@QAEXIH@Z
 void CWinTable::SetColumnIndent(unsigned int uCol, int iIndent)
 {
     SWinTableCol* pcCol = ColumnAt(uCol);
@@ -557,7 +579,8 @@ void CWinTable::SetColumnIndent(unsigned int uCol, int iIndent)
         pcCol->m_iIndent = iIndent;
 }
 
-// FUNCTION: 0x517170 ?SetRowHeight@CWinTable@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x517170
+// ?SetRowHeight@CWinTable@@QAEXHH@Z
 void CWinTable::SetRowHeight(int iRow, int iHeight)
 {
     SWinTableRow* pcRow = GetRow(iRow, false);
@@ -565,14 +588,16 @@ void CWinTable::SetRowHeight(int iRow, int iHeight)
         pcRow->m_iHeight = iHeight;
 }
 
-// FUNCTION: 0x517190 ?SetRowHeight@CWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x517190
+// ?SetRowHeight@CWinTable@@QAEXH@Z
 void CWinTable::SetRowHeight(int iHeight)
 {
     m_iRowHeight = iHeight;
 }
 
 #pragma inline_depth(0)      // GetNode stays out of line here
-// FUNCTION: 0x5171a0 ?InsertRow@CWinTable@@QAEHHPBDKPAUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x5171a0
+// ?InsertRow@CWinTable@@QAEHHPBDKPAUSWinColor@@@Z
 int CWinTable::InsertRow(int iRow, const char* pcText, unsigned long dwData, SWinColor* psColor)
 {
     CWinTableColNode* pcColNode = m_cCols.GetNode(0);
@@ -606,7 +631,8 @@ int CWinTable::InsertRow(int iRow, const char* pcText, unsigned long dwData, SWi
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x517270 ?AddRow@CWinTable@@QAEHPBDKPAUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x517270
+// ?AddRow@CWinTable@@QAEHPBDKPAUSWinColor@@@Z
 int CWinTable::AddRow(const char* pcText, unsigned long dwData, SWinColor* psColor)
 {
     SWinTableCol* pcCol = ColumnAt(0);
@@ -634,7 +660,8 @@ int CWinTable::AddRow(const char* pcText, unsigned long dwData, SWinColor* psCol
     return pcCell->m_pcRow->m_iIndex;
 }
 
-// FUNCTION: 0x517340 ?SetCell@CWinTable@@QAEXHIPBDKPAUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x517340
+// ?SetCell@CWinTable@@QAEXHIPBDKPAUSWinColor@@@Z
 void CWinTable::SetCell(int iRow, unsigned int uCol, const char* pcText, unsigned long dwData,
     SWinColor* psColor)
 {
@@ -664,7 +691,8 @@ void CWinTable::SetCell(int iRow, unsigned int uCol, const char* pcText, unsigne
         m_cTableNotify[i]->OnCellChanged(m_sRef.m_iId, pcCell);
 }
 
-// FUNCTION: 0x517490 ?SetCellImage@CWinTable@@QAEXHIKPAUSRect@@PAUSWinPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x517490
+// ?SetCellImage@CWinTable@@QAEXHIKPAUSRect@@PAUSWinPoint@@@Z
 void CWinTable::SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage, SRect* psSource,
     SWinPoint* psUnk)
 {
@@ -682,7 +710,8 @@ void CWinTable::SetCellImage(int iRow, unsigned int uCol, unsigned long dwImage,
 }
 
 #pragma inline_depth(0)      // GetNode stays out of line here
-// FUNCTION: 0x517550 ?RemoveRow@CWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x517550
+// ?RemoveRow@CWinTable@@QAEXH@Z
 void CWinTable::RemoveRow(int iRow)
 {
     CWinTableColNode* pcColNode = m_cCols.GetNode(0);
@@ -712,13 +741,15 @@ void CWinTable::RemoveRow(int iRow)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x5175f0 ?FindCell@CWinTable@@QAEPAUSWinTableCell@@HH@Z
+// FUNCTION: AOA_2_8_0 0x5175f0
+// ?FindCell@CWinTable@@QAEPAUSWinTableCell@@HH@Z
 SWinTableCell* CWinTable::FindCell(int iRow, int iCol)
 {
     return GetCell(iRow, iCol, false);
 }
 
-// FUNCTION: 0x517610 ?GetCellData@CWinTable@@QAEKHH@Z
+// FUNCTION: AOA_2_8_0 0x517610
+// ?GetCellData@CWinTable@@QAEKHH@Z
 unsigned long CWinTable::GetCellData(int iRow, int iCol)
 {
     SWinTableCell* pcCell = GetCell(iRow, iCol, false);
@@ -727,7 +758,8 @@ unsigned long CWinTable::GetCellData(int iRow, int iCol)
     return 0;
 }
 
-// FUNCTION: 0x517630 ?FindRow@CWinTable@@QAEHHK@Z
+// FUNCTION: AOA_2_8_0 0x517630
+// ?FindRow@CWinTable@@QAEHHK@Z
 int CWinTable::FindRow(int iCol, unsigned long dwData)
 {
     for (CWinTableRowNode* pcNode = m_cRows.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -739,16 +771,33 @@ int CWinTable::FindRow(int iCol, unsigned long dwData)
     return -1;
 }
 
-// FUNCTION: 0x517680 ?AddNode@?$CLinkIDList@USWinTableCell@@I@@QAEPAV?$CLinkIDNode@USWinTableCell@@I@@XZ
-// FUNCTION: 0x5177e0 ?AddNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@XZ
-// FUNCTION: 0x517940 ?AddNode@?$CLinkIDList@USWinTableRow@@I@@QAEPAV?$CLinkIDNode@USWinTableRow@@I@@XZ
-// FUNCTION: 0x517aa0 ??_G?$CLinkIDNode@USWinTableCell@@I@@UAEPAXI@Z
-// FUNCTION: 0x517bd0 ??_G?$CLinkIDNode@USWinTableRow@@I@@UAEPAXI@Z
-// FUNCTION: 0x517d00 ??_G?$CLinkIDNode@USWinTableCol@@I@@UAEPAXI@Z
-// FUNCTION: 0x517ef0 ?Remove@?$CVarArray@USWinTableDraw@@@@QAEXJJ@Z
-// FUNCTION: 0x518050 ?Add@?$CVarArray@USWinTableDraw@@@@QAEIIPBUSWinTableDraw@@@Z
+// TEMPLATE: AOA_2_8_0 0x517680
+// ?AddNode@?$CLinkIDList@USWinTableCell@@I@@QAEPAV?$CLinkIDNode@USWinTableCell@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x5177e0
+// ?AddNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x517940
+// ?AddNode@?$CLinkIDList@USWinTableRow@@I@@QAEPAV?$CLinkIDNode@USWinTableRow@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x517aa0
+// ??_G?$CLinkIDNode@USWinTableCell@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f0a0
+// class CLinkIDNode<SWinTableCell, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x517bd0
+// ??_G?$CLinkIDNode@USWinTableRow@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f0b0
+// class CLinkIDNode<SWinTableRow, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x517d00
+// ??_G?$CLinkIDNode@USWinTableCol@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f0a8
+// class CLinkIDNode<SWinTableCol, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x517ef0
+// ?Remove@?$CVarArray@USWinTableDraw@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x518050
+// ?Add@?$CVarArray@USWinTableDraw@@@@QAEIIPBUSWinTableDraw@@@Z
 
 // Compiled from headers in this file:
-// FUNCTION: 0x403860 ?OnWinSized@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
-// FUNCTION: 0x47a040 ?GetNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@I@Z
-// FUNCTION: 0x517e40 ??1SWinTableRow@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x403860
+// ?OnWinSized@CWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// TEMPLATE: AOA_2_8_0 0x47a040
+// ?GetNode@?$CLinkIDList@USWinTableCol@@I@@QAEPAV?$CLinkIDNode@USWinTableCol@@I@@I@Z
+// FUNCTION: AOA_2_8_0 0x517e40
+// ??1SWinTableRow@@QAE@XZ

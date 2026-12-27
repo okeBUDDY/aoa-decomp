@@ -9,6 +9,7 @@
 #include "GfxWinBase.hpp"
 #include "DxSurface.hpp"
 
+// VTABLE: AOA_2_8_0 0x593e5c
 class CInfoWin : public CGfxWinBase
 {
 public:

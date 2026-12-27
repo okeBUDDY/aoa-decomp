@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\MentorDisplay.cpp"
 // AoAClientCode\MentorDisplay.cpp: the window of the tutorial (CMentorDisplay).
-#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <math.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAScene.h"
@@ -14,7 +14,8 @@
 static const uint32 MENTORDATAID = 0x3e470531;
 static const uint32 MENTORDATAVER = 0x10001;
 
-// FUNCTION: 0x46eb00 ??0CMentorDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x46eb00
+// ??0CMentorDisplay@@QAE@XZ
 CMentorDisplay::CMentorDisplay() : CGfxWin(NULL), m_cBlock(0)
 {
     SetName("Mentor Display");
@@ -52,8 +53,10 @@ CMentorDisplay::CMentorDisplay() : CGfxWin(NULL), m_cBlock(0)
     m_pcText->m_pcTitle = &m_cTopics;
 }
 
-// FUNCTION: 0x46eda0 ??_GCMentorDisplay@@UAEPAXI@Z
-// FUNCTION: 0x46edc0 ??1CMentorDisplay@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x46eda0
+// ??_GCMentorDisplay@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x46edc0
+// ??1CMentorDisplay@@UAE@XZ
 CMentorDisplay::~CMentorDisplay()
 {
     if (m_pcText)
@@ -63,7 +66,8 @@ CMentorDisplay::~CMentorDisplay()
     }
 }
 
-// FUNCTION: 0x46f050 ?Setup@CMentorDisplay@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x46f050
+// ?Setup@CMentorDisplay@@QAEXPAVCDx3DSurface@@@Z
 void CMentorDisplay::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -150,7 +154,8 @@ void CMentorDisplay::Setup(CDx3DSurface* pc3D)
         m_pcText->Show(m_bVisible);
 }
 
-// FUNCTION: 0x46f750 ?Write@CMentorDisplay@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x46f750
+// ?Write@CMentorDisplay@@UAEXPAVCDataStream@@@Z
 void CMentorDisplay::Write(CDataStream* pcStream)
 {
     CGfxWin::Write(pcStream);
@@ -159,7 +164,8 @@ void CMentorDisplay::Write(CDataStream* pcStream)
     m_pcText->Write(pcStream);
 }
 
-// FUNCTION: 0x46f860 ?Read@CMentorDisplay@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x46f860
+// ?Read@CMentorDisplay@@UAE_NPAVCDataStream@@_N@Z
 bool CMentorDisplay::Read(CDataStream* pcStream, bool bSize)
 {
     bool bRead = CGfxWin::Read(pcStream, false);
@@ -176,7 +182,8 @@ bool CMentorDisplay::Read(CDataStream* pcStream, bool bSize)
     return bRead;
 }
 
-// FUNCTION: 0x46f990 ?OnWinHover@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x46f990
+// ?OnWinHover@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
 void CMentorDisplay::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     if ((pcRef->m_dwTag & MENTORBTN_TAG) != MENTORBTN_TAG)
@@ -208,7 +215,8 @@ void CMentorDisplay::OnWinHover(SWinRef* pcRef, bool bOn)
         m_cHint.Show(false);
 }
 
-// FUNCTION: 0x46fa60 ?OnWinSized@CMentorDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x46fa60
+// ?OnWinSized@CMentorDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CMentorDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
@@ -218,21 +226,24 @@ void CMentorDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen
     }
 }
 
-// FUNCTION: 0x46faa0 ?OnWinScreenMoved@CMentorDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x46faa0
+// ?OnWinScreenMoved@CMentorDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CMentorDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         Layout();
 }
 
-// FUNCTION: 0x46fac0 ?OnWinShown@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x46fac0
+// ?OnWinShown@CMentorDisplay@@UAEXPAUSWinRef@@_N@Z
 void CMentorDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         m_pcText->Show(bOn);
 }
 
-// FUNCTION: 0x46faf0 ?OnPress@CMentorDisplay@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x46faf0
+// ?OnPress@CMentorDisplay@@UAEXPAVCWinBtn@@_N1@Z
 void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if ((pcBtn->m_sRef.m_dwTag & MENTORBTN_TAG) != MENTORBTN_TAG || !bDown)
@@ -261,7 +272,8 @@ void CMentorDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x46fbe0 ?Layout@CMentorDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46fbe0
+// ?Layout@CMentorDisplay@@QAEXXZ
 void CMentorDisplay::Layout()
 {
     SRect sWin = m_sScreen;
@@ -323,7 +335,8 @@ void CMentorDisplay::Layout()
     m_cTopics.SetRect(&sPlace);
 }
 
-// FUNCTION: 0x470000
+// FUNCTION: AOA_2_8_0 0x470000
+// ?Draw@CMentorDisplay@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_bVisible)
@@ -355,7 +368,8 @@ void CMentorDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
 
 
 // Enter goes to the next lesson.
-// FUNCTION: 0x470130 ?OnKey@CMentorDisplay@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x470130
+// ?OnKey@CMentorDisplay@@UAE_NPAVCKeyMgr@@@Z
 bool CMentorDisplay::OnKey(CKeyMgr* pcKeyMgr)
 {
     bool bUsed = false;
@@ -380,10 +394,17 @@ bool CMentorDisplay::OnKey(CKeyMgr* pcKeyMgr)
 }
 
 // Compiled from the headers in this file.
-// FUNCTION: 0x470190 ?Remove@?$CVarArray@VCDxWinBtn@@@@QAEXJJ@Z
-// FUNCTION: 0x4704f0 ?Add@?$CVarArray@VCDxWinBtn@@@@QAEIIPBVCDxWinBtn@@@Z
-// FUNCTION: 0x4709b0 ??_ECDxWinBtn@@UAEPAXI@Z
-// FUNCTION: 0x470a10 ??4CDxWinText@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x470d50 ??4CGfxWin@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x471160 ??4SWinRef@@QAEAAU0@ABU0@@Z
-// FUNCTION: 0x471190 ??4SWinSaved@@QAEAAU0@ABU0@@Z
+// TEMPLATE: AOA_2_8_0 0x470190
+// ?Remove@?$CVarArray@VCDxWinBtn@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4704f0
+// ?Add@?$CVarArray@VCDxWinBtn@@@@QAEIIPBVCDxWinBtn@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4709b0
+// ??_ECDxWinBtn@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x470a10
+// ??4CDxWinText@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x470d50
+// ??4CGfxWin@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x471160
+// ??4SWinRef@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x471190
+// ??4SWinSaved@@QAEAAU0@ABU0@@Z

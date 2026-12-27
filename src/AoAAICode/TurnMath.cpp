@@ -19,7 +19,8 @@ inline float Abs(float f)
     return f > 0.0f ? f : -f;
 }
 
-// FUNCTION: 0x4e0e80 ?GetTurnRate@CTurnMath@@QAEMPBU_D3DVECTOR@@00MMM@Z
+// FUNCTION: AOA_2_8_0 0x4e0e80
+// ?GetTurnRate@CTurnMath@@QAEMPBU_D3DVECTOR@@00MMM@Z
 float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead, const D3DVECTOR* pvSide,
                              float fRate, float fAccel, float fMaxRate)
 {
@@ -52,7 +53,8 @@ float CTurnMath::GetTurnRate(const D3DVECTOR* pvDir, const D3DVECTOR* pvAhead, c
     return fResult;
 }
 
-// FUNCTION: 0x4e1030 ?TurnShip@CTurnMath@@QAEXPAVCGameShip@@PBU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1030
+// ?TurnShip@CTurnMath@@QAEXPAVCGameShip@@PBU_D3DVECTOR@@@Z
 void CTurnMath::TurnShip(CGameShip* pcShip, const D3DVECTOR* pvDir)
 {
     if (!pcShip)
@@ -72,7 +74,8 @@ inline float GetTurretScale()
     return g_pcWorld->m_fTurretOcv;
 }
 
-// FUNCTION: 0x4e11a0 ?TurnFrame@CTurnMath@@QAEXPAVCGfxObj@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
+// FUNCTION: AOA_2_8_0 0x4e11a0
+// ?TurnFrame@CTurnMath@@QAEXPAVCGfxObj@@ABVCVector@@PBU_D3DVECTOR@@V3@@Z
 void CTurnMath::TurnFrame(CGfxObj* pcGfx, const CVector& rvMaxRates, const D3DVECTOR* pvDir,
                           CVector vVelocity)
 {

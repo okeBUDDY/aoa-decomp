@@ -6,15 +6,16 @@
 #include "ResMgr.hpp"
 #include "TargetWindow.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5da060
 unsigned int CSystemFilter::s_uNextId = 1;
 
-// FUNCTION: 0x4c8780
+// FUNCTION: AOA_2_8_0 0x4c8780
 CSystemFilter::CSystemFilter()
     : m_uId(s_uNextId++), m_cTypes(true)
 {
 }
 
-// FUNCTION: 0x4c87b0
+// FUNCTION: AOA_2_8_0 0x4c87b0
 void CSystemFilter::AddType(unsigned short usType, unsigned short usMask)
 {
     for (unsigned int i = 0; i < m_cTypes.GetCount(); i++)
@@ -29,13 +30,15 @@ void CSystemFilter::AddType(unsigned short usType, unsigned short usMask)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x4c8810 ??_GCSystemFilters@@UAEPAXI@Z
-// FUNCTION: 0x4c8830 ??1CSystemFilters@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4c8810
+// ??_GCSystemFilters@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4c8830
+// ??1CSystemFilters@@UAE@XZ
 CSystemFilters::~CSystemFilters()
 {
 }
 
-// FUNCTION: 0x4c8930
+// FUNCTION: AOA_2_8_0 0x4c8930
 CSystemFilter* CSystemFilters::FindFilter(int iType, int iBit)
 {
     for (CSystemFilterNode* pcNode = m_cFilters.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -46,13 +49,14 @@ CSystemFilter* CSystemFilters::FindFilter(int iType, int iBit)
     return NULL;
 }
 
-// FUNCTION: 0x4c89a0
+// FUNCTION: AOA_2_8_0 0x4c89a0
 CTargetWindow::CTargetWindow()
 {
     m_pcSystems = NULL;
 }
 
-// FUNCTION: 0x4c8ab0 ??1CTargetWindow@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c8ab0
+// ??1CTargetWindow@@UAE@XZ
 CTargetWindow::~CTargetWindow()
 {
 }
@@ -70,7 +74,7 @@ inline void CTargetWindow::ListSystems(CObjectSystems* pcSystems)
     }
 }
 
-// FUNCTION: 0x4c8ce0
+// FUNCTION: AOA_2_8_0 0x4c8ce0
 void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     if (!m_pcSystems || m_pcSystems->m_dwOwnerId != dwOwnerId)
@@ -83,7 +87,7 @@ void CTargetWindow::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool
     }
 }
 
-// FUNCTION: 0x4c8d50
+// FUNCTION: AOA_2_8_0 0x4c8d50
 void CTargetWindow::OnNotify(unsigned long dwOwnerId, unsigned long dwArg1, unsigned long dwArg2)
 {
     if (m_pcSystems && dwOwnerId == m_pcSystems->m_dwOwnerId)
@@ -113,7 +117,7 @@ inline CObjectSystems* AsVessel(CObjectSystems* pcSystems)
     return NULL;
 }
 
-// FUNCTION: 0x4c8f00
+// FUNCTION: AOA_2_8_0 0x4c8f00
 void CTargetWindow::SetSystems(CObjectSystems* pcArg)
 {
     CObjectSystems* pcSystems = AsVessel(pcArg);
@@ -138,7 +142,8 @@ void CTargetWindow::SetSystems(CObjectSystems* pcArg)
     }
 }
 
-// FUNCTION: 0x4c9320 ?SelectNext@CTargetWindow@@QAEPAVCShipSystem@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4c9320
+// ?SelectNext@CTargetWindow@@QAEPAVCShipSystem@@_N@Z
 CShipSystem* CTargetWindow::SelectNext(bool bUnused)
 {
     if (m_pcSystems)
@@ -165,7 +170,7 @@ CShipSystem* CTargetWindow::SelectNext(bool bUnused)
     return NULL;
 }
 
-// FUNCTION: 0x4c9580
+// FUNCTION: AOA_2_8_0 0x4c9580
 bool CTargetWindow::Select(CShipSystem* pcSystem)
 {
     if (m_pcSystems)
@@ -183,17 +188,22 @@ bool CTargetWindow::Select(CShipSystem* pcSystem)
     return false;
 }
 
-// FUNCTION: 0x4c97c0
+// FUNCTION: AOA_2_8_0 0x4c97c0
 CShipSystem* CTargetWindow::GetSystem()
 {
     CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode;
     return pcNode ? pcNode->m_pcItem : NULL;
 }
 
-// FUNCTION: 0x4c8a90 ??_GCTargetWindow@@UAEPAXI@Z
-// FUNCTION: 0x4c9250 ?Link@CLifeLinker@@QAEXPAV1@K_N@Z
-// FUNCTION: 0x4c97d0 ?AddItem@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@PAV2@_N@Z
-// FUNCTION: 0x4c97f0 ?Add@?$CVarArray@USSystemTypeMask@@@@QAEIIPBUSSystemTypeMask@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4c8a90
+// ??_GCTargetWindow@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4c9250
+// ?Link@CLifeLinker@@QAEXPAV1@K_N@Z
+// TEMPLATE: AOA_2_8_0 0x4c97d0
+// ?AddItem@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@PAV2@_N@Z
+// TEMPLATE: AOA_2_8_0 0x4c97f0
+// ?Add@?$CVarArray@USSystemTypeMask@@@@QAEIIPBUSSystemTypeMask@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x4c9930 ??_ECTargetWindow@@WCM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4c9930
+// ??_ECTargetWindow@@WCM@AEPAXI@Z

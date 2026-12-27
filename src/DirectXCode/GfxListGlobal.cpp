@@ -5,6 +5,9 @@
 #include <d3d.h>
 #include "DxFVF.hpp"
 
-// FUNCTION: 0x5561b0
-// FUNCTION: 0x5561d0
-CGfxList g_cGfxList;            // 0x607bd0
+// SYNTHETIC: AOA_2_8_0 0x5561b0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x5561d0
+// $E
+// GLOBAL: AOA_2_8_0 0x607bd0
+CGfxList g_cGfxList;

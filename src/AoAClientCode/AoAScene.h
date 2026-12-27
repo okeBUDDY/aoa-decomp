@@ -28,6 +28,8 @@ class CShipSysMgrWin;                // ShipSysMgrWin.hpp
 class CWeaponGroupDisp;              // AoA_WeaponGroup.hpp
 
 // It acts on the keys and is told about the game's ships.
+// VTABLE: AOA_2_8_0 0x59547c CGameView
+// VTABLE: AOA_2_8_0 0x5954cc IKeyNotify
 class CAoAScene : public IKeyNotify, public CGameView
 {
 public:

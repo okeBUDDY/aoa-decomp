@@ -17,6 +17,7 @@
 class CPrivateChatWin;
 
 // Told what a chat window's user does.
+// VTABLE: AOA_2_8_0 0x59470c
 class IGroupCommNotify
 {
 public:
@@ -40,6 +41,10 @@ struct SChatLine
     DWORD     m_dwFrom;                 // +0x20 the sender's net ID, 0 for the game's own lines
 };
 
+// VTABLE: AOA_2_8_0 0x594718 IGfxTxtNotify
+// VTABLE: AOA_2_8_0 0x59471c IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x594738 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x594748 CGfxWinBase
 class CPrivateChatWin : public CGfxWinBase, public IGfxBtnListener, public IGfxTableNotify,
                         public IGfxTxtNotify    // 0x1034 bytes
 {

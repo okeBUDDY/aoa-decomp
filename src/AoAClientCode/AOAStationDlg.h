@@ -14,7 +14,7 @@
 #include "ChatListener.h"
 #include "RichTextWnd.hpp"
 #include "AoA_Notify.hpp"
-#include "CommListener.hpp"
+#include "RemoteXmitHdlr.hpp"
 
 // The other three bases; roles unknown. The first one's constructor stores no
 // vptr in CAOAStationDlg's constructor, so it is declared novtable.
@@ -22,6 +22,7 @@
 typedef ISquadNotify IStationBase0;   // AoA_Notify.hpp
 // The game listener list's interface (24 slots). Placeholder names; the
 // comments give the argument bytes of the base's empty default bodies.
+// VTABLE: AOA_2_8_0 0x592ab0
 class IStationBase2
 {
 public:
@@ -128,7 +129,11 @@ struct SSquadListEntry
 
 int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);   // 0x458ea0
 
-class CAOAStationDlg : public IStationBase0, public ICommListener,
+// VTABLE: AOA_2_8_0 0x5955a0 IChatListener
+// VTABLE: AOA_2_8_0 0x5955c0 IStationBase2
+// VTABLE: AOA_2_8_0 0x595620 CRemoteXmitHdlr
+// VTABLE: AOA_2_8_0 0x595624 ISquadNotify
+class CAOAStationDlg : public IStationBase0, public CRemoteXmitHdlr,
                        public IStationBase2, public IChatListener
 {
 public:
@@ -141,7 +146,7 @@ public:
     void Shutdown();                    // 0x4576e0
     void Activate();                    // 0x457770
     void Show();                        // 0x4577b0
-    virtual void OnStationText(SStationText* pMsg, CGamePlayer* pcFrom);   // 0x4577d0 (ICommListener)
+    virtual void OnStationText(SStationText* pMsg, CGamePlayer* pcFrom);   // 0x4577d0 (CRemoteXmitHdlr)
     virtual void StationMessageBox(const char* pcText);             // 0x45f120 (IChatListener)
     void Close();                       // 0x457e00
     bool LoginArena(bool bFullScreen);  // 0x458150

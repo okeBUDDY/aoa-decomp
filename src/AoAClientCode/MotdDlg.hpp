@@ -33,7 +33,8 @@ public:
     HWND m_hWnd;
 };
 
-// vtable 0x595978, sizeof 0x18
+// sizeof 0x18
+// VTABLE: AOA_2_8_0 0x595978
 class CMotdDlg : public IOCNotify
 {
 public:

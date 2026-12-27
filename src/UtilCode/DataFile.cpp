@@ -19,7 +19,8 @@ static inline long FileLength(FILE* pf)
     return lSize;
 }
 
-// FUNCTION: 0x56a280 ??0CDataFile@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x56a280
+// ??0CDataFile@@QAE@XZ
 CDataFile::CDataFile()
 {
     m_bLoaded = false;
@@ -30,7 +31,8 @@ CDataFile::CDataFile()
     m_cLine.Reserve(0x80);
 }
 
-// FUNCTION: 0x56a350 ??0CDataFile@@QAE@PBDH@Z
+// FUNCTION: AOA_2_8_0 0x56a350
+// ??0CDataFile@@QAE@PBDH@Z
 CDataFile::CDataFile(const char* pcPath, int iMode)
 {
     m_bLoaded = false;
@@ -48,7 +50,7 @@ CDataFile::CDataFile(const char* pcPath, int iMode)
     }
 }
 
-// FUNCTION: 0x56a4a0
+// FUNCTION: AOA_2_8_0 0x56a4a0
 CDataFile::~CDataFile()
 {
     Close();
@@ -56,7 +58,7 @@ CDataFile::~CDataFile()
     m_cPath.Empty();
 }
 
-// FUNCTION: 0x56a5d0
+// FUNCTION: AOA_2_8_0 0x56a5d0
 int CDataFile::Load(const char* pcPath, int iMode)
 {
     CStr cMode(3u);
@@ -83,7 +85,7 @@ int CDataFile::Load(const char* pcPath, int iMode)
     return 2;
 }
 
-// FUNCTION: 0x56a7e0
+// FUNCTION: AOA_2_8_0 0x56a7e0
 int CDataFile::Open(const char* pcPath, int iMode)
 {
     int iResult = Load(pcPath, iMode);
@@ -95,7 +97,7 @@ int CDataFile::Open(const char* pcPath, int iMode)
     return 2;
 }
 
-// FUNCTION: 0x56a890
+// FUNCTION: AOA_2_8_0 0x56a890
 void CDataFile::Write(const char* pcData, int iSize)
 {
     if (IsBinary())
@@ -107,7 +109,7 @@ void CDataFile::Write(const char* pcData, int iSize)
         fprintf(m_pFile, pcData);
 }
 
-// FUNCTION: 0x56a8e0
+// FUNCTION: AOA_2_8_0 0x56a8e0
 void CDataFile::Close()
 {
     if (m_pFile)
@@ -118,7 +120,7 @@ void CDataFile::Close()
     }
 }
 
-// FUNCTION: 0x56a900
+// FUNCTION: AOA_2_8_0 0x56a900
 WORD CDataFile::GetCrc()
 {
     if (m_pFile == NULL)

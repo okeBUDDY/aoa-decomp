@@ -58,6 +58,14 @@ struct SCtrlRowBtn                                  // 0x10 bytes
     CWinBtn* m_pcBtn;                   // +0x0c
 };
 
+// VTABLE: AOA_2_8_0 0x59565c IWinNotify
+// VTABLE: AOA_2_8_0 0x5956a0 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x5956a4 ISliderNotify
+// VTABLE: AOA_2_8_0 0x5956a8 ITableNotify
+// VTABLE: AOA_2_8_0 0x5956bc ITableDrawNotify
+// VTABLE: AOA_2_8_0 0x5956c4 IWinTextNotify
+// VTABLE: AOA_2_8_0 0x5956cc CGfxWin
+// VTABLE: AOA_2_8_0 0x5956f4 CKeyView
 class CCtrlCfgWin : public CGfxWin, public IWinTextNotify, public ITableDrawNotify, public ITableNotify,
     public CKeyView, public ISliderNotify, public IWinBtnNotify, public IWinNotify      // 0xaf4 bytes
 {

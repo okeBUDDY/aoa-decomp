@@ -8,6 +8,7 @@
 #include "ObjectAI.hpp"
 
 // One action of an event (0x59e67c).
+// VTABLE: AOA_2_8_0 0x59e67c
 class CAIAction
 {
 public:
@@ -19,6 +20,7 @@ public:
 };
 
 // Says something to other players (0x59e664).
+// VTABLE: AOA_2_8_0 0x59e664
 class CActionEmit : public CAIAction
 {
 public:
@@ -47,6 +49,7 @@ public:
 };
 
 // Moves the aim off the target (0x59e66c).
+// VTABLE: AOA_2_8_0 0x59e66c
 class CActionGuessTargetPosition : public CAIAction
 {
 public:
@@ -61,6 +64,7 @@ public:
 };
 
 // Flies to a point or to a named object (0x59e674).
+// VTABLE: AOA_2_8_0 0x59e674
 class CActionIntercept : public CAIAction
 {
 public:
@@ -83,6 +87,7 @@ public:
 };
 
 // Targets the nearest ship of another team (0x59e6b0).
+// VTABLE: AOA_2_8_0 0x59e6b0
 class CActionAcquireHostile : public CAIAction
 {
 public:
@@ -93,6 +98,7 @@ public:
 };
 
 // Something that can happen, with what to do then (0x59e684).
+// VTABLE: AOA_2_8_0 0x59e684
 class CAIEvent
 {
 public:
@@ -109,6 +115,7 @@ public:
 };
 
 // Happens at a time, once or every so often (0x59e6bc).
+// VTABLE: AOA_2_8_0 0x59e6bc
 class CTimeEvent : public CAIEvent
 {
 public:

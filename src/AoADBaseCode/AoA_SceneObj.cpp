@@ -14,11 +14,14 @@
 
 extern CResMgr g_cResMgr;           // 0x5e4200
 
-static unsigned int s_uNextSerial = 1;      // 0x5da3e0
+// GLOBAL: AOA_2_8_0 0x5da3e0
+static unsigned int s_uNextSerial = 1;
 
-// FUNCTION: 0x4d0150 ??_GCObjectSystems@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4d0150
+// ??_GCObjectSystems@@UAEPAXI@Z
 
-// FUNCTION: 0x4d0010 ??0CObjectSystems@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4d0010
+// ??0CObjectSystems@@QAE@PBD@Z
 CObjectSystems::CObjectSystems(const char* pcName)
 {
     m_iObjClass = 0;
@@ -34,13 +37,15 @@ CObjectSystems::CObjectSystems(const char* pcName)
     s_uNextSerial++;
 }
 
-// FUNCTION: 0x4d0170
+// FUNCTION: AOA_2_8_0 0x4d0170
+// ??1CObjectSystems@@UAE@XZ
 CObjectSystems::~CObjectSystems()
 {
     m_iObjClass = 0;
 }
 
-// FUNCTION: 0x4d0270
+// FUNCTION: AOA_2_8_0 0x4d0270
+// ?CopyFrom@CObjectSystems@@QAEXPBUSObjTypeRec@@_N@Z
 void CObjectSystems::CopyFrom(const SObjTypeRec* psType, bool bSerial)
 {
     CObjectSystems* pcSrc = (CObjectSystems*)psType;
@@ -62,14 +67,16 @@ void CObjectSystems::CopyFrom(const SObjTypeRec* psType, bool bSerial)
     CShipSystems::CopyFrom(pcSrc, false);
 }
 
-// FUNCTION: 0x4d03a0
+// FUNCTION: AOA_2_8_0 0x4d03a0
+// ?SetGfxObj@CObjectSystems@@QAEXPAVCGfxObj@@@Z
 void CObjectSystems::SetGfxObj(CGfxObj* pcGfx)
 {
     if (pcGfx)
         LinkGfxItems((class CGfxObj*)pcGfx);
 }
 
-// FUNCTION: 0x4d03c0
+// FUNCTION: AOA_2_8_0 0x4d03c0
+// ?Reset@CObjectSystems@@QAEXXZ
 void CObjectSystems::Reset()
 {
     m_iObjClass = 0;
@@ -90,7 +97,8 @@ void CObjectSystems::Reset()
     m_sLimits.m_iUnk10 = 100;
 }
 
-// FUNCTION: 0x4d04f0
+// FUNCTION: AOA_2_8_0 0x4d04f0
+// ?Read@CObjectSystems@@QAEXAAVCDataStream@@@Z
 void CObjectSystems::Read(CDataStream& rcStream)
 {
     uint32 uID;
@@ -150,7 +158,8 @@ void CObjectSystems::Write(CDataStream& rcStream)
     rcStream.Write(m_uSerial);
 }
 
-// FUNCTION: 0x4d08e0
+// FUNCTION: AOA_2_8_0 0x4d08e0
+// ?ReadOld@CObjectSystems@@QAE_NAAVCDataStream@@I@Z
 bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
 {
     if (uVer == 1)
@@ -210,7 +219,8 @@ bool CObjectSystems::ReadOld(CDataStream& rcStream, unsigned int uVer)
     return false;
 }
 
-// FUNCTION: 0x4d0ea0 ?WriteConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4d0ea0
+// ?WriteConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
 bool CObjectSystems::WriteConfig(CDataStream& rcStream)
 {
     rcStream.Write(CStr("VESSEL"));
@@ -228,7 +238,8 @@ bool CObjectSystems::WriteConfig(CDataStream& rcStream)
     return false;
 }
 
-// FUNCTION: 0x4d1110 ?ReadConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4d1110
+// ?ReadConfig@CObjectSystems@@QAE_NAAVCDataStream@@@Z
 bool CObjectSystems::ReadConfig(CDataStream& rcStream)
 {
     CStr cTag((unsigned int)0x80);
@@ -258,7 +269,8 @@ bool CObjectSystems::ReadConfig(CDataStream& rcStream)
     return true;
 }
 
-// FUNCTION: 0x4d1490
+// FUNCTION: AOA_2_8_0 0x4d1490
+// ?LoadSystemTypes@CObjectSystems@@QAEXXZ
 void CObjectSystems::LoadSystemTypes()
 {
     for (CShipSystem* pcSystem = Get(-1); pcSystem; pcSystem = GetNext())
@@ -277,7 +289,8 @@ void CObjectSystems::LoadSystemTypes()
     }
 }
 
-// FUNCTION: 0x4d1580
+// FUNCTION: AOA_2_8_0 0x4d1580
+// ?CycleMissiles@CObjectSystems@@QAEX_N@Z
 void CObjectSystems::CycleMissiles(bool bCycle)
 {
     CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE);
@@ -285,7 +298,8 @@ void CObjectSystems::CycleMissiles(bool bCycle)
         pcMount->CycleMissileSlot(bCycle);
 }
 
-// FUNCTION: 0x4d15a0
+// FUNCTION: AOA_2_8_0 0x4d15a0
+// ?HasMissiles@CObjectSystems@@QAE_NXZ
 bool CObjectSystems::HasMissiles()
 {
     for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
@@ -303,7 +317,8 @@ bool CObjectSystems::HasMissiles()
     return false;
 }
 
-// FUNCTION: 0x4d1600
+// FUNCTION: AOA_2_8_0 0x4d1600
+// ?ReloadMissile@CObjectSystems@@QAE_NXZ
 bool CObjectSystems::ReloadMissile()
 {
     for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
@@ -325,7 +340,8 @@ bool CObjectSystems::ReloadMissile()
     return false;
 }
 
-// FUNCTION: 0x4d1670
+// FUNCTION: AOA_2_8_0 0x4d1670
+// ?ReloadMissiles@CObjectSystems@@QAEXXZ
 void CObjectSystems::ReloadMissiles()
 {
     for (CMountShipSystem* pcMount = (CMountShipSystem*)GetFirstMount(OBJCLASS_MISSILE); pcMount;
@@ -345,7 +361,8 @@ void CObjectSystems::ReloadMissiles()
     }
 }
 
-// FUNCTION: 0x4d16d0 ?HitTest@CObjectSystems@@QAE_NABVCVector@@0MPAVCGfxHitTest@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4d16d0
+// ?HitTest@CObjectSystems@@QAE_NABVCVector@@0MPAVCGfxHitTest@@_N@Z
 bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcHits, bool bAlive)
 {
     if (pcHits)
@@ -414,17 +431,21 @@ bool CObjectSystems::HitTest(const CVector& rvStart, const CVector& rvDir, float
     return bHit;
 }
 
-// FUNCTION: 0x4d19a0
-CTimer g_cTimer;                     // 0x5e4268
+// SYNTHETIC: AOA_2_8_0 0x4d19a0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e4268
+CTimer g_cTimer;
 
-// FUNCTION: 0x4d19b0
+// FUNCTION: AOA_2_8_0 0x4d19b0
+// ??0CSystemConfig@@QAE@XZ
 CSystemConfig::CSystemConfig()
 {
     m_iGunGroup = 0;
     m_uId = (unsigned int)-1;
 }
 
-// FUNCTION: 0x4d19e0
+// FUNCTION: AOA_2_8_0 0x4d19e0
+// ?Save@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
 void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems)
 {
     m_cEntries.SetSize(rcSystems.GetCount());
@@ -448,7 +469,8 @@ void CSystemConfig::Save(CPtrDataList<CShipSystem>& rcSystems)
     }
 }
 
-// FUNCTION: 0x4d1aa0 ?Apply@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4d1aa0
+// ?Apply@CSystemConfig@@QAEXAAV?$CPtrDataList@VCShipSystem@@@@@Z
 void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems)
 {
     CPtrDNode<CShipSystem>* pcLast = NULL;
@@ -501,7 +523,8 @@ void CSystemConfig::Apply(CPtrDataList<CShipSystem>& rcSystems)
     }
 }
 
-// FUNCTION: 0x4d1ef0
+// FUNCTION: AOA_2_8_0 0x4d1ef0
+// ?Write@CSystemConfig@@QAEXAAVCDataStream@@@Z
 void CSystemConfig::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)SYSTEMCONFIGID);
@@ -523,6 +546,9 @@ void CSystemConfig::Write(CDataStream& rcStream)
 }
 
 // emitted here from headers
-// FUNCTION: 0x456a40 ?MakeConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAVCSystemConfig@@I@Z
-// FUNCTION: 0x4d1980 ??_ECObjectSystems@@WEA@AEPAXI@Z
-// FUNCTION: 0x4d1990 ??_ECObjectSystems@@WFI@AEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x456a40
+// ?MakeConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAVCSystemConfig@@I@Z
+// SYNTHETIC: AOA_2_8_0 0x4d1980
+// ??_ECObjectSystems@@WEA@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4d1990
+// ??_ECObjectSystems@@WFI@AEPAXI@Z

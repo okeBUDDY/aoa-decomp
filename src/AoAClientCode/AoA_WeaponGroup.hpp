@@ -16,6 +16,11 @@
 
 class CKeyMgr;
 
+// VTABLE: AOA_2_8_0 0x594558 CShipSystemsView
+// VTABLE: AOA_2_8_0 0x59457c IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x594598 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x5945a8 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x5945b8 CGfxWinBase
 class CWeaponGroupDisp : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify,
     public IGfxTableNotify, public CShipSystemsView             // 0xa70 bytes
 {

@@ -11,7 +11,8 @@
 #define GFXMATSTAGE_DATAID    0x7e37da7a
 #define GFXMAT_VERSION        0x10003
 
-// FUNCTION: 0x4fc980 ??0CGfxMat@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4fc980
+// ??0CGfxMat@@QAE@PBD@Z
 CGfxMat::CGfxMat(const char* pcName)
 {
     if (pcName)
@@ -22,12 +23,14 @@ CGfxMat::CGfxMat(const char* pcName)
     m_uUnk2c = 0;
 }
 
-// FUNCTION: 0x4fca10 ??1CGfxMat@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4fca10
+// ??1CGfxMat@@QAE@XZ
 CGfxMat::~CGfxMat()
 {
 }
 
-// FUNCTION: 0x4fca90 ?Copy@CGfxMat@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x4fca90
+// ?Copy@CGfxMat@@QAEXABV1@@Z
 void CGfxMat::Copy(const CGfxMat& rcOther)
 {
     m_cName = rcOther.m_cName;
@@ -37,7 +40,8 @@ void CGfxMat::Copy(const CGfxMat& rcOther)
     m_cStages = rcOther.m_cStages;
 }
 
-// FUNCTION: 0x4fcba0 ?SetStage@CGfxMat@@QAEPAVCGfxMatStage@@PBDJ@Z
+// FUNCTION: AOA_2_8_0 0x4fcba0
+// ?SetStage@CGfxMat@@QAEPAVCGfxMatStage@@PBDJ@Z
 CGfxMatStage* CGfxMat::SetStage(const char* pcName, long lStage)
 {
     if (lStage < 0)
@@ -70,7 +74,8 @@ CGfxMatStage* CGfxMat::SetStage(const char* pcName, long lStage)
     return pcStage;
 }
 
-// FUNCTION: 0x4fcc90 ?FindStage@CGfxMat@@QAEPAVCGfxMatStage@@K@Z
+// FUNCTION: AOA_2_8_0 0x4fcc90
+// ?FindStage@CGfxMat@@QAEPAVCGfxMatStage@@K@Z
 CGfxMatStage* CGfxMat::FindStage(DWORD dwType)
 {
     for (unsigned int i = 0; i < m_cStages.m_uCount; i++)
@@ -79,7 +84,8 @@ CGfxMatStage* CGfxMat::FindStage(DWORD dwType)
     return NULL;
 }
 
-// FUNCTION: 0x4fccd0 ?GetStage@CGfxMat@@QAEPAVCGfxMatStage@@I@Z
+// FUNCTION: AOA_2_8_0 0x4fccd0
+// ?GetStage@CGfxMat@@QAEPAVCGfxMatStage@@I@Z
 CGfxMatStage* CGfxMat::GetStage(unsigned int uStage)
 {
     if (uStage < m_cStages.m_uCount)
@@ -87,7 +93,8 @@ CGfxMatStage* CGfxMat::GetStage(unsigned int uStage)
     return NULL;
 }
 
-// FUNCTION: 0x4fccf0 ?RemoveStages@CGfxMat@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4fccf0
+// ?RemoveStages@CGfxMat@@QAEXXZ
 void CGfxMat::RemoveStages()
 {
     m_cStages.RemoveAll();
@@ -105,7 +112,8 @@ inline void CGfxMatStage::Write(CDataStream& rcStream)
     rcStream.Write(m_uUnk20);
 }
 
-// FUNCTION: 0x4fcd30 ?Write@CGfxMat@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fcd30
+// ?Write@CGfxMat@@QAEXAAVCDataStream@@@Z
 void CGfxMat::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)GFXMAT_DATAID);
@@ -119,7 +127,8 @@ void CGfxMat::Write(CDataStream& rcStream)
         m_cStages.m_pacList[i].Write(rcStream);
 }
 
-// FUNCTION: 0x4fd090 ?Read@CGfxMat@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fd090
+// ?Read@CGfxMat@@QAEXAAVCDataStream@@@Z
 void CGfxMat::Read(CDataStream& rcStream)
 {
     uint32 uTemp;
@@ -156,9 +165,11 @@ void CGfxMat::Read(CDataStream& rcStream)
     Changed(ceAll);
 }
 
-// FUNCTION: 0x4fd3d0 ?Changed@CGfxMat@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4fd3d0
+// ?Changed@CGfxMat@@QAEXK@Z
 
-// FUNCTION: 0x4fd470 ?ReadOld@CGfxMat@@QAE_NAAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x4fd470
+// ?ReadOld@CGfxMat@@QAE_NAAVCDataStream@@I@Z
 bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion != 0)
@@ -176,7 +187,8 @@ bool CGfxMat::ReadOld(CDataStream& rcStream, uint32 uVersion)
     return true;
 }
 
-// FUNCTION: 0x4fd670 ??0CGfxMatStage@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4fd670
+// ??0CGfxMatStage@@QAE@PBD@Z
 CGfxMatStage::CGfxMatStage(const char* pcName)
 {
     if (pcName)
@@ -206,12 +218,14 @@ inline void CGfxMatStage::ReadOld(CDataStream& rcStream, uint32 uVersion)
     }
 }
 
-// FUNCTION: 0x4fd700 ??1CGfxMatStage@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4fd700
+// ??1CGfxMatStage@@QAE@XZ
 CGfxMatStage::~CGfxMatStage()
 {
 }
 
-// FUNCTION: 0x4fd710 ?Read@CGfxMatStage@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fd710
+// ?Read@CGfxMatStage@@QAEXAAVCDataStream@@@Z
 void CGfxMatStage::Read(CDataStream& rcStream)
 {
     uint32 uTemp;
@@ -241,7 +255,11 @@ void CGfxMatStage::Read(CDataStream& rcStream)
         rcStream.Read(m_uUnk20);
 }
 
-// FUNCTION: 0x4fda30 ??1?$CVarArray@VCGfxMatStage@@@@QAE@XZ
-// FUNCTION: 0x4fda70 ?Remove@?$CVarArray@VCGfxMatStage@@@@QAEXJJ@Z
-// FUNCTION: 0x4fdc00 ?Add@?$CVarArray@VCGfxMatStage@@@@QAEIIPBVCGfxMatStage@@@Z
-// FUNCTION: 0x4fdec0 ??_FCGfxMatStage@@QAEXXZ
+// TEMPLATE: AOA_2_8_0 0x4fda30
+// ??1?$CVarArray@VCGfxMatStage@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4fda70
+// ?Remove@?$CVarArray@VCGfxMatStage@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4fdc00
+// ?Add@?$CVarArray@VCGfxMatStage@@@@QAEIIPBVCGfxMatStage@@@Z
+// FUNCTION: AOA_2_8_0 0x4fdec0
+// ??_FCGfxMatStage@@QAEXXZ

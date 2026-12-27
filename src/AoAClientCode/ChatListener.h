@@ -5,6 +5,7 @@
 #ifndef CHATLISTENER_H
 #define CHATLISTENER_H
 
+// VTABLE: AOA_2_8_0 0x592a90
 class IChatListener
 {
 public:

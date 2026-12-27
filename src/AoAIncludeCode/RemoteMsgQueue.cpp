@@ -11,19 +11,22 @@ inline void CRemoteMsgQueue::Clear()
     m_dwTotal = (DWORD)-1;
 }
 
-// FUNCTION: 0x4c2f10 ??0CRemoteMsgQueue@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c2f10
+// ??0CRemoteMsgQueue@@QAE@XZ
 CRemoteMsgQueue::CRemoteMsgQueue()
 {
     Clear();
 }
 
-// FUNCTION: 0x4c2fb0 ??1CRemoteMsgQueue@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c2fb0
+// ??1CRemoteMsgQueue@@QAE@XZ
 CRemoteMsgQueue::~CRemoteMsgQueue()
 {
     Clear();
 }
 
-// FUNCTION: 0x4c3070 ?GetMessageA@CRemoteMsgQueue@@QAE?AVCStr@@H@Z
+// FUNCTION: AOA_2_8_0 0x4c3070
+// ?GetMessageA@CRemoteMsgQueue@@QAE?AVCStr@@H@Z
 CStr CRemoteMsgQueue::GetMessage(int iIndex)
 {
     CStr cText;
@@ -40,7 +43,8 @@ CStr CRemoteMsgQueue::GetMessage(int iIndex)
     return cText;
 }
 
-// FUNCTION: 0x4c3170 ?SetMessageHasArrived@CRemoteMsgQueue@@QAEXVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3170
+// ?SetMessageHasArrived@CRemoteMsgQueue@@QAEXVCStr@@@Z
 void CRemoteMsgQueue::SetMessageHasArrived(CStr cText)
 {
     g_cLog.Printf("CRemoteMsgQueue::SetMessageHasArrived adding[%s]", cText.Str());

@@ -13,7 +13,8 @@
 #pragma hdrstop
 #line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_DamageDisp.cpp"
 
-// FUNCTION: 0x40b3c0 ??0CDamageDisp@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x40b3c0
+// ??0CDamageDisp@@QAE@XZ
 CDamageDisp::CDamageDisp()
 {
     m_pcImgFrame = NULL;
@@ -107,12 +108,14 @@ CDamageDisp::CDamageDisp()
     m_cColors[3].m_sColor.SetRGB(0x97, 0x8f, 0x4d);
 }
 
-// FUNCTION: 0x40bc90 ??1CDamageDisp@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x40bc90
+// ??1CDamageDisp@@UAE@XZ
 CDamageDisp::~CDamageDisp()
 {
 }
 
-// FUNCTION: 0x40be90 ?SetObject@CDamageDisp@@QAEXPAVCObjectSystems@@@Z
+// FUNCTION: AOA_2_8_0 0x40be90
+// ?SetObject@CDamageDisp@@QAEXPAVCObjectSystems@@@Z
 void CDamageDisp::SetObject(CObjectSystems* pcObj)
 {
     m_cSystems.RemoveAll();
@@ -171,13 +174,15 @@ void CDamageDisp::SetObject(CObjectSystems* pcObj)
     m_pcObject = pcObj;
 }
 
-// FUNCTION: 0x40c2c0 ?OnData@CDamageDisp@@UAEXPAVCShipSystems@@@Z
+// FUNCTION: AOA_2_8_0 0x40c2c0
+// ?OnData@CDamageDisp@@UAEXPAVCShipSystems@@@Z
 void CDamageDisp::OnData(CShipSystems* pcSystems)
 {
     m_cSliders[ceCurrentPoint].SetPos((int)pcSystems->m_f80, false);
 }
 
-// FUNCTION: 0x40c2f0 ?Unknown33@CDamageDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x40c2f0
+// ?Unknown33@CDamageDisp@@UAEXK@Z
 void CDamageDisp::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -188,14 +193,16 @@ void CDamageDisp::Unknown33(unsigned long dwArg)
         pcSurface->PackColor(&m_cColors[i]);
 }
 
-// FUNCTION: 0x40c480 ?UpdateSystems@CDamageDisp@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x40c480
+// ?UpdateSystems@CDamageDisp@@QAEXXZ
 void CDamageDisp::UpdateSystems()
 {
     for (CPtrDNode<CShipSystem>* pcNode = m_cSystems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         UpdateSystem(pcNode->m_pcItem);
 }
 
-// FUNCTION: 0x40c4b0 ?UpdateSystem@CDamageDisp@@QAEXPAVCShipSystem@@@Z
+// FUNCTION: AOA_2_8_0 0x40c4b0
+// ?UpdateSystem@CDamageDisp@@QAEXPAVCShipSystem@@@Z
 void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
 {
     if (!pcSystem || pcSystem->GetMax() == 0)
@@ -271,8 +278,7 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
         return;
     }
 
-    CLinkIDNode<SDamageState, CShipSystem*>* pcState = m_cStates.FindNode(pcSystem);
-    SDamageState* psPrevState = pcState ? pcState->m_pcItem : NULL;
+    SDamageState* psPrevState = m_cStates.GetItem(pcSystem);
 #line 410
     AOA_ASSERT(psPrevState);
     if (iState != psPrevState->m_iState)
@@ -326,7 +332,8 @@ void CDamageDisp::UpdateSystem(CShipSystem* pcSystem)
     m_cTable.InvalidateColumn(ceActive);
 }
 
-// FUNCTION: 0x40c900 ?SetGfxEngine@CDamageDisp@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x40c900
+// ?SetGfxEngine@CDamageDisp@@UAEXPAX@Z
 void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -423,7 +430,8 @@ void CDamageDisp::SetGfxEngine(void* pcGfxEngine)
     SetSize(0, 0, true);
 }
 
-// FUNCTION: 0x40d120 ?UpdateMinSize@CDamageDisp@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x40d120
+// ?UpdateMinSize@CDamageDisp@@QAEXXZ
 void CDamageDisp::UpdateMinSize()
 {
     if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uCurrent].piDxSurface)
@@ -441,7 +449,8 @@ void CDamageDisp::UpdateMinSize()
     SetMinSize(iWidth, m_pcImgFrame->m_dwSurfHeight);
 }
 
-// FUNCTION: 0x40d1e0 ?AdjustWindowSize@CDamageDisp@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x40d1e0
+// ?AdjustWindowSize@CDamageDisp@@QAEX_N@Z
 void CDamageDisp::AdjustWindowSize(bool bAutoVertical)
 {
     if (!m_bReady)
@@ -460,7 +469,8 @@ void CDamageDisp::AdjustWindowSize(bool bAutoVertical)
     SetSize(m_sMinSize.cx + psColumn->m_iWidth - 65, iHeight, true);
 }
 
-// FUNCTION: 0x40d290 ?SetSize@CDamageDisp@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x40d290
+// ?SetSize@CDamageDisp@@UAE_NHH_N@Z
 bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = ((SRect&)m_rcWin).GetWidth();
@@ -492,7 +502,8 @@ bool CDamageDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x40d480 ?Unknown28@CDamageDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x40d480
+// ?Unknown28@CDamageDisp@@UAEXXZ
 void CDamageDisp::Unknown28()
 {
     m_cTable.Unknown28();
@@ -500,7 +511,8 @@ void CDamageDisp::Unknown28()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x40d4b0 ?Unknown29@CDamageDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x40d4b0
+// ?Unknown29@CDamageDisp@@UAEXXZ
 void CDamageDisp::Unknown29()
 {
     m_cTable.Unknown29();
@@ -508,7 +520,8 @@ void CDamageDisp::Unknown29()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x40d4e0 ?Unknown30@CDamageDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x40d4e0
+// ?Unknown30@CDamageDisp@@UAEXXZ
 void CDamageDisp::Unknown30()
 {
     m_cTable.Unknown30();
@@ -524,7 +537,8 @@ void CDamageDisp::Unknown31()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x40d510 ?Unknown4@CDamageDisp@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x40d510
+// ?Unknown4@CDamageDisp@@UAE_NXZ
 bool CDamageDisp::Unknown4()
 {
     if (m_bAdjust)
@@ -591,7 +605,8 @@ bool CDamageDisp::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x40d830 ?DrawDetails@CDamageDisp@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x40d830
+// ?DrawDetails@CDamageDisp@@QAEX_N@Z
 void CDamageDisp::DrawDetails(bool bAutoMark)
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -641,7 +656,8 @@ void CDamageDisp::DrawDetails(bool bAutoMark)
     pcSurface->ReleaseDC(hDC);
 }
 
-// FUNCTION: 0x40dcb0 ?OnPress@CDamageDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x40dcb0
+// ?OnPress@CDamageDisp@@UAEXK@Z
 void CDamageDisp::OnPress(unsigned long dwTag)
 {
     if (dwTag == m_cBtns[ceBtnDetails].m_dwTag)
@@ -650,7 +666,8 @@ void CDamageDisp::OnPress(unsigned long dwTag)
         ShowColumn(dwTag);
 }
 
-// FUNCTION: 0x40dd60 ?OnRelease@CDamageDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x40dd60
+// ?OnRelease@CDamageDisp@@UAEXK@Z
 void CDamageDisp::OnRelease(unsigned long dwTag)
 {
     if (dwTag == m_cBtns[ceBtnDetails].m_dwTag)
@@ -659,7 +676,8 @@ void CDamageDisp::OnRelease(unsigned long dwTag)
         HideColumn(dwTag);
 }
 
-// FUNCTION: 0x40de10 ?OnClick@CDamageDisp@@UAEXKHHPAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x40de10
+// ?OnClick@CDamageDisp@@UAEXKHHPAVCGameWndMgr@@@Z
 void CDamageDisp::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
     if (dwTag != m_cTable.m_dwTag || !pcMouse->m_sLeft.m_bPressed)
@@ -682,7 +700,8 @@ void CDamageDisp::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMg
     m_cTable.InvalidateColumn(iColumn);
 }
 
-// FUNCTION: 0x40dea0 ?OnDrawCell@CDamageDisp@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x40dea0
+// ?OnDrawCell@CDamageDisp@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
 void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
 {
     if (dwTag != m_cTable.m_dwTag)
@@ -756,7 +775,8 @@ void CDamageDisp::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* 
     }
 }
 
-// FUNCTION: 0x40e0e0 ?OnChange@CDamageDisp@@UAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x40e0e0
+// ?OnChange@CDamageDisp@@UAEXKH@Z
 void CDamageDisp::OnChange(unsigned long dwTag, int iPos)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
@@ -766,7 +786,8 @@ void CDamageDisp::OnChange(unsigned long dwTag, int iPos)
     }
 }
 
-// FUNCTION: 0x40e130 ?OnDrawState0@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x40e130
+// ?OnDrawState0@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CDamageDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
@@ -781,7 +802,8 @@ void CDamageDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
     }
 }
 
-// FUNCTION: 0x40e1b0 ?OnDrawState2@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x40e1b0
+// ?OnDrawState2@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CDamageDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag)
@@ -796,7 +818,8 @@ void CDamageDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
     }
 }
 
-// FUNCTION: 0x40e230 ?OnDrawState1@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x40e230
+// ?OnDrawState1@CDamageDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == m_cSliders[ceAutoPoint].m_cThumb.m_dwTag || dwTag == m_cSliders[ceCurrentPoint].m_cThumb.m_dwTag)
@@ -805,39 +828,80 @@ void CDamageDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT
 
 // Compiler-generated and template functions of this file
 
-// FUNCTION: 0x40bc20 ??_GCDamageDisp@@UAEPAXI@Z
-// FUNCTION: 0x40bc40 ??1CShipSystemsView@@UAE@XZ
-// FUNCTION: 0x40bc70 ??_GCShipSystemsView@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x40bc20
+// ??_GCDamageDisp@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x40bc40
+// ??1CShipSystemsView@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x40bc70
+// ??_GCShipSystemsView@@UAEPAXI@Z
 
-// FUNCTION: 0x40c2a0
-// FUNCTION: 0x40e260 ??0?$CLinkedView@VCShipSystems@@@@QAE@XZ
-// FUNCTION: 0x40e290 ?SetLinker@?$CLinkedView@VCShipSystems@@@@UAEXPAV?$CClassLinker@VCShipSystems@@@@K@Z
-// FUNCTION: 0x40e3c0 ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@_N@Z
-// FUNCTION: 0x40e5e0 ??_G?$CLinkedView@VCShipSystems@@@@UAEPAXI@Z
-// FUNCTION: 0x40e620 ??_G?$CPtrDNode@VCShipSystem@@@@UAEPAXI@Z
-// FUNCTION: 0x40e910 ?OnEdit@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@_NPAVCGfxTxtWin@@@Z
-// FUNCTION: 0x40e920 ?OnEdited@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCStr@@@Z
-// FUNCTION: 0x40e930 ?OnEditKey@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCKeyMgr@@PAVCStr@@@Z
-// FUNCTION: 0x40e750 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CClassViewOf@VCShipSystems@@@@PAV2@ABK_N@Z
-// FUNCTION: 0x40e770 ?AddNode@?$CLinkIDList@USDamageState@@PAVCShipSystem@@@@QAEPAV?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@ABQAVCShipSystem@@@Z
-// FUNCTION: 0x40e940 ??_G?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@UAEPAXI@Z
-// FUNCTION: 0x40ea70 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@PAV?$CClassViewOf@VCShipSystems@@@@ABK_N@Z
-// FUNCTION: 0x40ec50 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@UAEPAXI@Z
-// FUNCTION: 0x40ed80 ?Remove@?$CVarArray@VCGfxWinBtn@@@@QAEXJJ@Z
-// FUNCTION: 0x40f060 ?Add@?$CVarArray@VCGfxWinBtn@@@@QAEIIPBVCGfxWinBtn@@@Z
-// FUNCTION: 0x40f4e0 ?Remove@?$CVarArray@VCGfxSlider@@@@QAEXJJ@Z
-// FUNCTION: 0x40f8e0 ?Add@?$CVarArray@VCGfxSlider@@@@QAEIIPBVCGfxSlider@@@Z
-// FUNCTION: 0x40fd90 ?Add@?$CVarArray@USGfxPackedColor@@@@QAEIIPBUSGfxPackedColor@@@Z
-// FUNCTION: 0x40ff00 ??4CGfxWinBtn@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x410340 ??_ECGfxWinBtn@@UAEPAXI@Z
-// FUNCTION: 0x410460 ??_ECGfxSlider@@UAEPAXI@Z
-// FUNCTION: 0x4108d0 ??4?$CVarArray@USRect@@@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x410920 ?Set@?$CVarArray@PAVCGfxWinPart@@@@QAEXIPBQAVCGfxWinPart@@@Z
-// FUNCTION: 0x410a40 ?Set@?$CVarArray@USRect@@@@QAEXIPBUSRect@@@Z
-// FUNCTION: 0x410a80 ??_ECDamageDisp@@WBCM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x40c2a0
+// $E
+// TEMPLATE: AOA_2_8_0 0x40e260
+// ??0?$CLinkedView@VCShipSystems@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x40e290
+// ?SetLinker@?$CLinkedView@VCShipSystems@@@@UAEXPAV?$CClassLinker@VCShipSystems@@@@K@Z
+// TEMPLATE: AOA_2_8_0 0x40e3c0
+// ?Add@?$CPtrDataList@VCShipSystem@@@@QAEPAV?$CPtrDNode@VCShipSystem@@@@PAVCShipSystem@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x40e5e0
+// ??_G?$CLinkedView@VCShipSystems@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x593d38
+// class CLinkedView<CShipSystems>
+// SYNTHETIC: AOA_2_8_0 0x40e620
+// ??_G?$CPtrDNode@VCShipSystem@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x593d6c
+// class CPtrDNode<CShipSystem>
+// FUNCTION: AOA_2_8_0 0x40e910
+// ?OnEdit@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@_NPAVCGfxTxtWin@@@Z
+// FUNCTION: AOA_2_8_0 0x40e920
+// ?OnEdited@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x40e930
+// ?OnEditKey@IGfxTableNotify@@UAE_NKPAUSGfxTableCell@@PAVCKeyMgr@@PAVCStr@@@Z
+// TEMPLATE: AOA_2_8_0 0x40e750
+// ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CClassViewOf@VCShipSystems@@@@PAV2@ABK_N@Z
+// TEMPLATE: AOA_2_8_0 0x40e770
+// ?AddNode@?$CLinkIDList@USDamageState@@PAVCShipSystem@@@@QAEPAV?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@ABQAVCShipSystem@@@Z
+// SYNTHETIC: AOA_2_8_0 0x40e940
+// ??_G?$CLinkIDNode@USDamageState@@PAVCShipSystem@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x593d74
+// class CLinkIDNode<SDamageState, class CShipSystem *>
+// TEMPLATE: AOA_2_8_0 0x40ea70
+// ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystems@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@PAV?$CClassViewOf@VCShipSystems@@@@ABK_N@Z
+// SYNTHETIC: AOA_2_8_0 0x40ec50
+// ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystems@@@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x593d7c
+// class CPtrDNode<CClassViewOf<CShipSystems>>
+// TEMPLATE: AOA_2_8_0 0x40ed80
+// ?Remove@?$CVarArray@VCGfxWinBtn@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x40f060
+// ?Add@?$CVarArray@VCGfxWinBtn@@@@QAEIIPBVCGfxWinBtn@@@Z
+// TEMPLATE: AOA_2_8_0 0x40f4e0
+// ?Remove@?$CVarArray@VCGfxSlider@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x40f8e0
+// ?Add@?$CVarArray@VCGfxSlider@@@@QAEIIPBVCGfxSlider@@@Z
+// TEMPLATE: AOA_2_8_0 0x40fd90
+// ?Add@?$CVarArray@USGfxPackedColor@@@@QAEIIPBUSGfxPackedColor@@@Z
+// FUNCTION: AOA_2_8_0 0x40ff00
+// ??4CGfxWinBtn@@QAEAAV0@ABV0@@Z
+// SYNTHETIC: AOA_2_8_0 0x410340
+// ??_ECGfxWinBtn@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x410460
+// ??_ECGfxSlider@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4108d0
+// ??4?$CVarArray@USRect@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x410920
+// ?Set@?$CVarArray@PAVCGfxWinPart@@@@QAEXIPBQAVCGfxWinPart@@@Z
+// TEMPLATE: AOA_2_8_0 0x410a40
+// ?Set@?$CVarArray@USRect@@@@QAEXIPBUSRect@@@Z
+// SYNTHETIC: AOA_2_8_0 0x410a80
+// ??_ECDamageDisp@@WBCM@AEPAXI@Z
 
 // emitted here from headers
-// FUNCTION: 0x4104c0 ??4CGfxWinBase@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x410890 ??4SGfxWinState@@QAEAAU0@ABU0@@Z
-// FUNCTION: 0x485390 ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
-// FUNCTION: 0x410a90 ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z
+// FUNCTION: AOA_2_8_0 0x4104c0
+// ??4CGfxWinBase@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x410890
+// ??4SGfxWinState@@QAEAAU0@ABU0@@Z
+// TEMPLATE: AOA_2_8_0 0x485390
+// ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
+// FUNCTION: AOA_2_8_0 0x410a90
+// ?FindSurface@CDxImageMgr@@QAEPAV?$CLinkIDNode@VCDxSurface@@I@@KPBD@Z

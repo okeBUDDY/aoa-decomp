@@ -11,9 +11,12 @@
 extern CTimer* g_pcTime;                // 0x5e350c
 extern CRandom* g_pcRandom;              // 0x5e34ec
 
-// FUNCTION: 0x4e6420 ??0CRobotAI@@QAE@XZ
-// FUNCTION: 0x4e6480 ??1CRobotAI@@UAE@XZ
-// FUNCTION: 0x4e6460 ??_GCRobotAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e6420
+// ??0CRobotAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e6480
+// ??1CRobotAI@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e6460
+// ??_GCRobotAI@@UAEPAXI@Z
 CRobotAI::CRobotAI()
 {
     m_iThreat = 0;
@@ -24,7 +27,8 @@ CRobotAI::CRobotAI()
     m_bNew = true;
 }
 
-// FUNCTION: 0x4e6490 ?DoTick@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6490
+// ?DoTick@CRobotAI@@UAEXXZ
 void CRobotAI::DoTick()
 {
     if (m_bNew && m_pcShip)
@@ -82,7 +86,8 @@ void CRobotAI::DoTick()
         m_pcShip->m_sState.m_dwControls &= ~0x40;
 }
 
-// FUNCTION: 0x4e66a0 ?TickMode1@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e66a0
+// ?TickMode1@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode1()
 {
     if (!m_pcShip)
@@ -96,7 +101,8 @@ void CRobotAI::TickMode1()
     }
 }
 
-// FUNCTION: 0x4e66e0 ?TickMode3@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e66e0
+// ?TickMode3@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode3()
 {
     if (!m_pcShip->m_pcUnk2bc)
@@ -135,7 +141,8 @@ void CRobotAI::TickMode3()
     SetEngine();
 }
 
-// FUNCTION: 0x4e68b0 ?TickIdle@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e68b0
+// ?TickIdle@CRobotAI@@UAEXXZ
 void CRobotAI::TickIdle()
 {
     m_pcShip->m_sState.m_dwControls |= 0x80;
@@ -150,7 +157,8 @@ void CRobotAI::TickIdle()
         m_sParams.m_cInitialMode = MODE_ATTACK;
 }
 
-// FUNCTION: 0x4e6940 ?TickMode2@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6940
+// ?TickMode2@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode2()
 {
     if (m_dwModeTime < g_pcTime->GetNow())
@@ -171,7 +179,8 @@ void CRobotAI::TickMode2()
     }
 }
 
-// FUNCTION: 0x4e6a20 ?TickMode5@CRobotAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6a20
+// ?TickMode5@CRobotAI@@UAEXXZ
 void CRobotAI::TickMode5()
 {
     SAimPoint sPoint;
@@ -202,7 +211,8 @@ static inline int RandRoll(CRandom* pcRandom, CGameShip* pcShip)
     return pcRandom->RandRange(iMin, pcShip->m_sState.m_usTurnRateZ);
 }
 
-// FUNCTION: 0x4e6b10 ?Jink@CRobotAI@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6b10
+// ?Jink@CRobotAI@@QAEXXZ
 void CRobotAI::Jink()
 {
     m_dwModeTime = g_pcTime->GetNow() + m_sParams.m_iMsToNextJink;

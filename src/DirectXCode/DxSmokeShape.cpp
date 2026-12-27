@@ -9,9 +9,11 @@
 
 #include "Random.hpp"
 extern CRandom* g_pcRandom;          // 0x5e34ec
-unsigned int CFxShapeList::s_uNextShape = 1;    // 0x5de434
+// GLOBAL: AOA_2_8_0 0x5de434
+unsigned int CFxShapeList::s_uNextShape = 1;
 
-// FUNCTION: 0x5466e0 ??0CFxShape@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5466e0
+// ??0CFxShape@@QAE@XZ
 CFxShape::CFxShape() : m_cKeys(true)
 {
     const float fDefault = 1.0f;
@@ -31,7 +33,8 @@ CFxShape::CFxShape() : m_cKeys(true)
     m_cKeys.Add(SFxKey(0.0f, 1.0f));
 }
 
-// FUNCTION: 0x546950 ??4CFxShape@@QAEXABV0@@Z
+// FUNCTION: AOA_2_8_0 0x546950
+// ??4CFxShape@@QAEXABV0@@Z
 void CFxShape::operator=(const CFxShape& rcOther)
 {
     m_fStrength = rcOther.m_fStrength;
@@ -50,7 +53,8 @@ void CFxShape::operator=(const CFxShape& rcOther)
     UpdateWorld();
 }
 
-// FUNCTION: 0x546b70 ?Scale@CFxShape@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x546b70
+// ?Scale@CFxShape@@QAEXM@Z
 void CFxShape::Scale(float fScale)
 {
     m_fStrength *= fScale;
@@ -69,7 +73,8 @@ static inline float GetConeDist(float fX, float fY, float fAngle)
     return sqrtf(fX * fX + fY * fY) / (float)tan(fAngle * (3.1415926f / 180.0f));
 }
 
-// FUNCTION: 0x546c50 ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
+// FUNCTION: AOA_2_8_0 0x546c50
+// ?Spread@CFxShape@@QAEXPAUSFxParticle@@M@Z
 void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 {
     float fA = g_pcRandom->Ran1() - 0.5f;
@@ -85,7 +90,8 @@ void CFxShape::Spread(SFxParticle* psParticle, float fAngle)
 
 inline float AbsF(float f) { return f > 0.0f ? f : -f; }
 
-// FUNCTION: 0x546ee0 ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
+// FUNCTION: AOA_2_8_0 0x546ee0
+// ?Push@CFxShape@@QAE_NKMPAUSFxParticle@@M@Z
 bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDrag)
 {
     m_fStrength = GetKeyValue(m_cKeys, fAt, 0.0f);
@@ -132,7 +138,8 @@ bool CFxShape::Push(DWORD dwTime, float fAt, SFxParticle* psParticle, float fDra
     return true;
 }
 
-// FUNCTION: 0x5472c0 ?SetPos@CFxShape@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x5472c0
+// ?SetPos@CFxShape@@QAEXMMM@Z
 void CFxShape::SetPos(float fX, float fY, float fZ)
 {
     CVector& rvWorldPos = m_vWorldPos;
@@ -155,7 +162,8 @@ void CFxShape::SetPos(float fX, float fY, float fZ)
     }
 }
 
-// FUNCTION: 0x547480 ?SetDir@CFxShape@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x547480
+// ?SetDir@CFxShape@@QAEXMMM@Z
 void CFxShape::SetDir(float fX, float fY, float fZ)
 {
     m_vDir.Set(fX, fY, fZ);
@@ -163,7 +171,8 @@ void CFxShape::SetDir(float fX, float fY, float fZ)
     UpdateWorld();
 }
 
-// FUNCTION: 0x5475f0 ?Turn@CFxShape@@QAEXAAVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x5475f0
+// ?Turn@CFxShape@@QAEXAAVCMatrix@@@Z
 void CFxShape::Turn(CMatrix& rcMatrix)
 {
     ((CFxMatrix&)rcMatrix).Rotate(&m_vDir);
@@ -174,7 +183,8 @@ void CFxShape::Turn(CMatrix& rcMatrix)
 
 // the original calls it in Read; keep /Ob2 from inlining it
 #pragma auto_inline(off)
-// FUNCTION: 0x547770 ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x547770
+// ?SetMatrix@CFxShape@@QAEXPBVCMatrix@@@Z
 void CFxShape::SetMatrix(const CMatrix* pcMatrix)
 {
     m_cMatrix = *pcMatrix;
@@ -186,7 +196,8 @@ void CFxShape::SetMatrix(const CMatrix* pcMatrix)
 #define FX_SHAPE_LIST_MAGIC     0x8d85da7a
 #define FX_SHAPE_VERSION        0x10000
 
-// FUNCTION: 0x5478e0 ?Read@CFxShape@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x5478e0
+// ?Read@CFxShape@@QAE_NPAVCDataStream@@@Z
 bool CFxShape::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;
@@ -246,7 +257,8 @@ bool CFxShape::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x547d60 ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
+// FUNCTION: AOA_2_8_0 0x547d60
+// ?Read@CDataStream@@QAEXAAUCXYZ_f@@@Z
 
 // reads the version; skips the rest of the block if it isn't ours (placeholder name)
 static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion)
@@ -260,7 +272,8 @@ static inline bool ReadVersion(CDataStream* pcStream, unsigned int& ruVersion)
     return true;
 }
 
-// FUNCTION: 0x547df0 ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x547df0
+// ?Read@CFxShapeList@@QAE_NPAVCDataStream@@@Z
 bool CFxShapeList::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;
@@ -285,13 +298,19 @@ bool CFxShapeList::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x5480f0 ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x5480f0
+// ?AddNode@?$CLinkIDList@VCFxShape@@I@@QAEPAV?$CLinkIDNode@VCFxShape@@I@@XZ
 
-// FUNCTION: 0x548250 ??_G?$CLinkIDNode@VCFxShape@@I@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x548250
+// ??_G?$CLinkIDNode@VCFxShape@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f56c
+// class CLinkIDNode<CFxShape, unsigned int>
 
 // emitted here from headers
-// FUNCTION: 0x41ded0 ?GetLengthSq@CVector@@QBEMXZ
-// FUNCTION: 0x5413c0 ??1CFxShape@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x41ded0
+// ?GetLengthSq@CVector@@QBEMXZ
+// FUNCTION: AOA_2_8_0 0x5413c0
+// ??1CFxShape@@QAE@XZ
 
 // Folded with 0x5386c0 in the exe.
 CFxShapeList::CFxShapeList()

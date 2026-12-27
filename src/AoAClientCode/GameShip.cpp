@@ -27,7 +27,8 @@ extern int g_iVersionMajor;             // 0x5d16dc
 extern int g_iVersionMinor;             // 0x5d16e0
 extern int g_iVersionBuild;             // 0x5e3b40
 
-// FUNCTION: 0x49c920 ??0CGameShip@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49c920
+// ??0CGameShip@@QAE@XZ
 CGameShip::CGameShip()
 {
     m_bPrivMode = false;
@@ -108,8 +109,10 @@ CGameShip::CGameShip()
     m_bUnk32d = false;
 }
 
-// FUNCTION: 0x49cc80 ??_GCGameShip@@UAEPAXI@Z
-// FUNCTION: 0x49cca0 ??1CGameShip@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x49cc80
+// ??_GCGameShip@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x49cca0
+// ??1CGameShip@@UAE@XZ
 CGameShip::~CGameShip()
 {
     if (m_pcSystems)
@@ -149,14 +152,16 @@ CGameShip::~CGameShip()
     }
 }
 
-// FUNCTION: 0x49ce10 ?SetChaseTarget@CGameShip@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x49ce10
+// ?SetChaseTarget@CGameShip@@QAEX_N@Z
 void CGameShip::SetChaseTarget(bool bOn)
 {
     m_bChaseTarget = bOn;
     m_bUnk2d9 = !bOn;
 }
 
-// FUNCTION: 0x49ce30 ?SetTerrainType@CGameShip@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x49ce30
+// ?SetTerrainType@CGameShip@@QAEXH@Z
 void CGameShip::SetTerrainType(int iType)
 {
     m_iUnk1d8 = iType;
@@ -187,7 +192,8 @@ void CGameShip::SetTerrainType(int iType)
     }
 }
 
-// FUNCTION: 0x49cea0 ?Update@CGameShip@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49cea0
+// ?Update@CGameShip@@QAEXK@Z
 void CGameShip::Update(DWORD dwFrameTime)
 {
     if (m_bInSafeZone)
@@ -248,7 +254,8 @@ void CGameShip::Update(DWORD dwFrameTime)
     Update2(g_pcTime->m_dwNow);
 }
 
-// FUNCTION: 0x49d070 ?Fn49d070@CGameShip@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49d070
+// ?Fn49d070@CGameShip@@QAEXK@Z
 void CGameShip::Fn49d070(DWORD dwArg)
 {
     m_dwUnk1bc = dwArg;
@@ -293,7 +300,8 @@ void CGameShip::Fn49d070(DWORD dwArg)
     }
 }
 
-// FUNCTION: 0x49d180 ?TriggerPCGunshots@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49d180
+// ?TriggerPCGunshots@CGameShip@@QAEXXZ
 void CGameShip::TriggerPCGunshots()
 {
     CGunShipSystem* pcBest = NULL;
@@ -396,7 +404,8 @@ void CGameShip::TriggerPCGunshots()
     }
 }
 
-// FUNCTION: 0x49d5e0 ?TriggerGunshots@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49d5e0
+// ?TriggerGunshots@CGameShip@@QAEXXZ
 void CGameShip::TriggerGunshots()
 {
     CGunShipSystem* pcGun;
@@ -470,7 +479,8 @@ void CGameShip::TriggerGunshots()
 
 // Takes the ship's place from its graphics when the camera follows its target,
 // else hands it over, and moves the graphics on to dwTime.
-// FUNCTION: 0x49d910 ?Update2@CGameShip@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49d910
+// ?Update2@CGameShip@@QAEXK@Z
 void CGameShip::Update2(DWORD dwTime)
 {
     if (m_bChaseTarget)
@@ -523,7 +533,8 @@ void CGameShip::Update2(DWORD dwTime)
     ((CGfxItemBase*)m_pLabel)->SetTime(dwTime);
 }
 
-// FUNCTION: 0x49daf0 ?Unknown1@CGameShip@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x49daf0
+// ?Unknown1@CGameShip@@UAEXXZ
 void CGameShip::Unknown1()
 {
     m_sState.Reset();
@@ -608,7 +619,8 @@ void CGameShip::Unknown1()
         m_pcUnk31c->SetActive(false, NULL);
 }
 
-// FUNCTION: 0x49dd20 ?Unknown2@CGameShip@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x49dd20
+// ?Unknown2@CGameShip@@UAEXXZ
 void CGameShip::Unknown2()
 {
     if (!m_bUnk223)
@@ -622,7 +634,8 @@ void CGameShip::Unknown2()
     }
 }
 
-// FUNCTION: 0x49dd80 ?ChangeGfxObj@CGameShip@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x49dd80
+// ?ChangeGfxObj@CGameShip@@QAE_NPBD@Z
 bool CGameShip::ChangeGfxObj(const char* pcName)
 {
     if (!m_pcSystems)
@@ -664,7 +677,8 @@ bool CGameShip::ChangeGfxObj(const char* pcName)
     return true;
 }
 
-// FUNCTION: 0x49dee0 ?DoMissileImpact@CGameShip@@QAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x49dee0
+// ?DoMissileImpact@CGameShip@@QAEXPAV1@@Z
 void CGameShip::DoMissileImpact(CGameShip* pcObj)
 {
     if (!pcObj)
@@ -700,7 +714,8 @@ void CGameShip::DoMissileImpact(CGameShip* pcObj)
         g_pcSound->Play(10, 0, 1);
 }
 
-// FUNCTION: 0x49e060 ?Refill@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49e060
+// ?Refill@CGameShip@@QAEXXZ
 void CGameShip::Refill()
 {
     if (this == g_pcWorld->GetSelf())
@@ -735,7 +750,8 @@ void CGameShip::Refill()
     }
 }
 
-// FUNCTION: 0x49e180 ?Project@CGameShip@@QAEXPAVCGameSelf@@PAUSView@CDx7Api@@_N@Z
+// FUNCTION: AOA_2_8_0 0x49e180
+// ?Project@CGameShip@@QAEXPAVCGameSelf@@PAUSView@CDx7Api@@_N@Z
 void CGameShip::Project(CGameSelf* pcViewer, CDx7Api::SView* pView, bool bSelf)
 {
     if (m_bUnk223 && m_bUnk2d5)
@@ -744,7 +760,8 @@ void CGameShip::Project(CGameSelf* pcViewer, CDx7Api::SView* pView, bool bSelf)
         m_pLabel->SetVisible(false);
 }
 
-// FUNCTION: 0x49e1d0 ?TakeDamage@CGameShip@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x49e1d0
+// ?TakeDamage@CGameShip@@QAEXMM@Z
 void CGameShip::TakeDamage(float fDamage, float fScale)
 {
     fDamage *= 0.8f;
@@ -777,7 +794,8 @@ void CGameShip::TakeDamage(float fDamage, float fScale)
     }
 }
 
-// FUNCTION: 0x49e490 ?DoSimpleDamage@CGameShip@@QAE_NM@Z
+// FUNCTION: AOA_2_8_0 0x49e490
+// ?DoSimpleDamage@CGameShip@@QAE_NM@Z
 bool CGameShip::DoSimpleDamage(float fDamage)
 {
     float fLoss = fDamage * 0.5f;
@@ -838,13 +856,15 @@ bool CGameShip::DoSimpleDamage(float fDamage)
     return false;
 }
 
-// FUNCTION: 0x49e850 ?ToggleUnk198@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49e850
+// ?ToggleUnk198@CGameShip@@QAEXXZ
 void CGameShip::ToggleUnk198()
 {
     m_bUnk198 = !m_bUnk198;
 }
 
-// FUNCTION: 0x49e870 ?FreeUnk328@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49e870
+// ?FreeUnk328@CGameShip@@QAEXXZ
 void CGameShip::FreeUnk328()
 {
     if (m_psUnk328)
@@ -854,7 +874,8 @@ void CGameShip::FreeUnk328()
     }
 }
 
-// FUNCTION: 0x49e8d0 ?GetUnk31c@CGameShip@@QAEPAVCAutoPilot@@XZ
+// FUNCTION: AOA_2_8_0 0x49e8d0
+// ?GetUnk31c@CGameShip@@QAEPAVCAutoPilot@@XZ
 CAutoPilot* CGameShip::GetUnk31c()
 {
     if (!m_pcUnk31c)
@@ -862,7 +883,8 @@ CAutoPilot* CGameShip::GetUnk31c()
     return m_pcUnk31c;
 }
 
-// FUNCTION: 0x49e940 ?GetUnk2c4Left@CGameShip@@QAEKXZ
+// FUNCTION: AOA_2_8_0 0x49e940
+// ?GetUnk2c4Left@CGameShip@@QAEKXZ
 DWORD CGameShip::GetUnk2c4Left()
 {
     if (m_dwUnk2c4 == 0)
@@ -870,13 +892,15 @@ DWORD CGameShip::GetUnk2c4Left()
     return m_dwUnk2c4 - g_pcTime->m_dwNow;
 }
 
-// FUNCTION: 0x49e960 ?GetShields@CGameShip@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x49e960
+// ?GetShields@CGameShip@@QAEHXZ
 int CGameShip::GetShields()
 {
     return m_iShields;
 }
 
-// FUNCTION: 0x49e970 ?GetDamageLevel@CGameShip@@QAECXZ
+// FUNCTION: AOA_2_8_0 0x49e970
+// ?GetDamageLevel@CGameShip@@QAECXZ
 signed char CGameShip::GetDamageLevel()
 {
     if (this == g_pcWorld->GetSelf())
@@ -897,7 +921,8 @@ signed char CGameShip::GetDamageLevel()
     return m_cDamageLevel;
 }
 
-// FUNCTION: 0x49ea10 ?GetUnk20c@CGameShip@@QAEMXZ
+// FUNCTION: AOA_2_8_0 0x49ea10
+// ?GetUnk20c@CGameShip@@QAEMXZ
 float CGameShip::GetUnk20c()
 {
     if (m_bUnk214)
@@ -908,7 +933,8 @@ float CGameShip::GetUnk20c()
     return 0.0f;
 }
 
-// FUNCTION: 0x49ea50 ?GetUnk210@CGameShip@@QAEMXZ
+// FUNCTION: AOA_2_8_0 0x49ea50
+// ?GetUnk210@CGameShip@@QAEMXZ
 float CGameShip::GetUnk210()
 {
     if (m_bUnk215)
@@ -919,14 +945,16 @@ float CGameShip::GetUnk210()
     return 0.0f;
 }
 
-// FUNCTION: 0x49ea90 ?SetAttacker@CGameShip@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49ea90
+// ?SetAttacker@CGameShip@@QAEXK@Z
 void CGameShip::SetAttacker(DWORD dwNetId)
 {
     m_dwUnk2c8 = dwNetId;
     m_dwUnk2cc = g_pcTime->m_dwNow;
 }
 
-// FUNCTION: 0x49eab0 ?SetUnk2c4@CGameShip@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49eab0
+// ?SetUnk2c4@CGameShip@@QAEXK@Z
 void CGameShip::SetUnk2c4(DWORD dwTime)
 {
     if (dwTime == 0)
@@ -935,14 +963,16 @@ void CGameShip::SetUnk2c4(DWORD dwTime)
         m_dwUnk2c4 = g_pcTime->m_dwNow + dwTime;
 }
 
-// FUNCTION: 0x49eae0 ?SetUnk2a4@CGameShip@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x49eae0
+// ?SetUnk2a4@CGameShip@@QAEXPBD0@Z
 void CGameShip::SetUnk2a4(const char* pcStr2b0, const char* pcStr2a4)
 {
     m_cUnk2a4 = pcStr2a4;
     m_cUnk2b0 = pcStr2b0;
 }
 
-// FUNCTION: 0x49eb10 ?SetName@CGameShip@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x49eb10
+// ?SetName@CGameShip@@QAEXPBDH@Z
 void CGameShip::SetName(const char* pcName, int iNotify)
 {
     if (g_pcWorld && iNotify == 1)
@@ -966,7 +996,8 @@ inline double Distance(const D3DVECTOR& vA, const D3DVECTOR& vB)
                 (float)((vA.z - vB.z) * (vA.z - vB.z)));
 }
 
-// FUNCTION: 0x49eba0 ?Fn49eba0@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49eba0
+// ?Fn49eba0@CGameShip@@QAEXXZ
 void CGameShip::Fn49eba0()
 {
     if (g_pcWorld->m_bUnkddb00 || !m_pcSystems)
@@ -986,14 +1017,16 @@ void CGameShip::Fn49eba0()
     pcSystem->m_fCap = fRange * fRange * 25.0f;
 }
 
-// FUNCTION: 0x49eca0 ?SetUnk320@CGameShip@@QAEXKK@Z
+// FUNCTION: AOA_2_8_0 0x49eca0
+// ?SetUnk320@CGameShip@@QAEXKK@Z
 void CGameShip::SetUnk320(DWORD dwArg1, DWORD dwArg2)
 {
     m_dwUnk320 = dwArg1;
     m_dwUnk324 = dwArg2;
 }
 
-// FUNCTION: 0x49ecc0 ?SetUnk328@CGameShip@@QAEXPBUSShipUnk328@@@Z
+// FUNCTION: AOA_2_8_0 0x49ecc0
+// ?SetUnk328@CGameShip@@QAEXPBUSShipUnk328@@@Z
 void CGameShip::SetUnk328(const SShipUnk328* psData)
 {
     FreeUnk328();
@@ -1001,7 +1034,8 @@ void CGameShip::SetUnk328(const SShipUnk328* psData)
     *m_psUnk328 = *psData;
 }
 
-// FUNCTION: 0x49eda0 ?SetWindowMode@CGameShip@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x49eda0
+// ?SetWindowMode@CGameShip@@QAEXH@Z
 void CGameShip::SetWindowMode(int iMode)
 {
     m_iWindowMode = iMode;
@@ -1018,7 +1052,8 @@ void CGameShip::SetWindowMode(int iMode)
     m_iWindowSlot = iSlot;
 }
 
-// FUNCTION: 0x49ee20 ?SetWindowSlot@CGameShip@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x49ee20
+// ?SetWindowSlot@CGameShip@@QAEXH@Z
 void CGameShip::SetWindowSlot(int iSlot)
 {
     m_iWindowSlot = iSlot;
@@ -1035,7 +1070,8 @@ void CGameShip::SetWindowSlot(int iSlot)
     m_iWindowMode = iMode;
 }
 
-// FUNCTION: 0x49eea0 ?Fn49eea0@CGameShip@@QAEXPAVCTeam@@@Z
+// FUNCTION: AOA_2_8_0 0x49eea0
+// ?Fn49eea0@CGameShip@@QAEXPAVCTeam@@@Z
 void CGameShip::Fn49eea0(CTeam* pcSelfTeam)
 {
     if (pcSelfTeam == m_pTeam)
@@ -1044,7 +1080,8 @@ void CGameShip::Fn49eea0(CTeam* pcSelfTeam)
         SetWindowSlot(m_iOtherTeamSlot);
 }
 
-// FUNCTION: 0x49ef60 ?AllocUnk178@CGameShip@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x49ef60
+// ?AllocUnk178@CGameShip@@QAEXI@Z
 void CGameShip::AllocUnk178(unsigned int uCount)
 {
     if (m_pdwUnk178)
@@ -1057,7 +1094,8 @@ void CGameShip::AllocUnk178(unsigned int uCount)
         m_pdwUnk178[i] = 0;
 }
 
-// FUNCTION: 0x49efc0 ?SetTerrainExtraInfo@CGameShip@@QAEXPBUSTerrainExtraInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x49efc0
+// ?SetTerrainExtraInfo@CGameShip@@QAEXPBUSTerrainExtraInfo@@@Z
 void CGameShip::SetTerrainExtraInfo(const STerrainExtraInfo* psT)
 {
     if (!psT)
@@ -1074,7 +1112,8 @@ void CGameShip::SetTerrainExtraInfo(const STerrainExtraInfo* psT)
     *m_psTerrainExtra = *psT;
 }
 
-// FUNCTION: 0x49f030 ?Unknown5@CGameShip@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x49f030
+// ?Unknown5@CGameShip@@UAEXXZ
 void CGameShip::Unknown5()
 {
     if (m_pcSystems && m_pcSystems->m_iObjClass == OBJCLASS_UNK5002)
@@ -1131,14 +1170,16 @@ void CGameShip::Unknown5()
     }
 }
 
-// FUNCTION: 0x49f1a0 ?Fn49f1a0@CGameShip@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x49f1a0
+// ?Fn49f1a0@CGameShip@@QAEX_N@Z
 void CGameShip::Fn49f1a0(bool bArg)
 {
     m_bUnk2d5 = bArg;
     m_pLabel->SetEnabled(bArg);
 }
 
-// FUNCTION: 0x49f1c0 ?SetShieldPercent@CGameShip@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x49f1c0
+// ?SetShieldPercent@CGameShip@@QAEXM@Z
 void CGameShip::SetShieldPercent(float fPercent)
 {
     m_fShield = fPercent;
@@ -1146,7 +1187,8 @@ void CGameShip::SetShieldPercent(float fPercent)
         m_fMaxShield = fPercent;
 }
 
-// FUNCTION: 0x49f1f0 ?Fn49f1f0@CGameShip@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49f1f0
+// ?Fn49f1f0@CGameShip@@QAEXXZ
 void CGameShip::Fn49f1f0()
 {
     int iTime = m_dwUnk1bc;
@@ -1276,7 +1318,8 @@ void CGameShip::Fn49f1f0()
     }
 }
 
-// FUNCTION: 0x49f8b0 ??0CGameSelf@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49f8b0
+// ??0CGameSelf@@QAE@XZ
 CGameSelf::CGameSelf()
 {
     m_pvUnk34c = NULL;
@@ -1306,8 +1349,10 @@ CGameSelf::CGameSelf()
     m_bUnk394 = false;
 }
 
-// FUNCTION: 0x49fa00 ??_GCGameSelf@@UAEPAXI@Z
-// FUNCTION: 0x49fa20 ??1CGameSelf@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x49fa00
+// ??_GCGameSelf@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x49fa20
+// ??1CGameSelf@@UAE@XZ
 CGameSelf::~CGameSelf()
 {
     if (m_pNet)
@@ -1342,7 +1387,8 @@ CGameSelf::~CGameSelf()
     }
 }
 
-// FUNCTION: 0x49fb30 ?Unknown2@CGameSelf@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x49fb30
+// ?Unknown2@CGameSelf@@UAEXXZ
 void CGameSelf::Unknown2()
 {
     CGameShip::Unknown2();
@@ -1351,7 +1397,8 @@ void CGameSelf::Unknown2()
     m_pcUnk36c->Reset();
 }
 
-// FUNCTION: 0x49fc10 ?Unknown1@CGameSelf@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x49fc10
+// ?Unknown1@CGameSelf@@UAEXXZ
 void CGameSelf::Unknown1()
 {
     CGameShip::Unknown1();
@@ -1392,7 +1439,8 @@ void CGameSelf::Unknown1()
     m_bUnk394 = false;
 }
 
-// FUNCTION: 0x49fd40 ?SetSquadList@CGameSelf@@QAEXPAKH@Z
+// FUNCTION: AOA_2_8_0 0x49fd40
+// ?SetSquadList@CGameSelf@@QAEXPAKH@Z
 void CGameSelf::SetSquadList(DWORD* padwSquads, int iCount)
 {
     if (m_pdwSquads)
@@ -1427,7 +1475,8 @@ void CGameSelf::SetSquadList(DWORD* padwSquads, int iCount)
     }
 }
 
-// FUNCTION: 0x49fe40 ?Unknown3@CGameShip@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x49fe40
+// ?Unknown3@CGameShip@@UAE_NXZ
 bool CGameShip::Unknown3()
 {
     return false;
@@ -1438,7 +1487,8 @@ bool CGameShip::IsChatEnabled()     // folded into 0x49fe40
     return false;
 }
 
-// FUNCTION: 0x49fe50 ?GetEligibleSquadList@CGameSelf@@QAEPAKPAI@Z
+// FUNCTION: AOA_2_8_0 0x49fe50
+// ?GetEligibleSquadList@CGameSelf@@QAEPAKPAI@Z
 DWORD* CGameSelf::GetEligibleSquadList(unsigned int* puEntries)
 {
     if (!puEntries)
@@ -1450,7 +1500,8 @@ DWORD* CGameSelf::GetEligibleSquadList(unsigned int* puEntries)
     return m_pdwSquads;
 }
 
-// FUNCTION: 0x49fe80 ?SetPlayerInfo@CGameSelf@@QAEXPAVCGamePlayer@@@Z
+// FUNCTION: AOA_2_8_0 0x49fe80
+// ?SetPlayerInfo@CGameSelf@@QAEXPAVCGamePlayer@@@Z
 void CGameSelf::SetPlayerInfo(CGamePlayer* pPlayer)
 {
     if (m_bPlayerInfoSet)
@@ -1472,15 +1523,18 @@ void CGameSelf::SetPlayerInfo(CGamePlayer* pPlayer)
     }
 }
 
-// FUNCTION: 0x49ffb0 ?IsChatEnabled@CGameSelf@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x49ffb0
+// ?IsChatEnabled@CGameSelf@@UAE_NXZ
 bool CGameSelf::IsChatEnabled()
 {
     return m_bLostServer;
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
-// FUNCTION: 0x49e8a0 ??1SShipUnk328@@QAE@XZ
-// FUNCTION: 0x49ffa0 ??1SShipEntryList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49e8a0
+// ??1SShipUnk328@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49ffa0
+// ??1SShipEntryList@@QAE@XZ
 
 bool CGameSelf::Unknown3()          // folded into 0x4dbbc0
 {

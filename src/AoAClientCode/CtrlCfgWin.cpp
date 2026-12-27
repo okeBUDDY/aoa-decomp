@@ -10,7 +10,8 @@
 #include "AoAAssert.hpp"
 #include "PlayerLoginInfo.hpp"
 
-// FUNCTION: 0x461cd0 ??0CCtrlCfgWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x461cd0
+// ??0CCtrlCfgWin@@QAE@XZ
 CCtrlCfgWin::CCtrlCfgWin()
     : CGfxWin(NULL), m_cKeys(NULL), m_cStatus(NULL), m_cBlock(0), m_cRowBtns(true), m_cBtnBlock(0), m_cActions(true)
 {
@@ -67,13 +68,16 @@ CCtrlCfgWin::CCtrlCfgWin()
     m_iHintRow = 0;
 }
 
-// FUNCTION: 0x4622a0 ??_GCCtrlCfgWin@@UAEPAXI@Z
-// FUNCTION: 0x462490 ??1CCtrlCfgWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4622a0
+// ??_GCCtrlCfgWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x462490
+// ??1CCtrlCfgWin@@UAE@XZ
 CCtrlCfgWin::~CCtrlCfgWin()
 {
 }
 
-// FUNCTION: 0x462810
+// FUNCTION: AOA_2_8_0 0x462810
+// ?OnWinHover@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
 void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     if ((pcRef->m_dwTag & CTRLBTN_KIND) == CTRLBTN_GROUP)
@@ -161,7 +165,8 @@ void CCtrlCfgWin::OnWinHover(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x462b20
+// FUNCTION: AOA_2_8_0 0x462b20
+// ?OnWinShown@CCtrlCfgWin@@UAEXPAUSWinRef@@_N@Z
 void CCtrlCfgWin::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId())
@@ -174,7 +179,8 @@ void CCtrlCfgWin::OnWinShown(SWinRef* pcRef, bool bOn)
         m_pcKeyMgr->SetHelpBox(NULL);
 }
 
-// FUNCTION: 0x462b80 ?OnPress@CCtrlCfgWin@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x462b80
+// ?OnPress@CCtrlCfgWin@@UAEXPAVCWinBtn@@_N1@Z
 void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if ((pcBtn->GetTag() & CTRLBTN_KIND) == CTRLBTN_GROUP)
@@ -275,7 +281,8 @@ void CCtrlCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x4631b0
+// FUNCTION: AOA_2_8_0 0x4631b0
+// ?OnWinSized@CCtrlCfgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CCtrlCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == m_cKeys.GetId())
@@ -294,7 +301,8 @@ void CCtrlCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-// FUNCTION: 0x4632a0
+// FUNCTION: AOA_2_8_0 0x4632a0
+// ?OnWinScreenMoved@CCtrlCfgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CCtrlCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == m_cKeys.GetId())
@@ -303,7 +311,8 @@ void CCtrlCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-// FUNCTION: 0x4632e0
+// FUNCTION: AOA_2_8_0 0x4632e0
+// ?OnSlide@CCtrlCfgWin@@UAEXHHPAUSRect@@@Z
 void CCtrlCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
 {
     m_cEdit.Show(false);
@@ -311,7 +320,8 @@ void CCtrlCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
     HideRowButtons();
 }
 
-// FUNCTION: 0x463370
+// FUNCTION: AOA_2_8_0 0x463370
+// ?OnKey@CCtrlCfgWin@@UAE_NPAVCKeyMgr@@@Z
 bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
 {
     if (!m_bVisible)
@@ -340,7 +350,8 @@ bool CCtrlCfgWin::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-// FUNCTION: 0x463420 ?OnEnter@CCtrlCfgWin@@UAEXHPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x463420
+// ?OnEnter@CCtrlCfgWin@@UAEXHPAVCStr@@@Z
 void CCtrlCfgWin::OnEnter(int iId, CStr* pcText)
 {
     CKeyInfo cKey(0);
@@ -375,7 +386,8 @@ void CCtrlCfgWin::OnEnter(int iId, CStr* pcText)
     }
 }
 
-// FUNCTION: 0x4636a0 ?OnHover@CCtrlCfgWin@@UAEXHHPAUSWinTableCell@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4636a0
+// ?OnHover@CCtrlCfgWin@@UAEXHHPAUSWinTableCell@@_N@Z
 void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
 {
     if (iRow >= 0 && !m_cEdit.m_bVisible)
@@ -419,7 +431,8 @@ void CCtrlCfgWin::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
         HideRowButtons();
 }
 
-// FUNCTION: 0x463840
+// FUNCTION: AOA_2_8_0 0x463840
+// ?OnClick@CCtrlCfgWin@@UAEXHHPAUSWinTableCell@@PAVCGameWndMgr@@@Z
 void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr* pcMouse)
 {
     if (iId == m_cKeys.GetId() && pcCell->m_iCol == 1)
@@ -450,7 +463,8 @@ void CCtrlCfgWin::OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr*
     }
 }
 
-// FUNCTION: 0x4639a0 ?Setup@CCtrlCfgWin@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x4639a0
+// ?Setup@CCtrlCfgWin@@QAEXPAVCDx3DSurface@@@Z
 void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -637,7 +651,8 @@ void CCtrlCfgWin::Setup(CDx3DSurface* pc3D)
     }
 }
 
-// FUNCTION: 0x4648e0 ?AddGroup@CCtrlCfgWin@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4648e0
+// ?AddGroup@CCtrlCfgWin@@QAEXPBDH@Z
 void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
 {
     int iX = 2;
@@ -685,7 +700,8 @@ void CCtrlCfgWin::AddGroup(const char* pcText, int iGroup)
     pcBtn->SetRect(&sRect);
 }
 
-// FUNCTION: 0x464c40
+// FUNCTION: AOA_2_8_0 0x464c40
+// ?PlaceRowButtons@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::PlaceRowButtons(int iRow)
 {
     SRect* psAction = m_cKeys.GetCellRect(iRow, 0);
@@ -727,7 +743,8 @@ void CCtrlCfgWin::PlaceRowButtons(int iRow)
     }
 }
 
-// FUNCTION: 0x464d80
+// FUNCTION: AOA_2_8_0 0x464d80
+// ?DuplicateKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DuplicateKey(int iRow)
 {
     unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
@@ -751,7 +768,8 @@ void CCtrlCfgWin::DuplicateKey(int iRow)
     m_cStatus.SetCell(1, 0, NULL, 0, &m_sDimColor);
 }
 
-// FUNCTION: 0x464f20
+// FUNCTION: AOA_2_8_0 0x464f20
+// ?DeleteKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::DeleteKey(int iRow)
 {
     unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
@@ -777,7 +795,8 @@ void CCtrlCfgWin::DeleteKey(int iRow)
     }
 }
 
-// FUNCTION: 0x4650b0
+// FUNCTION: AOA_2_8_0 0x4650b0
+// ?UnmapKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::UnmapKey(int iRow)
 {
     unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
@@ -798,7 +817,8 @@ void CCtrlCfgWin::UnmapKey(int iRow)
     }
 }
 
-// FUNCTION: 0x465200
+// FUNCTION: AOA_2_8_0 0x465200
+// ?RestoreKey@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::RestoreKey(int iRow)
 {
     unsigned long uAction = m_cKeys.GetCellData(iRow, 0);
@@ -822,7 +842,8 @@ void CCtrlCfgWin::RestoreKey(int iRow)
     }
 }
 
-// FUNCTION: 0x4653a0 ?Layout@CCtrlCfgWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4653a0
+// ?Layout@CCtrlCfgWin@@QAEXXZ
 void CCtrlCfgWin::Layout()
 {
     SRect sRow, sTrigger, sButtons;
@@ -858,14 +879,16 @@ void CCtrlCfgWin::Layout()
     }
 }
 
-// FUNCTION: 0x465560
+// FUNCTION: AOA_2_8_0 0x465560
+// ?UpdateTables@CCtrlCfgWin@@QAEXH@Z
 void CCtrlCfgWin::UpdateTables(int iArg)
 {
     ((CGfxWin*)&m_cKeys)->Update();
     ((CGfxWin*)&m_cStatus)->Update();
 }
 
-// FUNCTION: 0x465590
+// FUNCTION: AOA_2_8_0 0x465590
+// ?OnDrawCell@CCtrlCfgWin@@UAEXHPAUSWinTableDraw@@@Z
 void CCtrlCfgWin::OnDrawCell(int iId, SWinTableDraw* psDraw)
 {
     if (iId == m_cKeys.GetId())
@@ -909,7 +932,8 @@ void CCtrlCfgWin::OnDrawn(int iId, int iLines)
 {
 }
 
-// FUNCTION: 0x465710 ?OnLinesChanged@CCtrlCfgWin@@UAEXHHH@Z
+// FUNCTION: AOA_2_8_0 0x465710
+// ?OnLinesChanged@CCtrlCfgWin@@UAEXHHH@Z
 void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines)
 {
     if (iLines >= iOldLines)
@@ -930,7 +954,8 @@ void CCtrlCfgWin::OnLinesChanged(int iId, int iLines, int iOldLines)
     }
 }
 
-// FUNCTION: 0x465790 ?OnKeyAdded@CCtrlCfgWin@@UAEXPAVCKeyInfo@@H@Z
+// FUNCTION: AOA_2_8_0 0x465790
+// ?OnKeyAdded@CCtrlCfgWin@@UAEXPAVCKeyInfo@@H@Z
 void CCtrlCfgWin::OnKeyAdded(CKeyInfo* pcKey, int iArg)
 {
     int iRow = m_cKeys.FindRow(0, pcKey->GetAction());
@@ -944,7 +969,8 @@ void CCtrlCfgWin::OnKeyAdded(CKeyInfo* pcKey, int iArg)
     m_cSlider.Grow(1);
 }
 
-// FUNCTION: 0x465880
+// FUNCTION: AOA_2_8_0 0x465880
+// ?OnKeyRemoved@CCtrlCfgWin@@UAEXPAVCKeyInfo@@@Z
 void CCtrlCfgWin::OnKeyRemoved(CKeyInfo* pcKey)
 {
     int iRow = m_cKeys.FindRow(1, pcKey->GetId());
@@ -956,7 +982,8 @@ void CCtrlCfgWin::OnKeyRemoved(CKeyInfo* pcKey)
     }
 }
 
-// FUNCTION: 0x465900
+// FUNCTION: AOA_2_8_0 0x465900
+// ?OnKeyChanged@CCtrlCfgWin@@UAEXPAVCKeyInfo@@H@Z
 void CCtrlCfgWin::OnKeyChanged(CKeyInfo* pcKey, int iArg)
 {
     int iRow = m_cKeys.FindRow(1, pcKey->GetId());
@@ -969,7 +996,8 @@ void CCtrlCfgWin::OnKeyChanged(CKeyInfo* pcKey, int iArg)
     }
 }
 
-// FUNCTION: 0x4659c0
+// FUNCTION: AOA_2_8_0 0x4659c0
+// ?OnGroup@CCtrlCfgWin@@UAEXH@Z
 void CCtrlCfgWin::OnGroup(int iGroup)
 {
     for (unsigned int i = 0; i < m_cGroups.GetCount(); i++)
@@ -984,7 +1012,8 @@ void CCtrlCfgWin::OnGroup(int iGroup)
     m_cKeys.RemoveRows(0);
 }
 
-// FUNCTION: 0x465a10 ?Draw@CCtrlCfgWin@@QAEXPAUIDirect3DDevice7@@_N@Z
+// FUNCTION: AOA_2_8_0 0x465a10
+// ?Draw@CCtrlCfgWin@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_bVisible)
@@ -1017,10 +1046,15 @@ void CCtrlCfgWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
         piDevice->EndScene();
 }
 
-// FUNCTION: 0x465b90 ?Add@?$CVarArray@USCtrlRowBtn@@@@QAEIIPBUSCtrlRowBtn@@@Z
-// FUNCTION: 0x465d00 ?Remove@?$CVarArray@USCtrlBtn@@@@QAEXJJ@Z
-// FUNCTION: 0x465df0 ?Add@?$CVarArray@USCtrlBtn@@@@QAEIIPBUSCtrlBtn@@@Z
+// TEMPLATE: AOA_2_8_0 0x465b90
+// ?Add@?$CVarArray@USCtrlRowBtn@@@@QAEIIPBUSCtrlRowBtn@@@Z
+// TEMPLATE: AOA_2_8_0 0x465d00
+// ?Remove@?$CVarArray@USCtrlBtn@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x465df0
+// ?Add@?$CVarArray@USCtrlBtn@@@@QAEIIPBUSCtrlBtn@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x443260 ?Remove@?$CVarArray@USCtrlRowBtn@@@@QAEXJJ@Z
-// FUNCTION: 0x465f60 ??_ECCtrlCfgWin@@WBBI@AEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x443260
+// ?Remove@?$CVarArray@USCtrlRowBtn@@@@QAEXJJ@Z
+// SYNTHETIC: AOA_2_8_0 0x465f60
+// ??_ECCtrlCfgWin@@WBBI@AEPAXI@Z

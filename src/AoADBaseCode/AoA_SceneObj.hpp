@@ -60,6 +60,9 @@ struct SSceneObjUnk124                  // placeholder
 
 // SObjTypeRec (ResMgr.hpp) names the same members for the code that only looks
 // types up. Placeholder name.
+// VTABLE: AOA_2_8_0 0x59df4c CLifeLinker
+// VTABLE: AOA_2_8_0 0x59df5c CMultiConfig<CSystemConfig, unsigned int>
+// VTABLE: AOA_2_8_0 0x59df6c CClassLinker<CShipSystems>
 class CObjectSystems : public CSceneObjName, public CShipSystems
 {
 public:

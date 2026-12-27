@@ -6,16 +6,19 @@
 #include <d3d.h>
 #include "GfxSpline.hpp"
 
-// FUNCTION: 0x50e130 ??0CGfxSpline@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50e130
+// ??0CGfxSpline@@QAE@XZ
 CGfxSpline::CGfxSpline()
     : m_cPoints(true)
 {
     m_iSteps = 0;
 }
 
-// FUNCTION: 0x4e9c90 ??0CVector@@QAE@MMM@Z
+// FUNCTION: AOA_2_8_0 0x4e9c90
+// ??0CVector@@QAE@MMM@Z
 
-// FUNCTION: 0x50e150 ?Build@CGfxSpline@@QAEPAV?$CVarArray@VCVector@@@@XZ
+// FUNCTION: AOA_2_8_0 0x50e150
+// ?Build@CGfxSpline@@QAEPAV?$CVarArray@VCVector@@@@XZ
 CVarArray<CVector>* CGfxSpline::Build()
 {
     int iPoints = m_iSteps + 2;

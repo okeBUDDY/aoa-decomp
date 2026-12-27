@@ -25,6 +25,7 @@ struct SDropItem
 typedef CLinkIDNode<SDropItem, unsigned int> CDropNode;
 
 // Told about item state changes and asked to draw the items (slots in vtable order).
+// VTABLE: AOA_2_8_0 0x593e3c
 class IDropListNotify
 {
 public:
@@ -38,6 +39,7 @@ public:
     virtual void OnDrawOff(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59e8a0
 class CGfxDropList : public CGfxWinBase
 {
 public:

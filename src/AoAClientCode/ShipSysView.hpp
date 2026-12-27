@@ -8,7 +8,8 @@
 #include "AoA_ShipSystem.hpp"
 
 // A view on a ship system.
-class CShipSysView : public CLinkedView<CShipSystem>            // vtable 0x594878
+// VTABLE: AOA_2_8_0 0x594878
+class CShipSysView : public CLinkedView<CShipSystem>
 {
 public:
     CShipSysView() {}

@@ -12,9 +12,11 @@
 #define LINE_WIDTH      256         // of a text without a place
 #define LINE_HEIGHT     16
 
+// GLOBAL: AOA_2_8_0 0x5df124
 int CDxTextBlock::s_iNextLine = 1;
 
-// FUNCTION: 0x551a20 ??0CDxTextBlock@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x551a20
+// ??0CDxTextBlock@@QAE@XZ
 CDxTextBlock::CDxTextBlock()
 {
     m_pcApi = NULL;
@@ -24,7 +26,8 @@ CDxTextBlock::CDxTextBlock()
     m_iGap = WORD_GAP;
 }
 
-// FUNCTION: 0x551a70 ?Setup@CDxTextBlock@@QAEXPAVCDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x551a70
+// ?Setup@CDxTextBlock@@QAEXPAVCDx7Api@@@Z
 void CDxTextBlock::Setup(CDx7Api* pcApi)
 {
     m_pcApi = pcApi;
@@ -43,7 +46,8 @@ inline unsigned int CDxTextBlock::GetBlock(unsigned long dwFrame)
     return uBlock;
 }
 
-// FUNCTION: 0x551a90 ?Add@CDxTextBlock@@QAEHPBDKHPBUSRect@@PBUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x551a90
+// ?Add@CDxTextBlock@@QAEHPBDKHPBUSRect@@PBUSWinColor@@@Z
 int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont, const SRect* psRect,
     const SWinColor* psColor)
 {
@@ -89,13 +93,15 @@ int CDxTextBlock::Add(const char* pcText, unsigned long dwId, int iFont, const S
     return psLine->m_iLine;
 }
 
-// FUNCTION: 0x551dc0 ?RemoveId@CDxTextBlock@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x551dc0
+// ?RemoveId@CDxTextBlock@@QAEXK@Z
 void CDxTextBlock::RemoveId(unsigned long dwId)
 {
     Remove(FindId(dwId));
 }
 
-// FUNCTION: 0x551e00 ?Remove@CDxTextBlock@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x551e00
+// ?Remove@CDxTextBlock@@QAEXH@Z
 void CDxTextBlock::Remove(int iLine)
 {
     for (CLinkIDNode<SLine, unsigned int>* pcNode = m_cLines.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -116,7 +122,8 @@ void CDxTextBlock::Remove(int iLine)
     }
 }
 
-// FUNCTION: 0x551ea0 ?PlaceWords@CDxTextBlock@@QAEXPAUSLine@1@@Z
+// FUNCTION: AOA_2_8_0 0x551ea0
+// ?PlaceWords@CDxTextBlock@@QAEXPAUSLine@1@@Z
 void CDxTextBlock::PlaceWords(SLine* psLine)
 {
     SRect sRect = psLine->m_sRect;
@@ -132,7 +139,8 @@ void CDxTextBlock::PlaceWords(SLine* psLine)
     }
 }
 
-// FUNCTION: 0x551f50 ?SetRect@CDxTextBlock@@QAEXHPBUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x551f50
+// ?SetRect@CDxTextBlock@@QAEXHPBUSRect@@@Z
 void CDxTextBlock::SetRect(int iLine, const SRect* psRect)
 {
     SLine* psLine = FindLine(iLine);
@@ -143,7 +151,8 @@ void CDxTextBlock::SetRect(int iLine, const SRect* psRect)
     }
 }
 
-// FUNCTION: 0x551fa0 ?SetColor@CDxTextBlock@@QAEXHPBUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x551fa0
+// ?SetColor@CDxTextBlock@@QAEXHPBUSWinColor@@@Z
 void CDxTextBlock::SetColor(int iLine, const SWinColor* psColor)
 {
     SLine* psLine = FindLine(iLine);
@@ -159,7 +168,8 @@ void CDxTextBlock::SetColor(int iLine, const SWinColor* psColor)
     }
 }
 
-// FUNCTION: 0x552020 ?Draw@CDxTextBlock@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x552020
+// ?Draw@CDxTextBlock@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTextBlock::Draw(IDirect3DDevice7* piDevice)
 {
     for (unsigned int i = 0; i < m_cBlocks.GetCount(); i++)
@@ -169,7 +179,8 @@ void CDxTextBlock::Draw(IDirect3DDevice7* piDevice)
     }
 }
 
-// FUNCTION: 0x552070 ?GetSize@CDxTextBlock@@QAEPAUSWinPoint@@H@Z
+// FUNCTION: AOA_2_8_0 0x552070
+// ?GetSize@CDxTextBlock@@QAEPAUSWinPoint@@H@Z
 SWinPoint* CDxTextBlock::GetSize(int iLine)
 {
     SLine* psLine = FindLine(iLine);
@@ -177,11 +188,20 @@ SWinPoint* CDxTextBlock::GetSize(int iLine)
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x5520a0 ?AddNode@?$CLinkIDList@USLine@CDxTextBlock@@I@@QAEPAV?$CLinkIDNode@USLine@CDxTextBlock@@I@@XZ
-// FUNCTION: 0x552200 ??_G?$CLinkIDNode@USLine@CDxTextBlock@@I@@UAEPAXI@Z
-// FUNCTION: 0x552330 ??1SLine@CDxTextBlock@@QAE@XZ
-// FUNCTION: 0x552370 ?Remove@?$CVarArray@USWord@CDxTextBlock@@@@QAEXJJ@Z
-// FUNCTION: 0x5524d0 ?Add@?$CVarArray@USWord@CDxTextBlock@@@@QAEIIPBUSWord@CDxTextBlock@@@Z
-// FUNCTION: 0x552740 ?Add@?$CVarArray@VCDxFVFBlock@@@@QAEIIPBVCDxFVFBlock@@@Z
+// TEMPLATE: AOA_2_8_0 0x5520a0
+// ?AddNode@?$CLinkIDList@USLine@CDxTextBlock@@I@@QAEPAV?$CLinkIDNode@USLine@CDxTextBlock@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x552200
+// ??_G?$CLinkIDNode@USLine@CDxTextBlock@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f5a0
+// class CLinkIDNode<CDxTextBlock::SLine, unsigned int>
+// FUNCTION: AOA_2_8_0 0x552330
+// ??1SLine@CDxTextBlock@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x552370
+// ?Remove@?$CVarArray@USWord@CDxTextBlock@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x5524d0
+// ?Add@?$CVarArray@USWord@CDxTextBlock@@@@QAEIIPBUSWord@CDxTextBlock@@@Z
+// TEMPLATE: AOA_2_8_0 0x552740
+// ?Add@?$CVarArray@VCDxFVFBlock@@@@QAEIIPBVCDxFVFBlock@@@Z
 // (0x456930 is CIndexList<CDxFVFBlock::SBlock>::operator=)
-// FUNCTION: 0x5529d0 ??_FCDxFVFBlock@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5529d0
+// ??_FCDxFVFBlock@@QAEXXZ

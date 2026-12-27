@@ -11,7 +11,8 @@ extern CRandom* g_pcRandom;                          // 0x5e34ec
 #define STAR_DIST   10000
 #define SQ(a)       ((a) * (a))
 
-// FUNCTION: 0x47cbe0 ?SetSize@CStarMap@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x47cbe0
+// ?SetSize@CStarMap@@QAEXHH@Z
 void CStarMap::SetSize(int iWidth, int iHeight)
 {
     m_iWidth = iWidth;
@@ -20,7 +21,8 @@ void CStarMap::SetSize(int iWidth, int iHeight)
     m_iCenterY = iHeight / 2;
 }
 
-// FUNCTION: 0x47cc10 ?MakeStars@CStarMap@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x47cc10
+// ?MakeStars@CStarMap@@QAEXXZ
 void CStarMap::MakeStars()
 {
     float fX, fY, fZ, fLeft;
@@ -111,4 +113,5 @@ void CStarMap::MakeStars()
     }
 }
 
-// FUNCTION: 0x47d0d0 ?Add@?$CVarArray@USStar@@@@QAEIIPBUSStar@@@Z
+// TEMPLATE: AOA_2_8_0 0x47d0d0
+// ?Add@?$CVarArray@USStar@@@@QAEIIPBUSStar@@@Z

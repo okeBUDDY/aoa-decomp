@@ -5,10 +5,13 @@
 #include "DxFVF.hpp"
 #include "GfxBox.hpp"
 
-DWORD g_dwFrameStatA = 0;           // 0x60781c triangles drawn this frame
-DWORD g_dwFrameStatB = 0;           // 0x607820 vertices
+// GLOBAL: AOA_2_8_0 0x60781c
+DWORD g_dwFrameStatA = 0;           // triangles drawn this frame
+// GLOBAL: AOA_2_8_0 0x607820
+DWORD g_dwFrameStatB = 0;           // vertices
 
-// FUNCTION: 0x52a5f0 ??0CGfxList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52a5f0
+// ??0CGfxList@@QAE@XZ
 CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true)
 {
     m_cDataArray.SetGrowBy(128);
@@ -27,7 +30,8 @@ CGfxList::CGfxList() : m_cDataArray(true), m_cIndices(true), m_cCenters(true)
     m_bUnk61 = true;
 }
 
-// FUNCTION: 0x52a660 ??4CGfxList@@QAEXABV0@@Z
+// FUNCTION: AOA_2_8_0 0x52a660
+// ??4CGfxList@@QAEXABV0@@Z
 void CGfxList::operator=(const CGfxList& rcOther)
 {
     m_ePrimType = rcOther.m_ePrimType;
@@ -47,7 +51,8 @@ void CGfxList::operator=(const CGfxList& rcOther)
     m_cCenters = rcOther.m_cCenters;
 }
 
-// FUNCTION: 0x52a760 ?MakeFVF@CGfxList@@SAK_N000H@Z
+// FUNCTION: AOA_2_8_0 0x52a760
+// ?MakeFVF@CGfxList@@SAK_N000H@Z
 DWORD CGfxList::MakeFVF(bool bRHW, bool bDiffuse, bool bNormal, bool bSpecular, int iTexCount)
 {
     DWORD dwFVF = bRHW ? D3DFVF_XYZRHW : D3DFVF_XYZ;
@@ -66,14 +71,16 @@ DWORD CGfxList::MakeFVF(bool bRHW, bool bDiffuse, bool bNormal, bool bSpecular, 
     return dwFVF;
 }
 
-// FUNCTION: 0x52a7d0 ?SetFVF@CGfxList@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x52a7d0
+// ?SetFVF@CGfxList@@QAEXK@Z
 void CGfxList::SetFVF(DWORD dwFVF)
 {
     m_uFlags = dwFVF;
     Rebuild();
 }
 
-// FUNCTION: 0x52a7e0 ?Setup@CGfxList@@QAEX_N00I@Z
+// FUNCTION: AOA_2_8_0 0x52a7e0
+// ?Setup@CGfxList@@QAEX_N00I@Z
 void CGfxList::Setup(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTexCount)
 {
     m_ePrimType = D3DPT_TRIANGLELIST;
@@ -84,7 +91,8 @@ void CGfxList::Setup(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTexCo
     Rebuild();
 }
 
-// FUNCTION: 0x52a880 ?SetupStrip@CGfxList@@QAEX_N00I@Z
+// FUNCTION: AOA_2_8_0 0x52a880
+// ?SetupStrip@CGfxList@@QAEX_N00I@Z
 void CGfxList::SetupStrip(bool bRHW, bool bDiffuse, bool bNormal, unsigned int uTexCount)
 {
     m_ePrimType = D3DPT_TRIANGLESTRIP;
@@ -95,7 +103,8 @@ void CGfxList::SetupStrip(bool bRHW, bool bDiffuse, bool bNormal, unsigned int u
     Rebuild();
 }
 
-// FUNCTION: 0x52a920 ?SetupLines@CGfxList@@QAEX_N0@Z
+// FUNCTION: AOA_2_8_0 0x52a920
+// ?SetupLines@CGfxList@@QAEX_N0@Z
 void CGfxList::SetupLines(bool bStrip, bool bRHW)
 {
     m_ePrimType = bStrip ? D3DPT_LINESTRIP : D3DPT_LINELIST;
@@ -103,19 +112,22 @@ void CGfxList::SetupLines(bool bStrip, bool bRHW)
     Rebuild();
 }
 
-// FUNCTION: 0x52a950 ?HasDiffuse@CGfxList@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x52a950
+// ?HasDiffuse@CGfxList@@QAE_NXZ
 bool CGfxList::HasDiffuse()
 {
     return m_uFlags & D3DFVF_DIFFUSE ? true : false;
 }
 
-// FUNCTION: 0x52a960 ?HasTex@CGfxList@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x52a960
+// ?HasTex@CGfxList@@QAE_NXZ
 bool CGfxList::HasTex()
 {
     return m_uFlags & D3DFVF_TEXCOUNT_MASK ? true : false;
 }
 
-// FUNCTION: 0x52a970 ?SetPos@CGfxList@@QAEX_N0@Z
+// FUNCTION: AOA_2_8_0 0x52a970
+// ?SetPos@CGfxList@@QAEX_N0@Z
 void CGfxList::SetPos(bool bPos, bool bRHW)
 {
     if (!bRHW)
@@ -136,7 +148,8 @@ void CGfxList::SetPos(bool bPos, bool bRHW)
     }
 }
 
-// FUNCTION: 0x52a9c0 ?SetNormal@CGfxList@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x52a9c0
+// ?SetNormal@CGfxList@@QAEX_N@Z
 void CGfxList::SetNormal(bool bNormal)
 {
     if (!(m_uFlags & D3DFVF_XYZRHW) && bNormal)
@@ -145,7 +158,8 @@ void CGfxList::SetNormal(bool bNormal)
         m_uFlags &= ~D3DFVF_NORMAL;
 }
 
-// FUNCTION: 0x52a9e0 ?SetDiffuse@CGfxList@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x52a9e0
+// ?SetDiffuse@CGfxList@@QAEX_N@Z
 void CGfxList::SetDiffuse(bool bDiffuse)
 {
     if (bDiffuse)
@@ -154,7 +168,8 @@ void CGfxList::SetDiffuse(bool bDiffuse)
         m_uFlags &= ~D3DFVF_DIFFUSE;
 }
 
-// FUNCTION: 0x52aa00 ?SetTexCount@CGfxList@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x52aa00
+// ?SetTexCount@CGfxList@@QAEXI@Z
 void CGfxList::SetTexCount(unsigned int uCount)
 {
     ClearTex();
@@ -164,14 +179,16 @@ void CGfxList::SetTexCount(unsigned int uCount)
     m_uFlags |= uCount << D3DFVF_TEXCOUNT_SHIFT;
 }
 
-// FUNCTION: 0x52aa60 ?ClearTex@CGfxList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x52aa60
+// ?ClearTex@CGfxList@@QAEXXZ
 void CGfxList::ClearTex()
 {
     m_uFlags &= ~D3DFVF_TEXCOUNT_MASK;
     m_uVertexUVCount = 0;
 }
 
-// FUNCTION: 0x52aa80 ?Rebuild@CGfxList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x52aa80
+// ?Rebuild@CGfxList@@QAEXXZ
 void CGfxList::Rebuild()
 {
     if (m_uFlags == m_dwBuiltFVF)
@@ -230,7 +247,8 @@ void CGfxList::Rebuild()
     m_dwBuiltFVF = m_uFlags;
 }
 
-// FUNCTION: 0x52abd0 ?AddVertices@CGfxList@@QAEGI_N@Z
+// FUNCTION: AOA_2_8_0 0x52abd0
+// ?AddVertices@CGfxList@@QAEGI_N@Z
 WORD CGfxList::AddVertices(unsigned int uCount, bool bKeep)
 {
     if (!bKeep)
@@ -240,7 +258,8 @@ WORD CGfxList::AddVertices(unsigned int uCount, bool bKeep)
     return m_cDataArray.Add(m_uStride * uCount, NULL) / m_uStride;
 }
 
-// FUNCTION: 0x52ad00 ?AddIndices@CGfxList@@QAEPAGI_N@Z
+// FUNCTION: AOA_2_8_0 0x52ad00
+// ?AddIndices@CGfxList@@QAEPAGI_N@Z
 WORD* CGfxList::AddIndices(unsigned int uCount, bool bKeep)
 {
     // the number of constants decides the order of two loads
@@ -258,7 +277,8 @@ WORD* CGfxList::AddIndices(unsigned int uCount, bool bKeep)
     return &m_cIndices[iFirst];
 }
 
-// FUNCTION: 0x52ae20 ?RemoveVertices@CGfxList@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x52ae20
+// ?RemoveVertices@CGfxList@@QAEXHH@Z
 void CGfxList::RemoveVertices(int iFirst, int iCount)
 {
     iFirst *= m_uStride;
@@ -273,7 +293,8 @@ void CGfxList::RemoveVertices(int iFirst, int iCount)
         m_cDataArray.Remove(iFirst, iFirst + iCount - 1);
 }
 
-// FUNCTION: 0x52af20 ?RemoveIndices@CGfxList@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x52af20
+// ?RemoveIndices@CGfxList@@QAEXHH@Z
 void CGfxList::RemoveIndices(int iFirst, int iCount)
 {
     if (iCount == 0)
@@ -287,7 +308,8 @@ void CGfxList::RemoveIndices(int iFirst, int iCount)
 }
 
 // moves iCount vertices from iFrom to before iTo; returns where they went
-// FUNCTION: 0x52b020 ?MoveVertices@CGfxList@@QAEGHHH_N@Z
+// FUNCTION: AOA_2_8_0 0x52b020
+// ?MoveVertices@CGfxList@@QAEGHHH_N@Z
 WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices)
 {
     int iVertices = GetVertexCount();
@@ -344,7 +366,8 @@ WORD CGfxList::MoveVertices(int iFrom, int iTo, int iCount, bool bFixIndices)
     return iTo;
 }
 
-// FUNCTION: 0x52b200 ?MoveIndices@CGfxList@@QAEGHHH@Z
+// FUNCTION: AOA_2_8_0 0x52b200
+// ?MoveIndices@CGfxList@@QAEGHHH@Z
 WORD CGfxList::MoveIndices(int iFrom, int iTo, int iCount)
 {
     int iIndices = m_cIndices.GetCount();
@@ -378,7 +401,8 @@ WORD CGfxList::MoveIndices(int iFrom, int iTo, int iCount)
     return iTo;
 }
 
-// FUNCTION: 0x52b330 ?AddLine@CGfxList@@QAEGPBU_D3DVECTOR@@K0K@Z
+// FUNCTION: AOA_2_8_0 0x52b330
+// ?AddLine@CGfxList@@QAEGPBU_D3DVECTOR@@K0K@Z
 WORD CGfxList::AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor, const D3DVECTOR* pvStart, DWORD dwStartColor)
 {
     WORD wFirst = AddVertices(2, true);
@@ -400,7 +424,8 @@ WORD CGfxList::AddLine(const D3DVECTOR* pvEnd, DWORD dwEndColor, const D3DVECTOR
     return wFirst;
 }
 
-// FUNCTION: 0x52b410 ?Enable@CGfxList@@QAEG_N@Z
+// FUNCTION: AOA_2_8_0 0x52b410
+// ?Enable@CGfxList@@QAEG_N@Z
 WORD CGfxList::Enable(bool bKeep)
 {
 #line 649
@@ -422,7 +447,8 @@ WORD CGfxList::Enable(bool bKeep)
     return wFirst;
 }
 
-// FUNCTION: 0x52b4f0 ?AddFrame@CGfxList@@QAEG_N@Z
+// FUNCTION: AOA_2_8_0 0x52b4f0
+// ?AddFrame@CGfxList@@QAEG_N@Z
 WORD CGfxList::AddFrame(bool bKeep)
 {
     WORD wFirst = AddVertices(8, bKeep);
@@ -448,7 +474,8 @@ WORD CGfxList::AddFrame(bool bKeep)
     return wFirst;
 }
 
-// FUNCTION: 0x52b620 ?SetFramePosition@CGfxList@@QAEXHPBUtagRECT@@MMM@Z
+// FUNCTION: AOA_2_8_0 0x52b620
+// ?SetFramePosition@CGfxList@@QAEXHPBUtagRECT@@MMM@Z
 void CGfxList::SetFramePosition(int iVertex, const RECT* prc, float fBevel, float fZ, float fRhw)
 {
 #line 695
@@ -493,7 +520,8 @@ void CGfxList::SetFramePosition(int iVertex, const RECT* prc, float fBevel, floa
 
 // a rectangle of rcSegments quads around rvCenter, wound so that the
 // diagonals make a star
-// FUNCTION: 0x52b740 ?AddGrid@CGfxList@@QAEGABVCVector@@00ABUSFVFUV@@ABUSDxTexSize@@@Z
+// FUNCTION: AOA_2_8_0 0x52b740
+// ?AddGrid@CGfxList@@QAEGABVCVector@@00ABUSFVFUV@@ABUSDxTexSize@@@Z
 WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CVector& rvUp, const SFVFUV& rsSize, const SDxTexSize& cSegments)
 {
 #line 891
@@ -571,7 +599,8 @@ WORD CGfxList::AddGrid(const CVector& rvCenter, const CVector& rvRight, const CV
     return iFirst;
 }
 
-// FUNCTION: 0x52bdf0 ?SetVertex@CGfxList@@QAEXHMMM@Z
+// FUNCTION: AOA_2_8_0 0x52bdf0
+// ?SetVertex@CGfxList@@QAEXHMMM@Z
 void CGfxList::SetVertex(int iVertex, float fX, float fY, float fZ)
 {
 #line 990
@@ -582,7 +611,8 @@ void CGfxList::SetVertex(int iVertex, float fX, float fY, float fZ)
     pfPos[2] = fZ;
 }
 
-// FUNCTION: 0x52be50 ?SetVertices@CGfxList@@QAEXHIPBVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x52be50
+// ?SetVertices@CGfxList@@QAEXHIPBVCVector@@@Z
 void CGfxList::SetVertices(int iVertex, unsigned int uCount, const CVector* pvPos)
 {
 #line 1002
@@ -596,7 +626,8 @@ void CGfxList::SetVertices(int iVertex, unsigned int uCount, const CVector* pvPo
     }
 }
 
-// FUNCTION: 0x52bf00 ?SetVertexRHW@CGfxList@@QAEXHMMMM@Z
+// FUNCTION: AOA_2_8_0 0x52bf00
+// ?SetVertexRHW@CGfxList@@QAEXHMMMM@Z
 void CGfxList::SetVertexRHW(int iVertex, float fX, float fY, float fZ, float fRhw)
 {
 #line 1016
@@ -608,7 +639,8 @@ void CGfxList::SetVertexRHW(int iVertex, float fX, float fY, float fZ, float fRh
     pfPos[3] = fRhw;
 }
 
-// FUNCTION: 0x52bf60 ?SetPosition@CGfxList@@QAEXHPBUSRect@@MM@Z
+// FUNCTION: AOA_2_8_0 0x52bf60
+// ?SetPosition@CGfxList@@QAEXHPBUSRect@@MM@Z
 void CGfxList::SetPosition(int iVertex, const SRect* prc, float fZ, float fRhw)
 {
 #line 1029
@@ -640,7 +672,8 @@ void CGfxList::SetPosition(int iVertex, const SRect* prc, float fZ, float fRhw)
     *pfPos = fRhw;
 }
 
-// FUNCTION: 0x52c050 ?SetTexRect@CGfxList@@QAEXHHPBUSRect@@MM@Z
+// FUNCTION: AOA_2_8_0 0x52c050
+// ?SetTexRect@CGfxList@@QAEXHHPBUSRect@@MM@Z
 void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc, float fWidth, float fHeight)
 {
 #line 1064
@@ -665,7 +698,8 @@ void CGfxList::SetTexRect(int iVertex, int iStage, const SRect* prc, float fWidt
     *pfUV = fBottom;
 }
 
-// FUNCTION: 0x52c140 ?SetTexCoords@CGfxList@@QAEXHHPBM0@Z
+// FUNCTION: AOA_2_8_0 0x52c140
+// ?SetTexCoords@CGfxList@@QAEXHHPBM0@Z
 void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin, const float* pfMax)
 {
 #line 1092
@@ -690,7 +724,8 @@ void CGfxList::SetTexCoords(int iVertex, int iStage, const float* pfMin, const f
     *pfUV = fBottom;
 }
 
-// FUNCTION: 0x52c220 ?SetVertexColor@CGfxList@@QAEXHK@Z
+// FUNCTION: AOA_2_8_0 0x52c220
+// ?SetVertexColor@CGfxList@@QAEXHK@Z
 void CGfxList::SetVertexColor(int iVertex, DWORD dwColor)
 {
 #line 1152
@@ -700,7 +735,8 @@ void CGfxList::SetVertexColor(int iVertex, DWORD dwColor)
     m_cDataArray[m_uStride * iVertex + m_uDiffuseIndex] = dwColor;
 }
 
-// FUNCTION: 0x52c2a0 ?SetColor@CGfxList@@QAEXHHK@Z
+// FUNCTION: AOA_2_8_0 0x52c2a0
+// ?SetColor@CGfxList@@QAEXHHK@Z
 void CGfxList::SetColor(int iVertex, int iCount, DWORD dwColor)
 {
 #line 1167
@@ -715,7 +751,8 @@ void CGfxList::SetColor(int iVertex, int iCount, DWORD dwColor)
     }
 }
 
-// FUNCTION: 0x52c340 ?SetAllColors@CGfxList@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x52c340
+// ?SetAllColors@CGfxList@@QAEXABUSGfxColor@@@Z
 void CGfxList::SetAllColors(const SGfxColor& rsColor)
 {
 #line 1186
@@ -724,7 +761,8 @@ void CGfxList::SetAllColors(const SGfxColor& rsColor)
     SetColor(0, iCount, rsColor.GetARGB());
 }
 
-// FUNCTION: 0x52c3c0 ?SetVertexUV@CGfxList@@QAEXHIMM@Z
+// FUNCTION: AOA_2_8_0 0x52c3c0
+// ?SetVertexUV@CGfxList@@QAEXHIMM@Z
 void CGfxList::SetVertexUV(int iVertex, unsigned int uIndex, float fU, float fV)
 {
 #line 1220
@@ -737,7 +775,8 @@ void CGfxList::SetVertexUV(int iVertex, unsigned int uIndex, float fU, float fV)
     *pfUV = fV;
 }
 
-// FUNCTION: 0x52c480 ?AddToBox@CGfxList@@QAEXPAVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x52c480
+// ?AddToBox@CGfxList@@QAEXPAVCGfxBox@@@Z
 void CGfxList::AddToBox(CGfxBox* pcBox)
 {
 #line 1235
@@ -750,7 +789,8 @@ void CGfxList::AddToBox(CGfxBox* pcBox)
     }
 }
 
-// FUNCTION: 0x52c4f0 ?MakeCenters@CGfxList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x52c4f0
+// ?MakeCenters@CGfxList@@QAEXXZ
 void CGfxList::MakeCenters()
 {
     unsigned int uIndices = m_cIndices.GetCount();
@@ -772,7 +812,8 @@ void CGfxList::MakeCenters()
     }
 }
 
-// FUNCTION: 0x52c5f0 ?Draw@CGfxList@@QAEXPAUIDirect3DDevice7@@K@Z
+// FUNCTION: AOA_2_8_0 0x52c5f0
+// ?Draw@CGfxList@@QAEXPAUIDirect3DDevice7@@K@Z
 void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)
 {
     int iVertices = GetVertexCount();
@@ -798,7 +839,8 @@ void CGfxList::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)
         DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
 }
 
-// FUNCTION: 0x52c6c0 ?DrawCount@CGfxList@@QAEXPAUIDirect3DDevice7@@HHK@Z
+// FUNCTION: AOA_2_8_0 0x52c6c0
+// ?DrawCount@CGfxList@@QAEXPAUIDirect3DDevice7@@HHK@Z
 void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices, DWORD dwFlags)
 {
     if (iVertices < 0 || iVertices > (int)GetVertexCount())
@@ -826,4 +868,5 @@ void CGfxList::DrawCount(IDirect3DDevice7* piDevice, int iVertices, int iIndices
 #line 1345
         DxReportError(hr, "(Error) FVF DrawPrimitive failed.", __FILE__, __LINE__);
 }
-// FUNCTION: 0x502c70 ?Add@?$CVarArray@G@@QAEIIPBG@Z
+// TEMPLATE: AOA_2_8_0 0x502c70
+// ?Add@?$CVarArray@G@@QAEIIPBG@Z

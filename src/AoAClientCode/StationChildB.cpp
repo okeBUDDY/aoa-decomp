@@ -11,7 +11,7 @@
 #define IDC_CREATE_SQUAD    0x548
 #define IDC_PAGE_FRAME      0x549   // where the pages sit
 
-// FUNCTION: 0x404c10
+// FUNCTION: AOA_2_8_0 0x404c10
 CStationChildB::CStationChildB(CWnd* pcParent)
     : CDialog(IDD_STATION_SQUADS, pcParent),
       m_pcTreaty(new CSquadTreatyDlg(NULL)),
@@ -22,12 +22,16 @@ CStationChildB::CStationChildB(CWnd* pcParent)
 
 // CObject::operator delete (afx.inl), the out-of-line COMDAT the EH unwind
 // funclets of the ctor call when a page's ctor throws.
-// FUNCTION: 0x404d20 ??3CObject@@SGXPAX@Z
+// FUNCTION: AOA_2_8_0 0x404d20
+// ??3CObject@@SGXPAX@Z
 
-// FUNCTION: 0x404d30 ??_GCStationChildB@@UAEPAXI@Z
-// FUNCTION: 0x404d50 ??1CStationChildB@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x404d30
+// ??_GCStationChildB@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x404d50
+// ??1CStationChildB@@UAE@XZ
 
-// FUNCTION: 0x404de0 ?GetMessageMap@CStationChildB@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x404de0
+// ?GetMessageMap@CStationChildB@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CStationChildB, CDialog)
     ON_CBN_SELCHANGE(IDC_SQUAD_COMBO, OnSelChangeSquad)
     ON_WM_CLOSE()
@@ -42,7 +46,7 @@ void CStationChildB::SquadEvent16(int iArg)              // folded into 0x4010f0
 {
 }
 
-// FUNCTION: 0x404df0
+// FUNCTION: AOA_2_8_0 0x404df0
 BOOL CStationChildB::OnInitDialog()
 {
     if (!g_pcAOAStationDlg)
@@ -117,7 +121,7 @@ BOOL CStationChildB::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x4054a0
+// FUNCTION: AOA_2_8_0 0x4054a0
 void CStationChildB::SquadEvent14(int iSquadId)
 {
     unsigned int uCount;
@@ -161,7 +165,7 @@ void CStationChildB::SquadEvent14(int iSquadId)
     }
 }
 
-// FUNCTION: 0x4056f0
+// FUNCTION: AOA_2_8_0 0x4056f0
 void CStationChildB::OnSelChangeSquad()
 {
     CString strSquad;
@@ -188,7 +192,7 @@ void CStationChildB::OnSelChangeSquad()
     m_pcPageC->SetSquad(strSquad);
 }
 
-// FUNCTION: 0x405880
+// FUNCTION: AOA_2_8_0 0x405880
 void CStationChildB::OnClose()
 {
     DestroyWindow();
@@ -196,8 +200,10 @@ void CStationChildB::OnClose()
 }
 
 // The three page buttons: show the page, and let the other two buttons up.
-// FUNCTION: 0x4058a0 ?_GetBaseEventSinkMap@CStationChildB@@KGPBUAFX_EVENTSINKMAP@@XZ
-// FUNCTION: 0x4058b0 ?GetEventSinkMap@CStationChildB@@MBEPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4058a0
+// ?_GetBaseEventSinkMap@CStationChildB@@KGPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4058b0
+// ?GetEventSinkMap@CStationChildB@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CStationChildB, CDialog)
     ON_EVENT(CStationChildB, 0x54a, DISPID_BUTTON_CLICK, OnClick54a, VTS_NONE)
     ON_EVENT(CStationChildB, 0x54b, DISPID_BUTTON_CLICK, OnClick54b, VTS_NONE)
@@ -207,7 +213,7 @@ BEGIN_EVENTSINK_MAP(CStationChildB, CDialog)
     ON_EVENT(CStationChildB, 0x547, DISPID_BUTTON_CLICK, OnClick547, VTS_NONE)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x4058c0
+// FUNCTION: AOA_2_8_0 0x4058c0
 void CStationChildB::OnClick54a()
 {
     ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
@@ -222,7 +228,7 @@ void CStationChildB::OnClick54a()
     m_pcPageC->ShowWindow(SW_HIDE);
 }
 
-// FUNCTION: 0x405a90
+// FUNCTION: AOA_2_8_0 0x405a90
 void CStationChildB::OnClick54b()
 {
     ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
@@ -237,7 +243,7 @@ void CStationChildB::OnClick54b()
     m_pcPageC->ShowWindow(SW_HIDE);
 }
 
-// FUNCTION: 0x405c60
+// FUNCTION: AOA_2_8_0 0x405c60
 void CStationChildB::OnClick54c()
 {
     ISkinFormPtr pForm = GetDlgItem(IDC_SQUADS_SKIN)->GetControlUnknown();
@@ -252,7 +258,7 @@ void CStationChildB::OnClick54c()
     m_pcPageC->ShowWindow(SW_SHOW);
 }
 
-// FUNCTION: 0x405e30
+// FUNCTION: AOA_2_8_0 0x405e30
 void CStationChildB::OnClick546()
 {
     CString strSquad;
@@ -262,14 +268,14 @@ void CStationChildB::OnClick546()
         m_pcSquadMgr->LeaveSquad(g_cLoginInfo.m_cName.Str(), strSquad);
 }
 
-// FUNCTION: 0x405ef0
+// FUNCTION: AOA_2_8_0 0x405ef0
 void CStationChildB::OnCreateSquad()
 {
     if (g_pcAOAStationDlg)
         g_pcAOAStationDlg->ShowSquadNameDlg();
 }
 
-// FUNCTION: 0x405f00
+// FUNCTION: AOA_2_8_0 0x405f00
 void CStationChildB::OnClick547()
 {
     CString strSquad;
@@ -281,4 +287,5 @@ void CStationChildB::OnClick547()
         m_pcSquadMgr->RetireSquad(strSquad);
     }
 }
-// FUNCTION: 0x405fd0 ??C?$auto_ptr@VCSquadPageC@@@std@@QBEPAVCSquadPageC@@XZ
+// TEMPLATE: AOA_2_8_0 0x405fd0
+// ??C?$auto_ptr@VCSquadPageC@@@std@@QBEPAVCSquadPageC@@XZ

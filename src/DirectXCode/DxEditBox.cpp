@@ -7,7 +7,8 @@
 #include "DxWin.hpp"
 #include "Dx7Api.hpp"
 
-// FUNCTION: 0x526f80 ??0CDxEditBox@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x526f80
+// ??0CDxEditBox@@QAE@XZ
 CDxEditBox::CDxEditBox() : m_cBlock(0)
 {
     SetName("DxEditBox");
@@ -21,9 +22,11 @@ CDxEditBox::CDxEditBox() : m_cBlock(0)
     Show(true);
 }
 
-// FUNCTION: 0x527070 ??_GCDxEditBox@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x527070
+// ??_GCDxEditBox@@UAEPAXI@Z
 
-// FUNCTION: 0x527090 ?Setup@CDxEditBox@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x527090
+// ?Setup@CDxEditBox@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
 void CDxEditBox::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psTex, const SWinPoint* psTexSize)
 {
     m_dwTexture = dwTexture;
@@ -33,20 +36,23 @@ void CDxEditBox::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psT
     OnText(&m_cText);
 }
 
-// FUNCTION: 0x527100 ?SetColors@CDxEditBox@@QAEXPBUSWinColor@@0@Z
+// FUNCTION: AOA_2_8_0 0x527100
+// ?SetColors@CDxEditBox@@QAEXPBUSWinColor@@0@Z
 void CDxEditBox::SetColors(const SWinColor* psTextColor, const SWinColor* psColor)
 {
     m_cTextBlock.SetColor(psTextColor);
     m_cBlock.SetColor(m_iBlock, psColor);
 }
 
-// FUNCTION: 0x527130 ?SetFont@CDxEditBox@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x527130
+// ?SetFont@CDxEditBox@@QAEXH@Z
 void CDxEditBox::SetFont(int iFont)
 {
     m_iFont = iFont;
 }
 
-// FUNCTION: 0x527140 ?ShowBack@CDxEditBox@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x527140
+// ?ShowBack@CDxEditBox@@QAEX_N@Z
 void CDxEditBox::ShowBack(bool bShow)
 {
     m_bBack = bShow;
@@ -56,7 +62,8 @@ void CDxEditBox::ShowBack(bool bShow)
         m_cBlock.Hide(m_iBlock);
 }
 
-// FUNCTION: 0x527180 ?OnWinSized@CDxEditBox@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x527180
+// ?OnWinSized@CDxEditBox@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxEditBox::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -68,7 +75,8 @@ void CDxEditBox::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x5271e0 ?OnWinScreenMoved@CDxEditBox@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x5271e0
+// ?OnWinScreenMoved@CDxEditBox@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxEditBox::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -80,7 +88,8 @@ void CDxEditBox::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x527240 ?OnWinActivate@CDxEditBox@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x527240
+// ?OnWinActivate@CDxEditBox@@UAEXPAUSWinRef@@_N@Z
 void CDxEditBox::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId() && m_bUnk218 && !bOn)
@@ -91,7 +100,8 @@ void CDxEditBox::OnCursor(int iPos)
 {
 }
 
-// FUNCTION: 0x527280 ?OnText@CDxEditBox@@UAEXPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x527280
+// ?OnText@CDxEditBox@@UAEXPAVCStr@@@Z
 void CDxEditBox::OnText(CStr* pcText)
 {
     if (m_cTextBlock.IsInit())
@@ -107,7 +117,8 @@ void CDxEditBox::OnEnter()
 {
 }
 
-// FUNCTION: 0x5272f0 ?Draw@CDxEditBox@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x5272f0
+// ?Draw@CDxEditBox@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxEditBox::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_bVisible)
@@ -120,4 +131,5 @@ void CDxEditBox::Draw(IDirect3DDevice7* piDevice)
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x4622c0 ??1CDxEditBox@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4622c0
+// ??1CDxEditBox@@UAE@XZ

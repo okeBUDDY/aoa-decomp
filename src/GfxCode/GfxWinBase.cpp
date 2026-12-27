@@ -23,7 +23,8 @@ static inline bool IsUnder(const CGfxWinBase* pcWin, CGameWndMgr* pcMouse)
     return pcWin->IsHit(pcMouse->GetX(), pcMouse->GetY());
 }
 
-// FUNCTION: 0x4ee1d0
+// FUNCTION: AOA_2_8_0 0x4ee1d0
+// ??0CGfxWinBase@@QAE@XZ
 CGfxWinBase::CGfxWinBase()
 {
     m_pcChildMgr = new CGfxWinMgr;
@@ -49,7 +50,8 @@ CGfxWinBase::CGfxWinBase()
     Init();
 }
 
-// FUNCTION: 0x4ee300
+// FUNCTION: AOA_2_8_0 0x4ee300
+// ??0CGfxWinBase@@QAE@ABVCStr@@@Z
 CGfxWinBase::CGfxWinBase(const CStr& rcText)
 {
     m_pcChildMgr = new CGfxWinMgr;
@@ -75,7 +77,8 @@ CGfxWinBase::CGfxWinBase(const CStr& rcText)
     SetText(rcText.Str());
 }
 
-// FUNCTION: 0x4ee430
+// FUNCTION: AOA_2_8_0 0x4ee430
+// ??1CGfxWinBase@@UAE@XZ
 CGfxWinBase::~CGfxWinBase()
 {
     if (!m_pcParent && m_pcSurface)
@@ -100,7 +103,8 @@ CGfxWinBase::~CGfxWinBase()
     m_pcListener = NULL;
 }
 
-// FUNCTION: 0x4ee500
+// FUNCTION: AOA_2_8_0 0x4ee500
+// ?Unknown33@CGfxWinBase@@UAEXK@Z
 void CGfxWinBase::Unknown33(unsigned long dwArg)
 {
     if (m_pcGfx)
@@ -108,7 +112,8 @@ void CGfxWinBase::Unknown33(unsigned long dwArg)
     m_pcChildMgr->Unknown4f1a50(dwArg);
 }
 
-// FUNCTION: 0x4ee530 ?Init@CGfxWinBase@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ee530
+// ?Init@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Init()
 {
     if (!m_pcParent && m_pcSurface)
@@ -155,7 +160,8 @@ void CGfxWinBase::Init()
     ClearChildren();
 }
 
-// FUNCTION: 0x4ee6a0
+// FUNCTION: AOA_2_8_0 0x4ee6a0
+// ?AddChild@CGfxWinBase@@QAEXPAV1@_N@Z
 void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 {
 #line 164
@@ -174,7 +180,8 @@ void CGfxWinBase::AddChild(CGfxWinBase* pcGfxWin, bool bOwnsWin)
     m_bChildDirty = true;
 }
 
-// FUNCTION: 0x4ee730
+// FUNCTION: AOA_2_8_0 0x4ee730
+// ?Draw@CGfxWinBase@@QAEXK@Z
 void CGfxWinBase::Draw(unsigned long dwDest)
 {
     Update(true);
@@ -185,7 +192,8 @@ void CGfxWinBase::Draw(unsigned long dwDest)
 }
 
 #line 189
-// FUNCTION: 0x4ee790
+// FUNCTION: AOA_2_8_0 0x4ee790
+// ?SetKeyMgr@CGfxWinBase@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWinBase::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
 #line 216
@@ -193,7 +201,8 @@ bool CGfxWinBase::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return m_pcChildMgr->SetKeyMgr(pcKeyMgr);
 }
 
-// FUNCTION: 0x4ee7d0
+// FUNCTION: AOA_2_8_0 0x4ee7d0
+// ?Update@CGfxWinBase@@QAEX_N@Z
 void CGfxWinBase::Update(bool bArg)
 {
     if (m_bTimed && g_pcTime && g_pcTime->m_dwNow > m_dwTimeout + m_dwShownAt)
@@ -222,7 +231,8 @@ void CGfxWinBase::Update(bool bArg)
     }
 }
 
-// FUNCTION: 0x4ee870 ?Unknown4@CGfxWinBase@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4ee870
+// ?Unknown4@CGfxWinBase@@UAE_NXZ
 bool CGfxWinBase::Unknown4()
 {
     SRect rcFrame = m_rcFrame;
@@ -268,7 +278,8 @@ bool CGfxWinBase::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x4eea40 ?Unknown6@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4eea40
+// ?Unknown6@CGfxWinBase@@UAEPAV1@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
 {
     if (!m_bVisible)
@@ -320,7 +331,8 @@ CGfxWinBase* CGfxWinBase::Unknown6(CGameWndMgr* pcMouse)
     return pcHit;
 }
 
-// FUNCTION: 0x4eebd0
+// FUNCTION: AOA_2_8_0 0x4eebd0
+// ?Contains@SRect@@QBE_NHH@Z
 bool SRect::Contains(int iX, int iY) const
 {
     if (iX < left)
@@ -332,7 +344,8 @@ bool SRect::Contains(int iX, int iY) const
     bool b = iY <= bottom; return b;
 }
 
-// FUNCTION: 0x4eec10
+// FUNCTION: AOA_2_8_0 0x4eec10
+// ?SetFont@CGfxWinBase@@QAEXABVCStr@@HH@Z
 void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
 {
     if (m_pcGfx)
@@ -349,7 +362,8 @@ void CGfxWinBase::SetFont(const CStr& rcName, int iSize, int iWeight)
     }
 }
 
-// FUNCTION: 0x4eece0 ?GetFont@CGfxWinBase@@QAEPAVCGfx50a250@@XZ
+// FUNCTION: AOA_2_8_0 0x4eece0
+// ?GetFont@CGfxWinBase@@QAEPAVCGfx50a250@@XZ
 CGfx50a250* CGfxWinBase::GetFont()
 {
     if (!m_pcGfx)
@@ -370,7 +384,8 @@ CGfx50a250* CGfxWinBase::GetFont()
     return m_pcGfx;
 }
 
-// FUNCTION: 0x4eee20 ?SetBorder@CGfxWinBase@@QAEXHHPBUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x4eee20
+// ?SetBorder@CGfxWinBase@@QAEXHHPBUSGfxColor@@@Z
 void CGfxWinBase::SetBorder(int iX, int iY, const SGfxColor* psColor)
 {
     if (psColor)
@@ -386,7 +401,8 @@ void CGfxWinBase::SetBorder(int iX, int iY, const SGfxColor* psColor)
     m_bUnk33 = true;
 }
 
-// FUNCTION: 0x4eef60 ?SetBorder@CGfxWinBase@@QAEXHHHHPBUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x4eef60
+// ?SetBorder@CGfxWinBase@@QAEXHHHHPBUSGfxColor@@@Z
 void CGfxWinBase::SetBorder(int iLeft, int iTop, int iRight, int iBottom, const SGfxColor* psColor)
 {
     if (psColor)
@@ -402,7 +418,8 @@ void CGfxWinBase::SetBorder(int iLeft, int iTop, int iRight, int iBottom, const 
     m_bUnk33 = true;
 }
 
-// FUNCTION: 0x4ef0b0
+// FUNCTION: AOA_2_8_0 0x4ef0b0
+// ?ClearBackColor@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::ClearBackColor()
 {
     m_byBackAlpha = 0;
@@ -411,7 +428,8 @@ void CGfxWinBase::ClearBackColor()
         m_pcSurface->m_bOpaque = true;
 }
 
-// FUNCTION: 0x4ef0e0
+// FUNCTION: AOA_2_8_0 0x4ef0e0
+// ?SetBackColor@CGfxWinBase@@QAEXABUSGfxColor@@@Z
 void CGfxWinBase::SetBackColor(const SGfxColor& rsColor)
 {
     m_byBackAlpha = 0xff;
@@ -422,7 +440,8 @@ void CGfxWinBase::SetBackColor(const SGfxColor& rsColor)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4ef130 ?SetMinSize@CGfxWinBase@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x4ef130
+// ?SetMinSize@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetMinSize(int iWidth, int iHeight)
 {
     m_sMinSize = CSize(iWidth, iHeight);
@@ -438,14 +457,16 @@ void CGfxWinBase::SetMinSize(int iWidth, int iHeight)
     }
 }
 
-// FUNCTION: 0x4ef1a0
+// FUNCTION: AOA_2_8_0 0x4ef1a0
+// ?SetRect@CGfxWinBase@@UAEXPBUtagRECT@@@Z
 void CGfxWinBase::SetRect(const RECT* prc)
 {
     SetScreenPos(prc->left, prc->top, true);
     SetSize(prc->right - prc->left + 1, prc->bottom - prc->top + 1, true);
 }
 
-// FUNCTION: 0x4ef1e0 ?SetScreenPos@CGfxWinBase@@UAEXHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4ef1e0
+// ?SetScreenPos@CGfxWinBase@@UAEXHH_N@Z
 void CGfxWinBase::SetScreenPos(int iX, int iY, bool bRedraw)
 {
     POINT pt;
@@ -454,7 +475,8 @@ void CGfxWinBase::SetScreenPos(int iX, int iY, bool bRedraw)
     MoveTo(pt.x, pt.y, bRedraw);
 }
 
-// FUNCTION: 0x4ef220 ?MoveTo@CGfxWinBase@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4ef220
+// ?MoveTo@CGfxWinBase@@UAE_NHH_N@Z
 bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw)
 {
     bRedraw |= m_bUnk5b6;
@@ -494,7 +516,8 @@ bool CGfxWinBase::MoveTo(int iX, int iY, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x4ef400 ?SetSize@CGfxWinBase@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4ef400
+// ?SetSize@CGfxWinBase@@UAE_NHH_N@Z
 bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     if ((DWORD)iWidth < (DWORD)m_sMinSize.cx)
@@ -539,7 +562,8 @@ bool CGfxWinBase::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x4ef610 ?SetPadding@CGfxWinBase@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x4ef610
+// ?SetPadding@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetPadding(int iX, int iY)
 {
     m_rcPad.left = m_rcPad.right = iX;
@@ -548,14 +572,21 @@ void CGfxWinBase::SetPadding(int iX, int iY)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4ef720
+// FUNCTION: AOA_2_8_0 0x4ef720
+// ?SetUnk7c@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetUnk7c(int iA, int iB)
 {
     m_sUnk7c.cx = iA;
     m_sUnk7c.cy = iB;
 }
 
-// FUNCTION: 0x4ef740
+// Folded with 0x53b940.
+void CGfxWinBase::Unknown17(CGfxWinBase* pcChild, int, int)
+{
+}
+
+// FUNCTION: AOA_2_8_0 0x4ef740
+// ?HitTest@CGfxWinBase@@QAE_NHH@Z
 bool CGfxWinBase::HitTest(int iX, int iY)
 {
     if (!m_bVisible)
@@ -571,7 +602,8 @@ bool CGfxWinBase::HitTest(int iX, int iY)
     return true;
 }
 
-// FUNCTION: 0x4ef790
+// FUNCTION: AOA_2_8_0 0x4ef790
+// ?SetTimed@CGfxWinBase@@QAEX_NH@Z
 void CGfxWinBase::SetTimed(bool bTimed, int iTimeout)
 {
     m_bTimed = bTimed;
@@ -579,7 +611,8 @@ void CGfxWinBase::SetTimed(bool bTimed, int iTimeout)
         m_dwTimeout = iTimeout;
 }
 
-// FUNCTION: 0x4ef7b0
+// FUNCTION: AOA_2_8_0 0x4ef7b0
+// ?SaveState@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::SaveState()
 {
     m_sSaved.m_rcWin = m_rcWin;
@@ -587,7 +620,8 @@ void CGfxWinBase::SaveState()
     m_sSaved.m_bVisible = m_bVisible;
 }
 
-// FUNCTION: 0x4ef810
+// FUNCTION: AOA_2_8_0 0x4ef810
+// ?Hide@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Hide()
 {
     if (m_bVisible)
@@ -605,7 +639,8 @@ void CGfxWinBase::Hide()
     }
 }
 
-// FUNCTION: 0x4ef860
+// FUNCTION: AOA_2_8_0 0x4ef860
+// ?Show@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Show()
 {
     if (!m_bVisible)
@@ -617,7 +652,8 @@ void CGfxWinBase::Show()
         m_dwShownAt = g_pcTime->m_dwNow;
 }
 
-// FUNCTION: 0x4ef880
+// FUNCTION: AOA_2_8_0 0x4ef880
+// ?Focus@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Focus()
 {
     if (!m_bFocused && m_bCanFocus)
@@ -643,7 +679,8 @@ void CGfxWinBase::Focus()
     }
 }
 
-// FUNCTION: 0x4ef910
+// FUNCTION: AOA_2_8_0 0x4ef910
+// ?Unfocus@CGfxWinBase@@UAEX_N@Z
 void CGfxWinBase::Unfocus(bool bChildOnly)
 {
     CGfxWinBase* pcChild = m_pcChildMgr->m_pcFocus;
@@ -671,7 +708,8 @@ void CGfxWinBase::Unfocus(bool bChildOnly)
     }
 }
 
-// FUNCTION: 0x4ef9a0
+// FUNCTION: AOA_2_8_0 0x4ef9a0
+// ?ToggleVisible@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::ToggleVisible()
 {
     if (m_bVisible)
@@ -680,7 +718,8 @@ void CGfxWinBase::ToggleVisible()
         Show();
 }
 
-// FUNCTION: 0x4ef9b0
+// FUNCTION: AOA_2_8_0 0x4ef9b0
+// ?ToggleFocus@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::ToggleFocus()
 {
     if (m_bFocused)
@@ -689,42 +728,48 @@ void CGfxWinBase::ToggleFocus()
         Focus();
 }
 
-// FUNCTION: 0x4ef9d0
+// FUNCTION: AOA_2_8_0 0x4ef9d0
+// ?Unknown28@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Unknown28()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
         m_pcChildMgr->m_pcFocus->Unknown28();
 }
 
-// FUNCTION: 0x4ef9f0
+// FUNCTION: AOA_2_8_0 0x4ef9f0
+// ?Unknown29@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Unknown29()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
         m_pcChildMgr->m_pcFocus->Unknown29();
 }
 
-// FUNCTION: 0x4efa10
+// FUNCTION: AOA_2_8_0 0x4efa10
+// ?Unknown30@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Unknown30()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
         m_pcChildMgr->m_pcFocus->Unknown30();
 }
 
-// FUNCTION: 0x4efa30
+// FUNCTION: AOA_2_8_0 0x4efa30
+// ?Unknown31@CGfxWinBase@@UAEXXZ
 void CGfxWinBase::Unknown31()
 {
     if (m_pcChildMgr && m_pcChildMgr->m_pcFocus)
         m_pcChildMgr->m_pcFocus->Unknown31();
 }
 
-// FUNCTION: 0x4efa50 ?BringToFront@CGfxWinBase@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4efa50
+// ?BringToFront@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::BringToFront()
 {
     if (m_pcWinMgr)
         m_pcWinMgr->BringToFront(this);
 }
 
-// FUNCTION: 0x4efa70 ?SendToBack@CGfxWinBase@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4efa70
+// ?SendToBack@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::SendToBack()
 {
     if (m_pcWinMgr)
@@ -732,7 +777,8 @@ void CGfxWinBase::SendToBack()
 }
 
 #line 741
-// FUNCTION: 0x4efa90 ?SetGfxEngine@CGfxWinBase@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x4efa90
+// ?SetGfxEngine@CGfxWinBase@@UAEXPAX@Z
 void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
 {
 #line 977
@@ -754,7 +800,8 @@ void CGfxWinBase::SetGfxEngine(void* pcGfxEngine)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4efb50 ?Unknown4efb50@CGfxWinBase@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4efb50
+// ?Unknown4efb50@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::Unknown4efb50()
 {
     if (!m_pcSurface)
@@ -803,7 +850,8 @@ void CGfxWinBase::Unknown4efb50()
     }
 }
 
-// FUNCTION: 0x4efd90 ?Unknown4efd90@CGfxWinBase@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4efd90
+// ?Unknown4efd90@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::Unknown4efd90()
 {
     if (!m_pcSurface)
@@ -886,7 +934,8 @@ void CGfxWinBase::Unknown4efd90()
     m_bUnk5b6 = false;
 }
 
-// FUNCTION: 0x4f02b0 ?CalcClientRect@CGfxWinBase@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f02b0
+// ?CalcClientRect@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::CalcClientRect()
 {
     m_rcClient = m_rcFrame;
@@ -903,13 +952,15 @@ void CGfxWinBase::CalcClientRect()
     m_rcClient.bottom -= m_rcPad.bottom;
 }
 
-// FUNCTION: 0x4f0390
+// FUNCTION: AOA_2_8_0 0x4f0390
+// ?ClearChildren@CGfxWinBase@@QAEXXZ
 void CGfxWinBase::ClearChildren()
 {
     m_pcChildMgr->RemoveAll();
 }
 
-// FUNCTION: 0x4f03a0
+// FUNCTION: AOA_2_8_0 0x4f03a0
+// ?SetLimitsX@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetLimitsX(int iMin, int iMax)
 {
     m_rcLimits.left = iMin;
@@ -917,7 +968,8 @@ void CGfxWinBase::SetLimitsX(int iMin, int iMax)
     m_bLimitX = 1;
 }
 
-// FUNCTION: 0x4f03c0
+// FUNCTION: AOA_2_8_0 0x4f03c0
+// ?SetLimitsY@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetLimitsY(int iMin, int iMax)
 {
     m_rcLimits.top = iMin;
@@ -925,14 +977,16 @@ void CGfxWinBase::SetLimitsY(int iMin, int iMax)
     m_bLimitY = 1;
 }
 
-// FUNCTION: 0x4f03e0
+// FUNCTION: AOA_2_8_0 0x4f03e0
+// ?SetOffset@CGfxWinBase@@QAEXHH@Z
 void CGfxWinBase::SetOffset(int iX, int iY)
 {
     m_iOffX = iX;
     m_iOffY = iY;
 }
 
-// FUNCTION: 0x4f0400 ?Write@CGfxWinBase@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f0400
+// ?Write@CGfxWinBase@@UAEXAAVCDataStream@@@Z
 void CGfxWinBase::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)GFXWIN_STREAM_ID);
@@ -955,7 +1009,8 @@ static inline uint32 SkipData(CDataStream& rcStream)
     return uSkipped;
 }
 
-// FUNCTION: 0x4f06d0 ?Read@CGfxWinBase@@UAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f06d0
+// ?Read@CGfxWinBase@@UAE_NAAVCDataStream@@@Z
 bool CGfxWinBase::Read(CDataStream& rcStream)
 {
     uint32 uId, uVersion, uSize;
@@ -990,11 +1045,19 @@ bool CGfxWinBase::ClearDirty()
 }
 
 // Inline virtuals from the header; the linker kept other objs' copies.
-// FUNCTION: 0x4ee2e0 ??_GCGfxWinBase@@UAEPAXI@Z
-// FUNCTION: 0x40e560 ?SetText@CGfxWinBase@@UAEXPBD@Z
-// FUNCTION: 0x40e570 ?Invalidate@CGfxWinBase@@UAEXXZ
-// FUNCTION: 0x40e580 ?SetFlag30@CGfxWinBase@@UAEX_N@Z
-// FUNCTION: 0x40e590 ?SetFlag31@CGfxWinBase@@UAEX_N@Z
-// FUNCTION: 0x40e5a0 ?SetCapsLock@CGfxWinBase@@UAEX_N@Z
-// FUNCTION: 0x40e5b0 ?OnChildHidden@CGfxWinBase@@UAEXPAV1@@Z
-// FUNCTION: 0x40e5c0 ?SetVisible@CGfxWinBase@@UAEX_N@Z
+// SYNTHETIC: AOA_2_8_0 0x4ee2e0
+// ??_GCGfxWinBase@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x40e560
+// ?SetText@CGfxWinBase@@UAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x40e570
+// ?Invalidate@CGfxWinBase@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x40e580
+// ?SetFlag30@CGfxWinBase@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x40e590
+// ?SetFlag31@CGfxWinBase@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x40e5a0
+// ?SetCapsLock@CGfxWinBase@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x40e5b0
+// ?OnChildHidden@CGfxWinBase@@UAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x40e5c0
+// ?SetVisible@CGfxWinBase@@UAEX_N@Z

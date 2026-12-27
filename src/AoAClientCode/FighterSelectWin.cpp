@@ -52,7 +52,8 @@ inline void AppendStr(CStr& rcTo, const CStr& rcStr)
 }
 
 // sorts names, not minding the case
-// FUNCTION: 0x465f70 ?SortNames@@YAXAAV?$CVarArray@VCStr@@@@@Z
+// FUNCTION: AOA_2_8_0 0x465f70
+// ?SortNames@@YAXAAV?$CVarArray@VCStr@@@@@Z
 void SortNames(CVarArray<CStr>& rcNames)
 {
     for (int i = 1; i < (int)rcNames.GetCount(); i++)
@@ -70,13 +71,15 @@ void SortNames(CVarArray<CStr>& rcNames)
     }
 }
 
-// FUNCTION: 0x466090 ??1CFighterItem@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x466090
+// ??1CFighterItem@@QAE@XZ
 CFighterItem::~CFighterItem()
 {
     DeleteWin();
 }
 
-// FUNCTION: 0x466110 ?CreateWin@CFighterItem@@QAEXHKPAVCFighterSelectWin@@@Z
+// FUNCTION: AOA_2_8_0 0x466110
+// ?CreateWin@CFighterItem@@QAEXHKPAVCFighterSelectWin@@@Z
 void CFighterItem::CreateWin(int iKind, DWORD dwTag, CFighterSelectWin* pcParent)
 {
     DeleteWin();
@@ -105,7 +108,8 @@ void CFighterItem::CreateWin(int iKind, DWORD dwTag, CFighterSelectWin* pcParent
     }
 }
 
-// FUNCTION: 0x466280 ??0CFighterSelectWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x466280
+// ??0CFighterSelectWin@@QAE@XZ
 CFighterSelectWin::CFighterSelectWin()
     : CGfxWin(NULL), m_cTexts(true), m_cBlock(0)
 {
@@ -136,7 +140,8 @@ CFighterSelectWin::CFighterSelectWin()
     m_dwConfig = 0;
 }
 
-// FUNCTION: 0x466630 ??1CFighterSelectWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x466630
+// ??1CFighterSelectWin@@UAE@XZ
 CFighterSelectWin::~CFighterSelectWin()
 {
 }
@@ -150,7 +155,8 @@ inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
     pvVec->z = fZ;
 }
 
-// FUNCTION: 0x4668c0 ?Project@CFighterSelectWin@@QAEXPAUSRect@@PAVCGfxItemBase@@PBU_D3DVECTOR@@M@Z
+// FUNCTION: AOA_2_8_0 0x4668c0
+// ?Project@CFighterSelectWin@@QAEXPAUSRect@@PAVCGfxItemBase@@PBU_D3DVECTOR@@M@Z
 void CFighterSelectWin::Project(SRect* psRect, CGfxItemBase* pcItem, const D3DVECTOR* pvEye, float fScale)
 {
     CVector vMin = GetMin(pcItem->m_cBox) - *(CVector*)pvEye;
@@ -199,7 +205,8 @@ inline DWORD MakeColor(int iAlpha, int iRed, int iGreen, int iBlue)
     return (((((iAlpha << 8) | iRed) << 8) | iGreen) << 8) | iBlue;
 }
 
-// FUNCTION: 0x466b50 ?Setup@CFighterSelectWin@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x466b50
+// ?Setup@CFighterSelectWin@@QAEXPAVCDx3DSurface@@@Z
 void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -420,7 +427,8 @@ void CFighterSelectWin::Setup(CDx3DSurface* pc3D)
     m_cTexts[FIGHTERTEXT_TAGCONFIG] = pcText->CreateText("Configuration:", 6, 0, 0);
 }
 
-// FUNCTION: 0x467df0 ?OnSelect@CFighterSelectWin@@UAEXKHK@Z
+// FUNCTION: AOA_2_8_0 0x467df0
+// ?OnSelect@CFighterSelectWin@@UAEXKHK@Z
 void CFighterSelectWin::OnSelect(unsigned long dwTag, int iRow, unsigned long dwData)
 {
     CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
@@ -439,7 +447,8 @@ void CFighterSelectWin::OnSelect(unsigned long dwTag, int iRow, unsigned long dw
     }
 }
 
-// FUNCTION: 0x467f00 ?OnMouse@CFighterSelectWin@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x467f00
+// ?OnMouse@CFighterSelectWin@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CFighterSelectWin::OnMouse(CGameWndMgr* pcMouse)
 {
     if (!m_bVisible)
@@ -449,7 +458,8 @@ CGfxWin* CFighterSelectWin::OnMouse(CGameWndMgr* pcMouse)
     return CGfxWin::OnMouse(pcMouse);
 }
 
-// FUNCTION: 0x467f50 ?Update@CFighterSelectWin@@QAEXPAK@Z
+// FUNCTION: AOA_2_8_0 0x467f50
+// ?Update@CFighterSelectWin@@QAEXPAK@Z
 void CFighterSelectWin::Update(DWORD* pdwNow)
 {
     if (!m_bVisible)
@@ -502,7 +512,8 @@ inline float GetEyeDistance(const CVector& rvEye)
     return sqrtf((float)(rvEye.x * rvEye.x) + rvEye.y * rvEye.y + rvEye.z * rvEye.z);
 }
 
-// FUNCTION: 0x4681b0 ?Draw@CFighterSelectWin@@QAEXPAUIDirect3DDevice7@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4681b0
+// ?Draw@CFighterSelectWin@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_bVisible)
@@ -610,7 +621,8 @@ void CFighterSelectWin::Draw(IDirect3DDevice7* piDevice, bool bScene)
     pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
-// FUNCTION: 0x468c50 ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x468c50
+// ?SelectFighter@CFighterSelectWin@@QAEXPBDH@Z
 void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
 {
     if (!g_pcGfx || !g_pcGfx->IsActive())
@@ -829,7 +841,8 @@ void CFighterSelectWin::SelectFighter(const char* pcName, int iArg)
     m_sTypePos.Set(iX, m_sTitlePos.y);
 }
 
-// FUNCTION: 0x469760 ?OnWinSized@CFighterSelectWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x469760
+// ?OnWinSized@CFighterSelectWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CFighterSelectWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if ((pcRef->m_dwTag & FIGHTERTAG_KIND) == FIGHTERTAG_BUTTON)
@@ -849,7 +862,8 @@ void CFighterSelectWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScr
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-// FUNCTION: 0x4697f0 ?OnWinScreenMoved@CFighterSelectWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4697f0
+// ?OnWinScreenMoved@CFighterSelectWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CFighterSelectWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if ((pcRef->m_dwTag & FIGHTERTAG_KIND) == FIGHTERTAG_BUTTON)
@@ -873,7 +887,8 @@ void CFighterSelectWin::OnWinShown(SWinRef* pcRef, bool bOn)
 {
 }
 
-// FUNCTION: 0x469880 ?OnWinHover@CFighterSelectWin@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x469880
+// ?OnWinHover@CFighterSelectWin@@UAEXPAUSWinRef@@_N@Z
 void CFighterSelectWin::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     if ((pcRef->m_dwTag & FIGHTERTAG_KIND) == FIGHTERTAG_BUTTON)
@@ -897,7 +912,8 @@ void CFighterSelectWin::OnWinHover(SWinRef* pcRef, bool bOn)
         m_cBlock.SetColor(m_iThumb, bOn ? 0xff8395c6 : 0xff1d1e1f);
 }
 
-// FUNCTION: 0x469970 ?OnPress@CFighterSelectWin@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x469970
+// ?OnPress@CFighterSelectWin@@UAEXPAVCWinBtn@@_N1@Z
 void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if (bDown)
@@ -931,7 +947,8 @@ void CFighterSelectWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x469a60 ?OnSlide@CFighterSelectWin@@UAEXHHPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x469a60
+// ?OnSlide@CFighterSelectWin@@UAEXHHPAUSRect@@@Z
 void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb)
 {
     int iWidth = (int)(m_fScale * 5.0f);
@@ -942,29 +959,20 @@ void CFighterSelectWin::OnSlide(int iId, int iPos, SRect* psThumb)
     m_cFighters.ScrollToRow(iPos);
 }
 
-// FUNCTION: 0x469db0 ?Update@CFighterView@@UAEXK@Z
-void CFighterView::Update(DWORD dwNow)
-{
-    CChaseView::Update(dwNow);
-    m_sView(0, 3) = 0;
-    m_sView(1, 3) = 0;
-    m_sView(2, 3) = 0;
-    m_sView(3, 3) = 1.0f;
-    m_sView(0, 0) = m_pvRight->x;
-    m_sView(1, 0) = m_pvRight->y;
-    m_sView(2, 0) = m_pvRight->z;
-    m_sView(0, 1) = m_pvUp->x;
-    m_sView(1, 1) = m_pvUp->y;
-    m_sView(2, 1) = m_pvUp->z;
-    m_sView(0, 2) = m_pvDir->x;
-    m_sView(1, 2) = m_pvDir->y;
-    m_sView(2, 2) = m_pvDir->z;
-}
-
-// FUNCTION: 0x469ae0 ?AddNode@?$CLinkIDList@VCFighterItem@@I@@QAEPAV?$CLinkIDNode@VCFighterItem@@I@@XZ
-// FUNCTION: 0x469c80 ??_G?$CLinkIDNode@VCFighterItem@@I@@UAEPAXI@Z
-// FUNCTION: 0x469e50 ??0?$CLinkIDNode@VCFighterItem@@I@@QAE@PAV?$CLinkIDList@VCFighterItem@@I@@@Z
-// FUNCTION: 0x46a090 ?Add@?$CVarArray@VCDxMesh@@@@QAEIIPBVCDxMesh@@@Z
-// FUNCTION: 0x46a270 ??_ECDxMesh@@UAEPAXI@Z
-// FUNCTION: 0x466570 ??_GCFighterSelectWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x469db0
+// ?Update@CFighterView@@UAEXK@Z
+// TEMPLATE: AOA_2_8_0 0x469ae0
+// ?AddNode@?$CLinkIDList@VCFighterItem@@I@@QAEPAV?$CLinkIDNode@VCFighterItem@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x469c80
+// ??_G?$CLinkIDNode@VCFighterItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595864
+// class CLinkIDNode<CFighterItem, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x469e50
+// ??0?$CLinkIDNode@VCFighterItem@@I@@QAE@PAV?$CLinkIDList@VCFighterItem@@I@@@Z
+// TEMPLATE: AOA_2_8_0 0x46a090
+// ?Add@?$CVarArray@VCDxMesh@@@@QAEIIPBVCDxMesh@@@Z
+// SYNTHETIC: AOA_2_8_0 0x46a270
+// ??_ECDxMesh@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x466570
+// ??_GCFighterSelectWin@@UAEPAXI@Z
 

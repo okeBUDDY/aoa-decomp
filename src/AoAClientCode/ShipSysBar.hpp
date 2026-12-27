@@ -13,7 +13,8 @@
 #include "GameView.hpp"
 #include "ShipSysView.hpp"
 
-// A marker on a bar, drawn in a few colours (vtable 0x594b54).
+// A marker on a bar, drawn in a few colours.
+// VTABLE: AOA_2_8_0 0x594b54
 class CBarDivider : public CGfxWinBase                          // 0x140 bytes
 {
 public:
@@ -30,7 +31,8 @@ public:
 };
 
 // The markers of a bar.
-class CBarDividerPower : public CBarDivider                       // vtable 0x594a44
+// VTABLE: AOA_2_8_0 0x594a44
+class CBarDividerPower : public CBarDivider
 {
 public:
     CBarDividerPower()
@@ -44,7 +46,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a5f0
 };
-class CBarDividerWant : public CBarDivider                      // vtable 0x5949bc
+// VTABLE: AOA_2_8_0 0x5949bc
+class CBarDividerWant : public CBarDivider
 {
 public:
     CBarDividerWant()
@@ -58,7 +61,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a790
 };
-class CBarDividerLevel : public CBarDivider                       // vtable 0x594acc
+// VTABLE: AOA_2_8_0 0x594acc
+class CBarDividerLevel : public CBarDivider
 {
 public:
     CBarDividerLevel()
@@ -69,7 +73,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a930
 };
-class CBarDividerMin : public CBarDivider                     // vtable 0x594934
+// VTABLE: AOA_2_8_0 0x594934
+class CBarDividerMin : public CBarDivider
 {
 public:
     CBarDividerMin()
@@ -82,7 +87,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x42a9c0
 };
-class CBarDividerMax : public CBarDivider                     // vtable 0x5948ac
+// VTABLE: AOA_2_8_0 0x5948ac
+class CBarDividerMax : public CBarDivider
 {
 public:
     CBarDividerMax()
@@ -97,6 +103,8 @@ public:
 
 typedef CPtrDataList<CBarDivider> CBarDividerList;
 
+// VTABLE: AOA_2_8_0 0x5947d0 CGfxWinBase
+// VTABLE: AOA_2_8_0 0x59485c CShipSysView
 class CShipSysBar : public CGfxWinBase, public CShipSysView     // 0x1c8 bytes, vtables 0x5947d0 and 0x59485c
 {
 public:

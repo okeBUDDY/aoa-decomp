@@ -8,8 +8,10 @@
 
 #define KEY_ESCAPE_SHIFTED  0x91     // what KeyMgr reports for the second cancel key
 
-// FUNCTION: 0x513c20 ??0CWinTextBox@@QAE@XZ
-// FUNCTION: 0x513cc0 ??_GCWinTextBox@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x513c20
+// ??0CWinTextBox@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x513cc0
+// ??_GCWinTextBox@@UAEPAXI@Z
 CWinTextBox::CWinTextBox() : CGfxWin(NULL), m_cTextNotify(true)
 {
     m_bReadOnly = false;
@@ -21,7 +23,8 @@ CWinTextBox::CWinTextBox() : CGfxWin(NULL), m_cTextNotify(true)
     m_bUnk5b3 = 0;
 }
 
-// FUNCTION: 0x513ce0 ?AddListener@CWinTextBox@@QAEXPAVIWinTextNotify@@PAVIWinNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x513ce0
+// ?AddListener@CWinTextBox@@QAEXPAVIWinTextNotify@@PAVIWinNotify@@@Z
 void CWinTextBox::AddListener(IWinTextNotify* pcTextNotify, IWinNotify* pcNotify)
 {
     if (pcNotify)
@@ -35,7 +38,8 @@ void CWinTextBox::AddListener(IWinTextNotify* pcTextNotify, IWinNotify* pcNotify
     }
 }
 
-// FUNCTION: 0x513e30 ?OnKey@CWinTextBox@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x513e30
+// ?OnKey@CWinTextBox@@UAE_NPAVCKeyMgr@@@Z
 bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
 {
     if (!m_bVisible)
@@ -73,7 +77,8 @@ bool CWinTextBox::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-// FUNCTION: 0x513ed0 ?OnChar@CWinTextBox@@QAE_NE@Z
+// FUNCTION: AOA_2_8_0 0x513ed0
+// ?OnChar@CWinTextBox@@QAE_NE@Z
 bool CWinTextBox::OnChar(unsigned char ucChar)
 {
     const int CHAR_BACKSPACE = '\b';
@@ -122,7 +127,8 @@ bool CWinTextBox::OnChar(unsigned char ucChar)
     return bUsed;
 }
 
-// FUNCTION: 0x5140e0 ?OnMouse@CWinTextBox@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x5140e0
+// ?OnMouse@CWinTextBox@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CWinTextBox::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcHit = CGfxWin::OnMouse(pcMouse);
@@ -136,7 +142,8 @@ CGfxWin* CWinTextBox::OnMouse(CGameWndMgr* pcMouse)
     return pcHit;
 }
 
-// FUNCTION: 0x514160 ?SetText@CWinTextBox@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x514160
+// ?SetText@CWinTextBox@@QAEXPBD@Z
 void CWinTextBox::SetText(const char* pcText)
 {
     m_cText.Set(pcText);
@@ -145,7 +152,8 @@ void CWinTextBox::SetText(const char* pcText)
     OnCursor(m_cText.m_uLength);
 }
 
-// FUNCTION: 0x5141a0 ?Clear@CWinTextBox@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5141a0
+// ?Clear@CWinTextBox@@QAEXXZ
 void CWinTextBox::Clear()
 {
     m_cText.Empty();

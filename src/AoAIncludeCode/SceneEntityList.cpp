@@ -7,7 +7,8 @@
 #include "AoAGame.h"
 #include "SceneEntityList.hpp"
 
-static CEntityListView* g_pcListView;       // 0x5e41ec
+// GLOBAL: AOA_2_8_0 0x5e41ec
+static CEntityListView* g_pcListView;
 DWORD g_adwUnused4[2];                      // 0x5e41f0 nothing in the exe refers to it (placeholder name)
 
 CEntityListView::CEntityListView()
@@ -18,14 +19,16 @@ CEntityListView::CEntityListView()
     g_pcWorld->AddView((CClassView*)this);
 }
 
-// FUNCTION: 0x4c3a20 ?OnEvent1@CEntityListView@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3a20
+// ?OnEvent1@CEntityListView@@UAEXPAVCGameShip@@@Z
 void CEntityListView::OnEvent1(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Update(pcShip);
 }
 
-// FUNCTION: 0x4c3a50 ?OnEvent2@CEntityListView@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4c3a50
+// ?OnEvent2@CEntityListView@@UAEXPAVCGameShip@@_N@Z
 void CEntityListView::OnEvent2(CGameShip* pcShip, bool bSelf)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
@@ -50,29 +53,34 @@ void CEntityListView::OnEvent4(CGameShip* pcShip, bool bSelf)
         m_cLists[i]->Update(pcShip);
 }
 
-// FUNCTION: 0x4c3a80 ?OnEvent7@CEntityListView@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3a80
+// ?OnEvent7@CEntityListView@@UAEXPAVCGameShip@@@Z
 void CEntityListView::OnEvent7(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Remove(pcShip);
 }
 
-// FUNCTION: 0x4c3ab0 ?OnEvent8@CEntityListView@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4c3ab0
+// ?OnEvent8@CEntityListView@@UAEXPAVCGameShip@@_N@Z
 void CEntityListView::OnEvent8(CGameShip* pcShip, bool bSelf)
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
         m_cLists[i]->Remove(pcShip);
 }
 
-// FUNCTION: 0x4c3ae0 ??_GCEntityListView@@UAEPAXI@Z
-// FUNCTION: 0x4c3b00 ??1CEntityListView@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4c3ae0
+// ??_GCEntityListView@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4c3b00
+// ??1CEntityListView@@UAE@XZ
 CEntityListView::~CEntityListView()
 {
     if (g_pcWorld)
         g_pcWorld->RemoveView((CClassView*)this);
 }
 
-// FUNCTION: 0x4c3ba0 ?OnEvent14@CEntityListView@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c3ba0
+// ?OnEvent14@CEntityListView@@UAEXXZ
 void CEntityListView::OnEvent14()
 {
     for (unsigned int i = 0; i < m_cLists.GetCount(); i++)
@@ -80,12 +88,20 @@ void CEntityListView::OnEvent14()
     m_cLists.Remove(-1, -1);
 }
 
-// FUNCTION: 0x4c4310 ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
-// FUNCTION: 0x4c4340 ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
-// FUNCTION: 0x455d10 ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAV?$CClassLinker@VCAoAGame@@@@K@Z
-// FUNCTION: 0x455e00 ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
-// FUNCTION: 0x40e380 ?Unlink@?$CLinkedView@VCAoAGame@@@@UAEXK@Z
-// FUNCTION: 0x4c3be0 ??0CSceneEntityList@@QAE@_N@Z
+// TEMPLATE: AOA_2_8_0 0x4c4310
+// ??0?$CLinkedView@VCAoAGame@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4c4340
+// ?AddItem@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CClassViewOf@VCAoAGame@@@@PAV2@ABK_N@Z
+// TEMPLATE: AOA_2_8_0 0x455d10
+// ?SetLinker@?$CLinkedView@VCAoAGame@@@@UAEXPAV?$CClassLinker@VCAoAGame@@@@K@Z
+// SYNTHETIC: AOA_2_8_0 0x455e00
+// ??_G?$CLinkedView@VCAoAGame@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59552c
+// class CLinkedView<CAoAGame>
+// TEMPLATE: AOA_2_8_0 0x40e380
+// ?Unlink@?$CLinkedView@VCAoAGame@@@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c3be0
+// ??0CSceneEntityList@@QAE@_N@Z
 CSceneEntityList::CSceneEntityList(bool bFill)
 {
     m_bSelfs = false;
@@ -104,8 +120,10 @@ CSceneEntityList::CSceneEntityList(bool bFill)
         Fill();
 }
 
-// FUNCTION: 0x4c3d80 ??_GCSceneEntityList@@UAEPAXI@Z
-// FUNCTION: 0x4c3da0 ??1CSceneEntityList@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4c3d80
+// ??_GCSceneEntityList@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4c3da0
+// ??1CSceneEntityList@@UAE@XZ
 CSceneEntityList::~CSceneEntityList()
 {
     if (g_pcListView)
@@ -122,7 +140,8 @@ CSceneEntityList::~CSceneEntityList()
     }
 }
 
-// FUNCTION: 0x4c3e60 ?SetRemovalCallback@CSceneEntityList@@QAEXP6AXPAVCGameShip@@PAX@Z1@Z
+// FUNCTION: AOA_2_8_0 0x4c3e60
+// ?SetRemovalCallback@CSceneEntityList@@QAEXP6AXPAVCGameShip@@PAX@Z1@Z
 void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvArg)
 {
 #line 163
@@ -131,7 +150,8 @@ void CSceneEntityList::SetRemovalCallback(PFN_ENTITYREMOVED pCallback, void* pvA
     m_pvRemovalArg = pvArg;
 }
 
-// FUNCTION: 0x4c3eb0 ?IsWanted@CSceneEntityList@@QAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3eb0
+// ?IsWanted@CSceneEntityList@@QAE_NPAVCGameShip@@@Z
 bool CSceneEntityList::IsWanted(CGameShip* pcShip)
 {
     if (pcShip == NULL || !pcShip->m_bUnk223)
@@ -166,7 +186,8 @@ bool CSceneEntityList::IsWanted(CGameShip* pcShip)
     return bWanted;
 }
 
-// FUNCTION: 0x4c3f40 ?Fill@CSceneEntityList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c3f40
+// ?Fill@CSceneEntityList@@QAEXXZ
 void CSceneEntityList::Fill()
 {
     unsigned int i;
@@ -186,7 +207,8 @@ void CSceneEntityList::Fill()
     }
 }
 
-// FUNCTION: 0x4c3ff0 ?Update@CSceneEntityList@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3ff0
+// ?Update@CSceneEntityList@@UAEXPAVCGameShip@@@Z
 void CSceneEntityList::Update(CGameShip* pcShip)
 {
     unsigned int i;
@@ -215,7 +237,8 @@ void CSceneEntityList::Update(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4c4220 ?Remove@CSceneEntityList@@UAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c4220
+// ?Remove@CSceneEntityList@@UAE_NPAVCGameShip@@@Z
 bool CSceneEntityList::Remove(CGameShip* pcShip)
 {
     for (unsigned int i = 0; i < m_cItems.m_cEntries.GetCount(); i++)
@@ -231,5 +254,7 @@ bool CSceneEntityList::Remove(CGameShip* pcShip)
     return false;
 }
 
-// FUNCTION: 0x4c4360 ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
-// FUNCTION: 0x455e50 ?Add@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@PAV?$CClassViewOf@VCAoAGame@@@@ABK_N@Z
+// TEMPLATE: AOA_2_8_0 0x4c4360
+// ?RemoveAll@?$CItemList@USEntityEntry@@@@UAEXXZ
+// TEMPLATE: AOA_2_8_0 0x455e50
+// ?Add@?$CPtrDataList@V?$CClassViewOf@VCAoAGame@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@PAV?$CClassViewOf@VCAoAGame@@@@ABK_N@Z

@@ -4,6 +4,7 @@
 #define AOACLIENT_H
 
 #ifdef __AFXWIN_H__
+// VTABLE: AOA_2_8_0 0x5934a0
 class CAoAClientApp : public CWinApp
 {
 public:

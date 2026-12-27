@@ -3,9 +3,11 @@
 #include "WinTypes.hpp"
 #include "DxMesh.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5de0c0
 int CDxMeshMgr::s_iNextName = 1;
 
-// FUNCTION: 0x536450 ??0CDxMesh@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x536450
+// ??0CDxMesh@@QAE@XZ
 CDxMesh::CDxMesh() : m_cFaceCenters(true)
 {
     m_pcMgr = NULL;
@@ -20,14 +22,16 @@ CDxMesh::CDxMesh() : m_cFaceCenters(true)
     m_cBox.Reset();
 }
 
-// FUNCTION: 0x5365a0 ??1CDxMesh@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x5365a0
+// ??1CDxMesh@@UAE@XZ
 CDxMesh::~CDxMesh()
 {
     RemoveMaterial();
     m_pcMat = NULL;
 }
 
-// FUNCTION: 0x536790 ?Clear@CDxMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x536790
+// ?Clear@CDxMesh@@QAEXXZ
 void CDxMesh::Clear()
 {
     m_cFaceLines.Clear(true);
@@ -39,19 +43,22 @@ void CDxMesh::Clear()
     m_pcMat = NULL;
 }
 
-// FUNCTION: 0x5368f0 ?OnUnlink@CDxMesh@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x5368f0
+// ?OnUnlink@CDxMesh@@UAEXKK_N@Z
 void CDxMesh::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     m_sUses.Release();
 }
 
-// FUNCTION: 0x536910 ?OnLink@CDxMesh@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x536910
+// ?OnLink@CDxMesh@@UAEXKK_N@Z
 void CDxMesh::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     m_sUses.Add();
 }
 
-// FUNCTION: 0x536920 ?OnFrameAlloc@CDxMesh@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
+// FUNCTION: AOA_2_8_0 0x536920
+// ?OnFrameAlloc@CDxMesh@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
 void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 {
     float fWidth = (float)(int)pcFrame->m_pcSurface->m_dwSurfWidth;
@@ -81,7 +88,8 @@ void CDxMesh::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
     }
 }
 
-// FUNCTION: 0x536a30 ??4CDxMesh@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x536a30
+// ??4CDxMesh@@QAEAAV0@ABV0@@Z
 CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther)
 {
     m_pcMgr = NULL;
@@ -96,7 +104,8 @@ CDxMesh& CDxMesh::operator=(const CDxMesh& rcOther)
     return *this;
 }
 
-// FUNCTION: 0x536ae0 ?SetMgr@CDxMesh@@QAEXPAVCDxMeshMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x536ae0
+// ?SetMgr@CDxMesh@@QAEXPAVCDxMeshMgr@@@Z
 void CDxMesh::SetMgr(CDxMeshMgr* pcMgr)
 {
 #line 144
@@ -105,7 +114,8 @@ void CDxMesh::SetMgr(CDxMeshMgr* pcMgr)
     m_pcMgr = pcMgr;
 }
 
-// FUNCTION: 0x536b50 ?SetPlaceItem@CDxMesh@@QAEXPAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x536b50
+// ?SetPlaceItem@CDxMesh@@QAEXPAVCGfxItemBase@@@Z
 void CDxMesh::SetPlaceItem(CGfxItemBase* pcItem)
 {
     if (pcItem)
@@ -117,7 +127,8 @@ void CDxMesh::SetPlaceItem(CGfxItemBase* pcItem)
     }
 }
 
-// FUNCTION: 0x536d20 ?ToD3DMatrix@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x536d20
+// ?ToD3DMatrix@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
 void CDxMesh::ToD3DMatrix(D3DMATRIX* psOut, const CMatrix* pcMatrix)
 {
     psOut->_11 = pcMatrix->m_vRight.x;
@@ -163,7 +174,8 @@ static inline void SetColumn(D3DMATRIX* psOut, int iColumn, const CVector& rvVec
     psOut->m[2][iColumn] = rvVec.z;
 }
 
-// FUNCTION: 0x536d90 ?ToD3DInverse@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x536d90
+// ?ToD3DInverse@CDxMesh@@SAXPAU_D3DMATRIX@@PBVCMatrix@@@Z
 void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
 {
     CVector vRight;
@@ -184,7 +196,8 @@ void CDxMesh::ToD3DInverse(D3DMATRIX* psOut, const CMatrix* pcMatrix)
     psOut->_43 = -DotProduct(vDir.z, vDir.y, vDir.x, vPos);
 }
 
-// FUNCTION: 0x536e80 ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x536e80
+// ?AddVertices@CDxMesh@@QAEIAAV?$CVarArray@USMeshVertex@@@@_N1@Z
 unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFlipV, bool bReplace)
 {
 #line 250
@@ -246,7 +259,8 @@ unsigned int CDxMesh::AddVertices(CVarArray<SMeshVertex>& rcVertexList, bool bFl
     return wFirst;
 }
 
-// FUNCTION: 0x5371e0 ?AddFaces@CDxMesh@@QAEIAAV?$CVarArray@USMeshFace@@@@G_N@Z
+// FUNCTION: AOA_2_8_0 0x5371e0
+// ?AddFaces@CDxMesh@@QAEIAAV?$CVarArray@USMeshFace@@@@G_N@Z
 unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList, WORD wFirstVertex, bool bReplace)
 {
     unsigned int uFaces = rcFaceList.GetCount();
@@ -266,7 +280,8 @@ unsigned int CDxMesh::AddFaces(CVarArray<SMeshFace>& rcFaceList, WORD wFirstVert
     return uFirst;
 }
 
-// FUNCTION: 0x5372b0 ?MakeFaceLines@CDxMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5372b0
+// ?MakeFaceLines@CDxMesh@@QAEXXZ
 void CDxMesh::MakeFaceLines()
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -304,7 +319,8 @@ void CDxMesh::MakeFaceLines()
     }
 }
 
-// FUNCTION: 0x537510 ?MakeFaceCenters@CDxMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x537510
+// ?MakeFaceCenters@CDxMesh@@QAEXXZ
 void CDxMesh::MakeFaceCenters()
 {
     unsigned int uIndices = m_cIndices.GetCount();
@@ -326,7 +342,8 @@ void CDxMesh::MakeFaceCenters()
     }
 }
 
-// FUNCTION: 0x537630 ?MakeVertexLines@CDxMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x537630
+// ?MakeVertexLines@CDxMesh@@QAEXXZ
 void CDxMesh::MakeVertexLines()
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -363,7 +380,8 @@ void CDxMesh::MakeVertexLines()
     }
 }
 
-// FUNCTION: 0x537870 ?SetMaterial@CDxMesh@@QAEXPAVCGfxMat@@@Z
+// FUNCTION: AOA_2_8_0 0x537870
+// ?SetMaterial@CDxMesh@@QAEXPAVCGfxMat@@@Z
 void CDxMesh::SetMaterial(CGfxMat* pcMat)
 {
     RemoveMaterial();
@@ -374,7 +392,8 @@ void CDxMesh::SetMaterial(CGfxMat* pcMat)
     pcMat->m_pcTarget = m_pcMat;
 }
 
-// FUNCTION: 0x537920 ?DrawPrimitive@CDxMesh@@QAEXPAVCGfxItemBase@@PAUIDirect3DDevice7@@K@Z
+// FUNCTION: AOA_2_8_0 0x537920
+// ?DrawPrimitive@CDxMesh@@QAEXPAVCGfxItemBase@@PAUIDirect3DDevice7@@K@Z
 void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DWORD dwFlags)
 {
     D3DMATRIX sMatrix;
@@ -461,14 +480,16 @@ void CDxMesh::DrawPrimitive(CGfxItemBase* pcItem, IDirect3DDevice7* piDevice, DW
     }
 }
 
-// FUNCTION: 0x537d50 ?SetGfxItem@CDxMesh@@QAEXPAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x537d50
+// ?SetGfxItem@CDxMesh@@QAEXPAVCGfxItemBase@@@Z
 void CDxMesh::SetGfxItem(CGfxItemBase* pcItem)
 {
     Link(pcItem, CGfxItemBase::ceLinkGfxItemBase, true);
     pcItem->SetLinkData(this, CGfxItemBase::ceLinkDxMesh);
 }
 
-// FUNCTION: 0x537e50 ?Build@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
+// FUNCTION: AOA_2_8_0 0x537e50
+// ?Build@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
 void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
 {
 #line 760
@@ -523,7 +544,8 @@ void CDxMesh::Build(CGfxMesh* pcMesh, bool bSetFormat)
     }
 }
 
-// FUNCTION: 0x5380e0 ?BuildEdges@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5380e0
+// ?BuildEdges@CDxMesh@@QAEXPAVCGfxMesh@@_N@Z
 void CDxMesh::BuildEdges(CGfxMesh* pcMesh, bool bSetFormat)
 {
 #line 840
@@ -558,7 +580,8 @@ static inline float DotFromY(const CVector* pvA, const CVector& rvB)
     return fDot;
 }
 
-// FUNCTION: 0x538230 ?SetFacingEdges@CDxMesh@@QAEXABVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x538230
+// ?SetFacingEdges@CDxMesh@@QAEXABVCVector@@@Z
 void CDxMesh::SetFacingEdges(const CVector& rvDir)
 {
     CGfxMesh* pcBase = (CGfxMesh*)GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
@@ -576,7 +599,8 @@ void CDxMesh::SetFacingEdges(const CVector& rvDir)
     }
 }
 
-// FUNCTION: 0x538380 ?ProjectTexture@CDxMesh@@QAEXIABVCVector@@0PBV2@@Z
+// FUNCTION: AOA_2_8_0 0x538380
+// ?ProjectTexture@CDxMesh@@QAEXIABVCVector@@0PBV2@@Z
 void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const CVector& rvDir, const CVector* pvUp)
 {
     if (uStage < m_uVertexUVCount)
@@ -622,9 +646,11 @@ void CDxMesh::ProjectTexture(unsigned int uStage, const CVector& rvCenter, const
     }
 }
 
-// FUNCTION: 0x5386a0 ?Dot@CVector@@QBEMABV1@@Z
+// FUNCTION: AOA_2_8_0 0x5386a0
+// ?Dot@CVector@@QBEMABV1@@Z
 
-// FUNCTION: 0x5386c0 ??0CDxMeshMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5386c0
+// ??0CDxMeshMgr@@QAE@XZ
 CDxMeshMgr::CDxMeshMgr()
 {
     m_pcCurrent = NULL;
@@ -634,7 +660,8 @@ CDxMeshMgr::~CDxMeshMgr()
 {
 }
 
-// FUNCTION: 0x5386e0 ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@XZ
+// FUNCTION: AOA_2_8_0 0x5386e0
+// ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@XZ
 CDxMesh* CDxMeshMgr::Add()
 {
     CStr cName(128);
@@ -642,7 +669,8 @@ CDxMesh* CDxMeshMgr::Add()
     return Add(cName, false);
 }
 
-// FUNCTION: 0x5387f0 ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@ABVCStr@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5387f0
+// ?Add@CDxMeshMgr@@QAEPAVCDxMesh@@ABVCStr@@_N@Z
 CDxMesh* CDxMeshMgr::Add(const CStr& rcName, bool bShare)
 {
     CDxMeshNode* pcNode = bShare ? FindName(rcName) : NULL;
@@ -661,7 +689,8 @@ CDxMesh* CDxMeshMgr::Add(const CStr& rcName, bool bShare)
     return pcMesh;
 }
 
-// FUNCTION: 0x538980 ?Remove@CDxMeshMgr@@QAEXPAVCDxMesh@@PAVCLifeLinker@@@Z
+// FUNCTION: AOA_2_8_0 0x538980
+// ?Remove@CDxMeshMgr@@QAEXPAVCDxMesh@@PAVCLifeLinker@@@Z
 void CDxMeshMgr::Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser)
 {
 #line 1137
@@ -683,7 +712,8 @@ void CDxMeshMgr::Remove(CDxMesh* pcDxMesh, CLifeLinker* pcUser)
     }
 }
 
-// FUNCTION: 0x538ab0 ?ProjectBumpTextures@CDxMeshMgr@@QAEXPBVCVector@@V2@0@Z
+// FUNCTION: AOA_2_8_0 0x538ab0
+// ?ProjectBumpTextures@CDxMeshMgr@@QAEXPBVCVector@@V2@0@Z
 void CDxMeshMgr::ProjectBumpTextures(const CVector* pvEye, CVector vLight, const CVector* pvUp)
 {
     for (CDxMeshNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -720,7 +750,8 @@ static inline CDxMeshNode* GetPrev(CDxMeshNode* pcNode)
     return pcNode->m_pcPrev;
 }
 
-// FUNCTION: 0x538d20 ?SortByTexture@CDxMeshMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x538d20
+// ?SortByTexture@CDxMeshMgr@@QAEXXZ
 void CDxMeshMgr::SortByTexture()
 {
     CDxMeshNode* pcNode = m_pcFirstNode;
@@ -748,7 +779,8 @@ void CDxMeshMgr::SortByTexture()
     }
 }
 
-// FUNCTION: 0x538ef0 ?Draw@CDxMeshMgr@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x538ef0
+// ?Draw@CDxMeshMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice)
 {
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
@@ -771,9 +803,15 @@ void CDxMeshMgr::Draw(IDirect3DDevice7* piDevice)
     }
 }
 
-// FUNCTION: 0x538f80 ?AddNode@?$CLinkIDList@VCDxMesh@@I@@QAEPAV?$CLinkIDNode@VCDxMesh@@I@@XZ
-// FUNCTION: 0x5390e0 ??_G?$CLinkIDNode@VCDxMesh@@I@@UAEPAXI@Z
-// FUNCTION: 0x539210 ??0?$CLinkIDNode@VCDxMesh@@I@@QAE@PAV?$CLinkIDList@VCDxMesh@@I@@@Z
+// TEMPLATE: AOA_2_8_0 0x538f80
+// ?AddNode@?$CLinkIDList@VCDxMesh@@I@@QAEPAV?$CLinkIDNode@VCDxMesh@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x5390e0
+// ??_G?$CLinkIDNode@VCDxMesh@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f44c
+// class CLinkIDNode<CDxMesh, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x539210
+// ??0?$CLinkIDNode@VCDxMesh@@I@@QAE@PAV?$CLinkIDList@VCDxMesh@@I@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x539330 ??_ECDxMesh@@WCA@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x539330
+// ??_ECDxMesh@@WCA@AEPAXI@Z

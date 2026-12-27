@@ -7,7 +7,8 @@
 #include "FaceInfo.hpp"
 
 // Its initializer is the inlined constructor.
-// FUNCTION: 0x503000
+// SYNTHETIC: AOA_2_8_0 0x503000
+// $E
 static CRandomGen s_cRandom(0);     // 0x5e42f0 not used
 
 // The helpers of this file have placeholder names.
@@ -29,7 +30,8 @@ static inline void ReplaceVertex(CVarArray<SMeshFace>& rcFaces, uint32 uOld, uin
     }
 }
 
-// FUNCTION: 0x503230 ?FindCorner@SMeshFace@@QBEHH@Z
+// FUNCTION: AOA_2_8_0 0x503230
+// ?FindCorner@SMeshFace@@QBEHH@Z
 int SMeshFace::FindCorner(int iVertex) const
 {
     if (GetIndex(*this, 0) == iVertex)
@@ -39,15 +41,20 @@ int SMeshFace::FindCorner(int iVertex) const
     return GetIndex(*this, 2) == iVertex ? 2 : 3;
 }
 
-// FUNCTION: 0x503830 ?Assign@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
-// FUNCTION: 0x503870 ?Assign@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
+// TEMPLATE: AOA_2_8_0 0x503830
+// ?Assign@?$CVarArray@USMeshVertex@@@@QAEXIPBUSMeshVertex@@@Z
+// TEMPLATE: AOA_2_8_0 0x503870
+// ?Assign@?$CVarArray@USMeshFace@@@@QAEXIPBUSMeshFace@@@Z
 
-// FUNCTION: 0x5038b0 ?Remove@?$CVarArray@USFaceEdges@@@@QAEXJJ@Z
-// FUNCTION: 0x5039a0 ?Add@?$CVarArray@USFaceEdges@@@@QAEIIPBUSFaceEdges@@@Z
+// TEMPLATE: AOA_2_8_0 0x5038b0
+// ?Remove@?$CVarArray@USFaceEdges@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x5039a0
+// ?Add@?$CVarArray@USFaceEdges@@@@QAEIIPBUSFaceEdges@@@Z
 
 // Merges vertices that lie within fDistance of each other in a copy of the mesh, then
 // marks for each face the edges that another face has too.
-// FUNCTION: 0x503270 ?FindSharedEdges@@YAXAAV?$CVarArray@USFaceEdges@@@@ABV?$CVarArray@USMeshVertex@@@@ABV?$CVarArray@USMeshFace@@@@M@Z
+// FUNCTION: AOA_2_8_0 0x503270
+// ?FindSharedEdges@@YAXAAV?$CVarArray@USFaceEdges@@@@ABV?$CVarArray@USMeshVertex@@@@ABV?$CVarArray@USMeshFace@@@@M@Z
 void FindSharedEdges(CVarArray<SFaceEdges>& rcEdges, const CVarArray<SMeshVertex>& rcVertices,
                      const CVarArray<SMeshFace>& rcFaces, float fDistance)
 {

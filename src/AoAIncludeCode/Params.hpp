@@ -24,7 +24,6 @@ public:
 
     bool m_bLoaded;     // +0x00 params.aoa has been read (placeholder name)
 
-    static SParamEntry s_asParams[];                            // 0x5d75f8
 };
 
 #endif

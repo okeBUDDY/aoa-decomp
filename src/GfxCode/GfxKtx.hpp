@@ -40,6 +40,7 @@ struct SGfxOldKey
     float   m_afUnk24[3];
 };
 
+// VTABLE: AOA_2_8_0 0x59ece8
 class CGfxKtx
 {
 public:

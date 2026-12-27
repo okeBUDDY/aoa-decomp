@@ -1,6 +1,6 @@
 // AoAClientCode\AoA_GameInfoDisp.cpp: the window with the text pages about the
 // game. Placeholder names except where the header says otherwise.
-#include <io.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "StrParser.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
@@ -12,7 +12,8 @@
 #include "DataFile.hpp"
 #line 14 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_GameInfoDisp.cpp"
 
-// FUNCTION: 0x410b20 ??0CGameInfoDisp@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x410b20
+// ??0CGameInfoDisp@@QAE@XZ
 CGameInfoDisp::CGameInfoDisp()
 {
     m_pcImgFrame = NULL;
@@ -56,9 +57,12 @@ CGameInfoDisp::CGameInfoDisp()
 
 // Compiler-generated and template functions of this file
 
-// FUNCTION: 0x410f20 ??_GCGameInfoDisp@@UAEPAXI@Z
-// FUNCTION: 0x410f40 ??1CGfxDropList@@UAE@XZ
-// FUNCTION: 0x411040 ??1CGameInfoDisp@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x410f20
+// ??_GCGameInfoDisp@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x410f40
+// ??1CGfxDropList@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x411040
+// ??1CGameInfoDisp@@UAE@XZ
 CGameInfoDisp::~CGameInfoDisp()
 {
 }
@@ -72,7 +76,8 @@ static inline void GetSurfSize(CDxSurface* pcSurface, SIZE& rsSize)
     rsSize.cy = iHeight;
 }
 
-// FUNCTION: 0x411190 ?SetGfxEngine@CGameInfoDisp@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x411190
+// ?SetGfxEngine@CGameInfoDisp@@UAEXPAX@Z
 void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -115,7 +120,8 @@ void CGameInfoDisp::SetGfxEngine(void* pcGfxEngine)
     SetSize(310, 400, true);
 }
 
-// FUNCTION: 0x411550 ?SetSize@CGameInfoDisp@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x411550
+// ?SetSize@CGameInfoDisp@@UAE_NHH_N@Z
 bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
@@ -150,7 +156,8 @@ bool CGameInfoDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x411730 ?Unknown4@CGameInfoDisp@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x411730
+// ?Unknown4@CGameInfoDisp@@UAE_NXZ
 bool CGameInfoDisp::Unknown4()
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -194,7 +201,8 @@ static inline void DrawTextAt(HDC hDC, int iX, int iY, const char* pcText, int i
     TextOut(hDC, iX, iY, pcText, iLen);
 }
 
-// FUNCTION: 0x411940 ?ClearDirty@CGameInfoDisp@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x411940
+// ?ClearDirty@CGameInfoDisp@@UAE_NXZ
 bool CGameInfoDisp::ClearDirty()
 {
     if (m_bDirty)
@@ -223,13 +231,15 @@ void CGameInfoDisp::Unknown28()
 {
 }
 
-// FUNCTION: 0x411bc0 ?OnDown@CGameInfoDisp@@UAEXKPAUSDropItem@@@Z
+// FUNCTION: AOA_2_8_0 0x411bc0
+// ?OnDown@CGameInfoDisp@@UAEXKPAUSDropItem@@@Z
 void CGameInfoDisp::OnDown(unsigned long dwTag, SDropItem* pcItem)
 {
     SetPage(pcItem->m_dwData);
 }
 
-// FUNCTION: 0x411c50 ?OnDrawHover@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x411c50
+// ?OnDrawHover@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
@@ -246,7 +256,8 @@ void CGameInfoDisp::OnDrawHover(unsigned long dwTag, SDropItem* pcItem, CGfxWinP
     }
 }
 
-// FUNCTION: 0x411ea0 ?OnDrawDown@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x411ea0
+// ?OnDrawDown@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
@@ -263,7 +274,8 @@ void CGameInfoDisp::OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPa
     }
 }
 
-// FUNCTION: 0x4120f0 ?OnDrawUp@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x4120f0
+// ?OnDrawUp@CGameInfoDisp@@UAEXKPAUSDropItem@@PAVCGfxWinPart@@@Z
 void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface)
 {
     if (dwTag == m_cPageList.GetTag())
@@ -280,37 +292,56 @@ void CGameInfoDisp::OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart
     }
 }
 
-// FUNCTION: 0x412340 ?ShowTutorial@CGameInfoDisp@@QAEXXZ
+// These three are folded with 0x53b940.
+void CGameInfoDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+{
+}
+
+void CGameInfoDisp::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+{
+}
+
+void CGameInfoDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
+{
+}
+
+// FUNCTION: AOA_2_8_0 0x412340
+// ?ShowTutorial@CGameInfoDisp@@QAEXXZ
 void CGameInfoDisp::ShowTutorial()
 {
     SetPage(cePageTutorial);
 }
 
-// FUNCTION: 0x4123e0 ?ShowPage@CGameInfoDisp@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4123e0
+// ?ShowPage@CGameInfoDisp@@QAEXH@Z
 void CGameInfoDisp::ShowPage(int iPage)
 {
     SetPage(iPage);
 }
 
-// FUNCTION: 0x412480 ?LoadContact@CGameInfoDisp@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x412480
+// ?LoadContact@CGameInfoDisp@@QAEXPBD@Z
 void CGameInfoDisp::LoadContact(const char* pcFile)
 {
     LoadPage(pcFile, cePageContact);
 }
 
-// FUNCTION: 0x412490 ?LoadNotes@CGameInfoDisp@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x412490
+// ?LoadNotes@CGameInfoDisp@@QAEXPBD@Z
 void CGameInfoDisp::LoadNotes(const char* pcFile)
 {
     LoadPage(pcFile, cePageNotes);
 }
 
-// FUNCTION: 0x4124a0 ?LoadTutorial@CGameInfoDisp@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4124a0
+// ?LoadTutorial@CGameInfoDisp@@QAEXPBD@Z
 void CGameInfoDisp::LoadTutorial(const char* pcFile)
 {
     LoadPage(pcFile, cePageTutorial);
 }
 
-// FUNCTION: 0x4124b0 ?LoadPage@CGameInfoDisp@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4124b0
+// ?LoadPage@CGameInfoDisp@@QAEXPBDH@Z
 void CGameInfoDisp::LoadPage(const char* pcFile, int iPage)
 {
     m_cPages[iPage].RemoveRows();
@@ -329,7 +360,8 @@ void CGameInfoDisp::LoadPage(const char* pcFile, int iPage)
         m_cPages[iPage].SetCell(0, i, cParser.GetWord(cText, i).Str(), 0);
 }
 
-// FUNCTION: 0x412760 ?SetPageText@CGameInfoDisp@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x412760
+// ?SetPageText@CGameInfoDisp@@QAEXPBDH@Z
 void CGameInfoDisp::SetPageText(const char* pcText, int iPage)
 {
     m_cPages[iPage].RemoveRows();
@@ -355,34 +387,46 @@ void CGameInfoDisp::SetPageText(const char* pcText, int iPage)
     } while (uPos < uLen);
 }
 
-// FUNCTION: 0x412870 ?Unknown29@CGameInfoDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x412870
+// ?Unknown29@CGameInfoDisp@@UAEXXZ
 void CGameInfoDisp::Unknown29()
 {
     if (m_iPage >= 0)
         m_cPages[m_iPage].Unknown29();
 }
 
-// FUNCTION: 0x4128a0 ?Unknown30@CGameInfoDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4128a0
+// ?Unknown30@CGameInfoDisp@@UAEXXZ
 void CGameInfoDisp::Unknown30()
 {
     if (m_iPage >= 0)
         m_cPages[m_iPage].Unknown30();
 }
 
-// FUNCTION: 0x4128d0 ?Unknown31@CGameInfoDisp@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4128d0
+// ?Unknown31@CGameInfoDisp@@UAEXXZ
 void CGameInfoDisp::Unknown31()
 {
     if (m_iPage >= 0)
         m_cPages[m_iPage].Unknown31();
 }
 
-// FUNCTION: 0x4126d0 ??1CStrParser@@QAE@XZ
-// FUNCTION: 0x412900 ?GetRef@SGfxColor@@QBEKXZ
-// FUNCTION: 0x412940 ?Remove@?$CVarArray@VCGfxWinTable@@@@QAEXJJ@Z
-// FUNCTION: 0x412da0 ?Add@?$CVarArray@VCGfxWinTable@@@@QAEIIPBVCGfxWinTable@@@Z
-// FUNCTION: 0x4131d0 ?Offset@SRect@@QAEAAU1@HH@Z
-// FUNCTION: 0x413200 ??4CGfxWinTable@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4136a0 ??_ECGfxWinTable@@UAEPAXI@Z
-// FUNCTION: 0x413700 ??4CGfxSlider@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x413b30 ??4SGfxTableCell@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x4126d0
+// ??1CStrParser@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x412900
+// ?GetRef@SGfxColor@@QBEKXZ
+// TEMPLATE: AOA_2_8_0 0x412940
+// ?Remove@?$CVarArray@VCGfxWinTable@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x412da0
+// ?Add@?$CVarArray@VCGfxWinTable@@@@QAEIIPBVCGfxWinTable@@@Z
+// FUNCTION: AOA_2_8_0 0x4131d0
+// ?Offset@SRect@@QAEAAU1@HH@Z
+// FUNCTION: AOA_2_8_0 0x413200
+// ??4CGfxWinTable@@QAEAAV0@ABV0@@Z
+// SYNTHETIC: AOA_2_8_0 0x4136a0
+// ??_ECGfxWinTable@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x413700
+// ??4CGfxSlider@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x413b30
+// ??4SGfxTableCell@@QAEAAU0@ABU0@@Z
 

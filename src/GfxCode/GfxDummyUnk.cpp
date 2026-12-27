@@ -4,7 +4,8 @@
 #include "WinTypes.hpp"
 #include "GfxDummy.hpp"
 
-// FUNCTION: 0x568510 ??0SUnk274@CGfxDummy@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x568510
+// ??0SUnk274@CGfxDummy@@QAE@XZ
 CGfxDummy::SUnk274::SUnk274()
 {
     m_afUnk00[0] = 100.0f;

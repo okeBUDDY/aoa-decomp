@@ -8,7 +8,8 @@
 
 #define BUTTON_FONT     7
 
-// FUNCTION: 0x561bc0 ??0CDxWinBtn@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x561bc0
+// ??0CDxWinBtn@@QAE@XZ
 CDxWinBtn::CDxWinBtn() : CWinBtn(NULL)
 {
     SetName("DxWinBtn");
@@ -29,14 +30,16 @@ CDxWinBtn::CDxWinBtn() : CWinBtn(NULL)
     m_bFrame = false;
 }
 
-// FUNCTION: 0x561d00 ??1CDxWinBtn@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x561d00
+// ??1CDxWinBtn@@UAE@XZ
 CDxWinBtn::~CDxWinBtn()
 {
     if (m_pcBlock && m_iBlock)
         m_pcBlock->Remove(m_iBlock);
 }
 
-// FUNCTION: 0x561db0 ?SetBlock@CDxWinBtn@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@PBUSWinPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x561db0
+// ?SetBlock@CDxWinBtn@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@PBUSWinPoint@@@Z
 void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame, const SWinPoint* psTexSize)
 {
     if (m_pcBlock == pcBlock)
@@ -76,7 +79,8 @@ void CDxWinBtn::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame, const SWinP
     }
 }
 
-// FUNCTION: 0x561f40 ?SetState@CDxWinBtn@@QAEXHPBUSWinColor@@PBUSRect@@0@Z
+// FUNCTION: AOA_2_8_0 0x561f40
+// ?SetState@CDxWinBtn@@QAEXHPBUSWinColor@@PBUSRect@@0@Z
 void CDxWinBtn::SetState(int iState, const SWinColor* psColor, const SRect* psTex, const SWinColor* psTextColor)
 {
     if ((unsigned int)iState >= DXBTN_STATES || !m_pcBlock || !m_iBlock)
@@ -103,7 +107,8 @@ void CDxWinBtn::SetState(int iState, const SWinColor* psColor, const SRect* psTe
     m_asStates[iState].m_bTex = psTex != NULL;
 }
 
-// FUNCTION: 0x562090 ?OnPress@CDxWinBtn@@UAEX_N0@Z
+// FUNCTION: AOA_2_8_0 0x562090
+// ?OnPress@CDxWinBtn@@UAEX_N0@Z
 void CDxWinBtn::OnPress(bool bDown, bool bInside)
 {
     if (m_iBlock && m_pcBlock)
@@ -123,7 +128,8 @@ void CDxWinBtn::OnPress(bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x562160 ?OnWinSized@CDxWinBtn@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x562160
+// ?OnWinSized@CDxWinBtn@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxWinBtn::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (m_iBlock && m_pcBlock && pcRef->m_iId == GetId())
@@ -136,7 +142,8 @@ void CDxWinBtn::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x5621e0 ?OnWinScreenMoved@CDxWinBtn@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x5621e0
+// ?OnWinScreenMoved@CDxWinBtn@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxWinBtn::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (m_iBlock && m_pcBlock && pcRef->m_iId == GetId())
@@ -149,7 +156,8 @@ void CDxWinBtn::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 }
 
 // (hides the button when it is shown, as the original does)
-// FUNCTION: 0x562230 ?OnWinShown@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x562230
+// ?OnWinShown@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
 void CDxWinBtn::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (m_iBlock && m_pcBlock && pcRef->m_iId == GetId())
@@ -161,7 +169,8 @@ void CDxWinBtn::OnWinShown(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x562270 ?OnWinHover@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x562270
+// ?OnWinHover@CDxWinBtn@@UAEXPAUSWinRef@@_N@Z
 void CDxWinBtn::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     if (m_iBlock && m_pcBlock && pcRef->m_iId == GetId())

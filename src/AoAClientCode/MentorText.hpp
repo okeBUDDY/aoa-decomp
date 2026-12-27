@@ -26,6 +26,7 @@ public:
 };
 
 // Come to a stop next to a point.
+// VTABLE: AOA_2_8_0 0x595cf8
 class CMentorStopGoal : public CMentorGoal          // 0x24 bytes
 {
 public:
@@ -44,6 +45,7 @@ public:
 };
 
 // Destroy a ship.
+// VTABLE: AOA_2_8_0 0x595cfc
 class CMentorKillGoal : public CMentorGoal          // 0x14 bytes
 {
 public:
@@ -89,6 +91,7 @@ enum
     LESSON_LAST           = LESSON_COUNT - 1
 };
 
+// VTABLE: AOA_2_8_0 0x5958f4
 class CMentorText : public IWinDropNotify           // 0xc4 bytes
 {
 public:

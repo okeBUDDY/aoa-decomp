@@ -9,7 +9,8 @@
 
 extern CLogFile g_cReportLog;           // 0x5e41c8
 
-// FUNCTION: 0x5650d0 ?GetDIErrorName@@YAPBDJ@Z
+// FUNCTION: AOA_2_8_0 0x5650d0
+// ?GetDIErrorName@@YAPBDJ@Z
 const char* GetDIErrorName(HRESULT hr)
 {
     switch (hr)
@@ -56,7 +57,7 @@ const char* GetDIErrorName(HRESULT hr)
 
 
 // The file and the line are left out when they are not given.
-// FUNCTION: 0x565330
+// FUNCTION: AOA_2_8_0 0x565330
 void DxReportError(HRESULT hr, const char* pcMsg, const char* pcFile, int iLine)
 {
     if (hr == DD_OK)

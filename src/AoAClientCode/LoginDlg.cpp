@@ -14,30 +14,35 @@
 
 #define DISPID_SKIN_CLICK       5       // _ISkinFormEvents::Click
 
-// FUNCTION: 0x403900
+// FUNCTION: AOA_2_8_0 0x403900
 CLoginDlg::CLoginDlg(UINT nIDTemplate, CWnd* pParentWnd)
     : CMyDialog(nIDTemplate, pParentWnd)
 {
 }
 
-// FUNCTION: 0x403960 ??_GCLoginDlg@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x403960
+// ??_GCLoginDlg@@UAEPAXI@Z
 
-// FUNCTION: 0x403980 ??1CLoginDlg@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x403980
+// ??1CLoginDlg@@UAE@XZ
 // Compiler-generated. The null-checked address of the CLoginUI subobject
 // (this ? this+0xd4 : 0) comes from it being a second base class.
 
-// FUNCTION: 0x4039e0 ?DoDataExchange@CLoginDlg@@UAEXPAVCDataExchange@@@Z
+// FUNCTION: AOA_2_8_0 0x4039e0
+// ?DoDataExchange@CLoginDlg@@UAEXPAVCDataExchange@@@Z
 void CLoginDlg::DoDataExchange(CDataExchange* pDX)
 {
     CMyDialog::DoDataExchange(pDX);
 }
 
-// FUNCTION: 0x4039f0 ?GetMessageMap@CLoginDlg@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4039f0
+// ?GetMessageMap@CLoginDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CLoginDlg, CMyDialog)
     ON_WM_CLOSE()
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x403a00
+// FUNCTION: AOA_2_8_0 0x403a00
+// ?DefWindowProcA@CLoginDlg@@UAEJIIJ@Z
 LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = LoginDlgProc(m_hWnd, message, wParam, lParam);
@@ -48,7 +53,7 @@ LRESULT CLoginDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
     return lResult;
 }
 
-// FUNCTION: 0x403a50
+// FUNCTION: AOA_2_8_0 0x403a50
 BOOL CLoginDlg::OnInitDialog()
 {
     CMyDialog::OnInitDialog();
@@ -57,12 +62,14 @@ BOOL CLoginDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x403a90 ?GetEventSinkMap@CLoginDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x403a90
+// ?GetEventSinkMap@CLoginDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CLoginDlg, CMyDialog)
     ON_EVENT(CLoginDlg, IDC_LOGIN_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x403aa0
+// FUNCTION: AOA_2_8_0 0x403aa0
+// ?OnClickSkin@CLoginDlg@@QAEXPAUIDispatch@@@Z
 // A click on a skin object presses the dialog button it stands for.
 void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
 {
@@ -97,7 +104,7 @@ void CLoginDlg::OnClickSkin(LPDISPATCH SkinObject)
         SendDlgItemMessage(IDC_TUTORIAL_MODE, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x403d00
+// FUNCTION: AOA_2_8_0 0x403d00
 void CLoginDlg::OnClose()
 {
     g_pcComm->m_bUnk11f9 = false;
@@ -106,6 +113,7 @@ void CLoginDlg::OnClose()
     CMyDialog::OnClose();
 }
 
-// FUNCTION: 0x403280 ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ
+// TEMPLATE: AOA_2_8_0 0x403280
+// ?_Release@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEXXZ
 // comip.h's _com_ptr_t::_Release, emitted here for ISkinFormPtr. The linker
 // folds it with every other _com_ptr_t _Release/destructor (98 references).

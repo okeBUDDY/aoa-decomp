@@ -22,7 +22,8 @@ static inline void AddWord(CStr* pcText, const char* pcWord)
     pcText->Format("%s %s", pcText->Str(), pcWord);
 }
 
-// FUNCTION: 0x563530 ?DxDriverString@@YAPBDPAVCStr@@PBUtagDDDEVICEIDENTIFIER2@@@Z
+// FUNCTION: AOA_2_8_0 0x563530
+// ?DxDriverString@@YAPBDPAVCStr@@PBUtagDDDEVICEIDENTIFIER2@@@Z
 const char* DxDriverString(CStr* pcText, const DDDEVICEIDENTIFIER2* psId)
 {
     if (pcText->IsEmpty())
@@ -82,7 +83,8 @@ const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC* psDesc)
     return pcText->Str();
 }
 
-// FUNCTION: 0x563660 ?DxSurfaceString@@YAPBDPAVCStr@@PBU_DDSURFACEDESC2@@@Z
+// FUNCTION: AOA_2_8_0 0x563660
+// ?DxSurfaceString@@YAPBDPAVCStr@@PBU_DDSURFACEDESC2@@@Z
 const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC2* psDesc)
 {
     if (pcText->IsEmpty())
@@ -117,7 +119,8 @@ const char* DxSurfaceString(CStr* pcText, const DDSURFACEDESC2* psDesc)
     return pcText->Str();
 }
 
-// FUNCTION: 0x563910 ?DxFormatString@@YAPBDPAVCStr@@PBU_DDPIXELFORMAT@@@Z
+// FUNCTION: AOA_2_8_0 0x563910
+// ?DxFormatString@@YAPBDPAVCStr@@PBU_DDPIXELFORMAT@@@Z
 const char* DxFormatString(CStr* pcText, const DDPIXELFORMAT* psFormat)
 {
     if (pcText->IsEmpty())
@@ -208,7 +211,8 @@ const char* DxCapsString(CStr* pcText, const DDSCAPS* psCaps)
     return pcText->Str();
 }
 
-// FUNCTION: 0x563c10 ?DxCapsString@@YAPBDPAVCStr@@PBU_DDSCAPS2@@@Z
+// FUNCTION: AOA_2_8_0 0x563c10
+// ?DxCapsString@@YAPBDPAVCStr@@PBU_DDSCAPS2@@@Z
 const char* DxCapsString(CStr* pcText, const DDSCAPS2* psCaps)
 {
     if (pcText->IsEmpty())
@@ -296,7 +300,8 @@ const char* DxCapsString(CStr* pcText, const DDSCAPS2* psCaps)
     return pcText->Str();
 }
 
-// FUNCTION: 0x564800 ?DxErrorString@@YAPBDJ@Z
+// FUNCTION: AOA_2_8_0 0x564800
+// ?DxErrorString@@YAPBDJ@Z
 const char* DxErrorString(HRESULT hr)
 {
     switch (hr)
@@ -572,4 +577,5 @@ const char* DxErrorString(HRESULT hr)
 }
 
 // emitted here from headers
-// FUNCTION: 0x4532d0 ?UpdateLength@CStr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4532d0
+// ?UpdateLength@CStr@@QAEXXZ

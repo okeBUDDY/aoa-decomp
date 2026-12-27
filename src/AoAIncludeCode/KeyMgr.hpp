@@ -200,6 +200,8 @@ public:
 #include "LinkedView.hpp"
 
 // A view on the key manager: told about the keys of the group on show.
+// VTABLE: AOA_2_8_0 0x593ee4
+// class CKeyView
 class CKeyView : public CLinkedView<class CKeyMgr>
 {
 public:
@@ -209,6 +211,8 @@ public:
     virtual void OnGroup(int iGroup) {}                         // slot 9
 };
 
+// VTABLE: AOA_2_8_0 0x59ddd0 CClassLinker<CKeyMgr>
+// VTABLE: AOA_2_8_0 0x59ddec CMultiConfig<CKeyList, unsigned int>
 class CKeyMgr : public CMultiConfig<CKeyList>, public CClassLinker<CKeyMgr>
 {
 public:

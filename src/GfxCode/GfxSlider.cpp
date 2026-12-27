@@ -8,7 +8,8 @@
 #include "WinMgr.hpp"
 #include "GfxSlider.hpp"
 
-// FUNCTION: 0x4eae60
+// FUNCTION: AOA_2_8_0 0x4eae60
+// ??0CGfxSlider@@QAE@XZ
 CGfxSlider::CGfxSlider()
 {
     AddChild(&m_cUp, false);
@@ -43,12 +44,14 @@ CGfxSlider::CGfxSlider()
     m_sEdge.m_sColor.SetRGB(0x31, 0x2f, 0x26);
 }
 
-// FUNCTION: 0x4eb0d0
+// FUNCTION: AOA_2_8_0 0x4eb0d0
+// ??1CGfxSlider@@UAE@XZ
 CGfxSlider::~CGfxSlider()
 {
 }
 
-// FUNCTION: 0x4eb260
+// FUNCTION: AOA_2_8_0 0x4eb260
+// ?SetVertical@CGfxSlider@@QAEX_N@Z
 void CGfxSlider::SetVertical(bool bVertical)
 {
     m_bVertical = bVertical;
@@ -59,7 +62,8 @@ void CGfxSlider::SetVertical(bool bVertical)
     LayoutTrack();
 }
 
-// FUNCTION: 0x4eb330
+// FUNCTION: AOA_2_8_0 0x4eb330
+// ?SetSize@CGfxSlider@@UAE_NHH_N@Z
 bool CGfxSlider::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     if (CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
@@ -73,7 +77,8 @@ bool CGfxSlider::SetSize(int iWidth, int iHeight, bool bRedraw)
     return false;
 }
 
-// FUNCTION: 0x4eb3e0
+// FUNCTION: AOA_2_8_0 0x4eb3e0
+// ?SetUpSize@CGfxSlider@@QAEXH@Z
 void CGfxSlider::SetUpSize(int iSize)
 {
     m_iUpSize = iSize;
@@ -83,7 +88,8 @@ void CGfxSlider::SetUpSize(int iSize)
         m_cUp.SetSize(iSize, m_rcWin.bottom - m_rcWin.top + 1, true);
 }
 
-// FUNCTION: 0x4eb450
+// FUNCTION: AOA_2_8_0 0x4eb450
+// ?SetDownSize@CGfxSlider@@QAEXH@Z
 void CGfxSlider::SetDownSize(int iSize)
 {
     m_iDownSize = iSize;
@@ -99,7 +105,8 @@ void CGfxSlider::SetDownSize(int iSize)
     }
 }
 
-// FUNCTION: 0x4eb520
+// FUNCTION: AOA_2_8_0 0x4eb520
+// ?LayoutTrack@CGfxSlider@@QAEXXZ
 void CGfxSlider::LayoutTrack()
 {
     m_rcTrack.SetPos(0, 0);
@@ -121,7 +128,8 @@ void CGfxSlider::LayoutTrack()
     SizeThumb();
 }
 
-// FUNCTION: 0x4eb6d0
+// FUNCTION: AOA_2_8_0 0x4eb6d0
+// ?SizeThumb@CGfxSlider@@QAEXXZ
 void CGfxSlider::SizeThumb()
 {
     long lRange = m_iMax - m_iMin;
@@ -151,7 +159,8 @@ void CGfxSlider::SizeThumb()
     }
 }
 
-// FUNCTION: 0x4eb820 ?ThumbToPos@CGfxSlider@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4eb820
+// ?ThumbToPos@CGfxSlider@@QAEHXZ
 int CGfxSlider::ThumbToPos()
 {
     if (m_bVertical)
@@ -181,14 +190,16 @@ int CGfxSlider::ThumbToPos()
     return m_iPos;
 }
 
-// FUNCTION: 0x4eb940
+// FUNCTION: AOA_2_8_0 0x4eb940
+// ?Unknown17@CGfxSlider@@UAEXPAVCGfxWinBase@@HH@Z
 void CGfxSlider::Unknown17(CGfxWinBase* pcChild, int, int)
 {
     if (pcChild->m_dwTag == m_cThumb.m_dwTag)
         ThumbToPos();
 }
 
-// FUNCTION: 0x4eb960
+// FUNCTION: AOA_2_8_0 0x4eb960
+// ?Unknown33@CGfxSlider@@UAEXK@Z
 void CGfxSlider::Unknown33(unsigned long dwArg)
 {
     CGfxWinBase::Unknown33(dwArg);
@@ -199,7 +210,8 @@ void CGfxSlider::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sEdge);
 }
 
-// FUNCTION: 0x4ebc00
+// FUNCTION: AOA_2_8_0 0x4ebc00
+// ?ClearDirty@CGfxSlider@@UAE_NXZ
 bool CGfxSlider::ClearDirty()
 {
     if (m_bDirty)
@@ -218,7 +230,8 @@ bool CGfxSlider::ClearDirty()
 }
 
 #line 271
-// FUNCTION: 0x4ebc70
+// FUNCTION: AOA_2_8_0 0x4ebc70
+// ?SetNotify@CGfxSlider@@QAEXPAVIGfxSliderNotify@@PAVIGfxBtnDrawNotify@@@Z
 void CGfxSlider::SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDrawNotify)
 {
     if (pcNotify)
@@ -238,7 +251,8 @@ void CGfxSlider::SetNotify(IGfxSliderNotify* pcNotify, IGfxBtnDrawNotify* pcDraw
     }
 }
 
-// FUNCTION: 0x4ebd40
+// FUNCTION: AOA_2_8_0 0x4ebd40
+// ?SetVisibleParts@CGfxSlider@@QAEX_N00@Z
 void CGfxSlider::SetVisibleParts(bool bUp, bool bThumb, bool bDown)
 {
     SetVisible(bUp | bThumb | bDown);
@@ -247,7 +261,8 @@ void CGfxSlider::SetVisibleParts(bool bUp, bool bThumb, bool bDown)
     m_cThumb.SetVisible(bThumb);
 }
 
-// FUNCTION: 0x4ebda0
+// FUNCTION: AOA_2_8_0 0x4ebda0
+// ?SetHasHover@CGfxSlider@@QAEX_N00@Z
 void CGfxSlider::SetHasHover(bool bUp, bool bThumb, bool bDown)
 {
     if (m_cUp.m_bHasHover != bUp)
@@ -267,7 +282,8 @@ void CGfxSlider::SetHasHover(bool bUp, bool bThumb, bool bDown)
     }
 }
 
-// FUNCTION: 0x4ebe30
+// FUNCTION: AOA_2_8_0 0x4ebe30
+// ?SetPos@CGfxSlider@@QAEXH_N@Z
 void CGfxSlider::SetPos(int iPos, bool bNotify)
 {
     if (iPos == m_iPos)
@@ -306,7 +322,8 @@ void CGfxSlider::SetPos(int iPos, bool bNotify)
     }
 }
 
-// FUNCTION: 0x4ebf80
+// FUNCTION: AOA_2_8_0 0x4ebf80
+// ?SetRange@CGfxSlider@@QAEXHH@Z
 void CGfxSlider::SetRange(int iMin, int iMax)
 {
     m_iMin = iMin;
@@ -314,7 +331,8 @@ void CGfxSlider::SetRange(int iMin, int iMax)
     SizeThumb();
 }
 
-// FUNCTION: 0x4ebfa0
+// FUNCTION: AOA_2_8_0 0x4ebfa0
+// ?SetMax@CGfxSlider@@QAEXH@Z
 void CGfxSlider::SetMax(int iMax)
 {
     if (m_iMax != iMax)
@@ -324,7 +342,8 @@ void CGfxSlider::SetMax(int iMax)
     }
 }
 
-// FUNCTION: 0x4ebfc0
+// FUNCTION: AOA_2_8_0 0x4ebfc0
+// ?SetPage@CGfxSlider@@QAEXH@Z
 void CGfxSlider::SetPage(int iPage)
 {
     if (m_iPage != iPage)
@@ -334,7 +353,8 @@ void CGfxSlider::SetPage(int iPage)
     }
 }
 
-// FUNCTION: 0x4ebfe0
+// FUNCTION: AOA_2_8_0 0x4ebfe0
+// ?OnPress@CGfxSlider@@UAEXK@Z
 void CGfxSlider::OnPress(unsigned long dwTag)
 {
     if (dwTag == m_cUp.m_dwTag)
@@ -343,7 +363,8 @@ void CGfxSlider::OnPress(unsigned long dwTag)
         SetPos(m_iStep + m_iPos, true);
 }
 
-// FUNCTION: 0x4ec030 ?OnDrawState0@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4ec030
+// ?OnDrawState0@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxSlider::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     int iX = prcClient->left + 2;
@@ -375,7 +396,8 @@ void CGfxSlider::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x4ec1e0 ?OnDrawState2@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4ec1e0
+// ?OnDrawState2@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxSlider::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     int iX = prcClient->left + 2;
@@ -407,7 +429,8 @@ void CGfxSlider::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x4ec390
+// FUNCTION: AOA_2_8_0 0x4ec390
+// ?OnDrawState1@CGfxSlider@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CGfxSlider::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     int iX = prcClient->left + 2;
@@ -442,21 +465,24 @@ void CGfxSlider::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT*
     }
 }
 
-// FUNCTION: 0x4ec580
+// FUNCTION: AOA_2_8_0 0x4ec580
+// ?ThumbAtTop@CGfxSlider@@QAE_NXZ
 bool CGfxSlider::ThumbAtTop()
 {
     bool b = m_cThumb.m_rcWin.top + m_cThumb.m_iOffY <= m_cThumb.m_rcLimits.top;
     return b;
 }
 
-// FUNCTION: 0x4ec5a0
+// FUNCTION: AOA_2_8_0 0x4ec5a0
+// ?ThumbAtBottom@CGfxSlider@@QAE_NXZ
 bool CGfxSlider::ThumbAtBottom()
 {
     bool b = m_cThumb.m_rcWin.top + m_cThumb.m_iOffY >= m_cThumb.m_rcLimits.bottom;
     return b;
 }
 
-// FUNCTION: 0x4ec5c0
+// FUNCTION: AOA_2_8_0 0x4ec5c0
+// ?GetThumbPos@CGfxSlider@@QAEHXZ
 int CGfxSlider::GetThumbPos()
 {
     if (m_bVertical)

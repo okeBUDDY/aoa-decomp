@@ -27,6 +27,9 @@ enum ESquadRank
     RANK_SQUAD_LEADER,
 };
 
+// VTABLE: AOA_2_8_0 0x592e00 IChatListener
+// VTABLE: AOA_2_8_0 0x592e20 IStationBase2
+// VTABLE: AOA_2_8_0 0x592e80 CDialog
 class CSquadRosterDlg : public CDialog, public IStationBase2, public IChatListener
 {
 public:

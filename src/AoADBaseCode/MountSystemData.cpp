@@ -8,7 +8,8 @@
 #include "ResMgr.hpp"
 #include "DataStream.hpp"
 
-static DWORD s_dwNextSlotId = 1;    // 0x5dab24
+// GLOBAL: AOA_2_8_0 0x5dab24
+static DWORD s_dwNextSlotId = 1;
 
 inline CMountSlot::CMountSlot()
 {
@@ -22,19 +23,21 @@ inline CMountSlot::CMountSlot()
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4de0f0 ??_GCMountSlot@@UAEPAXI@Z
-// FUNCTION: 0x4de110 ??1CMountSlot@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4de0f0
+// ??_GCMountSlot@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4de110
+// ??1CMountSlot@@UAE@XZ
 CMountSlot::~CMountSlot()
 {
 }
 
-// FUNCTION: 0x4de270
+// FUNCTION: AOA_2_8_0 0x4de270
 CMountShipSystem* CMountSlot::GetMount()
 {
     return static_cast<CMountShipSystem*>(FindLink(MOUNTLINK_OWNER));
 }
 
-// FUNCTION: 0x4de2a0
+// FUNCTION: AOA_2_8_0 0x4de2a0
 void CMountSlot::SetMount(CMountShipSystem* pcMount)
 {
     CLifeLinker* pcLink = FindLink(MOUNTLINK_OWNER);
@@ -44,7 +47,7 @@ void CMountSlot::SetMount(CMountShipSystem* pcMount)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4de470
+// FUNCTION: AOA_2_8_0 0x4de470
 void CMountSlot::SetType(SObjTypeRec* psType)
 {
     if (m_cLinks.m_uCount && m_psType)
@@ -70,7 +73,7 @@ void CMountSlot::SetType(SObjTypeRec* psType)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4de620
+// FUNCTION: AOA_2_8_0 0x4de620
 int CMountSlot::GetCount()
 {
     int iCount = m_iUnk4c;
@@ -79,7 +82,7 @@ int CMountSlot::GetCount()
     return iCount;
 }
 
-// FUNCTION: 0x4de630
+// FUNCTION: AOA_2_8_0 0x4de630
 void CMountSlot::SetCount(int iCount)
 {
     if (iCount <= 0)
@@ -94,7 +97,8 @@ void CMountSlot::SetCount(int iCount)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4de660 ?AddCount@CMountSlot@@QAEHH@Z
+// FUNCTION: AOA_2_8_0 0x4de660
+// ?AddCount@CMountSlot@@QAEHH@Z
 int CMountSlot::AddCount(int iDelta)
 {
     m_iLoaded += iDelta;
@@ -109,14 +113,14 @@ int CMountSlot::AddCount(int iDelta)
     return m_iLoaded;
 }
 
-// FUNCTION: 0x4de6a0
+// FUNCTION: AOA_2_8_0 0x4de6a0
 void CMountSlot::OnUnlink(unsigned long, unsigned long, bool)
 {
     m_psType = NULL;
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4de6b0
+// FUNCTION: AOA_2_8_0 0x4de6b0
 bool CMountSlot::Read(CDataStream* pcStream)
 {
     if (pcStream->GetReadLeft() < sizeof(uint32))
@@ -149,19 +153,23 @@ bool CMountSlot::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x4de9b0 ??0CMountShipSystem@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4de9b0
+// ??0CMountShipSystem@@QAE@XZ
 CMountShipSystem::CMountShipSystem()
 {
     Reset();
 }
 
-// FUNCTION: 0x4deb10 ??_GCMountShipSystem@@UAEPAXI@Z
-// FUNCTION: 0x4deb30 ??1CMountShipSystem@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4deb10
+// ??_GCMountShipSystem@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4deb30
+// ??1CMountShipSystem@@UAE@XZ
 CMountShipSystem::~CMountShipSystem()
 {
 }
 
-// FUNCTION: 0x4dec40 ?Reset@CMountShipSystem@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dec40
+// ?Reset@CMountShipSystem@@UAEXXZ
 void CMountShipSystem::Reset()
 {
     m_iSlotType = 0;
@@ -176,7 +184,7 @@ void CMountShipSystem::Reset()
     m_iType = SHIPSYS_TYPE_MOUNTS;
 }
 
-// FUNCTION: 0x4ded40
+// FUNCTION: AOA_2_8_0 0x4ded40
 bool CMountShipSystem::IsAttachable(int iType)
 {
     switch (iType)
@@ -211,7 +219,8 @@ inline void CMountSlot::Write(CDataStream* pcStream)
     pcStream->EndBlock(uMark);
 }
 
-// FUNCTION: 0x4dedd0 ?Write@CMountShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4dedd0
+// ?Write@CMountShipSystem@@UAEXPAVCDataStream@@@Z
 // The system block, then the mount block (two fields and the slot count)
 // holding one block per slot.
 void CMountShipSystem::Write(CDataStream* pcStream)
@@ -228,7 +237,8 @@ void CMountShipSystem::Write(CDataStream* pcStream)
     pcStream->EndBlock(uMark);
 }
 
-// FUNCTION: 0x4df0e0 ?Read@CMountShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4df0e0
+// ?Read@CMountShipSystem@@UAEXPAVCDataStream@@@Z
 void CMountShipSystem::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);
@@ -276,7 +286,8 @@ inline void CMountSlot::CopyFrom(const CMountSlot* pcSrc)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4df400 ?CopyFrom@CMountShipSystem@@UAEXPAVCShipSystem@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4df400
+// ?CopyFrom@CMountShipSystem@@UAEXPAVCShipSystem@@_N@Z
 void CMountShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 {
     CShipSystem::CopyFrom(pcSrc, bAll);
@@ -293,7 +304,8 @@ void CMountShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4df640 ?AddSlot@CMountShipSystem@@QAEPAVCMountSlot@@PAUSObjTypeRec@@@Z
+// FUNCTION: AOA_2_8_0 0x4df640
+// ?AddSlot@CMountShipSystem@@QAEPAVCMountSlot@@PAUSObjTypeRec@@@Z
 CMountSlot* CMountShipSystem::AddSlot(SObjTypeRec* psType)
 {
     CMountSlot* pcSlot = FindFreeSlot(psType);
@@ -312,7 +324,7 @@ CMountSlot* CMountShipSystem::AddSlot(SObjTypeRec* psType)
     return pcSlot;
 }
 
-// FUNCTION: 0x4df8b0
+// FUNCTION: AOA_2_8_0 0x4df8b0
 CMountSlot* CMountShipSystem::FindFreeSlot(SObjTypeRec* psType)
 {
     CLinkIDNode<CMountSlot, unsigned int>* pcNode = m_cSlots.m_pcFirstNode;
@@ -331,7 +343,7 @@ CMountSlot* CMountShipSystem::FindFreeSlot(SObjTypeRec* psType)
     }
 }
 
-// FUNCTION: 0x4df9a0
+// FUNCTION: AOA_2_8_0 0x4df9a0
 void CMountShipSystem::RemoveSlots()
 {
     m_cSlots.RemoveAll();
@@ -339,7 +351,7 @@ void CMountShipSystem::RemoveSlots()
     m_bChanged = true;
 }
 
-// FUNCTION: 0x4dfa70
+// FUNCTION: AOA_2_8_0 0x4dfa70
 bool CMountShipSystem::IsChanged()
 {
     if (m_bChanged)
@@ -352,7 +364,7 @@ bool CMountShipSystem::IsChanged()
     return false;
 }
 
-// FUNCTION: 0x4dfaa0
+// FUNCTION: AOA_2_8_0 0x4dfaa0
 void CMountShipSystem::ClearChanged()
 {
     m_bChanged = false;
@@ -360,7 +372,8 @@ void CMountShipSystem::ClearChanged()
         pcNode->m_pcItem->m_bChanged = false;
 }
 
-// FUNCTION: 0x4dfac0 ?MoveSlot@CMountShipSystem@@QAEXPAVCMountSlot@@I@Z
+// FUNCTION: AOA_2_8_0 0x4dfac0
+// ?MoveSlot@CMountShipSystem@@QAEXPAVCMountSlot@@I@Z
 // Out-of-line CDataStream::BeginBlock copy (Write calls it once its inline budget is spent).
 #pragma auto_inline(off)    // the original calls it
 void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
@@ -380,7 +393,8 @@ void CMountShipSystem::MoveSlot(CMountSlot* pcSlot, unsigned int uIndex)
 }
 #pragma auto_inline(on)
 
-// FUNCTION: 0x4dfc90 ?FindSlot@CMountShipSystem@@QAEPAVCMountSlot@@H@Z
+// FUNCTION: AOA_2_8_0 0x4dfc90
+// ?FindSlot@CMountShipSystem@@QAEPAVCMountSlot@@H@Z
 CMountSlot* CMountShipSystem::FindSlot(int iType)
 {
     m_pcSlotIter = NULL;
@@ -395,7 +409,7 @@ CMountSlot* CMountShipSystem::FindSlot(int iType)
     return GetNextSlot();
 }
 
-// FUNCTION: 0x4dfd10
+// FUNCTION: AOA_2_8_0 0x4dfd10
 CMountSlot* CMountShipSystem::GetNextSlot()
 {
     CMountSlot* pcSlot = NULL;
@@ -409,7 +423,8 @@ CMountSlot* CMountShipSystem::GetNextSlot()
     return pcSlot;
 }
 
-// FUNCTION: 0x4dfd50 ?CycleMissileSlot@CMountShipSystem@@QAEPAVCMountSlot@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4dfd50
+// ?CycleMissileSlot@CMountShipSystem@@QAEPAVCMountSlot@@_N@Z
 CMountSlot* CMountShipSystem::CycleMissileSlot(bool bCycle)
 {
     if (!bCycle)
@@ -436,8 +451,15 @@ CMountSlot* CMountShipSystem::CycleMissileSlot(bool bCycle)
 }
 
 // The deleting destructor as called through the second base class.
-// FUNCTION: 0x4dfea0 ?AddNode@?$CLinkIDList@VCMountSlot@@I@@QAEPAV?$CLinkIDNode@VCMountSlot@@I@@XZ
-// FUNCTION: 0x4e0060 ?MoveAfter@?$CLinkIDNode@VCMountSlot@@I@@QAEXPAV1@@Z
-// FUNCTION: 0x4499e0 ?BeginBlock@CDataStream@@QAEII@Z
-// FUNCTION: 0x4e01c0 ??_G?$CLinkIDNode@VCMountSlot@@I@@UAEPAXI@Z
-// FUNCTION: 0x4e02f0 ??_ECMountShipSystem@@WEA@AEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4dfea0
+// ?AddNode@?$CLinkIDList@VCMountSlot@@I@@QAEPAV?$CLinkIDNode@VCMountSlot@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x4e0060
+// ?MoveAfter@?$CLinkIDNode@VCMountSlot@@I@@QAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x4499e0
+// ?BeginBlock@CDataStream@@QAEII@Z
+// SYNTHETIC: AOA_2_8_0 0x4e01c0
+// ??_G?$CLinkIDNode@VCMountSlot@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59e65c
+// class CLinkIDNode<CMountSlot, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x4e02f0
+// ??_ECMountShipSystem@@WEA@AEPAXI@Z

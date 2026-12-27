@@ -10,25 +10,31 @@
 #include "Timer.hpp"
 
 extern CTimer* g_pcTime;                // 0x5e350c
-int g_iMissileLock = 0;                 // 0x6077cc how far the missile lock is, 0 to 15
+// GLOBAL: AOA_2_8_0 0x6077cc
+int g_iMissileLock = 0;                 // how far the missile lock is, 0 to 15
 
-static int s_iLockShown = -1;           // 0x5dd5a0
+// GLOBAL: AOA_2_8_0 0x5dd5a0
+static int s_iLockShown = -1;
 
 static inline int Width(const RECT& rc) { return rc.right - rc.left + 1; }
 static inline int Height(const RECT& rc) { return rc.bottom - rc.top + 1; }
 static inline int Width(const SRect& rc) { return rc.right - rc.left + 1; }
 static inline int Height(const SRect& rc) { return rc.bottom - rc.top + 1; }
 
-// FUNCTION: 0x522b70 ??0CDxCenterAim@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x522b70
+// ??0CDxCenterAim@@QAE@XZ
 CDxCenterAim::CDxCenterAim()
 {
     m_pc3D = NULL;
 }
 
-// FUNCTION: 0x522c50 ??_GCDxCenterAim@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x522c50
+// ??_GCDxCenterAim@@UAEPAXI@Z
 
-// FUNCTION: 0x522c70 ??1CDxCenterAim@@UAE@XZ
-// FUNCTION: 0x522e00 ?Setup@CDxCenterAim@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x522c70
+// ??1CDxCenterAim@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x522e00
+// ?Setup@CDxCenterAim@@QAEXPAVCDx3DSurface@@@Z
 void CDxCenterAim::Setup(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -126,7 +132,8 @@ void CDxCenterAim::Setup(CDx3DSurface* pc3D)
     g_cLog.Printf("(CDxCenterAim) done...");
 }
 
-// FUNCTION: 0x523570 ?Unknown3@CDxCenterAim@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x523570
+// ?Unknown3@CDxCenterAim@@UAEXXZ
 void CDxCenterAim::Unknown3()
 {
     CDxSurface* pcTextureSurface = GetFrame(0)->m_pcSurface;
@@ -142,7 +149,8 @@ void CDxCenterAim::Unknown3()
     pcImageSurface->Blit(pcTextureSurface, &CPoint(rcBlock.left, rcBlock.top), &rcImage);
 }
 
-// FUNCTION: 0x523660 ?Update@CDxCenterAim@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x523660
+// ?Update@CDxCenterAim@@QAEXXZ
 void CDxCenterAim::Update()
 {
     DWORD dwNow = g_pcTime->GetNow();
@@ -217,7 +225,8 @@ void CDxCenterAim::Update()
     }
 }
 
-// FUNCTION: 0x5238e0 ?Draw@CDxCenterAim@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x5238e0
+// ?Draw@CDxCenterAim@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxCenterAim::Draw(IDirect3DDevice7* piDevice)
 {
     Select(0);
@@ -253,7 +262,8 @@ inline int CDxCenterAim::AddMissile(CGameShip* pcMissile, DWORD dwTime)
     return -1;
 }
 
-// FUNCTION: 0x5239a0 ?OnMissile@CDxCenterAim@@UAEXPAVCGameShip@@K@Z
+// FUNCTION: AOA_2_8_0 0x5239a0
+// ?OnMissile@CDxCenterAim@@UAEXPAVCGameShip@@K@Z
 void CDxCenterAim::OnMissile(CGameShip* pcMissile, DWORD dwTime)
 {
     CPtrDNode<CGameShip>* pcNode = m_cWaiting.FindNode(pcMissile);
@@ -263,7 +273,8 @@ void CDxCenterAim::OnMissile(CGameShip* pcMissile, DWORD dwTime)
         m_cWaiting.Add(pcMissile, false)->SetNodeID(dwTime);
 }
 
-// FUNCTION: 0x523a30 ?OnShipGone@CDxCenterAim@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x523a30
+// ?OnShipGone@CDxCenterAim@@UAEXPAVCGameShip@@@Z
 void CDxCenterAim::OnShipGone(CGameShip* pcShip)
 {
     CPtrDNode<CGameShip>* pcNode = m_cWaiting.FindNode(pcShip);
@@ -296,7 +307,8 @@ void CDxCenterAim::OnShipGone(CGameShip* pcShip)
         OnMissile(pcNode->GetItem(), pcNode->GetNodeID());
 }
 
-// FUNCTION: 0x523b70 ?OnShipInRange@CDxCenterAim@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x523b70
+// ?OnShipInRange@CDxCenterAim@@UAEXPAVCGameShip@@@Z
 void CDxCenterAim::OnShipInRange(CGameShip* pcShip)
 {
     // two lights for what is in front, two for what is behind
@@ -324,5 +336,9 @@ void CDxCenterAim::OnShipInRange(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x523c00 ?Add@?$CPtrDataList@VCGameShip@@@@QAEPAV?$CPtrDNode@VCGameShip@@@@PAVCGameShip@@_N@Z
-// FUNCTION: 0x523da0 ??_G?$CPtrDNode@VCGameShip@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x523c00
+// ?Add@?$CPtrDataList@VCGameShip@@@@QAEPAV?$CPtrDNode@VCGameShip@@@@PAVCGameShip@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x523da0
+// ??_G?$CPtrDNode@VCGameShip@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f168
+// class CPtrDNode<CGameShip>

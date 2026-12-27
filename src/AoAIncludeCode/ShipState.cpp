@@ -8,13 +8,15 @@
 extern CTimer* g_pcTime;           // 0x5e350c
 #include <math.h>
 
-// FUNCTION: 0x4c0e10 ??0SShipState@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c0e10
+// ??0SShipState@@QAE@XZ
 SShipState::SShipState()
 {
     Reset();
 }
 
-// FUNCTION: 0x4c0e30 ?Reset@SShipState@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c0e30
+// ?Reset@SShipState@@QAEXXZ
 void SShipState::Reset()
 {
     m_sShake.m_fStrength = 0.0f;
@@ -97,13 +99,15 @@ void SShipState::Reset()
     m_dwUnk02c = 1;
 }
 
-// FUNCTION: 0x4c0fd0 ?KeepControls@SShipState@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c0fd0
+// ?KeepControls@SShipState@@QAEXXZ
 void SShipState::KeepControls()
 {
     m_dwControlsEnd = g_pcTime->m_dwNow + 3000;
 }
 
-// FUNCTION: 0x4c0ff0 ?SetPos@SShipState@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4c0ff0
+// ?SetPos@SShipState@@QAEXMMM@Z
 void SShipState::SetPos(float fX, float fY, float fZ)
 {
     m_vPos.x = fX;
@@ -114,7 +118,8 @@ void SShipState::SetPos(float fX, float fY, float fZ)
     m_vUnk070.z = fZ;
 }
 
-// FUNCTION: 0x4c1020 ?SetVelocity@SShipState@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4c1020
+// ?SetVelocity@SShipState@@QAEXMMM@Z
 void SShipState::SetVelocity(float fX, float fY, float fZ)
 {
     m_vUnk054.x = fX;
@@ -126,7 +131,8 @@ void SShipState::SetVelocity(float fX, float fY, float fZ)
     m_fSpeed = (float)sqrt(fX * fX + fY * fY + fZ * fZ);
 }
 
-// FUNCTION: 0x4c1080 ?DistanceTo@SShipState@@QAEMPAU1@@Z
+// FUNCTION: AOA_2_8_0 0x4c1080
+// ?DistanceTo@SShipState@@QAEMPAU1@@Z
 float SShipState::DistanceTo(SShipState* psOther)
 {
     float fZ = psOther->m_vPos.z - m_vPos.z;

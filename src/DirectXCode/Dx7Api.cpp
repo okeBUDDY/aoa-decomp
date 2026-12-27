@@ -22,13 +22,17 @@
 
 extern CLogFile g_cReportLog;            // 0x5e41c8
 
-// FUNCTION: 0x519760
-CDx7Api* g_pcGfx;               // 0x6077b0
+// SYNTHETIC: AOA_2_8_0 0x519760
+// $E
+// GLOBAL: AOA_2_8_0 0x6077b0
+CDx7Api* g_pcGfx;
+// GLOBAL: AOA_2_8_0 0x6077b8
 SDxSettings g_cDxSettings;
 
 BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID pContext, HMONITOR hMonitor);
 
-// FUNCTION: 0x5197b0
+// FUNCTION: AOA_2_8_0 0x5197b0
+// ?Load@CDxDll@@QAE_NXZ
 bool CDxDll::Load()
 {
     bool bLoaded = m_bLoaded;
@@ -51,7 +55,8 @@ bool CDxDll::Load()
 }
 
 // Finds out which DirectX is installed, after an example in the DirectX SDK.
-// FUNCTION: 0x519830
+// FUNCTION: AOA_2_8_0 0x519830
+// ?DetectVersion@CDxDll@@QAE_NXZ
 bool CDxDll::DetectVersion()
 {
     IDirectDraw* piDD;
@@ -125,7 +130,8 @@ bool CDxDll::DetectVersion()
     return true;
 }
 
-// FUNCTION: 0x519a40
+// FUNCTION: AOA_2_8_0 0x519a40
+// ?EnumDevicesCallback@@YGJPAD0PAU_D3DDeviceDesc7@@PAX@Z
 HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC7 psDesc, LPVOID pContext)
 {
     CStr cText(0x800u, true);
@@ -139,9 +145,11 @@ HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC
     return D3DENUMRET_OK;
 }
 
-// FUNCTION: 0x51a070 ??1CDxDriverList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x51a070
+// ??1CDxDriverList@@QAE@XZ
 
-// FUNCTION: 0x519b20 ??0CDx7Api@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x519b20
+// ??0CDx7Api@@QAE@XZ
 CDx7Api::CDx7Api()
 {
     m_piDD = NULL;
@@ -202,9 +210,11 @@ CDx7Api::CDx7Api()
     m_pcObjMgr->m_pcMeshMgr = m_pcMeshMgr;
 }
 
-// FUNCTION: 0x51a050 ??_GCDx7Api@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x51a050
+// ??_GCDx7Api@@UAEPAXI@Z
 
-// FUNCTION: 0x51a0e0
+// FUNCTION: AOA_2_8_0 0x51a0e0
+// ??1CDx7Api@@UAE@XZ
 CDx7Api::~CDx7Api()
 {
     CDx7Api::Shutdown();
@@ -269,7 +279,8 @@ CDx7Api::~CDx7Api()
     __asm fldcw wControl
 }
 
-// FUNCTION: 0x51a370
+// FUNCTION: AOA_2_8_0 0x51a370
+// ?Shutdown@CDx7Api@@UAEXXZ
 void CDx7Api::Shutdown()
 {
     if (m_piDD)
@@ -289,13 +300,15 @@ void CDx7Api::Shutdown()
     m_cModes.m_uCount = 0;
 }
 
-// FUNCTION: 0x51a3e0
+// FUNCTION: AOA_2_8_0 0x51a3e0
+// ?DestroySurfaces@CDx7Api@@UAEXXZ
 void CDx7Api::DestroySurfaces()
 {
     m_c3DSurface.Destroy();
 }
 
-// FUNCTION: 0x51a3f0
+// FUNCTION: AOA_2_8_0 0x51a3f0
+// ?ResetSurfaces@CDx7Api@@UAEXXZ
 void CDx7Api::ResetSurfaces()
 {
     if (m_bActive)
@@ -361,7 +374,8 @@ void CDx7Api::EnumDrivers()
                        i, m_cDrivers.m_acNames[i].Str(), m_cDrivers.m_acDescs[i].Str());
 }
 
-// FUNCTION: 0x51a440 ?Setup@CDx7Api@@QAE_NPAH0@Z
+// FUNCTION: AOA_2_8_0 0x51a440
+// ?Setup@CDx7Api@@QAE_NPAH0@Z
 bool CDx7Api::Setup(int* piMajor, int* piMinor)
 {
     if (!CheckDll())
@@ -390,7 +404,8 @@ bool CDx7Api::Setup(int* piMajor, int* piMinor)
     return bResult;
 }
 
-// FUNCTION: 0x51a640
+// FUNCTION: AOA_2_8_0 0x51a640
+// ?FillDeviceCombo@CDx7Api@@QAEXPAUHWND__@@H@Z
 void CDx7Api::FillDeviceCombo(HWND hListHwnd, int iSel)
 {
     if (m_cDrivers.m_uCount == 0)
@@ -413,7 +428,8 @@ void CDx7Api::FillDeviceCombo(HWND hListHwnd, int iSel)
         ::SendMessage(hListHwnd, CB_SETCURSEL, iSel, 0);
 }
 
-// FUNCTION: 0x51a7e0
+// FUNCTION: AOA_2_8_0 0x51a7e0
+// ?EnumModes@CDx7Api@@QAEXXZ
 void CDx7Api::EnumModes()
 {
     if (m_piDD && m_cModes.m_uCount == 0)
@@ -426,7 +442,8 @@ void CDx7Api::EnumModes()
     }
 }
 
-// FUNCTION: 0x51a830
+// FUNCTION: AOA_2_8_0 0x51a830
+// ?FillModeCombo@CDx7Api@@QAEXPAUHWND__@@PAVCStr@@@Z
 void CDx7Api::FillModeCombo(HWND hListHwnd, CStr* pcSel)
 {
     if (m_cModes.m_uCount == 0)
@@ -455,7 +472,8 @@ void CDx7Api::FillModeCombo(HWND hListHwnd, CStr* pcSel)
         m_iModeSel = ::SendMessage(hListHwnd, CB_SELECTSTRING, 0, (LPARAM)"640x480");
 }
 
-// FUNCTION: 0x51a9f0 ?InitDevice@CDx7Api@@QAE_NPAUHWND__@@HH@Z
+// FUNCTION: AOA_2_8_0 0x51a9f0
+// ?InitDevice@CDx7Api@@QAE_NPAUHWND__@@HH@Z
 bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel)
 {
     g_cLog.Printf("(LoginTrace) Init DirectX device..Begin.");
@@ -605,7 +623,8 @@ bool CDx7Api::InitDevice(HWND hWnd, int iDevice, int iCoopLevel)
     return true;
 }
 
-// FUNCTION: 0x51b400 ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
+// FUNCTION: AOA_2_8_0 0x51b400
+// ?SetDisplayMode@CDx7Api@@QAEXPAU_DDSURFACEDESC2@@@Z
 void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD)
 {
     g_cLog.Printf("(LoginTrace) SetDisplayMode()..Begin");
@@ -682,7 +701,8 @@ void CDx7Api::SetDisplayMode(DDSURFACEDESC2* psDDSD)
     g_cLog.Printf("(LoginTrace) SetDisplayMode()..End");
 }
 
-// FUNCTION: 0x51b790
+// FUNCTION: AOA_2_8_0 0x51b790
+// ?SetMode@CDx7Api@@QAEXH@Z
 void CDx7Api::SetMode(int iMode)
 {
 #line 1049
@@ -694,7 +714,8 @@ void CDx7Api::SetMode(int iMode)
     SetDisplayMode(pMode);
 }
 
-// FUNCTION: 0x51b810
+// FUNCTION: AOA_2_8_0 0x51b810
+// ?ReadMemory@CDx7Api@@QAEXXZ
 void CDx7Api::ReadMemory()
 {
     DDSCAPS2 sCaps;
@@ -737,7 +758,8 @@ void CDx7Api::ReadMemory()
     m_pLog->Printf("ZBuffer Memory = %d Total, %d Free", m_sZMemory.m_dwTotal, m_sZMemory.m_dwFree);
 }
 
-// FUNCTION: 0x51ba30
+// FUNCTION: AOA_2_8_0 0x51ba30
+// ?PageFlip@CDx7Api@@QAEH_N@Z
 int CDx7Api::PageFlip(bool bWait)
 {
     if (m_iMode == 2)
@@ -746,7 +768,8 @@ int CDx7Api::PageFlip(bool bWait)
     return 0;
 }
 
-// FUNCTION: 0x51ba70
+// FUNCTION: AOA_2_8_0 0x51ba70
+// ?DxLog@@YAXPAVCDx7Api@@PBDZZ
 void DxLog(CDx7Api* pApi, const char* pcFormat, ...)
 {
     char* pcBuf = new char[0x1000];
@@ -758,7 +781,8 @@ void DxLog(CDx7Api* pApi, const char* pcFormat, ...)
         delete [] pcBuf;
 }
 
-// FUNCTION: 0x51bac0
+// FUNCTION: AOA_2_8_0 0x51bac0
+// ?EnumDriversCallback@@YGHPAU_GUID@@PAD1PAXPAUHMONITOR__@@@Z
 BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID pContext, HMONITOR hMonitor)
 {
     CDxDriverList* pList = (CDxDriverList*)pContext;
@@ -772,7 +796,8 @@ BOOL WINAPI EnumDriversCallback(GUID* pGuid, LPSTR pcDesc, LPSTR pcName, LPVOID 
     return TRUE;
 }
 
-// FUNCTION: 0x51bb50
+// FUNCTION: AOA_2_8_0 0x51bb50
+// ?EnumModesCallback@@YGJPAU_DDSURFACEDESC2@@PAX@Z
 HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext)
 {
     CDxModeList* pList = (CDxModeList*)pContext;
@@ -805,7 +830,8 @@ static inline unsigned int GetDisplayBits(const CDx7Api* pcApi)
     return pcApi->m_uBitCount;
 }
 
-// FUNCTION: 0x51bbd0 ?TestCaps@CDx7Api@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x51bbd0
+// ?TestCaps@CDx7Api@@QAEXPAUIDirect3DDevice7@@@Z
 void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
 {
     HRESULT hr;
@@ -899,7 +925,8 @@ void CDx7Api::TestCaps(IDirect3DDevice7* piDevice)
         g_cReportLog.Printf("(Caps) Translucent sort independent polygon rendering is supported.");
 }
 
-// FUNCTION: 0x51c010 ?Init@CDx7Api@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x51c010
+// ?Init@CDx7Api@@UAEXXZ
 void CDx7Api::Init()
 {
     IDirect3DDevice7* piDevice = m_c3DSurface.m_pDevice;
@@ -921,21 +948,24 @@ void CDx7Api::Init()
     m_bCenter = false;
 }
 
-// FUNCTION: 0x51c180
+// FUNCTION: AOA_2_8_0 0x51c180
+// ?Clear@CDx7Api@@QAEXXZ
 void CDx7Api::Clear()
 {
     if (FAILED(m_c3DSurface.m_pDevice->Clear(1, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0, 1.0f, 0)))
         m_cPrimary.FillArea(1);
 }
 
-// FUNCTION: 0x51c1c0
+// FUNCTION: AOA_2_8_0 0x51c1c0
+// ?SelectImage@CDx7Api@@QAEXPBD@Z
 void CDx7Api::SelectImage(const char* pcFile)
 {
     m_pImageMgr->Select(pcFile);
 }
 
 
-// FUNCTION: 0x51c1e0 ?SetCamera@CDx7Api@@QAEXPAVCFrame@@K@Z
+// FUNCTION: AOA_2_8_0 0x51c1e0
+// ?SetCamera@CDx7Api@@QAEXPAVCFrame@@K@Z
 void CDx7Api::SetCamera(CFrame* pcFrame, DWORD dwTime)
 {
     *m_cView.GetMatrix() = *(CMatrix*)pcFrame;

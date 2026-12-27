@@ -13,6 +13,7 @@ class CWinTable;
 struct SWinTableRow;
 
 // Slider listener.
+// VTABLE: AOA_2_8_0 0x595764
 class ISliderNotify
 {
 public:
@@ -20,6 +21,9 @@ public:
 };
 
 // A bar with a thumb button that picks a position in m_iMin..m_iMax.
+// VTABLE: AOA_2_8_0 0x59efbc IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x59efc0 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f004 CGfxWin
 class CWinSlider : public CGfxWin, public IWinNotify, public IWinBtnNotify
 {
 public:
@@ -33,7 +37,7 @@ public:
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x515a50
     virtual void OnWinMargins(SWinRef* pcRef, SRect* psMargins);                 // 0x515b00
     // IWinBtnNotify
-    virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}            // 0x53b940
+    virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);     // 0x53b940 (folded)
 
     void SetHorizontal(bool bHorizontal);            // 0x515420
     void SetMinThumb(int iSize);                     // 0x515460
@@ -172,6 +176,7 @@ struct SWinTableDraw
     SWinTableImage* m_psImage;       // +0x30
 };
 
+// VTABLE: AOA_2_8_0 0x59577c
 class ITableDrawNotify
 {
 public:
@@ -180,6 +185,7 @@ public:
 };
 
 // Table listener.
+// VTABLE: AOA_2_8_0 0x595768
 class ITableNotify
 {
 public:
@@ -191,6 +197,9 @@ public:
     virtual void OnClick(int iId, int iRow, SWinTableCell* pcCell, CGameWndMgr* pcMouse) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59f030 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f074 ISliderNotify
+// VTABLE: AOA_2_8_0 0x59f078 CGfxWin
 class CWinTable : public CGfxWin, public ISliderNotify, public IWinNotify
 {
 public:

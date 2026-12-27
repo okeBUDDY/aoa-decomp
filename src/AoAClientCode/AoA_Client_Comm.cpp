@@ -35,7 +35,8 @@
 #line 36 "Z:\\src\\AoAClientCode\\AoA_Client_Comm.cpp"
 
 // SArenaInfo's implicit destructor (four strings), emitted here
-// FUNCTION: 0x436160 ??1SArenaInfo@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x436160
+// ??1SArenaInfo@@QAE@XZ
 
 // The packet switch (0x434080) calls every handler that is not written in place,
 // however small, so only functions marked inline were expanded in this file.
@@ -52,6 +53,7 @@ typedef char CheckGameServer[sizeof(SGameServer) == 0x80 ? 1 : -1];
 typedef char CheckAoAComm[sizeof(CAoAComm) == 0xf54 ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12c0 ? 1 : -1];
 
+// GLOBAL: AOA_2_8_0 0x5e2ea4
 CClientComm* CClientComm::s_pThis;
 DWORD g_dwUnused;                      // 0x5e2ea8 nothing in the exe refers to it (placeholder name)
 
@@ -89,7 +91,8 @@ inline void CClientComm::SendPings()
         *pbRunning = false;
 }
 
-// FUNCTION: 0x432af0
+// FUNCTION: AOA_2_8_0 0x432af0
+// ??0CClientComm@@QAE@XZ
 CClientComm::CClientComm()
 {
     s_pThis = this;
@@ -119,9 +122,11 @@ CClientComm::CClientComm()
     m_dwUnkfd0 = 0;
 }
 
-// FUNCTION: 0x432c30 ??_GCClientComm@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x432c30
+// ??_GCClientComm@@UAEPAXI@Z
 
-// FUNCTION: 0x432c50
+// FUNCTION: AOA_2_8_0 0x432c50
+// ??1CClientComm@@UAE@XZ
 CClientComm::~CClientComm()
 {
     s_pThis = NULL;
@@ -140,7 +145,8 @@ CClientComm::~CClientComm()
 }
 
 // Thread that sends 0x488070 every four seconds while the comm is running.
-// FUNCTION: 0x432e70
+// FUNCTION: AOA_2_8_0 0x432e70
+// ?PingThread@CClientComm@@SAXPAX@Z
 void __cdecl CClientComm::PingThread(void* pArg)
 {
     if (s_pThis != NULL)
@@ -152,7 +158,8 @@ void __cdecl CClientComm::PingThread(void* pArg)
         _endthread();
 }
 
-// FUNCTION: 0x432f30
+// FUNCTION: AOA_2_8_0 0x432f30
+// ?Init@CClientComm@@QAEXG@Z
 void CClientComm::Init(WORD wPort)
 {
     CAoAComm::Init(wPort);
@@ -238,25 +245,29 @@ void CClientComm::Init(WORD wPort)
         g_cLog.Printf("notify_state.dat not found");
 }
 
-// FUNCTION: 0x4333d0
+// FUNCTION: AOA_2_8_0 0x4333d0
+// ?RequestTreatiesTo@CClientComm@@UAEXPBD@Z
 void CClientComm::RequestTreatiesTo(const char* pcName)
 {
     Send(pcName, NULL, 8, NULL);
 }
 
-// FUNCTION: 0x4333f0
+// FUNCTION: AOA_2_8_0 0x4333f0
+// ?RequestTreatiesFrom@CClientComm@@UAEXPBD@Z
 void CClientComm::RequestTreatiesFrom(const char* pcName)
 {
     Send(pcName, NULL, 9, NULL);
 }
 
-// FUNCTION: 0x433410
+// FUNCTION: AOA_2_8_0 0x433410
+// ?RequestTreatiesWith@CClientComm@@UAEXPBD@Z
 void CClientComm::RequestTreatiesWith(const char* pcName)
 {
     Send(pcName, NULL, 10, NULL);
 }
 
-// FUNCTION: 0x433430
+// FUNCTION: AOA_2_8_0 0x433430
+// ?SetSquad@CClientComm@@UAEXK@Z
 void CClientComm::SetSquad(DWORD dwSquad)
 {
     char acBuf[16];
@@ -270,7 +281,8 @@ void CClientComm::SetSquad(DWORD dwSquad)
 // Count a failed download and start the current file again.
 #define RETRY_DOWNLOAD() { m_uDownloadErrors++; StartDownload(); }
 
-// FUNCTION: 0x433470
+// FUNCTION: AOA_2_8_0 0x433470
+// ?DownloadFile@CClientComm@@QAEXPBD00KG@Z
 void CClientComm::DownloadFile(const char* pcFile, const char* pcHost, const char* pcName, DWORD dwSize, WORD wPort)
 {
     strcpy(m_acUnk10d6, pcName);
@@ -324,7 +336,8 @@ void CClientComm::DownloadFile(const char* pcFile, const char* pcHost, const cha
 }
 
 // The log text calls it "::DoWMCommand".
-// FUNCTION: 0x433760
+// FUNCTION: AOA_2_8_0 0x433760
+// ?OnSocketMessage@CClientComm@@QAE_NIIJ@Z
 bool CClientComm::OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (WSAGETSELECTEVENT(lParam))
@@ -364,7 +377,8 @@ bool CClientComm::OnSocketMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     return true;
 }
 
-// FUNCTION: 0x4338f0
+// FUNCTION: AOA_2_8_0 0x4338f0
+// ?GetRecvProgress@CClientComm@@QAEXPAK0000@Z
 void CClientComm::GetRecvProgress(DWORD* pdwTotal, DWORD* pdwDone, DWORD* pdwRate,
                                   DWORD* pdwA, DWORD* pdwB)
 {
@@ -384,14 +398,16 @@ void CClientComm::GetRecvProgress(DWORD* pdwTotal, DWORD* pdwDone, DWORD* pdwRat
         *pdwB = *pdwA;
 }
 
-// FUNCTION: 0x4339a0
+// FUNCTION: AOA_2_8_0 0x4339a0
+// ?GetUnkFcc@CClientComm@@QAEXPAK0@Z
 void CClientComm::GetUnkFcc(DWORD* pdwA, DWORD* pdwB)
 {
     *pdwA = m_dwUnkfcc;
     *pdwB = m_dwUnkfd0;
 }
 
-// FUNCTION: 0x4339c0
+// FUNCTION: AOA_2_8_0 0x4339c0
+// ?GetUnk10ee@CClientComm@@QAEPADXZ
 char* CClientComm::GetUnk10ee()
 {
     strcpy(m_acUnk10ee, m_acUnk10d6);
@@ -403,26 +419,30 @@ char* CClientComm::GetUnk10ee()
     return m_acUnk10ee;
 }
 
-// FUNCTION: 0x433a30
+// FUNCTION: AOA_2_8_0 0x433a30
+// ?SetRecvFileState@CClientComm@@QAEXH@Z
 void CClientComm::SetRecvFileState(int iState)
 {
     g_cLog.Printf("recv file state being set to [%d]", iState);
     m_iRecvFileState = iState;
 }
 
-// FUNCTION: 0x433a60
+// FUNCTION: AOA_2_8_0 0x433a60
+// ?SendCommand3@CClientComm@@QAEXPBUSStationReqData@@@Z
 void CClientComm::SendCommand3(const SStationReqData* pcData)
 {
     Send(NULL, NULL, 3, pcData);
 }
 
-// FUNCTION: 0x433a80
+// FUNCTION: AOA_2_8_0 0x433a80
+// ?SetUnkf64@CClientComm@@QAEXPBD@Z
 void CClientComm::SetUnkf64(const char* pcStr)
 {
     strcpy(m_acUnkf64, pcStr);
 }
 
-// FUNCTION: 0x433ab0
+// FUNCTION: AOA_2_8_0 0x433ab0
+// ?SetServerAddr@CClientComm@@QAEXPBDH@Z
 void CClientComm::SetServerAddr(const char* pcHost, int iId)
 {
     SServerEntry* pEntry = FindServer(iId);
@@ -430,7 +450,8 @@ void CClientComm::SetServerAddr(const char* pcHost, int iId)
         pEntry->m_cAddr.m_cAddr.sin_addr.s_addr = inet_addr(pcHost);
 }
 
-// FUNCTION: 0x433af0
+// FUNCTION: AOA_2_8_0 0x433af0
+// ?SetLoginServer@CClientComm@@QAEHPBDG@Z
 int CClientComm::SetLoginServer(const char* pcHost, unsigned short usPort)
 {
     if (m_pServers != NULL)
@@ -443,7 +464,8 @@ int CClientComm::SetLoginServer(const char* pcHost, unsigned short usPort)
     return m_pServers->m_iId;
 }
 
-// FUNCTION: 0x433bd0
+// FUNCTION: AOA_2_8_0 0x433bd0
+// ?ConnectToStation@CClientComm@@QAEHPAUSStationLogin@@HD@Z
 int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, char cMode)
 {
     SServerEntry* pEntry;
@@ -481,7 +503,8 @@ int CClientComm::ConnectToStation(SStationLogin* pLogin, int iId, char cMode)
     return m_iState;
 }
 
-// FUNCTION: 0x433d00
+// FUNCTION: AOA_2_8_0 0x433d00
+// ?RequestGameserverConnect@CClientComm@@QAEHH@Z
 int CClientComm::RequestGameserverConnect(int iServer)
 {
     m_iGameServer = iServer;
@@ -501,7 +524,8 @@ int CClientComm::RequestGameserverConnect(int iServer)
     return 10;
 }
 
-// FUNCTION: 0x433dc0
+// FUNCTION: AOA_2_8_0 0x433dc0
+// ?GetState@CClientComm@@QAEHPAD00@Z
 int CClientComm::GetState(char* pcA, char* pcB, char* pcC)
 {
     if (pcA != NULL)
@@ -513,7 +537,8 @@ int CClientComm::GetState(char* pcA, char* pcB, char* pcC)
     return m_iState;
 }
 
-// FUNCTION: 0x433e00
+// FUNCTION: AOA_2_8_0 0x433e00
+// ?SendInfo@CClientComm@@QAEXPBDIK@Z
 void CClientComm::SendInfo(const char* pcText, unsigned int uLen, DWORD dwArg)
 {
     if (g_pcWorld == NULL)
@@ -540,7 +565,8 @@ void CClientComm::SendInfo(const char* pcText, unsigned int uLen, DWORD dwArg)
     SendToPeer(pcPacket, false);
 }
 
-// FUNCTION: 0x433ed0
+// FUNCTION: AOA_2_8_0 0x433ed0
+// ?Send@CClientComm@@QAEXPBD0EPBUSStationReqData@@@Z
 void CClientComm::Send(const char* pcName, const char* pcPassword, BYTE byType,
                        const SStationReqData* pcData)
 {
@@ -738,8 +764,10 @@ struct SSquadPlayer
 };
 #pragma pack(pop)
 
-static float s_fUnk5ceb44 = 1.0f;         // 0x5ceb44 nothing reads these two
-static float s_fUnk5ceb48 = 1.0f;         // 0x5ceb48
+// GLOBAL: AOA_2_8_0 0x5ceb44
+static float s_fUnk5ceb44 = 1.0f;         // nothing reads these two
+// GLOBAL: AOA_2_8_0 0x5ceb48
+static float s_fUnk5ceb48 = 1.0f;
 
 inline void CClientComm::ReceiveLoadObject()
 {
@@ -1043,7 +1071,8 @@ inline void CClientComm::ReceiveSquadTransfer()
     g_pcWorld->PlayerSquadTransfer((SPlayerSquadTransfer*)m_cPeer.m_abData);
 }
 
-// FUNCTION: 0x434080 ?Unknown14@CClientComm@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x434080
+// ?Unknown14@CClientComm@@UAEXXZ
 void CClientComm::Unknown14()
 {
     switch (m_cPeer.m_cTrailer.m_byType)
@@ -1283,7 +1312,8 @@ void CClientComm::Unknown14()
     }
 }
 
-// FUNCTION: 0x434d20
+// FUNCTION: AOA_2_8_0 0x434d20
+// ?IsPlayerKnown@CClientComm@@UAE_NPBDPAK@Z
 bool CClientComm::IsPlayerKnown(const char* pcName, DWORD* pdwId)
 {
     if (m_pSquadMgr == NULL)
@@ -1298,7 +1328,8 @@ bool CClientComm::IsPlayerKnown(const char* pcName, DWORD* pdwId)
     return bKnown;
 }
 
-// FUNCTION: 0x434de0
+// FUNCTION: AOA_2_8_0 0x434de0
+// ?GetWhoSentServer@CClientComm@@UAEEPAVCSockAddr@@@Z
 BYTE CClientComm::GetWhoSentServer(CSockAddr* pcFrom)
 {
     m_bySender = 0;
@@ -1334,7 +1365,8 @@ BYTE CClientComm::GetWhoSentServer(CSockAddr* pcFrom)
     return 0xff;
 }
 
-// FUNCTION: 0x434f00 ?ReceiveAckConnect@CClientComm@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x434f00
+// ?ReceiveAckConnect@CClientComm@@QAEHXZ
 int CClientComm::ReceiveAckConnect()
 {
     if (!m_bConnecting)
@@ -1419,7 +1451,8 @@ int CClientComm::ReceiveAckConnect()
     return iResult;
 }
 
-// FUNCTION: 0x4352a0
+// FUNCTION: AOA_2_8_0 0x4352a0
+// ?ReceiveYouDie@CClientComm@@QAEXXZ
 void CClientComm::ReceiveYouDie()
 {
     // The message body is one byte: the index of the own ship that gets the kill.
@@ -1450,7 +1483,8 @@ void CClientComm::ReceiveYouDie()
     pcHull->m_fLevel = 0.01f;
 }
 
-// FUNCTION: 0x4353c0
+// FUNCTION: AOA_2_8_0 0x4353c0
+// ?ReceiveWYSIWIGDamage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveWYSIWIGDamage()
 {
     SWysiwygDamage* pMsg = (SWysiwygDamage*)m_cPeer.m_abData;
@@ -1494,7 +1528,8 @@ extern const char* g_apcPowerUpDatabase[];
 extern const char* g_apcPowerUpVessel[];
 extern const char* g_apcPowerUpName[];
 
-// FUNCTION: 0x4355d0
+// FUNCTION: AOA_2_8_0 0x4355d0
+// ?ReceiveSpawnPowerup@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSpawnPowerup()
 {
     SSpawnPowerup* psMsg = (SSpawnPowerup*)m_cPeer.m_abData;
@@ -1524,7 +1559,8 @@ void CClientComm::ReceiveSpawnPowerup()
     }
 }
 
-// FUNCTION: 0x435740
+// FUNCTION: AOA_2_8_0 0x435740
+// ?ReceiveDisableObject@CClientComm@@QAEXXZ
 void CClientComm::ReceiveDisableObject()
 {
     SDisableObject* pMsg = (SDisableObject*)m_cPeer.m_abData;
@@ -1565,7 +1601,8 @@ void CClientComm::ReceiveDisableObject()
     ShowSceneMessage(cText.m_pcStr);
 }
 
-// FUNCTION: 0x4358f0
+// FUNCTION: AOA_2_8_0 0x4358f0
+// ?ReceiveObjectToTeam@CClientComm@@QAEXXZ
 void CClientComm::ReceiveObjectToTeam()
 {
     g_pcWorld->ObjectToTeam((SObjectTeam*)m_cPeer.m_abData);
@@ -1580,7 +1617,8 @@ void CClientComm::ReceiveObjectToTeam()
     }
 }
 
-// FUNCTION: 0x435a40
+// FUNCTION: AOA_2_8_0 0x435a40
+// ?ReceiveEmitSound@CClientComm@@QAEXXZ
 // near-miss: logic matches; the original keeps this in esi and g_pcWorld in edi,
 // VC6 swaps them here (permuter found nothing better).
 void CClientComm::ReceiveEmitSound()
@@ -1606,7 +1644,8 @@ void CClientComm::ReceiveEmitSound()
         g_pcSound->Play(pMsg->m_usSound, 0, 1);
 }
 
-// FUNCTION: 0x435c10
+// FUNCTION: AOA_2_8_0 0x435c10
+// ?ReceiveNameList@CClientComm@@QAEXXZ
 void CClientComm::ReceiveNameList()
 {
     char** ppcNames = new char*[NAME_LIST_MAX];
@@ -1621,7 +1660,8 @@ void CClientComm::ReceiveNameList()
     delete ppcNames;
 }
 
-// FUNCTION: 0x435ce0
+// FUNCTION: AOA_2_8_0 0x435ce0
+// ?ReceiveTargetWindow@CClientComm@@QAEXXZ
 void CClientComm::ReceiveTargetWindow()
 {
     STargetWindow* pMsg = (STargetWindow*)m_cPeer.m_abData;
@@ -1650,7 +1690,8 @@ void CClientComm::ReceiveTargetWindow()
     }
 }
 
-// FUNCTION: 0x435f30
+// FUNCTION: AOA_2_8_0 0x435f30
+// ?ReceiveGameserverList@CClientComm@@QAEXPAUSGameServer@@I@Z
 void CClientComm::ReceiveGameserverList(SGameServer* psEntries, unsigned int uCount)
 {
     if (psEntries == NULL)
@@ -1695,9 +1736,11 @@ void CClientComm::ReceiveGameserverList(SGameServer* psEntries, unsigned int uCo
 }
 
 // STreaty's implicit dtor (two CStr dtors), emitted here for the treaty lists
-// FUNCTION: 0x436320 ??1STreaty@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x436320
+// ??1STreaty@@QAE@XZ
 
-// FUNCTION: 0x4361f0 ?ReceiveTreatiesTo@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+// FUNCTION: AOA_2_8_0 0x4361f0
+// ?ReceiveTreatiesTo@CClientComm@@QAEXPAUSTreatyRec@@I@Z
 void CClientComm::ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount)
 {
     CVarArray<STreaty> cList;
@@ -1712,7 +1755,8 @@ void CClientComm::ReceiveTreatiesTo(STreatyRec* pacRecs, unsigned int uCount)
     g_pcWorld->GetListenerList()->SetTreatiesTo(&cList);
 }
 
-// FUNCTION: 0x436380 ?ReceiveTreatiesFrom@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+// FUNCTION: AOA_2_8_0 0x436380
+// ?ReceiveTreatiesFrom@CClientComm@@QAEXPAUSTreatyRec@@I@Z
 void CClientComm::ReceiveTreatiesFrom(STreatyRec* pacRecs, unsigned int uCount)
 {
     CVarArray<STreaty> cList;
@@ -1727,7 +1771,8 @@ void CClientComm::ReceiveTreatiesFrom(STreatyRec* pacRecs, unsigned int uCount)
     g_pcWorld->GetListenerList()->SetTreatiesFrom(&cList);
 }
 
-// FUNCTION: 0x4364b0 ?ReceiveTreatiesWith@CClientComm@@QAEXPAUSTreatyRec@@I@Z
+// FUNCTION: AOA_2_8_0 0x4364b0
+// ?ReceiveTreatiesWith@CClientComm@@QAEXPAUSTreatyRec@@I@Z
 void CClientComm::ReceiveTreatiesWith(STreatyRec* pacRecs, unsigned int uCount)
 {
     CVarArray<STreaty> cList;
@@ -1743,7 +1788,8 @@ void CClientComm::ReceiveTreatiesWith(STreatyRec* pacRecs, unsigned int uCount)
 }
 
 static inline void SetSquadName(CGameSelf* pcSelf, unsigned int u) { pcSelf->m_cSquadName = CStr(u); }
-// FUNCTION: 0x4365e0 ?ReceiveOnlineGameInfo@CClientComm@@QAEXPAUSOnlinePlayer@@I@Z
+// FUNCTION: AOA_2_8_0 0x4365e0
+// ?ReceiveOnlineGameInfo@CClientComm@@QAEXPAUSOnlinePlayer@@I@Z
 void CClientComm::ReceiveOnlineGameInfo(SOnlinePlayer* psPlayers, unsigned int uCount)
 {
     m_pSquadMgr->FlagRecords();
@@ -1781,7 +1827,8 @@ void CClientComm::ReceiveOnlineGameInfo(SOnlinePlayer* psPlayers, unsigned int u
     m_pSquadMgr->PurgeFlagged();
 }
 
-// FUNCTION: 0x436790 ?ReceiveDownloadList@CClientComm@@QAEXPBDPAUSDownload@@I@Z
+// FUNCTION: AOA_2_8_0 0x436790
+// ?ReceiveDownloadList@CClientComm@@QAEXPBDPAUSDownload@@I@Z
 void CClientComm::ReceiveDownloadList(const char* pcHost, SDownload* psFiles, unsigned int uCount)
 {
     m_dwUnkfc0 = 0;
@@ -1837,33 +1884,40 @@ void CClientComm::ReceiveDownloadList(const char* pcHost, SDownload* psFiles, un
     StartDownload();
 }
 
-// FUNCTION: 0x435380 ??_GSServerEntry@@QAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x435380
+// ??_GSServerEntry@@QAEPAXI@Z
 
 // The base's inline virtuals; the kept copies come from this obj's vtable
 // (emitted by the constructor above).
-// FUNCTION: 0x435280 ?Unknown10@CAoAComm@@UAEHHH@Z
-// FUNCTION: 0x435290 ?IsBanned@CAoAComm@@UAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x435280
+// ?Unknown10@CAoAComm@@UAEHHH@Z
+// FUNCTION: AOA_2_8_0 0x435290
+// ?IsBanned@CAoAComm@@UAE_NK@Z
 
-// FUNCTION: 0x436a60
+// FUNCTION: AOA_2_8_0 0x436a60
+// ?ReceiveMotdCount@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMotdCount()
 {
     m_pcMsgQueue->m_dwTotal = *(DWORD*)m_cPeer.m_abData;
 }
-// FUNCTION: 0x436a70
+// FUNCTION: AOA_2_8_0 0x436a70
+// ?ReceiveMotdMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMotdMessage()
 {
     CStr cText(((SMotdMessage*)m_cPeer.m_abData)->m_acText);
     m_pcMsgQueue->SetMessageHasArrived(cText);
 }
 
-// FUNCTION: 0x436b00
+// FUNCTION: AOA_2_8_0 0x436b00
+// ?ReceiveEnterPrivMode@CClientComm@@QAEXXZ
 void CClientComm::ReceiveEnterPrivMode()
 {
     m_cPeer.m_abData[0x40] = 0;     // end the 0x40-character name
     g_pcWorld->ProcessEnterPrivMode((SEnterPrivMode*)m_cPeer.m_abData);
 }
 
-// FUNCTION: 0x436b20
+// FUNCTION: AOA_2_8_0 0x436b20
+// ?ReceiveUnk436b20@CClientComm@@QAEXXZ
 void CClientComm::ReceiveUnk436b20()
 {
     char* pcMsg = (char*)m_cPeer.m_abData;
@@ -1872,7 +1926,8 @@ void CClientComm::ReceiveUnk436b20()
     g_pcScene->Fn455230(pcMsg, pcMsg + 0x40, pcMsg + 0x80);
 }
 
-// FUNCTION: 0x436b60
+// FUNCTION: AOA_2_8_0 0x436b60
+// ?ReceiveChatText@CClientComm@@QAEXXZ
 void CClientComm::ReceiveChatText()
 {
     m_cPeer.m_abData[0x108] = 0;
@@ -1881,7 +1936,8 @@ void CClientComm::ReceiveChatText()
     g_pcScene->ShowChat(*(int*)m_cPeer.m_abData, &cFilter, (char*)m_cPeer.m_abData + 8);
 }
 
-// FUNCTION: 0x437020
+// FUNCTION: AOA_2_8_0 0x437020
+// ?ReceivePrivateChat@CClientComm@@UAEXXZ
 void CClientComm::ReceivePrivateChat()
 {
     CTargetFilter cFilter;
@@ -1890,7 +1946,8 @@ void CClientComm::ReceivePrivateChat()
     g_pcScene->ShowChat(0, &cFilter, m_acChatText);
 }
 
-// FUNCTION: 0x436c40
+// FUNCTION: AOA_2_8_0 0x436c40
+// ?ReceiveSquadList@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSquadList()
 {
     SSquadList* pMsg = (SSquadList*)m_cPeer.m_abData;
@@ -1908,7 +1965,8 @@ void CClientComm::ReceiveSquadList()
     }
 }
 
-// FUNCTION: 0x436cb0
+// FUNCTION: AOA_2_8_0 0x436cb0
+// ?ReceiveSquadMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSquadMessage()
 {
     SSquadMessage* pMsg = (SSquadMessage*)m_cPeer.m_abData;
@@ -1925,19 +1983,22 @@ void CClientComm::ReceiveSquadMessage()
     }
 }
 
-// FUNCTION: 0x436d20
+// FUNCTION: AOA_2_8_0 0x436d20
+// ?ReceiveSquadMgrActive@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSquadMgrActive()
 {
     g_cAOAStationDlg.SetSquadMgrActive(m_cPeer.m_abData[0] != 0);
 }
 
-// FUNCTION: 0x436d40
+// FUNCTION: AOA_2_8_0 0x436d40
+// ?ReceiveShipListMsg@CClientComm@@QAEXXZ
 void CClientComm::ReceiveShipListMsg()
 {
     g_pcWorld->m_pShips->Fn49a690(m_cPeer.m_abData);
 }
 
-// FUNCTION: 0x436d60
+// FUNCTION: AOA_2_8_0 0x436d60
+// ?ReceiveChangePassword@CClientComm@@QAEXXZ
 void CClientComm::ReceiveChangePassword()
 {
     SChangePasswordReply* pMsg = (SChangePasswordReply*)m_cPeer.m_abData;
@@ -1951,7 +2012,8 @@ void CClientComm::ReceiveChangePassword()
         m_cChatListeners.m_pacList[i]->OnPasswordChanged();
 }
 
-// FUNCTION: 0x436dd0
+// FUNCTION: AOA_2_8_0 0x436dd0
+// ?ReceiveShipFlag@CClientComm@@QAEXXZ
 void CClientComm::ReceiveShipFlag()
 {
     SShipFlagMsg* pMsg = (SShipFlagMsg*)m_cPeer.m_abData;
@@ -1960,7 +2022,8 @@ void CClientComm::ReceiveShipFlag()
         pcShip->Fn49f1a0(pMsg->m_byFlag != 0);
 }
 
-// FUNCTION: 0x436f10
+// FUNCTION: AOA_2_8_0 0x436f10
+// ?ReceivePlayerInfo@CClientComm@@QAEXXZ
 void CClientComm::ReceivePlayerInfo()
 {
     SStationLogin* pLogin = &((SLoginPlayerMsg*)m_cPeer.m_abData)->m_sLogin;
@@ -1979,7 +2042,8 @@ void CClientComm::ReceivePlayerInfo()
     g_cLoginInfo.m_cName.Set(pLogin->m_acName);
 }
 
-// FUNCTION: 0x436fd0
+// FUNCTION: AOA_2_8_0 0x436fd0
+// ?ReceiveUnk436fd0@CClientComm@@QAEXXZ
 void CClientComm::ReceiveUnk436fd0()
 {
     strcpy(m_acUnk11d4, (char*)m_cPeer.m_abData);
@@ -2020,7 +2084,8 @@ void CClientComm::HousekeepResourceSync()
 }
 #pragma auto_inline(off)
 
-// FUNCTION: 0x437110 ?Poll@CClientComm@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x437110
+// ?Poll@CClientComm@@UAEXXZ
 void CClientComm::Poll()
 {
     unsigned short j;
@@ -2153,7 +2218,8 @@ void CClientComm::Poll()
     }
 }
 
-// FUNCTION: 0x437700 ?ReceiveMissileImpact@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x437700
+// ?ReceiveMissileImpact@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMissileImpact()
 {
     SMissileImpact* psMsg = (SMissileImpact*)m_cPeer.m_abData;
@@ -2187,10 +2253,14 @@ void CClientComm::ReceiveMissileImpact()
 // The system damage that came with a position update (placeholder name).
 // The static init (ctor inlined + atexit) and its atexit destructor.
 #pragma auto_inline(on)
-// FUNCTION: 0x4379b0
-// FUNCTION: 0x4379f0
-static SShipEntryList s_cPosEvents;   // 0x5e2e98
-bool g_bUpdateAborted = false;        // 0x5e2eac
+// SYNTHETIC: AOA_2_8_0 0x4379b0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x4379f0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2e98
+static SShipEntryList s_cPosEvents;
+// GLOBAL: AOA_2_8_0 0x5e2eac
+bool g_bUpdateAborted = false;
 #pragma auto_inline(off)
 
 
@@ -2208,7 +2278,8 @@ struct SPositionUpdate
     BYTE  m_abData[1];              // +0x8
 };
 
-// FUNCTION: 0x437a00 ?ReceivePositionUpdate@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x437a00
+// ?ReceivePositionUpdate@CClientComm@@QAEXXZ
 void CClientComm::ReceivePositionUpdate()
 {
     SPositionUpdate* psMsg = (SPositionUpdate*)m_cPeer.m_abData;
@@ -2318,7 +2389,8 @@ void CClientComm::ReceivePositionUpdate()
     } while (uDone < m_cPeer.m_uSize);
 }
 
-// FUNCTION: 0x437dc0 ?SendPositionUpdate@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x437dc0
+// ?SendPositionUpdate@CClientComm@@QAEXXZ
 void CClientComm::SendPositionUpdate()
 {
     DWORD dwLen = 0;
@@ -2368,7 +2440,8 @@ static inline bool IsPlayerMessage(WORD wTo)
     return ((wTo & MESSAGE_KIND) == 0) & ((wTo & 0xfff0) != 0);
 }
 
-// FUNCTION: 0x437f70 ?ReceiveMessage@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x437f70
+// ?ReceiveMessage@CClientComm@@QAEXXZ
 void CClientComm::ReceiveMessage()
 {
     SChatMessage* psMsg = (SChatMessage*)m_cPeer.m_abData;
@@ -2436,7 +2509,8 @@ void CClientComm::ReceiveMessage()
     }
 }
 
-// FUNCTION: 0x438300 ?ReceiveLoadPlayer@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x438300
+// ?ReceiveLoadPlayer@CClientComm@@QAEXXZ
 void CClientComm::ReceiveLoadPlayer()
 {
     SLoadPlayer* psMsg = (SLoadPlayer*)m_cPeer.m_abData;
@@ -2460,13 +2534,15 @@ void CClientComm::ReceiveLoadPlayer()
         SendRequestCustomConfigByPlayer(0, (BYTE)pcSelf->m_dwNetId);
 }
 
-// FUNCTION: 0x438420
+// FUNCTION: AOA_2_8_0 0x438420
+// ?ReceiveSquad@CClientComm@@QAEXXZ
 void CClientComm::ReceiveSquad()
 {
     SetSquad(*(DWORD*)m_cPeer.m_abData);
 }
 
-// FUNCTION: 0x438430 ?TranslateDownloadedResource@CClientComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x438430
+// ?TranslateDownloadedResource@CClientComm@@QAEXXZ
 void CClientComm::TranslateDownloadedResource()
 {
     CCompress cCompress;
@@ -2558,7 +2634,8 @@ void CClientComm::TranslateDownloadedResource()
     RefreshUpdateWnd();
 }
 
-// FUNCTION: 0x438930 ?SwitchHandle@CClientComm@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x438930
+// ?SwitchHandle@CClientComm@@QAEXPBD@Z
 void CClientComm::SwitchHandle(const char* pcHandle)
 {
     if (m_pcPeerAddr == NULL)
@@ -2577,13 +2654,15 @@ void CClientComm::SwitchHandle(const char* pcHandle)
     pMsg->m_dwRecord = g_pcWorld->m_acSelf[0].m_pPlayer->m_dwUnk2e;
     SendRetry(m_pcPeerAddr, sizeof(SSwitchToAlias), PACKET_SWITCH_TO_ALIAS, 0, true);
 }
-// FUNCTION: 0x4389f0
+// FUNCTION: AOA_2_8_0 0x4389f0
+// ?SendRequest5@CClientComm@@QAEXXZ
 void CClientComm::SendRequest5()
 {
     Send(NULL, NULL, 5, NULL);
 }
 
-// FUNCTION: 0x438a00 ?RequestPassword@CClientComm@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x438a00
+// ?RequestPassword@CClientComm@@QAEXPBD@Z
 void CClientComm::RequestPassword(const char* pcEmail)
 {
     CSockAddr cAddr;
@@ -2603,7 +2682,8 @@ void CClientComm::RequestPassword(const char* pcEmail)
 }
 
 // Whether a file on the station's download list is missing here or out of date.
-// FUNCTION: 0x438ac0 ?NeedsDownload@CClientComm@@QAE_NPBD0KPAKPAG@Z
+// FUNCTION: AOA_2_8_0 0x438ac0
+// ?NeedsDownload@CClientComm@@QAE_NPBD0KPAKPAG@Z
 bool CClientComm::NeedsDownload(const char* pcFile, const char* pcName, DWORD dwCrc, DWORD* pdwSize, WORD* pwOldCrc)
 {
     if (pwOldCrc != NULL)
@@ -2696,7 +2776,8 @@ bool CClientComm::NeedsDownload(const char* pcFile, const char* pcName, DWORD dw
 }
 
 
-// FUNCTION: 0x438ec0 ?TCPConnect@CClientComm@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x438ec0
+// ?TCPConnect@CClientComm@@QAEXI@Z
 void CClientComm::TCPConnect(SOCKET hSocket)
 {
     SStationRequest* psReq = FindStationReq(hSocket);
@@ -2723,7 +2804,8 @@ void CClientComm::TCPConnect(SOCKET hSocket)
     }
 }
 
-// FUNCTION: 0x438fb0
+// FUNCTION: AOA_2_8_0 0x438fb0
+// ?TCPRead@CClientComm@@QAEXI@Z
 void CClientComm::TCPRead(SOCKET hSocket)
 {
     SStationRequest* psReq = FindStationReq(hSocket);
@@ -2919,7 +3001,8 @@ void CClientComm::TCPRead(SOCKET hSocket)
     }
 }
 
-// FUNCTION: 0x4397c0 ?ShutdownTCPBySocket@CClientComm@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x4397c0
+// ?ShutdownTCPBySocket@CClientComm@@QAEXI@Z
 void CClientComm::ShutdownTCPBySocket(SOCKET hSocket)
 {
     for (SStationRequest* psReq = m_cStationReqs.GetFirst(); psReq != NULL; psReq = m_cStationReqs.GetNext())
@@ -2946,16 +3029,27 @@ void CClientComm::ShutdownTCPBySocket(SOCKET hSocket)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x4398f0 ??1CStationReqQueue@@QAE@XZ
-// FUNCTION: 0x439940 ??1?$CVarArray@USTreaty@@@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4398f0
+// ??1CStationReqQueue@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x439940
+// ??1?$CVarArray@USTreaty@@@@QAE@XZ
 
 // Compiled from headers in this file:
-// FUNCTION: 0x4397b0 ??1CMutexLock@@QAE@XZ
-// FUNCTION: 0x439980 ?Add@CStationReqQueue@@QAEHPAUSStationRequest@@@Z
-// FUNCTION: 0x439a00 ?Remove@?$CVarArray@USDownload@@@@QAEXJJ@Z
-// FUNCTION: 0x439b30 ?Add@?$CVarArray@USDownload@@@@QAEIIPBUSDownload@@@Z
-// FUNCTION: 0x439cd0 ?GetShip@CAoAGame@@QAEPAVCGameShip@@I@Z
-// FUNCTION: 0x439d10 ?FindShipByNetId@CAoAGame@@QAEPAVCGameShip@@K@Z
-// FUNCTION: 0x439e30 ?FindSelfByNetId@CAoAGame@@QAEPAVCGameSelf@@K@Z
-// FUNCTION: 0x439e90 ?Add@?$CVarArray@USTreaty@@@@QAEIIPBUSTreaty@@@Z
-// FUNCTION: 0x4cbbd0 ??0STreaty@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4397b0
+// ??1CMutexLock@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x439980
+// ?Add@CStationReqQueue@@QAEHPAUSStationRequest@@@Z
+// TEMPLATE: AOA_2_8_0 0x439a00
+// ?Remove@?$CVarArray@USDownload@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x439b30
+// ?Add@?$CVarArray@USDownload@@@@QAEIIPBUSDownload@@@Z
+// FUNCTION: AOA_2_8_0 0x439cd0
+// ?GetShip@CAoAGame@@QAEPAVCGameShip@@I@Z
+// FUNCTION: AOA_2_8_0 0x439d10
+// ?FindShipByNetId@CAoAGame@@QAEPAVCGameShip@@K@Z
+// FUNCTION: AOA_2_8_0 0x439e30
+// ?FindSelfByNetId@CAoAGame@@QAEPAVCGameSelf@@K@Z
+// TEMPLATE: AOA_2_8_0 0x439e90
+// ?Add@?$CVarArray@USTreaty@@@@QAEIIPBUSTreaty@@@Z
+// FUNCTION: AOA_2_8_0 0x4cbbd0
+// ??0STreaty@@QAE@XZ

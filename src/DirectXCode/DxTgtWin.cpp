@@ -31,13 +31,19 @@ extern CTimer* g_pcTime;                // 0x5e350c
 #define ICON_SIZE       10
 #define FONT_SURFACE    3               // the font that the texture is made like
 
+// GLOBAL: AOA_2_8_0 0x607c38
 SDxFrameUse* CDxTgtWin::ms_psSkinTextureBlock = NULL;
+// GLOBAL: AOA_2_8_0 0x607c3c
 SDxFrameUse* CDxTgtWin::ms_psIconBlock = NULL;
+// GLOBAL: AOA_2_8_0 0x607c40
 SDxFrameUse* CDxTgtWin::ms_psBlankBlock = NULL;
+// GLOBAL: AOA_2_8_0 0x607c44
 SDxFrameUse* CDxTgtWin::ms_psSelectedBlock = NULL;
+// GLOBAL: AOA_2_8_0 0x607c48
 SDxTexFrame* CDxTgtWin::ms_pcTexture = NULL;
 
-// FUNCTION: 0x559240 ??1CDxTgtWinSet@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x559240
+// ??1CDxTgtWinSet@@UAE@XZ
 CDxTgtWinSet::~CDxTgtWinSet()
 {
     CDxTgtWin::ms_psSkinTextureBlock = NULL;
@@ -47,7 +53,8 @@ CDxTgtWinSet::~CDxTgtWinSet()
     CDxTgtWin::ms_pcTexture = NULL;
 }
 
-// FUNCTION: 0x5592c0 ?Setup@CDxTgtWinSet@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x5592c0
+// ?Setup@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Setup()
 {
 #line 64
@@ -63,7 +70,8 @@ void CDxTgtWinSet::Setup()
     }
 }
 
-// FUNCTION: 0x5593b0 ?Update@CDxTgtWinSet@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x5593b0
+// ?Update@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Update()
 {
     CArenaInfo* pcArena = g_pcWorld->m_pcArena;
@@ -76,7 +84,8 @@ void CDxTgtWinSet::Update()
     }
 }
 
-// FUNCTION: 0x559420 ?Draw@CDxTgtWinSet@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x559420
+// ?Draw@CDxTgtWinSet@@UAEXXZ
 void CDxTgtWinSet::Draw()
 {
     CDxRenderStates& rcRenderStates = g_pcGfx->m_c3DSurface.m_cRenderStates;
@@ -98,7 +107,8 @@ void CDxTgtWinSet::Draw()
     rcRenderStates.Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
 }
 
-// FUNCTION: 0x559500 ?RemoveShip@CDxTgtWinSet@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x559500
+// ?RemoveShip@CDxTgtWinSet@@QAEXPAVCGameShip@@@Z
 void CDxTgtWinSet::RemoveShip(CGameShip* pcShip)
 {
     for (int i = 0; i < WIN_COUNT; i++)
@@ -106,7 +116,8 @@ void CDxTgtWinSet::RemoveShip(CGameShip* pcShip)
             m_acWins[i].SetTarget(NULL, false);
 }
 
-// FUNCTION: 0x559540 ?UpdateShip@CDxTgtWinSet@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x559540
+// ?UpdateShip@CDxTgtWinSet@@QAEXPAVCGameShip@@@Z
 void CDxTgtWinSet::UpdateShip(CGameShip* pcShip)
 {
     for (int i = 0; i < WIN_COUNT; i++)
@@ -114,8 +125,10 @@ void CDxTgtWinSet::UpdateShip(CGameShip* pcShip)
             m_acWins[i].Update();
 }
 
-// FUNCTION: 0x559570 ??0CDxTgtWin@@QAE@XZ
-// FUNCTION: 0x559870 ??_GCDxTgtWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x559570
+// ??0CDxTgtWin@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x559870
+// ??_GCDxTgtWin@@UAEPAXI@Z
 CDxTgtWin::CDxTgtWin() : CGfxWin(NULL)
 {
     SetName("DxTgtWin");
@@ -153,12 +166,14 @@ CDxTgtWin::CDxTgtWin() : CGfxWin(NULL)
     m_cShapeList.AddListener(this);
 }
 
-// FUNCTION: 0x559890 ??1CDxTgtWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x559890
+// ??1CDxTgtWin@@UAE@XZ
 CDxTgtWin::~CDxTgtWin()
 {
 }
 
-// FUNCTION: 0x559b00 ?SetView@CDxTgtWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x559b00
+// ?SetView@CDxTgtWin@@QAEX_N@Z
 void CDxTgtWin::SetView(bool bView)
 {
     if (m_bView != bView)
@@ -168,7 +183,8 @@ void CDxTgtWin::SetView(bool bView)
     }
 }
 
-// FUNCTION: 0x559b20 ?Write@CDxTgtWin@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x559b20
+// ?Write@CDxTgtWin@@UAEXPAVCDataStream@@@Z
 void CDxTgtWin::Write(CDataStream* pcStream)
 {
     CGfxWin::Write(pcStream);
@@ -177,7 +193,8 @@ void CDxTgtWin::Write(CDataStream* pcStream)
     pcStream->Write((uint32)m_bView);
 }
 
-// FUNCTION: 0x559ca0 ?Read@CDxTgtWin@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x559ca0
+// ?Read@CDxTgtWin@@UAE_NPAVCDataStream@@_N@Z
 bool CDxTgtWin::Read(CDataStream* pcStream, bool bSize)
 {
     bool bRet = CGfxWin::Read(pcStream, bSize);
@@ -196,7 +213,8 @@ bool CDxTgtWin::Read(CDataStream* pcStream, bool bSize)
     return bRet;
 }
 
-// FUNCTION: 0x559e30 ?Update@CDxTgtWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x559e30
+// ?Update@CDxTgtWin@@UAEXXZ
 void CDxTgtWin::Update()
 {
     UpdateGraph();
@@ -217,7 +235,8 @@ void CDxTgtWin::Update()
     }
 }
 
-// FUNCTION: 0x559f10 ?Draw@CDxTgtWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x559f10
+// ?Draw@CDxTgtWin@@UAEXXZ
 void CDxTgtWin::Draw()
 {
     IDirect3DDevice7* piDevice = g_pcGfx->GetDev();
@@ -227,21 +246,24 @@ void CDxTgtWin::Draw()
     m_cShapeList.Draw(piDevice);
 }
 
-// FUNCTION: 0x559f60 ?OnWinScreenMoved@CDxTgtWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x559f60
+// ?OnWinScreenMoved@CDxTgtWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxTgtWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
         Place(psScreen);
 }
 
-// FUNCTION: 0x559f90 ?OnWinSized@CDxTgtWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x559f90
+// ?OnWinSized@CDxTgtWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxTgtWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
         Place(psScreen);
 }
 
-// FUNCTION: 0x559fc0 ?OnWinActivate@CDxTgtWin@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x559fc0
+// ?OnWinActivate@CDxTgtWin@@UAEXPAUSWinRef@@_N@Z
 void CDxTgtWin::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId() && g_pcWorld)
@@ -253,7 +275,8 @@ void CDxTgtWin::OnWinActivate(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x55a020 ?OnSelect@CDxTgtWin@@UAEXHPAUSWinDropItem@@@Z
+// FUNCTION: AOA_2_8_0 0x55a020
+// ?OnSelect@CDxTgtWin@@UAEXHPAUSWinDropItem@@@Z
 void CDxTgtWin::OnSelect(int iId, SWinDropItem* pcItem)
 {
     if (iId == m_cShapeList.GetId() && m_pcTarget)
@@ -266,7 +289,8 @@ static inline void PlaceIn(SRect& rc, const SRect* psScreen, const SRect& rcAt)
     rc.SetPosSize(psScreen->left + rcAt.left, psScreen->top + rcAt.top, rcAt.GetWidth(), rcAt.GetHeight());
 }
 
-// FUNCTION: 0x55a050 ?Place@CDxTgtWin@@QAEXPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x55a050
+// ?Place@CDxTgtWin@@QAEXPAUSRect@@@Z
 void CDxTgtWin::Place(SRect* psScreen)
 {
     SRect rc;
@@ -290,7 +314,8 @@ void CDxTgtWin::Place(SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x55a1f0 ?Setup@CDxTgtWin@@QAEXPAVCDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x55a1f0
+// ?Setup@CDxTgtWin@@QAEXPAVCDx7Api@@@Z
 void CDxTgtWin::Setup(CDx7Api* pcGfx)
 {
     SRect rcIcon;
@@ -443,7 +468,8 @@ static inline void ReadColor(CStrParser& rcParser, unsigned int uWord, SGfxColor
     psColor->m_ucAlpha = atoi(GetText(cText));
 }
 
-// FUNCTION: 0x55a800 ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x55a800
+// ?LoadConfig@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadConfig(const char* pcFile)
 {
     CDataFile cFile(pcFile, 9);
@@ -559,9 +585,11 @@ void CDxTgtWin::LoadConfig(const char* pcFile)
     SetSize(ms_psSkinTextureBlock->cPixelSize.cx, ms_psSkinTextureBlock->cPixelSize.cy);
 }
 
-// FUNCTION: 0x55c350 ?SetPosSize@SRect@@QAEXHHHH@Z
+// FUNCTION: AOA_2_8_0 0x55c350
+// ?SetPosSize@SRect@@QAEXHHHH@Z
 
-// FUNCTION: 0x55c380 ?LoadSkin@CDxTgtWin@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x55c380
+// ?LoadSkin@CDxTgtWin@@QAEXPBD@Z
 void CDxTgtWin::LoadSkin(const char* pcFile)
 {
     CDxSurface* pcTgtSurface = ms_pcTexture->m_pcSurface;
@@ -603,7 +631,8 @@ static inline void GetDirAxis(const CFrame* pcFrame, CVector& rvVec) { rvVec.Set
 static inline float Abs(float f) { return f > 0 ? f : -f; }
 static inline bool IsZero(float f) { return f == 0; }
 
-// FUNCTION: 0x55c540 ?UpdateView@CDxTgtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x55c540
+// ?UpdateView@CDxTgtWin@@QAEXXZ
 // Looks along the way to the target, turned so that the own ship's up is up.
 void CDxTgtWin::UpdateView()
 {
@@ -662,7 +691,8 @@ void CDxTgtWin::UpdateView()
     m_cView.SetAxes(vDir, vRight, vUp, &vPos);
 }
 
-// FUNCTION: 0x55ca70 ?UpdateGraph@CDxTgtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x55ca70
+// ?UpdateGraph@CDxTgtWin@@QAEXXZ
 // Three times a second another point of the target's shields and damage.
 void CDxTgtWin::UpdateGraph()
 {
@@ -710,7 +740,8 @@ void CDxTgtWin::UpdateGraph()
         g_cLog.Printf("ERROR: Unable to copy shield composition image to DxTgtWin (%s)", DxErrorString(hr));
 }
 
-// FUNCTION: 0x55cda0 ?SetLockPercent@CDxTgtWin@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x55cda0
+// ?SetLockPercent@CDxTgtWin@@QAEXH@Z
 void CDxTgtWin::SetLockPercent(int iPercent)
 {
     if (m_iLockPercent != iPercent)
@@ -721,7 +752,8 @@ void CDxTgtWin::SetLockPercent(int iPercent)
     }
 }
 
-// FUNCTION: 0x55ce90 ?SetCurrent@CDxTgtWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x55ce90
+// ?SetCurrent@CDxTgtWin@@QAEX_N@Z
 void CDxTgtWin::SetCurrent(bool bCurrent)
 {
     if (m_bCurrent == bCurrent || m_cTexts.GetCount() == 0)
@@ -743,7 +775,8 @@ void CDxTgtWin::SetCurrent(bool bCurrent)
     }
 }
 
-// FUNCTION: 0x55cfb0 ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x55cfb0
+// ?SetTarget@CDxTgtWin@@QAEXPAVCGameShip@@_N@Z
 void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
 {
     m_bViewDirty = false;
@@ -901,13 +934,18 @@ void CDxTgtWin::SetTarget(CGameShip* pcTarget, bool bCurrent)
     psText->SetText(cText);
 }
 
-// FUNCTION: 0x55d980 ?GetViewRect@CDxTgtWin@@QAEPAUSRect@@XZ
+// FUNCTION: AOA_2_8_0 0x55d980
+// ?GetViewRect@CDxTgtWin@@QAEPAUSRect@@XZ
 SRect* CDxTgtWin::GetViewRect()
 {
     return &m_rcView;
 }
 
-// FUNCTION: 0x55d990 ??1?$CVarArray@USTgtText@@@@QAE@XZ
-// FUNCTION: 0x55d9d0 ?Remove@?$CVarArray@USTgtText@@@@QAEXJJ@Z
-// FUNCTION: 0x55db60 ?Add@?$CVarArray@USTgtText@@@@QAEIIPBUSTgtText@@@Z
-// FUNCTION: 0x55ddf0 ??0STgtText@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x55d990
+// ??1?$CVarArray@USTgtText@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x55d9d0
+// ?Remove@?$CVarArray@USTgtText@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x55db60
+// ?Add@?$CVarArray@USTgtText@@@@QAEIIPBUSTgtText@@@Z
+// FUNCTION: AOA_2_8_0 0x55ddf0
+// ??0STgtText@@QAE@XZ

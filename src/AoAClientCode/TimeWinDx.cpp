@@ -16,7 +16,8 @@ extern CTimer* g_pcTime;                        // 0x5e350c
 #define MS_MINUTE   (60 * MS_SECOND)
 #define MS_HOUR     (60 * MS_MINUTE)
 
-// FUNCTION: 0x47d2e0 ??0CPointProjWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47d2e0
+// ??0CPointProjWin@@QAE@XZ
 CPointProjWin::CPointProjWin() : CGfxWin(NULL)
 {
     SetName("TimeWin");
@@ -31,9 +32,11 @@ CPointProjWin::CPointProjWin() : CGfxWin(NULL)
     Show(true);
 }
 
-// FUNCTION: 0x47d3a0 ??_GCPointProjWin@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x47d3a0
+// ??_GCPointProjWin@@UAEPAXI@Z
 
-// FUNCTION: 0x47d3c0 ??1CPointProjWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x47d3c0
+// ??1CPointProjWin@@UAE@XZ
 CPointProjWin::~CPointProjWin()
 {
     if (m_pcTextMgr)
@@ -45,7 +48,8 @@ CPointProjWin::~CPointProjWin()
     }
 }
 
-// FUNCTION: 0x47d4b0 ?SetTextMgr@CPointProjWin@@QAEXPAVCDxTextMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x47d4b0
+// ?SetTextMgr@CPointProjWin@@QAEXPAVCDxTextMgr@@@Z
 void CPointProjWin::SetTextMgr(CDxTextMgr* pcTextMgr)
 {
     m_pcTextMgr = pcTextMgr;
@@ -59,13 +63,15 @@ void CPointProjWin::SetTextMgr(CDxTextMgr* pcTextMgr)
     }
 }
 
-// FUNCTION: 0x47d530 ?Read@CPointProjWin@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x47d530
+// ?Read@CPointProjWin@@UAE_NPAVCDataStream@@_N@Z
 bool CPointProjWin::Read(CDataStream* pcStream, bool bSize)
 {
     return CGfxWin::Read(pcStream, false);
 }
 
-// FUNCTION: 0x47d540 ?Update@CPointProjWin@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x47d540
+// ?Update@CPointProjWin@@QAEXK@Z
 void CPointProjWin::Update(DWORD dwNow)
 {
     if (!m_pcTextMgr)

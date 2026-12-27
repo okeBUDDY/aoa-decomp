@@ -31,6 +31,8 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 | `tools/check.py` | Compiles annotated files and checks every annotated function against the exe |
 | `tools/checkall.sh` | Clean full check, one check.py per source file in parallel (about 20 s); writes `build/check_full.log` and prints progress |
 | `tools/check_refs.py` | Checks that calls and globals in matched functions go to the right addresses, which check.py masks (run after checkall.sh; `-a` includes data) |
+| `tools/reccmp_build.py` | Builds the exe with debug information and runs reccmp on it (see reccmp below) |
+| `tools/marks.py` | The form of the function marks in `src/`, and the reader that all tools use |
 | `tools/progress.py` | Reads a full check log (`tools/check.py \| tee build/check_full.log`) and prints matched functions and bytes against all game code (0x401000-0x56dcc0) |
 | `tools/objdiff.py` | Diffs one obj symbol against an exe address (`-b` shows bytes) |
 | `tools/disasm.py` | Disassembles the exe at an address |
@@ -44,14 +46,32 @@ export PATH=$HOME/vc6/vc6sp4/bin:$PATH
 | `docs/versions/2.8.0/source_files.txt` | Map from source file to address |
 | `docs/versions/2.8.0/library_functions.txt` | CRT, MFC and comsupp functions found by signature |
 
+## reccmp
+
+[reccmp](https://github.com/isledecomp/reccmp) compares our whole linked exe with the original. Install it with `tools/setup.sh`, or by hand with `python3 -m venv ../ext/reccmp-venv && ../ext/reccmp-venv/bin/pip install reccmp==0.1.12` (`RECCMP=` names another folder with its programs).
+
+```bash
+tools/checkall.sh                                   # first: gives the symbols of the unnamed marks
+tools/reccmp_build.py                               # /Z7 build with a PDB, the totals, and build/reccmp/different.txt
+tools/reccmp_build.py --verbose 0x4bd190            # the diff of one function
+tools/reccmp_build.py --html report.html           # goes to build/reccmp
+cd build/reccmp && reccmp-vtable --target AOA_2_8_0       # also reccmp-datacmp, reccmp-stackcmp, reccmp-roadmap, reccmp-decomplint
+```
+
+- The marks in `src/` have reccmp's form with the target `AOA_2_8_0`; all variants are at the top of `tools/marks.py`. `FUNCTION` without a name stands right above the function's text. In files with more than one `#line` row reccmp can't find a function by its line, so the symbol follows on the next line there.
+- The debug build is a second one in `build/reccmp`. `/Z7` changes no function's code (all compared), but the order of the functions in 11 files, so `tools/exediff.py` goes on with `build/link`.
+- `build/reccmp/marks.csv` is written by the script. It holds the addresses of library functions, vtables and global data, taken from the operands of the matched functions, and the names of folded functions. An address with two objects is listed in `build/reccmp/two_objects.txt`.
+- reccmp names the target of each operand and sees what the linker chose, so it finds more than `check.py`, which masks operands and looks at the objects. `check.py` stays the quick check for one file. A function counts as matched if `check.py` says so; what only reccmp calls different is a question of the link: another folded copy, another place, or a wrong name.
+- 63 initialisers of global objects (`SYNTHETIC` with `$E`) count as missing in reccmp, because their names are not unique. `check.py` compares them.
+
 ## Workflow
 
 1. Annotate each function with the address it should match:
    ```cpp
-   // FUNCTION: 0x4b92c0
+   // FUNCTION: AOA_2_8_0 0x4b92c0
    unsigned int CKeyInfo::IsHatMapped(long lIndex) { ... }
    ```
-   Template instantiations and other compiler-generated functions can carry their symbol after the address (`// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@_N@@QAEIIPB_N@Z`). Without one, the checker picks the obj function that fits the address best.
+   Template instantiations and other compiler-generated functions carry their symbol on the next line (`// TEMPLATE: AOA_2_8_0 0x4b9c10`, then `// ?Add@?$CVarArray@_N@@QAEIIPB_N@Z`; all forms are in `tools/marks.py`). Without one, the checker picks the obj function that fits the address best.
 2. Run `tools/check.py [files]`. Add `-v` to print a diff for every non-matching function. The summary line gives the match count and the number of functions in files that failed to compile, and lists those files. The exit code is 2 if any file failed to compile, 1 if anything doesn't match, and 0 if everything matches.
 3. Relocated operands (calls, globals, strings) are masked, so only code shape is compared for now. Checking relocation targets will come once symbols are mapped.
 4. For register-allocation and scheduling near-misses, run decomp-permuter (next section).

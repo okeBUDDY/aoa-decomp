@@ -19,6 +19,11 @@ public:
     virtual void OnChatLine(SChatLine* psLine, const char* pcText) = 0;
 };
 
+// VTABLE: AOA_2_8_0 0x594640 IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x59465c IGroupCommNotify
+// VTABLE: AOA_2_8_0 0x594664 IGfxTxtNotify
+// VTABLE: AOA_2_8_0 0x594668 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x594678 CGfxWinBase
 class CGfxChatWin : public CGfxWinBase, public IGfxBtnDrawNotify, public IGfxTxtNotify,
                     public IGroupCommNotify, public IGfxTableNotify     // 0xb08 bytes
 {

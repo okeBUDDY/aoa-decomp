@@ -9,13 +9,17 @@
 #include "Random.hpp"
 
 extern CTimer* g_pcTime;            // 0x5e350c
-DWORD g_dwGunsFiring;                   // 0x5e4284 which guns are firing, one bit per gun or gun group
+// GLOBAL: AOA_2_8_0 0x5e4284
+DWORD g_dwGunsFiring;                   // which guns are firing, one bit per gun or gun group
 DWORD g_adwUnused5[2];                  // 0x5e4288 nothing in the exe refers to it (placeholder name)
 
-// FUNCTION: 0x4dbbf0 ??_GCGunShipSystem@@UAEPAXI@Z
-// FUNCTION: 0x4dd710 ??_ECGunShipSystem@@WEA@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4dbbf0
+// ??_GCGunShipSystem@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4dd710
+// ??_ECGunShipSystem@@WEA@AEPAXI@Z
 
-// FUNCTION: 0x4dba30 ??0CGunShipSystem@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4dba30
+// ??0CGunShipSystem@@QAE@XZ
 CGunShipSystem::CGunShipSystem()
 {
     Reset();
@@ -33,20 +37,23 @@ CGunShipSystem::CGunShipSystem()
     m_v150.Set(1800.0f, 1800.0f, 1800.0f);
 }
 
-// FUNCTION: 0x4dbbc0
+// FUNCTION: AOA_2_8_0 0x4dbbc0
+// ?IsGunSystem@CGunShipSystem@@UAE_NXZ
 bool CGunShipSystem::IsGunSystem()
 {
     return true;
 }
 
-// FUNCTION: 0x4dbbd0
+// FUNCTION: AOA_2_8_0 0x4dbbd0
+// ?SetEnabled@CGunShipSystem@@UAEX_N@Z
 void CGunShipSystem::SetEnabled(bool bEnabled)
 {
     if (m_iGrade != 0)
         m_bEnabled = bEnabled;
 }
 
-// FUNCTION: 0x4dbc10
+// FUNCTION: AOA_2_8_0 0x4dbc10
+// ?GetGradeValue@CGunShipSystem@@QAEHXZ
 // A value that grows with the gun's grade, 250 to 850 (placeholder name).
 int CGunShipSystem::GetGradeValue()
 {
@@ -66,7 +73,8 @@ int CGunShipSystem::GetGradeValue()
     return 1;
 }
 
-// FUNCTION: 0x4dbc90 ?Reset@CGunShipSystem@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dbc90
+// ?Reset@CGunShipSystem@@UAEXXZ
 void CGunShipSystem::Reset()
 {
     CShipSystem::Reset();
@@ -85,7 +93,8 @@ void CGunShipSystem::Reset()
 
 #include "SoundNames.hpp"
 
-// FUNCTION: 0x4dbd50 ?SetGrade@CGunShipSystem@@QAEXD@Z
+// FUNCTION: AOA_2_8_0 0x4dbd50
+// ?SetGrade@CGunShipSystem@@QAEXD@Z
 void CGunShipSystem::SetGrade(char cGrade)
 {
     int iGrade = cGrade;
@@ -148,13 +157,15 @@ void CGunShipSystem::SetGrade(char cGrade)
     m_v150.Set(1800.0f, 1800.0f, 1800.0f);
 }
 
-// FUNCTION: 0x4dc0b0
+// FUNCTION: AOA_2_8_0 0x4dc0b0
+// ?SetRate@CGunShipSystem@@QAEXM@Z
 void CGunShipSystem::SetRate(float fRate)
 {
     m_fRate = fRate;
 }
 
-// FUNCTION: 0x4dc0c0
+// FUNCTION: AOA_2_8_0 0x4dc0c0
+// ?Drain@CGunShipSystem@@UAEXMPAM0@Z
 void CGunShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
 {
     float fCool = fTime * 1000.0f;
@@ -186,7 +197,8 @@ void CGunShipSystem::Drain(float fTime, float* pfUsed, float* pfOut)
         m_f8c = *pfUsed;
 }
 
-// FUNCTION: 0x4dc1e0
+// FUNCTION: AOA_2_8_0 0x4dc1e0
+// ?Tick@CGunShipSystem@@UAEXM@Z
 void CGunShipSystem::Tick(float fTime)
 {
     if (m_iF4 != 0)
@@ -215,7 +227,8 @@ void CGunShipSystem::Tick(float fTime)
     }
 }
 
-// FUNCTION: 0x4dc2c0
+// FUNCTION: AOA_2_8_0 0x4dc2c0
+// ?OnShot@CGunShipSystem@@QAEXXZ
 void CGunShipSystem::OnShot()
 {
     if (m_fRate == 0.0f)
@@ -227,7 +240,8 @@ void CGunShipSystem::OnShot()
     m_sHeat += m_sHeatPerShot;
 }
 
-// FUNCTION: 0x4dc330
+// FUNCTION: AOA_2_8_0 0x4dc330
+// ?IsReady@CGunShipSystem@@QAE_NXZ
 // Enabled, and either charged or past its reload (within 500 ticks).
 bool CGunShipSystem::IsReady()
 {
@@ -242,13 +256,15 @@ bool CGunShipSystem::IsReady()
     return true;
 }
 
-// FUNCTION: 0x4dc370
+// FUNCTION: AOA_2_8_0 0x4dc370
+// ?GetFlagD4@CGunShipSystem@@QAE_NXZ
 bool CGunShipSystem::GetFlagD4()
 {
     return m_bD4;
 }
 
-// FUNCTION: 0x4dc380
+// FUNCTION: AOA_2_8_0 0x4dc380
+// ?SetFlagD4@CGunShipSystem@@QAEX_N@Z
 void CGunShipSystem::SetFlagD4(bool b)
 {
     if (b)
@@ -256,7 +272,8 @@ void CGunShipSystem::SetFlagD4(bool b)
     m_bD4 = b;
 }
 
-// FUNCTION: 0x4dc3a0
+// FUNCTION: AOA_2_8_0 0x4dc3a0
+// ?SetGunState@CGunShipSystem@@QAEXH_N@Z
 void CGunShipSystem::SetGunState(int iGun, bool bOn)
 {
     if (iGun >= 0)
@@ -271,7 +288,8 @@ void CGunShipSystem::SetGunState(int iGun, bool bOn)
 }
 
 #line 592
-// FUNCTION: 0x4dc410
+// FUNCTION: AOA_2_8_0 0x4dc410
+// ?AddGun@CGunShipSystem@@QAEXH@Z
 void CGunShipSystem::AddGun(int lGroup)
 {
 #line 328
@@ -282,7 +300,8 @@ void CGunShipSystem::AddGun(int lGroup)
 }
 
 #line 334
-// FUNCTION: 0x4dc4b0
+// FUNCTION: AOA_2_8_0 0x4dc4b0
+// ?RemoveGun@CGunShipSystem@@QAEXH@Z
 void CGunShipSystem::RemoveGun(int lGroup)
 {
 #line 338
@@ -292,7 +311,8 @@ void CGunShipSystem::RemoveGun(int lGroup)
         SetGunState(lGroup, false);
 }
 
-// FUNCTION: 0x4dc550
+// FUNCTION: AOA_2_8_0 0x4dc550
+// ?SaveConfig@CGunShipSystem@@QAEXPAVCDataStream@@@Z
 void CGunShipSystem::SaveConfig(CDataStream* pcStream)
 {
     pcStream->Write((uint32)GUNCONFIGID);
@@ -301,7 +321,8 @@ void CGunShipSystem::SaveConfig(CDataStream* pcStream)
 }
 
 #line 415
-// FUNCTION: 0x4dc6c0
+// FUNCTION: AOA_2_8_0 0x4dc6c0
+// ?LoadConfig@CGunShipSystem@@QAE_NPAVCDataStream@@@Z
 bool CGunShipSystem::LoadConfig(CDataStream* pcStream)
 {
     uint32 uId;
@@ -319,7 +340,8 @@ bool CGunShipSystem::LoadConfig(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x4dc890 ?Write@CGunShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4dc890
+// ?Write@CGunShipSystem@@UAEXPAVCDataStream@@@Z
 void CGunShipSystem::Write(CDataStream* pcStream)
 {
     CShipSystem::Write(pcStream);
@@ -334,7 +356,8 @@ void CGunShipSystem::Write(CDataStream* pcStream)
     pcStream->EndBlock(uMark);
 }
 
-// FUNCTION: 0x4dcbd0 ?Read@CGunShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4dcbd0
+// ?Read@CGunShipSystem@@UAEXPAVCDataStream@@@Z
 void CGunShipSystem::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);
@@ -383,7 +406,8 @@ void CGunShipSystem::Read(CDataStream* pcStream)
 }
 
 #line 154
-// FUNCTION: 0x4dcf80
+// FUNCTION: AOA_2_8_0 0x4dcf80
+// ?CopyFrom@CGunShipSystem@@UAEXPAVCShipSystem@@_N@Z
 void CGunShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 {
     CShipSystem::CopyFrom(pcSrc, bAll);
@@ -402,9 +426,11 @@ void CGunShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 }
 
 // Out-of-line copies of inline code that the linker kept from this obj:
-// FUNCTION: 0x4dcf50 ?Free@CStr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dcf50
+// ?Free@CStr@@QAEXXZ
 
-// FUNCTION: 0x4dd070 ?LoadGuns@CGunShipSystem@@QAEXPBUSGunSystemRec@@@Z
+// FUNCTION: AOA_2_8_0 0x4dd070
+// ?LoadGuns@CGunShipSystem@@QAEXPBUSGunSystemRec@@@Z
 void CGunShipSystem::LoadGuns(const SGunSystemRec* pcRec)
 {
     m_iF4 = -1;
@@ -425,7 +451,8 @@ void CGunShipSystem::LoadGuns(const SGunSystemRec* pcRec)
 
 extern CRandom* g_pcRandom;          // 0x5e34ec
 
-// FUNCTION: 0x4dd100 ?RandomizeReload@CGunShipSystem@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dd100
+// ?RandomizeReload@CGunShipSystem@@QAEXXZ
 // Ready again after ten reloads less up to 200 ticks at random.
 void CGunShipSystem::RandomizeReload()
 {
@@ -434,14 +461,16 @@ void CGunShipSystem::RandomizeReload()
     m_dwLastShot = dwNow - (int)(-1000.0f / m_fRate * 10.0f) + (int)(fRan * 201.0f);
 }
 
-// FUNCTION: 0x4dd1b0 ?SetDefinition@CGunShipSystem@@UAEXPBUSShipSystemDef@@@Z
+// FUNCTION: AOA_2_8_0 0x4dd1b0
+// ?SetDefinition@CGunShipSystem@@UAEXPBUSShipSystemDef@@@Z
 void CGunShipSystem::SetDefinition(const SShipSystemDef* pcDef)
 {
     CShipSystem::SetDefinition(pcDef);
     LoadGuns(&pcDef->m_sGuns);
 }
 
-// FUNCTION: 0x4dd250 ?GetDefinition@CGunShipSystem@@UAEXPAUSShipSystemDef@@@Z
+// FUNCTION: AOA_2_8_0 0x4dd250
+// ?GetDefinition@CGunShipSystem@@UAEXPAUSShipSystemDef@@@Z
 void CGunShipSystem::GetDefinition(SShipSystemDef* pcDef)
 {
     CShipSystem::GetDefinition(pcDef);
@@ -459,7 +488,8 @@ void CGunShipSystem::GetDefinition(SShipSystemDef* pcDef)
     sGuns.us122 = m_us122;
 }
 
-// FUNCTION: 0x4dd2f0 ?IsReloaded@CGunShipSystem@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4dd2f0
+// ?IsReloaded@CGunShipSystem@@QAE_NXZ
 // Enabled and past its reload; a last shot more than ten reloads ahead (a
 // clock change) is pulled back to one reload from now.
 bool CGunShipSystem::IsReloaded()
@@ -476,7 +506,8 @@ bool CGunShipSystem::IsReloaded()
     return false;
 }
 
-// FUNCTION: 0x4dd370 ?CheckCharged@CGunShipSystem@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4dd370
+// ?CheckCharged@CGunShipSystem@@QAE_NXZ
 bool CGunShipSystem::CheckCharged()
 {
     if (m_dwLastShot == (DWORD)-1)
@@ -507,7 +538,8 @@ bool CGunShipSystem::CheckCharged()
     return true;
 }
 
-// FUNCTION: 0x4dd440 ?ResetReload@CGunShipSystem@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dd440
+// ?ResetReload@CGunShipSystem@@QAEXXZ
 void CGunShipSystem::ResetReload()
 {
     if (m_fRate == 0.0f)
@@ -515,7 +547,8 @@ void CGunShipSystem::ResetReload()
     m_dwLastShot = g_pcTime->m_dwNow - (int)(-1000.0f / m_fRate);
 }
 
-// FUNCTION: 0x4dd490 ?Cool@CGunShipSystem@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4dd490
+// ?Cool@CGunShipSystem@@QAEXM@Z
 // The cooling half of Drain on its own (fCool in ms).
 void CGunShipSystem::Cool(float fCool)
 {
@@ -537,7 +570,8 @@ void CGunShipSystem::Cool(float fCool)
     }
 }
 
-// FUNCTION: 0x4dd540 ?AddGradeName@CGunShipSystem@@QAEXAAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4dd540
+// ?AddGradeName@CGunShipSystem@@QAEXAAVCStr@@@Z
 void CGunShipSystem::AddGradeName(CStr& rcName)
 {
     switch (m_iGrade)

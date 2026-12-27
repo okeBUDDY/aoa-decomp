@@ -13,9 +13,12 @@ extern HINSTANCE g_hInstance;
 // The name of a DirectInput result.
 const char* GetDIErrorName(HRESULT hr);      // 0x5650d0
 
-// FUNCTION: 0x5653c0
-// FUNCTION: 0x5653e0
-CJoystick g_cJoystick;          // 0x607c50
+// SYNTHETIC: AOA_2_8_0 0x5653c0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x5653e0
+// $E
+// GLOBAL: AOA_2_8_0 0x607c50
+CJoystick g_cJoystick;
 
 // What Init hands EnumJoysticks.
 struct SJoyEnum
@@ -26,7 +29,8 @@ struct SJoyEnum
 };
 
 // Open one enumerated device and add it to the list.
-// FUNCTION: 0x5653f0 ?EnumJoysticks@@YGHPBUDIDEVICEINSTANCEA@@PAX@Z
+// FUNCTION: AOA_2_8_0 0x5653f0
+// ?EnumJoysticks@@YGHPBUDIDEVICEINSTANCEA@@PAX@Z
 BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance, void* pvContext)
 {
     CStr cName(psInstance->tszProductName);
@@ -75,7 +79,8 @@ BOOL CALLBACK EnumJoysticks(const DIDEVICEINSTANCE* psInstance, void* pvContext)
     return DIENUM_CONTINUE;
 }
 
-// FUNCTION: 0x565690 ??0CJoystick@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x565690
+// ??0CJoystick@@QAE@XZ
 CJoystick::CJoystick()
 {
     m_iRangeX = 1;
@@ -104,7 +109,8 @@ CJoystick::CJoystick()
     m_sRaw.rgdwPOV[3] = 0xffffffff;
 }
 
-// FUNCTION: 0x565740 ??1CJoystick@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x565740
+// ??1CJoystick@@QAE@XZ
 CJoystick::~CJoystick()
 {
     m_pcDevice = NULL;
@@ -112,7 +118,8 @@ CJoystick::~CJoystick()
     m_dwOptions = 0;
 }
 
-// FUNCTION: 0x565830 ?Enable@CJoystick@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x565830
+// ?Enable@CJoystick@@QAEXXZ
 void CJoystick::Enable()
 {
     m_bEnabled = true;
@@ -152,7 +159,8 @@ inline void CJoystick::SelectDevice()
     }
 }
 
-// FUNCTION: 0x565850 ?Init@CJoystick@@QAE_NHH@Z
+// FUNCTION: AOA_2_8_0 0x565850
+// ?Init@CJoystick@@QAE_NHH@Z
 bool CJoystick::Init(int iRange, int iDeadZone)
 {
     m_pcDevice = NULL;
@@ -190,7 +198,8 @@ bool CJoystick::Init(int iRange, int iDeadZone)
     return false;
 }
 
-// FUNCTION: 0x565ac0 ?Free@CJoystick@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x565ac0
+// ?Free@CJoystick@@QAEXXZ
 void CJoystick::Free()
 {
     Unacquire();
@@ -199,7 +208,8 @@ void CJoystick::Free()
     m_dwOptions = 0;
 }
 
-// FUNCTION: 0x565b90 ?SetRange@CJoystick@@QAE_NHHHH@Z
+// FUNCTION: AOA_2_8_0 0x565b90
+// ?SetRange@CJoystick@@QAE_NHHHH@Z
 bool CJoystick::SetRange(int iX, int iY, int iZ, int iThrottle)
 {
     IDirectInputDevice7* piDevice = GetDevice();
@@ -286,7 +296,8 @@ bool CJoystick::SetRange(int iX, int iY, int iZ, int iThrottle)
     return true;
 }
 
-// FUNCTION: 0x565df0 ?SetDeadZone@CJoystick@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x565df0
+// ?SetDeadZone@CJoystick@@QAE_NH@Z
 bool CJoystick::SetDeadZone(int iPercent)
 {
     IDirectInputDevice7* piDevice = GetDevice();
@@ -324,7 +335,8 @@ bool CJoystick::SetDeadZone(int iPercent)
     return true;
 }
 
-// FUNCTION: 0x565f20 ?Poll@CJoystick@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x565f20
+// ?Poll@CJoystick@@QAE_NXZ
 bool CJoystick::Poll()
 {
     if (!m_pcDevice)
@@ -420,5 +432,9 @@ bool CJoystick::Poll()
     return true;
 }
 
-// FUNCTION: 0x566260 ??0?$CLinkIDNode@USJoyDevice@@I@@QAE@PAV?$CLinkIDList@USJoyDevice@@I@@@Z
-// FUNCTION: 0x566360 ??_G?$CLinkIDNode@USJoyDevice@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x566260
+// ??0?$CLinkIDNode@USJoyDevice@@I@@QAE@PAV?$CLinkIDList@USJoyDevice@@I@@@Z
+// SYNTHETIC: AOA_2_8_0 0x566360
+// ??_G?$CLinkIDNode@USJoyDevice@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f8c8
+// class CLinkIDNode<SJoyDevice, unsigned int>

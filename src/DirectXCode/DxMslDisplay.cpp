@@ -47,7 +47,8 @@ static inline void DeselectSlot(CMountSlot* pcAttachment)
     pcAttachment->SetChanged();
 }
 
-// FUNCTION: 0x539340 ?OnPress@CMslSlotNotify@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x539340
+// ?OnPress@CMslSlotNotify@@UAEXPAVCWinBtn@@_N1@Z
 void CMslSlotNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     CMountSlot* pcAttachment = (CMountSlot*)pcBtn->GetTag();
@@ -62,7 +63,8 @@ void CMslSlotNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x539410 ?OnPress@CMslMountNotify@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x539410
+// ?OnPress@CMslMountNotify@@UAEXPAVCWinBtn@@_N1@Z
 void CMslMountNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     CMountShipSystem* pcMount = (CMountShipSystem*)pcBtn->GetTag();
@@ -73,7 +75,8 @@ void CMslMountNotify::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
         m_pcSystems->ReloadMissiles();
 }
 
-// FUNCTION: 0x539460 ??0CDxMslDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x539460
+// ??0CDxMslDisplay@@QAE@XZ
 CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL)
 {
     SetName("Missile Display");
@@ -99,7 +102,8 @@ CDxMslDisplay::CDxMslDisplay() : CGfxWin(NULL)
     Attach(this);
 }
 
-// FUNCTION: 0x5396f0 ??_GCDxMslDisplay@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x5396f0
+// ??_GCDxMslDisplay@@UAEPAXI@Z
 
 // (placeholder)
 static inline void RemoveTexture(SDxTexFrame* pcTexture)
@@ -111,7 +115,8 @@ static inline void RemoveTexture(SDxTexFrame* pcTexture)
     }
 }
 
-// FUNCTION: 0x539710 ??1CDxMslDisplay@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x539710
+// ??1CDxMslDisplay@@UAE@XZ
 CDxMslDisplay::~CDxMslDisplay()
 {
     m_cMounts.RemoveAll();
@@ -128,7 +133,8 @@ CDxMslDisplay::~CDxMslDisplay()
     }
 }
 
-// FUNCTION: 0x539a00 ?Setup@CDxMslDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x539a00
+// ?Setup@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Setup()
 {
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
@@ -157,7 +163,8 @@ void CDxMslDisplay::Setup()
     pcSrcSurface->Blit(m_pcTexture->m_pcSurface, &CPoint(psBlock->rcArea.left, psBlock->rcArea.top), &rcSrc);
 }
 
-// FUNCTION: 0x539c20 ?SetSystems@CDxMslDisplay@@QAEXPAVCObjectSystems@@@Z
+// FUNCTION: AOA_2_8_0 0x539c20
+// ?SetSystems@CDxMslDisplay@@QAEXPAVCObjectSystems@@@Z
 void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
 {
 #line 178
@@ -270,7 +277,8 @@ void CDxMslDisplay::SetSystems(CObjectSystems* pcSystems)
     Place();
 }
 
-// FUNCTION: 0x53a340 ?Place@CDxMslDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53a340
+// ?Place@CDxMslDisplay@@QAEXXZ
 void CDxMslDisplay::Place()
 {
     if (!m_pcSystems || !m_iLineBlocks)
@@ -341,7 +349,8 @@ void CDxMslDisplay::Place()
     m_cBlock.SetRect(m_iLineBlocks + i - 1, &rcLine);
 }
 
-// FUNCTION: 0x53a640 ?ToggleMount@CDxMslDisplay@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x53a640
+// ?ToggleMount@CDxMslDisplay@@QAEXI@Z
 void CDxMslDisplay::ToggleMount(unsigned int uMount)
 {
     SMount* psMount = m_cMounts.GetItemAt(uMount);
@@ -380,14 +389,16 @@ void CDxMslDisplay::ToggleMount(unsigned int uMount)
     }
 }
 
-// FUNCTION: 0x53a7e0 ?OnWinSized@CDxMslDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x53a7e0
+// ?OnWinSized@CDxMslDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxMslDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         Place();
 }
 
-// FUNCTION: 0x53a800 ?OnWinScreenMoved@CDxMslDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x53a800
+// ?OnWinScreenMoved@CDxMslDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxMslDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
@@ -398,7 +409,13 @@ void CDxMslDisplay::OnWinShown(SWinRef* pcRef, bool bOn)
 {
 }
 
-// FUNCTION: 0x53a820 ?Update@CDxMslDisplay@@UAEXXZ
+// Folded with 0x53b940.
+void CDxMslDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
+{
+}
+
+// FUNCTION: AOA_2_8_0 0x53a820
+// ?Update@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Update()
 {
     CGfxWin::Update();
@@ -444,7 +461,8 @@ void CDxMslDisplay::Update()
     }
 }
 
-// FUNCTION: 0x53aa20 ?Draw@CDxMslDisplay@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x53aa20
+// ?Draw@CDxMslDisplay@@UAEXXZ
 void CDxMslDisplay::Draw()
 {
     IDirect3DDevice7* piDevice = g_pcGfx->m_c3DSurface.m_pDevice;
@@ -459,11 +477,25 @@ void CDxMslDisplay::Draw()
     m_cBlock.Draw(piDevice);
 }
 
-// FUNCTION: 0x53aaa0 ?AddNode@?$CLinkIDList@VCDxWinBtn@@I@@QAEPAV?$CLinkIDNode@VCDxWinBtn@@I@@XZ
-// FUNCTION: 0x53ac00 ??_G?$CLinkIDNode@VCDxWinBtn@@I@@UAEPAXI@Z
-// FUNCTION: 0x53ad30 ?AddNode@?$CLinkIDList@VCDxWinText@@I@@QAEPAV?$CLinkIDNode@VCDxWinText@@I@@XZ
-// FUNCTION: 0x53ae90 ??_G?$CLinkIDNode@VCDxWinText@@I@@UAEPAXI@Z
-// FUNCTION: 0x53afc0 ?AddNode@?$CLinkIDList@USMount@CDxMslDisplay@@I@@QAEPAV?$CLinkIDNode@USMount@CDxMslDisplay@@I@@XZ
-// FUNCTION: 0x53b130 ??_G?$CLinkIDNode@USMount@CDxMslDisplay@@I@@UAEPAXI@Z
-// FUNCTION: 0x53b260 ??1SMount@CDxMslDisplay@@QAE@XZ
-// FUNCTION: 0x53b490 ??0?$CLinkIDNode@VCDxWinText@@I@@QAE@PAV?$CLinkIDList@VCDxWinText@@I@@@Z
+// TEMPLATE: AOA_2_8_0 0x53aaa0
+// ?AddNode@?$CLinkIDList@VCDxWinBtn@@I@@QAEPAV?$CLinkIDNode@VCDxWinBtn@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x53ac00
+// ??_G?$CLinkIDNode@VCDxWinBtn@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f4cc
+// class CLinkIDNode<CDxWinBtn, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x53ad30
+// ?AddNode@?$CLinkIDList@VCDxWinText@@I@@QAEPAV?$CLinkIDNode@VCDxWinText@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x53ae90
+// ??_G?$CLinkIDNode@VCDxWinText@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f4d4
+// class CLinkIDNode<CDxWinText, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x53afc0
+// ?AddNode@?$CLinkIDList@USMount@CDxMslDisplay@@I@@QAEPAV?$CLinkIDNode@USMount@CDxMslDisplay@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x53b130
+// ??_G?$CLinkIDNode@USMount@CDxMslDisplay@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f4dc
+// class CLinkIDNode<CDxMslDisplay::SMount, unsigned int>
+// FUNCTION: AOA_2_8_0 0x53b260
+// ??1SMount@CDxMslDisplay@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x53b490
+// ??0?$CLinkIDNode@VCDxWinText@@I@@QAE@PAV?$CLinkIDList@VCDxWinText@@I@@@Z

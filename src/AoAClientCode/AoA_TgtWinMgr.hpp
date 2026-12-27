@@ -15,6 +15,7 @@ class CGameSelf;
 class CGameShip;
 class CGfxTgtBracket;
 
+// VTABLE: AOA_2_8_0 0x594488
 class CTgtWinMgr : public CGfxWinMgr
 {
 public:

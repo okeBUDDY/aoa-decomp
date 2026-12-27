@@ -18,14 +18,21 @@ const uint32 DISPINFODATA_VER = 0x10001;
 const uint32 DISPMGRDATA_ID   = 0xd1298680;
 const uint32 DISPMGRDATA_VER  = 0x10001;
 
-// FUNCTION: 0x49b140
-// FUNCTION: 0x49b160
-int g_iVersionMajor = 2;        // 0x5d16dc
-int g_iVersionMinor = 8;        // 0x5d16e0
-int g_iVersionBuild;        // 0x5e3b40
-CDispMgr g_cDispMgr;            // 0x5e3b48
+// SYNTHETIC: AOA_2_8_0 0x49b140
+// $E
+// SYNTHETIC: AOA_2_8_0 0x49b160
+// $E
+// GLOBAL: AOA_2_8_0 0x5d16dc
+int g_iVersionMajor = 2;
+// GLOBAL: AOA_2_8_0 0x5d16e0
+int g_iVersionMinor = 8;
+// GLOBAL: AOA_2_8_0 0x5e3b40
+int g_iVersionBuild;
+// GLOBAL: AOA_2_8_0 0x5e3b48
+CDispMgr g_cDispMgr;
 
-// FUNCTION: 0x49b170 ??1CDispMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49b170
+// ??1CDispMgr@@QAE@XZ
 
 void SDispInfo::Write(CDataStream& rcStream)
 {
@@ -47,7 +54,8 @@ void SDispInfo::Read(CDataStream& rcStream)
     m_bShown = uShown != 0;
 }
 
-// FUNCTION: 0x49b1b0 ??0CDispMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49b1b0
+// ??0CDispMgr@@QAE@XZ
 CDispMgr::CDispMgr()
 {
     m_cInfos.SetGrowBy(1);
@@ -80,7 +88,8 @@ CDispMgr::CDispMgr()
     SetName(DISP_NONE, 'X', "None");
 }
 
-// FUNCTION: 0x49b5e0 ?Write@CDispMgr@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x49b5e0
+// ?Write@CDispMgr@@QAEXAAVCDataStream@@@Z
 void CDispMgr::Write(CDataStream& rcStream)
 {
     rcStream.Write(DISPMGRDATA_ID);
@@ -90,7 +99,8 @@ void CDispMgr::Write(CDataStream& rcStream)
         m_cInfos[i].Write(rcStream);
 }
 
-// FUNCTION: 0x49b8f0 ?Read@CDispMgr@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x49b8f0
+// ?Read@CDispMgr@@QAEXAAVCDataStream@@@Z
 void CDispMgr::Read(CDataStream& rcStream)
 {
     uint32 uID;
@@ -107,7 +117,8 @@ void CDispMgr::Read(CDataStream& rcStream)
         m_cInfos[i].Read(rcStream);
 }
 
-// FUNCTION: 0x49bcc0 ?SetName@CDispMgr@@QAEXHDPBD@Z
+// FUNCTION: AOA_2_8_0 0x49bcc0
+// ?SetName@CDispMgr@@QAEXHDPBD@Z
 void CDispMgr::SetName(int iDisp, char cKey, const char* pcName)
 {
     if (cKey >= 'a' && cKey <= 'z')
@@ -116,7 +127,8 @@ void CDispMgr::SetName(int iDisp, char cKey, const char* pcName)
     m_cInfos[iDisp].m_cName = pcName;
 }
 
-// FUNCTION: 0x49bd00 ?Find@CDispMgr@@QAEID@Z
+// FUNCTION: AOA_2_8_0 0x49bd00
+// ?Find@CDispMgr@@QAEID@Z
 unsigned int CDispMgr::Find(char cKey)
 {
     if (cKey >= 'a' && cKey <= 'z')
@@ -129,7 +141,8 @@ unsigned int CDispMgr::Find(char cKey)
 
 // The lines of kinds 1 and 4 are placed by their end and their length: with plain iX - 1 and iX - 2 VC6 keeps those values for
 // the pixels, where the exe works them out again.
-// FUNCTION: 0x49bd40 ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
+// FUNCTION: AOA_2_8_0 0x49bd40
+// ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
 void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int iX, int iY)
 {
     DWORD dwColor = m_cInfos[iDisposition].m_asColors[0].m_dwPacked;
@@ -219,7 +232,8 @@ void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int 
     }
 }
 
-// FUNCTION: 0x49c1e0 ?PackColors@CDispMgr@@QAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x49c1e0
+// ?PackColors@CDispMgr@@QAEXPAVCDxSurface@@@Z
 void CDispMgr::PackColors(CDxSurface* pcSurface)
 {
     for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
@@ -230,11 +244,15 @@ void CDispMgr::PackColors(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x49c350 ?Remove@?$CVarArray@USDispInfo@@@@QAEXJJ@Z
-// FUNCTION: 0x49c4d0 ?Add@?$CVarArray@USDispInfo@@@@QAEIIPBUSDispInfo@@@Z
-// FUNCTION: 0x49c760 ??1SDispInfo@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x49c350
+// ?Remove@?$CVarArray@USDispInfo@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x49c4d0
+// ?Add@?$CVarArray@USDispInfo@@@@QAEIIPBUSDispInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x49c760
+// ??1SDispInfo@@QAE@XZ
 
-// FUNCTION: 0x49c790 ?Scale@SGfxColor@@QAEAAU1@M@Z
+// FUNCTION: AOA_2_8_0 0x49c790
+// ?Scale@SGfxColor@@QAEAAU1@M@Z
 SGfxColor& SGfxColor::Scale(float fScale)
 {
     float fUsed = fScale > 1.0f ? 1.0f : fScale;
@@ -245,4 +263,5 @@ SGfxColor& SGfxColor::Scale(float fScale)
     return *this;
 }
 
-// FUNCTION: 0x49c830 ??0SDispInfo@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x49c830
+// ??0SDispInfo@@QAE@XZ

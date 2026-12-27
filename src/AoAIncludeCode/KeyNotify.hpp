@@ -4,6 +4,7 @@
 class CKeyInfo;
 
 // What a key action calls when one of its keys goes down or up.
+// VTABLE: AOA_2_8_0 0x595524
 class IKeyNotify
 {
 public:

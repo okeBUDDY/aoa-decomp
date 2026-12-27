@@ -5,7 +5,7 @@
 #include "LogFile.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x4c9940
+// FUNCTION: AOA_2_8_0 0x4c9940
 CTeam::CTeam()
 {
     strcpy(m_szName, "--");
@@ -17,7 +17,7 @@ CTeam::CTeam()
     m_bUnk24 = false;
 }
 
-// FUNCTION: 0x4c9980
+// FUNCTION: AOA_2_8_0 0x4c9980
 CTeam::~CTeam()
 {
     while (m_pcMembers)
@@ -28,21 +28,21 @@ CTeam::~CTeam()
     }
 }
 
-// FUNCTION: 0x4c99b0
+// FUNCTION: AOA_2_8_0 0x4c99b0
 CTeamList::CTeamList()
 {
     m_pcFirst = NULL;
     m_dwLastTag = 0;
 }
 
-// FUNCTION: 0x4c99c0
+// FUNCTION: AOA_2_8_0 0x4c99c0
 CTeamList::~CTeamList()
 {
     while (m_pcFirst)
         Delete(m_pcFirst);
 }
 
-// FUNCTION: 0x4c9a30
+// FUNCTION: AOA_2_8_0 0x4c9a30
 CTeam* CTeamList::Create(const char* pcName, DWORD dwTag)
 {
     CTeam* pcTeam = NULL;
@@ -77,7 +77,7 @@ CTeam* CTeamList::Create(const char* pcName, DWORD dwTag)
     return pcTeam;
 }
 
-// FUNCTION: 0x4c9b40
+// FUNCTION: AOA_2_8_0 0x4c9b40
 void CTeamList::Remove(CGameShip* pcShip)
 {
     if (!pcShip)
@@ -91,7 +91,7 @@ void CTeamList::Remove(CGameShip* pcShip)
         Delete(pcTeam);
 }
 
-// FUNCTION: 0x4c9bd0
+// FUNCTION: AOA_2_8_0 0x4c9bd0
 CTeam* CTeamList::Add(CGameShip* pcShip, CTeam* pcTeam)
 {
     if (!pcTeam)
@@ -117,7 +117,7 @@ CTeam* CTeamList::Add(CGameShip* pcShip, CTeam* pcTeam)
     return pcTeam;
 }
 
-// FUNCTION: 0x4c9cd0
+// FUNCTION: AOA_2_8_0 0x4c9cd0
 CTeam* CTeamList::ObjectToTeam(CGameShip* pcShip, const char* pcName, DWORD dwTag)
 {
     if (!pcShip)
@@ -131,7 +131,7 @@ CTeam* CTeamList::ObjectToTeam(CGameShip* pcShip, const char* pcName, DWORD dwTa
     return Add(pcShip, pcTeam);
 }
 
-// FUNCTION: 0x4c9d20
+// FUNCTION: AOA_2_8_0 0x4c9d20
 CTeam* CTeamList::Find(const char* pcName)
 {
     if (pcName)
@@ -141,7 +141,7 @@ CTeam* CTeamList::Find(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4c9d80
+// FUNCTION: AOA_2_8_0 0x4c9d80
 CTeam* CTeamList::FindByTag(DWORD dwTag)
 {
     for (CTeam* pc = m_pcFirst; pc; pc = pc->m_pcNext)

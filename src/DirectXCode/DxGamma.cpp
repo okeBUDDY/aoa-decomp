@@ -11,7 +11,8 @@
 // a ramp value for 0 to 1 (a macro, as the code shows: x is worked out each time)
 #define ToRamp(x) ((int)((x) * 65535.0f >= 0.0f ? (x) * 65535.0f + 0.5 : (x) * 65535.0f - 0.5))
 
-// FUNCTION: 0x52fa30 ??0CDxGamma@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52fa30
+// ??0CDxGamma@@QAE@XZ
 CDxGamma::CDxGamma()
 {
     m_dwUnk00 = 0;
@@ -25,7 +26,8 @@ CDxGamma::CDxGamma()
     m_sRampRed.m_iMax = m_sRampGreen.m_iMax = m_sRampBlue.m_iMax = 0xffff;
 }
 
-// FUNCTION: 0x52fa90 ??1CDxGamma@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52fa90
+// ??1CDxGamma@@QAE@XZ
 CDxGamma::~CDxGamma()
 {
     if (m_piControl)
@@ -35,7 +37,8 @@ CDxGamma::~CDxGamma()
     }
 }
 
-// FUNCTION: 0x52fab0 ?SetRamp@CDxGamma@@QAEXMMMMMM@Z
+// FUNCTION: AOA_2_8_0 0x52fab0
+// ?SetRamp@CDxGamma@@QAEXMMMMMM@Z
 void CDxGamma::SetRamp(float fRedStart, float fRedEnd, float fGreenStart, float fGreenEnd,
                        float fBlueStart, float fBlueEnd)
 {
@@ -59,7 +62,8 @@ void CDxGamma::SetRamp(float fRedStart, float fRedEnd, float fGreenStart, float 
     m_piControl->SetGammaRamp(0, &m_sRamp);
 }
 
-// FUNCTION: 0x52fc80 ?SetBrightness@CDxGamma@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x52fc80
+// ?SetBrightness@CDxGamma@@QAEXM@Z
 void CDxGamma::SetBrightness(float fBrightness)
 {
     if (fBrightness >= 0.5f)

@@ -20,8 +20,10 @@ extern CResMgr g_cResMgr;               // 0x5e4200
 #define FAR_RADIUS      800.0f      // ships that big are not shown as a model
 #define PICK_DIST       400.0f      // squared, in pixels
 
-// FUNCTION: 0x557db0 ??0CDxTgtShipWin@@QAE@XZ
-// FUNCTION: 0x557f10 ??_GCDxTgtShipWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x557db0
+// ??0CDxTgtShipWin@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x557f10
+// ??_GCDxTgtShipWin@@UAEPAXI@Z
 CDxTgtShipWin::CDxTgtShipWin() : CGfxWin(NULL)
 {
     SetName("DxTgtShipWin");
@@ -36,12 +38,14 @@ CDxTgtShipWin::CDxTgtShipWin() : CGfxWin(NULL)
     Attach(this);
 }
 
-// FUNCTION: 0x557f30 ??1CDxTgtShipWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x557f30
+// ??1CDxTgtShipWin@@UAE@XZ
 CDxTgtShipWin::~CDxTgtShipWin()
 {
 }
 
-// FUNCTION: 0x558030 ?Unknown3@CDxTgtShipWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x558030
+// ?Unknown3@CDxTgtShipWin@@UAEXXZ
 void CDxTgtShipWin::Unknown3()
 {
     if (m_pcSystems)
@@ -67,7 +71,8 @@ static inline void TurnBackAll(CFrame* pcFrame, CVector* pvVecs, unsigned int uN
     }
 }
 
-// FUNCTION: 0x558050 ?Update@CDxTgtShipWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x558050
+// ?Update@CDxTgtShipWin@@UAEXXZ
 void CDxTgtShipWin::Update()
 {
     if (!m_bVisible)
@@ -177,7 +182,8 @@ static inline void SetDummyColor(CGfxDummy* pcDummy, const SGfxColor& rsColor)
     pcDummy->m_sColor = rsColor;
 }
 
-// FUNCTION: 0x558480 ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystems@@PAVCGfxObj@@_N@Z
+// FUNCTION: AOA_2_8_0 0x558480
+// ?SetShip@CDxTgtShipWin@@QAEXPAVCShipSystems@@PAVCGfxObj@@_N@Z
 void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAgain)
 {
     if (m_pcSystems && !m_bVisible)
@@ -312,9 +318,11 @@ void CDxTgtShipWin::SetShip(CShipSystems* pcSystems, CGfxObj* pcGfxObj, bool bAg
         m_cPlace = *(CMatrix*)pcGfxObj->GetWorldMatrix();
 }
 
-// FUNCTION: 0x5590a0 ?Add@?$CVarArray@USPick@CDxTgtShipWin@@@@QAEIIPBUSPick@CDxTgtShipWin@@@Z
+// TEMPLATE: AOA_2_8_0 0x5590a0
+// ?Add@?$CVarArray@USPick@CDxTgtShipWin@@@@QAEIIPBUSPick@CDxTgtShipWin@@@Z
 
-// FUNCTION: 0x559020 ?OnWinShown@CDxTgtShipWin@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x559020
+// ?OnWinShown@CDxTgtShipWin@@UAEXPAUSWinRef@@_N@Z
 void CDxTgtShipWin::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (bOn)

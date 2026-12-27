@@ -12,7 +12,8 @@ CShipSysArrowBtn::CShipSysArrowBtn(const CStr& rcName, bool bUp)
     m_bUp = bUp;
 }
 
-// FUNCTION: 0x42b920 ?Init@CShipSysArrowBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42b920
+// ?Init@CShipSysArrowBtn@@UAEXXZ
 void CShipSysArrowBtn::Init()
 {
     m_cColors.Set(4, NULL);
@@ -24,7 +25,8 @@ void CShipSysArrowBtn::Init()
     m_bUp = true;
 }
 
-// FUNCTION: 0x42b9c0 ?DrawDown@CShipSysArrowBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42b9c0
+// ?DrawDown@CShipSysArrowBtn@@UAEXXZ
 void CShipSysArrowBtn::DrawDown()
 {
     if (m_bUp)
@@ -57,7 +59,8 @@ void CShipSysArrowBtn::DrawDown()
     }
 }
 
-// FUNCTION: 0x42bea0 ?DrawUp@CShipSysArrowBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42bea0
+// ?DrawUp@CShipSysArrowBtn@@UAEXXZ
 void CShipSysArrowBtn::DrawUp()
 {
     if (m_bUp)
@@ -96,7 +99,8 @@ CShipSysText::CShipSysText(const CStr& rcName)
     m_cText = rcName.Str();
 }
 
-// FUNCTION: 0x42c410 ?Init@CShipSysText@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42c410
+// ?Init@CShipSysText@@UAEXXZ
 void CShipSysText::Init()
 {
     m_cColors.Set(2, NULL);
@@ -110,7 +114,8 @@ void CShipSysText::Init()
     SetTextColor(SGfxColor(0x98, 0x90, 0x6f));
 }
 
-// FUNCTION: 0x42c520 ?Unknown4@CShipSysText@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42c520
+// ?Unknown4@CShipSysText@@UAE_NXZ
 bool CShipSysText::Unknown4()
 {
     if (m_sUnk84.m_bOn)
@@ -136,7 +141,8 @@ bool CShipSysText::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x42c830 ?ClearDirty@CShipSysText@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42c830
+// ?ClearDirty@CShipSysText@@UAE_NXZ
 bool CShipSysText::ClearDirty()
 {
     if (!m_bDirty)
@@ -145,7 +151,8 @@ bool CShipSysText::ClearDirty()
     return CGfxTxtWin::ClearDirty();
 }
 
-// FUNCTION: 0x42c8a0 ??0CShipSysBarFrame@@QAE@PAVCShipSystem@@@Z
+// FUNCTION: AOA_2_8_0 0x42c8a0
+// ??0CShipSysBarFrame@@QAE@PAVCShipSystem@@@Z
 CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem)
     : m_cUnk1a0(true)
 {
@@ -153,7 +160,8 @@ CShipSysBarFrame::CShipSysBarFrame(CShipSystem* pcSystem)
     CShipSysView::SetLinker(pcSystem, 0);
 }
 
-// FUNCTION: 0x42ca60 ?Setup@CShipSysBarFrame@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x42ca60
+// ?Setup@CShipSysBarFrame@@QAEXXZ
 void CShipSysBarFrame::Setup()
 {
     memset(&m_sState, 0, sizeof(m_sState));
@@ -186,14 +194,18 @@ void CShipSysBarFrame::Setup()
     ClearBackColor();
 }
 
-// FUNCTION: 0x42b860 ??1CShipSysArrowBtn@@UAE@XZ
-// FUNCTION: 0x42c3a0 ??1CShipSysText@@UAE@XZ
-// FUNCTION: 0x42cc10 ??1CShipSysBarFrame@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x42b860
+// ??1CShipSysArrowBtn@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x42c3a0
+// ??1CShipSysText@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x42cc10
+// ??1CShipSysBarFrame@@UAE@XZ
 CShipSysBarFrame::~CShipSysBarFrame()
 {
 }
 
-// FUNCTION: 0x42cd20 ?InitParts@CShipSysBarFrame@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42cd20
+// ?InitParts@CShipSysBarFrame@@UAEXXZ
 void CShipSysBarFrame::InitParts()
 {
     const int iNameSize = 32;
@@ -230,7 +242,8 @@ void CShipSysBarFrame::InitParts()
     Unfocus(true);
 }
 
-// FUNCTION: 0x42d1f0 ?OnUpdate@CShipSysBarFrame@@UAEXH@Z
+// FUNCTION: AOA_2_8_0 0x42d1f0
+// ?OnUpdate@CShipSysBarFrame@@UAEXH@Z
 void CShipSysBarFrame::OnUpdate(int iWhat)
 {
 #line 399
@@ -250,13 +263,15 @@ void CShipSysBarFrame::OnUpdate(int iWhat)
     }
 }
 
-// FUNCTION: 0x42d270 ?OnState@CShipSysBarFrame@@UAEXPAUSShipSystemState@@@Z
+// FUNCTION: AOA_2_8_0 0x42d270
+// ?OnState@CShipSysBarFrame@@UAEXPAUSShipSystemState@@@Z
 void CShipSysBarFrame::OnState(SShipSystemState* psState)
 {
     m_sState = *psState;
 }
 
-// FUNCTION: 0x42d290 ?Unknown19@CShipSysBarFrame@@UAEXPAVCGfxWinBase@@@Z
+// FUNCTION: AOA_2_8_0 0x42d290
+// ?Unknown19@CShipSysBarFrame@@UAEXPAVCGfxWinBase@@@Z
 void CShipSysBarFrame::Unknown19(CGfxWinBase* pcChild)
 {
     CShipSysMgrWin* pcMgr = (CShipSysMgrWin*)m_pcParent;
@@ -272,7 +287,8 @@ void CShipSysBarFrame::Unknown19(CGfxWinBase* pcChild)
     }
 }
 
-// FUNCTION: 0x42d2e0 ?SetRange@CShipSysBarFrame@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x42d2e0
+// ?SetRange@CShipSysBarFrame@@QAEXMM@Z
 void CShipSysBarFrame::SetRange(float fMin, float fMax)
 {
     m_fMin = fMin;
@@ -285,7 +301,8 @@ void CShipSysBarFrame::SetRange(float fMin, float fMax)
     }
 }
 
-// FUNCTION: 0x42d320 ?Focus@CShipSysBarFrame@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x42d320
+// ?Focus@CShipSysBarFrame@@UAEXXZ
 void CShipSysBarFrame::Focus()
 {
     CGfxWinBase::Focus();
@@ -293,7 +310,8 @@ void CShipSysBarFrame::Focus()
     m_cParts[cePartDown]->Show();
 }
 
-// FUNCTION: 0x42d350 ?Unfocus@CShipSysBarFrame@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x42d350
+// ?Unfocus@CShipSysBarFrame@@UAEX_N@Z
 void CShipSysBarFrame::Unfocus(bool bChildOnly)
 {
     CGfxWinBase::Unfocus(bChildOnly);
@@ -301,7 +319,8 @@ void CShipSysBarFrame::Unfocus(bool bChildOnly)
     m_cParts[cePartDown]->Hide();
 }
 
-// FUNCTION: 0x42d380 ?Unknown4@CShipSysBarFrame@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42d380
+// ?Unknown4@CShipSysBarFrame@@UAE_NXZ
 bool CShipSysBarFrame::Unknown4()
 {
     if (m_bFocused && m_bRedrawOnFocus && m_bCanFocus)
@@ -326,7 +345,8 @@ bool CShipSysBarFrame::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x42d680 ?ClearDirty@CShipSysBarFrame@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42d680
+// ?ClearDirty@CShipSysBarFrame@@UAE_NXZ
 bool CShipSysBarFrame::ClearDirty()
 {
     if (m_bDirty)
@@ -345,7 +365,8 @@ bool CShipSysBarFrame::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x42d7d0 ?SetSize@CShipSysBarFrame@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x42d7d0
+// ?SetSize@CShipSysBarFrame@@UAE_NHH_N@Z
 bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     // the bar gets what the others leave
@@ -377,7 +398,8 @@ bool CShipSysBarFrame::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x42d9e0 ?SetOrder@CShipSysBarFrame@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x42d9e0
+// ?SetOrder@CShipSysBarFrame@@QAEXH@Z
 void CShipSysBarFrame::SetOrder(int iOrder)
 {
     CGfxTxtWin* pcText = (CGfxTxtWin*)m_cParts[cePartOrder];
@@ -386,10 +408,15 @@ void CShipSysBarFrame::SetOrder(int iOrder)
     pcText->SetRow(0, szOrder);
 }
 
-// FUNCTION: 0x42b840 ??_GCShipSysArrowBtn@@UAEPAXI@Z
-// FUNCTION: 0x42c380 ??_GCShipSysText@@UAEPAXI@Z
-// FUNCTION: 0x42c880 ??_GCShipSysBarFrame@@UAEPAXI@Z
-// FUNCTION: 0x42eeb0 ?DrawHover@CShipSysArrowBtn@@UAEXXZ
+// SYNTHETIC: AOA_2_8_0 0x42b840
+// ??_GCShipSysArrowBtn@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x42c380
+// ??_GCShipSysText@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x42c880
+// ??_GCShipSysBarFrame@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x42eeb0
+// ?DrawHover@CShipSysArrowBtn@@UAEXXZ
 
 // emitted here from headers
-// FUNCTION: 0x42da30 ??_ECShipSysBarFrame@@WBCM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x42da30
+// ??_ECShipSysBarFrame@@WBCM@AEPAXI@Z

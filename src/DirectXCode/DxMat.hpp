@@ -23,6 +23,7 @@ struct SDxColorValue : public D3DCOLORVALUE
     }
 };
 
+// VTABLE: AOA_2_8_0 0x59f414
 class CDxMat : public IGfxMatTarget
 {
 public:

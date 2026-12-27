@@ -18,17 +18,23 @@
 #define FAR_ANGLE       0.034906f       // 2 degrees
 #define TURN_RATE       0.78539816f      // 45 degrees a second
 
-// FUNCTION: 0x4e9410 ??0CTurretAI@@QAE@XZ
-// FUNCTION: 0x4e9490 ?GetKind@CTurretAI@@UAEHXZ
-// FUNCTION: 0x4e94c0 ??1CTurretAI@@UAE@XZ
-// FUNCTION: 0x4e9e70 ??_ECTurretAI@@WCLI@AEPAXI@Z
-// FUNCTION: 0x4e94a0 ??_GCTurretAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e9410
+// ??0CTurretAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e9490
+// ?GetKind@CTurretAI@@UAEHXZ
+// FUNCTION: AOA_2_8_0 0x4e94c0
+// ??1CTurretAI@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e9e70
+// ??_ECTurretAI@@WCLI@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4e94a0
+// ??_GCTurretAI@@UAEPAXI@Z
 CTurretAI::CTurretAI()
 {
     m_bShipGun = false;
 }
 
-// FUNCTION: 0x4e9520 ?SetTarget@CTurretAI@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e9520
+// ?SetTarget@CTurretAI@@UAEXPAVCGameShip@@@Z
 void CTurretAI::SetTarget(CGameShip* pcTarget)
 {
     if (CObjectAI::m_pcTarget != pcTarget)
@@ -38,7 +44,8 @@ void CTurretAI::SetTarget(CGameShip* pcTarget)
     }
 }
 
-// FUNCTION: 0x4e9550 ?ChangeTarget@CTurretAI@@UAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e9550
+// ?ChangeTarget@CTurretAI@@UAE_NPAVCGameShip@@@Z
 bool CTurretAI::ChangeTarget(CGameShip* pcTarget)
 {
     bool bChanged = CTargetSeeker::ChangeTarget(pcTarget);
@@ -71,7 +78,8 @@ bool CTurretAI::ChangeTarget(CGameShip* pcTarget)
     return bChanged;
 }
 
-// FUNCTION: 0x4e9610 ?GetGfx@CTurretAI@@UAEPAVCGfxItemBase@@XZ
+// FUNCTION: AOA_2_8_0 0x4e9610
+// ?GetGfx@CTurretAI@@UAEPAVCGfxItemBase@@XZ
 CGfxItemBase* CTurretAI::GetGfx()
 {
     if (m_bShipGun)
@@ -104,7 +112,8 @@ inline void CTurretAI::CheckAim(float fDist)
     m_bOnTarget = fAngle < fNear * NEAR_ANGLE + (FAR_ANGLE - fNear * FAR_ANGLE) ? 1 : 0;
 }
 
-// FUNCTION: 0x4e9660 ?DoTick@CTurretAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e9660
+// ?DoTick@CTurretAI@@UAEXXZ
 void CTurretAI::DoTick()
 {
     CObjectAI::DoTick();
@@ -240,7 +249,8 @@ void CTurretAI::DoTick()
         pcGun->SetFlagD4(false);
 }
 
-// FUNCTION: 0x4e9cb0 ?SetObject@CTurretAI@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e9cb0
+// ?SetObject@CTurretAI@@UAEXPAVCGameShip@@@Z
 void CTurretAI::SetObject(CGameShip* pcShip)
 {
     if (!pcShip)
@@ -287,4 +297,5 @@ void CTurretAI::SetObject(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4e9e10 ?GetItemAt@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@I@Z
+// TEMPLATE: AOA_2_8_0 0x4e9e10
+// ?GetItemAt@?$CPtrDataList@VCShipSystem@@@@QAEPAVCShipSystem@@I@Z

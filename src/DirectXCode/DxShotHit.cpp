@@ -78,7 +78,8 @@ inline CVector& CrossWith(CVector& rvA, const CVector& rvVec)
 
 inline void Unit(CVector& rvVec) { rvVec.Normalize(); }
 
-// FUNCTION: 0x53f210 ??0CItemHits@@QAE@PAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x53f210
+// ??0CItemHits@@QAE@PAVCGfxItemBase@@@Z
 CItemHits::CItemHits(CGfxItemBase* pcItem) : m_cPos(true), m_dwItemType(pcItem->m_eType)
 {
     Link(pcItem, m_dwItemType, true);
@@ -96,16 +97,20 @@ CItemHits::CItemHits(CGfxItemBase* pcItem) : m_cPos(true), m_dwItemType(pcItem->
     m_cEnds.SetGrowBy(5);
 }
 
-// FUNCTION: 0x53f3e0 ??_GCItemHits@@UAEPAXI@Z
-// FUNCTION: 0x53f400 ??1CItemHits@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x53f3e0
+// ??_GCItemHits@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x53f400
+// ??1CItemHits@@UAE@XZ
 
-// FUNCTION: 0x53f520 ?OnUnlink@CItemHits@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x53f520
+// ?OnUnlink@CItemHits@@UAEXKK_N@Z
 void CItemHits::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     m_cEnds.Fill(0);
 }
 
-// FUNCTION: 0x53f550 ?Add@CItemHits@@QAEIXZ
+// FUNCTION: AOA_2_8_0 0x53f550
+// ?Add@CItemHits@@QAEIXZ
 unsigned int CItemHits::Add()
 {
     unsigned int uIndex = m_cPos.AddNew(1);
@@ -127,7 +132,8 @@ unsigned int CItemHits::Add()
     return uIndex;
 }
 
-// FUNCTION: 0x53f800 ??0CDxShotHit@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53f800
+// ??0CDxShotHit@@QAE@XZ
 CDxShotHit::CDxShotHit()
 {
     m_pcTarget = NULL;
@@ -152,14 +158,17 @@ CDxShotHit::CDxShotHit()
     }
 }
 
-// FUNCTION: 0x53f900 ??_GCDxShotHit@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x53f900
+// ??_GCDxShotHit@@UAEPAXI@Z
 
-// FUNCTION: 0x53f920 ??1CDxShotHit@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x53f920
+// ??1CDxShotHit@@UAE@XZ
 CDxShotHit::~CDxShotHit()
 {
 }
 
-// FUNCTION: 0x53fa50 ?SetTarget@CDxShotHit@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x53fa50
+// ?SetTarget@CDxShotHit@@QAEXPAVCDx3DSurface@@@Z
 void CDxShotHit::SetTarget(CDx3DSurface* pcTarget)
 {
 #line 177
@@ -168,7 +177,8 @@ void CDxShotHit::SetTarget(CDx3DSurface* pcTarget)
     Load(HIT_TEXTURE, true);
 }
 
-// FUNCTION: 0x53faa0 ?OnHit@CDxShotHit@@UAEXKPAVCGfxItemBase@@PAVCGunshot@@PAUSGfxHit@@@Z
+// FUNCTION: AOA_2_8_0 0x53faa0
+// ?OnHit@CDxShotHit@@UAEXKPAVCGfxItemBase@@PAVCGunshot@@PAUSGfxHit@@@Z
 void CDxShotHit::OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit* psHit)
 {
     float fEdgeDist = pcItem->m_fEdgeDist;
@@ -231,7 +241,8 @@ inline const CVector& GetShipPos(const CGfxObj* pcLabel)
     return (const CVector&)pcLabel->m_cNode.m_cFrame.m_vPos;
 }
 
-// FUNCTION: 0x53fe50 ?Update@CDxShotHit@@QAEXKPAX@Z
+// FUNCTION: AOA_2_8_0 0x53fe50
+// ?Update@CDxShotHit@@QAEXKPAX@Z
 void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 {
     RemoveOld(dwTime);
@@ -316,7 +327,8 @@ void CDxShotHit::Update(DWORD dwTime, void* pvUnused)
 #pragma auto_inline(off)
 // Written here because the exe has it here; probably an inline function of
 // LifeLinker.hpp whose copy the linker took for this place.
-// FUNCTION: 0x540770
+// FUNCTION: AOA_2_8_0 0x540770
+// ?LookUpLink@CLifeLinker@@QAEPAV1@K@Z
 CLifeLinker* CLifeLinker::LookUpLink(unsigned long dwData)
 {
     for (unsigned int i = 0; i < m_cLinks.m_uCount; i++)
@@ -326,7 +338,8 @@ CLifeLinker* CLifeLinker::LookUpLink(unsigned long dwData)
 }
 #pragma auto_inline(on)
 
-// FUNCTION: 0x5407a0 ?RemoveOld@CDxShotHit@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x5407a0
+// ?RemoveOld@CDxShotHit@@QAEXK@Z
 void CDxShotHit::RemoveOld(DWORD dwTime)
 {
     CLinkIDNode<CItemHits, CGfxItemBase*>* pcNode = m_cItems.m_pcFirstNode;
@@ -355,7 +368,8 @@ void CDxShotHit::RemoveOld(DWORD dwTime)
     }
 }
 
-// FUNCTION: 0x5408a0 ?Draw@CDxShotHit@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x5408a0
+// ?Draw@CDxShotHit@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxShotHit::Draw(IDirect3DDevice7* piDevice)
 {
     if (!m_uActiveHitCount)
@@ -392,6 +406,11 @@ void CDxShotHit::Draw(IDirect3DDevice7* piDevice)
 }
 
 // template instances with a copy in this file
-// FUNCTION: 0x5409c0 ?AddNode@?$CLinkIDList@VCItemHits@@PAVCGfxItemBase@@@@QAEPAV?$CLinkIDNode@VCItemHits@@PAVCGfxItemBase@@@@ABQAVCGfxItemBase@@@Z
-// FUNCTION: 0x540b60 ??_G?$CLinkIDNode@VCItemHits@@PAVCGfxItemBase@@@@UAEPAXI@Z
-// FUNCTION: 0x540c90 ??4?$CVarArray@VCVector@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x5409c0
+// ?AddNode@?$CLinkIDList@VCItemHits@@PAVCGfxItemBase@@@@QAEPAV?$CLinkIDNode@VCItemHits@@PAVCGfxItemBase@@@@ABQAVCGfxItemBase@@@Z
+// SYNTHETIC: AOA_2_8_0 0x540b60
+// ??_G?$CLinkIDNode@VCItemHits@@PAVCGfxItemBase@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f554
+// class CLinkIDNode<CItemHits, class CGfxItemBase *>
+// TEMPLATE: AOA_2_8_0 0x540c90
+// ??4?$CVarArray@VCVector@@@@QAEAAV0@ABV0@@Z

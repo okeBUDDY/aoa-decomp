@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxTxtWin.cpp"
 // Scrolling text window (original: D:\dv\aoa\src\GfxCode\GfxTxtWin.cpp).
-#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <memory.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -13,9 +13,14 @@
 
 enum { ceMaxChangeRowDiff = 5 };
 
-// FUNCTION: 0x4ec5f0 ??_GCGfxTextRow@@UAEPAXI@Z
-// FUNCTION: 0x4edec0 ?Add@?$CPtrDataList@VCGfxTextRow@@@@QAEPAV?$CPtrDNode@VCGfxTextRow@@@@PAVCGfxTextRow@@ABK_N@Z
-// FUNCTION: 0x4ee0a0 ??_G?$CPtrDNode@VCGfxTextRow@@@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4ec5f0
+// ??_GCGfxTextRow@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4edec0
+// ?Add@?$CPtrDataList@VCGfxTextRow@@@@QAEPAV?$CPtrDNode@VCGfxTextRow@@@@PAVCGfxTextRow@@ABK_N@Z
+// SYNTHETIC: AOA_2_8_0 0x4ee0a0
+// ??_G?$CPtrDNode@VCGfxTextRow@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ea98
+// class CPtrDNode<CGfxTextRow>
 
 CGfxTextRow::CGfxTextRow()
 {
@@ -24,13 +29,15 @@ CGfxTextRow::CGfxTextRow()
     m_iWidth = 0;
 }
 
-// FUNCTION: 0x4ec610 ??1CGfxTextRow@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ec610
+// ??1CGfxTextRow@@UAE@XZ
 CGfxTextRow::~CGfxTextRow()
 {
     Free();
 }
 
-// FUNCTION: 0x4ec690 ?Free@CGfxTextRow@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ec690
+// ?Free@CGfxTextRow@@UAEXXZ
 void CGfxTextRow::Free()
 {
     m_cText.Free();
@@ -38,14 +45,16 @@ void CGfxTextRow::Free()
     m_iWidth = 0;
 }
 
-// FUNCTION: 0x4ec6c0 ?Clear@CGfxTextRow@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ec6c0
+// ?Clear@CGfxTextRow@@UAEXXZ
 void CGfxTextRow::Clear()
 {
     m_cText.Empty();
     m_iWidth = 0;
 }
 
-// FUNCTION: 0x4ec6e0 ??0CGfxTxtWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ec6e0
+// ??0CGfxTxtWin@@QAE@XZ
 CGfxTxtWin::CGfxTxtWin()
 {
     m_pcTopRow = 0;
@@ -56,7 +65,8 @@ CGfxTxtWin::CGfxTxtWin()
     Init();
 }
 
-// FUNCTION: 0x4ec860 ??0CGfxTxtWin@@QAE@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4ec860
+// ??0CGfxTxtWin@@QAE@ABVCStr@@@Z
 CGfxTxtWin::CGfxTxtWin(const CStr& rcText) : CGfxWinBase(rcText)
 {
     m_pcTopRow = 0;
@@ -67,12 +77,14 @@ CGfxTxtWin::CGfxTxtWin(const CStr& rcText) : CGfxWinBase(rcText)
     Init();
 }
 
-// FUNCTION: 0x4ec9e0 ??1CGfxTxtWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ec9e0
+// ??1CGfxTxtWin@@UAE@XZ
 CGfxTxtWin::~CGfxTxtWin()
 {
 }
 
-// FUNCTION: 0x4ecae0 ?Unknown33@CGfxTxtWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4ecae0
+// ?Unknown33@CGfxTxtWin@@UAEXK@Z
 void CGfxTxtWin::Unknown33(unsigned long dwArg)
 {
     CRowNode* pcNode = m_cTextRowLL.m_pcFirstNode;
@@ -90,7 +102,8 @@ void CGfxTxtWin::Unknown33(unsigned long dwArg)
     }
 }
 
-// FUNCTION: 0x4ecb40 ?Init@CGfxTxtWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ecb40
+// ?Init@CGfxTxtWin@@UAEXXZ
 inline void CGfxTxtWin::Init()
 {
     CGfxWinBase::Init();
@@ -109,7 +122,8 @@ inline void CGfxTxtWin::Init()
     SetUnk12c1(true);
 }
 
-// FUNCTION: 0x4ecbd0 ?Clear@CGfxTxtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ecbd0
+// ?Clear@CGfxTxtWin@@QAEXXZ
 inline void CGfxTxtWin::Clear()
 {
     m_dwUnk13c = 0;
@@ -121,7 +135,8 @@ inline void CGfxTxtWin::Clear()
     SetSavedTop(m_pcTopRow = m_cTextRowLL.m_pcFirstNode);
 }
 
-// FUNCTION: 0x4ecd80 ?SetKeyMgr@CGfxTxtWin@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4ecd80
+// ?SetKeyMgr@CGfxTxtWin@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
 #line 167
@@ -173,7 +188,8 @@ bool CGfxTxtWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return bHandled;
 }
 
-// FUNCTION: 0x4ece90 ?AddChar@CGfxTxtWin@@UAE_ND@Z
+// FUNCTION: AOA_2_8_0 0x4ece90
+// ?AddChar@CGfxTxtWin@@UAE_ND@Z
 bool CGfxTxtWin::AddChar(char c)
 {
     CGfxTextRow* pcRow = m_cTextRowLL.GetLastNode()->m_pcItem;
@@ -226,7 +242,8 @@ bool CGfxTxtWin::AddChar(char c)
     return bHandled;
 }
 
-// FUNCTION: 0x4ecfe0 ?NewLine@CGfxTxtWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ecfe0
+// ?NewLine@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::NewLine()
 {
     CGfxTextRow* pcRow = m_cTextRowLL.GetLastNode()->m_pcItem;
@@ -260,7 +277,8 @@ void CGfxTxtWin::NewLine()
 
 static inline bool IsLineEnd(char c) { return c == '\n' || c == '\r'; }
 
-// FUNCTION: 0x4ed2b0 ?Printf@CGfxTxtWin@@UAAXPBDZZ
+// FUNCTION: AOA_2_8_0 0x4ed2b0
+// ?Printf@CGfxTxtWin@@UAAXPBDZZ
 void CGfxTxtWin::Printf(const char* pcFormat, ...)
 {
     if (strlen(pcFormat) == 1 && m_bEditable)
@@ -329,13 +347,15 @@ void CGfxTxtWin::Printf(const char* pcFormat, ...)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4ed540
+// FUNCTION: AOA_2_8_0 0x4ed540
+// ?Unknown4@CGfxTxtWin@@UAE_NXZ
 bool CGfxTxtWin::Unknown4()
 {
     return CGfxWinBase::Unknown4();
 }
 
-// FUNCTION: 0x4ed550 ?ClearDirty@CGfxTxtWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4ed550
+// ?ClearDirty@CGfxTxtWin@@UAE_NXZ
 bool CGfxTxtWin::ClearDirty()
 {
     if (m_bDirty)
@@ -440,7 +460,8 @@ bool CGfxTxtWin::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x4edaa0
+// FUNCTION: AOA_2_8_0 0x4edaa0
+// ?GetLastRowText@CGfxTxtWin@@QAEPAVCStr@@XZ
 CStr* CGfxTxtWin::GetLastRowText()
 {
 #line 636
@@ -448,7 +469,8 @@ CStr* CGfxTxtWin::GetLastRowText()
     return &m_cTextRowLL.m_pcLastNode->m_pcItem->m_cText;
 }
 
-// FUNCTION: 0x4edae0 ?ClearLastRow@CGfxTxtWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4edae0
+// ?ClearLastRow@CGfxTxtWin@@QAEXXZ
 void CGfxTxtWin::ClearLastRow()
 {
 #line 643
@@ -457,7 +479,8 @@ void CGfxTxtWin::ClearLastRow()
     m_uCursor = 0;
 }
 
-// FUNCTION: 0x4edb30 ?SetRow@CGfxTxtWin@@QAEPAVCGfxTextRow@@IPBD@Z
+// FUNCTION: AOA_2_8_0 0x4edb30
+// ?SetRow@CGfxTxtWin@@QAEPAVCGfxTextRow@@IPBD@Z
 CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText)
 {
     CGfxTextRow* pcRow;
@@ -491,7 +514,8 @@ CGfxTextRow* CGfxTxtWin::SetRow(unsigned int uRow, const char* pcText)
     return pcRow;
 }
 
-// FUNCTION: 0x4edcd0
+// FUNCTION: AOA_2_8_0 0x4edcd0
+// ?Unknown28@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::Unknown28()
 {
     if (!m_bScrolled)
@@ -506,7 +530,8 @@ void CGfxTxtWin::Unknown28()
     CGfxWinBase::Unknown28();
 }
 
-// FUNCTION: 0x4edd10
+// FUNCTION: AOA_2_8_0 0x4edd10
+// ?Unknown29@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::Unknown29()
 {
     CRowNode* pcTop = m_pcTopRow;
@@ -523,7 +548,8 @@ void CGfxTxtWin::Unknown29()
     }
 }
 
-// FUNCTION: 0x4edd50
+// FUNCTION: AOA_2_8_0 0x4edd50
+// ?Unknown30@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::Unknown30()
 {
     if (!m_bScrolled)
@@ -536,7 +562,8 @@ void CGfxTxtWin::Unknown30()
     }
 }
 
-// FUNCTION: 0x4edd90
+// FUNCTION: AOA_2_8_0 0x4edd90
+// ?Unknown31@CGfxTxtWin@@UAEXXZ
 void CGfxTxtWin::Unknown31()
 {
     if (m_bScrolled)
@@ -547,7 +574,8 @@ void CGfxTxtWin::Unknown31()
     }
 }
 
-// FUNCTION: 0x4eddb0 ?SetTextColor@CGfxTxtWin@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x4eddb0
+// ?SetTextColor@CGfxTxtWin@@QAEXABUSGfxColor@@@Z
 void CGfxTxtWin::SetTextColor(const SGfxColor& rsColor)
 {
     m_dwTextColor = (rsColor.m_ucAlpha << 24) | (rsColor.m_ucBlue << 16) |
@@ -557,7 +585,8 @@ void CGfxTxtWin::SetTextColor(const SGfxColor& rsColor)
         pcFont->SetColor(rsColor.m_ucRed, rsColor.m_ucGreen, rsColor.m_ucBlue);
 }
 
-// FUNCTION: 0x4ede40
+// FUNCTION: AOA_2_8_0 0x4ede40
+// ?SetNotify@CGfxTxtWin@@QAEXPAVIGfxTxtNotify@@@Z
 void CGfxTxtWin::SetNotify(IGfxTxtNotify* pcNotify)
 {
     if (m_pcNotify != pcNotify)

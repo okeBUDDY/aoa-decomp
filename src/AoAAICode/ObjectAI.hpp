@@ -78,6 +78,7 @@ inline CGfxObj* GetGfxLink(CShipSystem* pcSystem)
     return (CGfxObj*)pcSystem->GetLinkByData(0x51870005);
 }
 
+// VTABLE: AOA_2_8_0 0x59e714
 class CObjectAI                                 // 0x2b8 bytes, 0x59e714
 {
 public:
@@ -183,7 +184,8 @@ public:
     DWORD           m_dwTeam;                   // +0x2b4
 };
 
-// Only does what its script says (vtable 0x59dcd0). Placeholder name.
+// Only does what its script says. Placeholder name.
+// VTABLE: AOA_2_8_0 0x59dcd0
 class CScriptedAI : public CObjectAI            // 0x2b8 bytes
 {
 public:
@@ -195,6 +197,7 @@ public:
 
 // Flies a torpedo, which keeps going straight until its fuse goes off (0x59fa24; the
 // name is from a log text, the members are placeholders).
+// VTABLE: AOA_2_8_0 0x59fa24
 class CTorpedoAI : public CObjectAI             // 0x2c8 bytes
 {
 public:
@@ -217,6 +220,7 @@ public:
 };
 
 // Flies a missile after its target (0x59e6d0; D:\dv\aoa\Src\AoAAICode\Missile_AI.cpp).
+// VTABLE: AOA_2_8_0 0x59e6d0
 class CMissileAI : public CObjectAI             // 0x37c bytes
 {
 public:
@@ -237,6 +241,7 @@ public:
 };
 
 // Flies a computer player's ship by robot_ai.scr (0x59e75c). Placeholder names.
+// VTABLE: AOA_2_8_0 0x59e75c
 class CRobotAI : public CObjectAI               // 0x2d0 bytes
 {
 public:
@@ -285,6 +290,8 @@ public:
 
 // Aims and fires a turret (0x59e7b4, 0x59e7f0). A turret is an object of its
 // own, or a gun of a ship.
+// VTABLE: AOA_2_8_0 0x59e7b4 CObjectAI
+// VTABLE: AOA_2_8_0 0x59e7f0 CTargetSeeker
 class CTurretAI : public CObjectAI, public CTargetSeeker    // 0x2e8 bytes
 {
 public:

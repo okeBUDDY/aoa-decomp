@@ -5,6 +5,9 @@
 #include "LogFile.hpp"
 
 // Its static init (ctor call + atexit) and its atexit destructor.
-// FUNCTION: 0x4c3340
-// FUNCTION: 0x4c3360
-CLogFile g_cReportLog;      // 0x5e41c8
+// SYNTHETIC: AOA_2_8_0 0x4c3340
+// $E
+// SYNTHETIC: AOA_2_8_0 0x4c3360
+// $E
+// GLOBAL: AOA_2_8_0 0x5e41c8
+CLogFile g_cReportLog;

@@ -20,7 +20,8 @@
 
 class CFighterSelectWin;
 
-// A chase camera that keeps its view matrix (vtable 0x59581c).
+// A chase camera that keeps its view matrix.
+// VTABLE: AOA_2_8_0 0x59581c
 class CFighterView : public CChaseView              // 0xf8 bytes
 {
 public:
@@ -28,7 +29,23 @@ public:
     const CVector& GetU() { return *(CVector*)m_pvUp; }
     const CVector& GetD() { return *(CVector*)m_pvDir; }
     const CVector& GetP() { return *(CVector*)m_pvPos; }
-    virtual void Update(DWORD dwNow);               // 0x469db0
+    virtual void Update(DWORD dwNow)                // 0x469db0
+    {
+        CChaseView::Update(dwNow);
+        m_sView(0, 3) = 0;
+        m_sView(1, 3) = 0;
+        m_sView(2, 3) = 0;
+        m_sView(3, 3) = 1.0f;
+        m_sView(0, 0) = m_pvRight->x;
+        m_sView(1, 0) = m_pvRight->y;
+        m_sView(2, 0) = m_pvRight->z;
+        m_sView(0, 1) = m_pvUp->x;
+        m_sView(1, 1) = m_pvUp->y;
+        m_sView(2, 1) = m_pvUp->z;
+        m_sView(0, 2) = m_pvDir->x;
+        m_sView(1, 2) = m_pvDir->y;
+        m_sView(2, 2) = m_pvDir->z;
+    }
 
     // the view's position part, and the whole
     D3DMATRIX* GetView()
@@ -121,6 +138,11 @@ enum
     FIGHTERTEXT_COUNT
 };
 
+// VTABLE: AOA_2_8_0 0x59578c ISliderNotify
+// VTABLE: AOA_2_8_0 0x595790 IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x5957ac IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x5957b0 IWinNotify
+// VTABLE: AOA_2_8_0 0x5957f4 CGfxWin
 class CFighterSelectWin : public CGfxWin, public IWinNotify, public IWinBtnNotify, public IGfxTableNotify,
     public ISliderNotify                            // 0x1f80 bytes
 {

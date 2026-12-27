@@ -292,7 +292,8 @@ struct SRequestConfig
 #define PEER_MSG(type, pcSelf) ((type*)(pcSelf)->m_pNet->m_cServer.m_abData)
 
 // The offline arena's flags, named for the enemies that defend them.
-SFlagPlace g_asFlags[] =            // 0x5cd620
+// GLOBAL: AOA_2_8_0 0x5cd620
+SFlagPlace g_asFlags[] =
 {
     { "One Ym Khtat", { -60000.0f, 0.0f, -60000.0f } },
     { "One Zkole", { 0.0f, 0.0f, -60000.0f } },
@@ -312,7 +313,8 @@ SFlagPlace g_asFlags[] =            // 0x5cd620
 // players; the last one has a single row.
 #define INTERVAL_COLUMNS 50
 #define INTERVAL_ROWS    36
-static const int s_aaaiIntervals[4][INTERVAL_ROWS][INTERVAL_COLUMNS] =     // 0x596100
+// GLOBAL: AOA_2_8_0 0x596100
+static const int s_aaaiIntervals[4][INTERVAL_ROWS][INTERVAL_COLUMNS] =
 {
     {
         { 0, 250, 200, 200, 200, 150, 150, 200, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 450,
@@ -372,7 +374,8 @@ static const int s_aaaiIntervals[4][INTERVAL_ROWS][INTERVAL_COLUMNS] =     // 0x
     },
 };
 
-// FUNCTION: 0x486f70 ??1SRetryPacket@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x486f70
+// ??1SRetryPacket@@QAE@XZ
 SRetryPacket::~SRetryPacket()
 {
     if (m_pcPacket != NULL)
@@ -382,7 +385,8 @@ SRetryPacket::~SRetryPacket()
     }
 }
 
-// FUNCTION: 0x486f90 ??0CAoAComm@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x486f90
+// ??0CAoAComm@@QAE@XZ
 CAoAComm::CAoAComm()
 {
     m_psRetries = NULL;
@@ -399,8 +403,10 @@ CAoAComm::CAoAComm()
     m_cMutexEc8.Lock();
 }
 
-// FUNCTION: 0x487220 ??_GCAoAComm@@UAEPAXI@Z
-// FUNCTION: 0x487240 ??1CAoAComm@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x487220
+// ??_GCAoAComm@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x487240
+// ??1CAoAComm@@UAE@XZ
 CAoAComm::~CAoAComm()
 {
     CloseSocket(m_hSocket);
@@ -461,7 +467,7 @@ CAoAComm::~CAoAComm()
     }
 }
 
-// FUNCTION: 0x487470
+// FUNCTION: AOA_2_8_0 0x487470
 void CAoAComm::AddChatListener(IChatListener* pListener)
 {
     if (pListener == NULL)
@@ -474,7 +480,7 @@ void CAoAComm::AddChatListener(IChatListener* pListener)
     m_cChatListeners.Add(pListener);
 }
 
-// FUNCTION: 0x4875b0
+// FUNCTION: AOA_2_8_0 0x4875b0
 void CAoAComm::RemoveChatListener(IChatListener* pListener)
 {
     if (pListener == NULL)
@@ -489,7 +495,8 @@ void CAoAComm::RemoveChatListener(IChatListener* pListener)
 // a period of s_aaaiIntervals; iRow is the place where a row begins, not its number
 #define INTERVAL(iTable, iRow, iColumn) s_aaaiIntervals[iTable][0][(iRow) + (iColumn)]
 
-// FUNCTION: 0x4876a0 ?Init@CAoAComm@@QAEXG@Z
+// FUNCTION: AOA_2_8_0 0x4876a0
+// ?Init@CAoAComm@@QAEXG@Z
 void CAoAComm::Init(WORD wPort)
 {
     int i;
@@ -682,7 +689,7 @@ void CAoAComm::Init(WORD wPort)
     m_cSquadQueries.Clear();
 }
 
-// FUNCTION: 0x488070
+// FUNCTION: AOA_2_8_0 0x488070
 void CAoAComm::SendKeepAlive(BYTE ucSelf, int eAlive)
 {
     if (!g_pcWorld->m_acSelf[ucSelf].IsChatEnabled())
@@ -703,7 +710,7 @@ void CAoAComm::SendKeepAlive(BYTE ucSelf, int eAlive)
     SendToPeer(&g_pcWorld->m_acSelf[ucSelf].m_pNet->m_cServer, 1, PACKET_KEEP_ALIVE, false);
 }
 
-// FUNCTION: 0x488180
+// FUNCTION: AOA_2_8_0 0x488180
 void CAoAComm::RequestNewShipLoad(const char* pcShip)
 {
     g_cLog.Printf("Requesting new ship [%s]", pcShip);
@@ -716,7 +723,7 @@ void CAoAComm::RequestNewShipLoad(const char* pcShip)
     SendRetry(&g_pcWorld->GetSelf()->m_pNet->m_cServer, 0x40, PACKET_REQUEST_SHIP_LOAD, 0, false);
 }
 
-// FUNCTION: 0x488230
+// FUNCTION: AOA_2_8_0 0x488230
 void CAoAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcMissile, CGameShip* pcObj, BYTE bTarget)
 {
     if (pcMissile == NULL)
@@ -765,7 +772,8 @@ void CAoAComm::SendImpactMissile(BYTE ucSelf, CGameShip* pcMissile, CGameShip* p
     }
 }
 
-// FUNCTION: 0x4883f0 ?SendToPeer@CAoAComm@@QAEXPAVCSockAddr@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4883f0
+// ?SendToPeer@CAoAComm@@QAEXPAVCSockAddr@@_N@Z
 void CAoAComm::SendToPeer(CSockAddr* pcPacket, bool bKeepBody)
 {
     m_cMutexF44.Lock();
@@ -775,7 +783,8 @@ void CAoAComm::SendToPeer(CSockAddr* pcPacket, bool bKeepBody)
     m_cMutexF44.Unlock();
 }
 
-// FUNCTION: 0x488450 ?SendRetry@CAoAComm@@QAEXPAVCSockAddr@@E_N@Z
+// FUNCTION: AOA_2_8_0 0x488450
+// ?SendRetry@CAoAComm@@QAEXPAVCSockAddr@@E_N@Z
 void CAoAComm::SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways)
 {
     if (pcPacket == NULL)
@@ -816,7 +825,7 @@ void CAoAComm::SendRetry(CSockAddr* pcPacket, BYTE ucSelf, bool bAlways)
     SendToPeer(psRetry->m_pcPacket, true);
 }
 
-// FUNCTION: 0x488680
+// FUNCTION: AOA_2_8_0 0x488680
 void CAoAComm::SendHitPowerup(DWORD dwNetId)
 {
     CGameSelf* pcSelf = g_pcWorld->GetSelf();
@@ -829,13 +838,14 @@ void CAoAComm::SendHitPowerup(DWORD dwNetId)
     SendRetry(&pcSelf->m_pNet->m_cServer, sizeof(DWORD), PACKET_HIT_POWERUP, 0, false);
 }
 
-// FUNCTION: 0x4886f0
+// FUNCTION: AOA_2_8_0 0x4886f0
 bool CAoAComm::IsPlayerKnown(const char* pcName, DWORD* pdwId)
 {
     return false;
 }
 
-// FUNCTION: 0x488700 ?SendTerrainLoaded@CAoAComm@@QAEXE@Z
+// FUNCTION: AOA_2_8_0 0x488700
+// ?SendTerrainLoaded@CAoAComm@@QAEXE@Z
 void CAoAComm::SendTerrainLoaded(BYTE bLoaded)
 {
     if (m_pcPeerAddr != NULL)
@@ -874,13 +884,13 @@ void CAoAComm::SendTerrainLoaded(BYTE bLoaded)
     }
 }
 
-// FUNCTION: 0x4889b0
+// FUNCTION: AOA_2_8_0 0x4889b0
 void CAoAComm::Unknown14()
 {
     g_cLog.Printf("No extra packet handler");
 }
 
-// FUNCTION: 0x4889d0
+// FUNCTION: AOA_2_8_0 0x4889d0
 void CAoAComm::SetServerHost(const char* pcHost)
 {
     m_bHostSet = true;
@@ -888,7 +898,7 @@ void CAoAComm::SetServerHost(const char* pcHost)
 }
 
 // Fills the offline arena: a flag for each fight, and two pairs of guards.
-// FUNCTION: 0x488a10
+// FUNCTION: AOA_2_8_0 0x488a10
 void CAoAComm::RunOffline()
 {
     long lInterval;
@@ -931,14 +941,14 @@ void CAoAComm::RunOffline()
         g_cLog.Printf("Nav2 not found");
 }
 
-// FUNCTION: 0x488c70
+// FUNCTION: AOA_2_8_0 0x488c70
 void CAoAComm::BeginConnect()
 {
     while (RecvPacket(m_hSocket, &m_cPeer))
         ;
 }
 
-// FUNCTION: 0x488cb0
+// FUNCTION: AOA_2_8_0 0x488cb0
 void CAoAComm::EndConnect()
 {
     while (RecvPacket(m_hSocket, &m_cPeer))
@@ -946,7 +956,8 @@ void CAoAComm::EndConnect()
     m_bConnecting = false;
 }
 
-// FUNCTION: 0x488cf0 ?RetryMessages@CAoAComm@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x488cf0
+// ?RetryMessages@CAoAComm@@QAEXXZ
 void CAoAComm::RetryMessages()
 {
     if (m_psRetries == NULL)
@@ -1109,7 +1120,8 @@ inline void CAoAComm::ReceiveLoadTune()
     g_pcWorld->LoadTune(pcFile);
 }
 
-// FUNCTION: 0x488e40 ?Poll@CAoAComm@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x488e40
+// ?Poll@CAoAComm@@UAEXXZ
 void CAoAComm::Poll()
 {
     m_cMutexEc8.Unlock();
@@ -1235,7 +1247,8 @@ void CAoAComm::Poll()
     }
 }
 
-// FUNCTION: 0x4895a0 ?SendToPeer@CAoAComm@@QAEXPAVCSockAddr@@IE_N@Z
+// FUNCTION: AOA_2_8_0 0x4895a0
+// ?SendToPeer@CAoAComm@@QAEXPAVCSockAddr@@IE_N@Z
 void CAoAComm::SendToPeer(CSockAddr* pcPacket, unsigned int uSize, BYTE byType, bool bKeepBody)
 {
     pcPacket->SetSize(uSize);
@@ -1243,7 +1256,7 @@ void CAoAComm::SendToPeer(CSockAddr* pcPacket, unsigned int uSize, BYTE byType, 
     SendToPeer(pcPacket, bKeepBody);
 }
 
-// FUNCTION: 0x489610
+// FUNCTION: AOA_2_8_0 0x489610
 void CAoAComm::SendIHaveDied(DWORD dwKiller)
 {
     if (!g_pcWorld->GetSelf()->IsChatEnabled())
@@ -1256,7 +1269,7 @@ void CAoAComm::SendIHaveDied(DWORD dwKiller)
     SendRetry(&g_pcWorld->GetSelf()->m_pNet->m_cServer, sizeof(DWORD), PACKET_HAVE_DIED, 0, false);
 }
 
-// FUNCTION: 0x4896a0
+// FUNCTION: AOA_2_8_0 0x4896a0
 void CAoAComm::SendHitFlag(BYTE ucSelf, DWORD dwNetId, BYTE bOn, DWORD dwSelfId)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -1278,7 +1291,7 @@ void CAoAComm::SendHitFlag(BYTE ucSelf, DWORD dwNetId, BYTE bOn, DWORD dwSelfId)
     SendRetry(pcPacket, sizeof(SHitFlagMsg), PACKET_HIT_FLAG, 0, false);
 }
 
-// FUNCTION: 0x489750
+// FUNCTION: AOA_2_8_0 0x489750
 void CAoAComm::BouncePing()
 {
     SPing* psMsg = (SPing*)m_cPeer.m_abData;
@@ -1300,7 +1313,7 @@ void CAoAComm::BouncePing()
 }
 
 // Stops the ships nobody has told anything about for a while.
-// FUNCTION: 0x489860
+// FUNCTION: AOA_2_8_0 0x489860
 void CAoAComm::ZeroOutOfRange()
 {
     if (!g_pcWorld->GetSelf()->IsChatEnabled())
@@ -1323,7 +1336,7 @@ void CAoAComm::ZeroOutOfRange()
     }
 }
 
-// FUNCTION: 0x489900
+// FUNCTION: AOA_2_8_0 0x489900
 void CAoAComm::ReceivePing()
 {
     SPing* psPing = (SPing*)m_cPeer.m_abData;
@@ -1344,14 +1357,14 @@ void CAoAComm::ReceivePing()
     pcPeer->m_cPings.m_bUnk1c = false;
 }
 
-// FUNCTION: 0x4899a0
+// FUNCTION: AOA_2_8_0 0x4899a0
 void CAoAComm::SetTimeout(DWORD dwMs)
 {
     m_dwTimeout = g_pcTime->m_dwNow + dwMs;
     m_dwUnka70 = 0;
 }
 
-// FUNCTION: 0x4899d0
+// FUNCTION: AOA_2_8_0 0x4899d0
 int CAoAComm::Connect(SStationLogin* pLogin, CSockAddr* pAddr, char cMode)
 {
     if (g_pcTime->Now() > m_dwTimeout)
@@ -1376,7 +1389,7 @@ int CAoAComm::Connect(SStationLogin* pLogin, CSockAddr* pAddr, char cMode)
     return CONNECT_PENDING;
 }
 
-// FUNCTION: 0x489b00
+// FUNCTION: AOA_2_8_0 0x489b00
 void CAoAComm::SendRemoteCommand(const char* pcA, const char* pcB, BYTE ucTo)
 {
     char acCommand[0x200];
@@ -1390,7 +1403,8 @@ void CAoAComm::SendRemoteCommand(const char* pcA, const char* pcB, BYTE ucTo)
     SendChatLine(&sMsg, 0);
 }
 
-// FUNCTION: 0x489c80 ?SendCollisionKtx@CAoAComm@@QAEXEKKPBU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x489c80
+// ?SendCollisionKtx@CAoAComm@@QAEXEKKPBU_D3DVECTOR@@@Z
 void CAoAComm::SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT, const D3DVECTOR* pvVelocity)
 {
     if (g_pcWorld->m_acSelf[ucSelf].m_pNet == NULL)
@@ -1408,7 +1422,7 @@ void CAoAComm::SendCollisionKtx(BYTE ucSelf, DWORD dwNetIdS, DWORD dwNetIdT, con
     SendRetry(pcPacket, sizeof(SCollisionMsg), PACKET_COLLISION, ucSelf, false);
 }
 
-// FUNCTION: 0x489d10
+// FUNCTION: AOA_2_8_0 0x489d10
 void CAoAComm::SendImQuitting(BYTE ucSelf, int iReason)
 {
     g_cLog.Printf("NORMAL ::SendImQuitting sent friendly quit message [%d]", iReason);
@@ -1446,7 +1460,7 @@ void CAoAComm::SendImQuitting(BYTE ucSelf, int iReason)
     SendToPeer(m_pcPeerAddr, 1, PACKET_QUITTING, false);
 }
 
-// FUNCTION: 0x489fd0
+// FUNCTION: AOA_2_8_0 0x489fd0
 void CAoAComm::SendEmitSound(BYTE ucSelf, DWORD dwNetId, unsigned short usSound)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -1467,7 +1481,7 @@ void CAoAComm::SendEmitSound(BYTE ucSelf, DWORD dwNetId, unsigned short usSound)
     SendRetry(pcPacket, 6, PACKET_EMIT_SOUND, ucSelf, false);
 }
 
-// FUNCTION: 0x48a080
+// FUNCTION: AOA_2_8_0 0x48a080
 void CAoAComm::SendDisableObject(BYTE ucSelf, unsigned short usId, long lMillis)
 {
     CGameSelf* pcPlayer = &g_pcWorld->m_acSelf[ucSelf];
@@ -1486,7 +1500,7 @@ void CAoAComm::SendDisableObject(BYTE ucSelf, unsigned short usId, long lMillis)
     }
 }
 
-// FUNCTION: 0x48a120
+// FUNCTION: AOA_2_8_0 0x48a120
 void CAoAComm::SendGetSquadRecord(DWORD dwSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1514,7 +1528,7 @@ void CAoAComm::SendGetSquadRecord(DWORD dwSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a220
+// FUNCTION: AOA_2_8_0 0x48a220
 void CAoAComm::SendInviteToSquad(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1531,7 +1545,7 @@ void CAoAComm::SendInviteToSquad(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a2e0
+// FUNCTION: AOA_2_8_0 0x48a2e0
 void CAoAComm::SendUnInviteToSquad(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1548,7 +1562,7 @@ void CAoAComm::SendUnInviteToSquad(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a3a0
+// FUNCTION: AOA_2_8_0 0x48a3a0
 void CAoAComm::SendAcceptInvitation(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1565,7 +1579,7 @@ void CAoAComm::SendAcceptInvitation(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a460
+// FUNCTION: AOA_2_8_0 0x48a460
 void CAoAComm::SendAcceptInvitationB(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1582,7 +1596,7 @@ void CAoAComm::SendAcceptInvitationB(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a520
+// FUNCTION: AOA_2_8_0 0x48a520
 void CAoAComm::SetSquadLeader(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1599,7 +1613,7 @@ void CAoAComm::SetSquadLeader(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a5e0
+// FUNCTION: AOA_2_8_0 0x48a5e0
 void CAoAComm::SendSquadNote(SSquadNotePacket* psNote)
 {
     if (m_pcPeerAddr == NULL)
@@ -1614,7 +1628,7 @@ void CAoAComm::SendSquadNote(SSquadNotePacket* psNote)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a650
+// FUNCTION: AOA_2_8_0 0x48a650
 void CAoAComm::SendPurgeSquad(const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1630,7 +1644,7 @@ void CAoAComm::SendPurgeSquad(const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a6f0
+// FUNCTION: AOA_2_8_0 0x48a6f0
 void CAoAComm::SendRetireSquad(const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1646,7 +1660,7 @@ void CAoAComm::SendRetireSquad(const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a790
+// FUNCTION: AOA_2_8_0 0x48a790
 void CAoAComm::SendLeaveSquad(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1663,7 +1677,7 @@ void CAoAComm::SendLeaveSquad(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a850
+// FUNCTION: AOA_2_8_0 0x48a850
 void CAoAComm::SendRemovePlayerFromSquad(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1680,7 +1694,7 @@ void CAoAComm::SendRemovePlayerFromSquad(const char* pcHandle, const char* pcSqu
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a910
+// FUNCTION: AOA_2_8_0 0x48a910
 void CAoAComm::SendSolicitInvitation(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1697,7 +1711,7 @@ void CAoAComm::SendSolicitInvitation(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48a9d0
+// FUNCTION: AOA_2_8_0 0x48a9d0
 void CAoAComm::SendUnSolicitInvitation(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1714,7 +1728,7 @@ void CAoAComm::SendUnSolicitInvitation(const char* pcHandle, const char* pcSquad
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48aa90
+// FUNCTION: AOA_2_8_0 0x48aa90
 void CAoAComm::SendDenySolicitation(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1731,7 +1745,7 @@ void CAoAComm::SendDenySolicitation(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48ab50
+// FUNCTION: AOA_2_8_0 0x48ab50
 void CAoAComm::SendRemovePlayerFromSquadB(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1747,7 +1761,7 @@ void CAoAComm::SendRemovePlayerFromSquadB(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48abf0
+// FUNCTION: AOA_2_8_0 0x48abf0
 void CAoAComm::SendRemovePlayerFromSquadC(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1763,7 +1777,7 @@ void CAoAComm::SendRemovePlayerFromSquadC(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48ac90
+// FUNCTION: AOA_2_8_0 0x48ac90
 void CAoAComm::SendRequestSquadList(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1779,7 +1793,7 @@ void CAoAComm::SendRequestSquadList(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48ad30
+// FUNCTION: AOA_2_8_0 0x48ad30
 void CAoAComm::SendRequestSearchOfPlayerName(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1795,7 +1809,7 @@ void CAoAComm::SendRequestSearchOfPlayerName(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48add0
+// FUNCTION: AOA_2_8_0 0x48add0
 void CAoAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1812,7 +1826,7 @@ void CAoAComm::SendChangeMySquad(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48ae90
+// FUNCTION: AOA_2_8_0 0x48ae90
 void CAoAComm::SendRequestSearchOfSquadName(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1828,7 +1842,7 @@ void CAoAComm::SendRequestSearchOfSquadName(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48af30
+// FUNCTION: AOA_2_8_0 0x48af30
 void CAoAComm::SendRemoveRequest(DWORD dwId)
 {
     if (m_pcPeerAddr == NULL)
@@ -1842,7 +1856,7 @@ void CAoAComm::SendRemoveRequest(DWORD dwId)
     SendRetry(m_pcPeerAddr, sizeof(DWORD), PACKET_REMOVE_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48af90
+// FUNCTION: AOA_2_8_0 0x48af90
 void CAoAComm::SendRequestSquadListByPlayer()
 {
     if (m_pcPeerAddr == NULL)
@@ -1857,7 +1871,7 @@ void CAoAComm::SendRequestSquadListByPlayer()
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b000
+// FUNCTION: AOA_2_8_0 0x48b000
 void CAoAComm::SendTreatyAction(const char* pcSquad, char* pcOther, int iAction)
 {
     if (m_pcPeerAddr == NULL)
@@ -1875,7 +1889,7 @@ void CAoAComm::SendTreatyAction(const char* pcSquad, char* pcOther, int iAction)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b0d0
+// FUNCTION: AOA_2_8_0 0x48b0d0
 void CAoAComm::SendTreatyReply(const char* pcSquad, char* pcOther, int iType)
 {
     if (m_pcPeerAddr == NULL)
@@ -1893,7 +1907,7 @@ void CAoAComm::SendTreatyReply(const char* pcSquad, char* pcOther, int iType)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b1a0
+// FUNCTION: AOA_2_8_0 0x48b1a0
 void CAoAComm::SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iType)
 {
     if (m_pcPeerAddr == NULL)
@@ -1911,7 +1925,7 @@ void CAoAComm::SendProposeSquadTreaty(const char* pcSquad, char* pcOther, int iT
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b270
+// FUNCTION: AOA_2_8_0 0x48b270
 void CAoAComm::SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank)
 {
     if (m_pcPeerAddr == NULL)
@@ -1929,7 +1943,7 @@ void CAoAComm::SendMakeDeputy(char* pcHandle, const char* pcSquad, int iRank)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b340
+// FUNCTION: AOA_2_8_0 0x48b340
 void CAoAComm::SendDenyAllInvites(const char* pcHandle, const char* pcSquad)
 {
     if (m_pcPeerAddr == NULL)
@@ -1946,7 +1960,7 @@ void CAoAComm::SendDenyAllInvites(const char* pcHandle, const char* pcSquad)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b400
+// FUNCTION: AOA_2_8_0 0x48b400
 void CAoAComm::SendDenyAllInvitesB(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1962,7 +1976,7 @@ void CAoAComm::SendDenyAllInvitesB(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b4a0
+// FUNCTION: AOA_2_8_0 0x48b4a0
 void CAoAComm::SendDenyAllInvitesC(const char* pcName)
 {
     if (m_pcPeerAddr == NULL)
@@ -1978,7 +1992,7 @@ void CAoAComm::SendDenyAllInvitesC(const char* pcName)
     SendRetry(m_pcPeerAddr, sizeof(SSquadRequest), PACKET_SQUAD_REQUEST, 0, true);
 }
 
-// FUNCTION: 0x48b540
+// FUNCTION: AOA_2_8_0 0x48b540
 void CAoAComm::SendChatLine(SChatLineMsg* psMsg, BYTE ucSelf)
 {
     if (!g_pcWorld->m_acSelf[ucSelf].IsChatEnabled())
@@ -1988,7 +2002,7 @@ void CAoAComm::SendChatLine(SChatLineMsg* psMsg, BYTE ucSelf)
     SendRetry(&g_pcWorld->m_acSelf[ucSelf].m_pNet->m_cServer, sizeof(SChatLineMsg), PACKET_CHAT_LINE, ucSelf, false);
 }
 
-// FUNCTION: 0x48b5f0
+// FUNCTION: AOA_2_8_0 0x48b5f0
 void CAoAComm::SetNextEvent(BYTE byEvent)
 {
     long lPeriod = m_alEventPeriod[byEvent];
@@ -1998,13 +2012,13 @@ void CAoAComm::SetNextEvent(BYTE byEvent)
         m_adwNextEvent[byEvent] = g_pcTime->GetNow() + m_alEventPeriod[byEvent];
 }
 
-// FUNCTION: 0x48b630
+// FUNCTION: AOA_2_8_0 0x48b630
 void CAoAComm::ClearEvent(BYTE byEvent)
 {
     m_adwNextEvent[byEvent] = (DWORD)-1;
 }
 
-// FUNCTION: 0x48b650
+// FUNCTION: AOA_2_8_0 0x48b650
 void CAoAComm::SystemMessage(const char* szMsg, BYTE ubTo)
 {
     if (ubTo > g_pcWorld->m_ucGameType)
@@ -2031,7 +2045,7 @@ void CAoAComm::SystemMessage(const char* szMsg, BYTE ubTo)
     SendChatLine(&sMsg, ubTo);
 }
 
-// FUNCTION: 0x48b800
+// FUNCTION: AOA_2_8_0 0x48b800
 void CAoAComm::AttentionMessage(const char* szMsg, BYTE ubTo)
 {
     if (szMsg == NULL)
@@ -2053,7 +2067,7 @@ void CAoAComm::AttentionMessage(const char* szMsg, BYTE ubTo)
     SendChatLine(&sMsg, ubTo);
 }
 
-// FUNCTION: 0x48b980
+// FUNCTION: AOA_2_8_0 0x48b980
 void CAoAComm::SendRemoveObject(BYTE ucSelf, unsigned short usShip)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2071,7 +2085,7 @@ void CAoAComm::SendRemoveObject(BYTE ucSelf, unsigned short usShip)
     SendRetry(&g_pcWorld->m_acSelf[ucSelf].m_pNet->m_cServer, sizeof(unsigned short), PACKET_REMOVE_OBJECT, ucSelf, false);
 }
 
-// FUNCTION: 0x48ba50
+// FUNCTION: AOA_2_8_0 0x48ba50
 void CAoAComm::StartStation()
 {
     if (m_pcPeerAddr == NULL)
@@ -2083,7 +2097,7 @@ void CAoAComm::StartStation()
     SendRetry(m_pcPeerAddr, 4, PACKET_BEGIN_SERIAL_LOAD, 0, true);
 }
 
-// FUNCTION: 0x48bab0
+// FUNCTION: AOA_2_8_0 0x48bab0
 void CAoAComm::SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2096,7 +2110,7 @@ void CAoAComm::SendFireMissile(SObjectMissile* psMissile, BYTE ucSelf)
     SendRetry(&pcSelf->m_pNet->m_cServer, sizeof(SObjectMissile), PACKET_FIRE_MISSILE, ucSelf, false);
 }
 
-// FUNCTION: 0x48bb40
+// FUNCTION: AOA_2_8_0 0x48bb40
 void CAoAComm::SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwDormant, CTeam* pcTeam)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2115,7 +2129,7 @@ void CAoAComm::SendTurretStatus(BYTE ucSelf, DWORD* pdwTurrets, DWORD dwDormant,
     SendRetry(pcPacket, sizeof(STurretGroupStatus), PACKET_TURRET_STATUS, ucSelf, false);
 }
 
-// FUNCTION: 0x48bc10
+// FUNCTION: AOA_2_8_0 0x48bc10
 void CAoAComm::AskWingmanTarget(BYTE ucSelf, DWORD dwTarget, char cStep)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2129,7 +2143,7 @@ void CAoAComm::AskWingmanTarget(BYTE ucSelf, DWORD dwTarget, char cStep)
     }
 }
 
-// FUNCTION: 0x48bc80
+// FUNCTION: AOA_2_8_0 0x48bc80
 void CAoAComm::SendShipKilled(BYTE ucSelf, CGameShip* pcShip)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2142,7 +2156,7 @@ void CAoAComm::SendShipKilled(BYTE ucSelf, CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x48bcf0
+// FUNCTION: AOA_2_8_0 0x48bcf0
 void CAoAComm::SendSpecMode(BYTE bySelf, BYTE bOn, DWORD dwTargetId, CGameShip* pcWhoIsSpeccing)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[bySelf];
@@ -2169,7 +2183,7 @@ void CAoAComm::SendSpecMode(BYTE bySelf, BYTE bOn, DWORD dwTargetId, CGameShip* 
     SendRetry(pcPacket, sizeof(SSpecModeMsg), PACKET_SPEC_MODE, bySelf, false);
 }
 
-// FUNCTION: 0x48bdd0
+// FUNCTION: AOA_2_8_0 0x48bdd0
 void CAoAComm::SendRemotePassword(BYTE ucSelf, const char* pcName, DWORD dwA, DWORD dwB)
 {
     if (!g_pcWorld->m_acSelf[ucSelf].IsChatEnabled())
@@ -2183,7 +2197,7 @@ void CAoAComm::SendRemotePassword(BYTE ucSelf, const char* pcName, DWORD dwA, DW
     SendRetry(pcPacket, sizeof(SUnk85Msg), PACKET_UNK85, ucSelf, false);
 }
 
-// FUNCTION: 0x48be80
+// FUNCTION: AOA_2_8_0 0x48be80
 void CAoAComm::SendRemoteLogout(BYTE ucSelf, DWORD dwArg)
 {
     if (!g_pcWorld->m_acSelf[ucSelf].IsChatEnabled())
@@ -2193,7 +2207,7 @@ void CAoAComm::SendRemoteLogout(BYTE ucSelf, DWORD dwArg)
     SendRetry(pcPacket, sizeof(DWORD), PACKET_UNK86, ucSelf, false);
 }
 
-// FUNCTION: 0x48bef0
+// FUNCTION: AOA_2_8_0 0x48bef0
 void CAoAComm::SendGetMOTDList()
 {
     if (m_pcPeerAddr == NULL)
@@ -2205,7 +2219,7 @@ void CAoAComm::SendGetMOTDList()
     SendRetry(m_pcPeerAddr, sizeof(DWORD), PACKET_GET_MOTD_LIST, 0, true);
 }
 
-// FUNCTION: 0x48bf40
+// FUNCTION: AOA_2_8_0 0x48bf40
 void CAoAComm::SendDeleteMOTD(DWORD dwIndex)
 {
     if (m_pcPeerAddr == NULL)
@@ -2217,7 +2231,7 @@ void CAoAComm::SendDeleteMOTD(DWORD dwIndex)
     SendRetry(m_pcPeerAddr, sizeof(DWORD), PACKET_DELETE_MOTD, 0, true);
 }
 
-// FUNCTION: 0x48bf90
+// FUNCTION: AOA_2_8_0 0x48bf90
 void CAoAComm::SendAddMOTD(const char* pcText)
 {
     if (m_pcPeerAddr == NULL)
@@ -2236,7 +2250,7 @@ void CAoAComm::SendAddMOTD(const char* pcText)
     SendRetry(m_pcPeerAddr, 0x1f1, PACKET_ADD_MOTD, 0, true);
 }
 
-// FUNCTION: 0x48c040
+// FUNCTION: AOA_2_8_0 0x48c040
 void CAoAComm::SendRenumberMOTD()
 {
     if (m_pcPeerAddr == NULL)
@@ -2248,7 +2262,7 @@ void CAoAComm::SendRenumberMOTD()
     SendRetry(m_pcPeerAddr, 1, PACKET_CLEAR_MOTD, 0, true);
 }
 
-// FUNCTION: 0x48c090
+// FUNCTION: AOA_2_8_0 0x48c090
 void CAoAComm::SendDirectMessage(BYTE ucSelf, DWORD dwFromId, DWORD dwUnk04, CStr* pcText)
 {
     if (g_pcWorld->m_acSelf[ucSelf].m_pNet == NULL)
@@ -2265,7 +2279,7 @@ void CAoAComm::SendDirectMessage(BYTE ucSelf, DWORD dwFromId, DWORD dwUnk04, CSt
     SendRetry(pcPacket, sizeof(SDirectMessage), PACKET_DIRECT_MESSAGE, ucSelf, false);
 }
 
-// FUNCTION: 0x48c150
+// FUNCTION: AOA_2_8_0 0x48c150
 void CAoAComm::SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, BYTE bOn)
 {
     if (g_pcWorld->m_acSelf[ucSelf].m_pNet == NULL)
@@ -2280,7 +2294,7 @@ void CAoAComm::SendSetMentorMode(BYTE ucSelf, DWORD dwNetId, BYTE bOn)
     SendRetry(pcPacket, sizeof(SMentorMode), PACKET_MENTOR_MODE, ucSelf, false);
 }
 
-// FUNCTION: 0x48c1d0
+// FUNCTION: AOA_2_8_0 0x48c1d0
 void CAoAComm::SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcType, float fX, float fY, float fZ)
 {
     if (g_pcWorld->m_acSelf[ucSelf].m_pNet == NULL)
@@ -2300,7 +2314,7 @@ void CAoAComm::SendSpawnMentor(BYTE ucSelf, const char* pcName, const char* pcTy
     SendRetry(pcPacket, sizeof(SSpawnMentor), PACKET_SPAWN_MENTOR, ucSelf, false);
 }
 
-// FUNCTION: 0x48c2c0
+// FUNCTION: AOA_2_8_0 0x48c2c0
 void CAoAComm::UpdateAccount(const char* pcName, const char* pcPassword, BYTE bNew)
 {
     if (m_pcPeerAddr == NULL)
@@ -2327,7 +2341,7 @@ void CAoAComm::UpdateAccount(const char* pcName, const char* pcPassword, BYTE bN
     SendRetry(m_pcPeerAddr, sizeof(SAttachHandle), PACKET_ATTACH_HANDLE, 0, true);
 }
 
-// FUNCTION: 0x48c3e0
+// FUNCTION: AOA_2_8_0 0x48c3e0
 void CAoAComm::SendQuitToStation(CGameSelf* pcSelf, const char* pcCenter)
 {
     if (pcSelf != NULL && pcSelf->Unknown3())
@@ -2353,7 +2367,7 @@ void CAoAComm::SendQuitToStation(CGameSelf* pcSelf, const char* pcCenter)
         g_cLog.Printf("CAOAComm::SendQuitToStation bad pcObj");
 }
 
-// FUNCTION: 0x48c4c0
+// FUNCTION: AOA_2_8_0 0x48c4c0
 void CAoAComm::CancelAccount(SAccountInfo* pInfo)
 {
     if (pInfo != NULL && m_pcPeerAddr != NULL)
@@ -2363,7 +2377,7 @@ void CAoAComm::CancelAccount(SAccountInfo* pInfo)
     }
 }
 
-// FUNCTION: 0x48c510
+// FUNCTION: AOA_2_8_0 0x48c510
 void CAoAComm::RequestObject(BYTE byWho, WORD wId, BYTE ucSelf)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2377,7 +2391,7 @@ void CAoAComm::RequestObject(BYTE byWho, WORD wId, BYTE ucSelf)
     }
 }
 
-// FUNCTION: 0x48c580
+// FUNCTION: AOA_2_8_0 0x48c580
 void CAoAComm::SendRequestStats(BYTE ucSelf, BYTE byWho)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[ucSelf];
@@ -2396,7 +2410,7 @@ void CAoAComm::SendRequestStats(BYTE ucSelf, BYTE byWho)
     SendToPeer(pcPacket, 1, PACKET_REQUEST_STATS, false);
 }
 
-// FUNCTION: 0x48c660
+// FUNCTION: AOA_2_8_0 0x48c660
 void CAoAComm::SendPlayerInfo(WORD wSelf, WORD wWho, CGamePlayer* pcPlayer)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[wSelf];
@@ -2409,7 +2423,7 @@ void CAoAComm::SendPlayerInfo(WORD wSelf, WORD wWho, CGamePlayer* pcPlayer)
     SendRetry(pcPacket, sizeof(SPlayerInfo), PACKET_PLAYER_INFO, (BYTE)wSelf, false);
 }
 
-// FUNCTION: 0x48c6e0
+// FUNCTION: AOA_2_8_0 0x48c6e0
 void CAoAComm::SendRequestNotifyDetails(DWORD dwId)
 {
     if (m_pcPeerAddr == NULL)
@@ -2423,7 +2437,7 @@ void CAoAComm::SendRequestNotifyDetails(DWORD dwId)
     SendToPeer(m_pcPeerAddr, sizeof(SNotifyDetailsRequest), PACKET_NOTIFY_DETAILS, false);
 }
 
-// FUNCTION: 0x48c780
+// FUNCTION: AOA_2_8_0 0x48c780
 void CAoAComm::SendReportAttemptGameserverConnect(DWORD dwServer, BYTE bOk)
 {
     if (m_pcPeerAddr == NULL)
@@ -2437,7 +2451,7 @@ void CAoAComm::SendReportAttemptGameserverConnect(DWORD dwServer, BYTE bOk)
     SendRetry(m_pcPeerAddr, sizeof(SGameserverConnect), PACKET_GAMESERVER_CONNECT, 0, true);
 }
 
-// FUNCTION: 0x48c7e0
+// FUNCTION: AOA_2_8_0 0x48c7e0
 void CAoAComm::SendRequestCustomConfigByPlayer(DWORD dwSelf, DWORD dwWho)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[dwSelf];
@@ -2453,7 +2467,7 @@ void CAoAComm::SendRequestCustomConfigByPlayer(DWORD dwSelf, DWORD dwWho)
     SendRetry(&pcSelf->m_pNet->m_cServer, sizeof(DWORD), PACKET_REQUEST_CONFIG_BY_PLAYER, (BYTE)dwSelf, false);
 }
 
-// FUNCTION: 0x48c880
+// FUNCTION: AOA_2_8_0 0x48c880
 void CAoAComm::SendRequestCustomConfig(DWORD dwSelf, DWORD dwConfig, const char* pcShip)
 {
     CGameSelf* pcSelf = &g_pcWorld->m_acSelf[dwSelf];
@@ -2470,7 +2484,7 @@ void CAoAComm::SendRequestCustomConfig(DWORD dwSelf, DWORD dwConfig, const char*
     SendRetry(&pcSelf->m_pNet->m_cServer, sizeof(SRequestConfig), PACKET_REQUEST_CONFIG, (BYTE)dwSelf, false);
 }
 
-// FUNCTION: 0x48c950
+// FUNCTION: AOA_2_8_0 0x48c950
 void CAoAComm::SendStationPing()
 {
     if (m_pcPeerAddr != NULL && m_bUnkee0)
@@ -2487,7 +2501,7 @@ void CAoAComm::SendStationPing()
     }
 }
 
-// FUNCTION: 0x48ca40
+// FUNCTION: AOA_2_8_0 0x48ca40
 void CAoAComm::ReceiveStationChat()
 {
     SStationChat* psMsg = (SStationChat*)m_cPeer.m_abData;
@@ -2517,7 +2531,8 @@ void CAoAComm::ReceiveStationChat()
         ReceivePrivateChat();
 }
 
-// FUNCTION: 0x48cb40 ?SendLoadObject@CAoAComm@@QAE_NEPAVCGameShip@@E@Z
+// FUNCTION: AOA_2_8_0 0x48cb40
+// ?SendLoadObject@CAoAComm@@QAE_NEPAVCGameShip@@E@Z
 bool CAoAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget)
 {
     if (!g_pcWorld->m_acSelf[ucSelf].IsChatEnabled())
@@ -2580,7 +2595,7 @@ bool CAoAComm::SendLoadObject(BYTE ucSelf, CGameShip* pcShip, BYTE bTarget)
     return true;
 }
 
-// FUNCTION: 0x48ce00
+// FUNCTION: AOA_2_8_0 0x48ce00
 void CAoAComm::ChangePassword(DWORD dwId, const char* pcOld, const char* pcNew)
 {
     if (m_pcPeerAddr != NULL)
@@ -2594,7 +2609,7 @@ void CAoAComm::ChangePassword(DWORD dwId, const char* pcOld, const char* pcNew)
     }
 }
 
-// FUNCTION: 0x48cea0
+// FUNCTION: AOA_2_8_0 0x48cea0
 void CAoAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow, BYTE bToTeam, float fX, float fY, float fZ)
 {
     for (int i = 1; i < g_pcWorld->m_ucGameType; i++)
@@ -2616,7 +2631,7 @@ void CAoAComm::SendTransferFlag(DWORD dwFlag, DWORD dwHolder, BYTE bShow, BYTE b
     }
 }
 
-// FUNCTION: 0x48cfa0
+// FUNCTION: AOA_2_8_0 0x48cfa0
 void CAoAComm::SendChat(DWORD dwFrom, const char* pcText, BYTE bArg)
 {
     if (m_pcPeerAddr == NULL)
@@ -2646,14 +2661,14 @@ void CAoAComm::SendChat(DWORD dwFrom, const char* pcText, BYTE bArg)
         m_cChatListeners[i]->OnChatText();
 }
 
-// FUNCTION: 0x48d0f0
+// FUNCTION: AOA_2_8_0 0x48d0f0
 char* CAoAComm::GetChatText()
 {
     return m_acChatLine;
 }
 
-// FUNCTION: 0x48d100
-void CAoAComm::AddListener(ICommListener* pListener)
+// FUNCTION: AOA_2_8_0 0x48d100
+void CAoAComm::AddListener(CRemoteXmitHdlr* pListener)
 {
     if (pListener == NULL)
         return;
@@ -2665,8 +2680,8 @@ void CAoAComm::AddListener(ICommListener* pListener)
     m_cListeners.Add(pListener);
 }
 
-// FUNCTION: 0x48d240
-void CAoAComm::RemoveListener(ICommListener* pListener)
+// FUNCTION: AOA_2_8_0 0x48d240
+void CAoAComm::RemoveListener(CRemoteXmitHdlr* pListener)
 {
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
     {
@@ -2678,23 +2693,14 @@ void CAoAComm::RemoveListener(ICommListener* pListener)
     }
 }
 
-// FUNCTION: 0x48d330
-void CSquadQueryList::Clear()
+// FUNCTION: AOA_2_8_0 0x48d330
+// ??1CSquadQueryList@@QAE@XZ
+CSquadQueryList::~CSquadQueryList()
 {
-    while (m_pHead != NULL)
-    {
-        SSquadQueryNode* pNext = m_pHead->m_pNext;
-        SSquadQueryNode* pNode = m_pHead;
-        delete pNode;
-        m_pHead = pNext;
-    }
-    m_iNextId = 1;
-    m_pTail = NULL;
-    m_pCur = NULL;
-    m_iCount = 0;
+    Clear();
 }
 
-// FUNCTION: 0x48d370
+// FUNCTION: AOA_2_8_0 0x48d370
 int CSquadQueryList::Add(SSquadQuery* psQuery)
 {
     SSquadQueryNode* pNode = new SSquadQueryNode;

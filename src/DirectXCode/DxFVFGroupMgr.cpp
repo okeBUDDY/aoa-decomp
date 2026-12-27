@@ -30,18 +30,23 @@ inline CIndexList<SDxFVFBlock>::CIndexList() : m_cPtrList(true)
     m_uCurrent = (unsigned int)-1;
 }
 
-// FUNCTION: 0x52e210
-// FUNCTION: 0x52e240
+// SYNTHETIC: AOA_2_8_0 0x52e210
+// $E
+// SYNTHETIC: AOA_2_8_0 0x52e240
+// $E
+// GLOBAL: AOA_2_8_0 0x607828
 CVarArray<SDxDrawStats> SDxDrawStats::s_cStats(true);
 
-// FUNCTION: 0x52e290 ??0CDxFVFGroupMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52e290
+// ??0CDxFVFGroupMgr@@QAE@XZ
 CDxFVFGroupMgr::CDxFVFGroupMgr()
 {
     m_cGroups.SkipFirst();
     m_iGroup = 0;
 }
 
-// FUNCTION: 0x52e3a0 ??1CDxFVFGroupMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52e3a0
+// ??1CDxFVFGroupMgr@@QAE@XZ
 CDxFVFGroupMgr::~CDxFVFGroupMgr()
 {
 }
@@ -73,7 +78,8 @@ inline unsigned int CDxFVFGroupMgr::GetItem(DWORD dwFVF)
     return uItem;
 }
 
-// FUNCTION: 0x52e550 ?Add@CDxFVFGroupMgr@@QAEIABUSDxFVFLook@@HPAVIDxFVFSource@@@Z
+// FUNCTION: AOA_2_8_0 0x52e550
+// ?Add@CDxFVFGroupMgr@@QAEIABUSDxFVFLook@@HPAVIDxFVFSource@@@Z
 unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iArg, IDxFVFSource* pcSource)
 {
     SDxFVFLook* psLook = GetLook(rsLook);
@@ -90,7 +96,8 @@ unsigned int CDxFVFGroupMgr::Add(const SDxFVFLook& rsLook, int iArg, IDxFVFSourc
     return uBlock;
 }
 
-// FUNCTION: 0x52e710 ??4SDxFVFLook@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x52e710
+// ??4SDxFVFLook@@QAEAAU0@ABU0@@Z
 SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook)
 {
     m_uNumber = rsLook.m_uNumber;
@@ -104,7 +111,8 @@ SDxFVFLook& SDxFVFLook::operator=(const SDxFVFLook& rsLook)
     return *this;
 }
 
-// FUNCTION: 0x52e800 ??8SDxFVFLook@@QBE_NABU0@@Z
+// FUNCTION: AOA_2_8_0 0x52e800
+// ??8SDxFVFLook@@QBE_NABU0@@Z
 bool SDxFVFLook::operator==(const SDxFVFLook& rsLook) const
 {
     if (m_dwTexture != rsLook.m_dwTexture || m_dwFVF != rsLook.m_dwFVF || m_bUnk10 != rsLook.m_bUnk10 ||
@@ -126,7 +134,8 @@ bool SDxFVFLook::operator==(const SDxFVFLook& rsLook) const
     return true;
 }
 
-// FUNCTION: 0x52e8f0 ?Remove@CDxFVFGroupMgr@@QAEXIPAVIDxFVFSource@@@Z
+// FUNCTION: AOA_2_8_0 0x52e8f0
+// ?Remove@CDxFVFGroupMgr@@QAEXIPAVIDxFVFSource@@@Z
 void CDxFVFGroupMgr::Remove(unsigned int uBlock, IDxFVFSource* pcSource)
 {
     for (SDxFVFItem* psItem = m_cItems.GetFirst(); psItem; psItem = m_cItems.GetNext())
@@ -147,7 +156,8 @@ void CDxFVFGroupMgr::Remove(unsigned int uBlock, IDxFVFSource* pcSource)
     }
 }
 
-// FUNCTION: 0x52eab0 ?AddGroup@CDxFVFGroupMgr@@QAEIXZ
+// FUNCTION: AOA_2_8_0 0x52eab0
+// ?AddGroup@CDxFVFGroupMgr@@QAEIXZ
 unsigned int CDxFVFGroupMgr::AddGroup()
 {
     unsigned int uGroup;
@@ -155,13 +165,15 @@ unsigned int CDxFVFGroupMgr::AddGroup()
     return uGroup;
 }
 
-// FUNCTION: 0x52ead0 ?RemoveGroup@CDxFVFGroupMgr@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x52ead0
+// ?RemoveGroup@CDxFVFGroupMgr@@QAEXI@Z
 void CDxFVFGroupMgr::RemoveGroup(unsigned int uGroup)
 {
     m_cGroups.Delete(uGroup);
 }
 
-// FUNCTION: 0x52ebf0 ?SetGroupFrame@CDxFVFGroupMgr@@QAEXIPAVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x52ebf0
+// ?SetGroupFrame@CDxFVFGroupMgr@@QAEXIPAVCMatrix@@@Z
 void CDxFVFGroupMgr::SetGroupFrame(unsigned int uGroup, CMatrix* pcMatrix)
 {
     CMatrix* pcGroup = m_cGroups.m_cPtrList[uGroup];
@@ -169,7 +181,8 @@ void CDxFVFGroupMgr::SetGroupFrame(unsigned int uGroup, CMatrix* pcMatrix)
         *pcGroup = *pcMatrix;
 }
 
-// FUNCTION: 0x52ec20 ?UpdateAndRender@CDxFVFGroupMgr@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x52ec20
+// ?UpdateAndRender@CDxFVFGroupMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
 {
     WORD uVCount;
@@ -230,7 +243,8 @@ void CDxFVFGroupMgr::UpdateAndRender(IDirect3DDevice7* piDevice)
     }
 }
 
-// FUNCTION: 0x52eed0 ?Draw@CDxFVFGroupMgr@@AAEXIPAUSDxFVFItem@@GGGG@Z
+// FUNCTION: AOA_2_8_0 0x52eed0
+// ?Draw@CDxFVFGroupMgr@@AAEXIPAUSDxFVFItem@@GGGG@Z
 void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVertex, WORD wVertices,
                           WORD wFirstIndex, WORD wIndices)
 {
@@ -276,15 +290,25 @@ void CDxFVFGroupMgr::Draw(unsigned int uLook, SDxFVFItem* psItem, WORD wFirstVer
     rcRenderStates.Reset();
 }
 
-// FUNCTION: 0x52f0e0 ??1?$CIndexList@USDxFVFItem@@@@QAE@XZ
-// FUNCTION: 0x52f230 ?AddNew@?$CIndexList@USDxFVFItem@@@@QAEPAUSDxFVFItem@@PAI_N@Z
-// FUNCTION: 0x52f3c0 ??1?$CIndexList@USDxFVFLook@@@@QAE@XZ
-// FUNCTION: 0x52f490 ?AddNew@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@PAI_N@Z
-// FUNCTION: 0x52f5f0 ?GetNext@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@XZ
-// FUNCTION: 0x52f620 ??1?$CIndexList@VCMatrix@@@@QAE@XZ
-// FUNCTION: 0x52f6c0 ?AddNew@?$CIndexList@VCMatrix@@@@QAEPAVCMatrix@@PAI_N@Z
-// FUNCTION: 0x52f7f0 ??1?$CIndexList@USDxFVFBlock@@@@QAE@XZ
-// FUNCTION: 0x52f890 ?Add@?$CVarArray@USDxDrawStats@@@@QAEIIPBUSDxDrawStats@@@Z
+// TEMPLATE: AOA_2_8_0 0x52f0e0
+// ??1?$CIndexList@USDxFVFItem@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x52f230
+// ?AddNew@?$CIndexList@USDxFVFItem@@@@QAEPAUSDxFVFItem@@PAI_N@Z
+// TEMPLATE: AOA_2_8_0 0x52f3c0
+// ??1?$CIndexList@USDxFVFLook@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x52f490
+// ?AddNew@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@PAI_N@Z
+// TEMPLATE: AOA_2_8_0 0x52f5f0
+// ?GetNext@?$CIndexList@USDxFVFLook@@@@QAEPAUSDxFVFLook@@XZ
+// TEMPLATE: AOA_2_8_0 0x52f620
+// ??1?$CIndexList@VCMatrix@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x52f6c0
+// ?AddNew@?$CIndexList@VCMatrix@@@@QAEPAVCMatrix@@PAI_N@Z
+// TEMPLATE: AOA_2_8_0 0x52f7f0
+// ??1?$CIndexList@USDxFVFBlock@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x52f890
+// ?Add@?$CVarArray@USDxDrawStats@@@@QAEIIPBUSDxDrawStats@@@Z
 
 // Compiled from headers in this file:
-// FUNCTION: 0x551a00 ??0?$CSimpleVarArray@USMeshState@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x551a00
+// ??0?$CSimpleVarArray@USMeshState@@@@QAE@XZ

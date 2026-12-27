@@ -14,9 +14,11 @@
 // An object with a larger box is hit where its triangles are (placeholder name).
 #define GFXOBJ_BIG          500.0f
 
-DWORD g_dwFps = 0;                  // 0x5e451c
+// GLOBAL: AOA_2_8_0 0x5e451c
+DWORD g_dwFps = 0;
 
-// FUNCTION: 0x503b00 ??0CGfxObj@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x503b00
+// ??0CGfxObj@@QAE@XZ
 CGfxObj::CGfxObj() : m_cCorners(true)
 {
     SetType(ceTypeObj);
@@ -30,16 +32,20 @@ CGfxObj::CGfxObj() : m_cCorners(true)
     m_bMeshLimits = true;
 }
 
-// FUNCTION: 0x503c50 ??_GCGfxObj@@UAEPAXI@Z
-// FUNCTION: 0x503c70 ??1CGfxObj@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x503c50
+// ??_GCGfxObj@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x503c70
+// ??1CGfxObj@@UAE@XZ
 CGfxObj::~CGfxObj()
 {
     Clear();
 }
 
-// FUNCTION: 0x504090 ?UnlinkAll@CLifeLinker@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x504090
+// ?UnlinkAll@CLifeLinker@@QAEXXZ
 
-// FUNCTION: 0x5041f0 ?SetTime@CGfxObj@@UAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x5041f0
+// ?SetTime@CGfxObj@@UAE_NK@Z
 bool CGfxObj::SetTime(DWORD dwTime)
 {
     m_bCorners = false;
@@ -67,7 +73,8 @@ static inline void ClearLists(CGfxObj* pcObj)
     pcObj->m_cMats.RemoveAll();
 }
 
-// FUNCTION: 0x504260 ?Clear@CGfxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x504260
+// ?Clear@CGfxObj@@QAEXXZ
 void CGfxObj::Clear()
 {
     UnlinkAll();
@@ -75,7 +82,8 @@ void CGfxObj::Clear()
     ClearName(m_cName);
 }
 
-// FUNCTION: 0x504410 ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
+// FUNCTION: AOA_2_8_0 0x504410
+// ?AddMesh@CGfxObj@@QAEPAVCGfxMesh@@ABV2@@Z
 CGfxMesh* CGfxObj::AddMesh(const CGfxMesh& cMesh)
 {
     CGfxMesh* pcMesh = m_cMeshes.AddNode()->m_pcItem;
@@ -91,7 +99,8 @@ static inline void Sum(CVector& rvSum, const CVector& rvA, const CVector& rvB)
     rvSum.z = rvA.z + rvB.z;
 }
 
-// FUNCTION: 0x504440 ?UpdateBox@CGfxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x504440
+// ?UpdateBox@CGfxObj@@QAEXXZ
 void CGfxObj::UpdateBox()
 {
     CGfxBox cBox;
@@ -111,7 +120,8 @@ void CGfxObj::UpdateBox()
     SetMargin(35.0f);
 }
 
-// FUNCTION: 0x504570 ?SetMargin@CGfxObj@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x504570
+// ?SetMargin@CGfxObj@@QAEXM@Z
 void CGfxObj::SetMargin(float fMargin)
 {
     m_fMargin = fMargin;
@@ -119,7 +129,8 @@ void CGfxObj::SetMargin(float fMargin)
     m_cOuterBox.Inflate(fMargin, fMargin, fMargin);
 }
 
-// FUNCTION: 0x5045d0 ?UpdateView@CGfxObj@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5045d0
+// ?UpdateView@CGfxObj@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@_N@Z
 void CGfxObj::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView, bool bCorners)
 {
     CGfxMeshNode* pcNode = m_cMeshes.m_pcFirstNode;
@@ -187,7 +198,8 @@ static inline void MoveVector(CVector* pvVec, const CVector& rvWay)
     *pvVec += rvWay;
 }
 
-// FUNCTION: 0x5047e0 ?UpdateCorners@CGfxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5047e0
+// ?UpdateCorners@CGfxObj@@QAEXXZ
 void CGfxObj::UpdateCorners()
 {
     if (m_bCorners)
@@ -219,7 +231,8 @@ void CGfxObj::UpdateCorners()
     m_bCorners = true;
 }
 
-// FUNCTION: 0x504920 ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
+// FUNCTION: AOA_2_8_0 0x504920
+// ?Project@CGfxObj@@QAEXPAVCGfxKtx@@HPBUtagPOINT@@@Z
 void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 {
     if (!m_bProjected && iScale >= 1 && pcViewer)
@@ -283,7 +296,8 @@ void CGfxObj::Project(CGfxKtx* pcViewer, int iScale, const POINT* psMiddle)
 }
 
 // from the frame's axes to the ones that it is given in
-// FUNCTION: 0x504d30 ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// FUNCTION: AOA_2_8_0 0x504d30
+// ?HitTest@CGfxObj@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* psSel)
 {
 #line 565
@@ -380,7 +394,8 @@ bool CGfxObj::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDi
     return bHit;
 }
 
-// FUNCTION: 0x505130 ?Touches@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
+// FUNCTION: AOA_2_8_0 0x505130
+// ?Touches@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
 bool CGfxObj::Touches(CGfxObj* pcOther, SGfxTouch* psTouch)
 {
     psTouch->m_bHasNormal = false;
@@ -455,7 +470,8 @@ static inline void TurnNormal(const CMatrix* pcMatrix, CVector* pvVec)
 // the way of one frame at that speed
 static inline float GetFrameWay(float fSpeed) { return fSpeed / (g_dwFps + 1); }
 
-// FUNCTION: 0x505390 ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
+// FUNCTION: AOA_2_8_0 0x505390
+// ?TouchesMeshes@CGfxObj@@QAE_NPAV1@PAUSGfxTouch@@@Z
 bool CGfxObj::TouchesMeshes(CGfxObj* pcOther, SGfxTouch* psTouch)
 {
     CFrame* pcFrame = pcOther->m_cNode.GetMatrix();
@@ -562,7 +578,8 @@ static inline float DotFromZ(const CVector& rvA, const CVector& rvB)
     return fDot;
 }
 
-// FUNCTION: 0x505850 ?IsAhead@CGfxObj@@QAE_NPAVCGfxItemBase@@MM@Z
+// FUNCTION: AOA_2_8_0 0x505850
+// ?IsAhead@CGfxObj@@QAE_NPAVCGfxItemBase@@MM@Z
 bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius)
 {
     CVector vTo;
@@ -596,7 +613,8 @@ bool CGfxObj::IsAhead(CGfxItemBase* pcItem, float fRange, float fRadius)
     return false;
 }
 
-// FUNCTION: 0x505a00 ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@2@PBD@Z
+// FUNCTION: AOA_2_8_0 0x505a00
+// ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@2@PBD@Z
 CGfxItemBase* CGfxObj::FindItem(EType eType, const char* szName)
 {
     switch (eType)
@@ -613,7 +631,8 @@ CGfxItemBase* CGfxObj::FindItem(EType eType, const char* szName)
     return NULL;
 }
 
-// FUNCTION: 0x505b00 ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@H@Z
+// FUNCTION: AOA_2_8_0 0x505b00
+// ?FindItem@CGfxObj@@QAEPAVCGfxItemBase@@H@Z
 CGfxItemBase* CGfxObj::FindItem(int iItemId)
 {
     for (CGfxMeshNode* pcMesh = m_cMeshes.m_pcFirstNode; pcMesh; pcMesh = pcMesh->m_pcNext)
@@ -650,7 +669,8 @@ static inline void ClearList(L& rcList)
     rcList.RemoveAll();
 }
 
-// FUNCTION: 0x505b50 ?Copy@CGfxObj@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x505b50
+// ?Copy@CGfxObj@@QAEXABV1@@Z
 void CGfxObj::Copy(const CGfxObj& rcOther)
 {
     CGfxItemBase::Copy(rcOther);
@@ -684,7 +704,8 @@ void CGfxObj::Copy(const CGfxObj& rcOther)
     UpdateBox();
 }
 
-// FUNCTION: 0x505f30 ?Write@CGfxObj@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x505f30
+// ?Write@CGfxObj@@UAEXAAVCDataStream@@@Z
 void CGfxObj::Write(CDataStream& rcStream)
 {
     CGfxItemBase::Write(rcStream);
@@ -712,7 +733,8 @@ void CGfxObj::Write(CDataStream& rcStream)
             pcDummy->m_pcItem->Write(rcStream);
 }
 
-// FUNCTION: 0x506320 ?Read@CGfxObj@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x506320
+// ?Read@CGfxObj@@UAEXAAVCDataStream@@@Z
 void CGfxObj::Read(CDataStream& rcStream)
 {
     CGfxItemBase::Read(rcStream);
@@ -738,7 +760,8 @@ static inline void ReadItem(T* pcItem, CDataStream& rcStream)
     pcItem->Read(rcStream);
 }
 
-// FUNCTION: 0x506470 ?ReadOld@CGfxObj@@QAE_NAAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x506470
+// ?ReadOld@CGfxObj@@QAE_NAAVCDataStream@@I@Z
 bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion == 0)
@@ -796,7 +819,8 @@ bool CGfxObj::ReadOld(CDataStream& rcStream, uint32 uVersion)
     return true;
 }
 
-// FUNCTION: 0x506980 ?FindNode@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@CGfxKtx@@I@Z
+// FUNCTION: AOA_2_8_0 0x506980
+// ?FindNode@CGfxObj@@QAEPAVCGfxItemBase@@W4EType@CGfxKtx@@I@Z
 CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId)
 {
     if (uId == 0xffff)
@@ -840,7 +864,8 @@ CGfxItemBase* CGfxObj::FindNode(CGfxKtx::EType eType, uint32 uId)
     return NULL;
 }
 
-// FUNCTION: 0x506a20 ?UpdateParents@CGfxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x506a20
+// ?UpdateParents@CGfxObj@@QAEXXZ
 void CGfxObj::UpdateParents()
 {
     for (CGfxDummyNode* pcDummy = m_cDummies.m_pcFirstNode; pcDummy; pcDummy = pcDummy->m_pcNext)
@@ -854,13 +879,33 @@ void CGfxObj::UpdateParents()
 }
 
 // Compiled from the headers (template members):
-// FUNCTION: 0x506b00 ?AddNode@?$CLinkIDList@VCGfxMat@@I@@QAEPAV?$CLinkIDNode@VCGfxMat@@I@@XZ
-// FUNCTION: 0x506c60 ?AddNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@XZ
-// FUNCTION: 0x506e10 ?AddNode@?$CLinkIDList@VCGfxLight@@I@@QAEPAV?$CLinkIDNode@VCGfxLight@@I@@XZ
-// FUNCTION: 0x506fc0 ?AddNode@?$CLinkIDList@VCGfxMesh@@I@@QAEPAV?$CLinkIDNode@VCGfxMesh@@I@@XZ
-// FUNCTION: 0x507120 ?AddNode@?$CLinkIDList@VCGfxDummy@@I@@QAEPAV?$CLinkIDNode@VCGfxDummy@@I@@XZ
-// FUNCTION: 0x5072d0 ??_G?$CLinkIDNode@VCGfxMat@@I@@UAEPAXI@Z
-// FUNCTION: 0x507400 ??_G?$CLinkIDNode@VCGfxMesh@@I@@UAEPAXI@Z
-// FUNCTION: 0x507530 ??_G?$CLinkIDNode@VCGfxLight@@I@@UAEPAXI@Z
-// FUNCTION: 0x507660 ??_G?$CLinkIDNode@VCGfxBoxItem@@I@@UAEPAXI@Z
-// FUNCTION: 0x507790 ??_G?$CLinkIDNode@VCGfxDummy@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x506b00
+// ?AddNode@?$CLinkIDList@VCGfxMat@@I@@QAEPAV?$CLinkIDNode@VCGfxMat@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x506c60
+// ?AddNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x506e10
+// ?AddNode@?$CLinkIDList@VCGfxLight@@I@@QAEPAV?$CLinkIDNode@VCGfxLight@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x506fc0
+// ?AddNode@?$CLinkIDList@VCGfxMesh@@I@@QAEPAV?$CLinkIDNode@VCGfxMesh@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x507120
+// ?AddNode@?$CLinkIDList@VCGfxDummy@@I@@QAEPAV?$CLinkIDNode@VCGfxDummy@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x5072d0
+// ??_G?$CLinkIDNode@VCGfxMat@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed70
+// class CLinkIDNode<CGfxMat, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x507400
+// ??_G?$CLinkIDNode@VCGfxMesh@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed88
+// class CLinkIDNode<CGfxMesh, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x507530
+// ??_G?$CLinkIDNode@VCGfxLight@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed80
+// class CLinkIDNode<CGfxLight, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x507660
+// ??_G?$CLinkIDNode@VCGfxBoxItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed78
+// class CLinkIDNode<CGfxBoxItem, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x507790
+// ??_G?$CLinkIDNode@VCGfxDummy@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ed90
+// class CLinkIDNode<CGfxDummy, unsigned int>

@@ -5,6 +5,9 @@
 
 #include "DxWin.hpp"
 
+// VTABLE: AOA_2_8_0 0x59f858 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x59f85c IWinNotify
+// VTABLE: AOA_2_8_0 0x59f8a0 CGfxWin
 class CDxTexShow : public CGfxWin, public IWinNotify, public IWinBtnNotify      // 0x94c bytes
 {
 public:

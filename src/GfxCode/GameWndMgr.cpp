@@ -5,9 +5,11 @@
 #include "Timer.hpp"
 
 extern CTimer* g_pcTime;             // 0x5e350c
-CGameWndMgr* g_pcGameWndMgr = NULL;  // 0x6077a8
+// GLOBAL: AOA_2_8_0 0x6077a8
+CGameWndMgr* g_pcGameWndMgr = NULL;
 
-// FUNCTION: 0x50e4c0 ??0CGameWndMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50e4c0
+// ??0CGameWndMgr@@QAE@XZ
 CGameWndMgr::CGameWndMgr()
 {
     m_iCursorX = 0;
@@ -33,19 +35,19 @@ CGameWndMgr::CGameWndMgr()
     m_pcGrabWin = 0;
 }
 
-// FUNCTION: 0x50e550
+// FUNCTION: AOA_2_8_0 0x50e550
 CGameWndMgr::~CGameWndMgr()
 {
 }
 
-// FUNCTION: 0x50e610
+// FUNCTION: AOA_2_8_0 0x50e610
 void CGameWndMgr::OnWheel(int iDelta)
 {
     m_bWheelMoved = true;
     m_iWheel += iDelta / WHEEL_DELTA;
 }
 
-// FUNCTION: 0x50e640
+// FUNCTION: AOA_2_8_0 0x50e640
 void CGameWndMgr::OnButton(UINT uMsg)
 {
     DWORD dwNow;
@@ -125,14 +127,14 @@ void CGameWndMgr::OnButton(UINT uMsg)
     m_bShowCursor = true;
 }
 
-// FUNCTION: 0x50e7c0
+// FUNCTION: AOA_2_8_0 0x50e7c0
 void CGameWndMgr::OnMove(int x, int y)
 {
     m_iOriginX = x;
     m_iOriginY = y;
 }
 
-// FUNCTION: 0x50e7e0
+// FUNCTION: AOA_2_8_0 0x50e7e0
 void CGameWndMgr::SetCursor(int x, int y)
 {
     if (m_iCursorX != x || m_iCursorY != y)
@@ -148,7 +150,8 @@ void CGameWndMgr::SetCursor(int x, int y)
     }
 }
 
-// FUNCTION: 0x50e820 ?SetCenter@CGameWndMgr@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x50e820
+// ?SetCenter@CGameWndMgr@@QAEXHH@Z
 void CGameWndMgr::SetCenter(int x, int y)
 {
     if (m_iCursorX != x || m_iCursorY != y)
@@ -165,7 +168,7 @@ void CGameWndMgr::SetCenter(int x, int y)
     SetCursorPos(m_iOriginX + x, m_iOriginY + y);
 }
 
-// FUNCTION: 0x50e870
+// FUNCTION: AOA_2_8_0 0x50e870
 void CGameWndMgr::Tick()
 {
     m_bMoved = false;

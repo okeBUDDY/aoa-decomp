@@ -17,14 +17,16 @@
 #define LINE_FADE           200         // ms in which a line fades out
 #define TRAIL_BEHIND        10.0f       // the trail goes this far past its first point
 
-// FUNCTION: 0x55de10 ??0CDxTrails@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x55de10
+// ??0CDxTrails@@QAE@XZ
 CDxTrails::CDxTrails()
 {
     m_dwLastTime = 0;
     m_dwTexture = 0;
 }
 
-// FUNCTION: 0x55de30 ?Add@CDxTrails@@QAEXPAVCGameShip@@_NABVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x55de30
+// ?Add@CDxTrails@@QAEXPAVCGameShip@@_NABVCVector@@@Z
 void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset)
 {
     STrailInfo* psTrailInfo = Find(pcShip, rvOffset);
@@ -73,7 +75,8 @@ void CDxTrails::Add(CGameShip* pcShip, bool bUnk, const CVector& rvOffset)
     }
 }
 
-// FUNCTION: 0x55e050 ?Release@CDxTrails@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x55e050
+// ?Release@CDxTrails@@QAEXPAVCGameShip@@@Z
 void CDxTrails::Release(CGameShip* pcShip)
 {
     CTrailNode* pcNode = m_cTrails.m_pcFirstNode;
@@ -102,7 +105,8 @@ static inline void NextVertex(CVector*& rpvPos, DWORD*& rpdwColor, float*& rpfUV
 
 static inline void SetPoint(float* pfPos, const CVector& rvPos) { *(CVector*)pfPos = rvPos; }
 
-// FUNCTION: 0x55e090 ?Update@CDxTrails@@QAEXPAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x55e090
+// ?Update@CDxTrails@@QAEXPAUSView@CDx7Api@@@Z
 void CDxTrails::Update(CDx7Api::SView* psView)
 {
     for (CTrailNode* pcNode = m_cTrails.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -212,13 +216,15 @@ void CDxTrails::Update(CDx7Api::SView* psView)
     SetLastTime(psView->m_dwTime);
 }
 
-// FUNCTION: 0x55e780 ?LoadTexture@CDxTrails@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x55e780
+// ?LoadTexture@CDxTrails@@QAEXXZ
 void CDxTrails::LoadTexture()
 {
     m_dwTexture = g_pcGfx->m_pImageMgr->Load(TRAIL_TEXTURE, false, 0, 0);
 }
 
-// FUNCTION: 0x55e7b0 ?Draw@CDxTrails@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x55e7b0
+// ?Draw@CDxTrails@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTrails::Draw(IDirect3DDevice7* piDevice)
 {
     if (!piDevice || !g_pcGfx)
@@ -246,6 +252,11 @@ void CDxTrails::Draw(IDirect3DDevice7* piDevice)
     pcStates->Set(D3DRENDERSTATE_CULLMODE, D3DCULL_CCW);
 }
 
-// FUNCTION: 0x55e8b0 ?AddNode@?$CLinkIDList@USTrailInfo@@I@@QAEPAV?$CLinkIDNode@USTrailInfo@@I@@XZ
-// FUNCTION: 0x55ea40 ??_G?$CLinkIDNode@USTrailInfo@@I@@UAEPAXI@Z
-// FUNCTION: 0x55eb70 ??1STrailInfo@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x55e8b0
+// ?AddNode@?$CLinkIDList@USTrailInfo@@I@@QAEPAV?$CLinkIDNode@USTrailInfo@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x55ea40
+// ??_G?$CLinkIDNode@USTrailInfo@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f754
+// class CLinkIDNode<STrailInfo, unsigned int>
+// FUNCTION: AOA_2_8_0 0x55eb70
+// ??1STrailInfo@@QAE@XZ

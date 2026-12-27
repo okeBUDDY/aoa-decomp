@@ -97,10 +97,12 @@ enum
     ACTION_RECALL_DISPOSITIONS         = 0xa5,
 };
 
-int g_iJoyMode;                      // 0x5e2f78 0 the stick turns the ship, 1 it skews
+// GLOBAL: AOA_2_8_0 0x5e2f78
+int g_iJoyMode;                      // 0 the stick turns the ship, 1 it skews
 
 // Gives the self ships the target window slots stored for their players.
-// FUNCTION: 0x443f90 ?RecallDispositions@@YAXXZ
+// FUNCTION: AOA_2_8_0 0x443f90
+// ?RecallDispositions@@YAXXZ
 void RecallDispositions()
 {
     if (g_pcWorld->m_bUnkddb00)
@@ -132,14 +134,16 @@ void RecallDispositions()
     }
 }
 
-// FUNCTION: 0x444080 ??0CInputProc@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x444080
+// ??0CInputProc@@QAE@XZ
 CInputProc::CInputProc()
 {
     m_iUnk04 = -1;
     m_bMenuShown = false;
 }
 
-// FUNCTION: 0x4440a0 ?AddKeys@CInputProc@@QAEXPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4440a0
+// ?AddKeys@CInputProc@@QAEXPAVCKeyMgr@@@Z
 void CInputProc::AddKeys(CKeyMgr* pcKeyMgr)
 {
 #line 83
@@ -225,7 +229,8 @@ void CInputProc::AddKeys(CKeyMgr* pcKeyMgr)
     pcKeyMgr->AddButtonKey(ACTION_JOYSTICK_SKEW, "Switch joystick to skew controls (while key pressed)", 0x40, 0, 0);
 }
 
-// FUNCTION: 0x444690 ?SetNotifies@CInputProc@@QAEXPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x444690
+// ?SetNotifies@CInputProc@@QAEXPAVCKeyMgr@@@Z
 void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr)
 {
     pcKeyMgr->SetNotify(16, ACTION_FIRE, this);
@@ -301,7 +306,8 @@ void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr)
     pcKeyMgr->SetNotify(1, ACTION_JOYSTICK_SKEW, this);
 }
 
-// FUNCTION: 0x444a00 ?OnKeyUp@CInputProc@@UAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x444a00
+// ?OnKeyUp@CInputProc@@UAEXPAVCKeyInfo@@@Z
 void CInputProc::OnKeyUp(CKeyInfo* pcKey)
 {
     if (m_bMenuShown)
@@ -401,7 +407,8 @@ static inline void StoreFocusDisp(int iMode)
     }
 }
 
-// FUNCTION: 0x444d40 ?OnKeyDown@CInputProc@@UAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x444d40
+// ?OnKeyDown@CInputProc@@UAEXPAVCKeyInfo@@@Z
 void CInputProc::OnKeyDown(CKeyInfo* pcKey)
 {
     if (m_bMenuShown)

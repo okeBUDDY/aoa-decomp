@@ -39,16 +39,19 @@ enum
 #define ID_SQUAD_DETAILS    40019
 #define ID_TREATY_40020     40020
 
-// FUNCTION: 0x401000
+// FUNCTION: AOA_2_8_0 0x401000
 CSquadTreatyDlg::CSquadTreatyDlg(CWnd* pcParent)
     : CDialog(IDD_SQUAD_TREATY, pcParent)
 {
 }
 
-// FUNCTION: 0x401080 ??_GCSquadTreatyDlg@@UAEPAXI@Z
-// FUNCTION: 0x4010a0 ??1CSquadTreatyDlg@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x401080
+// ??_GCSquadTreatyDlg@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4010a0
+// ??1CSquadTreatyDlg@@UAE@XZ
 
-// FUNCTION: 0x4010f0 ?DoDataExchange@CSquadTreatyDlg@@UAEXPAVCDataExchange@@@Z
+// FUNCTION: AOA_2_8_0 0x4010f0
+// ?DoDataExchange@CSquadTreatyDlg@@UAEXPAVCDataExchange@@@Z
 // The linker keeps this copy for every dialog whose override only calls
 // CDialog's (empty, inline) DoDataExchange.
 void CSquadTreatyDlg::DoDataExchange(CDataExchange* pDX)
@@ -56,7 +59,8 @@ void CSquadTreatyDlg::DoDataExchange(CDataExchange* pDX)
     CDialog::DoDataExchange(pDX);
 }
 
-// FUNCTION: 0x401100 ?GetMessageMap@CSquadTreatyDlg@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x401100
+// ?GetMessageMap@CSquadTreatyDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CSquadTreatyDlg, CDialog)
     ON_WM_CONTEXTMENU()
     ON_WM_SHOWWINDOW()
@@ -69,7 +73,7 @@ BEGIN_MESSAGE_MAP(CSquadTreatyDlg, CDialog)
     ON_COMMAND(ID_SQUAD_DETAILS, OnSquadDetails)
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x401110
+// FUNCTION: AOA_2_8_0 0x401110
 BOOL CSquadTreatyDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
@@ -159,7 +163,7 @@ BOOL CSquadTreatyDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x401ad0
+// FUNCTION: AOA_2_8_0 0x401ad0
 void CSquadTreatyDlg::OnTreatyProposed(int iArg, bool bNotify)
 {
     if (bNotify)
@@ -169,21 +173,23 @@ void CSquadTreatyDlg::OnTreatyProposed(int iArg, bool bNotify)
     m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
 }
 
-// FUNCTION: 0x401b20 ?OnTreatyAccepted@CSquadTreatyDlg@@UAEXH_N@Z
+// FUNCTION: AOA_2_8_0 0x401b20
+// ?OnTreatyAccepted@CSquadTreatyDlg@@UAEXH_N@Z
 void CSquadTreatyDlg::OnTreatyAccepted(int iArg, bool bNotify)
 {
     if (bNotify)
         MessageBox("Treaty will be accepted");
 }
 
-// FUNCTION: 0x401b40 ?OnTreatyCanceled@CSquadTreatyDlg@@UAEXH_N@Z
+// FUNCTION: AOA_2_8_0 0x401b40
+// ?OnTreatyCanceled@CSquadTreatyDlg@@UAEXH_N@Z
 void CSquadTreatyDlg::OnTreatyCanceled(int iArg, bool bNotify)
 {
     if (bNotify)
         MessageBox("Treaty was canceled");
 }
 
-// FUNCTION: 0x401b60
+// FUNCTION: AOA_2_8_0 0x401b60
 void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList)
 {
     HWND hList = GetDlgItem(IDC_TREATY_LIST3)->m_hWnd;
@@ -220,7 +226,7 @@ void CSquadTreatyDlg::OnTreatiesTo(CVarArray<STreaty>* pcList)
     }
 }
 
-// FUNCTION: 0x401cd0
+// FUNCTION: AOA_2_8_0 0x401cd0
 void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList)
 {
     HWND hList = GetDlgItem(IDC_TREATY_LIST2)->m_hWnd;
@@ -257,7 +263,7 @@ void CSquadTreatyDlg::OnTreatiesFrom(CVarArray<STreaty>* pcList)
     }
 }
 
-// FUNCTION: 0x401e40
+// FUNCTION: AOA_2_8_0 0x401e40
 void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList)
 {
     HWND hList = GetDlgItem(IDC_TREATY_SQUADS)->m_hWnd;
@@ -294,7 +300,8 @@ void CSquadTreatyDlg::OnTreatiesWith(CVarArray<STreaty>* pcList)
     }
 }
 
-// FUNCTION: 0x401fb0 ?GetEventSinkMap@CSquadTreatyDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x401fb0
+// ?GetEventSinkMap@CSquadTreatyDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
     ON_EVENT(CSquadTreatyDlg, 0x53d, DISPID_BUTTON_CLICK, OnClick53d, VTS_NONE)
     ON_EVENT(CSquadTreatyDlg, 0x504, DISPID_EVENT_6, OnEvent504, VTS_DISPATCH VTS_I4 VTS_I2 VTS_I2)
@@ -308,7 +315,7 @@ BEGIN_EVENTSINK_MAP(CSquadTreatyDlg, CDialog)
     ON_EVENT(CSquadTreatyDlg, 0x540, DISPID_BUTTON_CLICK, OnClick540, VTS_NONE)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x401fc0
+// FUNCTION: AOA_2_8_0 0x401fc0
 void CSquadTreatyDlg::OnClick53d()
 {
     CStr cName;
@@ -318,19 +325,21 @@ void CSquadTreatyDlg::OnClick53d()
     m_pcSquadMgr->SearchSquadName(cName);
 }
 
-// FUNCTION: 0x402060
+// FUNCTION: AOA_2_8_0 0x402060
 void CSquadTreatyDlg::OnEvent504(LPDISPATCH pItem, long lArg, short sArg1, short sArg2)
 {
 }
 
-// FUNCTION: 0x402070 ?SquadEvent7@CSquadTreatyDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x402070
+// ?SquadEvent7@CSquadTreatyDlg@@UAEXXZ
 void CSquadTreatyDlg::SquadEvent7()
 {
     CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
     FillSquadList(cList);
 }
 
-// FUNCTION: 0x402130 ?FillSquadList@CSquadTreatyDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
+// FUNCTION: AOA_2_8_0 0x402130
+// ?FillSquadList@CSquadTreatyDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
 void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList)
 {
     HWND hList = GetDlgItem(IDC_TREATY_LIST)->m_hWnd;
@@ -360,7 +369,7 @@ void CSquadTreatyDlg::FillSquadList(CVarArray<SSquadListEntry> cList)
     }
 }
 
-// FUNCTION: 0x402270
+// FUNCTION: AOA_2_8_0 0x402270
 void CSquadTreatyDlg::OnContextMenu(CWnd* pWnd, CPoint pos)
 {
     if (pWnd == GetDlgItem(IDC_TREATY_LIST))
@@ -381,14 +390,14 @@ void CSquadTreatyDlg::OnContextMenu(CWnd* pWnd, CPoint pos)
     }
 }
 
-// FUNCTION: 0x402320
+// FUNCTION: AOA_2_8_0 0x402320
 void CSquadTreatyDlg::OnShowWindow(BOOL bShow, UINT nStatus)
 {
     CDialog::OnShowWindow(bShow, nStatus);
     ((CListCtrl*)GetDlgItem(IDC_TREATY_LIST))->DeleteAllItems();
 }
 
-// FUNCTION: 0x402350
+// FUNCTION: AOA_2_8_0 0x402350
 void CSquadTreatyDlg::OnMenu40020()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_SQUADS);
@@ -423,7 +432,7 @@ void CSquadTreatyDlg::OnMenu40020()
         m_pcSquadMgr->ProposeTreaty(m_strSquad, acSquad, iType);
 }
 
-// FUNCTION: 0x402540
+// FUNCTION: AOA_2_8_0 0x402540
 void CSquadTreatyDlg::OnMenu40014()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_LIST);
@@ -440,7 +449,7 @@ void CSquadTreatyDlg::OnMenu40014()
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 1);
 }
 
-// FUNCTION: 0x4025d0
+// FUNCTION: AOA_2_8_0 0x4025d0
 void CSquadTreatyDlg::OnMenu40016()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_LIST);
@@ -457,7 +466,7 @@ void CSquadTreatyDlg::OnMenu40016()
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 2);
 }
 
-// FUNCTION: 0x402660
+// FUNCTION: AOA_2_8_0 0x402660
 void CSquadTreatyDlg::OnMenu40015()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_LIST);
@@ -474,7 +483,7 @@ void CSquadTreatyDlg::OnMenu40015()
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 3);
 }
 
-// FUNCTION: 0x4026f0
+// FUNCTION: AOA_2_8_0 0x4026f0
 void CSquadTreatyDlg::OnMenu40017()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_LIST);
@@ -491,7 +500,7 @@ void CSquadTreatyDlg::OnMenu40017()
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 4);
 }
 
-// FUNCTION: 0x402780
+// FUNCTION: AOA_2_8_0 0x402780
 void CSquadTreatyDlg::OnMenu40018()
 {
     CWnd* pList = GetDlgItem(IDC_TREATY_LIST);
@@ -508,19 +517,19 @@ void CSquadTreatyDlg::OnMenu40018()
     m_pcSquadMgr->TreatyAction(m_strSquad, acName, 5);
 }
 
-// FUNCTION: 0x402810
+// FUNCTION: AOA_2_8_0 0x402810
 void CSquadTreatyDlg::OnSquadDetails()
 {
     MessageBox("Detailed Squad information is unavailable at this time", "Squad Details");
 }
 
-// FUNCTION: 0x402830
+// FUNCTION: AOA_2_8_0 0x402830
 BOOL CSquadTreatyDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 {
     return CDialog::OnCommand(wParam, lParam);
 }
 
-// FUNCTION: 0x402850
+// FUNCTION: AOA_2_8_0 0x402850
 void CSquadTreatyDlg::OnClick547()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -560,7 +569,7 @@ void CSquadTreatyDlg::OnClick547()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402a60
+// FUNCTION: AOA_2_8_0 0x402a60
 void CSquadTreatyDlg::OnClick545()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -600,7 +609,7 @@ void CSquadTreatyDlg::OnClick545()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402c70
+// FUNCTION: AOA_2_8_0 0x402c70
 void CSquadTreatyDlg::OnClick544()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -622,7 +631,7 @@ void CSquadTreatyDlg::OnClick544()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402d10
+// FUNCTION: AOA_2_8_0 0x402d10
 void CSquadTreatyDlg::OnClick542()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -644,7 +653,7 @@ void CSquadTreatyDlg::OnClick542()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402db0
+// FUNCTION: AOA_2_8_0 0x402db0
 void CSquadTreatyDlg::OnClick541()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -666,7 +675,7 @@ void CSquadTreatyDlg::OnClick541()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402e50
+// FUNCTION: AOA_2_8_0 0x402e50
 void CSquadTreatyDlg::OnClick543()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -688,7 +697,8 @@ void CSquadTreatyDlg::OnClick543()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x402ef0 ?OnClick546@CSquadTreatyDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x402ef0
+// ?OnClick546@CSquadTreatyDlg@@QAEXXZ
 void CSquadTreatyDlg::OnClick546()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -728,7 +738,7 @@ void CSquadTreatyDlg::OnClick546()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x403100
+// FUNCTION: AOA_2_8_0 0x403100
 void CSquadTreatyDlg::OnClick540()
 {
     if (m_iRank == RANK_SQUAD_LEADER)
@@ -750,7 +760,7 @@ void CSquadTreatyDlg::OnClick540()
         MessageBox("Only Squad Leaders may perform this function");
 }
 
-// FUNCTION: 0x4031a0
+// FUNCTION: AOA_2_8_0 0x4031a0
 void CSquadTreatyDlg::ShowSquad(CString strSquad)
 {
     HWND hList = GetDlgItem(IDC_TREATY_LIST3)->m_hWnd;
@@ -765,13 +775,16 @@ void CSquadTreatyDlg::ShowSquad(CString strSquad)
     m_pcSquadMgr->RequestTreatiesFrom(m_strSquad);
 }
 
-// FUNCTION: 0x403270
+// FUNCTION: AOA_2_8_0 0x403270
 void CSquadTreatyDlg::SetRank(int iRank)
 {
     m_iRank = iRank;
 }
 
 // Out-of-line copies of inline code from this obj:
-// FUNCTION: 0x4038b0 ?GetSquadList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
-// FUNCTION: 0x403730 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
-// FUNCTION: 0x403870 ?OnRequestDone@IChatListener@@UAEXUSStationReqNode@@@Z
+// FUNCTION: AOA_2_8_0 0x4038b0
+// ?GetSquadList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// TEMPLATE: AOA_2_8_0 0x403730
+// ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinPanel@@$1?_GUID_53fa8d46_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+// FUNCTION: AOA_2_8_0 0x403870
+// ?OnRequestDone@IChatListener@@UAEXUSStationReqNode@@@Z

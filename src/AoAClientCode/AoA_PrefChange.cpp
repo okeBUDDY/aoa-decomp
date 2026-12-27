@@ -6,24 +6,39 @@
 #line 7 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_PrefChange.cpp"
 
 // Out-of-line copies of header code:
-// FUNCTION: 0x449390 ?AddNode@?$CLinkIDList@VCDataStream@@VCStr@@@@QAEPAV?$CLinkIDNode@VCDataStream@@VCStr@@@@XZ
-// FUNCTION: 0x449530 ?GetItem@?$CLinkIDList@VCDataStream@@VCStr@@@@QAEPAVCDataStream@@ABVCStr@@@Z
-// FUNCTION: 0x4495b0 ?SetNodeID@?$CLinkIDNode@VCDataStream@@VCStr@@@@UAEXABVCStr@@@Z
-// FUNCTION: 0x4495d0 ??_G?$CLinkIDNode@VCDataStream@@VCStr@@@@UAEPAXI@Z
-// FUNCTION: 0x4495f0 ??1?$CLinkIDNode@VCDataStream@@VCStr@@@@UAE@XZ
-// FUNCTION: 0x4497b0 ?Skip@CDataStream@@QAEXJ@Z
-// FUNCTION: 0x449800 ?GetReadPtr@CDataStream@@QAEPADJ@Z
-// FUNCTION: 0x4498f0 ?Alloc@CDataStream@@QAEXI@Z
-// FUNCTION: 0x449990 ?Reset@CDataStream@@QAEX_N@Z
-// FUNCTION: 0x449af0 ?RemoveCell@CDataStream@@QAEXI@Z
-// FUNCTION: 0x449be0 ?WriteCell@CDataStream@@QAEXIPBXI@Z
+// TEMPLATE: AOA_2_8_0 0x449390
+// ?AddNode@?$CLinkIDList@VCDataStream@@VCStr@@@@QAEPAV?$CLinkIDNode@VCDataStream@@VCStr@@@@XZ
+// TEMPLATE: AOA_2_8_0 0x449530
+// ?GetItem@?$CLinkIDList@VCDataStream@@VCStr@@@@QAEPAVCDataStream@@ABVCStr@@@Z
+// TEMPLATE: AOA_2_8_0 0x4495b0
+// ?SetNodeID@?$CLinkIDNode@VCDataStream@@VCStr@@@@UAEXABVCStr@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4495d0
+// ??_G?$CLinkIDNode@VCDataStream@@VCStr@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59541c
+// class CLinkIDNode<CDataStream, class CStr>
+// TEMPLATE: AOA_2_8_0 0x4495f0
+// ??1?$CLinkIDNode@VCDataStream@@VCStr@@@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4497b0
+// ?Skip@CDataStream@@QAEXJ@Z
+// FUNCTION: AOA_2_8_0 0x449800
+// ?GetReadPtr@CDataStream@@QAEPADJ@Z
+// FUNCTION: AOA_2_8_0 0x4498f0
+// ?Alloc@CDataStream@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x449990
+// ?Reset@CDataStream@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x449af0
+// ?RemoveCell@CDataStream@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x449be0
+// ?WriteCell@CDataStream@@QAEXIPBXI@Z
 
-// FUNCTION: 0x448b90
+// FUNCTION: AOA_2_8_0 0x448b90
+// ??0CPrefChange@@QAE@XZ
 CPrefChange::CPrefChange()
 {
 }
 
-// FUNCTION: 0x448ba0 ?Write@CPrefChange@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x448ba0
+// ?Write@CPrefChange@@QAEXAAVCDataStream@@@Z
 void CPrefChange::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)PREFCHANGEDATAID);
@@ -40,7 +55,8 @@ void CPrefChange::Write(CDataStream& rcStream)
     rcStream.EndBlock(uCellID);
 }
 
-// FUNCTION: 0x448f00
+// FUNCTION: AOA_2_8_0 0x448f00
+// ?Read@CPrefChange@@QAE_NAAVCDataStream@@@Z
 bool CPrefChange::Read(CDataStream& rcStream)
 {
     uint32 uID;
@@ -74,7 +90,8 @@ bool CPrefChange::Read(CDataStream& rcStream)
     return true;
 }
 
-// FUNCTION: 0x4492b0
+// FUNCTION: AOA_2_8_0 0x4492b0
+// ?GetStream@CPrefChange@@QAEPAVCDataStream@@ABVCStr@@_N@Z
 CDataStream* CPrefChange::GetStream(const CStr& rcName, bool bCreate)
 {
     CDataStream* pcStream = GetItem(rcName);

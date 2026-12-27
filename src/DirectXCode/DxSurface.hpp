@@ -73,6 +73,7 @@ struct SDxSurfaceBuffer
 
 
 
+// VTABLE: AOA_2_8_0 0x59f574
 class CDxSurface
 {
 public:
@@ -264,9 +265,9 @@ public:
     void  SetPixel32(unsigned int i, DWORD dwColor);  // 0x54a040
 
     // for the routines a format has not got
-    void NoGradient(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll) {}
-    void NoUnk158(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll) {}
-    void NoCopy(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest) {}
+    void NoGradient(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x402060 (folded)
+    void NoUnk158(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x402060 (folded)
+    void NoCopy(const void* pSrcBuf, SRect* prcSrc, int iSrcPitch, POINT* pptDest);  // 0x402060 (folded)
     // fills prc with its part of a horizontal run of colours over prcAll
     void Gradient16(RECT* prc, DWORD dwLeft, DWORD dwRight, RECT* prcAll);  // 0x54ca30
     // line routines by bits per pixel (see DxSurface.cpp)

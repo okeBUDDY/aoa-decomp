@@ -4,7 +4,8 @@
 
 // The smallest root of fA*x*x + fB*x + fC that isn't negative, -1 if there is
 // none (placeholder name).
-// FUNCTION: 0x4e3de0 ?SolveQuadratic@@YAMMMM@Z
+// FUNCTION: AOA_2_8_0 0x4e3de0
+// ?SolveQuadratic@@YAMMMM@Z
 float SolveQuadratic(float fA, float fB, float fC)
 {
     float fDisc = fB * fB - fA * fC * 4.0f;

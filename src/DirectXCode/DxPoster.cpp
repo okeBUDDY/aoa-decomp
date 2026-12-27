@@ -9,10 +9,13 @@
 #include "DxPoster.hpp"
 #include "GfxDummy.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5de354
 unsigned int CDxPoster::s_uNextGroup = 1;
+// GLOBAL: AOA_2_8_0 0x607850
 bool CDxPoster::s_bFrozen = false;
 
-// FUNCTION: 0x53dcc0 ??0CDxPoster@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53dcc0
+// ??0CDxPoster@@QAE@XZ
 CDxPoster::CDxPoster()
 {
     m_dwFrame = 0;
@@ -20,12 +23,14 @@ CDxPoster::CDxPoster()
     m_dwUnk30 = 0;
 }
 
-// FUNCTION: 0x53dd50 ??1CDxPoster@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53dd50
+// ??1CDxPoster@@QAE@XZ
 CDxPoster::~CDxPoster()
 {
 }
 
-// FUNCTION: 0x53de30 ?FindGroup@CDxPoster@@QAEPAUSDxPosterGroup@@IPBD_N@Z
+// FUNCTION: AOA_2_8_0 0x53de30
+// ?FindGroup@CDxPoster@@QAEPAUSDxPosterGroup@@IPBD_N@Z
 SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool bAdd)
 {
     if (uId != 0)
@@ -52,7 +57,8 @@ SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool 
     return NULL;
 }
 
-// FUNCTION: 0x53df20 ?Add@CDxPoster@@QAEPAVCDxQuad@@PBD0K@Z
+// FUNCTION: AOA_2_8_0 0x53df20
+// ?Add@CDxPoster@@QAEPAVCDxQuad@@PBD0K@Z
 CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnused)
 {
     unsigned int uSlot;
@@ -79,7 +85,8 @@ CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnuse
     return pcQuad;
 }
 
-// FUNCTION: 0x53e190 ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
+// FUNCTION: AOA_2_8_0 0x53e190
+// ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
 // The named locals count: they give the room to expand the last destructor.
 CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
 {
@@ -128,16 +135,19 @@ CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
     return pcQuad;
 }
 
-// FUNCTION: 0x53e580 ?GetSize@CDxSurface@@QAE?AVCSize@@XZ
+// FUNCTION: AOA_2_8_0 0x53e580
+// ?GetSize@CDxSurface@@QAE?AVCSize@@XZ
 
-// FUNCTION: 0x53e5a0 ?Clear@CDxPoster@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53e5a0
+// ?Clear@CDxPoster@@QAEXXZ
 void CDxPoster::Clear()
 {
     m_cOrder.RemoveAll();
     m_cQuads.DeleteAll();
 }
 
-// FUNCTION: 0x53e630 ?Show@CDxPoster@@QAEXI_N@Z
+// FUNCTION: AOA_2_8_0 0x53e630
+// ?Show@CDxPoster@@QAEXI_N@Z
 void CDxPoster::Show(unsigned int uQuad, bool bShown)
 {
     if (uQuad == 0)
@@ -150,7 +160,8 @@ void CDxPoster::Show(unsigned int uQuad, bool bShown)
     }
 }
 
-// FUNCTION: 0x53e670 ?Update@CDxPoster@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x53e670
+// ?Update@CDxPoster@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
 void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     if (s_bFrozen)
@@ -161,9 +172,12 @@ void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     m_bChanged = false;
 }
 
-// FUNCTION: 0x53e700 ??1?$CVarArray@USDxPosterGroup@@@@QAE@XZ
-// FUNCTION: 0x53e740 ?Add@?$CVarArray@USDxPosterGroup@@@@QAEIIPBUSDxPosterGroup@@@Z
-// FUNCTION: 0x53e950 ??1?$CIndexList@VCDxQuad@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x53e700
+// ??1?$CVarArray@USDxPosterGroup@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x53e740
+// ?Add@?$CVarArray@USDxPosterGroup@@@@QAEIIPBUSDxPosterGroup@@@Z
+// TEMPLATE: AOA_2_8_0 0x53e950
+// ??1?$CIndexList@VCDxQuad@@@@QAE@XZ
 
 // Empty: the shared lists draw them. Folded with 0x565840 in the exe.
 void CDxPoster::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)

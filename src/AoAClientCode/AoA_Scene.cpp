@@ -66,9 +66,12 @@
 
 extern HWND g_hResDlg;            // 0x5e3504
 
-CAoAScene*     g_pcScene;      // 0x5e3524
-CDxTexShow*    g_pcDxTexShow;   // 0x5e352c
-CDxTgtShipWin* g_pcDxTgtShip; // 0x5e3530
+// GLOBAL: AOA_2_8_0 0x5e3524
+CAoAScene*     g_pcScene;
+// GLOBAL: AOA_2_8_0 0x5e352c
+CDxTexShow*    g_pcDxTexShow;
+// GLOBAL: AOA_2_8_0 0x5e3530
+CDxTgtShipWin* g_pcDxTgtShip;
 
 // CMatrix::SetAxes, expanded inline
 static inline void SetAxes(CMatrix& rcMatrix, const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const D3DVECTOR& rvUp, const D3DVECTOR* pvPos)
@@ -117,35 +120,48 @@ inline void CAoAScene::RecallKeymap(int iConfig)
 
 extern CTimer*     g_pcTime;          // 0x5e350c
 extern DWORD g_dwFps;                 // 0x5e451c
-bool  g_bDrawGfxWins = true;           // 0x5c6d8c
+// GLOBAL: AOA_2_8_0 0x5c6d8c
+bool  g_bDrawGfxWins = true;
 bool  g_bUnk5c6d8d = true;             // 0x5c6d8d nothing uses it
 DWORD g_dwUnused12 = 0;                // 0x5e35b4 nothing in the exe refers to it (placeholder name)
-DWORD g_dwPlayTime = 0;                // 0x5e35b8 ms summed over frames
-int   g_iSceneExit = 0;                // 0x5e35bc nonzero ends the frame loop
+// GLOBAL: AOA_2_8_0 0x5e35b8
+DWORD g_dwPlayTime = 0;                // ms summed over frames
+// GLOBAL: AOA_2_8_0 0x5e35bc
+int   g_iSceneExit = 0;                // nonzero ends the frame loop
 extern DWORD g_dwFrameStatA;          // 0x60781c cleared each frame
 extern DWORD g_dwFrameStatB;          // 0x607820
 extern CResMgr     g_cResMgr;         // 0x5e4200
-bool  g_bTerrainLoaded = false;        // 0x5e35c0
-DWORD g_dwTickAhead = 0;               // 0x5e35c4 now + 21 ms
+// GLOBAL: AOA_2_8_0 0x5e35c0
+bool  g_bTerrainLoaded = false;
+// GLOBAL: AOA_2_8_0 0x5e35c4
+DWORD g_dwTickAhead = 0;               // now + 21 ms
 
-// FUNCTION: 0x449c80
-// FUNCTION: 0x449ca0
-CPracticeDrones g_cPracticeShips;      // 0x5e3538
+// SYNTHETIC: AOA_2_8_0 0x449c80
+// $E
+// SYNTHETIC: AOA_2_8_0 0x449ca0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e3538
+CPracticeDrones g_cPracticeShips;
 DWORD g_dwUnread10;                    // 0x5e3534 nothing in the exe refers to these three (placeholder names)
 DWORD g_adwUnused1[12];                // 0x5e357c
 
+// GLOBAL: AOA_2_8_0 0x595424
 static const float s_fMaxRange = 150000.0f;
-// FUNCTION: 0x449cb0
-static float s_fSeeRangeSq = s_fMaxRange * s_fMaxRange;     // 0x5e35b0 not read anywhere (placeholder name)
+// SYNTHETIC: AOA_2_8_0 0x449cb0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e35b0
+static float s_fSeeRangeSq = s_fMaxRange * s_fMaxRange;     // not read anywhere (placeholder name)
 
-// FUNCTION: 0x449cd0 ?ShowSceneMessage@@YAXPBD@Z
+// FUNCTION: AOA_2_8_0 0x449cd0
+// ?ShowSceneMessage@@YAXPBD@Z
 void ShowSceneMessage(const char* pcText)
 {
     if (g_pcScene)
         g_pcScene->ShowMessage(pcText);
 }
 
-// FUNCTION: 0x449cf0 ?WakeupTimerProc@@YGXPAUHWND__@@IIK@Z
+// FUNCTION: AOA_2_8_0 0x449cf0
+// ?WakeupTimerProc@@YGXPAUHWND__@@IIK@Z
 VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime)
 {
     if (uTimer != 0x23434 || !g_pcScene)
@@ -169,7 +185,8 @@ VOID CALLBACK WakeupTimerProc(HWND hWnd, UINT uMsg, UINT uTimer, DWORD dwTime)
 }
 
 #line 107
-// FUNCTION: 0x44a730
+// FUNCTION: AOA_2_8_0 0x44a730
+// ??0CAoAScene@@QAE@XZ
 CAoAScene::CAoAScene()
 {
     memset(m_szUpdateExe, 0, sizeof(m_szUpdateExe));
@@ -255,13 +272,15 @@ CAoAScene::CAoAScene()
     m_pcMentor = new CMentorDisplay;
 }
 
-// FUNCTION: 0x44aeb0
+// FUNCTION: AOA_2_8_0 0x44aeb0
+// ?GetViewTarget@CAoAScene@@QAEPAUSView@CDx7Api@@XZ
 CDx7Api::SView* CAoAScene::GetViewTarget()
 {
     return m_pcGfx != NULL ? &m_pcGfx->m_cView : NULL;
 }
 
-// FUNCTION: 0x44aed0
+// FUNCTION: AOA_2_8_0 0x44aed0
+// ?Release@CAoAScene@@QAEXXZ
 void CAoAScene::Release()
 {
     if (g_pcWorld != NULL)
@@ -273,7 +292,8 @@ void CAoAScene::Release()
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
-// FUNCTION: 0x44af20 ??1CAoAScene@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x44af20
+// ??1CAoAScene@@UAE@XZ
 CAoAScene::~CAoAScene()
 {
     SAFE_DELETE(m_pcMentor);
@@ -301,7 +321,8 @@ CAoAScene::~CAoAScene()
     SAFE_DELETE(m_pcGfx);
 }
 
-// FUNCTION: 0x44b350 ?ActivateGfxEngine@CAoAScene@@QAEPAVCAoAGfx@@HH_N@Z
+// FUNCTION: AOA_2_8_0 0x44b350
+// ?ActivateGfxEngine@CAoAScene@@QAEPAVCAoAGfx@@HH_N@Z
 CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
 {
     SetCursor(NULL);
@@ -466,7 +487,8 @@ CAoAGfx* CAoAScene::ActivateGfxEngine(int iDevice, int iMode, bool bExclusive)
     return m_pcGfx;
 }
 
-// FUNCTION: 0x44bca0
+// FUNCTION: AOA_2_8_0 0x44bca0
+// ?Restore@CAoAScene@@QAEXXZ
 void CAoAScene::Restore()
 {
     g_cLog.Printf("(LoginTrace) Restore()..Begin");
@@ -499,7 +521,8 @@ void CAoAScene::Restore()
     g_cLog.Printf("(LoginTrace) Restore()..End");
 }
 
-// FUNCTION: 0x44be00 ?Update44be00@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44be00
+// ?Update44be00@CAoAScene@@QAEXXZ
 void CAoAScene::Update44be00()
 {
     if (!m_pcMusic->m_bReady)
@@ -547,7 +570,8 @@ void CAoAScene::Update44be00()
     m_pcMusic->SetMood(uMood);
 }
 
-// FUNCTION: 0x44bfc0
+// FUNCTION: AOA_2_8_0 0x44bfc0
+// ?UpdateTime@CAoAScene@@QAEXXZ
 void CAoAScene::UpdateTime()
 {
     DWORD dwNow = g_pcTime->Now();
@@ -582,7 +606,8 @@ extern float g_fLookX;                // 0x5e35d4 mouse-look offset still to app
 extern float g_fLookY;                // 0x5e35d8
 extern float g_fDriftX;               // 0x5e3934 angle the mouse look recentres by
 extern float g_fDriftY;               // 0x5e3938
-static float s_fChaseDist = 0.0f;            // 0x5e35c8
+// GLOBAL: AOA_2_8_0 0x5e35c8
+static float s_fChaseDist = 0.0f;
 
 #define ABS(v) ((v) > 0 ? (v) : -(v))
 #define ROUND(f) ((int)((f) >= 0 ? (f) + 0.5 : (f) - 0.5))
@@ -869,7 +894,8 @@ inline void CAoAScene::UpdateShips(CGameSelf* pcSelf, CGfxObj* pcLabel)
     m_pcMentor->m_pcText->Update();
 }
 
-// FUNCTION: 0x44c090 ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x44c090
+// ?UpdateActiveEntityList@CAoAScene@@QAE_NXZ
 bool CAoAScene::UpdateActiveEntityList()
 {
     (this->*m_pfnUnk18)();
@@ -1027,7 +1053,8 @@ bool CAoAScene::UpdateActiveEntityList()
     return true;
 }
 
-// FUNCTION: 0x44d410
+// FUNCTION: AOA_2_8_0 0x44d410
+// ?Frame@CAoAScene@@QAE_NXZ
 bool CAoAScene::Frame()
 {
     if (g_bQuit || m_bUnk184)
@@ -1103,7 +1130,8 @@ struct CShipVector : public CVector
     float GetLen() const { return sqrtf(GetSquare()); }
 };
 
-// FUNCTION: 0x44d690 ?DrawFlight@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44d690
+// ?DrawFlight@CAoAScene@@QAEXXZ
 void CAoAScene::DrawFlight()
 {
     if (g_pcWorld->GetSelf()->m_bInSafeZone)
@@ -1227,7 +1255,8 @@ void CAoAScene::DrawFlight()
                             (WORD)pcSelf->m_sState.m_sThrottle / 10);
 }
 
-// FUNCTION: 0x44dde0 ?StationGameLoop@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44dde0
+// ?StationGameLoop@CAoAScene@@QAEXXZ
 void CAoAScene::StationGameLoop()
 {
     if (m_pcGfx->m_bActive)
@@ -1239,7 +1268,8 @@ void CAoAScene::StationGameLoop()
     }
 }
 
-// FUNCTION: 0x44de30 ?StartOffline@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x44de30
+// ?StartOffline@CAoAScene@@QAE_NXZ
 bool CAoAScene::StartOffline()
 {
     g_cLog.Printf("(LoginTrace) SetupFlightMode()..Begin");
@@ -1277,7 +1307,8 @@ bool CAoAScene::StartOffline()
     g_cLog.Printf("(LoginTrace) SetupFlightMode()..End");
     return true;
 }
-// FUNCTION: 0x44e040 ?PrepareArena@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x44e040
+// ?PrepareArena@CAoAScene@@QAE_NXZ
 bool CAoAScene::PrepareArena()
 {
     g_cLog.Printf("[CAOAScene::SetupWorldMode]");
@@ -1335,13 +1366,15 @@ bool CAoAScene::PrepareArena()
     return true;
 }
 
-// FUNCTION: 0x44e370 ?OnEvent1@CAoAScene@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x44e370
+// ?OnEvent1@CAoAScene@@UAEXPAVCGameShip@@@Z
 void CAoAScene::OnEvent1(CGameShip* pcShip)
 {
     m_pcGfx->AddShip(pcShip);
 }
 
-// FUNCTION: 0x44e390 ?OnEvent2@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e390
+// ?OnEvent2@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent2(CGameShip* pcShip, bool bSelf)
 {
     if (!bSelf)
@@ -1350,7 +1383,8 @@ void CAoAScene::OnEvent2(CGameShip* pcShip, bool bSelf)
         m_pcUserListDx->AddPlayer(pcShip, bSelf);
 }
 
-// FUNCTION: 0x44e3d0 ?OnEvent6@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e3d0
+// ?OnEvent6@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent6(CGameShip* pcShip, bool bSelf)
 {
     m_pcGfx->UpdateShipName(pcShip);
@@ -1358,7 +1392,8 @@ void CAoAScene::OnEvent6(CGameShip* pcShip, bool bSelf)
         m_pcUserListDx->Refresh(pcShip);
 }
 
-// FUNCTION: 0x44e400 ?OnEvent4@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e400
+// ?OnEvent4@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent4(CGameShip* pcShip, bool bSelf)
 {
     CStr cText;
@@ -1369,7 +1404,8 @@ void CAoAScene::OnEvent4(CGameShip* pcShip, bool bSelf)
     m_pcUserListDx->Refresh(pcShip);
 }
 
-// FUNCTION: 0x44e4b0 ?OnEvent7@CAoAScene@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x44e4b0
+// ?OnEvent7@CAoAScene@@UAEXPAVCGameShip@@@Z
 void CAoAScene::OnEvent7(CGameShip* pcShip)
 {
     m_pcGfx->RemoveShip(pcShip);
@@ -1384,7 +1420,8 @@ void CAoAScene::OnEvent7(CGameShip* pcShip)
         m_pcUserListDx->RemovePlayer(pcShip);
 }
 
-// FUNCTION: 0x44e550 ?OnEvent8@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e550
+// ?OnEvent8@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent8(CGameShip* pcShip, bool bSelf)
 {
     m_pcGfx->RemoveShip(pcShip);
@@ -1400,7 +1437,8 @@ void CAoAScene::OnEvent8(CGameShip* pcShip, bool bSelf)
 }
 
 #line 1593
-// FUNCTION: 0x44e640 ?OnEvent9@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e640
+// ?OnEvent9@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent9(CGameShip* pcObject, bool bSelf)
 {
 #line 2497
@@ -1441,7 +1479,8 @@ void CAoAScene::OnEvent9(CGameShip* pcObject, bool bSelf)
     m_iUnkFC = -1;
 }
 
-// FUNCTION: 0x44e800 ?OnEvent10@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e800
+// ?OnEvent10@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent10(CGameShip* pcShip, bool bSelf)
 {
     CGfxObj* pcLabel = pcShip->m_pLabel;
@@ -1449,7 +1488,8 @@ void CAoAScene::OnEvent10(CGameShip* pcShip, bool bSelf)
         m_pcGfx->AddShipLabel(pcShip->m_pcSystems, pcLabel);
 }
 
-// FUNCTION: 0x44e840 ?OnEvent11@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e840
+// ?OnEvent11@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent11(CGameShip* pcShip, bool bSelf)
 {
     if (g_iSceneExit || g_bQuit)
@@ -1480,7 +1520,8 @@ void CAoAScene::OnEvent11(CGameShip* pcShip, bool bSelf)
     }
 }
 
-// FUNCTION: 0x44e990 ?OnEvent12@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e990
+// ?OnEvent12@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent12(CGameShip* pcShip, bool bSelf)
 {
     if (bSelf)
@@ -1490,7 +1531,8 @@ void CAoAScene::OnEvent12(CGameShip* pcShip, bool bSelf)
     }
 }
 
-// FUNCTION: 0x44e9d0 ?OnEvent13@CAoAScene@@UAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x44e9d0
+// ?OnEvent13@CAoAScene@@UAEXPAVCGameShip@@_N@Z
 void CAoAScene::OnEvent13(CGameShip* pcShip, bool bSelf)
 {
     CGameShip* pcTarget = ((CGameSelf*)pcShip)->m_pTarget;
@@ -1511,8 +1553,10 @@ void CAoAScene::OnEvent13(CGameShip* pcShip, bool bSelf)
 }
 
 // the exit code of the last message
-// FUNCTION: 0x44eca0
-// FUNCTION: 0x44eb70 ?ShowMessage@CAoAScene@@QAEXPBD@Z
+// SYNTHETIC: AOA_2_8_0 0x44eca0
+// $E
+// FUNCTION: AOA_2_8_0 0x44eb70
+// ?ShowMessage@CAoAScene@@QAEXPBD@Z
 void CAoAScene::ShowMessage(const char* pcText)
 {
     static CStr s_cLastMessage(0x80);
@@ -1531,7 +1575,8 @@ void CAoAScene::ShowMessage(const char* pcText)
     m_cEntries[2].Show();
 }
 
-// FUNCTION: 0x44ecc0 ?ShowChat@CAoAScene@@QAEXHPAVCTargetFilter@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x44ecc0
+// ?ShowChat@CAoAScene@@QAEXHPAVCTargetFilter@@PBD@Z
 void CAoAScene::ShowChat(int iFrom, CTargetFilter* pcTarget, const char* pcText)
 {
     SChatMsg sMsg;
@@ -1557,7 +1602,8 @@ void CAoAScene::ShowChat(int iFrom, CTargetFilter* pcTarget, const char* pcText)
 }
 
 #line 2603
-// FUNCTION: 0x44ee80
+// FUNCTION: AOA_2_8_0 0x44ee80
+// ?InitPlayerShipControl@CAoAScene@@QAEXPAVCGameShip@@@Z
 void CAoAScene::InitPlayerShipControl(CGameShip* pcObject)
 {
 #line 2715
@@ -1585,7 +1631,8 @@ void CAoAScene::InitPlayerShipControl(CGameShip* pcObject)
 // where a direction is left on the radar's round parts: front to the side, side to the back
 #define SCAN_ABS(val) ((val) > 0.0f ? (val) : -(val))
 
-// FUNCTION: 0x44ef80 ?AddEntity@CAoAScene@@QAEXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x44ef80
+// ?AddEntity@CAoAScene@@QAEXPAUSShipState@@@Z
 void CAoAScene::AddEntity(SShipState* psState)
 {
     bool bFront = true;
@@ -1625,7 +1672,8 @@ void CAoAScene::AddEntity(SShipState* psState)
     }
 }
 
-// FUNCTION: 0x44f140 ?Set44f140@CAoAScene@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x44f140
+// ?Set44f140@CAoAScene@@QAEX_N@Z
 void CAoAScene::Set44f140(bool bArg)
 {
     m_bUnk1b5 = bArg;
@@ -1649,10 +1697,13 @@ void CAoAScene::Set44f140(bool bArg)
 
 // Template instantiations emitted in this obj. The linker folds identical
 // instances, so these addresses serve every CVarArray of a 4-byte POD type.
-// FUNCTION: 0x4837b0 ??1?$CVarArray@K@@QAE@XZ
-// FUNCTION: 0x42b590 ?Add@?$CVarArray@I@@QAEIIPBI@Z
+// TEMPLATE: AOA_2_8_0 0x4837b0
+// ??1?$CVarArray@K@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x42b590
+// ?Add@?$CVarArray@I@@QAEIIPBI@Z
 
-// FUNCTION: 0x44f230
+// FUNCTION: AOA_2_8_0 0x44f230
+// ?SetUnk1b6@CAoAScene@@QAEX_N@Z
 void CAoAScene::SetUnk1b6(bool bOn)
 {
     bool bWas = m_bUnk1b6;
@@ -1674,7 +1725,8 @@ void CAoAScene::SetUnk1b6(bool bOn)
     m_bUnk1b6 = false;
 }
 
-// FUNCTION: 0x44f2c0
+// FUNCTION: AOA_2_8_0 0x44f2c0
+// ?OnMouseButton@CAoAScene@@QAEXI@Z
 void CAoAScene::OnMouseButton(UINT uMsg)
 {
     m_pWndMgr->OnButton(uMsg);
@@ -1701,7 +1753,8 @@ void CAoAScene::OnMouseButton(UINT uMsg)
     }
 }
 
-// FUNCTION: 0x44f390
+// FUNCTION: AOA_2_8_0 0x44f390
+// ?OnMouseWheel@CAoAScene@@QAEXI@Z
 void CAoAScene::OnMouseWheel(unsigned int uDelta)
 {
     m_pWndMgr->OnWheel((short)uDelta);
@@ -1715,13 +1768,15 @@ void CAoAScene::OnMouseWheel(unsigned int uDelta)
     }
 }
 
-// FUNCTION: 0x44f410
+// FUNCTION: AOA_2_8_0 0x44f410
+// ?OnMouseMove@CAoAScene@@QAEXHH@Z
 void CAoAScene::OnMouseMove(int x, int y)
 {
     m_pWndMgr->SetCursor(x, y);
 }
 
-// FUNCTION: 0x44f430
+// FUNCTION: AOA_2_8_0 0x44f430
+// ?OnKey@CAoAScene@@QAEXIIJ@Z
 void CAoAScene::OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     if (m_pfnDraw != &CAoAScene::DrawFlight)
@@ -1734,9 +1789,11 @@ void CAoAScene::OnKey(UINT uMsg, WPARAM wParam, LPARAM lParam)
     m_pcKeyMgr->Unknown4baa60();
 }
 
-static DWORD s_dwNextRosterRefresh = 0;   // 0x5e35cc
+// GLOBAL: AOA_2_8_0 0x5e35cc
+static DWORD s_dwNextRosterRefresh = 0;
 
-// FUNCTION: 0x44f560
+// FUNCTION: AOA_2_8_0 0x44f560
+// ?Update44f560@CAoAScene@@QAEXXZ
 void CAoAScene::Update44f560()
 {
     if (g_pcTime->m_dwNow >= s_dwNextRosterRefresh)
@@ -1754,14 +1811,16 @@ void CAoAScene::Update44f560()
     }
 }
 
-// FUNCTION: 0x44f5e0 ?Fn44f5e0@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44f5e0
+// ?Fn44f5e0@CAoAScene@@QAEXXZ
 void CAoAScene::Fn44f5e0()
 {
     if (m_pcRefresh && m_pcRefresh->IsVisible())
         m_pcRefresh->UpdateSystems();
 }
 
-// FUNCTION: 0x44f600
+// FUNCTION: AOA_2_8_0 0x44f600
+// ?SetupDamageWindow@CAoAScene@@QAEXPAVCGameShip@@@Z
 void CAoAScene::SetupDamageWindow(CGameShip* pcShip)
 {
     if (!pcShip)
@@ -1798,10 +1857,13 @@ void CAoAScene::SetupDamageWindow(CGameShip* pcShip)
         m_pcRefresh->UpdateSystems();
 }
 
-static bool s_bShipFlag = true;      // 0x5c6d8e the flag a double click gives a ship (placeholder name)
-static bool s_bPicked = false;       // 0x5e35d0 a click has chosen a ship, until the mouse changes (placeholder name)
+// GLOBAL: AOA_2_8_0 0x5c6d8e
+static bool s_bShipFlag = true;      // the flag a double click gives a ship (placeholder name)
+// GLOBAL: AOA_2_8_0 0x5e35d0
+static bool s_bPicked = false;       // a click has chosen a ship, until the mouse changes (placeholder name)
 
-// FUNCTION: 0x44f730 ?Fn44f730@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44f730
+// ?Fn44f730@CAoAScene@@QAEXXZ
 void CAoAScene::Fn44f730()
 {
     if (!m_pcGfx->m_bActive || !m_bUnk1b6)
@@ -1865,7 +1927,8 @@ void CAoAScene::Fn44f730()
 }
 
 // The rest is from the first half (AoA_Scene.cpp); it is here for RecallKeymap.
-// FUNCTION: 0x44f950 ?CreateHud@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x44f950
+// ?CreateHud@CAoAScene@@QAEXXZ
 void CAoAScene::CreateHud()
 {
     m_pcChatWin = new CGfxChatWin;
@@ -1923,7 +1986,8 @@ void CAoAScene::CreateHud()
     m_pcScale->SetSize(200, 50, true);
 }
 
-// FUNCTION: 0x44fdb0 ?Initialize@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x44fdb0
+// ?Initialize@CAoAScene@@QAE_NXZ
 bool CAoAScene::Initialize()
 {
     g_cLog.Printf("ENTER [CAOAScene::Initialize]");
@@ -1995,7 +2059,8 @@ bool CAoAScene::Initialize()
     return true;
 }
 
-// FUNCTION: 0x450410 ?ResetHudDisplays@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x450410
+// ?ResetHudDisplays@CAoAScene@@QAEXXZ
 void CAoAScene::ResetHudDisplays()
 {
     if (!m_pcGfx || !m_pcGfx->m_bActive)
@@ -2144,7 +2209,8 @@ inline void CAoAScene::EndGame()
     g_iSceneExit = 1;
 }
 
-// FUNCTION: 0x450db0 ?Quit@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x450db0
+// ?Quit@CAoAScene@@QAEXXZ
 void CAoAScene::Quit()
 {
     m_bUnk184 = true;
@@ -2171,7 +2237,8 @@ inline void CAoAScene::GetConfigName(CStr& rcName, const char* pcWindows)
 }
 
 #line 320
-// FUNCTION: 0x450f00 ?SaveSettings@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x450f00
+// ?SaveSettings@CAoAScene@@QAEXXZ
 void CAoAScene::SaveSettings()
 {
     if (m_pcGfx->IsActive() && m_bUnk1b4)
@@ -2225,14 +2292,20 @@ void CAoAScene::SaveSettings()
 
 
 // Compiled from the headers.
-// FUNCTION: 0x451600 ?Empty@CStr@@QAEXXZ
-// FUNCTION: 0x451620 ?GetBuffer@CDataStream@@QAEPADJ@Z
-// FUNCTION: 0x4516e0 ??0CDataStream@@QAE@I@Z
-// FUNCTION: 0x451800 ??1CDataStream@@QAE@XZ
-// FUNCTION: 0x4518b0 ?Free@CDataStream@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x451600
+// ?Empty@CStr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x451620
+// ?GetBuffer@CDataStream@@QAEPADJ@Z
+// FUNCTION: AOA_2_8_0 0x4516e0
+// ??0CDataStream@@QAE@I@Z
+// FUNCTION: AOA_2_8_0 0x451800
+// ??1CDataStream@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4518b0
+// ?Free@CDataStream@@QAEXXZ
 
 // The keys a new player starts with.
-// FUNCTION: 0x451910 ?SetDefaultKeys@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x451910
+// ?SetDefaultKeys@CAoAScene@@QAEXXZ
 void CAoAScene::SetDefaultKeys()
 {
     g_cLog.Printf("Loading default keymap");
@@ -2361,7 +2434,8 @@ void CAoAScene::SetDefaultKeys()
 }
 
 // Names the groups of actions and asks for the keys the scene acts on.
-// FUNCTION: 0x452380 ?CreateViews@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x452380
+// ?CreateViews@CAoAScene@@QAEXXZ
 void CAoAScene::CreateViews()
 {
     m_pcKeyMgr->SetActionName(0x00, "General");
@@ -2475,7 +2549,8 @@ void CAoAScene::CreateViews()
     m_pcKeyMgr->SetNotify(0x20, 0x5b, this);
 }
 
-// FUNCTION: 0x452b00 ?OnKeyUp@CAoAScene@@UAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x452b00
+// ?OnKeyUp@CAoAScene@@UAEXPAVCKeyInfo@@@Z
 void CAoAScene::OnKeyUp(CKeyInfo* pcKey)
 {
     if (m_pcOptions->m_bVisible)
@@ -2521,7 +2596,8 @@ void CAoAScene::StoreShipSettings(int iConfig)
     SaveShipSettings();
 }
 
-// FUNCTION: 0x452d50 ?RecallShipSettings@CAoAScene@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x452d50
+// ?RecallShipSettings@CAoAScene@@QAE_NH@Z
 bool CAoAScene::RecallShipSettings(int iConfig)
 {
     CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
@@ -2542,7 +2618,8 @@ bool CAoAScene::RecallShipSettings(int iConfig)
     return false;
 }
 
-// FUNCTION: 0x452e80 ?SaveShipSettings@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x452e80
+// ?SaveShipSettings@CAoAScene@@QAE_NXZ
 bool CAoAScene::SaveShipSettings()
 {
     CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
@@ -2584,7 +2661,8 @@ bool CAoAScene::SaveShipSettings()
 }
 
 #line 4350
-// FUNCTION: 0x4532f0 ?LoadShipSettings@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4532f0
+// ?LoadShipSettings@CAoAScene@@QAE_NXZ
 bool CAoAScene::LoadShipSettings()
 {
     CObjectSystems* pcSystems = g_pcWorld->GetSelf()->GetSystems();
@@ -2619,7 +2697,8 @@ bool CAoAScene::LoadShipSettings()
     return false;
 }
 
-// FUNCTION: 0x453580 ?SaveKeymap@CAoAScene@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x453580
+// ?SaveKeymap@CAoAScene@@QAEXH@Z
 void CAoAScene::SaveKeymap(int iConfig)
 {
     m_pcKeyMgr->StoreConfig(iConfig);
@@ -2629,7 +2708,8 @@ void CAoAScene::SaveKeymap(int iConfig)
     ShowMessage(cText);
 }
 
-// FUNCTION: 0x453680 ?SaveKeymaps@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x453680
+// ?SaveKeymaps@CAoAScene@@QAE_NXZ
 bool CAoAScene::SaveKeymaps()
 {
     if (g_cLoginInfo.m_cName.IsEmpty())
@@ -2654,7 +2734,8 @@ bool CAoAScene::SaveKeymaps()
 }
 
 #line 4467
-// FUNCTION: 0x4539d0 ?LoadKeymaps@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4539d0
+// ?LoadKeymaps@CAoAScene@@QAE_NXZ
 bool CAoAScene::LoadKeymaps()
 {
     if (g_cLoginInfo.m_cName.IsEmpty())
@@ -2692,7 +2773,8 @@ bool CAoAScene::LoadKeymaps()
     return true;
 }
 
-// FUNCTION: 0x453be0 ?OnKeyDown@CAoAScene@@UAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x453be0
+// ?OnKeyDown@CAoAScene@@UAEXPAVCKeyInfo@@@Z
 void CAoAScene::OnKeyDown(CKeyInfo* pcKey)
 {
     int iHeld = pcKey->m_sData.iHeldTime;
@@ -3016,7 +3098,8 @@ Held:
 }
 
 // Asks for the timer that keeps the scene going while the window is not active.
-// FUNCTION: 0x454c30 ?StartWakeupTimer@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x454c30
+// ?StartWakeupTimer@CAoAScene@@QAEXXZ
 void CAoAScene::StartWakeupTimer()
 {
     if (m_uWakeupTimer == 0 && m_iWakeups <= 0)
@@ -3033,7 +3116,8 @@ void CAoAScene::StartWakeupTimer()
     }
 }
 
-// FUNCTION: 0x454cc0 ?EndWakeupTimer@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x454cc0
+// ?EndWakeupTimer@CAoAScene@@QAEXXZ
 void CAoAScene::EndWakeupTimer()
 {
     m_iWakeups--;
@@ -3046,21 +3130,24 @@ void CAoAScene::EndWakeupTimer()
     }
 }
 
-// FUNCTION: 0x454d20 ?Unknown454d20@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x454d20
+// ?Unknown454d20@CAoAScene@@QAEXXZ
 void CAoAScene::Unknown454d20()
 {
     m_cEntries[2].SetTimed(false, -1);
     ShowMessage("Server Not Responding");
 }
 
-// FUNCTION: 0x454d50 ?Unknown454d50@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x454d50
+// ?Unknown454d50@CAoAScene@@QAEXXZ
 void CAoAScene::Unknown454d50()
 {
     m_cEntries[2].SetTimed(true, -1);
 }
 
 // Puts the windows and displays back as SaveSettings left them.
-// FUNCTION: 0x454d70 ?LoadSettings@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x454d70
+// ?LoadSettings@CAoAScene@@QAEXXZ
 void CAoAScene::LoadSettings()
 {
     if (!m_pcGfx || !m_pcGfx->m_bActive)
@@ -3120,7 +3207,8 @@ void CAoAScene::LoadSettings()
     m_cEntries[3].Hide();
 }
 
-// FUNCTION: 0x455230 ?Fn455230@CAoAScene@@QAEXPBD00@Z
+// FUNCTION: AOA_2_8_0 0x455230
+// ?Fn455230@CAoAScene@@QAEXPBD00@Z
 void CAoAScene::Fn455230(const char* pcExe, const char* pcArg1, const char* pcArg2)
 {
     strcpy(m_szUpdateExe, pcExe);
@@ -3129,7 +3217,8 @@ void CAoAScene::Fn455230(const char* pcExe, const char* pcArg1, const char* pcAr
     EndGame();
 }
 
-// FUNCTION: 0x455320 ?SetMusicMood@CAoAScene@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x455320
+// ?SetMusicMood@CAoAScene@@QAEXH@Z
 void CAoAScene::SetMusicMood(int iMood)
 {
     if (iMood < 0 || iMood >= 12)
@@ -3141,7 +3230,8 @@ void CAoAScene::SetMusicMood(int iMood)
     m_dwUnk18c = g_pcTime->m_dwNow + 4000;
 }
 
-// FUNCTION: 0x455370 ?SetUnk455370@CAoAScene@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x455370
+// ?SetUnk455370@CAoAScene@@QAEX_N@Z
 void CAoAScene::SetUnk455370(bool bArg)
 {
     if (bArg && !m_pcMusic->m_bReady)
@@ -3151,12 +3241,16 @@ void CAoAScene::SetUnk455370(bool bArg)
     }
 }
 
-static bool s_bHadControl2 = false;       // 0x5e35d1 bit 1 of the own ship's controls before the pilot flew
-float g_fLookX = 0.0f;                   // 0x5e35d4 mouse-look offset still to apply
-float g_fLookY = 0.0f;                   // 0x5e35d8
+// GLOBAL: AOA_2_8_0 0x5e35d1
+static bool s_bHadControl2 = false;       // bit 1 of the own ship's controls before the pilot flew
+// GLOBAL: AOA_2_8_0 0x5e35d4
+float g_fLookX = 0.0f;                   // mouse-look offset still to apply
+// GLOBAL: AOA_2_8_0 0x5e35d8
+float g_fLookY = 0.0f;
 
 // Makes the pilot fly to pcTarget, or gives the controls back; returns whether it flew.
-// FUNCTION: 0x4553b0 ?SetPilotTarget@CAoAScene@@QAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4553b0
+// ?SetPilotTarget@CAoAScene@@QAE_NPAVCGameShip@@@Z
 bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
 {
     bool bWasOn = m_pcPilot->m_pTarget != NULL;
@@ -3191,19 +3285,22 @@ bool CAoAScene::SetPilotTarget(CGameShip* pcTarget)
     return bWasOn;
 }
 
-// FUNCTION: 0x4554d0 ?Fn4554d0@CAoAScene@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4554d0
+// ?Fn4554d0@CAoAScene@@QAEXM@Z
 void CAoAScene::Fn4554d0(float fArg)
 {
     m_pcPilot->SetUnk04(fArg);
 }
 
-// FUNCTION: 0x4554f0 ?IsPilotOn@CAoAScene@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4554f0
+// ?IsPilotOn@CAoAScene@@QAE_NXZ
 bool CAoAScene::IsPilotOn()
 {
     return m_pcPilot->m_pTarget ? true : false;
 }
 
-// FUNCTION: 0x455500 ?CheckLoginName@CAoAScene@@QAE_NABVCStr@@_N@Z
+// FUNCTION: AOA_2_8_0 0x455500
+// ?CheckLoginName@CAoAScene@@QAE_NABVCStr@@_N@Z
 bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 {
     if (IsStrEmpty(rcName) || rcName == "---")
@@ -3233,9 +3330,11 @@ bool CAoAScene::CheckLoginName(const CStr& rcName, bool bVersion)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x455840 ??1CPlayerLoginInfo@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x455840
+// ??1CPlayerLoginInfo@@QAE@XZ
 
-// FUNCTION: 0x455950 ?SaveLoginInfo@CAoAScene@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x455950
+// ?SaveLoginInfo@CAoAScene@@QAEXXZ
 void CAoAScene::SaveLoginInfo()
 {
     if (IsStrEmpty(g_cLoginInfo.GetLoginStr()) || g_cLoginInfo.GetLoginStr() == "---")
@@ -3258,7 +3357,8 @@ void CAoAScene::SaveLoginInfo()
 
 #define DATAFILE_READ   5
 
-// FUNCTION: 0x455c10
+// FUNCTION: AOA_2_8_0 0x455c10
+// ?LoadLoginInfo@CAoAScene@@QAE_NPAVCPlayerLoginInfo@@PBD@Z
 bool CAoAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin)
 {
     CDataFile cFile;
@@ -3274,30 +3374,60 @@ bool CAoAScene::LoadLoginInfo(CPlayerLoginInfo* pcInfo, const char* pcLogin)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x456550 ?GetNamedConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAU?$SMultiConfig@VCSystemConfig@@I@@H@Z
-// FUNCTION: 0x456590 ?StoreConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEXH@Z
-// FUNCTION: 0x456600 ?RecallConfig@?$CMultiConfig@VCKeyList@@I@@QAE_NH@Z
-// FUNCTION: 0x454c00 ??0CStr@@QAE@I@Z
-// FUNCTION: 0x456b00 ?AddNode@?$CLinkIDList@U?$SMultiConfig@VCSystemConfig@@I@@I@@QAEPAV?$CLinkIDNode@U?$SMultiConfig@VCSystemConfig@@I@@I@@ABI@Z
-// FUNCTION: 0x456cb0 ??_G?$CLinkIDNode@U?$SMultiConfig@VCSystemConfig@@I@@I@@UAEPAXI@Z
-// FUNCTION: 0x456de0 ??1?$SMultiConfig@VCSystemConfig@@I@@QAE@XZ
-// FUNCTION: 0x456e60 ?AddNode@?$CLinkIDList@U?$SMultiConfig@VCKeyList@@I@@I@@QAEPAV?$CLinkIDNode@U?$SMultiConfig@VCKeyList@@I@@I@@ABI@Z
-// FUNCTION: 0x457010 ??_G?$CLinkIDNode@U?$SMultiConfig@VCKeyList@@I@@I@@UAEPAXI@Z
-// FUNCTION: 0x457140 ??1?$SMultiConfig@VCKeyList@@I@@QAE@XZ
-// FUNCTION: 0x456aa0 ?GetOrMakeConfig@?$CMultiConfig@VCKeyList@@I@@QAEPAVCKeyList@@I@Z
+// TEMPLATE: AOA_2_8_0 0x456550
+// ?GetNamedConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEPAU?$SMultiConfig@VCSystemConfig@@I@@H@Z
+// TEMPLATE: AOA_2_8_0 0x456590
+// ?StoreConfig@?$CMultiConfig@VCSystemConfig@@I@@QAEXH@Z
+// TEMPLATE: AOA_2_8_0 0x456600
+// ?RecallConfig@?$CMultiConfig@VCKeyList@@I@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x454c00
+// ??0CStr@@QAE@I@Z
+// TEMPLATE: AOA_2_8_0 0x456b00
+// ?AddNode@?$CLinkIDList@U?$SMultiConfig@VCSystemConfig@@I@@I@@QAEPAV?$CLinkIDNode@U?$SMultiConfig@VCSystemConfig@@I@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x456cb0
+// ??_G?$CLinkIDNode@U?$SMultiConfig@VCSystemConfig@@I@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595590
+// class CLinkIDNode<SMultiConfig<CSystemConfig, unsigned int>, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x456de0
+// ??1?$SMultiConfig@VCSystemConfig@@I@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x456e60
+// ?AddNode@?$CLinkIDList@U?$SMultiConfig@VCKeyList@@I@@I@@QAEPAV?$CLinkIDNode@U?$SMultiConfig@VCKeyList@@I@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x457010
+// ??_G?$CLinkIDNode@U?$SMultiConfig@VCKeyList@@I@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595598
+// class CLinkIDNode<SMultiConfig<CKeyList, unsigned int>, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x457140
+// ??1?$SMultiConfig@VCKeyList@@I@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x456aa0
+// ?GetOrMakeConfig@?$CMultiConfig@VCKeyList@@I@@QAEPAVCKeyList@@I@Z
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x403880 ??_H@YGXPAXIHP6EX0@Z@Z
-// FUNCTION: 0x414150 ??1CKeyInfo@@QAE@XZ
-// FUNCTION: 0x44ae10 ??_GCAoAScene@@UAEPAXI@Z
-// FUNCTION: 0x456030 ??_G?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@UAEPAXI@Z
-// FUNCTION: 0x456160 ?Add@?$CVarArray@VCGfxTxtWin@@@@QAEIIPBVCGfxTxtWin@@@Z
-// FUNCTION: 0x4568d0 ??_ECGfxTxtWin@@UAEPAXI@Z
-// FUNCTION: 0x44ae70 ??_GCGameView@@UAEPAXI@Z
-// FUNCTION: 0x44ae90 ??_GCDxTgtWinSet@@UAEPAXI@Z
-// FUNCTION: 0x44d350 ??H@YA?AU_D3DVECTOR@@ABU0@0@Z
-// FUNCTION: 0x44d3b0 ??D@YA?AU_D3DVECTOR@@ABU0@M@Z
-// FUNCTION: 0x44dda0 ?Normalize@CVector@@QAEMXZ
-// FUNCTION: 0x450ca0 ?SetPos@CMatrix@@QAEXPBU_D3DVECTOR@@@Z
-// FUNCTION: 0x450cc0 ?SetFrame@CMatrix@@QAEAAV1@PAVCFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x403880
+// ??_H@YGXPAXIHP6EX0@Z@Z
+// FUNCTION: AOA_2_8_0 0x414150
+// ??1CKeyInfo@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x44ae10
+// ??_GCAoAScene@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x456030
+// ??_G?$CPtrDNode@V?$CClassViewOf@VCAoAGame@@@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595588
+// class CPtrDNode<CClassViewOf<CAoAGame>>
+// TEMPLATE: AOA_2_8_0 0x456160
+// ?Add@?$CVarArray@VCGfxTxtWin@@@@QAEIIPBVCGfxTxtWin@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4568d0
+// ??_ECGfxTxtWin@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x44ae70
+// ??_GCGameView@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x44ae90
+// ??_GCDxTgtWinSet@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x44d350
+// ??H@YA?AU_D3DVECTOR@@ABU0@0@Z
+// FUNCTION: AOA_2_8_0 0x44d3b0
+// ??D@YA?AU_D3DVECTOR@@ABU0@M@Z
+// FUNCTION: AOA_2_8_0 0x44dda0
+// ?Normalize@CVector@@QAEMXZ
+// FUNCTION: AOA_2_8_0 0x450ca0
+// ?SetPos@CMatrix@@QAEXPBU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x450cc0
+// ?SetFrame@CMatrix@@QAEAAV1@PAVCFrame@@@Z

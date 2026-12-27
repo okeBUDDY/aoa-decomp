@@ -22,6 +22,8 @@ enum
     GUNDATAVER = 0x508c0003
 };
 
+// VTABLE: AOA_2_8_0 0x59e50c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e520 CClassLinker<CShipSystem>
 class CGunShipSystem : public CShipSystem
 {
 public:

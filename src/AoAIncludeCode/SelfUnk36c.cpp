@@ -3,7 +3,8 @@
 #include "WinTypes.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x4c3410 ??0CSelfUnk36c@@QAE@I@Z
+// FUNCTION: AOA_2_8_0 0x4c3410
+// ??0CSelfUnk36c@@QAE@I@Z
 CSelfUnk36c::CSelfUnk36c(unsigned int uMax)
 {
     m_uMax = uMax;
@@ -13,7 +14,8 @@ CSelfUnk36c::CSelfUnk36c(unsigned int uMax)
     m_uNext = 0;
 }
 
-// FUNCTION: 0x4c3450 ?Reset@CSelfUnk36c@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c3450
+// ?Reset@CSelfUnk36c@@QAEXXZ
 void CSelfUnk36c::Reset()
 {
     for (unsigned int i = 0; i < m_uMax; i++)
@@ -21,7 +23,8 @@ void CSelfUnk36c::Reset()
     m_uNext = 0;
 }
 
-// FUNCTION: 0x4c3470 ?Add@CSelfUnk36c@@QAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4c3470
+// ?Add@CSelfUnk36c@@QAE_NK@Z
 bool CSelfUnk36c::Add(DWORD dwValue)
 {
     for (unsigned int i = 0; i < m_uMax; i++)

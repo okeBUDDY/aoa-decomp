@@ -6,13 +6,15 @@
 #include "AoAGame.h"
 #include <stdio.h>
 
-// FUNCTION: 0x4956f0 ??1CIgnoreList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4956f0
+// ??1CIgnoreList@@QAE@XZ
 CIgnoreList::~CIgnoreList()
 {
     Clear();
 }
 
-// FUNCTION: 0x495730 ?Add@CIgnoreList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x495730
+// ?Add@CIgnoreList@@QAEXPBD@Z
 void CIgnoreList::Add(const char* pcName)
 {
     if (!pcName)
@@ -27,7 +29,8 @@ void CIgnoreList::Add(const char* pcName)
     m_psFirst = psNew;
 }
 
-// FUNCTION: 0x4957d0 ?Remove@CIgnoreList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4957d0
+// ?Remove@CIgnoreList@@QAEXPBD@Z
 void CIgnoreList::Remove(const char* pcName)
 {
     if (!m_psFirst || !pcName)
@@ -49,7 +52,8 @@ void CIgnoreList::Remove(const char* pcName)
     }
 }
 
-// FUNCTION: 0x495860 ?Load@CIgnoreList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x495860
+// ?Load@CIgnoreList@@QAEXPBD@Z
 void CIgnoreList::Load(const char* pcFile)
 {
     char acName[0x40];
@@ -65,7 +69,8 @@ void CIgnoreList::Load(const char* pcFile)
     fclose(pFile);
 }
 
-// FUNCTION: 0x495920 ?Save@CIgnoreList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x495920
+// ?Save@CIgnoreList@@QAEXPBD@Z
 void CIgnoreList::Save(const char* pcFile)
 {
     FILE* pFile = fopen(pcFile, "wb");
@@ -79,7 +84,8 @@ void CIgnoreList::Save(const char* pcFile)
     fclose(pFile);
 }
 
-// FUNCTION: 0x4959a0 ?IsIgnored@CIgnoreList@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x4959a0
+// ?IsIgnored@CIgnoreList@@QAE_NPBD@Z
 bool CIgnoreList::IsIgnored(const char* pcName)
 {
     if (pcName)

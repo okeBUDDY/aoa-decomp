@@ -7,7 +7,8 @@
 #include "AoAAssert.hpp"
 #include "AoA_Grid.hpp"
 
-// FUNCTION: 0x443b20 ??0CGridView@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x443b20
+// ??0CGridView@@QAE@XZ
 CGridView::CGridView()
 {
     m_psView = NULL;
@@ -17,12 +18,14 @@ CGridView::CGridView()
     m_uGranularity = 0;
 }
 
-// FUNCTION: 0x443b60 ??1CGridView@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x443b60
+// ??1CGridView@@QAE@XZ
 CGridView::~CGridView()
 {
 }
 
-// FUNCTION: 0x443bd0 ?SetGranularity@CGridView@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x443bd0
+// ?SetGranularity@CGridView@@QAEXI@Z
 void CGridView::SetGranularity(unsigned int uGranularity)
 {
     if (m_uGranularity != uGranularity)
@@ -36,14 +39,16 @@ void CGridView::SetGranularity(unsigned int uGranularity)
     }
 }
 
-// FUNCTION: 0x443c70 ?SetInterval@CGridView@@QAEXJ@Z
+// FUNCTION: AOA_2_8_0 0x443c70
+// ?SetInterval@CGridView@@QAEXJ@Z
 void CGridView::SetInterval(long lInterval)
 {
     m_lInterval = lInterval;
     m_bChanged = true;
 }
 
-// FUNCTION: 0x443c80 ?SetWidth@CGridView@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x443c80
+// ?SetWidth@CGridView@@QAEXH@Z
 void CGridView::SetWidth(int iWidth)
 {
     m_iWidth = iWidth;
@@ -51,7 +56,8 @@ void CGridView::SetWidth(int iWidth)
     m_bChanged = true;
 }
 
-// FUNCTION: 0x443ca0 ?SetHeight@CGridView@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x443ca0
+// ?SetHeight@CGridView@@QAEXH@Z
 void CGridView::SetHeight(int iHeight)
 {
     m_iHeight = iHeight;
@@ -64,7 +70,8 @@ struct SGridPos
     long x, y, z;
 };
 
-// FUNCTION: 0x443cc0 ?FindPoints@CGridView@@QAEPAVCVector@@XZ
+// FUNCTION: AOA_2_8_0 0x443cc0
+// ?FindPoints@CGridView@@QAEPAVCVector@@XZ
 CVector* CGridView::FindPoints()
 {
 #line 192

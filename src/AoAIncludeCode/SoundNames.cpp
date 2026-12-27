@@ -5,7 +5,8 @@
 #include "LogFile.hpp"
 #include "SoundNames.hpp"
 
-const char* g_apcSoundNames[] =   // 0x5d97e0
+// GLOBAL: AOA_2_8_0 0x5d97e0
+const char* g_apcSoundNames[] =
 {
     "switch1.wav", "alarm1.wav", "missilefire1.wav", "missilealarm1.wav",
     "off1.wav", "collide2.wav", "impact1.wav", "beep1.wav",
@@ -23,7 +24,8 @@ const char* g_apcSoundNames[] =   // 0x5d97e0
     "act_of_god.wav", "ash.wav", "docking.wav", "gasup.wav", ""
 };
 
-// FUNCTION: 0x4c4920 ?Find@CSoundNames@@QAEHPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4c4920
+// ?Find@CSoundNames@@QAEHPAVCStr@@@Z
 int CSoundNames::Find(CStr* pcName)
 {
     for (int i = 0; i < SOUND_NAMES; i++)
@@ -32,7 +34,8 @@ int CSoundNames::Find(CStr* pcName)
     return SOUND_UNKNOWN;
 }
 
-// FUNCTION: 0x4c4960 ?GetNameByIndex@CSoundNames@@QAEXHPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4c4960
+// ?GetNameByIndex@CSoundNames@@QAEXHPAVCStr@@@Z
 void CSoundNames::GetNameByIndex(int iIndex, CStr* pcStr)
 {
     if (!pcStr)

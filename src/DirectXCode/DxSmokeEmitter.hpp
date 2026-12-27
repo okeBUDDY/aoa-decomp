@@ -340,6 +340,7 @@ public:
 };
 
 // The emitters of one running effect. They follow an item, if there is one.
+// VTABLE: AOA_2_8_0 0x59f55c
 class CGfxSfx : public CLifeLinker          // 0xac bytes
 {
 public:
@@ -380,7 +381,8 @@ struct SFxSphere : public SFxSphereInfo
     CVector m_vPos;                         // +0x1c
 };
 
-// Vtable 0x59f294, all empty.
+// all empty.
+// VTABLE: AOA_2_8_0 0x59f294
 class CFxSphereHdlr
 {
 public:
@@ -396,6 +398,7 @@ struct SFxFile                              // 0x20 bytes
     CVarArray<CDxSmokeEmitter> m_cEmitters; // +0x0c
 };
 
+// VTABLE: AOA_2_8_0 0x59f288
 class CGfxSfxMgr : public CFxSphereHdlr     // 0x8c bytes
 {
 public:

@@ -10,7 +10,8 @@
 
 #define STAR_VERTEX     (D3DFVF_XYZ | D3DFVF_DIFFUSE)
 
-// FUNCTION: 0x548380 ??0CDxStarmap@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x548380
+// ??0CDxStarmap@@QAE@XZ
 CDxStarmap::CDxStarmap()
 {
     m_iStarCount = 0;
@@ -34,12 +35,14 @@ CDxStarmap::CDxStarmap()
     }
 }
 
-// FUNCTION: 0x548450 ??1CDxStarmap@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x548450
+// ??1CDxStarmap@@QAE@XZ
 CDxStarmap::~CDxStarmap()
 {
 }
 
-// FUNCTION: 0x548490 ?SetTarget@CDxStarmap@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x548490
+// ?SetTarget@CDxStarmap@@QAEXPAVCDx3DSurface@@@Z
 void CDxStarmap::SetTarget(CDx3DSurface* pcTarget)
 {
 #line 48
@@ -47,7 +50,8 @@ void CDxStarmap::SetTarget(CDx3DSurface* pcTarget)
     m_pcTarget = pcTarget;
 }
 
-// FUNCTION: 0x5484d0 ?Draw@CDxStarmap@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x5484d0
+// ?Draw@CDxStarmap@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxStarmap::Draw(IDirect3DDevice7* piDevice)
 {
     CDxStageStates* pcStages = &m_pcTarget->m_cStageStates;
@@ -60,7 +64,8 @@ void CDxStarmap::Draw(IDirect3DDevice7* piDevice)
         m_cLists[ceListStars].DrawCount(piDevice, m_iStarCount, -1, 0);
 }
 
-// FUNCTION: 0x548580 ?SetStars@CDxStarmap@@QAEXAAV?$CVarArray@USStar@@@@@Z
+// FUNCTION: AOA_2_8_0 0x548580
+// ?SetStars@CDxStarmap@@QAEXAAV?$CVarArray@USStar@@@@@Z
 void CDxStarmap::SetStars(CVarArray<SStar>& cStarList)
 {
 #line 73

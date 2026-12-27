@@ -10,6 +10,8 @@
 
 class CDxTextMgr;
 
+// VTABLE: AOA_2_8_0 0x595d9c IWinNotify
+// VTABLE: AOA_2_8_0 0x595de0 CGfxWin
 class CPointProjWin : public CGfxWin, public IWinNotify     // 0x188 bytes
 {
 public:

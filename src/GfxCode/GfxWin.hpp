@@ -37,6 +37,7 @@ struct SWinSaved
 
 // Window listener: told about every change of the windows it is attached to.
 // The window manager is one, and so are the 3D windows that own 2D parts.
+// VTABLE: AOA_2_8_0 0x59571c
 class IWinNotify
 {
 public:
@@ -104,6 +105,7 @@ struct SWinColor
     unsigned char m_ucRed, m_ucGreen, m_ucBlue, m_ucAlpha;
 };
 
+// VTABLE: AOA_2_8_0 0x59ee50
 class CGfxWin
 {
 public:
@@ -249,6 +251,7 @@ public:
 };
 
 // Button listener.
+// VTABLE: AOA_2_8_0 0x595760
 class IWinBtnNotify
 {
 public:
@@ -262,6 +265,7 @@ struct SWinBtnTimes
     unsigned long m_dwUnk4;          // 120 at first
 };
 
+// VTABLE: AOA_2_8_0 0x59ee78
 class CWinBtn : public CGfxWin
 {
 public:

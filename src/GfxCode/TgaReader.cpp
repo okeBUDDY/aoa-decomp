@@ -6,7 +6,8 @@
 #include "AoAAssert.hpp"
 #include "TgaReader.hpp"
 
-// FUNCTION: 0x50e8c0 ??0CTgaInfo@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50e8c0
+// ??0CTgaInfo@@QAE@XZ
 CTgaInfo::CTgaInfo()
 {
     m_iWidth = 0;
@@ -25,7 +26,8 @@ CTgaInfo::~CTgaInfo()
 {
 }
 
-// FUNCTION: 0x50e8e0 ?Reset@CTgaInfo@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x50e8e0
+// ?Reset@CTgaInfo@@QAEXXZ
 void CTgaInfo::Reset()
 {
     m_iWidth = 0;
@@ -39,7 +41,8 @@ void CTgaInfo::Reset()
     m_bHdrOk = false;
 }
 
-// FUNCTION: 0x50e900 ?CopyPixels@CTgaInfo@@QAEXPADPBD@Z
+// FUNCTION: AOA_2_8_0 0x50e900
+// ?CopyPixels@CTgaInfo@@QAEXPADPBD@Z
 void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels)
 {
 #line 61
@@ -124,7 +127,8 @@ void CTgaInfo::CopyPixels(char* pcDest, const char* pcPixels)
     }
 }
 
-// FUNCTION: 0x50ec00 ?Load@CTgaInfo@@QAEHAAPADPBD@Z
+// FUNCTION: AOA_2_8_0 0x50ec00
+// ?Load@CTgaInfo@@QAEHAAPADPBD@Z
 int CTgaInfo::Load(char*& rszTgaBuf, const char* pcFile)
 {
     const char* pcPixels = pcFile + ReadHeader(pcFile);
@@ -139,4 +143,5 @@ int CTgaInfo::Load(char*& rszTgaBuf, const char* pcFile)
 }
 
 // emitted here from headers
-// FUNCTION: 0x448020 ??1CTgaInfo@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x448020
+// ??1CTgaInfo@@QAE@XZ

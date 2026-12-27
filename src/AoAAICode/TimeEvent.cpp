@@ -11,7 +11,8 @@ extern CTimer* g_pcTime;                // 0x5e350c
 
 enum { EVENT_TIME = 0 };
 
-// FUNCTION: 0x4e3c60 ??0CTimeEvent@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e3c60
+// ??0CTimeEvent@@QAE@XZ
 CTimeEvent::CTimeEvent() : CAIEvent(EVENT_TIME)
 {
     m_dwTime = 0;
@@ -20,13 +21,16 @@ CTimeEvent::CTimeEvent() : CAIEvent(EVENT_TIME)
     m_bDone = false;
 }
 
-// FUNCTION: 0x4e3c90 ??_GCTimeEvent@@UAEPAXI@Z
-// FUNCTION: 0x4e3cb0 ??1CTimeEvent@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e3c90
+// ??_GCTimeEvent@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e3cb0
+// ??1CTimeEvent@@UAE@XZ
 CTimeEvent::~CTimeEvent()
 {
 }
 
-// FUNCTION: 0x4e3cc0 ?SetTime@CTimeEvent@@QAEXHHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4e3cc0
+// ?SetTime@CTimeEvent@@QAEXHHH_N@Z
 void CTimeEvent::SetTime(int iHours, int iMinutes, int iSeconds, bool bMission)
 {
     m_dwTime = ((iHours * 60 + iMinutes) * 60 + iSeconds) * 1000 + g_pcTime->m_dwNow;
@@ -35,7 +39,8 @@ void CTimeEvent::SetTime(int iHours, int iMinutes, int iSeconds, bool bMission)
         m_dwTime += g_pcTime->m_dwNow;
 }
 
-// FUNCTION: 0x4e3d20 ?PerformActions@CTimeEvent@@UAE_NPAUSAlliesTick@@PAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3d20
+// ?PerformActions@CTimeEvent@@UAE_NPAUSAlliesTick@@PAVCObjectAI@@@Z
 bool CTimeEvent::PerformActions(SAlliesTick* psEvent, CObjectAI* pcObjAI)
 {
     if (m_bDone)

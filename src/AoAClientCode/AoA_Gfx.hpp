@@ -148,6 +148,7 @@ class CGfxObj;
 
 // Direct3D layer as the game extends it. No members; it only gets its own
 // vtable (0x595358) and destructor.
+// VTABLE: AOA_2_8_0 0x595358
 class CAoAGfxBase : public CDx7Api
 {
 };
@@ -157,6 +158,7 @@ class CAoAGfxBase : public CDx7Api
 
 extern float g_fGfxFov;       // 0x5c5030 75 degrees (placeholder name)
 
+// VTABLE: AOA_2_8_0 0x595344
 class CAoAGfx : public CAoAGfxBase
 {
 public:

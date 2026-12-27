@@ -7,7 +7,8 @@
 #include "Dx7Api.hpp"
 #include "DxWin.hpp"
 
-// FUNCTION: 0x5529e0 ??0CDxWinText@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5529e0
+// ??0CDxWinText@@QAE@XZ
 CDxWinText::CDxWinText() : CGfxWin(NULL)
 {
     m_sTextColor.Set(255, 0, 0, 255);
@@ -25,9 +26,11 @@ CDxWinText::CDxWinText() : CGfxWin(NULL)
     Attach(this);
 }
 
-// FUNCTION: 0x552ae0 ??_GCDxWinText@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x552ae0
+// ??_GCDxWinText@@UAEPAXI@Z
 
-// FUNCTION: 0x552b00 ??1CDxWinText@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x552b00
+// ??1CDxWinText@@UAE@XZ
 CDxWinText::~CDxWinText()
 {
     if (m_iBlock)
@@ -36,7 +39,8 @@ CDxWinText::~CDxWinText()
         m_pcFrame->FreeUse(m_psTexBlock->uId);
 }
 
-// FUNCTION: 0x552ba0 ?SetBlock@CDxWinText@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x552ba0
+// ?SetBlock@CDxWinText@@QAEXPAVCDxFVFBlock@@PAUSDxTexFrame@@@Z
 void CDxWinText::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame)
 {
     m_pcBlock = pcBlock;
@@ -46,7 +50,8 @@ void CDxWinText::SetBlock(CDxFVFBlock* pcBlock, SDxTexFrame* pcFrame)
     m_bRedraw = !IsNoText(m_cText);
 }
 
-// FUNCTION: 0x552c30 ?SetText@CDxWinText@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x552c30
+// ?SetText@CDxWinText@@QAEXPBD@Z
 void CDxWinText::SetText(const char* pcText)
 {
     if (m_cText != pcText)
@@ -61,7 +66,8 @@ void CDxWinText::SetText(const char* pcText)
     }
 }
 
-// FUNCTION: 0x552ce0 ?SetColor@CDxWinText@@QAEXPBUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x552ce0
+// ?SetColor@CDxWinText@@QAEXPBUSWinColor@@@Z
 void CDxWinText::SetColor(const SWinColor* psColor)
 {
     m_sTextColor = *psColor;
@@ -69,7 +75,8 @@ void CDxWinText::SetColor(const SWinColor* psColor)
         m_pcBlock->SetColor(m_iBlock, &m_sTextColor);
 }
 
-// FUNCTION: 0x552d10 ?SetFont@CDxWinText@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x552d10
+// ?SetFont@CDxWinText@@QAEXH@Z
 void CDxWinText::SetFont(int iFont)
 {
     if (m_iFont != iFont)
@@ -79,7 +86,8 @@ void CDxWinText::SetFont(int iFont)
     }
 }
 
-// FUNCTION: 0x552d30 ?SetAlign@CDxWinText@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x552d30
+// ?SetAlign@CDxWinText@@QAEXH@Z
 void CDxWinText::SetAlign(int iAlign)
 {
     if (m_iAlign != iAlign)
@@ -99,7 +107,8 @@ inline bool CDxWinText::CheckTexBlock()
     return false;
 }
 
-// FUNCTION: 0x552d50 ?Update@CDxWinText@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x552d50
+// ?Update@CDxWinText@@UAEXXZ
 void CDxWinText::Update()
 {
     if (!m_bRedraw || !m_pcFrame || !m_iBlock)
@@ -124,7 +133,8 @@ void CDxWinText::Update()
     m_bRedraw = false;
 }
 
-// FUNCTION: 0x552f00 ?PlaceBlock@CDxWinText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x552f00
+// ?PlaceBlock@CDxWinText@@QAEXXZ
 void CDxWinText::PlaceBlock()
 {
     if (m_iBlock && m_psTexBlock)
@@ -139,19 +149,22 @@ void CDxWinText::PlaceBlock()
     }
 }
 
-// FUNCTION: 0x552fe0 ?OnWinScreenMoved@CDxWinText@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x552fe0
+// ?OnWinScreenMoved@CDxWinText@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxWinText::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     PlaceBlock();
 }
 
-// FUNCTION: 0x552ff0 ?OnWinSized@CDxWinText@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x552ff0
+// ?OnWinSized@CDxWinText@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxWinText::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     PlaceBlock();
 }
 
-// FUNCTION: 0x553000 ?OnWinShown@CDxWinText@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x553000
+// ?OnWinShown@CDxWinText@@UAEXPAUSWinRef@@_N@Z
 void CDxWinText::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     if (bOn)

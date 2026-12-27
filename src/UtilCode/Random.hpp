@@ -30,7 +30,7 @@
 #define RAN3_MSEED 161803398
 
 // makes seeds taken within the same second differ
-static long s_lSeedCount = 0;         // one per source file: 0x5e3510, 0x608f88
+static long s_lSeedCount = 0;         // one per source file: 0x5e3510, 0x608f88, 0x608ff0
 
 // The generators and their state. That CRandom is a separate class shows in
 // InitAppResources, where the constructor call's result is not used.

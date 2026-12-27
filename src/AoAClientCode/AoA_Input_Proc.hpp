@@ -5,6 +5,7 @@
 
 #include "KeyNotify.hpp"
 
+// VTABLE: AOA_2_8_0 0x5953fc
 class CInputProc : public IKeyNotify
 {
 public:

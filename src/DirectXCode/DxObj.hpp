@@ -25,6 +25,7 @@ struct SDxObjId
     static int s_iNextId;           // 0x5de2cc
 };
 
+// VTABLE: AOA_2_8_0 0x59f4e4
 class CDxObj : public CLifeLinkItem, public CGfxNamed
 {
 public:
@@ -32,6 +33,8 @@ public:
 
     CDxObj();                                       // 0x53b5b0
     virtual ~CDxObj();                              // 0x53b750
+    virtual void OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);   // 0x53b940
+    virtual void OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast);     // 0x53b940 (folded)
     virtual int Unknown5() { return 0; }            // 0x53b720
     // pcObj is the one to draw, if it is linked to this; with NULL each is
     virtual void Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags);   // 0x53c0c0

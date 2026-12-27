@@ -8,6 +8,8 @@
 
 class CDxGamma;
 
+// VTABLE: AOA_2_8_0 0x59e814 IGfxSliderNotify
+// VTABLE: AOA_2_8_0 0x59e818 CGfxWinBase
 class CGammaWin : public CGfxWinBase, public IGfxSliderNotify
 {
 public:

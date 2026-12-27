@@ -5,7 +5,8 @@
 #include "DataStream.hpp"
 #include "AoA_Notify.hpp"
 
-// FUNCTION: 0x4c34c0 ??0CScenarioHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c34c0
+// ??0CScenarioHdlr@@QAE@XZ
 CScenarioHdlr::CScenarioHdlr()
 {
     m_pcDataHdlr = NULL;
@@ -13,7 +14,8 @@ CScenarioHdlr::CScenarioHdlr()
     m_pcNameList = NULL;
 }
 
-// FUNCTION: 0x4c34d0 ??1CScenarioHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c34d0
+// ??1CScenarioHdlr@@QAE@XZ
 CScenarioHdlr::~CScenarioHdlr()
 {
     if (m_pcDataHdlr)
@@ -28,7 +30,8 @@ CScenarioHdlr::~CScenarioHdlr()
     }
 }
 
-// FUNCTION: 0x4c3510 ?Init@CScenarioHdlr@@QAEXPBDK@Z
+// FUNCTION: AOA_2_8_0 0x4c3510
+// ?Init@CScenarioHdlr@@QAEXPBDK@Z
 void CScenarioHdlr::Init(const char* pcFile, DWORD dwArg)
 {
     m_pcDataHdlr = new CDataHdlr(pcFile, 0);
@@ -45,7 +48,8 @@ void CScenarioHdlr::Init(const char* pcFile, DWORD dwArg)
         m_dwUnk04 = dwArg;
 }
 
-// FUNCTION: 0x4c35c0 ?GetScenario@CScenarioHdlr@@QAE_NPBDPAVCMission@@@Z
+// FUNCTION: AOA_2_8_0 0x4c35c0
+// ?GetScenario@CScenarioHdlr@@QAE_NPBDPAVCMission@@@Z
 bool CScenarioHdlr::GetScenario(const char* pcName, CMission* pcMissionData)
 {
     if (!pcMissionData)
@@ -67,7 +71,8 @@ bool CScenarioHdlr::GetScenario(const char* pcName, CMission* pcMissionData)
     return true;
 }
 
-// FUNCTION: 0x4c3770 ?SetScenario@CScenarioHdlr@@QAEXPBDPAVCMission@@@Z
+// FUNCTION: AOA_2_8_0 0x4c3770
+// ?SetScenario@CScenarioHdlr@@QAEXPBDPAVCMission@@@Z
 void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission)
 {
     if (!m_pcDataHdlr)
@@ -77,7 +82,8 @@ void CScenarioHdlr::SetScenario(const char* pcName, CMission* pcMission)
     m_pcDataHdlr->WriteRecord(pcName, cStream.GetBuffer(), 1, cStream.GetWritten(), 1, 0);
 }
 
-// FUNCTION: 0x4c38d0 ?GetNameList@CScenarioHdlr@@QAEPBDXZ
+// FUNCTION: AOA_2_8_0 0x4c38d0
+// ?GetNameList@CScenarioHdlr@@QAEPBDXZ
 const char* CScenarioHdlr::GetNameList()
 {
     if (!m_pcNameList)

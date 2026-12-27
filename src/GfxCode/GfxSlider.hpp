@@ -10,12 +10,16 @@
 #include "DxSurface.hpp"
 
 // Told when the slider value changes (with the thumb's tag).
+// VTABLE: AOA_2_8_0 0x593cd4
 class IGfxSliderNotify
 {
 public:
     virtual void OnChange(unsigned long dwTag, int iPos) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59e950 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x59e960 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x59e970 CGfxWinBase
 class CGfxSlider : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
 {
 public:

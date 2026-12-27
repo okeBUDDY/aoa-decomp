@@ -13,6 +13,7 @@
 class CObjectSystems;
 
 // Clicks on the button of a missile, whose tag is its CMountSlot.
+// VTABLE: AOA_2_8_0 0x59f458
 class CMslSlotNotify : public IWinBtnNotify
 {
 public:
@@ -23,6 +24,7 @@ public:
 };
 
 // Clicks on the button of a mount, whose tag is its CMountShipSystem.
+// VTABLE: AOA_2_8_0 0x59f454
 class CMslMountNotify : public IWinBtnNotify
 {
 public:
@@ -32,6 +34,9 @@ public:
     CObjectSystems* m_pcSystems;        // +0x04
 };
 
+// VTABLE: AOA_2_8_0 0x59f45c IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x59f460 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f4a4 CGfxWin
 class CDxMslDisplay : public CGfxWin, public IWinNotify, public IWinBtnNotify   // 0x218 bytes
 {
 public:
@@ -59,7 +64,7 @@ public:
     virtual void OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen);              // 0x53a800
     virtual void OnWinShown(SWinRef* pcRef, bool bOn);                           // 0x565840 (folded)
     // IWinBtnNotify
-    virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {}            // 0x53b940
+    virtual void OnPress(CWinBtn* pcBtn, bool bDown, bool bInside);     // 0x53b940 (folded)
 
     void Setup();                                   // 0x539a00 makes the texture
     void SetSystems(CObjectSystems* pcSystems);     // 0x539c20

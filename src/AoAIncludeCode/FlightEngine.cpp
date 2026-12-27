@@ -60,7 +60,7 @@ struct SShipMotion
     float     m_aafAxis[3][3];
 };
 
-// FUNCTION: 0x48d3e0
+// FUNCTION: AOA_2_8_0 0x48d3e0
 CFlightEngine::CFlightEngine()
 {
     m_fRotation = 0.1f;
@@ -71,7 +71,7 @@ CFlightEngine::CFlightEngine()
     m_bUnk1d = false;
 }
 
-// FUNCTION: 0x48d410
+// FUNCTION: AOA_2_8_0 0x48d410
 void CFlightEngine::SetCorrection(SCorrection sCorrection)
 {
     m_fRotation = sCorrection.m_fRotation;
@@ -80,10 +80,13 @@ void CFlightEngine::SetCorrection(SCorrection sCorrection)
     m_fSkewDivisor = sCorrection.m_fSkewDivisor;
 }
 
-float g_fDriftX = 0.0f;                 // 0x5e3934 angle the mouse look recentres by
-float g_fDriftY = 0.0f;                 // 0x5e3938
+// GLOBAL: AOA_2_8_0 0x5e3934
+float g_fDriftX = 0.0f;                 // angle the mouse look recentres by
+// GLOBAL: AOA_2_8_0 0x5e3938
+float g_fDriftY = 0.0f;
 
-static float s_fSlidePart = 0.2f;       // 0x5ceb4c of the acceleration, to the sides
+// GLOBAL: AOA_2_8_0 0x5ceb4c
+static float s_fSlidePart = 0.2f;       // of the acceleration, to the sides
 
 #define ABS(v)          ((v) > 0.0f ? (v) : -(v))
 
@@ -225,7 +228,8 @@ static inline float RootOf(float f)
 
 // Moves a ship on to the present: its speed by the controls, or toward the speed that
 // the server gave, then its position, its turning and its attitude.
-// FUNCTION: 0x48d430 ?ProcessKinetics@CFlightEngine@@QAEXPAUSShipState@@M_NM@Z
+// FUNCTION: AOA_2_8_0 0x48d430
+// ?ProcessKinetics@CFlightEngine@@QAEXPAUSShipState@@M_NM@Z
 void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode, float fDist)
 {
     float fA;
@@ -744,7 +748,8 @@ void CFlightEngine::ProcessKinetics(SShipState* psState, float fPing, bool bMode
 }
 
 // Moves the ship on by a time in milliseconds: position, turn rates, shake and attitude.
-// FUNCTION: 0x48f2f0 ?Fn48f2f0@CFlightEngine@@QAEXPAUSShipState@@M@Z
+// FUNCTION: AOA_2_8_0 0x48f2f0
+// ?Fn48f2f0@CFlightEngine@@QAEXPAUSShipState@@M@Z
 void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 {
     fTime /= 1000.0f;
@@ -889,7 +894,8 @@ void CFlightEngine::Fn48f2f0(SShipState* psState, float fTime)
 static inline float AbsFloat(float f) { return (float)fabs(f); }
 
 // Works out the attitude matrix from the ship's nose and right side.
-// FUNCTION: 0x48fba0 ?Update48fba0@CFlightEngine@@QAEXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x48fba0
+// ?Update48fba0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fba0(SShipState* psState)
 {
     float fSin1, fCos1;                 // about the X axis: the nose goes to Y = 0
@@ -1060,7 +1066,8 @@ void CFlightEngine::Update48fba0(SShipState* psState)
 }
 
 // The same for the nose and right side of a moment ago.
-// FUNCTION: 0x48fef0 ?Update48fef0@CFlightEngine@@QAEXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x48fef0
+// ?Update48fef0@CFlightEngine@@QAEXPAUSShipState@@@Z
 void CFlightEngine::Update48fef0(SShipState* psState)
 {
     float fA;
@@ -1232,7 +1239,8 @@ void CFlightEngine::Update48fef0(SShipState* psState)
 }
 
 // Starts a shake, or makes one that runs stronger.
-// FUNCTION: 0x4902e0 ?Start@CFlightEngine@@QAEXPAUSShake@@MMM@Z
+// FUNCTION: AOA_2_8_0 0x4902e0
+// ?Start@CFlightEngine@@QAEXPAUSShake@@MMM@Z
 void CFlightEngine::Start(SShake* psShake, float fStrength, float fRate, float fLimit)
 {
     if (psShake->m_fStrength > 0.0f)
@@ -1256,7 +1264,8 @@ void CFlightEngine::Start(SShake* psShake, float fStrength, float fRate, float f
 }
 
 // The cosine of the angle between the noses of two ships.
-// FUNCTION: 0x490530 ?Aim@CFlightEngine@@QAEMPAUSShipState@@0@Z
+// FUNCTION: AOA_2_8_0 0x490530
+// ?Aim@CFlightEngine@@QAEMPAUSShipState@@0@Z
 float CFlightEngine::Aim(SShipState* psFrom, SShipState* psTo)
 {
     return psFrom->m_vDir.x * psTo->m_vDir.x + psFrom->m_vDir.y * psTo->m_vDir.y + psFrom->m_vDir.z * psTo->m_vDir.z;
@@ -1264,7 +1273,8 @@ float CFlightEngine::Aim(SShipState* psFrom, SShipState* psTo)
 
 // Works out the attitude from the nose and the right side, and makes the axes
 // one long and square to each other.
-// FUNCTION: 0x490560 ?FixAxes@CFlightEngine@@SAXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x490560
+// ?FixAxes@CFlightEngine@@SAXPAUSShipState@@@Z
 void CFlightEngine::FixAxes(SShipState* psState)
 {
     float fLength;
@@ -1313,7 +1323,8 @@ void CFlightEngine::FixAxes(SShipState* psState)
     }
 }
 
-// FUNCTION: 0x4907d0 ?FixAxes094@CFlightEngine@@SAXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x4907d0
+// ?FixAxes094@CFlightEngine@@SAXPAUSShipState@@@Z
 void CFlightEngine::FixAxes094(SShipState* psState)
 {
     float fLength;

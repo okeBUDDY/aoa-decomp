@@ -557,6 +557,7 @@ struct SOnlinePlayer
 // An SOCReply as it follows the data of an Outerchange job.
 #define OC_REPLY_SIZE 0x22
 
+// VTABLE: AOA_2_8_0 0x5952f4
 class CClientComm : public CAoAComm
 {
 public:

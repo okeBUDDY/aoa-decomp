@@ -19,10 +19,15 @@ enum
     RULE_UNK4 = 4
 };
 
-// FUNCTION: 0x4e6db0
-// FUNCTION: 0x4e6dd0 ??0?$CUpdateCounter@VCUpdateUser@@@@QAE@I@Z
-// FUNCTION: 0x4e6e20
-// FUNCTION: 0x4e6e40 ??1?$CUpdateCounter@VCUpdateUser@@@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e6db0
+// $E
+// TEMPLATE: AOA_2_8_0 0x4e6dd0
+// ??0?$CUpdateCounter@VCUpdateUser@@@@QAE@I@Z
+// SYNTHETIC: AOA_2_8_0 0x4e6e20
+// $E
+// TEMPLATE: AOA_2_8_0 0x4e6e40
+// ??1?$CUpdateCounter@VCUpdateUser@@@@QAE@XZ
+// GLOBAL: AOA_2_8_0 0x5e42a0
 CUpdateCounter<CUpdateUser> CTargetingAI::s_cCounter(10);
 
 inline int Round(float f)
@@ -32,7 +37,8 @@ inline int Round(float f)
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 
-// FUNCTION: 0x4e6ee0 ?OnObstacleRemoved@@YAXPAVCGameShip@@PAX@Z
+// FUNCTION: AOA_2_8_0 0x4e6ee0
+// ?OnObstacleRemoved@@YAXPAVCGameShip@@PAX@Z
 void OnObstacleRemoved(CGameShip* pcShip, void* uData)
 {
 #line 21
@@ -48,7 +54,8 @@ void OnObstacleRemoved(CGameShip* pcShip, void* uData)
     }
 }
 
-// FUNCTION: 0x4e7020 ?OnTargetRemoved@@YAXPAVCGameShip@@PAX@Z
+// FUNCTION: AOA_2_8_0 0x4e7020
+// ?OnTargetRemoved@@YAXPAVCGameShip@@PAX@Z
 void OnTargetRemoved(CGameShip* pcShip, void* uData)
 {
 #line 37
@@ -64,10 +71,14 @@ void OnTargetRemoved(CGameShip* pcShip, void* uData)
     }
 }
 
-// FUNCTION: 0x4e7210 ??0CTargetingAI@@QAE@XZ
-// FUNCTION: 0x4e7450 ??1CUpdateUser@@QAE@XZ
-// FUNCTION: 0x4e7580 ?Add@?$CUpdateCounter@VCUpdateUser@@@@QAEIPAVCUpdateUser@@@Z
-// FUNCTION: 0x4e7680 ??_GCTargetingAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e7210
+// ??0CTargetingAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e7450
+// ??1CUpdateUser@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4e7580
+// ?Add@?$CUpdateCounter@VCUpdateUser@@@@QAEIPAVCUpdateUser@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4e7680
+// ??_GCTargetingAI@@UAEPAXI@Z
 CTargetingAI::CTargetingAI()
     : m_cObstacleList(false), m_cTargetList(false), m_cObstacles(true), m_cTargets(true), m_cSeekers(true),
       m_cRules(true), m_cTeams(true), m_cUpdate(&s_cCounter)
@@ -97,13 +108,15 @@ CTargetingAI::CTargetingAI()
     m_cObstacleList.Fill();
 }
 
-// FUNCTION: 0x4e76a0 ??1CTargetingAI@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e76a0
+// ??1CTargetingAI@@UAE@XZ
 CTargetingAI::~CTargetingAI()
 {
     DropSeekers();
 }
 
-// FUNCTION: 0x4e7860 ?SetGfxObj@CTargetingAI@@QAEXPAVCGfxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x4e7860
+// ?SetGfxObj@CTargetingAI@@QAEXPAVCGfxObj@@@Z
 void CTargetingAI::SetGfxObj(CGfxObj* pcGfx)
 {
     if (GetLinkByData(0x51870005) != (CLifeLinker*)pcGfx)
@@ -114,7 +127,8 @@ void CTargetingAI::SetGfxObj(CGfxObj* pcGfx)
     }
 }
 
-// FUNCTION: 0x4e7a00 ?SetOffset@CTargetingAI@@QAEXPBVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x4e7a00
+// ?SetOffset@CTargetingAI@@QAEXPBVCVector@@@Z
 void CTargetingAI::SetOffset(const CVector* pvOffset)
 {
     DWORD dwDist = Round(pvOffset->GetLength());
@@ -122,13 +136,15 @@ void CTargetingAI::SetOffset(const CVector* pvOffset)
         m_dwMinRadius = dwDist;
 }
 
-// FUNCTION: 0x4e7a60 ?SetRange@CTargetingAI@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4e7a60
+// ?SetRange@CTargetingAI@@QAEXK@Z
 void CTargetingAI::SetRange(DWORD dwRange)
 {
     m_dwRange = dwRange;
 }
 
-// FUNCTION: 0x4e7a70 ?AddTeam@CTargetingAI@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4e7a70
+// ?AddTeam@CTargetingAI@@QAEXK@Z
 void CTargetingAI::AddTeam(DWORD dwTeam)
 {
     for (unsigned int i = 0; i < m_cTeams.GetCount(); i++)
@@ -137,7 +153,8 @@ void CTargetingAI::AddTeam(DWORD dwTeam)
     m_cTeams.Add(dwTeam);
 }
 
-// FUNCTION: 0x4e7ba0 ?RemoveTeam@CTargetingAI@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4e7ba0
+// ?RemoveTeam@CTargetingAI@@QAEXK@Z
 void CTargetingAI::RemoveTeam(DWORD dwTeam)
 {
     for (unsigned int i = 0; i < m_cTeams.GetCount(); i++)
@@ -150,7 +167,8 @@ void CTargetingAI::RemoveTeam(DWORD dwTeam)
     }
 }
 
-// FUNCTION: 0x4e7c90 ?AddSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
+// FUNCTION: AOA_2_8_0 0x4e7c90
+// ?AddSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
 void CTargetingAI::AddSeeker(CTargetSeeker* pcSeeker)
 {
     for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
@@ -159,7 +177,8 @@ void CTargetingAI::AddSeeker(CTargetSeeker* pcSeeker)
     AddItem(m_cSeekers, NULL) = pcSeeker;
 }
 
-// FUNCTION: 0x4e7db0 ?RemoveSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
+// FUNCTION: AOA_2_8_0 0x4e7db0
+// ?RemoveSeeker@CTargetingAI@@QAEXPAVCTargetSeeker@@@Z
 void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker)
 {
     for (unsigned int i = 0; i < m_cSeekers.GetCount(); i++)
@@ -172,9 +191,12 @@ void CTargetingAI::RemoveSeeker(CTargetSeeker* pcSeeker)
     }
 }
 
-// FUNCTION: 0x4e7ea0 ?Update@CTargetingAI@@QAEXK@Z
-// FUNCTION: 0x4e8120 ?Remove@?$CUpdateCounter@VCUpdateUser@@@@QAEXPAVCUpdateUser@@@Z
-// FUNCTION: 0x4e8240 ?IsTurn@?$CUpdateCounter@VCUpdateUser@@@@QAE_NPAVCUpdateUser@@K@Z
+// FUNCTION: AOA_2_8_0 0x4e7ea0
+// ?Update@CTargetingAI@@QAEXK@Z
+// TEMPLATE: AOA_2_8_0 0x4e8120
+// ?Remove@?$CUpdateCounter@VCUpdateUser@@@@QAEXPAVCUpdateUser@@@Z
+// TEMPLATE: AOA_2_8_0 0x4e8240
+// ?IsTurn@?$CUpdateCounter@VCUpdateUser@@@@QAE_NPAVCUpdateUser@@K@Z
 void CTargetingAI::Update(DWORD dwNow)
 {
     if (m_dwNow == dwNow)
@@ -201,8 +223,10 @@ void CTargetingAI::Update(DWORD dwNow)
     SetNow(dwNow);
 }
 
-// FUNCTION: 0x4e82f0 ?UpdateTarget@CTargetingAI@@QAEXPAVCGameShip@@@Z
-// FUNCTION: 0x4e9280 ?Add@?$CVarArray@USTargetShip@@@@QAEIIPBUSTargetShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e82f0
+// ?UpdateTarget@CTargetingAI@@QAEXPAVCGameShip@@@Z
+// TEMPLATE: AOA_2_8_0 0x4e9280
+// ?Add@?$CVarArray@USTargetShip@@@@QAEIIPBUSTargetShip@@@Z
 void CTargetingAI::UpdateTarget(CGameShip* pcShip)
 {
     CTeam* pcTeam = pcShip->m_pTeam;
@@ -275,7 +299,8 @@ void CTargetingAI::UpdateTarget(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4e8790 ?UpdateObstacle@CTargetingAI@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e8790
+// ?UpdateObstacle@CTargetingAI@@QAEXPAVCGameShip@@@Z
 void CTargetingAI::UpdateObstacle(CGameShip* pcShip)
 {
     CGfxItemBase* pcGfx = (CGfxItemBase*)pcShip->m_pLabel;
@@ -304,7 +329,8 @@ void CTargetingAI::UpdateObstacle(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4e89e0 ?AssignTargets@CTargetingAI@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e89e0
+// ?AssignTargets@CTargetingAI@@QAEXXZ
 void CTargetingAI::AssignTargets()
 {
     DWORD* pdwOrder = m_cByDist.m_pdwOrder;
@@ -339,7 +365,8 @@ inline float Normalize(CVector& rvVec)
     return fLen;
 }
 
-// FUNCTION: 0x4e8a70 ?FindSeeker@CTargetingAI@@QAEPAVCTargetSeeker@@PAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x4e8a70
+// ?FindSeeker@CTargetingAI@@QAEPAVCTargetSeeker@@PAVCGfxItemBase@@@Z
 CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
 {
     CGfxItemBase* pcSelf = (CGfxItemBase*)GetLinkByData(0x51870005);
@@ -378,7 +405,8 @@ CTargetSeeker* CTargetingAI::FindSeeker(CGfxItemBase* pcTarget)
     return NULL;
 }
 
-// FUNCTION: 0x4e8d90 ?CanHit@CTargetingAI@@QAE_NPAVCGfxItemBase@@PAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4e8d90
+// ?CanHit@CTargetingAI@@QAE_NPAVCGfxItemBase@@PAVCGameShip@@_N@Z
 bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip, bool bLeave)
 {
     CVector vStart;
@@ -418,7 +446,8 @@ bool CTargetingAI::CanHit(CGfxItemBase* pcFrom, CGameShip* pcShip, bool bLeave)
     return bResult;
 }
 
-// FUNCTION: 0x4e8f90 ?ChangeTarget@CTargetingAI@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x4e8f90
+// ?ChangeTarget@CTargetingAI@@QAEXPAVCGameShip@@0@Z
 void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld)
 {
     if (pcOld && pcOld != pcNew)
@@ -445,8 +474,10 @@ void CTargetingAI::ChangeTarget(CGameShip* pcNew, CGameShip* pcOld)
     }
 }
 
-// FUNCTION: 0x4e9020 ?IsBlocked@CTargetingAI@@QAE_NPAVCGfxItemBase@@ABVCVector@@1M0@Z
-// FUNCTION: 0x4e9180 ?Delete@?$CIndexList@USToken@?$CUpdateCounter@VCUpdateUser@@@@@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4e9020
+// ?IsBlocked@CTargetingAI@@QAE_NPAVCGfxItemBase@@ABVCVector@@1M0@Z
+// TEMPLATE: AOA_2_8_0 0x4e9180
+// ?Delete@?$CIndexList@USToken@?$CUpdateCounter@VCUpdateUser@@@@@@QAEXK@Z
 bool CTargetingAI::IsBlocked(CGfxItemBase* pcTarget, const CVector& rvStart, const CVector& rvDir, float fDist,
                              CGfxItemBase* pcSelf)
 {

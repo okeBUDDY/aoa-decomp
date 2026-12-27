@@ -12,22 +12,26 @@
 extern CTimer* g_pcTime;            // 0x5e350c
 
 // The implicit destructor; the linker kept an earlier obj's copy.
-// FUNCTION: 0x4103a0 ??1CGfxWinBtn@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4103a0
+// ??1CGfxWinBtn@@UAE@XZ
 
-// FUNCTION: 0x4f0970
+// FUNCTION: AOA_2_8_0 0x4f0970
+// ??0CGfxWinBtn@@QAE@XZ
 CGfxWinBtn::CGfxWinBtn()
 {
     Init();
 }
 
-// FUNCTION: 0x4f0a20
+// FUNCTION: AOA_2_8_0 0x4f0a20
+// ??0CGfxWinBtn@@QAE@ABVCStr@@@Z
 CGfxWinBtn::CGfxWinBtn(const CStr& rcText)
 {
     Init();
     SetText(rcText.Str());
 }
 
-// FUNCTION: 0x4f0af0
+// FUNCTION: AOA_2_8_0 0x4f0af0
+// ?Init@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::Init()
 {
     m_bDragX = 0;
@@ -56,13 +60,15 @@ void CGfxWinBtn::Init()
     m_cSrcRects.Fill(0);
 }
 
-// FUNCTION: 0x4f0bc0 ?Unknown4@CGfxWinBtn@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4f0bc0
+// ?Unknown4@CGfxWinBtn@@UAE_NXZ
 inline bool CGfxWinBtn::Unknown4()
 {
     return true;
 }
 
-// FUNCTION: 0x4f0bd0 ?ClearDirty@CGfxWinBtn@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4f0bd0
+// ?ClearDirty@CGfxWinBtn@@UAE_NXZ
 bool CGfxWinBtn::ClearDirty()
 {
     if (m_bDirty)
@@ -87,7 +93,8 @@ bool CGfxWinBtn::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x4f0c70 ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@USRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4f0c70
+// ?DrawImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@USRect@@@Z
 void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
 {
     if (pcImage)
@@ -107,7 +114,8 @@ void CGfxWinBtn::DrawImage(CGfxWinPart* pcImage, SRect rcSrc)
     }
 }
 
-// FUNCTION: 0x4f0d20 ?DrawDown@CGfxWinBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f0d20
+// ?DrawDown@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawDown()
 {
     if (m_iState != BTN_STATE_DOWN || m_bRedraw)
@@ -120,7 +128,8 @@ void CGfxWinBtn::DrawDown()
     }
 }
 
-// FUNCTION: 0x4f0da0 ?DrawUp@CGfxWinBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f0da0
+// ?DrawUp@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawUp()
 {
     if (m_iState != BTN_STATE_UP || m_bRedraw)
@@ -133,7 +142,8 @@ void CGfxWinBtn::DrawUp()
     }
 }
 
-// FUNCTION: 0x4f0e20 ?DrawHover@CGfxWinBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f0e20
+// ?DrawHover@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawHover()
 {
     if (m_iState != BTN_STATE_HOVER || m_bRedraw)
@@ -146,7 +156,8 @@ void CGfxWinBtn::DrawHover()
     }
 }
 
-// FUNCTION: 0x4f0ea0 ?DrawOff@CGfxWinBtn@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f0ea0
+// ?DrawOff@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::DrawOff()
 {
     if (m_iState != BTN_STATE_OFF || m_bRedraw)
@@ -159,7 +170,8 @@ void CGfxWinBtn::DrawOff()
     }
 }
 
-// FUNCTION: 0x4f0f20
+// FUNCTION: AOA_2_8_0 0x4f0f20
+// ?OnPress@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnPress()
 {
     if (m_pcListener)
@@ -169,7 +181,8 @@ void CGfxWinBtn::OnPress()
             m_cListeners.m_pacList[i]->OnPress(m_dwTag);
 }
 
-// FUNCTION: 0x4f0f70
+// FUNCTION: AOA_2_8_0 0x4f0f70
+// ?OnRelease@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnRelease()
 {
     if (m_pcListener)
@@ -179,7 +192,8 @@ void CGfxWinBtn::OnRelease()
             m_cListeners.m_pacList[i]->OnRelease(m_dwTag);
 }
 
-// FUNCTION: 0x4f0fc0
+// FUNCTION: AOA_2_8_0 0x4f0fc0
+// ?OnEnter@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnEnter()
 {
     if (m_cListeners.m_uCount)
@@ -187,7 +201,8 @@ void CGfxWinBtn::OnEnter()
             m_cListeners.m_pacList[i]->OnEnter(m_dwTag);
 }
 
-// FUNCTION: 0x4f1000
+// FUNCTION: AOA_2_8_0 0x4f1000
+// ?OnLeave@CGfxWinBtn@@UAEXXZ
 void CGfxWinBtn::OnLeave()
 {
     if (m_cListeners.m_uCount)
@@ -195,7 +210,8 @@ void CGfxWinBtn::OnLeave()
             m_cListeners.m_pacList[i]->OnLeave(m_dwTag);
 }
 
-// FUNCTION: 0x4f1040
+// FUNCTION: AOA_2_8_0 0x4f1040
+// ?Unknown6@CGfxWinBtn@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinBtn::Unknown6(CGameWndMgr* pcMouse)
 {
     if (CGfxWinBase::Unknown6(pcMouse) == NULL)
@@ -261,7 +277,8 @@ CGfxWinBase* CGfxWinBtn::Unknown6(CGameWndMgr* pcMouse)
     return NULL;
 }
 
-// FUNCTION: 0x4f1200
+// FUNCTION: AOA_2_8_0 0x4f1200
+// ?Press@CGfxWinBtn@@QAEXXZ
 void CGfxWinBtn::Press()
 {
     if (!m_bDown)
@@ -272,7 +289,8 @@ void CGfxWinBtn::Press()
     }
 }
 
-// FUNCTION: 0x4f1220
+// FUNCTION: AOA_2_8_0 0x4f1220
+// ?Release@CGfxWinBtn@@QAEXXZ
 void CGfxWinBtn::Release()
 {
     if (m_bDown)
@@ -283,7 +301,8 @@ void CGfxWinBtn::Release()
     }
 }
 
-// FUNCTION: 0x4f1240
+// FUNCTION: AOA_2_8_0 0x4f1240
+// ?AddListener@CGfxWinBtn@@QAEXPAVIGfxBtnListener@@PAVIGfxBtnDrawNotify@@@Z
 void CGfxWinBtn::AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify)
 {
     if (pcListener)
@@ -303,7 +322,8 @@ void CGfxWinBtn::AddListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcD
     }
 }
 
-// FUNCTION: 0x4f13c0
+// FUNCTION: AOA_2_8_0 0x4f13c0
+// ?RemoveListener@CGfxWinBtn@@QAEXPAVIGfxBtnListener@@PAVIGfxBtnDrawNotify@@@Z
 void CGfxWinBtn::RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* pcDrawNotify)
 {
     if (pcListener)
@@ -328,7 +348,8 @@ void CGfxWinBtn::RemoveListener(IGfxBtnListener* pcListener, IGfxBtnDrawNotify* 
     }
 }
 
-// FUNCTION: 0x4f1530
+// FUNCTION: AOA_2_8_0 0x4f1530
+// ?SetDownImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
 void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_DOWN] = pcImage;
@@ -336,7 +357,8 @@ void CGfxWinBtn::SetDownImage(CGfxWinPart* pcImage, const SRect* prcSrc)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4f1570
+// FUNCTION: AOA_2_8_0 0x4f1570
+// ?SetUpImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
 void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_UP] = pcImage;
@@ -344,7 +366,8 @@ void CGfxWinBtn::SetUpImage(CGfxWinPart* pcImage, const SRect* prcSrc)
     m_bDirty = true;
 }
 
-// FUNCTION: 0x4f15b0
+// FUNCTION: AOA_2_8_0 0x4f15b0
+// ?SetHoverImage@CGfxWinBtn@@QAEXPAVCGfxWinPart@@PBUSRect@@@Z
 void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 {
     m_cImages.m_pacList[BTN_STATE_HOVER] = pcImage;
@@ -359,4 +382,5 @@ void CGfxWinBtn::SetHoverImage(CGfxWinPart* pcImage, const SRect* prcSrc)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x485480 ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z
+// TEMPLATE: AOA_2_8_0 0x485480
+// ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z

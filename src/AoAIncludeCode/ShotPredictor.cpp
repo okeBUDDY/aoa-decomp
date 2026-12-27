@@ -14,7 +14,8 @@ struct CDiffVector : public CVector
     float GetSquare() const { return (float)(y * y) + x * x + z * z; }
 };
 
-// FUNCTION: 0x4c4390 ??0CShotPredictor@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c4390
+// ??0CShotPredictor@@QAE@XZ
 CShotPredictor::CShotPredictor()
 {
     m_fMaxTime = 2.5f;
@@ -23,7 +24,8 @@ CShotPredictor::CShotPredictor()
     m_fScale = 0;
 }
 
-// FUNCTION: 0x4c43b0 ?SetView@CShotPredictor@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4c43b0
+// ?SetView@CShotPredictor@@QAEXMMM@Z
 void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 {
     m_fCenterX = fWidth * 0.5f;
@@ -33,7 +35,8 @@ void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
 
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
-// FUNCTION: 0x4c43e0 ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
+// FUNCTION: AOA_2_8_0 0x4c43e0
+// ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
 void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
 {
 #line 109

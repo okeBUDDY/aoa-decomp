@@ -31,6 +31,8 @@ struct SDxMeshUses
     int m_iCount;
 };
 
+// VTABLE: AOA_2_8_0 0x59f424 CDxTex
+// VTABLE: AOA_2_8_0 0x59f438 CLifeLinkItem
 class CDxMesh : public CGfxList, public CLifeLinkItem, public CGfxNamed, public CDxTex
 {
 public:

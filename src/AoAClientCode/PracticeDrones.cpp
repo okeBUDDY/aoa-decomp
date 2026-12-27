@@ -7,20 +7,24 @@
 #include "GfxObj.hpp"
 #include "PracticeDrones.hpp"
 
-// FUNCTION: 0x4857d0 ??0CPracticeDrones@@QAE@XZ
-// FUNCTION: 0x485820 ??_GCPracticeDrones@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4857d0
+// ??0CPracticeDrones@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x485820
+// ??_GCPracticeDrones@@UAEPAXI@Z
 CPracticeDrones::CPracticeDrones()
 {
     m_dwUnk3c = 0;
     m_dwUnk38 = 0;
 }
 
-// FUNCTION: 0x485840 ??1CPracticeDrones@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x485840
+// ??1CPracticeDrones@@UAE@XZ
 CPracticeDrones::~CPracticeDrones()
 {
 }
 
-// FUNCTION: 0x4858e0 ?AddShip@CPracticeDrones@@QAEPAVCGameShip@@PBD0MMMK@Z
+// FUNCTION: AOA_2_8_0 0x4858e0
+// ?AddShip@CPracticeDrones@@QAEPAVCGameShip@@PBD0MMMK@Z
 CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel, float fX, float fY, float fZ, DWORD dwShield)
 {
     CGameShip* pcShip = g_pcWorld->AllocNewObject(0, -1, 0);
@@ -40,7 +44,8 @@ CGameShip* CPracticeDrones::AddShip(const char* pcName, const char* pcVessel, fl
     return pcShip;
 }
 
-// FUNCTION: 0x4859f0 ?Reset@CPracticeDrones@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4859f0
+// ?Reset@CPracticeDrones@@QAEXXZ
 void CPracticeDrones::Reset()
 {
     for (unsigned int i = 0; i < m_cDrones.GetCount(); i++)
@@ -85,7 +90,8 @@ void CPracticeDrones::Reset()
     m_cDrones.Add(sDrone);
 }
 
-// FUNCTION: 0x485c60 ?OnEvent7@CPracticeDrones@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x485c60
+// ?OnEvent7@CPracticeDrones@@UAEXPAVCGameShip@@@Z
 void CPracticeDrones::OnEvent7(CGameShip* pcShip)
 {
     unsigned int i;
@@ -119,9 +125,15 @@ void CPracticeDrones::OnEvent7(CGameShip* pcShip)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x4859c0 ??1SDrone@CPracticeDrones@@QAE@XZ
-// FUNCTION: 0x485e10 ??1?$CVarArray@USDrone@CPracticeDrones@@@@QAE@XZ
-// FUNCTION: 0x485e60 ?Remove@?$CVarArray@USDrone@CPracticeDrones@@@@QAEXJJ@Z
-// FUNCTION: 0x4861a0 ?Add@?$CVarArray@USDrone@CPracticeDrones@@@@QAEIIPBUSDrone@CPracticeDrones@@@Z
-// FUNCTION: 0x486580 ??0SDrone@CPracticeDrones@@QAE@XZ
-// FUNCTION: 0x486590 ??4CAutoPilot@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4859c0
+// ??1SDrone@CPracticeDrones@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x485e10
+// ??1?$CVarArray@USDrone@CPracticeDrones@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x485e60
+// ?Remove@?$CVarArray@USDrone@CPracticeDrones@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4861a0
+// ?Add@?$CVarArray@USDrone@CPracticeDrones@@@@QAEIIPBUSDrone@CPracticeDrones@@@Z
+// FUNCTION: AOA_2_8_0 0x486580
+// ??0SDrone@CPracticeDrones@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x486590
+// ??4CAutoPilot@@QAEAAV0@ABV0@@Z

@@ -20,7 +20,8 @@ inline void CPrivateChatWin::Place(CGameWndMgr* pcMouse)
         SetScreenPos(pcMouse->GetX(), pcMouse->GetY(), true);
 }
 
-// FUNCTION: 0x426430 ??0CPrivateChatWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x426430
+// ??0CPrivateChatWin@@QAE@XZ
 CPrivateChatWin::CPrivateChatWin()
 {
     m_pcImgFrame = NULL;
@@ -96,13 +97,16 @@ CPrivateChatWin::CPrivateChatWin()
     m_bKeepFocus = false;
 }
 
-// FUNCTION: 0x4269f0 ??_GCPrivateChatWin@@UAEPAXI@Z
-// FUNCTION: 0x426a10 ??1CPrivateChatWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4269f0
+// ??_GCPrivateChatWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x426a10
+// ??1CPrivateChatWin@@UAE@XZ
 CPrivateChatWin::~CPrivateChatWin()
 {
 }
 
-// FUNCTION: 0x426b40 ?SetText@CPrivateChatWin@@UAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x426b40
+// ?SetText@CPrivateChatWin@@UAEXPBD@Z
 void CPrivateChatWin::SetText(const char* pcText)
 {
     m_cText.Set(pcText);
@@ -128,13 +132,15 @@ void CPrivateChatWin::SetText(const char* pcText)
     }
 }
 
-// FUNCTION: 0x426dd0 ?IsListShown@CPrivateChatWin@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x426dd0
+// ?IsListShown@CPrivateChatWin@@QAE_NXZ
 bool CPrivateChatWin::IsListShown()
 {
     return m_cBtns[ceBtnList].m_bDown;
 }
 
-// FUNCTION: 0x426de0 ?ShowList@CPrivateChatWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x426de0
+// ?ShowList@CPrivateChatWin@@QAEX_N@Z
 void CPrivateChatWin::ShowList(bool bShow)
 {
     if (m_cBtns[ceBtnList].m_bDown && bShow)
@@ -145,7 +151,8 @@ void CPrivateChatWin::ShowList(bool bShow)
         m_cBtns[ceBtnList].Release();
 }
 
-// FUNCTION: 0x426e20 ?SetSending@CPrivateChatWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x426e20
+// ?SetSending@CPrivateChatWin@@QAEX_N@Z
 void CPrivateChatWin::SetSending(bool bSend)
 {
     if (m_cBtns[ceBtnSend].m_bDown && bSend)
@@ -156,13 +163,15 @@ void CPrivateChatWin::SetSending(bool bSend)
         m_cBtns[ceBtnSend].Release();
 }
 
-// FUNCTION: 0x426e50 ?SetNotify@CPrivateChatWin@@QAEXPAVIGroupCommNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x426e50
+// ?SetNotify@CPrivateChatWin@@QAEXPAVIGroupCommNotify@@@Z
 void CPrivateChatWin::SetNotify(IGroupCommNotify* pcNotify)
 {
     m_pcNotify = pcNotify;
 }
 
-// FUNCTION: 0x426e60 ?Clear@CPrivateChatWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x426e60
+// ?Clear@CPrivateChatWin@@QAEXXZ
 void CPrivateChatWin::Clear()
 {
     SetText("");
@@ -172,7 +181,8 @@ void CPrivateChatWin::Clear()
     m_iUnkac4 = 0;
 }
 
-// FUNCTION: 0x426eb0 ?SetKeyMgr@CPrivateChatWin@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x426eb0
+// ?SetKeyMgr@CPrivateChatWin@@UAE_NPAVCKeyMgr@@@Z
 bool CPrivateChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
     bool bRet = false;
@@ -184,7 +194,8 @@ bool CPrivateChatWin::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return bRet || CGfxWinBase::SetKeyMgr(pcKeyMgr);
 }
 
-// FUNCTION: 0x426f10 ?AddLine@CPrivateChatWin@@QAEXPAUSChatLine@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x426f10
+// ?AddLine@CPrivateChatWin@@QAEXPAUSChatLine@@PBD@Z
 void CPrivateChatWin::AddLine(SChatLine* psLine, const char* pcText)
 {
     SGfxTableCell* psCell = m_cTable.AddRow(ceName, psLine->m_cName.Str(), psLine->m_dwFrom);
@@ -211,7 +222,8 @@ void CPrivateChatWin::AddLine(SChatLine* psLine, const char* pcText)
         m_cTable.SetRowData(iRow, dwFlags);
 }
 
-// FUNCTION: 0x426fe0 ?OnLine@CPrivateChatWin@@UAEXKPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x426fe0
+// ?OnLine@CPrivateChatWin@@UAEXKPAVCStr@@@Z
 void CPrivateChatWin::OnLine(unsigned long dwTag, CStr* pcText)
 {
     if (dwTag == m_cEdit.GetTag())
@@ -225,7 +237,8 @@ void CPrivateChatWin::OnLine(unsigned long dwTag, CStr* pcText)
     }
 }
 
-// FUNCTION: 0x427070 ?SetKeepFocus@CPrivateChatWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x427070
+// ?SetKeepFocus@CPrivateChatWin@@QAEX_N@Z
 void CPrivateChatWin::SetKeepFocus(bool bKeep)
 {
     m_bKeepFocus = bKeep;
@@ -233,7 +246,8 @@ void CPrivateChatWin::SetKeepFocus(bool bKeep)
         Unfocus(true);
 }
 
-// FUNCTION: 0x427090 ?Unfocus@CPrivateChatWin@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x427090
+// ?Unfocus@CPrivateChatWin@@UAEX_N@Z
 void CPrivateChatWin::Unfocus(bool bChildOnly)
 {
     CGfxWinBase::Unfocus(false);
@@ -243,7 +257,8 @@ void CPrivateChatWin::Unfocus(bool bChildOnly)
         m_pcNotify->OnFocus(this, false);
 }
 
-// FUNCTION: 0x4270d0 ?Unknown33@CPrivateChatWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4270d0
+// ?Unknown33@CPrivateChatWin@@UAEXK@Z
 void CPrivateChatWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -253,7 +268,8 @@ void CPrivateChatWin::Unknown33(unsigned long dwArg)
     SetText(m_cText.Str());
 }
 
-// FUNCTION: 0x4271b0 ?SetGfxEngine@CPrivateChatWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x4271b0
+// ?SetGfxEngine@CPrivateChatWin@@UAEXPAX@Z
 void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -319,7 +335,8 @@ void CPrivateChatWin::SetGfxEngine(void* pcGfxEngine)
     SetSize(m_rcWin.GetRange() + 111, 0, true);
 }
 
-// FUNCTION: 0x4276a0 ?UpdateMinSize@CPrivateChatWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4276a0
+// ?UpdateMinSize@CPrivateChatWin@@QAEXXZ
 void CPrivateChatWin::UpdateMinSize()
 {
     if (!m_pcImgFrame)
@@ -343,7 +360,8 @@ void CPrivateChatWin::UpdateMinSize()
     SetMinSize(iWidth, iHeight);
 }
 
-// FUNCTION: 0x427780 ?SetSize@CPrivateChatWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x427780
+// ?SetSize@CPrivateChatWin@@UAE_NHH_N@Z
 bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
@@ -373,7 +391,8 @@ bool CPrivateChatWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x427970 ?Unknown28@CPrivateChatWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x427970
+// ?Unknown28@CPrivateChatWin@@UAEXXZ
 void CPrivateChatWin::Unknown28()
 {
     m_cTable.Unknown28();
@@ -381,7 +400,8 @@ void CPrivateChatWin::Unknown28()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x4279a0 ?Unknown29@CPrivateChatWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4279a0
+// ?Unknown29@CPrivateChatWin@@UAEXXZ
 void CPrivateChatWin::Unknown29()
 {
     m_cTable.Unknown29();
@@ -389,7 +409,8 @@ void CPrivateChatWin::Unknown29()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x4279d0 ?Unknown30@CPrivateChatWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4279d0
+// ?Unknown30@CPrivateChatWin@@UAEXXZ
 void CPrivateChatWin::Unknown30()
 {
     m_cTable.Unknown30();
@@ -397,7 +418,8 @@ void CPrivateChatWin::Unknown30()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x427a00 ?Unknown31@CPrivateChatWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x427a00
+// ?Unknown31@CPrivateChatWin@@UAEXXZ
 void CPrivateChatWin::Unknown31()
 {
     m_cTable.Unknown31();
@@ -405,7 +427,8 @@ void CPrivateChatWin::Unknown31()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x427a30 ?Focus@CPrivateChatWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x427a30
+// ?Focus@CPrivateChatWin@@UAEXXZ
 void CPrivateChatWin::Focus()
 {
     CGfxWinBase::Focus();
@@ -415,7 +438,8 @@ void CPrivateChatWin::Focus()
 }
 
 // Near miss: the scroll bar frame at the end, two registers and the order of one sum.
-// FUNCTION: 0x427a60 ?Unknown4@CPrivateChatWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x427a60
+// ?Unknown4@CPrivateChatWin@@UAE_NXZ
 bool CPrivateChatWin::Unknown4()
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -522,7 +546,8 @@ bool CPrivateChatWin::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x428120 ?OnPress@CPrivateChatWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x428120
+// ?OnPress@CPrivateChatWin@@UAEXK@Z
 void CPrivateChatWin::OnPress(unsigned long dwTag)
 {
     if (dwTag == m_cBtns[ceBtnList].GetTag())
@@ -536,7 +561,8 @@ void CPrivateChatWin::OnPress(unsigned long dwTag)
         Hide();
 }
 
-// FUNCTION: 0x428190 ?OnRelease@CPrivateChatWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x428190
+// ?OnRelease@CPrivateChatWin@@UAEXK@Z
 void CPrivateChatWin::OnRelease(unsigned long dwTag)
 {
     if (dwTag == m_cBtns[ceBtnList].GetTag())
@@ -549,7 +575,8 @@ void CPrivateChatWin::OnRelease(unsigned long dwTag)
     }
 }
 
-// FUNCTION: 0x4281f0 ?OnClick@CPrivateChatWin@@UAEXKHHPAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4281f0
+// ?OnClick@CPrivateChatWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CPrivateChatWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
     if (dwTag == m_cTable.GetTag() && pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)

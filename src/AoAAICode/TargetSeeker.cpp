@@ -5,8 +5,10 @@
 #include "AoAGame.h"
 #include "TargetingAI.hpp"
 
-// FUNCTION: 0x4e9e80 ??0CTargetSeeker@@QAE@XZ
-// FUNCTION: 0x4e9ea0 ??_GCTargetSeeker@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e9e80
+// ??0CTargetSeeker@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e9ea0
+// ??_GCTargetSeeker@@UAEPAXI@Z
 CTargetSeeker::CTargetSeeker()
 {
     m_bFree = false;
@@ -16,14 +18,16 @@ CTargetSeeker::CTargetSeeker()
     m_pcTargeting = NULL;
 }
 
-// FUNCTION: 0x4e9ed0 ??1CTargetSeeker@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e9ed0
+// ??1CTargetSeeker@@UAE@XZ
 CTargetSeeker::~CTargetSeeker()
 {
     if (m_pcTargeting)
         m_pcTargeting->RemoveSeeker(this);
 }
 
-// FUNCTION: 0x4e9ef0 ?SetTargeting@CTargetSeeker@@QAEXPAVCTargetingAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e9ef0
+// ?SetTargeting@CTargetSeeker@@QAEXPAVCTargetingAI@@@Z
 void CTargetSeeker::SetTargeting(CTargetingAI* pcTargeting)
 {
     if (pcTargeting && m_pcTargeting != pcTargeting)
@@ -35,7 +39,8 @@ void CTargetSeeker::SetTargeting(CTargetingAI* pcTargeting)
     }
 }
 
-// FUNCTION: 0x4e9f20 ?ChangeTarget@CTargetSeeker@@UAE_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e9f20
+// ?ChangeTarget@CTargetSeeker@@UAE_NPAVCGameShip@@@Z
 bool CTargetSeeker::ChangeTarget(CGameShip* pcTarget)
 {
     if (m_pcTarget == pcTarget)

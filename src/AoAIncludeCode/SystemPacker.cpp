@@ -13,29 +13,34 @@
 extern CTimer* g_pcTime;                // 0x5e350c
 extern CRandom* g_pcRandom;              // 0x5e34ec
 
-// FUNCTION: 0x495ec0 ?Reset@SNetFireState@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x495ec0
+// ?Reset@SNetFireState@@QAEXXZ
 void SNetFireState::Reset()
 {
     memset(this, 0, 0x210);
     m_pdwIntervals = NULL;
 }
 
-// FUNCTION: 0x495ee0 ??0CClientCommF88@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x495ee0
+// ??0CClientCommF88@@QAE@XZ
 CClientCommF88::CClientCommF88()
 {
     m_dwSize = 5000;
     m_pdwBuffer = new DWORD[5000];
 }
 
-// FUNCTION: 0x495f00 ??1CClientCommF88@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x495f00
+// ??1CClientCommF88@@QAE@XZ
 CClientCommF88::~CClientCommF88()
 {
     delete[] m_pdwBuffer;
 }
 
 // The state being packed into, and how often its parts may be sent.
-static SNetFireState* g_psSent = NULL;  // 0x5e3b30
-static DWORD* g_pdwIntervals = NULL;    // 0x5e3b34
+// GLOBAL: AOA_2_8_0 0x5e3b30
+static SNetFireState* g_psSent = NULL;
+// GLOBAL: AOA_2_8_0 0x5e3b34
+static DWORD* g_pdwIntervals = NULL;
 
 // Whether part i may be sent now; if so its next time is set and it is counted.
 static inline bool IsDue(int i)
@@ -60,7 +65,8 @@ static inline bool IsDue(int i)
         pbOut += 4; \
     }
 
-// FUNCTION: 0x495f10 ?Encode@CClientCommF88@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
+// FUNCTION: AOA_2_8_0 0x495f10
+// ?Encode@CClientCommF88@@QAEXPAEPAK1PAUSPositionData@@PAUSNetFireState@@@Z
 void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositionData* psData, SNetFireState* psFire)
 {
     if (!pbOut || !pdwLen || !pdwFlags || !psData || !psFire || !psFire->m_pdwIntervals || !psData->m_psStats)
@@ -672,7 +678,8 @@ void CClientCommF88::Encode(BYTE* pbOut, DWORD* pdwLen, DWORD* pdwFlags, SPositi
     *pdwLen = pbOut - pbStart;
 }
 
-// FUNCTION: 0x497b90 ?Decode@CClientCommF88@@QAEHPAEPAUSPositionData@@K@Z
+// FUNCTION: AOA_2_8_0 0x497b90
+// ?Decode@CClientCommF88@@QAEHPAEPAUSPositionData@@K@Z
 int CClientCommF88::Decode(BYTE* pbData, SPositionData* psData, DWORD dwFlags)
 {
     int i;

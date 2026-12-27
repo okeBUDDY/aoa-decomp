@@ -7,10 +7,12 @@
 
 // The utility library's own random number source. Its initializer is the inlined
 // constructor and stands just in front of CMutex, the only one that uses it.
-// FUNCTION: 0x56c2f0
-CRandom g_cRandom;                  // 0x608d60
+// SYNTHETIC: AOA_2_8_0 0x56c2f0
+// $E
+// GLOBAL: AOA_2_8_0 0x608d60
+CRandom g_cRandom;
 
-// FUNCTION: 0x56c520
+// FUNCTION: AOA_2_8_0 0x56c520
 CMutex::CMutex()
 {
     char acName[20];
@@ -18,14 +20,14 @@ CMutex::CMutex()
     m_hMutex = CreateMutexA(NULL, FALSE, acName);
 }
 
-// FUNCTION: 0x56c5f0
+// FUNCTION: AOA_2_8_0 0x56c5f0
 void CMutex::Lock()
 {
     while (WaitForSingleObject(m_hMutex, INFINITE) != WAIT_OBJECT_0)
         ;
 }
 
-// FUNCTION: 0x56c620
+// FUNCTION: AOA_2_8_0 0x56c620
 void CMutex::Unlock()
 {
     ReleaseMutex(m_hMutex);

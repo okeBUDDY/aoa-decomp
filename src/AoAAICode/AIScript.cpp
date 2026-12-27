@@ -8,7 +8,8 @@
 
 void StrUpper(char* pcStr);             // 0x56d610
 
-// FUNCTION: 0x4e1520 ??0CAIScript@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1520
+// ??0CAIScript@@QAE@XZ
 CAIScript::CAIScript()
 {
     m_pcEvents = NULL;
@@ -18,7 +19,8 @@ CAIScript::CAIScript()
     strcpy(m_szTerrain, "~");
 }
 
-// FUNCTION: 0x4e1560 ??1CAIScript@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1560
+// ??1CAIScript@@QAE@XZ
 CAIScript::~CAIScript()
 {
     while (m_pcEvents)
@@ -45,7 +47,8 @@ CAIScript::~CAIScript()
     }
 }
 
-// FUNCTION: 0x4e15f0 ?ProcessEvent@CAIScript@@QAE_NPAUSAlliesTick@@@Z
+// FUNCTION: AOA_2_8_0 0x4e15f0
+// ?ProcessEvent@CAIScript@@QAE_NPAUSAlliesTick@@@Z
 bool CAIScript::ProcessEvent(SAlliesTick* psEvent)
 {
     bool bDone = true;
@@ -57,13 +60,15 @@ bool CAIScript::ProcessEvent(SAlliesTick* psEvent)
     return bDone;
 }
 
-// FUNCTION: 0x4e1630 ?SetTerrain@CAIScript@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4e1630
+// ?SetTerrain@CAIScript@@QAEXPBD@Z
 void CAIScript::SetTerrain(const char* pcName)
 {
     strcpy(m_szTerrain, pcName);
 }
 
-// FUNCTION: 0x4e1660 ?AddTimeEvent@CAIScript@@QAEPAVCTimeEvent@@XZ
+// FUNCTION: AOA_2_8_0 0x4e1660
+// ?AddTimeEvent@CAIScript@@QAEPAVCTimeEvent@@XZ
 CTimeEvent* CAIScript::AddTimeEvent()
 {
     CTimeEvent* pcEvent = new CTimeEvent;
@@ -72,7 +77,8 @@ CTimeEvent* CAIScript::AddTimeEvent()
     return pcEvent;
 }
 
-// FUNCTION: 0x4e16c0 ?AddElement@CAIScript@@QAEPAUSScriptElement@@XZ
+// FUNCTION: AOA_2_8_0 0x4e16c0
+// ?AddElement@CAIScript@@QAEPAUSScriptElement@@XZ
 SScriptElement* CAIScript::AddElement()
 {
     g_cLog.Printf("Adding subelement");
@@ -82,7 +88,8 @@ SScriptElement* CAIScript::AddElement()
     return psElement;
 }
 
-// FUNCTION: 0x4e1730 ?AddWaypoint@CAIScript@@QAEPAUSScriptWaypoint@@XZ
+// FUNCTION: AOA_2_8_0 0x4e1730
+// ?AddWaypoint@CAIScript@@QAEPAUSScriptWaypoint@@XZ
 SScriptWaypoint* CAIScript::AddWaypoint()
 {
     SScriptWaypoint* psWaypoint = new SScriptWaypoint;
@@ -91,7 +98,8 @@ SScriptWaypoint* CAIScript::AddWaypoint()
     return psWaypoint;
 }
 
-// FUNCTION: 0x4e1770 ?FindWaypoint@CAIScript@@QAEPAUSScriptWaypoint@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4e1770
+// ?FindWaypoint@CAIScript@@QAEPAUSScriptWaypoint@@PBD@Z
 SScriptWaypoint* CAIScript::FindWaypoint(const char* pcName)
 {
     for (SScriptWaypoint* psWaypoint = m_psWaypoints; psWaypoint; psWaypoint = psWaypoint->m_psNext)
@@ -102,7 +110,8 @@ SScriptWaypoint* CAIScript::FindWaypoint(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4e17b0 ?FindElement@CAIScript@@QAEPAUSScriptElement@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4e17b0
+// ?FindElement@CAIScript@@QAEPAUSScriptElement@@PBD@Z
 SScriptElement* CAIScript::FindElement(const char* pcName)
 {
     char szName[0x40];
@@ -120,14 +129,16 @@ SScriptElement* CAIScript::FindElement(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4e1890 ?Subscribe@CAIScript@@QAEXPAVCAIScriptHdlr@@PAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e1890
+// ?Subscribe@CAIScript@@QAEXPAVCAIScriptHdlr@@PAVCObjectAI@@@Z
 void CAIScript::Subscribe(CAIScriptHdlr* pcHdlr, CObjectAI* pcAI)
 {
     for (CAIEvent* pcEvent = m_pcEvents; pcEvent; pcEvent = pcEvent->m_pcNext)
         pcHdlr->Subscribe(pcAI, pcEvent->m_iType);
 }
 
-// FUNCTION: 0x4e18c0 ?RemoveEvent@CAIScript@@QAEXPAVCAIEvent@@@Z
+// FUNCTION: AOA_2_8_0 0x4e18c0
+// ?RemoveEvent@CAIScript@@QAEXPAVCAIEvent@@@Z
 void CAIScript::RemoveEvent(CAIEvent* pcEvent)
 {
     if (!pcEvent)
@@ -151,4 +162,5 @@ void CAIScript::RemoveEvent(CAIEvent* pcEvent)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x4e1910 ??1SScriptWaypoint@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1910
+// ??1SScriptWaypoint@@QAE@XZ

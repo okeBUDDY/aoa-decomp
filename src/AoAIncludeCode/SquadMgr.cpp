@@ -14,7 +14,8 @@
 #define SQUAD_MAGIC   0x75a67181
 #define SQUAD_VERSION 0x10001
 
-// FUNCTION: 0x4c4c90 ?Read@SSquadData@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4c4c90
+// ?Read@SSquadData@@QAE_NPAVCDataStream@@@Z
 bool SSquadData::Read(CDataStream* pcStream)
 {
     uint32 uMagic;
@@ -56,13 +57,21 @@ inline void SSquadData::Write(CDataStream* pcStream)
         pcStream->Write((uint32)m_cMembers[i]);
 }
 
-// FUNCTION: 0x4c4fd0 ??0SSquadData@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c4fd0
+// ??0SSquadData@@QAE@XZ
 SSquadData::SSquadData()
 {
 }
 
-// FUNCTION: 0x4c5060 ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
-// FUNCTION: 0x4c5190 ?SetName@SSquadData@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c5060
+// ?GetMembers@SSquadData@@QAE?AV?$CVarArray@K@@XZ
+CVarArray<DWORD> SSquadData::GetMembers()
+{
+    return m_cMembers;
+}
+
+// FUNCTION: AOA_2_8_0 0x4c5190
+// ?SetName@SSquadData@@QAEXPBD@Z
 void SSquadData::SetName(const char* pcName)
 {
     if (m_cName == pcName)
@@ -71,7 +80,8 @@ void SSquadData::SetName(const char* pcName)
     NotifyViews(1, 1);
 }
 
-// FUNCTION: 0x4c5360 ?SetLeader@SSquadData@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c5360
+// ?SetLeader@SSquadData@@QAEXK@Z
 void SSquadData::SetLeader(DWORD dwId)
 {
     AddMember(dwId);
@@ -88,7 +98,8 @@ void SSquadData::SetLeader(DWORD dwId)
     }
 }
 
-// FUNCTION: 0x4c5470 ?AddMember@SSquadData@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c5470
+// ?AddMember@SSquadData@@QAEXK@Z
 void SSquadData::AddMember(DWORD dwId)
 {
     if (HasMember(dwId))
@@ -97,7 +108,8 @@ void SSquadData::AddMember(DWORD dwId)
     NotifyViews(1, 2);
 }
 
-// FUNCTION: 0x4c5620
+// FUNCTION: AOA_2_8_0 0x4c5620
+// ?HasMember@SSquadData@@QAE_NK@Z
 bool SSquadData::HasMember(DWORD dwId)
 {
     for (unsigned int i = 0; i < m_cMembers.GetCount(); i++)
@@ -106,7 +118,8 @@ bool SSquadData::HasMember(DWORD dwId)
     return false;
 }
 
-// FUNCTION: 0x4c5650
+// FUNCTION: AOA_2_8_0 0x4c5650
+// ?UpdateView@SSquadData@@UAEXPAVIGenObjView@@HH@Z
 void SSquadData::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
 {
     CSquadDataView* pcView = (CSquadDataView*)(CClassView*)pcGenView;
@@ -126,7 +139,8 @@ void SSquadData::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
     }
 }
 
-// FUNCTION: 0x4c56c0
+// FUNCTION: AOA_2_8_0 0x4c56c0
+// ??0CGameListenerList@@QAE@XZ
 CGameListenerList::CGameListenerList()
     : m_cListeners(true)
 {
@@ -134,7 +148,8 @@ CGameListenerList::CGameListenerList()
     InitStore("SquadList.dat");
 }
 
-// FUNCTION: 0x4c5810
+// FUNCTION: AOA_2_8_0 0x4c5810
+// ??1CGameListenerList@@UAE@XZ
 CGameListenerList::~CGameListenerList()
 {
     if (m_pcData)
@@ -152,7 +167,8 @@ void CGameListenerList::OnEvent8(CGameShip* pcShip, bool bSelf)
 {
 }
 
-// FUNCTION: 0x4c5a60 ?InitStore@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c5a60
+// ?InitStore@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::InitStore(const char* pcFile)
 {
     if (!pcFile)
@@ -175,7 +191,8 @@ void CGameListenerList::InitStore(const char* pcFile)
     m_cInvites.Remove(-1, -1);
 }
 
-// FUNCTION: 0x4c5b70 ?FindSquadById@CGameListenerList@@QAEPAUSSquadData@@K@Z
+// FUNCTION: AOA_2_8_0 0x4c5b70
+// ?FindSquadById@CGameListenerList@@QAEPAUSSquadData@@K@Z
 SSquadData* CGameListenerList::FindSquadById(DWORD dwId)
 {
     for (CLinkIDNode<SSquadData, unsigned int>* pcNode = m_cSquadData.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -188,7 +205,8 @@ SSquadData* CGameListenerList::FindSquadById(DWORD dwId)
     return NULL;
 }
 
-// FUNCTION: 0x4c5dd0 ?FindSquad@CGameListenerList@@QAEPAUSSquadData@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4c5dd0
+// ?FindSquad@CGameListenerList@@QAEPAUSSquadData@@PBD@Z
 SSquadData* CGameListenerList::FindSquad(const char* pcSquad)
 {
     for (CLinkIDNode<SSquadData, unsigned int>* pcNode = m_cSquadData.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -214,7 +232,8 @@ SSquadData* CGameListenerList::FindSquad(const char* pcSquad)
 }
 
 #line 361
-// FUNCTION: 0x4c5e90 ?AddSquad@CGameListenerList@@QAEPAUSSquadData@@PAU2@@Z
+// FUNCTION: AOA_2_8_0 0x4c5e90
+// ?AddSquad@CGameListenerList@@QAEPAUSSquadData@@PAU2@@Z
 SSquadData* CGameListenerList::AddSquad(SSquadData* psNew)
 {
     for (CLinkIDNode<SSquadData, unsigned int>* pcNode = m_cSquadData.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -234,85 +253,99 @@ SSquadData* CGameListenerList::AddSquad(SSquadData* psNew)
     return pcSquad;
 }
 
-// FUNCTION: 0x4c6040 ?InviteToSquad@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6040
+// ?InviteToSquad@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::InviteToSquad(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendInviteToSquad(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6060 ?UnInviteToSquad@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6060
+// ?UnInviteToSquad@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::UnInviteToSquad(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendUnInviteToSquad(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6080 ?AcceptInvitation@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6080
+// ?AcceptInvitation@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::AcceptInvitation(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendAcceptInvitation(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c60a0 ?AcceptInvitationB@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c60a0
+// ?AcceptInvitationB@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::AcceptInvitationB(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendAcceptInvitationB(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c60c0 ?SolicitInvitation@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c60c0
+// ?SolicitInvitation@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::SolicitInvitation(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendSolicitInvitation(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c60e0 ?UnSolicitInvitation@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c60e0
+// ?UnSolicitInvitation@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::UnSolicitInvitation(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendUnSolicitInvitation(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6100 ?DenyAllInvites@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6100
+// ?DenyAllInvites@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::DenyAllInvites(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendDenyAllInvites(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6120 ?DenyAllInvitesB@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6120
+// ?DenyAllInvitesB@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::DenyAllInvitesB(const char* pcName)
 {
     g_pcComm->SendDenyAllInvitesB(pcName);
 }
 
-// FUNCTION: 0x4c6140 ?DenyAllInvitesC@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6140
+// ?DenyAllInvitesC@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::DenyAllInvitesC(const char* pcName)
 {
     g_pcComm->SendDenyAllInvitesC(pcName);
 }
 
-// FUNCTION: 0x4c6160 ?DenySolicitation@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6160
+// ?DenySolicitation@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::DenySolicitation(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendDenySolicitation(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6180 ?RemovePlayerB@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6180
+// ?RemovePlayerB@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RemovePlayerB(const char* pcName)
 {
     g_pcComm->SendRemovePlayerFromSquadB(pcName);
 }
 
-// FUNCTION: 0x4c61a0 ?RemovePlayerC@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c61a0
+// ?RemovePlayerC@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RemovePlayerC(const char* pcName)
 {
     g_pcComm->SendRemovePlayerFromSquadC(pcName);
 }
 
-// FUNCTION: 0x4c61c0 ?SetSquadLeader@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c61c0
+// ?SetSquadLeader@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::SetSquadLeader(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SetSquadLeader(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c61e0 ?SendSquadNote@CGameListenerList@@QAEXPBD00@Z
+// FUNCTION: AOA_2_8_0 0x4c61e0
+// ?SendSquadNote@CGameListenerList@@QAEXPBD00@Z
 void CGameListenerList::SendSquadNote(const char* pcTo, const char* pcFrom, const char* pcText)
 {
     SSquadNotePacket sNote;
@@ -323,49 +356,57 @@ void CGameListenerList::SendSquadNote(const char* pcTo, const char* pcFrom, cons
     g_pcComm->SendSquadNote(&sNote);
 }
 
-// FUNCTION: 0x4c6290 ?PurgeSquad@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6290
+// ?PurgeSquad@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::PurgeSquad(const char* pcSquad)
 {
     g_pcComm->SendPurgeSquad(pcSquad);
 }
 
-// FUNCTION: 0x4c62b0 ?RetireSquad@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c62b0
+// ?RetireSquad@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RetireSquad(const char* pcSquad)
 {
     g_pcComm->SendRetireSquad(pcSquad);
 }
 
-// FUNCTION: 0x4c62d0 ?LeaveSquad@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c62d0
+// ?LeaveSquad@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::LeaveSquad(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendLeaveSquad(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c62f0 ?ExpelMember@CGameListenerList@@QAEXPADPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c62f0
+// ?ExpelMember@CGameListenerList@@QAEXPADPBD@Z
 void CGameListenerList::ExpelMember(char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendRemovePlayerFromSquad(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6310 ?ChangeMySquad@CGameListenerList@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x4c6310
+// ?ChangeMySquad@CGameListenerList@@QAEXPBD0@Z
 void CGameListenerList::ChangeMySquad(const char* pcHandle, const char* pcSquad)
 {
     g_pcComm->SendChangeMySquad(pcHandle, pcSquad);
 }
 
-// FUNCTION: 0x4c6330 ?SearchPlayerName@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6330
+// ?SearchPlayerName@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::SearchPlayerName(const char* pcName)
 {
     g_pcComm->SendRequestSearchOfPlayerName(pcName);
 }
 
-// FUNCTION: 0x4c6350 ?SearchSquadName@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6350
+// ?SearchSquadName@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::SearchSquadName(const char* pcName)
 {
     g_pcComm->SendRequestSearchOfSquadName(pcName);
 }
 
-// FUNCTION: 0x4c6370 ?RequestSquadList@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c6370
+// ?RequestSquadList@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RequestSquadList(const char* pcName)
 {
     g_pcComm->SendRequestSquadList(pcName);
@@ -441,7 +482,8 @@ inline void CGameListenerList::DoUninviteReturn(SSquadReturn* psReturn)
     g_cLog.Printf("WARNING CSquadMgr::DoInviteReturn unhandled result code [%d]", psReturn->m_cResult);
 }
 
-// FUNCTION: 0x4c6390 ?ProcessReturnCommand@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c6390
+// ?ProcessReturnCommand@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::ProcessReturnCommand(SSquadReturn* psReturn)
 {
     if (!psReturn)
@@ -526,7 +568,8 @@ void CGameListenerList::ProcessReturnCommand(SSquadReturn* psReturn)
     g_cLog.Printf("CSquadMgr::ProcessReturnCommand exit");
 }
 
-// FUNCTION: 0x4c6660
+// FUNCTION: AOA_2_8_0 0x4c6660
+// ?AddListener@CGameListenerList@@QAEXPAVIStationBase2@@@Z
 void CGameListenerList::AddListener(IStationBase2* pListener)
 {
     if (!pListener)
@@ -539,7 +582,8 @@ void CGameListenerList::AddListener(IStationBase2* pListener)
     m_cListeners.Add(1, &pListener);
 }
 
-// FUNCTION: 0x4c6760
+// FUNCTION: AOA_2_8_0 0x4c6760
+// ?RemoveListener@CGameListenerList@@QAEXPAVIStationBase2@@@Z
 void CGameListenerList::RemoveListener(IStationBase2* pListener)
 {
     if (!pListener)
@@ -555,7 +599,8 @@ void CGameListenerList::RemoveListener(IStationBase2* pListener)
 }
 
 #line 852
-// FUNCTION: 0x4c6830 ?ReadSquad@CGameListenerList@@QAE_NPAUSSquadData@@K@Z
+// FUNCTION: AOA_2_8_0 0x4c6830
+// ?ReadSquad@CGameListenerList@@QAE_NPAUSSquadData@@K@Z
 bool CGameListenerList::ReadSquad(SSquadData* psSquad, DWORD dwId)
 {
     char acName[16];
@@ -574,7 +619,8 @@ bool CGameListenerList::ReadSquad(SSquadData* psSquad, DWORD dwId)
 }
 
 #line 807
-// FUNCTION: 0x4c6a60 ?WriteSquad@CGameListenerList@@QAEXPAUSSquadData@@@Z
+// FUNCTION: AOA_2_8_0 0x4c6a60
+// ?WriteSquad@CGameListenerList@@QAEXPAUSSquadData@@@Z
 void CGameListenerList::WriteSquad(SSquadData* psSquad)
 {
     if (!psSquad)
@@ -597,7 +643,8 @@ void CGameListenerList::WriteSquad(SSquadData* psSquad)
         m_cListeners[i]->SquadEvent16((int)psSquad);
 }
 
-// FUNCTION: 0x4c6cf0 ?UpdateSquad@CGameListenerList@@QAEXPAUSSquadData@@@Z
+// FUNCTION: AOA_2_8_0 0x4c6cf0
+// ?UpdateSquad@CGameListenerList@@QAEXPAUSSquadData@@@Z
 void CGameListenerList::UpdateSquad(SSquadData* psSquad)
 {
     if (!psSquad)
@@ -620,7 +667,8 @@ void CGameListenerList::UpdateSquad(SSquadData* psSquad)
     }
 }
 
-// FUNCTION: 0x4c6ef0 ?RemoveRequest@CGameListenerList@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c6ef0
+// ?RemoveRequest@CGameListenerList@@QAEXK@Z
 void CGameListenerList::RemoveRequest(DWORD dwId)
 {
     g_pcComm->SendRemoveRequest(dwId);
@@ -629,7 +677,8 @@ void CGameListenerList::RemoveRequest(DWORD dwId)
             m_cRequests.Remove(i, i);
 }
 
-// FUNCTION: 0x4c7090 ?AddMessage@CGameListenerList@@QAEXPAUSSquadMessage@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7090
+// ?AddMessage@CGameListenerList@@QAEXPAUSSquadMessage@@@Z
 void CGameListenerList::AddMessage(SSquadMessage* pMsg)
 {
     SStationEntry sEntry;
@@ -644,7 +693,8 @@ void CGameListenerList::AddMessage(SSquadMessage* pMsg)
         m_cListeners[i]->SquadEvent13();
 }
 
-// FUNCTION: 0x4c7330 ?SetLeader@CGameListenerList@@QAEXKK@Z
+// FUNCTION: AOA_2_8_0 0x4c7330
+// ?SetLeader@CGameListenerList@@QAEXKK@Z
 void CGameListenerList::SetLeader(DWORD dwSquad, DWORD dwLeader)
 {
     FindSquadById(dwSquad);
@@ -658,50 +708,58 @@ void CGameListenerList::SetLeader(DWORD dwSquad, DWORD dwLeader)
     }
 }
 
-// FUNCTION: 0x4c7470 ?TreatyAction@CGameListenerList@@QAEXPBDPADH@Z
+// FUNCTION: AOA_2_8_0 0x4c7470
+// ?TreatyAction@CGameListenerList@@QAEXPBDPADH@Z
 void CGameListenerList::TreatyAction(const char* pcSquad, char* pcOther, int iAction)
 {
     g_pcComm->SendTreatyAction(pcSquad, pcOther, iAction);
 }
 
-// FUNCTION: 0x4c7490 ?TreatyReply@CGameListenerList@@QAEXPBDPADH@Z
+// FUNCTION: AOA_2_8_0 0x4c7490
+// ?TreatyReply@CGameListenerList@@QAEXPBDPADH@Z
 void CGameListenerList::TreatyReply(const char* pcSquad, char* pcOther, int iType)
 {
     g_pcComm->SendTreatyReply(pcSquad, pcOther, iType);
 }
 
-// FUNCTION: 0x4c74b0 ?ProposeTreaty@CGameListenerList@@QAEXPBDPADH@Z
+// FUNCTION: AOA_2_8_0 0x4c74b0
+// ?ProposeTreaty@CGameListenerList@@QAEXPBDPADH@Z
 void CGameListenerList::ProposeTreaty(const char* pcSquad, char* pcOther, int iType)
 {
     g_pcComm->SendProposeSquadTreaty(pcSquad, pcOther, iType);
 }
 
 // The comm object's virtual slots 3-5 (station requests 8-10).
-// FUNCTION: 0x4c74d0 ?RequestTreatiesTo@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c74d0
+// ?RequestTreatiesTo@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RequestTreatiesTo(const char* pcSquad)
 {
     g_pcComm->RequestTreatiesTo(pcSquad);
 }
 
-// FUNCTION: 0x4c74f0 ?RequestTreatiesFrom@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c74f0
+// ?RequestTreatiesFrom@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RequestTreatiesFrom(const char* pcSquad)
 {
     g_pcComm->RequestTreatiesFrom(pcSquad);
 }
 
-// FUNCTION: 0x4c7510 ?RequestTreatiesWith@CGameListenerList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c7510
+// ?RequestTreatiesWith@CGameListenerList@@QAEXPBD@Z
 void CGameListenerList::RequestTreatiesWith(const char* pcSquad)
 {
     g_pcComm->RequestTreatiesWith(pcSquad);
 }
 
-// FUNCTION: 0x4c7530 ?SetMemberRank@CGameListenerList@@QAEXPADPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4c7530
+// ?SetMemberRank@CGameListenerList@@QAEXPADPBDH@Z
 void CGameListenerList::SetMemberRank(char* pcHandle, const char* pcSquad, int iRank)
 {
     g_pcComm->SendMakeDeputy(pcHandle, pcSquad, iRank);
 }
 
-// FUNCTION: 0x4c7550 ?DoGetSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7550
+// ?DoGetSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoGetSquadReturn(SSquadReturn* psReturn)
 {
     if (psReturn->m_cResult)
@@ -724,7 +782,8 @@ void CGameListenerList::DoGetSquadReturn(SSquadReturn* psReturn)
     g_pcComm->SetSquad(sRecord.m_dwId);
 }
 
-// FUNCTION: 0x4c7a60 ?DoCreateSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7a60
+// ?DoCreateSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoCreateSquadReturn(SSquadReturn* psReturn)
 {
     unsigned int i;
@@ -749,7 +808,8 @@ void CGameListenerList::DoCreateSquadReturn(SSquadReturn* psReturn)
 }
 
 #pragma auto_inline(off)
-// FUNCTION: 0x4c7b00 ?DoInviteReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7b00
+// ?DoInviteReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoInviteReturn(SSquadReturn* psReturn)
 {
     switch (psReturn->m_cResult)
@@ -772,7 +832,8 @@ void CGameListenerList::DoInviteReturn(SSquadReturn* psReturn)
 
 #pragma auto_inline(on)
 
-// FUNCTION: 0x4c7b60 ?DoSearchPlayerReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7b60
+// ?DoSearchPlayerReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoSearchPlayerReturn(SSquadReturn* psReturn)
 {
     SSquadListEntry sEntry;
@@ -794,7 +855,8 @@ void CGameListenerList::DoSearchPlayerReturn(SSquadReturn* psReturn)
         g_cLog.Printf("WARNING CSquadMgr::DoSearchPlayerReturn returned [%d] hits", psReturn->m_usCount);
 }
 
-// FUNCTION: 0x4c7c90 ?DoSearchSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7c90
+// ?DoSearchSquadReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoSearchSquadReturn(SSquadReturn* psReturn)
 {
     SSquadListEntry sEntry;
@@ -814,7 +876,8 @@ void CGameListenerList::DoSearchSquadReturn(SSquadReturn* psReturn)
         g_cLog.Printf("WARNING CSquadMgr::DoSearchPlayerReturn returned [%d] hits", psReturn->m_usCount);
 }
 
-// FUNCTION: 0x4c7da0 ?DoTreatyAcceptedReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7da0
+// ?DoTreatyAcceptedReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoTreatyAcceptedReturn(SSquadReturn* psReturn)
 {
     CVarArray<STreaty> cList;
@@ -827,7 +890,8 @@ void CGameListenerList::DoTreatyAcceptedReturn(SSquadReturn* psReturn)
         m_cListeners[i]->OnTreatyAccepted((int)&cList, psReturn->m_cResult == 0);
 }
 
-// FUNCTION: 0x4c7ed0 ?DoTreatyCanceledReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c7ed0
+// ?DoTreatyCanceledReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoTreatyCanceledReturn(SSquadReturn* psReturn)
 {
     CVarArray<STreaty> cList;
@@ -840,7 +904,8 @@ void CGameListenerList::DoTreatyCanceledReturn(SSquadReturn* psReturn)
         m_cListeners[i]->OnTreatyCanceled((int)&cList, psReturn->m_cResult == 0);
 }
 
-// FUNCTION: 0x4c8000 ?DoTreatyProposedReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
+// FUNCTION: AOA_2_8_0 0x4c8000
+// ?DoTreatyProposedReturn@CGameListenerList@@QAEXPAUSSquadReturn@@@Z
 void CGameListenerList::DoTreatyProposedReturn(SSquadReturn* psReturn)
 {
     CVarArray<STreaty> cList;
@@ -853,7 +918,8 @@ void CGameListenerList::DoTreatyProposedReturn(SSquadReturn* psReturn)
         m_cListeners[i]->OnTreatyProposed((int)&cList, psReturn->m_cResult == 0);
 }
 
-// FUNCTION: 0x4c8130
+// FUNCTION: AOA_2_8_0 0x4c8130
+// ?OnOwnSquadList@CGameListenerList@@QAEXXZ
 void CGameListenerList::OnOwnSquadList()
 {
     unsigned int uCount;
@@ -879,28 +945,32 @@ void CGameListenerList::OnOwnSquadList()
         m_cListeners[i]->SquadEvent14(dwSquad);
 }
 
-// FUNCTION: 0x4c81e0
+// FUNCTION: AOA_2_8_0 0x4c81e0
+// ?Refresh@CGameListenerList@@QAEXXZ
 void CGameListenerList::Refresh()
 {
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
         m_cListeners[i]->SquadEvent15();
 }
 
-// FUNCTION: 0x4c8210 ?SetTreatiesTo@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4c8210
+// ?SetTreatiesTo@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
 void CGameListenerList::SetTreatiesTo(CVarArray<STreaty>* pcList)
 {
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
         m_cListeners[i]->OnTreatiesTo(pcList);
 }
 
-// FUNCTION: 0x4c8240 ?SetTreatiesFrom@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4c8240
+// ?SetTreatiesFrom@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
 void CGameListenerList::SetTreatiesFrom(CVarArray<STreaty>* pcList)
 {
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
         m_cListeners[i]->OnTreatiesFrom(pcList);
 }
 
-// FUNCTION: 0x4c8270 ?SetTreatiesWith@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4c8270
+// ?SetTreatiesWith@CGameListenerList@@QAEXPAV?$CVarArray@USTreaty@@@@@Z
 void CGameListenerList::SetTreatiesWith(CVarArray<STreaty>* pcList)
 {
     for (unsigned int i = 0; i < m_cListeners.GetCount(); i++)
@@ -908,15 +978,29 @@ void CGameListenerList::SetTreatiesWith(CVarArray<STreaty>* pcList)
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
-// FUNCTION: 0x4c5040 ??_GSSquadData@@UAEPAXI@Z
-// FUNCTION: 0x4b1550 ??1SSquadData@@UAE@XZ
-// FUNCTION: 0x4c57f0 ??_GCGameListenerList@@UAEPAXI@Z
-// FUNCTION: 0x4c8320 ?AddNode@?$CLinkIDList@USSquadData@@I@@QAEPAV?$CLinkIDNode@USSquadData@@I@@XZ
-// FUNCTION: 0x4b4e40 ?NotifyViews@?$CClassLinker@USSquadData@@@@QAEXIH@Z
-// FUNCTION: 0x4c8600 ?MoveItem@?$CVarArray@K@@QAEXII@Z
-// FUNCTION: 0x4c82a0 ??0?$CClassLinker@USSquadData@@@@QAE@XZ
-// FUNCTION: 0x4c78e0 ??4?$CClassLinker@USSquadData@@@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4b4fb0 ??1?$CClassLinker@USSquadData@@@@UAE@XZ
-// FUNCTION: 0x4c84d0 ??_G?$CLinkIDNode@USSquadData@@I@@UAEPAXI@Z
-// FUNCTION: 0x4c86a0 ??4SStationEntry@@QAEAAU0@ABU0@@Z
-// FUNCTION: 0x4c86f0 ??0SStationEntry@@QAE@ABU0@@Z
+// SYNTHETIC: AOA_2_8_0 0x4c5040
+// ??_GSSquadData@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4b1550
+// ??1SSquadData@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4c57f0
+// ??_GCGameListenerList@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4c8320
+// ?AddNode@?$CLinkIDList@USSquadData@@I@@QAEPAV?$CLinkIDNode@USSquadData@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x4b4e40
+// ?NotifyViews@?$CClassLinker@USSquadData@@@@QAEXIH@Z
+// TEMPLATE: AOA_2_8_0 0x4c8600
+// ?MoveItem@?$CVarArray@K@@QAEXII@Z
+// TEMPLATE: AOA_2_8_0 0x4c82a0
+// ??0?$CClassLinker@USSquadData@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4c78e0
+// ??4?$CClassLinker@USSquadData@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x4b4fb0
+// ??1?$CClassLinker@USSquadData@@@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4c84d0
+// ??_G?$CLinkIDNode@USSquadData@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59df08
+// class CLinkIDNode<SSquadData, unsigned int>
+// FUNCTION: AOA_2_8_0 0x4c86a0
+// ??4SStationEntry@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x4c86f0
+// ??0SStationEntry@@QAE@ABU0@@Z

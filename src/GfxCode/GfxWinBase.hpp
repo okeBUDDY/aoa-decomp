@@ -25,8 +25,9 @@ class CGfxWinPart : public CDxSurface
 
 struct SGfxColor;                    // AoA_Gfx.hpp
 
-// Window list in GfxWinMgr.cpp (ctor 0x4f1610, 0x24 bytes, vtable 0x59ebd0).
+// Window list in GfxWinMgr.cpp (ctor 0x4f1610, 0x24 bytes).
 // Each window is in at most one list (CGfxWinBase::m_pcWinMgr).
+// VTABLE: AOA_2_8_0 0x59ebd0
 class CGfxWinMgr
 {
 public:
@@ -77,6 +78,7 @@ struct SGfxWinState
     bool  m_bVisible;                // +0x20
 };
 
+// VTABLE: AOA_2_8_0 0x59eaa0
 class CGfxWinBase
 {
 public:
@@ -100,7 +102,7 @@ public:
     virtual bool MoveTo(int iX, int iY, bool bRedraw);                  // slot 14 0x4ef220
     virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x4ef400 true if the size changed
     virtual void SetRect(const RECT* prc);                              // slot 16 0x4ef1a0
-    virtual void Unknown17(CGfxWinBase* pcChild, int, int) {}           // slot 17 0x53b940
+    virtual void Unknown17(CGfxWinBase* pcChild, int, int);         // slot 17 0x53b940 (folded)
     virtual void OnChildFocus(CGfxWinBase* pcChild, bool bFocused) {}  // slot 18 0x44e7e0
     virtual void Unknown19(CGfxWinBase* pcChild) {}                   // slot 19 0x44e7f0
     virtual void OnChildHidden(CGfxWinBase* pcChild) { m_bDirty = true; } // slot 20 0x40e5b0

@@ -5,6 +5,8 @@
 #include "AoA_ShipSystem.hpp"
 #include "DataStream.hpp"
 
+// VTABLE: AOA_2_8_0 0x59e57c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e590 CClassLinker<CShipSystem>
 class CTunedShipSystem : public CShipSystem
 {
 public:

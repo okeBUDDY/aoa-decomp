@@ -8,10 +8,14 @@
 #include "TunedSystemData.hpp"
 #include "ObjectAI.hpp"
 
-// FUNCTION: 0x568560 ??0CTorpedoAI@@QAE@XZ
-// FUNCTION: 0x5685a0 ?GetKind@CTorpedoAI@@UAEHXZ
-// FUNCTION: 0x5685b0 ??_GCTorpedoAI@@UAEPAXI@Z
-// FUNCTION: 0x5685d0 ??1CTorpedoAI@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x568560
+// ??0CTorpedoAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5685a0
+// ?GetKind@CTorpedoAI@@UAEHXZ
+// SYNTHETIC: AOA_2_8_0 0x5685b0
+// ??_GCTorpedoAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x5685d0
+// ??1CTorpedoAI@@UAE@XZ
 CTorpedoAI::CTorpedoAI()
 {
     m_bAtTarget = false;
@@ -21,7 +25,8 @@ CTorpedoAI::CTorpedoAI()
     m_dwLifeTime = 0;
 }
 
-// FUNCTION: 0x5685e0 ?Launch@CTorpedoAI@@QAEXPAVCGameShip@@0@Z
+// FUNCTION: AOA_2_8_0 0x5685e0
+// ?Launch@CTorpedoAI@@QAEXPAVCGameShip@@0@Z
 void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
 {
     if (!pcTorpedo || !pcTarget)
@@ -66,7 +71,7 @@ void CTorpedoAI::Launch(CGameShip* pcTorpedo, CGameShip* pcTarget)
     }
 }
 
-// FUNCTION: 0x5687e0
+// FUNCTION: AOA_2_8_0 0x5687e0
 void CTorpedoAI::DoTick()
 {
     CObjectAI::DoTick();

@@ -21,7 +21,8 @@ struct SLight7 : public D3DLIGHT7
     void SetPhi(float f) { dvPhi = f; }
 };
 
-// A light and its place in the device (vtable 0x59f3e8).
+// A light and its place in the device.
+// VTABLE: AOA_2_8_0 0x59f3e8
 class CDxLight : public CGfxLight                   // 0x2b4 bytes
 {
 public:

@@ -13,19 +13,6 @@ class CDataStream;
 #define MISSION_DATAID 0x8155108d
 #define MISSION_VERSION 0x10001
 
-struct SMissionString
-{
-    CStr m_cName;                               // +0x00
-};
-
-// A named record with five lists of strings (0x84 bytes).
-struct SMissionLists
-{
-    CStr            m_cName;                    // +0x00
-    CVarArray<SMissionString> m_acLists[5];               // +0x0c
-    CVarArray<CGameShip*> m_cUnk70;             // +0x70 not in the file
-};
-
 // A member of a group (0x30 bytes).
 struct SMissionMember
 {
@@ -76,11 +63,6 @@ enum { MISSIONGROUP_PLAYERS = 0, MISSIONGROUP_SQUAD = 1, MISSIONGROUP_BOTS = 2 }
 struct SMissionGroup
 {
     SMissionGroup() { m_pcLeader = NULL; }
-    // (placeholder name) one inline level more than CStr's own assignment
-    static void CopyText(CStr& rcTo, const CStr& rcFrom) { rcTo = rcFrom; }
-    int GetType() const { return m_iType; }
-    SMissionGroup& operator=(const SMissionGroup& rcOther);
-
     CStr                     m_cName;           // +0x00
     CStr                     m_cTeam;           // +0x0c
     CStr                     m_cUnk18;          // +0x18
@@ -99,6 +81,20 @@ struct SMissionGroup
     CGameShip*               m_pcLeader;        // +0xbc (placeholder name)
 };
 
+struct SMissionString
+{
+    CStr m_cName;                               // +0x00
+};
+
+// A named record with five lists of strings (0x84 bytes).
+struct SMissionLists
+{
+    ~SMissionLists();                           // 0x4ca010
+    CStr            m_cName;                    // +0x00
+    CVarArray<SMissionString> m_acLists[5];               // +0x0c
+    CVarArray<CGameShip*> m_cUnk70;             // +0x70 not in the file
+};
+
 // 0x18 bytes; not in the file.
 struct SMissionUnk84
 {
@@ -108,6 +104,7 @@ struct SMissionUnk84
     CStr  m_cUnk0c;                             // +0x0c
 };
 
+// VTABLE: AOA_2_8_0 0x59df28
 class CMission
 {
 public:

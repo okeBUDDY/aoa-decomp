@@ -1,16 +1,14 @@
-// CCipher (0x56d250-0x56d5f0) and small helpers for texts and files. Original file name unknown (UtilCode). In the exe
-// the key stands behind the texts of CCompress::DoDecompress; VC6 puts a table in front of a file's own texts, so this
-// was another file than Compress.cpp. Whether the helpers were in a third one is not known.
+// CCipher (0x56d250-0x56d5f0). Original file name unknown (UtilCode). In the exe the key stands behind the texts of
+// CCompress::DoDecompress; VC6 puts a table in front of a file's own texts, so this was another file than Compress.cpp.
 // FLAGS: /ML /W3 /GX /O2 /Ob2 /DWIN32 /DNDEBUG /D_WINDOWS /D_MBCS /DAOA_NO_ASSERT
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
-#include <ctype.h>
 #include "Comm.hpp"
 #include "Random.hpp"
 
 // The key that Encrypt and Decrypt take when they get none.
-BYTE g_abCipherKey[256] =       // 0x5e1548
+// GLOBAL: AOA_2_8_0 0x5e1548
+BYTE g_abCipherKey[256] =
 {
     0x2a, 0x40, 0x28, 0x1c, 0xf9, 0x26, 0x3a, 0x9e, 0xf3, 0xc4, 0xa6, 0xc6, 0xf1, 0x53, 0x6f, 0xa1,
     0x1b, 0x3c, 0xa8, 0x94, 0x1e, 0x30, 0xd0, 0x12, 0x29, 0xec, 0xbb, 0xb9, 0x5c, 0x7f, 0x0d, 0xde,
@@ -30,7 +28,8 @@ BYTE g_abCipherKey[256] =       // 0x5e1548
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-// FUNCTION: 0x56d250 ?Init@CCipher@@QAEXPBE@Z
+// FUNCTION: AOA_2_8_0 0x56d250
+// ?Init@CCipher@@QAEXPBE@Z
 void CCipher::Init(const BYTE* pbKey)
 {
     if (pbKey == NULL)
@@ -52,7 +51,8 @@ void CCipher::Init(const BYTE* pbKey)
         memcpy(m_abState, pbKey, sizeof(m_abState));
 }
 
-// FUNCTION: 0x56d400 ?Encrypt@CCipher@@QAEXPAEIPBE@Z
+// FUNCTION: AOA_2_8_0 0x56d400
+// ?Encrypt@CCipher@@QAEXPAEIPBE@Z
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 {
     if (uLen < 2)
@@ -84,7 +84,8 @@ void CCipher::Encrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
     } while (j != 0);
 }
 
-// FUNCTION: 0x56d4f0 ?Decrypt@CCipher@@QAEXPAEIPBE@Z
+// FUNCTION: AOA_2_8_0 0x56d4f0
+// ?Decrypt@CCipher@@QAEXPAEIPBE@Z
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
 {
     if (uLen < 2)
@@ -116,107 +117,16 @@ void CCipher::Decrypt(BYTE* pbData, unsigned int uLen, const BYTE* pbKey)
     } while (i != -1);
 }
 
-// FUNCTION: 0x56d5d0 ?Encrypt@CCipher@@QAEXPAEI@Z
+// FUNCTION: AOA_2_8_0 0x56d5d0
+// ?Encrypt@CCipher@@QAEXPAEI@Z
 void CCipher::Encrypt(BYTE* pbData, unsigned int uLen)
 {
     Encrypt(pbData, uLen, g_abCipherKey);
 }
 
-// FUNCTION: 0x56d5f0 ?Decrypt@CCipher@@QAEXPAEI@Z
+// FUNCTION: AOA_2_8_0 0x56d5f0
+// ?Decrypt@CCipher@@QAEXPAEI@Z
 void CCipher::Decrypt(BYTE* pbData, unsigned int uLen)
 {
     Decrypt(pbData, uLen, g_abCipherKey);
-}
-
-// FUNCTION: 0x56d610
-void StrUpper(char* pcStr)
-{
-    unsigned int uLen = strlen(pcStr);
-    for (unsigned int i = 0; i < uLen; i++)
-        pcStr[i] = toupper(pcStr[i]);
-}
-
-// FUNCTION: 0x56d650
-long GetFileLength(FILE* pf)
-{
-    fpos_t posOld;
-    fpos_t posEnd;
-    fgetpos(pf, &posOld);
-    fseek(pf, 0, SEEK_END);
-    fgetpos(pf, &posEnd);
-    fsetpos(pf, &posOld);
-    return (long)posEnd;
-}
-
-static char s_acWord[0x400];        // 0x608ff4 the word found last
-
-// Finds word iWord of pcLine (words are split at white space; one in quotes may
-// hold some) and copies it to pcWord too when given. Placeholder name.
-// FUNCTION: 0x56d690 ?GetWord@@YAPADHPBDPADI@Z
-char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax)
-{
-    int iPos = 0;
-    if ((int)uMax > 0x3ff)
-        uMax = 0x3ff;
-    else if ((int)uMax <= 0)
-    {
-        if (pcWord)
-            *pcWord = '\0';
-        s_acWord[0] = '\0';
-        return s_acWord;
-    }
-
-    while (pcLine[iPos] && isspace(pcLine[iPos]))
-        iPos++;
-    for (unsigned int i = 0; i < (unsigned int)iWord; i++)
-    {
-        while (pcLine[iPos] && isspace(pcLine[iPos]))
-            iPos++;
-        if (pcLine[iPos] == '"')
-        {
-            iPos++;
-            while (pcLine[iPos] && pcLine[iPos] != '"')
-                iPos++;
-            iPos++;
-            while (pcLine[iPos] && isspace(pcLine[iPos]))
-                iPos++;
-        }
-        else
-        {
-            while (pcLine[iPos] && !isspace(pcLine[iPos]))
-                iPos++;
-        }
-        while (pcLine[iPos] && isspace(pcLine[iPos]))
-            iPos++;
-    }
-
-    int iEnd;
-    if (pcLine[iPos] == '"')
-    {
-        iPos++;
-        iEnd = iPos;
-        while (pcLine[iEnd] && pcLine[iEnd] != '"')
-            iEnd++;
-    }
-    else
-    {
-        iEnd = iPos;
-        while (pcLine[iEnd] && !isspace(pcLine[iEnd]))
-            iEnd++;
-    }
-    unsigned int uLen = iEnd - iPos;
-    if (uLen < uMax)
-    {
-        strncpy(s_acWord, &pcLine[iPos], uLen);
-        s_acWord[uLen] = '\0';
-        if (pcWord)
-            strncpy(pcWord, s_acWord, uLen + 1);
-    }
-    else
-    {
-        s_acWord[0] = '\0';
-        if (pcWord)
-            *pcWord = '\0';
-    }
-    return s_acWord;
 }

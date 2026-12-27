@@ -7,8 +7,10 @@
 
 #define ROUND(val) ((int)((val) >= 0.0f ? (val) + 0.5 : (val) - 0.5))
 
-// FUNCTION: 0x4ea090 ??_GCGammaWin@@UAEPAXI@Z
-// FUNCTION: 0x4e9fa0 ??0CGammaWin@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4ea090
+// ??_GCGammaWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e9fa0
+// ??0CGammaWin@@QAE@XZ
 CGammaWin::CGammaWin()
 {
     m_pcGamma = NULL;
@@ -24,25 +26,29 @@ CGammaWin::CGammaWin()
     SetBorder(2, 2, &sColor);
 }
 
-// FUNCTION: 0x4ea0b0 ??1CGammaWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ea0b0
+// ??1CGammaWin@@UAE@XZ
 CGammaWin::~CGammaWin()
 {
 }
 
-// FUNCTION: 0x4ea110 ?ClearDirty@CGammaWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4ea110
+// ?ClearDirty@CGammaWin@@UAE_NXZ
 bool CGammaWin::ClearDirty()
 {
     return CGfxWinBase::ClearDirty();
 }
 
-// FUNCTION: 0x4ea120 ?SetGfxEngine@CGammaWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x4ea120
+// ?SetGfxEngine@CGammaWin@@UAEXPAX@Z
 void CGammaWin::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
     m_pcGamma = ((CDx7Api*)pcGfxEngine)->m_pcGamma;
 }
 
-// FUNCTION: 0x4ea140 ?SetSize@CGammaWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4ea140
+// ?SetSize@CGammaWin@@UAE_NHH_N@Z
 bool CGammaWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     bool bChanged = CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
@@ -53,14 +59,16 @@ bool CGammaWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return bChanged;
 }
 
-// FUNCTION: 0x4ea1f0 ?OnChange@CGammaWin@@UAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x4ea1f0
+// ?OnChange@CGammaWin@@UAEXKH@Z
 void CGammaWin::OnChange(unsigned long dwTag, int iPos)
 {
     if (m_pcGamma)
         m_pcGamma->SetBrightness((float)iPos / m_cSlider.m_iMax);
 }
 
-// FUNCTION: 0x4ea220 ?Set@CGammaWin@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4ea220
+// ?Set@CGammaWin@@QAEXM@Z
 void CGammaWin::Set(float fValue)
 {
     float fPos = (m_cSlider.m_iMax - 1) * fValue;

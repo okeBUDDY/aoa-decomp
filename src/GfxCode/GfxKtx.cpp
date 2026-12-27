@@ -13,7 +13,8 @@
 #define KTXOBJ_DATAID_OLD  0x8236
 #define KTXOBJ_VERSION     0x10003
 
-// FUNCTION: 0x4fae70 ??0CGfxKtx@@QAE@W4EType@0@@Z
+// FUNCTION: AOA_2_8_0 0x4fae70
+// ??0CGfxKtx@@QAE@W4EType@0@@Z
 CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType)
 {
     m_dwUnk38 = 0;
@@ -30,13 +31,16 @@ CGfxKtx::CGfxKtx(EType eType) : m_eNodeType(eType)
     m_cKeys.SetSimpleCopy(true);
 }
 
-// FUNCTION: 0x4faf20 ??_GCGfxKtx@@UAEPAXI@Z
-// FUNCTION: 0x4faf40 ??1CGfxKtx@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4faf20
+// ??_GCGfxKtx@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4faf40
+// ??1CGfxKtx@@UAE@XZ
 CGfxKtx::~CGfxKtx()
 {
 }
 
-// FUNCTION: 0x4faf70 ?SetTime@CGfxKtx@@UAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4faf70
+// ?SetTime@CGfxKtx@@UAE_NK@Z
 bool CGfxKtx::SetTime(DWORD dwTime)
 {
     if (dwTime == m_dwTime)
@@ -46,7 +50,8 @@ bool CGfxKtx::SetTime(DWORD dwTime)
     return true;
 }
 
-// FUNCTION: 0x4fafa0 ?SetPos@CGfxKtx@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4fafa0
+// ?SetPos@CGfxKtx@@QAEXMMM@Z
 void CGfxKtx::SetPos(float fX, float fY, float fZ)
 {
     m_cFrame.m_vPos.x = fX;
@@ -54,7 +59,8 @@ void CGfxKtx::SetPos(float fX, float fY, float fZ)
     m_cFrame.m_vPos.z = fZ;
 }
 
-// FUNCTION: 0x4fafd0 ?SetMatrix@CGfxKtx@@QAEXPAVCMatrix@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4fafd0
+// ?SetMatrix@CGfxKtx@@QAEXPAVCMatrix@@_N@Z
 void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos)
 {
     m_cFrame.CopyAxes(*pcMatrix);
@@ -62,7 +68,8 @@ void CGfxKtx::SetMatrix(CMatrix* pcMatrix, bool bPos)
         SetPos(pcMatrix->m_vPos.x, pcMatrix->m_vPos.y, pcMatrix->m_vPos.z);
 }
 
-// FUNCTION: 0x4fb010 ?SetParent@CGfxKtx@@QAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x4fb010
+// ?SetParent@CGfxKtx@@QAEXPAV1@@Z
 void CGfxKtx::SetParent(CGfxKtx* pcNode)
 {
 #line 132
@@ -72,7 +79,8 @@ void CGfxKtx::SetParent(CGfxKtx* pcNode)
     m_eParentType = pcNode->m_eNodeType;
 }
 
-// FUNCTION: 0x4fb060 ?Copy@CGfxKtx@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x4fb060
+// ?Copy@CGfxKtx@@QAEXABV1@@Z
 void CGfxKtx::Copy(const CGfxKtx& rcOther)
 {
     m_eNodeType = rcOther.m_eNodeType;
@@ -87,7 +95,8 @@ void CGfxKtx::Copy(const CGfxKtx& rcOther)
     m_vVelocity = rcOther.m_vVelocity;
 }
 
-// FUNCTION: 0x4fb190 ?Write@CGfxKtx@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fb190
+// ?Write@CGfxKtx@@QAEXAAVCDataStream@@@Z
 void CGfxKtx::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)KTXOBJ_DATAID);
@@ -112,10 +121,13 @@ void CGfxKtx::Write(CDataStream& rcStream)
     rcStream.Write((const CMatrix_f&)(const CMatrix&)m_cFrame);
 }
 
-// FUNCTION: 0x4fb520 ?Write@CDataStream@@QAEXABUCXYZ_f@@@Z
-// FUNCTION: 0x4fb5b0 ?Write@CDataStream@@QAEXABUCMatrix_f@@@Z
+// FUNCTION: AOA_2_8_0 0x4fb520
+// ?Write@CDataStream@@QAEXABUCXYZ_f@@@Z
+// FUNCTION: AOA_2_8_0 0x4fb5b0
+// ?Write@CDataStream@@QAEXABUCMatrix_f@@@Z
 
-// FUNCTION: 0x4fb640 ?Read@CGfxKtx@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fb640
+// ?Read@CGfxKtx@@QAEXAAVCDataStream@@@Z
 void CGfxKtx::Read(CDataStream& rcStream)
 {
     uint32 uTemp;
@@ -167,10 +179,13 @@ void CGfxKtx::Read(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x4fbb00 ?SetPos@CGfxKtx@@QAEXABU_D3DVECTOR@@@Z
-// FUNCTION: 0x4fbb30 ?Read@CDataStream@@QAEXAAUCMatrix_f@@@Z
+// FUNCTION: AOA_2_8_0 0x4fbb00
+// ?SetPos@CGfxKtx@@QAEXABU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x4fbb30
+// ?Read@CDataStream@@QAEXAAUCMatrix_f@@@Z
 
-// FUNCTION: 0x4fbbc0 ?ReadOld@CGfxKtx@@QAEXAAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x4fbbc0
+// ?ReadOld@CGfxKtx@@QAEXAAVCDataStream@@I@Z
 void CGfxKtx::ReadOld(CDataStream& rcStream, uint32 uVersion)
 {
     if (uVersion != 0)
@@ -216,9 +231,15 @@ void CGfxKtx::SetAxes(const CMatrix3& rcAxes)
 {
 }
 
-// FUNCTION: 0x4fc020 ?Set@?$CVarArray@USGfxKey@@@@QAEXIPBUSGfxKey@@@Z
-// FUNCTION: 0x4fc060 ?Remove@?$CVarArray@USGfxKey@@@@QAEXJJ@Z
-// FUNCTION: 0x4fc160 ?Fill@?$CVarArray@USGfxKey@@@@QAEXE@Z
-// FUNCTION: 0x4fc1a0 ?Add@?$CVarArray@USGfxKey@@@@QAEIIPBUSGfxKey@@@Z
-// FUNCTION: 0x4fc350 ?Add@?$CVarArray@USGfxOldKey@@@@QAEIIPBUSGfxOldKey@@@Z
-// FUNCTION: 0x469fa0 ?Remove@?$CVarArray@USGfxOldKey@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4fc020
+// ?Set@?$CVarArray@USGfxKey@@@@QAEXIPBUSGfxKey@@@Z
+// TEMPLATE: AOA_2_8_0 0x4fc060
+// ?Remove@?$CVarArray@USGfxKey@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4fc160
+// ?Fill@?$CVarArray@USGfxKey@@@@QAEXE@Z
+// TEMPLATE: AOA_2_8_0 0x4fc1a0
+// ?Add@?$CVarArray@USGfxKey@@@@QAEIIPBUSGfxKey@@@Z
+// TEMPLATE: AOA_2_8_0 0x4fc350
+// ?Add@?$CVarArray@USGfxOldKey@@@@QAEIIPBUSGfxOldKey@@@Z
+// TEMPLATE: AOA_2_8_0 0x469fa0
+// ?Remove@?$CVarArray@USGfxOldKey@@@@QAEXJJ@Z

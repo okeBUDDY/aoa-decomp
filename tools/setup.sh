@@ -15,6 +15,11 @@ TC=${VC6_DIR:-$HOME/vc6}
 if [ ! -x "$TC/vc6sp4/bin/cl" ]; then
   mkdir -p "$TC" && tar xzf "$LIBRARY/toolchain/vc6sp4-ready/vc6sp4.tar.gz" -C "$TC"
 fi
+# https://github.com/isledecomp/reccmp, in an environment of its own (tools/reccmp_build.py looks there)
+REC=${RECCMP_VENV:-$(dirname "$ROOT")/ext/reccmp-venv}     # elsewhere: also set RECCMP to its bin folder
+if [ ! -x "$REC/bin/reccmp-reccmp" ]; then
+  mkdir -p "$(dirname "$REC")" && python3 -m venv "$REC" && "$REC/bin/pip" install -q reccmp==0.1.12
+fi
 mkdir -p "$ROOT/orig"
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/AoAClient.exe" "$ROOT/orig/" || true
 cp -n "$LIBRARY/games/ace-of-angels-2.8.0/ActiveSkin.ocx" "$ROOT/orig/" || true

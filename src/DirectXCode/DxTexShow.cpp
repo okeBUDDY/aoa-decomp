@@ -17,7 +17,8 @@
 #define COLOR_GREEN     0xff00ff00
 #define COLOR_GRAY      0xff303030
 
-// FUNCTION: 0x562b20 ??0CDxTexShow@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x562b20
+// ??0CDxTexShow@@QAE@XZ
 CDxTexShow::CDxTexShow() : CGfxWin(NULL), m_cBlock(0)
 {
     SetName("TextureShow");
@@ -46,10 +47,13 @@ CDxTexShow::CDxTexShow() : CGfxWin(NULL), m_cBlock(0)
     m_cInfo.SetSize(2 * BUTTON_WIDTH, BUTTON_HEIGHT);
 }
 
-// FUNCTION: 0x562dd0 ??_GCDxTexShow@@UAEPAXI@Z
-// FUNCTION: 0x562df0 ??1CDxTexShow@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x562dd0
+// ??_GCDxTexShow@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x562df0
+// ??1CDxTexShow@@UAE@XZ
 
-// FUNCTION: 0x562f60 ?OnWinSized@CDxTexShow@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x562f60
+// ?OnWinSized@CDxTexShow@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxTexShow::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -65,7 +69,8 @@ void CDxTexShow::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x563010 ?OnWinScreenMoved@CDxTexShow@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x563010
+// ?OnWinScreenMoved@CDxTexShow@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxTexShow::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -81,7 +86,8 @@ void CDxTexShow::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x5630c0 ?OnPress@CDxTexShow@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x5630c0
+// ?OnPress@CDxTexShow@@UAEXPAVCWinBtn@@_N1@Z
 void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if (!bDown)
@@ -117,7 +123,8 @@ void CDxTexShow::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     m_cInfo.SetText(cText);
 }
 
-// FUNCTION: 0x563240 ?Unknown3@CDxTexShow@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x563240
+// ?Unknown3@CDxTexShow@@UAEXXZ
 void CDxTexShow::Unknown3()
 {
     if (m_pcFrame)
@@ -147,7 +154,8 @@ void CDxTexShow::Unknown3()
     m_cInfo.SetText("Info...");
 }
 
-// FUNCTION: 0x563450 ?Draw@CDxTexShow@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x563450
+// ?Draw@CDxTexShow@@UAEXXZ
 void CDxTexShow::Draw()
 {
     if (!m_bVisible)

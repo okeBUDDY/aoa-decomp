@@ -11,7 +11,7 @@ void __cdecl operator delete(void* pvMem) throw();
 #include "AoAClient.h"
 #include "PlayerLoginInfo.hpp"
 
-// FUNCTION: 0x408780
+// FUNCTION: AOA_2_8_0 0x408780
 CStationDlg::CStationDlg()
     : CMyDialog(0),
       m_pcChatDlg(new CStationChatDlg(NULL)),
@@ -19,9 +19,11 @@ CStationDlg::CStationDlg()
 {
 }
 
-// FUNCTION: 0x408850 ??_GCStationDlg@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x408850
+// ??_GCStationDlg@@UAEPAXI@Z
 
-// FUNCTION: 0x408870 ??1CStationDlg@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x408870
+// ??1CStationDlg@@UAE@XZ
 // Compiler-generated: an implicit destructor has no vtable store at its start.
 
 void CStationDlg::DoDataExchange(CDataExchange* pDX)
@@ -29,14 +31,16 @@ void CStationDlg::DoDataExchange(CDataExchange* pDX)
     CMyDialog::DoDataExchange(pDX);
 }
 
-// FUNCTION: 0x408910 ?GetMessageMap@CStationDlg@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x408910
+// ?GetMessageMap@CStationDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CStationDlg, CMyDialog)
     ON_WM_CTLCOLOR()
     ON_WM_CLOSE()
     ON_WM_TIMER()
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x408920
+// FUNCTION: AOA_2_8_0 0x408920
+// ?DefWindowProcA@CStationDlg@@UAEJIIJ@Z
 LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = StationDlgProc(m_hWnd, message, wParam, lParam);
@@ -142,7 +146,25 @@ LRESULT CStationDlg::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 #define LISTS_TEXT_COLOR    RGB(0, 255, 64)
 #define STATION_TIMER       0xabcd0001
 
-// FUNCTION: 0x408970
+// FUNCTION: AOA_2_8_0 0x408960
+// ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
+    ON_EVENT(CStationDlg, IDC_STATION_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE0, DISPID_BUTTON_CLICK, OnClickListMode0, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE1, DISPID_BUTTON_CLICK, OnClickListMode1, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE3, DISPID_BUTTON_CLICK, OnClickListMode3, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_ADD_HANDLE, DISPID_BUTTON_CLICK, OnClickAddHandle, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_BUG_REPORT, DISPID_BUTTON_CLICK, OnClickBugReport, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_COMMIT, DISPID_BUTTON_CLICK, OnClickCommit, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_OUTERCHANGE, DISPID_BUTTON_CLICK, OnClickOuterchange, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_PLAY, DISPID_BUTTON_CLICK, OnClickPlay, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_QUIT, DISPID_BUTTON_CLICK, OnClickQuit, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_CHANGE_PASSWORD, DISPID_BUTTON_CLICK, OnClickChangePassword, VTS_NONE)
+    ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK, OnClickProfilePassword, VTS_NONE)
+END_EVENTSINK_MAP()
+
+// FUNCTION: AOA_2_8_0 0x408970
+// ?OnClickSkin@CStationDlg@@QAEXPAUIDispatch@@@Z
 // A click on one of the skin's lobby buttons switches page or opens a window.
 void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
 {
@@ -206,23 +228,7 @@ void CStationDlg::OnClickSkin(LPDISPATCH SkinObject)
         m_pcChatDlg->ShowWindow(SW_SHOW);
 }
 
-// FUNCTION: 0x408960 ?GetEventSinkMap@CStationDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
-BEGIN_EVENTSINK_MAP(CStationDlg, CMyDialog)
-    ON_EVENT(CStationDlg, IDC_STATION_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
-    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE0, DISPID_BUTTON_CLICK, OnClickListMode0, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE1, DISPID_BUTTON_CLICK, OnClickListMode1, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_LIST_MODE3, DISPID_BUTTON_CLICK, OnClickListMode3, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_ADD_HANDLE, DISPID_BUTTON_CLICK, OnClickAddHandle, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_BUG_REPORT, DISPID_BUTTON_CLICK, OnClickBugReport, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_COMMIT, DISPID_BUTTON_CLICK, OnClickCommit, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_OUTERCHANGE, DISPID_BUTTON_CLICK, OnClickOuterchange, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_PLAY, DISPID_BUTTON_CLICK, OnClickPlay, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_QUIT, DISPID_BUTTON_CLICK, OnClickQuit, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_CHANGE_PASSWORD, DISPID_BUTTON_CLICK, OnClickChangePassword, VTS_NONE)
-    ON_EVENT(CStationDlg, IDC_SKIN_PROFILE_PASSWORD, DISPID_BUTTON_CLICK, OnClickProfilePassword, VTS_NONE)
-END_EVENTSINK_MAP()
-
-// FUNCTION: 0x408c80
+// FUNCTION: AOA_2_8_0 0x408c80
 BOOL CStationDlg::OnInitDialog()
 {
     SetWindowPos(NULL, 0, 0, STATION_WIDTH, STATION_HEIGHT, SWP_NOMOVE | SWP_NOZORDER);
@@ -362,7 +368,8 @@ BOOL CStationDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x40a370
+// FUNCTION: AOA_2_8_0 0x40a370
+// ?OnClickListMode0@CStationDlg@@QAEXXZ
 // The three list-mode tabs act as radio buttons: pick the mode, release the others.
 void CStationDlg::OnClickListMode0()
 {
@@ -375,7 +382,7 @@ void CStationDlg::OnClickListMode0()
     pMode3->put_Pressed(0);
 }
 
-// FUNCTION: 0x40a540
+// FUNCTION: AOA_2_8_0 0x40a540
 void CStationDlg::OnClickListMode1()
 {
     if (g_pcAOAStationDlg)
@@ -386,7 +393,7 @@ void CStationDlg::OnClickListMode1()
     pMode3->put_Enabled(0);
 }
 
-// FUNCTION: 0x40a6c0
+// FUNCTION: AOA_2_8_0 0x40a6c0
 void CStationDlg::OnClickListMode3()
 {
     if (g_pcAOAStationDlg)
@@ -397,13 +404,13 @@ void CStationDlg::OnClickListMode3()
     pMode0->put_Enabled(0);
 }
 
-// FUNCTION: 0x40a840
+// FUNCTION: AOA_2_8_0 0x40a840
 HBRUSH CStationDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 {
     return CDialog::OnCtlColor(pDC, pWnd, nCtlColor);
 }
 
-// FUNCTION: 0x40a860
+// FUNCTION: AOA_2_8_0 0x40a860
 void CStationDlg::ShowServersPage(int nCmdShow)
 {
     CWnd* pWnd;
@@ -443,7 +450,7 @@ void CStationDlg::ShowServersPage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
 }
 
-// FUNCTION: 0x40a9c0
+// FUNCTION: AOA_2_8_0 0x40a9c0
 void CStationDlg::ShowOptionsPage(int nCmdShow)
 {
     CWnd* pWnd;
@@ -513,7 +520,7 @@ void CStationDlg::ShowOptionsPage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
 }
 
-// FUNCTION: 0x40ac50
+// FUNCTION: AOA_2_8_0 0x40ac50
 void CStationDlg::ShowProfilePage(int nCmdShow)
 {
     CWnd* pWnd;
@@ -549,7 +556,7 @@ void CStationDlg::ShowProfilePage(int nCmdShow)
     pWnd->ShowWindow(nCmdShow);
 }
 
-// FUNCTION: 0x40ad90
+// FUNCTION: AOA_2_8_0 0x40ad90
 void CStationDlg::OnClickAddHandle()
 {
     if (!g_cLoginInfo.IsOffline())
@@ -558,47 +565,47 @@ void CStationDlg::OnClickAddHandle()
         MessageBox("Not Available Offline", "Ace of Angels");
 }
 
-// FUNCTION: 0x40adc0
+// FUNCTION: AOA_2_8_0 0x40adc0
 void CStationDlg::OnClickBugReport()
 {
     if (!g_cLoginInfo.IsOffline())
         SendDlgItemMessage(IDC_BUG_REPORT, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ade0
+// FUNCTION: AOA_2_8_0 0x40ade0
 void CStationDlg::OnClickCommit()
 {
     if (!g_cLoginInfo.IsOffline())
         SendDlgItemMessage(IDC_COMMIT, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ae00
+// FUNCTION: AOA_2_8_0 0x40ae00
 void CStationDlg::OnClickOuterchange()
 {
     if (!g_cLoginInfo.IsOffline())
         SendDlgItemMessage(IDC_OUTERCHANGE, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ae20
+// FUNCTION: AOA_2_8_0 0x40ae20
 void CStationDlg::OnClickPlay()
 {
     m_pcChatDlg->ShowWindow(SW_HIDE);
     SendDlgItemMessage(IDC_PLAY, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ae50
+// FUNCTION: AOA_2_8_0 0x40ae50
 void CStationDlg::OnClickQuit()
 {
     SendDlgItemMessage(IDC_QUIT, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ae70
+// FUNCTION: AOA_2_8_0 0x40ae70
 void CStationDlg::OnClickChangePassword()
 {
     SendDlgItemMessage(IDC_CHANGE_PASSWORD, BM_CLICK, 0, 0);
 }
 
-// FUNCTION: 0x40ae90
+// FUNCTION: AOA_2_8_0 0x40ae90
 void CStationDlg::OnClickProfilePassword()
 {
     ISkinButtonPtr pButton = GetDlgItem(IDC_SKIN_PROFILE_PASSWORD)->GetControlUnknown();
@@ -609,7 +616,7 @@ void CStationDlg::OnClickProfilePassword()
     }
 }
 
-// FUNCTION: 0x40af90
+// FUNCTION: AOA_2_8_0 0x40af90
 void CStationDlg::OnClose()
 {
     g_pcComm->m_bUnk11f9 = false;
@@ -621,14 +628,14 @@ void CStationDlg::OnClose()
     CMyDialog::OnClose();
 }
 
-// FUNCTION: 0x40afe0
+// FUNCTION: AOA_2_8_0 0x40afe0
 void CStationDlg::OnSetFont(CFont* pFont)
 {
     LOGFONT lf;
     pFont->GetLogFont(&lf);
 }
 
-// FUNCTION: 0x40b000
+// FUNCTION: AOA_2_8_0 0x40b000
 void CStationDlg::OnTimer(UINT nIDEvent)
 {
     CRect rc;
@@ -637,17 +644,21 @@ void CStationDlg::OnTimer(UINT nIDEvent)
     KillTimer(nIDEvent);
 }
 
-// FUNCTION: 0x40b060 ??1?$auto_ptr@VCStationChatDlg@@@std@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x40b060
+// ??1?$auto_ptr@VCStationChatDlg@@@std@@QAE@XZ
 // the destructor of <memory>'s auto_ptr, kept out of line for the constructor's unwind
 // funclets; the linker folds every auto_ptr<dialog> instance into this copy.
 
-// FUNCTION: 0x4036b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+// TEMPLATE: AOA_2_8_0 0x4036b0
+// ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinForm@@$1?_GUID_972de6c1_8b09_11d2_b652_a1fd6cc34260@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 // comip.h's _com_ptr_t<ISkinForm>::_QueryInterface<IUnknown*>, which the
 // inline budget keeps out of line in OnClickSkin. The linker keeps the copy
 // from an earlier obj (the squad/roster windows at 0x401000-0x403900).
 
 // Compiled from headers in this file:
-// FUNCTION: 0x4037b0 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinButton@@$1?_GUID_53fa8d40_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+// TEMPLATE: AOA_2_8_0 0x4037b0
+// ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinButton@@$1?_GUID_53fa8d40_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x40b080 ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinLabel@@$1?_GUID_53fa8d49_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z
+// TEMPLATE: AOA_2_8_0 0x40b080
+// ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UISkinLabel@@$1?_GUID_53fa8d49_2cdd_11d3_9dd0_d3cd4078982a@@3U__s_GUID@@A@@@@AAEJABQAUIUnknown@@@Z

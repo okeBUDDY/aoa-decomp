@@ -15,6 +15,7 @@
 
 class CGameShip;
 class CGfxChatWin;
+struct SUserEntry;
 
 // The columns, from left to right; the header button of each is the panel with
 // the same number.
@@ -57,44 +58,12 @@ enum
 #define USERLIST_TEX_SIZE   256
 #define USERLIST_SEG_SIZE   128      // each body texture has two halves
 
-// One player.
-struct SUserEntry                                   // 0x60 bytes
-{
-    SUserEntry();                                   // 0x47d6e0
-    // new texts for the ship's data; whether the one of column uColumn changed
-    bool Update(unsigned int uColumn);              // 0x47d820
-
-    CGameShip* GetShip() const { return m_pcShip; }
-    int GetShields() const;                         // inline in UserListDx.cpp
-
-    CGameShip*        m_pcShip;      // +0x00
-    bool              m_bIsSelf;     // +0x04
-    int               m_iLine;       // +0x08 in its body texture, -1 when it isn't in one
-    int               m_iSegment;    // +0x0c that texture
-    CVarArray<CStr>   m_cTexts;      // +0x10 one for each column, like the rest
-    CVarArray<bool>  m_cChanged;    // +0x24
-    CVarArray<SRect> m_cRects;      // +0x38 in the texture
-    CVarArray<DWORD> m_cSegments;   // +0x4c
-};
-
-// The vertices of a column (placeholder name): copied with Assign.
-class CUserVertexList : public CVarArray<unsigned int>
-{
-public:
-    CUserVertexList& operator=(const CUserVertexList& rcOther)
-    {
-        m_bSimpleCopy = rcOther.m_bSimpleCopy;
-        Assign(rcOther.m_uCount, rcOther.m_pacList);
-        return *this;
-    }
-};
-
 // One column.
 struct SUserColumn                                  // 0x34 bytes
 {
     unsigned int m_uId;              // +0x00
     int          m_iWidth;           // +0x04
-    CUserVertexList m_cVertices;     // +0x08 its first vertex in each body texture
+    CVarArray<unsigned int> m_cVertices;     // +0x08 its first vertex in each body texture
     int          lFVFSegCount;       // +0x1c rectangles in each (original name)
     SRect        m_sTex;             // +0x20 of the first line
     bool         m_bAscending;       // +0x30
@@ -116,7 +85,8 @@ struct SUserPanelQuad                               // 0x8 bytes
 };
 
 // A header button or one of the other parts that can be pressed.
-class CUserPanel : public CWinBtn                   // 0x164 bytes, vtable 0x595e08
+// VTABLE: AOA_2_8_0 0x595e08
+class CUserPanel : public CWinBtn                   // 0x164 bytes
 {
 public:
     CUserPanel();                                   // 0x47da90
@@ -145,6 +115,9 @@ struct SUserSize
 };
 
 // A window without a drawing of its own.
+// VTABLE: AOA_2_8_0 0x595e34 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x595e38 IWinNotify
+// VTABLE: AOA_2_8_0 0x595e7c CGfxWin
 class CUserListDx : public CGfxWin, public IWinNotify, public IWinBtnNotify     // 0x4f4 bytes
 {
 public:
@@ -260,6 +233,26 @@ private:
     CVarArray<SUserColumn>    m_cUnk4d0;     // +0x4d0
     CLinkIDList<SUserColumn>  m_cColumns;    // +0x4e4
 };
+// One player.
+struct SUserEntry                                   // 0x60 bytes
+{
+    SUserEntry();                                   // 0x47d6e0
+    // new texts for the ship's data; whether the one of column uColumn changed
+    bool Update(unsigned int uColumn);              // 0x47d820
+
+    CGameShip* GetShip() const { return m_pcShip; }
+    int GetShields() const;                         // inline in UserListDx.cpp
+
+    CGameShip*        m_pcShip;      // +0x00
+    bool              m_bIsSelf;     // +0x04
+    int               m_iLine;       // +0x08 in its body texture, -1 when it isn't in one
+    int               m_iSegment;    // +0x0c that texture
+    CVarArray<CStr>   m_cTexts;      // +0x10 one for each column, like the rest
+    CVarArray<bool>  m_cChanged;    // +0x24
+    CVarArray<SRect> m_cRects;      // +0x38 in the texture
+    CVarArray<DWORD> m_cSegments;   // +0x4c
+};
+
 typedef char CheckUserPanel[sizeof(CUserPanel) == 0x164 ? 1 : -1];
 typedef char CheckUserEntry[sizeof(SUserEntry) == 0x60 ? 1 : -1];
 typedef char CheckUserListDx[sizeof(CUserListDx) == 0x4f4 ? 1 : -1];

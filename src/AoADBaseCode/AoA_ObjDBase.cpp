@@ -10,19 +10,25 @@
 #include "AoA_MissionData.hpp"
 #include "AoA_Notify.hpp"
 
-// FUNCTION: 0x4cde40
-// FUNCTION: 0x4cde60
-CResMgr g_cResMgr;              // 0x5e4200
+// SYNTHETIC: AOA_2_8_0 0x4cde40
+// $E
+// SYNTHETIC: AOA_2_8_0 0x4cde60
+// $E
+// GLOBAL: AOA_2_8_0 0x5e4200
+CResMgr g_cResMgr;
 
-static unsigned int s_uNextId = 1;      // 0x5da2a0
+// GLOBAL: AOA_2_8_0 0x5da2a0
+static unsigned int s_uNextId = 1;
 
-// FUNCTION: 0x4cde70 ??1SOdbRecord@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cde70
+// ??1SOdbRecord@@QAE@XZ
 SOdbRecord::~SOdbRecord()
 {
     Clear();
 }
 
-// FUNCTION: 0x4cdee0 ?Clear@SOdbRecord@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4cdee0
+// ?Clear@SOdbRecord@@QAEXXZ
 void SOdbRecord::Clear()
 {
     switch (m_iType)
@@ -95,7 +101,8 @@ void SOdbRecord::Write(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x4cdf80 ?Read@SOdbRecord@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4cdf80
+// ?Read@SOdbRecord@@QAEXAAVCDataStream@@@Z
 void SOdbRecord::Read(CDataStream& rcStream)
 {
     CStr cType(rcStream.ReadString());
@@ -141,7 +148,8 @@ void SOdbRecord::Read(CDataStream& rcStream)
         g_cLog.Printf("WARNING [SOdbRecord::Read]: Reading unkown record type.");
 }
 
-// FUNCTION: 0x4ce340 ??0CResMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ce340
+// ??0CResMgr@@QAE@XZ
 CResMgr::CResMgr() : m_cListeners(true)
 {
     m_dwUnk54 = 0;
@@ -150,9 +158,11 @@ CResMgr::CResMgr() : m_cListeners(true)
     m_psIndex = NULL;
 }
 
-// FUNCTION: 0x4ce3c0 ??_GCResMgr@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4ce3c0
+// ??_GCResMgr@@UAEPAXI@Z
 
-// FUNCTION: 0x4ce3e0 ??1CResMgr@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4ce3e0
+// ??1CResMgr@@UAE@XZ
 CResMgr::~CResMgr()
 {
     m_bClosing = true;
@@ -168,7 +178,8 @@ CResMgr::~CResMgr()
     }
 }
 
-// FUNCTION: 0x4ce660 ?AddRecord@CResMgr@@QAEPAUSOdbRecord@@_NHIPBD@Z
+// FUNCTION: AOA_2_8_0 0x4ce660
+// ?AddRecord@CResMgr@@QAEPAUSOdbRecord@@_NHIPBD@Z
 SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType, const char* pcName)
 {
     SOdbRecord* psRecord = pcName ? FindRecord(iType, pcName) : NULL;
@@ -215,7 +226,8 @@ SOdbRecord* CResMgr::AddRecord(bool bCreate, int iType, unsigned int uSysType, c
     return psRecord;
 }
 
-// FUNCTION: 0x4ce8e0 ?GetType@CResMgr@@QAEHAAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4ce8e0
+// ?GetType@CResMgr@@QAEHAAVCStr@@@Z
 int CResMgr::GetType(CStr& rcName)
 {
     const char* pcStart = rcName.Str();
@@ -251,7 +263,8 @@ void CResMgr::SetExt(CStr& rcName, const char* szExt)
     AddExt(rcName, szExt);
 }
 
-// FUNCTION: 0x4ceb20 ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@VCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4ceb20
+// ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@VCStr@@@Z
 CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
 {
     CPtrIDNode<CDataHdlr, CStr>* pcNode;
@@ -303,15 +316,18 @@ CDataHdlr* CResMgr::GetDataHdlr(CStr cFile)
     return pcDataHdlr;
 }
 
-// FUNCTION: 0x4cee20 ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4cee20
+// ?GetDataHdlr@CResMgr@@QAEPAVCDataHdlr@@PBD@Z
 CDataHdlr* CResMgr::GetDataHdlr(const char* pcFile)
 {
     return GetDataHdlr(CStr(pcFile));
 }
 
-// FUNCTION: 0x4cee50 ??YCStr@@QAEAAV0@D@Z
+// FUNCTION: AOA_2_8_0 0x4cee50
+// ??YCStr@@QAEAAV0@D@Z
 
-// FUNCTION: 0x4ceec0 ?GetNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4ceec0
+// ?GetNames@CResMgr@@QAEXPAV?$CVarArray@VCStr@@@@PBD@Z
 void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase)
 {
     CDataHdlr* pcDataHdlr = GetDataHdlr(CStr(pcDataBase));
@@ -341,7 +357,8 @@ void CResMgr::GetNames(CVarArray<CStr>* pcNames, const char* pcDataBase)
     }
 }
 
-// FUNCTION: 0x4cf160 ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4cf160
+// ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@PBD@Z
 SObjTypeRec* CResMgr::FindObjType(const char* pcName)
 {
     SOdbRecord* psRecord = FindRecordWild(ODBTYPE_SCENEOBJ, pcName);
@@ -369,7 +386,8 @@ SObjTypeRec* CResMgr::FindObjType(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4cf3c0 ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@I@Z
+// FUNCTION: AOA_2_8_0 0x4cf3c0
+// ?FindObjType@CResMgr@@QAEPAUSObjTypeRec@@I@Z
 SObjTypeRec* CResMgr::FindObjType(unsigned int uId)
 {
     if (m_psIndex && (uId & 0x4000))
@@ -383,7 +401,8 @@ SObjTypeRec* CResMgr::FindObjType(unsigned int uId)
     return NULL;
 }
 
-// FUNCTION: 0x4cf410 ?Load@CResMgr@@QAEPAXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4cf410
+// ?Load@CResMgr@@QAEPAXPBD@Z
 void* CResMgr::Load(const char* pcName)
 {
     SOdbRecord* psRecord = FindRecordWild(ODBTYPE_GFXOBJ, pcName);
@@ -411,7 +430,8 @@ void* CResMgr::Load(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4cf670 ?FindSystem@CResMgr@@QAEPAVCShipSystem@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x4cf670
+// ?FindSystem@CResMgr@@QAEPAVCShipSystem@@PBD@Z
 CShipSystem* CResMgr::FindSystem(const char* pcName)
 {
     SOdbRecord* psRecord = FindRecordWild(ODBTYPE_SHIPSYSTEM, pcName);
@@ -439,7 +459,8 @@ CShipSystem* CResMgr::FindSystem(const char* pcName)
     return NULL;
 }
 
-// FUNCTION: 0x4cf8d0 ?FindSystem@CResMgr@@QAEPAVCShipSystem@@I@Z
+// FUNCTION: AOA_2_8_0 0x4cf8d0
+// ?FindSystem@CResMgr@@QAEPAVCShipSystem@@I@Z
 CShipSystem* CResMgr::FindSystem(unsigned int uId)
 {
     if (m_psIndex && (uId & 0x8000))
@@ -453,8 +474,17 @@ CShipSystem* CResMgr::FindSystem(unsigned int uId)
     return NULL;
 }
 
-// FUNCTION: 0x4cf920 ?AddNode@?$CLinkIDList@USOdbRecord@@I@@QAEPAV?$CLinkIDNode@USOdbRecord@@I@@ABI@Z
-// FUNCTION: 0x4cfac0 ??_G?$CLinkIDNode@USOdbRecord@@I@@UAEPAXI@Z
-// FUNCTION: 0x4cfbf0 ?Add@?$CPtrIDList@VCDataHdlr@@VCStr@@@@QAEPAV?$CPtrIDNode@VCDataHdlr@@VCStr@@@@PAVCDataHdlr@@ABVCStr@@_N@Z
-// FUNCTION: 0x4cfe80 ??_G?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAEPAXI@Z
-// FUNCTION: 0x4cfea0 ??1?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cf920
+// ?AddNode@?$CLinkIDList@USOdbRecord@@I@@QAEPAV?$CLinkIDNode@USOdbRecord@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x4cfac0
+// ??_G?$CLinkIDNode@USOdbRecord@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59df3c
+// class CLinkIDNode<SOdbRecord, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x4cfbf0
+// ?Add@?$CPtrIDList@VCDataHdlr@@VCStr@@@@QAEPAV?$CPtrIDNode@VCDataHdlr@@VCStr@@@@PAVCDataHdlr@@ABVCStr@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x4cfe80
+// ??_G?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59df44
+// class CPtrIDNode<CDataHdlr, class CStr>
+// TEMPLATE: AOA_2_8_0 0x4cfea0
+// ??1?$CPtrIDNode@VCDataHdlr@@VCStr@@@@UAE@XZ

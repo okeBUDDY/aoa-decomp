@@ -13,7 +13,8 @@ extern CRandom* g_pcRandom;          // 0x5e34ec
 #define MUSIC_BYTES_PER_SEC     176400      // of the 44.1 kHz stereo original the tables count in
 
 // Where the pieces start and end, in samples of the original.
-static int s_aiPieceStarts[] =      // 0x5d71a4
+// GLOBAL: AOA_2_8_0 0x5d71a4
+static int s_aiPieceStarts[] =
 {
     0, 93573, 187076, 281185, 374681, 468329, 561412, 748897,
     936097, 1123428, 1310404, 1497545, 1684815, 1965745, 2808772, 2902017,
@@ -21,7 +22,8 @@ static int s_aiPieceStarts[] =      // 0x5d71a4
     3745305, 3838985, 3932767, 4026431, 4124913, 4307319, 4494840, 4682277,
     4867329, 5245839, 5620313, 5993644, 6368353, 6743848, 6932897, -1
 };
-static int s_aiPieceEnds[] =        // 0x5d7244
+// GLOBAL: AOA_2_8_0 0x5d7244
+static int s_aiPieceEnds[] =
 {
     93572, 187075, 281184, 374680, 468328, 561411, 748896, 936096,
     1123427, 1310403, 1497544, 1684814, 1965744, 2808771, 2902016, 2996400,
@@ -34,12 +36,14 @@ static int s_aiUnk5d72e4[] =        // 0x5d72e4 pieces something can begin with
     0, 1, 2, 6, 10, 14, 15, 16, 17, 18, 19, 20, 24, 31, 32, 33, 35, 37, -1
 };
 // The pieces after which the next one is chosen by mood.
-static int s_aiLastPieces[] =       // 0x5d7330
+// GLOBAL: AOA_2_8_0 0x5d7330
+static int s_aiLastPieces[] =
 {
     0, 1, 5, 9, 13, 14, 15, 16, 17, 18, 19, 31, 33, 34, 36, 38, -1
 };
 
-// FUNCTION: 0x4c1200 ??0CMusicEngine@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c1200
+// ??0CMusicEngine@@QAE@XZ
 CMusicEngine::CMusicEngine()
 {
     m_piSequence = NULL;
@@ -56,7 +60,8 @@ CMusicEngine::CMusicEngine()
     m_iPieceDone = 0;
 }
 
-// FUNCTION: 0x4c1230 ??1CMusicEngine@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c1230
+// ??1CMusicEngine@@QAE@XZ
 CMusicEngine::~CMusicEngine()
 {
     if (m_piSequence)
@@ -88,7 +93,8 @@ CMusicEngine::~CMusicEngine()
     }
 }
 
-// FUNCTION: 0x4c12b0 ?Init@CMusicEngine@@QAEXHHH@Z
+// FUNCTION: AOA_2_8_0 0x4c12b0
+// ?Init@CMusicEngine@@QAEXHHH@Z
 void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin)
 {
     g_cLog.Printf("CMusicEngine::Init()");
@@ -132,14 +138,16 @@ void CMusicEngine::Init(int iChunk, int iBufferSize, int iMargin)
     StartPiece(MUSIC_SOUND, 0);
 }
 
-// FUNCTION: 0x4c1430 ?Stop@CMusicEngine@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c1430
+// ?Stop@CMusicEngine@@QAEXXZ
 void CMusicEngine::Stop()
 {
     if (m_bReady)
         g_pcSound->Fn4937e0(MUSIC_SOUND, 1);
 }
 
-// FUNCTION: 0x4c1450 ?SetMood@CMusicEngine@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4c1450
+// ?SetMood@CMusicEngine@@QAEXH@Z
 void CMusicEngine::SetMood(int iMood)
 {
     if (m_iMood == iMood)
@@ -155,7 +163,8 @@ void CMusicEngine::SetMood(int iMood)
     m_iSequenceCount = 0;
 }
 
-// FUNCTION: 0x4c1490 ?Update@CMusicEngine@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c1490
+// ?Update@CMusicEngine@@QAEXXZ
 void CMusicEngine::Update()
 {
     if (!m_bReady)
@@ -191,7 +200,8 @@ void CMusicEngine::Update()
         m_iFillPos -= m_iBufferSize;
 }
 
-// FUNCTION: 0x4c1570 ?StartPiece@CMusicEngine@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x4c1570
+// ?StartPiece@CMusicEngine@@QAEXHH@Z
 void CMusicEngine::StartPiece(int iSound, int iPiece)
 {
     m_iPieceSize = m_piEnds[iPiece] - m_piStarts[iPiece];
@@ -213,7 +223,8 @@ void CMusicEngine::StartPiece(int iSound, int iPiece)
         m_iFillPos -= m_iBufferSize;
 }
 
-// FUNCTION: 0x4c1600 ?GetNextInSequence@CMusicEngine@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4c1600
+// ?GetNextInSequence@CMusicEngine@@QAEHXZ
 int CMusicEngine::GetNextInSequence()
 {
     if (m_iSequencePos < m_iSequenceCount && !m_bMoodChanged)

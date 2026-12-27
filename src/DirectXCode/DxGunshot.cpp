@@ -26,7 +26,8 @@
 #define MIN_BEAM_ANGLE     0.0010471975f
 
 // the cosine of the widest angle from the view's axis at which a shot shows
-const float MIN_VIEW_COS = 0.62469506f;      // 0x59f35c
+// GLOBAL: AOA_2_8_0 0x59f35c
+const float MIN_VIEW_COS = 0.62469506f;
 
 // the value at fX of the line through two points
 static inline float Interpolate(float fX, float fX1, float fY1, float fX2, float fY2)
@@ -39,7 +40,8 @@ static inline float Abs(float f)
     return f > 0.0f ? f : -f;
 }
 
-// FUNCTION: 0x531700 ??0CDxGunshot@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x531700
+// ??0CDxGunshot@@QAE@XZ
 CDxGunshot::CDxGunshot()
 {
     m_pcTarget = NULL;
@@ -65,14 +67,17 @@ CDxGunshot::CDxGunshot()
     }
 }
 
-// FUNCTION: 0x5317e0 ??_GCDxGunshot@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x5317e0
+// ??_GCDxGunshot@@UAEPAXI@Z
 
-// FUNCTION: 0x531800 ??1CDxGunshot@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x531800
+// ??1CDxGunshot@@UAE@XZ
 CDxGunshot::~CDxGunshot()
 {
 }
 
-// FUNCTION: 0x531880 ?SetTarget@CDxGunshot@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x531880
+// ?SetTarget@CDxGunshot@@QAEXPAVCDx3DSurface@@@Z
 void CDxGunshot::SetTarget(CDx3DSurface* pcTarget)
 {
 #line 77
@@ -81,7 +86,8 @@ void CDxGunshot::SetTarget(CDx3DSurface* pcTarget)
     Load(SHOT_TEXTURE, true);
 }
 
-// FUNCTION: 0x5318c0 ?Update@CDxGunshot@@QAEXPAVCGameShip@@PAV?$CLinkIDNode@VCGunshot@@I@@PAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x5318c0
+// ?Update@CDxGunshot@@QAEXPAVCGameShip@@PAV?$CLinkIDNode@VCGunshot@@I@@PAUSView@CDx7Api@@@Z
 void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* pcNode, CDx7Api::SView* psView)
 {
 #line 88
@@ -159,7 +165,8 @@ void CDxGunshot::Update(CGameShip* pcSelf, CLinkIDNode<CGunshot, unsigned int>* 
     }
 }
 
-// FUNCTION: 0x531c40 ?SetVertex@CGfxList@@QAEXHABVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x531c40
+// ?SetVertex@CGfxList@@QAEXHABVCVector@@@Z
 
 static inline void SetWay(CVector& rvTo, const CVector& rvA, const CVector& rvB)
 {
@@ -209,7 +216,8 @@ static inline void ScaleToUnit(CVector& rvVec)
     rvVec.z = rvVec.z / fLen;
 }
 
-// FUNCTION: 0x531c60 ?AddBlobs@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x531c60
+// ?AddBlobs@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
 void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     CGfxList* pcList = &m_cLists[ceListQuads];
@@ -278,7 +286,8 @@ void CDxGunshot::AddBlobs(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CD
     }
 }
 
-// FUNCTION: 0x5322c0 ??XCVector@@QAEAAV0@M@Z
+// FUNCTION: AOA_2_8_0 0x5322c0
+// ??XCVector@@QAEAAV0@M@Z
 
 // written out, so that it stays inside the function that calls it
 static inline void SetScaled(CVector& rvTo, const CVector& rvFrom, float fScale)
@@ -355,7 +364,8 @@ static inline void SetCorners(CGfxList* pcList, int iFirst, const CVector& vPos,
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-// FUNCTION: 0x5322f0 ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x5322f0
+// ?AddBeam@CDxGunshot@@QAEXPAVCGameShip@@PAVCGunshot@@PAUSInfo@1@PAUSView@CDx7Api@@@Z
 void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx7Api::SView* psView)
 {
     float fWidth = psInfo->fWidth * 1.1f;
@@ -482,7 +492,8 @@ void CDxGunshot::AddBeam(CGameShip* pcSelf, CGunshot* pcShot, SInfo* psInfo, CDx
     }
 }
 
-// FUNCTION: 0x532f60 ?Draw@CDxGunshot@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x532f60
+// ?Draw@CDxGunshot@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxGunshot::Draw(IDirect3DDevice7* piDevice)
 {
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;

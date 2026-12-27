@@ -12,23 +12,27 @@
 #define IDC_OC_SQUADS       0x49d       // radio buttons
 #define IDC_OC_PLAYERS      0x49f
 
-static COCNameSearch* s_pNameSearch;    // 0x5e3838
+// GLOBAL: AOA_2_8_0 0x5e3838
+static COCNameSearch* s_pNameSearch;
 
 BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-// FUNCTION: 0x475270 ??0COCNameSearch@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x475270
+// ??0COCNameSearch@@QAE@XZ
 COCNameSearch::COCNameSearch()
 {
     m_hWnd = NULL;
 }
 
-// FUNCTION: 0x475280 ??1COCNameSearch@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x475280
+// ??1COCNameSearch@@QAE@XZ
 COCNameSearch::~COCNameSearch()
 {
     m_hWnd = NULL;
 }
 
-// FUNCTION: 0x475290 ?Create@COCNameSearch@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x475290
+// ?Create@COCNameSearch@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
 void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 {
     s_pNameSearch = this;
@@ -36,14 +40,16 @@ void COCNameSearch::Create(HINSTANCE hInstance, HWND hParent, int iArg)
                           MAKEINTRESOURCE(IDD_OC_NAME_SEARCH), hParent, NameSearchDlgProc);
 }
 
-// FUNCTION: 0x4752d0 ?SquadEvent7@COCNameSearch@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4752d0
+// ?SquadEvent7@COCNameSearch@@UAEXXZ
 void COCNameSearch::SquadEvent7()
 {
     CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetSquadList();
     ShowResults(cList);
 }
 
-// FUNCTION: 0x475390 ?OnSearch@COCNameSearch@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x475390
+// ?OnSearch@COCNameSearch@@QAEXXZ
 void COCNameSearch::OnSearch()
 {
     char acName[128];
@@ -56,14 +62,16 @@ void COCNameSearch::OnSearch()
         g_pcWorld->GetListenerList()->SearchPlayerName(cName.m_pcStr);
 }
 
-// FUNCTION: 0x475470 ?SquadEvent6@COCNameSearch@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x475470
+// ?SquadEvent6@COCNameSearch@@UAEXXZ
 void COCNameSearch::SquadEvent6()
 {
     CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetPlayerList();
     ShowResults(cList);
 }
 
-// FUNCTION: 0x475530 ?ShowResults@COCNameSearch@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
+// FUNCTION: AOA_2_8_0 0x475530
+// ?ShowResults@COCNameSearch@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
 void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList)
 {
     LVITEM sItem;
@@ -93,7 +101,8 @@ void COCNameSearch::ShowResults(CVarArray<SSquadListEntry> cList)
     return;             // the explicit return is what gives the original its EH frame
 }
 
-// FUNCTION: 0x475670 ?OnInitDialog@COCNameSearch@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x475670
+// ?OnInitDialog@COCNameSearch@@QAEXPAUHWND__@@@Z
 void COCNameSearch::OnInitDialog(HWND hWnd)
 {
     m_hWnd = hWnd;
@@ -110,7 +119,8 @@ void COCNameSearch::OnInitDialog(HWND hWnd)
     ListView_InsertColumn(m_hResultsListWnd, 0, &sColumn);
 }
 
-// FUNCTION: 0x475740 ?NameSearchDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x475740
+// ?NameSearchDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -146,8 +156,10 @@ BOOL CALLBACK NameSearchDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x403290 ?Remove@?$CVarArray@USSquadListEntry@@@@QAEXJJ@Z
-// FUNCTION: 0x4033c0 ?Add@?$CVarArray@USSquadListEntry@@@@QAEIIPBUSSquadListEntry@@@Z
+// TEMPLATE: AOA_2_8_0 0x403290
+// ?Remove@?$CVarArray@USSquadListEntry@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4033c0
+// ?Add@?$CVarArray@USSquadListEntry@@@@QAEIIPBUSSquadListEntry@@@Z
 
 // Folded with 0x47ab80 in the exe.
 void COCNameSearch::Show()

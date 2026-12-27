@@ -14,20 +14,23 @@ inline int CDxStageStates::FindChanged(DWORD dwStage, DWORD dwType)
     return FindMeshState(rcChanged, dwType);
 }
 
-// FUNCTION: 0x55ec60 ??0CDxStageStates@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x55ec60
+// ??0CDxStageStates@@QAE@XZ
 CDxStageStates::CDxStageStates()
 {
     m_pDevice = NULL;
 }
 
-// FUNCTION: 0x55ec90 ?Init@CDxStageStates@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x55ec90
+// ?Init@CDxStageStates@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxStageStates::Init(IDirect3DDevice7* pDevice)
 {
     m_pDevice = pDevice;
     ReadDefaults();
 }
 
-// FUNCTION: 0x55eca0 ?Reset@CDxStageStates@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x55eca0
+// ?Reset@CDxStageStates@@QAEXK@Z
 void CDxStageStates::Reset(DWORD dwStage)
 {
     if (m_pDevice == NULL || dwStage >= m_cDefaults.m_uCount)
@@ -43,7 +46,8 @@ void CDxStageStates::Reset(DWORD dwStage)
     rcChanged.Remove(-1, -1);
 }
 
-// FUNCTION: 0x55ed30 ?SetAll@CDxStageStates@@QAEHKPAV?$CVarArray@USMeshState@@@@_N@Z
+// FUNCTION: AOA_2_8_0 0x55ed30
+// ?SetAll@CDxStageStates@@QAEHKPAV?$CVarArray@USMeshState@@@@_N@Z
 int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates, bool bReset)
 {
     int iPlace = 0;
@@ -91,7 +95,8 @@ int CDxStageStates::SetAll(DWORD dwStage, CVarArray<SMeshState>* pcStates, bool 
     return iChanges;
 }
 
-// FUNCTION: 0x55f020 ?Set@CDxStageStates@@QAEHKW4_D3DTEXTURESTAGESTATETYPE@@K@Z
+// FUNCTION: AOA_2_8_0 0x55f020
+// ?Set@CDxStageStates@@QAEHKW4_D3DTEXTURESTAGESTATETYPE@@K@Z
 BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dwValue)
 {
     if (m_pDevice == NULL || dwStage >= m_cDefaults.m_uCount)
@@ -117,7 +122,8 @@ BOOL CDxStageStates::Set(DWORD dwStage, D3DTEXTURESTAGESTATETYPE eType, DWORD dw
     return TRUE;
 }
 
-// FUNCTION: 0x55f180 ?MakeList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N111@Z
+// FUNCTION: AOA_2_8_0 0x55f180
+// ?MakeList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N111@Z
 void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, bool bLinear, bool bMip, bool bWrap)
 {
     if (bModulate)
@@ -167,7 +173,8 @@ void CDxStageStates::MakeList(CVarArray<SMeshState>* pcStates, bool bModulate, b
     }
 }
 
-// FUNCTION: 0x55f620 ?MakePlainList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N@Z
+// FUNCTION: AOA_2_8_0 0x55f620
+// ?MakePlainList@CDxStageStates@@SAXPAV?$CVarArray@USMeshState@@@@_N@Z
 void CDxStageStates::MakePlainList(CVarArray<SMeshState>* pcStates, bool bAlpha)
 {
     PUT_STATE(pcStates, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
@@ -183,7 +190,8 @@ void CDxStageStates::MakePlainList(CVarArray<SMeshState>* pcStates, bool bAlpha)
     }
 }
 
-// FUNCTION: 0x55f7a0 ?SetModulate@CDxStageStates@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x55f7a0
+// ?SetModulate@CDxStageStates@@QAEXK@Z
 void CDxStageStates::SetModulate(DWORD dwStage)
 {
     CMeshStates& rcChanged = m_cChanged[dwStage];
@@ -207,7 +215,8 @@ void CDxStageStates::SetModulate(DWORD dwStage)
         Set(dwStage, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
 }
 
-// FUNCTION: 0x55f900 ?ReadDefaults@CDxStageStates@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x55f900
+// ?ReadDefaults@CDxStageStates@@QAEXXZ
 void CDxStageStates::ReadDefaults()
 {
     m_cDefaults.SetSize(3);

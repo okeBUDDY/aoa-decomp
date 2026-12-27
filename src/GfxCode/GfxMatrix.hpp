@@ -431,6 +431,7 @@ struct SDistRange
 
 // The frame a model carries. It can spin about its axes, speeding up or
 // slowing down about the first, and orbit a point (0x84 bytes).
+// VTABLE: AOA_2_8_0 0x59edc0
 class CModelFrame : public CMatrix
 {
 public:

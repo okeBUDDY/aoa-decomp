@@ -13,7 +13,8 @@
 
 extern CTimer* g_pcTime;           // 0x5e350c
 
-// FUNCTION: 0x46b4e0 ??0CMentorText@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x46b4e0
+// ??0CMentorText@@QAE@XZ
 CMentorText::CMentorText()
 {
     m_pcGoals = new CPtrDataList<CMentorGoal>;
@@ -28,7 +29,8 @@ CMentorText::CMentorText()
     m_pcChatWin = NULL;
 }
 
-// FUNCTION: 0x46b550 ??1CMentorText@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x46b550
+// ??1CMentorText@@QAE@XZ
 CMentorText::~CMentorText()
 {
     if (m_pcGoals)
@@ -39,7 +41,8 @@ CMentorText::~CMentorText()
     }
 }
 
-// FUNCTION: 0x46b620 ?Setup@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46b620
+// ?Setup@CMentorText@@QAEXXZ
 void CMentorText::Setup()
 {
     m_pcTitle->AddListener(this);
@@ -58,7 +61,8 @@ void CMentorText::Setup()
         m_abDone[i] = false;
 }
 
-// FUNCTION: 0x46b730 ?Show@CMentorText@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x46b730
+// ?Show@CMentorText@@QAEX_N@Z
 void CMentorText::Show(bool bShow)
 {
     m_bShown = bShow;
@@ -81,7 +85,8 @@ void CMentorText::Show(bool bShow)
         m_pcChatWin->SetVisible(false);
 }
 
-// FUNCTION: 0x46b7e0 ?Read@CMentorText@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x46b7e0
+// ?Read@CMentorText@@QAE_NPAVCDataStream@@@Z
 bool CMentorText::Read(CDataStream* pcStream)
 {
     m_uLesson = 1;
@@ -116,7 +121,8 @@ bool CMentorText::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x46ba00 ?Write@CMentorText@@QAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x46ba00
+// ?Write@CMentorText@@QAEXPAVCDataStream@@@Z
 void CMentorText::Write(CDataStream* pcStream)
 {
     pcStream->Write((uint32)m_uLesson);
@@ -126,7 +132,8 @@ void CMentorText::Write(CDataStream* pcStream)
             pcStream->Write((uint32)m_aiOrder[i]);
 }
 
-// FUNCTION: 0x46bb80 ?OnSelect@CMentorText@@UAEXHPAUSWinDropItem@@@Z
+// FUNCTION: AOA_2_8_0 0x46bb80
+// ?OnSelect@CMentorText@@UAEXHPAUSWinDropItem@@@Z
 void CMentorText::OnSelect(int iId, SWinDropItem* pcItem)
 {
     m_dwTime = g_pcTime->GetNow();
@@ -136,7 +143,8 @@ void CMentorText::OnSelect(int iId, SWinDropItem* pcItem)
     ShowLesson();
 }
 
-// FUNCTION: 0x46bbe0 ?InitOrder@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bbe0
+// ?InitOrder@CMentorText@@QAEXXZ
 void CMentorText::InitOrder()
 {
     m_aiOrder[0] = 0;
@@ -170,7 +178,8 @@ void CMentorText::InitOrder()
     m_aiOrder[28] = LESSON_THANK_YOU;
 }
 
-// FUNCTION: 0x46bcd0 ?UpdateList@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bcd0
+// ?UpdateList@CMentorText@@QAEXXZ
 void CMentorText::UpdateList()
 {
     if (m_abDone[LESSON_INTRO] == true)
@@ -203,7 +212,8 @@ void CMentorText::UpdateList()
         m_pcTitle->SetItem(6, 25, "User Options", &SWinColor(200, 200, 200));
 }
 
-// FUNCTION: 0x46bef0 ?NextLesson@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bef0
+// ?NextLesson@CMentorText@@QAEXXZ
 void CMentorText::NextLesson()
 {
     if (m_uLesson >= LESSON_LAST)
@@ -214,7 +224,8 @@ void CMentorText::NextLesson()
     ShowLesson();
 }
 
-// FUNCTION: 0x46bf20 ?PrevLesson@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bf20
+// ?PrevLesson@CMentorText@@QAEXXZ
 void CMentorText::PrevLesson()
 {
     if (m_uLesson <= 1)
@@ -224,14 +235,16 @@ void CMentorText::PrevLesson()
     ShowLesson();
 }
 
-// FUNCTION: 0x46bf50 ?Stop@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bf50
+// ?Stop@CMentorText@@QAEXXZ
 void CMentorText::Stop()
 {
     m_uLesson = 0;
 }
 
 // Puts both ships back at the start and forgets the goals.
-// FUNCTION: 0x46bf60 ?ResetShips@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46bf60
+// ?ResetShips@CMentorText@@QAEXXZ
 void CMentorText::ResetShips()
 {
     g_pcWorld->GetSelf()->m_sState.SetPos(0.0f, 0.0f, 0.0f);
@@ -258,7 +271,8 @@ void CMentorText::ResetShips()
         m_pcChatWin->SetVisible(false);
 }
 
-// FUNCTION: 0x46c230 ?ShowLesson@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c230
+// ?ShowLesson@CMentorText@@QAEXXZ
 void CMentorText::ShowLesson()
 {
     m_pcTable->SetColumnColor(0, &SWinColor(0xb6, 0x93, 0x64));
@@ -361,7 +375,8 @@ void CMentorText::ShowLesson()
     }
 }
 
-// FUNCTION: 0x46c470 ?ShowIntro@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c470
+// ?ShowIntro@CMentorText@@QAEXXZ
 void CMentorText::ShowIntro()
 {
     ResetShips();
@@ -378,7 +393,8 @@ void CMentorText::ShowIntro()
     m_pcTable->AddLine("");
 }
 
-// FUNCTION: 0x46c550 ?ShowBriefComm@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c550
+// ?ShowBriefComm@CMentorText@@QAEXXZ
 void CMentorText::ShowBriefComm()
 {
     ResetShips();
@@ -395,7 +411,8 @@ void CMentorText::ShowBriefComm()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46c630 ?ShowRotating@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c630
+// ?ShowRotating@CMentorText@@QAEXXZ
 void CMentorText::ShowRotating()
 {
     ResetShips();
@@ -412,7 +429,8 @@ void CMentorText::ShowRotating()
     m_pcTable->AddLine("Click on Next to continue.");
 }
 
-// FUNCTION: 0x46c710 ?ShowThrusting@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c710
+// ?ShowThrusting@CMentorText@@QAEXXZ
 void CMentorText::ShowThrusting()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -428,7 +446,8 @@ void CMentorText::ShowThrusting()
     m_pcTable->AddLine("backwards using the S key_ Reverse thrust >>>");
 }
 
-// FUNCTION: 0x46c7e0 ?ShowThrusting2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c7e0
+// ?ShowThrusting2@CMentorText@@QAEXXZ
 void CMentorText::ShowThrusting2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -444,7 +463,8 @@ void CMentorText::ShowThrusting2()
     m_pcTable->AddLine("Click on Next to continue_");
 }
 
-// FUNCTION: 0x46c8b0 ?ShowMaxSpeed@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c8b0
+// ?ShowMaxSpeed@CMentorText@@QAEXXZ
 void CMentorText::ShowMaxSpeed()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -460,7 +480,8 @@ void CMentorText::ShowMaxSpeed()
     m_pcTable->AddLine("difference between the two_ By using the >>>");
 }
 
-// FUNCTION: 0x46c980 ?ShowMaxSpeed2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46c980
+// ?ShowMaxSpeed2@CMentorText@@QAEXXZ
 void CMentorText::ShowMaxSpeed2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -476,7 +497,8 @@ void CMentorText::ShowMaxSpeed2()
     m_pcTable->AddLine("Click on Next to continue.");
 }
 
-// FUNCTION: 0x46ca50 ?ShowFirstTest@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46ca50
+// ?ShowFirstTest@CMentorText@@QAEXXZ
 void CMentorText::ShowFirstTest()
 {
     ResetShips();
@@ -506,7 +528,8 @@ void CMentorText::ShowFirstTest()
     m_pcTable->AddLine("Come and get me!");
 }
 
-// FUNCTION: 0x46cd00 ?ShowIntercept@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46cd00
+// ?ShowIntercept@CMentorText@@QAEXXZ
 void CMentorText::ShowIntercept()
 {
     ResetShips();
@@ -523,7 +546,8 @@ void CMentorText::ShowIntercept()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46cde0 ?ShowInterceptTest@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46cde0
+// ?ShowInterceptTest@CMentorText@@QAEXXZ
 void CMentorText::ShowInterceptTest()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -552,7 +576,8 @@ void CMentorText::ShowInterceptTest()
     m_pcTable->AddLine("Come and get me!");
 }
 
-// FUNCTION: 0x46d090 ?ShowTargeting@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d090
+// ?ShowTargeting@CMentorText@@QAEXXZ
 void CMentorText::ShowTargeting()
 {
     ResetShips();
@@ -569,7 +594,8 @@ void CMentorText::ShowTargeting()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46d170 ?ShowRadar@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d170
+// ?ShowRadar@CMentorText@@QAEXXZ
 void CMentorText::ShowRadar()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -585,7 +611,8 @@ void CMentorText::ShowRadar()
     m_pcTable->AddLine("that my name is backlit shows I am your >>>");
 }
 
-// FUNCTION: 0x46d240 ?ShowRadar2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d240
+// ?ShowRadar2@CMentorText@@QAEXXZ
 void CMentorText::ShowRadar2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -601,7 +628,8 @@ void CMentorText::ShowRadar2()
     m_pcTable->AddLine("dots_ The other colored dots are other >>>");
 }
 
-// FUNCTION: 0x46d310 ?ShowDispositions@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d310
+// ?ShowDispositions@CMentorText@@QAEXXZ
 void CMentorText::ShowDispositions()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -617,7 +645,8 @@ void CMentorText::ShowDispositions()
     m_pcTable->AddLine("disposition_ Simply press <CTRL> and the >>>");
 }
 
-// FUNCTION: 0x46d3e0 ?ShowDispositions2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d3e0
+// ?ShowDispositions2@CMentorText@@QAEXXZ
 void CMentorText::ShowDispositions2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -633,7 +662,8 @@ void CMentorText::ShowDispositions2()
     m_pcTable->AddLine("");
 }
 
-// FUNCTION: 0x46d4b0 ?ShowGuns@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d4b0
+// ?ShowGuns@CMentorText@@QAEXXZ
 void CMentorText::ShowGuns()
 {
     ResetShips();
@@ -650,7 +680,8 @@ void CMentorText::ShowGuns()
     m_pcTable->AddLine("it will fire again_ >>>");
 }
 
-// FUNCTION: 0x46d590 ?ShowMissiles@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d590
+// ?ShowMissiles@CMentorText@@QAEXXZ
 void CMentorText::ShowMissiles()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -666,7 +697,8 @@ void CMentorText::ShowMissiles()
     m_pcTable->AddLine("the lock- the better chance your >>>");
 }
 
-// FUNCTION: 0x46d660 ?ShowMissiles2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d660
+// ?ShowMissiles2@CMentorText@@QAEXXZ
 void CMentorText::ShowMissiles2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -682,7 +714,8 @@ void CMentorText::ShowMissiles2()
     m_pcTable->AddLine("Click next to continue");
 }
 
-// FUNCTION: 0x46d730 ?ShowLeading@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d730
+// ?ShowLeading@CMentorText@@QAEXXZ
 void CMentorText::ShowLeading()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -704,7 +737,8 @@ void CMentorText::ShowLeading()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46d890 ?ShowDamage@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46d890
+// ?ShowDamage@CMentorText@@QAEXXZ
 void CMentorText::ShowDamage()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -720,7 +754,8 @@ void CMentorText::ShowDamage()
     m_pcTable->AddLine("Click Next to continue_");
 }
 
-// FUNCTION: 0x46d960 ?ShowSparring@CMentorText@@QAEXPBD0@Z
+// FUNCTION: AOA_2_8_0 0x46d960
+// ?ShowSparring@CMentorText@@QAEXPBD0@Z
 void CMentorText::ShowSparring(const char* pcName, const char* pcType)
 {
     m_dwTime = g_pcTime->GetNow();
@@ -746,7 +781,8 @@ void CMentorText::ShowSparring(const char* pcName, const char* pcType)
     }
 }
 
-// FUNCTION: 0x46dc30 ?ShowMoreComm@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46dc30
+// ?ShowMoreComm@CMentorText@@QAEXXZ
 void CMentorText::ShowMoreComm()
 {
     ResetShips();
@@ -763,7 +799,8 @@ void CMentorText::ShowMoreComm()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46dd10 ?ShowPrivateChat@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46dd10
+// ?ShowPrivateChat@CMentorText@@QAEXXZ
 void CMentorText::ShowPrivateChat()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -799,7 +836,8 @@ void CMentorText::ShowPrivateChat()
     m_pcTable->AddRow("<DELETE> for the last person you >>>", 0, NULL);
 }
 
-// FUNCTION: 0x46df30 ?ShowPrivateChat2@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46df30
+// ?ShowPrivateChat2@CMentorText@@QAEXXZ
 void CMentorText::ShowPrivateChat2()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -815,7 +853,8 @@ void CMentorText::ShowPrivateChat2()
     m_pcTable->AddLine("Click Next to continue");
 }
 
-// FUNCTION: 0x46e000 ?ShowChangingShips@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e000
+// ?ShowChangingShips@CMentorText@@QAEXXZ
 void CMentorText::ShowChangingShips()
 {
     ResetShips();
@@ -832,7 +871,8 @@ void CMentorText::ShowChangingShips()
     m_pcTable->AddLine("Click Next to Continue");
 }
 
-// FUNCTION: 0x46e0e0 ?ShowKeys@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e0e0
+// ?ShowKeys@CMentorText@@QAEXXZ
 void CMentorText::ShowKeys()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -848,7 +888,8 @@ void CMentorText::ShowKeys()
     m_pcTable->AddLine("Click on Next to Continue.");
 }
 
-// FUNCTION: 0x46e1b0 ?ShowMouseFlight@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e1b0
+// ?ShowMouseFlight@CMentorText@@QAEXXZ
 void CMentorText::ShowMouseFlight()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -864,7 +905,8 @@ void CMentorText::ShowMouseFlight()
     m_pcTable->AddLine("Click on Next to Continue.");
 }
 
-// FUNCTION: 0x46e280 ?ShowThankYou@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e280
+// ?ShowThankYou@CMentorText@@QAEXXZ
 void CMentorText::ShowThankYou()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -880,7 +922,8 @@ void CMentorText::ShowThankYou()
     m_pcTable->AddLine("Good luck and happy hunting!");
 }
 
-// FUNCTION: 0x46e350 ?OnGoalsReached@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e350
+// ?OnGoalsReached@CMentorText@@QAEXXZ
 void CMentorText::OnGoalsReached()
 {
     m_dwTime = g_pcTime->GetNow();
@@ -967,7 +1010,8 @@ void CMentorText::OnGoalsReached()
     }
 }
 
-// FUNCTION: 0x46e770 ?ShowHint@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e770
+// ?ShowHint@CMentorText@@QAEXXZ
 void CMentorText::ShowHint()
 {
     m_pcTable->SetColumnColor(0, &SWinColor(0xb6, 0x93, 0x64));
@@ -982,7 +1026,8 @@ void CMentorText::ShowHint()
     m_pcTable->AddLine("");
 }
 
-// FUNCTION: 0x46e850 ?Update@CMentorText@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x46e850
+// ?Update@CMentorText@@QAEXXZ
 void CMentorText::Update()
 {
     DWORD dwNow = g_pcTime->m_dwNow;
@@ -1010,7 +1055,13 @@ void CMentorText::Update()
 }
 
 // Compiled from the headers in this file.
-// FUNCTION: 0x46e8e0 ??_G?$CPtrDNode@VCMentorGoal@@@@UAEPAXI@Z
-// FUNCTION: 0x46ea10 ?FindNode@?$CPtrDataList@VCMentorGoal@@@@QAEPAV?$CPtrDNode@VCMentorGoal@@@@PAVCMentorGoal@@@Z
-// FUNCTION: 0x46ea30 ??0?$CPtrDNode@VCMentorGoal@@@@QAE@PAV?$CPtrDataList@VCMentorGoal@@@@PAVCMentorGoal@@PBK@Z
-// FUNCTION: 0x46eae0 ?SetPos@CMentorStopGoal@@QAEXVCVector@@@Z
+// SYNTHETIC: AOA_2_8_0 0x46e8e0
+// ??_G?$CPtrDNode@VCMentorGoal@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x5958fc
+// class CPtrDNode<CMentorGoal>
+// TEMPLATE: AOA_2_8_0 0x46ea10
+// ?FindNode@?$CPtrDataList@VCMentorGoal@@@@QAEPAV?$CPtrDNode@VCMentorGoal@@@@PAVCMentorGoal@@@Z
+// TEMPLATE: AOA_2_8_0 0x46ea30
+// ??0?$CPtrDNode@VCMentorGoal@@@@QAE@PAV?$CPtrDataList@VCMentorGoal@@@@PAVCMentorGoal@@PBK@Z
+// FUNCTION: AOA_2_8_0 0x46eae0
+// ?SetPos@CMentorStopGoal@@QAEXVCVector@@@Z

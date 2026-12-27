@@ -79,31 +79,47 @@
 
 #define WM_UPDATE               0x8000      // step the resource update dialog
 
-// FUNCTION: 0x445960
-// FUNCTION: 0x445980
+// SYNTHETIC: AOA_2_8_0 0x445960
+// $E
+// SYNTHETIC: AOA_2_8_0 0x445980
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2f80
 CAOALoginDlg g_cAOALoginDlg;
-char   g_acGetHost[MAXGETHOSTSTRUCT];      // 0x5e2f90
-bool   g_bUpdateTranslating;                  // 0x5e3390
-int    g_iUpdateState;                      // 0x5e3394
-HANDLE g_hHostLookup;                    // 0x5e3398
-char   g_szHost[MAX_PATH];              // 0x5e339c
+// GLOBAL: AOA_2_8_0 0x5e2f90
+char   g_acGetHost[MAXGETHOSTSTRUCT];
+// GLOBAL: AOA_2_8_0 0x5e3390
+bool   g_bUpdateTranslating;
+// GLOBAL: AOA_2_8_0 0x5e3394
+int    g_iUpdateState;
+// GLOBAL: AOA_2_8_0 0x5e3398
+HANDLE g_hHostLookup;
+// GLOBAL: AOA_2_8_0 0x5e339c
+char   g_szHost[MAX_PATH];
 
-// FUNCTION: 0x4459c0
-// FUNCTION: 0x4459e0
-// FUNCTION: 0x4459f0 ??1SDlgAccount@@QAE@XZ
-// FUNCTION: 0x445a80 ??0SDlgAccount@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4459c0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x4459e0
+// $E
+// FUNCTION: AOA_2_8_0 0x4459f0
+// ??1SDlgAccount@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x445a80
+// ??0SDlgAccount@@QAE@XZ
+// GLOBAL: AOA_2_8_0 0x5e34a0
 SDlgAccount g_sDlgAccount;
-bool   g_bLoginCheck0 = false;                  // 0x5e34d0
-bool   g_bLoginCheck1 = false;                  // 0x5e34d1
+// GLOBAL: AOA_2_8_0 0x5e34d0
+bool   g_bLoginCheck0 = false;
+// GLOBAL: AOA_2_8_0 0x5e34d1
+bool   g_bLoginCheck1 = false;
 
 // Steps the resource update dialog (placeholder name).
-// FUNCTION: 0x445ab0 ?RefreshUpdateWnd@@YAXXZ
+// FUNCTION: AOA_2_8_0 0x445ab0
+// ?RefreshUpdateWnd@@YAXXZ
 void RefreshUpdateWnd()
 {
     SendMessage(g_hResDlg, WM_UPDATE, 1, 0);
 }
 
-// FUNCTION: 0x445ad0
+// FUNCTION: AOA_2_8_0 0x445ad0
 void CAOALoginDlg::SetLoginWnd(HWND hWnd)
 {
     g_cLog.Printf("(LoginTrace) initializing login dialog..Enter");
@@ -167,7 +183,7 @@ void CAOALoginDlg::SetLoginWnd(HWND hWnd)
     g_cLog.Printf("(LoginTrace) initializing login dialog..Exit");
 }
 
-// FUNCTION: 0x445d50
+// FUNCTION: AOA_2_8_0 0x445d50
 void CAOALoginDlg::FillFields()
 {
     SetDlgItemText(m_hWnd, IDC_LOGIN_EMAIL, g_cLoginInfo.m_cLogin.Str());
@@ -182,7 +198,8 @@ void CAOALoginDlg::FillFields()
     CheckDlgButton(m_hWnd, IDC_SAVE_PASSWORD, g_cLoginInfo.m_sFlags.m_bSavePassword);
 }
 
-// FUNCTION: 0x445e00
+// FUNCTION: AOA_2_8_0 0x445e00
+// ?LoginToStation@CAOALoginDlg@@QAEJ_N@Z
 // Login button handler: connects to the station server and loops until the
 // server accepts the login or the user gives up. Returns 2 to end the dialog.
 LRESULT CAOALoginDlg::LoginToStation(bool bOffline)
@@ -459,7 +476,7 @@ Fail:
     return -1;
 }
 
-// FUNCTION: 0x446a20
+// FUNCTION: AOA_2_8_0 0x446a20
 LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CPrefs* pPrefs;
@@ -647,7 +664,8 @@ LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
 }
 
 // The names come from the dialog's own warning, "ResourceUpdateDlgProc".
-// FUNCTION: 0x447130 ?ResourceUpdateDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447130
+// ?ResourceUpdateDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     DWORD dwFileTotal = 0;
@@ -831,7 +849,8 @@ BOOL CALLBACK ResourceUpdateDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 }
 
 // Tells the player why the login failed; lParam is the CONNECT_* result.
-// FUNCTION: 0x447900 ?LoginErrDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447900
+// ?LoginErrDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
@@ -887,7 +906,8 @@ BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
     return FALSE;
 }
 
-// FUNCTION: 0x447b00 ?HandleDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447b00
+// ?HandleDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK HandleDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
@@ -912,7 +932,8 @@ BOOL CALLBACK HandleDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-// FUNCTION: 0x447b90 ?ReloginDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447b90
+// ?ReloginDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     char acText[256];
@@ -947,7 +968,8 @@ BOOL CALLBACK ReloginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-// FUNCTION: 0x447c90 ?AccountDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447c90
+// ?AccountDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     char acText[128];
@@ -985,7 +1007,8 @@ BOOL CALLBACK AccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-// FUNCTION: 0x447d90 ?NewAccountDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x447d90
+// ?NewAccountDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
@@ -1015,6 +1038,7 @@ BOOL CALLBACK NewAccountDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 
 // The ship and item pictures packed in images.aoa; '~' ends the list.
 // Pictures that the update takes out of the image file, up to "~" (0x5c5e68).
+// GLOBAL: AOA_2_8_0 0x5c5e68
 const char* g_apcThumbnails[] =
 {
     "eagle.bmp",
@@ -1061,7 +1085,8 @@ const char* g_apcThumbnails[] =
 
 // Unpack the thumbnail pictures from images.aoa into the images folder,
 // skipping the ones already there with the right checksum.
-// FUNCTION: 0x447e30 ?BreakOutThumbnails@@YAXXZ
+// FUNCTION: AOA_2_8_0 0x447e30
+// ?BreakOutThumbnails@@YAXXZ
 void BreakOutThumbnails()
 {
     CDataFile cFile;

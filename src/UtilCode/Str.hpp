@@ -177,7 +177,8 @@ public:
     }
 
     CStr& operator=(const char* pcStr) { Set(pcStr); return *this; }
-    void operator=(const CStr& rcStr)                                                 // 0x410300
+    void operator=(const CStr& rcStr) { Copy(rcStr); }
+    void Copy(const CStr& rcStr)                                                      // 0x410300
     {
         if (this == &rcStr)
             return;
@@ -203,10 +204,7 @@ public:
         }
     }
     bool operator==(const CStr& rcStr) const { return strcmp(Str(), rcStr.Str()) == 0; }
-    // Not seen in use. OCStoreDlg.cpp's schedules depend on how many functions
-    // come before them, and these bring the number back.
     bool operator!=(const char* pcStr) const;
-    char operator[](int i) const { return m_pcStr[i]; }
 
     char*        m_pcStr;    // +0x00
     unsigned int m_uLength;  // +0x04

@@ -13,7 +13,8 @@
 #include "GameWndMgr.hpp"
 #line 15 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_UsrLstWin.cpp"
 
-// FUNCTION: 0x41eb10 ??0CUserListWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x41eb10
+// ??0CUserListWin@@QAE@XZ
 CUserListWin::CUserListWin()
 {
     m_pcImgFrame = NULL;
@@ -77,13 +78,16 @@ CUserListWin::CUserListWin()
     m_cBtns[ceBtnShip].SetTag(psColumn->lColumn);
 }
 
-// FUNCTION: 0x41f140 ??_GCUserListWin@@UAEPAXI@Z
-// FUNCTION: 0x41f160 ??1CUserListWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x41f140
+// ??_GCUserListWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x41f160
+// ??1CUserListWin@@UAE@XZ
 CUserListWin::~CUserListWin()
 {
 }
 
-// FUNCTION: 0x41f2b0 ?Unknown33@CUserListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x41f2b0
+// ?Unknown33@CUserListWin@@UAEXK@Z
 void CUserListWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -102,7 +106,8 @@ inline void CopyColor(SGfxColor& rsTo, const SGfxColor& rsFrom)
     rsTo = rsFrom;
 }
 
-// FUNCTION: 0x41f370 ?AddPlayer@CUserListWin@@QAEXPAVCGameSelf@@@Z
+// FUNCTION: AOA_2_8_0 0x41f370
+// ?AddPlayer@CUserListWin@@QAEXPAVCGameSelf@@@Z
 void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
 {
 #line 154
@@ -151,7 +156,8 @@ void CUserListWin::AddPlayer(CGameSelf* pcPlayer)
     m_uRow++;
 }
 
-// FUNCTION: 0x41f670 ?ShowDetails@CUserListWin@@QAEXPAVCGameSelf@@@Z
+// FUNCTION: AOA_2_8_0 0x41f670
+// ?ShowDetails@CUserListWin@@QAEXPAVCGameSelf@@@Z
 void CUserListWin::ShowDetails(CGameSelf* pcSelf)
 {
     if (!pcSelf->m_pPlayer)
@@ -175,7 +181,8 @@ void CUserListWin::ShowDetails(CGameSelf* pcSelf)
     }
 }
 
-// FUNCTION: 0x41f860 ?UpdateMinSize@CUserListWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x41f860
+// ?UpdateMinSize@CUserListWin@@QAEXXZ
 void CUserListWin::UpdateMinSize()
 {
     if (!m_pcImgFrame)
@@ -195,7 +202,8 @@ void CUserListWin::UpdateMinSize()
     m_sMinSize.uHeight = m_pcImgFrame->m_dwSurfHeight;
 }
 
-// FUNCTION: 0x41f910 ?SetSize@CUserListWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x41f910
+// ?SetSize@CUserListWin@@UAE_NHH_N@Z
 bool CUserListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
@@ -223,7 +231,8 @@ bool CUserListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x41fa60 ?Unknown28@CUserListWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x41fa60
+// ?Unknown28@CUserListWin@@UAEXXZ
 void CUserListWin::Unknown28()
 {
     m_cTable.Unknown28();
@@ -231,7 +240,8 @@ void CUserListWin::Unknown28()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x41fa90 ?Unknown29@CUserListWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x41fa90
+// ?Unknown29@CUserListWin@@UAEXXZ
 void CUserListWin::Unknown29()
 {
     m_cTable.Unknown29();
@@ -239,7 +249,8 @@ void CUserListWin::Unknown29()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x41fac0 ?Unknown30@CUserListWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x41fac0
+// ?Unknown30@CUserListWin@@UAEXXZ
 void CUserListWin::Unknown30()
 {
     m_cTable.Unknown30();
@@ -247,7 +258,8 @@ void CUserListWin::Unknown30()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x41faf0 ?Unknown31@CUserListWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x41faf0
+// ?Unknown31@CUserListWin@@UAEXXZ
 void CUserListWin::Unknown31()
 {
     m_cTable.Unknown31();
@@ -255,7 +267,8 @@ void CUserListWin::Unknown31()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x41fb20 ?SetGfxEngine@CUserListWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x41fb20
+// ?SetGfxEngine@CUserListWin@@UAEXPAX@Z
 void CUserListWin::SetGfxEngine(void* pcGfxEngine)
 {
     const int iLeftWidth = 105;
@@ -308,7 +321,8 @@ void CUserListWin::SetGfxEngine(void* pcGfxEngine)
     AdjustWindowSize();
 }
 
-// FUNCTION: 0x41ff40 ?Unknown4@CUserListWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x41ff40
+// ?Unknown4@CUserListWin@@UAE_NXZ
 bool CUserListWin::Unknown4()
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -365,19 +379,22 @@ bool CUserListWin::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x420260 ?OnPress@CUserListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x420260
+// ?OnPress@CUserListWin@@UAEXK@Z
 void CUserListWin::OnPress(unsigned long dwTag)
 {
     ShowColumn(dwTag);
 }
 
-// FUNCTION: 0x4202c0 ?OnRelease@CUserListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4202c0
+// ?OnRelease@CUserListWin@@UAEXK@Z
 void CUserListWin::OnRelease(unsigned long dwTag)
 {
     HideColumn(dwTag);
 }
 
-// FUNCTION: 0x420320 ?OnClick@CUserListWin@@UAEXKHHPAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x420320
+// ?OnClick@CUserListWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
     if (dwTag == m_cTable.GetTag() && pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
@@ -418,6 +435,11 @@ void CUserListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndM
     }
 }
 
-// FUNCTION: 0x420520 ?Add@?$CPtrDataList@VCGameSelf@@@@QAEPAV?$CPtrDNode@VCGameSelf@@@@PAVCGameSelf@@ABK_N@Z
-// FUNCTION: 0x420700 ??_G?$CPtrDNode@VCGameSelf@@@@UAEPAXI@Z
-// FUNCTION: 0x420830 ?FindCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@II@Z
+// TEMPLATE: AOA_2_8_0 0x420520
+// ?Add@?$CPtrDataList@VCGameSelf@@@@QAEPAV?$CPtrDNode@VCGameSelf@@@@PAVCGameSelf@@ABK_N@Z
+// SYNTHETIC: AOA_2_8_0 0x420700
+// ??_G?$CPtrDNode@VCGameSelf@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x594550
+// class CPtrDNode<CGameSelf>
+// FUNCTION: AOA_2_8_0 0x420830
+// ?FindCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@II@Z

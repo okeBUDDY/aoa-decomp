@@ -8,7 +8,8 @@
 
 #define CELL_FONT       7
 
-// FUNCTION: 0x562320 ??0CDxWinTable@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x562320
+// ??0CDxWinTable@@QAE@XZ
 CDxWinTable::CDxWinTable() : CWinTable(NULL), m_cBlock(0)
 {
     m_cBlock.Setup(true, true, false, 1);
@@ -19,15 +20,18 @@ CDxWinTable::CDxWinTable() : CWinTable(NULL), m_cBlock(0)
     m_dwTexture = 0;
 }
 
-// FUNCTION: 0x562410 ??_GCDxWinTable@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x562410
+// ??_GCDxWinTable@@UAEPAXI@Z
 
-// FUNCTION: 0x562430 ?Setup@CDxWinTable@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x562430
+// ?Setup@CDxWinTable@@QAEXPAVCDx3DSurface@@@Z
 void CDxWinTable::Setup(CDx3DSurface* pc3D)
 {
     m_cText.Setup(g_pcGfx);
 }
 
-// FUNCTION: 0x562450 ?SetBack@CDxWinTable@@QAEXKPBUSRect@@PBUSWinPoint@@PBUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x562450
+// ?SetBack@CDxWinTable@@QAEXKPBUSRect@@PBUSWinPoint@@PBUSWinColor@@@Z
 void CDxWinTable::SetBack(unsigned long dwTexture, const SRect* psTex, const SWinPoint* psTexSize,
     const SWinColor* psColor)
 {
@@ -47,14 +51,16 @@ void CDxWinTable::SetBack(unsigned long dwTexture, const SRect* psTex, const SWi
         m_cBlock.SetColor(m_iBack, psColor);
 }
 
-// FUNCTION: 0x562500 ?OnWinSized@CDxWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x562500
+// ?OnWinSized@CDxWinTable@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxWinTable::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (m_iBack && m_iBackKind == BACK_RECT)
         m_cBlock.SetRect(m_iBack, psScreen);
 }
 
-// FUNCTION: 0x562530 ?OnWinScreenMoved@CDxWinTable@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x562530
+// ?OnWinScreenMoved@CDxWinTable@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxWinTable::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     CWinTable::OnWinScreenMoved(pcRef, psScreen);
@@ -62,7 +68,8 @@ void CDxWinTable::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iBack, psScreen);
 }
 
-// FUNCTION: 0x562570 ?OnDrawCell@CDxWinTable@@UAEXHPAUSWinTableDraw@@@Z
+// FUNCTION: AOA_2_8_0 0x562570
+// ?OnDrawCell@CDxWinTable@@UAEXHPAUSWinTableDraw@@@Z
 void CDxWinTable::OnDrawCell(int iId, SWinTableDraw* psDraw)
 {
     unsigned long dwCell = ((psDraw->m_iLine + 1) << 16) | (psDraw->m_iCol + 1);
@@ -106,7 +113,8 @@ void CDxWinTable::OnDrawCell(int iId, SWinTableDraw* psDraw)
     }
 }
 
-// FUNCTION: 0x5627c0 ?Draw@CDxWinTable@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x5627c0
+// ?Draw@CDxWinTable@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_bVisible)
@@ -129,10 +137,15 @@ void CDxWinTable::Draw(IDirect3DDevice7* piDevice)
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x562850 ?AddNode@?$CLinkIDList@VCDxFVFBlock@@I@@QAEPAV?$CLinkIDNode@VCDxFVFBlock@@I@@ABI@Z
-// FUNCTION: 0x5629f0 ??_G?$CLinkIDNode@VCDxFVFBlock@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x562850
+// ?AddNode@?$CLinkIDList@VCDxFVFBlock@@I@@QAEPAV?$CLinkIDNode@VCDxFVFBlock@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x5629f0
+// ??_G?$CLinkIDNode@VCDxFVFBlock@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f850
+// class CLinkIDNode<CDxFVFBlock, unsigned int>
 
-// FUNCTION: 0x565840 ?OnDrawn@CDxWinTable@@UAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x565840
+// ?OnDrawn@CDxWinTable@@UAEXHH@Z
 void CDxWinTable::OnDrawn(int iId, int iLines)
 {
 }

@@ -86,6 +86,7 @@ extern CBeamHdlr g_cBeams;                      // 0x5e3da4
 // Receives shot events (one at a time).
 // What the gunshot manager reports to (one listener; layout unrecovered).
 class CGfxItemBase;
+// VTABLE: AOA_2_8_0 0x59f544
 class CGunshotNotify
 {
 public:
@@ -93,6 +94,7 @@ public:
     virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, struct SGfxHit* psHit) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59d208
 class CGunshotMgr : public CGameView
 {
 public:

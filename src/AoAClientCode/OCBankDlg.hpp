@@ -8,7 +8,8 @@
 
 #define IDD_OC_BANK     0x8f
 
-// vtable 0x5959c8, sizeof 0x10
+// sizeof 0x10
+// VTABLE: AOA_2_8_0 0x5959c8
 class COCBankDlg : public IOCNotify
 {
 public:

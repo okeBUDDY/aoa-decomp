@@ -16,7 +16,8 @@ class CTargetingAI;
 
 // Something that shoots at the targets it is given (0x4e9e80-0x4e9f61, its
 // original file name is unknown).
-class CTargetSeeker                             // 0x59e808
+// VTABLE: AOA_2_8_0 0x59e808
+class CTargetSeeker
 {
 public:
     CTargetSeeker();                            // 0x4e9e80
@@ -46,6 +47,7 @@ struct STargetShip
     unsigned int m_uSeekers;                    // +0x10 how many shoot at it
 };
 
+// VTABLE: AOA_2_8_0 0x59e798
 class CTargetingAI : public CLifeLinker         // 0x174 bytes, 0x59e798
 {
 public:

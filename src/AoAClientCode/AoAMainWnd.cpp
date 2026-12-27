@@ -5,10 +5,13 @@
 #include "AoAGame.h"
 #include "Dx7Api.hpp"
 
-// FUNCTION: 0x40b120
-CFrameStats g_cFrameStats;              // 0x5e2e18
+// SYNTHETIC: AOA_2_8_0 0x40b120
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2e18
+CFrameStats g_cFrameStats;
 
-// FUNCTION: 0x40b150 ?Tick@CFrameStats@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x40b150
+// ?Tick@CFrameStats@@QAEXK@Z
 void CFrameStats::Tick(DWORD dwNow)
 {
     if (dwNow == m_dwTime)
@@ -26,12 +29,16 @@ void CFrameStats::Tick(DWORD dwNow)
     m_dwRateFrames = m_dwFrames;
 }
 
-// FUNCTION: 0x40b1b0 ?_GetBaseClass@CMainFrame@@KGPAUCRuntimeClass@@XZ
-// FUNCTION: 0x40b1c0 ?GetRuntimeClass@CMainFrame@@UBEPAUCRuntimeClass@@XZ
+// FUNCTION: AOA_2_8_0 0x40b1b0
+// ?_GetBaseClass@CMainFrame@@KGPAUCRuntimeClass@@XZ
+// FUNCTION: AOA_2_8_0 0x40b1c0
+// ?GetRuntimeClass@CMainFrame@@UBEPAUCRuntimeClass@@XZ
 IMPLEMENT_DYNAMIC(CMainFrame, CWnd)
 
-// FUNCTION: 0x40b1d0 ?_GetBaseMessageMap@CMainFrame@@KGPBUAFX_MSGMAP@@XZ
-// FUNCTION: 0x40b1e0 ?GetMessageMap@CMainFrame@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x40b1d0
+// ?_GetBaseMessageMap@CMainFrame@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x40b1e0
+// ?GetMessageMap@CMainFrame@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CMainFrame, CWnd)
     ON_WM_CREATE()
     ON_WM_SETFOCUS()
@@ -39,18 +46,20 @@ BEGIN_MESSAGE_MAP(CMainFrame, CWnd)
     ON_WM_MOVE()
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x40b1f0
+// FUNCTION: AOA_2_8_0 0x40b1f0
 CMainFrame::CMainFrame()
 {
 }
 
-// FUNCTION: 0x40b210 ??_GCMainFrame@@UAEPAXI@Z
-// FUNCTION: 0x40b230 ??1CMainFrame@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x40b210
+// ??_GCMainFrame@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x40b230
+// ??1CMainFrame@@UAE@XZ
 CMainFrame::~CMainFrame()
 {
 }
 
-// FUNCTION: 0x40b240
+// FUNCTION: AOA_2_8_0 0x40b240
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {
     if (CWnd::OnCreate(lpCreateStruct) == -1)
@@ -67,7 +76,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
     return 0;
 }
 
-// FUNCTION: 0x40b2c0
+// FUNCTION: AOA_2_8_0 0x40b2c0
 BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
     if (!CWnd::PreCreateWindow(cs))
@@ -75,7 +84,8 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
     return TRUE;
 }
 
-// FUNCTION: 0x40b2e0
+// FUNCTION: AOA_2_8_0 0x40b2e0
+// ?DefWindowProcA@CMainFrame@@MAEJIIJ@Z
 LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT lResult = AoAWndProc(m_hWnd, message, wParam, lParam);
@@ -84,7 +94,7 @@ LRESULT CMainFrame::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
     return lResult;
 }
 
-// FUNCTION: 0x40b320
+// FUNCTION: AOA_2_8_0 0x40b320
 void CMainFrame::OnSize(UINT nType, int cx, int cy)
 {
     CWnd::OnSize(nType, cx, cy);
@@ -92,7 +102,7 @@ void CMainFrame::OnSize(UINT nType, int cx, int cy)
     GetClientRect(&rc);
 }
 
-// FUNCTION: 0x40b350
+// FUNCTION: AOA_2_8_0 0x40b350
 void CMainFrame::OnMove(int x, int y)
 {
     CWnd::OnMove(x, y);
@@ -103,7 +113,7 @@ void CMainFrame::OnMove(int x, int y)
         g_pcGfx->m_c3DSurface.SetPosition(rc.left, rc.top);
 }
 
-// FUNCTION: 0x40b3b0
+// FUNCTION: AOA_2_8_0 0x40b3b0
 void CMainFrame::OnSetFocus(CWnd* pOldWnd)
 {
     CWnd::OnSetFocus(pOldWnd);

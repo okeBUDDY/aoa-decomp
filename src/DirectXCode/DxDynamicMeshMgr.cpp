@@ -9,11 +9,15 @@
 #include "DxDynamicMeshMgr.hpp"
 #include "DxObj.hpp"
 
-// FUNCTION: 0x524630
-// FUNCTION: 0x524650
+// SYNTHETIC: AOA_2_8_0 0x524630
+// $E
+// SYNTHETIC: AOA_2_8_0 0x524650
+// $E
+// GLOBAL: AOA_2_8_0 0x6077d0
 CUpdateCounter<CUpdateUser> CDxDynamicMesh::s_cCounter(10);
 
-// FUNCTION: 0x524670 ??0CDxDynamicMesh@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x524670
+// ??0CDxDynamicMesh@@QAE@XZ
 CDxDynamicMesh::CDxDynamicMesh()
     : m_cUser(new CUpdateUser(&s_cCounter)), m_cMatrix(true)
 {
@@ -38,15 +42,18 @@ CDxDynamicMesh::CDxDynamicMesh()
     m_fRadius = 0;
 }
 
-// FUNCTION: 0x524870 ??_GCDxDynamicMesh@@UAEPAXI@Z
-// FUNCTION: 0x524890 ??1CDxDynamicMesh@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x524870
+// ??_GCDxDynamicMesh@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x524890
+// ??1CDxDynamicMesh@@UAE@XZ
 CDxDynamicMesh::~CDxDynamicMesh()
 {
     if (g_pcGfx != NULL && m_uBlock != 0)
         g_pcGfx->m_cQuadBlocks.Remove(m_uBlock, this);
 }
 
-// FUNCTION: 0x5249f0 ?AddLOD@CDxDynamicMesh@@QAEIPAVCGfxList@@PAVCMatrix@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5249f0
+// ?AddLOD@CDxDynamicMesh@@QAEIPAVCGfxList@@PAVCMatrix@@_N@Z
 unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix, bool bShown)
 {
     WORD wVertices = (WORD)pcMesh->GetVertexCount();
@@ -87,14 +94,16 @@ unsigned int CDxDynamicMesh::AddLOD(CGfxList* pcMesh, CMatrix* pcMatrix, bool bS
     return uLOD;
 }
 
-// FUNCTION: 0x524bc0 ?SetScale@CDxDynamicMesh@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x524bc0
+// ?SetScale@CDxDynamicMesh@@QAEXMMM@Z
 void CDxDynamicMesh::SetScale(float fX, float fY, float fZ)
 {
     m_vScale.Set(fX, fY, fZ);
     m_bMoved = true;
 }
 
-// FUNCTION: 0x524bf0 ?SetSize@CDxDynamicMesh@@QAEXPBVCGfxBox@@_N@Z
+// FUNCTION: AOA_2_8_0 0x524bf0
+// ?SetSize@CDxDynamicMesh@@QAEXPBVCGfxBox@@_N@Z
 void CDxDynamicMesh::SetSize(const CGfxBox* pcBox, bool bHalfDepth)
 {
     float fZ = (pcBox->m_vMax.z - pcBox->m_vMin.z + 1.0f) / (m_cBox.m_vMax.z - m_cBox.m_vMin.z + 1.0f);
@@ -105,7 +114,8 @@ void CDxDynamicMesh::SetSize(const CGfxBox* pcBox, bool bHalfDepth)
     m_bMoved = true;
 }
 
-// FUNCTION: 0x524c70 ?SetColor@CDxDynamicMesh@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x524c70
+// ?SetColor@CDxDynamicMesh@@QAEXK@Z
 void CDxDynamicMesh::SetColor(DWORD dwColor)
 {
     if (m_cLODList.GetCount() == 0)
@@ -123,7 +133,8 @@ void CDxDynamicMesh::SetColor(DWORD dwColor)
     }
 }
 
-// FUNCTION: 0x524d00 ?SetFading@CDxDynamicMesh@@QAEXKPBVCVector@@M@Z
+// FUNCTION: AOA_2_8_0 0x524d00
+// ?SetFading@CDxDynamicMesh@@QAEXKPBVCVector@@M@Z
 void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos, float fRange)
 {
     if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0)
@@ -152,7 +163,8 @@ void CDxDynamicMesh::SetFading(DWORD dwColor, const CVector* pvPos, float fRange
     }
 }
 
-// FUNCTION: 0x524e60 ?SetFrame@CDxDynamicMesh@@QAEXPAVCMatrix@@_N@Z
+// FUNCTION: AOA_2_8_0 0x524e60
+// ?SetFrame@CDxDynamicMesh@@QAEXPAVCMatrix@@_N@Z
 void CDxDynamicMesh::SetFrame(CMatrix* pcMatrix, bool bNow)
 {
     if (memcmp(&m_cMatrix, pcMatrix, sizeof(CMatrix)) != 0)
@@ -187,7 +199,8 @@ static inline void MovePoints(CVector* pvPoints, unsigned int uCount, const D3DV
     }
 }
 
-// FUNCTION: 0x524ee0 ?UpdateVertices@CDxDynamicMesh@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x524ee0
+// ?UpdateVertices@CDxDynamicMesh@@AAEXXZ
 void CDxDynamicMesh::UpdateVertices()
 {
     if (m_cLODList.GetCount() == 0 || m_cVertices.GetCount() == 0 || !m_bOn)
@@ -257,7 +270,8 @@ void CDxDynamicMesh::UpdateVertices()
     m_bMoved = false;
 }
 
-// FUNCTION: 0x5251f0 ?Rebuild@CDxDynamicMesh@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x5251f0
+// ?Rebuild@CDxDynamicMesh@@AAEXXZ
 void CDxDynamicMesh::Rebuild()
 {
     m_cVertices.Empty();
@@ -286,7 +300,8 @@ void CDxDynamicMesh::Rebuild()
     m_bRebuild = false;
 }
 
-// FUNCTION: 0x525470 ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x525470
+// ?Update@CDxDynamicMesh@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
 void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
 {
     if (!s_cCounter.IsTurn(m_cUser.get(), psView->m_dwTime))
@@ -390,7 +405,8 @@ void CDxDynamicMesh::Update(CDx7Api::SView* psView, CFrame* pcFrame)
     }
 }
 
-// FUNCTION: 0x525a90 ?Fill@CDxDynamicMesh@@UAE_NPAVCGfxList@@GGGPAG1@Z
+// FUNCTION: AOA_2_8_0 0x525a90
+// ?Fill@CDxDynamicMesh@@UAE_NPAVCGfxList@@GGGPAG1@Z
 bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex, WORD wBase,
                           WORD* pwVertices, WORD* pwIndices)
 {
@@ -417,7 +433,8 @@ bool CDxDynamicMesh::Fill(CGfxList* pcFVF, WORD wFirstVertex, WORD wFirstIndex, 
     return false;
 }
 
-// FUNCTION: 0x525bf0 ??0CDxDynamicMeshMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x525bf0
+// ??0CDxDynamicMeshMgr@@QAE@XZ
 CDxDynamicMeshMgr::CDxDynamicMeshMgr()
 {
     m_cMeshes.SkipFirst();
@@ -426,7 +443,8 @@ CDxDynamicMeshMgr::CDxDynamicMeshMgr()
     SetGroup(0);
 }
 
-// FUNCTION: 0x525cb0 ??1CDxDynamicMeshMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x525cb0
+// ??1CDxDynamicMeshMgr@@QAE@XZ
 CDxDynamicMeshMgr::~CDxDynamicMeshMgr()
 {
     if (m_uGroup != 0 && g_pcGfx != NULL)
@@ -452,7 +470,8 @@ static inline DWORD LoadTexture(CGfxMat* pcMat, CGfxDummy* pcDummy)
     return dwTexture;
 }
 
-// FUNCTION: 0x525d70 ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxMesh@@PAVCGfxDummy@@@Z
+// FUNCTION: AOA_2_8_0 0x525d70
+// ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxMesh@@PAVCGfxDummy@@@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh, CGfxDummy* pcDummy)
 {
 #line 633
@@ -493,7 +512,8 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxMesh* pcGfxMesh, CGfxDummy* pcDummy)
     return pcMesh;
 }
 
-// FUNCTION: 0x525f80 ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxObj@@PAVCGfxDummy@@@Z
+// FUNCTION: AOA_2_8_0 0x525f80
+// ?Add@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxObj@@PAVCGfxDummy@@@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy)
 {
 #line 688
@@ -546,7 +566,8 @@ CDxDynamicMesh* CDxDynamicMeshMgr::Add(CGfxObj* pcGfxObj, CGfxDummy* pcDummy)
     return pcNew;
 }
 
-// FUNCTION: 0x526410 ?AddMesh@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxList@@PAVCMatrix@@PBDKPBV?$CVarArray@USMeshState@@@@I3@Z
+// FUNCTION: AOA_2_8_0 0x526410
+// ?AddMesh@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@PAVCGfxList@@PAVCMatrix@@PBDKPBV?$CVarArray@USMeshState@@@@I3@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, const char* pcName, DWORD dwTexture,
                                            const CMeshStates* pcStageStates, unsigned int uStages, const CMeshStates* pcStates)
 {
@@ -579,9 +600,11 @@ CDxDynamicMesh* CDxDynamicMeshMgr::AddMesh(CGfxList* pcMesh, CMatrix* pcMatrix, 
     return pcNew;
 }
 
-// FUNCTION: 0x5266f0 ??1SDxFVFLook@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5266f0
+// ??1SDxFVFLook@@QAE@XZ
 
-// FUNCTION: 0x526730 ?Get@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@I@Z
+// FUNCTION: AOA_2_8_0 0x526730
+// ?Get@CDxDynamicMeshMgr@@QAEPAVCDxDynamicMesh@@I@Z
 CDxDynamicMesh* CDxDynamicMeshMgr::Get(unsigned int uId)
 {
     return m_cMeshes.IsUsed(uId) ? m_cMeshes.m_cPtrList[uId] : NULL;
@@ -600,7 +623,8 @@ static inline void DeleteAt(CIndexList<T>& rcList, const unsigned int& uSlot)
     }
 }
 
-// FUNCTION: 0x526760 ?Remove@CDxDynamicMeshMgr@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x526760
+// ?Remove@CDxDynamicMeshMgr@@QAEXI@Z
 void CDxDynamicMeshMgr::Remove(unsigned int uId)
 {
     if (m_cMeshes.IsUsed(uId))
@@ -613,7 +637,8 @@ void CDxDynamicMeshMgr::Remove(unsigned int uId)
     }
 }
 
-// FUNCTION: 0x5268a0 ?Update@CDxDynamicMeshMgr@@QAEXPAUSView@CDx7Api@@PAVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x5268a0
+// ?Update@CDxDynamicMeshMgr@@QAEXPAUSView@CDx7Api@@PAVCMatrix@@@Z
 void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix)
 {
     m_dwTime = psView->m_dwTime;
@@ -624,10 +649,17 @@ void CDxDynamicMeshMgr::Update(CDx7Api::SView* psView, CMatrix* pcMatrix)
     m_bChanged = false;
 }
 
-// FUNCTION: 0x526940 ??1?$auto_ptr@VCUpdateUser@@@std@@QAE@XZ
-// FUNCTION: 0x526a90 ??1?$CVarArray@USLOD@CDxDynamicMesh@@@@QAE@XZ
-// FUNCTION: 0x526ad0 ?Remove@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEXJJ@Z
-// FUNCTION: 0x526c40 ?Add@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEIIPBUSLOD@CDxDynamicMesh@@@Z
-// FUNCTION: 0x526e90 ??1?$CIndexList@VCDxDynamicMesh@@@@QAE@XZ
-// FUNCTION: 0x526f20 ??0SLOD@CDxDynamicMesh@@QAE@XZ
-// FUNCTION: 0x526f30 ??1SLOD@CDxDynamicMesh@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x526940
+// ??1?$auto_ptr@VCUpdateUser@@@std@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x526a90
+// ??1?$CVarArray@USLOD@CDxDynamicMesh@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x526ad0
+// ?Remove@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x526c40
+// ?Add@?$CVarArray@USLOD@CDxDynamicMesh@@@@QAEIIPBUSLOD@CDxDynamicMesh@@@Z
+// TEMPLATE: AOA_2_8_0 0x526e90
+// ??1?$CIndexList@VCDxDynamicMesh@@@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x526f20
+// ??0SLOD@CDxDynamicMesh@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x526f30
+// ??1SLOD@CDxDynamicMesh@@QAE@XZ

@@ -13,6 +13,7 @@
 #include "DxFVF.hpp"
 
 // The hits on one item, in its axes.
+// VTABLE: AOA_2_8_0 0x59f51c
 class CItemHits : public CLifeLinker                    // 0x9c bytes
 {
 public:
@@ -46,6 +47,8 @@ public:
     unsigned long      m_dwItemType;    // +0x98 the value of the link to the item
 };
 
+// VTABLE: AOA_2_8_0 0x59f52c CGunshotNotify
+// VTABLE: AOA_2_8_0 0x59f530 CDxTex
 class CDxShotHit : public CDxTex, public CGunshotNotify // 0x88 bytes
 {
 public:

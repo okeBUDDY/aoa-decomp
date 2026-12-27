@@ -7,7 +7,8 @@
 
 #include "GfxWinBase.hpp"
 
-// One line of text (vtable 0x59e9f8, 0x24 bytes).
+// One line of text (0x24 bytes).
+// VTABLE: AOA_2_8_0 0x59e9f8
 class CGfxTextRow
 {
 public:
@@ -34,12 +35,14 @@ public:
 };
 
 // Told when a row is finished (Return in an editable window).
+// VTABLE: AOA_2_8_0 0x594714
 class IGfxTxtNotify
 {
 public:
     virtual void OnLine(unsigned long dwTag, CStr* pcText) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59ea04
 class CGfxTxtWin : public CGfxWinBase
 {
 public:

@@ -17,6 +17,8 @@ class CDxImageMgr;
 class CDx3DSurface;
 
 // The bar with the ship's speed at the top of the screen.
+// VTABLE: AOA_2_8_0 0x595d00 IWinNotify
+// VTABLE: AOA_2_8_0 0x595d44 CGfxWin
 class CSpeedDisplay : public CGfxWin, public IWinNotify  // 0x1ac bytes
 {
 public:

@@ -72,7 +72,7 @@ enum
     EVENT_COUNT = 26
 };
 
-class ICommListener;
+class CRemoteXmitHdlr;
 class IChatListener;
 class CGameSelf;
 class CGameShip;
@@ -130,8 +130,21 @@ public:
         m_iNextId = 1;
         m_iCount = 0;
     }
-    ~CSquadQueryList() { Clear(); }
-    void Clear();                       // 0x48d330
+    ~CSquadQueryList();                 // 0x48d330
+    void Clear()
+    {
+        while (m_pHead != NULL)
+        {
+            SSquadQueryNode* pNext = m_pHead->m_pNext;
+            SSquadQueryNode* pNode = m_pHead;
+            delete pNode;
+            m_pHead = pNext;
+        }
+        m_iNextId = 1;
+        m_pTail = NULL;
+        m_pCur = NULL;
+        m_iCount = 0;
+    }
     int Add(SSquadQuery* psQuery);      // 0x48d370 returns the new entry's id
 
     SSquadQuery* GetFirst()
@@ -159,6 +172,7 @@ public:
 // player who gets them.
 #define UPDATE_RANGES 7
 
+// VTABLE: AOA_2_8_0 0x59d180
 class CAoAComm : public CComm
 {
 public:
@@ -183,8 +197,8 @@ public:
     virtual void Unknown14();                                   // 0x4889b0
     virtual void BouncePing();                                  // 0x489750
     virtual bool IsBanned(DWORD dwAddr) { return false; }       // 0x435290
-    void AddListener(ICommListener* pListener);                 // 0x48d100
-    void RemoveListener(ICommListener* pListener);              // 0x48d240
+    void AddListener(CRemoteXmitHdlr* pListener);                 // 0x48d100
+    void RemoveListener(CRemoteXmitHdlr* pListener);              // 0x48d240
     void AddChatListener(IChatListener* pListener);             // 0x487470
     void RemoveChatListener(IChatListener* pListener);          // 0x4875b0
 
@@ -394,7 +408,7 @@ public:
     long             m_lTimeBetweenObjLoads;    // +0xf24 (TIMEBETWEENOBJLOADS)
     bool             m_bHostSet;            // +0xf28 by SetServerHost
     BYTE             m_abUnkf29[3];
-    CVarArray<ICommListener*> m_cListeners; // +0xf2c (AddListener)
+    CVarArray<CRemoteXmitHdlr*> m_cListeners; // +0xf2c (AddListener)
     class CRemoteXmitHdlr* m_pcRemoteXmitHdlr;  // +0xf40
     CMutex           m_cMutexF44;           // +0xf44 while sending
     CMutex           m_cMutexF48;           // +0xf48 for m_psRetries

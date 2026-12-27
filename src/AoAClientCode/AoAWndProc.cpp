@@ -18,31 +18,45 @@
 
 #define WM_AOA_SOCKET   0x800a      // async socket notification for the client comm
 
-HWND           g_hMain;           // 0x5e34d4
-HINSTANCE      g_hInstance;          // 0x5e34d8
+// GLOBAL: AOA_2_8_0 0x5e34d4
+HWND           g_hMain;
+// GLOBAL: AOA_2_8_0 0x5e34d8
+HINSTANCE      g_hInstance;
 DWORD          g_dwUnread;            // 0x5e34dc nothing in the exe refers to it (placeholder name)
-CFlightEngine* g_pcFlightEngine;     // 0x5e34e0
+// GLOBAL: AOA_2_8_0 0x5e34e0
+CFlightEngine* g_pcFlightEngine;
 DWORD          g_dwUnused11;          // 0x5e34e4 the same
 DWORD          g_dwUnused10;          // 0x5e34e8 the same
-CRandom*       g_pcRandom;            // 0x5e34ec
-CSound*        g_pcSound;             // 0x5e34f0
-CAoAGame*      g_pcWorld;              // 0x5e34f4
-BYTE*          g_pabShiftHeap;         // 0x5e34f8 a block of random size that shifts the heap (placeholder name)
-CGunshotMgr*   g_pcGunShotsMgr;         // 0x5e34fc
-CClientComm*   g_pcComm;        // 0x5e3500
-HWND           g_hResDlg;         // 0x5e3504 the resource update dialog while it is open
+// GLOBAL: AOA_2_8_0 0x5e34ec
+CRandom*       g_pcRandom;
+// GLOBAL: AOA_2_8_0 0x5e34f0
+CSound*        g_pcSound;
+// GLOBAL: AOA_2_8_0 0x5e34f4
+CAoAGame*      g_pcWorld;
+// GLOBAL: AOA_2_8_0 0x5e34f8
+BYTE*          g_pabShiftHeap;         // a block of random size that shifts the heap (placeholder name)
+// GLOBAL: AOA_2_8_0 0x5e34fc
+CGunshotMgr*   g_pcGunShotsMgr;
+// GLOBAL: AOA_2_8_0 0x5e3500
+CClientComm*   g_pcComm;
+// GLOBAL: AOA_2_8_0 0x5e3504
+HWND           g_hResDlg;         // the resource update dialog while it is open
 int            g_iUnused;             // 0x5e3508 the same
-CTimer*        g_pcTime;             // 0x5e350c
-bool           g_bAppActive = false;        // 0x5e3514
-bool           g_bQuit = false;             // 0x5e3515
-bool           g_bAutoLogin = false;        // 0x5e3516
+// GLOBAL: AOA_2_8_0 0x5e350c
+CTimer*        g_pcTime;
+// GLOBAL: AOA_2_8_0 0x5e3514
+bool           g_bAppActive = false;
+// GLOBAL: AOA_2_8_0 0x5e3515
+bool           g_bQuit = false;
+// GLOBAL: AOA_2_8_0 0x5e3516
+bool           g_bAutoLogin = false;
 
 void InitAppResources();            // 0x4483a0
 
 typedef char CheckScene[sizeof(CAoAScene) == 0x1c0 ? 1 : -1];
 typedef char CheckClientComm[sizeof(CClientComm) == 0x12c0 ? 1 : -1];
 
-// FUNCTION: 0x448030
+// FUNCTION: AOA_2_8_0 0x448030
 LRESULT CALLBACK AoAWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -156,7 +170,8 @@ typedef char CheckGunshotMgr[sizeof(CGunshotMgr) == 0x3c ? 1 : -1];
 typedef char CheckSound[sizeof(CSound) == 0x29c ? 1 : -1];
 typedef char CheckRandom[sizeof(CRandom) == 0x228 ? 1 : -1];
 
-// FUNCTION: 0x4483a0 ?InitAppResources@@YAXXZ
+// FUNCTION: AOA_2_8_0 0x4483a0
+// ?InitAppResources@@YAXXZ
 void InitAppResources()
 {
     g_cLog.Printf("(LoginTrace) InitAppResources()... Enter");
@@ -197,7 +212,8 @@ void InitAppResources()
 
 #define SAFE_DELETE(p)  if (p) { delete p; p = NULL; }
 
-// FUNCTION: 0x448770 ?FreeAppResources@@YAXXZ
+// FUNCTION: AOA_2_8_0 0x448770
+// ?FreeAppResources@@YAXXZ
 void FreeAppResources()
 {
     g_cLog.Printf("ENTER [FreeAppResources]");
@@ -234,7 +250,8 @@ void FreeAppResources()
 }
 
 // Random.hpp's generator constructor, not expanded in InitAppResources.
-// FUNCTION: 0x448960 ??0CRandomGen@@QAE@J@Z
+// FUNCTION: AOA_2_8_0 0x448960
+// ??0CRandomGen@@QAE@J@Z
 
 // Empty in the original, folded with 0x448020.
 void LogCallback(const char* pcLine)

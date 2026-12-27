@@ -10,7 +10,8 @@
 
 #define GFXLINEPATH_VERSION 0x10001     // placeholder name
 
-// FUNCTION: 0x510230 ??0CGfxLinePath@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x510230
+// ??0CGfxLinePath@@QAE@XZ
 CGfxLinePath::CGfxLinePath()
 {
     m_cPoints.SetSimpleCopy(true);
@@ -24,14 +25,16 @@ CGfxLinePath::CGfxLinePath()
     m_dwLastTrim = 0;
 }
 
-// FUNCTION: 0x510290 ?SetLimits@CGfxLinePath@@QAEXMK@Z
+// FUNCTION: AOA_2_8_0 0x510290
+// ?SetLimits@CGfxLinePath@@QAEXMK@Z
 void CGfxLinePath::SetLimits(float fBend, DWORD dwMaxSpan)
 {
     m_fMinCos = (float)cos(fBend);
     m_dwMaxSpan = dwMaxSpan;
 }
 
-// FUNCTION: 0x5102b0 ?Clear@CGfxLinePath@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5102b0
+// ?Clear@CGfxLinePath@@QAEXXZ
 void CGfxLinePath::Clear()
 {
     m_iCur = 0;
@@ -39,7 +42,8 @@ void CGfxLinePath::Clear()
     m_cPoints.Empty();
 }
 
-// FUNCTION: 0x5102d0 ?Write@CGfxLinePath@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x5102d0
+// ?Write@CGfxLinePath@@UAEXAAVCDataStream@@@Z
 void CGfxLinePath::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)GFXLINEPATH_VERSION);
@@ -56,7 +60,8 @@ void CGfxLinePath::Write(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x5104f0 ?Read@CGfxLinePath@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x5104f0
+// ?Read@CGfxLinePath@@UAEXAAVCDataStream@@@Z
 void CGfxLinePath::Read(CDataStream& rcStream)
 {
     uint32 uVersion;
@@ -83,7 +88,8 @@ void CGfxLinePath::Read(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x510740 ?GetCountSince@CGfxLinePath@@QAEHKPAH@Z
+// FUNCTION: AOA_2_8_0 0x510740
+// ?GetCountSince@CGfxLinePath@@QAEHKPAH@Z
 int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst)
 {
     int iCount = m_cPoints.GetCount();
@@ -110,7 +116,8 @@ int CGfxLinePath::GetCountSince(DWORD dwTime, int* piFirst)
     return iCount;
 }
 
-// FUNCTION: 0x5107c0 ?AddPoint@CGfxLinePath@@QAEPAUSLinePathPoint@@ABVCVector@@K@Z
+// FUNCTION: AOA_2_8_0 0x5107c0
+// ?AddPoint@CGfxLinePath@@QAEPAUSLinePathPoint@@ABVCVector@@K@Z
 // vDir.y is written through a reference in the last two places; the exe reads it back from memory there.
 SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
 {
@@ -214,4 +221,5 @@ SLinePathPoint* CGfxLinePath::AddPoint(const CVector& rvPos, DWORD dwTime)
     return psNew;
 }
 
-// FUNCTION: 0x510c20 ?Add@?$CVarArray@USLinePathPoint@@@@QAEIIPBUSLinePathPoint@@@Z
+// TEMPLATE: AOA_2_8_0 0x510c20
+// ?Add@?$CVarArray@USLinePathPoint@@@@QAEIIPBUSLinePathPoint@@@Z

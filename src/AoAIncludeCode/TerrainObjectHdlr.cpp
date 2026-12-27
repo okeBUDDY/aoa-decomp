@@ -90,7 +90,8 @@ struct SDockEntry                       // 0x64 bytes
     char  m_szName[0x40];           // +0x24
 };
 
-static SGateEntry s_asGates[] =         // 0x5cf940
+// GLOBAL: AOA_2_8_0 0x5cf940
+static SGateEntry s_asGates[] =
 {
     { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, "arena1a" },
     { 10271.0f, 213433.0f, 675483.0f, 1303.0f, 25532.0f, 5248.0f, "Home Rail 1" },
@@ -121,7 +122,8 @@ static SGateEntry s_asGates[] =         // 0x5cf940
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, "" },
 };
 
-static SDockEntry s_asDocks[] =         // 0x5d0288
+// GLOBAL: AOA_2_8_0 0x5d0288
+static SDockEntry s_asDocks[] =
 {
     { 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, "arena1a" },
     { -151970.0f, -27649.0f, 91429.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, "1-DOCK" },
@@ -153,7 +155,8 @@ static SDockEntry s_asDocks[] =         // 0x5d0288
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, "" },
 };
 
-static SDockEntry s_asCubes[] =         // 0x5d0d78
+// GLOBAL: AOA_2_8_0 0x5d0d78
+static SDockEntry s_asCubes[] =
 {
     { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, "outerchange" },
     { 1011906.0f, 487959.0f, 655120.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, "Hyr-1" },
@@ -168,7 +171,8 @@ static SDockEntry s_asCubes[] =         // 0x5d0d78
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, "" },
 };
 
-// FUNCTION: 0x4984b0 ??0CGameShipList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4984b0
+// ??0CGameShipList@@QAE@XZ
 CGameShipList::CGameShipList()
 {
     m_pFirst = NULL;
@@ -182,13 +186,15 @@ CGameShipList::CGameShipList()
     m_bUnk19 = false;
 }
 
-// FUNCTION: 0x498510 ??1CGameShipList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x498510
+// ??1CGameShipList@@QAE@XZ
 CGameShipList::~CGameShipList()
 {
     Clear();
 }
 
-// FUNCTION: 0x498520 ?Clear@CGameShipList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x498520
+// ?Clear@CGameShipList@@QAEXXZ
 void CGameShipList::Clear()
 {
     FreeGroups();
@@ -212,7 +218,8 @@ void CGameShipList::Clear()
 static inline bool IsPassable(const CGfxDummy* pcDummy) { return pcDummy->m_sFlags.m_bUnk0; }
 static inline CGfxItemBase::EType GetItemType(const CGfxItemBase* pcItem) { return pcItem->m_eType; }
 
-// FUNCTION: 0x498630 ?SetTerrain@CGameShipList@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x498630
+// ?SetTerrain@CGameShipList@@QAEXPAVCGfxItemBase@@PBVCMatrix@@@Z
 void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
 {
     if (!pcGfx)
@@ -380,7 +387,8 @@ void CGameShipList::SetTerrain(CGfxItemBase* pcGfx, const CMatrix* pcMatrix)
     }
 }
 
-// FUNCTION: 0x499030 ?ReadTerrain@CGameShipList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x499030
+// ?ReadTerrain@CGameShipList@@QAEXPBD@Z
 void CGameShipList::ReadTerrain(const char* pcFile)
 {
     FILE* pFile = fopen(pcFile, "rb");
@@ -480,7 +488,8 @@ static inline void WriteObject(CGameShip* pcShip, FILE* pFile)
     fwrite(&sRecord, sizeof(sRecord), 1, pFile);
 }
 
-// FUNCTION: 0x499490 ?WriteTerrain@CGameShipList@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x499490
+// ?WriteTerrain@CGameShipList@@QAEXPBD@Z
 void CGameShipList::WriteTerrain(const char* pcFile)
 {
     FILE* pFile = fopen(pcFile, "wb");
@@ -541,7 +550,8 @@ void CGameShipList::WriteTerrain(const char* pcFile)
     g_cLog.Printf("Terrain written to [%s]", pcFile);
 }
 
-// FUNCTION: 0x499a50 ?AddObject@CGameShipList@@QAEPAVCGameShip@@PBD0PAUSTerrainExtraInfo@@_N@Z
+// FUNCTION: AOA_2_8_0 0x499a50
+// ?AddObject@CGameShipList@@QAEPAVCGameShip@@PBD0PAUSTerrainExtraInfo@@_N@Z
 CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, STerrainExtraInfo* psInfo, bool bSave)
 {
     CGameShip* pcShip;
@@ -715,7 +725,8 @@ CGameShip* CGameShipList::AddObject(const char* pcDatabase, const char* pcName, 
     return pcShip;
 }
 
-// FUNCTION: 0x49a100 ?AddObjectAt@CGameShipList@@QAEPAVCGameShip@@PBD0PAUSShipState@@H_N@Z
+// FUNCTION: AOA_2_8_0 0x49a100
+// ?AddObjectAt@CGameShipList@@QAEPAVCGameShip@@PBD0PAUSShipState@@H_N@Z
 CGameShip* CGameShipList::AddObjectAt(const char* pcDatabase, const char* pcName, SShipState* psState, int iType,
                                       bool bSave)
 {
@@ -735,7 +746,8 @@ CGameShip* CGameShipList::AddObjectAt(const char* pcDatabase, const char* pcName
     return AddObject(pcDatabase, pcName, &sInfo, bSave);
 }
 
-// FUNCTION: 0x49a1a0 ?Destroy@CGameShipList@@QAEXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x49a1a0
+// ?Destroy@CGameShipList@@QAEXPAUSShipState@@@Z
 void CGameShipList::Destroy(SShipState* psState)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -748,7 +760,8 @@ void CGameShipList::Destroy(SShipState* psState)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a1f0 ?Align@CGameShipList@@QAEXPAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x49a1f0
+// ?Align@CGameShipList@@QAEXPAUSShipState@@@Z
 void CGameShipList::Align(SShipState* psState)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -761,7 +774,8 @@ void CGameShipList::Align(SShipState* psState)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a250 ?Fn49a250@CGameShipList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49a250
+// ?Fn49a250@CGameShipList@@QAEXXZ
 void CGameShipList::Fn49a250()
 {
     CTeam* pcTeam = NULL;
@@ -846,7 +860,8 @@ void CGameShipList::Fn49a250()
     }
 }
 
-// FUNCTION: 0x49a4d0 ?SetTurnRate@CGameShipList@@QAEXPAUSShipState@@H@Z
+// FUNCTION: AOA_2_8_0 0x49a4d0
+// ?SetTurnRate@CGameShipList@@QAEXPAUSShipState@@H@Z
 void CGameShipList::SetTurnRate(SShipState* psState, int iRate)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -864,7 +879,8 @@ void CGameShipList::SetTurnRate(SShipState* psState, int iRate)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a550 ?SetName@CGameShipList@@QAEXPAUSShipState@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x49a550
+// ?SetName@CGameShipList@@QAEXPAUSShipState@@PBD@Z
 void CGameShipList::SetName(SShipState* psState, const char* pcName)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -877,7 +893,8 @@ void CGameShipList::SetName(SShipState* psState, const char* pcName)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a5b0 ?SetDamage@CGameShipList@@QAEXPAUSShipState@@K@Z
+// FUNCTION: AOA_2_8_0 0x49a5b0
+// ?SetDamage@CGameShipList@@QAEXPAUSShipState@@K@Z
 void CGameShipList::SetDamage(SShipState* psState, DWORD dwDamage)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -892,7 +909,8 @@ void CGameShipList::SetDamage(SShipState* psState, DWORD dwDamage)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a630 ?SetDeathType@CGameShipList@@QAEXPAUSShipState@@H@Z
+// FUNCTION: AOA_2_8_0 0x49a630
+// ?SetDeathType@CGameShipList@@QAEXPAUSShipState@@H@Z
 void CGameShipList::SetDeathType(SShipState* psState, int iType)
 {
     CGameShip* pcShip = FindTerrain(psState);
@@ -910,7 +928,8 @@ void CGameShipList::SetDeathType(SShipState* psState, int iType)
         g_cLog.Printf("No terrain selected");
 }
 
-// FUNCTION: 0x49a690 ?Fn49a690@CGameShipList@@QAEXPBE@Z
+// FUNCTION: AOA_2_8_0 0x49a690
+// ?Fn49a690@CGameShipList@@QAEXPBE@Z
 void CGameShipList::Fn49a690(const BYTE* pbMsg)
 {
     g_cLog.Printf("CTerrainObjectHandler::SetKineticsByPacket");
@@ -934,7 +953,8 @@ void CGameShipList::Fn49a690(const BYTE* pbMsg)
     }
 }
 
-// FUNCTION: 0x49a7c0 ?BuildGroups@CGameShipList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49a7c0
+// ?BuildGroups@CGameShipList@@QAEXXZ
 void CGameShipList::BuildGroups()
 {
     FreeGroups();
@@ -978,7 +998,8 @@ void CGameShipList::BuildGroups()
     }
 }
 
-// FUNCTION: 0x49a990 ?GetLast@CGameShipList@@QAEPAVCGameShip@@XZ
+// FUNCTION: AOA_2_8_0 0x49a990
+// ?GetLast@CGameShipList@@QAEPAVCGameShip@@XZ
 CGameShip* CGameShipList::GetLast()
 {
     CGameShip* pcLast = NULL;
@@ -987,7 +1008,8 @@ CGameShip* CGameShipList::GetLast()
     return pcLast;
 }
 
-// FUNCTION: 0x49a9b0 ?Add@CGameShipList@@QAEPAVCGameShip@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x49a9b0
+// ?Add@CGameShipList@@QAEPAVCGameShip@@PBD@Z
 CGameShip* CGameShipList::Add(const char* pcName)
 {
     CGameShip* pcShip = new CGameShip;
@@ -1015,7 +1037,8 @@ static inline bool IsInBox(CGameShip* pcShip, SShipState* psState)
                                                               pcShip->m_sState.m_vPos.z - psState->m_vPos.z);
 }
 
-// FUNCTION: 0x49aaa0 ?FindTerrain@CGameShipList@@QAEPAVCGameShip@@PAUSShipState@@@Z
+// FUNCTION: AOA_2_8_0 0x49aaa0
+// ?FindTerrain@CGameShipList@@QAEPAVCGameShip@@PAUSShipState@@@Z
 CGameShip* CGameShipList::FindTerrain(SShipState* psState)
 {
     for (CGameShip* pcShip = m_pFirst; pcShip; pcShip = pcShip->m_pNext)
@@ -1040,7 +1063,8 @@ CGameShip* CGameShipList::FindTerrain(SShipState* psState)
     return NULL;
 }
 
-// FUNCTION: 0x49ac30 ?AddArenaObjects@CGameShipList@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49ac30
+// ?AddArenaObjects@CGameShipList@@QAEXXZ
 void CGameShipList::AddArenaObjects()
 {
     STerrainExtraInfo sInfo;
@@ -1115,5 +1139,9 @@ void CGameShipList::AddArenaObjects()
 }
 
 // The nodes of SetTerrain's list of ships.
-// FUNCTION: 0x49af60 ??0?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@QAE@PAV?$CPtrDList@V?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@@@PAVCGameShip@@PBQAVCGfxDummy@@@Z
-// FUNCTION: 0x49b010 ??_G?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x49af60
+// ??0?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@QAE@PAV?$CPtrDList@V?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@@@PAVCGameShip@@PBQAVCGfxDummy@@@Z
+// SYNTHETIC: AOA_2_8_0 0x49b010
+// ??_G?$CPtrIDNode@VCGameShip@@PAVCGfxDummy@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59d39c
+// class CPtrIDNode<CGameShip, class CGfxDummy *>

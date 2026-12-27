@@ -18,27 +18,32 @@ enum
     TUNEDDATAVER = 0x00010002
 };
 
-// FUNCTION: 0x4dd720 ??0CTunedShipSystem@@QAE@XZ
-// FUNCTION: 0x4dd790 ??_GCTunedShipSystem@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4dd720
+// ??0CTunedShipSystem@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4dd790
+// ??_GCTunedShipSystem@@UAEPAXI@Z
 CTunedShipSystem::CTunedShipSystem()
 {
     m_iKind = 1;
     Reset();
 }
 
-// FUNCTION: 0x4dd7b0 ??1CTunedShipSystem@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4dd7b0
+// ??1CTunedShipSystem@@UAE@XZ
 CTunedShipSystem::~CTunedShipSystem()
 {
 }
 
-// FUNCTION: 0x4dd7d0 ?Reset@CTunedShipSystem@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4dd7d0
+// ?Reset@CTunedShipSystem@@UAEXXZ
 void CTunedShipSystem::Reset()
 {
     CShipSystem::Reset();
     SetKind(m_iKind);
 }
 
-// FUNCTION: 0x4dd7f0 ?SetKind@CTunedShipSystem@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4dd7f0
+// ?SetKind@CTunedShipSystem@@QAEXH@Z
 void CTunedShipSystem::SetKind(int iKind)
 {
     if (iKind != TUNED_KIND_SPECIAL)
@@ -72,7 +77,8 @@ void CTunedShipSystem::SetKind(int iKind)
     m_iKind = iKind;
 }
 
-// FUNCTION: 0x4de030 ?CopyFrom@CTunedShipSystem@@UAEXPAVCShipSystem@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4de030
+// ?CopyFrom@CTunedShipSystem@@UAEXPAVCShipSystem@@_N@Z
 void CTunedShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
 {
     CShipSystem::CopyFrom(pcSrc, bAll);
@@ -91,7 +97,8 @@ void CTunedShipSystem::CopyFrom(CShipSystem* pcSrc, bool bAll)
     m_dwF8 = pcTuned->m_dwF8;
 }
 
-// FUNCTION: 0x4dd8d0 ?Write@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4dd8d0
+// ?Write@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
 void CTunedShipSystem::Write(CDataStream* pcStream)
 {
     CShipSystem::Write(pcStream);
@@ -113,7 +120,8 @@ void CTunedShipSystem::Write(CDataStream* pcStream)
     pcStream->EndBlock(uMark);
 }
 
-// FUNCTION: 0x4ddc90 ?Read@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4ddc90
+// ?Read@CTunedShipSystem@@UAEXPAVCDataStream@@@Z
 void CTunedShipSystem::Read(CDataStream* pcStream)
 {
     CShipSystem::Read(pcStream);
@@ -156,4 +164,5 @@ void CTunedShipSystem::Read(CDataStream* pcStream)
 }
 
 // The deleting destructor as called through the second base class.
-// FUNCTION: 0x4de0e0 ??_ECTunedShipSystem@@WEA@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4de0e0
+// ??_ECTunedShipSystem@@WEA@AEPAXI@Z

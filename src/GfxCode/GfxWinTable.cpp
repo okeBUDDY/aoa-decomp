@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GfxWinTable.cpp"
 // Table window (original: D:\dv\aoa\src\GfxCode\GfxWinTable.cpp).
-#include <crtdbg.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -12,16 +12,31 @@
 
 typedef int int32;
 
-// FUNCTION: 0x4f72e0 ??1SGfxTableCol@@QAE@XZ
-// FUNCTION: 0x4f6a20 ?AddNode@?$CLinkIDList@USGfxTableCell@@I@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@XZ
-// FUNCTION: 0x4f6ba0 ?AddNode@?$CLinkIDList@USGfxTableRow@@I@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@ABI@Z
-// FUNCTION: 0x4f6d40 ??_G?$CLinkIDNode@USGfxTableCell@@I@@UAEPAXI@Z
-// FUNCTION: 0x4f6e70 ??_G?$CLinkIDNode@USGfxTableRow@@I@@UAEPAXI@Z
-// FUNCTION: 0x4f6fa0 ??1SGfxTableRow@@QAE@XZ
-// FUNCTION: 0x4f7050 ?AddNode@?$CLinkIDList@USGfxTableCol@@I@@QAEPAV?$CLinkIDNode@USGfxTableCol@@I@@XZ
-// FUNCTION: 0x4f71b0 ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4f72e0
+// ??1SGfxTableCol@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4f6a20
+// ?AddNode@?$CLinkIDList@USGfxTableCell@@I@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x4f6ba0
+// ?AddNode@?$CLinkIDList@USGfxTableRow@@I@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x4f6d40
+// ??_G?$CLinkIDNode@USGfxTableCell@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ec7c
+// class CLinkIDNode<SGfxTableCell, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x4f6e70
+// ??_G?$CLinkIDNode@USGfxTableRow@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ec84
+// class CLinkIDNode<SGfxTableRow, unsigned int>
+// FUNCTION: AOA_2_8_0 0x4f6fa0
+// ??1SGfxTableRow@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4f7050
+// ?AddNode@?$CLinkIDList@USGfxTableCol@@I@@QAEPAV?$CLinkIDNode@USGfxTableCol@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x4f71b0
+// ??_G?$CLinkIDNode@USGfxTableCol@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ec8c
+// class CLinkIDNode<SGfxTableCol, unsigned int>
 
-// FUNCTION: 0x4f2960 ??0SGfxTableCol@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4f2960
+// ??0SGfxTableCol@@QAE@XZ
 SGfxTableCol::SGfxTableCol()
 {
     lColumn = 0;
@@ -46,7 +61,8 @@ SGfxTableCol::SGfxTableCol()
     m_sHoverColor.Set(0xf5, 0x85, 0, 0);
 }
 
-// FUNCTION: 0x4f2a20 ??0CGfxWinTable@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4f2a20
+// ??0CGfxWinTable@@QAE@XZ
 CGfxWinTable::CGfxWinTable()
 {
     RemoveRows();
@@ -99,13 +115,16 @@ CGfxWinTable::CGfxWinTable()
     m_cDirtyCols.SetGrowBy(5);
 }
 
-// FUNCTION: 0x40dca0 ??1CGdiText@@QAE@XZ
-// FUNCTION: 0x4f2e50 ??1CGfxWinTable@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x40dca0
+// ??1CGdiText@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4f2e50
+// ??1CGfxWinTable@@UAE@XZ
 CGfxWinTable::~CGfxWinTable()
 {
 }
 
-// FUNCTION: 0x4f3060 ?RemoveRows@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f3060
+// ?RemoveRows@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::RemoveRows()
 {
     m_cRows.RemoveAll();
@@ -120,21 +139,24 @@ void CGfxWinTable::RemoveRows()
     m_pcLastRow = NULL;
 }
 
-// FUNCTION: 0x4f3160 ?Hide@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f3160
+// ?Hide@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Hide()
 {
     CGfxWinBase::Hide();
     m_cSlider.Hide();
 }
 
-// FUNCTION: 0x4f3180 ?Show@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f3180
+// ?Show@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Show()
 {
     CGfxWinBase::Show();
     m_cSlider.Show();
 }
 
-// FUNCTION: 0x4f31a0 ?Unknown28@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f31a0
+// ?Unknown28@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Unknown28()
 {
     if (m_pcTopRow && m_pcTopRow->m_pcPrev)
@@ -151,7 +173,8 @@ void CGfxWinTable::Unknown28()
     }
 }
 
-// FUNCTION: 0x4f3250 ?Unknown29@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f3250
+// ?Unknown29@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Unknown29()
 {
     if (m_pcTopRow)
@@ -175,7 +198,8 @@ void CGfxWinTable::Unknown29()
     }
 }
 
-// FUNCTION: 0x4f3320 ?Unknown30@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f3320
+// ?Unknown30@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Unknown30()
 {
     if (m_pcTopRow && m_cRows.m_pcFirstNode)
@@ -192,7 +216,8 @@ void CGfxWinTable::Unknown30()
     }
 }
 
-// FUNCTION: 0x4f33d0 ?Unknown31@CGfxWinTable@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f33d0
+// ?Unknown31@CGfxWinTable@@UAEXXZ
 void CGfxWinTable::Unknown31()
 {
     if (m_pcTopRow && m_cRows.m_pcLastNode)
@@ -228,7 +253,8 @@ void CGfxWinTable::Unknown31()
     }
 }
 
-// FUNCTION: 0x4f34e0 ?AddColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@ABVCStr@@H@Z
+// FUNCTION: AOA_2_8_0 0x4f34e0
+// ?AddColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@ABVCStr@@H@Z
 SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth)
 {
     int iColumn = m_cCols.m_uNodeCount;
@@ -249,7 +275,8 @@ SGfxTableCol* CGfxWinTable::AddColumn(const CStr& rcText, int iWidth)
     return psColumn;
 }
 
-// FUNCTION: 0x4f3640 ?GetRowNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@I_N@Z
+// FUNCTION: AOA_2_8_0 0x4f3640
+// ?GetRowNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableRow@@I@@I_N@Z
 CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate)
 {
     if (m_pcLastRow && m_pcLastRow->GetItem()->lRow == (int32)uRow)
@@ -297,7 +324,8 @@ CGfxTableRowNode* CGfxWinTable::GetRowNode(unsigned int uRow, bool bCreate)
 }
 
 #line 318
-// FUNCTION: 0x4f38c0 ?GetCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@PAUSGfxTableRow@@I_N@Z
+// FUNCTION: AOA_2_8_0 0x4f38c0
+// ?GetCellNode@CGfxWinTable@@QAEPAV?$CLinkIDNode@USGfxTableCell@@I@@PAUSGfxTableRow@@I_N@Z
 CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo, unsigned int uColumn, bool bCreate)
 {
     SGfxTableCol* psColumn = GetColumn((int32)uColumn);
@@ -348,7 +376,8 @@ CGfxTableCellNode* CGfxWinTable::GetCellNode(SGfxTableRow* psRowInfo, unsigned i
     return pcItemNode;
 }
 
-// FUNCTION: 0x4f3ba0 ?GetColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@H@Z
+// FUNCTION: AOA_2_8_0 0x4f3ba0
+// ?GetColumn@CGfxWinTable@@QAEPAUSGfxTableCol@@H@Z
 SGfxTableCol* CGfxWinTable::GetColumn(int iColumn)
 {
     m_bColsChanged = true;
@@ -359,7 +388,8 @@ SGfxTableCol* CGfxWinTable::GetColumn(int iColumn)
 }
 
 #line 385
-// FUNCTION: 0x4f3bd0 ?SetCell@CGfxWinTable@@QAEPAUSGfxTableCell@@HIPBDK@Z
+// FUNCTION: AOA_2_8_0 0x4f3bd0
+// ?SetCell@CGfxWinTable@@QAEPAUSGfxTableCell@@HIPBDK@Z
 SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char* pcText, unsigned long dwData)
 {
     CGfxTableRowNode* pcRowNode = GetRowNode(uRow, true);
@@ -383,7 +413,8 @@ SGfxTableCell* CGfxWinTable::SetCell(int iColumn, unsigned int uRow, const char*
 }
 
 #line 455
-// FUNCTION: 0x4f3e60 ?AddRow@CGfxWinTable@@QAEPAUSGfxTableCell@@HPBDK@Z
+// FUNCTION: AOA_2_8_0 0x4f3e60
+// ?AddRow@CGfxWinTable@@QAEPAUSGfxTableCell@@HPBDK@Z
 SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned long dwData)
 {
     int iRow = 0;
@@ -410,7 +441,8 @@ SGfxTableCell* CGfxWinTable::AddRow(int iColumn, const char* pcText, unsigned lo
     return psItem;
 }
 
-// FUNCTION: 0x4f4100 ?HideColumn@CGfxWinTable@@QAEXABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4f4100
+// ?HideColumn@CGfxWinTable@@QAEXABVCStr@@@Z
 void CGfxWinTable::HideColumn(const CStr& rcText)
 {
     SGfxTableCol* psColumn = GetColumn(rcText.Str());
@@ -422,7 +454,8 @@ void CGfxWinTable::HideColumn(const CStr& rcText)
     }
 }
 
-// FUNCTION: 0x4f41b0 ?HideColumn@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f41b0
+// ?HideColumn@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::HideColumn(int iColumn)
 {
     SGfxTableCol* psColumn = GetColumn(iColumn);
@@ -434,7 +467,8 @@ void CGfxWinTable::HideColumn(int iColumn)
     }
 }
 
-// FUNCTION: 0x4f4200 ?ShowColumn@CGfxWinTable@@QAEXABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4f4200
+// ?ShowColumn@CGfxWinTable@@QAEXABVCStr@@@Z
 void CGfxWinTable::ShowColumn(const CStr& rcText)
 {
     SGfxTableCol* psColumn = GetColumn(rcText.Str());
@@ -446,7 +480,8 @@ void CGfxWinTable::ShowColumn(const CStr& rcText)
     }
 }
 
-// FUNCTION: 0x4f42b0 ?ShowColumn@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f42b0
+// ?ShowColumn@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::ShowColumn(int iColumn)
 {
     SGfxTableCol* psColumn = GetColumn(iColumn);
@@ -458,7 +493,8 @@ void CGfxWinTable::ShowColumn(int iColumn)
     }
 }
 
-// FUNCTION: 0x4f4300 ?SetSize@CGfxWinTable@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4f4300
+// ?SetSize@CGfxWinTable@@UAE_NHH_N@Z
 bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
@@ -478,7 +514,8 @@ bool CGfxWinTable::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x4f4410 ?PlaceColumns@CGfxWinTable@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f4410
+// ?PlaceColumns@CGfxWinTable@@QAEXXZ
 void CGfxWinTable::PlaceColumns()
 {
     int iX = m_rcClient.left;
@@ -506,7 +543,8 @@ void CGfxWinTable::PlaceColumns()
     }
 }
 
-// FUNCTION: 0x4f44b0 ?PlaceRows@CGfxWinTable@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f44b0
+// ?PlaceRows@CGfxWinTable@@QAEXXZ
 void CGfxWinTable::PlaceRows()
 {
     int iLeft = m_rcClient.left;
@@ -523,7 +561,8 @@ void CGfxWinTable::PlaceRows()
     }
 }
 
-// FUNCTION: 0x4f4530 ?SetColumnWidth@CGfxWinTable@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x4f4530
+// ?SetColumnWidth@CGfxWinTable@@QAEXHH@Z
 void CGfxWinTable::SetColumnWidth(int iColumn, int iWidth)
 {
     SGfxTableCol* psColumn = GetColumn(iColumn);
@@ -534,7 +573,8 @@ void CGfxWinTable::SetColumnWidth(int iColumn, int iWidth)
     }
 }
 
-// FUNCTION: 0x4f4570 ?InvalidateColumn@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f4570
+// ?InvalidateColumn@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::InvalidateColumn(int iColumn)
 {
     if (!m_bDirty)
@@ -563,7 +603,8 @@ inline RECT ToRect(const SRect& rrc)
     return rc;
 }
 
-// FUNCTION: 0x4f46b0 ?ClearDirty@CGfxWinTable@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4f46b0
+// ?ClearDirty@CGfxWinTable@@UAE_NXZ
 bool CGfxWinTable::ClearDirty()
 {
     if (m_bDirty || m_cDirtyCols.GetCount())
@@ -813,7 +854,8 @@ inline int MeasureText(HDC hDC, const CStr& rcText, int iLeft, int iTop, int iRi
     rc.bottom = iBottom;
     return DrawText(hDC, rcText, rcText.GetLength(), &rc, uFormat);
 }
-// FUNCTION: 0x4f5450 ?MeasureHeader@CGfxWinTable@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x4f5450
+// ?MeasureHeader@CGfxWinTable@@QAEHXZ
 int CGfxWinTable::MeasureHeader()
 {
     HDC hDC = NULL;
@@ -867,7 +909,8 @@ int CGfxWinTable::MeasureHeader()
     return m_iHeaderText;
 }
 
-// FUNCTION: 0x4f57b0 ?MeasureRow@CGfxWinTable@@QAEHPAUSGfxTableRow@@@Z
+// FUNCTION: AOA_2_8_0 0x4f57b0
+// ?MeasureRow@CGfxWinTable@@QAEHPAUSGfxTableRow@@@Z
 int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
 {
     CGfxWinPart* pcSurface = m_pcSurface;
@@ -933,7 +976,8 @@ int CGfxWinTable::MeasureRow(SGfxTableRow* psRow)
     return iRowHeight;
 }
 
-// FUNCTION: 0x4f5b70 ?Unknown33@CGfxWinTable@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4f5b70
+// ?Unknown33@CGfxWinTable@@UAEXK@Z
 void CGfxWinTable::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -952,7 +996,8 @@ void CGfxWinTable::Unknown33(unsigned long dwArg)
     UpdateRange();
 }
 
-// FUNCTION: 0x4f5e00 ?SetRowData@CGfxWinTable@@QAEXHK@Z
+// FUNCTION: AOA_2_8_0 0x4f5e00
+// ?SetRowData@CGfxWinTable@@QAEXHK@Z
 void CGfxWinTable::SetRowData(int iRow, unsigned long dwData)
 {
     CGfxTableRowNode* pcNode = m_cRows.Find(iRow);
@@ -960,7 +1005,8 @@ void CGfxWinTable::SetRowData(int iRow, unsigned long dwData)
         pcNode->GetItem()->m_dwData = dwData;
 }
 
-// FUNCTION: 0x4f5e30 ?GetRowData@CGfxWinTable@@QAEKI@Z
+// FUNCTION: AOA_2_8_0 0x4f5e30
+// ?GetRowData@CGfxWinTable@@QAEKI@Z
 unsigned long CGfxWinTable::GetRowData(unsigned int uRow)
 {
     CGfxTableRowNode* pcNode = GetRowNode(uRow, false);
@@ -969,7 +1015,8 @@ unsigned long CGfxWinTable::GetRowData(unsigned int uRow)
     return 0;
 }
 
-// FUNCTION: 0x4f5e50 ?ScrollToRow@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f5e50
+// ?ScrollToRow@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::ScrollToRow(int iRow)
 {
     for (CGfxTableRowNode* pcNode = m_cRows.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -984,7 +1031,8 @@ void CGfxWinTable::ScrollToRow(int iRow)
 }
 
 #pragma auto_inline(off)
-// FUNCTION: 0x4f5eb0 ?ScrollTo@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f5eb0
+// ?ScrollTo@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::ScrollTo(int iPos)
 {
     int iY = m_iRowGap;
@@ -1005,7 +1053,8 @@ void CGfxWinTable::ScrollTo(int iPos)
 }
 
 #pragma auto_inline(on)
-// FUNCTION: 0x4f5f80 ?SelectRow@CGfxWinTable@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4f5f80
+// ?SelectRow@CGfxWinTable@@QAEXH@Z
 void CGfxWinTable::SelectRow(int iRow)
 {
     for (CGfxTableRowNode* pcNode = m_cRows.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -1017,7 +1066,8 @@ void CGfxWinTable::SelectRow(int iRow)
         }
 }
 
-// FUNCTION: 0x4f5ff0 ?EditCell@CGfxWinTable@@QAEXPAUSGfxTableCell@@@Z
+// FUNCTION: AOA_2_8_0 0x4f5ff0
+// ?EditCell@CGfxWinTable@@QAEXPAUSGfxTableCell@@@Z
 void CGfxWinTable::EditCell(SGfxTableCell* psCell)
 {
     if (psCell && psCell->m_bEditable)
@@ -1094,7 +1144,8 @@ inline bool CGfxWinTable::PickCell(SGfxTableRow* psRow, int iColX, int iX, SGfxT
 }
 
 #line 1423
-// FUNCTION: 0x4f61d0 ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4f61d0
+// ?Unknown6@CGfxWinTable@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
 {
     CGfxWinBase* pcWin = CGfxWinBase::Unknown6(pcMouse);
@@ -1164,7 +1215,8 @@ CGfxWinBase* CGfxWinTable::Unknown6(CGameWndMgr* pcMouse)
 }
 
 #line 1429
-// FUNCTION: 0x4f6540 ?SetNotify@CGfxWinTable@@QAEXPAVIGfxTableNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x4f6540
+// ?SetNotify@CGfxWinTable@@QAEXPAVIGfxTableNotify@@@Z
 void CGfxWinTable::SetNotify(IGfxTableNotify* pcNotify)
 {
     if (m_pcNotify != pcNotify)
@@ -1176,7 +1228,8 @@ void CGfxWinTable::SetNotify(IGfxTableNotify* pcNotify)
     }
 }
 
-// FUNCTION: 0x4f65c0 ?OnLine@CGfxWinTable@@UAEXKPAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x4f65c0
+// ?OnLine@CGfxWinTable@@UAEXKPAVCStr@@@Z
 void CGfxWinTable::OnLine(unsigned long dwTag, CStr* pcText)
 {
     if (dwTag == m_pcEdit->m_dwTag)
@@ -1192,7 +1245,8 @@ void CGfxWinTable::OnLine(unsigned long dwTag, CStr* pcText)
 }
 
 #line 1496
-// FUNCTION: 0x4f6640 ?SetKeyMgr@CGfxWinTable@@UAE_NPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4f6640
+// ?SetKeyMgr@CGfxWinTable@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWinTable::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
 #line 1513
@@ -1219,7 +1273,8 @@ bool CGfxWinTable::SetKeyMgr(CKeyMgr* pcKeyMgr)
     return CGfxWinBase::SetKeyMgr(pcKeyMgr);
 }
 
-// FUNCTION: 0x4f67f0 ?Unfocus@CGfxWinTable@@UAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4f67f0
+// ?Unfocus@CGfxWinTable@@UAEX_N@Z
 void CGfxWinTable::Unfocus(bool bChildOnly)
 {
     if (m_pcEdit && m_pcEdit->m_bVisible)
@@ -1231,7 +1286,8 @@ void CGfxWinTable::Unfocus(bool bChildOnly)
     CGfxWinBase::Unfocus(bChildOnly);
 }
 
-// FUNCTION: 0x4f6830 ?OnChange@CGfxWinTable@@UAEXKH@Z
+// FUNCTION: AOA_2_8_0 0x4f6830
+// ?OnChange@CGfxWinTable@@UAEXKH@Z
 void CGfxWinTable::OnChange(unsigned long dwTag, int iPos)
 {
     if (m_cSlider.ThumbAtTop())
@@ -1242,7 +1298,8 @@ void CGfxWinTable::OnChange(unsigned long dwTag, int iPos)
         ScrollTo(iPos);
 }
 
-// FUNCTION: 0x4f6890 ?SetCellColor@CGfxWinTable@@QAEXHHABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x4f6890
+// ?SetCellColor@CGfxWinTable@@QAEXHHABUSGfxColor@@@Z
 void CGfxWinTable::SetCellColor(int iColumn, int iRow, const SGfxColor& rsColor)
 {
     CGfxTableRowNode* pcNode = m_cRows.Find(iRow);
@@ -1258,5 +1315,6 @@ void CGfxWinTable::SetCellColor(int iColumn, int iRow, const SGfxColor& rsColor)
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x49c770 ?Set@SGfxColor@@QAEXEEEE@Z
+// FUNCTION: AOA_2_8_0 0x49c770
+// ?Set@SGfxColor@@QAEXEEEE@Z
 

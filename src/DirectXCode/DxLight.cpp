@@ -3,6 +3,7 @@
 #include "LogFile.hpp"
 #include "DxLight.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5de06c
 unsigned long CDxLight::s_dwNextIndex = 1;
 
 // colours and vectors as Direct3D has them
@@ -47,7 +48,8 @@ struct SLightVector : public D3DVECTOR
     }
 };
 
-// FUNCTION: 0x5352b0 ??0CDxLight@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5352b0
+// ??0CDxLight@@QAE@XZ
 CDxLight::CDxLight()
 {
     m_dwIndex = s_dwNextIndex;
@@ -56,8 +58,10 @@ CDxLight::CDxLight()
     m_bOn = true;
 }
 
-// FUNCTION: 0x535360 ??_GCDxLight@@UAEPAXI@Z
-// FUNCTION: 0x535380 ??1CDxLight@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x535360
+// ??_GCDxLight@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x535380
+// ??1CDxLight@@UAE@XZ
 CDxLight::~CDxLight()
 {
     if (m_bOn)
@@ -67,7 +71,8 @@ CDxLight::~CDxLight()
     }
 }
 
-// FUNCTION: 0x535400 ?Apply@CDxLight@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x535400
+// ?Apply@CDxLight@@QAEXXZ
 void CDxLight::Apply()
 {
     m_sLight.dcvDiffuse = SLightColor(m_cColor);
@@ -101,12 +106,14 @@ CDxLightMgr::CDxLightMgr()
 {
 }
 
-// FUNCTION: 0x535640 ??1CDxLightMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x535640
+// ??1CDxLightMgr@@QAE@XZ
 CDxLightMgr::~CDxLightMgr()
 {
 }
 
-// FUNCTION: 0x5356f0 ?ApplyAll@CDxLightMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5356f0
+// ?ApplyAll@CDxLightMgr@@QAEXXZ
 void CDxLightMgr::ApplyAll()
 {
     for (CLinkIDNode<CDxLight, unsigned int>* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -117,7 +124,8 @@ void CDxLightMgr::ApplyAll()
     }
 }
 
-// FUNCTION: 0x535740 ?Add@CDxLightMgr@@QAEPAVCDxLight@@PBD@Z
+// FUNCTION: AOA_2_8_0 0x535740
+// ?Add@CDxLightMgr@@QAEPAVCDxLight@@PBD@Z
 CDxLight* CDxLightMgr::Add(const char* pcName)
 {
     CDxLight* pcLight = m_cLights.AddItem();
@@ -128,7 +136,8 @@ CDxLight* CDxLightMgr::Add(const char* pcName)
     return pcLight;
 }
 
-// FUNCTION: 0x5357a0 ?Find@CDxLightMgr@@QAEPAVCDxLight@@K@Z
+// FUNCTION: AOA_2_8_0 0x5357a0
+// ?Find@CDxLightMgr@@QAEPAVCDxLight@@K@Z
 CDxLight* CDxLightMgr::Find(unsigned long dwIndex)
 {
     for (CLinkIDNode<CDxLight, unsigned int>* pcNode = m_cLights.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -137,5 +146,9 @@ CDxLight* CDxLightMgr::Find(unsigned long dwIndex)
     return NULL;
 }
 
-// FUNCTION: 0x5357d0 ?AddNode@?$CLinkIDList@VCDxLight@@I@@QAEPAV?$CLinkIDNode@VCDxLight@@I@@XZ
-// FUNCTION: 0x5359b0 ??_G?$CLinkIDNode@VCDxLight@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x5357d0
+// ?AddNode@?$CLinkIDList@VCDxLight@@I@@QAEPAV?$CLinkIDNode@VCDxLight@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x5359b0
+// ??_G?$CLinkIDNode@VCDxLight@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f40c
+// class CLinkIDNode<CDxLight, unsigned int>

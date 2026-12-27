@@ -11,6 +11,7 @@
 #include "GfxColor.hpp"
 
 // Writes its vertices into a shared list when asked.
+// VTABLE: AOA_2_8_0 0x59f20c
 class IDxFVFSource
 {
 public:
@@ -21,6 +22,7 @@ public:
                       WORD* pwVertices, WORD* pwIndices) = 0;
 };
 
+// VTABLE: AOA_2_8_0 0x59f514
 class CDxQuad : public IDxFVFSource
 {
 public:

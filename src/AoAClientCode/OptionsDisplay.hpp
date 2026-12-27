@@ -9,7 +9,9 @@
 
 class COptionsDisplay;
 
-// A framed box with a line of text (vtable 0x595bb0).
+// A framed box with a line of text.
+// VTABLE: AOA_2_8_0 0x595b6c IWinNotify
+// VTABLE: AOA_2_8_0 0x595bb0 CGfxWin
 class COptionsMsgWin : public CGfxWin, public IWinNotify    // 0x188 bytes
 {
 public:
@@ -112,6 +114,9 @@ public:
 
 typedef CLinkIDNode<COptionsItem, unsigned int> COptionsItemNode;
 
+// VTABLE: AOA_2_8_0 0x595bd8 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x595bdc IWinNotify
+// VTABLE: AOA_2_8_0 0x595c20 CGfxWin
 class COptionsDisplay : public CGfxWin, public IWinNotify, public IWinBtnNotify     // 0x3f00 bytes
 {
 public:

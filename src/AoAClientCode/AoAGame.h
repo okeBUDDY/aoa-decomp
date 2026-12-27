@@ -617,6 +617,7 @@ struct SShipEntryList
 };
 
 // A ship in the game's tables (0x348 bytes). Placeholder names.
+// VTABLE: AOA_2_8_0 0x59d3a4
 class CGameShip
 {
 public:
@@ -849,6 +850,7 @@ public:
 
 // The local player's ships (0x398 bytes): a ship plus its network peer and
 // player record. The game reaches the first one as GetSelf().
+// VTABLE: AOA_2_8_0 0x59d3c0
 class CGameSelf : public CGameShip
 {
 public:
@@ -1656,6 +1658,9 @@ struct STransferFlag
 };
 #pragma pack(pop)
 
+// VTABLE: AOA_2_8_0 0x59dc68 IChatListener
+// VTABLE: AOA_2_8_0 0x59dc88 CClassLinker<CAoAGame>
+// class CAoAGame
 class CAoAGame : public CClassLinker<class CAoAGame>, public IChatListener
 {
 public:

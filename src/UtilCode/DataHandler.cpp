@@ -15,12 +15,13 @@
 #define DATA_MAX_ENTRIES 65000
 #define DATA_KEY_SIZE    0x100
 
-static const WORD s_wVersion = DATA_VERSION;        // 0x59fa60
+// GLOBAL: AOA_2_8_0 0x59fa60
+static const WORD s_wVersion = DATA_VERSION;
 
 // The key block, then two words: the number of entries and the version
 #define DATA_HEADER_SIZE (DATA_KEY_SIZE + 2 * sizeof(WORD))
 
-// FUNCTION: 0x56a980
+// FUNCTION: AOA_2_8_0 0x56a980
 CDataHdlr::CDataHdlr(const char* pcFile, bool bNew)
 {
     m_pcCompress = new CCompress;
@@ -36,7 +37,7 @@ CDataHdlr::CDataHdlr(const char* pcFile, bool bNew)
     m_bWild = false;
 }
 
-// FUNCTION: 0x56aa60
+// FUNCTION: AOA_2_8_0 0x56aa60
 CDataHdlr::~CDataHdlr()
 {
     if (m_pcCompress)
@@ -61,7 +62,7 @@ CDataHdlr::~CDataHdlr()
     }
 }
 
-// FUNCTION: 0x56aad0
+// FUNCTION: AOA_2_8_0 0x56aad0
 bool CDataHdlr::GetEntryInfo(WORD usIndex, SDataEntry* psEntry)
 {
     if (!m_bOpen)
@@ -72,7 +73,7 @@ bool CDataHdlr::GetEntryInfo(WORD usIndex, SDataEntry* psEntry)
     return true;
 }
 
-// FUNCTION: 0x56ab20
+// FUNCTION: AOA_2_8_0 0x56ab20
 bool CDataHdlr::FindEntry(const char* pcName, SDataEntry* psEntry)
 {
     if (!m_bOpen)
@@ -84,7 +85,7 @@ bool CDataHdlr::FindEntry(const char* pcName, SDataEntry* psEntry)
     return true;
 }
 
-// FUNCTION: 0x56ac00
+// FUNCTION: AOA_2_8_0 0x56ac00
 bool CDataHdlr::WriteRecord(const char* pcName, const void* pvData, int iCount, unsigned int uSize,
                             int iCipher, int iCompress)
 {
@@ -189,7 +190,7 @@ bool CDataHdlr::WriteRecord(const char* pcName, const void* pvData, int iCount, 
     return true;
 }
 
-// FUNCTION: 0x56b070
+// FUNCTION: AOA_2_8_0 0x56b070
 void CDataHdlr::WriteDirectory()
 {
     unsigned int uSize = m_usEntries * sizeof(SDataEntry);
@@ -210,7 +211,7 @@ void CDataHdlr::WriteDirectory()
         delete [] pbOut;
 }
 
-// FUNCTION: 0x56b180
+// FUNCTION: AOA_2_8_0 0x56b180
 bool CDataHdlr::ReadDirectory()
 {
     BYTE abBuf[DATA_KEY_SIZE];
@@ -251,7 +252,7 @@ bool CDataHdlr::ReadDirectory()
     return true;
 }
 
-// FUNCTION: 0x56b320
+// FUNCTION: AOA_2_8_0 0x56b320
 bool CDataHdlr::Create(const char* pcFile, bool bNew)
 {
     m_iError = 0;
@@ -295,7 +296,8 @@ bool CDataHdlr::Create(const char* pcFile, bool bNew)
     return true;
 }
 
-// FUNCTION: 0x56b470 ?GetEntry@CDataHdlr@@QAEPADHPAI@Z
+// FUNCTION: AOA_2_8_0 0x56b470
+// ?GetEntry@CDataHdlr@@QAEPADHPAI@Z
 char* CDataHdlr::GetEntry(int iIndex, unsigned int* puSize)
 {
     if (!m_bOpen)
@@ -326,7 +328,8 @@ char* CDataHdlr::GetEntry(int iIndex, unsigned int* puSize)
     return pcOut;
 }
 
-// FUNCTION: 0x56b590 ?GetEntry@CDataHdlr@@QAEPADPBDPAI@Z
+// FUNCTION: AOA_2_8_0 0x56b590
+// ?GetEntry@CDataHdlr@@QAEPADPBDPAI@Z
 char* CDataHdlr::GetEntry(const char* pcName, unsigned int* puSize)
 {
     if (puSize)
@@ -340,7 +343,8 @@ char* CDataHdlr::GetEntry(const char* pcName, unsigned int* puSize)
     return NULL;
 }
 
-// FUNCTION: 0x56b650 ?GetEntry@CDataHdlr@@QAEPADAAVCStr@@PAI@Z
+// FUNCTION: AOA_2_8_0 0x56b650
+// ?GetEntry@CDataHdlr@@QAEPADAAVCStr@@PAI@Z
 char* CDataHdlr::GetEntry(CStr& rcName, unsigned int* puSize)
 {
     if (m_bOpen)
@@ -355,7 +359,7 @@ char* CDataHdlr::GetEntry(CStr& rcName, unsigned int* puSize)
     return NULL;
 }
 
-// FUNCTION: 0x56b6b0
+// FUNCTION: AOA_2_8_0 0x56b6b0
 WORD CDataHdlr::UpdateCrc(const char* pcName)
 {
     WORD usIndex = Find(CStr(pcName));
@@ -393,7 +397,7 @@ WORD CDataHdlr::UpdateCrc(const char* pcName)
     return 0;
 }
 
-// FUNCTION: 0x56b880
+// FUNCTION: AOA_2_8_0 0x56b880
 WORD CDataHdlr::GetEntryCrc(const char* pcName)
 {
     WORD usIndex = Find(CStr(pcName));
@@ -402,7 +406,7 @@ WORD CDataHdlr::GetEntryCrc(const char* pcName)
     return 0;
 }
 
-// FUNCTION: 0x56b940
+// FUNCTION: AOA_2_8_0 0x56b940
 bool CDataHdlr::GetEntrySize(const char* pcName, unsigned int* puSize)
 {
     if (puSize)
@@ -438,7 +442,7 @@ bool CDataHdlr::GetEntrySize(const char* pcName, unsigned int* puSize)
     return true;
 }
 
-// FUNCTION: 0x56bad0
+// FUNCTION: AOA_2_8_0 0x56bad0
 WORD CDataHdlr::Find(CStr& rcName)
 {
     if (!m_bOpen)

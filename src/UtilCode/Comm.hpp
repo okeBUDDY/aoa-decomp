@@ -27,6 +27,7 @@ public:
 
 extern BYTE g_abCipherKey[256];             // 0x5e1548
 
+// VTABLE: AOA_2_8_0 0x59fa64
 class CComm
 {
 public:

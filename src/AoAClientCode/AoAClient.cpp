@@ -18,7 +18,8 @@
 
 // CStr's inline destructor (Str.hpp); the out-of-line COMDAT copy the linker
 // kept. Every EH unwind funclet that destroys a CStr calls it.
-// FUNCTION: 0x517e30 ??1CStr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x517e30
+// ??1CStr@@QAE@XZ
 
 extern CLogFile g_cReportLog;               // 0x5e41c8 ("report" log)
 // Log callbacks. Both have identical bodies, so the linker folded them into
@@ -26,28 +27,37 @@ extern CLogFile g_cReportLog;               // 0x5e41c8 ("report" log)
 void LogCallback(const char* pcLine);
 void ReportLogCallback(const char* pcLine);
 
-// FUNCTION: 0x407a00
-// FUNCTION: 0x407a20
-CAoAClientApp theApp;   // 0x5e2d48
+// SYNTHETIC: AOA_2_8_0 0x407a00
+// $E
+// SYNTHETIC: AOA_2_8_0 0x407a20
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2d48
+CAoAClientApp theApp;
 
 /////////////////////////////////////////////////////////////////////////////
 
-// FUNCTION: 0x407a40 ?_GetBaseMessageMap@CAoAClientApp@@KGPBUAFX_MSGMAP@@XZ
-// FUNCTION: 0x407a50 ?GetMessageMap@CAoAClientApp@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x407a40
+// ?_GetBaseMessageMap@CAoAClientApp@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x407a50
+// ?GetMessageMap@CAoAClientApp@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CAoAClientApp, CWinApp)
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x407a30 ??1CAoAClientApp@@UAE@XZ
-// FUNCTION: 0x407a80 ??_GCAoAClientApp@@UAEPAXI@Z
-// FUNCTION: 0x407a60
+// FUNCTION: AOA_2_8_0 0x407a30
+// ??1CAoAClientApp@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x407a80
+// ??_GCAoAClientApp@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x407a60
 CAoAClientApp::CAoAClientApp()
 {
     m_hIcon = NULL;
 }
-CStationDlg* g_pStationDlg = NULL;  // 0x5e2e10
-CLoginDlg* g_pLoginDlg = NULL;      // 0x5e2e14
+// GLOBAL: AOA_2_8_0 0x5e2e10
+CStationDlg* g_pStationDlg = NULL;
+// GLOBAL: AOA_2_8_0 0x5e2e14
+CLoginDlg* g_pLoginDlg = NULL;
 
-// FUNCTION: 0x407aa0
+// FUNCTION: AOA_2_8_0 0x407aa0
 BOOL CAoAClientApp::InitInstance()
 {
     if (!AfxSocketInit())
@@ -117,7 +127,7 @@ void FreeAppResources();        // 0x448770
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
-// FUNCTION: 0x407e10
+// FUNCTION: AOA_2_8_0 0x407e10
 int CAoAClientApp::Run()
 {
     LARGE_INTEGER liNow;

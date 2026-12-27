@@ -9,7 +9,8 @@
 #include "GfxMatrix.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x47c2f0 ??0CPointProjection@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47c2f0
+// ??0CPointProjection@@QAE@XZ
 CPointProjection::CPointProjection()
 {
     m_psK = NULL;
@@ -20,7 +21,8 @@ CPointProjection::CPointProjection()
     m_fViewDist = 0;
 }
 
-// FUNCTION: 0x47c310 ?SetSize@CPointProjection@@QAEXII@Z
+// FUNCTION: AOA_2_8_0 0x47c310
+// ?SetSize@CPointProjection@@QAEXII@Z
 void CPointProjection::SetSize(unsigned int uWidth, unsigned int uHeight)
 {
     m_uWidth = uWidth;
@@ -29,7 +31,8 @@ void CPointProjection::SetSize(unsigned int uWidth, unsigned int uHeight)
     m_iCenterY = uHeight / 2;
 }
 
-// FUNCTION: 0x47c330 ?Project@CPointProjection@@QAEXPAVCVector@@I_N@Z
+// FUNCTION: AOA_2_8_0 0x47c330
+// ?Project@CPointProjection@@QAEXPAVCVector@@I_N@Z
 void CPointProjection::Project(CVector* pvPoints, unsigned int uCount, bool bPerspective)
 {
 #line 0x21 "D:\\dv\\aoa\\src\\AoAClientCode\\PointProjection.cpp"

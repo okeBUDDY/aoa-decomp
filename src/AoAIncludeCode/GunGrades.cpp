@@ -6,7 +6,8 @@
 #include "GunSystemData.hpp"
 
 // The guns by grade; the first and the last row are empty.
-SGunGrade g_asGunGrades[] =     // 0x5d6a20
+// GLOBAL: AOA_2_8_0 0x5d6a20
+SGunGrade g_asGunGrades[] =
 {
     { 0, 0, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0, 0, 13 },
     { 250, 5000, 2000, 15, 7, 1.5f, 150.0f, 30.0f, 110, 130, 800, 1000, 14 },

@@ -6,12 +6,17 @@
 #include "AoA_InfoWin.hpp"
 #include "AoA_Notify.hpp"
 
-// FUNCTION: 0x413b90
-// FUNCTION: 0x413bc0
-static CStr s_acImageNames[CInfoWin::ceNumImages] = { "aoa.tga" };      // 0x5e2e48
+// SYNTHETIC: AOA_2_8_0 0x413b90
+// $E
+// SYNTHETIC: AOA_2_8_0 0x413bc0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2e48
+static CStr s_acImageNames[CInfoWin::ceNumImages] = { "aoa.tga" };
 
-// FUNCTION: 0x413be0 ??0CInfoWin@@QAE@XZ
-// FUNCTION: 0x413cc0 ??_GCInfoWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x413be0
+// ??0CInfoWin@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x413cc0
+// ??_GCInfoWin@@UAEPAXI@Z
 CInfoWin::CInfoWin()
 {
     m_apcImages.SetGrowBy(1);
@@ -22,7 +27,8 @@ CInfoWin::CInfoWin()
     SetTimed(true, 3000);
 }
 
-// FUNCTION: 0x413ce0 ??1CInfoWin@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x413ce0
+// ??1CInfoWin@@UAE@XZ
 CInfoWin::~CInfoWin()
 {
     int iCount = m_apcImages.GetCount();
@@ -36,14 +42,16 @@ CInfoWin::~CInfoWin()
     }
 }
 
-// FUNCTION: 0x413d90 ?Unknown4@CInfoWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x413d90
+// ?Unknown4@CInfoWin@@UAE_NXZ
 bool CInfoWin::Unknown4()
 {
     m_pcSurface->FillArea(0);
     return true;
 }
 
-// FUNCTION: 0x413db0 ?ClearDirty@CInfoWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x413db0
+// ?ClearDirty@CInfoWin@@UAE_NXZ
 bool CInfoWin::ClearDirty()
 {
     if (m_bDirty)
@@ -61,7 +69,8 @@ bool CInfoWin::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x413e10 ?SetSize@CInfoWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x413e10
+// ?SetSize@CInfoWin@@UAE_NHH_N@Z
 bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     CDxSurface* pcImage = m_apcImages[0];
@@ -73,7 +82,8 @@ bool CInfoWin::SetSize(int iWidth, int iHeight, bool bRedraw)
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
 
-// FUNCTION: 0x413e80 ?SetGfxEngine@CInfoWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x413e80
+// ?SetGfxEngine@CInfoWin@@UAEXPAX@Z
 void CInfoWin::SetGfxEngine(void* pcGfxEngine)
 {
     if (m_pcGfxEngine)

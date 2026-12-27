@@ -11,7 +11,8 @@
 #include "GameWndMgr.hpp"
 #include "GdiFont.hpp"
 
-// FUNCTION: 0x420870 ??0CWeaponGroupDisp@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x420870
+// ??0CWeaponGroupDisp@@QAE@XZ
 CWeaponGroupDisp::CWeaponGroupDisp()
 {
     m_pcObject = NULL;
@@ -62,11 +63,15 @@ CWeaponGroupDisp::CWeaponGroupDisp()
     m_sWireColor.m_sColor.SetRGB(10, 10, 10);
 }
 
-// FUNCTION: 0x420c90 ??_GCWeaponGroupDisp@@UAEPAXI@Z
-// FUNCTION: 0x4224f0 ??_ECWeaponGroupDisp@@WBDI@AEPAXI@Z
-// FUNCTION: 0x420cb0 ??1CWeaponGroupDisp@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x420c90
+// ??_GCWeaponGroupDisp@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4224f0
+// ??_ECWeaponGroupDisp@@WBDI@AEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x420cb0
+// ??1CWeaponGroupDisp@@UAE@XZ
 
-// FUNCTION: 0x420d60 ?LinkToObject@CWeaponGroupDisp@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x420d60
+// ?LinkToObject@CWeaponGroupDisp@@QAEXPAVCGameShip@@@Z
 void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject)
 {
 #line 70
@@ -101,7 +106,8 @@ void CWeaponGroupDisp::LinkToObject(CGameShip* pcObject)
     SetGroup(pcSystems->GetCurrentValue());
 }
 
-// FUNCTION: 0x421060 ?SetGfxEngine@CWeaponGroupDisp@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x421060
+// ?SetGfxEngine@CWeaponGroupDisp@@UAEXPAX@Z
 void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -157,7 +163,8 @@ void CWeaponGroupDisp::SetGfxEngine(void* pcGfxEngine)
     SetSize(m_sMinSize.cx, 166, true);
 }
 
-// FUNCTION: 0x4215b0 ?SetKeys@CWeaponGroupDisp@@QAEXPAVCKeyMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4215b0
+// ?SetKeys@CWeaponGroupDisp@@QAEXPAVCKeyMgr@@@Z
 void CWeaponGroupDisp::SetKeys(CKeyMgr* pcKeyMgr)
 {
     m_pcKeyMgr = pcKeyMgr;
@@ -165,7 +172,8 @@ void CWeaponGroupDisp::SetKeys(CKeyMgr* pcKeyMgr)
     m_cTable.SelectRow(0);
 }
 
-// FUNCTION: 0x4215e0 ?Unknown33@CWeaponGroupDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4215e0
+// ?Unknown33@CWeaponGroupDisp@@UAEXK@Z
 void CWeaponGroupDisp::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -176,7 +184,8 @@ void CWeaponGroupDisp::Unknown33(unsigned long dwArg)
     pcSurface->PackColor(&m_sGroundColor);
 }
 
-// FUNCTION: 0x421880 ?SetSize@CWeaponGroupDisp@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x421880
+// ?SetSize@CWeaponGroupDisp@@UAE_NHH_N@Z
 bool CWeaponGroupDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = m_rcWin.GetWidth();
@@ -206,7 +215,8 @@ bool CWeaponGroupDisp::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x421a50 ?Unknown4@CWeaponGroupDisp@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x421a50
+// ?Unknown4@CWeaponGroupDisp@@UAE_NXZ
 bool CWeaponGroupDisp::Unknown4()
 {
     CDxSurface* pcSurface = m_pcSurface;
@@ -273,7 +283,8 @@ static inline void MovePoint(POINT& rpt, int iX, int iY)
     rpt.y += iY;
 }
 
-// FUNCTION: 0x421cf0 ?DrawGuns@CWeaponGroupDisp@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x421cf0
+// ?DrawGuns@CWeaponGroupDisp@@QAEXXZ
 void CWeaponGroupDisp::DrawGuns()
 {
     if (!m_pcObject)
@@ -326,21 +337,24 @@ void CWeaponGroupDisp::DrawGuns()
     pcSurface->ReleaseDC(hDC);
 }
 
-// FUNCTION: 0x4221a0 ?ClearDirty@CWeaponGroupDisp@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4221a0
+// ?ClearDirty@CWeaponGroupDisp@@UAE_NXZ
 bool CWeaponGroupDisp::ClearDirty()
 {
     m_bDirty = false;
     return true;
 }
 
-// FUNCTION: 0x4221b0 ?OnSelect@CWeaponGroupDisp@@UAEXKHK@Z
+// FUNCTION: AOA_2_8_0 0x4221b0
+// ?OnSelect@CWeaponGroupDisp@@UAEXKHK@Z
 void CWeaponGroupDisp::OnSelect(unsigned long dwTag, int iRow, unsigned long dwData)
 {
     if (iRow < 32 && m_pcObject)
         ShowGroupGuns(iRow);
 }
 
-// FUNCTION: 0x422260 ?OnPress@CWeaponGroupDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x422260
+// ?OnPress@CWeaponGroupDisp@@UAEXK@Z
 void CWeaponGroupDisp::OnPress(unsigned long dwTag)
 {
     CGunShipSystem* pcGun = GetGun(dwTag);
@@ -352,7 +366,8 @@ void CWeaponGroupDisp::OnPress(unsigned long dwTag)
     }
 }
 
-// FUNCTION: 0x422310 ?OnRelease@CWeaponGroupDisp@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x422310
+// ?OnRelease@CWeaponGroupDisp@@UAEXK@Z
 void CWeaponGroupDisp::OnRelease(unsigned long dwTag)
 {
     CGunShipSystem* pcGun = GetGun(dwTag);
@@ -364,7 +379,8 @@ void CWeaponGroupDisp::OnRelease(unsigned long dwTag)
     }
 }
 
-// FUNCTION: 0x4223c0 ?OnDrawState0@CWeaponGroupDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4223c0
+// ?OnDrawState0@CWeaponGroupDisp@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CWeaponGroupDisp::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag < m_iGuns)
@@ -377,14 +393,16 @@ void CWeaponGroupDisp::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface,
         DrawGuns();
 }
 
-// FUNCTION: 0x4223e0 ?SelectGroup@CWeaponGroupDisp@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4223e0
+// ?SelectGroup@CWeaponGroupDisp@@QAEXH@Z
 void CWeaponGroupDisp::SelectGroup(int iGroup)
 {
     if (iGroup < m_cTable.GetRowCount())
         m_cTable.SelectRow(iGroup);
 }
 
-// FUNCTION: 0x422400 ?SetGroup@CWeaponGroupDisp@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x422400
+// ?SetGroup@CWeaponGroupDisp@@QAEXH@Z
 void CWeaponGroupDisp::SetGroup(int iGroup)
 {
     CShipSystems* pcSceneObj = GetSystems();
@@ -393,7 +411,8 @@ void CWeaponGroupDisp::SetGroup(int iGroup)
     pcSceneObj->SetCurrentValue(iGroup);
 }
 
-// FUNCTION: 0x422450 ?OnValue@CWeaponGroupDisp@@UAEXH@Z
+// FUNCTION: AOA_2_8_0 0x422450
+// ?OnValue@CWeaponGroupDisp@@UAEXH@Z
 void CWeaponGroupDisp::OnValue(int iValue)
 {
     if (iValue < m_cTable.GetRowCount())

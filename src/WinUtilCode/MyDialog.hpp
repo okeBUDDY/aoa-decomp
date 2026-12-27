@@ -66,6 +66,7 @@ struct SEditInfo
     UINT    m_uId;          // +0x08
 };
 
+// VTABLE: AOA_2_8_0 0x59f938
 class CMyDialog : public CDialog
 {
 public:

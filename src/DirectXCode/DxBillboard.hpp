@@ -12,6 +12,8 @@
 
 class CDxBillboardMgr;
 
+// VTABLE: AOA_2_8_0 0x59f0d0 CDxTex
+// VTABLE: AOA_2_8_0 0x59f0e4 CLifeLinker
 class CDxBillboard : public CLifeLinker, public CDxTex
 {
 public:

@@ -9,7 +9,8 @@
 #include "ShipSysBar.hpp"
 
 // A small arrow button.
-class CShipSysArrowBtn : public CGfxWinBtn                      // 0x198 bytes, vtable 0x594bf8
+// VTABLE: AOA_2_8_0 0x594bf8
+class CShipSysArrowBtn : public CGfxWinBtn                      // 0x198 bytes
 {
 public:
     CShipSysArrowBtn(const CStr& rcName, bool bUp);
@@ -25,7 +26,8 @@ public:
 };
 
 // A framed text.
-class CShipSysText : public CGfxTxtWin                          // 0x188 bytes, vtable 0x594ca0
+// VTABLE: AOA_2_8_0 0x594ca0
+class CShipSysText : public CGfxTxtWin                          // 0x188 bytes
 {
 public:
     CShipSysText(const CStr& rcName);
@@ -36,6 +38,8 @@ public:
     CVarArray<SGfxColor> m_cColors;     // +0x174
 };
 
+// VTABLE: AOA_2_8_0 0x594d34 CGfxWinBase
+// VTABLE: AOA_2_8_0 0x594dc0 CShipSysView
 class CShipSysBarFrame : public CGfxWinBase, public CShipSysView    // 0x1c8 bytes, vtables 0x594d34 and 0x594dc0
 {
 public:

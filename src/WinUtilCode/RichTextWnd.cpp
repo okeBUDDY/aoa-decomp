@@ -19,7 +19,8 @@ inline void CopyText(char* pcTo, const char* pcFrom)
     }
 }
 
-// FUNCTION: 0x5664a0 ??0CRichTextWnd@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5664a0
+// ??0CRichTextWnd@@QAE@XZ
 CRichTextWnd::CRichTextWnd()
 {
     m_hWnd = NULL;
@@ -27,7 +28,8 @@ CRichTextWnd::CRichTextWnd()
     m_iMaxText = 490;
 }
 
-// FUNCTION: 0x5664c0 ?Create@CRichTextWnd@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x5664c0
+// ?Create@CRichTextWnd@@QAEXPAUHWND__@@@Z
 void CRichTextWnd::Create(HWND hParent)
 {
     if (m_hWnd)
@@ -58,7 +60,8 @@ void CRichTextWnd::Create(HWND hParent)
     }
 }
 
-// FUNCTION: 0x566600 ?Destroy@CRichTextWnd@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x566600
+// ?Destroy@CRichTextWnd@@QAEXXZ
 void CRichTextWnd::Destroy()
 {
     if (m_hWnd)
@@ -68,14 +71,16 @@ void CRichTextWnd::Destroy()
     }
 }
 
-// FUNCTION: 0x566620 ?Move@CRichTextWnd@@QAEXHHHH@Z
+// FUNCTION: AOA_2_8_0 0x566620
+// ?Move@CRichTextWnd@@QAEXHHHH@Z
 void CRichTextWnd::Move(int iX, int iY, int iWidth, int iHeight)
 {
     if (m_hWnd)
         SetWindowPos(m_hWnd, NULL, iX, iY, iWidth, iHeight, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
-// FUNCTION: 0x566650 ?AddText@CRichTextWnd@@QAEXPBDHH@Z
+// FUNCTION: AOA_2_8_0 0x566650
+// ?AddText@CRichTextWnd@@QAEXPBDHH@Z
 void CRichTextWnd::AddText(const char* pcText, int iArg1, int iArg2)
 {
     CStr cText;
@@ -105,7 +110,8 @@ void CRichTextWnd::AddText(const char* pcText, int iArg1, int iArg2)
     SendMessage(m_hWnd, EM_LINESCROLL, 0, 1);
 }
 
-// FUNCTION: 0x5667f0 ?AddLink@CRichTextWnd@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x5667f0
+// ?AddLink@CRichTextWnd@@QAEXPBD@Z
 void CRichTextWnd::AddLink(const char* pcText)
 {
     CStr cText;
@@ -138,7 +144,8 @@ void CRichTextWnd::AddLink(const char* pcText)
     SendMessage(m_hWnd, EM_LINESCROLL, 0, 1);
 }
 
-// FUNCTION: 0x5669c0 ?ParseMarks@CRichTextWnd@@QAE_NPBDPAVCStr@@PAUCHARFORMAT2A@@@Z
+// FUNCTION: AOA_2_8_0 0x5669c0
+// ?ParseMarks@CRichTextWnd@@QAE_NPBDPAVCStr@@PAUCHARFORMAT2A@@@Z
 bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut, CHARFORMAT2A* psFormat)
 {
     pcOut->Reserve(strlen(pcText + 1));
@@ -224,7 +231,8 @@ bool CRichTextWnd::ParseMarks(const char* pcText, CStr* pcOut, CHARFORMAT2A* psF
     return bMarked;
 }
 
-// FUNCTION: 0x566cf0 ?GetTextRange@CRichTextWnd@@QAEXPAVCStr@@HH@Z
+// FUNCTION: AOA_2_8_0 0x566cf0
+// ?GetTextRange@CRichTextWnd@@QAEXPAVCStr@@HH@Z
 void CRichTextWnd::GetTextRange(CStr* pcOut, int iMin, int iMax)
 {
     if (pcOut->m_pcStr)

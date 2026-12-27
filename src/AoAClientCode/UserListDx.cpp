@@ -1,6 +1,6 @@
 // The user list of the flight view (original: D:\dv\aoa\src\AoAClientCode\
 // UserListDx.cpp, 0x47d6e0-0x483414).
-#include <setjmp.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
@@ -17,7 +17,8 @@
 
 void ShowSceneMessage(const char* pcText);      // 0x449cd0 (AoA_Scene.cpp)
 
-// FUNCTION: 0x47d6e0 ??0SUserEntry@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47d6e0
+// ??0SUserEntry@@QAE@XZ
 SUserEntry::SUserEntry() : m_cChanged(true), m_cRects(true), m_cSegments(true)
 {
     m_cTexts.SetSize(USERCOL_COUNT);
@@ -36,7 +37,8 @@ inline int SUserEntry::GetShields() const
     return GetShip()->GetShields();
 }
 
-// FUNCTION: 0x47d820 ?Update@SUserEntry@@QAE_NI@Z
+// FUNCTION: AOA_2_8_0 0x47d820
+// ?Update@SUserEntry@@QAE_NI@Z
 bool SUserEntry::Update(unsigned int uColumn)
 {
     if (!GetShip())
@@ -121,8 +123,11 @@ bool SUserEntry::Update(unsigned int uColumn)
     return bChanged;
 }
 
-// FUNCTION: 0x47da90 ??0CUserPanel@@QAE@XZ
-CUserPanel::CUserPanel() : CWinBtn(NULL)
+
+// FUNCTION: AOA_2_8_0 0x47da90
+// ??0CUserPanel@@QAE@XZ
+CUserPanel::CUserPanel()
+    : CWinBtn(NULL)
 {
     m_sQuad.m_iVertex = 0;
     m_sQuad.m_dwFadeStart = 0;
@@ -130,7 +135,8 @@ CUserPanel::CUserPanel() : CWinBtn(NULL)
     m_bFadeOut = TRUE;
 }
 
-// FUNCTION: 0x47dad0 ??0CUserListDx@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47dad0
+// ??0CUserListDx@@QAE@XZ
 CUserListDx::CUserListDx() : CGfxWin(NULL)
 {
     SetName("DxUserListWin");
@@ -166,14 +172,17 @@ CUserListDx::CUserListDx() : CGfxWin(NULL)
     m_bShowShields = false;
 }
 
-// FUNCTION: 0x47de20 ??_GCUserListDx@@UAEPAXI@Z
-// FUNCTION: 0x47de40 ??1CUserListDx@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x47de20
+// ??_GCUserListDx@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x47de40
+// ??1CUserListDx@@UAE@XZ
 CUserListDx::~CUserListDx()
 {
 }
 
 // The members are read through a pointer of their own (the exe's operand order shows a second variable).
-// FUNCTION: 0x47e040 ?Setup@CUserListDx@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x47e040
+// ?Setup@CUserListDx@@QAEXXZ
 void CUserListDx::Setup()
 {
     m_cBackground.Empty();
@@ -431,7 +440,8 @@ void CUserListDx::Setup()
     GetPanel(USERPANEL_SIZEBAR).Show(false);
 }
 
-// FUNCTION: 0x47ed10 ?Write@CUserListDx@@UAEXPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x47ed10
+// ?Write@CUserListDx@@UAEXPAVCDataStream@@@Z
 void CUserListDx::Write(CDataStream* pcStream)
 {
     CGfxWin::Write(pcStream);
@@ -445,7 +455,8 @@ void CUserListDx::Write(CDataStream* pcStream)
     pcStream->Write((uint32)m_sWindow.GetHeight());
 }
 
-// FUNCTION: 0x47efb0 ?Read@CUserListDx@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x47efb0
+// ?Read@CUserListDx@@UAE_NPAVCDataStream@@_N@Z
 bool CUserListDx::Read(CDataStream* pcStream, bool bSize)
 {
     if (!CGfxWin::Read(pcStream, false))
@@ -480,12 +491,15 @@ bool CUserListDx::Read(CDataStream* pcStream, bool bSize)
 }
 
 // The cell that is lit up.
-static CLinkIDNode<SUserEntry, unsigned int>* s_pcHoverNode = NULL;     // 0x5e3924
+// GLOBAL: AOA_2_8_0 0x5e3924
+static CLinkIDNode<SUserEntry, unsigned int>* s_pcHoverNode = NULL;
 DWORD g_dwUnused3 = 0;                                                    // 0x5e3928 nothing in the exe refers to these (placeholder names)
 DWORD g_dwUnused4 = 0;
-static unsigned int s_uHoverColumn = USERCOL_COUNT;                     // 0x5cd0cc
+// GLOBAL: AOA_2_8_0 0x5cd0cc
+static unsigned int s_uHoverColumn = USERCOL_COUNT;
 
-// FUNCTION: 0x47f2c0 ?OnMouse@CUserListDx@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x47f2c0
+// ?OnMouse@CUserListDx@@UAEPAVCGfxWin@@PAVCGameWndMgr@@@Z
 CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
 {
     CGfxWin* pcWin = CGfxWin::OnMouse(pcMouse);
@@ -575,7 +589,8 @@ CGfxWin* CUserListDx::OnMouse(CGameWndMgr* pcMouse)
     return pcWin;
 }
 
-// FUNCTION: 0x47f6a0 ?ShowDetails@CUserListDx@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x47f6a0
+// ?ShowDetails@CUserListDx@@QAEX_N@Z
 void CUserListDx::ShowDetails(bool bOn)
 {
     if (m_bDetails != bOn)
@@ -595,7 +610,8 @@ void CUserListDx::ShowDetails(bool bOn)
     }
 }
 
-// FUNCTION: 0x47f750 ?Update@CUserListDx@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x47f750
+// ?Update@CUserListDx@@QAEXK@Z
 void CUserListDx::Update(DWORD dwNow)
 {
     if (m_cPanels[USERPANEL_CLOSE].m_bFading)
@@ -604,7 +620,8 @@ void CUserListDx::Update(DWORD dwNow)
         FadeColumns(dwNow);
 }
 
-// FUNCTION: 0x47f790 ?AddPlayer@CUserListDx@@QAEXPAVCGameShip@@_N@Z
+// FUNCTION: AOA_2_8_0 0x47f790
+// ?AddPlayer@CUserListDx@@QAEXPAVCGameShip@@_N@Z
 void CUserListDx::AddPlayer(CGameShip* pShip, bool bIsSelf)
 {
     if (!pShip)
@@ -633,7 +650,8 @@ void CUserListDx::AddPlayer(CGameShip* pShip, bool bIsSelf)
     DrawTexts();
 }
 
-// FUNCTION: 0x47fa00 ?RemovePlayer@CUserListDx@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x47fa00
+// ?RemovePlayer@CUserListDx@@QAEXPAVCGameShip@@@Z
 void CUserListDx::RemovePlayer(CGameShip* pShip)
 {
     if (!pShip)
@@ -677,7 +695,8 @@ void CUserListDx::RemovePlayer(CGameShip* pShip)
     DrawTexts();
 }
 
-// FUNCTION: 0x47fbe0 ?Refresh@CUserListDx@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x47fbe0
+// ?Refresh@CUserListDx@@QAEXPAVCGameShip@@@Z
 void CUserListDx::Refresh(CGameShip* pShip)
 {
     if (!pShip)
@@ -698,7 +717,8 @@ static inline int CompareNoCase(const CStr& rcLeft, const CStr& rcRight)
 }
 
 // The player's own line stays the first.
-// FUNCTION: 0x47fc70 ?Sort@CUserListDx@@AAEXI_N@Z
+// FUNCTION: AOA_2_8_0 0x47fc70
+// ?Sort@CUserListDx@@AAEXI_N@Z
 void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
 {
     CLinkIDNode<SUserEntry, unsigned int>* pcFirst = m_cEntries.m_pcFirstNode;
@@ -768,7 +788,8 @@ void CUserListDx::Sort(unsigned int uColumn, bool bAscending)
     DrawTexts();
 }
 
-// FUNCTION: 0x480130 ?AddColumn@CUserListDx@@AAEPAUSUserColumn@@I@Z
+// FUNCTION: AOA_2_8_0 0x480130
+// ?AddColumn@CUserListDx@@AAEPAUSUserColumn@@I@Z
 SUserColumn* CUserListDx::AddColumn(unsigned int uId)
 {
     CLinkIDNode<SUserColumn, unsigned int>* pcNode = m_cColumns.AddNode();
@@ -792,7 +813,8 @@ SUserColumn* CUserListDx::AddColumn(unsigned int uId)
     return psColumn;
 }
 
-// FUNCTION: 0x480220 ?AddTableBodySeg@CUserListDx@@AAEHXZ
+// FUNCTION: AOA_2_8_0 0x480220
+// ?AddTableBodySeg@CUserListDx@@AAEHXZ
 int CUserListDx::AddTableBodySeg()
 {
     const int iTexWidth = USERLIST_TEX_SIZE, iTexHeight = USERLIST_TEX_SIZE;
@@ -871,7 +893,8 @@ int CUserListDx::AddTableBodySeg()
     return lIndex;
 }
 
-// FUNCTION: 0x480630 ?ShowColumn@CUserListDx@@AAEXH_N@Z
+// FUNCTION: AOA_2_8_0 0x480630
+// ?ShowColumn@CUserListDx@@AAEXH_N@Z
 void CUserListDx::ShowColumn(int iColumn, bool bOn)
 {
     if (iColumn <= 0 || iColumn > 8)
@@ -981,7 +1004,8 @@ void CUserListDx::ShowColumn(int iColumn, bool bOn)
     }
 }
 
-// FUNCTION: 0x480b50 ?SetSurface@CUserListDx@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x480b50
+// ?SetSurface@CUserListDx@@QAEXPAVCDx3DSurface@@@Z
 void CUserListDx::SetSurface(CDx3DSurface* pc3D)
 {
     m_pc3D = pc3D;
@@ -1047,7 +1071,8 @@ void CUserListDx::SetSurface(CDx3DSurface* pc3D)
     Restore();
 }
 
-// FUNCTION: 0x480eb0 ?Restore@CUserListDx@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x480eb0
+// ?Restore@CUserListDx@@QAEXXZ
 void CUserListDx::Restore()
 {
     CDxImageMgr* pcImageMgr = g_pcGfx->m_pImageMgr;
@@ -1071,7 +1096,8 @@ void CUserListDx::Restore()
     DrawTexts();
 }
 
-// FUNCTION: 0x481000 ?Layout@CUserListDx@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x481000
+// ?Layout@CUserListDx@@AAEXXZ
 void CUserListDx::Layout()
 {
     const int iTexWidth = USERLIST_TEX_SIZE, iTexHeight = USERLIST_TEX_SIZE;
@@ -1146,7 +1172,8 @@ void CUserListDx::Layout()
     }
 }
 
-// FUNCTION: 0x4812e0 ?AdjustBodySize@CUserListDx@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x4812e0
+// ?AdjustBodySize@CUserListDx@@AAEXXZ
 void CUserListDx::AdjustBodySize()
 {
     int iTableHeight = (m_sWindow.GetHeight() - m_iHeaderHeight - m_iMarginBottom - m_iBorder) / m_iLineHeight * m_iLineHeight;
@@ -1176,7 +1203,8 @@ void CUserListDx::AdjustBodySize()
     }
 }
 
-// FUNCTION: 0x4813d0 ?DrawTexts@CUserListDx@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x4813d0
+// ?DrawTexts@CUserListDx@@AAEXXZ
 void CUserListDx::DrawTexts()
 {
     if (!m_pc3D)
@@ -1206,7 +1234,8 @@ void CUserListDx::DrawTexts()
     }
 }
 
-// FUNCTION: 0x481550 ?ClearHidden@CUserListDx@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x481550
+// ?ClearHidden@CUserListDx@@AAEXXZ
 void CUserListDx::ClearHidden()
 {
     int i = 0;
@@ -1239,7 +1268,8 @@ void CUserListDx::ClearHidden()
         m_cBody[uSegment].m_cList.SetColor(psColumn->m_cVertices[uSegment] + iLine * 4, (psColumn->lFVFSegCount - iLine) * 4, 0);
 }
 
-// FUNCTION: 0x4816a0 ?DrawEntry@CUserListDx@@AAEXIPAVCDxSurface@@PAUSUserEntry@@H@Z
+// FUNCTION: AOA_2_8_0 0x4816a0
+// ?DrawEntry@CUserListDx@@AAEXIPAVCDxSurface@@PAUSUserEntry@@H@Z
 void CUserListDx::DrawEntry(unsigned int uSegment, CDxSurface* pcTexture, SUserEntry* psEntry, int iLine)
 {
     CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
@@ -1273,7 +1303,8 @@ void CUserListDx::DrawEntry(unsigned int uSegment, CDxSurface* pcTexture, SUserE
     psEntry->m_cChanged.Fill(0);
 }
 
-// FUNCTION: 0x481860 ?GetCell@CUserListDx@@AAE_NHHPAPAV?$CLinkIDNode@USUserEntry@@I@@PAIPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x481860
+// ?GetCell@CUserListDx@@AAE_NHHPAPAV?$CLinkIDNode@USUserEntry@@I@@PAIPAUSRect@@@Z
 bool CUserListDx::GetCell(int iX, int iY, CLinkIDNode<SUserEntry, unsigned int>** ppcNode, unsigned int* puColumn, SRect* psCell)
 {
     int iTop = m_iHeaderHeight;
@@ -1316,7 +1347,8 @@ bool CUserListDx::GetCell(int iX, int iY, CLinkIDNode<SUserEntry, unsigned int>*
     return bFound;
 }
 
-// FUNCTION: 0x4819f0 ?LayoutBars@CUserListDx@@AAEXPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4819f0
+// ?LayoutBars@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::LayoutBars(SRect* psWindow)
 {
     if (m_cBars.GetCount() == 0)
@@ -1332,7 +1364,8 @@ void CUserListDx::LayoutBars(SRect* psWindow)
     pcBar->SetSize(m_sColumns.m_iWidth, 35);
 }
 
-// FUNCTION: 0x481ad0 ?LayoutFrame@CUserListDx@@AAEXPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x481ad0
+// ?LayoutFrame@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::LayoutFrame(SRect* psScreen)
 {
     m_cBackFrame.SetFramePosition(m_iBackFrame, (RECT*)psScreen, 6.0f, 0, 1.0f);
@@ -1385,7 +1418,8 @@ void CUserListDx::LayoutFrame(SRect* psScreen)
     Layout();
 }
 
-// FUNCTION: 0x481df0 ?LayoutSlider@CUserListDx@@AAEXPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x481df0
+// ?LayoutSlider@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::LayoutSlider(SRect* psScreen)
 {
     SRect sPart = *psScreen;
@@ -1401,7 +1435,8 @@ void CUserListDx::LayoutSlider(SRect* psScreen)
     m_cPanelList.SetPosition(pcPanel->m_sQuad.m_iVertex + 8, &sPart, 0, 1.0f);
 }
 
-// FUNCTION: 0x481ee0 ?FadeColumns@CUserListDx@@AAEXK@Z
+// FUNCTION: AOA_2_8_0 0x481ee0
+// ?FadeColumns@CUserListDx@@AAEXK@Z
 void CUserListDx::FadeColumns(DWORD dwNow)
 {
     CUserPanel* pcFirst = &m_cPanels[USERPANEL_FIRST_COLUMN];
@@ -1474,7 +1509,8 @@ void CUserListDx::FadeColumns(DWORD dwNow)
         pcFirst->m_bFading = false;
 }
 
-// FUNCTION: 0x482300 ?FadeClose@CUserListDx@@AAEXK@Z
+// FUNCTION: AOA_2_8_0 0x482300
+// ?FadeClose@CUserListDx@@AAEXK@Z
 void CUserListDx::FadeClose(DWORD dwNow)
 {
     CUserPanel* pcPanel = &m_cPanels[USERPANEL_CLOSE];
@@ -1503,7 +1539,8 @@ void CUserListDx::FadeClose(DWORD dwNow)
         pcPanel->m_bFading = false;
 }
 
-// FUNCTION: 0x4823f0 ?UpdateSlider@CUserListDx@@AAEXXZ
+// FUNCTION: AOA_2_8_0 0x4823f0
+// ?UpdateSlider@CUserListDx@@AAEXXZ
 void CUserListDx::UpdateSlider()
 {
     int iTotal = m_iLineHeight * m_cEntries.m_uNodeCount;
@@ -1530,7 +1567,8 @@ void CUserListDx::UpdateSlider()
                      m_iTrackTop + iPos);
 }
 
-// FUNCTION: 0x4824e0 ?ScrollTo@CUserListDx@@AAEXPAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4824e0
+// ?ScrollTo@CUserListDx@@AAEXPAUSRect@@@Z
 void CUserListDx::ScrollTo(SRect* psSlider)
 {
     int iVisible = m_lBodyHeight / m_iLineHeight;
@@ -1557,7 +1595,8 @@ void CUserListDx::ScrollTo(SRect* psSlider)
     ClearHidden();
 }
 
-// FUNCTION: 0x482590 ?OnWinScreenMoved@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x482590
+// ?OnWinScreenMoved@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CUserListDx::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     DWORD dwKind = pcRef->m_dwTag & USERTAG_KIND;
@@ -1593,14 +1632,16 @@ void CUserListDx::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x482760 ?OnWinMoved@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x482760
+// ?OnWinMoved@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CUserListDx::OnWinMoved(SWinRef* pcRef, SRect* psWindow)
 {
     if ((pcRef->m_dwTag & USERTAG_KIND) == USERTAG_SLIDER)
         ScrollTo(psWindow);
 }
 
-// FUNCTION: 0x482790 ?OnWinSized@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x482790
+// ?OnWinSized@CUserListDx@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     DWORD dwKind = pcRef->m_dwTag & USERTAG_KIND;
@@ -1650,7 +1691,8 @@ void CUserListDx::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
     }
 }
 
-// FUNCTION: 0x482aa0 ?OnWinHover@CUserListDx@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x482aa0
+// ?OnWinHover@CUserListDx@@UAEXPAUSWinRef@@_N@Z
 void CUserListDx::OnWinHover(SWinRef* pcRef, bool bOn)
 {
     unsigned int uIndex = pcRef->m_dwTag & USERTAG_INDEX;
@@ -1723,7 +1765,8 @@ void CUserListDx::OnWinHover(SWinRef* pcRef, bool bOn)
 }
 
 // Shown panels come first in the vertex list.
-// FUNCTION: 0x482d20 ?OnWinShown@CUserListDx@@UAEXPAUSWinRef@@_N@Z
+// FUNCTION: AOA_2_8_0 0x482d20
+// ?OnWinShown@CUserListDx@@UAEXPAUSWinRef@@_N@Z
 void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
 {
     unsigned int uIndex = pcRef->m_dwTag & USERTAG_INDEX;
@@ -1779,7 +1822,8 @@ void CUserListDx::OnWinShown(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x482f20 ?OnPress@CUserListDx@@UAEXPAVCWinBtn@@_N1@Z
+// FUNCTION: AOA_2_8_0 0x482f20
+// ?OnPress@CUserListDx@@UAEXPAVCWinBtn@@_N1@Z
 void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if (bDown)
@@ -1854,7 +1898,8 @@ void CUserListDx::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x483280 ?Draw@CUserListDx@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x483280
+// ?Draw@CUserListDx@@QAEXPAUIDirect3DDevice7@@@Z
 void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 {
     if (!m_bVisible)
@@ -1906,30 +1951,61 @@ void CUserListDx::Draw(IDirect3DDevice7* piDevice)
 }
 
 // The list code for the types above.
-// FUNCTION: 0x483470 ??1?$CVarArray@USBodySeg@CUserListDx@@@@QAE@XZ
-// FUNCTION: 0x4834b0 ?AddNode@?$CLinkIDList@USUserEntry@@I@@QAEPAV?$CLinkIDNode@USUserEntry@@I@@XZ
-// FUNCTION: 0x483610 ??1?$CVarArray@USUserColumn@@@@QAE@XZ
-// FUNCTION: 0x483650 ?AddNode@?$CLinkIDList@USUserColumn@@I@@QAEPAV?$CLinkIDNode@USUserColumn@@I@@XZ
-// FUNCTION: 0x4837e0 ?MoveBefore@?$CLinkIDNode@USUserEntry@@I@@QAEXPAV1@@Z
-// FUNCTION: 0x483940 ??_G?$CLinkIDNode@USUserEntry@@I@@UAEPAXI@Z
-// FUNCTION: 0x483a70 ??_G?$CLinkIDNode@USUserColumn@@I@@UAEPAXI@Z
-// FUNCTION: 0x483ba0 ??1SUserEntry@@QAE@XZ
-// FUNCTION: 0x483c50 ??1SUserColumn@@QAE@XZ
-// FUNCTION: 0x483c80 ?Add@?$CVarArray@USBodySeg@CUserListDx@@@@QAEIIPBUSBodySeg@CUserListDx@@@Z
-// FUNCTION: 0x483ed0 ?Remove@?$CVarArray@VCUserPanel@@@@QAEXJJ@Z
-// FUNCTION: 0x484160 ?Add@?$CVarArray@VCUserPanel@@@@QAEIIPBVCUserPanel@@@Z
-// FUNCTION: 0x484580 ?Remove@?$CVarArray@VCGfxWin@@@@QAEXJJ@Z
-// FUNCTION: 0x4849e0 ?Add@?$CVarArray@VCGfxWin@@@@QAEIIPBVCGfxWin@@@Z
-// FUNCTION: 0x484e80 ?Remove@?$CVarArray@USUserFramePart@@@@QAEXJJ@Z
-// FUNCTION: 0x484f80 ?Add@?$CVarArray@USUserFramePart@@@@QAEIIPBUSUserFramePart@@@Z
-// FUNCTION: 0x485120 ?Remove@?$CVarArray@USUserColumn@@@@QAEXJJ@Z
-// FUNCTION: 0x4852d0 ?Remove@?$CVarArray@_N@@QAEXJJ@Z
-// FUNCTION: 0x485390 ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
-// FUNCTION: 0x485480 ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z
-// FUNCTION: 0x485600 ??_ESBodySeg@CUserListDx@@QAEPAXI@Z
-// FUNCTION: 0x485660 ??0SBodySeg@CUserListDx@@QAE@XZ
-// FUNCTION: 0x485670 ??1SBodySeg@CUserListDx@@QAE@XZ
-// FUNCTION: 0x485700 ??_ECUserPanel@@UAEPAXI@Z
-// FUNCTION: 0x485760 ??_ECGfxWin@@UAEPAXI@Z
-// FUNCTION: 0x47ddb0 ??1CUserPanel@@UAE@XZ
-// FUNCTION: 0x4857c0 ??_FCGfxWin@@QAEXXZ
+// TEMPLATE: AOA_2_8_0 0x483470
+// ??1?$CVarArray@USBodySeg@CUserListDx@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4834b0
+// ?AddNode@?$CLinkIDList@USUserEntry@@I@@QAEPAV?$CLinkIDNode@USUserEntry@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x483610
+// ??1?$CVarArray@USUserColumn@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x483650
+// ?AddNode@?$CLinkIDList@USUserColumn@@I@@QAEPAV?$CLinkIDNode@USUserColumn@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x4837e0
+// ?MoveBefore@?$CLinkIDNode@USUserEntry@@I@@QAEXPAV1@@Z
+// SYNTHETIC: AOA_2_8_0 0x483940
+// ??_G?$CLinkIDNode@USUserEntry@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595ea8
+// class CLinkIDNode<SUserEntry, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x483a70
+// ??_G?$CLinkIDNode@USUserColumn@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x595eb0
+// class CLinkIDNode<SUserColumn, unsigned int>
+// FUNCTION: AOA_2_8_0 0x483ba0
+// ??1SUserEntry@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x483c50
+// ??1SUserColumn@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x483c80
+// ?Add@?$CVarArray@USBodySeg@CUserListDx@@@@QAEIIPBUSBodySeg@CUserListDx@@@Z
+// TEMPLATE: AOA_2_8_0 0x483ed0
+// ?Remove@?$CVarArray@VCUserPanel@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x484160
+// ?Add@?$CVarArray@VCUserPanel@@@@QAEIIPBVCUserPanel@@@Z
+// TEMPLATE: AOA_2_8_0 0x484580
+// ?Remove@?$CVarArray@VCGfxWin@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4849e0
+// ?Add@?$CVarArray@VCGfxWin@@@@QAEIIPBVCGfxWin@@@Z
+// TEMPLATE: AOA_2_8_0 0x484e80
+// ?Remove@?$CVarArray@USUserFramePart@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x484f80
+// ?Add@?$CVarArray@USUserFramePart@@@@QAEIIPBUSUserFramePart@@@Z
+// TEMPLATE: AOA_2_8_0 0x485120
+// ?Remove@?$CVarArray@USUserColumn@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4852d0
+// ?Remove@?$CVarArray@_N@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x485390
+// ?Remove@?$CVarArray@USRect@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x485480
+// ?Add@?$CVarArray@USRect@@@@QAEIIPBUSRect@@@Z
+// SYNTHETIC: AOA_2_8_0 0x485600
+// ??_ESBodySeg@CUserListDx@@QAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x485660
+// ??0SBodySeg@CUserListDx@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x485670
+// ??1SBodySeg@CUserListDx@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x485700
+// ??_ECUserPanel@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x485760
+// ??_ECGfxWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x47ddb0
+// ??1CUserPanel@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4857c0
+// ??_FCGfxWin@@QAEXXZ

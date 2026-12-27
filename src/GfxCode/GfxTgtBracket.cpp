@@ -9,7 +9,8 @@
 #include "AoAScene.h"
 #include "GfxTgtBracket.hpp"
 
-// FUNCTION: 0x50b7b0 ??0CGfxTgtBracket@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50b7b0
+// ??0CGfxTgtBracket@@QAE@XZ
 CGfxTgtBracket::CGfxTgtBracket()
 {
     m_pcGfx = NULL;
@@ -36,13 +37,16 @@ CGfxTgtBracket::CGfxTgtBracket()
     m_sAttackOther.m_sColor.SetRGB(200, 7, 200);
 }
 
-// FUNCTION: 0x50b980 ??1CGfxTgtBracket@@UAE@XZ
-// FUNCTION: 0x50b960 ??_GCGfxTgtBracket@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x50b980
+// ??1CGfxTgtBracket@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x50b960
+// ??_GCGfxTgtBracket@@UAEPAXI@Z
 CGfxTgtBracket::~CGfxTgtBracket()
 {
 }
 
-// FUNCTION: 0x50b9f0 ?Update@CGfxTgtBracket@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x50b9f0
+// ?Update@CGfxTgtBracket@@UAEXXZ
 void CGfxTgtBracket::Update()
 {
     if (m_bUnk48)
@@ -106,7 +110,8 @@ void CGfxTgtBracket::Update()
 #define IS_INSIDE(rcClip, iLeft, iTop, iRight, iBottom) \
     ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && (iBottom) <= (rcClip).bottom)
 
-// FUNCTION: 0x50bd10 ?DrawSides@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50bd10
+// ?DrawSides@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -159,7 +164,8 @@ void CGfxTgtBracket::DrawSides(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50bfc0 ?DrawTopMark@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50bfc0
+// ?DrawTopMark@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawTopMark(CDxSurface* pcSurface)
 {
     SRect rc;
@@ -174,7 +180,8 @@ void CGfxTgtBracket::DrawTopMark(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50c050 ?DrawTop@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50c050
+// ?DrawTop@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface)
 {
     SRect rcAll;
@@ -199,7 +206,8 @@ void CGfxTgtBracket::DrawTop(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50c160 ?DrawTexts@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50c160
+// ?DrawTexts@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface)
 {
     HDC hDC = pcSurface->GetDC();
@@ -249,7 +257,8 @@ void CGfxTgtBracket::DrawTexts(CDxSurface* pcSurface)
     pcSurface->ReleaseDC(hDC);
 }
 
-// FUNCTION: 0x50c570 ?DrawLead@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50c570
+// ?DrawLead@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface)
 {
     int iSize = 15;
@@ -313,7 +322,8 @@ void CGfxTgtBracket::DrawLead(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50c9f0 ?DrawArrows@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50c9f0
+// ?DrawArrows@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawArrows(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -353,7 +363,8 @@ static inline void DiagA(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->
 static inline void DiagB(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x + n, y - n, c); }
 static inline void DiagC(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x - n, y + n, c); }
 static inline void DiagD(CDxSurface* s, int x, int y, int n, DWORD c) { (s->*s->m_pfnLine)(x, y, x - n, y - n, c); }
-// FUNCTION: 0x50cc50 ?DrawLock@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50cc50
+// ?DrawLock@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
 {
     CAoAGfx* pcGfx = m_pcGfx;
@@ -385,7 +396,8 @@ void CGfxTgtBracket::DrawLock(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50cee0 ?DrawCorners@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50cee0
+// ?DrawCorners@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawCorners(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -403,7 +415,8 @@ void CGfxTgtBracket::DrawCorners(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50cfd0 ?DrawBottom@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50cfd0
+// ?DrawBottom@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;
@@ -425,7 +438,8 @@ void CGfxTgtBracket::DrawBottom(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50d0e0 ?DrawAttacker@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x50d0e0
+// ?DrawAttacker@CGfxTgtBracket@@UAEXPAVCDxSurface@@@Z
 void CGfxTgtBracket::DrawAttacker(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -446,7 +460,8 @@ void CGfxTgtBracket::DrawAttacker(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x50d180 ?SetGfx@CGfxTgtBracket@@QAEXPAVCAoAGfx@@@Z
+// FUNCTION: AOA_2_8_0 0x50d180
+// ?SetGfx@CGfxTgtBracket@@QAEXPAVCAoAGfx@@@Z
 void CGfxTgtBracket::SetGfx(CAoAGfx* pcGfx)
 {
 #line 682
@@ -470,28 +485,32 @@ void CGfxTgtBracket::SetGfx(CAoAGfx* pcGfx)
     pcSurface->PackColor(&m_sDark);
 }
 
-// FUNCTION: 0x50d540 ?SetSelf@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x50d540
+// ?SetSelf@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
 void CGfxTgtBracket::SetSelf(CGfxObj* pcSelf)
 {
     if (m_pcSelf != pcSelf)
         m_pcSelf = pcSelf;
 }
 
-// FUNCTION: 0x50d560 ?SetTarget@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x50d560
+// ?SetTarget@CGfxTgtBracket@@QAEXPAVCGfxObj@@@Z
 void CGfxTgtBracket::SetTarget(CGfxObj* pcTarget)
 {
     if (pcTarget != m_pcTarget)
         m_pcTarget = pcTarget;
 }
 
-// FUNCTION: 0x50d580 ?SetName@CGfxTgtBracket@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x50d580
+// ?SetName@CGfxTgtBracket@@QAEXPBD@Z
 void CGfxTgtBracket::SetName(const char* pcName)
 {
     if (!(m_cName == pcName) && pcName)
         m_cName = pcName;
 }
 
-// FUNCTION: 0x50d5f0 ?SetTeamColor@CGfxTgtBracket@@QAEXPBUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x50d5f0
+// ?SetTeamColor@CGfxTgtBracket@@QAEXPBUSGfxColor@@@Z
 void CGfxTgtBracket::SetTeamColor(const SGfxColor* psColor)
 {
     m_sTeam = SGfxPackedColor(*psColor);
@@ -499,7 +518,8 @@ void CGfxTgtBracket::SetTeamColor(const SGfxColor* psColor)
         m_pcGfx->m_cPrimary.PackColor(&m_sTeam);
 }
 
-// FUNCTION: 0x50d6c0 ?DrawSample@CGfxTgtBracket@@UAEXPAVCDxSurface@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x50d6c0
+// ?DrawSample@CGfxTgtBracket@@UAEXPAVCDxSurface@@PAUSRect@@@Z
 void CGfxTgtBracket::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
     SRect rc = *prcArea;

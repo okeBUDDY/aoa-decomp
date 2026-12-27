@@ -11,10 +11,13 @@
 #define TURRET_SYSTEM   0xc     // CShipSystem::m_iType
 #define CANNON_GRADE    500     // smaller guns have no effect of their own
 
-// FUNCTION: 0x4b8e70
-CBeamHdlr g_cBeams;                             // 0x5e3da4
+// SYNTHETIC: AOA_2_8_0 0x4b8e70
+// $E
+// GLOBAL: AOA_2_8_0 0x5e3da4
+CBeamHdlr g_cBeams;
 
-// FUNCTION: 0x4b8f90 ?GetTopParent@CGfxItemBase@@QAEPAV1@XZ
+// FUNCTION: AOA_2_8_0 0x4b8f90
+// ?GetTopParent@CGfxItemBase@@QAEPAV1@XZ
 inline CGfxItemBase* CGfxItemBase::GetTopParent()
 {
     if (m_pcParent)
@@ -22,7 +25,8 @@ inline CGfxItemBase* CGfxItemBase::GetTopParent()
     return this;
 }
 
-// FUNCTION: 0x4b8e80 ?OnSystemDestroyed@CBeamHdlr@@QAEXPAVCShipSystem@@PAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x4b8e80
+// ?OnSystemDestroyed@CBeamHdlr@@QAEXPAVCShipSystem@@PAVCGfxItemBase@@@Z
 void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem)
 {
     if (!pcItem || !g_pcGfx)
@@ -41,7 +45,8 @@ void CBeamHdlr::OnSystemDestroyed(CShipSystem* pcSystem, CGfxItemBase* pcItem)
     }
 }
 
-// FUNCTION: 0x4b8f10 ?Fire@CBeamHdlr@@QAEXPAVCGunShipSystem@@PAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x4b8f10
+// ?Fire@CBeamHdlr@@QAEXPAVCGunShipSystem@@PAVCGfxItemBase@@@Z
 void CBeamHdlr::Fire(CGunShipSystem* pcGun, CGfxItemBase* pcItem)
 {
     if (!pcItem || !g_pcGfx)

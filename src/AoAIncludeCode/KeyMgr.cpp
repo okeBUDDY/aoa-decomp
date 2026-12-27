@@ -22,7 +22,8 @@ inline bool IsKeyChar(unsigned char c)
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z');
 }
 
-// FUNCTION: 0x4b9d30 ??0CKeyMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4b9d30
+// ??0CKeyMgr@@QAE@XZ
 CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 {
     m_byModifiers = 0;
@@ -42,9 +43,11 @@ CKeyMgr::CKeyMgr() : m_cJoyKey(0)
 }
 
 // The compiler makes the destructor: it does not set the vtables again.
-// FUNCTION: 0x4b9f90 ??1CKeyMgr@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4b9f90
+// ??1CKeyMgr@@UAE@XZ
 
-// FUNCTION: 0x4ba240 ?Restore@CKeyMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ba240
+// ?Restore@CKeyMgr@@QAEXXZ
 void CKeyMgr::Restore()
 {
     m_byCapsLock = (unsigned char)(GetKeyState(VK_CAPITAL) & 1);
@@ -56,7 +59,8 @@ void CKeyMgr::Restore()
 
 // The original always calls this one (SetKeyList 0x4bea70 does).
 #pragma auto_inline(off)
-// FUNCTION: 0x4ba290 ?Unknown4ba290@CKeyMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4ba290
+// ?Unknown4ba290@CKeyMgr@@QAEXXZ
 void CKeyMgr::Unknown4ba290()
 {
     m_cDown.RemoveAll();
@@ -68,7 +72,8 @@ void CKeyMgr::Unknown4ba290()
 
 // Near miss, 1 byte: the last test jumps to the other copy of the closing
 // Unknown4baa60 call.
-// FUNCTION: 0x4ba380 ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
+// FUNCTION: AOA_2_8_0 0x4ba380
+// ?SetJoyState@CKeyMgr@@QAEXPBUSJoyState@@@Z
 void CKeyMgr::SetJoyState(const SJoyState* psState)
 {
     if (!(m_sJoy == *psState))
@@ -86,7 +91,8 @@ void CKeyMgr::SetJoyState(const SJoyState* psState)
     Unknown4baa60();
 }
 
-// FUNCTION: 0x4ba440 ?Unknown4ba440@CKeyMgr@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4ba440
+// ?Unknown4ba440@CKeyMgr@@QAEX_N@Z
 void CKeyMgr::Unknown4ba440(bool bSame)
 {
     CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode();
@@ -116,7 +122,8 @@ void CKeyMgr::Unknown4ba440(bool bSame)
     }
 }
 
-// FUNCTION: 0x4ba580 ?OnMessage@CKeyMgr@@QAEXIIJ@Z
+// FUNCTION: AOA_2_8_0 0x4ba580
+// ?OnMessage@CKeyMgr@@QAEXIIJ@Z
 void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     m_byLastChar = 0;
@@ -232,7 +239,8 @@ void CKeyMgr::OnMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ShowHeldKeys();
 }
 
-// FUNCTION: 0x4ba990 ?Unknown4ba990@CKeyMgr@@QAEPAVCKeyInfo@@XZ
+// FUNCTION: AOA_2_8_0 0x4ba990
+// ?Unknown4ba990@CKeyMgr@@QAEPAVCKeyInfo@@XZ
 CKeyInfo* CKeyMgr::Unknown4ba990()
 {
     if (m_byLastChar == 0)
@@ -265,7 +273,8 @@ CKeyInfo* CKeyMgr::Unknown4ba990()
     return pcFirst;
 }
 
-// FUNCTION: 0x4baa60 ?Unknown4baa60@CKeyMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4baa60
+// ?Unknown4baa60@CKeyMgr@@QAEXXZ
 void CKeyMgr::Unknown4baa60()
 {
     unsigned int uNow = g_pcTime->Now();
@@ -290,7 +299,8 @@ void CKeyMgr::Unknown4baa60()
     m_cDown.RemoveAll();
 }
 
-// FUNCTION: 0x4bacc0 ?OnKey@CKeyMgr@@QAEXIPAVCKeyInfo@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4bacc0
+// ?OnKey@CKeyMgr@@QAEXIPAVCKeyInfo@@_N@Z
 void CKeyMgr::OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown)
 {
     IKeyNotify* pcNotify = m_cNotifyArray.m_pacList[(unsigned short)pcKey->m_sData.sDevice].pcNotify;
@@ -313,7 +323,8 @@ void CKeyMgr::OnKey(unsigned int uTime, CKeyInfo* pcKey, bool bDown)
     }
 }
 
-// FUNCTION: 0x4bad70 ?AddKey@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@@Z
+// FUNCTION: AOA_2_8_0 0x4bad70
+// ?AddKey@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@@Z
 CKeyInfo* CKeyMgr::AddKey(const CKeyInfo& rcKey)
 {
     CKeyInfo* pcKey = m_pcKeys->AddKey(rcKey);
@@ -326,7 +337,8 @@ CKeyInfo* CKeyMgr::AddKey(const CKeyInfo& rcKey)
     return pcKey;
 }
 
-// FUNCTION: 0x4bafd0 ?AddCharKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDEE@Z
+// FUNCTION: AOA_2_8_0 0x4bafd0
+// ?AddCharKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDEE@Z
 CKeyInfo* CKeyMgr::AddCharKey(short sAction, const char* pcDesc, unsigned char cKey, unsigned char byMods)
 {
     CKeyInfo* pcKey = m_pcKeys->AddCharKey(sAction, pcDesc, cKey, byMods);
@@ -335,7 +347,8 @@ CKeyInfo* CKeyMgr::AddCharKey(short sAction, const char* pcDesc, unsigned char c
     return pcKey;
 }
 
-// FUNCTION: 0x4bb1a0 ?AddButtonKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDIEE@Z
+// FUNCTION: AOA_2_8_0 0x4bb1a0
+// ?AddButtonKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDIEE@Z
 CKeyInfo* CKeyMgr::AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                                 unsigned char byMods, unsigned char byFlags)
 {
@@ -345,7 +358,8 @@ CKeyInfo* CKeyMgr::AddButtonKey(short sAction, const char* pcDesc, unsigned int 
     return pcKey;
 }
 
-// FUNCTION: 0x4bb360 ?AddHatKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDHEEE@Z
+// FUNCTION: AOA_2_8_0 0x4bb360
+// ?AddHatKey@CKeyMgr@@QAEPAVCKeyInfo@@FPBDHEEE@Z
 CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                              unsigned char byMods, unsigned char byFlags)
 {
@@ -355,7 +369,8 @@ CKeyInfo* CKeyMgr::AddHatKey(short sAction, const char* pcDesc, int iHat, unsign
     return pcKey;
 }
 
-// FUNCTION: 0x4bb530 ?BindKey@CKeyMgr@@QAEPAVCKeyInfo@@HPAV2@@Z
+// FUNCTION: AOA_2_8_0 0x4bb530
+// ?BindKey@CKeyMgr@@QAEPAVCKeyInfo@@HPAV2@@Z
 CKeyInfo* CKeyMgr::BindKey(int iKeyId, CKeyInfo* pcDefault)
 {
     CKeyInfo* pcMatchKey = FindById(iKeyId);
@@ -374,7 +389,8 @@ CKeyInfo* CKeyMgr::BindKey(int iKeyId, CKeyInfo* pcDefault)
     return pcSame;
 }
 
-// FUNCTION: 0x4bb800 ?FindSame@CKeyMgr@@QAEHPAVCKeyInfo@@HPAV?$CVarArray@PAVCKeyInfo@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4bb800
+// ?FindSame@CKeyMgr@@QAEHPAVCKeyInfo@@HPAV?$CVarArray@PAVCKeyInfo@@@@@Z
 int CKeyMgr::FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound)
 {
     if (pcFound)
@@ -392,7 +408,8 @@ int CKeyMgr::FindSame(CKeyInfo* pcKey, int iFlags, CVarArray<CKeyInfo*>* pcFound
     return iCount;
 }
 
-// FUNCTION: 0x4bb960 ?UnmapKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x4bb960
+// ?UnmapKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
 void CKeyMgr::UnmapKey(CKeyInfo* pcKey)
 {
     if (pcKey)
@@ -403,7 +420,8 @@ void CKeyMgr::UnmapKey(CKeyInfo* pcKey)
     }
 }
 
-// FUNCTION: 0x4bbb30 ?RemoveKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x4bbb30
+// ?RemoveKey@CKeyMgr@@QAEXPAVCKeyInfo@@@Z
 void CKeyMgr::RemoveKey(CKeyInfo* pcKey)
 {
     if (pcKey)
@@ -421,7 +439,8 @@ void CKeyMgr::RemoveKey(CKeyInfo* pcKey)
     }
 }
 
-// FUNCTION: 0x4bbca0 ?ListJoyKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
+// FUNCTION: AOA_2_8_0 0x4bbca0
+// ?ListJoyKeys@CKeyMgr@@QAEXPAVCGfxWinTable@@@Z
 void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
 {
     pcTable->RemoveRows();
@@ -442,7 +461,8 @@ void CKeyMgr::ListJoyKeys(CGfxWinTable* pcTable)
 }
 
 // Describe pcKey, or the keys held now if it is 0.
-// FUNCTION: 0x4bbd70 ?DescribeHeldKeys@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x4bbd70
+// ?DescribeHeldKeys@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::DescribeHeldKeys(CStr* pcText, CKeyInfo* pcKey)
 {
     unsigned char byKey = 0;
@@ -726,7 +746,8 @@ static inline void MakeUpper(CStr& rcText)
 }
 
 // NEAR MISS: 1 byte; the exe stores the first i = 0 from eax (uWord), ours from edi (a zero kept there).
-// FUNCTION: 0x4bd190 ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x4bd190
+// ?ParseKey@CKeyMgr@@QAE_NPAVCStr@@PAVCKeyInfo@@@Z
 bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
 {
     CStrParser cParser;
@@ -978,7 +999,8 @@ bool CKeyMgr::ParseKey(CStr* pcText, CKeyInfo* pcKey)
 }
 
 #line 1264
-// FUNCTION: 0x4bdc70 ?SetNotify@CKeyMgr@@QAEXKGPAVIKeyNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x4bdc70
+// ?SetNotify@CKeyMgr@@QAEXKGPAVIKeyNotify@@@Z
 void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNotify)
 {
     unsigned int uCount = m_cNotifyArray.GetCount();
@@ -999,7 +1021,8 @@ void CKeyMgr::SetNotify(DWORD dwArg, unsigned short usAction, IKeyNotify* pcNoti
     m_cNotifyArray[uiAction].m_dwArg = dwArg;
 }
 
-// FUNCTION: 0x4bdd40 ?SetActionName@CKeyMgr@@QAEXKPBD@Z
+// FUNCTION: AOA_2_8_0 0x4bdd40
+// ?SetActionName@CKeyMgr@@QAEXKPBD@Z
 void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
 {
     unsigned int uIndex = 0;
@@ -1017,7 +1040,8 @@ void CKeyMgr::SetActionName(DWORD dwMask, const char* pcName)
     m_cActionNames[uIndex].Set(pcName);
 }
 
-// FUNCTION: 0x4bdda0 ?IsTypingChar@CKeyMgr@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4bdda0
+// ?IsTypingChar@CKeyMgr@@QAE_NXZ
 bool CKeyMgr::IsTypingChar()
 {
     if ((m_byLastChar >= 'A' && m_byLastChar <= 'Z') ||
@@ -1027,13 +1051,15 @@ bool CKeyMgr::IsTypingChar()
     return false;
 }
 
-// FUNCTION: 0x4bddd0 ?FindById@CKeyMgr@@QAEPAVCKeyInfo@@H@Z
+// FUNCTION: AOA_2_8_0 0x4bddd0
+// ?FindById@CKeyMgr@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyMgr::FindById(int iId)
 {
     return m_pcKeys->FindKeyById(iId);
 }
 
-// FUNCTION: 0x4bde30 ?Find@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@H@Z
+// FUNCTION: AOA_2_8_0 0x4bde30
+// ?Find@CKeyMgr@@QAEPAVCKeyInfo@@ABV2@H@Z
 CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
 {
     for (CKeyNode* pcNode = m_pcKeys->m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -1050,7 +1076,8 @@ CKeyInfo* CKeyMgr::Find(const CKeyInfo& rcKey, int iFlags)
 #define KEYLIST_MAGIC       0x58c1d001
 #define KEYINFO_CHUNK       0x51c50001
 
-// FUNCTION: 0x4bde70 ?Write@CKeyMgr@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4bde70
+// ?Write@CKeyMgr@@QAEXAAVCDataStream@@@Z
 void CKeyMgr::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)KEYMAP_MAGIC);
@@ -1058,7 +1085,8 @@ void CKeyMgr::Write(CDataStream& rcStream)
     WriteConfigs(rcStream);
 }
 
-// FUNCTION: 0x4be0d0 ?Read@CKeyMgr@@QAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4be0d0
+// ?Read@CKeyMgr@@QAE_NAAVCDataStream@@@Z
 bool CKeyMgr::Read(CDataStream& rcStream)
 {
     uint32 uMagic;
@@ -1087,7 +1115,8 @@ struct SKeyMapHeader
     int    m_iKeys;
 };
 
-// FUNCTION: 0x4be3d0 ?ReadOld@CKeyMgr@@QAE_NAAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x4be3d0
+// ?ReadOld@CKeyMgr@@QAE_NAAVCDataStream@@I@Z
 bool CKeyMgr::ReadOld(CDataStream& rcStream, unsigned int uConfig)
 {
     SKeyMapHeader sHeader;
@@ -1132,7 +1161,8 @@ CKeyList::CKeyList()
     m_pcKeyMgr = NULL;
 }
 
-// FUNCTION: 0x4be750 ?SaveConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+// FUNCTION: AOA_2_8_0 0x4be750
+// ?SaveConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
 void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig)
 {
     if (m_pcKeys != pcKeys)
@@ -1143,7 +1173,20 @@ void CKeyMgr::SaveConfig(CKeyList* pcKeys, unsigned int uConfig)
     }
 }
 
-// FUNCTION: 0x4bea70 ?ApplyConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+// FUNCTION: AOA_2_8_0 0x4be910
+// ??4CKeyInfo@@QAEAAV0@ABV0@@Z
+CKeyInfo& CKeyInfo::operator=(const CKeyInfo& rcOther)
+{
+    m_sData = rcOther.m_sData;
+    m_sData.iHeldTime = 0;
+    m_uDownTime = 0;
+    SetMask(rcOther.GetMask());
+    m_cHats = rcOther.m_cHats;
+    return *this;
+}
+
+// FUNCTION: AOA_2_8_0 0x4bea70
+// ?ApplyConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
 void CKeyMgr::ApplyConfig(CKeyList* pcKeys, unsigned int uConfig)
 {
     m_pcKeys = pcKeys;
@@ -1162,13 +1205,15 @@ void CKeyMgr::ApplyConfig(CKeyList* pcKeys, unsigned int uConfig)
     }
 }
 
-// FUNCTION: 0x4beb60 ?InitConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
+// FUNCTION: AOA_2_8_0 0x4beb60
+// ?InitConfig@CKeyMgr@@UAEXPAVCKeyList@@I@Z
 void CKeyMgr::InitConfig(CKeyList* pcKeys, unsigned int uConfig)
 {
     pcKeys->m_pcKeyMgr = this;
 }
 
-// FUNCTION: 0x4beb70 ?RestoreDefaults@CKeyMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4beb70
+// ?RestoreDefaults@CKeyMgr@@QAEXXZ
 void CKeyMgr::RestoreDefaults()
 {
     m_pcKeys = GetCurConfig();
@@ -1179,7 +1224,8 @@ void CKeyMgr::RestoreDefaults()
     ReloadKeys();
 }
 
-// FUNCTION: 0x4bedb0 ?UseDefaults@CKeyMgr@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4bedb0
+// ?UseDefaults@CKeyMgr@@QAEX_N@Z
 void CKeyMgr::UseDefaults(bool bDefaults)
 {
     if (bDefaults)
@@ -1191,7 +1237,8 @@ void CKeyMgr::UseDefaults(bool bDefaults)
         m_pcKeys = GetCurConfig();
 }
 
-// FUNCTION: 0x4bef40 ?BindKey@CKeyMgr@@QAE_NFH@Z
+// FUNCTION: AOA_2_8_0 0x4bef40
+// ?BindKey@CKeyMgr@@QAE_NFH@Z
 bool CKeyMgr::BindKey(short sDevice, int iKeyId)
 {
     CKeyInfo* pcDefault = FindDefaultKey(sDevice);
@@ -1201,14 +1248,16 @@ bool CKeyMgr::BindKey(short sDevice, int iKeyId)
     return true;
 }
 
-// FUNCTION: 0x4bef90 ?SetHelpBox@CKeyMgr@@QAEXPAVCWinTextBox@@@Z
+// FUNCTION: AOA_2_8_0 0x4bef90
+// ?SetHelpBox@CKeyMgr@@QAEXPAVCWinTextBox@@@Z
 void CKeyMgr::SetHelpBox(CWinTextBox* pcBox)
 {
     m_pcHelpBox = pcBox;
     ShowHeldKeys();
 }
 
-// FUNCTION: 0x4befb0 ?ShowHeldKeys@CKeyMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4befb0
+// ?ShowHeldKeys@CKeyMgr@@QAEXXZ
 void CKeyMgr::ShowHeldKeys()
 {
     if (m_pcHelpWin || m_pcHelpBox)
@@ -1225,7 +1274,8 @@ void CKeyMgr::ShowHeldKeys()
     }
 }
 
-// FUNCTION: 0x4bf0a0 ?ShowGroup@CKeyMgr@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4bf0a0
+// ?ShowGroup@CKeyMgr@@QAEXH@Z
 void CKeyMgr::ShowGroup(int iGroup)
 {
     NotifyViews(3, iGroup);
@@ -1237,7 +1287,8 @@ void CKeyMgr::ShowGroup(int iGroup)
     }
 }
 
-// FUNCTION: 0x4bf300 ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
+// FUNCTION: AOA_2_8_0 0x4bf300
+// ?FindKeyById@CKeyList@@QAEPAVCKeyInfo@@H@Z
 CKeyInfo* CKeyList::FindKeyById(int iId)
 {
     CKeyNode* pcNode = FindNodeById(iId);
@@ -1245,7 +1296,8 @@ CKeyInfo* CKeyList::FindKeyById(int iId)
 }
 
 #line 1867
-// FUNCTION: 0x4bf360 ?UpdateView@CKeyMgr@@UAEXPAVIGenObjView@@HH@Z
+// FUNCTION: AOA_2_8_0 0x4bf360
+// ?UpdateView@CKeyMgr@@UAEXPAVIGenObjView@@HH@Z
 void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
 {
 #line 2046
@@ -1281,7 +1333,8 @@ void CKeyMgr::UpdateView(IGenObjView* pcGenView, int iWhat, int iArg)
     }
 }
 
-// FUNCTION: 0x4bf4e0 ?IsDown@CKeyMgr@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x4bf4e0
+// ?IsDown@CKeyMgr@@QAE_NH@Z
 bool CKeyMgr::IsDown(int iKey)
 {
     for (CPtrDNode<CKeyInfo>* pcNode = m_cHeld.GetFirstNode(); pcNode; pcNode = pcNode->GetNext())
@@ -1293,7 +1346,8 @@ bool CKeyMgr::IsDown(int iKey)
 }
 
 #line 2089
-// FUNCTION: 0x4bf510 ?AddKey@CKeyList@@QAEPAVCKeyInfo@@ABV2@@Z
+// FUNCTION: AOA_2_8_0 0x4bf510
+// ?AddKey@CKeyList@@QAEPAVCKeyInfo@@ABV2@@Z
 CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey)
 {
     if (FindMatch(rcKey, 0xf))
@@ -1307,7 +1361,8 @@ CKeyInfo* CKeyList::AddKey(const CKeyInfo& rcKey)
 }
 
 #line 2137
-// FUNCTION: 0x4bf600 ?AddCharKey@CKeyList@@QAEPAVCKeyInfo@@FPBDDE@Z
+// FUNCTION: AOA_2_8_0 0x4bf600
+// ?AddCharKey@CKeyList@@QAEPAVCKeyInfo@@FPBDDE@Z
 CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey, unsigned char byMods)
 {
     CKeyNode* pcNode = FindBinding(cKey, byMods, sAction);
@@ -1328,7 +1383,8 @@ CKeyInfo* CKeyList::AddCharKey(short sAction, const char* pcDesc, char cKey, uns
 }
 
 #line 2159
-// FUNCTION: 0x4bf790 ?AddButtonKey@CKeyList@@QAEPAVCKeyInfo@@FPBDIEE@Z
+// FUNCTION: AOA_2_8_0 0x4bf790
+// ?AddButtonKey@CKeyList@@QAEPAVCKeyInfo@@FPBDIEE@Z
 CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int uMask,
                                  unsigned char byMods, unsigned char byFlags)
 {
@@ -1352,7 +1408,8 @@ CKeyInfo* CKeyList::AddButtonKey(short sAction, const char* pcDesc, unsigned int
 }
 
 #line 2185
-// FUNCTION: 0x4bf930 ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDHEEE@Z
+// FUNCTION: AOA_2_8_0 0x4bf930
+// ?AddHatKey@CKeyList@@QAEPAVCKeyInfo@@FPBDHEEE@Z
 CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsigned char byDirs,
                               unsigned char byMods, unsigned char byFlags)
 {
@@ -1377,7 +1434,8 @@ CKeyInfo* CKeyList::AddHatKey(short sAction, const char* pcDesc, int iHat, unsig
 
 // node of the first key that Compare()s equal to rcKey under iFlags, trying
 // the last one found first; remembers the match. Placeholder name.
-// FUNCTION: 0x4bfae0 ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@ABVCKeyInfo@@H@Z
+// FUNCTION: AOA_2_8_0 0x4bfae0
+// ?FindMatch@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@ABVCKeyInfo@@H@Z
 CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags)
 {
     if (m_pcLastFound && m_pcLastFound->GetItem()->Compare(rcKey, (unsigned char)iFlags))
@@ -1393,7 +1451,8 @@ CKeyNode* CKeyList::FindMatch(const CKeyInfo& rcKey, int iFlags)
     return 0;
 }
 
-// FUNCTION: 0x4bfb40 ?FindNodeById@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@H@Z
+// FUNCTION: AOA_2_8_0 0x4bfb40
+// ?FindNodeById@CKeyList@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@H@Z
 CKeyNode* CKeyList::FindNodeById(int iId)
 {
     if (m_pcLastFound && m_pcLastFound->GetItem()->IsId(iId))
@@ -1411,7 +1470,8 @@ CKeyNode* CKeyList::FindNodeById(int iId)
 
 // The original always calls this one.
 #pragma auto_inline(off)
-// FUNCTION: 0x4bfba0 ?CopyTo@CKeyList@@QAEXPAV?$CPtrDataList@VCKeyInfo@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4bfba0
+// ?CopyTo@CKeyList@@QAEXPAV?$CPtrDataList@VCKeyInfo@@@@@Z
 void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
 {
     pcList->RemoveAll();
@@ -1421,7 +1481,8 @@ void CKeyList::CopyTo(CPtrDataList<CKeyInfo>* pcList)
 
 #pragma auto_inline(on)
 #line 2257
-// FUNCTION: 0x4bfc70 ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4bfc70
+// ?Read@CKeyList@@QAEXAAVCDataStream@@@Z
 void CKeyList::Read(CDataStream& rcStream)
 {
 #line 2421
@@ -1472,25 +1533,53 @@ void CKeyList::Read(CDataStream& rcStream)
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
-// FUNCTION: 0x4929c0 ?Add@?$CVarArray@USKeyNotify@@@@QAEIIPBUSKeyNotify@@@Z
-// FUNCTION: 0x4c0bd0 ?Add@?$CVarArray@VCActionName@@@@QAEIIPBVCActionName@@@Z
-// FUNCTION: 0x4c0db0 ??0CActionName@@QAE@XZ
-// FUNCTION: 0x4be910 ??4CKeyInfo@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4c0010 ?AddNode@?$CLinkIDList@VCKeyInfo@@E@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@XZ
-// FUNCTION: 0x4c0170 ??1?$CMultiConfig@VCKeyList@@I@@UAE@XZ
-// FUNCTION: 0x4c0720 ??_G?$CMultiConfig@VCKeyList@@I@@UAEPAXI@Z
-// FUNCTION: 0x4c0220 ??1?$CClassLinker@VCKeyMgr@@@@UAE@XZ
-// FUNCTION: 0x4c0740 ??_G?$CClassLinker@VCKeyMgr@@@@UAEPAXI@Z
-// FUNCTION: 0x4b9f70 ??_GCKeyMgr@@UAEPAXI@Z
-// FUNCTION: 0x4bd060 ??YCStr@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4bd100 ??YCStr@@QAEAAV0@PBD@Z
-// FUNCTION: 0x4c0400 ?Set@?$CVarArray@USKeyNotify@@@@QAEXIPBUSKeyNotify@@@Z
-// FUNCTION: 0x4c0b90 ?Fill@?$CVarArray@USKeyNotify@@@@QAEXE@Z
-// FUNCTION: 0x4c08a0 ?Set@?$CVarArray@E@@QAEXIPBE@Z
-// FUNCTION: 0x4c09c0 ??0?$CLinkIDNode@VCKeyInfo@@E@@QAE@PAV?$CLinkIDList@VCKeyInfo@@E@@@Z
-// FUNCTION: 0x4c05f0 ??_G?$CLinkIDNode@VCKeyInfo@@E@@UAEPAXI@Z
-// FUNCTION: 0x4c0440 ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
-// FUNCTION: 0x4c0ae0 ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
-// FUNCTION: 0x4c05e0 ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
-// FUNCTION: 0x4c0760 ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
-// FUNCTION: 0x4c0e00 ??_ECKeyMgr@@WBI@AEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4929c0
+// ?Add@?$CVarArray@USKeyNotify@@@@QAEIIPBUSKeyNotify@@@Z
+// TEMPLATE: AOA_2_8_0 0x4c0bd0
+// ?Add@?$CVarArray@VCActionName@@@@QAEIIPBVCActionName@@@Z
+// FUNCTION: AOA_2_8_0 0x4c0db0
+// ??0CActionName@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4c0010
+// ?AddNode@?$CLinkIDList@VCKeyInfo@@E@@QAEPAV?$CLinkIDNode@VCKeyInfo@@E@@XZ
+// TEMPLATE: AOA_2_8_0 0x4c0170
+// ??1?$CMultiConfig@VCKeyList@@I@@UAE@XZ
+// VTABLE: AOA_2_8_0 0x59de18
+// class CMultiConfig<CKeyList, unsigned int>
+// SYNTHETIC: AOA_2_8_0 0x4c0720
+// ??_G?$CMultiConfig@VCKeyList@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4c0220
+// ??1?$CClassLinker@VCKeyMgr@@@@UAE@XZ
+// VTABLE: AOA_2_8_0 0x59ddfc
+// class CClassLinker<CKeyMgr>
+// SYNTHETIC: AOA_2_8_0 0x4c0740
+// ??_G?$CClassLinker@VCKeyMgr@@@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4b9f70
+// ??_GCKeyMgr@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4bd060
+// ??YCStr@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4bd100
+// ??YCStr@@QAEAAV0@PBD@Z
+// TEMPLATE: AOA_2_8_0 0x4c0400
+// ?Set@?$CVarArray@USKeyNotify@@@@QAEXIPBUSKeyNotify@@@Z
+// TEMPLATE: AOA_2_8_0 0x4c0b90
+// ?Fill@?$CVarArray@USKeyNotify@@@@QAEXE@Z
+// TEMPLATE: AOA_2_8_0 0x4c08a0
+// ?Set@?$CVarArray@E@@QAEXIPBE@Z
+// TEMPLATE: AOA_2_8_0 0x4c09c0
+// ??0?$CLinkIDNode@VCKeyInfo@@E@@QAE@PAV?$CLinkIDList@VCKeyInfo@@E@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4c05f0
+// ??_G?$CLinkIDNode@VCKeyInfo@@E@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59de28
+// class CLinkIDNode<CKeyInfo, unsigned char>
+// TEMPLATE: AOA_2_8_0 0x4c0440
+// ?Add@?$CPtrDataList@VCKeyInfo@@@@QAEPAV?$CPtrDNode@VCKeyInfo@@@@PAVCKeyInfo@@_N@Z
+// TEMPLATE: AOA_2_8_0 0x4c0ae0
+// ?RemoveAll@?$CPtrDList@V?$CPtrDNode@VCClassView@@@@@@QAEXXZ
+// TEMPLATE: AOA_2_8_0 0x4c05e0
+// ?SetNodeID@?$CPtrDNode@VCKeyInfo@@@@UAEXABE@Z
+// SYNTHETIC: AOA_2_8_0 0x4c0760
+// ??_G?$CPtrDNode@VCKeyInfo@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59de30
+// class CPtrDNode<CKeyInfo>
+// SYNTHETIC: AOA_2_8_0 0x4c0e00
+// ??_ECKeyMgr@@WBI@AEPAXI@Z

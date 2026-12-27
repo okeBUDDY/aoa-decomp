@@ -3,7 +3,8 @@
 #include "Compress.hpp"
 
 // CCITT, 0x1021
-static WORD s_awCrcTable[256] =         // 0x5e1648
+// GLOBAL: AOA_2_8_0 0x5e1648
+static WORD s_awCrcTable[256] =
 {
     0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
     0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,
@@ -39,7 +40,8 @@ static WORD s_awCrcTable[256] =         // 0x5e1648
     0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0,
 };
 
-// FUNCTION: 0x56d850 ?CalcCrc16@@YAGPBEIG@Z
+// FUNCTION: AOA_2_8_0 0x56d850
+// ?CalcCrc16@@YAGPBEIG@Z
 WORD CalcCrc16(const BYTE* pbData, unsigned int uLen, WORD wInit)
 {
     const BYTE* pbNext = pbData;

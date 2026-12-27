@@ -5,7 +5,8 @@
 #include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 
-// FUNCTION: 0x50ac70 ??0CModelFrame@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50ac70
+// ??0CModelFrame@@QAE@XZ
 CModelFrame::CModelFrame()
     : CMatrix(true)
 {
@@ -26,14 +27,16 @@ CModelFrame::CModelFrame()
     m_bAccel = false;
 }
 
-// FUNCTION: 0x50acc0 ?CopyAxes@CModelFrame@@QAEXABVCFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x50acc0
+// ?CopyAxes@CModelFrame@@QAEXABVCFrame@@@Z
 void CModelFrame::CopyAxes(const CFrame& rcFrame)
 {
     for (int i = 0; i < 3; i++)
         *(D3DVECTOR*)(&m_vRight.x + i * 4) = *(const D3DVECTOR*)(&rcFrame.m_vRight.x + i * 4);
 }
 
-// FUNCTION: 0x50ad00 ?SetSpin@CModelFrame@@QAEXMM_NM@Z
+// FUNCTION: AOA_2_8_0 0x50ad00
+// ?SetSpin@CModelFrame@@QAEXMM_NM@Z
 void CModelFrame::SetSpin(float fSpeed, float fAccel, bool bAccel, float fTarget)
 {
     m_vSpeed.x = fSpeed;
@@ -43,7 +46,8 @@ void CModelFrame::SetSpin(float fSpeed, float fAccel, bool bAccel, float fTarget
     m_bAccel = bAccel;
 }
 
-// FUNCTION: 0x50ad30 ?Update@CModelFrame@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x50ad30
+// ?Update@CModelFrame@@UAEXK@Z
 void CModelFrame::Update(DWORD dwNow)
 {
     DWORD dwElapsed = m_dwTime ? dwNow - m_dwTime : 0;

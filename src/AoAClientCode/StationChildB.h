@@ -11,6 +11,9 @@
 
 #define IDC_SQUAD_COMBO 0x465
 
+// VTABLE: AOA_2_8_0 0x5930d0 IChatListener
+// VTABLE: AOA_2_8_0 0x5930f0 IStationBase2
+// VTABLE: AOA_2_8_0 0x593150 CDialog
 class CStationChildB : public CDialog, public IStationBase2, public IChatListener
 {
 public:

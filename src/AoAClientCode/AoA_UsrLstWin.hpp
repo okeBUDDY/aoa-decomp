@@ -23,6 +23,9 @@ struct SMinSize
     unsigned int uHeight;
 };
 
+// VTABLE: AOA_2_8_0 0x594498 IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x5944b4 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x5944c4 CGfxWinBase
 class CUserListWin : public CGfxWinBase, public IGfxBtnListener, public IGfxTableNotify     // 0xa1c bytes
 {
 public:

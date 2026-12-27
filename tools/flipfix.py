@@ -10,7 +10,7 @@ first. Files that no choice settles stay as they are: there the code itself is d
 import itertools, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check
+import check, marks
 
 HEADERS = '''stddef.h time.h memory.h malloc.h process.h io.h fstream.h search.h setjmp.h errno.h tchar.h math.h conio.h direct.h
 fcntl.h signal.h locale.h assert.h limits.h sys/stat.h crtdbg.h dinput.h'''.split()
@@ -26,9 +26,9 @@ def failures(src, text, tag, tmp):
     open(cpp, 'w', encoding='latin1', newline='').write(text)
     if check.run_cl(src, cpp, obj).returncode: return None
     data = check.Obj(open(obj, 'rb').read(), obj); names = list(dict.fromkeys(check.text_funcs(data))); bad = set()
-    for m in check.ANN.finditer(text):
-        addr = int(m.group(1), 16); size = check.orig_size(addr); best = None
-        for name in ([m.group(2)] if m.group(2) else names):
+    for addr, symbol, *_ in marks.marks(text):
+        size = check.orig_size(addr); best = None
+        for name in ([symbol] if symbol else names):
             try: n, d, *_ = check.objdiff.compare(check.EXE, data, name, addr)
             except KeyError: continue
             if size is not None and n < (size if n == size else (size + 15) & ~15): d += 1

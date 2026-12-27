@@ -4,9 +4,11 @@
 #include "MyDialog.hpp"
 #include "AoAAssert.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5e11a0
 int CMyDialog::s_iNextId = 1;
 
-// FUNCTION: 0x566d90
+// FUNCTION: AOA_2_8_0 0x566d90
+// ??0CMyDialog@@QAE@I@Z
 CMyDialog::CMyDialog(UINT nIDTemplate)
 {
     m_iId = s_iNextId;
@@ -19,9 +21,11 @@ CMyDialog::CMyDialog(UINT nIDTemplate)
     SetRect(&m_rcClient, 0, 0, 0, 0);
 }
 
-// FUNCTION: 0x566e90 ??_GCMyDialog@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x566e90
+// ??_GCMyDialog@@UAEPAXI@Z
 
-// FUNCTION: 0x566eb0
+// FUNCTION: AOA_2_8_0 0x566eb0
+// ??0CMyDialog@@QAE@IPAVCWnd@@@Z
 CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
     : CDialog(nIDTemplate, pParentWnd)
 {
@@ -36,27 +40,37 @@ CMyDialog::CMyDialog(UINT nIDTemplate, CWnd* pParentWnd)
 }
 
 // Template and inline members this obj emits out of line:
-// FUNCTION: 0x5671e0 ??1SDlgString@@QAE@XZ
-// FUNCTION: 0x5683d0 ?SetKey@?$CLinkList@USDlgString@@@@UAEXABI@Z
-// FUNCTION: 0x5684c0 ?Find@?$CLinkList@USDlgString@@@@QAEPAV1@ABI@Z
-// FUNCTION: 0x5684f0 ??_GSDlgString@@QAEPAXI@Z
-// FUNCTION: 0x5683e0 ??1?$CLinkList@USDlgString@@@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5671e0
+// ??1SDlgString@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x5683d0
+// ?SetKey@?$CLinkList@USDlgString@@@@UAEXABI@Z
+// TEMPLATE: AOA_2_8_0 0x5684c0
+// ?Find@?$CLinkList@USDlgString@@@@QAEPAV1@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x5684f0
+// ??_GSDlgString@@QAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x5683e0
+// ??1?$CLinkList@USDlgString@@@@QAE@XZ
+// VTABLE: AOA_2_8_0 0x59fa20
+// class CLinkList<SDlgString>
 
-// FUNCTION: 0x566fb0 ??1CMyDialog@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x566fb0
+// ??1CMyDialog@@UAE@XZ
 CMyDialog::~CMyDialog()
 {
     for (UINT i = 0; i < m_cCtrls.GetCount(); i++)
         m_cCtrls[i]->DialogClosed(GetDialogId());
 }
 
-// FUNCTION: 0x5671f0
+// FUNCTION: AOA_2_8_0 0x5671f0
+// ?Create@CMyDialog@@UAEXIPAVCWnd@@@Z
 void CMyDialog::Create(UINT nIDTemplate, CWnd* pParentWnd)
 {
     CDialog::Create(nIDTemplate, pParentWnd);
     SetDialogId(nIDTemplate);
 }
 
-// FUNCTION: 0x567220
+// FUNCTION: AOA_2_8_0 0x567220
+// ?IsDialogMessageA@CMyDialog@@UAEHPAUtagMSG@@@Z
 BOOL CMyDialog::IsDialogMessage(MSG* pMsg)
 {
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN &&
@@ -70,7 +84,8 @@ BOOL CMyDialog::IsDialogMessage(MSG* pMsg)
     return CWnd::IsDialogMessage(pMsg);
 }
 
-// FUNCTION: 0x5672a0 ?BeginEdit@CMyDialog@@QAEXIK@Z
+// FUNCTION: AOA_2_8_0 0x5672a0
+// ?BeginEdit@CMyDialog@@QAEXIK@Z
 void CMyDialog::BeginEdit(UINT uId, DWORD dwData)
 {
     m_sEdit.m_dwData = dwData;
@@ -89,7 +104,8 @@ void CMyDialog::CancelEdit()
     GetParent()->SetFocus();
 }
 
-// FUNCTION: 0x5672d0 ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x5672d0
+// ?GetMessageMap@CMyDialog@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CMyDialog, CDialog)
     ON_WM_SIZE()
     ON_WM_CLOSE()
@@ -110,7 +126,8 @@ inline void CMyDialog::OnEditCommand(UINT uId, UINT uCode)
     }
 }
 
-// FUNCTION: 0x5672e0
+// FUNCTION: AOA_2_8_0 0x5672e0
+// ?OnCtrlCommand@CMyDialog@@QAE_NPAUHWND__@@II@Z
 bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
 {
     SCtrlEvent sEvent;
@@ -158,7 +175,8 @@ bool CMyDialog::OnCtrlCommand(HWND hWnd, UINT uId, UINT uCode)
     return false;
 }
 
-// FUNCTION: 0x567650 ?EndEdit@CMyDialog@@QAEXG@Z
+// FUNCTION: AOA_2_8_0 0x567650
+// ?EndEdit@CMyDialog@@QAEXG@Z
 // Tells the listeners what an edit box holds now and selects its text.
 void CMyDialog::EndEdit(WORD wId)
 {
@@ -194,7 +212,8 @@ void CMyDialog::EndEdit(WORD wId)
     }
 }
 
-// FUNCTION: 0x567900 ?OnCommand@CMyDialog@@UAEHIJ@Z
+// FUNCTION: AOA_2_8_0 0x567900
+// ?OnCommand@CMyDialog@@UAEHIJ@Z
 // Enter takes over the edited text, Escape puts the old text back.
 BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam)
 {
@@ -222,7 +241,8 @@ BOOL CMyDialog::OnCommand(WPARAM wParam, LPARAM lParam)
     return CWnd::OnCommand(wParam, lParam);
 }
 
-// FUNCTION: 0x567a20
+// FUNCTION: AOA_2_8_0 0x567a20
+// ?OnSize@CMyDialog@@QAEXIHH@Z
 void CMyDialog::OnSize(UINT nType, int cx, int cy)
 {
     Default();
@@ -233,7 +253,8 @@ void CMyDialog::OnSize(UINT nType, int cx, int cy)
     OnResized(nType, cx, cy);
 }
 
-// FUNCTION: 0x567aa0
+// FUNCTION: AOA_2_8_0 0x567aa0
+// ?SetDialogId@CMyDialog@@UAEXI@Z
 void CMyDialog::SetDialogId(UINT uId)
 {
     m_uDialogId = uId;
@@ -242,7 +263,8 @@ void CMyDialog::SetDialogId(UINT uId)
         ::SetWindowLong(hWnd, GWL_USERDATA, uId);
 }
 
-// FUNCTION: 0x567ac0 ?OnNotify@CMyDialog@@UAEHIJPAJ@Z
+// FUNCTION: AOA_2_8_0 0x567ac0
+// ?OnNotify@CMyDialog@@UAEHIJPAJ@Z
 BOOL CMyDialog::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
 {
     CStr cClass(64, true);
@@ -257,7 +279,8 @@ BOOL CMyDialog::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
     return CWnd::OnNotify(wParam, lParam, pResult);
 }
 
-// FUNCTION: 0x567bc0 ?OnComboCommand@CMyDialog@@QAEXGGPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x567bc0
+// ?OnComboCommand@CMyDialog@@QAEXGGPAUHWND__@@@Z
 // A new choice in a combo box goes to the listeners and, as a WM_NOTIFY with
 // the text, to the parent.
 void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd)
@@ -290,7 +313,8 @@ void CMyDialog::OnComboCommand(WORD wId, WORD wCode, HWND hWnd)
 }
 
 #line 276
-// FUNCTION: 0x567d10
+// FUNCTION: AOA_2_8_0 0x567d10
+// ?OnListNotify@CMyDialog@@QAEHPAUtagNMHDR@@@Z
 int CMyDialog::OnListNotify(NMHDR* pHdr)
 {
     CListCtrl* pcList = (CListCtrl*)CWnd::FromHandle(pHdr->hwndFrom);
@@ -387,7 +411,8 @@ int CMyDialog::OnListNotify(NMHDR* pHdr)
     return -1;
 }
 
-// FUNCTION: 0x568090
+// FUNCTION: AOA_2_8_0 0x568090
+// ?OnClose@CMyDialog@@QAEXXZ
 void CMyDialog::OnClose()
 {
     ShowWindow(SW_HIDE);
@@ -398,7 +423,8 @@ void CMyDialog::DoDataExchange(CDataExchange* pDX)
     CDialog::DoDataExchange(pDX);
 }
 
-// FUNCTION: 0x5680a0
+// FUNCTION: AOA_2_8_0 0x5680a0
+// ?OnInitDialog@CMyDialog@@UAEHXZ
 // Tags the window with the dialog ID, then lets every control set itself up;
 // focus goes to the default control unless one of them took it.
 BOOL CMyDialog::OnInitDialog()
@@ -416,7 +442,8 @@ inline int TrackBarPos(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETPOS, 0, 0)
 inline int TrackBarMin(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMIN, 0, 0); }
 inline int TrackBarMax(HWND hWnd) { return ::SendMessage(hWnd, TBM_GETRANGEMAX, 0, 0); }
 
-// FUNCTION: 0x568100 ?DefWindowProcA@CMyDialog@@UAEJIIJ@Z
+// FUNCTION: AOA_2_8_0 0x568100
+// ?DefWindowProcA@CMyDialog@@UAEJIIJ@Z
 LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -463,7 +490,8 @@ LRESULT CMyDialog::DefWindowProc(UINT message, WPARAM wParam, LPARAM lParam)
     return CDialog::DefWindowProc(message, wParam, lParam);
 }
 
-// FUNCTION: 0x568370
+// FUNCTION: AOA_2_8_0 0x568370
+// ?OnDrawItem@CMyDialog@@QAEXHPAUtagDRAWITEMSTRUCT@@@Z
 // Lets every control draw its owner-drawn items, then MFC's default.
 void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 {
@@ -477,10 +505,15 @@ void CMyDialog::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x40d0e0 ?Reserve@CStr@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x40d0e0
+// ?Reserve@CStr@@QAEXI@Z
 
 // Compiled from headers in this file:
-// FUNCTION: 0x403830 ?BeginModalState@CWnd@@UAEXXZ
-// FUNCTION: 0x403840 ?EndModalState@CWnd@@UAEXXZ
-// FUNCTION: 0x403850 ?AssertValid@CObject@@UBEXXZ
-// FUNCTION: 0x44e7f0 ?Dump@CObject@@UBEXAAVCDumpContext@@@Z
+// FUNCTION: AOA_2_8_0 0x403830
+// ?BeginModalState@CWnd@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x403840
+// ?EndModalState@CWnd@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x403850
+// ?AssertValid@CObject@@UBEXXZ
+// FUNCTION: AOA_2_8_0 0x44e7f0
+// ?Dump@CObject@@UBEXAAVCDumpContext@@@Z

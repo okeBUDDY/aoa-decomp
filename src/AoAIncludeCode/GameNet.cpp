@@ -7,7 +7,8 @@
 
 extern CTimer* g_pcTime;            // 0x5e350c
 
-// FUNCTION: 0x4c2350 ??0CGameNet@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c2350
+// ??0CGameNet@@QAE@XZ
 CGameNet::CGameNet()
 {
     m_psFire = NULL;
@@ -15,7 +16,8 @@ CGameNet::CGameNet()
     Reset();
 }
 
-// FUNCTION: 0x4c23c0 ??1CGameNet@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c23c0
+// ??1CGameNet@@QAE@XZ
 CGameNet::~CGameNet()
 {
     if (m_psFire)
@@ -25,7 +27,8 @@ CGameNet::~CGameNet()
     }
 }
 
-// FUNCTION: 0x4c23f0 ?Reset@CGameNet@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c23f0
+// ?Reset@CGameNet@@QAEXXZ
 void CGameNet::Reset()
 {
     m_cServer.m_cAddr.sin_family = AF_INET;
@@ -36,7 +39,8 @@ void CGameNet::Reset()
     m_dwLastHeard = 0;
 }
 
-// FUNCTION: 0x4c2440 ?StartFire@CGameNet@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c2440
+// ?StartFire@CGameNet@@QAEXK@Z
 void CGameNet::StartFire(DWORD dwArg)
 {
     if (!m_psFire)
@@ -44,14 +48,16 @@ void CGameNet::StartFire(DWORD dwArg)
     m_psFire->m_pdwIntervals = (DWORD*)dwArg;
 }
 
-// FUNCTION: 0x4c24e0 ?SetTimeout@CGameNet@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4c24e0
+// ?SetTimeout@CGameNet@@QAEXK@Z
 void CGameNet::SetTimeout(DWORD dwTime)
 {
     if (dwTime > m_dwLastHeard)
         m_dwLastHeard = dwTime;
 }
 
-// FUNCTION: 0x4c2500 ?Touch@CGameNet@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c2500
+// ?Touch@CGameNet@@QAEXXZ
 void CGameNet::Touch()
 {
     SetTimeout(g_pcTime->m_dwNow);

@@ -133,6 +133,7 @@ struct SOCMountItem
 
 // Gets the Outerchange replies. Every slot is an empty default; the dialogs
 // override the ones they show. Slot names are placeholders.
+// VTABLE: AOA_2_8_0 0x595a6c
 class IOCNotify
 {
 public:

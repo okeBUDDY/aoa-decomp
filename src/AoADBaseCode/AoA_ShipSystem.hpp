@@ -167,6 +167,8 @@ struct SSystemItem
     SSystemItem() { m_dwType = 0; }
 };
 
+// VTABLE: AOA_2_8_0 0x59df88 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59df9c CClassLinker<CShipSystem>
 class CShipSystem : public CShipSysName, public CSceneObjBase, public CLifeLinkItem
 {
 public:
@@ -241,6 +243,8 @@ public:
 };
 
 // Vtable 0x59e4b0: soaks damage whole and scales it up once below half.
+// VTABLE: AOA_2_8_0 0x59e49c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e4b0 CClassLinker<CShipSystem>
 class CDamageScaleShipSystem : public CShipSystem
 {
 public:
@@ -322,6 +326,8 @@ inline bool CDamageScaleShipSystem::TakeDamage(float* pfPercent, float* pfScale,
 }
 
 // Vtable 0x59e3e0: drains at its own rate.
+// VTABLE: AOA_2_8_0 0x59e3cc CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e3e0 CClassLinker<CShipSystem>
 class CRateShipSystem : public CShipSystem
 {
 public:
@@ -375,7 +381,9 @@ inline float CRateShipSystem::Charge(float fAvail)
     return fAmount;
 }
 
-// Vtable 0x59e310, type 7: one extra member.
+// type 7: one extra member.
+// VTABLE: AOA_2_8_0 0x59e2fc CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e310 CClassLinker<CShipSystem>
 class CShipSystemType7 : public CShipSystem
 {
 public:
@@ -419,7 +427,9 @@ inline void CShipSystemType7::Tick(float fTime)
     NotifyViews(1, 0);
 }
 
-// Vtable 0x59e378, type 8: its own drain (0x4d6e20) and slot 20 (0x4d6f00).
+// type 8: its own drain (0x4d6e20) and slot 20 (0x4d6f00).
+// VTABLE: AOA_2_8_0 0x59e364 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e378 CClassLinker<CShipSystem>
 class CShipSystemType8 : public CShipSystem
 {
 public:
@@ -463,8 +473,10 @@ inline void CShipSystemType8::Tick(float fTime)
 }
 
 // A system whose slot 13 scales by the level left and that takes no charge
-// (vtable 0x59e448, type 0). Its Charge is CShipSystem::Unknown13's body,
+// (type 0). Its Charge is CShipSystem::Unknown13's body,
 // folded by the linker.
+// VTABLE: AOA_2_8_0 0x59e434 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e448 CClassLinker<CShipSystem>
 class CScaledShipSystem : public CShipSystem
 {
 public:
@@ -483,7 +495,9 @@ inline float CScaledShipSystem::Charge(float fAvail)
     return 0.0f;
 }
 
-// The same behaviour under another type (vtable 0x59e2a8, type 0x1d).
+// The same behaviour under another type (type 0x1d).
+// VTABLE: AOA_2_8_0 0x59e294 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e2a8 CClassLinker<CShipSystem>
 class CScaledShipSystem2 : public CShipSystem
 {
 public:
@@ -504,6 +518,8 @@ inline float CScaledShipSystem2::Charge(float fAvail)
 
 // Placeholder names for the subclasses below; the type each stands for is
 // not yet known. Five classes (vtables 0x59e0a0-0x59e240) share this slot 14.
+// VTABLE: AOA_2_8_0 0x59e08c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e0a0 CClassLinker<CShipSystem>
 class CAbsorbShipSystem : public CShipSystem
 {
 public:
@@ -528,6 +544,8 @@ inline bool CAbsorbShipSystem::TakeDamage(float* pfPercent, float* pfDamage, flo
 // 0x59e240; types 0x17, 0x1b, 0x19, 0x1c). None derives from another: the
 // destructor of the first stands behind theirs. The linker folds the five
 // equal functions.
+// VTABLE: AOA_2_8_0 0x59e0f4 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e108 CClassLinker<CShipSystem>
 class CAbsorbShipSystem2 : public CShipSystem
 {
 public:
@@ -548,6 +566,8 @@ inline bool CAbsorbShipSystem2::TakeDamage(float* pfPercent, float* pfDamage, fl
     return true;
 }
 
+// VTABLE: AOA_2_8_0 0x59e15c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e170 CClassLinker<CShipSystem>
 class CAbsorbShipSystem3 : public CShipSystem
 {
 public:
@@ -568,6 +588,8 @@ inline bool CAbsorbShipSystem3::TakeDamage(float* pfPercent, float* pfDamage, fl
     return true;
 }
 
+// VTABLE: AOA_2_8_0 0x59e1c4 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e1d8 CClassLinker<CShipSystem>
 class CAbsorbShipSystem4 : public CShipSystem
 {
 public:
@@ -588,6 +610,8 @@ inline bool CAbsorbShipSystem4::TakeDamage(float* pfPercent, float* pfDamage, fl
     return true;
 }
 
+// VTABLE: AOA_2_8_0 0x59e22c CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e240 CClassLinker<CShipSystem>
 class CAbsorbShipSystem5 : public CShipSystem
 {
 public:
@@ -617,6 +641,7 @@ class CMountShipSystem;
 enum { MOUNTSLOTID = 0x8097da7a, MOUNTSLOTVER = 0x10001 };  // the slot's data block
 enum { MOUNTLINK_TYPE = 0xa7870001 };   // the slot's link to the type it holds
 enum { MOUNTLINK_OWNER = 0xa7870002 };  // the slot's link to its mount
+// VTABLE: AOA_2_8_0 0x59e5e4
 class CMountSlot : public CLifeLinker
 {
 public:
@@ -653,6 +678,8 @@ public:
 typedef CLinkIDNode<CMountSlot, unsigned int> CMountSlotNode;
 
 // The original names this class CMountSystemData (IsAttachable's warning).
+// VTABLE: AOA_2_8_0 0x59e5f4 CLifeLinkItem
+// VTABLE: AOA_2_8_0 0x59e608 CClassLinker<CShipSystem>
 class CMountShipSystem : public CShipSystem
 {
 public:
@@ -716,6 +743,9 @@ struct SMainSystems
 
 // The systems a ship holds at +0x188 (hull, shields, ...). The life linker tells
 // of changes (1: cleared, 2: copied).
+// VTABLE: AOA_2_8_0 0x59e024 CLifeLinker
+// VTABLE: AOA_2_8_0 0x59e034 CMultiConfig<CSystemConfig, unsigned int>
+// VTABLE: AOA_2_8_0 0x59e044 CClassLinker<CShipSystems>
 class CShipSystems : public CClassLinker<CShipSystems>, public CMultiConfig<CSystemConfig>, public CLifeLinker
 {
 public:

@@ -6,12 +6,16 @@
 #include "DxObj.hpp"
 #include "DxImageInfo.hpp"
 
-bool g_bHideMeshes = false;         // 0x60784c
+// GLOBAL: AOA_2_8_0 0x60784c
+bool g_bHideMeshes = false;
 
+// GLOBAL: AOA_2_8_0 0x5de2cc
 int SDxObjId::s_iNextId = 1;
 
-// FUNCTION: 0x53b5b0 ??0CDxObj@@QAE@XZ
-// FUNCTION: 0x53b6e0 ??0CLifeLinker@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53b5b0
+// ??0CDxObj@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53b6e0
+// ??0CLifeLinker@@QAE@XZ
 CDxObj::CDxObj()
 {
     m_bContentCreated = false;
@@ -36,16 +40,31 @@ CDxObj::CDxObj()
     m_pc3DSurface = NULL;
 }
 
-// FUNCTION: 0x53b720 ?Unknown5@CDxObj@@UAEHXZ
+// FUNCTION: AOA_2_8_0 0x53b720
+// ?Unknown5@CDxObj@@UAEHXZ
 
-// FUNCTION: 0x53b730 ??_GCDxObj@@UAEPAXI@Z
-// FUNCTION: 0x53b750 ??1CDxObj@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x53b730
+// ??_GCDxObj@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x53b750
+// ??1CDxObj@@UAE@XZ
 CDxObj::~CDxObj()
 {
     Clear();
 }
 
-// FUNCTION: 0x53b950 ?Show@CDxObj@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x53b940
+// ?OnUnlink@CDxObj@@UAEXKK_N@Z
+void CDxObj::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
+{
+}
+
+// Folded with 0x53b940.
+void CDxObj::OnLink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
+{
+}
+
+// FUNCTION: AOA_2_8_0 0x53b950
+// ?Show@CDxObj@@QAEX_N@Z
 void CDxObj::Show(bool bShow)
 {
     m_bShown = bShow;
@@ -53,7 +72,8 @@ void CDxObj::Show(bool bShow)
         m_cMeshes[i]->m_bUnk208 = bShow;
 }
 
-// FUNCTION: 0x53b980 ?SetGfxObj@CDxObj@@QAEXPAVCGfxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x53b980
+// ?SetGfxObj@CDxObj@@QAEXPAVCGfxObj@@@Z
 void CDxObj::SetGfxObj(CGfxObj* pcObj)
 {
     Link(pcObj, ceLinkGfxObj, true);
@@ -77,7 +97,8 @@ void CDxObj::SetGfxObj(CGfxObj* pcObj)
     }
 }
 
-// FUNCTION: 0x53bb30 ?RemoveMeshes@CDxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53bb30
+// ?RemoveMeshes@CDxObj@@QAEXXZ
 void CDxObj::RemoveMeshes()
 {
     CGfxObj* pcObj = (CGfxObj*)FindLink(ceLinkGfxObj);
@@ -93,7 +114,8 @@ void CDxObj::RemoveMeshes()
     m_cMeshes.Remove(-1, -1);
 }
 
-// FUNCTION: 0x53bbe0 ?RemoveUnk70@CDxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53bbe0
+// ?RemoveUnk70@CDxObj@@QAEXXZ
 void CDxObj::RemoveUnk70()
 {
     unsigned int uCount = m_cUnk70.GetCount();
@@ -103,7 +125,8 @@ void CDxObj::RemoveUnk70()
     m_cUnk70.Remove(-1, -1);
 }
 
-// FUNCTION: 0x53bc10 ?RemoveUnk84@CDxObj@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53bc10
+// ?RemoveUnk84@CDxObj@@QAEXXZ
 void CDxObj::RemoveUnk84()
 {
     unsigned int uCount = m_cUnk84.GetCount();
@@ -113,7 +136,8 @@ void CDxObj::RemoveUnk84()
     m_cUnk84.Remove(-1, -1);
 }
 
-// FUNCTION: 0x53bc50 ?Build@CDxObj@@QAEXPAVCGfxObj@@_NK@Z
+// FUNCTION: AOA_2_8_0 0x53bc50
+// ?Build@CDxObj@@QAEXPAVCGfxObj@@_NK@Z
 void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
 {
 #line 301
@@ -188,7 +212,8 @@ void CDxObj::Build(CGfxObj* pcObj, bool bMaterials, DWORD dwFVF)
     m_bContentCreated = true;
 }
 
-// FUNCTION: 0x53c0c0 ?Draw@CDxObj@@UAEXPAUIDirect3DDevice7@@PAVCGfxObj@@K@Z
+// FUNCTION: AOA_2_8_0 0x53c0c0
+// ?Draw@CDxObj@@UAEXPAUIDirect3DDevice7@@PAVCGfxObj@@K@Z
 void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
 {
     unsigned int uObjs = pcObj ? 1 : m_cLinks.GetCount();
@@ -255,19 +280,22 @@ void CDxObj::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
     }
 }
 
-// FUNCTION: 0x53c350 ??0CDxObjMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53c350
+// ??0CDxObjMgr@@QAE@XZ
 CDxObjMgr::CDxObjMgr()
 {
     m_pcCurrent = NULL;
     m_pc3DSurface = NULL;
 }
 
-// FUNCTION: 0x53c370 ??1CDxObjMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53c370
+// ??1CDxObjMgr@@QAE@XZ
 CDxObjMgr::~CDxObjMgr()
 {
 }
 
-// FUNCTION: 0x53c420 ?SetSurface@CDxObjMgr@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x53c420
+// ?SetSurface@CDxObjMgr@@QAEXPAVCDx3DSurface@@@Z
 void CDxObjMgr::SetSurface(CDx3DSurface* pcSurface)
 {
     if (m_pc3DSurface != pcSurface)
@@ -278,7 +306,8 @@ void CDxObjMgr::SetSurface(CDx3DSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x53c450 ?RemoveUnused@CDxObjMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53c450
+// ?RemoveUnused@CDxObjMgr@@QAEXXZ
 void CDxObjMgr::RemoveUnused()
 {
     CDxObjNode* pcNode = m_pcFirstNode;
@@ -292,7 +321,8 @@ void CDxObjMgr::RemoveUnused()
     }
 }
 
-// FUNCTION: 0x53c4c0 ?Remove@CDxObjMgr@@QAEXPAVCDxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x53c4c0
+// ?Remove@CDxObjMgr@@QAEXPAVCDxObj@@@Z
 void CDxObjMgr::Remove(CDxObj* pcDxObj)
 {
     CDxObjNode* pcNode = m_pcFirstNode;
@@ -304,28 +334,32 @@ void CDxObjMgr::Remove(CDxObj* pcDxObj)
     }
 }
 
-// FUNCTION: 0x53c500 ?Unknown7@CDxObjMgr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x53c500
+// ?Unknown7@CDxObjMgr@@QAEXK@Z
 void CDxObjMgr::Unknown7(DWORD dwArg)
 {
     for (CDxObjNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Unknown7(dwArg);
 }
 
-// FUNCTION: 0x53c530 ?RemoveAll@CDxObjMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53c530
+// ?RemoveAll@CDxObjMgr@@QAEXXZ
 void CDxObjMgr::RemoveAll()
 {
     CPtrDataList<CDxObj>::RemoveAll();
     m_pcCurrent = NULL;
 }
 
-// FUNCTION: 0x53c5e0 ?Find@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x53c5e0
+// ?Find@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
 CDxObj* CDxObjMgr::Find(const CStr& rcName)
 {
     CDxObjNode* pcNode = FindName(rcName);
     return pcNode ? pcNode->GetItem() : NULL;
 }
 
-// FUNCTION: 0x53c690 ?Add@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x53c690
+// ?Add@CDxObjMgr@@QAEPAVCDxObj@@ABVCStr@@@Z
 CDxObj* CDxObjMgr::Add(const CStr& rcName)
 {
     CDxObj* pcDxObj = AddItem(new CDxObj, true);
@@ -339,7 +373,8 @@ CDxObj* CDxObjMgr::Add(const CStr& rcName)
     return pcDxObj;
 }
 
-// FUNCTION: 0x53c750 ?AddRef@CDxObjMgr@@QAEPAVCDxObj@@PAVCGfxObj@@_N@Z
+// FUNCTION: AOA_2_8_0 0x53c750
+// ?AddRef@CDxObjMgr@@QAEPAVCDxObj@@PAVCGfxObj@@_N@Z
 CDxObj* CDxObjMgr::AddRef(CGfxObj* pcObj, bool bNew)
 {
     CDxObj* pcDxObj = (CDxObj*)pcObj->FindLink(CGfxItemBase::ceLinkDxMesh);
@@ -356,7 +391,8 @@ CDxObj* CDxObjMgr::AddRef(CGfxObj* pcObj, bool bNew)
     return pcDxObj;
 }
 
-// FUNCTION: 0x53c8b0 ?Add@CDxObjMgr@@QAEXPAVCDxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x53c8b0
+// ?Add@CDxObjMgr@@QAEXPAVCDxObj@@@Z
 void CDxObjMgr::Add(CDxObj* pcDxObj)
 {
     CPtrDataList<CDxObj>::Add(pcDxObj, true);
@@ -368,7 +404,15 @@ void CDxObjMgr::Add(CDxObj* pcDxObj)
     pcDxObj->SetMeshMgr(m_pcMeshMgr);
 }
 
-// FUNCTION: 0x53c910 ?AddNode@?$CLinkIDList@VCDxBox@@I@@QAEPAV?$CLinkIDNode@VCDxBox@@I@@XZ
-// FUNCTION: 0x53ca70 ?Add@?$CPtrDataList@VCDxObj@@@@QAEPAV?$CPtrDNode@VCDxObj@@@@PAVCDxObj@@_N@Z
-// FUNCTION: 0x53cc10 ??_G?$CPtrDNode@VCDxObj@@@@UAEPAXI@Z
-// FUNCTION: 0x53cd40 ??_G?$CLinkIDNode@VCDxBox@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x53c910
+// ?AddNode@?$CLinkIDList@VCDxBox@@I@@QAEPAV?$CLinkIDNode@VCDxBox@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x53ca70
+// ?Add@?$CPtrDataList@VCDxObj@@@@QAEPAV?$CPtrDNode@VCDxObj@@@@PAVCDxObj@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x53cc10
+// ??_G?$CPtrDNode@VCDxObj@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f50c
+// class CPtrDNode<CDxObj>
+// SYNTHETIC: AOA_2_8_0 0x53cd40
+// ??_G?$CLinkIDNode@VCDxBox@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f504
+// class CLinkIDNode<CDxBox, unsigned int>

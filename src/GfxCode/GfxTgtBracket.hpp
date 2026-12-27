@@ -14,6 +14,7 @@
 
 class CGfxObj;
 
+// VTABLE: AOA_2_8_0 0x59ede0
 class CGfxTgtBracket
 {
 public:

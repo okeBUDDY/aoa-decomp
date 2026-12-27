@@ -16,6 +16,7 @@
 class CGfxDummy;
 class CGfxObj;
 
+// VTABLE: AOA_2_8_0 0x59f204
 class CDxDynamicMesh : public IDxFVFSource
 {
 public:

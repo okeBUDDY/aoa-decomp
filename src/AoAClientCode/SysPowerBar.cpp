@@ -6,7 +6,8 @@
 #include "SysPowerBar.hpp"
 #include "ShipSysMgrWin.hpp"
 
-// FUNCTION: 0x430cf0 ??0CSysPowerBar@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x430cf0
+// ??0CSysPowerBar@@QAE@XZ
 CSysPowerBar::CSysPowerBar()
 {
     m_fVisMin = 0;
@@ -22,7 +23,8 @@ CSysPowerBar::CSysPowerBar()
     m_cColors[4].SetRGB(0x00, 0x5a, 0x5a);
 }
 
-// FUNCTION: 0x430e30 ?InitDividers@CSysPowerBar@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x430e30
+// ?InitDividers@CSysPowerBar@@UAEXXZ
 void CSysPowerBar::InitDividers()
 {
     m_cDividerList.Set(ceNumVis, NULL);
@@ -89,7 +91,8 @@ void CSysPowerBar::InitDividers()
     ((CShipSysMgrWin*)m_pcParent)->SetRange(m_fVisMin, m_fVisMax);
 }
 
-// FUNCTION: 0x431440 ?SetPowerRange@CSysPowerBar@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x431440
+// ?SetPowerRange@CSysPowerBar@@QAEXMM@Z
 void CSysPowerBar::SetPowerRange(float fMin, float fMax)
 {
     bool bMoved = false;
@@ -118,7 +121,8 @@ void CSysPowerBar::SetPowerRange(float fMin, float fMax)
     ((CShipSysMgrWin*)m_pcParent)->SetRange(m_fVisMin, m_fVisMax);
 }
 
-// FUNCTION: 0x4315c0 ?OnState@CSysPowerBar@@UAEXPAUSShipSystemState@@@Z
+// FUNCTION: AOA_2_8_0 0x4315c0
+// ?OnState@CSysPowerBar@@UAEXPAUSShipSystemState@@@Z
 void CSysPowerBar::OnState(SShipSystemState* psState)
 {
     if (!m_pcSurface)
@@ -170,7 +174,8 @@ void CSysPowerBar::OnState(SShipSystemState* psState)
     m_sState = *psState;
 }
 
-// FUNCTION: 0x431820 ?Unknown17@CSysPowerBar@@UAEXPAVCGfxWinBase@@HH@Z
+// FUNCTION: AOA_2_8_0 0x431820
+// ?Unknown17@CSysPowerBar@@UAEXPAVCGfxWinBase@@HH@Z
 void CSysPowerBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
 {
     if (!iX || !pcChild)
@@ -200,7 +205,8 @@ void CSysPowerBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
     }
 }
 
-// FUNCTION: 0x431a80 ?SetSize@CSysPowerBar@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x431a80
+// ?SetSize@CSysPowerBar@@UAE_NHH_N@Z
 bool CSysPowerBar::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
@@ -220,7 +226,8 @@ bool CSysPowerBar::SetSize(int iWidth, int iHeight, bool bRedraw)
     return true;
 }
 
-// FUNCTION: 0x431b50 ?Unknown4@CSysPowerBar@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x431b50
+// ?Unknown4@CSysPowerBar@@UAE_NXZ
 bool CSysPowerBar::Unknown4()
 {
     SRect sBack = (SRect&)m_rcClient;
@@ -270,7 +277,8 @@ bool CSysPowerBar::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x432230 ?ClearDirty@CSysPowerBar@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x432230
+// ?ClearDirty@CSysPowerBar@@UAE_NXZ
 bool CSysPowerBar::ClearDirty()
 {
     if (m_bDirty)
@@ -278,7 +286,8 @@ bool CSysPowerBar::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x432240 ?ClearDirty@CPowerDividerMost@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x432240
+// ?ClearDirty@CPowerDividerMost@@UAE_NXZ
 bool CPowerDividerMost::ClearDirty()
 {
     if (m_bDirty)
@@ -286,7 +295,8 @@ bool CPowerDividerMost::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x432250 ?ClearDirty@CPowerDividerUsed@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x432250
+// ?ClearDirty@CPowerDividerUsed@@UAE_NXZ
 bool CPowerDividerUsed::ClearDirty()
 {
     if (!m_bDirty)
@@ -305,7 +315,8 @@ bool CPowerDividerUsed::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x4323a0 ?ClearDirty@CPowerDividerWant@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4323a0
+// ?ClearDirty@CPowerDividerWant@@UAE_NXZ
 bool CPowerDividerWant::ClearDirty()
 {
     if (!m_bDirty)
@@ -320,7 +331,8 @@ bool CPowerDividerWant::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x4324c0 ?ClearDirty@CPowerDividerVisMin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4324c0
+// ?ClearDirty@CPowerDividerVisMin@@UAE_NXZ
 bool CPowerDividerVisMin::ClearDirty()
 {
     if (!m_bDirty)
@@ -340,7 +352,8 @@ bool CPowerDividerVisMin::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x432740 ?ClearDirty@CPowerDividerVisMax@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x432740
+// ?ClearDirty@CPowerDividerVisMax@@UAE_NXZ
 bool CPowerDividerVisMax::ClearDirty()
 {
     if (!m_bDirty)
@@ -361,7 +374,8 @@ bool CPowerDividerVisMax::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x4329c0 ?ClearDirty@CPowerDividerRange@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4329c0
+// ?ClearDirty@CPowerDividerRange@@UAE_NXZ
 bool CPowerDividerRange::ClearDirty()
 {
     if (!m_bDirty)
@@ -377,10 +391,15 @@ bool CPowerDividerRange::ClearDirty()
 }
 
 // Compiled from the headers in this file.
-// FUNCTION: 0x430e00 ??_GCSysPowerBar@@UAEPAXI@Z
-// FUNCTION: 0x431410 ??_GCPowerDividerMost@@UAEPAXI@Z
-// FUNCTION: 0x431430 ??1CPowerDividerMost@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x430e00
+// ??_GCSysPowerBar@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x431410
+// ??_GCPowerDividerMost@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x431430
+// ??1CPowerDividerMost@@UAE@XZ
 
 // emitted here from headers
-// FUNCTION: 0x432ae0 ??_ECSysPowerBar@@WBCM@AEPAXI@Z
-// FUNCTION: 0x430e20 ??1CSysPowerBar@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x432ae0
+// ??_ECSysPowerBar@@WBCM@AEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x430e20
+// ??1CSysPowerBar@@UAE@XZ

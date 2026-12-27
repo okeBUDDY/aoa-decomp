@@ -15,17 +15,21 @@
 #define IDC_PAGE_C_NAME     0x476
 #define PAGE_C_NAME_LEN     0x20
 
-// FUNCTION: 0x405fe0
+// FUNCTION: AOA_2_8_0 0x405fe0
 CSquadPageC::CSquadPageC(CWnd* pcParent)
     : CDialog(IDD_SQUAD_PAGE_C, pcParent)
 {
 }
 
-// FUNCTION: 0x406060 ??_GCSquadPageC@@UAEPAXI@Z
-// FUNCTION: 0x406080 ??1CSquadPageC@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x406060
+// ??_GCSquadPageC@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x406080
+// ??1CSquadPageC@@UAE@XZ
 
-// FUNCTION: 0x4060d0 ?_GetBaseMessageMap@CSquadPageC@@KGPBUAFX_MSGMAP@@XZ
-// FUNCTION: 0x4060e0 ?GetMessageMap@CSquadPageC@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4060d0
+// ?_GetBaseMessageMap@CSquadPageC@@KGPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4060e0
+// ?GetMessageMap@CSquadPageC@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CSquadPageC, CDialog)
     ON_COMMAND(0x469, OnCommand469)
     ON_COMMAND(0x46a, OnCommand46a)
@@ -52,7 +56,8 @@ void CSquadPageC::OnCommand553()
 {
 }
 
-// FUNCTION: 0x4060f0 ?OnInitDialog@CSquadPageC@@UAEHXZ
+// FUNCTION: AOA_2_8_0 0x4060f0
+// ?OnInitDialog@CSquadPageC@@UAEHXZ
 BOOL CSquadPageC::OnInitDialog()
 {
     CDialog::OnInitDialog();
@@ -105,7 +110,7 @@ BOOL CSquadPageC::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x4063c0
+// FUNCTION: AOA_2_8_0 0x4063c0
 void CSquadPageC::OnCommand469()
 {
     if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK))->GetCheck())
@@ -135,7 +140,7 @@ void CSquadPageC::OnCommand469()
     }
 }
 
-// FUNCTION: 0x406570
+// FUNCTION: AOA_2_8_0 0x406570
 void CSquadPageC::OnCommand46a()
 {
     if (((CButton*)GetDlgItem(IDC_PAGE_C_CHECK2))->GetCheck())
@@ -159,7 +164,7 @@ void CSquadPageC::OnCommand46a()
     }
 }
 
-// FUNCTION: 0x406690
+// FUNCTION: AOA_2_8_0 0x406690
 void CSquadPageC::OnCommand46d()
 {
     CStr cName;
@@ -172,7 +177,8 @@ void CSquadPageC::OnCommand46d()
         m_pcSquadMgr->SearchSquadName(cName);
 }
 
-// FUNCTION: 0x406760 ?OnCommand44f@CSquadPageC@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x406760
+// ?OnCommand44f@CSquadPageC@@QAEXXZ
 void CSquadPageC::OnCommand44f()
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
@@ -224,7 +230,7 @@ void CSquadPageC::OnCommand44f()
     }
 }
 
-// FUNCTION: 0x4069c0
+// FUNCTION: AOA_2_8_0 0x4069c0
 void CSquadPageC::OnCommand451()
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
@@ -234,7 +240,8 @@ void CSquadPageC::OnCommand451()
         m_pcSquadMgr->RemoveRequest(cList.m_pacList[i].m_sId.m_dwUnk24);
 }
 
-// FUNCTION: 0x406a80 ?OnCommand450@CSquadPageC@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x406a80
+// ?OnCommand450@CSquadPageC@@QAEXXZ
 void CSquadPageC::OnCommand450()
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
@@ -285,7 +292,8 @@ void CSquadPageC::OnCommand450()
     }
 }
 
-// FUNCTION: 0x406cc0 ?OnCommand453@CSquadPageC@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x406cc0
+// ?OnCommand453@CSquadPageC@@QAEXXZ
 void CSquadPageC::OnCommand453()
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
@@ -331,21 +339,22 @@ void CSquadPageC::OnCommand453()
     }
 }
 
-// FUNCTION: 0x406f50
+// FUNCTION: AOA_2_8_0 0x406f50
 void CSquadPageC::SquadEvent6()
 {
     CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetPlayerList();
     FillList(cList);
 }
 
-// FUNCTION: 0x407010 ?SquadEvent7@CSquadPageC@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x407010
+// ?SquadEvent7@CSquadPageC@@UAEXXZ
 void CSquadPageC::SquadEvent7()
 {
     CVarArray<SSquadListEntry> cList = m_pcSquadMgr->GetSquadList();
     FillList(cList);
 }
 
-// FUNCTION: 0x4070d0
+// FUNCTION: AOA_2_8_0 0x4070d0
 void CSquadPageC::FillList(CVarArray<SSquadListEntry> cList)
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_LIST)->m_hWnd;
@@ -375,13 +384,14 @@ void CSquadPageC::FillList(CVarArray<SSquadListEntry> cList)
     }
 }
 
-// FUNCTION: 0x407210
+// FUNCTION: AOA_2_8_0 0x407210
 void CSquadPageC::SetSquad(CString strSquad)
 {
     m_strSquad = strSquad;
 }
 
-// FUNCTION: 0x407260 ?SquadEvent13@CSquadPageC@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x407260
+// ?SquadEvent13@CSquadPageC@@UAEXXZ
 void CSquadPageC::SquadEvent13()
 {
     HWND hList = GetDlgItem(IDC_PAGE_C_REQUESTS)->m_hWnd;
@@ -403,7 +413,7 @@ void CSquadPageC::SquadEvent13()
     }
 }
 
-// FUNCTION: 0x4073b0
+// FUNCTION: AOA_2_8_0 0x4073b0
 void CSquadPageC::OnShowWindow(BOOL bShow, UINT nStatus)
 {
     CDialog::OnShowWindow(bShow, nStatus);
@@ -412,7 +422,11 @@ void CSquadPageC::OnShowWindow(BOOL bShow, UINT nStatus)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x403630 ??1SStationEntry@@QAE@XZ
-// FUNCTION: 0x4073e0 ??1?$CVarArray@USStationEntry@@@@QAE@XZ
-// FUNCTION: 0x407420 ?GetPlayerList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
-// FUNCTION: 0x407470 ?GetRequestList@CGameListenerList@@QAE?AV?$CVarArray@USStationEntry@@@@XZ
+// FUNCTION: AOA_2_8_0 0x403630
+// ??1SStationEntry@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4073e0
+// ??1?$CVarArray@USStationEntry@@@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x407420
+// ?GetPlayerList@CGameListenerList@@QAE?AV?$CVarArray@USSquadListEntry@@@@XZ
+// FUNCTION: AOA_2_8_0 0x407470
+// ?GetRequestList@CGameListenerList@@QAE?AV?$CVarArray@USStationEntry@@@@XZ

@@ -9,7 +9,8 @@
 #include "AoAGame.h"
 #include "Dx7Api.hpp"
 
-// FUNCTION: 0x47c5f0 ??0CSpeedDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x47c5f0
+// ??0CSpeedDisplay@@QAE@XZ
 CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL)
 {
     m_pcTextMgr = NULL;
@@ -37,10 +38,13 @@ CSpeedDisplay::CSpeedDisplay() : CGfxWin(NULL)
     Show(true);
 }
 
-// FUNCTION: 0x47c780 ??_GCSpeedDisplay@@UAEPAXI@Z
-// FUNCTION: 0x47c7a0 ??1CSpeedDisplay@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x47c780
+// ??_GCSpeedDisplay@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x47c7a0
+// ??1CSpeedDisplay@@UAE@XZ
 
-// FUNCTION: 0x47c840 ?Read@CSpeedDisplay@@UAE_NPAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x47c840
+// ?Read@CSpeedDisplay@@UAE_NPAVCDataStream@@_N@Z
 bool CSpeedDisplay::Read(CDataStream* pcStream, bool bSize)
 {
     bool bRead = CGfxWin::Read(pcStream, false);
@@ -48,7 +52,8 @@ bool CSpeedDisplay::Read(CDataStream* pcStream, bool bSize)
     return bRead;
 }
 
-// FUNCTION: 0x47c870 ?Setup@CSpeedDisplay@@QAEXPAVCDxTextMgr@@PAVCDxImageMgr@@PAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x47c870
+// ?Setup@CSpeedDisplay@@QAEXPAVCDxTextMgr@@PAVCDxImageMgr@@PAVCDx3DSurface@@@Z
 void CSpeedDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages, CDx3DSurface* pc3D)
 {
     m_pcTextMgr = pcText;
@@ -59,7 +64,8 @@ void CSpeedDisplay::Setup(CDxTextMgr* pcText, CDxImageMgr* pcImages, CDx3DSurfac
     m_dwSpeedText = pcText->CreateText("6000", 3, 1, 0);
 }
 
-// FUNCTION: 0x47c8f0 ?SetSpeed@CSpeedDisplay@@QAEXII@Z
+// FUNCTION: AOA_2_8_0 0x47c8f0
+// ?SetSpeed@CSpeedDisplay@@QAEXII@Z
 void CSpeedDisplay::SetSpeed(unsigned int uSpeed, unsigned int uMax)
 {
     m_uMax = uMax;
@@ -67,7 +73,8 @@ void CSpeedDisplay::SetSpeed(unsigned int uSpeed, unsigned int uMax)
     Layout();
 }
 
-// FUNCTION: 0x47c910 ?Layout@CSpeedDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x47c910
+// ?Layout@CSpeedDisplay@@QAEXXZ
 void CSpeedDisplay::Layout()
 {
     SRect sRect = m_sScreen;
@@ -105,21 +112,24 @@ void CSpeedDisplay::Layout()
     m_cList.SetPosition(m_iBar, &sRect, 0, 1.0f);
 }
 
-// FUNCTION: 0x47ca90 ?OnWinMoved@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x47ca90
+// ?OnWinMoved@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CSpeedDisplay::OnWinMoved(SWinRef* pcRef, SRect* psWindow)
 {
     m_cList.SetFramePosition(m_iFrame, (RECT*)&m_sScreen, 4.0f, 0, 1.0f);
     Layout();
 }
 
-// FUNCTION: 0x47cac0 ?OnWinSized@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x47cac0
+// ?OnWinSized@CSpeedDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CSpeedDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     m_cList.SetFramePosition(m_iFrame, (RECT*)&m_sScreen, 4.0f, 0, 1.0f);
     Layout();
 }
 
-// FUNCTION: 0x47caf0 ?Draw@CSpeedDisplay@@QAEXPAUIDirect3DDevice7@@_N@Z
+// FUNCTION: AOA_2_8_0 0x47caf0
+// ?Draw@CSpeedDisplay@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CSpeedDisplay::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (!m_pcTextMgr || !m_bVisible)

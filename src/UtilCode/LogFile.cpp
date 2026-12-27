@@ -10,14 +10,18 @@
 #include "LogFile.hpp"
 
 // The static init (ctor inlined + atexit) and its atexit destructor.
-// FUNCTION: 0x568f70
-// FUNCTION: 0x568f90
+// SYNTHETIC: AOA_2_8_0 0x568f70
+// $E
+// SYNTHETIC: AOA_2_8_0 0x568f90
+// $E
+// GLOBAL: AOA_2_8_0 0x608d38
 CLogFile g_cLog;
 
 // The inline CMutex dtor; the exe keeps the copy from the client comm obj.
-// FUNCTION: 0x434d10 ??1CMutex@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x434d10
+// ??1CMutex@@QAE@XZ
 
-// FUNCTION: 0x568fa0
+// FUNCTION: AOA_2_8_0 0x568fa0
 void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir)
 {
     CStr cDir;
@@ -63,7 +67,7 @@ void GetNextLogName(CStr& rcOut, const char* pcName, const char* pcDir)
     rcOut.Format("%s%s%d%s", cDir.Str(), cName.Str(), iMax, pcDot);
 }
 
-// FUNCTION: 0x5691c0
+// FUNCTION: AOA_2_8_0 0x5691c0
 CLogFile::CLogFile()
 {
     m_pFile = NULL;
@@ -76,7 +80,7 @@ CLogFile::CLogFile()
     m_pfnCallback = NULL;
 }
 
-// FUNCTION: 0x569270
+// FUNCTION: AOA_2_8_0 0x569270
 CLogFile::~CLogFile()
 {
     Close();
@@ -92,7 +96,8 @@ CLogFile::~CLogFile()
     }
 }
 
-// FUNCTION: 0x569330 ?OpenLog@CLogFile@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x569330
+// ?OpenLog@CLogFile@@QAEXPBD@Z
 void CLogFile::OpenLog(const char* pcName)
 {
     if (m_bEnabled)
@@ -115,7 +120,7 @@ void CLogFile::OpenLog(const char* pcName)
     }
 }
 
-// FUNCTION: 0x5693e0
+// FUNCTION: AOA_2_8_0 0x5693e0
 void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
 {
     int iNum = iKeep + 5;
@@ -173,7 +178,7 @@ void CLogFile::RotateLogs(const char* pcBase, const char* pcDir, int iKeep)
     delete [] pcNames;
 }
 
-// FUNCTION: 0x5697c0
+// FUNCTION: AOA_2_8_0 0x5697c0
 void CLogFile::SetFlags(int iFlags)
 {
     m_bEnabled = true;
@@ -208,7 +213,7 @@ void CLogFile::SetFlags(int iFlags)
     }
 }
 
-// FUNCTION: 0x569830
+// FUNCTION: AOA_2_8_0 0x569830
 void CLogFile::Close()
 {
     if (m_pFile == NULL)
@@ -230,7 +235,7 @@ static inline void OpenFile(CLogFile* pcLog)
     }
 }
 
-// FUNCTION: 0x569860
+// FUNCTION: AOA_2_8_0 0x569860
 void CLogFile::Printf(const char* pcFormat, ...)
 {
     if (pcFormat == NULL || pcFormat[0] == '\0')

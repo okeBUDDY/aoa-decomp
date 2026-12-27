@@ -19,7 +19,8 @@ inline float Abs(float f)
     return f > 0.0f ? f : -f;
 }
 
-// FUNCTION: 0x4e3e90 ??0CAutoPilot@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e3e90
+// ??0CAutoPilot@@QAE@XZ
 CAutoPilot::CAutoPilot() : m_cGoals(true)
 {
     m_fUnk04 = 1000.0f;
@@ -55,7 +56,8 @@ CAutoPilot::CAutoPilot() : m_cGoals(true)
     m_pcWindow = NULL;
 }
 
-// FUNCTION: 0x4e3f70 ?SetUnk04@CAutoPilot@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4e3f70
+// ?SetUnk04@CAutoPilot@@QAEXM@Z
 void CAutoPilot::SetUnk04(float fArg)
 {
     m_fUnk04 = fArg;
@@ -66,7 +68,8 @@ inline float GetRadius(CGfxItemBase* pcGfx)
     return pcGfx->m_fRadius;
 }
 
-// FUNCTION: 0x4e3f80 ?SetTarget@CAutoPilot@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3f80
+// ?SetTarget@CAutoPilot@@QAEXPAVCGameShip@@@Z
 void CAutoPilot::SetTarget(CGameShip* pcTarget)
 {
     if (m_pTarget == pcTarget)
@@ -82,7 +85,8 @@ void CAutoPilot::SetTarget(CGameShip* pcTarget)
     m_fUnk9c = 0;
 }
 
-// FUNCTION: 0x4e3fd0 ?SetActive@CAutoPilot@@QAEX_NPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e3fd0
+// ?SetActive@CAutoPilot@@QAEX_NPAVCGameShip@@@Z
 void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip)
 {
     m_bUnk60 = bOn;
@@ -100,7 +104,8 @@ void CAutoPilot::SetActive(bool bOn, CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x4e4050 ?SetPos@CAutoPilot@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4e4050
+// ?SetPos@CAutoPilot@@QAEXMMM@Z
 void CAutoPilot::SetPos(float fX, float fY, float fZ)
 {
     if (m_vGoal.x == fX && m_vGoal.y == fY && m_vGoal.z == fZ)
@@ -116,7 +121,8 @@ void CAutoPilot::SetPos(float fX, float fY, float fZ)
     m_iGoal = 0;
 }
 
-// FUNCTION: 0x4e4100 ?HasArrived@CAutoPilot@@QAE_NM@Z
+// FUNCTION: AOA_2_8_0 0x4e4100
+// ?HasArrived@CAutoPilot@@QAE_NM@Z
 bool CAutoPilot::HasArrived(float fRange)
 {
     if (m_fUnk10 <= 40.0f && ABS(m_fUnk64) < fRange)
@@ -166,7 +172,8 @@ struct CWayVector : public CVector
     float GetSquare() const { return (float)(x * x) + y * y + z * z; }
 };
 
-// FUNCTION: 0x4e4140 ?Steer@CAutoPilot@@QAEXPAVCGfxObj@@M0@Z
+// FUNCTION: AOA_2_8_0 0x4e4140
+// ?Steer@CAutoPilot@@QAEXPAVCGfxObj@@M0@Z
 void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel)
 {
     CGfxItemBase* pcTarget = (CGfxItemBase*)pcTargetLabel;
@@ -342,7 +349,8 @@ void CAutoPilot::Steer(CGfxObj* pcGfxLabel, float fAccel, CGfxObj* pcTargetLabel
     m_fUnk9c = fTargetSpeed;
 }
 
-// FUNCTION: 0x4e4bb0 ?Update@CAutoPilot@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e4bb0
+// ?Update@CAutoPilot@@QAEXPAVCGameShip@@@Z
 void CAutoPilot::Update(CGameShip* pcShip)
 {
     if (!m_bUnk60)

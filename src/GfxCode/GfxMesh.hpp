@@ -213,6 +213,7 @@ struct SGfxTouch
     CVector   m_vPos;                   // +0x1c from that object
 };
 
+// VTABLE: AOA_2_8_0 0x59ed14
 class CGfxMesh : public CGfxItemBase
 {
 public:

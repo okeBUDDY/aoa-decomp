@@ -8,7 +8,8 @@
 #include "DxWin.hpp"
 #include "Dx7Api.hpp"
 
-// FUNCTION: 0x523ed0 ??0CDxDropList@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x523ed0
+// ??0CDxDropList@@QAE@XZ
 CDxDropList::CDxDropList() : m_cBlock(0)
 {
     SetName("DxDropList");
@@ -43,9 +44,11 @@ CDxDropList::CDxDropList() : m_cBlock(0)
     Show(true);
 }
 
-// FUNCTION: 0x5240e0 ??_GCDxDropList@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x5240e0
+// ??_GCDxDropList@@UAEPAXI@Z
 
-// FUNCTION: 0x524100 ?Setup@CDxDropList@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x524100
+// ?Setup@CDxDropList@@QAEXPAVCDx7Api@@KPBUSRect@@PBUSWinPoint@@@Z
 void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* psTex, const SWinPoint* psTexSize)
 {
     m_dwTexture = dwTexture;
@@ -63,21 +66,24 @@ void CDxDropList::Setup(CDx7Api* pcApi, unsigned long dwTexture, const SRect* ps
     m_cBlock.SetTex(m_iBlock, psTex, psTexSize->x, psTexSize->y);
 }
 
-// FUNCTION: 0x524260 ?SetColor@CDxDropList@@UAEXPAUSWinColor@@@Z
+// FUNCTION: AOA_2_8_0 0x524260
+// ?SetColor@CDxDropList@@UAEXPAUSWinColor@@@Z
 void CDxDropList::SetColor(SWinColor* psColor)
 {
     CWinDropList::SetColor(psColor);
     m_cBlock.SetColor(m_iPictureBlock, psColor);
 }
 
-// FUNCTION: 0x524290 ?SetFont@CDxDropList@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x524290
+// ?SetFont@CDxDropList@@QAEXH@Z
 void CDxDropList::SetFont(int iFont)
 {
     m_iFont = iFont;
     m_cEdit.SetFont(iFont);
 }
 
-// FUNCTION: 0x5242b0 ?OnHover@CDxDropList@@UAEXHHPAUSWinTableCell@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5242b0
+// ?OnHover@CDxDropList@@UAEXHHPAUSWinTableCell@@_N@Z
 void CDxDropList::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
 {
     if (iId == m_cTable.GetId())
@@ -93,7 +99,8 @@ void CDxDropList::OnHover(int iId, int iRow, SWinTableCell* pcCell, bool bOn)
     }
 }
 
-// FUNCTION: 0x524340 ?OnSelect@CDxDropList@@UAEXHPAUSWinDropItem@@@Z
+// FUNCTION: AOA_2_8_0 0x524340
+// ?OnSelect@CDxDropList@@UAEXHPAUSWinDropItem@@@Z
 void CDxDropList::OnSelect(int iId, SWinDropItem* pcItem)
 {
     m_bHover = false;
@@ -102,14 +109,16 @@ void CDxDropList::OnSelect(int iId, SWinDropItem* pcItem)
         m_cBlock.SetTex(m_iPictureBlock, &psImage->m_sSource, psImage->m_sUnk28.x, psImage->m_sUnk28.y);
 }
 
-// FUNCTION: 0x524380 ?OnWinMargins@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x524380
+// ?OnWinMargins@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxDropList::OnWinMargins(SWinRef* pcRef, SRect* psMargins)
 {
     if (pcRef->m_iId == GetId())
         m_cEdit.SetMargins(psMargins->left, psMargins->top, psMargins->right, psMargins->bottom);
 }
 
-// FUNCTION: 0x5243c0 ?OnWinSized@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x5243c0
+// ?OnWinSized@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CDxDropList::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     CWinDropList::OnWinSized(pcRef, psWindow, psScreen);
@@ -117,7 +126,8 @@ void CDxDropList::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
         m_cBlock.SetRect(m_iPictureBlock, psScreen);
 }
 
-// FUNCTION: 0x524400 ?OnWinScreenMoved@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x524400
+// ?OnWinScreenMoved@CDxDropList@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CDxDropList::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     CWinDropList::OnWinScreenMoved(pcRef, psScreen);
@@ -125,7 +135,8 @@ void CDxDropList::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iPictureBlock, psScreen);
 }
 
-// FUNCTION: 0x524440 ?Draw@CDxDropList@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x524440
+// ?Draw@CDxDropList@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxDropList::Draw(IDirect3DDevice7* piDevice)
 {
     if (!m_bVisible)
@@ -167,9 +178,15 @@ void CDxDropList::Draw(IDirect3DDevice7* piDevice)
     g_pcGfx->m_pImageMgr->SetTexture(m_dwTexture, 0, 0);
     m_cBlock.Draw(piDevice);
 }
-// FUNCTION: 0x449d80 ??1CDxDropList@@UAE@XZ
-// FUNCTION: 0x449fb0 ??1CWinDropList@@UAE@XZ
-// FUNCTION: 0x44a0d0 ??1CDxWinTable@@UAE@XZ
-// FUNCTION: 0x44a400 ??1CWinTable@@UAE@XZ
-// FUNCTION: 0x44a5d0 ??1CDxTextBlock@@QAE@XZ
-// FUNCTION: 0x44a6e0 ??1CWinTextBox@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x449d80
+// ??1CDxDropList@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x449fb0
+// ??1CWinDropList@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x44a0d0
+// ??1CDxWinTable@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x44a400
+// ??1CWinTable@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x44a5d0
+// ??1CDxTextBlock@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x44a6e0
+// ??1CWinTextBox@@UAE@XZ

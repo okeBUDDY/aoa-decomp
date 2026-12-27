@@ -254,7 +254,9 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)
             memcpy(pacNewList, m_pacList, m_uCount * sizeof(T));
         else
             for (unsigned int i = 0; i < m_uCount; i++)
+            {
                 pacNewList[i] = m_pacList[i];
+            }
         pacOld = m_pacList;
         m_pacList = pacNewList;
     }
@@ -265,7 +267,9 @@ unsigned int CVarArray<T>::Add(unsigned int uNum, const T* pcSrc)
             memcpy(m_pacList + m_uCount, pcSrc, uNum * sizeof(T));
         else if (uNum >= 1)
             for (unsigned int i = 0; uNum > i; i++)
+            {
                 m_pacList[m_uCount + i] = pcSrc[i];
+            }
     }
 
     if (pacOld != NULL)

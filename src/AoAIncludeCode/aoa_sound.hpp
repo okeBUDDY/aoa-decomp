@@ -37,6 +37,7 @@ struct SWaveHeader
 };
 
 // Plays the sounds, and unpacks them from .mp3 to .wav with the Xaudio player.
+// VTABLE: AOA_2_8_0 0x59d270
 class CSound : public XaudioPlayer
 {
 public:

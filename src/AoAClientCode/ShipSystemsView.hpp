@@ -10,7 +10,8 @@ class CShipSystems;
 
 // A view on the systems of a ship; the slots IGenObjView names, with nothing
 // to do by default.
-class CShipSystemsView : public CLinkedView<CShipSystems>       // vtable 0x593d14
+// VTABLE: AOA_2_8_0 0x593d14
+class CShipSystemsView : public CLinkedView<CShipSystems>
 {
 public:
     virtual void OnData(CShipSystems* pcSystems) {}             // slot 6

@@ -4,7 +4,8 @@
 #include "DxBox.hpp"
 #include "DxMesh.hpp"
 
-// FUNCTION: 0x51db00 ??0CDxBox@@QAE@PBVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x51db00
+// ??0CDxBox@@QAE@PBVCGfxBox@@@Z
 CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true)
 {
     m_cVertices.SetSimpleCopy(true);
@@ -18,8 +19,10 @@ CDxBox::CDxBox(const CGfxBox* pcBox) : m_cPlace(true)
         SetBox(pcBox, 0xffffff);
 }
 
-// FUNCTION: 0x51dc10 ??_GCDxBox@@UAEPAXI@Z
-// FUNCTION: 0x51dc30 ??1CDxBox@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x51dc10
+// ??_GCDxBox@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x51dc30
+// ??1CDxBox@@UAE@XZ
 // (written by the compiler)
 
 // Copies a list by way of Assign (placeholder name).
@@ -29,7 +32,8 @@ static inline void CopyList(CVarArray<short>& rcTo, const CVarArray<short>& rcFr
     rcTo.Assign(rcFrom.m_uCount, rcFrom.m_pacList);
 }
 
-// FUNCTION: 0x51dd60 ??4CDxBox@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x51dd60
+// ??4CDxBox@@QAEAAV0@ABV0@@Z
 CDxBox& CDxBox::operator=(const CDxBox& rcOther)
 {
     m_cName = rcOther.m_cName;
@@ -42,7 +46,8 @@ CDxBox& CDxBox::operator=(const CDxBox& rcOther)
     return *this;
 }
 
-// FUNCTION: 0x51de40 ?SetAxes@CDxBox@@QAEXPBVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x51de40
+// ?SetAxes@CDxBox@@QAEXPBVCGfxBox@@@Z
 void CDxBox::SetAxes(const CGfxBox* pcBox)
 {
     WORD wFirst = m_cAxes.AddVertices(6, false);
@@ -84,7 +89,8 @@ void CDxBox::SetAxes(const CGfxBox* pcBox)
     *(DWORD*)pfVertex = 0xff00ff00;
 }
 
-// FUNCTION: 0x51df40 ?SetBox@CDxBox@@QAEXPBVCGfxBox@@K@Z
+// FUNCTION: AOA_2_8_0 0x51df40
+// ?SetBox@CDxBox@@QAEXPBVCGfxBox@@K@Z
 void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor)
 {
     m_iType = 1;
@@ -135,14 +141,16 @@ void CDxBox::SetBox(const CGfxBox* pcBox, DWORD dwColor)
     SetAxes(pcBox);
 }
 
-// FUNCTION: 0x51e160 ?SetColor@CDxBox@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x51e160
+// ?SetColor@CDxBox@@QAEXK@Z
 void CDxBox::SetColor(DWORD dwColor)
 {
     for (unsigned int i = 0; i < m_cVertices.GetCount(); i++)
         m_cVertices[i].m_dwDiffuse = dwColor;
 }
 
-// FUNCTION: 0x51e190 ?Draw@CDxBox@@QAEXPAUIDirect3DDevice7@@_N@Z
+// FUNCTION: AOA_2_8_0 0x51e190
+// ?Draw@CDxBox@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CDxBox::Draw(IDirect3DDevice7* piDevice, bool bPlace)
 {
     if (bPlace)

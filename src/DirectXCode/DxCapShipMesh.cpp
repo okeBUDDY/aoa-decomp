@@ -50,7 +50,8 @@ CDxCapShipMesh::SPart::SPart()
     m_cList.Setup(false, true, false, 1);
 }
 
-// FUNCTION: 0x5210f0 ??0CDxCapShipMesh@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5210f0
+// ??0CDxCapShipMesh@@QAE@XZ
 CDxCapShipMesh::CDxCapShipMesh()
     : m_cBlock(0)
 {
@@ -62,15 +63,19 @@ CDxCapShipMesh::CDxCapShipMesh()
     m_iWarningItem = 0;
 }
 
-// FUNCTION: 0x521210 ?Unknown5@CDxCapShipMesh@@UAEHXZ
+// FUNCTION: AOA_2_8_0 0x521210
+// ?Unknown5@CDxCapShipMesh@@UAEHXZ
 
-// FUNCTION: 0x521220 ??_GCDxCapShipMesh@@UAEPAXI@Z
-// FUNCTION: 0x521240 ??1CDxCapShipMesh@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x521220
+// ??_GCDxCapShipMesh@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x521240
+// ??1CDxCapShipMesh@@UAE@XZ
 CDxCapShipMesh::~CDxCapShipMesh()
 {
 }
 
-// FUNCTION: 0x5214c0 ?Unknown7@CDxCapShipMesh@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x5214c0
+// ?Unknown7@CDxCapShipMesh@@UAEXK@Z
 void CDxCapShipMesh::Unknown7(DWORD dwView)
 {
     CDx7Api::SView* psView = (CDx7Api::SView*)dwView;
@@ -146,7 +151,8 @@ void CDxCapShipMesh::Unknown7(DWORD dwView)
     }
 }
 
-// FUNCTION: 0x5218b0 ?WarnCollision@CDxCapShipMesh@@QAEXPAVCGfxItemBase@@PBVCVector@@M@Z
+// FUNCTION: AOA_2_8_0 0x5218b0
+// ?WarnCollision@CDxCapShipMesh@@QAEXPAVCGfxItemBase@@PBVCVector@@M@Z
 void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, float fNear)
 {
     if (!pcItem || pcItem->m_eType != CGfxItemBase::ceTypeDummy)
@@ -191,7 +197,8 @@ void CDxCapShipMesh::WarnCollision(CGfxItemBase* pcItem, const CVector* pvPos, f
     pcMesh->m_bOn = true;
 }
 
-// FUNCTION: 0x521ca0 ?SetShip@CDxCapShipMesh@@QAEXPAVCObjectSystems@@PAVCGfxObj@@@Z
+// FUNCTION: AOA_2_8_0 0x521ca0
+// ?SetShip@CDxCapShipMesh@@QAEXPAVCObjectSystems@@PAVCGfxObj@@@Z
 void CDxCapShipMesh::SetShip(CObjectSystems* pcSystems, CGfxObj* pcObj)
 {
 #line 266
@@ -213,7 +220,8 @@ void CDxCapShipMesh::SetShip(CObjectSystems* pcSystems, CGfxObj* pcObj)
     }
 }
 
-// FUNCTION: 0x521ef0 ?OnHit@CDxCapShipMesh@@QAEXKKPAUSGfxHit@@@Z
+// FUNCTION: AOA_2_8_0 0x521ef0
+// ?OnHit@CDxCapShipMesh@@QAEXKKPAUSGfxHit@@@Z
 void CDxCapShipMesh::OnHit(DWORD dwTime, DWORD dwUnused, SGfxHit* psHit)
 {
     CGfxObj* pcObj = (CGfxObj*)FindLink(ceLinkGfxObj);
@@ -267,7 +275,8 @@ inline CMatrix* GetDummyFrame(CGfxDummy* pcDummy) { return &pcDummy->m_cNode.m_c
 inline const CGfxBox* GetDummyBox(const CGfxDummy* pcDummy) { return &pcDummy->m_cBox; }
 inline CStr& GetDummyFile(CGfxDummy* pcDummy) { return pcDummy->m_cUnk218; }
 
-// FUNCTION: 0x522180 ?BuildDummies@CDxCapShipMesh@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x522180
+// ?BuildDummies@CDxCapShipMesh@@QAEXXZ
 void CDxCapShipMesh::BuildDummies()
 {
     if (!m_pcSystems)
@@ -344,7 +353,8 @@ void CDxCapShipMesh::BuildDummies()
     }
 }
 
-// FUNCTION: 0x522920 ?Draw@CDxCapShipMesh@@UAEXPAUIDirect3DDevice7@@PAVCGfxObj@@K@Z
+// FUNCTION: AOA_2_8_0 0x522920
+// ?Draw@CDxCapShipMesh@@UAEXPAUIDirect3DDevice7@@PAVCGfxObj@@K@Z
 void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFlags)
 {
     CDxObj::Draw(piDevice, pcObj, dwFlags);
@@ -356,8 +366,11 @@ void CDxCapShipMesh::Draw(IDirect3DDevice7* piDevice, CGfxObj* pcObj, DWORD dwFl
     m_cPoster.Draw(piDevice, 0);
 }
 
-// FUNCTION: 0x5229a0 ?GetItemAt@?$CLinkIDList@VCGfxMesh@@I@@QAEPAVCGfxMesh@@I@Z
-// FUNCTION: 0x522a00 ?Add@?$CVarArray@USShield@CDxCapShipMesh@@@@QAEIIPBUSShield@CDxCapShipMesh@@@Z
+// TEMPLATE: AOA_2_8_0 0x5229a0
+// ?GetItemAt@?$CLinkIDList@VCGfxMesh@@I@@QAEPAVCGfxMesh@@I@Z
+// TEMPLATE: AOA_2_8_0 0x522a00
+// ?Add@?$CVarArray@USShield@CDxCapShipMesh@@@@QAEIIPBUSShield@CDxCapShipMesh@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x441f50 ??1?$CIndexList@USBlock@CDxFVFBlock@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441f50
+// ??1?$CIndexList@USBlock@CDxFVFBlock@@@@QAE@XZ

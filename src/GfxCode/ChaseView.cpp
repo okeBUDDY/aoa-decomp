@@ -8,7 +8,8 @@
 
 #define ABS(val)  ((val) > 0.0f ? (val) : -(val))
 
-// FUNCTION: 0x50d830 ??0CChaseView@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x50d830
+// ??0CChaseView@@QAE@XZ
 CChaseView::CChaseView()
     : CMatrix(true), m_cMoves(true)
 {
@@ -37,7 +38,8 @@ CChaseView::CChaseView()
     m_bLoop = false;
 }
 
-// FUNCTION: 0x50d8f0 ?Reset@CChaseView@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x50d8f0
+// ?Reset@CChaseView@@QAEXXZ
 void CChaseView::Reset()
 {
     SetIdentity();
@@ -49,7 +51,8 @@ void CChaseView::Reset()
     m_dwTime = 0;
 }
 
-// FUNCTION: 0x50d940 ?TurnYaw@CChaseView@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x50d940
+// ?TurnYaw@CChaseView@@QAEXMM@Z
 void CChaseView::TurnYaw(float fSpeed, float fLimit)
 {
     m_fYawSpeed = fSpeed;
@@ -57,7 +60,8 @@ void CChaseView::TurnYaw(float fSpeed, float fLimit)
     m_fYawTurned = 0.0f;
 }
 
-// FUNCTION: 0x50d9a0 ?TurnPitch@CChaseView@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x50d9a0
+// ?TurnPitch@CChaseView@@QAEXMM@Z
 void CChaseView::TurnPitch(float fSpeed, float fLimit)
 {
     m_fPitchSpeed = fSpeed;
@@ -65,7 +69,8 @@ void CChaseView::TurnPitch(float fSpeed, float fLimit)
     m_fPitchTurned = 0.0f;
 }
 
-// FUNCTION: 0x50da00 ?TurnRoll@CChaseView@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x50da00
+// ?TurnRoll@CChaseView@@QAEXMM@Z
 void CChaseView::TurnRoll(float fSpeed, float fLimit)
 {
     m_fRollSpeed = fSpeed;
@@ -73,14 +78,16 @@ void CChaseView::TurnRoll(float fSpeed, float fLimit)
     m_fRollTurned = 0.0f;
 }
 
-// FUNCTION: 0x50da60 ?SetEye@CChaseView@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x50da60
+// ?SetEye@CChaseView@@QAEXMMM@Z
 void CChaseView::SetEye(float fX, float fY, float fZ)
 {
     ((CVector*)m_pvPos)->Set(fX, fY, fZ);
     m_bFollow = false;
 }
 
-// FUNCTION: 0x50da90 ?SetDist@CChaseView@@QAEXM_N@Z
+// FUNCTION: AOA_2_8_0 0x50da90
+// ?SetDist@CChaseView@@QAEXM_N@Z
 void CChaseView::SetDist(float fDist, bool bFollow)
 {
     m_fDist = fDist;
@@ -89,7 +96,8 @@ void CChaseView::SetDist(float fDist, bool bFollow)
         Follow();
 }
 
-// FUNCTION: 0x50db10 ?SetView@CChaseView@@QAEXPBU_D3DVECTOR@@00@Z
+// FUNCTION: AOA_2_8_0 0x50db10
+// ?SetView@CChaseView@@QAEXPBU_D3DVECTOR@@00@Z
 void CChaseView::SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp, const D3DVECTOR* pvRight)
 {
     *m_pvDir = *pvDir;
@@ -97,7 +105,8 @@ void CChaseView::SetView(const D3DVECTOR* pvDir, const D3DVECTOR* pvUp, const D3
     *m_pvRight = *pvRight;
 }
 
-// FUNCTION: 0x50db60 ?AddMove@CChaseView@@QAEXHMMK@Z
+// FUNCTION: AOA_2_8_0 0x50db60
+// ?AddMove@CChaseView@@QAEXHMMK@Z
 void CChaseView::AddMove(int iAxis, float fSpeed, float fLimit, DWORD dwWait)
 {
     const float fNone = 0.0f;
@@ -111,7 +120,8 @@ void CChaseView::AddMove(int iAxis, float fSpeed, float fLimit, DWORD dwWait)
     psMove->m_bDone = false;
 }
 
-// FUNCTION: 0x50dcd0 ?Step@CChaseView@@QAE_NPAUSChaseMove@@M@Z
+// FUNCTION: AOA_2_8_0 0x50dcd0
+// ?Step@CChaseView@@QAE_NPAUSChaseMove@@M@Z
 bool CChaseView::Step(SChaseMove* psMove, float fTime)
 {
     if (psMove->m_fSpeed == 0.0f)
@@ -141,7 +151,8 @@ bool CChaseView::Step(SChaseMove* psMove, float fTime)
     return false;
 }
 
-// FUNCTION: 0x50ddd0 ?Update@CChaseView@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x50ddd0
+// ?Update@CChaseView@@UAEXK@Z
 void CChaseView::Update(DWORD dwNow)
 {
     DWORD dwElapsed = m_dwTime ? dwNow - m_dwTime : 0;

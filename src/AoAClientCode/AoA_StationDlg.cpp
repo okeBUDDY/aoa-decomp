@@ -43,19 +43,24 @@ static inline void EnableControl(HWND hDlg, int iId, BOOL bEnable)
     EnableWindow(hCtl, bEnable);
 }
 
+// GLOBAL: AOA_2_8_0 0x5e36e4
 CAOAStationDlg* g_pcAOAStationDlg;
 
 // Static init 0x457230 (constructor and atexit registration in one function,
 // which needs /Ob2) and the atexit destructor 0x457250.
-// FUNCTION: 0x457230
-// FUNCTION: 0x457250
-CAOAStationDlg g_cAOAStationDlg;    // 0x5e36f0
+// SYNTHETIC: AOA_2_8_0 0x457230
+// $E
+// SYNTHETIC: AOA_2_8_0 0x457250
+// $E
+// GLOBAL: AOA_2_8_0 0x5e36f0
+CAOAStationDlg g_cAOAStationDlg;
 
 // From here on the original calls functions of this file that VC6 would expand
 // by itself with /Ob2 (OnServerList 0x45b6f0, FindNotify 0x45f7a0).
 #pragma auto_inline(off)
 
-// FUNCTION: 0x457260 ?NextSortState@SStationPair@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x457260
+// ?NextSortState@SStationPair@@QAEX_N@Z
 void SStationPair::NextSortState(bool bThreeState)
 {
     if (m_dwB == 0)
@@ -82,7 +87,8 @@ inline void ClearSize(SIZE& rsize)
     rsize.cy = 0;
 }
 
-// FUNCTION: 0x4572a0
+// FUNCTION: AOA_2_8_0 0x4572a0
+// ??0CAOAStationDlg@@QAE@XZ
 CAOAStationDlg::CAOAStationDlg()
 {
     m_hSkinLib = NULL;
@@ -118,7 +124,8 @@ CAOAStationDlg::CAOAStationDlg()
     g_pcAOAStationDlg = this;
 }
 
-// FUNCTION: 0x4574b0
+// FUNCTION: AOA_2_8_0 0x4574b0
+// ??1CAOAStationDlg@@QAE@XZ
 CAOAStationDlg::~CAOAStationDlg()
 {
     if (g_pcComm != NULL && g_pcComm->m_pSquadMgr != NULL)
@@ -131,7 +138,8 @@ CAOAStationDlg::~CAOAStationDlg()
     DestroyWindows();
 }
 
-// FUNCTION: 0x457610
+// FUNCTION: AOA_2_8_0 0x457610
+// ?DestroyWindows@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::DestroyWindows()
 {
     Shutdown();
@@ -168,7 +176,8 @@ void CAOAStationDlg::DestroyWindows()
     m_hWnd = NULL;
 }
 
-// FUNCTION: 0x457680
+// FUNCTION: AOA_2_8_0 0x457680
+// ?SetSquadMgrActive@CAOAStationDlg@@QAEX_N@Z
 void CAOAStationDlg::SetSquadMgrActive(bool bActive)
 {
     EnableWindow(GetDlgItem(m_hWnd, IDC_BTN_SQUADMGR), bActive);
@@ -177,7 +186,8 @@ void CAOAStationDlg::SetSquadMgrActive(bool bActive)
                   bActive ? "TRUE" : "FALSE");
 }
 
-// FUNCTION: 0x4576e0
+// FUNCTION: AOA_2_8_0 0x4576e0
+// ?Shutdown@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Shutdown()
 {
     if (g_pcComm != NULL)
@@ -203,7 +213,8 @@ void CAOAStationDlg::Shutdown()
     DeleteObject(m_hFont);
 }
 
-// FUNCTION: 0x457770
+// FUNCTION: AOA_2_8_0 0x457770
+// ?Activate@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Activate()
 {
     m_bInArena = false;
@@ -213,14 +224,16 @@ void CAOAStationDlg::Activate()
         g_pcComm->AddListener(this);
 }
 
-// FUNCTION: 0x4577b0
+// FUNCTION: AOA_2_8_0 0x4577b0
+// ?Show@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Show()
 {
     if (m_hWnd != NULL)
         ShowWindow(m_hWnd, SW_SHOW);
 }
 
-// FUNCTION: 0x4577d0
+// FUNCTION: AOA_2_8_0 0x4577d0
+// ?OnStationText@CAOAStationDlg@@UAEXPAUSStationText@@PAVCGamePlayer@@@Z
 void CAOAStationDlg::OnStationText(SStationText* pMsg, CGamePlayer* pcFrom)
 {
     if (m_pcTextWnd != NULL && pMsg->m_sValid != 0 && pMsg->m_iType == 3)
@@ -253,7 +266,8 @@ void CAOAStationDlg::OnStationText(SStationText* pMsg, CGamePlayer* pcFrom)
 #define IDB_ST_HANDLES          0x81    // loaded and freed again, unused
 
 #line 1857
-// FUNCTION: 0x457810
+// FUNCTION: AOA_2_8_0 0x457810
+// ?InitControls@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 // Create the squad panes and fill the lists (WM_INITDIALOG).
 void CAOAStationDlg::InitControls(HWND hDlg)
 {
@@ -397,7 +411,8 @@ inline void CAOAStationDlg::StoreDisplay()
     }
 }
 
-// FUNCTION: 0x457e00 ?Close@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x457e00
+// ?Close@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::Close()
 {
     StoreDisplay();
@@ -417,7 +432,8 @@ void CAOAStationDlg::Close()
 
 // Sorts the player list by the column of the SStationPair (name, server,
 // squad, last column); a negative result keeps lParam1 above lParam2.
-// FUNCTION: 0x457e80
+// FUNCTION: AOA_2_8_0 0x457e80
+// ?FillDisplayCombos@CAOAStationDlg@@QAEXXZ
 // Show the display options in the station window's controls: the option boxes,
 // the throttle list, the gamma buttons, and the device and mode lists.
 void CAOAStationDlg::FillDisplayCombos()
@@ -474,7 +490,8 @@ void CAOAStationDlg::FillDisplayCombos()
 }
 
 #line 218
-// FUNCTION: 0x458150
+// FUNCTION: AOA_2_8_0 0x458150
+// ?LoginArena@CAOAStationDlg@@QAE_N_N@Z
 bool CAOAStationDlg::LoginArena(bool bFullScreen)
 {
     char acServer[256];
@@ -662,7 +679,8 @@ connected:
 #define IDC_ST_CHAT_EDIT        0x473
 #define IDC_ST_MESSAGE_LIST     0x485
 
-// FUNCTION: 0x458970 ?Resize@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x458970
+// ?Resize@CAOAStationDlg@@QAEXXZ
 // WM_SIZE: keep the measured controls at their distance from the bottom-right
 // corner, and stretch the message list's one column to its new width.
 void CAOAStationDlg::Resize()
@@ -690,7 +708,8 @@ void CAOAStationDlg::Resize()
     ListView_SetColumnWidth(hMessages, 0, rcList.right - rcList.left);
 }
 
-// FUNCTION: 0x458af0
+// FUNCTION: AOA_2_8_0 0x458af0
+// ?MeasureLayout@CAOAStationDlg@@QAEXXZ
 // Record the dialog's client rect and initial size, and where the controls
 // that follow the bottom-right corner sit relative to it.
 void CAOAStationDlg::MeasureLayout()
@@ -713,7 +732,8 @@ void CAOAStationDlg::MeasureLayout()
     m_sizeSkin.cy = rcSkin.bottom - rcSkin.top;
 }
 
-// FUNCTION: 0x458c00 ?MeasureAnchor@CAOAStationDlg@@QAEXHPAUtagPOINT@@PAH@Z
+// FUNCTION: AOA_2_8_0 0x458c00
+// ?MeasureAnchor@CAOAStationDlg@@QAEXHPAUtagPOINT@@PAH@Z
 void CAOAStationDlg::MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight)
 {
     RECT rc;
@@ -769,13 +789,15 @@ inline void CAOAStationDlg::ShowPlayers(int iMode)
         FillListFromStation();
 }
 
-// FUNCTION: 0x458cc0 ?SetListMode@CAOAStationDlg@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x458cc0
+// ?SetListMode@CAOAStationDlg@@QAEXH@Z
 void CAOAStationDlg::SetListMode(int iMode)
 {
     ShowPlayers(iMode);
 }
 
-// FUNCTION: 0x458d40
+// FUNCTION: AOA_2_8_0 0x458d40
+// ?FillListFromStation@CAOAStationDlg@@QAEXXZ
 // List every player the station has sent, from the comm object's store.
 void CAOAStationDlg::FillListFromStation()
 {
@@ -799,13 +821,15 @@ void CAOAStationDlg::FillListFromStation()
     }
 }
 
-// FUNCTION: 0x458e40 ?FillListFromSquadMgr@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x458e40
+// ?FillListFromSquadMgr@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::FillListFromSquadMgr()
 {
     ListPlayers();
 }
 
-// FUNCTION: 0x458ea0 ?ComparePlayers@@YGHJJJ@Z
+// FUNCTION: AOA_2_8_0 0x458ea0
+// ?ComparePlayers@@YGHJJJ@Z
 int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
 {
     if (g_pcComm == NULL || g_pcComm->m_pSquadMgr == NULL)
@@ -840,7 +864,8 @@ int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
         return bGreater ? -1 : 1;
 }
 
-// FUNCTION: 0x459060
+// FUNCTION: AOA_2_8_0 0x459060
+// ?ClearPlayers@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::ClearPlayers()
 {
     if (m_hNotifyListWnd)
@@ -850,7 +875,8 @@ void CAOAStationDlg::ClearPlayers()
 // Adds a player's row to the notify list or updates the columns that
 // iWhat names (bit 1 squad, bit 2 location, bit 3 last column), then keeps
 // the list sorted.
-// FUNCTION: 0x459080 ?AddPlayer@CAOAStationDlg@@UAEXPAUSNotifyRecord@@H@Z
+// FUNCTION: AOA_2_8_0 0x459080
+// ?AddPlayer@CAOAStationDlg@@UAEXPAUSNotifyRecord@@H@Z
 void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat)
 {
     if (!m_hNotifyListWnd)
@@ -972,7 +998,8 @@ void CAOAStationDlg::AddPlayer(SNotifyRecord* pPlayer, int iWhat)
         SortPlayers(m_dwUnkf8);
 }
 
-// FUNCTION: 0x459510 ?RemovePlayer@CAOAStationDlg@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x459510
+// ?RemovePlayer@CAOAStationDlg@@UAEXK@Z
 // In the station list mode the record is fetched again and re-added (the
 // list view updates the existing row); otherwise the row is dropped.
 void CAOAStationDlg::RemovePlayer(DWORD dwId)
@@ -1004,7 +1031,8 @@ void CAOAStationDlg::RemovePlayer(DWORD dwId)
 #define IDC_ST_TOTAL_PLAYERS2   0x42d
 #define IDC_ST_ARENA_PLAYERS    0x42e
 
-// FUNCTION: 0x459600 ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@_N@Z
+// FUNCTION: AOA_2_8_0 0x459600
+// ?OnArenaUpdate@CAOAStationDlg@@UAEXPAUSArenaInfo@@_N@Z
 // Show an arena's row (name, player count, second string) in the arena list,
 // adding it when new; the first one added becomes the selected server.
 void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, bool bNew)
@@ -1063,7 +1091,8 @@ void CAOAStationDlg::OnArenaUpdate(SArenaInfo* pcArena, bool bNew)
     }
 }
 
-// FUNCTION: 0x459860 ?RemoveItem@CAOAStationDlg@@UAEXPAUSArenaInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x459860
+// ?RemoveItem@CAOAStationDlg@@UAEXPAUSArenaInfo@@@Z
 void CAOAStationDlg::RemoveItem(SArenaInfo* pcItem)
 {
     if (m_hWnd)
@@ -1084,7 +1113,8 @@ void CAOAStationDlg::RemoveItem(SArenaInfo* pcItem)
     }
 }
 
-// FUNCTION: 0x459900 ?OnDataReceived@CAOAStationDlg@@UAEXHPBXIH@Z
+// FUNCTION: AOA_2_8_0 0x459900
+// ?OnDataReceived@CAOAStationDlg@@UAEXHPBXIH@Z
 // Type 6 carries the messages of the day (0x4c0-byte records): append them to
 // <name>\\<name>.motd.
 void CAOAStationDlg::OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType)
@@ -1172,17 +1202,24 @@ BOOL CALLBACK OptionsDlgProc(HWND, UINT, WPARAM, LPARAM);        // 0x45f220
 BOOL CALLBACK NewHandleDlgProc(HWND, UINT, WPARAM, LPARAM);    // 0x45f690
 BOOL CALLBACK OuterchangeDlgProc(HWND, UINT, WPARAM, LPARAM);  // 0x45f8f0
 
-SAccountInfo g_sAcctInfo;            // 0x5e35e0
+// GLOBAL: AOA_2_8_0 0x5e35e0
+SAccountInfo g_sAcctInfo;
 #include "AOALoginDlg.h"
 #include "Joystick.hpp"
 extern CJoystick g_cJoystick;
 
-int  g_eStationRadio;               // 0x5e36e8
-HWND g_hStationCtl = NULL;              // 0x5e37f0 control of the last WM_COMMAND
-HWND g_hDeviceCombo = NULL;             // 0x5e37f4
-HWND g_hModeCombo = NULL;               // 0x5e37f8
-HWND g_hServersButton = NULL;           // 0x5e37fc
-HWND g_hServerList = NULL;              // 0x5e3800
+// GLOBAL: AOA_2_8_0 0x5e36e8
+int  g_eStationRadio;
+// GLOBAL: AOA_2_8_0 0x5e37f0
+HWND g_hStationCtl = NULL;              // control of the last WM_COMMAND
+// GLOBAL: AOA_2_8_0 0x5e37f4
+HWND g_hDeviceCombo = NULL;
+// GLOBAL: AOA_2_8_0 0x5e37f8
+HWND g_hModeCombo = NULL;
+// GLOBAL: AOA_2_8_0 0x5e37fc
+HWND g_hServersButton = NULL;
+// GLOBAL: AOA_2_8_0 0x5e3800
+HWND g_hServerList = NULL;
 
 #define STATION_DEFAULT -1
 
@@ -1218,7 +1255,8 @@ inline void CAOAStationDlg::InitMessages(HWND hWnd)
     ListView_InsertColumn(m_hMessageList, 0, &cColumn);
 }
 
-// FUNCTION: 0x459a50 ?StationDlgProc@@YGJPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x459a50
+// ?StationDlgProc@@YGJPAUHWND__@@IIJ@Z
 LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CAoAGfx* pGfx = g_pcScene->m_pcGfx;
@@ -1845,7 +1883,8 @@ LRESULT CALLBACK StationDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 #define IDC_RPT_MAX             0x43b
 #define RPT_MAX_CHARS           490
 
-// FUNCTION: 0x45b4c0 ?ServersDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45b4c0
+// ?ServersDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ServersDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wNotify = HIWORD(wParam);
@@ -1901,7 +1940,8 @@ BOOL CALLBACK ServersDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 }
 
 // Squad (iArg 1) or roster combo selection: make the picked squad the active one.
-// FUNCTION: 0x45b6f0
+// FUNCTION: AOA_2_8_0 0x45b6f0
+// ?OnServerList@CAOAStationDlg@@QAEXH@Z
 void CAOAStationDlg::OnServerList(int iArg)
 {
     if (iArg == 1)
@@ -1933,20 +1973,23 @@ void CAOAStationDlg::OnServerList(int iArg)
     }
 }
 
-// FUNCTION: 0x45b960
+// FUNCTION: AOA_2_8_0 0x45b960
+// ?SquadEvent12@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::SquadEvent12()
 {
     ShowSquadMgr();
 }
 
-// FUNCTION: 0x45b970
+// FUNCTION: AOA_2_8_0 0x45b970
+// ?RefreshSquadCombos@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::RefreshSquadCombos()
 {
     FillSquadCombo(m_ahSquadCombo[0]);
     FillSquadCombo(m_ahSquadCombo[1]);
 }
 
-// FUNCTION: 0x45b990 ?FillSquadCombo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x45b990
+// ?FillSquadCombo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 // Refill a squad combo box with the own player's squads (item data: the squad
 // id) and select the player's current one; "<No Squad>" when there are none.
 void CAOAStationDlg::FillSquadCombo(HWND hCombo)
@@ -1975,7 +2018,8 @@ void CAOAStationDlg::FillSquadCombo(HWND hCombo)
     }
 }
 
-// FUNCTION: 0x45bac0
+// FUNCTION: AOA_2_8_0 0x45bac0
+// ?SquadEvent4@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::SquadEvent4()
 {
     EnableWindow(m_hWnd28, TRUE);
@@ -1983,7 +2027,8 @@ void CAOAStationDlg::SquadEvent4()
 }
 
 #line 3047
-// FUNCTION: 0x45bae0
+// FUNCTION: AOA_2_8_0 0x45bae0
+// ?InitMOTDPane@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::InitMOTDPane(HWND hPane)
 {
     m_pPlayer = g_pcWorld->m_acSelf[0].m_pPlayer;
@@ -2048,7 +2093,8 @@ inline void DisableFindButtons(HWND hPane)
         }
 }
 
-// FUNCTION: 0x45bb90 ?ShowSquadMgr@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45bb90
+// ?ShowSquadMgr@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::ShowSquadMgr()
 {
     FillSquadCombo(m_ahSquadCombo[0]);
@@ -2089,7 +2135,8 @@ void CAOAStationDlg::SquadEvent5()
 
 // Expel the member selected in the roster, unless it is ourselves (placeholder name).
 // The message-of-the-day pane: requests, squad choice, leaving a squad.
-// FUNCTION: 0x45bca0 ?MOTDPaneDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45bca0
+// ?MOTDPaneDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK MOTDPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -2209,13 +2256,15 @@ BOOL CALLBACK MOTDPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
     return FALSE;
 }
 
-// FUNCTION: 0x45c1c0
+// FUNCTION: AOA_2_8_0 0x45c1c0
+// ?OnSquadListChanged@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnSquadListChanged()
 {
     ShowSquadMgr();
 }
 
-// FUNCTION: 0x45c1d0 ?OnRosterBtn444@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45c1d0
+// ?OnRosterBtn444@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::OnRosterBtn444()
 {
     LVITEM sItem;
@@ -2245,7 +2294,8 @@ void CAOAStationDlg::OnRosterBtn444()
 }
 
 // Hand the squad to the member selected in the roster (placeholder name).
-// FUNCTION: 0x45c3e0 ?OnRosterBtn445@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45c3e0
+// ?OnRosterBtn445@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::OnRosterBtn445()
 {
     LVITEM sItem;
@@ -2275,7 +2325,8 @@ void CAOAStationDlg::OnRosterBtn445()
 }
 
 #line 3398
-// FUNCTION: 0x45c5f0
+// FUNCTION: AOA_2_8_0 0x45c5f0
+// ?InitRosterPane@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::InitRosterPane(HWND hPane)
 {
     m_hFont = CreateSolidBrush(RGB(0, 0, 0x32));
@@ -2302,7 +2353,8 @@ void CAOAStationDlg::InitRosterPane(HWND hPane)
 }
 
 // Lists the members of a squad in the roster pane; squad 0 empties it.
-// FUNCTION: 0x45c720 ?FillSquadMembers@CAOAStationDlg@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x45c720
+// ?FillSquadMembers@CAOAStationDlg@@QAEXK@Z
 void CAOAStationDlg::FillSquadMembers(DWORD dwSquad)
 {
     CVarArray<DWORD> cMembers(true);
@@ -2375,7 +2427,8 @@ void CAOAStationDlg::FillSquadMembers(DWORD dwSquad)
 
 // Squad pane, roster page (placeholder name). The check box 0x453 adds or
 // removes the own squad from a squad-manager list; which list is not known.
-// FUNCTION: 0x45ca80
+// FUNCTION: AOA_2_8_0 0x45ca80
+// ?RosterPaneDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK RosterPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -2433,7 +2486,8 @@ BOOL CALLBACK RosterPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 
 // Ask to join the squad selected in the find pane's results list: listen for
 // the answer, then send our handle and the squad's name (placeholder name).
-// FUNCTION: 0x45cc60
+// FUNCTION: AOA_2_8_0 0x45cc60
+// ?JoinFoundSquad@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::JoinFoundSquad()
 {
     LVITEM sItem;
@@ -2460,7 +2514,8 @@ void CAOAStationDlg::JoinFoundSquad()
 
 // Invite the player selected in the find pane's results list into our squad,
 // unless it is ourselves (placeholder name).
-// FUNCTION: 0x45cde0
+// FUNCTION: AOA_2_8_0 0x45cde0
+// ?InviteFoundPlayer@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::InviteFoundPlayer()
 {
     LVITEM sItem;
@@ -2489,7 +2544,8 @@ void CAOAStationDlg::InviteFoundPlayer()
     }
 }
 
-// FUNCTION: 0x45cff0 ?FindSquadByName@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45cff0
+// ?FindSquadByName@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::FindSquadByName()
 {
     CStr cName;
@@ -2501,14 +2557,16 @@ void CAOAStationDlg::FindSquadByName()
     g_pcWorld->GetListenerList()->SearchSquadName(cName);
 }
 
-// FUNCTION: 0x45d0d0 ?SquadEvent7@CAOAStationDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x45d0d0
+// ?SquadEvent7@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::SquadEvent7()
 {
     CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetSquadList();
     FillFindList(cList);
 }
 
-// FUNCTION: 0x45d1a0 ?FindPlayerByName@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45d1a0
+// ?FindPlayerByName@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::FindPlayerByName()
 {
     CStr cName;
@@ -2520,14 +2578,16 @@ void CAOAStationDlg::FindPlayerByName()
     g_pcWorld->GetListenerList()->SearchPlayerName(cName);
 }
 
-// FUNCTION: 0x45d280 ?SquadEvent6@CAOAStationDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x45d280
+// ?SquadEvent6@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::SquadEvent6()
 {
     CVarArray<SSquadListEntry> cList = g_pcWorld->GetListenerList()->GetPlayerList();
     FillFindList(cList);
 }
 
-// FUNCTION: 0x45d350 ?FillFindList@CAOAStationDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
+// FUNCTION: AOA_2_8_0 0x45d350
+// ?FillFindList@CAOAStationDlg@@QAEXV?$CVarArray@USSquadListEntry@@@@@Z
 void CAOAStationDlg::FillFindList(CVarArray<SSquadListEntry> cList)
 {
     ::SendMessage(m_hSearchListWnd, LVM_DELETEALLITEMS, 0, 0);
@@ -2558,7 +2618,8 @@ void CAOAStationDlg::FillFindList(CVarArray<SSquadListEntry> cList)
     return;
 }
 
-// FUNCTION: 0x45d490
+// FUNCTION: AOA_2_8_0 0x45d490
+// ?ShowFindPane@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::ShowFindPane()
 {
     m_hSearchListWnd = GetDlgItem(m_hWnd34, IDC_ST_FIND_LIST);
@@ -2625,7 +2686,8 @@ inline void CAOAStationDlg::ShowFoundSquad()
 }
 
 // The find pane: search for players or squads and act on the one selected.
-// FUNCTION: 0x45d5a0 ?FindPaneDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45d5a0
+// ?FindPaneDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK FindPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -2719,13 +2781,15 @@ BOOL CALLBACK FindPaneDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
     return FALSE;
 }
 
-// FUNCTION: 0x45d9c0
+// FUNCTION: AOA_2_8_0 0x45d9c0
+// ?SquadNullDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK SquadNullDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     return FALSE;
 }
 
-// FUNCTION: 0x45d9d0
+// FUNCTION: AOA_2_8_0 0x45d9d0
+// ?OnSquadDlgDone@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnSquadDlgDone()
 {
     EnableWindow(m_hWnd30, TRUE);
@@ -2745,21 +2809,24 @@ void CAOAStationDlg::OnTreatiesWith(CVarArray<struct STreaty>* pcList)
 {
 }
 
-// FUNCTION: 0x45da00 ?OnAlreadyLeader@CAOAStationDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x45da00
+// ?OnAlreadyLeader@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnAlreadyLeader()
 {
     MessageBox(NULL, "You're already the leader of a squad.  You must Retire your current squad, or transfer leadership of your squad before you can create a new one.", "Squad Manager", MB_ICONINFORMATION);
     EnableWindow(m_hWnd30, TRUE);
 }
 
-// FUNCTION: 0x45da30 ?OnSquadNameTaken@CAOAStationDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x45da30
+// ?OnSquadNameTaken@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnSquadNameTaken()
 {
     MessageBox(NULL, "That squad name exists.  Please choose another name.", "System", MB_ICONINFORMATION);
     EnableWindow(m_hWnd30, TRUE);
 }
 
-// FUNCTION: 0x45da60
+// FUNCTION: AOA_2_8_0 0x45da60
+// ?ShowSquadNameDlg@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::ShowSquadNameDlg()
 {
     ShowWindow(m_hWnd30, SW_SHOW);
@@ -2770,7 +2837,8 @@ void CAOAStationDlg::ShowSquadNameDlg()
 
 // The note dialog: writes a note to a squad member (placeholder name).
 // Near-miss: the original repeats the epilogue at each return.
-// FUNCTION: 0x45daa0
+// FUNCTION: AOA_2_8_0 0x45daa0
+// ?SquadNoteDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK SquadNoteDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -2820,7 +2888,8 @@ BOOL CALLBACK SquadNoteDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
     return FALSE;
 }
 
-// FUNCTION: 0x45dcf0
+// FUNCTION: AOA_2_8_0 0x45dcf0
+// ?UpdateSquadButtons@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::UpdateSquadButtons()
 {
     ::SendMessage(m_hMOTDListWnd, LVM_DELETEALLITEMS, 0, 0);
@@ -2841,7 +2910,8 @@ void CAOAStationDlg::UpdateSquadButtons()
     }
 }
 
-// FUNCTION: 0x45de60
+// FUNCTION: AOA_2_8_0 0x45de60
+// ?AcceptRequest@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::AcceptRequest()
 {
     LVITEM sItem;
@@ -2881,7 +2951,8 @@ void CAOAStationDlg::AcceptRequest()
     UpdateSquadButtons();
 }
 
-// FUNCTION: 0x45e000
+// FUNCTION: AOA_2_8_0 0x45e000
+// ?DenyRequest@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::DenyRequest()
 {
     LVITEM sItem;
@@ -2922,7 +2993,8 @@ void CAOAStationDlg::DenyRequest()
     UpdateSquadButtons();
 }
 
-// FUNCTION: 0x45e1c0 ?DeleteRequests@CAOAStationDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x45e1c0
+// ?DeleteRequests@CAOAStationDlg@@QAEXXZ
 void CAOAStationDlg::DeleteRequests()
 {
     CVarArray<DWORD> cIds(true);
@@ -2952,7 +3024,8 @@ void CAOAStationDlg::DeleteRequests()
 }
 
 // The own player's statistics, name and value in two columns.
-// FUNCTION: 0x45e310
+// FUNCTION: AOA_2_8_0 0x45e310
+// ?InitUserInfo@CAOAStationDlg@@QAEXPAUHWND__@@@Z
 void CAOAStationDlg::InitUserInfo(HWND hDlg)
 {
     SetDlgItemText(hDlg, IDC_INFO_HANDLE, m_pPlayer->m_szName);
@@ -3034,7 +3107,8 @@ void CAOAStationDlg::InitUserInfo(HWND hDlg)
     }
 }
 
-// FUNCTION: 0x45eaf0
+// FUNCTION: AOA_2_8_0 0x45eaf0
+// ?OnPasswordChanged@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnPasswordChanged()
 {
     if (g_pcComm->m_bPasswordChanged)
@@ -3045,7 +3119,8 @@ void CAOAStationDlg::OnPasswordChanged()
 
 // The user info dialog (placeholder name).
 // Near-miss: the original does not share the last two CStr destructors of the two exits.
-// FUNCTION: 0x45eb30 ?UserInfoDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45eb30
+// ?UserInfoDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK UserInfoDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -3117,7 +3192,8 @@ BOOL CALLBACK UserInfoDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
 }
 
 // New chat text: append it to the message list in lines of 39 characters.
-// FUNCTION: 0x45ee90 ?OnChatText@CAOAStationDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x45ee90
+// ?OnChatText@CAOAStationDlg@@UAEXXZ
 void CAOAStationDlg::OnChatText()
 {
     m_hMessageList = GetDlgItem(m_hWnd, IDC_ST_MESSAGE_LIST);
@@ -3147,7 +3223,8 @@ void CAOAStationDlg::OnChatText()
 }
 
 // Fill the handle combo and select the current handle when it is listed.
-// FUNCTION: 0x45f000
+// FUNCTION: AOA_2_8_0 0x45f000
+// ?OnHandleList@CAOAStationDlg@@UAEXPAY0CA@D@Z
 void CAOAStationDlg::OnHandleList(char (*pacHandles)[0x20])
 {
     char acSelect[52];
@@ -3169,14 +3246,16 @@ void CAOAStationDlg::OnHandleList(char (*pacHandles)[0x20])
     ::SendMessage(hCombo, CB_SELECTSTRING, -1, (LPARAM)acSelect);
 }
 
-// FUNCTION: 0x45f120
+// FUNCTION: AOA_2_8_0 0x45f120
+// ?StationMessageBox@CAOAStationDlg@@UAEXPBD@Z
 void CAOAStationDlg::StationMessageBox(const char* pcText)
 {
     if (!g_pcScene->m_bUnk1b4)
         MessageBox(m_hWnd, pcText, "Message", MB_OK);
 }
 
-// FUNCTION: 0x45f150
+// FUNCTION: AOA_2_8_0 0x45f150
+// ?OnHandleMissing@CAOAStationDlg@@UAEXPBD0@Z
 void CAOAStationDlg::OnHandleMissing(const char* pcHandle, const char* pcPassword)
 {
     char acText[256];
@@ -3194,7 +3273,8 @@ void CAOAStationDlg::OnHandleMissing(const char* pcHandle, const char* pcPasswor
 // The more-options dialog (placeholder name). The gamma buttons are only
 // looked for among the combo box's notifications, so they never work here.
 // Near-miss: uMsg and wNotify sit in each other's registers (edx and ecx).
-// FUNCTION: 0x45f220 ?OptionsDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45f220
+// ?OptionsDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK OptionsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -3337,7 +3417,8 @@ BOOL CALLBACK OptionsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 // Asks for the new handle's password (placeholder name).
 // Near-miss: one pop and xor swapped at one return.
-// FUNCTION: 0x45f690
+// FUNCTION: AOA_2_8_0 0x45f690
+// ?NewHandleDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK NewHandleDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     char acText[256];
@@ -3369,7 +3450,8 @@ BOOL CALLBACK NewHandleDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
     return FALSE;
 }
 
-    // FUNCTION: 0x45f7a0 ?FindNotify@CPlayerLoginInfo@@QAEHK_N@Z
+    // FUNCTION: AOA_2_8_0 0x45f7a0
+    // ?FindNotify@CPlayerLoginInfo@@QAEHK_N@Z
 int CPlayerLoginInfo::FindNotify(DWORD dwId, bool bAdd)
 {
     int iIndex = -1;
@@ -3399,7 +3481,8 @@ int CPlayerLoginInfo::FindNotify(DWORD dwId, bool bAdd)
 #define IDC_ACCOUNT_SEND    0x4a7
 
 // Asks for the player's details and computer; fills g_sAcctInfo.
-// FUNCTION: 0x45f8f0 ?OuterchangeDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x45f8f0
+// ?OuterchangeDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK OuterchangeDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
@@ -3454,19 +3537,22 @@ BOOL CALLBACK OuterchangeDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPa
     return FALSE;
 }
 
-// FUNCTION: 0x45fb50 ?GetPlayerId@CAOAStationDlg@@QAEHXZ
+// FUNCTION: AOA_2_8_0 0x45fb50
+// ?GetPlayerId@CAOAStationDlg@@QAEHXZ
 int CAOAStationDlg::GetPlayerId()
 {
     return g_pcWorld->m_acSelf[0].m_pPlayer->m_dwId;
 }
 
-// FUNCTION: 0x45fb70 ?GetSquadMgr@CAOAStationDlg@@QAEPAVCGameListenerList@@XZ
+// FUNCTION: AOA_2_8_0 0x45fb70
+// ?GetSquadMgr@CAOAStationDlg@@QAEPAVCGameListenerList@@XZ
 CGameListenerList* CAOAStationDlg::GetSquadMgr()
 {
     return g_pcWorld->GetListenerList();
 }
 
-// FUNCTION: 0x45fb80 ?GetEligibleSquadList@CAOAStationDlg@@QAEPAKPAI@Z
+// FUNCTION: AOA_2_8_0 0x45fb80
+// ?GetEligibleSquadList@CAOAStationDlg@@QAEPAKPAI@Z
 DWORD* CAOAStationDlg::GetEligibleSquadList(unsigned int* puEntries)
 {
     return g_pcWorld->m_acSelf[0].GetEligibleSquadList(puEntries);
@@ -3474,10 +3560,17 @@ DWORD* CAOAStationDlg::GetEligibleSquadList(unsigned int* puEntries)
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x4db0a0 ?Add@?$CVarArray@USStationPair@@@@QAEIIPBUSStationPair@@@Z
-// FUNCTION: 0x4c82e0 ??1?$CVarArray@USSquadListEntry@@@@QAE@XZ
-// FUNCTION: 0x45fba0 ?Remove@?$CVarArray@USStationEntry@@@@QAEXJJ@Z
-// FUNCTION: 0x4074c0 ?Add@?$CVarArray@USStationEntry@@@@QAEIIPBUSStationEntry@@@Z
-// FUNCTION: 0x45fd20 ?Add@?$CVarArray@VCStr@@@@QAEIIPBVCStr@@@Z
-// FUNCTION: 0x407730 ??0SStationEntry@@QAE@XZ
-// FUNCTION: 0x4035c0 ??_ESSquadListEntry@@QAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4db0a0
+// ?Add@?$CVarArray@USStationPair@@@@QAEIIPBUSStationPair@@@Z
+// TEMPLATE: AOA_2_8_0 0x4c82e0
+// ??1?$CVarArray@USSquadListEntry@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x45fba0
+// ?Remove@?$CVarArray@USStationEntry@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4074c0
+// ?Add@?$CVarArray@USStationEntry@@@@QAEIIPBUSStationEntry@@@Z
+// TEMPLATE: AOA_2_8_0 0x45fd20
+// ?Add@?$CVarArray@VCStr@@@@QAEIIPBVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x407730
+// ??0SStationEntry@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4035c0
+// ??_ESSquadListEntry@@QAEPAXI@Z

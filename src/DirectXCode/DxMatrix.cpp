@@ -5,7 +5,8 @@
 #include <math.h>
 #include "Dx3DSurface.hpp"
 
-extern const float g_fPi = 3.14159265358979323846f;     // 0x59f0b8
+// GLOBAL: AOA_2_8_0 0x59f0b8
+extern const float g_fPi = 3.14159265358979323846f;
 
 static inline D3DMATRIX MakeZero()
 {
@@ -16,7 +17,8 @@ static inline D3DMATRIX MakeZero()
     return sRet;
 }
 
-// FUNCTION: 0x518260 ?IdentityMatrix@@YA?AU_D3DMATRIX@@XZ
+// FUNCTION: AOA_2_8_0 0x518260
+// ?IdentityMatrix@@YA?AU_D3DMATRIX@@XZ
 D3DMATRIX IdentityMatrix()
 {
     D3DMATRIX sRet;
@@ -33,7 +35,8 @@ static inline float AxisDot(const D3DVECTOR& rvA, const D3DVECTOR& rvB) { float 
     f += rvA.z * rvB.z;
     f += rvA.y * rvB.y;
     return f; }
-// FUNCTION: 0x5182b0 ?ProjectionMatrix@@YA?AU_D3DMATRIX@@MMMM@Z
+// FUNCTION: AOA_2_8_0 0x5182b0
+// ?ProjectionMatrix@@YA?AU_D3DMATRIX@@MMMM@Z
 D3DMATRIX ProjectionMatrix(float fNear, float fFar, float fFovH, float fFovV)
 {
     float fW = 1.0f / (float)tan(fFovH * 0.5);
@@ -61,7 +64,8 @@ static inline D3DMATRIX RotateZMatrix(const float fAngle)
     return sRet;
 }
 
-// FUNCTION: 0x518350 ?ViewMatrix@@YA?AU_D3DMATRIX@@ABU_D3DVECTOR@@00M@Z
+// FUNCTION: AOA_2_8_0 0x518350
+// ?ViewMatrix@@YA?AU_D3DMATRIX@@ABU_D3DVECTOR@@00M@Z
 D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir, const D3DVECTOR& rvRight, const float fRoll)
 {
     D3DMATRIX sView = IdentityMatrix();
@@ -87,7 +91,8 @@ D3DMATRIX ViewMatrix(const D3DVECTOR& rvFrom, const D3DVECTOR& rvDir, const D3DV
     return sView;
 }
 
-// FUNCTION: 0x5185d0 ?TranslateMatrix@@YA?AU_D3DMATRIX@@MMM@Z
+// FUNCTION: AOA_2_8_0 0x5185d0
+// ?TranslateMatrix@@YA?AU_D3DMATRIX@@MMM@Z
 D3DMATRIX TranslateMatrix(const float fX, const float fY, const float fZ)
 {
     D3DMATRIX sRet = IdentityMatrix();
@@ -97,7 +102,8 @@ D3DMATRIX TranslateMatrix(const float fX, const float fY, const float fZ)
     return sRet;
 }
 
-// FUNCTION: 0x518640 ?ScaleMatrix@@YA?AU_D3DMATRIX@@M@Z
+// FUNCTION: AOA_2_8_0 0x518640
+// ?ScaleMatrix@@YA?AU_D3DMATRIX@@M@Z
 D3DMATRIX ScaleMatrix(const float fScale)
 {
     D3DMATRIX sRet = IdentityMatrix();
@@ -107,7 +113,8 @@ D3DMATRIX ScaleMatrix(const float fScale)
     return sRet;
 }
 
-// FUNCTION: 0x5186b0 ?MultiplyMatrix@@YA?AU_D3DMATRIX@@ABU1@0@Z
+// FUNCTION: AOA_2_8_0 0x5186b0
+// ?MultiplyMatrix@@YA?AU_D3DMATRIX@@ABU1@0@Z
 D3DMATRIX MultiplyMatrix(const D3DMATRIX& rsA, const D3DMATRIX& rsB)
 {
     D3DMATRIX sRet = MakeZero();

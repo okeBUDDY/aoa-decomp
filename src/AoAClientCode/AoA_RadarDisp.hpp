@@ -13,6 +13,9 @@
 #include "DxSurface.hpp"
 #include "AoAGame.h"
 
+// VTABLE: AOA_2_8_0 0x593f2c IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x593f3c IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x593f4c CGfxWinBase
 class CRadarDisplay : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
 {
 public:
@@ -60,6 +63,9 @@ public:
     CVarArray<bool>         m_abUnk1d4;                         // +0x1d4
 };
 
+// VTABLE: AOA_2_8_0 0x593fd4 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x593fe4 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x593ff4 CGfxWinBase
 class CRangeDisplay : public CGfxWinBase, public IGfxBtnListener, public IGfxBtnDrawNotify
 {
 public:

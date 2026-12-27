@@ -14,7 +14,7 @@ BEGIN_MESSAGE_MAP(CChildView, CWnd)
     ON_WM_PAINT()
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x40b100
+// FUNCTION: AOA_2_8_0 0x40b100
 void CChildView::OnPaint()
 {
     CPaintDC dc(this);

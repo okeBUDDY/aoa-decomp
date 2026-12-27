@@ -34,7 +34,8 @@ inline void SetPart(CStr& rcStr, const char* pcText, unsigned int uLen)
     rcStr.UpdateLength();
 }
 
-// FUNCTION: 0x49ffc0 ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
+// FUNCTION: AOA_2_8_0 0x49ffc0
+// ?ParseChatLine@@YA_NPBDPAUSChatMsg@@@Z
 bool ParseChatLine(const char* pcText, SChatMsg* psMsg)
 {
     int iTo = 0;

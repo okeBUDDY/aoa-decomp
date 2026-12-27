@@ -33,10 +33,8 @@ inline CVarArray<DWORD>::CVarArray(const CVarArray<DWORD>& rcOther)
     Assign(rcOther.m_uCount, rcOther.m_pacList);
 }
 
-// (placeholder name) one inline level more than CStr's own assignment
-inline void CopyText(CStr& rcTo, const CStr& rcFrom) { rcTo = rcFrom; }
-
 // A squad the squad manager keeps, linked to the windows that show it.
+// VTABLE: AOA_2_8_0 0x59de9c
 struct SSquadData : public CClassLinker<SSquadData>
 {
     SSquadData();                       // 0x4c4fd0
@@ -62,20 +60,10 @@ struct SSquadData : public CClassLinker<SSquadData>
     CVarArray<DWORD> m_cMembers;        // +0x60 member player ids, the leader first
 
     const char* GetName() { return m_cName.Str(); }
-    SSquadData& operator=(const SSquadData& rcOther)
-    {
-        *(CClassLinker<SSquadData>*)this = rcOther;
-        CopyText(m_cName, rcOther.m_cName);
-        CopyText(m_cStr4c, rcOther.m_cStr4c);
-        m_dwUnk58 = rcOther.m_dwUnk58;
-        m_dwId = rcOther.m_dwId;
-        m_cMembers = rcOther.m_cMembers;
-        return *this;
-    }
     DWORD GetId() { return m_dwId; }
     void SetId(DWORD dwId) { m_dwId = dwId; }
     DWORD GetLeader() { return m_cMembers.m_pacList[0]; }
-    CVarArray<DWORD> GetMembers() { return m_cMembers; }    // 0x4c5060
+    CVarArray<DWORD> GetMembers();                          // 0x4c5060
     bool HasMember(DWORD dwId);         // 0x4c5620
     // vtable 0x59de9c slot 6: report what iWhat names to pcGenView
     virtual void UpdateView(IGenObjView* pcGenView, int iWhat, int iArg);   // 0x4c5650
@@ -122,7 +110,8 @@ struct SSquadReturn
 
 // A view on a squad: what the squad reports itself to (SSquadData::UpdateView).
 // The meaning of slot 9 is unknown.
-class CSquadDataView : public CLinkedView<SSquadData>           // vtable 0x5941c8
+// VTABLE: AOA_2_8_0 0x5941c8
+class CSquadDataView : public CLinkedView<SSquadData>
 {
 public:
     virtual void OnData(SSquadData* pcSquad, int iArg) {}       // slot 6
@@ -145,8 +134,9 @@ struct SSolicitEntry
     DWORD m_dwId;                       // +0x0c
 };
 
-// The squad manager: a view on the game (vtable 0x59deb8) that keeps the
+// The squad manager: a view on the game that keeps the
 // squads' records and passes the server's answers on to its listeners.
+// VTABLE: AOA_2_8_0 0x59deb8
 class CGameListenerList : public CGameView
 {
 public:

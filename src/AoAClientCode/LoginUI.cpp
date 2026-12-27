@@ -7,7 +7,7 @@
 #define TEMPLATE_CHAR_WIDTH     14.0f
 #define TEMPLATE_CHAR_ASCENT    13.0f
 
-// FUNCTION: 0x407750
+// FUNCTION: AOA_2_8_0 0x407750
 CLoginUI::~CLoginUI()
 {
     ::DeleteObject(m_hFont);
@@ -34,7 +34,7 @@ void CLoginUI::CreateFont(CWnd* pcParent)
     m_hFont = ::CreateFontIndirect(&sFont);
 }
 
-// FUNCTION: 0x407760
+// FUNCTION: AOA_2_8_0 0x407760
 void CLoginUI::Create(int iWidth, CWnd* pcParent)
 {
     CreateFont(pcParent);

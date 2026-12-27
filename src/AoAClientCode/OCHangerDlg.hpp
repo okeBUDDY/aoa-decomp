@@ -44,7 +44,8 @@ struct SOCGun
     bool         m_bUsed;               // +0x88
 };
 
-// vtable 0x595a1c, sizeof 0x6a4
+// sizeof 0x6a4
+// VTABLE: AOA_2_8_0 0x595a1c
 class COCHangerDlg : public IOCNotify
 {
 public:

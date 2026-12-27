@@ -21,7 +21,8 @@ inline CVarArray<SDummyState>::CVarArray()
 #define GFXDUMMY_DATAID     0x56356887
 #define GFXDUMMY_VERSION    0x10003
 
-// FUNCTION: 0x50ed30 ??0CGfxDummy@@QAE@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x50ed30
+// ??0CGfxDummy@@QAE@ABVCStr@@@Z
 CGfxDummy::CGfxDummy(const CStr& rcName)
     : m_cStates(true)
 {
@@ -39,17 +40,21 @@ CGfxDummy::CGfxDummy(const CStr& rcName)
     SetName(rcName);
 }
 
-// FUNCTION: 0x50eea0 ??_GCGfxDummy@@UAEPAXI@Z
-// FUNCTION: 0x50eec0 ??1CGfxDummy@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x50eea0
+// ??_GCGfxDummy@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x50eec0
+// ??1CGfxDummy@@UAE@XZ
 
-// FUNCTION: 0x50ef60 ?Copy@CGfxDummy@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x50ef60
+// ?Copy@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::Copy(const CGfxDummy& rcOther)
 {
     CGfxItemBase::Copy(rcOther);
     CopyData(rcOther);
 }
 
-// FUNCTION: 0x50ef80 ?CopyData@CGfxDummy@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x50ef80
+// ?CopyData@CGfxDummy@@QAEXABV1@@Z
 void CGfxDummy::CopyData(const CGfxDummy& rcOther)
 {
     m_dwUnk208 = rcOther.m_dwUnk208;
@@ -67,7 +72,8 @@ void CGfxDummy::CopyData(const CGfxDummy& rcOther)
     m_cStates = rcOther.m_cStates;
 }
 
-// FUNCTION: 0x50f0d0 ?Write@CGfxDummy@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x50f0d0
+// ?Write@CGfxDummy@@UAEXAAVCDataStream@@@Z
 void CGfxDummy::Write(CDataStream& rcStream)
 {
     CGfxItemBase::Write(rcStream);
@@ -98,9 +104,11 @@ void CGfxDummy::Write(CDataStream& rcStream)
     rcStream.Write((uint32)m_dwUnk214);
 }
 
-// FUNCTION: 0x50f4e0 ?Write@CDataStream@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x50f4e0
+// ?Write@CDataStream@@QAEXABUSGfxColor@@@Z
 
-// FUNCTION: 0x50f560 ?Read@CGfxDummy@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x50f560
+// ?Read@CGfxDummy@@UAEXAAVCDataStream@@@Z
 void CGfxDummy::Read(CDataStream& rcStream)
 {
     CGfxItemBase::Read(rcStream);
@@ -158,9 +166,11 @@ void CGfxDummy::Read(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x50fa50 ?Read@CDataStream@@QAEXAAUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x50fa50
+// ?Read@CDataStream@@QAEXAAUSGfxColor@@@Z
 
-// FUNCTION: 0x50fad0 ?SetShape@CGfxDummy@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x50fad0
+// ?SetShape@CGfxDummy@@QAEXK@Z
 void CGfxDummy::SetShape(DWORD dwShape)
 {
     m_dwShape = dwShape;
@@ -183,7 +193,8 @@ static inline void SetHitNormal(SGfxHit* psHit, const CVector& rvNormal)
     psHit->m_vNormal = rvNormal;
 }
 
-// FUNCTION: 0x50faf0 ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// FUNCTION: AOA_2_8_0 0x50faf0
+// ?HitTest@CGfxDummy@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vStart = rvStart;
@@ -252,5 +263,7 @@ bool CGfxDummy::HitTest(const CVector& rvStart, const CVector& rvDir, float fMax
 }
 
 // Compiled from the headers (template members):
-// FUNCTION: 0x50ff60 ?Add@?$CVarArray@V?$CVarArray@USDummyState@@@@@@QAEIIPBV?$CVarArray@USDummyState@@@@@Z
-// FUNCTION: 0x5101c0 ??_E?$CVarArray@USDummyState@@@@QAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x50ff60
+// ?Add@?$CVarArray@V?$CVarArray@USDummyState@@@@@@QAEIIPBV?$CVarArray@USDummyState@@@@@Z
+// SYNTHETIC: AOA_2_8_0 0x5101c0
+// ??_E?$CVarArray@USDummyState@@@@QAEPAXI@Z

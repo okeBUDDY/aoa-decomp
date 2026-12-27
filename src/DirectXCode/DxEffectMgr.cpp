@@ -8,13 +8,17 @@
 #include "DxSmokeEmitter.hpp"
 
 // GLOBAL: 0x607818
+// GLOBAL: AOA_2_8_0 0x607818
 CGfxSfxMgr* CGfxSfxMgr::s_pcLast;
 // GLOBAL: 0x5dd8c8
+// GLOBAL: AOA_2_8_0 0x5dd8c8
 unsigned int CGfxSfxMgr::s_uNextGroup = 1;
 // GLOBAL: 0x5dd8cc
+// GLOBAL: AOA_2_8_0 0x5dd8cc
 unsigned int CGfxSfxMgr::s_uNextEmitter = 1;
 
-// FUNCTION: 0x527340 ??0CGfxSfxMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x527340
+// ??0CGfxSfxMgr@@QAE@XZ
 CGfxSfxMgr::CGfxSfxMgr()
 {
     srand(GetTickCount());
@@ -30,14 +34,17 @@ CGfxSfxMgr::CGfxSfxMgr()
     m_cUnk78.SetGrowBy(100);
 }
 
-// FUNCTION: 0x527430 ?MoveSphere@CFxSphereHdlr@@UAEXKKMMM@Z
+// FUNCTION: AOA_2_8_0 0x527430
+// ?MoveSphere@CFxSphereHdlr@@UAEXKKMMM@Z
 
-// FUNCTION: 0x527440 ??1CGfxSfxMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x527440
+// ??1CGfxSfxMgr@@QAE@XZ
 CGfxSfxMgr::~CGfxSfxMgr()
 {
 }
 
-// FUNCTION: 0x527740 ?AddEmitter@CGfxSfxMgr@@QAEPAVCDxSmokeEmitter@@I@Z
+// FUNCTION: AOA_2_8_0 0x527740
+// ?AddEmitter@CGfxSfxMgr@@QAEPAVCDxSmokeEmitter@@I@Z
 CDxSmokeEmitter* CGfxSfxMgr::AddEmitter(unsigned int uGroup)
 {
     CDxSmokeEmitter* pcEmitter = m_cEmitters.Add(new CDxSmokeEmitter(m_iKind), true)->GetItem();
@@ -61,7 +68,8 @@ CDxSmokeEmitter* CGfxSfxMgr::AddEmitter(unsigned int uGroup)
     return pcEmitter;
 }
 
-// FUNCTION: 0x5279a0 ?RemoveEmitter@CGfxSfxMgr@@QAEXPBDI@Z
+// FUNCTION: AOA_2_8_0 0x5279a0
+// ?RemoveEmitter@CGfxSfxMgr@@QAEXPBDI@Z
 void CGfxSfxMgr::RemoveEmitter(const char* pcName, unsigned int uId)
 {
     CPtrDNode<CDxSmokeEmitter>* pcNode = NULL;
@@ -73,7 +81,8 @@ void CGfxSfxMgr::RemoveEmitter(const char* pcName, unsigned int uId)
         delete pcNode;
 }
 
-// FUNCTION: 0x527a10 ?Find@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDI@Z
+// FUNCTION: AOA_2_8_0 0x527a10
+// ?Find@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDI@Z
 CGfxSfx* CGfxSfxMgr::Find(const char* pcName, unsigned int uId)
 {
     for (CLinkIDNode<CGfxSfx, unsigned int>* pcNode = m_cGroups.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -128,7 +137,8 @@ static inline void SetFileName(SFxFile* psFile, SDataEntry& rsEntry)
     rcName = pcName;
 }
 
-// FUNCTION: 0x527a60 ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x527a60
+// ?LoadArchive@CGfxSfxMgr@@QAE_NPBD@Z
 bool CGfxSfxMgr::LoadArchive(const char* pcFile)
 {
     CDataHdlr cArchive;
@@ -170,7 +180,8 @@ bool CGfxSfxMgr::LoadArchive(const char* pcFile)
     return LoadDir(cDir);
 }
 
-// FUNCTION: 0x527e20 ?LoadDir@CGfxSfxMgr@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x527e20
+// ?LoadDir@CGfxSfxMgr@@QAE_NPBD@Z
 bool CGfxSfxMgr::LoadDir(const char* pcDir)
 {
     LoadSmokeImage("SmokeFx3b.tga");
@@ -210,7 +221,8 @@ bool CGfxSfxMgr::LoadDir(const char* pcDir)
     return true;
 }
 
-// FUNCTION: 0x528160 ??H@YA?AVCStr@@ABV0@PBD@Z
+// FUNCTION: AOA_2_8_0 0x528160
+// ??H@YA?AVCStr@@ABV0@PBD@Z
 CStr operator+(const CStr& rcLeft, const char* pcRight)
 {
     unsigned int uLeft = rcLeft.m_uLength;
@@ -224,7 +236,8 @@ CStr operator+(const CStr& rcLeft, const char* pcRight)
     return cResult;
 }
 
-// FUNCTION: 0x528280 ?Load@CGfxSfxMgr@@QAE_NPAUSFxFile@@PAVCDataStream@@_N@Z
+// FUNCTION: AOA_2_8_0 0x528280
+// ?Load@CGfxSfxMgr@@QAE_NPAUSFxFile@@PAVCDataStream@@_N@Z
 bool CGfxSfxMgr::Load(SFxFile* psFile, CDataStream* pcStream, bool bThermal)
 {
     CGfxSfxMgr cMgr;
@@ -284,7 +297,8 @@ static inline void TurnEmitter(CDxSmokeEmitter* pcEmitter, CMatrix& rcMatrix)
     pcEmitter->m_cShape.Turn(rcMatrix);
 }
 
-// FUNCTION: 0x528590 ?Add@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDPBVCVector@@I11@Z
+// FUNCTION: AOA_2_8_0 0x528590
+// ?Add@CGfxSfxMgr@@QAEPAVCGfxSfx@@PBDPBVCVector@@I11@Z
 CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int uId, const CVector* pvDir, const CVector* pvUp)
 {
     CMatrix cMatrix;
@@ -316,19 +330,22 @@ CGfxSfx* CGfxSfxMgr::Add(const char* pcFile, const CVector* pvPos, unsigned int 
     return pcGroup;
 }
 
-// FUNCTION: 0x5287e0 ?BindTexture@CGfxSfxMgr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x5287e0
+// ?BindTexture@CGfxSfxMgr@@QAEXK@Z
 void CGfxSfxMgr::BindTexture(DWORD dwHandle)
 {
     g_pcGfx->m_pImageMgr->SetTexture(dwHandle, NULL, 0);
 }
 
-// FUNCTION: 0x528800 ?LoadTexture@CGfxSfxMgr@@QAEKPBD@Z
+// FUNCTION: AOA_2_8_0 0x528800
+// ?LoadTexture@CGfxSfxMgr@@QAEKPBD@Z
 DWORD CGfxSfxMgr::LoadTexture(const char* pcFile)
 {
     return g_pcGfx->m_pImageMgr->Load(pcFile, false, 0, 0);
 }
 
-// FUNCTION: 0x528820 ?SetMatrix@CGfxSfxMgr@@QAEXIPBVCMatrix@@@Z
+// FUNCTION: AOA_2_8_0 0x528820
+// ?SetMatrix@CGfxSfxMgr@@QAEXIPBVCMatrix@@@Z
 void CGfxSfxMgr::SetMatrix(unsigned int uId, const CMatrix* pcMatrix)
 {
     if (uId && pcMatrix)
@@ -349,7 +366,8 @@ void CGfxSfxMgr::SetMatrix(unsigned int uId, const CMatrix* pcMatrix)
     }
 }
 
-// FUNCTION: 0x5288c0 ?Update@CGfxSfxMgr@@QAE_NPAUSView@CDx7Api@@_N@Z
+// FUNCTION: AOA_2_8_0 0x5288c0
+// ?Update@CGfxSfxMgr@@QAE_NPAUSView@CDx7Api@@_N@Z
 bool CGfxSfxMgr::Update(CDx7Api::SView* psView, bool bRemove)
 {
     bool bAny = false;
@@ -384,7 +402,8 @@ bool CGfxSfxMgr::Update(CDx7Api::SView* psView, bool bRemove)
     return bAny;
 }
 
-// FUNCTION: 0x528b20 ?Draw@CGfxSfxMgr@@QAEXPAUIDirect3DDevice7@@_N@Z
+// FUNCTION: AOA_2_8_0 0x528b20
+// ?Draw@CGfxSfxMgr@@QAEXPAUIDirect3DDevice7@@_N@Z
 void CGfxSfxMgr::Draw(IDirect3DDevice7* piDevice, bool bScene)
 {
     if (piDevice && m_cEmitters.m_uNodeCount)
@@ -404,7 +423,8 @@ void CGfxSfxMgr::Draw(IDirect3DDevice7* piDevice, bool bScene)
     }
 }
 
-// FUNCTION: 0x528bb0 ?GetFade@CGfxSfxMgr@@QAEMPBVCVector@@@Z
+// FUNCTION: AOA_2_8_0 0x528bb0
+// ?GetFade@CGfxSfxMgr@@QAEMPBVCVector@@@Z
 float CGfxSfxMgr::GetFade(const CVector* pvPos)
 {
     float fFade = m_fFade;
@@ -427,7 +447,8 @@ float CGfxSfxMgr::GetFade(const CVector* pvPos)
     return fFade;
 }
 
-// FUNCTION: 0x528c60 ?SetSphere@CGfxSfxMgr@@UAEXPBUSFxSphereInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x528c60
+// ?SetSphere@CGfxSfxMgr@@UAEXPBUSFxSphereInfo@@@Z
 void CGfxSfxMgr::SetSphere(const SFxSphereInfo* psInfo)
 {
     CLinkIDNode<SFxSphere, unsigned int>* pcNode = FindSphere(psInfo->m_dwOwner, psInfo->m_dwId);
@@ -436,14 +457,16 @@ void CGfxSfxMgr::SetSphere(const SFxSphereInfo* psInfo)
     *(SFxSphereInfo*)pcNode->m_pcItem = *psInfo;
 }
 
-// FUNCTION: 0x528cb0 ?RemoveSphere@CGfxSfxMgr@@UAEXKK@Z
+// FUNCTION: AOA_2_8_0 0x528cb0
+// ?RemoveSphere@CGfxSfxMgr@@UAEXKK@Z
 void CGfxSfxMgr::RemoveSphere(DWORD dwOwner, DWORD dwId)
 {
     CLinkIDNode<SFxSphere, unsigned int>* pcNode = FindSphere(dwOwner, dwId);
     pcNode->DeleteNode();
 }
 
-// FUNCTION: 0x528cf0 ?MoveSphere@CGfxSfxMgr@@UAEXKKMMM@Z
+// FUNCTION: AOA_2_8_0 0x528cf0
+// ?MoveSphere@CGfxSfxMgr@@UAEXKKMMM@Z
 void CGfxSfxMgr::MoveSphere(DWORD dwOwner, DWORD dwId, float fX, float fY, float fZ)
 {
     CLinkIDNode<SFxSphere, unsigned int>* pcNode = FindSphere(dwOwner, dwId);
@@ -455,7 +478,8 @@ void CGfxSfxMgr::MoveSphere(DWORD dwOwner, DWORD dwId, float fX, float fY, float
 #define FX_VERSION_1    0x10001
 #define FX_VERSION_2    0x20000
 
-// FUNCTION: 0x528d40 ?Read@CGfxSfxMgr@@QAE_NPAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x528d40
+// ?Read@CGfxSfxMgr@@QAE_NPAVCDataStream@@@Z
 bool CGfxSfxMgr::Read(CDataStream* pcStream)
 {
     unsigned int uMagic;
@@ -497,7 +521,8 @@ bool CGfxSfxMgr::Read(CDataStream* pcStream)
     return true;
 }
 
-// FUNCTION: 0x529090 ?ReadOld@CGfxSfxMgr@@QAE_NPAVCDataStream@@I@Z
+// FUNCTION: AOA_2_8_0 0x529090
+// ?ReadOld@CGfxSfxMgr@@QAE_NPAVCDataStream@@I@Z
 bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion)
 {
     unsigned int uSize;
@@ -522,22 +547,47 @@ bool CGfxSfxMgr::ReadOld(CDataStream* pcStream, unsigned int uVersion)
     return false;
 }
 
-// FUNCTION: 0x527e00 ??0CStr@@QAE@PBD@Z
-// FUNCTION: 0x5295c0 ??1?$CVarArray@USFxFile@@@@QAE@XZ
-// FUNCTION: 0x529470 ?AddNode@?$CLinkIDList@USFxSphere@@I@@QAEPAV?$CLinkIDNode@USFxSphere@@I@@XZ
-// FUNCTION: 0x529600 ??_G?$CLinkIDNode@USFxSphere@@I@@UAEPAXI@Z
-// FUNCTION: 0x529730 ?AddNode@?$CLinkIDList@VCGfxSfx@@I@@QAEPAV?$CLinkIDNode@VCGfxSfx@@I@@XZ
-// FUNCTION: 0x529890 ??_G?$CLinkIDNode@VCGfxSfx@@I@@UAEPAXI@Z
-// FUNCTION: 0x5299c0 ??0?$CPtrDNode@VCDxSmokeEmitter@@@@QAE@PAV?$CPtrDataList@VCDxSmokeEmitter@@@@PAVCDxSmokeEmitter@@PBK@Z
-// FUNCTION: 0x529a70 ??_G?$CPtrDNode@VCDxSmokeEmitter@@@@UAEPAXI@Z
-// FUNCTION: 0x529bb0 ??0?$CLinkIDNode@VCGfxSfx@@I@@QAE@PAV?$CLinkIDList@VCGfxSfx@@I@@@Z
-// FUNCTION: 0x529cd0 ?Remove@?$CVarArray@VCDxSmokeEmitter@@@@QAEXJJ@Z
-// FUNCTION: 0x529e10 ?Remove@?$CVarArray@USFxFile@@@@QAEXJJ@Z
-// FUNCTION: 0x529fb0 ?Add@?$CVarArray@VCDxSmokeEmitter@@@@QAEIIPBVCDxSmokeEmitter@@@Z
-// FUNCTION: 0x52a1a0 ?Add@?$CVarArray@USFxFile@@@@QAEIIPBUSFxFile@@@Z
-// FUNCTION: 0x52a400 ??_ECDxSmokeEmitter@@QAEPAXI@Z
-// FUNCTION: 0x52a460 ??_FCDxSmokeEmitter@@QAEXXZ
-// FUNCTION: 0x52a470 ??_ESFxFile@@QAEPAXI@Z
-// FUNCTION: 0x52a4d0 ??4SFxFile@@QAEAAU0@ABU0@@Z
-// FUNCTION: 0x52a550 ??0SFxFile@@QAE@XZ
-// FUNCTION: 0x52a570 ??1SFxFile@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x527e00
+// ??0CStr@@QAE@PBD@Z
+// TEMPLATE: AOA_2_8_0 0x5295c0
+// ??1?$CVarArray@USFxFile@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x529470
+// ?AddNode@?$CLinkIDList@USFxSphere@@I@@QAEPAV?$CLinkIDNode@USFxSphere@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x529600
+// ??_G?$CLinkIDNode@USFxSphere@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f2a0
+// class CLinkIDNode<SFxSphere, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x529730
+// ?AddNode@?$CLinkIDList@VCGfxSfx@@I@@QAEPAV?$CLinkIDNode@VCGfxSfx@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x529890
+// ??_G?$CLinkIDNode@VCGfxSfx@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f2a8
+// class CLinkIDNode<CGfxSfx, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x5299c0
+// ??0?$CPtrDNode@VCDxSmokeEmitter@@@@QAE@PAV?$CPtrDataList@VCDxSmokeEmitter@@@@PAVCDxSmokeEmitter@@PBK@Z
+// SYNTHETIC: AOA_2_8_0 0x529a70
+// ??_G?$CPtrDNode@VCDxSmokeEmitter@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f2b0
+// class CPtrDNode<CDxSmokeEmitter>
+// TEMPLATE: AOA_2_8_0 0x529bb0
+// ??0?$CLinkIDNode@VCGfxSfx@@I@@QAE@PAV?$CLinkIDList@VCGfxSfx@@I@@@Z
+// TEMPLATE: AOA_2_8_0 0x529cd0
+// ?Remove@?$CVarArray@VCDxSmokeEmitter@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x529e10
+// ?Remove@?$CVarArray@USFxFile@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x529fb0
+// ?Add@?$CVarArray@VCDxSmokeEmitter@@@@QAEIIPBVCDxSmokeEmitter@@@Z
+// TEMPLATE: AOA_2_8_0 0x52a1a0
+// ?Add@?$CVarArray@USFxFile@@@@QAEIIPBUSFxFile@@@Z
+// SYNTHETIC: AOA_2_8_0 0x52a400
+// ??_ECDxSmokeEmitter@@QAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x52a460
+// ??_FCDxSmokeEmitter@@QAEXXZ
+// SYNTHETIC: AOA_2_8_0 0x52a470
+// ??_ESFxFile@@QAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x52a4d0
+// ??4SFxFile@@QAEAAU0@ABU0@@Z
+// FUNCTION: AOA_2_8_0 0x52a550
+// ??0SFxFile@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x52a570
+// ??1SFxFile@@QAE@XZ

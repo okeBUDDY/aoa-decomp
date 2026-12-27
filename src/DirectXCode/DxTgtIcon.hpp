@@ -37,6 +37,7 @@ struct SShipMark
 
 typedef CLinkIDList<SShipMark, unsigned int> CShipMarkList;
 
+// VTABLE: AOA_2_8_0 0x59f640
 class CDxTgtIcon : public CDxTex                    // 0x344 bytes
 {
 public:

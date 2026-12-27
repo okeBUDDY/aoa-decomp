@@ -4,7 +4,8 @@
 #include "WinTypes.hpp"
 #include "RadixSort.hpp"
 
-// FUNCTION: 0x56d8a0 ??0CRadixSort@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x56d8a0
+// ??0CRadixSort@@QAE@XZ
 CRadixSort::CRadixSort() : CVarArray<SSortItem>(true)
 {
     m_pdwOrder = NULL;
@@ -19,7 +20,8 @@ CRadixSort::CRadixSort() : CVarArray<SSortItem>(true)
     ResetOrder();
 }
 
-// FUNCTION: 0x56d990 ??1CRadixSort@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x56d990
+// ??1CRadixSort@@QAE@XZ
 CRadixSort::~CRadixSort()
 {
     if (m_pdwOffsets)
@@ -36,7 +38,8 @@ CRadixSort::~CRadixSort()
 }
 
 // Count how often each byte value comes up in each of the keys' four bytes.
-// FUNCTION: 0x56da40 ?Count@CRadixSort@@AAEXABV?$CVarArray@USSortItem@@@@@Z
+// FUNCTION: AOA_2_8_0 0x56da40
+// ?Count@CRadixSort@@AAEXABV?$CVarArray@USSortItem@@@@@Z
 void CRadixSort::Count(const CVarArray<SSortItem>& rcItems)
 {
     memset(m_pdwCounts, 0, 4 * 256 * sizeof(DWORD));
@@ -68,7 +71,8 @@ void CRadixSort::Count(const CVarArray<SSortItem>& rcItems)
     }
 }
 
-// FUNCTION: 0x56db50 ?Sort@CRadixSort@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x56db50
+// ?Sort@CRadixSort@@QAEXXZ
 void CRadixSort::Sort()
 {
     DWORD dwCount = m_uCount;

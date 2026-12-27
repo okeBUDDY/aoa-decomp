@@ -26,6 +26,7 @@ public:
 LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 // CLoginUI is a second (non-polymorphic) base at +0xd4.
+// VTABLE: AOA_2_8_0 0x592ba8
 class CLoginDlg : public CMyDialog, public CLoginUI
 {
 public:

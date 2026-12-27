@@ -4,10 +4,13 @@
 #include "Dx7Api.hpp"
 #include "DxMat.hpp"
 
+// GLOBAL: AOA_2_8_0 0x607844
 unsigned int CDxMatMgr::s_uNextID = 0;
-static CDxMat* g_pcUsedMat = NULL;          // 0x607848 the device's material
+// GLOBAL: AOA_2_8_0 0x607848
+static CDxMat* g_pcUsedMat = NULL;          // the device's material
 
-// FUNCTION: 0x535ae0 ?SetColor@CDxMat@@UAEXPBUSGfxColor@@K@Z
+// FUNCTION: AOA_2_8_0 0x535ae0
+// ?SetColor@CDxMat@@UAEXPBUSGfxColor@@K@Z
 void CDxMat::SetColor(const SGfxColor* psColor, DWORD dwWhich)
 {
     switch (dwWhich)
@@ -24,7 +27,8 @@ void CDxMat::SetColor(const SGfxColor* psColor, DWORD dwWhich)
     }
 }
 
-// FUNCTION: 0x535ca0 ?SetAmount@CDxMat@@UAEXGK@Z
+// FUNCTION: AOA_2_8_0 0x535ca0
+// ?SetAmount@CDxMat@@UAEXGK@Z
 void CDxMat::SetAmount(WORD wAmount, DWORD dwWhich)
 {
     switch (dwWhich)
@@ -47,7 +51,8 @@ void CDxMat::SetAmount(WORD wAmount, DWORD dwWhich)
     }
 }
 
-// FUNCTION: 0x535d10 ??1CDxMat@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x535d10
+// ??1CDxMat@@QAE@XZ
 CDxMat::~CDxMat()
 {
 #line 41
@@ -69,21 +74,24 @@ void CDxMat::ClearMgr(CDxMatMgr* pcMgr)
     m_pcMgr = NULL;
 }
 
-// FUNCTION: 0x535d90 ?SetDiffuse@CDxMat@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x535d90
+// ?SetDiffuse@CDxMat@@QAEXABUSGfxColor@@@Z
 void CDxMat::SetDiffuse(const SGfxColor& rsColor)
 {
     m_sMat.diffuse = SDxColorValue(rsColor);
     m_bChanged = true;
 }
 
-// FUNCTION: 0x535e20 ?SetAmbient@CDxMat@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x535e20
+// ?SetAmbient@CDxMat@@QAEXABUSGfxColor@@@Z
 void CDxMat::SetAmbient(const SGfxColor& rsColor)
 {
     m_sMat.ambient = SDxColorValue(rsColor);
     m_bChanged = true;
 }
 
-// FUNCTION: 0x535eb0 ?Use@CDxMat@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x535eb0
+// ?Use@CDxMat@@QAEX_N@Z
 void CDxMat::Use(bool bForce)
 {
     if (m_bChanged || bForce || g_pcUsedMat != this)
@@ -97,21 +105,24 @@ void CDxMat::Use(bool bForce)
     }
 }
 
-// FUNCTION: 0x535f00 ??0CDxMatMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x535f00
+// ??0CDxMatMgr@@QAE@XZ
 CDxMatMgr::CDxMatMgr()
 {
     m_pcCurrent = NULL;
     s_uNextID = 0;
 }
 
-// FUNCTION: 0x535f20 ??1CDxMatMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x535f20
+// ??1CDxMatMgr@@QAE@XZ
 CDxMatMgr::~CDxMatMgr()
 {
     for (CDxMatNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->ClearMgr(this);
 }
 
-// FUNCTION: 0x536050 ?Add@CDxMatMgr@@QAEPAVCDxMat@@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x536050
+// ?Add@CDxMatMgr@@QAEPAVCDxMat@@ABVCStr@@@Z
 CDxMat* CDxMatMgr::Add(const CStr& rcName)
 {
     CDxMatNode* pcNode = AddNode();
@@ -124,7 +135,8 @@ CDxMat* CDxMatMgr::Add(const CStr& rcName)
     return pcMat;
 }
 
-// FUNCTION: 0x536130 ?Remove@CDxMatMgr@@QAEXPAVCDxMat@@@Z
+// FUNCTION: AOA_2_8_0 0x536130
+// ?Remove@CDxMatMgr@@QAEXPAVCDxMat@@@Z
 void CDxMatMgr::Remove(CDxMat* pcMat)
 {
     for (CDxMatNode* pcNode = m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -141,5 +153,9 @@ void CDxMatMgr::Remove(CDxMat* pcMat)
     }
 }
 
-// FUNCTION: 0x5361a0 ?AddNode@?$CLinkIDList@VCDxMat@@I@@QAEPAV?$CLinkIDNode@VCDxMat@@I@@XZ
-// FUNCTION: 0x536320 ??_G?$CLinkIDNode@VCDxMat@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x5361a0
+// ?AddNode@?$CLinkIDList@VCDxMat@@I@@QAEPAV?$CLinkIDNode@VCDxMat@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x536320
+// ??_G?$CLinkIDNode@VCDxMat@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f41c
+// class CLinkIDNode<CDxMat, unsigned int>

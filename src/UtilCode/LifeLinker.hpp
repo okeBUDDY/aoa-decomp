@@ -23,7 +23,8 @@ struct SLifeLink
     }
 };
 
-// Vtable 0x5953ec. Slots 0-2 are empty in the base (0x403860).
+// Slots 0-2 are empty in the base (0x403860).
+// VTABLE: AOA_2_8_0 0x5953ec
 class CLifeLinker
 {
 public:
@@ -187,6 +188,7 @@ public:
 
 // The base of the Direct3D meshes and objects and of the ship systems. It adds
 // nothing but a vtable of its own (0x59dff0). Placeholder name.
+// VTABLE: AOA_2_8_0 0x59dff0
 class CLifeLinkItem : public CLifeLinker
 {
 public:

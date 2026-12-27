@@ -6,7 +6,8 @@
 #include "DataStream.hpp"
 #include "GfxLight.hpp"
 
-// FUNCTION: 0x4fc4d0 ??0CGfxLight@@QAE@ABVCStr@@K@Z
+// FUNCTION: AOA_2_8_0 0x4fc4d0
+// ??0CGfxLight@@QAE@ABVCStr@@K@Z
 CGfxLight::CGfxLight(const CStr& rcName, DWORD dwLightType)
 {
     SetName(rcName);
@@ -16,13 +17,16 @@ CGfxLight::CGfxLight(const CStr& rcName, DWORD dwLightType)
     m_sUnk234.Set(1.0f, 0, 0, 1.0f);
 }
 
-// FUNCTION: 0x4fc590 ??_GCGfxLight@@UAEPAXI@Z
-// FUNCTION: 0x4fc5b0 ??1CGfxLight@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4fc590
+// ??_GCGfxLight@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4fc5b0
+// ??1CGfxLight@@UAE@XZ
 CGfxLight::~CGfxLight()
 {
 }
 
-// FUNCTION: 0x4fc5c0 ??4CGfxLight@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4fc5c0
+// ??4CGfxLight@@QAEAAV0@ABV0@@Z
 CGfxLight& CGfxLight::operator=(const CGfxLight& rcOther)
 {
     Copy(rcOther);
@@ -36,7 +40,8 @@ CGfxLight& CGfxLight::operator=(const CGfxLight& rcOther)
     return *this;
 }
 
-// FUNCTION: 0x4fc650 ?Write@CGfxLight@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fc650
+// ?Write@CGfxLight@@UAEXAAVCDataStream@@@Z
 void CGfxLight::Write(CDataStream& rcStream)
 {
     CGfxItemBase::Write(rcStream);
@@ -45,7 +50,8 @@ void CGfxLight::Write(CDataStream& rcStream)
     rcStream.WriteData(&m_sData, sizeof(m_sData));
 }
 
-// FUNCTION: 0x4fc7f0 ?Read@CGfxLight@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fc7f0
+// ?Read@CGfxLight@@UAEXAAVCDataStream@@@Z
 void CGfxLight::Read(CDataStream& rcStream)
 {
     CGfxItemBase::Read(rcStream);

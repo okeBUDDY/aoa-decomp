@@ -35,19 +35,31 @@
 #include <vector>
 
 // The field of view that is moved to.
-// FUNCTION: 0x43a0e0
-float g_fGfxFov = 1.3089969f;               // 0x5c5030 75 degrees
-static float s_fTargetFOV = g_fGfxFov;      // 0x5e2f58
-static CGameShip* s_pcPicked;        // 0x5e2f5c what GetPickedShip found last
-static DWORD s_dwDrawnTex;              // 0x5e2f60 the texture of the last billboard drawn
-static bool s_bLockDrawnTex;        // 0x5e2f64 s_dwDrawnTex stays as it is
-static bool s_bCenterDot = false;           // 0x5e2f6c a dot shows the middle of the picture
-static bool s_bOutside = false;             // 0x5e2f6d the camera is behind the ship
-// FUNCTION: 0x43a0f0
-// FUNCTION: 0x43a110
-static CDxFVFBlock s_cSpaceDust(0);         // 0x5e2eb0 the grid marks
+// SYNTHETIC: AOA_2_8_0 0x43a0e0
+// $E
+// GLOBAL: AOA_2_8_0 0x5c5030
+float g_fGfxFov = 1.3089969f;               // 75 degrees
+// GLOBAL: AOA_2_8_0 0x5e2f58
+static float s_fTargetFOV = g_fGfxFov;
+// GLOBAL: AOA_2_8_0 0x5e2f5c
+static CGameShip* s_pcPicked;        // what GetPickedShip found last
+// GLOBAL: AOA_2_8_0 0x5e2f60
+static DWORD s_dwDrawnTex;              // the texture of the last billboard drawn
+// GLOBAL: AOA_2_8_0 0x5e2f64
+static bool s_bLockDrawnTex;        // s_dwDrawnTex stays as it is
+// GLOBAL: AOA_2_8_0 0x5e2f6c
+static bool s_bCenterDot = false;           // a dot shows the middle of the picture
+// GLOBAL: AOA_2_8_0 0x5e2f6d
+static bool s_bOutside = false;             // the camera is behind the ship
+// SYNTHETIC: AOA_2_8_0 0x43a0f0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x43a110
+// $E
+// GLOBAL: AOA_2_8_0 0x5e2eb0
+static CDxFVFBlock s_cSpaceDust(0);         // the grid marks
 
-// FUNCTION: 0x43a1f0 ??0SGfxElem4424e0@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x43a1f0
+// ??0SGfxElem4424e0@@QAE@XZ
 SGfxElem4424e0::SGfxElem4424e0()
 {
     memset(this, 0, sizeof(*this));
@@ -55,7 +67,8 @@ SGfxElem4424e0::SGfxElem4424e0()
         m_sMatrix.m[i][i] = 1.0f;
 }
 
-// FUNCTION: 0x43a220 ??1SGfxElem4424e0@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x43a220
+// ??1SGfxElem4424e0@@QAE@XZ
 SGfxElem4424e0::~SGfxElem4424e0()
 {
     if (m_dwUseId && g_pcGfx)
@@ -69,13 +82,15 @@ SGfxElem4424e0::~SGfxElem4424e0()
     m_dwUseId = 0;
 }
 
-// FUNCTION: 0x43a260 ?MoveTo@SGfxElem4424e0@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x43a260
+// ?MoveTo@SGfxElem4424e0@@QAEXHH@Z
 void SGfxElem4424e0::MoveTo(int iLeft, int iTop)
 {
     m_rcPlace.SetPos(iLeft, iTop);
 }
 
-// FUNCTION: 0x43a2a0
+// FUNCTION: AOA_2_8_0 0x43a2a0
+// ??0CAoAGfx@@QAE@XZ
 CAoAGfx::CAoAGfx()
     : m_a2af0(true), m_cMarkBlock(0)
 {
@@ -147,7 +162,8 @@ extern const float g_fPi;               // 0x59f0b8
 
 #define SAFE_DELETE(p) { if (p) { delete (p); (p) = NULL; } }
 
-// FUNCTION: 0x43aa10
+// FUNCTION: AOA_2_8_0 0x43aa10
+// ??1CAoAGfx@@UAE@XZ
 CAoAGfx::~CAoAGfx()
 {
     m_c28b0.Free();
@@ -164,7 +180,8 @@ CAoAGfx::~CAoAGfx()
     SAFE_DELETE(m_p2c9c);
 }
 
-// FUNCTION: 0x43ae80
+// FUNCTION: AOA_2_8_0 0x43ae80
+// ?ResetSurfaces@CAoAGfx@@UAEXXZ
 void CAoAGfx::ResetSurfaces()
 {
     CDx7Api::ResetSurfaces();
@@ -178,28 +195,51 @@ void CAoAGfx::ResetSurfaces()
 #line 1795
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x441fb0 ?Add@?$CVarArray@VCGfxZone@@@@QAEIIPBVCGfxZone@@@Z
-// FUNCTION: 0x442490 ??4CGfxBox@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x443950 ??4CDxRoundBox@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4433c0 ??0CGfxZone@@QAE@XZ
-// FUNCTION: 0x443420 ??1CGfxZone@@QAE@XZ
-// FUNCTION: 0x443360 ??_ECGfxZone@@QAEPAXI@Z
-// FUNCTION: 0x443830 ??1CGfxSpline@@QAE@XZ
-// FUNCTION: 0x443860 ??_ECGfxList@@QAEPAXI@Z
-// FUNCTION: 0x4435c0 ??_GCLifeLinker@@UAEPAXI@Z
-// FUNCTION: 0x4435e0 ??1CLifeLinker@@UAE@XZ
-// FUNCTION: 0x4438c0 ??1CDxWaveCube@@QAE@XZ
-// FUNCTION: 0x441ab0 ??1?$vector@GV?$allocator@G@std@@@std@@QAE@XZ
-// FUNCTION: 0x442a90 ?Remove@?$CVarArray@VCGfxSpline@@@@QAEXJJ@Z
-// FUNCTION: 0x442c50 ?Add@?$CVarArray@VCGfxSpline@@@@QAEIIPBVCGfxSpline@@@Z
-// FUNCTION: 0x4439b0 ?Add@?$CVarArray@USSystemHit@@@@QAEIIPBUSSystemHit@@@Z
-// FUNCTION: 0x441900 ?AddNode@?$CLinkIDList@VCGfxLinkItem@@I@@QAEPAV?$CLinkIDNode@VCGfxLinkItem@@I@@XZ
-// FUNCTION: 0x441ae0 ??_G?$CLinkIDNode@VCGfxLinkItem@@I@@UAEPAXI@Z
-// FUNCTION: 0x442660 ?Add@?$CVarArray@USGfxElem4424e0@@@@QAEIIPBUSGfxElem4424e0@@@Z
-// FUNCTION: 0x4428f0 ?Add@?$CVarArray@USGfxElem465d00@@@@QAEIIPBUSGfxElem465d00@@@Z
-// FUNCTION: 0x465d00 ?Remove@?$CVarArray@USGfxElem465d00@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x441fb0
+// ?Add@?$CVarArray@VCGfxZone@@@@QAEIIPBVCGfxZone@@@Z
+// FUNCTION: AOA_2_8_0 0x442490
+// ??4CGfxBox@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x443950
+// ??4CDxRoundBox@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4433c0
+// ??0CGfxZone@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x443420
+// ??1CGfxZone@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x443360
+// ??_ECGfxZone@@QAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x443830
+// ??1CGfxSpline@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x443860
+// ??_ECGfxList@@QAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4435c0
+// ??_GCLifeLinker@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4435e0
+// ??1CLifeLinker@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4438c0
+// ??1CDxWaveCube@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441ab0
+// ??1?$vector@GV?$allocator@G@std@@@std@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x442a90
+// ?Remove@?$CVarArray@VCGfxSpline@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x442c50
+// ?Add@?$CVarArray@VCGfxSpline@@@@QAEIIPBVCGfxSpline@@@Z
+// TEMPLATE: AOA_2_8_0 0x4439b0
+// ?Add@?$CVarArray@USSystemHit@@@@QAEIIPBUSSystemHit@@@Z
+// TEMPLATE: AOA_2_8_0 0x441900
+// ?AddNode@?$CLinkIDList@VCGfxLinkItem@@I@@QAEPAV?$CLinkIDNode@VCGfxLinkItem@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x441ae0
+// ??_G?$CLinkIDNode@VCGfxLinkItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x5953e4
+// class CLinkIDNode<CGfxLinkItem, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x442660
+// ?Add@?$CVarArray@USGfxElem4424e0@@@@QAEIIPBUSGfxElem4424e0@@@Z
+// TEMPLATE: AOA_2_8_0 0x4428f0
+// ?Add@?$CVarArray@USGfxElem465d00@@@@QAEIIPBUSGfxElem465d00@@@Z
+// TEMPLATE: AOA_2_8_0 0x465d00
+// ?Remove@?$CVarArray@USGfxElem465d00@@@@QAEXJJ@Z
 
-// FUNCTION: 0x43aeb0 ?AddShip@CAoAGfx@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x43aeb0
+// ?AddShip@CAoAGfx@@QAEXPAVCGameShip@@@Z
 void CAoAGfx::AddShip(CGameShip* pcShip)
 {
     if (pcShip == NULL)
@@ -235,7 +275,8 @@ void CAoAGfx::AddShip(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x43afe0
+// FUNCTION: AOA_2_8_0 0x43afe0
+// ?SetupShip@CAoAGfx@@QAEXPAVCGameShip@@_N@Z
 void CAoAGfx::SetupShip(CGameShip* pcShip, bool bSelf)
 {
     if (bSelf)
@@ -265,7 +306,8 @@ void CAoAGfx::SetupShip(CGameShip* pcShip, bool bSelf)
         m_p45b0->Add(pcShip, false, CVector(0.0f, 0.0f, pcShip->m_pLabel->m_cBox.m_vMin.z));
 }
 
-// FUNCTION: 0x43b140
+// FUNCTION: AOA_2_8_0 0x43b140
+// ?UpdateShipName@CAoAGfx@@QAEXPAVCGameShip@@@Z
 void CAoAGfx::UpdateShipName(CGameShip* pcShip)
 {
     if (!m_bActive || pcShip == NULL)
@@ -282,7 +324,8 @@ void CAoAGfx::UpdateShipName(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x43b1b0 ?RemoveShip@CAoAGfx@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x43b1b0
+// ?RemoveShip@CAoAGfx@@QAEXPAVCGameShip@@@Z
 void CAoAGfx::RemoveShip(CGameShip* pcShip)
 {
     if (pcShip == NULL)
@@ -319,7 +362,8 @@ void CAoAGfx::RemoveShip(CGameShip* pcShip)
     }
 }
 
-// FUNCTION: 0x43b350
+// FUNCTION: AOA_2_8_0 0x43b350
+// ?SetShipFlag@CAoAGfx@@QAEXPAVCGameShip@@_N@Z
 void CAoAGfx::SetShipFlag(CGameShip* pcShip, bool bOn)
 {
     unsigned int uId = pcShip->m_dwNetId;
@@ -361,7 +405,8 @@ inline CVector GetDiff(const CVector& rvA, const CVector& rvB)
 }
 
 #line 1692
-// FUNCTION: 0x43b390
+// FUNCTION: AOA_2_8_0 0x43b390
+// ?DrawArena@CAoAGfx@@QAEXPAVCArenaInfo@@PAUSView@CDx7Api@@@Z
 void CAoAGfx::DrawArena(CArenaInfo* pcArena, CDx7Api::SView* pView)
 {
     if (!IsActive())
@@ -726,7 +771,8 @@ inline CGameShip* GetShip(CGfxLinkItem* pcItem) { return pcItem->m_pcShip; }
 inline int GetWindow(CGfxLinkItem* pcItem) { return pcItem->m_iWindow; }
 
 #line 874
-// FUNCTION: 0x43c260 ?DrawShipTexts@CAoAGfx@@QAEXPAVCArenaInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x43c260
+// ?DrawShipTexts@CAoAGfx@@QAEXPAVCArenaInfo@@@Z
 void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
 {
     CTeam* pcTeam = g_pcWorld->GetSelf()->GetTeam();
@@ -861,7 +907,8 @@ void CAoAGfx::DrawShipTexts(CArenaInfo* pcArena)
     }
 }
 
-// FUNCTION: 0x43cbe0
+// FUNCTION: AOA_2_8_0 0x43cbe0
+// ?ExtendRange@CAoAGfx@@QAEXMM@Z
 void CAoAGfx::ExtendRange(float fNear, float fFar)
 {
     if (fNear == 0.0f && fFar == 0.0f)
@@ -876,7 +923,8 @@ void CAoAGfx::ExtendRange(float fNear, float fFar)
         m_afUnk2b2c[1] = 10010.0f;
 }
 
-// FUNCTION: 0x43cc90
+// FUNCTION: AOA_2_8_0 0x43cc90
+// ?Shutdown@CAoAGfx@@UAEXXZ
 void CAoAGfx::Shutdown()
 {
     if (g_pcGunShotsMgr)
@@ -884,11 +932,14 @@ void CAoAGfx::Shutdown()
 }
 
 // Template instantiations emitted in this obj:
-// FUNCTION: 0x443080 ?Add@?$CVarArray@VCGfxList@@@@QAEIIPBVCGfxList@@@Z
+// TEMPLATE: AOA_2_8_0 0x443080
+// ?Add@?$CVarArray@VCGfxList@@@@QAEIIPBVCGfxList@@@Z
 // CVarArray<4-byte POD>::Remove. The linker folds every such instance into this one.
-// FUNCTION: 0x41ea50 ?Remove@?$CVarArray@USGfxElem41ea50@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x41ea50
+// ?Remove@?$CVarArray@USGfxElem41ea50@@@@QAEXJJ@Z
 // CLinkIDList::RemoveAll (the same code for every item type, so the linker folds them all here).
-// FUNCTION: 0x5293c0 ?RemoveAll@?$CLinkIDList@VCGfxLinkItem@@I@@QAEXXZ
+// TEMPLATE: AOA_2_8_0 0x5293c0
+// ?RemoveAll@?$CLinkIDList@VCGfxLinkItem@@I@@QAEXXZ
 
 static inline void SetLightColor(CRGB_f& rsColor, float fGrey)
 {
@@ -915,7 +966,8 @@ inline void SetView(D3DVIEWPORT7& rsView, int iX, int iY, int iHeight, int iWidt
 
 #line 279
 // Makes everything that needs the 3D device (original log name: On3dGfxInitialized).
-// FUNCTION: 0x43ccc0 ?Init@CAoAGfx@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x43ccc0
+// ?Init@CAoAGfx@@UAEXXZ
 void CAoAGfx::Init()
 {
     g_cReportLog.Printf("Entering On3dGfxInitialized()");
@@ -1259,13 +1311,15 @@ void CAoAGfx::Init()
     g_cReportLog.Printf("Exiting On3dGfxInitialized()");
 }
 
-// FUNCTION: 0x43e240
+// FUNCTION: AOA_2_8_0 0x43e240
+// ?SetUnk26eb@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::SetUnk26eb(bool bOn)
 {
     m_bUnk26eb = bOn;
 }
 
-// FUNCTION: 0x43e250
+// FUNCTION: AOA_2_8_0 0x43e250
+// ?SetOption4@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::SetOption4(bool bOn)
 {
     if (m_byOption4 != bOn)
@@ -1273,7 +1327,8 @@ void CAoAGfx::SetOption4(bool bOn)
 }
 
 #line 1153
-// FUNCTION: 0x43e280
+// FUNCTION: AOA_2_8_0 0x43e280
+// ?ResetProjection@CAoAGfx@@QAEXXZ
 void CAoAGfx::ResetProjection()
 {
 #line 1697
@@ -1292,7 +1347,8 @@ inline HRESULT SetViewTransform(IDirect3DDevice7*& rpDevice, D3DMATRIX* psMatrix
 }
 
 #line 410
-// FUNCTION: 0x43e310
+// FUNCTION: AOA_2_8_0 0x43e310
+// ?UpdateView@CAoAGfx@@QAEXPAUSView@CDx7Api@@@Z
 void CAoAGfx::UpdateView(CDx7Api::SView* pView)
 {
     CGameSelf* pcSelf = g_pcWorld->GetSelf();
@@ -1356,7 +1412,8 @@ void CAoAGfx::UpdateView(CDx7Api::SView* pView)
     m_p45b0->Update(pView);
 }
 
-// FUNCTION: 0x43e680
+// FUNCTION: AOA_2_8_0 0x43e680
+// ?AddPreRenderItem@CAoAGfx@@QAEPAUSGfxElem4424e0@@HH@Z
 SGfxElem4424e0* CAoAGfx::AddPreRenderItem(int cx, int cy)
 {
     if (!m_c28b0.m_bLocked)
@@ -1397,7 +1454,8 @@ SGfxElem4424e0* CAoAGfx::AddPreRenderItem(int cx, int cy)
     return psItem;
 }
 
-// FUNCTION: 0x43e820
+// FUNCTION: AOA_2_8_0 0x43e820
+// ?GetUnk2af0@CAoAGfx@@QAEPAUSGfxElem4424e0@@H@Z
 SGfxElem4424e0* CAoAGfx::GetUnk2af0(int iIndex)
 {
     if (iIndex >= (int)m_a2af0.m_uCount)
@@ -1442,7 +1500,8 @@ inline void Shrink(SRect& rrc, int iX, int iY)
 // Draws the next pre-rendered item on its texture, and then the far-away items
 // that need a new picture on the textures of their billboards, until that has
 // taken long enough.
-// FUNCTION: 0x43e850 ?UpdateRenderElements@CAoAGfx@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x43e850
+// ?UpdateRenderElements@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::UpdateRenderElements(bool bScene)
 {
     CGfxItemBase* pcCamera = (CGfxItemBase*)g_pcWorld->GetSelf()->m_pLabel;
@@ -1739,29 +1798,45 @@ Done:
 }
 
 // Compiler-generated members emitted in this obj:
-// FUNCTION: 0x43a9c0 ??_GCAoAGfx@@UAEPAXI@Z
-// FUNCTION: 0x43a9e0 ??1CAoAGfxBase@@UAE@XZ
-// FUNCTION: 0x43a9f0 ??_GCAoAGfxBase@@UAEPAXI@Z
-// FUNCTION: 0x43a120 ??1CDxFVFBlock@@QAE@XZ
-// FUNCTION: 0x43a960 ??1CGfxList@@QAE@XZ
-// FUNCTION: 0x4417c0 ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
-// FUNCTION: 0x4417f0 ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
-// FUNCTION: 0x441840 ??1?$CVarArray@USGfxElem4424e0@@@@QAE@XZ
-// FUNCTION: 0x441880 ??1?$CVarArray@VCGfxSpline@@@@QAE@XZ
-// FUNCTION: 0x4418c0 ??1?$CVarArray@VCGfxList@@@@QAE@XZ
-// FUNCTION: 0x441c10 ?Remove@?$CVarArray@G@@QAEXJJ@Z
-// FUNCTION: 0x441ce0 ?Remove@?$CVarArray@VCVector@@@@QAEXJJ@Z
-// FUNCTION: 0x4424e0 ?Remove@?$CVarArray@USGfxElem4424e0@@@@QAEXJJ@Z
-// FUNCTION: 0x442f70 ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
+// SYNTHETIC: AOA_2_8_0 0x43a9c0
+// ??_GCAoAGfx@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x43a9e0
+// ??1CAoAGfxBase@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x43a9f0
+// ??_GCAoAGfxBase@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x43a120
+// ??1CDxFVFBlock@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x43a960
+// ??1CGfxList@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4417c0
+// ??1?$CVarArray@VCGfxElem26d4@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4417f0
+// ??1?$CVarArray@VCGfxZone@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441840
+// ??1?$CVarArray@USGfxElem4424e0@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441880
+// ??1?$CVarArray@VCGfxSpline@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4418c0
+// ??1?$CVarArray@VCGfxList@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441c10
+// ?Remove@?$CVarArray@G@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x441ce0
+// ?Remove@?$CVarArray@VCVector@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4424e0
+// ?Remove@?$CVarArray@USGfxElem4424e0@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x442f70
+// ?Remove@?$CVarArray@VCGfxList@@@@QAEXJJ@Z
 
-// FUNCTION: 0x43faa0 ??0CVector@@QAE@ABU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x43faa0
+// ??0CVector@@QAE@ABU_D3DVECTOR@@@Z
 CVector::CVector(const D3DVECTOR& rvVec)
     : D3DVECTOR(rvVec)
 {
 }
 
 #line 2376
-// FUNCTION: 0x43fac0
+// FUNCTION: AOA_2_8_0 0x43fac0
+// ?ClearPicture@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::ClearPicture(bool bZOnly)
 {
     D3DRECT sRect;
@@ -1795,7 +1870,8 @@ void CAoAGfx::ClearPicture(bool bZOnly)
 }
 
 #line 2424
-// FUNCTION: 0x43fc00
+// FUNCTION: AOA_2_8_0 0x43fc00
+// ?DrawBackground@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::DrawBackground(bool bScene)
 {
     if (!m_bActive)
@@ -1828,7 +1904,8 @@ void CAoAGfx::DrawBackground(bool bScene)
 D3DMATRIX IdentityMatrix();                                             // 0x518260
 
 #line 2466
-// FUNCTION: 0x43fdb0
+// FUNCTION: AOA_2_8_0 0x43fdb0
+// ?DrawStars@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::DrawStars(bool bScene)
 {
     CVector vCenter;
@@ -1895,7 +1972,8 @@ void CAoAGfx::DrawStars(bool bScene)
 }
 
 #line 2565
-// FUNCTION: 0x440110
+// FUNCTION: AOA_2_8_0 0x440110
+// ?DrawWorld@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::DrawWorld(bool bScene)
 {
     if (!m_bActive)
@@ -1972,7 +2050,8 @@ void CAoAGfx::DrawWorld(bool bScene)
 // The z of a mark, which FindShipAt and GetPickedShip subtract from itself.
 static inline float MarkDepth(const CVector& rv) { return rv.z; }
 
-// FUNCTION: 0x440470 ?FindShipAt@CAoAGfx@@QAEPAVCGameShip@@HH@Z
+// FUNCTION: AOA_2_8_0 0x440470
+// ?FindShipAt@CAoAGfx@@QAEPAVCGameShip@@HH@Z
 CGameShip* CAoAGfx::FindShipAt(int iX, int iY)
 {
     CGameShip* pcBest = NULL;
@@ -2012,7 +2091,8 @@ struct SSystemHit
     float        m_fDist;        // +0x08 in pixels
 };
 
-// FUNCTION: 0x440570
+// FUNCTION: AOA_2_8_0 0x440570
+// ?GetPickedShip@CAoAGfx@@QAEPAVCGameShip@@XZ
 CGameShip* CAoAGfx::GetPickedShip()
 {
     CGameShip* pcBest = NULL;
@@ -2105,7 +2185,8 @@ CGameShip* CAoAGfx::GetPickedShip()
     return pcBest;
 }
 
-// FUNCTION: 0x440930
+// FUNCTION: AOA_2_8_0 0x440930
+// ?DrawHud@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::DrawHud(bool bScene)
 {
     if (!m_bUnk26f3)
@@ -2184,7 +2265,8 @@ void CAoAGfx::DrawHud(bool bScene)
         piDevice->EndScene();
 }
 
-// FUNCTION: 0x440c60
+// FUNCTION: AOA_2_8_0 0x440c60
+// ?DrawPreRendered@CAoAGfx@@QAEX_N@Z
 void CAoAGfx::DrawPreRendered(bool bScene)
 {
     if (m_a2af0.GetCount() == 0)
@@ -2216,7 +2298,8 @@ void CAoAGfx::DrawPreRendered(bool bScene)
         piDevice->EndScene();
 }
 
-// FUNCTION: 0x440d90 ?DrawCursor@CAoAGfx@@QAEXHH_N@Z
+// FUNCTION: AOA_2_8_0 0x440d90
+// ?DrawCursor@CAoAGfx@@QAEXHH_N@Z
 void CAoAGfx::DrawCursor(int x, int y, bool bScene)
 {
     x--;
@@ -2260,7 +2343,8 @@ void CAoAGfx::DrawCursor(int x, int y, bool bScene)
     rcRenderStates.Set(D3DRENDERSTATE_CLIPPING, TRUE);
 }
 
-// FUNCTION: 0x440f60
+// FUNCTION: AOA_2_8_0 0x440f60
+// ?ShowCounter@CAoAGfx@@QAEXKKH@Z
 void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
 {
     static int s_iLast = 0;     // 0x5e2f74
@@ -2273,7 +2357,8 @@ void CAoAGfx::ShowCounter(DWORD dwUnused1, DWORD dwUnused2, int iValue)
     m_pTextMgr->PlaceNumber(0, m_a2ca4[0].m_dw, iValue, 0xff637de7, 0x10, &pt, false, 2);
 }
 
-// FUNCTION: 0x440fd0
+// FUNCTION: AOA_2_8_0 0x440fd0
+// ?AddShipLabel@CAoAGfx@@QAEXPAVCObjectSystems@@PAVCGfxObj@@@Z
 void CAoAGfx::AddShipLabel(CObjectSystems* pcSystems, CGfxObj* pcLabel)
 {
     if (pcLabel->m_fRadius > 400.0f)
@@ -2289,7 +2374,8 @@ void CAoAGfx::AddShipLabel(CObjectSystems* pcSystems, CGfxObj* pcLabel)
     m_pcMeshMgr->SortByTexture();
 }
 
-// FUNCTION: 0x441090 ?AddZone@CAoAGfx@@QAEXPBVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x441090
+// ?AddZone@CAoAGfx@@QAEXPBVCGfxBox@@@Z
 void CAoAGfx::AddZone(const CGfxBox* pcBox)
 {
     if (!m_bActive)
@@ -2322,7 +2408,8 @@ void CAoAGfx::AddZone(const CGfxBox* pcBox)
     m_bZones = true;
 }
 
-// FUNCTION: 0x4411f0 ?DrawZones@CAoAGfx@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4411f0
+// ?DrawZones@CAoAGfx@@QAEXXZ
 void CAoAGfx::DrawZones()
 {
     if (!m_bZones || !m_bShowZones)
@@ -2359,7 +2446,8 @@ void CAoAGfx::DrawZones()
     }
 }
 
-// FUNCTION: 0x441a90
+// FUNCTION: AOA_2_8_0 0x441a90
+// ?GetMeshMgr@CAoAGfx@@QAEPAVCDxMeshMgr@@XZ
 CDxMeshMgr* CAoAGfx::GetMeshMgr()
 {
     return m_pcMeshMgr;
@@ -2385,7 +2473,8 @@ struct STgaHeader                                       // 0x12 bytes
 // a 5-6-5 pixel as 5-5-5
 inline WORD To555(WORD wPixel) { return ((wPixel >> 1) & 0x7fe0) | (wPixel & 0x1f); }
 
-// FUNCTION: 0x441300 ?CaptureScreenImage@CAoAGfx@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x441300
+// ?CaptureScreenImage@CAoAGfx@@QAEXPBD@Z
 void CAoAGfx::CaptureScreenImage(const char* pcFile)
 {
     CDxSurface* pcScreen = &m_cPrimary;
@@ -2487,4 +2576,5 @@ void CAoAGfx::CaptureScreenImage(const char* pcFile)
     cFile.Close();
     pcScreen->Unlock(-1, NULL);
 }
-// FUNCTION: 0x4170b0 ??_ECMeshStageStates@@QAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4170b0
+// ??_ECMeshStageStates@@QAEPAXI@Z

@@ -10,7 +10,8 @@
 #define IS_INSIDE(rcClip, iLeft, iTop, iRight, iBottom) \
     ((iLeft) >= 0 && (iRight) <= (rcClip).right && (iTop) >= 0 && (iBottom) <= (rcClip).bottom)
 
-// FUNCTION: 0x45ff60 ?DrawSides@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x45ff60
+// ?DrawSides@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -44,7 +45,8 @@ void CTgtBracketSquare::DrawSides(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x460160 ?DrawLead@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x460160
+// ?DrawLead@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface)
 {
     int iSize = 15;
@@ -107,7 +109,8 @@ void CTgtBracketSquare::DrawLead(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x460550 ?DrawBottom@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x460550
+// ?DrawBottom@CTgtBracketSquare@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketSquare::DrawBottom(CDxSurface* pcSurface)
 {
     const POINT& ptCenter = m_ptCenter;
@@ -130,7 +133,8 @@ void CTgtBracketSquare::DrawBottom(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x4606b0 ?DrawSample@CTgtBracketSquare@@UAEXPAVCDxSurface@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4606b0
+// ?DrawSample@CTgtBracketSquare@@UAEXPAVCDxSurface@@PAUSRect@@@Z
 void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
     DWORD dwColor = m_sTeam.m_dwPacked;
@@ -151,7 +155,8 @@ void CTgtBracketSquare::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
     pcSurface->DrawHLine(x + 3, yB - 1, 2, dwColor);
 }
 
-// FUNCTION: 0x4607b0 ?DrawSides@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x4607b0
+// ?DrawSides@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface)
 {
     const SRect& rcClip = m_pcGfx->m_rcClip;
@@ -214,7 +219,8 @@ void CTgtBracketArrow::DrawSides(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x460cb0 ?DrawLead@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x460cb0
+// ?DrawLead@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface)
 {
     int iSize = 15;
@@ -280,7 +286,8 @@ void CTgtBracketArrow::DrawLead(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x461220 ?DrawBottom@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x461220
+// ?DrawBottom@CTgtBracketArrow@@UAEXPAVCDxSurface@@@Z
 void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
 {
     SRect rc;
@@ -306,7 +313,8 @@ void CTgtBracketArrow::DrawBottom(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x4613c0 ?DrawSample@CTgtBracketArrow@@UAEXPAVCDxSurface@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x4613c0
+// ?DrawSample@CTgtBracketArrow@@UAEXPAVCDxSurface@@PAUSRect@@@Z
 void CTgtBracketArrow::DrawSample(CDxSurface* pcSurface, SRect* prcArea)
 {
     DWORD dwColor = m_sTeam.m_dwPacked;

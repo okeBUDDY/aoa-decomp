@@ -16,7 +16,7 @@
 #define CHAT_LINE_LEN       70      // characters per list box line
 #define CHAT_TEXT_COLOR     RGB(0x00, 0x40, 0xff)
 
-// FUNCTION: 0x4081e0
+// FUNCTION: AOA_2_8_0 0x4081e0
 CStationChatDlg::CStationChatDlg(CWnd* pcParent)
     : CDialog(IDD_STATION_CHAT, pcParent)
 {
@@ -26,18 +26,21 @@ void CStationChatDlg::DoDataExchange(CDataExchange* pDX)
 {
 }
 
-// FUNCTION: 0x408250 ??_GCStationChatDlg@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x408250
+// ??_GCStationChatDlg@@UAEPAXI@Z
 
-// FUNCTION: 0x408270 ??1CStationChatDlg@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x408270
+// ??1CStationChatDlg@@UAE@XZ
 // Compiler-generated (no vtable stores at its start).
 
-// FUNCTION: 0x4082c0 ?GetMessageMap@CStationChatDlg@@MBEPBUAFX_MSGMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x4082c0
+// ?GetMessageMap@CStationChatDlg@@MBEPBUAFX_MSGMAP@@XZ
 BEGIN_MESSAGE_MAP(CStationChatDlg, CDialog)
     ON_EN_CHANGE(IDC_CHAT_EDIT, OnChangeChatEdit)
     ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-// FUNCTION: 0x4082d0
+// FUNCTION: AOA_2_8_0 0x4082d0
 BOOL CStationChatDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
@@ -54,7 +57,8 @@ BOOL CStationChatDlg::OnInitDialog()
     return TRUE;
 }
 
-// FUNCTION: 0x408350
+// FUNCTION: AOA_2_8_0 0x408350
+// ?OnChatText@CStationChatDlg@@UAEXXZ
 // Appends the received text to the list box in lines of CHAT_LINE_LEN
 // characters and selects the last line.
 void CStationChatDlg::OnChatText()
@@ -83,7 +87,8 @@ void CStationChatDlg::OnChatText()
     ::SendMessage(pcList->m_hWnd, LB_SETCURSEL, iCount - 1, 0);
 }
 
-// FUNCTION: 0x408460
+// FUNCTION: AOA_2_8_0 0x408460
+// ?OnChangeChatEdit@CStationChatDlg@@QAEXXZ
 // Enter in the multi-line edit box adds a second line: send the text (without
 // its CR/LF) to the station server and clear the box.
 void CStationChatDlg::OnChangeChatEdit()
@@ -110,7 +115,7 @@ void CStationChatDlg::OnChangeChatEdit()
     }
 }
 
-// FUNCTION: 0x408620
+// FUNCTION: AOA_2_8_0 0x408620
 HBRUSH CStationChatDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 {
     HBRUSH hbr = CDialog::OnCtlColor(pDC, pWnd, nCtlColor);
@@ -118,12 +123,14 @@ HBRUSH CStationChatDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
     return hbr;
 }
 
-// FUNCTION: 0x408650 ?GetEventSinkMap@CStationChatDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
+// FUNCTION: AOA_2_8_0 0x408650
+// ?GetEventSinkMap@CStationChatDlg@@MBEPBUAFX_EVENTSINKMAP@@XZ
 BEGIN_EVENTSINK_MAP(CStationChatDlg, CDialog)
     ON_EVENT(CStationChatDlg, IDC_CHAT_SKIN, DISPID_SKIN_CLICK, OnClickSkin, VTS_DISPATCH)
 END_EVENTSINK_MAP()
 
-// FUNCTION: 0x408660
+// FUNCTION: AOA_2_8_0 0x408660
+// ?OnClickSkin@CStationChatDlg@@QAEXPAUIDispatch@@@Z
 // The skin's "Send" button presses Enter in the edit box.
 void CStationChatDlg::OnClickSkin(LPDISPATCH SkinObject)
 {

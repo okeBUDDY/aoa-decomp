@@ -5,6 +5,7 @@
 
 #include "GfxItemBase.hpp"
 
+// VTABLE: AOA_2_8_0 0x59ecf0
 class CGfxLight : public CGfxItemBase
 {
 public:

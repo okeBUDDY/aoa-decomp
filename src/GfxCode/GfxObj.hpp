@@ -17,6 +17,7 @@ typedef CLinkIDNode<CGfxLight, unsigned int>   CGfxLightNode;
 typedef CLinkIDNode<CGfxMesh, unsigned int>    CGfxMeshNode;
 typedef CLinkIDNode<CGfxDummy, unsigned int>   CGfxDummyNode;
 
+// VTABLE: AOA_2_8_0 0x59ed4c
 class CGfxObj : public CGfxItemBase
 {
 public:

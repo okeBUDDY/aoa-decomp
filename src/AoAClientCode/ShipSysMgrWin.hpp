@@ -10,14 +10,11 @@
 class CGameWndMgr;
 
 // The button that chooses which of the two orders is shown.
-class CShipSysOrderBtn : public CGfxWinBtn                      // 0x194 bytes, vtable 0x594ddc
+// VTABLE: AOA_2_8_0 0x594ddc
+class CShipSysOrderBtn : public CGfxWinBtn                      // 0x194 bytes
 {
 public:
-    CShipSysOrderBtn(const CStr& rcName)
-    {
-        Init();
-        m_cText = rcName.Str();
-    }
+    CShipSysOrderBtn(const CStr& rcName);
     virtual void Init();                                        // slot 1 0x42db20
     virtual void DrawDown();                                    // slot 34 0x42dbe0
     virtual void DrawUp();                                      // slot 35 0x42e540
@@ -26,7 +23,8 @@ public:
     CVarArray<SGfxColor> m_cColors;     // +0x180
 };
 
-class CShipSysMgrWin : public CGfxWinBase                       // 0x184 bytes, vtable 0x594e84
+// VTABLE: AOA_2_8_0 0x594e84
+class CShipSysMgrWin : public CGfxWinBase                       // 0x184 bytes
 {
 public:
     enum

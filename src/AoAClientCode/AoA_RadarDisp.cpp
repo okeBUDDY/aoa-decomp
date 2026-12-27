@@ -23,7 +23,8 @@ bool CRangeDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
 
-// FUNCTION: 0x4145c0 ??0CRadarDisplay@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4145c0
+// ??0CRadarDisplay@@QAE@XZ
 CRadarDisplay::CRadarDisplay()
 {
     m_pcImgFrame = NULL;
@@ -65,13 +66,16 @@ CRadarDisplay::CRadarDisplay()
     m_sUnk160.m_sColor.SetRGB(0x96, 0x96, 0x96);
 }
 
-// FUNCTION: 0x414990 ??_GCRadarDisplay@@UAEPAXI@Z
-// FUNCTION: 0x4149b0 ??1CRadarDisplay@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x414990
+// ??_GCRadarDisplay@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4149b0
+// ??1CRadarDisplay@@UAE@XZ
 CRadarDisplay::~CRadarDisplay()
 {
 }
 
-// FUNCTION: 0x414a60 ?UpdateBtns@CRadarDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x414a60
+// ?UpdateBtns@CRadarDisplay@@QAEXXZ
 void CRadarDisplay::UpdateBtns()
 {
     for (unsigned int i = 0; i < m_apcBtns.GetCount(); i++)
@@ -83,7 +87,8 @@ void CRadarDisplay::UpdateBtns()
     }
 }
 
-// FUNCTION: 0x414ab0 ?Unknown4@CRadarDisplay@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x414ab0
+// ?Unknown4@CRadarDisplay@@UAE_NXZ
 bool CRadarDisplay::Unknown4()
 {
     CDxSurface* pcImage = m_pcImgFrame;
@@ -100,7 +105,8 @@ bool CRadarDisplay::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x414b30 ?ClearDirty@CRadarDisplay@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x414b30
+// ?ClearDirty@CRadarDisplay@@UAE_NXZ
 bool CRadarDisplay::ClearDirty()
 {
     if (!m_bDirty)
@@ -110,7 +116,8 @@ bool CRadarDisplay::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x414b50 ?SetSize@CRadarDisplay@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x414b50
+// ?SetSize@CRadarDisplay@@UAE_NHH_N@Z
 bool CRadarDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     if (m_pcImgFrame && m_pcImgFrame->m_bLocked)
@@ -121,7 +128,8 @@ bool CRadarDisplay::SetSize(int iWidth, int iHeight, bool bRedraw)
     return CGfxWinBase::SetSize(iWidth, iHeight, bRedraw);
 }
 
-// FUNCTION: 0x414ba0 ?SetGfxEngine@CRadarDisplay@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x414ba0
+// ?SetGfxEngine@CRadarDisplay@@UAEXPAX@Z
 void CRadarDisplay::SetGfxEngine(void* pcGfxEngine)
 {
     if (m_pcGfxEngine)
@@ -163,7 +171,8 @@ void CRadarDisplay::SetGfxEngine(void* pcGfxEngine)
     }
 }
 
-// FUNCTION: 0x414ee0 ?Unknown33@CRadarDisplay@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x414ee0
+// ?Unknown33@CRadarDisplay@@UAEXK@Z
 void CRadarDisplay::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -176,7 +185,8 @@ void CRadarDisplay::Unknown33(unsigned long dwArg)
 }
 
 #line 161
-// FUNCTION: 0x415220 ?DrawShips@CRadarDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x415220
+// ?DrawShips@CRadarDisplay@@QAEXXZ
 void CRadarDisplay::DrawShips()
 {
     CDxSurface* pcImage = m_pcImgFrame;
@@ -238,21 +248,24 @@ void CRadarDisplay::DrawShips()
     }
 }
 
-// FUNCTION: 0x415530 ?OnPress@CRadarDisplay@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x415530
+// ?OnPress@CRadarDisplay@@UAEXK@Z
 void CRadarDisplay::OnPress(unsigned long dwTag)
 {
     if (dwTag <= ceMaxDisposition)
         g_cDispMgr.m_cInfos.m_pacList[dwTag].m_bShown = true;
 }
 
-// FUNCTION: 0x415550 ?OnRelease@CRadarDisplay@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x415550
+// ?OnRelease@CRadarDisplay@@UAEXK@Z
 void CRadarDisplay::OnRelease(unsigned long dwTag)
 {
     if (dwTag <= ceMaxDisposition)
         g_cDispMgr.m_cInfos.m_pacList[dwTag].m_bShown = false;
 }
 
-// FUNCTION: 0x415570 ?OnDrawState0@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x415570
+// ?OnDrawState0@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRadarDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag > ceMaxDisposition)
@@ -266,7 +279,8 @@ void CRadarDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     pcSurface->DrawHLine(iX, iY - 2, 3, m_sBtnLight.m_dwPacked);
 }
 
-// FUNCTION: 0x4155f0 ?OnDrawState2@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4155f0
+// ?OnDrawState2@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRadarDisplay::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag > ceMaxDisposition)
@@ -282,7 +296,8 @@ void CRadarDisplay::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     pcSurface->DrawPixel(iX + 2, iY - 4, dwColor);
 }
 
-// FUNCTION: 0x4156a0 ?OnDrawState1@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4156a0
+// ?OnDrawState1@CRadarDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRadarDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag > ceMaxDisposition)
@@ -309,8 +324,10 @@ void CRadarDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     pcSurface->DrawHLine(iX, iY - 2, 3, 0);
 }
 
-// FUNCTION: 0x415830 ??0CRangeDisplay@@QAE@XZ
-// FUNCTION: 0x415ae0 ??_GCRangeDisplay@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x415830
+// ??0CRangeDisplay@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x415ae0
+// ??_GCRangeDisplay@@UAEPAXI@Z
 CRangeDisplay::CRangeDisplay()
 {
     m_pcImgFrame = NULL;
@@ -344,7 +361,8 @@ CRangeDisplay::CRangeDisplay()
     m_iMaxRange = 200000;
 }
 
-// FUNCTION: 0x415b00 ??1CRangeDisplay@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x415b00
+// ??1CRangeDisplay@@UAE@XZ
 CRangeDisplay::~CRangeDisplay()
 {
     if (m_pcImgFrame)
@@ -354,7 +372,8 @@ CRangeDisplay::~CRangeDisplay()
     }
 }
 
-// FUNCTION: 0x415c00 ?Unknown4@CRangeDisplay@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x415c00
+// ?Unknown4@CRangeDisplay@@UAE_NXZ
 bool CRangeDisplay::Unknown4()
 {
     CDxSurface* pcImage = m_pcImgFrame;
@@ -371,7 +390,8 @@ bool CRangeDisplay::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x415c80 ?ClearDirty@CRangeDisplay@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x415c80
+// ?ClearDirty@CRangeDisplay@@UAE_NXZ
 bool CRangeDisplay::ClearDirty()
 {
     if (!m_bDirty)
@@ -403,14 +423,16 @@ bool CRangeDisplay::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x415e50 ?Unknown6@CRangeDisplay@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x415e50
+// ?Unknown6@CRangeDisplay@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CRangeDisplay::Unknown6(CGameWndMgr* pcMouse)
 {
     m_bHeld = pcMouse->m_sButtons.m_bLeft == 1;
     return CGfxWinBase::Unknown6(pcMouse);
 }
 
-// FUNCTION: 0x415e70 ?SetGfxEngine@CRangeDisplay@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x415e70
+// ?SetGfxEngine@CRangeDisplay@@UAEXPAX@Z
 void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
 {
     if (m_pcGfxEngine)
@@ -480,7 +502,8 @@ void CRangeDisplay::SetGfxEngine(void* pcGfxEngine)
     Unknown17(NULL, 0, 0);
 }
 
-// FUNCTION: 0x416450 ?SetRange@CRangeDisplay@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x416450
+// ?SetRange@CRangeDisplay@@QAEXHH@Z
 void CRangeDisplay::SetRange(int iNear, int iFar)
 {
     m_iNear = iNear;
@@ -491,7 +514,8 @@ void CRangeDisplay::SetRange(int iNear, int iFar)
     pcBtn->SetScreenPos(m_rcBtns.left, m_rcBtns.top + GetRangePos(iNear, m_rcBtns.GetHeight()), false);
 }
 
-// FUNCTION: 0x416550 ?Unknown33@CRangeDisplay@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x416550
+// ?Unknown33@CRangeDisplay@@UAEXK@Z
 void CRangeDisplay::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -501,7 +525,8 @@ void CRangeDisplay::Unknown33(unsigned long dwArg)
         pcSurface->PackColor(&m_cColors[i]);
 }
 
-// FUNCTION: 0x4166c0 ?DrawShips@CRangeDisplay@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4166c0
+// ?DrawShips@CRangeDisplay@@QAEXXZ
 void CRangeDisplay::DrawShips()
 {
     m_adwCounts.Fill(0);
@@ -560,7 +585,8 @@ void CRangeDisplay::DrawShips()
     }
 }
 
-// FUNCTION: 0x4169a0 ?OnDrawState0@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x4169a0
+// ?OnDrawState0@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRangeDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == m_apcBtns[ceFar]->GetTag())
@@ -599,13 +625,15 @@ void CRangeDisplay::OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     }
 }
 
-// FUNCTION: 0x416c40 ?OnDrawState2@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x416c40
+// ?OnDrawState2@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRangeDisplay::OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     OnDrawState0(dwTag, pcSurface, prcClient);
 }
 
-// FUNCTION: 0x416c60 ?OnDrawState1@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
+// FUNCTION: AOA_2_8_0 0x416c60
+// ?OnDrawState1@CRangeDisplay@@UAEXKPAVCGfxWinPart@@PAUtagRECT@@@Z
 void CRangeDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient)
 {
     if (dwTag == m_apcBtns[ceFar]->GetTag())
@@ -644,7 +672,8 @@ void CRangeDisplay::OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RE
     }
 }
 
-// FUNCTION: 0x416f00 ?Unknown17@CRangeDisplay@@UAEXPAVCGfxWinBase@@HH@Z
+// FUNCTION: AOA_2_8_0 0x416f00
+// ?Unknown17@CRangeDisplay@@UAEXPAVCGfxWinBase@@HH@Z
 void CRangeDisplay::Unknown17(CGfxWinBase* pcChild, int, int)
 {
     DWORD dwTag = pcChild ? pcChild->GetTag() : 0;

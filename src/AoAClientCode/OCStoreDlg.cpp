@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\OCStoreDlg.cpp"
 // D:\dv\aoa\src\AoAClientCode\OCStoreDlg.cpp: the Outerchange store page.
-#include <malloc.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "StdAfx.h"
 #include "AoAGame.h"
 #include "ClientComm.h"
@@ -27,11 +27,13 @@
 #define IDC_OC_ITEM2        0x4af
 #define IDC_OC_TOTAL        0x4b0
 
-static COCStoreDlg* s_pStoreDlg;        // 0x5e383c
+// GLOBAL: AOA_2_8_0 0x5e383c
+static COCStoreDlg* s_pStoreDlg;
 
 BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-// FUNCTION: 0x475800 ??0COCStoreDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x475800
+// ??0COCStoreDlg@@QAE@XZ
 COCStoreDlg::COCStoreDlg()
 {
     LOGFONT sFont;
@@ -61,7 +63,8 @@ COCStoreDlg::COCStoreDlg()
     m_hFont = CreateFontIndirect(&sFont);
 }
 
-// FUNCTION: 0x475910 ??1COCStoreDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x475910
+// ??1COCStoreDlg@@QAE@XZ
 COCStoreDlg::~COCStoreDlg()
 {
     Close();
@@ -73,7 +76,8 @@ COCStoreDlg::~COCStoreDlg()
     m_cGuns.Empty();
 }
 
-// FUNCTION: 0x475a20 ?FreeGdi@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x475a20
+// ?FreeGdi@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::FreeGdi()
 {
     if (m_hIconDC)
@@ -90,7 +94,8 @@ void COCStoreDlg::FreeGdi()
         DeleteObject(m_hFont);
 }
 
-// FUNCTION: 0x475a70 ?Create@COCStoreDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x475a70
+// ?Create@COCStoreDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
 void COCStoreDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 {
     RECT sRect;
@@ -109,7 +114,8 @@ void COCStoreDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
                sBottomRight.y - sTopLeft.y, TRUE);
 }
 
-// FUNCTION: 0x475b20 ?OnInitDialog@COCStoreDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x475b20
+// ?OnInitDialog@COCStoreDlg@@QAEXPAUHWND__@@@Z
 void COCStoreDlg::OnInitDialog(HWND hWnd)
 {
     TCITEM sTab;
@@ -205,20 +211,23 @@ void COCStoreDlg::OnInitDialog(HWND hWnd)
     ListView_InsertColumn(m_hOwnedList, 2, &sColumn);
 }
 
-// FUNCTION: 0x475f00 ?OnError@COCStoreDlg@@UAEXPAUSOCReply@@@Z
+// FUNCTION: AOA_2_8_0 0x475f00
+// ?OnError@COCStoreDlg@@UAEXPAUSOCReply@@@Z
 void COCStoreDlg::OnError(SOCReply* psReply)
 {
     MessageBox(NULL, "ERROR: Unable to Process Transaction", "Error", MB_OK);
 }
 
-// FUNCTION: 0x475f20 ?OnCredits@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x475f20
+// ?OnCredits@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnCredits(char* pcData, unsigned int uSize)
 {
     float* pfCredits = (float*)pcData;
     SetDlgItemInt(m_hWnd, IDC_OC_CREDITS, (UINT)*pfCredits, FALSE);
 }
 
-// FUNCTION: 0x475f50 ?OnOwned@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x475f50
+// ?OnOwned@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize)
 {
     int iItems = uSize / sizeof(SOCInventoryItem);
@@ -262,7 +271,8 @@ void COCStoreDlg::OnOwned(char* pcData, unsigned int uSize)
     }
 }
 
-// FUNCTION: 0x476260 ?OnStoreShips@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x476260
+// ?OnStoreShips@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize)
 {
     int iSkipped = 0;
@@ -315,7 +325,8 @@ void COCStoreDlg::OnStoreShips(char* pcData, unsigned int uSize)
     }
 }
 
-// FUNCTION: 0x476580 ?OnStoreMissiles@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x476580
+// ?OnStoreMissiles@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize)
 {
     int iSkipped = 0;
@@ -368,7 +379,8 @@ void COCStoreDlg::OnStoreMissiles(char* pcData, unsigned int uSize)
     }
 }
 
-// FUNCTION: 0x4768a0 ?OnStorePods@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x4768a0
+// ?OnStorePods@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize)
 {
     int iSkipped = 0;
@@ -422,7 +434,8 @@ void COCStoreDlg::OnStorePods(char* pcData, unsigned int uSize)
     }
 }
 
-// FUNCTION: 0x476bd0 ?OnStoreGuns@COCStoreDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x476bd0
+// ?OnStoreGuns@COCStoreDlg@@UAEXPADI@Z
 void COCStoreDlg::OnStoreGuns(char* pcData, unsigned int uSize)
 {
     int iSkipped = 0;
@@ -485,7 +498,8 @@ void COCStoreDlg::MakeIconDC(HDC hDC)
     SelectObject(m_hIconDC, m_hIconBitmap);
 }
 
-// FUNCTION: 0x476f00 ?DrawIcon@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x476f00
+// ?DrawIcon@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::DrawIcon()
 {
     if (m_hIconBitmap)
@@ -510,7 +524,8 @@ void COCStoreDlg::DrawIcon()
     }
 }
 
-// FUNCTION: 0x477070 ?ShowItem@COCStoreDlg@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x477070
+// ?ShowItem@COCStoreDlg@@QAEXHH@Z
 void COCStoreDlg::ShowItem(int iItem, int iTab)
 {
     LVITEM sItem;
@@ -565,7 +580,8 @@ void COCStoreDlg::ShowItem(int iItem, int iTab)
     RedrawWindow(m_hWnd, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
 }
 
-// FUNCTION: 0x477340 ?ShowShips@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477340
+// ?ShowShips@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowShips()
 {
     ListView_SetItemState(m_hShipList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xf);
@@ -583,7 +599,8 @@ void COCStoreDlg::ShowShips()
     SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
 }
 
-// FUNCTION: 0x477440 ?ShowPods@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477440
+// ?ShowPods@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowPods()
 {
     ListView_SetItemState(m_hPodList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xf);
@@ -601,7 +618,8 @@ void COCStoreDlg::ShowPods()
     SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
 }
 
-// FUNCTION: 0x477540 ?ShowGuns@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477540
+// ?ShowGuns@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowGuns()
 {
     ListView_SetItemState(m_hGunList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xf);
@@ -619,7 +637,8 @@ void COCStoreDlg::ShowGuns()
     SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
 }
 
-// FUNCTION: 0x477640 ?ShowMissiles@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477640
+// ?ShowMissiles@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowMissiles()
 {
     ListView_SetItemState(m_hMissileList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xf);
@@ -637,7 +656,8 @@ void COCStoreDlg::ShowMissiles()
     SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
 }
 
-// FUNCTION: 0x477740 ?ShowOwned@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477740
+// ?ShowOwned@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::ShowOwned()
 {
     ListView_SetItemState(m_hOwnedList, 1, LVIS_FOCUSED | LVIS_SELECTED, 0xf);
@@ -655,7 +675,8 @@ void COCStoreDlg::ShowOwned()
     SetDlgItemInt(m_hWnd, IDC_OC_QUANTITY, 1, FALSE);
 }
 
-// FUNCTION: 0x477840 ?Show@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x477840
+// ?Show@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::Show()
 {
     if (m_hWnd)
@@ -666,7 +687,8 @@ void COCStoreDlg::Show()
     }
 }
 
-// FUNCTION: 0x4778c0 ?Hide@COCStoreDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4778c0
+// ?Hide@COCStoreDlg@@QAEXXZ
 void COCStoreDlg::Hide()
 {
     if (m_hWnd)
@@ -677,7 +699,8 @@ void COCStoreDlg::Hide()
     }
 }
 
-// FUNCTION: 0x477980 ?StoreDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x477980
+// ?StoreDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK StoreDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     char acItem[60];

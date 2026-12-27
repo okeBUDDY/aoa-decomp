@@ -1,6 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\GfxCode\\ExplosionHdlr.cpp"
 // Explosions (original: D:\dv\aoa\src\GfxCode\ExplosionHdlr.cpp).
-#include <fstream.h>       // not used here, it only sets the number of declarations (docs/pch.md)
+#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
@@ -20,14 +20,16 @@ static inline CGfxMesh& GetMesh(SDebrisElement* ps) { return ps->m_cMesh; }
 static inline CGfxMat& GetMat(SDebrisElement* ps) { return ps->m_cMesh.m_pcActiveRenderConfig->m_cMat; }
 static inline CGfxMat& GetMat(CGfxMesh& rc) { return rc.m_pcActiveRenderConfig->m_cMat; }
 static inline float DotOf(const CVector& a, const CVector& b) { return (a.x * b.x) + (a.y * b.y) + (a.z * b.z); }
-// FUNCTION: 0x5078c0 ??1SDebrisElement@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5078c0
+// ??1SDebrisElement@@QAE@XZ
 SDebrisElement::~SDebrisElement()
 {
     if (pcDxMesh)
         g_pcGfx->GetMeshMgr()->Remove(pcDxMesh, NULL);
 }
 
-// FUNCTION: 0x507920 ??0CExplosionHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x507920
+// ??0CExplosionHdlr@@QAE@XZ
 CExplosionHdlr::CExplosionHdlr()
 {
     m_dwTime = 0;
@@ -38,7 +40,8 @@ CExplosionHdlr::CExplosionHdlr()
     m_fFarthest = 0.0f;
 }
 
-// FUNCTION: 0x507950 ?ExplodeFighter@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
+// FUNCTION: AOA_2_8_0 0x507950
+// ?ExplodeFighter@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
 {
     if (!m_pcObjMgr || !pcObj)
@@ -78,7 +81,8 @@ void CExplosionHdlr::ExplodeFighter(CGfxObj* pcObj, DWORD dwTime)
     }
 }
 
-// FUNCTION: 0x507b40 ?ExplodeMine@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
+// FUNCTION: AOA_2_8_0 0x507b40
+// ?ExplodeMine@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime)
 {
     if (!m_pcObjMgr || !pcObj)
@@ -111,7 +115,8 @@ void CExplosionHdlr::ExplodeMine(CGfxObj* pcObj, DWORD dwTime)
     }
 }
 
-// FUNCTION: 0x507c50 ?ExplodeMissile@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
+// FUNCTION: AOA_2_8_0 0x507c50
+// ?ExplodeMissile@CExplosionHdlr@@QAEXPAVCGfxObj@@K@Z
 void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime)
 {
     if (!m_pcObjMgr || !pcObj)
@@ -148,7 +153,8 @@ void CExplosionHdlr::ExplodeMissile(CGfxObj* pcObj, DWORD dwTime)
     }
 }
 
-// FUNCTION: 0x507dd0 ?Update@CExplosionHdlr@@QAEXPAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x507dd0
+// ?Update@CExplosionHdlr@@QAEXPAUSView@CDx7Api@@@Z
 void CExplosionHdlr::Update(CDx7Api::SView* psView)
 {
     DWORD dwElapsed = m_dwTime > 0 ? psView->m_dwTime - m_dwTime : 0;
@@ -289,7 +295,8 @@ static inline void AddScaled(CVector& rvVec, const CVector& rvDir, float fScale)
     rvVec.z += rvDir.z * fScale;
 }
 
-// FUNCTION: 0x508520 ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCGfxObj@@PAVCExplosion@@ABVCVector@@H@Z
+// FUNCTION: AOA_2_8_0 0x508520
+// ?Break@CExplosionHdlr@@QAEPAV?$CLinkIDNode@USDebrisElement@@I@@PAVCGfxObj@@PAVCExplosion@@ABVCVector@@H@Z
 CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, const CVector& rvPos, int iMode)
 {
     if (!g_pcRandom)
@@ -548,13 +555,24 @@ CDebrisNode* CExplosionHdlr::Break(CGfxObj* pcFrom, CExplosion* pcExplosion, con
     return pcFirst;
 }
 
-// FUNCTION: 0x509c10 ??0SMeshFace@@QAE@XZ
-// FUNCTION: 0x509fe0 ??0?$CLinkIDNode@USDebrisElement@@I@@QAE@PAV?$CLinkIDList@USDebrisElement@@I@@@Z
-// FUNCTION: 0x50a120 ??_G?$CLinkIDNode@USDebrisElement@@I@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x509c10
+// ??0SMeshFace@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x509fe0
+// ??0?$CLinkIDNode@USDebrisElement@@I@@QAE@PAV?$CLinkIDList@USDebrisElement@@I@@@Z
+// SYNTHETIC: AOA_2_8_0 0x50a120
+// ??_G?$CLinkIDNode@USDebrisElement@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59edb8
+// class CLinkIDNode<SDebrisElement, unsigned int>
 
-// FUNCTION: 0x509c30 ?AddNode@?$CLinkIDList@VCExplosion@@I@@QAEPAV?$CLinkIDNode@VCExplosion@@I@@XZ
-// FUNCTION: 0x509db0 ??_G?$CLinkIDNode@VCExplosion@@I@@UAEPAXI@Z
-// FUNCTION: 0x509ee0 ??1CExplosion@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x509c30
+// ?AddNode@?$CLinkIDList@VCExplosion@@I@@QAEPAV?$CLinkIDNode@VCExplosion@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x509db0
+// ??_G?$CLinkIDNode@VCExplosion@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59edb0
+// class CLinkIDNode<CExplosion, unsigned int>
+// FUNCTION: AOA_2_8_0 0x509ee0
+// ??1CExplosion@@QAE@XZ
 
 // Compiled from headers in this file:
-// FUNCTION: 0x46a2d0 ?Ran1@CRandomGen@@QAEMXZ
+// FUNCTION: AOA_2_8_0 0x46a2d0
+// ?Ran1@CRandomGen@@QAEMXZ

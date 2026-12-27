@@ -4,13 +4,15 @@
 #include <d3d.h>
 #include "DxRoundBox.hpp"
 
-// FUNCTION: 0x51e230 ??0CDxRoundBox@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x51e230
+// ??0CDxRoundBox@@QAE@XZ
 CDxRoundBox::CDxRoundBox()
 {
     Setup(false, true, false, 0);
 }
 
-// FUNCTION: 0x51e280 ?Build@CDxRoundBox@@QAEXABVCVector@@MH@Z
+// FUNCTION: AOA_2_8_0 0x51e280
+// ?Build@CDxRoundBox@@QAEXABVCVector@@MH@Z
 void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints)
 {
     Clear(true);
@@ -318,18 +320,24 @@ void CDxRoundBox::Build(const CVector& rvCenter, float fSize, int iPoints)
 }
 
 // inline functions of the class
-// FUNCTION: 0x520ea0 ?GetEdgeEnd@CDxRoundBox@@QAEGG@Z
-// FUNCTION: 0x520ec0 ?GetFaceStart@CDxRoundBox@@QAEGG@Z
-// FUNCTION: 0x520ee0 ?GetFaceEnd@CDxRoundBox@@QAEGG@Z
-// FUNCTION: 0x520f00 ?AddStrip@CDxRoundBox@@QAEXAAPAGGGGGGGGG@Z
+// FUNCTION: AOA_2_8_0 0x520ea0
+// ?GetEdgeEnd@CDxRoundBox@@QAEGG@Z
+// FUNCTION: AOA_2_8_0 0x520ec0
+// ?GetFaceStart@CDxRoundBox@@QAEGG@Z
+// FUNCTION: AOA_2_8_0 0x520ee0
+// ?GetFaceEnd@CDxRoundBox@@QAEGG@Z
+// FUNCTION: AOA_2_8_0 0x520f00
+// ?AddStrip@CDxRoundBox@@QAEXAAPAGGGGGGGGG@Z
 
-// FUNCTION: 0x521000 ?SetFaceColor@CDxRoundBox@@QAEXABUSGfxColor@@@Z
+// FUNCTION: AOA_2_8_0 0x521000
+// ?SetFaceColor@CDxRoundBox@@QAEXABUSGfxColor@@@Z
 void CDxRoundBox::SetFaceColor(const SGfxColor& rsColor)
 {
     SetColor(m_wFirstFace, m_wFaceVertices, rsColor.GetARGB());
 }
 
-// FUNCTION: 0x521040 ?SetFace@CDxRoundBox@@QAEXGPBMI@Z
+// FUNCTION: AOA_2_8_0 0x521040
+// ?SetFace@CDxRoundBox@@QAEXGPBMI@Z
 void CDxRoundBox::SetFace(WORD wFace, const float* pfFrom, unsigned int uPitch)
 {
     WORD wVertex = GetFaceStart(wFace);
@@ -343,7 +351,8 @@ void CDxRoundBox::SetFace(WORD wFace, const float* pfFrom, unsigned int uPitch)
     }
 }
 
-// FUNCTION: 0x5210c0 ?SetFaceVertex@CDxRoundBox@@QAEXGPBM@Z
+// FUNCTION: AOA_2_8_0 0x5210c0
+// ?SetFaceVertex@CDxRoundBox@@QAEXGPBM@Z
 void CDxRoundBox::SetFaceVertex(WORD wIndex, const float* pfFrom)
 {
     memcpy(&m_cDataArray.m_pacList[(m_wFirstFace + wIndex) * m_uStride], pfFrom, m_uStride * 4);

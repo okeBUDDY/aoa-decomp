@@ -6,6 +6,9 @@
 #include "SquadRosterDlg.h"
 
 #define IDD_SQUAD_TREATY    0xba
+// VTABLE: AOA_2_8_0 0x592938 IChatListener
+// VTABLE: AOA_2_8_0 0x592958 IStationBase2
+// VTABLE: AOA_2_8_0 0x5929b8 CDialog
 class CSquadTreatyDlg : public CDialog, public IStationBase2, public IChatListener
 {
 public:

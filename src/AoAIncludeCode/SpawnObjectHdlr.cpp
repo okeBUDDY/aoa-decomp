@@ -10,14 +10,16 @@
 extern CRandom* g_pcRandom;         // 0x5e34ec
 extern CTimer* g_pcTime;           // 0x5e350c
 
-// FUNCTION: 0x4c49d0 ??0CSpawnObjectHdlr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c49d0
+// ??0CSpawnObjectHdlr@@QAE@XZ
 CSpawnObjectHdlr::CSpawnObjectHdlr()
 {
     m_pcFirst = NULL;
 }
 
 // Only the first object of each spawner is freed, in the original too.
-// FUNCTION: 0x4c49e0 ?RemoveAll@CSpawnObjectHdlr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4c49e0
+// ?RemoveAll@CSpawnObjectHdlr@@QAEXXZ
 void CSpawnObjectHdlr::RemoveAll()
 {
     while (m_pcFirst)
@@ -28,7 +30,8 @@ void CSpawnObjectHdlr::RemoveAll()
     }
 }
 
-// FUNCTION: 0x4c4a20 ?Add@CSpawnObjectHdlr@@QAEXPAVCGameShip@@PBD1MMMK@Z
+// FUNCTION: AOA_2_8_0 0x4c4a20
+// ?Add@CSpawnObjectHdlr@@QAEXPAVCGameShip@@PBD1MMMK@Z
 void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char* pcType, float fX,
                            float fY, float fZ, DWORD dwInterval)
 {
@@ -55,7 +58,8 @@ void CSpawnObjectHdlr::Add(CGameShip* pcSpawner, const char* pcName, const char*
     psSpawner->m_pcObjects = psObject;
 }
 
-// FUNCTION: 0x4c4c40 ?ClearSpawnedObject@CSpawnObjectHdlr@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4c4c40
+// ?ClearSpawnedObject@CSpawnObjectHdlr@@QAEXPAVCGameShip@@@Z
 void CSpawnObjectHdlr::ClearSpawnedObject(CGameShip* pcShip)
 {
     for (SSpawner* psSpawner = m_pcFirst; psSpawner; psSpawner = psSpawner->m_pcNext)

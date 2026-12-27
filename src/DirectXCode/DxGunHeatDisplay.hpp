@@ -54,6 +54,8 @@ private:
     DWORD     m_dwText;                     // +0x134
 };
 
+// VTABLE: AOA_2_8_0 0x59f2bc CLifeLinker
+// VTABLE: AOA_2_8_0 0x59f2cc CGfxWinBase
 class CDxGunHeatDisplay : public CGfxWinBase, public CLifeLinker    // 0x160 bytes
 {
 public:

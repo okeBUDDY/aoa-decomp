@@ -7,7 +7,8 @@
 #include "ShipSysBar.hpp"
 
 // The markers of the power bar.
-class CPowerDividerMost : public CBarDivider // vtable 0x59526c: what the plant gives
+// VTABLE: AOA_2_8_0 0x59526c
+class CPowerDividerMost : public CBarDivider // : what the plant gives
 {
 public:
     CPowerDividerMost()
@@ -21,7 +22,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x432240
 };
-class CPowerDividerUsed : public CBarDivider // vtable 0x5951e4: what the systems use, an arrow from below
+// VTABLE: AOA_2_8_0 0x5951e4
+class CPowerDividerUsed : public CBarDivider // : what the systems use, an arrow from below
 {
 public:
     CPowerDividerUsed()
@@ -34,7 +36,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x432250
 };
-class CPowerDividerWant : public CBarDivider // vtable 0x59515c: what they want, an arrow from above
+// VTABLE: AOA_2_8_0 0x59515c
+class CPowerDividerWant : public CBarDivider // : what they want, an arrow from above
 {
 public:
     CPowerDividerWant()
@@ -47,7 +50,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x4323a0
 };
-class CPowerDividerVisMin : public CBarDivider // vtable 0x5950d4: the left end of what the other bars show
+// VTABLE: AOA_2_8_0 0x5950d4
+class CPowerDividerVisMin : public CBarDivider // : the left end of what the other bars show
 {
 public:
     CPowerDividerVisMin()
@@ -60,7 +64,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x4324c0
 };
-class CPowerDividerVisMax : public CBarDivider // vtable 0x59504c: the right end
+// VTABLE: AOA_2_8_0 0x59504c
+class CPowerDividerVisMax : public CBarDivider // : the right end
 {
 public:
     CPowerDividerVisMax()
@@ -73,7 +78,8 @@ public:
     }
     virtual bool ClearDirty();                                  // 0x432740
 };
-class CPowerDividerRange : public CBarDivider // vtable 0x594fc4: the part between the two ends
+// VTABLE: AOA_2_8_0 0x594fc4
+class CPowerDividerRange : public CBarDivider // : the part between the two ends
 {
 public:
     CPowerDividerRange()
@@ -85,6 +91,8 @@ public:
     virtual bool ClearDirty();                                  // 0x4329c0
 };
 
+// VTABLE: AOA_2_8_0 0x594f1c CShipSysView
+// VTABLE: AOA_2_8_0 0x594f38 CGfxWinBase
 class CSysPowerBar : public CShipSysBar                         // 0x1d0 bytes, vtables 0x594f38 and 0x594f1c
 {
 public:

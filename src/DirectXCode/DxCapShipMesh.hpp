@@ -14,6 +14,7 @@
 
 class CObjectSystems;
 
+// VTABLE: AOA_2_8_0 0x59f114
 class CDxCapShipMesh : public CDxObj
 {
 public:

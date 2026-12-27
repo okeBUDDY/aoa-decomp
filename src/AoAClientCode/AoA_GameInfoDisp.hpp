@@ -9,6 +9,9 @@
 #include "GfxDropList.hpp"
 
 // vtables 0x593db4, 0x593d94 (+0x12c) and 0x593d84 (+0x130)
+// VTABLE: AOA_2_8_0 0x593d84 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x593d94 IDropListNotify
+// VTABLE: AOA_2_8_0 0x593db4 CGfxWinBase
 class CGameInfoDisp : public CGfxWinBase, public IDropListNotify, public IGfxBtnDrawNotify
 {
 public:
@@ -40,9 +43,9 @@ public:
     virtual void OnDrawDown(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);    // 0x411ea0
     virtual void OnDrawUp(unsigned long dwTag, SDropItem* pcItem, CGfxWinPart* pcSurface);      // 0x4120f0
     // IGfxBtnDrawNotify
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient) {}
+    virtual void OnDrawState0(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
+    virtual void OnDrawState2(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
+    virtual void OnDrawState1(unsigned long dwTag, CGfxWinPart* pcSurface, RECT* prcClient);        // 0x53b940 (folded)
 
     void ShowTutorial();                                        // 0x412340
     void ShowPage(int iPage);                                   // 0x4123e0

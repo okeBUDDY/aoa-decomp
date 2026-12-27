@@ -73,6 +73,7 @@ public:
     CItemArray<T> m_cItems;             // +0x04
 };
 
+// VTABLE: AOA_2_8_0 0x59de88
 class CSceneEntityList : public CItemList<SEntityEntry>
 {
 public:
@@ -147,6 +148,7 @@ public:
 };
 
 // The view the lists share; it lives as long as any of them.
+// VTABLE: AOA_2_8_0 0x59de38
 class CEntityListView : public CGameView
 {
 public:

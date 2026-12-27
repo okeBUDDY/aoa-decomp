@@ -59,6 +59,7 @@ struct SDxImageInfo;
 // Loads images and keeps the textures and surfaces made of them (original:
 // D:\dv\aoa\src\DirectXCode\DxImageMgr.cpp). Function names are placeholders
 // apart from those in the log texts and asserts.
+// VTABLE: AOA_2_8_0 0x59f3b0
 class CDxImageMgr                                        // 0x88 bytes
 {
 public:
@@ -221,7 +222,8 @@ struct SDxTexFrameRef
     SRect m_rc;                          // +0x08 source rectangle in the frame
 };
 
-// A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes, vtable 0x59f57c).
+// A texture with frames (DxTex.cpp, ctor 0x54e3f0, 0x58 bytes).
+// VTABLE: AOA_2_8_0 0x59f57c
 class CDxTex
 {
 public:
@@ -353,6 +355,7 @@ inline DWORD CDxTex::GetTexID() { return GetFrame(0)->m_dwHandle; }
 inline const char* CDxTex::GetTexName() { return GetFrame(0)->m_cName.Str(); }
 
 // A text string the manager keeps on a surface. Placeholder layout.
+// VTABLE: AOA_2_8_0 0x59f614
 class CDxTextItem : public CDxTex
 {
 public:
@@ -597,6 +600,7 @@ struct SDxMemory
 HRESULT WINAPI EnumModesCallback(LPDDSURFACEDESC2 pDesc, LPVOID pContext);
 HRESULT CALLBACK EnumDevicesCallback(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC7 psDesc, LPVOID pContext);
 
+// VTABLE: AOA_2_8_0 0x59f0bc
 class CDx7Api
 {
 public:

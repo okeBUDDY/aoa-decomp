@@ -7,11 +7,15 @@
 #include <d3d.h>
 #include "DxBillboard.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5dd488
 unsigned int CDxBillboardMgr::s_uNextId = 1;
 
-// FUNCTION: 0x51c2a0 ??0CDxBillboard@@QAE@I@Z
-// FUNCTION: 0x51c450 ??_GCDxBillboard@@UAEPAXI@Z
-// FUNCTION: 0x51c470 ??1CDxBillboard@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x51c2a0
+// ??0CDxBillboard@@QAE@I@Z
+// SYNTHETIC: AOA_2_8_0 0x51c450
+// ??_GCDxBillboard@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x51c470
+// ??1CDxBillboard@@UAE@XZ
 CDxBillboard::CDxBillboard(unsigned int uId)
     : m_uId(uId), m_cUnk1e8(true)
 {
@@ -40,14 +44,16 @@ CDxBillboard::CDxBillboard(unsigned int uId)
     m_cList.Enable(true);
 }
 
-// FUNCTION: 0x51c5b0 ?OnUnlink@CDxBillboard@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x51c5b0
+// ?OnUnlink@CDxBillboard@@UAEXKK_N@Z
 void CDxBillboard::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     if (dwData == ceLinkItem && m_pcMgr)
         m_bRemove = true;
 }
 
-// FUNCTION: 0x51c5d0 ?SetArea@CDxBillboard@@QAEXPBUSRect@@M0@Z
+// FUNCTION: AOA_2_8_0 0x51c5d0
+// ?SetArea@CDxBillboard@@QAEXPBUSRect@@M0@Z
 void CDxBillboard::SetArea(const SRect* prcItem, float fViewDist, const SRect* prcTex)
 {
     m_rcItem = *prcItem;
@@ -62,14 +68,16 @@ void CDxBillboard::SetArea(const SRect* prcItem, float fViewDist, const SRect* p
     PlaceTexture();
 }
 
-// FUNCTION: 0x51c6d0 ?OnFrameAlloc@CDxBillboard@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
+// FUNCTION: AOA_2_8_0 0x51c6d0
+// ?OnFrameAlloc@CDxBillboard@@UAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
 void CDxBillboard::OnFrameAlloc(SDxTexFrame* pcFrame, SDxFrameUse* psUse)
 {
     DWORD dwColor = g_pcGfx->m_cPrimary.PackColor((DWORD)0);
     pcFrame->m_pcSurface->SetTransparencyColor(dwColor, dwColor, -1);
 }
 
-// FUNCTION: 0x51c770 ?PlaceCorners@CDxBillboard@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x51c770
+// ?PlaceCorners@CDxBillboard@@QAEXXZ
 void CDxBillboard::PlaceCorners()
 {
     const CVector& rvRight = m_vRight;
@@ -97,7 +105,8 @@ void CDxBillboard::PlaceCorners()
     }
 }
 
-// FUNCTION: 0x51c960 ?PlaceTexture@CDxBillboard@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x51c960
+// ?PlaceTexture@CDxBillboard@@QAEXXZ
 void CDxBillboard::PlaceTexture()
 {
     if (m_cFrames.GetCount() == 0)
@@ -117,7 +126,8 @@ void CDxBillboard::PlaceTexture()
     m_cList.SetVertexUV(3, 0, fLeft, sMax.v);
 }
 
-// FUNCTION: 0x51ca50 ??0CDxBillboardMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x51ca50
+// ??0CDxBillboardMgr@@QAE@XZ
 CDxBillboardMgr::CDxBillboardMgr()
 {
     m_pcGfxRef = NULL;
@@ -129,12 +139,14 @@ CDxBillboardMgr::CDxBillboardMgr()
     m_iVisible = 0;
 }
 
-// FUNCTION: 0x51ca80 ??1CDxBillboardMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x51ca80
+// ??1CDxBillboardMgr@@QAE@XZ
 CDxBillboardMgr::~CDxBillboardMgr()
 {
 }
 
-// FUNCTION: 0x51cb30 ?Restore@CDxBillboardMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x51cb30
+// ?Restore@CDxBillboardMgr@@QAEXXZ
 void CDxBillboardMgr::Restore()
 {
     for (CDxBillboardNode* pcNode = m_cList.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -149,7 +161,8 @@ void CDxBillboardMgr::Restore()
     }
 }
 
-// FUNCTION: 0x51cba0 ?GetFirst@CDxBillboardMgr@@QAEPAVCDxBillboard@@KK@Z
+// FUNCTION: AOA_2_8_0 0x51cba0
+// ?GetFirst@CDxBillboardMgr@@QAEPAVCDxBillboard@@KK@Z
 CDxBillboard* CDxBillboardMgr::GetFirst(DWORD dwFlags, DWORD dwArg)
 {
     m_dwFindFlags = dwFlags;
@@ -158,13 +171,15 @@ CDxBillboard* CDxBillboardMgr::GetFirst(DWORD dwFlags, DWORD dwArg)
     return FindNext();
 }
 
-// FUNCTION: 0x51cc10 ?GetNext@CDxBillboardMgr@@QAEPAVCDxBillboard@@XZ
+// FUNCTION: AOA_2_8_0 0x51cc10
+// ?GetNext@CDxBillboardMgr@@QAEPAVCDxBillboard@@XZ
 CDxBillboard* CDxBillboardMgr::GetNext()
 {
     return FindNext();
 }
 
-// FUNCTION: 0x51cc70 ?Add@CDxBillboardMgr@@QAEPAVCDxBillboard@@PAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x51cc70
+// ?Add@CDxBillboardMgr@@QAEPAVCDxBillboard@@PAVCGfxItemBase@@@Z
 CDxBillboard* CDxBillboardMgr::Add(CGfxItemBase* pcItem)
 {
     CDxBillboard* pcBillboard = m_cList.AddNode(s_uNextId++)->m_pcItem;
@@ -178,10 +193,15 @@ CDxBillboard* CDxBillboardMgr::Add(CGfxItemBase* pcItem)
     return pcBillboard;
 }
 
-// FUNCTION: 0x51d820 ?AddNode@?$CLinkIDList@VCDxBillboard@@I@@QAEPAV?$CLinkIDNode@VCDxBillboard@@I@@ABI@Z
-// FUNCTION: 0x51d9c0 ??_G?$CLinkIDNode@VCDxBillboard@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x51d820
+// ?AddNode@?$CLinkIDList@VCDxBillboard@@I@@QAEPAV?$CLinkIDNode@VCDxBillboard@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x51d9c0
+// ??_G?$CLinkIDNode@VCDxBillboard@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f0fc
+// class CLinkIDNode<CDxBillboard, unsigned int>
 
-// FUNCTION: 0x51cdb0 ?Sort@CDxBillboardMgr@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x51cdb0
+// ?Sort@CDxBillboardMgr@@QAEXXZ
 void CDxBillboardMgr::Sort()
 {
     for (CDxBillboardNode* pcNode = m_cList.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -216,7 +236,8 @@ static inline CVector GetUp(CGfxItemBase* pcItem)
     return CVector(rvUp.x, rvUp.y, rvUp.z);
 }
 
-// FUNCTION: 0x51d0c0 ?Update@CDxBillboardMgr@@QAEXPAVCGfxItemBase@@@Z
+// FUNCTION: AOA_2_8_0 0x51d0c0
+// ?Update@CDxBillboardMgr@@QAEXPAVCGfxItemBase@@@Z
 void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
 {
 #line 381
@@ -305,7 +326,8 @@ void CDxBillboardMgr::Update(CGfxItemBase* pcCamera)
     Sort();
 }
 
-// FUNCTION: 0x51d630 ?Init@CDxBillboardMgr@@QAEXPAVCDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x51d630
+// ?Init@CDxBillboardMgr@@QAEXPAVCDx7Api@@@Z
 void CDxBillboardMgr::Init(CDx7Api* pcGfx)
 {
     m_pcGfxRef = pcGfx;
@@ -313,7 +335,8 @@ void CDxBillboardMgr::Init(CDx7Api* pcGfx)
     AOA_ASSERT(m_pcGfxRef);
 }
 
-// FUNCTION: 0x51d670 ?Draw@CDxBillboardMgr@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x51d670
+// ?Draw@CDxBillboardMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice)
 {
 #line 510
@@ -350,4 +373,5 @@ void CDxBillboardMgr::Draw(IDirect3DDevice7* piDevice)
 }
 
 // emitted here from headers
-// FUNCTION: 0x51daf0 ??_ECDxBillboard@@WCA@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x51daf0
+// ??_ECDxBillboard@@WCA@AEPAXI@Z

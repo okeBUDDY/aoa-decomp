@@ -9,7 +9,8 @@
 #include "Dx7Api.hpp"
 #include "GameWndMgr.hpp"
 
-// FUNCTION: 0x417110 ??0CSquadListWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x417110
+// ??0CSquadListWin@@QAE@XZ
 CSquadListWin::CSquadListWin()
 {
     m_pcImgFrame = NULL;
@@ -78,15 +79,20 @@ CSquadListWin::CSquadListWin()
     Hide();
 }
 
-// FUNCTION: 0x417750 ??_GCSquadListWin@@UAEPAXI@Z
-// FUNCTION: 0x417770 ??1CSquadDataView@@UAE@XZ
-// FUNCTION: 0x4177a0 ??_GCSquadDataView@@UAEPAXI@Z
-// FUNCTION: 0x4177c0 ??1CSquadListWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x417750
+// ??_GCSquadListWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x417770
+// ??1CSquadDataView@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4177a0
+// ??_GCSquadDataView@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4177c0
+// ??1CSquadListWin@@UAE@XZ
 CSquadListWin::~CSquadListWin()
 {
 }
 
-// FUNCTION: 0x4178d0 ?Unknown33@CSquadListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4178d0
+// ?Unknown33@CSquadListWin@@UAEXK@Z
 void CSquadListWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -95,7 +101,8 @@ void CSquadListWin::Unknown33(unsigned long dwArg)
     m_cSmallFont.SetSurface(pcSurface);
 }
 
-// FUNCTION: 0x4179a0 ?SetGfxEngine@CSquadListWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x4179a0
+// ?SetGfxEngine@CSquadListWin@@UAEXPAX@Z
 void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -172,7 +179,8 @@ void CSquadListWin::SetGfxEngine(void* pcGfxEngine)
     SetSize(100, 100, true);
 }
 
-// FUNCTION: 0x417f70 ?UpdateMinSize@CSquadListWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x417f70
+// ?UpdateMinSize@CSquadListWin@@QAEXXZ
 void CSquadListWin::UpdateMinSize()
 {
     if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList[m_pcImgFrame->m_uCurrent].piDxSurface)
@@ -190,7 +198,8 @@ void CSquadListWin::UpdateMinSize()
     SetMinSize(iWidth, m_pcImgFrame->m_dwSurfHeight);
 }
 
-// FUNCTION: 0x418030 ?AdjustWindowSize@CSquadListWin@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x418030
+// ?AdjustWindowSize@CSquadListWin@@QAEX_N@Z
 void CSquadListWin::AdjustWindowSize(bool bAutoVertical)
 {
     if (!m_bReady)
@@ -208,7 +217,8 @@ void CSquadListWin::AdjustWindowSize(bool bAutoVertical)
     SetSize(m_sMinSize.cx + psColumn->m_iWidth - 65, iHeight, true);
 }
 
-// FUNCTION: 0x4180c0 ?SetSize@CSquadListWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4180c0
+// ?SetSize@CSquadListWin@@UAE_NHH_N@Z
 bool CSquadListWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = ((SRect&)m_rcWin).GetWidth();
@@ -258,7 +268,8 @@ void CSquadListWin::Unknown30()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x418250 ?Unknown31@CSquadListWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x418250
+// ?Unknown31@CSquadListWin@@UAEXXZ
 void CSquadListWin::Unknown31()
 {
     m_cTable.Unknown31();
@@ -266,7 +277,8 @@ void CSquadListWin::Unknown31()
         m_bScrolled = false;
 }
 
-// FUNCTION: 0x418280 ?Unknown4@CSquadListWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x418280
+// ?Unknown4@CSquadListWin@@UAE_NXZ
 bool CSquadListWin::Unknown4()
 {
     if (m_bAdjust)
@@ -332,27 +344,31 @@ bool CSquadListWin::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x418600 ?SquadEvent0@CSquadListWin@@UAEXH@Z
+// FUNCTION: AOA_2_8_0 0x418600
+// ?SquadEvent0@CSquadListWin@@UAEXH@Z
 void CSquadListWin::SquadEvent0(int iSquad)
 {
     m_cTable.AddRow(ceSquad, ((SSquadData*)iSquad)->GetName(), 0);
 }
 
-// FUNCTION: 0x418620 ?OnPress@CSquadListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x418620
+// ?OnPress@CSquadListWin@@UAEXK@Z
 void CSquadListWin::OnPress(unsigned long dwTag)
 {
     if (dwTag <= ceNumColumns)
         ShowColumn(dwTag);
 }
 
-// FUNCTION: 0x4186c0 ?OnRelease@CSquadListWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4186c0
+// ?OnRelease@CSquadListWin@@UAEXK@Z
 void CSquadListWin::OnRelease(unsigned long dwTag)
 {
     if (dwTag <= ceNumColumns)
         HideColumn(dwTag);
 }
 
-// FUNCTION: 0x418760 ?OnClick@CSquadListWin@@UAEXKHHPAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x418760
+// ?OnClick@CSquadListWin@@UAEXKHHPAVCGameWndMgr@@@Z
 void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse)
 {
     if (pcMouse->IsHeld(MOUSE_HELD_DOUBLE) && pcMouse->m_sLeft.m_bPressed)
@@ -379,7 +395,8 @@ void CSquadListWin::OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWnd
     }
 }
 
-// FUNCTION: 0x418890 ?OnDrawCell@CSquadListWin@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
+// FUNCTION: AOA_2_8_0 0x418890
+// ?OnDrawCell@CSquadListWin@@UAEXKHHPAUSRect@@PAVCGfxWinPart@@@Z
 void CSquadListWin::OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinPart* pcSurface)
 {
 }
@@ -400,7 +417,8 @@ void CSquadListWin::Unknown9(SSquadData* pcSquad, int iArg)
 {
 }
 
-// FUNCTION: 0x4188a0 ??0CSquadPopupWin@@QAE@PAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x4188a0
+// ??0CSquadPopupWin@@QAE@PAVCDxSurface@@@Z
 CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface)
 {
 #line 635
@@ -433,13 +451,16 @@ CSquadPopupWin::CSquadPopupWin(CDxSurface* pcImageSurface)
     Show();
 }
 
-// FUNCTION: 0x418bf0 ??_GCSquadPopupWin@@UAEPAXI@Z
-// FUNCTION: 0x418c10 ??1CSquadPopupWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x418bf0
+// ??_GCSquadPopupWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x418c10
+// ??1CSquadPopupWin@@UAE@XZ
 CSquadPopupWin::~CSquadPopupWin()
 {
 }
 
-// FUNCTION: 0x418d40 ?SetText@CSquadPopupWin@@UAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x418d40
+// ?SetText@CSquadPopupWin@@UAEXPBD@Z
 void CSquadPopupWin::SetText(const char* pcText)
 {
     CGfxWinBase::SetText(pcText);
@@ -465,7 +486,8 @@ void CSquadPopupWin::SetText(const char* pcText)
     }
 }
 
-// FUNCTION: 0x419010 ?SetGfxEngine@CSquadPopupWin@@UAEXPAX@Z
+// FUNCTION: AOA_2_8_0 0x419010
+// ?SetGfxEngine@CSquadPopupWin@@UAEXPAX@Z
 void CSquadPopupWin::SetGfxEngine(void* pcGfxEngine)
 {
     CGfxWinBase::SetGfxEngine(pcGfxEngine);
@@ -509,7 +531,8 @@ void CSquadPopupWin::SetGfxEngine(void* pcGfxEngine)
     Unknown4efb50();
 }
 
-// FUNCTION: 0x4193f0 ?Unknown33@CSquadPopupWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4193f0
+// ?Unknown33@CSquadPopupWin@@UAEXK@Z
 void CSquadPopupWin::Unknown33(unsigned long dwArg)
 {
     CDxSurface* pcSurface = (CDxSurface*)dwArg;
@@ -519,7 +542,8 @@ void CSquadPopupWin::Unknown33(unsigned long dwArg)
     SetText(m_cText.Str());
 }
 
-// FUNCTION: 0x4194d0 ?Unknown6@CSquadPopupWin@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x4194d0
+// ?Unknown6@CSquadPopupWin@@UAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CSquadPopupWin::Unknown6(CGameWndMgr* pcMouse)
 {
     CGfxWinBase* pcHit = CGfxWinBase::Unknown6(pcMouse);
@@ -545,7 +569,8 @@ CGfxWinBase* CSquadPopupWin::Unknown6(CGameWndMgr* pcMouse)
     return pcHit;
 }
 
-// FUNCTION: 0x4195f0 ?SetSize@CSquadPopupWin@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x4195f0
+// ?SetSize@CSquadPopupWin@@UAE_NHH_N@Z
 bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     int iOldWidth = ((SRect&)m_rcWin).GetWidth();
@@ -570,7 +595,8 @@ bool CSquadPopupWin::SetSize(int iWidth, int iHeight, bool bRedraw)
 
 inline void SetX(POINT& rpt, int iX) { rpt.x = iX; }
 
-// FUNCTION: 0x419720 ?Unknown4@CSquadPopupWin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x419720
+// ?Unknown4@CSquadPopupWin@@UAE_NXZ
 bool CSquadPopupWin::Unknown4()
 {
     if (m_bAdjust)
@@ -654,7 +680,8 @@ bool CSquadPopupWin::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x419d20 ?Unknown28@CSquadPopupWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x419d20
+// ?Unknown28@CSquadPopupWin@@UAEXXZ
 void CSquadPopupWin::Unknown28()
 {
     m_cTable.Unknown28();
@@ -662,7 +689,8 @@ void CSquadPopupWin::Unknown28()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x419d50 ?Unknown29@CSquadPopupWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x419d50
+// ?Unknown29@CSquadPopupWin@@UAEXXZ
 void CSquadPopupWin::Unknown29()
 {
     m_cTable.Unknown29();
@@ -670,7 +698,8 @@ void CSquadPopupWin::Unknown29()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x419d80 ?Unknown30@CSquadPopupWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x419d80
+// ?Unknown30@CSquadPopupWin@@UAEXXZ
 void CSquadPopupWin::Unknown30()
 {
     m_cTable.Unknown30();
@@ -678,7 +707,8 @@ void CSquadPopupWin::Unknown30()
         m_bScrolled = true;
 }
 
-// FUNCTION: 0x419db0 ?Unknown31@CSquadPopupWin@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x419db0
+// ?Unknown31@CSquadPopupWin@@UAEXXZ
 void CSquadPopupWin::Unknown31()
 {
     m_cTable.Unknown31();
@@ -710,13 +740,15 @@ void CSquadPopupWin::Unknown9(SSquadData* pcSquad, int iArg)
 {
 }
 
-// FUNCTION: 0x419de0 ?OnRelease@CSquadPopupWin@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x419de0
+// ?OnRelease@CSquadPopupWin@@UAEXK@Z
 void CSquadPopupWin::OnRelease(unsigned long dwTag)
 {
     Hide();
 }
 
-// FUNCTION: 0x419e00 ?UpdateMinSize@CSquadPopupWin@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x419e00
+// ?UpdateMinSize@CSquadPopupWin@@QAEXXZ
 void CSquadPopupWin::UpdateMinSize()
 {
     if (!m_pcImgFrame || !m_pcImgFrame->m_cSurfaceList.m_pacList[m_pcImgFrame->m_uCurrent].piDxSurface)
@@ -728,11 +760,22 @@ void CSquadPopupWin::UpdateMinSize()
     SetMinSize(iWidth, 40);
 }
 
-// FUNCTION: 0x419e60 ??0?$CLinkedView@USSquadData@@@@QAE@XZ
-// FUNCTION: 0x419e90 ?SetLinker@?$CLinkedView@USSquadData@@@@UAEXPAV?$CClassLinker@USSquadData@@@@K@Z
-// FUNCTION: 0x419f80 ??_G?$CLinkedView@USSquadData@@@@UAEPAXI@Z
-// FUNCTION: 0x419fc0 ?Add@?$CPtrDataList@V?$CClassViewOf@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@PAV?$CClassViewOf@USSquadData@@@@ABK_N@Z
-// FUNCTION: 0x41a1a0 ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
-// FUNCTION: 0x41a2d0 ??_ECSquadListWin@@WBDM@AEPAXI@Z
-// FUNCTION: 0x41a2e0 ??_ECSquadPopupWin@@WBDE@AEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x419e60
+// ??0?$CLinkedView@USSquadData@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x419e90
+// ?SetLinker@?$CLinkedView@USSquadData@@@@UAEXPAV?$CClassLinker@USSquadData@@@@K@Z
+// SYNTHETIC: AOA_2_8_0 0x419f80
+// ??_G?$CLinkedView@USSquadData@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x5941f0
+// class CLinkedView<SSquadData>
+// TEMPLATE: AOA_2_8_0 0x419fc0
+// ?Add@?$CPtrDataList@V?$CClassViewOf@USSquadData@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@PAV?$CClassViewOf@USSquadData@@@@ABK_N@Z
+// SYNTHETIC: AOA_2_8_0 0x41a1a0
+// ??_G?$CPtrDNode@V?$CClassViewOf@USSquadData@@@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x5942e4
+// class CPtrDNode<CClassViewOf<SSquadData>>
+// SYNTHETIC: AOA_2_8_0 0x41a2d0
+// ??_ECSquadListWin@@WBDM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x41a2e0
+// ??_ECSquadPopupWin@@WBDE@AEPAXI@Z
 

@@ -1,7 +1,6 @@
 #line 2 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\aoa_sound.cpp"
 // CSound: the game's sounds, played with DirectSound
 // (original: D:\dv\aoa\Src\AoAIncludeCode\aoa_sound.cpp, 0x492b30-0x494e6f).
-#include <stddef.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <stdio.h>
@@ -25,14 +24,21 @@ long GetFileLength(FILE* pf);       // 0x56d650
 void RefreshUpdateWnd();            // 0x445ab0 (placeholder name)
 
 // The sounds with SOUND_LAYERS buffers, the streamed ones, and those that Init loads.
-static BYTE s_aucLayered[] = { 9, 11, 12, 13, 14, 15, 16, 2, 5, 6, SOUND_LIST_END };    // 0x5ceeac
-static BYTE s_aucStreams[] = { SOUND_STREAM, SOUND_LIST_END };                          // 0x5ceeb8
-static BYTE s_aucPreload[] = { 44, 9, 10, 11, 12, 13, 14, 15, 16, 44, 2, 3, 5, 6, 1, 17, 41, 42, SOUND_LIST_END };  // 0x5ceebc
+// GLOBAL: AOA_2_8_0 0x5ceeac
+static BYTE s_aucLayered[] = { 9, 11, 12, 13, 14, 15, 16, 2, 5, 6, SOUND_LIST_END };
+// GLOBAL: AOA_2_8_0 0x5ceeb8
+static BYTE s_aucStreams[] = { SOUND_STREAM, SOUND_LIST_END };
+// GLOBAL: AOA_2_8_0 0x5ceebc
+static BYTE s_aucPreload[] = { 44, 9, 10, 11, 12, 13, 14, 15, 16, 44, 2, 3, 5, 6, 1, 17, 41, 42, SOUND_LIST_END };
 
-static IDirectSoundBuffer*  s_apBuffers[SOUND_COUNT] = { NULL }; // 0x5e3954
-static HRESULT              s_hResult = 0;              // 0x5e3a3c of the last call
-static IDirectSoundBuffer** s_appLayers[SOUND_COUNT] = { NULL }; // 0x5e3a40 SOUND_LAYERS each
-static IDirectSound*        s_pDirectSound = NULL;      // 0x5e3b28
+// GLOBAL: AOA_2_8_0 0x5e3954
+static IDirectSoundBuffer*  s_apBuffers[SOUND_COUNT] = { NULL };
+// GLOBAL: AOA_2_8_0 0x5e3a3c
+static HRESULT              s_hResult = 0;              // of the last call
+// GLOBAL: AOA_2_8_0 0x5e3a40
+static IDirectSoundBuffer** s_appLayers[SOUND_COUNT] = { NULL }; // SOUND_LAYERS each
+// GLOBAL: AOA_2_8_0 0x5e3b28
+static IDirectSound*        s_pDirectSound = NULL;
 
 // Logs what went wrong with a DirectSound call.
 #define CHECK_SOUND(call) \
@@ -57,7 +63,8 @@ static bool IsLayered(int iSound)
     return false;
 }
 
-// FUNCTION: 0x492b30 ??0CSound@@QAE@PAUHINSTANCE__@@@Z
+// FUNCTION: AOA_2_8_0 0x492b30
+// ??0CSound@@QAE@PAUHINSTANCE__@@@Z
 CSound::CSound(HINSTANCE hInstance) : XaudioPlayer(hInstance)
 {
     m_bInit = false;
@@ -78,8 +85,10 @@ CSound::CSound(HINSTANCE hInstance) : XaudioPlayer(hInstance)
     m_bTranslated = false;
 }
 
-// FUNCTION: 0x492ba0 ??_GCSound@@UAEPAXI@Z
-// FUNCTION: 0x492bc0 ??1CSound@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x492ba0
+// ??_GCSound@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x492bc0
+// ??1CSound@@UAE@XZ
 CSound::~CSound()
 {
     if (m_bInit)
@@ -125,7 +134,8 @@ CSound::~CSound()
     }
 }
 
-// FUNCTION: 0x492cf0 ?CheckSounds@CSound@@QAE_NPBD@Z
+// FUNCTION: AOA_2_8_0 0x492cf0
+// ?CheckSounds@CSound@@QAE_NPBD@Z
 bool CSound::CheckSounds(const char* pcList)
 {
     char acSource[0x40];
@@ -175,7 +185,8 @@ bool CSound::CheckSounds(const char* pcList)
     return true;
 }
 
-// FUNCTION: 0x492f80 ?TranslateSounds@CSound@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x492f80
+// ?TranslateSounds@CSound@@QAEXPBD@Z
 void CSound::TranslateSounds(const char* pcList)
 {
     char acOutput[0x100];
@@ -302,7 +313,8 @@ void CSound::TranslateSounds(const char* pcList)
         g_cLog.Printf("WARNING CAOASound::IsSFXCurrent bad sound datafile");
 }
 
-// FUNCTION: 0x493570 ?SetMuted@CSound@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x493570
+// ?SetMuted@CSound@@QAEX_N@Z
 void CSound::SetMuted(bool bMuted)
 {
     int i;
@@ -319,14 +331,16 @@ void CSound::SetMuted(bool bMuted)
     m_bMuted = bMuted;
 }
 
-// FUNCTION: 0x4935e0 ?StartStreams@CSound@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4935e0
+// ?StartStreams@CSound@@QAEXXZ
 void CSound::StartStreams()
 {
     for (int i = 0; s_aucStreams[i] != SOUND_LIST_END; i++)
         Fn4937e0(s_aucStreams[i], true);
 }
 
-// FUNCTION: 0x493610 ?Init@CSound@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x493610
+// ?Init@CSound@@QAEXXZ
 void CSound::Init()
 {
     if (m_bInit)
@@ -358,7 +372,8 @@ void CSound::Init()
     g_cLog.Printf("WARNING CAOASound::InitSound sounds.aoa not valid datafile");
 }
 
-// FUNCTION: 0x493740 ?CreateStreamBuffer@CSound@@QAEXHPAUSWaveHeader@@H@Z
+// FUNCTION: AOA_2_8_0 0x493740
+// ?CreateStreamBuffer@CSound@@QAEXHPAUSWaveHeader@@H@Z
 void CSound::CreateStreamBuffer(int iSound, SWaveHeader* psHeader, int iBytes)
 {
     if (!m_bInit)
@@ -380,7 +395,8 @@ void CSound::CreateStreamBuffer(int iSound, SWaveHeader* psHeader, int iBytes)
     g_cLog.Printf("CAOASound::CreateStreamBuffer invalid buffer [%d]", iSound);
 }
 
-// FUNCTION: 0x4937e0 ?Fn4937e0@CSound@@QAEXH_N@Z
+// FUNCTION: AOA_2_8_0 0x4937e0
+// ?Fn4937e0@CSound@@QAEXH_N@Z
 void CSound::Fn4937e0(int iSound, bool bLoop)
 {
     if (!IsReady(iSound))
@@ -401,7 +417,8 @@ void CSound::Fn4937e0(int iSound, bool bLoop)
     }
 }
 
-// FUNCTION: 0x4938c0 ?ReadSound@CSound@@QAEXPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4938c0
+// ?ReadSound@CSound@@QAEXPBDH@Z
 void CSound::ReadSound(const char* pcName, int iSound)
 {
     char* pcData;
@@ -476,7 +493,8 @@ void CSound::ReadSound(const char* pcName, int iSound)
         delete [] pcData;
 }
 
-// FUNCTION: 0x493c40 ?CreateBuffer@CSound@@QAEXHHKGG_N@Z
+// FUNCTION: AOA_2_8_0 0x493c40
+// ?CreateBuffer@CSound@@QAEXHHKGG_N@Z
 void CSound::CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec, WORD wBitsPerSample, WORD wBlockAlign, bool bStereo)
 {
     PCMWAVEFORMAT sFormat;
@@ -538,7 +556,8 @@ void CSound::CreateBuffer(int iSound, int iBytes, DWORD dwSamplesPerSec, WORD wB
     }
 }
 
-// FUNCTION: 0x493f30 ?Stop@CSound@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x493f30
+// ?Stop@CSound@@QAEXH@Z
 void CSound::Stop(int iSound)
 {
     if (!IsReady(iSound))
@@ -558,7 +577,8 @@ void CSound::Stop(int iSound)
     }
 }
 
-// FUNCTION: 0x493fe0 ?Play@CSound@@QAEXH_N0@Z
+// FUNCTION: AOA_2_8_0 0x493fe0
+// ?Play@CSound@@QAEXH_N0@Z
 void CSound::Play(int iSound, bool bLoop, bool bVary)
 {
     if (!IsReady(iSound))
@@ -591,7 +611,8 @@ void CSound::Play(int iSound, bool bLoop, bool bVary)
     }
 }
 
-// FUNCTION: 0x494290 ?SetVolume@CSound@@QAEXHE@Z
+// FUNCTION: AOA_2_8_0 0x494290
+// ?SetVolume@CSound@@QAEXHE@Z
 void CSound::SetVolume(int iSound, BYTE ucVolume)
 {
     if (!IsReady(iSound))
@@ -612,7 +633,8 @@ void CSound::SetVolume(int iSound, BYTE ucVolume)
     }
 }
 
-// FUNCTION: 0x494370 ?SetPan@CSound@@QAEXHD@Z
+// FUNCTION: AOA_2_8_0 0x494370
+// ?SetPan@CSound@@QAEXHD@Z
 void CSound::SetPan(int iSound, char cPan)
 {
     if (!IsReady(iSound))
@@ -631,7 +653,8 @@ void CSound::SetPan(int iSound, char cPan)
     }
 }
 
-// FUNCTION: 0x494440 ?IsAudible@CSound@@QAE_NHPAUSShipState@@0@Z
+// FUNCTION: AOA_2_8_0 0x494440
+// ?IsAudible@CSound@@QAE_NHPAUSShipState@@0@Z
 bool CSound::IsAudible(int iSound, SShipState* pFrom, SShipState* pTo)
 {
     if (!IsReady(iSound))
@@ -683,7 +706,8 @@ bool CSound::IsAudible(int iSound, SShipState* pFrom, SShipState* pTo)
     return true;
 }
 
-// FUNCTION: 0x494660 ?FindLayer@CSound@@QAEHHJ@Z
+// FUNCTION: AOA_2_8_0 0x494660
+// ?FindLayer@CSound@@QAEHHJ@Z
 int CSound::FindLayer(int iSound, long lVolume)
 {
     m_iLayer = -1;
@@ -717,7 +741,8 @@ int CSound::FindLayer(int iSound, long lVolume)
     return m_iLayer;
 }
 
-// FUNCTION: 0x494770 ?IsReady@CSound@@QAE_NH@Z
+// FUNCTION: AOA_2_8_0 0x494770
+// ?IsReady@CSound@@QAE_NH@Z
 bool CSound::IsReady(int iSound)
 {
     if (iSound < 0 || iSound >= SOUND_COUNT)
@@ -739,7 +764,8 @@ bool CSound::IsReady(int iSound)
     return true;
 }
 
-// FUNCTION: 0x494800 ?GetWritePos@CSound@@QAEHH@Z
+// FUNCTION: AOA_2_8_0 0x494800
+// ?GetWritePos@CSound@@QAEHH@Z
 int CSound::GetWritePos(int iSound)
 {
     if (!IsReady(iSound))
@@ -754,7 +780,8 @@ int CSound::GetWritePos(int iSound)
     return dwPos;
 }
 
-// FUNCTION: 0x494870 ?GetPlayPos@CSound@@QAEHH@Z
+// FUNCTION: AOA_2_8_0 0x494870
+// ?GetPlayPos@CSound@@QAEHH@Z
 int CSound::GetPlayPos(int iSound)
 {
     if (!IsReady(iSound))
@@ -769,7 +796,8 @@ int CSound::GetPlayPos(int iSound)
     return dwPos;
 }
 
-// FUNCTION: 0x4948e0 ?FillStream@CSound@@QAEXHPAU_iobuf@@HH@Z
+// FUNCTION: AOA_2_8_0 0x4948e0
+// ?FillStream@CSound@@QAEXHPAU_iobuf@@HH@Z
 void CSound::FillStream(int iSound, FILE* pFile, int iBytes, int iPos)
 {
     void* pvData1;
@@ -793,7 +821,8 @@ void CSound::FillStream(int iSound, FILE* pFile, int iBytes, int iPos)
     CHECK_SOUND(s_apBuffers[iSound]->Unlock(pvData1, dwBytes1, pvData2, dwBytes2));
 }
 
-// FUNCTION: 0x4949f0 ?LogError@CSound@@QAEXJPBDH@Z
+// FUNCTION: AOA_2_8_0 0x4949f0
+// ?LogError@CSound@@QAEXJPBDH@Z
 void CSound::LogError(HRESULT hResult, const char* pcFile, int iLine)
 {
     char acError[0x100];
@@ -851,7 +880,8 @@ void CSound::LogError(HRESULT hResult, const char* pcFile, int iLine)
     g_cLog.Printf("DirectSound Error %s in file %s at line %d", acError, pcFile, iLine);
 }
 
-// FUNCTION: 0x494c00 ?OpenData@CSound@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x494c00
+// ?OpenData@CSound@@QAEXXZ
 void CSound::OpenData()
 {
     if (!m_pcData)
@@ -860,7 +890,8 @@ void CSound::OpenData()
         m_pcNames = new CSoundNames;
 }
 
-// FUNCTION: 0x494c80 ?OnNotifyInputPosition@CSound@@UAEXKK@Z
+// FUNCTION: AOA_2_8_0 0x494c80
+// ?OnNotifyInputPosition@CSound@@UAEXKK@Z
 void CSound::OnNotifyInputPosition(unsigned long ulOffset, unsigned long ulRange)
 {
     m_iPercent = ulOffset * 100 / ulRange;
@@ -868,26 +899,30 @@ void CSound::OnNotifyInputPosition(unsigned long ulOffset, unsigned long ulRange
         RefreshUpdateWnd();
 }
 
-// FUNCTION: 0x494cb0 ?OnNotifyPlayerState@CSound@@UAEXW4XA_PlayerState@@@Z
+// FUNCTION: AOA_2_8_0 0x494cb0
+// ?OnNotifyPlayerState@CSound@@UAEXW4XA_PlayerState@@@Z
 void CSound::OnNotifyPlayerState(XA_PlayerState eState)
 {
     if (eState == XA_PLAYER_STATE_EOS)
         OnTranslated();
 }
 
-// FUNCTION: 0x494cc0 ?OnNotifyNack@CSound@@UAEXPAUXA_NackInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x494cc0
+// ?OnNotifyNack@CSound@@UAEXPAUXA_NackInfo@@@Z
 void CSound::OnNotifyNack(XA_NackInfo* psInfo)
 {
     g_cLog.Printf("WARNING CClueretDlg::OnNotifyNack Command %d failed\n[%s]", psInfo->command, xaudio_error_string(psInfo->code));
 }
 
-// FUNCTION: 0x494cf0 ?OnNotifyReady@CSound@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x494cf0
+// ?OnNotifyReady@CSound@@UAEXXZ
 void CSound::OnNotifyReady()
 {
     SetPlayerMode(XA_PLAYER_MODE_OUTPUT_AUTO_CLOSE_ON_EOS);
 }
 
-// FUNCTION: 0x494d10 ?OnTranslated@CSound@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x494d10
+// ?OnTranslated@CSound@@QAEXXZ
 void CSound::OnTranslated()
 {
     m_iPercent = 0;

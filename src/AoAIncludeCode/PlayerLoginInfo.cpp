@@ -17,22 +17,34 @@ extern int g_iVersionBuild;     // 0x5e3b40
 
 // Out-of-line CDataStream COMDATs (DataStream.hpp). Write(uint32) and
 // WriteData are the copies the linker kept from earlier objs.
-// FUNCTION: 0x451660 ?Write@CDataStream@@QAEXI@Z
-// FUNCTION: 0x449850 ?WriteData@CDataStream@@QAEXPBXI@Z
-// FUNCTION: 0x47c050 ?ReadData@CDataStream@@QAEXPAXI@Z
-// FUNCTION: 0x47c0f0 ?Read@CDataStream@@QAEXAAI@Z
-// FUNCTION: 0x47c170 ?Write@CDataStream@@QAEXM@Z
-// FUNCTION: 0x47c1f0 ?Read@CDataStream@@QAEXAAM@Z
-// FUNCTION: 0x47c270 ?Write@CDataStream@@QAEXAAVCStr@@@Z
-// FUNCTION: 0x47c2b0 ?Read@CDataStream@@QAEXAAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x451660
+// ?Write@CDataStream@@QAEXI@Z
+// FUNCTION: AOA_2_8_0 0x449850
+// ?WriteData@CDataStream@@QAEXPBXI@Z
+// FUNCTION: AOA_2_8_0 0x47c050
+// ?ReadData@CDataStream@@QAEXPAXI@Z
+// FUNCTION: AOA_2_8_0 0x47c0f0
+// ?Read@CDataStream@@QAEXAAI@Z
+// FUNCTION: AOA_2_8_0 0x47c170
+// ?Write@CDataStream@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x47c1f0
+// ?Read@CDataStream@@QAEXAAM@Z
+// FUNCTION: AOA_2_8_0 0x47c270
+// ?Write@CDataStream@@QAEXAAVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x47c2b0
+// ?Read@CDataStream@@QAEXAAVCStr@@@Z
 
 // The global's static init (ctor, then atexit) opens this obj. Its implicit
 // dtor is the out-of-line COMDAT at 0x455840, reached by a jmp from the thunk.
-// FUNCTION: 0x47aea0
-// FUNCTION: 0x47aec0
+// SYNTHETIC: AOA_2_8_0 0x47aea0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x47aec0
+// $E
+// GLOBAL: AOA_2_8_0 0x5e3848
 CPlayerLoginInfo g_cLoginInfo;
 
-// FUNCTION: 0x47aed0
+// FUNCTION: AOA_2_8_0 0x47aed0
+// ??0CPlayerLoginInfo@@QAE@XZ
 CPlayerLoginInfo::CPlayerLoginInfo()
 {
     m_cRecords.SetSimpleCopy(true);
@@ -42,7 +54,8 @@ CPlayerLoginInfo::CPlayerLoginInfo()
     Reset();
 }
 
-// FUNCTION: 0x47afe0
+// FUNCTION: AOA_2_8_0 0x47afe0
+// ?Reset@CPlayerLoginInfo@@QAEXXZ
 void CPlayerLoginInfo::Reset()
 {
     m_uVersionMajor = 0;
@@ -81,7 +94,8 @@ void CPlayerLoginInfo::Reset()
     m_cRecords8.Remove(-1, -1);
 }
 
-// FUNCTION: 0x47b100 ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x47b100
+// ?StorePlayerDisp@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDisposition)
 {
     m_cRecords.m_pacList[FindOrAddRecord(uPlayerGlobalUniqueID)].m_dwState = eDisposition;
@@ -89,7 +103,8 @@ void CPlayerLoginInfo::StorePlayerDisp(int uPlayerGlobalUniqueID, int eDispositi
                   uPlayerGlobalUniqueID, g_cDispMgr.m_cInfos.m_pacList[eDisposition].m_acKey);
 }
 
-// FUNCTION: 0x47b1a0 ?StorePlayerBlipType@CPlayerLoginInfo@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x47b1a0
+// ?StorePlayerBlipType@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipType)
 {
     int lIndex = FindOrAddRecord(uPlayerGlobalUniqueID);
@@ -98,7 +113,8 @@ void CPlayerLoginInfo::StorePlayerBlipType(int uPlayerGlobalUniqueID, int eBlipT
                   uPlayerGlobalUniqueID, eBlipType);
 }
 
-// FUNCTION: 0x47b230 ?SetPlayerState@CPlayerLoginInfo@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x47b230
+// ?SetPlayerState@CPlayerLoginInfo@@QAEXHH@Z
 void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
 {
     int lIndex = -1;
@@ -120,21 +136,24 @@ void CPlayerLoginInfo::SetPlayerState(int iId, int iState)
     m_cRecords8[lIndex].m_dwB = iState;
 }
 
-// FUNCTION: 0x47b2c0 ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z
+// FUNCTION: AOA_2_8_0 0x47b2c0
+// ?GetPlayerState@CPlayerLoginInfo@@QAEKH@Z
 DWORD CPlayerLoginInfo::GetPlayerState(int iId)
 {
     int i = FindRecord(iId);
     return i >= 0 ? m_cRecords.m_pacList[i].m_dwState : 0;
 }
 
-// FUNCTION: 0x47b320 ?GetPlayerUnk08@CPlayerLoginInfo@@QAEKH@Z
+// FUNCTION: AOA_2_8_0 0x47b320
+// ?GetPlayerUnk08@CPlayerLoginInfo@@QAEKH@Z
 DWORD CPlayerLoginInfo::GetPlayerUnk08(int iId)
 {
     int i = FindRecord(iId);
     return i >= 0 ? m_cRecords.m_pacList[i].m_dwUnk08 : 0;
 }
 
-// FUNCTION: 0x47b380
+// FUNCTION: AOA_2_8_0 0x47b380
+// ?Write@CPlayerLoginInfo@@QAEXAAVCDataStream@@@Z
 void CPlayerLoginInfo::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)LOGIN_INFO_MAGIC);
@@ -170,7 +189,8 @@ void CPlayerLoginInfo::Write(CDataStream& rcStream)
     rcStream.Write(m_uB8);
 }
 
-// FUNCTION: 0x47b7b0
+// FUNCTION: AOA_2_8_0 0x47b7b0
+// ?Read@CPlayerLoginInfo@@QAE_NAAVCDataStream@@@Z
 bool CPlayerLoginInfo::Read(CDataStream& rcStream)
 {
     Reset();
@@ -273,11 +293,14 @@ bool CPlayerLoginInfo::Read(CDataStream& rcStream)
 }
 
 // The out-of-line Add copy for the 64-byte records.
-// FUNCTION: 0x47bec0 ?Add@?$CVarArray@USLoginRecord64@@@@QAEIIPBUSLoginRecord64@@@Z
+// TEMPLATE: AOA_2_8_0 0x47bec0
+// ?Add@?$CVarArray@USLoginRecord64@@@@QAEIIPBUSLoginRecord64@@@Z
 
 // CVarArray<8-byte POD>::Remove, folded by the linker with every other 8-byte instance.
-// FUNCTION: 0x545fb0 ?Remove@?$CVarArray@USLoginRecord8@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x545fb0
+// ?Remove@?$CVarArray@USLoginRecord8@@@@QAEXJJ@Z
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x502480 ?Remove@?$CVarArray@USLoginRecord64@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x502480
+// ?Remove@?$CVarArray@USLoginRecord64@@@@QAEXJJ@Z

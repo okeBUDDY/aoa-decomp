@@ -106,6 +106,7 @@ typedef CLinkIDNode<SGfxTableCol, unsigned int> CGfxTableColNode;
 typedef CLinkIDNode<SGfxTableRow, unsigned int> CGfxTableRowNode;
 
 // The table's owner.
+// VTABLE: AOA_2_8_0 0x593cd8
 class IGfxTableNotify
 {
 public:
@@ -121,6 +122,9 @@ public:
     virtual void OnSelect(unsigned long dwTag, int iRow, unsigned long dwData) {}
 };
 
+// VTABLE: AOA_2_8_0 0x59ebe8 IGfxTxtNotify
+// VTABLE: AOA_2_8_0 0x59ebec IGfxSliderNotify
+// VTABLE: AOA_2_8_0 0x59ebf0 CGfxWinBase
 class CGfxWinTable : public CGfxWinBase, public IGfxSliderNotify, public IGfxTxtNotify
 {
 public:

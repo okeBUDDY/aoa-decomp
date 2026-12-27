@@ -17,6 +17,7 @@ struct SChaseMove
     bool  m_bDone;                      // +0x14
 };
 
+// VTABLE: AOA_2_8_0 0x59ee18
 class CChaseView : public CMatrix
 {
 public:

@@ -22,7 +22,8 @@ inline float GetPointDistance(const CVector& rvPos, float fX, float fY, float fZ
 inline void SetPair(SFVFUV& r, float u, float v) { r.u = u; r.v = v; }
 inline void SetPair(SDxTexSize& r, long u, long v) { r.lx = u; r.ly = v; }
 
-// FUNCTION: 0x55ff40 ??0CDxWaveCube@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x55ff40
+// ??0CDxWaveCube@@QAE@XZ
 CDxWaveCube::CDxWaveCube()
 {
     m_sSize.u = 1000.0f;
@@ -43,14 +44,16 @@ CDxWaveCube::CDxWaveCube()
     m_eType = ceTypeSimple;
 }
 
-// FUNCTION: 0x560050 ?LoadTexture@CDxWaveCube@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x560050
+// ?LoadTexture@CDxWaveCube@@QAEXXZ
 void CDxWaveCube::LoadTexture()
 {
     if (m_eType == ceTypeWavy)
         m_dwTexture = g_pcGfx->m_pImageMgr->Load("technotexture.tga", 0, 0, 0);
 }
 
-// FUNCTION: 0x560080 ?Update@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x560080
+// ?Update@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
 void CDxWaveCube::Update(CDx7Api::SView* psView)
 {
     switch (m_eType)
@@ -64,7 +67,8 @@ void CDxWaveCube::Update(CDx7Api::SView* psView)
     }
 }
 
-// FUNCTION: 0x5600b0 ?InitSimple@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x5600b0
+// ?InitSimple@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
 void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
 {
     m_eType = ceTypeSimple;
@@ -120,7 +124,8 @@ void CDxWaveCube::InitSimple(const CGfxBox* pcBox)
     m_dwTime = 0;
 }
 
-// FUNCTION: 0x560600 ?UpdateSimple@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x560600
+// ?UpdateSimple@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
 void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
 {
     if (m_dwTime && psView->m_dwTime - m_dwTime < ceUpdateTime)
@@ -173,7 +178,8 @@ void CDxWaveCube::UpdateSimple(CDx7Api::SView* psView)
     }
 }
 
-// FUNCTION: 0x5608f0 ?InitWavy@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x5608f0
+// ?InitWavy@CDxWaveCube@@QAEXPBVCGfxBox@@@Z
 void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
 {
     m_eType = ceTypeWavy;
@@ -220,7 +226,8 @@ void CDxWaveCube::InitWavy(const CGfxBox* pcBox)
     m_dwTime = 0;
 }
 
-// FUNCTION: 0x560e10 ?UpdateWavy@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x560e10
+// ?UpdateWavy@CDxWaveCube@@QAEXPAUSView@CDx7Api@@@Z
 void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
 {
     int iColumns = m_sSegments.lx + 1;
@@ -463,7 +470,8 @@ void CDxWaveCube::UpdateWavy(CDx7Api::SView* psView)
     }
 }
 
-// FUNCTION: 0x561a30 ?Draw@CDxWaveCube@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x561a30
+// ?Draw@CDxWaveCube@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxWaveCube::Draw(IDirect3DDevice7* piDevice)
 {
     CDxStageStates& rcStageStates = g_pcGfx->m_c3DSurface.m_cStageStates;

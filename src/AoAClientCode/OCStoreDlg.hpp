@@ -25,7 +25,8 @@ enum
     OC_TAB_SELL     = 5
 };
 
-// vtable 0x595b1c, sizeof 0x94
+// sizeof 0x94
+// VTABLE: AOA_2_8_0 0x595b1c
 class COCStoreDlg : public IOCNotify
 {
 public:

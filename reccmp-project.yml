@@ -1,0 +1,10 @@
+# https://github.com/isledecomp/reccmp; tools/reccmp_build.py builds and runs it
+targets:
+  AOA_2_8_0:
+    filename: AoAClient.exe
+    source-root: src
+    hash:
+      sha256: 809ecfc42c9b2cdb1b2dc54e0945160649f40c32e267d6a96ec7e207f44a9145
+    encoding: latin1
+    data-sources:
+      - build/reccmp/marks.csv

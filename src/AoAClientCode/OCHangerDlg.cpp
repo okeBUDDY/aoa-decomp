@@ -31,13 +31,15 @@
 
 #define OC_EMPTY_CONFIG     "--EMPTY--"
 
-static COCHangerDlg* s_pHangerDlg;      // 0x5e3834
+// GLOBAL: AOA_2_8_0 0x5e3834
+static COCHangerDlg* s_pHangerDlg;
 
 BOOL CALLBACK HangerDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-// FUNCTION: 0x4721e0 ??0COCHangerDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4721e0
+// ??0COCHangerDlg@@QAE@XZ
 COCHangerDlg::COCHangerDlg()
 {
     m_hWnd = NULL;
@@ -57,9 +59,11 @@ COCHangerDlg::COCHangerDlg()
     m_uRack = 1;
 }
 
-// FUNCTION: 0x472290 ??0SOCRack@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x472290
+// ??0SOCRack@@QAE@XZ
 
-// FUNCTION: 0x4722b0 ??1COCHangerDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4722b0
+// ??1COCHangerDlg@@QAE@XZ
 COCHangerDlg::~COCHangerDlg()
 {
     FreeIcon();
@@ -99,7 +103,8 @@ COCHangerDlg::~COCHangerDlg()
     m_cShips.Empty();
 }
 
-// FUNCTION: 0x4723e0 ?Create@COCHangerDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x4723e0
+// ?Create@COCHangerDlg@@QAEXPAUHINSTANCE__@@PAUHWND__@@H@Z
 void COCHangerDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
 {
     RECT sRect;
@@ -134,7 +139,8 @@ void COCHangerDlg::Create(HINSTANCE hInstance, HWND hParent, int iArg)
                sBottomRight.y - sTopLeft.y, TRUE);
 }
 
-// FUNCTION: 0x472560 ?OnInitDialog@COCHangerDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x472560
+// ?OnInitDialog@COCHangerDlg@@QAEXPAUHWND__@@@Z
 void COCHangerDlg::OnInitDialog(HWND hWnd)
 {
     TCITEM sTab;
@@ -169,7 +175,8 @@ void COCHangerDlg::OnInitDialog(HWND hWnd)
     ListView_InsertColumn(m_hShipList, 0, &sColumn);
 }
 
-// FUNCTION: 0x4726b0 ?OnInventory@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x4726b0
+// ?OnInventory@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnInventory(char* pcData, unsigned int uSize)
 {
     m_uInventory = uSize / sizeof(SOCInventoryItem);
@@ -184,7 +191,8 @@ void COCHangerDlg::OnInventory(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x4727a0 ?OnMounts@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x4727a0
+// ?OnMounts@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnMounts(char* pcData, unsigned int uSize)
 {
     m_uMounts = uSize / sizeof(SOCMount);
@@ -199,7 +207,8 @@ void COCHangerDlg::OnMounts(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x472890 ?OnConfigs@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x472890
+// ?OnConfigs@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnConfigs(char* pcData, unsigned int uSize)
 {
     m_uConfigs = uSize / sizeof(SOCConfig);
@@ -214,7 +223,8 @@ void COCHangerDlg::OnConfigs(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x472980 ?OnConfigItems@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x472980
+// ?OnConfigItems@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnConfigItems(char* pcData, unsigned int uSize)
 {
     m_uConfigItems = uSize / sizeof(SOCConfigItem);
@@ -229,7 +239,8 @@ void COCHangerDlg::OnConfigItems(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x472a70 ?OnMissileList@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x472a70
+// ?OnMissileList@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnMissileList(char* pcData, unsigned int uSize)
 {
     char acText[60];
@@ -273,7 +284,8 @@ void COCHangerDlg::OnMissileList(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x472c90 ?OnGunList@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x472c90
+// ?OnGunList@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnGunList(char* pcData, unsigned int uSize)
 {
     m_uGuns = uSize / sizeof(SOCMountItem);
@@ -288,7 +300,8 @@ void COCHangerDlg::OnGunList(char* pcData, unsigned int uSize)
     CheckReady();
 }
 
-// FUNCTION: 0x472d80 ?OnShips@COCHangerDlg@@UAEXPADI@Z
+// FUNCTION: AOA_2_8_0 0x472d80
+// ?OnShips@COCHangerDlg@@UAEXPADI@Z
 void COCHangerDlg::OnShips(char* pcData, unsigned int uSize)
 {
     int iShips = uSize / sizeof(SOCInventoryItem);
@@ -331,7 +344,8 @@ void COCHangerDlg::MakeIconDC(HDC hDC)
     SelectObject(m_hIconDC, m_hIconBitmap);
 }
 
-// FUNCTION: 0x473030 ?DrawIcon@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473030
+// ?DrawIcon@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::DrawIcon()
 {
     if (m_hIconBitmap)
@@ -356,7 +370,8 @@ void COCHangerDlg::DrawIcon()
     }
 }
 
-// FUNCTION: 0x473190 ?ShowPrice@COCHangerDlg@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x473190
+// ?ShowPrice@COCHangerDlg@@QAEXH@Z
 void COCHangerDlg::ShowPrice(int iShip)
 {
     char acPrice[20];
@@ -375,7 +390,8 @@ void COCHangerDlg::ShowPrice(int iShip)
     SetDlgItemText(m_hWnd, IDC_OC_PRICE, acPrice);
 }
 
-// FUNCTION: 0x473240 ?SaveConfig@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473240
+// ?SaveConfig@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::SaveConfig()
 {
     char acName[60];
@@ -394,7 +410,8 @@ void COCHangerDlg::SaveConfig()
     g_pcComm->m_pcOCHdlr->SaveConfig(dwPlayerId, pcShip->m_acName, acName, iPrice);
 }
 
-// FUNCTION: 0x473330 ?OnConfigSaved@COCHangerDlg@@UAEXK@Z
+// FUNCTION: AOA_2_8_0 0x473330
+// ?OnConfigSaved@COCHangerDlg@@UAEXK@Z
 void COCHangerDlg::OnConfigSaved(DWORD dwConfig)
 {
     char acGun[60];
@@ -419,7 +436,8 @@ void COCHangerDlg::OnConfigSaved(DWORD dwConfig)
     }
 }
 
-// FUNCTION: 0x473420 ?OnConfigItemAdded@COCHangerDlg@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x473420
+// ?OnConfigItemAdded@COCHangerDlg@@UAEXXZ
 void COCHangerDlg::OnConfigItemAdded()
 {
     m_iPending--;
@@ -428,7 +446,8 @@ void COCHangerDlg::OnConfigItemAdded()
         g_pcComm->m_pcOCHdlr->NotifyChanged();
 }
 
-// FUNCTION: 0x473460 ?OnConfigChosen@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473460
+// ?OnConfigChosen@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::OnConfigChosen()
 {
     int i;
@@ -480,7 +499,8 @@ void COCHangerDlg::OnConfigChosen()
     ShowPrice(0);
 }
 
-// FUNCTION: 0x473610 ?FillGunCombo@COCHangerDlg@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x473610
+// ?FillGunCombo@COCHangerDlg@@QAEXH@Z
 void COCHangerDlg::FillGunCombo(int iGun)
 {
     int iItem = 0;
@@ -502,7 +522,8 @@ void COCHangerDlg::FillGunCombo(int iGun)
     }
 }
 
-// FUNCTION: 0x4736e0 ?LoadRack@COCHangerDlg@@QAEXHK@Z
+// FUNCTION: AOA_2_8_0 0x4736e0
+// ?LoadRack@COCHangerDlg@@QAEXHK@Z
 void COCHangerDlg::LoadRack(int iRack, DWORD dwItem)
 {
     char acName[64];
@@ -521,7 +542,8 @@ void COCHangerDlg::LoadRack(int iRack, DWORD dwItem)
     }
 }
 
-// FUNCTION: 0x4737f0 ?ShowShip@COCHangerDlg@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x4737f0
+// ?ShowShip@COCHangerDlg@@QAEXH@Z
 void COCHangerDlg::ShowShip(int iShip)
 {
     LVITEM sItem;
@@ -608,7 +630,8 @@ void COCHangerDlg::ShowShip(int iShip)
     ShowPrice(iShip);
 }
 
-// FUNCTION: 0x473a60 ?Show@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473a60
+// ?Show@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::Show()
 {
     if (m_hWnd)
@@ -623,7 +646,8 @@ void COCHangerDlg::Show()
     }
 }
 
-// FUNCTION: 0x473b30 ?Hide@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473b30
+// ?Hide@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::Hide()
 {
     if (m_hWnd)
@@ -634,7 +658,8 @@ void COCHangerDlg::Hide()
     }
 }
 
-// FUNCTION: 0x473bd0 ?HangerDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x473bd0
+// ?HangerDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK HangerDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -700,7 +725,8 @@ BOOL CALLBACK HangerDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-// FUNCTION: 0x473e20 ?ShowRack@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473e20
+// ?ShowRack@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::ShowRack()
 {
     char acText[20];
@@ -718,7 +744,8 @@ void COCHangerDlg::ShowRack()
         SendMessage(hList, LB_ADDSTRING, 0, (LPARAM)m_acRacks[m_uRack - 1].m_cMissiles[i].Str());
 }
 
-// FUNCTION: 0x473f50 ?AddMissile@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x473f50
+// ?AddMissile@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::AddMissile()
 {
     LVITEM sItem;
@@ -755,7 +782,8 @@ void COCHangerDlg::AddMissile()
     ShowRack();
 }
 
-// FUNCTION: 0x474120 ?RemoveMissile@COCHangerDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x474120
+// ?RemoveMissile@COCHangerDlg@@QAEXXZ
 void COCHangerDlg::RemoveMissile()
 {
     char acName[60];
@@ -781,7 +809,8 @@ void COCHangerDlg::RemoveMissile()
     ShowRack();
 }
 
-// FUNCTION: 0x474350 ?OnInitRacks@COCHangerDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x474350
+// ?OnInitRacks@COCHangerDlg@@QAEXPAUHWND__@@@Z
 void COCHangerDlg::OnInitRacks(HWND hWnd)
 {
     LVCOLUMN sColumn;
@@ -802,7 +831,8 @@ void COCHangerDlg::OnInitRacks(HWND hWnd)
     SetDlgItemText(m_hRacksWnd, IDC_OC_RACK, acRack);
 }
 
-// FUNCTION: 0x474410 ?HangerRacksDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x474410
+// ?HangerRacksDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -858,7 +888,8 @@ BOOL CALLBACK HangerRacksDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     return FALSE;
 }
 
-// FUNCTION: 0x4746a0 ?HangerGunsDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x4746a0
+// ?HangerGunsDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wNotify = HIWORD(wParam);
@@ -885,4 +916,5 @@ BOOL CALLBACK HangerGunsDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x4cbe40 ??1SOCRack@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cbe40
+// ??1SOCRack@@QAE@XZ

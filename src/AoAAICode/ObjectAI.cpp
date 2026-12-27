@@ -13,13 +13,15 @@
 extern CTimer* g_pcTime;                // 0x5e350c
 extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
-// FUNCTION: 0x4e5260 ?Reset@SAIParams@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e5260
+// ?Reset@SAIParams@@QAEXXZ
 void SAIParams::Reset()
 {
     Clear();
 }
 
-// FUNCTION: 0x4e52c0 ??0CObjectAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e52c0
+// ??0CObjectAI@@QAE@XZ
 CObjectAI::CObjectAI()
 {
     m_bUnk288 = false;
@@ -69,8 +71,10 @@ CObjectAI::CObjectAI()
     m_dwTeam = 0;
 }
 
-// FUNCTION: 0x4e5500 ??_GCObjectAI@@UAEPAXI@Z
-// FUNCTION: 0x4e5520 ??1CObjectAI@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e5500
+// ??_GCObjectAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e5520
+// ??1CObjectAI@@UAE@XZ
 CObjectAI::~CObjectAI()
 {
     if (m_pcScript)
@@ -91,7 +95,8 @@ CObjectAI::~CObjectAI()
     }
 }
 
-// FUNCTION: 0x4e5600 ?DoTick@CObjectAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e5600
+// ?DoTick@CObjectAI@@UAEXXZ
 void CObjectAI::DoTick()
 {
     if (!m_pcShip)
@@ -147,7 +152,8 @@ void CObjectAI::DoTick()
     }
 }
 
-// FUNCTION: 0x4e57b0 ?InitInterceptAI@CObjectAI@@QAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e57b0
+// ?InitInterceptAI@CObjectAI@@QAEXPAVCGameShip@@@Z
 void CObjectAI::InitInterceptAI(CGameShip* pcTarget)
 {
     if (!m_pcPilot)
@@ -155,7 +161,8 @@ void CObjectAI::InitInterceptAI(CGameShip* pcTarget)
     m_pcPilot->SetTarget(pcTarget);
 }
 
-// FUNCTION: 0x4e5830 ?InitInterceptAI@CObjectAI@@QAEXMKMPBUSAIWaypoint@@@Z
+// FUNCTION: AOA_2_8_0 0x4e5830
+// ?InitInterceptAI@CObjectAI@@QAEXMKMPBUSAIWaypoint@@@Z
 void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298, const SAIWaypoint* psWaypoint)
 {
     if (!m_pcPilot)
@@ -170,7 +177,8 @@ void CObjectAI::InitInterceptAI(float fSpeed, DWORD dwDelay, float fUnk298, cons
         m_sIntercept.m_fZ, m_sIntercept.m_cName.Str());
 }
 
-// FUNCTION: 0x4e5950 ?Start@CObjectAI@@QAEPAVCTargetingAI@@XZ
+// FUNCTION: AOA_2_8_0 0x4e5950
+// ?Start@CObjectAI@@QAEPAVCTargetingAI@@XZ
 CTargetingAI* CObjectAI::Start()
 {
     if (m_pcTargeting)
@@ -182,14 +190,16 @@ CTargetingAI* CObjectAI::Start()
     return m_pcTargeting;
 }
 
-// FUNCTION: 0x4e59e0 ?SetObject@CObjectAI@@UAEXPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e59e0
+// ?SetObject@CObjectAI@@UAEXPAVCGameShip@@@Z
 void CObjectAI::SetObject(CGameShip* pcShip)
 {
     m_pcShip = pcShip;
     UpdateTeam();
 }
 
-// FUNCTION: 0x4e59f0 ?UpdateTeam@CObjectAI@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4e59f0
+// ?UpdateTeam@CObjectAI@@UAE_NXZ
 bool CObjectAI::UpdateTeam()
 {
     if (!m_pcShip || !m_pcShip->m_pTeam)
@@ -206,7 +216,8 @@ bool CObjectAI::UpdateTeam()
     return true;
 }
 
-// FUNCTION: 0x4e5a40 ?SetGuess@CObjectAI@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4e5a40
+// ?SetGuess@CObjectAI@@QAEXMMM@Z
 void CObjectAI::SetGuess(float fX, float fY, float fZ)
 {
     m_vGuess.x = fX;
@@ -214,13 +225,15 @@ void CObjectAI::SetGuess(float fX, float fY, float fZ)
     m_vGuess.z = fZ;
 }
 
-// FUNCTION: 0x4e5a70 ?SetName@CObjectAI@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4e5a70
+// ?SetName@CObjectAI@@QAEXPBD@Z
 void CObjectAI::SetName(const char* pcName)
 {
     strcpy(m_szName, pcName);
 }
 
-// FUNCTION: 0x4e5aa0 ?GetThreat@CObjectAI@@QAEHPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e5aa0
+// ?GetThreat@CObjectAI@@QAEHPAVCGameShip@@@Z
 int CObjectAI::GetThreat(CGameShip* pcShip)
 {
     if (!pcShip)
@@ -240,7 +253,8 @@ int CObjectAI::GetThreat(CGameShip* pcShip)
     return iThreat;
 }
 
-// FUNCTION: 0x4e5b60 ?TurnTo@CObjectAI@@QAEXPBUSAimPoint@@MM@Z
+// FUNCTION: AOA_2_8_0 0x4e5b60
+// ?TurnTo@CObjectAI@@QAEXPBUSAimPoint@@MM@Z
 void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
 {
     if (!psPoint)
@@ -300,7 +314,8 @@ void CObjectAI::TurnTo(const SAimPoint* psPoint, float fRate, float fSpeed)
         rsState.m_fTurnY = -(rsState.m_usTurnRateY * fTurnY);
 }
 
-// FUNCTION: 0x4e5e40 ?AquireHostileTarget@CObjectAI@@QAEPAVCGameShip@@XZ
+// FUNCTION: AOA_2_8_0 0x4e5e40
+// ?AquireHostileTarget@CObjectAI@@QAEPAVCGameShip@@XZ
 CGameShip* CObjectAI::AquireHostileTarget()
 {
     float fDist;
@@ -365,7 +380,8 @@ CGameShip* CObjectAI::AquireHostileTarget()
     return m_pcTarget;
 }
 
-// FUNCTION: 0x4e6060 ?ProcessEvent@CObjectAI@@UAE_NPAUSAlliesTick@@@Z
+// FUNCTION: AOA_2_8_0 0x4e6060
+// ?ProcessEvent@CObjectAI@@UAE_NPAUSAlliesTick@@@Z
 bool CObjectAI::ProcessEvent(SAlliesTick* psEvent)
 {
     if (m_pcScript)
@@ -373,7 +389,8 @@ bool CObjectAI::ProcessEvent(SAlliesTick* psEvent)
     return true;
 }
 
-// FUNCTION: 0x4e6080 ?TickWaypoint@CObjectAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6080
+// ?TickWaypoint@CObjectAI@@UAEXXZ
 void CObjectAI::TickWaypoint()
 {
     float fX = m_pcShip->m_sState.m_vPos.x;
@@ -398,7 +415,8 @@ void CObjectAI::TickWaypoint()
     m_pcShip->m_sState.m_dwControls |= 1;
 }
 
-// FUNCTION: 0x4e61a0 ?TickIntercept@CObjectAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e61a0
+// ?TickIntercept@CObjectAI@@UAEXXZ
 void CObjectAI::TickIntercept()
 {
     if (m_pcPilot && m_pcShip)
@@ -416,7 +434,8 @@ void CObjectAI::TickIntercept()
     m_sParams.m_cInitialMode = MODE_IDLE;
 }
 
-// FUNCTION: 0x4e6220 ?TickWait@CObjectAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e6220
+// ?TickWait@CObjectAI@@UAEXXZ
 void CObjectAI::TickWait()
 {
     DWORD dwNow = g_pcTime->m_dwNow;
@@ -431,7 +450,8 @@ void CObjectAI::TickWait()
     DeletePilot();
 }
 
-// FUNCTION: 0x4e6280 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGameShip@@@Z
+// FUNCTION: AOA_2_8_0 0x4e6280
+// ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGameShip@@@Z
 float CObjectAI::GetPredictorAngleCos(CGameShip* pcShip)
 {
     if (!m_pcShip)
@@ -449,7 +469,8 @@ static inline float DotCopy(D3DVECTOR vA, const D3DVECTOR& rvB)
     return (float)(vA.y * rvB.y) + vA.x * rvB.x + vA.z * rvB.z;
 }
 
-// FUNCTION: 0x4e62d0 ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGfxItemBase@@0@Z
+// FUNCTION: AOA_2_8_0 0x4e62d0
+// ?GetPredictorAngleCos@CObjectAI@@QAEMPAVCGfxItemBase@@0@Z
 float CObjectAI::GetPredictorAngleCos(CGfxItemBase* pcSelf, CGfxItemBase* pcTgt)
 {
     if (!m_pcPredictor)

@@ -4,26 +4,30 @@
 #include <string.h>
 #include "StrParser.hpp"
 
-// FUNCTION: 0x569b00 ??0CStrParser@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x569b00
+// ??0CStrParser@@QAE@XZ
 CStrParser::CStrParser() : m_cUnk34(true)
 {
     Init();
 }
 
-// FUNCTION: 0x569bc0 ??0CStrParser@@QAE@PBD@Z
+// FUNCTION: AOA_2_8_0 0x569bc0
+// ??0CStrParser@@QAE@PBD@Z
 CStrParser::CStrParser(const char* pcText) : m_cUnk34(true)
 {
     Init();
     PutText(pcText);
 }
 
-// FUNCTION: 0x569cd0 ?SetText@CStrParser@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x569cd0
+// ?SetText@CStrParser@@QAEXPBD@Z
 void CStrParser::SetText(const char* pcText)
 {
     PutText(pcText);
 }
 
-// FUNCTION: 0x569d40 ?Parse@CStrParser@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x569d40
+// ?Parse@CStrParser@@QAEXXZ
 void CStrParser::Parse()
 {
     if (!m_bChanged)
@@ -92,14 +96,16 @@ void CStrParser::Parse()
     }
 }
 
-// FUNCTION: 0x569ee0 ?SetSeparators@CStrParser@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x569ee0
+// ?SetSeparators@CStrParser@@QAEXPBD@Z
 void CStrParser::SetSeparators(const char* pcChars)
 {
     m_cSeparators.Set(pcChars);
     m_bChanged = true;
 }
 
-// FUNCTION: 0x569f00 ?GetWord@CStrParser@@QAEAAVCStr@@AAV2@I@Z
+// FUNCTION: AOA_2_8_0 0x569f00
+// ?GetWord@CStrParser@@QAEAAVCStr@@AAV2@I@Z
 CStr& CStrParser::GetWord(CStr& rcWord, unsigned int uWord)
 {
     Parse();
@@ -116,7 +122,8 @@ CStr& CStrParser::GetWord(CStr& rcWord, unsigned int uWord)
     return rcWord;
 }
 
-// FUNCTION: 0x569fe0 ?GetWordStart@CStrParser@@QAEPBDI@Z
+// FUNCTION: AOA_2_8_0 0x569fe0
+// ?GetWordStart@CStrParser@@QAEPBDI@Z
 const char* CStrParser::GetWordStart(unsigned int uWord)
 {
     if (uWord >= m_cWords.GetCount())
@@ -124,7 +131,8 @@ const char* CStrParser::GetWordStart(unsigned int uWord)
     return m_cWords[uWord].m_pcStart;
 }
 
-// FUNCTION: 0x56a000 ?CompareWord@CStrParser@@QAE_NIHPBD@Z
+// FUNCTION: AOA_2_8_0 0x56a000
+// ?CompareWord@CStrParser@@QAE_NIHPBD@Z
 bool CStrParser::CompareWord(unsigned int uWord, int iFrom, const char* pcStr)
 {
     if (uWord >= m_cWords.GetCount())
@@ -137,7 +145,8 @@ bool CStrParser::CompareWord(unsigned int uWord, int iFrom, const char* pcStr)
     return cWord.Compare(pcStr, false);
 }
 
-// FUNCTION: 0x56a100 ?GetWordPos@CStrParser@@QAEHI@Z
+// FUNCTION: AOA_2_8_0 0x56a100
+// ?GetWordPos@CStrParser@@QAEHI@Z
 int CStrParser::GetWordPos(unsigned int uWord)
 {
     Parse();
@@ -146,4 +155,5 @@ int CStrParser::GetWordPos(unsigned int uWord)
     return m_cWords[uWord].m_pcStart - m_cText.Str();
 }
 
-// FUNCTION: 0x56a140 ?Add@?$CVarArray@USWord@CStrParser@@@@QAEIIPBUSWord@CStrParser@@@Z
+// TEMPLATE: AOA_2_8_0 0x56a140
+// ?Add@?$CVarArray@USWord@CStrParser@@@@QAEIIPBUSWord@CStrParser@@@Z

@@ -39,12 +39,12 @@ def b64(text):
 
 def find_function(lines, addr):
     """(header_start, body_open, body_end) line indices of the definition after the annotation"""
-    ann = re.compile(r'//\s*FUNCTION:\s*0x0*%x\b' % addr, re.I)
+    ann = re.compile(r'//\s*(?:FUNCTION|TEMPLATE|STUB):\s*AOA_2_8_0\s+0x0*%x\b' % addr, re.I)
     for i, l in enumerate(lines):
         if ann.search(l):
             break
     else:
-        raise SystemExit('no // FUNCTION: 0x%x annotation in file' % addr)
+        raise SystemExit('no mark for 0x%x in file' % addr)
     j = i
     while lines[j].strip().startswith('//') or not lines[j].strip():
         j += 1

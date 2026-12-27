@@ -10,6 +10,7 @@ class CAoAGame;
 class CGameShip;
 
 // A view on the game: the slots IGenView names, with nothing to do by default.
+// VTABLE: AOA_2_8_0 0x5954d4
 class CGameView : public CLinkedView<CAoAGame>
 {
 public:

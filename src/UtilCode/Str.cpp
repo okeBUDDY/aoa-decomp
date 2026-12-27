@@ -10,9 +10,10 @@
 
 #define STR_MAGIC 0x05765768
 
-static char s_acFormatBuf[4096];   // 0x607d34
+// GLOBAL: AOA_2_8_0 0x607d34
+static char s_acFormatBuf[4096];
 
-// FUNCTION: 0x5688a0
+// FUNCTION: AOA_2_8_0 0x5688a0
 void CStr::Set(const char* pcStr)
 {
     if (pcStr == NULL)
@@ -38,7 +39,8 @@ void CStr::Set(const char* pcStr)
     m_uLength = uLen;
 }
 
-// FUNCTION: 0x568930 ?Compare@CStr@@QAE_NPBD_N@Z
+// FUNCTION: AOA_2_8_0 0x568930
+// ?Compare@CStr@@QAE_NPBD_N@Z
 bool CStr::Compare(const char* pcStr, bool bCaseSensitive)
 {
     if (IsEmpty())
@@ -60,7 +62,8 @@ bool CStr::Compare(const char* pcStr, bool bCaseSensitive)
     return false;
 }
 
-// FUNCTION: 0x5689c0 ?CompareWild@CStr@@QAE_NPBD_N@Z
+// FUNCTION: AOA_2_8_0 0x5689c0
+// ?CompareWild@CStr@@QAE_NPBD_N@Z
 bool CStr::CompareWild(const char* pcStr, bool bCaseSensitive)
 {
     if (IsEmpty())
@@ -113,7 +116,7 @@ bool CStr::CompareWild(const char* pcStr, bool bCaseSensitive)
     return bMatch;
 }
 
-// FUNCTION: 0x568ae0
+// FUNCTION: AOA_2_8_0 0x568ae0
 int CStr::Find(const char* pcStr)
 {
     if (m_pcStr != NULL && pcStr != NULL)
@@ -125,7 +128,7 @@ int CStr::Find(const char* pcStr)
     return -1;
 }
 
-// FUNCTION: 0x568b10
+// FUNCTION: AOA_2_8_0 0x568b10
 const char* CStr::Format(const char* pcFormat, ...)
 {
     va_list args;
@@ -135,7 +138,8 @@ const char* CStr::Format(const char* pcFormat, ...)
     return m_pcStr;
 }
 
-// FUNCTION: 0x568b40 ?AppendFormat@CStr@@QAAPBDPBDZZ
+// FUNCTION: AOA_2_8_0 0x568b40
+// ?AppendFormat@CStr@@QAAPBDPBDZZ
 const char* CStr::AppendFormat(const char* pcFormat, ...)
 {
     va_list args;
@@ -169,7 +173,7 @@ const char* CStr::AppendFormat(const char* pcFormat, ...)
     return m_pcStr;
 }
 
-// FUNCTION: 0x568ca0
+// FUNCTION: AOA_2_8_0 0x568ca0
 bool SplitPath(const CStr& rcPath, CStr* pcDir, CStr* pcFile)
 {
     if (rcPath.m_pcStr == NULL)
@@ -201,7 +205,7 @@ bool SplitPath(const CStr& rcPath, CStr* pcDir, CStr* pcFile)
     return true;
 }
 
-// FUNCTION: 0x568e00
+// FUNCTION: AOA_2_8_0 0x568e00
 void CStr::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)STR_MAGIC);
@@ -212,7 +216,7 @@ void CStr::Write(CDataStream& rcStream)
         rcStream.WriteData("", 1);
 }
 
-// FUNCTION: 0x568e70
+// FUNCTION: AOA_2_8_0 0x568e70
 void CStr::Read(CDataStream& rcStream)
 {
     m_uLength = 0;
@@ -230,14 +234,14 @@ void CStr::Read(CDataStream& rcStream)
     rcStream.ReadData(m_pcStr, m_uLength + 1);
 }
 
-// FUNCTION: 0x568ee0
+// FUNCTION: AOA_2_8_0 0x568ee0
 void CStr::Truncate(int iPos)
 {
     m_pcStr[iPos] = '\0';
     UpdateLength();
 }
 
-// FUNCTION: 0x568f10
+// FUNCTION: AOA_2_8_0 0x568f10
 bool CStr::StripFromLast(char c)
 {
     if (m_uLength != 0)

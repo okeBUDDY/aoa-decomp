@@ -172,6 +172,8 @@ public:
 enum { DXTEXT_CENTER = 2 };             // CDxWinText::SetAlign
 
 // A window that shows one text.
+// VTABLE: AOA_2_8_0 0x59f5a8 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f5ec CGfxWin
 class CDxWinText : public CGfxWin, public IWinNotify            // 0x144 bytes
 {
 public:
@@ -241,6 +243,8 @@ struct SDxBtnState                                  // 0x1c bytes
 
 enum { DXBTN_HOVER, DXBTN_DOWN, DXBTN_UP, DXBTN_STATES };
 
+// VTABLE: AOA_2_8_0 0x59f768 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f7ac CWinBtn
 class CDxWinBtn : public CWinBtn, public IWinNotify             // 0x2ec bytes
 {
 public:
@@ -270,6 +274,10 @@ public:
     CDxWinText   m_cText;               // +0x1a8
 };
 
+// VTABLE: AOA_2_8_0 0x59f7d8
+// VTABLE: AOA_2_8_0 0x59f7e0 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f824 ISliderNotify
+// VTABLE: AOA_2_8_0 0x59f828 CGfxWin
 class CDxWinTable : public CWinTable, public ITableDrawNotify   // 0x290 bytes
 {
 public:
@@ -308,6 +316,8 @@ public:
     unsigned long       m_dwTexture;    // +0x28c
 };
 
+// VTABLE: AOA_2_8_0 0x59f210 IWinNotify
+// VTABLE: AOA_2_8_0 0x59f254 CWinTextBox
 class CDxEditBox : public CWinTextBox, public IWinNotify        // 0x22c bytes
 {
 public:
@@ -338,6 +348,11 @@ public:
     unsigned long m_dwTexture;          // +0x228
 };
 
+// VTABLE: AOA_2_8_0 0x59f170
+// VTABLE: AOA_2_8_0 0x59f174 IWinTextNotify
+// VTABLE: AOA_2_8_0 0x59f17c IWinNotify
+// VTABLE: AOA_2_8_0 0x59f1c0 ITableNotify
+// VTABLE: AOA_2_8_0 0x59f1d4 CGfxWin
 class CDxDropList : public CWinDropList, public IWinDropNotify  // 0x6ec bytes
 {
 public:

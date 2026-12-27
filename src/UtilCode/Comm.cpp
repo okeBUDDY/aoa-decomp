@@ -8,7 +8,7 @@
 #include "SockAddr.hpp"
 #include "LogFile.hpp"
 
-// FUNCTION: 0x56bb70
+// FUNCTION: AOA_2_8_0 0x56bb70
 CSockAddr::CSockAddr()
 {
     m_iAddrLen = sizeof(sockaddr_in);
@@ -24,7 +24,7 @@ CSockAddr::CSockAddr()
     m_bNoSend = false;
 }
 
-// FUNCTION: 0x56bbf0
+// FUNCTION: AOA_2_8_0 0x56bbf0
 void CSockAddr::NewSample(DWORD dwTime)
 {
     for (int i = SOCKADDR_SAMPLES - 1; i > 0; i--)
@@ -42,21 +42,21 @@ void CSockAddr::NewSample(DWORD dwTime)
     m_auRecvBytes[0] = 0;
 }
 
-// FUNCTION: 0x56bc50
+// FUNCTION: AOA_2_8_0 0x56bc50
 void CSockAddr::AddRecv(unsigned int uBytes)
 {
     m_auRecvCount[0]++;
     m_auRecvBytes[0] += uBytes;
 }
 
-// FUNCTION: 0x56bc80
+// FUNCTION: AOA_2_8_0 0x56bc80
 void CSockAddr::AddSent(unsigned int uBytes)
 {
     m_auSentCount[0]++;
     m_auSentBytes[0] += uBytes;
 }
 
-// FUNCTION: 0x56bcb0
+// FUNCTION: AOA_2_8_0 0x56bcb0
 void CSockAddr::Set(unsigned long ulAddr, unsigned short usPort)
 {
     m_cAddr.sin_addr.s_addr = ulAddr;
@@ -64,7 +64,7 @@ void CSockAddr::Set(unsigned long ulAddr, unsigned short usPort)
         m_cAddr.sin_port = htons(usPort);
 }
 
-// FUNCTION: 0x56bce0
+// FUNCTION: AOA_2_8_0 0x56bce0
 CComm::CComm()
 {
     WSADATA cWsaData;
@@ -99,7 +99,7 @@ CComm::CComm()
     m_bStarted = true;
 }
 
-// FUNCTION: 0x56beb0
+// FUNCTION: AOA_2_8_0 0x56beb0
 CComm::~CComm()
 {
     WSACleanup();
@@ -111,7 +111,7 @@ CComm::~CComm()
         delete m_pCipher;
 }
 
-// FUNCTION: 0x56bf00
+// FUNCTION: AOA_2_8_0 0x56bf00
 void CComm::DumpPacket(CSockAddr* pcPacket)
 {
     char szLine[100] = {0, 0};
@@ -140,7 +140,7 @@ void CComm::DumpPacket(CSockAddr* pcPacket)
         g_cLog.Printf(szLine);
 }
 
-// FUNCTION: 0x56c030
+// FUNCTION: AOA_2_8_0 0x56c030
 void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody)
 {
     if (!m_bStarted || pcPacket == NULL || pcPacket->m_bNoSend)
@@ -177,7 +177,7 @@ void CComm::SendPacket(SOCKET s, CSockAddr* pcPacket, bool bKeepBody)
     }
 }
 
-// FUNCTION: 0x56c170
+// FUNCTION: AOA_2_8_0 0x56c170
 bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket)
 {
     if (!m_bStarted)
@@ -198,7 +198,7 @@ bool CComm::RecvPacket(SOCKET s, CSockAddr* pcPacket)
     return true;
 }
 
-// FUNCTION: 0x56c220
+// FUNCTION: AOA_2_8_0 0x56c220
 void CComm::CloseSocket(SOCKET s)
 {
     if (m_bStarted)
@@ -235,7 +235,7 @@ bool CComm::HasData(SOCKET s)
     return select(0, &cRead, NULL, NULL, &cNoWait) > 0;
 }
 
-// FUNCTION: 0x56c240
+// FUNCTION: AOA_2_8_0 0x56c240
 SOCKET CComm::OpenUdpSocket(unsigned short usPort, bool bBlocking)
 {
     if (!m_bStarted)
@@ -258,10 +258,11 @@ SOCKET CComm::OpenUdpSocket(unsigned short usPort, bool bBlocking)
     return s;
 }
 
-// FUNCTION: 0x56c2e0
+// FUNCTION: AOA_2_8_0 0x56c2e0
 bool CComm::Unknown0(int iArg)
 {
     return false;
 }
 
-// FUNCTION: 0x56be50 ??_GCComm@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x56be50
+// ??_GCComm@@UAEPAXI@Z

@@ -3,9 +3,11 @@
 #include <string.h>
 #include "KeyInfo.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5d6bd0
 int CKeyInfo::s_iNextId = 1;
 
-// FUNCTION: 0x4b9200
+// FUNCTION: AOA_2_8_0 0x4b9200
+// ??0CKeyInfo@@QAE@F@Z
 CKeyInfo::CKeyInfo(short sDevice)
 {
     memset(&m_sData, 0, sizeof(m_sData));
@@ -19,7 +21,8 @@ CKeyInfo::CKeyInfo(short sDevice)
     m_cHats.SetBytes();
 }
 
-// FUNCTION: 0x4b92c0
+// FUNCTION: AOA_2_8_0 0x4b92c0
+// ?IsHatMapped@CKeyInfo@@QAEIJ@Z
 unsigned int CKeyInfo::IsHatMapped(long lIndex)
 {
     if (lIndex >= (long)m_cHats.m_uCount)
@@ -40,7 +43,8 @@ unsigned int CKeyInfo::IsHatMapped(long lIndex)
     return 0;
 }
 
-// FUNCTION: 0x4b9330
+// FUNCTION: AOA_2_8_0 0x4b9330
+// ?Compare@CKeyInfo@@QAE_NABV1@E@Z
 bool CKeyInfo::Compare(const CKeyInfo& rcOther, unsigned char byFlags)
 {
     if ((byFlags & 1) && m_sData.cKey != rcOther.m_sData.cKey)
@@ -75,7 +79,8 @@ bool CKeyInfo::Compare(const CKeyInfo& rcOther, unsigned char byFlags)
     return true;
 }
 
-// FUNCTION: 0x4b9400
+// FUNCTION: AOA_2_8_0 0x4b9400
+// ?Matches@CKeyInfo@@QAE_NDEF@Z
 bool CKeyInfo::Matches(char cKey, unsigned char byMods, short sDevice)
 {
     if (m_sData.cKey == cKey && ModsMatch(byMods, m_sData.byMods) && m_sData.sDevice == sDevice)
@@ -83,25 +88,29 @@ bool CKeyInfo::Matches(char cKey, unsigned char byMods, short sDevice)
     return false;
 }
 
-// FUNCTION: 0x4b9450
+// FUNCTION: AOA_2_8_0 0x4b9450
+// ?IsId@CKeyInfo@@QAE_NH@Z
 bool CKeyInfo::IsId(int iId)
 {
     return iId == m_iId;
 }
 
-// FUNCTION: 0x4b9470
+// FUNCTION: AOA_2_8_0 0x4b9470
+// ?SetHat@CKeyInfo@@QAEXHE@Z
 void CKeyInfo::SetHat(int i, unsigned char byDirs)
 {
     m_cHats.m_pacList[i] = byDirs;
 }
 
-// FUNCTION: 0x4b9490
+// FUNCTION: AOA_2_8_0 0x4b9490
+// ?GetHat@CKeyInfo@@QAEHH@Z
 int CKeyInfo::GetHat(int i)
 {
     return m_cHats.m_pacList[i];
 }
 
-// FUNCTION: 0x4b94b0
+// FUNCTION: AOA_2_8_0 0x4b94b0
+// ?Press@CKeyInfo@@QAEXI@Z
 void CKeyInfo::Press(unsigned int iTime)
 {
     if (m_uDownTime <= 0)
@@ -112,7 +121,8 @@ void CKeyInfo::Press(unsigned int iTime)
     m_sData.iHeldTime = iTime - m_uDownTime;
 }
 
-// FUNCTION: 0x4b94d0
+// FUNCTION: AOA_2_8_0 0x4b94d0
+// ?Release@CKeyInfo@@QAEXI@Z
 void CKeyInfo::Release(unsigned int iTime)
 {
     if (m_sData.byFlags & 1)
@@ -125,7 +135,8 @@ void CKeyInfo::Release(unsigned int iTime)
     m_uDownTime = 0;
 }
 
-// FUNCTION: 0x4b9500
+// FUNCTION: AOA_2_8_0 0x4b9500
+// ?SetDescription@CKeyInfo@@QAEXABVCStr@@@Z
 void CKeyInfo::SetDescription(const CStr& rcText)
 {
 #line 213
@@ -139,7 +150,8 @@ void CKeyInfo::SetDescription(const CStr& rcText)
     }
 }
 
-// FUNCTION: 0x4b9570
+// FUNCTION: AOA_2_8_0 0x4b9570
+// ?Write@CKeyInfo@@QAEXAAVCDataStream@@@Z
 void CKeyInfo::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)(KEYINFO_MAGIC | KEYINFO_VERSION));
@@ -149,7 +161,8 @@ void CKeyInfo::Write(CDataStream& rcStream)
     rcStream.WriteData(m_cHats.m_pacList, m_cHats.m_uCount);
 }
 
-// FUNCTION: 0x4b97e0
+// FUNCTION: AOA_2_8_0 0x4b97e0
+// ?Read@CKeyInfo@@QAEXAAVCDataStream@@@Z
 void CKeyInfo::Read(CDataStream& rcStream)
 {
     uint32 uHeader;
@@ -173,7 +186,8 @@ void CKeyInfo::Read(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x4b9ac0
+// FUNCTION: AOA_2_8_0 0x4b9ac0
+// ?CopyBinding@CKeyInfo@@QAEXABV1@@Z
 void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
 {
     if (&rcOther != this)
@@ -186,5 +200,7 @@ void CKeyInfo::CopyBinding(const CKeyInfo& rcOther)
 }
 
 // Template instantiations (Remove's copy in the exe comes from another obj via ICF/COMDAT):
-// FUNCTION: 0x4852d0 ?Remove@?$CVarArray@E@@QAEXJJ@Z
-// FUNCTION: 0x4b9c10 ?Add@?$CVarArray@E@@QAEIIPBE@Z
+// TEMPLATE: AOA_2_8_0 0x4852d0
+// ?Remove@?$CVarArray@E@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4b9c10
+// ?Add@?$CVarArray@E@@QAEIIPBE@Z

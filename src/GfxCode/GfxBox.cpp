@@ -8,7 +8,8 @@
 #include "Dx7Api.hpp"
 #include "GfxBox.hpp"
 
-// FUNCTION: 0x4f7350 ?Reset@CGfxBox@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f7350
+// ?Reset@CGfxBox@@QAEXXZ
 void CGfxBox::Reset()
 {
     m_vMin.x = 0;
@@ -24,7 +25,8 @@ void CGfxBox::Reset()
     m_vCenter.z = 0;
 }
 
-// FUNCTION: 0x4f7380 ?Set@CGfxBox@@QAEXPBU_D3DVECTOR@@0@Z
+// FUNCTION: AOA_2_8_0 0x4f7380
+// ?Set@CGfxBox@@QAEXPBU_D3DVECTOR@@0@Z
 void CGfxBox::Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax)
 {
     *(D3DVECTOR*)&m_vMin = *pvMin;
@@ -32,7 +34,8 @@ void CGfxBox::Set(const D3DVECTOR* pvMin, const D3DVECTOR* pvMax)
     Normalize();
 }
 
-// FUNCTION: 0x4f73c0 ?Normalize@CGfxBox@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4f73c0
+// ?Normalize@CGfxBox@@QAEXXZ
 void CGfxBox::Normalize()
 {
     float fTemp;
@@ -59,7 +62,8 @@ void CGfxBox::Normalize()
     UpdateCenter();
 }
 
-// FUNCTION: 0x4f74c0 ?GetCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4f74c0
+// ?GetCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCorners(CVarArray<CVector>& rcPoints)
 {
     if (rcPoints.m_uCount < 8)
@@ -74,7 +78,8 @@ void CGfxBox::GetCorners(CVarArray<CVector>& rcPoints)
     rcPoints[7].Set(m_vMin.x, m_vMin.y, m_vMax.z);
 }
 
-// FUNCTION: 0x4f75a0 ?GetCrossCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
+// FUNCTION: AOA_2_8_0 0x4f75a0
+// ?GetCrossCorners@CGfxBox@@QAEXAAV?$CVarArray@VCVector@@@@@Z
 void CGfxBox::GetCrossCorners(CVarArray<CVector>& rcPoints)
 {
     if (rcPoints.m_uCount < 8)
@@ -89,7 +94,8 @@ void CGfxBox::GetCrossCorners(CVarArray<CVector>& rcPoints)
     rcPoints[7].Set(m_vMin.x, m_vMin.y, m_vCenter.z);
 }
 
-// FUNCTION: 0x4f7680 ?AddX@CGfxBox@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4f7680
+// ?AddX@CGfxBox@@QAEXM@Z
 void CGfxBox::AddX(float fX)
 {
     bool bChanged = false;
@@ -108,7 +114,8 @@ void CGfxBox::AddX(float fX)
         UpdateCenter();
 }
 
-// FUNCTION: 0x4f7770 ?AddY@CGfxBox@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4f7770
+// ?AddY@CGfxBox@@QAEXM@Z
 void CGfxBox::AddY(float fY)
 {
     bool bChanged = false;
@@ -127,7 +134,8 @@ void CGfxBox::AddY(float fY)
         UpdateCenter();
 }
 
-// FUNCTION: 0x4f7860 ?AddZ@CGfxBox@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4f7860
+// ?AddZ@CGfxBox@@QAEXM@Z
 void CGfxBox::AddZ(float fZ)
 {
     bool bChanged = false;
@@ -146,7 +154,8 @@ void CGfxBox::AddZ(float fZ)
         UpdateCenter();
 }
 
-// FUNCTION: 0x4f7950 ?AddPoint@CGfxBox@@QAEXPBU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x4f7950
+// ?AddPoint@CGfxBox@@QAEXPBU_D3DVECTOR@@@Z
 void CGfxBox::AddPoint(const D3DVECTOR* pvPoint)
 {
     AddX(pvPoint->x);
@@ -154,7 +163,8 @@ void CGfxBox::AddPoint(const D3DVECTOR* pvPoint)
     AddZ(pvPoint->z);
 }
 
-// FUNCTION: 0x4f7b70 ?Inflate@CGfxBox@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4f7b70
+// ?Inflate@CGfxBox@@QAEXMMM@Z
 void CGfxBox::Inflate(float fX, float fY, float fZ)
 {
     m_vMin.x -= fX;
@@ -169,7 +179,8 @@ void CGfxBox::Inflate(float fX, float fY, float fZ)
     UpdateCenter();
 }
 
-// FUNCTION: 0x4f7c60 ?Scale@CGfxBox@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4f7c60
+// ?Scale@CGfxBox@@QAEXMMM@Z
 void CGfxBox::Scale(float fX, float fY, float fZ)
 {
     m_vMin.x *= fX;
@@ -184,7 +195,8 @@ void CGfxBox::Scale(float fX, float fY, float fZ)
     UpdateCenter();
 }
 
-// FUNCTION: 0x4f7d50 ?Contains@CGfxBox@@QAE_NMMM@Z
+// FUNCTION: AOA_2_8_0 0x4f7d50
+// ?Contains@CGfxBox@@QAE_NMMM@Z
 bool CGfxBox::Contains(float fX, float fY, float fZ)
 {
     if (fX >= m_vMin.x && fX <= m_vMax.x && fY >= m_vMin.y && fY <= m_vMax.y && fZ >= m_vMin.z && fZ <= m_vMax.z)
@@ -192,7 +204,8 @@ bool CGfxBox::Contains(float fX, float fY, float fZ)
     return false;
 }
 
-// FUNCTION: 0x4f7db0 ?CrossesLine@CGfxBox@@QAE_NABVCVector@@0@Z
+// FUNCTION: AOA_2_8_0 0x4f7db0
+// ?CrossesLine@CGfxBox@@QAE_NABVCVector@@0@Z
 bool CGfxBox::CrossesLine(const CVector& rvStart, const CVector& rvEnd)
 {
     float fDirX = rvEnd.x - rvStart.x;
@@ -321,7 +334,8 @@ inline float DotXY(const CVector& rvA, const CVector& rvB)
     return (rvA.x * rvB.x + (rvA.y * rvB.y)) + rvA.z * rvB.z;
 }
 
-// FUNCTION: 0x4f82c0 ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
+// FUNCTION: AOA_2_8_0 0x4f82c0
+// ?HitEllipsoid@CGfxBox@@QAEMPAVCVector@@ABV2@1M_N@Z
 float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax, bool bSphere)
 {
 #line 397
@@ -403,7 +417,8 @@ float CGfxBox::HitEllipsoid(CVector* pcHitPos, const CVector& rvStart, const CVe
     return fDist;
 }
 
-// FUNCTION: 0x4f8730 ?HitSphere@CGfxBox@@QAEMPAVCVector@@ABV2@1M@Z
+// FUNCTION: AOA_2_8_0 0x4f8730
+// ?HitSphere@CGfxBox@@QAEMPAVCVector@@ABV2@1M@Z
 float CGfxBox::HitSphere(CVector* pcHitPos, const CVector& rvStart, const CVector& rvDir, float fMax)
 {
     float fSize = m_vMax.x > m_vMax.y ? m_vMax.x : m_vMax.y;
@@ -424,22 +439,28 @@ float CGfxBox::HitSphere(CVector* pcHitPos, const CVector& rvStart, const CVecto
 }
 
 // CVector::GetDistance, out of line in AddPoint
-// FUNCTION: 0x4e9f70 ?GetDistance@CVector@@QBEMABV1@@Z
-// FUNCTION: 0x44d380 ??G@YA?AVCVector@@ABV0@0@Z
-// FUNCTION: 0x44d3e0 ??YCVector@@QAEAAV0@ABV0@@Z
+// FUNCTION: AOA_2_8_0 0x4e9f70
+// ?GetDistance@CVector@@QBEMABV1@@Z
+// FUNCTION: AOA_2_8_0 0x44d380
+// ??G@YA?AVCVector@@ABV0@0@Z
+// FUNCTION: AOA_2_8_0 0x44d3e0
+// ??YCVector@@QAEAAV0@ABV0@@Z
 
-// FUNCTION: 0x4f8840 ?Write@CGfxBox@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f8840
+// ?Write@CGfxBox@@QAEXAAVCDataStream@@@Z
 void CGfxBox::Write(CDataStream& rcStream)
 {
     rcStream.Write((const CXYZ_f&)m_vMin);
     rcStream.Write((const CXYZ_f&)m_vMax);
 }
 
-// FUNCTION: 0x4f8950 ?Read@CGfxBox@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f8950
+// ?Read@CGfxBox@@QAEXAAVCDataStream@@@Z
 void CGfxBox::Read(CDataStream& rcStream)
 {
     rcStream.Read((CXYZ_f&)m_vMin);
     rcStream.Read((CXYZ_f&)m_vMax);
     Normalize();
 }
-// FUNCTION: 0x441de0 ?Add@?$CVarArray@VCVector@@@@QAEIIPBVCVector@@@Z
+// TEMPLATE: AOA_2_8_0 0x441de0
+// ?Add@?$CVarArray@VCVector@@@@QAEIIPBVCVector@@@Z

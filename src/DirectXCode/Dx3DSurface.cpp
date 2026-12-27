@@ -11,7 +11,8 @@
 
 // The asserts' name for g_pcGfx.
 
-// FUNCTION: 0x518750 ??0CDx3DSurface@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x518750
+// ??0CDx3DSurface@@QAE@XZ
 CDx3DSurface::CDx3DSurface()
 {
     m_bOwnTarget = true;
@@ -35,23 +36,28 @@ CDx3DSurface::CDx3DSurface()
     m_bUnk184 = false;
 }
 
-// FUNCTION: 0x518840 ??1CDxStageStates@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x518840
+// ??1CDxStageStates@@QAE@XZ
 
-// FUNCTION: 0x5188e0 ??1CDx3DSurface@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5188e0
+// ??1CDx3DSurface@@QAE@XZ
 CDx3DSurface::~CDx3DSurface()
 {
     FreeAll();
 }
 
-// FUNCTION: 0x5189e0 ??1CDxRenderStates@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5189e0
+// ??1CDxRenderStates@@QAE@XZ
 
-// FUNCTION: 0x518a50
+// FUNCTION: AOA_2_8_0 0x518a50
+// ?Destroy@CDx3DSurface@@QAEXXZ
 void CDx3DSurface::Destroy()
 {
     FreeAll();
 }
 
-// FUNCTION: 0x518ab0
+// FUNCTION: AOA_2_8_0 0x518ab0
+// ?ResetTargets@CDx3DSurface@@QAEXXZ
 void CDx3DSurface::ResetTargets()
 {
     if (m_pBackBuffer)
@@ -67,7 +73,8 @@ static inline float ValueOr(const float& rfValue, float fDefault)
     return fDefault;
 }
 
-// FUNCTION: 0x518ae0 ?Create@CDx3DSurface@@QAEXUSRect@@PAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x518ae0
+// ?Create@CDx3DSurface@@QAEXUSRect@@PAVCDxSurface@@@Z
 void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
 {
 #line 106
@@ -235,7 +242,8 @@ void CDx3DSurface::Create(SRect rc, CDxSurface* pcTarget)
     g_cLog.Printf("[Gfx] D3D Initialized.");
 }
 
-// FUNCTION: 0x5191e0 ?EnumDevice@CDx3DSurface@@SGJPAD0PAU_D3DDeviceDesc7@@PAX@Z
+// FUNCTION: AOA_2_8_0 0x5191e0
+// ?EnumDevice@CDx3DSurface@@SGJPAD0PAU_D3DDeviceDesc7@@PAX@Z
 HRESULT CALLBACK CDx3DSurface::EnumDevice(LPSTR pcDesc, LPSTR pcName, LPD3DDEVICEDESC7 psDesc, LPVOID pArg)
 {
     SDx3DDeviceEnum* psEnum = (SDx3DDeviceEnum*)pArg;
@@ -253,26 +261,30 @@ HRESULT CALLBACK CDx3DSurface::EnumDevice(LPSTR pcDesc, LPSTR pcName, LPD3DDEVIC
     return D3DENUMRET_OK;
 }
 
-// FUNCTION: 0x5193a0
+// FUNCTION: AOA_2_8_0 0x5193a0
+// ?SetPosition@CDx3DSurface@@QAEXHH@Z
 void CDx3DSurface::SetPosition(int iX, int iY)
 {
     m_iX = iX;
     m_iY = iY;
 }
 
-// FUNCTION: 0x5193c0
+// FUNCTION: AOA_2_8_0 0x5193c0
+// ?SetFov@CDx3DSurface@@QAEXM@Z
 void CDx3DSurface::SetFov(float fFov)
 {
     SetProjection(fFov, m_fNear, m_fFar, false);
 }
 
-// FUNCTION: 0x5193e0
+// FUNCTION: AOA_2_8_0 0x5193e0
+// ?SetClip@CDx3DSurface@@QAEXMM@Z
 void CDx3DSurface::SetClip(float fNear, float fFar)
 {
     SetProjection(m_fFov, fNear, fFar, false);
 }
 
-// FUNCTION: 0x519400
+// FUNCTION: AOA_2_8_0 0x519400
+// ?SetSize@CDx3DSurface@@QAEXHH_N@Z
 void CDx3DSurface::SetSize(int iWidth, int iHeight, bool bUpdate)
 {
     if (m_iWidth != iWidth || m_iHeight != iHeight)
@@ -284,7 +296,8 @@ void CDx3DSurface::SetSize(int iWidth, int iHeight, bool bUpdate)
     }
 }
 
-// FUNCTION: 0x519460 ?SetProjection@CDx3DSurface@@QAEXMMM_N@Z
+// FUNCTION: AOA_2_8_0 0x519460
+// ?SetProjection@CDx3DSurface@@QAEXMMM_N@Z
 void CDx3DSurface::SetProjection(float fFov, float fNear, float fFar, bool bForce)
 {
     if (m_pTarget == NULL)
@@ -313,7 +326,8 @@ static inline SRect CopyOf(const SRect& rcFrom)
     return rc;
 }
 
-// FUNCTION: 0x519570 ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
+// FUNCTION: AOA_2_8_0 0x519570
+// ?Present@CDx3DSurface@@QAEHPAVCDxSurface@@HH@Z
 int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY)
 {
     if (pDest->m_cSurfaceList[0].sDDSD.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)
@@ -335,4 +349,5 @@ int CDx3DSurface::Present(CDxSurface* pDest, int iX, int iY)
     }
 }
 
-// FUNCTION: 0x519630 ?Remove@?$CVarArray@U_D3DDeviceDesc7@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x519630
+// ?Remove@?$CVarArray@U_D3DDeviceDesc7@@@@QAEXJJ@Z

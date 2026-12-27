@@ -9,6 +9,7 @@
 class CKeyMgr;
 
 // Edit box listener.
+// VTABLE: AOA_2_8_0 0x595784
 class IWinTextNotify
 {
 public:
@@ -17,6 +18,7 @@ public:
 };
 
 // One-line edit box.
+// VTABLE: AOA_2_8_0 0x59ef38
 class CWinTextBox : public CGfxWin
 {
 public:
@@ -65,6 +67,7 @@ struct SWinDropItem
 };
 
 // Drop-down list listener.
+// VTABLE: AOA_2_8_0 0x59f200
 class IWinDropNotify
 {
 public:
@@ -72,6 +75,10 @@ public:
 };
 
 // An edit box with a table below it that opens on a click.
+// VTABLE: AOA_2_8_0 0x59eea4 IWinTextNotify
+// VTABLE: AOA_2_8_0 0x59eeac IWinNotify
+// VTABLE: AOA_2_8_0 0x59eef0 ITableNotify
+// VTABLE: AOA_2_8_0 0x59ef04 CGfxWin
 class CWinDropList : public CGfxWin, public ITableNotify, public IWinNotify, public IWinTextNotify
 {
 public:

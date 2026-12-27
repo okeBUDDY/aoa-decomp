@@ -23,6 +23,9 @@ enum
     MENTORBTN_TAG = 0x9a7b0000
 };
 
+// VTABLE: AOA_2_8_0 0x595908 IWinBtnNotify
+// VTABLE: AOA_2_8_0 0x59590c IWinNotify
+// VTABLE: AOA_2_8_0 0x595950 CGfxWin
 class CMentorDisplay : public CGfxWin, public IWinNotify, public IWinBtnNotify      // 0xdb4 bytes
 {
 public:

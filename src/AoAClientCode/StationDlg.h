@@ -14,6 +14,8 @@
 
 // Lobby chat window (IDD 0xab, StationChatDlg.cpp).
 #define IDD_STATION_CHAT    0xab
+// VTABLE: AOA_2_8_0 0x5935f8 IChatListener
+// VTABLE: AOA_2_8_0 0x593618 CDialog
 class CStationChatDlg : public CDialog, public IChatListener, public CLoginUI   // sizeof 0x6c
 {
 public:
@@ -37,8 +39,9 @@ class CStationChildB;
 
 #define IDD_STATION_SQUADS  0x84
 
-// vtable 0x593970, sizeof 0xec. CLoginUI is a second (non-polymorphic) base,
+// sizeof 0xec. CLoginUI is a second (non-polymorphic) base,
 // which is what makes the dtor null-check the address of the +0xd4 subobject.
+// VTABLE: AOA_2_8_0 0x593970
 class CStationDlg : public CMyDialog, public CLoginUI
 {
 public:

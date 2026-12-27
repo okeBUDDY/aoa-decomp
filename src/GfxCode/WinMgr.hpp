@@ -5,6 +5,7 @@
 #include "PtrDList.hpp"
 #include "GfxWin.hpp"
 
+// VTABLE: AOA_2_8_0 0x59ef6c
 class CWinMgr : public IWinNotify
 {
 public:

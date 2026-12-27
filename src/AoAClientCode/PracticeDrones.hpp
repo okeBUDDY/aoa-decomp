@@ -8,6 +8,7 @@
 #include "GameView.hpp"
 #include "AutoPilot.hpp"
 
+// VTABLE: AOA_2_8_0 0x595eb8
 class CPracticeDrones : public CGameView
 {
 public:

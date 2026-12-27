@@ -14,6 +14,7 @@ class CGameShip;
 class CGameSelf;
 
 // The game tells it what threatens the own ship.
+// VTABLE: AOA_2_8_0 0x59f15c
 class CWarningNotify
 {
 public:
@@ -27,6 +28,8 @@ public:
     CGameSelf* m_pcSelf;                    // +0x04
 };
 
+// VTABLE: AOA_2_8_0 0x59f13c CWarningNotify
+// VTABLE: AOA_2_8_0 0x59f148 CDxTex
 class CDxCenterAim : public CDxTex, public CWarningNotify               // 0x2fc bytes
 {
 public:

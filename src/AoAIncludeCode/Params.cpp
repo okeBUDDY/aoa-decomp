@@ -10,7 +10,8 @@
 #define PARAMS_END  '~'
 
 // The defaults; params.aoa changes them.
-SParamEntry CParams::s_asParams[] =       // 0x5d75f8
+// GLOBAL: AOA_2_8_0 0x5d75f8
+static SParamEntry s_asParams[] =
 {
     { "MaxPerTeam", 5.0f },
     { "TargettingAIProcessCountPerFrame", 15.0f },
@@ -133,15 +134,18 @@ SParamEntry CParams::s_asParams[] =       // 0x5d75f8
 // Copies word iWord of pcLine, at most uMax characters (placeholder name).
 char* GetWord(int iWord, const char* pcLine, char* pcWord, unsigned int uMax);   // 0x56d690
 
-static char s_acLine[0x400];        // 0x5e3dc4 the line being read
+// GLOBAL: AOA_2_8_0 0x5e3dc4
+static char s_acLine[0x400];        // the line being read
 
-// FUNCTION: 0x4c1f60 ??0CParams@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4c1f60
+// ??0CParams@@QAE@XZ
 CParams::CParams()
 {
     m_bLoaded = false;
 }
 
-// FUNCTION: 0x4c1f70 ?Init@CParams@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4c1f70
+// ?Init@CParams@@QAEXPBD@Z
 void CParams::Init(const char* pcFile)
 {
     if (!pcFile)
@@ -187,7 +191,8 @@ void CParams::Init(const char* pcFile)
     fclose(pFile);
 }
 
-// FUNCTION: 0x4c2100 ?GetValue@CParams@@QAE_NPBDPAH@Z
+// FUNCTION: AOA_2_8_0 0x4c2100
+// ?GetValue@CParams@@QAE_NPBDPAH@Z
 bool CParams::GetValue(const char* pcName, int* piValue)
 {
     int iIndex;
@@ -196,7 +201,8 @@ bool CParams::GetValue(const char* pcName, int* piValue)
     return bFound;
 }
 
-// FUNCTION: 0x4c2140 ?GetValue@CParams@@QAE_NPBDPAI@Z
+// FUNCTION: AOA_2_8_0 0x4c2140
+// ?GetValue@CParams@@QAE_NPBDPAI@Z
 bool CParams::GetValue(const char* pcName, unsigned int* puValue)
 {
     int iIndex;
@@ -205,7 +211,8 @@ bool CParams::GetValue(const char* pcName, unsigned int* puValue)
     return bFound;
 }
 
-// FUNCTION: 0x4c2180 ?GetValue@CParams@@QAE_NPBDPAJ@Z
+// FUNCTION: AOA_2_8_0 0x4c2180
+// ?GetValue@CParams@@QAE_NPBDPAJ@Z
 bool CParams::GetValue(const char* pcName, long* plValue)
 {
     int iIndex;
@@ -214,7 +221,8 @@ bool CParams::GetValue(const char* pcName, long* plValue)
     return bFound;
 }
 
-// FUNCTION: 0x4c21c0 ?GetValue@CParams@@QAE_NPBDPAG@Z
+// FUNCTION: AOA_2_8_0 0x4c21c0
+// ?GetValue@CParams@@QAE_NPBDPAG@Z
 bool CParams::GetValue(const char* pcName, unsigned short* pusValue)
 {
     int iIndex;
@@ -223,7 +231,8 @@ bool CParams::GetValue(const char* pcName, unsigned short* pusValue)
     return bFound;
 }
 
-// FUNCTION: 0x4c2200 ?GetValue@CParams@@QAE_NPBDPAM@Z
+// FUNCTION: AOA_2_8_0 0x4c2200
+// ?GetValue@CParams@@QAE_NPBDPAM@Z
 bool CParams::GetValue(const char* pcName, float* pfValue)
 {
     int iIndex;
@@ -235,7 +244,7 @@ bool CParams::GetValue(const char* pcName, float* pfValue)
     return false;
 }
 
-// FUNCTION: 0x4c2240
+// FUNCTION: AOA_2_8_0 0x4c2240
 bool CParams::GetIndexedLookup(const char* pcName, int* piIndex)
 {
     if (pcName == NULL || piIndex == NULL)

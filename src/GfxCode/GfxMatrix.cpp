@@ -5,6 +5,7 @@
 #include "Dx7Api.hpp"
 #include "GfxMatrix.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5dc290
 static float s_aafIdentity[4][4] =
 {
     { 1.0f, 0.0f, 0.0f, 0.0f },
@@ -13,11 +14,15 @@ static float s_aafIdentity[4][4] =
     { 0.0f, 0.0f, 0.0f, 1.0f },
 };
 
+// GLOBAL: AOA_2_8_0 0x5e4524
 float CMatrix::s_afSin[MATRIX_ANGLES] = { 0.0f };
+// GLOBAL: AOA_2_8_0 0x5f5e64
 float CMatrix::s_afCos[MATRIX_ANGLES] = { 0.0f };
+// GLOBAL: AOA_2_8_0 0x6077a4
 bool  CMatrix::s_bTables = false;
 
-// FUNCTION: 0x50af10 ??0CMatrix@@QAE@_N@Z
+// FUNCTION: AOA_2_8_0 0x50af10
+// ??0CMatrix@@QAE@_N@Z
 CMatrix::CMatrix(bool bIdentity)
 {
     if (bIdentity)
@@ -26,13 +31,15 @@ CMatrix::CMatrix(bool bIdentity)
         InitTables();
 }
 
-// FUNCTION: 0x50af50 ?SetIdentity@CMatrix@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x50af50
+// ?SetIdentity@CMatrix@@QAEXXZ
 void CMatrix::SetIdentity()
 {
     memcpy(this, s_aafIdentity, sizeof(s_aafIdentity));
 }
 
-// FUNCTION: 0x50af70 ?InitTables@CMatrix@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x50af70
+// ?InitTables@CMatrix@@QAEXXZ
 void CMatrix::InitTables()
 {
     for (unsigned int i = 0; i < MATRIX_ANGLES; i++)
@@ -72,7 +79,8 @@ void CMatrix::InitTables()
     s_bTables = true;
 }
 
-// FUNCTION: 0x50b070 ?Apply@CMatrix@@QAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x50b070
+// ?Apply@CMatrix@@QAEXPAV1@@Z
 void CMatrix::Apply(CMatrix* pcMatrix)
 {
     float aafSrc[4][4];
@@ -86,7 +94,8 @@ void CMatrix::Apply(CMatrix* pcMatrix)
                 pafDst[i][j] += aafSrc[i][k] * pafThis[k][j];
 }
 
-// FUNCTION: 0x50b100 ?SetQuaternion@CMatrix@@QAEXMMMM@Z
+// FUNCTION: AOA_2_8_0 0x50b100
+// ?SetQuaternion@CMatrix@@QAEXMMMM@Z
 void CMatrix::SetQuaternion(float fW, float fX, float fY, float fZ)
 {
     float fX2 = fX + fX;
@@ -128,7 +137,8 @@ static inline int AngleIndex(float fAngle)
     return (int)fIndex % MATRIX_ANGLES;
 }
 
-// FUNCTION: 0x50b200 ?RotateRight@CMatrix@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x50b200
+// ?RotateRight@CMatrix@@QAEXM@Z
 void CMatrix::RotateRight(float fAngle)
 {
     CVector vNew;
@@ -144,10 +154,13 @@ void CMatrix::RotateRight(float fAngle)
     rvDir.Cross(rvRight, vNew);
 }
 
-// FUNCTION: 0x43e660 ?Set@CVector@@QAEXMMM@Z
-// FUNCTION: 0x50b3d0 ?Cross@CVector@@QAEXABU_D3DVECTOR@@0@Z
+// FUNCTION: AOA_2_8_0 0x43e660
+// ?Set@CVector@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x50b3d0
+// ?Cross@CVector@@QAEXABU_D3DVECTOR@@0@Z
 
-// FUNCTION: 0x50b410 ?RotateUp@CMatrix@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x50b410
+// ?RotateUp@CMatrix@@QAEXM@Z
 void CMatrix::RotateUp(float fAngle)
 {
     CVector vNew;
@@ -163,7 +176,8 @@ void CMatrix::RotateUp(float fAngle)
     rvRight.Cross(rvUp, vNew);
 }
 
-// FUNCTION: 0x50b5e0 ?RotateDir@CMatrix@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x50b5e0
+// ?RotateDir@CMatrix@@QAEXM@Z
 void CMatrix::RotateDir(float fAngle)
 {
     CVector vNew;

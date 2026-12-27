@@ -6,15 +6,20 @@
 #include "DxImageMgr.hpp"
 #include "DxErrorString.hpp"
 
+// GLOBAL: AOA_2_8_0 0x5df19c
 DWORD CDxTextMgr::s_dwNextId = 1;
 
 // The surface the strings are rendered onto, with its static init and atexit
 // destructor.
-// FUNCTION: 0x553080
-// FUNCTION: 0x5530a0
-CDxSurface g_cTextSurface;               // 0x607a68
+// SYNTHETIC: AOA_2_8_0 0x553080
+// $E
+// SYNTHETIC: AOA_2_8_0 0x5530a0
+// $E
+// GLOBAL: AOA_2_8_0 0x607a68
+CDxSurface g_cTextSurface;
 
-// FUNCTION: 0x5530b0 ??0CDxTextItem@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5530b0
+// ??0CDxTextItem@@QAE@XZ
 CDxTextItem::CDxTextItem()
 {
     m_dwId = 0;
@@ -28,16 +33,20 @@ CDxTextItem::CDxTextItem()
     m_iNumber = 0x7fffffff;
 }
 
-// FUNCTION: 0x553150 ??_GCDxTextItem@@UAEPAXI@Z
-// FUNCTION: 0x553170 ??1CDxTextItem@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x553150
+// ??_GCDxTextItem@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x553170
+// ??1CDxTextItem@@UAE@XZ
 
-// FUNCTION: 0x5531d0 ?Unknown2@CDxTextItem@@UAEXPAUSDxTexFrame@@@Z
+// FUNCTION: AOA_2_8_0 0x5531d0
+// ?Unknown2@CDxTextItem@@UAEXPAUSDxTexFrame@@@Z
 void CDxTextItem::Unknown2(SDxTexFrame* pcFrame)
 {
     pcFrame->m_pcSurface->FillArea(0);
 }
 
-// FUNCTION: 0x5531f0 ??0CDxTextMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5531f0
+// ??0CDxTextMgr@@QAE@XZ
 CDxTextMgr::CDxTextMgr()
 {
     m_pTarget = NULL;
@@ -65,25 +74,29 @@ CDxTextMgr::CDxTextMgr()
     m_iLayer = 0;
 }
 
-// FUNCTION: 0x5533f0 ??1CDxTextMgr@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5533f0
+// ??1CDxTextMgr@@QAE@XZ
 CDxTextMgr::~CDxTextMgr()
 {
 }
 
-// FUNCTION: 0x5534a0
+// FUNCTION: AOA_2_8_0 0x5534a0
+// ?SetLayer@CDxTextMgr@@QAEXH@Z
 void CDxTextMgr::SetLayer(int iLayer)
 {
     if (iLayer < (int)m_cLayers.m_uCount)
         m_iLayer = iLayer;
 }
 
-// FUNCTION: 0x5534c0
+// FUNCTION: AOA_2_8_0 0x5534c0
+// ?AddLayer@CDxTextMgr@@QAEHXZ
 int CDxTextMgr::AddLayer()
 {
     return m_cLayers.Add(1, NULL);
 }
 
-// FUNCTION: 0x5534d0 ?GetInfo@CDxTextMgr@@QAEPAKK@Z
+// FUNCTION: AOA_2_8_0 0x5534d0
+// ?GetInfo@CDxTextMgr@@QAEPAKK@Z
 DWORD* CDxTextMgr::GetInfo(DWORD dwId)
 {
     CDxTextNode* pcNode = Find(dwId);
@@ -93,7 +106,8 @@ DWORD* CDxTextMgr::GetInfo(DWORD dwId)
 }
 
 #line 372
-// FUNCTION: 0x553530 ?GetTextInfo@CDxTextMgr@@QAE_NKPAUSDxTextInfo@@@Z
+// FUNCTION: AOA_2_8_0 0x553530
+// ?GetTextInfo@CDxTextMgr@@QAE_NKPAUSDxTextInfo@@@Z
 bool CDxTextMgr::GetTextInfo(DWORD dwId, SDxTextInfo* psRetInfo)
 {
 #line 120
@@ -151,7 +165,8 @@ inline SDxCells& GetGlyphSize(SDxGlyph& rsGlyph)
 }
 
 #line 111
-// FUNCTION: 0x5535f0 ?SetTargets@CDxTextMgr@@QAEXPAUSDxTextTarget@@PAVCDxImageMgr@@@Z
+// FUNCTION: AOA_2_8_0 0x5535f0
+// ?SetTargets@CDxTextMgr@@QAEXPAUSDxTextTarget@@PAVCDxImageMgr@@@Z
 void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
 {
     m_pTarget = pTarget;
@@ -265,7 +280,8 @@ void CDxTextMgr::SetTargets(SDxTextTarget* pTarget, CDxImageMgr* pImageMgr)
     }
 }
 
-// FUNCTION: 0x553c10
+// FUNCTION: AOA_2_8_0 0x553c10
+// ?Restore@CDxTextMgr@@QAEXXZ
 void CDxTextMgr::Restore()
 {
     g_cLog.Printf("Debug (CDxTextMgr::RestoreSurfaces)...");
@@ -279,7 +295,8 @@ void CDxTextMgr::Restore()
     }
 }
 
-// FUNCTION: 0x553c90 ?FindTextA@CDxTextMgr@@QAEKPBDH@Z
+// FUNCTION: AOA_2_8_0 0x553c90
+// ?FindTextA@CDxTextMgr@@QAEKPBDH@Z
 DWORD CDxTextMgr::FindText(const char* pcText, int iFont)
 {
     for (CDxTextNode* pcNode = m_cFonts[iFont].m_cItems.m_pcFirstNode; pcNode != NULL;
@@ -306,7 +323,8 @@ DWORD CDxTextMgr::FindText(const char* pcText, int iFont)
     return pcItem->m_dwId;
 }
 
-// FUNCTION: 0x553e20 ?CreateText@CDxTextMgr@@QAEKPBDH_NH@Z
+// FUNCTION: AOA_2_8_0 0x553e20
+// ?CreateText@CDxTextMgr@@QAEKPBDH_NH@Z
 DWORD CDxTextMgr::CreateText(const char* pcText, int iFont, bool bLayered, int iWidth)
 {
     CDxTextItem* pcItem = NewItem(iFont);
@@ -337,7 +355,8 @@ DWORD CDxTextMgr::CreateText(const char* pcText, int iFont, bool bLayered, int i
     return pcItem->m_dwId;
 }
 
-// FUNCTION: 0x553f60 ?SetText@CDxTextMgr@@QAEXKPBD@Z
+// FUNCTION: AOA_2_8_0 0x553f60
+// ?SetText@CDxTextMgr@@QAEXKPBD@Z
 void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
 {
     CDxTextNode* pcNode = Find(dwId);
@@ -351,7 +370,8 @@ void CDxTextMgr::SetText(DWORD dwId, const char* pcText)
     }
 }
 
-// FUNCTION: 0x554030 ?PlaceNumber@CDxTextMgr@@QAEXHKHKKPAUtagPOINT@@_NH@Z
+// FUNCTION: AOA_2_8_0 0x554030
+// ?PlaceNumber@CDxTextMgr@@QAEXHKHKKPAUtagPOINT@@_NH@Z
 void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, DWORD dwUnused,
                              POINT* ppt, bool bLinear, int iAlign)
 {
@@ -368,7 +388,8 @@ void CDxTextMgr::PlaceNumber(int iLayer, DWORD dwId, int iValue, DWORD dwColor, 
     PlaceText(iLayer, pcItem, dwColor, dwUnused, ppt, bLinear, iAlign);
 }
 
-// FUNCTION: 0x5540e0 ?PlaceText@CDxTextMgr@@QAEXHKPBDKKPAUtagPOINT@@_NH@Z
+// FUNCTION: AOA_2_8_0 0x5540e0
+// ?PlaceText@CDxTextMgr@@QAEXHKPBDKKPAUtagPOINT@@_NH@Z
 void CDxTextMgr::PlaceText(int iLayer, DWORD dwId, const char* pcText, DWORD dwColor,
                            DWORD dwUnused, POINT* ppt, bool bLinear, int iAlign)
 {
@@ -407,7 +428,8 @@ static inline CGfxList* GetBatch(CLinkIDList<CGfxList>* pcBatches, int iFilter, 
 }
 
 #line 238
-// FUNCTION: 0x5541e0 ?PlaceText@CDxTextMgr@@QAEXHPAVCDxTextItem@@KKPAUtagPOINT@@_NH@Z
+// FUNCTION: AOA_2_8_0 0x5541e0
+// ?PlaceText@CDxTextMgr@@QAEXHPAVCDxTextItem@@KKPAUtagPOINT@@_NH@Z
 void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD dwUnused,
                            POINT* ppt, bool bLinear, int iAlign)
 {
@@ -456,7 +478,8 @@ void CDxTextMgr::PlaceText(int iLayer, CDxTextItem* pcItem, DWORD dwColor, DWORD
     pcFVF->SetTexCoords(wVertex, 0, &pcItem->m_sMinUV.u, &pcItem->m_sMaxUV.u);
 }
 
-// FUNCTION: 0x5543e0 ?RemoveText@CDxTextMgr@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x5543e0
+// ?RemoveText@CDxTextMgr@@QAEXK@Z
 void CDxTextMgr::RemoveText(DWORD dwId)
 {
     CDxTextNode* pcNode = Find(dwId);
@@ -477,13 +500,15 @@ void CDxTextMgr::RemoveText(DWORD dwId)
         delete pcNode;
 }
 
-// FUNCTION: 0x554480
+// FUNCTION: AOA_2_8_0 0x554480
+// ?Measure@CDxTextMgr@@QAEXPBDHPAUtagSIZE@@@Z
 void CDxTextMgr::Measure(const char* pcText, int iFont, SIZE* pSize)
 {
     Measure(pcText, &m_cFonts[iFont], pSize);
 }
 
-// FUNCTION: 0x5544a0 ?Measure@CDxTextMgr@@QAEXPBDPAUSDxFont@@PAUtagSIZE@@@Z
+// FUNCTION: AOA_2_8_0 0x5544a0
+// ?Measure@CDxTextMgr@@QAEXPBDPAUSDxFont@@PAUtagSIZE@@@Z
 void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
 {
     unsigned int uLen = pcText ? strlen(pcText) : 0;
@@ -504,7 +529,8 @@ void CDxTextMgr::Measure(const char* pcText, SDxFont* psFont, SIZE* pSize)
     pSize->cx = iWidth;
 }
 
-// FUNCTION: 0x554540 ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
+// FUNCTION: AOA_2_8_0 0x554540
+// ?RenderText@CDxTextMgr@@QAEXPAVCDxTextItem@@_N@Z
 void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
 {
     if (m_pTarget == NULL || m_pImageMgr == NULL || !g_pcGfx->m_bActive)
@@ -533,7 +559,8 @@ void CDxTextMgr::RenderText(CDxTextItem* pcItem, bool bResize)
     pcItem->m_sMaxUV.v += pcItem->m_size.cy / fTexH;
 }
 
-// FUNCTION: 0x554680
+// FUNCTION: AOA_2_8_0 0x554680
+// ?ClearTextSurface@CDxTextMgr@@QAEXPAVCDxSurface@@PAUtagRECT@@@Z
 void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, RECT* prc)
 {
     HRESULT hr = pcSurface->Fill(prc, 0);
@@ -542,7 +569,8 @@ void CDxTextMgr::ClearTextSurface(CDxSurface* pcSurface, RECT* prc)
                       DxErrorString(hr));
 }
 
-// FUNCTION: 0x5546c0
+// FUNCTION: AOA_2_8_0 0x5546c0
+// ?DrawAligned@CDxTextMgr@@QAEXPAVCStr@@PAVCDxSurface@@UtagRECT@@H_NH@Z
 void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int iFont,
                              bool bClear, int iAlign)
 {
@@ -563,7 +591,8 @@ void CDxTextMgr::DrawAligned(CStr* pcText, CDxSurface* pcSurface, RECT rc, int i
     DrawString(pcText, pcSurface, &rc, iFont, 0);
 }
 
-// FUNCTION: 0x554780 ?DrawString@CDxTextMgr@@QAEXPAVCStr@@PAVCDxSurface@@PAUtagRECT@@H_N@Z
+// FUNCTION: AOA_2_8_0 0x554780
+// ?DrawString@CDxTextMgr@@QAEXPAVCStr@@PAVCDxSurface@@PAUtagRECT@@H_N@Z
 void CDxTextMgr::DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int iFont, bool bClear)
 {
     if (pcSurface == NULL || m_pImageMgr == NULL)
@@ -626,7 +655,8 @@ void CDxTextMgr::DrawString(CStr* pcText, CDxSurface* pcSurface, RECT* prc, int 
     }
 }
 
-// FUNCTION: 0x5549f0 ?TrimGlyph@CDxTextMgr@@QAEXPAVCDxSurface@@PAUtagRECT@@1@Z
+// FUNCTION: AOA_2_8_0 0x5549f0
+// ?TrimGlyph@CDxTextMgr@@QAEXPAVCDxSurface@@PAUtagRECT@@1@Z
 void CDxTextMgr::TrimGlyph(CDxSurface* pcSurface, RECT* prcCell, RECT* prcGlyph)
 {
     int iMinX = prcCell->right;
@@ -703,7 +733,8 @@ static inline CGfxList* GetDrawBatch(CLinkIDList<CGfxList>* pcBatches, const SDx
 }
 
 #line 747
-// FUNCTION: 0x554b50 ?Draw@CDxTextMgr@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x554b50
+// ?Draw@CDxTextMgr@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 {
     if (m_pImageMgr == NULL)
@@ -771,32 +802,55 @@ void CDxTextMgr::Draw(IDirect3DDevice7* piDevice)
 }
 
 // Template instantiations emitted in this obj (code in UtilCode\LinkList.hpp):
-// FUNCTION: 0x5553b0 ?AddNode@?$CLinkIDList@VCDxTextItem@@I@@QAEPAV?$CLinkIDNode@VCDxTextItem@@I@@XZ
-// FUNCTION: 0x5559f0 ?Add@?$CVarArray@USDxGlyph@@@@QAEIIPBUSDxGlyph@@@Z
-// FUNCTION: 0x555820 ?Remove@?$CVarArray@USDxFont@@@@QAEXJJ@Z
-// FUNCTION: 0x555ba0 ?Add@?$CVarArray@USDxFont@@@@QAEIIPBUSDxFont@@@Z
-// FUNCTION: 0x555ec0 ??0SDxFont@@QAE@XZ
-// FUNCTION: 0x555110 ??1?$CVarArray@USDxFont@@@@QAE@XZ
-// FUNCTION: 0x555510 ??_G?$CLinkIDNode@VCDxTextItem@@I@@UAEPAXI@Z
-// FUNCTION: 0x554e20 ?AddNode@?$CLinkIDList@VCGfxList@@I@@QAEPAV?$CLinkIDNode@VCGfxList@@I@@XZ
-// FUNCTION: 0x555150 ??_G?$CLinkIDNode@VCGfxList@@I@@UAEPAXI@Z
-// FUNCTION: 0x554f80 ?AddNode@?$CLinkIDList@USDxTextDraw@@I@@QAEPAV?$CLinkIDNode@USDxTextDraw@@I@@XZ
-// FUNCTION: 0x555280 ??_G?$CLinkIDNode@USDxTextDraw@@I@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x5553b0
+// ?AddNode@?$CLinkIDList@VCDxTextItem@@I@@QAEPAV?$CLinkIDNode@VCDxTextItem@@I@@XZ
+// TEMPLATE: AOA_2_8_0 0x5559f0
+// ?Add@?$CVarArray@USDxGlyph@@@@QAEIIPBUSDxGlyph@@@Z
+// TEMPLATE: AOA_2_8_0 0x555820
+// ?Remove@?$CVarArray@USDxFont@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x555ba0
+// ?Add@?$CVarArray@USDxFont@@@@QAEIIPBUSDxFont@@@Z
+// FUNCTION: AOA_2_8_0 0x555ec0
+// ??0SDxFont@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x555110
+// ??1?$CVarArray@USDxFont@@@@QAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x555510
+// ??_G?$CLinkIDNode@VCDxTextItem@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f638
+// class CLinkIDNode<CDxTextItem, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x554e20
+// ?AddNode@?$CLinkIDList@VCGfxList@@I@@QAEPAV?$CLinkIDNode@VCGfxList@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x555150
+// ??_G?$CLinkIDNode@VCGfxList@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f628
+// class CLinkIDNode<CGfxList, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x554f80
+// ?AddNode@?$CLinkIDList@USDxTextDraw@@I@@QAEPAV?$CLinkIDNode@USDxTextDraw@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x555280
+// ??_G?$CLinkIDNode@USDxTextDraw@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f630
+// class CLinkIDNode<SDxTextDraw, unsigned int>
 
 // Out-of-line copies of inline and template code that the linker kept
 // from this obj (or from an earlier obj with the same code):
-// FUNCTION: 0x555640 ?Add@?$CVarArray@USLayer@CDxTextMgr@@@@QAEIIPBUSLayer@CDxTextMgr@@@Z
+// TEMPLATE: AOA_2_8_0 0x555640
+// ?Add@?$CVarArray@USLayer@CDxTextMgr@@@@QAEIIPBUSLayer@CDxTextMgr@@@Z
 
-// FUNCTION: 0x556090 ??1SDxFont@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x556090
+// ??1SDxFont@@QAE@XZ
 
 // The layer array's destructor, kept out of line from this obj.
-// FUNCTION: 0x5550d0 ??1?$CVarArray@USLayer@CDxTextMgr@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x5550d0
+// ??1?$CVarArray@USLayer@CDxTextMgr@@@@QAE@XZ
 
 // The glyph array's Remove, kept out of line from this obj.
-// FUNCTION: 0x555f70 ?Remove@?$CVarArray@USDxGlyph@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x555f70
+// ?Remove@?$CVarArray@USDxGlyph@@@@QAEXJJ@Z
 
 // Compiled from headers in this file:
-// FUNCTION: 0x441aa0 ?SetNodeID@?$CLinkIDNode@USDxTextDraw@@I@@UAEXABI@Z
-// FUNCTION: 0x556080 ??0SLayer@CDxTextMgr@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x441aa0
+// ?SetNodeID@?$CLinkIDNode@USDxTextDraw@@I@@UAEXABI@Z
+// FUNCTION: AOA_2_8_0 0x556080
+// ??0SLayer@CDxTextMgr@@QAE@XZ
 
 // The list searches stay calls here.

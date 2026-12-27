@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Build the exe with debug information and set up https://github.com/isledecomp/reccmp for it.
+
+usage: tools/reccmp_build.py [reccmp arguments]     e.g.  --verbose 0x4bd190   --html report.html
+File names in the arguments are relative to build/reccmp. Without arguments it writes report.json and different.txt
+there: every function and vtable that reccmp calls different, the source file and the first difference.
+All files are compiled again with /Z7 into build/reccmp/obj (only those that are older than their sources) and linked
+with a PDB. /Z7 changes no function's code, only the order of a few functions, so build/link/AoAClient.exe stays the
+one for exediff.py. Then reccmp-reccmp runs with the arguments. The other reccmp-* programs work in build/reccmp:
+    cd build/reccmp; reccmp-vtable --target AOA_2_8_0; reccmp-datacmp --target AOA_2_8_0; reccmp-stackcmp --target AOA_2_8_0 0x533af0
+
+build/reccmp/marks.csv tells reccmp what the marks in src/ can't:
+- where the linker folded equal functions, the name that the PDB kept for the address;
+- the addresses of library functions, vtables and global data. They come from the matched functions: an operand at the same place in both
+  exes names the same object. If an address gets two objects, the more
+  frequent one is taken; all of these are listed in build/reccmp/two_objects.txt.
+It needs build/check_full.log (tools/checkall.sh). RECCMP=... is the folder with the reccmp programs."""
+import bisect, glob, json, os, re, struct, subprocess, sys, time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check, link, marks, objdiff
+from coff import Obj
+
+ROOT = check.ROOT
+OUT = os.path.join(ROOT, 'build', 'reccmp')
+BIN = (os.environ.get('RECCMP') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), 'ext', 'reccmp-venv/bin'))
+
+def compile_all():
+    names = [l.strip() for l in open(os.path.join(ROOT, 'tools', 'link_order.txt')) if l.strip() and l[0] not in '#[']
+    newest = max(os.path.getmtime(p) for p in glob.glob(os.path.join(ROOT, 'src', '**', '*.h*'), recursive=True))
+    plain = check.file_flags
+    check.file_flags = lambda src: plain(src) + ['/Z7']
+    def one(n):
+        src, obj = os.path.join(ROOT, 'src', n), os.path.join(OUT, 'obj', os.path.splitext(n)[0] + '.obj')
+        if os.path.exists(obj) and os.path.getmtime(obj) > max(newest, os.path.getmtime(src)): return None
+        os.makedirs(os.path.dirname(obj), exist_ok=True)
+        r = check.run_cl(src, src, obj)
+        if r.returncode:
+            if os.path.exists(obj): os.remove(obj)
+            return n + '\n' + r.stdout
+    # files that #import a type library all write the same ActiveSkin.tlh, so they run one after another
+    def imports(n):
+        with open(os.path.join(ROOT, 'src', n), encoding='latin1') as f: return re.search(r'#include ".*ActiveSkin\.h"|^#import', f.read(), re.M)
+    alone = [n for n in names if imports(n)]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        first = pool.submit(lambda: [one(n) for n in alone])
+        bad = [r for r in list(pool.map(one, [n for n in names if n not in alone])) + first.result() if r]
+    if bad: sys.exit('COMPILE ERROR ' + '\n'.join(bad))
+
+def link_exe():
+    """as in link.py, with a PDB"""
+    link.main()     # makes the resources and xaudio.lib, and says what is missing
+    parts = ([], []); now = parts[0]
+    for l in open(os.path.join(ROOT, 'tools', 'link_order.txt')):
+        l = l.strip()
+        if l == '[UtilCode.lib]': now = parts[1]
+        elif l and l[0] != '#': now.append('build/reccmp/obj/%s.obj' % os.path.splitext(l)[0])
+    lib = os.path.join(OUT, 'UtilCode.lib')
+    if os.path.exists(lib): os.remove(lib)
+    log = link.tool('lib', ['/nologo', '/out:build\\reccmp\\UtilCode.lib'] + parts[1])
+    opts = ['/debug', '/debugtype:cv', '/pdb:build\\reccmp\\AoAClient.pdb', '/map:build\\reccmp\\AoAClient.map', '/out:build\\reccmp\\AoAClient.exe']
+    libs = [l.replace('build/link/UtilCode', 'build/reccmp/UtilCode') for l in link.LIBS]
+    log += link.tool('link', link.OPTIONS + opts + parts[0] + libs + ['build/link/AoAClient.res'])
+    if ' error ' in log: sys.exit(log)
+
+def write_yml():
+    with open(os.path.join(ROOT, 'reccmp-user.yml'), 'w') as f: f.write('targets:\n  AOA_2_8_0:\n    path: %s\n' % check.EXE)
+    with open(os.path.join(OUT, 'reccmp-build.yml'), 'w') as f:
+        f.write('project: %s\ntargets:\n  AOA_2_8_0:\n    path: AoAClient.exe\n    pdb: AoAClient.pdb\n' % ROOT)
+
+PDB_NAMES = """
+import sys
+from reccmp.cvdump import HybridCvdump, CvdumpAnalysis
+from reccmp.formats import detect_image
+exe = detect_image(filepath=__import__('pathlib').Path(sys.argv[1]))
+d = HybridCvdump(sys.argv[2]).lines().globals().publics().symbols().section_contributions().modules().types().run()
+for n in CvdumpAnalysis(d, exe).nodes:
+    if n.name() is not None or n.node_type is not None: print('%x\\t%s\\t%s\\t%s' % (n.addr, n.node_type.name if n.node_type else '', n.decorated_name or '', n.name() or ''))
+"""
+
+def map_symbols():
+    """symbol -> addresses in our exe; static functions stand in the map as well"""
+    out = defaultdict(set)
+    with open(os.path.join(OUT, 'AoAClient.map'), errors='replace') as f:
+        for l in f:
+            m = re.match(r' [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s', l)
+            if m: out[m[1]].add(int(m[2], 16))
+    return out
+
+def follow(pairs, back, pdb, there, ours):
+    """Adds the objects that no code names, only another object: the entries of the message and event maps."""
+    (img, base), (our, ourbase) = there, ours
+    places = sorted(pdb); todo = list(pairs)
+    while todo:
+        a = todo.pop(); b = pairs[a].most_common(1)[0][0]; n = pdb.get(b)
+        if not n or not re.match(r'\?_?(message|eventsink)(Map|Entries)@', n[1]): continue
+        for at in range(0, places[bisect.bisect(places, b)] - b, 4):
+            x, y = (struct.unpack_from('<I', i, p + at - q)[0] for i, p, q in ((img, a, base), (our, b, ourbase)))
+            if y not in pdb or pdb[y][0] == 'FUNCTION' or not base <= x < base + len(img): continue
+            if x not in pairs: todo.append(x)
+            pairs[x][y] += 1; back[y][x] += 1
+
+def write_csv(skip=True):
+    """what the marks in the source don't say -> marks.csv; without skip nothing is written and the rows of vtables and variables are given back, with the files that use them"""
+    r = subprocess.run([os.path.join(BIN, 'python'), '-c', PDB_NAMES, os.path.join(OUT, 'AoAClient.exe'), os.path.join(OUT, 'AoAClient.pdb')], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr)
+    pdb = {int(p[0], 16): p[1:] for p in (l.split('\t') for l in r.stdout.splitlines())}
+    where = map_symbols()
+    img, base = objdiff.exe_image(check.EXE)
+    our, ourbase = objdiff.exe_image(os.path.join(OUT, 'AoAClient.exe'))
+    calls, rows, used, objs = set(), {}, defaultdict(set), {}
+    users = defaultdict(set)    # address there -> files with functions that name it
+    pairs, back = defaultdict(Counter), defaultdict(Counter)    # address there <-> address in ours, with the number of places
+    for l in open(os.path.join(ROOT, 'build', 'check_full.log'), errors='replace'):
+        m = re.match(r'(OK  |FAIL) ([0-9a-f]{8})\s+\d+\s+(?:\d+ )?\s*(\S+)  \[src/(.*)\.\w+\]', l)
+        if not m or len(where.get(m[3], ())) != 1: continue
+        orig, (here,) = int(m[2], 16), where[m[3]]
+        used[here].add((orig, m[3]))
+        if m[1] == 'FAIL': continue
+        if m[4] not in objs:
+            path = os.path.join(OUT, 'obj', m[4] + '.obj'); o = Obj(open(path, 'rb').read(), path)
+            objs[m[4]] = o, {s.name: (sec, s.value) for sec in o.sections if sec.name.startswith('.text') for s in sec.syms if objdiff.is_func(s)}
+        o, place = objs[m[4]]
+        if m[3] not in place: continue
+        sec, off = place[m[3]]; size = objdiff.func_size(sec, off)
+        for rva, si, typ in sec.relocs:
+            if not off <= rva < off + size or o.symbols[si].name.startswith('$'): continue
+            add = struct.unpack_from('<i', sec.data, rva)[0]
+            a, b = (struct.unpack_from('<I', i, x + rva - off - y)[0] - add & 0xffffffff for i, x, y in ((img, orig, base), (our, here, ourbase)))
+            if typ == 0x14: a, b = a + orig + rva - off + 4 & 0xffffffff, b + here + rva - off + 4 & 0xffffffff; calls.add(a)
+            pairs[a][b] += 1; back[b][a] += 1; users[a].add(os.path.basename(m[4]).lower())
+    follow(pairs, back, pdb, (img, base), (our, ourbase))
+    left, marked = [], {o for l in used.values() for o, _ in l}
+    for a, bs in pairs.items():
+        b = bs.most_common(1)[0][0]; n = pdb.get(b)
+        if not n or n[0] == 'FLOAT' or a in marked or n[0] == 'STRING' and our[b - ourbase] >= 32: continue
+        if len(bs) > 1 or len(back[b]) > 1:
+            left.append('  %x %s: %s' % (a, n[1] or n[2], ', '.join('%x' % x for x in list(bs) + list(back[b]))))
+            if back[b].most_common(1)[0][0] != a: continue
+        rows[a] = 'library' if a in calls else 'vtable' if n[1].startswith('??_7') else n[0].lower() if n[0] in ('STRING', 'WIDECHAR') else 'global', n[1], '' if n[1] else n[2]
+    for here, origs in used.items():
+        n = pdb.get(here)
+        if n and n[1] and len({o for o, _ in origs}) == 1:
+            for orig, sym in origs:
+                if sym != n[1]: rows[orig] = 'function', n[1], ''
+    if not skip:
+        return {a: rows[a] + (users[a],) for a in rows if rows[a][0] in ('vtable', 'global')}
+    said = {a for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for a, _ in marks.read_data(f)}
+    rows = {a: r for a, r in rows.items() if a not in said}
+    with open(os.path.join(OUT, 'marks.csv'), 'w') as f:
+        f.write('address|type|symbol|name\n')
+        f.writelines('%x|%s|%s|%s\n' % ((a,) + rows[a]) for a in sorted(rows))
+    kinds = [r[0] for r in rows.values()]
+    print('marks.csv: %d folded functions, %d library functions, %d vtables, %d variables; %d addresses with two objects' % tuple([kinds.count(k) for k in ('function', 'library', 'vtable', 'global')] + [len(left)]))
+    with open(os.path.join(OUT, 'two_objects.txt'), 'w') as f: f.writelines(l + '\n' for l in left)
+
+def different():
+    """report.json -> different.txt"""
+    files = {a: os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, 'src', '**', '*.*'), recursive=True) for a, *_ in marks.read(f)}
+    with open('report.json') as f: rows = [x for x in json.load(f)['data'] if x['matching'] < 1]
+    funcs = 0
+    with open('different.txt', 'w') as f:
+        for x in sorted(rows, key=lambda x: (x['type'] != 1, files.get(int(x['address'], 16), '~'), int(x['address'], 16))):
+            parts = [b for h in x.get('diff') or [] for b in h[1] if 'orig' in b]
+            first = ' | '.join((parts[0][k] or [['', '-']])[0][1].split(' \t')[0] for k in ('orig', 'recomp')) if parts else ''
+            f.write('%s %5.1f%% %s  [%s]  %s\n' % (x['address'], 100 * x['matching'], x['name'], files.get(int(x['address'], 16), 'library or vtable'), first))
+            funcs += x['type'] == 1
+    print('build/reccmp/different.txt: %d functions and %d vtables' % (funcs, len(rows) - funcs))
+
+def main():
+    os.chdir(ROOT); os.makedirs(OUT, exist_ok=True); os.environ.pop('TMPDIR', None)
+    compile_all(); link_exe(); write_yml(); write_csv()
+    os.chdir(OUT); sys.stdout.flush()
+    code = subprocess.run([os.path.join(BIN, 'reccmp-reccmp'), '--target', 'AOA_2_8_0', '--no-daemon'] + (sys.argv[1:] or ['--silent', '--json', 'report.json'])).returncode
+    if not sys.argv[1:] and not code: different()
+    return code
+
+if __name__ == '__main__': sys.exit(main())

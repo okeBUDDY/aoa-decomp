@@ -47,6 +47,11 @@ struct STgtWinText
     bool m_bDirty;                      // +0x10
 };
 
+// VTABLE: AOA_2_8_0 0x5942ec IGfxSliderNotify
+// VTABLE: AOA_2_8_0 0x5942f0 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x594300 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x594310 IDropListNotify
+// VTABLE: AOA_2_8_0 0x594330 CGfxWinBase
 class CAoATgtWin : public CGfxWinBase, public IDropListNotify, public IGfxBtnDrawNotify,
     public IGfxBtnListener, public IGfxSliderNotify     // 0xb40 bytes
 {

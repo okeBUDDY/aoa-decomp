@@ -8,9 +8,11 @@
 #include "GfxItemBase.hpp"
 
 // the cosine of the widest angle from the view's axis at which a small item shows
-const float MIN_VIEW_COS = 0.62469506f;      // 0x59ecb8
+// GLOBAL: AOA_2_8_0 0x59ecb8
+const float MIN_VIEW_COS = 0.62469506f;
 
-// FUNCTION: 0x4f8c90 ??0CGfxHitTest@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4f8c90
+// ??0CGfxHitTest@@QAE@XZ
 CGfxHitTest::CGfxHitTest() : m_bUnk02(false), m_cHits(true), m_cSkipIds(true)
 {
     m_dwUnk0c = 0;
@@ -22,7 +24,8 @@ CGfxHitTest::CGfxHitTest() : m_bUnk02(false), m_cHits(true), m_cSkipIds(true)
     m_cHits.SetGrowBy(5);
 }
 
-// FUNCTION: 0x4f8ce0 ?IsSkipped@CGfxHitTest@@QAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4f8ce0
+// ?IsSkipped@CGfxHitTest@@QAE_NK@Z
 bool CGfxHitTest::IsSkipped(DWORD dwId)
 {
     for (unsigned int i = 0; i < m_cSkipIds.m_uCount; i++)
@@ -31,9 +34,11 @@ bool CGfxHitTest::IsSkipped(DWORD dwId)
     return false;
 }
 
+// GLOBAL: AOA_2_8_0 0x5dbe2c
 int CGfxItemBase::s_iNextId = 1;
 
-// FUNCTION: 0x4f8d10 ??0CGfxItemBase@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4f8d10
+// ??0CGfxItemBase@@QAE@XZ
 CGfxItemBase::CGfxItemBase() : m_cNode(CGfxKtx::ceNodeNone), m_iItemId(s_iNextId++), m_cWorld(true)
 {
     m_eType = ceTypeNone;
@@ -62,13 +67,16 @@ CGfxItemBase::CGfxItemBase() : m_cNode(CGfxKtx::ceNodeNone), m_iItemId(s_iNextId
     m_dwUnk14c = 0;
 }
 
-// FUNCTION: 0x4f8ea0 ??_GCGfxItemBase@@UAEPAXI@Z
-// FUNCTION: 0x4f8ec0 ??1CGfxItemBase@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4f8ea0
+// ??_GCGfxItemBase@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4f8ec0
+// ??1CGfxItemBase@@UAE@XZ
 CGfxItemBase::~CGfxItemBase()
 {
 }
 
-// FUNCTION: 0x4f9030 ?Copy@CGfxItemBase@@QAEXABV1@@Z
+// FUNCTION: AOA_2_8_0 0x4f9030
+// ?Copy@CGfxItemBase@@QAEXABV1@@Z
 void CGfxItemBase::Copy(const CGfxItemBase& rcOther)
 {
     if (m_cName.IsEmpty())
@@ -87,7 +95,8 @@ void CGfxItemBase::Copy(const CGfxItemBase& rcOther)
     m_bSizeOk = rcOther.m_bSizeOk;
 }
 
-// FUNCTION: 0x4f9180 ?SetType@CGfxItemBase@@QAEXW4EType@1@@Z
+// FUNCTION: AOA_2_8_0 0x4f9180
+// ?SetType@CGfxItemBase@@QAEXW4EType@1@@Z
 void CGfxItemBase::SetType(EType eType)
 {
     m_eType = eType;
@@ -116,20 +125,23 @@ void CGfxItemBase::SetType(EType eType)
     }
 }
 
-// FUNCTION: 0x4f9220 ?IsDrawn@CGfxItemBase@@QAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4f9220
+// ?IsDrawn@CGfxItemBase@@QAE_NXZ
 bool CGfxItemBase::IsDrawn()
 {
     return m_bVisible && m_bEnabled && m_bSizeOk;
 }
 
-// FUNCTION: 0x4f9250 ?SetSizeLimits@CGfxItemBase@@QAEXMM@Z
+// FUNCTION: AOA_2_8_0 0x4f9250
+// ?SetSizeLimits@CGfxItemBase@@QAEXMM@Z
 void CGfxItemBase::SetSizeLimits(float fMin, float fMax)
 {
     m_fMinSize = fMin;
     m_fMaxSize = fMax;
 }
 
-// FUNCTION: 0x4f9270 ?SetBox@CGfxItemBase@@QAEXABVCGfxBox@@@Z
+// FUNCTION: AOA_2_8_0 0x4f9270
+// ?SetBox@CGfxItemBase@@QAEXABVCGfxBox@@@Z
 void CGfxItemBase::SetBox(const CGfxBox& rcBox)
 {
     m_cBox = rcBox;
@@ -140,13 +152,15 @@ void CGfxItemBase::SetBox(const CGfxBox& rcBox)
     OnBoxChanged(m_cBox);
 }
 
-// FUNCTION: 0x4f9320 ?SetEnabled@CGfxItemBase@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4f9320
+// ?SetEnabled@CGfxItemBase@@QAEX_N@Z
 void CGfxItemBase::SetEnabled(bool bEnabled)
 {
     m_bEnabled = bEnabled;
 }
 
-// FUNCTION: 0x4f9330 ?SetTime@CGfxItemBase@@UAE_NK@Z
+// FUNCTION: AOA_2_8_0 0x4f9330
+// ?SetTime@CGfxItemBase@@UAE_NK@Z
 bool CGfxItemBase::SetTime(DWORD dwTime)
 {
     m_bWorldPos = false;
@@ -157,14 +171,16 @@ bool CGfxItemBase::SetTime(DWORD dwTime)
     return m_cNode.SetTime(dwTime);
 }
 
-// FUNCTION: 0x4f9370 ?OnUnlink@CGfxItemBase@@UAEXKK_N@Z
+// FUNCTION: AOA_2_8_0 0x4f9370
+// ?OnUnlink@CGfxItemBase@@UAEXKK_N@Z
 void CGfxItemBase::OnUnlink(unsigned long dwOwnerId, unsigned long dwData, bool bLast)
 {
     if (dwData == ceLinkItemParent)
         m_pcParent = NULL;
 }
 
-// FUNCTION: 0x4f9390 ?SetParent@CGfxItemBase@@QAEXPAV1@@Z
+// FUNCTION: AOA_2_8_0 0x4f9390
+// ?SetParent@CGfxItemBase@@QAEXPAV1@@Z
 void CGfxItemBase::SetParent(CGfxItemBase* pcParent)
 {
     CLifeLinker* pcOld = FindLink(ceLinkItemParent);
@@ -184,7 +200,8 @@ void CGfxItemBase::SetParent(CGfxItemBase* pcParent)
     m_cNode.SetParent(&pcParent->m_cNode);
 }
 
-// FUNCTION: 0x4f95d0 ?GetWorldPos@CGfxItemBase@@QAEPAU_D3DVECTOR@@XZ
+// FUNCTION: AOA_2_8_0 0x4f95d0
+// ?GetWorldPos@CGfxItemBase@@QAEPAU_D3DVECTOR@@XZ
 D3DVECTOR* CGfxItemBase::GetWorldPos()
 {
     if (!m_bWorldPos)
@@ -195,7 +212,8 @@ D3DVECTOR* CGfxItemBase::GetWorldPos()
     return &m_vWorldPos;
 }
 
-// FUNCTION: 0x4f9660 ?GetWorldMatrix@CGfxItemBase@@QAEPAVCMatrix@@XZ
+// FUNCTION: AOA_2_8_0 0x4f9660
+// ?GetWorldMatrix@CGfxItemBase@@QAEPAVCMatrix@@XZ
 CMatrix* CGfxItemBase::GetWorldMatrix()
 {
     if (!m_bWorld)
@@ -208,7 +226,8 @@ CMatrix* CGfxItemBase::GetWorldMatrix()
     return &m_cWorld;
 }
 
-// FUNCTION: 0x4f96c0 ?GetWorldDir@CGfxItemBase@@QAEPAU_D3DVECTOR@@XZ
+// FUNCTION: AOA_2_8_0 0x4f96c0
+// ?GetWorldDir@CGfxItemBase@@QAEPAU_D3DVECTOR@@XZ
 D3DVECTOR* CGfxItemBase::GetWorldDir()
 {
     if (!m_bWorldDir)
@@ -222,7 +241,8 @@ D3DVECTOR* CGfxItemBase::GetWorldDir()
     return &m_vWorldDir;
 }
 
-// FUNCTION: 0x4f9790 ?ToLocalDir@CGfxItemBase@@QAEXPAM00@Z
+// FUNCTION: AOA_2_8_0 0x4f9790
+// ?ToLocalDir@CGfxItemBase@@QAEXPAM00@Z
 void CGfxItemBase::ToLocalDir(float* pfX, float* pfY, float* pfZ)
 {
     if (m_pcParent)
@@ -234,7 +254,8 @@ void CGfxItemBase::ToLocalDir(float* pfX, float* pfY, float* pfZ)
     *pfZ = vDir.z;
 }
 
-// FUNCTION: 0x4f9840 ?ToLocalPos@CGfxItemBase@@QAEXPAM00@Z
+// FUNCTION: AOA_2_8_0 0x4f9840
+// ?ToLocalPos@CGfxItemBase@@QAEXPAM00@Z
 void CGfxItemBase::ToLocalPos(float* pfX, float* pfY, float* pfZ)
 {
     D3DVECTOR* pvPos = GetWorldPos();
@@ -250,23 +271,27 @@ void CGfxItemBase::ToLocalPos(float* pfX, float* pfY, float* pfZ)
     *pfZ = vDir.z;
 }
 
-// FUNCTION: 0x4f99e0 ?TransformBack@CFrame@@QAEXPAU_D3DVECTOR@@_N@Z
+// FUNCTION: AOA_2_8_0 0x4f99e0
+// ?TransformBack@CFrame@@QAEXPAU_D3DVECTOR@@_N@Z
 
-// FUNCTION: 0x4f9a60 ?SetPos@CGfxItemBase@@QAEXMMM@Z
+// FUNCTION: AOA_2_8_0 0x4f9a60
+// ?SetPos@CGfxItemBase@@QAEXMMM@Z
 void CGfxItemBase::SetPos(float fX, float fY, float fZ)
 {
     m_bWorld = false;
     m_cNode.SetPos(fX, fY, fZ);
 }
 
-// FUNCTION: 0x4f9a90 ?SetPos@CGfxItemBase@@QAEXPBU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x4f9a90
+// ?SetPos@CGfxItemBase@@QAEXPBU_D3DVECTOR@@@Z
 void CGfxItemBase::SetPos(const D3DVECTOR* pvPos)
 {
     m_bWorld = false;
     m_cNode.SetPos(pvPos->x, pvPos->y, pvPos->z);
 }
 
-// FUNCTION: 0x4f9ac0 ?SetVisible@CGfxItemBase@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x4f9ac0
+// ?SetVisible@CGfxItemBase@@QAEX_N@Z
 void CGfxItemBase::SetVisible(bool bVisible)
 {
     if (m_bVisible == bVisible)
@@ -281,13 +306,15 @@ void CGfxItemBase::SetVisible(bool bVisible)
     m_bVisible = bVisible;
 }
 
-// FUNCTION: 0x4f9b40 ?CheckSize@CGfxItemBase@@QAEXM@Z
+// FUNCTION: AOA_2_8_0 0x4f9b40
+// ?CheckSize@CGfxItemBase@@QAEXM@Z
 void CGfxItemBase::CheckSize(float fSize)
 {
     m_bSizeOk = IsSizeInLimits(fSize);
 }
 
-// FUNCTION: 0x4f9bb0 ?UpdateView@CGfxItemBase@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x4f9bb0
+// ?UpdateView@CGfxItemBase@@QAEXPAVCGfxKtx@@PAUSView@CDx7Api@@@Z
 void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
 {
     m_vToItem = m_cNode.GetPos() - pcViewer->GetPos();
@@ -331,7 +358,8 @@ void CGfxItemBase::UpdateView(CGfxKtx* pcViewer, CDx7Api::SView* pView)
     m_bViewed = true;
 }
 
-// FUNCTION: 0x4f9f20 ?GetScreenRect@CGfxItemBase@@QAE_NPAUSRect@@PAUSGfxPoint@@PAUSView@CDx7Api@@@Z
+// FUNCTION: AOA_2_8_0 0x4f9f20
+// ?GetScreenRect@CGfxItemBase@@QAE_NPAUSRect@@PAUSGfxPoint@@PAUSView@CDx7Api@@@Z
 bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SView* pView)
 {
 #line 460
@@ -395,9 +423,11 @@ bool CGfxItemBase::GetScreenRect(SRect* psRect, SGfxPoint* pvCenter, CDx7Api::SV
     return true;
 }
 
-// FUNCTION: 0x4fa3d0 ?GetPos@CFrame@@QBEXPAU_D3DVECTOR@@@Z
+// FUNCTION: AOA_2_8_0 0x4fa3d0
+// ?GetPos@CFrame@@QBEXPAU_D3DVECTOR@@@Z
 
-// FUNCTION: 0x4fa3f0 ?HitTest@CGfxItemBase@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
+// FUNCTION: AOA_2_8_0 0x4fa3f0
+// ?HitTest@CGfxItemBase@@UAE_NABVCVector@@0MPAVCGfxHitTest@@@Z
 bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir, float fMaxDist, CGfxHitTest* pcTest)
 {
     CVector vRel(-rvStart.x, -rvStart.y, -rvStart.z);
@@ -437,7 +467,8 @@ bool CGfxItemBase::HitTest(const CVector& rvStart, const CVector& rvDir, float f
 #define ITEM_DATAID        0x5f3ba5e0
 #define ITEM_VERSION       0x10003
 
-// FUNCTION: 0x4fa5b0 ?Write@CGfxItemBase@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fa5b0
+// ?Write@CGfxItemBase@@UAEXAAVCDataStream@@@Z
 void CGfxItemBase::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)ITEM_DATAID);
@@ -453,7 +484,8 @@ void CGfxItemBase::Write(CDataStream& rcStream)
     rcStream.EndBlock(uMark);
 }
 
-// FUNCTION: 0x4fa900 ?Read@CGfxItemBase@@UAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4fa900
+// ?Read@CGfxItemBase@@UAEXAAVCDataStream@@@Z
 void CGfxItemBase::Read(CDataStream& rcStream)
 {
     uint32 uID;
@@ -486,5 +518,7 @@ void CGfxItemBase::Read(CDataStream& rcStream)
         rcStream.Read(m_cText);
 }
 
-// FUNCTION: 0x4faca0 ?GetLength@CVector@@QBEMXZ
-// FUNCTION: 0x4facd0 ?Add@?$CVarArray@USGfxHit@@@@QAEIIPBUSGfxHit@@@Z
+// FUNCTION: AOA_2_8_0 0x4faca0
+// ?GetLength@CVector@@QBEMXZ
+// TEMPLATE: AOA_2_8_0 0x4facd0
+// ?Add@?$CVarArray@USGfxHit@@@@QAEIIPBUSGfxHit@@@Z

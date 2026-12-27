@@ -53,6 +53,9 @@ struct STgtText                                     // 0x34 bytes
     int           m_iAlign;             // +0x30 1 = right, 2 = centred
 };
 
+// VTABLE: AOA_2_8_0 0x59f6d8 IWinDropNotify
+// VTABLE: AOA_2_8_0 0x59f6dc IWinNotify
+// VTABLE: AOA_2_8_0 0x59f720 CGfxWin
 class CDxTgtWin : public CGfxWin, public IWinNotify, public IWinDropNotify  // 0xb98 bytes
 {
 public:
@@ -136,6 +139,7 @@ public:
 typedef char CDxTgtWinSizeCheck[sizeof(CDxTgtWin) == 0xb98 ? 1 : -1];
 
 // The three of them.
+// VTABLE: AOA_2_8_0 0x595428
 class CDxTgtWinSet : public CWinMgr                 // 0x22e8 bytes
 {
 public:

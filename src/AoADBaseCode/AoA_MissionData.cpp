@@ -1,14 +1,13 @@
 #line 2 "D:\\dv\\aoa\\src\\AoADBaseCode\\AoA_MissionData.cpp"
 // The mission file (0x4c9da0-0x4cde31).
-#include <time.h>       // not used here, it only sets the number of declarations (docs/pch.md)
-#include <errno.h>       // not used here, it only sets the number of declarations (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
 #include "DataStream.hpp"
 #include "AoA_MissionData.hpp"
 
-// FUNCTION: 0x4c9da0
+// FUNCTION: AOA_2_8_0 0x4c9da0
+// ??0CMission@@QAE@PBD@Z
 CMission::CMission(const char* pcName)
 {
     Clear();
@@ -16,12 +15,20 @@ CMission::CMission(const char* pcName)
         m_cName.Set(pcName);
 }
 
-// FUNCTION: 0x4c9f10
+// FUNCTION: AOA_2_8_0 0x4c9f10
+// ??1CMission@@UAE@XZ
 CMission::~CMission()
 {
 }
 
-// FUNCTION: 0x4ca090
+// FUNCTION: AOA_2_8_0 0x4ca010
+// ??1SMissionLists@@QAE@XZ
+SMissionLists::~SMissionLists()
+{
+}
+
+// FUNCTION: AOA_2_8_0 0x4ca090
+// ?Write@CMission@@QAEXAAVCDataStream@@@Z
 void CMission::Write(CDataStream& rcStream)
 {
     unsigned int i;
@@ -92,7 +99,8 @@ void CMission::Write(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x4cae20
+// FUNCTION: AOA_2_8_0 0x4cae20
+// ?Read@CMission@@QAEXAAVCDataStream@@@Z
 void CMission::Read(CDataStream& rcStream)
 {
     Clear();
@@ -187,7 +195,8 @@ void CMission::Read(CDataStream& rcStream)
     }
 }
 
-// FUNCTION: 0x4cbc50
+// FUNCTION: AOA_2_8_0 0x4cbc50
+// ?AddShip@CMission@@QAEXPAVCGameShip@@PBD@Z
 void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 {
     m_cShips.Add(pcShip);
@@ -202,61 +211,73 @@ void CMission::AddShip(CGameShip* pcShip, const char* pcGroup)
 }
 
 // Compiled from the headers (inlines, template members and deleting destructors).
-inline SMissionGroup& SMissionGroup::operator=(const SMissionGroup& rcOther)
-{
-    CopyText(m_cName, rcOther.m_cName);
-    CopyText(m_cTeam, rcOther.m_cTeam);
-    CopyText(m_cUnk18, rcOther.m_cUnk18);
-    CopyText(m_cUnk24, rcOther.m_cUnk24);
-    m_dwUnk30 = rcOther.m_dwUnk30;
-    m_iType = rcOther.GetType();
-    m_dwUnk38 = rcOther.m_dwUnk38;
-    CopyText(m_cUnk3c, rcOther.m_cUnk3c);
-    CopyText(m_cUnk48, rcOther.m_cUnk48);
-    CopyText(m_cUnk54, rcOther.m_cUnk54);
-    CopyText(m_cUnk60, rcOther.m_cUnk60);
-    m_cMembers = rcOther.m_cMembers;
-    m_cGoals = rcOther.m_cGoals;
-    m_cUnk94 = rcOther.m_cUnk94;
-    m_cShips = rcOther.m_cShips;
-    m_pcLeader = rcOther.m_pcLeader;
-    return *this;
-}
-
-// FUNCTION: 0x4c9ef0 ??_GCMission@@UAEPAXI@Z
-// FUNCTION: 0x4ca010 ??1SMissionLists@@QAE@XZ
-// FUNCTION: 0x4cada0 ?WriteULong@CDataStream@@QAEXK@Z
-// FUNCTION: 0x4cb870 ?ReadULong@CDataStream@@QAEXAAK@Z
-// FUNCTION: 0x4cb8f0 ??0SMissionGroup@@QAE@XZ
-// FUNCTION: 0x4cb9b0 ??1SMissionGroup@@QAE@XZ
-// FUNCTION: 0x4cbae0 ??1SMissionMember@@QAE@XZ
-// FUNCTION: 0x4cbb70 ??1SMissionGoal@@QAE@XZ
-// FUNCTION: 0x4cbbf0 ??1SMissionUnk94@@QAE@XZ
-// FUNCTION: 0x4cbd80 ??1?$CVarArray@USMissionMember@@@@QAE@XZ
-// FUNCTION: 0x4cbdc0 ??1?$CVarArray@USMissionGoal@@@@QAE@XZ
-// FUNCTION: 0x4cbe00 ??1?$CVarArray@USMissionUnk94@@@@QAE@XZ
-// FUNCTION: 0x4cbe80 ??1?$CVarArray@USMissionLists@@@@QAE@XZ
-// FUNCTION: 0x4cbed0 ??1?$CVarArray@USMissionGroup@@@@QAE@XZ
-// FUNCTION: 0x4cbf20 ??1?$CVarArray@USMissionUnk84@@@@QAE@XZ
-// FUNCTION: 0x4cbf60 ?Remove@?$CVarArray@USMissionMember@@@@QAEXJJ@Z
-// FUNCTION: 0x4cc0e0 ?Add@?$CVarArray@USMissionMember@@@@QAEIIPBUSMissionMember@@@Z
-// FUNCTION: 0x4cc350 ?Remove@?$CVarArray@USMissionGoal@@@@QAEXJJ@Z
-// FUNCTION: 0x4cc510 ?Add@?$CVarArray@USMissionGoal@@@@QAEIIPBUSMissionGoal@@@Z
-// FUNCTION: 0x4cc840 ?Remove@?$CVarArray@USMissionUnk94@@@@QAEXJJ@Z
-// FUNCTION: 0x4cc9e0 ?Add@?$CVarArray@USMissionUnk94@@@@QAEIIPBUSMissionUnk94@@@Z
-// FUNCTION: 0x4ccc80 ?Add@?$CVarArray@USMissionString@@@@QAEIIPBUSMissionString@@@Z
-// FUNCTION: 0x4cce60 ?Remove@?$CVarArray@USMissionLists@@@@QAEXJJ@Z
-// FUNCTION: 0x4cd050 ?Add@?$CVarArray@USMissionLists@@@@QAEIIPBUSMissionLists@@@Z
-// FUNCTION: 0x4cd3b0 ??0SMissionLists@@QAE@XZ
-// FUNCTION: 0x4cd420 ?Remove@?$CVarArray@USMissionGroup@@@@QAEXJJ@Z
-// FUNCTION: 0x4cd6b0 ?Add@?$CVarArray@USMissionGroup@@@@QAEIIPBUSMissionGroup@@@Z
-// FUNCTION: 0x4cda70 ?Remove@?$CVarArray@USMissionUnk84@@@@QAEXJJ@Z
-// FUNCTION: 0x4cdb90 ??4?$CVarArray@USMissionUnk94@@@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4cdbf0 ??4?$CVarArray@PAVCGameShip@@@@QAEAAV0@ABV0@@Z
-// FUNCTION: 0x4cdd20 ?Set@?$CVarArray@USMissionMember@@@@QAEXIPBUSMissionMember@@@Z
-// FUNCTION: 0x4cdd80 ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
-// FUNCTION: 0x4cdde0 ?Set@?$CVarArray@USMissionUnk94@@@@QAEXIPBUSMissionUnk94@@@Z
+// SYNTHETIC: AOA_2_8_0 0x4c9ef0
+// ??_GCMission@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4cada0
+// ?WriteULong@CDataStream@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4cb870
+// ?ReadULong@CDataStream@@QAEXAAK@Z
+// FUNCTION: AOA_2_8_0 0x4cb8f0
+// ??0SMissionGroup@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cb9b0
+// ??1SMissionGroup@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cbae0
+// ??1SMissionMember@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cbb70
+// ??1SMissionGoal@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4cbbf0
+// ??1SMissionUnk94@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbd80
+// ??1?$CVarArray@USMissionMember@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbdc0
+// ??1?$CVarArray@USMissionGoal@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbe00
+// ??1?$CVarArray@USMissionUnk94@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbe80
+// ??1?$CVarArray@USMissionLists@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbed0
+// ??1?$CVarArray@USMissionGroup@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbf20
+// ??1?$CVarArray@USMissionUnk84@@@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cbf60
+// ?Remove@?$CVarArray@USMissionMember@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cc0e0
+// ?Add@?$CVarArray@USMissionMember@@@@QAEIIPBUSMissionMember@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cc350
+// ?Remove@?$CVarArray@USMissionGoal@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cc510
+// ?Add@?$CVarArray@USMissionGoal@@@@QAEIIPBUSMissionGoal@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cc840
+// ?Remove@?$CVarArray@USMissionUnk94@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cc9e0
+// ?Add@?$CVarArray@USMissionUnk94@@@@QAEIIPBUSMissionUnk94@@@Z
+// TEMPLATE: AOA_2_8_0 0x4ccc80
+// ?Add@?$CVarArray@USMissionString@@@@QAEIIPBUSMissionString@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cce60
+// ?Remove@?$CVarArray@USMissionLists@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cd050
+// ?Add@?$CVarArray@USMissionLists@@@@QAEIIPBUSMissionLists@@@Z
+// FUNCTION: AOA_2_8_0 0x4cd3b0
+// ??0SMissionLists@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x4cd420
+// ?Remove@?$CVarArray@USMissionGroup@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cd6b0
+// ?Add@?$CVarArray@USMissionGroup@@@@QAEIIPBUSMissionGroup@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cda70
+// ?Remove@?$CVarArray@USMissionUnk84@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x4cdb90
+// ??4?$CVarArray@USMissionUnk94@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x4cdbf0
+// ??4?$CVarArray@PAVCGameShip@@@@QAEAAV0@ABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x4cdd20
+// ?Set@?$CVarArray@USMissionMember@@@@QAEXIPBUSMissionMember@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cdd80
+// ?Set@?$CVarArray@USMissionGoal@@@@QAEXIPBUSMissionGoal@@@Z
+// TEMPLATE: AOA_2_8_0 0x4cdde0
+// ?Set@?$CVarArray@USMissionUnk94@@@@QAEXIPBUSMissionUnk94@@@Z
 
 // emitted here from headers
-// FUNCTION: 0x445a80 ??0SMissionMember@@QAE@XZ
-// FUNCTION: 0x4e1910 ??1SMissionUnk84@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x445a80
+// ??0SMissionMember@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e1910
+// ??1SMissionUnk84@@QAE@XZ

@@ -11,8 +11,10 @@
 #define IDC_MOTD_MESSAGES   0x49b
 #define IDC_MOTD_READ       0x4f9
 
-CMotdTextDlg* g_pcMotdTextDlg;   // 0x5e3818
-CMotdDlg*     g_pcMotdDlg;       // 0x5e381c
+// GLOBAL: AOA_2_8_0 0x5e3818
+CMotdTextDlg* g_pcMotdTextDlg;
+// GLOBAL: AOA_2_8_0 0x5e381c
+CMotdDlg*     g_pcMotdDlg;
 
 BOOL CALLBACK MotdDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 BOOL CALLBACK MotdTextDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -24,7 +26,8 @@ inline void CMotdTextDlg::Create(HWND hParent)
                           NULL, MotdTextDlgProc);
 }
 
-// FUNCTION: 0x4711c0 ??0CMotdDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4711c0
+// ??0CMotdDlg@@QAE@XZ
 CMotdDlg::CMotdDlg()
 {
     m_hWnd = NULL;
@@ -32,7 +35,8 @@ CMotdDlg::CMotdDlg()
     m_pcUnk0c = NULL;
 }
 
-// FUNCTION: 0x471200 ??1CMotdDlg@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x471200
+// ??1CMotdDlg@@QAE@XZ
 CMotdDlg::~CMotdDlg()
 {
     m_hWnd = NULL;
@@ -48,7 +52,8 @@ CMotdDlg::~CMotdDlg()
     }
 }
 
-// FUNCTION: 0x471250 ?ShowMessage@CMotdDlg@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x471250
+// ?ShowMessage@CMotdDlg@@QAEXH@Z
 void CMotdDlg::ShowMessage(int iArg)
 {
     SSavedMotd sMotd;
@@ -68,7 +73,8 @@ void CMotdDlg::ShowMessage(int iArg)
     m_pcTextDlg->Show();
 }
 
-// FUNCTION: 0x4713d0 ?DeleteMessage@CMotdDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4713d0
+// ?DeleteMessage@CMotdDlg@@QAEXXZ
 void CMotdDlg::DeleteMessage()
 {
     int iBefore = 0;
@@ -102,7 +108,8 @@ void CMotdDlg::DeleteMessage()
     fclose(pFile);
 }
 
-// FUNCTION: 0x4715c0 ?ListMessages@CMotdDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4715c0
+// ?ListMessages@CMotdDlg@@QAEXXZ
 void CMotdDlg::ListMessages()
 {
     SSavedMotd asMotds[MAX_SAVED_MOTDS];
@@ -131,7 +138,8 @@ void CMotdDlg::ListMessages()
     }
 }
 
-// FUNCTION: 0x471770 ?Request@CMotdDlg@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x471770
+// ?Request@CMotdDlg@@QAEXXZ
 void CMotdDlg::Request()
 {
     g_pcComm->Send(NULL, NULL, 6, NULL);
@@ -144,7 +152,8 @@ void CMotdDlg::Show()
         ShowWindow(m_hWnd, SW_SHOW);
 }
 
-// FUNCTION: 0x471790 ?Open@CMotdDlg@@QAEXPBDPAUHWND__@@H@Z
+// FUNCTION: AOA_2_8_0 0x471790
+// ?Open@CMotdDlg@@QAEXPBDPAUHWND__@@H@Z
 void CMotdDlg::Open(const char* pcTitle, HWND hParent, int iArg)
 {
     if (!m_hWnd)
@@ -155,7 +164,8 @@ void CMotdDlg::Open(const char* pcTitle, HWND hParent, int iArg)
     }
 }
 
-// FUNCTION: 0x4717d0 ?OnInitDialog@CMotdDlg@@QAEXPAUHWND__@@@Z
+// FUNCTION: AOA_2_8_0 0x4717d0
+// ?OnInitDialog@CMotdDlg@@QAEXPAUHWND__@@@Z
 void CMotdDlg::OnInitDialog(HWND hWnd)
 {
     LVCOLUMN sColumn;
@@ -176,7 +186,8 @@ void CMotdDlg::OnInitDialog(HWND hWnd)
     ListMessages();
 }
 
-// FUNCTION: 0x4718c0 ?MotdDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x4718c0
+// ?MotdDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK MotdDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     WORD wId = LOWORD(wParam);
@@ -209,7 +220,8 @@ BOOL CALLBACK MotdDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-// FUNCTION: 0x471960 ?MotdTextDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x471960
+// ?MotdTextDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK MotdTextDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)

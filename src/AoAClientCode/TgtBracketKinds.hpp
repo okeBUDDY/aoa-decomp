@@ -5,12 +5,14 @@
 
 #include "GfxTgtBracket.hpp"
 
-// the ring, as CGfxTgtBracket draws it (vtable 0x594450)
+// the ring, as CGfxTgtBracket draws it
+// VTABLE: AOA_2_8_0 0x594450
 class CTgtBracketRing : public CGfxTgtBracket
 {
 };
 
-// "[ ]" with pointed ends (vtable 0x594418)
+// "[ ]" with pointed ends
+// VTABLE: AOA_2_8_0 0x594418
 class CTgtBracketSquare : public CGfxTgtBracket
 {
 public:
@@ -20,7 +22,8 @@ public:
     virtual void DrawBottom(CDxSurface* pcSurface);             // 0x460550
 };
 
-// arrow heads that point at the target (vtable 0x5943e0)
+// arrow heads that point at the target
+// VTABLE: AOA_2_8_0 0x5943e0
 class CTgtBracketArrow : public CGfxTgtBracket
 {
 public:

@@ -10,7 +10,8 @@
 
 extern CRandom* g_pcRandom;          // 0x5e34ec
 
-// FUNCTION: 0x4e0300 ?DoAction@CActionAcquireHostile@@UAEXPAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e0300
+// ?DoAction@CActionAcquireHostile@@UAEXPAVCObjectAI@@@Z
 void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
 {
     g_cLog.Printf("Acquiring Hostile Target");
@@ -86,14 +87,16 @@ void CActionAcquireHostile::DoAction(CObjectAI* pcObjAI)
     }
 }
 
-// FUNCTION: 0x4e0580 ??0CActionEmit@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e0580
+// ??0CActionEmit@@QAE@XZ
 CActionEmit::CActionEmit()
 {
     m_pcString = NULL;
     m_iEmitType = 0;
 }
 
-// FUNCTION: 0x4e05c0 ??1CActionEmit@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e05c0
+// ??1CActionEmit@@UAE@XZ
 CActionEmit::~CActionEmit()
 {
     if (m_pcString)
@@ -103,7 +106,8 @@ CActionEmit::~CActionEmit()
     }
 }
 
-// FUNCTION: 0x4e0630 ?SetStringToEmit@CActionEmit@@QAEXPBD@Z
+// FUNCTION: AOA_2_8_0 0x4e0630
+// ?SetStringToEmit@CActionEmit@@QAEXPBD@Z
 void CActionEmit::SetStringToEmit(const char* pcStr)
 {
     if (!pcStr)
@@ -125,7 +129,8 @@ static inline void Tell(int iSelf, DWORD dwTo, CStr& rcText)
     g_pcComm->SendDirectMessage(iSelf, dwTo, 0, &rcText);
 }
 
-// FUNCTION: 0x4e06b0 ?DoAction@CActionEmit@@UAEXPAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e06b0
+// ?DoAction@CActionEmit@@UAEXPAVCObjectAI@@@Z
 void CActionEmit::DoAction(CObjectAI* pcObjAI)
 {
     if (!m_pcString)
@@ -177,7 +182,8 @@ void CActionEmit::DoAction(CObjectAI* pcObjAI)
     }
 }
 
-// FUNCTION: 0x4e09c0 ??0CActionGuessTargetPosition@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e09c0
+// ??0CActionGuessTargetPosition@@QAE@XZ
 CActionGuessTargetPosition::CActionGuessTargetPosition()
 {
     m_iTarget = 0;
@@ -185,7 +191,8 @@ CActionGuessTargetPosition::CActionGuessTargetPosition()
     m_fLastAccuracy = 0;
 }
 
-// FUNCTION: 0x4e09f0 ?DoAction@CActionGuessTargetPosition@@UAEXPAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e09f0
+// ?DoAction@CActionGuessTargetPosition@@UAEXPAVCObjectAI@@@Z
 void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
 {
     if (!g_pcWorld->m_bUnkddb00)
@@ -222,12 +229,14 @@ void CActionGuessTargetPosition::DoAction(CObjectAI* pcObjAI)
     pcObjAI->SetGuess(fX, fY, fZ);
 }
 
-// FUNCTION: 0x4e0c60 ??0CActionIntercept@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e0c60
+// ??0CActionIntercept@@QAE@XZ
 CActionIntercept::CActionIntercept()
 {
 }
 
-// FUNCTION: 0x4e0d00 ?DoAction@CActionIntercept@@UAEXPAVCObjectAI@@@Z
+// FUNCTION: AOA_2_8_0 0x4e0d00
+// ?DoAction@CActionIntercept@@UAEXPAVCObjectAI@@@Z
 void CActionIntercept::DoAction(CObjectAI* pcObjAI)
 {
     if (!pcObjAI)
@@ -243,8 +252,13 @@ void CActionIntercept::DoAction(CObjectAI* pcObjAI)
 }
 
 // Compiled from the headers.
-// FUNCTION: 0x4e09e0 ??1CActionGuessTargetPosition@@UAE@XZ
-// FUNCTION: 0x4e0ca0 ??1CActionIntercept@@UAE@XZ
-// FUNCTION: 0x4e05a0 ??_GCActionEmit@@UAEPAXI@Z
-// FUNCTION: 0x4e0c80 ??_GCActionIntercept@@UAEPAXI@Z
-// FUNCTION: 0x4e3850 ??_GCActionGuessTargetPosition@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e09e0
+// ??1CActionGuessTargetPosition@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e0ca0
+// ??1CActionIntercept@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4e05a0
+// ??_GCActionEmit@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4e0c80
+// ??_GCActionIntercept@@UAEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x4e3850
+// ??_GCActionGuessTargetPosition@@UAEPAXI@Z

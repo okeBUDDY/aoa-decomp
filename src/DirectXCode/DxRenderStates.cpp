@@ -5,14 +5,16 @@
 #include "Dx7Api.hpp"
 #include "GfxMesh.hpp"
 
-// FUNCTION: 0x53e9f0 ??0CDxRenderStates@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x53e9f0
+// ??0CDxRenderStates@@QAE@XZ
 CDxRenderStates::CDxRenderStates()
     : m_cDefaults(true), m_cChanged(true)
 {
     m_pDevice = NULL;
 }
 
-// FUNCTION: 0x53ea20 ?Init@CDxRenderStates@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x53ea20
+// ?Init@CDxRenderStates@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxRenderStates::Init(IDirect3DDevice7* pDevice)
 {
     m_pDevice = pDevice;
@@ -28,7 +30,8 @@ void CDxRenderStates::Init(IDirect3DDevice7* pDevice)
     ReadDefaults();
 }
 
-// FUNCTION: 0x53eab0 ?SetDefault@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
+// FUNCTION: AOA_2_8_0 0x53eab0
+// ?SetDefault@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
 void CDxRenderStates::SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue)
 {
     m_cDefaults[eState].m_dwValue = dwValue;
@@ -36,7 +39,8 @@ void CDxRenderStates::SetDefault(D3DRENDERSTATETYPE eState, DWORD dwValue)
     Set(eState, dwValue);
 }
 
-// FUNCTION: 0x53eaf0 ?Reset@CDxRenderStates@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53eaf0
+// ?Reset@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::Reset()
 {
     if (m_pDevice == NULL)
@@ -50,7 +54,8 @@ void CDxRenderStates::Reset()
     m_cChanged.Remove(-1, -1);
 }
 
-// FUNCTION: 0x53eb60 ?MakeList@CDxRenderStates@@SAXPAV?$CVarArray@USMeshState@@@@_N1M@Z
+// FUNCTION: AOA_2_8_0 0x53eb60
+// ?MakeList@CDxRenderStates@@SAXPAV?$CVarArray@USMeshState@@@@_N1M@Z
 void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend, bool bAdd, float fAlphaRef)
 {
     PUT_STATE(pcStates, D3DRENDERSTATE_ALPHABLENDENABLE, bBlend ? true : false);
@@ -65,7 +70,8 @@ void CDxRenderStates::MakeList(CVarArray<SMeshState>* pcStates, bool bBlend, boo
     }
 }
 
-// FUNCTION: 0x53ed70 ?SetAll@CDxRenderStates@@QAEHPAV?$CVarArray@USMeshState@@@@_N@Z
+// FUNCTION: AOA_2_8_0 0x53ed70
+// ?SetAll@CDxRenderStates@@QAEHPAV?$CVarArray@USMeshState@@@@_N@Z
 int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset)
 {
     int iPlace = 0;
@@ -111,7 +117,8 @@ int CDxRenderStates::SetAll(CVarArray<SMeshState>* pcStates, bool bReset)
     return iChanges;
 }
 
-// FUNCTION: 0x53eff0 ?Set@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
+// FUNCTION: AOA_2_8_0 0x53eff0
+// ?Set@CDxRenderStates@@QAEXW4_D3DRENDERSTATETYPE@@K@Z
 void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue)
 {
     if (m_pDevice == NULL)
@@ -132,7 +139,8 @@ void CDxRenderStates::Set(D3DRENDERSTATETYPE eState, DWORD dwValue)
     m_pDevice->SetRenderState(eState, dwValue);
 }
 
-// FUNCTION: 0x53f110 ?ReadDefaults@CDxRenderStates@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x53f110
+// ?ReadDefaults@CDxRenderStates@@QAEXXZ
 void CDxRenderStates::ReadDefaults()
 {
     CVarArray<SMeshState>& rcDef = m_cDefaults;

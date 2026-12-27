@@ -8,7 +8,8 @@
 #include "AoAAssert.hpp"
 #include "PlayerLoginInfo.hpp"
 
-// FUNCTION: 0x46a340 ??0CJoyCfgWin@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x46a340
+// ??0CJoyCfgWin@@QAE@XZ
 CJoyCfgWin::CJoyCfgWin()
     : CGfxWin(NULL), m_cBlock(0)
 {
@@ -44,10 +45,13 @@ CJoyCfgWin::CJoyCfgWin()
     m_cSlider.SetPos(0);
 }
 
-// FUNCTION: 0x46a580 ??_GCJoyCfgWin@@UAEPAXI@Z
-// FUNCTION: 0x46a5a0 ??1CJoyCfgWin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x46a580
+// ??_GCJoyCfgWin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x46a5a0
+// ??1CJoyCfgWin@@UAE@XZ
 
-// FUNCTION: 0x46a7a0
+// FUNCTION: AOA_2_8_0 0x46a7a0
+// ?Setup@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::Setup()
 {
     const int iTexWidth = 128, iTexHeight = 128;                        // CtrlCfg1.tga
@@ -108,7 +112,8 @@ void CJoyCfgWin::Setup()
     Layout();
 }
 
-// FUNCTION: 0x46ada0
+// FUNCTION: AOA_2_8_0 0x46ada0
+// ?OnKey@CJoyCfgWin@@UAE_NPAVCKeyMgr@@@Z
 bool CJoyCfgWin::OnKey(CKeyMgr* pcKeyMgr)
 {
     if (!m_bActive)
@@ -132,7 +137,8 @@ bool CJoyCfgWin::OnKey(CKeyMgr* pcKeyMgr)
     return bUsed;
 }
 
-// FUNCTION: 0x46ae20
+// FUNCTION: AOA_2_8_0 0x46ae20
+// ?OnSlide@CJoyCfgWin@@UAEXHHPAUSRect@@@Z
 void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
 {
     m_cBlock.SetFrame(m_iThumb, psThumb, &SWinPoint(3, 4));
@@ -141,7 +147,8 @@ void CJoyCfgWin::OnSlide(int iId, int iPos, SRect* psThumb)
     UpdateCurve();
 }
 
-// FUNCTION: 0x46ae90
+// FUNCTION: AOA_2_8_0 0x46ae90
+// ?OnPress@CJoyCfgWin@@UAEXPAVCWinBtn@@_N1@Z
 void CJoyCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
 {
     if (pcBtn == &m_cClose && bDown)
@@ -151,7 +158,8 @@ void CJoyCfgWin::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
     }
 }
 
-// FUNCTION: 0x46aed0
+// FUNCTION: AOA_2_8_0 0x46aed0
+// ?OnWinScreenMoved@CJoyCfgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CJoyCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -160,7 +168,8 @@ void CJoyCfgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-// FUNCTION: 0x46af10
+// FUNCTION: AOA_2_8_0 0x46af10
+// ?OnWinSized@CJoyCfgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CJoyCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == GetId())
@@ -179,7 +188,8 @@ void CJoyCfgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
         m_cBlock.SetRect(m_iTrack, psScreen);
 }
 
-// FUNCTION: 0x46afd0
+// FUNCTION: AOA_2_8_0 0x46afd0
+// ?Layout@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::Layout()
 {
     m_cBlock.SetFrame(m_iFrame, &m_sScreen, &SWinPoint(5, 5));
@@ -194,7 +204,8 @@ void CJoyCfgWin::Layout()
     m_cBlock.SetRect(m_iGraphBack, &m_sGraph);
 }
 
-// FUNCTION: 0x46b0f0
+// FUNCTION: AOA_2_8_0 0x46b0f0
+// ?UpdateCurve@CJoyCfgWin@@QAEXXZ
 void CJoyCfgWin::UpdateCurve()
 {
     if (m_cCurve.GetVertexCount() == 0)
@@ -219,7 +230,8 @@ void CJoyCfgWin::UpdateCurve()
     }
 }
 
-// FUNCTION: 0x46b280
+// FUNCTION: AOA_2_8_0 0x46b280
+// ?OnWinActivate@CJoyCfgWin@@UAEXPAUSWinRef@@_N@Z
 void CJoyCfgWin::OnWinActivate(SWinRef* pcRef, bool bOn)
 {
     if (pcRef->m_iId == GetId())
@@ -239,7 +251,8 @@ void CJoyCfgWin::OnWinActivate(SWinRef* pcRef, bool bOn)
     }
 }
 
-// FUNCTION: 0x46b390
+// FUNCTION: AOA_2_8_0 0x46b390
+// ?Draw@CJoyCfgWin@@UAEXXZ
 void CJoyCfgWin::Draw()
 {
     if (!m_bVisible)
@@ -269,5 +282,7 @@ void CJoyCfgWin::Draw()
 }
 
 // emitted here from headers
-// FUNCTION: 0x456740 ?Remove@?$CVarArray@VCDxFVFBlock@@@@QAEXJJ@Z
-// FUNCTION: 0x456930 ??4?$CIndexList@USBlock@CDxFVFBlock@@@@QAEXABV0@@Z
+// TEMPLATE: AOA_2_8_0 0x456740
+// ?Remove@?$CVarArray@VCDxFVFBlock@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x456930
+// ??4?$CIndexList@USBlock@CDxFVFBlock@@@@QAEXABV0@@Z

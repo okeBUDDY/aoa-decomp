@@ -22,6 +22,7 @@ struct SDxLitVertex                                 // 0x20 bytes
     SFVFUV  m_sUV;                  // +0x18
 };
 
+// VTABLE: AOA_2_8_0 0x59f104
 class CDxBox : public CGfxNamed, public CLifeLinker
 {
 public:

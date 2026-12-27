@@ -18,11 +18,15 @@ inline CVarArray<char>::CVarArray()
 
 // A surface this file keeps; what it is for is not known yet (name placeholder).
 // at 0x607900; its static init and atexit destructor:
-// FUNCTION: 0x54e3c0
-// FUNCTION: 0x54e3e0
+// SYNTHETIC: AOA_2_8_0 0x54e3c0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x54e3e0
+// $E
+// GLOBAL: AOA_2_8_0 0x607900
 CDxSurface g_cDxTexSurface;
 
-// FUNCTION: 0x54e3f0 ??0CDxTex@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x54e3f0
+// ??0CDxTex@@QAE@XZ
 CDxTex::CDxTex()
     : m_cUnk2c(true)
 {
@@ -55,8 +59,10 @@ inline void DetachAll(SDxTexFrame* pcFrame, CDxTex* pcTex, unsigned int uId)
         pcFrame->Release(uId, false);
 }
 
-// FUNCTION: 0x54e4c0 ??_GCDxTex@@UAEPAXI@Z
-// FUNCTION: 0x54e4e0 ??1CDxTex@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x54e4c0
+// ??_GCDxTex@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x54e4e0
+// ??1CDxTex@@UAE@XZ
 CDxTex::~CDxTex()
 {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
@@ -69,7 +75,8 @@ CDxTex::~CDxTex()
     }
 }
 
-// FUNCTION: 0x54e6d0
+// FUNCTION: AOA_2_8_0 0x54e6d0
+// ?SetSlot@CDxTex@@QAEXIK@Z
 void CDxTex::SetSlot(unsigned int idx, DWORD val)
 {
     if (idx < m_cUnk2c.m_uCount)
@@ -77,7 +84,8 @@ void CDxTex::SetSlot(unsigned int idx, DWORD val)
 }
 
 #line 1137
-// FUNCTION: 0x54e6f0
+// FUNCTION: AOA_2_8_0 0x54e6f0
+// ?Select@CDxTex@@QAE_NK@Z
 bool CDxTex::Select(DWORD dwId)
 {
     if (dwId == 0)
@@ -109,7 +117,8 @@ bool CDxTex::Select(DWORD dwId)
     return true;
 }
 
-// FUNCTION: 0x54e800
+// FUNCTION: AOA_2_8_0 0x54e800
+// ?GetFrame@CDxTex@@QAEPAUSDxTexFrame@@I@Z
 SDxTexFrame* CDxTex::GetFrame(unsigned int uId)
 {
     if (uId == 0)
@@ -120,7 +129,8 @@ SDxTexFrame* CDxTex::GetFrame(unsigned int uId)
     return 0;
 }
 
-// FUNCTION: 0x54e840
+// FUNCTION: AOA_2_8_0 0x54e840
+// ?SetFormat@CDxTex@@QAEXII@Z
 void CDxTex::SetFormat(unsigned int uBitCount, unsigned int uAlphaBits)
 {
     if (uBitCount == 0 && g_pcGfx->m_bActive)
@@ -129,7 +139,8 @@ void CDxTex::SetFormat(unsigned int uBitCount, unsigned int uAlphaBits)
     m_uAlphaBits = (uBitCount == 32) ? 8 : uAlphaBits;
 }
 
-// FUNCTION: 0x54e880
+// FUNCTION: AOA_2_8_0 0x54e880
+// ?SetSurface@CDxTex@@QAEXPAVCDxSurface@@@Z
 void CDxTex::SetSurface(CDxSurface* pcSurface)
 {
     m_pcSurface = pcSurface;
@@ -140,7 +151,8 @@ void CDxTex::SetSurface(CDxSurface* pcSurface)
     }
 }
 
-// FUNCTION: 0x54e8d0 ?IsCompatible@CDxTex@@QAE_NPAVCDxSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x54e8d0
+// ?IsCompatible@CDxTex@@QAE_NPAVCDxSurface@@@Z
 bool CDxTex::IsCompatible(CDxSurface* pcSurface)
 {
     if (m_b3DDevice != (bool)((pcSurface->m_cSurfaceList[pcSurface->m_uCurrent].sDDSD.ddsCaps.dwCaps
@@ -173,7 +185,8 @@ check:
 }
 
 #line 465
-// FUNCTION: 0x54e9c0 ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
+// FUNCTION: AOA_2_8_0 0x54e9c0
+// ?Load@CDxTex@@UAEPAUSDxFrameUse@@PBD_N@Z
 SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
 {
     CDxImageMgr* pcMgr = m_pcMgr;
@@ -256,7 +269,8 @@ SDxFrameUse* CDxTex::Load(const char* pcFile, bool bTiled)
 }
 
 #line 322
-// FUNCTION: 0x54ece0
+// FUNCTION: AOA_2_8_0 0x54ece0
+// ?GetFrameRect@CDxTex@@QAEPAUtagRECT@@K@Z
 RECT* CDxTex::GetFrameRect(DWORD dwId)
 {
     if (dwId == 0)
@@ -268,7 +282,8 @@ RECT* CDxTex::GetFrameRect(DWORD dwId)
 }
 
 #line 368
-// FUNCTION: 0x54ed40
+// FUNCTION: AOA_2_8_0 0x54ed40
+// ?GetTextureRect@CDxTex@@QAEPAUtagRECT@@K@Z
 RECT* CDxTex::GetTextureRect(DWORD dwId)
 {
     if (dwId == 0)
@@ -289,7 +304,8 @@ inline void SetRectInline(SRect* prc, int iLeft, int iTop, int iWidth, int iHeig
     prc->bottom = iTop - 1 + iHeight;
 }
 
-// FUNCTION: 0x54eda0 ?AddFrame@CDxTex@@QAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
+// FUNCTION: AOA_2_8_0 0x54eda0
+// ?AddFrame@CDxTex@@QAEXPAUSDxTexFrame@@PAUSDxFrameUse@@@Z
 void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
 {
     for (CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
@@ -310,7 +326,8 @@ void CDxTex::AddFrame(SDxTexFrame* pFrame, SDxFrameUse* psDesc)
     m_cUnk2c[0] = pFrame->m_dwHandle;
 }
 
-// FUNCTION: 0x54ee40 ?RemoveFrames@CDxTex@@QAEXK_N@Z
+// FUNCTION: AOA_2_8_0 0x54ee40
+// ?RemoveFrames@CDxTex@@QAEXK_N@Z
 void CDxTex::RemoveFrames(DWORD dwHandle, bool bDetach)
 {
     CLinkIDNode<SDxTexFrameRef, unsigned int>* pcNode = m_cFrames.m_pcFirstNode;
@@ -332,7 +349,8 @@ void CDxTex::RemoveFrames(DWORD dwHandle, bool bDetach)
 }
 
 #line 173
-// FUNCTION: 0x54eeb0 ?Resize@CDxTex@@QAEPAUSDxFrameUse@@HHH@Z
+// FUNCTION: AOA_2_8_0 0x54eeb0
+// ?Resize@CDxTex@@QAEPAUSDxFrameUse@@HHH@Z
 SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
 {
     CDxImageMgr* pcMgr = m_pcMgr;
@@ -351,7 +369,8 @@ SDxFrameUse* CDxTex::Resize(int cx, int cy, int iArg)
     return psUse;
 }
 
-// FUNCTION: 0x54ef80 ??0SDxTexFrame@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x54ef80
+// ??0SDxTexFrame@@QAE@XZ
 SDxTexFrame::SDxTexFrame()
 {
     m_dwHandle = 0;
@@ -362,13 +381,15 @@ SDxTexFrame::SDxTexFrame()
     m_iCellSize = 16;
 }
 
-// FUNCTION: 0x54efc0 ??1SDxTexFrame@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x54efc0
+// ??1SDxTexFrame@@QAE@XZ
 SDxTexFrame::~SDxTexFrame()
 {
     Free();
 }
 
-// FUNCTION: 0x54f1e0 ?Free@SDxTexFrame@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x54f1e0
+// ?Free@SDxTexFrame@@QAEXXZ
 void SDxTexFrame::Free()
 {
     for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
@@ -387,7 +408,8 @@ void SDxTexFrame::Free()
 }
 
 #line 478
-// FUNCTION: 0x54f3b0
+// FUNCTION: AOA_2_8_0 0x54f3b0
+// ?SetMgr@SDxTexFrame@@QAEXPAVCDxImageMgr@@@Z
 void SDxTexFrame::SetMgr(CDxImageMgr* pcMgr)
 {
 #line 509
@@ -396,7 +418,8 @@ void SDxTexFrame::SetMgr(CDxImageMgr* pcMgr)
     m_pcMgr = pcMgr;
 }
 
-// FUNCTION: 0x54f420
+// FUNCTION: AOA_2_8_0 0x54f420
+// ?SetName@SDxTexFrame@@QAEXPBD@Z
 void SDxTexFrame::SetName(const char* pcName)
 {
     m_cName = pcName;
@@ -408,7 +431,8 @@ void SDxTexFrame::SetName(const char* pcName)
     }
 }
 
-// FUNCTION: 0x54f4c0 ?Detach@SDxTexFrame@@QAEXPAVCDxTex@@K_N@Z
+// FUNCTION: AOA_2_8_0 0x54f4c0
+// ?Detach@SDxTexFrame@@QAEXPAVCDxTex@@K_N@Z
 void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
 {
     CSimpleVarArray<unsigned int> cIds;
@@ -425,7 +449,8 @@ void SDxTexFrame::Detach(CDxTex* pcTex, DWORD dwHandle, bool bRemove)
         Release(dwHandle, bRemove);
 }
 
-// FUNCTION: 0x54f640 ?Release@SDxTexFrame@@QAE_NK_N@Z
+// FUNCTION: AOA_2_8_0 0x54f640
+// ?Release@SDxTexFrame@@QAE_NK_N@Z
 bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
 {
     CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.Find(dwId);
@@ -445,10 +470,12 @@ bool SDxTexFrame::Release(DWORD dwId, bool bRemove)
 }
 
 // The next block ID (0x5dede4).
+// GLOBAL: AOA_2_8_0 0x5dede4
 static unsigned int s_uNextBlockId = 1;
 
 #line 546
-// FUNCTION: 0x54f710 ?AllocBlock@SDxTexFrame@@QAEPAUSDxFrameUse@@PAVCDxTex@@ABUSDxBlockReq@@@Z
+// FUNCTION: AOA_2_8_0 0x54f710
+// ?AllocBlock@SDxTexFrame@@QAEPAUSDxFrameUse@@PAVCDxTex@@ABUSDxBlockReq@@@Z
 SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock)
 {
     CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cFree.Find(sReqBlock.uId);
@@ -477,7 +504,8 @@ SDxFrameUse* SDxTexFrame::AllocBlock(CDxTex* pcTex, const SDxBlockReq& sReqBlock
     return psBlock;
 }
 
-// FUNCTION: 0x54f830 ?AddUse@SDxTexFrame@@QAEHPAVCDxTex@@K@Z
+// FUNCTION: AOA_2_8_0 0x54f830
+// ?AddUse@SDxTexFrame@@QAEHPAVCDxTex@@K@Z
 int SDxTexFrame::AddUse(CDxTex* pcTex, DWORD dwId)
 {
     SDxFrameUse* psBlock = m_cUses.GetItem(dwId);
@@ -487,7 +515,8 @@ int SDxTexFrame::AddUse(CDxTex* pcTex, DWORD dwId)
     return iRefs;
 }
 
-// FUNCTION: 0x54f880 ?FindBlock@SDxTexFrame@@QAE_NHHPAUSDxBlockReq@@@Z
+// FUNCTION: AOA_2_8_0 0x54f880
+// ?FindBlock@SDxTexFrame@@QAE_NHHPAUSDxBlockReq@@@Z
 bool SDxTexFrame::FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq)
 {
     if (m_cFree.m_uNodeCount == 0)
@@ -533,7 +562,8 @@ bool SDxTexFrame::FindBlock(int iWidth, int iHeight, SDxBlockReq* psReq)
 }
 
 #line 646
-// FUNCTION: 0x54f990
+// FUNCTION: AOA_2_8_0 0x54f990
+// ?Fits@SDxTexFrame@@QAE_NKHHH@Z
 bool SDxTexFrame::Fits(DWORD dwId, int iWidth, int iHeight, int iSlack)
 {
     SDxFrameUse* psBlock = NULL;
@@ -556,7 +586,8 @@ bool SDxTexFrame::Fits(DWORD dwId, int iWidth, int iHeight, int iSlack)
     return false;
 }
 
-// FUNCTION: 0x54fa50 ?Alloc@SDxTexFrame@@QAEPAUSDxFrameUse@@HHH@Z
+// FUNCTION: AOA_2_8_0 0x54fa50
+// ?Alloc@SDxTexFrame@@QAEPAUSDxFrameUse@@HHH@Z
 SDxFrameUse* SDxTexFrame::Alloc(int iWidth, int iHeight, int)
 {
     SDxBlockReq sReq;
@@ -569,7 +600,8 @@ SDxFrameUse* SDxTexFrame::Alloc(int iWidth, int iHeight, int)
     return NULL;
 }
 
-// FUNCTION: 0x54fab0 ?FreeUse@SDxTexFrame@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x54fab0
+// ?FreeUse@SDxTexFrame@@QAEXK@Z
 void SDxTexFrame::FreeUse(DWORD dwId)
 {
     CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.Find(dwId);
@@ -580,7 +612,8 @@ void SDxTexFrame::FreeUse(DWORD dwId)
     }
 }
 
-// FUNCTION: 0x54faf0 ?GetUse@SDxTexFrame@@QAEPAUSDxFrameUse@@K@Z
+// FUNCTION: AOA_2_8_0 0x54faf0
+// ?GetUse@SDxTexFrame@@QAEPAUSDxFrameUse@@K@Z
 SDxFrameUse* SDxTexFrame::GetUse(DWORD dwId)
 {
     return m_cUses.GetItem(dwId);
@@ -590,7 +623,8 @@ SDxFrameUse* SDxTexFrame::GetUse(DWORD dwId)
 #define m_lBlockPixelSize m_iCellSize
 
 #line 758
-// FUNCTION: 0x54fb20 ?Create@SDxTexFrame@@QAE_NHHHH_N00@Z
+// FUNCTION: AOA_2_8_0 0x54fb20
+// ?Create@SDxTexFrame@@QAE_NHHHH_N00@Z
 bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, bool bSystem, bool b3DDevice, bool bArg7)
 {
 #line 738
@@ -635,7 +669,8 @@ bool SDxTexFrame::Create(int lWidth, int lHeight, int iBits, int iAlphaBits, boo
 }
 
 #line 774
-// FUNCTION: 0x54ff70 ?CreateLike@SDxTexFrame@@QAE_NHHPAUIDirectDrawSurface7@@H@Z
+// FUNCTION: AOA_2_8_0 0x54ff70
+// ?CreateLike@SDxTexFrame@@QAE_NHHPAUIDirectDrawSurface7@@H@Z
 bool SDxTexFrame::CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLike, int)
 {
 #line 781
@@ -671,7 +706,8 @@ bool SDxTexFrame::CreateLike(int lWidth, int lHeight, IDirectDrawSurface7* piLik
 }
 
 #line 811
-// FUNCTION: 0x550300 ?SetImage@SDxTexFrame@@QAEPAUSDxFrameUse@@PBDHHH_N1PAVCDxTex@@@Z
+// FUNCTION: AOA_2_8_0 0x550300
+// ?SetImage@SDxTexFrame@@QAEPAUSDxFrameUse@@PBDHHH_N1PAVCDxTex@@@Z
 SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeight, int iBits, bool bSystem, bool b3DDevice, CDxTex* pcTex)
 {
 #line 856
@@ -725,7 +761,8 @@ SDxFrameUse* SDxTexFrame::SetImage(const char* szRawData, int iWidth, int iHeigh
 }
 
 #line 911
-// FUNCTION: 0x550780 ?SetBumpMap@SDxTexFrame@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x550780
+// ?SetBumpMap@SDxTexFrame@@QAEX_N@Z
 void SDxTexFrame::SetBumpMap(bool bBumpMap)
 {
     SDxImageInfo* psData = m_pcMgr->FindSize(m_cName.Str());
@@ -778,7 +815,8 @@ void SDxTexFrame::SetBumpMap(bool bBumpMap)
 }
 
 // Works out the free blocks again: the rectangles of cells no use covers.
-// FUNCTION: 0x550950 ?Free550950@SDxTexFrame@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x550950
+// ?Free550950@SDxTexFrame@@QAEXXZ
 void SDxTexFrame::Free550950()
 {
     m_cFree.RemoveAll();
@@ -908,7 +946,8 @@ void SDxTexFrame::Free550950()
 
 #line 69
 // Defined further down in the original file (its assert is at line 1133).
-// FUNCTION: 0x550ee0 ?Select@SDxTexFrame@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x550ee0
+// ?Select@SDxTexFrame@@QAEXK@Z
 void SDxTexFrame::Select(DWORD dwStage)
 {
 #line 1133
@@ -916,7 +955,8 @@ void SDxTexFrame::Select(DWORD dwStage)
     m_pcMgr->Bind(this, dwStage);
 }
 
-// FUNCTION: 0x550f20 ?Restore@SDxTexFrame@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x550f20
+// ?Restore@SDxTexFrame@@QAEXXZ
 void SDxTexFrame::Restore()
 {
     if (!m_pcSurface)
@@ -931,7 +971,8 @@ void SDxTexFrame::Restore()
 }
 
 // Template code the linker kept from this obj:
-// FUNCTION: 0x550f60 ?FindUse@SDxTexFrame@@QAEPAUSDxFrameUse@@ABVCStr@@@Z
+// FUNCTION: AOA_2_8_0 0x550f60
+// ?FindUse@SDxTexFrame@@QAEPAUSDxFrameUse@@ABVCStr@@@Z
 SDxFrameUse* SDxTexFrame::FindUse(const CStr& rcName)
 {
     for (CLinkIDNode<SDxFrameUse, unsigned int>* pcNode = m_cUses.m_pcFirstNode; pcNode;
@@ -943,11 +984,23 @@ SDxFrameUse* SDxTexFrame::FindUse(const CStr& rcName)
     return NULL;
 }
 
-// FUNCTION: 0x550fe0 ?AddNode@?$CLinkIDList@USDxTexFrameRef@@I@@QAEPAV?$CLinkIDNode@USDxTexFrameRef@@I@@XZ
-// FUNCTION: 0x551130 ??_G?$CLinkIDNode@USDxTexFrameRef@@I@@UAEPAXI@Z
-// FUNCTION: 0x551260 ?AddNode@?$CLinkIDList@USDxFrameUse@@I@@QAEPAV?$CLinkIDNode@USDxFrameUse@@I@@ABI@Z
-// FUNCTION: 0x551400 ??_G?$CLinkIDNode@USDxFrameUse@@I@@UAEPAXI@Z
-// FUNCTION: 0x551530 ??1SDxFrameUse@@QAE@XZ
-// FUNCTION: 0x551540 ??0?$CLinkIDNode@USDxFrameUse@@I@@QAE@PAV?$CLinkIDList@USDxFrameUse@@I@@ABI@Z
-// FUNCTION: 0x551640 ?Remove@?$CVarArray@V?$CVarArray@D@@@@QAEXJJ@Z
-// FUNCTION: 0x5517a0 ?Add@?$CVarArray@V?$CVarArray@D@@@@QAEIIPBV?$CVarArray@D@@@Z
+// TEMPLATE: AOA_2_8_0 0x550fe0
+// ?AddNode@?$CLinkIDList@USDxTexFrameRef@@I@@QAEPAV?$CLinkIDNode@USDxTexFrameRef@@I@@XZ
+// SYNTHETIC: AOA_2_8_0 0x551130
+// ??_G?$CLinkIDNode@USDxTexFrameRef@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f590
+// class CLinkIDNode<SDxTexFrameRef, unsigned int>
+// TEMPLATE: AOA_2_8_0 0x551260
+// ?AddNode@?$CLinkIDList@USDxFrameUse@@I@@QAEPAV?$CLinkIDNode@USDxFrameUse@@I@@ABI@Z
+// SYNTHETIC: AOA_2_8_0 0x551400
+// ??_G?$CLinkIDNode@USDxFrameUse@@I@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59f598
+// class CLinkIDNode<SDxFrameUse, unsigned int>
+// FUNCTION: AOA_2_8_0 0x551530
+// ??1SDxFrameUse@@QAE@XZ
+// TEMPLATE: AOA_2_8_0 0x551540
+// ??0?$CLinkIDNode@USDxFrameUse@@I@@QAE@PAV?$CLinkIDList@USDxFrameUse@@I@@ABI@Z
+// TEMPLATE: AOA_2_8_0 0x551640
+// ?Remove@?$CVarArray@V?$CVarArray@D@@@@QAEXJJ@Z
+// TEMPLATE: AOA_2_8_0 0x5517a0
+// ?Add@?$CVarArray@V?$CVarArray@D@@@@QAEIIPBV?$CVarArray@D@@@Z

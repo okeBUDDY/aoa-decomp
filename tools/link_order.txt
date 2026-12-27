@@ -228,5 +228,6 @@ UtilCode/Mutex.cpp
 UtilCode/Timer.cpp
 UtilCode/Compress.cpp
 UtilCode/Cipher.cpp
+UtilCode/StrUtil.cpp
 UtilCode/Crc16.cpp
 UtilCode/RadixSort.cpp

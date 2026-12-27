@@ -4,7 +4,8 @@
 #include "WinTypes.hpp"
 #include "AoAGame.h"
 
-// FUNCTION: 0x49c860 ?Reset@CPingStats@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x49c860
+// ?Reset@CPingStats@@QAEXXZ
 void CPingStats::Reset()
 {
     memset(this, 0, sizeof(CPingStats));
@@ -13,7 +14,8 @@ void CPingStats::Reset()
 }
 
 // The average of the last few, worked out once after each new one.
-// FUNCTION: 0x49c880 ?GetPing@CGameNet@@QAEKXZ
+// FUNCTION: AOA_2_8_0 0x49c880
+// ?GetPing@CGameNet@@QAEKXZ
 DWORD CGameNet::GetPing()
 {
     if (!m_cPings.m_bAverageKnown)
@@ -37,7 +39,8 @@ DWORD CGameNet::GetPing()
     return m_cPings.m_dwAverage;
 }
 
-// FUNCTION: 0x49c8d0 ?Add@CPingStats@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x49c8d0
+// ?Add@CPingStats@@QAEXK@Z
 void CPingStats::Add(DWORD dwPing)
 {
     m_bAverageKnown = false;

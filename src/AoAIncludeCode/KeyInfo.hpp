@@ -56,16 +56,8 @@ public:
     void Read(CDataStream& rcStream);
     // take the key and modifiers of rcOther (placeholder name)
     void CopyBinding(const CKeyInfo& rcOther);      // 0x4b9ac0
-    // everything but the number (0x4be910)
-    CKeyInfo& operator=(const CKeyInfo& rcOther)
-    {
-        m_sData = rcOther.m_sData;
-        m_sData.iHeldTime = 0;
-        m_uDownTime = 0;
-        SetMask(rcOther.GetMask());
-        m_cHats = rcOther.m_cHats;
-        return *this;
-    }
+    // everything but the number
+    CKeyInfo& operator=(const CKeyInfo& rcOther);  // 0x4be910
     // no key at all (placeholder name)
     void Unmap()
     {

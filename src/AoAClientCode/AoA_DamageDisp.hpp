@@ -45,6 +45,12 @@ struct SDamageState                                             // 0x14 bytes
     SGfxColor m_sColor;                 // +0x0e
 };
 
+// VTABLE: AOA_2_8_0 0x593be8 IGfxSliderNotify
+// VTABLE: AOA_2_8_0 0x593bec IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x593c08 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x593c18 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x593c28 CShipSystemsView
+// VTABLE: AOA_2_8_0 0x593c4c CGfxWinBase
 class CDamageDisp : public CGfxWinBase, public CShipSystemsView, public IGfxBtnListener,
     public IGfxBtnDrawNotify, public IGfxTableNotify, public IGfxSliderNotify       // 0xf78 bytes
 {

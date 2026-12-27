@@ -27,12 +27,16 @@ CAOAChatDlg::~CAOAChatDlg()
 }
 
 // Its static init (inlined ctor + atexit) and the atexit thunk with the dtor inlined.
-// FUNCTION: 0x4615e0
-// FUNCTION: 0x461610
-CAOAChatDlg g_cAOAChatDlg;      // 0x5e3808
+// SYNTHETIC: AOA_2_8_0 0x4615e0
+// $E
+// SYNTHETIC: AOA_2_8_0 0x461610
+// $E
+// GLOBAL: AOA_2_8_0 0x5e3808
+CAOAChatDlg g_cAOAChatDlg;
 DWORD g_dwUnused13;             // 0x5e3814 nothing in the exe refers to it (placeholder name)
 
-// FUNCTION: 0x461640
+// FUNCTION: AOA_2_8_0 0x461640
+// ?Close@CAOAChatDlg@@QAEXXZ
 void CAOAChatDlg::Close()
 {
     if (m_hWnd)
@@ -40,7 +44,8 @@ void CAOAChatDlg::Close()
     m_hWnd = NULL;
 }
 
-// FUNCTION: 0x461660
+// FUNCTION: AOA_2_8_0 0x461660
+// ?Open@CAOAChatDlg@@QAEXPAUHWND__@@@Z
 void CAOAChatDlg::Open(HWND hParent)
 {
     if (m_hWnd)
@@ -71,7 +76,8 @@ void CAOAChatDlg::Open(HWND hParent)
     }
 }
 
-// FUNCTION: 0x461790
+// FUNCTION: AOA_2_8_0 0x461790
+// ?IncomingMessage@CAOAChatDlg@@UAEXPAUSChatSender@@PBD@Z
 void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText)
 {
     if (m_hListWnd)
@@ -97,7 +103,8 @@ void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText)
     }
 }
 
-// FUNCTION: 0x4618f0 ?ChatDlgProc@@YGHPAUHWND__@@IIJ@Z
+// FUNCTION: AOA_2_8_0 0x4618f0
+// ?ChatDlgProc@@YGHPAUHWND__@@IIJ@Z
 BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)

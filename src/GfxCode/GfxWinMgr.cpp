@@ -10,7 +10,8 @@
 
 typedef CPtrDNode<CGfxWinBase> CGfxWinNode;
 
-// FUNCTION: 0x4f1610
+// FUNCTION: AOA_2_8_0 0x4f1610
+// ??0CGfxWinMgr@@QAE@XZ
 CGfxWinMgr::CGfxWinMgr()
 {
     m_pcGfxEngine = NULL;
@@ -19,8 +20,10 @@ CGfxWinMgr::CGfxWinMgr()
     m_pcFocus = NULL;
 }
 
-// FUNCTION: 0x4f1640 ??_GCGfxWinMgr@@UAEPAXI@Z
-// FUNCTION: 0x4f1660
+// SYNTHETIC: AOA_2_8_0 0x4f1640
+// ??_GCGfxWinMgr@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4f1660
+// ??1CGfxWinMgr@@UAE@XZ
 CGfxWinMgr::~CGfxWinMgr()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -28,7 +31,8 @@ CGfxWinMgr::~CGfxWinMgr()
     m_cWins.RemoveAll();
 }
 
-// FUNCTION: 0x4f1810
+// FUNCTION: AOA_2_8_0 0x4f1810
+// ?SetKeyMgr@CGfxWinMgr@@UAE_NPAVCKeyMgr@@@Z
 bool CGfxWinMgr::SetKeyMgr(CKeyMgr* pcKeyMgr)
 {
 #line 32
@@ -39,7 +43,8 @@ bool CGfxWinMgr::SetKeyMgr(CKeyMgr* pcKeyMgr)
 }
 
 #line 38
-// FUNCTION: 0x4f1860
+// FUNCTION: AOA_2_8_0 0x4f1860
+// ?SetGfxEngine@CGfxWinMgr@@UAEXPAX@Z
 void CGfxWinMgr::SetGfxEngine(void* pcGfxEngine)
 {
 #line 42
@@ -51,7 +56,8 @@ void CGfxWinMgr::SetGfxEngine(void* pcGfxEngine)
 }
 
 #line 49
-// FUNCTION: 0x4f18c0
+// FUNCTION: AOA_2_8_0 0x4f18c0
+// ?Add@CGfxWinMgr@@QAEXPAVCGfxWinBase@@_N@Z
 void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 {
 #line 88
@@ -77,7 +83,8 @@ void CGfxWinMgr::Add(CGfxWinBase* pcGfxWin, bool bOwnsWin)
 }
 
 #line 110
-// FUNCTION: 0x4f19a0
+// FUNCTION: AOA_2_8_0 0x4f19a0
+// ?Remove@CGfxWinMgr@@QAEXPAVCGfxWinBase@@@Z
 void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
 {
 #line 116
@@ -99,7 +106,8 @@ void CGfxWinMgr::Remove(CGfxWinBase* pcGfxWin)
 }
 
 #line 132
-// FUNCTION: 0x4f1a50
+// FUNCTION: AOA_2_8_0 0x4f1a50
+// ?Unknown4f1a50@CGfxWinMgr@@QAEXK@Z
 void CGfxWinMgr::Unknown4f1a50(unsigned long pcSurface)
 {
 #line 135
@@ -108,7 +116,8 @@ void CGfxWinMgr::Unknown4f1a50(unsigned long pcSurface)
         pcNode->m_pcItem->Unknown4efb50();
 }
 
-// FUNCTION: 0x4f1aa0
+// FUNCTION: AOA_2_8_0 0x4f1aa0
+// ?Draw@CGfxWinMgr@@UAEXK@Z
 void CGfxWinMgr::Draw(unsigned long dwDest)
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -128,7 +137,8 @@ void CGfxWinMgr::Draw(unsigned long dwDest)
     }
 }
 
-// FUNCTION: 0x4f1b20
+// FUNCTION: AOA_2_8_0 0x4f1b20
+// ?Update@CGfxWinMgr@@QAEX_N@Z
 void CGfxWinMgr::Update(bool bChildDirty)
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -155,7 +165,8 @@ inline CGfxWinBase* CGfxWinMgr::Find(const CStr& rcName)
     return NULL;
 }
 
-// FUNCTION: 0x4f1b60
+// FUNCTION: AOA_2_8_0 0x4f1b60
+// ?Find@CGfxWinMgr@@QAEPAVCGfxWinBase@@PBD@Z
 CGfxWinBase* CGfxWinMgr::Find(const char* pcText)
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -168,7 +179,8 @@ CGfxWinBase* CGfxWinMgr::Find(const char* pcText)
 }
 
 #line 199
-// FUNCTION: 0x4f1be0
+// FUNCTION: AOA_2_8_0 0x4f1be0
+// ?MouseHit@CGfxWinMgr@@QAEPAVCGfxWinBase@@PAVCGameWndMgr@@@Z
 CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
 {
 #line 209
@@ -185,7 +197,8 @@ CGfxWinBase* CGfxWinMgr::MouseHit(CGameWndMgr* pcMouseHdlr)
     return NULL;
 }
 
-// FUNCTION: 0x4f1c40
+// FUNCTION: AOA_2_8_0 0x4f1c40
+// ?BringToFront@CGfxWinMgr@@QAEXPAVCGfxWinBase@@@Z
 void CGfxWinMgr::BringToFront(CGfxWinBase* pcWin)
 {
     CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
@@ -193,7 +206,8 @@ void CGfxWinMgr::BringToFront(CGfxWinBase* pcWin)
         pcNode->MoveAfter(m_cWins.m_pcLastNode);
 }
 
-// FUNCTION: 0x4f1dc0
+// FUNCTION: AOA_2_8_0 0x4f1dc0
+// ?SendToBack@CGfxWinMgr@@QAEXPAVCGfxWinBase@@@Z
 void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
 {
     CGfxWinNode* pcNode = m_cWins.FindNode(pcWin);
@@ -201,21 +215,24 @@ void CGfxWinMgr::SendToBack(CGfxWinBase* pcWin)
         pcNode->MoveBefore(m_cWins.m_pcFirstNode);
 }
 
-// FUNCTION: 0x4f1f40
+// FUNCTION: AOA_2_8_0 0x4f1f40
+// ?SaveState@CGfxWinMgr@@QAEXXZ
 void CGfxWinMgr::SaveState()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->SaveState();
 }
 
-// FUNCTION: 0x4f1f60
+// FUNCTION: AOA_2_8_0 0x4f1f60
+// ?HideAll@CGfxWinMgr@@QAEXXZ
 void CGfxWinMgr::HideAll()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
         pcNode->m_pcItem->Hide();
 }
 
-// FUNCTION: 0x4f1f80
+// FUNCTION: AOA_2_8_0 0x4f1f80
+// ?RestoreState@CGfxWinMgr@@QAEXXZ
 void CGfxWinMgr::RestoreState()
 {
     for (CGfxWinNode* pcNode = m_cWins.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
@@ -228,7 +245,8 @@ void CGfxWinMgr::RestoreState()
     }
 }
 
-// FUNCTION: 0x4f1fb0
+// FUNCTION: AOA_2_8_0 0x4f1fb0
+// ?RemoveAll@CGfxWinMgr@@QAEXXZ
 void CGfxWinMgr::RemoveAll()
 {
     m_cWins.RemoveAll();
@@ -239,7 +257,8 @@ void CGfxWinMgr::RemoveAll()
 #define WINMGRSETTINGSID  0x4188561d
 #define WINMGRSETTINGSVER 1
 
-// FUNCTION: 0x4f2060 ?Write@CGfxWinMgr@@QAEXAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f2060
+// ?Write@CGfxWinMgr@@QAEXAAVCDataStream@@@Z
 void CGfxWinMgr::Write(CDataStream& rcStream)
 {
     rcStream.Write((uint32)WINMGRSETTINGSID);
@@ -263,7 +282,8 @@ void CGfxWinMgr::Write(CDataStream& rcStream)
 }
 
 #line 328
-// FUNCTION: 0x4f2320 ?Read@CGfxWinMgr@@QAE_NAAVCDataStream@@@Z
+// FUNCTION: AOA_2_8_0 0x4f2320
+// ?Read@CGfxWinMgr@@QAE_NAAVCDataStream@@@Z
 bool CGfxWinMgr::Read(CDataStream& rcStream)
 {
     uint32 uId, uVer, uSize, uCount;
@@ -292,5 +312,9 @@ bool CGfxWinMgr::Read(CDataStream& rcStream)
 }
 
 // Compiled from headers in this file:
-// FUNCTION: 0x4f2690 ?Add@?$CPtrDataList@VCGfxWinBase@@@@QAEPAV?$CPtrDNode@VCGfxWinBase@@@@PAVCGfxWinBase@@_N@Z
-// FUNCTION: 0x4f2830 ??_G?$CPtrDNode@VCGfxWinBase@@@@UAEPAXI@Z
+// TEMPLATE: AOA_2_8_0 0x4f2690
+// ?Add@?$CPtrDataList@VCGfxWinBase@@@@QAEPAV?$CPtrDNode@VCGfxWinBase@@@@PAVCGfxWinBase@@_N@Z
+// SYNTHETIC: AOA_2_8_0 0x4f2830
+// ??_G?$CPtrDNode@VCGfxWinBase@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x59ebe0
+// class CPtrDNode<CGfxWinBase>

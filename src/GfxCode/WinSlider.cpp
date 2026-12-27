@@ -6,7 +6,8 @@
 #include "GameWndMgr.hpp"
 #include "AoAAssert.hpp"
 
-// FUNCTION: 0x5151c0 ??0CWinSlider@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5151c0
+// ??0CWinSlider@@QAE@XZ
 CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
 {
     m_bHorizontal = false;
@@ -32,13 +33,16 @@ CWinSlider::CWinSlider() : CGfxWin(NULL), m_cSliderNotify(true), m_cThumb(NULL)
     Attach(this);
 }
 
-// FUNCTION: 0x515330 ??_GCWinSlider@@UAEPAXI@Z
-// FUNCTION: 0x515350 ??1CWinSlider@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x515330
+// ??_GCWinSlider@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x515350
+// ??1CWinSlider@@UAE@XZ
 CWinSlider::~CWinSlider()
 {
 }
 
-// FUNCTION: 0x515420 ?SetHorizontal@CWinSlider@@QAEX_N@Z
+// FUNCTION: AOA_2_8_0 0x515420
+// ?SetHorizontal@CWinSlider@@QAEX_N@Z
 void CWinSlider::SetHorizontal(bool bHorizontal)
 {
     m_bHorizontal = bHorizontal;
@@ -54,21 +58,24 @@ void CWinSlider::SetHorizontal(bool bHorizontal)
     }
 }
 
-// FUNCTION: 0x515460 ?SetMinThumb@CWinSlider@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x515460
+// ?SetMinThumb@CWinSlider@@QAEXH@Z
 void CWinSlider::SetMinThumb(int iSize)
 {
     m_iMinThumb = iSize;
     PlaceThumb();
 }
 
-// FUNCTION: 0x515480 ?SetPage@CWinSlider@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x515480
+// ?SetPage@CWinSlider@@QAEXH@Z
 void CWinSlider::SetPage(int iPage)
 {
     m_iPage = iPage;
     PlaceThumb();
 }
 
-// FUNCTION: 0x5154a0 ?SetRange@CWinSlider@@QAEXHH@Z
+// FUNCTION: AOA_2_8_0 0x5154a0
+// ?SetRange@CWinSlider@@QAEXHH@Z
 void CWinSlider::SetRange(int iMin, int iMax)
 {
     m_iMin = iMin;
@@ -80,7 +87,8 @@ void CWinSlider::SetRange(int iMin, int iMax)
     PlaceThumb();
 }
 
-// FUNCTION: 0x5154f0 ?SetPos@CWinSlider@@QAEXH@Z
+// FUNCTION: AOA_2_8_0 0x5154f0
+// ?SetPos@CWinSlider@@QAEXH@Z
 void CWinSlider::SetPos(int iPos)
 {
     if (iPos < m_iMin)
@@ -94,7 +102,8 @@ void CWinSlider::SetPos(int iPos)
     }
 }
 
-// FUNCTION: 0x515530 ?SetThumbMargins@CWinSlider@@QAEXHHHH@Z
+// FUNCTION: AOA_2_8_0 0x515530
+// ?SetThumbMargins@CWinSlider@@QAEXHHHH@Z
 void CWinSlider::SetThumbMargins(int iLeft, int iTop, int iRight, int iBottom)
 {
     m_sThumbMargins.Set(iLeft, iTop, iRight, iBottom);
@@ -103,7 +112,8 @@ void CWinSlider::SetThumbMargins(int iLeft, int iTop, int iRight, int iBottom)
     m_cThumb.SetSize(sTrack.GetWidth(), sTrack.GetHeight());
 }
 
-// FUNCTION: 0x5155b0 ?AddListener@CWinSlider@@QAEXPAVISliderNotify@@PAVIWinNotify@@@Z
+// FUNCTION: AOA_2_8_0 0x5155b0
+// ?AddListener@CWinSlider@@QAEXPAVISliderNotify@@PAVIWinNotify@@@Z
 void CWinSlider::AddListener(ISliderNotify* pcSliderNotify, IWinNotify* pcNotify)
 {
     if (pcNotify)
@@ -114,7 +124,8 @@ void CWinSlider::AddListener(ISliderNotify* pcSliderNotify, IWinNotify* pcNotify
     m_cSliderNotify.Add(1, &pcSliderNotify);
 }
 
-// FUNCTION: 0x5156f0 ?PlaceThumb@CWinSlider@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x5156f0
+// ?PlaceThumb@CWinSlider@@QAEXXZ
 void CWinSlider::PlaceThumb()
 {
     SRect sTrack;
@@ -170,7 +181,8 @@ void CWinSlider::PlaceThumb()
     NotifySlide();
 }
 
-// FUNCTION: 0x515970 ?ReadThumb@CWinSlider@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x515970
+// ?ReadThumb@CWinSlider@@QAEXXZ
 void CWinSlider::ReadThumb()
 {
     if (m_bPlacing)
@@ -193,33 +205,39 @@ void CWinSlider::ReadThumb()
     NotifySlide();
 }
 
-// FUNCTION: 0x515a50 ?OnWinScreenMoved@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x515a50
+// ?OnWinScreenMoved@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CWinSlider::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
 {
     if (pcRef->m_iId != m_sRef.m_iId && pcRef->m_iId == m_cThumb.m_sRef.m_iId)
         NotifySlide();
 }
 
-// FUNCTION: 0x515ac0 ?OnWinMoved@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x515ac0
+// ?OnWinMoved@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CWinSlider::OnWinMoved(SWinRef* pcRef, SRect* psWindow)
 {
     if (pcRef->m_iId == m_cThumb.m_sRef.m_iId)
         ReadThumb();
 }
 
-// FUNCTION: 0x515ae0 ?OnWinSized@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@1@Z
+// FUNCTION: AOA_2_8_0 0x515ae0
+// ?OnWinSized@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@1@Z
 void CWinSlider::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         PlaceThumb();
 }
 
-// FUNCTION: 0x515b00 ?OnWinMargins@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
+// FUNCTION: AOA_2_8_0 0x515b00
+// ?OnWinMargins@CWinSlider@@UAEXPAUSWinRef@@PAUSRect@@@Z
 void CWinSlider::OnWinMargins(SWinRef* pcRef, SRect* psMargins)
 {
     if (pcRef->m_iId == m_sRef.m_iId)
         PlaceThumb();
 }
 
-// Compiled from headers in this file:
-// FUNCTION: 0x53b940 ?OnPress@CWinSlider@@UAEXPAVCWinBtn@@_N1@Z
+// Folded with 0x53b940.
+void CWinSlider::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
+{
+}

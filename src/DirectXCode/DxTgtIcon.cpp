@@ -37,7 +37,8 @@ static inline float Distance(const CVector& rvVec, float fOtherX, float fOtherY,
     return sqrtf(fX * fX + fY * fY + fZ * fZ);
 }
 
-// FUNCTION: 0x5561e0 ??0CDxTgtIcon@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x5561e0
+// ??0CDxTgtIcon@@QAE@XZ
 CDxTgtIcon::CDxTgtIcon()
 {
     m_pcTarget = NULL;
@@ -53,14 +54,18 @@ CDxTgtIcon::CDxTgtIcon()
     g_cGfxList.Setup(true, true, false, 0);
 }
 
-// FUNCTION: 0x556360 ?Clear@SShotPrediction@@QAEXXZ
-// FUNCTION: 0x556380 ??_GCDxTgtIcon@@UAEPAXI@Z
-// FUNCTION: 0x5563a0 ??1CDxTgtIcon@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x556360
+// ?Clear@SShotPrediction@@QAEXXZ
+// SYNTHETIC: AOA_2_8_0 0x556380
+// ??_GCDxTgtIcon@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x5563a0
+// ??1CDxTgtIcon@@UAE@XZ
 CDxTgtIcon::~CDxTgtIcon()
 {
 }
 
-// FUNCTION: 0x556470 ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@USShipMark@@I@@PAV?$CVarArray@VCVector@@@@@Z
+// FUNCTION: AOA_2_8_0 0x556470
+// ?Update@CDxTgtIcon@@QAEXPAV?$CLinkIDList@USShipMark@@I@@PAV?$CVarArray@VCVector@@@@@Z
 void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
 {
     unsigned int i;
@@ -155,7 +160,8 @@ void CDxTgtIcon::Update(CShipMarkList* pcMarks, CVarArray<CVector>* pcPoints)
     }
 }
 
-// FUNCTION: 0x556950 ?AddAttacker@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x556950
+// ?AddAttacker@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddAttacker(SShipMark* psMark, SGfxPoint* pvPos)
 {
     CGameShip* pcShip = psMark->m_pcShip;
@@ -179,7 +185,8 @@ void CDxTgtIcon::AddAttacker(SShipMark* psMark, SGfxPoint* pvPos)
     }
 }
 
-// FUNCTION: 0x556ab0 ?AddDot@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x556ab0
+// ?AddDot@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddDot(SShipMark* psMark, SGfxPoint* pvPos)
 {
     CGfxList* pcIcons = &m_cLists[ceListIcons];
@@ -207,7 +214,8 @@ void CDxTgtIcon::AddDot(SShipMark* psMark, SGfxPoint* pvPos)
     pcIcons->SetPosition(iFirst, &rc, 0.0f, 1.0f);
 }
 
-// FUNCTION: 0x556c00 ?AddLead@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x556c00
+// ?AddLead@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddLead(SShipMark* psMark, SGfxPoint* pvPos)
 {
     if (psMark->m_pcItem && psMark->m_pcItem->m_eType == CGfxItemBase::ceTypeDummy)
@@ -258,7 +266,8 @@ void CDxTgtIcon::AddLead(SShipMark* psMark, SGfxPoint* pvPos)
     pcLines->SetVertexRHW(iLine + 1, psMark->m_sLead.m_vScreen.x, psMark->m_sLead.m_vScreen.y, 0.0f, 1.0f);
 }
 
-// FUNCTION: 0x556ea0 ?AddLead@CDxTgtIcon@@QAEXPAUSShotPrediction@@HKPAUSGfxPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x556ea0
+// ?AddLead@CDxTgtIcon@@QAEXPAUSShotPrediction@@HKPAUSGfxPoint@@@Z
 void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor, SGfxPoint* pvPos)
 {
     if (psLead->m_iResult == SShotPrediction::SHOT_NONE || psLead->m_iResult == SShotPrediction::SHOT_FAR)
@@ -295,7 +304,8 @@ void CDxTgtIcon::AddLead(SShotPrediction* psLead, int iWindow, DWORD dwColor, SG
     pcLines->SetVertexRHW(iLine + 1, psLead->m_vScreen.x, psLead->m_vScreen.y, 0.0f, 1.0f);
 }
 
-// FUNCTION: 0x557080 ?AddBrackets@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
+// FUNCTION: AOA_2_8_0 0x557080
+// ?AddBrackets@CDxTgtIcon@@QAEXPAUSShipMark@@PAUSGfxPoint@@@Z
 void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
 {
     CGfxItemBase* pcItem = psMark->m_pcItem;
@@ -366,7 +376,8 @@ void CDxTgtIcon::AddBrackets(SShipMark* psMark, SGfxPoint* pvPos)
 }
 
 
-// FUNCTION: 0x5573b0 ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
+// FUNCTION: AOA_2_8_0 0x5573b0
+// ?AddArrow@CDxTgtIcon@@QAEXPAUSShipMark@@@Z
 void CDxTgtIcon::AddArrow(SShipMark* psMark)
 {
     CGfxObj* pcLabel = psMark->m_pcShip->m_pLabel;
@@ -446,7 +457,8 @@ void CDxTgtIcon::AddArrow(SShipMark* psMark)
     }
 }
 
-// FUNCTION: 0x5577b0 ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
+// FUNCTION: AOA_2_8_0 0x5577b0
+// ?SetTarget@CDxTgtIcon@@QAEXPAVCDx3DSurface@@@Z
 void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
 {
 #line 775
@@ -501,7 +513,8 @@ void CDxTgtIcon::SetTarget(CDx3DSurface* pcTarget)
     }
 }
 
-// FUNCTION: 0x557c60 ?Draw@CDxTgtIcon@@QAEXPAUIDirect3DDevice7@@@Z
+// FUNCTION: AOA_2_8_0 0x557c60
+// ?Draw@CDxTgtIcon@@QAEXPAUIDirect3DDevice7@@@Z
 void CDxTgtIcon::Draw(IDirect3DDevice7* piDevice)
 {
     CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;

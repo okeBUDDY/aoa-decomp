@@ -10,10 +10,14 @@
 
 extern CAoAGame* g_pcWorld;               // 0x5e34f4
 
-// FUNCTION: 0x4e4d40 ??0CMissileAI@@QAE@XZ
-// FUNCTION: 0x4e4de0 ?GetKind@CMissileAI@@UAEHXZ
-// FUNCTION: 0x4e4df0 ??_GCMissileAI@@UAEPAXI@Z
-// FUNCTION: 0x4e4e10 ??1CAutoPilot@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e4d40
+// ??0CMissileAI@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e4de0
+// ?GetKind@CMissileAI@@UAEHXZ
+// SYNTHETIC: AOA_2_8_0 0x4e4df0
+// ??_GCMissileAI@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4e4e10
+// ??1CAutoPilot@@QAE@XZ
 CMissileAI::CMissileAI()
 {
     m_fThrottleRate = -1.0f;
@@ -27,7 +31,8 @@ CMissileAI::CMissileAI()
     m_cPilot.m_bUnk4c = true;
 }
 
-// FUNCTION: 0x4e4e40 ??1CMissileAI@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x4e4e40
+// ??1CMissileAI@@UAE@XZ
 CMissileAI::~CMissileAI()
 {
 }
@@ -37,7 +42,8 @@ inline float GetMissileScale()
     return g_pcWorld->m_fMissileUnkddb2c;
 }
 
-// FUNCTION: 0x4e4eb0 ?DoTick@CMissileAI@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x4e4eb0
+// ?DoTick@CMissileAI@@UAEXXZ
 void CMissileAI::DoTick()
 {
     CObjectAI::DoTick();
@@ -92,7 +98,8 @@ void CMissileAI::DoTick()
     m_cPilot.Update(pcShip);
 }
 
-// FUNCTION: 0x4e5110 ?Launch@CMissileAI@@QAEXK@Z
+// FUNCTION: AOA_2_8_0 0x4e5110
+// ?Launch@CMissileAI@@QAEXK@Z
 void CMissileAI::Launch(DWORD dwSystemId)
 {
     CGameShip* pcTgtObj = m_pcTarget;

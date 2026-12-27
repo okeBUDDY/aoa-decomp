@@ -9,7 +9,7 @@
 
 #define COMP_WORK_SIZE 0x10000
 
-// FUNCTION: 0x56c680
+// FUNCTION: AOA_2_8_0 0x56c680
 CCompress::CCompress()
 {
     memset(this, 0, sizeof(*this));
@@ -17,7 +17,7 @@ CCompress::CCompress()
     m_pbUnk00 = new BYTE[1];
 }
 
-// FUNCTION: 0x56c6b0
+// FUNCTION: AOA_2_8_0 0x56c6b0
 CCompress::~CCompress()
 {
     if (m_pbWork != NULL)
@@ -32,7 +32,7 @@ CCompress::~CCompress()
     }
 }
 
-// FUNCTION: 0x56c6f0
+// FUNCTION: AOA_2_8_0 0x56c6f0
 BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
     unsigned int uPrev = *puLen;
@@ -127,7 +127,7 @@ BYTE* CCompress::Compress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bCr
     return pbOut;
 }
 
-// FUNCTION: 0x56c9c0
+// FUNCTION: AOA_2_8_0 0x56c9c0
 void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bool bCrc, bool bMultiPass)
 {
     unsigned int uLen = *puLen;
@@ -213,7 +213,7 @@ void CCompress::CompressInPlace(BYTE* pbBuf, unsigned int* puLen, bool bFlag, bo
     *puLen = uLen;
 }
 
-// FUNCTION: 0x56cc00
+// FUNCTION: AOA_2_8_0 0x56cc00
 char* CCompress::Expand(char* pcBuf, unsigned int* puLen)
 {
     unsigned int uLen = *puLen;
@@ -247,7 +247,7 @@ char* CCompress::Expand(char* pcBuf, unsigned int* puLen)
     return pcBuf;
 }
 
-// FUNCTION: 0x56cd30
+// FUNCTION: AOA_2_8_0 0x56cd30
 void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen, unsigned int uMax)
 {
     unsigned int uLen = *puLen;
@@ -295,7 +295,7 @@ void CCompress::Decompress(BYTE* pbBuf, unsigned int* puLen, unsigned int uMax)
 
 // The Predictor scheme of RFC 1978: a table remembers which byte came last after
 // the bytes before it; a flag bit says that it was right again.
-// FUNCTION: 0x56cea0
+// FUNCTION: AOA_2_8_0 0x56cea0
 BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bFree)
 {
     BYTE* pbOut = new BYTE[*puLen + (*puLen + 7) / 8];
@@ -361,7 +361,7 @@ BYTE* CCompress::Pass(BYTE* pbSrc, unsigned int* puLen, bool bFlag, bool bFree)
     return pbDest;
 }
 
-// FUNCTION: 0x56d030
+// FUNCTION: AOA_2_8_0 0x56d030
 BYTE* CCompress::DoDecompress(BYTE* pbSrc, unsigned int* puLen, bool bFlag, BYTE bRatio, bool bFree)
 {
     int iFlags;

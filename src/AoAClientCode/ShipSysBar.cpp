@@ -11,14 +11,16 @@
 #include "ShipSysBar.hpp"
 #line 13 "D:\\dv\\aoa\\src\\AoAClientCode\\ShipSysBar.cpp"
 
-// FUNCTION: 0x4284e0 ??0CShipSysBar@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x4284e0
+// ??0CShipSysBar@@QAE@XZ
 CShipSysBar::CShipSysBar()
     : m_cPos(true)
 {
     Setup();
 }
 
-// FUNCTION: 0x4285f0 ??0CShipSysBar@@QAE@ABVCStr@@PAVCShipSystem@@@Z
+// FUNCTION: AOA_2_8_0 0x4285f0
+// ??0CShipSysBar@@QAE@ABVCStr@@PAVCShipSystem@@@Z
 CShipSysBar::CShipSysBar(const CStr& rcName, CShipSystem* pcSystem)
     : m_cPos(true)
 {
@@ -27,7 +29,8 @@ CShipSysBar::CShipSysBar(const CStr& rcName, CShipSystem* pcSystem)
     CShipSysView::SetLinker(pcSystem, 0);
 }
 
-// FUNCTION: 0x4287c0 ?Setup@CShipSysBar@@QAEXXZ
+// FUNCTION: AOA_2_8_0 0x4287c0
+// ?Setup@CShipSysBar@@QAEXXZ
 void CShipSysBar::Setup()
 {
     m_fMin = 0;
@@ -58,13 +61,16 @@ void CShipSysBar::Setup()
 }
 
 // Compiled from the headers in this file.
-// FUNCTION: 0x4285d0 ??_GCShipSysBar@@UAEPAXI@Z
-// FUNCTION: 0x428980 ??1CShipSysBar@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4285d0
+// ??_GCShipSysBar@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x428980
+// ??1CShipSysBar@@UAE@XZ
 CShipSysBar::~CShipSysBar()
 {
 }
 
-// FUNCTION: 0x428b10 ?InitDividers@CShipSysBar@@UAEXXZ
+// FUNCTION: AOA_2_8_0 0x428b10
+// ?InitDividers@CShipSysBar@@UAEXXZ
 void CShipSysBar::InitDividers()
 {
     m_cDividerList.Set(ceNumDivs, NULL);
@@ -118,7 +124,8 @@ void CShipSysBar::InitDividers()
 }
 
 #line 105
-// FUNCTION: 0x429260 ?OnUpdate@CShipSysBar@@UAEXH@Z
+// FUNCTION: AOA_2_8_0 0x429260
+// ?OnUpdate@CShipSysBar@@UAEXH@Z
 void CShipSysBar::OnUpdate(int iWhat)
 {
 #line 305
@@ -138,7 +145,8 @@ void CShipSysBar::OnUpdate(int iWhat)
     }
 }
 
-// FUNCTION: 0x4292e0 ?OnState@CShipSysBar@@UAEXPAUSShipSystemState@@@Z
+// FUNCTION: AOA_2_8_0 0x4292e0
+// ?OnState@CShipSysBar@@UAEXPAUSShipSystemState@@@Z
 void CShipSysBar::OnState(SShipSystemState* psState)
 {
     if (!m_bVisible)
@@ -211,7 +219,8 @@ void CShipSysBar::OnState(SShipSystemState* psState)
     m_sState = *psState;
 }
 
-// FUNCTION: 0x4295b0 ?Unknown4@CShipSysBar@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4295b0
+// ?Unknown4@CShipSysBar@@UAE_NXZ
 bool CShipSysBar::Unknown4()
 {
     if (m_sUnk84.m_bOn)
@@ -238,7 +247,8 @@ bool CShipSysBar::Unknown4()
     return true;
 }
 
-// FUNCTION: 0x4298f0 ?ClearDirty@CShipSysBar@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x4298f0
+// ?ClearDirty@CShipSysBar@@UAE_NXZ
 bool CShipSysBar::ClearDirty()
 {
     if (m_bDirty)
@@ -331,7 +341,8 @@ bool CShipSysBar::ClearDirty()
     return true;
 }
 
-// FUNCTION: 0x42a1a0 ?SetSize@CShipSysBar@@UAE_NHH_N@Z
+// FUNCTION: AOA_2_8_0 0x42a1a0
+// ?SetSize@CShipSysBar@@UAE_NHH_N@Z
 bool CShipSysBar::SetSize(int iWidth, int iHeight, bool bRedraw)
 {
     if (!CGfxWinBase::SetSize(iWidth, iHeight, bRedraw))
@@ -360,7 +371,8 @@ bool CShipSysBar::SetSize(int iWidth, int iHeight, bool bRedraw)
 }
 
 #line 542
-// FUNCTION: 0x42a2a0 ?Unknown17@CShipSysBar@@UAEXPAVCGfxWinBase@@HH@Z
+// FUNCTION: AOA_2_8_0 0x42a2a0
+// ?Unknown17@CShipSysBar@@UAEXPAVCGfxWinBase@@HH@Z
 void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
 {
     if (!iX)
@@ -387,7 +399,8 @@ void CShipSysBar::Unknown17(CGfxWinBase* pcChild, int iX, int iY)
     }
 }
 
-// FUNCTION: 0x42a4b0 ??0CBarDivider@@QAE@XZ
+// FUNCTION: AOA_2_8_0 0x42a4b0
+// ??0CBarDivider@@QAE@XZ
 CBarDivider::CBarDivider()
 {
     SetBackColor(SGfxColor(0, 0x5a, 0x5a));
@@ -407,36 +420,69 @@ bool CBarDivider::ClearDirty()
     return CGfxWinBase::ClearDirty();
 }
 
-// FUNCTION: 0x428f90 ??_GCBarDividerPower@@UAEPAXI@Z
-// FUNCTION: 0x428fb0 ??1CBarDividerPower@@UAE@XZ
-// FUNCTION: 0x429020 ??_GCBarDividerWant@@UAEPAXI@Z
-// FUNCTION: 0x429040 ??1CBarDividerWant@@UAE@XZ
-// FUNCTION: 0x4290b0 ??_GCBarDividerLevel@@UAEPAXI@Z
-// FUNCTION: 0x4290d0 ??1CBarDividerLevel@@UAE@XZ
-// FUNCTION: 0x429140 ??_GCBarDividerMin@@UAEPAXI@Z
-// FUNCTION: 0x429160 ??1CBarDividerMin@@UAE@XZ
-// FUNCTION: 0x4291d0 ??_GCBarDividerMax@@UAEPAXI@Z
-// FUNCTION: 0x4291f0 ??1CBarDividerMax@@UAE@XZ
-// FUNCTION: 0x42a560 ??_GCBarDivider@@UAEPAXI@Z
-// FUNCTION: 0x42a580 ??1CBarDivider@@UAE@XZ
-// FUNCTION: 0x42abe0 ?SetRGB@SGfxColor@@QAEXEEE@Z
-// FUNCTION: 0x42ac00 ?GetARGB@SGfxColor@@QBEKXZ
-// FUNCTION: 0x42ac20 ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAV?$CClassLinker@VCShipSystem@@@@K@Z
-// FUNCTION: 0x42ad10 ?Set@?$CVarArray@USGfxColor@@@@QAEXIPBUSGfxColor@@@Z
-// FUNCTION: 0x42ad50 ??_G?$CLinkedView@VCShipSystem@@@@UAEPAXI@Z
-// FUNCTION: 0x42ad90 ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z
-// FUNCTION: 0x42af30 ?AddNew@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@XZ
-// FUNCTION: 0x42b150 ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
-// FUNCTION: 0x42b460 ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
-// FUNCTION: 0x42b7f0 ??_GCShipSysView@@UAEPAXI@Z
-// FUNCTION: 0x42b810 ??1CShipSysView@@UAE@XZ
-// FUNCTION: 0x42b6b0 ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
-// FUNCTION: 0x42b280 ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
+// SYNTHETIC: AOA_2_8_0 0x428f90
+// ??_GCBarDividerPower@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x428fb0
+// ??1CBarDividerPower@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x429020
+// ??_GCBarDividerWant@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x429040
+// ??1CBarDividerWant@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4290b0
+// ??_GCBarDividerLevel@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4290d0
+// ??1CBarDividerLevel@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x429140
+// ??_GCBarDividerMin@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x429160
+// ??1CBarDividerMin@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x4291d0
+// ??_GCBarDividerMax@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x4291f0
+// ??1CBarDividerMax@@UAE@XZ
+// SYNTHETIC: AOA_2_8_0 0x42a560
+// ??_GCBarDivider@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x42a580
+// ??1CBarDivider@@UAE@XZ
+// FUNCTION: AOA_2_8_0 0x42abe0
+// ?SetRGB@SGfxColor@@QAEXEEE@Z
+// FUNCTION: AOA_2_8_0 0x42ac00
+// ?GetARGB@SGfxColor@@QBEKXZ
+// TEMPLATE: AOA_2_8_0 0x42ac20
+// ?SetLinker@?$CLinkedView@VCShipSystem@@@@UAEXPAV?$CClassLinker@VCShipSystem@@@@K@Z
+// TEMPLATE: AOA_2_8_0 0x42ad10
+// ?Set@?$CVarArray@USGfxColor@@@@QAEXIPBUSGfxColor@@@Z
+// SYNTHETIC: AOA_2_8_0 0x42ad50
+// ??_G?$CLinkedView@VCShipSystem@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x594894
+// class CLinkedView<CShipSystem>
+// TEMPLATE: AOA_2_8_0 0x42ad90
+// ?Add@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@PAVCBarDivider@@_N@Z
+// TEMPLATE: AOA_2_8_0 0x42af30
+// ?AddNew@?$CPtrDataList@VCBarDivider@@@@QAEPAV?$CPtrDNode@VCBarDivider@@@@XZ
+// SYNTHETIC: AOA_2_8_0 0x42b150
+// ??_G?$CPtrDNode@VCBarDivider@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x594be8
+// class CPtrDNode<CBarDivider>
+// SYNTHETIC: AOA_2_8_0 0x42b460
+// ??_G?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@UAEPAXI@Z
+// VTABLE: AOA_2_8_0 0x594bf0
+// class CPtrDNode<CClassViewOf<CShipSystem>>
+// SYNTHETIC: AOA_2_8_0 0x42b7f0
+// ??_GCShipSysView@@UAEPAXI@Z
+// FUNCTION: AOA_2_8_0 0x42b810
+// ??1CShipSysView@@UAE@XZ
+// TEMPLATE: AOA_2_8_0 0x42b6b0
+// ?Add@?$CVarArray@USGfxColor@@@@QAEIIPBUSGfxColor@@@Z
+// TEMPLATE: AOA_2_8_0 0x42b280
+// ?Add@?$CPtrDataList@V?$CClassViewOf@VCShipSystem@@@@@@QAEPAV?$CPtrDNode@V?$CClassViewOf@VCShipSystem@@@@@@PAV?$CClassViewOf@VCShipSystem@@@@ABK_N@Z
 
 // emitted here from headers
-// FUNCTION: 0x42b7e0 ??_ECShipSysBar@@WBCM@AEPAXI@Z
+// SYNTHETIC: AOA_2_8_0 0x42b7e0
+// ??_ECShipSysBar@@WBCM@AEPAXI@Z
 
-// FUNCTION: 0x42a5f0 ?ClearDirty@CBarDividerPower@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42a5f0
+// ?ClearDirty@CBarDividerPower@@UAE_NXZ
 bool CBarDividerPower::ClearDirty()
 {
     if (!m_bDirty)
@@ -458,7 +504,8 @@ bool CBarDividerPower::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42a790 ?ClearDirty@CBarDividerWant@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42a790
+// ?ClearDirty@CBarDividerWant@@UAE_NXZ
 bool CBarDividerWant::ClearDirty()
 {
     if (!m_bDirty)
@@ -478,7 +525,8 @@ bool CBarDividerWant::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42a930 ?ClearDirty@CBarDividerLevel@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42a930
+// ?ClearDirty@CBarDividerLevel@@UAE_NXZ
 bool CBarDividerLevel::ClearDirty()
 {
     if (!m_bDirty)
@@ -490,7 +538,8 @@ bool CBarDividerLevel::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42a9c0 ?ClearDirty@CBarDividerMin@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42a9c0
+// ?ClearDirty@CBarDividerMin@@UAE_NXZ
 bool CBarDividerMin::ClearDirty()
 {
     if (!m_bDirty)
@@ -514,7 +563,8 @@ bool CBarDividerMin::ClearDirty()
     return false;
 }
 
-// FUNCTION: 0x42ab20 ?ClearDirty@CBarDividerMax@@UAE_NXZ
+// FUNCTION: AOA_2_8_0 0x42ab20
+// ?ClearDirty@CBarDividerMax@@UAE_NXZ
 bool CBarDividerMax::ClearDirty()
 {
     if (!m_bDirty)
