@@ -60,6 +60,8 @@ def link_exe():
     lib = os.path.join(OUT, 'UtilCode.lib')
     if os.path.exists(lib): os.remove(lib)
     log = link.tool('lib', ['/nologo', '/out:build\\reccmp\\UtilCode.lib'] + parts[1])
+    pdb = os.path.join(OUT, 'AoAClient.pdb')
+    if os.path.exists(pdb): os.remove(pdb)     # the linker would keep the types of the last build in it
     opts = ['/debug', '/debugtype:cv', '/pdb:build\\reccmp\\AoAClient.pdb', '/map:build\\reccmp\\AoAClient.map', '/out:build\\reccmp\\AoAClient.exe']
     libs = [l.replace('build/link/UtilCode', 'build/reccmp/UtilCode') for l in link.LIBS]
     log += link.tool('link', link.OPTIONS + opts + parts[0] + libs + ['build/link/AoAClient.res'])

@@ -1,258 +1,244 @@
-// The disposition manager (original: D:\dv\aoa\Src\AoAIncludeCode\AoA_DispMgr.cpp).
+// The disposition manager (original:
+// D:\dv\aoa\Src\AoAIncludeCode\AoA_DispMgr.cpp).
+// clang-format off: the order decides how VC6 compiles the file (docs/pch.md)
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "AoAAssert.hpp"
-#include <fstream.h>             // a guess: a header of about this size stood here (docs/pch.md)
+#include <fstream.h>  // a guess: a header of about this size stood here (docs/pch.md)
+// clang-format on
+#include "AoA_DispMgr.hpp"
 #include "DataStream.hpp"
 #include "DxSurface.hpp"
-#include "AoA_DispMgr.hpp"
 #pragma hdrstop
-#line 10 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
-
-#define DISPMGR_FILE "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
-#define DISPMGR_ASSERT(e, line) \
-    if (!(e)) { g_cLog.Printf("[ASSERT ERROR] Msg[%s] %s:%d - SHUTTING DOWN", #e, DISPMGR_FILE, line); _exit(2); }
+#line 6 "D:\\dv\\aoa\\Src\\AoAIncludeCode\\AoA_DispMgr.cpp"
 
 // what the saved data starts with (names from the assert texts)
-const uint32 DISPINFODATA_ID  = 0xd12917f0;
+const uint32 DISPINFODATA_ID = 0xD12917F0;
 const uint32 DISPINFODATA_VER = 0x10001;
-const uint32 DISPMGRDATA_ID   = 0xd1298680;
-const uint32 DISPMGRDATA_VER  = 0x10001;
+const uint32 DISPMGRDATA_ID = 0xD1298680;
+const uint32 DISPMGRDATA_VER = 0x10001;
 
-// SYNTHETIC: AOA_2_8_0 0x49b140
+// SYNTHETIC: AOA_2_8_0 0x49B140
 // $E
-// SYNTHETIC: AOA_2_8_0 0x49b160
+// SYNTHETIC: AOA_2_8_0 0x49B160
 // $E
-// GLOBAL: AOA_2_8_0 0x5d16dc
+// GLOBAL: AOA_2_8_0 0x5D16DC
 int g_iVersionMajor = 2;
-// GLOBAL: AOA_2_8_0 0x5d16e0
+// GLOBAL: AOA_2_8_0 0x5D16E0
 int g_iVersionMinor = 8;
-// GLOBAL: AOA_2_8_0 0x5e3b40
+// GLOBAL: AOA_2_8_0 0x5E3B40
 int g_iVersionBuild;
-// GLOBAL: AOA_2_8_0 0x5e3b48
+// GLOBAL: AOA_2_8_0 0x5E3B48
 CDispMgr g_cDispMgr;
 
-// FUNCTION: AOA_2_8_0 0x49b170
+// FUNCTION: AOA_2_8_0 0x49B170
 // ??1CDispMgr@@QAE@XZ
 
-void SDispInfo::Write(CDataStream& rcStream)
-{
-    rcStream.Write(DISPINFODATA_ID);
-    rcStream.Write(DISPINFODATA_VER);
-    rcStream.Write((uint32)m_bShown);
+void SDispInfo::Write(CDataStream& rcStream) {
+  rcStream.Write(DISPINFODATA_ID);
+  rcStream.Write(DISPINFODATA_VER);
+  rcStream.Write((uint32)m_bShown);
 }
 
-void SDispInfo::Read(CDataStream& rcStream)
-{
-    uint32 uID;
-    rcStream.Read(uID);
-    DISPMGR_ASSERT(uID == DISPINFODATA_ID, 38);
-    uint32 uVer;
-    rcStream.Read(uVer);
-    DISPMGR_ASSERT(uVer == DISPINFODATA_VER, 42);
-    uint32 uShown;
-    rcStream.Read(uShown);
-    m_bShown = uShown != 0;
+void SDispInfo::Read(CDataStream& rcStream) {
+  uint32 uID;
+  rcStream.Read(uID);
+  AOA_ASSERT(uID == DISPINFODATA_ID);
+  uint32 uVer;
+  rcStream.Read(uVer);
+#line 42
+  AOA_ASSERT(uVer == DISPINFODATA_VER);
+  uint32 uShown;
+  rcStream.Read(uShown);
+  m_bShown = uShown != 0;
 }
 
-// FUNCTION: AOA_2_8_0 0x49b1b0
+// FUNCTION: AOA_2_8_0 0x49B1B0
 // ??0CDispMgr@@QAE@XZ
-CDispMgr::CDispMgr()
-{
-    m_cInfos.SetGrowBy(1);
-    m_cInfos.SetSize(DISP_COUNT);
-    for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
-        Show(i, true);
-    Show(DISP_NONE, false);
-    m_cInfos[DISP_FRIENDLY].SetColor(0, 127, 255);
-    m_cInfos[DISP_UNFRIENDLY].SetColor(255, 255, 0);
-    m_cInfos[DISP_NEUTRAL].SetColor(255, 255, 255);
-    m_cInfos[DISP_HOSTILE].SetColor(255, 0, 0);
-    m_cInfos[DISP_ALLIED].SetColor(0, 255, 0);
-    m_cInfos[DISP_USER1].SetColor(112, 255, 253);
-    m_cInfos[DISP_USER2].SetColor(234, 112, 255);
-    m_cInfos[DISP_USER3].SetColor(254, 112, 124);
-    m_cInfos[DISP_USER4].SetColor(255, 191, 112);
-    m_cInfos[DISP_USER5].SetColor(110, 173, 255);
-    m_cInfos[DISP_NONE].SetColor(255, 0, 255);
-    SetName(DISP_FRIENDLY, 'F', "Friendly");
-    SetName(DISP_UNFRIENDLY, 'U', "Unfriendly");
-    SetName(DISP_NEUTRAL, 'N', "Neutral");
-    SetName(DISP_HOSTILE, 'H', "Hostile");
-    SetName(DISP_ALLIED, 'A', "Allied");
-    SetName(DISP_USER1, '1', "User1");
-    SetName(DISP_USER2, '2', "User2");
-    SetName(DISP_USER3, '3', "User3");
-    SetName(DISP_USER4, '4', "User4");
-    SetName(DISP_USER5, '5', "User5");
-    SetName(DISP_USER5, '5', "User5");
-    SetName(DISP_NONE, 'X', "None");
+CDispMgr::CDispMgr() {
+  m_cInfos.SetGrowBy(1);
+  m_cInfos.SetSize(DISP_COUNT);
+  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++) Show(i, true);
+  Show(DISP_NONE, false);
+  m_cInfos[DISP_FRIENDLY].SetColor(0, 127, 255);
+  m_cInfos[DISP_UNFRIENDLY].SetColor(255, 255, 0);
+  m_cInfos[DISP_NEUTRAL].SetColor(255, 255, 255);
+  m_cInfos[DISP_HOSTILE].SetColor(255, 0, 0);
+  m_cInfos[DISP_ALLIED].SetColor(0, 255, 0);
+  m_cInfos[DISP_USER1].SetColor(112, 255, 253);
+  m_cInfos[DISP_USER2].SetColor(234, 112, 255);
+  m_cInfos[DISP_USER3].SetColor(254, 112, 124);
+  m_cInfos[DISP_USER4].SetColor(255, 191, 112);
+  m_cInfos[DISP_USER5].SetColor(110, 173, 255);
+  m_cInfos[DISP_NONE].SetColor(255, 0, 255);
+  SetName(DISP_FRIENDLY, 'F', "Friendly");
+  SetName(DISP_UNFRIENDLY, 'U', "Unfriendly");
+  SetName(DISP_NEUTRAL, 'N', "Neutral");
+  SetName(DISP_HOSTILE, 'H', "Hostile");
+  SetName(DISP_ALLIED, 'A', "Allied");
+  SetName(DISP_USER1, '1', "User1");
+  SetName(DISP_USER2, '2', "User2");
+  SetName(DISP_USER3, '3', "User3");
+  SetName(DISP_USER4, '4', "User4");
+  SetName(DISP_USER5, '5', "User5");
+  SetName(DISP_USER5, '5', "User5");
+  SetName(DISP_NONE, 'X', "None");
 }
 
-// FUNCTION: AOA_2_8_0 0x49b5e0
+// FUNCTION: AOA_2_8_0 0x49B5E0
 // ?Write@CDispMgr@@QAEXAAVCDataStream@@@Z
-void CDispMgr::Write(CDataStream& rcStream)
-{
-    rcStream.Write(DISPMGRDATA_ID);
-    rcStream.Write(DISPMGRDATA_VER);
-    rcStream.Write((uint32)m_cInfos.GetCount());
-    for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
-        m_cInfos[i].Write(rcStream);
+void CDispMgr::Write(CDataStream& rcStream) {
+  rcStream.Write(DISPMGRDATA_ID);
+  rcStream.Write(DISPMGRDATA_VER);
+  rcStream.Write((uint32)m_cInfos.GetCount());
+  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
+    m_cInfos[i].Write(rcStream);
 }
 
-// FUNCTION: AOA_2_8_0 0x49b8f0
+// FUNCTION: AOA_2_8_0 0x49B8F0
 // ?Read@CDispMgr@@QAEXAAVCDataStream@@@Z
-void CDispMgr::Read(CDataStream& rcStream)
-{
-    uint32 uID;
-    rcStream.Read(uID);
-    DISPMGR_ASSERT(uID == DISPMGRDATA_ID, 131);
-    uint32 uVer;
-    rcStream.Read(uVer);
-    DISPMGR_ASSERT(uVer == DISPMGRDATA_VER, 135);
-    uint32 uCount;
-    rcStream.Read(uCount);
-    if (m_cInfos.GetCount() < uCount)
-        m_cInfos.Add(uCount - m_cInfos.GetCount(), NULL);
-    for (unsigned int i = 0; i < uCount; i++)
-        m_cInfos[i].Read(rcStream);
+void CDispMgr::Read(CDataStream& rcStream) {
+  uint32 uID;
+  rcStream.Read(uID);
+#line 131
+  AOA_ASSERT(uID == DISPMGRDATA_ID);
+  uint32 uVer;
+  rcStream.Read(uVer);
+#line 135
+  AOA_ASSERT(uVer == DISPMGRDATA_VER);
+  uint32 uCount;
+  rcStream.Read(uCount);
+  if (m_cInfos.GetCount() < uCount)
+    m_cInfos.Add(uCount - m_cInfos.GetCount(), NULL);
+  for (unsigned int i = 0; i < uCount; i++) m_cInfos[i].Read(rcStream);
 }
 
-// FUNCTION: AOA_2_8_0 0x49bcc0
+// FUNCTION: AOA_2_8_0 0x49BCC0
 // ?SetName@CDispMgr@@QAEXHDPBD@Z
-void CDispMgr::SetName(int iDisp, char cKey, const char* pcName)
-{
-    if (cKey >= 'a' && cKey <= 'z')
-        cKey += 'A' - 'a';
-    m_cInfos[iDisp].m_acKey[0] = cKey;
-    m_cInfos[iDisp].m_cName = pcName;
+void CDispMgr::SetName(int iDisp, char cKey, const char* pcName) {
+  if (cKey >= 'a' && cKey <= 'z') cKey += 'A' - 'a';
+  m_cInfos[iDisp].m_acKey[0] = cKey;
+  m_cInfos[iDisp].m_cName = pcName;
 }
 
-// FUNCTION: AOA_2_8_0 0x49bd00
+// FUNCTION: AOA_2_8_0 0x49BD00
 // ?Find@CDispMgr@@QAEID@Z
-unsigned int CDispMgr::Find(char cKey)
-{
-    if (cKey >= 'a' && cKey <= 'z')
-        cKey += 'A' - 'a';
-    for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
-        if (m_cInfos[i].m_acKey[0] == cKey)
-            return i;
-    return DISP_NONE;
+unsigned int CDispMgr::Find(char cKey) {
+  if (cKey >= 'a' && cKey <= 'z') cKey += 'A' - 'a';
+  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
+    if (m_cInfos[i].m_acKey[0] == cKey) return i;
+  return DISP_NONE;
 }
 
-// The lines of kinds 1 and 4 are placed by their end and their length: with plain iX - 1 and iX - 2 VC6 keeps those values for
-// the pixels, where the exe works them out again.
-// FUNCTION: AOA_2_8_0 0x49bd40
+// The lines of kinds 1 and 4 are placed by their end and their length: with
+// plain iX - 1 and iX - 2 VC6 keeps those values for the pixels, where the exe
+// works them out again.
+// FUNCTION: AOA_2_8_0 0x49BD40
 // ?DrawMark@CDispMgr@@QAEXHHPAVCDxSurface@@HH@Z
-void CDispMgr::DrawMark(int iKind, int iDisposition, CDxSurface* pcSurface, int iX, int iY)
-{
-    DWORD dwColor = m_cInfos[iDisposition].m_asColors[0].m_dwPacked;
-    DWORD dwDark = m_cInfos[iDisposition].m_asColors[1].m_dwPacked;
-    switch (iKind)
-    {
-    case 10:
-        pcSurface->DrawVLine(iX, iY - 1, 3, dwColor);
-        pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
-        break;
-    case 11:
-        pcSurface->DrawPixel(iX, iY, dwColor);
-        break;
-    case 1:
-    {
-        int iLen = 3;
-        pcSurface->DrawVLine(iX, iY + 2 - iLen, iLen, dwColor);
-        pcSurface->DrawHLine(iX + 2 - iLen, iY, iLen, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY - 1, dwDark);
-        pcSurface->DrawPixel(iX + 1, iY - 1, dwDark);
-        pcSurface->DrawPixel(iX - 1, iY + 1, dwDark);
-        pcSurface->DrawPixel(iX + 1, iY + 1, dwDark);
-        break;
+void CDispMgr::DrawMark(int iBlipType, int iDisposition, CDxSurface* pcSurface,
+                        int iX, int iY) {
+  DWORD dwColor = m_cInfos[iDisposition].m_asColors[DISPCOLOR_PLAIN].m_dwPacked;
+  DWORD dwDark = m_cInfos[iDisposition].m_asColors[DISPCOLOR_DARK].m_dwPacked;
+  switch (iBlipType) {
+    case BLIP_POWERUP:
+      pcSurface->DrawVLine(iX, iY - 1, 3, dwColor);
+      pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
+      break;
+    case BLIP_TURRET:
+      pcSurface->DrawPixel(iX, iY, dwColor);
+      break;
+    case BLIP_SHIP: {
+      int iLen = 3;
+      pcSurface->DrawVLine(iX, iY + 2 - iLen, iLen, dwColor);
+      pcSurface->DrawHLine(iX + 2 - iLen, iY, iLen, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY - 1, dwDark);
+      pcSurface->DrawPixel(iX + 1, iY - 1, dwDark);
+      pcSurface->DrawPixel(iX - 1, iY + 1, dwDark);
+      pcSurface->DrawPixel(iX + 1, iY + 1, dwDark);
+      break;
     }
-    case 8:
-        pcSurface->DrawPixel(iX, iY, dwColor);
-        pcSurface->DrawPixel(iX, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX, iY - 2, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
-        break;
-    case 9:
-        pcSurface->DrawHLine(iX - 2, iY - 1, 5, dwColor);
-        pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
-        pcSurface->DrawPixel(iX, iY + 1, dwColor);
-        break;
-    case 3:
-        pcSurface->DrawPixel(iX - 2, iY, dwColor);
-        pcSurface->DrawPixel(iX + 2, iY, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX, iY - 2, dwColor);
-        pcSurface->DrawPixel(iX, iY + 2, dwColor);
-        break;
-    case 7:
-        pcSurface->DrawPixel(iX - 2, iY - 2, dwColor);
-        pcSurface->DrawPixel(iX + 2, iY - 2, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX, iY, dwColor);
-        pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
-        pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
-        pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
-        break;
-    case 2:
-        pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
-        pcSurface->DrawHLine(iX - 2, iY, 5, dwColor);
-        break;
-    case 4:
-    {
-        int iLen = 5;
-        pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
-        pcSurface->DrawPixel(iX, iY - 2, dwColor);
-        pcSurface->DrawVLine(iX + 3 - iLen, iY, 2, dwColor);
-        pcSurface->DrawVLine(iX + 2, iY, 2, dwColor);
-        pcSurface->DrawHLine(iX + 3 - iLen, iY + 2, iLen, dwColor);
-        break;
+    case BLIP_TEAM_FLAG:
+      pcSurface->DrawPixel(iX, iY, dwColor);
+      pcSurface->DrawPixel(iX, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX, iY - 2, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
+      break;
+    case 9:  // a wedge
+      pcSurface->DrawHLine(iX - 2, iY - 1, 5, dwColor);
+      pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
+      pcSurface->DrawPixel(iX, iY + 1, dwColor);
+      break;
+    case BLIP_FLAG:
+      pcSurface->DrawPixel(iX - 2, iY, dwColor);
+      pcSurface->DrawPixel(iX + 2, iY, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX, iY - 2, dwColor);
+      pcSurface->DrawPixel(iX, iY + 2, dwColor);
+      break;
+    case 7:  // an X
+      pcSurface->DrawPixel(iX - 2, iY - 2, dwColor);
+      pcSurface->DrawPixel(iX + 2, iY - 2, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX, iY, dwColor);
+      pcSurface->DrawPixel(iX - 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY + 1, dwColor);
+      pcSurface->DrawPixel(iX - 2, iY + 2, dwColor);
+      pcSurface->DrawPixel(iX + 2, iY + 2, dwColor);
+      break;
+    case 2:  // a cross
+      pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
+      pcSurface->DrawHLine(iX - 2, iY, 5, dwColor);
+      break;
+    case BLIP_DRONE: {
+      int iLen = 5;
+      pcSurface->DrawPixel(iX - 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX + 1, iY - 1, dwColor);
+      pcSurface->DrawPixel(iX, iY - 2, dwColor);
+      pcSurface->DrawVLine(iX + 3 - iLen, iY, 2, dwColor);
+      pcSurface->DrawVLine(iX + 2, iY, 2, dwColor);
+      pcSurface->DrawHLine(iX + 3 - iLen, iY + 2, iLen, dwColor);
+      break;
     }
-    case 5:
-        pcSurface->DrawVLine(iX - 2, iY - 1, 3, dwColor);
-        pcSurface->DrawVLine(iX + 2, iY - 1, 3, dwColor);
-        pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
-        pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
-        break;
-    case 6:
-        pcSurface->DrawHLine(iX - 1, iY - 2, 3, dwColor);
-        pcSurface->DrawHLine(iX - 1, iY + 2, 3, dwColor);
-        pcSurface->DrawVLine(iX - 2, iY - 1, 3, dwColor);
-        pcSurface->DrawVLine(iX + 2, iY - 1, 3, dwColor);
-        break;
-    }
+    case BLIP_CAPTURE_FLAG:
+      pcSurface->DrawVLine(iX - 2, iY - 1, 3, dwColor);
+      pcSurface->DrawVLine(iX + 2, iY - 1, 3, dwColor);
+      pcSurface->DrawHLine(iX - 1, iY, 3, dwColor);
+      pcSurface->DrawVLine(iX, iY - 2, 5, dwColor);
+      break;
+    case BLIP_MISSILE:
+      pcSurface->DrawHLine(iX - 1, iY - 2, 3, dwColor);
+      pcSurface->DrawHLine(iX - 1, iY + 2, 3, dwColor);
+      pcSurface->DrawVLine(iX - 2, iY - 1, 3, dwColor);
+      pcSurface->DrawVLine(iX + 2, iY - 1, 3, dwColor);
+      break;
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x49c1e0
+// FUNCTION: AOA_2_8_0 0x49C1E0
 // ?PackColors@CDispMgr@@QAEXPAVCDxSurface@@@Z
-void CDispMgr::PackColors(CDxSurface* pcSurface)
-{
-    for (unsigned int i = 0; i < m_cInfos.GetCount(); i++)
-    {
-        SDispInfo* psInfo = &m_cInfos[i];
-        pcSurface->PackColor(&psInfo->m_asColors[0]);
-        pcSurface->PackColor(&psInfo->m_asColors[1]);
-    }
+void CDispMgr::PackColors(CDxSurface* pcSurface) {
+  for (unsigned int i = 0; i < m_cInfos.GetCount(); i++) {
+    SDispInfo* psInfo = &m_cInfos[i];
+    pcSurface->PackColor(&psInfo->m_asColors[DISPCOLOR_PLAIN]);
+    pcSurface->PackColor(&psInfo->m_asColors[DISPCOLOR_DARK]);
+  }
 }
 
-// TEMPLATE: AOA_2_8_0 0x49c350
+// TEMPLATE: AOA_2_8_0 0x49C350
 // ?Remove@?$CVarArray@USDispInfo@@@@QAEXJJ@Z
-// TEMPLATE: AOA_2_8_0 0x49c4d0
+// TEMPLATE: AOA_2_8_0 0x49C4D0
 // ?Add@?$CVarArray@USDispInfo@@@@QAEIIPBUSDispInfo@@@Z
-// FUNCTION: AOA_2_8_0 0x49c760
+// FUNCTION: AOA_2_8_0 0x49C760
 // ??1SDispInfo@@QAE@XZ
 
-// FUNCTION: AOA_2_8_0 0x49c790
+// FUNCTION: AOA_2_8_0 0x49C790
 // ?Scale@SGfxColor@@QAEAAU1@M@Z
-// FUNCTION: AOA_2_8_0 0x49c830
+// FUNCTION: AOA_2_8_0 0x49C830
 // ??0SDispInfo@@QAE@XZ

@@ -9,73 +9,96 @@
 
 class CGameWndMgr;
 
+// The colours of an order button
+#define ORDERBTN_ARROW 0  // the arrow, pressed
+#define ORDERBTN_ARROW_EDGE 1
+#define ORDERBTN_ARROW_OFF 2  // the arrow, not pressed
+#define ORDERBTN_FACE 3
+#define ORDERBTN_RIM 4
+#define ORDERBTN_LIGHT 5  // the upper side
+#define ORDERBTN_PINS 6   // the ends left and right
+
 // The button that chooses which of the two orders is shown.
-// VTABLE: AOA_2_8_0 0x594ddc
-class CShipSysOrderBtn : public CGfxWinBtn                      // 0x194 bytes
+// VTABLE: AOA_2_8_0 0x594DDC
+class CShipSysOrderBtn : public CGfxWinBtn  // 0x194 bytes
 {
-public:
-    CShipSysOrderBtn(const CStr& rcName);
-    virtual void Init();                                        // slot 1 0x42db20
-    virtual void DrawDown();                                    // slot 34 0x42dbe0
-    virtual void DrawUp();                                      // slot 35 0x42e540
-    virtual void DrawHover() { DrawUp(); }                      // slot 37 0x42eeb0
+ public:
+  CShipSysOrderBtn(const CStr& rcName);
+  virtual void Init();                    // slot 1 0x42DB20
+  virtual void DrawDown();                // slot 34 0x42DBE0
+  virtual void DrawUp();                  // slot 35 0x42E540
+  virtual void DrawHover() { DrawUp(); }  // slot 37 0x42EEB0
 
-    CVarArray<SGfxColor> m_cColors;     // +0x180
+  CVarArray<SGfxColor> m_cColors;  // +0x180
 };
 
-// VTABLE: AOA_2_8_0 0x594e84
-class CShipSysMgrWin : public CGfxWinBase                       // 0x184 bytes
+// The colours of the systems window
+#define SYSWIN_GROUND 0
+#define SYSWIN_FRAME 1
+#define SYSWIN_LIGHT 2  // the bright lines of the title
+#define SYSWIN_TEXT 3
+
+// VTABLE: AOA_2_8_0 0x594E84
+class CShipSysMgrWin : public CGfxWinBase  // 0x184 bytes
 {
-public:
-    enum
-    {
-        ceTitleHeight = 20,     // above the first row
-        ceRowHeight = 18,
-        ceMinWidth = 220
-    };
+ public:
+  enum {
+    ceTitleHeight = 20,  // above the first row
+    ceRowHeight = 18,
+    ceMinWidth = 220
+  };
 
-    CShipSysMgrWin();                                           // 0x42eec0
-    virtual ~CShipSysMgrWin();                                  // 0x42f080
-    virtual bool DrawBackground();                              // slot 4 0x42fa60 draws the frame and the title
-    virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x42f830
-    virtual void OnChildFocus(CGfxWinBase* pcWin, bool bFocused);       // slot 18 0x42f3b0
-    virtual void OnChildPressed(CGfxWinBase* pcChild);          // slot 19 0x42f790 a button was pressed
-    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x42f2a0 the surface: makes the font
+  CShipSysMgrWin();           // 0x42EEC0
+  virtual ~CShipSysMgrWin();  // 0x42F080
+  virtual bool
+  DrawBackground();  // slot 4 0x42FA60 draws the frame and the title
+  virtual bool SetSize(int iWidth, int iHeight,
+                       bool bRedraw);  // slot 15 0x42F830
+  virtual void OnChildFocus(CGfxWinBase* pcWin,
+                            bool bFocused);  // slot 18 0x42F3B0
+  virtual void OnChildPressed(
+      CGfxWinBase* pcChild);  // slot 19 0x42F790 a button was pressed
+  virtual void SetSurface(
+      unsigned long dwSurface);  // slot 33 0x42F2A0 the surface: makes the font
 
-    void MoveFrame(CShipSysBarFrame* pcFrame, bool bDown);      // 0x42f3f0
-    int GetNeededHeight();                                      // 0x42f7d0
-    void Layout();                                              // 0x42f960
-    void LinkToObject(CGameShip* pcObject);                  // 0x4300f0 (the original's name)
-    void SetMouseHdlr(CGameWndMgr* pcMouseHdlr);                // 0x430710
-    void Unknown430750(CShipSysBarFrame* pcBar);                // 0x430750
-    void SetRange(float fMin, float fMax);                      // 0x430790
+  void MoveFrame(CShipSysBarFrame* pcFrame, bool bDown);  // 0x42F3F0
+  int GetNeededHeight();                                  // 0x42F7D0
+  void Layout();                                          // 0x42F960
+  void LinkToObject(CGameShip* pcObject);  // 0x4300F0 (the original's name)
+  void SetMouseHdlr(CGameWndMgr* pcMouseHdlr);  // 0x430710
+  void CheckBar(
+      CShipSysBarFrame* pcBar);  // 0x430750 only an assert (placeholder name)
+  void SetRange(float fMin, float fMax);  // 0x430790
 
-    // give the rows that use power the range of the bars
-    // puts a row at the end of the order on the screen (placeholder name)
-    void AddToOrder(CShipSysBarFrame* pcFrame) { m_cFrames2.Add(pcFrame, false); }
-    void UpdateRange()
-    {
-        for (CPtrDNode<CShipSysBarFrame>* pcNode = m_cFrames.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-        {
-            if (pcNode->m_pcItem->GetLinkToBase()->m_iType != ceSystemPowerPlant)
-                pcNode->m_pcItem->SetRange(m_fMin, m_fMax);
-        }
+  // puts a row at the end of the order on the screen (placeholder name)
+  void AddToOrder(CShipSysBarFrame* pcFrame) { m_cFrames2.Add(pcFrame, false); }
+  // give the rows that use power the range of the bars
+  void UpdateRange() {
+    for (CPtrDNode<CShipSysBarFrame>* pcNode = m_cFrames.m_pcFirstNode; pcNode;
+         pcNode = pcNode->m_pcNext) {
+      if (pcNode->m_pcItem->GetLinkToBase()->m_iType != ceSystemPowerPlant)
+        pcNode->m_pcItem->SetRange(m_fMin, m_fMax);
     }
+  }
 
-    CVarArray<SGfxColor> m_cColors;     // +0x12c
-    CGdiFont*      m_pcTitleFont;     // +0x140 (the original's name)
-    CPtrDataList<CShipSysBarFrame> m_cFrames;   // +0x144 owns them, in the player's order
-    CPtrDataList<CShipSysBarFrame> m_cFrames2;  // +0x154 in the ship's order
-    CSysPowerBar*    m_pcPowerBar;      // +0x164
-    CGameShip*    m_pcObject;        // +0x168
-    float            m_fMin;            // +0x16c
-    float            m_fMax;            // +0x170
-    CPtrDataList<CShipSysBarFrame>* m_pcCurList;    // +0x174 the one shown
-    CShipSysOrderBtn* m_pcOrderBtn;     // +0x178
-    CShipSystemManager*    m_pcSystems;       // +0x17c
-    CGameWndMgr*     m_pcMouseHdlr;     // +0x180
+  CVarArray<SGfxColor> m_cColors;  // +0x12C
+  CGdiFont* m_pcTitleFont;         // +0x140 (the original's name)
+  CPtrDataList<CShipSysBarFrame>
+      m_cFrames;  // +0x144 owns them, in the player's order
+  CPtrDataList<CShipSysBarFrame> m_cFrames2;    // +0x154 in the ship's order
+  CSysPowerBar* m_pcPowerBar;                   // +0x164
+  CGameShip* m_pcObject;                        // +0x168
+  float m_fMin;                                 // +0x16C
+  float m_fMax;                                 // +0x170
+  CPtrDataList<CShipSysBarFrame>* m_pcCurList;  // +0x174 the one shown
+  CShipSysOrderBtn* m_pcOrderBtn;               // +0x178
+  CShipSystemManager* m_pcSystems;              // +0x17C
+  CGameWndMgr* m_pcMouseHdlr;                   // +0x180
 };
 
-typedef char CShipSysMgrWinSizeCheck[sizeof(CShipSysMgrWin) == 0x184 && sizeof(CShipSysOrderBtn) == 0x194 ? 1 : -1];
+typedef char CShipSysMgrWinSizeCheck[sizeof(CShipSysMgrWin) == 0x184 &&
+                                             sizeof(CShipSysOrderBtn) == 0x194
+                                         ? 1
+                                         : -1];
 
 #endif

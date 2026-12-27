@@ -1,80 +1,75 @@
-// Font and scaling shared by the lobby dialogs (0x407740-0x4079f4). The
+// Font and scaling shared by the lobby dialogs (0x407740-0x4079F4). The
 // original file name is unknown.
+// clang-format off: the headers below need these first
 #include "StdAfx.h"
+// clang-format on
 #include "LoginDlg.h"
 
 // Size of the dialog template's own font, which the controls were laid out for.
-#define TEMPLATE_CHAR_WIDTH     14.0f
-#define TEMPLATE_CHAR_ASCENT    13.0f
+#define TEMPLATE_CHAR_WIDTH 14.0f
+#define TEMPLATE_CHAR_ASCENT 13.0f
 
 // FUNCTION: AOA_2_8_0 0x407750
-CLoginUI::~CLoginUI()
-{
-    ::DeleteObject(m_hFont);
-}
+CLoginUI::~CLoginUI() { ::DeleteObject(m_hFont); }
 
-void CLoginUI::CreateFont(CWnd* pcParent)
-{
-    LOGFONT sFont;
-    CDC* pcDC = pcParent->GetDC();
-    sFont.lfHeight = -MulDiv(8, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY), 72);
-    sFont.lfWidth = 0;
-    sFont.lfCharSet = ANSI_CHARSET;
-    sFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-    sFont.lfEscapement = 0;
-    strcpy(sFont.lfFaceName, "Arial");
-    sFont.lfItalic = 0;
-    sFont.lfStrikeOut = 0;
-    sFont.lfUnderline = 0;
-    sFont.lfOrientation = 0;
-    sFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
-    sFont.lfPitchAndFamily = DEFAULT_PITCH;
-    sFont.lfQuality = DEFAULT_QUALITY;
-    sFont.lfWeight = FW_NORMAL;
-    m_hFont = ::CreateFontIndirect(&sFont);
+void CLoginUI::CreateFont(CWnd* pcParent) {
+  LOGFONT sFont;
+  CDC* pcDC = pcParent->GetDC();
+  sFont.lfHeight = -MulDiv(8, ::GetDeviceCaps(pcDC->m_hDC, LOGPIXELSY), 72);
+  sFont.lfWidth = 0;
+  sFont.lfCharSet = ANSI_CHARSET;
+  sFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
+  sFont.lfEscapement = 0;
+  strcpy(sFont.lfFaceName, "Arial");
+  sFont.lfItalic = 0;
+  sFont.lfStrikeOut = 0;
+  sFont.lfUnderline = 0;
+  sFont.lfOrientation = 0;
+  sFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
+  sFont.lfPitchAndFamily = DEFAULT_PITCH;
+  sFont.lfQuality = DEFAULT_QUALITY;
+  sFont.lfWeight = FW_NORMAL;
+  m_hFont = ::CreateFontIndirect(&sFont);
 }
 
 // FUNCTION: AOA_2_8_0 0x407760
-void CLoginUI::Create(int iWidth, CWnd* pcParent)
-{
-    CreateFont(pcParent);
+void CLoginUI::Create(int iWidth, CWnd* pcParent) {
+  CreateFont(pcParent);
 
-    CWnd* pcWnd = pcParent->GetWindow(GW_CHILD);
-    TEXTMETRIC sMetric;
-    pcWnd->GetDC()->GetTextMetrics(&sMetric);
-    m_fScaleX = TEMPLATE_CHAR_WIDTH / sMetric.tmMaxCharWidth;
-    float fScaleY = TEMPLATE_CHAR_ASCENT / sMetric.tmAscent;
+  CWnd* pcWnd = pcParent->GetWindow(GW_CHILD);
+  TEXTMETRIC sMetric;
+  pcWnd->GetDC()->GetTextMetrics(&sMetric);
+  m_fScaleX = TEMPLATE_CHAR_WIDTH / sMetric.tmMaxCharWidth;
+  float fScaleY = TEMPLATE_CHAR_ASCENT / sMetric.tmAscent;
 
-    WINDOWPLACEMENT sPlace;
-    pcWnd->GetWindowPlacement(&sPlace);
-    CRect rcWnd;
+  WINDOWPLACEMENT sPlace;
+  pcWnd->GetWindowPlacement(&sPlace);
+  CRect rcWnd;
+  pcWnd->GetWindowRect(&rcWnd);
+  POINT sPos;
+  sPos.x = (int)(sPlace.rcNormalPosition.left * m_fScaleX);
+  sPos.y = (int)(sPlace.rcNormalPosition.top * fScaleY);
+  pcWnd->SetWindowPos(NULL, sPos.x, sPos.y, (int)(rcWnd.Width() * m_fScaleX),
+                      (int)(rcWnd.Height() * fScaleY), SWP_NOZORDER);
+  pcWnd->SendMessage(WM_SETFONT, (WPARAM)m_hFont, TRUE);
+
+  while (pcWnd->GetNextWindow() != NULL) {
+    pcWnd = pcWnd->GetNextWindow();
     pcWnd->GetWindowRect(&rcWnd);
-    POINT sPos;
-    sPos.x = (int)(sPlace.rcNormalPosition.left * m_fScaleX);
-    sPos.y = (int)(sPlace.rcNormalPosition.top * fScaleY);
-    pcWnd->SetWindowPos(NULL, sPos.x, sPos.y, (int)(rcWnd.Width() * m_fScaleX),
-                        (int)(rcWnd.Height() * fScaleY), SWP_NOZORDER);
+    int iW = (int)(rcWnd.Width() * m_fScaleX);
+    int iH = (int)(rcWnd.Height() * fScaleY);
+    WINDOWPLACEMENT sNext;
+    pcWnd->GetWindowPlacement(&sNext);
+    POINT sNew;
+    sNew.x = (int)(sNext.rcNormalPosition.left * m_fScaleX);
+    sNew.y = (int)(sNext.rcNormalPosition.top * fScaleY);
+    pcWnd->SetWindowPos(NULL, sNew.x, sNew.y, iW, iH, SWP_NOZORDER);
     pcWnd->SendMessage(WM_SETFONT, (WPARAM)m_hFont, TRUE);
-
-    while (pcWnd->GetNextWindow() != NULL)
-    {
-        pcWnd = pcWnd->GetNextWindow();
-        pcWnd->GetWindowRect(&rcWnd);
-        int iW = (int)(rcWnd.Width() * m_fScaleX);
-        int iH = (int)(rcWnd.Height() * fScaleY);
-        WINDOWPLACEMENT sNext;
-        pcWnd->GetWindowPlacement(&sNext);
-        POINT sNew;
-        sNew.x = (int)(sNext.rcNormalPosition.left * m_fScaleX);
-        sNew.y = (int)(sNext.rcNormalPosition.top * fScaleY);
-        pcWnd->SetWindowPos(NULL, sNew.x, sNew.y, iW, iH, SWP_NOZORDER);
-        pcWnd->SendMessage(WM_SETFONT, (WPARAM)m_hFont, TRUE);
-    }
+  }
 }
 
-// Folded with 0x4c99b0 in the exe.
-CLoginUI::CLoginUI()
-{
-    m_hFont = NULL;
-    m_fScaleX = 0;
+// Folded with 0x4C99B0 in the exe.
+CLoginUI::CLoginUI() {
+  m_hFont = NULL;
+  m_fScaleX = 0;
 }

@@ -1,133 +1,125 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAIncludeCode\\ShotPredictor.cpp"
 // Where to aim to hit a moving ship: the original's
-// D:\dv\aoa\src\AoAIncludeCode\ShotPredictor.cpp (0x4c4390-0x4c4910).
+// D:\dv\aoa\src\AoAIncludeCode\ShotPredictor.cpp (0x4C4390-0x4C4910).
+// clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include <math.h>
 #include "AoAAssert.hpp"
 #include "GfxItemBase.hpp"
+// clang-format on
 #include "ShotPredictor.hpp"
 
 // the way from one point to another
-struct CDiffVector : public CVector
-{
-    float GetSquare() const { return (float)(y * y) + x * x + z * z; }
+struct CDiffVector : public CVector {
+  float GetSquare() const { return (float)(y * y) + x * x + z * z; }
 };
 
-// FUNCTION: AOA_2_8_0 0x4c4390
+// FUNCTION: AOA_2_8_0 0x4C4390
 // ??0CShotPredictor@@QAE@XZ
-CShotPredictor::CShotPredictor()
-{
-    m_fMaxTime = 2.5f;
-    m_fCenterX = 0;
-    m_fCenterY = 0;
-    m_fScale = 0;
+CShotPredictor::CShotPredictor() {
+  m_fMaxTime = 2.5f;
+  m_fCenterX = 0;
+  m_fCenterY = 0;
+  m_fScale = 0;
 }
 
-// FUNCTION: AOA_2_8_0 0x4c43b0
+// FUNCTION: AOA_2_8_0 0x4C43B0
 // ?SetView@CShotPredictor@@QAEXMMM@Z
-void CShotPredictor::SetView(float fWidth, float fHeight, float fScale)
-{
-    m_fCenterX = fWidth * 0.5f;
-    m_fCenterY = fHeight * 0.5f;
-    m_fScale = fScale;
+void CShotPredictor::SetView(float fWidth, float fHeight, float fScale) {
+  m_fCenterX = fWidth * 0.5f;
+  m_fCenterY = fHeight * 0.5f;
+  m_fScale = fScale;
 }
 
 // The shot leaves the shooter at fSpeed while the target keeps its velocity, so
 // the time of the hit solves a quadratic.
-// FUNCTION: AOA_2_8_0 0x4c43e0
+// FUNCTION: AOA_2_8_0 0x4C43E0
 // ?Predict@CShotPredictor@@QAEXPAUSShotPrediction@@PAVCGfxItemBase@@1M@Z
-void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf, CGfxItemBase* pcTgt, float fSpeed)
-{
+void CShotPredictor::Predict(SShotPrediction* psResult, CGfxItemBase* pcSelf,
+                             CGfxItemBase* pcTgt, float fSpeed) {
 #line 109
-    AOA_ASSERT(pcSelf);
-    AOA_ASSERT(pcTgt);
-    CVector vVel(pcTgt->m_cNode.m_vVelocity);
-    vVel.D3DVECTOR::operator-=(pcSelf->m_cNode.m_vVelocity);
-    const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
-    const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
-    float fTime;
-    float fTime1;
-    float fTime2;
-    float fA;
-    float fB;
-    float fRoot;
-    {
-        CDiffVector vDiff;
-        vDiff.Set(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
-        float fVel = vVel.GetLenRoot();
-        fA = fSpeed * fSpeed - fVel * fVel;
-        fB = vDiff.Dot(vVel) * 2.0f;
-        float fC = -vDiff.GetSquare();
-        fRoot = fB * fB - fC * fA * 4.0f;
-    }
-    if (fRoot < 0)
-    {
-        psResult->SetMiss();
-        return;
-    }
-    fRoot = (float)sqrt(fRoot);
-    fTime1 = (fRoot - fB) / (fA * 2.0f);
-    fTime2 = (-fB - fRoot) / (fA * 2.0f);
-    if (fTime1 < 0 && fTime2 < 0)
-    {
-        psResult->SetMiss();
-        return;
-    }
-    if (fTime1 >= 0 && fTime2 >= 0)
-    {
-        if (fTime1 < fTime2)
-            fTime = fTime1;
-        else
-            fTime = fTime2;
-    }
-    else if (fTime2 < 0)
-        fTime = fTime1;
+  AOA_ASSERT(pcSelf);
+  AOA_ASSERT(pcTgt);
+  CVector vVel(pcTgt->m_cNode.m_vVelocity);
+  vVel.D3DVECTOR::operator-=(pcSelf->m_cNode.m_vVelocity);
+  const CVector& rvTgt = *(CVector*)pcTgt->GetWorldPos();
+  const CVector& rvSelf = *(CVector*)pcSelf->GetWorldPos();
+  float fTime;
+  float fTime1;
+  float fTime2;
+  float fA;
+  float fB;
+  float fRoot;
+  {
+    CDiffVector vDiff;
+    vDiff.Set(rvSelf.x - rvTgt.x, rvSelf.y - rvTgt.y, rvSelf.z - rvTgt.z);
+    float fVel = vVel.GetLenRoot();
+    fA = fSpeed * fSpeed - fVel * fVel;
+    fB = vDiff.Dot(vVel) * 2.0f;
+    float fC = -vDiff.GetSquare();
+    fRoot = fB * fB - fC * fA * 4.0f;
+  }
+  if (fRoot < 0) {
+    psResult->Clear();
+    return;
+  }
+  fRoot = (float)sqrt(fRoot);
+  fTime1 = (fRoot - fB) / (fA * 2.0f);
+  fTime2 = (-fB - fRoot) / (fA * 2.0f);
+  if (fTime1 < 0 && fTime2 < 0) {
+    psResult->Clear();
+    return;
+  }
+  if (fTime1 >= 0 && fTime2 >= 0) {
+    if (fTime1 < fTime2)
+      fTime = fTime1;
     else
-        fTime = fTime2;
-    if (fTime < 0)
-    {
-        g_cLog.Printf("ASSERT_WARNING: Predictor Time1(%.2f) Time2 a(%.2f) b(%.2f)", fTime, fTime1, fTime2);
-        psResult->SetMiss();
-        return;
-    }
+      fTime = fTime2;
+  } else if (fTime2 < 0)
+    fTime = fTime1;
+  else
+    fTime = fTime2;
+  if (fTime < 0) {
+    g_cLog.Printf("ASSERT_WARNING: Predictor Time1(%.2f) Time2 a(%.2f) b(%.2f)",
+                  fTime, fTime1, fTime2);
+    psResult->Clear();
+    return;
+  }
 
-    CVector vAim = vVel * fTime + rvTgt;
-    CVector vTo;
-    vTo.SetDiff(vAim, rvSelf);
-    psResult->SetPos(vAim);
-    psResult->SetDir(vTo);
-    psResult->m_vDir /= psResult->m_vDir.GetLength();
-    psResult->SetResult(SShotPrediction::SHOT_FAR);
-    psResult->m_fTime = fTime;
-    if (fTime <= m_fMaxTime)
-        psResult->SetResult(SShotPrediction::SHOT_INRANGE);
-    else if (m_fMaxTime + 2.0f > fTime)
-        psResult->SetResult(SShotPrediction::SHOT_NEAR);
+  CVector vAim = vVel * fTime + rvTgt;
+  CVector vTo;
+  vTo.SetDiff(vAim, rvSelf);
+  psResult->SetPos(vAim);
+  psResult->SetDir(vTo);
+  psResult->m_vDir /= psResult->m_vDir.GetLength();
+  psResult->SetResult(SShotPrediction::SHOT_FAR);
+  psResult->m_fTime = fTime;
+  if (fTime <= m_fMaxTime)
+    psResult->SetResult(SShotPrediction::SHOT_INRANGE);
+  else if (m_fMaxTime + 2.0f > fTime)
+    psResult->SetResult(SShotPrediction::SHOT_NEAR);
 
-    if (m_fScale != 0)
-    {
-        CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
-        if (SquareMagnitude(vVel) != 0)
-        {
-            CVector vDir(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
-            float fLen = vTo.GetLen();
-            fLen *= (1.0f / 13.0f);
-            vDir *= fLen;
-            vTo += vDir;
-            vTo.NormalizeLen();
-        }
-        pcFrame->TransformBack(&vTo);
-        if (vTo.z <= 0)
-        {
-            psResult->SetMiss();
-            return;
-        }
-        float fCenterY = m_fCenterY;
-        float fScale = m_fScale / vTo.z;
-        psResult->m_vScreen.x = vTo.x * fScale + m_fCenterX - 0.5f;
-        float fY = -(vTo.y * fScale);
-        psResult->m_vScreen.y = fY + fCenterY - 0.5f;
-        psResult->m_vScreen.z = m_fScale;
+  if (m_fScale != 0) {
+    CFrame* pcFrame = pcSelf->m_cNode.GetMatrix();
+    if (SquareMagnitude(vVel) != 0) {
+      CVector vDir(pcFrame->m_vDir.x, pcFrame->m_vDir.y, pcFrame->m_vDir.z);
+      float fLen = vTo.GetLen();
+      fLen *= (1.0f / 13.0f);
+      vDir *= fLen;
+      vTo += vDir;
+      vTo.NormalizeLen();
     }
+    pcFrame->TransformBack(&vTo);
+    if (vTo.z <= 0) {
+      psResult->Clear();
+      return;
+    }
+    float fCenterY = m_fCenterY;
+    float fScale = m_fScale / vTo.z;
+    psResult->m_vScreen.x = vTo.x * fScale + m_fCenterX - 0.5f;
+    float fY = -(vTo.y * fScale);
+    psResult->m_vScreen.y = fY + fCenterY - 0.5f;
+    psResult->m_vScreen.z = m_fScale;
+  }
 }

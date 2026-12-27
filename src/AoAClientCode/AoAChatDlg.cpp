@@ -1,175 +1,164 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoAChatDlg.cpp"
 // The NOGFX_DIALOG chat window: D:\dv\aoa\src\AoAClientCode\AoAChatDlg.cpp.
 // It stands in for the game's own chat window when there are no graphics.
+// clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
 #include "LogFile.hpp"
+// clang-format on
+#include <windowsx.h>
 #include "AOAStationDlg.h"
+#include "AoAAssert.hpp"
 #include "AoAClient.h"
-#include "AoAScene.h"
 #include "AoAGfxChatWin.hpp"
-#include "AoASceneParts.h"
+#include "AoAScene.h"
 #include "ChatMsg.h"
 #include "PlayerLoginInfo.hpp"
-#include "AoAAssert.hpp"
-#include <windowsx.h>
 
-#define IDC_CHAT_QUIT       0x3f5
-#define IDC_CHAT_ACTIVATE   0x3f6   // check box: give the game window the focus
-#define IDC_CHAT_LINE       0x40f
-#define IDC_CHAT_MESSAGES   0x43b
+#define IDC_CHAT_QUIT 0x3F5
+#define IDC_CHAT_ACTIVATE 0x3F6  // check box: give the game window the focus
+#define IDC_CHAT_LINE 0x40F
+#define IDC_CHAT_MESSAGES 0x43B
 
 BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
-CAOAChatDlg::~CAOAChatDlg()
-{
-    Close();
-}
+CAOAChatDlg::~CAOAChatDlg() { Close(); }
 
-// Its static init (inlined ctor + atexit) and the atexit thunk with the dtor inlined.
-// SYNTHETIC: AOA_2_8_0 0x4615e0
+// Its static init (inlined ctor + atexit) and the atexit thunk with the dtor
+// inlined.
+// SYNTHETIC: AOA_2_8_0 0x4615E0
 // $E
 // SYNTHETIC: AOA_2_8_0 0x461610
 // $E
-// GLOBAL: AOA_2_8_0 0x5e3808
+// GLOBAL: AOA_2_8_0 0x5E3808
 CAOAChatDlg g_cAOAChatDlg;
-DWORD g_dwUnused13;             // 0x5e3814 nothing in the exe refers to it (placeholder name)
+// 0x5E3814 nothing in the exe refers to it (placeholder name)
+DWORD g_dwUnused13;
 
 // FUNCTION: AOA_2_8_0 0x461640
 // ?Close@CAOAChatDlg@@QAEXXZ
-void CAOAChatDlg::Close()
-{
-    if (m_hWnd)
-        ::DestroyWindow(m_hWnd);
-    m_hWnd = NULL;
+void CAOAChatDlg::Close() {
+  if (m_hWnd) ::DestroyWindow(m_hWnd);
+  m_hWnd = NULL;
 }
 
 // FUNCTION: AOA_2_8_0 0x461660
 // ?Open@CAOAChatDlg@@QAEXPAUHWND__@@@Z
-void CAOAChatDlg::Open(HWND hParent)
-{
-    if (m_hWnd)
-        EndDialog(m_hWnd, 0);
-    m_hWnd = CreateDialog(GetWindowInstance(hParent), "NOGFX_DIALOG", hParent, ChatDlgProc);
-    if (m_hWnd)
-    {
-        m_hListWnd = GetDlgItem(m_hWnd, IDC_CHAT_MESSAGES);
+void CAOAChatDlg::Open(HWND hParent) {
+  if (m_hWnd) EndDialog(m_hWnd, 0);
+  m_hWnd = CreateDialog(GetWindowInstance(hParent), "NOGFX_DIALOG", hParent,
+                        ChatDlgProc);
+  if (m_hWnd) {
+    m_hListWnd = GetDlgItem(m_hWnd, IDC_CHAT_MESSAGES);
 #line 59
-        AOA_ASSERT(m_hListWnd);
-        RECT rc;
-        GetWindowRect(m_hListWnd, &rc);
-        int iWidth = rc.right - rc.left;
-        LVCOLUMN sCol;
-        sCol.mask = LVCF_TEXT | LVCF_WIDTH;
-        sCol.pszText = "From";
-        sCol.cx = 75;
-        iWidth -= sCol.cx;
-        ListView_InsertColumn(m_hListWnd, 0, &sCol);
-        sCol.pszText = "Type";
-        sCol.cx = 40;
-        iWidth -= sCol.cx;
-        ListView_InsertColumn(m_hListWnd, 1, &sCol);
-        sCol.pszText = "Message";
-        sCol.cx = iWidth - 8;
-        ListView_InsertColumn(m_hListWnd, 2, &sCol);
-        SendMessage(m_hWnd, WM_COMMAND, IDC_CHAT_ACTIVATE, 0);
-    }
+    AOA_ASSERT(m_hListWnd);
+    RECT rc;
+    GetWindowRect(m_hListWnd, &rc);
+    int iWidth = rc.right - rc.left;
+    LVCOLUMN sCol;
+    sCol.mask = LVCF_TEXT | LVCF_WIDTH;
+    sCol.pszText = "From";
+    sCol.cx = 75;
+    iWidth -= sCol.cx;
+    ListView_InsertColumn(m_hListWnd, 0, &sCol);
+    sCol.pszText = "Type";
+    sCol.cx = 40;
+    iWidth -= sCol.cx;
+    ListView_InsertColumn(m_hListWnd, 1, &sCol);
+    sCol.pszText = "Message";
+    sCol.cx = iWidth - 8;
+    ListView_InsertColumn(m_hListWnd, 2, &sCol);
+    SendMessage(m_hWnd, WM_COMMAND, IDC_CHAT_ACTIVATE, 0);
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x461790
 // ?IncomingMessage@CAOAChatDlg@@UAEXPAUSChatSender@@PBD@Z
-void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText)
-{
-    if (m_hListWnd)
-    {
-        g_cLog.Printf("CAOAChatDlg::IncomingMessage [%s]", pcText);
-        LVITEM sItem;
-        memset(&sItem, 0, sizeof(sItem));
-        sItem.mask = LVIF_TEXT;
-        sItem.iItem = ListView_GetItemCount(m_hListWnd);
-        sItem.iSubItem = 0;
-        CStr cText(pSender->m_cFrom);
-        sItem.pszText = cText.m_pcStr;
-        sItem.iItem = ListView_InsertItem(m_hListWnd, &sItem);
-        ListView_EnsureVisible(m_hListWnd, sItem.iItem, FALSE);
-        cText = pSender->m_cType;
-        sItem.pszText = cText.m_pcStr;
-        sItem.iSubItem = 1;
-        ListView_SetItem(m_hListWnd, &sItem);
-        cText = pcText;
-        sItem.pszText = cText.m_pcStr;
-        sItem.iSubItem = 2;
-        ListView_SetItem(m_hListWnd, &sItem);
-    }
+void CAOAChatDlg::IncomingMessage(SChatSender* pSender, const char* pcText) {
+  if (m_hListWnd) {
+    g_cLog.Printf("CAOAChatDlg::IncomingMessage [%s]", pcText);
+    LVITEM sItem;
+    memset(&sItem, 0, sizeof(sItem));
+    sItem.mask = LVIF_TEXT;
+    sItem.iItem = ListView_GetItemCount(m_hListWnd);
+    sItem.iSubItem = 0;
+    CStr cText(pSender->m_cFrom);
+    sItem.pszText = cText.m_pcStr;
+    sItem.iItem = ListView_InsertItem(m_hListWnd, &sItem);
+    ListView_EnsureVisible(m_hListWnd, sItem.iItem, FALSE);
+    cText = pSender->m_cType;
+    sItem.pszText = cText.m_pcStr;
+    sItem.iSubItem = 1;
+    ListView_SetItem(m_hListWnd, &sItem);
+    cText = pcText;
+    sItem.pszText = cText.m_pcStr;
+    sItem.iSubItem = 2;
+    ListView_SetItem(m_hListWnd, &sItem);
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x4618f0
+// FUNCTION: AOA_2_8_0 0x4618F0
 // ?ChatDlgProc@@YGHPAUHWND__@@IIJ@Z
-BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-    switch (uMsg)
-    {
+BOOL CALLBACK ChatDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+  switch (uMsg) {
     case WM_INITDIALOG:
-        if (g_pcScene)
-        {
-            CStr cTitle(0x40);
-            GetWindowText(hDlg, cTitle.GetBuffer(), cTitle.m_uAlloc);
-            cTitle.Format("[%s] %s", g_cLoginInfo.m_cName.Str(), cTitle.Str());
-            SetWindowText(hDlg, cTitle.GetBuffer());
-        }
-        CheckDlgButton(hDlg, IDC_CHAT_ACTIVATE, BST_CHECKED);
-        SetFocus(GetDlgItem(hDlg, IDC_CHAT_QUIT));
-        return FALSE;
+      if (g_pcScene) {
+        CStr cTitle(0x40);
+        GetWindowText(hDlg, cTitle.GetBuffer(), cTitle.m_uAlloc);
+        cTitle.Format("[%s] %s", g_cLoginInfo.m_cName.Str(), cTitle.Str());
+        SetWindowText(hDlg, cTitle.GetBuffer());
+      }
+      CheckDlgButton(hDlg, IDC_CHAT_ACTIVATE, BST_CHECKED);
+      SetFocus(GetDlgItem(hDlg, IDC_CHAT_QUIT));
+      return FALSE;
     case WM_MOUSEACTIVATE:
-        CheckDlgButton(hDlg, IDC_CHAT_ACTIVATE, BST_UNCHECKED);
-        break;
+      CheckDlgButton(hDlg, IDC_CHAT_ACTIVATE, BST_UNCHECKED);
+      break;
     case WM_COMMAND:
-        switch (LOWORD(wParam))
-        {
+      switch (LOWORD(wParam)) {
         case IDC_CHAT_QUIT:
-            g_bQuit = true;
-            EndDialog(hDlg, 1);
-            break;
+          g_bQuit = true;
+          EndDialog(hDlg, 1);
+          break;
         case IDC_CHAT_ACTIVATE:
-            if (IsDlgButtonChecked(hDlg, IDC_CHAT_ACTIVATE))
-                SetActiveWindow(g_hMain);
-            break;
-        case IDC_CHAT_LINE:
-        {
-            // Enter in the edit box: send its first line
-            HWND hEdit = (HWND)lParam;
-            if (Edit_GetLineCount(hEdit) > 1 && g_pcScene && g_pcScene->m_pcChatWin)
-            {
-                int iLine = Edit_GetFirstVisibleLine(hEdit);
-                CStr cLine(0x100);
-                *(WORD*)cLine.Str() = (WORD)cLine.m_uAlloc;
-                int iLength = ::SendMessage(hEdit, EM_GETLINE, iLine, (LPARAM)cLine.GetBuffer());
-                cLine.GetBuffer()[iLength] = 0;
-                cLine.UpdateLength();
-                SetDlgItemText(hDlg, IDC_CHAT_LINE, "");
-                SChatMsg sMsg;
-                g_pcScene->GetChatWin()->SendText(&sMsg, cLine.GetBuffer());
-            }
-            break;
+          if (IsDlgButtonChecked(hDlg, IDC_CHAT_ACTIVATE))
+            SetActiveWindow(g_hMain);
+          break;
+        case IDC_CHAT_LINE: {
+          // Enter in the edit box: send its first line
+          HWND hEdit = (HWND)lParam;
+          if (Edit_GetLineCount(hEdit) > 1 && g_pcScene &&
+              g_pcScene->m_pcChatWin) {
+            int iLine = Edit_GetFirstVisibleLine(hEdit);
+            CStr cLine(0x100);
+            *(WORD*)cLine.Str() = (WORD)cLine.m_uAlloc;
+            int iLength = ::SendMessage(hEdit, EM_GETLINE, iLine,
+                                        (LPARAM)cLine.GetBuffer());
+            cLine.GetBuffer()[iLength] = 0;
+            cLine.UpdateLength();
+            SetDlgItemText(hDlg, IDC_CHAT_LINE, "");
+            SChatMsg sMsg;
+            g_pcScene->GetChatWin()->SendText(&sMsg, cLine.GetBuffer());
+          }
+          break;
         }
         default:
-            return FALSE;
-        }
-        break;
+          return FALSE;
+      }
+      break;
     case WM_SYSCOMMAND:
-        if (wParam == SC_CLOSE)
-        {
-            EndDialog(hDlg, 1);
-            g_bQuit = true;
-        }
-        return FALSE;
-    case WM_DESTROY:
+      if (wParam == SC_CLOSE) {
+        EndDialog(hDlg, 1);
         g_bQuit = true;
-        break;
+      }
+      return FALSE;
+    case WM_DESTROY:
+      g_bQuit = true;
+      break;
     case WM_CLOSE:
-        return FALSE;
+      return FALSE;
     default:
-        return FALSE;
-    }
-    return TRUE;
+      return FALSE;
+  }
+  return TRUE;
 }

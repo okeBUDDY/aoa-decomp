@@ -1,145 +1,150 @@
-// Shots in flight (AoAIncludeCode\AoA_Gunshot.cpp). The manager is a scene
-// link (registers with an owner) that keeps a list of live shots. Class names
-// are placeholders.
+// Shots in flight (AoAIncludeCode\AoA_Gunshot.cpp). CGunshot keeps the
+// list of live shots and hears from the game when a ship comes or goes.
 #ifndef AOA_GUNSHOT_HPP
 #define AOA_GUNSHOT_HPP
 
 #include "AoAAssert.hpp"
-#include "LinkList.hpp"
-#include "VarArray.hpp"
 #include "GameView.hpp"
 #include "GfxItemBase.hpp"
+#include "LinkList.hpp"
+#include "VarArray.hpp"
 
 class CGameShip;
 
 // A ship a shot may hit, with its score for the shot.
-struct SGunshotTarget
-{
-    SGunshotTarget() { m_pcShip = NULL; m_fScore = 0; }
+struct SGunshotTarget {
+  SGunshotTarget() {
+    m_pcShip = NULL;
+    m_fScore = 0;
+  }
 
-    CGameShip* m_pcShip;                        // +0x00
-    float      m_fScore;                        // +0x04
+  CGameShip* m_pcShip;  // +0x00
+  float m_fScore;       // +0x04
 };
 
-// One shot in flight (placeholder layout; 0xb8 bytes).
-class CGunshot
-{
-public:
-    void SetPos(const D3DVECTOR& rvPos) { m_vPos = rvPos; m_vLastPos = rvPos; }
-    void SetTravel(float fTravel) { m_fTravel = fTravel; }
-    void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
+// One shot in flight, 0xB8 bytes (placeholder name).
+class CGunshotItem {
+ public:
+  void SetPos(const D3DVECTOR& rvPos) {
+    m_vPos = rvPos;
+    m_vLastPos = rvPos;
+  }
+  void SetTravel(float fTravel) { m_fTravel = fTravel; }
+  void SetSpeed(float fSpeed) { m_fSpeed = fSpeed; }
 
-    CGunshot() : m_cSkipIds(true)
-    {
-        m_pcShooter = NULL;
-        m_iGrade = 0;
-        m_dwAge = 0;
-        m_dwLastProcess = 0;
-        m_cTargets.SetGrowBy(100);
-        m_cTargets.SetSimpleCopy(true);
-    }
+  CGunshotItem() : m_cSkipIds(true) {
+    m_pcShooter = NULL;
+    m_iGrade = 0;
+    m_dwAge = 0;
+    m_dwLastProcess = 0;
+    m_cTargets.SetGrowBy(100);
+    m_cTargets.SetSimpleCopy(true);
+  }
 
-    DWORD     m_dwAge;                          // +0x00 ms in flight
-    DWORD     m_dwLastProcess;                  // +0x04 time of the last hit test
-    DWORD     m_dwLifetime;                     // +0x08 ms before it expires
-    D3DVECTOR m_vOrigin;                        // +0x0c
-    D3DVECTOR m_vPos;                           // +0x18
-    D3DVECTOR m_vLastPos;                       // +0x24 position at the last hit test
-    D3DVECTOR m_vAim;                           // +0x30 the gun's direction when fired
-    D3DVECTOR m_vDir;                           // +0x3c
-    D3DVECTOR m_vRight;                         // +0x48
-    D3DVECTOR m_vUp;                            // +0x54
-    bool      m_bUnk60;                         // +0x60 fired by the own ship; score by the target's own distance
-    BYTE      m_abUnk61[3];
-    DWORD     m_dwOwner;                        // +0x64 net ID of the ship that fired
-    DWORD     m_dwSystemId;                     // +0x68 the gun, passed to the hit logs
-    DWORD     m_dwCaliber;                      // +0x6c from the gun (CGunSystemData::GetCaliber)
-    DWORD     m_dwMuzzleSpeed;                  // +0x70 the gun's speed
-    unsigned short m_usDamage;                  // +0x74 0 once the shot is spent
-    BYTE      m_abUnk76[2];
-    float     m_fDamageScale;                   // +0x78
-    float     m_fTravel;                        // +0x7c distance since the last hit test
-    float     m_fSpeed;                         // +0x80 units per second
-    bool      m_bProcess;                       // +0x84 hit-test this frame
-    BYTE      m_abUnk85[3];
-    int       m_iGrade;                         // +0x88 from the gun
-    CGameShip* m_pcShooter;                     // +0x8c
-    CVarArray<DWORD> m_cSkipIds;                // +0x90 the items it went through
-    CVarArray<SGunshotTarget> m_cTargets;       // +0xa4 ships in reach
+  DWORD m_dwAge;          // +0x00 ms in flight
+  DWORD m_dwLastProcess;  // +0x04 time of the last hit test
+  DWORD m_dwLifetime;     // +0x08 ms before it expires
+  D3DVECTOR m_vOrigin;    // +0x0C
+  D3DVECTOR m_vPos;       // +0x18
+  D3DVECTOR m_vLastPos;   // +0x24 position at the last hit test
+  D3DVECTOR m_vAim;       // +0x30 the gun's direction when fired
+  D3DVECTOR m_vDir;       // +0x3C
+  D3DVECTOR m_vRight;     // +0x48
+  D3DVECTOR m_vUp;        // +0x54
+  bool m_bOwnShot;     // +0x60 fired by the own ship; score by the target's own
+                       // distance
+  DWORD m_dwOwner;     // +0x64 net ID of the ship that fired
+  DWORD m_dwSystemId;  // +0x68 the gun, passed to the hit logs
+  DWORD m_dwCaliber;   // +0x6C from the gun (CGunSystemData::GetCaliber)
+  DWORD m_dwMuzzleSpeed;        // +0x70 the gun's speed
+  unsigned short m_usDamage;    // +0x74 0 once the shot is spent
+  float m_fDamageScale;         // +0x78
+  float m_fTravel;              // +0x7C distance since the last hit test
+  float m_fSpeed;               // +0x80 units per second
+  bool m_bProcess;              // +0x84 hit-test this frame
+  int m_iGrade;                 // +0x88 from the gun
+  CGameShip* m_pcShooter;       // +0x8C
+  CVarArray<DWORD> m_cSkipIds;  // +0x90 the items it went through
+  CVarArray<SGunshotTarget> m_cTargets;  // +0xA4 ships in reach
 };
 
 class CGunSystemData;
 
-// Fires beam guns (Collisions.cpp area, global at 0x5e3da4; placeholder).
-class CBeamHdlr
-{
-public:
-    CBeamHdlr() {}
-    void Fire(CGunSystemData* pcGun, class CGfxItemBase* pcItem);                     // 0x4b8f10
-    // a system's level reached 0 (placeholder name)
-    void OnSystemDestroyed(class CShipSystem* pcSystem, class CGfxItemBase* pcItem);  // 0x4b8e80
-    // a missile hit a system; does nothing (0x402060, folded; placeholder name)
-    void OnMissileHit(class CShipSystem* pcWarhead, class CGfxItemBase* pcMissile, class CGfxItemBase* pcTarget, class CGfxItemBase* pcItem);
+// Fires beam guns (Collisions.cpp area, global at 0x5E3DA4; placeholder).
+class CBeamHdlr {
+ public:
+  CBeamHdlr() {}
+  void Fire(CGunSystemData* pcGun, class CGfxItemBase* pcItem);  // 0x4B8F10
+  // a system's level reached 0 (placeholder name)
+  void OnSystemDestroyed(class CShipSystem* pcSystem,
+                         class CGfxItemBase* pcItem);  // 0x4B8E80
+  // a missile hit a system; does nothing (0x402060, folded; placeholder name)
+  void OnMissileHit(class CShipSystem* pcWarhead, class CGfxItemBase* pcMissile,
+                    class CGfxItemBase* pcTarget, class CGfxItemBase* pcItem);
 };
-extern CBeamHdlr g_cBeams;                      // 0x5e3da4
+extern CBeamHdlr g_cBeams;  // 0x5E3DA4
 
-// Receives shot events (one at a time).
-// What the gunshot manager reports to (one listener; layout unrecovered).
+// What CGunshot reports hits to; it has one listener.
 class CGfxItemBase;
-// VTABLE: AOA_2_8_0 0x59f544
-class CGunshotNotify
-{
-public:
-    // a shot hit pcItem (placeholder name)
-    virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshot* pcShot, struct SGfxHit* psHit) {}
+// VTABLE: AOA_2_8_0 0x59F544
+class CGunshotNotify {
+ public:
+  // a shot hit pcItem (placeholder name)
+  virtual void OnHit(DWORD dwTime, CGfxItemBase* pcItem, CGunshotItem* pcShot,
+                     struct SGfxHit* psHit) {}
 };
 
-// VTABLE: AOA_2_8_0 0x59d208
-class CGunshotMgr : public CGameView
-{
-public:
-    CGunshotMgr();                              // 0x490a40
-    virtual ~CGunshotMgr();                     // 0x490aa0
+// All shots in flight (the name is from log texts).
+// VTABLE: AOA_2_8_0 0x59D208
+class CGunshot : public CGameView {
+ public:
+  CGunshot();           // 0x490A40
+  virtual ~CGunshot();  // 0x490AA0
 
-    void LoadParams();                          // 0x490bb0
-    void SetNotify(CGunshotNotify* pcNotify);   // 0x490c90
-    void ClearNotify(CGunshotNotify* pcNotify); // 0x490d00
-    void SetProjPlane(float fProjPlane);        // 0x490fe0
-    void ApplyProjPlane(float fProjPlane)
-    {
-        m_fProjPlane = fProjPlane;
-        m_fProjScale = 3500.0f / m_fProjPlane;
-    }
-    virtual void OnObjectRemoved(CGameShip* pcShip);         // 0x490d60 the ship is gone
-    virtual void OnSelfRemoved(CGameShip* pcShip, bool bSelf);  // 0x490ea0 the ship was destroyed
-    virtual void OnObjectGfxChanged(CGameShip* pcShip, bool bSelf);  // 0x490d50 a new ship
-    void AddTarget(CGameShip* pcShip);          // 0x491340
-    // A new shot from pcGun on pcShooter, with every ship in reach as a target.
-    void Add(CGameShip* pcShooter, CGunSystemData* pcGun);    // 0x491520
-    float TargetScore(CGunshot* pcShot, CGameShip* pcShip);   // 0x491000
-    void AddTarget(CGunshot*& pcShot, CGameShip* pcShip);
-    bool InReach(CGunshot* pcShot, CGameShip* pcShip);        // 0x491110
-    void Advance(DWORD dwTime);                 // 0x4913f0
-    void Update();                              // 0x491b70
-    bool HitTest(CGunshot* pcShot, CGameShip* pcShip, class CGfxItemBase* pcItem, CGfxHitTest* pcHit);   // 0x491fb0
-    void Notify(class CGfxItemBase* pcItem, CGunshot* pcShot, SGfxHit* psHit);  // inline in AoA_Gunshot.cpp
-    // Shakes a ship that was hit, unless it is far off or exempt.
-    void ShakeShip(CGameShip* pcShip);          // 0x492470
-    // Applies a hit by pcShooter on pcTarget.
-    void DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage, float fScale);   // 0x4924c0
-    // Adds to the local player's score for a hit on a worthwhile target.
-    void DoFromSelfTrivia(class CPlayer* pcSelf, CGameShip* pcTarget, float fDamage, float fArg);  // 0x4925c0
+  void LoadParams();                           // 0x490BB0
+  void SetNotify(CGunshotNotify* pcNotify);    // 0x490C90
+  void ClearNotify(CGunshotNotify* pcNotify);  // 0x490D00
+  void SetProjPlane(float fProjPlane);         // 0x490FE0
+  void ApplyProjPlane(float fProjPlane) {
+    m_fProjPlane = fProjPlane;
+    m_fProjScale = 3500.0f / m_fProjPlane;
+  }
+  virtual void OnObjectRemoved(CGameShip* pcShip);  // 0x490D60 the ship is gone
+  virtual void OnSelfRemoved(CGameShip* pcShip,
+                             bool bSelf);  // 0x490EA0 the ship was destroyed
+  virtual void OnObjectGfxChanged(CGameShip* pcShip,
+                                  bool bSelf);  // 0x490D50 a new ship
+  void AddTarget(CGameShip* pcShip);            // 0x491340
+  // A new shot from pcGun on pcShooter, with every ship in reach as a target.
+  void Add(CGameShip* pcShooter, CGunSystemData* pcGun);       // 0x491520
+  float TargetScore(CGunshotItem* pcShot, CGameShip* pcShip);  // 0x491000
+  void AddTarget(CGunshotItem*& pcShot, CGameShip* pcShip);
+  bool InReach(CGunshotItem* pcShot, CGameShip* pcShip);  // 0x491110
+  void Advance(DWORD dwTime);                             // 0x4913F0
+  void Update();                                          // 0x491B70
+  bool HitTest(CGunshotItem* pcShot, CGameShip* pcShip,
+               class CGfxItemBase* pcItem, CGfxHitTest* pcHit);  // 0x491FB0
+  void Notify(class CGfxItemBase* pcItem, CGunshotItem* pcShot,
+              SGfxHit* psHit);  // inline in AoA_Gunshot.cpp
+  // Shakes a ship that was hit, unless it is far off or exempt.
+  void ShakeShip(CGameShip* pcShip);  // 0x492470
+  // Applies a hit by pcShooter on pcTarget.
+  void DoHit(CGameShip* pcShooter, CGameShip* pcTarget, float fDamage,
+             float fScale);  // 0x4924C0
+  // Adds to the local player's score for a hit on a worthwhile target.
+  void DoFromSelfTrivia(class CPlayer* pcSelf, CGameShip* pcTarget,
+                        float fDamage, float fScale);  // 0x4925C0
 
-    CLinkIDList<CGunshot> m_cShots;             // +0x10
-    CGunshotNotify* m_pcNotify;                 // +0x20
-    float m_fProjPlane;                         // +0x24 DEFAULTGUNSHOTPROJPLANE
-    float m_fProjScale;                         // +0x28 3500 / m_fProjPlane
-    long  m_lMinDeltaTime;                      // +0x2c SHOTPROCESSMINDELTATIME
-    float m_fMinTargetBounty;                   // +0x30 MINTARGETBOUNTYBEFORESCOREACCUM
-    float m_fScoreAccumFactor;                  // +0x34 SCOREACCUMFACTOR
-    float m_fMinRadius;                         // +0x38 MINRADIUSBEFORESCOREACCUM
+  CLinkIDList<CGunshotItem> m_cShots;  // +0x10
+  CGunshotNotify* m_pcNotify;          // +0x20
+  float m_fProjPlane;                  // +0x24 DEFAULTGUNSHOTPROJPLANE
+  float m_fProjScale;                  // +0x28 3500 / m_fProjPlane
+  long m_lMinDeltaTime;                // +0x2C SHOTPROCESSMINDELTATIME
+  float m_fMinTargetBounty;            // +0x30 MINTARGETBOUNTYBEFORESCOREACCUM
+  float m_fScoreAccumFactor;           // +0x34 SCOREACCUMFACTOR
+  float m_fMinRadius;                  // +0x38 MINRADIUSBEFORESCOREACCUM
 };
 
-extern CGunshotMgr* g_pcGunShotsMgr;               // 0x5e34fc
+extern CGunshot* g_pcGunShotsMgr;  // 0x5E34FC
 
 #endif

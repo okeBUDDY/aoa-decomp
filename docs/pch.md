@@ -18,12 +18,15 @@ Most files include `WinTypes.hpp` (guessed name: windows.h, small CSize and CPoi
 hidden names of static objects (`$S13`) shows that TargetingAI, DxDynamicMeshMgr, DxFVFGroupMgr and AoA_DamageDisp were built without
 afxwin.h, which alone uses 117 numbers. Only the dialog, login and application files, which need MFC classes, still have it.
 
-# Includes marked "not used here"
+# Two reloads that swap: the order of a file's own includes
 
-Two reloads in a function can swap with the number of declarations in front of it (RULES.md: a table of 64 places, symbol number modulo 64).
-The original's headers had declarations that we don't know. The files where it matters therefore include one small system header more.
-Which one fits changes whenever a common header gets a new member: run `python3 tools/flipfix.py` after a full check with flips, it
-finds the headers anew (about 5 seconds per file) and leaves alone what has another cause.
+Two reloads in a function can swap with the number of a name (RULES.md: a table of 64 places, symbol number modulo 64). The
+original's headers had declarations that we don't know, so our numbers are off by some amount. Moving one `#include` row changes
+the numbers of all names between the two places, and one such move nearly always brings the function back. The order found so is
+one of several that fit, not proof of the original's.
+A common header with a new name moves the numbers again: run `python3 tools/flipfix.py` after a full check with flips. It tries
+the file's own rows first and keeps the order of the functions (about 5 seconds per file). Where no move helps, it adds a small
+system header, marked "not used here". It leaves alone what has another cause.
 Declarations modulo 64: stddef 8, fstream 10, time 11, signal 11, dinput 17, sys/stat 26, setjmp 27, memory 35, locale 35, process 40,
 crtdbg 45, search 48, malloc 49, direct 57, io 58, conio 62, errno 3, tchar 2, assert, limits and fcntl 1.
 
@@ -37,3 +40,12 @@ The compiler always compiles the needed function with the smallest place next. T
 - Template members: classes in the order of their first instantiation, in passes. A member that plain inline code calls comes in
   the first pass; one that only another template member calls (`Add` through `AddItem`) comes one pass later.
 - The MFC headers take about 320,000 places and `<math.h>` about 4,500, so the exe's order shows what the precompiled part held.
+
+## The order of the #include rows and the layout
+
+- `tools/layout.py` puts the layout of .clang-format on the sources and sorts the #include rows. Where the order decides, the
+  rows stand between `// clang-format off` and `on`: either a header needs one in front of it, or a function flips, or the
+  functions of the object change places. Headers whose own rows are held: AoA_Gfx.hpp, GfxMesh.hpp, AoA_DamageDisp.hpp.
+- An order can fit every function and still call the wrong copy of an inline one (ExplosionHdlr.cpp, 0x507dd0). Only
+  `tools/check_refs.py -a` and reccmp show that.
+- `tools/flipfix.py` moves rows as before and puts them between off and on.

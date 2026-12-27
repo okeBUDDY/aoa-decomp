@@ -1,64 +1,48 @@
-// CGameNet, the network side of a peer (0x4c2350-0x4c2518; the original's file
+// CGameNet, the network side of a peer (0x4C2350-0x4C2518; the original's file
 // and names are unknown).
-#include "Str.hpp"
-#include "WinTypes.hpp"
 #include "AoAGame.h"
+#include "Str.hpp"
 #include "Timer.hpp"
+#include "WinTypes.hpp"
 
-extern CTimer* g_pcTime;            // 0x5e350c
+extern CTimer* g_pcTime;  // 0x5E350C
 
-// FUNCTION: AOA_2_8_0 0x4c2350
+// FUNCTION: AOA_2_8_0 0x4C2350
 // ??0CGameNet@@QAE@XZ
-CGameNet::CGameNet()
-{
-    m_psFire = NULL;
-    m_dwLastHeard = 0;
-    Reset();
+CGameNet::CGameNet() {
+  m_psFire = NULL;
+  m_dwLastHeard = 0;
+  Reset();
 }
 
-// FUNCTION: AOA_2_8_0 0x4c23c0
+// FUNCTION: AOA_2_8_0 0x4C23C0
 // ??1CGameNet@@QAE@XZ
-CGameNet::~CGameNet()
-{
-    if (m_psFire)
-    {
-        delete m_psFire;
-        m_psFire = NULL;
-    }
-}
+CGameNet::~CGameNet() { SAFE_DELETE(m_psFire); }
 
-// FUNCTION: AOA_2_8_0 0x4c23f0
+// FUNCTION: AOA_2_8_0 0x4C23F0
 // ?Reset@CGameNet@@QAEXXZ
-void CGameNet::Reset()
-{
-    m_cServer.m_cAddr.sin_family = AF_INET;
-    m_cServer.m_cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    m_cPings.Reset();
-    Touch();
-    m_dwUnk5a8 = 0;
-    m_dwLastHeard = 0;
+void CGameNet::Reset() {
+  m_cServer.m_cAddr.sin_family = AF_INET;
+  m_cServer.m_cAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+  m_cPings.Reset();
+  Touch();
+  m_dwUnk5a8 = 0;
+  m_dwLastHeard = 0;
 }
 
-// FUNCTION: AOA_2_8_0 0x4c2440
-// ?StartFire@CGameNet@@QAEXK@Z
-void CGameNet::StartFire(DWORD dwArg)
-{
-    if (!m_psFire)
-        m_psFire = new SNetFireState;
-    m_psFire->m_pdwIntervals = (DWORD*)dwArg;
+// FUNCTION: AOA_2_8_0 0x4C2440
+// ?StartFire@CGameNet@@QAEXPAK@Z
+void CGameNet::StartFire(DWORD* pdwIntervals) {
+  if (!m_psFire) m_psFire = new SNetFireState;
+  m_psFire->m_pdwIntervals = pdwIntervals;
 }
 
-// FUNCTION: AOA_2_8_0 0x4c24e0
+// FUNCTION: AOA_2_8_0 0x4C24E0
 // ?SetTimeout@CGameNet@@QAEXK@Z
-void CGameNet::SetTimeout(DWORD dwTime)
-{
-    if (dwTime > m_dwLastHeard)
-        m_dwLastHeard = dwTime;
+void CGameNet::SetTimeout(DWORD dwTime) {
+  if (dwTime > m_dwLastHeard) m_dwLastHeard = dwTime;
 }
 
-// FUNCTION: AOA_2_8_0 0x4c2500
+// FUNCTION: AOA_2_8_0 0x4C2500
 // ?Touch@CGameNet@@QAEXXZ
-void CGameNet::Touch()
-{
-    SetTimeout(g_pcTime->m_dwNow);
-}
+void CGameNet::Touch() { SetTimeout(g_pcTime->m_dwNow); }

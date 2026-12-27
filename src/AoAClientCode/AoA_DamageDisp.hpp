@@ -1,9 +1,12 @@
 // The window that lists what is left of the systems of a ship
-// (original: D:\dv\aoa\src\AoAClientCode\AoA_DamageDisp.cpp, 0x40b3c0-0x410a80).
-// CDamageDisp and m_pcImgFrame are the original's names, the others placeholders.
+// (original: D:\dv\aoa\src\AoAClientCode\AoA_DamageDisp.cpp,
+// 0x40B3C0-0x410A80).
+// CDamageDisp and m_pcImgFrame are the original's names, the others
+// placeholders.
 #ifndef AOA_DAMAGEDISP_HPP
 #define AOA_DAMAGEDISP_HPP
 
+// clang-format off: its users compile differently otherwise (docs/pch.md)
 #include "GfxWinBase.hpp"
 #include "Point.hpp"
 #include "GameView.hpp"
@@ -12,196 +15,178 @@
 #include "AoAGame.h"
 #include "AoA_SceneObj.hpp"
 #include "ShipSystemsView.hpp"
+// clang-format on
 
 // What the table shows of a system.
-struct SDamageState                                             // 0x14 bytes
+struct SDamageState  // 0x14 bytes
 {
-    enum
-    {
-        ceNone,
-        ceOnline,
-        ceOffline,
-        ceBreached
-    };
+  enum { ceNone, ceOnline, ceOffline, ceBreached };
 
-    SDamageState(CShipSystem*)
-    {
-        m_fDamage = -1.0f;
-        m_fLevel = -1.0f;
-        m_iState = ceNone;
-        m_bAuto = false;
-        m_bRepair = false;
-        m_sColor.SetRGB(0, 0, 0);
-    }
+  SDamageState(CShipSystem*) {
+    m_fDamage = -1.0f;
+    m_fLevel = -1.0f;
+    m_iState = ceNone;
+    m_bAuto = false;
+    m_bRepair = false;
+    m_sColor.SetRGB(0, 0, 0);
+  }
 
-    float     m_fDamage;                // +0x00 part of it that is lost
-    float     m_fLevel;                 // +0x04
-    int       m_iState;                 // +0x08
-    bool      m_bAuto;                  // +0x0c CShipSystem::m_bAutoRepair
-    bool      m_bRepair;                // +0x0d CShipSystem::m_bRepair
-    SGfxColor m_sColor;                 // +0x0e
+  float m_fDamage;     // +0x00 part of it that is lost
+  float m_fLevel;      // +0x04
+  int m_iState;        // +0x08
+  bool m_bAuto;        // +0x0C CShipSystem::m_bAutoRepair
+  bool m_bRepair;      // +0x0D CShipSystem::m_bRepair
+  SGfxColor m_sColor;  // +0x0E
 };
 
-// VTABLE: AOA_2_8_0 0x593be8 IGfxSliderNotify
-// VTABLE: AOA_2_8_0 0x593bec IGfxTableNotify
-// VTABLE: AOA_2_8_0 0x593c08 IGfxBtnDrawNotify
-// VTABLE: AOA_2_8_0 0x593c18 IGfxBtnListener
-// VTABLE: AOA_2_8_0 0x593c28 CShipSystemsView
-// VTABLE: AOA_2_8_0 0x593c4c CGfxWinBase
-class CDamageDisp : public CGfxWinBase, public CShipSystemsView, public IGfxBtnListener,
-    public IGfxBtnDrawNotify, public IGfxTableNotify, public IGfxSliderNotify       // 0xf78 bytes
+// The colours of the damage window (m_cColors)
+#define DAMAGEDISP_AUTO_MARK \
+  0  // below the slider, where repairs begin by themselves
+#define DAMAGEDISP_THUMB_HOVER 1  // its thumb under the mouse
+#define DAMAGEDISP_THUMB_DOWN 2   // its thumb while it is dragged
+#define DAMAGEDISP_FRAME 3        // of the slider, and its bar
+
+// VTABLE: AOA_2_8_0 0x593BE8 IGfxSliderNotify
+// VTABLE: AOA_2_8_0 0x593BEC IGfxTableNotify
+// VTABLE: AOA_2_8_0 0x593C08 IGfxBtnDrawNotify
+// VTABLE: AOA_2_8_0 0x593C18 IGfxBtnListener
+// VTABLE: AOA_2_8_0 0x593C28 CShipSystemsView
+// VTABLE: AOA_2_8_0 0x593C4C CGfxWinBase
+class CDamageDisp : public CGfxWinBase,
+                    public CShipSystemsView,
+                    public IGfxBtnListener,
+                    public IGfxBtnDrawNotify,
+                    public IGfxTableNotify,
+                    public IGfxSliderNotify  // 0xF78 bytes
 {
-public:
-    // the table's columns
-    enum
-    {
-        ceSystem,
-        ceAuto,
-        ceDamage,
-        cePercent,
-        ceActive,
-        ceRepair,
-        ceStatus
-    };
-    // the buttons that show and hide things
-    enum
-    {
-        ceBtnStatus,
-        ceBtnRepair,
-        ceBtnAuto,
-        ceBtnDetails,
-        ceNumBtns
-    };
-    // the sliders
-    enum
-    {
-        ceAutoPoint,
-        ceCurrentPoint,
-        ceNumSliders
-    };
+ public:
+  // the table's columns
+  enum { ceSystem, ceAuto, ceDamage, cePercent, ceActive, ceRepair, ceStatus };
+  // the buttons that show and hide things
+  enum { ceBtnStatus, ceBtnRepair, ceBtnAuto, ceBtnDetails, ceNumBtns };
+  // the sliders
+  enum { ceAutoPoint, ceCurrentPoint, ceNumSliders };
 
-    CDamageDisp();                                              // 0x40b3c0
-    virtual ~CDamageDisp();                                   // 0x40bc90
-    virtual bool DrawBackground();                              // slot 4 0x40d510 draws the frame
-    virtual bool SetSize(int iWidth, int iHeight, bool bRedraw);        // slot 15 0x40d290
-    virtual void ScrollUp();                                    // slot 28 0x40d480
-    virtual void ScrollDown();                                  // slot 29 0x40d4b0
-    virtual void ScrollToTop();                                 // slot 30 0x40d4e0
-    virtual void ScrollToEnd();                                 // slot 31 0x418250
-    virtual void SetGfxEngine(void* pcGfxEngine);               // slot 32 0x40c900
-    virtual void SetSurface(unsigned long dwArg);               // slot 33 0x40c2f0
+  CDamageDisp();                  // 0x40B3C0
+  virtual ~CDamageDisp();         // 0x40BC90
+  virtual bool DrawBackground();  // slot 4 0x40D510 draws the frame
+  virtual bool SetSize(int iWidth, int iHeight,
+                       bool bRedraw);                // slot 15 0x40D290
+  virtual void ScrollUp();                           // slot 28 0x40D480
+  virtual void ScrollDown();                         // slot 29 0x40D4B0
+  virtual void ScrollToTop();                        // slot 30 0x40D4E0
+  virtual void ScrollToEnd();                        // slot 31 0x418250
+  virtual void SetGfxEngine(void* pcGfxEngine);      // slot 32 0x40C900
+  virtual void SetSurface(unsigned long dwSurface);  // slot 33 0x40C2F0
 
-    // CShipSystemsView
-    virtual void OnData(CShipSystemManager* pcSystems);               // 0x40c2c0
-    // IGfxBtnListener
-    virtual void OnPress(unsigned long dwTag);                  // 0x40dcb0
-    virtual void OnRelease(unsigned long dwTag);                // 0x40dd60
-    virtual void OnEnter(unsigned long dwTag) {}
-    virtual void OnLeave(unsigned long dwTag) {}
-    // IGfxBtnDrawNotify: the thumbs of the sliders
-    virtual void OnDrawState0(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e130
-    virtual void OnDrawState2(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e1b0
-    virtual void OnDrawState1(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient);   // 0x40e230
-    virtual void OnDrawState3(unsigned long dwTag, CGfxWinSurface* pcSurface, SRect* prcClient) {}
-    // IGfxTableNotify
-    virtual void OnClick(unsigned long dwTag, int iColumn, int iRow, CGameWndMgr* pcMouse);     // 0x40de10
-    virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow, SRect* prcCell, CGfxWinSurface* pcSurface);    // 0x40dea0
-    // IGfxSliderNotify
-    virtual void OnChange(unsigned long dwTag, int iPos);       // 0x40e0e0
+  // CShipSystemsView
+  virtual void OnRepaired(CShipSystemManager* pcSystems);  // 0x40C2C0
+  // IGfxBtnListener
+  virtual void OnPress(unsigned long dwTag);    // 0x40DCB0
+  virtual void OnRelease(unsigned long dwTag);  // 0x40DD60
+  virtual void OnEnter(unsigned long dwTag) {}
+  virtual void OnLeave(unsigned long dwTag) {}
+  // IGfxBtnDrawNotify: the thumbs of the sliders
+  virtual void OnDrawBtnDown(unsigned long dwTag, CGfxWinSurface* pcSurface,
+                             SRect* prcClient);  // 0x40E130
+  virtual void OnDrawBtnHover(unsigned long dwTag, CGfxWinSurface* pcSurface,
+                              SRect* prcClient);  // 0x40E1B0
+  virtual void OnDrawBtnUp(unsigned long dwTag, CGfxWinSurface* pcSurface,
+                           SRect* prcClient);  // 0x40E230
+  virtual void OnDrawBtnOff(unsigned long dwTag, CGfxWinSurface* pcSurface,
+                            SRect* prcClient) {}
+  // IGfxTableNotify
+  virtual void OnClick(unsigned long dwTag, int iColumn, int iRow,
+                       CGameWndMgr* pcMouse);  // 0x40DE10
+  virtual void OnDrawCell(unsigned long dwTag, int iColumn, int iRow,
+                          SRect* prcCell,
+                          CGfxWinSurface* pcSurface);  // 0x40DEA0
+  // IGfxSliderNotify
+  virtual void OnChange(unsigned long dwTag, int iPos);  // 0x40E0E0
 
-    // small helpers of SetObject (placeholder names)
-    static void SetRow(CPtrDNode<CShipSystem>* pcNode, DWORD dwRow) { pcNode->SetNodeID(dwRow); }
-    void AddState(CShipSystem* pcSystem) { m_cStates.AddItem(pcSystem); }
-    void SetMax(int iMax) { m_iMax = iMax; }
-    void SetAuto(int iAuto) { m_iAuto = iAuto; }
-    void SetObject(CSceneObj* pcObj);                           // 0x40be90
-    void UpdateSystems();                                       // 0x40c480
-    void UpdateSystem(CShipSystem* pcSystem);                   // 0x40c4b0
-    void UpdateMinSize();                                       // 0x40d120
-    void AdjustWindowSize(bool bAutoVertical);                  // 0x40d1e0 (the original's name)
-    // the sliders in place of the buttons along the bottom
-    void ShowDetails(bool bShow)
-    {
-        if (m_bDetails == bShow)
-            return;
-        m_bDetails = bShow;
-        for (unsigned int i = 0; i < m_cDetailBtns.GetCount(); i++)
-            m_cDetailBtns[i].SetVisible(!bShow);
-        m_cSliders[ceAutoPoint].SetVisible(bShow);
-        m_cSliders[ceCurrentPoint].SetVisible(bShow);
-        Invalidate();
-    }
-    void ShowColumn(int iColumn)
-    {
-        m_cTable.ShowColumn(iColumn);
-        AdjustWindowSize(false);
-    }
-    void HideColumn(int iColumn)
-    {
-        m_cTable.HideColumn(iColumn);
-        AdjustWindowSize(false);
-    }
-    void SetColumnVisible(int iColumn, bool bShow)
-    {
-        if (bShow)
-            m_cTable.ShowColumn(iColumn);
-        else
-            m_cTable.HideColumn(iColumn);
-        AdjustWindowSize(false);
-    }
-    // a part of the picture at a place on pcSurface
-    void DrawPart(CDxSurface* pcSurface, int iX, int iY, SRect& rrcPart)
-    {
-        POINT pt;
-        pt.x = iX;
-        pt.y = iY;
-        m_pcImgFrame->Blit(pcSurface, &pt, &rrcPart);
-    }
-    void DrawDetails(bool bAutoMark);                           // 0x40d830
+  // small helpers of SetObject (placeholder names)
+  static void SetRow(CPtrDNode<CShipSystem>* pcNode, DWORD dwRow) {
+    pcNode->SetNodeID(dwRow);
+  }
+  void AddState(CShipSystem* pcSystem) { m_cStates.AddItem(pcSystem); }
+  void SetMax(int iMax) { m_iMax = iMax; }
+  void SetAuto(int iAuto) { m_iAuto = iAuto; }
+  void SetObject(CSceneObj* pcObj);           // 0x40BE90
+  void UpdateSystems();                       // 0x40C480
+  void UpdateSystem(CShipSystem* pcSystem);   // 0x40C4B0
+  void UpdateMinSize();                       // 0x40D120
+  void AdjustWindowSize(bool bAutoVertical);  // 0x40D1E0 (the original's name)
+  // the sliders in place of the buttons along the bottom
+  void ShowDetails(bool bShow) {
+    if (m_bDetails == bShow) return;
+    m_bDetails = bShow;
+    for (unsigned int i = 0; i < m_cDetailBtns.GetCount(); i++)
+      m_cDetailBtns[i].SetVisible(!bShow);
+    m_cSliders[ceAutoPoint].SetVisible(bShow);
+    m_cSliders[ceCurrentPoint].SetVisible(bShow);
+    Invalidate();
+  }
+  void ShowColumn(int iColumn) {
+    m_cTable.ShowColumn(iColumn);
+    AdjustWindowSize(false);
+  }
+  void HideColumn(int iColumn) {
+    m_cTable.HideColumn(iColumn);
+    AdjustWindowSize(false);
+  }
+  void SetColumnVisible(int iColumn, bool bShow) {
+    if (bShow)
+      m_cTable.ShowColumn(iColumn);
+    else
+      m_cTable.HideColumn(iColumn);
+    AdjustWindowSize(false);
+  }
+  void DrawDetails(bool bAutoMark);  // 0x40D830
 
-    CGfxWinTable                    m_cTable;           // +0x14c
-    CVarArray<CGfxWinBtn>           m_cBtns;            // +0x964
-    CVarArray<CGfxWinBtn>           m_cDetailBtns;      // +0x978 along the bottom while the details are hidden
-    CVarArray<CGfxSlider>           m_cSliders;         // +0x98c
-    CPtrDataList<CShipSystem>       m_cSystems;         // +0x9a0 by row
-    CLinkIDList<SDamageState, CShipSystem*> m_cStates;  // +0x9b0
-    int                             m_iColsWidth;       // +0x9c0 of all but the first
-    // parts of the picture
-    SRect                           m_rcTopLeft;        // +0x9c4
-    SRect                           m_rcTopRight;       // +0x9d4
-    SRect                           m_rcBottomLeft;     // +0x9e4
-    SRect                           m_rcBottomRight;    // +0x9f4
-    SRect                           m_rcGround;         // +0xa04 on the window: behind the table
-    SRect                           m_rcTitle;          // +0xa14
-    SRect                           m_rcTable;          // +0xa24 on the window
-    SRect                           m_rcScroll;         // +0xa34 on the window
-    SRect                           m_rcDetails;        // +0xa44
-    SRect                           m_rcSide;           // +0xa54
-    SRect                           m_rcBar;            // +0xa64 what is left of a system
-    SRect                           m_rcAutoOff;        // +0xa74
-    SRect                           m_rcAutoOn;         // +0xa84
-    SRect                           m_rcRepairOff;      // +0xa94
-    SRect                           m_rcRepairOn;       // +0xaa4
-    SRect                           m_rcActiveOn;       // +0xab4
-    SRect                           m_rcActiveOff;      // +0xac4
-    SRect                           m_rcCurrentSlider;  // +0xad4 on the window
-    SRect                           m_rcAutoSlider;     // +0xae4 on the window
-    CGdiFont                      m_cSmallFont;       // +0xaf4
-    int                             m_iMax;             // +0xf30
-    int                             m_iAuto;            // +0xf34
-    CPoint                          m_ptDetails;        // +0xf38 on the window
-    SIZE                            m_sBtnSize;         // +0xf40
-    CPoint                          m_ptTitle;          // +0xf48 on the window
-    SGfxPackedColor                 m_sGroundColor;     // +0xf50
-    CVarArray<SGfxPackedColor>      m_cColors;          // +0xf58
-    bool                            m_bReady;           // +0xf6c
-    bool                            m_bAdjust;          // +0xf6d fit the window before it is drawn
-    bool                            m_bDetails;         // +0xf6e
-    CDxSurface*                     m_pcImgFrame;       // +0xf70 the picture
-    CSceneObj*                 m_pcObject;              // +0xf74
+  CGfxWinTable m_cTable;          // +0x14C
+  CVarArray<CGfxWinBtn> m_cBtns;  // +0x964
+  CVarArray<CGfxWinBtn>
+      m_cDetailBtns;  // +0x978 along the bottom while the details are hidden
+  CVarArray<CGfxSlider> m_cSliders;                   // +0x98C
+  CPtrDataList<CShipSystem> m_cSystems;               // +0x9A0 by row
+  CLinkIDList<SDamageState, CShipSystem*> m_cStates;  // +0x9B0
+  int m_iColsWidth;  // +0x9C0 of all but the first
+  // parts of the picture
+  SRect m_rcTopLeft;               // +0x9C4
+  SRect m_rcTopRight;              // +0x9D4
+  SRect m_rcBottomLeft;            // +0x9E4
+  SRect m_rcBottomRight;           // +0x9F4
+  SRect m_rcGround;                // +0xA04 on the window: behind the table
+  SRect m_rcTitle;                 // +0xA14
+  SRect m_rcTable;                 // +0xA24 on the window
+  SRect m_rcScroll;                // +0xA34 on the window
+  SRect m_rcDetails;               // +0xA44
+  SRect m_rcSide;                  // +0xA54
+  SRect m_rcBar;                   // +0xA64 what is left of a system
+  SRect m_rcAutoOff;               // +0xA74
+  SRect m_rcAutoOn;                // +0xA84
+  SRect m_rcRepairOff;             // +0xA94
+  SRect m_rcRepairOn;              // +0xAA4
+  SRect m_rcActiveOn;              // +0xAB4
+  SRect m_rcActiveOff;             // +0xAC4
+  SRect m_rcCurrentSlider;         // +0xAD4 on the window
+  SRect m_rcAutoSlider;            // +0xAE4 on the window
+  CGdiFont m_cSmallFont;           // +0xAF4
+  int m_iMax;                      // +0xF30
+  int m_iAuto;                     // +0xF34
+  CPoint m_ptDetails;              // +0xF38 on the window
+  SIZE m_sBtnSize;                 // +0xF40
+  CPoint m_ptTitle;                // +0xF48 on the window
+  SGfxPackedColor m_sGroundColor;  // +0xF50
+  CVarArray<SGfxPackedColor> m_cColors;  // +0xF58
+  bool m_bReady;                         // +0xF6C
+  bool m_bAdjust;            // +0xF6D fit the window before it is drawn
+  bool m_bDetails;           // +0xF6E
+  CDxSurface* m_pcImgFrame;  // +0xF70 the picture
+  CSceneObj* m_pcObject;     // +0xF74
 };
 
-typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xf78 ? 1 : -1];
+typedef char CDamageDispSizeCheck[sizeof(CDamageDisp) == 0xF78 ? 1 : -1];
 typedef char SDamageStateSizeCheck[sizeof(SDamageState) == 0x14 ? 1 : -1];
 
 #endif

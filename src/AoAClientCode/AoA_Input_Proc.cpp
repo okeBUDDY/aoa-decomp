@@ -1,633 +1,683 @@
 #line 2 "D:\\dv\\aoa\\src\\AoAClientCode\\AoA_Input_Proc.cpp"
 // D:\dv\aoa\src\AoAClientCode\AoA_Input_Proc.cpp: the flight controls.
+// clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include "AoAScene.h"
-#include "AoAGame.h"
-#include "ClientComm.h"
-#include "AoAAssert.hpp"
-#include "KeyMgr.hpp"
-#include "KeyActions.hpp"
-#include "PlayerLoginInfo.hpp"
-#include "ChaseView.hpp"
+// clang-format on
 #include "AoA_Input_Proc.hpp"
+#include "AoAAssert.hpp"
+#include "AoAGame.h"
+#include "AoAScene.h"
+#include "AoA_DispMgr.hpp"
+#include "ChaseView.hpp"
+#include "ClientComm.h"
+#include "KeyActions.hpp"
+#include "KeyMgr.hpp"
+#include "PlayerLoginInfo.hpp"
 
-// not in the headers of VC6
-#define VK_OEM_PLUS     0xbb
-#define VK_OEM_MINUS    0xbd
+// GLOBAL: AOA_2_8_0 0x5E2F78
+int g_iJoyMode;  // 0 the stick turns the ship, 1 it skews
 
-// GLOBAL: AOA_2_8_0 0x5e2f78
-int g_iJoyMode;                      // 0 the stick turns the ship, 1 it skews
+// up to this speed a ship in a safe zone stops at once ("too fast to brake
+// instantly (>500)")
+#define INSTANT_BRAKE_SPEED 5000.0f
 
 // Gives the self ships the target window slots stored for their players.
-// FUNCTION: AOA_2_8_0 0x443f90
+// How the flight keys move the camera behind the ship, per second
+#define CHASE_TURN_SPEED 0.8f  // radians
+#define CHASE_DIST_SPEED 720.0f
+
+// FUNCTION: AOA_2_8_0 0x443F90
 // ?RecallDispositions@@YAXXZ
-void RecallDispositions()
-{
-    if (g_pcWorld->m_bServer)
-        return;
-    for (unsigned int i = 0; i < g_pcWorld->m_ucMaxPlayers; i++)
-    {
-        CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
-        if (pcSelf->GetPlayer())
-        {
-            int iUnk1b4 = g_cLoginInfo.GetPlayerBlipType(pcSelf->GetPlayer()->m_dwId);
-            int iState = g_cLoginInfo.GetPlayerDisp(pcSelf->GetPlayer()->m_dwId);
-            if (iUnk1b4)
-                pcSelf->m_iBlipType = iUnk1b4;
-            if (iState)
-            {
-                int iSlot;
-                switch (iState)
-                {
-                case 1:  iSlot = 0; break;
-                case 2:  iSlot = 1; break;
-                case 3:  iSlot = 2; break;
-                case 4:  iSlot = 3; break;
-                case 5:  iSlot = 4; break;
-                default: iSlot = 5; break;
-                }
-                pcSelf->SetWindowSlot(iSlot);
-            }
+void RecallDispositions() {
+  if (g_pcWorld->m_bServer) return;
+  for (unsigned int i = 0; i < g_pcWorld->m_ucMaxPlayers; i++) {
+    CPlayer* pcSelf = &g_pcWorld->m_acSelf[i];
+    if (pcSelf->GetPlayer()) {
+      int iBlipType =
+          g_cLoginInfo.GetPlayerBlipType(pcSelf->GetPlayer()->m_dwId);
+      int iState = g_cLoginInfo.GetPlayerDisp(pcSelf->GetPlayer()->m_dwId);
+      if (iBlipType) pcSelf->m_iBlipType = iBlipType;
+      if (iState) {
+        int iSlot;
+        switch (iState) {
+          case DISP_FRIENDLY:
+            iSlot = DISPSLOT_FRIENDLY;
+            break;
+          case DISP_UNFRIENDLY:
+            iSlot = DISPSLOT_UNFRIENDLY;
+            break;
+          case DISP_NEUTRAL:
+            iSlot = DISPSLOT_NEUTRAL;
+            break;
+          case DISP_HOSTILE:
+            iSlot = DISPSLOT_HOSTILE;
+            break;
+          case DISP_ALLIED:
+            iSlot = DISPSLOT_ALLIED;
+            break;
+          default:
+            iSlot = DISPSLOT_NONE;
+            break;
         }
+        pcSelf->SetDispSlot(iSlot);
+      }
     }
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x444080
 // ??0CInputProc@@QAE@XZ
-CInputProc::CInputProc()
-{
-    m_iUnk04 = -1;
-    m_bMenuShown = false;
+CInputProc::CInputProc() {
+  m_iUnk04 = -1;
+  m_bMenuShown = false;
 }
 
-// FUNCTION: AOA_2_8_0 0x4440a0
+// FUNCTION: AOA_2_8_0 0x4440A0
 // ?AddKeys@CInputProc@@QAEXPAVCKeyMgr@@@Z
-void CInputProc::AddKeys(CKeyMgr* pcKeyMgr)
-{
+void CInputProc::AddKeys(CKeyMgr* pcKeyMgr) {
 #line 83
-    AOA_ASSERT(pcKeyMgr);
-    pcKeyMgr->AddCharKey(ACTION_FIRE, "Fire primary weapons", VK_SPACE, 0);
-    pcKeyMgr->AddButtonKey(ACTION_FIRE, "Fire primary weapons", 0x1, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_FIRE_MISSILE, "Fire Missle", 'M', 0);
-    pcKeyMgr->AddButtonKey(ACTION_FIRE_MISSILE, "Fire Missle", 0x2, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_SEQUENTIAL_FIRE_TOGGLE, "Sequential fire toggle", 'Z', 0);
-    pcKeyMgr->AddButtonKey(ACTION_SEQUENTIAL_FIRE_TOGGLE, "Sequential fire toggle", 0x8, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_DISPOSITIONS, "Recall stored disposition and player icon assignments", 'P', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_PITCH_UP, "Pitch Up", VK_UP, KEYMOD_EXTENDED);
-    pcKeyMgr->AddCharKey(ACTION_PITCH_DOWN, "Pitch Down", VK_DOWN, KEYMOD_EXTENDED);
-    pcKeyMgr->AddCharKey(ACTION_YAW_LEFT, "Yaw Left", VK_LEFT, KEYMOD_EXTENDED);
-    pcKeyMgr->AddCharKey(ACTION_YAW_RIGHT, "Yaw Right", VK_RIGHT, KEYMOD_EXTENDED);
-    pcKeyMgr->AddCharKey(ACTION_ROLL_LEFT, "Roll Left", 'Q', 0);
-    pcKeyMgr->AddCharKey(ACTION_ROLL_RIGHT, "Roll Right", 'E', 0);
-    pcKeyMgr->AddCharKey(ACTION_VECTOR_LOCK_TOGGLE, "Vector lock toggle", 'W', KEYMOD_LCTRL);
-    pcKeyMgr->AddCharKey(ACTION_THRUST_FORWARD, "Thrust forward", 'W', 0);
-    pcKeyMgr->AddButtonKey(ACTION_THRUST_FORWARD, "Thrust forward", 0x20, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_THRUST_REVERSE, "Thrust reverse", 'S', 0);
-    pcKeyMgr->AddButtonKey(ACTION_THRUST_REVERSE, "Thrust reverse", 0x10, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_IMMEDIATE_VECTOR_STOP, "Immediate vector stop", 'X', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_VECTOR_BRAKE, "Vector brake", 'X', 0);
-    pcKeyMgr->AddButtonKey(ACTION_VECTOR_BRAKE, "Vector brake", 0x80, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_MATCH_TARGET_SPEED, "Match target speed", VK_NUMPAD0, 0);
-    pcKeyMgr->AddCharKey(ACTION_SKEW_UP, "Skew Up", 'R', 0);
-    pcKeyMgr->AddCharKey(ACTION_SKEW_DOWN, "Skew Down", 'V', 0);
-    pcKeyMgr->AddCharKey(ACTION_SKEW_LEFT, "Skew Left", 'A', 0);
-    pcKeyMgr->AddCharKey(ACTION_SKEW_RIGHT, "Skew Right", 'D', 0);
-    pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_INCREASE, "Max speed increase", VK_OEM_PLUS, 0);
-    pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_DECREASE, "Max speed decrease", VK_OEM_MINUS, 0);
-    pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle", VK_TAB, 0);
-    pcKeyMgr->AddButtonKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle", 0x200, 0, 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST, "Target nearest", 'G', 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST_HOSTILE, "Target nearest Hostile", 'J', 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_NEXT, "Target wingmans target (next window)", 'K', 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_PREV, "Target wingmans target (prev window)", 'K', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_FORWARD, "Cycle target focus (forward)", 'C', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_REVERSE, "Cycle target focus (reverse)", 'C', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_FORWARD, "Cycle Friendly targets (forward)", 'F', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_REVERSE, "Cycle Friendly targets (reverse)", 'F', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_FORWARD, "Cycle Allied targets (forward)", 'L', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_REVERSE, "Cycle Allied targets (reverse)", 'L', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_FORWARD, "Cycle through targets (forward)", 'T', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_REVERSE, "Cycle through targets (reverse)", 'T', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_FORWARD, "Cycle Unfriendly targets (forward)", 'U', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_REVERSE, "Cycle Unfriendly targets (reverse)", 'U', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_FORWARD, "Cycle Neutral targets (forward)", 'N', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_REVERSE, "Cycle Neutral targets (reverse)", 'N', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_FORWARD, "Cycle Hostile targets (forward)", 'H', 0);
-    pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_REVERSE, "Cycle Hostile targets (reverse)", 'H', KEYMOD_SHIFT);
-    pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_HOSTILE, "Set target to Hostile", 'H', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_FRIENDLY, "Set target to Friendly", 'F', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_UNFRIENDLY, "Set target to Unfriendly", 'U', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_ALLIED, "Set target to Allied", 'L', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_NEUTRAL, "Set target to Neutral", 'N', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_SET_1, "User target set (1)", VK_F5, 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_SET_2, "User target set (2)", VK_F6, 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_SET_3, "User target set (3)", VK_F7, 0);
-    pcKeyMgr->AddCharKey(ACTION_TARGET_SET_4, "User target set (4)", VK_F8, 0);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_0, "Save target (0)", '0', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_1, "Save target (1)", '1', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_2, "Save target (2)", '2', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_3, "Save target (3)", '3', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_4, "Save target (4)", '4', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_5, "Save target (5)", '5', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_6, "Save target (6)", '6', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_7, "Save target (7)", '7', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_8, "Save target (8)", '8', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_9, "Save target (9)", '9', KEYMOD_CTRL);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_0, "Recall target (0)", '0', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_1, "Recall target (1)", '1', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_2, "Recall target (2)", '2', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_3, "Recall target (3)", '3', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_4, "Recall target (4)", '4', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_5, "Recall target (5)", '5', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_6, "Recall target (6)", '6', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_7, "Recall target (7)", '7', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_8, "Recall target (8)", '8', 0);
-    pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_9, "Recall target (9)", '9', 0);
-    pcKeyMgr->AddCharKey(ACTION_JOYSTICK_SKEW, "Switch joystick to skew controls (while key pressed)", VK_TAB, KEYMOD_CTRL);
-    pcKeyMgr->AddButtonKey(ACTION_JOYSTICK_SKEW, "Switch joystick to skew controls (while key pressed)", 0x40, 0, 0);
+  AOA_ASSERT(pcKeyMgr);
+  pcKeyMgr->AddCharKey(ACTION_FIRE, "Fire primary weapons", VK_SPACE, 0);
+  pcKeyMgr->AddButtonKey(ACTION_FIRE, "Fire primary weapons", JOYBTN(1), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_FIRE_MISSILE, "Fire Missle", 'M', 0);
+  pcKeyMgr->AddButtonKey(ACTION_FIRE_MISSILE, "Fire Missle", JOYBTN(2), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_SEQUENTIAL_FIRE_TOGGLE, "Sequential fire toggle",
+                       'Z', 0);
+  pcKeyMgr->AddButtonKey(ACTION_SEQUENTIAL_FIRE_TOGGLE,
+                         "Sequential fire toggle", JOYBTN(4), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_DISPOSITIONS,
+                       "Recall stored disposition and player icon assignments",
+                       'P', KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_PITCH_UP, "Pitch Up", VK_UP, KEYMOD_EXTENDED);
+  pcKeyMgr->AddCharKey(ACTION_PITCH_DOWN, "Pitch Down", VK_DOWN,
+                       KEYMOD_EXTENDED);
+  pcKeyMgr->AddCharKey(ACTION_YAW_LEFT, "Yaw Left", VK_LEFT, KEYMOD_EXTENDED);
+  pcKeyMgr->AddCharKey(ACTION_YAW_RIGHT, "Yaw Right", VK_RIGHT,
+                       KEYMOD_EXTENDED);
+  pcKeyMgr->AddCharKey(ACTION_ROLL_LEFT, "Roll Left", 'Q', 0);
+  pcKeyMgr->AddCharKey(ACTION_ROLL_RIGHT, "Roll Right", 'E', 0);
+  pcKeyMgr->AddCharKey(ACTION_VECTOR_LOCK_TOGGLE, "Vector lock toggle", 'W',
+                       KEYMOD_LCTRL);
+  pcKeyMgr->AddCharKey(ACTION_THRUST_FORWARD, "Thrust forward", 'W', 0);
+  pcKeyMgr->AddButtonKey(ACTION_THRUST_FORWARD, "Thrust forward", JOYBTN(6), 0,
+                         0);
+  pcKeyMgr->AddCharKey(ACTION_THRUST_REVERSE, "Thrust reverse", 'S', 0);
+  pcKeyMgr->AddButtonKey(ACTION_THRUST_REVERSE, "Thrust reverse", JOYBTN(5), 0,
+                         0);
+  pcKeyMgr->AddCharKey(ACTION_IMMEDIATE_VECTOR_STOP, "Immediate vector stop",
+                       'X', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_VECTOR_BRAKE, "Vector brake", 'X', 0);
+  pcKeyMgr->AddButtonKey(ACTION_VECTOR_BRAKE, "Vector brake", JOYBTN(8), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_MATCH_TARGET_SPEED, "Match target speed",
+                       VK_NUMPAD0, 0);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_UP, "Skew Up", 'R', 0);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_DOWN, "Skew Down", 'V', 0);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_LEFT, "Skew Left", 'A', 0);
+  pcKeyMgr->AddCharKey(ACTION_SKEW_RIGHT, "Skew Right", 'D', 0);
+  pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_INCREASE, "Max speed increase",
+                       VK_OEM_PLUS, 0);
+  pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_DECREASE, "Max speed decrease",
+                       VK_OEM_MINUS, 0);
+  pcKeyMgr->AddCharKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle", VK_TAB, 0);
+  pcKeyMgr->AddButtonKey(ACTION_MAX_SPEED_TOGGLE, "Max speed Toggle",
+                         JOYBTN(10), 0, 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST, "Target nearest", 'G', 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_NEAREST_HOSTILE, "Target nearest Hostile",
+                       'J', 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_NEXT,
+                       "Target wingmans target (next window)", 'K', 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_WINGMANS_TARGET_PREV,
+                       "Target wingmans target (prev window)", 'K',
+                       KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_FORWARD,
+                       "Cycle target focus (forward)", 'C', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_FOCUS_REVERSE,
+                       "Cycle target focus (reverse)", 'C', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_FORWARD,
+                       "Cycle Friendly targets (forward)", 'F', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_FRIENDLY_REVERSE,
+                       "Cycle Friendly targets (reverse)", 'F', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_FORWARD,
+                       "Cycle Allied targets (forward)", 'L', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_ALLIED_REVERSE,
+                       "Cycle Allied targets (reverse)", 'L', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_FORWARD,
+                       "Cycle through targets (forward)", 'T', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_ALL_REVERSE,
+                       "Cycle through targets (reverse)", 'T', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_FORWARD,
+                       "Cycle Unfriendly targets (forward)", 'U', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_UNFRIENDLY_REVERSE,
+                       "Cycle Unfriendly targets (reverse)", 'U', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_FORWARD,
+                       "Cycle Neutral targets (forward)", 'N', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_NEUTRAL_REVERSE,
+                       "Cycle Neutral targets (reverse)", 'N', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_FORWARD,
+                       "Cycle Hostile targets (forward)", 'H', 0);
+  pcKeyMgr->AddCharKey(ACTION_CYCLE_HOSTILE_REVERSE,
+                       "Cycle Hostile targets (reverse)", 'H', KEYMOD_SHIFT);
+  pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_HOSTILE, "Set target to Hostile",
+                       'H', KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_FRIENDLY, "Set target to Friendly",
+                       'F', KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_UNFRIENDLY,
+                       "Set target to Unfriendly", 'U', KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_ALLIED, "Set target to Allied", 'L',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SET_TARGET_TO_NEUTRAL, "Set target to Neutral",
+                       'N', KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_1, "User target set (1)", VK_F5, 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_2, "User target set (2)", VK_F6, 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_3, "User target set (3)", VK_F7, 0);
+  pcKeyMgr->AddCharKey(ACTION_TARGET_SET_4, "User target set (4)", VK_F8, 0);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_0, "Save target (0)", '0',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_1, "Save target (1)", '1',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_2, "Save target (2)", '2',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_3, "Save target (3)", '3',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_4, "Save target (4)", '4',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_5, "Save target (5)", '5',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_6, "Save target (6)", '6',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_7, "Save target (7)", '7',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_8, "Save target (8)", '8',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_SAVE_TARGET_9, "Save target (9)", '9',
+                       KEYMOD_CTRL);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_0, "Recall target (0)", '0', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_1, "Recall target (1)", '1', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_2, "Recall target (2)", '2', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_3, "Recall target (3)", '3', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_4, "Recall target (4)", '4', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_5, "Recall target (5)", '5', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_6, "Recall target (6)", '6', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_7, "Recall target (7)", '7', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_8, "Recall target (8)", '8', 0);
+  pcKeyMgr->AddCharKey(ACTION_RECALL_TARGET_9, "Recall target (9)", '9', 0);
+  pcKeyMgr->AddCharKey(ACTION_JOYSTICK_SKEW,
+                       "Switch joystick to skew controls (while key pressed)",
+                       VK_TAB, KEYMOD_CTRL);
+  pcKeyMgr->AddButtonKey(ACTION_JOYSTICK_SKEW,
+                         "Switch joystick to skew controls (while key pressed)",
+                         JOYBTN(7), 0, 0);
 }
 
 // FUNCTION: AOA_2_8_0 0x444690
 // ?SetNotifies@CInputProc@@QAEXPAVCKeyMgr@@@Z
-void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr)
-{
-    pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_MISSILE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SEQUENTIAL_FIRE_TOGGLE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_PITCH_UP, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_PITCH_DOWN, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_YAW_LEFT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_YAW_RIGHT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_ROLL_LEFT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_ROLL_RIGHT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_VECTOR_LOCK_TOGGLE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_THRUST_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_THRUST_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_IMMEDIATE_VECTOR_STOP, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_VECTOR_BRAKE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MATCH_TARGET_SPEED, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_UP, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_DOWN, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_LEFT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_RIGHT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_INCREASE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_DECREASE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_TOGGLE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_NEAREST, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_NEAREST_HOSTILE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_WINGMANS_TARGET_NEXT, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_WINGMANS_TARGET_PREV, this);
-    pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING, ACTION_RECALL_DISPOSITIONS, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FOCUS_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FOCUS_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FRIENDLY_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FRIENDLY_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALLIED_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALLIED_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALL_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALL_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_UNFRIENDLY_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_UNFRIENDLY_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_NEUTRAL_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_NEUTRAL_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_HOSTILE_FORWARD, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_HOSTILE_REVERSE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_HOSTILE, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_FRIENDLY, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_UNFRIENDLY, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_ALLIED, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_NEUTRAL, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_1, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_2, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_3, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_4, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_0, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_1, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_2, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_3, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_4, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_5, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_6, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_7, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_8, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_9, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_0, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_1, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_2, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_3, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_4, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_5, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_6, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_7, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_8, this);
-    pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_9, this);
-    pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_JOYSTICK_SKEW, this);
+void CInputProc::SetNotifies(CKeyMgr* pcKeyMgr) {
+  pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_FIRE_MISSILE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_WEAPONS, ACTION_SEQUENTIAL_FIRE_TOGGLE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_PITCH_UP, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_PITCH_DOWN, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_YAW_LEFT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_YAW_RIGHT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_ROLL_LEFT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_ROLL_RIGHT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_VECTOR_LOCK_TOGGLE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_THRUST_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_THRUST_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_IMMEDIATE_VECTOR_STOP, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_VECTOR_BRAKE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MATCH_TARGET_SPEED, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_UP, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_DOWN, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_LEFT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_SKEW_RIGHT, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_INCREASE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_DECREASE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_MAX_SPEED_TOGGLE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_NEAREST, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_NEAREST_HOSTILE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_WINGMANS_TARGET_NEXT,
+                      this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_WINGMANS_TARGET_PREV,
+                      this);
+  pcKeyMgr->SetNotify(KEYGROUP_DISPLAY | KEYGROUP_TARGETING,
+                      ACTION_RECALL_DISPOSITIONS, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FOCUS_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FOCUS_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FRIENDLY_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_FRIENDLY_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALLIED_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALLIED_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALL_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_ALL_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_UNFRIENDLY_FORWARD,
+                      this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_UNFRIENDLY_REVERSE,
+                      this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_NEUTRAL_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_NEUTRAL_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_HOSTILE_FORWARD, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_CYCLE_HOSTILE_REVERSE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_HOSTILE, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_FRIENDLY, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_UNFRIENDLY,
+                      this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_ALLIED, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SET_TARGET_TO_NEUTRAL, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_1, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_2, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_3, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_TARGET_SET_4, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_0, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_1, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_2, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_3, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_4, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_5, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_6, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_7, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_8, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_SAVE_TARGET_9, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_0, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_1, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_2, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_3, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_4, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_5, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_6, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_7, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_8, this);
+  pcKeyMgr->SetNotify(KEYGROUP_TARGETING, ACTION_RECALL_TARGET_9, this);
+  pcKeyMgr->SetNotify(KEYGROUP_MOVEMENT, ACTION_JOYSTICK_SKEW, this);
 }
 
-// FUNCTION: AOA_2_8_0 0x444a00
+// FUNCTION: AOA_2_8_0 0x444A00
 // ?OnKeyUp@CInputProc@@UAEXPAVCKeyInfo@@@Z
-void CInputProc::OnKeyUp(CKeyInfo* pcKey)
-{
-    if (m_bMenuShown)
-        return;
-    SShipState* psState = g_pcWorld->m_psFlight;
-    bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
-    if (!psState)
-        psState = g_pcWorld->GetSelf()->GetState();
-    switch (pcKey->GetAction())
-    {
+void CInputProc::OnKeyUp(CKeyInfo* pcKey) {
+  if (m_bMenuShown) return;
+  SShipState* psState = g_pcWorld->m_psFlight;
+  bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
+  if (!psState) psState = g_pcWorld->GetSelf()->GetState();
+  switch (pcKey->GetAction()) {
     case ACTION_MATCH_TARGET_SPEED:
-        psState->m_dwControls &= ~0x40000;
-        break;
+      psState->m_dwControls &= ~CONTROL_MATCH_SPEED;
+      break;
     case ACTION_VECTOR_BRAKE:
-        psState->m_dwControls &= ~0x80;
-        psState->m_vWantVelocity.x = psState->m_vVelocity.x;
-        psState->m_vWantVelocity.y = psState->m_vVelocity.y;
-        psState->m_vWantVelocity.z = psState->m_vVelocity.z;
-        break;
+      psState->m_dwControls &= ~CONTROL_BRAKE;
+      psState->m_vWantVelocity.x = psState->m_vVelocity.x;
+      psState->m_vWantVelocity.y = psState->m_vVelocity.y;
+      psState->m_vWantVelocity.z = psState->m_vVelocity.z;
+      break;
     case ACTION_FIRE:
-        g_pcWorld->SetSelfGunState(-1, false);
-        break;
+      g_pcWorld->SetSelfGunState(-1, false);
+      break;
     case ACTION_JOYSTICK_SKEW:
-        g_iJoyMode = 0;
-        psState->m_dwControls &= ~0xf00;
-        break;
+      g_iJoyMode = 0;
+      psState->m_dwControls &= ~CONTROL_MOVE_ASIDE;
+      break;
     case ACTION_PITCH_UP:
-        psState->m_fTurnY = 0;
-        psState->m_dwControls &= ~0x8;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnPitch(0, 0);
-        break;
+      psState->m_fTurnY = 0;
+      psState->m_dwControls &= ~CONTROL_PITCH;
+      if (bChase) g_pcScene->m_pcChaseView->TurnPitch(0, 0);
+      break;
     case ACTION_PITCH_DOWN:
-        psState->m_fTurnY = 0;
-        psState->m_dwControls &= ~0x8;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnPitch(0, 0);
-        break;
+      psState->m_fTurnY = 0;
+      psState->m_dwControls &= ~CONTROL_PITCH;
+      if (bChase) g_pcScene->m_pcChaseView->TurnPitch(0, 0);
+      break;
     case ACTION_YAW_LEFT:
-        psState->m_fTurnX = 0;
-        psState->m_dwControls &= ~0x4;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnYaw(0, 0);
-        break;
+      psState->m_fTurnX = 0;
+      psState->m_dwControls &= ~CONTROL_YAW;
+      if (bChase) g_pcScene->m_pcChaseView->TurnYaw(0, 0);
+      break;
     case ACTION_YAW_RIGHT:
-        psState->m_fTurnX = 0;
-        psState->m_dwControls &= ~0x4;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnYaw(0, 0);
-        break;
+      psState->m_fTurnX = 0;
+      psState->m_dwControls &= ~CONTROL_YAW;
+      if (bChase) g_pcScene->m_pcChaseView->TurnYaw(0, 0);
+      break;
     case ACTION_ROLL_RIGHT:
-        psState->m_fTurnZ = 0;
-        psState->m_dwControls &= ~0x10;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnRoll(0, 0);
-        break;
+      psState->m_fTurnZ = 0;
+      psState->m_dwControls &= ~CONTROL_ROLL;
+      if (bChase) g_pcScene->m_pcChaseView->TurnRoll(0, 0);
+      break;
     case ACTION_ROLL_LEFT:
-        psState->m_fTurnZ = 0;
-        psState->m_dwControls &= ~0x10;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnRoll(0, 0);
-        break;
+      psState->m_fTurnZ = 0;
+      psState->m_dwControls &= ~CONTROL_ROLL;
+      if (bChase) g_pcScene->m_pcChaseView->TurnRoll(0, 0);
+      break;
     case ACTION_SKEW_UP:
-        psState->m_dwControls &= ~0x400;
-        break;
+      psState->m_dwControls &= ~CONTROL_UP;
+      break;
     case ACTION_SKEW_DOWN:
-        psState->m_dwControls &= ~0x800;
-        break;
+      psState->m_dwControls &= ~CONTROL_DOWN;
+      break;
     case ACTION_SKEW_LEFT:
-        psState->m_dwControls &= ~0x100;
-        break;
+      psState->m_dwControls &= ~CONTROL_LEFT;
+      break;
     case ACTION_SKEW_RIGHT:
-        psState->m_dwControls &= ~0x200;
-        break;
+      psState->m_dwControls &= ~CONTROL_RIGHT;
+      break;
     case ACTION_THRUST_FORWARD:
-        psState->m_dwControls &= ~1;
-        if (bChase)
-            g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
-        break;
+      psState->m_dwControls &= ~CONTROL_FORWARD;
+      if (bChase) g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
+      break;
     case ACTION_THRUST_REVERSE:
-        psState->m_dwControls &= ~0x20;
-        if (bChase)
-            g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
-        break;
-    }
+      psState->m_dwControls &= ~CONTROL_BACK;
+      if (bChase) g_pcScene->m_pcChaseView->m_fDistSpeed = 0;
+      break;
+  }
 }
 
 // Remembers the window mode just given to the focus ship, if a player flies it.
-static inline void StoreFocusDisp(int iMode)
-{
-    CGameShip* pcShip = g_pcWorld->m_pcArena->GetFocusShip();
-    if (pcShip && pcShip->IsPlayer() && !g_pcWorld->m_bServer)
-    {
-        CGamePlayer* pcPlayer = ((CPlayer*)pcShip)->GetPlayer();
-        if (pcPlayer)
-            g_cLoginInfo.StorePlayerDisp(pcPlayer->m_dwId, iMode);
-    }
+static inline void StoreFocusDisp(int iDisposition) {
+  CGameShip* pcShip = g_pcWorld->m_pcArena->GetFocusShip();
+  if (pcShip && pcShip->IsPlayer() && !g_pcWorld->m_bServer) {
+    CGamePlayer* pcPlayer = ((CPlayer*)pcShip)->GetPlayer();
+    if (pcPlayer) g_cLoginInfo.StorePlayerDisp(pcPlayer->m_dwId, iDisposition);
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x444d40
+// FUNCTION: AOA_2_8_0 0x444D40
 // ?OnKeyDown@CInputProc@@UAEXPAVCKeyInfo@@@Z
-void CInputProc::OnKeyDown(CKeyInfo* pcKey)
-{
-    if (m_bMenuShown)
-        return;
-    bool bTurned = false;            // by hand, which ends the autopilot
-    int iSlot = 0;
-    BYTE ucContext = 0;
-    SShipState* psState = g_pcWorld->m_psFlight;
-    bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
-    if (!psState)
-        psState = g_pcWorld->GetSelf()->GetState();
-    // once for each press
-    if (pcKey->m_sData.iHeldTime == 0)
-    {
-        switch (pcKey->GetAction())
-        {
-        case ACTION_MAX_SPEED_TOGGLE:
-            if (!g_pcScene->IsPilotOn())
-            {
-                if (psState->m_dwControls & 0x8000)
-                {
-                    g_pcWorld->m_dwLockedThrottle = 30000;
-                    psState->m_sThrottle = (short)g_pcWorld->UnlockThrottle();
-                    psState->m_dwControls &= ~0x8000;
-                }
-                else
-                {
-                    g_pcWorld->m_dwSavedThrottle = (unsigned short)psState->m_sThrottle;
-                    psState->m_sThrottle = (short)g_pcWorld->LockThrottle();
-                    psState->m_dwControls |= 0x8000;
-                }
-            }
-            break;
-        case ACTION_FIRE_MISSILE:
-            g_pcWorld->LaunchActiveMissiles(g_pcWorld->GetSelf());
-            break;
-        case ACTION_RECALL_DISPOSITIONS:
-            RecallDispositions();
-            break;
-        case ACTION_TARGET_NEAREST:
-            g_pcWorld->m_pcArena->TargetNearest(0);
-            break;
-        case ACTION_TARGET_NEAREST_HOSTILE:
-            g_pcWorld->m_pcArena->TargetNearest(4);
-            break;
-        case ACTION_TARGET_WINGMANS_TARGET_NEXT:
-            g_pcComm->AskWingmanTarget(0, g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow], 1);
-            break;
-        case ACTION_TARGET_WINGMANS_TARGET_PREV:
-            g_pcComm->AskWingmanTarget(0, g_pcWorld->m_pcArena->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow], -1);
-            break;
-        case ACTION_SEQUENTIAL_FIRE_TOGGLE:
-            g_pcWorld->GetSelf()->ToggleSequentialFire();
-            break;
-        case ACTION_SET_TARGET_TO_HOSTILE:
-            g_pcWorld->m_pcArena->MakeTarget(4, 0xff);
-            StoreFocusDisp(4);
-            break;
-        case ACTION_SET_TARGET_TO_FRIENDLY:
-            g_pcWorld->m_pcArena->MakeTarget(1, 0xff);
-            StoreFocusDisp(1);
-            break;
-        case ACTION_SET_TARGET_TO_UNFRIENDLY:
-            g_pcWorld->m_pcArena->MakeTarget(2, 0xff);
-            StoreFocusDisp(2);
-            break;
-        case ACTION_SET_TARGET_TO_ALLIED:
-            g_pcWorld->m_pcArena->MakeTarget(5, 0xff);
-            StoreFocusDisp(5);
-            break;
-        case ACTION_SET_TARGET_TO_NEUTRAL:
-            g_pcWorld->m_pcArena->MakeTarget(3, 0xff);
-            StoreFocusDisp(3);
-            break;
-        case ACTION_TARGET_SET_4:
-            ucContext++;
-        case ACTION_TARGET_SET_3:
-            ucContext++;
-        case ACTION_TARGET_SET_2:
-            ucContext++;
-        case ACTION_TARGET_SET_1:
-            g_pcWorld->m_pcArena->SetContext(ucContext);
-            break;
-        case ACTION_SAVE_TARGET_9:
-            iSlot++;
-        case ACTION_SAVE_TARGET_8:
-            iSlot++;
-        case ACTION_SAVE_TARGET_7:
-            iSlot++;
-        case ACTION_SAVE_TARGET_6:
-            iSlot++;
-        case ACTION_SAVE_TARGET_5:
-            iSlot++;
-        case ACTION_SAVE_TARGET_4:
-            iSlot++;
-        case ACTION_SAVE_TARGET_3:
-            iSlot++;
-        case ACTION_SAVE_TARGET_2:
-            iSlot++;
-        case ACTION_SAVE_TARGET_1:
-            iSlot++;
-        case ACTION_SAVE_TARGET_0:
-            g_pcWorld->m_pcArena->SetSlotTarget(iSlot, 0xff);
-            break;
-        case ACTION_RECALL_TARGET_9:
-            iSlot++;
-        case ACTION_RECALL_TARGET_8:
-            iSlot++;
-        case ACTION_RECALL_TARGET_7:
-            iSlot++;
-        case ACTION_RECALL_TARGET_6:
-            iSlot++;
-        case ACTION_RECALL_TARGET_5:
-            iSlot++;
-        case ACTION_RECALL_TARGET_4:
-            iSlot++;
-        case ACTION_RECALL_TARGET_3:
-            iSlot++;
-        case ACTION_RECALL_TARGET_2:
-            iSlot++;
-        case ACTION_RECALL_TARGET_1:
-            iSlot++;
-        case ACTION_RECALL_TARGET_0:
-            g_pcWorld->m_pcArena->RecallSlotTarget(iSlot, 0xff);
-            break;
-        case ACTION_JOYSTICK_SKEW:
-            g_iJoyMode = 1;
-            break;
-        case ACTION_VECTOR_LOCK_TOGGLE:
-            psState->m_dwControls ^= 2;
-            if (psState->m_dwControls & 2)
-            {
-                // forward or backward along the nose
-                CVector vVel(psState->m_vVelocity.x, psState->m_vVelocity.y, psState->m_vVelocity.z);
-                CVector vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
-                psState->m_dwDirection = vVel.x * vDir.x + vVel.y * vDir.y + vVel.z * vDir.z >= 0.0f ? 1 : -1;
-            }
-            break;
-        case ACTION_IMMEDIATE_VECTOR_STOP:
-            if (!g_pcWorld->GetSelf()->IsChatEnabled()
-                || (g_pcWorld->GetSelf()->GetPlayer() && g_pcWorld->GetSelf()->GetPlayer()->m_dwAccess > 2))
-            {
-                psState->m_vVelocity.x = 0;
-                psState->m_vVelocity.y = 0;
-                psState->m_vVelocity.z = 0;
-                psState->m_vTurnNow.x = 0;
-                psState->m_vTurnNow.y = 0;
-                psState->m_vTurnNow.z = 0;
-                psState->m_fTurnX = 0;
-                psState->m_fTurnY = 0;
-                psState->m_fTurnZ = 0;
-                psState->m_vWantVelocity.x = 0;
-                psState->m_vWantVelocity.y = 0;
-                psState->m_vWantVelocity.z = 0;
-                psState->m_vUnk048.x = 0;
-                psState->m_vUnk048.y = 0;
-                psState->m_vUnk048.z = 0;
-                psState->m_fSpeed = 0;
-            }
-            break;
+void CInputProc::OnKeyDown(CKeyInfo* pcKey) {
+  if (m_bMenuShown) return;
+  bool bTurned = false;  // by hand, which ends the autopilot
+  int iSlot = 0;
+  BYTE ucContext = 0;
+  SShipState* psState = g_pcWorld->m_psFlight;
+  bool bChase = g_pcWorld->GetSelf()->m_bChaseTarget;
+  if (!psState) psState = g_pcWorld->GetSelf()->GetState();
+  // once for each press
+  if (pcKey->m_sData.iHeldTime == 0) {
+    switch (pcKey->GetAction()) {
+      case ACTION_MAX_SPEED_TOGGLE:
+        if (!g_pcScene->IsPilotOn()) {
+          if (psState->m_dwControls & CONTROL_LOCK_THROTTLE) {
+            g_pcWorld->m_dwLockedThrottle = MAX_THROTTLE;
+            psState->m_sLimits.m_usMaxSpeed =
+                (unsigned short)g_pcWorld->UnlockThrottle();
+            psState->m_dwControls &= ~CONTROL_LOCK_THROTTLE;
+          } else {
+            g_pcWorld->m_dwSavedThrottle = psState->m_sLimits.m_usMaxSpeed;
+            psState->m_sLimits.m_usMaxSpeed =
+                (unsigned short)g_pcWorld->LockThrottle();
+            psState->m_dwControls |= CONTROL_LOCK_THROTTLE;
+          }
         }
+        break;
+      case ACTION_FIRE_MISSILE:
+        g_pcWorld->LaunchActiveMissiles(g_pcWorld->GetSelf());
+        break;
+      case ACTION_RECALL_DISPOSITIONS:
+        RecallDispositions();
+        break;
+      case ACTION_TARGET_NEAREST:
+        g_pcWorld->m_pcArena->TargetNearest(DISP_NONE);
+        break;
+      case ACTION_TARGET_NEAREST_HOSTILE:
+        g_pcWorld->m_pcArena->TargetNearest(DISP_HOSTILE);
+        break;
+      case ACTION_TARGET_WINGMANS_TARGET_NEXT:
+        g_pcComm->AskWingmanTarget(
+            0,
+            g_pcWorld->m_pcArena
+                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
+            1);
+        break;
+      case ACTION_TARGET_WINGMANS_TARGET_PREV:
+        g_pcComm->AskWingmanTarget(
+            0,
+            g_pcWorld->m_pcArena
+                ->m_pdwWindowTarget[(BYTE)g_pcWorld->m_pcArena->m_cWindow],
+            -1);
+        break;
+      case ACTION_SEQUENTIAL_FIRE_TOGGLE:
+        g_pcWorld->GetSelf()->ToggleSequentialFire();
+        break;
+      case ACTION_SET_TARGET_TO_HOSTILE:
+        g_pcWorld->m_pcArena->MakeTarget(DISP_HOSTILE, TARGETWINDOW_CURRENT);
+        StoreFocusDisp(DISP_HOSTILE);
+        break;
+      case ACTION_SET_TARGET_TO_FRIENDLY:
+        g_pcWorld->m_pcArena->MakeTarget(DISP_FRIENDLY, TARGETWINDOW_CURRENT);
+        StoreFocusDisp(DISP_FRIENDLY);
+        break;
+      case ACTION_SET_TARGET_TO_UNFRIENDLY:
+        g_pcWorld->m_pcArena->MakeTarget(DISP_UNFRIENDLY, TARGETWINDOW_CURRENT);
+        StoreFocusDisp(DISP_UNFRIENDLY);
+        break;
+      case ACTION_SET_TARGET_TO_ALLIED:
+        g_pcWorld->m_pcArena->MakeTarget(DISP_ALLIED, TARGETWINDOW_CURRENT);
+        StoreFocusDisp(DISP_ALLIED);
+        break;
+      case ACTION_SET_TARGET_TO_NEUTRAL:
+        g_pcWorld->m_pcArena->MakeTarget(DISP_NEUTRAL, TARGETWINDOW_CURRENT);
+        StoreFocusDisp(DISP_NEUTRAL);
+        break;
+      case ACTION_TARGET_SET_4:
+        ucContext++;
+      case ACTION_TARGET_SET_3:
+        ucContext++;
+      case ACTION_TARGET_SET_2:
+        ucContext++;
+      case ACTION_TARGET_SET_1:
+        g_pcWorld->m_pcArena->SetContext(ucContext);
+        break;
+      case ACTION_SAVE_TARGET_9:
+        iSlot++;
+      case ACTION_SAVE_TARGET_8:
+        iSlot++;
+      case ACTION_SAVE_TARGET_7:
+        iSlot++;
+      case ACTION_SAVE_TARGET_6:
+        iSlot++;
+      case ACTION_SAVE_TARGET_5:
+        iSlot++;
+      case ACTION_SAVE_TARGET_4:
+        iSlot++;
+      case ACTION_SAVE_TARGET_3:
+        iSlot++;
+      case ACTION_SAVE_TARGET_2:
+        iSlot++;
+      case ACTION_SAVE_TARGET_1:
+        iSlot++;
+      case ACTION_SAVE_TARGET_0:
+        g_pcWorld->m_pcArena->SetSlotTarget(iSlot, TARGETWINDOW_CURRENT);
+        break;
+      case ACTION_RECALL_TARGET_9:
+        iSlot++;
+      case ACTION_RECALL_TARGET_8:
+        iSlot++;
+      case ACTION_RECALL_TARGET_7:
+        iSlot++;
+      case ACTION_RECALL_TARGET_6:
+        iSlot++;
+      case ACTION_RECALL_TARGET_5:
+        iSlot++;
+      case ACTION_RECALL_TARGET_4:
+        iSlot++;
+      case ACTION_RECALL_TARGET_3:
+        iSlot++;
+      case ACTION_RECALL_TARGET_2:
+        iSlot++;
+      case ACTION_RECALL_TARGET_1:
+        iSlot++;
+      case ACTION_RECALL_TARGET_0:
+        g_pcWorld->m_pcArena->RecallSlotTarget(iSlot, TARGETWINDOW_CURRENT);
+        break;
+      case ACTION_JOYSTICK_SKEW:
+        g_iJoyMode = 1;
+        break;
+      case ACTION_VECTOR_LOCK_TOGGLE:
+        psState->m_dwControls ^= CONTROL_HOLD;
+        if (psState->m_dwControls & CONTROL_HOLD) {
+          // forward or backward along the nose
+          CVector vVel(psState->m_vVelocity.x, psState->m_vVelocity.y,
+                       psState->m_vVelocity.z);
+          CVector vDir(psState->m_vDir.x, psState->m_vDir.y, psState->m_vDir.z);
+          psState->m_dwDirection =
+              vVel.x * vDir.x + vVel.y * vDir.y + vVel.z * vDir.z >= 0.0f ? 1
+                                                                          : -1;
+        }
+        break;
+      case ACTION_IMMEDIATE_VECTOR_STOP:
+        if (!g_pcWorld->GetSelf()->IsChatEnabled() ||
+            (g_pcWorld->GetSelf()->GetPlayer() &&
+             g_pcWorld->GetSelf()->GetPlayer()->m_dwAccess > ACCESS_REF)) {
+          psState->m_vVelocity.x = 0;
+          psState->m_vVelocity.y = 0;
+          psState->m_vVelocity.z = 0;
+          psState->m_vTurnNow.x = 0;
+          psState->m_vTurnNow.y = 0;
+          psState->m_vTurnNow.z = 0;
+          psState->m_fTurnX = 0;
+          psState->m_fTurnY = 0;
+          psState->m_fTurnZ = 0;
+          psState->m_vWantVelocity.x = 0;
+          psState->m_vWantVelocity.y = 0;
+          psState->m_vWantVelocity.z = 0;
+          psState->m_vTurnAccel.x = 0;
+          psState->m_vTurnAccel.y = 0;
+          psState->m_vTurnAccel.z = 0;
+          psState->m_fSpeed = 0;
+        }
+        break;
     }
-    // as long as the key is held
-    switch (pcKey->GetAction())
-    {
+  }
+  // as long as the key is held
+  switch (pcKey->GetAction()) {
     case ACTION_MAX_SPEED_INCREASE:
-        if ((unsigned short)psState->m_sThrottle < 30000)
-            psState->m_sThrottle += 10;
-        break;
+      if (psState->m_sLimits.m_usMaxSpeed < MAX_THROTTLE)
+        psState->m_sLimits.m_usMaxSpeed += 10;
+      break;
     case ACTION_MAX_SPEED_DECREASE:
-        if ((unsigned short)psState->m_sThrottle > 10)
-            psState->m_sThrottle -= 10;
-        break;
+      if (psState->m_sLimits.m_usMaxSpeed > 10)
+        psState->m_sLimits.m_usMaxSpeed -= 10;
+      break;
     case ACTION_MATCH_TARGET_SPEED:
-        psState->m_dwControls |= 0x40000;
-        break;
+      psState->m_dwControls |= CONTROL_MATCH_SPEED;
+      break;
     case ACTION_VECTOR_BRAKE:
-        if (g_pcWorld->GetSelf()->m_bInSafeZone && psState->m_fSpeed < 5000.0f)
-        {
-            psState->SetVelocity(0, 0, 0);
-            break;
-        }
-        if (g_pcWorld->GetSelf()->m_bInSafeZone)
-            ShowSceneMessage("You are too fast to brake instantly (>500)");
-        psState->m_dwControls |= 0x80;
+      if (g_pcWorld->GetSelf()->m_bInSafeZone &&
+          psState->m_fSpeed < INSTANT_BRAKE_SPEED) {
+        psState->SetVelocity(0, 0, 0);
         break;
+      }
+      if (g_pcWorld->GetSelf()->m_bInSafeZone)
+        ShowSceneMessage("You are too fast to brake instantly (>500)");
+      psState->m_dwControls |= CONTROL_BRAKE;
+      break;
     case ACTION_FIRE:
-        if (!g_pcScene->SetPilotTarget(0))
-            g_pcWorld->SetSelfGunState(-1, true);
-        break;
+      if (!g_pcScene->SetPilotTarget(0)) g_pcWorld->SetSelfGunState(-1, true);
+      break;
     case ACTION_CYCLE_FOCUS_FORWARD:
-        g_pcWorld->m_pcArena->StepWindow(true);
-        break;
+      g_pcWorld->m_pcArena->StepWindow(true);
+      break;
     case ACTION_CYCLE_FOCUS_REVERSE:
-        g_pcWorld->m_pcArena->StepWindow(false);
-        break;
+      g_pcWorld->m_pcArena->StepWindow(false);
+      break;
     case ACTION_CYCLE_ALL_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 0, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_NONE, TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_ALL_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 0, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_NONE, TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_FRIENDLY_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 1, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_FRIENDLY,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_FRIENDLY_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 1, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_FRIENDLY,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_ALLIED_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 5, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_ALLIED, TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_ALLIED_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 5, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_ALLIED,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_UNFRIENDLY_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 2, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_UNFRIENDLY,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_UNFRIENDLY_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 2, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_UNFRIENDLY,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_NEUTRAL_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 3, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_NEUTRAL,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_NEUTRAL_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 3, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_NEUTRAL,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_HOSTILE_FORWARD:
-        g_pcWorld->m_pcArena->ResetEntry(true, 4, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(true, DISP_HOSTILE,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_CYCLE_HOSTILE_REVERSE:
-        g_pcWorld->m_pcArena->ResetEntry(false, 4, 0xff);
-        break;
+      g_pcWorld->m_pcArena->ResetEntry(false, DISP_HOSTILE,
+                                       TARGETWINDOW_CURRENT);
+      break;
     case ACTION_PITCH_UP:
-        psState->m_dwControls |= 0x8;
-        psState->m_fTurnY = -(float)psState->m_usTurnRateY;
-        if (g_cLoginInfo.IsInvertY())
-            psState->m_fTurnY = -psState->m_fTurnY;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnPitch(0.8f, 0);
-        bTurned = true;
-        break;
+      psState->m_dwControls |= CONTROL_PITCH;
+      psState->m_fTurnY = -(float)psState->m_sLimits.m_usTurnRateY;
+      if (g_cLoginInfo.IsInvertY()) psState->m_fTurnY = -psState->m_fTurnY;
+      if (bChase) g_pcScene->m_pcChaseView->TurnPitch(CHASE_TURN_SPEED, 0);
+      bTurned = true;
+      break;
     case ACTION_PITCH_DOWN:
-        psState->m_dwControls |= 0x8;
-        psState->m_fTurnY = psState->m_usTurnRateY;
-        if (g_cLoginInfo.IsInvertY())
-            psState->m_fTurnY = -psState->m_fTurnY;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnPitch(-0.8f, 0);
-        bTurned = true;
-        break;
+      psState->m_dwControls |= CONTROL_PITCH;
+      psState->m_fTurnY = psState->m_sLimits.m_usTurnRateY;
+      if (g_cLoginInfo.IsInvertY()) psState->m_fTurnY = -psState->m_fTurnY;
+      if (bChase) g_pcScene->m_pcChaseView->TurnPitch(-CHASE_TURN_SPEED, 0);
+      bTurned = true;
+      break;
     case ACTION_YAW_LEFT:
-        psState->m_dwControls |= 0x4;
-        psState->m_fTurnX = -(float)psState->m_usTurnRateX;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnYaw(0.8f, 0);
-        bTurned = true;
-        break;
+      psState->m_dwControls |= CONTROL_YAW;
+      psState->m_fTurnX = -(float)psState->m_sLimits.m_usTurnRateX;
+      if (bChase) g_pcScene->m_pcChaseView->TurnYaw(CHASE_TURN_SPEED, 0);
+      bTurned = true;
+      break;
     case ACTION_YAW_RIGHT:
-        psState->m_dwControls |= 0x4;
-        psState->m_fTurnX = psState->m_usTurnRateX;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnYaw(-0.8f, 0);
-        bTurned = true;
-        break;
+      psState->m_dwControls |= CONTROL_YAW;
+      psState->m_fTurnX = psState->m_sLimits.m_usTurnRateX;
+      if (bChase) g_pcScene->m_pcChaseView->TurnYaw(-CHASE_TURN_SPEED, 0);
+      bTurned = true;
+      break;
     case ACTION_ROLL_LEFT:
-        psState->m_dwControls |= 0x10;
-        psState->m_fTurnZ = -(float)psState->m_usTurnRateZ;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnRoll(-0.8f, 0);
-        break;
+      psState->m_dwControls |= CONTROL_ROLL;
+      psState->m_fTurnZ = -(float)psState->m_sLimits.m_usTurnRateZ;
+      if (bChase) g_pcScene->m_pcChaseView->TurnRoll(-CHASE_TURN_SPEED, 0);
+      break;
     case ACTION_ROLL_RIGHT:
-        psState->m_dwControls |= 0x10;
-        psState->m_fTurnZ = psState->m_usTurnRateZ;
-        if (bChase)
-            g_pcScene->m_pcChaseView->TurnRoll(0.8f, 0);
-        break;
+      psState->m_dwControls |= CONTROL_ROLL;
+      psState->m_fTurnZ = psState->m_sLimits.m_usTurnRateZ;
+      if (bChase) g_pcScene->m_pcChaseView->TurnRoll(CHASE_TURN_SPEED, 0);
+      break;
     case ACTION_THRUST_FORWARD:
-        psState->m_dwControls |= 0x1;
-        if (bChase)
-            g_pcScene->m_pcChaseView->m_fDistSpeed = -720.0f;
-        break;
+      psState->m_dwControls |= CONTROL_FORWARD;
+      if (bChase) g_pcScene->m_pcChaseView->m_fDistSpeed = -CHASE_DIST_SPEED;
+      break;
     case ACTION_THRUST_REVERSE:
-        psState->m_dwControls |= 0x20;
-        if (bChase)
-            g_pcScene->m_pcChaseView->m_fDistSpeed = 720.0f;
-        break;
+      psState->m_dwControls |= CONTROL_BACK;
+      if (bChase) g_pcScene->m_pcChaseView->m_fDistSpeed = CHASE_DIST_SPEED;
+      break;
     case ACTION_SKEW_UP:
-        psState->m_dwControls |= 0x400;
-        break;
+      psState->m_dwControls |= CONTROL_UP;
+      break;
     case ACTION_SKEW_DOWN:
-        psState->m_dwControls |= 0x800;
-        break;
+      psState->m_dwControls |= CONTROL_DOWN;
+      break;
     case ACTION_SKEW_LEFT:
-        psState->m_dwControls |= 0x100;
-        break;
+      psState->m_dwControls |= CONTROL_LEFT;
+      break;
     case ACTION_SKEW_RIGHT:
-        psState->m_dwControls |= 0x200;
-        break;
-    }
-    if (bTurned && g_pcScene->IsPilotOn())
-        g_pcScene->SetPilotTarget(0);
-
+      psState->m_dwControls |= CONTROL_RIGHT;
+      break;
+  }
+  if (bTurned && g_pcScene->IsPilotOn()) g_pcScene->SetPilotTarget(0);
 }

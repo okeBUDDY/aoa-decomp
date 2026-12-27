@@ -1,185 +1,171 @@
 #line 2 "D:\\dv\\aoa\\src\\DirectXCode\\DxPoster.cpp"
 // The camera-facing pictures of an object (original:
 // D:\dv\aoa\src\DirectXCode\DxPoster.cpp).
+#include "DxPoster.hpp"
+#include <d3d.h>
+#include <math.h>
+#include "AoAAssert.hpp"
+#include "GfxDummy.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include <math.h>
-#include <d3d.h>
-#include "AoAAssert.hpp"
-#include "DxPoster.hpp"
-#include "GfxDummy.hpp"
 
-// GLOBAL: AOA_2_8_0 0x5de354
+// GLOBAL: AOA_2_8_0 0x5DE354
 unsigned int CDxPoster::s_uNextGroup = 1;
 // GLOBAL: AOA_2_8_0 0x607850
 bool CDxPoster::s_bFrozen = false;
 
-// FUNCTION: AOA_2_8_0 0x53dcc0
+// FUNCTION: AOA_2_8_0 0x53DCC0
 // ??0CDxPoster@@QAE@XZ
-CDxPoster::CDxPoster()
-{
-    m_dwFrame = 0;
-    m_bChanged = false;
-    m_dwUnk30 = 0;
+CDxPoster::CDxPoster() {
+  m_dwFrame = 0;
+  m_bChanged = false;
+  m_dwUnk30 = 0;
 }
 
-// FUNCTION: AOA_2_8_0 0x53dd50
+// FUNCTION: AOA_2_8_0 0x53DD50
 // ??1CDxPoster@@QAE@XZ
-CDxPoster::~CDxPoster()
-{
-}
+CDxPoster::~CDxPoster() {}
 
-// FUNCTION: AOA_2_8_0 0x53de30
+// FUNCTION: AOA_2_8_0 0x53DE30
 // ?FindGroup@CDxPoster@@QAEPAUSDxPosterGroup@@IPBD_N@Z
-SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName, bool bAdd)
-{
-    if (uId != 0)
-    {
-        for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
-            if (m_cGroups[i].m_uId == uId)
-                return &m_cGroups[i];
-    }
-    if (pcName != NULL)
-    {
-        for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
-            if (m_cGroups[i].m_cName.Compare(pcName, false))
-                return &m_cGroups[i];
-    }
-    if (bAdd)
-    {
-        SDxPosterGroup* psGroup = &m_cGroups[m_cGroups.Add(1, NULL)];
-        psGroup->m_uId = s_uNextGroup++;
-        psGroup->m_cName.Set(pcName);
-        if (g_pcGfx->m_bActive)
-            psGroup->m_dwTexture = g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
-        return psGroup;
-    }
-    return NULL;
+SDxPosterGroup* CDxPoster::FindGroup(unsigned int uId, const char* pcName,
+                                     bool bAdd) {
+  if (uId != 0) {
+    for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
+      if (m_cGroups[i].m_uId == uId) return &m_cGroups[i];
+  }
+  if (pcName != NULL) {
+    for (unsigned int i = 0; i < m_cGroups.m_uCount; i++)
+      if (m_cGroups[i].m_cName.Compare(pcName, false)) return &m_cGroups[i];
+  }
+  if (bAdd) {
+    SDxPosterGroup* psGroup = &m_cGroups[m_cGroups.Add(1, NULL)];
+    psGroup->m_uId = s_uNextGroup++;
+    psGroup->m_cName.Set(pcName);
+    if (g_pcGfx->m_bActive)
+      psGroup->m_dwTexture = g_pcGfx->m_pcImageMgr->Load(pcName, 0, 0, 0);
+    return psGroup;
+  }
+  return NULL;
 }
 
-// FUNCTION: AOA_2_8_0 0x53df20
+// FUNCTION: AOA_2_8_0 0x53DF20
 // ?Add@CDxPoster@@QAEPAVCDxQuad@@PBD0K@Z
-CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture, DWORD dwUnused)
-{
-    unsigned int uSlot;
-    CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
-    uSlot++;
-    pcQuad->m_uId = uSlot;
-    pcQuad->m_cName = pcName;
-    m_cOrder.Add(SSortItem(0, uSlot));
-    SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
+CDxQuad* CDxPoster::Add(const char* pcName, const char* pcTexture,
+                        DWORD dwUnused) {
+  unsigned int uSlot;
+  CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
+  uSlot++;
+  pcQuad->m_uId = uSlot;
+  pcQuad->m_cName = pcName;
+  m_cOrder.Add(SSortItem(0, uSlot));
+  SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
 #line 429
-    AOA_ASSERT(psGroup);
-    DWORD dwTexture = psGroup->m_dwTexture;
-    pcQuad->m_dwTexture = dwTexture;
+  AOA_ASSERT(psGroup);
+  DWORD dwTexture = psGroup->m_dwTexture;
+  pcQuad->m_dwTexture = dwTexture;
 
-    SDxFVFLook sLook;
-    sLook.m_bUnk10 = true;
-    sLook.m_dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
-    sLook.m_dwTexture = psGroup->m_dwTexture;
-    CDxStageStates::MakeList(&sLook.m_acStageStates[0], true, true, false, true);
-    CDxRenderStates::MakeList(&sLook.m_cStates, true, false, -1.0f);
-    sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
-    sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
-    pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
-    return pcQuad;
+  SDxFVFLook sLook;
+  sLook.m_bUnk10 = true;
+  sLook.m_dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
+  sLook.m_dwTexture = psGroup->m_dwTexture;
+  CDxStageStates::MakeList(&sLook.m_acStageStates[0], true, true, false, true);
+  CDxRenderStates::MakeList(&sLook.m_cStates, true, false, -1.0f);
+  sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_LIGHTING, FALSE));
+  sLook.m_cStates.Add(SMeshState(D3DRENDERSTATE_ZENABLE, FALSE));
+  pcQuad->m_uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+  return pcQuad;
 }
 
-// FUNCTION: AOA_2_8_0 0x53e190
+// FUNCTION: AOA_2_8_0 0x53E190
 // ?AddDummy@CDxPoster@@QAEPAVCDxQuad@@PAVCGfxDummy@@@Z
 // The named locals count: they give the room to expand the last destructor.
-CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy)
-{
-    unsigned int uSlot;
-    CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
-    uSlot++;
-    pcQuad->m_uId = uSlot;
-    const char* pcName = pcDummy->m_cName.Str();
-    pcQuad->m_cName = pcName;
-    m_cOrder.Add(SSortItem(0, uSlot));
-    const char* pcTexture = pcDummy->m_cImage.Str();
-    SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
+CDxQuad* CDxPoster::AddDummy(CGfxDummy* pcDummy) {
+  unsigned int uSlot;
+  CDxQuad* pcQuad = m_cQuads.AddNew(&uSlot);
+  uSlot++;
+  pcQuad->m_uId = uSlot;
+  const char* pcName = pcDummy->m_cName.Str();
+  pcQuad->m_cName = pcName;
+  m_cOrder.Add(SSortItem(0, uSlot));
+  const char* pcTexture = pcDummy->m_cImage.Str();
+  SDxPosterGroup* psGroup = FindGroup(0, pcTexture, true);
 #line 457
-    AOA_ASSERT(psGroup);
-    DWORD dwTexture = psGroup->m_dwTexture;
-    pcQuad->m_dwTexture = dwTexture;
-    CDxTex* pcFrame = GetFrame(psGroup->m_dwTexture);
-    if (pcFrame != NULL)
-    {
-        SIZE sSize = pcFrame->GetSize();
-        const SRect& rcSrc = pcDummy->m_sSrc;
-        pcQuad->SetPart(SFVFUV(rcSrc.left / (float)(int)sSize.cx, rcSrc.top / (float)(int)sSize.cy),
-            SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx, (rcSrc.bottom + 1) / (float)(int)sSize.cy));
-    }
-    bool bTurns = pcDummy->m_sFlags.m_bTurns;
-    pcQuad->m_bTurns = bTurns;
-    bool bUpright = pcDummy->m_sFlags.m_bUpright;
-    pcQuad->m_bUpright = bUpright;
-    pcQuad->m_sColor = pcDummy->m_sColor;
+  AOA_ASSERT(psGroup);
+  DWORD dwTexture = psGroup->m_dwTexture;
+  pcQuad->m_dwTexture = dwTexture;
+  CDxTex* pcFrame = GetFrame(psGroup->m_dwTexture);
+  if (pcFrame != NULL) {
+    SIZE sSize = pcFrame->GetSize();
+    const SRect& rcSrc = pcDummy->m_sSrc;
+    pcQuad->SetPart(SFVFUV(rcSrc.left / (float)(int)sSize.cx,
+                           rcSrc.top / (float)(int)sSize.cy),
+                    SFVFUV((rcSrc.right + 1) / (float)(int)sSize.cx,
+                           (rcSrc.bottom + 1) / (float)(int)sSize.cy));
+  }
+  bool bTurns = pcDummy->m_sFlags.m_bTurns;
+  pcQuad->m_bTurns = bTurns;
+  bool bUpright = pcDummy->m_sFlags.m_bUpright;
+  pcQuad->m_bUpright = bUpright;
+  pcQuad->m_sColor = pcDummy->m_sColor;
 
-    SDxFVFLook sLook;
-    sLook.m_bUnk10 = true;
-    DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
-    sLook.m_dwFVF = dwFVF;
-    DWORD dwLook = psGroup->m_dwTexture;
-    sLook.m_dwTexture = dwLook;
-    for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++)
-    {
-        const CSimpleVarArray<SMeshState>& rcStates = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
-        sLook.m_acStageStates[i] = rcStates;
-    }
-    const CSimpleVarArray<SMeshState>& rcMore = (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
-    sLook.m_cStates = rcMore;
-    unsigned int uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
-    pcQuad->m_uBlock = uBlock;
-    return pcQuad;
+  SDxFVFLook sLook;
+  sLook.m_bUnk10 = true;
+  DWORD dwFVF = CGfxList::MakeFVF(false, true, false, false, 1);
+  sLook.m_dwFVF = dwFVF;
+  DWORD dwLook = psGroup->m_dwTexture;
+  sLook.m_dwTexture = dwLook;
+  for (unsigned int i = 0; i < SDxFVFLook::ceTSSCount; i++) {
+    const CSimpleVarArray<SMeshState>& rcStates =
+        (CSimpleVarArray<SMeshState>&)pcDummy->m_cStageStates[i];
+    sLook.m_acStageStates[i] = rcStates;
+  }
+  const CSimpleVarArray<SMeshState>& rcMore =
+      (CSimpleVarArray<SMeshState>&)pcDummy->m_cStates;
+  sLook.m_cStates = rcMore;
+  unsigned int uBlock = g_pcGfx->m_cQuadBlocks.Add(sLook, 0, pcQuad);
+  pcQuad->m_uBlock = uBlock;
+  return pcQuad;
 }
 
-// FUNCTION: AOA_2_8_0 0x53e580
+// FUNCTION: AOA_2_8_0 0x53E580
 // ?GetSize@CDxSurface@@QAE?AVCSize@@XZ
 
-// FUNCTION: AOA_2_8_0 0x53e5a0
+// FUNCTION: AOA_2_8_0 0x53E5A0
 // ?Clear@CDxPoster@@QAEXXZ
-void CDxPoster::Clear()
-{
-    m_cOrder.RemoveAll();
-    m_cQuads.DeleteAll();
+void CDxPoster::Clear() {
+  m_cOrder.RemoveAll();
+  m_cQuads.DeleteAll();
 }
 
-// FUNCTION: AOA_2_8_0 0x53e630
+// FUNCTION: AOA_2_8_0 0x53E630
 // ?Show@CDxPoster@@QAEXI_N@Z
-void CDxPoster::Show(unsigned int uQuad, bool bShown)
-{
-    if (uQuad == 0)
-        return;
-    CDxQuad* pcQuad = GetQuad(uQuad);
-    if (pcQuad != NULL)
-    {
-        pcQuad->m_bShown = bShown;
-        m_bChanged = true;
-    }
+void CDxPoster::Show(unsigned int uQuad, bool bShown) {
+  if (uQuad == 0) return;
+  CDxQuad* pcQuad = GetQuad(uQuad);
+  if (pcQuad != NULL) {
+    pcQuad->m_bShown = bShown;
+    m_bChanged = true;
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x53e670
+// FUNCTION: AOA_2_8_0 0x53E670
 // ?Update@CDxPoster@@QAEXPAUSView@CDx7Api@@PAVCFrame@@@Z
-void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame)
-{
-    if (s_bFrozen)
-        return;
-    m_dwFrame = psView->m_dwTime;
-    for (CDxQuad* pcQuad = m_cQuads.GetFirst(); pcQuad != NULL; pcQuad = m_cQuads.GetNext())
-        pcQuad->Update(psView, pcFrame);
-    m_bChanged = false;
+void CDxPoster::Update(CDx7Api::SView* psView, CFrame* pcFrame) {
+  if (s_bFrozen) return;
+  m_dwFrame = psView->m_dwTime;
+  for (CDxQuad* pcQuad = m_cQuads.GetFirst(); pcQuad != NULL;
+       pcQuad = m_cQuads.GetNext())
+    pcQuad->Update(psView, pcFrame);
+  m_bChanged = false;
 }
 
-// TEMPLATE: AOA_2_8_0 0x53e700
+// TEMPLATE: AOA_2_8_0 0x53E700
 // ??1?$CVarArray@USDxPosterGroup@@@@QAE@XZ
-// TEMPLATE: AOA_2_8_0 0x53e740
+// TEMPLATE: AOA_2_8_0 0x53E740
 // ?Add@?$CVarArray@USDxPosterGroup@@@@QAEIIPBUSDxPosterGroup@@@Z
-// TEMPLATE: AOA_2_8_0 0x53e950
+// TEMPLATE: AOA_2_8_0 0x53E950
 // ??1?$CIndexList@VCDxQuad@@@@QAE@XZ
 
 // Empty: the shared lists draw them. Folded with 0x565840 in the exe.
-void CDxPoster::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags)
-{
-}
+void CDxPoster::Draw(IDirect3DDevice7* piDevice, DWORD dwFlags) {}

@@ -1,17 +1,17 @@
-// The names of the sound files the game knows by number (placeholder class name).
+// The names of the sound files the game knows by number (placeholder class
+// name).
 #ifndef SOUNDNAMES_HPP
 #define SOUNDNAMES_HPP
 
 #include "Str.hpp"
 
-#define SOUND_NAMES     56
-#define SOUND_UNKNOWN   58              // Find's answer for any other name
+#define SOUND_NAMES 56
+#define SOUND_UNKNOWN 58  // Find's answer for any other name
 
-class CSoundNames
-{
-public:
-    int  Find(CStr* pcName);                        // 0x4c4920 its index, or SOUND_UNKNOWN
-    void GetNameByIndex(int iIndex, CStr* pcStr);   // 0x4c4960
+class CSoundNames {
+ public:
+  int Find(CStr* pcName);  // 0x4C4920 its index, or SOUND_UNKNOWN
+  void GetNameByIndex(int iIndex, CStr* pcStr);  // 0x4C4960
 };
 
 #endif

@@ -1,200 +1,180 @@
 #line 2 "D:\\dv\\aoa\\src\\GfxCode\\GdiFont.cpp"
 // GDI font and text helper (original: D:\dv\aoa\src\GfxCode\GdiFont.cpp).
+// clang-format off: the headers below need these first
 #include "Str.hpp"
 #include "WinTypes.hpp"
+// clang-format on
+#include "GdiFont.hpp"
 #include "AoAAssert.hpp"
 #include "DxSurface.hpp"
-#include "GdiFont.hpp"
 
 // FUNCTION: AOA_2_8_0 0x410300
 // ?Copy@CStr@@QAEXABV1@@Z
 // (inline in Str.hpp)
 
-// FUNCTION: AOA_2_8_0 0x50a250
+// FUNCTION: AOA_2_8_0 0x50A250
 // ??0CGdiFont@@QAE@XZ
-CGdiFont::CGdiFont()
-{
-    m_hFont = NULL;
-    m_pcSurface = NULL;
-    m_bRecreate = true;
-    m_bBold = 0;
-    m_bItalic = 0;
-    m_bUnderline = 0;
-    m_bStrikeOut = 0;
-    m_bColorSet = 0;
-    m_sColor.Set(0xa0, 0xa0, 0xf0, 0);
-    m_dwColor = m_sColor.GetRef();
-    m_iHeight = 0;
-    m_iWidth = 0;
-    m_iSize = 0;
-    m_iPixels = 0;
-    m_iSpacing = 0;
+CGdiFont::CGdiFont() {
+  m_hFont = NULL;
+  m_pcSurface = NULL;
+  m_bRecreate = true;
+  m_bBold = 0;
+  m_bItalic = 0;
+  m_bUnderline = 0;
+  m_bStrikeOut = 0;
+  m_bColorSet = 0;
+  m_sColor.Set(0xA0, 0xA0, 0xF0, 0);
+  m_dwColor = m_sColor.GetRef();
+  m_iHeight = 0;
+  m_iWidth = 0;
+  m_iSize = 0;
+  m_iPixels = 0;
+  m_iSpacing = 0;
 }
 
-// FUNCTION: AOA_2_8_0 0x50a300
+// FUNCTION: AOA_2_8_0 0x50A300
 // ??0CGdiFont@@QAE@PBDHH@Z
-CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth)
-{
-    m_hFont = NULL;
-    m_pcSurface = NULL;
-    m_bRecreate = true;
-    m_bBold = 0;
-    m_bItalic = 0;
-    m_bUnderline = 0;
-    m_bStrikeOut = 0;
-    m_bColorSet = 0;
-    m_iSpacing = 0;
-    m_sColor.Set(0xa0, 0xa0, 0xf0, 0);
-    m_dwColor = m_sColor.GetRef();
-    Create(CStr(pcName), iSize, iWidth);
+CGdiFont::CGdiFont(const char* pcName, int iSize, int iWidth) {
+  m_hFont = NULL;
+  m_pcSurface = NULL;
+  m_bRecreate = true;
+  m_bBold = 0;
+  m_bItalic = 0;
+  m_bUnderline = 0;
+  m_bStrikeOut = 0;
+  m_bColorSet = 0;
+  m_iSpacing = 0;
+  m_sColor.Set(0xA0, 0xA0, 0xF0, 0);
+  m_dwColor = m_sColor.GetRef();
+  Create(CStr(pcName), iSize, iWidth);
 }
 
-// FUNCTION: AOA_2_8_0 0x50a400
+// FUNCTION: AOA_2_8_0 0x50A400
 // ??1CGdiFont@@QAE@XZ
-CGdiFont::~CGdiFont()
-{
-    if (m_hFont)
-        DeleteObject(m_hFont);
-    m_hFont = NULL;
+CGdiFont::~CGdiFont() {
+  if (m_hFont) DeleteObject(m_hFont);
+  m_hFont = NULL;
 }
 
-// FUNCTION: AOA_2_8_0 0x50a430
+// FUNCTION: AOA_2_8_0 0x50A430
 // ?SetSurface@CGdiFont@@QAEXPAVCDxSurface@@@Z
-void CGdiFont::SetSurface(CDxSurface* pcSurface)
-{
+void CGdiFont::SetSurface(CDxSurface* pcSurface) {
 #line 53
-    AOA_ASSERT(pcSurface);
-    m_pcSurface = pcSurface;
-    if (!m_hFont && !m_cName.IsEmpty())
-        Create(m_cName, m_iSize, m_iWidth);
+  AOA_ASSERT(pcSurface);
+  m_pcSurface = pcSurface;
+  if (!m_hFont && !m_cName.IsEmpty()) Create(m_cName, m_iSize, m_iWidth);
 }
 
-// FUNCTION: AOA_2_8_0 0x50a490
+// FUNCTION: AOA_2_8_0 0x50A490
 // ?Free@CGdiFont@@QAEXXZ
-void CGdiFont::Free()
-{
-    if (m_hFont)
-        DeleteObject(m_hFont);
-    m_hFont = NULL;
+void CGdiFont::Free() {
+  if (m_hFont) DeleteObject(m_hFont);
+  m_hFont = NULL;
 }
 
-// FUNCTION: AOA_2_8_0 0x50a4b0
+// FUNCTION: AOA_2_8_0 0x50A4B0
 // ?Create@CGdiFont@@QAEXABVCStr@@HH@Z
-void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth)
-{
-    Free();
-    m_cName = rcName;
-    m_iWidth = iWidth;
-    m_iSize = iSize;
-    m_iHeight = m_iSize + 3;
-    m_iPixels = MulDiv(iSize, 96, 72);
-    memset(m_aiCharWidth, 0, sizeof(m_aiCharWidth));
-    if (m_pcSurface)
-    {
-        HDC hDC = m_pcSurface->GetDC();
-        if (hDC)
-        {
-            m_hFont = CreateFont(m_iPixels, m_iWidth, 0, 0, m_bBold ? FW_BOLD : FW_DONTCARE, m_bItalic, m_bUnderline,
-                m_bStrikeOut, 0, 0, 0, 0, 0, m_cName.Str());
+void CGdiFont::Create(const CStr& rcName, int iSize, int iWidth) {
+  Free();
+  m_cName = rcName;
+  m_iWidth = iWidth;
+  m_iSize = iSize;
+  m_iHeight = m_iSize + 3;
+  m_iPixels = MulDiv(iSize, 96, 72);
+  memset(m_aiCharWidth, 0, sizeof(m_aiCharWidth));
+  if (m_pcSurface) {
+    HDC hDC = m_pcSurface->GetDC();
+    if (hDC) {
+      m_hFont = CreateFont(
+          m_iPixels, m_iWidth, 0, 0, m_bBold ? FW_BOLD : FW_DONTCARE, m_bItalic,
+          m_bUnderline, m_bStrikeOut, 0, 0, 0, 0, 0, m_cName.Str());
 #line 96
-            AOA_ASSERT(m_hFont != NULL);
-            HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
-            SelectObject(hDC, m_hFont);
-            if (!GetCharWidth(hDC, 0, 255, m_aiCharWidth))
-            {
-                char* pcMsg;
-                FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM, NULL, GetLastError(),
-                    MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (char*)&pcMsg, 0, NULL);
-                g_cLog.Printf("ERROR: %s", pcMsg);
-                LocalFree(pcMsg);
+      AOA_ASSERT(m_hFont != NULL);
+      HGDIOBJ hOldFont = GetCurrentObject(hDC, OBJ_FONT);
+      SelectObject(hDC, m_hFont);
+      if (!GetCharWidth(hDC, 0, 255, m_aiCharWidth)) {
+        char* pcMsg;
+        FormatMessage(
+            FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM, NULL,
+            GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+            (char*)&pcMsg, 0, NULL);
+        g_cLog.Printf("ERROR: %s", pcMsg);
+        LocalFree(pcMsg);
 #line 116
-                AOA_ASSERT(false);
-            }
-            TEXTMETRIC tm;
-            GetTextMetrics(hDC, &tm);
-            m_iWidth = tm.tmAveCharWidth;
-            m_iPixels = tm.tmHeight;
-            m_iHeight = tm.tmHeight + tm.tmInternalLeading;
-            SelectObject(hDC, hOldFont);
-            m_pcSurface->ReleaseDC(hDC);
-            m_bRecreate = false;
-        }
+        AOA_ASSERT(false);
+      }
+      TEXTMETRIC tm;
+      GetTextMetrics(hDC, &tm);
+      m_iWidth = tm.tmAveCharWidth;
+      m_iPixels = tm.tmHeight;
+      m_iHeight = tm.tmHeight + tm.tmInternalLeading;
+      SelectObject(hDC, hOldFont);
+      m_pcSurface->ReleaseDC(hDC);
+      m_bRecreate = false;
     }
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x50a7f0
+// FUNCTION: AOA_2_8_0 0x50A7F0
 // ??0CGdiText@@QAE@XZ
-CGdiText::CGdiText()
-{
-    m_hDC = NULL;
-    m_dwColor = 0;
-    m_hFont = NULL;
-    m_bUnk448 = false;
-    m_bChanged = false;
-    m_pcDefFont = NULL;
+CGdiText::CGdiText() {
+  m_hDC = NULL;
+  m_dwColor = 0;
+  m_hFont = NULL;
+  m_bUnk448 = false;
+  m_bChanged = false;
+  m_pcDefFont = NULL;
 }
 
-// FUNCTION: AOA_2_8_0 0x50a820
+// FUNCTION: AOA_2_8_0 0x50A820
 // ?SetColor@CGdiText@@QAEXK@Z
-void CGdiText::SetColor(unsigned long dwColor)
-{
-    dwColor &= 0xffffff;
-    if (dwColor != m_dwColor)
-    {
-        m_dwColor = dwColor;
-        SetTextColor(m_hDC, dwColor);
-    }
+void CGdiText::SetColor(unsigned long dwColor) {
+  dwColor &= 0xFFFFFF;
+  if (dwColor != m_dwColor) {
+    m_dwColor = dwColor;
+    SetTextColor(m_hDC, dwColor);
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x50ab70
+// FUNCTION: AOA_2_8_0 0x50AB70
 // ?GetHandle@CGdiFont@@QAEPAUHFONT__@@XZ
-// FUNCTION: AOA_2_8_0 0x50abb0
+// FUNCTION: AOA_2_8_0 0x50ABB0
 // ??4CGdiFont@@QAEAAV0@ABV0@@Z
-inline CGdiFont& CGdiFont::operator=(const CGdiFont& rcFont)
-{
-    Free();
-    m_iHeight = rcFont.m_iHeight;
-    m_bBold = rcFont.m_bBold;
-    m_bItalic = rcFont.m_bItalic;
-    m_bUnderline = rcFont.m_bUnderline;
-    m_bStrikeOut = rcFont.m_bStrikeOut;
-    m_bColorSet = rcFont.m_bColorSet;
-    m_iSpacing = rcFont.m_iSpacing;
-    m_sColor = rcFont.m_sColor;
-    m_dwColor = rcFont.m_dwColor;
-    m_pcSurface = rcFont.m_pcSurface;
-    m_cName = rcFont.m_cName;
-    m_iSize = rcFont.m_iSize;
-    m_iWidth = rcFont.m_iWidth;
-    m_bRecreate = true;
-    return *this;
+inline CGdiFont& CGdiFont::operator=(const CGdiFont& rcFont) {
+  Free();
+  m_iHeight = rcFont.m_iHeight;
+  m_bBold = rcFont.m_bBold;
+  m_bItalic = rcFont.m_bItalic;
+  m_bUnderline = rcFont.m_bUnderline;
+  m_bStrikeOut = rcFont.m_bStrikeOut;
+  m_bColorSet = rcFont.m_bColorSet;
+  m_iSpacing = rcFont.m_iSpacing;
+  m_sColor = rcFont.m_sColor;
+  m_dwColor = rcFont.m_dwColor;
+  m_pcSurface = rcFont.m_pcSurface;
+  m_cName = rcFont.m_cName;
+  m_iSize = rcFont.m_iSize;
+  m_iWidth = rcFont.m_iWidth;
+  m_bRecreate = true;
+  return *this;
 }
 
-// FUNCTION: AOA_2_8_0 0x50a840
+// FUNCTION: AOA_2_8_0 0x50A840
 // ?SetFont@CGdiText@@QAEXPAVCGdiFont@@@Z
-void CGdiText::SetFont(CGdiFont* pcFont)
-{
-    if (pcFont->m_bColorSet)
-        SetColor(pcFont->m_dwColor);
-    if (m_pcDefFont && (IsStrEmpty(pcFont->m_cName) || *m_pcDefFont == *pcFont))
-    {
-        if (!pcFont->m_bColorSet)
-            SetColor(m_pcDefFont->m_dwColor);
-        if (!m_pcDefFont || IsStrEmpty(m_pcDefFont->m_cName))
-            return;
-        if (*m_pcDefFont == m_cFont && !m_bChanged)
-            return;
-        m_cFont = *m_pcDefFont;
-        m_hFont = m_pcDefFont->GetHandle();
-    }
-    else
-    {
-        if (m_cFont == *pcFont && !m_bChanged)
-            return;
-        m_cFont = *pcFont;
-        m_hFont = pcFont->GetHandle();
-    }
-    SelectObject(m_hDC, GetFontHandle());
-    SetTextCharacterExtra(m_hDC, m_cFont.GetSpacing());
-    m_bChanged = false;
+void CGdiText::SetFont(CGdiFont* pcFont) {
+  if (pcFont->m_bColorSet) SetColor(pcFont->m_dwColor);
+  if (m_pcDefFont && (IsStrEmpty(pcFont->m_cName) || *m_pcDefFont == *pcFont)) {
+    if (!pcFont->m_bColorSet) SetColor(m_pcDefFont->m_dwColor);
+    if (!m_pcDefFont || IsStrEmpty(m_pcDefFont->m_cName)) return;
+    if (*m_pcDefFont == m_cFont && !m_bChanged) return;
+    m_cFont = *m_pcDefFont;
+    m_hFont = m_pcDefFont->GetHandle();
+  } else {
+    if (m_cFont == *pcFont && !m_bChanged) return;
+    m_cFont = *pcFont;
+    m_hFont = pcFont->GetHandle();
+  }
+  SelectObject(m_hDC, GetFontHandle());
+  SetTextCharacterExtra(m_hDC, m_cFont.GetSpacing());
+  m_bChanged = false;
 }

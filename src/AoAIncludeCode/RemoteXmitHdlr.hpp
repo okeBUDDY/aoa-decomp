@@ -9,10 +9,10 @@ class CGamePlayer;
 struct SStationText;
 
 // VTABLE: AOA_2_8_0 0x595644
-class CRemoteXmitHdlr
-{
-public:
-    virtual void ReceiveRemoteLogData(SStationText* psRemoteData, CGamePlayer* pcLastPacketFrom);  // 0x4c3370
+class CRemoteXmitHdlr {
+ public:
+  virtual void ReceiveRemoteLogData(SStationText* psRemoteData,
+                                    CGamePlayer* pcLastPacketFrom);  // 0x4C3370
 };
 
 #endif

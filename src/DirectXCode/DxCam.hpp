@@ -5,19 +5,17 @@
 
 #include "LinkList.hpp"
 
-class CDxCam
-{
-public:
-    virtual ~CDxCam() {}
+class CDxCam {
+ public:
+  virtual ~CDxCam() {}
 };
 
-class CDxCamMgr
-{
-public:
-    CDxCamMgr();                                    // 0x448b90 (folded)
-    ~CDxCamMgr();                                   // 0x535640 (folded)
+class CDxCamMgr {
+ public:
+  CDxCamMgr();   // 0x448B90 (folded)
+  ~CDxCamMgr();  // 0x535640 (folded)
 
-    CLinkIDList<CDxCam, unsigned int> m_cCams;      // +0x00
+  CLinkIDList<CDxCam, unsigned int> m_cCams;  // +0x00
 };
 
 #endif

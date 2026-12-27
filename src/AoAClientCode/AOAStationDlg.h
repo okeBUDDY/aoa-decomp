@@ -2,366 +2,395 @@
 // MFC class: CStationDlg (StationDlg.h) forwards its messages to
 // StationDlgProc, which works on the global g_cAOAStationDlg. The class name
 // comes from the log string "CAOAStationDlg::SetSquadMgrActive ...".
-// Its four polymorphic bases (vptrs at +0x0, +0x4, +0x8, +0xc) are the listeners
-// of the notify list, the remote transmissions, the squad manager and the chat.
+// Its four polymorphic bases (vptrs at +0x0, +0x4, +0x8, +0xC) are the
+// listeners of the notify list, the remote transmissions, the squad manager and
+// the chat.
 #ifndef AOASTATIONDLG_H
 #define AOASTATIONDLG_H
 
 #include <commctrl.h>
 
+#include "AoA_Notify.hpp"
+#include "ChatListener.h"
+#include "RemoteXmitHdlr.hpp"
+#include "RichTextWnd.hpp"
 #include "Str.hpp"
 #include "VarArray.hpp"
-#include "ChatListener.h"
-#include "RichTextWnd.hpp"
-#include "AoA_Notify.hpp"
-#include "RemoteXmitHdlr.hpp"
 
-// What CSquadMgr tells its listeners. Slots without a real name are never called.
-// VTABLE: AOA_2_8_0 0x592ab0
-class ISquadListener
-{
-public:
-    virtual void OnSquadAdded(struct SSquadData* psSquad) {}         // 4
-    virtual void OnSquadNameTaken() {}            // slot 1
-    virtual void OnAlreadyLeader() {}             // slot 2
-    virtual void OnSquadDlgDone() {}              // slot 3
-    virtual void OnSquadLeft() {}
-    virtual void OnSquadDisbanded() {}
-    virtual void OnPlayersFound() {}
-    virtual void OnSquadsFound() {}
-    virtual void OnInviteSent() {}
-    virtual void SquadEvent9() {}
-    virtual void SquadEvent10() {}
-    virtual void SquadEvent11() {}
-    virtual void SquadEvent12() {}
-    virtual void OnRequestsChanged() {}
-    virtual void OnActiveSquad(int iArg) {}        // 4
-    virtual void OnLeaderChanged() {}
-    virtual void OnSquadChanged(struct SSquadData* psSquad) {}        // 4
-    // Treaty state changes; bNotify shows a message box.
-    virtual void OnTreatyProposed(CVarArray<struct STreaty>* pcList, bool bNotify) {}  // 8
-    virtual void OnTreatyAccepted(CVarArray<struct STreaty>* pcList, bool bNotify) {}  // 8
-    virtual void OnTreatyCanceled(CVarArray<struct STreaty>* pcList, bool bNotify) {}  // 8
-    // The three treaty lists changed (from SetTreatiesTo/From/With).
-    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList) {}      // slot 20
-    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList) {}    // slot 21
-    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList) {}    // slot 22
-    virtual void OnRankChanged(const char* pcHandle, const char* pcSquad, DWORD dwRank) {}
+// What CSquadMgr tells its listeners. Slots without a real name are never
+// called.
+// VTABLE: AOA_2_8_0 0x592AB0
+class ISquadListener {
+ public:
+  virtual void OnSquadAdded(struct SSquadData* psSquad) {}  // 4
+  virtual void OnSquadNameTaken() {}                        // slot 1
+  virtual void OnAlreadyLeader() {}                         // slot 2
+  virtual void OnSquadDlgDone() {}                          // slot 3
+  virtual void OnSquadLeft() {}
+  virtual void OnSquadDisbanded() {}
+  virtual void OnPlayersFound() {}
+  virtual void OnSquadsFound() {}
+  virtual void OnInviteSent() {}
+  virtual void SquadEvent9() {}
+  virtual void SquadEvent10() {}
+  virtual void SquadEvent11() {}
+  virtual void SquadEvent12() {}
+  virtual void OnRequestsChanged() {}
+  virtual void OnActiveSquad(int iSquadId) {}  // 4
+  virtual void OnLeaderChanged() {}
+  virtual void OnSquadChanged(struct SSquadData* psSquad) {}  // 4
+  // Treaty state changes; bNotify shows a message box.
+  virtual void OnTreatyProposed(CVarArray<struct STreaty>* pcList,
+                                bool bNotify) {}  // 8
+  virtual void OnTreatyAccepted(CVarArray<struct STreaty>* pcList,
+                                bool bNotify) {}  // 8
+  virtual void OnTreatyCanceled(CVarArray<struct STreaty>* pcList,
+                                bool bNotify) {}  // 8
+  // The three treaty lists changed (from SetTreatiesTo/From/With).
+  virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList) {}    // slot 20
+  virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList) {}  // slot 21
+  virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList) {}  // slot 22
+  virtual void OnRankChanged(const char* pcHandle, const char* pcSquad,
+                             DWORD dwRank) {}
 };
 
 // A message from the station server carrying text (packed: the type is at +2).
-#define MAX_STATION_TEXT 0x1f0
+#define MAX_STATION_TEXT 0x1F0
 #pragma pack(push, 1)
-struct SStationText
-{
-    short m_sValid;                         // +0x0
-    int   m_iType;                          // +0x2 (3 = text for the station window)
-    char  m_acText[MAX_STATION_TEXT + 1];   // +0x6
+struct SStationText {
+  short m_sValid;                       // +0x0
+  int m_iType;                          // +0x2 REPORT_*
+  char m_acText[MAX_STATION_TEXT + 1];  // +0x6
 };
 #pragma pack(pop)
 
-class COuterchangeDlg;                  // OuterchangeDlg.hpp
-class CMotdDlg;                         // MotdDlg.hpp
+class COuterchangeDlg;  // OuterchangeDlg.hpp
+class CMotdDlg;         // MotdDlg.hpp
 
-// Element of the list at +0x5c: three strings and two words (0x2c bytes).
-// Its destructor is the COMDAT at 0x403630.
-// What a request list entry (SSquadRequestEntry::m_dwKind) asks for.
-enum ERequestKind
-{
-    REQUEST_NOTE,                       // a note: only to be removed
-    REQUEST_INVITATION,                 // a squad invites the own player
-    REQUEST_SOLICITATION                // a player asks to join the own squad
+// What a request list entry (SRequestId::m_dwKind) asks for.
+enum ERequestKind {
+  REQUEST_NOTE,         // a note: only to be removed
+  REQUEST_INVITATION,   // a squad invites the own player
+  REQUEST_SOLICITATION  // a player asks to join the own squad
 };
 
 // The squad of a request: a struct of its own around the name, which the copy
-// loop in MoveItem (0x4c7090) shows.
-struct SRequestSquad
-{
-    CStr m_cName;                       // +0x00
+// loop in CSquadMgr::AddMessage (0x4C7090) shows.
+struct SRequestSquad {
+  CStr m_cName;  // +0x00
 };
 
-// The number and the kind of a request, also a struct of their own: only so does
-// CVarArray::Assign expand in GetRequestList (0x407470).
-struct SRequestId
-{
-    DWORD m_dwId;                    // +0x00
-    DWORD m_dwKind;                    // +0x04 kind (ERequestKind)
+// The number and the kind of a request, also a struct of their own: only so
+// does CVarArray::Assign expand in GetRequestList (0x407470).
+struct SRequestId {
+  DWORD m_dwId;    // +0x00
+  DWORD m_dwKind;  // +0x04 kind (ERequestKind)
 };
 
-struct SSquadRequestEntry
-{
-    CStr  m_cText;                      // +0x00
-    CStr  m_cFrom;                     // +0x0c
-    SRequestSquad m_sSquad;             // +0x18
-    SRequestId m_sId;                   // +0x24
-    const char* GetFrom() { return m_cFrom.m_pcStr; }
-    const char* GetSquad() { return m_sSquad.m_cName.m_pcStr; }
+// An entry of the list of requests (its destructor is 0x403630).
+struct SSquadRequestEntry {
+  CStr m_cText;            // +0x00
+  CStr m_cFrom;            // +0x0C
+  SRequestSquad m_sSquad;  // +0x18
+  SRequestId m_sId;        // +0x24
+  const char* GetFrom() { return m_cFrom.m_pcStr; }
+  const char* GetSquad() { return m_sSquad.m_cName.m_pcStr; }
 };
 
-// Element of the list at +0xe4 (8 bytes).
-// One per list-view column: the column index handed to the sort callback
-// and the column's sort state (0 none, 1 ascending, 2 descending).
-struct SListColumn
-{
-    DWORD m_dwColumn;
-    DWORD m_dwSort;
-    void NextSortState(bool bThreeState);   // 0x457260
+// How a column of a list is sorted (SListColumn::m_dwSort).
+#define SORT_UP 0
+#define SORT_DOWN 1
+#define SORT_BY_ID 2  // the first column only: newest player first
+
+// The columns of the player list.
+#define PLAYERCOL_HANDLE 0
+#define PLAYERCOL_SQUAD 1
+#define PLAYERCOL_LOCATION 2
+#define PLAYERCOL_ONLINE 3  // minutes online
+
+// The columns of the server list.
+#define SERVERCOL_NAME 0
+#define SERVERCOL_PLAYERS 1
+#define SERVERCOL_IP 2
+
+// The flight controls to choose from.
+#define FLIGHT_JOYSTICK 0
+#define FLIGHT_MOUSE 1
+#define FLIGHT_KEYBOARD 2
+
+// The two boxes with squads: in the squad pane and in the station window.
+#define SQUADCOMBO_PANE 1
+#define SQUADCOMBO_MAIN 2
+
+// A column of the player list; ComparePlayers gets the one to sort by.
+struct SListColumn {
+  DWORD m_dwColumn;                      // PLAYERCOL_*
+  DWORD m_dwSort;                        // SORT_*
+  void NextSortState(bool bThreeState);  // 0x457260
 };
 
-// Object reached through CAOAWorld (0x4b1c00) that keeps a list of
-// ISquadListener listeners. The game's assert calls it m_pcSquadMgr (0x130 bytes).
 class CAOAWorld;
 // A squad name and id, as the treaty page's squad list shows them (0x10 bytes).
-struct SSquadListEntry
-{
-    CStr  m_cName;                      // +0x00
-    DWORD m_dwId;                       // +0x0c
+struct SSquadListEntry {
+  CStr m_cName;  // +0x00
+  DWORD m_dwId;  // +0x0C
 
-    const char* GetName() { return m_cName.m_pcStr; }
+  const char* GetName() { return m_cName.m_pcStr; }
 };
 
 #include "SquadMgr.hpp"
 
-int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);   // 0x458ea0
+int CALLBACK ComparePlayers(LPARAM lParam1, LPARAM lParam2,
+                            LPARAM lParamSort);  // 0x458EA0
 
-// VTABLE: AOA_2_8_0 0x5955a0 IChatListener
-// VTABLE: AOA_2_8_0 0x5955c0 ISquadListener
+// which players the station lists (named after the dialog's buttons)
+#define PLAYERLIST_ALL 0  // "Show All (online/offline)"
+#define PLAYERLIST_SELECTED \
+  1  // "Show Online (selected)": on the server picked in the other list
+#define PLAYERLIST_ONLINE 2   // "Show Online (all servers)"
+#define PLAYERLIST_STATION 3  // "Show Online (station)"
+
+// VTABLE: AOA_2_8_0 0x5955A0 IChatListener
+// VTABLE: AOA_2_8_0 0x5955C0 ISquadListener
 // VTABLE: AOA_2_8_0 0x595620 CRemoteXmitHdlr
 // VTABLE: AOA_2_8_0 0x595624 INotifyListener
-class CAOAStationDlg : public INotifyListener, public CRemoteXmitHdlr,
-                       public ISquadListener, public IChatListener
-{
-public:
-    int GetPlayerId();      // 0x45fb50 (read from the game's player object)
-    CSquadMgr* GetSquadMgr();   // 0x45fb70
-    CAOAStationDlg();                   // 0x4572a0
-    ~CAOAStationDlg();                  // 0x4574b0
-    void DestroyWindows();              // 0x457610
-    void SetSquadMgrActive(bool bActive);   // 0x457680
-    void Shutdown();                    // 0x4576e0
-    void Activate();                    // 0x457770
-    void Show();                        // 0x4577b0
-    virtual void ReceiveRemoteLogData(SStationText* pMsg, CGamePlayer* pcFrom);  // 0x4577d0 (CRemoteXmitHdlr)
-    virtual void StationMessageBox(const char* pcText);             // 0x45f120 (IChatListener)
-    void Close();                       // 0x457e00
-    bool LoginArena(bool bFullScreen);  // 0x458150
-    void SetListMode(int iMode);        // 0x458cc0 which players the list view shows
-    void FillListFromStation();         // 0x458d40
-    void FillListFromSquadMgr();        // 0x458e40
-    void ListPlayers();                 // expanded in the two above and in the dialog procedure
-    void ShowPlayers(int iMode);
-    void StoreDisplay();
-    void Resize();                      // 0x458970 (WM_SIZE)
-    void InitControls(HWND hDlg);       // 0x457810
-    void FillDisplayCombos();           // 0x457e80
-    void InitMessages(HWND hWnd);
-    void MeasureLayout();               // 0x458af0
-    // Distance of a control's top-left from the client area's bottom-right
-    // corner, and optionally its height (the WM_SIZE handler keeps it there).
-    void MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight);  // 0x458c00
-    void ShowSquadMgr();                // 0x45bb90
-    void FillSquadCombo(HWND hCombo);   // 0x45b990
-    void ShowSquadNameDlg();            // 0x45da60
-    // Find dialog: register for the answer, then search by the typed name
-    void FindSquadByName();             // 0x45cff0
-    void JoinFoundSquad();              // 0x45cc60
-    void InviteFoundPlayer();           // 0x45cde0
-    void FindPlayerByName();            // 0x45d1a0
-    // set up the find results list's one column and place the find pane
-    void ShowFindPane();                // 0x45d490
-    void EnableInviteButton(HWND hPane);    // likewise
-    void ShowFoundSquad();              // likewise
-    void InitFindPane(HWND hPane);      // expanded into its WM_INITDIALOG
-    void UpdateSquadButtons();          // 0x45dcf0
-    void InitSquadMgr(HWND hPane);      // 0x45bae0
-    void InitRosterPane(HWND hPane);    // 0x45c5f0
-    void FillSquadMembers(DWORD dwSquad);   // 0x45c720
-    void ExpelSelectedMember();              // 0x45c1d0
-    void SetSelectedLeader();              // 0x45c3e0
-    // The own player's squads (ids; bit 31 marks the active one).
-    DWORD* GetEligibleSquadList(unsigned int* puEntries);   // 0x45fb80
-    // INotifyListener overrides
-    virtual void AddPlayer(SNotifyRecord* pPlayer, int iWhat);     // 0x459080 iWhat: columns to update
-    virtual void RemovePlayer(DWORD dwId);  // 0x459510
-    virtual void ClearPlayers();        // 0x459060
-    virtual void RemoveArena(struct SArenaInfo* pcArena);  // 0x459860
-    virtual void OnArenaUpdate(struct SArenaInfo* pcArena, bool bNew);   // 0x459600
-    virtual void RefreshSquadCombos();  // 0x45b970
-    virtual void OnSquadListChanged();  // 0x45c1c0
-    virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize, int iType);   // 0x459900
-    // ISquadListener overrides (entered with `this` at that base, +0x8)
-    virtual void OnSquadNameTaken();    // 0x45da30
-    virtual void OnAlreadyLeader();     // 0x45da00
-    virtual void OnSquadDlgDone();      // 0x45d9d0
-    virtual void OnTreatiesTo(CVarArray<struct STreaty>* pcList);       // 0x4010f0 (folded, also the next two)
-    virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList);
-    virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);
-    virtual void OnSquadLeft();         // 0x45bac0 (folded with OnSquadDisbanded)
-    virtual void OnSquadDisbanded();
-    virtual void SquadEvent12();        // 0x45b960 (folded with 13 and 15)
-    virtual void OnRequestsChanged();
-    virtual void OnLeaderChanged();
-    void OnServerList(int iArg);        // 0x45b6f0
-    // The find request's answers: fill the results list.
-    virtual void OnPlayersFound();         // 0x45d280 players
-    virtual void OnSquadsFound();         // 0x45d0d0 squads
-    void FillFindList(CVarArray<SSquadListEntry> cList);    // 0x45d350
-    // The request list's buttons.
-    void AcceptRequest();               // 0x45de60
-    void DenyRequest();                 // 0x45e000
-    void DeleteRequests();              // 0x45e1c0
-    void InitUserInfo(HWND hDlg);       // 0x45e310
-    // IChatListener overrides
-    virtual void OnPasswordChanged();   // 0x45eaf0
-    virtual void OnChatText();          // 0x45ee90
-    virtual void OnHandleList(char (*pacHandles)[0x20]);    // 0x45f000
-    virtual void OnHandleMissing(const char* pcHandle, const char* pcPassword); // 0x45f150
+class CAOAStationDlg : public INotifyListener,
+                       public CRemoteXmitHdlr,
+                       public ISquadListener,
+                       public IChatListener {
+ public:
+  int GetPlayerId();         // 0x45FB50 (read from the game's player object)
+  CSquadMgr* GetSquadMgr();  // 0x45FB70
+  CAOAStationDlg();          // 0x4572A0
+  ~CAOAStationDlg();         // 0x4574B0
+  void DestroyWindows();     // 0x457610
+  void SetSquadMgrActive(bool bActive);  // 0x457680
+  void Shutdown();                       // 0x4576E0
+  void Activate();                       // 0x457770
+  void Show();                           // 0x4577B0
+  virtual void ReceiveRemoteLogData(
+      SStationText* pMsg, CGamePlayer* pcFrom);  // 0x4577D0 (CRemoteXmitHdlr)
+  virtual void StationMessageBox(
+      const char* pcText);            // 0x45F120 (IChatListener)
+  void Close();                       // 0x457E00
+  bool LoginArena(bool bFullScreen);  // 0x458150
+  void SetListMode(int iMode);  // 0x458CC0 which players the list view shows
+  void ListAllPlayers();        // 0x458D40
+  void ListOnlinePlayers();     // 0x458E40
+  void StoreDisplay();
+  void Resize();                 // 0x458970 (WM_SIZE)
+  void InitControls(HWND hDlg);  // 0x457810
+  void FillDisplayCombos();      // 0x457E80
+  void InitMessages(HWND hWnd);
+  void MeasureLayout();  // 0x458AF0
+  // Distance of a control's top-left from the client area's bottom-right
+  // corner, and optionally its height (the WM_SIZE handler keeps it there).
+  void MeasureAnchor(int iCtrl, POINT* pOffset, int* piHeight);  // 0x458C00
+  void ShowSquadMgr();                                           // 0x45BB90
+  void FillSquadCombo(HWND hCombo);                              // 0x45B990
+  void ShowSquadNameDlg();                                       // 0x45DA60
+  // Find dialog: register for the answer, then search by the typed name
+  void FindSquadByName();    // 0x45CFF0
+  void JoinFoundSquad();     // 0x45CC60
+  void InviteFoundPlayer();  // 0x45CDE0
+  void FindPlayerByName();   // 0x45D1A0
+  // set up the find results list's one column and place the find pane
+  void ShowFindPane();                   // 0x45D490
+  void EnableInviteButton(HWND hPane);   // likewise
+  void ShowFoundSquad();                 // likewise
+  void InitFindPane(HWND hPane);         // expanded into its WM_INITDIALOG
+  void FillRequestList();                // 0x45DCF0
+  void InitSquadMgr(HWND hPane);         // 0x45BAE0
+  void InitRosterPane(HWND hPane);       // 0x45C5F0
+  void ShowRosterWindow(DWORD dwSquad);  // 0x45C720 (name from its log text)
+  void ExpelSelectedMember();            // 0x45C1D0
+  void SetSelectedLeader();              // 0x45C3E0
+  // The own player's squads (ids; bit 31 marks the active one).
+  DWORD* GetEligibleSquadList(unsigned int* puEntries);  // 0x45FB80
+  // INotifyListener overrides
+  virtual void AddPlayer(SNotifyRecord* pPlayer,
+                         int iWhat);      // 0x459080 iWhat: PLAYERCHANGE_*
+  virtual void RemovePlayer(DWORD dwId);  // 0x459510
+  virtual void ClearPlayers();            // 0x459060
+  virtual void RemoveArena(struct SArenaInfo* pcArena);  // 0x459860
+  virtual void OnArenaUpdate(struct SArenaInfo* pcArena,
+                             bool bNew);  // 0x459600
+  virtual void RefreshSquadCombos();      // 0x45B970
+  virtual void OnSquadListChanged();      // 0x45C1C0
+  virtual void OnDataReceived(int iArg, const void* pvData, unsigned int uSize,
+                              int iType);  // 0x459900
+  // ISquadListener overrides (entered with `this` at that base, +0x8)
+  virtual void OnSquadNameTaken();  // 0x45DA30
+  virtual void OnAlreadyLeader();   // 0x45DA00
+  virtual void OnSquadDlgDone();    // 0x45D9D0
+  virtual void OnTreatiesTo(
+      CVarArray<struct STreaty>*
+          pcList);  // 0x4010F0 (folded, also the next two)
+  virtual void OnTreatiesFrom(CVarArray<struct STreaty>* pcList);
+  virtual void OnTreatiesWith(CVarArray<struct STreaty>* pcList);
+  virtual void OnSquadLeft();  // 0x45BAC0 (folded with OnSquadDisbanded)
+  virtual void OnSquadDisbanded();
+  virtual void SquadEvent12();  // 0x45B960 (folded with two others)
+  virtual void OnRequestsChanged();
+  virtual void OnLeaderChanged();
+  void OnSquadPicked(int iCombo);  // 0x45B6F0
+  // The find request's answers: fill the results list.
+  virtual void OnPlayersFound();                        // 0x45D280 players
+  virtual void OnSquadsFound();                         // 0x45D0D0 squads
+  void FillFindList(CVarArray<SSquadListEntry> cList);  // 0x45D350
+  // The request list's buttons.
+  void AcceptRequest();          // 0x45DE60
+  void DenyRequest();            // 0x45E000
+  void DeleteRequests();         // 0x45E1C0
+  void InitUserInfo(HWND hDlg);  // 0x45E310
+  // IChatListener overrides
+  virtual void OnPasswordChanged();                     // 0x45EAF0
+  virtual void OnChatText();                            // 0x45EE90
+  virtual void OnHandleList(char (*pacHandles)[0x20]);  // 0x45F000
+  virtual void OnHandleMissing(const char* pcHandle,
+                               const char* pcPassword);  // 0x45F150
 
-    // Sort the player list by a column and remember it.
-    void SortPlayers(int iColumn)
-    {
-        if (m_hNotifyListWnd)
-        {
-            SListColumn& rcPair = m_cColumns[iColumn];
-            rcPair.m_dwColumn = iColumn;
-            ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
-            m_dwSortColumn = iColumn;
-        }
+  // Sort the player list by a column and remember it.
+  void SortPlayers(int iColumn) {
+    if (m_hNotifyListWnd) {
+      SListColumn& rcPair = m_cColumns[iColumn];
+      rcPair.m_dwColumn = iColumn;
+      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
+      m_dwSortColumn = iColumn;
     }
+  }
 
-    void SetServer(int iServer) { m_iServer = iServer; }
-    class CRichTextWnd* GetTextWnd() { return m_pcTextWnd; }
+  void SetServer(int iServer) { m_iServer = iServer; }
+  class CRichTextWnd* GetTextWnd() { return m_pcTextWnd; }
 
-    // WM_SIZING: the window never gets smaller than it was made.
-    void OnSizing(RECT* pRect)
-    {
-        if (pRect->right - pRect->left < m_sizeInit.cx)
-            pRect->right = pRect->left + m_sizeInit.cx;
-        if (pRect->bottom - pRect->top < m_sizeInit.cy)
-            pRect->bottom = pRect->top + m_sizeInit.cy;
+  // WM_SIZING: the window never gets smaller than it was made.
+  void OnSizing(RECT* pRect) {
+    if (pRect->right - pRect->left < m_sizeInit.cx)
+      pRect->right = pRect->left + m_sizeInit.cx;
+    if (pRect->bottom - pRect->top < m_sizeInit.cy)
+      pRect->bottom = pRect->top + m_sizeInit.cy;
+  }
+
+  // A click on a column header: sort by it and turn its order round.
+  void OnColumnClick(int iColumn) {
+    if (m_hNotifyListWnd) {
+      SListColumn& rcPair = m_cColumns[iColumn];
+      rcPair.m_dwColumn = iColumn;
+      ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
+      rcPair.NextSortState(false);
+      m_dwSortColumn = iColumn;
     }
+  }
 
-    // A click on a column header: sort by it and turn its order round.
-    void OnColumnClick(int iColumn)
-    {
-        if (m_hNotifyListWnd)
-        {
-            SListColumn& rcPair = m_cColumns[iColumn];
-            rcPair.m_dwColumn = iColumn;
-            ListView_SortItems(m_hNotifyListWnd, ComparePlayers, &rcPair);
-            rcPair.NextSortState(false);
-            m_dwSortColumn = iColumn;
-        }
+  // Mark a player whose coming and going is announced, and give a sample of it.
+  void SetPlayerNotify(int iId);
+
+  // Select the first player whose name (column 0) begins with a text.
+  void SelectPlayer(int iColumn, const char* pcText) {
+    if (iColumn == 0) {
+      ListView_SetItemState(m_hNotifyListWnd, -1, 0,
+                            LVIS_SELECTED | LVIS_FOCUSED);
+      LVFINDINFO cFind;
+      cFind.flags = LVFI_PARTIAL;
+      cFind.psz = pcText;
+      int iItem = ListView_FindItem(m_hNotifyListWnd, -1, &cFind);
+      if (iItem >= 0) {
+        ListView_SetItemState(m_hNotifyListWnd, iItem, -1,
+                              LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_EnsureVisible(m_hNotifyListWnd, iItem, 0);
+      }
     }
+  }
 
-    // Mark a player whose coming and going is announced, and give a sample of it.
-    void SetPlayerNotify(int iId);
-
-    // Select the first player whose name (column 0) begins with a text.
-    void SelectPlayer(int iColumn, const char* pcText)
-    {
-        if (iColumn == 0)
-        {
-            ListView_SetItemState(m_hNotifyListWnd, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
-            LVFINDINFO cFind;
-            cFind.flags = LVFI_PARTIAL;
-            cFind.psz = pcText;
-            int iItem = ListView_FindItem(m_hNotifyListWnd, -1, &cFind);
-            if (iItem >= 0)
-            {
-                ListView_SetItemState(m_hNotifyListWnd, iItem, -1, LVIS_SELECTED | LVIS_FOCUSED);
-                ListView_EnsureVisible(m_hNotifyListWnd, iItem, 0);
-            }
-        }
-    }
-
-    COuterchangeDlg* m_pcOuterchangeDlg;    // +0x10
-    CMotdDlg* m_pcMotdDlg;              // +0x14
-    bool      m_bHasNotifyAlert;        // +0x18 NotifyAlert.wav is there
-    bool      m_bHasNotifySound;        // +0x19 NotifySound.wav is there
-    HMODULE   m_hSkinLib;               // +0x1c
-    HWND      m_hWnd;                   // +0x20
-    HWND      m_hRosterWnd;                 // +0x24
-    HWND      m_hSquadMgrWnd;                 // +0x28
-    HWND      m_hDispositionWnd;                 // +0x2c
-    HWND      m_hNewSquadWnd;                 // +0x30
-    HWND      m_hSearchWnd;                 // +0x34
-    DWORD     m_dwUnk38;                // +0x38
-    HWND      m_hNotifyListWnd;            // +0x3c the player list view
-    HWND      m_hRosterListWnd;         // +0x40 the squad roster list view
-    HWND      m_hSearchListWnd;              // +0x44 the find pane's results list view
-    HWND      m_hMOTDListWnd;           // +0x48 the squad message-of-the-day list view
-    HWND      m_ahSquadCombo[2];        // +0x4c combo boxes FillSquadCombo refills
-    HWND      m_hMessageList;           // +0x54 the lobby chat's list view
-    HGDIOBJ   m_hFont;                  // +0x58
-    CVarArray<SSquadRequestEntry> m_cEntries;    // +0x5c
-    DWORD*    m_pdwSquads;              // +0x70 own squad ids (FillSquadCombo)
-    class CGamePlayer* m_pPlayer;       // +0x74 the local player (set at 0x45bae0)
-    DWORD     m_dwUnk78;                // +0x78
-    int       m_iListMode;              // +0x7c set by SetListMode
-    int       m_iServer;                // +0x80 selected game server (-1 = none)
-    // Layout measured by MeasureLayout on WM_INITDIALOG.
-    RECT      m_rcClient;               // +0x84
-    SIZE      m_sizeInit;               // +0x94 initial window size (WM_SIZING minimum)
-    POINT     m_ptAnchor1;              // +0x9c IDC_ST_ANCHOR1
-    POINT     m_ptMessages;             // +0xa4 IDC_ST_MESSAGE_LIST
-    POINT     m_ptChatEdit;             // +0xac IDC_ST_CHAT_EDIT
-    POINT     m_ptChatEditPos;          // +0xb4 its client position
-    POINT     m_ptAnchor2;              // +0xbc IDC_ST_ANCHOR2
-    POINT     m_ptList1;                // +0xc4 IDC_ST_LIST1
-    int       m_iChatEditHeight;        // +0xcc
-    int       m_iList1Height;           // +0xd0
-    int       m_iAnchor2Height;         // +0xd4
-    SIZE      m_sizeSkin;               // +0xd8 client size of the skin window
-    CRichTextWnd* m_pcTextWnd;               // +0xe0
-    CVarArray<SListColumn> m_cColumns;   // +0xe4
-    DWORD     m_dwSortColumn;                // +0xf8
-    bool      m_bInArena;               // +0xfc set by LoginArena 0x458150, cleared by Activate
-    bool      m_bFillingList;                 // +0xfd
-    bool      m_bSquadMgrActive;        // +0xfe
+  COuterchangeDlg* m_pcOuterchangeDlg;  // +0x10
+  CMotdDlg* m_pcMotdDlg;                // +0x14
+  bool m_bHasNotifyAlert;               // +0x18 NotifyAlert.wav is there
+  bool m_bHasNotifySound;               // +0x19 NotifySound.wav is there
+  HMODULE m_hSkinLib;                   // +0x1C
+  HWND m_hWnd;                          // +0x20
+  HWND m_hRosterWnd;                    // +0x24
+  HWND m_hSquadMgrWnd;                  // +0x28
+  HWND m_hDispositionWnd;               // +0x2C
+  HWND m_hNewSquadWnd;                  // +0x30
+  HWND m_hSearchWnd;                    // +0x34
+  DWORD m_dwUnk38;                      // +0x38
+  HWND m_hNotifyListWnd;                // +0x3C the player list view
+  HWND m_hRosterListWnd;                // +0x40 the squad roster list view
+  HWND m_hSearchListWnd;   // +0x44 the find pane's results list view
+  HWND m_hMOTDListWnd;     // +0x48 the list of requests (name from an assert)
+  HWND m_ahSquadCombo[2];  // +0x4C combo boxes FillSquadCombo refills
+  HWND m_hMessageList;     // +0x54 the lobby chat's list view
+  HGDIOBJ m_hFont;         // +0x58
+  CVarArray<SSquadRequestEntry> m_cEntries;  // +0x5C
+  DWORD* m_pdwSquads;            // +0x70 own squad ids (FillSquadCombo)
+  class CGamePlayer* m_pPlayer;  // +0x74 the local player (set at 0x45BAE0)
+  DWORD m_dwUnk78;               // +0x78
+  int m_iListMode;               // +0x7C PLAYERLIST_.., set by SetListMode
+  int m_iServer;                 // +0x80 selected game server (-1 = none)
+  // Layout measured by MeasureLayout on WM_INITDIALOG.
+  RECT m_rcClient;            // +0x84
+  SIZE m_sizeInit;            // +0x94 initial window size (WM_SIZING minimum)
+  POINT m_ptAnchor1;          // +0x9C IDC_ST_ANCHOR1
+  POINT m_ptMessages;         // +0xA4 IDC_ST_MESSAGE_LIST
+  POINT m_ptChatEdit;         // +0xAC IDC_ST_CHAT_EDIT
+  POINT m_ptChatEditPos;      // +0xB4 its client position
+  POINT m_ptAnchor2;          // +0xBC IDC_ST_ANCHOR2
+  POINT m_ptList1;            // +0xC4 IDC_ST_LIST1
+  int m_iChatEditHeight;      // +0xCC
+  int m_iList1Height;         // +0xD0
+  int m_iAnchor2Height;       // +0xD4
+  SIZE m_sizeSkin;            // +0xD8 client size of the skin window
+  CRichTextWnd* m_pcTextWnd;  // +0xE0
+  CVarArray<SListColumn> m_cColumns;  // +0xE4
+  DWORD m_dwSortColumn;               // +0xF8
+  bool m_bInArena;      // +0xFC set by LoginArena 0x458150, cleared by Activate
+  bool m_bFillingList;  // +0xFD
+  bool m_bSquadMgrActive;  // +0xFE
 };
 
-extern CAOAStationDlg g_cAOAStationDlg;     // 0x5e36f0
+extern CAOAStationDlg g_cAOAStationDlg;  // 0x5E36F0
 
 // The NOGFX_DIALOG chat window (vtable 0x595654). AoAChatDlg.cpp.
 // Who a line comes from and what kind it is, as the chat list shows them.
-struct SChatSender
-{
-    CStr m_cFrom;                       // +0x00
-    CStr m_cType;                       // +0x0c
+struct SChatSender {
+  CStr m_cFrom;  // +0x00
+  CStr m_cType;  // +0x0C
 };
 
 // VTABLE: AOA_2_8_0 0x595654
-class CAOAChatDlg
-{
-public:
-    CAOAChatDlg() { m_hWnd = NULL; m_hListWnd = NULL; }
-    ~CAOAChatDlg();                     // inlined into its atexit thunk 0x461610
-    virtual void IncomingMessage(struct SChatSender* pSender, const char* pcText);   // 0x461790
-    void Close();                       // 0x461640
-    void Open(HWND hParent);            // 0x461660
+class CAOAChatDlg {
+ public:
+  CAOAChatDlg() {
+    m_hWnd = NULL;
+    m_hListWnd = NULL;
+  }
+  ~CAOAChatDlg();  // inlined into its atexit thunk 0x461610
+  virtual void IncomingMessage(struct SChatSender* pSender,
+                               const char* pcText);  // 0x461790
+  void Close();                                      // 0x461640
+  void Open(HWND hParent);                           // 0x461660
 
-    HWND m_hWnd;                        // +0x04
-    HWND m_hListWnd;                    // +0x08 the message list view
+  HWND m_hWnd;      // +0x04
+  HWND m_hListWnd;  // +0x08 the message list view
 };
-extern CAOAChatDlg g_cAOAChatDlg;       // 0x5e3808
-
+extern CAOAChatDlg g_cAOAChatDlg;  // 0x5E3808
 
 #include "SoundNames.hpp"
 #include "aoa_sound.hpp"
 
 // Dialog procedure of IDD_LOGIN_ERR; lParam is the error code.
-BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);  // 0x447900
+BOOL CALLBACK LoginErrDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam,
+                              LPARAM lParam);  // 0x447900
 
-// Set to `this` by the CAOAStationDlg constructor (0x4572a0).
-extern CAOAStationDlg* g_pcAOAStationDlg;    // 0x5e36e4
+// Set to `this` by the CAOAStationDlg constructor (0x4572A0).
+extern CAOAStationDlg* g_pcAOAStationDlg;  // 0x5E36E4
 
 #define IDC_BTN_SQUADMGR 0x464
 
-// Controls MeasureLayout anchors to the bottom-right corner. IDs 0x48e and
-// 0x48f are not in dialog 0x80's own template; their role is unknown.
-#define IDC_ST_ANCHOR1          0x48e
-#define IDC_ST_ANCHOR2          0x48f
-#define IDC_ST_LIST1            1000    // SysListView32 "List1"
+// Controls MeasureLayout anchors to the bottom-right corner. IDs 0x48E and
+// 0x48F are not in dialog 0x80's own template; their role is unknown.
+#define IDC_ST_ANCHOR1 0x48E
+#define IDC_ST_ANCHOR2 0x48F
+#define IDC_ST_LIST1 1000  // SysListView32 "List1"
 
 #endif

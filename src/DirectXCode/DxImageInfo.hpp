@@ -5,23 +5,18 @@
 
 #include "TgaReader.hpp"
 
-struct SDxImageInfo                              // 0x28 bytes
+struct SDxImageInfo  // 0x28 bytes
 {
-    SDxImageInfo() { m_pcPixels = NULL; }
-    ~SDxImageInfo() { Free(); }
-    void Free()
-    {
-        if (m_pcPixels)
-        {
-            delete m_pcPixels;
-            m_pcPixels = NULL;
-        }
-        cTgaInfo.Reset();
-    }
-    const char* GetPixels() const { return m_pcPixels; }
+  SDxImageInfo() { m_pcPixels = NULL; }
+  ~SDxImageInfo() { Free(); }
+  void Free() {
+    SAFE_DELETE(m_pcPixels);
+    cTgaInfo.Reset();
+  }
+  const char* GetPixels() const { return m_pcPixels; }
 
-    CTgaInfo cTgaInfo;                   // +0x00
-    char*    m_pcPixels;                 // +0x24
+  CTgaInfo cTgaInfo;  // +0x00
+  char* m_pcPixels;   // +0x24
 };
 
 #endif

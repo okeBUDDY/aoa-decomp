@@ -1,618 +1,548 @@
-// AoAClientCode\OptionsDisplay.cpp: the options window that Esc opens in flight,
-// with the pages for the controls and the fighters.
+// AoAClientCode\OptionsDisplay.cpp: the options window that Esc opens in
+// flight, with the pages for the controls and the fighters.
+#include "OptionsDisplay.hpp"
+#include <math.h>
+#include "Dx3DSurface.hpp"
 #include "Str.hpp"
 #include "WinTypes.hpp"
-#include <math.h>
-#include "AoAScene.h"
-#include "OptionsDisplay.hpp"
 #pragma hdrstop
-#include "Dx3DSurface.hpp"
-#include "DxSurface.hpp"
-#include "Dx7Api.hpp"
 #include "AoAAssert.hpp"
-#include "Timer.hpp"
-#include "ResMgr.hpp"
+#include "AoAScene.h"
+#include "Dx7Api.hpp"
+#include "DxSurface.hpp"
 #include "PlayerLoginInfo.hpp"
-#line 16 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
+#include "ResMgr.hpp"
+#include "Timer.hpp"
+#line 157 "D:\\dv\\aoa\\src\\AoAClientCode\\OptionsDisplay.cpp"
 
-extern CResMgr g_cResMgr;                                               // 0x5e4200
-extern CTimer* g_pcTime;                                                // 0x5e350c
+extern CResMgr g_cResMgr;  // 0x5E4200
+extern CTimer* g_pcTime;   // 0x5E350C
 
+D3DMATRIX IdentityMatrix();  // 0x518260
 
-D3DMATRIX IdentityMatrix();                                             // 0x518260
+#define MSG_SHOW_TIME 3000  // ms
 
-// FUNCTION: AOA_2_8_0 0x477de0
+// FUNCTION: AOA_2_8_0 0x477DE0
 // ??0COptionsMsgWin@@QAE@XZ
-COptionsMsgWin::COptionsMsgWin()
-    : CGfxWin(NULL)
-{
-    m_pcTextMgr = NULL;
-    m_dwText = 0;
-    m_iLayer = 0;
-    m_cFrame.Setup(true, true, false, 0);
-    m_cFrame.AddFrame(true);
-    m_cFrame.AddFrame(true);
-    m_cFrame.SetColor(0, 8, 0xff202020);
-    m_cFrame.SetColor(8, 8, 0x94181b26);
+COptionsMsgWin::COptionsMsgWin() : CGfxWin(NULL) {
+  m_pcTextMgr = NULL;
+  m_dwText = 0;
+  m_iLayer = 0;
+  m_cFrame.Setup(true, true, false, 0);
+  m_cFrame.AddFrame(true);
+  m_cFrame.AddFrame(true);
+  m_cFrame.SetColor(0, 8, 0xFF202020);
+  m_cFrame.SetColor(8, 8, 0x94181B26);
 }
 
-// FUNCTION: AOA_2_8_0 0x477f70
+// FUNCTION: AOA_2_8_0 0x477F70
 // ?OnWinScreenMoved@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@@Z
-void COptionsMsgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
-{
-    m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
-    SRect sInner = *psScreen;
-    sInner.left += 2;
-    sInner.right -= 2;
-    sInner.top += 2;
-    sInner.bottom -= 2;
-    m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
+void COptionsMsgWin::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
+  m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
+  SRect sInner = *psScreen;
+  sInner.left += 2;
+  sInner.right -= 2;
+  sInner.top += 2;
+  sInner.bottom -= 2;
+  m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
 }
 
-// FUNCTION: AOA_2_8_0 0x477fe0
+// FUNCTION: AOA_2_8_0 0x477FE0
 // ?OnWinSized@COptionsMsgWin@@UAEXPAUSWinRef@@PAUSRect@@1@Z
-void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
-{
-    m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
-    SRect sInner = *psScreen;
-    sInner.left += 2;
-    sInner.right -= 2;
-    sInner.top += 2;
-    sInner.bottom -= 2;
-    m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
+void COptionsMsgWin::OnWinSized(SWinRef* pcRef, SRect* psWindow,
+                                SRect* psScreen) {
+  m_cFrame.SetFramePosition(0, psScreen, 4.0f, 0, 1.0f);
+  SRect sInner = *psScreen;
+  sInner.left += 2;
+  sInner.right -= 2;
+  sInner.top += 2;
+  sInner.bottom -= 2;
+  m_cFrame.SetFramePosition(8, &sInner, 3.0f, 0, 1.0f);
 }
 
 // Compiled from the headers in this file.
-// SYNTHETIC: AOA_2_8_0 0x477eb0
+// SYNTHETIC: AOA_2_8_0 0x477EB0
 // ??_GCOptionsMsgWin@@UAEPAXI@Z
-// FUNCTION: AOA_2_8_0 0x477ed0
+// FUNCTION: AOA_2_8_0 0x477ED0
 // ??1COptionsMsgWin@@UAE@XZ
 // FUNCTION: AOA_2_8_0 0x478050
 // ??1COptionsItem@@QAE@XZ
-COptionsItem::~COptionsItem()
-{
-    DeleteWin();
+COptionsItem::~COptionsItem() { DeleteWin(); }
+
+void COptionsMsgWin::CreateText(CDxTextMgr* pcTextMgr, int iLayer) {
+  m_pcTextMgr = pcTextMgr;
+  m_iLayer = iLayer;
+  m_dwText =
+      m_pcTextMgr->CreateText("Msg win text", DXFONT_MEDIUM_SANS, false, 0x80);
+  Attach(this);
 }
 
-void COptionsMsgWin::CreateText(CDxTextMgr* pcTextMgr, int iLayer)
-{
-    m_pcTextMgr = pcTextMgr;
-    m_iLayer = iLayer;
-    m_dwText = m_pcTextMgr->CreateText("Msg win text", 5, 0, 0x80);
-    Attach(this);
-}
-
-// FUNCTION: AOA_2_8_0 0x4780d0
+// FUNCTION: AOA_2_8_0 0x4780D0
 // ?CreateWin@COptionsItem@@QAEXHKPAVCOptionsDisplay@@@Z
-void COptionsItem::CreateWin(int iKind, DWORD dwTag, COptionsDisplay* pcParent)
-{
-    DeleteWin();
-    m_iKind = iKind;
-    switch (iKind)
-    {
+void COptionsItem::CreateWin(int iKind, DWORD dwTag,
+                             COptionsDisplay* pcParent) {
+  DeleteWin();
+  m_iKind = iKind;
+  switch (iKind) {
     case ceKindWindow:
-        m_pcWin = new CGfxWin(NULL);
-        break;
+      m_pcWin = new CGfxWin(NULL);
+      break;
     case ceKindButton:
-        m_pcWin = new CWinBtn(NULL);
-        ((CWinBtn*)m_pcWin)->AddListener(pcParent, NULL);
-        break;
+      m_pcWin = new CWinBtn(NULL);
+      ((CWinBtn*)m_pcWin)->AddListener(pcParent, NULL);
+      break;
     default:
-        m_pcWin = NULL;
-        break;
-    }
-    if (m_pcWin)
-    {
-        m_pcWin->SetTag(dwTag);
-        m_dwTag = dwTag;
-        pcParent->AddChild(m_pcWin, false);
-        m_pcWin->Attach(pcParent);
-        m_pcWin->SetCanHover(true);
-        m_pcWin->Show(true);
-    }
+      m_pcWin = NULL;
+      break;
+  }
+  if (m_pcWin) {
+    m_pcWin->SetTag(dwTag);
+    m_dwTag = dwTag;
+    pcParent->AddChild(m_pcWin, false);
+    m_pcWin->Attach(pcParent);
+    m_pcWin->SetCanHover(true);
+    m_pcWin->Show(true);
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x478240
 // ??0COptionsDisplay@@QAE@XZ
-COptionsDisplay::COptionsDisplay()
-    : CGfxWin(NULL), m_cTexts(true)
-{
-    SetName("OptionsWin_Root");
-    m_dwUnk2c00 = 0;
-    m_pc3D = NULL;
-    m_dwChanged = 0;
-    m_dwNow = 0;
-    m_iTextLayer = 0;
-    m_fScale = 1.0f;
-    m_adwUnk38f0[0] = 0;
-    SetCanActivate(true);
-    m_cBack.Setup(true, true, false, 0);
-    m_iState = 3;
-    SetCanHover(false);
-    SetDrag(false, false);
-    SetUnk5b(false, false);
-    Show(false);
-    Attach(this);
-    AddChild(&m_cFighterWin, false);
-    m_cFighterWin.Show(false);
-    AddChild(&m_cCtrlWin, false);
-    m_cCtrlWin.Show(false);
+COptionsDisplay::COptionsDisplay() : CGfxWin(NULL), m_cTexts(true) {
+  SetName("OptionsWin_Root");
+  m_dwUnk2c00 = 0;
+  m_pc3D = NULL;
+  m_dwChanged = 0;
+  m_dwNow = 0;
+  m_iTextLayer = 0;
+  m_fScale = 1.0f;
+  m_adwUnk38f0[0] = 0;
+  SetCanActivate(true);
+  m_cBack.Setup(true, true, false, 0);
+  m_iState = OPTIONS_HIDDEN;
+  SetCanHover(false);
+  SetDrag(false, false);
+  SetSizable(false, false);
+  Show(false);
+  Attach(this);
+  AddChild(&m_cFighterWin, false);
+  m_cFighterWin.Show(false);
+  AddChild(&m_cCtrlWin, false);
+  m_cCtrlWin.Show(false);
 }
 
 // FUNCTION: AOA_2_8_0 0x478710
 // ?Read@COptionsDisplay@@UAE_NPAVCDataStream@@_N@Z
-bool COptionsDisplay::Read(CDataStream* pcStream, bool bSize)
-{
-    CGfxWin::Read(pcStream, false);
-    return false;
+bool COptionsDisplay::Read(CDataStream* pcStream, bool bSize) {
+  CGfxWin::Read(pcStream, false);
+  return false;
 }
 
 // FUNCTION: AOA_2_8_0 0x478730
 // ?OnKey@COptionsDisplay@@UAE_NPAVCKeyMgr@@@Z
-bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr)
-{
-    if (!m_bVisible)
-        return false;
-    if (CGfxWin::OnKey(pcKeyMgr))
-        return true;
-    bool bUsed = false;
-    if (pcKeyMgr->m_bKeyDown)
-    {
-        switch (pcKeyMgr->m_byLastChar)
-        {
-        case VK_ESCAPE:
-            Show(false);
-            bUsed = true;
-            break;
-        case 'C':
-        case 'c':
-            OpenControls();
-            bUsed = true;
-            break;
-        case 'F':
-        case 'f':
-            OpenFighters();
-            bUsed = true;
-            break;
-        case 'G':
-        case 'g':
-            OpenInfo();
-            bUsed = true;
-            break;
-        case 'Q':
-        case 'q':
-            Show(false);
-            break;
-        }
+bool COptionsDisplay::OnKey(CKeyMgr* pcKeyMgr) {
+  if (!m_bVisible) return false;
+  if (CGfxWin::OnKey(pcKeyMgr)) return true;
+  bool bUsed = false;
+  if (pcKeyMgr->m_bKeyDown) {
+    switch (pcKeyMgr->m_byLastChar) {
+      case VK_ESCAPE:
+        Show(false);
+        bUsed = true;
+        break;
+      case 'C':
+      case 'c':
+        OpenControls();
+        bUsed = true;
+        break;
+      case 'F':
+      case 'f':
+        OpenFighters();
+        bUsed = true;
+        break;
+      case 'G':
+      case 'g':
+        OpenInfo();
+        bUsed = true;
+        break;
+      case 'Q':
+      case 'q':
+        Show(false);
+        break;
     }
-    return bUsed;
+  }
+  return bUsed;
 }
 
-inline void ToFrame(CFrame* pcFrame, CVector* pvVec)
-{
-    float fZ = (pcFrame->m_vDir.x * pvVec->x + (float)(pcFrame->m_vDir.y * pvVec->y)) + pcFrame->m_vDir.z * pvVec->z;
-    float fY = (pcFrame->m_vUp.x * pvVec->x + pcFrame->m_vUp.y * pvVec->y) + pcFrame->m_vUp.z * pvVec->z;
-    pvVec->x = (pcFrame->m_vRight.y * pvVec->y + pcFrame->m_vRight.z * pvVec->z) + pcFrame->m_vRight.x * pvVec->x;
-    pvVec->y = fY;
-    pvVec->z = fZ;
-}
-
-// FUNCTION: AOA_2_8_0 0x4788c0
+// FUNCTION: AOA_2_8_0 0x4788C0
 // ?Project@COptionsDisplay@@QAEXPBVCGfxBox@@PAUSRect@@@Z
-void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect)
-{
-    if (!m_pc3D || !psRect)
-        return;
-    CDxSurface* pcTarget = m_pc3D->m_pTarget;
-    double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
-    float fDist = fMiddleX / (float)tan(1.5707963705062866 / 2);
-    CVector vMin = pcBox->m_vMin - *(CVector*)m_cView.m_pvPos;
-    CVector vMax = pcBox->m_vMax - *(CVector*)m_cView.m_pvPos;
-    CFighterView* pcView = &m_cView;
-    ToFrame(pcView, &vMin);
-    ToFrame(pcView, &vMax);
-    float fMin = fDist / vMin.z;
-    vMin.x *= fMin;
-    vMin.y *= fMin;
-    float fMax = fDist / vMax.z;
-    vMax.x *= fMax;
-    vMax.y *= fMax;
-    float fMiddleY = (float)((int)pcTarget->m_dwSurfHeight >> 1);
-    vMax.x = (float)fMiddleX + vMax.x;
-    vMin.x = fMiddleX + vMin.x;
-    vMax.y = fMiddleY - vMax.y;
-    vMin.y = fMiddleY - vMin.y;
-    if (vMax.x < vMin.x)
-    {
-        psRect->left = (int)vMax.x;
-        psRect->right = (int)vMin.x;
-    }
-    else
-    {
-        psRect->left = (int)vMin.x;
-        psRect->right = (int)vMax.x;
-    }
-    if (vMax.y < vMin.y)
-    {
-        psRect->top = (int)vMax.y;
-        psRect->bottom = (int)vMin.y;
-    }
-    else
-    {
-        psRect->top = (int)vMin.y;
-        psRect->bottom = (int)vMax.y;
-    }
+void COptionsDisplay::Project(const CGfxBox* pcBox, SRect* psRect) {
+  if (!m_pc3D || !psRect) return;
+  CDxSurface* pcTarget = m_pc3D->m_pTarget;
+  double fMiddleX = (float)((int)pcTarget->m_dwSurfWidth >> 1);
+  float fDist = fMiddleX / (float)tan(RIGHT_ANGLE / 2);
+  CVector vMin = pcBox->m_vMin - *(CVector*)m_cView.m_pvPos;
+  CVector vMax = pcBox->m_vMax - *(CVector*)m_cView.m_pvPos;
+  CFighterView* pcView = &m_cView;
+  ToFrame(pcView, &vMin);
+  ToFrame(pcView, &vMax);
+  float fMin = fDist / vMin.z;
+  vMin.x *= fMin;
+  vMin.y *= fMin;
+  float fMax = fDist / vMax.z;
+  vMax.x *= fMax;
+  vMax.y *= fMax;
+  float fMiddleY = (float)((int)pcTarget->m_dwSurfHeight >> 1);
+  vMax.x = (float)fMiddleX + vMax.x;
+  vMin.x = fMiddleX + vMin.x;
+  vMax.y = fMiddleY - vMax.y;
+  vMin.y = fMiddleY - vMin.y;
+  if (vMax.x < vMin.x) {
+    psRect->left = (int)vMax.x;
+    psRect->right = (int)vMin.x;
+  } else {
+    psRect->left = (int)vMin.x;
+    psRect->right = (int)vMax.x;
+  }
+  if (vMax.y < vMin.y) {
+    psRect->top = (int)vMax.y;
+    psRect->bottom = (int)vMin.y;
+  } else {
+    psRect->top = (int)vMin.y;
+    psRect->bottom = (int)vMax.y;
+  }
 }
 
-CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex)
-{
-    CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode = pcObj->m_cBoxes.GetNode(uIndex);
-    if (pcNode)
-        return pcNode->GetItem();
-    return NULL;
+CGfxBoxItem* GetBox(CGfxObj* pcObj, unsigned int uIndex) {
+  CLinkIDNode<CGfxBoxItem, unsigned int>* pcNode =
+      pcObj->m_cBoxes.GetNode(uIndex);
+  if (pcNode) return pcNode->GetItem();
+  return NULL;
 }
 
-// FUNCTION: AOA_2_8_0 0x478ad0
+// FUNCTION: AOA_2_8_0 0x478AD0
 // ?Setup@COptionsDisplay@@QAEXPAVCDx3DSurface@@@Z
-void COptionsDisplay::Setup(CDx3DSurface* pc3D)
-{
-    m_pc3D = pc3D;
-    m_cFighterWin.Setup(pc3D);
-    m_cCtrlWin.Setup(pc3D);
-    CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("optionsdisplay");
-#line 369
-    AOA_ASSERT(pcGfxObj);
-    float fDist = ((int)m_pc3D->m_pTarget->GetSurfWidth() >> 1) / (float)tan(1.5707963705062866 / 2);
-    SRect sBack;
-    sBack.SetPosSize(0, 0, pc3D->m_pTarget->m_dwSurfWidth, pc3D->m_pTarget->m_dwSurfHeight);
-    m_cBack.Enable(true);
-    m_cBack.SetPosition(0, &sBack, 0.99999f, 65535.0f);
-    m_cBack.SetAllColors(SGfxColor(0, 0, 0));
-    m_uTextTextureID = g_pcGfx->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
+void COptionsDisplay::Setup(CDx3DSurface* pc3D) {
+  m_pc3D = pc3D;
+  m_cFighterWin.Setup(pc3D);
+  m_cCtrlWin.Setup(pc3D);
+  CGfxObj* pcGfxObj = (CGfxObj*)g_cResMgr.Load("optionsdisplay");
+  AOA_ASSERT(pcGfxObj);
+  float fDist = ((int)m_pc3D->m_pTarget->GetSurfWidth() >> 1) /
+                (float)tan(RIGHT_ANGLE / 2);
+  SRect sBack;
+  sBack.SetPosSize(0, 0, pc3D->m_pTarget->m_dwSurfWidth,
+                   pc3D->m_pTarget->m_dwSurfHeight);
+  m_cBack.Enable(true);
+  m_cBack.SetPosition(0, &sBack, 0.99999f, 65535.0f);
+  m_cBack.SetAllColors(SGfxColor(0, 0, 0));
+  m_uTextTextureID = g_pcGfx->GetImageMgr()->Load("odtextur.tga", 0, 0, 0);
 #line 384
-    AOA_ASSERT(m_uTextTextureID);
-    // the camera that the 3D object was made for
-    CGfxBoxItem* pcCamera = GetBox(pcGfxObj, 0);
-    AOA_ASSERT(pcCamera);
-    CVector vDir;
-    vDir = *(CVector*)&pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
-    vDir.NormalizeLen();
-    CVector vRight;
-    vRight.Cross(CVector(0, 1.0f, 0), vDir);
-    vRight.NormalizeLen();
-    CVector vUp;
-    vUp.Cross(vDir, vRight);
-    vUp.NormalizeLen();
-    m_cView.SetView(&vDir, &vUp, &vRight);
-    m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y, pcCamera->GetPos().z);
-    m_cView.SetTarget(pcCamera->m_sData.m_vTarget);
-    m_cView.Update(100);
-    m_fScale = fDist / pcCamera->GetPos().z;
+  AOA_ASSERT(m_uTextTextureID);
+  // the camera that the 3D object was made for
+  CGfxBoxItem* pcCamera = GetBox(pcGfxObj, 0);
+  AOA_ASSERT(pcCamera);
+  CVector vDir;
+  vDir = pcCamera->m_sData.m_vTarget - pcCamera->GetPos();
+  vDir.NormalizeLen();
+  CVector vRight;
+  vRight.Cross(CVector(0, 1.0f, 0), vDir);
+  vRight.NormalizeLen();
+  CVector vUp;
+  vUp.Cross(vDir, vRight);
+  vUp.NormalizeLen();
+  m_cView.SetView(&vDir, &vUp, &vRight);
+  m_cView.SetEye(pcCamera->GetPos().x, pcCamera->GetPos().y,
+                 pcCamera->GetPos().z);
+  m_cView.SetTarget(pcCamera->m_sData.m_vTarget);
+  m_cView.Update(100);
+  m_fScale = fDist / pcCamera->GetPos().z;
 
-    int iItem = 0;
-    for (CGfxMeshNode* pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext, iItem++)
-    {
-        CGfxMesh* pcMesh = pcNode->GetItem();
-        COptionsItem* pcItem = AddItem();
-        CDxMesh* pcDxMesh = &pcItem->GetMesh();
-        pcMesh->m_bVisible = true;
-        bool bBtn = pcMesh->m_cName.CompareWild("B_", false);
-        if (bBtn)
-        {
-            pcMesh = m_cGfxObj.AddMesh(*pcMesh);
-            pcMesh->RemoveStageState(0, 0);
-            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcMesh->SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-            pcMesh->SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-            pcDxMesh->Setup(false, true, false, 1);
-            pcDxMesh->SetName(pcMesh->m_cName);
-            pcDxMesh->Build(pcMesh, false);
-            CGfxList* pcList = pcDxMesh;
-            pcList->SetAllColors(SGfxColor(0xff, 0xff, 0xff));
-            pcItem->m_cFrame = pcMesh->m_cNode.m_cFrame;
-            if (pcMesh->m_cName.Compare("B_Quit", false))
-                OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_QUIT, "OD_Quit", pcMesh);
-            else if (pcMesh->m_cName.CompareWild("B_Contr", false))
-                OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_CONTROLS, "OD_Controls", pcMesh);
-            else if (pcMesh->m_cName.CompareWild("B_Fighter", false))
-                OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_FIGHTER, "OD_Controls", pcMesh);
-            else if (pcMesh->m_cName.CompareWild("B_Info", false))
-                OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_INFO, "OD_GloveCfg", pcMesh);
-            else
-            {
-                SGfxColor sGrey;
-                sGrey.Set(0x80, 0x80, 0x80, 0x80);
-                pcDxMesh->SetAllColors(sGrey);
-            }
-        }
-        else if (pcMesh->m_cName.Compare("NavBar", false))
-        {
-            pcItem->m_iKind = COptionsItem::ceKindMesh;
-            pcDxMesh->Setup(false, true, false, 1);
-            pcDxMesh->Build(pcMesh, false);
-            CGfxList* pcList = pcDxMesh;
-            pcList->SetAllColors(SGfxColor(0xff, 0xff, 0xff));
-            pcItem->m_cFrame = pcMesh->m_cNode.m_cFrame;
-            pcItem->m_dwTag = OPTIONSTAG_MESH | iItem;
-        }
-        if (pcDxMesh->GetVertexCount())
-            pcDxMesh->SetGfxItem(pcMesh);
+  int iItem = 0;
+  for (CGfxMeshNode* pcNode = pcGfxObj->m_cMeshes.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext, iItem++) {
+    CGfxMesh* pcMesh = pcNode->GetItem();
+    COptionsItem* pcItem = AddItem();
+    CDxMesh* pcDxMesh = &pcItem->GetMesh();
+    pcMesh->m_bVisible = true;
+    bool bBtn = pcMesh->m_cName.CompareWild("B_", false);
+    if (bBtn) {
+      pcMesh = m_cGfxObj.AddMesh(*pcMesh);
+      pcMesh->RemoveStageState(0, 0);
+      pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+      pcMesh->SetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+      pcMesh->SetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+      pcDxMesh->Setup(false, true, false, 1);
+      pcDxMesh->SetName(pcMesh->m_cName);
+      pcDxMesh->Build(pcMesh, false);
+      CGfxList* pcList = pcDxMesh;
+      pcList->SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
+      pcItem->m_cFrame = pcMesh->m_cNode.m_cFrame;
+      if (pcMesh->m_cName.Compare("B_Quit", false))
+        OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_QUIT, "OD_Quit", pcMesh);
+      else if (pcMesh->m_cName.CompareWild("B_Contr", false))
+        OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_CONTROLS, "OD_Controls",
+                pcMesh);
+      else if (pcMesh->m_cName.CompareWild("B_Fighter", false))
+        OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_FIGHTER, "OD_Controls",
+                pcMesh);
+      else if (pcMesh->m_cName.CompareWild("B_Info", false))
+        OpenBtn(pcItem, OPTIONSTAG_BUTTON | OPTIONSBTN_INFO, "OD_GloveCfg",
+                pcMesh);
+      else {
+        SGfxColor sGrey;
+        sGrey.Set(0x80, 0x80, 0x80, 0x80);
+        pcDxMesh->SetAllColors(sGrey);
+      }
+    } else if (pcMesh->m_cName.Compare("NavBar", false)) {
+      pcItem->m_iKind = COptionsItem::ceKindMesh;
+      pcDxMesh->Setup(false, true, false, 1);
+      pcDxMesh->Build(pcMesh, false);
+      CGfxList* pcList = pcDxMesh;
+      pcList->SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
+      pcItem->m_cFrame = pcMesh->m_cNode.m_cFrame;
+      pcItem->m_dwTag = OPTIONSTAG_MESH | iItem;
     }
+    if (pcDxMesh->GetVertexCount()) pcDxMesh->SetGfxItem(pcMesh);
+  }
 
-    CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
-    m_iTextLayer = pcTextMgr->AddLayer();
-    m_pcMsgWin = new COptionsMsgWin;
-    m_pcMsgWin->SetName("MsgBox");
-    AddChild(m_pcMsgWin, true);
-    m_pcMsgWin->CreateText(pcTextMgr, m_iTextLayer);
-    SRect sRect;
-    int iY = (int)(m_fScale * 5.0f);
-    sRect.SetPosSize((m_sWindow.GetWidth() - 200) >> 1, iY, 200, 25);
-    m_pcMsgWin->SetRect(&sRect);
-    m_pcMsgWin->SetAutoHide(true, 3000);
-    m_pcMsgWin->SetTextColor(0x87, 0x99, 0x72, 0xff);
+  CDxTextMgr* pcTextMgr = g_pcGfx->m_pTextMgr;
+  m_iTextLayer = pcTextMgr->AddLayer();
+  m_pcMsgWin = new COptionsMsgWin;
+  m_pcMsgWin->SetName("MsgBox");
+  AddChild(m_pcMsgWin, true);
+  m_pcMsgWin->CreateText(pcTextMgr, m_iTextLayer);
+  SRect sRect;
+  int iY = (int)(m_fScale * 5.0f);
+  sRect.SetPosSize((m_sWindow.GetWidth() - 200) >> 1, iY, 200, 25);
+  m_pcMsgWin->SetRect(&sRect);
+  m_pcMsgWin->SetAutoHide(true, MSG_SHOW_TIME);
+  m_pcMsgWin->SetTextColor(0x87, 0x99, 0x72, 0xFF);
 
-    m_pcInfoWin = new COptionsMsgWin;
-    AddChild(m_pcInfoWin, true);
-    m_pcInfoWin->CreateText(pcTextMgr, m_iTextLayer);
-    sRect.SetPosSize((m_sWindow.GetWidth() - 300) >> 1, m_sWindow.GetHeight() - 100, 300, 30);
-    m_pcInfoWin->SetRect(&sRect);
-    m_pcInfoWin->SetTextColor(0xff, 0, 0, 0xff);
-    m_pcInfoWin->SetAutoHide(true, 3000);
-    m_pcInfoWin->Show(false);
-    m_cFighterWin.Show(true);
-    m_cCtrlWin.Show(false);
+  m_pcInfoWin = new COptionsMsgWin;
+  AddChild(m_pcInfoWin, true);
+  m_pcInfoWin->CreateText(pcTextMgr, m_iTextLayer);
+  sRect.SetPosSize((m_sWindow.GetWidth() - 300) >> 1,
+                   m_sWindow.GetHeight() - 100, 300, 30);
+  m_pcInfoWin->SetRect(&sRect);
+  m_pcInfoWin->SetTextColor(0xFF, 0, 0, 0xFF);
+  m_pcInfoWin->SetAutoHide(true, MSG_SHOW_TIME);
+  m_pcInfoWin->Show(false);
+  m_cFighterWin.Show(true);
+  m_cCtrlWin.Show(false);
 }
 
 // FUNCTION: AOA_2_8_0 0x479530
 // ?SelectFighter@COptionsDisplay@@QAEXPBDH@Z
-void COptionsDisplay::SelectFighter(const char* pcName, int iArg)
-{
-    m_cFighterWin.SelectFighter(pcName, iArg);
+void COptionsDisplay::SelectFighter(const char* pcName, int iArg) {
+  m_cFighterWin.SelectFighter(pcName, iArg);
 }
 
 // FUNCTION: AOA_2_8_0 0x479550
 // ?ShowMessage@COptionsDisplay@@QAEXPBD@Z
-void COptionsDisplay::ShowMessage(const char* pcText)
-{
-    SetMessage(pcText);
-}
+void COptionsDisplay::ShowMessage(const char* pcText) { SetMessage(pcText); }
 
-// FUNCTION: AOA_2_8_0 0x4795a0
+// FUNCTION: AOA_2_8_0 0x4795A0
 // ?ShowControls@COptionsDisplay@@QAEXXZ
-void COptionsDisplay::ShowControls()
-{
-    OpenControls();
-}
+void COptionsDisplay::ShowControls() { OpenControls(); }
 
-// FUNCTION: AOA_2_8_0 0x4795d0
+// FUNCTION: AOA_2_8_0 0x4795D0
 // ?Update@COptionsDisplay@@QAEXPAUSView@CDx7Api@@@Z
-void COptionsDisplay::Update(CDx7Api::SView* pView)
-{
-    if (!m_bVisible)
-        return;
-    if (m_cFighterWin.m_bVisible)
-        m_cFighterWin.Update(pView);
-    else if (m_cCtrlWin.m_bVisible)
-        m_cCtrlWin.UpdateTables(pView);
-    g_pcGfx->m_pTextMgr->SetLayer(m_iTextLayer);
-    m_dwNow = pView->m_dwTime;
+void COptionsDisplay::Update(CDx7Api::SView* pView) {
+  if (!m_bVisible) return;
+  if (m_cFighterWin.m_bVisible)
+    m_cFighterWin.Update(pView);
+  else if (m_cCtrlWin.m_bVisible)
+    m_cCtrlWin.UpdateTables(pView);
+  g_pcGfx->m_pTextMgr->SetLayer(m_iTextLayer);
+  m_dwNow = pView->m_dwTime;
 }
 
 // FUNCTION: AOA_2_8_0 0x479630
 // ?WinChangedVisibile@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
-void COptionsDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn)
-{
-    if (pcRef->m_iId == GetId())
-    {
-        g_cLog.Printf("Debug (COptionsDisplay::WinChangedVisibile) IsVisible(%d)", bOn);
-        if (bOn)
-        {
-            if (g_pcTime)
-            {
-                SetState(1, g_pcTime->m_dwNow);
-                g_pcScene->SetCursorMode(true);
-            }
-        }
-        else if (g_pcTime)
-        {
-            SetState(3, g_pcTime->m_dwNow);
-            g_pcScene->SetCursorMode(!g_cLoginInfo.m_sFlags.m_bMouseFlight);
-        }
+void COptionsDisplay::WinChangedVisibile(SWinRef* pcRef, bool bOn) {
+  if (pcRef->m_iId == GetId()) {
+    g_cLog.Printf("Debug (COptionsDisplay::WinChangedVisibile) IsVisible(%d)",
+                  bOn);
+    if (bOn) {
+      if (g_pcTime) {
+        SetState(OPTIONS_SHOWN, g_pcTime->m_dwNow);
+        g_pcScene->SetCursorMode(true);
+      }
+    } else if (g_pcTime) {
+      SetState(OPTIONS_HIDDEN, g_pcTime->m_dwNow);
+      g_pcScene->SetCursorMode(!g_cLoginInfo.m_sFlags.m_bMouseFlight);
     }
-    else
-    {
-        COptionsItem* pcItem = FindItem(pcRef->m_dwTag);
-        if (pcItem)
-            pcItem->m_bShown = bOn;
-    }
+  } else {
+    COptionsItem* pcItem = FindItem(pcRef->m_dwTag);
+    if (pcItem) pcItem->m_bShown = bOn;
+  }
 }
 
 // FUNCTION: AOA_2_8_0 0x479720
 // ?OnPress@COptionsDisplay@@UAEXPAVCWinBtn@@_N1@Z
-void COptionsDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside)
-{
-    DWORD dwTag = pcBtn->GetTag();
-    int iBtn = dwTag & 0xff;
-    if ((dwTag & OPTIONSTAG_KIND) != OPTIONSTAG_BUTTON)
-        return;
-    COptionsItem* pcItem = FindItem(dwTag);
-    if (pcItem)
-    {
-        if (bDown)
-        {
-            CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+void COptionsDisplay::OnPress(CWinBtn* pcBtn, bool bDown, bool bInside) {
+  DWORD dwTag = pcBtn->GetTag();
+  int iBtn = dwTag & 0xFF;
+  if ((dwTag & OPTIONSTAG_KIND) != OPTIONSTAG_BUTTON) return;
+  COptionsItem* pcItem = FindItem(dwTag);
+  if (pcItem) {
+    if (bDown) {
+      CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(
+          CGfxItemBase::ceLinkGfxItemBase);
 #line 716
-            AOA_ASSERT(pcMesh);
-            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcItem->m_cMesh.SetAllColors(SGfxColor(0xff, 0, 0));
-        }
-        else
-        {
-            CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+      AOA_ASSERT(pcMesh);
+      pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+      pcItem->m_cMesh.SetAllColors(SGfxColor(0xFF, 0, 0));
+    } else {
+      CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(
+          CGfxItemBase::ceLinkGfxItemBase);
 #line 726
-            AOA_ASSERT(pcMesh);
-            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcItem->m_cMesh.SetAllColors(SGfxColor(0xff, 0xff, 0xff));
-        }
+      AOA_ASSERT(pcMesh);
+      pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+      pcItem->m_cMesh.SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
     }
-    if (bDown)
-        return;
-    switch (iBtn)
-    {
+  }
+  if (bDown) return;
+  switch (iBtn) {
     case OPTIONSBTN_QUIT:
-        if (bInside)
-        {
-            SetMessage("'Esc' for cockpit.");
-            SetInfo("Alt-Q to quit game.");
-        }
-        break;
+      if (bInside) {
+        SetMessage("'Esc' for cockpit.");
+        SetInfo("Alt-Q to quit game.");
+      }
+      break;
     case OPTIONSBTN_CONTROLS:
-        OpenControls();
-        break;
+      OpenControls();
+      break;
     case OPTIONSBTN_FIGHTER:
-        OpenFighters();
-        break;
+      OpenFighters();
+      break;
     case OPTIONSBTN_INFO:
-        OpenInfo();
-        break;
-    }
+      OpenInfo();
+      break;
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x4799e0
+// FUNCTION: AOA_2_8_0 0x4799E0
 // ?OnWinHover@COptionsDisplay@@UAEXPAUSWinRef@@_N@Z
-void COptionsDisplay::OnWinHover(SWinRef* pcRef, bool bOn)
-{
-    if ((pcRef->m_dwTag & OPTIONSTAG_KIND) != OPTIONSTAG_BUTTON)
-        return;
-    COptionsItem* pcItem = FindItem(pcRef->m_dwTag);
-    if (pcItem)
-    {
-        CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(CGfxItemBase::ceLinkGfxItemBase);
+void COptionsDisplay::OnWinHover(SWinRef* pcRef, bool bOn) {
+  if ((pcRef->m_dwTag & OPTIONSTAG_KIND) != OPTIONSTAG_BUTTON) return;
+  COptionsItem* pcItem = FindItem(pcRef->m_dwTag);
+  if (pcItem) {
+    CGfxMesh* pcMesh = (CGfxMesh*)pcItem->m_cMesh.GetLinkByData(
+        CGfxItemBase::ceLinkGfxItemBase);
 #line 789
-        AOA_ASSERT(pcMesh);
-        if (bOn)
-        {
-            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcItem->m_cMesh.SetAllColors(SGfxColor(0x32, 0x80, 0xff));
-            pcItem->m_bHover = true;
-        }
-        else
-        {
-            pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-            pcItem->m_cMesh.SetAllColors(SGfxColor(0xff, 0xff, 0xff));
-            pcItem->m_bHover = false;
-        }
+    AOA_ASSERT(pcMesh);
+    if (bOn) {
+      pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+      pcItem->m_cMesh.SetAllColors(SGfxColor(0x32, 0x80, 0xFF));
+      pcItem->m_bHover = true;
+    } else {
+      pcMesh->SetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+      pcItem->m_cMesh.SetAllColors(SGfxColor(0xFF, 0xFF, 0xFF));
+      pcItem->m_bHover = false;
     }
+  }
 }
 
-// FUNCTION: AOA_2_8_0 0x479b10
+// FUNCTION: AOA_2_8_0 0x479B10
 // ?OnWinScreenMoved@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@@Z
-void COptionsDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen)
-{
-    g_cLog.Printf("OD sp 1 ");
-    DWORD dwTag = pcRef->m_dwTag;
-    DWORD dwKind = pcRef->m_dwTag;
-    dwKind &= OPTIONSTAG_KIND;
-    int iId = pcRef->m_iId;
-    if (iId == GetId())
-        m_cFighterWin.MoveTo(m_sInner.left, m_sInner.top);
-    else if (dwKind == OPTIONSTAG_BUTTON)
-        FindItem(dwTag);
+void COptionsDisplay::OnWinScreenMoved(SWinRef* pcRef, SRect* psScreen) {
+  g_cLog.Printf("OD sp 1 ");
+  DWORD dwTag = pcRef->m_dwTag;
+  DWORD dwKind = pcRef->m_dwTag;
+  dwKind &= OPTIONSTAG_KIND;
+  int iId = pcRef->m_iId;
+  if (iId == GetId())
+    m_cFighterWin.MoveTo(m_sInner.left, m_sInner.top);
+  else if (dwKind == OPTIONSTAG_BUTTON)
+    FindItem(dwTag);
 }
 
-// FUNCTION: AOA_2_8_0 0x479b90
+// FUNCTION: AOA_2_8_0 0x479B90
 // ?OnWinSized@COptionsDisplay@@UAEXPAUSWinRef@@PAUSRect@@1@Z
-void COptionsDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow, SRect* psScreen)
-{
-    DWORD dwTag = pcRef->m_dwTag;
-    DWORD dwKind = pcRef->m_dwTag;
-    dwKind &= OPTIONSTAG_KIND;
-    int iId = pcRef->m_iId;
-    if (iId == GetId())
-        m_cFighterWin.SetSize(m_sInner.GetWidth(), m_sInner.GetHeight());
-    else if (dwKind == OPTIONSTAG_BUTTON)
-        FindItem(dwTag);
+void COptionsDisplay::OnWinSized(SWinRef* pcRef, SRect* psWindow,
+                                 SRect* psScreen) {
+  DWORD dwTag = pcRef->m_dwTag;
+  DWORD dwKind = pcRef->m_dwTag;
+  dwKind &= OPTIONSTAG_KIND;
+  int iId = pcRef->m_iId;
+  if (iId == GetId())
+    m_cFighterWin.SetSize(m_sInner.GetWidth(), m_sInner.GetHeight());
+  else if (dwKind == OPTIONSTAG_BUTTON)
+    FindItem(dwTag);
 }
 
-// FUNCTION: AOA_2_8_0 0x479c10
-// ?Render@COptionsDisplay@@QAEXPAUIDirect3DDevice7@@H@Z
-void COptionsDisplay::Render(IDirect3DDevice7* piDevice, int iArg)
-{
-    if (!m_bVisible || m_iState == 3)
-        return;
-    bool bScene = (bool&)iArg;
-    CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
-    CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
-    g_pcGfx->GetImageMgr()->UnbindAll();
-    pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
-    pcStages->Set(0, D3DTSS_COLOROP, 3);
-    pcStages->Set(0, D3DTSS_COLORARG2, 0);
-    pcStages->Set(0, D3DTSS_ALPHAOP, 3);
-    pcStages->Set(0, D3DTSS_ALPHAARG2, 0);
-    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-    pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-    pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
-    pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-    pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
-    g_pcGfx->m_c3DSurface.SetProjection(1.5707963705f, 10.0f, 2000.0f, false);
-    if (bScene)
-        piDevice->BeginScene();
-    pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
-    m_cBack.Draw(piDevice, 0);
-    pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-    pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    if (m_cFighterWin.m_bVisible)
-        m_cFighterWin.Draw(piDevice, false);
-    else if (m_cCtrlWin.m_bVisible)
-        m_cCtrlWin.Draw(piDevice, false);
-    piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, m_cView.GetView());
-    piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
-    g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextTextureID, 0, 0);
-    for (COptionsItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode; pcNode = pcNode->m_pcNext)
-    {
-        COptionsItem* pcItem = pcNode->GetItem();
-        if (pcItem->IsShown())
-        {
-            if (pcItem->GetTextureID())
-            {
-                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-                pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-            }
-            else
-                pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-            pcItem->GetMesh().DrawPrimitive(NULL, piDevice, 0);
-        }
+// FUNCTION: AOA_2_8_0 0x479C10
+// ?Render@COptionsDisplay@@QAEXPAUIDirect3DDevice7@@_N@Z
+void COptionsDisplay::Render(IDirect3DDevice7* piDevice, bool bScene) {
+  if (!m_bVisible || m_iState == OPTIONS_HIDDEN) return;
+  CDxStageStates* pcStages = &m_pc3D->m_cStageStates;
+  CDxRenderStates* pcStates = &g_pcGfx->m_c3DSurface.m_cRenderStates;
+  g_pcGfx->GetImageMgr()->UnbindAll();
+  pcStates->Set(D3DRENDERSTATE_LIGHTING, FALSE);
+  pcStages->Set(0, D3DTSS_COLOROP, 3);
+  pcStages->Set(0, D3DTSS_COLORARG2, 0);
+  pcStages->Set(0, D3DTSS_ALPHAOP, 3);
+  pcStages->Set(0, D3DTSS_ALPHAARG2, 0);
+  pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+  pcStates->Set(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+  pcStates->Set(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+  pcStates->Set(D3DRENDERSTATE_ZENABLE, TRUE);
+  pcStates->Set(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+  pcStates->Set(D3DRENDERSTATE_CLIPPING, FALSE);
+  g_pcGfx->m_c3DSurface.SetProjection(RIGHT_ANGLE, 10.0f, 2000.0f, false);
+  if (bScene) piDevice->BeginScene();
+  pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
+  m_cBack.Draw(piDevice, 0);
+  pcStates->Set(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+  pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+  pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+  pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+  if (m_cFighterWin.m_bVisible)
+    m_cFighterWin.Draw(piDevice, false);
+  else if (m_cCtrlWin.m_bVisible)
+    m_cCtrlWin.Draw(piDevice, false);
+  D3DMATRIX* psView = m_cView.GetView();
+  piDevice->SetTransform(D3DTRANSFORMSTATE_VIEW, psView);
+  piDevice->SetTransform(D3DTRANSFORMSTATE_WORLD, &IdentityMatrix());
+  g_pcGfx->GetImageMgr()->SetCurrentTexture(m_uTextTextureID, 0, 0);
+  for (COptionsItemNode* pcNode = m_cItems.m_pcFirstNode; pcNode;
+       pcNode = pcNode->m_pcNext) {
+    COptionsItem* pcItem = pcNode->GetItem();
+    if (pcItem->IsShown()) {
+      if (pcItem->GetTextureID()) {
+        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        pcStages->Set(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+      } else
+        pcStages->Set(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+      pcItem->GetMesh().DrawPrimitive(NULL, piDevice, 0);
     }
-    m_pcInfoWin->Draw(pcStages, piDevice);
-    m_pcMsgWin->Draw(pcStages, piDevice);
-    if (bScene)
-        piDevice->EndScene();
-    pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-    pcStates->Set(D3DRENDERSTATE_LIGHTING, TRUE);
-    pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
+  }
+  m_pcInfoWin->Draw(pcStages, piDevice);
+  m_pcMsgWin->Draw(pcStages, piDevice);
+  if (bScene) piDevice->EndScene();
+  pcStates->Set(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+  pcStates->Set(D3DRENDERSTATE_LIGHTING, TRUE);
+  pcStates->Set(D3DRENDERSTATE_CLIPPING, TRUE);
 }
 
-// FUNCTION: AOA_2_8_0 0x4784d0
+// FUNCTION: AOA_2_8_0 0x4784D0
 // ??1COptionsDisplay@@UAE@XZ
-// SYNTHETIC: AOA_2_8_0 0x4784b0
+// SYNTHETIC: AOA_2_8_0 0x4784B0
 // ??_GCOptionsDisplay@@UAEPAXI@Z
 // FUNCTION: AOA_2_8_0 0x466600
 // ??1CFighterView@@QAE@XZ
-// TEMPLATE: AOA_2_8_0 0x469ab0
+// TEMPLATE: AOA_2_8_0 0x469AB0
 // ??1?$CVarArray@VCDxMesh@@@@QAE@XZ
-// TEMPLATE: AOA_2_8_0 0x47a040
+// TEMPLATE: AOA_2_8_0 0x47A040
 // ?GetNode@?$CLinkIDList@VCGfxBoxItem@@I@@QAEPAV?$CLinkIDNode@VCGfxBoxItem@@I@@I@Z
-// TEMPLATE: AOA_2_8_0 0x47a0a0
+// TEMPLATE: AOA_2_8_0 0x47A0A0
 // ?AddNode@?$CLinkIDList@VCOptionsItem@@I@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@XZ
-// SYNTHETIC: AOA_2_8_0 0x47a240
+// SYNTHETIC: AOA_2_8_0 0x47A240
 // ??_G?$CLinkIDNode@VCOptionsItem@@I@@UAEPAXI@Z
-// VTABLE: AOA_2_8_0 0x595c48
+// VTABLE: AOA_2_8_0 0x595C48
 // class CLinkIDNode<COptionsItem, unsigned int>
-// FUNCTION: AOA_2_8_0 0x47a370
+// FUNCTION: AOA_2_8_0 0x47A370
 // ?FindNode@COptionsDisplay@@QAEPAV?$CLinkIDNode@VCOptionsItem@@I@@KPBD@Z
 // TEMPLATE: AOA_2_8_0 0x456650
 // ?Remove@?$CVarArray@USChaseMove@@@@QAEXJJ@Z

@@ -1,0 +1,213 @@
+// The types of the network packets (SPacketTrailer::m_byType), between the
+// client and a game server or the station. The exe's log texts have two of the
+// names, cePacketPlayersOnlineGameInfo and cePacketRemoteXmit; the others
+// follow the names of the functions that send or handle the packet.
+// "To" and "from" are seen from the client.
+#ifndef PACKETTYPES_H
+#define PACKETTYPES_H
+
+enum {
+  // the connection itself
+  cePacketPing = 0x08,  // from: answered with cePacketPong
+  cePacketPong =
+      0x09,  // to: the sender's time and how long the last answer took
+  cePacketConnectRequest = 0x0A,  // to: login to the station or a game server
+  cePacketAckConnect = 0x0B,      // from: result, own number and player record
+  cePacketConfirm = 0x0F,  // both: the number of a cePacketRetry that arrived
+  cePacketServerRequestConnectAck = 0x14,  // from: only logged
+  cePacketRetry = 0x1B,  // both: sent again until confirmed; the real type and
+                         // a number follow the body
+  cePacketReportAttemptGameserverConnect =
+      0x1D,                    // to: a login to a game server was tried
+  cePacketHangUp = 0x3E,       // from: takes back that the server was lost
+  cePacketImQuitting = 0x4E,   // to: leaves
+  cePacketKeepAlive = 0x4F,    // to
+  cePacketStationPing = 0x94,  // to: player and version, every few seconds
+  cePacketToggleRetryInterface = 0xA2,  // both: whether to repeat packets,
+                                        // which rests while the terrain loads
+
+  // login, updates and the station
+  cePacketSquadPlayer = 0x0D,  // from: name and rank of a player asked for with
+                               // cePacketRequestNotifyDetails
+  cePacketNameList = 0x10,     // from: up to 28 file names
+  cePacketRequestPassword = 0x11,  // to: a fixed address
+  cePacketRunUpdate = 0x12,  // from: ends the client and starts another program
+  cePacketHTTPResourceList = 0x16,       // from: only logged
+  cePacketHTTPStartTransfer = 0x18,      // from: only logged
+  cePacketRemoteXmit = 0x20,             // both: a text for the log
+  cePacketGetMOTDList = 0x5D,            // to: messages of the day
+  cePacketDeleteMOTD = 0x5E,             // to
+  cePacketAddMOTD = 0x5F,                // to
+  cePacketRenumberMOTD = 0x60,           // to
+  cePacketPlayersOnlineGameInfo = 0x78,  // from: only logged
+  cePacketRequestNotifyDetails = 0x79,  // to: asks for a player's name and rank
+  cePacketMotdCount = 0x7E,             // from
+  cePacketMotdMessage = 0x7F,           // from
+  cePacketBeginSerialLoad = 0x80,       // to: the resources are up to date
+  cePacketChangePassword = 0x8E,  // both: the answer says whether it worked
+  cePacketStationChat = 0x90,     // both: "name: text"
+  cePacketIgnored91 = 0x91,       // from: ignored
+  cePacketOCResult = 0x96,    // from: only logged, the answers come another way
+  cePacketHandleList = 0x9A,  // from: the other names of the account
+  cePacketRequestHandleAttach = 0x9B,  // to: adds a name to the account
+  cePacketMessageBox = 0x9C,           // from
+  cePacketSwitchToAlias = 0x9D,  // both: another name of the account; answered
+                                 // with its player record
+  cePacketHandleMissing = 0x9E,  // from
+  cePacketQuitToStation =
+      0xA1,                    // both; from a server it starts the client again
+  cePacketAccountInfo = 0xA3,  // to
+  cePacketRefreshWorld =
+      0x9F,  // from: the client asks for the list of game servers
+
+  // objects and their movement
+  cePacketPositionUpdate = 0x1F,   // both
+  cePacketPositionUpdate2 = 0x23,  // from: handled like the other
+  cePacketSelfPosition = 0x24,     // from: puts the own ship there
+  cePacketLoadObject = 0x25,       // both
+  cePacketLoadPlayer = 0x26,       // from
+  cePacketChangeVessel = 0x27,     // from: another ship for one of the players
+  cePacketEnterFlightLoop = 0x2C,  // from
+  cePacketRemoveSelf = 0x2D,       // from
+  cePacketChangeGfx = 0x2F,        // from: another model, the systems stay
+  cePacketChangeManeuver = 0x32,   // from: turn rates of the own ship
+  cePacketChangeThrust = 0x33,   // from: acceleration and speed of the own ship
+  cePacketRequestObject = 0x34,  // to
+  cePacketRequestShipLoad = 0x3C,     // to: the ship to fly
+  cePacketRemoveObject = 0x45,        // both
+  cePacketSwapVessel = 0x47,          // from: another ship for the own player
+  cePacketDisableObject = 0x49,       // both
+  cePacketPlayerInfoSelf = 0x42,      // from: the own player record
+  cePacketUpdateStoredPlayer = 0x6E,  // both: a player record
+  cePacketSetKinetics = 0x8C,    // from: place and movement of terrain objects
+  cePacketRemoveObjects = 0x8D,  // from
+  cePacketSetMentorMode = 0x92,  // both: shows or hides the player's ship
+  cePacketSpawnMentorAI = 0x93,  // to: an enemy to practice with
+  cePacketSelfShip = 0x99,       // from
+  cePacketRequestCustomConfig = 0xA0,  // to: a ship as the player set it up
+  cePacketRequestCustomConfigByPlayer = 0xA4,  // to
+
+  // fighting
+  cePacketFireMissile = 0x2A,    // both: the server's answer launches it
+  cePacketImpactMissile = 0x30,  // both
+  cePacketChangeECM = 0x35,      // from: strength of the own countermeasures
+  cePacketChangeECCM = 0x36,     // from
+  cePacketIHaveDied = 0x37,      // to
+  cePacketHaveDied = 0x38,       // from: another player died
+  cePacketYouDie = 0x39,         // from: destroys the own ship
+  cePacketIHit = 0x3A,           // from: new velocity of an object that was hit
+  cePacketShipReset = 0x3B,      // from: repairs a ship
+  cePacketWYSIWYGDamage = 0x3D,  // from: gun hits on the own ship
+  cePacketGunGrade = 0x41,       // from: damage of a grade of guns
+  cePacketToggleHitBySelf =
+      0x46,                  // from: whether the own shots can hit the own ship
+  cePacketCollision = 0x48,  // both
+  cePacketRatings = 0x55,    // from
+  cePacketShiftScore = 0x56,     // from
+  cePacketRequestStats = 0x4D,   // to
+  cePacketAyeAye = 0x6A,         // from: launches the selected missiles
+  cePacketTurretStatus = 0x70,   // both: which turrets of a group work
+  cePacketWingmanTarget = 0x72,  // to: asks for another player's target
+  cePacketTargetWindow =
+      0x73,  // from: puts an object in a target window, the answer to it
+  cePacketShipKilled = 0x74,          // to
+  cePacketToggleInvulnerable = 0x81,  // from
+  cePacketHeldInZone = 0x83,          // from
+  cePacketWingTarget = 0xA7,          // from
+
+  // flags and powerups
+  cePacketSpawnPowerup = 0x43,   // from
+  cePacketHitPowerup = 0x44,     // to: the own ship took one
+  cePacketHitFlag = 0x52,        // both: a ship touches a flag
+  cePacketMovePowerupTo = 0x53,  // from
+  cePacketTransferFlag = 0x8F,   // both: who has the flag
+  cePacketTfcGame = 0xA9,        // from
+
+  // teams and squads
+  cePacketObjectToTeam = 0x50,        // from
+  cePacketAddSolicitation = 0x5B,     // from: a player asks to join the squad
+  cePacketAddInvite = 0x5C,           // from: a squad invites the player
+  cePacketSquadRequest = 0x7A,        // to: SSquadRequest, one of SQUAD_*
+  cePacketSquadReturn = 0x7B,         // from: the answer to it
+  cePacketSquadRoster = 0x7D,         // from: only logged
+  cePacketNewSquadLeader = 0x82,      // from
+  cePacketSquadList = 0x88,           // from: the squads of a player
+  cePacketSquadMessage = 0x89,        // from
+  cePacketDeleteSquadMessage = 0x8A,  // to
+  cePacketSquadMgrActive =
+      0x8B,  // from: whether the station offers the squad manager
+  cePacketSquadTransfer = 0xAA,  // from
+  cePacketSquad = 0xAB,          // from: the own squad
+
+  // everything else in flight
+  cePacketMessage = 0x21,    // both: a chat line, or a command for the server
+  cePacketCommParam = 0x2E,  // from: without effect
+  cePacketUnknown3f = 0x3F,  // from: two numbers that nothing reads
+  cePacketPlaySound = 0x40,  // from
+  cePacketEmitSound = 0x51,  // both: a sound at an object
+  cePacketSpecMode = 0x54,   // both: a player watches another
+  cePacketECMEffect = 0x66,  // from: strength of countermeasures in this arena
+  cePacketEWEffect = 0x67,   // from
+  cePacketMissilePredict = 0x68,  // from: how well missiles aim ahead
+  cePacketMissileFactors = 0x69,  // from
+  cePacketSetParam = 0x6D,        // from: a game setting by its name
+  cePacketSetMusicMood = 0x71,    // from
+  cePacketRemotePassword =
+      0x85,  // both; to a client: that player has special rights now
+  cePacketRemoteLogout = 0x86,   // both; the opposite
+  cePacketDirectMessage = 0x87,  // both: a text that an object says
+  cePacketLoadTune = 0xAC        // from: without effect
+};
+
+#pragma pack(push, 1)
+struct SMentorMode  // cePacketSetMentorMode
+{
+  DWORD m_dwNetId;  // +0x00
+  bool m_bOn;       // +0x04
+  BYTE m_abUnk05[3];
+};
+
+// cePacketChangePassword: the station sends it back with m_bOk set or not.
+struct SChangePasswordMsg {
+  DWORD m_dwId;        // +0x00
+  char m_acOld[0x21];  // +0x04
+  char m_acNew[0x21];  // +0x25
+  bool m_bOk;          // +0x46
+};
+
+// cePacketRequestNotifyDetails asks for a player by id; cePacketSquadPlayer is
+// the answer.
+struct SSquadPlayer {
+  DWORD m_dwId;         // +0x00
+  char m_acName[0x24];  // +0x04 only in the answer, like the rank
+  BYTE m_byRank;        // +0x28
+};
+
+// cePacketSwitchToAlias: use another handle of the account. The station sends
+// it back with that handle's player record.
+struct SSwitchToAlias {
+  char m_acHandle[0x20];  // +0x000
+  CGamePlayer m_cPlayer;  // +0x020 only in the answer
+  DWORD m_dwRecord;       // +0x1BE the own player record's m_dwRecord
+};
+
+// cePacketImpactMissile: a missile hits something or, with no target, just ends
+// (handler 0x437700).
+struct SImpactMissile {
+  DWORD m_dwMissile;       // +0x00
+  DWORD m_dwTarget;        // +0x04 0 for none
+  float m_fX, m_fY, m_fZ;  // +0x08 where the missile is; not read here
+  bool m_bTarget;          // +0x14
+};
+
+// A power up appears (handler 0x4355D0).
+struct SSpawnPowerup {
+  int m_iX;         // +0x00
+  int m_iY;         // +0x04
+  int m_iZ;         // +0x08
+  char m_cType;     // +0x0C
+  DWORD m_dwNetId;  // +0x0D
+};
+#pragma pack(pop)
+
+#endif

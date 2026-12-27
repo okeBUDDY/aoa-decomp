@@ -1,73 +1,77 @@
 // Reads uncompressed true-colour Targa images (original:
-// D:\dv\aoa\Src\GfxCode\TgaReader.cpp, 0x50e8c0-0x50ed22). m_bHdrOk, rszTgaBuf
+// D:\dv\aoa\Src\GfxCode\TgaReader.cpp, 0x50E8C0-0x50ED22). m_bHdrOk, rszTgaBuf
 // and IsValidHeader are the original's names, from its assert texts.
 #ifndef TGAREADER_HPP
 #define TGAREADER_HPP
 
 #pragma pack(push, 1)
-struct STgaHeader
-{
-    unsigned char  m_ucIdLength;        // +0x00
-    unsigned char  m_ucColorMapType;    // +0x01
-    unsigned char  m_ucImageType;       // +0x02 2: uncompressed true colour
-    unsigned short m_wMapFirst;         // +0x03
-    unsigned short m_wMapLength;        // +0x05
-    unsigned char  m_ucMapBits;         // +0x07
-    unsigned short m_wOriginX;          // +0x08
-    unsigned short m_wOriginY;          // +0x0a
-    unsigned short m_wWidth;            // +0x0c
-    unsigned short m_wHeight;           // +0x0e
-    unsigned char  m_ucBits;            // +0x10 per pixel
-    unsigned char  m_ucDescriptor;      // +0x11 0x20: top row first, 8: alpha bits
+struct STgaHeader {
+  unsigned char m_ucIdLength;      // +0x00
+  unsigned char m_ucColorMapType;  // +0x01
+  unsigned char m_ucImageType;     // +0x02 TGA_TRUECOLOR
+  unsigned short m_wMapFirst;      // +0x03
+  unsigned short m_wMapLength;     // +0x05
+  unsigned char m_ucMapBits;       // +0x07
+  unsigned short m_wOriginX;       // +0x08
+  unsigned short m_wOriginY;       // +0x0A
+  unsigned short m_wWidth;         // +0x0C
+  unsigned short m_wHeight;        // +0x0E
+  unsigned char m_ucBits;          // +0x10 per pixel
+  unsigned char m_ucDescriptor;    // +0x11 TGA_TOP_DOWN ..
 };
 #pragma pack(pop)
 
+#define TGA_TRUECOLOR 2  // m_ucImageType: uncompressed true color
+// m_ucDescriptor
+#define TGA_BOTTOM_UP 0    // the last row first
+#define TGA_TOP_DOWN 0x20  // the first row first
+#define TGA_ALPHA_BITS 8   // the last row first, 8 bits of alpha
+#define TGA_MIRRORED \
+  1  // the last row first, each from the right (the format says 0x10)
+
 typedef char STgaHeaderSizeCheck[sizeof(STgaHeader) == 0x12 ? 1 : -1];
 
-class CTgaInfo
-{
-public:
-    CTgaInfo();                                             // 0x50e8c0
-    ~CTgaInfo();                                            // 0x448020 (empty, folded)
-    void Reset();                                           // 0x50e8e0
-    // copies the pixels to pcDest with the top row first
-    void CopyPixels(char* pcDest, const char* pcPixels);    // 0x50e900
-    // reads the image at pcFile into rszTgaBuf, which is allocated when NULL;
-    // returns its size in bytes
-    int Load(char*& rszTgaBuf, const char* pcFile);         // 0x50ec00
-    bool IsValidHeader() const { return m_bHdrOk; }
-    int GetWidth() const { return m_iWidth; }
-    int GetHeight() const { return m_iHeight; }
-    int GetBits() const { return m_iBits; }
+class CTgaInfo {
+ public:
+  CTgaInfo();    // 0x50E8C0
+  ~CTgaInfo();   // 0x448020 (empty, folded)
+  void Reset();  // 0x50E8E0
+  // copies the pixels to pcDest with the top row first
+  void CopyPixels(char* pcDest, const char* pcPixels);  // 0x50E900
+  // reads the image at pcFile into rszTgaBuf, which is allocated when NULL;
+  // returns its size in bytes
+  int Load(char*& rszTgaBuf, const char* pcFile);  // 0x50EC00
+  bool IsValidHeader() const { return m_bHdrOk; }
+  int GetWidth() const { return m_iWidth; }
+  int GetHeight() const { return m_iHeight; }
+  int GetBits() const { return m_iBits; }
 
-    // returns the header's size, or 0 when the image type isn't supported
-    int ReadHeader(const char* pcFile)
-    {
-        m_bHdrOk = false;
-        STgaHeader sHdr = *(const STgaHeader*)pcFile;
-        m_iType = sHdr.m_ucImageType;
-        if (sHdr.m_ucImageType != 2)
-            return 0;
-        m_iBits = sHdr.m_ucBits;
-        m_iDescriptor = sHdr.m_ucDescriptor;
-        m_iWidth = sHdr.m_wWidth;
-        m_iHeight = sHdr.m_wHeight;
-        m_iBytes = m_iBits >> 3;
-        m_iPitch = m_iWidth * m_iBytes;
-        m_iSize = m_iPitch * m_iHeight;
-        m_bHdrOk = true;
-        return sizeof(STgaHeader);
-    }
+  // returns the header's size, or 0 when the image type isn't supported
+  int ReadHeader(const char* pcFile) {
+    m_bHdrOk = false;
+    STgaHeader sHdr = *(const STgaHeader*)pcFile;
+    m_iType = sHdr.m_ucImageType;
+    if (sHdr.m_ucImageType != TGA_TRUECOLOR) return 0;
+    m_iBits = sHdr.m_ucBits;
+    m_iDescriptor = sHdr.m_ucDescriptor;
+    m_iWidth = sHdr.m_wWidth;
+    m_iHeight = sHdr.m_wHeight;
+    m_iBytes = m_iBits >> 3;
+    m_iPitch = m_iWidth * m_iBytes;
+    m_iSize = m_iPitch * m_iHeight;
+    m_bHdrOk = true;
+    return sizeof(STgaHeader);
+  }
 
-    int  m_iWidth;          // +0x00
-    int  m_iHeight;         // +0x04
-    int  m_iBits;           // +0x08 per pixel
-    int  m_iBytes;          // +0x0c per pixel
-    int  m_iPitch;          // +0x10
-    int  m_iSize;           // +0x14
-    int  m_iType;           // +0x18
-    int  m_iDescriptor;     // +0x1c
-    bool m_bHdrOk;          // +0x20
+  int m_iWidth;       // +0x00
+  int m_iHeight;      // +0x04
+  int m_iBits;        // +0x08 per pixel
+  int m_iBytes;       // +0x0C per pixel
+  int m_iPitch;       // +0x10
+  int m_iSize;        // +0x14
+  int m_iType;        // +0x18
+  int m_iDescriptor;  // +0x1C
+  bool m_bHdrOk;      // +0x20
 };
 
 typedef char CTgaInfoSizeCheck[sizeof(CTgaInfo) == 0x24 ? 1 : -1];
